@@ -318,7 +318,7 @@ function othersView(o){   // 🎁 From others: one card per giver
 function fromField(f){   // the present's sheet
   const pick=(v,lbl,on)=>'<button class="gf-pick'+(on?" on":"")+'" onclick="gfFromPick('+esc(JSON.stringify(v))+')">'+esc(lbl)+'</button>';
   let h='<div class="gf-f wide"><span>🎁 Who\'s buying it?</span><div class="gf-picks">'+pick("","🏠 Us",!f.from)+givers(f.from).map(p=>pick(p.id,p.name,f.from===p.id)).join("")+'</div>'+
-    '<input value="'+esc(f.fromNew||"")+'" placeholder="Someone not on your list? Type their name" oninput="gfSet(\'fromNew\',this.value)" style="margin-top:4px"></div>';
+    '<input value="'+esc(f.fromNew||"")+'" placeholder="Someone else buying it, not on your list yet? Type their name" oninput="gfSet(\'fromNew\',this.value)" style="margin-top:4px"></div>';   // GIFTADDP (2026-11-29): reads as the BUYER's name, not who it's for
   if(f.from)h+='<div class="gf-f wide"><span>🎁 '+esc(giverName(f.from))+' is buying it — it doesn\'t count in your money or your lists. 🏠 Us puts it back where it was.</span>'+tickBtns(f,k=>"gfFromFormTick('"+k+"')")+'</div>';
   return h;
 }

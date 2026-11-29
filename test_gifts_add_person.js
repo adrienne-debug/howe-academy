@@ -8,6 +8,7 @@
  *   · Cancel / ✕ / tapping outside: back, zero writes, the receipt identical · an empty name stops on "Needs a name"
  *   · the pop-up underneath is never rebuilt while the person form is on top — its scroll survives the round trip
  *   · the present pop-up: the same button at the end of its For row (not ↪ Move's); Save picks them into pids, keeps the rest
+ *   · wording only: the name box under 🎁 Who's buying it? says it's for someone else BUYING it; fromResolve unchanged
  *   · ?dryrun=1 = zero writes · Dad's shared view never shows it
  *
  *   run:  node test_gifts_add_person.js
@@ -178,6 +179,21 @@ console.log("\n# the present pop-up: ➕ Add a person at the end of the For row"
   const w = world(root2); w.reset(); w.W.gfEditItem("i1"); shBox.scrollTop = 333; const s0 = shSets;
   w.W.gfAddPerson(); ok("the present's box stays while the person form is on top (333)", rootSets === 1 && hasTop && shSets === s0 && shBox.scrollTop === 333);
   w.W.gfSet("name", "Pal Jo"); w.W.gfSave(); ok("…and after Save it is the same box, still at 333", rootSets === 1 && !hasTop && shBox.scrollTop === 333 && shSets === s0 + 1);
+}
+
+console.log("\n# the name box under 🎁 Who's buying it? — wording only");
+{
+  const w = world(); w.reset(); w.W.gfNewItem("k_ava", "parents"); const h = w.root.innerHTML, i = h.indexOf("🎁 Who\'s buying it?");
+  ok("the label stays '🎁 Who's buying it?'", i > 0);
+  ok("its box now says it's for someone else who is BUYING it", h.indexOf('placeholder="Someone else buying it, not on your list yet? Type their name" oninput="gfSet(\'fromNew\',this.value)"', i) > i);
+  ok("…the old wording is gone", !/Someone not on your list\?/.test(SRC));
+  const FR = 'function fromResolve(f){   // the giver to save: a typed name wins (an existing person by that name, else a new one) · "" = us\n' +
+    '  const typed=String(f.fromNew||"").trim().slice(0,60);if(!typed)return f.from||"";\n' +
+    '  const hit=people().find(p=>(p.group||"other")!=="kids"&&String(p.name||"").trim().toLowerCase()===typed.toLowerCase());if(hit){if(dadIds()[hit.id]){toast(hit.name+" is “us” — it stays one of your own presents");return "";}return hit.id;}   // Dad typed in = us, so the money can\'t leave her totals by accident\n' +
+    '  const pid=newId("people","p-"+slug(typed)),up={name:typed,group:"other",ts:Date.now()};\n' +
+    '  node("people")[pid]=Object.assign({},up);write("gifts/people/"+pid,up,"update");log("Added person: "+typed);return pid;\n}\n';
+  const a = SRC.indexOf("function fromResolve(f){"), b = SRC.indexOf("function gfFromTick(", a);
+  ok("fromResolve is byte-identical (behaviour unchanged)", SRC.slice(a, b) === FR, SRC.slice(a, b));
 }
 
 console.log("\n# ?dryrun=1 and Dad's shared view");
