@@ -1989,6 +1989,14 @@ function morningComplete(kid,d){
   if(!idx.length) return true;   // nothing applies today — don't hold the gate shut
   return idx.every(i=>mStepDoneOn(kid,d,i));
 }
+// NOLISTS_START — no Morning list, no check-off gates (her decision 2026-11-29: "if there's no morning chores, then there's really none
+// of the rules are activated …"). HAS a list: ≥1 configured Morning step, or a row on day d's list (laundry / plan); not loaded
+// (hhLive null, or plan on + houseDay unheard) = has one. No list → Morning lock off (amBlocks holds), start bell off, DERIVED
+// timed minimum off. morningComplete is unchanged: no slot record moves.
+function nlHas(kid,d){ try{ if(hhLive.routines===null||hhLive.morningRoutine===null||(hdOn()&&!_hdHeard)) return true; return rtStepsFor("morning",kid,true).length>0||rtStepsFor("morning",kid,false,d||_todayDay).length>0; }catch(e){ return true; } }
+function nlBell(kf,d){ return ROSTER.indexOf(kf)>=0?nlHas(kf,d):ROSTER.some(k=>nlHas(k,d)); }
+function nlMorn(k,d){ return nlHas(k,d)?morningComplete(k,d):!(typeof amBlocks==="function"&&amBlocks(k,d)); }
+// NOLISTS_END
 function toggleMrOpen(kid){ mrOpen[kid]=(mrOpen[kid]!==false)?false:true; renderSkylight(); }
 function toggleMorningStep(kid,i){
   if(!routineEditable()){ _rtBlockedToast(); return; }
@@ -5589,8 +5597,9 @@ function gateStartMin(d){
   const sd=((rulesData||{}).schoolDay)||{}, ov=((sd.overrides||{})[d])||{};
   const _v=ov.start||sd.defaultStart||"10:00 AM"; return toMin((typeof dtS==="function")?dtS(d,_v):_v);   // ⏰ DAYTIMES: this date's own start first
 }
-function gateClockHeld(viewDay){
+function gateClockHeld(viewDay,kf){
   if(viewDay!==getTodayDayName()) return false;
+  if(kf!==undefined&&typeof nlBell==="function"&&!nlBell(kf,viewDay)) return false;   // NOLISTS: no Morning list, no bell
   const n=new Date();
   return (n.getHours()*60+n.getMinutes())<gateStartMin(viewDay);
 }
@@ -5612,24 +5621,26 @@ function isScheduleUnlocked(kidFilter, viewDay){
 
   // ⏰ Before the day's start time the gate stays shut even with every routine step
   // checked — done-early kids wait for the start bell (settings-driven, per-day aware).
-  if(gateClockHeld(viewDay)) return false;
+  if(gateClockHeld(viewDay,kidFilter)) return false;
+  const _mc=(typeof nlMorn==="function")?nlMorn:morningComplete;   // NOLISTS
 
   // All view or Mom view: every kid must have their Morning routine complete for this day
   if(kidFilter === "all" || kidFilter === "mom"){
-    return SL_KIDS.every(k => morningComplete(k, viewDay));
+    return SL_KIDS.every(k => _mc(k, viewDay));
   }
   // Individual kid: just that kid's Morning routine for this day
-  return morningComplete(kidFilter, viewDay);
+  return _mc(kidFilter, viewDay);
 }
 // 👀 LOOK-AHEAD — routine done but the start bell hasn't rung: the day is readable and its
 // links (lesson, workbook, class screen) work; only check-offs wait (checkoffHeld).
 function gateLookAhead(kidFilter, viewDay){
   if(isScheduleUnlocked(kidFilter, viewDay)) return false;
-  if(!gateClockHeld(viewDay)) return false;
-  return (kidFilter==="all"||kidFilter==="mom") ? SL_KIDS.every(k=>morningComplete(k,viewDay)) : morningComplete(kidFilter,viewDay);
+  if(!gateClockHeld(viewDay,kidFilter)) return false;
+  const _mc=(typeof nlMorn==="function")?nlMorn:morningComplete;   // NOLISTS
+  return (kidFilter==="all"||kidFilter==="mom") ? SL_KIDS.every(k=>_mc(k,viewDay)) : _mc(kidFilter,viewDay);
 }
 // Before today's start time a kid can't check off school cards (Mom always can).
-function checkoffHeld(){ return !momHere() && gateClockHeld(_todayDay); }
+function checkoffHeld(kid){ return !momHere() && gateClockHeld(_todayDay,kid); }   // NOLISTS: kid = the card's (absent = as before)
 function _checkoffHeldToast(){ if(typeof gwShowToast==="function") gwShowToast("Look ahead for now \u2014 check-offs open at "+fromMin(gateStartMin(_todayDay))+" \u23F0"); }
 
 // Scroll to skylight panel so the kid can check off their morning tasks
@@ -12836,15 +12847,15 @@ let started={}, minAlerts={};   // {cardId: ms} · {key: record} — the active 
 function mmSubjOf(t){ try{ return (t&&t.who&&t.subjectKey&&typeof gwGetSubjects==="function")?(((gwGetSubjects(t.who)||{})[t.subjectKey])||null):null; }catch(e){ return null; } }
 function mmIsPractice(s,key){ if(!s) return false; if(s.practiceFor) return true; return MM_PRACTICE_RE.test([s.display,key,s.tag,s.category,s.type].filter(function(x){ return x!=null; }).join(" ")); }
 // The subject's minimum, in minutes (0 = off). Derived when minMin is absent — never written back.
-function mmTargetOf(s,key){
+function mmTargetOf(s,key,kid){
   if(!s) return 0;
   if(s.minMin!=null&&s.minMin!==""){ const n=parseInt(s.minMin,10); return (isNaN(n)||n<=0)?0:n; }
-  if(!mmIsPractice(s,key)) return 0;
+  if(!mmIsPractice(s,key)||(kid&&typeof nlHas==="function"&&!nlHas(kid))) return 0;   // NOLISTS: no derived minimum without a Morning list
   const m=parseInt(s.minutes,10); return (isNaN(m)||m<=0)?0:m;
 }
 function mmShowOf(s){ return !s||s.minShow!==false; }
 function mmTarget(t){ if(t&&t.famBlock) return (typeof frTarget==="function")?frTarget(t):0;   // FAMRES: a family item's own minimum (absent = off)
-  return (!t||String(t.id||"").endsWith("_c"))?0:mmTargetOf(mmSubjOf(t),t.subjectKey); }
+  return (!t||String(t.id||"").endsWith("_c"))?0:mmTargetOf(mmSubjOf(t),t.subjectKey,t.who); }
 function mmFallbackCap(t){ return Math.max(MM_FALLBACK_CAP,mmTarget(t)||0); }   // MMCAPLONG: minutes a fallback clock may credit — 15, or the card's own minimum when longer
 function mmRules(){
   const r=(((typeof rulesData!=="undefined"&&rulesData)||{}).minMinutes)||{};
@@ -13105,7 +13116,7 @@ function mmRulesCardHTML(){
 // MINMINUTES_END
 function tapTask(id){
   const t=weekData.tasks.find(x=>x.id===id); if(!t)return;
-  if(checkoffHeld()){ _checkoffHeldToast(); return; }
+  if(checkoffHeld(t.who)){ _checkoffHeldToast(); return; }
   if(typeof stTapGate==="function"&&stTapGate(t)) return;   // 📝 STTESTCARD: Mom opens the test · the lesson waits for it
   if(typeof mmTapGate==="function"&&mmTapGate(t)) return;   // ⏱ MINMINUTES: not yet — the subject's minimum time (her rule 2026-10-22)
   // 👨‍👩‍👧 Family time: Mom checks it off once for everyone (her rule 2026-10-03) — a kid's tap only says so.
@@ -13215,7 +13226,7 @@ function tapTask(id){
 }
 document.getElementById("dlg-ok").onclick=()=>{
   if(!pendingId)return;
-  if(checkoffHeld()){ closeDlg(); _checkoffHeldToast(); return; }  // a dialog left open from before the bell
+  if(checkoffHeld((weekData.tasks.find(x=>x.id===pendingId)||{}).who)){ closeDlg(); _checkoffHeldToast(); return; }  // a dialog left open from before the bell
   const id=pendingId;
   const t=weekData.tasks.find(x=>x.id===id);
   const ts=nowTs();

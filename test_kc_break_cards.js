@@ -125,7 +125,7 @@ const EMPTY_RE=/<div style="padding:22px 14px;text-align:center;font-size:15px;f
   ok("…all of them already checked (nothing open)",KIDS.every(k=>oT[k].open===0));
   ok("kcSchoolHTML draws them as cards",KIDS.every(k=>count(oT[k].school,'class="task-cb')===oT[k].ids.length));
   ok("the ⭐ card says \"📖 School N of N cards — done!\"",KIDS.every(k=>{ const m=SCHOOL_LINE.exec(oT[k].points); return m&&m[1]===oT[k].ids.length+" of "+oT[k].ids.length+" cards \u2014 done!"; }),KIDS.map(k=>(SCHOOL_LINE.exec(oT[k].points)||[])[1]));
-  ok("a school-age kid sees the Morning-list lock on a break day",["kid_a","kid_b","kid_c"].some(k=>oT[k].school.indexOf("Finish your Morning list")>0));
+  ok("a school-age kid sees the Morning-list lock on a break day exactly when they have a Morning list (NOLISTS 2026-11-29: the demo family has none, so none is locked)",["kid_a","kid_b","kid_c"].every(k=>(oT[k].school.indexOf("Finish your Morning list")>0)===(OLD.R('nlHas("'+k+'","tuesday")')===true))&&["kid_a","kid_b","kid_c"].every(k=>OLD.R('nlHas("'+k+'","tuesday")')===false));
 
   console.log("after the fix: break Tuesday");
   const nT={}; KIDS.forEach(k=>nT[k]=NEW.view(k));
