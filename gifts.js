@@ -622,6 +622,7 @@ function forPicker(){
   const f=gfEdit.form;let h='<div class="gf-f wide"><span>For (tap everyone it\'s for — two or more = 🤝 shared)</span><div class="gf-picks">';
   groups().forEach(g=>{people().filter(p=>(p.group||"other")===g.id).forEach(p=>{const on=f.pids.indexOf(p.id)>=0;
     h+='<button class="gf-pick'+(on?" on":"")+'" style="'+(on?"background:"+esc(p.color||"#0f172a")+";border-color:"+esc(p.color||"#0f172a"):"")+'" onclick="gfTogglePid(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>';});});
+  if(gfEdit.kind==="item")h+=addpBtn();   // GIFTADDP: ➕ Add a person at the end of the present's For row (not ↪ Move)
   return h+'</div></div>';
 }
 function secPicker(oid){
@@ -1725,7 +1726,7 @@ const GRP_TEST={secsFor,grpSecs,grpTabs,cur:()=>curGrp(),set:g=>{gfGrp=g;},open:
 // go into what is currently in your receipt … and then you're able to do everything"; her "Yes, build both" 2026-11-29). The live
 // incident: a receipt had no way to add someone new, so she saved a present as 🗄 No one yet, then typed the new name into the only
 // name box on the present — the one under 🎁 Who's buying it? — which made them the GIVER, and it never showed on their page.
-//   · a receipt line's picker (after ✕ Not a gift) and the present's "For" row end with ➕ Add a person.
+//   · a receipt line's picker (after ✕ Not a gift) and the present's "For" row end with ➕ Add a person (not ↪ Move's).
 //   · it opens the SAME add-person form (personSheet: name, group, paper, birthday, sizes, notes) as a second pop-up on top. The
 //     pop-up underneath is held exactly as it was (gfUnder) and its box is never rebuilt, so its photos, lines, picks and scroll stay.
 //   · Save = today's add-person save, unchanged (ONE update gifts/people/<pid> + its "Added person: …" log line); then back to the
@@ -1737,12 +1738,13 @@ function addpBtn(i){return '<button class="gf-pick" onclick="gfAddPerson('+(i==n
 function gfAddPerson(i){
   if(!gfEdit||gfUnder)return;const k=gfEdit.kind;
   if(k==="rcpt"){if(!rcR(i))return;if(gfEdit.form.busy||gfEdit.form.adding){toast("Still reading — one moment");return;}}   // Claude's read could swap the lines underneath
-  else return;
+  else if(k!=="item")return;
   gfUnder=gfEdit;gfNewPerson();gfEdit.addp={line:k==="rcpt"?i:null};
 }
 function addpBack(pid){   // the person is saved: back to the pop-up underneath, the new person picked where she tapped
   const line=(gfEdit.addp||{}).line;gfEdit=gfUnder;gfUnder=null;toast("✓ Saved");
   if(gfEdit.kind==="rcpt"){const r=rcR(line);if(r&&r.pids.indexOf(pid)<0)return gfRcPid(line,pid);}
+  else if(gfEdit.kind==="item"&&gfEdit.form.pids.indexOf(pid)<0)return gfTogglePid(pid);   // the present: into pids, its section + paper as a tap does
   gfDraw();
 }
 function addpTopHtml(){return '<div id="gf-top" onclick="if(event.target.id===\'gf-top\')gfCancel()" style="position:fixed;inset:0;background:rgba(15,23,42,.3);z-index:301;display:flex;align-items:flex-end;justify-content:center"><div class="gf-sh">'+sheetInner()+'</div></div>';}

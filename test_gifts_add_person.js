@@ -7,6 +7,7 @@
  *     picked on THAT line only (✕ Not a gift off, the section follows their group) → the present saves with pids = [them], no from
  *   · Cancel / ✕ / tapping outside: back, zero writes, the receipt identical · an empty name stops on "Needs a name"
  *   · the pop-up underneath is never rebuilt while the person form is on top — its scroll survives the round trip
+ *   · the present pop-up: the same button at the end of its For row (not ↪ Move's); Save picks them into pids, keeps the rest
  *   · ?dryrun=1 = zero writes · Dad's shared view never shows it
  *
  *   run:  node test_gifts_add_person.js
@@ -138,6 +139,45 @@ console.log("\n# the pop-up underneath keeps its place (SHEETSCROLL / SHEETINPLA
   shBox.scrollTop = 555; w.W.gfAddPerson(0); w.W.gfCancel();
   ok("Cancel: top gone, receipt box kept at 555", !hasTop && rootSets === 1 && shBox.scrollTop === 555 && topAdds === 2);
   w.W.gfCancel(); ok("closing the receipt rebuilds without a pop-up, as today", rootSets === 2 && !hasSheet && !hasTop);
+}
+
+console.log("\n# the present pop-up: ➕ Add a person at the end of the For row");
+{
+  const w = world(); w.reset(); w.W.gfNewItem(null, null);
+  ["name:Train set", "plan:40", "paid:38", "store:Toyland", "where:Garage shelf", "note:the big one"].forEach(x => { const i = x.indexOf(":"); w.W.gfSet(x.slice(0, i), x.slice(i + 1)); });
+  w.W.gfTogglePid("k_ava"); w.W.gfSetDraw("status", "here"); w.W.gfNeed("batt");
+  const P = w.T.edit(), before = clone(P.form), h = w.root.innerHTML, fr = h.slice(h.indexOf("<span>For ("), h.indexOf("</div></div>", h.indexOf("<span>For (")));
+  ok("the For row ends with ➕ Add a person", /gfTogglePid\('p-gma'\)">Gma Rose<\/button><button class="gf-pick" onclick="gfAddPerson\(\)">➕ Add a person<\/button>$/.test(fr), fr.slice(-200));
+  w.W.gfAddPerson();
+  ok("the person form opens on top; the present is held as it was", w.T.edit().kind === "person" && w.AP.under() === P && JSON.stringify(P.form) === JSON.stringify(before) && w.writes.length === 0 && /value="Train set"/.test(w.root.innerHTML));
+  w.W.gfSet("name", "Uncle Rob"); w.W.gfSet("group", "dad"); w.W.gfSave();
+  ok("Save: ONE people update + its log line", w.writes.length === 2 && w.writes[0].op === "update" && w.writes[0].path === "gifts/people/p-uncle-rob" && w.logs().join() === "Added person: Uncle Rob", w.writes);
+  const f = w.T.edit().form, exp = clone(before); exp.pids = ["k_ava", "p-uncle-rob"];
+  ok("back in the SAME present pop-up with Uncle Rob picked (🤝 with Ava)", w.T.edit() === P && w.AP.under() === null && JSON.stringify(f.pids) === '["k_ava","p-uncle-rob"]' && /gfTogglePid\('p-uncle-rob'\)">Uncle Rob/.test(w.root.innerHTML) && !/id="gf-top"/.test(w.root.innerHTML));
+  ok("…everything else she had typed is kept", JSON.stringify(f) === JSON.stringify(exp), { f, exp });
+  w.writes.length = 0; w.W.gfSave();
+  const it = w.writes.find(x => /^gifts\/items\//.test(x.path));
+  ok("saving the present: pids = [Ava, Uncle Rob], no from, the typed fields", it && it.op === "set" && JSON.stringify(it.val.pids) === '["k_ava","p-uncle-rob"]' && !("from" in it.val) && it.val.name === "Train set" && it.val.store === "Toyland" && it.val.plan === 40 && it.val.paid === 38 && it.val.where === "Garage shelf" && it.val.note === "the big one" && it.val.status === "here", it);
+}
+{
+  const w = world(); w.reset(); w.W.gfEditItem("i1"); w.W.gfSet("name", "Kite (red)"); const P = w.T.edit(), before = clone(P.form);
+  w.W.gfAddPerson(); w.W.gfSet("name", "Nobody Saved"); w.W.gfCancel();
+  ok("Cancel on an existing present: back, zero writes, the present's form identical", w.T.edit() === P && w.writes.length === 0 && JSON.stringify(P.form) === JSON.stringify(before) && !(w.T.data().people || {})["p-nobody-saved"]);
+  w.W.gfAddPerson(); w.W.gfSet("name", "Pal Jo"); w.W.gfSave();
+  ok("Save on an existing present: picked into its pids, the typed name kept", JSON.stringify(w.T.edit().form.pids) === '["k_ava","p-pal-jo"]' && w.T.edit().form.name === "Kite (red)");
+  w.W.gfCancel(); w.W.gfMove("i1");
+  ok("↪ Move's For row has no ➕ Add a person", w.T.edit().kind === "move" && !/gfAddPerson/.test(w.root.innerHTML));
+  w.W.gfAddPerson(); ok("…and calling it there does nothing", w.T.edit().kind === "move" && w.AP.under() === null);
+}
+{
+  let rootSets = 0, shSets = 0, hasSheet = false, hasTop = false;
+  const pageEl = { set innerHTML(v) {} }, shBox = { scrollTop: 0, set innerHTML(v) { shSets++; } }, topSh = { scrollTop: 0, set innerHTML(v) {} };
+  const topEl = { querySelector(q) { return q === ".gf-sh" ? topSh : null; }, remove() { hasTop = false; } };
+  const root2 = { style: {}, set innerHTML(v) { rootSets++; hasSheet = /class="gf-sh"/.test(v); hasTop = /id="gf-top"/.test(v); }, insertAdjacentHTML(w_, v) { hasTop = /id="gf-top"/.test(v); },
+    querySelector(q) { if (q === "#gf-page") return rootSets ? pageEl : null; if (q === "#gf-sheet .gf-sh") return hasSheet ? shBox : null; if (q === "#gf-top") return hasTop ? topEl : null; return null; } };
+  const w = world(root2); w.reset(); w.W.gfEditItem("i1"); shBox.scrollTop = 333; const s0 = shSets;
+  w.W.gfAddPerson(); ok("the present's box stays while the person form is on top (333)", rootSets === 1 && hasTop && shSets === s0 && shBox.scrollTop === 333);
+  w.W.gfSet("name", "Pal Jo"); w.W.gfSave(); ok("…and after Save it is the same box, still at 333", rootSets === 1 && !hasTop && shBox.scrollTop === 333 && shSets === s0 + 1);
 }
 
 console.log("\n# ?dryrun=1 and Dad's shared view");
