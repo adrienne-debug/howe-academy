@@ -683,7 +683,7 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
   return h+'</div>';
 }
 const SHEETS={spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet]};
-function sheet(){if(gfUnder)return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
+function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh">'+sheetInner()+'</div></div>':"";}
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
@@ -733,7 +733,7 @@ function gfSecBudget(sid,v){if(gfEdit&&gfEdit.form.secs)gfEdit.form.secs[sid]=v;
 function gfEachBudget(sid,v){if(gfEdit&&gfEdit.form.each)gfEdit.form.each[sid]=v;}   // GIFTTUNE 4
 function gfSecEdit(i,k,v){if(gfEdit&&gfEdit.form.secs[i])gfEdit.form.secs[i][k]=v;}
 function gfSecAdd(){if(!gfEdit)return;gfEdit.form.secs.push({id:null,emoji:"🎁",name:""});gfDraw();}
-function gfCancel(){if(gfUnder){gfEdit=gfUnder;gfUnder=null;gfDraw();return;}   // GIFTADDP: closing the person form goes back, nothing written
+function gfCancel(){if(addpLive()){gfEdit=gfUnder;gfUnder=null;gfDraw();return;}   // GIFTADDP: closing the person form goes back, nothing written
   gfEdit=null;gfDraw();}
 function names(pids){return pids.map(x=>(person(x)||{}).name||"?").join(" + ")||"no one";}
 function gfSave(){
@@ -775,7 +775,7 @@ function gfSave(){
     if(!id)up.ts=Date.now();
     const cur=node("people")[pid]=Object.assign({},node("people")[pid]||{});Object.keys(up).forEach(k=>{if(up[k]==null)delete cur[k];else cur[k]=up[k];});
     write("gifts/people/"+pid,up,"update");log((id?"Edited person: ":"Added person: ")+name);
-    if(gfUnder&&!id)return addpBack(pid);   // GIFTADDP: back to the receipt / present underneath, the new person picked
+    if(!id&&addpLive())return addpBack(pid);   // GIFTADDP: back to the receipt / present underneath, the new person picked
   }else if(kind==="budget"){
     const b=num(f.budget),rec={};if(b!=null)rec.budget=b;
     if(f.secs){const s={};Object.keys(f.secs).forEach(k=>{const v=num(f.secs[k]);if(v!=null)s[k]=v;});if(Object.keys(s).length)rec.sec=s;}
@@ -1734,12 +1734,18 @@ const GRP_TEST={secsFor,grpSecs,grpTabs,cur:()=>curGrp(),set:g=>{gfGrp=g;},open:
 //     in the present's pids. Cancel / ✕ / tapping outside = back, nothing written. An empty name stops on "Needs a name", as today.
 //   · Mom's Gifts only, like ＋ Person: Dad's shared view has its own pop-up (gdSheetInner) and never shows it.
 let gfUnder=null;   // the receipt / present pop-up held underneath while the person form is on top
+let addpOpening=false;   // true only inside gfAddPerson, while gfNewPerson builds and draws the form
+// ADDPSTALE (hub review 2026-11-29: a 🎁 reminder tapped on Home Base runs gfRemGo → gfEdit=null with the person form on top; the
+// held receipt then went on being drawn on top of nothing and every later draw of Gifts threw until a reload): the stack is real
+// ONLY while the open pop-up is the NEW-person form ➕ Add a person opened. Anything else closed or replaced it (gfEdit null, or any
+// other pop-up) → the held one is dropped, nothing written, and Gifts draws exactly as before GIFTADDP. Every read goes through here.
+function addpLive(){const E=gfEdit;if(gfUnder&&!(E&&E.kind==="person"&&!E.id&&(E.addp||addpOpening)))gfUnder=null;return gfUnder;}
 function addpBtn(i){return '<button class="gf-pick" onclick="gfAddPerson('+(i==null?'':i)+')">➕ Add a person</button>';}
 function gfAddPerson(i){
-  if(!gfEdit||gfUnder)return;const k=gfEdit.kind;
+  if(!gfEdit||addpLive())return;const k=gfEdit.kind;
   if(k==="rcpt"){if(!rcR(i))return;if(gfEdit.form.busy||gfEdit.form.adding){toast("Still reading — one moment");return;}}   // Claude's read could swap the lines underneath
   else if(k!=="item")return;
-  gfUnder=gfEdit;gfNewPerson();gfEdit.addp={line:k==="rcpt"?i:null};
+  gfUnder=gfEdit;addpOpening=true;try{gfNewPerson();}finally{addpOpening=false;}gfEdit.addp={line:k==="rcpt"?i:null};
 }
 function addpBack(pid){   // the person is saved: back to the pop-up underneath, the new person picked where she tapped
   const line=(gfEdit.addp||{}).line;gfEdit=gfUnder;gfUnder=null;toast("✓ Saved");
@@ -1780,7 +1786,7 @@ function gfDraw(){
   // on a receipt still bounced to the top): putting the scroll back after rebuilding the pop-up isn't enough on every browser (a
   // phone/iPad browser can reset it after the rebuild). So while the SAME pop-up stays open, the pop-up itself is never rebuilt:
   // the page behind it and the pop-up's insides are redrawn in place, and the pop-up box — and its scroll — simply stays.
-  const shE=gfUnder||gfEdit;   // GIFTADDP: while ➕ Add a person is on top, the pop-up underneath keeps its key
+  const shE=addpLive()||gfEdit;   // GIFTADDP: while ➕ Add a person is on top, the pop-up underneath keeps its key (ADDPSTALE: a stale one is dropped)
   const shKey=shE?shE.kind+":"+(shE.id||""):"";let shTop=0;
   const page=gfAh+'<div class="gf-wrap"><div class="gf-title">🎁 Gifts</div>'+body+'</div>'+selBar();
   let pageEl=null,shEl=null;try{pageEl=gfRoot.querySelector&&gfRoot.querySelector("#gf-page");shEl=gfRoot.querySelector&&gfRoot.querySelector("#gf-sheet .gf-sh");}catch(e){}

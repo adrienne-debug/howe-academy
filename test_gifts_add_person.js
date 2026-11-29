@@ -210,5 +210,24 @@ console.log("\n# ?dryrun=1 and Dad's shared view");
   ok("…and the Dad block never calls it", !/gfAddPerson|addpBtn/.test(dad));
 }
 
+console.log("\n# a stale stack can never be drawn (hub review 2026-11-29: a 🎁 reminder tapped while the person form is on top)");
+{
+  const w = world(); w.reset(); fillReceipt(w); w.W.gfAddPerson(1); w.W.gfSet("name", "Half Typed"); w.writes.length = 0;
+  ok("set-up: the person form is on top of a receipt", w.T.edit().kind === "person" && w.AP.under() && w.AP.under().kind === "rcpt");
+  let err = null;
+  try { w.W.gfRemGo("receipts", "x", true); w.W.renderGifts(w.root, "<nav/>"); } catch (e) { err = e; }
+  ok("Home Base reminder (gfRemGo quiet) → Gifts opened and drawn: no crash", !err, err && String(err));
+  ok("…the page draws: 🧾 Receipts, no pop-up open, nothing held underneath", /📸 Add a receipt/.test(w.root.innerHTML) && !/id="gf-sheet"|id="gf-top"/.test(w.root.innerHTML) && w.T.edit() === null && w.AP.under() === null);
+  ok("…nothing was written", w.writes.length === 0, w.writes);
+  err = null; try { w.T.draw(); w.T.draw(); } catch (e) { err = e; } ok("…and later draws keep working", !err, err && String(err));
+  w.W.gfAddPerson(1); w.W.gfRemGo("people", "x", false);
+  ok("the same reminder tapped on the Gifts page itself: no pop-up, nothing held", w.T.edit() === null && w.AP.under() === null && !/id="gf-sheet"|id="gf-top"/.test(w.root.innerHTML));
+  const R = fillReceipt(w); w.W.gfAddPerson(0); w.W.gfSet("name", "Fresh Pal"); w.W.gfSave();
+  ok("afterwards a fresh receipt → ➕ Add a person round trip still works", w.T.edit() === R && JSON.stringify(R.form.rows[0].pids) === '["k_ava","p-fresh-pal"]' && w.writes.filter(x => x.path === "gifts/people/p-fresh-pal").length === 1 && !/id="gf-top"/.test(w.root.innerHTML));
+  w.W.gfAddPerson(1); w.W.gfEditItem("i1");
+  ok("any other pop-up replacing the person form drops the stack (draws as before GIFTADDP)", w.T.edit().kind === "item" && w.AP.under() === null && !/id="gf-top"/.test(w.root.innerHTML) && (w.root.innerHTML.match(/id="gf-sheet"/g) || []).length === 1);
+  w.W.gfCancel(); ok("…and Cancel there closes it as today", w.T.edit() === null);
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
