@@ -37407,7 +37407,7 @@ async function afScan(input){   // 📸 the Builder's own book scan (cbScanBook,
   afBusy=cbScanStatus||""; if(afStep===2) ceRenderAddSheet();
 }
 function afSheetHTML(kid,f,col){
-  if(typeof daOn!=="undefined"&&daOn&&typeof daSheetHTML==="function") return daSheetHTML(kid,col);   // DRILLADD: 🃏 Card practice swaps the form
+  if(typeof daOn!=="undefined"&&daOn&&typeof daSheetHTML==="function") return daSheetHTML(kid,col); if(typeof nbaOn==="function"&&nbaOn()) return nbaSheetHTML(kid,col);   // DRILLADD: 🃏 Card practice swaps the form · NBADD: so does 📓 Notebook
   const L=t=>'<div class="ce-sheet-lbl">'+t+'</div>', H=t=>'<div style="font-size:10px;color:var(--muted);margin-top:4px">'+t+'</div>';
   const C=(on,click,lbl)=>'<div class="ce-chip'+(on?" sel":"")+'" onclick="'+click+'">'+lbl+'</div>';
   const B=(click,lbl,main)=>'<button class="'+(main?"ce-btn-save":"ce-btn-cancel")+'" onclick="'+click+'">'+lbl+'</button>';
@@ -37418,7 +37418,7 @@ function afSheetHTML(kid,f,col){
   h+='<div style="font-size:11px;color:var(--muted);margin:-6px 0 6px">New subject for '+esc(cap(kid))+' · step '+pos+' of '+path.length+'</div>';
   let nav='';
   if(afStep===1){
-    if(typeof daChoiceHTML==="function") h+=daChoiceHTML(kid,false);   // DRILLADD: A subject · 🃏 Card practice
+    if(typeof daChoiceHTML==="function") h+=daChoiceHTML(kid,false); if(typeof nbaRow==="function") h=nbaRow(h,false);   // DRILLADD: A subject · 🃏 Card practice · NBADD: · 📓 Notebook
     if(typeof famWhoRowHTML==="function") h+=famWhoRowHTML(f);
     h+=L("What is it called?")+'<input class="ce-sheet-input" id="ce-add-name" value="'+esc(f.name)+'" placeholder="e.g. Math, Piano Practice" oninput="ceAddForm.name=this.value">';
     h+=L("What kind?")+'<div class="ce-chips" style="flex-direction:column;align-items:stretch">';
@@ -37513,6 +37513,82 @@ function afMount(w,h){   // ceRenderAddSheet's own mount: re-render in place wit
   else requestAnimationFrame(()=>{ const sh=w.querySelector(".ce-sheet"); if(sh) sh.classList.add("open"); });
 }
 // ADDFLOW_END
+// NBADD_START — 📓 ＋ Add subject ▸ Notebook (her pick 2026-11-29: "I wasn't able to link up the notebook to the notebook like I
+//   used to" — a new family's subject named "Notebook" was never the notebook card; NOT chosen: any "notebook" name counts).
+//   The app knows the card by its name ("Morning Notebook" / "Closing Notebook": the Open notebook chip, NBANS / NBREDO, day
+//   start, closing-last, carry and move rules) and rules first / last (bookend injection); every morning_nb / closing_nb check
+//   reads the title or the rule too, so the key stays ceAddSave's. Save = ceAddSave's daily branch + its week update, unchanged,
+//   on that name + this sheet's fields; then nbtSetMode once, only if Printed / On the tablet was changed. Mom only. Writes
+//   nothing of its own. Hooks: on DRILLADD's two afSheetHTML lines. Test: test_add_notebook.js.
+let nbaSel=false, nbaF=null, nbaMsg="";
+const NBA_DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"], NBA_NAME={morning:"Morning Notebook",closing:"Closing Notebook"};
+function nbaKey(w){ return NBA_NAME[w].toLowerCase().replace(/[^a-z0-9]+/g,"_"); }   // = ceAddSave's key for the name
+function nbaMom(){ return typeof momHere==="function"&&!!momHere(); }
+function nbaOn(){ return nbaSel&&!!nbaF&&nbaF.form===ceAddForm&&afStep===1; }   // tied to the open sheet: a fresh ＋ Add subject never opens on it
+function nbaSubs(kid){ return ((((typeof currData!=="undefined"&&currData)||{}).subjects||{})[kid])||{}; }
+function nbaMode0(kid){ return (typeof nbtMode==="function")?nbtMode(kid):"print"; }
+function nbaHas(kid,w){ const s=nbaSubs(kid); return Object.keys(s).some(function(k){ return k===w.slice(0,7)+"_nb"||k===nbaKey(w)||new RegExp(NBA_NAME[w],"i").test((s[k]||{}).display||""); }); }
+function nbaWhich(kid){ const a=nbaF.which, b=a==="morning"?"closing":"morning"; return !nbaHas(kid,a)?a:(!nbaHas(kid,b)?b:null); }
+function nbaDaysOf(kids){ const on={}; kids.forEach(function(k){ const subs=nbaSubs(k); Object.keys(subs).forEach(function(sk){ const s=subs[sk]||{}; if(s.paused) return;
+  ((s.allowedDays&&s.allowedDays.length)?s.allowedDays:String(s.days||"").split(/[\s,]+/)).forEach(function(d){ d=String(d); on[d.charAt(0).toUpperCase()+d.slice(1,3).toLowerCase()]=1; }); }); });
+  return NBA_DAYS.filter(function(d){ return on[d]; }); }
+// pre-lit: the days this kid's subjects use → else any kid's → else Mon–Fri
+function nbaDays0(kid){ const d=nbaDaysOf([kid]), a=d.length?d:nbaDaysOf(Object.keys(((typeof currData!=="undefined"&&currData)||{}).subjects||{})); return a.length?a:NBA_DAYS.slice(0,5); }
+function nbaChoose(){
+  const kid=ceAddKid; if(!kid||!nbaMom()) return false;
+  if(typeof afGrab==="function") afGrab();   // a name typed on the subject side stays there
+  if(typeof daOn!=="undefined") daOn=false;
+  if(!nbaF||nbaF.form!==ceAddForm) nbaF={form:ceAddForm,which:nbaHas(kid,"morning")?"closing":"morning",days:nbaDays0(kid),minutes:15,mom:"none",mode:nbaMode0(kid)};   // mom: ceOpenAdd's default
+  nbaSel=true; nbaMsg=""; ceRenderAddSheet(); return true;
+}
+function nbaLeave(on){ nbaSel=false; if(!(typeof daChoose==="function"&&daChoose(on))) ceRenderAddSheet(); }   // its answers wait for a way back
+function nbaSet(k,v){   // staged — nothing is written before Save
+  const f=nbaF; nbaMsg="";
+  if(k==="day") f.days=NBA_DAYS.filter(function(x){ return (x===v)!==(f.days.indexOf(x)>=0); });
+  else if(k==="min") f.minutes=Math.max(5,Math.min(60,f.minutes+v));   // ceAddStepMin's bounds
+  else if(k!=="which"||!nbaHas(ceAddKid,v)) f[k]=v;
+  ceRenderAddSheet();
+}
+function nbaClose(){ nbaSel=false; nbaF=null; afStep=0; ceCloseSheet(); }
+// DRILLADD's choice row (the last thing in h) + 📓 Notebook; on = the notebook sheet: its chip lit, the other two lead back
+function nbaRow(h,on){
+  const i=h.lastIndexOf('<div class="ce-chips da-choice"'); if(i<0||h.slice(-6)!=="</div>") return h;
+  let r=h.slice(i,-6); if(on) r=r.replace(' sel"','"').replace(/daChoose\(/g,"nbaLeave(");
+  return h.slice(0,i)+r+'<div class="ce-chip nba-chip'+(on?' sel':'')+'" onclick="nbaChoose()">📓 Notebook</div></div>';
+}
+function nbaSheetHTML(kid){
+  const f=nbaF, nm=esc(cap(kid)), w=nbaWhich(kid), L=function(t){ return '<div class="ce-sheet-lbl">'+t+'</div>'; };
+  const C=function(on,k,v,lbl){ return '<div class="ce-chip nba-'+k+(on?' sel':'')+'" onclick="nbaSet(\''+k+'\','+(typeof v==="string"?"'"+v+"'":v)+')">'+lbl+'</div>'; };
+  const N=function(t){ return '<div class="nba-note" style="margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;background:#fef3c7;color:#92400e">'+t+'</div>'; };
+  let h='<div class="ce-sheet" onclick="if(event.target===this)nbaClose()"><div class="ce-sheet-box"><div class="ce-sheet-title">Notebook</div>'
+    +nbaRow((typeof daChoiceHTML==="function")?daChoiceHTML(kid,false):"",true)+L("Which one?")+'<div class="ce-chips">';
+  ["morning","closing"].forEach(function(x){ h+=nbaHas(kid,x)?'<div class="ce-chip nba-has" style="color:#9ca3af;cursor:default">'+NBA_NAME[x]+' — already there</div>':C(w===x,"which",x,(x==="morning"?"🌅 ":"🌙 ")+NBA_NAME[x]); });
+  h+='</div>';
+  if(!w) h+=N(nm+' already has both notebooks.');
+  else {
+    h+=L("Who")+'<b>'+nm+'</b>'+L(cw("days"))+'<div class="ce-chips">'+NBA_DAYS.map(function(d){ return C(f.days.indexOf(d)>=0,"day",d,d); }).join("")+'</div>';
+    h+=L(cw("duration")+" (minutes)")+'<div class="ce-stepper"><button onclick="nbaSet(\'min\',-5)">&minus;</button><span>'+f.minutes+'</span><button onclick="nbaSet(\'min\',5)">+</button></div>';
+    h+=L(cw("momReq"))+'<div class="ce-chips">'+C(f.mom==="none","mom","none",cw("momNone"))+C(f.mom==="maybe","mom","maybe",cw("momMaybe"))+C(f.mom==="required","mom","required",cw("momRequired"))+'</div>';
+    h+=L("How they’ll do it")+'<div class="ce-chips">'+C(f.mode!=="tablet","mode","print","🖨 Printed")+C(f.mode==="tablet","mode","tablet","📱 On the tablet")+'</div>';
+  }
+  if(nbaMsg) h+=N(esc(nbaMsg));
+  return h+'<div class="ce-sheet-actions"><button class="ce-btn-cancel" onclick="nbaClose()">Cancel</button><button class="ce-btn-save" onclick="nbaSave()"'+(w&&f.days.length?'':' disabled style="opacity:.5"')+'>'+cw("putOn")+'</button></div></div></div>';
+}
+function nbaSave(){
+  const kid=ceAddKid; if(!kid||!nbaOn()||!nbaMom()) return false;
+  const f=nbaF, w=nbaWhich(kid), keep=ceAddForm;
+  if(!w||!f.days.length) return false;
+  const was=nbaSubs(kid)[nbaKey(w)];
+  // ceAddSave on what a fresh ＋ Add subject daily of that name holds, with this sheet's answers (rules, device as a real one)
+  ceAddForm={who:[kid],name:NBA_NAME[w],tracking:"daily",device:"book",mom:f.mom,minutes:f.minutes,days:f.days.join(" "),rules:w==="morning"?"first":"last",priority:"normal",timesPerWeek:f.days.length};
+  try{ ceAddSave(); }finally{ ceAddForm=keep; }
+  const now=nbaSubs(kid)[nbaKey(w)];
+  if(!now||now===was){ nbaMsg="Not saved — try again."; ceRenderAddSheet(); return false; }
+  nbaSel=false; nbaF=null;
+  if(f.mode!==nbaMode0(kid)&&typeof nbtSetMode==="function") nbtSetMode(kid,f.mode);   // the Notebook tab's own switch: once, at Save, only when changed
+  return true;
+}
+// NBADD_END
 
 // ── CURRICULUM UPLOAD ─────────────────────────────────────────────
 function currParseDetectFormat(rows){
