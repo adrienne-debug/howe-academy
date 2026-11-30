@@ -108,7 +108,7 @@ console.log("\n── notebooks.js: the page and the starter notebook ──");
   ok("nothing turned on → one page that says where to turn things on", /Nothing to print yet/.test(N.generate("taylor", base).student));
   ok("custom notebooks still build (Lincoln)", /Lincoln/.test(N.generate("lincoln", base).student));
   // 4 = Lincoln, Ellis, Lucy + the one Pre-K notebook (generatePreK — every Pre-K kid, PREKLEVEL 2026-11-08)
-  ok("every custom generator adds the spelling page after its unit pages", (nbSrc.match(/spellNbPages\(ctx, (UNIT_INSERT_THEMES\.\w+|uT)\)\.forEach/g) || []).length === 4);
+  ok("every custom generator adds the spelling page after its unit pages", (nbSrc.match(/spellNbPages\(ctx, (UNIT_INSERT_THEMES\.\w+|uT|LN_UNIT)\)\.forEach/g) || []).length === 4);   // LN_UNIT: the 6th-grade unit colours in its look (LN_LOOKA)
 }
 console.log("\n── wiring in the app ──");
 ok("the notebook context carries the spelling page data and the kid's name", /spelling=nbSpellCtx\(kid,tasks,dates\)/.test(src) && /return \{ nbKidName:/.test(src));

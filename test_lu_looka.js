@@ -202,7 +202,7 @@ ok(["dino", "forest", "bogus", null, ""].every(t => NB.notebookOptions(KID, { no
 ok(JSON.stringify(NB.notebookOptions(KID, { notebookTheme: "col-ocean" }).extraPages) === JSON.stringify(OLD.notebookOptions(KID, {}).extraPages), "its extra pages are unchanged");
 const preKeys = Object.keys(NB.themes);
 ok(SETS.every(L => !preKeys.includes(L.key) && /^col-/.test(L.key)) && preKeys.every(k => !/^col-/.test(k)), "set keys are \"col-…\" — apart from every Pre-K look key (" + preKeys.join(", ") + ")");
-const others = Object.keys(NB.GENERATORS).filter(k => k !== KID).concat(["kid9"]);
+const others = Object.keys(NB.GENERATORS).filter(k => k !== KID && !NB.GENERATORS[k].lookOf).concat(["kid9"]);   // a notebook with colour sets of its own (6th grade: test_ln_looka.js) is checked by its own test
 const optSame = others.every(k => [{}, { isPreK: true }, { notebookTheme: "farm" }, { notebookTheme: "col-ocean" }, { isPreK: true, notebookTheme: "col-plain" }].every(o => JSON.stringify(NB.notebookOptions(k, o)) === JSON.stringify(OLD.notebookOptions(k, o))));
 ok(optSame, "every other notebook's offer (the Pre-K looks, the starter notebook, the older notebooks) is unchanged, even with a col- key saved");
 ok(others.every(k => ["col-ocean", "col-plain"].every(t => { const c = base({ notebookTheme: t, masteryItems: items }); const a = NB.generate(k, c), b = OLD.generate(k, c); return a.student === b.student && a.parent === b.parent; })), "every other notebook builds the same with a col- key saved");

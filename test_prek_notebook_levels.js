@@ -160,7 +160,7 @@ ok(op.looks.map(l => l.key).join() === ",dino,construction,shark,space,farm,fore
 op = NB.notebookOptions("d3", { isPreK: true, notebookTheme: "shark" });
 ok(op.prek && op.current === "shark" && op.levels.length === 5 && op.extraPages.map(p => p.key).join() === "abc,daysSeasons,thisMonth", "…with a look: the level switches AND the ABC / Days & Seasons / This Month pages show — no kid id involved");
 op = NB.notebookOptions("lincoln", {});
-ok(op.looks.length === 1 && op.looks[0].label === "🐍 Snakes" && op.levels === null && !op.prek, "an older kid: the look row shows the notebook's one look; no Pre-K looks, no switches");
+ok(op.looks[0].key === "" && op.looks[0].label === "🐍 Snakes" && op.looks.slice(1).every(l => /^col-/.test(l.key)) && op.levels === null && !op.prek, "an older kid: the look row shows the notebook's own look first, then only its colour sets (test_ln_looka.js); no Pre-K looks, no switches");
 op = NB.notebookOptions("zz", { isPreK: false });
 ok(op.looks.length === 1 && op.looks[0].key === "" && op.levels === null, "a school-age kid on the starter notebook: Starter only");
 
