@@ -13613,6 +13613,7 @@ function momGateTry(inp,final){
 function renderMomsPlanView(el){
   mpInit();
   if(typeof areaViewOn==="function"&&!areaViewOn(mpSubView)&&!(typeof _kioskD==="function"&&_kioskD())) mpSubView='plan';   // 🧩 AREAS: an area that is off has no page — Home Base (asked before the Mom door)
+  if(typeof _kioskD==="function"&&_kioskD()&&typeof areaOn==="function"&&!areaOn("dad")){ el.innerHTML='<div style="padding:48px 20px;text-align:center;color:var(--muted);font-size:14px"><div style="font-size:38px">👨</div><div style="font-weight:800;font-size:17px;color:var(--text);margin:6px 0">Dad’s Day is off in this app</div>This link has nothing to show — use the app’s own link.</div>'; return; }   // 🏡 HHWORDS (walk D6): Dad's own link obeys the Dad's Day switch
   if(!momGateOpen()){ el.innerHTML=momGateHTML(); setTimeout(function(){ const i=document.getElementById("mg-pin"); if(i) i.focus(); },30); return; }   // 🔒 MOMGATE
   if(typeof MP_SCHOOL_VIEWS!=="undefined"&&MP_SCHOOL_VIEWS[mpSubView]){ return renderMPSchool(el); }   // SCHOOLPAGES: Curriculum · Settings · Purchases · History · Wins · Mastery settings
   if(typeof MP_GROUP_VIEWS!=="undefined"&&MP_GROUP_VIEWS[mpSubView]){ return renderMPGroupPage(el); }   // MPGROUPS: Household ▸ Chores & Stars · Home Base ▸ HQ / Generate Week

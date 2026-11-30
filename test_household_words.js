@@ -39,7 +39,8 @@ const PAIRS = [
   [5, "gifts.js", "gifts start", "'<div class=\"gf-sub\">'+((typeof hhWords===\"function\"&&hhWords())?'Add the people you buy for':'Every kid is already on the list. Add anyone else')/* 🏡 HHWORDS */+', give each person", "'<div class=\"gf-sub\">Every kid is already on the list. Add anyone else, give each person"],
   [6, "index.html", "layer chips", "    CAL_LAYERS.forEach(function(c){ if((c[0]===\"coops\"||c[0]===\"school\")&&(typeof hhWords===\"function\"&&hhWords())) return;   /* 🏡 HHWORDS */ h+='<button class=\"cal-chip'", "    CAL_LAYERS.forEach(function(c){ h+='<button class=\"cal-chip'"],
   [6, "index.html", "weekday tint", "    else if(!(typeof hhWords===\"function\"&&hhWords())) cls+=\" school\";   // 🏡 HHWORDS: a household's weekdays are not school days\n", "    else cls+=\" school\";\n"],
-  [6, "index.html", "per-kid overrides", "+calCleaningSectionHTML()+((typeof hhWords===\"function\"&&hhWords())?'':calOverridesSectionHTML(kidWho))+'</div>';   // 🏡 HHWORDS", "+calCleaningSectionHTML()+calOverridesSectionHTML(kidWho)+'</div>';"]
+  [6, "index.html", "per-kid overrides", "+calCleaningSectionHTML()+((typeof hhWords===\"function\"&&hhWords())?'':calOverridesSectionHTML(kidWho))+'</div>';   // 🏡 HHWORDS", "+calCleaningSectionHTML()+calOverridesSectionHTML(kidWho)+'</div>';"],
+  [8, "index.html", "dad link obeys switch", "  if(typeof _kioskD===\"function\"&&_kioskD()&&typeof areaOn===\"function\"&&!areaOn(\"dad\")){ el.innerHTML='<div style=\"padding:48px 20px;text-align:center;color:var(--muted);font-size:14px\"><div style=\"font-size:38px\">👨</div><div style=\"font-weight:800;font-size:17px;color:var(--text);margin:6px 0\">Dad’s Day is off in this app</div>This link has nothing to show — use the app’s own link.</div>'; return; }   // 🏡 HHWORDS (walk D6): Dad's own link obeys the Dad's Day switch\n  if(!momGateOpen()){ el.innerHTML=momGateHTML();", "  if(!momGateOpen()){ el.innerHTML=momGateHTML();"]
 ];
 // PAIRS_END
 const ROWS = new Set(PAIRS.map(p => p[0]));
@@ -187,6 +188,22 @@ function snapshot(d) {
     ok("the demo family's weekdays still are", tinted(cd) >= 15, tinted(cd));
     ok("no 😷 Per-kid overrides list for a household; the demo family keeps it", !/Per-kid overrides/.test(c) && /Per-kid overrides/.test(cd));
     ok("the household keeps its own lists (Events, Holidays, Vacations)", /onecal|Holidays/.test(c) && /Vacations/.test(c));
+  }
+
+  if (ROWS.has(8)) {
+    console.log("walk D6. Dad's own link (?kiosk=dad) obeys the Dad's Day switch");
+    const kd = (d, fn) => { d.run("__kd=_kioskD; _kioskD=function(){ return true; };"); try { return fn(); } finally { d.run("_kioskD=__kd;"); } };
+    const dadPages = d => ["dad", "dadcal", "dadall"].map(v => norm(d.page(v)));
+    const OFF = /Dad’s Day is off in this app/;
+    ok("the demo family's Dad link (switch never set): Dad's Day, Calendar and All are byte for byte the app before", (() => { const a = kd(demo, () => dadPages(demo)), b = kd(was, () => dadPages(was)); return JSON.stringify(a) === JSON.stringify(b) && /👨 Dad's Day/.test(a[0]) && !OFF.test(a.join("")); })());
+    ok("…and with the switch set ON, the same", (() => { demo.run("PAGES.dad=true;"); was.run("PAGES.dad=true;"); const a = kd(demo, () => dadPages(demo)), b = kd(was, () => dadPages(was)); demo.run("delete PAGES.dad;"); was.run("delete PAGES.dad;"); return JSON.stringify(a) === JSON.stringify(b) && /👨 Dad's Day/.test(a[0]); })());
+    { demo.run("PAGES.dad=false;"); const a = kd(demo, () => dadPages(demo)); const v = kd(demo, () => demo.get("mpSubView")); demo.run("delete PAGES.dad;");
+      ok("switch OFF: every Dad page on his link is one short card — no kids, no check-offs, no school cards", a.every(h => OFF.test(h) && h.length < 600 && !/Kids|Check-offs|school cards|mdCard|dcToggle/.test(h)), a.map(h => h.slice(0, 120))); }
+    { const before = hhWas => kd(hhWas, () => hhWas.page("dad"));
+      const hhWas = await world(HH, {}, { dir: TMP });
+      ok("a household (Dad's Day off from the start): the app before showed his whole day on the link", /👨 Dad's Day/.test(before(hhWas)) && !OFF.test(before(hhWas)));
+      ok("a household now: the link shows only “Dad’s Day is off in this app”", kd(hh, () => OFF.test(hh.page("dad")) && !/👨 Dad's Day</.test(hh.page("dad")))); }
+    ok("Mom's own device is not touched (his pages already fall back to Home Base there)", hh.run("mpSubView='dad'; renderMomsPlan({innerHTML:''}); mpSubView") === "plan");
   }
 
   ok("a household: no error from any of it, and nothing written but the start-up diary and its code-version note", hh.errors().length === 0 && hh.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), [hh.errors().slice(0, 2), [...new Set(hh.db.log.map(w => w.path.split("/").slice(0, 2).join("/")))]]);
