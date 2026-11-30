@@ -38496,7 +38496,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -38508,7 +38508,7 @@ function luWordsPersistCursor(kid,out){
   try{
     if(!out||!out.wordCursor||!db||_dryRun()) return;
     const oc=luWordsCursorOf(kid)||{}, nc=out.wordCursor;
-    if(oc.week===nc.week&&oc.idx===nc.idx&&oc.adv===nc.adv) return;
+    if(nbFdSig(oc)===nbFdSig(nc)&&oc.week===nc.week&&oc.idx===nc.idx&&oc.adv===nc.adv) return;   // NB_FOLLOWDRILL_WIRE: the look-backs count too
     db.ref("notebookSettings/"+kid+"/wordCursor").set(nc);
   }catch(e){}
 }
@@ -38524,12 +38524,12 @@ async function haNbOpen(kid,which){
     // Julian letters: remember where this week's window landed so next week CONTINUES
     // instead of re-deriving from the (growing) bank size — the growth kept rewinding
     // his letters to A B C D E (2026-08-24). Same-week reprints write the same value.
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv||nbFdSig(lc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
     nbDgPersistCursor(kid,out);   // Daily Grams: where this week landed, so next week continues
     nbWbPersistCursor(kid,out);   // Word-of-the-day bank: same idea
     nbCqPersistCursor(kid,out);   // CogAT verbal bank: same idea
     // JU_NUMBERS_AHEAD (her ask 2026-10-12): numbers too — a new number a day on to 100 continues from where this week left off
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv||nbFdSig(oc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
     nbQbPersistCursor(kid,out);   // number-reasoning bank: same idea
     nbCvPersistCursor(kid,out);   // conventions bank: same idea
     luWordsPersistCursor(kid,out);   // LU_WORDS_WIRE: Lucy's sight words, same idea
@@ -38556,12 +38556,12 @@ async function haNbPdf(kid,which){
     // Julian letters: remember where this week's window landed so next week CONTINUES
     // instead of re-deriving from the (growing) bank size — the growth kept rewinding
     // his letters to A B C D E (2026-08-24). Same-week reprints write the same value.
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv||nbFdSig(lc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
     nbDgPersistCursor(kid,out);
     nbWbPersistCursor(kid,out);
     nbCqPersistCursor(kid,out);
     // JU_NUMBERS_AHEAD (her ask 2026-10-12): numbers too — a new number a day on to 100 continues from where this week left off
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv||nbFdSig(oc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
     nbQbPersistCursor(kid,out);
     nbCvPersistCursor(kid,out);
     luWordsPersistCursor(kid,out);   // LU_WORDS_WIRE
@@ -51568,6 +51568,82 @@ function nbSetCountPic(kid,v){ if(!momHere()) return;
   if(tab==="notebook"){ const c=document.getElementById("content"); if(c) renderNotebook(c); }
 }
 // NB_COUNTPIC_END
+// NB_FOLLOWDRILL_WIRE_START — 🔗 Follow the drills (slice 4 of PLAN_number_sense_2026-11-25.md §6d; her answers 2026-11-30: Q4 "Yes,
+// one look-back", Q5 "Yes, 3 weeks", Q6 "Yes, follow drills", Q7 "Yes, within ten"). The engine is notebooks.js NB_FOLLOWDRILL;
+// this wires it in:
+//  • the switch: one per kid, notebookSettings/<kid>/followDrills (true/false, one targeted value, never under ?dryrun=1), on
+//    the Notebook tab's level card beside the other level switches, behind the same Mom-mode gate they use. Nothing saved =
+//    the notebook's own default (HoweNotebooks.followDrillsDefault, NB_FOLLOW_DRILLS_DEFAULT). Only a notebook that has
+//    letters / numbers / shapes / sight words to follow shows it (HoweNotebooks.followsDrills).
+//  • what the notebook learns (read only): ctx.followDrills = {on, decks}, the per-deck summary followDrillsDecks makes from
+//    the kid's Mastery cards (masteryData[kid]: status + tier) and the drill + study history (scHistoryFor: mastery/history/<kid>
+//    and the study log), as of the week's first school day; holidays and vacations (calendarData) don't count as school days.
+//    Off = {on:false}; the notebook then builds exactly as before.
+//  • the saved places it already had (the letter, number and sight-word places) carry fd = the look-backs owed, so their
+//    "changed?" checks look at fd too (nbFdSig). Saved when they always were: 🖨 Print, 📄 PDF, 📱 Send to tablet — never by
+//    the planner or the Notebook tab drawing. A week already on the tablet is a stored copy, so nothing changes under the child.
+//  • the plain lines: the planner card (plan.followNotes); a notebook with no planner card (the sight words) shows them under
+//    the switch.
+function nbFollowDefault(){ try{ const N=window.HoweNotebooks; return !!(N&&N.followDrillsDefault===true); }catch(e){ return false; } }
+function nbFollowOn(kid){ try{ const v=(((notebookSettings||{})[kid])||{}).followDrills; return (typeof v==="boolean")?v:nbFollowDefault(); }catch(e){ return false; } }
+function nbFollowSet(kid){ if(!momHere()) return;
+  const next=!nbFollowOn(kid);
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  notebookSettings[kid].followDrills=next;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/followDrills").set(next); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The week's first school day (ISO) from its dates ("Nov 30", or a full date). A month + day takes the year that puts it nearest
+// today, so a week printed ahead (or across New Year) reads right; nothing readable → today.
+function nbFollowAsOf(dates,now){
+  const MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"], n=now||new Date();
+  let best=null;
+  try{ Object.keys(dates||{}).forEach(d=>{
+    const s=String(dates[d]||""), md=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})\b/i.exec(s), yr=/\b(19|20)\d\d\b/.exec(s);
+    let t=NaN;
+    if(md&&yr) t=new Date(+yr[0],MON.indexOf(md[1].slice(0,3).toLowerCase()),+md[2],12).getTime();
+    else if(md){ let bd=Infinity; [-1,0,1].forEach(k=>{ const c=new Date(n.getFullYear()+k,MON.indexOf(md[1].slice(0,3).toLowerCase()),+md[2],12).getTime(), dd=Math.abs(c-n.getTime()); if(dd<bd){ bd=dd; t=c; } }); }
+    if(!isNaN(t)&&(best===null||t<best)) best=t;
+  }); }catch(e){}
+  return best===null?calToday():_bwkIso(new Date(best));
+}
+function nbFollowCtx(kid,mItems,dates){
+  try{
+    const N=window.HoweNotebooks; if(!N||typeof N.followDrillsDecks!=="function") return null;
+    if(!N.followsDrills(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)})) return null;
+    if(!nbFollowOn(kid)) return {on:false};
+    const md=(typeof masteryData!=="undefined"&&masteryData)||{};
+    const kh=(typeof scHistoryFor==="function")?scHistoryFor(md.history,kid):((md.history&&md.history[kid])||{});
+    const isOff=iso=>{ try{ return calBreaksOn(iso).some(b=>b.kind==="holiday"||b.kind==="vacation"); }catch(e){ return false; } };
+    return {on:true,decks:N.followDrillsDecks(mItems||[],kh,{asOf:nbFollowAsOf(dates),isOff:isOff})};
+  }catch(e){ return null; }
+}
+// A saved place's look-back lists as one string, so "changed?" sees them ("" = none; Firebase drops empty lists and nulls).
+function nbFdSig(c){
+  try{ const f=c&&c.fd; if(!f) return "";
+    const L=v=>(Array.isArray(v)?v:(v&&typeof v==="object")?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]):[]).join("|");
+    const s=[f.nx==null?"":String(f.nx),L(f.was),L(f.owe),L(f.done),f.lb==null?"":String(f.lb)]; return s.join("")?s.join("~"):"";
+  }catch(e){ return ""; }
+}
+function nbFollowNotesHtml(notes){
+  if(!notes||!notes.length) return "";
+  return '<div class="nb-fdnote" style="margin-top:7px;font-size:11px;line-height:1.45;color:#123b5c;background:#eef6ff;border:1px solid #c7ddf5;border-radius:8px;padding:6px 9px">🔗 '+notes.map(n=>esc(n)).join('<br>🔗 ')+'</div>';
+}
+function nbFollowRowHtml(kid,lookOpts){
+  try{
+    const N=window.HoweNotebooks; if(!N||typeof N.followsDrills!=="function") return "";
+    if(!N.followsDrills(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)})) return "";
+    const on=nbFollowOn(kid);
+    let notes="";
+    if(on&&!(lookOpts&&lookOpts.prek)){ try{ notes=nbFollowNotesHtml(N.followNotes(kid,haNbContext(kid))); }catch(e){} }   // no planner card for this notebook: its lines sit here
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)">'+
+        '<button onclick="nbFollowSet(\''+kid+'\')" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
+        '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>🔗 Follow the drills</b> <span style="color:var(--muted);font-size:11px">— letters, numbers, shapes and sight words skip what the drills passed off (one look back later), slow down when the drills stall, and numbers stay within 10 of the drills. Your day-by-day picks still win.</span></span>'+
+      '</div>'+notes;
+  }catch(e){ return ""; }
+}
+// NB_FOLLOWDRILL_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -52417,6 +52493,7 @@ function nbPlanCardHtml(kid){
     '</div>'+
     '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:2px">What goes on each day\u2019s page. <b>\u{1F501}</b> = back for another look because it was missed in drills. Tap any day to swap it \u2014 <b>\u{1F4CC}</b> marks your pick. '+
       (nOv?'<b>'+nOv+' slot'+(nOv>1?'s':'')+' changed this week.</b> ':'')+'The rotation still moves on by itself, so next week picks up right where it would have.</div>'+
+    ((typeof nbFollowNotesHtml==="function")?nbFollowNotesHtml(plan.followNotes):'')+   // NB_FOLLOWDRILL_WIRE
     rows+'</div>';
 }
 // CBPLAN_END
@@ -52767,8 +52844,8 @@ function nbtInkPath(kid,wk,page){ return "notebookWork/"+kid+"/"+wk+"/"+page; }
 // same values, as reprints do). Only the builders that use a letter/number window report those two.
 function nbtPersistCursors(kid,out){
   if(!out) return;
-  try{ if(out.letterCursor){ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); } }catch(e){}
-  try{ if(out.numberCursor){ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); } }catch(e){}
+  try{ if(out.letterCursor){ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv||nbFdSig(lc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); } }catch(e){}
+  try{ if(out.numberCursor){ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv||nbFdSig(oc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); } }catch(e){}
   try{ nbDgPersistCursor(kid,out); }catch(e){}
   try{ nbWbPersistCursor(kid,out); }catch(e){}
   try{ nbCqPersistCursor(kid,out); }catch(e){}
@@ -60089,7 +60166,8 @@ function nbCustomDots(kid){
     const d0=(o&&o.levels)?N.notebookOptions(kid,{isPreK:isPreK(kid),notebookTheme:nbThemeOf(kid),nbLevel:{}}).levels:[];
     return (o&&o.levels||[]).some((x,i)=>d0[i]&&d0[i].on!==x.on); })
     ||q(()=>Object.keys(s.extraPages||{}).some(k=>{ const c=nbXpCfg(kid,k); return !c.on||any(c.days); }))
-    ||q(()=>NBLADDER_KINDS.some(k=>nbLadderSaved(kid,k).on===true));
+    ||q(()=>NBLADDER_KINDS.some(k=>nbLadderSaved(kid,k).on===true))
+    ||q(()=>typeof s.followDrills==="boolean"&&s.followDrills!==nbFollowDefault());   // NB_FOLLOWDRILL_WIRE
   d.struggles=q(()=>nbNeedsReadsCap(kid)&&nbReviewCap(kid)!==2);
   d.units=q(()=>haKidUnits(kid).some(u=>any(nbUnitDays(kid,u.id))))||q(()=>nbDgCfg(kid).on);
   d.look=q(()=>_nlpRawCount(kid)>0)||q(()=>nbNameSaved(kid))||q(()=>nbCountPicOf(kid)!==null);
@@ -60407,6 +60485,7 @@ function renderNotebook(el){
     }catch(e){ juPlanHtml='<div style="margin-top:14px;font-size:11px;color:var(--muted)">Week plan unavailable ('+String(e.message||e)+').</div>'; }
   }
   if(!juPlanHtml&&sel!=="julian"&&momHere()&&typeof nbPlanCardHtml==="function") juPlanHtml=nbPlanCardHtml(sel);   // 🚜 CBPLAN: the construction notebook's own planner (none → "")
+  try{ if(juPlanHtml&&!/nb-fdnote/.test(juPlanHtml)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn(sel)) juPlanHtml+=nbFollowNotesHtml(window.HoweNotebooks.followNotes(sel,haNbContext(sel))); }catch(e){}   // NB_FOLLOWDRILL_WIRE: a planner card that doesn't carry the lines itself gets them right under it
   // 📝 Daily Grams — Mom-gated per-kid card (only when a book exists for this kid): on/off + which
   // Day the target week starts on. It advances one Day per school day on its own after that.
   let dgHtml="";
@@ -60488,7 +60567,7 @@ function renderNotebook(el){
     lookParts={
       pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
       hint:(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),
-      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:''),
+      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills
       name:nbNameCardHtml(sel,lookOpts),   // NBNAME: ✏️ Name in the notebook (Pre-K notebooks)
       countPic:((typeof nbCountPicCardHtml==="function")?nbCountPicCardHtml(sel):""),   // NB_COUNTPIC: 🔢 Number card counts (Pre-K notebooks)
       ticks:nbLookPickRow(sel,lookOpts,pills,"ticks")   // NB_LOOKPICK: "<name> may choose from:"
