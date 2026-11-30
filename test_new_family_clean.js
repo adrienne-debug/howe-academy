@@ -47,7 +47,6 @@ const KNOWN = [
   { item: "4", what: "the built-in Mom code on Settings (\"Current PIN\")", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Current PIN/ },
   { item: "4", what: "the built-in Dad code in Settings' Dad code box", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Dad code . lets Dad give stars/ },
   { item: "4", what: "the built-in Dad code printed on Mom HQ ▸ Screens & links (\"Star code\")", cat: "pin", pages: ["Mom's Day ▸ hq", "Admin ▸ hq"], near: /Star code/ },
-  { item: "11", what: "\"Morning routine not done\" on 🔴 Now for kids who have no morning list", cat: "morningAlarm", pages: ["Home Base", "Home Base ▸ afternoon", "Home Base ▸ night", AT("Home Base")] },
 ];
 
 // ── boot ───────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -5723,7 +5723,7 @@ function renderSkylight(){
   const n=new Date(), h=n.getHours(), mn=n.getMinutes();
   const mornAlert=(h===10&&mn>=30)||(h>10&&h<13);
   const aftAlert=h>=18;
-  const mornUndone=SL_KIDS.some(k2=>!morningComplete(k2,day));
+  const mornUndone=SL_KIDS.some(k2=>!((typeof nlMorn==="function")?nlMorn:morningComplete)(k2,day));   // NFMORN: the 10:30 "Morning tasks still unchecked" alert skips a kid with no Morning list, as 🔴 Now does
   const aftUndone=SL_KIDS.some(k2=>!getSlot(k2,"afternoon").done||!getSlot(k2,"chores").done);
 
   alertEl.className=""; alertEl.textContent="";
@@ -20748,7 +20748,7 @@ function renderMomsDay(el){
   // NOTE: school blocks that need Mom are deliberately NOT repeated up in the
   // "Now — needs you" card — 📖 Mom's school schedule below is the one place
   // they live, with the same taskCards and check-offs.
-  const morningWaiting=isSchoolDay?SL_KIDS.filter(k=>{ try{ return !morningComplete(k,today); }catch(e){ return false; } }):[];
+  const morningWaiting=isSchoolDay?SL_KIDS.filter(k=>{ try{ return !((typeof nlMorn==="function")?nlMorn:morningComplete)(k,today); }catch(e){ return false; } }):[];   // NFMORN: a kid with no Morning list at all is not "Morning routine not done" (new-family design 1.2 #11, slice 6 — the hub's go 2026-11-30; NOLISTS' rule, her 2026-11-29: no morning chores, none of the rules)
 
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">';
   h+=mwBanner('Today at a glance');   // MDBANNER: the one banner every Mom's Day section draws   // MDSMOOTH: + Home Base's own summary line, so its menu row sits where every section's does
