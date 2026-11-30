@@ -206,6 +206,15 @@ function snapshot(d) {
     ok("Mom's own device is not touched (his pages already fall back to Home Base there)", hh.run("mpSubView='dad'; renderMomsPlan({innerHTML:''}); mpSubView") === "plan");
   }
 
+  if (ROWS.has(3)) {
+    console.log("walk D7 + D10: General tablet row gone; the whole 🙋 Kids who can ask card gone");
+    ok("D7: HQ ▸ Screens & links has no General tablet row (no kiosk=general link) for a household; the demo family keeps it", !/General tablet|kiosk=general/.test(H.links) && /kiosk=general/.test(A.links));
+  }
+  if (ROWS.has(4)) {
+    const card = h => /grKidAllow\(|Need something from the store\?|Kids who can ask/.test(h);
+    ok("D10: with an empty roster the whole card is gone — heading, chips and the note", !card(H["week:grocery"]) && card(A["week:grocery"]));
+  }
+
   ok("a household: no error from any of it, and nothing written but the start-up diary and its code-version note", hh.errors().length === 0 && hh.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), [hh.errors().slice(0, 2), [...new Set(hh.db.log.map(w => w.path.split("/").slice(0, 2).join("/")))]]);
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
