@@ -14402,15 +14402,16 @@ function hhRowHTML(id,job){
 }
 function hhReviewHTML(){
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
-  const live=hhLiveRows(), missing=live.filter(function(r){ return !jobs[r.id]; }).length;
+  const live=(typeof hhAutoTake==="function"&&hhAutoTake())?[]:hhLiveRows(), missing=   /* 🧹 HHDEADENDS D1 */ live.filter(function(r){ return !jobs[r.id]; }).length;
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;margin-bottom:10px">';
-  if(!ids.length){
+  if(!ids.length&&(typeof hhAutoTake==="function"&&hhAutoTake())){ h+='<div style="font-size:13px;font-weight:700;margin-bottom:4px">Nothing here yet.</div><div style="font-size:12px;color:var(--muted)">Tap ＋ Add a chore above — it goes on your list right away.</div>'; }   // 🧹 HHDEADENDS D1
+  else if(!ids.length){
     h+='<div style="font-size:13px;font-weight:700;margin-bottom:4px">Nothing here yet.</div><div style="font-size:12px;color:var(--muted);margin-bottom:8px">Bring in every chore that exists today — the kids’ four lists, yours, Dad’s and Up for Grabs ('+live.length+' rows). Nothing on those lists changes; this is a copy to look at.</div>'
       +_hhBtn("hhImport()",'📥 Bring in every chore',true);
   } else {
     h+='<div style="font-size:12px;color:var(--muted)">'+ids.length+' chores in the table'+(missing?' · <b style="color:#b45309">'+missing+' new on the lists</b> ':'')+'</div>'
       +(missing?'<div style="margin-top:6px">'+_hhBtn("hhImport()",'📥 Bring in the '+missing+' new',true)+'</div>':'')
-      +'<div style="font-size:11px;color:var(--muted);margin-top:6px">Last 4 weeks = the 28 days before today; 8 weeks = 56. A weekly chore counts done if tapped on its day or before its next one (late = after its day). Keep / Change / Retire are notes for the re-plan — no list changes until Take over.</div>';
+      +'<div style="font-size:11px;color:var(--muted);margin-top:6px">Last 4 weeks = the 28 days before today; 8 weeks = 56. A weekly chore counts done if tapped on its day or before its next one (late = after its day).'+((typeof hhAutoTake==="function"&&hhAutoTake())?'':' Keep / Change / Retire are notes for the re-plan — no list changes until Take over.')/* 🧹 HHDEADENDS D1 */+'</div>';
   }
   h+='</div>';
   if(!ids.length) return h;
@@ -14462,7 +14463,7 @@ function hhHabitRowHTML(job){
 }
 function hhHabitsHTML(only){   // HH_PEOPLE: only = one person (👤 By person ▸ Habits); none = everyone, as before
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
-  if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">Bring in every chore on 📋 Review first — Habits reads the same table.</div>';
+  if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Every daily item. 28 dots = the last 4 weeks, oldest → yesterday, a gap after each week. 🔥 = days in a row ending yesterday.</div>';
   HH_WHO.forEach(function(w){ if(only&&w!==only) return;
     const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily"); }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
@@ -14708,7 +14709,7 @@ function hhGridPick(who,iso){ hhGridSel=(hhGridSel===who+"|"+iso)?"":who+"|"+iso
 function hhMinutesCycle(id){ const j=hhJobs()[id]; if(!j) return; const steps=[2,3,5,10,15,20,30,45,60]; const cur=hhMinutesOf(j); let i=steps.indexOf(cur); if(i<0){ i=0; while(i<steps.length&&steps[i]<cur) i++; i--; } hhSet(id,"minutes",steps[(i+1)%steps.length]); }
 function hhMoveDay(id,d){ const j=hhJobs()[id]; if(!j) return; const cad=hhPlanCad(j); if(!/^wk:[0-6]$/.test(cad)) return; hhSet(id,"planCad",(d===""||("wk:"+d)===(j.cad||""))?"":"wk:"+d); }
 function hhWeekHTML(){
-  const jobs=hhJobs(); if(!Object.keys(jobs).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">Bring in every chore on 📋 Review first — the week reads the same table.</div>';
+  const jobs=hhJobs(); if(!Object.keys(jobs).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — the week reads the same table.'):'Bring in every chore on 📋 Review first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   const days=hhWeekDays(), DL=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], today=_hhIsoLocal(Date.now());
   let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">This week. Each cell: jobs · house minutes (pickup + cleaning) against the budget, amber = over; the small grey number is the health + animal routine. Tap a cell to see and move its jobs. Minutes are a plan guess by area until you set them.</div>';
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);overflow:auto"><table style="border-collapse:collapse;width:100%;min-width:420px;font-size:11px">';
@@ -14733,7 +14734,7 @@ function hhWeekHTML(){
 }
 // ── Area ──
 function hhAreaHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">Bring in every chore on 📋 Review first.</div>';
+  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
   let h='';
   Object.keys(HH_AREAS).forEach(function(a){ const A=HH_AREAS[a]; const mine=ids.filter(function(id){ return (jobs[id].area||"cleaning")===a&&jobs[id].status!=="retired"; });
     h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div onclick="hhOpenArea=(hhOpenArea===\''+a+'\')?\'\':\''+a+'\';hhRender()" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer"><span style="font-size:14px;font-weight:800">'+A[0]+' '+A[1]+'</span><span style="font-size:11px;color:var(--muted)">'+mine.length+' jobs</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(hhOpenArea===a?'▾':'▸')+'</span></div>';
@@ -14746,7 +14747,7 @@ function hhAreaHTML(){
 // ── Room ──
 function hhRoomCycle(id){ const j=hhJobs()[id]; if(!j) return; const ids=hhRoomList().map(function(r){ return r[0]; }); hhSet(id,"room",ids[(ids.indexOf(hhRoomOf(j))+1)%ids.length]); }
 function hhRoomHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">Bring in every chore on 📋 Review first.</div>';
+  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
   let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.</div>'; let lastFloor="";
   hhRoomList().forEach(function(r){ const rid=r[0]; const mine=ids.filter(function(id){ return jobs[id].status!=="retired"&&hhRoomOf(jobs[id])===rid; });
     if(r[2]!==lastFloor){ lastFloor=r[2]; h+='<div style="padding:4px 2px 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+(r[2]==="up"?"⬆️ Upstairs":r[2]==="down"?"⬇️ Downstairs":"—")+'</div>'; }
@@ -14777,7 +14778,7 @@ function hhReady(level,who){
   return {weeks:weeks,ready:weeks.length===3&&weeks.every(function(x){ return x.due>0&&x.rate>=.8; }),rows:rows.length};
 }
 function hhLevelsHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">Bring in every chore on 📋 Review first.</div>';
+  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
   const cur=hhLevelCur(), R=hhReady(cur); let h='';
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:12px;margin-bottom:10px">'
     +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:800">🪜 Cleaning is at Level '+cur+'</span><span style="flex:1"></span>'+_hhBtn("hhLevelSet("+(cur-1)+")",'▾ down',false,'#64748b')+_hhBtn("hhLevelSet("+(cur+1)+")",'▴ up',cur<3,'#2B7A78')+'</div>'
@@ -14805,6 +14806,11 @@ function hhLevelsHTML(){
 // see nothing new. Call sites are marked 🧹 HHDEADENDS D<n>. Nothing here reads or writes the database.
 // D4: where the ✨ AI key lives. A household has no Admin; its Settings is 🏡 Home Base ▸ ⚙️ Settings (AREAS, #541).
 function hhKeyWhere(){ return ((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)?"🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key":"Admin ▸ Settings ▸ ✨ AI key"; }
+// D1: a household starts with 🏡 Take over ON, worked out in memory the way areaOn() works out a switch — nothing is saved at boot or
+// on first open. It has no old lists to bring in, so the household table IS her list from her first ＋ Add a chore (saved by that tap,
+// one multi-path update under household/, as always). The plan engine (household/meta/engine, houseDay) is untouched and stays off.
+function hhAutoTake(){ return (typeof HA_HOUSEHOLD!=="undefined")&&!!HA_HOUSEHOLD; }
+function hhFirstNote(def){ return hhAutoTake()?"Nothing here yet — tap ＋ Add a chore above to start your list.":def; }
 // HHDEADENDS_END
 // HOUSEHOLD_TAKEOVER_START — the table becomes the lists (PR 3; her decision 2026-10-09: "I want the old one to move all its data and
 // all come over but everything has to work exactly the same or better"; her "lets just doit" 2026-10-09). Option B, a full move:
@@ -14817,7 +14823,7 @@ function hhKeyWhere(){ return ((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD
 // a retired or ✕'d step leaves the list the way ✕ always has. Up for Grabs stays on config/grabs (unchanged by this PR).
 let hhLive={routines:null,morningRoutine:null,momChores:null,dadChores:null};   // what Firebase says the lists are
 let _hhWasOn=false;
-function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover); }
+function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover)||(typeof hhAutoTake==="function"&&hhAutoTake()); }   // 🧹 HHDEADENDS D1: a household starts on (memory only)
 const HH_STEP_KEYS=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since"];
 function _hhPickStep(st){ const o={}; HH_STEP_KEYS.forEach(function(k){ const v=st&&st[k]; if(v!==undefined&&v!==null&&v!=="") o[k]=v; }); if(o.pts===undefined) o.pts=0; else o.pts=parseInt(o.pts,10)||0; if(!o.cad) o.cad="daily"; return o; }
 function _hhIsKidJob(j){ return j&&ROSTER.indexOf(j.who)>=0&&(!j.src||j.src.kind==="routine"||j.src.kind==="new"); }
@@ -14904,6 +14910,7 @@ function hhTakeover(on){
   return true;
 }
 function hhTakeoverCardHTML(missing){
+  if((typeof hhAutoTake==="function"&&hhAutoTake())&&!(householdData&&householdData.meta&&householdData.meta.takeover)) return '';   // 🧹 HHDEADENDS D1: nothing to take over — the table already is her list
   const on=hhTakeoverOn(), snap=householdData&&householdData.snapshot;
   let h='<div style="background:'+(on?'#ecfdf5':'#fff')+';border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;margin-bottom:10px">';
   h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800">'+(on?'🏡 The lists come from this table':'📋 The lists still come from the old places')+'</span><span style="flex:1"></span>'

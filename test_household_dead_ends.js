@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12, D13
+ * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12, D13, D1
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -165,6 +165,90 @@ const CHANGE = [
   "D13 Home Base: no Curriculum heads-up with School off",
   "function rmWeekHTML(iso){\n  if(typeof areaOn===\"function\"&&!areaOn(\"school\")) return \"\";   // 🧹 HHDEADENDS D13 (\"Yes, fix them\" 2026-11-30): lesson lists and books — School is off; no card, no 📅 Heads-up chip\n  const kids=",
   "function rmWeekHTML(iso){\n  const kids="
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 block: hhAutoTake + hhFirstNote",
+  "// D1: a household starts with 🏡 Take over ON, worked out in memory the way areaOn() works out a switch — nothing is saved at boot or\n// on first open. It has no old lists to bring in, so the household table IS her list from her first ＋ Add a chore (saved by that tap,\n// one multi-path update under household/, as always). The plan engine (household/meta/engine, houseDay) is untouched and stays off.\nfunction hhAutoTake(){ return (typeof HA_HOUSEHOLD!==\"undefined\")&&!!HA_HOUSEHOLD; }\nfunction hhFirstNote(def){ return hhAutoTake()?\"Nothing here yet — tap ＋ Add a chore above to start your list.\":def; }\n// HHDEADENDS_END\n",
+  "// HHDEADENDS_END\n"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 Take over is on for a household",
+  "function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover)||(typeof hhAutoTake===\"function\"&&hhAutoTake()); }   // 🧹 HHDEADENDS D1: a household starts on (memory only)",
+  "function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover); }"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 no Take over card for a household that never saved one",
+  "function hhTakeoverCardHTML(missing){\n  if((typeof hhAutoTake===\"function\"&&hhAutoTake())&&!(householdData&&householdData.meta&&householdData.meta.takeover)) return '';   // 🧹 HHDEADENDS D1: nothing to take over — the table already is her list\n",
+  "function hhTakeoverCardHTML(missing){\n"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 Review: no old lists to compare in a household",
+  "  const live=(typeof hhAutoTake===\"function\"&&hhAutoTake())?[]:hhLiveRows(), missing=   /* 🧹 HHDEADENDS D1 */ ",
+  "  const live=hhLiveRows(), missing="
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 Review empty: start with ＋ Add a chore, not Bring in",
+  "  if(!ids.length&&(typeof hhAutoTake===\"function\"&&hhAutoTake())){ h+='<div style=\"font-size:13px;font-weight:700;margin-bottom:4px\">Nothing here yet.</div><div style=\"font-size:12px;color:var(--muted)\">Tap ＋ Add a chore above — it goes on your list right away.</div>'; }   // 🧹 HHDEADENDS D1\n  else if(!ids.length){\n    h+='<div style=\"font-size:13px;font-weight:700;margin-bottom:4px\">Nothing here yet.</div><div style=\"font-size:12px;color:var(--muted);margin-bottom:8px\">Bring in every chore that exists today",
+  "  if(!ids.length){\n    h+='<div style=\"font-size:13px;font-weight:700;margin-bottom:4px\">Nothing here yet.</div><div style=\"font-size:12px;color:var(--muted);margin-bottom:8px\">Bring in every chore that exists today"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 Review: no 'until Take over' line in a household",
+  "late = after its day).'+((typeof hhAutoTake===\"function\"&&hhAutoTake())?'':' Keep / Change / Retire are notes for the re-plan — no list changes until Take over.')/* 🧹 HHDEADENDS D1 */+'</div>'",
+  "late = after its day). Keep / Change / Retire are notes for the re-plan — no list changes until Take over.</div>'"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 empty state Habits",
+  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "color:var(--muted)\">Bring in every chore on 📋 Review first — Habits reads the same table.</div>';"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 empty state Week",
+  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first — the week reads the same table.'):'Bring in every chore on 📋 Review first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "color:var(--muted)\">Bring in every chore on 📋 Review first — the week reads the same table.</div>';"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 empty state hhAreaHTML",
+  "function hhAreaHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "function hhAreaHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 empty state hhRoomHTML",
+  "function hhRoomHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "function hhRoomHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  ],
+  [
+  "D1",
+  "index.html",
+  "D1 empty state hhLevelsHTML",
+  "function hhLevelsHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "function hhLevelsHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  ],
+  [
+  "D1",
+  "house.js",
+  "D1 empty state Rooms",
+  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
   ]
   ];
 function strip() {
@@ -291,6 +375,24 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   { const p = hh.page("plan"), q = was.page("plan");
     ok("D13 no 📅 Curriculum heads-up card and no 📅 Heads-up jump chip (both were there)", !/Curriculum heads-up/.test(p) && !/rm-week-card/.test(p) && /Curriculum heads-up/.test(q));
     ok("D13 rmWeekHTML is empty when School is off, whatever the roster", hh.run("rmWeekHTML(_todayStr())") === ""); }
+  console.log(" D1 — Household's first chore");
+  { const a = await world(HH, {}), b = await world(HH, {}, { dir: TMP });
+    ok("D1 Take over is on from the first open — in memory, nothing saved", a.run("hhTakeoverOn()") === true && b.run("hhTakeoverOn()") === false && a.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), a.writes());
+    ok("D1 … and the plan engine stays off", a.run("hhEngineMode()") === "off" && a.run("hdOn()") === false); }
+  { const a = await world(HH, { household: { jobs: { hhw: JOB } } }), b = await world(HH, { household: { jobs: { hhw: JOB } } }, { dir: TMP });
+    ok("D1 a chore in the table is on My day under 🧹 Ongoing (it was not)", /Water plants/.test(a.page("plan")) && !/Water plants/.test(b.page("plan")));
+    ok("D1 … and on Household ▸ 📅 Today (it was not)", /Water plants/.test(text(a.chip("today"))) && !/Water plants/.test(text(b.chip("today"))));
+    const r = text(a.chip("review"));
+    ok("D1 📋 Review: no Take over card, no “Bring in the 1 new”, no “until Take over”", !/Take over|Bring in|old places|re-plan/.test(r), r.slice(0, 300));
+    ok("D1 nothing was written by opening any of it", a.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), a.writes()); }
+  { const a = await world(HH, {});
+    CHIPS.filter(c => ["habits", "week", "area", "room", "levels", "rooms"].indexOf(c) >= 0).forEach(c => {
+      const t = text(a.chip(c)); ok("D1 empty " + c + ": “tap ＋ Add a chore”, not “Bring in every chore on 📋 Review first”", /Nothing here yet — tap ＋ Add a chore above to start your list\./.test(t) && !/Review first/.test(t)); });
+    const r = text(a.chip("review"));
+    ok("D1 empty 📋 Review: ＋ Add a chore, no 📥 Bring in, no “the kids’ four lists”", /Tap ＋ Add a chore above/.test(r) && !/Bring in|four lists/.test(r));
+    a.run("_mcDb('mom','dust1',null,{label:'Dust',cad:'daily',slot:''})"); await a.sched.run(a.clock.now + 2000);
+    const w = a.db.log.filter(x => !/^(connDiary|settings\/codeVersion|_debug)/.test(x.path));
+    ok("D1 My day's ＋ saves ONE update into the table (household/jobs/mc_dust1), only on her tap", w.length === 1 && /household\/jobs\/mc_dust1/.test(JSON.stringify(w[0])) && /Dust/.test(a.page("plan")), w.map(x => x.op + " " + x.path + " " + JSON.stringify(x.val || x.data || "").slice(0, 120))); }
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
