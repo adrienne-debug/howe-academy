@@ -38,12 +38,10 @@ const ok = (c, m) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ " + m); 
 // A later slice that fixes an item takes its line off this list.
 // Off the list: #1 Howe's 8 Mom chores (slice 1, MCNEWFAM — test_newfam_mom_list_empty.js); with them went the rows Bring in
 // copied, so the "give to Lucy" hint and the room pickers on those rows went too. #3 the cycle date was already clean (CYCLEOWN).
+// Off the list: #2 Howe's rooms in every picker and copied on her first room (slice 3, NFROOMS — test_newfam_home.js).
 const AB = v => "After Bring in · Household ▸ " + v, AT = v => "After Take over · " + v;
 const KNOWN = [
   { item: "1k", what: "Kitchen tab hint names Howe's chore: \"when you tick your 🌙 Kitchen close-down\" (fixed wording, shown with no such chore)", cat: "momChore", pages: ["Household ▸ kitchen"], near: /when you tick your/ },
-  { item: "2", what: "Howe's room layout in every Room picker and filter", cat: "room",
-    pages: ["Household ▸ person", "Household ▸ laundry", "Household ▸ + Add a chore", "By person", AB("person"), AB("laundry"), AT("By person ▸ Mom"), AT("By person ▸ kid")] },
-  { item: "2", what: "Howe's 12 rooms + 2 floors saved with her first room of her own (_hhRoomSeed)", cat: "room", pages: ["Saved after her first room"] },
   { item: "4", what: "the built-in Mom code on Settings (\"Current PIN\")", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Current PIN/ },
   { item: "4", what: "the built-in Dad code in Settings' Dad code box", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Dad code . lets Dad give stars/ },
   { item: "4", what: "the built-in Dad code printed on Mom HQ ▸ Screens & links (\"Star code\")", cat: "pin", pages: ["Mom's Day ▸ hq", "Admin ▸ hq"], near: /Star code/ },
