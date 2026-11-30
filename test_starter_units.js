@@ -35,16 +35,16 @@ const api = load();
 const u = api.STARTER_UNITS.math_fluency_path();
 ok("unit id/title/emoji", u.id === "math_fluency_path" && u.title === "Math Fluency Path" && u.emoji === "\u{1F9EE}");
 ok("notebook insert OFF by default (a facts drill, not a notebook unit)", u.nbInsert === false);
-ok("9 stages (1, 2, 2.5 Numbers 21–100, 3 … 8), 6–8 point at the Math Facts deck", u.stages.length === 9 && [6, 7, 8].every(n => u.stages.find(s => s.n === n).deck === "Math Facts") && !u.stages[0].deck);   // MFP_NUM100 adds 2.5 (test_mfp_num100.js)
+ok("8 stages, 6–8 point at the Math Facts deck", u.stages.length === 8 && u.stages[7].deck === "Math Facts" && u.stages[5].deck === "Math Facts" && u.stages[6].deck === "Math Facts" && !u.stages[0].deck);
 ok("decks: Numbers, Counting (Julian's names), Number Sense, Math Facts", JSON.stringify(u.decks.map(d => d.key)) === JSON.stringify(["Numbers", "Counting", "Number Sense", "Math Facts"]));
 const mf = u.decks.find(d => d.key === "Math Facts");
 ok("facts deck key stays 'Math Facts' (app special-cases it), quiz mode", mf.mode === "quiz" && mf.groupBy === "family");
 const cards = mf.cards;
 // ── stages 1–4 ──
 const dk = k => u.decks.find(d => d.key === k).cards;
-ok("Numbers: 1–20 flash, 1–10 stage 1, 11–20 stage 2, no back (then 21–100 at stage 2.5, MFP_NUM100)", dk("Numbers").length === 100 && dk("Numbers").slice(0, 20).every((c, i) => c.name === String(i + 1) && c.stage === (i < 10 ? 1 : 2) && c.def == null) && u.decks[0].mode === "flash");
+ok("Numbers: 1–20 flash, 1–10 stage 1, 11–20 stage 2, no back", dk("Numbers").length === 20 && dk("Numbers").every((c, i) => c.name === String(i + 1) && c.stage === (i < 10 ? 1 : 2) && c.def == null) && u.decks[0].mode === "flash");
 ok("Counting: one–twenty (stages 1–2) + thirty…one hundred (stage 4), names the counting picture knows", dk("Counting").length === 28 && dk("Counting")[9].name === "ten" && dk("Counting")[19].name === "twenty" && dk("Counting")[27].name === "one hundred" && dk("Counting").slice(20).every(c => c.stage === 4));
-ok("Numbers/Counting families 1–5 · 6–10 · 11–15 · 16–20", JSON.stringify([...new Set(dk("Numbers").filter(c => c.stage <= 2).map(c => c.family))]) === JSON.stringify(["1–5", "6–10", "11–15", "16–20"]));
+ok("Numbers/Counting families 1–5 · 6–10 · 11–15 · 16–20", JSON.stringify([...new Set(dk("Numbers").map(c => c.family))]) === JSON.stringify(["1–5", "6–10", "11–15", "16–20"]));
 const ns = dk("Number Sense");
 ok("Number Sense: 86 flip cards — stage 3 = 48, stage 4 = 16, stage 5 = 22", ns.length === 86 && ns.filter(c => c.stage === 3).length === 48 && ns.filter(c => c.stage === 4).length === 16 && ns.filter(c => c.stage === 5).length === 22 && u.decks[2].mode === "flip");
 ok("Stage 5 families: Make 5 · Make 10 · Partners of 10", JSON.stringify([...new Set(ns.filter(c => c.stage === 5).map(c => c.family))]) === JSON.stringify(["Make 5", "Make 10", "Partners of 10"]));
@@ -102,7 +102,7 @@ ok("fresh object per call (a family's copy can't alias the template)", api.START
   ok("Prime or not?: Yes ⇔ prime; every No shows a true product (or 1)", s8.filter(c => c.family === "Prime or not?").every(c => { const n = +c.name.split(" ")[1];
     if (c.def === "Yes") return isP(n); if (n === 1) return /1 is not prime/.test(c.def); const m = /(\d+) × (\d+)/.exec(c.def); return !isP(n) && m && m[1] * m[2] === n; }));
   ok("integer signs all right", s8.filter(c => c.family === "Integer signs").every(c => eval(c.name.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/- -/g, "- (-").replace(/(\* )-(\d+)$/, "$1(-$2)").replace(/\(-\(-/g, "(-(-")) === num(c.def.replace("−", "-"))));
-  ok("stage 8 = Fractions, decimals & beyond, in the Math Facts deck", u.stages.find(s => s.n === 8) && u.stages.find(s => s.n === 8).deck === "Math Facts"); }
+  ok("stage 8 = Fractions, decimals & beyond, in the Math Facts deck", u.stages[7] && u.stages[7].n === 8 && u.stages[7].deck === "Math Facts"); }
 
 // ── 📚 list ──
 ok("Mom sees the starter + Add button", /Starter units/.test(api._starterUnitsHtml()) && /starterUnitAdd\('math_fluency_path'\)/.test(api._starterUnitsHtml()));

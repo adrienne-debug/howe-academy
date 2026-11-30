@@ -54668,31 +54668,6 @@ function _mfpCards(){
    ["−2 × −2 × −2","−8"],["−10 + 10","0"]].forEach(r=>f8(r[0],r[1],"Integer signs"));
   return cards;
 }
-// MFP_NUM100_START — 🧮 Numbers 21–100, a new Math Fluency Path stage after the 1–20 numbers (PLAN_number_sense_2026-11-25.md
-// §1e steps B–C, §6b slice 2; her answer to Q9, 2026-11-30: "Yes, to 100" — numerals past 20 are a new path stage, the tens
-// first, then one decade at a time, drilled only to 100 this year; 1,000 and up come later as notebook pages, not drill cards).
-//   · The cards go in the "Numbers" deck: the same see-it-say-it flash card as 1–20, no back (the kid says it). Family order is
-//     the order new cards start in: "Tens 30–100" first (the landmarks; 10 and 20 are already stage 1–2 cards, and a deck holds
-//     one card per name, so they aren't repeated), then one decade per family: 21–29, 31–39 … 91–99. The crossings stay
-//     together in that order: 29 is the last card of one family and 31 the first of the next, with 30 already known as a
-//     landmark. Stops at 100. 80 cards.
-//   · Stage NUMBER 2.5, not 3. A unit's stages go in number order (➡ = the next number up), and every kid's saved stage and
-//     every family's saved cards carry a stage number, so renumbering More & less … beyond (3–8) would move every saved kid.
-//     2.5 sorts between 2 and 3 and changes no saved number: after Numbers 11–20, ➡ offers Numbers 21–100, then More & less.
-//     A check-up's id carries its stage, so it goes through ckSlug ("2_5": a "." can't be in a database key; whole numbers
-//     come out exactly as before).
-//   · How it reaches a family: starterVer 1 → 2. A family adding the unit from 📚 Starter units gets the stage in the record.
-//     A family that already added it sees STARTERUP's "＋ Add the new stages" on the unit; nothing is written until Mom taps
-//     Yes there (the 80 cards and the stage, on the family's copy; a kid already past stage 2 gets nothing on their list).
-//     Putting a kid on it is Mom's own tap (➡ Start Stage 2.5, or the Start form). No migration, nothing written on load.
-const MFP_NUM100_STAGE={n:2.5,label:"Numbers 21–100",weeklyFrom:0};
-function _mfpNum100Cards(){
-  const out=[], add=(n,fam)=>out.push({name:String(n),family:fam,stage:MFP_NUM100_STAGE.n});
-  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
-  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
-  return out;
-}
-// MFP_NUM100_END
 // Stages 1–4 (her yes 2026-10-02: "build that way"). Stages 1–2 reuse Julian's deck names —
 // "Numbers" (see the numeral, say it) and "Counting" (count the dinosaurs; 11–20 and the tens draw as
 // ten-frames already) — so a kid who has those cards keeps them, no duplicates. Flash cards, no back:
@@ -54704,7 +54679,6 @@ function _mfpEarlyDecks(){
   for(let n=1;n<=20;n++){ const st=n<=10?1:2;
     num.push({name:String(n),family:fam5(n),stage:st,order:++o1});
     cnt.push({name:W[n-1],family:fam5(n),stage:st,order:++o2}); }
-  if(typeof _mfpNum100Cards==="function") _mfpNum100Cards().forEach(c=>num.push(Object.assign(c,{order:++o1})));   // MFP_NUM100: Numbers 21–100 (stage 2.5)
   ["thirty","forty","fifty","sixty","seventy","eighty","ninety","one hundred"].forEach(w=>cnt.push({name:w,family:"Count by 10s",stage:4,order:++o2}));
   const q=(name,def,family,stage)=>ns.push({name,def:String(def),family,stage,order:++o3});
   for(let n=1;n<=9;n++) q("1 more than "+n,n+1,"One more · to 10",3);
@@ -55623,11 +55597,11 @@ function uaAttachHtml(u,kid,esc,btn){
 }
 // UNITATTACH_END
 const STARTER_UNITS={
-  math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:2,   // MFP_NUM100: 2 = Numbers 21–100 (a family's copy catches up by ＋ Add the new stages)
+  math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
     desc:"One path from counting to the times tables — numbers first, then + and − facts, then × and ÷. It runs alongside your math book: the book teaches it, this drills it until it’s automatic.",
     stages:[
-      {n:1,label:"Numbers 1–10",weeklyFrom:0},{n:2,label:"Numbers 11–20",weeklyFrom:0},...(typeof MFP_NUM100_STAGE!=="undefined"?[Object.assign({},MFP_NUM100_STAGE)]:[]),{n:3,label:"More & less",weeklyFrom:0},{n:4,label:"Tens",weeklyFrom:0},
+      {n:1,label:"Numbers 1–10",weeklyFrom:0},{n:2,label:"Numbers 11–20",weeklyFrom:0},{n:3,label:"More & less",weeklyFrom:0},{n:4,label:"Tens",weeklyFrom:0},
       {n:5,label:"Number partners",weeklyFrom:0},{n:6,label:"+ and − facts",deck:"Math Facts",weeklyFrom:6},{n:7,label:"× and ÷ facts",deck:"Math Facts",weeklyFrom:6},
       {n:8,label:"Fractions, decimals & beyond",deck:"Math Facts",weeklyFrom:0}],
     decks:_mfpEarlyDecks().concat([{ key:"Math Facts", mode:"quiz", introCap:3, groupBy:"family", cards:_mfpCards() }]) }),
@@ -57306,6 +57280,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof prKidRowHtml==="function") h+=prKidRowHtml(u,k,ks);   // ✏️ PRACTICE: which card carries it
       if(typeof nbsKidRowHtml==="function") h+=nbsKidRowHtml(u,k,ks);   // 📝 NBSPELL: notebook options
       if(typeof ckStartHtml==="function") h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time
+      if(typeof mfpNum100RowHtml==="function") h+=mfpNum100RowHtml(u,k,esc,btn);   // 🧮 MFP_NUM100: Numbers 21–100, the extra pack beside the stage
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57430,6 +57405,91 @@ function numCheckPrint(kid,size){
 }
 // ⇢ numcheck.js: NUMCHECK
 // NUMCHECKBTN_END
+// MFP_NUM100_START — 🧮 Numbers 21–100, an EXTRA PACK on the Math Fluency Path (PLAN_number_sense_2026-11-25.md §1e steps B–C,
+// §6b slice 2; her answers 2026-11-30: Q9 "Yes, to 100", and "Beside his stage" — the numerals past 20 run ALONGSIDE whatever
+// stage the kid is on, so More & less and Number partners never wait behind 80 numeral cards; reading "67" is not the gate).
+//   · Not a stage. The path's stage line is untouched (… Numbers 11–20 ➡ More & less ➡ Number partners …): no stage number, no
+//     card on the unit's record, no starterVer change, no "＋ Add the new stages" offer. The pack's cards live HERE, in the code.
+//   · The cards: the "Numbers" deck — the same see-it-say-it flash card as 1–20, no back (the kid says it). The order is the
+//     order new cards start in: the tens 30–100 first (the landmarks; 10 and 20 are already 1–20 cards and a deck holds one card
+//     per name, so they aren't repeated), then one decade at a time: 21–29, 31–39 … 91–99. 29 ends one decade and 31 starts the
+//     next, with 30 already started as a landmark. Stops at 100. 80 cards. Strand "numerals" comes from NSSOURCE's deck rule.
+//   · One home: Units ▸ 🧮 Math Fluency Path ▸ the kid's row, for a kid ON the path (any stage). A grown-up only — Mom mode or
+//     Dad's own link, the same gate as the row's 🖨 number check; a kid never sees it. "＋ Add Numbers 21–100 (80 cards)" →
+//     a plain question → Add. Once the kid has all 80: "Numbers 21–100 · N of 80 on the ladder · learning 30, 40, 50".
+//   · The tap writes ONLY to that kid's Mastery, one targeted multi-path update: each pack card not already in the kid’s Numbers bank
+//     (mastery/<kid>_custom_items/<i>), the first few as learning cards (mastery/<kid>/<i>) — only into open Numbers learning
+//     slots (the kid’s own cap, as the drill's auto-pull counts it), so cards still learning from 1–20 finish first — and, only if
+//     the kid has none yet, the Numbers deck's flash mode and how-to note. Never kidStage, enrolled, the unit's record, any other
+//     kid. Moving stage (➡ / _ustApply) adds only that stage's cards and never removes a bank card, so the pack and the stage
+//     never touch each other. After that the drill's own auto-pull starts the rest in bank order. Nothing on load.
+const MFP_NUM100_LABEL="Numbers 21–100";
+function _mfpNum100Cards(){
+  const out=[], add=(n,fam)=>out.push({name:String(n),family:fam});
+  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
+  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
+  return out;
+}
+function mfpNum100On(u){ return !!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")); }
+function _mfpNum100Grown(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+const _mfpRows=x=>Array.isArray(x)?x:Object.values(x||{});
+// Where the kid stands with the pack: {total, missing (names not in the kid’s Numbers bank or cards), on, learn (names)}.
+function mfpNum100Status(kid){
+  const items=_mfpRows(masteryData[kid]).filter(Boolean), cards=_mfpNum100Cards();
+  const full=(typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{}).Numbers||[];
+  const have=new Set(full.map(String)), by={}; items.forEach(i=>{ if(i.subject==="Numbers") by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// What the tap writes, as {paths:{<path under mastery/>: value}, items:[...], bank:[...], st:{...}} — nothing written here.
+function mfpNum100Plan(kid){
+  const items=_mfpRows(masteryData[kid]), bank=_mfpRows(masteryData[kid+"_custom_items"]);
+  const st=masteryData[kid+"_settings"]||{}, paths={}, newItems=[], newBank=[];
+  const full=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{}).Numbers||[]).map(String));
+  const haveItem=new Set(items.filter(i=>i&&i.subject==="Numbers").map(i=>String(i.prompt)));
+  const ids=new Set(items.map(i=>i&&i.id));
+  const mkId=n=>{ const b=kid.slice(0,3)+"_"+n; let id=b,k=2; while(ids.has(id)) id=b+"_"+(k++); ids.add(id); return id; };
+  const cap=(typeof mastIntroMaxFor==="function")?mastIntroMaxFor("Numbers",{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3;
+  let learning=items.filter(i=>i&&i.subject==="Numbers"&&i.status==="introduction").length;
+  _mfpNum100Cards().forEach(c=>{
+    if(!full.has(c.name)){ const be={cat:"Numbers",name:c.name}; paths[kid+"_custom_items/"+(bank.length+newBank.length)]=be; newBank.push(be); full.add(c.name); }
+    if(haveItem.has(c.name)||learning>=cap) return;
+    const it={id:mkId(c.name),subject:"Numbers",type:"numbers",prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,status:"introduction",tier:"daily",tally_dots:0};
+    paths[kid+"/"+(items.length+newItems.length)]=it; newItems.push(it); haveItem.add(c.name); learning++;
+  });
+  const set={};
+  if(!(st.cat_modes||{}).Numbers){ paths[kid+"_settings/cat_modes/Numbers"]="flash"; set.mode=true; }
+  const how=(typeof STARTER_HOWTO!=="undefined")&&STARTER_HOWTO.Numbers;
+  if(how&&!(st.cat_instructions||{}).Numbers&&!(st.cat_instructions_kid||{}).Numbers){ paths[kid+"_settings/cat_instructions/Numbers"]=how.main; paths[kid+"_settings/cat_instructions_kid/Numbers"]=how.kid; set.how=true; }
+  return {paths,items:newItems,bank:newBank,set};
+}
+function mfpNum100Add(unitId,kid){
+  if(!_mfpNum100Grown()) return; const u=(typeof unitStudies!=="undefined"&&unitStudies||{})[unitId];
+  if(!mfpNum100On(u)||!((u.kidStage||{})[kid])) return;   // a kid on the path, any stage
+  const S=mfpNum100Status(kid); if(!S.missing.length) return;
+  const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage);
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — the tens 30–100 first, then 21–29 and on. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
+  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
+  if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  const el=document.getElementById("content"); if(el) renderUnits(el);
+}
+// The kid row's line: "" for every other unit, a kid not on the path, or no grown-up here.
+function mfpNum100RowHtml(u,k,esc,btn){
+  if(!mfpNum100On(u)||!((u.kidStage||{})[k])||!_mfpNum100Grown()) return "";
+  const S=mfpNum100Status(k), lbl='<span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+MFP_NUM100_LABEL+' (beside the stage):</span>';
+  if(S.missing.length) return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">'+lbl
+    +'<button onclick="mfpNum100Add(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_NUM100_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>';
+  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+esc(cap(k))+' has '+MFP_NUM100_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning '+esc(S.learn.join(", ")):'')+'</div>';
+}
+// MFP_NUM100_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -77777,7 +77837,7 @@ function unitStageCheckup(){
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return;   // 🔗 UNITATTACH
   const cards=_ustCards(u,f.stage); if(!cards.length) return;
   const sd=_ustStageDef(u,f.stage)||{};
-  const sid="checkup_"+ckSlug(f.unitId)+"_"+ckSlug(f.stage);   // MFP_NUM100: a 2.5 stage → "2_5" (no "." in a key); whole numbers unchanged
+  const sid="checkup_"+ckSlug(f.unitId)+"_"+f.stage;
   const rec={name:"Check-up: "+(sd.label||u.title||"cards"),emoji:"\u{1FA7A}",kind:"checkup",who:"mom",unit:f.unitId,stage:f.stage,
     perDay:(+f.perDay||CK_DEFAULTS.perDay),quick:CK_DEFAULTS.quick,untested:(f.untested||CK_DEFAULTS.untested)};
   const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.cat_modes=st.cat_modes||{}; st.cat_intro_max=st.cat_intro_max||{};
@@ -80668,7 +80728,7 @@ function ckStartCreate(){
   const sess=ckFormSession(F,u);
   const cards=ckSessionFilter(sess,ckSpanCards(u,sess)); if(!cards.length){ if(typeof gwShowToast==="function") gwShowToast("No cards in that range"); return; }
   const sd=_ustStageDef(u,F.level)||{}, span=sess.stageTo>sess.stage;
-  const sid="checkup_"+ckSlug(F.unitId)+"_"+ckSlug(F.level)+(span?"-"+ckSlug(sess.stageTo):"")+(from||to?"_"+(from||1)+"-"+(to||"end"):"")+(sess.decks?"_w":"");
+  const sid="checkup_"+ckSlug(F.unitId)+"_"+F.level+(span?"-"+sess.stageTo:"")+(from||to?"_"+(from||1)+"-"+(to||"end"):"")+(sess.decks?"_w":"");
   // CKSPAN: on a span, "from" is the FIRST level's start and "to" the LAST level's end — say so (her read 2026-10-13:
   // "Levels 1–4 · Lessons 1–5" sounded like every level stops at Lesson 5; it means through L4 Lesson 5).
   const _rng=!span?(from||to?" · Lessons "+(from||1)+"–"+(to||"end"):"")
