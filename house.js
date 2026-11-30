@@ -670,7 +670,7 @@ function hpSettingsHTML(who){
     SL_SLOTS.concat(["day"]).forEach(function(sl){ const v=rtBonusFor(sl,who);
       h+='<div style="display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:12.5px"><span style="flex:1">'+(sl==="day"?'🏆 Whole-day bonus':'🏁 Whole-list bonus · '+esc((typeof SL_SLBL!=="undefined"&&SL_SLBL[sl])||sl))+'</span>'+(mom?'<input type="number" min="0" value="'+v+'" onchange="hpBonusSet(\''+sl+'\',\''+who+'\',this.value)" style="'+inp+'">':'<b>'+v+'</b>')+' ⭐</div>'; });
   }
-  h+='<div style="padding:6px 12px 9px;font-size:10.5px;color:var(--muted);border-top:1px solid #f3f4f6">To change the order of '+esc(hhWhoName(who))+'’s rows, use ⭐ Chores &amp; Stars ▸ Lists for now.</div>';
+  if(typeof areaOn!=="function"||areaOn("chores")) h+='<div style="padding:6px 12px 9px;font-size:10.5px;color:var(--muted);border-top:1px solid #f3f4f6">To change the order of '+esc(hhWhoName(who))+'’s rows, use ⭐ Chores &amp; Stars ▸ Lists for now.</div>';   // 🧹 HHDEADENDS D3 ("Yes, fix them" 2026-11-30): Chores & Stars off — no pointer to a page she doesn't have
   return h+'</div>';
 }
 // The whole-list / whole-day bonus through its own setter (rtBonusSet, Chores & Stars). That setter writes whenever the database is

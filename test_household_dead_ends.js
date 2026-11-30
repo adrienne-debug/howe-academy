@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2
+ * Rows in this branch: D2, D3
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -32,6 +32,20 @@ const CHANGE = [
   "D2 spot check: no row with no kids",
   "function spMomRow(){\n  if(typeof ROSTER!==\"undefined\"&&Array.isArray(ROSTER)&&!ROSTER.length) return null;   // 🧹 HHDEADENDS D2 (her \"Yes, fix them\" 2026-11-30): no kids = nothing to spot-check — no row, so 🌤 Afternoon can read all done\n  if(!_spMomOk()||",
   "function spMomRow(){\n  if(!_spMomOk()||"
+  ],
+  [
+  "D3",
+  "house.js",
+  "D3 By person: no Chores & Stars pointer when that area is off",
+  "  if(typeof areaOn!==\"function\"||areaOn(\"chores\")) h+='<div style=\"padding:6px 12px 9px;font-size:10.5px;color:var(--muted);border-top:1px solid #f3f4f6\">To change the order of '+esc(hhWhoName(who))+'’s rows, use ⭐ Chores &amp; Stars ▸ Lists for now.</div>';   // 🧹 HHDEADENDS D3 (\"Yes, fix them\" 2026-11-30): Chores & Stars off — no pointer to a page she doesn't have",
+  "  h+='<div style=\"padding:6px 12px 9px;font-size:10.5px;color:var(--muted);border-top:1px solid #f3f4f6\">To change the order of '+esc(hhWhoName(who))+'’s rows, use ⭐ Chores &amp; Stars ▸ Lists for now.</div>';"
+  ],
+  [
+  "D3",
+  "index.html",
+  "D3 Take over card: no Chores & Stars / Dad's editors when Chores & Stars is off",
+  "?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!==\"function\")||areaOn(\"chores\"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' Retire",
+  "?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here. Retire"
   ]
   ];
 function strip() {
@@ -123,6 +137,12 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   ok("D2 no spot-check row with no kids (was a row)", hh.run("spMomRow()") === null && was.run("spMomRow()") !== null, [was.run("JSON.stringify(spMomRow())")]);
   { const p = hh.page("plan"), q = was.page("plan");
     ok("D2 🌤 Afternoon reads 0/0 (was 0/1) and there is no 🔎 Spot check row", /🌤 Afternoon<div[^>]*>0\/0</.test(p) && /🌤 Afternoon<div[^>]*>0\/1</.test(q) && !/spMomRowTap\(\)/.test(p) && /spMomRowTap\(\)/.test(q)); }
+  console.log(" D3 — Chores & Stars pointers");
+  { const p = text(hh.chip("person")), q = text(was.chip("person"));
+    ok("D3 By person: no “use ⭐ Chores & Stars ▸ Lists” line (it was there)", !/Chores &amp; Stars ▸ Lists|Chores & Stars ▸ Lists/.test(p) && /Chores (&amp;|&) Stars ▸ Lists/.test(q)); }
+  { hh.run("householdData.meta=Object.assign({},householdData.meta,{takeover:1796000000000}); householdData.jobs={w1:" + JSON.stringify(JOB) + "};");
+    const card = hh.run("hhTakeoverCardHTML(0)"); hh.run("delete householdData.meta.takeover; householdData.jobs={};");
+    ok("D3 the Take over card (if ever on) names only ✎ Edit, not Chores & Stars or Dad's", /✎ Edit on My day saves here too\./.test(card) && !/Chores &amp; Stars/.test(card), card.slice(0, 300)); }
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
