@@ -19557,6 +19557,27 @@ function ldsrBk(id,where){ const l=(typeof laundryData!=="undefined"&&laundryDat
   if(!Object.keys(up).length){ ldsrMenu=null; if(typeof _leRe==="function") _leRe(); return null; }
   return _ldsrSave(id,l,up,'🧺 '+(l.label||"Load")+' — '+(where==="w"?"in the wet basket, waiting for the dryer":"in the basket, waiting to be folded")); }
 // LAUNDRY_STAGEROW_END
+// LAUNDRY_BASKETS_START — 🧺 her ask 2026-11-29: once loads are in a basket or folded but not put up, a full row each "gets really cluttered
+// and crowded. And overwhelming for me and my husband" — "maybe just call it the basket", names as chips the size of the stage buttons. Her
+// yes 2026-11-30: 🏡 My day's Machines now only (mdCardLaundry bare) — basket / fold loads → ONE 🧺 Baskets row, "To fold" (amber) · "Put
+// away" (green), the row's 🔴 light on the chip. A chip never moves a load: it opens that load's usual row (same code, same gates) under
+// the strip, one at a time — screen only, nothing saved. Household ▸ Laundry, kids' rows and stars unchanged.
+let lbOpenId=null;
+function lbIsBasket(l){ return !!l&&(l.stage==="basket"||l.stage==="fold"); }
+// The chip's name: the label without the start stamp the wash-today bin and quick picks add (" · "+_wtTime()/_qlTime() [+ " · started by Dad" / " · <name>"]) —
+// her "if it was towels, it would say towels" (hub 2026-11-30). Any other " · " part (a twin's " · 1st") stays. The opened row keeps the full label.
+function lbName(s){ return String(s==null?"":s).replace(/ · \d{1,2}:\d{2}[ \u202f][AP]M(?: · [^·]+)?$/,""); }
+// lids = Machines now's order, ny = its red lights. ids = the full rows to draw, "\u0000lb" = where the Baskets row goes (strip).
+function lbRows(lids,ny){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, B=lids.filter(function(id){ return lbIsBasket(L[id]); });
+  if(B.indexOf(lbOpenId)<0) lbOpenId=null; if(!B.length) return {ids:lids,strip:""};
+  const grp=function(st,name,fg,bg,bd,on){ const g=B.filter(function(id){ return L[id].stage===st; }); if(!g.length) return "";
+    return '<span style="font-size:10px;font-weight:800;color:'+fg+'">'+name+'</span>'+g.map(function(id){ const o=id===lbOpenId;
+      return _ldsrBtn("lbToggle('"+_lbQ(id)+"')",((ny&&ny[id])?laundryLightHTML()+' ':'')+esc(lbName(L[id].label)),o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg); }).join(""); };
+  const strip='<div class="lb-row" style="display:flex;align-items:center;gap:4px 6px;padding:7px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;margin-right:2px">🧺 Baskets</span>'
+    +grp("basket","To fold","#92400e","#fffbeb","#fcd34d","#d97706")+grp("fold","Put away","#166534","#f0fdf4","#bbf7d0","#16a34a")+'</div>';
+  return {ids:lids.filter(function(id){ return !lbIsBasket(L[id]); }).concat(["\u0000lb"],lbOpenId?[lbOpenId]:[]),strip:strip}; }
+function lbToggle(id){ lbOpenId=lbOpenId===id?null:id; if(typeof _leRe==="function") _leRe(); }
+// LAUNDRY_BASKETS_END
 function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day, where "Start a load" sits under the to-do box · LL_MYDAY: bare = inside 🏡 My day (no card chrome) · LAUNDRY_STAGEROW: jump = Household ▸ Laundry's stage buttons
   let h='';
   try{
@@ -19571,7 +19592,8 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
       :'<div style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
       +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2563eb;color:#fff;font-weight:800;font-size:13px"><span>🧺</span> Laundry<span style="flex:1"></span><button onclick="laundryEditToggle()" style="border:none;background:rgba(255,255,255,0.22);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer">✎ Times</button></div>'+laundryTimesEditorHTML()+(typeof momTipLaundryHTML==="function"?momTipLaundryHTML():"")
       +'<div style="padding:10px 14px 12px">';
-    lids.forEach(id=>{
+    const _lb=(bare&&typeof lbRows==="function")?lbRows(lids,_ny):null;   // 🧺 LAUNDRY_BASKETS: Home Base — basket / folded loads in one Baskets row
+    (_lb?_lb.ids:lids).forEach(id=>{ if(_lb&&id==="\u0000lb"){ h+=_lb.strip; return; }
       const l=laundryData[id]; const meta=(typeof laundryMeta==="function")?laundryMeta(l):(LAUNDRY_STAGE_META[l.stage]||["🧺",l.stage]);   // LAUNDRY_CYCLE
       const STG=(l.wet||l.stage==="prewash")?LAUNDRY_WET_STAGES:LAUNDRY_STAGES;   // 💦 WASHTODAY: wet = washed twice
       const trail=(typeof lcHas==="function"&&lcHas(l)&&l.stage!=="bin")?lcSteps(l).map(function(x,j){ const cur=lcStep(l), on=l.stage==="fold"||j<=cur;   // LAUNDRY_CYCLE: the load's own steps
