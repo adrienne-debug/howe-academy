@@ -43,7 +43,7 @@ const TOK = /\{\{(el|EL):(\w+)(?:@([\d.]+))?\}\}/g;
 const tokens = cut.match(TOK) || [];
 const put = (c, n, a) => { let v = OWN[n]; if (a != null) { const x = K.luRgbOf(v); v = "rgba(" + x.r + "," + x.g + "," + x.b + "," + a + ")"; } return c === "EL" ? v.toUpperCase() : v; };
 const baseSrc = cut.replace(TOK, (m, c, n, a) => put(c, n, a));
-ok(tokens.length === 226 && !/\{\{(el|EL):/.test(baseSrc) && !/EL_LOOKA|elPaint|elLook|EL_PAL|lookPaint/.test(baseSrc), "baseline: blocks cut, 226 colour literals put back, nothing of the look left", tokens.length);
+ok(tokens.length === 226 && !/\{\{(el|EL):/.test(baseSrc) && !/EL_LOOKA|elPaint|elLook|EL_PAL|lookUnitTheme/.test(baseSrc), "baseline: blocks cut, 226 colour literals put back, nothing of the look left", tokens.length);
 const NB = load(src), OLD = load(baseSrc);
 const kidsOf = (N) => Object.keys(N.GENERATORS).filter(k => N.GENERATORS[k].build && N.GENERATORS[k].build.name === "generateEllis");
 const KID = kidsOf(NB)[0];

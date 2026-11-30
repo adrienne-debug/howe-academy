@@ -5211,8 +5211,8 @@ ${extraStrip || ""}
     look = look || {};
     var sp = pkSpec(kid, look);
     if (sp) { var T = sp.T || (NB_THEMES[sp.key] && NB_THEMES[sp.key].theme(look, sp.L)); return (T && UNIT_INSERT_THEMES[T.unitTheme]) || UNIT_INSERT_THEMES.lincoln; }
-    // EL_LOOKA_START — a notebook with its own token painter (lookPaint) paints its unit colours in the kid's look
-    if (GENERATORS[kid] && GENERATORS[kid].lookPaint && UNIT_INSERT_THEMES[kid]) return GENERATORS[kid].lookPaint(UNIT_INSERT_THEMES[kid], look);
+    // EL_LOOKA_START — a notebook with its own token painter paints its unit colours itself (lookUnitTheme) in the kid's look
+    if (GENERATORS[kid] && GENERATORS[kid].lookUnitTheme) return GENERATORS[kid].lookUnitTheme(look);
     // EL_LOOKA_END
     // LU_LOOKA_START — a notebook with colour sets keeps its unit colours as palette tokens: painted in the kid's look
     if (GENERATORS[kid] && GENERATORS[kid].lookPalette && UNIT_INSERT_THEMES[kid]) return luPaintObj(UNIT_INSERT_THEMES[kid], GENERATORS[kid].lookPalette(look));
@@ -6022,7 +6022,7 @@ ${extraStrip || ""}
   //  • Colours only: the same pages, order, words, sizes and pictures — the logo and every robot word stay on every set.
   //  • Picking: notebookOptions offers EL_LOOKS on the look card → nbSetLook → notebookSettings/<kid>/notebookTheme →
   //    ctx.notebookTheme. Keys are "col-…", apart from every Pre-K look key; nothing saved, "", or a key not in EL_LOOKS =
-  //    its own look. unitPageTheme paints the unit-page colours in the same look (lookPaint), so a page printed from Units
+  //    its own look. unitPageTheme paints the unit-page colours in the same look (lookUnitTheme), so a page printed from Units
   //    matches. No picture card, so the Kids' Corner picker never offers these sets.
   var EL_PAL = {
     main: {   // the navies, blues and silvers — a colour set turns these to its main colour
@@ -8646,14 +8646,14 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   });
   // LU_LOOKA_END
   // EL_LOOKA_START — the 4th-grade notebook offers its colour sets on the same look card; lookOf says which is on, lookPalette
-  // gives its colours, lookPaint paints an object of its tokens (the Units tab's unitPageTheme).
+  // gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
     var g = GENERATORS[k];
     if (g.build !== generateEllis) return;
     g.looks = EL_LOOKS.map(function (l) { return { key: l.key, label: l.label }; });
     g.lookOf = elLookKey;
     g.lookPalette = function (opt) { return elLookPalette(elLookKey(opt)); };
-    g.lookPaint = function (o, opt) { return elPaintObj(o, elLookPalette(elLookKey(opt))); };
+    g.lookUnitTheme = function (opt) { return elPaintObj(UNIT_INSERT_THEMES[k], elLookPalette(elLookKey(opt))); };
   });
   // EL_LOOKA_END
 
