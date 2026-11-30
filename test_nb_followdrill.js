@@ -133,7 +133,7 @@ ok(J(slots(OFF12, "letters")) === J(["G", "H", "I", "J", "K"]), "(before: the sw
   const c13 = on({ weekNum: "week13", letterCursor: r12.letterCursor, numberCursor: r12.numberCursor });
   const r13 = N.generate(preK, c13), p13 = N.juPlanPreview(c13);
   ok(J(slots(p13, "letters")) === J(["G", "R", "S", "T", "U"]) && p13.subjects.letters.slots[0].review, "week 13: G looks back in the review slot, then R S T U", J(slots(p13, "letters")));
-  ok((r13.student.match(/Look Back ⭐/g) || []).length === 1 && r13.student.indexOf("Practice Again 🔁") < 0, "the look back is marked ⭐ Look Back on its page (not 🔁 practice again), once");
+  ok((r13.student.match(/Look Back ⭐/g) || []).length === 1 && r13.student.indexOf("Practice Again 🔁") < 0 && r13.student.indexOf("Let's practice again") < 0, "the look back is marked ⭐ Look Back on its page (no 🔁 practice-again card or badge), once");
   ok(J(r13.letterCursor.fd) === J({ was: ["G", "H", "I", "J", "K", "M"], owe: ["H", "I", "J", "K", "M"], done: ["A", "B", "C", "D", "E", "F", "G"], lb: "G" }), "G is no longer owed, and is done (A–F were behind the place when following began)", J(r13.letterCursor.fd));
   const again = N.generate(preK, Object.assign({}, c13, { letterCursor: r13.letterCursor, numberCursor: r13.numberCursor }));
   ok(again.student === r13.student && again.parent === r13.parent && J(again.letterCursor) === J(r13.letterCursor) && J(again.numberCursor) === J(r13.numberCursor), "the same week built again (after its place was saved) = the same pages and the same place");
@@ -231,6 +231,8 @@ console.log("\nSight words (1st grade)");
   ok(J(N.followNotes(wordsKid, Object.assign({}, c, { followDrills: { on: true, decks: wd } }))) === J(["Sight words: Skipped a, and, away, big, blue: passed off in drills."]), "followNotes (the line under the switch, no planner card here)");
   const r2 = N.generate(wordsKid, Object.assign({}, c, { weekNum: "week13", wordCursor: r.wordCursor, followDrills: { on: true, decks: wd } }));
   ok(/⭐ look back/.test(r2.student) && wk(r2.student)[0] === "a" && J(r2.wordCursor.fd.owe) === J(["and", "away", "big", "blue"]), "the next week \"a\" looks back once", J(wk(r2.student)) + J(r2.wordCursor));
+  const first = N.generate(wordsKid, Object.assign({}, c, { wordCursor: null, followDrills: { on: true, decks: wd } }));
+  ok(J(first.wordCursor.fd.owe) === J(["a", "and", "away", "big", "blue"]) && !first.wordCursor.fd.done.length, "a first notebook (no saved place): nothing counts as on paper yet, so each passed-off word is owed its look back", J(first.wordCursor));
   // ten more weeks: the run laps this short deck again and again; each passed-off word still looks back once, ever
   let wc = r2.wordCursor; const looks = { a: 1 }, seq = [];
   for (let w = 14; w <= 24; w++) {

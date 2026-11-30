@@ -1273,7 +1273,7 @@
       else if (o.wk > cw) { var adv = fdInt(c.adv); if (adv == null || adv < 0) adv = 5; p = ci + adv; if (fd) { owe0 = fdArr(fd.owe); done0 = fdArr(fd.done); } gap = o.wk - cw - 1; }   // c: no jump per missed week
     }
     p = (((p || 0) % n) + n) % n;
-    if (!done0) { done0 = []; for (var d0 = 0; d0 < p; d0++) if (fdPassed(o.cards[fdP(list[d0])])) done0.push(String(fdP(list[d0]))); }   // following begins: what is behind the place was on paper already
+    if (!done0) { done0 = []; if (c && cw > 0 && ci != null) for (var d0 = 0; d0 < p; d0++) if (fdPassed(o.cards[fdP(list[d0])])) done0.push(String(fdP(list[d0]))); }   // following begins at a saved place: what is behind it was on paper already (no saved place = nothing printed yet)
     var learning = fdLearning(list, o.cards, o.dayCount), slow = !!(o.sum.stalled && learning.length);
     var natural, run = [], over = [];
     if (slow) natural = fdCycle(learning, o.dayCount);
@@ -1545,7 +1545,7 @@
       shape: cur.shapes[ps.idx], shapeReview: ps.review,
       colorPair: cur.colors[pc.idx], colorReview: pc.review,
       animalPair: cur.animals[pa.idx], animalReview: pa.review,
-      anyReview: pl.review || pn.review || ps.review || pc.review || pa.review,
+      anyReview: (pl.review && !pl.look) || (pn.review && !pn.look) || ps.review || pc.review || pa.review,   // NB_FOLLOWDRILL: a look back isn't "practice again"
       letterLook: pl.look, numberLook: pn.look   // NB_FOLLOWDRILL
     };
   }
