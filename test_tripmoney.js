@@ -8,6 +8,8 @@
  *   · before / on the trip worked out from the day (never stored); food by place; by day (no empty days)
  *   · role "kid" draws nothing and listens to nothing; listeners drop when the trip changes or the element is left
  *   · made-up roster only (Ava / Ben / Cora); no family names or places in the file
+ *   · 📸 receipt read (TPM_RCPT): the parse, the call (family key, shrunk photo / PDF), writes nothing itself, fills the amount
+ *     (what she typed wins), lights the guessed kind; the kind tap saves ONE record with its day + store; photo never kept
  *
  *   run:  node test_tripmoney.js
  */
@@ -272,5 +274,86 @@ console.log("\n# listeners drop when the trip changes or the page is left");
   ok("tpmStop() drops them too", live().length === 0);
 }
 
+// ── 📸 Receipt read (TPM_RCPT, her ask 2026-11-30 + her pick "Just read it") ──────────────────────────────────
+(async () => {
+console.log("\n# 📸 receipt read: the parse");
+{
+  const C = [{ id: "gas" }, { id: "quick" }, { id: "souvenirs" }];
+  let r = T.rcParse('Sure! {"store":"Corner gas","date":"2027-03-09","total":42.18,"kind":"gas"} hope that helps', C, "2027-03-10");
+  ok("store → where, printed date → day, total → amt, kind kept", JSON.stringify(plain(r)) === JSON.stringify({ amt: 42.18, day: "2027-03-09", where: "Corner gas", cat: "gas" }), plain(r));
+  r = T.rcParse('{"store":null,"date":"2027-03-12","total":"$1,204.5","kind":"pool"}', C, "2027-03-10");
+  ok("a day after today, a kind not on this trip, a null store are dropped; '$1,204.5' reads as 1204.5", JSON.stringify(plain(r)) === JSON.stringify({ amt: 1204.5 }), plain(r));
+  r = T.rcParse('{"store":"Diner","date":"2025-03-09","total":0}', C, "2027-03-10");
+  ok("a date over a year back (a misread year) and a $0 total are dropped", JSON.stringify(plain(r)) === JSON.stringify({ where: "Diner" }), plain(r));
+  ok("no JSON / broken JSON → null", T.rcParse("I can't read this", C, "2027-03-10") === null && T.rcParse('{"total":', C, "2027-03-10") === null);
+  const parts = [{ pdf: false, url: "data:image/jpeg;base64,AAA" }, { pdf: false, url: "data:image/png;base64,BBB" }, { pdf: true, url: "data:application/pdf;base64,CCC" }];
+  const ct = plain(T.rcContent(parts, [{ id: "gas", name: "Gas" }, { id: "quick", name: "Quick meals" }]));
+  ok("content: photos as images (numbered), a PDF as a document, then the ask", ct.map(b => b.type).join() === "text,image,text,image,document,text" && ct[1].source.media_type === "image/jpeg" && ct[3].source.data === "BBB" && ct[4].source.media_type === "application/pdf" && /Photo 1 of 2/.test(ct[0].text));
+  ok("the ask: strict JSON only, the four fields, this trip's kind ids", /ONLY strict JSON/.test(ct[5].text) && /"store"/.test(ct[5].text) && /"total"/.test(ct[5].text) && /gas: Gas; quick: Quick meals/.test(ct[5].text));
+}
+
+console.log("\n# 📸 receipt read: in the ＋ $ sheet");
+{
+  // made-up browser bits: a photo shrinks to a small JPEG, a PDF reads as a data URL, Claude answers from `reply`
+  ctx.URL = { createObjectURL: () => "blob:x", revokeObjectURL() {} };
+  ctx.Image = class { set src(v) { this.width = 3200; this.height = 2400; Promise.resolve().then(() => this.onload()); } };
+  document.createElement = t => t === "canvas" ? { getContext: () => ({ drawImage() {} }), toDataURL: () => "data:image/jpeg;base64,SU1H" } : {};
+  ctx.FileReader = class { readAsDataURL(f) { this.result = "data:application/pdf;base64,UERG"; Promise.resolve().then(() => this.onload()); } };
+  let reply = '{"store":"Corner gas","date":"2027-03-09","total":42.18,"kind":"gas"}', status = 200, key = "";
+  const calls = [];
+  ctx.fetch = async (url, opt) => { calls.push({ url, opt: plain(opt) }); return { ok: status === 200, status, json: async () => ({ content: [{ type: "text", text: reply }] }), text: async () => "err" }; };
+  ctx.kitCapKey = () => key;
+  T.stop(); listens.length = 0; offs.length = 0; writes.length = 0;
+  const el = mkEl(); W.renderTripMoney(el, C0("dad", "r1"));
+  const cats = {}; T.STARTERS.forEach((s, i) => { cats[s[0]] = { name: s[2], emoji: s[1], plan: 0, order: i }; });
+  fire("trips/money/r1", { cats }); fire("trips/spend/r1", null);
+  W.tpmAdd();
+  ok("the ＋ $ sheet has a 📸 Receipt button (photo or PDF)", /📸 Receipt/.test(el.innerHTML) && /accept="image\/\*,application\/pdf"/.test(el.innerHTML) && /tpmRcpt\(this\)/.test(el.innerHTML));
+  const photo = { name: "r.jpg", type: "image/jpeg", size: 3e6 };
+  let res = await W.tpmRcpt({ files: [photo], value: "x" });
+  ok("no family key → says so, never calls out, writes nothing", res === false && calls.length === 0 && writes.length === 0 && /family Claude key/.test(el.innerHTML));
+  key = "sk-test-made-up";
+  res = await W.tpmRcpt({ files: [photo], value: "x" });
+  const c = calls[0] || { opt: { headers: {} } }, body = c.opt.body ? JSON.parse(c.opt.body) : {};
+  ok("with a key: ONE call, to Claude, with the family key", calls.length === 1 && c.url === "https://api.anthropic.com/v1/messages" && c.opt.headers["x-api-key"] === "sk-test-made-up" && body.model === T.RC_MODEL);
+  ok("the photo was shrunk on the phone before sending (a small JPEG)", body.messages && body.messages[0].content[0].type === "image" && body.messages[0].content[0].source.data === "SU1H");
+  ok("reading writes NOTHING (the kind tap is still the one save)", res === true && writes.length === 0);
+  ok("the amount fills in, and the sheet says what it read", T.state().amt === "42.18" && /✓ Read: \$42\.18 · Tue Mar 9 · Corner gas/.test(el.innerHTML), el.innerHTML.match(/tpm-rcmsg">[^<]*/));
+  ok("the kind it guessed is lit up (not saved)", /tpm-chip guess" onclick="tpmPick\(&quot;gas&quot;\)/.test(el.innerHTML) && (el.innerHTML.match(/tpm-chip guess/g) || []).length === 1);
+  const id = W.tpmPick("gas");
+  const rec = writes.length === 1 ? writes[0].val["trips/spend/r1/" + id] : null;
+  ok("the kind tap = ONE record with the receipt's amount, day and store", writes.length === 1 && JSON.stringify(rec) === JSON.stringify({ amt: 42.18, cat: "gas", day: "2027-03-09", by: "dad", where: "Corner gas" }), rec);
+  ok("the photo is never kept: no photo in the record, no other path written", writes.length === 1 && Object.keys(writes[0].val).length === 1 && !/data:|photo|rcpt|\brc\b/.test(JSON.stringify(writes[0].val)));
+  ok("a receipt from yesterday counts on yesterday (before the trip here)", T.isPre(T.state().spend[id], DAYS));
+  W.tpmDone();
+  // what she typed wins
+  W.tpmAdd(); fields["tpm-amt"] = "40"; writes.length = 0;
+  await W.tpmRcpt({ files: [{ name: "o.pdf", type: "application/pdf", size: 1000 }] });
+  ok("a PDF goes as a document", JSON.parse(calls[calls.length - 1].opt.body).messages[0].content[0].type === "document");
+  ok("an amount she already typed is kept over the read", T.state().amt === "40");
+  const id2 = W.tpmPick("quick"); delete fields["tpm-amt"];
+  ok("… and that's what saves (with the receipt's day and store)", writes.length === 1 && writes[0].val["trips/spend/r1/" + id2].amt === 40 && writes[0].val["trips/spend/r1/" + id2].where === "Corner gas");
+  W.tpmDone();
+  // a failed read
+  W.tpmAdd(); writes.length = 0; status = 529;
+  res = await W.tpmRcpt({ files: [photo] });
+  ok("Claude busy → a plain message, nothing filled, nothing written", res === false && T.state().amt === "" && writes.length === 0 && /type the amount instead/.test(el.innerHTML));
+  fields["tpm-amt"] = "7"; const id3 = W.tpmPick("snacks"); delete fields["tpm-amt"];
+  ok("… and typing the amount still works as usual (today, no where)", JSON.stringify(writes[0].val["trips/spend/r1/" + id3]) === JSON.stringify({ amt: 7, cat: "snacks", day: TODAY, by: "dad" }));
+  W.tpmDone(); status = 200;
+  reply = "Sorry, that photo is too blurry.";
+  W.tpmAdd(); res = await W.tpmRcpt({ files: [photo] });
+  ok("an answer with no receipt in it → 'Couldn't find a total'", res === false && /find a total/.test(el.innerHTML));
+  W.tpmClose();
+  // closing the sheet while it reads
+  reply = '{"store":"Diner","total":12}';
+  W.tpmAdd(); const p = W.tpmRcpt({ files: [photo] }); W.tpmClose();
+  res = await p;
+  ok("closed while reading → the answer is dropped, nothing written", res === false && T.state().rc === null && T.state().sheet === null && T.state().amt === "" && writes.length === 1);
+  ok("the receipt read never reaches a kid (role kid draws nothing)", (() => { const k = mkEl(); W.renderTripMoney(k, C0("kid", "r1")); return k.innerHTML === "" && !/Receipt/.test(k.innerHTML); })());
+  T.stop();
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
+})();

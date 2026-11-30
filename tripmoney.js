@@ -14,6 +14,10 @@
 // out; going past the plan is shown calmly (no red). Kids see nothing here (role "kid" draws nothing and reads nothing).
 // Listeners on trips/money/<tid> and trips/spend/<tid> start when drawn and stop when the element is left (isConnected false
 // at the next snapshot), when a different trip or element is drawn, or on window.tpmStop(). `?dryrun=1` writes nothing.
+// TPM_RCPT (her ask 2026-11-30 "make sure that it has the receipt AI thing" + her pick "Just read it"): 📸 Receipt in the ＋ $ sheet
+// — a photo / screenshot / PDF goes from the phone to Claude with the family key (kitCapKey, the Gifts reader's way); it fills the
+// amount, the day printed, the store (as where) and lights up the kind it guesses. The photo is NEVER kept and nothing is written
+// by the read: the entry still saves on the kind tap, as ONE record. No key / a failed read → type the amount as usual.
 (function(){
 "use strict";
 
@@ -34,7 +38,8 @@ const TPM_STARTERS=[
 const TPM_PATH=/^trips\/(money|spend|env|wants)\/[^\/.#$\[\]]+(\/[^\/.#$\[\]]+)*$/;
 const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-let S={el:null,tid:null,ctx:null,money:{},spend:{},gotM:false,gotS:false,refs:[],sheet:null,amt:"",lastId:null,form:null,planEdit:false,all:false,dirty:false};
+let S={el:null,tid:null,ctx:null,money:{},spend:{},gotM:false,gotS:false,refs:[],sheet:null,amt:"",lastId:null,form:null,planEdit:false,all:false,dirty:false,rc:null};
+// S.rc (TPM_RCPT) = {busy, msg, day?, where?, cat?, n} — what the receipt read filled in for the ＋ $ sheet now open
 
 // ── little helpers ───────────────────────────────────────────────────────────
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -233,10 +238,12 @@ function sheet(){
   const C=cats(),E=entries();let h='<div class="tpm-back" onclick="tpmClose()"></div><div class="tpm-sheet" role="dialog">';
   if(S.sheet==="add"){
     h+='<div class="tpm-row"><div class="tpm-h">How much?</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>'+
-      '<div class="tpm-amtwrap"><span>$</span><input id="tpm-amt" class="tpm-amtin" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(S.amt)+'" oninput="tpmAmt(this.value)"></div>'+
+      '<div class="tpm-row tpm-amtrow"><div class="tpm-amtwrap"><span>$</span><input id="tpm-amt" class="tpm-amtin" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(S.amt)+'" oninput="tpmAmt(this.value)"></div>'+
+      '<label class="tpm-rcbtn'+(S.rc&&S.rc.busy?" busy":"")+'">'+(S.rc&&S.rc.busy?"Reading…":"📸 Receipt")+'<input type="file" accept="image/*,application/pdf" multiple onchange="tpmRcpt(this)"'+(S.rc&&S.rc.busy?" disabled":"")+'></label></div>'+
+      rcLine()+
       '<div class="tpm-h small">Then tap what it was for</div>';
     if(!C.length)h+='<p class="tpm-p">There are no kinds yet.</p><button class="tpm-btn wide" onclick="tpmStarter()">Start with the usual kinds</button>';
-    else{h+='<div class="tpm-chips">';C.forEach(c=>{h+='<button class="tpm-chip" onclick="tpmPick('+js(c.id)+')">'+esc((c.emoji?c.emoji+" ":"")+(c.name||"Kind"))+'</button>';});h+='</div>';}
+    else{const g=S.rc&&S.rc.cat;h+='<div class="tpm-chips">';C.forEach(c=>{h+='<button class="tpm-chip'+(g===c.id?" guess":"")+'" onclick="tpmPick('+js(c.id)+')">'+esc((c.emoji?c.emoji+" ":"")+(c.name||"Kind"))+'</button>';});h+='</div>';}
   }else if(S.sheet==="after"){
     const e=(S.spend||{})[S.lastId];
     if(!e){S.sheet=null;return "";}
@@ -271,7 +278,7 @@ function focus(id){try{const f=byEl(id);if(f&&f.focus)setTimeout(()=>{try{f.focu
 // ── handlers ─────────────────────────────────────────────────────────────────
 function base(){return "trips/spend/"+S.tid+"/";}
 function cbase(){return "trips/money/"+S.tid+"/cats/";}
-function tpmAdd(){if(!S.tid)return;S.sheet="add";S.amt="";S.lastId=null;S.form=null;draw();focus("tpm-amt");}
+function tpmAdd(){if(!S.tid)return;S.sheet="add";S.amt="";S.lastId=null;S.form=null;S.rc=null;S.rcN=(S.rcN||0)+1;draw();focus("tpm-amt");}
 function tpmAmt(v){S.amt=String(v==null?"":v);}
 // The second tap: saves exactly one record. day = today, by = who is using the page.
 function tpmPick(cid){
@@ -280,9 +287,11 @@ function tpmPick(cid){
   if(!(v>0)){toast("Type the amount first");focus("tpm-amt");return false;}
   if(!cats().some(c=>c.id===cid))return false;
   const id=uid(),me=(S.ctx&&(S.ctx.me||S.ctx.role))||"";
-  const rec={amt:v,cat:cid,day:today(),by:me};
+  const rc=S.rc&&!S.rc.busy?S.rc:null;   // TPM_RCPT: the receipt's own day and store, when one was read
+  const rec={amt:v,cat:cid,day:(rc&&rc.day)||today(),by:me};
+  if(rc&&rc.where)rec.where=rc.where;
   put({[base()+id]:rec});
-  S.lastId=id;S.amt="";S.sheet="after";draw();
+  S.lastId=id;S.amt="";S.rc=null;S.sheet="after";draw();
   return id;
 }
 function tpmWhere(w){
@@ -302,7 +311,7 @@ function tpmNote(v){
 }
 function tpmDone(){const n=byEl("tpm-note");if(n&&typeof n.value==="string")tpmNote(n.value);tpmClose();}
 function tpmUndo(){if(S.lastId&&(S.spend||{})[S.lastId])put({[base()+S.lastId]:null});S.lastId=null;tpmClose();}
-function tpmClose(){S.sheet=null;S.form=null;S.amt="";draw();}
+function tpmClose(){S.sheet=null;S.form=null;S.amt="";S.rc=null;S.rcN=(S.rcN||0)+1;draw();}
 function tpmEdit(id){const e=(S.spend||{})[id];if(!e)return;S.form=Object.assign({id},JSON.parse(JSON.stringify(e)));S.sheet="edit";draw();}
 function tpmF(k,v,redraw){if(!S.form)return;S.form[k]=v;if(redraw)draw();}
 function tpmEditSave(){
@@ -352,6 +361,88 @@ function tpmCatDel(cid){
   put({[cbase()+cid]:null});draw();return true;
 }
 function tpmStop(){stop();}
+
+// TPM_RCPT_START — 📸 Receipt read for the ＋ $ sheet (her ask 2026-11-30 "make sure that it has the receipt AI thing"; her pick
+// "Just read it": the photo is never kept). The Gifts reader's way (gifts.js GIFTS_RCPT): shrink on this device, send straight from
+// the phone to Claude with the family key, take the first {…} of the answer. This reads only; the kind tap is still the one save.
+const RC_MAXF=4, RC_PDF_MAX=4*1024*1024, RC_MODEL="claude-sonnet-5-5";
+function rcKey(){try{if(typeof kitCapKey==="function")return kitCapKey()||"";}catch(e){}return "";}
+function rcPrompt(C){
+  return 'Read this receipt (photos of ONE paper receipt from top to bottom, a screenshot, or a PDF). Reply with ONLY strict JSON, no prose:\n'+
+    '{"store":"the store or place name, a few words, or null","date":"YYYY-MM-DD as printed, or null","total":number or null,"kind":"one id from the list below, or null"}\n'+
+    'total = the final amount paid: after discounts, with tax, and with the tip when a tip is written in. Never invent a number; null when no total shows.\n'+
+    'kind = the one that fits best for what was bought there. Kinds (id: name): '+C.map(c=>c.id+": "+(c.name||"")).join("; ");
+}
+function dataParts(url){const m=/^data:([^;,]+);base64,(.*)$/.exec(String(url||""));return m?{type:m[1],b64:m[2]}:null;}
+function rcContent(parts,C){
+  const out=[],imgs=parts.filter(p=>!p.pdf);
+  parts.forEach(p=>{const d=dataParts(p.url);if(!d)return;
+    if(p.pdf)out.push({type:"document",source:{type:"base64",media_type:"application/pdf",data:d.b64}});
+    else{if(imgs.length>1)out.push({type:"text",text:"Photo "+(imgs.indexOf(p)+1)+" of "+imgs.length});out.push({type:"image",source:{type:"base64",media_type:d.type,data:d.b64}});}});
+  out.push({type:"text",text:rcPrompt(C)});
+  return out;
+}
+function firstJson(txt){   // the first complete top-level {…} (gifts.js / the grocery reader's rule)
+  const t=String(txt==null?"":txt),i=t.indexOf("{");if(i<0)return null;let depth=0,inStr=false,bs=false;
+  for(let j=i;j<t.length;j++){const c=t[j];if(inStr){if(bs)bs=false;else if(c==="\\")bs=true;else if(c==='"')inStr=false;continue;}
+    if(c==='"')inStr=true;else if(c==="{")depth++;else if(c==="}"){depth--;if(depth===0)return t.slice(i,j+1);}}
+  return null;
+}
+// Claude's answer → {amt?, day?, where?, cat?}. A day after today, or more than a year back (a misread year), is dropped;
+// a kind that isn't one of this trip's kinds is dropped; null when nothing readable came back.
+function rcParse(txt,C,t){
+  const j=firstJson(txt);if(j==null)return null;let d;try{d=JSON.parse(j);}catch(e){return null;}if(!d||typeof d!=="object")return null;
+  const out={},tot=typeof d.total==="number"?d.total:(d.total==null?null:num(d.total));
+  if(tot!=null&&tot>0)out.amt=r2(tot);
+  const day=String(d.date||"").trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&!isNaN(Date.parse(day+"T12:00:00Z"))&&day<=t&&dayDiff(day,t)<=366)out.day=day;
+  const w=String(d.store==null?"":d.store).trim();if(w&&w.toLowerCase()!=="null")out.where=w.slice(0,60);
+  const k=String(d.kind==null?"":d.kind);if(C.some(c=>c.id===k))out.cat=k;
+  return out;
+}
+function rcLine(){
+  const r=S.rc;if(!r)return "";
+  if(r.busy)return '<div class="tpm-rcmsg">📸 Reading the receipt…</div>';
+  if(r.msg)return '<div class="tpm-rcmsg">'+esc(r.msg)+'</div>';
+  const bits=[];if(r.amt!=null)bits.push(money(r.amt));if(r.day&&r.day!==today())bits.push(dateLabel(r.day));if(r.where)bits.push(r.where);
+  return '<div class="tpm-rcmsg">✓ Read'+(bits.length?": "+esc(bits.join(" · ")):"")+(r.cat?" — the lit-up kind is a guess; tap the right one to save":" — tap the kind to save")+'</div>';
+}
+function shrinkTo(file,max,q){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{try{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",q));}catch(e){rej(e);}};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Couldn't open that photo — type the amount instead."));};img.src=url;});}
+async function shrink(file){let out=await shrinkTo(file,1600,0.78);if(out.length>420000)out=await shrinkTo(file,1280,0.65);return out;}   // the Gifts reader's sizes
+function readUrl(file){return new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result||""));rd.onerror=()=>rej(new Error("Couldn't open that file."));rd.readAsDataURL(file);});}
+async function tpmRcpt(input){
+  if(S.sheet!=="add")return false;
+  const files=[].slice.call((input&&input.files)||[]);try{input.value="";}catch(e){}
+  if(!files.length)return false;
+  S.amt=fieldVal("tpm-amt",S.amt);
+  const key=rcKey(),C=cats(),n=S.rcN=(S.rcN||0)+1;
+  if(!key){S.rc={msg:"Reading a receipt needs the family Claude key (Admin ▸ Settings ▸ ✨ AI key). Type the amount instead."};draw();return false;}
+  S.rc={busy:true};draw();
+  let rc;
+  try{
+    const parts=[];
+    for(const f of files.slice(0,RC_MAXF)){
+      if(/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"")){if(f.size>RC_PDF_MAX)throw new Error("That PDF is too big — a screenshot works too.");parts.push({pdf:true,url:await readUrl(f)});}
+      else parts.push({pdf:false,url:await shrink(f)});
+    }
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+      headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:RC_MODEL,max_tokens:600,messages:[{role:"user",content:rcContent(parts,C)}]})});
+    if(!resp.ok)throw new Error("Claude couldn't read it just now ("+resp.status+") — type the amount instead.");
+    const data=await resp.json();
+    const got=rcParse((data.content||[]).filter(b=>b&&b.type==="text").map(b=>b.text).join(""),C,today());
+    if(!got||(got.amt==null&&!got.where&&!got.day))throw new Error("Couldn't find a total on that — type the amount instead.");
+    rc=got;
+  }catch(e){rc={msg:String(e&&e.message||e)};}
+  if(S.rcN!==n||S.sheet!=="add")return false;   // the sheet was closed, or another photo was picked, while it read
+  const typed=num(fieldVal("tpm-amt",S.amt));
+  if(rc.amt!=null&&!(typed>0))S.amt=String(rc.amt);   // what she already typed wins
+  S.rc=rc;draw();
+  return !rc.msg;
+}
+// TPM_RCPT_END
 
 // ── looks: phone width first, big targets, calm colours (no red) ─────────────
 const TPM_CSS=`
@@ -409,12 +500,17 @@ const TPM_CSS=`
 .tpm-chip.on{background:#0f766e;color:#fff;border-color:#0f766e}
 .tpm-in{width:100%;margin-top:8px}
 .tpm-lab{display:block;font-size:13px;color:#475569;font-weight:600;margin-top:10px}
+.tpm-amtrow{gap:8px;align-items:stretch}.tpm-amtrow .tpm-amtwrap{flex:1;min-width:0;margin:4px 0}
+.tpm-rcbtn{position:relative;display:flex;align-items:center;justify-content:center;margin:4px 0;padding:0 12px;border-radius:14px;background:#f1f5f9;border:1px solid #cbd5e1;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer;color:#0f172a}
+.tpm-rcbtn.busy{color:#64748b}.tpm-rcbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tpm-rcmsg{font-size:14px;color:#475569;margin:6px 0 0}
+.tpm-chip.guess{border:2px solid #0f766e;background:#ecfdf5}
 .tpm-foot{margin-top:14px}.tpm-foot .tpm-btn{flex:1;padding:0 8px;white-space:nowrap}
 `;
 function style(){try{if(typeof document==="undefined"||!document.head)return;if(document.querySelector&&document.querySelector("#tpm-css"))return;
   const s=document.createElement("style");s.id="tpm-css";s.textContent=TPM_CSS;document.head.appendChild(s);}catch(e){}}
 
-Object.assign(window,{renderTripMoney,tpmAdd,tpmAmt,tpmPick,tpmWhere,tpmWhereNew,tpmNote,tpmDone,tpmUndo,tpmClose,tpmEdit,tpmF,tpmEditSave,tpmEditDel,tpmAll,tpmPlan,tpmStarter,tpmCat,tpmCatAdd,tpmCatDel,tpmStop});
-window._tpmTest={okPath,put,sums,leftToday,byPlace,byDay,places,isPre,money,cats,entries,dayDiff,STARTERS:TPM_STARTERS,state:()=>S,
+Object.assign(window,{renderTripMoney,tpmRcpt,tpmAdd,tpmAmt,tpmPick,tpmWhere,tpmWhereNew,tpmNote,tpmDone,tpmUndo,tpmClose,tpmEdit,tpmF,tpmEditSave,tpmEditDel,tpmAll,tpmPlan,tpmStarter,tpmCat,tpmCatAdd,tpmCatDel,tpmStop});
+window._tpmTest={rcParse,rcContent,rcPrompt,RC_MODEL,okPath,put,sums,leftToday,byPlace,byDay,places,isPre,money,cats,entries,dayDiff,STARTERS:TPM_STARTERS,state:()=>S,
   setData:(m,s)=>{S.money=m||{};S.spend=s||{};S.gotM=S.gotS=true;},stop,draw,page};
 })();
