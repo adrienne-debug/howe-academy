@@ -256,7 +256,8 @@ const wire = html.slice(html.indexOf("// NB_FOLLOWDRILL_WIRE_START"), html.index
      (html.match(/nbFdSig\(oc\)!==nbFdSig\(nc\)\) db\.ref\("notebookSettings\/"\+kid\+"\/numberCursor"\)/g) || []).length === 3 &&
      /nbFdSig\(oc\)===nbFdSig\(nc\)\) return;[^\n]*\n\s*db\.ref\("notebookSettings\/"\+kid\+"\/wordCursor"\)/.test(html), "the saved places (Print, PDF, Send to tablet — the same 3 + 3 + 1 writes) see the look-backs");
   ok((html.match(/"\/letterCursor"\)\.set\(/g) || []).length === 3 && (html.match(/"\/numberCursor"\)\.set\(/g) || []).length === 3, "no new place where a cursor is saved (the planner and the tab never save one)");
-  ok(/nbFollowNotesHtml\(plan\.followNotes\)[^\n]*\n\s*rows\+'<\/div>';/.test(html) && (html.match(/nbFollowNotesHtml\(plan\.followNotes\)/g) || []).length === 2, "both planner cards show the plain lines");
+  ok(/nbFollowNotesHtml\(plan\.followNotes\)[^\n]*\n\s*rows\+'<\/div>';/.test(html) && /if\(juPlanHtml&&!\/nb-fdnote\/\.test\(juPlanHtml\)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn\(sel\)\) juPlanHtml\+=nbFollowNotesHtml\(window\.HoweNotebooks\.followNotes\(sel,haNbContext\(sel\)\)\);/.test(html),
+    "the plain lines: inside the Pre-K planner card, right under the dinosaur notebook's own card (whose code stays as pinned)");
   // run the wire functions against stand-ins
   const gw = html.slice(html.indexOf("function gwCheckTsMs(ts){"), html.indexOf("\n}\n", html.indexOf("function gwCheckTsMs(ts){")) + 2);
   const env = { notebookSettings: {}, masteryData: { history: {} }, written: [] }; env.masteryData.history[preK] = histMoving;

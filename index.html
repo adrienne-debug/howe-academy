@@ -60371,11 +60371,11 @@ function renderNotebook(el){
         '</div>'+
         '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:2px">What the engine picked for each day. <b>🔁</b> = folded back in because he struggled with it in drills. Tap any day to swap it — <b>📌</b> marks your pick. '+
           (nOv?'<b>'+nOv+' slot'+(nOv>1?'s':'')+' overridden this week.</b> ':'')+'The rotation still advances on its own, so next week picks up right where it would have.</div>'+
-        ((typeof nbFollowNotesHtml==="function")?nbFollowNotesHtml(plan.followNotes):'')+   // NB_FOLLOWDRILL_WIRE
         rows+'</div>';
     }catch(e){ juPlanHtml='<div style="margin-top:14px;font-size:11px;color:var(--muted)">Week plan unavailable ('+String(e.message||e)+').</div>'; }
   }
   if(!juPlanHtml&&sel!=="julian"&&momHere()&&typeof nbPlanCardHtml==="function") juPlanHtml=nbPlanCardHtml(sel);   // 🚜 CBPLAN: the construction notebook's own planner (none → "")
+  try{ if(juPlanHtml&&!/nb-fdnote/.test(juPlanHtml)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn(sel)) juPlanHtml+=nbFollowNotesHtml(window.HoweNotebooks.followNotes(sel,haNbContext(sel))); }catch(e){}   // NB_FOLLOWDRILL_WIRE: a planner card that doesn't carry the lines itself gets them right under it
   // 📝 Daily Grams — Mom-gated per-kid card (only when a book exists for this kid): on/off + which
   // Day the target week starts on. It advances one Day per school day on its own after that.
   let dgHtml="";
