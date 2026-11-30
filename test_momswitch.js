@@ -46,7 +46,7 @@ ok("the code door it reuses turns Mom mode on and takes Mom's code (not Dad's) o
 console.log("── what the switch replaces ──");
 ok("leaving Mom's Day no longer turns Mom mode off (showTab has no haMomOff, no momDayIn relock)", !/haMomOff/.test(fn("showTab"))&&!/momDayIn=false/.test(fn("showTab")));
 ok("Mom's Day's door opens whenever the switch is on (no per-visit re-ask)", /^function momGateOpen\(\)\{\n  if\(typeof momHere==="function"&&momHere\(\)\) return true;/.test(fn("momGateOpen")));
-ok("…its text says so", /Enter the code once \\u2014 the Mom switch at the top stays on until you turn it off\./.test(src));
+ok("…its text says so", /Enter the code once \\u2014 (?:'\+\(\(typeof hhWords==="function"&&hhWords\(\)\)\?'[^']*':')?the Mom switch at the top stays on until you turn it off\./.test(src));   // 🏡 HHWORDS (2026-11-30): a household's door says "the lock at the top" instead — every other family keeps this sentence (test_household_words.js)
 ok("Mom's Day ▸ Schedule reads the switch", /if\(!momHere\(\)\)\{ mpSubView="cal"; showTab\("moms-plan"\); return; \}/.test(fn("msvEnter")));
 ok("Notebook / Units tabs draw no 🔒 Mom button or PIN box of their own", /function _nbMomLockHtml\(\)\{ nbPinOpen=false; return ""; \}/.test(src)&&/function _unitMomLockHtml\(\)\{ unitPinOpen=false; return ""; \}/.test(src)&&!/nb-pin-inp|unit-pin-inp|nbPinToggle|unitPinToggle/.test(src));
 ok("every other code door still turns the switch on (haMomOn) — unchanged", ["checkMomPin","checkAdminPin","kitPinCheck","mastAdminCheckPin","momGateTry"].every(n=>/haMomOn\(\)/.test(fn(n))));
