@@ -61,7 +61,7 @@ ok("strands by the plan's examples: “42” numerals · counting the pictures h
   st("Number Sense", "Bigger") === "compare" && st("Number Sense", "One more · to 20") === "count" && st("Counting", "Count by 10s") === "count");
 ok("Math Facts: + − and × ÷ facts · halves fractions · squares beyond · customary units measure", st("Math Facts", "+ − · 7 family") === "facts" && st("Math Facts", "× ÷ · 12s") === "facts" &&
   st("Math Facts", "Halves & fourths") === "fractions" && st("Math Facts", "Squares to 15²") === "beyond" && st("Math Facts", "Customary units") === "measure");
-ok("a deck or family the code doesn't know → no tags (null), never a guess", W.nsCardTags("number", "Spelling", { family: "x" }) === null && W.nsCardTags("number", "Number Sense", { family: "Something new" }) === null && W.nsCardTags("shapes", "Shapes", { family: "Basic 4" }) === null);
+ok("a deck or family the code doesn't know → no tags (null), never a guess", W.nsCardTags("number", "Spelling", { family: "x" }) === null && W.nsCardTags("number", "Number Sense", { family: "Something new" }) === null && W.nsCardTags("patterns", "Patterns", { family: "AB" }) === null && W.nsCardTags("number", "Shapes", { family: "Basic 4" }) === null);   // NSSHAPES: shapes is an area now (test_ns_shapes_source.js); patterns isn't yet
 ok("a new Numbers-deck family (e.g. a later 21–100 stage) is numerals by rule", st("Numbers", "Decades") === "numerals");
 
 console.log("\n── nsKidArea: a kid on each stage, a kid on none ──");

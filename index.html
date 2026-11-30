@@ -57553,6 +57553,26 @@ function nsKidArea(kid,area){
 // What a surface may use: the kid's held cards that come in one of that surface's forms (empty when the kid isn't on the unit).
 function nsCardsFor(kid,area,surface){ const K=nsKidArea(kid,area), F=NS_SURFACE_FORMS[surface]; if(!K||!F) return [];
   return K.held.filter(c=>c.forms.some(f=>F.indexOf(f)>=0)); }
+// NSSHAPES_START — 🔷 Shapes through the same wiring (one-source step 7; PLAN_number_sense_2026-11-25.md §6a, §6b row 15; her
+// "start both", 2026-11-30: "Shapes get the same treatment numbers just got, so the notebook, drills and games all read one
+// list"). Step 1 only, as Numbers had: the area's tags and lookups. NOTHING calls them yet, so no drill, page, notebook, game or
+// sprint changes, for any kid. Read-only: no Firebase, no write, no new field on any card in any family's data.
+//   · Its unit is the 🔷 Shapes Path (SP_STAGES above: deck "Shapes", 1 Basic shapes → 2 More flat shapes → 3 Solid shapes).
+//     nsCardTags, nsAreaUnit, nsKidArea and nsCardsFor work for it unchanged: the area only brings its strands, their forms
+//     and its strandOf rule. A kid not on the Shapes Path → null, and a surface does exactly what it did before.
+//   · Strands = what the path's cards practise today (§6a, Pre-K/K: name flat and solid shapes). The strand comes from the
+//     card's FAMILY, by rule read off SP_STAGES, so a family added to a stage is tagged with the code: the "Count the sides"
+//     family → sides; a family of the solid stage → solid; any other path family → flat; a family the path doesn't have → null.
+//   · Its keys join the shared tables and never replace a Numbers key (the test pins Numbers result for result).
+Object.assign(NS_STRANDS,{ flat:"Flat shapes", sides:"Count the sides", solid:"Solid shapes" });
+Object.assign(NS_STRAND_FORMS,{ flat:["say","make","choose","match","sort","speed"],
+  sides:["say","make","explain","choose","match","order","sort","speed"], solid:["say","make","choose","match","sort","speed"] });
+NS_AREAS.shapes={ unit:"shapes_path", label:"Shapes",
+  strandOf:(dk,fam)=>{ if(dk!=="Shapes") return null; fam=String(fam||"");
+    const st=SP_STAGES.find(s=>s.fams.some(f=>f[0]===fam)); if(!st) return null;
+    if(/^Count the sides\b/.test(fam)) return "sides";
+    return st.label==="Solid shapes"?"solid":"flat"; } };
+// NSSHAPES_END
 // NSSOURCE_END
 // NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
 // PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
