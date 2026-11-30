@@ -176,12 +176,36 @@ console.log("8. Names are escaped");
   ok("an id with a quote is passed safely (_lbQ)", st2.indexOf("lbToggle('it\\'s')")>0);
 }
 
-console.log("9. The block and the hook");
+console.log("9. A chip shows the load's name without its start stamp (\"if it was towels, it would say towels\")");
+{ // the stamps exactly as the wash-today bin and the quick picks build them: " · "+_wtTime() / _qlTime() [+ " · started by Dad" / " · <name>"]
+  const probe=mk(); probe.get(fn("_wtTime")+"\n"+fn("_qlTime")); const wt=probe.get("_wtTime()"), qt=probe.get("_qlTime()");
+  ok("the real _wtTime / _qlTime give h:mm AM/PM (3:00 PM on the test clock)", /^3:00[  ]PM$/.test(wt)&&wt===qt, [wt,qt]);
+  const C={
+    s1:["💦 Towels · "+wt,"💦 Towels"],                                   // Mom started it (time only)
+    s2:["💦 Towels · "+wt+" · started by Dad","💦 Towels"],               // Dad started it
+    s3:["Swim gear · "+qt+" · Avery","Swim gear"],                        // a kid's quick pick
+    s4:["💦 Rugs · 11:30 AM · started by Dad","💦 Rugs"],             // a browser that puts a narrow space before AM
+    s5:["💦 Sheets (guest bed) · guest room · 9:05 AM","💦 Sheets (guest bed) · guest room"],   // its own " · " part before the stamp stays
+    s6:["Blake's clothes · 1st","Blake's clothes · 1st"],                 // a twin's tag, no stamp: kept
+    s7:["Dog stuff","Dog stuff"],                                         // no stamp: whole
+    s8:["Bath mats · 7:58","Bath mats · 7:58"]};                          // not a whole stamp: whole
+  const L={lW:{label:"Wool socks",stage:"washer",ts:NOW-20*60000}}; Object.keys(C).forEach((k,i)=>{ L[k]={label:C[k][0],stage:i%2?"fold":"basket",ts:NOW-H}; });
+  const c=mk({loads:JSON.parse(JSON.stringify(L))}), st=strip(c.get(HB));
+  Object.keys(C).forEach(k=>ok(JSON.stringify(C[k][0])+" → chip "+JSON.stringify(C[k][1]), (chipOf(st,k)||"").indexOf(">"+C[k][1]+"</button>")>0, chipOf(st,k)));
+  c.get("lbToggle('s2')"); const r=rowOf(c.get(HB),"s2"), r0=rowOf(mk({loads:JSON.parse(JSON.stringify(L)),old:true}).get(HB),"s2");
+  ok("opened, the row still shows the full label, byte for byte today's row", r.indexOf(">💦 Towels · "+wt+" · started by Dad</span>")>0&&r===r0);
+  ok("Household ▸ Laundry still shows the full labels, exactly today's", mk({loads:JSON.parse(JSON.stringify(L))}).get("hhLaundryHTML()")===mk({loads:JSON.parse(JSON.stringify(L)),old:true}).get("hhLaundryHTML()"));
+  ok("the data is untouched (the short name is display only)", Object.keys(C).every(k=>c.get("laundryData."+k+".label")===C[k][0])&&c.writes.length===0);
+  const E={lE:{label:'<i>Mop & "rags"</i> · '+wt+' · started by Dad',stage:"basket",ts:NOW-H}}, ch=chipOf(strip(mk({loads:E}).get(HB)),"lE");
+  ok("the short name is still escaped", ch.indexOf(">&lt;i&gt;Mop &amp; &quot;rags&quot;&lt;/i&gt;</button>")>0&&ch.indexOf("<i>")<0, ch);
+}
+
+console.log("10. The block and the hook");
 { const B=cut("// LAUNDRY_BASKETS_START","// LAUNDRY_BASKETS_END"), md=fn("mdCardLaundry");
   ok("one marked LAUNDRY_BASKETS block, citing her words and dates", src.split("// LAUNDRY_BASKETS_START").length===2&&src.split("// LAUNDRY_BASKETS_END").length===2&&/2026-11-29/.test(B)&&/2026-11-30/.test(B)&&/overwhelming for me and my husband/.test(B));
   ok("the hook in mdCardLaundry: bare (🏡 My day) only, typeof-guarded", /const _lb=\(bare&&typeof lbRows==="function"\)\?lbRows\(lids,_ny\):null;/.test(md));
   ok("the full rows are still drawn by the one loop (no second copy of the row)", count(md,"onclick=\"laundryAdvance(\\''+id+'\\')\"")===1&&count(src,"onclick=\"laundryAdvance(\\''+id+'\\')\"")===1&&!/laundryAdvance|laundryDel|laundryBackBtnHTML|ldsrRowHTML/.test(B));
-  ok("kids' rows untouched: no lbOpenId / lbRows outside the block and its hook", src.replace(B,"").replace(md,"").search(/\blb(OpenId|Rows|Toggle|IsBasket)\b/)<0);
+  ok("kids' rows untouched: no lbOpenId / lbRows outside the block and its hook", src.replace(B,"").replace(md,"").search(/\blb(OpenId|Rows|Toggle|IsBasket|Name)\b/)<0);
   ok("no 🔀", src.indexOf("🔀")<0);
 }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

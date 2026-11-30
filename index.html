@@ -19563,12 +19563,15 @@ function ldsrBk(id,where){ const l=(typeof laundryData!=="undefined"&&laundryDat
 // the strip, one at a time — screen only, nothing saved. Household ▸ Laundry, kids' rows and stars unchanged.
 let lbOpenId=null;
 function lbIsBasket(l){ return !!l&&(l.stage==="basket"||l.stage==="fold"); }
+// The chip's name: the label without the start stamp the wash-today bin and quick picks add (" · "+_wtTime()/_qlTime() [+ " · started by Dad" / " · <name>"]) —
+// her "if it was towels, it would say towels" (hub 2026-11-30). Any other " · " part (a twin's " · 1st") stays. The opened row keeps the full label.
+function lbName(s){ return String(s==null?"":s).replace(/ · \d{1,2}:\d{2}[ \u202f][AP]M(?: · [^·]+)?$/,""); }
 // lids = Machines now's order, ny = its red lights. ids = the full rows to draw, "\u0000lb" = where the Baskets row goes (strip).
 function lbRows(lids,ny){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, B=lids.filter(function(id){ return lbIsBasket(L[id]); });
   if(B.indexOf(lbOpenId)<0) lbOpenId=null; if(!B.length) return {ids:lids,strip:""};
   const grp=function(st,name,fg,bg,bd,on){ const g=B.filter(function(id){ return L[id].stage===st; }); if(!g.length) return "";
     return '<span style="font-size:10px;font-weight:800;color:'+fg+'">'+name+'</span>'+g.map(function(id){ const o=id===lbOpenId;
-      return _ldsrBtn("lbToggle('"+_lbQ(id)+"')",((ny&&ny[id])?laundryLightHTML()+' ':'')+esc(L[id].label),o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg); }).join(""); };
+      return _ldsrBtn("lbToggle('"+_lbQ(id)+"')",((ny&&ny[id])?laundryLightHTML()+' ':'')+esc(lbName(L[id].label)),o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg); }).join(""); };
   const strip='<div class="lb-row" style="display:flex;align-items:center;gap:4px 6px;padding:7px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;margin-right:2px">🧺 Baskets</span>'
     +grp("basket","To fold","#92400e","#fffbeb","#fcd34d","#d97706")+grp("fold","Put away","#166534","#f0fdf4","#bbf7d0","#16a34a")+'</div>';
   return {ids:lids.filter(function(id){ return !lbIsBasket(L[id]); }).concat(["\u0000lb"],lbOpenId?[lbOpenId]:[]),strip:strip}; }
