@@ -107,7 +107,8 @@ console.log("── (4) not changed; nothing written ──");
     ["REPROJ", "MOMLOOP", "DAYSTART", "SCHOOLEND"].forEach(k => ok("schedule block " + k + " is byte-for-byte main's", brk(cut("// " + k + "_START", "// " + k + "_END", base)) === brk(cut("// " + k + "_START", "// " + k + "_END"))));
     const nfmorn = x => String(x).replace(/!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k,today\);( \}catch\(e\)\{ return false; \} \}\):\[\];)   \/\/ NFMORN:[^\n]*/g, "!morningComplete(k,today);$1");   // 🌅 NFMORN (2026-11-30, new-family slice 6a): 🔴 Now's morning line asks nlMorn — put back to the old call; test_newfam_morning_alarm.js covers it
     const mdB = nfmorn(sliceFn("renderMomsDay", base)), mdN = nfmorn(sliceFn("renderMomsDay"));
-    ok("renderMomsDay changed only in the study lines", mdN.replace(nowLines(src), "") === mdB.replace(nowLines(base), ""));
+    const unhhw = x => String(x).replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "").replace(/(LEVELREADY: a person's meter says move up) · 🏡 HHWORDS[^\n]*/, "$1");   // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — gate + tag normalized away on both sides
+    ok("renderMomsDay changed only in the study lines", unhhw(mdN.replace(nowLines(src), "")) === unhhw(mdB.replace(nowLines(base), "")));
   } else console.log("  (skip — no origin/main to compare)");
 }
 
