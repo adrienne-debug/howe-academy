@@ -36,6 +36,8 @@ const SPLITS = {
   "env.js": { name: "env", sentinel: "envSiteOn", locals: [] },
   // 🚪 house.js — the Household plan preview (step 3 of DESIGN_household_rooms_2026-11-15): new code, born lazy (HH_PEOPLE is its door)
   "house.js": { name: "house", sentinel: "hpPeople", locals: [] },
+  // 🧮 numcheck.js — the printable five-minute number check (slice 1 of PLAN_number_sense_2026-11-25): new code, born lazy (NUMCHECKBTN is its door)
+  "numcheck.js": { name: "numcheck", sentinel: "numCheckHtml", locals: [] },
 };
 const rawL = raw.split("\n"), cmL = P.scanJs(raw).cm.split("\n");
 const mainA = rawL.lastIndexOf("<script>"), mainB = rawL.lastIndexOf("</script>");
