@@ -13516,6 +13516,7 @@ function renderDadsDay(el){
   try{ h+=helperDadCardHTML(); }catch(e){} h+=_ss('sched','🗓 Schedule');   // 🙋 "I'm here — ready to help with school"   // STICKYSTACK: the next marker rides this line (test_dads_day_helper reads the two lines together)
   try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
+  try{ if(_kioskD()&&typeof ckBtnHTML==="function") h+=ckBtnHTML(); }catch(e){}   // 🧽 CLEANBTN: his door, with his code in (step 8)
   try{ if(typeof hhCleanOn==="function"&&hhCleanOn(iso)) h+='<div style="margin:10px 12px 0">'+hhCleanPanelHTML("dad",iso,dn)+'</div>'; }catch(e){}   // 🧽 CLEANINGDAY
   // ── 👨 DADMYDAY: 🏡 My day — Mom's card, fed by HIS checklist (dadChores + dadday stamps), his to-do, the
   // Start-a-load box and his grocery add. ✎ Edit opens his full list (time of day · days · ✕) as a pop-up.
@@ -14539,6 +14540,7 @@ function renderHousehold(el){
   const chip=function(v,lbl){ return '<button onclick="hhGo(\''+v+'\')" style="padding:7px 12px;border-radius:20px;border:1.5px solid '+(hhView===v?'#2B7A78':'#cbd5e1')+';background:'+(hhView===v?'#2B7A78':'#fff')+';color:'+(hhView===v?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms'):'')+(typeof hhPersonDoor==="function"?chip('person','👤 By person'):'')+chip('review','📋 Review')+chip('habits','📈 Habits')+chip('week','📆 Week')+chip('area','🗂 Area')+chip('room','🚪 Room')+chip('levels','🪜 Levels')+(typeof hhRotationsHTML==="function"?chip('rot','🔁 Rotations'):'')+(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':'')):'')+(typeof hhKitchenHTML==="function"?chip('kitchen','🍳 Kitchen'):'')+(typeof hhOnceHTML==="function"?chip('once','☑️ Once'):'')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+chip('today','📅 Today')+'</div>';   // 🧹 HOUSEHOLD_GRID chips · HH_ROTATE
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
+  if(typeof ckBtnHTML==="function") h+=ckBtnHTML();   // 🧽 CLEANBTN: the one new door (step 8)
   if((hhView==='review'||hhView==='room')&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER
   const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='habits')?hhHabitsHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='area'&&typeof hhAreaHTML==="function")?hhAreaHTML():(hhView==='room'&&typeof hhRoomHTML==="function")?hhRoomHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='once'&&typeof hhOnceHTML==="function")?hhOnceHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
   h+='<div style="padding:10px 12px 24px">'+((hhView==='kitchen'&&typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'')+body+'</div></div>';   // 🍳 KITCHEN_ASK: the question-day chips sit above the Kitchen tab
@@ -15077,7 +15079,8 @@ function hhCleanDayToggle(iso){
   if(typeof renderAll==="function") renderAll(); return on;
 }
 function hhGoCleanToggle(iso){
-  if(typeof momHere==="function"&&!momHere()) return null; if(!_hhIsoOk(iso)) return null;
+  if(typeof momHere==="function"&&!momHere()) return null; return _hhGoCleanFlip(iso); }
+function _hhGoCleanFlip(iso){ if(!_hhIsoOk(iso)) return null;   // CLEANBTN: Go clean's body, shared with 🧽 Cleaning… ▸ Unlock chores now (step 8, her answers 2026-11-30)
   const on=!hhGoClean(iso); householdData.today=Object.assign({},householdData.today); householdData.today[iso]=Object.assign({},householdData.today[iso]);
   if(on) householdData.today[iso].goClean=Date.now(); else delete householdData.today[iso].goClean;
   householdOnValue(householdData);
@@ -15195,6 +15198,29 @@ function openPmAllHTML(){
 // On a kid's row: on = that kid open.
 function openPmKidBtnHTML(kid){ if(typeof momHere!=="function"||!momHere()) return ""; const on=openPmToday(kid); return _openPmBtn("openPmToggle('"+kid+"')",on?'✓ Afternoon open':'🔓 Afternoon',on,false); }
 // OPENPM_END
+// CLEANBTN_START — 🧽 Cleaning… (Household by room, step 8; DESIGN_household_rooms_2026-11-15 §3.1 and §4.6: "One 🧽 Cleaning… button:
+// unlock chores · cleaning hour · cleaning day"). Her answers 2026-11-30 (the step 8 report, relayed by the hub): the button is the one
+// new door, today only; the old doors (Home Base's 🧽 Go clean / Cleaning day row, the day banner, the calendar list) keep working
+// unchanged. Mom has it on the Household page's top row; Dad on his own link, with his code in (_kioskD()&&dadAwardOk(), the gate the
+// ledger's buttons use), in his Day's 🧽 Cleaning section — every size and its Undo. A kid's device and a Dad link without the code get nothing new.
+// A tap opens a small sheet under the button (this device only).
+// · 🔓 Unlock chores now = today's Go clean: the same leaf household/today/<iso>/goClean (one targeted set; tap again = removed). School
+//     is not paused, nothing new is handed out, no stars. Plan off, preview or ON alike (rtAvailable and hdLocked already open for it).
+let ckOpen=false;
+function ckOk(){ try{ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }catch(e){ return false; } }
+function ckToday(){ const iso=_todayStr(); return _hhIsoOk(iso)?iso:null; }
+function ckUnlock(){ if(!ckOk()) return null; const iso=ckToday(); if(!iso||hhCleanDay(iso)) return null; return _hhGoCleanFlip(iso); }
+function ckSheetToggle(){ if(!ckOk()) return null; ckOpen=!ckOpen; if(typeof renderAll==="function") renderAll(); return ckOpen; }
+function ckRow(lbl,sub,on,active){ return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0">'+_hhBtn(on,lbl,active,'#16a34a')+'<span style="font-size:11px;color:var(--muted);flex:1;min-width:150px">'+sub+'</span></div>'; }
+function ckBtnHTML(){
+  if(!ckOk()) return ""; const iso=ckToday(); if(!iso) return ""; const cd=!!hhCleanDay(iso), go=hhGoClean(iso);
+  let h='<div style="padding:8px 12px 0">'+_hhBtn("ckSheetToggle()",(cd?'🧽 Cleaning day is on':go?'🧽 Chores are open now':'🧽 Cleaning…')+(ckOpen?' ▴':''),cd||go,'#16a34a');
+  if(!ckOpen) return h+'</div>';
+  h+='<div style="margin-top:6px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:6px 12px">';
+  if(!cd) h+=ckRow(go?'✓ Chores are open now · turn off':'🔓 Unlock chores now',go?'Back to the normal rule: house chores open after school.':'Everyone’s own chores open now. School keeps going; nothing new is handed out.',"ckUnlock()",go);
+  return h+'</div></div>';
+}
+// CLEANBTN_END
 // HOUSECARDS_START — 🏡 house work on the timelines (PR 5 of the Household plan; her "go" 2026-10-11, the DERIVED card).
 // Kids: one trailing "🏡 House" card drawn on the kid's Day page after their last laid card, at max(school end, last card end),
 // from their house rows for that day (hhCleanRows). It is derived — never written into week*/tasks — so the generator, the
