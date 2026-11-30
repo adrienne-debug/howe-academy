@@ -5736,7 +5736,7 @@ function renderSkylight(){
   const n=new Date(), h=n.getHours(), mn=n.getMinutes();
   const mornAlert=(h===10&&mn>=30)||(h>10&&h<13);
   const aftAlert=h>=18;
-  const mornUndone=SL_KIDS.some(k2=>!morningComplete(k2,day));
+  const mornUndone=SL_KIDS.some(k2=>!((typeof nlMorn==="function")?nlMorn:morningComplete)(k2,day));   // NFMORN: the 10:30 "Morning tasks still unchecked" alert skips a kid with no Morning list, as 🔴 Now does
   const aftUndone=SL_KIDS.some(k2=>!getSlot(k2,"afternoon").done||!getSlot(k2,"chores").done);
 
   alertEl.className=""; alertEl.textContent="";
@@ -14255,14 +14255,14 @@ function hhSlug(l){ return String(l||"").toLowerCase().replace(/[^a-z0-9]+/g,"_"
 function _hhUniq(rows){ const seen={}; rows.forEach(function(r){ let id=r.id, n=2; while(seen[id]){ id=r.id+"_"+(n++); } seen[id]=1; r.id=id; }); return rows; }
 // Area and floor from the words (the same rules the review used). Mom's health-routine rows are health too.
 function hhGuessArea(label,slot,rot){
-  const l=String(label||"").toLowerCase();
+  const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:sunny|greg|chloe|bokashi)\b/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's pets (Sunny, Greg, Chloe) and its bokashi are not another family's words (new-family design 1.2 #10, slice 6 — the hub's go 2026-11-30); generic animal words stay
   if(/teeth|vitamin|mouthwash|pjs|pajama|clothes|underwear|socks|hair|shower|bath\b|meds|magnesium|creatine|hydration|water check|adrenal|protein|coffee|lights out|electrolyte|bottle/.test(l)&&!/dog|rabbit|bunny|sunny|greg|chloe|crickets?/.test(l)) return "health";
   if(/dog|rabbit|bunny|hay|litter|sunny|greg|chloe|cricket|reptile|lizard|cat\b|pet|animal|bokashi/.test(l)) return "animals";
   if(rot||/pickup|pick up|tidy|shoes by|in the bin|back in bin|back on shelf|put away/.test(l)) return "pickup";
   return "cleaning";
 }
 function hhGuessFloor(label,zone){
-  const l=String(label||"").toLowerCase();
+  const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:king|queen|boys|china|columns)\b|top of stairs/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's own rooms and furniture (king, queen, boys, top of stairs, china, columns) place nothing in another family's house
   if(/upstairs|stairs|your room|my room|boys room|boys' room|playroom|king|queen|master|nightstand|dresser|sheets|bed\b|beds\b|tubs|shower/.test(l)||zone==="bedrooms"||zone==="zmsfeex6r") return "up";
   if(/bathroom|bath\b|mirror|toilet|sink/.test(l)) return "ask";
   if(/kitchen|dining|living|school|entry|hallway downstairs|front hallway|side door|front door|island|couch|tv|office|fridge|game shelf|buffet|dishes|counter|stove|desk|bookcase|coffee table|columns|china/.test(l)||zone==="kitchen"||zone==="living"||zone==="school") return "down";
@@ -14687,14 +14687,14 @@ function hhLevelCur(){ const v=parseInt(householdData&&householdData.levels&&hou
 function hhLevelOwn(who){ const v=parseInt(householdData&&householdData.levels&&householdData.levels[who]&&householdData.levels[who].current,10); return (v>=1&&v<=3)?v:0; }
 function hhLevelCurFor(who){ return hhLevelOwn(who)||hhLevelCur(); }
 function hhGuessRoom(j){
-  const l=String((j&&j.label)||"").toLowerCase(), z=(j&&j.zone)||"";
+  const _nf=(typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE), l=(function(t){ return _nf?t.replace(/\b(?:king|queen|boys|bunks?|china|columns)\b|mom'?s bathroom|top of stairs|bunny room/g," "):t; })(String((j&&j.label)||"").toLowerCase()), z=(j&&j.zone)||"";   // NFGUESS: no Howe room words for another family …
   if(j&&(j.area==="health"||j.area==="animals")) return "any";
   if(/playroom/.test(l)||z==="zmsfeex6r") return "playroom";
   if(/stairs|upstairs hallway/.test(l)) return "stairs";
   if(/king|queen|master|sheets|beds?\b|our room/.test(l)) return "ours";
   if(/mom'?s bathroom|top of stairs/.test(l)) return "bathup";
-  if(/boys|bunk/.test(l)||((/your room|my room|vacuum.*room|nightstand|dresser/.test(l))&&(j.who==="lincoln"||j.who==="ellis"))) return "boys";
-  if(/nightstand|dresser|your room|my room/.test(l)&&(j.who==="lucy"||j.who==="julian")) return "lj";
+  if(/boys|bunk/.test(l)||((/your room|my room|vacuum.*room|nightstand|dresser/.test(l))&&!_nf&&(j.who==="lincoln"||j.who==="ellis"))) return "boys";   // NFGUESS: … and no room picked by a Howe kid's name (another family's kid may share the id)
+  if(/nightstand|dresser|your room|my room/.test(l)&&!_nf&&(j.who==="lucy"||j.who==="julian")) return "lj";   // NFGUESS
   if(/bathroom|toilet|mirror|sink|tubs|shower/.test(l)||z==="bath") return "bathdown";
   if(/school|desk|office|side door|bunny room/.test(l)||z==="school") return "school";
   if(/kitchen|dining|island|fridge|stove|counter|dish|buffet|china|microwave|air fryer|spice|pantry/.test(l)||z==="kitchen") return "kitchen";
@@ -20982,7 +20982,7 @@ function renderMomsDay(el){
   // NOTE: school blocks that need Mom are deliberately NOT repeated up in the
   // "Now — needs you" card — 📖 Mom's school schedule below is the one place
   // they live, with the same taskCards and check-offs.
-  const morningWaiting=isSchoolDay?SL_KIDS.filter(k=>{ try{ return !morningComplete(k,today); }catch(e){ return false; } }):[];
+  const morningWaiting=isSchoolDay?SL_KIDS.filter(k=>{ try{ return !((typeof nlMorn==="function")?nlMorn:morningComplete)(k,today); }catch(e){ return false; } }):[];   // NFMORN: a kid with no Morning list at all is not "Morning routine not done" (new-family design 1.2 #11, slice 6 — the hub's go 2026-11-30; NOLISTS' rule, her 2026-11-29: no morning chores, none of the rules)
 
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">';
   h+=mwBanner('Today at a glance');   // MDBANNER: the one banner every Mom's Day section draws   // MDSMOOTH: + Home Base's own summary line, so its menu row sits where every section's does
