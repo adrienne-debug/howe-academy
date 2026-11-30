@@ -1,0 +1,131 @@
+/*
+ * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
+ * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
+ * Rows in this branch: D2
+ *
+ * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
+ *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
+ *   1. EVERY OTHER FAMILY IS UNCHANGED: the demo family (with and without household rows, gifts and a season) draws every My Day
+ *      page, every Household chip, every Gifts view and Seasons byte for byte as before, with the same database writes
+ *   2. per row: the household shows the fix
+ *
+ *   run:  node test_household_dead_ends.js
+ */
+const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
+const SB = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
+const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "living_demo_family.json"), "utf8"));
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log("  ok  - " + name); }
+  else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  (" + (typeof extra === "string" ? extra : JSON.stringify(extra)).slice(0, 500) + ")" : "")); }
+}
+const clone = v => JSON.parse(JSON.stringify(v));
+const FILES = ["index.html", "house.js", "gifts.js", "seasons.js"];
+const SRC = {}; FILES.forEach(f => { SRC[f] = fs.readFileSync(path.join(__dirname, f), "utf8"); });
+
+// ── 0. the change, and the app before it ──────────────────────────────────────────────────────────────────
+// [row, file, what, the text now, the text before]. Put back in reverse order; each "now" must match exactly once.
+const CHANGE = [
+  [
+  "D2",
+  "index.html",
+  "D2 spot check: no row with no kids",
+  "function spMomRow(){\n  if(typeof ROSTER!==\"undefined\"&&Array.isArray(ROSTER)&&!ROSTER.length) return null;   // 🧹 HHDEADENDS D2 (her \"Yes, fix them\" 2026-11-30): no kids = nothing to spot-check — no row, so 🌤 Afternoon can read all done\n  if(!_spMomOk()||",
+  "function spMomRow(){\n  if(!_spMomOk()||"
+  ]
+  ];
+function strip() {
+  const out = Object.assign({}, SRC);
+  CHANGE.slice().reverse().forEach(([row, f, what, now, before]) => {
+    const n = out[f].split(now).length - 1;
+    if (n !== 1) throw new Error("strip: " + row + " \"" + what + "\" matched " + n + " times in " + f);
+    out[f] = out[f].replace(now, () => before);
+  });
+  return out;
+}
+console.log("0. the change, and the app before it");
+let BEFORE = null;
+try { BEFORE = strip(); ok("every one of the " + CHANGE.length + " places puts back exactly once", true); } catch (e) { ok("strip runs", false, String(e)); }
+ok("stripped: no trace of HHDEADENDS / hhKeyWhere / hhAutoTake / hhFirstNote left", !!BEFORE && FILES.every(f => !/HHDEADENDS|hhKeyWhere|hhAutoTake|hhFirstNote/.test(BEFORE[f])));
+ok("every call site is marked 🧹 HHDEADENDS", CHANGE.every(c => /HHDEADENDS/.test(c[3]) || /^D\d+ the block$|block|CSS block|menu row/.test(c[2])));
+ok("no 🔀 anywhere", FILES.every(f => SRC[f].indexOf("\u{1F500}") < 0));
+const BLK = SRC["index.html"].indexOf("// HHDEADENDS_START") >= 0 ? SRC["index.html"].slice(SRC["index.html"].indexOf("// HHDEADENDS_START"), SRC["index.html"].indexOf("// HHDEADENDS_END")) : "";
+if (BLK) {
+  ok("HHDEADENDS_START / _END once each, her words and the date", SRC["index.html"].split("// HHDEADENDS_START").length === 2 && SRC["index.html"].split("// HHDEADENDS_END").length === 2 && /Yes, fix them/.test(BLK) && /2026-11-30/.test(BLK));
+  ok("the block reads and writes nothing (no db, no storage, no dialog)", !/db\.ref|HA_LS|\.set\(|\.update\(|alert\(|confirm\(|prompt\(/.test(BLK.replace(/^\s*\/\/.*$/gm, "")));
+}
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "hhdead-"));
+FILES.forEach(f => fs.writeFileSync(path.join(TMP, f), (BEFORE || SRC)[f]));
+["bigmeal.js", "seasonkid.js"].forEach(f => { try { fs.copyFileSync(path.join(__dirname, f), path.join(TMP, f)); } catch (e) {} });
+
+// ── worlds ─────────────────────────────────────────────────────────────────────────────────────────────
+const AT = new Date("2026-11-30T14:00:00").getTime();   // a Monday afternoon
+const FB = { apiKey: "x", authDomain: "x.local", databaseURL: "https://x.local", projectId: "x" };
+const HH = { familyId: "hh_check", familyName: "Check Family", appName: "Howe Household", kind: "household", roster: [], adults: { mom: "Wendy", dad: "David" }, firebase: FB };
+const LAZY = ["house.js", "seasons.js", "gifts.js", "bigmeal.js", "seasonkid.js"];
+const VIEWS = ["plan", "hq", "gen", "cal", "house", "chores", "meals", "grocery", "prep", "budget", "gifts", "esa", "seasons", "weigh", "curr", "sset", "hist", "wins", "scor", "mhq", "dad", "dadcal", "dadall"];
+const CHIPS = ["rooms", "person", "review", "habits", "week", "area", "room", "levels", "rot", "laundry", "kitchen", "once", "proj", "today"];
+const GFV = ["people", "even", "wrap", "where", "coming", "shop", "closet", "going", "eve", "receipts"];
+function seeded() { let seed = 7; const M = Object.create(Math); M.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; return M; }
+async function world(family, tree, o) {
+  o = o || {}; const dir = o.dir || __dirname;
+  const clock = SB.makeClock(o.at || AT); clock.boot = clock.now; const sched = SB.makeScheduler(clock);
+  const db = SB.makeDb(clone(tree || {}), clock, sched);
+  const d = SB.bootDevice({ name: "A", dev: "devA", db, clock, sched, family, indexPath: path.join(dir, "index.html"), globals: { Math: seeded() } });
+  d.momOn(); await sched.run(clock.now + 30000);
+  LAZY.forEach(f => { const p = path.join(dir, f); if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), d.ctx, { filename: f }); });
+  d.db = db; d.clock = clock; d.sched = sched;
+  d.page = (v, mode) => { d.run("__HARNESS_NO_RENDER=false; mpSubView=" + JSON.stringify(v) + "; if(typeof mpSchMode!=='undefined') mpSchMode=" + JSON.stringify(mode || "week") + "; tab='moms-plan'; __el={innerHTML:''}; try{ renderMomsPlan(__el); } finally { __HARNESS_NO_RENDER=true; }"); return String(d.get("__el.innerHTML") || ""); };
+  d.chip = c => { d.run("hhView=" + JSON.stringify(c)); return d.page("house"); };
+  d.gview = v => { d.run("try{ gfGo(" + JSON.stringify(v) + "); }catch(e){}"); return d.page("gifts"); };
+  d.errors = () => sched.errors.map(e => e.err).concat(d.logs.filter(l => /^error /.test(l)));
+  d.writes = () => db.log.map(w => (w.op + " " + w.path).replace(/^(\w+ connDiary\/[^/]+\/)[^/]+/, "$1*"));
+  VIEWS.forEach(v => { try { d.page(v); } catch (e) {} }); await sched.run(clock.now + 6000);   // lazy pages have their data
+  return d;
+}
+async function grow(d) {   // her first steps, the same in both trees: a Christmas occasion, a season with an idea
+  d.run("try{ gfStartOcc('christmas'); }catch(e){}"); await d.sched.run(d.clock.now + 3000);
+  d.run("try{ mpSubView='seasons'; snNewSeason('holiday'); snSave(); }catch(e){}"); await d.sched.run(d.clock.now + 3000);
+}
+function everything(d) {
+  const o = {};
+  VIEWS.forEach(v => { o["page " + v] = d.page(v); });
+  ["cal", "seasons"].forEach(v => { o["month " + v] = d.page(v, "month"); });
+  CHIPS.forEach(c => { o["chip " + c] = d.chip(c); });
+  GFV.forEach(v => { o["gifts " + v] = d.gview(v); });
+  o["day sheet"] = d.run("onecalPick={kind:'menu',iso:'2026-12-02'}; onecalSheetPickHTML('2026-12-02','')");
+  o["cleaning settings"] = d.run("hhCleanSettingsHTML()");
+  o["spot row"] = JSON.stringify(d.run("spMomRow()"));
+  o["takeover"] = String(d.run("hhTakeoverOn()"));
+  return o;
+}
+const JOB = { label: "Water plants", who: "mom", cad: "daily", slot: "", area: "cleaning", floor: "ask", status: "active", verdict: "", note: "", order: 0, level: 1, pts: 0, src: { kind: "new" }, source: "Household tab", ts: 1796000000000 };
+const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "|");
+
+(async () => {
+  // ── 1. every other family is unchanged ─────────────────────────────────────────────────────────────────
+  console.log("1. every other family: this tree == the tree with the change taken out");
+  const trees = [["the demo family", FX.db], ["the demo family with a household table", Object.assign(clone(FX.db), { household: { jobs: { hh1: Object.assign({}, JOB, { who: "kid_a" }), mc_w: JOB } } })]];
+  for (const [name, tree] of trees) {
+    const a = await world(FX.family, tree), b = await world(FX.family, tree, { dir: TMP });
+    await grow(a); await grow(b);
+    const A = everything(a), B = everything(b), diff = Object.keys(A).filter(k => A[k] !== B[k]);
+    ok(name + ": " + Object.keys(A).length + " pages, chips, Gifts views and sheets byte for byte the same", diff.length === 0, diff);
+    ok(name + ": the same database writes (" + a.db.log.length + ")", JSON.stringify(a.writes()) === JSON.stringify(b.writes()));
+    ok(name + ": no error on either", a.errors().length === 0 && b.errors().length === 0, a.errors().concat(b.errors()).slice(0, 2));
+  }
+
+  // ── 2. the household ──────────────────────────────────────────────────────────────────────────────────
+  console.log("2. a household");
+  const hh = await world(HH, {}), was = await world(HH, {}, { dir: TMP });
+  ok("it is a household home", hh.run("haHome()") === true && hh.run("ROSTER.length") === 0);
+  console.log(" D2 — Spot check");
+  ok("D2 no spot-check row with no kids (was a row)", hh.run("spMomRow()") === null && was.run("spMomRow()") !== null, [was.run("JSON.stringify(spMomRow())")]);
+  { const p = hh.page("plan"), q = was.page("plan");
+    ok("D2 🌤 Afternoon reads 0/0 (was 0/1) and there is no 🔎 Spot check row", /🌤 Afternoon<div[^>]*>0\/0</.test(p) && /🌤 Afternoon<div[^>]*>0\/1</.test(q) && !/spMomRowTap\(\)/.test(p) && /spMomRowTap\(\)/.test(q)); }
+  ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
+
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
+  console.log("\n" + pass + " passed, " + fail + " failed");
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error("test crashed:", e && e.stack || e); process.exit(1); });

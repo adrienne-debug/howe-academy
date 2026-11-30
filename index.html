@@ -19027,6 +19027,7 @@ function spResolve(kid,j,r){
 // 🔎 the derived afternoon row → null (no row) or {drawn,todo,done}
 function _spSchoolDay(){ try{ const t=(typeof mdTodayName==="function")?mdTodayName():_todayDay; if(typeof DAYS==="undefined"||DAYS.indexOf(t)<0) return false; return !(typeof scheduleBreakToday==="function"&&scheduleBreakToday()); }catch(e){ return false; } }
 function spMomRow(){
+  if(typeof ROSTER!=="undefined"&&Array.isArray(ROSTER)&&!ROSTER.length) return null;   // 🧹 HHDEADENDS D2 (her "Yes, fix them" 2026-11-30): no kids = nothing to spot-check — no row, so 🌤 Afternoon can read all done
   if(!_spMomOk()||typeof _todayDay!=="string"||!spOn()||!_spSchoolDay()) return null;
   const iso=_spIso(); let drawn=false, todo=0;
   ROSTER.forEach(function(k){ const r=spDay(k,iso), p=(r&&r.picks)||[], res=(r&&r.results)||{}; if(p.length) drawn=true; p.forEach(function(q,j){ if(!res[j]) todo++; }); });
