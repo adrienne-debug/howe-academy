@@ -20883,7 +20883,7 @@ function renderMomsDay(el){
   try{ const _sr=srNowHTML(); nowN+=_sr.n; _stR=(typeof studyNowOneHTML==="function")?_srRows:null; if(!_stR) h+=_sr.html; }catch(e){}   // 🕒 SREVIEW: every finished study sitting today → 👍 Looks right · ↩ Too fast
   try{ if(_stA||_stR) h+=studyNowOneHTML(_stA||[],_stR||[]); }catch(e){}   // 📚 STUDY_NOWONE
   try{ const _mm=mmAlertsNowHTML(); nowN+=_mm.n; h+=_mm.html; }catch(e){}   // ⏱ MINMINUTES: an early check let through · a card open past double its time
-  try{ const _lr=hhLevelReadyNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // 🪜 LEVELREADY: a person's meter says move up
+  if((typeof areaOn!=="function")||areaOn("chores")) try{ const _lr=hhLevelReadyNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // 🪜 LEVELREADY: a person's meter says move up · 🏡 HHWORDS: only with Chores & Stars on
   try{ if(typeof mlsNowHTML==="function"){ const _ml=mlsNowHTML(); nowN+=_ml.n; h+=_ml.html; } }catch(e){}   // 🧠 MLSUGGEST: the load dial's one suggestion per kid → Apply · Not now
   // Load sitting in the washer / dryer / fold pile too long — the nudge that saves a re-wash (LAUNDRY_NUDGE).
   try{ const _ln=laundryNudgeList(Date.now()); nowN+=_ln.length; h+=(typeof laundryNowOneHTML==="function")?laundryNowOneHTML(_ln,"laundryNowOpen()"):_ln.map(laundryNudgeRowHTML).join(""); }catch(e){}   // 🧺 LAUNDRY_NOWONE: one row, Open › → Household ▸ Laundry
@@ -20906,7 +20906,7 @@ function renderMomsDay(el){
   try{ if(typeof giftNowHTML==="function"){ const _gf=giftNowHTML(); nowN+=_gf.n; h+=_gf.html; } }catch(e){}   // 🎁 GIFTS_NOW: gift reminders, asked of gifts.js (Mom only, never Dad's TV, never a present's name)
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   if(!nowN) h+='<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">Nothing waiting on you right now'+(((typeof areaOn!=="function")||areaOn("school"))?' — school is on the schedule below.':'.')+' 🎉</div>';
-  h+=_boardClaimsHTML();
+  if((typeof areaOn!=="function")||areaOn("chores")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on
   h+='</div></div>';
   // 🙋 HELPERGIVE "Give Grandma more today" moved to Mom's Day ▸ 🗓 Schedule (her design 2026-10-08) — it's a Mom tool.
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
