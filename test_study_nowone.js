@@ -105,7 +105,8 @@ console.log("── (4) not changed; nothing written ──");
     ok("⏱ MINMINUTES Now rows (mmAlertsNowHTML) are main's", sliceFn("mmAlertsNowHTML", base) === sliceFn("mmAlertsNowHTML"));
     const brk = x => String(x).replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "").replace(/\n[^\n]*\/\/ 📅 BWNOWEEK[^\n]*/g, "");   // 📅 BWNOWEEK (2026-11-24): the sweep's and the day start's one tagged line each — normalized away the same way (test_break_week_1.js covers them)   // 🏖 BRKTODAY (2026-11-24): mlRemaining's one tagged break-day line — normalized away on both sides (test_break_today.js covers it)
     ["REPROJ", "MOMLOOP", "DAYSTART", "SCHOOLEND"].forEach(k => ok("schedule block " + k + " is byte-for-byte main's", brk(cut("// " + k + "_START", "// " + k + "_END", base)) === brk(cut("// " + k + "_START", "// " + k + "_END"))));
-    const mdB = sliceFn("renderMomsDay", base), mdN = sliceFn("renderMomsDay");
+    const nfmorn = x => String(x).replace(/!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k,today\);( \}catch\(e\)\{ return false; \} \}\):\[\];)   \/\/ NFMORN:[^\n]*/g, "!morningComplete(k,today);$1");   // 🌅 NFMORN (2026-11-30, new-family slice 6a): 🔴 Now's morning line asks nlMorn — put back to the old call; test_newfam_morning_alarm.js covers it
+    const mdB = nfmorn(sliceFn("renderMomsDay", base)), mdN = nfmorn(sliceFn("renderMomsDay"));
     ok("renderMomsDay changed only in the study lines", mdN.replace(nowLines(src), "") === mdB.replace(nowLines(base), ""));
   } else console.log("  (skip — no origin/main to compare)");
 }
