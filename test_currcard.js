@@ -574,6 +574,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "pr[1]",
   "\"unitStudies/\"+unitId",   // PICFOLDER 2026-11-23: ＋ Add cards' 📷 pictures — ONE targeted update of the unit's visuals/<deck>_<card name> after Add (Mom only; outside the curriculum)
   "\"seasonJobs/\"+k",   // SEASONJOBS 2026-11-21: Kids' Corner ✨ Our plans button — ONE once-read of a kid's planner jobs (not a write; outside the curriculum)
+  "\"notebookSettings/\"+kid+\"/followDrills\"",   // NB_FOLLOWDRILL_WIRE 2026-11-30: 🔗 Follow the drills — ONE targeted set(true/false) per tap on the Notebook tab's level card (Mom only, ?dryrun=1 inert; outside the curriculum)
   "\"notebookSettings/\"+kid+\"/looksAllowed/\"+key",   // NB_LOOKPICK 2026-11-24: Mom's tick list on the Notebook tab — ONE targeted set(true)/remove() per tick (Mom only; outside the curriculum)
   "\"notebookSettings/\"+to+\"/\"+c.p",   // NB_CUSTOM_COPY 2026-11-24: "Same as another kid…" — ONE targeted set/remove per listed change under notebookSettings/<kid>/ after Mom taps Copy (never the whole node; outside the curriculum)
   "uxPdfPath(uid,dayId,file.name)",
