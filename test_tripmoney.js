@@ -1,0 +1,276 @@
+/*
+ * Node tests for 💰 Trip planner ▸ Money — TRIP slice 2 "Money A" (her ask 2026-11-30; DESIGN_trip_planner_2026-11-30.md §3.7, §3.14, §4).
+ *   · put(): ONE db.ref().update, refused unless every path is under trips/money|spend|env|wants; dry-run writes nothing
+ *   · ＋ $ is two taps: type the amount, tap a kind → exactly ONE record {amt, cat, day:today, by:me}; where / note are later taps
+ *   · "Usual kinds" = one update of the twelve starter rows (Stay + Tickets set, the meal/snack/grocery rows food)
+ *   · left to spend today: before the trip (not shown — "Before we go so far"), day 1, the last day, with and without set kinds,
+ *     over the plan (calm, never red), after the trip
+ *   · before / on the trip worked out from the day (never stored); food by place; by day (no empty days)
+ *   · role "kid" draws nothing and listens to nothing; listeners drop when the trip changes or the element is left
+ *   · made-up roster only (Ava / Ben / Cora); no family names or places in the file
+ *
+ *   run:  node test_tripmoney.js
+ */
+const fs = require("fs"), path = require("path"), vm = require("vm");
+let pass = 0, fail = 0;
+function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x) + ")" : "")); } }
+
+const SRC = fs.readFileSync(path.join(__dirname, "tripmoney.js"), "utf8");
+const fields = {};   // input values the page would hold, by id
+function mkEl() { return { innerHTML: "", isConnected: true }; }
+const document = { getElementById(id) { return id in fields ? { value: fields[id], focus() {} } : null; }, querySelector() { return null; }, createElement() { return {}; }, head: { appendChild() {} } };
+const writes = [], listens = [], offs = [];
+let dryRun = false, TODAY = "2027-03-10";
+function ref(p) {
+  return {
+    path: p,
+    set(v) { writes.push({ op: "set", path: p, val: v }); }, push(v) { writes.push({ op: "push", path: p, val: v }); }, remove() { writes.push({ op: "remove", path: p }); },
+    update(v) { writes.push({ op: "update", path: p, val: JSON.parse(JSON.stringify(v)) }); },
+    on(ev, fn) { listens.push({ path: p, ev, fn, live: true }); },
+    off(ev, fn) { offs.push({ path: p, ev, fn }); listens.forEach(l => { if (l.path === p && l.fn === fn) l.live = false; }); },
+  };
+}
+const db = { ref };
+const ctx = { console, Date, Math, JSON, String, Object, Array, Number, isNaN, setTimeout: () => 0, document, db, _todayStr: () => TODAY, _dryRun: () => dryRun, gwShowToast() {}, confirm: () => true };
+ctx.window = ctx; vm.createContext(ctx);
+vm.runInContext(SRC, ctx);
+const T = ctx._tpmTest, W = ctx;
+const live = () => listens.filter(l => l.live);
+function fire(p, val) { live().filter(l => l.path === p).forEach(l => l.fn({ val: () => val })); }
+const PEOPLE = [{ id: "mom", name: "Mom", kind: "mom" }, { id: "dad", name: "Dad", kind: "dad" }, { id: "ava", name: "Ava", kind: "kid", band: "upper" }, { id: "ben", name: "Ben", kind: "kid", band: "middle" }, { id: "cora", name: "Cora", kind: "kid", band: "little" }];
+const DAYS = { start: "2027-03-10", end: "2027-03-14", home: "2027-03-14", n: 5 };
+const C0 = (role, tid) => ({ tid: tid || "t1", trip: { name: "Spring trip", emoji: "🏝" }, days: DAYS, people: PEOPLE, role: role || "mom", me: role === "dad" ? "dad" : "mom", redraw() {} });
+const plain = o => JSON.parse(JSON.stringify(o));
+
+console.log("\n# the file");
+{
+  ok("sets window.renderTripMoney and the _tpmTest hook", typeof W.renderTripMoney === "function" && !!T);
+  ok("no family names or places in the file", !/lincoln|ellis|lucy|julian|howe|disney|orlando|spencer/i.test(SRC));
+  ok("never writes with set / push / remove — only db.ref().update in put()", !/\.set\(|\.remove\(|ref\([^)]*\)\.push\(/.test(SRC) && (SRC.match(/db\.ref\(\)\.update\(/g) || []).length === 1);
+  ok("no 🔀 emoji", SRC.indexOf("🔀") < 0);
+}
+
+console.log("\n# put(): the allowlist and dry-run");
+{
+  ok("allowed: trips/money, trips/spend, trips/env, trips/wants", ["trips/money/t1/cats/gas", "trips/spend/t1/s1", "trips/env/t1/ava", "trips/wants/t1/ava/w1"].every(T.okPath));
+  ok("refused: other trips/ nodes, the week, settings, a bare node, odd keys", !["trips/list/t1", "trips/pack/t1/mom/x", "week1/tasks", "settings/codeVersion", "trips/money", "trips/money/", "trips/spend/t1/a.b", "trips/spend/../week1", "xtrips/money/t1", "trips/moneyx/t1"].some(T.okPath));
+  writes.length = 0;
+  const r = T.put({ "trips/spend/t1/a": { amt: 1 }, "week1/tasks/x": null });
+  ok("one bad path refuses the whole update — nothing written", r === false && writes.length === 0);
+  const r2 = T.put({ "trips/spend/t1/a": { amt: 1, cat: "gas", day: "2027-03-10", by: "mom" }, "trips/money/t1/cats/gas/plan": 50 });
+  ok("a good put = exactly ONE db.ref().update with every path in it", r2 === true && writes.length === 1 && writes[0].op === "update" && writes[0].path === undefined && Object.keys(writes[0].val).length === 2, writes);
+  ok("empty put refused", T.put({}) === false && writes.length === 1);
+  dryRun = true; writes.length = 0;
+  ok("dry-run: put writes nothing", T.put({ "trips/spend/t1/b": { amt: 2 } }) === false && writes.length === 0);
+  dryRun = false;
+}
+
+console.log("\n# role kid: nothing drawn, nothing read");
+{
+  listens.length = 0; offs.length = 0;
+  const el = mkEl(); el.innerHTML = "old";
+  W.renderTripMoney(el, C0("kid"));
+  ok("kid → empty element, no listener", el.innerHTML === "" && listens.length === 0, listens.map(l => l.path));
+  W.renderTripMoney(el, null);
+  ok("no ctx → nothing either", el.innerHTML === "" && listens.length === 0);
+}
+
+console.log("\n# Mom draws: two listeners, loading, then the page");
+let el1;
+{
+  listens.length = 0; offs.length = 0; writes.length = 0;
+  el1 = mkEl();
+  W.renderTripMoney(el1, C0("mom"));
+  ok("listeners on trips/money/t1 and trips/spend/t1 only", live().length === 2 && live().map(l => l.path).sort().join() === "trips/money/t1,trips/spend/t1", live().map(l => l.path));
+  ok("loading until both arrive", /Loading money/.test(el1.innerHTML));
+  W.renderTripMoney(el1, C0("mom"));
+  ok("drawing again (same trip, same element) adds no listener", listens.length === 2 && offs.length === 0);
+  fire("trips/money/t1", null); fire("trips/spend/t1", null);
+  ok("empty trip: ＋ $, Start with the usual kinds, nothing written", /＋ \$/.test(el1.innerHTML) && /Start with the usual kinds/.test(el1.innerHTML) && writes.length === 0);
+  ok("before the trip on day 1? today is day 1 → Left to spend today shows", /Left to spend today/.test(el1.innerHTML));
+}
+
+console.log("\n# Start with the usual kinds");
+{
+  writes.length = 0;
+  W.tpmStarter();
+  const up = writes.length === 1 ? writes[0].val : {};
+  const keys = Object.keys(up);
+  ok("ONE update with the twelve starter rows, all under trips/money/t1/cats/", writes.length === 1 && keys.length === 12 && keys.every(k => k.indexOf("trips/money/t1/cats/") === 0), keys);
+  const names = keys.map(k => up[k].name);
+  ok("the generic list, in order", names.join("|") === "Stay|Tickets|Passes & extras|Gas|Tolls & parking|Groceries|Quick meals|Sit-down meals|Snacks & treats|Souvenirs|Before-we-go buys|Other", names);
+  ok("Stay + Tickets are set (paid or booked); nothing else is", keys.filter(k => up[k].set).map(k => up[k].name).join() === "Stay,Tickets");
+  ok("food on Groceries, Quick meals, Sit-down meals, Snacks & treats", keys.filter(k => up[k].food).map(k => up[k].name).join() === "Groceries,Quick meals,Sit-down meals,Snacks & treats");
+  ok("every plan starts at 0 (her numbers, typed by her)", keys.every(k => up[k].plan === 0));
+  writes.length = 0; W.tpmStarter();
+  ok("a second Start does nothing once kinds exist", writes.length === 0);
+  ok("the page now shows the kinds and the plan editor", /Quick meals/.test(el1.innerHTML) && /Paid or booked/.test(el1.innerHTML));
+}
+
+console.log("\n# changing the plan: one field per write");
+{
+  writes.length = 0;
+  W.tpmCat("quick", "plan", "$1,250.50");
+  ok("plan → ONE path, a number", writes.length === 1 && JSON.stringify(writes[0].val) === JSON.stringify({ "trips/money/t1/cats/quick/plan": 1250.5 }), writes);
+  W.tpmCat("stay", "set", false);
+  ok("un-ticking 🔒 removes the flag (null)", writes.length === 2 && writes[1].val["trips/money/t1/cats/stay/set"] === null);
+  W.tpmCat("stay", "set", true); W.tpmCat("gas", "name", "Fuel"); W.tpmCat("gas", "name", "   ");
+  ok("rename writes the name; a blank name writes nothing", writes.length === 4 && writes[3].val["trips/money/t1/cats/gas/name"] === "Fuel");
+  fields["tpm-newcat"] = "Pool day";
+  const id = W.tpmCatAdd();
+  ok("＋ Add a kind = ONE new row at the end", writes.length === 5 && Object.keys(writes[4].val)[0] === "trips/money/t1/cats/" + id && writes[4].val["trips/money/t1/cats/" + id].name === "Pool day" && writes[4].val["trips/money/t1/cats/" + id].order === 12);
+  delete fields["tpm-newcat"];
+  W.tpmCatDel(id);
+  ok("remove a kind = ONE null at its row", writes.length === 6 && writes[5].val["trips/money/t1/cats/" + id] === null);
+  W.tpmPlan();
+  ok("✓ Done closes the plan editor", !T.state().planEdit && !/tpm-ped/.test(el1.innerHTML));
+}
+
+console.log("\n# ＋ $: two taps, one record");
+let newId;
+{
+  writes.length = 0;
+  W.tpmAdd();
+  ok("tap ＋ $ → the amount sheet, nothing written", T.state().sheet === "add" && /How much\?/.test(el1.innerHTML) && /inputmode="decimal"/.test(el1.innerHTML) && writes.length === 0);
+  ok("the kind chips are right there (no Next button)", /tpmPick\(&quot;quick&quot;\)/.test(el1.innerHTML) && !/Next/.test(el1.innerHTML));
+  W.tpmPick("quick");
+  ok("tapping a kind with no amount writes nothing", writes.length === 0 && T.state().sheet === "add");
+  fields["tpm-amt"] = "18.5";
+  newId = W.tpmPick("quick");
+  ok("type 18.5, tap Quick meals → exactly ONE update with ONE record", writes.length === 1 && Object.keys(writes[0].val).length === 1 && Object.keys(writes[0].val)[0] === "trips/spend/t1/" + newId, writes);
+  ok("the record is {amt, cat, day: today, by: me} — nothing else", JSON.stringify(writes[0].val["trips/spend/t1/" + newId]) === JSON.stringify({ amt: 18.5, cat: "quick", day: TODAY, by: "mom" }));
+  delete fields["tpm-amt"];
+  W.tpmPick("quick");
+  ok("a double tap does not save twice", writes.length === 1);
+  ok("after saving: ✓ Saved $18.50 and the where row", /Saved \$18\.50/.test(el1.innerHTML) && /Where\?/.test(el1.innerHTML));
+  W.tpmWhere("Food court");
+  ok("a where tap = ONE path …/where", writes.length === 2 && JSON.stringify(writes[1].val) === JSON.stringify({ ["trips/spend/t1/" + newId + "/where"]: "Food court" }));
+  W.tpmNote("  extra fries ");
+  ok("a note = ONE path …/note (trimmed)", writes.length === 3 && writes[2].val["trips/spend/t1/" + newId + "/note"] === "extra fries");
+  W.tpmNote("extra fries");
+  ok("the same note again writes nothing", writes.length === 3);
+  W.tpmDone();
+  ok("Done closes the sheet", T.state().sheet === null && !/How much/.test(el1.innerHTML));
+  // Dad adds one too
+  W.renderTripMoney(el1, C0("dad"));
+  W.tpmAdd(); fields["tpm-amt"] = "40"; const d = W.tpmPick("gas"); delete fields["tpm-amt"];
+  ok("Dad's entry: by dad", writes[writes.length - 1].val["trips/spend/t1/" + d].by === "dad");
+  W.tpmAdd(); W.tpmAdd(); W.tpmClose();
+  ok("learned places: the where chips offer this trip's earlier places", T.places(T.entries()).join() === "Food court");
+  W.tpmAdd(); fields["tpm-amt"] = "5"; const u = W.tpmPick("snacks"); delete fields["tpm-amt"];
+  ok("the after-sheet offers the learned place as a chip", /tpmWhere\(&quot;Food court&quot;\)/.test(el1.innerHTML));
+  const n = writes.length; W.tpmUndo();
+  ok("↩ Undo = ONE null on that record", writes.length === n + 1 && writes[n].val["trips/spend/t1/" + u] === null);
+}
+
+console.log("\n# changing and deleting an entry");
+{
+  writes.length = 0;
+  const before = plain(T.state().spend[newId]);
+  W.tpmEdit(newId);
+  ok("edit sheet opens with its fields", T.state().sheet === "edit" && /Change this/.test(el1.innerHTML) && /type="date"/.test(el1.innerHTML));
+  W.tpmF("amt", "21"); W.tpmF("cat", "sitdown", 1); W.tpmF("day", "2027-03-01"); W.tpmF("where", "  "); W.tpmF("note", "lunch");
+  W.tpmEditSave();
+  const rec = writes.length === 1 ? writes[0].val["trips/spend/t1/" + newId] : null;
+  ok("Save = ONE write of that one record", writes.length === 1 && Object.keys(writes[0].val).length === 1 && !!rec, writes);
+  ok("amount, kind, day, note changed; who added it kept; a blank where removed; no pre flag stored", rec && rec.amt === 21 && rec.cat === "sitdown" && rec.day === "2027-03-01" && rec.note === "lunch" && rec.by === before.by && !("where" in rec) && !("pre" in rec), rec);
+  ok("moved before the start → counted as before we go (worked out, not stored)", T.isPre(T.state().spend[newId], DAYS));
+  W.tpmEdit(newId); W.tpmF("amt", "0"); const r = W.tpmEditSave();
+  ok("an amount of 0 is not saved", r === false && writes.length === 1);
+  W.tpmEditDel();
+  ok("Delete = ONE null at the record", writes.length === 2 && writes[1].val["trips/spend/t1/" + newId] === null && !T.state().spend[newId]);
+}
+
+console.log("\n# left to spend today");
+{
+  const C = [{ id: "stay", name: "Stay", plan: 1000, set: true }, { id: "food", name: "Food", plan: 500, food: true }, { id: "fun", name: "Fun", plan: 200 }];
+  const E = [{ id: "e1", amt: 1000, cat: "stay", day: "2027-02-01" }, { id: "e2", amt: 50, cat: "fun", day: "2027-03-01" }];
+  let L = T.leftToday(C, E, DAYS, "2027-03-05");
+  ok("before the trip: no left-today, 'before we go so far' = $1,050, 5 days to go", L.phase === "before" && L.pre === 1050 && L.toGo === 5 && L.left === undefined, plain(L));
+  L = T.leftToday(C, E, DAYS, "2027-03-10");
+  ok("day 1, nothing spent yet: (700 − 50) ÷ 5 = $130", L.phase === "on" && L.n === 5 && L.share === 130 && L.left === 130, plain(L));
+  L = T.leftToday(C, E.concat([{ id: "e3", amt: 30, cat: "food", day: "2027-03-10" }]), DAYS, "2027-03-10");
+  ok("day 1 after a $30 lunch: $100 left today (today's share $130)", L.left === 100 && L.share === 130, plain(L));
+  L = T.leftToday(C, E.concat([{ id: "e3", amt: 80, cat: "stay", day: "2027-03-10" }]), DAYS, "2027-03-10");
+  ok("spending in a set kind (paid or booked) never touches left today", L.left === 130, plain(L));
+  L = T.leftToday(C, E.concat([{ id: "e4", amt: 12, cat: "gone-kind", day: "2027-03-10" }]), DAYS, "2027-03-10");
+  ok("spending in a removed kind counts as everyday money", L.left === 118, plain(L));
+  const Elast = E.concat([10, 11, 12, 13].map(d => ({ id: "d" + d, amt: 100, cat: "food", day: "2027-03-" + d })), [{ id: "t", amt: 10, cat: "fun", day: "2027-03-14" }]);
+  L = T.leftToday(C, Elast, DAYS, "2027-03-14");
+  ok("last day: (700 − 50 − 400) ÷ 1 = $250 share, $10 spent today → $240", L.n === 1 && L.share === 250 && L.left === 240, plain(L));
+  const Cnoset = C.map(c => Object.assign({}, c, { set: undefined }));
+  L = T.leftToday(Cnoset, E, DAYS, "2027-03-10");
+  ok("without set kinds: (1700 − 1050) ÷ 5 = $130", L.share === 130 && L.left === 130, plain(L));
+  L = T.leftToday(Cnoset, E, DAYS, "2027-03-12");
+  ok("without set kinds, day 3: (1700 − 1050) ÷ 3 = $216.67", L.n === 3 && L.share === 216.67, plain(L));
+  const Eover = E.concat([{ id: "o", amt: 900, cat: "food", day: "2027-03-11" }]);
+  L = T.leftToday(C, Eover, DAYS, "2027-03-12");
+  ok("over the plan: share goes below 0 ( (700 − 950) ÷ 3 )", L.share === -83.33 && L.left === -83.33, plain(L));
+  L = T.leftToday(C, E, DAYS, "2027-03-15");
+  ok("after the last day: the trip is done (no left today)", L.phase === "after" && L.left === undefined);
+  // the page, drawn over that data
+  T.setData({ cats: { stay: { name: "Stay", emoji: "🏨", plan: 1000, set: true, order: 0 }, food: { name: "Food", emoji: "🍔", plan: 500, food: true, order: 1 }, fun: { name: "Fun", emoji: "🎡", plan: 200, order: 2 } } },
+    { e1: { amt: 1000, cat: "stay", day: "2027-02-01", by: "mom" }, e2: { amt: 50, cat: "fun", day: "2027-03-01", by: "dad" }, o: { amt: 900, cat: "food", day: "2027-03-11", by: "mom" } });
+  TODAY = "2027-03-05"; T.draw();
+  ok("page before the trip: 'Before we go so far', no 'Left to spend today'", /Before we go so far/.test(el1.innerHTML) && !/Left to spend today/.test(el1.innerHTML));
+  TODAY = "2027-03-12"; T.draw();
+  const h = el1.innerHTML;
+  ok("page over plan: $0 left today, said calmly", /Left to spend today<\/div><div class="tpm-big">\$0</.test(h) && /past its share/.test(h), h.slice(0, 600));
+  ok("over-plan bars are calm: no red, no 'over budget', no 'missed'", !/#dc2626|#ef4444|#b91c1c|\bred\b|over budget|missed/i.test(h + SRC.replace(/\/\/.*$/gm, "")));
+  ok("the food kind shows how far past its plan", /\$400 past the plan/.test(h));
+  ok("🔒 tag on the paid-or-booked kind", /🔒 paid or booked/.test(h));
+  TODAY = "2027-03-10";
+}
+
+console.log("\n# before / on the trip, by place, by day");
+{
+  const C = [{ id: "quick", food: true }, { id: "snacks", food: true }, { id: "gas" }, { id: "fun" }];
+  const E = [
+    { id: "a", amt: 40, cat: "gas", day: "2027-03-09" },             // before (the day before)
+    { id: "b", amt: 12.25, cat: "quick", day: "2027-03-10", where: "Food Court" },   // first day = on the trip
+    { id: "c", amt: 7.75, cat: "quick", day: "2027-03-10", where: "food court " },
+    { id: "d", amt: 6, cat: "snacks", day: "2027-03-11" },
+    { id: "e", amt: 30, cat: "fun", day: "2027-03-11", where: "Arcade" },
+    { id: "f", amt: 15, cat: "quick", day: "2027-03-15", where: "Diner" },          // after the end still counts as the trip
+    { id: "g", amt: 20, cat: "quick", day: "2027-02-20", where: "Diner" }];         // before
+  const s = T.sums(C, E, DAYS, "2027-03-11");
+  ok("before we go = $60 (Feb 20 + the day before); on the trip = $71", s.pre === 60 && s.on === 71, plain(s));
+  ok("the first trip day counts as the trip; the day before as before", !T.isPre(E[1], DAYS) && T.isPre(E[0], DAYS));
+  const P = T.byPlace(C, E);
+  ok("food by place: food kinds only, same place any spelling, biggest first", JSON.stringify(plain(P)) === JSON.stringify([{ where: "Diner", amt: 35, n: 2 }, { where: "Food Court", amt: 20, n: 2 }, { where: "", amt: 6, n: 1 }]), plain(P));
+  const Y = T.byDay(C, E, DAYS);
+  ok("by day: one row per day with spending, in order, with food subtotal", JSON.stringify(plain(Y)) === JSON.stringify([
+    { day: "2027-02-20", amt: 20, food: 20, n: 1, pre: true }, { day: "2027-03-09", amt: 40, food: 0, n: 1, pre: true },
+    { day: "2027-03-10", amt: 20, food: 20, n: 2, pre: false }, { day: "2027-03-11", amt: 36, food: 6, n: 2, pre: false },
+    { day: "2027-03-15", amt: 15, food: 15, n: 1, pre: false }]), plain(Y));
+  ok("no row for a day with nothing spent (missed days are never called out)", !Y.some(y => y.day === "2027-03-12"));
+  ok("money: whole dollars without cents, cents when needed, commas", T.money(12) === "$12" && T.money(12.5) === "$12.50" && T.money(1234.5) === "$1,234.50" && T.money(1000000) === "$1,000,000" && T.money(0.1 + 0.2) === "$0.30");
+}
+
+console.log("\n# listeners drop when the trip changes or the page is left");
+{
+  T.stop(); listens.length = 0; offs.length = 0;
+  const el = mkEl();
+  W.renderTripMoney(el, C0("mom", "t1"));
+  const first = live().slice();
+  W.renderTripMoney(el, C0("mom", "t2"));
+  ok("a different trip: both t1 listeners are dropped (their own callbacks)", offs.length === 2 && first.every(l => offs.some(o => o.path === l.path && o.fn === l.fn)) && first.every(l => !l.live));
+  ok("… and t2's two start", live().length === 2 && live().every(l => /\/t2$/.test(l.path)));
+  first[0].fn({ val: () => ({ cats: { x: { name: "Old trip", plan: 1 } } }) });
+  ok("a late snapshot from the old trip is ignored", !T.cats().length);
+  fire("trips/money/t2", null); fire("trips/spend/t2", null);
+  el.isConnected = false;
+  fire("trips/spend/t2", { z: { amt: 1, cat: "x", day: TODAY } });
+  ok("element left the page → the next snapshot drops both listeners", live().length === 0 && offs.length === 4 && T.state().el === null);
+  const el2 = mkEl(), el3 = mkEl();
+  W.renderTripMoney(el2, C0("mom", "t3"));
+  W.renderTripMoney(el3, C0("mom", "t3"));
+  ok("a different element (same trip) re-starts: old two dropped, new two live", offs.length === 6 && live().length === 2);
+  W.renderTripMoney(el3, C0("kid", "t3"));
+  ok("a kid drawn on that device → listeners dropped, nothing drawn", live().length === 0 && el3.innerHTML === "");
+  W.renderTripMoney(el3, C0("mom", "t3")); W.tpmStop();
+  ok("tpmStop() drops them too", live().length === 0);
+}
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
