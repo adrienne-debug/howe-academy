@@ -130,7 +130,9 @@ else {
   // 🎁 GIFTS_NOW (2026-11-20, gifts slice 5): one 🔴 Now line (gift reminders, asked of gifts.js), tagged — normalized away on both sides
   // 🌅 NFMORN (2026-11-30, new-family slice 6a): 🔴 Now's morning line asks nlMorn — put back to the old call on this side; test_newfam_morning_alarm.js covers it
   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
-  ok("renderMomsDay source untouched", unstick(unnudge(unroute(sliceFrom(old, "renderMomsDay")))) === unstick(unnudge(unroute(sliceFrom(src, "renderMomsDay")))));
+  // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — the gate and its tag, normalized away on both sides
+  const unhhw = s => String(s).replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "");
+  ok("renderMomsDay source untouched", unstick(unnudge(unroute(unhhw(sliceFrom(old, "renderMomsDay"))))) === unstick(unnudge(unroute(unhhw(sliceFrom(src, "renderMomsDay"))))));
   // 🏡 HOUSEHOLD_TAKEOVER (PR 3, 2026-10-09) routes Mom's list writes through _mcDb; that one line is normalized away here so the guard keeps asking "nothing ELSE changed".
   // MCSEEDNF (her "Yes, remove it" 2026-11-24): mcSeedSlot's one marked line (a family that is not Howe gets no starters) is normalized away the same way.
   const unseed = t => String(t).replace(/\n  if\(typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE\) return;   \/\/ MCSEEDNF[^\n]*/, "");
