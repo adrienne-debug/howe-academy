@@ -185,6 +185,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ ⏱ MINMINUTES[^\n]*/g, "").replace(/\n[^\n]*\/\/ 🕒 SREVIEW[^\n]*/g, "").replace(/\n[^\n]*\/\/ 🚩 study sessions rushed[^\n]*/g, "").replace(/\n[^\n]*\/\/ 📚 STUDY_NOWONE[^\n]*/g, "")   // ⏱ MINMINUTES (2026-10-23): one 🔴 Now line (timed-card alerts), tagged — normalized away so the guard still asks "nothing ELSE changed"
   .replace(/\n[^\n]*\/\/ 🖨 PDGRADE[^\n]*/g, "")   // 🖨 PDGRADE (2026-10-28): one Mom's-list line (paper drills to grade), tagged — normalized away on both sides
   .replace(/\+\(typeof nowRecipeBtn==="function"\?nowRecipeBtn\([^)]*\):''\)/g, "")   // 📖 NOWRECIPE (2026-11-19): the 📖 Recipe button on Mom's agenda prep rows — that one expression, normalized away on both sides (test_now_recipe.js covers it)
+  .replace(/\n[^\n]*\/\/ 🧽 CLEANHOUR[^\n]*/g, "")   // 🧽 CLEANHOUR (2026-11-30, step 8): one Home Base line (Mom's own cleaning-hour list), tagged — normalized away on both sides (test_clean_hour.js covers it)
   .replace(/\n[^\n]*\/\/ KITFLAG[^\n]*/g, "")   // 🍳 KITFLAG (2026-10-23): one 🔴 Now line (a meal the kids rate low → ✓ Got it · Swap…), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ LESSONRES: 🧺[^\n]*/g, "")
   .replace(/\n[^\n]*\/\/ 🎁 GIFTS_NOW[^\n]*/g, "")   // 🎁 GIFTS_NOW (2026-11-20, gifts slice 5): one 🔴 Now line (gift reminders, asked of gifts.js), tagged — normalized away on both sides
@@ -194,6 +195,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🧠 MLSUGGEST[^\n]*/g, "")   // 🧠 MLSUGGEST (2026-11-08): one 🔴 Now line (the load dial's suggestion per kid), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "")   // 🏖 BRKTODAY (2026-11-24): a break day draws no school agenda — whole new lines, each tagged — normalized away on both sides (test_break_today.js covers them)
   .replace(/\n[^\n]*\/\/ 📺 DAYCARD[^\n]*/g, "")   // 📺 DAYCARD (2026-10-27): one 🔴 Now line (Today's card for a family block running today), tagged — normalized away on both sides
+  .replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "").replace(/(LEVELREADY: a person's meter says move up) · 🏡 HHWORDS[^\n]*/g, "$1")   // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — gate + tag normalized away on both sides
   .replace(/\n  const dt=gwParseDate\(iso\);\n  const dateLine=[^\n]*/, "").replace(/\n  const wn=\(typeof currWeekNum[^\n]*/, "")
   .replace(/  h\+='<div style="background:linear-gradient\(135deg,#2B7A78,#3AAFA9\)[\s\S]*?\+'<\/div><\/div>';\n/, "  /*banner*/\n").replace(/  h\+=mwBanner\('(?:Today at a glance)?'\);[^\n]*\n/, "  /*banner*/\n");   // 🏡 MDBANNER (2026-10-24): Home Base's own banner became the shared mwBanner('') — that swap (and its date vars) normalized away on both sides
 // 🧺 LESSONRES (2026-10-23): one 🔴 Now line (Sunday-list items due within two days → ✓ Got it), tagged — normalized away on both sides
