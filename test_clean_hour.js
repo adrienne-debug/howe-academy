@@ -26,11 +26,11 @@ const ISO="2026-11-16", DN="monday";
 const toMin=s=>{ const m=/(\d+):(\d+)\s*([AP]M)/i.exec(s||""); if(!m) return null; return (+m[1]%12+(m[3].toUpperCase()==="PM"?12:0))*60+ +m[2]; };
 const fm=m=>((Math.floor(m/60)+11)%12+1)+":"+String(m%60).padStart(2,"0")+" "+(m>=720?"PM":"AM");
 const K=o=>Object.assign({src:{kind:"routine"},status:"active",area:"cleaning",verdict:"",note:"",level:1},o);
-function household(mode){ const h=W.household(mode); Object.assign(h.jobs,{
+function household(mode,more){ const h=W.household(mode); Object.assign(h.jobs,more||{}); Object.assign(h.jobs,{
   x_dust:K({label:"Dust the den shelves",emoji:"🪶",who:"kid_a",slot:"chores",cad:"wk:4",minutes:10,pts:8,can:["kid_a","kid_b"],room:"living",order:7,lastDone:"2026-11-06"}),
   x_win:K({label:"Wipe the porch windows",emoji:"🪟",who:"kid_b",slot:"chores",cad:"wk:2",minutes:15,pts:12,can:["kid_b","kid_a","kid_c"],room:"entry",order:3,lastDone:"2026-11-04"}) }); return h; }
-async function scene(mode){
-  const w=await W.world({mode,household:household(mode)}); await w.at(2026,11,16,8,0);
+async function scene(mode,o){ o=o||{};
+  const w=await W.world({mode,household:household(mode,o.jobs),tree:o.tree}); await w.at(2026,11,16,8,0);
   const M=w.boot("M","devM",{mom:true}), Kd=w.boot("K","devK"); Kd.run("kcKid='kid_a';1");
   const D=w.boot("D","devD"); D.run("HA_LS.setItem('ha_kiosk','dad');dadUnlocked=true;1");
   const L=w.boot("L","devL"); L.run("HA_LS.setItem('ha_kiosk','dad');dadUnlocked=false;1");
@@ -116,6 +116,8 @@ const R2=w.get("household/cleanhour/"+ISO)||{};
 ok("the checked row stays done and paid; the unchecked rows are gone; undone stamped", G(()=>!!R2.plan[xa]&&!!R2.done[xa]&&unchecked.every(id=>!R2.plan[id])&&!!R2.undone&&s.adj(xw)-b0===pts), R2);
 ok("the kids' lists are gone; the button is back to 🧽 Cleaning…", Kd.run("ckHShows('kid_a')")===false&&/>🧽 Cleaning… ▴</.test(M.run("ckBtnHTML()")));
 ok("a second Undo does nothing", M.run("ckHUndo()")===null);
+{ const m=w.mark(), b1=s.adj(xw); const r=Kx.run("ckHCheck('"+ISO+"','"+xa+"')"); await w.flush();
+  ok("after Undo the checked row can't be un-checked (or checked again): refused, its stars and done mark stay", r===null&&w.since(m).length===0&&s.adj(xw)===b1&&!!w.get("household/cleanhour/"+ISO+"/done/"+xa), [r,w.since(m).map(l=>l.path)]); }
 
 console.log("\nD · a late-afternoon hour stops at the day's end");
 { const t=await scene("preview"); await t.play(toMin("9:30 AM")); await t.at(toMin("2:45 PM"));
@@ -166,6 +168,67 @@ console.log("\nF · Dad with his code; nobody else; dryrun");
   ok("dryrun: Send shows on that device (its own list) and writes nothing", !!x&&Dr.run("ckHShows('kid_a')")===true&&t.w.since(md).length===0, t.w.since(md).map(l=>l.path));
 }
 
+
+console.log("\nH · the guards, one by one (the hub's check 2026-11-30)");
+{ const t=await scene("preview",{jobs:{x_shelf:K({label:"Oil the den shelf",emoji:"🫙",who:"kid_c",slot:"chores",cad:"wk:3",minutes:5,pts:7,can:["kid_c","mom","dad"],room:"living",order:4,lastDone:"2026-11-05"})}});
+  await t.play(toMin("9:40 AM")); await t.at(toMin("9:45 AM"));
+  const P="household/cleanhour/"+ISO, dsOf=()=>clone(t.w.get(t.WK+"/dayStart")||{});
+  // 12 — the length
+  t.M.run("ckHOpen();1"); const len=v=>{ t.M.run("ckHDraft.mins=60;1"); t.M.run("ckHSet('mins',"+J(v)+")"); return t.M.run("ckHDraft.mins"); };
+  ok("12: the length takes 5…180 only: 4, 181, 0, −5 and \"abc\" leave it at 60; 5 and 180 are taken", [4,181,0,-5,"abc"].every(v=>len(v)===60)&&len(5)===5&&len(180)===180&&len("45")===45, [4,181,0,-5,"abc",5,180].map(len));
+  t.M.run("ckHDraft.mins=60;1");
+  // 8 — skip, 9 — rooms, 10 — the hour's minutes
+  const bOf=()=>JSON.parse(t.M.run("JSON.stringify(ckHBuild(ckHDraft,'"+ISO+"'))"));
+  const b0=bOf(); ok("the draft hands out the dust, the windows and the shelf to start with", !!b0.plan.x_dust&&!!b0.plan.x_win&&!!b0.plan.x_shelf, b0.plan);
+  t.M.run("ckHSet('skip','x_dust')"); ok("8: ✕ Skip takes the dust off the plan", !bOf().plan.x_dust&&!!bOf().plan.x_win); t.M.run("ckHSet('skip','x_dust')");
+  t.M.run("ckHSet('room','entry')"); ok("9: unticking the windows' room (entry) takes the windows off; the dust (living) stays", !bOf().plan.x_win&&!!bOf().plan.x_dust); t.M.run("ckHSet('room','entry')");
+  t.M.run("ckHSet('mins',20)"); const b20=bOf();
+  const fits=Object.keys(b20.own).every(w=>{ const ex=Object.keys(b20.plan).filter(id=>b20.plan[id].who===w); if(!ex.length) return true; const own=b20.own[w].filter(r=>!r.done).reduce((a,r)=>a+r.mins,0); return own+ex.reduce((a,id)=>a+b20.plan[id].mins,0)<=20; });
+  ok("10: a 20-minute hour: kid_b has 5 min left after their own rows, so the 10-min dust and the 15-min windows go to nobody; only the 5-min shelf (kid_c, exactly)", J(Object.keys(b20.plan))==='["x_shelf"]'&&b20.plan.x_shelf.who==="kid_c"&&fits&&b20.left.kid_b===5&&b20.left.kid_c===0, [b20.plan,b20.left]);
+  t.M.run("ckHSet('mins',60)");
+  // 3 — a kid unticked keeps their day start
+  t.M.run("ckHSet('who','kid_c')"); const ds0=dsOf(), m3=t.w.mark(); t.M.run("ckHSend()"); await t.w.flush();
+  const k3=(t.w.since(m3)[0]||{}).keys||[], r3=t.w.get(P)||{};
+  ok("3: kid_c unticked: no day start written for kid_c, no ds/kid_c, kid_c not in who — the other kids moved", !k3.includes(t.WK+"/dayStart/monday/kid_c")&&!t.w.get(t.WK+"/dayStart/monday/kid_c")&&G(()=>!r3.ds.kid_c&&!r3.who.kid_c&&r3.ds.kid_a.set==="10:45 AM")&&k3.includes(t.WK+"/dayStart/monday/kid_a"), [k3,G(()=>r3.ds)]);
+  // 2 — a second Send while one is live
+  t.M.run("ckHDraft={iso:'"+ISO+"',mins:30,who:{kid_a:1,kid_b:1},rooms:ckHRec('"+ISO+"').rooms,skip:{},give:{}};1"); const m2=t.w.mark();
+  ok("2: a second 📨 Send while the hour is live is refused, nothing written (ds keeps the real old starts)", t.M.run("ckHSend()")===null&&t.w.since(m2).length===0&&G(()=>t.w.get(P+"/ds/kid_a/prev")===false), t.w.since(m2).map(l=>l.keys));
+  t.M.run("ckHDraft=null;1");
+  // 6 — Undo's gate
+  const m6=t.w.mark(); t.Kd.run("ckHDraft=null;1");
+  ok("6: ↩ Undo from a kid's device or a Dad link without his code: refused, nothing written, the hour still on", t.Kd.run("ckHUndo()")===null&&t.L.run("ckHUndo()")===null&&t.w.since(m6).length===0&&t.M.run("ckHLive('"+ISO+"')")===true);
+  t.M.run("ckHUndo()"); await t.w.flush(); ok("…Mom's Undo puts every start back", J(dsOf())===J(ds0));
+}
+{ const t=await scene("preview",{jobs:{x_shelf:K({label:"Oil the den shelf",emoji:"🫙",who:"kid_c",slot:"chores",cad:"wk:3",minutes:5,pts:7,can:["kid_c","mom","dad"],room:"living",order:4,lastDone:"2026-11-05"})},tree:{calendar:Object.assign(clone(W.FX.db.calendar||{}),{kidOverrides:{kid_d:{[ISO]:{school:false,note:"Sick"}}}})}});
+  await t.play(toMin("9:40 AM")); await t.at(toMin("9:45 AM"));
+  // 11 — a kid off today
+  ok("11: kid_d is off today (😷), so not ticked by default", t.M.run("!!smapIsKidOff('kid_d','"+ISO+"')")===true&&t.M.run("(ckHOpen(),!!ckHDraft.who.kid_d)")===false&&t.M.run("!!ckHDraft.who.kid_a")===true);
+  // 13 — a grown-up paid nothing
+  t.M.run("ckHSet('who','mom');ckHGive('x_shelf','mom');1"); t.M.run("ckHSend()"); await t.w.flush();
+  ok("the shelf (7 ⭐) went to Mom", G(()=>t.w.get("household/cleanhour/"+ISO+"/plan/x_shelf/who")==="mom"));
+  const bank0=J(t.w.get("bank")||{}), m13=t.w.mark(); t.M.run("ckHCheck('"+ISO+"','x_shelf')"); await t.w.flush(); const d13=t.w.get("household/cleanhour/"+ISO+"/done/x_shelf")||{};
+  ok("13: Mom checks her extra row: done, 0 ⭐, no bank line for anyone", d13.who==="mom"&&d13.pts===0&&!d13.bid&&J(t.w.get("bank")||{})===bank0&&!t.w.since(m13).some(l=>/^bank\//.test(l.path)), [d13,t.w.since(m13).map(l=>l.path)]);
+  ok("13: her list shows it without stars", !/🫙<\/span><span[^>]*>Oil the den shelf<\/span><span[^>]*>⏱ 5 min<\/span><span[^>]*>7 ⭐/.test(t.M.run("ckHPanelHTML('mom','"+ISO+"')"))&&/Oil the den shelf/.test(t.M.run("ckHPanelHTML('mom','"+ISO+"')")));
+  t.M.run("ckHUndo()"); await t.w.flush();
+  // 1 — Send on a cleaning day
+  t.M.run("ckHDraft={iso:'"+ISO+"',mins:60,who:{kid_a:1},rooms:{living:1},skip:{},give:{}};1"); t.M.run("hhCleanDayToggle('"+ISO+"')"); await t.w.flush(); const ds1=J(t.w.get(t.WK+"/dayStart")||{}), m1=t.w.mark();
+  ok("1: 📨 Send on a cleaning day is refused, nothing written", t.M.run("ckHSend()")===null&&t.w.since(m1).length===0&&J(t.w.get(t.WK+"/dayStart")||{})===ds1);
+  t.M.run("hhCleanDayToggle('"+ISO+"');ckHDraft=null;1"); await t.w.flush();
+}
+{ // 4 — no school moves after school / on a break; 5 — nor when the board is not this week
+  const t=await scene("preview"); await t.play(toMin("11:30 AM")); await t.at(toMin("4:00 PM"));
+  t.M.run("ckHOpen();1"); const m4=t.w.mark(); t.M.run("ckHSend()"); await t.w.flush(); const k4=(t.w.since(m4)[0]||{}).keys||[], r4=t.w.get("household/cleanhour/"+ISO)||{};
+  ok("4: after the school day (4:00 PM): the hour goes out with no day start written and an empty ds", t.w.since(m4).length===1&&!k4.some(k=>/\/dayStart\//.test(k))&&!t.w.get(t.WK+"/dayStart")&&!r4.ds&&r4.mins===60, [k4,r4.ds]);
+  t.M.run("ckHUndo()"); await t.w.flush();
+  const t2=await scene("preview"); await t2.play(toMin("9:20 AM")); await t2.at(toMin("9:30 AM"));
+  t2.M.run("db.ref('calendar/vacations/v_brk').set({name:'Snow day',start:'"+ISO+"',end:'"+ISO+"',pause:'school'})"); await t2.w.flush();
+  ok("a snow day today: schoolOffToday() says so", t2.M.run("schoolOffToday()")===true);
+  t2.M.run("ckHOpen();1"); ok("on a break day every kid is off, so nobody is ticked to start with", t2.M.run("JSON.stringify(ckHDraft.who)")==="{}");
+  t2.M.run("ckHSet('who','kid_a');ckHSet('who','kid_b');1"); const m4b=t2.w.mark(); t2.M.run("ckHSend()"); await t2.w.flush(); const k4b=(t2.w.since(m4b)[0]||{}).keys||[];
+  ok("4: on a break day, kid_a and kid_b ticked by hand: the hour goes out, no day start written", t2.w.since(m4b).length===1&&!k4b.some(k=>/\/dayStart\//.test(k))&&!t2.w.get(t2.WK+"/dayStart"), k4b);
+  const t3=await scene("preview"); await t3.play(toMin("9:20 AM")); await t3.at(toMin("9:30 AM")); t3.M.run("ckHOpen();1");
+  ok("5: the school kids to move, asked directly: everyone on a normal morning — none when the board is not this week", J(JSON.parse(t3.M.run("JSON.stringify(_ckHSchoolKids(ckHDraft,'"+ISO+"',"+toMin("10:30 AM")+"))")))===J(KIDS)&&J(JSON.parse(t3.M.run("(function(){ const keep=boardWeekIsThisWeek; boardWeekIsThisWeek=function(){ return false; }; try{ return JSON.stringify(_ckHSchoolKids(ckHDraft,'"+ISO+"',"+toMin("10:30 AM")+")); } finally{ boardWeekIsThisWeek=keep; } })()")))==="[]");
+}
 console.log("\nG · the schedule code carries nothing of the hour");
 { const cut=(a,b)=>{ const i=SRC.indexOf(a), j=SRC.indexOf(b,i); return (i<0||j<0)?null:SRC.slice(i,j); };
   [["DAYSTART","// DAYSTART_START","// DAYSTART_END"],["RUNDISP (runDisplacement)","// RUNDISP_START","// RUNDISP_END"],["MOMLOOP","// MOMLOOP_START","// MOMLOOP_END"],["RELAY (relayWeek)","// RELAY_START","// RELAY_END"]].forEach(([n,a,b])=>{ const t=cut(a,b); ok(n+": no CLEANHOUR, no ckH…", t!==null&&!/CLEANHOUR|\bckH[A-Z][a-z]|cleanhour/.test(t)); });
