@@ -31,7 +31,10 @@ const PAIRS = [
   [1, "index.html", "switch label", "if(l) l.textContent=(typeof hhWords===\"function\"&&hhWords())?(on?\"\\u{1F513} Unlocked\":\"\\u{1F512} Locked\"):(on?\"Mom on\":\"Mom\");   // 🏡 HHWORDS: a household's switch is the lock", "if(l) l.textContent=on?\"Mom on\":\"Mom\";"],
   [1, "index.html", "door sentence", "Enter the code once \\u2014 '+((typeof hhWords===\"function\"&&hhWords())?'the lock at the top stays open until you lock it.':'the Mom switch at the top stays on until you turn it off.')+'</div>'   // 🏡 HHWORDS", "Enter the code once \\u2014 the Mom switch at the top stays on until you turn it off.</div>'"],
   [2, "index.html", "ready to move up", "  if((typeof areaOn!==\"function\")||areaOn(\"chores\")) try{ const _lr=hhLevelReadyNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // 🪜 LEVELREADY: a person's meter says move up · 🏡 HHWORDS: only with Chores & Stars on", "  try{ const _lr=hhLevelReadyNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // 🪜 LEVELREADY: a person's meter says move up"],
-  [2, "index.html", "claims + cashed", "  if((typeof areaOn!==\"function\")||areaOn(\"chores\")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on\n  h+='</div></div>';\n  // 🙋 HELPERGIVE", "  h+=_boardClaimsHTML();\n  h+='</div></div>';\n  // 🙋 HELPERGIVE"]
+  [2, "index.html", "claims + cashed", "  if((typeof areaOn!==\"function\")||areaOn(\"chores\")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on\n  h+='</div></div>';\n  // 🙋 HELPERGIVE", "  h+=_boardClaimsHTML();\n  h+='</div></div>';\n  // 🙋 HELPERGIVE"],
+  [3, "index.html", "hq title", "  h+='<div class=\"rules-hdr\">🏡 '+((typeof hhWords===\"function\"&&hhWords())?'':'Mom ')+'HQ</div>';   // 🏡 HHWORDS", "  h+='<div class=\"rules-hdr\">🏡 Mom HQ</div>';"],
+  [3, "index.html", "screens & links", "    const _need={\"kiosk=play\":\"play\",\"kiosk=corner\":\"kids\"}[s[2]]; if(_need&&!pageOn(_need)) return;\n    if(s[2]&&(typeof hhWords===\"function\"&&hhWords())) return;   // 🏡 HHWORDS: no kid or Dad devices in a household (Dad's row printed his code) — only The whole app\n", "    const _need={\"kiosk=play\":\"play\",\"kiosk=corner\":\"kids\"}[s[2]]; if(_need&&!pageOn(_need)) return;\n"],
+  [3, "index.html", "what's new", "function wnRowHTML(){\n  if((typeof hhWords===\"function\"&&hhWords())) return \"\";   // 🏡 HHWORDS: What's New is written for homeschool families\n  const w=wnCurrent();", "function wnRowHTML(){\n  const w=wnCurrent();"]
 ];
 // PAIRS_END
 const ROWS = new Set(PAIRS.map(p => p[0]));
@@ -137,6 +140,17 @@ function snapshot(d) {
     ok("the demo family with the switch OFF: none of the three", !OLD2.test(off(demo)));
     ok("a household with Chores & Stars turned ON: they come back", (() => { hh.run("PAGES.chores=true;"); const h = hh.page("plan"); hh.run("delete PAGES.chores;"); return /⏳ Claims waiting/.test(h) && /💰 Cashed today/.test(h); })());
     ok("the Wins page's own claims board is untouched (it is not Home Base)", /h\+=_boardClaimsHTML\(\);\n  el\.innerHTML=h;/.test(src));
+  }
+
+  if (ROWS.has(3)) {
+    console.log("row 3. HQ: 🏡 HQ, only The whole app under Screens & links, no What's New; ✉ Send to Adrienne stays");
+    const hq = H["week:hq"];
+    ok("the title reads 🏡 HQ, not 🏡 Mom HQ", />🏡 HQ<\/div>/.test(hq) && !/Mom HQ/.test(hq));
+    ok("Screens & links: only The whole app — no School room tablet, General tablet, Dad's phone or Kids' Corner row", /Screens &amp; links|Screens & links/.test(hq) && /The whole app/.test(hq) && !/School room tablet|General tablet|Dad's phone|Kids' Corner|kiosk=/.test(H.links + hq), (text(H.links).match(/General tablet|Dad's phone|Kids' Corner|kiosk=\w+/g) || []));
+    ok("the printed star code line is gone", !/Star code/.test(H.links + hq));
+    ok("no ✨ What's New row (HQ, and Home Base's From Adrienne card)", H.wn === "" && !/wnTap\(\)/.test(hq) && !/wnTap\(\)/.test(H["week:plan"]));
+    ok("✉ Send to Adrienne stays", /msgGate\(msgCompose\)/.test(hq), (text(hq).match(/[^|]{0,30}Adrienne[^|]{0,30}/) || [""])[0]);
+    ok("the demo family still has 🏡 Mom HQ, every link row and the star code line, and What's New", /🏡 Mom HQ/.test(A["week:hq"]) && /General tablet/.test(A.links) && /Dad's phone/.test(A.links) && /Star code/.test(A.links) && A.wn !== "");
   }
 
   ok("a household: no error from any of it, and nothing written but the start-up diary and its code-version note", hh.errors().length === 0 && hh.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), [hh.errors().slice(0, 2), [...new Set(hh.db.log.map(w => w.path.split("/").slice(0, 2).join("/")))]]);
