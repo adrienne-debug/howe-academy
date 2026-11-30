@@ -80,7 +80,7 @@ async function world(o){
   const clock=S.makeClock(hm(sun,0,0)+30000); clock.boot=clock.now;
   const sched=S.makeScheduler(clock);
   let d=JSON.parse(JSON.stringify(FX.db)); if(shift) d=shiftAll(d,shift);
-  Object.assign(d.calendar,JSON.parse(JSON.stringify(o.cal||{}))); d.config.routines=JSON.parse(JSON.stringify(RT)); if(o.plan) o.plan(d);
+  Object.assign(d.calendar,JSON.parse(JSON.stringify(o.cal||{}))); d.config.routines=JSON.parse(JSON.stringify(o.rt||RT)); if(o.plan) o.plan(d);
   const db=S.makeDb(d,clock,sched);
   const flush=async ms=>{ await sched.run(clock.now+(ms==null?30000:ms)); };
   const mk=(name,dev,index)=>{ let seed=12345; const M=Object.create(Math); M.random=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
@@ -124,6 +124,14 @@ const look=async W=>{ W.B.run('try{ _loadPrevSl(); }catch(e){}'); W.A.run('try{ 
 // the look-backs with a device's state bent for one question (an older key shape, the plan or the week's dates gone), then put back
 const q=(X,pre)=>JSON.parse(X.run('(function(){ var s={w:weekData.week,WK:WK,cd:currData,dt:DAY_DT}; '+pre+' _bwbMemo=null; if(typeof _bwkMemo!=="undefined") _bwkMemo=null; var o; try{ o={prev:_prevWkKey(),fri:amIso("friday",true),suc:(function(){ var a=_sucPrevArchive(); return a?(a.weekLabel||"?"):null; })()}; }catch(e){ o={err:String(e)}; } weekData.week=s.w; WK=s.WK; currData=s.cd; DAY_DT=s.dt; _bwbMemo=null; if(typeof _bwkMemo!=="undefined") _bwkMemo=null; return JSON.stringify(o); })()'));
 const K1B='weekData.week="week1b"; WK="week1b";';
+// the look-backs with the past weeks as a device may hold them (put back afterwards): "full" · "core" (the smaller copy only) · "coreBehind"
+// (the copy without the newest archived week) · "none" (nothing arrived yet)
+const ARCH=`(function(mode){ var save={a:archive,c:archCoreOnly,f:fbArchiveLoaded}, core=JSON.parse(JSON.stringify(window.__core||{}));
+  if(mode==="core"||mode==="coreBehind"){ if(mode==="coreBehind"){ var ks=Object.keys(core).filter(function(k){ return /^week\\d+$/.test(k); }).sort(function(a,b){ return +b.slice(4)-+a.slice(4); }); if(ks.length) delete core[ks[0]]; } archive=core; archCoreOnly=true; fbArchiveLoaded=false; }
+  if(mode==="none"){ archive={}; archCoreOnly=false; fbArchiveLoaded=false; }
+  if(typeof _bwbMemo!=="undefined") _bwbMemo=null; _sucMemo={key:null,tasks:null,set:null};
+  var a=_sucPrevArchive(), s=sucSet(), o={mode:mode,prev:_prevWkKey(),suc:a?(a.weekLabel||"?"):null,pick:s?s.size:0};
+  archive=save.a; archCoreOnly=save.c; fbArchiveLoaded=save.f; if(typeof _bwbMemo!=="undefined") _bwbMemo=null; _sucMemo={key:null,tasks:null,set:null}; return JSON.stringify(o); })`;
 const tokDates=(tok)=>{ const mon=tok.slice(3,7)+"-"+tok.slice(7,9)+"-"+tok.slice(9,11), o={}; DN.slice(1).concat(["sunday"]).forEach(d=>{ o[d]=addDays(mon,d==="sunday"?-1:DN.indexOf(d)-1); }); return o; };   // DAYS_ALL order
 
 (async function(){
@@ -157,7 +165,15 @@ const tokDates=(tok)=>{ const mon=tok.slice(3,7)+"-"+tok.slice(7,9)+"-"+tok.slic
   { const s=JSON.parse(a2.A.run(SUC)), so=JSON.parse(a2o.A.run(SUC));
     ok("REPLAY BEFORE (a2 Sun Nov 22, week 3 just built): Sunday catch-up finds no archive (week2 never existed) and brings nothing",so.prev===null&&so.pick.length===0,so);
     ok("REPLAY a2 Sun Nov 22: it finds week1's archive (the week before the gap) and brings what it was told to: "+JSON.stringify(s.pick),s.prev==="week1"&&s.pick.length===2);
-    ok("REPLAY a2: the same lessons a normal hand-over brings (world n's Sunday): identical pick",JSON.stringify(s.pick)===JSON.stringify(sucN.pick)); }
+    ok("REPLAY a2: the same lessons a normal hand-over brings (world n's Sunday): identical pick",JSON.stringify(s.pick)===JSON.stringify(sucN.pick));
+    // hub review 11/30, hole 2: the past weeks as a device can hold them — the full archive, only the smaller copy (archiveCore, which
+    // after a skipped number asks for the full one), the copy missing the last school week (its write refused), nothing yet
+    const core=a2.db.get("archiveCore")||{}; a2.B.run("window.__core="+JSON.stringify(core)+";"); a2o.B.run("window.__core="+JSON.stringify(core)+";");
+    const st=(X,m)=>JSON.parse(X.run(ARCH+'("'+m+'")')), F=st(a2.B,"full"), C=st(a2.B,"core"), CB=st(a2.B,"coreBehind"), N0=st(a2.B,"none");
+    ok("a2 Sun: the smaller copy holds "+Object.keys(core).sort().join(",")+" with its own dates (Mon–Fri, no year) — the same dates as the full archive",Object.keys(core).join()==="week1"&&JSON.stringify(core.week1.dates)===JSON.stringify(a2.db.get("archive/week1/dates"))&&/^November 9$/.test(core.week1.dates.monday),core.week1&&core.week1.dates);
+    ok("a2 Sun, the full archive: the week before is gap20261116, catch-up finds week1 ("+F.pick+" lessons)",F.prev==="gap20261116"&&F.suc==="week1"&&F.pick===2,F);
+    ok("a2 Sun, only the smaller copy / the copy behind / nothing yet: NO gap is concluded — the old answer (week2, as the code before) and catch-up finds no week (never an older one) until the full archive lands",
+      [C,CB,N0].every(x=>x.prev==="week2"&&x.suc===null&&x.pick===0)&&[C,CB,N0].every(x=>x.prev===st(a2o.B,x.mode).prev),[C,CB,N0]); }
   for(const W of [a2,a2o]){ await W.roll("2026-11-23"); await W.at("2026-11-23",9,0); }
   { const x=await look(a2), y=await look(a2o);
     ok("BEFORE (a2 first Monday back, week3): the week before was \"week2\" — a week that never existed — so the late rule said nothing",y.wk==="week3"&&y.prev==="week2"&&y.late===0,y);
@@ -236,6 +252,32 @@ const tokDates=(tok)=>{ const mon=tok.slice(3,7)+"-"+tok.slice(7,9)+"-"+tok.slic
     ok("a2 first Monday back, the week's own dates not in: the old answers",JSON.stringify(v)===JSON.stringify(vo)&&v.prev==="week2",[v,vo]);
     const w=q(a2.B,'DAY_DT=Object.assign({},DAY_DT,{monday:"November 9",tuesday:"November 10",wednesday:"November 11",thursday:"November 12",friday:"November 13"});');
     ok("a2 first Monday back, the week's own dates disagree with the plan: the old answer (week2)",w.prev==="week2",w); }
+
+  // ═══ 8b. hole 1 (hub review 11/30): week N−1 ran last week, the plan dates it elsewhere ═══
+  console.log("8b · week N−1 ran last calendar week but the plan dates it elsewhere (re-dated two weeks back / its label gone): never a gap");
+  { const RT2={morning:{kid_a:[{label:"Make bed",emoji:"B",pts:2,cad:"daily"},{label:"Brush teeth",emoji:"T",pts:0,cad:"daily"}],kid_b:[{label:"Make bed",emoji:"B",pts:2,cad:"daily"}]},
+      chores:{kid_a:[{label:"Wipe sink",emoji:"W",pts:2,cad:"wk:4"}]}};
+    const tickAll=async(W,iso)=>{ await W.at(iso,8,0); W.B.run('day=_todayDay; toggleMorningStep("kid_a",0); toggleMorningStep("kid_a",1); toggleMorningStep("kid_b",0);'+(dnOf(iso)==="friday"?' toggleRtStep("chores","kid_a",0);':'')); await W.flush(3000); };
+    const PR=`(function(){ try{ _loadPrevSl(); }catch(e){} var m=morningStepsFor("kid_a"); return JSON.stringify({prev:_prevWkKey(),fri:amIso("friday",true),zero:rtDailyMissed("morning","kid_a",1,m[1],1),zeroRun:rtZeroRun("morning","kid_a",1,m[1]),missed:rtDailyMissed("morning","kid_a",0,m[0]),pay:rtDailyPay("morning","kid_a",0,m[0]),late:rtLateDays("chores","kid_a",0,true)}); })()`;
+    const MUT={redate:`(function(){ var c=currData, u={}; Object.keys(c.weekDays).forEach(function(k){ (c.weekDays[k]["Wk 2"]||[]).forEach(function(dn){ var l=c.lessons[k][dn]; if(l&&l.date){ var d=new Date(l.date+"T12:00:00"); d.setDate(d.getDate()-14); u["lessons/"+k+"/"+dn+"/date"]=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } }); }); u.lastEdit=Date.now(); db.ref("curriculum").update(u); })()`,
+      nolabel:`(function(){ var c=currData, u={}; Object.keys(c.weekDays).forEach(function(k){ if(c.weekDays[k]["Wk 2"]) u["weekDays/"+k+"/Wk 2"]=null; }); u.lastEdit=Date.now(); db.ref("curriculum").update(u); })()`};
+    for(const v of ["redate","nolabel"]){
+      const H1=await world({name:"h1 "+v,shift:28,rt:RT2}), H1o=await world({name:"h1 "+v+" before",base:true,shift:28,rt:RT2});
+      for(const W of [H1,H1o]){ for(let i=0;i<14;i++){ const iso=addDays("2026-12-07",i); if(i) await W.roll(iso); await tickAll(W,iso); if(dnOf(iso)!=="saturday"&&dnOf(iso)!=="sunday") await W.play(iso,dnOf(iso)); }
+        await W.roll("2026-12-20"); await tickAll(W,"2026-12-20"); W.A.run(MUT[v]); await W.flush(10000); }   // Mom's tablet changes the plan; the kid's tablet hears it
+      const plan=JSON.parse(H1.B.run('JSON.stringify({wk2:gwWeekDateRange(2),w:weekNumForDate("2026-12-15")})'));
+      const res=[];
+      for(const iso of ["2026-12-21","2026-12-22"]){ for(const W of [H1,H1o]){ await W.roll(iso); await W.at(iso,7,30); W.B.run('_loadPrevSl()'); await W.flush(15000); }
+        const m=H1.db.log.length, x=JSON.parse(H1.B.run(PR)), y=JSON.parse(H1o.B.run(PR)); H1.writes=(H1.writes||0)+H1.db.log.slice(m).filter(l=>WRITE.test(l.op+" ")).length; res.push([iso,x,y]);
+        for(const W of [H1,H1o]) await tickAll(W,iso); }
+      ok("hole 1 ("+v+": on the kid's tablet the plan's Wk 2 is now "+(plan.wk2?"dated "+plan.wk2.start:"gone")+", no plan week holds Dec 14–19): Mon + Tue the week before is still week2 — the 0 ⭐ daily, the paying daily's pay, the weekly Friday chore all as the code before ("+JSON.stringify(res[0][1])+")",
+        (v==="redate"?(plan.wk2&&plan.wk2.start==="2026-11-30"):!plan.wk2)&&plan.w===null&&res.every(([iso,x,y])=>x.prev==="week2"&&JSON.stringify(x)===JSON.stringify(y))&&res[0][1].pay===2&&res[0][1].late===0&&res[0][1].zeroRun===0,res);
+      // the past weeks not arrived / only the copy: still no gap here
+      H1.B.run("window.__core="+JSON.stringify(H1.db.get("archiveCore")||{})+";");
+      const st=m=>JSON.parse(H1.B.run(ARCH+'("'+m+'")'));
+      ok("hole 1 ("+v+"): with only the smaller copy, the copy behind, or nothing arrived yet — still week2, never a gap",["core","coreBehind","none"].every(m=>st(m).prev==="week2"),["core","coreBehind","none"].map(st));
+    }
+  }
 
   // ═══ 9. writes ═══
   console.log("9 · writes");

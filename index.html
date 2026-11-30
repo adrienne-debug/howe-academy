@@ -2789,7 +2789,7 @@ function _bwbPrev(){
   try{
     if(typeof lwGap!=="function"||typeof gwWeekDateRange!=="function"||typeof weekData==="undefined") return null;
     const now=Date.now(), m=_bwbMemo, cd=(typeof currData!=="undefined")?currData:null, ar=(typeof archive!=="undefined")?archive:null;
-    const key=_todayStr()+"|"+WK+"|"+(weekData.week||"")+"|"+((cd&&cd.lastEdit)||"");
+    const key=_todayStr()+"|"+WK+"|"+(weekData.week||"")+"|"+((cd&&cd.lastEdit)||"")+"|"+(typeof fbArchiveLoaded!=="undefined"&&fbArchiveLoaded);
     if(m&&m.key===key&&m.cd===cd&&m.dt===DAY_DT&&m.cal===calendarData&&m.ar===ar&&now>=m.at&&now-m.at<3000) return m.v;
     const v=_bwbWork(cd,ar);
     _bwbMemo={key:key,cd:cd,dt:DAY_DT,cal:calendarData,ar:ar,at:now,v:v};
@@ -2814,7 +2814,29 @@ function _bwbWork(cd,ar){
   if(rp&&rp.start===pm&&((ar&&ar["week"+(n-1)])||builds(n-1))) return null;   // week N−1 was the week before: as before
   if(!rp&&Object.keys(cd.weekDays).some(k=>((cd.weekDays[k]||{})["Wk "+(n-1)]||[]).length)) return null;   // week N−1 is in the plan without dates
   for(let i=0;i<6;i++){ const w=weekNumForDate(_amIsoAdd(pm,i)); if(w&&builds(w)) return null; }   // a plan week that builds held it
+  if(!_bwbArchSays(ar,n,pm)) return null;   // …and the past weeks must say so too
   return {key:tok(pm),mon:pm};
+}
+// The past weeks' word (hub review 11/30): week N−1 can have run last week while the plan dates it elsewhere — a label renumbered by
+// Align after it was built, lessons re-dated, a week made by hand in a week the plan skips. Read as a gap, last week's ticks would go
+// unread. So a gap also needs: week N−1, if archived, has OWN dates (archive.dates — year-less, the full archive and the smaller copy
+// alike — read as _bwkOwnSat reads meta.dates) that can be read and put it in another week; week N−1 not archived → the FULL archive
+// is here (the smaller copy may be behind — it asks for the full one after a skipped number); and no archived week of the last eight
+// has its own dates in that week. Before the past weeks arrive: no (null, the old answer).
+function _bwbOwnSat(dd){
+  const OFF={monday:0,tuesday:1,wednesday:2,thursday:3,friday:4,saturday:5,sunday:-1}; dd=(dd&&typeof dd==="object")?dd:{};
+  for(const dn of Object.keys(OFF)){ if(!dd[dn]) continue; const t=gwCheckTsMs(dd[dn]); if(isNaN(t)) return null;
+    const d=new Date(t); d.setHours(12,0,0,0); if(new Date().getTime()-d.getTime()>300*864e5) return "unsure";
+    d.setDate(d.getDate()+5-OFF[dn]); return _bwkIso(d); }
+  return null;
+}
+function _bwbArchSays(ar,n,pm){
+  if(!ar||typeof ar!=="object") return false;
+  const ps=_amIsoAdd(pm,5), e=ar["week"+(n-1)];
+  if(e){ const s=_bwbOwnSat(e.dates); if(!s||s==="unsure"||s===ps) return false; }
+  else if(!(typeof fbArchiveLoaded!=="undefined"&&fbArchiveLoaded)) return false;
+  for(let x=Math.max(1,n-8);x<n;x++){ const a=ar["week"+x]; if(a&&_bwbOwnSat(a.dates)===ps) return false; }
+  return true;
 }
 // 📅 BWBACK_END
 function _prevWkKey(){ const _b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(_b) return _b.key;   // 📅 BWBACK: the calendar week before this list week
