@@ -3477,11 +3477,11 @@ function hhWords(){ return (typeof HA_HOUSEHOLD!=="undefined")&&!!HA_HOUSEHOLD&&
 // and kiosk links (?kiosk=…) ignore it, as they ignore the top-tab switches. Every call site is marked 🧩 AREAS.
 // Settings' one home is 🏡 Home Base ▸ ⚙️ Settings for every family (it only had a chip under 🎓 School, which a home with School
 // off would lose); the School chip and HQ still jump to it.
-const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad","seasons"];
-const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events"};
+const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad","seasons","trips"];
+const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events",trips:"Trips"};
 const AREA_OFF_HOUSEHOLD=["school","chores","dad"];
 const AREA_VIEWS={house:["household"],chores:["household","chores"],meals:["kitchen"],grocery:["kitchen"],prep:["kitchen"],curr:["school"],hist:["school"],wins:["school"],scor:["school"],mhq:["school"],gen:["school"],
-  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"]};   // Mom's Day page → the area(s) that must be on
+  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"]};   // Mom's Day page → the area(s) that must be on
 function areaHome(){ return (typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD; }
 function areaDefaults(d){ if(areaHome()) d.kids=false; return d; }   // the top-tab starting values: a household starts with Kids' Corner off too
 function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0); }   // set from the dashboard, else its starting value
@@ -5928,7 +5928,7 @@ function navStackSync(){
 // _mdwCan: Mom's page is hers (momHere); Dad's can be set from his link, his unlocked Day, or by Mom.
 // Navigation + display only: no scheduler, no kid data.
 let ssOrderData=null; try{ ssOrderData=JSON.parse(HA_LS.getItem('ha_day_order')||"null"); }catch(e){}
-const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
+const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","trips","dadtrips","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
 let _ssIds={}, _ssD=null;
 var _navStackRO, _navStackSeen;   // var: navStackWire (above) sets the observer before this line runs
 function ssJumpOn(){ try{ return tab==="moms-plan"&&!momSchedView&&SS_OTHER_VIEWS.indexOf(mpSubView)<0; }catch(e){ return false; } }   // Mom's Day ▸ Today (plan / null) or ▸ Dad's Day ('dad')
@@ -8186,6 +8186,35 @@ function seasonNowHTML(){
   return window.seasonNowLines()||{n:0,html:""};
 }
 // SEASONS_END
+// TRIPS_START — 🧳 Mom's Day ▸ 🗓 Schedule ▸ Trips (her ask 2026-11-30: "a trip planner … reused for other vacations";
+// DESIGN_trip_planner_2026-11-30.md §3.1 + §4, slice 1 = the shell). The page is trips.js (lazy, like seasons.js). Here: the pill,
+// the routes (Mom 'trips' · Dad's Day row 'dadtrips'), the loader. Mom, or Dad on his own link. Never reads trips/, never writes.
+function mpTripsPill(on,pad){
+  if(typeof areaOn==="function"&&!areaOn("trips")) return '';
+  return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-trips-pill" onclick="mpGoto(\'trips\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#2B7A78')+';font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F9F3} Trips</button></div>';
+}
+function tripsDadRow(){   // Dad's Day: only where the page opens
+  if(!(_kioskD()||momHere())||(typeof areaOn==="function"&&!areaOn("trips"))) return '';
+  return '<div style="margin:10px 12px 0"><button onclick="mpGoto(\'dadtrips\')" style="display:flex;width:100%;background:#fff;border:none;border-radius:12px;padding:11px 14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;color:inherit"><span style="flex:1;text-align:left">\u{1F9F3} Trips</span>\u203A</button></div>';
+}
+function renderMPTrips(el,dad){
+  const top=dad?'<div id="mp-subnav" style="padding:10px 14px;display:flex;align-items:center;background:#fff;border-bottom:2px solid #DEF2F1"><b style="flex:1;font-family:\'Fraunces\',serif;font-size:22px;color:#2C5F8A">\u{1F9F3} Trips</b><button onclick="mpGoto(\'dad\')" style="border:1.5px solid #2C5F8A;background:#fff;color:#2C5F8A;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer">\u2190 Dad\u2019s Day</button></div>'
+    :mwBanner('Plan it, pack it, go, come home')+mpSubnav('cal')+mpSeasonsPill(false)+mpTripsPill(true);
+  const msg=t=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>'; };
+  if(!(momHere()||_kioskD())) return msg('\u{1F512} Mom and Dad only.');
+  if(window.renderTrips){ renderTrips(el,top,dad?'dad':'mom'); return; }
+  msg('Opening Trips\u2026');
+  tripsLoad(()=>msg('Couldn\'t load Trips \u2014 check the internet and tap it again.'));
+}
+function tripsLoad(onErr){   // the one trips.js loader, called only from renderMPTrips
+  if(window.renderTrips||window._tpLoading) return; window._tpLoading=true;
+  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&/^(dad)?trips$/.test(mpSubView);
+  s.src=/github\.io$/.test(location.hostname)?("trips.js?v="+Date.now()):"trips.js";
+  s.onload=()=>{ if(on()) renderAll(); };
+  s.onerror=()=>{ window._tpLoading=false; if(onErr&&on()) onErr(); };
+  document.head.appendChild(s);
+}
+// TRIPS_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
 // (GIFTS_DAD there); this block is only the entry on Dad's Day, the lock, and the loader call.
@@ -13584,6 +13613,7 @@ function renderDadsDay(el){
   h+=_ss('jump');   // STICKYSTACK: the jump row goes here, right under his row
   h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
+  try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
 
   // ── ⏲ kitchen prep due now — same rows Mom's Day puts in 🔴 NOW ──
   h+=_ss('kitchen','🔴 Kitchen');   // STICKYSTACK
@@ -13700,6 +13730,8 @@ function renderMomsPlanView(el){
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
   if(mpSubView==='esa'){ return renderMPEsa(el); }         // 💰 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases (esa.js, lazy)
   if(mpSubView==='seasons'){ return renderMPSeasons(el); }   // 🎉 SEASONS: Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events (seasons.js, lazy)
+  if(mpSubView==='trips'){ return renderMPTrips(el); }   // 🧳 TRIPS (trips.js, lazy)
+  if(mpSubView==='dadtrips'){ return renderMPTrips(el,1); }   // 🧳 TRIPS: Dad's Day ▸ Trips
   if(mpSubView!=='grocery') grFromDad=(mpSubView==='dad'||mpSubView==='dadcal'||mpSubView==='dadall'||mpSubView==='dadmast');   // 👨 DADFIX   // 🛒 the list remembers which page opened it
   if(mpSubView==='grocery'){ return renderGrocery(el); }
   if(mpSubView==='meals'){ return renderKitchen(el); }
@@ -27720,6 +27752,7 @@ function msvBarHTML(){
   let ban=''; try{ ban=mwBanner('Your day and the kids\u2019 schedule'); }catch(e){}   // MDBANNER: same banner as every Mom's Day section — scrolls away; the sub-menu after it stays sticky
   return ban+mpSubnav('cal')+'<div style="display:flex;gap:8px;padding:8px 12px;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>'
     +((typeof mpSeasonsPill==="function")?mpSeasonsPill(false,'0 12px 8px'):'')   // 🎉 SEASONS: the way in to Seasons & Events
+    +((typeof mpTripsPill==="function")?mpTripsPill(false,'0 12px 8px'):'')   // 🧳 TRIPS
     +(give?'<div style="padding:0 12px 8px">'+give+'</div>':'');
 }
 function renderMPCalendar(el){
@@ -27805,6 +27838,7 @@ function mpSchBody(){
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>';
   if(typeof mpSeasonsPill==="function") h+=mpSeasonsPill(false);   // 🎉 SEASONS: the way in to Seasons & Events
+  if(typeof mpTripsPill==="function") h+=mpTripsPill(false);   // 🧳 TRIPS
   const wb=(w,lbl,col)=>'<button onclick="mpSchWhoSet(\''+w+'\')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+col+';background:'+(who===w?col:'#fff')+';color:'+(who===w?'#fff':col)+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 12px 0">'+wb('mom','\u{1F469} Mom','#b5394a')+wb('all','\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466} All','#2B7A78')
