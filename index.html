@@ -8270,7 +8270,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8283,6 +8283,7 @@ function haLazyReady(name){
   if(name==="house") return typeof hpPeople==="function";   // 🚪 HOUSEPEOPLE (house.js)
   if(name==="geoflags") return !!(typeof window!=="undefined"&&window.HoweGeoFlags);   // 🏳️ GEOEXTRA (geoflags.js sets window.HoweGeoFlags)
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
+  if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   return false;
 }
 function haLazyLoad(name){
@@ -57176,6 +57177,7 @@ function _unitStageRowsHtml(u,roster){
     } else {
       h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><button onclick="unitStageFormOpen(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">+ '+esc(cap(k))+'</button></div>';
     }
+    h+=numCheckRowHtml(u,k,esc,btn);   // 🧮 NUMCHECKBTN: print the five-minute number check — any kid, on the path or not ("" on every other unit)
     h+='</div>';
   });
   if(u&&u.cardLessons&&typeof prSetupHtml==="function") h=prSetupHtml(u)+h;   // ✏️ PRACTICE: activities + ideas PDF
@@ -57183,6 +57185,31 @@ function _unitStageRowsHtml(u,roster){
   return '<div style="flex:1 1 100%;min-width:0">'+h+'</div>';  // sits inside the enroll box's flex row
 }
 // UNIT_STAGES_END
+// NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
+// PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
+// 🧮 Math Fluency Path unit — the row where the saved results will live later (the plan's slice 1) — for EVERY kid on the roster,
+// on the path or not (no kid is on it today), at any level: the grown-up picks Little (Pre-K–1st) or Big (2nd–6th+).
+//   · Grown-ups only: momHere() (Mom mode or the admin PIN) or Dad's own link — the same tap for both. A kid never sees it.
+//   · Writes NOTHING. The tap opens a new tab at once (so iPad Safari allows it), then fetches numcheck.js the first time
+//     (HA_LAZY_FILES.numcheck) and fills the tab with the page and prints. Saving the ticks is a later slice, not this one.
+//   · Every other unit, and this unit for a grown-up who isn't here, gets "" — its kid rows are byte for byte as before.
+function numCheckRowHtml(u,k,esc,btn){
+  if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const b=(sz,lbl)=>'<button onclick="numCheckPrint(\''+esc(k)+'\',\''+sz+'\')" title="A page for the grown-up: say each ask out loud and tick easy, working on it or not yet. Nothing is saved." style="'+btn("#fff","#1f2937","var(--border)")+'">🖨 '+lbl+'</button>';
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 Five-minute number check for '+esc(cap(k))+':</span>'
+    +b("little","Little · Pre-K–1st")+b("big","Big · 2nd–6th+")+'</div>';
+}
+function numCheckPrint(kid,size){
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return;
+  let w=null; try{ w=window.open("","_blank"); }catch(e){}
+  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
+  try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Number check</title><p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Getting the number check ready…</p>'); }catch(e){}
+  const fill=()=>{ try{ if(typeof numCheckHtml!=="function") throw new Error("numcheck.js not ready"); w.document.open(); w.document.write(numCheckHtml(cap(kid),size==="big"?"big":"little")); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){} };
+  haLazyLoad("numcheck").then(fill).catch(()=>{ try{ w.document.body.innerHTML='<p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Could not load the number check. Check the internet connection and tap 🖨 again.</p>'; }catch(e){} });
+}
+// ⇢ numcheck.js: NUMCHECK
+// NUMCHECKBTN_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
