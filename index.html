@@ -8270,7 +8270,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8283,6 +8283,7 @@ function haLazyReady(name){
   if(name==="house") return typeof hpPeople==="function";   // 🚪 HOUSEPEOPLE (house.js)
   if(name==="geoflags") return !!(typeof window!=="undefined"&&window.HoweGeoFlags);   // 🏳️ GEOEXTRA (geoflags.js sets window.HoweGeoFlags)
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
+  if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   return false;
 }
 function haLazyLoad(name){
@@ -13515,7 +13516,8 @@ function renderDadsDay(el){
   try{ h+=helperDadCardHTML(); }catch(e){} h+=_ss('sched','🗓 Schedule');   // 🙋 "I'm here — ready to help with school"   // STICKYSTACK: the next marker rides this line (test_dads_day_helper reads the two lines together)
   try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
-  try{ if(typeof hhCleanOn==="function"&&hhCleanOn(iso)) h+='<div style="margin:10px 12px 0">'+hhCleanPanelHTML("dad",iso,dn)+'</div>'; }catch(e){}   // 🧽 CLEANINGDAY
+  try{ if(_kioskD()&&typeof ckBtnHTML==="function") h+=ckBtnHTML(); }catch(e){}   // 🧽 CLEANBTN: his door, with his code in (step 8)
+  try{ if(typeof hhCleanOn==="function"&&hhCleanOn(iso)) h+='<div style="margin:10px 12px 0">'+((_kioskD()&&typeof ckOk==="function"&&ckOk()&&hhCleanDay(iso))?hhPlanHomeHTML(iso,"dad"):hhCleanPanelHTML("dad",iso,dn))+'</div>'; }catch(e){}   // 🧽 CLEANINGDAY · CLEANBTN: his plan screen with his code
   // ── 👨 DADMYDAY: 🏡 My day — Mom's card, fed by HIS checklist (dadChores + dadday stamps), his to-do, the
   // Start-a-load box and his grocery add. ✎ Edit opens his full list (time of day · days · ✕) as a pop-up.
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
@@ -14538,6 +14540,7 @@ function renderHousehold(el){
   const chip=function(v,lbl){ return '<button onclick="hhGo(\''+v+'\')" style="padding:7px 12px;border-radius:20px;border:1.5px solid '+(hhView===v?'#2B7A78':'#cbd5e1')+';background:'+(hhView===v?'#2B7A78':'#fff')+';color:'+(hhView===v?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms'):'')+(typeof hhPersonDoor==="function"?chip('person','👤 By person'):'')+chip('review','📋 Review')+chip('habits','📈 Habits')+chip('week','📆 Week')+chip('area','🗂 Area')+chip('room','🚪 Room')+chip('levels','🪜 Levels')+(typeof hhRotationsHTML==="function"?chip('rot','🔁 Rotations'):'')+(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':'')):'')+(typeof hhKitchenHTML==="function"?chip('kitchen','🍳 Kitchen'):'')+(typeof hhOnceHTML==="function"?chip('once','☑️ Once'):'')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+chip('today','📅 Today')+'</div>';   // 🧹 HOUSEHOLD_GRID chips · HH_ROTATE
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
+  if(typeof ckBtnHTML==="function") h+=ckBtnHTML();   // 🧽 CLEANBTN: the one new door (step 8)
   if((hhView==='review'||hhView==='room')&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER
   const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='habits')?hhHabitsHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='area'&&typeof hhAreaHTML==="function")?hhAreaHTML():(hhView==='room'&&typeof hhRoomHTML==="function")?hhRoomHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='once'&&typeof hhOnceHTML==="function")?hhOnceHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
   h+='<div style="padding:10px 12px 24px">'+((hhView==='kitchen'&&typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'')+body+'</div></div>';   // 🍳 KITCHEN_ASK: the question-day chips sit above the Kitchen tab
@@ -15067,16 +15070,18 @@ function hhGoClean(iso){ const t=(typeof householdData!=="undefined"&&householdD
 function hhCleanOn(iso){ return !!(hhCleanDay(iso)||hhGoClean(iso)); }
 function _hhIsoOk(iso){ return /^\d{4}-\d{2}-\d{2}$/.test(String(iso||"")); }
 function hhCleanDayToggle(iso){
-  if(typeof momHere==="function"&&!momHere()) return null; if(!_hhIsoOk(iso)) return null;
+  if(typeof momHere==="function"&&!momHere()) return null; return _hhCleanDayFlip(iso,"mom"); }
+function _hhCleanDayFlip(iso,by){ if(!_hhIsoOk(iso)) return null;   // CLEANBTN: the cleaning day's body, shared with 🧽 Cleaning… ▸ Cleaning day (by = who started it)
   const on=!hhCleanDay(iso); calendarData.cleaningDays=Object.assign({},calendarData.cleaningDays);
-  if(on) calendarData.cleaningDays[iso]={at:Date.now(),by:"mom"}; else delete calendarData.cleaningDays[iso];
+  if(on) calendarData.cleaningDays[iso]={at:Date.now(),by:by}; else delete calendarData.cleaningDays[iso];
   try{ HA_LS.setItem("ha_calendar",JSON.stringify(calendarData)); }catch(e){}
   if(_hhWrite()){ if(on) db.ref("calendar/cleaningDays/"+iso).set(calendarData.cleaningDays[iso]); else db.ref("calendar/cleaningDays/"+iso).remove(); }   // one targeted write
   if(typeof mwToast==="function") try{ mwToast(on?"🧽 Cleaning day — school is paused":"Back to a normal day"); }catch(e){}
   if(typeof renderAll==="function") renderAll(); return on;
 }
 function hhGoCleanToggle(iso){
-  if(typeof momHere==="function"&&!momHere()) return null; if(!_hhIsoOk(iso)) return null;
+  if(typeof momHere==="function"&&!momHere()) return null; return _hhGoCleanFlip(iso); }
+function _hhGoCleanFlip(iso){ if(!_hhIsoOk(iso)) return null;   // CLEANBTN: Go clean's body, shared with 🧽 Cleaning… ▸ Unlock chores now (step 8, her answers 2026-11-30)
   const on=!hhGoClean(iso); householdData.today=Object.assign({},householdData.today); householdData.today[iso]=Object.assign({},householdData.today[iso]);
   if(on) householdData.today[iso].goClean=Date.now(); else delete householdData.today[iso].goClean;
   householdOnValue(householdData);
@@ -15194,6 +15199,35 @@ function openPmAllHTML(){
 // On a kid's row: on = that kid open.
 function openPmKidBtnHTML(kid){ if(typeof momHere!=="function"||!momHere()) return ""; const on=openPmToday(kid); return _openPmBtn("openPmToggle('"+kid+"')",on?'✓ Afternoon open':'🔓 Afternoon',on,false); }
 // OPENPM_END
+// CLEANBTN_START — 🧽 Cleaning… (Household by room, step 8; DESIGN_household_rooms_2026-11-15 §3.1 and §4.6: "One 🧽 Cleaning… button:
+// unlock chores · cleaning hour · cleaning day"). Her answers 2026-11-30 (the step 8 report, relayed by the hub): the button is the one
+// new door, today only; the old doors (Home Base's 🧽 Go clean / Cleaning day row, the day banner, the calendar list) keep working
+// unchanged. Mom has it on the Household page's top row; Dad on his own link, with his code in (_kioskD()&&dadAwardOk(), the gate the
+// ledger's buttons use), in his Day's 🧽 Cleaning section — every size and its Undo. A kid's device and a Dad link without the code get nothing new.
+// A tap opens a small sheet under the button (this device only).
+// · 🔓 Unlock chores now = today's Go clean: the same leaf household/today/<iso>/goClean (one targeted set; tap again = removed). School
+//     is not paused, nothing new is handed out, no stars. Plan off, preview or ON alike (rtAvailable and hdLocked already open for it).
+// · 🧽 Cleaning day = a door to today's cleaning day, unchanged (her pick 2026-11-30): the same calendar/cleaningDays/<iso> record
+//     (by = "mom" or "dad"), the same plan screen (Give to… · Skip · Rebuild · 📨 Send it), the same Undo ("back to normal"). New: Dad on
+//     his own link with his code starts, builds, sends and undoes it (the plan's controls take this gate); on his Day the plan screen sits
+//     in his 🧽 Cleaning section with his own list under it once sent.
+let ckOpen=false;
+function ckOk(){ try{ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }catch(e){ return false; } }
+function ckToday(){ const iso=_todayStr(); return _hhIsoOk(iso)?iso:null; }
+function ckUnlock(){ if(!ckOk()) return null; const iso=ckToday(); if(!iso||hhCleanDay(iso)) return null; return _hhGoCleanFlip(iso); }
+function ckCleanDay(){ if(!ckOk()) return null; const iso=ckToday(); if(!iso) return null; return _hhCleanDayFlip(iso,(typeof momHere==="function"&&momHere())?"mom":"dad"); }
+function ckSheetToggle(){ if(!ckOk()) return null; ckOpen=!ckOpen; if(typeof renderAll==="function") renderAll(); return ckOpen; }
+function ckRow(lbl,sub,on,active){ return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0">'+_hhBtn(on,lbl,active,'#16a34a')+'<span style="font-size:11px;color:var(--muted);flex:1;min-width:150px">'+sub+'</span></div>'; }
+function ckBtnHTML(){
+  if(!ckOk()) return ""; const iso=ckToday(); if(!iso) return ""; const cd=!!hhCleanDay(iso), go=hhGoClean(iso);
+  let h='<div style="padding:8px 12px 0">'+_hhBtn("ckSheetToggle()",(cd?'🧽 Cleaning day is on':go?'🧽 Chores are open now':'🧽 Cleaning…')+(ckOpen?' ▴':''),cd||go,'#16a34a');
+  if(!ckOpen) return h+'</div>';
+  h+='<div style="margin-top:6px;background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:6px 12px">';
+  h+=ckRow(cd?'✓ Cleaning day · back to normal':'🧽 Cleaning day',cd?'Not a cleaning day after all: school comes back today.':'Pause school all day. You build the plan and send it; the kids see nothing until you send.',"ckCleanDay()",cd);
+  if(!cd) h+=ckRow(go?'✓ Chores are open now · turn off':'🔓 Unlock chores now',go?'Back to the normal rule: house chores open after school.':'Everyone’s own chores open now. School keeps going; nothing new is handed out.',"ckUnlock()",go);
+  return h+'</div></div>';
+}
+// CLEANBTN_END
 // HOUSECARDS_START — 🏡 house work on the timelines (PR 5 of the Household plan; her "go" 2026-10-11, the DERIVED card).
 // Kids: one trailing "🏡 House" card drawn on the kid's Day page after their last laid card, at max(school end, last card end),
 // from their house rows for that day (hhCleanRows). It is derived — never written into week*/tasks — so the generator, the
@@ -15447,25 +15481,25 @@ function hhPlanBuild(iso,skip){
   return {plan:hhPlanOrder(plan),left:over,budget:left};
 }
 function hhPlanDraft(iso){ if(!hhPlanDrafts[iso]){ const r=hhPlanRec(iso); const skip=Object.assign({},r&&r.skip); const b=(r&&r.plan)?{plan:hhPlanOrder(JSON.parse(JSON.stringify(r.plan))),left:[],budget:null}:hhPlanBuild(iso,skip); hhPlanDrafts[iso]={plan:b.plan,skip:skip}; } return hhPlanDrafts[iso]; }
-function hhPlanRebuild(iso){ if(typeof momHere==="function"&&!momHere()) return null; const skip=Object.assign({},(hhPlanDrafts[iso]||{}).skip); const b=hhPlanBuild(iso,skip); hhPlanDrafts[iso]={plan:b.plan,skip:skip}; if(typeof renderAll==="function") renderAll(); return hhPlanDrafts[iso]; }
+function hhPlanRebuild(iso){ if(!_hhPlanCtlOk()) return null; const skip=Object.assign({},(hhPlanDrafts[iso]||{}).skip); const b=hhPlanBuild(iso,skip); hhPlanDrafts[iso]={plan:b.plan,skip:skip}; if(typeof renderAll==="function") renderAll(); return hhPlanDrafts[iso]; }
 function hhPlanLeft(iso){ const d=hhPlanDraft(iso); return hhPlanCandidates(iso).filter(function(c){ return !d.plan[c.id]&&!d.skip[c.id]; }); }
 function hhPlanGive(iso,id,who){
-  if(typeof momHere==="function"&&!momHere()) return null; const j=hhJobs()[id]; if(!j||HH_WHO.indexOf(who)<0||who==="grab"||hhPlanCanDo(j).indexOf(who)<0) return null;   // only someone in its Can-do set (widen the row to allow more)
+  if(!_hhPlanCtlOk()) return null; const j=hhJobs()[id]; if(!j||HH_WHO.indexOf(who)<0||who==="grab"||hhPlanCanDo(j).indexOf(who)<0) return null;   // only someone in its Can-do set (widen the row to allow more)
   if(hhPlanSent(iso)){ const r=hhPlanRec(iso); if(!r.plan[id]) return null; r.plan[id].who=who; const before=JSON.stringify(r.plan); hhPlanOrder(r.plan); const upd={}; Object.keys(r.plan).forEach(function(k){ upd["household/cleanday/"+iso+"/plan/"+k]=r.plan[k]; }); householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); if(typeof renderAll==="function") renderAll(); return r.plan[id]; }
   const d=hhPlanDraft(iso); const c=hhPlanCandidates(iso).find(function(x){ return x.id===id; }); if(!c) return null; delete d.skip[id];
   d.plan[id]={who:who,mins:(d.plan[id]&&d.plan[id].mins)||c.mins}; hhPlanOrder(d.plan); if(typeof renderAll==="function") renderAll(); return d.plan[id];
 }
-function hhPlanSkip(iso,id){ if(typeof momHere==="function"&&!momHere()) return null; if(hhPlanSent(iso)) return null; const d=hhPlanDraft(iso);
+function hhPlanSkip(iso,id){ if(!_hhPlanCtlOk()) return null; if(hhPlanSent(iso)) return null; const d=hhPlanDraft(iso);
   if(d.skip[id]){ delete d.skip[id]; const c=hhPlanCandidates(iso).find(function(x){ return x.id===id; }); if(c) d.plan[id]={who:(c.can.indexOf(c.job.who)>=0?c.job.who:c.can[0]),mins:c.mins}; }   // Put back: to its owner (or the first who can)
   else { d.skip[id]=1; delete d.plan[id]; }
   hhPlanOrder(d.plan); if(typeof renderAll==="function") renderAll(); return !!d.skip[id]; }
 function hhPlanSend(iso){
-  if(typeof momHere==="function"&&!momHere()) return null; const d=hhPlanDraft(iso); const rec={plan:d.plan,skip:d.skip,sent:Date.now()};
+  if(!_hhPlanCtlOk()) return null; const d=hhPlanDraft(iso); const rec={plan:d.plan,skip:d.skip,sent:Date.now()};
   householdData.cleanday=Object.assign({},householdData.cleanday); householdData.cleanday[iso]=Object.assign({},householdData.cleanday[iso],rec); householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/cleanday/"+iso).update(rec);   // this day's record only
   if(typeof mwToast==="function") try{ mwToast("📨 Sent — every page has its list"); }catch(e){} if(typeof renderAll==="function") renderAll(); return rec;
 }
-function hhPlanUnsend(iso){ if(typeof momHere==="function"&&!momHere()) return null; const r=hhPlanRec(iso); if(!r) return null; delete r.sent; delete hhPlanDrafts[iso]; householdOnValue(householdData); if(_hhWrite()) db.ref("household/cleanday/"+iso+"/sent").remove(); if(typeof renderAll==="function") renderAll(); return true; }
+function hhPlanUnsend(iso){ if(!_hhPlanCtlOk()) return null; const r=hhPlanRec(iso); if(!r) return null; delete r.sent; delete hhPlanDrafts[iso]; householdOnValue(householdData); if(_hhWrite()) db.ref("household/cleanday/"+iso+"/sent").remove(); if(typeof renderAll==="function") renderAll(); return true; }
 // The laid day for one person: from the start, in plan order, stepping over lunch, re-laid from now; a done job at its real time.
 function hhPlanLay(iso,who){
   const r=hhPlanRec(iso); if(!r||!r.plan) return []; const R=hhCleanRules(), jobs=hhJobs(), now=(iso===_todayStr())?_lbNowMin():-1;
@@ -15525,15 +15559,16 @@ function hhPlanPanelHTML(who,iso){
   return h+'</div>';
 }
 function hhPlanWaitHTML(){ return '<div style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:14px 12px;margin-bottom:10px;text-align:center;font-size:13px;color:var(--muted)">🧽 Mom is making today’s plan — your list is coming.</div>'; }
-function hhPlanHomeHTML(iso){
-  if(typeof momHere==="function"&&!momHere()) return "";
+function _hhPlanCtlOk(){ return (typeof ckOk==="function")?ckOk():!(typeof momHere==="function"&&!momHere()); }   // CLEANBTN (step 8, her answers 2026-11-30): Dad on his own link with his code builds, changes and sends the day too
+function hhPlanHomeHTML(iso,me){
+  if(!_hhPlanCtlOk()) return "";
   if(typeof rlHistReady==="function"&&!rlHistReady()) return rlLoadingHTML("the cleaning plan");   // RLWIN: the plan ranks by how overdue each job is
   const jobs=hhJobs(), R=hhCleanRules(), who=HH_WHO.filter(function(w){ return w!=="grab"; });
   const sel=function(id,cur,can){ return '<select onchange="hhPlanGive(\''+iso+'\',\''+id+'\',this.value)" style="padding:3px 5px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif">'+who.map(function(w){ return '<option value="'+w+'"'+(w===cur?' selected':'')+(can.indexOf(w)<0?' disabled':'')+'>'+esc(hhWhoName(w))+(can.indexOf(w)<0?' ✕':'')+'</option>'; }).join('')+'</select>'; };
   if(hhPlanSent(iso)){
     let h='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800">📨 Today’s plan is out</span><span style="flex:1"></span>'+_hhBtn("hhPlanUnsend('"+iso+"')",'✎ Change it',false,'#64748b')+'</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">';
     who.forEach(function(w){ const lay=hhPlanLay(iso,w); if(!lay.length) return; const n=lay.filter(function(x){ return x.done; }).length, m=lay.reduce(function(a,x){ return a+x.mins; },0); h+=_hhChip(esc(hhWhoName(w))+' '+n+'/'+lay.length+' · '+m+' min',n===lay.length?'#dcfce7':'#f3f4f6',n===lay.length?'#166534':'#475569'); });
-    return h+'</div></div>'+hhPlanPanelHTML("mom",iso);
+    return h+'</div></div>'+hhPlanPanelHTML(me||"mom",iso);   // CLEANBTN: Dad's own list under it on his Day
   }
   const d=hhPlanDraft(iso), left=hhPlanLeft(iso), cand={}; hhPlanCandidates(iso).forEach(function(c){ cand[c.id]=c; });
   let h='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800">🧽 Today’s plan — yours to change, then send</span><span style="flex:1"></span>'+_hhBtn("hhPlanRebuild('"+iso+"')",'🔁 Rebuild',false,'#64748b')+_hhBtn("hhPlanSend('"+iso+"')",'📨 Send it',true,'#16a34a')+'</div>'
@@ -19556,6 +19591,27 @@ function ldsrBk(id,where){ const l=(typeof laundryData!=="undefined"&&laundryDat
   if(!Object.keys(up).length){ ldsrMenu=null; if(typeof _leRe==="function") _leRe(); return null; }
   return _ldsrSave(id,l,up,'🧺 '+(l.label||"Load")+' — '+(where==="w"?"in the wet basket, waiting for the dryer":"in the basket, waiting to be folded")); }
 // LAUNDRY_STAGEROW_END
+// LAUNDRY_BASKETS_START — 🧺 her ask 2026-11-29: once loads are in a basket or folded but not put up, a full row each "gets really cluttered
+// and crowded. And overwhelming for me and my husband" — "maybe just call it the basket", names as chips the size of the stage buttons. Her
+// yes 2026-11-30: 🏡 My day's Machines now only (mdCardLaundry bare) — basket / fold loads → ONE 🧺 Baskets row, "To fold" (amber) · "Put
+// away" (green), the row's 🔴 light on the chip. A chip never moves a load: it opens that load's usual row (same code, same gates) under
+// the strip, one at a time — screen only, nothing saved. Household ▸ Laundry, kids' rows and stars unchanged.
+let lbOpenId=null;
+function lbIsBasket(l){ return !!l&&(l.stage==="basket"||l.stage==="fold"); }
+// The chip's name: the label without the start stamp the wash-today bin and quick picks add (" · "+_wtTime()/_qlTime() [+ " · started by Dad" / " · <name>"]) —
+// her "if it was towels, it would say towels" (hub 2026-11-30). Any other " · " part (a twin's " · 1st") stays. The opened row keeps the full label.
+function lbName(s){ return String(s==null?"":s).replace(/ · \d{1,2}:\d{2}[ \u202f][AP]M(?: · [^·]+)?$/,""); }
+// lids = Machines now's order, ny = its red lights. ids = the full rows to draw, "\u0000lb" = where the Baskets row goes (strip).
+function lbRows(lids,ny){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, B=lids.filter(function(id){ return lbIsBasket(L[id]); });
+  if(B.indexOf(lbOpenId)<0) lbOpenId=null; if(!B.length) return {ids:lids,strip:""};
+  const grp=function(st,name,fg,bg,bd,on){ const g=B.filter(function(id){ return L[id].stage===st; }); if(!g.length) return "";
+    return '<span style="font-size:10px;font-weight:800;color:'+fg+'">'+name+'</span>'+g.map(function(id){ const o=id===lbOpenId;
+      return _ldsrBtn("lbToggle('"+_lbQ(id)+"')",((ny&&ny[id])?laundryLightHTML()+' ':'')+esc(lbName(L[id].label)),o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg); }).join(""); };
+  const strip='<div class="lb-row" style="display:flex;align-items:center;gap:4px 6px;padding:7px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;margin-right:2px">🧺 Baskets</span>'
+    +grp("basket","To fold","#92400e","#fffbeb","#fcd34d","#d97706")+grp("fold","Put away","#166534","#f0fdf4","#bbf7d0","#16a34a")+'</div>';
+  return {ids:lids.filter(function(id){ return !lbIsBasket(L[id]); }).concat(["\u0000lb"],lbOpenId?[lbOpenId]:[]),strip:strip}; }
+function lbToggle(id){ lbOpenId=lbOpenId===id?null:id; if(typeof _leRe==="function") _leRe(); }
+// LAUNDRY_BASKETS_END
 function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day, where "Start a load" sits under the to-do box · LL_MYDAY: bare = inside 🏡 My day (no card chrome) · LAUNDRY_STAGEROW: jump = Household ▸ Laundry's stage buttons
   let h='';
   try{
@@ -19570,7 +19626,8 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
       :'<div style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
       +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2563eb;color:#fff;font-weight:800;font-size:13px"><span>🧺</span> Laundry<span style="flex:1"></span><button onclick="laundryEditToggle()" style="border:none;background:rgba(255,255,255,0.22);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer">✎ Times</button></div>'+laundryTimesEditorHTML()+(typeof momTipLaundryHTML==="function"?momTipLaundryHTML():"")
       +'<div style="padding:10px 14px 12px">';
-    lids.forEach(id=>{
+    const _lb=(bare&&typeof lbRows==="function")?lbRows(lids,_ny):null;   // 🧺 LAUNDRY_BASKETS: Home Base — basket / folded loads in one Baskets row
+    (_lb?_lb.ids:lids).forEach(id=>{ if(_lb&&id==="\u0000lb"){ h+=_lb.strip; return; }
       const l=laundryData[id]; const meta=(typeof laundryMeta==="function")?laundryMeta(l):(LAUNDRY_STAGE_META[l.stage]||["🧺",l.stage]);   // LAUNDRY_CYCLE
       const STG=(l.wet||l.stage==="prewash")?LAUNDRY_WET_STAGES:LAUNDRY_STAGES;   // 💦 WASHTODAY: wet = washed twice
       const trail=(typeof lcHas==="function"&&lcHas(l)&&l.stage!=="bin")?lcSteps(l).map(function(x,j){ const cur=lcStep(l), on=l.stage==="fold"||j<=cur;   // LAUNDRY_CYCLE: the load's own steps
@@ -38473,7 +38530,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -38485,7 +38542,7 @@ function luWordsPersistCursor(kid,out){
   try{
     if(!out||!out.wordCursor||!db||_dryRun()) return;
     const oc=luWordsCursorOf(kid)||{}, nc=out.wordCursor;
-    if(oc.week===nc.week&&oc.idx===nc.idx&&oc.adv===nc.adv) return;
+    if(nbFdSig(oc)===nbFdSig(nc)&&oc.week===nc.week&&oc.idx===nc.idx&&oc.adv===nc.adv) return;   // NB_FOLLOWDRILL_WIRE: the look-backs count too
     db.ref("notebookSettings/"+kid+"/wordCursor").set(nc);
   }catch(e){}
 }
@@ -38501,12 +38558,12 @@ async function haNbOpen(kid,which){
     // Julian letters: remember where this week's window landed so next week CONTINUES
     // instead of re-deriving from the (growing) bank size — the growth kept rewinding
     // his letters to A B C D E (2026-08-24). Same-week reprints write the same value.
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv||nbFdSig(lc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
     nbDgPersistCursor(kid,out);   // Daily Grams: where this week landed, so next week continues
     nbWbPersistCursor(kid,out);   // Word-of-the-day bank: same idea
     nbCqPersistCursor(kid,out);   // CogAT verbal bank: same idea
     // JU_NUMBERS_AHEAD (her ask 2026-10-12): numbers too — a new number a day on to 100 continues from where this week left off
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv||nbFdSig(oc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
     nbQbPersistCursor(kid,out);   // number-reasoning bank: same idea
     nbCvPersistCursor(kid,out);   // conventions bank: same idea
     luWordsPersistCursor(kid,out);   // LU_WORDS_WIRE: Lucy's sight words, same idea
@@ -38533,12 +38590,12 @@ async function haNbPdf(kid,which){
     // Julian letters: remember where this week's window landed so next week CONTINUES
     // instead of re-deriving from the (growing) bank size — the growth kept rewinding
     // his letters to A B C D E (2026-08-24). Same-week reprints write the same value.
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.letterCursor){ try{ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv||nbFdSig(lc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); }catch(e){} }   // CALEB_WIRE: per kid
     nbDgPersistCursor(kid,out);
     nbWbPersistCursor(kid,out);
     nbCqPersistCursor(kid,out);
     // JU_NUMBERS_AHEAD (her ask 2026-10-12): numbers too — a new number a day on to 100 continues from where this week left off
-    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
+    if((kid==="julian"||kid==="caleb"||(out&&out.prekTheme))&&out&&out.numberCursor){ try{ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv||nbFdSig(oc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); }catch(e){} }
     nbQbPersistCursor(kid,out);
     nbCvPersistCursor(kid,out);
     luWordsPersistCursor(kid,out);   // LU_WORDS_WIRE
@@ -51545,6 +51602,82 @@ function nbSetCountPic(kid,v){ if(!momHere()) return;
   if(tab==="notebook"){ const c=document.getElementById("content"); if(c) renderNotebook(c); }
 }
 // NB_COUNTPIC_END
+// NB_FOLLOWDRILL_WIRE_START — 🔗 Follow the drills (slice 4 of PLAN_number_sense_2026-11-25.md §6d; her answers 2026-11-30: Q4 "Yes,
+// one look-back", Q5 "Yes, 3 weeks", Q6 "Yes, follow drills", Q7 "Yes, within ten"). The engine is notebooks.js NB_FOLLOWDRILL;
+// this wires it in:
+//  • the switch: one per kid, notebookSettings/<kid>/followDrills (true/false, one targeted value, never under ?dryrun=1), on
+//    the Notebook tab's level card beside the other level switches, behind the same Mom-mode gate they use. Nothing saved =
+//    the notebook's own default (HoweNotebooks.followDrillsDefault, NB_FOLLOW_DRILLS_DEFAULT). Only a notebook that has
+//    letters / numbers / shapes / sight words to follow shows it (HoweNotebooks.followsDrills).
+//  • what the notebook learns (read only): ctx.followDrills = {on, decks}, the per-deck summary followDrillsDecks makes from
+//    the kid's Mastery cards (masteryData[kid]: status + tier) and the drill + study history (scHistoryFor: mastery/history/<kid>
+//    and the study log), as of the week's first school day; holidays and vacations (calendarData) don't count as school days.
+//    Off = {on:false}; the notebook then builds exactly as before.
+//  • the saved places it already had (the letter, number and sight-word places) carry fd = the look-backs owed, so their
+//    "changed?" checks look at fd too (nbFdSig). Saved when they always were: 🖨 Print, 📄 PDF, 📱 Send to tablet — never by
+//    the planner or the Notebook tab drawing. A week already on the tablet is a stored copy, so nothing changes under the child.
+//  • the plain lines: the planner card (plan.followNotes); a notebook with no planner card (the sight words) shows them under
+//    the switch.
+function nbFollowDefault(){ try{ const N=window.HoweNotebooks; return !!(N&&N.followDrillsDefault===true); }catch(e){ return false; } }
+function nbFollowOn(kid){ try{ const v=(((notebookSettings||{})[kid])||{}).followDrills; return (typeof v==="boolean")?v:nbFollowDefault(); }catch(e){ return false; } }
+function nbFollowSet(kid){ if(!momHere()) return;
+  const next=!nbFollowOn(kid);
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  notebookSettings[kid].followDrills=next;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/followDrills").set(next); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The week's first school day (ISO) from its dates ("Nov 30", or a full date). A month + day takes the year that puts it nearest
+// today, so a week printed ahead (or across New Year) reads right; nothing readable → today.
+function nbFollowAsOf(dates,now){
+  const MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"], n=now||new Date();
+  let best=null;
+  try{ Object.keys(dates||{}).forEach(d=>{
+    const s=String(dates[d]||""), md=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})\b/i.exec(s), yr=/\b(19|20)\d\d\b/.exec(s);
+    let t=NaN;
+    if(md&&yr) t=new Date(+yr[0],MON.indexOf(md[1].slice(0,3).toLowerCase()),+md[2],12).getTime();
+    else if(md){ let bd=Infinity; [-1,0,1].forEach(k=>{ const c=new Date(n.getFullYear()+k,MON.indexOf(md[1].slice(0,3).toLowerCase()),+md[2],12).getTime(), dd=Math.abs(c-n.getTime()); if(dd<bd){ bd=dd; t=c; } }); }
+    if(!isNaN(t)&&(best===null||t<best)) best=t;
+  }); }catch(e){}
+  return best===null?calToday():_bwkIso(new Date(best));
+}
+function nbFollowCtx(kid,mItems,dates){
+  try{
+    const N=window.HoweNotebooks; if(!N||typeof N.followDrillsDecks!=="function") return null;
+    if(!N.followsDrills(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)})) return null;
+    if(!nbFollowOn(kid)) return {on:false};
+    const md=(typeof masteryData!=="undefined"&&masteryData)||{};
+    const kh=(typeof scHistoryFor==="function")?scHistoryFor(md.history,kid):((md.history&&md.history[kid])||{});
+    const isOff=iso=>{ try{ return calBreaksOn(iso).some(b=>b.kind==="holiday"||b.kind==="vacation"); }catch(e){ return false; } };
+    return {on:true,decks:N.followDrillsDecks(mItems||[],kh,{asOf:nbFollowAsOf(dates),isOff:isOff})};
+  }catch(e){ return null; }
+}
+// A saved place's look-back lists as one string, so "changed?" sees them ("" = none; Firebase drops empty lists and nulls).
+function nbFdSig(c){
+  try{ const f=c&&c.fd; if(!f) return "";
+    const L=v=>(Array.isArray(v)?v:(v&&typeof v==="object")?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]):[]).join("|");
+    const s=[f.nx==null?"":String(f.nx),L(f.was),L(f.owe),L(f.done),f.lb==null?"":String(f.lb)]; return s.join("")?s.join("~"):"";
+  }catch(e){ return ""; }
+}
+function nbFollowNotesHtml(notes){
+  if(!notes||!notes.length) return "";
+  return '<div class="nb-fdnote" style="margin-top:7px;font-size:11px;line-height:1.45;color:#123b5c;background:#eef6ff;border:1px solid #c7ddf5;border-radius:8px;padding:6px 9px">🔗 '+notes.map(n=>esc(n)).join('<br>🔗 ')+'</div>';
+}
+function nbFollowRowHtml(kid,lookOpts){
+  try{
+    const N=window.HoweNotebooks; if(!N||typeof N.followsDrills!=="function") return "";
+    if(!N.followsDrills(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)})) return "";
+    const on=nbFollowOn(kid);
+    let notes="";
+    if(on&&!(lookOpts&&lookOpts.prek)){ try{ notes=nbFollowNotesHtml(N.followNotes(kid,haNbContext(kid))); }catch(e){} }   // no planner card for this notebook: its lines sit here
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)">'+
+        '<button onclick="nbFollowSet(\''+kid+'\')" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
+        '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>🔗 Follow the drills</b> <span style="color:var(--muted);font-size:11px">— letters, numbers, shapes and sight words skip what the drills passed off (one look back later), slow down when the drills stall, and numbers stay within 10 of the drills. Your day-by-day picks still win.</span></span>'+
+      '</div>'+notes;
+  }catch(e){ return ""; }
+}
+// NB_FOLLOWDRILL_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -52394,6 +52527,7 @@ function nbPlanCardHtml(kid){
     '</div>'+
     '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:2px">What goes on each day\u2019s page. <b>\u{1F501}</b> = back for another look because it was missed in drills. Tap any day to swap it \u2014 <b>\u{1F4CC}</b> marks your pick. '+
       (nOv?'<b>'+nOv+' slot'+(nOv>1?'s':'')+' changed this week.</b> ':'')+'The rotation still moves on by itself, so next week picks up right where it would have.</div>'+
+    ((typeof nbFollowNotesHtml==="function")?nbFollowNotesHtml(plan.followNotes):'')+   // NB_FOLLOWDRILL_WIRE
     rows+'</div>';
 }
 // CBPLAN_END
@@ -52744,8 +52878,8 @@ function nbtInkPath(kid,wk,page){ return "notebookWork/"+kid+"/"+wk+"/"+page; }
 // same values, as reprints do). Only the builders that use a letter/number window report those two.
 function nbtPersistCursors(kid,out){
   if(!out) return;
-  try{ if(out.letterCursor){ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); } }catch(e){}
-  try{ if(out.numberCursor){ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); } }catch(e){}
+  try{ if(out.letterCursor){ const lc=(((notebookSettings||{})[kid])||{}).letterCursor||{}; const nc=out.letterCursor; if(lc.week!==nc.week||lc.idx!==nc.idx||lc.adv!==nc.adv||nbFdSig(lc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/letterCursor").set(nc); } }catch(e){}
+  try{ if(out.numberCursor){ const oc=(((notebookSettings||{})[kid])||{}).numberCursor||{}; const nc=out.numberCursor; if(oc.week!==nc.week||oc.from!==nc.from||oc.adv!==nc.adv||nbFdSig(oc)!==nbFdSig(nc)) db.ref("notebookSettings/"+kid+"/numberCursor").set(nc); } }catch(e){}
   try{ nbDgPersistCursor(kid,out); }catch(e){}
   try{ nbWbPersistCursor(kid,out); }catch(e){}
   try{ nbCqPersistCursor(kid,out); }catch(e){}
@@ -57202,6 +57336,7 @@ function _unitStageRowsHtml(u,roster){
     } else {
       h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><button onclick="unitStageFormOpen(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">+ '+esc(cap(k))+'</button></div>';
     }
+    h+=numCheckRowHtml(u,k,esc,btn);   // 🧮 NUMCHECKBTN: print the five-minute number check — any kid, on the path or not ("" on every other unit)
     h+='</div>';
   });
   if(u&&u.cardLessons&&typeof prSetupHtml==="function") h=prSetupHtml(u)+h;   // ✏️ PRACTICE: activities + ideas PDF
@@ -57209,6 +57344,92 @@ function _unitStageRowsHtml(u,roster){
   return '<div style="flex:1 1 100%;min-width:0">'+h+'</div>';  // sits inside the enroll box's flex row
 }
 // UNIT_STAGES_END
+// NSSOURCE_START — 🧮 One source for every surface, step 1 (PLAN_number_sense_2026-11-25.md §6a, §6b row 3; her words
+// 2026-11-25: "interchangeable" "means used by mastery, unit, notebook, games etc"; Q2: one unit per area, several areas at
+// once). The foundation the later steps read. Wiring only: NOTHING calls this yet, so no page, notebook, game or sprint
+// changes, for any kid. Read-only: no Firebase, no write, no new field on any card in any family's data.
+//   · Each area names its unit (Number = the 🧮 Math Fluency Path) and tags every card with its STRAND (the plan's §2 skills)
+//     and its FORMS (the ways it can be practised). The tags live HERE, in the code, by rule from the card's deck and family —
+//     never on the saved unit: a starter unit is copied into a family once and STARTERUP never rewrites a card, so a tag on
+//     the record would never reach the families already holding it. By rule, every family has the tags with the code.
+//   · Each surface has its own forms (§6a: never the same task twice in the same form): the drill says it, the notebook makes /
+//     places / explains it, the games choose / match / order / sort it, the card sprints race it.
+//   · nsKidArea(kid,area) is the one question a surface asks: what stage is this kid on in this area, and which cards and
+//     strands does it hold? The answer comes only from the unit's kid row (kidStage + enrolled) — a kid's level has ONE home.
+//     A kid not on the unit → null, and a surface does exactly what it did before.
+const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick look", numerals:"Numerals", compare:"Compare",
+  partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
+  beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
+const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], games:["choose","match","order","sort"], sprint:["speed"] };
+const NS_STRAND_FORMS={ count:["say","place","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
+  numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
+  partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
+  facts:["say","make","place","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
+const NS_AREAS={
+  number:{ unit:"math_fluency_path", label:"Numbers",
+    // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).
+    strandOf:(dk,fam)=>{ fam=String(fam||"");
+      if(dk==="Numbers") return "numerals";
+      if(dk==="Counting") return fam==="Count by 10s"?"count":"howmany";
+      if(dk==="Number Sense"){ if(/^One (more|less)\b/.test(fam)||fam==="Count by 10s") return "count"; if(fam==="Bigger") return "compare";
+        if(fam==="Teen numbers") return "placevalue"; if(/^(Make \d+|Partners of \d+)$/.test(fam)) return "partwhole"; return null; }
+      if(dk==="Math Facts"){ if(/^(\+ −|× ÷) · /.test(fam)) return "facts";
+        if(["Halves & fourths","Fifths & tenths","Eighths","Thirds & sixths","Percent shortcuts"].indexOf(fam)>=0) return "fractions";
+        if(["Squares to 15²","Cubes to 5³","Powers of 10 & 2","Prime or not?","Integer signs"].indexOf(fam)>=0) return "beyond";
+        if(fam==="Customary units"||fam==="Metric") return "measure"; return null; }
+      return null; } }
+};
+// A card's tags: {strand, forms} — null when the area doesn't know the card (a deck or family the code doesn't have).
+function nsCardTags(area,dk,card){ const A=NS_AREAS[area]; if(!A||!card) return null;
+  const s=A.strandOf(dk,card.family); return s&&NS_STRAND_FORMS[s]?{strand:s,forms:NS_STRAND_FORMS[s].slice()}:null; }
+// This family's copy of the area's unit (added from the starter, so its id or its starter is the area's unit), or null.
+function nsAreaUnit(area){ const A=NS_AREAS[area]; if(!A) return null; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  if(us[A.unit]) return us[A.unit]; for(const id in us){ const u=us[id]; if(u&&u.starter===A.unit) return u; } return null; }
+const _nsRows=x=>Array.isArray(x)?x:Object.values(x||{});   // a Firebase list can come back as an object
+// The one question: {area, label, unitId, title, stage, stageLabel, now, held, strandsNow, strandsHeld} or null.
+//   now  = the current stage's cards (deck by deck, as _ustCards); held = every stage up to it (earlier stages keep reviewing).
+//   Each card: {deck, name, family, stage, order, strand, forms}. Strand lists follow the strands' order in NS_STRANDS.
+function nsKidArea(kid,area){
+  const A=NS_AREAS[area], u=A&&nsAreaUnit(area); if(!u||!kid) return null;
+  const ks=((u.kidStage||{})[kid])||null, n=ks&&Number(ks.stage); if(!n||!(u.enrolled||{})[kid]) return null;
+  const held=[];
+  _nsRows(u.decks).forEach((d,di)=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ const st=c&&Number(c.stage); if(!c||c.name==null||!st||st>n) return;
+    const t=nsCardTags(area,d.key,c)||{strand:null,forms:[]};
+    held.push({deck:d.key,name:String(c.name),family:c.family||"",stage:st,order:c.order||0,strand:t.strand,forms:t.forms,_di:di}); }); });
+  held.sort((a,b)=>a.stage-b.stage||a._di-b._di||a.order-b.order); held.forEach(c=>{ delete c._di; });   // as _ustCards: deck by deck, in card order
+  const now=held.filter(c=>c.stage===n), order=Object.keys(NS_STRANDS), strands=a=>order.filter(s=>a.some(c=>c.strand===s));
+  const sd=_nsRows(u.stages).find(s=>s&&Number(s.n)===n)||{};
+  return {area,label:A.label,unitId:u.id||A.unit,title:u.title||"",stage:n,stageLabel:sd.label||"",now,held,strandsNow:strands(now),strandsHeld:strands(held)};
+}
+// What a surface may use: the kid's held cards that come in one of that surface's forms (empty when the kid isn't on the unit).
+function nsCardsFor(kid,area,surface){ const K=nsKidArea(kid,area), F=NS_SURFACE_FORMS[surface]; if(!K||!F) return [];
+  return K.held.filter(c=>c.forms.some(f=>F.indexOf(f)>=0)); }
+// NSSOURCE_END
+// NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
+// PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
+// 🧮 Math Fluency Path unit — the row where the saved results will live later (the plan's slice 1) — for EVERY kid on the roster,
+// on the path or not (no kid is on it today), at any level: the grown-up picks Little (Pre-K–1st) or Big (2nd–6th+).
+//   · Grown-ups only: momHere() (Mom mode or the admin PIN) or Dad's own link — the same tap for both. A kid never sees it.
+//   · Writes NOTHING. The tap opens a new tab at once (so iPad Safari allows it), then fetches numcheck.js the first time
+//     (HA_LAZY_FILES.numcheck) and fills the tab with the page and prints. Saving the ticks is a later slice, not this one.
+//   · Every other unit, and this unit for a grown-up who isn't here, gets "" — its kid rows are byte for byte as before.
+function numCheckRowHtml(u,k,esc,btn){
+  if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const b=(sz,lbl)=>'<button onclick="numCheckPrint(\''+esc(k)+'\',\''+sz+'\')" title="A page for the grown-up: say each ask out loud and tick easy, working on it or not yet. Nothing is saved." style="'+btn("#fff","#1f2937","var(--border)")+'">🖨 '+lbl+'</button>';
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 Five-minute number check for '+esc(cap(k))+':</span>'
+    +b("little","Little · Pre-K–1st")+b("big","Big · 2nd–6th+")+'</div>';
+}
+function numCheckPrint(kid,size){
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return;
+  let w=null; try{ w=window.open("","_blank"); }catch(e){}
+  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
+  try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Number check</title><p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Getting the number check ready…</p>'); }catch(e){}
+  const fill=()=>{ try{ if(typeof numCheckHtml!=="function") throw new Error("numcheck.js not ready"); w.document.open(); w.document.write(numCheckHtml(cap(kid),size==="big"?"big":"little")); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){} };
+  haLazyLoad("numcheck").then(fill).catch(()=>{ try{ w.document.body.innerHTML='<p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Could not load the number check. Check the internet connection and tap 🖨 again.</p>'; }catch(e){} });
+}
+// ⇢ numcheck.js: NUMCHECK
+// NUMCHECKBTN_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -60005,7 +60226,8 @@ function nbCustomDots(kid){
     const d0=(o&&o.levels)?N.notebookOptions(kid,{isPreK:isPreK(kid),notebookTheme:nbThemeOf(kid),nbLevel:{}}).levels:[];
     return (o&&o.levels||[]).some((x,i)=>d0[i]&&d0[i].on!==x.on); })
     ||q(()=>Object.keys(s.extraPages||{}).some(k=>{ const c=nbXpCfg(kid,k); return !c.on||any(c.days); }))
-    ||q(()=>NBLADDER_KINDS.some(k=>nbLadderSaved(kid,k).on===true));
+    ||q(()=>NBLADDER_KINDS.some(k=>nbLadderSaved(kid,k).on===true))
+    ||q(()=>typeof s.followDrills==="boolean"&&s.followDrills!==nbFollowDefault());   // NB_FOLLOWDRILL_WIRE
   d.struggles=q(()=>nbNeedsReadsCap(kid)&&nbReviewCap(kid)!==2);
   d.units=q(()=>haKidUnits(kid).some(u=>any(nbUnitDays(kid,u.id))))||q(()=>nbDgCfg(kid).on);
   d.look=q(()=>_nlpRawCount(kid)>0)||q(()=>nbNameSaved(kid))||q(()=>nbCountPicOf(kid)!==null);
@@ -60323,6 +60545,7 @@ function renderNotebook(el){
     }catch(e){ juPlanHtml='<div style="margin-top:14px;font-size:11px;color:var(--muted)">Week plan unavailable ('+String(e.message||e)+').</div>'; }
   }
   if(!juPlanHtml&&sel!=="julian"&&momHere()&&typeof nbPlanCardHtml==="function") juPlanHtml=nbPlanCardHtml(sel);   // 🚜 CBPLAN: the construction notebook's own planner (none → "")
+  try{ if(juPlanHtml&&!/nb-fdnote/.test(juPlanHtml)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn(sel)) juPlanHtml+=nbFollowNotesHtml(window.HoweNotebooks.followNotes(sel,haNbContext(sel))); }catch(e){}   // NB_FOLLOWDRILL_WIRE: a planner card that doesn't carry the lines itself gets them right under it
   // 📝 Daily Grams — Mom-gated per-kid card (only when a book exists for this kid): on/off + which
   // Day the target week starts on. It advances one Day per school day on its own after that.
   let dgHtml="";
@@ -60404,7 +60627,7 @@ function renderNotebook(el){
     lookParts={
       pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
       hint:(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),
-      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:''),
+      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills
       name:nbNameCardHtml(sel,lookOpts),   // NBNAME: ✏️ Name in the notebook (Pre-K notebooks)
       countPic:((typeof nbCountPicCardHtml==="function")?nbCountPicCardHtml(sel):""),   // NB_COUNTPIC: 🔢 Number card counts (Pre-K notebooks)
       ticks:nbLookPickRow(sel,lookOpts,pills,"ticks")   // NB_LOOKPICK: "<name> may choose from:"
@@ -62971,6 +63194,23 @@ function cbApply(){
   wd[kid]=wd[kid]||{};
   const up={}; const prev={};
   const snap=(path,val)=>{ if(!(path in prev)) prev[path]=(val===undefined||val===null)?null:JSON.parse(JSON.stringify(val)); };
+  // REPACEPATHS_START — one build update never names a row AND a cell inside it (live 2026-11-30, beta family: ×/wk 4→5 on a
+  // 48-lesson reading subject — the clear of a moved cell, lessons/<kid>/50/<sk>=null, rode with the 🧱 prune of that emptied
+  // row, lessons/<kid>/50=null; Firebase refuses an ancestor and its descendant in one update, so the whole re-lay was lost).
+  // A cell under a row written null goes (the prune runs last, on the patched grid, so the row is meant to go); a cell under a
+  // row written whole folds into that row. Run on the Undo snapshot too: there the cell keeps its value from before the build.
+  function cbFoldNested(o){
+    const ks=Object.keys(o), has=new Set(ks);
+    ks.forEach(k=>{ const p=k.split("/");
+      for(let i=1;i<p.length;i++){ const a=p.slice(0,i).join("/"); if(!has.has(a)) continue;
+        const v=o[k]; delete o[k]; has.delete(k);
+        if(o[a]&&typeof o[a]==="object"){ let n=o[a]=JSON.parse(JSON.stringify(o[a])); const r=p.slice(i);
+          for(let j=0;j<r.length-1;j++){ if(!n[r[j]]||typeof n[r[j]]!=="object") n[r[j]]={}; n=n[r[j]]; }
+          if(v===null||v===undefined) delete n[r[r.length-1]]; else n[r[r.length-1]]=v; }
+        break; } });
+    return o;
+  }
+  // REPACEPATHS_END
 
   for(const dnn of res.clears){
     const p="lessons/"+kid+"/"+dnn+"/"+sk;
@@ -63151,7 +63391,7 @@ function cbApply(){
   up["subjects/"+kid+"/"+sk+"/total"]=total;
   currData.subjects[kid][sk].total=total;
   let _pruned=0; try{ if(typeof cbPruneTrailingRows==="function") _pruned=cbPruneTrailingRows(kid,up,snap); }catch(e){ dbg("prune: "+e); }   // 🧱 GRIDPRUNE: trailing empty rows leave in this same update
-
+  cbFoldNested(up);   // REPACEPATHS: never a row and a cell inside it in one update
   db.ref("curriculum").update(up).catch(err=>{ cbMsg="⚠ Firebase error: "+err.message; renderAll(); });
   // A 🗑 delete triggered this build: fold its snapshots into this Undo so one ↩
   // reverts delete + relay together. Overwrite, don't fill-if-missing — the build's
@@ -63163,6 +63403,7 @@ function cbApply(){
     if(_gvDelUndo.ovs&&_gvDelUndo.ovs.length) _delOvs=_gvDelUndo.ovs;  // ➡ park marks ride the same Undo
     _gvDelUndo=null;
   }
+  cbFoldNested(prev);   // REPACEPATHS: the ↩ Undo update obeys the same rule
   cbLastBuild={kid,sk,paths:prev,pace:_paceRestores,ovs:_delOvs||undefined,label:(s.display||sk)+" — "+res.stats.placed+" placed"};
   try{ if(!_rbInAll&&typeof rbLog==="function") rbLog("rebuild",kid,1,s.display||sk); }catch(e){}   // ↻ a single-subject build
   try{HA_LS.setItem("ha_cbUndo",JSON.stringify(cbLastBuild));}catch(e){}
