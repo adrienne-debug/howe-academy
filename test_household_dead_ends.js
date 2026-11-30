@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5
+ * Rows in this branch: D2, D3, D4, D5, D8
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -95,6 +95,20 @@ const CHANGE = [
   "D5 CSS block: no ⚙ Admin button in a household",
   "/* MDSMOOTH_CSS_END */\n/* HHDEADENDS_CSS_START — 🧹 household only (body.hh-home = haHome(); her \"Yes, fix them\" 2026-11-30): D5 no round ⚙ Admin button —\n   its panel is school tools (Print by kid, Upload Curriculum). */\nbody.hh-home #admin-btn{display:none!important}\n/* HHDEADENDS_CSS_END */\n",
   "/* MDSMOOTH_CSS_END */\n"
+  ],
+  [
+  "D8",
+  "index.html",
+  "D8 day sheet: no Co-op date with School off",
+  "      +(((typeof areaOn!==\"function\")||areaOn(\"school\"))?btn('\\u{1F3EB} Co-op date',\"onecalAdd('coop','\"+iso+\"')\"):'')   // 🧹 HHDEADENDS D8 (\"Yes, fix them\" 2026-11-30): co-ops are school days\n",
+  "      +btn('\\u{1F3EB} Co-op date',\"onecalAdd('coop','\"+iso+\"')\")\n"
+  ],
+  [
+  "D8",
+  "index.html",
+  "D8 day sheet: no Kid off / school on with no kids",
+  "      +(ROSTER.length?btn('\\u{1F637} Kid off / school on',\"onecalAdd('override','\"+iso+\"','\"+kid+\"')\",kid?(KID_COLOR[kid]||''):''):'');   // 🧹 HHDEADENDS D8: no kids — \"Which kid?\" had nobody to pick",
+  "      +btn('\\u{1F637} Kid off / school on',\"onecalAdd('override','\"+iso+\"','\"+kid+\"')\",kid?(KID_COLOR[kid]||''):'');"
   ]
   ];
 function strip() {
@@ -201,6 +215,10 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   console.log(" D5 — the round ⚙ button");
   ok("D5 a household page (body.hh-home) hides #admin-btn", /body\.hh-home #admin-btn\{display:none!important\}/.test(SRC["index.html"]) && /HHDEADENDS_CSS_START[\s\S]*body\.hh-home #admin-btn[\s\S]*HHDEADENDS_CSS_END/.test(SRC["index.html"]));
   ok("D5 the rule is the only new one aimed at #admin-btn, and only under body.hh-home", (SRC["index.html"].match(/[^\n]*#admin-btn\{display:none[^\n]*/g) || []).filter(l => /HHDEADENDS|hh-home/.test(l)).every(l => /body\.hh-home #admin-btn/.test(l)));
+  console.log(" D8 — Schedule ▸ day ▸ ＋ Add to this day");
+  { const s = hh.run("onecalPick={kind:'menu',iso:'2026-12-02'}; onecalSheetPickHTML('2026-12-02','')"), w = was.run("onecalPick={kind:'menu',iso:'2026-12-02'}; onecalSheetPickHTML('2026-12-02','')");
+    ok("D8 no 😷 Kid off / school on and no 🏫 Co-op date (both were there)", !/Kid off \/ school on|Co-op date/.test(s) && /Kid off \/ school on/.test(w) && /Co-op date/.test(w));
+    ok("D8 Family event, Holiday, Vacation and Cleaning day are still offered", /Family event/.test(s) && /Holiday/.test(s) && /Vacation/.test(s) && /Cleaning day/.test(s)); }
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
