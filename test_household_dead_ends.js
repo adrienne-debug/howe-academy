@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5, D8, D9, D11
+ * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -151,6 +151,13 @@ const CHANGE = [
   "D11 Gifts Eve: no per-kid Count check with no kids",
   "  if(kids().length)/* 🧹 HHDEADENDS D11: a count per kid */h+='<div class=\"gf-card\" style=\"overflow-x:auto\"><div class=\"gf-ghd\"><span>🧮 Count check</span>",
   "  h+='<div class=\"gf-card\" style=\"overflow-x:auto\"><div class=\"gf-ghd\"><span>🧮 Count check</span>"
+  ],
+  [
+  "D12",
+  "seasons.js",
+  "D12 Seasons: no Open it to the kids with no kids",
+  "  if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 (\"Yes, fix them\" 2026-11-30): no kids to open it to */)h+='<div class=\"sn-kids'",
+  "  if(!s.closed&&kidPageOk())h+='<div class=\"sn-kids'"
   ]
   ];
 function strip() {
@@ -270,6 +277,9 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
     ok("D11 the other tabs and ＋ Group are still there", /gfGo\('eve'\)/.test(p) && /gfGo\('wrap'\)/.test(p) && /gfNewGroup\(\)/.test(p)); }
   { const e = text(hh.gview("eve")), f = text(was.gview("eve"));
     ok("D11 🌙 Eve: no per-kid Count check and no “counts per kid” (both were there)", !/Count check|counts per kid|each kid/.test(e) && /Count check/.test(f) && /counts per kid/.test(f) && /Then the jobs, and your own list\./.test(e)); }
+  console.log(" D12 — Seasons");
+  { const p = text(hh.page("seasons", "month")), q = text(was.page("seasons", "month"));
+    ok("D12 no “Open it to the kids” on a season (it was there)", !/Open it to the kids|Only you see this list/.test(p) && /Open it to the kids/.test(q)); }
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
