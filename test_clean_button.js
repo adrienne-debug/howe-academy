@@ -43,6 +43,7 @@ for(const mode of ["off","preview","on"]){
   const day0=J(w.get("household/today/"+ISO)||null), bank0=bankOf(w), m=w.mark();
   ok(mode+": the kid's device, a Dad link without his code: no button, the tap refuses, nothing written",
     K.run("ckBtnHTML()")===""&&K.run("ckUnlock()")===null&&L.run("ckBtnHTML()")===""&&L.run("ckUnlock()")===null&&w.since(m).length===0);
+  ok(mode+": the sheet itself refuses to open on the kid's device and a Dad link without his code", K.run("ckSheetToggle()")===null&&K.run("ckOpen")===false&&L.run("ckSheetToggle()")===null&&L.run("ckOpen")===false, [K.run("ckOpen"),L.run("ckOpen")]);
   M.run("ckSheetToggle()"); const sh=M.run("ckBtnHTML()");
   ok(mode+": Mom's sheet: 🔓 Unlock chores now under 🧽 Cleaning…", /🧽 Cleaning… ▴/.test(sh)&&/onclick="ckUnlock\(\)"[^>]*>🔓 Unlock chores now</.test(sh), sh.slice(0,400));
   const t0=w.clock.now; const r=M.run("ckUnlock()"); await w.flush(); const ws=w.since(m), gv=w.get("household/today/"+ISO+"/goClean");
@@ -82,7 +83,8 @@ for(const mode of ["off","preview","on"]){
 // ── B · 🧽 Cleaning day: a door to today's cleaning day, unchanged for Mom; Dad with his code; nobody else ──
 // "The app before" = THIS tree with CLEANBTN taken out (no git, no pinned commit; each piece must match exactly once).
 const RB=(s,a,b,l)=>{ const n=s.split(a).length-1; if(n!==1) throw new Error("test_clean_button: the app before cannot be built — "+l+" found "+n+"×"); return s.replace(a,()=>b); };
-const BEFORE=(()=>{ let s=SRC; const a=s.indexOf("// CLEANBTN_START"), b=s.indexOf("// CLEANBTN_END\n"); if(a<0||b<a) throw new Error("test_clean_button: no CLEANBTN block");
+// CB_BEFORE_SRC: build "the app before" from a clean copy while HOUSE_INDEX carries a planted fault (so a fault is caught by a check, not by the builder)
+const BEFORE=(()=>{ let s=process.env.CB_BEFORE_SRC?fs.readFileSync(process.env.CB_BEFORE_SRC,"utf8"):SRC; const a=s.indexOf("// CLEANBTN_START"), b=s.indexOf("// CLEANBTN_END\n"); if(a<0||b<a) throw new Error("test_clean_button: no CLEANBTN block");
   s=s.slice(0,a)+s.slice(b+"// CLEANBTN_END\n".length);
   s=RB(s,'  if(typeof momHere==="function"&&!momHere()) return null; return _hhGoCleanFlip(iso); }\nfunction _hhGoCleanFlip(iso){ if(!_hhIsoOk(iso)) return null;   // CLEANBTN: Go clean\'s body, shared with 🧽 Cleaning… ▸ Unlock chores now (step 8, her answers 2026-11-30)\n',
     '  if(typeof momHere==="function"&&!momHere()) return null; if(!_hhIsoOk(iso)) return null;\n',"Go clean's split");
@@ -122,14 +124,24 @@ console.log("\nB. 🧽 Cleaning day — the same door for Mom, Dad with his code
   ok("Mom's old door (Home Base, banner, calendar list) after this change = the app before's", J(o.writes)===J(b.writes)&&J(o.html)===J(b.html)&&J(o.snap)===J(b.snap));
   // nobody else: a kid, a Dad link without his code
   const m=wa.mark(); M.run("hhCleanDayToggle('"+ISO+"')"); await wa.flush(); const id=JSON.parse(M.run("JSON.stringify(Object.keys(hhPlanDraft('"+ISO+"').plan).sort())"))[0]; const m1=wa.mark();
-  const refuse=d=>[d.run("ckCleanDay()"),d.run("hhPlanSend('"+ISO+"')"),d.run("hhPlanRebuild('"+ISO+"')"),d.run("hhPlanSkip('"+ISO+"','"+id+"')"),d.run("hhPlanGive('"+ISO+"','"+id+"','kid_b')"),d.run("hhPlanUnsend('"+ISO+"')"),d.run("hhPlanHomeHTML('"+ISO+"')")];
-  ok("a kid's device: every cleaning-day control refuses, nothing written", J(refuse(K))===J([null,null,null,null,null,null,""])&&wa.since(m1).length===0, refuse(K));
-  ok("a Dad link without his code: the same", J(refuse(L))===J([null,null,null,null,null,null,""])&&wa.since(m1).length===0);
+  const refuse=d=>[d.run("ckCleanDay()"),d.run("hhPlanSend('"+ISO+"')"),d.run("hhPlanRebuild('"+ISO+"')"),d.run("hhPlanSkip('"+ISO+"','"+id+"')"),d.run("hhPlanGive('"+ISO+"','"+id+"','kid_b')"),d.run("hhPlanUnsend('"+ISO+"')"),d.run("hhPlanHomeHTML('"+ISO+"')"),d.run("hhCleanDayToggle('"+ISO+"')"),d.run("hhGoCleanToggle('"+ISO+"')")];   // …and the two old doors stay Mom's
+  ok("a kid's device: every cleaning-day control (and the old Cleaning day / Go clean doors) refuses, nothing written", J(refuse(K))===J([null,null,null,null,null,null,"",null,null])&&wa.since(m1).length===0, refuse(K));
+  ok("a Dad link without his code: the same", J(refuse(L))===J([null,null,null,null,null,null,"",null,null])&&wa.since(m1).length===0);
   const Lb=wb.boot("L","devL"); Lb.run("HA_LS.setItem('ha_kiosk','dad');dadUnlocked=false;1"); const Kb=wb.boot("K","devK"); Kb.run("kcKid='kid_a';1"); Mb.run("hhCleanDayToggle('"+ISO+"')"); await wb.flush();
   const dd=d=>{ const e={innerHTML:""}; d.fn("renderDadsDay")(e); return e.innerHTML; };
   ok("on the day, his Day without the code = the app before's (his own sent list, no plan controls)", dd(L)===dd(Lb)&&/🧽 Cleaning day · Dad/.test(dd(L))&&!/hhPlanSend|hhPlanUnsend|ckSheetToggle/.test(dd(L)), [dd(L).length,dd(Lb).length,(dd(L).match(/🧽[^<]{0,80}/g)||[]).slice(0,6)]);
   ok("on the day, the kid's day card and list = the app before's", K.run("hhCleanCardHTML()")===Kb.run("hhCleanCardHTML()")&&K.run("hhCleanPanelHTML('kid_a','"+ISO+"',_todayDay)")===Kb.run("hhCleanPanelHTML('kid_a','"+ISO+"',_todayDay)"));
-  M.run("hhCleanDayToggle('"+ISO+"')"); M.run("hhPlanUnsend('"+ISO+"')"); await wa.flush(); D.run("rlHistReady=function(){ return true; };1");   // the plan back to a draft; his history loaded (rlHistReady fetches it on a real device)
+  ok("Mom looking at Dad's Day on a cleaning day, plan sent = the app before's (his own list, no plan screen)", dd(M)===dd(Mb)&&/🧽 Cleaning day · Dad/.test(dd(M))&&!/hhPlanSend|hhPlanRebuild|Today’s plan/.test(dd(M)), [dd(M).length,dd(Mb).length]);
+  M.run("hhPlanUnsend('"+ISO+"')"); Mb.run("hhPlanUnsend('"+ISO+"')"); await wa.flush(); await wb.flush();
+  ok("…plan still a draft = the app before's too", dd(M)===dd(Mb)&&!/hhPlanSend|hhPlanRebuild|Today’s plan/.test(dd(M)), [dd(M).length,dd(Mb).length]);
+  M.run("hhCleanDayToggle('"+ISO+"')"); Mb.run("hhCleanDayToggle('"+ISO+"')"); await wa.flush(); await wb.flush();
+  // an unlock-only day: Dad with his code sees his button and exactly the app before's panel — no plan screen
+  const Db=wb.boot("Db","devDb"); Db.run("HA_LS.setItem('ha_kiosk','dad');dadUnlocked=true;rlHistReady=function(){ return true; };1"); D.run("rlHistReady=function(){ return true; };ckOpen=false;1");
+  M.run("ckUnlock()"); Mb.run("hhGoCleanToggle('"+ISO+"')"); await wa.flush(); await wb.flush();
+  const du=dd(D), btn=D.run("ckBtnHTML()");
+  ok("an unlock-only day: his Day with his code = his 🧽 Chores are open now button + exactly the app before's panel; no plan screen", wa.get("household/today/"+ISO+"/goClean")&&!wa.get("calendar/cleaningDays/"+ISO)&&/🧽 Chores are open now/.test(btn)&&du.split(btn).length===2&&du.replace(btn,"")===dd(Db)&&/🧽 Go clean · Dad/.test(du)&&!/hhPlanSend|hhPlanRebuild|hhPlanGive|Today’s plan/.test(du), [du.length,dd(Db).length,du.split(btn).length]);
+  M.run("ckUnlock()"); Mb.run("hhGoCleanToggle('"+ISO+"')"); await wa.flush(); await wb.flush();   // the cleaning day is off, the plan a draft
+  await wa.flush(); D.run("rlHistReady=function(){ return true; };1");   // the plan back to a draft; his history loaded (rlHistReady fetches it on a real device)
   // Dad with his code: starts it, builds and sends it, his list under it, back to normal
   const m2=wa.mark(); const r=D.run("ckCleanDay()"); await wa.flush(); const w2=wa.since(m2);
   ok("Dad with his code: the day starts — one set of calendar/cleaningDays/"+ISO+" = {at, by:\"dad\"}", r===true&&w2.length===1&&w2[0].op==="set"&&w2[0].path==="calendar/cleaningDays/"+ISO&&J(Object.keys(wa.get("calendar/cleaningDays/"+ISO)).sort())==='["at","by"]'&&wa.get("calendar/cleaningDays/"+ISO).by==="dad", w2.map(l=>[l.op,l.path]));
