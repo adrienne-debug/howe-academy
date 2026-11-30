@@ -27,7 +27,7 @@ A study only. Nothing in the app changed. No data was written. Every claim carri
 
 **Before Singapore Dimensions with Julian**, the strands that must be solid are counting, how-many, seeing small amounts, comparing, and part–whole to 5 and then 10. Naming numerals past 20 is nice, but it is not the gate. 📚 + 💡 A five-minute check a parent can run is in §3.
 
-**The plan (§6)** is 18 small slices (number first, then shapes, patterns, measuring and data as their own areas), built around one source of number content: the math unit. Each one is useful on its own, and each keeps the rule that **notebooks complement drills**: the drill practises quick naming and recall, and the notebook asks the child to *make, show, place or explain*. First comes a five-minute "Where is this child?" check for any kid at any level. Then Julian's numerals past 20 (your ask), making the notebook follow the unit and the drills, a quick-look drill, a "make it" page, and the review loop. **12 questions for you are in §7**, each with my suggested answer.
+**The plan (§6)** is 18 small slices (number first, then shapes, patterns, measuring and data as their own areas), built around one source of number content: the math unit. Each one is useful on its own, and each keeps the rule that **notebooks complement drills**: the drill practises quick naming and recall, and the notebook asks the child to *make, show, place or explain*. First comes a five-minute "Where is this child?" check for any kid at any level. Then Julian's numerals past 20 (your ask), making the notebook follow the unit and the drills, a quick-look drill, a "make it" page, and the review loop. **All 12 questions in §7 are answered** (2026-11-25 and 2026-11-30). Nothing is open. Nothing gets built until you say build.
 
 ---
 
@@ -588,7 +588,7 @@ So the notebook does **two jobs**, not one:
 - **(a) this week's learning**: pages that follow what the unit or math book is teaching this week, or is about to teach, in the notebook's own form;
 - **(b) about two review items** of things learned earlier.
 
-⚠️ *My reading of "2 review" (from the hub's note, not confirmed)*: about two look-back items **a week**. That matches the cap the notebook already uses for 🔁 "practice again" items (`reviewCap`, 2 a week, per kid) 🔍. Question 12 asks you to confirm.
+✅ *"2 review" = **two a week*** (your answer to question 12, 2026-11-30: *"Two a week"*): about two look-back items **a week**. That matches the cap the notebook already uses for 🔁 "practice again" items (`reviewCap`, 2 a week, per kid) 🔍. Confirmed.
 
 **Four layers, each with one job:**
 
@@ -634,7 +634,7 @@ Your words: *"if a number is passed off or a letter is passed off and it hadn't 
 **b. Slow down.**
 - When a deck's drill **hasn't moved in a while**, the notebook stops opening new items and re-shows the ones the drill is learning now. "Hasn't moved" = no card in that deck moved up a rung.
 - 💡 "A while" = **3 weeks**, or **10 school days with no drill session at all**. This is a question for you (Q5).
-- ⚠️ *My reading of "slow down" (from the hub's note), please confirm*: stop new items, re-show recent ones, and tell you plainly why.
+- ✅ *Confirmed by your answer to question 5, 2026-11-30 ("Yes, 3 weeks")*: stop new items, re-show recent ones, and tell you plainly why. The 10-school-days part is the hub's reading of that answer.
 - When the drill moves again, the notebook moves again.
 
 **c. After weeks with no notebook.** Pick up at **where the drills are now**, not where the calendar says, and not at items passed off meanwhile. Today it jumps ahead 5 per missed week (§4h).
@@ -652,33 +652,33 @@ Your words: *"if a number is passed off or a letter is passed off and it hadn't 
 
 ---
 
-## 7. Questions for you (12)
+## 7. Questions for you (12, all answered)
 
-Most important first; questions 1–9 unblock slices 1–4. Questions 1, 2 and 3 are answered. One more (Q5, marked ⚠️) checks that I read your words right.
+**All 12 are answered** (1–3 on 2026-11-25, 4–12 on 2026-11-30, each by a button tap whose label is quoted). Every answer from 4 to 12 matched my suggested answer, so no slice changed. Answering is not a go-ahead: no slice is built until you say build.
 
 | # | Question | My suggested answer | Why |
 |---|---|---|---|
 | 1 | ✅ **Answered 2026-11-25.** "Interchangeable" means: *"it means used by mastery, unit, notebook, games etc"* | — (built into §6a and slices 3, 5, 7, 8) | Every surface uses the one source, each in its own form |
 | 2 | ✅ **Answered 2026-11-25.** One home for everything? *"no there can be more than one if need be unless it makes sense but i can see differnet areas needing to be ran at the same time, such as like patterns and weight and geometry etc but its okay if different areas can run interchangeable"* | — (built into §6a: one unit per area, several running at once; ⚠️ my reading of her last clause is marked there) | Number stays the first area built; Shapes, Patterns and Measuring follow as later slices |
 | 3 | ✅ **Answered 2026-11-25.** *"But also the notebook can do the learning. Like, so it could do 2 review, but whatever is going to be learned or is being learned this week is what could be correlated to the learning as well."* | — (built into §6c: this week's learning plus about two review; slices 6, 7, 12 changed) | The notebook carries this week's topic in its own form, not only review |
-| 4 | **Bypass**: skip a letter or number the drills have passed off (monthly or graduated) if the notebook hasn't shown it yet, but give it **one** light look-back in a different form? | **Yes, skip, with one look-back** | Matches your words; one spaced look-back helps memory without repeating the drill |
-| 5 | ⚠️ **Slow down**: when a deck's drill hasn't moved in **3 weeks** (or there's been no drill session in 10 school days), the notebook stops new items, re-shows the ones being learned, and tells you why. Right reading, and right "a while"? | **Yes, 3 weeks / 10 school days** | Long enough not to stall over a sick week, short enough to catch a real stall |
-| 6 | After weeks with no notebook, pick up **where the drills are now**, not where the calendar says? | **Yes** | Today it jumps 5 items per missed week, which is why it's at F while drills are at S |
-| 7 | How far ahead may the Number of the Day run? | **At most one decade past the drill front** (today it's ~22 ahead) | A preview helps; 20+ ahead is naming without the drill behind it |
-| 8 | Build the five-minute check (slice 1) first: print first, saving second? | **Yes** | It tells us which kid needs which slice |
-| 9 | Julian's numerals past 20: a new path stage, decades first, then one decade at a time, *drilled* only to 100 this year? | **Yes** (1,000 and up as fun "how big" pages later) | Decades are the landmarks. Naming far past what he can picture teaches that numbers are only words |
-| 10 | Julian isn't on the Math Fluency Path in the data (the Oct 26 hook-up isn't there 🔍). Hook him up at stage 2, then add "More & less" and "Number partners" before Singapore? | **Yes, partners to 5 first** | Bonds are the heart of Dimensions K/1, and the cards are built |
-| 11 | The review loop needs **one tap from you per number page** (*got it · not yet*). "Needs review" shows on the unit's kid row and the "🔁 Giving trouble this week" card. OK? | **Yes** | Without it the notebook can't tell the unit anything. Today notebook results go nowhere |
-| 12 | **(changed 2026-11-25)** Give the notebook a **chapter list of each kid's math book**, so it follows **this week's lesson** (and previews next week's) with its own practice on that topic, never the book's problems, plus **about two review items** from earlier chapters? Start with Lucy's Dimensions 1A? And does **"2 review"** mean **two a week**, or two a day/page? | **Yes, Lucy's 1A first; "2 review" = two a week** (the same cap the notebook already uses for 🔁 practice-again items) | Follows your answer to Q3 while Dimensions stays textbook-only. Two a day would make review most of a one-ask-a-day page |
+| 4 | ✅ **Answered 2026-11-30:** "Yes, one look-back". — **Bypass**: skip a letter or number the drills have passed off (monthly or graduated) if the notebook hasn't shown it yet, but give it **one** light look-back in a different form? | **Yes, skip, with one look-back** | Matches your words; one spaced look-back helps memory without repeating the drill |
+| 5 | ✅ **Answered 2026-11-30:** "Yes, 3 weeks". The hub read this as also covering the "10 school days with no drill session" half; that reading is the hub's, not your words. — **Slow down**: when a deck's drill hasn't moved in **3 weeks** (or there's been no drill session in 10 school days), the notebook stops new items, re-shows the ones being learned, and tells you why. Right reading, and right "a while"? | **Yes, 3 weeks / 10 school days** | Long enough not to stall over a sick week, short enough to catch a real stall |
+| 6 | ✅ **Answered 2026-11-30:** "Yes, follow drills". — After weeks with no notebook, pick up **where the drills are now**, not where the calendar says? | **Yes** | Today it jumps 5 items per missed week, which is why it's at F while drills are at S |
+| 7 | ✅ **Answered 2026-11-30:** "Yes, within ten". (at most one decade past the drill front) — How far ahead may the Number of the Day run? | **At most one decade past the drill front** (today it's ~22 ahead) | A preview helps; 20+ ahead is naming without the drill behind it |
+| 8 | ✅ **Answered 2026-11-30:** "Yes, check first". Order only, not a go-ahead to build. — Build the five-minute check (slice 1) first: print first, saving second? | **Yes** | It tells us which kid needs which slice |
+| 9 | ✅ **Answered 2026-11-30:** "Yes, to 100". — Julian's numerals past 20: a new path stage, decades first, then one decade at a time, *drilled* only to 100 this year? | **Yes** (1,000 and up as fun "how big" pages later) | Decades are the landmarks. Naming far past what he can picture teaches that numbers are only words |
+| 10 | ✅ **Answered 2026-11-30:** "Yes, partners to 5". Putting Julian on the path is **your tap in the app**. You haven't made it yet, and nothing is ever written to the data for you. — Julian isn't on the Math Fluency Path in the data (the Oct 26 hook-up isn't there 🔍). Hook him up at stage 2, then add "More & less" and "Number partners" before Singapore? | **Yes, partners to 5 first** | Bonds are the heart of Dimensions K/1, and the cards are built |
+| 11 | ✅ **Answered 2026-11-30:** "Yes, one tap". Dad gets the same tap as Mom. — The review loop needs **one tap from you per number page** (*got it · not yet*). "Needs review" shows on the unit's kid row and the "🔁 Giving trouble this week" card. OK? | **Yes** | Without it the notebook can't tell the unit anything. Today notebook results go nowhere |
+| 12 | ✅ **Answered 2026-11-30:** "Yes, Lucy's 1A first" · "2 review": "Two a week". — Give the notebook a **chapter list of each kid's math book**, so it follows **this week's lesson** (and previews next week's) with its own practice on that topic, never the book's problems, plus **about two review items** from earlier chapters? Start with Lucy's Dimensions 1A? And does **"2 review"** mean **two a week**, or two a day/page? | **Yes, Lucy's 1A first; "2 review" = two a week** (the same cap the notebook already uses for 🔁 practice-again items) | Follows your answer to Q3 while Dimensions stays textbook-only. Two a day would make review most of a one-ask-a-day page |
 
-**Defaults I'd use unless you say otherwise** 💡:
+**Defaults** 💡 (the first number game confirmed by you, 2026-11-30: *"Number Train"*):
 - Quick Look: the child taps a numeral; Mom can switch to marking.
 - New math pages go on one weekly "Math play" page (one ask per school day, shared by the running areas, §6a), not on the daily page, which has no room.
-- The Number Train is the first number game.
+- The Number Train is the first number game ✅ (your pick, 2026-11-30).
 - "Number Thinking": on for Lucy now, Julian after the "make it" page.
 - "Follow the drills": one switch per kid on the Notebook tab's level card.
 - Everything is offered to the beta families too; nothing names a child.
-- The race board prints as a family-time game.
+- The race board prints as a family-time game, as a later piece.
 
 ---
 
@@ -744,4 +744,4 @@ The full research notes, organised by strand, are in the hub's shared notes fold
 
 ---
 
-*Study made 2026-11-25. Read-only GETs: `mastery/julian`, `mastery/lucy`, `notebookSettings/{julian,lucy,ellis,lincoln}` (ladders, cursors), `mastery/julian_settings`, `mastery/{ellis,lincoln}` (deck counts), `unitStudies/<each unit>/{enrolled,kidStage,nbInsert}`, `curriculum/subjects/{julian,lucy}`. No writes, no app code changed. §1f–§1g, §4d, §4f–§4i, §6a, §6c–§6d, rules 8–10 and the slice and question changes were added later the same day, after Mom's three notes (units; every grade; following the drills) and her answers to questions 1, 2 and 3.*
+*Study made 2026-11-25. Read-only GETs: `mastery/julian`, `mastery/lucy`, `notebookSettings/{julian,lucy,ellis,lincoln}` (ladders, cursors), `mastery/julian_settings`, `mastery/{ellis,lincoln}` (deck counts), `unitStudies/<each unit>/{enrolled,kidStage,nbInsert}`, `curriculum/subjects/{julian,lucy}`. No writes, no app code changed. §1f–§1g, §4d, §4f–§4i, §6a, §6c–§6d, rules 8–10 and the slice and question changes were added later the same day, after Mom's three notes (units; every grade; following the drills) and her answers to questions 1, 2 and 3. Questions 4–12 were marked answered on 2026-11-30 (no slice changed).*
