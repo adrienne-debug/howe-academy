@@ -44,9 +44,6 @@ const KNOWN = [
   { item: "2", what: "Howe's room layout in every Room picker and filter", cat: "room",
     pages: ["Household ▸ person", "Household ▸ laundry", "Household ▸ + Add a chore", "By person", AB("person"), AB("laundry"), AT("By person ▸ Mom"), AT("By person ▸ kid")] },
   { item: "2", what: "Howe's 12 rooms + 2 floors saved with her first room of her own (_hhRoomSeed)", cat: "room", pages: ["Saved after her first room"] },
-  { item: "4", what: "the built-in Mom code on Settings (\"Current PIN\")", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Current PIN/ },
-  { item: "4", what: "the built-in Dad code in Settings' Dad code box", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Dad code . lets Dad give stars/ },
-  { item: "4", what: "the built-in Dad code printed on Mom HQ ▸ Screens & links (\"Star code\")", cat: "pin", pages: ["Mom's Day ▸ hq", "Admin ▸ hq"], near: /Star code/ },
 ];
 
 // ── boot ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
