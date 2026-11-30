@@ -68,7 +68,7 @@ ok("UA_ATTACH.math_fluency_path has Julian → stage 2, fill:false, no strayOk �
 console.log("\n── his data vs the unit ──");
 { const w = world(), s1 = stageN(w, 1), s2 = stageN(w, 2);
   ok("code starter stage 1 = Numbers 1–10 + Counting one–ten (20); stage 2 = Numbers 11–20 + Counting eleven–twenty (20)", s1.length === 20 && s2.length === 20 && s2.filter(c => c._dk === "Numbers").map(c => c.name).join() === "11,12,13,14,15,16,17,18,19,20" && s2.filter(c => c._dk === "Counting").map(c => c.name).join() === TEENS.join());
-  if (FX.units) ok("…and matches the live unit record's Numbers + Counting decks (names, stages, order)", ["Numbers", "Counting"].every(k => JSON.stringify(FX.units.math_fluency_path.decks.find(d => d.key === k).cards.map(c => [c.name, c.stage])) === JSON.stringify(w.G.unitStudies[UNIT].decks.find(d => d.key === k).cards.slice().sort((a, b) => a.order - b.order).map(c => [c.name, c.stage]))));
+  if (FX.units) ok("…and matches the live unit record's Numbers + Counting decks (names, stages, order)", ["Numbers", "Counting"].every(k => JSON.stringify(FX.units.math_fluency_path.decks.find(d => d.key === k).cards.map(c => [c.name, c.stage])) === JSON.stringify(w.G.unitStudies[UNIT].decks.find(d => d.key === k).cards.filter(c => c.stage !== 2.5).sort((a, b) => a.order - b.order).map(c => [c.name, c.stage]))));   // MFP_NUM100: the live copy is version 1; stage 2.5 reaches it only by ＋ Add the new stages
   const nums = Object.values(FX.cards).filter(c => c.subject === "Numbers"), cnt = Object.values(FX.cards).filter(c => c.subject === "Counting");
   ok("his cards: Numbers 1–17 (7 of them stage 2: 11–17; 15 16 17 learning) and Counting one–ten (all stage 1)", nums.length === 17 && nums.map(c => +c.prompt).sort((a, b) => a - b).join() === Array.from({ length: 17 }, (_, i) => i + 1).join() && nums.filter(c => c.status === "introduction").map(c => c.prompt).sort().join() === "15,16,17" && cnt.length === 10 && cnt.every(c => JBANK.Counting.includes(c.prompt)));
   ok("his list: Numbers 1–20 = the unit's 20; Counting one–ten only (the teens are not on his list)", JBANK.Numbers.length === 20 && !TEENS.some(t => JBANK.Counting.includes(t)) && !Object.values(FX.custom).some(e => e.cat === "Numbers" || e.cat === "Counting"));
@@ -93,7 +93,7 @@ console.log("\n── after Yes (replayed locally) ──");
   const nbAfter = nbBuild(w.G.masteryData.julian, FX);
   ok("next week's notebook (week 29), built before and after: student and parent pages byte-identical, number cursor identical", nbBefore.student === nbAfter.student && nbBefore.parent === nbAfter.parent && nbBefore.numberCursor === nbAfter.numberCursor && nbBefore.student.length > 1000);
   const st = w.unitStageStatus(w.G.unitStudies[UNIT], KID);
-  ok("the stage row reads 4 of 20 on the ladder, 3 learning, not ready; next = Stage 3 (More & less)", st && st.total === 20 && st.on === 4 && st.learn === 3 && !st.ready && st.next && st.next.n === 3, st);
+  ok("the stage row reads 4 of 20 on the ladder, 3 learning, not ready; next = Stage 2.5 (Numbers 21–100, MFP_NUM100 — on the code's record; a version-1 copy says 3 until ＋ Add the new stages)", st && st.total === 20 && st.on === 4 && st.learn === 3 && !st.ready && st.next && st.next.n === 2.5, st);
   ok("tapping again: already hooked up; stock enroll open again for him", /already hooked up/.test(w.uaPlanAttach(UNIT, KID).why) && w.uaLocked(w.G.unitStudies[UNIT], KID) === false);
 }
 

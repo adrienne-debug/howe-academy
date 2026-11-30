@@ -54534,6 +54534,31 @@ function _mfpCards(){
    ["−2 × −2 × −2","−8"],["−10 + 10","0"]].forEach(r=>f8(r[0],r[1],"Integer signs"));
   return cards;
 }
+// MFP_NUM100_START — 🧮 Numbers 21–100, a new Math Fluency Path stage after the 1–20 numbers (PLAN_number_sense_2026-11-25.md
+// §1e steps B–C, §6b slice 2; her answer to Q9, 2026-11-30: "Yes, to 100" — numerals past 20 are a new path stage, the tens
+// first, then one decade at a time, drilled only to 100 this year; 1,000 and up come later as notebook pages, not drill cards).
+//   · The cards go in the "Numbers" deck: the same see-it-say-it flash card as 1–20, no back (the kid says it). Family order is
+//     the order new cards start in: "Tens 30–100" first (the landmarks; 10 and 20 are already stage 1–2 cards, and a deck holds
+//     one card per name, so they aren't repeated), then one decade per family: 21–29, 31–39 … 91–99. The crossings stay
+//     together in that order: 29 is the last card of one family and 31 the first of the next, with 30 already known as a
+//     landmark. Stops at 100. 80 cards.
+//   · Stage NUMBER 2.5, not 3. A unit's stages go in number order (➡ = the next number up), and every kid's saved stage and
+//     every family's saved cards carry a stage number, so renumbering More & less … beyond (3–8) would move every saved kid.
+//     2.5 sorts between 2 and 3 and changes no saved number: after Numbers 11–20, ➡ offers Numbers 21–100, then More & less.
+//     A check-up's id carries its stage, so it goes through ckSlug ("2_5": a "." can't be in a database key; whole numbers
+//     come out exactly as before).
+//   · How it reaches a family: starterVer 1 → 2. A family adding the unit from 📚 Starter units gets the stage in the record.
+//     A family that already added it sees STARTERUP's "＋ Add the new stages" on the unit; nothing is written until Mom taps
+//     Yes there (the 80 cards and the stage, on the family's copy; a kid already past stage 2 gets nothing on their list).
+//     Putting a kid on it is Mom's own tap (➡ Start Stage 2.5, or the Start form). No migration, nothing written on load.
+const MFP_NUM100_STAGE={n:2.5,label:"Numbers 21–100",weeklyFrom:0};
+function _mfpNum100Cards(){
+  const out=[], add=(n,fam)=>out.push({name:String(n),family:fam,stage:MFP_NUM100_STAGE.n});
+  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
+  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
+  return out;
+}
+// MFP_NUM100_END
 // Stages 1–4 (her yes 2026-10-02: "build that way"). Stages 1–2 reuse Julian's deck names —
 // "Numbers" (see the numeral, say it) and "Counting" (count the dinosaurs; 11–20 and the tens draw as
 // ten-frames already) — so a kid who has those cards keeps them, no duplicates. Flash cards, no back:
@@ -54545,6 +54570,7 @@ function _mfpEarlyDecks(){
   for(let n=1;n<=20;n++){ const st=n<=10?1:2;
     num.push({name:String(n),family:fam5(n),stage:st,order:++o1});
     cnt.push({name:W[n-1],family:fam5(n),stage:st,order:++o2}); }
+  if(typeof _mfpNum100Cards==="function") _mfpNum100Cards().forEach(c=>num.push(Object.assign(c,{order:++o1})));   // MFP_NUM100: Numbers 21–100 (stage 2.5)
   ["thirty","forty","fifty","sixty","seventy","eighty","ninety","one hundred"].forEach(w=>cnt.push({name:w,family:"Count by 10s",stage:4,order:++o2}));
   const q=(name,def,family,stage)=>ns.push({name,def:String(def),family,stage,order:++o3});
   for(let n=1;n<=9;n++) q("1 more than "+n,n+1,"One more · to 10",3);
@@ -55463,11 +55489,11 @@ function uaAttachHtml(u,kid,esc,btn){
 }
 // UNITATTACH_END
 const STARTER_UNITS={
-  math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
+  math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:2,   // MFP_NUM100: 2 = Numbers 21–100 (a family's copy catches up by ＋ Add the new stages)
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
     desc:"One path from counting to the times tables — numbers first, then + and − facts, then × and ÷. It runs alongside your math book: the book teaches it, this drills it until it’s automatic.",
     stages:[
-      {n:1,label:"Numbers 1–10",weeklyFrom:0},{n:2,label:"Numbers 11–20",weeklyFrom:0},{n:3,label:"More & less",weeklyFrom:0},{n:4,label:"Tens",weeklyFrom:0},
+      {n:1,label:"Numbers 1–10",weeklyFrom:0},{n:2,label:"Numbers 11–20",weeklyFrom:0},...(typeof MFP_NUM100_STAGE!=="undefined"?[Object.assign({},MFP_NUM100_STAGE)]:[]),{n:3,label:"More & less",weeklyFrom:0},{n:4,label:"Tens",weeklyFrom:0},
       {n:5,label:"Number partners",weeklyFrom:0},{n:6,label:"+ and − facts",deck:"Math Facts",weeklyFrom:6},{n:7,label:"× and ÷ facts",deck:"Math Facts",weeklyFrom:6},
       {n:8,label:"Fractions, decimals & beyond",deck:"Math Facts",weeklyFrom:0}],
     decks:_mfpEarlyDecks().concat([{ key:"Math Facts", mode:"quiz", introCap:3, groupBy:"family", cards:_mfpCards() }]) }),
@@ -77510,7 +77536,7 @@ function unitStageCheckup(){
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return;   // 🔗 UNITATTACH
   const cards=_ustCards(u,f.stage); if(!cards.length) return;
   const sd=_ustStageDef(u,f.stage)||{};
-  const sid="checkup_"+ckSlug(f.unitId)+"_"+f.stage;
+  const sid="checkup_"+ckSlug(f.unitId)+"_"+ckSlug(f.stage);   // MFP_NUM100: a 2.5 stage → "2_5" (no "." in a key); whole numbers unchanged
   const rec={name:"Check-up: "+(sd.label||u.title||"cards"),emoji:"\u{1FA7A}",kind:"checkup",who:"mom",unit:f.unitId,stage:f.stage,
     perDay:(+f.perDay||CK_DEFAULTS.perDay),quick:CK_DEFAULTS.quick,untested:(f.untested||CK_DEFAULTS.untested)};
   const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.cat_modes=st.cat_modes||{}; st.cat_intro_max=st.cat_intro_max||{};
@@ -80401,7 +80427,7 @@ function ckStartCreate(){
   const sess=ckFormSession(F,u);
   const cards=ckSessionFilter(sess,ckSpanCards(u,sess)); if(!cards.length){ if(typeof gwShowToast==="function") gwShowToast("No cards in that range"); return; }
   const sd=_ustStageDef(u,F.level)||{}, span=sess.stageTo>sess.stage;
-  const sid="checkup_"+ckSlug(F.unitId)+"_"+F.level+(span?"-"+sess.stageTo:"")+(from||to?"_"+(from||1)+"-"+(to||"end"):"")+(sess.decks?"_w":"");
+  const sid="checkup_"+ckSlug(F.unitId)+"_"+ckSlug(F.level)+(span?"-"+ckSlug(sess.stageTo):"")+(from||to?"_"+(from||1)+"-"+(to||"end"):"")+(sess.decks?"_w":"");
   // CKSPAN: on a span, "from" is the FIRST level's start and "to" the LAST level's end — say so (her read 2026-10-13:
   // "Levels 1–4 · Lessons 1–5" sounded like every level stops at Lesson 5; it means through L4 Lesson 5).
   const _rng=!span?(from||to?" · Lessons "+(from||1)+"–"+(to||"end"):"")
