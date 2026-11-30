@@ -158,7 +158,7 @@ function occBar(){
 function emptyView(){
   const t=today(),y=+t.slice(0,4)+((t.slice(5)>"12-25")?1:0);
   return '<div class="gf-card gf-start"><div style="font-size:40px">🎄</div><div class="gf-h2">Christmas '+y+'</div>'+
-    '<div class="gf-sub">Every kid is already on the list. Add anyone else, give each person a budget, and track every present — what you planned, what you paid, where it\'s hidden and which paper it\'s in.</div>'+
+    '<div class="gf-sub">'+((typeof hhWords==="function"&&hhWords())?'Add the people you buy for':'Every kid is already on the list. Add anyone else')/* 🏡 HHWORDS */+', give each person a budget, and track every present — what you planned, what you paid, where it\'s hidden and which paper it\'s in.</div>'+
     '<button class="gf-big" onclick="gfStartOcc(\'christmas\')">Start Christmas '+y+'</button>'+
     '<div style="margin-top:10px"><button class="gf-tool" onclick="gfNewOcc()">Or start a birthday or another occasion</button></div></div>';
 }

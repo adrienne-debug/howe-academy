@@ -106,7 +106,8 @@ console.log("── (4) not changed; nothing written ──");
     const brk = x => String(x).replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "").replace(/\n[^\n]*\/\/ 📅 BWNOWEEK[^\n]*/g, "");   // 📅 BWNOWEEK (2026-11-24): the sweep's and the day start's one tagged line each — normalized away the same way (test_break_week_1.js covers them)   // 🏖 BRKTODAY (2026-11-24): mlRemaining's one tagged break-day line — normalized away on both sides (test_break_today.js covers it)
     ["REPROJ", "MOMLOOP", "DAYSTART", "SCHOOLEND"].forEach(k => ok("schedule block " + k + " is byte-for-byte main's", brk(cut("// " + k + "_START", "// " + k + "_END", base)) === brk(cut("// " + k + "_START", "// " + k + "_END"))));
     const mdB = sliceFn("renderMomsDay", base), mdN = sliceFn("renderMomsDay");
-    ok("renderMomsDay changed only in the study lines", mdN.replace(nowLines(src), "") === mdB.replace(nowLines(base), ""));
+    const unhhw = x => String(x).replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "").replace(/(LEVELREADY: a person's meter says move up) · 🏡 HHWORDS[^\n]*/, "$1");   // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — gate + tag normalized away on both sides
+    ok("renderMomsDay changed only in the study lines", unhhw(mdN.replace(nowLines(src), "")) === unhhw(mdB.replace(nowLines(base), "")));
   } else console.log("  (skip — no origin/main to compare)");
 }
 
