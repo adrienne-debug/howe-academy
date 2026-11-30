@@ -8314,7 +8314,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8328,6 +8328,7 @@ function haLazyReady(name){
   if(name==="geoflags") return !!(typeof window!=="undefined"&&window.HoweGeoFlags);   // 🏳️ GEOEXTRA (geoflags.js sets window.HoweGeoFlags)
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
+  if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
   return false;
 }
 function haLazyLoad(name){
@@ -54075,6 +54076,7 @@ function wbPanelRender(){
     h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px">'+
       '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-weight:800;font-size:14px;color:#0f172a">'+b.name+'</div>'+
       '<div style="font-size:11px;color:#64748b">'+ready+' / '+(b.pages||0)+' pages</div>'+
+      wbSetupBtnHTML(b.id)+   // ⚙ BOOKSETBTN: Mom only
       '<button onclick="wbDeleteBook(\''+b.id+'\')" style="padding:5px 9px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700;cursor:pointer">🗑</button></div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">';
     kids.forEach(k=>{
@@ -54227,6 +54229,21 @@ function wblbBack(){
   wbBarRender(); return true;
 }
 // WBLBOARD_END
+// BOOKSETBTN_START — ⚙ Set up on each Workbooks row (step 1 of PLAN_linked_book_builder_2026-11-30.md, Adrienne's yes
+// 2026-11-30: "Yes, start step 1"). Mom only: a kid's device never draws it. The tap fetches bookset.js the first time
+// (HA_LAZY_FILES.bookset) and opens its "About this book" sheet. This block writes nothing.
+function wbSetupBtnHTML(id){
+  if(!momHere()) return "";
+  const j=String(id).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;");
+  return '<button onclick="wbSetupOpen(\''+j+'\')" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⚙ Set up</button>';
+}
+function wbSetupOpen(id){
+  if(!momHere()) return;
+  const say=t=>{ const m=document.getElementById("wb-msg"); if(m) m.textContent=t; };
+  haLazyLoad("bookset").then(()=>{ if(typeof bksOpen==="function") bksOpen(id); }).catch(()=>say("Couldn’t open Set up — check the internet and tap ⚙ again."));
+}
+// ⇢ bookset.js: BOOKSET
+// BOOKSETBTN_END
 // ── UNIT STUDY: British Monarchy "Royal Line" notebook page ───────────────
 // One shared dataset, read from the mastery curriculum bank (all 42 monarchs +
 // house/reign) joined with the kid's live drill items (status/tier → progress)
