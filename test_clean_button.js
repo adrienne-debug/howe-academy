@@ -86,6 +86,16 @@ const RB=(s,a,b,l)=>{ const n=s.split(a).length-1; if(n!==1) throw new Error("te
 // CB_BEFORE_SRC: build "the app before" from a clean copy while HOUSE_INDEX carries a planted fault (so a fault is caught by a check, not by the builder)
 const BEFORE=(()=>{ let s=process.env.CB_BEFORE_SRC?fs.readFileSync(process.env.CB_BEFORE_SRC,"utf8"):SRC; const a=s.indexOf("// CLEANBTN_START"), b=s.indexOf("// CLEANBTN_END\n"); if(a<0||b<a) throw new Error("test_clean_button: no CLEANBTN block");
   s=s.slice(0,a)+s.slice(b+"// CLEANBTN_END\n".length);
+  // the cleaning hour (CLEANHOUR, step 8's third size) comes out too: its block and its hooks
+  const h0=s.indexOf("// CLEANHOUR_START"), h1=s.indexOf("// CLEANHOUR_END\n"); if(h0<0||h1<h0) throw new Error("test_clean_button: no CLEANHOUR block");
+  s=s.slice(0,h0)+s.slice(h1+"// CLEANHOUR_END\n".length);
+  s=RB(s,'    if(day===_todayDay&&typeof ckHShows==="function"&&ckHShows(kid)){ try{ h2+=ckHPanelHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR: their hour\'s list\n    else if(day===_todayDay&&typeof hhCleanOn','    if(day===_todayDay&&typeof hhCleanOn',"the hour's hook (all-kids day)");
+  s=RB(s,'  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof ckHShows==="function"&&ckHShows(kid)){ try{ h+=ckHPanelHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR: their hour\'s list\n  else if(day===_todayDay&&kid!=="all"','  if(day===_todayDay&&kid!=="all"',"the hour's hook (a kid's day)");
+  s=RB(s,'    if(typeof ckHShows==="function"&&ckHShows(k)){ try{ h+=ckHPanelHTML(k); }catch(e){} }   // 🧽 CLEANHOUR: their hour\'s list\n    else if(typeof hhCleanOn','    if(typeof hhCleanOn',"the hour's hook (Kids' Corner)");
+  s=RB(s,'  try{ if(typeof ckHShows==="function"&&ckHShows("dad")) h+=\'<div style="margin:10px 12px 0">\'+ckHPanelHTML("dad",iso)+\'</div>\'; }catch(e){}   // 🧽 CLEANHOUR: his hour\'s list\n','',"the hour's hook (Dad's Day)");
+  s=RB(s,'hhCleanOn(iso)&&!(typeof ckHShows==="function"&&ckHShows("dad")))','hhCleanOn(iso))',"Dad's Day panel's hour test");
+  s=RB(s,'  try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour\'s list\n','',"the hour's hook (Home Base)");
+  s=RB(s,'(d===_todayDay&&typeof ckHShows==="function"&&ckHShows(kid))||','',"rtAvailable's hour test");
   s=RB(s,'  if(typeof momHere==="function"&&!momHere()) return null; return _hhGoCleanFlip(iso); }\nfunction _hhGoCleanFlip(iso){ if(!_hhIsoOk(iso)) return null;   // CLEANBTN: Go clean\'s body, shared with 🧽 Cleaning… ▸ Unlock chores now (step 8, her answers 2026-11-30)\n',
     '  if(typeof momHere==="function"&&!momHere()) return null; if(!_hhIsoOk(iso)) return null;\n',"Go clean's split");
   s=RB(s,'  if(typeof momHere==="function"&&!momHere()) return null; return _hhCleanDayFlip(iso,"mom"); }\nfunction _hhCleanDayFlip(iso,by){ if(!_hhIsoOk(iso)) return null;   // CLEANBTN: the cleaning day\'s body, shared with 🧽 Cleaning… ▸ Cleaning day (by = who started it)\n',
@@ -99,7 +109,7 @@ const BEFORE=(()=>{ let s=process.env.CB_BEFORE_SRC?fs.readFileSync(process.env.
   s=RB(s,'  try{ if(_kioskD()&&typeof ckBtnHTML==="function") h+=ckBtnHTML(); }catch(e){}   // 🧽 CLEANBTN: his door, with his code in (step 8)\n',"","Dad's door");
   s=RB(s,'((_kioskD()&&typeof ckOk==="function"&&ckOk()&&hhCleanDay(iso))?hhPlanHomeHTML(iso,"dad"):hhCleanPanelHTML("dad",iso,dn))+\'</div>\'; }catch(e){}   // 🧽 CLEANINGDAY · CLEANBTN: his plan screen with his code',
     'hhCleanPanelHTML("dad",iso,dn)+\'</div>\'; }catch(e){}   // 🧽 CLEANINGDAY',"Dad's Day panel");
-  if(/CLEANBTN|_hhPlanCtlOk|ckOk|_hhGoCleanFlip|_hhCleanDayFlip/.test(s)) throw new Error("test_clean_button: the app before still has CLEANBTN");
+  if(/CLEANBTN|CLEANHOUR|\bckH[A-Z][a-z]|_hhPlanCtlOk|ckOk|_hhGoCleanFlip|_hhCleanDayFlip/.test(s)) throw new Error("test_clean_button: the app before still has CLEANBTN");
   const t=path.join(require("os").tmpdir(),"clean_button_before_"+process.pid+".html"); fs.writeFileSync(t,s); return t; })();
 const seq=async(w,M,start)=>{ const out={html:[],writes:null,snap:[]}; const m=w.mark(); const snap=()=>out.snap.push(J([w.get("calendar/cleaningDays/"+ISO)||null,w.get("household/cleanday/"+ISO)||null]));
   M.run(start); await w.flush(); snap(); out.html.push(M.run("hhCleanHomeHTML('"+ISO+"',_todayDay)"));
