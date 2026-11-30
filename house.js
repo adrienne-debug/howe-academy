@@ -390,7 +390,7 @@ function hhRmEditHTML(){
   return h+'</div>';
 }
 function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSEFAST: one draw, one memo
-  const J=hhJobs(); if(!Object.keys(J).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">Bring in every chore on 📋 Review first.</div>';
+  const J=hhJobs(); if(!Object.keys(J).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
   const mom=(typeof momHere!=="function")||momHere(), G=hhRoomGroups(), L=hhRoomList(), gids=G.map(function(g){ return g[0]; }), byRoom=hhRoomChores();
   if(hhRmSel&&hhRmSel!=="__none"&&!L.some(function(r){ return r[0]===hhRmSel; })) hhRmSel="";
   if(hhRmSel==="__none"&&!byRoom.__none.length) hhRmSel="";
@@ -670,7 +670,7 @@ function hpSettingsHTML(who){
     SL_SLOTS.concat(["day"]).forEach(function(sl){ const v=rtBonusFor(sl,who);
       h+='<div style="display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:12.5px"><span style="flex:1">'+(sl==="day"?'🏆 Whole-day bonus':'🏁 Whole-list bonus · '+esc((typeof SL_SLBL!=="undefined"&&SL_SLBL[sl])||sl))+'</span>'+(mom?'<input type="number" min="0" value="'+v+'" onchange="hpBonusSet(\''+sl+'\',\''+who+'\',this.value)" style="'+inp+'">':'<b>'+v+'</b>')+' ⭐</div>'; });
   }
-  h+='<div style="padding:6px 12px 9px;font-size:10.5px;color:var(--muted);border-top:1px solid #f3f4f6">To change the order of '+esc(hhWhoName(who))+'’s rows, use ⭐ Chores &amp; Stars ▸ Lists for now.</div>';
+  if(typeof areaOn!=="function"||areaOn("chores")) h+='<div style="padding:6px 12px 9px;font-size:10.5px;color:var(--muted);border-top:1px solid #f3f4f6">To change the order of '+esc(hhWhoName(who))+'’s rows, use ⭐ Chores &amp; Stars ▸ Lists for now.</div>';   // 🧹 HHDEADENDS D3 ("Yes, fix them" 2026-11-30): Chores & Stars off — no pointer to a page she doesn't have
   return h+'</div>';
 }
 // The whole-list / whole-day bonus through its own setter (rtBonusSet, Chores & Stars). That setter writes whenever the database is

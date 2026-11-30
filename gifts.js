@@ -158,7 +158,7 @@ function occBar(){
 function emptyView(){
   const t=today(),y=+t.slice(0,4)+((t.slice(5)>"12-25")?1:0);
   return '<div class="gf-card gf-start"><div style="font-size:40px">🎄</div><div class="gf-h2">Christmas '+y+'</div>'+
-    '<div class="gf-sub">Every kid is already on the list. Add anyone else, give each person a budget, and track every present — what you planned, what you paid, where it\'s hidden and which paper it\'s in.</div>'+
+    '<div class="gf-sub">'+((typeof hhWords==="function"&&hhWords())?'Add the people you buy for':'Every kid is already on the list. Add anyone else')/* 🏡 HHWORDS */+', give each person a budget, and track every present — what you planned, what you paid, where it\'s hidden and which paper it\'s in.</div>'+
     '<button class="gf-big" onclick="gfStartOcc(\'christmas\')">Start Christmas '+y+'</button>'+
     '<div style="margin-top:10px"><button class="gf-tool" onclick="gfNewOcc()">Or start a birthday or another occasion</button></div></div>';
 }
@@ -375,7 +375,7 @@ function gfFromTextNo(){gfTextOffer=null;gfDraw();}
 const GF_VIEWS=[["people","👨‍👩‍👧 People"],["even","⚖️ Even"],["wrap","🎀 To wrap"],["where","📍 Where"],["coming","📦 Coming"],["shop","🛍 Shop"],["closet","🗄 Stash"],["going","🚗 Going"],["eve","🌙 Eve"],["receipts","🧾 Receipts"]];
 const GF_SELECTABLE=["person","wrap","where","coming","shop","closet","going"];
 function viewNav(){
-  return '<div class="gf-views">'+GF_VIEWS.map(v=>'<button class="gf-vw'+((gfView===v[0]||(gfView==="person"&&v[0]==="people"))?" on":"")+'" onclick="gfGo(\''+v[0]+'\')">'+v[1]+'</button>').join("")+
+  return '<div class="gf-views">'+GF_VIEWS.filter(v=>v[0]!=="even"||roster().length/* 🧹 HHDEADENDS D11: Even compares the kids */).map(v=>'<button class="gf-vw'+((gfView===v[0]||(gfView==="person"&&v[0]==="people"))?" on":"")+'" onclick="gfGo(\''+v[0]+'\')">'+v[1]+'</button>').join("")+
     (gfView==="others"||fromOthers(curOcc()).length?'<button class="gf-vw'+(gfView==="others"?" on":"")+'" onclick="gfGo(\'others\')">🎁 From others</button>':'')+   // FROMOTHERS: only when someone else is buying something
     '<button class="gf-vw add" onclick="gfRcptNew()">📸 Add a receipt</button>'+
     (GF_SELECTABLE.indexOf(gfView)>=0?'<button class="gf-vw sel'+(gfSelOn?" on":"")+'" onclick="gfSelToggle()">'+(gfSelOn?"✕ Done picking":"☑ Select")+'</button>':'')+'</div>';
@@ -578,7 +578,7 @@ function eveDone(oid,key){return !!(((gfData.eve||{})[oid]||{}).done||{})[key];}
 function eveLines(oid){const L=(((gfData.eve||{})[oid]||{}).lines)||{};return Object.keys(L).map(id=>Object.assign({id},L[id])).sort((a,b)=>(a.order||0)-(b.order||0));}
 function eveView(o){
   const all=items(o.id).filter(live),out=all.filter(it=>atHome(it)&&["here","wrapped","out","given"].indexOf(it.status)>=0),under=out.filter(it=>it.status==="out"||it.status==="given");   // JOURNEY: home presents only; tick = 🎄 under the tree
-  let h=intro("Christmas Eve: walk the house spot by spot and tick each present as it goes under the tree. Presents going somewhere else are on 🚗 Going. Then the jobs, the counts per kid, and your own list.");
+  let h=intro("Christmas Eve: walk the house spot by spot and tick each present as it goes under the tree. Presents going somewhere else are on 🚗 Going. Then the jobs, "+(kids().length?"the counts per kid, ":"")+"and your own list.");   // 🧹 HHDEADENDS D11
   // the gather list
   const opened=under.filter(it=>it.status==="out");
   h+='<div class="gf-card"><div class="gf-ghd"><span>🎄 Gather — '+under.length+' of '+out.length+' under the tree</span>'+(opened.length?'<button class="gf-tool" onclick="gfOpened(\''+opened.map(it=>it.id).join(",")+'\')">✅ All opened</button>':'')+'</div><div class="gf-bd">';
@@ -597,7 +597,7 @@ function eveView(o){
   h+='</div></div>';
   // counts per kid, per section
   const S=secsOf(o);
-  h+='<div class="gf-card" style="overflow-x:auto"><div class="gf-ghd"><span>🧮 Count check</span></div><table class="gf-even"><tr><th></th>'+kids().map(p=>'<th>'+esc(p.name)+'</th>').join("")+'</tr>'+
+  if(kids().length)/* 🧹 HHDEADENDS D11: a count per kid */h+='<div class="gf-card" style="overflow-x:auto"><div class="gf-ghd"><span>🧮 Count check</span></div><table class="gf-even"><tr><th></th>'+kids().map(p=>'<th>'+esc(p.name)+'</th>').join("")+'</tr>'+
     S.map(s=>'<tr><th>'+esc((s.emoji||"")+" "+s.name)+'</th>'+kids().map(p=>{const L=all.filter(it=>it.sec===s.id&&pidsOf(it).indexOf(p.id)>=0);const u=L.filter(it=>it.status==="out"||it.status==="given").length;return '<td><b>'+u+'</b> / '+L.length+'</td>';}).join("")+'</tr>').join("")+
     '</table><div class="gf-sub" style="margin:4px 14px 10px">Out / planned for each kid.</div></div>';
   // her own lines
@@ -1005,7 +1005,7 @@ function rcptLoad(f,d,oid){   // Claude's answer → the form; what she already 
 function dataParts(url){const m=/^data:([^;,]+);base64,(.*)$/.exec(String(url||""));return m?{type:m[1],b64:m[2]}:null;}
 async function gfRcptRead(){
   const E=gfEdit;if(!E||E.kind!=="rcpt")return;const f=E.form,key=claudeKey(),oid=curOcc();
-  if(!key){f.msg="Reading needs the family Claude key (Admin ▸ Settings ▸ ✨ AI key). You can still type it in below.";return gfDraw();}
+  if(!key){f.msg="Reading needs the family Claude key ("+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+"). You can still type it in below.";/* 🧹 HHDEADENDS D4 */return gfDraw();}
   if(!f.files.length){f.msg="Add a photo or a PDF first.";return gfDraw();}
   f.busy=true;f.msg="";gfDraw();
   try{
@@ -1673,12 +1673,12 @@ function secsFor(o,pids){const g=grpOfPids(pids);return g==="kids"?secsOf(o):grp
 function grpSecFix(f){const S=secsFor(occ(f.occ),f.pids);if(!S.some(s=>s.id===f.sec))f.sec=(S[0]&&S[0].id)||"";}   // a new person → their group's first section
 function rcSecs(o,r){const S=secsFor(o,r.pids);if(!S.some(s=>s.id===r.sec))r.sec=(S[0]&&S[0].id)||"";return S;}   // a receipt line's chips follow its person
 function grpTabs(){const P=people();return groups().filter(g=>g.id!=="kids"&&P.some(p=>(p.group||"other")===g.id));}
-function curGrp(){return gfGrp!=="kids"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:"kids";}
+function curGrp(){return gfGrp!=="kids"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:((!roster().length&&grpTabs()[0])?grpTabs()[0].id:"kids");}   // 🧹 HHDEADENDS D11: no kids — the first group with people
 function grpOpen(el){let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}if(!here)gfGrp="kids";}
 function grpBar(){
   const cur=curGrp(),K=groups().find(g=>g.id==="kids")||{emoji:"👧",name:"Kids"};
   const b=(id,g)=>'<button class="gf-grp'+(cur===id?" on":"")+'" onclick="gfGroup(\''+esc(id)+'\')">'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</button>';
-  return '<div class="gf-grps">'+b("kids",K)+grpTabs().map(g=>b(g.id,g)).join("")+'<button class="gf-grp add" onclick="gfNewGroup()">＋ Group</button></div>';
+  return '<div class="gf-grps">'+(roster().length?b("kids",K):'')/* 🧹 HHDEADENDS D11 */+grpTabs().map(g=>b(g.id,g)).join("")+'<button class="gf-grp add" onclick="gfNewGroup()">＋ Group</button></div>';
 }
 function grpSecLine(g){
   if(g.id==="kids")return "";
