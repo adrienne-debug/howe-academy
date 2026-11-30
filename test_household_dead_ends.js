@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5, D8, D9
+ * Rows in this branch: D2, D3, D4, D5, D8, D9, D11
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -116,6 +116,41 @@ const CHANGE = [
   "D9 Household: no Rotations chip in a household",
   "(typeof hhRotationsHTML===\"function\"&&!((typeof HA_HOUSEHOLD!==\"undefined\")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')",
   "(typeof hhRotationsHTML===\"function\"?chip('rot','🔁 Rotations'):'')"
+  ],
+  [
+  "D11",
+  "gifts.js",
+  "D11 Gifts: no ⚖️ Even tab with no kids",
+  "'<div class=\"gf-views\">'+GF_VIEWS.filter(v=>v[0]!==\"even\"||roster().length/* 🧹 HHDEADENDS D11: Even compares the kids */).map(",
+  "'<div class=\"gf-views\">'+GF_VIEWS.map("
+  ],
+  [
+  "D11",
+  "gifts.js",
+  "D11 Gifts: the People view opens on a group she has, not the empty Kids one",
+  "function curGrp(){return gfGrp!==\"kids\"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:((!roster().length&&grpTabs()[0])?grpTabs()[0].id:\"kids\");}   // 🧹 HHDEADENDS D11: no kids — the first group with people",
+  "function curGrp(){return gfGrp!==\"kids\"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:\"kids\";}"
+  ],
+  [
+  "D11",
+  "gifts.js",
+  "D11 Gifts: no 👧 Kids group button with no kids",
+  "return '<div class=\"gf-grps\">'+(roster().length?b(\"kids\",K):'')/* 🧹 HHDEADENDS D11 */+",
+  "return '<div class=\"gf-grps\">'+b(\"kids\",K)+"
+  ],
+  [
+  "D11",
+  "gifts.js",
+  "D11 Gifts Eve: the intro without per-kid counts",
+  "Then the jobs, \"+(kids().length?\"the counts per kid, \":\"\")+\"and your own list.\");   // 🧹 HHDEADENDS D11",
+  "Then the jobs, the counts per kid, and your own list.\");"
+  ],
+  [
+  "D11",
+  "gifts.js",
+  "D11 Gifts Eve: no per-kid Count check with no kids",
+  "  if(kids().length)/* 🧹 HHDEADENDS D11: a count per kid */h+='<div class=\"gf-card\" style=\"overflow-x:auto\"><div class=\"gf-ghd\"><span>🧮 Count check</span>",
+  "  h+='<div class=\"gf-card\" style=\"overflow-x:auto\"><div class=\"gf-ghd\"><span>🧮 Count check</span>"
   ]
   ];
 function strip() {
@@ -228,6 +263,13 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
     ok("D8 Family event, Holiday, Vacation and Cleaning day are still offered", /Family event/.test(s) && /Holiday/.test(s) && /Vacation/.test(s) && /Cleaning day/.test(s)); }
   console.log(" D9 — Rotations");
   ok("D9 no 🔁 Rotations chip in a household (it was there)", !/hhGo\('rot'\)/.test(hh.page("house")) && /hhGo\('rot'\)/.test(was.page("house")));
+  console.log(" D11 — Gifts");
+  await grow(hh); await grow(was);
+  { const p = hh.gview("people"), q = was.gview("people");
+    ok("D11 no ⚖️ Even tab and no 👧 Kids group button (both were there)", !/gfGo\('even'\)/.test(p) && !/gfGroup\('kids'\)/.test(p) && /gfGo\('even'\)/.test(q) && /gfGroup\('kids'\)/.test(q));
+    ok("D11 the other tabs and ＋ Group are still there", /gfGo\('eve'\)/.test(p) && /gfGo\('wrap'\)/.test(p) && /gfNewGroup\(\)/.test(p)); }
+  { const e = text(hh.gview("eve")), f = text(was.gview("eve"));
+    ok("D11 🌙 Eve: no per-kid Count check and no “counts per kid” (both were there)", !/Count check|counts per kid|each kid/.test(e) && /Count check/.test(f) && /counts per kid/.test(f) && /Then the jobs, and your own list\./.test(e)); }
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
