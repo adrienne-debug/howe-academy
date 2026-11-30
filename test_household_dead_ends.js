@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5, D8
+ * Rows in this branch: D2, D3, D4, D5, D8, D9
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -109,6 +109,13 @@ const CHANGE = [
   "D8 day sheet: no Kid off / school on with no kids",
   "      +(ROSTER.length?btn('\\u{1F637} Kid off / school on',\"onecalAdd('override','\"+iso+\"','\"+kid+\"')\",kid?(KID_COLOR[kid]||''):''):'');   // 🧹 HHDEADENDS D8: no kids — \"Which kid?\" had nobody to pick",
   "      +btn('\\u{1F637} Kid off / school on',\"onecalAdd('override','\"+iso+\"','\"+kid+\"')\",kid?(KID_COLOR[kid]||''):'');"
+  ],
+  [
+  "D9",
+  "index.html",
+  "D9 Household: no Rotations chip in a household",
+  "(typeof hhRotationsHTML===\"function\"&&!((typeof HA_HOUSEHOLD!==\"undefined\")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')",
+  "(typeof hhRotationsHTML===\"function\"?chip('rot','🔁 Rotations'):'')"
   ]
   ];
 function strip() {
@@ -219,6 +226,8 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   { const s = hh.run("onecalPick={kind:'menu',iso:'2026-12-02'}; onecalSheetPickHTML('2026-12-02','')"), w = was.run("onecalPick={kind:'menu',iso:'2026-12-02'}; onecalSheetPickHTML('2026-12-02','')");
     ok("D8 no 😷 Kid off / school on and no 🏫 Co-op date (both were there)", !/Kid off \/ school on|Co-op date/.test(s) && /Kid off \/ school on/.test(w) && /Co-op date/.test(w));
     ok("D8 Family event, Holiday, Vacation and Cleaning day are still offered", /Family event/.test(s) && /Holiday/.test(s) && /Vacation/.test(s) && /Cleaning day/.test(s)); }
+  console.log(" D9 — Rotations");
+  ok("D9 no 🔁 Rotations chip in a household (it was there)", !/hhGo\('rot'\)/.test(hh.page("house")) && /hhGo\('rot'\)/.test(was.page("house")));
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
