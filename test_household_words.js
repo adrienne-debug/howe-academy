@@ -34,7 +34,8 @@ const PAIRS = [
   [2, "index.html", "claims + cashed", "  if((typeof areaOn!==\"function\")||areaOn(\"chores\")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on\n  h+='</div></div>';\n  // 🙋 HELPERGIVE", "  h+=_boardClaimsHTML();\n  h+='</div></div>';\n  // 🙋 HELPERGIVE"],
   [3, "index.html", "hq title", "  h+='<div class=\"rules-hdr\">🏡 '+((typeof hhWords===\"function\"&&hhWords())?'':'Mom ')+'HQ</div>';   // 🏡 HHWORDS", "  h+='<div class=\"rules-hdr\">🏡 Mom HQ</div>';"],
   [3, "index.html", "screens & links", "    const _need={\"kiosk=play\":\"play\",\"kiosk=corner\":\"kids\"}[s[2]]; if(_need&&!pageOn(_need)) return;\n    if(s[2]&&(typeof hhWords===\"function\"&&hhWords())) return;   // 🏡 HHWORDS: no kid or Dad devices in a household (Dad's row printed his code) — only The whole app\n", "    const _need={\"kiosk=play\":\"play\",\"kiosk=corner\":\"kids\"}[s[2]]; if(_need&&!pageOn(_need)) return;\n"],
-  [3, "index.html", "what's new", "function wnRowHTML(){\n  if((typeof hhWords===\"function\"&&hhWords())) return \"\";   // 🏡 HHWORDS: What's New is written for homeschool families\n  const w=wnCurrent();", "function wnRowHTML(){\n  const w=wnCurrent();"]
+  [3, "index.html", "what's new", "function wnRowHTML(){\n  if((typeof hhWords===\"function\"&&hhWords())) return \"\";   // 🏡 HHWORDS: What's New is written for homeschool families\n  const w=wnCurrent();", "function wnRowHTML(){\n  const w=wnCurrent();"],
+  [4, "index.html", "kids who can ask", "  // 🙋 which kids get the ask box on their day — Mom's call\n  if(!(typeof hhWords===\"function\"&&hhWords()))   // 🏡 HHWORDS: no kids asking in a household\n  h+='<div", "  // 🙋 which kids get the ask box on their day — Mom's call\n  h+='<div"]
 ];
 // PAIRS_END
 const ROWS = new Set(PAIRS.map(p => p[0]));
@@ -151,6 +152,15 @@ function snapshot(d) {
     ok("no ✨ What's New row (HQ, and Home Base's From Adrienne card)", H.wn === "" && !/wnTap\(\)/.test(hq) && !/wnTap\(\)/.test(H["week:plan"]));
     ok("✉ Send to Adrienne stays", /msgGate\(msgCompose\)/.test(hq), (text(hq).match(/[^|]{0,30}Adrienne[^|]{0,30}/) || [""])[0]);
     ok("the demo family still has 🏡 Mom HQ, every link row and the star code line, and What's New", /🏡 Mom HQ/.test(A["week:hq"]) && /General tablet/.test(A.links) && /Dad's phone/.test(A.links) && /Star code/.test(A.links) && A.wn !== "");
+  }
+
+  if (ROWS.has(4)) {
+    console.log("row 4. Kitchen ▸ Shopping List: no 🙋 Kids who can ask");
+    const hhWas = await world(HH, {}, { dir: TMP });
+    ok("the app before showed it to a household (so this checks something)", /🙋 Kids who can ask/.test(hhWas.page("grocery")));
+    ok("a household's Shopping List: no 🙋 Kids who can ask, no “Need something from the store?” note", !/Kids who can ask|Need something from the store/.test(H["week:grocery"]) && H["week:grocery"].length > 1000);
+    ok("the demo family still has it, with a chip per kid", /🙋 Kids who can ask/.test(A["week:grocery"]) && /grKidAllow\(/.test(A["week:grocery"]));
+    ok("the Kid-friendly recipe tag is left alone", (src.match(/Kid-friendly/g) || []).length === (BEFORE["index.html"].match(/Kid-friendly/g) || []).length);
   }
 
   ok("a household: no error from any of it, and nothing written but the start-up diary and its code-version note", hh.errors().length === 0 && hh.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), [hh.errors().slice(0, 2), [...new Set(hh.db.log.map(w => w.path.split("/").slice(0, 2).join("/")))]]);

@@ -22290,6 +22290,7 @@ function renderGrocery(el){
   // 🙋 requests waiting for Mom
   const rids=grPendingIds();
   // 🙋 which kids get the ask box on their day — Mom's call
+  if(!(typeof hhWords==="function"&&hhWords()))   // 🏡 HHWORDS: no kids asking in a household
   h+='<div style="background:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;box-shadow:0 4px 20px rgba(43,122,120,0.13)">'
     +'<span style="font-size:12px;font-weight:800;color:#6b6560">🙋 Kids who can ask</span>'
     +(ROSTER_DEF||[]).map(k=>{ const on=grKidOn(k.id); return '<button onclick="grKidAllow(\''+k.id+'\')" aria-pressed="'+on+'" style="padding:5px 11px;border-radius:16px;border:2px solid '+(k.color||'#cbd5e1')+';background:'+(on?(k.color||'#3A7D44'):'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+esc(k.name)+'</button>'; }).join('')
