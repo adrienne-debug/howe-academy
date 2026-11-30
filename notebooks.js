@@ -6010,7 +6010,7 @@ ${extraStrip || ""}
   // generic Robots look is a later step). Plan: PLAN_notebook_looks_2026-11-23.md §6, §9–§12, §16 step 7.
   //  • EL_PAL is every colour this notebook prints — the sheet, the page code, the enrichment pages' theme, the "pages today"
   //    strip, the unit-page colours (UNIT_INSERT_THEMES), the Daily Grams colours (DG_THEMES), the Read and answer look
-  //    (LR3_LOOKS) — one named entry per job. Where a colour used to be typed, the code holds a token: {{el:<name>}}, written
+  //    (its tf entry) — one named entry per job. Where a colour used to be typed, the code holds a token: {{el:<name>}}, written
   //    {{EL:<name>}} where the colour was typed in capitals, and {{el:<name>@<alpha>}} for the same colour see-through
   //    (rgba). elPaint swaps every token for the look's colour as the last step of a build. Its own look = these values
   //    exactly, so its pages are today's, byte for byte.
@@ -6023,7 +6023,7 @@ ${extraStrip || ""}
   //  • Picking: notebookOptions offers EL_LOOKS on the look card → nbSetLook → notebookSettings/<kid>/notebookTheme →
   //    ctx.notebookTheme. Keys are "col-…", apart from every Pre-K look key; nothing saved, "", or a key not in EL_LOOKS =
   //    its own look. unitPageTheme paints the unit-page colours in the same look (lookPaint), so a page printed from Units
-  //    matches. No picture card (lookCard → null), so the Kids' Corner picker never offers these sets.
+  //    matches. No picture card, so the Kids' Corner picker never offers these sets.
   var EL_PAL = {
     main: {   // the navies, blues and silvers — a colour set turns these to its main colour
       dark: "#0a1628", navy: "#142038", mid: "#1c3256", silver: "#8ea5c4", silverLt: "#b8cddf", light: "#ebf0f7",
