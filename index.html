@@ -14795,6 +14795,13 @@ function hhLevelsHTML(){
   return h;
 }
 // HOUSEHOLD_GRID_END
+// HHDEADENDS_START — 🧹 the dead ends an empty household ran into (WALK_household_empty_2026-11-30.md; her "Yes, fix them" 2026-11-30
+// to "Should I have the 13 dead ends fixed for Wendy's copy, household only?"). Every fix is a gate that is true only for a household
+// (HA_HOUSEHOLD / haHome()), for an area that is off (areaOn) or for an empty roster — Howe, DeWalt and Burris (kids, nothing off)
+// see nothing new. Call sites are marked 🧹 HHDEADENDS D<n>. Nothing here reads or writes the database.
+// D4: where the ✨ AI key lives. A household has no Admin; its Settings is 🏡 Home Base ▸ ⚙️ Settings (AREAS, #541).
+function hhKeyWhere(){ return ((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)?"🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key":"Admin ▸ Settings ▸ ✨ AI key"; }
+// HHDEADENDS_END
 // HOUSEHOLD_TAKEOVER_START — the table becomes the lists (PR 3; her decision 2026-10-09: "I want the old one to move all its data and
 // all come over but everything has to work exactly the same or better"; her "lets just doit" 2026-10-09). Option B, a full move:
 // while household/meta/takeover is set, the in-memory lists every reader uses — routineCfg2 (the kids' four lists), momChoresData,
@@ -15394,7 +15401,7 @@ function hhCleanMinSet(who,val){
 }
 function hhCleanSettingsHTML(){
   const R=hhCleanRules(), t24=function(v){ return (typeof ampmTo24==="function")?ampmTo24(v):v; };
-  let h='<div class="rules-section-lbl">A cleaning day (the 🧽 button on the day banner, or Admin ▸ Calendar)</div>';
+  let h='<div class="rules-section-lbl">'+(((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)?'A cleaning day (🧽 on 🏡 Home Base, or a day on 🗓 Schedule)':'A cleaning day (the 🧽 button on the day banner, or Admin ▸ Calendar)')+'</div>';   // 🧹 HHDEADENDS D4
   [["start","Cleaning starts"],["end","Cleaning ends"],["lunchStart","Lunch starts"],["lunchEnd","Lunch ends"]].forEach(function(f){ h+='<div class="rules-row"><div class="rules-label">'+f[1]+'</div><input type="time" class="rules-time" value="'+t24(R.raw[f[0]])+'" onchange="hhCleanRuleSet(\''+f[0]+'\',this.value)"></div>'; });
   h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0">Lunch follows the school day’s lunch until you set one here. Nothing is laid during lunch.</div>';
   h+='<div class="rules-section-lbl" style="margin-top:12px">Minutes per person on a cleaning day</div>';
@@ -26652,7 +26659,7 @@ function kitCaptureHTML(){
   h+='<label style="padding:5px 11px;border-radius:999px;border:1.5px solid #86efac;background:#fff;color:#15803d;font-size:12px;font-weight:700;cursor:pointer"><input type="file" accept="image/*" multiple onchange="kitCapAddPhotos(this)" style="display:none">📸 Photos of a recipe</label>';
   h+='<button onclick="kitCapToggle(\'link\')" style="padding:5px 11px;border-radius:999px;border:1.5px solid #86efac;background:'+(kitCap.mode==='link'?'#16a34a;color:#fff':'#fff;color:#15803d')+';font-size:12px;font-weight:700;cursor:pointer">🔗 A link</button>';
   h+='</div>';
-  if(!key) h+='<div style="font-size:11px;color:#92400e;margin-top:6px">Needs a Claude key — Admin ▸ Settings ▸ ✨ AI key. Typing a recipe in by hand always works.</div>';
+  if(!key) h+='<div style="font-size:11px;color:#92400e;margin-top:6px">Needs a Claude key — '+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+'. Typing a recipe in by hand always works.</div>';   // 🧹 HHDEADENDS D4
   if(kitCap.mode==='paste') h+='<textarea id="kit-cap-text" rows="6" placeholder="Paste the whole recipe — title, ingredients, directions, anything. Claude sorts it into the boxes below for you to check." style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif"></textarea>'
     +'<button onclick="kitCapRunText()" '+(kitCap.busy?'disabled':'')+' style="margin-top:6px;padding:8px 14px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">'+(kitCap.busy?'⏳ Reading…':'Turn it into a recipe')+'</button>';
   if(kitCap.mode==='link') h+='<input id="kit-cap-url" type="url" value="'+esc(kitCap.url||"")+'" oninput="kitCap.url=this.value" placeholder="https://… the recipe page" style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'
@@ -26666,7 +26673,7 @@ const KIT_CAP_PROMPT='Turn this into one recipe record. Use ONLY what is in the 
   +'Return ONLY strict JSON, no commentary: {"name":"","ingredients":["one per line, with amounts as written"],"steps":["one step per line, in order"],"yield":"what it makes, e.g. 6 servings or 1 gallon","tags":["any of: gf, df, kid, batch, juice"],"prep":[{"when":"nb","label":"a night-before step such as thaw or soak"}]}. '
   +'Tags: gf only if clearly gluten-free, df only if clearly dairy-free, batch for make-ahead or freezer recipes, juice for juices and smoothies. prep may be empty.';
 async function kitCapAsk(content,tools,opt){
-  const key=kitCapKey(); if(!key) throw new Error("No Claude key — Admin ▸ Settings ▸ ✨ AI key.");
+  const key=kitCapKey(); if(!key) throw new Error("No Claude key — "+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+".");   // 🧹 HHDEADENDS D4
   const msgs=[{role:"user",content:content}]; let data=null;
   const ctl=(opt&&opt.timeoutMs>0&&typeof AbortController==="function")?new AbortController():null;   // KITLINKHOLD: only a caller that asks gets a clock
   const tm=ctl?setTimeout(()=>ctl.abort(),opt.timeoutMs):null;
@@ -26969,7 +26976,7 @@ function kitImpPhotosHTML(){
   let h='<div style="border-top:1px dashed #ddd6fe;margin-top:10px;padding-top:9px">';
   h+='<div style="font-size:12.5px;font-weight:800;color:#5b21b6">📸 Photos of recipe cards</div>';
   h+='<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin:2px 0 7px">Snap as many cards as you like — fronts and backs (up to '+KIT_IMP_PHOTO_MAX+' photos at a time). Claude keeps each card\'s front and back together and makes one recipe per card.</div>';
-  if(!kitCapKey()) h+='<div style="font-size:11px;color:#92400e;margin-bottom:6px">Needs a Claude key — Admin ▸ Settings ▸ ✨ AI key.</div>';
+  if(!kitCapKey()) h+='<div style="font-size:11px;color:#92400e;margin-bottom:6px">Needs a Claude key — '+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+'.</div>';   // 🧹 HHDEADENDS D4
   if(n){ h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
     kitImp.photos.forEach((p,i)=>{ h+='<div style="position:relative;text-align:center"><img src="'+p.thumb+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1.5px solid #ddd6fe;display:block"><div style="font-size:10px;font-weight:700;color:#5b21b6">'+(i+1)+'</div>'
       +(busy?'':'<button onclick="kitImpDropPhoto('+i+')" title="Remove this photo" style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;border:none;background:#475569;color:#fff;font-size:11px;line-height:20px;padding:0;cursor:pointer">✕</button>')+'</div>'; });

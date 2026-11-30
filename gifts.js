@@ -1005,7 +1005,7 @@ function rcptLoad(f,d,oid){   // Claude's answer → the form; what she already 
 function dataParts(url){const m=/^data:([^;,]+);base64,(.*)$/.exec(String(url||""));return m?{type:m[1],b64:m[2]}:null;}
 async function gfRcptRead(){
   const E=gfEdit;if(!E||E.kind!=="rcpt")return;const f=E.form,key=claudeKey(),oid=curOcc();
-  if(!key){f.msg="Reading needs the family Claude key (Admin ▸ Settings ▸ ✨ AI key). You can still type it in below.";return gfDraw();}
+  if(!key){f.msg="Reading needs the family Claude key ("+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+"). You can still type it in below.";/* 🧹 HHDEADENDS D4 */return gfDraw();}
   if(!f.files.length){f.msg="Add a photo or a PDF first.";return gfDraw();}
   f.busy=true;f.msg="";gfDraw();
   try{

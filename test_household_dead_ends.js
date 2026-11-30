@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3
+ * Rows in this branch: D2, D3, D4
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -46,6 +46,48 @@ const CHANGE = [
   "D3 Take over card: no Chores & Stars / Dad's editors when Chores & Stars is off",
   "?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!==\"function\")||areaOn(\"chores\"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' Retire",
   "?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here. Retire"
+  ],
+  [
+  "D4",
+  "index.html",
+  "D4 the block",
+  "// HHDEADENDS_START — 🧹 the dead ends an empty household ran into (WALK_household_empty_2026-11-30.md; her \"Yes, fix them\" 2026-11-30\n// to \"Should I have the 13 dead ends fixed for Wendy's copy, household only?\"). Every fix is a gate that is true only for a household\n// (HA_HOUSEHOLD / haHome()), for an area that is off (areaOn) or for an empty roster — Howe, DeWalt and Burris (kids, nothing off)\n// see nothing new. Call sites are marked 🧹 HHDEADENDS D<n>. Nothing here reads or writes the database.\n// D4: where the ✨ AI key lives. A household has no Admin; its Settings is 🏡 Home Base ▸ ⚙️ Settings (AREAS, #541).\nfunction hhKeyWhere(){ return ((typeof HA_HOUSEHOLD!==\"undefined\")&&HA_HOUSEHOLD)?\"🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key\":\"Admin ▸ Settings ▸ ✨ AI key\"; }\n// HHDEADENDS_END\n// HOUSEHOLD_TAKEOVER_START — the table becomes the lists",
+  "// HOUSEHOLD_TAKEOVER_START — the table becomes the lists"
+  ],
+  [
+  "D4",
+  "index.html",
+  "D4 New meal: where the AI key is",
+  "Needs a Claude key — '+(typeof hhKeyWhere===\"function\"?hhKeyWhere():\"Admin ▸ Settings ▸ ✨ AI key\")+'. Typing a recipe in by hand always works.</div>';   // 🧹 HHDEADENDS D4",
+  "Needs a Claude key — Admin ▸ Settings ▸ ✨ AI key. Typing a recipe in by hand always works.</div>';"
+  ],
+  [
+  "D4",
+  "index.html",
+  "D4 New meal fill-in error: where the AI key is",
+  "if(!key) throw new Error(\"No Claude key — \"+(typeof hhKeyWhere===\"function\"?hhKeyWhere():\"Admin ▸ Settings ▸ ✨ AI key\")+\".\");   // 🧹 HHDEADENDS D4",
+  "if(!key) throw new Error(\"No Claude key — Admin ▸ Settings ▸ ✨ AI key.\");"
+  ],
+  [
+  "D4",
+  "index.html",
+  "D4 Recipe import: where the AI key is",
+  "Needs a Claude key — '+(typeof hhKeyWhere===\"function\"?hhKeyWhere():\"Admin ▸ Settings ▸ ✨ AI key\")+'.</div>';   // 🧹 HHDEADENDS D4",
+  "Needs a Claude key — Admin ▸ Settings ▸ ✨ AI key.</div>';"
+  ],
+  [
+  "D4",
+  "index.html",
+  "D4 Settings ▸ Cleaning Day: a household has no day banner and no Admin",
+  "  let h='<div class=\"rules-section-lbl\">'+(((typeof HA_HOUSEHOLD!==\"undefined\")&&HA_HOUSEHOLD)?'A cleaning day (🧽 on 🏡 Home Base, or a day on 🗓 Schedule)':'A cleaning day (the 🧽 button on the day banner, or Admin ▸ Calendar)')+'</div>';   // 🧹 HHDEADENDS D4",
+  "  let h='<div class=\"rules-section-lbl\">A cleaning day (the 🧽 button on the day banner, or Admin ▸ Calendar)</div>';"
+  ],
+  [
+  "D4",
+  "gifts.js",
+  "D4 Gifts receipt reading: where the AI key is",
+  "f.msg=\"Reading needs the family Claude key (\"+(typeof hhKeyWhere===\"function\"?hhKeyWhere():\"Admin ▸ Settings ▸ ✨ AI key\")+\"). You can still type it in below.\";/* 🧹 HHDEADENDS D4 */",
+  "f.msg=\"Reading needs the family Claude key (Admin ▸ Settings ▸ ✨ AI key). You can still type it in below.\";"
   ]
   ];
 function strip() {
@@ -143,6 +185,12 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   { hh.run("householdData.meta=Object.assign({},householdData.meta,{takeover:1796000000000}); householdData.jobs={w1:" + JSON.stringify(JOB) + "};");
     const card = hh.run("hhTakeoverCardHTML(0)"); hh.run("delete householdData.meta.takeover; householdData.jobs={};");
     ok("D3 the Take over card (if ever on) names only ✎ Edit, not Chores & Stars or Dad's", /✎ Edit on My day saves here too\./.test(card) && !/Chores &amp; Stars/.test(card), card.slice(0, 300)); }
+  console.log(" D4 — where Settings is");
+  ok("D4 the AI key is at 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key", hh.run("hhKeyWhere()") === "🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key");
+  { hh.run("try{ kitEditMeal(); }catch(e){}"); const m = hh.page("meals"); hh.run("try{ kitImpToggle(); }catch(e){}"); const i = hh.page("meals");
+    ok("D4 ＋ New meal and 📥 Import say Home Base ▸ Settings, never Admin", /Needs a Claude key — 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key/.test(m) && /Needs a Claude key — 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key\./.test(i) && !/Admin ▸ Settings ▸ ✨ AI key/.test(m + i)); }
+  ok("D4 Settings ▸ 🧽 Cleaning Day: no day banner, no Admin ▸ Calendar", /A cleaning day \(🧽 on 🏡 Home Base, or a day on 🗓 Schedule\)/.test(hh.run("hhCleanSettingsHTML()")) && !/Admin ▸ Calendar/.test(hh.run("hhCleanSettingsHTML()")));
+  ok("D4 gifts.js asks the same helper for the receipt-reading note", /Reading needs the family Claude key \("\+\(typeof hhKeyWhere==="function"\?hhKeyWhere\(\):"Admin ▸ Settings ▸ ✨ AI key"\)\+"\)/.test(SRC["gifts.js"]));
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
