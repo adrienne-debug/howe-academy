@@ -15274,7 +15274,7 @@ function ckHSet(k,v){ const d=ckHDraft; if(!d||!ckOk()) return null;
   if(typeof renderAll==="function") renderAll(); return d; }
 function ckHGive(id,w){ const d=ckHDraft; if(!d||!ckOk()||!d.who[w]) return null; const j=hhJobs()[id]; if(!j||hhPlanCanDo(j).indexOf(w)<0) return null; d.give[id]=w; delete d.skip[id]; if(typeof renderAll==="function") renderAll(); return w; }
 // the hour's length, start and end now (min of day); school = the school day is on and not over
-function ckHTimes(d,iso){ const now=_lbNowMin(); let D=null; try{ D=dtDay(_todayDay,iso); }catch(e){} const school=!!D&&!(typeof schoolOffToday==="function"&&schoolOffToday())&&now<D.e;
+function ckHTimes(d,iso){ const now=_lbNowMin(); let D=null; try{ D=(typeof dtDay==="function")?dtDay(_todayDay,iso):null; }catch(e){} const school=!!D&&!(typeof schoolOffToday==="function"&&schoolOffToday())&&now<D.e;
   const mins=school?Math.max(0,Math.min(d.mins,D.e-now)):d.mins; return {start:now,end:now+mins,mins:mins,school:school,dayEnd:D?D.e:null}; }
 function ckHOwn(who,iso,rooms){ let rows=[]; try{ rows=hhCleanRows(who,iso,_todayDay)||[]; }catch(e){} return rows.filter(function(r){ return !!rooms[hhRoomOf(r.job)]; }); }
 // the plan: {own:{who:[rows]}, plan:{id:{who,mins,order}}, left:{who:min}, over:[ids that fit nobody]}
@@ -15294,7 +15294,7 @@ function ckHBuild(d,iso){
 function ckHUnfit(kids,end,iso){
   const dn=_todayDay; if(!dayStarts[dn]) dayStarts[dn]={}; const S=dayStarts[dn], keep={}; let n=0;
   kids.forEach(function(k){ keep[k]=S[k]; if(end!=null&&(!S[k]||toMin(S[k])<end)) S[k]=fromMin(end); });
-  try{ const e=dtDay(dn,iso).e, L=mlQueueLay(getActiveTasks())||[];
+  try{ const e=(typeof dtDay==="function")?dtDay(dn,iso).e:1440, L=mlQueueLay(getActiveTasks())||[];
     L.forEach(function(t){ if(!t||kids.indexOf(t.who)<0||String(t.id||"").endsWith("_c")||t._eowOverflow||t._dayDrop||/lunch/i.test(t.title||"")) return;
       if(((typeof effectiveDay==="function")?effectiveDay(t):t.day)!==dn||(typeof checked!=="undefined"&&checked&&checked[t.id])) return; const a=toMin(t.time); if(a==null) return; if(a+((t.dur|0)||20)>e) n++; }); }
   catch(x){} finally{ kids.forEach(function(k){ if(keep[k]===undefined) delete S[k]; else S[k]=keep[k]; }); }
