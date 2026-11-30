@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12
+ * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12, D13
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -158,6 +158,13 @@ const CHANGE = [
   "D12 Seasons: no Open it to the kids with no kids",
   "  if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 (\"Yes, fix them\" 2026-11-30): no kids to open it to */)h+='<div class=\"sn-kids'",
   "  if(!s.closed&&kidPageOk())h+='<div class=\"sn-kids'"
+  ],
+  [
+  "D13",
+  "index.html",
+  "D13 Home Base: no Curriculum heads-up with School off",
+  "function rmWeekHTML(iso){\n  if(typeof areaOn===\"function\"&&!areaOn(\"school\")) return \"\";   // 🧹 HHDEADENDS D13 (\"Yes, fix them\" 2026-11-30): lesson lists and books — School is off; no card, no 📅 Heads-up chip\n  const kids=",
+  "function rmWeekHTML(iso){\n  const kids="
   ]
   ];
 function strip() {
@@ -280,6 +287,10 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
   console.log(" D12 — Seasons");
   { const p = text(hh.page("seasons", "month")), q = text(was.page("seasons", "month"));
     ok("D12 no “Open it to the kids” on a season (it was there)", !/Open it to the kids|Only you see this list/.test(p) && /Open it to the kids/.test(q)); }
+  console.log(" D13 — Curriculum heads-up");
+  { const p = hh.page("plan"), q = was.page("plan");
+    ok("D13 no 📅 Curriculum heads-up card and no 📅 Heads-up jump chip (both were there)", !/Curriculum heads-up/.test(p) && !/rm-week-card/.test(p) && /Curriculum heads-up/.test(q));
+    ok("D13 rmWeekHTML is empty when School is off, whatever the roster", hh.run("rmWeekHTML(_todayStr())") === ""); }
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}

@@ -30771,6 +30771,7 @@ function rmStripHTML(kid){
 // the endOnDay setting (step 4) is on. Nothing to show → "" (kids' devices and an empty day draw nothing). The RMX
 // helpers are looked up by typeof so the ROADMAP block still stands alone (test_roadmap.js).
 function rmWeekHTML(iso){
+  if(typeof areaOn==="function"&&!areaOn("school")) return "";   // 🧹 HHDEADENDS D13 ("Yes, fix them" 2026-11-30): lesson lists and books — School is off; no card, no 📅 Heads-up chip
   const kids=(typeof ROSTER!=="undefined"&&ROSTER)?ROSTER:["lincoln","ellis","lucy","julian"];
   const auto=function(kid){ if(typeof rmxDerive!=="function") return []; try{ return (typeof rmxShown==="function"?rmxShown(kid):rmxDerive(kid)).filter(function(it){ return !it.muted&&(it.level!=="grey"||(typeof rmxCfg==="function"&&rmxCfg(kid,it.sk).endOnDay)); }); }catch(e){ return []; } };   // RMX step 4: a muted subject stays in the strip only · step 6a: her "running out" row replaces the automatic one
   let rows=[]; kids.forEach(function(kid){
