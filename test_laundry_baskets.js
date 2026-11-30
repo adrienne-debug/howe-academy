@@ -188,7 +188,9 @@ console.log("9. A chip shows the load's name without its start stamp (\"if it wa
     s5:["💦 Sheets (guest bed) · guest room · 9:05 AM","💦 Sheets (guest bed) · guest room"],   // its own " · " part before the stamp stays
     s6:["Blake's clothes · 1st","Blake's clothes · 1st"],                 // a twin's tag, no stamp: kept
     s7:["Dog stuff","Dog stuff"],                                         // no stamp: whole
-    s8:["Bath mats · 7:58","Bath mats · 7:58"]};                          // not a whole stamp: whole
+    s8:["Bath mats · 7:58","Bath mats · 7:58"],                          // not a whole stamp: whole
+    s9:["Swim bag · 9:15 AM · pool · 1st","Swim bag · 9:15 AM · pool · 1st"],   // a time with two more parts after it: not an end stamp, whole
+    s10:["Swim bag · 9:15 AM practice","Swim bag · 9:15 AM practice"]};   // a time not at the very end: whole
   const L={lW:{label:"Wool socks",stage:"washer",ts:NOW-20*60000}}; Object.keys(C).forEach((k,i)=>{ L[k]={label:C[k][0],stage:i%2?"fold":"basket",ts:NOW-H}; });
   const c=mk({loads:JSON.parse(JSON.stringify(L))}), st=strip(c.get(HB));
   Object.keys(C).forEach(k=>ok(JSON.stringify(C[k][0])+" → chip "+JSON.stringify(C[k][1]), (chipOf(st,k)||"").indexOf(">"+C[k][1]+"</button>")>0, chipOf(st,k)));
