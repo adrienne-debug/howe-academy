@@ -121,7 +121,7 @@ ok("the block reads and writes nothing (no db, no storage, no dialog)", !/db\.re
 let BEFORE = "";
 try { BEFORE = stripHome(src); } catch (e) { ok("stripHome runs (" + SLICE.length + " places)", false, String(e)); }
 const TRACE = /HHHOME|haAppName|haDay\(|haHome\(|hh-home|appName|Howe Household/;
-ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE), (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
+ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE.replace(/\/\* HHDEADENDS_CSS_START[\s\S]*?HHDEADENDS_CSS_END \*\/\n/, "")) /* HHDEADENDS (2026-11-30): its own CSS asks body.hh-home too */, (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "hhhome-"));
 const INDEX_BEFORE = path.join(TMP, "index.html");
 fs.writeFileSync(INDEX_BEFORE, BEFORE || src);
