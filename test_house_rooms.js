@@ -223,7 +223,7 @@ console.log("8. 🏠 Whole house");
   const el={}; c.get('hhView="rooms"; hhRmSel="";'); c.renderHousehold(el); const H=el.innerHTML;
   ok("the page opens on Whole house: a row per room with a bar, late count and min/wk; tap opens the room", /🏠 Whole house/.test(H)&&/hhRmGo\('kitchen'\)/.test(H)&&/\d+ late/.test(H)&&/min\/wk/.test(H));
   ok("top row: Downstairs open (its rooms), Upstairs folded, No room, Whole house, Edit rooms (Mom)", /⬇️ Downstairs ▾/.test(H)&&/⬆️ Upstairs ▸/.test(H)&&/hhRmGo\('living'\)/.test(H)&&!/hhRmGo\('boys'\)" style/.test(H.slice(0,H.indexOf("🏠 Whole house")))&&/❔ No room/.test(H)&&/🚪 Edit rooms/.test(H));
-  ok("no buttons for what is not built (By person, Cleaning…, More, Checks, Rules)", !/By person|Cleaning…|⋯ More|🔍 Checks|⚙ Rules/.test(H));
+  ok("no buttons for what is not built (By person, More, Checks, Rules) — 🧽 Cleaning… is built (step 8, test_clean_button.js): once", !/By person|⋯ More|🔍 Checks|⚙ Rules/.test(H)&&H.split("Cleaning…").length===2);
   c.hhRmFoldToggle("up",false); c.renderHousehold(el); ok("Upstairs unfolds to its rooms", /⬆️ Upstairs ▾/.test(el.innerHTML)&&/hhRmGo\('boys'\)/.test(el.innerHTML));
   c.hhRmEditToggle(); c.renderHousehold(el); const E=el.innerHTML;
   ok("🚪 Edit rooms: every room with emoji, name, group, ▲ ▼ 🗑; groups with name ▲ ▼ 🗑; + Add room / group", CODE_IDS.every(id=>E.indexOf("hhRoomSet('"+id+"','name',this.value)")>0&&E.indexOf("hhRoomRemove('"+id+"')")>0)&&/hhGroupSet\('down','name'/.test(E)&&/\+ Add room/.test(E)&&/\+ Add group/.test(E)&&/No group/.test(E));
