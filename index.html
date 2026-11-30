@@ -57185,31 +57185,6 @@ function _unitStageRowsHtml(u,roster){
   return '<div style="flex:1 1 100%;min-width:0">'+h+'</div>';  // sits inside the enroll box's flex row
 }
 // UNIT_STAGES_END
-// NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
-// PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
-// 🧮 Math Fluency Path unit — the row where the saved results will live later (the plan's slice 1) — for EVERY kid on the roster,
-// on the path or not (no kid is on it today), at any level: the grown-up picks Little (Pre-K–1st) or Big (2nd–6th+).
-//   · Grown-ups only: momHere() (Mom mode or the admin PIN) or Dad's own link — the same tap for both. A kid never sees it.
-//   · Writes NOTHING. The tap opens a new tab at once (so iPad Safari allows it), then fetches numcheck.js the first time
-//     (HA_LAZY_FILES.numcheck) and fills the tab with the page and prints. Saving the ticks is a later slice, not this one.
-//   · Every other unit, and this unit for a grown-up who isn't here, gets "" — its kid rows are byte for byte as before.
-function numCheckRowHtml(u,k,esc,btn){
-  if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
-  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
-  const b=(sz,lbl)=>'<button onclick="numCheckPrint(\''+esc(k)+'\',\''+sz+'\')" title="A page for the grown-up: say each ask out loud and tick easy, working on it or not yet. Nothing is saved." style="'+btn("#fff","#1f2937","var(--border)")+'">🖨 '+lbl+'</button>';
-  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 Five-minute number check for '+esc(cap(k))+':</span>'
-    +b("little","Little · Pre-K–1st")+b("big","Big · 2nd–6th+")+'</div>';
-}
-function numCheckPrint(kid,size){
-  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return;
-  let w=null; try{ w=window.open("","_blank"); }catch(e){}
-  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
-  try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Number check</title><p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Getting the number check ready…</p>'); }catch(e){}
-  const fill=()=>{ try{ if(typeof numCheckHtml!=="function") throw new Error("numcheck.js not ready"); w.document.open(); w.document.write(numCheckHtml(cap(kid),size==="big"?"big":"little")); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){} };
-  haLazyLoad("numcheck").then(fill).catch(()=>{ try{ w.document.body.innerHTML='<p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Could not load the number check. Check the internet connection and tap 🖨 again.</p>'; }catch(e){} });
-}
-// ⇢ numcheck.js: NUMCHECK
-// NUMCHECKBTN_END
 // NSSOURCE_START — 🧮 One source for every surface, step 1 (PLAN_number_sense_2026-11-25.md §6a, §6b row 3; her words
 // 2026-11-25: "interchangeable" "means used by mastery, unit, notebook, games etc"; Q2: one unit per area, several areas at
 // once). The foundation the later steps read. Wiring only: NOTHING calls this yet, so no page, notebook, game or sprint
@@ -57271,6 +57246,31 @@ function nsKidArea(kid,area){
 function nsCardsFor(kid,area,surface){ const K=nsKidArea(kid,area), F=NS_SURFACE_FORMS[surface]; if(!K||!F) return [];
   return K.held.filter(c=>c.forms.some(f=>F.indexOf(f)>=0)); }
 // NSSOURCE_END
+// NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
+// PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
+// 🧮 Math Fluency Path unit — the row where the saved results will live later (the plan's slice 1) — for EVERY kid on the roster,
+// on the path or not (no kid is on it today), at any level: the grown-up picks Little (Pre-K–1st) or Big (2nd–6th+).
+//   · Grown-ups only: momHere() (Mom mode or the admin PIN) or Dad's own link — the same tap for both. A kid never sees it.
+//   · Writes NOTHING. The tap opens a new tab at once (so iPad Safari allows it), then fetches numcheck.js the first time
+//     (HA_LAZY_FILES.numcheck) and fills the tab with the page and prints. Saving the ticks is a later slice, not this one.
+//   · Every other unit, and this unit for a grown-up who isn't here, gets "" — its kid rows are byte for byte as before.
+function numCheckRowHtml(u,k,esc,btn){
+  if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const b=(sz,lbl)=>'<button onclick="numCheckPrint(\''+esc(k)+'\',\''+sz+'\')" title="A page for the grown-up: say each ask out loud and tick easy, working on it or not yet. Nothing is saved." style="'+btn("#fff","#1f2937","var(--border)")+'">🖨 '+lbl+'</button>';
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 Five-minute number check for '+esc(cap(k))+':</span>'
+    +b("little","Little · Pre-K–1st")+b("big","Big · 2nd–6th+")+'</div>';
+}
+function numCheckPrint(kid,size){
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return;
+  let w=null; try{ w=window.open("","_blank"); }catch(e){}
+  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
+  try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Number check</title><p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Getting the number check ready…</p>'); }catch(e){}
+  const fill=()=>{ try{ if(typeof numCheckHtml!=="function") throw new Error("numcheck.js not ready"); w.document.open(); w.document.write(numCheckHtml(cap(kid),size==="big"?"big":"little")); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){} };
+  haLazyLoad("numcheck").then(fill).catch(()=>{ try{ w.document.body.innerHTML='<p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Could not load the number check. Check the internet connection and tap 🖨 again.</p>'; }catch(e){} });
+}
+// ⇢ numcheck.js: NUMCHECK
+// NUMCHECKBTN_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
