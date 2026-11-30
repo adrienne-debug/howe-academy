@@ -39,7 +39,7 @@ function stripIndex(s) {
   s = swap(s, "hhRoomGuessIn(j,R)", "hhGuessRoom(j)");
   s = swap(s, "margin-bottom:8px\">'+hhRoomViewNote()+'</div>'", "margin-bottom:8px\">Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.</div>'");
   s = swap(s, "color:#2B7A78\">'+hhRoomViewFloor(r[2])+'</div>'", "color:#2B7A78\">'+(r[2]===\"up\"?\"⬆️ Upstairs\":r[2]===\"down\"?\"⬇️ Downstairs\":\"—\")+'</div>'");
-  s = s.split("\n").filter(l => l.indexOf("// NFHOME") < 0 && l.indexOf("/* NFHOME */") < 0).join("\n");   // the one-line hooks of slice 7
+  s = s.split("\n").filter(l => l.indexOf("// NFHOME") < 0 && l.indexOf("/* NFHOME */") < 0 && l !== "// ⇢ house.js: NFHOME").join("\n");   // the one-line hooks of slice 7 + its test_src marker
   return s;
 }
 function stripHouse(s) {
