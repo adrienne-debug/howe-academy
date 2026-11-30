@@ -1054,7 +1054,9 @@
   // replaces only that one slot; every other slot keeps whatever the engine chose. Because the
   // rotation is derived from the week number and never from a stored pointer, overriding a week
   // cannot shift the sequence: the next week resumes exactly where it always would have.
-  function juWeekPicks(weekNum, cur, dayCount, cap, overrides, letterStart) {
+  // `fdw` (NB_FOLLOWDRILL, optional): per subject {natural, back} — the week's in-order picks decided by following the
+  // drills, and one look-back that takes a free review slot. Absent = everything below exactly as before.
+  function juWeekPicks(weekNum, cur, dayCount, cap, overrides, letterStart, fdw) {
     var lim = (cap == null) ? JU_REVIEW_CAP : cap;
     var wk = parseInt(weekNum, 10) || 1;
     var subjects = ["letters", "numbers", "shapes", "colors", "animals"];
@@ -1076,12 +1078,19 @@
         : (sub === "numbers" && cur.numbersFromFront) ? 0   // JU_NUMBERS_AHEAD: list is built from this week's first number
         : (((wk - 1) * 5) % n);
       var natural = [], naturalSet = {};
-      for (var i = 0; i < dayCount; i++) { var ni = (start + i) % n; natural.push(ni); naturalSet[ni] = 1; }
+      var fw = fdw && fdw[sub];   // NB_FOLLOWDRILL
+      if (fw) fw.natural.slice(0, dayCount).forEach(function (ni) { natural.push(ni); naturalSet[ni] = 1; });
+      else for (var i = 0; i < dayCount; i++) { var ni = (start + i) % n; natural.push(ni); naturalSet[ni] = 1; }
       // flagged items not already surfacing this week, worst-first, capped
       var flagged = [];
       for (var j = 0; j < n; j++) { if (flagSet[promptOf(j)] && !naturalSet[j]) flagged.push(j); }
       flagged.sort(function (a, b) { return (scoreMap[promptOf(b)] || 0) - (scoreMap[promptOf(a)] || 0); });
       var inject = flagged.slice(0, lim);
+      var backAt = -1;   // NB_FOLLOWDRILL: the look-back goes in a review slot only when one is free
+      if (fw && fw.back != null && !naturalSet[fw.back]) {
+        backAt = inject.indexOf(fw.back);
+        if (backAt < 0 && inject.length < lim) { backAt = inject.length; inject.push(fw.back); }
+      }
       // fold: reviews take the front slots, remaining days keep the natural order
       var picks = inject.slice();
       for (var m = 0; picks.length < dayCount && m < natural.length; m++) picks.push(natural[m]);
@@ -1093,8 +1102,14 @@
         for (var q = 0; q < n; q++) { if (promptOf(q) === want) { picks[d] = q; break; } }
       }
       out[sub] = picks.map(function (idx, d) {
-        return { idx: idx, review: !!flagSet[promptOf(idx)], picked: (ov[d] != null && ov[d] !== "") };
+        var o = { idx: idx, review: !!flagSet[promptOf(idx)], picked: (ov[d] != null && ov[d] !== "") };
+        if (fw && d === backAt && idx === fw.back && !o.picked && !o.review) { o.review = true; o.lookback = true; }   // NB_FOLLOWDRILL: ⭐ look back
+        return o;
       });
+      if (fw) {   // NB_FOLLOWDRILL: how many in-order picks really printed (the place moves by these) and whether the look-back did
+        out._fd = out._fd || {};
+        out._fd[sub] = { shown: Math.max(0, dayCount - inject.length), back: backAt >= 0 && picks[backAt] === fw.back && !(ov[backAt] != null && ov[backAt] !== "") };
+      }
       // cursor bookkeeping: the window advances by the NATURAL letters actually shown, so a
       // review-injected week doesn't silently skip the letters it displaced — they open the
       // next week's window instead.
@@ -1125,6 +1140,348 @@
     return ((s % n) + n) % n;
   }
 
+  // NB_FOLLOWDRILL_START — 🔗 Follow the drills (slice 4 of PLAN_number_sense_2026-11-25.md §6d; her words 2026-11-25: "if a
+  // number is passed off or a letter is passed off and it hadn't been in the notebook yet, then it could just be bypassed … if
+  // we haven't gotten that far in drills and we haven't done it in a while, then maybe that's a sign that we need to slow
+  // down"; her answers 2026-11-30: Q4 "Yes, one look-back", Q5 "Yes, 3 weeks", Q6 "Yes, follow drills", Q7 "Yes, within ten").
+  // The Pre-K notebook's letters, numbers and shapes, and the 1st-grade notebook's sight words:
+  //  a. Bypass: a card the drill has passed off (active on monthly / learned / graduated) that the notebook's run hasn't
+  //     reached yet is stepped over as "new". It comes back ONCE, later, in a free review slot as a ⭐ look back (letters,
+  //     numbers, sight words: the ones with a saved place, which remembers who is owed one; shapes have no saved place, so
+  //     a passed-off shape is only stepped over).
+  //  b. Slow down: no card in the deck moved up a rung in FD_STALL_DAYS, or no drill or study session touched the deck in
+  //     FD_IDLE_SCHOOL_DAYS school days. No new items: the week repeats the cards being introduced (none → the lowest rungs).
+  //     The place doesn't move, so the run carries on when the drill moves again.
+  //  c. After weeks with no notebook: the run carries on from where it stopped, stepping over what was passed off
+  //     meanwhile. Never the old 5-per-missed-week jump.
+  //  d. Number of the Day: at most FD_AHEAD past the drill front (cur.numbersFront); past that the run starts again at the front.
+  //  e. One plain line per deck: on the planner (plan.followNotes) and in the guide (fdGuideNote).
+  // ctx.followDrills = { on, decks: { <deck subject, lower case>: {hasData, stalled: "up" | "idle" | null, …} } }, built by the
+  // app (index.html NB_FOLLOWDRILL_WIRE) with followDrillsDecks below. Absent, on:false, or a deck with no drill history =
+  // that deck exactly as before, byte for byte. Mom's day-by-day picks still win slot by slot.
+  // The saved places (letterCursor / numberCursor / wordCursor) keep their old fields, so switching it off carries on from
+  // the same spot, plus fd = {was, owe, done, lb[, nx]}: the look-backs owed at the start of the week and after it, the passed-off
+  // cards already looked back at or already behind the place when following began (never owed again, however many times the
+  // run laps the deck), this week's look-back, and for numbers the next number. A reprint of the same week starts from was /
+  // done minus lb, so it prints the same pages.
+  var NB_FOLLOW_DRILLS_DEFAULT = true;   // the switch for a kid nobody has set it for (plan §6d f: "On by default once built")
+  var FD_PASSED = { monthly: 1, learned: 1, graduated: 1 };   // "passed off" (plan §6d a)
+  var FD_RANK = { daily: 0, every_other_day: 1, every_third_day: 2, weekly: 3, bi_weekly: 4, biweekly: 4, monthly: 5, learned: 6, graduated: 7 };
+  var FD_STALL_DAYS = 21, FD_IDLE_SCHOOL_DAYS = 10, FD_AHEAD = 10, FD_OWE_MAX = 30;
+  var FD_SUBJECTS = ["letters", "lowercase", "numbers", "shapes", "sight words"];
+  var FD_UNIT = { letters: ["letter", "letters"], lowercase: ["letter", "letters"], numbers: ["number", "numbers"], shapes: ["shape", "shapes"], "sight words": ["sight word", "sight words"] };
+
+  function fdIso(k) { k = String(k == null ? "" : k); if (/^\d{8}$/.test(k)) return k.slice(0, 4) + "-" + k.slice(4, 6) + "-" + k.slice(6, 8); return /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : null; }
+  function fdDayNo(iso) { var p = iso.split("-"); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  // School days strictly after `a` and strictly before `b`: Monday–Friday, minus the days isOff(iso) says are a holiday or vacation.
+  function fdSchoolDaysBetween(a, b, isOff) {
+    var n = 0, e = fdDayNo(b);
+    for (var d = fdDayNo(a) + 1; d < e && n < 400; d++) {
+      var dt = new Date(d * 864e5), w = dt.getUTCDay();
+      if (w === 0 || w === 6) continue;
+      if (typeof isOff === "function" && isOff(dt.toISOString().slice(0, 10))) continue;
+      n++;
+    }
+    return n;
+  }
+  function fdVals(v) { return Array.isArray(v) ? v : (v && typeof v === "object") ? Object.keys(v).map(function (k) { return v[k]; }) : []; }
+  function fdSubj(it) { return String((it && it.subject) || "").trim().toLowerCase(); }
+  function fdRankNow(it) { if (!it) return null; if (it.status === "introduction") return -1; if (it.status !== "active") return null; var r = FD_RANK[String(it.tier || "")]; return r == null ? null : r; }
+  // What the notebook needs to know about each deck's drill, read from the cards and the drill + study history (read only).
+  // items = the kid's Mastery cards; history = {yyyymmdd: {items: [{id, result, oldTier}]}} (the app's scHistoryFor view);
+  // opt = {asOf: "YYYY-MM-DD" (the week's first school day), isOff: iso → true on a holiday / vacation}.
+  // "Moved up a rung": a card seen in a session at one rung (being introduced = below the first rung; a graded card's oldTier)
+  // and at a higher rung the next time it is seen, or now. The move is dated to that session. Only sessions before asOf count,
+  // so the same week built twice decides the same way. → { <subject>: {hasData, lastUp, lastSession, upDays, idleSchoolDays,
+  // stalled} } for each deck in FD_SUBJECTS the kid has. hasData = at least one session touched the deck.
+  function followDrillsDecks(items, history, opt) {
+    opt = opt || {};
+    var asOf = fdIso(opt.asOf), out = {};
+    if (!asOf) return out;
+    var subjOf = {};
+    (items || []).forEach(function (it) { if (it && it.id != null) subjOf[it.id] = fdSubj(it); });
+    var obs = {}, lastSes = {}, firstSes = {};
+    Object.keys(history || {}).filter(function (k) { var d = fdIso(k); return d && d < asOf; }).sort().forEach(function (k) {
+      var iso = fdIso(k);
+      fdVals((history[k] || {}).items).forEach(function (x) {
+        if (!x || x.id == null) return;
+        var s = subjOf[x.id];
+        if (!s || FD_SUBJECTS.indexOf(s) < 0) return;
+        lastSes[s] = iso; if (!firstSes[s]) firstSes[s] = iso;
+        var r = (x.result === "shown") ? -1 : (x.oldTier != null ? FD_RANK[String(x.oldTier)] : null);
+        if (r == null) return;
+        (obs[x.id] = obs[x.id] || []).push({ d: iso, r: r });
+      });
+    });
+    FD_SUBJECTS.forEach(function (s) {
+      var deck = (items || []).filter(function (it) { return fdSubj(it) === s; });
+      if (!deck.length) return;
+      var lastUp = null;
+      deck.forEach(function (it) {
+        var o = obs[it.id] || [], now = fdRankNow(it);
+        for (var i = 0; i < o.length; i++) {
+          var nx = (i + 1 < o.length) ? o[i + 1].r : now;
+          if (nx != null && nx > o[i].r && (!lastUp || o[i].d > lastUp)) lastUp = o[i].d;
+        }
+      });
+      var has = !!lastSes[s], upRef = lastUp || firstSes[s] || null;
+      var upDays = upRef ? fdDayNo(asOf) - fdDayNo(upRef) : null;
+      var idle = has ? fdSchoolDaysBetween(lastSes[s], asOf, opt.isOff) : null;
+      out[s] = { hasData: has, lastUp: lastUp, lastSession: lastSes[s] || null, upDays: upDays, idleSchoolDays: idle,
+        stalled: !has ? null : (idle >= FD_IDLE_SCHOOL_DAYS ? "idle" : (upDays >= FD_STALL_DAYS ? "up" : null)) };
+    });
+    return out;
+  }
+
+  function fdOn(ctx) { var f = ctx && ctx.followDrills; return !!(f && f.on === true && f.decks && typeof f.decks === "object"); }
+  function fdDeck(ctx, subject) { if (!fdOn(ctx)) return null; var d = ctx.followDrills.decks[subject]; return (d && d.hasData) ? d : null; }
+  function fdCards(items, subject, lower) {
+    var m = {};
+    (items || []).forEach(function (it) { if (fdSubj(it) !== subject) return; var p = String(it.prompt || "").trim(); if (lower) p = p.toLowerCase(); if (p) m[p] = it; });
+    return m;
+  }
+  function fdPassed(it) { return !!(it && it.status === "active" && FD_PASSED[String(it.tier || "")]); }
+  function fdP(v) { return Array.isArray(v) ? v[0] : v; }
+  function fdIdx(list, p) { for (var i = 0; i < list.length; i++) if (fdP(list[i]) === p) return i; return -1; }
+  function fdArr(a) { return fdVals(a).filter(function (x) { return x != null && x !== ""; }).map(String); }
+  function fdInt(v) { var n = parseInt(v, 10); return isNaN(n) ? null : n; }
+  // The cards the drill is learning now, as list indexes: the ones being introduced (list order); none → the cards on the
+  // lowest rungs below passed off, lowest first, at most `max`.
+  function fdLearning(list, cards, max) {
+    var intro = [], low = [];
+    list.forEach(function (v, i) {
+      var it = cards[fdP(v)];
+      if (!it) return;
+      if (it.status === "introduction") intro.push(i);
+      else if (it.status === "active" && !fdPassed(it) && FD_RANK[String(it.tier || "")] != null) low.push(i);
+    });
+    if (intro.length) return intro;
+    low.sort(function (a, b) { return (FD_RANK[cards[fdP(list[a])].tier] - FD_RANK[cards[fdP(list[b])].tier]) || (a - b); });
+    return low.slice(0, Math.max(1, max || 5));
+  }
+  function fdCycle(arr, n) { var o = []; for (var i = 0; arr.length && i < n; i++) o.push(arr[i % arr.length]); return o; }
+
+  // A letters-style deck (a list walked in order with a saved {week, idx, adv} place): letters, little letters, sight words.
+  // o = {list, cards, sum, cursor, wk, dayCount, legacyStart}. → null (the deck exactly as before) or the week's plan.
+  function fdPlanCursor(o) {
+    var list = o.list || [], n = list.length;
+    if (!n || !o.sum) return null;
+    var c = o.cursor || null, cw = c ? fdInt(c.week) : null, ci = c ? fdInt(c.idx) : null, fd = (c && c.fd) || null;
+    var p = o.legacyStart, owe0 = [], done0 = null, gap = 0;
+    if (c && cw > 0 && ci != null) {
+      if (o.wk === cw) { p = ci; if (fd) { owe0 = fdArr(fd.was); done0 = fdArr(fd.done).filter(function (x) { return x !== String(fd.lb); }); } }   // the same week again: the same walk
+      else if (o.wk > cw) { var adv = fdInt(c.adv); if (adv == null || adv < 0) adv = 5; p = ci + adv; if (fd) { owe0 = fdArr(fd.owe); done0 = fdArr(fd.done); } gap = o.wk - cw - 1; }   // c: no jump per missed week
+    }
+    p = (((p || 0) % n) + n) % n;
+    if (!done0) { done0 = []; for (var d0 = 0; d0 < p; d0++) if (fdPassed(o.cards[fdP(list[d0])])) done0.push(String(fdP(list[d0]))); }   // following begins: what is behind the place was on paper already
+    var learning = fdLearning(list, o.cards, o.dayCount), slow = !!(o.sum.stalled && learning.length);
+    var natural, run = [], over = [];
+    if (slow) natural = fdCycle(learning, o.dayCount);
+    else {
+      for (var k = 0; run.length < o.dayCount && k < n * (o.dayCount + 1); k++) {
+        var i = (p + k) % n;
+        if (fdPassed(o.cards[fdP(list[i])])) over.push({ idx: i, k: k });
+        else run.push({ idx: i, k: k });
+      }
+      if (!run.length) return null;   // every card passed off: the old rotation reviews them
+      natural = fdCycle(run.map(function (r) { return r.idx; }), o.dayCount);
+    }
+    var back = null;
+    for (var b = 0; b < owe0.length && back == null; b++) { var bi = fdIdx(list, owe0[b]); if (bi >= 0 && natural.indexOf(bi) < 0) back = bi; }
+    return { kind: "cursor", natural: natural, back: back, slow: slow, stalled: o.sum.stalled, p: p, run: run, over: over, owe0: owe0, done0: done0, gap: gap, learning: learning };
+  }
+  // The week's owed / done lists: a card stepped over this week is owed one look back unless it was owed or done already
+  // (FD_OWE_MAX owed at most; past that it is simply done); the look-back that printed moves from owed to done.
+  function fdBook(pl, stepped, backP, keep) {
+    var skipped = [], owe = pl.owe0.filter(function (p) { return p !== backP && keep(p); }), done = pl.done0.slice();
+    if (backP != null && done.indexOf(backP) < 0) done.push(backP);
+    stepped.forEach(function (p) {
+      if (pl.owe0.indexOf(p) >= 0 || pl.done0.indexOf(p) >= 0 || skipped.indexOf(p) >= 0) return;
+      skipped.push(p);
+      if (owe.length < FD_OWE_MAX) owe.push(p); else if (done.indexOf(p) < 0) done.push(p);
+    });
+    return { skipped: skipped, fd: { was: pl.owe0.slice(), owe: owe, done: done, lb: backP } };
+  }
+  // After juWeekPicks: the place to save and what to say. res = picks._fd[sub] = {shown, back}.
+  function fdFinishCursor(pl, res, list, wk) {
+    var shown = res ? res.shown : 0, stepped = [], adv = 0;
+    if (!pl.slow && shown > 0) {
+      var last = pl.run[Math.min(shown, pl.run.length) - 1].k;
+      adv = last + 1;
+      pl.over.forEach(function (x) { if (x.k < last) stepped.push(String(fdP(list[x.idx]))); });
+    }
+    var backP = (res && res.back && pl.back != null) ? String(fdP(list[pl.back])) : null;
+    var b = fdBook(pl, stepped, backP, function (p) { return fdIdx(list, p) >= 0; });
+    return { cursor: { week: wk, idx: pl.p, adv: adv, fd: b.fd }, skipped: b.skipped, back: backP };
+  }
+
+  // Numbers: a run of numerals from the saved {week, from, adv} place, never past front + FD_AHEAD.
+  // o = {cur (numbersFront set), cards, sum, cursor, wk, dayCount, overrides}. → null (as before) or the week's plan.
+  function fdPlanNumbers(o) {
+    var front = o.cur && o.cur.numbersFront;
+    if (front == null || !o.sum || !(front >= 1) || front > 100) return null;
+    var cap = Math.min(100, front + FD_AHEAD);
+    var c = o.cursor || null, cw = c ? fdInt(c.week) : null, cf = c ? fdInt(c.from) : null, fd = (c && c.fd) || null;
+    var p = front, owe0 = [], done0 = null, gap = 0;
+    if (c && cw > 0 && cf != null) {
+      if (o.wk === cw) { p = cf; if (fd) { owe0 = fdArr(fd.was); done0 = fdArr(fd.done).filter(function (x) { return x !== String(fd.lb); }); } }
+      else if (o.wk > cw) {
+        var adv = fdInt(c.adv); if (adv == null || adv < 0) adv = 5;
+        p = (fd && fdInt(fd.nx) != null) ? fdInt(fd.nx) : cf + adv; if (fd) { owe0 = fdArr(fd.owe); done0 = fdArr(fd.done); } gap = o.wk - cw - 1;
+      } else return null;   // an earlier week printed again: the old walk back
+    }
+    if (!(p >= 1)) p = front;
+    var capped = p > cap; if (capped) p = front;
+    var cards = o.cards, learnVals = [];
+    if (!done0) { done0 = []; Object.keys(cards).forEach(function (k) { var v = parseInt(k, 10); if (!isNaN(v) && v < p && fdPassed(cards[k])) done0.push(String(v)); }); }   // following begins: behind the place = on paper already
+    Object.keys(cards).forEach(function (k) { var it = cards[k], v = parseInt(k, 10); if (!isNaN(v) && it.status === "introduction") learnVals.push(v); });
+    learnVals.sort(function (a, b) { return a - b; });
+    var slow = !!(o.sum.stalled && learnVals.length), run = [], over = [], hitCap = capped, nx = p;
+    if (slow) run = fdCycle(learnVals, o.dayCount).map(function (v) { return { v: v, k: -1 }; });
+    else {
+      var v = p, wrapped = false;
+      for (var k = 0; run.length < o.dayCount && k < 400; k++) {
+        if (v > cap) { v = front; wrapped = true; hitCap = true; }
+        if (fdPassed(cards[String(v)])) over.push({ v: v, k: k });
+        else run.push({ v: v, k: k });
+        v++;
+      }
+      if (!run.length) return null;
+    }
+    var list = [];
+    run.forEach(function (r) { if (list.indexOf(String(r.v)) < 0) list.push(String(r.v)); });
+    Object.keys((o.cur.flag && o.cur.flag.numbers) || {}).forEach(function (q) { if (list.indexOf(q) < 0) list.push(q); });   // missed ones, for 🔁 review
+    var back = null;
+    for (var b = 0; b < owe0.length && back == null; b++) { if (!run.some(function (r) { return String(r.v) === owe0[b]; })) { if (list.indexOf(owe0[b]) < 0) list.push(owe0[b]); back = list.indexOf(owe0[b]); } }
+    var ovN = (o.overrides && o.overrides.numbers) || {};
+    Object.keys(ovN).forEach(function (d) { var q = ovN[d]; if (q != null && q !== "" && list.indexOf(String(q)) < 0) list.push(String(q)); });   // JU_NUMPICK: Mom's pick joins the list
+    var natural = run.map(function (r) { return list.indexOf(String(r.v)); });
+    return { kind: "numbers", list: list, natural: natural, back: back, slow: slow, stalled: o.sum.stalled, p: p, run: run, over: over, owe0: owe0, done0: done0, gap: gap, cap: cap, hitCap: hitCap, front: front,
+      learning: learnVals };
+  }
+  function fdFinishNumbers(pl, res, wk) {
+    var shown = res ? res.shown : 0, stepped = [], nx = pl.p;
+    if (!pl.slow && shown > 0) {
+      var lastR = pl.run[Math.min(shown, pl.run.length) - 1];
+      nx = lastR.v + 1;
+      pl.over.forEach(function (x) { if (x.k < lastR.k) stepped.push(String(x.v)); });
+    }
+    var backP = (res && res.back && pl.back != null) ? pl.list[pl.back] : null;
+    var b = fdBook(pl, stepped, backP, function () { return true; });
+    b.fd.nx = nx;
+    return { cursor: { week: wk, from: pl.p, adv: Math.max(0, nx - pl.p), fd: b.fd }, skipped: b.skipped, back: backP };
+  }
+
+  // Shapes: no saved place, so the week rotates over the shapes not passed off (the same week arithmetic as before);
+  // under ⭐ Shapes Path the list is already this week's order, so the first ones not passed off open it.
+  function fdPlanShapes(o) {
+    var list = o.list || [];
+    if (!list.length || !o.sum) return null;
+    var learning = fdLearning(list, o.cards, o.dayCount), slow = !!(o.sum.stalled && learning.length), natural, skipped = [];
+    if (slow) natural = fdCycle(learning, o.dayCount);
+    else {
+      var keep = [];
+      list.forEach(function (v, i) { if (fdPassed(o.cards[fdP(v)])) skipped.push(String(fdP(v))); else keep.push(i); });
+      if (!keep.length || !skipped.length) return null;   // nothing passed off → as before; everything passed off → the old rotation
+      var s = o.ahead ? 0 : (((o.wk - 1) * 5) % keep.length);
+      natural = []; for (var i = 0; i < o.dayCount; i++) natural.push(keep[(s + i) % keep.length]);
+    }
+    return { kind: "shapes", natural: natural, back: null, slow: slow, stalled: o.sum.stalled, skipped: skipped, learning: learning };
+  }
+
+  // "G–K, M": prompts in list order, runs of 4+ neighbours joined with a dash (letters and numbers only — a run of shapes or
+  // words has no "in between"); a long list is cut with "and N more".
+  function fdNames(list, prompts, noDash) {
+    var idx = prompts.map(function (p) { return fdIdx(list, p); }).filter(function (i) { return i >= 0; }).sort(function (a, b) { return a - b; });
+    var parts = [], i = 0;
+    while (i < idx.length) {
+      var j = i; while (j + 1 < idx.length && idx[j + 1] === idx[j] + 1) j++;
+      if (j - i >= 3 && !noDash) parts.push(fdP(list[idx[i]]) + "–" + fdP(list[idx[j]]));
+      else for (var q = i; q <= j; q++) parts.push(String(fdP(list[idx[q]])));
+      i = j + 1;
+    }
+    return parts.length > 6 ? parts.slice(0, 4).join(", ") + " and " + (parts.length - 4) + " more" : parts.join(", ");
+  }
+  function fdNumNames(vals) {
+    var a = vals.map(function (v) { return parseInt(v, 10); }).filter(function (v) { return !isNaN(v); }).sort(function (x, y) { return x - y; });
+    return fdNames(a.map(String), a.map(String));
+  }
+  // One plain line for a deck (plan §6d e), or "".
+  function fdNote(subject, pl, fin, list) {
+    var u = FD_UNIT[subject] || ["card", "cards"], bits = [];
+    var dash = subject === "letters" || subject === "lowercase";
+    var names = function (ps) { return pl.kind === "numbers" ? fdNumNames(ps) : fdNames(list, ps, !dash); };
+    if (pl.slow) {
+      var rep = pl.kind === "numbers" ? fdNumNames(pl.learning.map(String)) : fdNames(list, pl.learning.map(function (i) { return String(fdP(list[i])); }), !dash);
+      bits.push("Slowing down: " + (pl.stalled === "idle" ? "no " + u[1] + " in the drills for " + FD_IDLE_SCHOOL_DAYS + " school days."
+        : "no " + u[0] + " has moved up in 3 weeks.") + " Repeating " + rep + " this week.");
+    }
+    var skipped = (fin && fin.skipped) || pl.skipped || [];
+    if (skipped.length) bits.push(pl.kind === "shapes" ? "Left out " + names(skipped) + ": passed off in drills." : "Skipped " + names(skipped) + ": passed off in drills.");
+    if (fin && fin.back) bits.push("One look back: " + fin.back + ".");
+    if (pl.kind === "numbers" && pl.hitCap && !pl.slow) bits.push("Staying within " + FD_AHEAD + " of the drills (up to " + pl.cap + ").");
+    if (pl.gap > 0 && !pl.slow) bits.push("After " + pl.gap + " week" + (pl.gap === 1 ? "" : "s") + " with no notebook, it carries on where it stopped.");
+    return bits.length ? cap(u[1]) + ": " + bits.join(" ") : "";
+  }
+
+  // The Pre-K week (generatePreK and juPlanPreview share it): this week's follow plans, decided before juWeekPicks.
+  // cur = the curriculum (before this week's numbers), curWk = the same with this week's numbers (juNumbersWeek).
+  // → null (the switch off, or no deck with drill data: everything as before) or {cur, fdw, plans}.
+  function fdPreKWeek(ctx, cur, curWk, wk, pickWk, dayCount, letterStart, lv) {
+    if (!fdOn(ctx)) return null;
+    lv = lv || PK_LEVEL_OFF;
+    var items = ctx.masteryItems || [], plans = {}, fdw = {}, out = curWk;
+    var lk = lv.nbLowercase ? "lowercase" : "letters";
+    var lp = fdPlanCursor({ list: curWk.letters, cards: fdCards(items, lk, !!lv.nbLowercase), sum: fdDeck(ctx, lk), cursor: ctx.letterCursor, wk: wk, dayCount: dayCount, legacyStart: letterStart });
+    if (lp) { lp.subject = lk; plans.letters = lp; fdw.letters = lp; }
+    var np = fdPlanNumbers({ cur: cur, cards: fdCards(items, "numbers"), sum: fdDeck(ctx, "numbers"), cursor: ctx.numberCursor, wk: wk, dayCount: dayCount, overrides: ctx.juPicks });
+    if (np) { np.subject = "numbers"; plans.numbers = np; fdw.numbers = np; out = Object.assign({}, out, { numbers: np.list, numbersFromFront: true }); }
+    var sp = fdPlanShapes({ list: curWk.shapes, cards: fdCards(items, "shapes"), sum: fdDeck(ctx, "shapes"), wk: pickWk, dayCount: dayCount, ahead: !!(lv.nbShapesAhead && cur.shapesLearning && cur.shapesLearning.length) });
+    if (sp) { sp.subject = "shapes"; plans.shapes = sp; fdw.shapes = sp; }
+    if (!lp && !np && !sp) return null;
+    return { cur: out, fdw: fdw, plans: plans };
+  }
+  // After juWeekPicks: {letterCursor?, numberCursor?, notes:[lines]} — a cursor only for a deck that followed the drills.
+  function fdPreKFinish(fx, picks, curWk, wk) {
+    var r = { notes: [] }, res = picks._fd || {};
+    ["letters", "numbers", "shapes"].forEach(function (sub) {
+      var pl = fx.plans[sub]; if (!pl) return;
+      var fin = null;
+      if (sub === "letters") { fin = fdFinishCursor(pl, res.letters, curWk.letters, wk); r.letterCursor = fin.cursor; }
+      if (sub === "numbers") { fin = fdFinishNumbers(pl, res.numbers, wk); r.numberCursor = fin.cursor; }
+      var line = fdNote(pl.subject, pl, fin, sub === "shapes" ? curWk.shapes : curWk[sub]);
+      if (line) r.notes.push(line);
+    });
+    return r;
+  }
+  // The guide's line: a small banner at the top of the first guide page's body. No lines → the guide untouched.
+  function fdGuideNote(html, notes) {
+    if (!notes || !notes.length) return html;
+    var at = html.indexOf('<div class="body"'), end = at >= 0 ? html.indexOf(">", at) : -1;
+    if (end < 0) return html;
+    var esc = function (v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    var note = '\n  <div class="fd-note" style="flex-shrink:0;font-size:9.5px;line-height:1.35;padding:4px 9px;border-radius:7px;background:#eef6ff;border:1px solid #c7ddf5;color:#123b5c;">' +
+      '<strong>🔗 Following the drills:</strong> ' + notes.map(esc).join(" · ") + '</div>';
+    return html.slice(0, end + 1) + note + html.slice(end + 1);
+  }
+  // For the app: does this kid's notebook have anything that follows the drills (Pre-K notebook, or the sight words)?
+  function nbFollowsDrills(kid, opt) { var g = GENERATORS[kid]; return !!(pkSpec(kid, opt || {}) || (g && g.build === generateLucy)); }
+  // For the app: this week's lines for a kid without a planner card (the sight words). [] = nothing to say.
+  function nbFollowNotes(kid, ctx) {
+    ctx = ctx || {};
+    try {
+      if (pkSpec(kid, ctx)) { var pl = pkPlanFor(kid, ctx) || (GENERATORS[kid] && GENERATORS[kid].prek && GENERATORS[kid].prek.ownPlanner ? juPlanPreview(ctx) : null); return (pl && pl.followNotes) || []; }
+      var g = GENERATORS[kid];
+      if (g && g.build === generateLucy) {
+        var dates = (ctx.weekData && ctx.weekData.dates) || {};
+        var n = ["monday", "tuesday", "wednesday", "thursday", "friday"].filter(function (d) { return dates.hasOwnProperty(d); }).length;
+        var w = luWordsWeek(ctx, n); return (w && w.followNotes) || [];
+      }
+    } catch (e) {}
+    return [];
+  }
+  // NB_FOLLOWDRILL_END
+
   // What the engine chose for a week, for the app's Julian planner UI: every item in each
   // category, which ones are flagged as struggled-with, and the resulting day-by-day slots.
   // Pure read — generating a notebook from the same ctx produces exactly these picks.
@@ -1134,8 +1491,13 @@
     var wk = parseInt(String(ctx.weekNum || "").replace(/\D/g, ""), 10) || 1;
     var dayCount = Object.keys((ctx.weekData && ctx.weekData.dates) || {}).length || 5;
     var cap = (ctx.reviewCap == null) ? JU_REVIEW_CAP : Math.max(0, Math.min(5, parseInt(ctx.reviewCap, 10) || 0));
+    var cur0 = cur;
     cur = juNumbersWeek(cur, juNumberStart(ctx.numberCursor, wk, cur.numbersFront), dayCount, ctx.juPicks);   // JU_NUMBERS_AHEAD: same list as the print, so the planner matches the pages
-    var picks = juWeekPicks(wk, cur, dayCount, cap, ctx.juPicks, juLetterStart(ctx.letterCursor, wk, cur.letters.length));
+    var lStart = juLetterStart(ctx.letterCursor, wk, cur.letters.length);
+    var fdx = fdPreKWeek(ctx, cur0, cur, wk, wk, dayCount, lStart, JU_LEVEL);   // NB_FOLLOWDRILL: the same plan generateJulian makes
+    if (fdx) cur = fdx.cur;
+    var picks = juWeekPicks(wk, cur, dayCount, cap, ctx.juPicks, lStart, fdx ? fdx.fdw : undefined);
+    if (fdx) { var _jp = juPlanShape(cur, picks, wk, dayCount, (ctx.countPic === "animal" || ctx.countPic === "picture") ? pkPlanSubs(pkCountPicLook(ctx), ctx) : ["letters", "numbers", "shapes", "colors", "animals"]); _jp.followNotes = fdPreKFinish(fdx, picks, cur, wk).notes; return _jp; }
     return juPlanShape(cur, picks, wk, dayCount, (ctx.countPic === "animal" || ctx.countPic === "picture") ? pkPlanSubs(pkCountPicLook(ctx), ctx) : ["letters", "numbers", "shapes", "colors", "animals"]);   // NB_COUNTPIC
   }
   // The planner's shape for a week's picks: every item a slot can take (🔁 flags) + the day-by-day slots. Shared by
@@ -1170,7 +1532,7 @@
       var arr = picks[sub] || [];
       var slot = arr[i];
       var idx = slot ? slot.idx : (((wk - 1) * 5 + i) % Math.max(1, listLen));
-      return { idx: idx, review: slot ? slot.review : false };
+      return { idx: idx, review: slot ? slot.review : false, look: !!(slot && slot.lookback) };   // NB_FOLLOWDRILL: ⭐ look back
     }
     var pl = p("letters", cur.letters.length);
     var pn = p("numbers", cur.numbers.length);
@@ -1183,7 +1545,8 @@
       shape: cur.shapes[ps.idx], shapeReview: ps.review,
       colorPair: cur.colors[pc.idx], colorReview: pc.review,
       animalPair: cur.animals[pa.idx], animalReview: pa.review,
-      anyReview: pl.review || pn.review || ps.review || pc.review || pa.review
+      anyReview: pl.review || pn.review || ps.review || pc.review || pa.review,
+      letterLook: pl.look, numberLook: pn.look   // NB_FOLLOWDRILL
     };
   }
 
@@ -1387,9 +1750,9 @@
     // 2026-08-18: "those should match up"). Capped at 20 = two ten-frames.
     var n = parseInt(number, 10); if (isNaN(n)) n = 1; n = Math.max(1, Math.min(n, 100));   // JU_NUMBERS_AHEAD: 21–100 show tens and ones
     // "🔁 practice again" markers on the cards for items Julian struggled with in drills
-    var letterLab = pick.letterReview ? "Practice Again 🔁" : "Letter of the Day";
+    var letterLab = pick.letterLook ? "Look Back ⭐" : pick.letterReview ? "Practice Again 🔁" : "Letter of the Day";   // NB_FOLLOWDRILL: a passed-off letter's one look back
     // Teens = "10 and some more" (K.NBT.1): one full frame + the rest — said in the card title.
-    var numberLab = (pick.numberReview ? "Practice Again 🔁 · " : "Number of the Day · ") + number + (!lv.nbTeens ? "" :
+    var numberLab = (pick.numberLook ? "Look Back ⭐ · " : pick.numberReview ? "Practice Again 🔁 · " : "Number of the Day · ") + number + (!lv.nbTeens ? "" :
       n > 20 ? ' <span style="color:var(--ju-green);">= ' + Math.floor(n / 10) + ' tens' + (n % 10 ? ' and ' + (n % 10) : '') + '</span>'   // JU_NUMBERS_AHEAD
         : n > 10 ? ' <span style="color:var(--ju-green);">= 10 and ' + (n - 10) + '</span>' : '');
     var shapeColorLab = (pick.shapeReview || pick.colorReview) ? "Shape &amp; Color 🔁" : "Shape &amp; Color";
@@ -1704,9 +2067,12 @@
     }
     var numStart = juNumberStart(ctx.numberCursor, wkInt || 1, cur.numbersFront);
     var curWk = juNumbersWeek(cur, numStart, days.length, ctx.juPicks);   // JU_NUMPICK (🚜 CBPLAN): a number Mom picks on the planner joins the list
-    var picks = juWeekPicks(pickWk, curWk, days.length, reviewCap, ctx.juPicks, letterStart);
+    var fdx = fdPreKWeek(ctx, cur, curWk, wkInt || 1, pickWk, days.length, letterStart, lv);   // NB_FOLLOWDRILL: null = the switch off / no drill data → as before
+    if (fdx) curWk = fdx.cur;
+    var picks = juWeekPicks(pickWk, curWk, days.length, reviewCap, ctx.juPicks, letterStart, fdx ? fdx.fdw : undefined);
+    var fdr = fdx ? fdPreKFinish(fdx, picks, curWk, wkInt || 1) : null;   // NB_FOLLOWDRILL: the places to save + the plain lines
     var countPic = pkCountPic(T, ctx);   // NB_COUNTPIC: what the number card counts — the page, the guide and the plan all ask this
-    if (ctx.planOnly) { var _pl = juPlanShape(curWk, picks, wkInt || 1, days.length, pkPlanSubs(T, ctx)); _pl.days = days.slice(); _pl.lowercase = !!lv.nbLowercase; return { plan: _pl }; }   // 🚜 CBPLAN: the planner reads these exact picks
+    if (ctx.planOnly) { var _pl = juPlanShape(curWk, picks, wkInt || 1, days.length, pkPlanSubs(T, ctx)); _pl.days = days.slice(); _pl.lowercase = !!lv.nbLowercase; if (fdr) _pl.followNotes = fdr.notes; return { plan: _pl }; }   // 🚜 CBPLAN: the planner reads these exact picks
     var curCover = cur;
     if (curWk.numbersFromFront) {
       var wkNums = (picks.numbers || []).map(function (s2) { return curWk.numbers[s2.idx]; }).filter(function (v, i2, a) { return a.indexOf(v) === i2; });
@@ -1740,6 +2106,7 @@
     var parent = juHtmlHead(weekNum, T.guideTitle, css, T.fonts) + "\n" +
       guide(weekNum, weekDates, curSum, ctx.teachNotes || "", pkCountPicGuide(T, countPic), picks, lv) + "\n</body>\n</html>";   // NB_COUNTPIC
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
+    if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
     // the app persists this to notebookSettings/<kid>/letterCursor after a print, so the
@@ -1749,6 +2116,11 @@
       : { week: wkInt, idx: picks._letters.start, adv: picks._letters.adv };
     // JU_NUMBERS_AHEAD: same idea for numbers — notebookSettings/<kid>/numberCursor (see juNumberStart)
     if (wkInt > 0 && picks._numbers && numStart != null) out.numberCursor = { week: wkInt, from: numStart, adv: picks._numbers.adv };
+    if (fdr && wkInt > 0) {   // NB_FOLLOWDRILL: a deck that followed the drills saves its own place (same paths, same moments)
+      if (fdr.letterCursor) out.letterCursor = lv.ownWeeks ? Object.assign(fdr.letterCursor, { from: fromWk }) : fdr.letterCursor;
+      if (fdr.numberCursor) out.numberCursor = fdr.numberCursor;
+      if (fdr.notes.length) out.followNotes = fdr.notes;
+    }
     if (T.key) out.prekTheme = T.key;   // the app saves the cursors above for a themed kid too (index.html PREKTHEME_WIRE)
     if (lnum && lnum.cursor) out.numberLadderCursor = lnum.cursor;   // NBLADNUM: the app saves it (the number ladder's cur) after a print
     return out;
@@ -7791,10 +8163,14 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var wkS = String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), wk = parseInt(wkS, 10) || 1;
     var cap = (ctx.reviewCap == null) ? JU_REVIEW_CAP : Math.max(0, Math.min(5, parseInt(ctx.reviewCap, 10) || 0));
     var start = luWordStart(ctx.wordCursor, wk, m.list.length, m.front);
-    var picks = juWeekPicks(wk, { letters: m.list, flag: { letters: m.flag }, flagScore: { letters: m.flagScore } }, dayCount, cap, null, start);
+    // NB_FOLLOWDRILL: the sight words follow the drills too (a deck with drill history and the switch on); null = as before
+    var fdp = (src === "deck") ? fdPlanCursor({ list: m.list, cards: fdCards(ctx.masteryItems, "sight words"), sum: fdDeck(ctx, "sight words"), cursor: ctx.wordCursor, wk: wk, dayCount: dayCount, legacyStart: start }) : null;
+    var picks = juWeekPicks(wk, { letters: m.list, flag: { letters: m.flag }, flagScore: { letters: m.flagScore } }, dayCount, cap, null, start, fdp ? { letters: fdp } : undefined);
     var days = (picks.letters || []).map(function (p) {
       var w = m.list[p.idx], st = m.status[w];
-      return { word: w, review: !!p.review, isNew: !p.review && (src === "dolch" || st === "introduction" || st === "parked") };
+      var d = { word: w, review: !!p.review, isNew: !p.review && (src === "dolch" || st === "introduction" || st === "parked") };
+      if (p.lookback) d.lookback = true;   // NB_FOLLOWDRILL: ⭐ look back
+      return d;
     });
     // the Spelling-deck words she is learning (new ones first, then ones she has been missing) for the My Words page
     var practice = [], seen = {};
@@ -7805,7 +8181,14 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
       learn.concat(missed).forEach(function (w) { var k = w.toLowerCase(); if (!seen[k] && practice.length < 9) { seen[k] = 1; practice.push(w); } });
     }
-    return { src: src, days: days, practice: practice, cursor: { week: wk, idx: picks._letters.start, adv: picks._letters.adv } };
+    var res = { src: src, days: days, practice: practice, cursor: { week: wk, idx: picks._letters.start, adv: picks._letters.adv } };
+    if (fdp) {   // NB_FOLLOWDRILL: its own place to save, and the plain line
+      var fin = fdFinishCursor(fdp, (picks._fd || {}).letters, m.list, wk);
+      res.cursor = fin.cursor;
+      var line = fdNote("sight words", fdp, fin, m.list);
+      res.followNotes = line ? [line] : [];
+    }
+    return res;
   }
   // The daily page's apps column when the words print: the same pills, compact, then the Sight Word card at the bottom.
   // The trace is two copies on one line for a short word and one copy for a long one (a 10-letter word fits the column).
@@ -7820,7 +8203,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '        <div class="slabel">Today\'s apps and work — check off as you go</div>\n' +
       '        <div class="lw-chips">' + chips + '</div>\n' +
       '        <div class="lw-word">\n' +
-      '          <div class="lw-head"><span class="slabel">🔤 Sight word of the day</span>' + (w.review ? '<span class="lw-rev">🔁 practice again</span>' : '') + '</div>\n' +
+      '          <div class="lw-head"><span class="slabel">🔤 Sight word of the day</span>' + (w.lookback ? '<span class="lw-rev">⭐ look back</span>' : w.review ? '<span class="lw-rev">🔁 practice again</span>' : '') + '</div>\n' +
       '          <div class="lw-big">' + esc(word) + '</div>\n' +
       '          ' + tr + '\n' +
       '          <div class="lw-write"><span>Write it:</span><span class="lw-line"></span></div>\n' +
@@ -8495,6 +8878,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var companion = luPageTeachingCompanion(wn, weekDates, days, tasks, blends, subtraction, ctx.teachNotes || "", words, math);   // LU_MATH
     if (lread) companion += "\n" + lrCompanion(wn, weekDates, lread);   // NBLADREAD: the answers + why lines, on a Companion page of their own
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
+    if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };
     // LU_LOOKA_START — the look's colours go in last (nothing saved, or a key this notebook doesn't offer = its own look)
@@ -8502,6 +8886,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     out.student = luPaint(out.student, luP); out.parent = luPaint(out.parent, luP);
     // LU_LOOKA_END
     if (words) out.wordCursor = words.cursor;   // LU_WORDS: the app saves it (notebookSettings/<kid>/wordCursor) so next week continues
+    if (words && words.followNotes && words.followNotes.length) out.followNotes = words.followNotes;   // NB_FOLLOWDRILL
     if (lread && lread.cursor) out.readingCursor = lread.cursor;   // NBLADREAD: the app saves it (…/ladders/reading/cur) after a print
     if (lnum && lnum.cursor) out.numberLadderCursor = lnum.cursor;   // NBLADNUM: the app saves it (the number ladder's cur) after a print
     return out;
@@ -8994,6 +9379,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // 🚜 CBPLAN: any Pre-K notebook's planner (opt/ctx = the kid's notebookTheme / nbLevel, so a themed kid has one too)
     hasPlan: pkHasPlan,
     planFor: pkPlanFor,
+    followDrillsDecks: followDrillsDecks, followDrillsDefault: NB_FOLLOW_DRILLS_DEFAULT, followsDrills: nbFollowsDrills, followNotes: nbFollowNotes,   // NB_FOLLOWDRILL
     countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid's number card counts (Notebook tab look card)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
@@ -9010,6 +9396,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     unitClosingPages: ukClosingPages,   // UNITKEEP
 
     // exposed for testing
-    _internal: { generateGeneric: generateGeneric, spellNbPages: spellNbPages, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
+    _internal: { fd: { decks: followDrillsDecks, schoolDays: fdSchoolDaysBetween, planCursor: fdPlanCursor, planNumbers: fdPlanNumbers, planShapes: fdPlanShapes, STALL_DAYS: FD_STALL_DAYS, IDLE_SCHOOL_DAYS: FD_IDLE_SCHOOL_DAYS, AHEAD: FD_AHEAD },   // NB_FOLLOWDRILL
+      generateGeneric: generateGeneric, spellNbPages: spellNbPages, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
   };
 })();
