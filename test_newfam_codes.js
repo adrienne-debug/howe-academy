@@ -50,8 +50,8 @@ function revert(t) {
     [/function dadPinOk\(v\)\{ v=_pinStr\(v\); const r=[^\n]*/, "function dadPinOk(v){ v=_pinStr(v); return !!v&&((!!DAD_PIN&&v===_pinStr(DAD_PIN))||_adminPinOk(v)); }"],
     [/ if\(typeof nfAfterOpen==="function"\) nfAfterOpen\("mom"\); \}   \/\/ NFCODE[^\n]*/, " }"],
     [/\n[^\n]*nfAfterOpen\("dad"\);   \/\/ NFCODE[^\n]*/, ""],
-    [/\n[^\n]*_nfPinDb=!!s\.val\(\); \}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
-    [/\n[^\n]*_nfDadDb=!\(v===null\|\|v===undefined\); \}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
+    [/\n[^\n]*try\{ _nfPinDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
+    [/\n[^\n]*try\{ _nfDadDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&val===_pinStr\(APP_PIN_BUILTIN\)\)[^\n]*/, ""],
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&val===_pinStr\(DAD_PIN_BUILTIN\)\)[^\n]*/, ""],
     [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:APP_PIN\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+APP_PIN+'</div></div>';"],
@@ -375,6 +375,48 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
     const L2 = await family(INDEX, RIDGE, { settings: { adminPin: BUILT.dad } });
     const x = tryDoor(L2.A, DOORS.find(d => d.mode === "dad"), BUILT.dad, { dadLink: true });
     ok("J3.2 admin code = the built-in Dad code's digits: Star controls open on his link, no card", x.opened && !x.dad && !x.mom);
+  }
+
+  // K. a family that once SAVED the built-in digits as "its own" (her "Yes, add both" 2026-11-30): it counts as never set —
+  // the same card as a new family; nothing changes at any door until she saves; a real own code and Howe: never asked.
+  {
+    const SB = { settings: { pin: BUILT.mom, dadPin: BUILT.dad } };
+    const Kf = await family(INDEX, RIDGE, SB), Ko = await family(beforePath, RIDGE, SB);
+    ok("K1 a saved copy of the built-in counts as never set, for both codes", Kf.A.run('_nfPinDb===false&&_nfDadDb===false&&nfStarter("mom")&&nfStarter("dad")'));
+    const opensSame = [];
+    DOORS.forEach(d => [[BUILT.mom, false], [BUILT.dad, true], [WRONG, false]].forEach(([v, link]) => { const x = tryDoor(Kf.A, d, v, { dadLink: link }), y = tryDoor(Ko.A, d, v, { dadLink: link }); if (x.opened !== y.opened) opensSame.push(d.n); }));
+    ok("K2 every door opens exactly what it opened before (the built-ins still work until she saves)", opensSame.length === 0, opensSame.slice(0, 3).join(" | "));
+    DOORS.filter(d => d.mode === "mom").forEach(d => { const x = tryDoor(Kf.A, d, BUILT.mom); ok("K3 " + d.n + ": the built-in opens Mom mode and the card asks for her own", x.opened && x.mom); });
+    DOORS.filter(d => d.mode === "check" || d.mode === "kitchen").forEach(d => { const x = tryDoor(Kf.A, d, d.dad && d.dadOnly ? BUILT.dad : BUILT.mom, { dadLink: !!d.dadOnly }); ok("K4 " + d.n + ": opens, asks nothing", x.opened && !x.mom && !x.dad); });
+    tryDoor(Kf.A, DOORS[0], BUILT.mom);
+    let m = Kf.db.log.length; Kf.A.run("nfAskClose()");
+    ok("K5 Not now writes nothing", writesOf(Kf, m).length === 0 && Kf.db.get("settings/pin") === BUILT.mom);
+    tryDoor(Kf.A, DOORS[0], BUILT.mom); m = Kf.db.log.length; typeCard(Kf.A, "mom", NEW_MOM, NEW_MOM);
+    ok("K6 Save: one write, set settings/pin — her new PIN replaces the saved built-in", writesOf(Kf, m).join() === "set settings/pin" && Kf.db.get("settings/pin") === NEW_MOM, writesOf(Kf, m).join(" | "));
+    await Kf.flush();
+    ok("K7 … then the built-in opens nothing at the Mom doors and her PIN does", DOORS.filter(d => !d.dadOnly).every(d => !tryDoor(Kf.A, d, BUILT.mom).opened && tryDoor(Kf.A, d, NEW_MOM).opened));
+    const star = DOORS.find(d => d.mode === "dad");
+    let x = tryDoor(Kf.A, star, BUILT.dad, { dadLink: true });
+    ok("K8 Dad's link: the saved built-in Dad code opens Star controls and the card asks for his own", x.opened && x.dad);
+    m = Kf.db.log.length; typeCard(Kf.A, "dad", NEW_DAD, NEW_DAD);
+    ok("K9 Save: one write, set settings/dadPin, his new code", writesOf(Kf, m).join() === "set settings/dadPin" && Kf.db.get("settings/dadPin") === NEW_DAD);
+    // a real own code: still never asked; Dad's turned off: still saved
+    const R = await family(INDEX, RIDGE, { settings: { pin: OWN_MOM, dadPin: "" } });
+    ok("K10 a real own PIN is still \"its own\"; Dad's \"\" is still turned off, not never set", R.A.run('_nfPinDb===true&&_nfDadDb===true'));
+    ok("K11 … and the built-ins ask nothing there", DOORS.every(d => { const y = tryDoor(R.A, d, d.dadOnly ? BUILT.dad : BUILT.mom, { dadLink: !!d.dadOnly }); return !y.mom && !y.dad; }));
+  }
+  // K12. Howe whose saved codes happen to equal the built-ins: every door, every write = the app before's; never a card
+  {
+    const SB = { settings: { pin: BUILT.mom, dadPin: BUILT.dad } };
+    const I = await family(INDEX, undefined, SB), IO = await family(beforePath, undefined, SB);
+    const diff = [];
+    DOORS.forEach(d => [BUILT.mom, BUILT.dad, WRONG].forEach(v => [false, true].forEach(link => {
+      const m1 = I.db.log.length, m2 = IO.db.log.length, x = tryDoor(I.A, d, v, { dadLink: link }), y = tryDoor(IO.A, d, v, { dadLink: link });
+      if (x.opened !== y.opened || x.card !== "" || writesOf(I, m1).join() !== writesOf(IO, m2).join()) diff.push(d.n + "/" + link);
+    })));
+    ok("K12 Howe with the built-ins saved as its codes: every door × 3 codes × on / off Dad's link = the app before's; no card", diff.length === 0, diff.slice(0, 3).join(" | "));
+    const p = pages(I.A), q = pages(IO.A);
+    ok("K13 … and its 5 screens are byte for byte the app before's", Object.keys(p).every(k => p[k] === q[k] && p[k].length > 0));
   }
 
   if (!process.env.NFCODE_BEFORE_SRC) { try { fs.unlinkSync(beforePath); } catch (e) {} }

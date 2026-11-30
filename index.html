@@ -5320,7 +5320,7 @@ function initFb() {
     });
     db.ref("settings/pages").on("value",s=>{ pagesApply(s.val(),true); });   // 🧩 per-family top-tab switches
     db.ref("settings/pin").on("value",s=>{
-      try{ _nfPinDb=!!s.val(); }catch(e){}   // NFCODE: the answer — a PIN of its own saved, or never set
+      try{ _nfPinDb=!!s.val()&&_pinStr(s.val())!==_pinStr(APP_PIN_BUILTIN); }catch(e){}   // NFCODE: the answer — a PIN of its own saved, or never set; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
       if(s.val()){ APP_PIN=s.val(); HA_LS.setItem("ha_app_pin",s.val()); }
     });
     db.ref("settings/adminPin").on("value",s=>{   // 🔑 admin code — null clears it (so it can be turned off)
@@ -5329,7 +5329,7 @@ function initFb() {
     });
     db.ref("settings/dadPin").on("value",s=>{
       const v=s.val();
-      try{ _nfDadDb=!(v===null||v===undefined); }catch(e){}   // NFCODE: "" (turned off on purpose) counts as saved
+      try{ _nfDadDb=!(v===null||v===undefined)&&_pinStr(v)!==_pinStr(DAD_PIN_BUILTIN); }catch(e){}   // NFCODE: "" (turned off on purpose) counts as saved; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
       if(v===null||v===undefined) return;   // never set → keep the code default
       DAD_PIN=v;                             // "" here means she turned it OFF on purpose
       try{HA_LS.setItem("ha_dad_pin",DAD_PIN);}catch(e){}
