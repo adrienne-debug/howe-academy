@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4
+ * Rows in this branch: D2, D3, D4, D5
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -88,6 +88,13 @@ const CHANGE = [
   "D4 Gifts receipt reading: where the AI key is",
   "f.msg=\"Reading needs the family Claude key (\"+(typeof hhKeyWhere===\"function\"?hhKeyWhere():\"Admin ▸ Settings ▸ ✨ AI key\")+\"). You can still type it in below.\";/* 🧹 HHDEADENDS D4 */",
   "f.msg=\"Reading needs the family Claude key (Admin ▸ Settings ▸ ✨ AI key). You can still type it in below.\";"
+  ],
+  [
+  "D5",
+  "index.html",
+  "D5 CSS block: no ⚙ Admin button in a household",
+  "/* MDSMOOTH_CSS_END */\n/* HHDEADENDS_CSS_START — 🧹 household only (body.hh-home = haHome(); her \"Yes, fix them\" 2026-11-30): D5 no round ⚙ Admin button —\n   its panel is school tools (Print by kid, Upload Curriculum). */\nbody.hh-home #admin-btn{display:none!important}\n/* HHDEADENDS_CSS_END */\n",
+  "/* MDSMOOTH_CSS_END */\n"
   ]
   ];
 function strip() {
@@ -191,6 +198,9 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
     ok("D4 ＋ New meal and 📥 Import say Home Base ▸ Settings, never Admin", /Needs a Claude key — 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key/.test(m) && /Needs a Claude key — 🏡 Home Base ▸ ⚙️ Settings ▸ ✨ AI key\./.test(i) && !/Admin ▸ Settings ▸ ✨ AI key/.test(m + i)); }
   ok("D4 Settings ▸ 🧽 Cleaning Day: no day banner, no Admin ▸ Calendar", /A cleaning day \(🧽 on 🏡 Home Base, or a day on 🗓 Schedule\)/.test(hh.run("hhCleanSettingsHTML()")) && !/Admin ▸ Calendar/.test(hh.run("hhCleanSettingsHTML()")));
   ok("D4 gifts.js asks the same helper for the receipt-reading note", /Reading needs the family Claude key \("\+\(typeof hhKeyWhere==="function"\?hhKeyWhere\(\):"Admin ▸ Settings ▸ ✨ AI key"\)\+"\)/.test(SRC["gifts.js"]));
+  console.log(" D5 — the round ⚙ button");
+  ok("D5 a household page (body.hh-home) hides #admin-btn", /body\.hh-home #admin-btn\{display:none!important\}/.test(SRC["index.html"]) && /HHDEADENDS_CSS_START[\s\S]*body\.hh-home #admin-btn[\s\S]*HHDEADENDS_CSS_END/.test(SRC["index.html"]));
+  ok("D5 the rule is the only new one aimed at #admin-btn, and only under body.hh-home", (SRC["index.html"].match(/[^\n]*#admin-btn\{display:none[^\n]*/g) || []).filter(l => /HHDEADENDS|hh-home/.test(l)).every(l => /body\.hh-home #admin-btn/.test(l)));
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
