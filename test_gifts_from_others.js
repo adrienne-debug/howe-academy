@@ -179,7 +179,7 @@ console.log("\n# 1 · Who's buying it? on the present");
   reset(BASE()); W.renderGifts(root, "<nav/>"); W.gfEditItem("a"); let h = root.innerHTML;
   ok("sheet: 🎁 Who's buying it? with 🏠 Us picked", /🎁 Who\\'s buying it\?|🎁 Who's buying it\?/.test(h) && /class="gf-pick on" onclick="gfFromPick\(&quot;&quot;\)">🏠 Us/.test(h), h.match(/Who[^<]*buying[\s\S]{0,300}/));
   ok("…her people to pick (Gma Rose, Uncle Pat) — never a kid, never Dad", /gfFromPick\(&quot;p-gma&quot;\)/.test(h) && /gfFromPick\(&quot;p-pat&quot;\)/.test(h) && !/gfFromPick\(&quot;p-sam&quot;\)/.test(h) && !/gfFromPick\(&quot;k_/.test(h));
-  ok("…a box to type someone new", /Someone not on your list\? Type their name/.test(h));
+  ok("…a box to type someone new", /Someone else buying it, not on your list yet\? Type their name/.test(h));
   ok("…the status picker is there while it's Us", /gfSetDraw\('status','wrapped'\)/.test(h));
   W.gfFromPick("p-gma"); h = root.innerHTML;
   ok("pick Gma Rose: the status picker gives way to the two ticks", !/gfSetDraw\('status'/.test(h) && /gfFromFormTick\('told'\)/.test(h) && /gfFromFormTick\('got'\)/.test(h) && /Gma Rose is buying it/.test(h));

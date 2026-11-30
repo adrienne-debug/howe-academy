@@ -65,7 +65,7 @@ console.log("Monday night: Mom sends an unfinished chore to the next morning");
 console.log("Tuesday morning: it sits on the Morning list and holds the schedule");
 { const c=mk({today:"tuesday",am:sent(),cur:brushed("tuesday")});
   ok("every morning step is done, but the list is not complete while the carried one is open", c.mStepDoneOn("lucy","tuesday",0)===true&&c.morningComplete("lucy","tuesday")===false&&c.amBlocks("lucy","tuesday")===true);
-  ok("the schedule gate asks morningComplete", /return morningComplete\(kidFilter, viewDay\);/.test(slice("isScheduleUnlocked"))&&/SL_KIDS\.every\(k => morningComplete\(k, viewDay\)\)/.test(slice("isScheduleUnlocked")));
+  ok("the schedule gate asks morningComplete", /const _mc=\(typeof nlMorn==="function"\)\?nlMorn:morningComplete;/.test(slice("isScheduleUnlocked"))&&/return _mc\(kidFilter, viewDay\);/.test(slice("isScheduleUnlocked"))&&/SL_KIDS\.every\(k => _mc\(k, viewDay\)\)/.test(slice("isScheduleUnlocked"))&&/return nlHas\(k,d\)\?morningComplete\(k,d\):/.test(slice("nlMorn")));   // NOLISTS 2026-11-29: via nlMorn — a kid with a Morning list still asks morningComplete
   const h=c.mrIndividualHTML("lucy");
   ok("the kid sees it first: 'Left over — finish these first', the chore, where it came from, its stars, 1/2", /Left over — finish these first/.test(h)&&/Wipe table/.test(h)&&/from Mon · Chores/.test(h)&&/\+15 ⭐/.test(h)&&/1\/2/.test(h)&&h.indexOf("Left over")<h.indexOf("Brush Teeth")&&/amToggle\('lucy','2026-11-16_cstep0'\)/.test(h)&&/Finish all to unlock your schedule/.test(h), h.slice(0,300));
   ok("Monday's morning is not held after the fact, and another kid is not held", c.amBlocks("lucy","monday")===false&&c.amBlocks("ellis","tuesday")===false);

@@ -71,6 +71,10 @@ const CHANGES=[
   // 📅 BWNOWEEK (break week slice 1, 2026-11-24): Kids' Corner asks the same one rule now; stripped back to KC_BREAK's own line (test_kc_break_cards.js pins that)
   ["kc","    if(typeof scheduleBreakToday===\"function\"&&scheduleBreakToday()) return [];   // 🏖 KC_BREAK (her report 2026-11-24:",
    "    if(typeof schoolOffToday===\"function\"&&schoolOffToday()) return [];   // 🏖 KC_BREAK → 📅 BWNOWEEK: asks schoolOffToday() (a break day, or a week the board doesn't hold) (her report 2026-11-24:"],
+  // 🏡 HOUSECHIP (Household step 7 slice 3, 2026-11-25): 🏡 My day's clock chip asks hmixPlaced with the cards her schedule draws — none
+  // on a day schoolOffToday() says (mpSchAgendaHTML → brkTodayAgendaHTML → momAgendaHtml([])); stripped back to the schedule's cards before BRKTODAY
+  ["chip","  const L=hhHouseToday(), P=hmixPlaced(dn,mpSchTasks(\"mom\",dn),L), C={};",
+   "  const L=hhHouseToday(), P=hmixPlaced(dn,schoolOffToday()?[]:mpSchTasks(\"mom\",dn),L), C={};"],
 ];
 function strip(src){
   for(let i=CHANGES.length-1;i>=0;i--){ const [,o,n]=CHANGES[i]; if(count(src,n)!==1) throw new Error("change "+i+" ("+CHANGES[i][0]+") not found once"); src=src.split(n).join(o); }
@@ -195,8 +199,10 @@ async function runWriter(W,expr){ const m=W.db.log.length; const v=W.R(expr); aw
   ok("after: the line is the only thing on All / a kid's view (no 'Nothing scheduled' under it)",nT.all.indexOf("Nothing scheduled")<0&&count(nT.all,"No school today")===1&&nT.mpBody.indexOf(LINE("Fall Break"))>0);
   ok("before: Dad's ▸ All drew the same stale agenda; after: exactly what Mom's All gets (the line, no cards)",cnt(oT.dadAll)===cnt(oT.all)&&cnt(nT.dadAll)===0&&nT.dadAll.indexOf(LINE("Fall Break"))>0&&count(nT.dadAll,"No school today")===1);
   ok("before: the helper's list had last Tuesday's cards; after: none",oT.help.length>0&&nT.help.length===0,[oT.help,nT.help]);
-  ok("the Week grid is a week view — not blanked, the same as before",nT.week===oT.week&&cnt(nT.week)===0&&/Week 1/.test(nT.week)&&(nT.week.match(/title="/g)||[]).length>=18,[nT.week.length,oT.week.length]);
-  ok("the Week grid says \"This week · Week 1\" and day names only (no dates) — REPORTED",/>This week<\/div><div[^>]*>Week 1</.test(nT.week)&&!/Nov|11\/1/.test(nT.week.replace(/title="[^"]*"/g,"")));
+  // 📅 BWLABEL (break week slice 3, 2026-11-25): what was REPORTED here — "This week · Week 1" over last week's cards — is fixed;
+  // the Week grid of a week with no school is the line and one tap to last school week (test_break_week_3.js proves it)
+  ok("the Week grid of a week with no school (slice 3): the line naming the break, one tap to last school week, no card",cnt(nT.week)===0&&nT.week.indexOf("No school this week \u2014 Fall Break, Nov 16\u201320")>=0&&nT.week.indexOf("Last school week (Week 1")>=0&&!/>This week<\/div><div[^>]*>Week 1</.test(nT.week),nT.week.replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,300));
+  ok("…the same in both worlds (BRKTODAY doesn't touch the Week grid)",nT.week===oT.week,[nT.week.length,oT.week.length]);
   console.log("3 · the board and the Today's-card tile — break Tuesday");
   ok("before: the 📅 pill counted last Tuesday's cards (e.g. 6/6) and its pop-up listed them",oT.boardPills.slice(0,3).every(p=>/^📅 [1-9]\d*\/[1-9]/.test(p))&&SCHOOL_KIDS.every(k=>/✅|○/.test(oT[k].pop)&&oT[k].pop.indexOf("nothing due today")<0),oT.boardPills);
   ok("after: the pill shows what a day with no school cards shows (0/0), the pop-up \"nothing due today\"",nT.boardPills.every(p=>p==="📅 0/0")&&KIDS.every(k=>nT[k].board.total===0&&nT[k].pop.indexOf("nothing due today")>0),nT.boardPills);
