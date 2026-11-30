@@ -599,7 +599,7 @@ function hpEngineSet(on){
 // Cleaning level (hhLevelCurFor), the rotation order and cycles (SL_KIDS, SL_SLOTS, config/rotationPeriod) and the switch-on date.
 const HP_MON="2026-11-16", HP_SAT="2026-11-21";   // hhBudget only asks which day of the week: any Monday, any Saturday
 function hpPeople(){ const P={}; hpWho().forEach(function(w){ P[w]={school:hhBudget(w,HP_MON),weekend:hhBudget(w,HP_SAT),level:hhLevelCurFor(w),fit:hpFitOf(w)}; }); return P; }
-function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT}; }
+function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
 // Today and the next 4 weeks (§4.3: "for the next 4 weeks the names respect the limits"), worked out when drawn and kept until the
 // table, a limit, a level, a cycle or the date changes.
 let _hpMemo=null;
@@ -692,6 +692,7 @@ function hpPersonHTML(){
   if(d0){ const mine=(d0.list[who]||[]).filter(function(id){ return d0.plan[id].house; }), mv=hpMovedOff(d0,who);
     h+='<div style="'+HP_HEAD+'">🔭 House chores the plan WOULD give today — preview</div><div style="display:flex;gap:8px;align-items:center;padding:2px 12px 4px;font-size:11px;color:var(--muted)">'+hpBar(d0.used[who],d0.limit[who])+'<span>'+d0.used[who]+' / '+d0.limit[who]+' min</span></div>';
     h+=mine.length?mine.map(function(id){ const x=d0.plan[id], j=J[id]||{}; return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,today)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
+    h+=(typeof hpCovHTML==="function")?hpCovHTML(who,d0.covered||[]):'';   // COVERED (slice F): the preview's own (days from the plan's start date)
     if(mv.length) h+='<div style="'+HP_HEAD+'">Moved off them today</div>'+mv.map(function(m){ const j=J[m.id]||{}; return hpRow(m.id,j.emoji,j.label,_hhChip(hpMovedTxt(m)+(m.to==="grab"?' · '+hgX2For(m.id,m.can,'for ','no kid can'):''),m.to==="grab"?'#fef3c7':'#e0f2fe',m.to==="grab"?'#92400e':'#075985')); }).join('');
   }
   h+='<div style="height:6px"></div></div>';
@@ -708,6 +709,13 @@ function hpPersonHTML(){
   h+='<div style="font-size:14px;font-weight:800;margin:4px 2px 6px">📈 Habits</div>'+hhHabitsHTML(who);
   return h;
 }
+// COVEREDSEEN_START — slice F (missed-chores design §1.3: "Tuesday's is covered: not on her list; your pages say 'done Mon'"): on 👤 By person,
+// Today (the plan on: hdCovered, worked out from the stored day's rules) and the preview's "WOULD give today" (the engine's own covered list),
+// each chore whose turn today is skipped because it was done within its window before its day. Mom's page only; kids see nothing (the row is
+// simply not on their list). A view: nothing written.
+function hpCovHTML(who,list){ const J=hhJobs(), L=(list||[]).filter(function(c){ return c&&c.turn===who&&J[c.id]; }); if(!L.length) return '';
+  return '<div style="'+HP_HEAD+'">Done ahead of its day · skipped today ('+L.length+')</div>'+L.map(function(c){ const j=J[c.id]; return hpRow(c.id,j.emoji,j.label,_hhChip('done '+hpDay(c.done),'#dcfce7','#166534')+_hhChip('not on a list today','#f3f4f6','#6b7280')); }).join(''); }
+// COVEREDSEEN_END
 // HOUSEPERSON_END
 // HOUSEPREVIEW_START — the room pages with the preview on (DESIGN §3.2 "future days are the plan"; §4.3 "for the next 4 weeks the
 // names respect the limits"): the grid's next 28 days, one square per chore = who the plan WOULD give it to (dashed, in their colour;
@@ -1059,7 +1067,7 @@ function hwLaundryCardHTML(){ try{ if(hwFilter().k!=="laundry") return hwCardHTM
 // dropped = the ○ marks only — never a daily chore's un-ticked days). A VIEW: the filter and "show all" are plain variables; nothing
 // here writes, on a draw or on any tap.
 let hoKey="", hoF=null, hoAll=false;
-const HO_WK=56, HO_DAYS=28, HO_FOLD=8, HO_MARK={on:["●","#16a34a"],late:["◐","#d97706"],drop:["○","#64748b"],skip:["–","#cbd5e1"]};
+const HO_WK=56, HO_DAYS=28, HO_FOLD=8, HO_MARK={on:["●","#16a34a"],late:["◐","#d97706"],drop:["○","#64748b"],skip:["–","#cbd5e1"],nobody:["◌","#b45309"]};   // ◌ HORECSTORED (slice G): fit nobody
 // The page's own setting (the Schedule card's homes, without 🧺 Laundry); another room, person or page → back to it, folded.
 function hoHome(){ if(hhView==="person") return {key:"p|"+hpSel,f:{k:"who",id:hpSel}};
   if(hhView==="rooms"&&hhRmSel&&hhRmSel!=="__none") return {key:"r|"+hhRmSel,f:{k:"room",id:hhRmSel}}; return {key:"h|"+hhView+"|"+hhRmSel,f:{k:"all"}}; }
@@ -1080,6 +1088,7 @@ function hoRec(id,X){
   const ds=hoDays(cad); if(!ds.length) return none("no days set");
   const cnt=ds.length>=3, due=function(n){ return ds.indexOf((n+3)%7)>=0; }, marks=[];   // day 0 (1970-01-01) was a Thursday: (n+3)%7 = Mon 0 … Sun 6
   for(let n=X.t-(cnt?HO_DAYS:HO_WK);n<X.t;n++){ if(!due(n)) continue; let nx=n+1; while(!due(nx)) nx++;
+    const pd=(typeof hoStored==="function")?hoStored(id,j,n,nx,X):undefined; if(pd!==undefined){ if(pd) marks.push(pd); continue; }   // HORECSTORED (slice G): a day the plan stored
     const c=hoCell(id,n,X); if(!c){ marks.push({n:n,m:"skip",who:j.who}); continue; }
     if(c.done){ marks.push({n:n,m:"on",who:c.who,by:c.who}); continue; }
     let q=0, by=""; for(let k=n+1;k<nx&&k<=X.t;k++){ const d=hoCell(id,k,X); if(d&&d.done){ q=k-n; by=d.who; break; } }
@@ -1092,13 +1101,13 @@ function hoRec(id,X){
 }
 // The record seen through a filter: a person keeps only the times that were theirs (who had it that day).
 function hoSee(r,f){ if(!r||f.k!=="who"||r.form==="none") return r; return {form:r.form,daily:r.daily,wk:r.wk,marks:r.marks.filter(function(x){ return x.who===f.id; })}; }
-function hoSum(ms){ const s={on:0,late:0,drop:0,skip:0}; ms.forEach(function(x){ s[x.m]++; }); s.done=s.on+s.late; s.n=s.done+s.drop; return s; }
+function hoSum(ms){ const s={on:0,late:0,drop:0,skip:0,nobody:0}; ms.forEach(function(x){ s[x.m]++; }); s.done=s.on+s.late; s.n=s.done+s.drop+s.nobody; return s; }   // nobody: HORECSTORED
 function hoText(r){ if(r.form==="none") return 'no record yet · '+esc(r.why); const s=hoSum(r.marks);
   if(r.form==="ticks") return s.done?'checked off '+s.done+' time'+(s.done===1?'':'s')+' · last '+r.wk+' weeks':'no record yet · no check-offs';
   if(!s.n) return 'no record yet · '+(s.skip?s.skip+' not counted':'nothing due yet');
-  return s.done+' of the last '+s.n+(r.form==="count"?(r.daily?' days':' times'):'')+(s.late?' · '+s.late+' late':'')+(r.form==="marks"&&s.drop?' · '+s.drop+' dropped':'')+(s.skip?' · '+s.skip+' not counted':''); }
+  return s.done+' of the last '+s.n+(r.form==="count"?(r.daily?' days':' times'):'')+(s.late?' · '+s.late+' late':'')+(r.form==="marks"&&s.drop?' · '+s.drop+' dropped':'')+(s.nobody?' · '+s.nobody+' fit nobody':'')+(s.skip?' · '+s.skip+' not counted':''); }
 function hoMarksHTML(r){ if(r.form!=="marks") return ''; return '<span style="font-size:12px;letter-spacing:1px;white-space:nowrap">'+r.marks.map(function(x){ const M=HO_MARK[x.m], iso=_hhIsoOf(x.n);
-    const tip=hpDay(iso)+' · '+(x.m==="on"?'done that day':x.m==="late"?'done '+x.q+' day'+(x.q===1?'':'s')+' late':x.m==="drop"?'not done by its next day'+(x.dk?' · '+x.dk.n+' ⭐ '+(x.dk.gb?'given back':'taken'):''):x.off?'off that day':'not counted')+(x.by?' by '+hhWhoName(x.by):'');
+    const tip=hpDay(iso)+' · '+(x.m==="on"?'done that day':x.m==="late"?'done '+x.q+' day'+(x.q===1?'':'s')+' late':x.m==="drop"?'not done by its next day'+(x.dk?' · '+x.dk.n+' ⭐ '+(x.dk.gb?'given back':'taken'):''):x.m==="nobody"?'fit nobody, all through its wait (the limits): not counted against a kid':x.off?'off that day':'not counted')+(x.by?' by '+hhWhoName(x.by):'')+((x.pl&&typeof hoStoredTip==="function")?hoStoredTip(x):'');   // HORECSTORED
     return '<span title="'+esc(tip)+'" style="color:'+M[1]+'">'+M[0]+(x.dk?'<span style="font-size:10px;letter-spacing:0;color:'+(x.dk.gb?'#64748b':'#b91c1c')+'"> '+(x.dk.gb?'given back':'−'+x.dk.n)+'</span>':'')+'</span>'; }).join('')+'</span>'; }   // LEDGERDROP: "○ −2" / "○ given back"
 // The rows for a filter, least done first (no record yet last), and the filter's line.
 function hoRows(f,X){ const J=hhJobs(), out=[];
@@ -1108,8 +1117,8 @@ function hoRows(f,X){ const J=hhJobs(), out=[];
 // The filter's line, last 28 days: dl = the chores done 3+ times a week (days done of days due), wk = once or twice a week (times, ○ = dropped).
 function hoLine(rows,X){ const D=[], W=[]; let nr=0, nt=0; rows.forEach(function(x){ if(x.rate===2){ nr++; return; } if(x.r.form==="ticks"){ nt++; return; }
     x.r.marks.forEach(function(m){ if(m.n>=X.t-HO_DAYS) (x.r.form==="count"?D:W).push(m); }); });
-  const d=hoSum(D), w=hoSum(W); return {dl:d.n?{pct:Math.round(100*d.done/d.n),done:d.done,n:d.n}:null,wk:w.n?{done:w.done,n:w.n,drop:w.drop}:null,none:nr,ticks:nt}; }
-function hoLineTxt(L){ const p=[]; if(L.dl) p.push('Daily chores '+L.dl.pct+'% of days'); if(L.wk) p.push('Weekly chores '+L.wk.done+' of '+L.wk.n+(L.wk.drop?' · '+L.wk.drop+' dropped':''));
+  const d=hoSum(D), w=hoSum(W); return {dl:d.n?{pct:Math.round(100*d.done/d.n),done:d.done,n:d.n}:null,wk:w.n?(w.nobody?{done:w.done,n:w.n,drop:w.drop,nobody:w.nobody}:{done:w.done,n:w.n,drop:w.drop}):null,none:nr,ticks:nt}; }
+function hoLineTxt(L){ const p=[]; if(L.dl) p.push('Daily chores '+L.dl.pct+'% of days'); if(L.wk) p.push('Weekly chores '+L.wk.done+' of '+L.wk.n+(L.wk.drop?' · '+L.wk.drop+' dropped':'')+(L.wk.nobody?' · '+L.wk.nobody+' fit nobody':''));
   return p.length?'last 4 weeks · '+p.join(' · '):'<span style="color:#94a3b8">no record yet</span>'; }
 function hoRowHTML(x,mom){ const j=hhJobs()[x.id], tap=mom?' onclick="hcOpen(\''+x.id+'\')"':'';
   return '<div'+tap+' style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px'+(mom?';cursor:pointer':'')+'"><span>'+esc(j.emoji||'☐')+'</span>'
@@ -1135,6 +1144,48 @@ function hoHistHTML(id){ const j=hhJobs()[id]; if(!j) return ''; const X=hoX(), 
   return '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:700">📊 '+(r?hoMarksHTML(r)+'<span style="color:#475569">'+hoText(r)+'</span>':'<span style="color:#475569">a one-time job</span>')+'</div>'
     +'<div style="font-size:12px;font-weight:700;margin-top:4px">'+(last?'Last checked off '+(+last.iso.slice(5,7))+'/'+(+last.iso.slice(8))+(last.by?' by '+esc(hhWhoName(last.by)):''):'Not checked off in the last 8 weeks')+'</div>'; }
 // HOWOFTEN_END
+// HORECSTORED_START — slice G of DESIGN_missed_chores_2026-11-19 (§5 "with E and G, who had it and who did it, by chore and not by name";
+// §8 row G: "The record reads the stored days: who had it, who did it, stars paid and taken, 'fit nobody' drops"). With the plan ON, 📊 How
+// often (🏠 Whole house, a room, 👤 By person) and the chore card's History marks read each turn of a chore the plan hands out from the
+// stored days houseDay/<iso> on this device (today and the 14 days before, as HOUSEDAY listens) instead of working it out again from the
+// grid: whose turn it was (plan / wait / its drop note — a chore moved to a sibling is that sibling's), who did it and what it paid
+// (done/<id>, by chore, so a renamed chore keeps its record), what its drop took (the "— not done" line's drop, as LEDGERDROP reads it),
+// Mom's ✕ skip and ➖ Excuse (– not counted), a turn that fit nobody for its whole wait (◌, never against a kid: no kid's name on it),
+// and a turn covered by an early done (slice F: ● "done Mon, ahead of its day"). A day the plan did not store (older, or a day no device
+// built), the plan off or on preview, a 🔄 rolling chore and a chore the plan does not hand out: the grid, exactly as before. Reads only.
+function hoStoredOn(X){ if(X.hs===undefined) X.hs=typeof hdOn==="function"&&hdOn()&&typeof hdLive==="function"&&typeof hdManaged==="function"; return X.hs; }
+function hoDoneRec(iso,id,r){ return (typeof hdDoneRec==="function")?hdDoneRec(iso,id):((r&&r.done)||{})[id]||null; }
+// Each turn of one chore in the stored days, by the day it was due (its `since`): {who, at (the day done), by, pts, grab, skip, miss, seen}.
+function hoTurns(id,X){ X.ht=X.ht||{}; if(X.ht[id]) return X.ht[id]; const T={}, has={};
+  for(let n=X.t-15;n<=X.t;n++){ const iso=_hhIsoOf(n), r=hdLive(iso); if(!r) continue; has[n]=1;
+    const p=(r.plan||{})[id], w=(r.wait||{})[id], o=(r.over||{})[id], m=(r.miss||{})[id], k=(r.skip||{})[id], d=hoDoneRec(iso,id,r), at=function(s){ const q=/^\d{4}-\d{2}-\d{2}$/.test(s||"")?_hhDayNum(s):n; return T[q]||(T[q]={}); };
+    if(p){ const t=at(p.since); t.who=p.who; t.seen=n; t.k=p.k; if(k) t.skip=1; }
+    if(w){ const t=at(w.since); t.who=w.who; t.seen=n; }
+    if(o){ const t=at(o.since); t.seen=n; if(k) t.skip=1; }
+    if(d){ const t=at((p||o||{}).since); if(t.at===undefined){ t.at=n; t.by=d.who||""; if(d.pts!=null) t.pts=d.pts; if(d.grab) t.grab=1; } }
+    if(m){ at(m.since).miss=m; } }
+  return X.ht[id]={T:T,has:has}; }
+// One due day n (next due day nx) of chore id: undefined = not the plan's to say (the grid decides) · null = no mark yet (inside its wait)
+// · a mark, with pl:1.
+function hoStored(id,j,n,nx,X){ if(!hoStoredOn(X)||!hdManaged(j)||j.clock==="roll") return undefined; const H=hoTurns(id,X); if(!H.has[n]) return undefined;
+  const t=H.T[n], own=j.who, mk=function(o){ return Object.assign({n:n,pl:1},o); };
+  if(!t) return hoEarly(id,j,n,X)||mk({m:"skip",who:own,np:1});   // the plan gave it to nobody that day: covered (F), or waved, a day off, above the level
+  const who=t.who||(t.miss&&t.miss.who)||"";
+  if(t.skip) return mk({m:"skip",who:who||own,wv:1});
+  if(t.at!==undefined){ const q=t.at-n, o=mk({m:q>0?"late":"on",who:who||t.by||own,by:t.by}); if(q>0) o.q=q; if(t.pts!=null) o.pts=t.pts; if(t.grab) o.grab=1; return o; }
+  if(t.miss){ const m=t.miss; if(m.x) return mk({m:"skip",who:m.who||who||own,x:1}); if(m.nobody) return mk({m:"nobody",who:""});
+    const o=mk({m:"drop",who:m.who||who||own}), dk=(typeof hoDrop==="function")?hoDrop(X,id,n):null; if(dk) o.dk=dk; return o; }
+  if(t.k==="daily"&&t.who&&n<X.t) return mk({m:"drop",who:t.who});   // a daily on a list and not done: missed that day (the plan files no note for it: tomorrow has its own)
+  for(let k=(t.seen||n)+1;k<=X.t;k++) if(H.has[k]) return mk({m:"skip",who:who||own,np:2});   // gone from the plan with no note: a day no device built
+  return null; }
+// Covered (slice F): a turn the plan skipped because the chore was done within its window before its day → ● done early.
+function hoEarly(id,j,n,X){ const iso=_hhIsoOf(n), N=(typeof hdCoverN==="function"&&typeof hdMissedOn==="function"&&hdMissedOn(iso))?hdCoverN(j):0; if(!(N>0)) return null;
+  for(let k=1;k<=N;k++){ const s=_hhIsoOf(n-k), d=hoDoneRec(s,id,hdLive(s)), c=d?null:hoCell(id,n-k,X); if(d||(c&&c.done)||j.lastDone===s) return {n:n,pl:1,m:"on",who:j.who,by:d?d.who||"":c&&c.done?c.who:(j.lastBy||""),early:k}; }
+  return null; }
+function hoStoredTip(x){ return (x.early?' · done '+x.early+' day'+(x.early===1?'':'s')+' ahead of its day ('+hpDay(_hhIsoOf(x.n-x.early)).split(' ')[0]+'), so this turn was skipped':'')
+  +(x.who&&x.by&&x.by!==x.who?' · '+hhWhoName(x.who)+'’s turn':'')+(x.pts!=null?' · paid '+x.pts+' ⭐':'')+(x.grab?' · as an Up for Grabs':'')
+  +(x.wv?' · you skipped it':'')+(x.x?' · excused':'')+(x.np===1?' · the plan gave it to nobody that day':'')+(x.np===2?' · no plan was made for a day of its wait':''); }
+// HORECSTORED_END
 // LASTTURNS_START — 📒 Last turns on the chore card, and the 📒 Ledger on that one chore (DESIGN_chore_ledger_2026-11-21 §5 "Quick jumps,
 // never second copies": "the card's '📒 Last turns: ✅ ✅ ✅ ✖ ›' → the ledger on that chore"; §8 "Each links to the other"; §9 row L7;
 // the hub's brief 2026-11-24). The ledger's chore name opens the card (hcGo); this line on the card's History opens the ledger. A JUMP:
@@ -1812,6 +1863,7 @@ function lgDayData(kid,k){
         const f=lgFate(slot,kid,i,st,E,D.k); if(f&&f.gone&&f.gone.k===D.k){ const g={ic:"✖",nm:(st.emoji?st.emoji+" ":"")+(st.label||"Chore"),id:st.house||st._hh||"",note:"due "+lgWd(E.iso)+", not done in time"}; if(typeof lgXGone==="function") lgXGone(g,slot,kid,D,E,i,st); out.gone.push(g); } });
       if(typeof lgDropGones==="function") lgDropGones(out.gone,g0,slot,kid,D,steps);   // 📒 LEDGERDROP (C3): what each drop took
     });
+    if(typeof lgHDropDay==="function") lgHDropDay(out,kid,D);   // 📒 LEDGERHDROP (slice E): the plan's own drops that morning, and what a skipped plan row paid
     const db2=lgBonus(kid,m[D.wk+"_"+D.dn+"_"+kid+"_day"],"🏆","Whole day complete"); if(db2) out.lists.push({slot:"day",title:"🏆 Whole day",rows:[db2],done:0,tot:0});
   } finally { day=pd; _prevSlWk=pw; }
   out.lists.forEach(function(L){ L.rows.forEach(function(r){ out.earned+=(r.pts||0)+(r.gb||0); out.short+=r.sh||0; out.held+=r.held||0; if(r.c===0) out.open++; }); });
@@ -2110,7 +2162,7 @@ function lgSbBack(kid,j,c){ const W=lgSbW(kid), L=lgSbList(j), core=L.filter(fun
   L.forEach(function(x){ if(lgSbEq(lgSbAt(W,x[0]),x[2])){ lgSbAt(W,x[0],1,x[1]); u[x[0]]=x[1]; } }); return u; }
 // a "— not done" line a device filed for this turn while it was sent back (_rtLogMiss / C3's _rtDropFileC3, under its own day or the
 // day it was due) goes again with the tick's return, and C3's drop line with it (cdrop_…, −20%): the turn was done.
-function lgSbMiss(R,at,u){ if(typeof lgAmzSbBack==="function") lgAmzSbBack(R,at,u)/* LEDGERAMZ (C4): a 🌅 row's line since */; if(!R||!R.slot||R.st.house) return; const D=lgSbDay(R.wk,R.dn), E=D&&lgDueBefore(R.st,D), k="miss_"+R.slot+"_"+R.i;
+function lgSbMiss(R,at,u){ if(typeof lgAmzSbBack==="function") lgAmzSbBack(R,at,u)/* LEDGERAMZ (C4): a 🌅 row's line since */; if(typeof lgHSbBack==="function") lgHSbBack(R,at,u)/* LEDGERHDROP (E): a plan row's drop since */; if(!R||!R.slot||R.st.house) return; const D=lgSbDay(R.wk,R.dn), E=D&&lgDueBefore(R.st,D), k="miss_"+R.slot+"_"+R.i;
   [D,E].forEach(function(T){ const L=T&&((routineLog[R.kid]||{})[T.wk]||{})[T.dn], x=L&&L[k], b=x&&x.drop&&x.drop.bid, A=bank[R.kid]&&bank[R.kid].adjustments;
     if(x&&(x.at||0)>=at){ delete L[k]; u["routineLog/"+R.kid+"/"+T.wk+"/"+T.dn+"/"+k]=null; if(b&&A&&A[b]){ delete A[b]; u["bank/"+R.kid+"/adjustments/"+b]=null; } } }); }   // C3: and the drop it took
 function lgSbDone(u){ const ks=" "+Object.keys(u||{}).join(" ");
@@ -2118,14 +2170,15 @@ function lgSbDone(u){ const ks=" "+Object.keys(u||{}).join(" ");
   if(/ laundry\//.test(ks)) try{ HA_LS.setItem("ha_laundry",JSON.stringify(laundryData)); }catch(e){} if(/ laundryLine\//.test(ks)) llStore(); lgSbRe(); }
 // The tap. The row is read again now; the un-tick is the pop-up's; Wasn't done marks the tick's own log line (never twice: a line marked
 // here, on the log or on 🧾, on any device, refuses).
-function lgSendBack(kid,wk,dn,ref,a){
-  if(!lgSbOk()||!LG_SBA.some(function(x){ return x.a===a; })) return false; lgSbAsk=""; const R=lgSbR(kid,wk,dn,ref), L=R&&R.rec&&lgSbLine(R);
-  if(!R||!R.rec||!lgSbCan(dn)||(a==="w"&&(!L||L.r.flagged))){ lgSbRe(); return false; }
+function lgSendBack(kid,wk,dn,ref,a,t){
+  if(!lgSbOk()||!LG_SBA.some(function(x){ return x.a===a; })) return false; lgSbAsk=""; const R=lgSbR(kid,wk,dn,ref), L=R&&R.rec&&lgSbLine(R), dz=a==="d"&&lgDaPre(R,L);   // LEDGERDA (L6): can it be done again today?
+  if(!R||!R.rec||!lgSbCan(dn)||(a==="w"&&(!L||L.r.flagged))||(a==="d"&&!dz)){ lgSbRe(); return false; }
   const q0=typeof _obSeq!=="undefined"?_obSeq:0, W=lgSbW(kid), b=lgSbSnap(W), x=R.st, iso=amIso(dn), e=x&&x.line&&x.laundry===true&&laundryLine&&laundryLine.log&&laundryLine.log[iso]&&laundryLine.log[iso][x.line];
   if(R.it) amMomTick(kid,R.id,dn); else { if(a==="w"&&e&&e.load&&lgSbMom()&&_leBackLineOk(e.load)) laundryEditBackLine(e.load); if((lgSbR(kid,wk,dn,ref)||{}).rec) mdKidTick(R.slot,kid,dn,R.i); }
   if((lgSbR(kid,wk,dn,ref)||{}).rec){ lgSbRe(); return false; }   // the un-tick did not happen
   const j=lgSbDiff(b,lgSbSnap(W)), by=lgSbMom()?"mom":"dad", pd=day, ob=[q0,typeof _obSeq!=="undefined"?_obSeq:0], at=Date.now();
   if(a==="m") lgSbJ[kid+"|"+wk+"|"+dn+"|"+ref]={j:j,c:R.c,at:at,ob:ob};
+  else if(a==="d") lgDaSet(R,j,at,ob,by,t,dz);   // LEDGERDA: its one line on the Click-off Log
   else { day=dn; try{ flagSet(kid,L.r,"routineLog/"+kid+"/"+L.ref,"flg_"+L.wk+"_"+L.d+"_"+L.key,"🚩 Wasn't done: "+R.lab+" · by "+(by==="dad"?"Dad":"Mom"),by,{sb:{wk:wk,dn:dn,r:ref,c:R.c,j:j,at:at}},flagN(kid,"step",L.ref)); } finally{ day=pd; }
     lgSbOb(ob,["routineLog/"+kid+"/"+L.ref+"/sb/at",at]); }   // SPOTONE: none if a spot check ✗ took it
   lgSbRe(); return true; }
@@ -2146,24 +2199,25 @@ function lgSbUndo(kid,wk,dn,ref){ const k=kid+"|"+wk+"|"+dn+"|"+ref, J=lgSbJ[k];
   const u=lgSbBack(kid,J.j,J.c); if(u){ lgSbMiss(lgSbR(kid,wk,dn,ref),J.at,u); if(J.ob) lgSbOb(J.ob); } if(u&&db&&!_dryRun()) db.ref().update(u); lgSbDone(u); return !!u; }
 // every Wasn't done mark on this kid's log: "<wk>|<day>|<ref>" → {r, ref of its line}
 function lgSbMarks(kid){ const o={}, G=routineLog[kid]||{}; Object.keys(G).forEach(function(w){ Object.keys(G[w]||{}).forEach(function(d){ const L=G[w][d]||{};
-  Object.keys(L).forEach(function(k){ const r=L[k], s=r&&r.flagged&&r.sb; if(s) o[s.wk+"|"+s.dn+"|"+s.r]={r:r,ref:w+"/"+d+"/"+k}; }); }); }); return o; }
+  Object.keys(L).forEach(function(k){ const r=L[k], s=r&&(r.flagged||r.act==="again")&&r.sb, q=s&&s.wk+"|"+s.dn+"|"+s.r; if(s&&!(o[q]&&o[q].r.flagged)) o[q]={r:r,ref:w+"/"+d+"/"+k}; }); }); }); return o; }   // LEDGERDA: and its ↩ Do it again lines
 // ── drawing ──
 function lgSbMark(kid,r,ref,lab){ return '<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#b91c1c">'+esc(lab||flagMarkTxt(r))+'</span>'+(lgSbOk()&&(r.flagBid||r.penalty===0)?lgSbBtn("lgFlagUndo","'step','"+kid+"','"+ref+"',0","Undo",""):'')+'</span>'; }
-function lgSbAskHTML(R,js){ const k=R.kid, p=(R.rec&&R.rec.pts)||0, n=flagN(k), who=lgName(k), back="It goes back on "+who+"'s list"+(p?" and its "+p+" ⭐ come off":"");
-  const say={w:back+", "+(n?"and "+n+" ⭐ more come off (the penalty).":"and no more come off ("+(starTakeOk(k)?"the penalty is off":starTakeWhy(k))+").")+" The Click-off Log gets a 🚩.",m:back+". Nothing more, and nothing is said to "+who+"."};
+function lgSbAskHTML(R,js){ const k=R.kid, p=(R.rec&&R.rec.pts)||0, n=flagN(k), who=lgName(k), back="It goes back on "+who+"'s list"+(p?" and its "+p+" ⭐ come off":""), dz=lgDaPre(R,lgSbLine(R));   // LEDGERDA
+  const say={d:dz&&lgDaSay(R,dz,back),w:back+", "+(n?"and "+n+" ⭐ more come off (the penalty).":"and no more come off ("+(starTakeOk(k)?"the penalty is off":starTakeWhy(k))+").")+" The Click-off Log gets a 🚩.",m:back+". Nothing more, and nothing is said to "+who+"."};
   return '<div style="flex-basis:100%;margin:4px 0 2px 24px;padding:8px 10px;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;font-size:12px;color:#1f2937"><b>↩ Send back "'+esc(R.lab)+'"?</b>'
-    +LG_SBA.map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgSendBack('+js+',\''+x.a+'\')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'; }).join('')
+    +LG_SBA.filter(function(x){ return x.a!=="d"||dz; }).map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgSendBack('+js+',\''+x.a+'\''+(x.a==="d"?',lgDaT()':'')+')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'+(x.a==="d"?lgDaIn(R):''); }).join('')
     +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","Cancel","")+'</div></div>'; }
 function lgSbAskSet(k){ lgSbAsk=k||""; lgDraw(); }
 // The hook on a row (LEDGERVIEW): a ticked row gets ↩ Send back, or its 🚩 from the log / 🧾 with Undo; a row sent back says so, with Undo.
 function lgSbRow(r,kid,D,ref){
   if(!r||D.prev) return r; r.sbRef=ref; const ok=lgSbOk(), js="'"+kid+"','"+D.wk+"','"+D.dn+"','"+ref+"'", k=kid+"|"+D.wk+"|"+D.dn+"|"+ref, R=lgSbR(kid,D.wk,D.dn,ref);
   if(R&&R.rec){ delete lgSbJ[k]; const L=lgSbLine(R);
-    if(L&&L.r.flagged){ r.sbH=lgSbMark(kid,L.r,L.ref); return r; }
+    if(L&&L.r.flagged){ r.sbH=lgSbMark(kid,L.r,L.ref); return r; } lgDaDone(r,R);   // LEDGERDA: a redo says so
     if(ok&&lgSbCan(D.dn)) r.sbH=lgSbAsk===k?lgSbAskHTML(R,js):lgSbBtn("lgSbAskSet","'"+k+"'","↩ Send back","It was not done, or it was a mistake: it goes back on the list and its stars come off. Asks which.");
     return r; }
   const M=lgSbMarks(kid)[D.wk+"|"+D.dn+"|"+ref];
-  if(M) r.sbH=lgSbMark(kid,M.r,M.ref,"↩ sent back · "+flagMarkTxt(M.r).slice(3));
+  if(M&&M.r.act==="again") r.sbH=lgDaMark(kid,D,ref,M.r,js);   // LEDGERDA
+  else if(M) r.sbH=lgSbMark(kid,M.r,M.ref,"↩ sent back · "+flagMarkTxt(M.r).slice(3));
   else if(lgSbJ[k]) r.sbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#6b7280">↩ sent back · just a mistake</span>'+(ok?lgSbBtn("lgSbUndo",js,"Undo",""):'')+'</span>';
   const o=r; if(o.sbH&&o.xH&&o.gbH) o.xH="";   // never more than two buttons (design §3): Undo and ⭐ Give stars back (C3 / C6) stay; ➖ Excuse is back after the Undo
   return r; }
@@ -2173,6 +2227,55 @@ function lgSbMore(rows,kid,D,slot){ if(D.prev) return; const M=lgSbMarks(kid), p
     if(k.indexOf(pre)!==0||rows.some(function(x){ return x.sbRef===k.slice(k.lastIndexOf("|")+1); })) return; const ref=k.slice(k.lastIndexOf("|")+1);
     if(lgSbJ[kid+"|"+k]===undefined&&!M[k]) return; const R=lgSbR(kid,D.wk,D.dn,ref); if(!R||R.rec) return;
     rows.push(lgSbRow({ic:"↩",nm:(R.st.emoji?R.st.emoji+" ":"")+R.lab,id:R.st.house||R.st._hh||""},kid,D,ref)); }); }
+// LEDGERDA_START — ↩ Send back's third answer, "↩ Do it again" (DESIGN_chore_ledger_2026-11-21 §3 "Do it again (done, but not right):
+// The chore is open again and what it paid comes off. The kid's row says "↩ Do this again" with your note. The redo pays 20% less"; §7;
+// slice L6). Mom, or Dad with his code (lgSbOk), on this week's rows up to today (lgSbCan, DADPAST). The un-tick is Just a mistake's (the
+// pop-up's own: mdKidTick / amMomTick), then ONE line on the kid's Click-off Log with a fixed name per row and day:
+// routineLog/<kid>/<wk>/<day>/ag_<m|a|c|e><step<i>|h<plan id>> (a 🌅 row: ag_am_<its id>) = {act:"again", label "… — sent back by Mom:
+// do it again", slot, ts, at, pts:0, by, t (the note, ≤ 80), f (a late turn: the days late its first tick was), i (a 🌅 row: its first
+// morning), sb (what the un-tick changed, as L5's 🚩 keeps it), prev (a second Do it again the same day: the line before)}. index.html
+// AGAIN reads it: the kid's row and the redo's pay (20% less, never below 0; in full while Take stars away is off or ⏸).
+// Offered only where the kid can do it again today: any row of today, a 🌅 row (it stays on the morning list until done), and a row of an
+// earlier day of a list that carries whose turn is still on today's list (no due day since, still in its wait). Undo (before the redo):
+// the tick, its pay and the line back exactly (prev back, if any). Once done again, the line stays as the record: no Undo.
+LG_SBA.unshift({a:"d",lab:"↩ Do it again"});
+function lgDaK(R){ return R.it?"ag_am_"+R.id:agX(R.slot,R.i,R.st); }
+// can it be done again today? → {f} or null (read only: the tick is hidden for a moment to ask the list whether its turn would be back)
+function lgDaPre(R,L){ if(!R||!R.rec||typeof agX!=="function"||(L&&L.r.flagged)) return null; if(R.it) return {f:0};
+  const st=R.st, c=st.cad||"daily", t=_rtPos(DAYS_ALL.indexOf(_todayDay)), p0=_rtPos(DAYS_ALL.indexOf(R.dn)), late=lgCarried(R.slot)&&/^wk:/.test(c)&&!st.house&&!st.line&&!st.laundry&&!st.rot;
+  if(c==="none"||(p0!==t&&!late)) return null; if(!late) return {f:st.house?+st.hdFall||0:0};   // a plan row (E): its fall at the first tick
+  for(let p=p0+1;p<=t;p++) if(cadDueOn(c,DAYS_ALL[_rtIdx(p)])) return null;   // a due day since: that is a new turn
+  const k=R.c.slice(R.wk.length+4), s=slState[k], pd=day, pw=_prevSlWk; let n=0; day=_todayDay;
+  try{ if(typeof _prevWkKey==="function") _prevSlWk=_prevWkKey(); delete slState[k]; n=rtLateDays(R.slot,R.kid,R.i); } finally{ slState[k]=s; day=pd; _prevSlWk=pw; }   // the ledger never starts a read
+  return (n>0||p0===t)?{f:Math.max(0,n-(t-p0))}:null; }
+// what the redo will pay, in words (the bonus room's share included)
+function lgDaSay(R,dz,back){ const k=R.kid, who=lgName(k), st=R.st||{}, pd=day; let b=0; day=_todayDay;
+  try{ b=R.it?amPay(k,R.it,amIso(R.dn)):st.house?(st.pts||0):(rtDailyRow(st)?rtDailyPay(R.slot,k,R.i,st):rtFallPay(st,dz.f,k)); } finally{ day=pd; }
+  const w=agPay(k,{},b), z=function(x){ return x+(!R.it&&st.zone&&typeof zoneBonusFor==="function"?zoneBonusFor(st.zone,x,_todayDay):0); }, M=lgDaRec(R);
+  return back+". "+who+" sees “↩ Do this again” and your note."+(b?" Done again, it pays "+(w<b?z(w)+" ⭐, not "+z(b)+" (20% less).":"its "+z(b)+" ⭐ in full ("+starTakeWhy(k)+")."):"")+(M?" It was sent back before: it still pays 20% less, not more.":""); }
+function lgDaIn(R){ return '<div style="margin:4px 0 0 0"><input id="lg-da-t" maxlength="80" placeholder="A short note for '+esc(lgName(R.kid))+' (they see it)" style="width:100%;max-width:340px;box-sizing:border-box;border:1.5px solid #d1d5db;border-radius:8px;padding:4px 8px;font-size:12px"></div>'; }
+function lgDaT(){ const e=document.getElementById("lg-da-t"); return e?String(e.value||""):""; }
+// this row's turn's line, if any (the one index.html reads)
+function lgDaRec(R){ return R.it?agFindA(R.kid,R.id):agFind(R.kid,R.slot,R.i,R.st,R.dn); }
+function lgDaSet(R,j,at,ob,by,t,dz){ const kid=R.kid, k=lgDaK(R), G=(routineLog[kid]=routineLog[kid]||{}), Wk=(G[R.wk]=G[R.wk]||{}), Dd=(Wk[R.dn]=Wk[R.dn]||{}), old=Dd[k], P="routineLog/"+kid+"/"+R.wk+"/"+R.dn+"/"+k;
+  const g={act:"again",label:R.lab+" — sent back by "+(by==="dad"?"Dad":"Mom")+": do it again",slot:R.it?"morning":R.slot,ts:nowTs(),at:at,pts:0,by:by,sb:{wk:R.wk,dn:R.dn,r:R.ref,c:R.c,j:j,at:at}};
+  t=String(t||"").replace(/\s+/g," ").trim().slice(0,80); if(t) g.t=t; if(dz.f) g.f=dz.f; if(R.it) g.i=amIso(R.dn); if(old&&old.act==="again") g.prev=old;
+  Dd[k]=JSON.parse(JSON.stringify(g)); if(db&&!_dryRun()) db.ref(P).set(g);
+  lgSbOb(ob,[P+"/at",at]); }   // 📮 the un-tick's notes replay only while this line is on the server (as Wasn't done's)
+// done again since? (a 🌅 row: its done; a plan row: that chore done that day or later (E carries it); a list row: a tick on any day of its turn from that day on)
+function lgDaRedone(R){ if(!R) return true; if(R.it) return !!R.it.done; if(R.rec) return true;
+  if(R.st.house){ for(let p=_rtPos(DAYS_ALL.indexOf(R.dn))+1;p<=_rtPos(DAYS_ALL.indexOf(_todayDay));p++) if(hdDoneRec(amIso(DAYS_ALL[_rtIdx(p)]),R.st.house)) return true; return false; }   // E carried it: done on a later day
+  for(let p=_rtPos(DAYS_ALL.indexOf(R.dn));p<=_rtPos(DAYS_ALL.indexOf(_todayDay));p++) if(rtDoneOnWk(R.wk,R.slot,R.kid,DAYS_ALL[_rtIdx(p)],R.i)) return true; return false; }
+function lgDaUndo(kid,wk,dn,ref){ if(!lgSbOk()) return false; const R=lgSbR(kid,wk,dn,ref), k=R&&lgDaK(R), Dd=((routineLog[kid]||{})[wk]||{})[dn]||{}, g=k&&Dd[k];
+  if(!g||g.act!=="again"||!g.sb||!lgSbCan(dn)||lgDaRedone(R)){ lgSbRe(); return false; } const u=lgSbBack(kid,g.sb.j,g.sb.c); if(!u){ lgSbRe(); return false; }
+  lgSbMiss(lgSbR(kid,wk,dn,ref),g.sb.at||0,u); const P="routineLog/"+kid+"/"+wk+"/"+dn+"/"+k;
+  if(g.prev){ Dd[k]=g.prev; u[P]=g.prev; } else { delete Dd[k]; u[P]=null; }
+  if(db&&!_dryRun()) db.ref().update(u); lgSbDone(u); return true; }
+// ── drawing ──
+function lgDaDone(r,R){ const g=lgDaRec(R); if(g) r.note=(r.note?r.note+" · ":"")+"↩ done again (sent back by "+(g.by==="dad"?"Dad":"Mom")+")"; }
+function lgDaMark(kid,D,ref,g,js){ const done=lgDaRedone(lgSbR(kid,D.wk,D.dn,ref));
+  return '<span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px"><span style="font-size:11.5px;font-weight:800;color:#b45309">'+esc("↩ sent back · do it again · by "+(g.by==="dad"?"Dad":"Mom")+(g.t?" · “"+g.t+"”":"")+(done?" · done again":""))+'</span>'+(lgSbOk()&&!done&&lgSbCan(D.dn)?lgSbBtn("lgDaUndo",js,"Undo",""):'')+'</span>'; }
+// LEDGERDA_END
 // LEDGERSB_END
 // LEDGERDROP_START — what a dropped turn took, on its 📒 Ledger row (missed-chores design §2.4 and §4, slice C3; ledger design §2 and §3;
 // the hub's brief 2026-11-23). index.html CHOREDROP files the drop's decision on its "— not done" line (routineLog/<kid>/<wk>/<due day>/
@@ -2277,6 +2380,63 @@ function lgAmzSbBack(R,at,u){ if(!R||!R.it||!R.id||!(at>0)) return; const kid=R.
   Object.keys(W).forEach(function(dn){ const L=W[dn], x=L&&L["amz_"+R.id], t=x&&x.amz, a=(x&&x.at)||0; if(!t||t.gb||t.id!==R.id||!(a>=at||(k>0&&a>k))||!(t.day>=d0)) return;
     delete L["amz_"+R.id]; u["routineLog/"+kid+"/"+R.wk+"/"+dn+"/amz_"+R.id]=null; if(t.bid&&A&&A[t.bid]){ delete A[t.bid]; u["bank/"+kid+"/adjustments/"+t.bid]=null; } }); }
 // LEDGERAMZ_END
+// LEDGERHDROP_START — slice E (missed-chores design §2.2, §2.4; ledger design §2–§3): with the plan ON, a turn its kid skipped drops at the
+// day's build (index.html MISSEDDAY): houseDay/<that day>/miss/<id> = {who, since, out, drop} and its "— not done" line routineLog/<kid>/
+// <wk>/<due day>/miss_h_<id> carrying the same drop {n, bid, due, job}, plus the one bank line. Here, that morning's "Gone from her list" row:
+// "✖ Vacuum · due Tue, not done in time · 2 ⭐ taken" with ⭐ Give stars back / Undo and ➖ Excuse / Undo — the words, the gate (Mom, or
+// Dad on his own link with his code in) and the writes of a list row's (slices C3 and L3). Excuse = the stars back, the "— not done"
+// line out (both kept on the note's x for an exact Undo) and a "— waved" line; nothing ever files a plan drop again. A done plan row its
+// kid had skipped says "paid 8 of 10 ⭐". Self-contained (no other ledger block's helpers). Writes only when db && !_dryRun().
+function lgHOk(){ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }
+function lgHRe(){ if(typeof renderAll==="function"){ try{ renderAll(); }catch(e){} } if(document.getElementById("lg-pop")) lgDraw(); }
+function lgHUp(u){ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(u); }
+function lgHLine(kid,b){ return (b&&bank[kid]&&bank[kid].adjustments&&bank[kid].adjustments[b])||null; }
+function lgHBtn(js,lab,tip,c){ return '<button onclick="'+js+'"'+(tip?' title="'+esc(tip)+'"':'')+' style="border:1.5px solid '+(c||'var(--border)')+';background:'+(c?'#fffbeb':'#fff')+';color:'+(c?'#92400e':'#374151')+';border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap">'+lab+'</button>'; }
+function lgHDropOf(kid,iso,id){ const r=(typeof hdLive==="function")?hdLive(iso):null, m=r&&r.miss&&r.miss[id]; if(!m||m.who!==kid||!m.out||SL_KIDS.indexOf(kid)<0) return null;
+  const w=hdWkDay(m.since); if(!w) return null; const L=(((routineLog[kid]||{})[w.wk]||{})[w.dn]||{})["miss_h_"+id]||null, t=(L&&L.drop)||null;
+  return {m:m,w:w,P:"routineLog/"+kid+"/"+w.wk+"/"+w.dn+"/",L:L,t:t,line:t?lgHLine(kid,t.bid):null}; }
+function lgHDropDay(out,kid,D){ const r=(typeof hdLive==="function")?hdLive(D.iso):null, J=hhJobs(); if(!r) return;
+  out.lists.forEach(function(L){ L.rows.forEach(function(x){ const p=x.id&&r.plan&&r.plan[x.id], f=(J[x.id]||{}).pts||0; if(p&&p.sk>0&&x.c===1&&x.pts>0&&x.pts<f&&!x.note){ x.sh=f-x.pts; x.note="paid "+x.pts+" of "+f+" ⭐"; } }); });
+  Object.keys(r.miss||{}).sort().forEach(function(id){ const x=lgHDropOf(kid,D.iso,id), j=J[id]; if(!x||!j) return; const t=x.t, q="('"+kid+"','"+D.iso+"','"+id+"')", ok=lgHOk(), due=lgWd(x.m.since);
+    const g={ic:"✖",nm:(j.emoji?j.emoji+" ":"")+(j.label||"Chore"),id:id,note:"due "+due+", not done in time"};
+    if(x.m.x){ g.ic="➖"; g.note="due "+due+" · excused"; if(ok) g.xH=lgHBtn("lgHExcuseUndo"+q,"Undo"); out.gone.push(g); return; }
+    if(x.L&&ok) g.xH=lgHBtn("lgHExcuse"+q,"➖ Excuse","Not the kid's fault: the same as ✕ today on "+due+". It costs nothing and is not a miss.");
+    if(t&&!t.n){ if(t.why!=="zero") g.note+=" · nothing taken ("+(t.why==="away"?"a day off in its wait":t.why==="pause"?"⏸ paused":"Take stars away was off")+")"; }
+    else if(t){ g.note+=" · "+t.n+" ⭐ taken";
+      if(t.gb) g.gbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#b45309">⭐ '+(t.gb.by==="dad"?"Dad":"Mom")+' gave back +'+t.n+' ⭐</span>'+(ok?lgHBtn("lgHDropUndo"+q,"Undo"):'')+'</span>';
+      else if(!x.line) g.note+=", not in the Star Bank now";
+      else { g.tk=t.n; if(ok) g.gbH=lgHBtn("lgHDropGive"+q,"⭐ Give stars back","Put back the "+t.n+" ⭐ this drop took. It still counts as not done.","#f59e0b"); } }
+    out.gone.push(g); }); }
+function lgHDropGive(kid,iso,id){ if(!lgHOk()) return false; const x=lgHDropOf(kid,iso,id), t=x&&x.t;
+  if(!t||!(t.n>0)||t.gb||!x.line||x.m.x){ lgHRe(); return false; }
+  const gb={by:(typeof momHere==="function"&&momHere())?"mom":"dad",ts:nowTs(),at:Date.now(),line:x.line}, u={}; t.gb=gb; delete bank[kid].adjustments[t.bid];
+  u[x.P+"miss_h_"+id+"/drop/gb"]=gb; u["bank/"+kid+"/adjustments/"+t.bid]=null; lgHUp(u); lgHRe(); return true; }
+function lgHDropUndo(kid,iso,id){ if(!lgHOk()) return false; const x=lgHDropOf(kid,iso,id), t=x&&x.t, gb=t&&t.gb;
+  if(!gb||!gb.line||x.line){ lgHRe(); return false; }
+  const u={}; delete t.gb; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[t.bid]=gb.line;
+  u[x.P+"miss_h_"+id+"/drop/gb"]=null; u["bank/"+kid+"/adjustments/"+t.bid]=gb.line; lgHUp(u); lgHRe(); return true; }
+function lgHExcuse(kid,iso,id){ if(!lgHOk()) return false; const x=lgHDropOf(kid,iso,id); if(!x||x.m.x||!x.L){ lgHRe(); return false; }
+  const j=hhJobs()[id]||{}, by=(typeof momHere==="function"&&momHere())?"mom":"dad", kp={log:JSON.parse(JSON.stringify(x.L))}, u={}, D=routineLog[kid][x.w.wk][x.w.dn];
+  if(x.line) kp.line=x.line; const ex={by:by,at:Date.now(),c3:kp}, wl={label:(j.label||"Chore")+" — waved by "+(by==="dad"?"Dad":"Mom"),slot:hdSlotOf(j),act:"wave",ts:nowTs(),at:Date.now(),pts:0};
+  x.m.x=ex; delete D["miss_h_"+id]; D["wave_h_"+id]=wl; if(x.line) delete bank[kid].adjustments[x.t.bid];
+  u["houseDay/"+iso+"/miss/"+id+"/x"]=ex; u[x.P+"miss_h_"+id]=null; u[x.P+"wave_h_"+id]=wl; if(x.line) u["bank/"+kid+"/adjustments/"+x.t.bid]=null;
+  lgHUp(u); lgHRe(); return true; }
+function lgHExcuseUndo(kid,iso,id){ if(!lgHOk()) return false; const x=lgHDropOf(kid,iso,id), kp=x&&x.m.x&&x.m.x.c3; if(!kp||!kp.log){ lgHRe(); return false; }
+  const u={}, L=(routineLog[kid]=routineLog[kid]||{}), W=(L[x.w.wk]=L[x.w.wk]||{}), D=(W[x.w.dn]=W[x.w.dn]||{}), bid=kp.log.drop&&kp.log.drop.bid;
+  D["miss_h_"+id]=kp.log; delete D["wave_h_"+id]; u[x.P+"miss_h_"+id]=kp.log; u[x.P+"wave_h_"+id]=null;
+  if(kp.line&&bid){ bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=kp.line; u["bank/"+kid+"/adjustments/"+bid]=kp.line; }
+  delete x.m.x; u["houseDay/"+iso+"/miss/"+id+"/x"]=null; lgHUp(u); lgHRe(); return true; }
+// ↩ Send back's Undo (slice L5: both its Undos, the 📒's and the 🚩's) on a plan row: the tick is back, so a drop the day's build filed for
+// that turn since the send-back (its line's at >= the send-back's, or later than the tick put back) goes too — the "— not done" line, the
+// drop's note and its hdrop_ bank line — into the Undo's own one update (u). Left alone: a drop filed before, one given back or excused,
+// another chore's, a grown-up's. Nothing is written here (the Undo writes u only when db && !_dryRun()).
+function lgHSbBack(R,at,u){ const id=R&&R.st&&R.st.house, kid=R&&R.kid, ti=R&&amIso(R.dn), dr=ti&&id&&((houseDayData[ti]||{}).done||{})[id], t0=(R&&R.rec&&R.rec.at)||(dr&&dr.at)||0; if(!id||!hhIsKid(kid)||!(at>0)||!ti) return;
+  const A=bank[kid]&&bank[kid].adjustments; Object.keys(houseDayData||{}).forEach(function(iso){ const r=houseDayData[iso], m=r&&r.miss&&r.miss[id];
+    if(!m||m.who!==kid||!m.out||m.x||!(iso>ti)||!(m.since<=ti)) return; const w=hdWkDay(m.since), L=w&&((routineLog[kid]||{})[w.wk]||{})[w.dn], x=L&&L["miss_h_"+id], t=x&&x.drop, a=(x&&x.at)||0;
+    if(!x||(t&&t.gb)||!(a>=at||(t0>0&&a>t0))) return;
+    delete L["miss_h_"+id]; u["routineLog/"+kid+"/"+w.wk+"/"+w.dn+"/miss_h_"+id]=null; delete r.miss[id]; u["houseDay/"+iso+"/miss/"+id]=null;
+    if(t&&t.bid&&A&&A[t.bid]){ delete A[t.bid]; u["bank/"+kid+"/adjustments/"+t.bid]=null; } }); }
+// LEDGERHDROP_END
 // LEDGERZERO_START — a 0 ⭐ daily's −1 on its 📒 Ledger row (missed-chores design §2.8 and §4, slice C6; C3's LEDGERDROP pattern and gate).
 // index.html CHOREZERO files the day's line (routineLog/<kid>/<wk>/<day>/zero_<chore>, .zero) and the bank line. Here, on that day's row:
 // "−1 ⭐ this morning: not done 2 days in a row" with ⭐ Give stars back (Mom, or Dad's link with his code: lgDropOk), and the day's
@@ -2352,8 +2512,11 @@ function hpOnHTML(who){
   h+=ids.length?ids.map(function(id){ const x=r.plan[id], j=J[id], sk=!!(r.skip&&r.skip[id]), dn=hdDone(t,id);
     return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,t)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+(sk?_hhChip('skipped','#f3f4f6','#6b7280'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')
       +(mom&&!dn?'<span onclick="event.stopPropagation()" style="display:flex;gap:4px">'+hpGiveSel(t,id,who)+_hhBtn("hdSkipToggle('"+t+"','"+id+"','"+who+"');hhRender()",sk?'Put back':'✕ Skip',false,'#94a3b8')+'</span>':''),dn); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
+  h+=(typeof hpCovHTML==="function")?hpCovHTML(who,(typeof hdCovered==="function")?hdCovered(t):[]):'';   // COVERED (slice F): done early, so today's turn is skipped
   const over=Object.keys(r.over||{}).filter(function(id){ return J[id]; });
-  if(over.length) h+='<div style="'+HP_HEAD+';border-top:2px solid #fde68a;padding-top:8px">Didn’t fit anyone today ('+over.length+') — first in line tomorrow</div>'+over.map(function(id){ const o=r.over[id], j=J[id], gd=hpGrabDone(t,id); return hpRow(id,j.emoji,j.label,_hhChip(hhWhoName(o.turn)+'’s turn','#f3f4f6','#475569')+_hhChip(o.mins+' min','#f3f4f6','#475569')+hpGrabChip(t,id)+(mom&&!gd?'<span onclick="event.stopPropagation()">'+hpGiveSel(t,id,"")+'</span>':''),gd||undefined); }).join('');
+  const wt=Object.keys(r.wait||{}).filter(function(id){ return r.wait[id].who===who&&J[id]; });   // MISSEDDAY (slice E): skipped earlier, no room today — still theirs, not on their list
+  if(wt.length) h+='<div style="'+HP_HEAD+'">Waiting with '+esc(hhWhoName(who))+' · no room today ('+wt.length+')</div>'+wt.map(function(id){ const x=r.wait[id], j=J[id]; return hpRow(id,j.emoji,j.label,hqChip(hqPlanNote(j,x.late,t))+_hhChip('not on their list today','#f3f4f6','#6b7280')+_hhChip(x.mins+' min','#f3f4f6','#475569')); }).join('');
+  if(over.length) h+='<div style="'+HP_HEAD+';border-top:2px solid #fde68a;padding-top:8px">Didn’t fit anyone today ('+over.length+') — '+((typeof hdMissedOn==="function"&&hdMissedOn(t))?'tried again tomorrow until its wait runs out':'first in line tomorrow')+'</div>'+over.map(function(id){ const o=r.over[id], j=J[id], gd=hpGrabDone(t,id); return hpRow(id,j.emoji,j.label,_hhChip(hhWhoName(o.turn)+'’s turn','#f3f4f6','#475569')+_hhChip(o.mins+' min','#f3f4f6','#475569')+hpGrabChip(t,id)+(mom&&!gd?'<span onclick="event.stopPropagation()">'+hpGiveSel(t,id,"")+'</span>':''),gd||undefined); }).join('');
   return h+'<div style="height:6px"></div></div>';
 }
 // The doors only Mom taps here (DESIGN §4.3), on HOUSEDAY's stored day (index.html).
@@ -2361,7 +2524,7 @@ function hpOnHTML(who){
 function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hhJobs()[id]; if(!r||!j||hdDone(iso,id)) return null;
   if(HouseEng.canOf(j,hdPeople()).indexOf(who)<0) return null; const p=(r.plan||{})[id], o=(r.over||{})[id]; if(!p&&!o) return null;
   const mx=Object.keys(r.plan||{}).filter(function(x){ return r.plan[x].who===who; }).reduce(function(a,x){ return Math.max(a,(r.plan[x].order||0)+1); },0);
-  const rec=p?Object.assign({},p,{who:who,order:mx,why:"given"}):{who:who,mins:o.mins,order:mx,why:"given",late:o.late||0,k:o.k,since:o.since}; const from=p?(p.from||p.who):o.turn; if(from&&from!==who) rec.from=from; else delete rec.from;
+  const rec=p?Object.assign({},p,{who:who,order:mx,why:"given"}):{who:who,mins:o.mins,order:mx,why:"given",late:o.late||0,k:o.k,since:o.since}; const from=p?(p.from||p.who):o.turn; if(from&&from!==who) rec.from=from; else delete rec.from; delete rec.sk;   // MISSEDDAY: given away pays the new person in full
   const go=function(){ const r=hdLive(iso); if(!r) return; r.plan=Object.assign({},r.plan); r.plan[id]=rec; const upd={}; upd["houseDay/"+iso+"/plan/"+id]=rec; if(o){ r.over=Object.assign({},r.over); delete r.over[id]; upd["houseDay/"+iso+"/over/"+id]=null; }
   _hdM={}; try{ hhMaterialize(); }catch(e){} if(_hdWrite()) db.ref().update(upd); if(typeof renderAll==="function") renderAll(); };
   if(o&&r.grabs&&r.grabs[id]&&typeof hdGrabTakeBack==="function"){ if(r.grabs[id].done) return null; hdGrabTakeBack(iso,id,go); return rec; }   // 🙌 HOUSEOVER: out of Up for Grabs first
@@ -2380,8 +2543,9 @@ function hdRelay(iso){ if(!hdMom()) return null; const r=hdLive(iso); if(!r) ret
   Object.keys(want).forEach(function(id){ if(!G[id]) put.push(id); });
   Object.keys(Object.assign({},r.plan,plan)).forEach(function(id){ if(!back[id]&&JSON.stringify((r.plan||{})[id]||null)!==JSON.stringify(plan[id]||null)) upd[B+"plan/"+id]=plan[id]||null; });
   Object.keys(Object.assign({},r.over,s.over)).forEach(function(id){ if(!back[id]&&JSON.stringify((r.over||{})[id]||null)!==JSON.stringify(s.over[id]||null)) upd[B+"over/"+id]=s.over[id]||null; });
+  if(s.wait) Object.keys(Object.assign({},r.wait,s.wait)).forEach(function(id){ if(JSON.stringify((r.wait||{})[id]||null)!==JSON.stringify(s.wait[id]||null)) upd[B+"wait/"+id]=s.wait[id]||null; });   // MISSEDDAY
   Object.keys(back).forEach(function(id){ delete plan[id]; s.over[id]=r.over[id]; });
-  upd[B+"built/sig"]=hdSig(); upd[B+"keep"]=null; r.plan=plan; r.over=s.over; r.built=Object.assign({},r.built,{sig:upd[B+"built/sig"]}); delete r.keep;
+  upd[B+"built/sig"]=hdSig(); upd[B+"keep"]=null; r.plan=plan; r.over=s.over; if(s.wait) r.wait=s.wait; r.built=Object.assign({},r.built,{sig:upd[B+"built/sig"]}); delete r.keep;
   _hdM={}; try{ hhMaterialize(); }catch(e){} if(_hdWrite()) db.ref().update(upd);
   put.forEach(function(id){ hdGrabPut(iso,id,want[id]); });
   Object.keys(back).forEach(function(id){ hdGrabTakeBack(iso,id,function(){ const r2=hdLive(iso), w=back[id], u2={}; if(!r2) return; r2.plan=Object.assign({},r2.plan); r2.over=Object.assign({},r2.over); if(w.plan){ r2.plan[id]=w.plan; u2[B+"plan/"+id]=w.plan; } if(!w.over){ delete r2.over[id]; u2[B+"over/"+id]=null; }
