@@ -46878,7 +46878,7 @@ function calRenderMonthPreview(opts){
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">'+(kidMode?'Your month. Tap a day to see what\u2019s happening.':(who?cap(who)+'\u2019s month \u2014 their lessons, chores and events on the family calendar. Tap a day.':'Everything on one calendar. Switch layers on and off; tap a day to see it all and act on it.'))+'</div>';
   if(!kidMode){   // layer chips are a Mom/Dad setting — a kid's Corner shows everything, no switches
     h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">';
-    CAL_LAYERS.forEach(function(c){ h+='<button class="cal-chip'+(L[c[0]]?' on':'')+'" onclick="calLayerToggle(\''+c[0]+'\')">'+c[1]+'</button>'; });
+    CAL_LAYERS.forEach(function(c){ if((c[0]==="coops"||c[0]==="school")&&(typeof hhWords==="function"&&hhWords())) return;   /* 🏡 HHWORDS */ h+='<button class="cal-chip'+(L[c[0]]?' on':'')+'" onclick="calLayerToggle(\''+c[0]+'\')">'+c[1]+'</button>'; });
     if(typeof onecalPrintBtnHTML==="function") h+=onecalPrintBtnHTML();   // ONECAL: 🖨 Print the month as shown (Mom lens)
     h+='</div>';
   }
@@ -46905,7 +46905,7 @@ function calRenderMonthPreview(opts){
     else if(L.breaks&&calendarData.cleaningDays&&calendarData.cleaningDays[iso]) cls+=" cleanday";   // 🧽 CLEANINGDAY
     else if(isVac) cls+=" off";
     else if(isWeekend) cls+=" outside";
-    else cls+=" school";
+    else if(!(typeof hhWords==="function"&&hhWords())) cls+=" school";   // 🏡 HHWORDS: a household's weekdays are not school days
     const _dayEvs=L.events?calEventsOn(iso,who||"all",true):[];
     if(_dayEvs.length) cls+=" has-ev";
     const _coops=(L.coops&&typeof coopsOnDate==="function")?_calCoopsFor(iso,who):[];
@@ -48189,7 +48189,7 @@ function calOverridesSectionHTML(kidWho){
 }
 function onecalListsHTML(kidWho){
   if(!onecalMom()) return '';
-  return '<div style="margin-top:4px">'+calEventsSectionHTML()+calHolidaysSectionHTML()+calVacationsSectionHTML()+calCoopsSectionHTML()+calCleaningSectionHTML()+calOverridesSectionHTML(kidWho)+'</div>';
+  return '<div style="margin-top:4px">'+calEventsSectionHTML()+calHolidaysSectionHTML()+calVacationsSectionHTML()+calCoopsSectionHTML()+calCleaningSectionHTML()+((typeof hhWords==="function"&&hhWords())?'':calOverridesSectionHTML(kidWho))+'</div>';   // 🏡 HHWORDS
 }
 // ── the school-day line: "<N> school days · <M> off" for the family's school year = the span of the dated Lesson Map
 // (first dated lesson row → last), Mon–Fri, holidays and vacations off. No dated lessons → no line. Never a typed-in date.

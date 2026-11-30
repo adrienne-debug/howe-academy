@@ -36,7 +36,10 @@ const PAIRS = [
   [3, "index.html", "screens & links", "    const _need={\"kiosk=play\":\"play\",\"kiosk=corner\":\"kids\"}[s[2]]; if(_need&&!pageOn(_need)) return;\n    if(s[2]&&(typeof hhWords===\"function\"&&hhWords())) return;   // 🏡 HHWORDS: no kid or Dad devices in a household (Dad's row printed his code) — only The whole app\n", "    const _need={\"kiosk=play\":\"play\",\"kiosk=corner\":\"kids\"}[s[2]]; if(_need&&!pageOn(_need)) return;\n"],
   [3, "index.html", "what's new", "function wnRowHTML(){\n  if((typeof hhWords===\"function\"&&hhWords())) return \"\";   // 🏡 HHWORDS: What's New is written for homeschool families\n  const w=wnCurrent();", "function wnRowHTML(){\n  const w=wnCurrent();"],
   [4, "index.html", "kids who can ask", "  // 🙋 which kids get the ask box on their day — Mom's call\n  if(!(typeof hhWords===\"function\"&&hhWords()))   // 🏡 HHWORDS: no kids asking in a household\n  h+='<div", "  // 🙋 which kids get the ask box on their day — Mom's call\n  h+='<div"],
-  [5, "gifts.js", "gifts start", "'<div class=\"gf-sub\">'+((typeof hhWords===\"function\"&&hhWords())?'Add the people you buy for':'Every kid is already on the list. Add anyone else')/* 🏡 HHWORDS */+', give each person", "'<div class=\"gf-sub\">Every kid is already on the list. Add anyone else, give each person"]
+  [5, "gifts.js", "gifts start", "'<div class=\"gf-sub\">'+((typeof hhWords===\"function\"&&hhWords())?'Add the people you buy for':'Every kid is already on the list. Add anyone else')/* 🏡 HHWORDS */+', give each person", "'<div class=\"gf-sub\">Every kid is already on the list. Add anyone else, give each person"],
+  [6, "index.html", "layer chips", "    CAL_LAYERS.forEach(function(c){ if((c[0]===\"coops\"||c[0]===\"school\")&&(typeof hhWords===\"function\"&&hhWords())) return;   /* 🏡 HHWORDS */ h+='<button class=\"cal-chip'", "    CAL_LAYERS.forEach(function(c){ h+='<button class=\"cal-chip'"],
+  [6, "index.html", "weekday tint", "    else if(!(typeof hhWords===\"function\"&&hhWords())) cls+=\" school\";   // 🏡 HHWORDS: a household's weekdays are not school days\n", "    else cls+=\" school\";\n"],
+  [6, "index.html", "per-kid overrides", "+calCleaningSectionHTML()+((typeof hhWords===\"function\"&&hhWords())?'':calOverridesSectionHTML(kidWho))+'</div>';   // 🏡 HHWORDS", "+calCleaningSectionHTML()+calOverridesSectionHTML(kidWho)+'</div>';"]
 ];
 // PAIRS_END
 const ROWS = new Set(PAIRS.map(p => p[0]));
@@ -171,6 +174,19 @@ function snapshot(d) {
     ok("…and not “Every kid is already on the list. Add anyone else”", !/Every kid is already on the list|Add anyone else/.test(g));
     { const ex = await world(FX.family, {}), exWas = await world(FX.family, {}, { dir: TMP });   // a family with no Christmas started yet
       ok("a family with no gift list yet still reads “Every kid is already on the list. Add anyone else, …” — byte for byte the app before", /Every kid is already on the list\. Add anyone else, give each person/.test(ex.page("gifts")) && norm(ex.page("gifts")) === norm(exWas.page("gifts"))); }
+  }
+
+  if (ROWS.has(6)) {
+    console.log("row 6. Schedule ▸ Month: no Co-ops or School chips, no school-day tint, no Per-kid overrides");
+    const c = H["month:cal"], cd = A["month:cal"];
+    const chips = h => (h.match(/calLayerToggle\('(\w+)'\)/g) || []).map(x => x.slice(16, -2));
+    ok("a household's layer chips: Breaks · Events · Meals · Dad · Habits — no 🏫 Co-ops, no 📚 School", JSON.stringify(chips(c)) === JSON.stringify(["breaks", "events", "meals", "dad", "habits"]), chips(c));
+    ok("the demo family keeps all seven", JSON.stringify(chips(cd)) === JSON.stringify(["breaks", "coops", "events", "meals", "dad", "school", "habits"]), chips(cd));
+    const tinted = h => (h.match(/class="gcal-month-day lay[^"]*\bschool\b/g) || []).length;
+    ok("a household's weekdays are not tinted as school days", tinted(c) === 0 && /class="gcal-month-day lay/.test(c));
+    ok("the demo family's weekdays still are", tinted(cd) >= 15, tinted(cd));
+    ok("no 😷 Per-kid overrides list for a household; the demo family keeps it", !/Per-kid overrides/.test(c) && /Per-kid overrides/.test(cd));
+    ok("the household keeps its own lists (Events, Holidays, Vacations)", /onecal|Holidays/.test(c) && /Vacations/.test(c));
   }
 
   ok("a household: no error from any of it, and nothing written but the start-up diary and its code-version note", hh.errors().length === 0 && hh.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), [hh.errors().slice(0, 2), [...new Set(hh.db.log.map(w => w.path.split("/").slice(0, 2).join("/")))]]);
