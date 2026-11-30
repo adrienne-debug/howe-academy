@@ -333,6 +333,50 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
     ok("I " + label + ": nfStarter is false for Howe", I.A.run('!nfStarter("mom")&&!nfStarter("dad")'));
   }
 
+  // J. three gaps the hub's fault check found (2026-11-30)
+  const typeCard = (A, kind, a, b) => { A.ctx.document.getElementById("nf-ask-a").value = a; A.ctx.document.getElementById("nf-ask-b").value = b; A.run('nfAskSave("' + kind + '")'); };
+  const cardOpen = (A) => /Choose your own/.test(String(A.run('document.getElementById("nf-ask-wrap").innerHTML')));
+  // J1: straight after Save, on the SAME device, before the database has echoed anything back (so the app's own listener
+  // can't be what closes the built-in): the database is held for the Save — the write is recorded, never delivered.
+  const hold = 'var __realDb=db, __w=[]; db={ref:function(p){ return {set:function(v){ __w.push("set "+p); return Promise.resolve(); },update:function(){ __w.push("update "+p); return Promise.resolve(); },remove:function(){ __w.push("remove "+p); return Promise.resolve(); }}; }};';
+  {
+    const J = await family(INDEX, RIDGE);
+    ok("J1.0 the built-in Mom PIN opened Mom mode and the card is up", tryDoor(J.A, DOORS[0], BUILT.mom).mom);
+    J.A.run(hold); typeCard(J.A, "mom", NEW_MOM, NEW_MOM); J.A.run("db=__realDb");
+    ok("J1.1 Save sent exactly one write, set settings/pin (held: the database has not answered)", J.A.run("__w.join('|')") === "set settings/pin" && J.db.get("settings/pin") === null, J.A.run("__w.join('|')"));
+    DOORS.filter(d => !d.dadOnly).forEach(d => ok("J1.2 same device, no reload, no echo: the built-in Mom PIN no longer opens " + d.n, !tryDoor(J.A, d, BUILT.mom).opened));
+    DOORS.filter(d => !d.dadOnly).forEach(d => ok("J1.3 … and her new PIN opens " + d.n, tryDoor(J.A, d, NEW_MOM).opened));
+    const star = DOORS.find(d => d.mode === "dad");
+    ok("J1.4 the built-in Dad code opened Star controls on his link and the card is up", tryDoor(J.A, star, BUILT.dad, { dadLink: true }).dad);
+    J.A.run(hold); typeCard(J.A, "dad", NEW_DAD, NEW_DAD); J.A.run("db=__realDb");
+    ok("J1.5 Save sent exactly one write, set settings/dadPin (held)", J.A.run("__w.join('|')") === "set settings/dadPin" && J.db.get("settings/dadPin") === null, J.A.run("__w.join('|')"));
+    DOORS.filter(d => d.dad).forEach(d => ok("J1.6 same device, no reload, no echo: the built-in Dad code no longer opens " + d.n, !tryDoor(J.A, d, BUILT.dad, { dadLink: true }).opened));
+    DOORS.filter(d => d.dad).forEach(d => ok("J1.7 … and his new code opens " + d.n, tryDoor(J.A, d, NEW_DAD, { dadLink: true }).opened));
+  }
+  // J2: a stale card — the family's own code arrives from the database (saved on another device) while the card is open
+  {
+    const K = await family(INDEX, RIDGE);
+    ok("J2.0 the card is up", tryDoor(K.A, DOORS[0], BUILT.mom).mom);
+    K.db.api("dev_other").ref("settings/pin").set(OWN_MOM); await K.flush();
+    ok("J2.1 this device heard the family's own PIN while the card stayed open", K.A.run("_nfPinDb===true") && cardOpen(K.A));
+    let m = K.db.log.length; typeCard(K.A, "mom", NEW_MOM, NEW_MOM);
+    ok("J2.2 Save on the stale card writes nothing and closes; the family's own PIN stays", writesOf(K, m).length === 0 && !cardOpen(K.A) && K.db.get("settings/pin") === OWN_MOM && tryDoor(K.A, DOORS[0], OWN_MOM).opened && !tryDoor(K.A, DOORS[0], NEW_MOM).opened, writesOf(K, m).join(" | "));
+    const star = DOORS.find(d => d.mode === "dad");
+    ok("J2.3 the Dad card is up on his link", tryDoor(K.A, star, BUILT.dad, { dadLink: true }).dad);
+    K.db.api("dev_other").ref("settings/dadPin").set(OWN_DAD); await K.flush();
+    m = K.db.log.length; typeCard(K.A, "dad", NEW_DAD, NEW_DAD);
+    ok("J2.4 Save on his stale card writes nothing and closes; the family's own Dad code stays", writesOf(K, m).length === 0 && !cardOpen(K.A) && K.db.get("settings/dadPin") === OWN_DAD, writesOf(K, m).join(" | "));
+  }
+  // J3: an admin code with the same digits as a built-in (made up for the test): it opens, and nothing is asked
+  {
+    const L = await family(INDEX, RIDGE, { settings: { adminPin: BUILT.mom } });
+    ok("J3.0 the admin code arrived and the family is still on the built-in", L.A.run('_adminPinOk(APP_PIN_BUILTIN)&&nfStarter("mom")&&_nfPinDb===false'));
+    DOORS.filter(d => d.mode === "mom").forEach(d => { const x = tryDoor(L.A, d, BUILT.mom); ok("J3.1 admin code = the built-in Mom PIN's digits: " + d.n + " opens Mom mode, no card", x.opened && !x.mom && !x.dad); });
+    const L2 = await family(INDEX, RIDGE, { settings: { adminPin: BUILT.dad } });
+    const x = tryDoor(L2.A, DOORS.find(d => d.mode === "dad"), BUILT.dad, { dadLink: true });
+    ok("J3.2 admin code = the built-in Dad code's digits: Star controls open on his link, no card", x.opened && !x.dad && !x.mom);
+  }
+
   if (!process.env.NFCODE_BEFORE_SRC) { try { fs.unlinkSync(beforePath); } catch (e) {} }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
