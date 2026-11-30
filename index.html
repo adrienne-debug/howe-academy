@@ -62945,6 +62945,23 @@ function cbApply(){
   wd[kid]=wd[kid]||{};
   const up={}; const prev={};
   const snap=(path,val)=>{ if(!(path in prev)) prev[path]=(val===undefined||val===null)?null:JSON.parse(JSON.stringify(val)); };
+  // REPACEPATHS_START — one build update never names a row AND a cell inside it (live 2026-11-30, beta family: ×/wk 4→5 on a
+  // 48-lesson reading subject — the clear of a moved cell, lessons/<kid>/50/<sk>=null, rode with the 🧱 prune of that emptied
+  // row, lessons/<kid>/50=null; Firebase refuses an ancestor and its descendant in one update, so the whole re-lay was lost).
+  // A cell under a row written null goes (the prune runs last, on the patched grid, so the row is meant to go); a cell under a
+  // row written whole folds into that row. Run on the Undo snapshot too: there the cell keeps its value from before the build.
+  function cbFoldNested(o){
+    const ks=Object.keys(o), has=new Set(ks);
+    ks.forEach(k=>{ const p=k.split("/");
+      for(let i=1;i<p.length;i++){ const a=p.slice(0,i).join("/"); if(!has.has(a)) continue;
+        const v=o[k]; delete o[k]; has.delete(k);
+        if(o[a]&&typeof o[a]==="object"){ let n=o[a]=JSON.parse(JSON.stringify(o[a])); const r=p.slice(i);
+          for(let j=0;j<r.length-1;j++){ if(!n[r[j]]||typeof n[r[j]]!=="object") n[r[j]]={}; n=n[r[j]]; }
+          if(v===null||v===undefined) delete n[r[r.length-1]]; else n[r[r.length-1]]=v; }
+        break; } });
+    return o;
+  }
+  // REPACEPATHS_END
 
   for(const dnn of res.clears){
     const p="lessons/"+kid+"/"+dnn+"/"+sk;
@@ -63125,7 +63142,7 @@ function cbApply(){
   up["subjects/"+kid+"/"+sk+"/total"]=total;
   currData.subjects[kid][sk].total=total;
   let _pruned=0; try{ if(typeof cbPruneTrailingRows==="function") _pruned=cbPruneTrailingRows(kid,up,snap); }catch(e){ dbg("prune: "+e); }   // 🧱 GRIDPRUNE: trailing empty rows leave in this same update
-
+  cbFoldNested(up);   // REPACEPATHS: never a row and a cell inside it in one update
   db.ref("curriculum").update(up).catch(err=>{ cbMsg="⚠ Firebase error: "+err.message; renderAll(); });
   // A 🗑 delete triggered this build: fold its snapshots into this Undo so one ↩
   // reverts delete + relay together. Overwrite, don't fill-if-missing — the build's
@@ -63137,6 +63154,7 @@ function cbApply(){
     if(_gvDelUndo.ovs&&_gvDelUndo.ovs.length) _delOvs=_gvDelUndo.ovs;  // ➡ park marks ride the same Undo
     _gvDelUndo=null;
   }
+  cbFoldNested(prev);   // REPACEPATHS: the ↩ Undo update obeys the same rule
   cbLastBuild={kid,sk,paths:prev,pace:_paceRestores,ovs:_delOvs||undefined,label:(s.display||sk)+" — "+res.stats.placed+" placed"};
   try{ if(!_rbInAll&&typeof rbLog==="function") rbLog("rebuild",kid,1,s.display||sk); }catch(e){}   // ↻ a single-subject build
   try{HA_LS.setItem("ha_cbUndo",JSON.stringify(cbLastBuild));}catch(e){}
