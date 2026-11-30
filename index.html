@@ -38473,7 +38473,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -38485,7 +38485,7 @@ function luWordsPersistCursor(kid,out){
   try{
     if(!out||!out.wordCursor||!db||_dryRun()) return;
     const oc=luWordsCursorOf(kid)||{}, nc=out.wordCursor;
-    if(oc.week===nc.week&&oc.idx===nc.idx&&oc.adv===nc.adv&&nbFdSig(oc)===nbFdSig(nc)) return;   // NB_FOLLOWDRILL_WIRE: the look-backs count too
+    if(nbFdSig(oc)===nbFdSig(nc)&&oc.week===nc.week&&oc.idx===nc.idx&&oc.adv===nc.adv) return;   // NB_FOLLOWDRILL_WIRE: the look-backs count too
     db.ref("notebookSettings/"+kid+"/wordCursor").set(nc);
   }catch(e){}
 }
@@ -51095,6 +51095,54 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
   if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
 }
 // PREKLEVEL_WIRE_END
+// NBLEVEL_START — one level (notebooks study step 2, approved 2026-11-23: "Notebook reads the Family grade (Pre-K to 8th), with
+// an override … Headers show the right grade; the 5th/6th mismatch goes away. No content change."). A kid's notebook grade =
+// the Notebook tab override (notebookSettings/<kid>/gradeOverride — Mom-only, one targeted value), else the Settings ▸ Family
+// grade (roster .grade: "PreK", "K", "1"–"12"), else today's behaviour. haNbContext passes ctx.grade (the grade word — only when
+// Mom set one of the two, so a kid with no grade set prints byte for byte what printed before) and ctx.gradeBand (Pre-K · K ·
+// 1st–2nd · 3rd–4th · 5th–6th · 7th–8th; above 8th = 7th–8th for now — for later builds). notebooks.js NBLEVEL turns ctx.grade
+// into the grade words on the pages; the kid's label on the Notebook tab ("Lincoln (5th 🐍)") follows it here (nbKidLabel).
+// Grade words only — which notebook a kid gets (isPreK, GENERATORS), its content and level switches don't change.
+// nbGradeOf (the US Path page's grade, which changes that page's content) is left as it is.
+const NB_LEVEL_CHOICES=["PreK","K","1","2","3","4","5","6","7","8"];   // the override picker: Pre-K to 8th
+function nbLvKey(v){ const g=String(v==null?"":v).trim(); if(!g) return ""; if(/^pre-?\s*k/i.test(g)) return "PreK"; if(/^k$|^kinder/i.test(g)) return "K";
+  const m=g.match(/^(\d{1,2})(?!\d)/), n=m?parseInt(m[1],10):NaN; return (n>=1&&n<=12)?String(n):""; }
+function nbLvShort(key){ if(key==="PreK") return "Pre-K"; if(key==="K") return "K"; const n=parseInt(key,10); return n+(n===1?"st":n===2?"nd":n===3?"rd":"th"); }
+function nbLvLabel(key){ return key==="PreK"?"Pre-K":key==="K"?"Kindergarten":nbLvShort(key)+" Grade"; }
+function nbLvBand(key){ if(key==="PreK") return "Pre-K"; if(key==="K") return "K"; const n=parseInt(key,10); return n<=2?"1st–2nd":n<=4?"3rd–4th":n<=6?"5th–6th":"7th–8th"; }
+function nbGradeOverride(kid){ const k=nbLvKey((((notebookSettings||{})[kid])||{}).gradeOverride); return NB_LEVEL_CHOICES.indexOf(k)>=0?k:""; }
+function nbFamilyGrade(kid){ return nbLvKey(nbRecOf(kid).grade); }
+// {key, from: "override" | "family" | "before", label, short, band} — null when nothing names a grade
+function nbLevelGrade(kid){
+  const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
+  let key=ov||fam, from=ov?"override":(fam?"family":"");
+  if(!key){ key=nbLvKey(nbGradeOf(kid)); from="before"; }   // today's behaviour: Pre-K for a Pre-K kid (or a record's notebook.gradeLabel)
+  if(!key) return null;
+  return {key:key, from:from, label:nbLvLabel(key), short:nbLvShort(key), band:nbLvBand(key)};
+}
+function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
+function nbKidLabel(kid,label){ const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;
+  return label.replace(/\((Pre-K|K|\d{1,2}(?:st|nd|rd|th))(?= )/,"("+lv.short); }
+function nbSetGradeOverride(kid,v){ if(!momHere()) return;
+  const key=nbLvKey(v); if(key&&NB_LEVEL_CHOICES.indexOf(key)<0) return; if(!key&&String(v==null?"":v).trim()) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(key) notebookSettings[kid].gradeOverride=key; else delete notebookSettings[kid].gradeOverride;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/gradeOverride"); if(key) r.set(key); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The one home for the control: the top line of this kid's 🎛 Customize card (NB_CUSTOM), Mom only.
+function nbLevelCardHtml(kid){
+  if(!momHere()) return "";
+  const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
+  const opts=[["","follows the Family grade ("+(fam?nbLvShort(fam):"none set")+")"]].concat(NB_LEVEL_CHOICES.map(k=>[k,nbLvShort(k)]))
+    .map(o=>'<option value="'+o[0]+'"'+(o[0]===ov?" selected":"")+'>'+o[1]+'</option>').join("");
+  return '<div id="nblevel-card"><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#1f2937">Grade:'+
+      '<select onchange="nbSetGradeOverride(\''+kid+'\',this.value)" title="The grade printed in the notebook’s headers. It changes the next notebook you print — nothing already printed changes." style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;font-family:\'DM Sans\',sans-serif">'+opts+'</select></label>'+
+    (!ov&&!fam?'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:3px">No grade is set on Settings ▸ Family yet, so the pages print as they always have.</div>':'')+
+  '</div>';
+}
+// NBLEVEL_END
 // NB_FOLLOWDRILL_WIRE_START — 🔗 Follow the drills (slice 4 of PLAN_number_sense_2026-11-25.md §6d; her answers 2026-11-30: Q4 "Yes,
 // one look-back", Q5 "Yes, 3 weeks", Q6 "Yes, follow drills", Q7 "Yes, within ten"). The engine is notebooks.js NB_FOLLOWDRILL;
 // this wires it in:
@@ -51106,7 +51154,7 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
 //    the kid's Mastery cards (masteryData[kid]: status + tier) and the drill + study history (scHistoryFor: mastery/history/<kid>
 //    and the study log), as of the week's first school day; holidays and vacations (calendarData) don't count as school days.
 //    Off = {on:false}; the notebook then builds exactly as before.
-//  • the saved places it already had (letterCursor / numberCursor / wordCursor) carry fd = the look-backs owed, so their
+//  • the saved places it already had (the letter, number and sight-word places) carry fd = the look-backs owed, so their
 //    "changed?" checks look at fd too (nbFdSig). Saved when they always were: 🖨 Print, 📄 PDF, 📱 Send to tablet — never by
 //    the planner or the Notebook tab drawing. A week already on the tablet is a stored copy, so nothing changes under the child.
 //  • the plain lines: the planner card (plan.followNotes); a notebook with no planner card (the sight words) shows them under
@@ -51171,54 +51219,6 @@ function nbFollowRowHtml(kid,lookOpts){
   }catch(e){ return ""; }
 }
 // NB_FOLLOWDRILL_WIRE_END
-// NBLEVEL_START — one level (notebooks study step 2, approved 2026-11-23: "Notebook reads the Family grade (Pre-K to 8th), with
-// an override … Headers show the right grade; the 5th/6th mismatch goes away. No content change."). A kid's notebook grade =
-// the Notebook tab override (notebookSettings/<kid>/gradeOverride — Mom-only, one targeted value), else the Settings ▸ Family
-// grade (roster .grade: "PreK", "K", "1"–"12"), else today's behaviour. haNbContext passes ctx.grade (the grade word — only when
-// Mom set one of the two, so a kid with no grade set prints byte for byte what printed before) and ctx.gradeBand (Pre-K · K ·
-// 1st–2nd · 3rd–4th · 5th–6th · 7th–8th; above 8th = 7th–8th for now — for later builds). notebooks.js NBLEVEL turns ctx.grade
-// into the grade words on the pages; the kid's label on the Notebook tab ("Lincoln (5th 🐍)") follows it here (nbKidLabel).
-// Grade words only — which notebook a kid gets (isPreK, GENERATORS), its content and level switches don't change.
-// nbGradeOf (the US Path page's grade, which changes that page's content) is left as it is.
-const NB_LEVEL_CHOICES=["PreK","K","1","2","3","4","5","6","7","8"];   // the override picker: Pre-K to 8th
-function nbLvKey(v){ const g=String(v==null?"":v).trim(); if(!g) return ""; if(/^pre-?\s*k/i.test(g)) return "PreK"; if(/^k$|^kinder/i.test(g)) return "K";
-  const m=g.match(/^(\d{1,2})(?!\d)/), n=m?parseInt(m[1],10):NaN; return (n>=1&&n<=12)?String(n):""; }
-function nbLvShort(key){ if(key==="PreK") return "Pre-K"; if(key==="K") return "K"; const n=parseInt(key,10); return n+(n===1?"st":n===2?"nd":n===3?"rd":"th"); }
-function nbLvLabel(key){ return key==="PreK"?"Pre-K":key==="K"?"Kindergarten":nbLvShort(key)+" Grade"; }
-function nbLvBand(key){ if(key==="PreK") return "Pre-K"; if(key==="K") return "K"; const n=parseInt(key,10); return n<=2?"1st–2nd":n<=4?"3rd–4th":n<=6?"5th–6th":"7th–8th"; }
-function nbGradeOverride(kid){ const k=nbLvKey((((notebookSettings||{})[kid])||{}).gradeOverride); return NB_LEVEL_CHOICES.indexOf(k)>=0?k:""; }
-function nbFamilyGrade(kid){ return nbLvKey(nbRecOf(kid).grade); }
-// {key, from: "override" | "family" | "before", label, short, band} — null when nothing names a grade
-function nbLevelGrade(kid){
-  const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
-  let key=ov||fam, from=ov?"override":(fam?"family":"");
-  if(!key){ key=nbLvKey(nbGradeOf(kid)); from="before"; }   // today's behaviour: Pre-K for a Pre-K kid (or a record's notebook.gradeLabel)
-  if(!key) return null;
-  return {key:key, from:from, label:nbLvLabel(key), short:nbLvShort(key), band:nbLvBand(key)};
-}
-function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
-function nbKidLabel(kid,label){ const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;
-  return label.replace(/\((Pre-K|K|\d{1,2}(?:st|nd|rd|th))(?= )/,"("+lv.short); }
-function nbSetGradeOverride(kid,v){ if(!momHere()) return;
-  const key=nbLvKey(v); if(key&&NB_LEVEL_CHOICES.indexOf(key)<0) return; if(!key&&String(v==null?"":v).trim()) return;
-  if(!notebookSettings[kid]) notebookSettings[kid]={};
-  if(key) notebookSettings[kid].gradeOverride=key; else delete notebookSettings[kid].gradeOverride;
-  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
-  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/gradeOverride"); if(key) r.set(key); else r.remove(); } }catch(e){}
-  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
-}
-// The one home for the control: the top line of this kid's 🎛 Customize card (NB_CUSTOM), Mom only.
-function nbLevelCardHtml(kid){
-  if(!momHere()) return "";
-  const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
-  const opts=[["","follows the Family grade ("+(fam?nbLvShort(fam):"none set")+")"]].concat(NB_LEVEL_CHOICES.map(k=>[k,nbLvShort(k)]))
-    .map(o=>'<option value="'+o[0]+'"'+(o[0]===ov?" selected":"")+'>'+o[1]+'</option>').join("");
-  return '<div id="nblevel-card"><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#1f2937">Grade:'+
-      '<select onchange="nbSetGradeOverride(\''+kid+'\',this.value)" title="The grade printed in the notebook’s headers. It changes the next notebook you print — nothing already printed changes." style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;font-family:\'DM Sans\',sans-serif">'+opts+'</select></label>'+
-    (!ov&&!fam?'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:3px">No grade is set on Settings ▸ Family yet, so the pages print as they always have.</div>':'')+
-  '</div>';
-}
-// NBLEVEL_END
 // NBLADDER_START — 📚 the two notebook ladders, slice 1: the Mom-only "Ladders" card and the placement printout (notebooks study,
 // her words 2026-11-23/24: "Build it"; placement for both — reading "Do a placement first", math "i think a placement on the math
 // as well"; the optional harder stage on 5th/7th/8th "add the stage", off unless she switches it on for a child). notebooks.js

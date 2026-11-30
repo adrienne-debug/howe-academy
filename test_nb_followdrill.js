@@ -251,10 +251,10 @@ const wire = html.slice(html.indexOf("// NB_FOLLOWDRILL_WIRE_START"), html.index
   ok(/function nbFollowSet\(kid\)\{ if\(!momHere\(\)\) return;/.test(wire) && /db&&!_dryRun\(\)\) db\.ref\("notebookSettings\/"\+kid\+"\/followDrills"\)\.set\(next\)/.test(wire), "one switch per kid: Mom gate, one targeted path, ?dryrun=1 inert");
   ok((wire.match(/db\.ref\(/g) || []).length === 1, "the switch is the only thing the wire block writes");
   ok(/levels:\(lvRows\?[^\n]*\+\(\(typeof nbFollowRowHtml==="function"\)\?nbFollowRowHtml\(sel,lookOpts\):''\)/.test(html), "the switch sits on the level card, after the other level switches");
-  ok(/followDrills:\(\(typeof nbFollowCtx==="function"\)\?nbFollowCtx\(kid,mItems,dates\):null\) \}; \/\/ KIDNAME_ROSTER/.test(html), "the notebook's context gets it (read only)");
+  ok(/followDrills:\(\(typeof nbFollowCtx==="function"\)\?nbFollowCtx\(kid,mItems,dates\):null\), ladders:[^\n]*\}; \/\/ KIDNAME_ROSTER/.test(html), "the notebook's context gets it (read only)");
   ok((html.match(/nbFdSig\(lc\)!==nbFdSig\(nc\)\) db\.ref\("notebookSettings\/"\+kid\+"\/letterCursor"\)/g) || []).length === 3 &&
      (html.match(/nbFdSig\(oc\)!==nbFdSig\(nc\)\) db\.ref\("notebookSettings\/"\+kid\+"\/numberCursor"\)/g) || []).length === 3 &&
-     /nbFdSig\(oc\)===nbFdSig\(nc\)\) return;[^\n]*\n\s*db\.ref\("notebookSettings\/"\+kid\+"\/wordCursor"\)/.test(html), "the saved places (Print, PDF, Send to tablet — the same 3 + 3 + 1 writes) see the look-backs");
+     /if\(nbFdSig\(oc\)===nbFdSig\(nc\)&&oc\.week===nc\.week[^\n]*\) return;[^\n]*\n\s*db\.ref\("notebookSettings\/"\+kid\+"\/wordCursor"\)/.test(html), "the saved places (Print, PDF, Send to tablet — the same 3 + 3 + 1 writes) see the look-backs");
   ok((html.match(/"\/letterCursor"\)\.set\(/g) || []).length === 3 && (html.match(/"\/numberCursor"\)\.set\(/g) || []).length === 3, "no new place where a cursor is saved (the planner and the tab never save one)");
   ok(/nbFollowNotesHtml\(plan\.followNotes\)[^\n]*\n\s*rows\+'<\/div>';/.test(html) && /if\(juPlanHtml&&!\/nb-fdnote\/\.test\(juPlanHtml\)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn\(sel\)\) juPlanHtml\+=nbFollowNotesHtml\(window\.HoweNotebooks\.followNotes\(sel,haNbContext\(sel\)\)\);/.test(html),
     "the plain lines: inside the Pre-K planner card, right under the dinosaur notebook's own card (whose code stays as pinned)");

@@ -1497,8 +1497,9 @@
     var fdx = fdPreKWeek(ctx, cur0, cur, wk, wk, dayCount, lStart, JU_LEVEL);   // NB_FOLLOWDRILL: the same plan generateJulian makes
     if (fdx) cur = fdx.cur;
     var picks = juWeekPicks(wk, cur, dayCount, cap, ctx.juPicks, lStart, fdx ? fdx.fdw : undefined);
-    if (fdx) { var _jp = juPlanShape(cur, picks, wk, dayCount, (ctx.countPic === "animal" || ctx.countPic === "picture") ? pkPlanSubs(pkCountPicLook(ctx), ctx) : ["letters", "numbers", "shapes", "colors", "animals"]); _jp.followNotes = fdPreKFinish(fdx, picks, cur, wk).notes; return _jp; }
-    return juPlanShape(cur, picks, wk, dayCount, (ctx.countPic === "animal" || ctx.countPic === "picture") ? pkPlanSubs(pkCountPicLook(ctx), ctx) : ["letters", "numbers", "shapes", "colors", "animals"]);   // NB_COUNTPIC
+    var _jp = juPlanShape(cur, picks, wk, dayCount, (ctx.countPic === "animal" || ctx.countPic === "picture") ? pkPlanSubs(pkCountPicLook(ctx), ctx) : ["letters", "numbers", "shapes", "colors", "animals"]);   // NB_COUNTPIC
+    if (fdx) _jp.followNotes = fdPreKFinish(fdx, picks, cur, wk).notes;   // NB_FOLLOWDRILL: the plain lines
+    return _jp;
   }
   // The planner's shape for a week's picks: every item a slot can take (🔁 flags) + the day-by-day slots. Shared by
   // the dinosaur Pre-K planner and the construction notebook's (CBPLAN).
