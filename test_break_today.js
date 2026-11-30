@@ -75,6 +75,10 @@ const CHANGES=[
   // on a day schoolOffToday() says (mpSchAgendaHTML → brkTodayAgendaHTML → momAgendaHtml([])); stripped back to the schedule's cards before BRKTODAY
   ["chip","  const L=hhHouseToday(), P=hmixPlaced(dn,mpSchTasks(\"mom\",dn),L), C={};",
    "  const L=hhHouseToday(), P=hmixPlaced(dn,schoolOffToday()?[]:mpSchTasks(\"mom\",dn),L), C={};"],
+  // 🧽 CLEANHOUR (Household step 8, 2026-11-30): the cleaning hour moves no school on a day schoolOffToday() says (no day start written);
+  // stripped back to "the school day is on while before its end"
+  ["cleanhour","const school=!!D&&now<D.e;",
+   "const school=!!D&&!(typeof schoolOffToday===\"function\"&&schoolOffToday())&&now<D.e;"],
 ];
 function strip(src){
   for(let i=CHANGES.length-1;i>=0;i--){ const [,o,n]=CHANGES[i]; if(count(src,n)!==1) throw new Error("change "+i+" ("+CHANGES[i][0]+") not found once"); src=src.split(n).join(o); }
