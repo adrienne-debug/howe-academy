@@ -57210,6 +57210,67 @@ function numCheckPrint(kid,size){
 }
 // ⇢ numcheck.js: NUMCHECK
 // NUMCHECKBTN_END
+// NSSOURCE_START — 🧮 One source for every surface, step 1 (PLAN_number_sense_2026-11-25.md §6a, §6b row 3; her words
+// 2026-11-25: "interchangeable" "means used by mastery, unit, notebook, games etc"; Q2: one unit per area, several areas at
+// once). The foundation the later steps read. Wiring only: NOTHING calls this yet, so no page, notebook, game or sprint
+// changes, for any kid. Read-only: no Firebase, no write, no new field on any card in any family's data.
+//   · Each area names its unit (Number = the 🧮 Math Fluency Path) and tags every card with its STRAND (the plan's §2 skills)
+//     and its FORMS (the ways it can be practised). The tags live HERE, in the code, by rule from the card's deck and family —
+//     never on the saved unit: a starter unit is copied into a family once and STARTERUP never rewrites a card, so a tag on
+//     the record would never reach the families already holding it. By rule, every family has the tags with the code.
+//   · Each surface has its own forms (§6a: never the same task twice in the same form): the drill says it, the notebook makes /
+//     places / explains it, the games choose / match / order / sort it, the card sprints race it.
+//   · nsKidArea(kid,area) is the one question a surface asks: what stage is this kid on in this area, and which cards and
+//     strands does it hold? The answer comes only from the unit's kid row (kidStage + enrolled) — a kid's level has ONE home.
+//     A kid not on the unit → null, and a surface does exactly what it did before.
+const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick look", numerals:"Numerals", compare:"Compare",
+  partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
+  beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
+const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], games:["choose","match","order","sort"], sprint:["speed"] };
+const NS_STRAND_FORMS={ count:["say","place","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
+  numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
+  partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
+  facts:["say","make","place","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
+const NS_AREAS={
+  number:{ unit:"math_fluency_path", label:"Numbers",
+    // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).
+    strandOf:(dk,fam)=>{ fam=String(fam||"");
+      if(dk==="Numbers") return "numerals";
+      if(dk==="Counting") return fam==="Count by 10s"?"count":"howmany";
+      if(dk==="Number Sense"){ if(/^One (more|less)\b/.test(fam)||fam==="Count by 10s") return "count"; if(fam==="Bigger") return "compare";
+        if(fam==="Teen numbers") return "placevalue"; if(/^(Make \d+|Partners of \d+)$/.test(fam)) return "partwhole"; return null; }
+      if(dk==="Math Facts"){ if(/^(\+ −|× ÷) · /.test(fam)) return "facts";
+        if(["Halves & fourths","Fifths & tenths","Eighths","Thirds & sixths","Percent shortcuts"].indexOf(fam)>=0) return "fractions";
+        if(["Squares to 15²","Cubes to 5³","Powers of 10 & 2","Prime or not?","Integer signs"].indexOf(fam)>=0) return "beyond";
+        if(fam==="Customary units"||fam==="Metric") return "measure"; return null; }
+      return null; } }
+};
+// A card's tags: {strand, forms} — null when the area doesn't know the card (a deck or family the code doesn't have).
+function nsCardTags(area,dk,card){ const A=NS_AREAS[area]; if(!A||!card) return null;
+  const s=A.strandOf(dk,card.family); return s&&NS_STRAND_FORMS[s]?{strand:s,forms:NS_STRAND_FORMS[s].slice()}:null; }
+// This family's copy of the area's unit (added from the starter, so its id or its starter is the area's unit), or null.
+function nsAreaUnit(area){ const A=NS_AREAS[area]; if(!A) return null; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  if(us[A.unit]) return us[A.unit]; for(const id in us){ const u=us[id]; if(u&&u.starter===A.unit) return u; } return null; }
+const _nsRows=x=>Array.isArray(x)?x:Object.values(x||{});   // a Firebase list can come back as an object
+// The one question: {area, label, unitId, title, stage, stageLabel, now, held, strandsNow, strandsHeld} or null.
+//   now  = the current stage's cards (deck by deck, as _ustCards); held = every stage up to it (earlier stages keep reviewing).
+//   Each card: {deck, name, family, stage, order, strand, forms}. Strand lists follow the strands' order in NS_STRANDS.
+function nsKidArea(kid,area){
+  const A=NS_AREAS[area], u=A&&nsAreaUnit(area); if(!u||!kid) return null;
+  const ks=((u.kidStage||{})[kid])||null, n=ks&&Number(ks.stage); if(!n||!(u.enrolled||{})[kid]) return null;
+  const held=[];
+  _nsRows(u.decks).forEach((d,di)=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ const st=c&&Number(c.stage); if(!c||c.name==null||!st||st>n) return;
+    const t=nsCardTags(area,d.key,c)||{strand:null,forms:[]};
+    held.push({deck:d.key,name:String(c.name),family:c.family||"",stage:st,order:c.order||0,strand:t.strand,forms:t.forms,_di:di}); }); });
+  held.sort((a,b)=>a.stage-b.stage||a._di-b._di||a.order-b.order); held.forEach(c=>{ delete c._di; });   // as _ustCards: deck by deck, in card order
+  const now=held.filter(c=>c.stage===n), order=Object.keys(NS_STRANDS), strands=a=>order.filter(s=>a.some(c=>c.strand===s));
+  const sd=_nsRows(u.stages).find(s=>s&&Number(s.n)===n)||{};
+  return {area,label:A.label,unitId:u.id||A.unit,title:u.title||"",stage:n,stageLabel:sd.label||"",now,held,strandsNow:strands(now),strandsHeld:strands(held)};
+}
+// What a surface may use: the kid's held cards that come in one of that surface's forms (empty when the kid isn't on the unit).
+function nsCardsFor(kid,area,surface){ const K=nsKidArea(kid,area), F=NS_SURFACE_FORMS[surface]; if(!K||!F) return [];
+  return K.held.filter(c=>c.forms.some(f=>F.indexOf(f)>=0)); }
+// NSSOURCE_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
