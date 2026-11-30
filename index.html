@@ -124,6 +124,9 @@ body.ha-dragging,body.ha-dragging *{user-select:none!important;-webkit-user-sele
 /* HHDEADENDS_CSS_START — 🧹 household only (body.hh-home = haHome(); her "Yes, fix them" 2026-11-30): D5 no round ⚙ Admin button —
    its panel is school tools (Print by kid, Upload Curriculum). */
 body.hh-home #admin-btn{display:none!important}
+@media (max-width:480px){   /* phone: My Day's six tabs wrap onto two lines — the sideways strip hid ❤️ Health off-screen */
+  body.hh-home #mp-subnav .mp-row{flex-wrap:wrap!important;overflow-x:visible}
+}
 /* HHDEADENDS_CSS_END */
 /* MPSUBROW_CSS_START — a Mom's Day tab's own sub-row (🍳 Kitchen: Menu · Shopping List · Prep, KITCHENTAB; 🎓 School: Notebooks ·
    Mastery · Units · Curriculum, SCHOOLTAB — her ask 2026-11-02: "a central title tab with those three as sub-tabs stuck to the top

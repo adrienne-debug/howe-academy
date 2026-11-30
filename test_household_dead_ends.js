@@ -1,7 +1,7 @@
 /*
  * 🧹 HHDEADENDS — the dead ends an EMPTY household ran into (WALK_household_empty_2026-11-30.md), fixed for a household only —
  * her "Yes, fix them" 2026-11-30, to "Should I have the 13 dead ends fixed for Wendy's copy, household only?".
- * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12, D13, D1
+ * Rows in this branch: D2, D3, D4, D5, D8, D9, D11, D12, D13, D1, PHONE
  *
  * Runs the WHOLE app (test_fixtures/demo_week_sandbox.js) on the made-up demo family and on a made-up household, and checks:
  *   0. every place the change touched, and "this tree minus the change" (each new text put back to the old one, exactly once)
@@ -249,6 +249,13 @@ const CHANGE = [
   "D1 empty state Rooms",
   "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
   "color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  ],
+  [
+  "PHONE",
+  "index.html",
+  "PHONE menu row wraps in a household",
+  "body.hh-home #admin-btn{display:none!important}\n@media (max-width:480px){   /* phone: My Day's six tabs wrap onto two lines — the sideways strip hid ❤️ Health off-screen */\n  body.hh-home #mp-subnav .mp-row{flex-wrap:wrap!important;overflow-x:visible}\n}\n/* HHDEADENDS_CSS_END */\n",
+  "body.hh-home #admin-btn{display:none!important}\n/* HHDEADENDS_CSS_END */\n"
   ]
   ];
 function strip() {
@@ -393,6 +400,8 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
     a.run("_mcDb('mom','dust1',null,{label:'Dust',cad:'daily',slot:''})"); await a.sched.run(a.clock.now + 2000);
     const w = a.db.log.filter(x => !/^(connDiary|settings\/codeVersion|_debug)/.test(x.path));
     ok("D1 My day's ＋ saves ONE update into the table (household/jobs/mc_dust1), only on her tap", w.length === 1 && /household\/jobs\/mc_dust1/.test(JSON.stringify(w[0])) && /Dust/.test(a.page("plan")), w.map(x => x.op + " " + x.path + " " + JSON.stringify(x.val || x.data || "").slice(0, 120))); }
+  console.log(" phone — the menu row");
+  ok("PHONE at phone width a household's menu row wraps (no sideways strip), under body.hh-home only", /@media \(max-width:480px\)\{[^\n]*\n  body\.hh-home #mp-subnav \.mp-row\{flex-wrap:wrap!important;overflow-x:visible\}/.test(SRC["index.html"]));
   ok("the household: no error anywhere", hh.errors().length === 0, hh.errors().slice(0, 3));
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
