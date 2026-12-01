@@ -28,6 +28,15 @@
 // The first draft is written by a PURE function, draft(trip, days, person), and shown to her as a preview she trims; nothing is
 // written until she taps "Use this list". No family's names, places or habits live in this file — the starter suits any family.
 // Role "kid" draws nothing here and opens no listener (the kids' page is tripkid.js, slice 5).
+//
+// TRIPPACK_NIGHT — 🛏 Overnight bag (her yes 2026-12-01, "Yes, build them"; the drive may be split over two days by a 🛏 sleep stop on
+// the Drive page, tripdrive.js). When the page opens it reads trips/drive/<tid> ONCE (no listener; a failed read = no view, no error).
+// Only when a leg ("there" or "home") has a stop of kind "sleep" does a "🛏 Overnight bag" view appear: every row whose bag is
+// "night", across all lists, by person, with the same steps as everywhere else. With no 🛏 stop nothing on this page changes.
+// No night rows yet → a starter she trims (per person: one outfit, pajamas, underwear, socks; Family: toothbrushes and toothpaste,
+// medicine, a phone charger, and each little one's comfort item), written only on "Use these" as NEW rows with bag "night". Her
+// rows are never moved; where a suitcase row has 2 or more, the starter line is "move 1" instead — that row's count goes down by one
+// in the SAME single update that adds the night row. Writes only under trips/pack/<tid>, through put() like everything else.
 (function(){
 "use strict";
 let tpkCtx=null, tpkRoot=null, tpkData={}, tpkLoaded=false, tpkRef=null, tpkFn=null, tpkTid="";
@@ -199,6 +208,42 @@ function listen(tid){
 }
 function leave(){if(tpkRef&&tpkFn){try{tpkRef.off("value",tpkFn);}catch(e){}}tpkRef=null;tpkFn=null;}
 
+// ── 🛏 Overnight bag (TRIPPACK_NIGHT): only when the drive has a 🛏 sleep stop ──
+let tpkNight=false, tpkNightTid="", tpkNPrev=null;
+function hasSleep(drive){   // PURE: does either leg of this trip's drive have a 🛏 stop?
+  const D=drive&&typeof drive==="object"?drive:{};
+  return ["there","home"].some(l=>{const S=D[l]&&D[l].stops;return !!S&&typeof S==="object"&&Object.keys(S).some(k=>S[k]&&S[k].kind==="sleep");});
+}
+function readDrive(tid){   // ONE read when the page opens — never a listener. A failed read: no view, no error.
+  tpkNightTid=tid;tpkNight=false;
+  if(typeof db==="undefined"||!db)return;
+  try{
+    const q=db.ref("trips/drive/"+tid).once("value");
+    if(q&&typeof q.then==="function")q.then(s=>{
+      if(tpkNightTid!==tid)return;   // left, or another trip, before it came back
+      let v=false;try{v=hasSleep(s&&typeof s.val==="function"?s.val():null);}catch(e){v=false;}
+      if(v!==tpkNight){tpkNight=v;if(!tpkEdit)draw();}
+    },()=>{}).catch(()=>{});
+  }catch(e){}
+}
+function nightRows(){return lists().map(p=>({who:p.id,name:p.name,rows:rowsOf(p.id).filter(x=>bagOf(x.r)[0]==="night")})).filter(g=>g.rows.length);}
+const TPK_NIGHT_PER=[["outfit","One outfit for the next day","👕"],["pj","Pajamas","😴"],["under","Underwear","🩲"],["socks","Socks","🧦"]];
+const TPK_NIGHT_FAM=[["Toothbrushes and toothpaste","🪥"],["Medicine","💊"],["Phone charger","🔌"]];
+const TPK_NIGHT_M={outfit:[/^(t-?)?shirts?\b/i,/pants|shorts/i],pj:[/^paj|^pjs?\b/i],under:[/^underwear/i],socks:[/^socks/i]};
+function nightDraft(people){   // PURE: the starter lines [{who, t, emoji, n, k?}] — nothing written, no ids
+  const P=(people||[]).filter(p=>p&&okId(p.id)&&p.id!=="family"),out=[];
+  P.forEach(p=>TPK_NIGHT_PER.forEach(L=>out.push({who:p.id,k:L[0],t:L[1],emoji:L[2],n:1})));
+  TPK_NIGHT_FAM.forEach(L=>out.push({who:"family",t:L[0],emoji:L[1],n:1}));
+  P.filter(p=>p.kind==="kid"&&p.band==="little").forEach(p=>out.push({who:"family",t:(String(p.name||"").trim()?String(p.name).trim()+"’s comfort item":"Comfort item").slice(0,TPK_T_MAX),emoji:"🧸",n:1}));
+  return out;
+}
+function moveFrom(L){   // the suitcase rows one of this line can come out of: EVERY pattern must find its own row with 2 or more
+  const M=L&&TPK_NIGHT_M[L.k];if(!M)return null;
+  const R=rowsOf(L.who).filter(x=>bagOf(x.r)[0]!=="night"&&(Math.floor(+x.r.n)||1)>=2),got=[];
+  for(const re of M){const x=R.find(y=>re.test(String(y.r.t||"").trim())&&got.indexOf(y)<0);if(!x)return null;got.push(x);}
+  return got.map(x=>({id:x.id,n:Math.floor(+x.r.n)||1,t:String(x.r.t||"")}));
+}
+
 // ── drawing ──
 const TPK_CSS=`
 .tpk-wrap{padding:6px 0 40px;font-family:'DM Sans',sans-serif}
@@ -238,6 +283,7 @@ function rowHtml(who,x,opt){
     h+='<span class="tpk-n">'+(+r.n>1?"× "+esc(r.n):"")+'</span><button class="tpk-b'+(r.back?" go":"")+'" onclick="tpkBack(\''+W+'\',\''+I+'\')">'+(r.back?"✓ Back in the bag":"☐ Back in the bag")+"</button></div>";
     return h;
   }
+  if(o.night){h+='<span class="tpk-n">'+(+r.n>1?"× "+esc(r.n):"")+'</span>'+(s!=="buy"?'<button class="tpk-b" title="Back a step" onclick="tpkStep(\''+W+'\',\''+I+'\',-1)">↩</button>':"")+stBtn(who,id,r)+"</div>";return h;}
   if(o.morning){h+='<span class="tpk-n">'+(+r.n>1?"× "+esc(r.n):"")+'</span>'+stBtn(who,id,r)+"</div>";return h;}
   h+='<span class="tpk-n"><button class="tpk-b" onclick="tpkCount(\''+W+'\',\''+I+'\',-1)">−</button>'+esc(+r.n||1)+'<button class="tpk-b" onclick="tpkCount(\''+W+'\',\''+I+'\',1)">+</button></span>'
     +'<button class="tpk-b" title="Which bag" onclick="tpkBag(\''+W+'\',\''+I+'\')">'+b[1]+" "+b[2]+"</button>"
@@ -277,6 +323,26 @@ function previewHtml(){
   h+='<div style="margin:10px 0"><button class="tpk-b go"'+(P.rows.length?"":" disabled")+' onclick="tpkPrevUse()">✓ Use this list ('+P.rows.length+')</button> <button class="tpk-b" onclick="tpkPrevNo()">Cancel</button></div>';
   return h;
 }
+function nightHtml(){
+  const G=nightRows(),all=G.reduce((s,g)=>s+g.rows.length,0),done=G.reduce((s,g)=>s+g.rows.filter(x=>stOf(x.r)==="in").length,0);
+  let h='<div class="tpk-h">🛏 Overnight bag'+(all?' <span class="tpk-sub" style="margin:0">'+done+" of "+all+" packed</span>":"")+"</div>"
+    +'<div class="tpk-sub">One shared bag for the night on the road, so no suitcase has to come out of the car.</div>';
+  if(tpkNPrev)return h+nightPrevHtml();
+  if(!G.length)return h+'<div class="tpk-empty">Nothing in the overnight bag yet.<br><br><button class="tpk-b go" onclick="tpkNightDraft()">✨ Starter for the overnight bag</button></div>';
+  G.forEach(g=>{h+='<div class="tpk-sub" style="font-weight:700;margin-top:10px">'+esc(g.name)+"</div>";g.rows.forEach(x=>{h+=rowHtml(g.who,x,{night:true});});});
+  return h+'<div class="tpk-sub">To put more in, tap a row’s bag on its list until it says 🛏 Overnight bag.</div>';
+}
+function nightPrevHtml(){
+  const P=tpkNPrev;let h='<div class="tpk-sub">Take off what you don’t want. Nothing is saved until you tap Use these.</div>',who=null;
+  if(!P.rows.length)h+='<div class="tpk-empty">Nothing left in the starter.</div>';
+  P.rows.forEach((L,i)=>{const p=person(L.who);if(!p)return;
+    if(L.who!==who){who=L.who;h+='<div class="tpk-sub" style="font-weight:700;margin-top:10px">'+esc(p.name)+"</div>";}
+    h+='<div class="tpk-row"><span class="tpk-em">'+esc(L.emoji)+'</span><span class="tpk-t">'+esc(L.t)
+      +(L.from?"<small>Move 1 from the suitcase: "+esc(L.from)+"</small>":"")+"</span>"
+      +(L.from?"":'<span class="tpk-n"><button class="tpk-b" onclick="tpkNightCount('+i+',-1)">−</button>'+esc(L.n)+'<button class="tpk-b" onclick="tpkNightCount('+i+',1)">+</button></span>')
+      +'<button class="tpk-b" title="Take it off" onclick="tpkNightDrop('+i+')">✕</button></div>';});
+  return h+'<div style="margin:10px 0"><button class="tpk-b go"'+(P.rows.length?"":" disabled")+' onclick="tpkNightUse()">✓ Use these ('+P.rows.length+')</button> <button class="tpk-b" onclick="tpkNightNo()">Cancel</button></div>';
+}
 function listHtml(who){
   const p=person(who);if(!p)return "";
   const T=tally(who),W=jq(who),R=rowsOf(who);
@@ -300,9 +366,9 @@ function draw(){
   if(!canSee()){tpkRoot.innerHTML="";return;}
   if(!tpkLoaded){tpkRoot.innerHTML='<div class="tpk-empty">Loading the packing lists…</div>';return;}
   const L=lists();if(!person(tpkWho))tpkWho=L[0].id;
-  const home=homeOffered();if(tpkView==="home"&&!home)tpkView="lists";
+  const home=homeOffered();if(tpkView==="home"&&!home)tpkView="lists";if(tpkView==="night"&&!tpkNight)tpkView="lists";
   let h='<div class="tpk-wrap"><div class="tpk-tabs">'+chip(tpkView==="lists","🎒 Lists","tpkViewSet('lists')")+chip(tpkView==="morning","⏰ Morning we leave","tpkViewSet('morning')")
-    +(home?chip(tpkView==="home","🏠 Pack to go home","tpkViewSet('home')"):"")+"</div>";
+    +(tpkNight?chip(tpkView==="night","🛏 Overnight bag","tpkViewSet('night')"):"")+(home?chip(tpkView==="home","🏠 Pack to go home","tpkViewSet('home')"):"")+"</div>";
   if(tpkView==="morning"){
     const G=morning(),all=G.reduce((s,g)=>s+g.rows.length,0),done=G.reduce((s,g)=>s+g.rows.filter(x=>stOf(x.r)==="in").length,0);
     h+='<div class="tpk-h">⏰ Morning we leave <span class="tpk-sub" style="margin:0">'+done+" of "+all+" in</span></div>";
@@ -310,6 +376,7 @@ function draw(){
     G.forEach(g=>{h+='<div class="tpk-sub" style="font-weight:700;margin-top:10px">'+esc(g.name)+"</div>";g.rows.forEach(x=>{h+=rowHtml(g.who,x,{morning:true});});});
     tpkRoot.innerHTML=h+"</div>";return;
   }
+  if(tpkView==="night"){tpkRoot.innerHTML=h+nightHtml()+"</div>";return;}
   h+='<div class="tpk-who">'+L.map(p=>{const T=tally(p.id);return chip(tpkWho===p.id,esc(p.name)+(T.all?" · "+(tpkView==="home"?T.back:T.in)+"/"+T.all:""),"tpkWhoSet('"+jq(p.id)+"')");}).join("")+"</div>";
   if(tpkView==="home"){
     const xs=homeRows(tpkWho),p=person(tpkWho),n=xs.filter(x=>x.r.back).length;
@@ -323,7 +390,7 @@ function draw(){
 }
 
 // ── taps ──
-function tpkViewSet(v){tpkView=v;tpkEdit=null;tpkAsk=null;tpkPrev=null;draw();}
+function tpkViewSet(v){tpkView=v;tpkEdit=null;tpkAsk=null;tpkPrev=null;tpkNPrev=null;draw();}
 function tpkWhoSet(w){if(!person(w))return;tpkWho=w;tpkEdit=null;tpkAsk=null;tpkPrev=null;tpkDel="";draw();}
 function tpkFilterSet(f){tpkFilter=f;tpkAsk=null;draw();}
 function one(who,id,field,v){if(!canSee()||!row(who,id))return false;const up={};up[rowPath(who,id)+(field?"/"+field:"")]=v;const ok=put(up);draw();return ok;}
@@ -387,20 +454,44 @@ function tpkShop(who,id,force){
 }
 function tpkShopSame(who,id){const g=tpkAsk&&tpkAsk.dup;if(!g||!row(who,id))return;tpkAsk=null;one(who,id,"gr",g);}
 function tpkAskNo(){tpkAsk=null;draw();}
+// 🛏 the overnight-bag starter: a preview only — written when she taps Use these, as ONE update (new night rows, plus "move 1" counts)
+function tpkNightDraft(){
+  if(!canSee()||!tpkNight||nightRows().length)return;
+  tpkNPrev={rows:nightDraft(lists()).filter(L=>person(L.who)).map(L=>{const F=moveFrom(L);if(F)L.from=F.map(f=>f.t+" ("+f.n+")").join(", ");return L;})};
+  draw();
+}
+function tpkNightDrop(i){if(tpkNPrev&&tpkNPrev.rows[i]){tpkNPrev.rows.splice(i,1);draw();}}
+function tpkNightCount(i,d){const L=tpkNPrev&&tpkNPrev.rows[i];if(!L||L.from)return;L.n=Math.max(1,Math.min(TPK_N_MAX,L.n+d));draw();}
+function tpkNightNo(){tpkNPrev=null;draw();}
+function tpkNightUse(){
+  const P=tpkNPrev;if(!P||!canSee()||!tpkNight||!P.rows.length)return;
+  const up={};let short=0;
+  P.rows.forEach(L=>{
+    if(!person(L.who))return;
+    up[rowPath(L.who,rid())]={t:L.t,emoji:L.emoji,n:L.from?1:L.n,bag:"night",st:"have"};
+    if(!L.from)return;
+    const F=moveFrom(L),ps=F?F.map(f=>rowPath(L.who,f.id)+"/n"):[];   // read again now: the list may have changed since the preview
+    if(F&&ps.every(p=>!(p in up)))F.forEach((f,j)=>{up[ps[j]]=f.n-1;});else short++;
+  });
+  if(put(up)){tpkNPrev=null;toast("🛏 Overnight bag ready"+(short?" (the suitcase counts changed, so "+short+" stayed as they were)":""));}
+  else if(dry())toast("Dry run — nothing is saved");
+  draw();
+}
 
 window.renderTripPack=function(el,ctx){
   tpkRoot=el||null;tpkCtx=ctx||null;
   if(!el)return;
   if(!canSee()||!ctx||!okId(ctx.tid)){leave();el.innerHTML="";return;}   // role "kid": nothing here (tripkid.js is the kids' page)
+  if(tpkNightTid!==ctx.tid){tpkNPrev=null;readDrive(ctx.tid);}   // 🛏 ONE read of the drive per opening
   if(!document.getElementById("tpk-style")){const s=document.createElement("style");s.id="tpk-style";s.textContent=TPK_CSS;document.head.appendChild(s);}
   if(tpkTid!==ctx.tid){tpkWho="";tpkView="lists";tpkFilter="all";tpkEdit=null;tpkAsk=null;tpkPrev=null;tpkDel="";}
   listen(ctx.tid);draw();
 };
-window.tripPackLeave=function(){leave();tpkRoot=null;tpkEdit=null;tpkAsk=null;tpkPrev=null;};   // the shell calls this when the 🎒 tab is left
+window.tripPackLeave=function(){leave();tpkRoot=null;tpkEdit=null;tpkAsk=null;tpkPrev=null;tpkNPrev=null;tpkNight=false;tpkNightTid="";};   // the shell calls this when the 🎒 tab is left
 Object.assign(window,{tpkViewSet,tpkWhoSet,tpkFilterSet,tpkCount,tpkBag,tpkStep,tpkStepTo,tpkLast,tpkBack,tpkAllChecked,tpkAdd,tpkOpen,tpkCancel,tpkSave,tpkDelete,
-  tpkDraft,tpkPrevDrop,tpkPrevCount,tpkPrevNo,tpkPrevUse,tpkShop,tpkShopSame,tpkAskNo});
+  tpkDraft,tpkPrevDrop,tpkPrevCount,tpkPrevNo,tpkPrevUse,tpkShop,tpkShopSame,tpkAskNo,tpkNightDraft,tpkNightDrop,tpkNightCount,tpkNightNo,tpkNightUse});
 window._tpkTest={draft,counts,nightsOf,washGap,put,OK:TPK_OK,nextSt,ladder,morning,homeOffered,homeRows,tally,rowsOf,shopCheck,shopLabel,draw,
   data:()=>tpkData,setData:d=>{tpkData=d||{};tpkLoaded=true;},listening:()=>!!tpkRef,preview:()=>tpkPrev,ask:()=>tpkAsk,edit:()=>tpkEdit,
-  view:()=>tpkView,who:()=>tpkWho,reset:()=>{tpkWho="";tpkView="lists";tpkFilter="all";tpkEdit=null;tpkAsk=null;tpkPrev=null;tpkDel="";}};
+  view:()=>tpkView,who:()=>tpkWho,hasSleep,nightDraft,nightRows,moveFrom,night:()=>tpkNight,nightPrev:()=>tpkNPrev,reset:()=>{tpkWho="";tpkView="lists";tpkFilter="all";tpkEdit=null;tpkAsk=null;tpkPrev=null;tpkDel="";tpkNPrev=null;}};
 })();
 // TRIPPACK_END

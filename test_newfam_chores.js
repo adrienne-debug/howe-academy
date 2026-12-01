@@ -5,7 +5,9 @@
  *
  * Boots the WHOLE app in the repo's sandbox (test_fixtures/demo_week_sandbox.js: fake page, in-memory pretend database, no network)
  * as made-up families and compares with "the app before" (this slice taken out of today's house.js by stripHouse below — or, from a
- * clean source, NFCHORE_BEFORE_SRC=<an index.html> and NFCHORE_BEFORE_HOUSE=<a house.js>, e.g. `git show origin/main:house.js`).
+ * clean source, NFCHORE_BEFORE_SRC=<an index.html> and NFCHORE_BEFORE_HOUSE=<a house.js>). Those must be a state WITH the home step
+ * (NFHOME) and WITHOUT this slice (NFCHORES): `origin/main` until slice 8 is merged (b13e41ed passes, 2026-12-01); after that, the
+ * first parent of its merge. A state that already has NFCHORES fails the "no trace of slice 8 left" check by design.
  *
  *   MAPLE  — three kids: Wren 7th grade, Oli 2nd, Pip Pre-K; two floors, two bedrooms (Wren alone; Oli + Pip), two bathrooms
  *   BIRCH  — a household with no kids (the kid-free kind), one floor
@@ -334,6 +336,16 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   m = ON.mark(); ON.A.run("wcStart()"); ON.A.run("wcGo('people')"); ok(ON.A.run("wcOpen") === false && ON.A.run("wcSave()") === null && ON.since(m).length === 0 && !/Set up chores|Your people/.test(page(ON)), "…never shown, and nothing written");
   const NM = await boot(MAPLE); await walkHome(NM, ["main"], [["kitchen"]]); NM.A.run("momModeActive=false; adminPinUnlocked=false;");
   m = NM.mark(); NM.A.run("wcStart()"); ok(NM.A.run("wcOpen") === false && NM.A.run("wcSave()") === null && NM.since(m).length === 0 && NM.A.run("hsDoorHTML().html") === "", "not in Mom mode: no door; Start / Next do nothing");
+  // wcSave's own gate (the hub's planted-fault pass 2026-12-01: "wcSave without its gate" was missed): for each of them the screen is
+  // never drawn, but force it open anyway — Next and every tap write nothing and change nothing saved
+  for (const [nm, B] of [["Howe", HN], ["a home on the built-in rooms", ON], ["not in Mom mode", NM]]) {
+    const hd = JSON.stringify(B.j("householdData")); m = B.mark();
+    B.A.run("wcOpen=true; wcScr='room:kitchen'; wcEdit=-1; wcDraft=[{id:'wt_kitchen_gate_probe',emoji:'🧹',label:'Gate probe',who:'mom',cad:'daily',minutes:5,pts:0,area:'cleaning',stars:0,on:true,saved:false,band:0}];");
+    const r = B.A.run("wcSave()"); B.A.run("wcTick(0)"); B.A.run("wcSetWho(0,'dad')"); B.A.run("wcSetCad(0,'wk:2')"); B.A.run("wcMin(0,5)"); B.A.run('wcOwnAdd("Gate probe two")'); B.A.run("wcTick(0)");
+    B.A.run("wcScr='people'"); const r2 = B.A.run("wcSave()"); await B.flush();
+    ok(r === null && r2 === null && B.since(m).length === 0 && JSON.stringify(B.j("householdData")) === hd, nm + ": the chores screen forced open — Next (a room, Your people) and every tap write nothing and change nothing saved (wcSave's own gate)", B.since(m).map(w => w.op + " " + w.path + " " + (w.keys || []).slice(0, 3).join()));
+    B.A.run("wcOpen=false; wcDraft=null; wcEdit=-1; wcScr='';");
+  }
   const NB = await boot(MAPLE, { before: true }), NN = await boot(MAPLE);
   ok(same(NN, NB).length === 0, "a brand-new family before the home step: the page is byte-identical (slice 8 shows nothing until the home step is done)", same(NN, NB));
 

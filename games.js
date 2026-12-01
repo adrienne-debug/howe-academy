@@ -298,7 +298,7 @@ let gofishState=null;   // {kid,deck,mix,game:"gofish",t0,pairs:[pid],kinds:{pid
 let _gfRandom=Math.random;   // tests seed it
 const GF_PAIRS=8, GF_MIN=4, GF_TRIES=2, GF_BEAT=1600, GF_BEAT_LONG=2200;
 const GF_NUM=/^[-+]?\d+([.,]\d+)?$/;
-function _gfItems(kid){ let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid||masteryKid])||[]; if(!Array.isArray(items)) items=Object.values(items); return items; }
+function _gfItems(kid){ let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid||masteryKid])||[]; if(!Array.isArray(items)) items=Object.values(items); return (typeof nsGameItems==="function")?nsGameItems(kid||masteryKid,items,"gofish"):items; }   // 🧮 NSGAMES
 function _gfShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_gfRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _gfPick(a){ return a.length?a[Math.floor(_gfRandom()*a.length)]:undefined; }
 function _gfTake(arr,pid){ const j=arr.indexOf(pid); if(j>=0) arr.splice(j,1); }
@@ -651,7 +651,7 @@ function buildGofishHtml(color){
 //   leaves "N of M on the first tap" and the best (a full 3×3 is "8 of 8"). It is still called, stamped, and fills the board.
 let bingoState=null;   // {kid,deck,mix,size,game:"bingo",t0,board:[pid…],marked:{pid:1},turns:[{pid,back,wrong:{},done,first}],i,phase,line,bingo,clearup,first,of,isPB,prevBest,lock,grow,returned:{},gameLogged}
 const BINGO_MIX="Mix the decks", BINGO_BIG=9, BINGO_SMALL=4;
-function _bingoItems(kid){ let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid||masteryKid])||[]; if(!Array.isArray(items)) items=Object.values(items); return items; }
+function _bingoItems(kid){ let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid||masteryKid])||[]; if(!Array.isArray(items)) items=Object.values(items); return (typeof nsGameItems==="function")?nsGameItems(kid||masteryKid,items,"bingo"):items; }   // 🧮 NSGAMES
 function _bingoName(i){ return (typeof _whichNorm==="function")?_whichNorm(i&&i.prompt):String((i&&i.prompt)||"").toLowerCase().trim(); }
 function _bingoShuffle(a,rnd){ rnd=rnd||Math.random; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 // The cards Bingo can call: Which one?'s picture / symbol cards (active or introduction, not a production twin, one per
@@ -866,7 +866,7 @@ function buildBingoHtml(color){
 let sortState=null;   // {kid,deck,kind,game:"sort",t0,bins:[{key,label,ids:[]}],turns:[{pid,bin,done,first,wrong:{},back}],sel,shake,lit,phase,first,of,isPB,prevBest,returned:{},gameLogged}
 const SORT_PIC="Pictures", SORT_BOARD=12, SORT_BINS_MAX=4, SORT_PIC_BINS=3, SORT_PER_BIN=3, SORT_MIN_PER=2, SORT_MIN_CARDS=6, SORT_LABEL_MAX=120;
 const SORT_BIN_EMOJI={animals:"\u{1F43E}",colors:"\u{1F3A8}",shapes:"\u{1F537}",dinosaurs:"\u{1F996}",food:"\u{1F34E}",pictures:"\u{1F5BC}"};
-function _sortItems(kid){ let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid||masteryKid])||[]; if(!Array.isArray(items)) items=Object.values(items); return items; }
+function _sortItems(kid){ let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid||masteryKid])||[]; if(!Array.isArray(items)) items=Object.values(items); return (typeof nsGameItems==="function")?nsGameItems(kid||masteryKid,items,"sort"):items; }   // 🧮 NSGAMES
 function _sortPlain(s){ return (typeof _matchPlain==="function")?_matchPlain(s):String(s||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(); }
 function _sortNorm(s){ return _sortPlain(s).toLowerCase().replace(/\s+/g," ").trim(); }
 function _sortShuffle(a,rnd){ rnd=rnd||Math.random; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
@@ -1105,7 +1105,7 @@ function buildSortHtml(color){
 let moleState=null;   // {kid,deck,mix,game:"mole",t0,turns:[{pid,mode,tiles:[pid],up:{slot:1},wrong:{pid|late:1},done,first,back,hold}],i,seq,lock,grow,phase,first,of,isPB,prevBest,gameLogged}
 let _moleRandom=Math.random;   // tests seed it
 const MOLE_WAVES=10, MOLE_MIN=4, MOLE_HOLES=4, MOLE_GAP=450, MOLE_UP=2600, MOLE_BEAT=800;
-function _moleItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _moleItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"mole"):[]; }   // 🧮 NSGAMES
 function _moleShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_moleRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _moleRaw(fn){ const had=(typeof _gdRaw!=="undefined")?_gdRaw:null; try{ if(had!==null) _gdRaw=true; return fn(); } finally{ if(had!==null) _gdRaw=had; } }
 function moleDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"mole",deck); }
@@ -1306,7 +1306,7 @@ let jeopPickDecks=null;   // the start screen's deck toggles (this device; null 
 let _jpRandom=Math.random;   // tests seed it
 const JP_COLS=5, JP_ROWS=5, JP_MIN=3, JP_TRIES=2, JP_BEAT=900;
 const JP_NUM=/^[-+]?\d+([.,]\d+)?$/;
-function _jpItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _jpItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"jeop"):[]; }   // 🧮 NSGAMES
 function _jpShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_jpRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _jpRaw(fn){ const had=(typeof _gdRaw!=="undefined")?_gdRaw:null; try{ if(had!==null) _gdRaw=true; return fn(); } finally{ if(had!==null) _gdRaw=had; } }
 function jeopDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"jeop",deck); }
@@ -1572,7 +1572,7 @@ function buildJeopHtml(color){
 let teachState=null;   // {kid,deck,mix,game:"teach",t0,turns:[{pid,shown,done,first,wrong:{},back}],i,phase:"play"|"done",first,of,isPB,prevBest,returned:{},gameLogged}
 let _teachRandom=Math.random;   // tests seed it
 const TEACH_N=6, TEACH_MIN=3;
-function _teachItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _teachItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"teach"):[]; }   // 🧮 NSGAMES
 function _teachShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_teachRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function teachDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"teach",deck); }
 function teachFront(it){ return _matchPlain(it&&it.prompt); }
@@ -1707,7 +1707,7 @@ let fourState=null;   // {kid,deck,mix,game:"four",t0,cols,rows,board:[[0|1|2]],
 let _c4Random=Math.random;   // tests seed it
 const C4_COLS=7, C4_ROWS=6, C4_MIN=6, C4_TRIES=2, C4_BEAT=900, C4_LABEL_MAX=6;
 const C4_NUM=/^[-+]?\d+([.,]\d+)?$/;
-function _c4Items(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _c4Items(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"four"):[]; }   // 🧮 NSGAMES
 function _c4Shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_c4Random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _c4Raw(fn){ const had=(typeof _gdRaw!=="undefined")?_gdRaw:null; try{ if(had!==null) _gdRaw=true; return fn(); } finally{ if(had!==null) _gdRaw=had; } }
 function fourDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"four",deck); }
@@ -2167,7 +2167,7 @@ let beatState=null;   // {kid,deck,game:"beat",t0,pairs:[pid],tiles:[{pid,html,i
 let _beatRandom=Math.random;   // tests seed it
 const BEAT_PAIRS=6, BEAT_MIN=4, BEAT_LINGER=650;
 function _beatNow(){ return Date.now(); }
-function _beatItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _beatItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"beat"):[]; }   // 🧮 NSGAMES
 function _beatShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_beatRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function beatDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"beat",deck); }
 function beatGate(kid){ try{ const s=(typeof masteryData!=="undefined"&&masteryData&&masteryData[(kid||masteryKid)+"_settings"])||{}; return s.gate_tier||"weekly"; }catch(e){ return "weekly"; } }
@@ -2337,7 +2337,7 @@ function buildBeatHtml(color){
 let tnState=null;   // {kid,deck,mix,game:"truenot",t0,turns:[{pid,mode,cpid,truth,done,right,first,wrong:{},back,nolog}],i,lock,fly,shake,phase,first,of,isPB,prevBest,returned:{},gameLogged}
 let _tnRandom=Math.random;   // tests seed it
 const TN_ROUND=10, TN_CARDS=TN_ROUND/2, TN_MIN=4, TN_BEAT=700, TN_BEAT_WRONG=1400, TN_SWIPE=70;
-function _tnItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _tnItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"truenot"):[]; }   // 🧮 NSGAMES
 function _tnShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_tnRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _tnRaw(fn){ const had=(typeof _gdRaw!=="undefined")?_gdRaw:null; try{ if(had!==null) _gdRaw=true; return fn(); } finally{ if(had!==null) _gdRaw=had; } }
 function tnDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"truenot",deck); }
@@ -2565,7 +2565,7 @@ let sureState=null;   // {kid,deck,mix,game:"sure",t0,turns:[{pid,act,mode,step:
 let _sureRandom=Math.random;   // tests seed it
 const SURE_ROUND=8, SURE_MIN=3, SURE_BEAT=900;
 const SURE_NUM=/^[-+]?\d+([.,]\d+)?$/;
-function _sureItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _sureItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"sure"):[]; }   // 🧮 NSGAMES
 function _sureShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_sureRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _sureRaw(fn){ const had=(typeof _gdRaw!=="undefined")?_gdRaw:null; try{ if(had!==null) _gdRaw=true; return fn(); } finally{ if(had!==null) _gdRaw=had; } }
 function sureDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"sure",deck); }
@@ -2819,7 +2819,7 @@ const CATS_PER_ROUND=3, CATS_MIN_PER=3, CATS_MIN_CATS=2, CATS_SECS=120, CATS_LAB
 function catsCap(cat){ return ((cat&&cat.cards)?cat.cards.length:0)+CATS_EXTRA; }   // 📋 CATSCAP: the most entries one group takes
 function catsFull(cat){ return !!cat&&(cat.typed||[]).length>=catsCap(cat); }
 const CATS_FULL_LINE="That\u2019s plenty for this category \u2014 tap Next when you\u2019re ready.";
-function _catsItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _catsItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"cats"):[]; }   // 🧮 NSGAMES
 function _catsPlain(s){ return (typeof _matchPlain==="function")?_matchPlain(s):String(s==null?"":s).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim(); }
 function _catsE(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function _catsQ(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
@@ -3238,7 +3238,7 @@ let _kbRandom=Math.random;   // tests seed it
 const KB_CARDS=8, KB_BOOMS=2, KB_MIN=4, KB_TRIES=2, KB_BEAT=900, KB_BEAT_BOOM=2200;
 const KB_NUM=/^[-+]?\d+([.,]\d+)?$/;
 const KB_LAUGHS=["KABOOM! Back in the jar they go!","KABOOM! Ha! Everything back in the jar!","KABOOM! Whoops \u2014 the jar takes them all back!"];
-function _kbItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _kbItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"kaboom"):[]; }   // 🧮 NSGAMES
 function _kbShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(_kbRandom()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function _kbRaw(fn){ const had=(typeof _gdRaw!=="undefined")?_gdRaw:null; try{ if(had!==null) _gdRaw=true; return fn(); } finally{ if(had!==null) _gdRaw=had; } }
 function kaboomDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"kaboom",deck); }
@@ -3717,7 +3717,7 @@ function buildHangHtml(color){
 //   category follows its deck's cell); the entry's decks(k) = the real decks the lists come from.
 let nameallState=null;   // {kid,deck,list,title,game:"nameall",t0,secs,pausedTotal,pausedAt,offAt,cards:[{pid,front}],named:{pid:{how,text}},typed:[{text,pid,how}],turns,phase:"play"|"done",count,of,isPB,prevBest,gameLogged}
 const NA_MIN=5, NA_MAX=15, NA_CAT_MIN=3, NA_CAT_LABEL=40, NA_PER=12, NA_SECS_MIN=60;
-function _naItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid):[]; }
+function _naItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"nameall"):[]; }   // 🧮 NSGAMES
 function _naPlain(s){ return (typeof _matchPlain==="function")?_matchPlain(s):String(s==null?"":s).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim(); }
 function _naE(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function _naQ(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }

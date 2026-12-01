@@ -11,6 +11,12 @@
  *   · 📸 receipt read (TPM_RCPT): the parse, the call (family key, shrunk photo / PDF), writes nothing itself, fills the amount
  *     (what she typed wins), lights the guessed kind; the kind tap saves ONE record with its day + store; photo never kept
  *
+ *   · ✂️ split one receipt across kinds (TPM_SPLIT): parts must add up; ONE update, one entry per part sharing grp / day / by /
+ *     where; "the rest" in one tap; where / note / Undo go to every part; each part counted once in every total and changed or
+ *     deleted alone; the 📸 reader's parts are only a start (nothing saved until Save); dry-run writes nothing
+ *   · ⛽ tripMoneyGas (TPM_GAS): reads trips/money/<tid>/cats ONCE (no listener), finds / flags / adds the gas kind, ONE update
+ *     under …/cats; refuses a kid, bad amounts, bad ids, dry-run; the Gas starter carries gas:true
+ *
  *   · 🧒 kids' spending money (TPM_KIDS, slice 9): off by default and inert; Mom's on / off; amounts and wants; Bought = ONE
  *     update (want got + spend entry + the kid's paid copy), Undo removes them; balances; 💤 sleep on it at its edge; counted once
  *     in the family totals; the kid's own page reads only kidsOn + its own env + wants, writes only its own un-bought wants,
@@ -26,7 +32,8 @@ const SRC = fs.readFileSync(path.join(__dirname, "tripmoney.js"), "utf8");
 const fields = {};   // input values the page would hold, by id
 function mkEl() { return { innerHTML: "", isConnected: true }; }
 const document = { getElementById(id) { return id in fields ? { value: fields[id], focus() {} } : null; }, querySelector() { return null; }, createElement() { return {}; }, head: { appendChild() {} } };
-const writes = [], listens = [], offs = [];
+const writes = [], listens = [], offs = [], onces = [], onceData = {};
+let onceFail = false;
 let dryRun = false, TODAY = "2027-03-10";
 function ref(p) {
   return {
@@ -34,6 +41,7 @@ function ref(p) {
     set(v) { writes.push({ op: "set", path: p, val: v }); }, push(v) { writes.push({ op: "push", path: p, val: v }); }, remove() { writes.push({ op: "remove", path: p }); },
     update(v) { writes.push({ op: "update", path: p, val: JSON.parse(JSON.stringify(v)) }); },
     on(ev, fn) { listens.push({ path: p, ev, fn, live: true }); },
+    once(ev) { onces.push(p); if (onceFail) return Promise.reject(new Error("offline")); return Promise.resolve({ val: () => (p in onceData ? JSON.parse(JSON.stringify(onceData[p])) : null) }); },
     off(ev, fn) { offs.push({ path: p, ev, fn }); listens.forEach(l => { if (l.path === p && l.fn === fn) l.live = false; }); },
   };
 }
@@ -549,6 +557,195 @@ console.log("\n# 🧒 stars are not touched");
 {
   ok("the Star Bank's banking function is never called", bankCalls.length === 0);
   ok("the file never names it, nor stars → trip dollars", !/bankDirect|starBank|\bstars?:/.test(SRC.replace(/\/\/.*$/gm, "")));
+}
+
+// ── ✂️ Split one receipt across kinds (TPM_SPLIT) and ⛽ the Drive page's gas door (TPM_GAS) — her yes 2026-12-01 ──────────────
+const fullCats = () => { const c = {}; T.STARTERS.forEach((s, i) => { c[s[0]] = Object.assign({ name: s[2], emoji: s[1], plan: 0, order: i }, s[3]); }); return c; };
+const upOf = w => (w ? Object.keys(w.val) : []);
+
+console.log("\n# ✂️ split: the parts must add up");
+let sel, gIds;
+{
+  T.stop(); listens.length = 0; offs.length = 0; writes.length = 0;
+  sel = mkEl(); W.renderTripMoney(sel, C0("mom", "sp1"));
+  fire("trips/money/sp1", { cats: fullCats() }); fire("trips/spend/sp1", null);
+  W.tpmAdd();
+  ok("the ＋ $ sheet offers ✂️ Split", /onclick="tpmSplit\(\)">✂️ Split/.test(sel.innerHTML));
+  ok("✂️ Split with no amount typed → stays on the sheet, nothing written", W.tpmSplit() === false && T.state().sheet === "add" && writes.length === 0);
+  fields["tpm-amt"] = "100";
+  ok("type $100, tap ✂️ Split → the split sheet, Left to place: $100", W.tpmSplit() === true && T.state().sheet === "split" && /✂️ Split \$100/.test(sel.innerHTML) && /Left to place: <b>\$100<\/b>/.test(sel.innerHTML));
+  delete fields["tpm-amt"];
+  fields["tpm-sp-amt"] = "60"; W.tpmSpPick("groceries"); delete fields["tpm-sp-amt"];
+  ok("$60 + 🛒 Groceries → one part, Left to place: $40", T.spLeft() === 40 && /Left to place: <b>\$40<\/b>/.test(sel.innerHTML) && /<b>\$60<\/b> 🛒 Groceries/.test(sel.innerHTML));
+  fields["tpm-sp-amt"] = "50";
+  ok("a part bigger than what's left is refused", W.tpmSpPick("gas") === false && T.state().sp.parts.length === 1);
+  delete fields["tpm-sp-amt"];
+  ok("Save with one part is refused (a split needs two)", W.tpmSpSave() === false && writes.length === 0);
+  W.tpmSpPick("gas");
+  ok("amount left empty + tap ⛽ Gas = the rest ($40) in one tap", T.state().sp.parts.length === 2 && T.state().sp.parts[1].amt === 40 && T.spLeft() === 0 && /✓ All \$100 placed/.test(sel.innerHTML));
+  ok("once it's all placed: no more parts, the amount box goes away", W.tpmSpPick("snacks") === false && !/id="tpm-sp-amt"/.test(sel.innerHTML) && /Save 2 parts/.test(sel.innerHTML));
+  ok("nothing is written while she splits", writes.length === 0);
+  W.tpmSpDel(1);
+  ok("🗑 takes a part off (the $40 is back to place)", T.state().sp.parts.length === 1 && T.spLeft() === 40);
+  fields["tpm-sp-amt"] = "15"; W.tpmSpPick("snacks"); delete fields["tpm-sp-amt"];
+  fields["tpm-sp-amt"] = "5"; W.tpmSpPick("snacks"); delete fields["tpm-sp-amt"];
+  ok("two parts of the same kind become one part ($20 snacks)", T.state().sp.parts.length === 2 && T.state().sp.parts[1].amt === 20 && T.spLeft() === 20);
+  ok("Save while $20 is still to place is refused", W.tpmSpSave() === false && writes.length === 0);
+  W.tpmSpDel(1); W.tpmSpPick("gas");
+}
+
+console.log("\n# ✂️ split: ONE update, one entry per part, a shared grp");
+{
+  writes.length = 0;
+  gIds = W.tpmSpSave();
+  const up = writes.length === 1 ? writes[0].val : {}, keys = Object.keys(up), recs = keys.map(k => up[k]);
+  ok("Save = exactly ONE update with one entry per part", writes.length === 1 && keys.length === 2 && keys.every(k => k.indexOf("trips/spend/sp1/") === 0) && gIds.length === 2, keys);
+  ok("the parts: $60 Groceries + $40 Gas, adding up to the $100", recs.map(r => r.amt + ":" + r.cat).join() === "60:groceries,40:gas" && recs.reduce((s, r) => s + r.amt, 0) === 100);
+  ok("every part has the same grp, day (today) and by", !!recs[0].grp && recs.every(r => r.grp === recs[0].grp && r.day === TODAY && r.by === "mom"));
+  ok("each part is {amt, cat, day, by, grp} — nothing else", recs.every(r => Object.keys(r).sort().join() === "amt,by,cat,day,grp"));
+  ok("after saving: ✓ Saved $100 in 2 parts", T.state().sheet === "after" && /Saved \$100 in 2 parts/.test(sel.innerHTML));
+  W.tpmWhereNew.call(null); // nothing typed → nothing
+  W.tpmWhere("Corner market");
+  ok("where → ONE update to every part", writes.length === 2 && upOf(writes[1]).length === 2 && gIds.every(id => writes[1].val["trips/spend/sp1/" + id + "/where"] === "Corner market"));
+  W.tpmNote(" gas and snacks ");
+  ok("note → ONE update to every part", writes.length === 3 && gIds.every(id => writes[2].val["trips/spend/sp1/" + id + "/note"] === "gas and snacks"));
+  W.tpmUndo();
+  ok("↩ Undo right after → ONE update removing every part", writes.length === 4 && upOf(writes[3]).length === 2 && gIds.every(id => writes[3].val["trips/spend/sp1/" + id] === null) && gIds.every(id => !T.state().spend[id]));
+}
+
+console.log("\n# ✂️ split: each part counted once, changed alone");
+{
+  writes.length = 0;
+  W.tpmAdd(); fields["tpm-amt"] = "100"; W.tpmSplit(); delete fields["tpm-amt"];
+  fields["tpm-sp-amt"] = "60"; W.tpmSpPick("groceries"); delete fields["tpm-sp-amt"];
+  W.tpmSpPick("gas"); gIds = W.tpmSpSave(); W.tpmWhere("Corner market"); W.tpmDone();
+  W.tpmAdd(); fields["tpm-amt"] = "20"; const q = W.tpmPick("quick"); delete fields["tpm-amt"]; W.tpmWhere("Diner"); W.tpmDone();
+  const C = T.cats(), E = T.entries(), s = T.sums(C, E, DAYS, TODAY);
+  ok("total spent = $120 (the $100 receipt once + $20)", s.spent === 120 && s.on === 120, s.spent);
+  ok("by kind: Groceries $60, Gas $40, Quick meals $20", s.byCat.groceries === 60 && s.byCat.gas === 40 && s.byCat.quick === 20);
+  const L = T.leftToday(C, E, DAYS, TODAY);
+  ok("left today counts $120 spent today", L.phase === "on" && L.spentToday === 120);
+  const P = T.byPlace(C, E);
+  ok("food by place: only the food part ($60 at Corner market), then the Diner", P.map(x => x.where + ":" + x.amt + ":" + x.n).join() === "Corner market:60:1,Diner:20:1", P);
+  const Y = T.byDay(C, E, DAYS);
+  ok("by day: $120, food $80", Y.length === 1 && Y[0].amt === 120 && Y[0].food === 80);
+  ok("the Spending list shows each part as its own row, marked ✂️", (sel.innerHTML.match(/part of a split/g) || []).length === 2);
+  writes.length = 0;
+  W.tpmEdit(gIds[1]); fields["tpm-e-amt"] = "45"; W.tpmEditSave(); delete fields["tpm-e-amt"];
+  ok("changing one part = ONE path, that part only (its grp kept)", writes.length === 1 && upOf(writes[0]).join() === "trips/spend/sp1/" + gIds[1] && writes[0].val["trips/spend/sp1/" + gIds[1]].amt === 45 && !!writes[0].val["trips/spend/sp1/" + gIds[1]].grp && T.state().spend[gIds[0]].amt === 60);
+  W.tpmEdit(gIds[0]); W.tpmEditDel();
+  ok("deleting one part = ONE null, the other part stays", writes.length === 2 && upOf(writes[1]).join() === "trips/spend/sp1/" + gIds[0] && writes[1].val["trips/spend/sp1/" + gIds[0]] === null && !!T.state().spend[gIds[1]]);
+  ok("a one-kind save still has no grp", !("grp" in T.state().spend[q]));
+}
+
+console.log("\n# ✂️ split: the 📸 reader's lines are only a start");
+{
+  const C = [{ id: "groceries" }, { id: "gas" }, { id: "snacks" }];
+  let r = T.rcParse('{"store":"Corner market","total":100,"kind":"groceries","parts":[{"kind":"groceries","amt":50},{"kind":"gas","amt":40},{"kind":"groceries","amt":"10"},{"kind":"pool","amt":5},{"kind":"snacks","amt":0}]}', C, TODAY);
+  ok("parts: one per kind (merged), unknown kinds and $0 dropped", JSON.stringify(plain(r.parts)) === JSON.stringify([{ amt: 60, cat: "groceries" }, { amt: 40, cat: "gas" }]), plain(r));
+  r = T.rcParse('{"total":30,"parts":[{"kind":"gas","amt":30}]}', C, TODAY);
+  ok("one kind only → no parts offered", r.amt === 30 && !("parts" in r));
+  r = T.rcParse('{"parts":[{"kind":"gas","amt":30},{"kind":"snacks","amt":4.5}]}', C, TODAY);
+  ok("no total printed → the parts' sum is the amount", r.amt === 34.5 && r.parts.length === 2);
+  ok("the ask now includes parts", /"parts"/.test(T.rcPrompt(C)) && /two or more different kinds/.test(T.rcPrompt(C)));
+  // in the sheet
+  const calls = [];
+  let reply = '{"store":"Corner market","date":"2027-03-09","total":100,"kind":"groceries","parts":[{"kind":"groceries","amt":70},{"kind":"gas","amt":30}]}';
+  ctx.fetch = async () => { calls.push(1); return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: reply }] }) }; };
+  ctx.kitCapKey = () => "sk-test-made-up";
+  writes.length = 0;
+  W.tpmAdd();
+  await W.tpmRcpt({ files: [{ name: "r.jpg", type: "image/jpeg", size: 1000 }] });
+  ok("the read writes nothing, says it found 2 kinds, lights ✂️ Split", calls.length === 1 && writes.length === 0 && /looks like 2 kinds/.test(sel.innerHTML) && /tpm-link guess" onclick="tpmSplit\(\)"/.test(sel.innerHTML));
+  W.tpmSplit();
+  ok("✂️ Split starts with the receipt's parts — still nothing written", T.state().sp.parts.map(p => p.amt + ":" + p.cat).join() === "70:groceries,30:gas" && /From the receipt/.test(sel.innerHTML) && writes.length === 0);
+  W.tpmSpDel(1); W.tpmSpBack();
+  ok("↩ Back → the ＋ $ sheet, the amount still there, nothing written", T.state().sheet === "add" && T.state().amt === "100" && writes.length === 0);
+  W.tpmSplit();
+  W.tpmSpDel(1); W.tpmSpPick("snacks");
+  const ids = W.tpmSpSave(), up = writes.length === 1 ? writes[0].val : {};
+  ok("her tap saves: ONE update, the receipt's day and store on every part", writes.length === 1 && ids.length === 2 && ids.every(id => up["trips/spend/sp1/" + id].day === "2027-03-09" && up["trips/spend/sp1/" + id].where === "Corner market") && up["trips/spend/sp1/" + ids[1]].cat === "snacks");
+  W.tpmDone();
+  // parts that come to more than the whole
+  reply = '{"total":50,"parts":[{"kind":"groceries","amt":40},{"kind":"gas","amt":30}]}';
+  W.tpmAdd(); await W.tpmRcpt({ files: [{ name: "r.jpg", type: "image/jpeg", size: 1000 }] }); W.tpmSplit();
+  writes.length = 0;
+  ok("parts over the whole: shown calmly, Save refused", T.spLeft() === -20 && /\$20 more than the whole/.test(sel.innerHTML) && W.tpmSpSave() === false && writes.length === 0);
+  W.tpmClose();
+  ok("✕ closes it and nothing was written", T.state().sheet === null && T.state().sp === null && writes.length === 0);
+}
+
+console.log("\n# ✂️ split: dry-run writes nothing");
+{
+  dryRun = true; writes.length = 0;
+  W.tpmAdd(); fields["tpm-amt"] = "10"; W.tpmSplit(); delete fields["tpm-amt"];
+  fields["tpm-sp-amt"] = "3.33"; W.tpmSpPick("snacks"); delete fields["tpm-sp-amt"];
+  fields["tpm-sp-amt"] = "3.33"; W.tpmSpPick("groceries"); delete fields["tpm-sp-amt"]; W.tpmSpPick("other");
+  ok("to the cent: $3.33 + $3.33 + the rest = $3.34, all placed", T.state().sp.parts.map(p => p.amt).join() === "3.33,3.33,3.34" && T.spLeft() === 0);
+  const ids = W.tpmSpSave();
+  ok("dry-run: Save writes nothing to the database (the page still shows it)", writes.length === 0 && ids.length === 3 && ids.every(id => !!T.state().spend[id]));
+  W.tpmUndo();
+  ok("… and Undo writes nothing either", writes.length === 0 && ids.every(id => !T.state().spend[id]));
+  dryRun = false;
+  T.stop();
+}
+
+console.log("\n# ⛽ tripMoneyGas: the Drive page sets the gas plan");
+{
+  ok("the Gas starter carries gas:true (and only it)", T.STARTERS.filter(s => s[3].gas).map(s => s[0]).join() === "gas");
+  const el = mkEl(); T.stop(); listens.length = 0; writes.length = 0;
+  W.renderTripMoney(el, C0("mom", "st1")); fire("trips/money/st1", null); fire("trips/spend/st1", null); W.tpmStarter();
+  ok("Start with the usual kinds writes gas:true on the Gas row only", Object.keys(writes[0].val).filter(k => writes[0].val[k].gas).join() === "trips/money/st1/cats/gas");
+  T.stop(); listens.length = 0; offs.length = 0; writes.length = 0; onces.length = 0;
+  const go = async (tid, amt, role) => { let got = "no cb"; const r = await W.tripMoneyGas(tid, amt, v => { got = v; }, role); return got === r ? r : "cb " + got + " / return " + r; };
+  // 1. a kind flagged gas:true wins over one named Gas
+  onceData["trips/money/g1/cats"] = { fuel: { name: "Fuel", emoji: "⛽", plan: 0, order: 3, gas: true }, g2: { name: "Gas", order: 1 } };
+  let r = await go("g1", 181.6);
+  ok("finds the kind flagged gas:true → cb(true), ONE update of its plan (whole dollars)", r === true && writes.length === 1 && JSON.stringify(writes[0].val) === JSON.stringify({ "trips/money/g1/cats/fuel/plan": 182 }), writes.map(w => w.val));
+  ok("read trips/money/<tid>/cats ONCE and started NO listener", onces.join() === "trips/money/g1/cats" && listens.length === 0);
+  // 2. one named Gas (no flag) → flagged
+  onceData["trips/money/g2/cats"] = { a: { name: " gas ", order: 0 }, b: { name: "Gas money", order: 1 } };
+  r = await go("g2", "$1,200");
+  ok("no flag: the kind named Gas gets the plan AND the flag, in ONE update ('$1,200' reads as 1200)", r === true && writes.length === 2 && JSON.stringify(writes[1].val) === JSON.stringify({ "trips/money/g2/cats/a/plan": 1200, "trips/money/g2/cats/a/gas": true }), writes[1] && writes[1].val);
+  // 3. none → adds ⛽ Gas at the end
+  onceData["trips/money/g3/cats"] = { x: { name: "Food", order: 4 }, gone: null };
+  r = await go("g3", 0);
+  ok("no gas kind: adds ⛽ Gas {plan, order at the end, gas:true} (a $0 plan is fine)", r === true && JSON.stringify(writes[2].val) === JSON.stringify({ "trips/money/g3/cats/gas": { name: "Gas", emoji: "⛽", plan: 0, order: 5, gas: true } }), writes[2] && writes[2].val);
+  // 4. the Money page never opened: nothing there at all
+  r = await go("g4", 90);
+  ok("a trip whose Money page was never opened: adds the Gas kind at order 0", r === true && JSON.stringify(writes[3].val) === JSON.stringify({ "trips/money/g4/cats/gas": { name: "Gas", emoji: "⛽", plan: 90, order: 0, gas: true } }));
+  // 5. the id "gas" is taken by a renamed kind with no flag → a fresh id
+  onceData["trips/money/g5/cats"] = { gas: { name: "Fuel", order: 0 } };
+  r = await go("g5", 50);
+  const k5 = Object.keys(writes[4].val)[0];
+  ok("the 'gas' id taken by another name → the new kind gets its own id (nothing overwritten)", r === true && /^trips\/money\/g5\/cats\/c[a-z0-9]+$/.test(k5) && writes[4].val[k5].gas === true);
+  ok("every write was ONE update under trips/money/<tid>/cats/", writes.length === 5 && writes.every(w => w.op === "update" && Object.keys(w.val).every(k => /^trips\/money\/g\d\/cats\//.test(k))));
+  ok("no listener started by any of them", listens.length === 0);
+  // refusals: nothing read, nothing written, cb(false)
+  writes.length = 0; onces.length = 0;
+  const bad = [["g1", -5], ["g1", NaN], ["g1", "abc"], ["g1", "-5"], ["g1", Infinity], ["g1", 200000], ["g1", null], ["g1", undefined], ["g1", {}], ["a/b", 10], ["", 10], [null, 10], ["a.b", 10]];
+  const badR = []; for (const b of bad) badR.push(await go(b[0], b[1]));
+  ok("bad amounts and bad trip ids → cb(false), nothing read or written", badR.every(x => x === false) && writes.length === 0 && onces.length === 0, badR);
+  r = await go("g1", 100, "kid"); const r2 = await go("g1", 100, { role: "kid", me: "ava" });
+  ok("a kid role (as text or as ctx) → cb(false), nothing read or written", r === false && r2 === false && writes.length === 0 && onces.length === 0);
+  ok("mom / dad as the role are fine", (await go("g1", 100, "dad")) === true && (await go("g1", 101, { role: "mom" })) === true && writes.length === 2);
+  writes.length = 0; onces.length = 0;
+  const kv = mkEl(); W.renderTripMoney(kv, CK("ava", "g6"));
+  ok("while a kid's money page is open here → refused", (await go("g1", 100)) === false && writes.length === 0 && onces.length === 0);
+  T.stop(); listens.length = 0;
+  dryRun = true;
+  ok("dry-run → cb(false), nothing written", (await go("g1", 100)) === false && writes.length === 0);
+  dryRun = false;
+  onceFail = true;
+  ok("the read fails (offline) → cb(false), nothing written", (await go("g1", 100)) === false && writes.length === 0);
+  onceFail = false;
+  // the Money page open for the same trip: the change shows at once, and still no new listener
+  const mel = mkEl(); W.renderTripMoney(mel, C0("mom", "g7")); fire("trips/money/g7", { cats: fullCats() }); fire("trips/spend/g7", null);
+  onceData["trips/money/g7/cats"] = fullCats(); const n = live().length;
+  r = await go("g7", 240);
+  ok("with the Money page open: ONE update of the flagged Gas plan, shown at once, no new listener", r === true && JSON.stringify(writes[writes.length - 1].val) === JSON.stringify({ "trips/money/g7/cats/gas/plan": 240 }) && T.state().money.cats.gas.plan === 240 && live().length === n && /⛽ Gas/.test(mel.innerHTML));
+  ok("the file sets window.tripMoneyGas", typeof W.tripMoneyGas === "function");
+  T.stop();
 }
 
 
