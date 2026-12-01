@@ -23,7 +23,8 @@ ok("one NSROW block, its own markers, right after NUMCHECKBTN_END (apart from th
 const fA = src.indexOf("function _unitStageRowsHtml("), fB = src.indexOf("\n}\n", fA) + 3, fnSrc = src.slice(fA, fB);
 const HOOK = '      if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)\n';
 ok("the hook is ONE line, in the on-a-stage branch of the kid row, after the check-up button",
-  fnSrc.split(HOOK).length === 2 && fnSrc.indexOf('h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time\n' + HOOK + "    } else if(typeof uaLocked") > 0);
+  // (2026-11-30, hub bundle 2: the Numbers 21–100 pack's own one line, MFP_NUM100, now sits right under it — cut it out before looking)
+  fnSrc.split(HOOK).length === 2 && fnSrc.replace(/      if\(typeof mfpNum100RowHtml==="function"\)[^\n]*\n/, "").indexOf('h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time\n' + HOOK + "    } else if(typeof uaLocked") > 0);
 ok("nsRowSkillsHtml is named only in its block and the hook", src.split("nsRowSkillsHtml").length - 1 === 3, src.split("nsRowSkillsHtml").length - 1);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the block", !NAMES.test(rowBlk), (rowBlk.match(NAMES) || [])[0]);
