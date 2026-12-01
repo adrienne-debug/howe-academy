@@ -3837,6 +3837,21 @@ function nfAskSave(kind){
 // NFCODE_END
 let dadUnlocked=false;
 function dadAwardOk(){ return dadUnlocked===true; }
+// DADSWITCH_START — Dad's switch (her ask 2026-11-30: "could we make dad have like the mom switch where he can put code in and then
+// switch it off or leave it on"; her "Yes, build it"). On his own link (_kioskD()) the right code in 🔒 Star controls turns his
+// controls ON and they stay on for THAT DEVICE — through reloads and overnight — until he taps Turn off (dadLock). Like Mom's switch
+// (ha_mom_on) it lives in HA_LS only, never in Firebase, never synced; it never turns Mom mode on. Unlike hers, it is tied to the Dad
+// code it was turned on under: ha_dad_on holds a short tag of DAD_PIN (a hash, never the digits), so when the Dad code is changed or
+// blanked (settings/dadPin, on any device) a switch left on goes off on that device the next time it hears the change — and at boot
+// it is restored only on his link and only while the tag still matches. Off his link the code unlocks for this visit only, as before.
+function _dswTag(){ const t="dsw|"+_pinStr(DAD_PIN); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return "d"+(h>>>0).toString(36); }
+function dswSaved(){ try{ return HA_LS.getItem("ha_dad_on")||""; }catch(e){ return ""; } }
+function dswOn(){ dadUnlocked=true; try{ if(_kioskD()) HA_LS.setItem("ha_dad_on",_dswTag()); }catch(e){} }
+function dswOff(){ dadUnlocked=false; try{ HA_LS.removeItem("ha_dad_on"); }catch(e){} }
+function dswCheck(){ try{ if(!_kioskD()) return false; const t=dswSaved(); if(!t||t===_dswTag()) return false; dswOff();
+  const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderMomsPlan==="function"&&typeof tab!=="undefined"&&tab==="moms-plan") renderMomsPlan(el); return true; }catch(e){ return false; } }
+try{ if(_kioskD()&&dswSaved()&&dswSaved()===_dswTag()) dadUnlocked=true; }catch(e){}   // boot: his link, the same Dad code → on again
+// DADSWITCH_END
 // ── BRAIN BREAK state — per-kid reset (feelings check → menu → timer). Synced at
 //    brainBreaks/{kid} (active break + log) and brainBreakSettings/{kid}. A break is a pure
 //    overlay on that kid's view; schedule data (tasks/checked) is NEVER touched by it.
@@ -5416,6 +5431,7 @@ function initFb() {
       if(v===null||v===undefined) return;   // never set → keep the code default
       DAD_PIN=v;                             // "" here means she turned it OFF on purpose
       try{HA_LS.setItem("ha_dad_pin",DAD_PIN);}catch(e){}
+      if(typeof dswCheck==="function") dswCheck();   // DADSWITCH: changed or blanked anywhere → his switch goes off here
     });
     db.ref("settings/family").on("value",s=>{
       var v=s.val();
@@ -8014,14 +8030,14 @@ function dadPinTry(){
   if(!i) return;
   if(!DAD_PIN&&!ADMIN_PIN){ if(e) e.textContent="Mom hasn't set a Dad code yet."; return; }
   if(dadPinOk(i.value)){
-    dadUnlocked=true;
+    if(typeof dswOn==="function") dswOn(); else dadUnlocked=true;   // DADSWITCH: on his link it stays on (this device) until Turn off
     const el=document.getElementById("content"); if(el) renderMomsPlan(el);
     if(typeof nfAfterOpen==="function") nfAfterOpen("dad");   // NFCODE: the built-in just opened his controls → his own code card
     return;
   }
   i.value=""; if(e){ e.textContent="Not right — try again."; setTimeout(function(){ if(e) e.textContent=""; },1600); }
 }
-function dadLock(){ dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function dadLock(){ if(typeof dswOff==="function") dswOff(); else dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
 function saveDadPin(){
   const inp=document.getElementById("dad-pin-set"), msg=document.getElementById("dad-pin-save-msg");
   if(!inp||!msg) return;
@@ -13740,6 +13756,7 @@ function renderDadsDay(el){
   h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
   try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
+  try{ if(typeof tfChip==="function") h+=tfChip(1); }catch(e){}   // 🧳 TRIPFACE: ＋ $ for the trip
 
   // ── ⏲ kitchen prep due now — same rows Mom's Day puts in 🔴 NOW ──
   h+=_ss('kitchen','🔴 Kitchen');   // STICKYSTACK
@@ -13781,8 +13798,9 @@ function renderDadsDay(el){
         +'<span id="dad-pin-err" style="font-size:11px;color:#b5394a"></span></div>'
       : '<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted)">🔒 Star controls are off. Mom can set a <b>Dad code</b> in Settings ▸ 🔒 PIN Settings.</div>';
   } else if(dadAwardOk()&&!momHere()){
-    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#15803d">🔓 Star controls unlocked'
-      +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Lock</button></div>';
+    const _dsw=_kioskD();   // DADSWITCH: on his link it is a switch that stays on; elsewhere the old one-visit unlock
+    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;'+(_dsw?'flex-wrap:wrap;':'')+'font-size:12px;font-weight:700;color:#15803d">'+(_dsw?'🔓 Dad\'s controls: ON<span style="font-size:10.5px;font-weight:600;color:var(--muted)">stays on on this device until you turn it off</span>':'🔓 Star controls unlocked')
+      +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(_dsw?'Turn off':'Lock')+'</button></div>';
   }
   // 👨 DADMYDAY: Mom's kid rows (lights · rooms · ⭐ · 🏦) in place of Star Bank + Kids today. The − [5] + box and the
   // tech switch are drawn only when _dadAward; locked, the rows are read-only.
@@ -14487,7 +14505,16 @@ function hhGuessArea(label,slot,rot){
   if(rot||/pickup|pick up|tidy|shoes by|in the bin|back in bin|back on shelf|put away/.test(l)) return "pickup";
   return "cleaning";
 }
+// NF1FLOOR_START — 🏠 a home with ONE floor has no Down / Up / Ask (her words 2026-11-30: "Yes, hide it"). Decided from the family's
+// own saved floors (household/floors, from the 🏡 home step or 🚪 Edit rooms) — never a guess: not Howe, rooms her own (hhRoomsOwn),
+// exactly one floor saved. There the Review row draws no 🏠 floor button / picker, and a chore saved from then on gets floor "" — the
+// value the app already gives every chore that is not house work ("no floor"), instead of the old guess "down" (or "up") for a floor
+// she does not have. A chore's floor is read only by that button and picker, so nothing else moves; chores already saved are left alone.
+function hhOneFloor(){ if(typeof hhRoomsOwn!=="function"||typeof hhIsHoweRooms!=="function"||typeof householdData==="undefined"||hhIsHoweRooms()) return false; const f=householdData&&householdData.floors; if(!f||typeof f!=="object") return false;
+  return Object.keys(f).filter(function(k){ return f[k]&&typeof f[k]==="object"; }).length===1&&hhRoomsOwn(); }
+// NF1FLOOR_END
 function hhGuessFloor(label,zone){
+  if(hhOneFloor()) return "";   // NF1FLOOR
   const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:king|queen|boys|china|columns)\b|top of stairs/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's own rooms and furniture (king, queen, boys, top of stairs, china, columns) place nothing in another family's house
   if(/upstairs|stairs|your room|my room|boys room|boys' room|playroom|king|queen|master|nightstand|dresser|sheets|bed\b|beds\b|tubs|shower/.test(l)||zone==="bedrooms"||zone==="zmsfeex6r") return "up";
   if(/bathroom|bath\b|mirror|toilet|sink/.test(l)) return "ask";
@@ -14634,7 +14661,7 @@ function hhRowHTML(id,job){
     +_hhChip('8 wk '+st.done8+'/'+st.due8+' ('+hhPct(st.done8,st.due8)+')','#f3f4f6','#1f2937')
     +(st.late8?_hhChip('late '+st.late8,'#fef3c7','#92400e'):'')+(st.miss8?_hhChip('missed '+st.miss8,'#fee2e2','#991b1b'):'')+(st.last?_hhChip('last '+st.last.slice(5),'#f3f4f6','#64748b'):'')+(typeof hhNeedChip==="function"?hhNeedChip(job):'')+'</div>';   // HH_SETTINGS_METER
   h+='<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px">'
-    +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
+    +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")&&!hhOneFloor()?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
     +(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(job.who!=="grab"&&typeof hhCanLabel==="function"?_hhBtn("hhPickToggle('"+id+"','can')",hhCanLabel(job),false,'#475569'):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+((typeof momHere!=="function"||momHere())?_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c'):'')+'<span style="flex:1"></span>';   // HHDELETE   // HH_ADDGIVE · HH_SETTINGS_METER · HH_EDITOR
   Object.keys(HH_VERDICTS).forEach(function(k){ const V=HH_VERDICTS[k]; h+=_hhBtn("hhSet('"+id+"','verdict','"+k+"')",V[0]+' '+V[1],v===k,V[2]); });
   h+='</div>'+(typeof hhPickHTML==="function"?hhPickHTML(id,"area")+hhPickHTML(id,"floor")+hhPickHTML(id,"can"):'')+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'')+'<input type="text" value="'+esc(job.note||'')+'" placeholder="Note (move to Tue, give to someone else, …)" onchange="hhNote(\''+id+'\',this)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
@@ -14939,7 +14966,7 @@ function hhPickHTML(id,field){
   if(hhPick!==id+"|"+field) return "";
   const j=hhJobs()[id]||{}; let opts=[], cur="";
   if(field==="area"){ opts=Object.keys(HH_AREAS).map(function(k){ return [k,HH_AREAS[k][0]+" "+HH_AREAS[k][1]]; }); cur=j.area||"cleaning"; }
-  else if(field==="floor"){ opts=Object.keys(HH_FLOORS).map(function(k){ return [k,HH_FLOORS[k]]; }); cur=j.floor||"ask"; }
+  else if(field==="floor"){ if(hhOneFloor()) return "";   /* NF1FLOOR */ opts=Object.keys(HH_FLOORS).map(function(k){ return [k,HH_FLOORS[k]]; }); cur=j.floor||"ask"; }
   else if(field==="room"){ opts=hhRoomList().map(function(r){ return [r[0],(r[2]==="up"?"⬆️ ":r[2]==="down"?"⬇️ ":"")+r[1]]; }); cur=hhRoomOf(j); }
   else if(field==="level"){ opts=[[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]]; cur=hhLevelOf(j); }
   else if(field==="can"){ const c=hhCanOf(j); let h2='<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;background:#f8fafc;border-radius:9px;align-items:center"><span style="font-size:11px;font-weight:800;color:#475569">Can do:</span>';   // HH_SETTINGS_METER: many may
@@ -15258,7 +15285,7 @@ function hhAddSet(k,v){ _hhAddGrab(); hhAdd[k]=v; if(k==="who"){ hhAdd.slot=hhIs
 function hhAddCan(w){ _hhAddGrab(); if(w===hhAdd.who||HH_WHO.indexOf(w)<0||w==="grab") return; hhAdd.can=Object.assign({},hhAdd.can); hhAdd.can[w]=!hhAdd.can[w]; hhRender(); }   // HH_SETTINGS_METER
 function hhAddField(k,el){ hhAdd[k]=String((el&&el.value)||""); }
 function _hhNextOrder(who,slot,skip){ const jobs=hhJobs(); let o=-1; Object.keys(jobs).forEach(function(id){ const j=jobs[id]; if(id!==skip&&j.who===who&&j.status!=="retired"&&(!hhIsKid(who)||j.slot===slot)) o=Math.max(o,j.order||0); }); return o+1; }   // skip = the row being given (its who is already the new one)
-function _hhRoomFloor(room){ const r=hhRoomList().find(function(x){ return x[0]===room; }); return (r&&(r[2]==="up"||r[2]==="down"))?r[2]:""; }
+function _hhRoomFloor(room){ if(hhOneFloor()) return "";   /* NF1FLOOR */ const r=hhRoomList().find(function(x){ return x[0]===room; }); return (r&&(r[2]==="up"||r[2]==="down"))?r[2]:""; }
 function hhAddSave(){
   if(typeof momHere==="function"&&!momHere()) return null;
   const g=function(id,k){ const e=(typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; return (e&&e.value!==undefined)?String(e.value||""):String(hhAdd[k]||""); };
@@ -48438,15 +48465,18 @@ function tfBar(){ const on=tfMain(), q=k=>document.querySelector('.nav-tab[data-
 function tfRegular(){ const d=tfAway(); if(!d||!momHere()||tfKiosk()) return; _tfReg=tfKey(d); try{ HA_LS.setItem("ha_tripreg",_tfReg); }catch(e){} renderAll(); }
 function tfBack(){ _tfReg=""; try{ HA_LS.removeItem("ha_tripreg"); }catch(e){} mpSubView="plan"; showTab("moms-plan"); }
 function tfEve(){ const t=typeof tripDay==="function"&&tripDay(_tripIso(_amToday(),1)); return t&&t.mode==="away"&&t.n===1&&!tfAway()?t:null; }
-function tfEveHTML(){ return tfEve()&&momHere()&&!tfKiosk()?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} '+(new Date().getHours()<17?'Tomorrow the app switches to trip view — see it now':'Tonight is the night before — the app switches to trip view in the morning. See it now')+'</button>':""; }
+function tfEveHTML(){ return (tfEve()&&momHere()&&!tfKiosk()?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} '+(new Date().getHours()<17?'Tomorrow the app switches to trip view — see it now':'Tonight is the night before — the app switches to trip view in the morning. See it now')+'</button>':"")+tfChip(0); }
 function tfView(el){ if(mpSubView==="tfprev"&&!tfEve()) mpSubView="plan"; const P=mpSubView==="tfprev", D=_kioskD(), v=mpSubView||"plan";
   if(!P&&!(tripFaceOn()&&(D?v==="dad":v==="plan"))) return false;
   const d=P?tfEve():tfAway(); if(!d||window._tfErr) return false;
   if(window.renderTripFace){ renderTripFace(el,{who:D?"dad":"mom",d:d,iso:_tripIso(_amToday(),P?1:0),prev:P}); return true; }
-  el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F9F3} Opening the trip…</div>';
-  if(!window._tfL){ window._tfL=1; const s=document.createElement("script"); s.src="tripface.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
-    s.onload=()=>tab==="moms-plan"&&renderAll(); s.onerror=()=>{ window._tfErr=1; window._tfL=0; renderAll(); setTimeout(()=>{ window._tfErr=0; },6e4); }; document.head.appendChild(s); }
-  return true; }
+  el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F9F3} Opening the trip…</div>'; tfLoad(); return true; }
+function tfLoad(){ if(!window._tfL){ window._tfL=1; const s=document.createElement("script"); s.src="tripface.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
+    s.onload=()=>tab==="moms-plan"&&renderAll(); s.onerror=()=>{ window._tfErr=1; window._tfL=0; renderAll(); setTimeout(()=>{ window._tfErr=0; },6e4); }; document.head.appendChild(s); } }
+// 🧳 ＋ $ before / after the trip (her "Yes, build them" 2026-12-01): Mom's Home Base · Dad's Day, a break near (tkVac, in memory) →
+//   tripface.js (lazy) draws the chip only if trips/list has a trip tied to it. Mom or Dad's link; never a kid device or other kiosk.
+function tfChip(d){ if(!(momHere()||_kioskD())||_kiosk()||_kioskR()||_kioskK()) return ""; const b=areaOn("trips")?tkVac():[]; if(!b.length) return "";
+  if(window.tfChipHTML) return tfChipHTML(d,b); tfLoad(); return ""; }
 function tfKid(k){ const t=_amToday(); if(!tripFaceOn()) return "";
   if(_tfKA[k]!==t&&!tkKid&&!wlKid&&!skKid&&!kcPlay&&areaOn("trips")&&window.tripKidTile){ const v=tkVac(); if(v.length&&tripKidTile(k,v)){ _tfKA[k]=t; tkKid=k; } }
   return tkKid===k&&!wlKid&&!skKid?'<div style="padding:12px 12px 0;max-width:640px;margin:0 auto">'+hrKidButtonHTML(k)+'</div>':""; }
@@ -54546,7 +54576,8 @@ try{ if(/[?&]workbook=/.test(location.search)) window.addEventListener("load",()
 //                view (page turns keep it, ✕ drops it with the view), and "↩ Back" saves again and reopens that exact page.
 // Chip text is escaped; the strip and its wrapper exist only while there is a chip to show.
 const WBL_CSS="#wbl-row{flex:1;display:flex;min-height:0}#wb-link{flex:none;display:flex;flex-direction:column;gap:8px;width:170px;padding:8px;overflow-y:auto;background:#f1f5f9;border-left:1px solid #e2e8f0;font-family:'DM Sans',sans-serif}#wb-link button{flex:none;min-height:48px;padding:8px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;text-align:left;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;font-family:inherit}#wb-link .wbl-bk{min-height:56px;background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-size:14px}@media(max-width:699px){#wbl-row{flex-direction:column}#wb-link{order:-1;flex-direction:row;width:auto;overflow:auto hidden;border-left:0;border-bottom:1px solid #e2e8f0}#wb-link button{max-width:72vw}}";
-function wblSecKey(s){ const m=String(s||"").trim().match(/^(lesson\s*\d+|review\s*[a-z])\b/i); return m?m[1].toLowerCase().replace(/[^a-z0-9]+/g,"_"):null; }
+// BOOKSET step 2 (her yes 2026-11-30): also Chapter/Unit/Day/Week/Part/Section/Story/Reader N; Review = a letter or a number, never a word
+function wblSecKey(s){ const m=String(s||"").trim().match(/^((?:lesson|chapter|unit|day|week|part|section|story|reader)\s*\d+|review\s*(?:[a-z]|\d+))\b/i); return m?m[1].toLowerCase().replace(/[^a-z0-9]+/g,"_"):null; }
 function wblSecPage(book,s,clamp){ const k=wblSecKey(s), sec=book.toc.sec; return (k&&sec&&sec[k]!=null)?clamp(sec[k]):null; }
 // The file pages a section covers: its first page up to the page before the next section starts (the book's end if last).
 function wblSpan(b,lbl){
@@ -57938,6 +57969,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof nbsKidRowHtml==="function") h+=nbsKidRowHtml(u,k,ks);   // 📝 NBSPELL: notebook options
       if(typeof ckStartHtml==="function") h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time
       if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)
+      if(typeof mfpNum100RowHtml==="function") h+=mfpNum100RowHtml(u,k,esc,btn);   // 🧮 MFP_NUM100: Numbers 21–100, the extra pack beside the stage
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57993,10 +58025,12 @@ const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick 
   partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
   beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
 const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], games:["choose","match","order","sort"], sprint:["speed"] };
-const NS_STRAND_FORMS={ count:["say","place","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
+// Her "Yes, keep them" 2026-11-30 (number sense slice 3, step 4): Counting words and Facts are also choose skills — the
+// choosing games (Which one?, Whack-a-mole, Bingo, True / Not true) pick the answer from a few, a form the drill doesn't use.
+const NS_STRAND_FORMS={ count:["say","place","choose","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
   numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
   partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
-  facts:["say","make","place","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
+  facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
 const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
     // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).
@@ -58036,6 +58070,26 @@ function nsKidArea(kid,area){
 // What a surface may use: the kid's held cards that come in one of that surface's forms (empty when the kid isn't on the unit).
 function nsCardsFor(kid,area,surface){ const K=nsKidArea(kid,area), F=NS_SURFACE_FORMS[surface]; if(!K||!F) return [];
   return K.held.filter(c=>c.forms.some(f=>F.indexOf(f)>=0)); }
+// NSSHAPES_START — 🔷 Shapes through the same wiring (one-source step 7; PLAN_number_sense_2026-11-25.md §6a, §6b row 15; her
+// "start both", 2026-11-30: "Shapes get the same treatment numbers just got, so the notebook, drills and games all read one
+// list"). Step 1 only, as Numbers had: the area's tags and lookups. NOTHING calls them yet, so no drill, page, notebook, game or
+// sprint changes, for any kid. Read-only: no Firebase, no write, no new field on any card in any family's data.
+//   · Its unit is the 🔷 Shapes Path (SP_STAGES above: deck "Shapes", 1 Basic shapes → 2 More flat shapes → 3 Solid shapes).
+//     nsCardTags, nsAreaUnit, nsKidArea and nsCardsFor work for it unchanged: the area only brings its strands, their forms
+//     and its strandOf rule. A kid not on the Shapes Path → null, and a surface does exactly what it did before.
+//   · Strands = what the path's cards practise today (§6a, Pre-K/K: name flat and solid shapes). The strand comes from the
+//     card's FAMILY, by rule read off SP_STAGES, so a family added to a stage is tagged with the code: the "Count the sides"
+//     family → sides; a family of the solid stage → solid; any other path family → flat; a family the path doesn't have → null.
+//   · Its keys join the shared tables and never replace a Numbers key (the test pins Numbers result for result).
+Object.assign(NS_STRANDS,{ flat:"Flat shapes", sides:"Count the sides", solid:"Solid shapes" });
+Object.assign(NS_STRAND_FORMS,{ flat:["say","make","choose","match","sort","speed"],
+  sides:["say","make","explain","choose","match","order","sort","speed"], solid:["say","make","choose","match","sort","speed"] });
+NS_AREAS.shapes={ unit:"shapes_path", label:"Shapes",
+  strandOf:(dk,fam)=>{ if(dk!=="Shapes") return null; fam=String(fam||"");
+    const st=SP_STAGES.find(s=>s.fams.some(f=>f[0]===fam)); if(!st) return null;
+    if(/^Count the sides\b/.test(fam)) return "sides";
+    return st.label==="Solid shapes"?"solid":"flat"; } };
+// NSSHAPES_END
 // NSSOURCE_END
 // NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
 // PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
@@ -58092,6 +58146,91 @@ function nsRowSkillsHtml(u,k,esc){
   return '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px"><span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-right:2px">🧮 Number skills</span>'+keys.map(chip).join('')+'</div>';
 }
 // NSROW_END
+// MFP_NUM100_START — 🧮 Numbers 21–100, an EXTRA PACK on the Math Fluency Path (PLAN_number_sense_2026-11-25.md §1e steps B–C,
+// §6b slice 2; her answers 2026-11-30: Q9 "Yes, to 100", and "Beside his stage" — the numerals past 20 run ALONGSIDE whatever
+// stage the kid is on, so More & less and Number partners never wait behind 80 numeral cards; reading "67" is not the gate).
+//   · Not a stage. The path's stage line is untouched (… Numbers 11–20 ➡ More & less ➡ Number partners …): no stage number, no
+//     card on the unit's record, no starterVer change, no "＋ Add the new stages" offer. The pack's cards live HERE, in the code.
+//   · The cards: the "Numbers" deck — the same see-it-say-it flash card as 1–20, no back (the kid says it). The order is the
+//     order new cards start in: the tens 30–100 first (the landmarks; 10 and 20 are already 1–20 cards and a deck holds one card
+//     per name, so they aren't repeated), then one decade at a time: 21–29, 31–39 … 91–99. 29 ends one decade and 31 starts the
+//     next, with 30 already started as a landmark. Stops at 100. 80 cards. Strand "numerals" comes from NSSOURCE's deck rule.
+//   · One home: Units ▸ 🧮 Math Fluency Path ▸ the kid's row, for a kid ON the path (any stage). A grown-up only — Mom mode or
+//     Dad's own link, the same gate as the row's 🖨 number check; a kid never sees it. "＋ Add Numbers 21–100 (80 cards)" →
+//     a plain question → Add. Once the kid has all 80: "Numbers 21–100 · N of 80 on the ladder · learning 30, 40, 50".
+//   · The tap writes ONLY to that kid's Mastery, one targeted multi-path update: each pack card not already in the kid’s Numbers bank
+//     (mastery/<kid>_custom_items/<i>), the first few as learning cards (mastery/<kid>/<i>) — only into open Numbers learning
+//     slots (the kid’s own cap, as the drill's auto-pull counts it), so cards still learning from 1–20 finish first — and, only if
+//     the kid has none yet, the Numbers deck's flash mode and how-to note. Never kidStage, enrolled, the unit's record, any other
+//     kid. Moving stage (➡ / _ustApply) adds only that stage's cards and never removes a bank card, so the pack and the stage
+//     never touch each other. After that the drill's own auto-pull starts the rest in bank order. Nothing on load.
+const MFP_NUM100_LABEL="Numbers 21–100";
+function _mfpNum100Cards(){
+  const out=[], add=(n,fam)=>out.push({name:String(n),family:fam});
+  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
+  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
+  return out;
+}
+function mfpNum100On(u){ return !!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")); }
+function _mfpNum100Grown(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+const _mfpRows=x=>Array.isArray(x)?x:Object.values(x||{});
+// Where the kid stands with the pack: {total, missing (names not in the kid’s Numbers bank or cards), on, learn (names)}.
+function mfpNum100Status(kid){
+  const items=_mfpRows(masteryData[kid]).filter(Boolean), cards=_mfpNum100Cards();
+  const full=(typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{}).Numbers||[];
+  const have=new Set(full.map(String)), by={}; items.forEach(i=>{ if(i.subject==="Numbers") by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// What the tap writes, as {paths:{<path under mastery/>: value}, items:[...], bank:[...], st:{...}} — nothing written here.
+function mfpNum100Plan(kid){
+  const items=_mfpRows(masteryData[kid]), bank=_mfpRows(masteryData[kid+"_custom_items"]);
+  const st=masteryData[kid+"_settings"]||{}, paths={}, newItems=[], newBank=[];
+  const full=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{}).Numbers||[]).map(String));
+  const haveItem=new Set(items.filter(i=>i&&i.subject==="Numbers").map(i=>String(i.prompt)));
+  const ids=new Set(items.map(i=>i&&i.id));
+  const mkId=n=>{ const b=kid.slice(0,3)+"_"+n; let id=b,k=2; while(ids.has(id)) id=b+"_"+(k++); ids.add(id); return id; };
+  const cap=(typeof mastIntroMaxFor==="function")?mastIntroMaxFor("Numbers",{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3;
+  let learning=items.filter(i=>i&&i.subject==="Numbers"&&i.status==="introduction").length;
+  _mfpNum100Cards().forEach(c=>{
+    if(!full.has(c.name)){ const be={cat:"Numbers",name:c.name}; paths[kid+"_custom_items/"+(bank.length+newBank.length)]=be; newBank.push(be); full.add(c.name); }
+    if(haveItem.has(c.name)||learning>=cap) return;
+    const it={id:mkId(c.name),subject:"Numbers",type:"numbers",prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,status:"introduction",tier:"daily",tally_dots:0};
+    paths[kid+"/"+(items.length+newItems.length)]=it; newItems.push(it); haveItem.add(c.name); learning++;
+  });
+  const set={};
+  if(!(st.cat_modes||{}).Numbers){ paths[kid+"_settings/cat_modes/Numbers"]="flash"; set.mode=true; }
+  const how=(typeof STARTER_HOWTO!=="undefined")&&STARTER_HOWTO.Numbers;
+  if(how&&!(st.cat_instructions||{}).Numbers&&!(st.cat_instructions_kid||{}).Numbers){ paths[kid+"_settings/cat_instructions/Numbers"]=how.main; paths[kid+"_settings/cat_instructions_kid/Numbers"]=how.kid; set.how=true; }
+  return {paths,items:newItems,bank:newBank,set};
+}
+function mfpNum100Add(unitId,kid){
+  if(!_mfpNum100Grown()) return; const u=(typeof unitStudies!=="undefined"&&unitStudies||{})[unitId];
+  if(!mfpNum100On(u)||!((u.kidStage||{})[kid])) return;   // a kid on the path, any stage
+  const S=mfpNum100Status(kid); if(!S.missing.length) return;
+  const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage);
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — the tens 30–100 first, then 21–29 and on. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
+  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
+  if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  const el=document.getElementById("content"); if(el) renderUnits(el);
+}
+// The kid row's line: "" for every other unit, a kid not on the path, or no grown-up here.
+function mfpNum100RowHtml(u,k,esc,btn){
+  if(!mfpNum100On(u)||!((u.kidStage||{})[k])||!_mfpNum100Grown()) return "";
+  const S=mfpNum100Status(k), lbl='<span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+MFP_NUM100_LABEL+' (beside the stage):</span>';
+  if(S.missing.length) return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">'+lbl
+    +'<button onclick="mfpNum100Add(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_NUM100_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>';
+  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+esc(cap(k))+' has '+MFP_NUM100_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning '+esc(S.learn.join(", ")):'')+'</div>';
+}
+// MFP_NUM100_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -72141,7 +72280,7 @@ function _matchEligible(it){ if(it&&it.dir==="prod") return false;
   if(it&&typeof cpSecOffItem==="function"&&cpSecOffItem(masteryKid,it)) return false;   // 🎚 CPSECTIONS: an Off section's card
   return matchPairMode==="same"?!!_smTileVis(it):!!_matchPairHtml(it); }
 function mastMatchDecks(){
-  let items=masteryData[masteryKid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  let items=masteryData[masteryKid]||[]; if(!Array.isArray(items)) items=Object.values(items); if(typeof nsGameItems==="function") items=nsGameItems(masteryKid,items,(typeof matchStyle!=="undefined"&&matchStyle==="memory")?"memory":"match");   // 🧮 NSGAMES
   const by={};
   items.forEach(i=>{
     if(!i||(i.status!=="active"&&i.status!=="introduction")) return;
@@ -72151,7 +72290,7 @@ function mastMatchDecks(){
   return Object.keys(by).filter(k=>by[k].length>=4&&((typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(masteryKid,(typeof matchStyle!=="undefined"&&matchStyle==="memory")?"memory":"match",k))).sort();   // 🎮 GAMEGRID: Mom's per-deck pick
 }
 function mastMatchStart(deck){
-  let items=masteryData[masteryKid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  let items=masteryData[masteryKid]||[]; if(!Array.isArray(items)) items=Object.values(items); if(typeof nsGameItems==="function") items=nsGameItems(masteryKid,items,(typeof matchStyle!=="undefined"&&matchStyle==="memory")?"memory":"match");   // 🧮 NSGAMES
   const pool=items.filter(i=>i&&i.subject===deck&&(i.status==="active"||i.status==="introduction")&&_matchEligible(i));
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
   // Dedupe by pair content: rule decks often share one rule text across cards — two
@@ -72585,7 +72724,7 @@ function _whichSay(st){
 }
 function whichStart(deck){
   try{ if(typeof bbAudioUnlock==="function") bbAudioUnlock(); }catch(e){}   // the deck tap unlocks the ding/bonk (iPad)
-  const items=_whichItems();
+  const items=(typeof nsGameItems==="function")?nsGameItems(masteryKid,_whichItems(),"which"):_whichItems();   // 🧮 NSGAMES
   const mix=deck===WHICH_MIX;
   const modes=whichDeckModes(items);
   const pool=whichPool(items,WHICH_MIX).filter(i=>mix||i.subject===deck);
@@ -72681,7 +72820,7 @@ function buildWhichHtml(color){
     '.which-tile .which-ans{padding:6px;text-align:center;font-weight:800;color:#292524;font-family:\'Fraunces\',serif;line-height:1.1;overflow-wrap:anywhere;pointer-events:none}'+
     '.which-tile.which-wrong{opacity:.28;filter:grayscale(1);cursor:default}.which-tile.which-grow{transform:scale(1.12);border-color:#16a34a;background:#f0fdf4;box-shadow:0 0 0 5px #bbf7d0}</style>';
   h+='<div style="padding:4px 14px 24px;max-width:720px;margin:0 auto">';
-  const items=_whichItems(), modes=whichDeckModes(items), decks=Object.keys(modes).sort();
+  const items=(typeof nsGameItems==="function")?nsGameItems(masteryKid,_whichItems(),"which"):_whichItems(), modes=whichDeckModes(items), decks=Object.keys(modes).sort();   // 🧮 NSGAMES
   if(!decks.length){
     h+='<div class="mast-none">No decks ready for Which one? yet \u{2014} it needs 3 or more cards with a picture (or a short answer on the back).</div></div>';
     return h;
@@ -85886,7 +86025,7 @@ function mastHmHealth(sitems){
 // Each game keeps its own mastView underneath ("match" / "which"), so the game code and any mastSetView('match')
 // caller work unchanged; "games" is the bare section (no game picked / none ready). A new game = one GAMES_LIST
 // entry. Last game per kid is kept in memory on this device only. No Firebase writes.
-function _gamesItems(k){ let it=(masteryData||{})[k]||[]; if(!Array.isArray(it)) it=Object.values(it); if(typeof cpmcItems==="function") it=cpmcItems(k,it); return it; }   // 🏫 CPMYCLASS: his Envirothon decks only while "🎮 Games, just Envirothon" is on (the same array otherwise)
+function _gamesItems(k,key){ let it=(masteryData||{})[k]||[]; if(!Array.isArray(it)) it=Object.values(it); if(typeof cpmcItems==="function") it=cpmcItems(k,it); if(typeof nsGameItems==="function") it=nsGameItems(k,it,key); return it; }   // 🏫 CPMYCLASS: his Envirothon decks only while "🎮 Games, just Envirothon" is on (the same array otherwise)
 // Pair modes ("two" word↔meaning, "same" identical cards) that give this kid at least one Match deck.
 function _gamesMatchPairs(k){
   const kk=masteryKid, keep=matchPairMode, out=[];
@@ -85952,7 +86091,7 @@ function gamesLazy(){
   return false;
 }
 const GAMES_LOADING='<div class="mast-none">Loading games\u2026</div>';
-function gamesFor(k){ return GAMES_LIST.filter(g=>{ try{ return !!g.available(k)&&(typeof gameDeckAny!=="function"||gameDeckAny(k,g)); }catch(e){ return false; } }); }   // 🎮 GAMEGRID: every deck off → the game isn't offered
+function gamesFor(k){ return GAMES_LIST.filter(g=>{ try{ return (typeof nsGameWith==="function"?nsGameWith:(_k,f)=>f())(g.key,()=>!!g.available(k)&&(typeof gameDeckAny!=="function"||gameDeckAny(k,g))); }catch(e){ return false; } }); }   // 🎮 GAMEGRID: every deck off → the game isn't offered
 // The game on screen: a GAMES_LIST key, "" for the bare Games section, null when Mastery isn't in Games.
 function gamesCurrentKey(){
   if(mastView==="which") return "which";
@@ -86055,7 +86194,7 @@ function gameDeckCan(k,g){
   if(!g) return [];
   const fn=(typeof g.decks==="function")?g.decks:GD_BUILTIN[g.key];
   if(typeof fn!=="function") return [];
-  _gdRaw=true; try{ const d=fn(k); return Array.isArray(d)?d.map(String):[]; }catch(e){ return []; } finally{ _gdRaw=false; }
+  _gdRaw=true; try{ const d=(typeof nsGameWith==="function")?nsGameWith(g.key,()=>fn(k)):fn(k); return Array.isArray(d)?d.map(String):[]; }catch(e){ return []; } finally{ _gdRaw=false; }   // 🧮 NSGAMES: this game's own number rule
 }
 // gamesFor's check: a game whose every deck Mom turned off is not offered (an entry without decks() is left alone)
 function gameDeckAny(k,g){ try{ const d=gameDeckCan(k,g); if(!d.length) return true; return d.some(x=>gameDeckOn(k,g.key,x)); }catch(e){ return true; } }
@@ -86090,6 +86229,67 @@ function gameDecksHtml(kid){
   return h+'</div>';
 }
 // GAMEGRID_END
+// NSGAMES_START — 🧮 Games use the number skills (number sense slice 3, step 4 of PLAN_number_sense_2026-11-25.md §6a; her "start both",
+// 2026-11-30, to "number games pick their cards by skill (counting, numerals, more and less) from the one source, instead of each game
+// keeping its own list"). The plan's rule: a game is never a third copy of the drill's task — "each game uses a card only in a form the
+// drill doesn't". The drill's form is see it, say it; the games' forms are choose, match, put in order, sort (NS_SURFACE_FORMS.games).
+//   · Each game that plays number cards names the form a kid ANSWERS in (its own header in games.js / index.html says how):
+//       match — Match, Memory flip, Beat my time (tap the pairs)      choose — Which one?, Whack-a-mole, Bingo, True / Not true
+//       sort  — Sort it                                               none (the drill's own see-it-say-it/type-it, or explain) —
+//         Go Fish, Jeopardy, Teach it, Connect Four, Kaboom, Sure? then flip, Categories, Name all
+//     A game not listed (Battleship: half find, half name; Unjumble: word order; Brain Dump, Build it, Hangman, ID Flash, Picture
+//     Puzzle, ABC Train: no number cards today) is left exactly as it is.
+//   · A card of the 🧮 Math Fluency Path stays in a listed game only when its skill (NSSOURCE's strand) comes in that game's form
+//     (NS_STRAND_FORMS); every other card — every non-number card, a number card that isn't the path's, a card whose family the code
+//     doesn't know — is kept as today.
+//   · Only for a kid ON the path (nsKidArea: enrolled + a stage). A kid not on it, a family without the unit: the game's own list,
+//     the same array, byte for byte. If the rule would leave a game with NO deck to play for this kid (its own deck rule, asked
+//     on both lists — NS_GAME_DECKS), the game keeps today's list: a game never disappears because of this rule.
+//   · Mom's 🎮 Games grid (GAMEGRID) stays the one on/off per deck; its "–" cells follow the same rule (a game that can't use a
+//     deck's cards shows "–", as for any other card it can't play). Writes nothing.
+const NS_GAME_FORMS={ match:["match"], memory:["match"], beat:["match"], which:["choose"], mole:["choose"], bingo:["choose"], truenot:["choose"],
+  sort:["sort"], gofish:[], jeop:[], teach:[], four:[], kaboom:[], sure:[], cats:[], nameall:[] };
+let _nsgKey=null;   // the game asking, while gamesFor / the grid ask a game for its decks
+function nsGameWith(key,fn){ const was=_nsgKey; _nsgKey=key; try{ return fn(); } finally{ _nsgKey=was; } }
+let _nsgIn=false;   // true while a game's own deck rule is asked (below): its reads stay as they are
+// Each listed game's OWN deck rule on a given list of cards (the game's code; Match / Memory flip: its 4+ same-deck cards rule, as
+// mastMatchDecks, which reads the cards itself). A missing function (games.js not in yet) = can't tell → the game keeps today's list.
+const _nsgK=o=>Object.keys(o||{});
+const _nsgMatch=(it)=>{ const by={}; (it||[]).forEach(i=>{ if(i&&(i.status==="active"||i.status==="introduction")&&(typeof _matchEligible!=="function"||_matchEligible(i))) by[i.subject||"Other"]=(by[i.subject||"Other"]||0)+1; }); return _nsgK(by).filter(d=>by[d]>=4); };
+const NS_GAME_DECKS={ match:_nsgMatch, memory:_nsgMatch,
+  which:(it,k)=>typeof whichDecks==="function"?whichDecks(it,k):null, bingo:(it,k)=>typeof bingoDeckList==="function"?bingoDeckList(it,k):null,
+  sort:(it,k)=>typeof sortDecks==="function"?_nsgK(sortDecks(it,k)):null, gofish:(it,k)=>typeof gofishDecks==="function"?gofishDecks(it,k):null,
+  mole:(it,k)=>typeof moleDecks==="function"?moleDecks(it,k):null, jeop:(it,k)=>typeof jeopDecks==="function"?jeopDecks(it,k):null,
+  teach:(it,k)=>typeof teachDecks==="function"?teachDecks(it,k):null, four:(it,k)=>typeof fourDecks==="function"?fourDecks(it,k):null,
+  beat:(it,k)=>typeof beatDecks==="function"?beatDecks(it,k):null, truenot:(it,k)=>typeof tnDecks==="function"?tnDecks(it,k):null,
+  sure:(it,k)=>typeof sureDecks==="function"?sureDecks(it,k):null, cats:(it,k)=>typeof catsDecks==="function"?catsDecks(it,k):null,
+  kaboom:(it,k)=>typeof kaboomDecks==="function"?kaboomDecks(it,k):null, nameall:(it,k)=>typeof nameallDecks==="function"?nameallDecks(it,k):null };
+let _nsgMap=null;   // {u, map: deck\u0001card name → its forms} for this family's copy of the path (rebuilt when the copy changes)
+function _nsgForms(u){
+  if(_nsgMap&&_nsgMap.u===u) return _nsgMap.map;
+  const map={}; _nsRows(u&&u.decks).forEach(d=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ if(!c||c.name==null) return;
+    const t=nsCardTags("number",d.key,c); if(t) map[d.key+"\u0001"+String(c.name)]=t.forms; }); });
+  // Her "okay so lets match it up" 2026-11-30: the 🧮 Numbers 21–100 pack (MFP_NUM100) keeps its cards in the code, not on the unit,
+  // and puts them in the "Numbers" deck — tag them the same way (NSSOURCE's rule), so 40 is in or out of a game exactly as 7 is.
+  // No pack in this copy of the code → nothing added. A path card of the same name keeps its own tags.
+  if(u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
+    if(!c||c.name==null||map[id]) return; const t=nsCardTags("number","Numbers",c); if(t) map[id]=t.forms; });
+  _nsgMap={u,map}; return map;
+}
+// The kid's cards as this game may use them: the same array when nothing changes.
+function nsGameItems(kid,items,key){
+  if(_nsgIn) return items;
+  key=key||_nsgKey; const GF=key&&Object.prototype.hasOwnProperty.call(NS_GAME_FORMS,key)?NS_GAME_FORMS[key]:null;
+  if(!GF||!Array.isArray(items)||!items.length||typeof nsKidArea!=="function"||!nsKidArea(kid,"number")) return items;
+  const map=_nsgForms(nsAreaUnit("number"));
+  const out=items.filter(i=>{ const f=i&&map[i.subject+"\u0001"+i.prompt]; return !f||f.some(x=>GF.indexOf(x)>=0); });
+  if(out.length===items.length) return items;
+  const dk=NS_GAME_DECKS[key]; if(typeof dk!=="function") return items;   // can't tell → as today
+  let had=0, has=0; _nsgIn=true;
+  try{ const A=dk(items,kid); if(!Array.isArray(A)) return items; had=A.length; has=had?(dk(out,kid)||[]).length:0; }catch(e){ return items; } finally{ _nsgIn=false; }
+  return has?out:items;   // never leave a game with nothing to play (a game that can't play here anyway keeps its list too)
+}
+// NSGAMES_END
 // MASTSET_START — the Mastery tab's Mom tools move to Mom's Day ▸ School ▸ Mastery ▸ Settings (= Mastery HQ) — her words 2026-11-02:
 // "whatever is there that isn't a repeat and that is actually adjustable … moved into the Mom's Day ▸ School tab ▸ Mastery ▸ Settings area,
 // as another little button … per kid … I think Problem words, the ＋ button, and the Editor-in-Chief would also need to go to the Settings
