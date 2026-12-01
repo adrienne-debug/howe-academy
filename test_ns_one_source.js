@@ -17,9 +17,12 @@ console.log("── wiring ──");
 const a = src.indexOf("// NSSOURCE_START"), b = src.indexOf("// NSSOURCE_END\n");
 ok("one NSSOURCE block, right after UNIT_STAGES_END, inside STARTER_UNITS", a === src.indexOf("// UNIT_STAGES_END\n") + "// UNIT_STAGES_END\n".length && b > a &&
   src.indexOf("// NSSOURCE_START", a + 1) < 0 && b < src.indexOf("// STARTER_UNITS_END"));
-const blockTxt = src.slice(a, b), outside = src.slice(0, a) + src.slice(b + "// NSSOURCE_END\n".length);
+const blockTxt = src.slice(a, b), outsideAll = src.slice(0, a) + src.slice(b + "// NSSOURCE_END\n".length);
+// Step 2 (NSROW, her "Yes, start it" 2026-11-30): the Units kid row's read-only number-skills line is the one reader so far.
+const ra = outsideAll.indexOf("// NSROW_START"), rb = outsideAll.indexOf("// NSROW_END\n");
+const outside = ra >= 0 && rb > ra ? outsideAll.slice(0, ra) + outsideAll.slice(rb) : outsideAll;
 const NSNAMES = /\b(nsKidArea|nsCardsFor|nsCardTags|nsAreaUnit|_nsRows|NS_AREAS|NS_STRANDS|NS_SURFACE_FORMS|NS_STRAND_FORMS)\b/;
-ok("nothing outside the block names it — no surface reads it yet", !NSNAMES.test(outside), (outside.match(NSNAMES) || [])[0]);
+ok("nothing outside the block names it except the Units kid row's read-only line (NSROW) — no other surface reads it yet", !NSNAMES.test(outside), (outside.match(NSNAMES) || [])[0]);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the block", !NAMES.test(blockTxt), (blockTxt.match(NAMES) || [])[0]);
 ok("no Firebase in the block (read-only)", !/db\.ref|\.set\(|\.update\(|\.remove\(|\.transaction\(/.test(blockTxt));

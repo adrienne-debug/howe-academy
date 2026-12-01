@@ -57584,6 +57584,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof prKidRowHtml==="function") h+=prKidRowHtml(u,k,ks);   // ✏️ PRACTICE: which card carries it
       if(typeof nbsKidRowHtml==="function") h+=nbsKidRowHtml(u,k,ks);   // 📝 NBSPELL: notebook options
       if(typeof ckStartHtml==="function") h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time
+      if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57708,6 +57709,36 @@ function numCheckPrint(kid,size){
 }
 // ⇢ numcheck.js: NUMCHECK
 // NUMCHECKBTN_END
+// NSROW_START — 🧮 Number skills on the kid's row (slice 3 step 2 of PLAN_number_sense_2026-11-25.md; her "Yes, start it",
+// 2026-11-30, to "each kid's row shows which number skills they're on"). DISPLAY ONLY — it writes nothing and changes nothing the kid
+// drills, is scheduled or prints. One line under a kid who is on 🧮 Math Fluency Path: a chip per number skill (NSSOURCE's
+// strands, in their order) the kid has cards for in the drills, and where it stands from those cards:
+//   · learning      — any of its cards is still being introduced (status "introduction")
+//   · ✓ passed off  — every card the kid has is on the learned/graduated rung
+//   · practising    — otherwise (cards on the ladder, still being reviewed)
+// Parked cards and path cards not yet in the drills are left out. The chip's hover gives the counts.
+//   · The same grown-ups as the rest of the row: momHere() (Mom mode or the admin PIN) or Dad's own link. A kid never sees it.
+//   · "" for every other unit, a kid not on the path, a kid with no number cards in the drills — the row is byte for byte as before.
+//   · Nothing else calls NSSOURCE in this change.
+function nsRowSkillsHtml(u,k,esc){
+  if(!u||typeof nsKidArea!=="function"||!NS_AREAS.number) return "";
+  if(u.id!==NS_AREAS.number.unit&&u.starter!==NS_AREAS.number.unit) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const K=nsKidArea(k,"number"); if(!K||(u.id&&K.unitId!==u.id)) return "";
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{};
+  const by={}; _nsRows(md[k]).forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
+  const tally={};
+  K.held.forEach(c=>{ if(!c.strand) return; const it=by[c.deck+"\u0001"+c.name]; if(!it||it.status==="parked") return;
+    const t=tally[c.strand]||(tally[c.strand]={n:0,learning:0,passed:0});
+    t.n++; if(it.status==="introduction") t.learning++; else if(it.tier==="graduated"||it.tier==="learned") t.passed++; });
+  const keys=Object.keys(NS_STRANDS).filter(s=>tally[s]&&tally[s].n); if(!keys.length) return "";
+  const chip=s=>{ const t=tally[s], st=t.learning?"learning":(t.passed===t.n?"✓ passed off":"practising");
+    const col=t.learning?["#fffbeb","#92400e"]:(t.passed===t.n?["#f0fdf4","#15803d"]:["#eff6ff","#1e40af"]);
+    const tip=t.n+" card"+(t.n===1?"":"s")+" in the drills: "+t.learning+" learning, "+(t.n-t.learning-t.passed)+" practising, "+t.passed+" passed off";
+    return '<span title="'+esc(tip)+'" style="font-size:10.5px;font-weight:700;background:'+col[0]+';color:'+col[1]+';border-radius:8px;padding:2px 8px">'+esc(NS_STRANDS[s])+' · '+st+'</span>'; };
+  return '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px"><span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-right:2px">🧮 Number skills</span>'+keys.map(chip).join('')+'</div>';
+}
+// NSROW_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold

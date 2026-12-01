@@ -8941,8 +8941,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // The CSS: the older notebooks get slice 2's rules in their own colours + the write-first rules; the 1st-grade one already
   // has slice 2's (LR_CSS) and gets only the write-first rules.
+  // LR3_TOKFIX_START — the 1st-grade colour sets (PR 551, commit 805e6683) made three of LR_CSS's colours 1st-grade palette
+  // tokens (goldLine, whiteName); only the 1st-grade build paints those, so on the 4th/6th-grade Read and answer pages the
+  // raw token reached the CSS (no border on the instructions box, dark question numbers). Those pages get back the exact
+  // colours they had before PR 551 — the older notebooks' colours, not the 1st-grade palette. Mom 2026-11-30 "Yes, fix it".
+  var LR3_LUFIX = { goldLine: "#e8d9a8", whiteName: "white" };
+  function lr3LuFix(css) { return css.replace(/\{\{lu:(\w+)\}\}/g, function (m, n) { return LR3_LUFIX[n] || m; }); }
+  // LR3_TOKFIX_END
   function lr3Css(k) {
-    var L = LR3_LOOKS[k], base = k === "lu" ? "" : LR_CSS.replace(/var\((--[\w-]+)\)/g, function (m, v) { return L.map[v] || m; }).replace(/'Fredoka One',cursive/g, L.font) +
+    var L = LR3_LOOKS[k], base = k === "lu" ? "" : lr3LuFix(LR_CSS).replace(/var\((--[\w-]+)\)/g, function (m, v) { return L.map[v] || m; }).replace(/'Fredoka One',cursive/g, L.font) +
       "  .lr-body { gap:4px; }\n  .lr-title { font-weight:800; }\n  .lr-kbody { gap:8px; padding-top:10px; }\n  .lr-khead { font-weight:800; font-size:11px; margin:2px 0 3px; }\n  .lr-kwf { font-size:8.5px; font-weight:700; color:var(--lu-mid); }\n".replace("var(--lu-mid)", L.map["--lu-mid"]);
     return base + "  /* NBLADREAD3 — write-first */\n  .lr-lines { display:flex; flex-direction:column; }\n  .lr-wl { border-bottom:1.5px solid " + L.line + "; }\n" +
       "  .lr-back { font-size:15px !important; padding:9px 16px !important; }\n  .lr-pad { flex:1; border-radius:9px; background:repeating-linear-gradient(transparent,transparent 33px," + L.line + " 33px," + L.line + " 34.5px); }\n" +

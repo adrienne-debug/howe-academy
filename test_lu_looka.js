@@ -155,6 +155,10 @@ blocks.forEach(b => { if (b[0] > a0 && b[1] < a1) region = region.replace(src.sl
 { const t0 = region.indexOf("    tf: { map:"), t1 = region.indexOf("    lu: { line:");
   ok(t0 > 0 && t1 > t0 && region.lastIndexOf("NBLADREAD3_START", t0) > 0, "the older notebooks' reading-page looks (tf:, ln:) found inside NBLADREAD3 and left out of the scan");
   if (t0 > 0 && t1 > t0) region = region.slice(0, t0) + region.slice(t1); }
+// …and LR3_TOKFIX (2026-11-30): the colours those two notebooks' Read and answer pages had before PR 551 — theirs, not this one's.
+{ const x0 = region.indexOf("  // LR3_TOKFIX_START"), x1 = region.indexOf("  // LR3_TOKFIX_END\n");
+  ok(x0 > 0 && x1 > x0 && region.lastIndexOf("NBLADREAD3_START", x0) > 0, "the older notebooks' pre-PR-551 reading-page colours (LR3_TOKFIX) found inside NBLADREAD3 and left out of the scan");
+  if (x0 > 0 && x1 > x0) region = region.slice(0, x0) + region.slice(x1); }
 const unitLine = src.split("\n").find(l => /^\s+\w+:\s+\{ GD:"\{\{lu:dark\}\}"/.test(l)) || "";
 const LIT = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|(?::\s*|fill="|stroke=")(white|black|transparent|red|blue|green|yellow|purple|pink|orange|gr[ae]y|gold|navy|teal)\b(?!-)/g;
 const left = (region + unitLine).replace(/\{\{lu:\w+\}\}/g, "").match(LIT) || [];
