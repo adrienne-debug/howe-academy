@@ -13703,8 +13703,8 @@ function renderMomsPlanView(el){
   if(typeof areaViewOn==="function"&&!areaViewOn(mpSubView)&&!(typeof _kioskD==="function"&&_kioskD())) mpSubView='plan';   // 🧩 AREAS: an area that is off has no page — Home Base (asked before the Mom door)
   if(typeof _kioskD==="function"&&_kioskD()&&typeof areaOn==="function"&&!areaOn("dad")){ el.innerHTML='<div style="padding:48px 20px;text-align:center;color:var(--muted);font-size:14px"><div style="font-size:38px">👨</div><div style="font-weight:800;font-size:17px;color:var(--text);margin:6px 0">Dad’s Day is off in this app</div>This link has nothing to show — use the app’s own link.</div>'; return; }   // 🏡 HHWORDS (walk D6): Dad's own link obeys the Dad's Day switch
   if(!momGateOpen()){ el.innerHTML=momGateHTML(); setTimeout(function(){ const i=document.getElementById("mg-pin"); if(i) i.focus(); },30); return; }   // 🔒 MOMGATE
-  if(typeof tfView==="function"&&tfView(el)) return;   // 🧳 TRIPFACE: the trip screen
   if(typeof MP_SCHOOL_VIEWS!=="undefined"&&MP_SCHOOL_VIEWS[mpSubView]){ return renderMPSchool(el); }   // SCHOOLPAGES: Curriculum · Settings · Purchases · History · Wins · Mastery settings
+  if(typeof tfView==="function"&&tfView(el)) return;   // 🧳 TRIPFACE: the trip screen
   if(typeof MP_GROUP_VIEWS!=="undefined"&&MP_GROUP_VIEWS[mpSubView]){ return renderMPGroupPage(el); }   // MPGROUPS: Household ▸ Chores & Stars · Home Base ▸ HQ / Generate Week
   if(mpSubView==='prep'){ return renderMPPrep(el); }
   if(mpSubView==='house'){ return renderHousehold(el); }   // 🏡 HOUSEHOLD
@@ -48147,7 +48147,7 @@ function tfBack(){ _tfReg=""; try{ HA_LS.removeItem("ha_tripreg"); }catch(e){} m
 function tfEve(){ const t=typeof tripDay==="function"&&tripDay(_tripIso(_amToday(),1)); return t&&t.mode==="away"&&t.n===1&&!tfAway()?t:null; }
 function tfEveHTML(){ return tfEve()&&momHere()&&!tfKiosk()&&new Date().getHours()>=17?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} Tomorrow the app switches to trip view — see it now</button>':""; }
 function tfView(el){ if(mpSubView==="tfprev"&&!tfEve()) mpSubView="plan"; const P=mpSubView==="tfprev", D=_kioskD(), v=mpSubView||"plan";
-  if(!P&&!(tripFaceOn()&&(D?v==="dad":/^(plan|hq|gen|sset)$/.test(v)))) return false;
+  if(!P&&!(tripFaceOn()&&(D?v==="dad":/^(plan|hq|gen)$/.test(v)))) return false;
   const d=P?tfEve():tfAway(); if(!d||window._tfErr) return false;
   if(window.renderTripFace){ renderTripFace(el,{who:D?"dad":"mom",d:d,iso:_tripIso(_amToday(),P?1:0),prev:P}); return true; }
   el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F9F3} Opening the trip…</div>';
