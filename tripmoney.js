@@ -8,10 +8,14 @@
 //                                 food = counts in "Food by place" (pre-set on the meal / snack / grocery starters)
 //   trips/spend/<tid>/<id>        {amt, cat, day:ISO, by, where?, kid?, note?}
 //                                 "before we go" is worked out from day < days.start — never stored
-//   trips/env/<tid>/… · trips/wants/<tid>/…  (kids' money — a later slice; allowed by put(), not written here yet)
+//   trips/money/<tid>/kidsOn      true = kids' spending money is on for this trip (TPM_KIDS, slice 9; missing/false = off)
+//   trips/money/<tid>/kidsCat     the kind kids' buys count in (missing = the Souvenirs kind)
+//   trips/env/<tid>/<kid>         {amt, card?:true, paid?:{<spend id>:amt}}   paid = a copy of each of that kid's buys, so a
+//                                 kid's own device works out "left" without loading the family's spending (never a total)
+//   trips/wants/<tid>/<kid>/<id>  {t, price?, got?:ISO, wait?:false, by}
 // Rules (design §3.7 / §3.14): ＋ $ is two taps — type the amount, tap a kind (that tap saves; day = today, by = ctx.me).
 // Every total is worked out fresh each draw; nothing but the plan rows and the entries is stored. Missed days are never called
-// out; going past the plan is shown calmly (no red). Kids see nothing here (role "kid" draws nothing and reads nothing).
+// out; going past the plan is shown calmly (no red). Kids see only their own money, and only when Mom turned it on (TPM_KIDS).
 // Listeners on trips/money/<tid> and trips/spend/<tid> start when drawn and stop when the element is left (isConnected false
 // at the next snapshot), when a different trip or element is drawn, or on window.tpmStop(). `?dryrun=1` writes nothing.
 // TPM_RCPT (her ask 2026-11-30 "make sure that it has the receipt AI thing" + her pick "Just read it"): 📸 Receipt in the ＋ $ sheet
@@ -38,7 +42,11 @@ const TPM_STARTERS=[
 const TPM_PATH=/^trips\/(money|spend|env|wants)\/[^\/.#$\[\]]+(\/[^\/.#$\[\]]+)*$/;
 const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
-let S={el:null,tid:null,ctx:null,money:{},spend:{},gotM:false,gotS:false,refs:[],sheet:null,amt:"",lastId:null,form:null,planEdit:false,all:false,dirty:false,rc:null};
+let S={el:null,tid:null,ctx:null,mode:null,money:{},spend:{},env:{},wants:{},gotM:false,gotS:false,gotE:false,gotW:false,refs:[],krefs:[],kStarted:false,
+  sheet:null,amt:"",lastId:null,form:null,planEdit:false,all:false,dirty:false,rc:null,kb:null,kOpen:null,kEdit:null,kd:{},gd:{}};
+// TPM_KIDS: mode "grown" (Mom / Dad) or "kid:<id>"; env / wants are keyed by kid id (a kid's device only ever holds its own);
+// krefs = the kids'-money listeners, started only while kidsOn; kb = the Bought sheet {kid, wid?, amt, t}; kOpen / kEdit = the
+// kid's tapped / changing want; kd = the kid's half-typed new want; gd[kid] = a grown-up's half-typed new want for that kid.
 // S.rc (TPM_RCPT) = {busy, msg, day?, where?, cat?, n} — what the receipt read filled in for the ＋ $ sheet now open
 
 // ── little helpers ───────────────────────────────────────────────────────────
@@ -64,9 +72,13 @@ function fieldVal(id,fallback){const f=byEl(id);return f&&typeof f.value==="stri
 function okPath(p){return typeof p==="string"&&TPM_PATH.test(p);}
 // put(up): ONE multi-path update. Refused (false, nothing written, nothing changed) unless every path is under trips/money,
 // trips/spend, trips/env or trips/wants. Written only when db && !_dryRun(); the page still shows the change locally either way.
+// On a kid's device (TPM_KIDS) it is narrower still: refused unless kids' money is on and every path is under
+// trips/wants/<tid>/<me>/ — a new want {t, price?, by:me}, a change to its t / price, or removing it — and never a bought one,
+// never `got` (only Mom or Dad mark Bought) and never `wait` (only Mom says "fine").
 function put(up){
   const keys=Object.keys(up||{});
   if(!keys.length||!keys.every(okPath))return false;
+  if(kidMode()&&(!kidsOn()||!keys.every(k=>kidOk(k,up[k]))))return false;
   apply(up);
   if(typeof db==="undefined"||!db||dry())return false;
   db.ref().update(up);
@@ -75,11 +87,12 @@ function put(up){
 function apply(up){   // mirror a write into what this page holds, so it answers at once (and in dry-run)
   Object.keys(up).forEach(p=>{
     const seg=p.split("/");if(seg[2]!==S.tid)return;
-    const top=seg[1]==="money"?S.money:seg[1]==="spend"?S.spend:null;if(!top)return;
-    let o=top;for(let i=3;i<seg.length-1;i++){if(!o[seg[i]]||typeof o[seg[i]]!=="object")o[seg[i]]={};o=o[seg[i]];}
-    const k=seg[seg.length-1],v=up[p];
-    if(seg.length===3){if(seg[1]==="money")S.money=v||{};else S.spend=v||{};return;}
-    if(v===null||v===undefined)delete o[k];else o[k]=JSON.parse(JSON.stringify(v));
+    const name=seg[1];if(name!=="money"&&name!=="spend"&&name!=="env"&&name!=="wants")return;
+    const k=seg[seg.length-1],v=up[p],del=v===null||v===undefined;
+    if(seg.length===3){S[name]=v||{};return;}
+    let o=S[name]||(S[name]={});
+    for(let i=3;i<seg.length-1;i++){if(!o[seg[i]]||typeof o[seg[i]]!=="object"){if(del)return;o[seg[i]]={};}o=o[seg[i]];}
+    if(del)delete o[k];else o[k]=JSON.parse(JSON.stringify(v));
   });
 }
 
@@ -134,9 +147,12 @@ function places(E){   // learned from this trip's earlier entries: most used fir
 // ── listeners ────────────────────────────────────────────────────────────────
 function stop(){
   S.refs.forEach(p=>{try{p[0].off("value",p[1]);}catch(e){}});
-  S.refs=[];S.el=null;S.tid=null;S.money={};S.spend={};S.gotM=S.gotS=false;S.sheet=null;S.form=null;S.lastId=null;S.amt="";S.planEdit=false;S.all=false;S.dirty=false;
+  dropKids();
+  S.refs=[];S.el=null;S.tid=null;S.mode=null;S.money={};S.spend={};S.gotM=S.gotS=false;S.sheet=null;S.form=null;S.lastId=null;S.amt="";S.planEdit=false;S.all=false;S.dirty=false;
+  S.kb=null;S.kOpen=null;S.kEdit=null;S.kd={};S.gd={};
 }
 function start(tid){
+  if(kidMode())return startKid(tid);
   if(typeof db==="undefined"||!db){S.gotM=S.gotS=true;return;}
   const rm=db.ref("trips/money/"+tid),rs=db.ref("trips/spend/"+tid);
   const fm=snap=>{if(S.tid!==tid)return;if(gone()){stop();return;}S.money=(snap&&snap.val&&snap.val())||{};S.gotM=true;later();};
@@ -145,14 +161,86 @@ function start(tid){
 }
 function later(){if(S.sheet){S.dirty=true;return;}draw();}   // never redraw over a half-typed sheet; it draws when closed
 
+// A kid's own page needs a real kid: role "kid" and `me` a kid's id (never mom / dad / family, never a grown-up in people).
+function kidCtx(ctx){
+  if(!ctx||ctx.role!=="kid")return false;
+  const me=String(ctx.me==null?"":ctx.me);if(!me||me==="mom"||me==="dad"||me==="family")return false;
+  const p=(ctx.people||[]).find(x=>x&&x.id===me);return !p||p.kind==="kid";
+}
 function renderTripMoney(el,ctx){
   if(!el)return;
-  if(!ctx||!ctx.tid||(ctx.role!=="mom"&&ctx.role!=="dad")){   // kids' money is its own later slice: nothing here for a kid
-    stop();el.innerHTML="";return;}
+  const kid=kidCtx(ctx);
+  if(!ctx||!ctx.tid||(!kid&&ctx.role!=="mom"&&ctx.role!=="dad")){stop();el.innerHTML="";return;}
   style();
-  if(S.el!==el||S.tid!==ctx.tid){stop();S.el=el;S.tid=ctx.tid;S.ctx=ctx;start(ctx.tid);}
+  const mode=kid?"kid:"+ctx.me:"grown";
+  if(S.el!==el||S.tid!==ctx.tid||S.mode!==mode){stop();S.el=el;S.tid=ctx.tid;S.ctx=ctx;S.mode=mode;start(ctx.tid);}
   S.ctx=ctx;draw();
 }
+
+// TPM_KIDS_START — 🧒 Kids' spending money, TRIP slice 9 (her ask 2026-11-30: "the kids picking and choosing things … and then
+// keeping up with the budget that we allow them to spend"; her answer 11/30 "not sure about kids spending money yet but should have
+// the option if we decide" → a switch, OFF until Mom turns it on for a trip). Design §3.7 "Kids' money", §3.14.
+//   Off: Mom sees one line + "Turn on for this trip"; Dad sees nothing; a kid sees nothing; nothing extra is read or written.
+//   On (trips/money/<tid>/kidsOn:true): Mom and Dad set each kid's amount (+ a "gift card" tick), keep each kid's Things I want,
+//   and tap Bought (the real price, pre-filled with the guess) → ONE update: the want's `got`, ONE spend entry {amt, cat:<the kids'
+//   kind>, day, by, kid, note:<the want's words>} and the kid's `paid` copy. Undo removes all three. Each kid's "left" is worked out
+//   fresh, never stored. A want costing more than half of what is left gets "💤 sleep on it" (worked out) unless Mom taps "fine".
+//   Kids' buys are ordinary spend entries, so the family totals count them exactly once (the paid copy is never summed there).
+//   A kid's own page (role "kid", me = that kid) reads ONLY trips/money/<tid>/kidsOn, trips/env/<tid>/<me> and
+//   trips/wants/<tid>/<me> — never the family's spending: an RTDB query on `kid` would still download the whole spend list to the
+//   device without an index, so the kid's balance comes from the `paid` copy in its own env row instead.
+//   Stars → trip dollars is NOT part of this slice (stars and the Star Bank are never touched here).
+function kidMode(){return !!S.mode&&S.mode!=="grown";}
+function kidsOn(){return !!(S.money&&S.money.kidsOn===true);}
+function kidsList(){return ((S.ctx&&S.ctx.people)||[]).filter(p=>p&&p.kind==="kid"&&p.id);}
+function kidOk(p,v){
+  const me=String((S.ctx&&S.ctx.me)||""),pre="trips/wants/"+S.tid+"/"+me+"/";
+  if(!me||p.indexOf(pre)!==0)return false;
+  const rest=p.slice(pre.length).split("/");if(rest.length>2||!rest[0])return false;
+  const w=((S.wants||{})[me]||{})[rest[0]];
+  if(w&&w.got)return false;                                       // bought = the grown-ups' to change
+  if(rest.length===2)return (rest[1]==="t"||rest[1]==="price")&&(!!w);
+  if(v===null||v===undefined)return !!w;                          // take one off
+  return !w&&!!v&&typeof v==="object"&&typeof v.t==="string"&&v.by===me&&Object.keys(v).every(k=>k==="t"||k==="price"||k==="by");
+}
+function startKid(tid){
+  if(typeof db==="undefined"||!db){S.gotM=S.gotS=true;return;}
+  const r=db.ref("trips/money/"+tid+"/kidsOn");
+  const f=snap=>{if(S.tid!==tid)return;if(gone()){stop();return;}S.money={kidsOn:((snap&&snap.val&&snap.val())===true)};S.gotM=S.gotS=true;later();};
+  r.on("value",f);S.refs.push([r,f]);
+}
+// The kids' listeners run only while kids' money is on: grown-ups read trips/env/<tid> + trips/wants/<tid>; a kid only its own.
+function syncKids(){
+  if(!S.tid||!S.gotM||!kidsOn()){if(S.kStarted)dropKids();return;}
+  if(S.kStarted)return;
+  S.kStarted=true;
+  if(typeof db==="undefined"||!db){S.gotE=S.gotW=true;return;}
+  const tid=S.tid,me=kidMode()?String(S.ctx.me):null,tail=me?"/"+me:"";
+  const re=db.ref("trips/env/"+tid+tail),rw=db.ref("trips/wants/"+tid+tail);
+  const fe=snap=>{if(S.tid!==tid||!S.kStarted)return;if(gone()){stop();return;}const v=(snap&&snap.val&&snap.val())||null;
+    if(me){S.env={};if(v)S.env[me]=v;}else S.env=v||{};S.gotE=true;later();};
+  const fw=snap=>{if(S.tid!==tid||!S.kStarted)return;if(gone()){stop();return;}const v=(snap&&snap.val&&snap.val())||null;
+    if(me){S.wants={};if(v)S.wants[me]=v;}else S.wants=v||{};S.gotW=true;later();};
+  re.on("value",fe);rw.on("value",fw);S.krefs.push([re,fe],[rw,fw]);
+}
+function dropKids(){
+  S.krefs.forEach(p=>{try{p[0].off("value",p[1]);}catch(e){}});
+  S.krefs=[];S.kStarted=false;S.env={};S.wants={};S.gotE=S.gotW=false;S.kb=null;S.kOpen=null;S.kEdit=null;
+}
+// ── kids' sums (worked out fresh; never stored) ──
+function hasAmt(env){return !!env&&env.amt!=null&&env.amt!==""&&!isNaN(+env.amt);}
+function kidSpent(E,kid){return r2(E.reduce((s,e)=>s+(e.kid===kid?(+e.amt||0):0),0));}   // grown-ups: from the spend entries
+function paidSum(env){const p=(env&&env.paid)||{};return r2(Object.keys(p).reduce((s,k)=>s+(+p[k]||0),0));}   // a kid: its own copy
+function kidBal(kid,E){const env=(S.env||{})[kid]||{},amt=r2(+env.amt||0),spent=kidMode()?paidSum(env):kidSpent(E||entries(),kid);
+  return {has:hasAmt(env),amt,spent,left:r2(amt-spent),card:!!env.card};}
+function sleepy(w,left){   // over half of what is left, not bought, and Mom hasn't said "fine"
+  if(!w||w.got||w.wait===false)return false;const p=num(w.price);return p!=null&&p>0&&p>r2(left/2);}
+function wantsOf(kid){const W=(S.wants||{})[kid]||{};return Object.keys(W).filter(id=>W[id]&&typeof W[id]==="object").sort().map(id=>Object.assign({id},W[id]));}
+function kidsCat(C){C=C||cats();const pick=S.money&&S.money.kidsCat;
+  if(pick&&C.some(c=>c.id===pick))return pick;
+  if(C.some(c=>c.id==="souvenirs"))return "souvenirs";
+  const s=C.find(c=>/souvenir/i.test(String(c.name||"")));return s?s.id:null;}
+// TPM_KIDS_END (the drawing and the taps for kids' money are in TPM_KIDS_UI below)
 
 // ── drawing ──────────────────────────────────────────────────────────────────
 function bar(spent,plan){
@@ -216,6 +304,7 @@ function page(){
     if(R.length>8)h+='<button class="tpm-link" onclick="tpmAll()">'+(S.all?"Show fewer":"Show all "+R.length)+'</button>';
     h+='</div>';
   }
+  h+=kidsSection(C,E);
   return h+'</div>';
 }
 function planEditor(C){
@@ -253,6 +342,8 @@ function sheet(){
     h+='</div><div class="tpm-row tpm-newcat"><input id="tpm-where" placeholder="A new place" value="'+esc(e.where&&!places(E.filter(x=>x.id!==S.lastId)).some(w=>placeKey(w)===placeKey(e.where))?e.where:"")+'"><button class="tpm-btn" onclick="tpmWhereNew()">Add</button></div>'+
       '<input id="tpm-note" class="tpm-in" placeholder="A note (if you like)" value="'+esc(e.note||"")+'" onchange="tpmNote(this.value)">'+
       '<div class="tpm-row tpm-foot"><button class="tpm-btn ghost" onclick="tpmUndo()">↩ Undo</button><button class="tpm-btn ghost" onclick="tpmAdd()">＋ Another</button><button class="tpm-btn" onclick="tpmDone()">Done</button></div>';
+  }else if(S.sheet==="kbuy"&&S.kb){
+    h+=kbuySheet();
   }else if(S.sheet==="edit"&&S.form){
     const f=S.form;
     h+='<div class="tpm-row"><div class="tpm-h">Change this</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>'+
@@ -271,7 +362,9 @@ function draw(){
   if(!S.el)return;
   if(gone()){stop();return;}
   S.dirty=false;
-  S.el.innerHTML=page()+sheet();
+  syncKids();
+  if(!S.el)return;
+  S.el.innerHTML=kidMode()?kidPage():page()+sheet();
 }
 function focus(id){try{const f=byEl(id);if(f&&f.focus)setTimeout(()=>{try{f.focus();}catch(e){}},30);}catch(e){}}
 
@@ -311,7 +404,7 @@ function tpmNote(v){
 }
 function tpmDone(){const n=byEl("tpm-note");if(n&&typeof n.value==="string")tpmNote(n.value);tpmClose();}
 function tpmUndo(){if(S.lastId&&(S.spend||{})[S.lastId])put({[base()+S.lastId]:null});S.lastId=null;tpmClose();}
-function tpmClose(){S.sheet=null;S.form=null;S.amt="";S.rc=null;S.rcN=(S.rcN||0)+1;draw();}
+function tpmClose(){S.sheet=null;S.form=null;S.kb=null;S.amt="";S.rc=null;S.rcN=(S.rcN||0)+1;draw();}
 function tpmEdit(id){const e=(S.spend||{})[id];if(!e)return;S.form=Object.assign({id},JSON.parse(JSON.stringify(e)));S.sheet="edit";draw();}
 function tpmF(k,v,redraw){if(!S.form)return;S.form[k]=v;if(redraw)draw();}
 function tpmEditSave(){
@@ -325,13 +418,15 @@ function tpmEditSave(){
   if(where)rec.where=where;else delete rec.where;
   if(note)rec.note=note;else delete rec.note;
   delete rec.pre;   // before / on the trip is worked out from the day, never stored
-  put({[base()+f.id]:rec});
+  const up={[base()+f.id]:rec};
+  if(orig.kid)up["trips/env/"+S.tid+"/"+orig.kid+"/paid/"+f.id]=v;   // TPM_KIDS: the kid's own copy follows the change
+  put(up);
   tpmClose();return true;
 }
 function tpmEditDel(){
   const f=S.form;if(!f)return false;const orig=(S.spend||{})[f.id];if(!orig){tpmClose();return false;}
   if(typeof confirm==="function"&&!confirm("Delete this "+money(orig.amt)+"?"))return false;
-  put({[base()+f.id]:null});tpmClose();return true;
+  put(orig.kid?kidUndoUp(f.id,orig.kid):{[base()+f.id]:null});tpmClose();return true;   // TPM_KIDS: a kid's buy un-buys fully
 }
 function tpmAll(){S.all=!S.all;draw();}
 function tpmPlan(){S.planEdit=!S.planEdit;draw();}
@@ -361,6 +456,192 @@ function tpmCatDel(cid){
   put({[cbase()+cid]:null});draw();return true;
 }
 function tpmStop(){stop();}
+
+// TPM_KIDS_UI_START — 🧒 Kids' spending money: what Mom / Dad see at the bottom of the Money page, the Bought sheet, the kid's
+// own "My money" page, and the taps (TRIP slice 9; see TPM_KIDS above for the rules and the data).
+function kLine(p,b){
+  if(!b.has)return '<b>'+esc(p.name||p.id)+'</b> <small>— no amount yet</small>';
+  return '<b>'+esc(p.name||p.id)+'</b> — '+money(b.amt)+' · spent '+money(b.spent)+' · '+
+    (b.left<0?'<span class="tpm-past">'+money(-b.left)+' past</span>':money(b.left)+' left');
+}
+function kidsSection(C,E){
+  const mom=S.ctx&&S.ctx.role==="mom";
+  if(!kidsOn()){
+    if(!mom)return "";
+    return '<div class="tpm-card tpm-kids off"><div class="tpm-h">🧒 Kids\' spending money</div>'+
+      '<p class="tpm-p">Off for this trip. Turn it on to give each kid money to spend and a list of things they want.</p>'+
+      '<button class="tpm-btn ghost wide" onclick="tpmKidsOn(true)">Turn on for this trip</button></div>';
+  }
+  let h='<div class="tpm-card tpm-kids"><div class="tpm-row"><div class="tpm-h">🧒 Kids\' spending money</div>'+
+    (mom?'<button class="tpm-link" onclick="tpmKidsOn(false)">Turn off</button>':'')+'</div>';
+  if(!S.gotE||!S.gotW)return h+'<p class="tpm-p">Loading…</p></div>';
+  const K=kidsList();
+  if(!K.length)return h+'<p class="tpm-p">No kids on this trip.</p></div>';
+  const kc=kidsCat(C);
+  if(!C.length)h+='<p class="tpm-p small">Make the plan first, so kids\' buys have a kind to count in.</p>';
+  else{h+='<div class="tpm-h small">Kids\' buys count in</div><div class="tpm-chips wrap">';
+    C.forEach(c=>{h+='<button class="tpm-chip sm'+(c.id===kc?" on":"")+'" onclick="tpmKidsCat('+js(c.id)+')">'+esc((c.emoji?c.emoji+" ":"")+(c.name||"Kind"))+'</button>';});h+='</div>';}
+  K.forEach(p=>{h+=kidCard(p,E);});
+  return h+'</div>';
+}
+function kidCard(p,E){
+  const k=js(p.id),env=(S.env||{})[p.id]||{},b=kidBal(p.id,E),W=wantsOf(p.id),d=S.gd[p.id]||{},mom=S.ctx.role==="mom";
+  let h='<div class="tpm-kid"><div class="tpm-kline">'+kLine(p,b)+'</div>'+
+    '<div class="tpm-row tpm-flags"><label>Money to spend <input class="tpm-pl" inputmode="decimal" placeholder="$" value="'+esc(b.has?r2(env.amt):"")+'" aria-label="Money for '+esc(p.name||p.id)+'" onchange="tpmKAmt('+k+',this.value)"></label>'+
+    '<label><input type="checkbox"'+(env.card?" checked":"")+' onchange="tpmKCard('+k+',this.checked)"> 🎁 On a gift card</label></div>';
+  const open=W.filter(w=>!w.got);
+  h+='<div class="tpm-h small">Things '+esc(p.name||p.id)+' wants</div>';
+  if(!open.length)h+='<p class="tpm-p small">Nothing on the list yet.</p>';
+  open.forEach(w=>{const id=js(w.id),z=sleepy(w,b.left)&&b.has;
+    h+='<div class="tpm-want"><div class="tpm-row">'+
+      '<input class="tpm-nm" value="'+esc(w.t||"")+'" aria-label="What" onchange="tpmKW('+k+','+id+',&quot;t&quot;,this.value)">'+
+      '<input class="tpm-pl" inputmode="decimal" placeholder="$ guess" value="'+esc(num(w.price)!=null?num(w.price):"")+'" aria-label="Price guess" onchange="tpmKW('+k+','+id+',&quot;price&quot;,this.value)">'+
+      '</div><div class="tpm-row tpm-flags">'+
+      (z?'<span class="tpm-sleep">💤 sleep on it</span>'+(mom?'<button class="tpm-link" onclick="tpmKFine('+k+','+id+')">fine</button>':''):w.wait===false&&mom?'<button class="tpm-link" onclick="tpmKFine('+k+','+id+')">✓ fine</button>':'')+
+      '<button class="tpm-x" onclick="tpmKWDel('+k+','+id+')" aria-label="Remove">🗑</button>'+
+      '<button class="tpm-btn" onclick="tpmKBuy('+k+','+id+')">Bought</button></div></div>';});
+  h+='<div class="tpm-row tpm-newcat"><input id="tpm-kw-t-'+esc(p.id)+'" placeholder="Add a want" value="'+esc(d.t||"")+'" oninput="tpmKDraft('+k+',&quot;t&quot;,this.value)">'+
+    '<input id="tpm-kw-p-'+esc(p.id)+'" class="tpm-pl" inputmode="decimal" placeholder="$ guess" value="'+esc(d.price||"")+'" oninput="tpmKDraft('+k+',&quot;price&quot;,this.value)">'+
+    '<button class="tpm-btn" onclick="tpmKWAdd('+k+')">＋</button></div>';
+  const got=(E||entries()).filter(e=>e.kid===p.id).sort((a,c)=>String(a.day).localeCompare(String(c.day))||String(a.id).localeCompare(String(c.id)));
+  if(got.length){h+='<div class="tpm-h small">Bought</div>';
+    got.forEach(e=>{h+='<div class="tpm-line"><span>✓ '+esc(e.note||"Something")+' <small>'+esc(dateLabel(e.day))+'</small></span><span><b>'+money(e.amt)+'</b> '+
+      '<button class="tpm-link" onclick="tpmKUndo('+js(e.id)+')">↩ Undo</button></span></div>';});}
+  h+='<button class="tpm-btn ghost wide" onclick="tpmKElse('+k+')">＋ Bought something else</button>';
+  return h+'</div>';
+}
+function kbuySheet(){
+  const kb=S.kb,w=kb.wid?((S.wants||{})[kb.kid]||{})[kb.wid]:null;
+  let h='<div class="tpm-row"><div class="tpm-h">Bought for '+esc(personName(kb.kid)||kb.kid)+'</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>';
+  if(w)h+='<p class="tpm-p"><b>'+esc(w.t||"")+'</b></p>';
+  else h+='<input id="tpm-kb-t" class="tpm-in" placeholder="What was it?" value="'+esc(kb.t||"")+'">';
+  h+='<div class="tpm-h small">What did it really cost?</div>'+
+    '<div class="tpm-amtwrap"><span>$</span><input id="tpm-kb-amt" class="tpm-amtin" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(kb.amt)+'"></div>'+
+    '<div class="tpm-row tpm-foot"><button class="tpm-btn ghost" onclick="tpmClose()">Cancel</button><button class="tpm-btn" onclick="tpmKBuySave()">✓ Bought</button></div>';
+  return h;
+}
+// The kid's own page: only when kids' money is on AND this kid has an amount. Never the plan, never anyone's spending.
+function kidPage(){
+  const me=String(S.ctx.me);
+  if(!S.gotM||!kidsOn()||!S.gotE||!S.gotW)return "";
+  const env=(S.env||{})[me];if(!hasAmt(env))return "";
+  const b=kidBal(me),W=wantsOf(me),open=W.filter(w=>!w.got),got=W.filter(w=>w.got),paid=env.paid||{},d=S.kd||{};
+  let h='<div class="tpm tpm-me"><div class="tpm-hero"><div class="tpm-hl">My money</div>'+
+    '<div class="tpm-big">You have '+money(b.left>0?b.left:0)+' left</div>'+
+    '<div class="tpm-sub">'+(b.left<0?"You used all your money. ":"")+'You started with '+money(b.amt)+(b.card?' · 🎁 on your gift card':'')+'</div></div>';
+  h+='<div class="tpm-card"><div class="tpm-h">Things I want</div>';
+  if(!open.length)h+='<p class="tpm-p">Nothing yet. Add something you want!</p>';
+  open.forEach(w=>{const id=js(w.id),pr=num(w.price);
+    if(S.kEdit===w.id){
+      h+='<div class="tpm-want"><input id="tpm-my-et" class="tpm-in" value="'+esc(w.t||"")+'" aria-label="What">'+
+        '<input id="tpm-my-ep" class="tpm-in" inputmode="decimal" placeholder="$ about how much?" value="'+esc(pr!=null?pr:"")+'" aria-label="Price">'+
+        '<div class="tpm-row tpm-foot"><button class="tpm-btn ghost" onclick="tpmMyEdit(null)">Cancel</button><button class="tpm-btn" onclick="tpmMySave('+id+')">Save</button></div></div>';
+      return;}
+    h+='<button class="tpm-ent" onclick="tpmMyOpen('+id+')"><span><b>'+esc(w.t||"")+'</b>'+(pr!=null?' '+money(pr):'')+
+      (sleepy(w,b.left)?' <span class="tpm-sleep">💤 sleep on it</span>':'')+'</span><span class="tpm-chev">›</span></button>';
+    if(S.kOpen===w.id){
+      const after=pr!=null?r2(b.left-pr):null;
+      h+='<div class="tpm-if">'+(after==null?"Add about how much it costs to see what you'd have left.":after>=0?"If you get this you'd have "+money(after)+" left.":"You'd need "+money(-after)+" more for this.")+
+        '<div class="tpm-row tpm-foot"><button class="tpm-btn ghost" onclick="tpmMyEdit('+id+')">✏️ Change</button><button class="tpm-btn ghost" onclick="tpmMyDel('+id+')">🗑 Take it off</button></div></div>';}
+  });
+  h+='<div class="tpm-row tpm-newcat"><input id="tpm-my-t" placeholder="I want…" value="'+esc(d.t||"")+'" oninput="tpmMyDraft(&quot;t&quot;,this.value)">'+
+    '<input id="tpm-my-p" class="tpm-pl" inputmode="decimal" placeholder="$ about" value="'+esc(d.price||"")+'" oninput="tpmMyDraft(&quot;price&quot;,this.value)">'+
+    '<button class="tpm-btn" onclick="tpmMyAdd()">＋ Add</button></div></div>';
+  const ids={};got.forEach(w=>{ids[w.id]=1;});
+  const others=Object.keys(paid).filter(id=>!ids[id]&&+paid[id]>0);
+  if(got.length||others.length){h+='<div class="tpm-card"><div class="tpm-h">Things I got</div>';
+    got.forEach(w=>{h+='<div class="tpm-line"><span>✓ '+esc(w.t||"")+'</span><b>'+(paid[w.id]!=null?money(paid[w.id]):"")+'</b></div>';});
+    others.forEach(id=>{h+='<div class="tpm-line"><span>✓ Something else</span><b>'+money(paid[id])+'</b></div>';});
+    h+='</div>';}
+  return h+'</div>';
+}
+// ── grown-up taps ──
+function grown(){return !!S.tid&&!kidMode()&&S.ctx&&(S.ctx.role==="mom"||S.ctx.role==="dad");}
+function isKid(kid){return kidsList().some(p=>p.id===kid);}
+function tpmKidsOn(on){   // Mom's switch. Off hides everything and deletes nothing.
+  if(!grown()||S.ctx.role!=="mom")return false;
+  put({["trips/money/"+S.tid+"/kidsOn"]:!!on});draw();return true;
+}
+function tpmKidsCat(cid){if(!grown()||!kidsOn()||!cats().some(c=>c.id===cid))return false;put({["trips/money/"+S.tid+"/kidsCat"]:cid});draw();return true;}
+function tpmKAmt(kid,v){if(!grown()||!kidsOn()||!isKid(kid))return false;const n=num(v);put({["trips/env/"+S.tid+"/"+kid+"/amt"]:n});draw();return true;}
+function tpmKCard(kid,on){if(!grown()||!kidsOn()||!isKid(kid))return false;put({["trips/env/"+S.tid+"/"+kid+"/card"]:on?true:null});draw();return true;}
+function tpmKDraft(kid,k,v){if(!S.gd[kid])S.gd[kid]={};S.gd[kid][k]=String(v==null?"":v);}
+function newWant(t,price,by){const r={t:String(t).trim().slice(0,80),by};const p=num(price);if(p!=null&&p>0)r.price=p;return r;}
+function tpmKWAdd(kid){
+  if(!grown()||!kidsOn()||!isKid(kid))return false;const d=S.gd[kid]||{};
+  const t=String(fieldVal("tpm-kw-t-"+kid,d.t||"")).trim();if(!t){focus("tpm-kw-t-"+kid);return false;}
+  const id="w"+uid().slice(1);
+  put({["trips/wants/"+S.tid+"/"+kid+"/"+id]:newWant(t,fieldVal("tpm-kw-p-"+kid,d.price||""),S.ctx.me||S.ctx.role)});
+  delete S.gd[kid];draw();return id;
+}
+function want(kid,id){return ((S.wants||{})[kid]||{})[id]||null;}
+function tpmKW(kid,id,k,v){
+  const w=want(kid,id);if(!grown()||!kidsOn()||!w||w.got)return false;let val;
+  if(k==="t"){val=String(v==null?"":v).trim().slice(0,80);if(!val){draw();return false;}}
+  else if(k==="price"){const n=num(v);val=n!=null&&n>0?n:null;}
+  else return false;
+  put({["trips/wants/"+S.tid+"/"+kid+"/"+id+"/"+k]:val});draw();return true;
+}
+function tpmKWDel(kid,id){
+  const w=want(kid,id);if(!grown()||!w||w.got)return false;   // a bought want comes off with ↩ Undo first
+  if(typeof confirm==="function"&&!confirm("Take "+(w.t||"this")+" off the list?"))return false;
+  put({["trips/wants/"+S.tid+"/"+kid+"/"+id]:null});draw();return true;
+}
+function tpmKFine(kid,id){   // Mom's "fine" on 💤 sleep on it (tap again to put the tag back)
+  const w=want(kid,id);if(!grown()||S.ctx.role!=="mom"||!w||w.got)return false;
+  put({["trips/wants/"+S.tid+"/"+kid+"/"+id+"/wait"]:w.wait===false?null:false});draw();return true;
+}
+function tpmKBuy(kid,id){
+  const w=want(kid,id);if(!grown()||!kidsOn()||!w||w.got)return false;
+  const p=num(w.price);S.kb={kid,wid:id,amt:p!=null?String(p):"",t:""};S.sheet="kbuy";draw();focus("tpm-kb-amt");return true;
+}
+function tpmKElse(kid){if(!grown()||!kidsOn()||!isKid(kid))return false;S.kb={kid,wid:null,amt:"",t:""};S.sheet="kbuy";draw();focus("tpm-kb-t");return true;}
+// ✓ Bought: ONE update — the want's got, ONE spend entry (same id as the want), the kid's paid copy.
+function tpmKBuySave(){
+  const kb=S.kb;if(S.sheet!=="kbuy"||!kb||!grown()||!kidsOn())return false;
+  const v=num(fieldVal("tpm-kb-amt",kb.amt));if(!(v>0)){toast("Type what it cost");focus("tpm-kb-amt");return false;}
+  const cid=kidsCat();if(!cid){toast("Pick the kind kids' buys count in");return false;}
+  let id,note;
+  if(kb.wid){const w=want(kb.kid,kb.wid);if(!w||w.got){tpmClose();return false;}id=kb.wid;note=String(w.t||"").trim().slice(0,200);}
+  else{note=String(fieldVal("tpm-kb-t",kb.t||"")).trim().slice(0,200);id="k"+uid().slice(1);}
+  if((S.spend||{})[id]){tpmClose();return false;}
+  const t=today(),rec={amt:v,cat:cid,day:t,by:S.ctx.me||S.ctx.role,kid:kb.kid};if(note)rec.note=note;
+  const up={[base()+id]:rec,["trips/env/"+S.tid+"/"+kb.kid+"/paid/"+id]:v};
+  if(kb.wid)up["trips/wants/"+S.tid+"/"+kb.kid+"/"+id+"/got"]=t;
+  put(up);S.sheet=null;S.kb=null;draw();return id;
+}
+function kidUndoUp(id,kid){   // un-buy: the spend entry, the kid's paid copy, and the want's got (a no-op when there is no want)
+  return {[base()+id]:null,["trips/env/"+S.tid+"/"+kid+"/paid/"+id]:null,["trips/wants/"+S.tid+"/"+kid+"/"+id+"/got"]:null};
+}
+function tpmKUndo(id){
+  const e=(S.spend||{})[id];if(!grown()||!e||!e.kid)return false;
+  put(kidUndoUp(id,e.kid));draw();return true;
+}
+// ── the kid's taps (its own un-bought wants only; put() checks every path again) ──
+function myBase(){return "trips/wants/"+S.tid+"/"+S.ctx.me+"/";}
+function tpmMyDraft(k,v){S.kd[k]=String(v==null?"":v);}
+function tpmMyAdd(){
+  if(!kidMode())return false;
+  const t=String(fieldVal("tpm-my-t",S.kd.t||"")).trim();if(!t){focus("tpm-my-t");return false;}
+  const id="w"+uid().slice(1);
+  if(!put({[myBase()+id]:newWant(t,fieldVal("tpm-my-p",S.kd.price||""),String(S.ctx.me))})&&!want(S.ctx.me,id))return false;
+  S.kd={};draw();return id;
+}
+function tpmMyOpen(id){if(!kidMode())return;S.kOpen=S.kOpen===id?null:id;S.kEdit=null;draw();}
+function tpmMyEdit(id){if(!kidMode())return;S.kEdit=id;draw();}
+function tpmMySave(id){
+  const w=want(S.ctx.me,id);if(!kidMode()||!w||w.got)return false;
+  const t=String(fieldVal("tpm-my-et",w.t||"")).trim().slice(0,80);if(!t){focus("tpm-my-et");return false;}
+  const p=num(fieldVal("tpm-my-ep",""));
+  const ok=put({[myBase()+id+"/t"]:t,[myBase()+id+"/price"]:p!=null&&p>0?p:null});
+  S.kEdit=null;draw();return ok||!!want(S.ctx.me,id);
+}
+function tpmMyDel(id){
+  const w=want(S.ctx.me,id);if(!kidMode()||!w||w.got)return false;
+  if(typeof confirm==="function"&&!confirm("Take "+(w.t||"this")+" off your list?"))return false;
+  put({[myBase()+id]:null});S.kOpen=null;draw();return true;
+}
+// TPM_KIDS_UI_END
 
 // TPM_RCPT_START — 📸 Receipt read for the ＋ $ sheet (her ask 2026-11-30 "make sure that it has the receipt AI thing"; her pick
 // "Just read it": the photo is never kept). The Gifts reader's way (gifts.js GIFTS_RCPT): shrink on this device, send straight from
@@ -506,11 +787,23 @@ const TPM_CSS=`
 .tpm-rcmsg{font-size:14px;color:#475569;margin:6px 0 0}
 .tpm-chip.guess{border:2px solid #0f766e;background:#ecfdf5}
 .tpm-foot{margin-top:14px}.tpm-foot .tpm-btn{flex:1;padding:0 8px;white-space:nowrap}
+.tpm-kids .tpm-kid{border-top:1px solid #e2e8f0;padding:12px 0 6px;margin-top:8px}
+.tpm-kline{font-size:17px;margin-bottom:6px}
+.tpm-past{color:#6d28d9;font-weight:700}
+.tpm-want{border-top:1px solid #f1f5f9;padding:8px 0}
+.tpm-want .tpm-nm{min-height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
+.tpm-kids .tpm-pl,.tpm-me .tpm-pl{min-height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
+.tpm-sleep{display:inline-block;font-size:13px;font-weight:700;color:#5b21b6;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:999px;padding:2px 8px}
+.tpm-want .tpm-flags .tpm-btn{margin-left:0}
+.tpm-me .tpm-big{font-size:34px}
+.tpm-if{background:#f0fdfa;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:17px;font-weight:600}
 `;
 function style(){try{if(typeof document==="undefined"||!document.head)return;if(document.querySelector&&document.querySelector("#tpm-css"))return;
   const s=document.createElement("style");s.id="tpm-css";s.textContent=TPM_CSS;document.head.appendChild(s);}catch(e){}}
 
+Object.assign(window,{tpmKidsOn,tpmKidsCat,tpmKAmt,tpmKCard,tpmKDraft,tpmKWAdd,tpmKW,tpmKWDel,tpmKFine,tpmKBuy,tpmKElse,tpmKBuySave,tpmKUndo,tpmMyDraft,tpmMyAdd,tpmMyOpen,tpmMyEdit,tpmMySave,tpmMyDel});
 Object.assign(window,{renderTripMoney,tpmRcpt,tpmAdd,tpmAmt,tpmPick,tpmWhere,tpmWhereNew,tpmNote,tpmDone,tpmUndo,tpmClose,tpmEdit,tpmF,tpmEditSave,tpmEditDel,tpmAll,tpmPlan,tpmStarter,tpmCat,tpmCatAdd,tpmCatDel,tpmStop});
 window._tpmTest={rcParse,rcContent,rcPrompt,RC_MODEL,okPath,put,sums,leftToday,byPlace,byDay,places,isPre,money,cats,entries,dayDiff,STARTERS:TPM_STARTERS,state:()=>S,
-  setData:(m,s)=>{S.money=m||{};S.spend=s||{};S.gotM=S.gotS=true;},stop,draw,page};
+  setData:(m,s)=>{S.money=m||{};S.spend=s||{};S.gotM=S.gotS=true;},stop,draw,page,
+  kidSpent,paidSum,kidBal,sleepy,kidsCat,kidCtx,kidOk,kidPage};
 })();
