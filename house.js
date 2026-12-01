@@ -10,6 +10,73 @@
 //     index.html — HH_ROTATE, HH_PROJECTS' view (HH_PROJSWEEP, HH_PROJVIEW), HH_ONCEPILE's view (HH_ONCEVIEW), HH_EDITOR,
 //     HH_ROOMPAGE and HH_CARD — each with its marker left where it stood. So the file now loads the first time the Household page
 //     opens: renderHousehold is the door (HOUSESLIM in index.html). HOUSEENG reads none of it (step 4 moves HOUSEENG to the page).
+// TRIPTRAV_START — 🧳 What travels? (trip planner slice 7, DESIGN_trip_planner_2026-11-30 §3.8: "Each list row gets a 🧳 switch:
+//   travels · home only · trip only"; first guess "health rows (teeth, get dressed, medicine) travel", for her to fix on one sheet per
+//   kid). Opened from the break form when the trip pick is up (index.html TRIPMODE: tripFormHTML). Mom only. Each kid's own rows from the
+//   household table (household/jobs, Take over on), each with a three-way switch. The guess is SHOWN, never saved: a row with no trav
+//   shows "guess" on the side the guess picks (health → travels, everything else → home only); a row with no trav IS home only to the
+//   rules until she taps. A tap writes that one row: household/jobs/<id>/trav = true | "only" | removed (home only). "Keep the guesses"
+//   writes trav:true on that kid's guessed-travels rows, one multi-path update of those paths only. ＋ Trip-only row goes through the
+//   app's one add-a-row path (hhAddSave: one new household/jobs/<id> record) with trav "only". Every write: db && !_dryRun() (_hhWrite).
+//   A family on the old lists (Take over off) sees the rows and is told the switch needs the household table.
+let tripTravKid="";
+function _ttOk(){ return typeof momHere!=="function"||momHere(); }
+function _ttRows(kid){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return _hhIsKidJob(j)&&j.who===kid&&j.status!=="retired"&&!j.hold&&SL_SLOTS.indexOf(j.slot)>=0; })
+  .sort(function(a,b){ const x=J[a], y=J[b]; return (SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
+// what the row is now: "both" (trav true) · "only" · "home"; and, with no trav saved, what the guess would be
+function _ttNow(j){ return j.trav===true?"both":j.trav==="only"?"only":"home"; }
+function _ttGuess(j){ return j.area==="health"?"both":"home"; }
+function tripTravOpen(kid){ if(!_ttOk()) return; const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER; tripTravKid=K.indexOf(kid)>=0?kid:(K.indexOf(tripTravKid)>=0?tripTravKid:K[0]); tripTravRender(); }
+function tripTravClose(){ tripTravKid=""; const o=document.getElementById("trip-trav-ov"); if(o) o.remove(); }
+function tripTravRender(){
+  if(!tripTravKid||!_ttOk()) return; let o=document.getElementById("trip-trav-ov");
+  if(!o){ o=document.createElement("div"); o.id="trip-trav-ov"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto"; o.onclick=function(e){ if(e.target===o) tripTravClose(); }; document.body.appendChild(o); }
+  const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER, J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
+  const nm=function(k){ return (typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
+  const btn=function(id,v,lbl,cur,g){ const sel=cur===v, gs=!sel&&g===v; return '<button onclick="tripTravSet(\''+id+'\',\''+v+'\')" style="padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;'
+    +(sel?'background:#2B7A78;color:#fff;border:1.5px solid #2B7A78':gs?'background:#fff;color:#2B7A78;border:1.5px dashed #2B7A78':'background:#fff;color:#374151;border:1.5px solid #d1d5db')+'">'+lbl+(gs?' · guess':'')+'</button>'; };
+  let h='<div style="background:var(--bg,#fff);border-radius:16px;max-width:560px;width:100%;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'
+    +'<div style="display:flex;align-items:center;gap:8px;padding:2px 4px 8px"><div style="font-size:18px;font-weight:800;flex:1">\u{1F9F3} What travels?</div><button onclick="tripTravClose()" style="border:none;background:none;font-size:20px;cursor:pointer">✕</button></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 8px">'+K.map(function(k){ return '<button onclick="tripTravOpen(\''+k+'\')" style="padding:6px 10px;border-radius:999px;font-weight:800;cursor:pointer;font-family:inherit;border:1.5px solid #2B7A78;'+(k===tripTravKid?'background:#2B7A78;color:#fff':'background:#fff;color:#2B7A78')+'">'+esc(nm(k))+'</button>'; }).join("")+'</div>'
+    +'<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">Away, a list shows only the rows that travel. A dashed button is the app’s guess — nothing is saved until you tap.</div>';
+  if(!on) h+='<div style="padding:10px 4px;font-weight:700">This switch works on the Household table. Turn on “Take over” on the Household page first.</div>';
+  else if(!ids.length) h+='<div style="padding:10px 4px;color:var(--muted,#6b7280)">No rows on '+esc(nm(tripTravKid))+'’s lists.</div>';
+  let slot="", guessed=0;
+  ids.forEach(function(id){ const j=J[id], cur=_ttNow(j), g=(j.trav===undefined||j.trav===null)?_ttGuess(j):""; if(g==="both") guessed++;
+    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:#2B7A78;padding:8px 4px 2px">'+esc(SL_SLBL[slot]||slot)+'</div>'; }
+    h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 4px;border-top:1px solid #f1f5f9"><div style="flex:1;min-width:140px;font-weight:600">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div>'
+      +btn(id,"both","Travels",g?"":cur,g)+btn(id,"home","Home only",g?"":cur,g)+btn(id,"only","Trip only",cur,"")+'</div>'; });
+  if(on&&guessed) h+='<div style="padding:8px 4px"><button onclick="tripTravKeep()" style="padding:8px 12px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">✓ Keep the guesses ('+guessed+' travel)</button></div>';
+  if(on) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 4px 4px;border-top:1px solid #e5e7eb"><input id="trip-trav-new" placeholder="New trip-only row, e.g. Sunscreen" style="flex:1;min-width:160px;padding:7px 9px;border-radius:8px;border:1.5px solid #d1d5db;font-family:inherit">'
+    +'<select id="trip-trav-slot" style="padding:7px;border-radius:8px;border:1.5px solid #d1d5db">'+SL_SLOTS.map(function(s){ return '<option value="'+s+'">'+esc(SL_SLBL[s]||s)+'</option>'; }).join("")+'</select>'
+    +'<button onclick="tripTravAdd()" style="padding:7px 10px;border-radius:8px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">＋ Trip-only row</button></div>';
+  o.innerHTML=h+'</div>';
+}
+// One tap = one row: household/jobs/<id>/trav. v: "both" → true · "only" → "only" · "home" → removed (missing = home only).
+function tripTravSet(id,v){
+  if(!_ttOk()) return false; const j=hhJobs()[id]; if(!j||!_hhIsKidJob(j)||["both","only","home"].indexOf(v)<0) return false;
+  const val=v==="both"?true:v==="only"?"only":null; if(val===null) delete j.trav; else j.trav=val;
+  householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/trav").set(val);
+  tripTravRender(); return true;
+}
+// The guesses for this kid, kept: trav:true on each guessed-travels row with no trav yet (one update, those paths only).
+function tripTravKeep(){
+  if(!_ttOk()||!tripTravKid) return 0; const J=hhJobs(), upd={};
+  _ttRows(tripTravKid).forEach(function(id){ const j=J[id]; if((j.trav===undefined||j.trav===null)&&_ttGuess(j)==="both"){ j.trav=true; upd["household/jobs/"+id+"/trav"]=true; } });
+  const n=Object.keys(upd).length; if(n){ householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); }
+  tripTravRender(); return n;
+}
+// ＋ Trip-only row: the Household tab's own add (hhAddSave) with trav "only" for this kid, a daily on the picked list, 0 ⭐.
+function tripTravAdd(label,slot){
+  if(!_ttOk()||!tripTravKid||typeof hhAddSave!=="function") return null;
+  const el=document.getElementById("trip-trav-new"), se=document.getElementById("trip-trav-slot");
+  label=String(label!=null?label:(el&&el.value)||"").trim(); slot=slot||(se&&se.value)||"morning"; if(!label||SL_SLOTS.indexOf(slot)<0) return null;
+  const keep=Object.assign({},hhAdd); let id=null;
+  try{ Object.assign(hhAdd,{label:label,emoji:"",pts:"",who:tripTravKid,slot:slot,cad:"daily",kind:"chore",area:"health",can:{},room:"any",level:0,trav:"only"}); id=hhAddSave(); }
+  finally{ Object.keys(hhAdd).forEach(function(k){ delete hhAdd[k]; }); Object.assign(hhAdd,keep,{label:"",emoji:"",pts:"",area:"",can:{}}); delete hhAdd.trav; }
+  tripTravRender(); return id;
+}
+// TRIPTRAV_END
 // HH_ROTATE_START — 🔁 rotations on the Household tab (her "go" 2026-10-11, after "the rotation [isn't there]"). The rotation
 // itself is the old one, untouched: steps in the same slot sharing a rot tag, one per kid, take turns (rtApplyRot); a kid's
 // free:true step is a placeholder turn; config/rotationPeriod/<tag> is the cycle. This block only makes and edits those rows
@@ -466,7 +533,7 @@ function hcCtl(id,f,t){
     case "emoji": return '<input class="ce-sheet-input"'+(add?' id="hh-add-emoji" onchange="hhAddField(\'emoji\',this)"':' onchange="hhEditField('+q+',\'emoji\',this)"')+' value="'+esc(j.emoji||'')+'" placeholder="🧽" style="flex:none;width:48px;text-align:center">';
     case "emojis": return '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">'+HH_EMOJI.map(function(e){ return '<button onclick="'+E("emoji","'"+e+"'")+'" style="width:30px;height:28px;border-radius:7px;border:1.5px solid '+(e===j.emoji?'#2B7A78':'#e5e7eb')+';background:'+(e===j.emoji?'#e6f4f3':'#fff')+';font-size:16px;padding:0;cursor:pointer">'+e+'</button>'; }).join('')+'</div>';
     case "pts": if(add?!(kid||j.who==="grab"):!(kid||j.who==="grab")) return ""; return add?'<input type="number" class="ce-sheet-input" id="hh-add-pts" value="'+esc(j.pts)+'" placeholder="⭐" min="0" onchange="hhAddField(\'pts\',this)" style="flex:none;width:64px">':_hcIn("hhEditField("+q+",'pts',this)",j.pts||0,"number","64px",' min="0" max="500" title="stars"');
-    case "room": { const cur=add?j.room:hhRoomOf(j); return t?sel(rooms,cur,"room"):chips(rooms,cur,"room"); }
+    case "room": { const cur=add?j.room:hhRoomOf(j); return t?sel(rooms,cur,"room"):chips(rooms,cur,"room")+(typeof hsRoomHint==="function"?hsRoomHint():""); }
     case "area": { const o=Object.keys(HH_AREAS).map(function(k){ return [k,HH_AREAS[k][0]+" "+HH_AREAS[k][1]]; }); return add?chips([["","Guess ("+HH_AREAS[hhGuessArea(j.label,j.slot,"")][1]+")"]].concat(o),j.area,"area"):chips(o,j.area||"cleaning","area"); }
     case "level": { if(add) return chips([[0,"Now (Level "+hhLevelCurFor(j.who)+")"],[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]],j.level,"level"); const o=[[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]]; return t?sel(o,hhLevelOf(j),"level"):chips(o,hhLevelOf(j),"level"); }
     case "slot": { const o=hcSlots(j); if(!o.length) return ""; const cur=j.slot||""; return t?sel(o,cur,"slot"):chips(o,cur,"slot"); }
@@ -2448,7 +2515,7 @@ function lgZeroOf(kid,D,slot,st){ const k=st&&rtDailyRow(st,1)?"zero_"+rtZeroKey
 function lgZeroRow(r,slot,kid,D,i,st){
   const x=lgZeroOf(kid,D,slot,st); if(!x) return; const z=x.z, js="('"+kid+"','"+D.wk+"','"+D.dn+"','"+slot+"',"+i+")";
   r.note=(r.note?r.note+" · ":"")+(z.n?"−1 ⭐ "+(D.k===0?"this":"that")+" morning: ":"")+"not done "+z.run+" days in a row";
-  if(!z.n){ r.note+=" · nothing taken ("+(z.why==="pause"?"⏸ paused":"Take stars away was off")+")"; return; }
+  if(!z.n){ r.note+=" · nothing taken ("+(z.why==="away"?"a day off":z.why==="pause"?"⏸ paused":"Take stars away was off")+")"; return; }   // TRIPMODE: starTakeAt says "away" before a trip's clean start
   if(z.gb){ if(z.gb.x) r.note+=", given back"; else r.gbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#b45309">⭐ '+(z.gb.by==="dad"?"Dad":"Mom")+' gave back +1 ⭐</span>'+(lgDropOk()?'<button onclick="lgZeroUndo'+js+'" style="border:1.5px solid var(--border);background:#fff;color:#374151;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer">Undo</button>':'')+'</span>'; return; }
   if(!x.line){ r.note+=", not in the Star Bank now"; return; }
   r.tk=1; if(lgDropOk()) r.gbH='<button onclick="lgZeroGive'+js+'" title="Put back the 1 ⭐ taken this morning. It still counts as not done." style="border:1.5px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap">⭐ Give stars back</button>'; }
@@ -2561,5 +2628,135 @@ function hpGrabChip(iso,id){ const r=(typeof hdLive==="function")?hdLive(iso):nu
 function hdAsking(iso){ const r=hdLive(iso); if(!r||!hdMom()) return false; const s=hdSig(); return !!(r.built&&r.built.sig&&r.built.sig!==s&&r.keep!==s); }
 function hdKeep(iso){ if(!hdMom()) return; const r=hdLive(iso); if(!r) return; r.keep=hdSig(); if(_hdWrite()) db.ref("houseDay/"+iso+"/keep").set(r.keep); if(typeof renderAll==="function") renderAll(); }
 // HOUSESWITCH_END
+// NFHOME_START — 🏡 the walkthrough's home step: floors, rooms, who sleeps where (slice 7 of DESIGN_new_family_walkthrough_2026-11-24,
+// Part 3.1 screens 1–5 and 3.4; her ask 2026-11-24: "do they have upstairs? Do they have a downstairs? How many rooms are upstairs?
+// How many rooms are downstairs? All the things that we did to create mine"; "finish off everything that needs to be done" 2026-11-30).
+// ONE door, at the top of the Household page, Mom only, for a family that is not Howe and whose rooms are its own (hhRoomsOwn, NFROOMS
+// in index.html) — never Howe, never a family already set up on the built-in rooms. Screens: Start → Floors → How many rooms → the
+// rooms of each floor → Bedrooms → "Your home is set up — chores come next" (slices 8–10 build the chores, people, limits and Done).
+// Writes, one multi-path update per screen, all under household/ (3.4): household/meta/setup {v,step,startedAt,by} on Start;
+// household/floors/<id>; household/rooms/<id> {name,emoji,floor,order,kind} (+ people on a bedroom); household/meta/setup/count/<floor>;
+// household/meta/setup/step on every screen, so she can stop and come back on any device. Ids are fixed per room kind ("kitchen",
+// "bath", "bath2", "bed", …), so going back and saving again never doubles a floor or a room. Nothing under ?dryrun=1 (_hhWrite).
+const HS_FLOORS=[["up","An upstairs","Upstairs"],["down","A main floor (downstairs)","Downstairs"],["base","A basement","Basement"],["main","Just one floor","Main floor"]];   // id · the tick · the name it gets
+const HS_ORDER=["down","main","up","base"];   // the order the floors fold in: where you walk in first
+const HS_KINDS=[["bathroom","Bathroom"],["bedroom","Bedroom"],["kitchen","Kitchen"],["living","Living room"],["other","Other"]];
+const HS_OPTS=[["kitchen","Kitchen","kitchen","🍳"],["dining","Dining room","other","🍽"],["living","Living room","living","🛋"],["family","Family room","living","📺"],["entry","Entry / hallway","other","🚪"],
+  ["stairs","Stairs","other","🪜"],["bath","Bathroom","bathroom","🚽",1],["bed","Bedroom","bedroom","🛏",1],["playroom","Playroom","other","🧩",0,1],["school","School room","other","📚",0,1],["office","Office","other","💻"],
+  ["laundry","Laundry room","other","🧺"],["mudroom","Mudroom","other","🥾"],["garage","Garage","other","🚗"],["porch","Porch / yard","other","🌳"]];   // key · name · kind · emoji · more than one · only with kids
+let hsOpen=false, hsScr="", hsDraft=null, hsLater=false;
+function hsMom(){ return typeof momHere!=="function"||momHere(); }
+function hsOn(){ return hsMom()&&typeof hhRoomsOwn==="function"&&hhRoomsOwn()&&!((hhSetupRec()||{}).doneAt); }   // who meets it
+function hsKids(){ return (typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.length:0; }
+function hsOpts(){ return HS_OPTS.filter(function(o){ return !o[5]||hsKids(); }); }   // a home with no kids: no Playroom, no School room
+function hsFloorsNow(){ return hhRoomGroups().map(function(g){ return g[0]; }); }
+function hsRoomScreens(){ return hsFloorsNow().map(function(f){ return "rooms:"+f; }); }
+function hsBeds(){ return hhRoomList().filter(function(r){ const x=householdData.rooms&&householdData.rooms[r[0]]; return x&&x.kind==="bedroom"; }); }
+function hsSeq(){ return ["floors","count"].concat(hsRoomScreens(),hsBeds().length?["beds"]:[],["home"]); }
+function hsNext(scr){ const q=hsSeq(), i=q.indexOf(scr); return i<0?"floors":q[Math.min(i+1,q.length-1)]; }
+function hsPrev(scr){ const q=hsSeq(), i=q.indexOf(scr); return i<=0?"":q[i-1]; }
+function hsOptOf(id){ const m=/^([a-z]+?)(\d*)$/.exec(id||""); return (m&&HS_OPTS.some(function(o){ return o[0]===m[1]; }))?m[1]:""; }
+// one targeted multi-path update, applied here first (so the page follows at once), then to the database unless ?dryrun=1
+function _hsApply(upd){ Object.keys(upd).forEach(function(k){ const p=k.split("/").slice(1); let o=householdData; for(let i=0;i<p.length-1;i++){ if(!o[p[i]]||typeof o[p[i]]!=="object") o[p[i]]={}; o=o[p[i]]; }
+    const v=upd[k]; if(v===null) delete o[p[p.length-1]]; else o[p[p.length-1]]=(v&&typeof v==="object")?JSON.parse(JSON.stringify(v)):v; });
+  householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); return upd; }
+function hsGo(scr){ hsScr=(scr==="chores")?"home":(scr||"floors"); if(hsSeq().indexOf(hsScr)<0) hsScr="floors"; hsDraft=hsEnter(hsScr); hsOpen=true; hhRender(); }   // "chores" = the home step is done: its last screen
+function hsStart(){ if(!hsOn()) return null; const u={"household/meta/setup":{v:1,step:"floors",startedAt:Date.now(),by:(typeof HA_DEV_ID!=="undefined")?HA_DEV_ID:""}}; _hsApply(u); hsGo("floors"); return u; }
+function hsResume(){ if(!hsOn()) return; hsGo((hhSetupRec()||{}).step||"floors"); }
+function hsNotNow(){ hsLater=true; hhRender(); }
+function hsClose(){ hsOpen=false; hsDraft=null; hhRender(); }
+function hsBack(){ const p=hsPrev(hsScr); if(!p){ hsClose(); return; } hsGo(p); }
+// the draft a screen starts from: what is saved
+function hsEnter(scr){ const F=householdData.floors||{}, R=householdData.rooms||{}, S=hhSetupRec()||{};
+  if(scr==="floors"){ const d={}; HS_FLOORS.forEach(function(f){ d[f[0]]=!!F[f[0]]; }); return d; }
+  if(scr==="count"){ const d={}; hsFloorsNow().forEach(function(f){ const n=(S.count&&+S.count[f]>=0)?+S.count[f]:Object.keys(R).filter(function(id){ return R[id]&&R[id].floor===f; }).length; d[f]=n; }); return d; }
+  if(scr.indexOf("rooms:")===0){ const f=scr.slice(6); return hhRoomList().filter(function(r){ return r[2]===f&&r[0]!=="any"; }).map(function(r){ const x=R[r[0]]||{}; return {id:r[0],name:r[1],emoji:hhRoomEmoji(r[0]),kind:x.kind||"other",opt:hsOptOf(r[0])}; }); }
+  if(scr==="beds"){ const d={}; hsBeds().forEach(function(r){ d[r[0]]=Array.isArray(R[r[0]].people)?R[r[0]].people.slice():[]; }); return d; }
+  return null; }
+// Next: this screen's one update, with the step it leads to
+function hsSave(){ if(!hsOn()||!hsOpen) return null; const u={}, d=hsDraft, R=householdData.rooms||{}, F=householdData.floors||{};
+  if(hsScr==="floors"){
+    const on=HS_FLOORS.filter(function(f){ return d[f[0]]; }).map(function(f){ return f[0]; });
+    if(!on.length){ if(typeof mwToast==="function") try{ mwToast("Tick at least one"); }catch(e){} return null; }
+    const drop=Object.keys(F).filter(function(id){ return on.indexOf(id)<0; }), lost=Object.keys(R).filter(function(id){ return R[id]&&drop.indexOf(R[id].floor)>=0; });
+    if(lost.length&&typeof confirm==="function"&&!confirm("Take away "+drop.map(function(id){ return (F[id]&&F[id].name)||id; }).join(" and ")+" and its "+lost.length+" room"+(lost.length===1?"":"s")+"?\n\nChores in them stay and show under No room.")) return null;
+    on.sort(function(a,b){ return HS_ORDER.indexOf(a)-HS_ORDER.indexOf(b); }).forEach(function(id,i){ const f=HS_FLOORS.find(function(x){ return x[0]===id; });
+      if(F[id]){ if(+F[id].order!==i) u["household/floors/"+id+"/order"]=i; } else u["household/floors/"+id]={name:(id==="down"&&on.indexOf("up")<0)?"Main floor":f[2],order:i}; });
+    drop.forEach(function(id){ u["household/floors/"+id]=null; }); lost.forEach(function(id){ u["household/rooms/"+id]=null; });
+  } else if(hsScr==="count"){ Object.keys(d).forEach(function(f){ u["household/meta/setup/count/"+f]=Math.max(0,Math.min(40,+d[f]||0)); }); }
+  else if(hsScr.indexOf("rooms:")===0){ const f=hsScr.slice(6), keep={};
+    d.forEach(function(r,i){ const name=String(r.name||"").trim().slice(0,40)||"Room", emoji=String(r.emoji||"").trim().slice(0,4)||"🚪", kind=HS_KINDS.some(function(k){ return k[0]===r.kind; })?r.kind:"other"; keep[r.id]=1;
+      const x=R[r.id]; if(!x){ u["household/rooms/"+r.id]={name:name,emoji:emoji,floor:f,order:i,kind:kind}; return; }
+      [["name",name],["emoji",emoji],["floor",f],["order",i],["kind",kind]].forEach(function(p){ if(x[p[0]]!==p[1]) u["household/rooms/"+r.id+"/"+p[0]]=p[1]; }); });
+    Object.keys(R).forEach(function(id){ if(id!=="any"&&R[id]&&R[id].floor===f&&!keep[id]) u["household/rooms/"+id]=null; });
+    if(!R.any) u["household/rooms/any"]={name:"Not a room",emoji:"📦",floor:"",order:0};   // chores that belong to no room
+  } else if(hsScr==="beds"){ Object.keys(d).forEach(function(id){ const v=d[id].filter(function(w){ return HH_WHO.indexOf(w)>=0&&w!=="grab"; });
+      const was=JSON.stringify((R[id]&&R[id].people)||[]); if(JSON.stringify(v)!==was) u["household/rooms/"+id+"/people"]=v.length?v:null; }); }
+  else return null;
+  const S=hhSetupRec()||{}, nx=hsAfter(hsScr,u), st=nx==="home"?"chores":nx; if(S.step!==st) u["household/meta/setup/step"]=st;   // after the home step: chores (slice 8)
+  _hsApply(u); hsGo(nx); return u; }
+// the screen after this one, worked out with this screen's own change in it (a floor added, a first bedroom made)
+function hsAfter(scr,u){ const F=Object.assign({},householdData.floors||{}), R=Object.assign({},householdData.rooms||{});
+  Object.keys(u).forEach(function(k){ const p=k.split("/"); if(p.length!==3) return; const T=p[1]==="floors"?F:p[1]==="rooms"?R:null; if(!T) return; if(u[k]===null) delete T[p[2]]; else T[p[2]]=u[k]; });
+  const fl=Object.keys(F).filter(function(id){ return F[id]&&typeof F[id]==="object"; }).sort(function(a,b){ return ((+F[a].order||0)-(+F[b].order||0))||(a<b?-1:1); });
+  const beds=Object.keys(R).some(function(id){ return R[id]&&R[id].kind==="bedroom"; });
+  const q=["floors","count"].concat(fl.map(function(f){ return "rooms:"+f; }),beds?["beds"]:[],["home"]), i=q.indexOf(scr); return q[Math.min(i+1,q.length-1)]; }
+// taps inside a screen: the draft only (nothing written until Next)
+function hsFloorTick(id){ if(!hsDraft||hsScr!=="floors") return; const v=!hsDraft[id]; if(id==="main"&&v) HS_FLOORS.forEach(function(f){ hsDraft[f[0]]=false; }); else if(v) hsDraft.main=false; hsDraft[id]=v; hhRender(); }
+function hsCount(f,dn){ if(!hsDraft||hsScr!=="count") return; hsDraft[f]=Math.max(0,Math.min(40,(+hsDraft[f]||0)+dn)); hhRender(); }
+function _hsNewId(base){ const R=householdData.rooms||{}, used=function(id){ return !!R[id]||(Array.isArray(hsDraft)&&hsDraft.some(function(r){ return r.id===id; })); };
+  let id=base, n=2; while(used(id)) id=base+(n++); return id; }
+function _hsCountOpt(key){ const R=householdData.rooms||{}; let n=0; Object.keys(R).forEach(function(id){ if(hsOptOf(id)===key&&R[id]&&R[id].floor!==hsScr.slice(6)) n++; }); return n+hsDraft.filter(function(r){ return r.opt===key; }).length; }
+function hsOptTap(key,dn){ if(!Array.isArray(hsDraft)) return; const o=HS_OPTS.find(function(x){ return x[0]===key; }); if(!o) return; const mine=hsDraft.filter(function(r){ return r.opt===key; });
+  if(dn<0||(!o[4]&&mine.length)){ const last=mine[mine.length-1]; if(last) hsDraft.splice(hsDraft.indexOf(last),1); hhRender(); return; }
+  const n=_hsCountOpt(key)+1; hsDraft.push({id:_hsNewId(key),name:o[1]+(n>1?" "+n:""),emoji:o[3],kind:o[2],opt:key}); hhRender(); }
+function hsRoomSet(i,f,v){ if(!Array.isArray(hsDraft)||!hsDraft[i]||["name","emoji","kind"].indexOf(f)<0) return; hsDraft[i][f]=String(v==null?"":v); }
+function hsRoomDrop(i){ if(!Array.isArray(hsDraft)) return; hsDraft.splice(i,1); hhRender(); }
+function hsOwnAdd(name,kind){ if(!Array.isArray(hsDraft)) return null; name=String(name||"").trim().slice(0,40); if(!name){ if(typeof mwToast==="function") try{ mwToast("Give the room a name first"); }catch(e){} return null; }
+  kind=HS_KINDS.some(function(k){ return k[0]===kind; })?kind:"other"; const id=_hsNewId("own"); hsDraft.push({id:id,name:name,emoji:kind==="bathroom"?"🚽":kind==="bedroom"?"🛏":kind==="kitchen"?"🍳":kind==="living"?"🛋":"🚪",kind:kind,opt:""}); hhRender(); return id; }
+function hsBedTap(id,w){ if(!hsDraft||hsScr!=="beds"||!hsDraft[id]) return; const a=hsDraft[id], i=a.indexOf(w); if(i>=0) a.splice(i,1); else a.push(w); hhRender(); }
+// ── drawing ──
+function _hsCard(inner){ return '<div style="background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:14px 14px 12px;margin:10px 12px 0">'+inner+'</div>'; }
+function _hsBig(on,txt,solid){ return '<button onclick="'+on+'" style="padding:10px 16px;border-radius:12px;border:2px solid #2B7A78;background:'+(solid?'#2B7A78':'#fff')+';color:'+(solid?'#fff':'#2B7A78')+';font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>'; }
+function _hsTick(on,txt,click){ return '<button onclick="'+click+'" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 12px;margin-top:6px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#e5e7eb')+';background:'+(on?'#e6f4f3':'#fff')+';font-size:14px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif"><span style="font-size:17px">'+(on?'☑':'☐')+'</span>'+txt+'</button>'; }
+function _hsChip(on,txt,click){ return '<button onclick="'+click+'" style="padding:7px 11px;border-radius:20px;border:1.5px solid '+(on?'#2B7A78':'#cbd5e1')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>'; }
+const _HS_IN='padding:7px 8px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box';
+function hsFloorName(f){ const g=hhRoomGroups().find(function(x){ return x[0]===f; }); return g?g[1]:f; }
+function hsRoomCount(){ return hhRoomList().filter(function(r){ return r[0]!=="any"; }).length; }
+// the one door (renderHousehold, NFHOME hook in index.html): {html} on the page, or {full:true, html} = the open screen in place of the page
+function hsDoorHTML(){ if(!hsOn()) return {html:""};
+  const S=hhSetupRec();
+  if(hsOpen&&S) return {full:true,html:hsScreenHTML()};
+  if(!S){ if(hsLater) return {html:'<div style="padding:8px 12px 0">'+_hhBtn("hsLater=false;hhRender()",'🏡 Set up your home',false)+'</div>'};
+    return {html:_hsCard('<div style="font-size:17px;font-weight:800">🏡 Set up your home</div><div style="font-size:13.5px;color:#475569;margin:6px 0 12px;line-height:1.45">Let’s set up your home first: its floors and its rooms. It takes a few minutes. You can stop any time and pick up where you left off.</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+_hsBig("hsStart()",'Start',true)+_hsBig("hsNotNow()",'Not now',false)+'</div>')}; }
+  if(S.step==="chores"){ const n=hsRoomCount(), m=hsFloorsNow().length;
+    return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ Your home is set up: '+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 8px">Chores come next. For now you can add a chore by hand with ＋ Add a chore.</div>'+_hhBtn("hsGo('floors')",'✎ Change my rooms',false))}; }
+  return {html:_hsCard('<div style="font-size:15px;font-weight:800">🏡 Your home is partly set up.</div><div style="font-size:13px;color:#475569;margin:4px 0 10px">Pick up where you left off.</div>'+_hsBig("hsResume()",'Keep going',true))}; }
+function hsScreenHTML(){ const d=hsDraft, k=hsKids(); let top="", body="", last=hsScr==="home";
+  if(hsScr==="floors"){ top="Does your home have…"; body='<div style="font-size:13px;color:#475569">Tick every one you have.</div>'+HS_FLOORS.map(function(f){ return _hsTick(!!d[f[0]],esc(f[1]),"hsFloorTick('"+f[0]+"')"); }).join(''); }
+  else if(hsScr==="count"){ top="How many rooms on each floor?"; body='<div style="font-size:13px;color:#475569;margin-bottom:6px">Just a rough number. You pick the rooms on the next screen.</div>'+Object.keys(d).map(function(f){
+      return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef2f0"><span style="flex:1;font-size:14px;font-weight:800">'+esc(hsFloorName(f))+'</span>'+_hhBtn("hsCount('"+f+"',-1)",'−',false)+'<span style="min-width:28px;text-align:center;font-size:17px;font-weight:800">'+(+d[f]||0)+'</span>'+_hhBtn("hsCount('"+f+"',1)",'+',false)+'</div>'; }).join(''); }
+  else if(hsScr.indexOf("rooms:")===0){ const f=hsScr.slice(6), one=hsFloorsNow().length===1, said=+(((hhSetupRec()||{}).count||{})[f]), n=d.length;
+    top=one?"Which rooms are in your home?":"Which rooms are on "+esc(hsFloorName(f))+"?";
+    body='<div style="font-size:13px;color:#475569">Tap each room you have. You can change any name.</div>'
+      +((said>0)?'<div style="font-size:12.5px;font-weight:700;color:#2B7A78;margin-top:4px">'+(n===said?'You said '+said+' — that’s all of them.':n<said?'You said '+said+'. You have '+n+' so far.':'You said '+said+'. You have '+n+' — that’s fine.')+'</div>':'')
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+hsOpts().map(function(o){ const c=d.filter(function(r){ return r.opt===o[0]; }).length;
+        if(o[4]&&c) return '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:20px;background:#2B7A78;color:#fff;font-size:12.5px;font-weight:800">'+_hhBtn("hsOptTap('"+o[0]+"',-1)",'−',false)+o[3]+' '+esc(o[1])+' ×'+c+_hhBtn("hsOptTap('"+o[0]+"',1)",'+',false)+'</span>';
+        return _hsChip(c>0,o[3]+' '+esc(o[1]),"hsOptTap('"+o[0]+"',1)"); }).join('')+'</div>'
+      +(n?'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:12px 0 2px">'+(one?'Your rooms':'On '+esc(hsFloorName(f)))+'</div>':'')
+      +d.map(function(r,i){ return '<div style="display:flex;gap:5px;align-items:center;padding:5px 0;border-top:1px solid #f3f4f6"><input value="'+esc(r.emoji)+'" onchange="hsRoomSet('+i+',\'emoji\',this.value)" style="'+_HS_IN+';width:46px;text-align:center"><input value="'+esc(r.name)+'" onchange="hsRoomSet('+i+',\'name\',this.value)" style="'+_HS_IN+';flex:1;min-width:110px">'+_hhBtn("hsRoomDrop("+i+")",'✕',false,'#b91c1c')+'</div>'; }).join('')
+      +'<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:10px"><input id="hs-own" placeholder="Another room (craft room, pantry…)" style="'+_HS_IN+';flex:1;min-width:140px"><select id="hs-own-kind" style="'+_HS_IN+'">'+HS_KINDS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]==="other"?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select>'
+      +_hhBtn("hsOwnAdd(document.getElementById('hs-own').value,document.getElementById('hs-own-kind').value)",'＋ Add my own room',false)+'</div>'; }
+  else if(hsScr==="beds"){ top="Who sleeps in each bedroom?"; const who=(k?ROSTER.slice():[]).concat(["mom","dad"]);
+    body='<div style="font-size:13px;color:#475569">Tap everyone who sleeps there. Later, chores like “Make your bed” go to the right person.</div>'+Object.keys(d).map(function(id){
+      const r=hhRoomList().find(function(x){ return x[0]===id; })||[id,id,""], one=hsFloorsNow().length===1;
+      return '<div style="padding:9px 0;border-top:1px solid #eef2f0"><div style="font-size:14px;font-weight:800;margin-bottom:5px">'+esc(hhRoomEmoji(id)+' '+r[1])+(one||!r[2]?'':' <span style="font-size:11.5px;font-weight:600;color:var(--muted)">'+esc(hsFloorName(r[2]))+'</span>')+'</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
+        +who.map(function(w){ return _hsChip(d[id].indexOf(w)>=0,esc(hhWhoName(w)),"hsBedTap('"+id+"','"+w+"')"); }).join('')+'</div></div>'; }).join(''); }
+  else { const n=hsRoomCount(), m=hsFloorsNow().length; top="✅ Your home is set up"; body='<div style="font-size:14px;color:#334155;line-height:1.5">'+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.<br>Chores come next. For now you can add a chore by hand with ＋ Add a chore at the top of this page.</div>'; }
+  const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("hsBack()",'← Back',false)+(last?_hsBig("hsClose()",'Done',true):'<span style="flex:1"></span>'+_hhBtn("hsClose()",'Do this later',false,'#64748b')+_hsBig("hsSave()",'Next →',true))+'</div>';
+  return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">🏡 Your home</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
+// a room picker with nothing but "Not a room" points to the door (one door; this is words, not a second button)
+function hsRoomHint(){ return (hsOn()&&hhRoomsFresh())?'<div style="font-size:11px;color:var(--muted);margin-top:4px">No rooms yet — set them up with 🏡 Set up your home at the top of this page.</div>':''; }
+// NFHOME_END
 // ── end of house.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_house=true;
