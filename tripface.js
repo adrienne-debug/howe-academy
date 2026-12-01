@@ -17,7 +17,7 @@
 (function(){
 "use strict";
 const KINDS={drive:"🚗 Drive day",big:"🎢 Big day",easy:"🏊 Easy day",home:"🏠 Home"};
-const DOORS=[["money","💰","Money"],["add","＋","$"],["pack","🎒","Packing"],["drive","🚗","Drive"],["card","📇","Card"],["jobs","🧹","Jobs"]];
+const DOORS=[["money","💰","Money"],["add","＋","Add $"],["pack","🎒","Packing"],["drive","🚗","Drive"],["card","📇","Card"],["jobs","🧹","Jobs"]];
 let tfList=null, tfAt=0, tfBusy=false;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -72,7 +72,7 @@ function kidsHTML(o,tr){
   const K=kidsOf(tr);if(!K.length)return "";
   let h='<div class="tf-card"><div class="tf-h">The kids\' lists</div>';
   K.forEach(k=>{const c=kidCol(k),L=o.prev?null:listsOf(k);
-    const st=o.prev?'<span class="tf-soft">tomorrow</span>':!L?'':(L.of&&L.n>=L.of)?'<span class="tf-done">✅ All done</span>':'<span class="tf-not">'+L.n+' of '+L.of+' done</span>';
+    const st=o.prev?'<span class="tf-soft">tomorrow</span>':!L?'':(L.of&&L.n>=L.of)?'<span class="tf-done">✅ All done</span>':'<span class="tf-not">'+L.n+' of '+L.of+' lists done</span>';
     h+='<div class="tf-kid" style="border-left-color:'+esc(c)+'"><b style="color:'+esc(c)+'">'+esc(kidName(k))+'</b>'+st+'</div>';});
   return h+'</div>';
 }

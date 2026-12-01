@@ -39,8 +39,7 @@ const HOOKS = [   // [in this tree, in the base] — every hook outside the bloc
   ["if(typeof tfArea===\"function\"&&tfArea(k)) return false; ", ""],
   ["\n  if(typeof tfView===\"function\"&&tfView(el)) return;   // 🧳 TRIPFACE: the trip screen\n", "\n"],
   ["\n  try{ if(typeof tfEveHTML===\"function\") h+=tfEveHTML(); }catch(e){}   // 🧳 TRIPFACE\n", "\n"],
-  ["      try{ if(typeof tfKid===\"function\") tfKid(k); }catch(e){}   // 🧳 TRIPFACE\n", ""],
-  ["h+=(typeof tfHelp===\"function\"?tfHelp(k):\"\")+tripKidPageHTML(k);", "h+=tripKidPageHTML(k);"],
+  ["      try{ if(typeof tfKid===\"function\") h+=tfKid(k); }catch(e){}   // 🧳 TRIPFACE\n", ""],
 ];
 console.log("the change in the source");
 const A0 = SRC.indexOf("// TRIPFACE_START"), B0 = SRC.indexOf("// TRIPFACE_END\n");
@@ -48,7 +47,7 @@ ok("one TRIPFACE block, right after TRIPKID_END", count(SRC, "// TRIPFACE_START"
 ok("every hook is in index.html exactly once", HOOKS.every(h => count(SRC, h[0]) === 1), HOOKS.filter(h => count(SRC, h[0]) !== 1).map(h => h[0].slice(0, 60)));
 let BASE = SRC.slice(0, A0) + SRC.slice(B0 + "// TRIPFACE_END\n".length);
 HOOKS.forEach(h => { BASE = BASE.replace(h[0], () => h[1]); });
-ok("taken out, nothing of it is left", !/\btf(TabFix|Bar|Area|View|EveHTML|Kid|Help|Away|Key|Reg|RegOn|Main|Kiosk|Regular|Back|Eve)\b|tripFaceOn|TRIPFACE|ha_tripreg/.test(BASE));
+ok("taken out, nothing of it is left", !/\btf(TabFix|Bar|Area|View|EveHTML|Kid|Away|Key|Reg|RegOn|Main|Kiosk|Regular|Back|Eve)\b|tripFaceOn|TRIPFACE|ha_tripreg/.test(BASE));
 const BLK = SRC.slice(A0, B0), BLKCODE = BLK.replace(/^\s*\/\/[^\n]*$/gm, "");
 ok("the block reads the trip only through tripDay (no break dates of its own)", !/calendarData|\.start\b|\.end\b|\.home\b|\.easy\b/.test(BLKCODE));
 ok("the block never touches the database (no db, no .set/.update/.remove/.on)", !/\bdb\b|\.set\(|\.update\(|\.on\(|\.once\(/.test(BLKCODE));
@@ -256,7 +255,7 @@ const strip = s => J(s).replace(/hr_\d+_[a-z0-9]+/g, "hr_*");
   ok("Mom's trip screen keeps Home Base's 🙋 marker (pop-ups know Mom's Day is open)", /id="hr-md-mark"/.test(H.html) && Dm.run("hrPopWhere()") === true);
   ok("…and shows a kid's open ask with ✓ Helped", await (async () => { Dm.run('hrOnValue({hr_9:{kid:"kid_b",at:Date.now(),status:"open",note:"Where is my hat?"}})'); const s = await T.snap(Dm); return /Where is my hat\?/.test(s.html) && /Helped/.test(s.html); })());
   ok("a kid on the trip page can ask (the button opens the ask sheet)", await (async () => { const d = T.D.kidtab; d.run("_tfKA={}; tkKid=null"); d.run('showTab("kids")'); const s = await T.snap(d); return /tpc-root/.test(s.html) && /🙋 I need Mom/.test(s.html) && typeof d.run("hrAskOpen") === "function"; })());
-  ok("the button is drawn on the trip page only on trip days (a normal day's trip page is as before)", (() => { const W = T.D.kidtab; return W.run("tfHelp('kid_a')").length > 0; })());
+  ok("the button rides only with the trip page on a trip day (a normal day's Corner and trip page are as before — section 1)", T.D.kidtab.run("tfKid('kid_a')").length > 0 && T.D.kidtab.run("tkKid=null; _tfKA.kid_a=_amToday(); tfKid('kid_a')") === "");
 
   // ── 7. ?dryrun=1 and the rest ──
   console.log("7. ?dryrun=1, start-up");
