@@ -18,6 +18,11 @@
 //   trip whose `vac` is today's break. Everything else is already in memory (the lists, the calendar, the help asks).
 //   💰 Add today's spending? (her "Yes, build them" 2026-12-01): from 6 PM on an away day, Mom's or Dad's screen, when the trip has no
 //   spending entry dated today — trips/spend/<tid> read ONCE per opening of the screen (never a listener). Yesterday is never mentioned.
+// 🧳 Today on the trip (her "Yes, build them" 2026-12-01 + "an option to do laundry on the trip if we have access to machines"): right
+//   under My list, tripjobs.js's renderTripJobsToday(el, ctx) — today's trip jobs for THIS grown-up (role/me "mom" or "dad"), their own
+//   tick. tripjobs.js is fetched lazily if needed. The function reads trips/jobs/<tid> once per call, so it is called ONCE per opening
+//   of the screen, into one element kept alive across repaints (moved into each new paint's #tf-jobs). No reads here. A file without
+//   the function, a failed fetch or nothing due today → no trace. Not in the preview; not on a break with no trip page.
 // SECOND DOOR: tfChipHTML(dad, breaks) — "🧳 ＋ $ for <trip>" on Mom's Home Base / Dad's Day (index.html tfChip: a break near, tkVac):
 //   only for a trip tied to one of those breaks, not finished, and not on its own away days (the trip screen has ＋ $ there).
 //   trips/list is read once per opening of the page (a hidden #tf-cm marks the page as already open).
@@ -42,6 +47,32 @@ function readList(force,chip){   // trips/list, once — never a listener
   try{db.ref("trips/list").once("value").then(s=>{tfBusy=false;const was=JSON.stringify(tfList);tfList=(s&&s.val())||{};
     if(JSON.stringify(tfList)!==was&&(onScreen()||chip)&&typeof renderAllSoon==="function")renderAllSoon();},()=>{tfBusy=false;});}
   catch(e){tfBusy=false;}
+}
+let tfJobs=null;   // {el, key}: the live "Today on the trip" element for this opening of the screen
+function jobsCtx(o,tr){   // the §4 ctx, as trips.js builds it, for this grown-up
+  const V=(cal().vacations||{})[tr.t.vac]||{},ok=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||""),s=ok(V.start)?V.start:o.iso,e=ok(V.end)&&V.end>s?V.end:s,h=ok(V.home)&&V.home>=s&&V.home<=e?V.home:e;
+  const w=tr.t.who||{},R=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[],an=id=>{const f=id==="mom"?"Mom":"Dad";try{return typeof haAdult==="function"?haAdult(id,f)||f:f;}catch(x){return f;}};
+  const people=R.filter(k=>k&&w[k.id]===true).map(k=>({id:k.id,name:k.name||k.id,kind:"kid"})).concat(["mom","dad"].filter(id=>w[id]===true).map(id=>({id,name:an(id),kind:id})));
+  return {tid:tr.tid,trip:JSON.parse(JSON.stringify(tr.t)),days:{start:s,end:e,home:h,n:Math.round((Date.parse(e)-Date.parse(s))/864e5)+1},people,role:o.who,me:o.who,
+    redraw:()=>{try{if(typeof renderAllSoon==="function")renderAllSoon();}catch(x){}}};
+}
+function jobsLoad(){
+  if(window._tfJL)return;window._tfJL=1;
+  try{const s=document.createElement("script");s.src="tripjobs.js"+(typeof location!=="undefined"&&/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
+    s.onload=()=>{if(onScreen()&&typeof renderAllSoon==="function")renderAllSoon();};
+    s.onerror=()=>{setTimeout(()=>{window._tfJL=0;},6e4);};document.head.appendChild(s);}catch(e){}
+}
+function jobsSpot(o,tr){
+  if(o.prev||!tr||(o.who!=="mom"&&o.who!=="dad"))return "";
+  if(typeof window.renderTripJobsToday!=="function"){if(!window.renderTripJobs)jobsLoad();return "";}   // loaded without it → no trace
+  return '<div id="tf-jobs" class="tf-jobs"></div>';
+}
+function jobsMount(o,tr,open){
+  let ph=null;try{ph=document.getElementById("tf-jobs");}catch(e){}if(!ph||!tr)return;
+  const key=tr.tid+"|"+o.who+"|"+o.iso;
+  if(open||!tfJobs||tfJobs.key!==key){const el=document.createElement("div");el.className="tf-jobs";tfJobs={el,key};
+    try{window.renderTripJobsToday(el,jobsCtx(o,tr));}catch(e){el.innerHTML="";}}
+  try{if(ph.replaceWith&&ph!==tfJobs.el)ph.replaceWith(tfJobs.el);}catch(e){}
 }
 function readSpend(tid,iso){   // trips/spend/<tid>, once per opening of the trip screen
   if(!hasDb()||!/^[A-Za-z0-9_-]+$/.test(tid))return;tfSpend[tid]={ok:false,iso};
@@ -132,10 +163,12 @@ function render(el,o){
   if(mom&&!o.prev){try{if(typeof hrMomCardHTML==="function")h+='<div class="tf-pad">'+hrMomCardHTML(null,"md")+'</div>';}catch(e){}}   // 🙋 NEEDMOM: kept on her first screen
   h+=todayHTML(o,tr);
   h+=myListHTML(o);
+  const js=jobsSpot(o,tr);h+=js;
   if(typeof areaOn!=="function"||areaOn("trips"))h+=doorsHTML(o,tr);
   h+=kidsHTML(o,tr);
   h+='<button class="tf-link" onclick="'+(mom?"mpSchSet('month')":"mpGoto('dadcal')")+'">🗓 The family calendar ›</button>';
   el.innerHTML=h+'</div>';
+  if(js)jobsMount(o,tr,open);
 }
 function chipHTML(dad,B){   // 🧳 ＋ $ for <trip>: the soonest near break with an open trip tied to it
   const open=!document.getElementById("tf-cm");readList(open,true);style();
@@ -179,11 +212,12 @@ const CSS=`
 .tf-add button{padding:8px 12px;border-radius:9px;border:none;background:#3A7D44;color:#fff;font-weight:700;cursor:pointer}
 .tf-spend{border:1.5px dashed #b45309;background:#fffbeb;color:#92400e;border-radius:12px;padding:9px 12px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;text-align:left}
 .tf-chip{display:block;width:calc(100% - 24px);margin:10px 12px 0;border:1.5px solid #2B7A78;background:#fff;color:#2B7A78;border-radius:20px;padding:7px 12px;font:inherit;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:800;cursor:pointer;text-align:left}
+.tf-jobs:empty{display:none}
 .tf-done{font-size:13px;font-weight:800;color:#15803d}.tf-not{font-size:13px;font-weight:800;color:#b45309}
 @media (max-width:380px){.tf-doors{grid-template-columns:repeat(2,1fr)}}
 `;
 window.renderTripFace=render;
 window.tfGo=tfGo;
 window.tfChipHTML=chipHTML;
-window._tfTest={spend:()=>tfSpend,myRows,tripOf,kidsOf,listsOf,eventsOn,setList:L=>{tfList=L;tfAt=Date.now();},list:()=>tfList};
+window._tfTest={jobs:()=>tfJobs,jobsCtx,spend:()=>tfSpend,myRows,tripOf,kidsOf,listsOf,eventsOn,setList:L=>{tfList=L;tfAt=Date.now();},list:()=>tfList};
 })();

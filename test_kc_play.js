@@ -80,7 +80,7 @@ console.log("Kids' Corner: the buttons");
   ok("📚 Drills and 🎮 Games sit beside Today / My Lists / Month", /kcCalSet\('today'[^]*kcCalSet\('lists'[^]*kcCalSet\('month'[^]*kcPlayOpen\('drills','kidA','corner'\)[^]*kcPlayOpen\('games','kidA','corner'\)/.test(h), h.slice(0,900));
   ok("…in a row that wraps (their own line on a phone)", /flex-wrap:wrap/.test(c.kcCalToggleHTML("kidA")));
   c.set("tab","schedule");
-  ok("the General tablet's My Day (same toggle, not the Corner) gets only the three pages", !/kcPlayOpen/.test(c.kcCalToggleHTML("kidA")));
+  ok("KCUNIFORM (2026-11-30): one toggle — it has no shorter form off the Kids' Corner tab (the General tablet opens the Corner itself; test_kc_uniform.js)", /kcPlayOpen\('drills','kidA','corner'\)/.test(c.kcCalToggleHTML("kidA"))&&/flex-wrap:wrap/.test(c.kcCalToggleHTML("kidA")));
 }
 console.log("Kids' Corner: 📚 Drills");
 { const c=mk({running:true}); c.kcCalSet("drills","kidA"); const h=draw(c);

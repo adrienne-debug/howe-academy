@@ -19,8 +19,8 @@
 //                       the before and after are shown and Mom says yes first. The same offset writes nothing.
 // Pick-a-page is its own small page view (#bks-pick): it shows the book's page pictures with ◀ ▶ and "This is page 1". It never
 // sets wbView, so the viewer's ink save, autosave and workbookPlace (wbSave, wbAutoSaveSoon, wblPlace) cannot run from it — it
-// writes nothing by itself, and ✕ returns to the sheet. Step 2 (below) reuses it to mark where lessons start.
-// Not here (later steps): side chips, PDF reading, a check, an export.
+// writes nothing by itself, and ✕ returns to the sheet. Step 2 (below) reuses it to mark where lessons start, step 3 to make
+// side chips. Not here (later steps): PDF reading, a check, an export.
 let _bksS=null;   // the open sheet: {id, draft, msg, good, ask, pick, typed}
 const BKS_NAME_MAX=60;
 function bksBook(){ return (_bksS&&(wbBooks||{})[_bksS.id])||null; }
@@ -74,7 +74,8 @@ function bksRender(){
     '<div style="'+lbl+'">Where is printed page 1?</div>'+
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="bks-proof" style="flex:1;font-size:13px;color:#475569">'+
       (bksHasOff(b)?"Page "+(bksOff(b)+1)+" of the file is printed page 1.":"Not set yet.")+'</span>'+opt(false,"Find page 1","bksPickOpen()")+'</div>'+
-    '<div style="'+lbl+'">Where each lesson starts</div>'+bksSecHTML(b);
+    '<div style="'+lbl+'">Where each lesson starts</div>'+bksSecHTML(b)+
+    '<div style="'+lbl+'">Side chips</div>'+bksChipHTML(b);
   if(s.ask) h+=bksAskHTML(b,s.ask);
   h+='<div id="bks-msg" style="font-size:13px;font-weight:700;margin-top:12px;min-height:18px;color:'+(s.good?"#047857":"#475569")+'">'+esc(s.msg)+'</div>';
   el.innerHTML=h;
@@ -100,9 +101,11 @@ function bksAskHTML(b,a){
     two("Yes, move it","bksSecYes()","Keep it as it was");
   if(a.k==="secx") return box("<b>Remove where "+esc(a.label)+" starts?</b>"+(a.was?" It starts on printed page "+a.was+" now.":"")+" Its card will stop opening at a page.")+
     two("Yes, remove it","bksSecYes()","Keep it");
+  if(a.k==="chipx") return box("<b>Remove the chip “"+esc(a.t)+"”?</b> It goes from page "+bksPr(b,parseInt(a.pg,10))+" of this book. Every other chip stays as it is.")+
+    two("Yes, remove it","bksChipYes()","Keep it");
   return "";
 }
-function bksAskNo(){ if(!_bksS) return; _bksS.ask=null; if(_bksS.pick) _bksS.pick.choose=false; bksSay("Nothing changed."); }
+function bksAskNo(){ if(!_bksS) return; _bksS.ask=null; if(_bksS.pick){ _bksS.pick.choose=false; _bksS.pick.name=null; } bksSay("Nothing changed."); }
 function bksDraft(v){ if(_bksS) _bksS.draft=String(v); }
 
 // ── Name ──
@@ -141,12 +144,14 @@ function bksReadYes(){
 }
 
 // ── Where is printed page 1 ──
-// mode "sec" (step 2) is the same view with "📍 A lesson starts here" in place of "This is page 1"; `page` = the file page to open.
-function bksPickOpen(mode,page){
+// mode "sec" (step 2) is the same view with "📍 A lesson starts here" in place of "This is page 1"; mode "chip" (step 3) turns this
+// book to a chip's page, then ANOTHER book (s.pick.tb) to the page the chip opens; mode "look" only shows book `tb` at `page`.
+function bksPickOpen(mode,page,tb){
   const s=_bksS, b=bksBook(); if(!s||!b||!momHere()) return;
-  const last=Math.max(1,parseInt(b.pages,10)||1), sec=mode==="sec";
-  s.ask=null; if(sec) s.msg="";
-  s.pick={mode:sec?"sec":"one",choose:false,page:Math.max(1,Math.min(last,parseInt(page,10)||bksOff(b)+1))};
+  mode=(mode==="sec"||mode==="chip"||mode==="look")?mode:"one";
+  const vb=(tb&&(wbBooks||{})[tb])||b, last=Math.max(1,parseInt(vb.pages,10)||1);
+  s.ask=null; if(mode!=="one") s.msg="";
+  s.pick={mode:mode,choose:false,tb:vb===b?null:vb.id,src:null,tp:null,name:null,page:Math.max(1,Math.min(last,parseInt(page,10)||bksOff(vb)+1))};
   let ov=document.getElementById("bks-pick"); if(ov) ov.remove();
   ov=document.createElement("div"); ov.id="bks-pick";
   ov.style.cssText="position:fixed;inset:0;z-index:10060;background:#f8fafc;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif";
@@ -155,26 +160,29 @@ function bksPickOpen(mode,page){
     '<div style="flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:10px;-webkit-overflow-scrolling:touch"><div id="bks-pick-pg" style="line-height:0;box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:4px;overflow:hidden;background:#fff;max-width:900px"></div></div>';
   document.body.appendChild(ov); bksPickRender();
 }
+function bksPickBook(){ const s=_bksS; return (s&&s.pick&&s.pick.tb&&(wbBooks||{})[s.pick.tb])||bksBook(); }   // the book whose pages show
 function bksPickRender(){
-  const s=_bksS, b=bksBook(), bar=document.getElementById("bks-pick-bar"), pg=document.getElementById("bks-pick-pg");
-  if(!s||!s.pick||!b||!bar||!pg) return;
-  const n=s.pick.page, last=Math.max(1,parseInt(b.pages,10)||1), url=(b.imgs||{})[n];
-  const btn=(l,fn,on)=>'<button onclick="'+fn+'" style="'+bksBtnCss(on)+'">'+l+'</button>', sec=s.pick.mode==="sec", pr=n-bksOff(b);
-  bar.innerHTML=btn("✕","bksPickClose()")+'<span style="font-weight:800;font-size:13px;color:#0f172a">'+(sec?"Find where a lesson starts":"Turn to the page that says 1")+'</span><span style="flex:1"></span>'+
+  const s=_bksS, b=bksBook(), vb=bksPickBook(), bar=document.getElementById("bks-pick-bar"), pg=document.getElementById("bks-pick-pg");
+  if(!s||!s.pick||!b||!vb||!bar||!pg) return;
+  const P=s.pick, m=P.mode, n=P.page, last=Math.max(1,parseInt(vb.pages,10)||1), url=(vb.imgs||{})[n];
+  const btn=(l,fn,on)=>'<button onclick="'+fn+'" style="'+bksBtnCss(on)+'">'+l+'</button>', pr=n-bksOff(vb);
+  const title=m==="sec"?"Find where a lesson starts":m==="one"?"Turn to the page that says 1":m==="look"?esc(vb.name||"Book"):P.tb?esc(vb.name||"Book")+": turn to the page the chip opens":"Turn to the page the chip goes on";
+  const act=m==="sec"?btn("📍 A lesson starts here","bksSecHere()",true):m==="one"?btn("This is page 1","bksPickThis()",true):m==="look"?"":P.tb?btn("Send here","bksChipHere()",true):btn("➕ Chip to another book","bksChipNew()",true);
+  bar.innerHTML=btn("✕",(m==="chip"&&P.tb)?"bksChipBack()":"bksPickClose()")+'<span style="font-weight:800;font-size:13px;color:#0f172a">'+title+'</span><span style="flex:1"></span>'+
     btn("◀","bksPickGo(-1)")+'<span style="font-size:12px;font-weight:700;color:#475569;min-width:84px;text-align:center">file page '+n+' / '+last+
-      (sec?'<br>'+(pr>=1?"printed page "+pr:"before printed page 1"):"")+'</span>'+btn("▶","bksPickGo(1)")+
-    (sec?btn("📍 A lesson starts here","bksSecHere()",true):btn("This is page 1","bksPickThis()",true));
-  const ch=document.getElementById("bks-pick-ch"); if(ch) ch.innerHTML=sec?bksSecPanel(b,n):"";
+      (m!=="one"?'<br>'+(pr>=1?"printed page "+pr:m==="sec"?"before printed page 1":""):"")+'</span>'+btn("▶","bksPickGo(1)")+act;
+  const ch=document.getElementById("bks-pick-ch"); if(ch) ch.innerHTML=m==="sec"?bksSecPanel(b,n):m==="chip"?bksChipPanel(b,vb,n):"";
   pg.innerHTML=url?'<img src="'+esc(url)+'" alt="" style="display:block;max-width:100%;height:auto;user-select:none;-webkit-user-select:none">'
     :'<div style="line-height:1.4;padding:60px 40px;font-size:13px;color:#94a3b8">This page isn’t loaded.</div>';
 }
 function bksPickGo(d){ const s=_bksS; if(s&&s.pick) bksPickTo(s.pick.page+d); }
-// Turning the page drops a half-made lesson pick or change (it was for the page that was showing).
+// Turning the page drops a half-made lesson pick or change, or a half-named chip (it was for the page that was showing).
 function bksPickTo(n){
-  const s=_bksS, b=bksBook(); if(!s||!s.pick||!b) return;
+  const s=_bksS, b=bksPickBook(); if(!s||!s.pick||!b) return;
   n=parseInt(n,10); const last=Math.max(1,parseInt(b.pages,10)||1); if(!(n>=1&&n<=last)) return;
   s.pick.page=n;
   if(s.pick.mode==="sec"){ s.pick.choose=false; s.msg=""; if(s.ask&&s.ask.k==="sec") s.ask=null; }
+  if(s.pick.mode==="chip"){ s.pick.choose=false; s.pick.name=null; s.msg=""; }
   bksPickRender();
 }
 function bksPickClose(){ const e=document.getElementById("bks-pick"); if(e) e.remove(); if(_bksS){ if(_bksS.ask&&_bksS.ask.k==="sec") _bksS.ask=null; _bksS.pick=null; bksRender(); } }
@@ -286,6 +294,114 @@ function bksSecAdd(){
   if(!k||/[<>]/.test(t)){ bksSay("The app can’t read “"+t+"” as a lesson. Start it with Lesson, Chapter, Unit, Day, Week, Part, Section, Story or Reader and a number, or Review and a letter or a number."); return; }
   if(bksLessons(b).some(r=>r.k===k)){ bksSay("That lesson is in the list already."); return; }
   s.typed.push(t); bksSay("Added “"+t+"”. Tap 📍 to mark where it starts.",true);
+}
+// ── Side chips — step 3, by hand (her yes 2026-12-01: "Yes, start step 3") ──
+// A chip is what the viewer's strip reads (WBLINK in index.html): links/<source FILE page> = [{b: bookId, p: target FILE page,
+// t: words}], an array or an object (wblLinks takes Object.values), shown when its book is loaded and p >= 1, 4 at most.
+// The list shows every entry, with a plain flag for each one the viewer hides or that opens the wrong page (p past the target's
+// last page: wbOpen clamps it to the last page). Adding is the step 1 page view in mode "chip": this book's page → another loaded
+// book → its page → Send here → the words (pre-filled from the target's nearest lesson start; bksName: 60 max, no < or >).
+// ONE path per tap: workbooks/<id>/links/<page> = that page's whole array — every chip not touched copied as it was (same order,
+// same fields, unknown ones too), always written back as an array (an object-stored page keeps its chips and their order; only
+// the keys become 0, 1, 2…). ✕ asks first and removes the page key when its last chip goes; if the page changed under the
+// question nothing is written. A page holds 4 entries at most, flagged ones counted, so the saved array never passes 4.
+const BKS_CHIPS=4;
+function bksPr(b,p){ const n=p-bksOff(b); return n>=1?n:p; }   // printed page, as the viewer's wblPr
+function bksChipBk(id){ return (typeof wbBook==="function"?wbBook(id):(wbBooks||{})[id])||null; }
+// The page's entries in the viewer's order (holes dropped); null when what is stored there is not an array or object (left alone).
+function bksChipRaw(b,pg){ const a=((b&&b.links)||{})[pg]; if(a==null) return []; if(typeof a!=="object") return null; return (Array.isArray(a)?a:Object.values(a)).filter(x=>x!=null); }
+function bksChipFlag(a,l){
+  if(!l||typeof l!=="object") return "Not a chip the app can read — it doesn’t show.";
+  const t=bksChipBk(l.b), p=parseInt(l.p,10);
+  if(!t) return "The book it goes to isn’t in the app any more — it doesn’t show.";
+  if(!(p>=1)) return "Its page isn’t a real page — it doesn’t show.";
+  if(a.filter(x=>x&&typeof x==="object"&&bksChipBk(x.b)&&parseInt(x.p,10)>=1).indexOf(l)>=BKS_CHIPS) return "Only 4 chips show on a page — this one doesn’t.";
+  const last=parseInt(t.pages,10)||1; return p>last?(t.name||"That book")+" has only "+last+" pages — this chip opens its last page.":"";
+}
+function bksChipList(b){
+  const out=[], L=(b&&b.links)||{};
+  Object.keys(L).filter(k=>/^[1-9]\d{0,4}$/.test(k)).sort((x,y)=>x-y).forEach(k=>{ const a=bksChipRaw(b,k)||[]; a.forEach((l,i)=>out.push({pg:k,i:i,l:l,flag:bksChipFlag(a,l)})); });
+  return out;
+}
+function bksChipHTML(b){
+  const rows=bksChipList(b), sb=(l,fn)=>'<button onclick="'+fn+'" style="'+bksBtnCss()+';padding:4px 9px;font-size:12px">'+l+'</button>';
+  return (rows.length?'<div style="max-height:46vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px">'+rows.map(r=>{
+      const l=(r.l&&typeof r.l==="object")?r.l:{}, t=bksChipBk(l.b), p=parseInt(l.p,10), live=!!t&&p>=1, at=r.pg+","+r.i;
+      return '<div style="padding:6px 10px;border-bottom:1px solid #f1f5f9;font-size:13px"><div style="display:flex;align-items:center;gap:8px">'+
+        '<span style="flex:1;min-width:0;color:#0f172a"><b>p. '+bksPr(b,parseInt(r.pg,10))+'</b> → '+esc(t?(t.name||"Book"):"a missing book")+(live?' p. '+bksPr(t,p):'')+
+        ' <span style="color:#475569">“'+esc(String(l.t==null?"":l.t))+'”</span></span>'+(live?sb("Go there","bksChipLook("+at+")"):"")+sb("✕","bksChipDel("+at+")")+'</div>'+
+        (r.flag?'<div style="color:#b45309;font-weight:700;margin-top:3px">⚠ '+esc(r.flag)+'</div>':'')+'</div>'; }).join("")+'</div>'
+    :'<div style="font-size:13px;color:#475569">No side chips in this book yet.</div>')+
+    '<div style="margin-top:8px"><button onclick="bksChipOpen()" style="'+bksBtnCss()+'">➕ Add a side chip</button></div>';
+}
+function bksChipBooks(b){ return Object.values(wbBooks||{}).filter(x=>x&&x.id&&b&&x.id!==b.id&&/^[\w-]{1,64}$/.test(x.id)).sort((x,y)=>(x.added||0)-(y.added||0)); }
+// The words a new chip starts with: the target's lesson whose start is the nearest one at or before the page ("" when none).
+function bksChipLbl(t,fp){
+  const sec=((t&&t.toc)||{}).sec||{}, off=bksOff(t); let best=null, bf=0;
+  Object.keys(sec).forEach(k=>{ const n=parseInt(sec[k],10); if(n>=1&&n+off<=fp&&n+off>bf){ bf=n+off; best=k; } });
+  if(!best) return "";
+  const r=bksLessons(t).find(x=>x.k===best); return bksName(r?r.label:bksKeyLbl(best));
+}
+function bksChipPanel(b,vb,n){
+  const s=_bksS, P=s.pick, bt=(l,fn,on)=>'<button onclick="'+fn+'" style="'+bksBtnCss(on)+'">'+l+'</button>';
+  let h="";
+  if(!P.tb&&P.choose) h='<div style="font-weight:800;margin-bottom:8px">Which book does this chip go to?</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+
+    bksChipBooks(b).map(x=>bt(esc(x.name||"Book"),"bksChipBook('"+x.id+"')")).join("")+bt("Cancel","bksAskNo()")+'</div>';
+  else if(!P.tb){ const a=bksChipRaw(b,n)||[]; if(a.length) h="On this page: "+a.length+" chip"+(a.length===1?"":"s")+" — "+a.map(l=>"“"+esc(String((l&&l.t)||""))+"”").join(", ")+"."; }
+  else if(P.name!=null) h='<div style="font-weight:800;margin-bottom:4px">Words on the chip</div><div style="color:#475569;margin-bottom:8px">From page '+bksPr(b,P.src)+' of '+esc(b.name||"this book")+' → '+esc(vb.name||"Book")+' p. '+bksPr(vb,P.tp)+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bks-chip-name" maxlength="'+BKS_NAME_MAX+'" value="'+esc(P.name)+'" style="flex:1;min-width:160px;padding:8px 10px;border-radius:9px;border:1.5px solid #cbd5e1;font-size:14px;font-family:inherit">'+
+    bt("Save chip","bksChipSave()",true)+bt("Cancel","bksAskNo()")+'</div>';
+  else h="A chip from page "+bksPr(b,P.src)+" of "+esc(b.name||"this book")+". Turn to the page it opens, then tap Send here.";
+  if(s.msg) h+='<div style="font-weight:700;margin-top:'+(h?8:0)+'px;color:'+(s.good?"#047857":"#475569")+'">'+esc(s.msg)+'</div>';
+  return h?'<div style="padding:10px 12px;background:#fff;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a">'+h+'</div>':"";
+}
+function bksChipOpen(){ if(_bksS&&momHere()) bksPickOpen("chip"); }
+function bksChipFull(a){ return a===null?"The chips on this page are saved in a way the app can’t read, so it won’t change them.":a.length>=BKS_CHIPS?"This page already has 4 chips — that’s the most a page shows. Remove one first.":""; }
+function bksChipNew(){
+  const s=_bksS, b=bksBook(), P=s&&s.pick; if(!P||P.mode!=="chip"||P.tb||!b||!momHere()) return;
+  const no=bksChipFull(bksChipRaw(b,P.page)); P.choose=false;
+  if(no){ bksSay(no); return; }
+  if(!bksChipBooks(b).length){ bksSay("There’s no other book to send a chip to yet."); return; }
+  P.choose=true; bksSay("");
+}
+function bksChipBook(id){
+  const s=_bksS, b=bksBook(), P=s&&s.pick; if(!P||P.mode!=="chip"||P.tb||!P.choose||!b||!momHere()) return;
+  const t=bksChipBooks(b).find(x=>x.id===id); if(!t) return;
+  P.choose=false; P.src=P.page; P.tb=t.id; P.name=null; P.page=Math.min(Math.max(1,parseInt(t.pages,10)||1),bksOff(t)+1); s.msg=""; bksPickRender();
+}
+function bksChipBack(){ const s=_bksS, P=s&&s.pick; if(!P||P.mode!=="chip") return; P.tb=null; P.page=P.src||P.page; P.src=P.tp=P.name=null; P.choose=false; s.msg=""; bksPickRender(); }
+function bksChipHere(){
+  const s=_bksS, P=s&&s.pick; if(!P||P.mode!=="chip"||!P.tb||P.name!=null||!momHere()) return;
+  P.tp=P.page; P.name=bksChipLbl(bksPickBook(),P.tp); bksSay("");
+}
+function bksChipSave(){
+  const s=_bksS, b=bksBook(), P=s&&s.pick; if(!P||P.mode!=="chip"||!P.tb||P.name==null||!b||!momHere()) return;
+  const inp=document.getElementById("bks-chip-name"); P.name=String(inp&&inp.value!=null?inp.value:P.name);
+  const t=(wbBooks||{})[P.tb], src=P.src, tp=P.tp, words=bksName(P.name);
+  if(!t){ bksSay("That book isn’t in the app any more."); return; }
+  if(!(src>=1&&src<=(parseInt(b.pages,10)||1)&&tp>=1&&tp<=(parseInt(t.pages,10)||1))) return;
+  const a=bksChipRaw(b,src), no=bksChipFull(a); if(no){ bksSay(no); return; }
+  if(!words){ bksSay("A chip needs a few words."); return; }
+  bksWrite("links/"+src,a.map(x=>JSON.parse(JSON.stringify(x))).concat([{b:t.id,p:tp,t:words}])).then(ok=>{
+    if(ok&&_bksS===s){ const nm=t.name||"Book"; bksChipBack(); bksSay("✓ Chip saved: page "+bksPr(b,src)+" → "+nm+" p. "+bksPr(t,tp)+".",true); } });
+}
+function bksChipLook(pg,i){
+  const s=_bksS, b=bksBook(); if(!s||!b||!momHere()) return;
+  const l=(bksChipRaw(b,String(pg))||[])[i], t=l&&typeof l==="object"&&(wbBooks||{})[l.b], p=l&&parseInt(l.p,10);
+  if(t&&p>=1) bksPickOpen("look",p,t.id);
+}
+function bksChipDel(pg,i){
+  const s=_bksS, b=bksBook(); if(!s||!b||!momHere()) return;
+  pg=String(pg); i=parseInt(i,10); if(!/^[1-9]\d{0,4}$/.test(pg)) return;
+  const a=bksChipRaw(b,pg); if(!a||!(i>=0&&i<a.length)) return;
+  s.ask={k:"chipx",pg:pg,i:i,was:JSON.stringify(a[i]),t:String((a[i]&&a[i].t)||"")}; bksSay("");
+}
+function bksChipYes(){
+  const s=_bksS, b=bksBook(), q=s&&s.ask; if(!q||q.k!=="chipx"||!b||!momHere()) return;
+  s.ask=null; const a=bksChipRaw(b,q.pg);
+  if(!a||JSON.stringify(a[q.i])!==q.was){ bksSay("The chips on that page changed just now — nothing was removed. Look again."); return; }
+  const arr=a.map(x=>JSON.parse(JSON.stringify(x))); arr.splice(q.i,1);
+  bksWrite("links/"+q.pg,arr.length?arr:null).then(ok=>{ if(ok&&_bksS===s) bksSay("✓ Chip removed.",true); });
 }
 // BOOKSET_END
 // ── end of bookset.js — the flag below tells index.html the whole file ran (haLazyReady) ──

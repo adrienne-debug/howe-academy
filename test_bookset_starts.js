@@ -89,7 +89,7 @@ const PB = () => ({
   ok("every write still goes through bksWrite (one .set( in the file), the sec path built only from a checked key", (code.match(/\.set\(/g) || []).length === 1 && !/\.(update|push|transaction)\(/.test(code.replace(/\b(out|typed)\.push\(/g, "")) && /bksWrite\("toc\/sec\/"\+k,/.test(code));
   ok("never the viewer (wbView, wbOpen, wbSave, wblPlace) or workbookPlace; never writes workbookWork", !/\b(wbView|wbSave|wbAutoSaveSoon|wblPlace|wbOpen|workbookPlace)\b/.test(code) && !/workbookWork\/[^"]*"\)\.(set|remove)/.test(code));
   ok("no 🔀, no family or kid name", bsSrc.indexOf("🔀") < 0 && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Melanie|Zuri|Sara|Burris|DeWalt)\b/.test(bb));
-  ok("no side chips, no PDF reading (steps 3 and 4)", !/links\/|getTextContent|pdfjs/i.test(code));
+  ok("no PDF reading (step 4; side chips are step 3, test_bookset_chips.js)", !/getTextContent|pdfjs/i.test(code));
   if (!/function bksSecPick\(/.test(bsSrc)) { console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(1); }
 
   // ── a world: the real bookset.js, the real taskLessonRef and wblSecKey, a spy database, a tiny DOM ──
