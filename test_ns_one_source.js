@@ -18,11 +18,15 @@ const a = src.indexOf("// NSSOURCE_START"), b = src.indexOf("// NSSOURCE_END\n")
 ok("one NSSOURCE block, right after UNIT_STAGES_END, inside STARTER_UNITS", a === src.indexOf("// UNIT_STAGES_END\n") + "// UNIT_STAGES_END\n".length && b > a &&
   src.indexOf("// NSSOURCE_START", a + 1) < 0 && b < src.indexOf("// STARTER_UNITS_END"));
 const blockTxt = src.slice(a, b), outsideAll = src.slice(0, a) + src.slice(b + "// NSSOURCE_END\n".length);
-// Step 4 (NSGAMES, her "start both" 2026-11-30): the games' number rule is a reader — its own block is cut out here.
-const ga = outsideAll.indexOf("// NSGAMES_START"), gb = outsideAll.indexOf("// NSGAMES_END\n");
-const outside = ga >= 0 && gb > ga ? outsideAll.slice(0, ga) + outsideAll.slice(gb) : outsideAll;
+// Readers so far (her approvals 2026-11-30): step 2 NSROW — the Units kid row's read-only number-skills line; step 4 NSGAMES —
+// the games' number rule. Each reader's own block is cut out here; nothing else may name the source yet.
+let outside = outsideAll;
+for (const [s0, e0] of [["// NSROW_START", "// NSROW_END\n"], ["// NSGAMES_START", "// NSGAMES_END\n"]]) {
+  const x = outside.indexOf(s0), y = outside.indexOf(e0);
+  if (x >= 0 && y > x) outside = outside.slice(0, x) + outside.slice(y);
+}
 const NSNAMES = /\b(nsKidArea|nsCardsFor|nsCardTags|nsAreaUnit|_nsRows|NS_AREAS|NS_STRANDS|NS_SURFACE_FORMS|NS_STRAND_FORMS)\b/;
-ok("nothing outside the block names it except the games' number rule (NSGAMES) — no other surface reads it yet", !NSNAMES.test(outside), (outside.match(NSNAMES) || [])[0]);
+ok("nothing outside the block names it except its two readers (NSROW kid-row line, NSGAMES games rule)", !NSNAMES.test(outside), (outside.match(NSNAMES) || [])[0]);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the block", !NAMES.test(blockTxt), (blockTxt.match(NAMES) || [])[0]);
 ok("no Firebase in the block (read-only)", !/db\.ref|\.set\(|\.update\(|\.remove\(|\.transaction\(/.test(blockTxt));
