@@ -41,7 +41,11 @@ console.log("── tap ──");
 { const w=world(); w.api.momSwitchTap();
   ok("off → tap → the code door (kitPinGate: pinOk → haMomOn), nothing turns on without it", !!w.log.gate&&w.log.off===0&&w.log.renders===0&&/code once/.test(w.log.gate.why));
   w.log.gate.then(); ok("…right code → screen redraws", w.log.renders===1); }
-ok("the code door it reuses turns Mom mode on and takes Mom's code (not Dad's) on a plain door", /if\(pinOk\(v\)\|\|dadOk\)\{ haMomOn\(\);/.test(src)&&/const dadOk=!!window\._kitPinDad/.test(src));
+ok("the code door it reuses turns Mom mode on and takes Mom's code (not Dad's) on a plain door; Dad's code on a {dad:true} door runs it without Mom mode (DADCKNOMOM)", (()=>{ const a=src.indexOf("function kitPinCheck(v){"), b=a<0?-1:src.indexOf("\n}\n",a), f=(a<0||b<0)?"":src.slice(a,b);   // DADCKNOMOM's shape (2026-11-30)
+  const iD=f.indexOf('const dadOk=!!window._kitPinDad&&typeof dadPinOk==="function"&&dadPinOk(v);'), iM=f.indexOf('const momOk=pinOk(v);'),
+    iX=f.indexOf('if(dadOk&&!momOk){ const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t({dad:true}); return; }'),
+    iH=f.indexOf('if(momOk||dadOk){ haMomOn(); const t=window._kitPinThen;');
+  return iD>0&&iD<iM&&iM<iX&&iX<iH&&f.split("haMomOn(").length===2&&f.split("pinOk(v)").length===2; })());
 
 console.log("── what the switch replaces ──");
 ok("leaving Mom's Day no longer turns Mom mode off (showTab has no haMomOff, no momDayIn relock)", !/haMomOff/.test(fn("showTab"))&&!/momDayIn=false/.test(fn("showTab")));

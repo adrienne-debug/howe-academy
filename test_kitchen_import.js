@@ -35,6 +35,10 @@ const r2={name:"Green Smoothie",ingredients:"spinach\nbanana",directions:"Blend"
   ok("device copy of the recipe box drops pictures", /delete c\.photo/.test(fn("kitMealsLSSave"))&&!/HA_LS\.setItem\('ha_kit_meals',JSON\.stringify\(kitMeals\)\)/.test(src));
   ok("link door uses Claude web fetch and continues a paused turn", /web_fetch_20260209/.test(fn("kitCapRunLink"))&&/pause_turn/.test(fn("kitCapAsk")));
   ok("recipe changes need the Mom PIN: New/Edit, Delete and Import all go through kitPinGate", /function kitEditMeal\(id\)\{ kitPinGate\(/.test(src)&&/function kitDelMeal\(id\)\{ kitPinGate\(/.test(src)&&/kitPinGate\(kitImpToggle\)/.test(src));
-  ok("the gate opens on the family PIN (or Dad's, only on a {dad:true} door — DADPIN) and remembers it for the session", /if\(pinOk\(v\)\|\|dadOk\)\{ haMomOn\(\);/.test(src) && /const dadOk=!!window\._kitPinDad&&typeof dadPinOk==="function"&&dadPinOk\(v\);/.test(src));
+  ok("the gate opens on the family PIN and remembers it for the session; Dad's code only on a {dad:true} door (DADPIN), and there it runs the door with NO Mom mode (DADCKNOMOM)", (()=>{ const a=src.indexOf("function kitPinCheck(v){"), b=a<0?-1:src.indexOf("\n}\n",a), f=(a<0||b<0)?"":src.slice(a,b);   // DADCKNOMOM's shape (2026-11-30)
+  const iD=f.indexOf('const dadOk=!!window._kitPinDad&&typeof dadPinOk==="function"&&dadPinOk(v);'), iM=f.indexOf('const momOk=pinOk(v);'),
+    iX=f.indexOf('if(dadOk&&!momOk){ const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t({dad:true}); return; }'),
+    iH=f.indexOf('if(momOk||dadOk){ haMomOn(); const t=window._kitPinThen;');
+  return iD>0&&iD<iM&&iM<iX&&iX<iH&&f.split("haMomOn(").length===2&&f.split("pinOk(v)").length===2; })());
   console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
 })();
