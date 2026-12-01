@@ -79,6 +79,10 @@ const CHANGES=[
   // stripped back to "the school day is on while before its end"
   ["cleanhour","const school=!!D&&now<D.e;",
    "const school=!!D&&!(typeof schoolOffToday===\"function\"&&schoolOffToday())&&now<D.e;"],
+  // 🎨 KCDRAW (Kids' Corner Draw, 2026-11-30): "only after school is done" opens on a day schoolOffToday() says; stripped back to the
+  // end-of-day 🎉's rtSchoolworkDone alone
+  ["kcdraw","  try{ return typeof rtSchoolworkDone===\"function\"&&typeof _todayDay===\"string\"&&!!rtSchoolworkDone(k,_todayDay); }catch(e){ return false; }",
+   "  try{ if(typeof schoolOffToday===\"function\"&&schoolOffToday()) return true; return typeof rtSchoolworkDone===\"function\"&&typeof _todayDay===\"string\"&&!!rtSchoolworkDone(k,_todayDay); }catch(e){ return false; }"],
 ];
 function strip(src){
   for(let i=CHANGES.length-1;i>=0;i--){ const [,o,n]=CHANGES[i]; if(count(src,n)!==1) throw new Error("change "+i+" ("+CHANGES[i][0]+") not found once"); src=src.split(n).join(o); }
