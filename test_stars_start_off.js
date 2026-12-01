@@ -107,7 +107,7 @@ console.log("\n── U · the helper and its call sites ──");
   ok("each rule's own gate reads it, typeof-guarded: starFallFrom (C2, C5, C4's fall, the plan's fall) · rtZeroFrom (C6) · rtDropTake (C3, the plan's drop) · amAsks (C4)",
     ["starFallFrom", "rtZeroFrom", "rtDropTake", "amAsks"].every(f => fnSrc(SRC, f).indexOf(G) >= 0 || (f === "rtDropTake" && SRC.slice(SRC.indexOf("function rtDropTake("), SRC.indexOf("function rtDropTake(") + 200).indexOf(G) >= 0)));
   ok("Mom's own taps do NOT read it (🔎 penalty, ⚠️ / 🧾 −100, 🚩, ↩ Do it again: starTakeOk, flagN, agPay) — their Take stars away switch, as now", ["starTakeOk", "starTakeAt", "starTakeNo", "flagN", "agPay"].every(f => fnSrc(SRC, f) && fnSrc(SRC, f).indexOf("starsOff") < 0) && SRC.split(G).length - 1 === 4);
-  ok("house.js: the ⚙ switch and its row read it (typeof-guarded); nothing else there", HJS.split(G).length - 1 === 2 && fnSrc(HJS, "lgRulePause").indexOf(G) >= 0);
+  ok("house.js: the ⚙ switch, its row and the Ledger's first-minute legend (her yes 2026-12-01) read it (typeof-guarded); nothing else there", HJS.split(G).length - 1 === 3 && fnSrc(HJS, "lgRulePause").indexOf(G) >= 0 && HJS.indexOf("still on the list from an earlier day'+(" + G + "?'':' (it pays a little less each day)')") >= 0);
   ok("the cut copy (the app before) has no starsOff at all", cut(SRC).indexOf("function starsOff(") < 0);
 }
 
@@ -127,9 +127,11 @@ for (let n = 0; n < 14; n++) {
     const { w, A } = V, nm = NAME.get(V);
     await go(w, n, 7);
     if (V === OR && n === 7) {   // (d) Mom turns them on: the ⚙ switch, before anyone draws
+      S.d8.hello0 = txt(A.run("HA_LS.removeItem('ha_ledger_hello');lgRulesOpen=false;lgGo('kid_a',0,0);__pop")); A.run("lgClose();1");   // the first-minute legend (her yes 2026-12-01)
       S.d8.panel0 = txt(A.run("lgRulesOpen=true;lgRulesHTML()"));
       const m = w.mark(); S.d8.r = A.run("lgRulePause()"); await w.flush(); S.d8.ws = WS(w, m); S.d8.v = w.get("household/meta/starRules");
       S.d8.panel1 = txt(A.run("lgRulesHTML()")); S.d8.off = A.run("starsOff()"); A.run("lgRulesOpen=false;1");
+      S.d8.hello1 = txt(A.run("lgGo('kid_a',0,0);__pop")); A.run("lgClose();1");
     }
     // a fresh device each morning
     await go(w, n, 8);
@@ -193,6 +195,8 @@ ok("OLD·X still has no household node at all (like Sara's)", !root(OX.w).househ
 console.log("\n── d · Mom turns them on on day 8 (Mon 12/14): from that day, nothing reaches back ──");
 ok("⚙ before the tap: \"⭐ Star rules are off for your family\" (not \"⏸ Pause for everyone\")", /Star rules are off for your family/.test(S.d8.panel0) && !/Pause for everyone/.test(S.d8.panel0), S.d8.panel0.slice(0, 300));
 ok("the tap writes ONE path, the value ⏸ Off writes: household/meta/starRules/pause = {from:\"2026-12-14\"}", S.d8.r === true && J(S.d8.ws) === J(["set household/meta/starRules/pause"]) && J(S.d8.v) === J({ pause: { from: "2026-12-14" } }), S.d8);
+ok("the Ledger's first-minute legend while the rules are off: ⏳ reads \"still on the list from an earlier day\" with no \"(it pays a little less each day)\" (her yes 2026-12-01)", /⏳ still on the list from an earlier day · ✖ gone from the list/.test(S.d8.hello0) && !/pays a little less each day/.test(S.d8.hello0), String(S.d8.hello0).slice(0, 300));
+ok("…and once Mom has turned them on, the legend says it again: \"(it pays a little less each day)\"", /⏳ still on the list from an earlier day \(it pays a little less each day\) · ✖ gone from the list/.test(S.d8.hello1), String(S.d8.hello1).slice(0, 300));
 ok("…then the panel is the usual one (⏸ Pause for everyone, Off) and the family is no longer 'never chose'", /Pause for everyone/.test(S.d8.panel1) && !/off for your family/.test(S.d8.panel1) && S.d8.off === false);
 { const L = ruleLines(OR.w), zr = logLines(OR.w, /^zero_/), drops = logLines(OR.w, /^miss_/).filter(q => q.rec.drop);
   const isoOfDn = dn => isoN(7 + ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].indexOf(dn));   // the week of Mon 12/14
