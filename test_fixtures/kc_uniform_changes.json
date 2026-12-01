@@ -60,6 +60,12 @@
    "  if(!activeSlots().length){\n    el.innerHTML='<div style=\"padding:6px 4px;font-size:16px;font-weight:800;color:var(--muted)\">Day off \\u2014 no lists today \\uD83C\\uDF89</div>';\n    return;\n  }\n  el.innerHTML=[\"all\",...ROSTER].map(function(k){\n    const on=(!kkWho&&k===((tab===\"kids\"&&kcKid)?kcKid:kid)), col=(k===\"all\")?\"var(--header)\":(SL_KCOL[k]||\"#666\");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)\n    return '<button class=\"kk-btn'+(on?\" active\":\"\")+'\" onclick=\"kkSel(\\''+k+'\\')\" style=\"'+\n      (on?\"background:\"+col+\";border-color:\"+col+\";color:#fff\":\"color:\"+col)+'\">'+\n      (k===\"all\"?\"All\":(SL_KLBL[k]||cap(k)))+'</button>';\n  }).join(\"\")+\n",
    "  const btn=function(k){\n    const on=(!kkWho&&k===((tab===\"kids\"&&kcKid)?kcKid:kid)), col=(k===\"all\")?\"var(--header)\":(SL_KCOL[k]||\"#666\");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)\n    return '<button class=\"kk-btn'+(on?\" active\":\"\")+'\" onclick=\"kkSel(\\''+k+'\\')\" style=\"'+\n      (on?\"background:\"+col+\";border-color:\"+col+\";color:#fff\":\"color:\"+col)+'\">'+\n      (k===\"all\"?\"All\":(SL_KLBL[k]||cap(k)))+'</button>';\n  };\n  // KCUNIFORM (G10, her \"Fix all\" 2026-11-30): on a day off the line used to REPLACE the names, so no kid could open their Kids' Corner\n  // (Bank, Store, Month, trip, wish list) from this tablet though the full app still shows it. The line stays, on its own row, and the\n  // kids' names stay under it. No All (there are no lists to show) and no Mom / Dad lanes, as before.\n  el.style.flexWrap=activeSlots().length?\"\":\"wrap\";\n  if(!activeSlots().length){\n    el.innerHTML='<div style=\"flex:0 0 100%;padding:6px 4px;font-size:16px;font-weight:800;color:var(--muted)\">Day off \\u2014 no lists today \\uD83C\\uDF89</div>'+ROSTER.map(btn).join(\"\");\n    return;\n  }\n  el.innerHTML=[\"all\",...ROSTER].map(btn).join(\"\")+\n",
    "dayoff"
+  ],
+  [
+   "paintBuildFp: the Kids' Corner link shows the build letters too",
+   "    if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD())?\"block\":\"none\"; }",
+   "    if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD()||_kioskK())?\"block\":\"none\"; }   // KCUNIFORM (K2): the Kids' Corner link has no header either — it was the one link with the letters nowhere on screen",
+   "buildfp"
   ]
  ]
 }

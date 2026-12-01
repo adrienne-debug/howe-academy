@@ -18,6 +18,7 @@
  *   5. The full app, the Kids' Corner link and Dad's link draw what they drew before.
  *   6. A day off (a vacation with everything off): the kids' names stay on the tablet under the "Day off" line, and a name opens
  *      the same page the full app draws that day.
+ *   7. The Kids' Corner link shows the 4 build letters in the corner of the screen, as the tablet and Dad's link do.
  * No kid or family names: the fixture is synthetic.   run: node test_kc_uniform.js
  */
 "use strict";
@@ -252,6 +253,16 @@ const whyTap=(a,b)=>a.err!==b.err?"error: "+a.err+" / "+b.err:JSON.stringify(a.s
     N.clock.now+=125000; N.idle[0].fn(); await N.settle();
     ok("2 quiet minutes: back to the day-off screen, the names still there",N.D.get("tab")==="schedule"&&N.D.get("kid")==="all"&&text(N.html("kiosk-kids"))===LINE+" | Kid A | Kid B | Kid C | Kid D"&&count(N.html("kiosk-kids"),"kk-btn active")===0);
     ok("on a day with lists the row is one line again (no wrap)",!T.D.run('document.getElementById("kiosk-kids").style.flexWrap')&&(T.paint(),text(T.html("kiosk-kids")))==="All | Kid A | Kid B | Kid C | Kid D | Mom | Dad");
+  }
+
+  // ── 7. the build letters on the Kids' Corner link (K2) ──
+  console.log("the build letters");
+  { const OK3=await open("corner",{base:true}), DD=await open("dad");
+    const fp=X=>{ X.D.run("paintBuildFp()"); return [X.D.run('document.getElementById("build-fp").style.display'),X.D.run('document.getElementById("build-fp").textContent')]; };
+    const want=K.D.run("buildFp()");
+    ok("before: the Kids' Corner link showed them nowhere (no header there, and the corner letters were off)",fp(OK3)[0]==="none");
+    ok("now: the Kids' Corner link shows this device's 4 letters in the corner",/^[0-9A-Z]{4}$/.test(want)&&fp(K).join()==="block,"+want,fp(K));
+    ok("the tablet and Dad's link show them as before; the full app keeps them in its header only",fp(T)[0]==="block"&&fp(DD)[0]==="block"&&fp(F)[0]==="none");
   }
 
   console.log("\n"+pass+" passed, "+fail+" failed");

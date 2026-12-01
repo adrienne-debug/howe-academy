@@ -6485,7 +6485,7 @@ function paintBuildFp(){
     const t=buildFp();
     const h=document.getElementById("bfp-hdr"); if(h) h.textContent="\u00b7 "+t;
     const k=document.getElementById("build-fp");
-    if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD())?"block":"none"; }
+    if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD()||_kioskK())?"block":"none"; }   // KCUNIFORM (K2): the Kids' Corner link has no header either — it was the one link with the letters nowhere on screen
   }catch(e){}
 }
 // Armed from INIT, only in kiosk-routines mode.
