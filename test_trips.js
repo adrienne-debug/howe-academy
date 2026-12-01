@@ -345,7 +345,8 @@ console.log("\n# index.html wiring");
   ok("area switch: AREA_KEYS + AREA_LABEL + AREA_VIEWS (trips, dadtrips needs Dad's Day too)", /const AREA_KEYS=\[[^\]]*"trips"\]/.test(src) && /trips:"Trips"\}/.test(src) && /trips:\["trips"\],dadtrips:\["dad","trips"\]\}/.test(src));
   ok("the pill sits under the Seasons pill on both Schedule rows, guarded", /mpSeasonsPill\(false,'0 12px 8px'\):''\)[^\n]*\n    \+\(\(typeof mpTripsPill==="function"\)\?mpTripsPill\(false,'0 12px 8px'\):''\)/.test(src) && /h\+=mpSeasonsPill\(false\);[^\n]*\n  if\(typeof mpTripsPill==="function"\) h\+=mpTripsPill\(false\);/.test(src));
   ok("Dad's Day: the row comes right after the 🎁 Gifts entry, guarded", /h\+=giftDadEntryHTML\(\); \}catch\(e\)\{\}[^\n]*\n  try\{ if\(typeof tripsDadRow==="function"\) h\+=tripsDadRow\(\); \}catch\(e\)\{\}/.test(src));
-  ok("no Kids' Corner tile yet (slice 5)", !/renderTripKid|tripkid\.js/.test(src));
+  { const ka = src.indexOf("// TRIPKID_START"), kb = src.indexOf("// TRIPKID_END"), KB = ka >= 0 ? src.slice(ka, kb) : "";   // slice 5 has its own block (test_tripkid.js)
+    ok("the Kids' Corner tile is not in this block: tripkid.js is named only in its own TRIPKID block", !/renderTripKid|tripkid\.js/.test(BLOCK) && src.split("tripkid.js").length === KB.split("tripkid.js").length); }
   ok("no 🔀 in index.html", src.indexOf("\u{1F500}") < 0);
   // run the block
   const mk = []; let momOn = false, kioskOn = false, areaT = true, got = null;

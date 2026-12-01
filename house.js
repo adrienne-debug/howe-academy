@@ -10,6 +10,73 @@
 //     index.html — HH_ROTATE, HH_PROJECTS' view (HH_PROJSWEEP, HH_PROJVIEW), HH_ONCEPILE's view (HH_ONCEVIEW), HH_EDITOR,
 //     HH_ROOMPAGE and HH_CARD — each with its marker left where it stood. So the file now loads the first time the Household page
 //     opens: renderHousehold is the door (HOUSESLIM in index.html). HOUSEENG reads none of it (step 4 moves HOUSEENG to the page).
+// TRIPTRAV_START — 🧳 What travels? (trip planner slice 7, DESIGN_trip_planner_2026-11-30 §3.8: "Each list row gets a 🧳 switch:
+//   travels · home only · trip only"; first guess "health rows (teeth, get dressed, medicine) travel", for her to fix on one sheet per
+//   kid). Opened from the break form when the trip pick is up (index.html TRIPMODE: tripFormHTML). Mom only. Each kid's own rows from the
+//   household table (household/jobs, Take over on), each with a three-way switch. The guess is SHOWN, never saved: a row with no trav
+//   shows "guess" on the side the guess picks (health → travels, everything else → home only); a row with no trav IS home only to the
+//   rules until she taps. A tap writes that one row: household/jobs/<id>/trav = true | "only" | removed (home only). "Keep the guesses"
+//   writes trav:true on that kid's guessed-travels rows, one multi-path update of those paths only. ＋ Trip-only row goes through the
+//   app's one add-a-row path (hhAddSave: one new household/jobs/<id> record) with trav "only". Every write: db && !_dryRun() (_hhWrite).
+//   A family on the old lists (Take over off) sees the rows and is told the switch needs the household table.
+let tripTravKid="";
+function _ttOk(){ return typeof momHere!=="function"||momHere(); }
+function _ttRows(kid){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return _hhIsKidJob(j)&&j.who===kid&&j.status!=="retired"&&!j.hold&&SL_SLOTS.indexOf(j.slot)>=0; })
+  .sort(function(a,b){ const x=J[a], y=J[b]; return (SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
+// what the row is now: "both" (trav true) · "only" · "home"; and, with no trav saved, what the guess would be
+function _ttNow(j){ return j.trav===true?"both":j.trav==="only"?"only":"home"; }
+function _ttGuess(j){ return j.area==="health"?"both":"home"; }
+function tripTravOpen(kid){ if(!_ttOk()) return; const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER; tripTravKid=K.indexOf(kid)>=0?kid:(K.indexOf(tripTravKid)>=0?tripTravKid:K[0]); tripTravRender(); }
+function tripTravClose(){ tripTravKid=""; const o=document.getElementById("trip-trav-ov"); if(o) o.remove(); }
+function tripTravRender(){
+  if(!tripTravKid||!_ttOk()) return; let o=document.getElementById("trip-trav-ov");
+  if(!o){ o=document.createElement("div"); o.id="trip-trav-ov"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto"; o.onclick=function(e){ if(e.target===o) tripTravClose(); }; document.body.appendChild(o); }
+  const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER, J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
+  const nm=function(k){ return (typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
+  const btn=function(id,v,lbl,cur,g){ const sel=cur===v, gs=!sel&&g===v; return '<button onclick="tripTravSet(\''+id+'\',\''+v+'\')" style="padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;'
+    +(sel?'background:#2B7A78;color:#fff;border:1.5px solid #2B7A78':gs?'background:#fff;color:#2B7A78;border:1.5px dashed #2B7A78':'background:#fff;color:#374151;border:1.5px solid #d1d5db')+'">'+lbl+(gs?' · guess':'')+'</button>'; };
+  let h='<div style="background:var(--bg,#fff);border-radius:16px;max-width:560px;width:100%;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'
+    +'<div style="display:flex;align-items:center;gap:8px;padding:2px 4px 8px"><div style="font-size:18px;font-weight:800;flex:1">\u{1F9F3} What travels?</div><button onclick="tripTravClose()" style="border:none;background:none;font-size:20px;cursor:pointer">✕</button></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 8px">'+K.map(function(k){ return '<button onclick="tripTravOpen(\''+k+'\')" style="padding:6px 10px;border-radius:999px;font-weight:800;cursor:pointer;font-family:inherit;border:1.5px solid #2B7A78;'+(k===tripTravKid?'background:#2B7A78;color:#fff':'background:#fff;color:#2B7A78')+'">'+esc(nm(k))+'</button>'; }).join("")+'</div>'
+    +'<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">Away, a list shows only the rows that travel. A dashed button is the app’s guess — nothing is saved until you tap.</div>';
+  if(!on) h+='<div style="padding:10px 4px;font-weight:700">This switch works on the Household table. Turn on “Take over” on the Household page first.</div>';
+  else if(!ids.length) h+='<div style="padding:10px 4px;color:var(--muted,#6b7280)">No rows on '+esc(nm(tripTravKid))+'’s lists.</div>';
+  let slot="", guessed=0;
+  ids.forEach(function(id){ const j=J[id], cur=_ttNow(j), g=(j.trav===undefined||j.trav===null)?_ttGuess(j):""; if(g==="both") guessed++;
+    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:#2B7A78;padding:8px 4px 2px">'+esc(SL_SLBL[slot]||slot)+'</div>'; }
+    h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 4px;border-top:1px solid #f1f5f9"><div style="flex:1;min-width:140px;font-weight:600">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div>'
+      +btn(id,"both","Travels",g?"":cur,g)+btn(id,"home","Home only",g?"":cur,g)+btn(id,"only","Trip only",cur,"")+'</div>'; });
+  if(on&&guessed) h+='<div style="padding:8px 4px"><button onclick="tripTravKeep()" style="padding:8px 12px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">✓ Keep the guesses ('+guessed+' travel)</button></div>';
+  if(on) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 4px 4px;border-top:1px solid #e5e7eb"><input id="trip-trav-new" placeholder="New trip-only row, e.g. Sunscreen" style="flex:1;min-width:160px;padding:7px 9px;border-radius:8px;border:1.5px solid #d1d5db;font-family:inherit">'
+    +'<select id="trip-trav-slot" style="padding:7px;border-radius:8px;border:1.5px solid #d1d5db">'+SL_SLOTS.map(function(s){ return '<option value="'+s+'">'+esc(SL_SLBL[s]||s)+'</option>'; }).join("")+'</select>'
+    +'<button onclick="tripTravAdd()" style="padding:7px 10px;border-radius:8px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">＋ Trip-only row</button></div>';
+  o.innerHTML=h+'</div>';
+}
+// One tap = one row: household/jobs/<id>/trav. v: "both" → true · "only" → "only" · "home" → removed (missing = home only).
+function tripTravSet(id,v){
+  if(!_ttOk()) return false; const j=hhJobs()[id]; if(!j||!_hhIsKidJob(j)||["both","only","home"].indexOf(v)<0) return false;
+  const val=v==="both"?true:v==="only"?"only":null; if(val===null) delete j.trav; else j.trav=val;
+  householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/trav").set(val);
+  tripTravRender(); return true;
+}
+// The guesses for this kid, kept: trav:true on each guessed-travels row with no trav yet (one update, those paths only).
+function tripTravKeep(){
+  if(!_ttOk()||!tripTravKid) return 0; const J=hhJobs(), upd={};
+  _ttRows(tripTravKid).forEach(function(id){ const j=J[id]; if((j.trav===undefined||j.trav===null)&&_ttGuess(j)==="both"){ j.trav=true; upd["household/jobs/"+id+"/trav"]=true; } });
+  const n=Object.keys(upd).length; if(n){ householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); }
+  tripTravRender(); return n;
+}
+// ＋ Trip-only row: the Household tab's own add (hhAddSave) with trav "only" for this kid, a daily on the picked list, 0 ⭐.
+function tripTravAdd(label,slot){
+  if(!_ttOk()||!tripTravKid||typeof hhAddSave!=="function") return null;
+  const el=document.getElementById("trip-trav-new"), se=document.getElementById("trip-trav-slot");
+  label=String(label!=null?label:(el&&el.value)||"").trim(); slot=slot||(se&&se.value)||"morning"; if(!label||SL_SLOTS.indexOf(slot)<0) return null;
+  const keep=Object.assign({},hhAdd); let id=null;
+  try{ Object.assign(hhAdd,{label:label,emoji:"",pts:"",who:tripTravKid,slot:slot,cad:"daily",kind:"chore",area:"health",can:{},room:"any",level:0,trav:"only"}); id=hhAddSave(); }
+  finally{ Object.keys(hhAdd).forEach(function(k){ delete hhAdd[k]; }); Object.assign(hhAdd,keep,{label:"",emoji:"",pts:"",area:"",can:{}}); delete hhAdd.trav; }
+  tripTravRender(); return id;
+}
+// TRIPTRAV_END
 // HH_ROTATE_START — 🔁 rotations on the Household tab (her "go" 2026-10-11, after "the rotation [isn't there]"). The rotation
 // itself is the old one, untouched: steps in the same slot sharing a rot tag, one per kid, take turns (rtApplyRot); a kid's
 // free:true step is a placeholder turn; config/rotationPeriod/<tag> is the cycle. This block only makes and edits those rows
@@ -2448,7 +2515,7 @@ function lgZeroOf(kid,D,slot,st){ const k=st&&rtDailyRow(st,1)?"zero_"+rtZeroKey
 function lgZeroRow(r,slot,kid,D,i,st){
   const x=lgZeroOf(kid,D,slot,st); if(!x) return; const z=x.z, js="('"+kid+"','"+D.wk+"','"+D.dn+"','"+slot+"',"+i+")";
   r.note=(r.note?r.note+" · ":"")+(z.n?"−1 ⭐ "+(D.k===0?"this":"that")+" morning: ":"")+"not done "+z.run+" days in a row";
-  if(!z.n){ r.note+=" · nothing taken ("+(z.why==="pause"?"⏸ paused":"Take stars away was off")+")"; return; }
+  if(!z.n){ r.note+=" · nothing taken ("+(z.why==="away"?"a day off":z.why==="pause"?"⏸ paused":"Take stars away was off")+")"; return; }   // TRIPMODE: starTakeAt says "away" before a trip's clean start
   if(z.gb){ if(z.gb.x) r.note+=", given back"; else r.gbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#b45309">⭐ '+(z.gb.by==="dad"?"Dad":"Mom")+' gave back +1 ⭐</span>'+(lgDropOk()?'<button onclick="lgZeroUndo'+js+'" style="border:1.5px solid var(--border);background:#fff;color:#374151;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer">Undo</button>':'')+'</span>'; return; }
   if(!x.line){ r.note+=", not in the Star Bank now"; return; }
   r.tk=1; if(lgDropOk()) r.gbH='<button onclick="lgZeroGive'+js+'" title="Put back the 1 ⭐ taken this morning. It still counts as not done." style="border:1.5px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap">⭐ Give stars back</button>'; }

@@ -1,0 +1,175 @@
+{
+ "_about": "TRIPMODE (trip planner slice 7): every change to index.html as [where, as before, as now]. test_fixtures/trip_mode_out.js puts each back (last first) to get this tree minus the feature.",
+ "changes": [
+  [
+   "BREAK_PAUSE_LBL",
+   "const BREAK_PAUSE_LBL={school:\"School only — routines still run\",chores:\"School + chores — keep morning & evening\",all:\"Everything — a real day off\"};",
+   "const BREAK_PAUSE_LBL={school:\"School only — routines still run\",chores:\"School + chores — keep morning & evening\",all:\"Everything — a real day off\",trip:\"🧳 Away on a trip — travel lists only · home chores wait · nothing counts against anyone\"};"
+  ],
+  [
+   "stepCycleOk",
+   "function stepCycleOk(st,iso){\n",
+   "function stepCycleOk(st,iso){\n  if(typeof tripRowOff===\"function\"&&tripRowOff(st,iso)) return false;   // TRIPMODE\n"
+  ],
+  [
+   "stepWindowOk",
+   "  if(!st||(!st.from&&!st.to&&!st.cycW)) return true;\n  const iso=routineDateISO(dn||day);",
+   "  if(!st||(!st.from&&!st.to&&!st.cycW&&!(typeof tripAny===\"function\"&&tripAny(st)))) return true;   // TRIPMODE\n  const iso=routineDateISO(dn||day);"
+  ],
+  [
+   "_lsDue",
+   "||(st.cycW&&!stepCycleOk(st,iso))) return false;\n  if(back&&",
+   "||!stepCycleOk(st,iso)) return false;   // TRIPMODE\n  if(back&&"
+  ],
+  [
+   "_rtOffCycle",
+   "  if(!st||!st.cycW||typeof stepCycleOk!==\"function\") return false;\n  let iso=",
+   "  if(!st||!(st.cycW||st.trav)||typeof stepCycleOk!==\"function\") return false;   // TRIPMODE\n  let iso="
+  ],
+  [
+   "_lsOff",
+   "function _lsOff(slot,kid,iso){\n",
+   "function _lsOff(slot,kid,iso){\n  if(typeof tripDay===\"function\"&&tripDay(iso)) return \"hid\";   // TRIPMODE\n"
+  ],
+  [
+   "rtDailyCalOff",
+   "function rtDailyCalOff(slot,ds){ const C=",
+   "function rtDailyCalOff(slot,ds){ if(typeof tripDay===\"function\"&&tripDay(ds)) return true; /* TRIPMODE */ const C="
+  ],
+  [
+   "rtDropAway",
+   "    if(o[q]&&o[q].school===false) return true;\n",
+   "    if((o[q]&&o[q].school===false)||(typeof tripDay===\"function\"&&tripDay(q))) return true;   // TRIPMODE\n"
+  ],
+  [
+   "techLost",
+   "  if(techTaken(kid,d)) return true;                    // 📱 TECHSWITCH: Mom's call wins, rule on or off\n",
+   "  if(techTaken(kid,d)) return true;                    // 📱 TECHSWITCH: Mom's call wins, rule on or off\n  if(typeof tripDay===\"function\"&&tripDay(routineDateISO(d))) return false;   // TRIPMODE\n"
+  ],
+  [
+   "starFallFrom",
+   "[f.from||\"\",p.from||\"\"].sort()[1]; }",
+   "[f.from||\"\",p.from||\"\",(typeof tripFrom===\"function\"&&tripFrom())||\"\"].sort()[2]; }   // TRIPMODE"
+  ],
+  [
+   "starTakeAt",
+   "return (p.on||iso<(p.from||\"\"))?\"pause\":(t===false",
+   "return (p.on||iso<(p.from||\"\"))?\"pause\":iso<((typeof tripFrom===\"function\"&&tripFrom())||\"\")?\"away\":(t===false"
+  ],
+  [
+   "rtZeroFrom",
+   "(R.pause||{}).from||\"\"].sort()[2]; }",
+   "(R.pause||{}).from||\"\",(typeof tripFrom===\"function\"&&tripFrom())||\"\"].sort()[3]; }   // TRIPMODE"
+  ],
+  [
+   "rtLateDays this week",
+   "    const n=tp-_rtPos(due); return (raw",
+   "    const n=tp-_rtPos(due); if(typeof tripLate===\"function\"&&tripLate(n)) return 0;   // TRIPMODE\n    return (raw"
+  ],
+  [
+   "rtLateDays last week",
+   "  const n=(tp+7)-pdue; return (raw",
+   "  const n=(tp+7)-pdue; if(typeof tripLate===\"function\"&&tripLate(n)) return 0;   // TRIPMODE\n  return (raw"
+  ],
+  [
+   "hdEnsure",
+   "!Object.keys(hhJobs()).length) return; const t=_todayStr();\n",
+   "!Object.keys(hhJobs()).length) return; const t=_todayStr();\n  if(typeof tripDay===\"function\"&&(tripDay(t)||{}).mode===\"away\") return;   // TRIPMODE\n"
+  ],
+  [
+   "hdOv trip",
+   "  if(M) o.missed=hdMissedOv(); return o; }",
+   "  if(M) o.missed=hdMissedOv(); return (typeof tripHdOv===\"function\")?tripHdOv(o,iso):o; }   // TRIPMODE"
+  ],
+  [
+   "llBreakOn",
+   "function llBreakOn(iso){ const C=",
+   "function llBreakOn(iso){ const _t=typeof tripDay===\"function\"&&tripDay(iso); if(_t&&_t.mode===\"away\") return {name:_t.name,run:false}; /* TRIPMODE */ const C="
+  ],
+  [
+   "breakLaundryOn",
+   "const p=(b&&b.pause)||\"school\"; return p===\"school\"; }",
+   "const p=(b&&b.pause)||\"school\"; return p===\"school\"||p===\"trip\"; }   // TRIPMODE"
+  ],
+  [
+   "calLaundryFollow",
+   "p=document.getElementById(\"cal-add-pause\"); if(!l||!p||l.dataset.touched===\"1\") return; l.value=(p.value===\"school\")?\"on\":\"off\"; }",
+   "p=document.getElementById(\"cal-add-pause\"), r=document.getElementById(\"cal-trip\"); if(r&&p) r.style.display=p.value===\"trip\"?\"\":\"none\"; if(!l||!p||l.dataset.touched===\"1\") return; l.value=/school|trip/.test(p.value)?\"on\":\"off\"; }   // TRIPMODE"
+  ],
+  [
+   "form options",
+   "[\"school\",\"chores\",\"all\"].map(function(p){",
+   "[\"school\",\"chores\",\"all\",\"trip\"].map(function(p){"
+  ],
+  [
+   "form trip row",
+   "    '</select></div>'+\n    // 🧺 BREAK_LAUNDRY",
+   "    '</select></div>'+((typeof tripFormHTML===\"function\")?tripFormHTML(existing):'')+   // TRIPMODE\n    // 🧺 BREAK_LAUNDRY"
+  ],
+  [
+   "calSave read",
+   "  if(lsel===\"on\"||lsel===\"off\") entry.laundry=lsel;   // 🧺 BREAK_LAUNDRY\n",
+   "  if(lsel===\"on\"||lsel===\"off\") entry.laundry=lsel;   // 🧺 BREAK_LAUNDRY\n  if(pause===\"trip\"&&typeof tripFormRead===\"function\") tripFormRead(entry);   // TRIPMODE\n"
+  ],
+  [
+   "calSave relay guard",
+   "  if(typeof _rlwAfterCalendar===\"function\") _rlwAfterCalendar((type===\"holiday\"?",
+   "  if(typeof _rlwAfterCalendar===\"function\"&&!(_wasCal&&(_wasCal.pause===\"trip\"||pause===\"trip\")&&_wasCal.start===entry.start&&(_wasCal.end||_wasCal.start)===entry.end)) _rlwAfterCalendar((type===\"holiday\"?"
+  ],
+  [
+   "rtSlotHTML empty",
+   "&&dueIdx.indexOf(i)<0);\n  const doneCount=dueIdx.filter(",
+   "&&dueIdx.indexOf(i)<0);\n  if(!total&&!optIdx.length&&typeof tripAway===\"function\"&&tripAway(day)) return \"\";   // TRIPMODE\n  const doneCount=dueIdx.filter("
+  ],
+  [
+   "mrIndividualHTML empty",
+   "// ✋ shown, optional, paid\n  const doneCount=_dueIdx.filter(",
+   "// ✋ shown, optional, paid\n  if(!_dueIdx.length&&!_am.length&&!_optIdx.length&&typeof tripAway===\"function\"&&tripAway(day)) return \"\";   // TRIPMODE\n  const doneCount=_dueIdx.filter("
+  ],
+  [
+   "rtSlotHTML no rows",
+   "  const steps=rtStepsFor(slot,kid,false,day), label=SL_SLBL[slot];\n  if(!steps.length){\n",
+   "  const steps=rtStepsFor(slot,kid,false,day), label=SL_SLBL[slot];\n  if(!steps.length){\n    if(typeof tripAway===\"function\"&&tripAway(day)) return \"\";   // TRIPMODE\n"
+  ],
+  [
+   "mrIndividualHTML no rows",
+   "_amDn=_am.filter(it=>amDoneBy(it,_amIso)).length;   // SENDAM\n  if(!steps.length){\n",
+   "_amDn=_am.filter(it=>amDoneBy(it,_amIso)).length;   // SENDAM\n  if(!steps.length){\n    if(!_am.length&&typeof tripAway===\"function\"&&tripAway(day)) return \"\";   // TRIPMODE\n"
+  ],
+  [
+   "brkTodayLineHTML",
+   "function brkTodayLineHTML(){\n",
+   "function brkTodayLineHTML(){\n  if(typeof tripLineHTML===\"function\"&&tripLineHTML()) return tripLineHTML();   // TRIPMODE\n"
+  ],
+  [
+   "kcSchoolHTML",
+   "    if(!times.length){\n      let _brk=null;",
+   "    if(!times.length&&typeof tripLineHTML===\"function\"&&tripLineHTML()) h+=tripLineHTML();   // TRIPMODE\n    else if(!times.length){\n      let _brk=null;"
+  ],
+  [
+   "kcChoresHTML easy",
+   "setTimeout(renderAll,30)\">';\n    if(typeof ckHShows",
+   "setTimeout(renderAll,30)\">'+((typeof tripEasyHTML===\"function\")?tripEasyHTML():'');   // TRIPMODE\n    if(typeof ckHShows"
+  ],
+  [
+   "HH_STEP_KEYS",
+   "\"cycStart\",\"since\"];\nfunction _hhPickStep",
+   "\"cycStart\",\"since\",\"trav\"];   // TRIPMODE\nfunction _hhPickStep"
+  ],
+  [
+   "hhLiveRows KEEP",
+   "\"cycStart\",\"since\",\"slot\"];",
+   "\"cycStart\",\"since\",\"slot\",\"trav\"];"
+  ],
+  [
+   "hhAddSave trav",
+   "  if(kind===\"once\") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it\n",
+   "  if(kind===\"once\") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it\n  if(hhAdd.trav===\"only\"&&kid) job.trav=\"only\";   // TRIPMODE\n"
+  ],
+  [
+   "block anchor",
+   "// 🏖 BRKTODAY_END\n",
+   "// 🏖 BRKTODAY_END\n// 🧳 TRIPMODE_START — trip slice 7 (DESIGN_trip_planner_2026-11-30 §3.8–3.9; her words 11/30: \"vacation mode where they can still do\n//   checklists that apply, like brushing their teeth … [chores] would not be counted\"; travel rows \"Yes, still earn\"). Pause \"trip\",\n//   home (else end), easy (0–3, else 2). tripDay: away start…home · home …end · easy after. Away, a row shows only with trav (true ·\n//   \"only\"); off = the off-week path. Trip days are days off for every penalty; nothing due before tripFrom is late, cut or dropped.\nlet _tripM={};\nfunction _tripIso(iso,n){ const d=new Date(iso+\"T12:00:00\"); d.setDate(d.getDate()+n); return _hhIsoLocal(d.getTime()); }\nfunction _tripN(a,b){ return Math.round((Date.parse(b+\"T12:00:00\")-Date.parse(a+\"T12:00:00\"))/864e5); }\nfunction tripList(){ const C=(typeof calendarData!==\"undefined\"&&calendarData)||{}, V=[], ok=function(x){ return /^\\d{4}-\\d{2}-\\d{2}$/.test(x||\"\"); }; let k=\"\";\n  [C.holidays,C.vacations].forEach(function(c){ for(const id in (c||{})){ const v=c[id]; if(v&&v.pause===\"trip\"){ V.push([id,v]); k+=id+\"|\"+v.start+v.date+v.end+v.home+v.easy+v.name; } } });\n  if(_tripM.k===k) return _tripM.o; const o=[];\n  V.forEach(function(x){ const v=x[1], s=calNormDate(v.start||v.date), e0=calNormDate(v.end||v.start||v.date), z=parseInt(v.easy,10); if(!ok(s)) return; const e=ok(e0)&&e0>s?e0:s, l=_tripIso(e,isNaN(z)?2:Math.max(0,Math.min(3,z)));\n    o.push({id:x[0],name:v.name||\"Trip\",s:s,h:ok(v.home)&&v.home>=s&&v.home<=e?v.home:e,e:e,l:l,f:_tripIso(l,1)}); });\n  _tripM={k:k,o:o,d:{}}; return o; }\nfunction tripDay(iso){ if(!iso) return null; const L=tripList(), M=_tripM.d; if(iso in M) return M[iso]; let r=null;\n  L.forEach(function(t){ if(iso<t.s||iso>t.l||(r&&r.mode===\"away\")) return;\n    const m=iso<=t.h?\"away\":iso<=t.e?\"home\":\"easy\", a=m===\"away\"?t.s:_tripIso(m===\"home\"?t.h:t.e,1); r={mode:m,id:t.id,name:t.name,n:_tripN(a,iso)+1,of:_tripN(a,m===\"away\"?t.h:m===\"home\"?t.e:t.l)+1}; });\n  return M[iso]=r; }\nfunction tripFrom(){ const t=_amToday(); let f=\"\"; tripList().forEach(function(x){ if(x.s<=t&&x.f>f) f=x.f; }); return f; }\nfunction tripLate(n){ const f=tripFrom(); return !!f&&_tripIso(_amToday(),-n)<f; }\nfunction tripHdOv(o,iso){ const f=tripFrom(), J=hhJobs(), R=(o.missed&&o.missed.roll)||{}; if(!f) return o; const c=iso<f?iso:f;\n  o.carry=o.carry.filter(function(x){ return !(x.since<f); });\n  Object.keys(J).forEach(function(id){ const m=/^(\\d+)d$/.exec(J[id].cad||\"\"), n=R[id]||(m?+m[1]:J[id].cad===\"2w\"?14:0), l=o.lastDone[id]||J[id].lastDone||o.on; if(n&&_tripIso(l,n)<c) o.lastDone[id]=_tripIso(c,-n); });\n  return o; }\nfunction tripAny(st){ return !!st&&(st.trav===\"only\"||tripList().length>0); }\nfunction tripRowOff(st,iso){ if(!st||!iso||st.trav===true) return false; const d=tripDay(iso), w=!!d&&d.mode===\"away\"; return st.trav===\"only\"?!w:w; }\nfunction tripAway(dn){ const d=tripDay(routineDateISO(dn)); return !!d&&d.mode===\"away\"; }\nfunction tripLineHTML(){ const d=tripDay(_amToday()); return !d||d.mode===\"easy\"?\"\":'<div style=\"padding:22px 14px;text-align:center;font-size:15px;font-weight:700;color:var(--muted)\">'+(d.mode===\"away\"?\"\\u{1F9F3} Day \"+d.n+\" of \"+d.of+\" — \"+esc(d.name):\"Home again — no school today \\u{1F389}\")+'</div>'; }\nfunction tripEasyHTML(){ const d=tripDay(_amToday()); return d&&d.mode===\"easy\"?'<div style=\"padding:0 0 8px;font-size:13px;font-weight:700;color:#15803d\">Easy day — nothing counts against you today</div>':\"\"; }\nfunction tripFormHTML(x){ x=x||{}; const z=x.easy==null?2:+x.easy;\n  return '<div class=\"gcal-form-row\" id=\"cal-trip\"'+(x.pause===\"trip\"?'':' style=\"display:none\"')+'><label>Home on</label><input type=\"date\" id=\"cal-add-home\" value=\"'+esc(x.home||x.end||\"\")+'\"><label>Easy days after</label><select id=\"cal-add-easy\">'+[0,1,2,3].map(function(n){ return '<option'+(n===z?' selected':'')+'>'+n+'</option>'; }).join(\"\")\n    +'</select><button type=\"button\" onclick=\"tripTravGo()\">\\u{1F9F3} What travels?</button></div>'; }\nfunction tripTravGo(){ if(momHere()) haLazyLoad(\"house\").then(function(){ typeof tripTravOpen===\"function\"&&tripTravOpen(); }).catch(Boolean); }   // the sheet's door (house.js)\nfunction tripFormRead(e){ const h=(document.getElementById(\"cal-add-home\")||{}).value||\"\", z=parseInt((document.getElementById(\"cal-add-easy\")||{}).value,10);\n  e.home=/^\\d{4}-\\d{2}-\\d{2}$/.test(h)&&h>=e.start&&h<=e.end?h:e.end; e.easy=isNaN(z)?2:Math.max(0,Math.min(3,z)); }\n// ⇢ house.js: TRIPTRAV\n// TRIPMODE_END\n"
+  ]
+ ]
+}
