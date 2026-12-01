@@ -28,7 +28,7 @@ const A0 = IX.indexOf("// NSLADLVL_START"), A1 = IX.indexOf("// NSLADLVL_END\n")
 ok("one NSLADLVL block, right after NBLADNUM_END", A0 === IX.indexOf("// NBLADNUM_END\n") + "// NBLADNUM_END\n".length && A1 > A0 && IX.indexOf("NSLADLVL_START", A0 + 5) < 0);
 const blk = IX.slice(A0, A1 + "// NSLADLVL_END\n".length);
 ok("the map is one small table: stages 1–8 → prek prek k k g1 g1 g3 g5", /const NSLADLVL_MAP=\{1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"\};/.test(blk));
-ok("dated words: her yes quoted, and the map marked as the hub's default awaiting her confirmation", /"Yes, start them", 2026-12-01/.test(blk) && /THE HUB'S DEFAULT, AWAITING HER CONFIRMATION/.test(blk));
+ok("dated words: her yes quoted, and the map marked as confirmed by her (\"Yes, that map\", 2026-12-01)", /"Yes, start them", 2026-12-01/.test(blk) && /CONFIRMED BY HER 2026-12-01 \("Yes, that map"/.test(blk));
 ok("read-only: no Firebase, no write, no ladder writer in the block", !/db\.ref|\.set\(|\.update\(|\.remove\(|\.transaction\(|nbLadderWrite|HA_LS/.test(blk));
 ok("no kid or family name in the block", !NAMES.test(blk), (blk.match(NAMES) || [])[0]);
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
