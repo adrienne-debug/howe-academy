@@ -56,7 +56,8 @@ function strip(src){ for(let i=HUNKS.length-1;i>=0;i--){ const [o,n]=HUNKS[i]; i
 console.log("1 · the change is where it should be");
 ok("every LISTWK hunk is in index.html exactly once ("+HUNKS.length+")",HUNKS.every(h=>count(SRC,h[1])===1));
 const BASE=strip(SRC);
-ok("stripped: no LISTWK, no listWk / schoolWk left, the file shorter",BASE.indexOf("LISTWK")<0&&BASE.indexOf("listWk(")<0&&BASE.indexOf("schoolWk(")<0&&BASE.length<SRC.length);
+{ const BNB=BASE.replace(/\/\/ 📅 BWBACK_START[\s\S]*?\/\/ 📅 BWBACK_END/,"");   // slice 4's block (BWBACK) asks schoolWk() too — guarded by typeof lwGap
+  ok("stripped: no LISTWK, no listWk / schoolWk left (outside slice 4's BWBACK block), the file shorter",BNB.indexOf("LISTWK")<0&&BNB.indexOf("listWk(")<0&&BNB.indexOf("schoolWk(")<0&&BASE.length<SRC.length); }
 ok("activeWk() — the list code's week — asks listWk(); listWk(w) is w unless the board's week is not this week",
   count(SRC,"function activeWk(){ const w=weekData.week||WK; return (typeof listWk===\"function\")?listWk(w):w; }")===1&&count(SRC,"function listWk(w){ if(w===undefined) w=schoolWk(); const g=lwGap(); return g||w; }")===1&&count(SRC,"function schoolWk(){ return weekData.week||WK; }")===1);
 ok("ONE question: lwGap() asks boardWeekIsThisWeek() and nothing else decides",/function lwGap\(\)\{\n  try\{\n    if\(typeof boardWeekIsThisWeek!=="function"\|\|boardWeekIsThisWeek\(\)\) return null;/.test(SRC));
@@ -142,7 +143,8 @@ async function gapDay(W,iso,opt){
   }
   ok(lbl+": both devices' list week is "+tok+" (the board stays "+W.wk()+")",b0.wk===tok&&a0.wk===tok&&b0.gapTok===tok&&W.wk()!==tok,[b0.wk,a0.wk,W.wk()]);
   ok(lbl+": the lists start un-ticked, \"earned today\" 0, the ⭐ total 0, both devices",["kid_a","kid_b"].every(k=>[b0,a0].every(P=>!P[k].m0&&!P[k].morning&&!P[k].aft&&!P[k].ch&&P[k].earned===0&&P[k].total===0)),b0);
-  ok(lbl+": _prevWkKey() meets the gap week without crashing — it returns null (no earlier list week is looked up: slice 4); the 🔥 streak still counts ("+b0.streak+")",b0.prev===null&&typeof b0.streak==="number",[b0.prev,b0.streak]);
+  { const pm=monOf(addDays(iso,-7)), exp=(opt.seen&&opt.seen.has("gap"+pm))?"gap"+pm:W.wk();   // slice 4 (BWBACK): the calendar week before — a gap week seen earlier, else the board's week
+    ok(lbl+": _prevWkKey() is the list week before this one — "+exp+" (slice 4); the 🔥 streak still counts ("+b0.streak+")",b0.prev===exp&&typeof b0.streak==="number",[b0.prev,exp,b0.streak]); }
   ok(lbl+": the list week's dates are its own (Monday "+b0.pureMon+"); a calendar day off has none, as in a built week's own dates",b0.pureMon.replace(/-/g,"")===monOf(iso)&&b0.monIso===((b0.monOff&&b0.today!=="monday")?null:b0.pureMon)&&b0.friIso===((b0.friOff&&b0.today!=="friday")?null:addDays(b0.pureMon,4)),b0);   // (today always reads its own date)
   const bank0=Object.keys(W.db.get("bank/kid_a/adjustments")||{}).length;
   const pay=+W.B.run('day=_todayDay; rtDailyPay("morning","kid_a",0,morningStepsFor("kid_a")[0])');   // what the row pays today (a daily's pay steps down after missed days — the list week's own days)
@@ -182,7 +184,7 @@ async function gapDay(W,iso,opt){
     const lastWk=W.wk(); const snap=JSON.stringify(W.db.get(lastWk)); const snapLog=JSON.stringify(W.db.get("routineLog/kid_a/"+lastWk));
     const snapBank=JSON.stringify(Object.values(W.db.get("bank/kid_a/adjustments")||{}).filter(a=>a.wk===lastWk));
     const m0=W.db.log.length, toks=new Set();
-    for(const iso of D.days){ let r=hm(iso,0,0)+30000; if(W.clock.now<r) await W.roll(iso); await gapDay(W,iso,{lbl:D.k,paused:(D.paused||[]).indexOf(iso)>=0}); toks.add("gap"+monOf(iso)); }
+    for(const iso of D.days){ let r=hm(iso,0,0)+30000; if(W.clock.now<r) await W.roll(iso); await gapDay(W,iso,{lbl:D.k,paused:(D.paused||[]).indexOf(iso)>=0,seen:toks}); toks.add("gap"+monOf(iso)); }
     const all=logSince(W,m0), weekW=all.filter(x=>WEEKW.test(x));
     ok(D.k+": across the gap days ("+D.days.length+") NOTHING was written under any week* path ("+all.length+" writes in all)",weekW.length===0,weekW.slice(0,6));
     ok(D.k+": last school week ("+lastWk+") is exactly as it was — its node, its click-off log, its wages",JSON.stringify(W.db.get(lastWk))===snap&&JSON.stringify(W.db.get("routineLog/kid_a/"+lastWk))===snapLog&&JSON.stringify(Object.values(W.db.get("bank/kid_a/adjustments")||{}).filter(a=>a.wk===lastWk))===snapBank);
@@ -194,8 +196,8 @@ async function gapDay(W,iso,opt){
   console.log("  — the Dec 20 → Jan 2 two-week break across the year turn");
   { const W=await world({name:"year",shift:35,cal:HOL("2026-12-21","2027-01-01"),plan:d=>gap(d,2,2,true)});
     await playWeek(W,"2026-12-14");
-    const snap=JSON.stringify(W.db.get("week1")), m0=W.db.log.length;
-    for(const iso of ["2026-12-20","2026-12-23","2026-12-27","2026-12-31","2027-01-01","2027-01-02"]){ await W.roll(iso); await gapDay(W,iso,{lbl:"year"}); }
+    const snap=JSON.stringify(W.db.get("week1")), m0=W.db.log.length, ys=new Set();
+    for(const iso of ["2026-12-20","2026-12-23","2026-12-27","2026-12-31","2027-01-01","2027-01-02"]){ await W.roll(iso); await gapDay(W,iso,{lbl:"year",seen:ys}); ys.add("gap"+monOf(iso)); }
     ok("year turn: Dec 31 and Jan 1 are one list week (gap20261228, Monday 2026-12-28); the holiday's other days read no date, as in a built week (today, Fri Jan 1, its own)",(await (async()=>{ W.clock.now=hm("2027-01-01",10,0); const p=lp(W.B); return p.wk==="gap20261228"&&p.pureMon==="2026-12-28"&&p.monIso===null&&p.friIso==="2027-01-01"; })()));
     ok("year turn: nothing under week*, week 1 untouched",!logSince(W,m0).some(x=>WEEKW.test(x))&&JSON.stringify(W.db.get("week1"))===snap);
     await W.roll("2027-01-03"); await W.at("2027-01-04",9,0);
