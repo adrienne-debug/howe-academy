@@ -19,20 +19,25 @@
 //   writes trav:true on that kid's guessed-travels rows, one multi-path update of those paths only. ＋ Trip-only row goes through the
 //   app's one add-a-row path (hhAddSave: one new household/jobs/<id> record) with trav "only". Every write: db && !_dryRun() (_hhWrite).
 //   A family on the old lists (Take over off) sees the rows and is told the switch needs the household table.
+//   Mom and Dad too (her answer 2026-11-30 "yes if those todo list apply to the trip like brush teeth", slice 7b): their own rows in the
+//   table (who mom|dad, as hhDerivePerson lists them), Travels / Home only — no Trip only, because a grown-up's own list (mcDueToday /
+//   ddDueToday) never reads trav, so a trip-only row would show at home too. Their travelling rows show on their trip screen (tripface.js).
 let tripTravKid="";
+function _ttAd(k){ return k==="mom"||k==="dad"; }
+function _ttK(){ return ((typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER).concat(["mom","dad"]); }
 function _ttOk(){ return typeof momHere!=="function"||momHere(); }
-function _ttRows(kid){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return _hhIsKidJob(j)&&j.who===kid&&j.status!=="retired"&&!j.hold&&SL_SLOTS.indexOf(j.slot)>=0; })
+function _ttRows(kid){ const J=hhJobs(), A=_ttAd(kid); return Object.keys(J).filter(function(id){ const j=J[id]; return (A?j.who===kid&&hhLevelOut(j):_hhIsKidJob(j)&&j.who===kid&&SL_SLOTS.indexOf(j.slot)>=0)&&j.status!=="retired"&&!j.hold; })
   .sort(function(a,b){ const x=J[a], y=J[b]; return (SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
 // what the row is now: "both" (trav true) · "only" · "home"; and, with no trav saved, what the guess would be
 function _ttNow(j){ return j.trav===true?"both":j.trav==="only"?"only":"home"; }
 function _ttGuess(j){ return j.area==="health"?"both":"home"; }
-function tripTravOpen(kid){ if(!_ttOk()) return; const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER; tripTravKid=K.indexOf(kid)>=0?kid:(K.indexOf(tripTravKid)>=0?tripTravKid:K[0]); tripTravRender(); }
+function tripTravOpen(kid){ if(!_ttOk()) return; const K=_ttK(); tripTravKid=K.indexOf(kid)>=0?kid:(K.indexOf(tripTravKid)>=0?tripTravKid:K[0]); tripTravRender(); }
 function tripTravClose(){ tripTravKid=""; const o=document.getElementById("trip-trav-ov"); if(o) o.remove(); }
 function tripTravRender(){
   if(!tripTravKid||!_ttOk()) return; let o=document.getElementById("trip-trav-ov");
   if(!o){ o=document.createElement("div"); o.id="trip-trav-ov"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto"; o.onclick=function(e){ if(e.target===o) tripTravClose(); }; document.body.appendChild(o); }
-  const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER, J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
-  const nm=function(k){ return (typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
+  const K=_ttK(), A=_ttAd(tripTravKid), J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
+  const nm=function(k){ return _ttAd(k)?hhWhoName(k):(typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
   const btn=function(id,v,lbl,cur,g){ const sel=cur===v, gs=!sel&&g===v; return '<button onclick="tripTravSet(\''+id+'\',\''+v+'\')" style="padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;'
     +(sel?'background:#2B7A78;color:#fff;border:1.5px solid #2B7A78':gs?'background:#fff;color:#2B7A78;border:1.5px dashed #2B7A78':'background:#fff;color:#374151;border:1.5px solid #d1d5db')+'">'+lbl+(gs?' · guess':'')+'</button>'; };
   let h='<div style="background:var(--bg,#fff);border-radius:16px;max-width:560px;width:100%;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'
@@ -41,20 +46,21 @@ function tripTravRender(){
     +'<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">Away, a list shows only the rows that travel. A dashed button is the app’s guess — nothing is saved until you tap.</div>';
   if(!on) h+='<div style="padding:10px 4px;font-weight:700">This switch works on the Household table. Turn on “Take over” on the Household page first.</div>';
   else if(!ids.length) h+='<div style="padding:10px 4px;color:var(--muted,#6b7280)">No rows on '+esc(nm(tripTravKid))+'’s lists.</div>';
-  let slot="", guessed=0;
+  if(on&&A) h+='<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">A row that travels shows on the trip screen. Something just for the trip? Add it as a to-do.</div>';
+  let slot=null, guessed=0;
   ids.forEach(function(id){ const j=J[id], cur=_ttNow(j), g=(j.trav===undefined||j.trav===null)?_ttGuess(j):""; if(g==="both") guessed++;
-    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:#2B7A78;padding:8px 4px 2px">'+esc(SL_SLBL[slot]||slot)+'</div>'; }
+    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:#2B7A78;padding:8px 4px 2px">'+esc(A?((MC_SLOTS[slot]||{}).nm||"Ongoing"):(SL_SLBL[slot]||slot))+'</div>'; }
     h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 4px;border-top:1px solid #f1f5f9"><div style="flex:1;min-width:140px;font-weight:600">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div>'
-      +btn(id,"both","Travels",g?"":cur,g)+btn(id,"home","Home only",g?"":cur,g)+btn(id,"only","Trip only",cur,"")+'</div>'; });
+      +btn(id,"both","Travels",g?"":cur,g)+btn(id,"home","Home only",g?"":cur,g)+(A?'':btn(id,"only","Trip only",cur,""))+'</div>'; });
   if(on&&guessed) h+='<div style="padding:8px 4px"><button onclick="tripTravKeep()" style="padding:8px 12px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">✓ Keep the guesses ('+guessed+' travel)</button></div>';
-  if(on) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 4px 4px;border-top:1px solid #e5e7eb"><input id="trip-trav-new" placeholder="New trip-only row, e.g. Sunscreen" style="flex:1;min-width:160px;padding:7px 9px;border-radius:8px;border:1.5px solid #d1d5db;font-family:inherit">'
+  if(on&&!A) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 4px 4px;border-top:1px solid #e5e7eb"><input id="trip-trav-new" placeholder="New trip-only row, e.g. Sunscreen" style="flex:1;min-width:160px;padding:7px 9px;border-radius:8px;border:1.5px solid #d1d5db;font-family:inherit">'
     +'<select id="trip-trav-slot" style="padding:7px;border-radius:8px;border:1.5px solid #d1d5db">'+SL_SLOTS.map(function(s){ return '<option value="'+s+'">'+esc(SL_SLBL[s]||s)+'</option>'; }).join("")+'</select>'
     +'<button onclick="tripTravAdd()" style="padding:7px 10px;border-radius:8px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">＋ Trip-only row</button></div>';
   o.innerHTML=h+'</div>';
 }
 // One tap = one row: household/jobs/<id>/trav. v: "both" → true · "only" → "only" · "home" → removed (missing = home only).
 function tripTravSet(id,v){
-  if(!_ttOk()) return false; const j=hhJobs()[id]; if(!j||!_hhIsKidJob(j)||["both","only","home"].indexOf(v)<0) return false;
+  if(!_ttOk()) return false; const j=hhJobs()[id]; if(!j||!(_hhIsKidJob(j)||(_ttAd(j.who)&&v!=="only"))||["both","only","home"].indexOf(v)<0) return false;
   const val=v==="both"?true:v==="only"?"only":null; if(val===null) delete j.trav; else j.trav=val;
   householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/trav").set(val);
   tripTravRender(); return true;
@@ -68,7 +74,7 @@ function tripTravKeep(){
 }
 // ＋ Trip-only row: the Household tab's own add (hhAddSave) with trav "only" for this kid, a daily on the picked list, 0 ⭐.
 function tripTravAdd(label,slot){
-  if(!_ttOk()||!tripTravKid||typeof hhAddSave!=="function") return null;
+  if(!_ttOk()||!tripTravKid||_ttAd(tripTravKid)||typeof hhAddSave!=="function") return null;
   const el=document.getElementById("trip-trav-new"), se=document.getElementById("trip-trav-slot");
   label=String(label!=null?label:(el&&el.value)||"").trim(); slot=slot||(se&&se.value)||"morning"; if(!label||SL_SLOTS.indexOf(slot)<0) return null;
   const keep=Object.assign({},hhAdd); let id=null;
@@ -1981,7 +1987,7 @@ function lgHTML(){
     +'<span style="display:inline-flex;gap:5px">'+chip(!lgWeek&&lgOff===0,'Today',"lgGo('',0,0)")+chip(!lgWeek&&lgOff===-1,'Yesterday',"lgGo('',-1,0)")+chip(lgWeek,'This week',"lgGo('',"+(lgWeek?lgOff:0)+",1)")+'</span></div>';
   if(lgHelloOpen()) h+='<div style="position:relative;margin:8px 0 4px;padding:10px 34px 10px 12px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;font-size:12.5px;line-height:1.5;color:#44403c">'
     +'<button onclick="lgHelloClose()" title="Close for good" style="position:absolute;top:6px;right:6px;border:none;background:none;font-size:14px;cursor:pointer;color:#78716c">✕</button>'
-    +'<b>📒 This is everything on '+esc(cap(kid))+'\'s lists '+(lgWeek?'this week':lgOff===0?'today':'that day')+'.</b><br>✅ done · ○ not done yet · ⏳ still on the list from an earlier day (it pays a little less each day) · ✖ gone from the list (not done in time).<br>'
+    +'<b>📒 This is everything on '+esc(cap(kid))+'\'s lists '+(lgWeek?'this week':lgOff===0?'today':'that day')+'.</b><br>✅ done · ○ not done yet · ⏳ still on the list from an earlier day'+((typeof starsOff==="function"&&starsOff())?'':' (it pays a little less each day)')/* STARSOFF: her yes 2026-12-01 — not true while the star rules are off */+' · ✖ gone from the list (not done in time).<br>'
     +'The line on top adds up the stars.'+((typeof hcGoMom==="function"&&hcGoMom())?' To change how a chore works, tap its name.':'')+(typeof lgRulesHello==="function"?lgRulesHello():'')+'</div>';
   h+=lgWeek?lgWeekHTML(kid):lgDayHTML(kid,lgOff);
   if(typeof lgDadTip==="function") h+=lgDadTip();   // DADGATE: a locked Dad's one line
@@ -2150,26 +2156,26 @@ function lgRWrite(rel,v){
 function lgRKid(kid){ return SL_KIDS.indexOf(kid)>=0; }
 function lgRuleFall(kid){ if(!lgRulesOk()||!lgRKid(kid)) return false; return lgRWrite("fall/"+kid,lgRBy(lgRFallOn(kid)?{on:false}:{from:lgRToday()})); }
 function lgRuleTake(kid){ if(!lgRulesOk()||!lgRKid(kid)) return false; return lgRWrite("take/"+kid,lgRTakeOn(kid)?false:lgRBy({from:lgRToday()})); }   // LEDGERDROP (C3): On again starts clean — a turn due before today costs nothing (an object, so Dad's carries by:"dad")
-function lgRulePause(){ if(!lgRulesOk()) return false; return lgRWrite("pause",lgRBy(lgRPaused()?{from:lgRToday()}:{on:true})); }
+function lgRulePause(){ if(!lgRulesOk()) return false; if((typeof starsOff==="function"&&starsOff())){ const t=lgRToday(); return lgRWrite("pause",lgRBy({from:t})); }   /* STARSOFF: "turn them on" = the resume */ return lgRWrite("pause",lgRBy(lgRPaused()?{from:lgRToday()}:{on:true})); }
 function lgRulesToggle(){ if(!lgRulesOk()) return; lgRulesOpen=!lgRulesOpen; lgDraw(); }
 // ── drawing ──
 function lgRSw(on,js,lab){ return '<button onclick="'+js+'" role="switch" aria-checked="'+on+'" aria-label="'+esc(lab)+'" style="display:inline-flex;align-items:center;gap:6px;border:none;background:none;padding:2px 0;cursor:pointer;font-size:12px;font-weight:800;color:'+(on?'#166534':'#6b7280')+'">'
   +'<span style="width:34px;height:20px;border-radius:10px;background:'+(on?'#16a34a':'#cbd5e1')+';position:relative;flex-shrink:0"><span style="position:absolute;top:2px;left:'+(on?16:2)+'px;width:16px;height:16px;border-radius:50%;background:#fff"></span></span>'+(on?'On':'Off')+'</button>'; }
 function lgRLine(t,where,js){ const m=lgRulesMom(); return '<div'+(m?' onclick="'+js+'" style="cursor:pointer;padding:4px 0"':' style="padding:4px 0"')+'><b>'+esc(t)+(m?' ›':'')+'</b><span style="display:block;color:#6b7280;font-size:11px">'+esc(where)+'</span></div>'; }
 function lgRulesHTML(){
-  const P=lgRPaused(), pen=(typeof spPenalty==="function")?spPenalty():{on:false}, cv=((typeof ROSTER!=="undefined"&&ROSTER)||SL_KIDS).filter(function(k){ return typeof choreVerifyOn==="function"&&choreVerifyOn(k); }).map(lgName);
+  const P=lgRPaused(), O=(typeof starsOff==="function"&&starsOff()), pen=(typeof spPenalty==="function")?spPenalty():{on:false}, cv=((typeof ROSTER!=="undefined"&&ROSTER)||SL_KIDS).filter(function(k){ return typeof choreVerifyOn==="function"&&choreVerifyOn(k); }).map(lgName);
   const sub='color:#6b7280;font-size:11.5px', sep='border-top:1px solid #e2e8f0;padding:7px 0';
   let h='<div id="lg-rules" style="margin:0 0 10px;padding:10px 12px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;font-size:12.5px;color:#1f2937">'
     +'<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px;flex:1">⚙ Star rules</b><button onclick="lgRulesToggle()" style="border:1.5px solid var(--border);background:#fff;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer">Done</button></div>'
     +'<div style="'+sub+';margin:2px 0 8px">A change counts from now on. Stars already paid or taken stay as they are.</div>'
-    +'<div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;'+sep+'"><span style="flex:1 1 200px"><b>⏸ Pause for everyone</b><span style="display:block;'+sub+'">On: no stars fall and none are taken, for every kid.</span></span>'+lgRSw(P,"lgRulePause()","Pause for everyone")+'</div>'
+    +'<div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;'+sep+'"><span style="flex:1 1 200px">'+(O?'<b>⭐ Star rules are off for your family</b><span style="display:block;'+sub+'">Turn them on: from today, late chores pay a little less and missed ones can cost stars.</span>':'<b>⏸ Pause for everyone</b><span style="display:block;'+sub+'">On: no stars fall and none are taken, for every kid.</span>')+'</span>'+lgRSw(P,"lgRulePause()",O?"Star rules":"Pause for everyone")+'</div>'   /* STARSOFF */
     +'<div style="'+sep+(P?';opacity:.55':'')+'">';
   SL_KIDS.forEach(function(k){ h+='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px 0"><b style="flex:0 0 72px;color:'+(SL_KCOL[k]||'#111827')+'">'+esc(lgName(k))+'</b>'
-    +'<span style="display:inline-flex;align-items:center;gap:6px">Stars fall when late '+lgRSw(lgRFallOn(k),"lgRuleFall('"+k+"')","Stars fall when late for "+lgName(k))+'</span>'
+    +'<span style="display:inline-flex;align-items:center;gap:6px'+(O?';opacity:.55':'')+'">Stars fall when late '+lgRSw(lgRFallOn(k),"lgRuleFall('"+k+"')","Stars fall when late for "+lgName(k))+'</span>'
     +'<span style="display:inline-flex;align-items:center;gap:6px">Take stars away '+lgRSw(lgRTakeOn(k),"lgRuleTake('"+k+"')","Take stars away for "+lgName(k))+'</span></div>'; });
   if(P) h+='<div style="font-size:11.5px;font-weight:700;color:#92400e;padding-top:2px">Paused: these count again when you turn ⏸ off.</div>';
   h+='<div style="'+sub+';margin-top:4px"><b>Stars fall when late:</b> a chore done after its day pays a little less each day. Off: it pays its full stars.<br>'
-    +'<b>Take stars away:</b> the 🔎 Spot check\'s extra stars, the Click-off Log\'s ⚠️, 🧾 Today\'s check-offs\' −100 and ↩ Send back\'s 🚩 Wasn\'t done. Off: they take nothing from that kid.</div></div>'+(typeof lgZeroSet==="function"?lgZeroSet(sep,sub):'')
+    +'<b>Take stars away:</b> the 🔎 Spot check\'s extra stars, the Click-off Log\'s ⚠️, 🧾 Today\'s check-offs\' −100 and ↩ Send back\'s 🚩 Wasn\'t done. Off: they take nothing from that kid.</div></div>'+(O?'<div style="opacity:.55">':'')+(typeof lgZeroSet==="function"?lgZeroSet(sep,sub):'')+(O?'</div>':'')
     +'<div style="'+sep+'">'+lgRLine("Penalty: "+(pen.on?pen.pts+" ⭐":"off"),"Changed on the 🔎 Spot check card's ⚙ (its ✗ Not done). The Click-off Log's ⚠️, 🧾 and ↩ Send back's 🚩 Wasn't done use it too.","lgRulesGoSpot()")
     +lgRLine("Mom checks before pay: "+(cv.length?"on for "+cv.join(", "):"off"),"Changed in Chores & Stars ▸ Points.","lgRulesGoPoints()")+'</div>';
   return h+'</div>'; }
