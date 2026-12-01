@@ -27,7 +27,11 @@
 //   trips/pack/<tid>/<me>/<id>/back   true | null   🏠 Pack to go home (from the trip's last two days on, the same rule as trippack.js)
 //   trips/pack/<tid>/<me>/<id>        a NEW row of their own {t, emoji, n, bag, st:"have", own:true} (bands middle/upper only),
 //                                     or null = take off a row THEY added, while it is not on the bed yet
-//   trips/jobs/<tid>/<id>/done        today | null — only a job whose who is this kid. ⭐ is SHOWN, never paid here (no bankDirect).
+//   trips/jobs/<tid>/<id>/done        today | null — only a job whose who is this kid.
+//   trips/jobs/<tid>/<id>/bid         ⭐ TRIPSTARS (her yes 2026-11-30): ONLY in the same update as that job's own done — a new entry on
+//                                     the tick of a job that holds none, null on the un-tick. The pay rule and the bank call are
+//                                     tripjobs.js's tripJobPay / tripJobBank (one rule for both doors); this file loads tripjobs.js for
+//                                     them — code only, it reads nothing — and a job tap waits until it is here.
 //
 // SLOTS (TPC_SLOTS, slice 10): other files' kid views, each {id, file, fn, stop?} — #tpc-<id> under the page, lazy-loaded the same way
 // (the file is asked for once, cache-busted on the live site; then fn(el, ctx) with this kid's ctx). A file that isn't there, or a
@@ -202,7 +206,11 @@ function okUp(up){
     }
     if(p.indexOf(jb)===0){
       const a=p.slice(jb.length).split("/"),j=(tcJobs||{})[a[0]];
-      return a.length===2&&a[1]==="done"&&okId(a[0])&&!!j&&j.who===c.me&&(v===null||v===today());
+      if(a.length!==2||!okId(a[0])||!j||j.who!==c.me)return false;
+      if(a[1]==="done")return v===null||v===today();
+      if(a[1]==="bid"){const dn=up[jb+a[0]+"/done"];   // ⭐ only together with its own done: a new entry on the tick (never a 2nd), null on the un-tick
+        return dn===today()?(!j.done&&!j.bid&&typeof v==="string"&&v.length>0&&v.length<60):(dn===null&&v===null);}
+      return false;
     }
     return false;
   });
@@ -282,9 +290,9 @@ function packHTML(){
 }
 function jobsHTML(){
   if(!tcJobsOk)return "";
-  const L=myJobs(),t=today();if(!L.length)return "";
+  const L=myJobs(),t=today();if(!L.length)return "";if(!rule())loadRule(null);
   const now=L.filter(x=>!x.j.done&&x.on<=t),soon=L.filter(x=>!x.j.done&&x.on>t),done=L.filter(x=>x.j.done);
-  const one=x=>{const j=x.j,I=jq(x.id),st=Math.floor(+j.stars)>0?'<span class="tpc-star">⭐ '+Math.floor(+j.stars)+"</span>":"";
+  const one=x=>{const j=x.j,I=jq(x.id),sx=rule()&&typeof window.tripJobStarText==="function"?window.tripJobStarText(j):"",st=sx?'<span class="tpc-star">'+esc(sx)+"</span>":"";
     return '<div class="tpc-row'+(j.done?" done":"")+'"><span class="tpc-em">🧹</span><span class="tpc-t">'+esc(j.t)+st+"<small>"+esc(dayWords(x.on))+'</small></span><button class="tpc-go'+(j.done?" on":"")+'" onclick="tpcJob(\''+I+'\')">'+(j.done?"✓ Done":"☐ Done")+"</button></div>";};
   let h='<div class="tpc-sec"><div class="tpc-h">🧹 My jobs</div>';
   if(now.length)h+=now.map(one).join("");else h+='<div class="tpc-prog">Nothing to do today.</div>';
@@ -393,8 +401,23 @@ function tpcSay(id){
   try{mastSpeak(words(r)+". "+tail);}catch(e){}
 }
 function tpcJob(id){
-  const j=(tcJobs||{})[id];if(!tcCtx||!j)return;const up={};up["trips/jobs/"+tcCtx.tid+"/"+id+"/done"]=j.done?null:today();
-  if(put(up)&&!j.done)toast("🧹 Nice work!");paint();
+  const j=(tcJobs||{})[id];if(!tcCtx||!j)return;
+  if(!rule()){loadRule(id);return;}   // ⭐ the pay rule isn't here yet — this tap runs once it is
+  const on=!j.done,P="trips/jobs/"+tcCtx.tid+"/"+id+"/",up={};up[P+"done"]=on?today():null;
+  const d=window.tripJobPay(j,(tcCtx.people||[]).filter(p=>p&&p.kind==="kid").map(p=>p.id),on);let n=0;
+  if(d&&!dry()){const t=Object.assign({},up);t[P+"bid"]=d.pay?"check":null;if(!okUp(t))return;   // checked FIRST, paid only if the write is allowed
+    const f=window.tripJobBank(d);if("bid" in f){up[P+"bid"]=f.bid;if(f.bid)n=d.pay;}}
+  if(put(up)&&on)toast(n?"⭐ +"+n+" — nice work!":"🧹 Nice work!");paint();
+}
+// ⭐ TRIPSTARS: tripjobs.js holds the one pay rule. Loaded once (code only), the first time this kid's jobs show or a job is tapped.
+let tcRule=0,tcRuleTap=null,tcRuleAt=0;   // 1 = loading · when it last failed (a quiet re-try waits a minute; a tap tries now)
+function rule(){return typeof window.tripJobPay==="function"&&typeof window.tripJobBank==="function";}
+function loadRule(id){
+  if(id)tcRuleTap=id;if(rule()||tcRule||(!id&&Date.now()-tcRuleAt<6e4))return;tcRule=1;
+  try{const s=document.createElement("script");s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?("tripjobs.js?v="+Date.now()):"tripjobs.js";
+    s.onload=()=>{tcRule=0;const w=tcRuleTap;tcRuleTap=null;if(!tcCtx||!rule())return;if(w)tpcJob(w);else paint();};
+    s.onerror=()=>{tcRule=0;tcRuleAt=Date.now();const w=tcRuleTap;tcRuleTap=null;if(w)toast("Couldn’t do that just now — check the internet and try again.");};
+    document.head.appendChild(s);}catch(e){tcRule=0;tcRuleTap=null;}
 }
 function tpcBack(){   // ← Back to the Corner: index.html's tkClose() clears the open page and calls tripKidStop()
   try{if(typeof tkClose==="function")tkClose();else stop();}catch(e){stop();}

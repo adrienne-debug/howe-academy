@@ -38,6 +38,8 @@ const SPLITS = {
   "house.js": { name: "house", sentinel: "hpPeople", locals: [] },
   // 🧮 numcheck.js — the printable five-minute number check (slice 1 of PLAN_number_sense_2026-11-25): new code, born lazy (NUMCHECKBTN is its door)
   "numcheck.js": { name: "numcheck", sentinel: "numCheckHtml", locals: [] },
+  // ⚙ bookset.js — About this book, Mom's ⚙ Set up on a Workbooks row (step 1 of PLAN_linked_book_builder_2026-11-30): new code, born lazy (BOOKSETBTN is its door)
+  "bookset.js": { name: "bookset", sentinel: "bksOpen", locals: [] },
 };
 const rawL = raw.split("\n"), cmL = P.scanJs(raw).cm.split("\n");
 const mainA = rawL.lastIndexOf("<script>"), mainB = rawL.lastIndexOf("</script>");
