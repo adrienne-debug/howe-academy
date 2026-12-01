@@ -1065,6 +1065,69 @@
   }
   // JU_NUMBERS_AHEAD_END
 
+  // NB_NUMSTAGE_START — 🧮 the Pre-K notebook's numbers follow the kid's STAGE on the Math Fluency Path (one source, step 3 of
+  // PLAN_number_sense_2026-11-25.md §6a "One source inside an area" and §6d d). Her "Yes, start them", 2026-12-01, to: "the
+  // notebook's number pages take their numbers from the kid's stage on the Math Fluency Path." The plan's words: "the Pre-K
+  // notebook's separate number place becomes the stage, plus at most one decade of preview."
+  // ctx.numStage comes from the app (index.html NB_NUMSTAGE_WIRE, which asks the one-source lookups there — the unit's kid row is
+  // the level's one home) = {stage, label, numerals: the numerals the stage holds (its own and earlier stages'), from: the first
+  // numeral of the latest stage that has numerals}. No ctx.numStage (a kid not on the path, a family without the unit, every
+  // school-age notebook) = nothing below runs and the notebook is byte for byte what it was.
+  // For a kid on the path:
+  //  • reach = the highest numeral the stage holds, or the highest Numbers card the kid has in the drills (not parked) when
+  //    that is further on — the Numbers 21–100 pack beside the stage, or a card Mom added, still counts.
+  //  • The Number of the Day never runs past reach + NUMSTAGE_AHEAD (one ten of preview). Past that it goes round again from
+  //    the drill front (front … cap … front), carrying on, never rewinding. Reach + 10 at 100 or more = no cap, as before
+  //    (past 100 the old review rotation).
+  //  • No Numbers card in the drills (a kid started on a later stage): the week counts from the stage's `from` (stage 1 → 1,
+  //    later stages → 11) instead of the old 1-2-3 (or 11–20) default.
+  //  • On top, unchanged: 🔗 Follow the drills (fdPlanNumbers takes the lower cap: bypass, slow down, within ten of the drill
+  //    front), the 21–100 pack's front from 21 and its tens, 🔁 practice-again cards, and Mom's day-by-day picks (they win).
+  var NUMSTAGE_AHEAD = 10;
+  function numStageCur(cur, ctx) {
+    var S = ctx && ctx.numStage;
+    var nums = (cur && S && Array.isArray(S.numerals)) ? S.numerals.map(function (v) { return parseInt(v, 10); }).filter(function (v) { return v >= 1 && v <= 100; }) : [];
+    if (!nums.length) return cur;
+    var reach = Math.max.apply(null, nums);
+    (ctx.masteryItems || []).forEach(function (it) {
+      if (!it || String(it.subject || "").trim().toLowerCase() !== "numbers" || it.status === "parked") return;
+      var v = parseInt(String(it.prompt || ""), 10); if (v >= 1 && v <= 100 && v > reach) reach = v;
+    });
+    if (reach + NUMSTAGE_AHEAD >= 100) return cur;   // the stage reaches 90+: nothing to hold back
+    var out = Object.assign({}, cur, { numbersStageCap: reach + NUMSTAGE_AHEAD, numbersStage: S.stage });
+    if (out.numbersFront == null) {   // no Numbers card in the drills: the stage gives the numbers
+      var from = parseInt(S.from, 10);
+      Object.assign(out, { numbersFront: (from >= 1 && from <= reach) ? from : Math.min.apply(null, nums) });
+    }
+    return out;
+  }
+  // Where this week starts (juNumberStart's answer, s; cursor = the saved place). Past the cap: a place that was inside the
+  // stage last time goes round from the front and carries on (28 29 30 21 22 → 23 …); a place left from before the stage
+  // (an old run out at 47) starts again at the front, as 🔗 Follow the drills does.
+  function numStageStart(cur, s, cursor) {
+    var hi = cur && cur.numbersStageCap, lo = cur && cur.numbersFront;
+    if (hi == null || lo == null || s == null || !(lo >= 1) || lo > hi || s <= hi) return s;
+    var was = cursor ? parseInt(cursor.from, 10) : NaN;
+    return (was >= 1 && was <= hi) ? lo + ((s - lo) % (hi - lo + 1)) : lo;
+  }
+  // The week's list (juNumbersWeek with the cap): dayCount numbers from start, round from the front past the cap, then the
+  // 🔁 practice-again cards and Mom's picks, as juNumbersWeek adds them. No cap = juNumbersWeek itself.
+  function numStageWeek(cur, start, dayCount, overrides) {
+    var hi = cur && cur.numbersStageCap, lo = cur && cur.numbersFront;
+    if (hi == null || lo == null || !(lo >= 1) || lo > hi || start == null || !(start >= 1) || start > hi) return juNumbersWeek(cur, start, dayCount, overrides);
+    var list = [], v = start;
+    for (var k = 0; list.length < Math.max(1, dayCount || 5) && k < 200; k++) {
+      if (v > hi) v = lo;
+      if (list.indexOf(String(v)) >= 0) break;
+      list.push(String(v)); v++;
+    }
+    Object.keys((cur.flag && cur.flag.numbers) || {}).forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); });   // missed ones, for 🔁 review
+    var ovN = (overrides && overrides.numbers) || {};
+    Object.keys(ovN).forEach(function (d) { var p = ovN[d]; if (p != null && p !== "" && list.indexOf(String(p)) < 0) list.push(String(p)); });   // JU_NUMPICK: Mom's pick joins the list
+    return Object.assign({}, cur, { numbers: list, numbersFromFront: true });
+  }
+  // NB_NUMSTAGE_END
+
   // Resolve the week's per-day focus for each subject, folding review of struggled-with
   // items (cur.flag) ahead of new material. Returns subject -> array(dayCount) of
   // { idx, review } where idx points into cur[subject]. Up to JU_REVIEW_CAP review slots
@@ -1345,6 +1408,7 @@
     var front = o.cur && o.cur.numbersFront;
     if (front == null || !o.sum || !(front >= 1) || front > 100) return null;
     var cap = Math.min(100, Math.max(front, o.cur.numbersTens || 0) + FD_AHEAD);   // JU_NUMBERS_PACK 2026-11-30 ("Yes, from 21"): within ten of the front or of the tens the drill has started; no tens above 20 → front + FD_AHEAD, as before
+    if (o.cur.numbersStageCap != null && o.cur.numbersStageCap < cap) cap = o.cur.numbersStageCap;   // NB_NUMSTAGE: never past the 🧮 stage + one ten
     var c = o.cursor || null, cw = c ? fdInt(c.week) : null, cf = c ? fdInt(c.from) : null, fd = (c && c.fd) || null;
     var p = front, owe0 = [], done0 = null, gap = 0;
     if (c && cw > 0 && cf != null) {
@@ -1511,12 +1575,12 @@
   // Pure read — generating a notebook from the same ctx produces exactly these picks.
   function juPlanPreview(ctx) {
     ctx = ctx || {};
-    var cur = ctx.curriculum || juCurriculumFromMastery(ctx.masteryItems);
+    var cur = numStageCur(ctx.curriculum || juCurriculumFromMastery(ctx.masteryItems), ctx);   // NB_NUMSTAGE
     var wk = parseInt(String(ctx.weekNum || "").replace(/\D/g, ""), 10) || 1;
     var dayCount = Object.keys((ctx.weekData && ctx.weekData.dates) || {}).length || 5;
     var cap = (ctx.reviewCap == null) ? JU_REVIEW_CAP : Math.max(0, Math.min(5, parseInt(ctx.reviewCap, 10) || 0));
     var cur0 = cur;
-    cur = juNumbersWeek(cur, juNumberStart(ctx.numberCursor, wk, cur.numbersFront), dayCount, ctx.juPicks);   // JU_NUMBERS_AHEAD: same list as the print, so the planner matches the pages
+    cur = numStageWeek(cur, numStageStart(cur, juNumberStart(ctx.numberCursor, wk, cur.numbersFront), ctx.numberCursor), dayCount, ctx.juPicks);   // JU_NUMBERS_AHEAD (NB_NUMSTAGE: the stage's cap): same list as the print, so the planner matches the pages
     var lStart = juLetterStart(ctx.letterCursor, wk, cur.letters.length);
     var fdx = fdPreKWeek(ctx, cur0, cur, wk, wk, dayCount, lStart, JU_LEVEL);   // NB_FOLLOWDRILL: the same plan generateJulian makes
     if (fdx) cur = fdx.cur;
@@ -2054,7 +2118,7 @@
       weekNum = digits ? parseInt(digits, 10) : weekNum;
     }
     var weekDates = ctx.weekDates || "";
-    var cur = (ctx.curriculum && !pkCurricLevel(lv)) ? ctx.curriculum : pkCurriculum(ctx.masteryItems, lv, T.curOpt, ctx.letterSounds);
+    var cur = numStageCur((ctx.curriculum && !pkCurricLevel(lv)) ? ctx.curriculum : pkCurriculum(ctx.masteryItems, lv, T.curOpt, ctx.letterSounds), ctx);   // NB_NUMSTAGE: a kid on the 🧮 path → the stage's numbers + one ten
 
     var dates = weekData.dates || {};
     var days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return dates.hasOwnProperty(d) && dates[d]; }));   // NBDAYORDER
@@ -2090,8 +2154,8 @@
       for (var _r3 = 0; _r3 < _n3; _r3++) _rot3.push(_ord[(_r3 - _p3 + _n3) % _n3]);
       cur.shapes = _rot3;
     }
-    var numStart = juNumberStart(ctx.numberCursor, wkInt || 1, cur.numbersFront);
-    var curWk = juNumbersWeek(cur, numStart, days.length, ctx.juPicks);   // JU_NUMPICK (🚜 CBPLAN): a number Mom picks on the planner joins the list
+    var numStart = numStageStart(cur, juNumberStart(ctx.numberCursor, wkInt || 1, cur.numbersFront), ctx.numberCursor);   // NB_NUMSTAGE: past the stage's cap, round from the front
+    var curWk = numStageWeek(cur, numStart, days.length, ctx.juPicks);   // NB_NUMSTAGE · JU_NUMPICK (🚜 CBPLAN): a number Mom picks on the planner joins the list
     var fdx = fdPreKWeek(ctx, cur, curWk, wkInt || 1, pickWk, days.length, letterStart, lv);   // NB_FOLLOWDRILL: null = the switch off / no drill data → as before
     if (fdx) curWk = fdx.cur;
     var picks = juWeekPicks(pickWk, curWk, days.length, reviewCap, ctx.juPicks, letterStart, fdx ? fdx.fdw : undefined);
