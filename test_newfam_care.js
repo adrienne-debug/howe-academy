@@ -6,7 +6,9 @@
  *
  * Boots the WHOLE app in the repo's sandbox (test_fixtures/demo_week_sandbox.js: fake page, in-memory pretend database, no network)
  * as made-up families and compares with "the app before" (this slice taken out of today's house.js by stripHouse below — or, from a
- * clean source, NFCARE_BEFORE_SRC=<an index.html> and NFCARE_BEFORE_HOUSE=<a house.js>, e.g. `git show <slice 8 tip>:house.js`).
+ * clean source, NFCARE_BEFORE_SRC=<an index.html> and NFCARE_BEFORE_HOUSE=<a house.js>). Those must be a state WITH the chores step
+ * (NFCHORES) and WITHOUT this slice (NFCARE): the slice 8 tip this branch stands on (`git show claude/newfam-walk-chores:house.js`), or
+ * main once slice 8 is merged and until this one is. A state with no NFCHORES fails the first check by design.
  *
  *   MAPLE  — three kids: Wren 7th grade, Oli 2nd, Pip Pre-K; a dog, a cat, chickens
  *   BIRCH  — a household with no kids (the kid-free kind): no pets, then a dog
@@ -271,6 +273,17 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   m = ON.mark(); ON.A.run("wcpStart()"); ON.A.run("wcpGo('pets')"); ok(ON.A.run("wcpOpen") === false && ON.A.run("wcpSave()") === null && ON.since(m).length === 0, "…never shown, and nothing written");
   const NM = await boot(MAPLE); await walkHome(NM, ["main"], [["kitchen"]]); await walkChores(NM); NM.A.run("momModeActive=false; adminPinUnlocked=false;");
   m = NM.mark(); NM.A.run("wcpStart()"); ok(NM.A.run("wcpOpen") === false && NM.A.run("wcpSave()") === null && NM.since(m).length === 0 && NM.A.run("hsDoorHTML().html") === "", "not in Mom mode: no door; Start / Next do nothing");
+  // wcpSave's own gate (as the hub's fault pass asked of slice 8, 2026-12-01): the screen is never drawn for these, but force it open
+  // anyway — Next on a child's screen and on pets, and every tap, write nothing and change nothing saved
+  for (const [nm, B] of [["Howe", HN], ["a home on the built-in rooms", ON], ["not in Mom mode", NM]]) {
+    const hd = JSON.stringify(B.j("householdData")); m = B.mark();
+    B.A.run("wcpOpen=true; wcpScr='care:" + (B === HN ? "lincoln" : B === ON ? "nora" : "wren") + "'; wcpEdit=-1; wcpPets={}; wcpDraft=[{id:'wt_care_morning_gate_probe',emoji:'⭐',label:'Gate probe',who:'mom',slot:'morning',cad:'daily',minutes:2,pts:0,area:'health',on:true,saved:false}];");
+    const r = B.A.run("wcpSave()"); B.A.run("wcpTick(0)"); B.A.run("wcpSetWhen(0,'evening')"); B.A.run("wcpSetCad(0,'wk:2')"); B.A.run("wcpMin(0,1)"); B.A.run('wcpOwnAdd("Gate probe two")'); B.A.run("wcpTick(0)");
+    B.A.run("wcpScr='pets'"); B.A.run("wcpPetKind('dog')"); B.A.run("wcpPetN('dog',1)"); B.A.run("wcpPetNames('dog','Rex')"); B.A.run("wcpPetKind('other')"); B.A.run("wcpPetWhat('goats')"); B.A.run("wcpSetWho(0,'dad')");
+    const r2 = B.A.run("wcpSave()"); await B.flush();
+    ok(r === null && r2 === null && B.since(m).length === 0 && JSON.stringify(B.j("householdData")) === hd, nm + ": the self-care and pets screens forced open — Next and every tap write nothing and change nothing saved (wcpSave's own gate)", B.since(m).map(w => w.op + " " + w.path + " " + (w.keys || []).slice(0, 3).join()));
+    B.A.run("wcpOpen=false; wcpDraft=null; wcpPets=null; wcpEdit=-1; wcpScr='';");
+  }
   const NB = await boot(MAPLE, { before: true }), NN = await boot(MAPLE);
   for (const B of [NB, NN]) { await walkHome(B, ["main"], [["kitchen"]]); B.A.run("wcStart()"); B.A.run("wcSave()"); }
   ok(textOf(draw(NN, HH("review"))) === textOf(draw(NB, HH("review"))), "mid-way through the chores step, the screen is the same before and after (slice 9 shows nothing until the chores step is done)");
