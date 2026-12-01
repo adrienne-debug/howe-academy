@@ -2763,8 +2763,8 @@ function hsRoomHint(){ return (hsOn()&&hhRoomsFresh())?'<div style="font-size:11
 // (read-only, from the family list; a kid with no grade → the Family page) → one screen per room, her own room names, the starter
 // chores for that room as tick-boxes (who · how often · minutes · stars; tap a line to change who / how often / minutes; ＋ Add a chore
 // for this room) → step "selfcare", where slice 9 picks up. Her decisions 2026-11-24: starter chores for kids carry stars ("Fill in
-// the stars"); nothing of her own Mom list is ever suggested to another mom ("Remove them completely") — a starter that is one of
-// those jobs is never handed to a grown-up (wcNoMom): when no kid is old enough, it is left out.
+// the stars"); nothing of her own Mom list is ever suggested to another mom ("Remove them completely") — a starter that does one of
+// those jobs, in plain words of its own, goes only to a kid in a family with kids, and to the grown-up unticked in a home with none.
 // Writes, one multi-path update per room screen: household/jobs/wt_<room>_<chore>[_<kid>] (the row shape ＋ Add a chore makes,
 // source "walkthrough <date>", level 1) — a fixed id per room + chore, so Back-then-Next or a second run never doubles a row; an
 // unticked saved row is retired (status / verdict), never deleted — and household/meta/setup/step on every Next, so she can stop and
@@ -2774,46 +2774,50 @@ function hsRoomHint(){ return (hsOn()&&hhRoomsFresh())?'<div style="font-size:11
 // Clinic "Age-Appropriate Chores for Kids" (2022) — see newfam-walk-chores-report.md. Bands: 0 Pre-K–K · 1 1st–2nd · 2 3rd–5th ·
 // 3 6th–8th (9th+ uses the 6th–8th list). Stars stay inside the design's band range (0: 5–10 · 1: 5–15 · 2: 10–30 · 3: 15–45).
 // Each row: emoji · chore · youngest band · how often · minutes · stars · area · flags ("each" = one per kid who sleeps there;
-// "nomom" = one of the jobs on Howe's own Mom list, so never offered to a grown-up).
+// "nomom" = one of the jobs on Howe's own Mom list: in a family with kids never handed to a grown-up — left out when no kid is old
+// enough; in a home with no kids offered to the grown-up unticked like every other line, her "Yes, unticked" 2026-11-30).
+// How often "wk" = once a week on the lightest day, Mon–Sat, for that person (her "Spread over weekdays" 2026-11-30, wcDayFor);
+// "wk:0" = a chore that belongs to a real day (the bins go out on Monday) and stays there.
+// The toilet is 3rd–5th: her choice 2026-11-30, with AACAP's 10–11 (AAP says 11–12).
 const HOUSE_STARTERS={
   kitchen:[["🍽️","Clear the table after dinner",0,"daily",5,5,"pickup"],["🛒","Help put the groceries away",0,"asneeded",10,5,"pickup"],
     ["🍴","Set the table for dinner",1,"daily",5,5,"pickup"],["🧽","Wipe the table and counters after dinner",1,"daily",5,10,"cleaning","nomom"],
-    ["🧹","Sweep the kitchen floor",1,"daily",5,10,"cleaning"],["🫧","Wipe fingerprints off the appliance doors",1,"wk:2",5,5,"cleaning"],
+    ["🧹","Sweep the kitchen floor",1,"daily",5,10,"cleaning"],["🫧","Wipe fingerprints off the appliance doors",1,"wk",5,5,"cleaning"],
     ["🍽️","Unload the dishwasher",2,"daily",10,15,"cleaning"],["🗑️","Take the kitchen trash out",2,"daily",3,10,"cleaning"],
-    ["🔥","Wipe the stove top",3,"wk:5",5,15,"cleaning","nomom"],["🪣","Mop the kitchen floor",3,"wk:5",15,25,"cleaning","nomom"]],
+    ["🔥","Wipe the stove top",3,"wk",5,15,"cleaning","nomom"],["🪣","Mop the kitchen floor",3,"wk",15,25,"cleaning","nomom"]],
   dining:[["🪑","Push the chairs in",0,"daily",2,5,"pickup"],["🧽","Wipe the dining table",1,"daily",3,5,"cleaning"],
-    ["🧹","Sweep under the table",1,"daily",5,10,"cleaning"],["🪶","Dust the chairs and furniture",1,"wk:5",5,10,"cleaning"]],
+    ["🧹","Sweep under the table",1,"daily",5,10,"cleaning"],["🪶","Dust the chairs and furniture",1,"wk",5,10,"cleaning"]],
   living:[["🧸","Put toys back where they go",0,"daily",5,5,"pickup"],["🛋️","Straighten the couch cushions and blankets",0,"daily",2,5,"pickup"],
-    ["🎲","Put games and books away",1,"daily",5,5,"pickup"],["🪶","Dust the tables and shelves",1,"wk:5",10,10,"cleaning"],
-    ["🪟","Wipe the windowsills",1,"28d",5,10,"cleaning"],["🧹","Vacuum the floor and under the cushions",2,"wk:5",15,20,"cleaning"]],
+    ["🎲","Put games and books away",1,"daily",5,5,"pickup"],["🪶","Dust the tables and shelves",1,"wk",10,10,"cleaning"],
+    ["🪟","Wipe the windowsills",1,"28d",5,10,"cleaning"],["🧹","Vacuum the floor and under the cushions",2,"wk",15,20,"cleaning"]],
   entry:[["👟","Put shoes where they belong",0,"daily",2,5,"pickup"],["🧥","Hang up coats and bags",0,"daily",2,5,"pickup"],
-    ["🧹","Sweep the entry",1,"wk:5",5,10,"cleaning"],["🧺","Shake out the doormat",1,"wk:5",3,5,"cleaning"],
+    ["🧹","Sweep the entry",1,"wk",5,10,"cleaning"],["🧺","Shake out the doormat",1,"wk",3,5,"cleaning"],
     ["🪶","Dust along the baseboards with a cloth",1,"28d",10,10,"cleaning"]],
-  stairs:[["📦","Carry things left on the steps to where they go",0,"daily",2,5,"pickup"],["🪶","Wipe the stair rail",1,"wk:5",3,5,"cleaning"],
-    ["🧹","Vacuum every step, top to bottom",3,"wk:5",15,20,"cleaning"]],
-  bathroom:[["🧺","Hang the towels up",0,"daily",2,5,"pickup"],["🗑️","Empty the bathroom wastebasket",1,"wk:5",3,5,"cleaning"],
-    ["🚰","Wipe the sink and faucet",2,"wk:2",5,10,"cleaning","nomom"],["🪞","Spray and wipe the mirror",2,"wk:5",5,10,"cleaning"],
-    ["🪣","Mop the bathroom floor",2,"wk:5",10,15,"cleaning","nomom"],["🚽","Clean the toilet, inside and out",3,"wk:5",10,20,"cleaning"],
-    ["🛁","Clean the bathtub or shower walls",3,"wk:5",15,25,"cleaning","nomom"]],
+  stairs:[["📦","Carry things left on the steps to where they go",0,"daily",2,5,"pickup"],["🪶","Wipe the stair rail",1,"wk",3,5,"cleaning"],
+    ["🧹","Vacuum every step, top to bottom",3,"wk",15,20,"cleaning"]],
+  bathroom:[["🧺","Hang the towels up",0,"daily",2,5,"pickup"],["🗑️","Empty the bathroom wastebasket",1,"wk",3,5,"cleaning"],
+    ["🚰","Wipe the sink and faucet",2,"wk",5,10,"cleaning","nomom"],["🪞","Spray and wipe the mirror",2,"wk",5,10,"cleaning"],
+    ["🪣","Mop the bathroom floor",2,"wk",10,15,"cleaning","nomom"],["🚽","Clean the toilet, inside and out",2,"wk",10,20,"cleaning"],
+    ["🛁","Clean the bathtub or shower walls",3,"wk",15,25,"cleaning","nomom"]],
   bedroom:[["🛏️","Make your bed",0,"daily",3,5,"pickup","each"],["🧦","Dirty clothes in the hamper",0,"daily",2,5,"pickup","each"],
-    ["🧸","Pick up your room",0,"daily",5,5,"pickup","each"],["👕","Put your clean clothes away",1,"wk:5",10,10,"pickup","each"],
-    ["🛏️","Pull the sheets and pillowcases off your bed",1,"2w",5,5,"cleaning","each","nomom"],["🪶","Dust the dresser and nightstand",1,"wk:5",5,10,"cleaning"],
-    ["🧹","Vacuum the bedroom floor",2,"wk:5",10,15,"cleaning"],["🛏️","Put clean sheets on your bed",3,"2w",10,15,"cleaning","each","nomom"]],
+    ["🧸","Pick up your room",0,"daily",5,5,"pickup","each"],["👕","Put your clean clothes away",1,"wk",10,10,"pickup","each"],
+    ["🛏️","Pull the sheets and pillowcases off your bed",1,"2w",5,5,"cleaning","each","nomom"],["🪶","Dust the dresser and nightstand",1,"wk",5,10,"cleaning"],
+    ["🧹","Vacuum the bedroom floor",2,"wk",10,15,"cleaning"],["🛏️","Put clean sheets on your bed",3,"2w",10,15,"cleaning","each","nomom"]],
   playroom:[["🧸","Put toys back in their bins",0,"daily",5,5,"pickup"],["🧩","Put puzzle and game pieces back in their boxes",1,"daily",5,5,"pickup"],
-    ["🪶","Wipe the play table and shelves",1,"wk:5",5,10,"cleaning"],["🧹","Vacuum the floor",2,"wk:5",10,15,"cleaning"]],
+    ["🪶","Wipe the play table and shelves",1,"wk",5,10,"cleaning"],["🧹","Vacuum the floor",2,"wk",10,15,"cleaning"]],
   school:[["✏️","Put pencils, books and papers away",0,"daily",3,5,"pickup"],["🧽","Wipe the work table",1,"daily",3,5,"cleaning"],
-    ["🗑️","Empty the wastebasket",1,"wk:5",2,5,"cleaning"],["🧹","Sweep or vacuum the floor",2,"wk:5",10,15,"cleaning"]],
-  office:[["🗑️","Empty the office wastebasket",1,"wk:5",2,5,"cleaning"],["🪶","Dust the desk and shelves",1,"wk:5",5,10,"cleaning"],
-    ["🧹","Vacuum the office floor",2,"wk:5",10,15,"cleaning"]],
-  laundry:[["🧺","Sort dirty laundry into lights and darks",1,"wk:5",5,5,"cleaning"],["🧦","Match up the clean socks",1,"wk:5",10,10,"cleaning"],
-    ["🧽","Clean the dryer lint screen and wipe the machine tops",2,"wk:5",5,10,"cleaning"],["👕","Fold a basket of clean laundry",3,"wk:5",15,20,"cleaning"],
-    ["🫧","Wash, dry and fold one load start to finish",3,"wk:5",30,30,"cleaning"]],
+    ["🗑️","Empty the wastebasket",1,"wk",2,5,"cleaning"],["🧹","Sweep or vacuum the floor",2,"wk",10,15,"cleaning"]],
+  office:[["🗑️","Empty the office wastebasket",1,"wk",2,5,"cleaning"],["🪶","Dust the desk and shelves",1,"wk",5,10,"cleaning"],
+    ["🧹","Vacuum the office floor",2,"wk",10,15,"cleaning"]],
+  laundry:[["🧺","Sort dirty laundry into lights and darks",1,"wk",5,5,"cleaning"],["🧦","Match up the clean socks",1,"wk",10,10,"cleaning"],
+    ["🧽","Clean the dryer lint screen and wipe the machine tops",2,"wk",5,10,"cleaning"],["👕","Fold a basket of clean laundry",3,"wk",15,20,"cleaning"],
+    ["🫧","Wash, dry and fold one load start to finish",3,"wk",30,30,"cleaning"]],
   mudroom:[["👢","Boots and shoes on the mat",0,"daily",2,5,"pickup"],["🧢","Hang up coats, hats and bags",0,"daily",2,5,"pickup"],
-    ["🧹","Sweep the mudroom",1,"wk:5",5,10,"cleaning"],["🧽","Wipe the bench and hooks",1,"wk:5",5,5,"cleaning"]],
+    ["🧹","Sweep the mudroom",1,"wk",5,10,"cleaning"],["🧽","Wipe the bench and hooks",1,"wk",5,5,"cleaning"]],
   garage:[["🚲","Put bikes and outdoor toys away",1,"daily",5,5,"pickup"],["🗑️","Take the bins to the curb on trash day",2,"wk:0",5,10,"cleaning"],
     ["🧹","Sweep the garage floor",3,"28d",20,25,"cleaning"]],
   porch:[["🏐","Bring outdoor toys in",0,"daily",3,5,"pickup"],["💧","Water the plants",0,"daily",3,5,"cleaning"],
-    ["🌱","Pull weeds",1,"wk:5",10,10,"cleaning"],["🧹","Sweep the porch and steps",1,"wk:5",5,10,"cleaning"],["🍂","Rake leaves",2,"asneeded",20,20,"cleaning"]]
+    ["🌱","Pull weeds",1,"wk",10,10,"cleaning"],["🧹","Sweep the porch and steps",1,"wk",5,10,"cleaning"],["🍂","Rake leaves",2,"asneeded",20,20,"cleaning"]]
 };
 const WC_BANDS=["Pre-K–K","1st–2nd","3rd–5th","6th–8th","9th and up"];
 const WC_LIMIT=[8,15,25,30,30];   // school-day minutes per band (design 3.2, the limits used there) — only for spreading the load
@@ -2843,15 +2847,25 @@ function wcLoad(room){ const J=hhJobs(), L={}; wcKids().forEach(function(k){ L[k
 // then the youngest; none old enough → a grown-up, unticked; a "nomom" starter with no kid old enough → left out (null)
 function wcPick(s,room,L,sleepers){ const ok=function(k){ const b=wcBand(k); return b!=null&&b>=s[2]; };
   let c=sleepers.filter(ok); if(!c.length) c=wcKids().filter(ok);
-  if(!c.length) return (s.indexOf("nomom")>=7)?null:{who:"mom",on:false};
+  if(!c.length) return (s.indexOf("nomom")>=7&&wcKids().length)?null:{who:"mom",on:false};   // her "Yes, unticked" 2026-11-30: a home with no kids gets them too
   c.sort(function(a,b){ return (L[a]/WC_LIMIT[wcBand(a)])-(L[b]/WC_LIMIT[wcBand(b)])||wcBand(a)-wcBand(b)||wcKids().indexOf(a)-wcKids().indexOf(b); });
   return {who:c[0],on:true}; }
 function _wcRow(s,room,who,on,J,id){ const j=J[id]; if(j) return {id:id,emoji:j.emoji||s[0],label:j.label,who:j.who,cad:j.cad||s[3],minutes:+j.minutes||s[4],pts:+j.pts||0,area:j.area||s[6],stars:s[5],on:j.status!=="retired",saved:true,band:s[2]};
   return {id:id,emoji:s[0],label:s[1],who:who,cad:s[3],minutes:s[4],pts:wcIsKid(who)?s[5]:0,area:s[6],stars:s[5],on:on,saved:false,band:s[2]}; }
+// minutes a day, Mon (0) … Sun (6), per person: every live chore with a day (every day, or set weekdays), but this room's walkthrough rows
+function wcDays(room,rows){ const J=hhJobs(), D={};
+  const put=function(who,cad,min){ if(!who) return; const d=D[who]||(D[who]=[0,0,0,0,0,0,0]), c=cad||"daily"; min=+min||0;
+    if(c==="daily"){ for(let i=0;i<7;i++) d[i]+=min; return; } if(/^wk:/.test(c)) c.slice(3).split(",").forEach(function(x){ const n=+x; if(n>=0&&n<=6) d[n]+=min; }); };
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||id.indexOf("wt_"+room+"_")===0) return; put(j.who,j.cad,hhMinutesOf(j)); });
+  (rows||[]).forEach(function(r){ if(r.on) put(r.who,r.cad,r.minutes); }); return {D:D,put:put}; }
+// a once-a-week chore's day: the lightest of Mon–Sat for that person, the earliest on a tie — no chance in it, so the same home and
+// rooms always give the same days (Sunday is left free)
+function wcDayFor(D,who){ const d=D[who]||[0,0,0,0,0,0,0]; let b=0; for(let i=1;i<6;i++) if(d[i]<d[b]) b=i; return b; }
 // the draft a room screen starts from: what is saved for it, then every starter not saved yet (picked as above), then her own rows
-function wcEnter(room){ const J=hhJobs(), R=householdData.rooms||{}, key=wcKey(room), L=wcLoad(room), out=[], seen={};
+function wcEnter(room){ const J=hhJobs(), R=householdData.rooms||{}, key=wcKey(room), L=wcLoad(room), out=[], seen={}, W=wcDays(room,[]);
   const sleepers=(((R[room]||{}).kind==="bedroom")&&Array.isArray(R[room].people))?R[room].people.filter(wcIsKid):[];
-  const add=function(r){ seen[r.id]=1; out.push(r); if(r.on&&L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); };
+  const add=function(r){ if(!r.saved&&r.cad==="wk") r.cad="wk:"+wcDayFor(W.D,r.who);   // a saved chore keeps its day
+    seen[r.id]=1; out.push(r); if(r.on){ W.put(r.who,r.cad,r.minutes); if(L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); } };
   (HOUSE_STARTERS[key]||[]).forEach(function(s){
     if(s.indexOf("each")>=7){ sleepers.filter(function(k){ const b=wcBand(k); return b!=null&&b>=s[2]; }).forEach(function(k){ add(_wcRow(s,room,k,true,J,wcIdOf(room,s[1],k))); }); return; }
     const id=wcIdOf(room,s[1]); if(J[id]){ add(_wcRow(s,room,"",false,J,id)); return; }
@@ -2894,7 +2908,7 @@ function wcOwnAdd(label){ if(!Array.isArray(wcDraft)) return null; label=String(
   let id=base, n=2; while(used(id)) id=base+"_"+(n++);
   const R=householdData.rooms||{}, sl=(((R[room]||{}).kind==="bedroom")&&Array.isArray(R[room].people))?R[room].people.filter(wcIsKid):[], who=sl[0]||wcKids().filter(function(k){ return wcBand(k)!=null; }).sort(function(a,b){ return wcBand(b)-wcBand(a); })[0]||"mom";
   const area=(typeof hhGuessArea==="function")?hhGuessArea(label,"",""):"cleaning";
-  wcDraft.push({id:id,emoji:"🧹",label:label,who:who,cad:"wk:5",minutes:10,pts:wcIsKid(who)?[5,5,10,15,15][wcBand(who)]:0,area:(area==="cleaning"||area==="pickup")?area:"cleaning",stars:0,on:true,saved:false,own:true,band:0}); wcEdit=wcDraft.length-1; hhRender(); return id; }
+  wcDraft.push({id:id,emoji:"🧹",label:label,who:who,cad:"wk:"+wcDayFor(wcDays(room,wcDraft).D,who),minutes:10,pts:wcIsKid(who)?[5,5,10,15,15][wcBand(who)]:0,area:(area==="cleaning"||area==="pickup")?area:"cleaning",stars:0,on:true,saved:false,own:true,band:0}); wcEdit=wcDraft.length-1; hhRender(); return id; }
 // ── drawing ──
 function wcCadWord(c){ const x=WC_CADS.find(function(y){ return y[0]===c; }); return x?x[1]:c==="2w"?"Every 2 weeks":/^wk:/.test(c||"")?"Some days":c; }
 function wcDone(){ const J=hhJobs(); let n=0, rooms={}; Object.keys(J).forEach(function(id){ if(id.indexOf("wt_")===0&&J[id]&&J[id].status!=="retired"){ n++; rooms[J[id].room]=1; } }); return {n:n,rooms:Object.keys(rooms).length}; }

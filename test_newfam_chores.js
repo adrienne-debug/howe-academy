@@ -139,7 +139,7 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   const kinds = M.j("HS_KINDS").map(k => k[0]).filter(k => k !== "other"), opts = M.j("HS_OPTS").filter(o => o[2] === "other").map(o => o[0]);
   ok(kinds.concat(opts).every(k => ST[k] && ST[k].length >= 3), "every room kind the home step saves has its own list (" + kinds.concat(opts).join(", ") + ")", kinds.concat(opts).filter(k => !ST[k]));
   ok(rows.every(r => r.band >= 0 && r.band <= 3 && r.stars >= RANGE[r.band][0] && r.stars <= RANGE[r.band][1]), "every starter's stars are inside its band (Pre-K–K 5–10 · 1st–2nd 5–15 · 3rd–5th 10–30 · 6th–8th 15–45)", rows.filter(r => !(r.stars >= RANGE[r.band][0] && r.stars <= RANGE[r.band][1])).map(r => r.label));
-  ok(rows.every(r => r.min > 0 && r.min <= 30 && CADS.indexOf(r.cad) >= 0 && /^(pickup|cleaning)$/.test(r.area)), "every starter has minutes, a how-often the app knows, and a house area", rows.filter(r => !(r.min > 0 && CADS.indexOf(r.cad) >= 0)).map(r => r.label));
+  ok(rows.every(r => r.min > 0 && r.min <= 30 && (CADS.indexOf(r.cad) >= 0 || r.cad === "wk") && /^(pickup|cleaning)$/.test(r.area)), "every starter has minutes, a how-often the app knows, and a house area", rows.filter(r => !(r.min > 0 && CADS.indexOf(r.cad) >= 0)).map(r => r.label));
   ok(rows.every(r => r.flags.every(f => f === "each" || f === "nomom")) && rows.filter(r => r.flags.indexOf("each") >= 0).every(r => r.key === "bedroom"), "flags: \"each\" only on bedroom chores, \"nomom\" the only other");
   ok(Object.keys(ST).every(k => new Set(ST[k].map(s => s[1])).size === ST[k].length), "no chore twice in one room");
   const hw = rows.map(r => [r.label, scan(r.label)]).filter(x => x[1].length);
@@ -152,7 +152,9 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   ok(MOMJOBS.every(l => rows.some(r => r.label === l && r.flags.indexOf("nomom") >= 0)) && nearMom.every(l => MOMJOBS.indexOf(l) >= 0), "every starter that does one of Howe's 8 Mom-list jobs is marked \"nomom\" (" + MOMJOBS.join(" · ") + ")", [MOMJOBS.filter(l => !rows.some(r => r.label === l && r.flags.indexOf("nomom") >= 0)), nearMom]);
   // the source check (newfam-walk-chores-report.md): the bands the guides set
   const bandOf = l => (rows.find(r => r.label === l) || {}).band;
-  ok(bandOf("Clean the toilet, inside and out") === 3 && bandOf("Clean the bathtub or shower walls") === 3, "toilet and tub: 6th–8th (AAP 11–12; AACAP 10–11)");
+  ok(bandOf("Clean the toilet, inside and out") === 2 && (rows.find(r => r.label === "Clean the toilet, inside and out") || {}).stars === 20, "the toilet: 3rd–5th, 20 ⭐ (her choice 2026-11-30, with AACAP's 10–11; AAP says 11–12)");
+  ok(bandOf("Clean the bathtub or shower walls") === 3 && bandOf("Spray and wipe the mirror") === 2 && bandOf("Wipe the sink and faucet") === 2 && bandOf("Mop the bathroom floor") === 2 && bandOf("Empty the bathroom wastebasket") === 1 && bandOf("Hang the towels up") === 0, "…nothing else in the bathroom list moved (tub 6th–8th; mirror, sink, mop 3rd–5th; wastebasket 1st–2nd; towels Pre-K–K)");
+  ok(rows.filter(r => /^wk:/.test(r.cad)).map(r => r.label + " " + r.cad).join() === "Take the bins to the curb on trash day wk:0" && rows.filter(r => r.cad === "wk").length >= 30, "once-a-week chores carry no fixed day (\"wk\": the day is picked when suggested) — but the bins, which go out on trash day (Monday)");
   ok(bandOf("Vacuum the floor and under the cushions") === 2 && bandOf("Vacuum the bedroom floor") === 2, "vacuuming: 3rd–5th (AAP 8–10)");
   ok(bandOf("Dust along the baseboards with a cloth") === 1 && bandOf("Wipe the windowsills") === 1 && bandOf("Dust the tables and shelves") === 1, "dusting and low wiping: 1st–2nd (AAP 5–7), not Pre-K");
   ok(bandOf("Put clean sheets on your bed") === 3 && bandOf("Make your bed") === 0, "sheets on a bed: 6th–8th (AAP 11–12); make your own bed: Pre-K–K (AACAP 4–5)");
@@ -201,10 +203,23 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   M.A.run('hcAdd(""); hhAdd.who="wren"; hhAdd.cad="wk:5"; hhAdd.room="kitchen"; hhAdd.emoji="🧽";'); M.A.ctx.document.getElementById("hh-add-label") && (M.A.ctx.document.getElementById("hh-add-label").value = "A made-up chore");
   const addId = M.A.run('hhAdd.label="A made-up chore"; hhAddSave()'); await M.flush(); const add = M.db.get("household/jobs/" + addId) || {};
   ok(!!addId && JSON.stringify(Object.keys(add).filter(k => k !== "emoji").sort()) === JSON.stringify(Object.keys(wk).filter(k => k !== "minutes" && k !== "emoji").sort()), "a walkthrough row has the very keys a ＋ Add a chore row has (+ emoji, minutes)", [Object.keys(add).sort(), Object.keys(wk).sort()]);
-  ok(wk.who === "wren" && wk.slot === "chores" && wk.src.kind === "new" && wk.level === 1 && wk.status === "active" && wk.room === "kitchen" && wk.floor === "down" && wk.cad === "wk:5" && wk.minutes === 15 && wk.pts === 25 && wk.source === "walkthrough 2026-12-08" && wk.from === "2026-12-08",
+  ok(wk.who === "wren" && wk.slot === "chores" && wk.src.kind === "new" && wk.level === 1 && wk.status === "active" && wk.room === "kitchen" && wk.floor === "down" && /^wk:[0-5]$/.test(wk.cad) && wk.minutes === 15 && wk.pts === 25 && wk.source === "walkthrough 2026-12-08" && wk.from === "2026-12-08",
     "…its values: who, slot chores, level 1, room, floor down (downstairs), how often, minutes, stars, source \"walkthrough 2026-12-08\", from today", wk);
   ok(kd.cad === "daily" && kd.pts === 5 && kd.minutes === 5 && kd.who === "pip", "a daily one: Pip, 5 ⭐, 5 min", kd);
   ok((J.wt_bed_make_your_bed_wren || {}).floor === "up" && (J.wt_bath2_hang_the_towels_up || {}).floor === "up" && (J.wt_bath_hang_the_towels_up || {}).floor === "down", "the floor of her room: upstairs rooms up, downstairs rooms down");
+  // her "Spread over weekdays" 2026-11-30: each kid's minutes a day, Mon … Sun, from what was saved
+  const WT = X => Object.keys(X).filter(id => id.indexOf("wt_") === 0).map(id => X[id]);   // the walkthrough's own rows (＋ Add rows made above are not)
+  const perDay = jobs => { const D = {}; WT(jobs).forEach(j => { if (j.status === "retired") return; const d = D[j.who] || (D[j.who] = [0, 0, 0, 0, 0, 0, 0]), m = +j.minutes || 0;
+    if (j.cad === "daily") for (let i = 0; i < 7; i++) d[i] += m; else if (/^wk:/.test(j.cad)) j.cad.slice(3).split(",").forEach(x => { d[+x] += m; }); }); return D; };
+  const PD = perDay(J), weekly = WT(J).filter(j => /^wk:/.test(j.cad));
+  ok(weekly.length >= 20 && weekly.every(j => /^wk:[0-5]$/.test(j.cad)) && !WT(J).some(j => j.cad === "wk"), "every once-a-week chore saved with one weekday, Mon–Sat (never Sunday, never the bare \"wk\")", weekly.filter(j => !/^wk:[0-5]$/.test(j.cad)).map(j => j.label + " " + j.cad));
+  // the rule pinned: for each kid, the heaviest of Mon–Sat is at most the lightest plus that kid's single biggest once-a-week chore
+  const fair = ["wren", "oli", "pip"].map(k => { const d = PD[k].slice(0, 6), big = Math.max(0, ...weekly.filter(j => j.who === k).map(j => +j.minutes)); return [k, Math.max(...d) - Math.min(...d), big, d.join("/")]; });
+  ok(fair.every(f => f[1] <= f[2]), "no day carries more than a fair share: for each kid, heaviest Mon–Sat day − lightest ≤ their biggest once-a-week chore (" + fair.map(f => f[0] + " " + f[3] + " min").join(" · ") + ")", fair);
+  ok(new Set(weekly.filter(j => j.who === "wren").map(j => j.cad)).size === 6, "…Wren's once-a-week chores land on all six days, Mon–Sat (none piled on Saturday)");
+  const M2 = await boot(MAPLE); await walkHome(M2, ["down", "up"], [["kitchen", "living", "bath"], ["bed", "bed", "bath"]], { bed: ["wren"], bed2: ["oli", "pip"] }); walkChores(M2); await M2.flush();
+  const J2 = M2.db.get("household/jobs") || {}, days = X => JSON.stringify(Object.keys(X).filter(id => id.indexOf("wt_") === 0).sort().map(id => [id, X[id].who, X[id].cad]));
+  ok(days(J2) === days(J), "the same family and rooms on another fresh run give the very same days (no chance in it)");
   // every existing Household page reads the rows
   const pages = ["review", "room", "rooms", "person", "week", "area", "today"].map(v => [v, draw(M, HH(v) + ' hhRmSel=""; hhOpenRoom="kitchen"; hhOpenWho="wren";')]);
   ok(pages.every(p => !/^ERROR/.test(p[1]) && p[1].length > 500), "every Household page draws with the rows in (Review, Room, Rooms, By person, Week, Area, Today)", pages.filter(p => /^ERROR/.test(p[1])).map(p => p[0] + ": " + p[1]));
@@ -242,6 +257,12 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   M.A.run("wcClose()");
 
   // ── 4. resume mid-way on another device; dry run ─────────────────────────────────────────────────────────────────────
+  const kitDays = JSON.stringify(Object.keys(M.db.get("household/jobs")).filter(id => id.indexOf("wt_kitchen_") === 0).sort().map(id => [id, M.db.get("household/jobs/" + id + "/cad")]));
+  M.A.run('hcAdd(""); hhAdd.who="wren"; hhAdd.cad="wk:0"; hhAdd.room="any"; hhAdd.label="A made-up long job"; hhAdd.emoji="";'); M.A.run("hhAddSave()"); await M.flush();
+  M.A.run("wcGo('room:kitchen')"); m = M.mark(); M.A.run("wcSave()"); await M.flush();
+  ok(JSON.stringify(Object.keys(M.db.get("household/jobs")).filter(id => id.indexOf("wt_kitchen_") === 0).sort().map(id => [id, M.db.get("household/jobs/" + id + "/cad")])) === kitDays && M.since(m).every(w => (w.keys || []).every(k => !/^household\/jobs\//.test(k))),
+    "a chore already saved keeps its day: Wren's week changes (a new Monday job), the Kitchen is drawn and saved again — no day moves, no chore written");
+  M.A.run("wcClose()");
   console.log("4. Resume on another device; ?dryrun=1");
   const R1 = await boot(MAPLE); await walkHome(R1, ["down", "up"], [["kitchen", "living", "bath"], ["bed", "bed", "bath"]], { bed: ["wren"], bed2: ["oli", "pip"] });
   R1.A.run("wcStart()"); R1.A.run("wcSave()"); R1.A.run("wcSave()"); R1.A.run("wcSave()"); R1.A.run("wcClose()"); await R1.flush();
@@ -267,7 +288,9 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   K.A.run("wcGo('room:kitchen')"); kd2.push(...K.j("wcDraft")); K.A.run("wcGo('room:bath')"); kd2.push(...K.j("wcDraft")); K.A.run("wcGo('room:bed')"); const kbed = K.j("wcDraft"); kd2.push(...kbed); K.A.run("wcGo('room:living')"); kd2.push(...K.j("wcDraft"));
   const nomom = new Set(rows.filter(r => r.flags.indexOf("nomom") >= 0).map(r => r.label));
   ok(kd2.length > 10 && kd2.every(r => r.who === "mom" && !r.on && r.pts === 0), "every suggestion goes to Mom, unticked, no stars (" + kd2.length + " lines)");
-  ok(kd2.every(r => !nomom.has(r.label)) && kd2.every(r => W.momChores.every(h => shared(r.label, h) < 2)), "nothing close to Howe's own Mom list is offered to her (her decision 2026-11-24)", kd2.filter(r => nomom.has(r.label)).map(r => r.label));
+  const kn = ["Wipe the table and counters after dinner", "Wipe the stove top", "Mop the kitchen floor", "Wipe the sink and faucet", "Mop the bathroom floor", "Clean the bathtub or shower walls"];
+  ok(kn.every(l => kd2.some(r => r.label === l && r.who === "mom" && !r.on && r.pts === 0)), "no kids: the jobs that are on Howe's Mom list are offered to her too — unticked, no stars (her \"Yes, unticked\" 2026-11-30)", kn.filter(l => !kd2.some(r => r.label === l)));
+  ok(kd2.filter(r => nomom.has(r.label)).every(r => W.momChores.every(h => overlap(r.label, h) < 0.6)), "…each in its own plain words (shared words < 60% with every one of Howe's 8; Howe's wording is never used)", kd2.filter(r => nomom.has(r.label)).map(r => r.label));
   ok(kbed.every(r => !/your/i.test(r.label)), "a grown-ups' bedroom: no \"Make your bed\" / \"Pick up your room\" lines");
   const ktext = textOf(draw(K, HH("review"))); K.A.run("wcClose()");
   ok(!/⭐|kid|grade|school/i.test(ktext), "no kid, star, grade or school word on a room screen", ktext.slice(0, 200));
@@ -280,9 +303,13 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   ok(/Juno 4th grade Bo No grade yet/.test(ap) && /Add Bo's grade so the right chores can be suggested\. Until then, that one gets no suggestions\. Open the Family page/.test(ap), "a kid with no grade: \"No grade yet\" and a button to the Family page", ap.slice(0, 400));
   A2.A.run("wcSave()"); const ad = A2.j("wcDraft");
   ok(ad.every(r => r.who !== "bo") && ad.some(r => r.who === "juno"), "…and gets no suggestion until then (Juno, 4th grade, gets them)");
+  ok(!ad.some(r => /Wipe the stove top|Mop the kitchen floor/.test(r.label)) && ad.filter(r => nomom.has(r.label)).every(r => r.who === "juno") && ad.some(r => r.label === "Wipe the table and counters after dinner" && r.who === "juno"),
+    "a family WITH kids: a Mom-list job goes only to a kid old enough (counters → Juno) and is left out when none is (stove top, mopping the kitchen: 6th–8th) — never handed to Mom or Dad", ad.filter(r => nomom.has(r.label)).map(r => r.label + "→" + r.who));
   ok(A2.j("Object.values(householdData.rooms).filter(function(r){ return r.floor; }).map(function(r){ return r.floor; })").every(f => f === "main"), "one-floor home: her one floor is \"main\"");
   A2.A.run("wcSave()"); A2.A.run("wcSave()"); await A2.flush(); const aj = Object.values(A2.db.get("household/jobs") || {});
   ok(aj.length > 0 && aj.every(j => j.area === "cleaning" || j.area === "pickup") && aj.every(j => j.floor === "down"), "…every chore's floor is down (no upstairs in a one-floor home)", aj.map(j => j.floor));
+  const G = await boot(ASPEN); await walkHome(G, ["main"], [["garage"]]); walkChores(G); await G.flush();
+  ok((Object.values(G.db.get("household/jobs") || {}).find(j => /bins to the curb/.test(j.label)) || {}).cad === "wk:0", "the bins go to the curb on Monday, whatever else is spread (a chore that belongs to a real day stays put)");
   const A3 = await boot(ASPEN); await walkHome(A3, ["main"], [["kitchen"]]); A3.A.run("wcStart()"); A3.A.run("wcFamily()");
   const fam = textOf(draw(A3, "", RENDER));
   ok(/Save Family/.test(fam) && A3.A.run("mpSubView") === "sset" && A3.A.run("rulesOpen.family") === true, "Open the Family page → Settings with the Family card open (Save Family reloads; the door then says Keep going)");
