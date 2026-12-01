@@ -97679,10 +97679,10 @@ function gwCarryToAssignments(carry){
 function gwHasCarry(c){ return c && Object.keys(c).some(k=>Object.keys(c[k]).length); }
 
 function generateWeek(config){
-  if(config&&config.pretend&&typeof wkpjGenerate==="function"&&_wkpj!==config.pretend) return wkpjGenerate(config);   // 🔭 WKPROJ: the pretend door (a future week, in memory, nothing written)
   const weekNum=parseInt(config.weekNum);
   if(!weekNum) return {error:"Week number required"};
   if(typeof archiveEnsureAll==="function"&&!archiveEnsureAll()) return {error:"Past weeks are still loading — try again in a moment."};   // ARCHENSURE: never build on part of the archive
+  if(config.pretend&&typeof wkpjGenerate==="function"&&_wkpj!==config.pretend) return wkpjGenerate(config);   // 🔭 WKPROJ: the pretend door (a future week, in memory, nothing written)
   const weekLabel="week"+weekNum;
 
   let dayData, weekCursors=null, weekCatchup=null, weekServed=null;
@@ -98032,8 +98032,8 @@ function generateWeek(config){
 //     Every week carries its ISO Monday and ISO days (never the year-less "January 4"). A projected card has NO id (its id
 //     was minted from the board's counter and means nothing) and carries pretend:true — nothing may key on it or check it off.
 //   · NOT READY — wkpjChain answers {ready:false, why} and does nothing when the curriculum, the week, Mastery's rhythm or
-//     the archive has not arrived. It never starts the archive download itself (it reads the flag; archiveEnsureAll would
-//     start it): the caller decides. A future week's saved settings (weekConfig/<wn>: sitter, Saturday, late start) are only
+//     the archive has not arrived. It never starts the archive download itself (it only reads the flag): the caller
+//     decides. (generateWeek's own door keeps its own archive check, as for every build.) A future week's saved settings (weekConfig/<wn>: sitter, Saturday, late start) are only
 //     in memory for the board's week — the caller reads weekConfig once and passes it as `saved`; without it the week is
 //     built from the defaults and says settings:"unknown".
 // Known differences from the real build, each pinned in the test: ids (above); when a lesson rolled over a week boundary the
