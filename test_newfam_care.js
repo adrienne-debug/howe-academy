@@ -139,6 +139,8 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   ok(dw.map(r => r.label).join("|") === "Brush your teeth|Get dressed|Wash your face and hands|Brush your hair|Put on deodorant|Take your vitamins|Take a shower|Put on pajamas|Brush your teeth|Floss" && dw.every(r => r.who === "wren" && r.pts === 0) && dw.filter(r => !r.on).map(r => r.label).join() === "Take your vitamins",
     "7th grade: 10 steps (deodorant, a daily shower, floss; no set-day bath), all hers, 0 ⭐, vitamins unticked", dw.map(r => r.label + (r.on ? "" : "(off)")));
   ok(!/\d ⭐/.test(w1), "no stars on a self-care screen (her app's own self-care rows carry none)");
+  M.A.run("wcpOpenLine(0)"); const sw = textOf(draw(M, HH("review"))); M.A.run("wcpOpenLine(0)");
+  ok(/MINUTES − 2 \+ STARS − 0 ⭐ \+/.test(sw) && !/Brush your teeth Morning · Every day · 2 min · \d+ ⭐/.test(sw), "tap a step: ⭐ − / + next to when · how often · minutes, at 0 — and the line shows no ⭐ (her \"i say no but the ability to add stars\" 2026-12-01)", sw.slice(sw.indexOf("WHEN"), sw.indexOf("WHEN") + 160));
   m = M.mark(); M.A.run("wcpSave()"); await M.flush();
   const u1 = one(M, m), wren = careOf(M, "wren");
   ok(!!u1 && JSON.stringify(keysOf(u1)) === JSON.stringify(wren.map(id => "household/jobs/" + id).concat(["household/meta/setup/step"]).sort()) && wren.length === 9 && M.db.get("household/meta/setup/step") === "care:oli",
@@ -216,6 +218,22 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
     "untick a saved step (Pip's pajamas): retired (status / verdict), never deleted; ONE update", keysOf(one(M, m)));
   M.A.run("wcpGo('care:pip')"); M.A.run("wcpTick(" + pj() + ")"); M.A.run("wcpSave()"); await M.flush();
   ok((jobs(M)["wt_care_evening_put_on_pajamas_pip"] || {}).status === "active" && (jobs(M)["wt_care_evening_put_on_pajamas_pip"] || {}).verdict === "", "…tick it again: back to active");
+  // ⭐ on a self-care step (her answer to Q-A 2026-12-01): + 5 at a time, − back to 0, 0–500, saved in pts, kept on a re-run
+  M.A.run("wcpGo('care:pip')"); const tb = M.j("wcpDraft").findIndex(r => r.id === "wt_care_morning_brush_your_teeth_pip"), ptsOf = () => M.j("wcpDraft")[tb].pts;
+  M.A.run("wcpStars(" + tb + ",5)"); const s5 = ptsOf(); M.A.run("wcpOpenLine(" + tb + ")"); const st5 = textOf(draw(M, HH("review")));
+  ok(s5 === 5 && /Brush your teeth Morning · Every day · 2 min · 5 ⭐/.test(st5) && /STARS − 5 ⭐ \+/.test(st5), "＋ gives 5 ⭐, and the line shows \"· 5 ⭐\"", st5.slice(0, 200));
+  M.A.run("wcpStars(" + tb + ",-5)"); const s0 = ptsOf(); M.A.run("wcpStars(" + tb + ",-5)"); const sneg = ptsOf(); const st0 = textOf(draw(M, HH("review")));
+  for (let k = 0; k < 105; k++) M.A.run("wcpStars(" + tb + ",5)"); const smax = ptsOf();
+  ok(s0 === 0 && sneg === 0 && !/Brush your teeth Morning · Every day · 2 min · \d+ ⭐/.test(st0) && smax === 500, "− back to 0 removes it (no ⭐ on the line); never below 0; never above 500 (a chore's stars on its card)", [s0, sneg, smax]);
+  M.A.run("wcpStars(" + tb + ",-490)"); m = M.mark(); M.A.run("wcpSave()"); await M.flush();
+  ok(JSON.stringify(keysOf(one(M, m))) === '["household/jobs/wt_care_morning_brush_your_teeth_pip/pts"]' && jobs(M)["wt_care_morning_brush_your_teeth_pip"].pts === 10, "Next: saved in the row's pts like any chore (10 ⭐) — that one path only", keysOf(one(M, m)));
+  M.A.run("wcpGo('care:pip')"); const kept = M.j("wcpDraft")[tb];
+  ok(kept.pts === 10 && kept.saved, "a re-run keeps the stars she set", kept);
+  m = M.mark(); M.A.run("wcpSave()"); await M.flush(); ok(M.since(m).length === 0, "…and Next on it again writes nothing");
+  M.A.run("wcpGo('care:pip')"); M.A.run("wcpStars(" + tb + ",-5)"); M.A.run("wcpStars(" + tb + ",-5)"); M.A.run("wcpSave()"); await M.flush();
+  ok(jobs(M)["wt_care_morning_brush_your_teeth_pip"].pts === 0, "taken back to 0 and saved: pts 0 again");
+  M.A.run("wcpGo('pets')"); const pb0 = JSON.stringify(M.j("wcpDraft").map(r => r.pts)); M.A.run("wcpStars(0,5)"); M.A.run("wcpOpenLine(0)");
+  ok(JSON.stringify(M.j("wcpDraft").map(r => r.pts)) === pb0 && !/STARS/.test(textOf(draw(M, HH("review")))), "not on a pet line (yet): no ⭐ − / + there, and the tap changes nothing"); M.A.run("wcpOpenLine(0)");
   M.A.run("wcpGo('pets')"); const again = M.j("wcpDraft");
   ok(again.length === 15 && again.every(r => r.saved) && again.find(r => r.id === "wt_pets_dog_am").label === "Feed Rex and Biscuit in the morning", "the pets screen comes back as saved (kinds, names, lines)");
   M.A.run("wcpPetKind('cat')"); M.A.run("wcpPetN('dog',-1)"); M.A.run("wcpPetNames('dog','Rex')");

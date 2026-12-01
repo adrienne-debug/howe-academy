@@ -3062,6 +3062,9 @@ function wcpOpenLine(i){ wcpEdit=(wcpEdit===i)?-1:i; hhRender(); }
 function wcpSetWhen(i,w){ const r=wcpDraft&&wcpDraft[i]; if(!r||!WCP_WHEN.some(function(x){ return x[0]===w; })) return; r.slot=w; hhRender(); }
 function wcpSetWho(i,w){ const r=wcpDraft&&wcpDraft[i]; if(!r||wcpScr!=="pets"||(w!=="mom"&&w!=="dad"&&!wcIsKid(w))) return; r.who=w; r.pts=wcIsKid(w)?(r.stars||5):0; if(wcIsKid(w)&&!r.slot) r.slot=r.when||"chores"; r.on=true; hhRender(); }
 function wcpSetCad(i,c){ const r=wcpDraft&&wcpDraft[i]; if(!r||!WC_CADS.some(function(x){ return x[0]===c; })) return; r.cad=c; hhRender(); }
+// ⭐ − / + on a tapped self-care line (her answer to Q-A 2026-12-01: "i say no but the ability to add stars"): 0 to start, steps of 5,
+// 0–500 as a chore's stars on its card; saved in the row's pts, so the step pays on the morning / evening list as a starred chore does
+function wcpStars(i,dn){ const r=wcpDraft&&wcpDraft[i]; if(!r||wcpScr.indexOf("care:")!==0||!wcIsKid(r.who)) return; r.pts=Math.max(0,Math.min(500,(+r.pts||0)+dn)); hhRender(); }
 function wcpMin(i,dn){ const r=wcpDraft&&wcpDraft[i]; if(!r) return; r.minutes=Math.max(1,Math.min(120,(+r.minutes||0)+dn)); hhRender(); }
 // 🐾 the kinds: tick one → its lines; untick → its lines leave the screen (saved ones are retired on Next)
 function wcpPetKind(kind){ if(wcpScr!=="pets"||!wcpPets||!PET_STARTERS[kind]) return; if(wcpPets[kind]){ delete wcpPets[kind]; wcpDraft=wcpDraft.filter(function(r){ return r.kind!==kind; }); }
@@ -3103,7 +3106,8 @@ function wcpLineHTML(r,i){ const kid=wcIsKid(r.who), open=wcpEdit===i, pets=wcpS
       +(pets?lab('WHO',0)+row(wcKids().concat(["mom","dad"]).map(function(w){ return _hsChip(r.who===w,esc(hhWhoName(w)),"wcpSetWho("+i+",'"+w+"')"); }).join(''))
             :lab('WHEN',0)+row(WCP_WHEN.map(function(w){ return _hsChip(r.slot===w[0],w[1],"wcpSetWhen("+i+",'"+w[0]+"')"); }).join('')))
       +lab('HOW OFTEN')+row(WC_CADS.map(function(c){ return _hsChip(r.cad===c[0],esc(c[1]),"wcpSetCad("+i+",'"+c[0]+"')"); }).join(''))
-      +lab('MINUTES')+'<div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcpMin("+i+",-1)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wcpMin("+i+",1)",'+',false)+'</div></div>'; }
+      +lab('MINUTES')+'<div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcpMin("+i+",-1)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wcpMin("+i+",1)",'+',false)+'</div>'
+      +(!pets&&kid?lab('STARS')+'<div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcpStars("+i+",-5)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+(+r.pts||0)+' ⭐</span>'+_hhBtn("wcpStars("+i+",5)",'+',false)+'</div>':'')+'</div>'; }
   return h+'</div>'; }
 function wcpScreenHTML(){ let top="", body="", tag="🪥 Self-care"; const q=wcpSeq(), d=wcpDraft||[];
   if(wcpScr==="end"){ const x=wcpDone(); tag="🐾 Self-care and pets"; top="✅ Self-care and pets are set up";
