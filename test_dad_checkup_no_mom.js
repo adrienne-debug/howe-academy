@@ -5,8 +5,8 @@
  * ckMomOk), spent when the sitting ends. The Mom PIN / admin code: exactly as before (Mom's rule wins when the digits are both).
  * The WHOLE app runs per device (test_fixtures/house_world.js) on the made-up demo family; kid_a has a made-up math check-up (8 facts,
  * 4 a day). Codes are made up at run time and never printed.
- *   A  Dad's code: the check-up runs to the same result as the app before; Mom mode off before, during and after, nothing about Mom
- *      mode saved on the device, Dad's controls not on; mid-sitting and afterwards the kid's pages = a device where no code was typed;
+ *   A  Dad's code: the check-up runs to the same result as the app before; Mom mode off before, during and after, the device's
+ *      storage byte-identical (nothing saved at all), Dad's controls not on; mid-sitting and afterwards the kid's pages = a device where no code was typed;
  *      a reload mid-sitting stays a kid's device (the app before: Mom mode, and it survived the reload — the hole)
  *   B  the Mom PIN, the admin code, the digits that are both: = the app before (writes, Mom mode, ha_mom_on, the pages)
  *   C  a wrong code refused · Mom mode already on: = the app before · the pass opens nothing else (another kid, another check-up)
@@ -66,6 +66,10 @@ function reboot(S, d, name) {
 }
 const door = (d, code, kid, sid) => { d.run("ckMomStart(" + J(kid || "kid_a") + "," + J(sid || "ck1") + ");1"); d.set("__c", code); d.run("kitPinCheck(__c);delete globalThis.__c;1"); };
 const st = d => JSON.parse(d.run("JSON.stringify({mom:momHere(),mma:momModeActive,mpu:momPinUnlocked,apu:adminPinUnlocked,mast:mastAdminPinOk,ls:HA_LS.getItem('ha_mom_on'),dad:dadAwardOk(),run:!!ckRun,box:((document.getElementById('kit-pin-wrap')||{}).innerHTML||'')!==''})"));
+// the device's whole storage, every key and value, localStorage and sessionStorage (for "nothing saved at all")
+const store = d => { const o = {}; for (const nm of ["localStorage", "sessionStorage"]) { const s = d.ctx[nm], m = {}; for (let i = 0; i < s.length; i++) { const k = s.key(i); m[k] = s.getItem(k); } o[nm] = m; } return J(o); };
+const storeDiff = (a, b) => { const x = JSON.parse(a), y = JSON.parse(b), out = []; for (const nm of Object.keys(x)) for (const k of new Set([...Object.keys(x[nm]), ...Object.keys(y[nm])])) if (x[nm][k] !== y[nm][k]) out.push(nm + ":" + k); return out; };
+const CKBOX = "ckRenderHtml('kid_a',ckSession('kid_a','ck1')).length";
 const MOMOFF = s => !s.mom && !s.mma && !s.mpu && !s.apu && !s.mast;
 const writes = (w, m) => w.since(m).filter(e => !/^(get|once|on|off|read)/.test(String(e.op || ""))).map(e => e.op + " " + e.path);
 const page = (d, f) => { d.run("globalThis.__el={innerHTML:'',style:{},appendChild(){},querySelector(){ return null; },querySelectorAll(){ return []; }};1"); try { d.run(f + "(__el);1"); } catch (e) { return "threw " + e.message; } return d.run("__el.innerHTML"); };
@@ -107,8 +111,8 @@ N.B.run("ckTap('c');1"); O.B.run("ckTap('c');1"); await N.w.flush(); await O.w.f
 // the whole sitting, Dad's code vs the app before's, from a fresh world each
 { const N2 = await mkW(IDX), O2 = await mkW(BASE_IDX); const m1 = N2.w.mark(), m2 = O2.w.mark();
   for (const S of [N2, O2]) S.B.run("HA_LS.removeItem('ha_mom_on');1");   // a device that never had Mom mode: no key at all
-  N2.ls0 = st(N2.B).ls; door(N2.B, DAD); door(O2.B, DAD); await N2.w.flush(); await O2.w.flush();
-  const tn = await sit(N2, N2.B), to = await sit(O2, O2.B);
+  N2.ls0 = st(N2.B).ls; N2.s0 = store(N2.B); O2.s0 = store(O2.B); door(N2.B, DAD); door(O2.B, DAD); await N2.w.flush(); await O2.w.flush(); N2.s1 = store(N2.B);
+  const tn = await sit(N2, N2.B), to = await sit(O2, O2.B); for (const S of [N2, O2]) { S.B.run(CKBOX); S.s2 = store(S.B); }   // the check-up box drawn (its ckMomOk read spends the pass), before Mastery is drawn (that saves its deck shuffle on any device)
   ok("the sitting runs to the same result as the app before: " + tn + " taps, the same check-up record, the same database writes", tn === to && tn >= 4 && J(ckData(N2.w)) === J(ckData(O2.w)) && J(writes(N2.w, m1)) === J(writes(O2.w, m2).filter(p => true)), { tn, to, n: writes(N2.w, m1), o: writes(O2.w, m2) });
   const s = st(N2.B), so = st(O2.B);
   ok("today's share done: the sitting ends, Mom mode never came on, ha_mom_on never written — still no key (the app before: \"1\" during, \"0\" after its relock)", !s.run && MOMOFF(s) && N2.ls0 === null && s.ls === null && so.ls === "0", [s.ls, so.ls]);
@@ -116,8 +120,12 @@ N.B.run("ckTap('c');1"); O.B.run("ckTap('c');1"); await N.w.flush(); await O.w.f
   const pB = pages(N2.B), pC = pages(N2.C);
   ok("afterwards every page of the kid's device = a device where no code was typed (check-up, Mastery, Kids' Corner, Mom's Day, Schedule)", samePages(pB, pC), diffPages(pB, pC));
   // Stop mid-sitting ends it too
-  const N3 = await mkW(IDX); N3.B.run("HA_LS.removeItem('ha_mom_on');1"); const l3 = st(N3.B).ls; door(N3.B, DAD); await N3.w.flush(); N3.B.run("ckTap('c');1"); await N3.w.flush(); N3.B.run("ckStop();1"); await N3.w.flush();
-  ok("Stop mid-sitting: the pass is spent, nothing about Mom mode on the device, the pages = no code typed", N3.B.run("ckMomOk('kid_a','ck1')") === false && MOMOFF(st(N3.B)) && l3 === null && st(N3.B).ls === null && samePages(pages(N3.B), pages(N3.C)), diffPages(pages(N3.B), pages(N3.C))); }
+  const N3 = await mkW(IDX); N3.B.run("HA_LS.removeItem('ha_mom_on');1"); const l3 = st(N3.B).ls; N3.s0 = store(N3.B); door(N3.B, DAD); await N3.w.flush(); N3.B.run("ckTap('c');1"); await N3.w.flush(); N3.s1 = store(N3.B); N3.B.run("ckStop();1"); await N3.w.flush(); N3.B.run(CKBOX); N3.s2 = store(N3.B);
+  ok("Stop mid-sitting: the pass is spent, nothing about Mom mode on the device, the pages = no code typed", N3.B.run("ckMomOk('kid_a','ck1')") === false && MOMOFF(st(N3.B)) && l3 === null && st(N3.B).ls === null && samePages(pages(N3.B), pages(N3.C)), diffPages(pages(N3.B), pages(N3.C)));
+  // nothing saved at all (hub's ask 2026-12-01): any key a Dad run writes — not just ha_mom_on — fails here
+  { const e2 = N2.s2, e3 = N3.s2, bad = { door: storeDiff(N2.s0, N2.s1), share: storeDiff(N2.s0, e2), tap: storeDiff(N3.s0, N3.s1), stop: storeDiff(N3.s0, e3), before: storeDiff(O2.s0, O2.s2) };
+    ok("Dad's run leaves the device's storage byte-identical — every localStorage and sessionStorage key: after the code, through today's share, and after a tap then Stop (the app before wrote " + bad.before.join(", ") + ")",
+      N2.s1 === N2.s0 && e2 === N2.s0 && N3.s1 === N3.s0 && e3 === N3.s0 && bad.before.length > 0, bad); } }
 
 console.log("\n── B · the Mom PIN, the admin code, digits that are both: the app before ──");
 for (const [nm, code, settings] of [["the Mom PIN", MOM], ["the admin code", ADMIN], ["digits that are both the Mom PIN and the Dad code (Mom's rule wins)", MOM, { pin: MOM, dadPin: MOM, adminPin: ADMIN }]]) {
