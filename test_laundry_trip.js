@@ -23,7 +23,7 @@ function mk(o){
     db:{ref:p=>({update:v=>writes.push(["update",p,JSON.parse(JSON.stringify(v))]),set:v=>writes.push(["set",p,JSON.parse(JSON.stringify(v))])})},
     _lbWrite:()=>!o.dry, isMom:!o.noMom, momHere:()=>ctx.isMom, _kioskD:()=>!!o.dad, kitPinGate:()=>{ ctx.gated=true; }, gated:false,
     calendarData:o.cal||{holidays:{},vacations:{}}, calNormDate:s=>s, laundryData:{},
-    KID_NAME:{lincoln:"Lincoln",ellis:"Ellis",lucy:"Lucy",julian:"Julian"}, cap:s=>s.charAt(0).toUpperCase()+s.slice(1),
+    HA_IS_HOWE:false, ROSTER:["ava","ben","cora","dee"], KID_NAME:{ava:"Ava",ben:"Ben",cora:"Cora",dee:"Dee"}, cap:s=>s.charAt(0).toUpperCase()+s.slice(1),
     _hhIsoLocal:ms=>iso(new Date(ms)), esc:s=>String(s==null?"":s), hhRender:()=>{}, mwToast:()=>{}, writes};
   if(o.away) ctx.tripDay=d=>o.away.indexOf(d)>=0?{mode:"away",name:"Beach week"}:null;
   vm.createContext(ctx); vm.runInContext((o.code||BLOCK)+"\n"+CYCLE,ctx);
@@ -49,10 +49,10 @@ console.log("1. 3 trip loads, caps 2/2 → 2 today, 1 tomorrow; the line's loads
 { const c=mk({line:{caps:caps(2),asOf:MON}}); const capsBefore=JSON.stringify(c.get("laundryLine.caps"));
   const r=c.llTripLoads(3,"Trip laundry");
   ok("returns {days:[{Mon,2,2},{Tue,1,2}], left:0}", JSON.stringify(r)===JSON.stringify({days:[{iso:MON,n:2,cap:2},{iso:TUE,n:1,cap:2}],left:0}), r);
-  ok("before: Mon Lincoln, Ellis · Tue Lucy, Julian · Wed Mom & Dad, Towels …", before.join("|")==="lincoln,ellis|lucy,julian|momdad,towels|lincoln,ellis|lucy,julian|momdad,towels", before);
+  ok("before: Mon Ava, Ben · Tue Cora, Dee · Wed Mom & Dad, Towels …", before.join("|")==="ava,ben|cora,dee|momdad,towels|ava,ben|cora,dee|momdad,towels", before);
   const after=L(c,MON,6);
-  ok("after: Mon trip only · Tue Lincoln (+1 trip) · Wed Ellis, Lucy · Thu Julian, Mom & Dad · Fri Towels, Lincoln · Sat Ellis, Lucy", after.join("|")==="|lincoln|ellis,lucy|julian,momdad|towels,lincoln|ellis,lucy", after);
-  const flat=after.join(",").split(",").filter(Boolean), seq=["lincoln","ellis","lucy","julian","momdad","towels","lincoln","ellis","lucy"];
+  ok("after: Mon trip only · Tue Ava (+1 trip) · Wed Ben, Cora · Thu Dee, Mom & Dad · Fri Towels, Ava · Sat Ben, Cora", after.join("|")==="|ava|ben,cora|dee,momdad|towels,ava|ben,cora", after);
+  const flat=after.join(",").split(",").filter(Boolean), seq=["ava","ben","cora","dee","momdad","towels","ava","ben","cora"];
   ok("nothing lost or reordered: the line reads the same, just later", JSON.stringify(flat)===JSON.stringify(seq), flat);
   ok("Mon holds 2 jump-in slots, Tue 1", c.llProject(MON,2)[0].jumps.length===2&&c.llProject(MON,2)[1].jumps.length===1);
   ok("caps untouched", JSON.stringify(c.get("laundryLine.caps"))===capsBefore);
@@ -87,7 +87,7 @@ console.log("3. Paused days are skipped");
   ok("a paused break Mon–Tue → Wed", r2.days[0].iso===WED, r2);
   const s=mk({day:SAT,line:{caps:caps(1),asOf:MON}}); const r3=s.llTripLoads(2,"Trip laundry");
   ok("Sunday (cap 0) is passed over: Sat 1, Mon 1", JSON.stringify(r3.days.map(d=>d.iso))===JSON.stringify([SAT,"2026-10-26"]), r3);
-  const k=mk({line:{caps:caps(2),asOf:MON,plan:{[MON]:["lincoln","ellis"]}}}); const r4=k.llTripLoads(1,"Trip laundry");
+  const k=mk({line:{caps:caps(2),asOf:MON,plan:{[MON]:["ava","ben"]}}}); const r4=k.llTripLoads(1,"Trip laundry");
   ok("a day she kept (Keep today) is left as it is → Tue", r4.days[0].iso===TUE, r4);
 }
 
@@ -99,7 +99,7 @@ console.log("4. The home day counts as away (tripDay: start..home = away) → st
 }
 
 console.log("5. Today's room: started loads, bumps and jump-ins already there count; after 8 PM starts tomorrow");
-{ const c=mk({line:{caps:caps(2),asOf:MON,log:{[MON]:{lincoln:{at:1}}}}}); const r=c.llTripLoads(2,"Trip laundry");
+{ const c=mk({line:{caps:caps(2),asOf:MON,log:{[MON]:{ava:{at:1}}}}}); const r=c.llTripLoads(2,"Trip laundry");
   ok("1 already in on a cap-2 day → 1 today, 1 tomorrow", JSON.stringify(r.days.map(d=>[d.iso,d.n]))===JSON.stringify([[MON,1],[TUE,1]]), r);
   const j=mk({line:{caps:caps(2),asOf:MON,jump:{[MON]:{wt1:{label:"Towels",at:1}}}}}); const r2=j.llTripLoads(2,"Trip laundry");
   ok("a 💦 jump-in already today → 1 today, 1 tomorrow", JSON.stringify(r2.days.map(d=>[d.iso,d.n]))===JSON.stringify([[MON,1],[TUE,1]]), r2);
@@ -125,7 +125,7 @@ console.log("7. Dry run");
 console.log("8. With no call, the line is byte-for-byte what it was");
 { const without=BLOCK.replace(TRIP+"// LLTRIP_END\n","");
   ok("the block minus LLTRIP is the line as it was (no other change inside LAUNDRYLINE)", without.indexOf("llTripLoads")<0&&without.length===BLOCK.length-(TRIP.length+"// LLTRIP_END\n".length));
-  const lines=[{caps:caps(2),asOf:MON},{caps:caps(3),asOf:MON,bump:{[MON]:{lucy:5}},jump:{[TUE]:{wt1:{label:"Towels",at:1}}}},{caps:{"0":1,"1":2,"2":0,"3":4,"4":1,"5":2,"6":0},asOf:MON,log:{[MON]:{lincoln:{at:1}}}}];
+  const lines=[{caps:caps(2),asOf:MON},{caps:caps(3),asOf:MON,bump:{[MON]:{cora:5}},jump:{[TUE]:{wt1:{label:"Towels",at:1}}}},{caps:{"0":1,"1":2,"2":0,"3":4,"4":1,"5":2,"6":0},asOf:MON,log:{[MON]:{ava:{at:1}}}}];
   lines.forEach((ln,i)=>{ const a=mk({line:ln}), b=mk({line:ln,code:without});
     ok("line "+(i+1)+": three weeks laid the same with and without the block", JSON.stringify(a.llProject(MON,21,false))===JSON.stringify(b.llProject(MON,21,false))&&JSON.stringify(a.get("laundryLine"))===JSON.stringify(b.get("laundryLine"))); });
 }
