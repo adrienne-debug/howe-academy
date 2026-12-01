@@ -22,13 +22,14 @@ function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fa
 function el(id) { return { id, tagName: "DIV", innerHTML: "", value: "", style: {}, focus() {}, appendChild() {}, contains() { return false; } }; }
 const nodes = {}; const root = el("content"); const made = [];
 const document = { getElementById(id) { return nodes[id] || (nodes[id] = el(id)); }, createElement(t) { const e = el(t); e.tag = t; made.push(e); return e; }, head: { appendChild() {} } };
-const writes = [], listens = [], onces = [];
+const writes = [], listens = [], onces = [], onceFns = {};
 let dryRun = false, mom = true, kiosk = false, TODAY = "2026-11-30";
 const db = { ref(p) { const P = p === undefined ? "" : p; return {
   set(v) { writes.push({ op: "set", path: P, val: JSON.parse(JSON.stringify(v)) }); },
   update(v) { writes.push({ op: "update", path: P, val: JSON.parse(JSON.stringify(v)) }); },
   remove() { writes.push({ op: "remove", path: P }); }, push(v) { writes.push({ op: "push", path: P, val: v }); },
-  on(ev, fn) { listens.push(P); }, once(ev, fn) { onces.push(P); } }; } };
+  on(ev, fn) { listens.push(P); }, once(ev, fn) { onces.push(P); onceFns[P] = fn; } }; } };
+const answer = (p, v) => { const f = onceFns[p]; delete onceFns[p]; if (f) f({ val: () => v }); return !!f; };   // the server answers a .once read
 const LS = {};
 const ctx = { console: { log: console.log, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => TODAY, _dryRun: () => dryRun, momHere: () => mom, _kioskD: () => kiosk, gwShowToast() {},
   haAdult: (id, fb) => fb, HA_LS: { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } }, tab: "moms-plan", mpSubView: "trips", location: { hostname: "localhost" } };
@@ -190,7 +191,7 @@ console.log("\n# the parts: lazy, and 'Coming soon' when their file isn't there"
   T.draw();
   ok("a part that throws → a plain message, the shell still draws", /couldn't open just now/.test(document.getElementById("tp-part").innerHTML) && /Winter trip/.test(root.innerHTML));
   delete ctx.renderTripMoney;
-  ok("the parts map is exactly the four files of design §4 (+ each part's leave call)", JSON.stringify(T.PARTS) === JSON.stringify({ pack: { file: "trippack.js", fn: "renderTripPack", leave: "tripPackLeave" }, jobs: { file: "tripjobs.js", fn: "renderTripJobs", leave: "tripJobsLeave" }, drive: { file: "tripdrive.js", fn: "renderTripDrive", leave: "tripDriveLeave" }, money: { file: "tripmoney.js", fn: "renderTripMoney", leave: "tpmStop" } }));
+  ok("the parts map is exactly the five files of design §4 (+ each part's leave call)", JSON.stringify(T.PARTS) === JSON.stringify({ pack: { file: "trippack.js", fn: "renderTripPack", leave: "tripPackLeave" }, jobs: { file: "tripjobs.js", fn: "renderTripJobs", leave: "tripJobsLeave" }, drive: { file: "tripdrive.js", fn: "renderTripDrive", leave: "tripDriveLeave" }, money: { file: "tripmoney.js", fn: "renderTripMoney", leave: "tpmStop" }, book: { file: "tripbook.js", fn: "renderTripBook", leave: "tripBookLeave" } }));
   { const left = []; ctx.renderTripMoney = e => { e.innerHTML = "m"; }; ctx.tpmStop = () => left.push("money"); ctx.tripPackLeave = () => left.push("pack");
     W.tpTabSet("money"); W.tpTabSet("money"); W.tpTabSet("plan");
     ok("leaving the 💰 tab calls the part's own tpmStop() once (staying on it doesn't)", left.join() === "money");
@@ -201,7 +202,7 @@ console.log("\n# the parts: lazy, and 'Coming soon' when their file isn't there"
     W.tpTabSet("jobs"); W.tpTabSet("plan");
     ok("💰 → 🧹 leaves Money; 🧹 → 🗓 with no tripJobsLeave yet is simply skipped", left.join() === "money,money,money");
     delete ctx.renderTripMoney; delete ctx.tpmStop; delete ctx.tripPackLeave; }
-  ok("the six tabs, in order", ["🗓 Plan", "🎒 Packing", "🧹 Before we go", "🚗 Drive", "💰 Money", "📇 Card"].every((l, i, a) => root.innerHTML.indexOf(l) > 0 && (i === 0 || root.innerHTML.indexOf(a[i - 1]) < root.innerHTML.indexOf(l))));
+  ok("the seven tabs, in order", ["🗓 Plan", "🎒 Packing", "🧹 Before we go", "🚗 Drive", "💰 Money", "📇 Card", "📓 Book"].every((l, i, a) => root.innerHTML.indexOf(l) > 0 && (i === 0 || root.innerHTML.indexOf(a[i - 1]) < root.innerHTML.indexOf(l))));
   ok("opening tabs wrote nothing", writes.length === 0);
 }
 
@@ -279,17 +280,43 @@ console.log("\n# 🗓 Plan — the day strip, big days, the ideas list");
   ok("nothing written under seasons/ or calendar/", calWrites().length === 0);
 }
 
-console.log("\n# 📇 Card — Mom and Dad; only the fields that changed");
+console.log("\n# 📇 Card (design §3.10) — Mom and Dad; only the fields that changed");
 {
   reset({ list: { t1: TRIP() }, card: { t1: { stay: "The Inn", phones: "555" } } });
   W.tpOpen("t1"); W.tpTabSet("card");
-  ok("the card's fields, with what's saved", ["Where we're staying", "Booking numbers", "Phone numbers", "If we get split up, meet at", "Notes"].every(l => root.innerHTML.indexOf(esc(l)) > 0) && /The Inn<\/textarea>/.test(root.innerHTML));
+  let h = root.innerHTML;
+  ok("the card's sections, with what's saved", ["Where we're staying", "Booking numbers", "Phone numbers", "If we get split up", "Today's meeting spot", "What the kids are told", "My phone number is on them today", "Heights and top three", "Medical notes", "Notes"].every(l => h.indexOf(esc(l)) > 0) && /The Inn<\/textarea>/.test(h));
+  ok("a height + top-three row for each kid going (4), medical notes for each person (6)", (h.match(/class="tp-kidrow"/g) || []).length === 4 && (h.match(/id="tp-c-med-/g) || []).length === 6);
+  ok("the kids' words are a hint only — nothing is pre-filled", /placeholder="Find someone with a name tag"/.test(h) && /id="tp-c-words"[^>]*><\/textarea>/.test(h));
   W.tpCardSave();
   ok("nothing typed → nothing written", writes.length === 0 && /Nothing changed/.test(root.innerHTML));
   W.tpCardF("meet", "  By the big clock "); W.tpCardF("phones", ""); W.tpCardSave();
-  ok("ONE update: the new field (trimmed) and the emptied one (removed) — the rest untouched", writes.length === 1 && JSON.stringify(last().val) === JSON.stringify({ "trips/card/t1/phones": null, "trips/card/t1/meet": "By the big clock" }), last().val);
+  ok("ONE update: the new field (trimmed), the emptied one (removed), and the day the meeting spot was set", writes.length === 1 && JSON.stringify(last().val) === JSON.stringify({ "trips/card/t1/meet": "By the big clock", "trips/card/t1/phones": null, "trips/card/t1/meetOn": "2026-11-30" }), last().val);
+  ok("… shown as 'set today'", /Today&#39;s meeting spot <span class="tp-pill">set today/.test(root.innerHTML));
+  TODAY = "2026-12-01"; T.draw();
+  ok("the next morning it asks to be changed for today", /set Nov 30 — change it for today/.test(root.innerHTML));
+  writes.length = 0;
+  W.tpCardF("kids/ava/in", "52"); W.tpCardF("kids/ava/top", "The big slide, the boat, the fireworks"); W.tpCardF("med/cora", "Allergic to bees"); W.tpCardF("words", "Find someone with a name tag"); W.tpCardSave();
+  ok("per-kid height (a number), top three, medical notes and the words — each on its own path, in ONE update", writes.length === 1 && JSON.stringify(last().val) === JSON.stringify({ "trips/card/t1/kids/ava/in": 52, "trips/card/t1/kids/ava/top": "The big slide, the boat, the fireworks", "trips/card/t1/med/cora": "Allergic to bees", "trips/card/t1/words": "Find someone with a name tag" }), last().val);
+  W.tpCardF("kids/ben/in", "tall"); W.tpCardSave();
+  ok("a height that isn't inches is not saved", writes.length === 1 && /a number of inches/.test(root.innerHTML));
+  W.tpCardF("kids/ben/in", ""); W.tpCardF("kids/mom/in", "70"); W.tpCardF("med/zed", "x"); W.tpCardSave();
+  ok("fields for someone who isn't on the trip (or a grown-up's height) are never written", writes.length === 1);
+  W.tpCardPh("ben");
+  ok("☎️ tick = today's date on that kid (one path)", JSON.stringify(last().val) === JSON.stringify({ "trips/card/t1/ph/ben": "2026-12-01" }) && /✅ Ben/.test(root.innerHTML) && /⬜ Ava/.test(root.innerHTML));
+  TODAY = "2026-12-02"; T.draw();
+  ok("… and it is un-ticked by itself the next day", /⬜ Ben/.test(root.innerHTML));
+  W.tpCardPh("mom"); const n = writes.length;
+  ok("☎️ only for kids going", n === 2 && writes.length === n);
+  const P = T.cardPrintHtml("t1");
+  ok("🖨 the card prints as one plain page with what's on it (the stay, the meeting spot, heights, medical)", /<title>Winter trip — trip card<\/title>/.test(P) && /The Inn/.test(P) && /By the big clock/.test(P) && /52 in\. · The big slide/.test(P) && /Medical — Cora<\/th><td>Allergic to bees/.test(P) && !/overflow:hidden/.test(P) && /size:letter/.test(P));
   T.setRoot(root, "<nav/>", "dad"); W.tpCardF("notes", "Bring snacks"); W.tpCardSave();
   ok("Dad can save the card too", JSON.stringify(last().val) === JSON.stringify({ "trips/card/t1/notes": "Bring snacks" }));
+  T.setRoot(root, "<nav/>", "kid"); writes.length = 0; T.draw();
+  ok("a kid role never sees the card (🔒) and can't write it", /🔒 Mom and Dad only/.test(root.innerHTML) && !/Allergic/.test(root.innerHTML) && (W.tpCardF("notes", "x"), W.tpCardSave(), W.tpCardPh("ava"), writes.length === 0));
+  T.setRoot(root, "<nav/>", "mom");
+  const c = T.ctxFor("t1"), cb = T.bookCtx(T.ctxFor("t1"));
+  ok("the card is never in a part's ctx (not even the Book's)", !("card" in c) && !("card" in cb) && JSON.stringify(c).indexOf("Allergic") < 0 && JSON.stringify(cb).indexOf("Allergic") < 0);
 }
 
 console.log("\n# ✏️ Edit, 🗑 Delete, and Dad's view");
@@ -307,9 +334,11 @@ console.log("\n# ✏️ Edit, 🗑 Delete, and Dad's view");
   W.tpCancel(); W.tpEdit(); W.tpF("low", "cold"); W.tpSave();
   ok("coldest it will be must be a number", writes.length === n && /a number/.test(root.innerHTML));
   W.tpCancel(); W.tpEdit(); W.tpDelAsk();
-  ok("🗑 asks first", /Delete this trip, its dates and its card\?/.test(root.innerHTML) && writes.length === n);
+  ok("🗑 asks first, in plain words, and says it can't be undone", /Delete “Winter trip”\?/.test(root.innerHTML) && /the packing lists, the jobs, the drive, the money and what was spent/.test(root.innerHTML) && /It can't be undone/.test(root.innerHTML) && writes.length === n);
+  ok("… while it counts the trip's spending and book lines (each read ONCE)", onces.indexOf("trips/spend/t1") >= 0 && onces.indexOf("trips/book/t1") >= 0 && /Checking what/.test(root.innerHTML));
+  answer("trips/spend/t1", null); answer("trips/book/t1", null);
   W.tpDelYes();
-  ok("yes → ONE update removing the trip's own five records, nothing else", JSON.stringify(Object.keys(last().val).sort()) === JSON.stringify(["trips/book/t1", "trips/card/t1", "trips/dates/t1", "trips/list/t1", "trips/wrap/t1"]) && Object.values(last().val).every(v => v === null));
+  ok("no spending, no book lines → yes deletes: ONE update nulling every node the trip owns + tripSecret, nothing else", writes.length === n + 1 && JSON.stringify(Object.keys(last().val).sort()) === JSON.stringify(["tripSecret/t1"].concat(T.GONE.map(k => "trips/" + k + "/t1")).sort()) && Object.values(last().val).every(v => v === null) && Object.keys(last().val).length === 15, Object.keys(last().val));
   ok("back on the list", T.tid() === null && /No trips yet/.test(root.innerHTML));
   reset({ list: { t1: TRIP() } }); T.setRoot(root, "<nav/>", "dad"); T.draw();
   ok("Dad: no ＋ New trip", !/tpNew\(\)/.test(root.innerHTML));
@@ -317,6 +346,112 @@ console.log("\n# ✏️ Edit, 🗑 Delete, and Dad's view");
   ok("… and tpNew does nothing for him", T.form() === null);
   W.tpOpen("t1");
   ok("Dad: the trip opens, without ✏️ Edit", /Winter trip/.test(root.innerHTML) && !/tpEdit\(\)/.test(root.innerHTML));
+}
+
+console.log("\n# 🗑 Delete asks twice when the trip has spending or trip-book lines");
+{
+  reset({ list: { t1: TRIP(), t2: Object.assign(TRIP(), { name: "Other trip" }) } });
+  W.tpOpen("t1"); W.tpEdit(); W.tpDelAsk();
+  answer("trips/spend/t1", { s1: { amt: 5 }, s2: { amt: 7 } }); answer("trips/book/t1", { "2027-01-16": { ava: { t: "x" }, mom: { t: "y" } }, "2027-01-17": { ben: { t: "z" } } });
+  W.tpDelYes();
+  ok("first yes → a second ask naming what's in it; nothing written yet", writes.length === 0 && /Are you sure\?/.test(root.innerHTML) && /2 money entries and 3 trip-book lines/.test(root.innerHTML) && T.delStep() === 2);
+  W.tpDelNo();
+  ok("No, keep it → nothing written, the trip is still there", writes.length === 0 && !!T.data().list.t1);
+  W.tpDelAsk(); W.tpDelYes();
+  ok("the server hasn't answered yet → it asks twice too (can't tell)", writes.length === 0 && /may have money entries/.test(root.innerHTML));
+  W.tpDelYes();
+  ok("second yes → ONE update; every path is this trip's, nothing under the other trip", writes.length === 1 && Object.keys(last().val).every(p => /\/t1$/.test(p)) && !Object.keys(last().val).some(p => /t2/.test(p)) && !!T.data().list.t2 && !T.data().list.t1);
+  writes.length = 0;
+  const bad = [{ "trips/list/t2/name": null }, { "trips/list": null }, { "trips/pack/t2/ava/x": null }, { "trips/list/t2": { name: "x" } }, { "calendar/vacations/wt": null }, { "tripSecret": null }];
+  ok("the Delete door refuses anything but nulls at trips/<node>/<tid> or tripSecret/<tid>", bad.every(u => T.putGone(u) === false) && writes.length === 0);
+  T.setRoot(root, "<nav/>", "dad"); T.draw();
+  ok("Dad has no Delete (no ✏️ Edit) — tpDelYes does nothing for him", !/tpDelAsk/.test(root.innerHTML));
+  dryRun = true; T.setRoot(root, "<nav/>", "mom"); W.tpOpen("t2"); W.tpEdit(); W.tpDelAsk(); answer("trips/spend/t2", null); answer("trips/book/t2", null); W.tpDelYes();
+  ok("?dryrun=1: deleting writes nothing", writes.length === 0);
+  dryRun = false;
+}
+
+console.log("\n# 📋 Copy for a new trip");
+{
+  const OLD = Object.assign(TRIP(), { days: { "2027-01-18": "big" }, sid: "s2", wash: true, does: { parks: true }, low: 40, kids: true, closed: true });
+  reset({ list: { t1: OLD }, dates: { t1: { d1: { t: "Order the tickets", on: "2027-01-05", done: true }, d2: { t: "Mail hold", on: "2027-01-12" } } }, card: { t1: { stay: "Inn", med: { ava: "Allergic" } } } });
+  T.draw(); onces.length = 0;
+  ok("the trip list offers 📋 Copy on each trip (Mom)", /tpCopyAsk\('t1'\)/.test(root.innerHTML));
+  W.tpCopyAsk("t1");
+  ok("tapping it reads the old trip's pack, jobs, drive, money and wrap-up ONCE each — nothing else", ["pack", "jobs", "drive", "money", "wrap"].every(k => onces.indexOf("trips/" + k + "/t1") >= 0) && !onces.some(p => /^trips\/(spend|env|wants|book|card|car|here)\/t1|^tripSecret/.test(p)) && /Reading the old trip/.test(root.innerHTML));
+  ok("no listener for any of them", !listens.some(p => /^trips\/(pack|jobs|drive|money|wrap)/.test(p)));
+  answer("trips/pack/t1", { ava: { r1: { t: "Swimsuit", emoji: "👙", n: 2, bag: "case", st: "in", back: true, gr: "g9", last: true }, r2: { t: "Hat", st: "buy", own: true } }, family: { r3: { t: "Sunscreen", st: "ok", note: "big one" } } });
+  answer("trips/jobs/t1", { j1: { t: "Mail hold", who: "mom", kind: "before", days: 7, done: "2027-01-09", bid: "b1", dadOn: "2027-01-09", via: "dad", list: "2027-01-09" }, j2: { t: "Empty my bag", who: "ava", kind: "home", days: 0, stars: 2 } });
+  answer("trips/drive/t1", { there: { date: "2027-01-16", leave: "06:30", from: "Home", to: "The park", miles: 600, mpg: 25, gas: 3.2, order: ["s1"], stops: { s1: { name: "Rest stop", kind: "bathroom", mins: 15, leg: 120 } }, blocks: { b1: { after: "s1" } } } });
+  answer("trips/money/t1", { cats: { stay: { name: "Stay", emoji: "🏨", plan: 900, set: true, order: 0 }, quick: { name: "Quick meals", emoji: "🍔", plan: 300, food: true, order: 1 } }, kidsOn: true });
+  ok("the ask isn't ready until every read is back", /Reading the old trip/.test(root.innerHTML));
+  answer("trips/wrap/t1", { do: "Rest on day three", pack: "Fewer shoes", spend: "Snacks from home", at: "2027-01-26", lists: { ava: { no: { r_r2: "Hat" }, yes: { w1: "Rain coat" } } }, last: { do: "older" } });
+  const h = root.innerHTML;
+  ok("Mom sees what it brings, in plain words, before anything is written", writes.length === 0 && /3 packing rows — every tick cleared/.test(h) && /2 jobs — none done/.test(h) && /1 drive stop/.test(h) && /2 money kinds and the plan — nothing spent/.test(h) && /2 dates not to miss — you pick the new days/.test(h) && /From last time/.test(h) && /doesn't bring/.test(h));
+  W.tpCopyF("Winter trip again"); W.tpCopyYes();
+  ok("yes → ONE update", writes.length === 1 && last().op === "update" && last().path === "");
+  const up = last().val, P = Object.keys(up);
+  ok("every path is one the Copy door allows, all under the NEW trip id", P.every(p => T.COPY_OK.test(p)) && P.every(p => p.split("/")[2] === "winter-trip-again"), P);
+  ok("exactly these paths", JSON.stringify(P.slice().sort()) === JSON.stringify(["trips/dates/winter-trip-again/d1", "trips/dates/winter-trip-again/d2", "trips/drive/winter-trip-again/there", "trips/jobs/winter-trip-again/j1", "trips/jobs/winter-trip-again/j2", "trips/list/winter-trip-again", "trips/money/winter-trip-again/cats/quick", "trips/money/winter-trip-again/cats/stay", "trips/pack/winter-trip-again/ava/r1", "trips/pack/winter-trip-again/ava/r2", "trips/pack/winter-trip-again/family/r3", "trips/wrap/winter-trip-again/last"]), P);
+  const L = up["trips/list/winter-trip-again"];
+  ok("the new trip: same people and facts, from:<old>, NO break, no season tie, no day kinds, not closed", JSON.stringify(L) === JSON.stringify({ emoji: "🎢", place: "A park town", who: OLD.who, by: "car", wash: true, does: { parks: true }, low: 40, kids: true, name: "Winter trip again", from: "t1" }), L);
+  ok("packing: st back to 'have', no back, no gr — the rest of the row kept", JSON.stringify(up["trips/pack/winter-trip-again/ava/r1"]) === JSON.stringify({ t: "Swimsuit", emoji: "👙", n: 2, bag: "case", last: true, st: "have" }) && up["trips/pack/winter-trip-again/ava/r2"].st === "have" && up["trips/pack/winter-trip-again/family/r3"].note === "big one");
+  ok("jobs: no done, no bid, no list copies", JSON.stringify(up["trips/jobs/winter-trip-again/j1"]) === JSON.stringify({ t: "Mail hold", who: "mom", kind: "before", days: 7 }) && up["trips/jobs/winter-trip-again/j2"].stars === 2);
+  ok("drive: the stops and the leg's facts, no date", JSON.stringify(up["trips/drive/winter-trip-again/there"]) === JSON.stringify({ leave: "06:30", from: "Home", to: "The park", miles: 600, mpg: 25, gas: 3.2, order: ["s1"], stops: { s1: { name: "Rest stop", kind: "bathroom", mins: 15, leg: 120 } } }));
+  ok("money: the kinds and their plan only", up["trips/money/winter-trip-again/cats/stay"].plan === 900 && up["trips/money/winter-trip-again/cats/stay"].set === true && !P.some(p => /kidsOn/.test(p)));
+  ok("dates not to miss: the words only — no date, no tick", JSON.stringify(up["trips/dates/winter-trip-again/d1"]) === JSON.stringify({ t: "Order the tickets" }));
+  ok("the old wrap-up rides along as 'last' (not the old trip's own 'last')", JSON.stringify(up["trips/wrap/winter-trip-again/last"]) === JSON.stringify({ do: "Rest on day three", pack: "Fewer shoes", spend: "Snacks from home", lists: { ava: { no: { r_r2: "Hat" }, yes: { w1: "Rain coat" } } }, name: "Winter trip", at: "2027-01-26" }));
+  ok("nothing from spending, kids' money, wants, the book, the card (medical), the car, here, or tripSecret", !P.some(p => /^trips\/(spend|env|wants|book|card|car|here)\/|^tripSecret/.test(p)) && JSON.stringify(up).indexOf("Allergic") < 0 && JSON.stringify(up).indexOf("Inn") < 0);
+  ok("the old trip is untouched", !P.some(p => /\/t1(\/|$)/.test(p)));
+  const h2 = root.innerHTML;
+  ok("it opens the new trip: 'From last time' at the top, no dates yet", T.tid() === "winter-trip-again" && /From last time — Winter trip/.test(h2) && /Rest on day three/.test(h2) && /Ava:<\/b> didn't need Hat · wished we had Rain coat/.test(h2) && /No dates yet/.test(h2));
+  ok("the copied dates wait for their day, first in the list", /From the trip this was copied from — pick each one's day/.test(h2) && /tp-ln undated[\s\S]*?Mail hold/.test(h2) && T.undatedOf("winter-trip-again").length === 2);
+  writes.length = 0; W.tpDateOnSet("d1", "2028-01-05");
+  ok("picking a copied date's day = ONE field …/on", JSON.stringify(last().val) === JSON.stringify({ "trips/dates/winter-trip-again/d1/on": "2028-01-05" }) && T.undatedOf("winter-trip-again").length === 1 && T.datesOf("winter-trip-again").length === 1);
+  ok("the Copy door refuses anything off its list", [{ "trips/spend/x/s1": {} }, { "trips/card/x": {} }, { "trips/book/x/2027-01-01/ava": {} }, { "tripSecret/x": {} }, { "trips/env/x/ava": {} }, { "trips/money/x/kidsOn": true }, { "trips/list/x": {}, "trips/wants/x/ava/1": {} }].every(u => T.putCopy(u) === false) && writes.length === 1);
+  // a copied trip opened later reads its "From last time" once
+  reset({ list: { n1: { name: "Later", who: { ava: true }, from: "gone" } } });
+  W.tpOpen("n1");
+  ok("a copied trip reads trips/wrap/<tid>/last ONCE when opened (never a listener)", onces.filter(p => p === "trips/wrap/n1/last").length === 1 && listens.indexOf("trips/wrap/n1/last") < 0);
+  answer("trips/wrap/n1/last", { name: "Old", spend: "Less gum" });
+  ok("… and shows it", /From last time — Old/.test(root.innerHTML) && /Less gum/.test(root.innerHTML));
+  T.draw();
+  ok("drawing again reads nothing more", onces.filter(p => p === "trips/wrap/n1/last").length === 1);
+  reset({ list: { t1: TRIP() } }); T.setRoot(root, "<nav/>", "dad"); T.draw();
+  ok("Dad: no 📋 Copy, and tpCopyAsk does nothing for him", !/tpCopyAsk/.test(root.innerHTML) && (W.tpCopyAsk("t1"), T.copy() === null));
+  dryRun = true; T.setRoot(root, "<nav/>", "mom"); W.tpCopyAsk("t1"); ["pack", "jobs", "drive", "money", "wrap"].forEach(k => answer("trips/" + k + "/t1", null)); W.tpCopyYes();
+  ok("?dryrun=1: copying writes nothing to the database", writes.length === 0 && T.tid() === "winter-trip");
+  dryRun = false;
+}
+
+console.log("\n# 📓 Book tab — loads and leaves like the other parts");
+{
+  reset({ list: { t1: TRIP() } }); made.length = 0; onces.length = 0;
+  W.tpOpen("t1"); W.tpTabSet("book");
+  const scripts = () => made.filter(m => m.tag === "script");
+  ok("📓 Book → 'Opening…' and tripbook.js is fetched once", /Opening…/.test(root.innerHTML) && scripts().length === 1 && scripts()[0].src === "tripbook.js");
+  scripts()[0].onerror();
+  ok("tripbook.js isn't there → 'Coming soon'", /Coming soon/.test(root.innerHTML));
+  T.reset(); T.setRoot(root, "<nav/>", "mom"); T.setData({ list: { t1: TRIP() } });
+  let got = null; const left = [];
+  ctx.renderTripBook = (e, c) => { got = c; e.innerHTML = "book"; }; ctx.tripBookLeave = () => left.push("book");
+  W.tpOpen("t1"); W.tpTabSet("book");
+  ok("renderTripBook(el, ctx) with the plain ctx + Mom's closeTrip; before the home day no pack rows are read", !!got && got.tid === "t1" && typeof got.closeTrip === "function" && !("packRows" in got) && onces.indexOf("trips/pack/t1") < 0);
+  W.tpTabSet("plan");
+  ok("leaving the tab calls tripBookLeave()", left.join() === "book");
+  TODAY = "2027-01-25"; W.tpTabSet("book");
+  ok("from the home day: the trip's packing rows are read ONCE for the wrap-up", onces.filter(p => p === "trips/pack/t1").length === 1);
+  answer("trips/pack/t1", { ava: { r1: { t: "Swimsuit", emoji: "👙", st: "in" } }, mom: { r2: { t: "Book", st: "have" } } });
+  ok("… and handed in as ctx.packRows {who:[{id,t,emoji}]}", JSON.stringify(got.packRows) === JSON.stringify({ ava: [{ id: "r1", t: "Swimsuit", emoji: "👙" }], mom: [{ id: "r2", t: "Book", emoji: "" }] }));
+  T.draw();
+  ok("… never read again", onces.filter(p => p === "trips/pack/t1").length === 1);
+  writes.length = 0; got.closeTrip();
+  ok("closeTrip → ONE field trips/list/<tid>/closed = true (the shell writes it, not the part)", JSON.stringify(last().val) === JSON.stringify({ "trips/list/t1/closed": true }));
+  T.setRoot(root, "<nav/>", "dad"); T.draw();
+  ok("Dad's Book gets no closeTrip (finishing a trip is Mom's)", !("closeTrip" in got));
+  W.tpBack();
+  ok("← All trips calls tripBookLeave() too", left.join() === "book,book");
+  delete ctx.renderTripBook; delete ctx.tripBookLeave;
 }
 
 console.log("\n# trips.js: no family names, places or routes; no 🔀");
