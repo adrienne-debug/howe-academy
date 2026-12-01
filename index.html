@@ -16831,6 +16831,7 @@ function hdGrabSwept(iso,ids,P){ const J=hhJobs(); (ids||[]).forEach(function(id
 // HOUSEOVER_END
 // ⇢ house.js: HOUSEPEOPLE..HOUSESWITCH
 // ⇢ house.js: NFHOME
+// ⇢ house.js: NFCHORES
 // KITCHEN_TAB_START — 🍳 Kitchen (her ask 2026-10-20: "a focused kitchen tab like the laundry but then id like it seperated in sections
 // that make sense and i like lots of settings … i also dont want repeats all over the chores … pull things in from other areas … check
 // off and reassign … send to the cleaning day"). ONE table, no copies: every row here IS a Household row (household/jobs) picked by
@@ -39129,7 +39130,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -51978,11 +51979,12 @@ function nbLadderHasBank(kid){ try{ return typeof nbQbList==="function"&&nbQbLis
 function nbLadderDefault(kid,kind){ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null, L=nbLadderLib(); return ((g&&g.from!=="before"&&L)?L.defaultLevel(kind,g.key):null)||""; }
 // {lv, from: "saved" | "grade" | ""} — Mom's pick, else the notebook grade's level, else none.
 function nbLadderLevelOf(kid,kind){
+  const S=(kind==="number"&&typeof nsLadLevel==="function")?nsLadLevel(kid):null; if(S) return {lv:S.lv,from:"stage"};   // 🧮 NSLADLVL: on the 🧮 Math Fluency Path the stage sets the level
   const s=nbLadderSaved(kid,kind); if(s.lv) return {lv:String(s.lv),from:"saved"};
   const d=nbLadderDefault(kid,kind);
   return d?{lv:d,from:"grade"}:{lv:"",from:""};
 }
-function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind); return {on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days
+function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind), o={on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o):o; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid
 // For haNbContext: the kid's saved ladders + this week's items when on and loaded; null when nothing is saved. Only the 1st-grade
 // notebook reads reading (NBLADREAD); the Pre-K / K and 1st-grade notebooks read number (NBLADNUM).
 function nbLadderCtx(kid){
@@ -52014,6 +52016,7 @@ function nbLadderSetOn(kid,kind,on){ if(!momHere()||!NBLADDER_FILES[kind]) retur
 function nbLadderSetOpt(kid,on){ if(!momHere()) return; nbLadderWrite(kid,"number","opt",on===true); nbLadderRepaint(); }
 function nbLadderSetLevel(kid,kind,lv){
   if(!momHere()||!NBLADDER_FILES[kind]) return;
+  if(nbLadderLevelOf(kid,kind).from==="stage") return;   // 🧮 NSLADLVL: the level lives on the unit's kid row — nothing saved here
   const t=nbLadderTrack(kind); lv=String(lv==null?"":lv);
   if(lv&&(!t||!t.levels[lv]||(t.levels[lv].bank&&!nbLadderHasBank(kid)))) return;   // only a level in the ladder; a bank rung only for a kid with that bank
   const s=nbLadderSaved(kid,kind), was=nbLadderLevelOf(kid,kind).lv;
@@ -52051,8 +52054,9 @@ function nbLadderRowHtml(kid,kind){
       '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">A short check on paper, with a separate answer page for you. It changes nothing here.</span>'
     :'<span style="font-size:10.5px;color:var(--muted)">Pick a level to print a placement check.</span>';
   return '<div style="border-top:1px solid #e0e7ff;padding:9px 0">'+head+
+    ((st.lvFrom==="stage"&&typeof nsLadLineHtml==="function"&&nsLadLineHtml(kid))||   // 🧮 NSLADLVL: a path kid's level, read-only
     '<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937">Level:'+
-      '<select onchange="nbLadderSetLevel(\''+kid+'\',\''+kind+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:11.5px;background:#fff;'+F+'">'+first+opts+'</select></label>'+
+      '<select onchange="nbLadderSetLevel(\''+kid+'\',\''+kind+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:11.5px;background:#fff;'+F+'">'+first+opts+'</select></label>')+
     '<div style="font-size:11.5px;color:#374151;margin-top:5px">'+nbLadderWhereText(kid,kind,t,st)+'</div>'+optHtml+
     ((kind==="reading"&&typeof nbLadReadDaysHtml==="function")?nbLadReadDaysHtml(kid):"")+   // 📖 NBLADREAD: the day ticks (a notebook that prints reading)
     ((kind==="reading"&&typeof nbLadReadWfHtml==="function")?nbLadReadWfHtml(kid):"")+   // ✍️ NBLADREAD3: write-first days (levels g3 and up)
@@ -52289,6 +52293,46 @@ function nbLadNumPersist(kid,out){
   }catch(e){}
 }
 // NBLADNUM_END
+// NSLADLVL_START — 🧮 One source for every surface, step 6: the Number thinking ladder takes its LEVEL from the kid's stage on the
+// 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md §5 rule 6, §6a: "The ladder and the older kids' banks stay as their own
+// test-prep content … but their number level comes from the same stage"). Her "Yes, start them", 2026-12-01, to: "the Number
+// Thinking page sets its level from the kid's stage." The ladder's questions are not touched — only which level it starts from.
+//   · NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K, 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Stages 1–2 (numbers to 20) → Pre-K; 3–4 (more & less, tens) →
+//     Kindergarten; 5–6 (number partners, + and − facts) → 1st grade; 7 (× and ÷ facts) → 3rd grade (skip-counting series and
+//     number pairs); 8 (fractions, decimals & beyond) → 5th grade, the first level in the file past the 4th-grade rung (that rung
+//     is the 4th-grade question bank, not ladder questions). A stage the map doesn't have → the saved level, as before.
+//   · Only for a kid ON the path (nsKidArea: enrolled with a stage). Every other kid, a family without the unit, and the reading
+//     ladder → exactly as before. Read-only: no Firebase, nothing written. The saved level (lv) is never written, cleared or
+//     changed; the card hides its picker for a path kid and nbLadderSetLevel does nothing for one. Leave the path → the saved
+//     level shows again.
+//   · The place (cur) is the ladder's own: it climbs past a level by itself and never goes back. The stage is a FLOOR: when the
+//     next unprinted question is BELOW the stage's level (the kid moved up a stage), the build starts at the first question of
+//     the stage's level — the same as Mom picking a new level by hand. At or above it → the place carries on, untouched.
+const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
+// {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
+function nsLadLevel(kid){
+  try{ if(typeof nsKidArea!=="function") return null;
+    const K=nsKidArea(kid,"number"), lv=K&&NSLADLVL_MAP[K.stage]; if(!lv) return null;
+    const u=(typeof nsAreaUnit==="function"&&nsAreaUnit("number"))||{};
+    return {lv:lv,stage:K.stage,stageLabel:K.stageLabel||"",unitId:K.unitId,title:K.title||"Math Fluency Path",emoji:u.emoji||"\u{1F9EE}"}; }catch(e){ return null; }
+}
+// nbLadderState for a path kid: the saved place is kept unless the next question it points to is below the stage's level.
+function nsLadState(o){
+  try{ const t=nbLadderTrack("number"), L=nbLadderLib();
+    if(!o||!o.cur||!t||!L||!t.levels[o.lv]) return o;
+    const w=L.where(t,{lv:o.lv,opt:o.opt,cur:o.cur}); if(!w||w.end) return o;
+    const at=w.stop?w.stop.lv:w.lv;
+    return t.order.indexOf(at)<t.order.indexOf(o.lv)?Object.assign({},o,{cur:null}):o; }catch(e){ return o; }
+}
+// The card's one line in place of the level picker — the same for every grown-up who sees the card.
+function nsLadLineHtml(kid){
+  const S=nsLadLevel(kid); if(!S) return "";
+  const L=nbLadderLib(), word=L?L.word(S.lv):S.lv, id=String(S.unitId||"").replace(/[^\w-]/g,"");
+  return '<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937;line-height:1.45">Level: '+esc(word)+
+    ' <span style="font-weight:600;color:#374151">— follows '+S.emoji+' '+esc(S.title)+' · stage '+S.stage+(S.stageLabel?' ('+esc(S.stageLabel)+')':'')+'.</span> '+
+    '<button onclick="showTab(\'units\');openUnit(\''+id+'\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change the stage on the unit</button></div>';
+}
+// NSLADLVL_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule (construction
 // counts the counting picture, every other look the animal of the day), so nothing prints differently until Mom taps. The answer
@@ -52405,6 +52449,48 @@ function nbFollowRowHtml(kid,lookOpts){
   }catch(e){ return ""; }
 }
 // NB_FOLLOWDRILL_WIRE_END
+// NB_NUMSTAGE_WIRE_START — 🧮 the Pre-K notebook's numbers follow the kid's stage on the Math Fluency Path (one source, step 3 of
+// PLAN_number_sense_2026-11-25.md §6a; her "Yes, start them", 2026-12-01, to "the notebook's number pages take their numbers from
+// the kid's stage on the Math Fluency Path"). The engine is notebooks.js NB_NUMSTAGE; this hands it the stage and shows it.
+//  • ctx.numStage (haNbContext): read only from NSSOURCE — nsKidArea(kid,"number") (the unit's kid row: enrolled + stage, the
+//    level's ONE home) and nsCardsFor(kid,"number","notebook") (the stage's cards in the notebook's forms). Only the numeral
+//    cards go across: {stage, label, unitId, title, numerals, from}. A kid not on the path / a family without the unit → null,
+//    and every notebook builds exactly as before.
+//  • The Notebook tab: one READ-ONLY line on a Pre-K notebook's level card, under 🔗 Follow the drills, for a kid on the path:
+//    "🧮 Numbers follow Math Fluency Path · stage 2 (Numbers 11–20)" and a "Units ▸" tap that opens the unit at the kid's row.
+//    No switch and no level control here; the stage is changed on the unit's kid row. It sits with the level switches, so
+//    whoever sees them (Mom, and Dad with the Mom PIN) sees the same line. Off the path → "" and the card is byte for byte as before.
+//  • Writes nothing, ever; nothing runs on load.
+function nbNumStageCtx(kid){
+  try{
+    if(typeof nsKidArea!=="function"||typeof nsCardsFor!=="function") return null;
+    const K=nsKidArea(kid,"number"); if(!K) return null;
+    const cards=nsCardsFor(kid,"number","notebook").filter(c=>c&&c.strand==="numerals"&&/^\d+$/.test(String(c.name)));
+    const numerals=[...new Set(cards.map(c=>Number(c.name)))].sort((a,b)=>a-b);
+    const top=cards.length?Math.max(...cards.map(c=>c.stage)):0;
+    const from=cards.length?Math.min(...cards.filter(c=>c.stage===top).map(c=>Number(c.name))):null;
+    return {stage:K.stage,label:K.stageLabel||"",unitId:K.unitId,title:K.title||"",numerals,from};
+  }catch(e){ return null; }
+}
+function nbNumStageRowHtml(kid,lookOpts){
+  try{
+    if(!lookOpts||!lookOpts.prek) return "";
+    const S=nbNumStageCtx(kid); if(!S||!S.numerals.length) return "";
+    const uid=String(S.unitId||"").replace(/[^A-Za-z0-9_-]/g,"");
+    return '<div class="nb-numstage" style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)">'+
+        '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>🧮 Numbers follow '+esc(S.title||"Math Fluency Path")+' · stage '+Number(S.stage)+(S.label?' ('+esc(S.label)+')':'')+'</b> <span style="color:var(--muted);font-size:11px">— the Number of the Day uses this stage’s numbers, and at most ten past them. Change the stage on the unit.</span></span>'+
+        '<button onclick="nbNumStageGo(\''+kid+'\',\''+uid+'\')" style="flex-shrink:0;border:none;background:none;padding:0;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Units ▸</button>'+
+      '</div>';
+  }catch(e){ return ""; }
+}
+// The tap: the Units tab, the unit open, then the kid's row scrolled into view (nothing written).
+function nbNumStageGo(kid,uid){
+  try{ showTab("units"); if(uid&&typeof openUnit==="function") openUnit(uid); }catch(e){}
+  setTimeout(()=>{ try{ const want=cap(kid), c=document.getElementById("content"); if(!c) return;
+    const el=[...c.querySelectorAll("span")].find(sp=>sp.textContent===want&&/min-width:\s*64px/.test(sp.getAttribute("style")||""));
+    if(el&&el.scrollIntoView) el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} },80);
+}
+// NB_NUMSTAGE_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -53832,7 +53918,7 @@ function nbtBarRender(){
     (v.ans?('<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:9px;background:#ecfdf5;border:1px solid #a7f3d0"><span style="font-size:11px;font-weight:800;color:#065f46">Key</span>'+btn("◀","nbtGoAns(-1)",false,true)+'<span style="font-size:12px;font-weight:700;color:#065f46">'+v.ansPage+' / '+(v.ansN||"…")+'</span>'+btn("▶","nbtGoAns(1)",false,true)+'</span>'):"")+
     (nbtCanGrade(v)?btn("✅ Grade","nbtGrade()"):"")+
     (v.ink?(
-      btn("✏️","nbtTool(\'pen\')",v.tool==="pen")+
+      (typeof nbtPenBar==="function"?nbtPenBar(v,btn):btn("✏️","nbtTool(\'pen\')",v.tool==="pen"))+   // NBTPENCOLOR
       btn("🩹 Erase","nbtTool(\'erase\')",v.tool==="erase")+
       btn("↩︎ Undo","nbtUndo()")+
       btn("🧽 Clear","nbtClear()")+
@@ -53898,6 +53984,7 @@ function nbtPaint(){
     if(nbtView.tool==="erase"){ nbtEraseAt(p); return; }
     const w=0.0026+0.0026*(e.pressure&&e.pressure>0?e.pressure:0.5);
     nbtView._live={c:(typeof momHere==="function"&&momHere())?WB_MOMPEN:WB_PEN,w:+w.toFixed(5),p:[p]};   // Mom writes in red, as on a workbook
+    if(typeof nbtPenStroke==="function") nbtPenStroke(nbtView,nbtView._live);   // NBTPENCOLOR: the kid's colour / 🖍
     nbtView.strokes.push(nbtView._live); nbtMarkDirty(nbtView);
     try{cv.setPointerCapture(e.pointerId);}catch(err){}
   },{passive:false});
@@ -53947,6 +54034,42 @@ async function nbtSave(quiet){
     if(nbtView===v) nbtBarRender();
   }catch(e){ if(!quiet) alert("Couldn't save that page: "+(e.message||e)); else if(typeof dbg==="function") dbg("nbt autosave failed: "+(e.message||e)); }
 }
+// NBTPENCOLOR_START — 🖍 colour pens on the notebook (a beta mom's report, relayed by her 2026-12-01: "It says color the circle a
+// certain color. Well, it did not allow for different colors for the pen. So that's going to be pretty important."). On a kid's
+// device: big colour dots beside ✏️ (the coloring app's little-kid colours, so both look alike, + gray for the deck's Gray; no
+// white — it can't show on paper) and 🖍 — the same colour, wide and see-through, so the page's lines show through the colouring.
+// Nothing picked = today's blue. The pick is per kid on this device (HA_LS), never in the database. Mom mode (hub, 2026-12-01: one
+// shared tablet, Mom sits with the child) gets the same dots, but nothing picked = her red, her pick lasts only while this notebook
+// is open (never saved, never the kid's saved pick — her grading pen is red each time), and a pale-ringed red dot first = back to red. A stroke stays {c,w,p}: the crayon's see-through is its colour's alpha (#rrggbbaa), so every painter — this one and a
+// device on older code — draws it see-through, and a save from an older device keeps it.
+const NBT_COLS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#ff6fa8","#795548","#212121","#9e9e9e"];
+const NBT_CRAYON_W=0.032, NBT_CRAYON_A="b3";   // 70%: still reads as its colour (40% read red as pink), lines show through
+function nbtPenMom(){ return typeof momHere==="function"&&!!momHere(); }
+function nbtPenPick(v){
+  if(!v) return "";
+  if(nbtPenMom()) return v.momCol||"";
+  if(v.col===undefined){ v.col=""; try{ const c=HA_LS.getItem("ha_nbt_col_"+v.kid)||""; if(NBT_COLS.indexOf(c)>=0) v.col=c; }catch(e){} }
+  return v.col;
+}
+function nbtPenCol(c){
+  const v=nbtView, mom=nbtPenMom(); if(!v||(NBT_COLS.indexOf(c)<0&&!(mom&&c===""))) return;
+  if(mom) v.momCol=c; else { v.col=c; try{ HA_LS.setItem("ha_nbt_col_"+v.kid,c); }catch(e){} }
+  if(v.tool!=="crayon") v.tool="pen";
+  nbtBarRender();
+}
+function nbtPenStroke(v,s){   // the stroke a touch just started: the picked colour (else blue / Mom's red); 🖍 = wide + see-through
+  if(!v||!s) return s;
+  const c=nbtPenPick(v)||(nbtPenMom()?WB_MOMPEN:WB_PEN);
+  if(v.tool==="crayon"){ s.c=c+NBT_CRAYON_A; s.w=NBT_CRAYON_W; } else s.c=c;
+  return s;
+}
+function nbtPenBar(v,btn){
+  const pick=nbtPenPick(v), big=(t,lbl)=>'<button onclick="nbtTool(\''+t+'\')" style="min-width:46px;height:44px;border-radius:11px;border:2px solid '+(v.tool===t?"#1d4ed8":"#cbd5e1")+';background:'+(v.tool===t?"#dbeafe":"#fff")+';font-size:22px;cursor:pointer;padding:0 8px">'+lbl+'</button>';
+  const dot=(c,f,r)=>'<button aria-label="color" onclick="nbtPenCol(\''+f+'\')" style="width:40px;height:40px;border-radius:50%;padding:0;cursor:pointer;background:'+c+';border:3px solid '+r+';box-shadow:0 0 0 '+(f===pick?'3px #0f172a':'1px #94a3b8')+'"></button>';
+  return '<span style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">'+big("pen","✏️")+big("crayon","🖍️")+
+    (nbtPenMom()?dot(WB_MOMPEN,"","#fca5a5"):"")+NBT_COLS.map(c=>dot(c,c,"#fff")).join("")+'</span>';
+}
+// NBTPENCOLOR_END
 // NBT_AUTOCHK_START — ✅ the kid's answers are checked on the spot (her yes 2026-11-03: "yes for notebook auto check, kid, but don't
 // allow to change answer — leave it for Mom to talk about"). On a kid's device, the day's bank items with lettered choices — the
 // same three the ✅ Grade sheet rebuilds (CogAT, number reasoning, conventions; nbChkItems) — get a tap zone on each printed
@@ -58809,7 +58932,7 @@ function unitSprintRounds(u,kid){
     if(d.groupBy){ const gs=[],byG={}; cards.forEach(c=>{ const g=c[d.groupBy]; if(!g) return; if(!byG[g]){byG[g]=[];gs.push(g);} byG[g].push(c); });
       gs.forEach(g=>rounds.push({label:g,group:g,cards:byG[g]})); }
     rounds.push({label:"All "+d.key,group:null,cards,whole:true});
-    rounds.forEach(r=>{ const n=r.cards.filter(c=>ready(d.key,c.name)).length;
+    (typeof nsSprintRounds==="function"?nsSprintRounds(kid,d.key,rounds):rounds).forEach(r=>{ const n=r.cards.filter(c=>ready(d.key,c.name)).length;   // 🧮 NSSPRINT
       out.push({key:u.id+"|"+d.key+"|"+(r.group==null?"*":r.group),unitId:u.id,deckKey:d.key,group:r.group,label:r.label,
         logLabel:r.label+" · "+(u.title||u.id),names:r.cards.map(c=>c.name),ready:n,total:r.cards.length,unlocked:n===r.cards.length,whole:!!r.whole}); });
   });
@@ -58873,7 +58996,7 @@ function unitSprintEtaDays(u,kid){
     if(d.groupBy){ const gs=[],byG={}; cards.forEach(c=>{ const g=c[d.groupBy]; if(!g) return; if(!byG[g]){byG[g]=[];gs.push(g);} byG[g].push(c); });
       gs.forEach(g=>rounds.push({key:u.id+"|"+d.key+"|"+g,cards:byG[g]})); }
     rounds.push({key:u.id+"|"+d.key+"|*",cards});
-    rounds.forEach(r=>{ let m=0; r.cards.forEach(c=>{ m=Math.max(m,etaByName[c.name]||0); }); out[r.key]=m>0?Math.ceil(m):null; });
+    (typeof nsSprintRounds==="function"?nsSprintRounds(kid,d.key,rounds):rounds).forEach(r=>{ let m=0; r.cards.forEach(c=>{ m=Math.max(m,etaByName[c.name]||0); }); out[r.key]=m>0?Math.ceil(m):null; });   // 🧮 NSSPRINT
   });
   return out;
 }
@@ -61484,7 +61607,7 @@ function renderNotebook(el){
     lookParts={
       pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
       hint:(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),
-      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills
+      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):'')+((typeof nbNumStageRowHtml==="function")?nbNumStageRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills · NB_NUMSTAGE_WIRE: 🧮 the stage, read-only
       name:nbNameCardHtml(sel,lookOpts),   // NBNAME: ✏️ Name in the notebook (Pre-K notebooks)
       countPic:((typeof nbCountPicCardHtml==="function")?nbCountPicCardHtml(sel):""),   // NB_COUNTPIC: 🔢 Number card counts (Pre-K notebooks)
       ticks:nbLookPickRow(sel,lookOpts,pills,"ticks")   // NB_LOOKPICK: "<name> may choose from:"
@@ -86358,6 +86481,55 @@ function nsGameItems(kid,items,key){
   return has?out:items;   // never leave a game with nothing to play (a game that can't play here anyway keeps its list too)
 }
 // NSGAMES_END
+// NSSPRINT_START — 🧮 Card sprints use the number skills (number sense slice 3, step 5 of PLAN_number_sense_2026-11-25.md §6a; her
+// "Yes, start them", 2026-12-01, to "sprints pick their number cards from the one source, the way games now do"; and her yes
+// 2026-11-30 to "number dash in step 5"). The plan's rule: each surface uses a card in its OWN form, and the card sprints' form is
+// speed — "how many in 45 seconds" (NS_SURFACE_FORMS.sprint). A card whose skill isn't a speed skill is never raced.
+//   · The card sprints, and where they read their cards (one reader each, both hooked below):
+//       the drill pool (sprintDrillPool) — "From drill items", 🗣 Mom says, and every drill track a Sprint Plan opens (a naming
+//         dash, a math-fact dash …): cards past the sprint gate with the Sprint switch on, never a card still being learned;
+//       the unit's speed rounds (unitSprintRounds, + its 🔮 estimates) — a round per deck and per family, unlocked when every
+//         card in it is past the gate.
+//     Not here: Book Sprints (the printed Math Sprints books, their own sheets, no cards), phonogram and Editor Rules sprints, games.
+//   · A card of the 🧮 Math Fluency Path (or of the Numbers 21–100 pack) stays in a sprint only when its skill comes in the speed
+//     form (NSSOURCE's NS_STRAND_FORMS, the same map the games read: _nsgForms). Today that drops "Which is bigger?" (compare),
+//     and at stage 8 the fractions and units cards; numerals, counting, more / less, tens, partners and facts all race. Every
+//     other card — every non-number card, a number card that isn't the path's — is kept as today.
+//   · Only for a kid ON the path (nsKidArea: enrolled + a stage). A kid not on it, a family without the unit: the sprint's own
+//     list, the same array, byte for byte. If the rule would leave a sprint with nothing to run, it keeps today's list (a unit
+//     deck keeps all its rounds; a round the rule empties is left out while the deck's other rounds still have cards).
+//   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
+//     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
+function _nsSprintKeep(kid){   // → (deck, card name) → keep?  or null when the rule is off for this kid
+  if(typeof nsKidArea!=="function"||!nsKidArea(kid,"number")) return null;
+  const map=_nsgForms(nsAreaUnit("number")), F=NS_SURFACE_FORMS.sprint;
+  return (dk,name)=>{ const f=map[dk+"\u0001"+name]; return !f||f.some(x=>F.indexOf(x)>=0); };
+}
+// A drill-pool sprint's cards (Mastery items: subject = deck, prompt = card): the same array when nothing changes.
+function nsSprintItems(kid,items){
+  if(!Array.isArray(items)||!items.length) return items;
+  const keep=_nsSprintKeep(kid); if(!keep) return items;
+  const out=items.filter(i=>!i||keep(i.subject,i.prompt));
+  return (out.length===items.length||!out.length)?items:out;   // never leave a sprint with nothing to run
+}
+// The sprint page's own counts follow the pool: when the pool kept today's list, so do they.
+function nsSprintScoped(kid,scoped,pool){
+  if(!Array.isArray(scoped)||!scoped.length) return scoped;
+  const keep=_nsSprintKeep(kid); if(!keep) return scoped;
+  if((pool||[]).some(i=>i&&!keep(i.subject,i.prompt))) return scoped;
+  const out=scoped.filter(i=>!i||keep(i.subject,i.prompt));
+  return (out.length===scoped.length||!out.length)?scoped:out;
+}
+// One unit deck's speed rounds ({cards:[{name}], …}, the whole-deck round last): the same array when nothing changes.
+function nsSprintRounds(kid,dk,rounds){
+  if(!Array.isArray(rounds)||!rounds.length) return rounds;
+  const keep=_nsSprintKeep(kid); if(!keep) return rounds;
+  let ch=false; const out=[];
+  rounds.forEach(r=>{ const cs=(r&&r.cards)||[], c=cs.filter(x=>!x||keep(dk,x.name));
+    if(c.length===cs.length){ out.push(r); return; } ch=true; if(c.length) out.push(Object.assign({},r,{cards:c})); });
+  return (!ch||!out.length)?rounds:out;
+}
+// NSSPRINT_END
 // MASTSET_START — the Mastery tab's Mom tools move to Mom's Day ▸ School ▸ Mastery ▸ Settings (= Mastery HQ) — her words 2026-11-02:
 // "whatever is there that isn't a repeat and that is actually adjustable … moved into the Mom's Day ▸ School tab ▸ Mastery ▸ Settings area,
 // as another little button … per kid … I think Problem words, the ＋ button, and the Editor-in-Chief would also need to go to the Settings
@@ -92995,7 +93167,7 @@ function sprintDrillPool(kid,items,settings,history){
   const o={items,settings,history};
   if(sc) o.activeSubjects=sc;
   else if(sprintDeck!=="__all__") o.deck=sprintDeck;
-  return mastSprintPool(kid,o);
+  const P=mastSprintPool(kid,o); return (typeof nsSprintItems==="function")?nsSprintItems(kid,P):P;   // 🧮 NSSPRINT
 }
 // Combined-deck scopes this kid's retrieval tracks define (drill tracks with a scope array).
 function sprintDrillScopes(kid){
@@ -94493,7 +94665,7 @@ function buildSprintFromDrillHtml(color){
   const decks=[...new Set(items.map(i=>i.subject).filter(Boolean))].sort();
   const pool=sprintDrillPool(masteryKid,items,settings,history);
   // Diagnostics for the before/after: classify the rest of the (scope, non-intro) items.
-  const scoped=items.filter(i=>i&&i.status!=="introduction"&&inScope(i.subject));
+  const scoped=(typeof nsSprintScoped==="function"?nsSprintScoped:(_k,x)=>x)(masteryKid,items.filter(i=>i&&i.status!=="introduction"&&inScope(i.subject)),pool);   // 🧮 NSSPRINT
   let nReady=0,nSwitchOff=0,nNotReady=0,nNever=0;
   scoped.forEach(it=>{
     const kt=mastKnowledgeType(it);
@@ -94829,7 +95001,7 @@ function buildSprintMomSaysHtml(color){
   h+='<div style="background:#fff;border:1px solid #e2ddd6;border-radius:14px;padding:14px;margin-bottom:14px"><span style="font-family:\'Fraunces\',serif;font-size:28px;font-weight:800;color:'+color+'">'+pool.length+'</span> <span style="font-size:13px;color:#78716c;font-weight:600">card'+(pool.length===1?'':'s')+' ready \u{00B7} '+nDue+' due today</span></div>';
   if(!pool.length) return h+'<div style="background:#faf8f5;border:1.5px dashed #e2ddd6;border-radius:14px;padding:24px 18px;text-align:center;font-size:13px;color:#78716c">No cards past the sprint gate here yet.</div>';
   if(sprintMinShort(pool.length)){
-    const scoped=items.filter(i=>i&&i.status!=="introduction"&&(scope?scope.includes(i.subject):(sprintDeck==="__all__"||i.subject===sprintDeck)));
+    const scoped=(typeof nsSprintScoped==="function"?nsSprintScoped:(_k,x)=>x)(kid,items.filter(i=>i&&i.status!=="introduction"&&(scope?scope.includes(i.subject):(sprintDeck==="__all__"||i.subject===sprintDeck))),pool);   // 🧮 NSSPRINT
     h+='<div class="sp-min" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:16px;margin:0 0 16px;text-align:center"><div style="font-size:14px;font-weight:700;color:#92400e;line-height:1.5">\u{1F3C1} '+sprintMinLine(pool.length,sprintMinClimbDays(kid,scoped,mastDrillSettings(),(masteryData||{}).history))+'</div>';
     h+='<button class="sp-min-anyway" onclick="msaysAnyway()" style="margin-top:10px;background:none;border:none;padding:2px 4px;color:#78716c;font-size:11px;text-decoration:underline;cursor:pointer;font-family:\'DM Sans\',sans-serif">Sprint anyway</button></div>';
     return h;

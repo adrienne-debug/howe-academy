@@ -7,7 +7,9 @@
  * Boots the WHOLE app in the repo's sandbox (test_fixtures/demo_week_sandbox.js: fake page, in-memory pretend database, no network)
  * as made-up families, and compares with "the app before": this file strips both slices out of today's index.html / house.js
  * (stripNF below) — or, to take "before" from a clean source instead, NFHOME_BEFORE_SRC=<an index.html> and
- * NFHOME_BEFORE_HOUSE=<a house.js> (e.g. `git show origin/main:index.html > /tmp/i.html`).
+ * NFHOME_BEFORE_HOUSE=<a house.js>. Those must be a state with NEITHER slice: `git show ef82f587^1:index.html` and
+ * `git show ef82f587^1:house.js` (main just before #575, where both landed) — 145 of 145 pass there. Today's main has both slices,
+ * so pointed at it the "no trace … left" checks and the Howe-layout sanity check fail by design (3 checks, 2026-12-01).
  *
  * The families (all made up):
  *   FRESH  — not Howe, empty database (a brand-new family): no Howe room anywhere, nothing of Howe's saved on a first room edit.
@@ -43,6 +45,8 @@ function stripIndex(s) {
   return s;
 }
 function stripHouse(s) {
+  if (s.indexOf("// NFCHORES_START") >= 0) s = cutBlock(s, "// NFCHORES_START", "// NFCHORES_END");   // slice 8 builds on slice 7: out with it
+  s = s.split("\n").filter(l => l.indexOf("// NFCHORES") < 0).join("\n");
   if (s.indexOf("// NFHOME_START") >= 0) s = cutBlock(s, "// NFHOME_START", "// NFHOME_END");
   if (s.indexOf('+(typeof hsRoomHint==="function"?hsRoomHint():"")') >= 0) s = swap(s, '+(typeof hsRoomHint==="function"?hsRoomHint():"")', "");
   return s.split("\n").filter(l => l.indexOf("// NFHOME") < 0 && l.indexOf("/* NFHOME */") < 0).join("\n");
@@ -256,7 +260,7 @@ const sansTs = jobs => { const o = JSON.parse(JSON.stringify(jobs)); return o; }
     ok(JSON.stringify(keysOf(w6)) === JSON.stringify(["household/meta/setup/step", "household/rooms/bed/people", "household/rooms/bed2/people"]) && JSON.stringify(W.db.get("household/rooms/bed/people")) === '["nora","teo"]' && JSON.stringify(W.db.get("household/rooms/bed2/people")) === '["mom","dad"]',
       "Bedrooms: ONE update — people on each bedroom (bed: Nora + Teo; bed2: Mom + Dad) + the step", [keysOf(w6), W.db.get("household/rooms/bed"), W.db.get("household/rooms/bed2")]);
     ok(W.db.get("household/meta/setup/step") === "chores" && !W.db.get("household/meta/setup/doneAt"), "step = chores (the next part, slice 8); not marked done");
-    ok(/✅ Your home is set up 7 rooms on 2 floors\. Chores come next\. For now you can add a chore by hand with ＋ Add a chore at the top of this page\./.test(page(W)), "the end: \"Your home is set up — 7 rooms on 2 floors. Chores come next…\"", page(W).slice(0, 400));
+    ok(/✅ Your home is set up 7 rooms on 2 floors\. Next: your chores, room by room\. ← Back Do this later Next →/.test(page(W)), "the end: \"Your home is set up — 7 rooms on 2 floors. Next: your chores, room by room.\" (Next → the chores step, slice 8 NFCHORES)", page(W).slice(0, 400));
     m = W.mark(); W.A.run("hsClose()");
     const pc = page(W);
     ok(W.since(m).length === 0 && /✅ Your home is set up: 7 rooms on 2 floors\./.test(pc) && /＋ Add a chore|\+ Add a chore/.test(pc) && !/hsStart/.test(draw(W, HH("review"))), "closed: the door says the home is set up, and ＋ Add a chore is there (no dead end)");
