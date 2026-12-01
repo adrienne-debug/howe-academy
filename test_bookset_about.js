@@ -111,11 +111,11 @@ const text = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&"
   ok("one BOOKSET block, citing her yes", !!bb && /Adrienne's yes 2026-11-30: "Yes, start step 1"/.test(bb) && bsSrc.split("// BOOKSET_START").length === 2);
   ok("never touches the viewer's saving (wbView, wbSave, wbAutoSaveSoon, wblPlace, wbOpen) or workbookPlace", !/\b(wbView|wbSave|wbAutoSaveSoon|wblPlace|wbOpen|workbookPlace)\b/.test(bb.replace(/^\s*\/\/.*$/gm, "")));
   ok("workbookWork only read (limitToFirst(1).once), never written", (bb.match(/workbookWork/g) || []).length >= 1 && /db\.ref\("workbookWork\/"\+k\+"\/"\+id\)\.limitToFirst\(1\)\.once\("value"\)/.test(bb));
-  ok("every write goes through bksWrite (one db.ref(...).set / remove in the file)", (bb.replace(/^\s*\/\/.*$/gm, "").match(/\.set\(/g) || []).length === 1 && !/\.update\(|\.push\(|\.transaction\(/.test(bb));
+  ok("every write goes through bksWrite (one db.ref(...).set / remove in the file)", (bb.replace(/^\s*\/\/.*$/gm, "").match(/\.set\(/g) || []).length === 1 && !/\.(update|push|transaction)\(/.test(bb.replace(/\b(out|typed)\.push\(/g, "")));   // an array push is not a write
   ok("bksWrite writes only behind db && !_dryRun()", /function bksCan\(\)\{ return !!\(db&&!_dryRun\(\)\); \}/.test(bb) && /if\(!bksCan\(\)\)/.test(fnSrc(bsSrc, "bksWrite")));
   ok("no 🔀 anywhere", bsSrc.indexOf("🔀") < 0 && door.indexOf("🔀") < 0);
   ok("no family or kid name in the new code", !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Melanie|Zuri|Sara|Burris|DeWalt)\b/.test(bb.replace(/Adrienne's yes 2026-11-30/g, "")) && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Melanie|Zuri|Sara|Burris|DeWalt)\b/.test(door));
-  ok("does not widen wblSecKey / add lesson starts, chips or PDF reading (later steps)", !/wblSecKey|toc\/sec|links\/|getTextContent|pdfjs/i.test(bb.replace(/^\s*\/\/.*$/gm, "")));
+  ok("no side chips or PDF reading (steps 3 and 4; lesson starts are step 2, test_bookset_starts.js)", !/links\/|getTextContent|pdfjs/i.test(bb.replace(/^\s*\/\/.*$/gm, "")));
 
   // ── non-Mom ──
   console.log("\n── Mom only ──");
