@@ -2726,11 +2726,10 @@ function hsRoomCount(){ return hhRoomList().filter(function(r){ return r[0]!=="a
 // the one door (renderHousehold, NFHOME hook in index.html): {html} on the page, or {full:true, html} = the open screen in place of the page
 function hsDoorHTML(){ if(!hsOn()) return {html:""};
   const S=hhSetupRec();
+  if(S&&typeof wcDoorHTML==="function"){ const w=wcDoorHTML(S); if(w) return w; }   // NFCHORES: after the home step, the chores step's door
   if(hsOpen&&S) return {full:true,html:hsScreenHTML()};
   if(!S){ if(hsLater) return {html:'<div style="padding:8px 12px 0">'+_hhBtn("hsLater=false;hhRender()",'🏡 Set up your home',false)+'</div>'};
     return {html:_hsCard('<div style="font-size:17px;font-weight:800">🏡 Set up your home</div><div style="font-size:13.5px;color:#475569;margin:6px 0 12px;line-height:1.45">Let’s set up your home first: its floors and its rooms. It takes a few minutes. You can stop any time and pick up where you left off.</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+_hsBig("hsStart()",'Start',true)+_hsBig("hsNotNow()",'Not now',false)+'</div>')}; }
-  if(S.step==="chores"){ const n=hsRoomCount(), m=hsFloorsNow().length;
-    return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ Your home is set up: '+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 8px">Chores come next. For now you can add a chore by hand with ＋ Add a chore.</div>'+_hhBtn("hsGo('floors')",'✎ Change my rooms',false))}; }
   return {html:_hsCard('<div style="font-size:15px;font-weight:800">🏡 Your home is partly set up.</div><div style="font-size:13px;color:#475569;margin:4px 0 10px">Pick up where you left off.</div>'+_hsBig("hsResume()",'Keep going',true))}; }
 function hsScreenHTML(){ const d=hsDraft, k=hsKids(); let top="", body="", last=hsScr==="home";
   if(hsScr==="floors"){ top="Does your home have…"; body='<div style="font-size:13px;color:#475569">Tick every one you have.</div>'+HS_FLOORS.map(function(f){ return _hsTick(!!d[f[0]],esc(f[1]),"hsFloorTick('"+f[0]+"')"); }).join(''); }
@@ -2752,11 +2751,188 @@ function hsScreenHTML(){ const d=hsDraft, k=hsKids(); let top="", body="", last=
       const r=hhRoomList().find(function(x){ return x[0]===id; })||[id,id,""], one=hsFloorsNow().length===1;
       return '<div style="padding:9px 0;border-top:1px solid #eef2f0"><div style="font-size:14px;font-weight:800;margin-bottom:5px">'+esc(hhRoomEmoji(id)+' '+r[1])+(one||!r[2]?'':' <span style="font-size:11.5px;font-weight:600;color:var(--muted)">'+esc(hsFloorName(r[2]))+'</span>')+'</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
         +who.map(function(w){ return _hsChip(d[id].indexOf(w)>=0,esc(hhWhoName(w)),"hsBedTap('"+id+"','"+w+"')"); }).join('')+'</div></div>'; }).join(''); }
-  else { const n=hsRoomCount(), m=hsFloorsNow().length; top="✅ Your home is set up"; body='<div style="font-size:14px;color:#334155;line-height:1.5">'+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.<br>Chores come next. For now you can add a chore by hand with ＋ Add a chore at the top of this page.</div>'; }
-  const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("hsBack()",'← Back',false)+(last?_hsBig("hsClose()",'Done',true):'<span style="flex:1"></span>'+_hhBtn("hsClose()",'Do this later',false,'#64748b')+_hsBig("hsSave()",'Next →',true))+'</div>';
+  else { const n=hsRoomCount(), m=hsFloorsNow().length; top="✅ Your home is set up"; body='<div style="font-size:14px;color:#334155;line-height:1.5">'+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.<br>Next: your chores, room by room.</div>'; }
+  const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("hsBack()",'← Back',false)+(last?'<span style="flex:1"></span>'+_hhBtn("hsClose()",'Do this later',false,'#64748b')+_hsBig("wcStart()",'Next →',true):'<span style="flex:1"></span>'+_hhBtn("hsClose()",'Do this later',false,'#64748b')+_hsBig("hsSave()",'Next →',true))+'</div>';
   return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">🏡 Your home</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
 // a room picker with nothing but "Not a room" points to the door (one door; this is words, not a second button)
 function hsRoomHint(){ return (hsOn()&&hhRoomsFresh())?'<div style="font-size:11px;color:var(--muted);margin-top:4px">No rooms yet — set them up with 🏡 Set up your home at the top of this page.</div>':''; }
 // NFHOME_END
+// NFCHORES_START — 🧹 the walkthrough's people + chores step (slice 8 of DESIGN_new_family_walkthrough_2026-11-24, Part 3.1 screens 6–7,
+// 3.2; her "Yes, start it" 2026-11-30). Picks up where the home step ends (household/meta/setup/step = "chores"), behind the SAME door
+// and gate (hsOn: Mom, rooms that are her own, not done) — never Howe, never a home on the built-in rooms. Screens: 👪 Your people
+// (read-only, from the family list; a kid with no grade → the Family page) → one screen per room, her own room names, the starter
+// chores for that room as tick-boxes (who · how often · minutes · stars; tap a line to change who / how often / minutes; ＋ Add a chore
+// for this room) → step "selfcare", where slice 9 picks up. Her decisions 2026-11-24: starter chores for kids carry stars ("Fill in
+// the stars"); nothing of her own Mom list is ever suggested to another mom ("Remove them completely") — a starter that is one of
+// those jobs is never handed to a grown-up (wcNoMom): when no kid is old enough, it is left out.
+// Writes, one multi-path update per room screen: household/jobs/wt_<room>_<chore>[_<kid>] (the row shape ＋ Add a chore makes,
+// source "walkthrough <date>", level 1) — a fixed id per room + chore, so Back-then-Next or a second run never doubles a row; an
+// unticked saved row is retired (status / verdict), never deleted — and household/meta/setup/step on every Next, so she can stop and
+// pick up on any device. Nothing under ?dryrun=1 (_hsApply → _hhWrite). Never meta/takeover, never doneAt (slice 10).
+// HOUSE_STARTERS: written fresh, room kind by room kind, plain and generic (nothing of any one house). The youngest band is checked
+// against AAP HealthyChildren "Age-Appropriate Chores for Children" (2024), AACAP Facts for Families No. 125 (2018) and Cleveland
+// Clinic "Age-Appropriate Chores for Kids" (2022) — see newfam-walk-chores-report.md. Bands: 0 Pre-K–K · 1 1st–2nd · 2 3rd–5th ·
+// 3 6th–8th (9th+ uses the 6th–8th list). Stars stay inside the design's band range (0: 5–10 · 1: 5–15 · 2: 10–30 · 3: 15–45).
+// Each row: emoji · chore · youngest band · how often · minutes · stars · area · flags ("each" = one per kid who sleeps there;
+// "nomom" = one of the jobs on Howe's own Mom list, so never offered to a grown-up).
+const HOUSE_STARTERS={
+  kitchen:[["🍽️","Clear the table after dinner",0,"daily",5,5,"pickup"],["🛒","Help put the groceries away",0,"asneeded",10,5,"pickup"],
+    ["🍴","Set the table for dinner",1,"daily",5,5,"pickup"],["🧽","Wipe the table and counters after dinner",1,"daily",5,10,"cleaning","nomom"],
+    ["🧹","Sweep the kitchen floor",1,"daily",5,10,"cleaning"],["🫧","Wipe fingerprints off the appliance doors",1,"wk:2",5,5,"cleaning"],
+    ["🍽️","Unload the dishwasher",2,"daily",10,15,"cleaning"],["🗑️","Take the kitchen trash out",2,"daily",3,10,"cleaning"],
+    ["🔥","Wipe the stove top",3,"wk:5",5,15,"cleaning","nomom"],["🪣","Mop the kitchen floor",3,"wk:5",15,25,"cleaning","nomom"]],
+  dining:[["🪑","Push the chairs in",0,"daily",2,5,"pickup"],["🧽","Wipe the dining table",1,"daily",3,5,"cleaning"],
+    ["🧹","Sweep under the table",1,"daily",5,10,"cleaning"],["🪶","Dust the chairs and furniture",1,"wk:5",5,10,"cleaning"]],
+  living:[["🧸","Put toys back where they go",0,"daily",5,5,"pickup"],["🛋️","Straighten the couch cushions and blankets",0,"daily",2,5,"pickup"],
+    ["🎲","Put games and books away",1,"daily",5,5,"pickup"],["🪶","Dust the tables and shelves",1,"wk:5",10,10,"cleaning"],
+    ["🪟","Wipe the windowsills",1,"28d",5,10,"cleaning"],["🧹","Vacuum the floor and under the cushions",2,"wk:5",15,20,"cleaning"]],
+  entry:[["👟","Put shoes where they belong",0,"daily",2,5,"pickup"],["🧥","Hang up coats and bags",0,"daily",2,5,"pickup"],
+    ["🧹","Sweep the entry",1,"wk:5",5,10,"cleaning"],["🧺","Shake out the doormat",1,"wk:5",3,5,"cleaning"],
+    ["🪶","Dust along the baseboards with a cloth",1,"28d",10,10,"cleaning"]],
+  stairs:[["📦","Carry things left on the steps to where they go",0,"daily",2,5,"pickup"],["🪶","Wipe the stair rail",1,"wk:5",3,5,"cleaning"],
+    ["🧹","Vacuum every step, top to bottom",3,"wk:5",15,20,"cleaning"]],
+  bathroom:[["🧺","Hang the towels up",0,"daily",2,5,"pickup"],["🗑️","Empty the bathroom wastebasket",1,"wk:5",3,5,"cleaning"],
+    ["🚰","Wipe the sink and faucet",2,"wk:2",5,10,"cleaning","nomom"],["🪞","Spray and wipe the mirror",2,"wk:5",5,10,"cleaning"],
+    ["🪣","Mop the bathroom floor",2,"wk:5",10,15,"cleaning","nomom"],["🚽","Clean the toilet, inside and out",3,"wk:5",10,20,"cleaning"],
+    ["🛁","Clean the bathtub or shower walls",3,"wk:5",15,25,"cleaning","nomom"]],
+  bedroom:[["🛏️","Make your bed",0,"daily",3,5,"pickup","each"],["🧦","Dirty clothes in the hamper",0,"daily",2,5,"pickup","each"],
+    ["🧸","Pick up your room",0,"daily",5,5,"pickup","each"],["👕","Put your clean clothes away",1,"wk:5",10,10,"pickup","each"],
+    ["🛏️","Pull the sheets and pillowcases off your bed",1,"2w",5,5,"cleaning","each","nomom"],["🪶","Dust the dresser and nightstand",1,"wk:5",5,10,"cleaning"],
+    ["🧹","Vacuum the bedroom floor",2,"wk:5",10,15,"cleaning"],["🛏️","Put clean sheets on your bed",3,"2w",10,15,"cleaning","each","nomom"]],
+  playroom:[["🧸","Put toys back in their bins",0,"daily",5,5,"pickup"],["🧩","Put puzzle and game pieces back in their boxes",1,"daily",5,5,"pickup"],
+    ["🪶","Wipe the play table and shelves",1,"wk:5",5,10,"cleaning"],["🧹","Vacuum the floor",2,"wk:5",10,15,"cleaning"]],
+  school:[["✏️","Put pencils, books and papers away",0,"daily",3,5,"pickup"],["🧽","Wipe the work table",1,"daily",3,5,"cleaning"],
+    ["🗑️","Empty the wastebasket",1,"wk:5",2,5,"cleaning"],["🧹","Sweep or vacuum the floor",2,"wk:5",10,15,"cleaning"]],
+  office:[["🗑️","Empty the office wastebasket",1,"wk:5",2,5,"cleaning"],["🪶","Dust the desk and shelves",1,"wk:5",5,10,"cleaning"],
+    ["🧹","Vacuum the office floor",2,"wk:5",10,15,"cleaning"]],
+  laundry:[["🧺","Sort dirty laundry into lights and darks",1,"wk:5",5,5,"cleaning"],["🧦","Match up the clean socks",1,"wk:5",10,10,"cleaning"],
+    ["🧽","Clean the dryer lint screen and wipe the machine tops",2,"wk:5",5,10,"cleaning"],["👕","Fold a basket of clean laundry",3,"wk:5",15,20,"cleaning"],
+    ["🫧","Wash, dry and fold one load start to finish",3,"wk:5",30,30,"cleaning"]],
+  mudroom:[["👢","Boots and shoes on the mat",0,"daily",2,5,"pickup"],["🧢","Hang up coats, hats and bags",0,"daily",2,5,"pickup"],
+    ["🧹","Sweep the mudroom",1,"wk:5",5,10,"cleaning"],["🧽","Wipe the bench and hooks",1,"wk:5",5,5,"cleaning"]],
+  garage:[["🚲","Put bikes and outdoor toys away",1,"daily",5,5,"pickup"],["🗑️","Take the bins to the curb on trash day",2,"wk:0",5,10,"cleaning"],
+    ["🧹","Sweep the garage floor",3,"28d",20,25,"cleaning"]],
+  porch:[["🏐","Bring outdoor toys in",0,"daily",3,5,"pickup"],["💧","Water the plants",0,"daily",3,5,"cleaning"],
+    ["🌱","Pull weeds",1,"wk:5",10,10,"cleaning"],["🧹","Sweep the porch and steps",1,"wk:5",5,10,"cleaning"],["🍂","Rake leaves",2,"asneeded",20,20,"cleaning"]]
+};
+const WC_BANDS=["Pre-K–K","1st–2nd","3rd–5th","6th–8th","9th and up"];
+const WC_LIMIT=[8,15,25,30,30];   // school-day minutes per band (design 3.2, the limits used there) — only for spreading the load
+const WC_CADS=[["daily","Every day"],["wk:0","Mon"],["wk:1","Tue"],["wk:2","Wed"],["wk:3","Thu"],["wk:4","Fri"],["wk:5","Sat"],["wk:6","Sun"],["2w","Every 2 weeks"],["28d","Every 4 weeks"],["asneeded","As needed"]];
+let wcOpen=false, wcScr="", wcDraft=null, wcEdit=-1;
+// a kid's band from the family list's grade ("PreK", "K", "1"–"12"); no grade → null (shown on 👪 Your people, gets no suggestion)
+function wcGradeOf(k){ const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[], r=L.find(function(x){ return x&&x.id===k; }); const g=String((r&&r.grade!=null)?r.grade:"").trim().toUpperCase();
+  if(g==="PREK"||g==="PRE-K") return -1; if(g==="K") return 0; const n=parseInt(g,10); return (isFinite(n)&&n>=1&&n<=12)?n:null; }
+function wcBand(k){ const g=wcGradeOf(k); return g==null?null:g<=0?0:g<=2?1:g<=5?2:g<=8?3:4; }
+function wcGradeWord(k){ const g=wcGradeOf(k); return g==null?"":g===-1?"Pre-K":g===0?"Kindergarten":g+(g===1?"st":g===2?"nd":g===3?"rd":"th")+" grade"; }
+function wcKids(){ return (typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.slice():[]; }
+function wcIsKid(w){ return wcKids().indexOf(w)>=0; }
+// which starter list a room gets: its kind (bathroom, bedroom, kitchen, living), else the room it was picked as (Dining, Garage…); a room
+// she typed herself of kind "Other" has none — she adds her own there
+function wcKey(id){ const R=householdData.rooms||{}, x=R[id]||{}, opt=(typeof hsOptOf==="function")?hsOptOf(id):""; if(x.kind&&x.kind!=="other") return x.kind; return HOUSE_STARTERS[opt]?opt:""; }
+function wcRooms(){ return hhRoomList().filter(function(r){ return r[0]!=="any"; }).map(function(r){ return r[0]; }); }
+function wcSeq(){ return ["people"].concat(wcRooms().map(function(id){ return "room:"+id; })); }
+function wcStepOn(st){ return st==="people"||/^room:/.test(st||""); }
+// the floor a chore is on, in the words a chore row uses (Down / Up): upstairs = up; the main floor, a one-floor home and a basement = down
+function wcFloor(room,area){ if(area!=="cleaning"&&area!=="pickup") return ""; const R=householdData.rooms||{}, f=(R[room]||{}).floor||""; return f==="up"?"up":"down"; }
+function wcWeekly(cad){ cad=cad||"daily"; if(cad==="daily") return 7; if(/^wk:/.test(cad)) return cad.slice(3).split(",").length; if(cad==="2w") return 0.5; const m=/^(\d+)d$/.exec(cad); if(m) return 7/(+m[1]); if(cad==="asneeded") return 0.25; return 0; }
+function wcIdOf(room,label,kid){ return "wt_"+room+"_"+hhSlug(label).slice(0,48)+(kid?"_"+kid:""); }
+// the minutes a week each kid already has (every live chore, but this room's walkthrough rows — those are being drawn again)
+function wcLoad(room){ const J=hhJobs(), L={}; wcKids().forEach(function(k){ L[k]=0; });
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||L[j.who]===undefined||id.indexOf("wt_"+room+"_")===0) return; L[j.who]+=hhMinutesOf(j)*wcWeekly(j.cad); }); return L; }
+// who a starter goes to: of the kids old enough (a bedroom's own kids first), the one with the smallest share of their day used so far,
+// then the youngest; none old enough → a grown-up, unticked; a "nomom" starter with no kid old enough → left out (null)
+function wcPick(s,room,L,sleepers){ const ok=function(k){ const b=wcBand(k); return b!=null&&b>=s[2]; };
+  let c=sleepers.filter(ok); if(!c.length) c=wcKids().filter(ok);
+  if(!c.length) return (s.indexOf("nomom")>=7)?null:{who:"mom",on:false};
+  c.sort(function(a,b){ return (L[a]/WC_LIMIT[wcBand(a)])-(L[b]/WC_LIMIT[wcBand(b)])||wcBand(a)-wcBand(b)||wcKids().indexOf(a)-wcKids().indexOf(b); });
+  return {who:c[0],on:true}; }
+function _wcRow(s,room,who,on,J,id){ const j=J[id]; if(j) return {id:id,emoji:j.emoji||s[0],label:j.label,who:j.who,cad:j.cad||s[3],minutes:+j.minutes||s[4],pts:+j.pts||0,area:j.area||s[6],stars:s[5],on:j.status!=="retired",saved:true,band:s[2]};
+  return {id:id,emoji:s[0],label:s[1],who:who,cad:s[3],minutes:s[4],pts:wcIsKid(who)?s[5]:0,area:s[6],stars:s[5],on:on,saved:false,band:s[2]}; }
+// the draft a room screen starts from: what is saved for it, then every starter not saved yet (picked as above), then her own rows
+function wcEnter(room){ const J=hhJobs(), R=householdData.rooms||{}, key=wcKey(room), L=wcLoad(room), out=[], seen={};
+  const sleepers=(((R[room]||{}).kind==="bedroom")&&Array.isArray(R[room].people))?R[room].people.filter(wcIsKid):[];
+  const add=function(r){ seen[r.id]=1; out.push(r); if(r.on&&L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); };
+  (HOUSE_STARTERS[key]||[]).forEach(function(s){
+    if(s.indexOf("each")>=7){ sleepers.filter(function(k){ const b=wcBand(k); return b!=null&&b>=s[2]; }).forEach(function(k){ add(_wcRow(s,room,k,true,J,wcIdOf(room,s[1],k))); }); return; }
+    const id=wcIdOf(room,s[1]); if(J[id]){ add(_wcRow(s,room,"",false,J,id)); return; }
+    const p=wcPick(s,room,L,sleepers); if(p) add(_wcRow(s,room,p.who,p.on,J,id)); });
+  Object.keys(J).filter(function(id){ return id.indexOf("wt_"+room+"_")===0&&!seen[id]&&J[id]; }).sort(function(a,b){ return (+J[a].ts||0)-(+J[b].ts||0)||(a<b?-1:1); })
+    .forEach(function(id){ const j=J[id]; out.push({id:id,emoji:j.emoji||"🧹",label:j.label,who:j.who,cad:j.cad||"daily",minutes:+j.minutes||10,pts:+j.pts||0,area:j.area||"cleaning",stars:+j.pts||0,on:j.status!=="retired",saved:true,own:true,band:0}); });
+  return out; }
+function wcGo(scr){ if(!hsOn()) return; const q=wcSeq(); wcScr=q.indexOf(scr)>=0?scr:(/^room:/.test(scr||"")&&q.length>1)?q[1]:"people"; wcDraft=(wcScr.indexOf("room:")===0)?wcEnter(wcScr.slice(5)):null; wcEdit=-1; wcOpen=true; hsOpen=false; hhRender(); }
+function wcStart(){ if(!hsOn()) return; const S=hhSetupRec()||{}; wcGo(wcStepOn(S.step)?S.step:"people"); }
+function wcClose(){ wcOpen=false; wcDraft=null; wcEdit=-1; hhRender(); }
+function wcBack(){ const q=wcSeq(), i=(wcScr==="end")?q.length:q.indexOf(wcScr); if(i<=0){ wcOpen=false; wcDraft=null; if(typeof hsGo==="function") hsGo("chores"); return; } wcGo(q[i-1]); }
+// the Family page (Settings ▸ Family), for a grade; saving it reloads the app as it always does, and this card picks up on 👪 Your people
+function wcFamily(){ if(typeof rulesOpen!=="undefined") rulesOpen.family=true; wcOpen=false; if(typeof mpGoto==="function") mpGoto("sset"); if(typeof renderAll==="function") renderAll(); }
+// Next: this screen's one update, with the step it leads to
+function wcSave(){ if(!hsOn()||!wcOpen) return null; const u={}, q=wcSeq(), i=q.indexOf(wcScr), nx=q[i+1]||"selfcare", J=hhJobs();
+  if(wcScr.indexOf("room:")===0){ const room=wcScr.slice(5), now=Date.now(), day=_hhIsoLocal(now), ord={};
+    const nextOrd=function(who,slot){ const k=who+"|"+slot; if(ord[k]===undefined) ord[k]=_hhNextOrder(who,slot); else ord[k]++; return ord[k]; };
+    (wcDraft||[]).forEach(function(r){ const kid=wcIsKid(r.who), slot=kid?"chores":"", P="household/jobs/"+r.id, j=J[r.id];
+      if(!r.on){ if(j&&j.status!=="retired"){ u[P+"/status"]="retired"; u[P+"/verdict"]="retire"; } return; }
+      const src=kid?{kind:"new"}:{kind:(r.who==="dad"?"dadChore":"momChore"),id:r.id}, pts=kid?Math.max(0,Math.min(500,+r.pts||0)):0;
+      if(!j){ const job={label:r.label,cad:r.cad,slot:slot,pts:pts,who:r.who,src:src,source:"walkthrough "+day,area:r.area,floor:wcFloor(room,r.area),room:room,level:1,status:"active",verdict:"",note:"",order:nextOrd(r.who,slot),ts:now,emoji:r.emoji,minutes:r.minutes};
+        if(/^wk:/.test(job.cad)) job.from=day;
+        if(typeof rtDailyJoin==="function"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);   // CHOREDAILY: a new daily starts today (as ＋ Add a chore)
+        u[P]=job; return; }
+      const set=function(f,v){ if(JSON.stringify(j[f])!==JSON.stringify(v)) u[P+"/"+f]=v; };
+      if(j.who!==r.who){ set("who",r.who); set("src",src); set("slot",slot); set("order",nextOrd(r.who,slot)); }
+      set("cad",r.cad); set("minutes",r.minutes); set("pts",pts); if(j.status==="retired"){ set("status","active"); set("verdict",""); } });
+  } else if(wcScr!=="people") return null;
+  const S=hhSetupRec()||{}; if(S.step!==nx) u["household/meta/setup/step"]=nx;
+  _hsApply(u); if(nx==="selfcare"){ wcScr="end"; wcDraft=null; wcEdit=-1; hhRender(); } else wcGo(nx); return u; }
+// taps inside a room screen: the draft only (nothing written until Next)
+function wcTick(i){ if(!wcDraft||!wcDraft[i]) return; wcDraft[i].on=!wcDraft[i].on; hhRender(); }
+function wcOpenLine(i){ wcEdit=(wcEdit===i)?-1:i; hhRender(); }
+function wcSetWho(i,w){ const r=wcDraft&&wcDraft[i]; if(!r||(w!=="mom"&&w!=="dad"&&!wcIsKid(w))) return; r.who=w; r.pts=wcIsKid(w)?(r.stars||[5,5,10,15,15][Math.max(0,wcBand(w)||0)]):0; r.on=true; hhRender(); }
+function wcSetCad(i,c){ const r=wcDraft&&wcDraft[i]; if(!r||!WC_CADS.some(function(x){ return x[0]===c; })) return; r.cad=c; hhRender(); }
+function wcMin(i,dn){ const r=wcDraft&&wcDraft[i]; if(!r) return; r.minutes=Math.max(1,Math.min(120,(+r.minutes||0)+dn)); hhRender(); }
+function wcOwnAdd(label){ if(!Array.isArray(wcDraft)) return null; label=String(label||"").trim().slice(0,80);
+  if(!label){ if(typeof mwToast==="function") try{ mwToast("Give it a name first"); }catch(e){} return null; }
+  const room=wcScr.slice(5), J=hhJobs(), base=wcIdOf(room,label), used=function(id){ return !!J[id]||wcDraft.some(function(r){ return r.id===id; }); };
+  let id=base, n=2; while(used(id)) id=base+"_"+(n++);
+  const R=householdData.rooms||{}, sl=(((R[room]||{}).kind==="bedroom")&&Array.isArray(R[room].people))?R[room].people.filter(wcIsKid):[], who=sl[0]||wcKids().filter(function(k){ return wcBand(k)!=null; }).sort(function(a,b){ return wcBand(b)-wcBand(a); })[0]||"mom";
+  const area=(typeof hhGuessArea==="function")?hhGuessArea(label,"",""):"cleaning";
+  wcDraft.push({id:id,emoji:"🧹",label:label,who:who,cad:"wk:5",minutes:10,pts:wcIsKid(who)?[5,5,10,15,15][wcBand(who)]:0,area:(area==="cleaning"||area==="pickup")?area:"cleaning",stars:0,on:true,saved:false,own:true,band:0}); wcEdit=wcDraft.length-1; hhRender(); return id; }
+// ── drawing ──
+function wcCadWord(c){ const x=WC_CADS.find(function(y){ return y[0]===c; }); return x?x[1]:c==="2w"?"Every 2 weeks":/^wk:/.test(c||"")?"Some days":c; }
+function wcDone(){ const J=hhJobs(); let n=0, rooms={}; Object.keys(J).forEach(function(id){ if(id.indexOf("wt_")===0&&J[id]&&J[id].status!=="retired"){ n++; rooms[J[id].room]=1; } }); return {n:n,rooms:Object.keys(rooms).length}; }
+// the door, once the home step is done (hsDoorHTML hands over here): {html} on the page, or {full:true, html} = the open screen
+function wcDoorHTML(S){ if(!S) return null;
+  if(wcOpen) return {full:true,html:wcScreenHTML()};
+  if(hsOpen) return null;
+  if(S.step==="chores"){ const n=hsRoomCount(), m=hsFloorsNow().length;
+    return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ Your home is set up: '+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 10px">Next: your chores, room by room. It takes a few minutes, and you can stop any time.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+_hsBig("wcStart()",'Set up chores',true)+_hhBtn("hsGo('floors')",'✎ Change my rooms',false)+'</div>')}; }
+  if(wcStepOn(S.step)) return {html:_hsCard('<div style="font-size:15px;font-weight:800">🧹 Your chores are partly set up.</div><div style="font-size:13px;color:#475569;margin:4px 0 10px">Pick up where you left off.</div>'+_hsBig("wcStart()",'Keep going',true))};
+  if(S.step==="selfcare"){ const d=wcDone();
+    return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ Your chores are set up: '+d.n+' chore'+(d.n===1?'':'s')+' in '+d.rooms+' room'+(d.rooms===1?'':'s')+'.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 8px">More comes next. For now you can add or change a chore with ＋ Add a chore or ✎ on any chore.</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+_hhBtn("wcGo('room:"+(wcRooms()[0]||"")+"')",'✎ Go through the rooms again',false)+_hhBtn("hsGo('floors')",'✎ Change my rooms',false)+'</div>')}; }
+  return null; }
+function wcLineHTML(r,i){ const kid=wcIsKid(r.who), open=wcEdit===i;
+  const meta=esc(hhWhoName(r.who))+' · '+esc(wcCadWord(r.cad))+' · '+r.minutes+' min'+(kid&&r.pts?' · '+r.pts+' ⭐':'');
+  let h='<div style="border-top:1px solid #eef2f0;padding:6px 0"><div style="display:flex;align-items:center;gap:8px">'
+    +'<button onclick="wcTick('+i+')" aria-label="Tick" style="font-size:20px;background:none;border:none;cursor:pointer;padding:2px">'+(r.on?'☑':'☐')+'</button>'
+    +'<div onclick="wcOpenLine('+i+')" style="flex:1;cursor:pointer;'+(r.on?'':'opacity:.55')+'"><div style="font-size:14px;font-weight:700">'+esc(r.emoji+' '+r.label)+'</div><div style="font-size:12px;color:#475569">'+meta+' <span style="color:#2B7A78">'+(open?'▾':'✎')+'</span></div></div></div>';
+  if(open){ const who=wcKids().concat(["mom","dad"]);
+    h+='<div style="padding:6px 0 4px 34px"><div style="font-size:11px;font-weight:800;color:#6b6560;margin-bottom:3px">WHO</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+who.map(function(w){ return _hsChip(r.who===w,esc(hhWhoName(w)),"wcSetWho("+i+",'"+w+"')"); }).join('')+'</div>'
+      +'<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">HOW OFTEN</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+WC_CADS.map(function(c){ return _hsChip(r.cad===c[0],esc(c[1]),"wcSetCad("+i+",'"+c[0]+"')"); }).join('')+'</div>'
+      +'<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">MINUTES</div><div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcMin("+i+",-5)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wcMin("+i+",5)",'+',false)+'</div></div>'; }
+  return h+'</div>'; }
+function wcScreenHTML(){ let top="", body="", tag="👪 Your people";
+  if(wcScr==="people"){ const K=wcKids(), miss=K.filter(function(k){ return wcGradeOf(k)==null; });
+    top="Your people"; body='<div style="font-size:13px;color:#475569;margin-bottom:6px">'+(K.length?'From your family list. Chores are suggested by each one’s grade.':'From your family list. Every chore will be suggested for you to tick the ones you want.')+'</div>'
+      +K.map(function(k){ const g=wcGradeWord(k); return '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eef2f0"><span style="flex:1;font-size:14px;font-weight:800">'+esc(hhWhoName(k))+'</span><span style="font-size:12.5px;color:'+(g?'#475569':'#b45309')+'">'+(g?esc(g):'No grade yet')+'</span></div>'; }).join('')
+      +["mom","dad"].map(function(w){ return '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eef2f0"><span style="flex:1;font-size:14px;font-weight:800">'+esc(hhWhoName(w))+'</span><span style="font-size:12.5px;color:#475569">Grown-up</span></div>'; }).join('')
+      +(miss.length?'<div style="font-size:13px;color:#92400e;background:#fffbeb;border-radius:10px;padding:8px 10px;margin-top:8px">Add '+esc(miss.map(function(k){ return hhWhoName(k)+'’s'; }).join(' and '))+' grade so the right chores can be suggested. Until then, '+(miss.length===1?'that one gets':'they get')+' no suggestions.<div style="margin-top:6px">'+_hhBtn("wcFamily()",'Open the Family page',false)+'</div></div>':''); }
+  else if(wcScr==="end"){ const d=wcDone(); tag="🧹 Chores"; top="✅ Your chores are set up";
+    body='<div style="font-size:14px;color:#334155;line-height:1.5">'+d.n+' chore'+(d.n===1?'':'s')+' in '+d.rooms+' room'+(d.rooms===1?'':'s')+'.<br>More comes next. For now you can add or change a chore with ＋ Add a chore or ✎ on any chore.</div>'; }
+  else { const room=wcScr.slice(5), rl=hhRoomList().find(function(x){ return x[0]===room; })||[room,room,""], q=wcSeq(), n=q.indexOf(wcScr), of=q.length-1, d=wcDraft||[];
+    tag="🧹 Chores · room "+n+" of "+of; top=esc(hhRoomEmoji(room)+' '+rl[1]);
+    body='<div style="font-size:13px;color:#475569;margin-bottom:4px">'+(d.length?'Tick the ones you want. Tap a line to change who, how often or minutes.':'No suggestions for this room. Add your own below, or go on.')+'</div>'
+      +d.map(wcLineHTML).join('')
+      +'<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:10px"><input id="wc-own" placeholder="Another chore for this room" style="'+_HS_IN+';flex:1;min-width:150px">'+_hhBtn("wcOwnAdd(document.getElementById('wc-own').value)",'＋ Add a chore for this room',false)+'</div>'; }
+  const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("wcBack()",'← Back',false)+(wcScr==="end"?_hsBig("wcClose()",'Done',true):'<span style="flex:1"></span>'+_hhBtn("wcClose()",'Do this later',false,'#64748b')+_hsBig("wcSave()",'Next →',true))+'</div>';
+  return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+tag+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
+// NFCHORES_END
 // ── end of house.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_house=true;

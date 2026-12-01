@@ -1,0 +1,310 @@
+/*
+ * test_newfam_chores.js — the walkthrough's people + chores step (slice 8, NFCHORES in house.js) — DESIGN_new_family_walkthrough_
+ * 2026-11-24, Part 3.1 screens 6–7 and 3.2; her "Yes, start it" 2026-11-30; her decisions 2026-11-24: starter chores for kids carry
+ * stars ("Fill in the stars"), and nothing of her own Mom list is ever suggested to another mom ("Remove them completely").
+ *
+ * Boots the WHOLE app in the repo's sandbox (test_fixtures/demo_week_sandbox.js: fake page, in-memory pretend database, no network)
+ * as made-up families and compares with "the app before" (this slice taken out of today's house.js by stripHouse below — or, from a
+ * clean source, NFCHORE_BEFORE_SRC=<an index.html> and NFCHORE_BEFORE_HOUSE=<a house.js>, e.g. `git show origin/main:house.js`).
+ *
+ *   MAPLE  — three kids: Wren 7th grade, Oli 2nd, Pip Pre-K; two floors, two bedrooms (Wren alone; Oli + Pip), two bathrooms
+ *   BIRCH  — a household with no kids (the kid-free kind), one floor
+ *   ASPEN  — two kids, one with no grade yet; one floor
+ *   HOWE   — Howe (no family file);  OLD — a family already set up on the built-in rooms (chores made in November)
+ *   node test_newfam_chores.js [-v]       (NFCHORE_INDEX / NFCHORE_HOUSE: another index.html / house.js, for a fault run)
+ */
+"use strict";
+process.env.TZ = "America/New_York";
+const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os");
+const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
+const INDEX = process.env.NFCHORE_INDEX || path.join(__dirname, "index.html");
+const HOUSE = process.env.NFCHORE_HOUSE || path.join(__dirname, "house.js");
+const VERBOSE = process.argv.includes("-v");
+let pass = 0, fail = 0;
+const ok = (c, m, extra) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ " + m); } else { fail++; console.log("  ✗ " + m + (extra !== undefined ? "  " + String(typeof extra === "string" ? extra : JSON.stringify(extra)).slice(0, 500) : "")); } };
+
+// ── "the app before": slice 8 taken out of today's house.js (index.html carries only its test_src marker) ──────────────
+function cutBlock(s, a, z) { const i = s.indexOf(a), j = s.indexOf(z); if (i < 0 || j < 0) throw new Error("block not found: " + a); const e = s.indexOf("\n", j); return s.slice(0, i) + s.slice(e + 1); }
+function swap(s, from, to) { if (s.indexOf(from) < 0) throw new Error("not found: " + from.slice(0, 70)); return s.split(from).join(to); }
+function stripHouse(s) {
+  s = cutBlock(s, "// NFCHORES_START", "// NFCHORES_END");
+  s = s.split("\n").filter(l => l.indexOf("// NFCHORES") < 0).join("\n");
+  s = swap(s, "Next: your chores, room by room.</div>'; }", "Chores come next. For now you can add a chore by hand with ＋ Add a chore at the top of this page.</div>'; }");
+  s = swap(s, "(last?'<span style=\"flex:1\"></span>'+_hhBtn(\"hsClose()\",'Do this later',false,'#64748b')+_hsBig(\"wcStart()\",'Next →',true):", "(last?_hsBig(\"hsClose()\",'Done',true):");
+  s = swap(s, "  return {html:_hsCard('<div style=\"font-size:15px;font-weight:800\">🏡 Your home is partly set up.",
+    "  if(S.step===\"chores\"){ const n=hsRoomCount(), m=hsFloorsNow().length;\n    return {html:_hsCard('<div style=\"font-size:14px;font-weight:800\">✅ Your home is set up: '+n+' room'+(n===1?'':'s')+' on '+m+' floor'+(m===1?'':'s')+'.</div><div style=\"font-size:12.5px;color:#475569;margin:4px 0 8px\">Chores come next. For now you can add a chore by hand with ＋ Add a chore.</div>'+_hhBtn(\"hsGo('floors')\",'✎ Change my rooms',false))}; }\n  return {html:_hsCard('<div style=\"font-size:15px;font-weight:800\">🏡 Your home is partly set up.");
+  return s;
+}
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "nfchore-"));
+const SRC = fs.readFileSync(INDEX, "utf8"), HSRC = fs.readFileSync(HOUSE, "utf8");
+let BI = SRC, BH = "";
+try { BI = process.env.NFCHORE_BEFORE_SRC ? fs.readFileSync(process.env.NFCHORE_BEFORE_SRC, "utf8") : SRC.split("\n").filter(l => l !== "// ⇢ house.js: NFCHORES").join("\n"); } catch (e) { ok(false, "the app before: index.html read", String(e)); }
+try { BH = process.env.NFCHORE_BEFORE_HOUSE ? fs.readFileSync(process.env.NFCHORE_BEFORE_HOUSE, "utf8") : stripHouse(HSRC); } catch (e) { ok(false, "stripHouse runs", String(e)); }
+ok(!!BH && !/NFCHORES|wcDoorHTML|HOUSE_STARTERS|wcStart/.test(BH) && !/NFCHORES/.test(BI), "the app before: no trace of slice 8 left");
+const INDEX_BEFORE = path.join(TMP, "index.html"), HOUSE_BEFORE = path.join(TMP, "house.js");
+fs.writeFileSync(INDEX_BEFORE, BI); fs.writeFileSync(HOUSE_BEFORE, BH || HSRC);
+
+// ── boot ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const FB = { apiKey: "x", authDomain: "x.local", databaseURL: "https://x.local", projectId: "x" };
+const kid = (id, name, grade, color) => Object.assign({ id, name, color, badge: "#eeeeee", schoolAge: grade !== "PreK" }, grade ? { grade } : {});
+const MAPLE = { familyId: "maple", familyName: "Maple Family", windowText: "School day", firebase: FB,
+  roster: [kid("wren", "Wren", "7", "#1e3a5f"), kid("oli", "Oli", "2", "#c45e1a"), kid("pip", "Pip", "PreK", "#15803d")] };
+const BIRCH = { familyId: "birch", familyName: "Birch Family", kind: "household", roster: [], firebase: FB };
+const ASPEN = { familyId: "aspen", familyName: "Aspen Family", windowText: "School day", firebase: FB, roster: [kid("juno", "Juno", "4", "#7c3aed"), kid("bo", "Bo", "", "#0f766e")] };
+const START = new Date(2026, 11, 8, 10, 0, 0).getTime();   // Tuesday 8 Dec 2026, 10:00
+const NOV = new Date(2026, 10, 10, 9, 0, 0).getTime();
+function seededMath() { let x = 12345; const M = Object.create(Math); M.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; return M; }
+async function boot(family, o) {
+  o = o || {};
+  const clock = S.makeClock(START); clock.boot = clock.now; const sched = S.makeScheduler(clock);
+  const db = S.makeDb(o.tree || {}, clock, sched);
+  const A = S.bootDevice({ name: "nf", dev: o.dev || "dev_a", db, clock, sched, family, indexPath: o.before ? INDEX_BEFORE : INDEX, globals: { Math: seededMath() } });
+  await sched.run(clock.now + 3000);
+  A.momOn(); if (o.dry) A.run("_dryRun=function(){ return true; }");
+  await sched.run(clock.now + 3000);
+  vm.runInContext(fs.readFileSync(o.before ? HOUSE_BEFORE : HOUSE, "utf8"), A.ctx, { filename: "house.js" });
+  try { A.run("rlHistReady()"); } catch (e) {}
+  await sched.run(clock.now + 3000);
+  const B = { A, db, clock, sched, flush: ms => sched.run(clock.now + (ms || 1500)), j: e => JSON.parse(A.run("JSON.stringify(" + e + ")")) };
+  B.mark = () => db.log.length; B.since = m => db.log.slice(m);
+  return B;
+}
+const textOf = h => String(h || "").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]*\splaceholder="([^"]*)"[^>]*>/g, " $1 ").replace(/<[^>]+>/g, " ")
+  .replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|’/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+const MOM = v => 'tab="moms-plan"; momDayIn=true; schedShowAdmin=false; mpSubView="' + v + '";';
+const HH = v => MOM("house") + ' hhView="' + v + '"; hcId="";';
+const RENDER = 'renderMomsPlan(document.getElementById("content"))';
+function draw(B, setup, expr) {
+  const c = B.A.ctx.document.getElementById("content");
+  try { c.innerHTML = ""; if (setup) B.A.run(setup); const r = B.A.run(expr || RENDER); return (typeof r === "string" && r.length > String(c.innerHTML).length) ? r : String(c.innerHTML); }
+  catch (e) { return "ERROR " + String(e && e.message || e).slice(0, 200); }
+}
+const page = B => textOf(draw(B, HH("review")));
+const one = (B, m) => { const w = B.since(m); return w.length === 1 && w[0].op === "update" && w[0].path === "" ? w[0] : null; };
+const keysOf = w => w ? w.keys.slice().sort() : [];
+// the home step for a family (slice 7): floors, rooms per floor, who sleeps where — rooms picked by kind; returns nothing
+async function walkHome(B, floors, rooms, beds) {
+  B.A.run("hsStart()"); floors.forEach(f => B.A.run('hsFloorTick("' + f + '")')); B.A.run("hsSave()"); B.A.run("hsSave()");
+  rooms.forEach(list => { list.forEach(k => B.A.run('hsOptTap("' + k + '",1)')); B.A.run("hsSave()"); });
+  if (beds) { Object.keys(beds).forEach(r => beds[r].forEach(w => B.A.run('hsBedTap("' + r + '","' + w + '")'))); B.A.run("hsSave()"); }
+  B.A.run("hsClose()"); await B.flush();
+}
+// the walk through every room: Next on each screen; returns the screens seen
+function walkChores(B) { const seen = []; B.A.run("wcStart()"); for (let i = 0; i < 40; i++) { const s = B.A.run("wcScr"); seen.push(s); if (s === "end") break; B.A.run("wcSave()"); } return seen; }
+
+// ── Howe's words, read from the app (the guard list of test_new_family_clean.js, howeWords + scanner) ───────────────────
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const word = s => new RegExp("(?<![A-Za-z])" + reEsc(s) + "(?![A-Za-z])", "gi");
+function howeWords(H, N) {
+  const g = (B, e) => JSON.parse(B.A.run("JSON.stringify(" + e + ")"));
+  const kids = g(H, "FAMILY_DEFAULT.map(function(k){ return k.name; })");
+  const mc = g(H, "MC_DEFAULT"), core = l => String(l).replace(/^[^A-Za-z]+/, "").replace(/\s*\(.*\)\s*$/, "").trim();
+  const momChores = Object.keys(mc).map(id => core(mc[id].label));
+  const zones = g(N, "ZONE_DEFAULT.map(function(z){ return z.name; })");
+  const rooms = Array.from(new Set(g(H, "HH_ROOMS").concat(g(N, "HH_ROOMS")).filter(r => r[0] !== "any").map(r => r[1]))).filter(n => zones.indexOf(n) < 0);
+  const grabs = g(H, "GRAB_DEFAULT.map(function(x){ return x.label; })");
+  const routine = g(H, "(function(){ var o=[]; Object.keys(RT_DEFAULT).forEach(function(s){ Object.keys(RT_DEFAULT[s]||{}).forEach(function(k){ (RT_DEFAULT[s][k]||[]).forEach(function(x){ o.push(x.label); }); }); }); return o; })()");
+  const pets = new Set(["Sunny", "Greg"]);
+  routine.concat(grabs).forEach(l => String(l).split(/\s+/).slice(1).forEach(w => { const m = w.match(/^[A-Z][a-z]{2,}/); if (m && kids.indexOf(m[0]) < 0 && !/^(Teeth|Pjs)$/.test(m[0])) { pets.add(m[0]); if (/s$/.test(m[0])) pets.add(m[0].slice(0, -1)); } }));
+  // the house things the brief names (a robot vacuum, a china cabinet, tadpoles, reptiles, bokashi, school-room specifics, big beds)
+  const things = ["robot vacuum", "china", "tadpole", "reptile", "lizard", "cricket", "bokashi", "bunny", "rabbit", "king", "queen", "column", "island", "buffet", "duplo", "game shelf"];
+  return { kids, momChores, rooms, grabs, routine, pets: Array.from(pets), things };
+}
+function scanner(W) {
+  const T = [];
+  W.kids.forEach(s => T.push(["kid", word(s)])); W.momChores.forEach(s => T.push(["momChore", word(s)])); W.rooms.forEach(s => T.push(["room", word(s)]));
+  W.grabs.forEach(s => T.push(["grab", word(s)])); W.pets.forEach(s => T.push(["pet", word(s)])); W.things.forEach(s => T.push(["thing", word(s)]));
+  return text => { const hits = []; T.forEach(([cat, re]) => { const m = String(text).match(re); if (m) hits.push(cat + ": " + m[0]); }); return hits; };
+}
+const STOP = new Set(["the", "a", "an", "and", "or", "of", "to", "in", "on", "your", "my", "it", "up", "out", "off", "back", "down", "with", "after", "every", "for", "by", "its", "their", "they"]);
+const wordsOf = l => new Set(String(l).toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter(w => w && !STOP.has(w)).map(w => w.replace(/s$/, "")));
+const shared = (a, b) => { const B = wordsOf(b); return [...wordsOf(a)].filter(w => B.has(w)).length; };
+// the starters that do one of the jobs on Howe's own Mom list (kitchen close-down: counters + stove · wash the sheets · tubs & showers ·
+// bathroom sinks & counters · mop kitchen + bathrooms) — read by hand from MC_DEFAULT; each must be "nomom"
+const MOMJOBS = ["Wipe the table and counters after dinner", "Wipe the stove top", "Mop the kitchen floor", "Wipe the sink and faucet", "Mop the bathroom floor",
+  "Clean the bathtub or shower walls", "Pull the sheets and pillowcases off your bed", "Put clean sheets on your bed"];
+const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.max(1, new Set([...A, ...B]).size); };
+
+(async () => {
+  console.log("test_newfam_chores.js — the walkthrough's people + chores step (slice 8)");
+  const H = await boot(undefined), M = await boot(MAPLE);
+  const W = howeWords(H, M), scan = scanner(W);
+  ok(W.kids.length === 4 && W.momChores.length === 8 && W.rooms.length >= 11 && W.grabs.length > 0 && W.routine.length > 20, "Howe's words read from the app (kids, 8 Mom chores, rooms, Up for Grabs, kids' lists, pets)");
+
+  // ── 1. the starter list itself ────────────────────────────────────────────────────────────────────────────────────
+  console.log("1. HOUSE_STARTERS");
+  const ST = M.j("HOUSE_STARTERS"), RANGE = [[5, 10], [5, 15], [10, 30], [15, 45]], CADS = M.j("WC_CADS").map(c => c[0]);
+  const rows = []; Object.keys(ST).forEach(k => ST[k].forEach(s => rows.push(Object.assign({ key: k }, { emoji: s[0], label: s[1], band: s[2], cad: s[3], min: s[4], stars: s[5], area: s[6], flags: s.slice(7) }))));
+  ok(rows.length >= 60, rows.length + " starter chores");
+  const kinds = M.j("HS_KINDS").map(k => k[0]).filter(k => k !== "other"), opts = M.j("HS_OPTS").filter(o => o[2] === "other").map(o => o[0]);
+  ok(kinds.concat(opts).every(k => ST[k] && ST[k].length >= 3), "every room kind the home step saves has its own list (" + kinds.concat(opts).join(", ") + ")", kinds.concat(opts).filter(k => !ST[k]));
+  ok(rows.every(r => r.band >= 0 && r.band <= 3 && r.stars >= RANGE[r.band][0] && r.stars <= RANGE[r.band][1]), "every starter's stars are inside its band (Pre-K–K 5–10 · 1st–2nd 5–15 · 3rd–5th 10–30 · 6th–8th 15–45)", rows.filter(r => !(r.stars >= RANGE[r.band][0] && r.stars <= RANGE[r.band][1])).map(r => r.label));
+  ok(rows.every(r => r.min > 0 && r.min <= 30 && CADS.indexOf(r.cad) >= 0 && /^(pickup|cleaning)$/.test(r.area)), "every starter has minutes, a how-often the app knows, and a house area", rows.filter(r => !(r.min > 0 && CADS.indexOf(r.cad) >= 0)).map(r => r.label));
+  ok(rows.every(r => r.flags.every(f => f === "each" || f === "nomom")) && rows.filter(r => r.flags.indexOf("each") >= 0).every(r => r.key === "bedroom"), "flags: \"each\" only on bedroom chores, \"nomom\" the only other");
+  ok(Object.keys(ST).every(k => new Set(ST[k].map(s => s[1])).size === ST[k].length), "no chore twice in one room");
+  const hw = rows.map(r => [r.label, scan(r.label)]).filter(x => x[1].length);
+  ok(hw.length === 0, "no Howe word in any starter (kids, pets, rooms, Mom chores, Up for Grabs, a robot vacuum, china, tadpoles, reptiles, bokashi, big beds…)", hw);
+  const howeLabels = W.routine.concat(W.grabs, W.momChores);
+  const near = []; rows.forEach(r => howeLabels.forEach(h => { const o = overlap(r.label, h); if (o >= 0.6 || wordsOf(r.label).size && [...wordsOf(r.label)].join(" ") === [...wordsOf(h)].join(" ")) near.push([r.label, h, o.toFixed(2)]); }));
+  ok(near.length === 0, "no starter is Howe's own wording copied or lightly reworded (shared words < 60% against every kids'-list, Up for Grabs and Mom label)", near);
+  // her decision: nothing of her own Mom list goes to another mom — a starter close to one of her 8 is never offered to a grown-up
+  const nearMom = rows.filter(r => W.momChores.some(h => shared(r.label, h) >= 2)).map(r => r.label);
+  ok(MOMJOBS.every(l => rows.some(r => r.label === l && r.flags.indexOf("nomom") >= 0)) && nearMom.every(l => MOMJOBS.indexOf(l) >= 0), "every starter that does one of Howe's 8 Mom-list jobs is marked \"nomom\" (" + MOMJOBS.join(" · ") + ")", [MOMJOBS.filter(l => !rows.some(r => r.label === l && r.flags.indexOf("nomom") >= 0)), nearMom]);
+  // the source check (newfam-walk-chores-report.md): the bands the guides set
+  const bandOf = l => (rows.find(r => r.label === l) || {}).band;
+  ok(bandOf("Clean the toilet, inside and out") === 3 && bandOf("Clean the bathtub or shower walls") === 3, "toilet and tub: 6th–8th (AAP 11–12; AACAP 10–11)");
+  ok(bandOf("Vacuum the floor and under the cushions") === 2 && bandOf("Vacuum the bedroom floor") === 2, "vacuuming: 3rd–5th (AAP 8–10)");
+  ok(bandOf("Dust along the baseboards with a cloth") === 1 && bandOf("Wipe the windowsills") === 1 && bandOf("Dust the tables and shelves") === 1, "dusting and low wiping: 1st–2nd (AAP 5–7), not Pre-K");
+  ok(bandOf("Put clean sheets on your bed") === 3 && bandOf("Make your bed") === 0, "sheets on a bed: 6th–8th (AAP 11–12); make your own bed: Pre-K–K (AACAP 4–5)");
+  ok(rows.filter(r => r.band === 0).every(r => r.area === "pickup" || /plants/.test(r.label)), "Pre-K–K starters are putting-away jobs (and watering plants) only");
+
+  // ── 2. MAPLE: three kids, two floors ──────────────────────────────────────────────────────────────────────────────
+  console.log("2. MAPLE: Wren 7th · Oli 2nd · Pip Pre-K, two floors");
+  await walkHome(M, ["down", "up"], [["kitchen", "living", "bath"], ["bed", "bed", "bath"]], { bed: ["wren"], bed2: ["oli", "pip"] });
+  ok(M.db.get("household/meta/setup/step") === "chores", "the home step done: step = chores");
+  const door = page(M);
+  ok(/✅ Your home is set up: 6 rooms on 2 floors\. Next: your chores, room by room\. It takes a few minutes, and you can stop any time\. Set up chores ✎ Change my rooms/.test(door), "the door: \"Your home is set up … Next: your chores, room by room\" [Set up chores]", door.slice(0, 300));
+  let m = M.mark(); M.A.run("wcStart()");
+  const ppl = textOf(draw(M, HH("review")));
+  ok(M.A.run("wcScr") === "people" && /Your people From your family list\. Chores are suggested by each one's grade\. Wren 7th grade Oli 2nd grade Pip Pre-K Mom Grown-up Dad Grown-up/.test(ppl), "👪 Your people: names and grades from the family list, read-only", ppl.slice(0, 400));
+  ok(!/<input|<select/.test(draw(M, HH("review"))) && M.since(m).length === 0, "…no name box, no grade box, nothing written by opening it");
+  m = M.mark(); M.A.run("wcSave()"); await M.flush();
+  ok(JSON.stringify(keysOf(one(M, m))) === '["household/meta/setup/step"]' && M.db.get("household/meta/setup/step") === "room:kitchen", "Next on Your people: ONE update, the step only (→ room:kitchen)");
+  const band = { wren: 3, oli: 1, pip: 0 };
+  const seen = ["people"], drafts = {}, writes = {};
+  for (let i = 0; i < 10 && M.A.run("wcScr") !== "end"; i++) {
+    const scr = M.A.run("wcScr"), room = scr.slice(5); seen.push(scr); drafts[room] = M.j("wcDraft");
+    const t = textOf(draw(M, HH("review")));
+    if (room === "kitchen") ok(/🧹 Chores · room 1 of 6 🍳 Kitchen Tick the ones you want\. Tap a line to change who, how often or minutes\. ☑ 🍽️ Clear the table after dinner Pip · Every day · 5 min · 5 ⭐/.test(t) && /＋ Add a chore for this room ← Back Do this later Next →/.test(t), "room screen: her room name, tick-boxes \"chore · who · how often · minutes · stars\", ＋ Add a chore for this room, Back / Do this later / Next", t.slice(0, 400));
+    m = M.mark(); M.A.run("wcSave()"); await M.flush(); writes[room] = one(M, m);
+  }
+  ok(JSON.stringify(seen) === JSON.stringify(["people", "room:kitchen", "room:living", "room:bath", "room:bed", "room:bed2", "room:bath2"]) && M.A.run("wcScr") === "end", "one screen per room, in her room order (Kitchen, Living room, Bathroom, Bedroom, Bedroom 2, Bathroom 2)", seen);
+  const all = [].concat(...Object.values(drafts));
+  ok(all.every(r => r.who === "mom" || r.who === "dad" || band[r.who] >= r.band), "every suggestion is within its kid's band (a kid gets only chores their grade can do)", all.filter(r => !(band[r.who] >= r.band)).map(r => r.label + "→" + r.who));
+  ok(all.filter(r => r.band === 3).every(r => r.who === "wren") && all.filter(r => r.band === 2).every(r => r.who === "wren"), "3rd–5th and 6th–8th chores go to Wren (the only kid old enough)");
+  ok(all.some(r => r.who === "pip") && all.some(r => r.who === "oli") && all.filter(r => r.who === "pip").every(r => r.band === 0), "Pip (Pre-K) gets Pre-K–K chores only, and gets some; Oli gets some");
+  ok(drafts.bed.filter(r => /your/.test(r.label)).every(r => r.who === "wren") && drafts.bed2.filter(r => /Make your bed/.test(r.label)).map(r => r.who).sort().join() === "oli,pip", "a bedroom's own chores go to the kids who sleep there (Wren's room → Wren; Make your bed in Bedroom 2 → Oli and Pip, one each)");
+  ok(!drafts.bed2.some(r => /Put clean sheets/.test(r.label)) && drafts.bed2.some(r => /Vacuum the bedroom/.test(r.label) && r.who === "wren"), "…\"Put clean sheets on your bed\" (6th–8th) is not offered for Oli or Pip; the room's vacuuming (too old for them) goes to Wren");
+  ok(all.every(r => r.on && r.minutes > 0 && (r.pts > 0)), "every line ticked, with minutes and stars (all three kids old enough for something)");
+  const J = M.db.get("household/jobs") || {}, ids = Object.keys(J);
+  ok(ids.length === all.length && ids.every(id => /^wt_[a-z0-9]+_[a-z0-9_]+$/.test(id)), all.length + " chores saved, each at household/jobs/wt_<room>_<chore>[_<kid>]");
+  ok(Object.keys(writes).every(r => writes[r] && writes[r].keys.every(k => k.indexOf("household/jobs/wt_" + r + "_") === 0 || k === "household/meta/setup/step")) && Object.keys(writes).every(r => writes[r].keys.filter(k => /^household\/jobs\//.test(k)).length === drafts[r].length),
+    "each room's Next: ONE multi-path update — that room's ticked chores + the step, nothing else", Object.keys(writes).map(r => writes[r] && writes[r].keys.filter(k => k.indexOf("wt_" + r + "_") < 0)));
+  ok(M.db.get("household/meta/setup/step") === "selfcare" && !M.db.get("household/meta/setup/doneAt") && !M.db.get("household/meta/takeover"), "after the last room: step = selfcare (slice 9 picks up); doneAt not written; Take over not turned on");
+  const endT = textOf(draw(M, HH("review")));
+  ok(/🧹 Chores ✅ Your chores are set up 48 chores in 6 rooms\. More comes next\. For now you can add or change a chore with ＋ Add a chore or ✎ on any chore\. ← Back Done/.test(endT), "the end: \"Your chores are set up — 48 chores in 6 rooms. More comes next…\"", endT.slice(0, 300));
+  M.A.run("wcClose()");
+  ok(/✅ Your chores are set up: 48 chores in 6 rooms\. More comes next\./.test(page(M)), "closed: the door says so, with ✎ Go through the rooms again");
+  // the row shape: exactly what ＋ Add a chore makes, plus minutes
+  const wk = J.wt_kitchen_mop_the_kitchen_floor || {}, kd = J.wt_kitchen_clear_the_table_after_dinner || {};
+  ok(!!J.wt_kitchen_mop_the_kitchen_floor && !!J.wt_bed2_make_your_bed_pip, "the ids are fixed: wt_kitchen_mop_the_kitchen_floor, wt_bed2_make_your_bed_pip (one per room + chore [+ kid])", ids.slice(0, 3));
+  M.A.run('hcAdd(""); hhAdd.who="wren"; hhAdd.cad="wk:5"; hhAdd.room="kitchen"; hhAdd.emoji="🧽";'); M.A.ctx.document.getElementById("hh-add-label") && (M.A.ctx.document.getElementById("hh-add-label").value = "A made-up chore");
+  const addId = M.A.run('hhAdd.label="A made-up chore"; hhAddSave()'); await M.flush(); const add = M.db.get("household/jobs/" + addId) || {};
+  ok(!!addId && JSON.stringify(Object.keys(add).filter(k => k !== "emoji").sort()) === JSON.stringify(Object.keys(wk).filter(k => k !== "minutes" && k !== "emoji").sort()), "a walkthrough row has the very keys a ＋ Add a chore row has (+ emoji, minutes)", [Object.keys(add).sort(), Object.keys(wk).sort()]);
+  ok(wk.who === "wren" && wk.slot === "chores" && wk.src.kind === "new" && wk.level === 1 && wk.status === "active" && wk.room === "kitchen" && wk.floor === "down" && wk.cad === "wk:5" && wk.minutes === 15 && wk.pts === 25 && wk.source === "walkthrough 2026-12-08" && wk.from === "2026-12-08",
+    "…its values: who, slot chores, level 1, room, floor down (downstairs), how often, minutes, stars, source \"walkthrough 2026-12-08\", from today", wk);
+  ok(kd.cad === "daily" && kd.pts === 5 && kd.minutes === 5 && kd.who === "pip", "a daily one: Pip, 5 ⭐, 5 min", kd);
+  ok((J.wt_bed_make_your_bed_wren || {}).floor === "up" && (J.wt_bath2_hang_the_towels_up || {}).floor === "up" && (J.wt_bath_hang_the_towels_up || {}).floor === "down", "the floor of her room: upstairs rooms up, downstairs rooms down");
+  // every existing Household page reads the rows
+  const pages = ["review", "room", "rooms", "person", "week", "area", "today"].map(v => [v, draw(M, HH(v) + ' hhRmSel=""; hhOpenRoom="kitchen"; hhOpenWho="wren";')]);
+  ok(pages.every(p => !/^ERROR/.test(p[1]) && p[1].length > 500), "every Household page draws with the rows in (Review, Room, Rooms, By person, Week, Area, Today)", pages.filter(p => /^ERROR/.test(p[1])).map(p => p[0] + ": " + p[1]));
+  const rk = textOf(draw(M, HH("rooms") + ' hhRmSel="kitchen"; hhRmEditing=false;'));
+  ok(/Mop the kitchen floor/.test(rk) && /Wren/.test(textOf(pages[0][1])), "…and shows them (🗺 Rooms ▸ Kitchen lists Mop the kitchen floor)", rk.slice(0, 300));
+  const sc = [].concat(...Object.keys(drafts).map(r => drafts[r].map(x => x.label))).concat([ppl, door, endT]).join(" · ");
+  const roomNames = Object.values(M.db.get("household/rooms")).map(r => r.name);
+  const stripRooms = t => roomNames.reduce((s, n) => s.split(n).join(" "), t);
+  ok(scan(stripRooms(sc)).length === 0 && scan(stripRooms(textOf(draw(M, HH("review"))))).length === 0, "no Howe word on any of these screens (her own room names aside)", scan(stripRooms(sc)));
+
+  // ── 3. going round again; Back then Next; untick; change who; her own chore ───────────────────────────────────────────
+  console.log("3. Round again, Back, untick, change who, her own chore");
+  const before = JSON.stringify(M.db.get("household/jobs"));
+  m = M.mark(); const round = walkChores(M); await M.flush();
+  const again = M.since(m), jobKeys = [].concat(...again.map(w => w.keys || [w.path])).filter(k => /household\/jobs/.test(k));
+  ok(round[0] === "people" && round[round.length - 1] === "end" && jobKeys.length === 0 && JSON.stringify(M.db.get("household/jobs")) === before, "a second run through every room, nothing changed: no chore written, none doubled", jobKeys.slice(0, 5));
+  M.A.run("wcGo('room:living')"); M.A.run("wcSave()"); m = M.mark(); M.A.run("wcBack()"); M.A.run("wcSave()"); await M.flush();
+  ok(M.since(m).every(w => (w.keys || []).every(k => k === "household/meta/setup/step")) && Object.keys(M.db.get("household/jobs")).length === ids.length + 1, "Back then Next: nothing doubled (only the step moves)");
+  M.A.run("wcGo('room:living')"); const li = M.j("wcDraft"), vac = li.findIndex(r => /^Vacuum/.test(r.label)), toys = li.findIndex(r => /Put toys back/.test(r.label));
+  ok(li.every(r => r.saved && r.on), "a room drawn again starts from what is saved (every line ticked, as saved)");
+  M.A.run("wcTick(" + vac + ")"); M.A.run("wcSetWho(" + toys + ",'pip')"); m = M.mark(); M.A.run("wcSave()"); await M.flush();
+  const vId = li[vac].id, tId = li[toys].id, ch = one(M, m);
+  ok(JSON.stringify(keysOf(ch).filter(k => k !== "household/meta/setup/step")) === JSON.stringify(["household/jobs/" + tId + "/order", "household/jobs/" + tId + "/who", "household/jobs/" + vId + "/status", "household/jobs/" + vId + "/verdict"].sort()) && M.db.get("household/jobs/" + vId + "/status") === "retired" && M.db.get("household/jobs/" + tId + "/who") === "pip",
+    "untick a saved one → retired (not deleted); give one to someone else → its who (+ order); ONE update", keysOf(ch));
+  M.A.run("wcGo('room:living')"); const li2 = M.j("wcDraft"); M.A.run("wcTick(" + li2.findIndex(r => r.id === vId) + ")"); m = M.mark(); M.A.run("wcSave()"); await M.flush();
+  ok(M.db.get("household/jobs/" + vId + "/status") === "active" && M.db.get("household/jobs/" + vId + "/verdict") === "", "tick it again → active again, same row");
+  M.A.run("wcGo('room:living')"); const own = M.A.run('wcOwnAdd("Fluff the floor pillows")'); M.A.run('wcOwnAdd("Fluff the floor pillows")'); const ln = M.j("wcDraft"), o2 = ln[ln.length - 1];
+  M.A.run("wcSetCad(" + (ln.length - 1) + ",'daily')"); M.A.run("wcMin(" + (ln.length - 1) + ",5)"); m = M.mark(); M.A.run("wcSave()"); await M.flush();
+  ok(own === "wt_living_fluff_the_floor_pillows" && o2.id === "wt_living_fluff_the_floor_pillows_2" && M.db.get("household/jobs/" + own + "/room") === "living" && M.db.get("household/jobs/" + o2.id + "/cad") === "daily" && M.db.get("household/jobs/" + o2.id + "/minutes") === 15,
+    "＋ Add a chore for this room: saved in this room (a second one of the same name gets its own id); how often and minutes from the line", [own, o2.id]);
+  M.A.run("wcGo('room:living')"); ok(M.j("wcDraft").filter(r => /Fluff/.test(r.label)).length === 2, "…and they come back on this room's screen");
+  M.A.run("wcGo('room:kitchen')"); M.A.run("wcOpenLine(0)"); const open = textOf(draw(M, HH("review")));
+  ok(/WHO Wren Oli Pip Mom Dad HOW OFTEN Every day Mon Tue Wed Thu Fri Sat Sun Every 2 weeks Every 4 weeks As needed MINUTES − 5 \+/.test(open), "tap a line: who · how often · minutes to change", open.slice(0, 300));
+  M.A.run("wcSetWho(0,'mom')"); ok(M.j("wcDraft")[0].pts === 0 && !/Mom · Every day · 5 min · \d+ ⭐/.test(textOf(draw(M, HH("review")))), "given to a grown-up: no stars");
+  M.A.run("wcClose()");
+
+  // ── 4. resume mid-way on another device; dry run ─────────────────────────────────────────────────────────────────────
+  console.log("4. Resume on another device; ?dryrun=1");
+  const R1 = await boot(MAPLE); await walkHome(R1, ["down", "up"], [["kitchen", "living", "bath"], ["bed", "bed", "bath"]], { bed: ["wren"], bed2: ["oli", "pip"] });
+  R1.A.run("wcStart()"); R1.A.run("wcSave()"); R1.A.run("wcSave()"); R1.A.run("wcSave()"); R1.A.run("wcClose()"); await R1.flush();
+  ok(R1.db.get("household/meta/setup/step") === "room:bath", "stopped on the third room (Do this later): step = room:bath");
+  const R2 = await boot(MAPLE, { tree: JSON.parse(JSON.stringify(R1.db.tree.root)), dev: "dev_b" });
+  ok(/🧹 Your chores are partly set up\. Pick up where you left off\. Keep going/.test(page(R2)), "another device: \"Your chores are partly set up — Keep going\"");
+  R2.A.run("wcStart()"); ok(R2.A.run("wcScr") === "room:bath", "Keep going opens the third room");
+  R2.A.run("wcBack()"); R2.A.run("wcBack()"); const back = R2.j("wcDraft");
+  ok(R2.A.run("wcScr") === "room:kitchen" && back.every(r => r.saved && r.on) && back.length === drafts.kitchen.length, "Back to the first room: what the other device saved, ticked");
+  R2.A.run("wcBack()"); ok(R2.A.run("wcScr") === "people" && R2.A.run("wcOpen") === true, "…Back again: Your people"); R2.A.run("wcBack()");
+  ok(R2.A.run("wcOpen") === false && R2.A.run("hsOpen") === true && R2.A.run("hsScr") === "home", "…and Back once more: the home step's last screen");
+  const D = await boot(MAPLE, { dry: true }); await walkHome(D, ["down", "up"], [["kitchen", "living", "bath"], ["bed", "bed", "bath"]], { bed: ["wren"], bed2: ["oli", "pip"] });
+  m = D.mark(); const dseen = walkChores(D); await D.flush();
+  ok(D.since(m).length === 0 && !D.db.get("household") && dseen[dseen.length - 1] === "end", "?dryrun=1: the whole chores step runs on screen and writes nothing");
+
+  // ── 5. a home with no kids; a one-floor home; a kid with no grade ─────────────────────────────────────────────────────
+  console.log("5. No kids · one floor · a kid with no grade");
+  const K = await boot(BIRCH);
+  await walkHome(K, ["main"], [["kitchen", "living", "bath", "bed"]], { bed: ["mom", "dad"] });
+  K.A.run("wcStart()"); const kp = textOf(draw(K, HH("review")));
+  ok(/Your people From your family list\. Every chore will be suggested for you to tick the ones you want\. Mom Grown-up Dad Grown-up ← Back/.test(kp) && !/kid|grade|school/i.test(kp), "no kids: Your people shows the two grown-ups — no kid, grade or school wording", kp.slice(0, 300));
+  const kseen = walkChores(K), kd2 = []; K.A.run("wcClose()");
+  K.A.run("wcGo('room:kitchen')"); kd2.push(...K.j("wcDraft")); K.A.run("wcGo('room:bath')"); kd2.push(...K.j("wcDraft")); K.A.run("wcGo('room:bed')"); const kbed = K.j("wcDraft"); kd2.push(...kbed); K.A.run("wcGo('room:living')"); kd2.push(...K.j("wcDraft"));
+  const nomom = new Set(rows.filter(r => r.flags.indexOf("nomom") >= 0).map(r => r.label));
+  ok(kd2.length > 10 && kd2.every(r => r.who === "mom" && !r.on && r.pts === 0), "every suggestion goes to Mom, unticked, no stars (" + kd2.length + " lines)");
+  ok(kd2.every(r => !nomom.has(r.label)) && kd2.every(r => W.momChores.every(h => shared(r.label, h) < 2)), "nothing close to Howe's own Mom list is offered to her (her decision 2026-11-24)", kd2.filter(r => nomom.has(r.label)).map(r => r.label));
+  ok(kbed.every(r => !/your/i.test(r.label)), "a grown-ups' bedroom: no \"Make your bed\" / \"Pick up your room\" lines");
+  const ktext = textOf(draw(K, HH("review"))); K.A.run("wcClose()");
+  ok(!/⭐|kid|grade|school/i.test(ktext), "no kid, star, grade or school word on a room screen", ktext.slice(0, 200));
+  ok(!K.db.get("household/jobs") && K.db.get("household/meta/setup/step") === "selfcare" && kseen.length === 6, "nothing ticked → no chore saved; the step still moves on to selfcare");
+  K.A.run("wcGo('room:kitchen')"); K.A.run("wcTick(0)"); K.A.run("wcSave()"); await K.flush();
+  const kj = Object.values(K.db.get("household/jobs") || {})[0] || {};
+  ok(kj.who === "mom" && kj.src && kj.src.kind === "momChore" && kj.slot === "" && kj.pts === 0 && kj.floor === "down", "ticked for Mom: a Mom row (src momChore, no slot, 0 ⭐); one floor → floor down", kj);
+  const A2 = await boot(ASPEN); await walkHome(A2, ["main"], [["kitchen", "bath"]]);
+  A2.A.run("wcStart()"); const ap = textOf(draw(A2, HH("review")));
+  ok(/Juno 4th grade Bo No grade yet/.test(ap) && /Add Bo's grade so the right chores can be suggested\. Until then, that one gets no suggestions\. Open the Family page/.test(ap), "a kid with no grade: \"No grade yet\" and a button to the Family page", ap.slice(0, 400));
+  A2.A.run("wcSave()"); const ad = A2.j("wcDraft");
+  ok(ad.every(r => r.who !== "bo") && ad.some(r => r.who === "juno"), "…and gets no suggestion until then (Juno, 4th grade, gets them)");
+  ok(A2.j("Object.values(householdData.rooms).filter(function(r){ return r.floor; }).map(function(r){ return r.floor; })").every(f => f === "main"), "one-floor home: her one floor is \"main\"");
+  A2.A.run("wcSave()"); A2.A.run("wcSave()"); await A2.flush(); const aj = Object.values(A2.db.get("household/jobs") || {});
+  ok(aj.length > 0 && aj.every(j => j.area === "cleaning" || j.area === "pickup") && aj.every(j => j.floor === "down"), "…every chore's floor is down (no upstairs in a one-floor home)", aj.map(j => j.floor));
+  const A3 = await boot(ASPEN); await walkHome(A3, ["main"], [["kitchen"]]); A3.A.run("wcStart()"); A3.A.run("wcFamily()");
+  const fam = textOf(draw(A3, "", RENDER));
+  ok(/Save Family/.test(fam) && A3.A.run("mpSubView") === "sset" && A3.A.run("rulesOpen.family") === true, "Open the Family page → Settings with the Family card open (Save Family reloads; the door then says Keep going)");
+
+  // ── 6. who never meets it; Howe and a family on the built-in rooms see exactly what they saw before ────────────────────
+  console.log("6. Howe · a family on the built-in rooms · not Mom");
+  const HB = await boot(undefined, { before: true }), HN = await boot(undefined);
+  const views = ["review", "rooms", "room", "person", "week", "area", "today"];
+  const same = (a, b) => views.filter(v => draw(a, HH(v)) !== draw(b, HH(v)));
+  ok(same(HN, HB).length === 0, "Howe: every Household page byte-identical before and after", same(HN, HB));
+  m = HN.mark(); ok(HN.A.run("wcStart()") === undefined && HN.A.run("wcSave()") === null && HN.A.run("hsDoorHTML().html") === "" && HN.A.run("wcOpen") === false && HN.since(m).length === 0, "Howe: never shown; Start / Next do nothing and write nothing");
+  const oldTree = { household: { jobs: { j_counter: { label: "Wipe the kitchen counters", who: "nora", slot: "chores", cad: "daily", area: "cleaning", floor: "down", status: "active", verdict: "", note: "", src: { kind: "new" }, source: "Household tab", order: 0, ts: NOV } } } };
+  const OLD = { familyId: "ridge", familyName: "Ridge Family", windowText: "School day", firebase: FB, roster: [kid("nora", "Nora", "3", "#1e3a5f")] };
+  const OB = await boot(OLD, { before: true, tree: JSON.parse(JSON.stringify(oldTree)) }), ON = await boot(OLD, { tree: JSON.parse(JSON.stringify(oldTree)) });
+  ok(same(ON, OB).length === 0, "a family on the built-in rooms: every Household page byte-identical before and after", same(ON, OB));
+  m = ON.mark(); ON.A.run("wcStart()"); ON.A.run("wcGo('people')"); ok(ON.A.run("wcOpen") === false && ON.A.run("wcSave()") === null && ON.since(m).length === 0 && !/Set up chores|Your people/.test(page(ON)), "…never shown, and nothing written");
+  const NM = await boot(MAPLE); await walkHome(NM, ["main"], [["kitchen"]]); NM.A.run("momModeActive=false; adminPinUnlocked=false;");
+  m = NM.mark(); NM.A.run("wcStart()"); ok(NM.A.run("wcOpen") === false && NM.A.run("wcSave()") === null && NM.since(m).length === 0 && NM.A.run("hsDoorHTML().html") === "", "not in Mom mode: no door; Start / Next do nothing");
+  const NB = await boot(MAPLE, { before: true }), NN = await boot(MAPLE);
+  ok(same(NN, NB).length === 0, "a brand-new family before the home step: the page is byte-identical (slice 8 shows nothing until the home step is done)", same(NN, NB));
+
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
+  console.log((fail ? "FAIL" : "PASS") + " — " + pass + " passed, " + fail + " failed");
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.log("✗ crashed: " + (e && e.stack || e)); process.exit(1); });
