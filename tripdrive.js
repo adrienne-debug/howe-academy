@@ -28,16 +28,60 @@
 // day — phones only take three stops in one link, so it carries the first three and says so when there are more.
 // Nothing is fetched from the internet here; gas = miles ÷ mpg × price, all typed by her.
 //
-// Role "kid" draws nothing and attaches no listener. NOT in this slice (Drive B, later): the car plan, kids' car ideas, surprise
-// bags, snack boxes, "we are here" (trips/car, tripSecret, trips/here are never read or written here).
 // TRIPDRIVE_END
+//
+// TRIPDRIVE_B_START — slice 10, Drive B (her ask 11/30: "the ride down is a lot of hours … I would like to be able to plan activities
+// and things for them to do"; design §2.3, §3.6). Grown-ups (role mom / dad), on each leg under the stops and the clock:
+//   🚗 THE CAR PLAN — one stretch of driving between each pair of stops (start → first stop … last stop → the end), its times taken
+//     from the clock above, so moving a stop or the leave time moves the plan with it. A stretch holds a block; a block holds parts
+//     laid end to end; the LAST part always runs to the end of the stretch (its own `mins` is not used), so a part never has to be
+//     re-typed when the clock moves. In a part each kid in ctx.people — or "all" — gets one thing: 🎧 listen · 🎲 game · 📺 screen ·
+//     🤫 quiet · 🎁 bag · 🍎 snack · 📓 pages, plus a few words. A kid's own thing wins over the one for everyone.
+//     trips/drive/<tid>/<leg>/blocks/<bid> = {after:<stop id | "start">, parts:{<pid>:{mins, n:<order>, do:{<kid id | "all">:{k, t}}}}}
+//     (`n` orders the parts — added beyond the brief so a split can put the new part right after the old one.)
+//     A 🎁 part stores {k:"bag"} only — never words — because a kid's device reads this node; what's in a bag lives in tripSecret.
+//     A STOP DELETED: its drive time joins the stretch before it (Drive A), so its blocks are re-pointed to the stop before it (or
+//     "start") in the same update and their parts follow that stretch's own. A block whose stop is gone some other way (an older
+//     phone) is kept and shown in the leg's LAST stretch with a note, so nothing she planned ever disappears.
+//   Gentle pacing hints, worked out each time, never stored, never blocking (design §2.3): a part longer than a kid can hold one thing
+//     (little 15 · early 25 · middle 30 · upper 45 min) · more than 45 min of screen in a row · nothing quiet or restful for a little
+//     one after lunch (from the 🍔 stop between 11 and 2, else from 12:30, for 2½ h) · nothing planned in a day's last two hours.
+//   💡 The idea bank: a short built-in list by band (games with nothing to bring, listening, quiet things, and a "queasy tummy — eyes
+//     out the front" set). No brands, no places, nothing to buy. She can always type her own words instead.
+//   💡 Kids' car ideas: trips/car/<tid>/<id> = {t, by, want:{who:true}, star:{who:true}, ts, used?} — she sees who wants what and drops
+//     one into a part (that marks it `used`, so its kid can no longer take it off).
+//   🎁 Surprise bags — tripSecret/<tid>/bags/<id> = {name, when:<block id | words>, for:<kid id | "all">, dad?:true,
+//     items:{<id>:{t, have?, gr?}}}. Mom's only, unless she ticks "Dad can see" on that bag. Never read on a kid's device.
+//   🍎 Snack boxes — trips/drive/<tid>/snacks/<kid id | "car">/<id> = {t, have?, gr?}.
+//   Bag items and snacks have "🛒 To the list" exactly as trippack.js: grFindDup / grHaveIt ask first, then grCreate(p, {k:"trip",
+//     lbl}, null) with p.ref = {tpb:"<tid>/<bag>/<item>"} or {tps:"<tid>/<who>/<id>"}; hidden when grCreate isn't in the app.
+//   📍 We are here — trips/here/<tid> = {leg, stop:<stop id | "start" | "end">, at:<ms>}: one tap per stop, grown-ups only.
+//   🖨 Road-trip pages — window.tripPagesPrint(ctx, legRecord) from notebooks.js (legRecord = this leg's record + which:"there"|"home");
+//     shown when that or haLoadNotebooksLib() is there; a tap loads notebooks.js first when it must (hub's wiring 11/30).
+//   The printed leg page gains the car plan as a plain timetable (a 🎁 shows as "a surprise" there too).
+// Grown-ups' put() sends only: trips/drive/<tid>/there|home/…, trips/drive/<tid>/snacks/…, trips/car/<tid>/…, trips/here/<tid>,
+//   tripSecret/<tid>/bags/… — ONE multi-path update, only when db && !_dryRun().
+//
+// THE KIDS' SIDE — renderTripDrive(el, ctx) with ctx.role "kid" (tripkid.js hands it the 🚗 slot). It reads ONLY trips/drive/<tid>,
+//   trips/here/<tid> and trips/car/<tid> (three listeners while drawn; tripDriveKidLeave() or a gone element drops them) — never
+//   tripSecret. It draws: 🚗 The road (start, each stop, the end, and the car where a grown-up last tapped "We're here"), "2 more
+//   stops", the next stop, and what THIS kid does now / next from the car plan (their own thing or everyone's — never a sibling's;
+//   a 🎁 shows only "🎁 a surprise"). No clock times: "after the next stop", never "at 2:15".
+//   Then "Things I want to do in the car" (the Seasons kids' page manners): add an idea in words, ✋ me too, three ⭐, and take off
+//   their OWN idea while nobody else has marked it and Mom hasn't used it. The kid's door refuses everything else.
+// TRIPDRIVE_B_END
 (function(){
 "use strict";
 const TPD_LEGS=[["there","🚗","The way there"],["home","🏠","The way home"]];
 const TPD_KINDS=[["bathroom","🚻","Bathroom",15],["food","🍔","Food",45],["play","🛝","Play",30],["gas","⛽","Gas",15],["sleep","🛏","Sleep",0]];
 const TPD_LONG=150, TPD_DAY=600, TPD_LATE=21*60, TPD_WAYPTS=3;   // 2½ h of driving · 10 h door to door · 9 PM
 const TPD_LEAVE="07:00", TPD_WAKE="08:00", TPD_STAY_MAX=600, TPD_LEG_MAX=24*60, TPD_TEXT_MAX=200;
-const TPD_OK=/^trips\/drive\/[A-Za-z0-9_-]{1,64}\/(there|home)(\/[A-Za-z0-9_-]{1,64})*$/;   // the only paths put() will send
+const TPD_OK=/^trips\/drive\/[A-Za-z0-9_-]{1,64}\/(there|home)(\/[A-Za-z0-9_-]{1,64})*$/;   // a leg (Drive A + its car plan)
+const TPD_OK_B=[/^trips\/drive\/[A-Za-z0-9_-]{1,64}\/snacks(\/[A-Za-z0-9_-]{1,64}){1,3}$/,   // 🍎 snack boxes
+  /^trips\/car\/[A-Za-z0-9_-]{1,64}(\/[A-Za-z0-9_-]{1,64}){1,3}$/,                          // 💡 kids' car ideas
+  /^trips\/here\/[A-Za-z0-9_-]{1,64}$/,                                                      // 📍 we are here
+  /^tripSecret\/[A-Za-z0-9_-]{1,64}\/bags(\/[A-Za-z0-9_-]{1,64}){1,4}$/];                   // 🎁 surprise bags
+function okPath(p){return TPD_OK.test(p)||TPD_OK_B.some(r=>r.test(p));}   // the only paths a grown-up's put() will send
 const TPD_ID=/^[A-Za-z0-9_-]{1,64}$/;
 const GM="https://www.google.com/maps/dir/?api=1";
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -46,6 +90,8 @@ const TPD_WORDS={bathroom:["bathroom","bathrooms","restroom","restrooms","rest",
   play:["play","park","playground","stretch","run","🛝"],gas:["gas","fuel","fill","⛽"],sleep:["sleep","hotel","motel","night","overnight","🛏","🛏️"],end:["end","arrive","finish","there","🏁"]};
 
 let DR={}, dTid=null, dRef=null, dFn=null, dLoaded=false, dEl=null, dCtx=null, dLeg="there", dEdit=null, dPaste=null, dNote="", dSeq=0;
+let DC={}, DH=null, DB={}, dX=[];   // Drive B (grown-ups): kids' car ideas · we are here · surprise bags · their listeners
+let dPart=null, dAsk=null, dShopAsk=null, dBagDel=null;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function qa(s){return "'"+String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";}   // a value inside onclick="…('…')"
@@ -71,8 +117,11 @@ function setIn(o,parts,v){
 // ── the one door for writes ──
 function put(up){
   const P=Object.keys(up||{});if(!P.length)return false;
-  if(P.some(p=>!TPD_OK.test(p))){try{console.warn("tripdrive: refused a write outside trips/drive",P);}catch(e){}return false;}
-  P.forEach(p=>{const a=p.split("/");if(a[2]===dTid)setIn(DR,a.slice(3),up[p]);});   // this page sees it now; the listener confirms
+  if(P.some(p=>!okPath(p))){try{console.warn("tripdrive: refused a write outside the drive's own paths",P);}catch(e){}return false;}
+  P.forEach(p=>{const a=p.split("/"),v=up[p];   // this page sees it now; the listener confirms
+    if(a[0]==="tripSecret"){if(a[1]===dTid)setIn(DB,a.slice(3),v);return;}
+    if(a[2]!==dTid)return;
+    if(a[1]==="drive")setIn(DR,a.slice(3),v);else if(a[1]==="car")setIn(DC,a.slice(3),v);else if(a[1]==="here")DH=clone(v);});
   if(live())db.ref().update(up);
   return true;
 }
@@ -96,12 +145,14 @@ function kindInfo(k){const K=TPD_KINDS.find(x=>x[0]===k);return K?{k:K[0],em:K[1
 function stayOf(s){const K=kindInfo(kindOf(s&&s.kind));return s&&s.mins!=null&&s.mins!==""?nMin(s.mins,TPD_STAY_MAX):K.mins;}
 
 // ── a leg's record ──
-function raw(key){const r=DR&&DR[key];return r&&typeof r==="object"?r:{};}
+function rawOf(D,key){const r=D&&D[key];return r&&typeof r==="object"?r:{};}
+function raw(key){return rawOf(DR,key);}
 function base(key){return "trips/drive/"+dTid+"/"+key;}
-function defDate(key){const d=(dCtx&&dCtx.days)||{};if(key==="there")return isIso(d.start)?d.start:"";return isIso(d.home)?d.home:(isIso(d.end)?d.end:"");}
-function eff(key){   // the record with every blank filled by its starting guess
-  const r=raw(key),t=(dCtx&&dCtx.trip)||{},there=key==="there";
-  return Object.assign({},r,{date:isIso(r.date)?r.date:defDate(key),leave:hm(r.leave)!=null?r.leave:TPD_LEAVE,
+function defDate(key,c){const d=((c||dCtx)&&(c||dCtx).days)||{};if(key==="there")return isIso(d.start)?d.start:"";return isIso(d.home)?d.home:(isIso(d.end)?d.end:"");}
+function eff(key){return effOf(DR,dCtx,key);}
+function effOf(D,c,key){   // the record with every blank filled by its starting guess (D = trips/drive/<tid>, c = the ctx)
+  const r=rawOf(D,key),t=(c&&c.trip)||{},there=key==="there";
+  return Object.assign({},r,{date:isIso(r.date)?r.date:defDate(key,c),leave:hm(r.leave)!=null?r.leave:TPD_LEAVE,
     from:typeof r.from==="string"?r.from:(there?str(t.from):str(t.place)),to:typeof r.to==="string"?r.to:(there?str(t.place):str(t.from)),
     stops:(r.stops&&typeof r.stops==="object")?r.stops:{}});
 }
@@ -238,26 +289,38 @@ function pasteUp(key,P){   // the one update "Add these" sends
 // ── listening: only while drawn ──
 function alive(){return !!dEl&&dEl.isConnected!==false;}
 function busy(){try{const a=typeof document!=="undefined"&&document.activeElement;return !!(a&&dEl&&dEl.contains&&dEl.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));}catch(e){return false;}}
-function leave(){if(dRef&&dFn){try{dRef.off("value",dFn);}catch(e){}}dRef=null;dFn=null;}
+function leave(){
+  if(dRef&&dFn){try{dRef.off("value",dFn);}catch(e){}}dRef=null;dFn=null;
+  dX.forEach(x=>{try{x.r.off("value",x.f);}catch(e){}});dX=[];
+}
+function val(s){return (s&&typeof s.val==="function"?s.val():null);}
+function calm(){return !dEdit&&!dPaste&&!dPart&&!busy();}   // a listener redraws only when she isn't in the middle of typing
 function listen(){
   if(dRef)return;
   if(!hasDb()){dLoaded=true;return;}
   const tid=dTid;
-  dFn=s=>{if(tid!==dTid)return;if(!alive()){leave();return;}DR=(s&&typeof s.val==="function"?s.val():null)||{};dLoaded=true;if(!dEdit&&!dPaste&&!busy())draw();};
+  dFn=s=>{if(tid!==dTid)return;if(!alive()){leave();return;}DR=val(s)||{};dLoaded=true;if(calm())draw();};
   dRef=db.ref("trips/drive/"+tid);dRef.on("value",dFn);
+  // Drive B: the kids' car ideas, we-are-here, and (grown-ups only — this page never draws for a kid) the surprise bags
+  [["trips/car/"+tid,v=>{DC=v||{};}],["trips/here/"+tid,v=>{DH=v&&typeof v==="object"?v:null;}],["tripSecret/"+tid+"/bags",v=>{DB=v||{};}]].forEach(L=>{
+    const r=db.ref(L[0]),f=s=>{if(tid!==dTid)return;if(!alive()){leave();return;}L[1](val(s));if(dLoaded&&calm())draw();};
+    r.on("value",f);dX.push({r,f,p:L[0]});
+  });
 }
 
 // ── the page ──
 function renderTripDrive(el,ctx){
   const c=ctx||{};
-  if(c.role!=="mom"&&c.role!=="dad"){leave();if(el)el.innerHTML="";dEl=null;dCtx=c;return;}   // the kids' road page is a later slice
+  if(c.role==="kid"){if(el&&el===dEl){leave();dEl=null;}renderKid(el,c);return;}   // the kids' road (Drive B) — its own state, below; a grown-up's page elsewhere is left alone
+  if(c.role!=="mom"&&c.role!=="dad"){leave();if(el)el.innerHTML="";dEl=null;dCtx=c;return;}
+  if(kEl&&kEl===el)kidLeave();
   const tid=TPD_ID.test(String(c.tid||""))?c.tid:null;
-  if(tid!==dTid){leave();DR={};dLoaded=false;dEdit=null;dPaste=null;dNote="";dLeg="there";dTid=tid;}
+  if(tid!==dTid){leave();DR={};DC={};DH=null;DB={};dLoaded=false;dEdit=null;dPaste=null;dNote="";dLeg="there";dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;dTid=tid;}
   dEl=el;dCtx=c;
   if(!dTid){if(el)el.innerHTML=TPD_CSS+'<div class="tpd-wrap"><div class="tpd-sub">Pick a trip first.</div></div>';return;}
   listen();draw();
 }
-function tripDriveLeave(){leave();dEl=null;dEdit=null;dPaste=null;}
+function tripDriveLeave(){leave();dEl=null;dEdit=null;dPaste=null;dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;}
 
 function segHtml(m,long,lastEdit){
   let h='<div class="tpd-seg'+(long?" long":"")+'"><span class="tpd-road"></span><div class="tpd-segt">🚗 ';
@@ -365,7 +428,9 @@ function draw(){
   else h+='<button class="tpd-add" onclick="tpdNew()">＋ Add a stop</button>';
   h+=pasteHtml();
   h+=totalsHtml(C);
+  h+=hereHtml(key,E,ids)+carHtml(key,E,C)+carIdeasHtml()+bagsHtml(key,E,C)+snacksHtml();   // Drive B
   h+='<button class="tpd-btn wide" onclick="tpdPrint()">🖨 Print '+esc(legName(key).toLowerCase())+'</button>';
+  if(pagesOn())h+='<button class="tpd-btn wide" onclick="tpdPages()">🖨 Road-trip pages</button>';
   dEl.innerHTML=h+'</div>';
 }
 
@@ -383,13 +448,14 @@ function printHtml(key){
         +'<td class="st">'+(r.kind==="sleep"?'leave '+esc(at(r.leave,C.date,true)):esc(dur(r.stay))+', leave '+esc(at(r.leave,C.date,wd)))+'</td></tr>';});
     if(!d.to)b+='<tr class="dr"><td></td><td colspan="2">'+esc(dur(C.last.drive))+' of driving'+(C.last.long?' — a long stretch':'')+'</td></tr><tr><td class="tm">'+esc(at(d.end,C.date,true))+'</td><td colspan="2"><b>Get there</b> '+esc(E.to)+'</td></tr>';
   });
-  b+='</table><div class="tot">Driving '+esc(dur(C.totals.drive))+' · stopped '+esc(dur(C.totals.stop))+' · '+(C.days.length>1?'on the road ':'door to door ')+esc(dur(C.totals.door))+'</div>';
+  b+='</table>'+printCar(E,C)+'<div class="tot">Driving '+esc(dur(C.totals.drive))+' · stopped '+esc(dur(C.totals.stop))+' · '+(C.days.length>1?'on the road ':'door to door ')+esc(dur(C.totals.door))+'</div>';
   C.notes.forEach(n=>{if(n.k!=="stretch")b+='<div class="nt">'+esc(noteText(n,C,S))+'</div>';});
   return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(legName(key))+'</title><style>'
     +'body{font-family:\'Times New Roman\',serif;margin:.6in;color:#111}h1{font-size:20px;margin:0 0 4px}.sub{color:#444;margin-bottom:14px}'
     +'table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}'
     +'.tm{white-space:nowrap;font-weight:bold;width:1%}.st{white-space:nowrap;color:#333;width:1%}.dr td{color:#666;font-size:12px;border:none;padding:2px 6px}'
     +'.day td{font-weight:bold;background:#eee;padding-top:8px}.nt{color:#555;font-size:12px;margin-top:3px}.tot{margin-top:12px;font-weight:bold}'
+    +'h2{font-size:16px;margin:16px 0 6px}.car td{font-size:13px}.car .who{white-space:nowrap;font-weight:bold;width:1%}'
     +'@page{size:letter;margin:.5in}</style></head><body>'+b+'</body></html>';
 }
 
@@ -445,6 +511,9 @@ function tpdDelYes(){
   if(nx)up[base(dLeg)+"/stops/"+nx+"/leg"]=Math.min(nMin(S[nx].leg,TPD_LEG_MAX)+add,TPD_LEG_MAX);
   else up[base(dLeg)+"/last"]=Math.min(nMin(rec.last,TPD_LEG_MAX)+add,TPD_LEG_MAX);
   up[base(dLeg)+"/order"]=ids.filter(x=>x!==id);
+  // Drive B: the car plan for the stretch after this stop joins the stretch it now belongs to — the one after the stop before it
+  const B=blocksOf(rec),to=i>0?ids.slice(0,i).pop():"start";
+  Object.keys(B).forEach(bid=>{if(TPD_ID.test(bid)&&B[bid]&&B[bid].after===id)up[base(dLeg)+"/blocks/"+bid+"/after"]=to;});
   put(up);dEdit=null;dNote="Stop deleted. Its drive time was added to the next stretch.";draw();
 }
 function tpdMove(id,dir){
@@ -466,6 +535,562 @@ function tpdPrint(){
   const html=printHtml(dLeg);
   try{const w=window.open("","_blank");if(!w){dNote="The print page was blocked — allow pop-ups and try again.";return draw();}
     w.document.write(html);w.document.close();w.onload=()=>w.print();}catch(e){}
+}
+
+// ══ DRIVE B (slice 10): the car plan, hints, idea bank, kids' car ideas, surprise bags, snack boxes, we are here, the kids' road ══
+const TPD_DO=[["listen","🎧","Listen"],["game","🎲","Game"],["screen","📺","Screen"],["quiet","🤫","Quiet"],["bag","🎁","Bag"],["snack","🍎","Snack"],["pages","📓","Pages"]];
+const TPD_BAND={little:15,early:25,middle:30,upper:45};   // how long one thing holds a kid (design §2.3: about 2–3 min a year of age)
+const TPD_BAND_NAME={little:"little ones",early:"early grades",middle:"middle grades",upper:"older kids"};
+const TPD_SCREEN=45, TPD_LAST2=120, TPD_LUNCH_FROM=11*60, TPD_LUNCH_TO=14*60, TPD_LUNCH=12*60+30, TPD_REST=150;
+const TPD_RESTW=/\b(rest|nap|naps|sleep|quiet)\b/i;
+const TPD_STARS=3, TPD_IDEA_T=60, TPD_KID_MAX=20, TPD_ITEM_MAX=40;
+// 💡 THE IDEA BANK — short and good; nothing to buy, no brands, no places. s = the set it shows under, k = the kind it drops in as.
+const TPD_SETS=[["game","🎲","Games — nothing to bring"],["listen","🎧","Listening"],["quiet","🤫","Quiet things"],["front","👀","A queasy tummy — eyes out the front"]];
+const TPD_IDEAS=[
+  {s:"game",k:"game",t:"I spy a color",b:["little","early"]},
+  {s:"game",k:"game",t:"Count the trucks (or cows, or red cars)",b:["little","early"]},
+  {s:"game",k:"game",t:"Animal sounds — one makes it, everyone guesses",b:["little","early"]},
+  {s:"game",k:"game",t:"Rhyme time — say a word, everyone rhymes it",b:["early","middle"]},
+  {s:"game",k:"game",t:"Story chain — each person adds one sentence",b:["early","middle","upper"]},
+  {s:"game",k:"game",t:"Would you rather…",b:["early","middle","upper"]},
+  {s:"game",k:"game",t:"Twenty questions",b:["middle","upper"]},
+  {s:"game",k:"game",t:"Alphabet hunt — find A to Z on signs",b:["middle","upper"]},
+  {s:"game",k:"game",t:"License plates — how many different ones?",b:["middle","upper"]},
+  {s:"game",k:"game",t:"Categories — a food for every letter",b:["middle","upper"]},
+  {s:"game",k:"game",t:"Hum a song, everyone guesses it",b:["middle","upper"]},
+  {s:"listen",k:"listen",t:"Sing-along songs",b:["little","early","middle"]},
+  {s:"listen",k:"listen",t:"A grown-up tells a story",b:["little","early"]},
+  {s:"listen",k:"listen",t:"An audiobook borrowed free from the library",b:["early","middle","upper"]},
+  {s:"listen",k:"listen",t:"A kids' science or story podcast",b:["early","middle","upper"]},
+  {s:"listen",k:"listen",t:"Music turns — each person picks a song",b:["middle","upper"]},
+  {s:"quiet",k:"quiet",t:"Rest time — pillow, blanket, eyes closed",b:["little","early"]},
+  {s:"quiet",k:"quiet",t:"Look at books from home",b:["little","early","middle"]},
+  {s:"quiet",k:"quiet",t:"Draw what you see out the window",b:["early","middle","upper"]},
+  {s:"quiet",k:"quiet",t:"Write in a trip notebook",b:["middle","upper"]},
+  {s:"quiet",k:"quiet",t:"Quiet music and a rest",b:["middle","upper"]},
+  {s:"front",k:"game",t:"Look out the front — spot the next bridge",b:["little","early","middle","upper"]},
+  {s:"front",k:"quiet",t:"Slow breaths and cloud shapes out the front",b:["little","early","middle","upper"]},
+  {s:"front",k:"game",t:"Find the next sign with a number on it",b:["early","middle","upper"]},
+  {s:"front",k:"listen",t:"Listen only — a story, eyes on the road ahead",b:["early","middle","upper"]},
+  {s:"front",k:"game",t:"Count the mile markers to ten",b:["middle","upper"]}
+];
+function doKind(k){return TPD_DO.some(x=>x[0]===k)?k:"";}
+function doInfo(k){const K=TPD_DO.find(x=>x[0]===k);return K?{k:K[0],em:K[1],name:K[2]}:{k:"",em:"•",name:""};}
+function bid36(p){dSeq=(dSeq+1)%1296;return p+Date.now().toString(36)+("0"+dSeq.toString(36)).slice(-2)+Math.random().toString(36).slice(2,5);}
+function okWho(w){return typeof w==="string"&&TPD_ID.test(w);}
+function isKidP(p){return !!p&&p.kind==="kid"&&okWho(p.id)&&p.id!=="mom"&&p.id!=="dad"&&p.id!=="family"&&p.id!=="all"&&p.id!=="car";}
+function kidsOf(people){return (Array.isArray(people)?people:[]).filter(isKidP);}
+function people(){return (dCtx&&dCtx.people)||[];}
+function bandOf(p){return p&&TPD_BAND[p.band]?p.band:"middle";}
+function nameOf(c,id){if(id==="all")return "Everyone";if(id==="car")return "The car";const p=((c&&c.people)||[]).find(x=>x&&x.id===id);return p?String(p.name||id):String(id||"");}
+function objs(o){return o&&typeof o==="object"?Object.keys(o).filter(k=>TPD_ID.test(k)&&o[k]&&typeof o[k]==="object"):[];}
+function marks(o){return o&&typeof o==="object"?Object.keys(o).filter(k=>o[k]===true):[];}
+function nowMs(){return TPD_NOW!=null?TPD_NOW:Date.now();}
+let TPD_NOW=null;   // tests set the time
+
+// ── the car plan (pure) ──
+function blocksOf(rec){const B=rec&&rec.blocks;return B&&typeof B==="object"?B:{};}
+function partsOf(B,bid){
+  const P=(B[bid]&&B[bid].parts&&typeof B[bid].parts==="object")?B[bid].parts:{};
+  return objs(P).map(pid=>({bid,pid,p:P[pid]})).sort((a,b)=>((+a.p.n||0)-(+b.p.n||0))||(a.pid<b.pid?-1:a.pid>b.pid?1:0));
+}
+function doOf(p,who){   // the thing this person has in a part: their own, else everyone's
+  const D=(p&&p.do&&typeof p.do==="object")?p.do:{},mine=D[who],all=D.all;
+  if(who!=="all"&&mine&&typeof mine==="object"&&doKind(mine.k))return mine;
+  return all&&typeof all==="object"&&doKind(all.k)?all:null;
+}
+function hasDo(p){const D=(p&&p.do&&typeof p.do==="object")?p.do:{};return Object.keys(D).some(w=>D[w]&&typeof D[w]==="object"&&doKind(D[w].k));}
+// rec = an eff() leg; C = its clock. → the stretches of driving, in order:
+//   [{after:"start"|stop id, next:stop id|"end", day, from, to, mins, blocks:[bid], orphans:[bid], parts:[{bid,pid,p,start,len,last}], over}]
+// A part's start/len are minutes on the leg's clock; the last part of a stretch runs to its end; `over` = the earlier parts are longer
+// than the stretch. A block whose `after` is no stretch here (its stop is gone) is kept, in the LAST stretch, and listed in orphans.
+function plan(rec,C){
+  C=C||clock(rec);const B=blocksOf(rec),R=C.rows,G=[];
+  G.push({after:"start",next:R.length?R[0].id:"end",day:1,from:C.start,to:R.length?R[0].arrive:C.arrive});
+  R.forEach((r,i)=>G.push({after:r.id,next:i+1<R.length?R[i+1].id:"end",day:r.kind==="sleep"?r.day+1:r.day,from:r.leave,to:i+1<R.length?R[i+1].arrive:C.arrive}));
+  const by={};G.forEach(g=>{g.mins=Math.max(0,g.to-g.from);g.blocks=[];g.orphans=[];g.parts=[];g.over=false;by[g.after]=g;});
+  const lastG=G[G.length-1];
+  objs(B).sort().forEach(bid=>{const g=by[str(B[bid].after)];if(g)g.blocks.push(bid);else{lastG.blocks.push(bid);lastG.orphans.push(bid);}});
+  G.forEach(g=>{
+    const P=[];g.blocks.forEach(bid=>partsOf(B,bid).forEach(x=>P.push(x)));
+    let t=g.from;
+    P.forEach((x,i)=>{x.last=i===P.length-1;x.start=t;
+      if(x.last)x.len=Math.max(0,g.to-t);
+      else{x.len=nMin(x.p.mins,TPD_LEG_MAX);if(t+x.len>g.to)g.over=true;}
+      t+=x.len;});
+    g.parts=P;
+  });
+  return G;
+}
+function overlap(s,len,a,b){return len>0&&s<b&&s+len>a;}
+// 💬 the gentle pacing hints (never stored, never blocking): [{k:"long"|"screen"|"rest"|"save", after, pid?, who?, day?, text}]
+function hintsOf(rec,C,ppl){
+  C=C||clock(rec);const G=plan(rec,C),kids=kidsOf(ppl),H=[];
+  const planned=G.some(g=>g.parts.some(x=>hasDo(x.p)));
+  if(!planned)return H;
+  // a part longer than a kid can hold one thing
+  G.forEach(g=>g.parts.forEach(x=>kids.forEach(k=>{
+    if(x.len>TPD_BAND[bandOf(k)]&&doOf(x.p,k.id))H.push({k:"long",after:g.after,pid:x.pid,who:k.id,text:"That’s long for "+(k.name||"one kid")+" — maybe split it."});})));
+  // more than 45 minutes of screen in a row (a stop is a break)
+  const W=kids.length?kids:[{id:"all",name:"everyone"}];
+  G.forEach(g=>W.forEach(k=>{let run=0,first=null,said=false;
+    g.parts.forEach(x=>{const d=doOf(x.p,k.id);
+      if(d&&d.k==="screen"){if(!first)first=x;run+=x.len;if(run>TPD_SCREEN&&!said){said=true;H.push({k:"screen",after:g.after,pid:first.pid,who:k.id,text:"More than "+TPD_SCREEN+" minutes of screen in a row for "+(k.name||"everyone")+" — maybe a break in the middle."});}}
+      else if(x.len>0){run=0;first=null;said=false;}});}));
+  // nothing quiet or restful for a little one after lunch
+  kids.filter(k=>bandOf(k)==="little").forEach(k=>C.days.forEach(d=>{
+    const cal=Math.floor(d.start/1440)*1440;
+    const food=C.rows.find(r=>r.day===d.n&&r.kind==="food"&&r.arrive>=cal+TPD_LUNCH_FROM&&r.arrive<=cal+TPD_LUNCH_TO);
+    const a=food?food.leave:cal+TPD_LUNCH,b=a+TPD_REST;
+    const gs=G.filter(g=>g.day===d.n&&overlap(g.from,g.mins,a,b));if(!gs.length)return;
+    const ok=gs.some(g=>g.parts.some(x=>{const q=doOf(x.p,k.id);return overlap(x.start,x.len,a,b)&&!!q&&(q.k==="quiet"||TPD_RESTW.test(str(q.t)));}));
+    if(!ok)H.push({k:"rest",after:gs[0].after,who:k.id,day:d.n,text:"Nothing quiet or restful for "+(k.name||"the little one")+" after lunch — little ones often rest then."});
+  }));
+  // save something good for each day's last two hours
+  C.days.forEach(d=>{const a=d.end-TPD_LAST2,b=d.end;
+    const gs=G.filter(g=>g.day===d.n&&overlap(g.from,g.mins,a,b));if(!gs.length)return;
+    if(!gs.some(g=>g.parts.some(x=>overlap(x.start,x.len,a,b)&&hasDo(x.p))))
+      H.push({k:"save",after:gs[gs.length-1].after,day:d.n,text:"Save something good for the last two hours"+(C.days.length>1?" of day "+d.n:"")+" — that’s when it’s hardest."});
+  });
+  return H;
+}
+// the bank for one person ("all" → every idea that suits at least one kid going; no kids → all of it)
+function ideasFor(who,ppl){
+  const kids=kidsOf(ppl);let bands;
+  if(who!=="all"){const p=kids.find(x=>x.id===who);bands=[bandOf(p)];}
+  else bands=kids.length?kids.map(bandOf):Object.keys(TPD_BAND);
+  return TPD_IDEAS.map((x,i)=>Object.assign({i},x)).filter(x=>x.b.some(b=>bands.indexOf(b)>=0));
+}
+
+// ── grown-ups: drawing ──
+function gapName(g,S,E,key){
+  const nm=id=>id==="start"?"":((S[id]&&S[id].name)||"the stop");
+  const to=g.next==="end"?"the end":nm(g.next);
+  return (g.after==="start"?"Leave":"After "+nm(g.after))+" → "+to;
+}
+function bagsVisible(){const role=dCtx&&dCtx.role;return objs(DB).filter(id=>role==="mom"||DB[id].dad===true);}
+function doChip(c,who,d,bid){
+  const I=doInfo(d.k);let words=esc(str(d.t));
+  if(d.k==="bag"){const names=bagsVisible().filter(id=>DB[id].when===bid&&bid).map(id=>str(DB[id].name)||"a bag");words=names.length?esc(names.join(", ")):"a surprise";}
+  return '<span class="tpd-do"><b>'+esc(nameOf(c,who))+'</b> '+I.em+' '+(words||esc(I.name))+'</span>';
+}
+function partHtml(g,x,E,C,H,c){
+  const wd=C.span>0,D=(x.p.do&&typeof x.p.do==="object")?x.p.do:{},whos=["all"].concat(kidsOf(c.people).map(k=>k.id)).filter(w=>D[w]&&typeof D[w]==="object"&&doKind(D[w].k));
+  let h='<div class="tpd-part"><div class="tpd-pt2"><span class="tpd-ptime">'+esc(at(x.start,C.date,wd))+' · '+esc(x.len?dur(x.len):"no time left")+'</span>'
+    +'<span class="tpd-tools"><button class="tpd-tool" aria-label="Change" onclick="tpdCar('+qa(g.after)+','+qa(x.bid)+','+qa(x.pid)+')">✏️</button>'
+    +'<button class="tpd-tool" aria-label="Split" title="Split in two" onclick="tpdSplit('+qa(x.bid)+','+qa(x.pid)+')">✂</button>'
+    +'<button class="tpd-tool" aria-label="Take off" onclick="tpdPartDel('+qa(x.bid)+','+qa(x.pid)+')">✕</button></span></div>';
+  h+=whos.length?'<div class="tpd-dos">'+whos.map(w=>doChip(c,w,D[w],x.bid)).join("")+'</div>':'<div class="tpd-dim">Nothing yet — tap ✏️</div>';
+  const long=H.filter(n=>n.pid===x.pid&&n.k==="long").map(n=>nameOf(c,n.who));   // one gentle line per part, naming everyone it's long for
+  if(long.length)h+='<div class="tpd-gentle">That’s long for '+esc(long.length>1?long.slice(0,-1).join(", ")+" and "+long[long.length-1]:long[0])+' — maybe split it.</div>';
+  H.filter(n=>n.pid===x.pid&&n.k!=="long").forEach(n=>{h+='<div class="tpd-gentle">'+esc(n.text)+'</div>';});
+  if(dAsk&&dAsk.bid===x.bid&&dAsk.pid===x.pid)h+='<div class="tpd-line end"><span class="tpd-ask">Take this part off? What’s planned in it goes too.</span><button class="tpd-btn" onclick="tpdPartKeep()">Keep it</button><button class="tpd-btn del" onclick="tpdPartDel('+qa(x.bid)+','+qa(x.pid)+',1)">Take off</button></div>';
+  if(dPart&&dPart.pid===x.pid&&dPart.bid===x.bid)h+=partEditHtml(c);
+  return h+'</div>';
+}
+function carHtml(key,E,C){
+  const c=dCtx||{},G=plan(E,C),H=hintsOf(E,C,c.people),S=E.stops,wd=C.span>0,multi=C.days.length>1;
+  let h='<div class="tpd-card tpd-car"><div class="tpd-h4">🚗 The car plan</div><div class="tpd-sub">Between each stop: one thing for each kid, or one for everyone. ✂ splits a long stretch into parts.</div>';
+  let day=0;
+  G.forEach(g=>{
+    if(multi&&g.day!==day){day=g.day;h+='<div class="tpd-cday">Day '+g.day+'</div>';}
+    h+='<div class="tpd-gap"><div class="tpd-gh"><b>'+esc(at(g.from,C.date,wd))+' – '+esc(at(g.to,C.date,wd))+'</b> · '+esc(dur(g.mins))+' · '+esc(gapName(g,S,E,key))+'</div>';
+    if(g.orphans.length)h+='<div class="tpd-gentle">Some of this was planned after a stop that isn’t on the list any more — move it if it belongs somewhere else.</div>';
+    g.parts.forEach(x=>{h+=partHtml(g,x,E,C,H,c);});
+    if(!g.parts.length){
+      if(dPart&&dPart.after===g.after&&!dPart.pid)h+=partEditHtml(c);
+      else h+='<button class="tpd-plan" onclick="tpdCar('+qa(g.after)+')">＋ Plan this stretch</button>';
+    }
+    if(g.over)h+='<div class="tpd-gentle">The parts add up to more than this stretch ('+esc(dur(g.mins))+') — make one shorter.</div>';
+    H.filter(n=>!n.pid&&n.after===g.after).forEach(n=>{h+='<div class="tpd-gentle">'+esc(n.text)+'</div>';});
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function partEditHtml(c){
+  const P=dPart,kids=kidsOf(c.people),whos=[["all","Everyone"]].concat(kids.map(k=>[k.id,k.name||k.id]));
+  let h='<div class="tpd-edit">';
+  if(kids.length){h+='<div class="tpd-kinds">';whos.forEach(w=>{const cur=P.cur&&P.cur[w[0]];h+='<button class="tpd-kind'+(P.who===w[0]?" on":"")+'" onclick="tpdCarWho('+qa(w[0])+')">'+(cur?doInfo(cur.k).em+' ':'')+esc(w[1])+'</button>';});h+='</div>';}
+  h+='<div class="tpd-kinds">';TPD_DO.forEach(d=>{h+='<button class="tpd-kind'+(P.k===d[0]?" on":"")+'" onclick="tpdCarKind(\''+d[0]+'\')">'+d[1]+' '+d[2]+'</button>';});h+='</div>';
+  if(P.k==="bag")h+='<div class="tpd-sub">🎁 What’s in it stays in Surprise bags below — the kids only ever see “a surprise”.</div>';
+  else h+='<input id="tpd-c-t" class="tpd-in" maxlength="80" placeholder="A few words — like: license plates" value="'+esc(P.t)+'" oninput="tpdCarSet(\'t\',this.value)">';
+  if(P.pid&&!P.last)h+='<div class="tpd-line"><label>This part lasts</label><input class="tpd-in hm" type="number" min="5" max="600" inputmode="numeric" value="'+esc(P.mins)+'" aria-label="Minutes" oninput="tpdCarSet(\'mins\',this.value)"> min</div>';
+  else if(P.pid)h+='<div class="tpd-hint" style="margin-top:6px">This part runs to the next stop.</div>';
+  if(P.err)h+='<div class="tpd-err">'+esc(P.err)+'</div>';
+  h+='<div class="tpd-line"><button class="tpd-btn" onclick="tpdCarBank()">💡 Ideas'+(P.bank?' ▲':' ▼')+'</button>';
+  const kidIdeas=carIdeas();if(kidIdeas.length)h+='<button class="tpd-btn" onclick="tpdCarKids()">✋ The kids’ ideas ('+kidIdeas.length+')'+(P.kids?' ▲':' ▼')+'</button>';
+  h+='</div>';
+  if(P.bank){const L=ideasFor(P.who,c.people);
+    TPD_SETS.forEach(S=>{const xs=L.filter(x=>x.s===S[0]);if(!xs.length)return;
+      h+='<div class="tpd-bset">'+S[1]+' '+esc(S[2])+'</div><div class="tpd-bank">'+xs.map(x=>'<button class="tpd-idea" onclick="tpdIdea('+x.i+')">'+doInfo(x.k).em+' '+esc(x.t)+'</button>').join("")+'</div>';});}
+  if(P.kids)h+='<div class="tpd-bank">'+kidIdeas.map(x=>'<button class="tpd-idea" onclick="tpdCarIdea('+qa(x.id)+')">'+esc(x.t)+' <span class="tpd-hint">'+esc(wantText(c,x))+'</span></button>').join("")+'</div>';
+  const has=P.cur&&P.cur[P.who];
+  return h+'<div class="tpd-line end">'+(has?'<button class="tpd-btn del" onclick="tpdCarClear()">Clear '+esc(nameOf(c,P.who))+'</button><span style="flex:1"></span>':'')
+    +'<button class="tpd-btn" onclick="tpdCarDone()">Done</button><button class="tpd-btn go" onclick="tpdCarSave()">Save'+(kids.length?' for '+esc(nameOf(c,P.who)):'')+'</button></div></div>';
+}
+// 💡 the kids' car ideas, for grown-ups
+function carIdeas(){
+  return objs(DC).filter(id=>typeof DC[id].t==="string"&&DC[id].t.trim()).map(id=>Object.assign({id},DC[id]))
+    .sort((a,b)=>marks(b.star).length-marks(a.star).length||marks(b.want).length-marks(a.want).length||(a.id<b.id?-1:1));
+}
+function wantText(c,x){const w=marks(x.want),s=marks(x.star);return (w.length?"✋ "+w.map(id=>nameOf(c,id)+(s.indexOf(id)>=0?" ⭐":"")).join(", "):"")+(x.used?" · in the plan":"");}
+function carIdeasHtml(){
+  const L=carIdeas(),c=dCtx||{};if(!L.length||!kidsOf(c.people).length)return "";
+  return '<div class="tpd-card"><div class="tpd-h4">✋ What the kids want to do in the car</div>'
+    +L.map(x=>'<div class="tpd-row"><span class="tpd-rt">'+esc(x.t)+'</span><span class="tpd-hint">'+esc(wantText(c,x))+'</span></div>').join("")
+    +'<div class="tpd-sub">Drop one into the plan from a part’s ✏️.</div></div>';
+}
+// 📍 we are here (grown-ups tap; kids watch)
+function hereOf(H){return H&&typeof H==="object"&&(H.leg==="there"||H.leg==="home")&&typeof H.stop==="string"?H:null;}
+function hereHtml(key,E,ids){
+  const H=hereOf(DH),S=E.stops,cur=H&&H.leg===key?H.stop:null;
+  const pts=[["start","🏠 Start"]].concat(ids.map(id=>[id,kindInfo(kindOf(S[id].kind)).em+" "+(S[id].name||"A stop")])).concat([["end","🏁 The end"]]);
+  return '<div class="tpd-card"><div class="tpd-h4">📍 We are here</div><div class="tpd-sub">On the road, tap where you are — the kids’ road moves with it.</div><div class="tpd-kinds">'
+    +pts.map(p=>'<button class="tpd-kind'+(cur===p[0]?" on":"")+'" onclick="tpdHere('+qa(p[0])+')">'+(cur===p[0]?'🚗 ':'')+esc(p[1])+'</button>').join("")+'</div></div>';
+}
+// 🛒 one row (a bag item or a snack) with have / to the list
+function shopRowHtml(kind,a,b,r){
+  const A=qa(kind)+','+qa(a)+','+qa(b);
+  let h='<div class="tpd-row"><span class="tpd-rt'+(r.have?' have':'')+'">'+esc(str(r.t))+'</span>'
+    +'<button class="tpd-tool" aria-label="We have it" title="We have it" onclick="tpdHave('+A+')">'+(r.have?'✅':'☐')+'</button>';
+  if(!r.have){if(r.gr)h+='<span class="tpd-hint">🛒 On the Shopping List</span>';
+    else if(typeof grCreate==="function")h+='<button class="tpd-btn sm" onclick="tpdShop('+A+')">🛒 To the list</button>';}
+  h+='<button class="tpd-tool" aria-label="Take off" onclick="tpdRowDel('+A+')">✕</button></div>';
+  const q=dShopAsk;
+  if(q&&q.kind===kind&&q.a===a&&q.b===b){
+    h+='<div class="tpd-gentle">'+(q.why==="on"?"🛒 This looks like it’s already on the Shopping List.":"🏠 The house may already have this"+(q.txt?" ("+esc(q.txt)+")":"")+".")+'<br>'
+      +(q.dup?'<button class="tpd-btn sm" onclick="tpdShopSame()">It’s the same one</button> ':'')
+      +(q.why==="have"?'<button class="tpd-btn sm" onclick="tpdHave('+A+',1)">✓ We have it</button> ':'')
+      +'<button class="tpd-btn sm" onclick="tpdShop('+A+',1)">Add it anyway</button> <button class="tpd-btn sm" onclick="tpdShopNo()">Not now</button></div>';
+  }
+  return h;
+}
+function addRowHtml(kind,a){return '<div class="tpd-line"><input class="tpd-in grow" maxlength="80" placeholder="Add one…" id="tpd-add-'+esc(kind+"-"+a)+'" onkeydown="if(event.key===\'Enter\')tpdRowAdd('+qa(kind)+','+qa(a)+',this.value)"><button class="tpd-btn" onclick="tpdRowAdd('+qa(kind)+','+qa(a)+',(document.getElementById(\'tpd-add-'+esc(kind+"-"+a)+'\')||{}).value)">Add</button></div>';}
+// 🎁 surprise bags
+function stretchOpts(key,E,C,when){
+  const G=plan(E,C),S=E.stops,B=blocksOf(E);let o='<option value="">— when —</option>',found=!when;
+  G.forEach(g=>{const bid=g.blocks[0]||"";const v=bid?"b:"+bid:"g:"+g.after,sel=bid&&bid===when;if(sel)found=true;
+    o+='<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(gapName(g,S,E,key))+'</option>';});
+  if(!found){let lbl=str(when);const other=key==="there"?"home":"there",OB=blocksOf(rawOf(DR,other));
+    if(OB[when])lbl=legName(other)+" · a stretch";else if(B[when])lbl="a stretch";
+    o+='<option value="w:" selected>'+esc(lbl)+'</option>';}
+  return o;
+}
+function bagsHtml(key,E,C){
+  const c=dCtx||{},mom=c.role==="mom",ids=bagsVisible().sort(),kids=kidsOf(c.people);
+  let h='<div class="tpd-card"><div class="tpd-h4">🎁 Surprise bags</div><div class="tpd-sub">The kids never see these. '+(mom?'Only you see a bag unless you tick “Dad can see”.':'')+'</div>';
+  ids.forEach(id=>{const g=DB[id],I=objs(g.items).sort();
+    h+='<div class="tpd-bag"><div class="tpd-line"><input class="tpd-in grow" maxlength="60" value="'+esc(str(g.name))+'" aria-label="Bag name" onchange="tpdBagSet('+qa(id)+',\'name\',this.value)">'
+      +'<button class="tpd-tool" aria-label="Delete bag" onclick="tpdBagDel('+qa(id)+')">🗑</button></div>'
+      +'<div class="tpd-line"><label>When</label><select class="tpd-in sm" onchange="tpdBagWhen('+qa(id)+',this.value)">'+stretchOpts(key,E,C,str(g.when))+'</select>'
+      +'<input class="tpd-in grow" maxlength="60" placeholder="or words — like: at the state line" value="'+esc(isBlock(str(g.when))?"":str(g.when))+'" onchange="tpdBagSet('+qa(id)+',\'when\',this.value)"></div>'
+      +'<div class="tpd-line"><label>For</label><select class="tpd-in sm" onchange="tpdBagSet('+qa(id)+',\'for\',this.value)">'
+      +[["all","Everyone"]].concat(kids.map(k=>[k.id,k.name||k.id])).map(w=>'<option value="'+esc(w[0])+'"'+((str(g.for)||"all")===w[0]?' selected':'')+'>'+esc(w[1])+'</option>').join("")+'</select>'
+      +(mom?'<label class="tpd-tick"><input type="checkbox"'+(g.dad===true?' checked':'')+' onchange="tpdBagDad('+qa(id)+',this.checked)"> Dad can see</label>':'')+'</div>';
+    if(dBagDel===id)h+='<div class="tpd-line end"><span class="tpd-ask">Delete this bag and its list?</span><button class="tpd-btn" onclick="tpdBagDel(null)">Keep it</button><button class="tpd-btn del" onclick="tpdBagDel('+qa(id)+',1)">Delete</button></div>';
+    I.forEach(i=>{h+=shopRowHtml("bag",id,i,g.items[i]);});
+    h+=addRowHtml("bag",id)+'</div>';});
+  return h+'<button class="tpd-btn wide" onclick="tpdBagNew()">＋ A surprise bag</button></div>';
+}
+function isBlock(w){return !!w&&(!!blocksOf(rawOf(DR,"there"))[w]||!!blocksOf(rawOf(DR,"home"))[w]);}
+// 🍎 snack boxes: one short list per kid, and the car
+function snacksOf(){const S=DR&&DR.snacks;return S&&typeof S==="object"?S:{};}
+function snacksHtml(){
+  const c=dCtx||{},S=snacksOf(),whos=kidsOf(c.people).map(k=>k.id).concat(["car"]);
+  let h='<div class="tpd-card"><div class="tpd-h4">🍎 Snack boxes</div><div class="tpd-sub">Protein and crunchy things travel best; a trash bag emptied at every stop helps.</div>';
+  whos.forEach(w=>{const L=S[w]&&typeof S[w]==="object"?S[w]:{},I=objs(L).sort();
+    h+='<div class="tpd-bag"><div class="tpd-bset">'+(w==="car"?'🚗 The car':'🍎 '+esc(nameOf(c,w)))+'</div>';
+    I.forEach(i=>{h+=shopRowHtml("snack",w,i,L[i]);});h+=addRowHtml("snack",w)+'</div>';});
+  return h+'</div>';
+}
+// the printed leg page: the car plan as a plain timetable (a 🎁 is "a surprise" on paper too)
+function printCar(E,C){
+  const c=dCtx||{},G=plan(E,C),wd=C.span>0,S=E.stops;let rows="";
+  G.forEach(g=>g.parts.forEach(x=>{const D=(x.p.do&&typeof x.p.do==="object")?x.p.do:{};
+    const whos=["all"].concat(kidsOf(c.people).map(k=>k.id)).filter(w=>D[w]&&typeof D[w]==="object"&&doKind(D[w].k));if(!whos.length)return;
+    rows+='<tr><td class="tm">'+esc(at(x.start,C.date,wd))+'</td><td>'+esc(gapName(g,S,E,""))+'<div class="nt">'+esc(dur(x.len))+'</div></td><td>'
+      +whos.map(w=>{const d=D[w],I=doInfo(d.k);return '<div><b>'+esc(nameOf(c,w))+':</b> '+I.em+' '+(d.k==="bag"?"a surprise":esc(str(d.t)||I.name))+'</div>';}).join("")+'</td></tr>';}));
+  return rows?'<h2>🚗 The car plan</h2><table class="car">'+rows+'</table>':'';
+}
+
+// ── grown-ups: taps ──
+function gapOf(after){const E=eff(dLeg),C=clock(E);return plan(E,C).find(g=>g.after===after)||null;}
+function partRec(bid,pid){const B=blocksOf(raw(dLeg)),P=B[bid]&&B[bid].parts;return P&&P[pid]&&typeof P[pid]==="object"?P[pid]:null;}
+function curDo(p){const D=(p&&p.do&&typeof p.do==="object")?p.do:{},o={};Object.keys(D).forEach(w=>{if(D[w]&&typeof D[w]==="object"&&doKind(D[w].k))o[w]=D[w];});return o;}
+function tpdCar(after,bid,pid){
+  if(!dTid)return;const g=gapOf(after);if(!g)return;
+  let cur={},last=true,mins="";
+  if(bid&&pid){const x=g.parts.find(y=>y.bid===bid&&y.pid===pid);if(!x)return;cur=curDo(x.p);last=x.last;mins=String(x.len);}
+  const who=kidsOf(people()).length&&!cur.all?(Object.keys(cur)[0]||"all"):"all",d=cur[who]||{};
+  dPart={after,bid:bid||"",pid:pid||"",who,cur,k:doKind(d.k)||"",t:str(d.t),mins,last,bank:false,kids:false,car:"",err:""};
+  dEdit=null;dPaste=null;dAsk=null;draw();
+}
+function tpdCarWho(w){if(!dPart)return;dPart.who=w;const d=dPart.cur[w]||{};dPart.k=doKind(d.k)||"";dPart.t=str(d.t);dPart.car="";dPart.err="";draw();}
+function tpdCarKind(k){if(!dPart||!doKind(k))return;dPart.k=k;dPart.err="";draw();}
+function tpdCarSet(f,v){if(!dPart)return;if(f==="t")dPart.t=String(v==null?"":v).slice(0,80);else if(f==="mins")dPart.mins=String(v==null?"":v);}
+function tpdCarBank(){if(!dPart)return;dPart.bank=!dPart.bank;dPart.kids=false;draw();}
+function tpdCarKids(){if(!dPart)return;dPart.kids=!dPart.kids;dPart.bank=false;draw();}
+function tpdIdea(i){const x=TPD_IDEAS[+i];if(!dPart||!x)return;dPart.k=x.k;dPart.t=x.t;dPart.car="";dPart.bank=false;draw();}
+function tpdCarIdea(id){const x=DC[id];if(!dPart||!x||typeof x!=="object")return;dPart.t=txt(x.t).slice(0,80);if(!dPart.k||dPart.k==="bag")dPart.k="game";dPart.car=id;dPart.kids=false;draw();}
+function tpdCarDone(){dPart=null;draw();}
+function tpdCarSave(){
+  if(!dPart||!dTid)return;const P=dPart,k=doKind(P.k);
+  if(!k){P.err="Pick what kind of thing it is.";return draw();}
+  const v=k==="bag"?{k}:{k,t:txt(P.t).slice(0,80)};
+  if(k!=="bag"&&!v.t)delete v.t;
+  const up={};let bid=P.bid,pid=P.pid;
+  if(!pid){const g=gapOf(P.after);if(!g)return;
+    if(g.blocks.length)bid=g.blocks[0];else{bid=bid36("b");up[base(dLeg)+"/blocks/"+bid+"/after"]=P.after;}
+    pid=bid36("p");up[base(dLeg)+"/blocks/"+bid+"/parts/"+pid]={mins:g.mins,n:1,do:{[P.who]:v}};}
+  else{
+    if(!partRec(bid,pid)){dPart=null;return draw();}
+    up[base(dLeg)+"/blocks/"+bid+"/parts/"+pid+"/do/"+P.who]=v;
+    if(!P.last&&P.mins!==""){const m=Math.floor(+P.mins);if(!(m>=5&&m<=600)){P.err="A part should be 5 to 600 minutes.";return draw();}up[base(dLeg)+"/blocks/"+bid+"/parts/"+pid+"/mins"]=m;}
+  }
+  if(P.car&&DC[P.car])up["trips/car/"+dTid+"/"+P.car+"/used"]=true;
+  put(up);P.bid=bid;P.pid=pid;P.cur[P.who]=v;P.car="";P.err="";
+  const kids=kidsOf(people());if(!kids.length)dPart=null;
+  toast("Saved");draw();
+}
+function tpdCarClear(){
+  if(!dPart||!dPart.pid||!dTid)return;const P=dPart;
+  put({[base(dLeg)+"/blocks/"+P.bid+"/parts/"+P.pid+"/do/"+P.who]:null});delete P.cur[P.who];P.k="";P.t="";draw();
+}
+// ✂ split a part in two: the first half keeps what's planned, the new part (right after it) starts empty
+function tpdSplit(bid,pid){
+  if(!dTid)return;const E=eff(dLeg),G=plan(E,clock(E));let g=null,i=-1;
+  G.some(y=>{const j=y.parts.findIndex(x=>x.bid===bid&&x.pid===pid);if(j>=0){g=y;i=j;return true;}return false;});
+  if(!g){return;}const x=g.parts[i];
+  if(x.len<10){dNote="That part is too short to split.";return draw();}
+  const first=Math.max(5,Math.round(x.len/10)*5),rest=x.len-first,same=g.parts.filter(y=>y.bid===bid),k=same.findIndex(y=>y.pid===pid);
+  const n0=+x.p.n||0,nx=same[k+1]?(+same[k+1].p.n||0):null,n=nx!=null&&nx>n0?(n0+nx)/2:n0+1;
+  const np=bid36("p"),up={};
+  up[base(dLeg)+"/blocks/"+bid+"/parts/"+pid+"/mins"]=first;
+  up[base(dLeg)+"/blocks/"+bid+"/parts/"+np]={mins:Math.max(5,rest),n};
+  if(x.p.n==null)up[base(dLeg)+"/blocks/"+bid+"/parts/"+pid+"/n"]=n0;
+  put(up);dNote="Split into "+dur(first)+" and "+dur(rest)+". Tap ✏️ on the new part to plan it.";dPart=null;draw();
+}
+function tpdPartDel(bid,pid,yes){
+  if(!dTid||!partRec(bid,pid))return;
+  if(!yes){dAsk={bid,pid};draw();return;}
+  dAsk=null;if(dPart&&dPart.pid===pid)dPart=null;
+  put({[base(dLeg)+"/blocks/"+bid+"/parts/"+pid]:null});draw();   // the block stays (a bag may point at it); its stretch is just empty
+}
+function tpdPartKeep(){dAsk=null;draw();}
+function tpdHere(stop){
+  if(!dTid)return;const ids=orderOf(raw(dLeg));if(stop!=="start"&&stop!=="end"&&ids.indexOf(stop)<0)return;
+  put({["trips/here/"+dTid]:{leg:dLeg,stop,at:nowMs()}});toast("📍 Moved");draw();
+}
+// 🖨 Road-trip pages live in notebooks.js (tripPagesPrint), which the app loads only on demand through haLoadNotebooksLib() — so the
+// button shows when either is there; a tap loads the notebooks first if it must, then hands over the ctx and this leg's record.
+function pagesOn(){return (typeof window!=="undefined"&&typeof window.tripPagesPrint==="function")||typeof haLoadNotebooksLib==="function";}
+function legRec(key){return Object.assign({},eff(key),{which:key});}   // the pages read leg.which ("there" | "home")
+function tpdPages(){
+  const key=dLeg,c=dCtx,say=m=>{dNote=m;draw();};
+  const go=()=>{if(typeof window.tripPagesPrint!=="function")return false;
+    try{window.tripPagesPrint(c,legRec(key));if(dNote)say("");}catch(e){say("Couldn’t open the pages — try again.");}return true;};
+  if(go())return;
+  if(typeof haLoadNotebooksLib!=="function")return say("Road-trip pages are coming soon.");
+  let p;try{p=Promise.resolve(haLoadNotebooksLib());}catch(e){p=Promise.reject(e);}
+  return p.then(()=>{if(!go())say("Road-trip pages are coming soon.");},()=>say("Couldn’t open the pages — try again."));
+}
+// bags
+function bagPath(id){return "tripSecret/"+dTid+"/bags/"+id;}
+function tpdBagNew(){
+  if(!dTid)return;const id=bid36("g"),n=objs(DB).length+1,r={name:"Surprise bag "+n,for:"all"};
+  if(dCtx&&dCtx.role==="dad")r.dad=true;   // a bag Dad makes is one Dad can see
+  put({[bagPath(id)]:r});draw();
+}
+function tpdBagSet(id,f,v){
+  if(!dTid||!DB[id]||["name","when","for"].indexOf(f)<0)return;
+  let x=txt(v).slice(0,60);if(f==="for"&&x!=="all"&&!kidsOf(people()).some(k=>k.id===x))x="all";
+  if(f==="name"&&!x)return draw();
+  put({[bagPath(id)+"/"+f]:x||null});draw();
+}
+function tpdBagWhen(id,v){
+  if(!dTid||!DB[id])return;v=String(v||"");const up={};
+  if(v.indexOf("b:")===0)up[bagPath(id)+"/when"]=v.slice(2);
+  else if(v.indexOf("g:")===0){const g=gapOf(v.slice(2));if(!g)return;const bid=bid36("b");up[base(dLeg)+"/blocks/"+bid+"/after"]=g.after;up[bagPath(id)+"/when"]=bid;}
+  else if(v==="")up[bagPath(id)+"/when"]=null;
+  else return;
+  put(up);draw();
+}
+function tpdBagDad(id,on){if(!dTid||!DB[id]||!dCtx||dCtx.role!=="mom")return;put({[bagPath(id)+"/dad"]:on?true:null});draw();}
+function tpdBagDel(id,yes){if(!id){dBagDel=null;return draw();}if(!dTid||!DB[id])return;if(!yes){dBagDel=id;return draw();}dBagDel=null;put({[bagPath(id)]:null});draw();}
+// a bag item or a snack: where it lives, and its Shopping List ref
+function rowAt(kind,a,b){
+  if(kind==="bag"){const g=DB[a];const r=g&&g.items&&g.items[b];return r&&typeof r==="object"?{r,p:bagPath(a)+"/items/"+b,ref:{tpb:dTid+"/"+a+"/"+b}}:null;}
+  if(kind==="snack"){const L=snacksOf()[a];const r=L&&L[b];return r&&typeof r==="object"?{r,p:"trips/drive/"+dTid+"/snacks/"+a+"/"+b,ref:{tps:dTid+"/"+a+"/"+b}}:null;}
+  return null;
+}
+function tpdRowAdd(kind,a,t){
+  if(!dTid)return;t=txt(t).slice(0,80);if(!t)return;let p;
+  if(kind==="bag"){if(!DB[a])return;if(objs(DB[a].items).length>=TPD_ITEM_MAX)return;p=bagPath(a)+"/items/";}
+  else if(kind==="snack"){if(a!=="car"&&!kidsOf(people()).some(k=>k.id===a))return;p="trips/drive/"+dTid+"/snacks/"+a+"/";}
+  else return;
+  put({[p+bid36("i")]:{t}});draw();
+  try{const e=document.getElementById("tpd-add-"+kind+"-"+a);if(e)e.focus();}catch(x){}
+}
+function tpdRowDel(kind,a,b){const R=rowAt(kind,a,b);if(!R)return;put({[R.p]:null});draw();}
+function tpdHave(kind,a,b){const R=rowAt(kind,a,b);if(!R)return;dShopAsk=null;put({[R.p+"/have"]:R.r.have?null:true});draw();}
+function shopLabel(){const T=(dCtx&&dCtx.trip)||{};return ((T.emoji||"🧳")+" "+(T.name||"Trip")).trim();}
+function shopCheck(name){let dup=null,have="";try{if(typeof grFindDup==="function")dup=grFindDup(name)||null;}catch(e){}try{if(typeof grHaveIt==="function")have=grHaveIt(name)||"";}catch(e){}return {dup,have};}
+function tpdShop(kind,a,b,force){
+  const R=rowAt(kind,a,b);if(!R)return;
+  if(R.r.gr){toast("Already on the Shopping List");return;}
+  if(dry()){toast("Dry run — nothing is sent");return;}
+  if(typeof grCreate!=="function")return;
+  const name=str(R.r.t);
+  if(!force){const c=shopCheck(name);if(c.dup||c.have){dShopAsk={kind,a,b,why:c.dup?"on":"have",txt:c.have,dup:(c.dup&&c.dup.kind==="item"&&c.dup.id)||""};draw();return;}}
+  dShopAsk=null;let gid="";try{gid=grCreate({name:name.slice(0,80),ref:R.ref},{k:"trip",lbl:shopLabel()},null);}catch(e){gid="";}
+  if(gid){put({[R.p+"/gr"]:gid});toast("🛒 "+name+" → Shopping List");}
+  draw();
+}
+function tpdShopSame(){const q=dShopAsk;if(!q||!q.dup)return;const R=rowAt(q.kind,q.a,q.b);dShopAsk=null;if(R)put({[R.p+"/gr"]:q.dup});draw();}
+function tpdShopNo(){dShopAsk=null;draw();}
+
+// ══ THE KIDS' ROAD (role "kid") — its own state; reads trips/drive/<tid>, trips/here/<tid>, trips/car/<tid> and nothing else ══
+let kEl=null, kCtx=null, kTid=null, kMe=null, kDR={}, kHere=null, kCar={}, kRefs=[], kGot={}, kAdd=null, kAsk=null, kMsg="";
+function kidOkCtx(c){return !!c&&TPD_ID.test(String(c.tid||""))&&okWho(String(c.me||""))&&["mom","dad","family","all","car"].indexOf(c.me)<0;}
+function kidLeave(){kRefs.forEach(x=>{try{x.r.off("value",x.f);}catch(e){}});kRefs=[];}
+function tripDriveKidLeave(){kidLeave();kEl=null;kCtx=null;kTid=null;kMe=null;kDR={};kHere=null;kCar={};kGot={};kAdd=null;kAsk=null;kMsg="";}
+function kAlive(){return !!kEl&&kEl.isConnected!==false;}
+function kBusy(){try{const a=typeof document!=="undefined"&&document.activeElement;return !!(a&&a.id==="tpd-k-add");}catch(e){return false;}}
+function renderKid(el,c){
+  if(!el)return;
+  if(!kidOkCtx(c)||(c.trip&&c.trip.by==="air")){if(kEl===el||!kEl)tripDriveKidLeave();el.innerHTML="";return;}
+  if(c.tid!==kTid||c.me!==kMe){tripDriveKidLeave();kTid=c.tid;kMe=c.me;}
+  kEl=el;kCtx=c;
+  if(!kRefs.length){
+    if(!hasDb()){kGot={d:1,h:1,c:1};}
+    else{const tid=kTid,me=kMe;
+      [["trips/drive/"+tid,"d",v=>{kDR=v||{};}],["trips/here/"+tid,"h",v=>{kHere=v&&typeof v==="object"?v:null;}],["trips/car/"+tid,"c",v=>{kCar=v||{};}]].forEach(L=>{
+        const r=db.ref(L[0]),f=s=>{if(tid!==kTid||me!==kMe)return;if(!kAlive()){tripDriveKidLeave();return;}L[2](val(s));kGot[L[1]]=1;if(!kBusy())kDraw();};
+        r.on("value",f);kRefs.push({r,f,p:L[0]});});}
+  }
+  kDraw();
+}
+function kLoaded(){return !!(kGot.d&&kGot.h&&kGot.c);}
+function kToday(){try{return typeof _todayStr==="function"?_todayStr():new Date().toISOString().slice(0,10);}catch(e){return "";}}
+function kLeg(){const H=hereOf(kHere);if(H)return H.leg;const d=(kCtx&&kCtx.days)||{},h=isIso(d.home)?d.home:(isIso(d.end)?d.end:"");return h&&kToday()>=h?"home":"there";}
+function kMine(p){const d=doOf(p,kMe);if(!d)return null;return d.k==="bag"?{em:"🎁",t:"a surprise"}:{em:doInfo(d.k).em,t:str(d.t)||doInfo(d.k).name};}
+// what the road says for this kid: {leg, pts:[{id,em,name}], pos (index; -1 = not left yet), more, next, now, then, after}
+function kidRoad(){
+  const c=kCtx||{},key=kLeg(),E=effOf(kDR,c,key),ids=orderOf(E),S=E.stops,t=c.trip||{},H=hereOf(kHere);
+  const home={em:"🏠",name:"Home"},away={em:"🏁",name:str(t.name)||"Our trip"};
+  const a=key==="there"?home:away,z=key==="there"?away:home;
+  const pts=[{id:"start",em:a.em,name:a.name}].concat(ids.map(id=>({id,em:kindInfo(kindOf(S[id].kind)).em,name:str(S[id].name)||"A stop"}))).concat([{id:"end",em:z.em,name:z.name}]);
+  let pos=-1;if(H&&H.leg===key){pos=pts.findIndex(p=>p.id===H.stop);}
+  const at0=pos<0?0:pos,out={leg:key,pts,pos,more:pos>=pts.length-1?0:ids.length-at0,next:pos>=pts.length-1?null:pts[at0+1],now:null,then:null,after:null};
+  if(pos===pts.length-1)return out;
+  const C=clock(E),G=plan(E,C),cur=pts[at0].id,g=G.find(y=>y.after===cur),gi=G.indexOf(g);
+  const mine=(g?g.parts:[]).map(x=>({x,m:kMine(x.p)}));
+  let i=-1;   // which part is now (from the time since "We're here", never shown as a time)
+  if(pos>=0&&H&&+H.at>0){let el=(nowMs()-(+H.at))/60000;const row=C.rows.find(r=>r.id===cur);if(row)el-=row.stay;
+    if(el>=0){let s=0;i=mine.length-1;for(let j=0;j<mine.length;j++){s+=mine[j].x.len;if(el<s){i=j;break;}}}}
+  const rest=mine.slice(i+1).filter(y=>y.m);
+  if(i>=0&&mine[i]&&mine[i].m)out.now=mine[i].m;
+  if(rest.length)out.then=rest[0].m;
+  const ng=gi>=0?G[gi+1]:null;if(ng){const f=ng.parts.map(x=>kMine(x.p)).find(Boolean);if(f)out.after=f;}
+  return out;
+}
+function kIdeas(){return objs(kCar).filter(id=>typeof kCar[id].t==="string"&&kCar[id].t.trim()).map(id=>Object.assign({id},kCar[id]));}
+function kStars(){return kIdeas().filter(x=>x.star&&x.star[kMe]===true).length;}
+function kCanRemove(x,me){
+  if(!x||typeof x!=="object"||x.by!==me||x.used)return false;
+  return marks(x.want).every(w=>w===me)&&marks(x.star).every(w=>w===me);
+}
+function kidHtml(){
+  const c=kCtx||{},R=kidRoad(),little=bandOf((c.people||[]).find(p=>p&&p.id===kMe))==="little";
+  let h=TPD_CSS+'<div class="tpd-kid'+(little?' little':'')+'"><div class="tpd-kh">🚗 The road</div><div class="tpd-roadk">';
+  R.pts.forEach((p,i)=>{const here=R.pos===i||(R.pos<0&&i===0),past=R.pos>=0&&i<R.pos;
+    h+='<div class="tpd-kpt'+(here?' here':'')+(past?' past':'')+'"><span class="tpd-kdot"></span><span class="tpd-kem">'+p.em+'</span><span class="tpd-kname">'+esc(p.name)+'</span>'
+      +(here&&R.pos>=0?'<span class="tpd-kcar">🚗 We’re here</span>':'')+'</div>';});
+  h+='</div><div class="tpd-kinfo">';
+  if(R.pos===R.pts.length-1)h+='<div class="tpd-kbig">🎉 We made it!</div>';
+  else{
+    if(R.pos<0)h+='<div class="tpd-kbig">We haven’t left yet · '+R.more+(R.more===1?' stop':' stops')+' on the way</div>';
+    else h+='<div class="tpd-kbig">'+(R.more?R.more+' more '+(R.more===1?'stop':'stops'):'No more stops — next is the end!')+'</div>';
+    if(R.next&&R.more)h+='<div>Next stop: '+R.next.em+' <b>'+esc(R.next.name)+'</b></div>';
+    if(R.now)h+='<div class="tpd-know">Now: '+R.now.em+' '+esc(R.now.t)+'</div>';
+    if(R.then)h+='<div class="tpd-know">'+(R.now?'Next':R.pos<0?'First in the car':'Next in the car')+': '+R.then.em+' '+esc(R.then.t)+'</div>';
+    if(R.after)h+='<div class="tpd-know">After the next stop: '+R.after.em+' '+esc(R.after.t)+'</div>';
+  }
+  h+='</div>'+kIdeasHtml(c)+'</div>';
+  return h;
+}
+function kIdeasHtml(c){
+  const L=kIdeas().sort((a,b)=>(!!(b.star&&b.star[kMe]===true)-!!(a.star&&a.star[kMe]===true))||marks(b.star).length-marks(a.star).length||(a.id<b.id?-1:1));
+  const used=Math.min(TPD_STARS,kStars()),left=TPD_STARS-used;
+  let h='<div class="tpd-kh">✋ Things I want to do in the car</div><div class="tpd-kstars">'+"⭐".repeat(used)+"☆".repeat(left)+' <span>'+(left?left+(left===1?' star':' stars')+' left — tap ☆ on what you want most':'all your stars are out')+'</span></div>';
+  if(kMsg)h+='<div class="tpd-gentle">'+esc(kMsg)+'</div>';
+  L.forEach(x=>{const mine=!!(x.want&&x.want[kMe]===true),star=!!(x.star&&x.star[kMe]===true),who=marks(x.want);
+    h+='<div class="tpd-kidea"><div class="tpd-kt">'+esc(x.t)+'</div>'
+      +(who.length?'<div class="tpd-kwho">'+who.map(w=>esc(nameOf(c,w))+(x.star&&x.star[w]===true?' ⭐':'')).join(' · ')+'</div>':'')
+      +'<div class="tpd-kacts"><button class="tpd-kbtn'+(mine?' on':'')+'" onclick="tpdKMe('+qa(x.id)+')">✋ '+(mine?'I want this ✓':'Me too')+'</button>'
+      +'<button class="tpd-kbtn star'+(star?' on':'')+'" aria-label="Star" onclick="tpdKStar('+qa(x.id)+')">'+(star?'⭐':'☆')+'</button>'
+      +(kCanRemove(x,kMe)?(kAsk===x.id?'<button class="tpd-kbtn del" onclick="tpdKDel('+qa(x.id)+')">Take it off?</button>':'<button class="tpd-kbtn del" aria-label="Take my idea off" onclick="tpdKDel('+qa(x.id)+')">✕</button>'):'')
+      +'</div></div>';});
+  if(!L.length)h+='<div class="tpd-sub">Nothing yet — what would you like to do in the car?</div>';
+  const mineN=L.filter(x=>x.by===kMe).length;
+  if(kAdd!==null)h+='<div class="tpd-kadd"><input id="tpd-k-add" class="tpd-in" maxlength="'+TPD_IDEA_T+'" placeholder="Type your idea" value="'+esc(kAdd)+'" oninput="tpdKSet(this.value)" onkeydown="if(event.key===\'Enter\')tpdKAdd()">'
+    +'<div class="tpd-line end"><button class="tpd-btn" onclick="tpdKCancel()">Cancel</button><button class="tpd-btn go" onclick="tpdKAdd()">Add</button></div></div>';
+  else if(mineN<TPD_KID_MAX)h+='<button class="tpd-add" onclick="tpdKNew()">＋ My idea</button>';
+  return h;
+}
+function kDraw(){
+  if(!kEl)return;
+  if(!kLoaded()){kEl.innerHTML="";return;}
+  kEl.innerHTML=kidHtml();
+}
+// the kid's door: ONE update, refused whole unless every path is their own idea / ✋ / ⭐ under trips/car/<this trip>
+function kidOk(p,v){
+  if(!kCtx||!kidOkCtx(kCtx))return false;
+  const m=/^trips\/car\/([A-Za-z0-9_-]{1,64})\/([A-Za-z0-9_-]{1,64})(?:\/(want|star)\/([A-Za-z0-9_-]{1,64}))?$/.exec(String(p));
+  if(!m||m[1]!==kTid)return false;
+  const cur=(kCar||{})[m[2]],has=!!cur&&typeof cur==="object";
+  if(m[3]){if(m[4]!==kMe||!has||!(v===true||v===null))return false;
+    return !(m[3]==="star"&&v===true&&!(cur.star&&cur.star[kMe]===true)&&kStars()>=TPD_STARS);}
+  if(v===null)return kCanRemove(cur,kMe);
+  if(has||!v||typeof v!=="object"||Array.isArray(v))return false;
+  const K=Object.keys(v);if(K.some(k=>["t","by","want","ts"].indexOf(k)<0))return false;
+  const w=v.want&&typeof v.want==="object"?Object.keys(v.want):[];
+  return v.by===kMe&&typeof v.t==="string"&&!!v.t.trim()&&v.t.length<=TPD_IDEA_T&&w.length===1&&w[0]===kMe&&v.want[kMe]===true;
+}
+function kidPut(up){
+  const P=Object.keys(up||{});
+  if(!P.length||P.some(p=>!kidOk(p,up[p]))){if(P.length){try{console.warn("tripdrive: a kid's write was refused",P);}catch(e){}}return false;}
+  P.forEach(p=>setIn(kCar,p.split("/").slice(3),up[p]));
+  if(live())db.ref().update(up);
+  return true;
+}
+function tpdKNew(){if(!kCtx)return;kAdd="";kMsg="";kDraw();setTimeout(()=>{try{const e=document.getElementById("tpd-k-add");if(e)e.focus();}catch(x){}},0);}
+function tpdKSet(v){if(kAdd!==null)kAdd=String(v==null?"":v).slice(0,TPD_IDEA_T);}
+function tpdKCancel(){kAdd=null;kMsg="";kDraw();}
+function tpdKAdd(){
+  if(!kCtx||kAdd===null)return;const t=String(kAdd).trim().replace(/\s+/g," ").slice(0,TPD_IDEA_T);if(!t)return;
+  if(kIdeas().some(x=>String(x.t).trim().toLowerCase()===t.toLowerCase())){kMsg="That one is on the list already. Tap ✋ on it.";return kDraw();}
+  if(kIdeas().filter(x=>x.by===kMe).length>=TPD_KID_MAX){kMsg="You added a lot! Take one off to add another.";return kDraw();}
+  const id="k"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),rec={t,by:kMe,want:{[kMe]:true},ts:Date.now()};
+  if(!kidPut({["trips/car/"+kTid+"/"+id]:rec})){kMsg="That didn’t work — try again.";return kDraw();}
+  kAdd=null;kMsg="";toast("✋ On the list");kDraw();
+}
+function tpdKMe(id){   // ✋ me too — taking it back takes their ⭐ back too
+  const x=kCar[id];if(!kCtx||!x)return;const b="trips/car/"+kTid+"/"+id+"/",on=!(x.want&&x.want[kMe]===true),up={[b+"want/"+kMe]:on?true:null};
+  if(!on&&x.star&&x.star[kMe]===true)up[b+"star/"+kMe]=null;
+  kMsg="";kAsk=null;kidPut(up);kDraw();
+}
+function tpdKStar(id){   // ⭐ — three per trip; a star also says "me too"
+  const x=kCar[id];if(!kCtx||!x)return;const b="trips/car/"+kTid+"/"+id+"/",up={};
+  if(x.star&&x.star[kMe]===true)up[b+"star/"+kMe]=null;
+  else{if(kStars()>=TPD_STARS){kMsg="All "+TPD_STARS+" of your stars are out. Tap a ⭐ to take one back first.";kAsk=null;return kDraw();}
+    up[b+"star/"+kMe]=true;if(!(x.want&&x.want[kMe]===true))up[b+"want/"+kMe]=true;}
+  kMsg="";kAsk=null;kidPut(up);kDraw();
+}
+function tpdKDel(id){   // a kiosk can't show confirm(): the second tap is the yes
+  const x=kCar[id];if(!kCtx||!kCanRemove(x,kMe))return;
+  if(kAsk!==id){kAsk=id;return kDraw();}
+  kAsk=null;kidPut({["trips/car/"+kTid+"/"+id]:null});kDraw();
 }
 
 const TPD_CSS='<style>'
@@ -503,13 +1128,41 @@ const TPD_CSS='<style>'
 +'.tpd-prev{font-size:13px;padding:6px 8px;border-top:1px solid #f1f5f9}.tpd-prev.bad{color:#92400e;background:#fffbeb}'
 +'.tpd-tot{font-size:13px;line-height:1.6}.tpd-all{margin-top:4px;font-weight:700}'
 +'.tpd-note{font-size:13px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#f0fdfa;border:1.5px solid #99d5d0}'
+// Drive B — the car plan, bags, snacks (grown-ups)
++'.tpd-cday{font-family:\'Fraunces\',serif;font-weight:700;font-size:14.5px;margin:10px 0 2px}'
++'.tpd-gap{border-left:3px solid #cbd5e1;padding:4px 0 6px 10px;margin:6px 0}.tpd-gh{font-size:12.5px;color:#334155}'
++'.tpd-part{background:#f8fafc;border-radius:10px;padding:6px 8px;margin:5px 0}.tpd-pt2{display:flex;align-items:center;gap:6px;justify-content:space-between}'
++'.tpd-ptime{font-size:12px;font-weight:800;color:#475569}.tpd-dos{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:13px}'
++'.tpd-do b{font-weight:800}.tpd-plan{width:100%;padding:8px;border-radius:10px;border:1.5px dashed #99d5d0;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;margin-top:4px}'
++'.tpd-bset{font-weight:800;font-size:12.5px;margin:9px 0 3px}.tpd-bank{display:flex;flex-direction:column;gap:4px}'
++'.tpd-idea{text-align:left;padding:7px 10px;border-radius:9px;border:1.5px solid #e2e8f0;background:#fff;font-size:13px;cursor:pointer;font-family:inherit}'
++'.tpd-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #f1f5f9;font-size:13px}.tpd-rt{flex:1;min-width:0}.tpd-rt.have{color:#94a3b8;text-decoration:line-through}'
++'.tpd-bag{border:1.5px solid #e2e8f0;border-radius:10px;padding:6px 9px;margin:6px 0}.tpd-tick{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:4px}'
++'.tpd-btn.sm{padding:5px 9px;font-size:12px}'
+// the kids' road
++'.tpd-kid{padding:4px 2px 10px;font-family:\'DM Sans\',sans-serif;color:#0f172a}.tpd-kh{font-family:\'Fraunces\',serif;font-weight:700;font-size:19px;margin:12px 0 8px}'
++'.tpd-roadk{position:relative;padding-left:6px}.tpd-kpt{display:flex;align-items:center;gap:9px;padding:7px 0;position:relative;font-size:15px}'
++'.tpd-kdot{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2B7A78;flex:0 0 auto}.tpd-kpt.past{opacity:.5}.tpd-kpt.past .tpd-kdot{background:#2B7A78}'
++'.tpd-kpt.here .tpd-kname{font-weight:800}.tpd-kem{font-size:20px}.tpd-kcar{margin-left:auto;background:#fef3c7;border-radius:99px;padding:3px 10px;font-weight:800;font-size:13px}'
++'.tpd-kinfo{background:#f0fdfa;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.6}.tpd-kbig{font-weight:800;font-size:17px}.tpd-know{font-weight:700}'
++'.tpd-kstars{font-size:22px;letter-spacing:2px;margin-bottom:8px}.tpd-kstars span{display:block;font-size:13px;font-weight:700;color:#475569;letter-spacing:0}'
++'.tpd-kidea{background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:9px 11px;margin:6px 0}.tpd-kt{font-weight:800;font-size:15px}.tpd-kwho{font-size:12.5px;color:#475569;margin-top:2px}'
++'.tpd-kacts{display:flex;gap:6px;margin-top:7px}.tpd-kbtn{padding:8px 12px;border-radius:10px;border:2px solid #cbd5e1;background:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}'
++'.tpd-kbtn.on{background:#2B7A78;border-color:#2B7A78;color:#fff}.tpd-kbtn.star{font-size:20px;padding:4px 12px}.tpd-kbtn.star.on{background:#fffbeb;border-color:#f59e0b;color:inherit}.tpd-kbtn.del{color:#64748b}'
++'.tpd-kadd{margin:8px 0}.tpd-kid.little .tpd-kpt{font-size:18px}.tpd-kid.little .tpd-kinfo{font-size:18px}.tpd-kid.little .tpd-kbtn{font-size:17px;padding:10px 14px}'
 +'</style>';
 
 Object.assign(window,{renderTripDrive,tripDriveLeave,tpdTab,tpdLegSet,tpdLastSet,tpdNew,tpdEdit,tpdSet,tpdKind,tpdCancel,tpdSave,tpdDel,tpdDelNo,tpdDelYes,
-  tpdMove,tpdPasteOpen,tpdPasteTxt,tpdPasteRead,tpdPasteBack,tpdPasteClose,tpdPasteAdd,tpdPrint});
+  tpdMove,tpdPasteOpen,tpdPasteTxt,tpdPasteRead,tpdPasteBack,tpdPasteClose,tpdPasteAdd,tpdPrint,
+  tripDriveKidLeave,tpdCar,tpdCarWho,tpdCarKind,tpdCarSet,tpdCarBank,tpdCarKids,tpdIdea,tpdCarIdea,tpdCarDone,tpdCarSave,tpdCarClear,tpdSplit,tpdPartDel,tpdPartKeep,
+  tpdHere,tpdPages,tpdBagNew,tpdBagSet,tpdBagWhen,tpdBagDad,tpdBagDel,tpdRowAdd,tpdRowDel,tpdHave,tpdShop,tpdShopSame,tpdShopNo,
+  tpdKNew,tpdKSet,tpdKCancel,tpdKAdd,tpdKMe,tpdKStar,tpdKDel});
 window._tpdTest={data:()=>DR,setData:d=>{DR=clone(d)||{};dLoaded=true;},put,clock,orderOf,eff,noteText,stopLink,dayLinks,gasCost,gasBoth,parsePaste,pasteUp,
   durParse,timeParse,kindWord,at,dur,hm,printHtml,OK:TPD_OK,KINDS:TPD_KINDS,LEGS:TPD_LEGS,
+  okPath,plan,hintsOf,ideasFor,doOf,kidOk,kidPut,kidRoad,kidHtml,kCanRemove,IDEAS:TPD_IDEAS,SETS:TPD_SETS,DO:TPD_DO,BAND:TPD_BAND,
+  setNow:t=>{TPD_NOW=t==null?null:+t;},kid:()=>({el:kEl,tid:kTid,me:kMe,refs:kRefs.map(x=>x.p),car:kCar,here:kHere}),
+  b:()=>({car:DC,here:DH,bags:DB,part:dPart,ask:dAsk,shopAsk:dShopAsk,refs:dX.map(x=>x.p)}),
   state:()=>({tid:dTid,leg:dLeg,edit:dEdit,paste:dPaste,listening:!!dRef,loaded:dLoaded,note:dNote}),
-  reset:()=>{leave();DR={};dTid=null;dLoaded=false;dEl=null;dCtx=null;dLeg="there";dEdit=null;dPaste=null;dNote="";},
+  reset:()=>{leave();DR={};DC={};DH=null;DB={};dTid=null;dLoaded=false;dEl=null;dCtx=null;dLeg="there";dEdit=null;dPaste=null;dNote="";dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;tripDriveKidLeave();TPD_NOW=null;},
   draw};
 })();

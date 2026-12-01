@@ -7,6 +7,8 @@
  *   · the ladder: have|buy → bed ("It's on my bed") → [grown-up: ok] → in ("It's in my bag"), and undo
  *   · little band: big rows, the Next card, 🔊 only when mastSpeak exists · ⏰ The morning we leave · 🏠 Pack to go home
  *   · ⭐ on a job is shown, never paid (no bankDirect) · ?dryrun=1 writes nothing
+ *   · slots (slice 10): money → tripmoney.js, road → tripdrive.js, book → tripbook.js — each asked for once, handed the kid's
+ *     ctx into its own spot; a missing file or an empty part leaves no trace; each slot's stop is called when the page stops
  *   · index.html: the tile only near a break, its countdown (across a year end), the loader, no start-up listener
  *   Made-up roster only (Ava / Ben / Cora).
  *
@@ -42,7 +44,7 @@ function world(opt) {
   const o = { writes: [], on: [], off: [], once: [], fire: {}, data: opt.data || {}, toasts: [], dry: false, today: opt.today || "2027-01-04",
     timers: [], scripts: [], spoke: [], banked: 0, nodes: {} };
   const node = id => (o.nodes[id] = o.nodes[id] || { id, innerHTML: "", className: "", style: {}, value: "", isConnected: true, focus() {}, setSelectionRange() {} });
-  ["tpc-main", "tpc-root", "tpc-money", "tpc-road"].forEach(node);
+  ["tpc-main", "tpc-root", "tpc-money", "tpc-road", "tpc-book"].forEach(node);
   const document = { getElementById: id => o.nodes[id] || null, createElement: t => ({ tag: t, style: {} }),
     head: { appendChild(e) { if (e.id) o.nodes[e.id] = e; if (e.tag === "script") o.scripts.push(e); } }, activeElement: null };
   const db = { ref(p) { const P = p === undefined ? "" : p; return {
@@ -92,7 +94,7 @@ console.log("\n# opening from Kids' Corner: one read of the trip list, then this
   ok("the trip it found is the one opened to the kids (not hidden, not over)", o.T.state().ctx.tid === "t1" && o.T.state().ctx.role === "kid" && o.T.state().ctx.me === "ava");
   ok("ctx is the §4 shape: days from the break, people from who, the kid's band", JSON.stringify(o.T.state().ctx.days) === JSON.stringify({ start: "2027-01-16", end: "2027-01-25", home: "2027-01-25", n: 10 }) &&
     o.T.state().ctx.people.map(p => p.id + ":" + (p.band || p.kind)).join() === "ava:middle,ben:early,cora:little,mom:mom,dad:dad");
-  ok("the page holds the ← Back, a money spot and a road spot", /tpcBack\(\)/.test(h) && /id="tpc-money"/.test(h) && /id="tpc-road"/.test(h));
+  ok("the page holds the ← Back and one spot per slot: money, road, book", /tpcBack\(\)/.test(h) && /id="tpc-money"/.test(h) && /id="tpc-road"/.test(h) && /id="tpc-book"/.test(h));
   ok("before the list arrives it says Opening…", /Opening…/.test(o.html()));
   o.load();
   ok("header: the trip's name and the sleeps (Jan 4 → Jan 16 = 12 sleeps)", /Theme park/.test(o.html()) && />12 sleeps</.test(o.html()));
@@ -257,12 +259,27 @@ console.log("\n# ?dryrun=1, no database, renderTripKid's own door, money spot");
   const c = { tid: "t1", trip: { name: "Theme park" }, days: { start: "2027-01-16", end: "2027-01-25", home: "2027-01-25", n: 10 }, people: [{ id: "ava", name: "Ava", kind: "kid", band: "middle" }], role: "kid", me: "ava", redraw() {} };
   o.W.renderTripKid(el, c);
   ok("renderTripKid(el, ctx) for a kid → listens to their own two nodes only, no list read", o.on.join() === "trips/pack/t1/ava,trips/jobs/t1" && o.once.length === 0 && /id="tpc-main"/.test(el.innerHTML));
-  ok("with no tripmoney.js yet it asks for it once (cache-busted), and draws no money header itself", o.scripts.length === 1 && /^tripmoney\.js\?v=\d+$/.test(o.scripts[0].src) && !/My money/.test(el.innerHTML));
+  ok("with no slot files yet it asks for each once (cache-busted), in slot order, and draws no header of its own", o.scripts.map(x => x.src.replace(/\?v=\d+$/, "")).join() === "tripmoney.js,tripdrive.js,tripbook.js"
+    && o.scripts.every(x => /\?v=\d+$/.test(x.src)) && !/My money|The road/.test(el.innerHTML), o.scripts.map(x => x.src));
   let got = null; o.W.renderTripMoney = (e, x) => { got = { e, x }; };
   o.scripts[0].onload();
   ok("once loaded, renderTripMoney gets the money spot and this ctx", got && got.e === o.nodes["tpc-money"] && got.x.role === "kid" && got.x.me === "ava");
+  let road = null; o.W.renderTripDrive = (e, x) => { road = { e, x }; e.innerHTML = "ROAD"; };
+  o.scripts[1].onload();
+  ok("🚗 the road slot: tripdrive.js's renderTripDrive gets the road spot and the kid's ctx", road && road.e === o.nodes["tpc-road"] && road.x.role === "kid" && road.x.me === "ava" && road.x.tid === "t1");
+  o.scripts[2].onerror();
+  ok("📓 the book file isn't there → its spot stays empty, nothing else changes", o.nodes["tpc-book"].innerHTML === "" && o.nodes["tpc-road"].innerHTML === "ROAD");
+  let book = 0; o.W.renderTripBook = (e) => { book++; e.innerHTML = ""; };
+  o.scripts[2].onload();
+  ok("a slot that draws nothing leaves no trace", book === 1 && o.nodes["tpc-book"].innerHTML === "");
+  o.W.renderTripKid(el, c);
+  ok("drawn again → no file asked for twice", o.scripts.length === 3);
+  let stops = []; o.W.tpmStop = () => stops.push("money"); o.W.tripDriveKidLeave = () => stops.push("road");
+  o.W.tripKidStop();
+  ok("when the page stops, each slot's own stop is called (the book has none named)", stops.join() === "money,road");
+  o.W.renderTripKid(el, c); const offs0 = o.off.length;
   el.isConnected = false; o.fire["trips/pack/t1/ava"](PACK());
-  ok("the element left the page → the next event stops the listeners", o.off.length === 2);
+  ok("the element left the page → the next event stops the listeners", o.off.length === offs0 + 2);
 }
 {
   const o = world({ data: W1(), noDb: true });
