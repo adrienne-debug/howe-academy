@@ -2156,26 +2156,26 @@ function lgRWrite(rel,v){
 function lgRKid(kid){ return SL_KIDS.indexOf(kid)>=0; }
 function lgRuleFall(kid){ if(!lgRulesOk()||!lgRKid(kid)) return false; return lgRWrite("fall/"+kid,lgRBy(lgRFallOn(kid)?{on:false}:{from:lgRToday()})); }
 function lgRuleTake(kid){ if(!lgRulesOk()||!lgRKid(kid)) return false; return lgRWrite("take/"+kid,lgRTakeOn(kid)?false:lgRBy({from:lgRToday()})); }   // LEDGERDROP (C3): On again starts clean — a turn due before today costs nothing (an object, so Dad's carries by:"dad")
-function lgRulePause(){ if(!lgRulesOk()) return false; return lgRWrite("pause",lgRBy(lgRPaused()?{from:lgRToday()}:{on:true})); }
+function lgRulePause(){ if(!lgRulesOk()) return false; if((typeof starsOff==="function"&&starsOff())){ const t=lgRToday(); return lgRWrite("pause",lgRBy({from:t})); }   /* STARSOFF: "turn them on" = the resume */ return lgRWrite("pause",lgRBy(lgRPaused()?{from:lgRToday()}:{on:true})); }
 function lgRulesToggle(){ if(!lgRulesOk()) return; lgRulesOpen=!lgRulesOpen; lgDraw(); }
 // ── drawing ──
 function lgRSw(on,js,lab){ return '<button onclick="'+js+'" role="switch" aria-checked="'+on+'" aria-label="'+esc(lab)+'" style="display:inline-flex;align-items:center;gap:6px;border:none;background:none;padding:2px 0;cursor:pointer;font-size:12px;font-weight:800;color:'+(on?'#166534':'#6b7280')+'">'
   +'<span style="width:34px;height:20px;border-radius:10px;background:'+(on?'#16a34a':'#cbd5e1')+';position:relative;flex-shrink:0"><span style="position:absolute;top:2px;left:'+(on?16:2)+'px;width:16px;height:16px;border-radius:50%;background:#fff"></span></span>'+(on?'On':'Off')+'</button>'; }
 function lgRLine(t,where,js){ const m=lgRulesMom(); return '<div'+(m?' onclick="'+js+'" style="cursor:pointer;padding:4px 0"':' style="padding:4px 0"')+'><b>'+esc(t)+(m?' ›':'')+'</b><span style="display:block;color:#6b7280;font-size:11px">'+esc(where)+'</span></div>'; }
 function lgRulesHTML(){
-  const P=lgRPaused(), pen=(typeof spPenalty==="function")?spPenalty():{on:false}, cv=((typeof ROSTER!=="undefined"&&ROSTER)||SL_KIDS).filter(function(k){ return typeof choreVerifyOn==="function"&&choreVerifyOn(k); }).map(lgName);
+  const P=lgRPaused(), O=(typeof starsOff==="function"&&starsOff()), pen=(typeof spPenalty==="function")?spPenalty():{on:false}, cv=((typeof ROSTER!=="undefined"&&ROSTER)||SL_KIDS).filter(function(k){ return typeof choreVerifyOn==="function"&&choreVerifyOn(k); }).map(lgName);
   const sub='color:#6b7280;font-size:11.5px', sep='border-top:1px solid #e2e8f0;padding:7px 0';
   let h='<div id="lg-rules" style="margin:0 0 10px;padding:10px 12px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;font-size:12.5px;color:#1f2937">'
     +'<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px;flex:1">⚙ Star rules</b><button onclick="lgRulesToggle()" style="border:1.5px solid var(--border);background:#fff;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer">Done</button></div>'
     +'<div style="'+sub+';margin:2px 0 8px">A change counts from now on. Stars already paid or taken stay as they are.</div>'
-    +'<div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;'+sep+'"><span style="flex:1 1 200px"><b>⏸ Pause for everyone</b><span style="display:block;'+sub+'">On: no stars fall and none are taken, for every kid.</span></span>'+lgRSw(P,"lgRulePause()","Pause for everyone")+'</div>'
+    +'<div style="display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;'+sep+'"><span style="flex:1 1 200px">'+(O?'<b>⭐ Star rules are off for your family</b><span style="display:block;'+sub+'">Turn them on: from today, late chores pay a little less and missed ones can cost stars.</span>':'<b>⏸ Pause for everyone</b><span style="display:block;'+sub+'">On: no stars fall and none are taken, for every kid.</span>')+'</span>'+lgRSw(P,"lgRulePause()",O?"Star rules":"Pause for everyone")+'</div>'   /* STARSOFF */
     +'<div style="'+sep+(P?';opacity:.55':'')+'">';
   SL_KIDS.forEach(function(k){ h+='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:4px 0"><b style="flex:0 0 72px;color:'+(SL_KCOL[k]||'#111827')+'">'+esc(lgName(k))+'</b>'
-    +'<span style="display:inline-flex;align-items:center;gap:6px">Stars fall when late '+lgRSw(lgRFallOn(k),"lgRuleFall('"+k+"')","Stars fall when late for "+lgName(k))+'</span>'
+    +'<span style="display:inline-flex;align-items:center;gap:6px'+(O?';opacity:.55':'')+'">Stars fall when late '+lgRSw(lgRFallOn(k),"lgRuleFall('"+k+"')","Stars fall when late for "+lgName(k))+'</span>'
     +'<span style="display:inline-flex;align-items:center;gap:6px">Take stars away '+lgRSw(lgRTakeOn(k),"lgRuleTake('"+k+"')","Take stars away for "+lgName(k))+'</span></div>'; });
   if(P) h+='<div style="font-size:11.5px;font-weight:700;color:#92400e;padding-top:2px">Paused: these count again when you turn ⏸ off.</div>';
   h+='<div style="'+sub+';margin-top:4px"><b>Stars fall when late:</b> a chore done after its day pays a little less each day. Off: it pays its full stars.<br>'
-    +'<b>Take stars away:</b> the 🔎 Spot check\'s extra stars, the Click-off Log\'s ⚠️, 🧾 Today\'s check-offs\' −100 and ↩ Send back\'s 🚩 Wasn\'t done. Off: they take nothing from that kid.</div></div>'+(typeof lgZeroSet==="function"?lgZeroSet(sep,sub):'')
+    +'<b>Take stars away:</b> the 🔎 Spot check\'s extra stars, the Click-off Log\'s ⚠️, 🧾 Today\'s check-offs\' −100 and ↩ Send back\'s 🚩 Wasn\'t done. Off: they take nothing from that kid.</div></div>'+(O?'<div style="opacity:.55">':'')+(typeof lgZeroSet==="function"?lgZeroSet(sep,sub):'')+(O?'</div>':'')
     +'<div style="'+sep+'">'+lgRLine("Penalty: "+(pen.on?pen.pts+" ⭐":"off"),"Changed on the 🔎 Spot check card's ⚙ (its ✗ Not done). The Click-off Log's ⚠️, 🧾 and ↩ Send back's 🚩 Wasn't done use it too.","lgRulesGoSpot()")
     +lgRLine("Mom checks before pay: "+(cv.length?"on for "+cv.join(", "):"off"),"Changed in Chores & Stars ▸ Points.","lgRulesGoPoints()")+'</div>';
   return h+'</div>'; }

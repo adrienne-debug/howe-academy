@@ -135,7 +135,7 @@ console.log("\n── A · every switch at its default: = the app before, every 
     if (n === 10 && h === 18) { DUMP.thuBefore = a["ledger kid_a"]; }
   }
   ok("6 days × morning and evening: each kid's list (Mom's tablet and a kid's), Mom's Kids today pop-up, Kids' Corner, the ledger (but its ⚙), the week, Dad's ledger, the whole database and every write = the app before", same, bad.slice(0, 8));
-  ok("…the defaults read as before: starRules() {}, every kid falls from \"\" (RT_FALL_FROM alone), every kid's stars may be taken, nothing stored", N.A.run("JSON.stringify(starRules())") === "{}" && ["kid_a", "kid_b", "kid_c", "kid_d"].every(k => N.A.run("starFallFrom('" + k + "')") === "" && N.A.run("starTakeOk('" + k + "')") === true) && N.w.get(SR) == null);
+  ok("…the defaults read as before: starRules() = how this family started (STARSOFF 2026-11-30: rules on long ago, house_world STARS_ON), every kid falls from that day, before RT_FALL_FROM (so RT_FALL_FROM alone decides), every kid's stars may be taken, nothing more stored", N.A.run("JSON.stringify(starRules())") === J(W.STARS_ON) && W.STARS_ON.pause.from < N.A.run("RT_FALL_FROM") && ["kid_a", "kid_b", "kid_c", "kid_d"].every(k => N.A.run("starFallFrom('" + k + "')") === W.STARS_ON.pause.from && N.A.run("starTakeOk('" + k + "')") === true) && J(N.w.get(SR)) === J(W.STARS_ON));
   // the penalty paths at their default, in both worlds the same way (Saturday evening)
   const pen = S => { const m = S.w.mark(); const k1 = logKey(S.A, "kid_a", "Make the bed"), k2 = logKey(S.A, "kid_b", "Feed the dog");
     S.A.run("rlogFlag('kid_a','" + k1.join("','") + "')"); S.A.run("ckLogDock('step','kid_b'," + J(k2.join("/")) + ",'Feed the dog')");
@@ -175,8 +175,9 @@ console.log("\n── B · each switch's default, and each flip's one write ─�
   const m = w.mark(); const r = [A.run("lgRuleFall('kid_x')"), A.run("lgRuleTake('mom')"), A.run("lgRuleFall('kid_b.x')")];
   ok("a made-up kid, Mom or a key with a period: refused, nothing written", r.every(x => x === false) && w.since(m).length === 0, r);
   ok("the switch shows its new state: kid_a's Stars fall when late reads On (from today), the pause Off", /Kid A Stars fall when late On/.test(txt(A.run("__pop"))) && /⏸ Pause for everyone On: no stars fall and none are taken, for every kid\. Off/.test(txt(A.run("__pop"))));
-  // back to a clean slate for C (kid_a's {from:Thu} would stop Wednesday's turns falling): the test puts the node back as the defaults
-  w.db.tree.root.household.meta.starRules = null; delete w.db.tree.root.household.meta.starRules; A.run("delete householdData.meta.starRules;1"); B.run("delete householdData.meta.starRules;1"); Kk.run("delete householdData.meta.starRules;1"); Dd.run("delete householdData.meta.starRules;1");
+  // back to a clean slate for C (kid_a's {from:Thu} would stop Wednesday's turns falling): the test puts the node back as the family started —
+  // STARSOFF (2026-11-30): this made-up family turned the rules on long ago (test_fixtures/house_world.js STARS_ON), so that value, not nothing
+  { const SR0 = J(W.STARS_ON); w.db.tree.root.household.meta.starRules = JSON.parse(SR0); for (const d of [A, B, Kk, Dd]) d.run("householdData.meta.starRules=" + SR0 + ";1"); }
   A.run("lgClose();lgRulesOpen=false;1");
 }
 
