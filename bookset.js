@@ -20,7 +20,7 @@
 // Pick-a-page is its own small page view (#bks-pick): it shows the book's page pictures with ◀ ▶ and "This is page 1". It never
 // sets wbView, so the viewer's ink save, autosave and workbookPlace (wbSave, wbAutoSaveSoon, wblPlace) cannot run from it — it
 // writes nothing by itself, and ✕ returns to the sheet. Step 2 (below) reuses it to mark where lessons start, step 3 to make
-// side chips. Not here (later steps): PDF reading, a check, an export.
+// side chips, step 4 to look at a suggestion. Not here (step 5): a check, an export.
 let _bksS=null;   // the open sheet: {id, draft, msg, good, ask, pick, typed}
 const BKS_NAME_MAX=60;
 function bksBook(){ return (_bksS&&(wbBooks||{})[_bksS.id])||null; }
@@ -75,7 +75,8 @@ function bksRender(){
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="bks-proof" style="flex:1;font-size:13px;color:#475569">'+
       (bksHasOff(b)?"Page "+(bksOff(b)+1)+" of the file is printed page 1.":"Not set yet.")+'</span>'+opt(false,"Find page 1","bksPickOpen()")+'</div>'+
     '<div style="'+lbl+'">Where each lesson starts</div>'+bksSecHTML(b)+
-    '<div style="'+lbl+'">Side chips</div>'+bksChipHTML(b);
+    '<div style="'+lbl+'">Side chips</div>'+bksChipHTML(b)+
+    '<div style="'+lbl+'">Find them for me</div>'+bksFindHTML(b);
   if(s.ask) h+=bksAskHTML(b,s.ask);
   h+='<div id="bks-msg" style="font-size:13px;font-weight:700;margin-top:12px;min-height:18px;color:'+(s.good?"#047857":"#475569")+'">'+esc(s.msg)+'</div>';
   el.innerHTML=h;
@@ -402,6 +403,156 @@ function bksChipYes(){
   if(!a||JSON.stringify(a[q.i])!==q.was){ bksSay("The chips on that page changed just now — nothing was removed. Look again."); return; }
   const arr=a.map(x=>JSON.parse(JSON.stringify(x))); arr.splice(q.i,1);
   bksWrite("links/"+q.pg,arr.length?arr:null).then(ok=>{ if(ok&&_bksS===s) bksSay("✓ Chip removed.",true); });
+}
+// ── Find them for me — step 4 (her yes 2026-12-01: "Yes, start step 4") ──
+// The app keeps page pictures, not the PDF, so Mom picks the book's PDF again on her device. NOTHING is uploaded or stored: the
+// words (pdf.js getTextContent, through nbLoadPdfJs) live in _bksS.find and go when the sheet closes. A PDF whose page count
+// is not the record's is refused; a PDF where most pages have no words is "pictures, not words". General rules only:
+//   · Lesson start: a heading wblSecKey reads in a page's first 250 characters, on one line, first hit per key. Skipped: front matter (before
+//     printed page 1) and a page naming 3+ sections (a contents list). Same page as saved = not listed; a different saved page =
+//     a change (before → after), UNTICKED.
+//   · Chip: "page(s) N" with the nearest word (200 characters before, 60 after) from a loaded book's name — words only one name
+//     has — → that book's file page N + its toc.offset. The item number in front of it ("5.1", "C.2", the line's own words before a
+//     dash are the chip's words) found on that page of the other book's PDF, when Mom picked it too, is the second sign: both =
+//     sure, ticked. One sign = "not sure", UNTICKED (a mention naming no book counts when its number is on that page of exactly
+//     one other picked book). Chips already on the page are not suggested; the page's existing entries count toward 4 and what
+//     does not fit is listed as "did not fit", never saved.
+// Save these = ONE multi-path update on workbooks/<id> (all or nothing): toc/sec/<key> and links/<page> only, each page's array
+// rebuilt as step 3 does (every chip already there first, as it was). Undo = the exact before-values in memory, this visit only,
+// ONE update back — refused if any of those paths changed since.
+function bksFindText(items){ let t=""; (items||[]).forEach(it=>{ const x=String((it&&it.str)||""); if(/^[.,;:!?)]/.test(x)) t=t.replace(/ $/,"");   // pdf.js pieces: "F" + ".1" is F.1
+    t+=x+((it&&it.hasEOL)?"\n":" "); }); return t.replace(/[ \t ]+/g," ").replace(/ *\n */g,"\n").trim(); }
+function bksFindHeads(tx){
+  const h=String(tx||"").replace(/[^\S\n]+/g," ").trim().slice(0,250), ks=[], re=/(^|[^A-Za-z0-9])[A-Za-z]/g; let m;   // a heading never runs over a line end
+  while((m=re.exec(h))){ const i=m.index+m[1].length, e=h.indexOf("\n",i), k=bksSecKey(h.slice(i,e<0?h.length:e)); if(k&&BKS_KEY.test(k)&&ks.indexOf(k)<0) ks.push(k); }
+  return ks;
+}
+function bksFindHas(tx,code){ return !!tx&&new RegExp("(^|[^\\w.])"+code.replace(/\./g,"\\.")+"(?!\\d)").test(tx); }
+// Words that name exactly one loaded book ("workbook", "readers" → "reader"), so a mention can be tied to it.
+function bksFindNames(){
+  const st=w=>w.length>4&&/s$/.test(w)?w.slice(0,-1):w, by={}, skip={the:1,and:1,for:1,with:1,book:1,books:1};
+  Object.values(wbBooks||{}).forEach(b=>{ if(!b||!b.id) return; const seen={};
+    String(b.name||"").toLowerCase().split(/[^a-z]+/).filter(w=>w.length>=3&&!skip[w]).map(st).forEach(w=>{ if(seen[w]) return; seen[w]=1; (by[w]=by[w]||[]).push(b.id); }); });
+  const out={}; Object.keys(by).forEach(w=>{ if(by[w].length===1) out[w]=by[w][0]; }); return {map:out,st:st};
+}
+function bksFindRun(b,T){
+  const id=b.id, P=T[id]||[], off=bksOff(b), rows=[], seen={};
+  P.forEach((tx,i)=>{ const fp=i+1, pr=fp-off; if(pr<1) return; const ks=bksFindHeads(tx); if(ks.length>=3) return;
+    ks.forEach(k=>{ if(seen[k]) return; seen[k]=1; const was=bksSecPg(b,k); if(was===pr) return; rows.push({k:"sec",key:k,fp:fp,pr:pr,was:was,tick:!was,fit:true}); }); });
+  const N=bksFindNames(), others=bksChipBooks(b), got={}, chips=[];
+  P.forEach((tx,i)=>{
+    const src=i+1, words=[], wr=/[A-Za-z][A-Za-z']*/g, have=bksChipRaw(b,src); let m;
+    while((m=wr.exec(tx))){ const bid=N.map[N.st(m[0].toLowerCase().replace(/'.*$/,""))]; if(bid) words.push({s:m.index,e:m.index+m[0].length,id:bid}); }
+    const re=/\bpages?\s+(\d{1,4})\b/gi;
+    while((m=re.exec(tx))){
+      const j=m.index, end=j+m[0].length, n=parseInt(m[1],10), before=tx.slice(tx.lastIndexOf("\n",j-1)+1,j);
+      const tm=before.match(/^\s*(.+?)\s*[–—-]\s*$/), title=(tm&&tm[1].length<=80)?tm[1]:"";
+      const cm=(title||before).match(/(?:^|[\s(])((?:[A-Z]|\d{1,3})\.\d{1,2})(?=[\s:,–—-]|$)/), code=cm?cm[1]:"";
+      let best=null, bd=1e9;
+      words.forEach(w=>{ const d=w.e<=j?j-w.e:w.s>=end?w.s-end:-1; if(d>=0&&d<(w.e<=j?200:60)+1&&d<bd){ bd=d; best=w.id; } });
+      if(best===id) continue;   // this book's own page
+      let tb=null, nm=false;
+      if(best&&others.some(x=>x.id===best)){ tb=best; nm=true; }
+      else if(!best&&code){ const hit=others.filter(x=>T[x.id]&&bksFindHas(T[x.id][n+bksOff(x)-1],code)); if(hit.length===1) tb=hit[0].id; }
+      if(!tb) continue;
+      const tbk=(wbBooks||{})[tb], fp=n+bksOff(tbk); if(!(fp>=1&&fp<=(parseInt(tbk.pages,10)||1))) continue;
+      if((have||[]).some(x=>x&&x.b===tb&&parseInt(x.p,10)===fp)) continue;   // already on the page
+      const cd=!!code&&!!T[tb]&&bksFindHas(T[tb][fp-1],code), key=src+"|"+tb+"|"+fp;
+      if(got[key]){ const r=got[key]; r.nm=r.nm||nm; r.cd=r.cd||cd; if(!r.title&&title){ r.title=title; r.code=code; } continue; }
+      chips.push(got[key]={k:"chip",src:src,b:tb,p:fp,n:n,title:title,code:code,nm:nm,cd:cd});
+    }
+  });
+  const cap={};
+  chips.forEach(r=>{ r.sure=r.nm&&r.cd; r.t=r.title?bksName(r.title):(bksChipLbl((wbBooks||{})[r.b],r.p)||bksName(((wbBooks||{})[r.b].name||"Book")+" p. "+r.n)); if(!r.t) r.t="p. "+r.n; });
+  chips.filter(r=>r.sure).concat(chips.filter(r=>!r.sure)).forEach(r=>{ const a=bksChipRaw(b,r.src);
+    if(cap[r.src]==null) cap[r.src]=a===null?0:Math.max(0,BKS_CHIPS-a.length);
+    r.fit=cap[r.src]>0; if(r.fit) cap[r.src]--; r.tick=r.sure&&r.fit; });
+  return rows.concat(chips);
+}
+function bksFindOpen(){ const s=_bksS; if(!s||!momHere()) return; if(!s.find) s.find={st:"pick",texts:{},ms:{},rows:[],undo:null,stop:false,prog:null}; bksRender(); }
+function bksFindStop(){ const F=_bksS&&_bksS.find; if(F&&F.st==="reading") F.stop=true; }
+function bksFindProg(){ const F=_bksS&&_bksS.find, e=document.getElementById("bks-find-prog"); if(F&&F.prog&&e) e.textContent="Reading "+F.prog.name+": page "+F.prog.n+" of "+F.prog.of+"…"; }
+// The file input calls this (forId = another book, to confirm chips). Read page by page; Stop is honoured between pages.
+async function bksFindFile(f,forId){
+  const s=_bksS, F=s&&s.find; if(!F||!f||F.st==="reading"||!momHere()) return;
+  const bk=(wbBooks||{})[forId||s.id]; if(!bk||!bksBook()) return;
+  const back=F.st, quit=msg=>{ F.st=back; F.prog=null; bksSay(msg); };
+  F.st="reading"; F.stop=false; F.prog={name:bk.name||"Book",n:0,of:parseInt(bk.pages,10)||0}; bksSay("");
+  let lib=null; try{ lib=typeof nbLoadPdfJs==="function"?await nbLoadPdfJs():null; }catch(e){}
+  if(_bksS!==s) return;
+  if(!lib){ quit("The PDF reader didn’t load (offline?) — nothing was read."); return; }
+  const t0=Date.now(); let doc=null;
+  try{
+    doc=await lib.getDocument({data:await f.arrayBuffer()}).promise; if(_bksS!==s) return;
+    const want=parseInt(bk.pages,10)||0;
+    if(doc.numPages!==want){ quit("This PDF has "+doc.numPages+" pages, but "+(bk.name||"this book")+" has "+want+". Pick the PDF the book was made from."); return; }
+    const out=[];
+    for(let n=1;n<=doc.numPages;n++){
+      if(_bksS!==s) return;
+      if(F.stop){ quit("Stopped — nothing was kept from that PDF."); return; }
+      const pg=await doc.getPage(n), tc=await pg.getTextContent(); out.push(bksFindText(tc.items)); try{ pg.cleanup(); }catch(e){}
+      F.prog.n=n; bksFindProg();
+    }
+    if(out.filter(x=>x.replace(/\s/g,"").length>=20).length*2<out.length){ quit("This PDF is pictures, not words — there are no words on most pages to read."); return; }
+    F.texts[bk.id]=out; F.ms[bk.id]=Date.now()-t0; F.prog=null;
+    const b=bksBook(); F.rows=b&&F.texts[b.id]?bksFindRun(b,F.texts):[]; F.st=F.texts[s.id]?"done":"pick";
+    bksSay("Read "+out.length+" pages of "+(bk.name||"the book")+" in "+Math.max(1,Math.round(F.ms[bk.id]/1000))+" s.",true);
+  }catch(e){ if(_bksS===s) quit("Couldn’t read that PDF — "+((e&&e.message)||"it didn’t open")+"."); }
+  finally{ if(doc) try{ doc.destroy(); }catch(e){} }
+}
+function bksFindTick(i,on){ const F=_bksS&&_bksS.find, r=F&&F.rows[i]; if(r&&r.fit&&!r.saved&&momHere()) r.tick=!!on; }
+function bksFindLook(i){ const F=_bksS&&_bksS.find, r=F&&F.rows[i]; if(!r) return; if(r.k==="sec") bksPickOpen("look",r.fp); else bksPickOpen("look",r.p,r.b); }
+// The one multi-path write (Save and Undo). Paths are checked exactly as steps 2 and 3 check them.
+function bksUpd(map){
+  const s=_bksS, ks=Object.keys(map||{}); if(!s||!momHere()||!ks.length||!ks.every(k=>/^(toc\/sec\/[a-z0-9_]{1,40}|links\/[1-9]\d{0,4})$/.test(k))) return Promise.resolve(false);
+  if(!bksCan()){ bksSay(db?"🧪 Dry run — nothing was saved.":"Not connected to the database — nothing was saved."); return Promise.resolve(false); }
+  return db.ref("workbooks/"+s.id).update(map).then(()=>true,e=>{ bksSay("Didn’t save — "+((e&&e.message)||"the database said no")+". Try again."); return false; });
+}
+function bksFindNow(b,k){ if(/^toc\/sec\//.test(k)){ const v=(((b&&b.toc)||{}).sec||{})[k.slice(8)]; return v==null?null:v; } const v=((b&&b.links)||{})[k.slice(6)]; return v==null?null:v; }
+function bksFindSave(){
+  const s=_bksS, b=bksBook(), F=s&&s.find; if(!F||F.st!=="done"||!b||!momHere()) return;
+  const map={}, before={}, pages={}, use=F.rows.filter(r=>r.tick&&r.fit&&!r.saved); let nS=0, nC=0, late=0;
+  use.forEach(r=>{ if(r.k!=="sec") return; const k="toc/sec/"+r.key; if(!BKS_KEY.test(r.key)||bksSecPg(b,r.key)===r.pr) return; map[k]=r.pr; before[k]=bksFindNow(b,k); nS++; });
+  use.forEach(r=>{ if(r.k!=="chip") return; const a=pages[r.src]||(pages[r.src]=bksChipRaw(b,r.src)); if(a===null){ late++; return; }
+    if(!pages["_"+r.src]){ pages["_"+r.src]=1; pages[r.src]=a.map(x=>JSON.parse(JSON.stringify(x))); }
+    const arr=pages[r.src]; if(arr.some(x=>x&&x.b===r.b&&parseInt(x.p,10)===r.p)) return;
+    if(arr.length>=BKS_CHIPS){ late++; return; }
+    arr.push({b:r.b,p:r.p,t:r.t}); const k="links/"+r.src; map[k]=arr; before[k]=JSON.parse(JSON.stringify(bksFindNow(b,k))); nC++; });
+  if(!Object.keys(map).length){ bksSay("Nothing ticked to save."); return; }
+  bksUpd(map).then(ok=>{ if(!ok||_bksS!==s) return;
+    F.undo={before:before,after:JSON.parse(JSON.stringify(map))}; use.forEach(r=>{ r.saved=true; });
+    bksSay("✓ Saved "+nS+" lesson start"+(nS===1?"":"s")+" and "+nC+" chip"+(nC===1?"":"s")+"."+(late?" "+late+" did not fit (4 a page) and were not saved.":""),true); });
+}
+function bksFindUndo(){
+  const s=_bksS, b=bksBook(), F=s&&s.find, U=F&&F.undo; if(!U||!b||!momHere()) return;
+  if(Object.keys(U.after).some(k=>JSON.stringify(bksFindNow(b,k))!==JSON.stringify(U.after[k]))){ bksSay("The book changed since that save (another device?) — Undo would undo that too, so nothing was undone."); return; }
+  bksUpd(U.before).then(ok=>{ if(!ok||_bksS!==s) return; F.undo=null; F.rows.forEach(r=>{ r.saved=false; }); bksSay("↩ Undone — the book is as it was before that save.",true); });
+}
+function bksFindHTML(b){
+  const s=_bksS, F=s&&s.find, bt=(l,fn,on)=>'<button onclick="'+fn+'" style="'+bksBtnCss(on)+'">'+l+'</button>', muted='font-size:13px;color:#475569;line-height:1.45';
+  const fin=fn=>'<input type="file" accept="application/pdf,.pdf" onchange="'+fn+'" style="font-size:13px;max-width:100%">';
+  if(!F) return '<div style="'+muted+'">Reads this book’s PDF and suggests lesson starts and side chips for you to tick.</div><div style="margin-top:8px">'+bt("🔎 Find them for me","bksFindOpen()")+'</div>';
+  if(F.st==="reading") return '<div id="bks-find-prog" style="'+muted+'">Reading '+esc(F.prog.name)+': page '+F.prog.n+' of '+F.prog.of+'…</div><div style="margin-top:8px">'+bt("Stop","bksFindStop()")+'</div>';
+  const keep='<div style="'+muted+'">Nothing is uploaded or kept: the words are read on this device and forgotten when you close this sheet.</div>';
+  if(F.st==="pick") return '<div style="'+muted+';margin-bottom:6px">Pick this book’s PDF — the same file it was made from ('+(parseInt(b.pages,10)||0)+' pages).</div>'+fin("bksFindFile(this.files&&this.files[0])")+keep;
+  const R=F.rows, row=(r,i)=>{ const tb=r.k==="chip"?(wbBooks||{})[r.b]:null;
+    const what=r.k==="sec"?esc(bksKeyLbl(r.key))+(r.was?" — starts on p. "+r.was+" now → p. "+r.pr:" starts on p. "+r.pr)
+      :'<b>p. '+bksPr(b,r.src)+'</b> → '+esc((tb&&tb.name)||"Book")+' p. '+bksPr(tb,r.p)+' <span style="color:#475569">“'+esc(r.t)+'”</span>'+
+       (!r.sure&&r.fit?' <span style="color:#b45309">· one sign only: '+(r.nm?"the book’s name"+(F.texts[r.b]?"":" (pick its PDF to check)"):esc(r.code)+" is on that page")+'</span>':"");
+    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid #f1f5f9;font-size:13px">'+
+      (r.saved?'<span style="color:#047857;font-weight:800">✓</span>':r.fit?'<input type="checkbox" onchange="bksFindTick('+i+',this.checked)"'+(r.tick?" checked":"")+'>':'<span style="color:#b45309;font-weight:700">did not fit</span>')+
+      '<span style="flex:1;min-width:0">'+what+'</span><button onclick="bksFindLook('+i+')" style="'+bksBtnCss()+';padding:3px 8px;font-size:12px">Look</button></div>'; };
+  const grp=(title,f)=>{ const ix=R.map((r,i)=>i).filter(i=>f(R[i])); return ix.length?'<div style="font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px">'+title+' ('+ix.length+')</div><div style="border:1px solid #e2e8f0;border-radius:10px;max-height:40vh;overflow:auto">'+ix.map(i=>row(R[i],i)).join("")+'</div>':""; };
+  const n=f=>R.filter(f).length, ns=n(r=>r.k==="sec"&&!r.was), nc=n(r=>r.k==="sec"&&r.was), nsu=n(r=>r.k==="chip"&&r.sure&&r.fit), nn=n(r=>r.k==="chip"&&!r.sure&&r.fit), nf=n(r=>!r.fit);
+  let h='<div style="font-size:13px;font-weight:800;color:#0f172a">Found '+ns+' lesson start'+(ns===1?"":"s")+', '+nc+' change'+(nc===1?"":"s")+', '+nsu+' sure chip'+(nsu===1?"":"s")+', '+nn+' not sure'+(nf?', '+nf+' did not fit':'')+'.</div>'+
+    '<div style="'+muted+'">Nothing is saved until you tap Save these. Not-sure ones and changes start unticked.</div>'+
+    grp("Lesson starts",r=>r.k==="sec"&&!r.was)+grp("Changes to a start already set",r=>r.k==="sec"&&r.was)+grp("Side chips — sure",r=>r.k==="chip"&&r.sure&&r.fit)+
+    grp("Side chips — not sure",r=>r.k==="chip"&&!r.sure&&r.fit)+grp("Did not fit (4 a page)",r=>!r.fit);
+  const more=bksChipBooks(b).filter(x=>!F.texts[x.id]&&/^[\w-]{1,64}$/.test(x.id));
+  if(more.length) h+='<div style="'+muted+';margin-top:10px">To make chips surer, you can also pick the PDF of:</div>'+more.map(x=>'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:13px"><b>'+esc(x.name||"Book")+'</b>'+fin("bksFindFile(this.files&&this.files[0],'"+x.id+"')")+'</div>').join("");
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+bt("Save these","bksFindSave()",true)+(F.undo?bt("↩ Undo that save","bksFindUndo()"):"")+'</div>'+
+    (F.undo?'<div style="'+muted+';margin-top:4px">Undo is gone once you close this sheet.</div>':"")+keep;
+  return h;
 }
 // BOOKSET_END
 // ── end of bookset.js — the flag below tells index.html the whole file ran (haLazyReady) ──
