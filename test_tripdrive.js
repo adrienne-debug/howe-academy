@@ -7,6 +7,10 @@
  *   · gas maths and blanks; the paste box reads good and bad lines and writes nothing until "Add"
  *   · role "kid" draws nothing and attaches no listener; the listener is dropped on leave
  *   · no family names or real places in the file
+ *   Drive B (slice 10): the car plan follows the clock (a moved / deleted stop; a block whose stop is gone is kept in the last
+ *   stretch) · each pacing hint at its edge · the idea bank (every band, no brands or places) · planning taps · kids' car ideas ·
+ *   surprise bags never reach a kid · 🛒 with its ref · we are here (grown-ups only) · the kids' road (three reads, no times, only
+ *   their own and everyone's things) · a kid's door · dry run · the Road-trip pages button · the printed car plan
  *   run:  node test_tripdrive.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -24,7 +28,7 @@ const db = { ref(p) { const P = p === undefined ? "" : p; return {
   remove() { writes.push({ op: "remove", path: P }); }, push(v) { writes.push({ op: "push", path: P, val: v }); },
   on(ev, fn) { listens.push({ path: P, fn }); }, off(ev, fn) { offs.push(P); }, once(ev, fn) { listens.push({ path: P, fn, once: true }); } }; } };
 const ctx = { console: { log: console.log, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => "2026-12-20", _dryRun: () => dryRun,
-  gwShowToast() {}, confirm: () => true,
+  gwShowToast() {}, confirm: () => true, setTimeout() { return 0; },
   open() { const w = { html: "", document: { write(h) { w.html += h; }, close() {} }, print() { w.printed = true; } }; opened.push(w); return w; } };
 ctx.window = ctx; vm.createContext(ctx);
 const SRC = fs.readFileSync(path.join(__dirname, "tripdrive.js"), "utf8");
@@ -48,23 +52,26 @@ function open(data, o) {
 const stop = (name, kind, leg, mins, x) => Object.assign({ name, kind, leg }, mins == null ? {} : { mins }, x || {});
 const leg = (o) => Object.assign({ date: "2027-01-16", leave: "07:00" }, o);
 
-console.log("\n# role kid: nothing drawn, nothing listened to");
+console.log("\n# role kid: the grown-ups' page is never drawn for a kid");
 {
   T.reset(); root.innerHTML = "old"; listens.length = 0;
   ctx.renderTripDrive(root, mkCtx({ role: "kid", me: "ava" }));
-  ok("kid → empty page", root.innerHTML === "");
-  ok("kid → no listener", listens.length === 0);
+  ok("kid → nothing drawn until the road's data is in (no grown-up page)", root.innerHTML === "" && !T.state().listening);
+  ok("kid → never the grown-ups' listeners (no tripSecret)", listens.every(l => !/^tripSecret/.test(l.path)));
+  T.reset(); listens.length = 0;
+  ctx.renderTripDrive(root, mkCtx({ role: "kid", me: "mom" }));
+  ok("a kid view for a grown-up's id → nothing drawn, nothing read", root.innerHTML === "" && listens.length === 0);
 }
 
 console.log("\n# Mom and Dad: one listener on this trip's drive, dropped when left");
 {
   const L = open({});
-  ok("Mom → ONE listener, on trips/drive/t1 only", listens.length === 1 && listens[0].path === "trips/drive/t1" && !listens[0].once, listens.map(l => l.path));
+  ok("Mom → four listeners: this trip's drive, kids' car ideas, we-are-here, surprise bags", listens.map(l => l.path).join() === "trips/drive/t1,trips/car/t1,trips/here/t1,tripSecret/t1/bags" && listens.every(l => !l.once), listens.map(l => l.path));
   ctx.renderTripDrive(root, mkCtx());
-  ok("drawing again never adds another listener", listens.length === 1);
+  ok("drawing again never adds another listener", listens.length === 4);
   ok("the two legs are tabs", /The way there/.test(root.innerHTML) && /The way home/.test(root.innerHTML));
   ctx.renderTripDrive(root, mkCtx({ tid: "t2" }));
-  ok("another trip → old listener dropped, a new one on t2", offs.indexOf("trips/drive/t1") >= 0 && listens[listens.length - 1].path === "trips/drive/t2");
+  ok("another trip → old listeners dropped, new ones on t2", ["trips/drive/t1", "trips/car/t1", "trips/here/t1", "tripSecret/t1/bags"].every(p => offs.indexOf(p) >= 0) && listens.slice(-4).every(l => /t2/.test(l.path)));
   ctx.tripDriveLeave();
   ok("tripDriveLeave() drops it", offs.indexOf("trips/drive/t2") >= 0 && !T.state().listening);
   const L2 = open({});
@@ -85,11 +92,12 @@ console.log("\n# the write door");
   ok("refuses a mix (one bad path spoils the update)", T.put({ "trips/drive/t1/there/leave": "06:00", "settings/x": 1 }) === false && writes.length === 0);
   ok("refuses the whole trip node", T.put({ "trips/drive/t1": null }) === false && writes.length === 0);
   ok("refuses a leg that isn't there/home", T.put({ "trips/drive/t1/back/leave": "06:00" }) === false && writes.length === 0);
-  ok("refuses Drive B's nodes (car, here, tripSecret)", T.put({ "trips/car/t1/a": {} }) === false && T.put({ "tripSecret/t1/bags/a": {} }) === false && T.put({ "trips/here/t1": {} }) === false);
+  ok("refuses look-alikes of Drive B's nodes", T.put({ "trips/car/t1": null }) === false && T.put({ "tripSecret/t1": null }) === false && T.put({ "tripSecret/t1/cards/a": 1 }) === false
+    && T.put({ "trips/here/t1/x/y": 1 }) === false && T.put({ "trips/drive/t1/snacks": null }) === false && T.put({ "trips/carx/t1/a": 1 }) === false && writes.length === 0);
   ok("allows a field of a leg, as ONE update at the root", T.put({ "trips/drive/t1/there/leave": "06:00", "trips/drive/t1/there/stops/s1/name": "A" }) === true
     && writes.length === 1 && last().op === "update" && last().path === "" && keys(last()).length === 2);
   ok("…and this page sees it now", T.data().there.leave === "06:00" && T.data().there.stops.s1.name === "A");
-  ok("the only database paths in the file are trips/drive", (SRC.match(/db\.ref\("([^"]*)/g) || []).every(m => /db\.ref\("trips\/drive\//.test(m)) && /db\.ref\(\)\.update/.test(SRC));
+  ok("db.ref is only ever the root update, the drive listener, or a listener from a fixed list (paths checked where the listeners are)", (SRC.match(/db\.ref\(([^)]*)\)/g) || []).every(m => /^db\.ref\((|"trips\/drive\/"\+tid|L\[0\])\)$/.test(m)) && /db\.ref\(\)\.update/.test(SRC), SRC.match(/db\.ref\(([^)]*)\)/g));
   ok("no set() or remove() anywhere", !/\.set\(|\.remove\(/.test(SRC));
   dryRun = true; writes.length = 0;
   ok("dry run: put says yes, this page sees it…", T.put({ "trips/drive/t1/there/leave": "05:30" }) === true && T.data().there.leave === "05:30");
@@ -388,6 +396,398 @@ console.log("\n# print");
   ok("printing writes nothing", writes.length === 0);
 }
 
+// ══ Drive B (slice 10) ══
+const KIDS = [{ id: "mom", name: "Mom", kind: "mom" }, { id: "dad", name: "Dad", kind: "dad" },
+  { id: "ava", name: "Ava", kind: "kid", band: "upper" }, { id: "ben", name: "Ben", kind: "kid", band: "early" }, { id: "cora", name: "Cora", kind: "kid", band: "little" }];
+const kctx = (o) => mkCtx(Object.assign({ people: KIDS }, o || {}));
+// open the grown-ups' page with drive data + Drive B nodes
+function openB(data, o, more) {
+  T.reset(); writes.length = 0; listens.length = 0; offs.length = 0;
+  ctx.renderTripDrive(root, kctx(o));
+  const tid = (o && o.tid) || "t1", m = more || {};
+  const fire = (p, v) => { const L = listens.find(l => l.path === p); if (L) L.fn({ val: () => JSON.parse(JSON.stringify(v == null ? null : v)) }); };
+  fire("trips/drive/" + tid, data || {}); fire("trips/car/" + tid, m.car || null); fire("trips/here/" + tid, m.here || null); fire("tripSecret/" + tid + "/bags", m.bags || null);
+  writes.length = 0;
+  return fire;
+}
+const part = (n, mins, d) => Object.assign({ n }, mins == null ? {} : { mins }, d ? { do: d } : {});
+const G0 = (rec) => T.plan(rec, T.clock(rec));
+const hk = (rec, ppl) => T.hintsOf(rec, T.clock(rec), ppl || KIDS);
+const one = (k) => [{ id: "x", name: "Xan", kind: "kid", band: k }];
+
+console.log("\n# the car plan follows the clock (Drive B)");
+{
+  const data = { there: leg({ stops: { a: stop("Maple Rest Stop", "bathroom", 120, 20), b: stop("Birch Diner", "food", 90, 45) }, order: ["a", "b"], last: 60,
+    blocks: { b1: { after: "start", parts: { p1: part(1, 60, { all: { k: "listen", t: "songs" } }), p2: part(2, 999, { ava: { k: "screen", t: "a show" } }) } },
+      b2: { after: "a", parts: { q1: part(1, null, { all: { k: "game", t: "I spy" } }) } } } }) };
+  openB(data);
+  let G = G0(T.eff("there"));
+  ok("a stretch for start → first stop, between stops, and last stop → the end", G.map(g => g.after + ">" + g.next).join() === "start>a,a>b,b>end");
+  ok("its times come from the clock", G[0].from === 420 && G[0].to === 540 && G[1].from === 560 && G[1].to === 650 && G[2].from === 695 && G[2].to === 755);
+  ok("parts lie end to end; the LAST one runs to the next stop (its own mins aren't used)", G[0].parts.map(x => x.start + "+" + x.len).join() === "420+60,480+60" && G[0].parts[1].last);
+  ok("a block with one part fills its stretch", G[1].parts.length === 1 && G[1].parts[0].len === 90);
+  W.tpdMove("a", 1);
+  G = G0(T.eff("there"));
+  const ga = G.find(g => g.after === "a");
+  ok("a stop moved → its block goes with it and takes the new times", ga && ga.parts[0].pid === "q1" && ga.from === 420 + 90 + 45 + 120 + 20 && ga.next === "end");
+  ok("…and the start stretch now ends at the new first stop", G[0].next === "b" && G[0].to === 510 && G[0].parts[1].len === 30);
+  W.tpdLegSet("leave", "06:00");
+  ok("the leave time moves every part", G0(T.eff("there"))[0].parts[0].start === 360);
+  W.tpdEdit("a"); W.tpdDel(); writes.length = 0; W.tpdDelYes();
+  ok("a stop deleted → its blocks re-pointed to the stop before it, in the SAME update", writes.length === 1 && last().val["trips/drive/t1/there/blocks/b2/after"] === "b" && last().val["trips/drive/t1/there/stops/a"] === null, last().val);
+  G = G0(T.eff("there"));
+  ok("…so the plan joins the stretch that took its drive time (nothing lost)", G.length === 2 && G[1].after === "b" && G[1].parts.map(x => x.pid).join() === "q1" && G[1].mins === 120 + 60);
+  openB({ there: leg({ stops: { a: stop("A", "bathroom", 60, 15) }, order: ["a"], last: 60, blocks: { b9: { after: "zz", parts: { r1: part(1, null, { all: { k: "quiet", t: "rest" } }) } } } }) });
+  G = G0(T.eff("there"));
+  ok("a block whose stop is gone another way is kept — in the leg's last stretch, marked", G[1].orphans.join() === "b9" && G[1].parts[0].pid === "r1" && /isn’t on the list any more/.test(root.innerHTML));
+  ok("a first stop deleted → its blocks go to the start stretch", (openB({ there: leg({ stops: { a: stop("A", "bathroom", 60, 15) }, order: ["a"], last: 60, blocks: { b3: { after: "a" } } }) }),
+    W.tpdEdit("a"), W.tpdDel(), W.tpdDelYes(), last().val["trips/drive/t1/there/blocks/b3/after"] === "start"));
+  const two = { there: leg({ stops: { h: stop("Cedar Inn", "sleep", 300) }, order: ["h"], last: 120, blocks: { b1: { after: "h", parts: { p: part(1, null, { all: { k: "game", t: "x" } }) } } } }) };
+  G = G0(two.there);
+  ok("after a 🛏 stop the stretch is the next morning's, on day 2", G[1].day === 2 && G[1].from === 1440 + 480 && G[1].parts[0].len === 120);
+  ok("parts longer than their stretch are flagged", G0(leg({ last: 60, blocks: { b: { after: "start", parts: { x: part(1, 70), y: part(2) } } } }))[0].over === true);
+}
+
+console.log("\n# pacing hints — each at its edge");
+{
+  const rec = (mins, d1, d2, o) => leg(Object.assign({ leave: "08:00", last: 240, blocks: { b: { after: "start", parts: { p1: part(1, mins, d1), p2: part(2, null, d2) } } } }, o || {}));
+  const has = (H, k, who) => H.some(h => h.k === k && (!who || h.who === who));
+  [["little", 15], ["early", 25], ["middle", 30], ["upper", 45]].forEach(([b, lim]) => {
+    ok(b + ": " + lim + " min is fine, " + (lim + 1) + " says it's long", !has(hk(rec(lim, { x: { k: "game", t: "g" } }), one(b)), "long", "x")
+      && has(hk(rec(lim + 1, { x: { k: "game", t: "g" } }), one(b)), "long", "x"));
+  });
+  ok("the long hint names the kid and offers a split", /That’s long for Cora — maybe split it/.test(hk(rec(16, { cora: { k: "game" } }), KIDS).map(h => h.text).join()));
+  ok("no thing for that kid in the part → no long hint for them", !has(hk(rec(100, { ava: { k: "game" } }), KIDS), "long", "cora"));
+  const scr = (a, b) => leg({ leave: "08:00", last: 240, blocks: { b: { after: "start", parts: { p1: part(1, a, { ava: { k: "screen" } }), p2: part(2, b, { all: { k: "screen" } }), p3: part(3, null, { all: { k: "game" } }) } } } });
+  ok("screen: 30 + 15 = 45 min in a row is fine", !has(hk(scr(30, 15), one("upper").map(p => Object.assign(p, { id: "ava" }))), "screen"));
+  ok("screen: 30 + 16 = 46 min says so", has(hk(scr(30, 16), [{ id: "ava", name: "Ava", kind: "kid", band: "upper" }]), "screen", "ava"));
+  ok("screen with no kids on the trip → said for everyone", /screen in a row for everyone/.test(hk(leg({ leave: "08:00", last: 240, blocks: { b: { after: "start", parts: { p1: part(1, 46, { all: { k: "screen" } }), p2: part(2) } } } }), []).map(h => h.text).join())
+    && !/screen/.test(hk(leg({ leave: "08:00", last: 240, blocks: { b: { after: "start", parts: { p1: part(1, 45, { all: { k: "screen" } }), p2: part(2, null, { all: { k: "game" } }) } } } }), []).map(h => h.k).join()));
+  ok("a stop breaks a screen run", !has(hk(leg({ leave: "08:00", stops: { a: stop("A", "bathroom", 40, 15) }, order: ["a"], last: 40,
+    blocks: { b: { after: "start", parts: { p: part(1, null, { all: { k: "screen" } }) } }, c: { after: "a", parts: { p: part(1, null, { all: { k: "screen" } }) } } } }), []), "screen"));
+  // after lunch (no 🍔 stop between 11 and 2 → from 12:30 for 2½ h)
+  const lunch = (mins, d1) => leg({ leave: "11:00", last: 240, blocks: { b: { after: "start", parts: { p1: part(1, mins, d1), p2: part(2, null, { all: { k: "game" } }) } } } });
+  ok("little one, nothing quiet after lunch → said", has(hk(lunch(30, { all: { k: "game" } })), "rest", "cora"));
+  ok("a 🤫 quiet part that ends right at 12:30 doesn't count (edge)", has(hk(lunch(90, { cora: { k: "quiet" } })), "rest", "cora"));
+  ok("…one that runs to 12:31 does", !has(hk(lunch(91, { cora: { k: "quiet" } })), "rest"));
+  ok("words like “nap” count as rest", !has(hk(lunch(120, { cora: { k: "listen", t: "nap time songs" } })), "rest"));
+  ok("only the little one gets this hint", hk(lunch(30, { all: { k: "game" } })).filter(h => h.k === "rest").map(h => h.who).join() === "cora");
+  const food = leg({ leave: "10:00", stops: { f: stop("Birch Diner", "food", 120, 45) }, order: ["f"], last: 240,
+    blocks: { b: { after: "f", parts: { p1: part(1, 60, { all: { k: "game" } }), p2: part(2, null, { cora: { k: "quiet" } }) } } } });
+  ok("after a 🍔 stop at noon, lunch time starts when we leave it (12:45)", !has(hk(food), "rest"));
+  // the last two hours
+  const end2 = (mins) => leg({ leave: "08:00", last: 300, blocks: { b: { after: "start", parts: { p1: part(1, mins, { all: { k: "game" } }), p2: part(2) } } } });
+  ok("plan ends exactly 2 h before arriving → “save something good”", has(hk(end2(180)), "save"));
+  ok("…one minute into the last two hours → no hint", !has(hk(end2(181)), "save"));
+  ok("nothing planned at all → no hints (it's not nagging an empty plan)", hk(leg({ last: 600 })).length === 0);
+  openB({ there: rec(100, { cora: { k: "game", t: "g" } }) });
+  ok("hints show on the page, gently", /That’s long for Cora/.test(root.innerHTML) && /tpd-gentle/.test(root.innerHTML));
+  W.tpdCar("start", "b", "p1"); W.tpdCarWho("cora"); W.tpdCarSet("t", "still long"); W.tpdCarSave();
+  ok("hints never block saving", writes.length === 1 && last().val["trips/drive/t1/there/blocks/b/parts/p1/do/cora"].t === "still long");
+}
+
+console.log("\n# 💡 the idea bank");
+{
+  const I = T.IDEAS, bands = Object.keys(T.BAND);
+  ok("short and good (12–40 ideas)", I.length >= 12 && I.length <= 40, I.length);
+  ok("every band has ideas in every set (games, listening, quiet, queasy tummy)", bands.every(b => T.SETS.every(s => I.some(x => x.s === s[0] && x.b.indexOf(b) >= 0))));
+  ok("every idea drops in as a real kind, with words", I.every(x => T.DO.some(d => d[0] === x.k) && x.t.length > 3 && x.b.length));
+  const all = I.map(x => x.t).join(" | ");
+  ok("no brands, shows, apps or stores", !/Disney|Netflix|YouTube|Spotify|Audible|Libby|Kindle|iPad|Nintendo|Lego|Pixar|Marvel|Wow in the World|Story Pirates|Tonies|Yoto|Amazon|Target|Walmart|Hoopla|Sesame|Bluey|Paw Patrol|Minecraft|Roblox|Mad Libs|Uno\b/i.test(all), all);
+  ok("nothing to buy", !/\bbuy|purchase|order online|\$\d/i.test(all));
+  ok("for one kid: only their band's ideas", T.ideasFor("cora", KIDS).every(x => x.b.indexOf("little") >= 0) && T.ideasFor("cora", KIDS).length >= 5);
+  ok("for everyone: anything that suits someone going; no kids → all of it", T.ideasFor("all", []).length === I.length && T.ideasFor("all", KIDS.filter(p => p.id === "ava")).every(x => x.b.indexOf("upper") >= 0));
+  openB({ there: leg({ last: 120 }) });
+  W.tpdCar("start"); W.tpdCarWho("cora"); W.tpdCarBank();
+  ok("the bank opens inside the part, by set", /Games — nothing to bring/.test(root.innerHTML) && /A queasy tummy — eyes out the front/.test(root.innerHTML) && /I spy a color/.test(root.innerHTML) && !/Twenty questions/.test(root.innerHTML));
+  const i = I.findIndex(x => x.t === "I spy a color");
+  W.tpdIdea(i); W.tpdCarSave();
+  const pv = Object.entries(last().val).find(e => /\/parts\/[^/]+$/.test(e[0]));
+  ok("tap an idea → it fills the part; Save writes it for that kid", pv && pv[1].do.cora.k === "game" && pv[1].do.cora.t === "I spy a color", last().val);
+}
+
+console.log("\n# planning a stretch (taps)");
+{
+  openB({ there: leg({ stops: { a: stop("Maple Rest Stop", "bathroom", 120, 20) }, order: ["a"], last: 90 }) });
+  ok("an empty stretch offers “＋ Plan this stretch”", (root.innerHTML.match(/Plan this stretch/g) || []).length === 2);
+  W.tpdCar("start"); W.tpdCarWho("ava"); W.tpdCarKind("screen"); W.tpdCarSet("t", "a show"); W.tpdCarSave();
+  let w = last().val, K = Object.keys(w);
+  const bk = K.find(k => /\/after$/.test(k)), pk = K.find(k => /\/parts\//.test(k));
+  ok("first save → ONE update: a new block after start + its first part", writes.length === 1 && w[bk] === "start" && w[pk].n === 1 && w[pk].mins === 120 && w[pk].do.ava.k === "screen" && w[pk].do.ava.t === "a show", w);
+  const bid = bk.split("/")[5], pid = pk.split("/")[7];
+  W.tpdCarWho("all"); W.tpdCarKind("game"); W.tpdCarSet("t", "I spy"); W.tpdCarSave();
+  ok("the editor stays open for the next person; Everyone writes do/all", keys(last()).join() === "trips/drive/t1/there/blocks/" + bid + "/parts/" + pid + "/do/all");
+  W.tpdCarWho("ben"); W.tpdCarKind("bag"); W.tpdCarSet("t", "SECRET WORDS"); W.tpdCarSave();
+  ok("a 🎁 part stores {k:'bag'} only — never words (a kid's device reads this node)", JSON.stringify(last().val) === JSON.stringify({ ["trips/drive/t1/there/blocks/" + bid + "/parts/" + pid + "/do/ben"]: { k: "bag" } }));
+  W.tpdCarWho("cora"); W.tpdCarSave();
+  ok("Save with no kind → asks for one, writes nothing", writes.length === 3 && /Pick what kind/.test(root.innerHTML));
+  W.tpdCarDone();
+  ok("the part shows each person's thing", /<b>Ava<\/b> 📺 a show/.test(root.innerHTML) && /<b>Everyone<\/b> 🎲 I spy/.test(root.innerHTML) && /<b>Ben<\/b> 🎁 a surprise/.test(root.innerHTML));
+  W.tpdSplit(bid, pid);
+  w = last().val;
+  const np = Object.keys(w).find(k => /parts\/[^/]+$/.test(k) && k.indexOf(pid) < 0);
+  ok("✂ split → the part keeps the first half, a new empty part right after it", w["trips/drive/t1/there/blocks/" + bid + "/parts/" + pid + "/mins"] === 60 && w[np].mins === 60 && w[np].n > 1 && !w[np].do, w);
+  let G = G0(T.eff("there"));
+  ok("…and the plan now has two parts of an hour", G[0].parts.map(x => x.len).join() === "60,60" && G[0].parts[0].pid === pid);
+  W.tpdSplit(bid, pid);
+  G = G0(T.eff("there"));
+  ok("splitting the first part again puts the new one BETWEEN (order by n)", G[0].parts.map(x => x.len).join() === "30,30,60" && G[0].parts[0].pid === pid && G[0].parts[2].pid === np.split("/").pop());
+  const n0 = writes.length;
+  W.tpdPartDel(bid, G[0].parts[1].pid);
+  ok("✕ asks first", writes.length === n0 && /Take this part off\?/.test(root.innerHTML));
+  W.tpdPartDel(bid, G[0].parts[1].pid, 1);
+  ok("…then removes just that part (the block stays)", writes.length === n0 + 1 && keys(last()).length === 1 && /parts\/[^/]+$/.test(keys(last())[0]) && last().val[keys(last())[0]] === null);
+  W.tpdCar("start", bid, pid); W.tpdCarSet("mins", "3"); W.tpdCarSave();
+  ok("a part's minutes must be 5–600", writes.length === n0 + 1 && /5 to 600/.test(root.innerHTML));
+  W.tpdCarSet("mins", "40"); W.tpdCarSave();
+  ok("…a good length is saved with it", last().val["trips/drive/t1/there/blocks/" + bid + "/parts/" + pid + "/mins"] === 40);
+  W.tpdCarClear();
+  ok("Clear takes one person's thing off", Object.values(last().val)[0] === null && /\/do\/(all|ava)$/.test(keys(last())[0]));
+}
+
+console.log("\n# ✋ the kids' car ideas, on the grown-ups' page");
+{
+  const car = { k1: { t: "Card game", by: "ava", want: { ava: true, ben: true }, star: { ben: true }, ts: 1 }, k2: { t: "Sing songs", by: "cora", want: { cora: true }, ts: 2 } };
+  openB({ there: leg({ last: 120 }) }, null, { car });
+  ok("she sees what they want and who wants it", /What the kids want to do in the car/.test(root.innerHTML) && /Card game/.test(root.innerHTML) && /✋ Ava, Ben ⭐/.test(root.innerHTML));
+  W.tpdCar("start"); W.tpdCarKids();
+  ok("a part's ✏️ lists them to drop in", /The kids’ ideas \(2\)/.test(root.innerHTML));
+  W.tpdCarIdea("k1"); W.tpdCarSave();
+  const w = last().val;
+  ok("dropping one in fills the words and marks it used, in the same update", w["trips/car/t1/k1/used"] === true && JSON.stringify(w).indexOf("Card game") > 0, w);
+}
+
+console.log("\n# 🎁 surprise bags — hidden from kids");
+{
+  const bags = { g1: { name: "SECRETBAG", when: "b1", for: "all", items: { i1: { t: "Stickers" }, i2: { t: "Glow sticks", have: true } } }, g2: { name: "DADBAG", for: "ava", dad: true } };
+  const drive = { there: leg({ last: 120, blocks: { b1: { after: "start", parts: { p: part(1, null, { all: { k: "bag" } }) } } } }) };
+  openB(drive, null, { bags });
+  ok("Mom sees every bag, its list, and “Dad can see”", /SECRETBAG/.test(root.innerHTML) && /DADBAG/.test(root.innerHTML) && /Stickers/.test(root.innerHTML) && /Dad can see/.test(root.innerHTML));
+  ok("a 🎁 part shows Mom which bag", /<b>Everyone<\/b> 🎁 SECRETBAG/.test(root.innerHTML));
+  openB(drive, { role: "dad", me: "dad" }, { bags });
+  ok("Dad sees only a bag Mom ticked for him, and no tick of his own", !/SECRETBAG/.test(root.innerHTML) && /DADBAG/.test(root.innerHTML) && !/Dad can see/.test(root.innerHTML));
+  openB(drive, null, { bags });
+  W.tpdBagDad("g1", true);
+  ok("“Dad can see” is one write on that bag", JSON.stringify(last().val) === JSON.stringify({ "tripSecret/t1/bags/g1/dad": true }));
+  W.tpdBagNew();
+  const nb = keys(last())[0];
+  ok("＋ A surprise bag → one bag record under tripSecret", /^tripSecret\/t1\/bags\/g[a-z0-9]+$/.test(nb) && last().val[nb].name === "Surprise bag 3" && last().val[nb].for === "all" && !last().val[nb].dad);
+  W.tpdBagWhen("g1", "b:b1");
+  ok("when = a stretch that has a block → that block's id", JSON.stringify(last().val) === JSON.stringify({ "tripSecret/t1/bags/g1/when": "b1" }));
+  openB({ there: leg({ stops: { a: stop("A", "bathroom", 60, 15) }, order: ["a"], last: 60 }) }, null, { bags });
+  W.tpdBagWhen("g1", "g:a");
+  const ww = last().val, nbk = Object.keys(ww).find(k => /\/after$/.test(k));
+  ok("when = a stretch with no block yet → a block is made for it in the same update", ww[nbk] === "a" && ww["tripSecret/t1/bags/g1/when"] === nbk.split("/")[5]);
+  W.tpdBagSet("g1", "when", "at the state line");
+  ok("…or words", last().val["tripSecret/t1/bags/g1/when"] === "at the state line");
+  W.tpdRowAdd("bag", "g1", "Bubbles");
+  ok("an item is added to the bag's own list", /^tripSecret\/t1\/bags\/g1\/items\/i[a-z0-9]+$/.test(keys(last())[0]) && Object.values(last().val)[0].t === "Bubbles");
+  W.tpdBagDel("g1");
+  ok("deleting a bag asks first", /Delete this bag and its list\?/.test(root.innerHTML));
+  W.tpdBagDel("g1", 1);
+  ok("…then removes it", JSON.stringify(last().val) === JSON.stringify({ "tripSecret/t1/bags/g1": null }));
+  // a kid's device
+  T.reset(); listens.length = 0; writes.length = 0;
+  const kr = el("kidroad");
+  ctx.renderTripDrive(kr, kctx({ role: "kid", me: "ava" }));
+  ok("a kid's view listens to trips/drive, trips/here and trips/car of this trip — nothing else, never tripSecret", listens.map(l => l.path).join() === "trips/drive/t1,trips/here/t1,trips/car/t1" && listens.every(l => !l.once));
+  listens.forEach(l => l.fn({ val: () => (l.path === "trips/drive/t1" ? JSON.parse(JSON.stringify(drive)) : null) }));
+  ok("a 🎁 part shows the kid only “🎁 a surprise”", /🎁 a surprise/.test(kr.innerHTML) && !/SECRETBAG|DADBAG|Stickers/.test(kr.innerHTML));
+  const kidSrc = SRC.slice(SRC.indexOf("THE KIDS' ROAD (role"));
+  ok("the kids' code never names tripSecret or the bags", !/tripSecret|DB\b|bagsVisible/.test(kidSrc.slice(0, kidSrc.indexOf("Object.assign(window"))));
+  ok("print shows a 🎁 as “a surprise”, never the bag", (openB(drive, null, { bags }), /a surprise/.test(T.printHtml("there")) && !/SECRETBAG/.test(T.printHtml("there"))));
+}
+
+console.log("\n# 🛒 bag items and snacks → the Shopping List (as trippack.js)");
+{
+  const gr = []; let dupFor = {}, haveFor = {};
+  ctx.grCreate = (p, src, stores) => { gr.push({ p: JSON.parse(JSON.stringify(p)), src: JSON.parse(JSON.stringify(src)), stores }); return "g" + gr.length; };
+  ctx.grFindDup = n => dupFor[n] || null; ctx.grHaveIt = n => haveFor[n] || "";
+  const bags = { g1: { name: "Bag", items: { i1: { t: "Stickers" }, i2: { t: "Crayons" } } } };
+  const snacks = { ava: { s1: { t: "Pretzels" } }, car: { s2: { t: "Water bottles" } } };
+  openB({ there: leg({ last: 60 }), snacks }, null, { bags });
+  ok("🛒 To the list shows on bag items and snacks", (root.innerHTML.match(/🛒 To the list/g) || []).length === 4);
+  ok("snack boxes: one per kid and the car", /🍎 Ava/.test(root.innerHTML) && /🍎 Ben/.test(root.innerHTML) && /🍎 Cora/.test(root.innerHTML) && /🚗 The car/.test(root.innerHTML) && /Pretzels/.test(root.innerHTML));
+  W.tpdShop("bag", "g1", "i1");
+  ok("a bag item → grCreate once with ref {tpb} and src {k:'trip'}, then gr written on the item", gr.length === 1 && gr[0].p.ref.tpb === "t1/g1/i1" && gr[0].p.name === "Stickers" && gr[0].src.k === "trip" && gr[0].stores === null
+    && JSON.stringify(last().val) === JSON.stringify({ "tripSecret/t1/bags/g1/items/i1/gr": "g1" }));
+  W.tpdShop("snack", "car", "s2");
+  ok("a snack → ref {tps:'t1/car/s2'}, gr on the snack", gr.length === 2 && gr[1].p.ref.tps === "t1/car/s2" && keys(last())[0] === "trips/drive/t1/snacks/car/s2/gr");
+  W.tpdShop("bag", "g1", "i1");
+  ok("already sent → not sent twice", gr.length === 2);
+  dupFor = { Crayons: { kind: "item", id: "gX" } }; const n = writes.length;
+  W.tpdShop("bag", "g1", "i2");
+  ok("already on the list → asks first, nothing sent", gr.length === 2 && writes.length === n && /already on the Shopping List/.test(root.innerHTML));
+  W.tpdShopSame();
+  ok("“It's the same one” links it", last().val["tripSecret/t1/bags/g1/items/i2/gr"] === "gX");
+  haveFor = { Pretzels: "in the pantry" };
+  W.tpdShop("snack", "ava", "s1");
+  ok("the house may have it → asks, with the place", gr.length === 2 && /in the pantry/.test(root.innerHTML));
+  W.tpdShop("snack", "ava", "s1", 1);
+  ok("Add it anyway → sent", gr.length === 3 && gr[2].p.ref.tps === "t1/ava/s1");
+  W.tpdHave("snack", "ava", "s1");
+  ok("✓ we have it is one write", JSON.stringify(last().val) === JSON.stringify({ "trips/drive/t1/snacks/ava/s1/have": true }));
+  W.tpdRowAdd("snack", "ben", "Apple slices");
+  ok("a snack is added to that kid's box", /^trips\/drive\/t1\/snacks\/ben\/i[a-z0-9]+$/.test(keys(last())[0]));
+  const m = writes.length; W.tpdRowAdd("snack", "zed", "x");
+  ok("…never to someone not on the trip", writes.length === m);
+  dryRun = true; W.tpdShop("bag", "g1", "i2", 1); dryRun = false;
+  ok("dry run → nothing sent to the Shopping List", gr.length === 3);
+  delete ctx.grCreate; delete ctx.grFindDup; delete ctx.grHaveIt;
+  openB({ there: leg({ last: 60 }), snacks }, null, { bags });
+  W.tpdShop("bag", "g1", "i1");
+  ok("no grCreate in the app → no button, nothing happens", !/To the list/.test(root.innerHTML) && gr.length === 3 && writes.length === 0);
+}
+
+console.log("\n# 📍 we are here");
+{
+  openB({ there: leg({ stops: { a: stop("Maple Rest Stop", "bathroom", 60, 15), b: stop("Birch Diner", "food", 60, 30) }, order: ["a", "b"], last: 60 }) });
+  ok("one chip per point: start, each stop, the end", /📍 We are here/.test(root.innerHTML) && /tpdHere\('start'\)/.test(root.innerHTML) && /tpdHere\('a'\)/.test(root.innerHTML) && /tpdHere\('end'\)/.test(root.innerHTML));
+  T.setNow(5e6); W.tpdHere("a");
+  ok("one tap → one write of trips/here/<tid>", JSON.stringify(last().val) === JSON.stringify({ "trips/here/t1": { leg: "there", stop: "a", at: 5e6 } }));
+  ok("…and the chip shows the car", /🚗 🚻 Maple Rest Stop/.test(root.innerHTML));
+  const n = writes.length; W.tpdHere("zz");
+  ok("a stop that isn't on this leg → nothing", writes.length === n);
+}
+
+console.log("\n# the kids' road");
+{
+  const drive = { there: leg({ stops: { a: stop("Maple Rest Stop", "bathroom", 120, 20), b: stop("Birch Diner", "food", 90, 45), c: stop("Fern Park", "play", 60, 30) }, order: ["a", "b", "c"], last: 60,
+    blocks: { b1: { after: "a", parts: { p1: part(1, 30, { ava: { k: "listen", t: "story time" }, ben: { k: "game", t: "BENTHING" } }), p2: part(2, null, { all: { k: "screen", t: "a show" } }) } },
+      b2: { after: "b", parts: { q: part(1, null, { all: { k: "game", t: "I spy" } }) } } } }) };
+  const car = { k1: { t: "Card game", by: "ava", want: { ava: true }, ts: 1 }, k2: { t: "Sing songs", by: "ben", want: { ben: true }, ts: 2 },
+    k3: { t: "Riddles", by: "ava", want: { ava: true, ben: true }, ts: 3 }, k4: { t: "Draw", by: "ava", want: { ava: true }, used: true, ts: 4 } };
+  const kr = el("kidroad");
+  function kidOpen(here, o) {
+    T.reset(); listens.length = 0; writes.length = 0; offs.length = 0;
+    ctx.renderTripDrive(kr, kctx(Object.assign({ role: "kid", me: "ava" }, o || {})));
+    const fire = (p, v) => { const L = listens.find(l => l.path === p); if (L) L.fn({ val: () => JSON.parse(JSON.stringify(v == null ? null : v)) }); };
+    fire("trips/drive/t1", drive); fire("trips/here/t1", here || null); fire("trips/car/t1", car);
+    writes.length = 0; return fire;
+  }
+  kidOpen(null);
+  ok("before we leave: the road, and how many stops", /🚗 The road/.test(kr.innerHTML) && /We haven’t left yet · 3 stops on the way/.test(kr.innerHTML) && /Maple Rest Stop/.test(kr.innerHTML) && /Beach week/.test(kr.innerHTML));
+  const fire = kidOpen(null);
+  T.setNow(1e9); fire("trips/here/t1", { leg: "there", stop: "a", at: 1e9 - 25 * 60000 });   // 25 min after "We're here" at a 20-min stop → 5 min into the stretch
+  ok("“you are here” is where a grown-up tapped", /class="tpd-kpt here"[^]*Maple Rest Stop[^]*We’re here/.test(kr.innerHTML));
+  ok("“2 more stops” and the next stop", /2 more stops/.test(kr.innerHTML) && /Next stop: 🍔 <b>Birch Diner<\/b>/.test(kr.innerHTML));
+  ok("what I'm doing now / next — mine or everyone's", /Now: 🎧 story time/.test(kr.innerHTML) && /Next: 📺 a show/.test(kr.innerHTML) && /After the next stop: 🎲 I spy/.test(kr.innerHTML));
+  ok("never a sibling's thing", !/BENTHING/.test(kr.innerHTML));
+  ok("no clock times anywhere a kid reads", !/\d{1,2}:\d{2}|\bAM\b|\bPM\b/.test(kr.innerHTML.replace(/<style>[^]*?<\/style>/g, "")));
+  T.setNow(1e9 + 30 * 60000); fire("trips/here/t1", { leg: "there", stop: "a", at: 1e9 - 25 * 60000 });
+  ok("time passes → “now” moves on (worked out, never shown as a time)", /Now: 📺 a show/.test(kr.innerHTML) && !/Next: /.test(kr.innerHTML));
+  fire("trips/here/t1", { leg: "there", stop: "end", at: 1e9 });
+  ok("at the end: “We made it!”", /We made it!/.test(kr.innerHTML));
+  fire("trips/here/t1", { leg: "there", stop: "c", at: 1e9 });
+  ok("at the last stop: no more stops", /No more stops — next is the end!/.test(kr.innerHTML));
+  T.setNow(null);
+  kidOpen({ leg: "there", stop: "a", at: Date.now() - 21 * 60000 }, { me: "ben" });
+  ok("Ben: his own game, not Ava's story", /Now: 🎲 BENTHING/.test(kr.innerHTML) && !/story time/.test(kr.innerHTML));
+  ctx.renderTripDrive(kr, kctx({ role: "kid", me: "ava", trip: { name: "Fly away", by: "air" } }));
+  ok("a trip by air → the road draws nothing, reads nothing", kr.innerHTML === "");
+}
+
+console.log("\n# ✋ things I want to do in the car (a kid's page)");
+{
+  const car = { k1: { t: "Card game", by: "ava", want: { ava: true }, ts: 1 }, k2: { t: "Sing songs", by: "ben", want: { ben: true }, ts: 2 },
+    k3: { t: "Riddles", by: "ava", want: { ava: true, ben: true }, ts: 3 }, k4: { t: "Draw", by: "ava", want: { ava: true }, used: true, ts: 4 } };
+  const kr = el("kidroad");
+  T.reset(); listens.length = 0; writes.length = 0; offs.length = 0;
+  ctx.renderTripDrive(kr, kctx({ role: "kid", me: "ava" }));
+  listens.forEach(l => l.fn({ val: () => (l.path === "trips/car/t1" ? JSON.parse(JSON.stringify(car)) : null) }));
+  ok("the list, three stars, and ＋ My idea", /Things I want to do in the car/.test(kr.innerHTML) && /☆☆☆/.test(kr.innerHTML) && /Sing songs/.test(kr.innerHTML) && /My idea/.test(kr.innerHTML));
+  W.tpdKNew(); W.tpdKSet("  Twenty   questions "); W.tpdKAdd();
+  const w = last().val, k = keys(last())[0];
+  ok("add an idea → ONE write: {t, by:me, want:{me}, ts}", /^trips\/car\/t1\/k[a-z0-9]+$/.test(k) && w[k].t === "Twenty questions" && w[k].by === "ava" && JSON.stringify(w[k].want) === '{"ava":true}' && w[k].ts > 0, w);
+  W.tpdKNew(); W.tpdKSet("card GAME"); W.tpdKAdd();
+  ok("the same words again → “tap ✋ on it”, nothing written", writes.length === 1 && /on the list already/.test(kr.innerHTML));
+  W.tpdKCancel();
+  W.tpdKMe("k2");
+  ok("✋ me too on a sibling's idea → only my own mark", JSON.stringify(last().val) === JSON.stringify({ "trips/car/t1/k2/want/ava": true }));
+  W.tpdKStar("k1"); W.tpdKStar("k2"); W.tpdKStar("k3");
+  ok("three ⭐ (a star also says me too)", writes.length === 5 && T.kid().car.k3.star.ava === true);
+  const n = writes.length; W.tpdKStar(k.split("/").pop());
+  ok("a fourth ⭐ → “all your stars are out”, nothing written", writes.length === n && /All 3 of your stars are out/.test(kr.innerHTML));
+  W.tpdKMe("k1");
+  ok("taking back ✋ takes my ⭐ back too", JSON.stringify(last().val) === JSON.stringify({ "trips/car/t1/k1/want/ava": null, "trips/car/t1/k1/star/ava": null }));
+  ok("I can take off my own idea nobody else has marked; not Ben's, not one Ben wants, not one Mom used",
+    T.kCanRemove(T.kid().car[k.split("/").pop()], "ava") && !T.kCanRemove(T.kid().car.k2, "ava") && !T.kCanRemove(T.kid().car.k3, "ava") && !T.kCanRemove(T.kid().car.k4, "ava"));
+  const m = writes.length; W.tpdKDel(k.split("/").pop());
+  ok("✕ asks with a second tap", writes.length === m && /Take it off\?/.test(kr.innerHTML));
+  W.tpdKDel(k.split("/").pop());
+  ok("…then removes it", JSON.stringify(last().val) === JSON.stringify({ [k]: null }));
+  const before = writes.length;
+  ok("refused: a sibling's mark, another trip, someone else's idea, the drive, we-are-here, the bags, a fake author", [
+    { "trips/car/t1/k2/want/ben": null }, { "trips/car/t1/k2/star/cora": true }, { "trips/car/t2/k9": { t: "x", by: "ava", want: { ava: true } } },
+    { "trips/car/t1/k2": null }, { "trips/car/t1/k3": null }, { "trips/car/t1/k4": null }, { "trips/car/t1/k2/t": "changed" }, { "trips/car/t1/k2/used": null },
+    { "trips/drive/t1/there/leave": "05:00" }, { "trips/here/t1": { leg: "there", stop: "end", at: 1 } }, { "tripSecret/t1/bags/g1": null },
+    { "trips/car/t1/kz": { t: "x", by: "ben", want: { ben: true } } }, { "trips/car/t1/kz": { t: "x", by: "ava", want: { ava: true }, used: true } },
+    { "trips/car/t1/kz": { t: "x", by: "ava", want: { ava: true, ben: true } } }, { "trips/car/t1/kz": { t: "", by: "ava", want: { ava: true } } },
+    { "trips/car/t1/kz/want/ava": true }
+  ].every(u => T.kidPut(u) === false) && writes.length === before);
+  ok("one bad path spoils a kid's whole update", T.kidPut({ "trips/car/t1/k2/want/ava": null, "trips/here/t1": null }) === false && writes.length === before);
+  dryRun = true; W.tpdKMe("k2"); W.tpdKNew(); W.tpdKSet("Kites"); W.tpdKAdd(); dryRun = false;
+  ok("dry run: a kid's taps show, but nothing is sent", writes.length === before && /Kites/.test(kr.innerHTML));
+  W.tripDriveKidLeave();
+  ok("tripDriveKidLeave() drops all three listeners", ["trips/drive/t1", "trips/here/t1", "trips/car/t1"].every(p => offs.indexOf(p) >= 0) && T.kid().refs.length === 0);
+  T.reset(); listens.length = 0; offs.length = 0;
+  ctx.renderTripDrive(kr, kctx({ role: "kid", me: "ava" }));
+  ctx.renderTripDrive(kr, kctx({ role: "kid", me: "ava" }));
+  ok("drawn again → no second set of listeners", listens.length === 3);
+  kr.isConnected = false; listens[0].fn({ val: () => ({}) }); delete kr.isConnected;
+  ok("the element gone → the next event drops them", offs.length === 3 && T.kid().refs.length === 0);
+}
+
+console.log("\n# “We're here” moves only by a grown-up; dry run writes nothing (Drive B)");
+{
+  ok("the kid's door refuses trips/here", T.kidOk("trips/here/t1", { leg: "there", stop: "a", at: 1 }) === false);
+  ok("the kids' code has no tap that writes trips/here", !/trips\/here\/"\+kTid/.test(SRC));
+  openB({ there: leg({ stops: { a: stop("A", "bathroom", 60, 15) }, order: ["a"], last: 60 }) }, null, { bags: { g1: { name: "B", items: { i: { t: "x" } } } } });
+  dryRun = true;
+  W.tpdHere("a"); W.tpdCar("start"); W.tpdCarKind("game"); W.tpdCarSave(); W.tpdBagNew(); W.tpdRowAdd("bag", "g1", "y"); W.tpdRowAdd("snack", "car", "z"); W.tpdBagDad("g1", true);
+  ok("dry run: grown-ups' Drive B taps send nothing", writes.length === 0);
+  dryRun = false;
+}
+
+// (runs last: its taps wait for the notebook loader)
+async function pagesTests() {
+  console.log("\n# 🖨 Road-trip pages");
+  openB({ there: leg({ last: 60 }), home: leg({ date: "2027-01-25", last: 90 }) });
+  ok("neither tripPagesPrint nor the notebook loader → no button", !/Road-trip pages/.test(root.innerHTML));
+  let got = null; ctx.tripPagesPrint = (c, l) => { got = { c, l }; };
+  openB({ there: leg({ last: 60 }), home: leg({ date: "2027-01-25", last: 90 }) });
+  ok("tripPagesPrint there → the button shows", /🖨 Road-trip pages/.test(root.innerHTML));
+  W.tpdTab("home"); W.tpdPages();
+  ok("…a tap hands it the ctx and this leg's record with which:'home'", got && got.c.tid === "t1" && got.l.which === "home" && got.l.last === 90 && got.l.date === "2027-01-25" && writes.length === 0);
+  delete ctx.tripPagesPrint; got = null;
+  let loads = 0; ctx.haLoadNotebooksLib = () => { loads++; ctx.tripPagesPrint = (c, l) => { got = { c, l }; }; return Promise.resolve({}); };
+  openB({ there: leg({ last: 60 }) });
+  ok("only the notebook loader → the button still shows", /🖨 Road-trip pages/.test(root.innerHTML));
+  await W.tpdPages();
+  ok("a tap loads the notebooks first, then prints with which:'there'", loads === 1 && got && got.l.which === "there" && !/coming soon|Couldn’t/.test(root.innerHTML));
+  delete ctx.tripPagesPrint; got = null;
+  ctx.haLoadNotebooksLib = () => Promise.resolve({});
+  await W.tpdPages();
+  ok("loaded but no tripPagesPrint yet → “Road-trip pages are coming soon”", got === null && /Road-trip pages are coming soon/.test(root.innerHTML));
+  ctx.haLoadNotebooksLib = () => Promise.reject(new Error("offline"));
+  await W.tpdPages();
+  ok("the load fails → “Couldn’t open the pages — try again”", /Couldn’t open the pages — try again/.test(root.innerHTML));
+  ctx.tripPagesPrint = () => { throw new Error("x"); };
+  W.tpdPages();
+  ok("the pages themselves fail → the same plain line", /Couldn’t open the pages — try again/.test(root.innerHTML) && writes.length === 0);
+  delete ctx.tripPagesPrint; delete ctx.haLoadNotebooksLib;
+}
+
+console.log("\n# the printed leg page gains the car plan");
+{
+  openB({ there: leg({ stops: { a: stop("Maple Rest Stop", "bathroom", 120, 20) }, order: ["a"], last: 60,
+    blocks: { b1: { after: "start", parts: { p1: part(1, 60, { all: { k: "listen", t: "songs" } }), p2: part(2, null, { ava: { k: "screen", t: "a show" } }) } } } }) });
+  const P = T.printHtml("there");
+  ok("a plain timetable: time, stretch, who, what", /🚗 The car plan/.test(P) && /7:00 AM/.test(P) && /8:00 AM/.test(P) && /<b>Everyone:<\/b> 🎧 songs/.test(P) && /<b>Ava:<\/b> 📺 a show/.test(P));
+  openB({ there: leg({ last: 60 }) });
+  ok("no plan → no car-plan table", !/The car plan/.test(T.printHtml("there")));
+}
+
 console.log("\n# made for every family");
 {
   const fam = fs.readFileSync(path.join(__dirname, "family-config.js"), "utf8");
@@ -400,8 +800,10 @@ console.log("\n# made for every family");
   ok("no real places, roads or stops", !/Disney|Orlando|Spencer|Savannah|Jacksonville|Florida|Georgia|Carolina|Buc-?ee|Peach World|I-\d{1,3}\b|SR \d|Daytona|Brunswick|Augustine|Orangeburg/i.test(SRC));
   ok("no 🔀", SRC.indexOf("🔀") < 0);
   ok("the file is marked TRIPDRIVE_START … TRIPDRIVE_END", SRC.indexOf("// TRIPDRIVE_START") >= 0 && SRC.indexOf("// TRIPDRIVE_END") > SRC.indexOf("// TRIPDRIVE_START"));
-  ok("Drive B is not here (no car plan, bags, we-are-here paths)", !/trips\/car|tripSecret\/|trips\/here/.test(SRC.replace(/\/\/[^\n]*/g, "")));
+  ok("the file is also marked TRIPDRIVE_B_START … TRIPDRIVE_B_END", SRC.indexOf("// TRIPDRIVE_B_START") > 0 && SRC.indexOf("// TRIPDRIVE_B_END") > SRC.indexOf("// TRIPDRIVE_B_START"));
 }
 
-console.log("\n" + pass + " passed, " + fail + " failed");
-process.exit(fail ? 1 : 0);
+pagesTests().catch(e => { fail++; console.log("  FAIL- pages tests threw: " + e); }).then(() => {
+  console.log("\n" + pass + " passed, " + fail + " failed");
+  process.exit(fail ? 1 : 0);
+});
