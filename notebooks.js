@@ -5902,7 +5902,7 @@ ${extraStrip || ""}
   // names or places are built in. A leg with no stops still prints: the stop pages fall back to blank "our stops" rows to fill in.
   //   tripPages(kid, trip, leg, opts) → [page html] for one kid (kid = {id, name, band}; opts = {tid, which: "there"|"home"})
   //   tripFamilyPage(ctx, leg)        → the family page          tripPagesDoc(ctx, leg) → one printable document, every kid
-  //   window.tripPagesPrint(ctx, leg) → opens it with the unit pages' print window (index.html ucPrintWin), else a plain one
+  //   window.tripPagesPrint(ctx, leg) → opens it with the unit pages' print window (index.html's print-window helper), else a plain one
   var TP_INK = "#1c1c1e", TP_MUT = "#4b5563", TP_LINE = "#9ca3af", TP_PALE = "#f3f4f6", TP_ACC = "#1f2937";
   var TP_KIND = { bathroom: "🚻", food: "🍔", play: "🛝", gas: "⛽", sleep: "🛏" };
   var TP_BANDS = { little: 1, early: 1, middle: 1, upper: 1 };
@@ -5929,6 +5929,7 @@ ${extraStrip || ""}
     ["🔤", "The Alphabet Game", "Play as one team. Find the letters A to Z, in order, on signs, trucks and stores. Call out the word when you spot the next letter. Q and Z are hard — the whole car can help."],
     ["📖", "Story Chain", "One person starts a story with one sentence. The next person adds the next sentence, and on around the car. Silly is good. The driver gets to say the very last line."]
   ];
+  function tpEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   function tpStr(v) { return v == null ? "" : String(v).trim(); }
   function tpNum(v) { var n = typeof v === "number" ? v : parseFloat(v); return isFinite(n) && n > 0 ? n : null; }
   function tpBand(b) { return TP_BANDS[b] ? b : "middle"; }
@@ -5983,7 +5984,7 @@ ${extraStrip || ""}
   }
   function tpMore(n, what) { return n > 0 ? '<div style="flex-shrink:0;font-size:12px;color:' + TP_MUT + '">+ ' + n + ' more ' + what + (n === 1 ? '' : 's') + ' — use the back of the page</div>' : ''; }
   function tpPage(o, body) {
-    var esc = ucEsc;
+    var esc = tpEsc;
     return '<div class="page-label">Road trip — ' + esc(o.who) + ' · ' + esc(o.label) + '</div>\n<div class="page" data-tp-page="' + esc(o.key) + '">\n' +
       '<div style="flex-shrink:0;padding:18px 40px 10px;border-bottom:3px solid ' + TP_ACC + ';display:flex;justify-content:space-between;align-items:flex-end;gap:18px">' +
         '<div style="min-width:0;flex:1"><div style="' + TP_MONO + ';font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:' + TP_MUT + ';margin-bottom:4px;' + TP_ONE + '">' + esc(o.eyebrow) + '</div>' +
@@ -5995,7 +5996,7 @@ ${extraStrip || ""}
   function tpPic(k, sz) { var p = TP_PICS[k]; return '<div style="font-size:' + sz + 'px;line-height:1;height:' + sz + 'px">' + p[0] + '</div>'; }
   // ── little (pre-reader; a grown-up reads the words)
   function tpRoadPage(P, S) {
-    var esc = ucEsc, MAX = 12, stops = S.stops.slice(0, MAX), blank = !S.stops.length;
+    var esc = tpEsc, MAX = 12, stops = S.stops.slice(0, MAX), blank = !S.stops.length;
     var nodes = [{ t: "start", name: S.ends.from }].concat(blank ? [1, 2, 3, 4].map(function () { return { t: "stop", name: "" }; }) : stops.map(function (s) { return { t: "stop", name: s.name, kind: s.kind }; }))
       .concat([{ t: "end", name: S.ends.to }]);
     var W = 736, PER = 4, rows = Math.ceil(nodes.length / PER), rowH = Math.min(205, Math.floor(830 / rows)), H = rows * rowH, XS = [92, 276, 460, 644];
@@ -6065,7 +6066,7 @@ ${extraStrip || ""}
       tpLine(46, 'I got BINGO when I saw a', 16));
   }
   function tpLinePage(P, S) {
-    var esc = ucEsc, MAX = 9, stops = S.stops.slice(0, MAX);
+    var esc = tpEsc, MAX = 9, stops = S.stops.slice(0, MAX);
     var row = function (num, name, kind) {
       return '<div style="flex-shrink:0;display:flex;align-items:center;gap:14px;height:62px;border-bottom:1px solid ' + TP_PALE + '">' + tpBox(54, 54) +
         '<div style="width:210px;flex-shrink:0;min-width:0">' +
@@ -6101,7 +6102,7 @@ ${extraStrip || ""}
   }
   // ── middle (4th grade)
   function tpRoutePage(P, S) {
-    var esc = ucEsc, MAX = 9, stops = S.stops.slice(0, MAX);
+    var esc = tpEsc, MAX = 9, stops = S.stops.slice(0, MAX);
     var row = function (o) {
       return '<div style="flex-shrink:0;display:flex;align-items:center;gap:14px;height:70px;position:relative">' +
         '<div style="width:30px;flex-shrink:0;display:flex;justify-content:center"><span style="width:24px;height:24px;border-radius:50%;border:3px solid ' + TP_INK + ';background:#fff;box-sizing:border-box;position:relative;z-index:1"></span></div>' +
@@ -6132,7 +6133,7 @@ ${extraStrip || ""}
       tpLine(40, 'Which state was the farthest from home?', 14) + tpLine(38, 'How do you know?', 14) + tpLine(36));
   }
   function tpWantPage(P, S) {
-    var esc = ucEsc, place = tpStr(S.trip.place), home = S.which === "home";
+    var esc = tpEsc, place = tpStr(S.trip.place), home = S.which === "home";
     var t = place ? (home ? "Three things I loved at " : "Three things I want to see at ") + esc(place) : (home ? "Three things I loved on this trip" : "Three things I want to see on this trip");
     var one = function (i) { return '<div style="flex-shrink:0;display:flex;gap:12px"><div style="' + TP_SERIF + ';font-size:30px;width:26px">' + i + '</div><div style="flex:1;display:flex;flex-direction:column">' + tpLines(2, 36) + '</div></div>'; };
     return tpPage(Object.assign({}, P, { key: "want", label: "three things", title: "⭐ " + t }),
@@ -6153,7 +6154,7 @@ ${extraStrip || ""}
   }
   // ── upper (6th grade): the trip's own math. Every number printed is one the trip gives; every total is a blank.
   function tpMathPage(P, S) {
-    var esc = ucEsc, leg = S.leg || {}, st = S.stops, legMiles = tpLegMiles(leg, st), mpg = tpNum(leg.mpg), gas = tpNum(leg.gas), leave = tpClock(leg.leave);
+    var esc = tpEsc, leg = S.leg || {}, st = S.stops, legMiles = tpLegMiles(leg, st), mpg = tpNum(leg.mpg), gas = tpNum(leg.gas), leave = tpClock(leg.leave);
     var stretches = [], prev = S.ends.from;
     st.forEach(function (s) { stretches.push({ a: prev, b: s.name, drive: s.leg, miles: s.miles, stay: s.kind === "sleep" ? null : s.mins, sleep: s.kind === "sleep" }); prev = s.name; });
     stretches.push({ a: prev, b: S.ends.toSay, drive: tpNum(leg.last), miles: null, stay: null, end: true });
@@ -6196,7 +6197,7 @@ ${extraStrip || ""}
       '<div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:10px">' + q + '</div>');
   }
   function tpLogPage(P, S) {
-    var esc = ucEsc, N = 17, pre = [{ t: "Leave", n: S.ends.from }].concat(S.stops.map(function (s) { return { n: s.name, k: s.kind }; })).concat([{ t: "Arrive", n: S.ends.to }]);
+    var esc = tpEsc, N = 17, pre = [{ t: "Leave", n: S.ends.from }].concat(S.stops.map(function (s) { return { n: s.name, k: s.kind }; })).concat([{ t: "Arrive", n: S.ends.to }]);
     var more = Math.max(0, pre.length - N);
     if (more) { pre = pre.slice(0, N - 1).concat([pre[pre.length - 1]]); more++; }   // keep the arrival row last
     var col = function (w, inner) { return '<span style="' + (w ? 'width:' + w + 'px;flex-shrink:0;' : 'flex:1;min-width:0;') + 'border-left:1.5px solid ' + TP_INK + ';padding:0 8px;' + TP_ONE + '">' + (inner || '') + '</span>'; };
@@ -6225,7 +6226,7 @@ ${extraStrip || ""}
       tpLine(40, 'Who fooled the most people?', 14));
   }
   function tpPlanPage(P, S) {
-    var esc = ucEsc, names = [S.ends.from].concat(S.stops.map(function (s) { return s.name; })).concat([S.ends.to]).filter(Boolean), MAXC = 11;   // at least 3 chips a row (210px each) → 12 items in 4 rows
+    var esc = tpEsc, names = [S.ends.from].concat(S.stops.map(function (s) { return s.name; })).concat([S.ends.to]).filter(Boolean), MAXC = 11;   // at least 3 chips a row (210px each) → 12 items in 4 rows
     var chips = S.stops.length ? '<div style="flex-shrink:0;display:flex;flex-wrap:wrap;gap:6px;max-height:118px;overflow:hidden">' + names.slice(0, MAXC).map(function (n) {
       return '<span style="border:1.5px solid ' + TP_INK + ';border-radius:16px;padding:3px 10px;font-size:12px;font-weight:600;max-width:210px;line-height:17px;' + TP_ONE + '">' + esc(n) + '</span>';
     }).join("") + (names.length > MAXC ? '<span style="font-size:12px;color:' + TP_MUT + ';padding:4px">+ ' + (names.length - MAXC) + ' more</span>' : '') + '</div>' : '';
@@ -6242,7 +6243,7 @@ ${extraStrip || ""}
   }
   // ── the family page (front of the document)
   function tpFamilyBody(S) {
-    var esc = ucEsc, leg = S.leg || {}, MAX = 12, stops = S.stops.slice(0, MAX), legMiles = tpLegMiles(leg, S.stops);
+    var esc = tpEsc, leg = S.leg || {}, MAX = 12, stops = S.stops.slice(0, MAX), legMiles = tpLegMiles(leg, S.stops);
     var facts = [tpDate(leg.date), tpClock(leg.leave) ? "leave " + tpClock(leg.leave) : "", legMiles ? "about " + legMiles + " miles" : "",
       S.stops.length ? S.stops.length + (S.stops.length === 1 ? " stop" : " stops") : ""].filter(Boolean).join(" · ");
     var tbox = function (lbl) { return '<span style="width:104px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding-left:10px;border-left:1.5px solid ' + TP_INK + '">' + (lbl === false ? '' : '<span style="width:70px;height:26px;border:2px solid ' + TP_INK + ';border-radius:6px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:' + TP_MUT + '">:</span>') + '</span>'; };
@@ -6293,7 +6294,9 @@ ${extraStrip || ""}
     ctx = ctx && typeof ctx === "object" ? ctx : {};
     var o = tpCtxOpts(ctx, leg), pages = [tripFamilyPage(ctx, leg)];
     tpKids(ctx).forEach(function (k) { pages = pages.concat(tripPages(k, ctx.trip, leg, o)); });
-    return ucPrintDoc("Road-trip pages — " + (tpStr(ctx.trip && ctx.trip.name) || "our trip"), pages);
+    // the unit pages' print wrapper (the starter notebook's sheet + its Safari fit and emoji fix), called directly so this block
+    // stands alone
+    return emojiToImages(applySafariPrintFit(lnFullHtml(tpEsc("Road-trip pages — " + (tpStr(ctx.trip && ctx.trip.name) || "our trip")), pages.join("\n\n\n"))));
   }
   // 🖨 the print button's call: the caller hands the leg record (nothing is read here); the window opens inside the tap
   if (typeof window !== "undefined" && window) window.tripPagesPrint = function (ctx, leg) {
