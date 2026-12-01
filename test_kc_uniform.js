@@ -19,6 +19,8 @@
  *   6. A day off (a vacation with everything off): the kids' names stay on the tablet under the "Day off" line, and a name opens
  *      the same page the full app draws that day.
  *   7. The Kids' Corner link shows the 4 build letters in the corner of the screen, as the tablet and Dad's link do.
+ *   8. The tablet's 2-minute return waits while a kid has Study, a game or a brain break on screen, never past 15 quiet minutes; a
+ *      kid's lists and school cards, the All grid and Mom's / Dad's lanes still go back after 2 minutes.
  * No kid or family names: the fixture is synthetic.   run: node test_kc_uniform.js
  */
 "use strict";
@@ -41,8 +43,9 @@ const firstDiff=(a,b)=>{ let i=0; while(i<a.length&&i<b.length&&a[i]===b[i]) i++
 
 // ── 1. the change, and the same file with it taken out ──
 console.log("the change in the source");
-ok("every piece of kc_uniform_changes.json is in index.html exactly once",CH.every(c=>count(SRC,c[2])===1),CH.filter(c=>count(SRC,c[2])!==1).map(c=>c[0]));
-let BASE=SRC; const notBack=[]; CH.slice().reverse().forEach(c=>{ BASE=BASE.replace(c[2],()=>c[1]); if(count(BASE,c[1])!==1) notBack.push(c[0]); });   // newest first: a later step may sit on an earlier one's line
+let BASE=SRC; const notIn=[], notBack=[];   // newest first: a later step may sit on an earlier one's line, so each piece is looked for just before it is taken out
+CH.slice().reverse().forEach(c=>{ if(count(BASE,c[2])!==1) notIn.push(c[0]); BASE=BASE.replace(c[2],()=>c[1]); if(count(BASE,c[1])!==1) notBack.push(c[0]); });
+ok("every piece of kc_uniform_changes.json is in index.html exactly once",!notIn.length,notIn);
 ok("taken out, nothing of it is left",BASE.indexOf("KCUNIFORM")<0&&BASE.indexOf("kk-kc")<0&&BASE!==SRC);
 ok("taken out one by one (newest first), each old line is back exactly once",!notBack.length,notBack);
 ok("one KCUNIFORM block",count(SRC,"// KCUNIFORM_START")===1&&count(SRC,"// KCUNIFORM_END")===1);
@@ -263,6 +266,32 @@ const whyTap=(a,b)=>a.err!==b.err?"error: "+a.err+" / "+b.err:JSON.stringify(a.s
     ok("before: the Kids' Corner link showed them nowhere (no header there, and the corner letters were off)",fp(OK3)[0]==="none");
     ok("now: the Kids' Corner link shows this device's 4 letters in the corner",/^[0-9A-Z]{4}$/.test(want)&&fp(K).join()==="block,"+want,fp(K));
     ok("the tablet and Dad's link show them as before; the full app keeps them in its header only",fp(T)[0]==="block"&&fp(DD)[0]==="block"&&fp(F)[0]==="none");
+  }
+
+  // ── 8. the idle return waits for a sitting, a game or a brain break (G14) ──
+  console.log("the 2-minute return");
+  { const N=await open("tablet");
+    const quiet=async ms=>{ N.clock.now+=ms; N.idle[0].fn(); await N.settle(); };
+    const where=()=>N.D.get("tab")+"/"+N.D.get("kid")+"/"+(N.state().kcPlay?N.state().kcPlay.mode:"-");
+    ok("the hold is 15 minutes at most, and reads only",N.D.get("KK_HOLD_MS")===900000&&N.D.get("KK_IDLE_MS")===120000&&!/=[^=]|\+\+|--/.test(SRC.slice(SRC.indexOf("function kkHold("),SRC.indexOf("\n",SRC.indexOf("function kkHold("))).replace(/===|!==/g,"")));
+    N.D.run('kkTouch(); kkSel("'+KID+'"); kcPlayOpen("drills","'+KID+'","corner")'); await N.settle();
+    await quiet(130000); ok("Study open, 2 min 10 s quiet: still on the kid's Study",where()==="kids/"+KID+"/drills",where());
+    await quiet(760000); ok("…14 min 50 s quiet: still there",where()==="kids/"+KID+"/drills",where());
+    await quiet(20000);  ok("…15 min 10 s quiet: back to All, the Study closed (a sitting is kept, as a tab tap keeps it)",where()==="schedule/all/-"&&N.D.get("kkTab")==="routines",where());
+    N.D.run('kkTouch(); kkSel("'+KID+'"); kcPlayOpen("games","'+KID+'","corner")'); await N.settle();
+    await quiet(200000); ok("a game open, 3 min 20 s quiet: still there",where()==="kids/"+KID+"/games",where());
+    N.D.run('kkTouch(); kkSel("'+KID+'"); retrSchedGo("'+KID+'","drill")'); await N.settle();
+    await quiet(200000); ok("a card's drill open, 3 min 20 s quiet: still there",where()==="kids/"+KID+"/card",where());
+    N.D.run('kkTouch(); kkSel("'+KID+'"); bbKidStart("'+KID+'")'); await N.settle();
+    ok("(a brain break is running for the picked kid)",N.D.run('!!bbActive("'+KID+'")')===true&&!N.state().kcPlay);
+    await quiet(300000); ok("a brain break running, 5 quiet minutes: still on the kid's page",where()==="kids/"+KID+"/-",where());
+    N.db.api("dev_other").ref("brainBreaks/"+KID+"/active").remove(); await N.flush(2000);
+    await quiet(15000);  ok("the break over: the next look sends the tablet back to All",N.D.run('!!bbActive("'+KID+'")')===false&&where()==="schedule/all/-",where());
+    N.D.run('kkTouch(); kkSel("'+KID+'"); kcCalSet("lists","'+KID+'")'); await N.settle();
+    await quiet(110000); ok("a kid's lists (the check-offs the 2 minutes protect), 1 min 50 s: still there",where()==="kids/"+KID+"/-");
+    await quiet(15000);  ok("…2 minutes: back to All — not held",where()==="schedule/all/-",where());
+    N.D.run('kkTouch(); kkSel("mom")'); await N.settle();
+    await quiet(125000); ok("Mom's lane: back to All after 2 minutes, as before",where()==="schedule/all/-"&&N.D.get("kkWho")===null);
   }
 
   console.log("\n"+pass+" passed, "+fail+" failed");
