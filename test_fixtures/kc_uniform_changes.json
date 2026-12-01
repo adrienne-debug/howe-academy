@@ -1,0 +1,59 @@
+{
+ "_about": "KCUNIFORM (her ask 2026-11-30: every Kids' Corner version the same as the full app's): each change to index.html as [label, before, after, step]. test_kc_uniform.js checks every `after` is in index.html exactly once and puts the `before` text back to get the app as it was (this tree minus the feature, no git).",
+ "changes": [
+  [
+   "css: #content shows on the tablet's kid page",
+   "body.kioskr #md-back,body.kioskr #content{display:none!important}\n",
+   "body.kioskr #md-back,body.kioskr #content{display:none!important}\nbody.kioskr.kk-kc #content{display:block!important}   /* KCUNIFORM: a kid's name opens the real Kids' Corner page (tab \"kids\") under the tablet's own name row */\n",
+   "page"
+  ],
+  [
+   "renderAll: the kk-kc body class",
+   "  try{ document.body.classList.toggle(\"kc-study\",typeof kcStudyOn===\"function\"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study\n",
+   "  try{ document.body.classList.toggle(\"kc-study\",typeof kcStudyOn===\"function\"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study\n  try{ document.body.classList.toggle(\"kk-kc\",_kioskR()&&tab===\"kids\"); }catch(e){}   // KCUNIFORM: the General tablet shows #content only while a kid's Kids' Corner is open\n",
+   "page"
+  ],
+  [
+   "renderKioskView: no page of its own for a kid",
+   "  if(!_kioskR()||kkWho||kkTab===\"routines\"){ el.style.display=\"none\"; el.innerHTML=\"\"; return; }\n  const panel=document.getElementById(\"skylight-panel\"); if(panel) panel.style.display=\"none\";",
+   "  if(!_kioskR()||kkWho||kkTab===\"routines\"||kkTab===\"myday\"){ el.style.display=\"none\"; el.innerHTML=\"\"; return; }   // KCUNIFORM: a kid's page is the real Kids' Corner in #content, never a copy drawn here\n  const panel=document.getElementById(\"skylight-panel\"); if(panel) panel.style.display=\"none\";",
+   "page"
+  ],
+  [
+   "renderKioskView: the 'tap your name' line",
+   "to see '+(kkTab===\"myday\"?\"your day\":kkTab===\"points\"?\"your points\":",
+   "to see '+(kkTab===\"points\"?\"your points\":",
+   "page"
+  ],
+  [
+   "renderKioskView: the My Day copy is gone",
+   "    if(kkTab===\"myday\"){\n      // 📆 My Day (her ask 2026-09-05): the Kids' Corner page for the picked kid, on the shared\n      // tablet — their stars card, today's school cards with the real check-offs, and the\n      // day's sheet; Month behind the toggle. Same functions, a kid is looking (no Mom buttons).\n      kcKid=kid; try{ day=_todayDay; }catch(e){}\n      el.innerHTML='<div class=\"'+(kcLittle(kid)?'kc-little':'')+'\" style=\"font-family:\\'DM Sans\\',sans-serif;padding-bottom:28px\">'+kcCalToggleHTML(kid)\n        +kcModeBodyHTML(kid)+'</div>';   // KC_LISTS: Today | My Lists | Month, the same three pages as Kids' Corner\n    } else {\n      el.innerHTML=(kkTab===\"points\")?_bankCardHTML(kid,false):(kkTab===\"grabs\")?_grabsHTML(kid,false):_storeCardHTML(kid,false);\n    }\n",
+   "    el.innerHTML=(kkTab===\"points\")?_bankCardHTML(kid,false):(kkTab===\"grabs\")?_grabsHTML(kid,false):_storeCardHTML(kid,false);\n",
+   "page"
+  ],
+  [
+   "kkSel: a name opens Kids' Corner",
+   "function kkSel(k){\n  kkTouch();\n  if(k===\"mom\"||k===\"dad\"){ kkWho=k; }\n  else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k===\"all\")?\"routines\":\"myday\"; }   // All = the grid of everyone's lists; a name = their day\n  renderAll(); window.scrollTo({top:0});\n}\n",
+   "// KCUNIFORM_START — the General tablet opens the REAL Kids' Corner (her ask 2026-11-30: \"The full app kids' corner is correct, but the\n// kids' corner for the different versions, like general tablet and kids' corner tablet, do not work the same, and they need to be\n// uniform … things in the updates didn't get left off\"; her \"Fix all\" 2026-11-30). A name used to draw a shorter copy of the page\n// here (My Day: Today | My Lists | Month only), so what Kids' Corner gained since never reached the tablet — 📚 Study · 🎮 Games,\n// 🏆 Trophies, 🎁 My wish list, ✨ Our plans, 🧳 Our trip, the notebook look — and a card's drill / sprint / match / study link asked\n// for the Mastery tab, which the tablet refuses: the tap did nothing. Now a name sets tab \"kids\" and picks that kid (kcPick), so the\n// page IS renderKidsCorner — one home, the same code as the tab and the ?kiosk=corner link — drawn in #content under the tablet's own\n// name row (body.kk-kc). All, Mom, Dad and the idle return leave through showTab(\"schedule\"), which closes a kid's Study / Games /\n// wish list the way a tab tap does (a sitting is kept). showTab still refuses every other page here. Display + navigation only:\n// nothing is written, and kcPick's own ha_kc_kid stays on the device.\nfunction kkSel(k){\n  kkTouch();\n  if(k===\"mom\"||k===\"dad\"){ kkWho=k; }\n  else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k===\"all\")?\"routines\":\"myday\"; }   // All = the grid of everyone's lists; a name = their Kids' Corner\n  if(_kioskR()){\n    if(!kkWho&&k!==\"all\"&&ROSTER.indexOf(k)>=0){ tab=\"kids\"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top\n    if(tab!==\"schedule\"){ showTab(\"schedule\"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints\n  }\n  renderAll(); window.scrollTo({top:0});\n}\n// KCUNIFORM_END\n",
+   "page"
+  ],
+  [
+   "renderKioskKids: the lit name follows the Corner's kid",
+   "    const on=(!kkWho&&k===kid), col=(k===\"all\")?\"var(--header)\":(SL_KCOL[k]||\"#666\");",
+   "    const on=(!kkWho&&k===((tab===\"kids\"&&kcKid)?kcKid:kid)), col=(k===\"all\")?\"var(--header)\":(SL_KCOL[k]||\"#666\");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)",
+   "page"
+  ],
+  [
+   "kkArm: the idle return leaves the kid's page",
+   "    if(Date.now()-_kkLastTouch>=KK_IDLE_MS){ kid=\"all\"; kkWho=null; kkTab=\"routines\"; renderAll(); }",
+   "    if(Date.now()-_kkLastTouch>=KK_IDLE_MS){ kid=\"all\"; kkWho=null; kkTab=\"routines\"; if(tab!==\"schedule\") showTab(\"schedule\"); else renderAll(); }   // KCUNIFORM: off a kid's Kids' Corner the way a tab tap leaves it",
+   "page"
+  ],
+  [
+   "kcCalToggleHTML: one toggle, Study · Games always beside it",
+   "  if(typeof tab===\"undefined\"||tab!==\"kids\") return '<div style=\"display:flex;gap:8px;padding:12px 12px 0;max-width:420px;margin:0 auto\">'+row+'</div>';   // the General tablet's My Day: the three pages only\n  return '<div style=\"display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;max-width:640px;margin:0 auto\">'+row+kcPlayToggleHTML(k,\"corner\")+'</div>';   // 📚🎮 KC_PLAY: Drills · Games beside them (own line on a phone)\n",
+   "  return '<div style=\"display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;max-width:640px;margin:0 auto\">'+row+kcPlayToggleHTML(k,\"corner\")+'</div>';   // 📚🎮 KC_PLAY: Drills · Games beside them (own line on a phone) · KCUNIFORM: the one toggle — the General tablet's shorter one is gone\n",
+   "page"
+  ]
+ ]
+}

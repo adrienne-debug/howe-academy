@@ -421,6 +421,7 @@ body.kiosk #app-header,body.kiosk #nav-tabs,body.kiosk #sched-subtabs,body.kiosk
 /* #skylight-panel is NOT forced visible here on purpose: renderSkylight() hides it inline
    on an "everything off" break day, and an !important would show an empty shell instead. */
 body.kioskr #app-header,body.kioskr #nav-tabs,body.kioskr #sched-subtabs,body.kioskr #day-tabs,body.kioskr #kid-filter,body.kioskr #mom-pin-bar,body.kioskr #week-strip,body.kioskr #admin-btn,body.kioskr #scroll-top,body.kioskr #hq-back,body.kioskr #md-back,body.kioskr #content{display:none!important}
+body.kioskr.kk-kc #content{display:block!important}   /* KCUNIFORM: a kid's name opens the real Kids' Corner page (tab "kids") under the tablet's own name row */
 #kiosk-kids{display:none}
 #kiosk-tabs{display:none}
 #kiosk-view{display:none;background:var(--bg)}
@@ -6159,6 +6160,7 @@ function _renderAllInner(){
   try{ momSwitchPaint(); }catch(e){}   // MOMSWITCH: the header switch shows the device's real Mom state on every paint
   PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b) b.style.display=pageOn(k)?"":"none"; });   // 🧩 pages that are off leave the tab bar
   try{ document.body.classList.toggle("kc-study",typeof kcStudyOn==="function"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study
+  try{ document.body.classList.toggle("kk-kc",_kioskR()&&tab==="kids"); }catch(e){}   // KCUNIFORM: the General tablet shows #content only while a kid's Kids' Corner is open
   try{ document.body.classList.toggle("md-frame",typeof mdFrameOn==="function"&&mdFrameOn(tab)); }catch(e){}   // 📚🎮 KC_PLAY: Mom's Day ▸ Mastery — the Mastery header sticks under her menu
   try{ document.body.classList.toggle("dc-board",typeof dcOn==="function"&&dcOn()); }catch(e){}   // 📺 DAYCARD: the big screen hides the chrome
   if(typeof dcOn==="function"&&dcOn()){ const _dc=document.getElementById("content"); if(_dc) _dc.innerHTML=dcPageHTML(); return; }   // 📺 DAYCARD: today's card takes the page while it is open
@@ -6357,32 +6359,38 @@ function renderKioskTabs(){
 // Star Bank card (view-only) and their Star Store. "Everyone" can't have a balance → ask for a name.
 function renderKioskView(){
   const el=document.getElementById("kiosk-view"); if(!el) return;
-  if(!_kioskR()||kkWho||kkTab==="routines"){ el.style.display="none"; el.innerHTML=""; return; }
+  if(!_kioskR()||kkWho||kkTab==="routines"||kkTab==="myday"){ el.style.display="none"; el.innerHTML=""; return; }   // KCUNIFORM: a kid's page is the real Kids' Corner in #content, never a copy drawn here
   const panel=document.getElementById("skylight-panel"); if(panel) panel.style.display="none";
   el.style.display="block";
   if(kid==="all"||!kid){
-    el.innerHTML='<div style="padding:28px 16px;text-align:center;font-size:18px;font-weight:800;color:var(--muted)">\uD83D\uDC46 Tap your name above to see '+(kkTab==="myday"?"your day":kkTab==="points"?"your points":kkTab==="grabs"?"what\u2019s up for grabs":"your store")+'</div>';
+    el.innerHTML='<div style="padding:28px 16px;text-align:center;font-size:18px;font-weight:800;color:var(--muted)">\uD83D\uDC46 Tap your name above to see '+(kkTab==="points"?"your points":kkTab==="grabs"?"what\u2019s up for grabs":"your store")+'</div>';
     return;
   }
   try{
-    if(kkTab==="myday"){
-      // 📆 My Day (her ask 2026-09-05): the Kids' Corner page for the picked kid, on the shared
-      // tablet — their stars card, today's school cards with the real check-offs, and the
-      // day's sheet; Month behind the toggle. Same functions, a kid is looking (no Mom buttons).
-      kcKid=kid; try{ day=_todayDay; }catch(e){}
-      el.innerHTML='<div class="'+(kcLittle(kid)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcCalToggleHTML(kid)
-        +kcModeBodyHTML(kid)+'</div>';   // KC_LISTS: Today | My Lists | Month, the same three pages as Kids' Corner
-    } else {
-      el.innerHTML=(kkTab==="points")?_bankCardHTML(kid,false):(kkTab==="grabs")?_grabsHTML(kid,false):_storeCardHTML(kid,false);
-    }
+    el.innerHTML=(kkTab==="points")?_bankCardHTML(kid,false):(kkTab==="grabs")?_grabsHTML(kid,false):_storeCardHTML(kid,false);
   }catch(e){ el.innerHTML='<div style="padding:20px;color:var(--muted)">Couldn\'t load — try again</div>'; }
 }
+// KCUNIFORM_START — the General tablet opens the REAL Kids' Corner (her ask 2026-11-30: "The full app kids' corner is correct, but the
+// kids' corner for the different versions, like general tablet and kids' corner tablet, do not work the same, and they need to be
+// uniform … things in the updates didn't get left off"; her "Fix all" 2026-11-30). A name used to draw a shorter copy of the page
+// here (My Day: Today | My Lists | Month only), so what Kids' Corner gained since never reached the tablet — 📚 Study · 🎮 Games,
+// 🏆 Trophies, 🎁 My wish list, ✨ Our plans, 🧳 Our trip, the notebook look — and a card's drill / sprint / match / study link asked
+// for the Mastery tab, which the tablet refuses: the tap did nothing. Now a name sets tab "kids" and picks that kid (kcPick), so the
+// page IS renderKidsCorner — one home, the same code as the tab and the ?kiosk=corner link — drawn in #content under the tablet's own
+// name row (body.kk-kc). All, Mom, Dad and the idle return leave through showTab("schedule"), which closes a kid's Study / Games /
+// wish list the way a tab tap does (a sitting is kept). showTab still refuses every other page here. Display + navigation only:
+// nothing is written, and kcPick's own ha_kc_kid stays on the device.
 function kkSel(k){
   kkTouch();
   if(k==="mom"||k==="dad"){ kkWho=k; }
-  else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their day
+  else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their Kids' Corner
+  if(_kioskR()){
+    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top
+    if(tab!=="schedule"){ showTab("schedule"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints
+  }
   renderAll(); window.scrollTo({top:0});
 }
+// KCUNIFORM_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
@@ -6399,7 +6407,7 @@ function renderKioskKids(){
     return;
   }
   el.innerHTML=["all",...ROSTER].map(function(k){
-    const on=(!kkWho&&k===kid), col=(k==="all")?"var(--header)":(SL_KCOL[k]||"#666");
+    const on=(!kkWho&&k===((tab==="kids"&&kcKid)?kcKid:kid)), col=(k==="all")?"var(--header)":(SL_KCOL[k]||"#666");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)
     return '<button class="kk-btn'+(on?" active":"")+'" onclick="kkSel(\''+k+'\')" style="'+
       (on?"background:"+col+";border-color:"+col+";color:#fff":"color:"+col)+'">'+
       (k==="all"?"All":(SL_KLBL[k]||cap(k)))+'</button>';
@@ -6474,7 +6482,7 @@ function kkArm(){
   document.addEventListener("click",kkTouch,true);
   setInterval(function(){
     if(!_kioskR()||(kid==="all"&&!kkWho)) return;
-    if(Date.now()-_kkLastTouch>=KK_IDLE_MS){ kid="all"; kkWho=null; kkTab="routines"; renderAll(); }
+    if(Date.now()-_kkLastTouch>=KK_IDLE_MS){ kid="all"; kkWho=null; kkTab="routines"; if(tab!=="schedule") showTab("schedule"); else renderAll(); }   // KCUNIFORM: off a kid's Kids' Corner the way a tab tap leaves it
   },15000);
 }
 
@@ -47629,8 +47637,7 @@ function kcCalToggleHTML(k){
   const col=KID_COLOR[k]||"#2B7A78", m=kcCalGet(k);
   const b=(v,lbl)=>'<button onclick="kcCalSet(\''+v+'\',\''+k+'\')" style="flex:1;padding:8px 6px;border-radius:20px;border:2px solid '+col+';background:'+(m===v?col:'#fff')+';color:'+(m===v?'#fff':col)+';font-size:'+(kcLittle(k)?'15px':'13px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+lbl+'</button>';
   const row='<div style="display:flex;gap:8px;flex:1 1 300px;min-width:0">'+b('today','\u{1F4C6} Today')+b('lists','\u2705 My Lists')+b('month','\u{1F5D3} Month')+'</div>';
-  if(typeof tab==="undefined"||tab!=="kids") return '<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:420px;margin:0 auto">'+row+'</div>';   // the General tablet's My Day: the three pages only
-  return '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;max-width:640px;margin:0 auto">'+row+kcPlayToggleHTML(k,"corner")+'</div>';   // 📚🎮 KC_PLAY: Drills · Games beside them (own line on a phone)
+  return '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;max-width:640px;margin:0 auto">'+row+kcPlayToggleHTML(k,"corner")+'</div>';   // 📚🎮 KC_PLAY: Drills · Games beside them (own line on a phone) · KCUNIFORM: the one toggle — the General tablet's shorter one is gone
 }
 // ✅ My Lists = a slim strip (stars + "N of M lists done"), then every list for today, big (.kc-big), then one way back
 // to the school cards. The list rows read the global `day`, so it is set to today first — exactly what kcOpenList does.
