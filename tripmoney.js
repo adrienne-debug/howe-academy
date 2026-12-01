@@ -3,11 +3,14 @@
 // window.renderTripMoney(el, ctx) when the 💰 Money tab is opened. This file never touches index.html, the calendar or the roster.
 //   ctx = {tid, trip, days:{start, end, home, n}, people:[{id, name, kind:"mom"|"dad"|"kid", band?}], role:"mom"|"dad"|"kid", me, redraw()}
 // Data (design §3.14 — the ONLY places this file writes; put() refuses anything else):
-//   trips/money/<tid>/cats/<cid>  {name, emoji, plan, set?:true, food?:true, order}
+//   trips/money/<tid>/cats/<cid>  {name, emoji, plan, set?:true, food?:true, gas?:true, order}
 //                                 set  = money already paid or booked (stay, tickets) — kept out of "left to spend today"
 //                                 food = counts in "Food by place" (pre-set on the meal / snack / grocery starters)
-//   trips/spend/<tid>/<id>        {amt, cat, day:ISO, by, where?, kid?, note?}
+//                                 gas  = the kind the Drive page's gas plan goes in (TPM_GAS; pre-set on the Gas starter)
+//   trips/spend/<tid>/<id>        {amt, cat, day:ISO, by, where?, kid?, note?, grp?}
 //                                 "before we go" is worked out from day < days.start — never stored
+//                                 grp  = the parts of one receipt split across kinds share it (TPM_SPLIT); each part is its own
+//                                 entry, counted once, changed or deleted on its own
 //   trips/money/<tid>/kidsOn      true = kids' spending money is on for this trip (TPM_KIDS, slice 9; missing/false = off)
 //   trips/money/<tid>/kidsCat     the kind kids' buys count in (missing = the Souvenirs kind)
 //   trips/env/<tid>/<kid>         {amt, card?:true, paid?:{<spend id>:amt}}   paid = a copy of each of that kid's buys, so a
@@ -30,7 +33,7 @@ const TPM_STARTERS=[
   ["stay","🏨","Stay",{set:true}],
   ["tickets","🎟","Tickets",{set:true}],
   ["passes","⚡","Passes & extras",{}],
-  ["gas","⛽","Gas",{}],
+  ["gas","⛽","Gas",{gas:true}],
   ["parking","🅿️","Tolls & parking",{}],
   ["groceries","🛒","Groceries",{food:true}],
   ["quick","🍔","Quick meals",{food:true}],
@@ -43,7 +46,9 @@ const TPM_PATH=/^trips\/(money|spend|env|wants)\/[^\/.#$\[\]]+(\/[^\/.#$\[\]]+)*
 const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 let S={el:null,tid:null,ctx:null,mode:null,money:{},spend:{},env:{},wants:{},gotM:false,gotS:false,gotE:false,gotW:false,refs:[],krefs:[],kStarted:false,
-  sheet:null,amt:"",lastId:null,form:null,planEdit:false,all:false,dirty:false,rc:null,kb:null,kOpen:null,kEdit:null,kd:{},gd:{}};
+  sheet:null,amt:"",lastId:null,lastGrp:null,sp:null,form:null,planEdit:false,all:false,dirty:false,rc:null,kb:null,kOpen:null,kEdit:null,kd:{},gd:{}};
+// TPM_SPLIT: sp = the ✂️ Split sheet {total, parts:[{amt, cat}], amt (the half-typed part), fromRc}; lastGrp = the ids of the
+// parts just saved (the after-sheet's where / note / Undo then go to every part), null after a one-kind save.
 // TPM_KIDS: mode "grown" (Mom / Dad) or "kid:<id>"; env / wants are keyed by kid id (a kid's device only ever holds its own);
 // krefs = the kids'-money listeners, started only while kidsOn; kb = the Bought sheet {kid, wid?, amt, t}; kOpen / kEdit = the
 // kid's tapped / changing want; kd = the kid's half-typed new want; gd[kid] = a grown-up's half-typed new want for that kid.
@@ -149,7 +154,7 @@ function stop(){
   S.refs.forEach(p=>{try{p[0].off("value",p[1]);}catch(e){}});
   dropKids();
   S.refs=[];S.el=null;S.tid=null;S.mode=null;S.money={};S.spend={};S.gotM=S.gotS=false;S.sheet=null;S.form=null;S.lastId=null;S.amt="";S.planEdit=false;S.all=false;S.dirty=false;
-  S.kb=null;S.kOpen=null;S.kEdit=null;S.kd={};S.gd={};
+  S.kb=null;S.kOpen=null;S.kEdit=null;S.kd={};S.gd={};S.sp=null;S.lastGrp=null;
 }
 function start(tid){
   if(kidMode())return startKid(tid);
@@ -300,7 +305,7 @@ function page(){
     h+='<div class="tpm-card"><div class="tpm-h">Spending <small>(tap to change)</small></div>';
     show.forEach(e=>{const who=personName(e.by),kid=e.kid?personName(e.kid):"";
       h+='<button class="tpm-ent" onclick="tpmEdit('+js(e.id)+')"><span><b>'+money(e.amt)+'</b> '+esc(catName(C,e.cat))+
-        '<small>'+esc(dateLabel(e.day))+(isPre(e,D)?" · before we go":"")+(e.where?" · "+esc(e.where):"")+(kid?" · for "+esc(kid):"")+(who?" · "+esc(who):"")+(e.note?" · "+esc(e.note):"")+'</small></span><span class="tpm-chev">›</span></button>';});
+        '<small>'+esc(dateLabel(e.day))+(isPre(e,D)?" · before we go":"")+(e.where?" · "+esc(e.where):"")+(kid?" · for "+esc(kid):"")+(who?" · "+esc(who):"")+(e.note?" · "+esc(e.note):"")+(e.grp?" · ✂️ part of a split":"")+'</small></span><span class="tpm-chev">›</span></button>';});
     if(R.length>8)h+='<button class="tpm-link" onclick="tpmAll()">'+(S.all?"Show fewer":"Show all "+R.length)+'</button>';
     h+='</div>';
   }
@@ -330,16 +335,22 @@ function sheet(){
       '<div class="tpm-row tpm-amtrow"><div class="tpm-amtwrap"><span>$</span><input id="tpm-amt" class="tpm-amtin" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(S.amt)+'" oninput="tpmAmt(this.value)"></div>'+
       '<label class="tpm-rcbtn'+(S.rc&&S.rc.busy?" busy":"")+'">'+(S.rc&&S.rc.busy?"Reading…":"📸 Receipt")+'<input type="file" accept="image/*,application/pdf" multiple onchange="tpmRcpt(this)"'+(S.rc&&S.rc.busy?" disabled":"")+'></label></div>'+
       rcLine()+
-      '<div class="tpm-h small">Then tap what it was for</div>';
+      '<div class="tpm-row"><div class="tpm-h small">Then tap what it was for</div>'+(C.length>1?'<button class="tpm-link'+(S.rc&&S.rc.parts?" guess":"")+'" onclick="tpmSplit()">✂️ Split</button>':'')+'</div>';
     if(!C.length)h+='<p class="tpm-p">There are no kinds yet.</p><button class="tpm-btn wide" onclick="tpmStarter()">Start with the usual kinds</button>';
     else{const g=S.rc&&S.rc.cat;h+='<div class="tpm-chips">';C.forEach(c=>{h+='<button class="tpm-chip'+(g===c.id?" guess":"")+'" onclick="tpmPick('+js(c.id)+')">'+esc((c.emoji?c.emoji+" ":"")+(c.name||"Kind"))+'</button>';});h+='</div>';}
+  }else if(S.sheet==="split"&&S.sp){
+    h+=splitSheet(C);
   }else if(S.sheet==="after"){
-    const e=(S.spend||{})[S.lastId];
+    const ids=lastIds(),e=ids.length?S.spend[ids[0]]:null;
     if(!e){S.sheet=null;return "";}
-    h+='<div class="tpm-row"><div class="tpm-h">✓ Saved '+money(e.amt)+' · '+esc(catName(C,e.cat))+'</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>';
+    const others=E.filter(x=>ids.indexOf(x.id)<0);
+    if(ids.length>1){const P=ids.map(id=>S.spend[id]);   // TPM_SPLIT: one receipt saved as parts
+      h+='<div class="tpm-row"><div class="tpm-h">✓ Saved '+money(P.reduce((s,x)=>s+(+x.amt||0),0))+' in '+P.length+' parts</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>'+
+        '<div class="tpm-p small">'+P.map(x=>money(x.amt)+' '+esc(catName(C,x.cat))).join(" · ")+'</div>';}
+    else h+='<div class="tpm-row"><div class="tpm-h">✓ Saved '+money(e.amt)+' · '+esc(catName(C,e.cat))+'</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>';
     h+='<div class="tpm-h small">Where? <small>(if you like)</small></div><div class="tpm-chips wrap">';
-    places(E.filter(x=>x.id!==S.lastId)).forEach(w=>{const on=placeKey(w)===placeKey(e.where);h+='<button class="tpm-chip sm'+(on?" on":"")+'" onclick="tpmWhere('+js(w)+')">'+esc(w)+'</button>';});
-    h+='</div><div class="tpm-row tpm-newcat"><input id="tpm-where" placeholder="A new place" value="'+esc(e.where&&!places(E.filter(x=>x.id!==S.lastId)).some(w=>placeKey(w)===placeKey(e.where))?e.where:"")+'"><button class="tpm-btn" onclick="tpmWhereNew()">Add</button></div>'+
+    places(others).forEach(w=>{const on=placeKey(w)===placeKey(e.where);h+='<button class="tpm-chip sm'+(on?" on":"")+'" onclick="tpmWhere('+js(w)+')">'+esc(w)+'</button>';});
+    h+='</div><div class="tpm-row tpm-newcat"><input id="tpm-where" placeholder="A new place" value="'+esc(e.where&&!places(others).some(w=>placeKey(w)===placeKey(e.where))?e.where:"")+'"><button class="tpm-btn" onclick="tpmWhereNew()">Add</button></div>'+
       '<input id="tpm-note" class="tpm-in" placeholder="A note (if you like)" value="'+esc(e.note||"")+'" onchange="tpmNote(this.value)">'+
       '<div class="tpm-row tpm-foot"><button class="tpm-btn ghost" onclick="tpmUndo()">↩ Undo</button><button class="tpm-btn ghost" onclick="tpmAdd()">＋ Another</button><button class="tpm-btn" onclick="tpmDone()">Done</button></div>';
   }else if(S.sheet==="kbuy"&&S.kb){
@@ -371,7 +382,7 @@ function focus(id){try{const f=byEl(id);if(f&&f.focus)setTimeout(()=>{try{f.focu
 // ── handlers ─────────────────────────────────────────────────────────────────
 function base(){return "trips/spend/"+S.tid+"/";}
 function cbase(){return "trips/money/"+S.tid+"/cats/";}
-function tpmAdd(){if(!S.tid)return;S.sheet="add";S.amt="";S.lastId=null;S.form=null;S.rc=null;S.rcN=(S.rcN||0)+1;draw();focus("tpm-amt");}
+function tpmAdd(){if(!S.tid)return;S.sheet="add";S.amt="";S.lastId=null;S.lastGrp=null;S.sp=null;S.form=null;S.rc=null;S.rcN=(S.rcN||0)+1;draw();focus("tpm-amt");}
 function tpmAmt(v){S.amt=String(v==null?"":v);}
 // The second tap: saves exactly one record. day = today, by = who is using the page.
 function tpmPick(cid){
@@ -384,27 +395,30 @@ function tpmPick(cid){
   const rec={amt:v,cat:cid,day:(rc&&rc.day)||today(),by:me};
   if(rc&&rc.where)rec.where=rc.where;
   put({[base()+id]:rec});
-  S.lastId=id;S.amt="";S.rc=null;S.sheet="after";draw();
+  S.lastId=id;S.lastGrp=null;S.amt="";S.rc=null;S.sheet="after";draw();
   return id;
 }
+// The after-sheet's where / note / Undo go to what was just saved: one entry, or every part of a split (TPM_SPLIT) in ONE update.
+function lastIds(){return (S.lastGrp||(S.lastId?[S.lastId]:[])).filter(id=>(S.spend||{})[id]);}
+function toAll(k,v){const up={};lastIds().forEach(id=>{up[base()+id+(k?"/"+k:"")]=v;});return up;}
 function tpmWhere(w){
-  if(!S.lastId||!(S.spend||{})[S.lastId])return;
+  const ids=lastIds();if(!ids.length)return;
   w=String(w==null?"":w).trim().slice(0,60);
-  const cur=String(S.spend[S.lastId].where||"");
-  put({[base()+S.lastId+"/where"]:w&&placeKey(w)!==placeKey(cur)?w:null});   // tapping the chosen place again clears it
+  const cur=String(S.spend[ids[0]].where||"");
+  put(toAll("where",w&&placeKey(w)!==placeKey(cur)?w:null));   // tapping the chosen place again clears it
   draw();
 }
 function tpmWhereNew(){const w=String(fieldVal("tpm-where","")).trim();if(!w){focus("tpm-where");return;}
-  if(!S.lastId||!(S.spend||{})[S.lastId])return;put({[base()+S.lastId+"/where"]:w.slice(0,60)});draw();}
+  if(!lastIds().length)return;put(toAll("where",w.slice(0,60)));draw();}
 function tpmNote(v){
-  if(!S.lastId||!(S.spend||{})[S.lastId])return;
+  const ids=lastIds();if(!ids.length)return;
   v=String(v==null?"":v).trim().slice(0,200);
-  if(v===String(S.spend[S.lastId].note||""))return;
-  put({[base()+S.lastId+"/note"]:v||null});
+  if(v===String(S.spend[ids[0]].note||""))return;
+  put(toAll("note",v||null));
 }
 function tpmDone(){const n=byEl("tpm-note");if(n&&typeof n.value==="string")tpmNote(n.value);tpmClose();}
-function tpmUndo(){if(S.lastId&&(S.spend||{})[S.lastId])put({[base()+S.lastId]:null});S.lastId=null;tpmClose();}
-function tpmClose(){S.sheet=null;S.form=null;S.kb=null;S.amt="";S.rc=null;S.rcN=(S.rcN||0)+1;draw();}
+function tpmUndo(){if(lastIds().length)put(toAll("",null));S.lastId=null;S.lastGrp=null;tpmClose();}   // a split: every part goes
+function tpmClose(){S.sheet=null;S.form=null;S.kb=null;S.sp=null;S.amt="";S.rc=null;S.rcN=(S.rcN||0)+1;draw();}
 function tpmEdit(id){const e=(S.spend||{})[id];if(!e)return;S.form=Object.assign({id},JSON.parse(JSON.stringify(e)));S.sheet="edit";draw();}
 function tpmF(k,v,redraw){if(!S.form)return;S.form[k]=v;if(redraw)draw();}
 function tpmEditSave(){
@@ -432,7 +446,7 @@ function tpmAll(){S.all=!S.all;draw();}
 function tpmPlan(){S.planEdit=!S.planEdit;draw();}
 function tpmStarter(){
   if(!S.tid||cats().length)return false;
-  const up={};TPM_STARTERS.forEach((s,i)=>{const r={name:s[2],emoji:s[1],plan:0,order:i};if(s[3].set)r.set=true;if(s[3].food)r.food=true;up[cbase()+s[0]]=r;});
+  const up={};TPM_STARTERS.forEach((s,i)=>{const r={name:s[2],emoji:s[1],plan:0,order:i};if(s[3].set)r.set=true;if(s[3].food)r.food=true;if(s[3].gas)r.gas=true;up[cbase()+s[0]]=r;});
   put(up);if(!S.sheet)S.planEdit=true;draw();return true;   // from the ＋ $ sheet: the chips appear and the sheet stays open
 }
 function tpmCat(cid,k,v){
@@ -456,6 +470,101 @@ function tpmCatDel(cid){
   put({[cbase()+cid]:null});draw();return true;
 }
 function tpmStop(){stop();}
+
+// TPM_SPLIT_START — ✂️ Split one receipt across kinds (her yes 2026-12-01 to the trip planner's small extras: one store run that
+// is part groceries, part gas). From the ＋ $ sheet: the whole amount is typed (or read from the 📸 receipt), ✂️ Split, then each
+// part = an amount + a kind tap; "Left to place" counts down as she goes, and a kind tap with the amount left empty gives that
+// kind the rest. Save needs two parts or more that add up to the whole, to the cent. It writes ONE update: one
+// trips/spend/<tid>/<id> entry per part, each with the same grp, day, by and where (the receipt's day / store when one was read);
+// the after-sheet's where / note go to every part, and ↩ Undo right after removes them all. Later each part is its own entry
+// (tap to change or delete it alone), so every total, "left today", food by place and by day count each part once. Parts the
+// 📸 reader lists are only a start: nothing is saved until she taps Save.
+function spLeft(){const sp=S.sp;return sp?r2(sp.total-sp.parts.reduce((s,p)=>s+(+p.amt||0),0)):0;}
+function splitSheet(C){
+  const sp=S.sp,left=spLeft(),ready=left===0&&sp.parts.length>1;
+  let h='<div class="tpm-row"><div class="tpm-h">✂️ Split '+money(sp.total)+'</div><button class="tpm-x" onclick="tpmClose()" aria-label="Close">✕</button></div>';
+  h+='<div class="tpm-left'+(left<0?" over":"")+'">'+(left>0?'Left to place: <b>'+money(left)+'</b>':left<0?'The parts are '+money(-left)+' more than the whole — take one off':'✓ All '+money(sp.total)+' placed')+'</div>';
+  if(sp.fromRc&&sp.parts.length)h+='<div class="tpm-rcmsg">From the receipt — change anything, then Save.</div>';
+  sp.parts.forEach((p,i)=>{h+='<div class="tpm-line"><span><b>'+money(p.amt)+'</b> '+esc(catName(C,p.cat))+'</span><button class="tpm-x" onclick="tpmSpDel('+i+')" aria-label="Take this part off">🗑</button></div>';});
+  if(left>0){
+    h+='<div class="tpm-amtwrap"><span>$</span><input id="tpm-sp-amt" class="tpm-amtin" type="text" inputmode="decimal" autocomplete="off" placeholder="'+esc(money(left).slice(1))+'" value="'+esc(sp.amt)+'" oninput="tpmSpAmt(this.value)"></div>'+
+      '<div class="tpm-h small">Type a part, then tap its kind <small>(leave it empty to give that kind the rest)</small></div><div class="tpm-chips">';
+    C.forEach(c=>{h+='<button class="tpm-chip" onclick="tpmSpPick('+js(c.id)+')">'+esc((c.emoji?c.emoji+" ":"")+(c.name||"Kind"))+'</button>';});
+    h+='</div>';
+  }
+  return h+'<div class="tpm-row tpm-foot"><button class="tpm-btn ghost" onclick="tpmSpBack()">↩ Back</button><button class="tpm-btn'+(ready?"":" ghost")+'" onclick="tpmSpSave()">Save '+(sp.parts.length>1?sp.parts.length+" parts":"")+'</button></div>';
+}
+function tpmSplit(){
+  if(S.sheet!=="add"||!S.tid||(S.rc&&S.rc.busy))return false;
+  const C=cats(),v=num(fieldVal("tpm-amt",S.amt));
+  if(C.length<2)return false;
+  if(!(v>0)){toast("Type the whole amount first");focus("tpm-amt");return false;}
+  const rp=((S.rc&&S.rc.parts)||[]).filter(p=>p&&p.amt>0&&C.some(c=>c.id===p.cat)).map(p=>({amt:r2(p.amt),cat:p.cat}));
+  S.amt=String(v);S.sp={total:v,parts:rp,amt:"",fromRc:rp.length>0};S.sheet="split";draw();focus("tpm-sp-amt");return true;
+}
+function tpmSpAmt(v){if(S.sp)S.sp.amt=String(v==null?"":v);}
+function tpmSpPick(cid){
+  if(S.sheet!=="split"||!S.sp||!cats().some(c=>c.id===cid))return false;
+  const left=spLeft();
+  if(!(left>0)){toast(left<0?"The parts are more than the whole":"It's all placed — tap Save");return false;}
+  const typed=num(fieldVal("tpm-sp-amt",S.sp.amt)),v=typed>0?typed:left;   // nothing typed = the rest, in one tap
+  if(v>left){toast("That's more than is left ("+money(left)+")");focus("tpm-sp-amt");return false;}
+  const p=S.sp.parts.find(x=>x.cat===cid);if(p)p.amt=r2(p.amt+v);else S.sp.parts.push({amt:v,cat:cid});   // one part per kind
+  S.sp.amt="";draw();if(spLeft()>0)focus("tpm-sp-amt");return true;
+}
+function tpmSpDel(i){if(!S.sp||!S.sp.parts[i])return false;S.sp.parts.splice(i,1);draw();return true;}
+function tpmSpBack(){if(S.sheet!=="split")return;S.sp=null;S.sheet="add";draw();}   // the whole amount and any receipt read stay
+function tpmSpSave(){
+  if(S.sheet!=="split"||!S.sp||!S.tid)return false;
+  const C=cats(),P=S.sp.parts;
+  if(P.length<2||!P.every(p=>p.amt>0&&C.some(c=>c.id===p.cat))){toast("A split needs two parts or more");return false;}
+  const left=spLeft();if(left!==0){toast(left>0?"Place the last "+money(left)+" first":"The parts are more than the whole");return false;}
+  const g=uid(),me=(S.ctx&&(S.ctx.me||S.ctx.role))||"",rc=S.rc&&!S.rc.busy?S.rc:null,day=(rc&&rc.day)||today(),up={},ids=[];
+  P.forEach((p,i)=>{const id=g+"-"+(i+1),r={amt:p.amt,cat:p.cat,day,by:me,grp:g};if(rc&&rc.where)r.where=rc.where;up[base()+id]=r;ids.push(id);});
+  put(up);
+  S.lastId=ids[0];S.lastGrp=ids;S.amt="";S.rc=null;S.sp=null;S.sheet="after";draw();
+  return ids;
+}
+// TPM_SPLIT_END
+
+// TPM_GAS_START — ⛽ the Drive page sets the gas plan (her yes 2026-12-01). window.tripMoneyGas(tid, amount, cb, role?):
+// grown-ups only (a 4th argument role / ctx of "kid", or a kid's page open here, is refused); amount = whole dollars, 0 to
+// 100,000 (a number or "$123"-style text; anything else refused). It reads trips/money/<tid>/cats ONCE (no listener — the
+// Money page need never have been opened), finds this trip's gas kind: the one flagged gas:true; else one named "Gas" (any
+// capitals), which it then flags; else it adds a "⛽ Gas" kind with gas:true at the end. Then ONE update under
+// trips/money/<tid>/cats/… sets that kind's plan; cb(true) when written, cb(false) otherwise (dry-run, no db, refused, read failed).
+const TPM_ID=/^[^\/.#$\[\]]+$/;
+function gasAmt(a){
+  let v=NaN;
+  if(typeof a==="number")v=a;else if(typeof a==="string"&&/^\s*\$?\s*\d[\d,]*(\.\d+)?\s*$/.test(a))v=+a.replace(/[$,\s]/g,"");
+  return isFinite(v)&&v>=0&&v<=100000?Math.round(v):null;
+}
+function gasUp(tid,cats,plan){
+  const c=cats||{},ids=Object.keys(c).filter(k=>c[k]&&typeof c[k]==="object").sort((x,y)=>(+c[x].order||0)-(+c[y].order||0)||(x<y?-1:1));
+  const cb="trips/money/"+tid+"/cats/";
+  let id=ids.find(k=>c[k].gas===true);
+  if(id)return {[cb+id+"/plan"]:plan};
+  id=ids.find(k=>String(c[k].name||"").trim().toLowerCase()==="gas");
+  if(id)return {[cb+id+"/plan"]:plan,[cb+id+"/gas"]:true};
+  const order=ids.reduce((m,k)=>Math.max(m,+c[k].order||0),-1)+1;
+  id=c.gas===undefined||c.gas===null?"gas":"c"+uid().slice(1);
+  return {[cb+id]:{name:"Gas",emoji:"⛽",plan,order,gas:true}};
+}
+function tripMoneyGas(tid,amount,cb,role){
+  const done=v=>{try{if(typeof cb==="function")cb(v);}catch(e){}return v;};
+  const r=role&&typeof role==="object"?role.role:role;
+  if((r!=null&&r!=="mom"&&r!=="dad")||kidMode())return Promise.resolve(done(false));
+  const plan=gasAmt(amount);
+  if(typeof tid!=="string"||!TPM_ID.test(tid)||plan==null)return Promise.resolve(done(false));
+  if(typeof db==="undefined"||!db||dry())return Promise.resolve(done(false));
+  let q;try{q=db.ref("trips/money/"+tid+"/cats").once("value");}catch(e){return Promise.resolve(done(false));}
+  return Promise.resolve(q).then(snap=>{
+    if(kidMode())return done(false);
+    const cats=(snap&&typeof snap.val==="function"&&snap.val())||{};
+    try{return done(put(gasUp(tid,cats,plan)));}catch(e){return done(false);}
+  },()=>done(false));
+}
+// TPM_GAS_END
 
 // TPM_KIDS_UI_START — 🧒 Kids' spending money: what Mom / Dad see at the bottom of the Money page, the Bought sheet, the kid's
 // own "My money" page, and the taps (TRIP slice 9; see TPM_KIDS above for the rules and the data).
@@ -650,8 +759,9 @@ const RC_MAXF=4, RC_PDF_MAX=4*1024*1024, RC_MODEL="claude-sonnet-5-5";
 function rcKey(){try{if(typeof kitCapKey==="function")return kitCapKey()||"";}catch(e){}return "";}
 function rcPrompt(C){
   return 'Read this receipt (photos of ONE paper receipt from top to bottom, a screenshot, or a PDF). Reply with ONLY strict JSON, no prose:\n'+
-    '{"store":"the store or place name, a few words, or null","date":"YYYY-MM-DD as printed, or null","total":number or null,"kind":"one id from the list below, or null"}\n'+
+    '{"store":"the store or place name, a few words, or null","date":"YYYY-MM-DD as printed, or null","total":number or null,"kind":"one id from the list below, or null","parts":[{"kind":"id","amt":number}] or null}\n'+
     'total = the final amount paid: after discounts, with tax, and with the tip when a tip is written in. Never invent a number; null when no total shows.\n'+
+    'parts = only when the lines on the receipt clearly fit two or more different kinds (like groceries and gas): the money for each kind, each with its share of tax, adding up to the total. Otherwise null.\n'+
     'kind = the one that fits best for what was bought there. Kinds (id: name): '+C.map(c=>c.id+": "+(c.name||"")).join("; ");
 }
 function dataParts(url){const m=/^data:([^;,]+);base64,(.*)$/.exec(String(url||""));return m?{type:m[1],b64:m[2]}:null;}
@@ -679,6 +789,12 @@ function rcParse(txt,C,t){
   if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&!isNaN(Date.parse(day+"T12:00:00Z"))&&day<=t&&dayDiff(day,t)<=366)out.day=day;
   const w=String(d.store==null?"":d.store).trim();if(w&&w.toLowerCase()!=="null")out.where=w.slice(0,60);
   const k=String(d.kind==null?"":d.kind);if(C.some(c=>c.id===k))out.cat=k;
+  if(Array.isArray(d.parts)){   // TPM_SPLIT: lines that fit different kinds → starting parts (one per kind); only offered, never saved
+    const m={},ord=[];
+    d.parts.forEach(p=>{if(!p||typeof p!=="object")return;const pk=String(p.kind==null?"":p.kind),a=typeof p.amt==="number"?p.amt:(p.amt==null?null:num(p.amt));
+      if(!C.some(c=>c.id===pk)||!(a>0))return;if(!(pk in m)){m[pk]=0;ord.push(pk);}m[pk]+=a;});
+    if(ord.length>1){out.parts=ord.map(x=>({amt:r2(m[x]),cat:x}));if(out.amt==null)out.amt=r2(ord.reduce((s,x)=>s+m[x],0));}
+  }
   return out;
 }
 function rcLine(){
@@ -686,7 +802,8 @@ function rcLine(){
   if(r.busy)return '<div class="tpm-rcmsg">📸 Reading the receipt…</div>';
   if(r.msg)return '<div class="tpm-rcmsg">'+esc(r.msg)+'</div>';
   const bits=[];if(r.amt!=null)bits.push(money(r.amt));if(r.day&&r.day!==today())bits.push(dateLabel(r.day));if(r.where)bits.push(r.where);
-  return '<div class="tpm-rcmsg">✓ Read'+(bits.length?": "+esc(bits.join(" · ")):"")+(r.cat?" — the lit-up kind is a guess; tap the right one to save":" — tap the kind to save")+'</div>';
+  return '<div class="tpm-rcmsg">✓ Read'+(bits.length?": "+esc(bits.join(" · ")):"")+(r.cat?" — the lit-up kind is a guess; tap the right one to save":" — tap the kind to save")+
+    (r.parts?'. It looks like '+r.parts.length+' kinds — ✂️ Split starts with them':'')+'</div>';
 }
 function shrinkTo(file,max,q){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);
   img.onload=()=>{try{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",q));}catch(e){rej(e);}};
@@ -797,13 +914,17 @@ const TPM_CSS=`
 .tpm-want .tpm-flags .tpm-btn{margin-left:0}
 .tpm-me .tpm-big{font-size:34px}
 .tpm-if{background:#f0fdfa;border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:17px;font-weight:600}
+.tpm-link.guess{border:2px solid #0f766e;border-radius:10px;padding:6px 10px;background:#ecfdf5}
+.tpm-left{background:#ecfeff;border:1px solid #a5f3fc;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:17px}
+.tpm-left.over{background:#f5f3ff;border-color:#ddd6fe;color:#5b21b6}
 `;
 function style(){try{if(typeof document==="undefined"||!document.head)return;if(document.querySelector&&document.querySelector("#tpm-css"))return;
   const s=document.createElement("style");s.id="tpm-css";s.textContent=TPM_CSS;document.head.appendChild(s);}catch(e){}}
 
 Object.assign(window,{tpmKidsOn,tpmKidsCat,tpmKAmt,tpmKCard,tpmKDraft,tpmKWAdd,tpmKW,tpmKWDel,tpmKFine,tpmKBuy,tpmKElse,tpmKBuySave,tpmKUndo,tpmMyDraft,tpmMyAdd,tpmMyOpen,tpmMyEdit,tpmMySave,tpmMyDel});
+Object.assign(window,{tpmSplit,tpmSpAmt,tpmSpPick,tpmSpDel,tpmSpBack,tpmSpSave,tripMoneyGas});
 Object.assign(window,{renderTripMoney,tpmRcpt,tpmAdd,tpmAmt,tpmPick,tpmWhere,tpmWhereNew,tpmNote,tpmDone,tpmUndo,tpmClose,tpmEdit,tpmF,tpmEditSave,tpmEditDel,tpmAll,tpmPlan,tpmStarter,tpmCat,tpmCatAdd,tpmCatDel,tpmStop});
 window._tpmTest={rcParse,rcContent,rcPrompt,RC_MODEL,okPath,put,sums,leftToday,byPlace,byDay,places,isPre,money,cats,entries,dayDiff,STARTERS:TPM_STARTERS,state:()=>S,
   setData:(m,s)=>{S.money=m||{};S.spend=s||{};S.gotM=S.gotS=true;},stop,draw,page,
-  kidSpent,paidSum,kidBal,sleepy,kidsCat,kidCtx,kidOk,kidPage};
+  kidSpent,paidSum,kidBal,sleepy,kidsCat,kidCtx,kidOk,kidPage,spLeft,gasAmt,gasUp};
 })();

@@ -11,6 +11,8 @@
  *   stretch) · each pacing hint at its edge · the idea bank (every band, no brands or places) · planning taps · kids' car ideas ·
  *   surprise bags never reach a kid · 🛒 with its ref · we are here (grown-ups only) · the kids' road (three reads, no times, only
  *   their own and everyone's things) · a kid's door · dry run · the Road-trip pages button · the printed car plan
+ *   Gas into the money plan (2026-12-01): the button only with an estimate · loads tripmoney.js then calls · already loaded · missing
+ *   function → Coming soon · failed load · cb(false) · new numbers → the button again · never for a kid · no write under trips/money
  *   run:  node test_tripdrive.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -19,7 +21,8 @@ function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fa
 
 function el(id) { return { id, innerHTML: "", value: "", style: {}, focus() {}, appendChild() {} }; }
 const nodes = {};
-const document = { getElementById(id) { return nodes[id] || (nodes[id] = el(id)); }, createElement(t) { return el(t); }, head: { appendChild() {} } };
+const scripts = [];   // script tags the page adds (the lazy tripmoney.js load)
+const document = { getElementById(id) { return nodes[id] || (nodes[id] = el(id)); }, createElement(t) { return el(t); }, head: { appendChild(s) { scripts.push(s); } } };
 const writes = [], listens = [], offs = [], opened = [];
 let dryRun = false;
 const db = { ref(p) { const P = p === undefined ? "" : p; return {
@@ -747,6 +750,109 @@ console.log("\n# “We're here” moves only by a grown-up; dry run writes nothi
   W.tpdHere("a"); W.tpdCar("start"); W.tpdCarKind("game"); W.tpdCarSave(); W.tpdBagNew(); W.tpdRowAdd("bag", "g1", "y"); W.tpdRowAdd("snack", "car", "z"); W.tpdBagDad("g1", true);
   ok("dry run: grown-ups' Drive B taps send nothing", writes.length === 0);
   dryRun = false;
+}
+
+console.log("\n# ⛽ gas into the money plan");
+{
+  const G1 = { miles: 590, mpg: 20, gas: 3.1 }, G2 = { miles: 600, mpg: 20, gas: 3 };   // $91 and $90 → $181 there and back
+  const gasLeg = (o) => leg(Object.assign({ last: 60 }, o));
+  const btn = () => (root.innerHTML.match(/→ Put \$(\d+) in the money plan/) || [])[1];
+  scripts.length = 0; delete ctx.tripMoneyGas; delete ctx.location;
+  open({ there: gasLeg(), home: gasLeg({ date: "2027-01-25" }) });
+  ok("no gas numbers → no estimate, no button", !/money plan/.test(root.innerHTML) && T.gasPlan() === null);
+  open({ there: gasLeg({ miles: 590, mpg: 20 }) });
+  ok("a leg missing its price → no button", !/money plan/.test(root.innerHTML));
+  open({ there: gasLeg(G1) });
+  ok("only the way there has numbers → “about $91 one way” and the button for $91", /⛽ about \$91 one way/.test(root.innerHTML) && btn() === "91");
+  W.tpdTab("home");
+  ok("…the same line and button on the other tab", /⛽ about \$91 one way/.test(root.innerHTML) && btn() === "91");
+  open({ home: gasLeg(Object.assign({ date: "2027-01-25" }, G2)) });
+  ok("only the way home has numbers → $90 one way", /about \$90 one way/.test(root.innerHTML) && btn() === "90");
+  open({ there: gasLeg(G1), home: gasLeg(Object.assign({ date: "2027-01-25" }, G2)) });
+  ok("both legs → “about $181 there and back” and the button for $181", /⛽ about \$181 there and back/.test(root.innerHTML) && btn() === "181");
+  ok("one button, not one per line", (root.innerHTML.match(/in the money plan/g) || []).length === 1);
+  open({ there: gasLeg(G1) }, { role: "dad", me: "dad" });
+  ok("Dad sees it too", btn() === "91");
+
+  // tripmoney.js not here yet → loaded, then called
+  open({ there: gasLeg(G1), home: gasLeg(Object.assign({ date: "2027-01-25" }, G2)) });
+  scripts.length = 0; let calls = [], cbs = [];
+  W.tpdGasMoney();
+  ok("a tap without tripMoneyGas → tripmoney.js is asked for once (no cache-buster off github.io)", scripts.length === 1 && scripts[0].src === "tripmoney.js");
+  ok("…the button waits while it loads", /disabled onclick="tpdGasMoney\(\)"/.test(root.innerHTML));
+  W.tpdGasMoney();
+  ok("…a second tap while loading asks for nothing more", scripts.length === 1);
+  ctx.tripMoneyGas = (tid, amt, cb) => { calls.push({ tid, amt }); cbs.push(cb); };
+  scripts[0].onload();
+  ok("loaded → tripMoneyGas(tid, 181, cb) — whole dollars", calls.length === 1 && calls[0].tid === "t1" && calls[0].amt === 181);
+  cbs[0](true);
+  ok("cb(true) → “✓ Gas plan is $181” and no button", /✓ Gas plan is \$181/.test(root.innerHTML) && !btn());
+  cbs[0](false);
+  ok("a second callback is ignored", /✓ Gas plan is \$181/.test(root.innerHTML));
+  ok("tripdrive.js wrote nothing (tripmoney.js does the write)", writes.length === 0);
+  // the numbers change → the button again with the new amount
+  W.tpdLegSet("gas", "3.5");
+  ok("new gas numbers → the button again with the new amount", btn() === "193" && !/Gas plan is/.test(root.innerHTML), btn());
+  W.tpdGasMoney();
+  ok("already loaded → called straight away, nothing loaded", calls.length === 2 && calls[1].amt === 193 && scripts.length === 1);
+  cbs[1](false);
+  ok("cb(false) → “Couldn’t do that just now — try again” and the button stays", /Couldn’t do that just now — try again/.test(root.innerHTML) && btn() === "193");
+  writes.length = 0;
+  ctx.tripMoneyGas = (tid, amt, cb) => { calls.push({ tid, amt }); cb(true); };
+  W.tpdGasMoney();
+  ok("…try again → it takes", /✓ Gas plan is \$193/.test(root.innerHTML) && !/Couldn’t do that/.test(root.innerHTML));
+  ctx.tripMoneyGas = () => { throw new Error("x"); };
+  W.tpdLegSet("gas", "3.6");
+  W.tpdGasMoney();
+  ok("tripMoneyGas throws → the same plain line", /Couldn’t do that just now — try again/.test(root.innerHTML));
+  writes.length = 0;
+
+  // the file loads but has no tripMoneyGas → Coming soon (and the file is never run twice)
+  delete ctx.tripMoneyGas; scripts.length = 0;
+  open({ there: gasLeg(G1) });
+  W.tpdGasMoney(); scripts[0].onload();
+  ok("loaded without tripMoneyGas → “Coming soon”, button kept", /Coming soon/.test(root.innerHTML) && btn() === "91");
+  W.tpdGasMoney();
+  ok("…a second tap says the same without loading the file again", scripts.length === 1 && /Coming soon/.test(root.innerHTML));
+
+  // the load fails → try again, and a later tap may load again
+  scripts.length = 0;
+  open({ there: gasLeg(G1) });
+  W.tpdGasMoney(); scripts[0].onerror();
+  ok("the load fails → “Couldn’t do that just now — try again”", /Couldn’t do that just now — try again/.test(root.innerHTML) && btn() === "91");
+  W.tpdGasMoney();
+  ok("…a tap after a failed load tries the file again", scripts.length === 2);
+  scripts.length = 0;
+
+  // github.io → cache-buster
+  ctx.location = { hostname: "someone.github.io" };
+  open({ there: gasLeg(G1) });
+  W.tpdGasMoney();
+  ok("on github.io the file is cache-busted (tripmoney.js?v=…)", scripts.length === 1 && /^tripmoney\.js\?v=\d+$/.test(scripts[0].src), scripts[0] && scripts[0].src);
+  delete ctx.location; scripts.length = 0;
+
+  // a late answer after leaving for another trip is dropped
+  let late = null; ctx.tripMoneyGas = (tid, amt, cb) => { late = cb; };
+  open({ there: gasLeg(G1) });
+  W.tpdGasMoney();
+  ctx.renderTripDrive(root, mkCtx({ tid: "t2" }));
+  late(true);
+  ok("an answer that comes after switching trips changes nothing", T.gas().gas === null && !/Gas plan is/.test(root.innerHTML));
+  delete ctx.tripMoneyGas;
+
+  // never for a kid; never a write under trips/money
+  T.reset(); listens.length = 0; root.innerHTML = "";
+  ctx.renderTripDrive(root, mkCtx({ role: "kid", me: "ava" }));
+  const K = listens.find(l => l.path === "trips/drive/t1");
+  if (K) K.fn({ val: () => ({ there: gasLeg(G1), home: gasLeg(Object.assign({ date: "2027-01-25" }, G2)) }) });
+  ok("a kid's road never shows the gas or the button", K && !/money plan|⛽|\$181/.test(root.innerHTML));
+  scripts.length = 0; W.tpdGasMoney();
+  ok("…and a tap from a kid's page does nothing", scripts.length === 0 && writes.length === 0);
+  open({ there: gasLeg(G1) }, { role: "kid", me: "ava" });
+  ok("the kid ctx on the grown-ups' element → no button", !/money plan/.test(root.innerHTML));
+  ok("trips/money is not on tripdrive.js's door", !T.okPath("trips/money/t1/gas") && !T.okPath("trips/money/t1"));
+  ok("no db write anywhere in the gas code", (() => { const a = SRC.indexOf("function gasPlan"), b = SRC.indexOf("// bags", a); return a > 0 && b > a && !/put\(|db\.|\.ref\(/.test(SRC.slice(a, b)); })());
+  ok("the file is marked TRIPDRIVE_GAS_START … TRIPDRIVE_GAS_END", SRC.indexOf("// TRIPDRIVE_GAS_START") > 0 && SRC.indexOf("// TRIPDRIVE_GAS_END") > SRC.indexOf("// TRIPDRIVE_GAS_START"));
 }
 
 // (runs last: its taps wait for the notebook loader)
