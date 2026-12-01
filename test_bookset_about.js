@@ -115,7 +115,7 @@ const text = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&"
   ok("bksWrite writes only behind db && !_dryRun()", /function bksCan\(\)\{ return !!\(db&&!_dryRun\(\)\); \}/.test(bb) && /if\(!bksCan\(\)\)/.test(fnSrc(bsSrc, "bksWrite")));
   ok("no 🔀 anywhere", bsSrc.indexOf("🔀") < 0 && door.indexOf("🔀") < 0);
   ok("no family or kid name in the new code", !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Melanie|Zuri|Sara|Burris|DeWalt)\b/.test(bb.replace(/Adrienne's yes 2026-11-30/g, "")) && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Melanie|Zuri|Sara|Burris|DeWalt)\b/.test(door));
-  ok("no side chips or PDF reading (steps 3 and 4; lesson starts are step 2, test_bookset_starts.js)", !/links\/|getTextContent|pdfjs/i.test(bb.replace(/^\s*\/\/.*$/gm, "")));
+  ok("no PDF reading (step 4; lesson starts and side chips are steps 2 and 3, their own tests)", !/getTextContent|pdfjs/i.test(bb.replace(/^\s*\/\/.*$/gm, "")));
 
   // ── non-Mom ──
   console.log("\n── Mom only ──");
