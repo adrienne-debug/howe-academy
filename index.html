@@ -13814,6 +13814,7 @@ function renderDadsDay(el){
   try{ h+='<div style="margin:10px 12px 0">'+mdCardBills(iso)+'</div>'; }catch(e){}
   h+=_ss('ask','🍳 This week');   // STICKYSTACK
   try{ if(typeof ktAskHTML==="function"){ const _ka=ktAskHTML(); if(_ka) h+='<div style="margin:10px 12px 0">'+_ka+'</div>'; } }catch(e){}   // 🍳 KITCHEN_ASK: the weekly kitchen question, just above the laundry line's card
+  try{ if(typeof ktDadCardHTML==="function"){ const _kd=ktDadCardHTML(); if(_kd) h+='<div style="margin:10px 12px 0">'+_kd+'</div>'; } }catch(e){}   // DADDONE: his ✓ Done today card (his link only)
   // 🧺 LL_MYDAY (her ask 2026-10-21): the line card and the running loads moved up into his 🏡 My day Laundry section (llMyDayLaundryHTML) — not drawn twice.
   h+=_ss('end');   // STICKYSTACK
   h+='</div>';
@@ -16843,8 +16844,16 @@ function ktCleanToggle(id){ if(typeof momHere==="function"&&!momHere()) return; 
   if(v) j.cleanDay=v; else delete j.cleanDay; householdOnValue(householdData); if(_hhWrite()){ if(v) db.ref("household/jobs/"+id+"/cleanDay").set(v); else db.ref("household/jobs/"+id+"/cleanDay").remove(); }
   if(typeof mwToast==="function") mwToast(v?'🧽 '+j.label+' — on the cleaning day ('+v.slice(5)+')':'🧽 '+j.label+' — off the cleaning day'); hhRender(); }
 // ✓ Done today (an interval row with no list tick of its own — a 28d / 42d / 2w job): lastDone = today, so the need meter resets.
-function ktDoneToday(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now());
-  j.lastDone=t; j.lastBy="mom"; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:"mom"}); if(typeof mwToast==="function") mwToast('✓ '+j.label+' — done today'); hhRender(); }
+// DADDONE_START — ✓ Done today for Dad (her answer 2026-11-30 to "Give Dad the ✓ Done today button on chores too, behind his code?":
+// "Yes, with his code"). One gate for the drawing and the tap: Mom (momHere()), or Dad on his own link with his code in
+// (_kioskD()&&dadAwardOk(), ckOk's gate). A kid, a plain viewer, a locked Dad, or the Dad code on a device not on his link: refused.
+// Dad's write is Mom's own targeted update with lastBy:"dad" — lastBy is read only for the "Last done … by Dad" lines (house.js), never by
+// stars, pay, the ledger or a missed-chore rule (those read lastDone). His button is drawn on his Day (DADDONE_CARD, her pick 11/30).
+function ktDoneOk(){ try{ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }catch(e){ return false; } }
+function ktDoneBy(){ return (typeof momHere==="function"&&momHere())?"mom":"dad"; }
+// DADDONE_END
+function ktDoneToday(id){ if(!ktDoneOk()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now()), by=ktDoneBy();   // DADDONE
+  j.lastDone=t; j.lastBy=by; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:by}); if(typeof mwToast==="function") mwToast('✓ '+j.label+' — done today'); hhRender(); }
 // ➕ Pull in: rows in other rooms whose words say kitchen — one tap tags the room (hhSet room), nothing copied.
 function ktPullCandidates(){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; if(!j||j.status==="retired"||hhRoomOf(j)==="kitchen"||j.ktNoPull) return false;   /* KT_PULLDISMISS */ return /kitchen|dining|island|fridge|freezer|stove|oven|counter|dish|microwave|air fryer|pantry|coffee|sponge|instant pot|china|buffet|spice/i.test(j.label||""); }); }
 // ⚠️ Tidy up: rows whose words overlap (the same job twice) — shown side by side; Mom retires one with the row's own ✎ / Retire.
@@ -16948,6 +16957,18 @@ function ktAskHTML(){ const a=ktAskQ; if(!a||a.day!==_hhIsoLocal(Date.now())||!_
 // a tick ON of her close-down on the kitchen day opens the question — the original's own repaint then draws it.
 if(typeof mcToggle==="function"){ const _ktAskMc=mcToggle; mcToggle=function(id){ try{ if(mcAll()[id]&&!mcDoneOn(_todayStr(),id)) ktAskOnMomTick(id); }catch(e){} return _ktAskMc.apply(this,arguments); }; }
 // KITCHEN_ASK_END
+// DADDONE_CARD_START — Dad's ✓ Done today card (her pick 2026-11-30, "A, on his Day"; the gate and tap: DADDONE in KITCHEN_TAB): Dad's Day ▸ 🍳 This week, on his own link only (not Mom's view of it, never a kid's).
+// "🧊 Every few weeks — kitchen": the rows Mom's ✓ Done today is on (ktAskRows — due first, "due now" / "done N days ago"). His code
+// in: each row has the blue ✓ Done today (the tap above, gated again). Locked: the same rows, look-only, and one grey line. No rows → "".
+function ktDadCardHTML(){ try{ if(!(typeof _kioskD==="function"&&_kioskD())||(typeof momHere==="function"&&momHere())) return "";
+  const R=(typeof ktAskRows==="function")?ktAskRows():[]; if(!R.length) return ""; const can=ktDoneOk();
+  let h='<div style="background:#fff;border-radius:12px;padding:9px 12px;box-shadow:0 2px 10px rgba(43,122,120,0.10)"><div style="font-size:12.5px;font-weight:800;margin-bottom:2px">🧊 Every few weeks — kitchen</div>';
+  R.forEach(function(r){ const due=r.kind==="due", note=due?'<b style="color:#b45309">due now</b>':esc(r.note);
+    h+='<div style="display:flex;align-items:center;gap:7px;padding:5px 0;border-top:1px solid #eef2f0;font-size:12.5px"><span style="flex:1;font-weight:700">'+esc((r.job.emoji?r.job.emoji+' ':'')+r.job.label)+'</span><span style="font-size:10.5px;color:#6b6560">'+note+'</span>'
+      +(can?_hhBtn("ktDoneToday('"+r.id+"')",'✓ Done today',false,'#2563eb'):'')+'</div>'; });
+  if(!can) h+='<div style="margin-top:6px;font-size:11.5px;color:#6b7280">🔒 Put your code in under Star controls to mark one done today.</div>';
+  return h+'</div>'; }catch(e){ return ""; } }
+// DADDONE_CARD_END
 // HH_LAUNDRY_START — 🧺 Laundry view (her 2026-10-12: "a laundry section that shows who has laundry which days"). A readout of the
 // same rows: the machines right now (the 🧺 card's loads), a who × weekday grid of every laundry row (tap a cell for the rows
 // with ✎ Edit), the every-few-weeks laundry with its need, and the laundry still in the once pile with Send to. No new data.
