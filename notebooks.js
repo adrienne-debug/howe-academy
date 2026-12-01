@@ -968,7 +968,27 @@
     var nval = function (it) { return parseInt(String(it.prompt || ""), 10); };
     var learning = numIt.filter(function (it) { return it.status === "introduction" && !isNaN(nval(it)); }).map(nval);
     var known = numIt.filter(function (it) { return it.status !== "introduction" && !isNaN(nval(it)); }).map(nval);
-    cur.numbersFront = learning.length ? Math.min.apply(null, learning) : (known.length ? Math.max.apply(null, known) + 1 : 11);
+    var front = learning.length ? Math.min.apply(null, learning) : (known.length ? Math.max.apply(null, known) + 1 : 11);
+    // JU_NUMBERS_PACK — her answer 2026-11-30, "Yes, from 21", to "Should Number of the Day count on from 21 while the drill
+    // teaches the tens first?" The Math Fluency Path's Numbers 21–100 pack starts the tens (30, 40 … 100) before 21–29, so
+    // "the lowest number being learned" would open the paper on 40 and later drop it back to 21. Only for a kid with a number
+    // card above 20 in the drill (none → everything above is exactly as before, holes in 1–20 and all):
+    //  • the front is also never past the first number from 21 up that the drill hasn't started (any card, any status), so
+    //    the paper counts on in order from 21 while the tens are being learned;
+    //  • numbersTens = the highest ten above 20 the drill has started (learning or on the ladder; a parked card doesn't count).
+    //    Follow the drills keeps the paper within FD_AHEAD of that OR the front, whichever is further on (fdPlanNumbers), so
+    //    while the tens run ahead the paper keeps counting 21, 22 … instead of going back to 21 after 31.
+    var started = {}, above20 = false, tens = 0;
+    numIt.forEach(function (it) {
+      var v = nval(it); if (isNaN(v)) return; started[v] = true; if (v > 20) above20 = true;
+      if (v > 20 && v <= 100 && v % 10 === 0 && it.status !== "parked" && v > tens) tens = v;
+    });
+    if (above20) {
+      var gap = 21; while (gap <= 100 && started[gap]) gap++;
+      if (gap <= 100 && gap < front) front = gap;
+      if (tens) cur.numbersTens = tens;
+    }
+    cur.numbersFront = front;
     return cur;
   }
   // Where this week's numbers start. No cursor yet (first print) = the drill front; after that the
@@ -1157,6 +1177,8 @@
   //  c. After weeks with no notebook: the run carries on from where it stopped, stepping over what was passed off
   //     meanwhile. Never the old 5-per-missed-week jump.
   //  d. Number of the Day: at most FD_AHEAD past the drill front (cur.numbersFront); past that the run starts again at the front.
+  //     (JU_NUMBERS_PACK, her "Yes, from 21" 2026-11-30: with tens above 20 in the drill, FD_AHEAD past the highest of them
+  //     when that is further on — cur.numbersTens — so the paper counts on from 21 while the tens are learned first.)
   //  e. One plain line per deck: on the planner (plan.followNotes) and in the guide (fdGuideNote).
   // ctx.followDrills = { on, decks: { <deck subject, lower case>: {hasData, stalled: "up" | "idle" | null, …} } }, built by the
   // app (index.html NB_FOLLOWDRILL_WIRE) with followDrillsDecks below. Absent, on:false, or a deck with no drill history =
@@ -1322,7 +1344,7 @@
   function fdPlanNumbers(o) {
     var front = o.cur && o.cur.numbersFront;
     if (front == null || !o.sum || !(front >= 1) || front > 100) return null;
-    var cap = Math.min(100, front + FD_AHEAD);
+    var cap = Math.min(100, Math.max(front, o.cur.numbersTens || 0) + FD_AHEAD);   // JU_NUMBERS_PACK 2026-11-30 ("Yes, from 21"): within ten of the front or of the tens the drill has started; no tens above 20 → front + FD_AHEAD, as before
     var c = o.cursor || null, cw = c ? fdInt(c.week) : null, cf = c ? fdInt(c.from) : null, fd = (c && c.fd) || null;
     var p = front, owe0 = [], done0 = null, gap = 0;
     if (c && cw > 0 && cf != null) {
