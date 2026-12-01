@@ -382,6 +382,14 @@ const postKeys = W => Object.keys(W.html).filter(t => t.slice(0, 10) >= W.sh.end
     ok("what the sheet saved is what the lists read away (fish travels, Make your bed is trip-only, teeth kept)", J(W.R('JSON.stringify((function(){ var m=morningStepsFor("kid_a"); return morningDueIdx("kid_a",day).map(function(i){ return m[i].label; }).sort(); })())')) === J(J(["Brush teeth", "Feed the fish", "Fill my water bottle", "Make your bed"])));
   }
 
+  // ── the 📒 Ledger's 0 ⭐-daily note: starTakeAt can now answer "away" (before a trip's clean start) ──
+  console.log("F. the Ledger's words for a 0 ⭐ daily that took nothing");
+  { const W = await world({ name: "ledger" }), a = HJS.indexOf("function lgZeroRow("), src = HJS.slice(a, HJS.indexOf("\nfunction ", a + 10));
+    const note = why => W.R(src + '\n; lgZeroOf=function(){ return {z:{n:0,why:' + J(why) + ',run:3}}; }; (function(){ var r={note:""}; lgZeroRow(r,"morning","kid_a",{wk:"week1",dn:"monday",k:0},0,{}); return r.note; })()');
+    ok("why \"away\" (a trip): \"nothing taken (a day off)\", the words the other ledger notes use — never \"Take stars away was off\"", note("away") === "not done 3 days in a row · nothing taken (a day off)", note("away"));
+    ok("…\"pause\" and \"off\" read as before", note("pause") === "not done 3 days in a row · nothing taken (⏸ paused)" && note("off") === "not done 3 days in a row · nothing taken (Take stars away was off)");
+    ok("taken out (trip_mode_out.js), the line is main's again", TM.hjs(HJS).indexOf('(z.why==="pause"?"⏸ paused":"Take stars away was off")') > 0 && TM.hjs(HJS).indexOf("TRIPTRAV") < 0); }
+
   try { fs.unlinkSync(BASE_PATH); } catch (e) { }
   console.log("\n" + pass + " passed, " + fail + " failed");
   if (fail) process.exit(1);
