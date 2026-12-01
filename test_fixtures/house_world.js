@@ -38,7 +38,12 @@ function jobs(){ return {
   d_trash:K({label:"Trash to the curb",who:"dad",slot:"",cad:"daily",area:"pickup",minutes:5,src:{kind:"dadChore",id:"trash"},order:0})
 }; }
 const PEOPLE={kid_a:{school:30,weekend:30},kid_b:{school:30,weekend:30},kid_c:{school:10,weekend:10},kid_d:{school:0,weekend:0},mom:{school:20,weekend:20},dad:{school:15,weekend:15}};
-function household(mode){ const h={jobs:jobs(),people:JSON.parse(JSON.stringify(PEOPLE)),meta:{takeover:1}}; if(mode) h.meta.engine={mode:mode,on:"2026-11-09"}; return h; }
+// ⭐ STARSOFF (her "Yes, start them off" 2026-11-30): a family that is not the Howes and never chose has the star rules OFF. This made-up
+// family turned them on long ago — pause {from}, what 📒 Ledger ⚙'s switch saves, dated before every replay here — so the rules act in
+// these worlds as they always did. A world about a family that never chose passes {neverChose:true} (test_stars_start_off.js).
+const STARS_ON={pause:{from:"2026-11-01"}};
+function starsOn(h){ const m=h.meta=h.meta||{}, R=m.starRules=m.starRules||{}; if(!R.pause) R.pause=JSON.parse(JSON.stringify(STARS_ON.pause)); return h; }
+function household(mode){ const h={jobs:jobs(),people:JSON.parse(JSON.stringify(PEOPLE)),meta:{takeover:1}}; if(mode) h.meta.engine={mode:mode,on:"2026-11-09"}; return starsOn(h); }   // STARSOFF
 // A Firebase that may refuse some paths (the rules not yet allowing houseDay): set / update / transaction / push on a refused path
 // fail with permission_denied and change nothing, the way the real server answers.
 function guarded(db,deny){
@@ -85,7 +90,7 @@ function extendPlan(c){
       wd["Wk "+(w+6)]=src.map(function(dn){ const nd=+dn+top, l=JSON.parse(JSON.stringify(L[dn]||{})); l.week="Wk "+(w+6); if(l.date) l.date=add(l.date,42); L[nd]=l; return nd; }); } });
 }
 async function world(o){
-  o=o||{}; const fx=JSON.parse(JSON.stringify(FX.db)); fx.household=o.household||household(o.mode);
+  o=o||{}; const fx=JSON.parse(JSON.stringify(FX.db)); fx.household=JSON.parse(JSON.stringify(o.household||household(o.mode))); if(!o.neverChose) starsOn(fx.household);   // STARSOFF: turned on long ago, unless told otherwise
   if(o.longPlan) extendPlan(fx.curriculum);   // 📅 LISTWK: a 60-day replay asks for the plan to reach past it (below)
   if(o.tree) Object.assign(fx,o.tree);
   const clock=S.makeClock(new Date(2026,10,15,0,0,30).getTime()); clock.boot=clock.now; const sched=S.makeScheduler(clock);
@@ -110,4 +115,4 @@ const SLOTS=["morning","afternoon","chores","evening"], DAYS=["monday","tuesday"
 function lists(d,o){ o=o||{}; return JSON.parse(d.run("(function(){ const out={}; ROSTER.forEach(function(k){ "+JSON.stringify(SLOTS)+".forEach(function(s){ out[s+'/'+k+'/raw']=rtStepsFor(s,k,true); "
   +JSON.stringify(o.days||DAYS)+".forEach(function(dn){ const st=rtStepsFor(s,k,false,dn)||[]; out[s+'/'+k+'/'+dn]=st.map(function(x,i){ return Object.assign({},x,{_done:s==='morning'?mStepDoneOn(k,dn,i):rtDoneOn(s,k,dn,i),_waved:rtWaved(s,k,dn,i)}); }); }); }); });"
   +" out.mom=mcAll(); out.dad=dcAll(); return JSON.stringify(out); })()")); }
-module.exports={world,household,jobs,PEOPLE,lists,SLOTS,DAYS,guarded,archBlind,FX};
+module.exports={world,household,jobs,PEOPLE,lists,SLOTS,DAYS,guarded,archBlind,FX,STARS_ON,starsOn};
