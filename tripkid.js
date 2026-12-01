@@ -27,10 +27,16 @@
 //   trips/pack/<tid>/<me>/<id>/back   true | null   🏠 Pack to go home (from the trip's last two days on, the same rule as trippack.js)
 //   trips/pack/<tid>/<me>/<id>        a NEW row of their own {t, emoji, n, bag, st:"have", own:true} (bands middle/upper only),
 //                                     or null = take off a row THEY added, while it is not on the bed yet
-//   trips/jobs/<tid>/<id>/done        today | null — only a job whose who is this kid. ⭐ is SHOWN, never paid here (no bankDirect).
+//   trips/jobs/<tid>/<id>/done        today | null — only a job whose who is this kid.
+//   trips/jobs/<tid>/<id>/bid         ⭐ TRIPSTARS (her yes 2026-11-30): ONLY in the same update as that job's own done — a new entry on
+//                                     the tick of a job that holds none, null on the un-tick. The pay rule and the bank call are
+//                                     tripjobs.js's tripJobPay / tripJobBank (one rule for both doors); this file loads tripjobs.js for
+//                                     them — code only, it reads nothing — and a job tap waits until it is here.
 //
-// 💰 My money / 🚗 The road: two empty spots. If tripmoney.js can be loaded and sets renderTripMoney, it is called with this ctx into
-// #tpc-money (its kid view is another session's); if it draws nothing, nothing shows. #tpc-road waits for a later slice.
+// SLOTS (TPC_SLOTS, slice 10): other files' kid views, each {id, file, fn, stop?} — #tpc-<id> under the page, lazy-loaded the same way
+// (the file is asked for once, cache-busted on the live site; then fn(el, ctx) with this kid's ctx). A file that isn't there, or a
+// part that draws nothing, leaves an empty spot and no trace. stop = that file's own "drop your listeners" call, made when this page
+// stops (skipped when it isn't there). 💰 money → tripmoney.js · 🚗 the road → tripdrive.js · 📓 the book → tripbook.js.
 (function(){
 "use strict";
 const TPC_T_MAX=60, TPC_OWN_MAX=20;
@@ -38,7 +44,9 @@ const TPC_COMFORT=/comfort|lovey|blank(et|ie)|stuffed|teddy|charger|cord|battery
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 let tcK=null, tcVac=null, tcTok=0, tcState="idle", tcCorner=false, tcCtx=null, tcEl=null;
 let tcPack={}, tcPackOk=false, tcJobs={}, tcJobsOk=false, tcPR=null, tcPF=null, tcJR=null, tcJF=null;
-let tcView="", tcAdd=null, tcAsk=null, tcFrom={}, tcMoneyTry=false, tcSeq=0;
+let tcView="", tcAdd=null, tcAsk=null, tcFrom={}, tcTry={}, tcSeq=0;
+const TPC_SLOTS=[{id:"money",file:"tripmoney.js",fn:"renderTripMoney",stop:"tpmStop"},{id:"road",file:"tripdrive.js",fn:"renderTripDrive",stop:"tripDriveKidLeave"},
+  {id:"book",file:"tripbook.js",fn:"renderTripBook",stop:"tripBookLeave"}];
 const tcN={};   // kid|trip → {n, at}: the tile's count
 let tcList=null, tcListAt=0, tcListBusy=false;   // trips/list as the tile last read it (once a minute at most)
 
@@ -107,7 +115,7 @@ function look(){   // Kids' Corner: find the trip, once
   Promise.resolve(p).then(s=>{
     if(tok!==tcTok)return;const L=(s&&s.val&&s.val())||{},got=pickNear(L,ids,k);
     if(!got){tcState="none";paint();return;}
-    tcList=L;tcListAt=Date.now();start(ctxOf(got.tid,L[got.tid],k,got.vid));paint();mountMoney();
+    tcList=L;tcListAt=Date.now();start(ctxOf(got.tid,L[got.tid],k,got.vid));paint();mountSlots();
   },()=>{if(tok!==tcTok)return;tcState="err";paint();});
 }
 function start(ctx){
@@ -128,7 +136,7 @@ function dropData(){
 }
 function stop(){
   const had=!!tcCtx;dropData();tcCtx=null;tcK=null;tcVac=null;tcTok++;tcState="idle";tcEl=null;tcCorner=false;
-  if(had&&tcMoneyTry){try{if(typeof window.tpmStop==="function")window.tpmStop();}catch(e){}}
+  if(had)TPC_SLOTS.forEach(S=>{if(!tcTry[S.id]||!S.stop)return;try{if(typeof window[S.stop]==="function")window[S.stop]();}catch(e){}});
 }
 
 // ── what the kid sees, worked out (never stored) ──
@@ -198,7 +206,11 @@ function okUp(up){
     }
     if(p.indexOf(jb)===0){
       const a=p.slice(jb.length).split("/"),j=(tcJobs||{})[a[0]];
-      return a.length===2&&a[1]==="done"&&okId(a[0])&&!!j&&j.who===c.me&&(v===null||v===today());
+      if(a.length!==2||!okId(a[0])||!j||j.who!==c.me)return false;
+      if(a[1]==="done")return v===null||v===today();
+      if(a[1]==="bid"){const dn=up[jb+a[0]+"/done"];   // ⭐ only together with its own done: a new entry on the tick (never a 2nd), null on the un-tick
+        return dn===today()?(!j.done&&!j.bid&&typeof v==="string"&&v.length>0&&v.length<60):(dn===null&&v===null);}
+      return false;
     }
     return false;
   });
@@ -278,9 +290,9 @@ function packHTML(){
 }
 function jobsHTML(){
   if(!tcJobsOk)return "";
-  const L=myJobs(),t=today();if(!L.length)return "";
+  const L=myJobs(),t=today();if(!L.length)return "";if(!rule())loadRule(null);
   const now=L.filter(x=>!x.j.done&&x.on<=t),soon=L.filter(x=>!x.j.done&&x.on>t),done=L.filter(x=>x.j.done);
-  const one=x=>{const j=x.j,I=jq(x.id),st=Math.floor(+j.stars)>0?'<span class="tpc-star">⭐ '+Math.floor(+j.stars)+"</span>":"";
+  const one=x=>{const j=x.j,I=jq(x.id),sx=rule()&&typeof window.tripJobStarText==="function"?window.tripJobStarText(j):"",st=sx?'<span class="tpc-star">'+esc(sx)+"</span>":"";
     return '<div class="tpc-row'+(j.done?" done":"")+'"><span class="tpc-em">🧹</span><span class="tpc-t">'+esc(j.t)+st+"<small>"+esc(dayWords(x.on))+'</small></span><button class="tpc-go'+(j.done?" on":"")+'" onclick="tpcJob(\''+I+'\')">'+(j.done?"✓ Done":"☐ Done")+"</button></div>";};
   let h='<div class="tpc-sec"><div class="tpc-h">🧹 My jobs</div>';
   if(now.length)h+=now.map(one).join("");else h+='<div class="tpc-prog">Nothing to do today.</div>';
@@ -299,8 +311,7 @@ function body(){
 }
 function wrap(){
   return '<div id="tpc-root" class="tpc-page'+(tcCtx&&band()==="little"?" tpc-little":"")+'"><div id="tpc-main">'+body()+"</div>"
-    +'<div id="tpc-money"></div>'   // 💰 My money — tripmoney.js's kid view draws here, or nothing does
-    +'<div id="tpc-road"></div></div>';   // 🚗 The road — a later slice
+    +TPC_SLOTS.map(S=>'<div id="tpc-'+S.id+'"></div>').join("")+'</div>';   // each slot's kid view draws in its own spot, or nothing does
 }
 function keepFocus(){
   let had=false,pos=0;try{const a=document.activeElement;if(a&&a.id==="tpc-add"){had=true;pos=a.selectionStart||String(a.value||"").length;}}catch(e){}
@@ -312,13 +323,14 @@ function paint(){
   const back=keepFocus();e.innerHTML=body();back();
   try{const r=document.getElementById("tpc-root");if(r&&r.className!=null)r.className="tpc-page"+(tcCtx&&band()==="little"?" tpc-little":"");}catch(x){}
 }
-function mountMoney(){   // 💰 room for the kids' money view: call it if it can be had; it decides whether to draw anything
-  const c=tcCtx;let el=null;try{el=document.getElementById("tpc-money");}catch(e){}
+function mountSlots(){TPC_SLOTS.forEach(mountSlot);}
+function mountSlot(S){   // one slot: call its kid view if it can be had; it decides whether to draw anything
+  const c=tcCtx;let el=null;try{el=document.getElementById("tpc-"+S.id);}catch(e){}
   if(!c||tcState!=="ok"||!el)return;
-  if(typeof window.renderTripMoney==="function"){try{window.renderTripMoney(el,c);}catch(e){el.innerHTML="";}return;}
-  if(tcMoneyTry)return;tcMoneyTry=true;
-  try{const s=document.createElement("script");s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?("tripmoney.js?v="+Date.now()):"tripmoney.js";
-    s.onload=()=>{if(tcCtx)mountMoney();};s.onerror=()=>{};document.head.appendChild(s);}catch(e){}
+  if(typeof window[S.fn]==="function"){try{window[S.fn](el,c);}catch(e){el.innerHTML="";}return;}
+  if(tcTry[S.id])return;tcTry[S.id]=true;
+  try{const s=document.createElement("script");s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?(S.file+"?v="+Date.now()):S.file;
+    s.onload=()=>{if(tcCtx)mountSlot(S);};s.onerror=()=>{};document.head.appendChild(s);}catch(e){}
 }
 
 // ── the doors ──
@@ -328,14 +340,14 @@ window.tripKidPageHTML=function(k,vac){
   const key=vids(vac).join(",");
   if(!tcCorner||tcK!==k||tcVac!==key){stop();tcK=k;tcVac=key||null;tcCorner=true;look();}
   style();const back=keepFocus();back();   // a Corner redraw while the kid types keeps the box
-  setTimeout(()=>{try{mountMoney();}catch(e){}},0);
+  setTimeout(()=>{try{mountSlots();}catch(e){}},0);
   return wrap();
 };
 window.renderTripKid=function(el,ctx){
   if(!el)return;
   if(!ctx||ctx.role!=="kid"||!okId(ctx.tid)||!okId(ctx.me)){el.innerHTML="";if(tcEl===el)stop();return;}
   if(tcCorner)stop();
-  tcEl=el;start(ctx);style();el.innerHTML=wrap();mountMoney();
+  tcEl=el;start(ctx);style();el.innerHTML=wrap();mountSlots();
 };
 window.tripKidStop=stop;
 // ── the 🧳 Our trip tile (drawn here so index.html stays small). index.html's TRIPKID block calls this ONLY when a break is near
@@ -389,8 +401,23 @@ function tpcSay(id){
   try{mastSpeak(words(r)+". "+tail);}catch(e){}
 }
 function tpcJob(id){
-  const j=(tcJobs||{})[id];if(!tcCtx||!j)return;const up={};up["trips/jobs/"+tcCtx.tid+"/"+id+"/done"]=j.done?null:today();
-  if(put(up)&&!j.done)toast("🧹 Nice work!");paint();
+  const j=(tcJobs||{})[id];if(!tcCtx||!j)return;
+  if(!rule()){loadRule(id);return;}   // ⭐ the pay rule isn't here yet — this tap runs once it is
+  const on=!j.done,P="trips/jobs/"+tcCtx.tid+"/"+id+"/",up={};up[P+"done"]=on?today():null;
+  const d=window.tripJobPay(j,(tcCtx.people||[]).filter(p=>p&&p.kind==="kid").map(p=>p.id),on);let n=0;
+  if(d&&!dry()){const t=Object.assign({},up);t[P+"bid"]=d.pay?"check":null;if(!okUp(t))return;   // checked FIRST, paid only if the write is allowed
+    const f=window.tripJobBank(d);if("bid" in f){up[P+"bid"]=f.bid;if(f.bid)n=d.pay;}}
+  if(put(up)&&on)toast(n?"⭐ +"+n+" — nice work!":"🧹 Nice work!");paint();
+}
+// ⭐ TRIPSTARS: tripjobs.js holds the one pay rule. Loaded once (code only), the first time this kid's jobs show or a job is tapped.
+let tcRule=0,tcRuleTap=null,tcRuleAt=0;   // 1 = loading · when it last failed (a quiet re-try waits a minute; a tap tries now)
+function rule(){return typeof window.tripJobPay==="function"&&typeof window.tripJobBank==="function";}
+function loadRule(id){
+  if(id)tcRuleTap=id;if(rule()||tcRule||(!id&&Date.now()-tcRuleAt<6e4))return;tcRule=1;
+  try{const s=document.createElement("script");s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?("tripjobs.js?v="+Date.now()):"tripjobs.js";
+    s.onload=()=>{tcRule=0;const w=tcRuleTap;tcRuleTap=null;if(!tcCtx||!rule())return;if(w)tpcJob(w);else paint();};
+    s.onerror=()=>{tcRule=0;tcRuleAt=Date.now();const w=tcRuleTap;tcRuleTap=null;if(w)toast("Couldn’t do that just now — check the internet and try again.");};
+    document.head.appendChild(s);}catch(e){tcRule=0;tcRuleTap=null;}
 }
 function tpcBack(){   // ← Back to the Corner: index.html's tkClose() clears the open page and calls tripKidStop()
   try{if(typeof tkClose==="function")tkClose();else stop();}catch(e){stop();}
