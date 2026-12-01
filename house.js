@@ -2843,7 +2843,7 @@ function wcRooms(){ return hhRoomList().filter(function(r){ return r[0]!=="any";
 function wcSeq(){ return ["people"].concat(wcRooms().map(function(id){ return "room:"+id; })); }
 function wcStepOn(st){ return st==="people"||/^room:/.test(st||""); }
 // the floor a chore is on, in the words a chore row uses (Down / Up): upstairs = up; the main floor, a one-floor home and a basement = down
-function wcFloor(room,area){ if(area!=="cleaning"&&area!=="pickup") return ""; const R=householdData.rooms||{}, f=(R[room]||{}).floor||""; return f==="up"?"up":"down"; }
+function wcFloor(room,area){ if(area!=="cleaning"&&area!=="pickup") return ""; if(typeof hhOneFloor==="function"&&hhOneFloor()) return ""; const R=householdData.rooms||{}, f=(R[room]||{}).floor||""; return f==="up"?"up":"down"; }   // one floor (hhOneFloor): no floor saved — her "Yes, hide it" 2026-12-01
 function wcWeekly(cad){ cad=cad||"daily"; if(cad==="daily") return 7; if(/^wk:/.test(cad)) return cad.slice(3).split(",").length; if(cad==="2w") return 0.5; const m=/^(\d+)d$/.exec(cad); if(m) return 7/(+m[1]); if(cad==="asneeded") return 0.25; return 0; }
 function wcIdOf(room,label,kid){ return "wt_"+room+"_"+hhSlug(label).slice(0,48)+(kid?"_"+kid:""); }
 // the minutes a week each kid already has (every live chore, but this room's walkthrough rows — those are being drawn again)

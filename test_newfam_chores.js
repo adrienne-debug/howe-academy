@@ -297,7 +297,8 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   ok(!K.db.get("household/jobs") && K.db.get("household/meta/setup/step") === "selfcare" && kseen.length === 6, "nothing ticked → no chore saved; the step still moves on to selfcare");
   K.A.run("wcGo('room:kitchen')"); K.A.run("wcTick(0)"); K.A.run("wcSave()"); await K.flush();
   const kj = Object.values(K.db.get("household/jobs") || {})[0] || {};
-  ok(kj.who === "mom" && kj.src && kj.src.kind === "momChore" && kj.slot === "" && kj.pts === 0 && kj.floor === "down", "ticked for Mom: a Mom row (src momChore, no slot, 0 ⭐); one floor → floor down", kj);
+  const kOF = K.A.run('typeof hhOneFloor==="function"');   // hhOneFloor (her "Yes, hide it" 2026-12-01) lands on its own branch: both states pinned
+  ok(kj.who === "mom" && kj.src && kj.src.kind === "momChore" && kj.slot === "" && kj.pts === 0 && kj.floor === (kOF ? "" : "down"), "ticked for Mom: a Mom row (src momChore, no slot, 0 ⭐); one floor → " + (kOF ? "no floor (hhOneFloor)" : "floor down (no hhOneFloor yet)"), kj);
   const A2 = await boot(ASPEN); await walkHome(A2, ["main"], [["kitchen", "bath"]]);
   A2.A.run("wcStart()"); const ap = textOf(draw(A2, HH("review")));
   ok(/Juno 4th grade Bo No grade yet/.test(ap) && /Add Bo's grade so the right chores can be suggested\. Until then, that one gets no suggestions\. Open the Family page/.test(ap), "a kid with no grade: \"No grade yet\" and a button to the Family page", ap.slice(0, 400));
@@ -307,7 +308,11 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
     "a family WITH kids: a Mom-list job goes only to a kid old enough (counters → Juno) and is left out when none is (stove top, mopping the kitchen: 6th–8th) — never handed to Mom or Dad", ad.filter(r => nomom.has(r.label)).map(r => r.label + "→" + r.who));
   ok(A2.j("Object.values(householdData.rooms).filter(function(r){ return r.floor; }).map(function(r){ return r.floor; })").every(f => f === "main"), "one-floor home: her one floor is \"main\"");
   A2.A.run("wcSave()"); A2.A.run("wcSave()"); await A2.flush(); const aj = Object.values(A2.db.get("household/jobs") || {});
-  ok(aj.length > 0 && aj.every(j => j.area === "cleaning" || j.area === "pickup") && aj.every(j => j.floor === "down"), "…every chore's floor is down (no upstairs in a one-floor home)", aj.map(j => j.floor));
+  const aOF = A2.A.run('typeof hhOneFloor==="function"');
+  ok(aj.length > 0 && aj.every(j => j.area === "cleaning" || j.area === "pickup") && aj.every(j => j.floor === (aOF ? "" : "down")), aOF ? "…one-floor home, hhOneFloor there: no chore saves a floor (her \"Yes, hide it\" 2026-12-01)" : "…every chore's floor is down (no upstairs in a one-floor home; no hhOneFloor yet)", aj.map(j => j.floor));
+  const A4 = await boot(ASPEN); A4.A.run("hhOneFloor=function(){ return true; }"); await walkHome(A4, ["main"], [["kitchen", "bath"]]); A4.A.run("wcStart()"); A4.A.run("wcSave()"); A4.A.run("wcSave()"); A4.A.run("wcSave()"); await A4.flush();
+  const a4 = Object.values(A4.db.get("household/jobs") || {});
+  ok(a4.length > 0 && a4.every(j => j.floor === ""), "with hhOneFloor saying \"one floor\": every chore saved with floor \"\" — no Down / Up / Ask (her \"Yes, hide it\" 2026-12-01)", a4.map(j => j.floor));
   const G = await boot(ASPEN); await walkHome(G, ["main"], [["garage"]]); walkChores(G); await G.flush();
   ok((Object.values(G.db.get("household/jobs") || {}).find(j => /bins to the curb/.test(j.label)) || {}).cad === "wk:0", "the bins go to the curb on Monday, whatever else is spread (a chore that belongs to a real day stays put)");
   const A3 = await boot(ASPEN); await walkHome(A3, ["main"], [["kitchen"]]); A3.A.run("wcStart()"); A3.A.run("wcFamily()");
