@@ -140,6 +140,20 @@ const text = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&"
     ok("an empty name writes nothing and says a book needs a name", w.dbs.writes().length === 0 && /needs a name/.test(w.html("bks-msg")));
     w.doc.getElementById("bks-name").value = " Plain   Book "; w.ctx.bksSaveName(); await tick();
     ok("the same name (after tidying) writes nothing", w.dbs.writes().length === 0 && /nothing to save/.test(w.html("bks-msg"))); }
+  // hub review 2026-11-30: the Workbooks row and the viewer bar show a name unescaped, so a saved name never holds < or >
+  { const w = world(); w.ctx.bksOpen("b1");
+    w.doc.getElementById("bks-name").value = "<b>Math</b> <img src=x onerror=1>"; w.ctx.bksSaveName(); await tick();
+    const wr = w.dbs.writes();
+    ok("a typed <b>Math</b> <img src=x onerror=1>: ONE set of workbooks/b1/name with no < or >", wr.length === 1 && wr[0].p === "workbooks/b1/name" && !/[<>]/.test(wr[0].v) && wr[0].v === "bMath/b img src=x onerror=1", wr);
+    ok("…and says the < and > were left out", /Name saved\. The &lt; and &gt; were left out\./.test(w.html("bks-msg")), w.html("bks-msg")); }
+  { const w = world(); w.ctx.bksOpen("b1");
+    w.doc.getElementById("bks-name").value = " <> < > "; w.ctx.bksSaveName(); await tick();
+    ok("a name of only < and > saves nothing (a book needs a name)", w.dbs.writes().length === 0 && /needs a name/.test(w.html("bks-msg"))); }
+  { const w = world(); w.ctx.bksOpen("b1");
+    const nice = "Mom's \"Big\" Math & Reading 📚";
+    w.doc.getElementById("bks-name").value = nice; w.ctx.bksSaveName(); await tick();
+    ok("a normal name (& ' \" and an emoji) is saved unchanged", JSON.stringify(w.dbs.writes()) === JSON.stringify([{ op: "set", p: "workbooks/b1/name", v: nice }]), w.dbs.writes());
+    ok("…with a plain ✓ Name saved. (no left-out line)", /^✓ Name saved\.$/.test(w.html("bks-msg")), w.html("bks-msg")); }
   { const w = world(); w.ctx.bksOpen("b4");
     const h = w.html("bks-in");
     ok("a name with markup is escaped in the sheet", h.indexOf("<b>Tricky</b>") < 0 && h.indexOf("&lt;b&gt;Tricky&lt;/b&gt; &amp; &quot;name&quot;") > 0); }

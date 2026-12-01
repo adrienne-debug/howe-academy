@@ -7,7 +7,9 @@
 // ── end of header ──
 // BOOKSET_START — ⚙ About this book (Adrienne's yes 2026-11-30: "Yes, start step 1"). Three things, each ONE exact path,
 // each behind db && !_dryRun() (dry run says so and writes nothing), each checked against momHere() again at the tap:
-//   · Name            → set   workbooks/<id>/name          (trimmed, 60 characters at most, never empty; the same name writes nothing)
+//   · Name            → set   workbooks/<id>/name          (every < and > dropped, so a saved name is never markup — the Workbooks
+//                       row and the viewer bar show it unescaped (hub review 2026-11-30); trimmed, 60 characters at most,
+//                       never empty; the same name writes nothing)
 //   · Writing/reading → set   workbooks/<id>/read = true   or remove workbooks/<id>/read (the same choice writes nothing).
 //                       Before a book becomes a reading book, workbookWork/<kid>/<id> is READ (one child per kid, limitToFirst)
 //                       and any saved writing is said plainly: the pen goes away, the writing stays in the database, hidden.
@@ -22,7 +24,7 @@ let _bksS=null;   // the open sheet: {id, draft, msg, good, ask, pick}
 const BKS_NAME_MAX=60;
 function bksBook(){ return (_bksS&&(wbBooks||{})[_bksS.id])||null; }
 function bksCan(){ return !!(db&&!_dryRun()); }
-function bksName(s){ return String(s==null?"":s).replace(/\s+/g," ").trim().slice(0,BKS_NAME_MAX).trim(); }
+function bksName(s){ return String(s==null?"":s).replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,BKS_NAME_MAX).trim(); }
 function bksHasOff(b){ const t=b&&b.toc; return !!(t&&t.offset!=null&&t.offset!==""); }
 function bksOff(b){ return parseInt(((b&&b.toc)||{}).offset,10)||0; }
 // How many saved spots in the book's table of contents a new offset would move (exercises, lessons, answers, pre/post tests).
@@ -99,11 +101,11 @@ function bksDraft(v){ if(_bksS) _bksS.draft=String(v); }
 // ── Name ──
 function bksSaveName(){
   const s=_bksS, b=bksBook(); if(!s||!b||!momHere()) return;
-  const inp=document.getElementById("bks-name"), n=bksName(inp?inp.value:s.draft);
+  const inp=document.getElementById("bks-name"), typed=String(inp?inp.value:(s.draft||"")), n=bksName(typed), cut=/[<>]/.test(typed);
   if(!n){ bksSay("A book needs a name."); return; }
   if(n===String(b.name||"")){ s.draft=null; bksSay("That’s the name already — nothing to save."); return; }
   s.draft=n;
-  bksWrite("name",n).then(ok=>{ if(ok&&_bksS===s){ s.draft=null; bksSay("✓ Name saved.",true); } });
+  bksWrite("name",n).then(ok=>{ if(ok&&_bksS===s){ s.draft=null; bksSay("✓ Name saved."+(cut?" The < and > were left out.":""),true); } });
 }
 
 // ── Kids write on it / just for reading ──
