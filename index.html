@@ -51730,23 +51730,9 @@ function nbPinLock(){ haMomOff(); nbPinOpen=false; renderAll(); }   // UNIMOM
 function nbReviewCap(kid){ const v=notebookSettings&&notebookSettings[kid]&&notebookSettings[kid].reviewCap; const n=parseInt(v,10); return isNaN(n)?2:Math.max(0,Math.min(5,n)); }
 // NB_LOOKPICK_START — 🎨 the looks a kid may use + the Kids' Corner look picker (looks plan §13 / step 5; her decisions
 // 2026-11-24: who picks — "Kid picks from mine"; Pre-K kids too — "Yes, with pictures"; where — "it would need to be on their
-// kids corner"). Each control has ONE home, and only one of them can change the look at any moment:
-//   · MOM'S TICK LIST — the Notebook tab's 🎨 look card, Mom only (momHere): "<name> may choose from:" one tick per look the
-//     kid's notebook offers (HoweNotebooks.notebookOptions — never a typed list). Saved one tick at a time:
-//     notebookSettings/<kid>/looksAllowed/<lookKey> = true, or removed. Ticking never changes the look itself.
-//   · 0 or 1 ticked → Mom's picker works exactly as today; Kids' Corner shows nothing new.
-//   · 2 or more ticked → the kid picks in their own Kids' Corner (kcKid) on "🎨 My notebook look"; Mom's picker becomes a
-//     read-only line ("<name> chose <look>") and nbSetLook refuses — Mom changes it by changing the ticks. A look that is on
-//     but not ticked keeps printing until the kid picks (no button selected); unticking down to one brings her picker back
-//     with that look selected. Nothing here ever changes a kid's look on its own.
-//   · THE KID'S TAP (nbLookKidSet) saves only notebookSettings/<kid>/notebookTheme — one targeted write, db && !_dryRun() only,
-//     mirrored to the same local cache nbSetLook uses — and only for the kid whose Kids' Corner it is, only to a ticked look,
-//     only while 2+ are ticked. Anything else is refused. nbSetLook's Mom gate is untouched.
-//   · The buttons come from the look's own pieces (HoweNotebooks.lookCard: mascot, picture row, colour swatch), so no look is
-//     typed in here and a child who can't read yet can choose. A change shapes only the NEXT notebook built: nothing is
-//     rebuilt, re-laid or rescheduled; a week already printed or sent to a tablet is a stored copy and never changes.
-//   · No separate "note to Mom": the games' 👍 note lives in mastery/<kid>_settings/gameLikes/<game> and is read only by the
-//     games grid, so it doesn't fit a look; the kid's pick shows on Mom's look card instead.
+// kids corner"). Mom ticks looks (notebookSettings/<kid>/looksAllowed/<lookKey>); with 2+ ticked the kid picks in their own Kids'
+// Corner and Mom's picker turns read-only. The kid's tap (nbLookKidSet) writes only notebookTheme, with its own three checks —
+// never through nbSetLook's Mom gate. Nothing here ever changes a kid's look on its own. More: NOTES_notebook_hub_blocks.md § NB_LOOKPICK.
 function _nlpOkKey(k){ return typeof k==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(k); }
 // The looks this kid's notebook offers that have a picture card: [{key,label,card}] in the notebook's own order.
 function nbLookPickOffer(kid,o){
@@ -51880,14 +51866,9 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
 }
 // PREKLEVEL_WIRE_END
 // NBLEVEL_START — one level (notebooks study step 2, approved 2026-11-23: "Notebook reads the Family grade (Pre-K to 8th), with
-// an override … Headers show the right grade; the 5th/6th mismatch goes away. No content change."). A kid's notebook grade =
-// the Notebook tab override (notebookSettings/<kid>/gradeOverride — Mom-only, one targeted value), else the Settings ▸ Family
-// grade (roster .grade: "PreK", "K", "1"–"12"), else today's behaviour. haNbContext passes ctx.grade (the grade word — only when
-// Mom set one of the two, so a kid with no grade set prints byte for byte what printed before) and ctx.gradeBand (Pre-K · K ·
-// 1st–2nd · 3rd–4th · 5th–6th · 7th–8th; above 8th = 7th–8th for now — for later builds). notebooks.js NBLEVEL turns ctx.grade
-// into the grade words on the pages; the kid's label on the Notebook tab ("Lincoln (5th 🐍)") follows it here (nbKidLabel).
-// Grade words only — which notebook a kid gets (isPreK, GENERATORS), its content and level switches don't change.
-// nbGradeOf (the US Path page's grade, which changes that page's content) is left as it is.
+// an override … Headers show the right grade; the 5th/6th mismatch goes away. No content change."). Grade = the Notebook tab
+// override (notebookSettings/<kid>/gradeOverride), else the Settings ▸ Family grade, else today's behaviour. Grade words only —
+// which notebook a kid gets, its content and level switches don't change; nbGradeOf is left as it is. More: NOTES_notebook_hub_blocks.md § NBLEVEL.
 const NB_LEVEL_CHOICES=["PreK","K","1","2","3","4","5","6","7","8"];   // the override picker: Pre-K to 8th
 function nbLvKey(v){ const g=String(v==null?"":v).trim(); if(!g) return ""; if(/^pre-?\s*k/i.test(g)) return "PreK"; if(/^k$|^kinder/i.test(g)) return "K";
   const m=g.match(/^(\d{1,2})(?!\d)/), n=m?parseInt(m[1],10):NaN; return (n>=1&&n<=12)?String(n):""; }
@@ -51930,22 +51911,9 @@ function nbLevelCardHtml(kid){
 // NBLADDER_START — 📚 the two notebook ladders, slice 1: the Mom-only "Ladders" card and the placement printout (notebooks study,
 // her words 2026-11-23/24: "Build it"; placement for both — reading "Do a placement first", math "i think a placement on the math
 // as well"; the optional harder stage on 5th/7th/8th "add the stage", off unless she switches it on for a child). notebooks.js
-// NBLADDER holds the engine (HoweNotebooks.ladders); this block loads the content, keeps each kid's place and draws the card.
-//   · The content: ladders/number_thinking.json and ladders/read_and_answer.json, static files beside the app. Fetched ONCE a
-//     session, only when a kid has a ladder switched on, Mom opens the Ladders card, or she prints a placement — never at boot
-//     (the same pattern as envPicsLoad: fetch, cache-bust only on GitHub Pages, kept in memory, a failure tried again only when
-//     Mom taps "Try again"). sw.js keeps no offline copy (it caches the page and the lazy .js files only), so offline the card
-//     says the ladders couldn't load and everything else is exactly as before; nothing throws.
-//   · Saved per kid per ladder at notebookSettings/<kid>/ladders/<number|reading> = { on, lv, opt, cur }. Nothing saved = OFF.
-//     Only Mom's taps on the card write (momHere), one targeted field per write, behind db && !_dryRun(), mirrored to the same
-//     local copy as every notebook setting (ha_nb_settings). A new level drops cur, so the child starts at that level's first item.
-//     cur is saved after a print by the slice that prints that ladder's pages (NBLADREAD below: reading, the 1st-grade notebook).
-//   · The level: the one Mom picked (lv), else the kid's notebook grade (nbLevelGrade — Mom's override or the Family grade, not
-//     today's fallback) through HoweNotebooks.ladders.defaultLevel; neither → "Pick a level".
-//   · ctx.ladders (haNbContext): { reading|number: { on, lv, lvFrom, opt, cur, ready, next } } for the kid's saved ladders, or
-//     null. next = ladders.next(…) for the target week when the ladder is on and loaded. The 1st-grade notebook reads reading
-//     (NBLADREAD); the Pre-K / K and 1st-grade notebooks read number (NBLADNUM, after NBNAME); every other notebook prints nothing new.
-//   · The card's note says per notebook what prints (NBLADREAD's note); NBLADDER_PAGES_NOTE is the "not yet" wording.
+// NBLADDER holds the engine; this block loads the content (fetched once a session, only when needed — never at boot), keeps each
+// kid's place (notebookSettings/<kid>/ladders/<kind>: Mom only, one targeted field per write; a new level drops cur) and draws
+// the card. More: NOTES_notebook_hub_blocks.md § NBLADDER.
 const NBLADDER_FILES={reading:"ladders/read_and_answer.json",number:"ladders/number_thinking.json"};
 const NBLADDER_KINDS=["reading","number"];
 const NBLADDER_NAMES={reading:"📖 Reading passages",number:"🔢 Number thinking"};
@@ -52091,20 +52059,9 @@ function nbLadderPlacement(kid,kind){
 // NBLADDER_END
 // NBLADREAD_START — 📖 "Read and answer" in the 1st-grade notebook, slice 2 of the notebook ladders (notebooks study, her words
 // 2026-11-23/24: "Build it"; reading "twice a week sounds great"; 1st grade "She reads them"). notebooks.js NBLADREAD prints the
-// pages from the reading ladder haNbContext hands it; this block is the app's side of it:
-//   · Which notebooks print it: asked of notebooks.js (HoweNotebooks.ladderPages), never a list of kids here. The card's note
-//     says "Prints in the notebook on …" for the reading row of such a notebook, and the "not yet" wording for every other
-//     notebook and for the number row.
-//   · The days: the reading row gets day ticks (Mon–Fri, at most two), saved as ONE field — the reading ladder's "days", e.g.
-//     "tuesday thursday" — through nbLadderWrite (Mom only, one targeted field, inert under ?dryrun=1). Nothing ticked = the
-//     week's 2nd and 4th school day.
-//   · Every Mom build (🖨 Print / Parent / 👁 Look, 📄 PDF, 📱 Send to tablet, the combined parent guide) waits for the reading
-//     file first when that kid's reading ladder is on and the notebook prints it. If it can't load, the notebook builds exactly
-//     as before (no reading pages) and Mom gets a plain note saying so, pointing at the Ladders card.
-//   · The place: the builder reports out.readingCursor only when reading pages print; it is saved as the reading ladder's "cur"
-//     at the same moment as the notebook's other saved places (the sight-word, letter and number cursors) — after the build,
-//     only when it changed, Mom only, one field, never under ?dryrun=1. The same week built again writes nothing; next week
-//     picks up after these passages.
+// pages; this block is the app's side: which notebooks print it (asked of notebooks.js), the reading row's day ticks (ONE field),
+// waiting for the file before every Mom build, and saving the place ("cur") after a build — only when it changed, Mom only, one
+// field, never under ?dryrun=1. More: NOTES_notebook_hub_blocks.md § NBLADREAD.
 const NBLADREAD_WEEK=["monday","tuesday","wednesday","thursday","friday"];
 const NBLADREAD_DAY={monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday"};
 const NBLADREAD_NUM_NOTE="Number thinking doesn’t print anything in the notebook yet — those pages are still being built. For now it keeps the level and the child’s place ready.";
@@ -52177,13 +52134,8 @@ function nbLadReadPersist(kid,out){
 }
 // NBLADREAD_END
 // NBLADREAD3_START — ✍️ write-first days for the reading passages, slice 3 of the notebook ladders (notebooks study, her words
-// 2026-11-23/24: from 3rd grade up "Write first some days"). notebooks.js NBLADREAD3 prints the Read and answer page in the 4th-
-// and 6th-grade notebooks too (the card's note follows HoweNotebooks.ladderPages, so it now says where it prints for them) and
-// prints write-first days in all three. This block is the card's one home for the choice:
-//   · "Write first: never · one day a week · both days" on the READING row, only for a notebook that prints reading and only
-//     while the child's place is at a 3rd-grade level or higher (a 1st/2nd-grade page always shows its choices).
-//   · Saved as ONE field — the reading ladder's "wf" = "one" | "both"; never = the field removed — through nbLadderWrite (Mom only,
-//     one targeted field, inert under ?dryrun=1). Nothing saved = never. "One day a week" = the week's 2nd reading day.
+// 2026-11-23/24: from 3rd grade up "Write first some days"). The card's one home for "Write first: never · one day a week · both
+// days", saved as ONE field (the reading ladder's "wf"; never = removed) through nbLadderWrite. More: NOTES_notebook_hub_blocks.md § NBLADREAD3.
 const NBLADREAD3_WF=[["","Never"],["one","One day a week"],["both","Both days"]];
 function nbLadReadWfOf(kid){ const v=nbLadderSaved(kid,"reading").wf; return (v==="one"||v==="both")?v:""; }
 // The level the child's next page is at (the ladder moves up by itself), or "" when there is none.
@@ -52242,16 +52194,9 @@ function nbClearName(kid){ if(!momHere()) return;
 }
 // NBNAME_END
 // NBLADNUM_START — 🔢 number questions in the notebook, slice 4 of the notebook ladders (notebooks study, her words 2026-11-23/24:
-// "Build it"; number questions "5 a week"; Pre-K and K done with a grown-up). notebooks.js NBLADNUM prints a "Number thinking" page
-// in the Pre-K / K notebooks (every look) and the 1st-grade notebook from the number ladder haNbContext hands it; this block is the
-// app's side of it, the same shape as NBLADREAD's for reading:
-//   · Which notebooks print it: asked of notebooks.js (HoweNotebooks.ladderPages(kid).number), never a list of kids here. The
-//     card's note says so on the number line; every other notebook keeps the "not yet" wording.
-//   · Every Mom build (Print / Look, PDF, tablet send, the combined parent guide) waits for the number file first when that kid's
-//     number ladder is on and the notebook prints it — nbLadReadReady / nbLadReadReadyAll ask here. A failed load builds exactly
-//     as before (no number page) plus a plain note for Mom.
-//   · The place: the builder reports out.numberLadderCursor only when the page prints; nbLadReadPersist hands it here and it is
-//     saved as the number ladder's "cur" through nbLadderWrite — only when it changed, Mom only, one field, never under ?dryrun=1.
+// "Build it"; number questions "5 a week"; Pre-K and K done with a grown-up). notebooks.js NBLADNUM prints a "Number thinking" page;
+// this block is the app's side of it, the same shape as NBLADREAD's for reading: which notebooks print it, waiting for the file
+// before a Mom build, saving the place ("cur") only when it changed. More: NOTES_notebook_hub_blocks.md § NBLADNUM.
 const NBLADNUM_LOAD_FAIL="The number questions couldn’t load (check the internet), so the Number thinking page and its answers aren’t in this build — everything else is as usual. Build it again once you’re online; the Ladders card on the Notebook tab shows when they’re back.";
 function nbLadNumPrints(kid){
   try{ const N=window.HoweNotebooks; if(!N||typeof N.ladderPages!=="function") return false;
@@ -52293,20 +52238,10 @@ function nbLadNumPersist(kid,out){
 }
 // NBLADNUM_END
 // NSLADLVL_START — 🧮 One source for every surface, step 6: the Number thinking ladder takes its LEVEL from the kid's stage on the
-// 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md §5 rule 6, §6a: "The ladder and the older kids' banks stay as their own
-// test-prep content … but their number level comes from the same stage"). Her "Yes, start them", 2026-12-01, to: "the Number
-// Thinking page sets its level from the kid's stage." The ladder's questions are not touched — only which level it starts from.
-//   · NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K, 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Stages 1–2 (numbers to 20) → Pre-K; 3–4 (more & less, tens) →
-//     Kindergarten; 5–6 (number partners, + and − facts) → 1st grade; 7 (× and ÷ facts) → 3rd grade (skip-counting series and
-//     number pairs); 8 (fractions, decimals & beyond) → 5th grade, the first level in the file past the 4th-grade rung (that rung
-//     is the 4th-grade question bank, not ladder questions). A stage the map doesn't have → the saved level, as before.
-//   · Only for a kid ON the path (nsKidArea: enrolled with a stage). Every other kid, a family without the unit, and the reading
-//     ladder → exactly as before. Read-only: no Firebase, nothing written. The saved level (lv) is never written, cleared or
-//     changed; the card hides its picker for a path kid and nbLadderSetLevel does nothing for one. Leave the path → the saved
-//     level shows again.
-//   · The place (cur) is the ladder's own: it climbs past a level by itself and never goes back. The stage is a FLOOR: when the
-//     next unprinted question is BELOW the stage's level (the kid moved up a stage), the build starts at the first question of
-//     the stage's level — the same as Mom picking a new level by hand. At or above it → the place carries on, untouched.
+// 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md §5 rule 6, §6a). Her "Yes, start them", 2026-12-01, to: "the Number
+// Thinking page sets its level from the kid's stage." NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K,
+// 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Only for a kid ON the path; read-only. The saved level (lv) is never written, cleared or
+// changed. The stage is a FLOOR for the place (cur), never a reset. More: NOTES_notebook_hub_blocks.md § NSLADLVL.
 const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
 // {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
 function nsLadLevel(kid){
@@ -52333,11 +52268,9 @@ function nsLadLineHtml(kid){
 }
 // NSLADLVL_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
-// "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule (construction
-// counts the counting picture, every other look the animal of the day), so nothing prints differently until Mom taps. The answer
-// itself lives in notebooks.js (pkCountPic, via HoweNotebooks.countPicFor) — this card only shows it and saves the choice. One
-// targeted value: set, or remove when the choice is the look's own; mirrored to ha_nb_settings like the other notebook settings.
-// The counting picture is NOT chosen here — its one home is the kid's row in the unit with a Counting deck (mastSetCountEmoji).
+// "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule. The answer
+// lives in notebooks.js (pkCountPic). The counting picture is NOT chosen here — its one home is the kid's row in the unit with a
+// Counting deck (mastSetCountEmoji). More: NOTES_notebook_hub_blocks.md § NB_COUNTPIC.
 function nbCountPicOf(kid){ const v=(((notebookSettings||{})[kid])||{}).countPic; return (v==="animal"||v==="picture")?v:null; }
 function nbCountPicOwn(kid){ return (((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null; }
 function nbCountPicInfo(kid){
@@ -52374,20 +52307,9 @@ function nbSetCountPic(kid,v){ if(!momHere()) return;
 // NB_COUNTPIC_END
 // NB_FOLLOWDRILL_WIRE_START — 🔗 Follow the drills (slice 4 of PLAN_number_sense_2026-11-25.md §6d; her answers 2026-11-30: Q4 "Yes,
 // one look-back", Q5 "Yes, 3 weeks", Q6 "Yes, follow drills", Q7 "Yes, within ten"). The engine is notebooks.js NB_FOLLOWDRILL;
-// this wires it in:
-//  • the switch: one per kid, notebookSettings/<kid>/followDrills (true/false, one targeted value, never under ?dryrun=1), on
-//    the Notebook tab's level card beside the other level switches, behind the same Mom-mode gate they use. Nothing saved =
-//    the notebook's own default (HoweNotebooks.followDrillsDefault, NB_FOLLOW_DRILLS_DEFAULT). Only a notebook that has
-//    letters / numbers / shapes / sight words to follow shows it (HoweNotebooks.followsDrills).
-//  • what the notebook learns (read only): ctx.followDrills = {on, decks}, the per-deck summary followDrillsDecks makes from
-//    the kid's Mastery cards (masteryData[kid]: status + tier) and the drill + study history (scHistoryFor: mastery/history/<kid>
-//    and the study log), as of the week's first school day; holidays and vacations (calendarData) don't count as school days.
-//    Off = {on:false}; the notebook then builds exactly as before.
-//  • the saved places it already had (the letter, number and sight-word places) carry fd = the look-backs owed, so their
-//    "changed?" checks look at fd too (nbFdSig). Saved when they always were: 🖨 Print, 📄 PDF, 📱 Send to tablet — never by
-//    the planner or the Notebook tab drawing. A week already on the tablet is a stored copy, so nothing changes under the child.
-//  • the plain lines: the planner card (plan.followNotes); a notebook with no planner card (the sight words) shows them under
-//    the switch.
+// this wires in the per-kid switch (notebookSettings/<kid>/followDrills, one targeted value, never under ?dryrun=1), what the
+// notebook learns (ctx.followDrills, read only) and the look-backs on the saved places (nbFdSig) — saved only by 🖨 Print, 📄 PDF,
+// 📱 Send to tablet, never by the planner or the Notebook tab drawing. More: NOTES_notebook_hub_blocks.md § NB_FOLLOWDRILL_WIRE.
 function nbFollowDefault(){ try{ const N=window.HoweNotebooks; return !!(N&&N.followDrillsDefault===true); }catch(e){ return false; } }
 function nbFollowOn(kid){ try{ const v=(((notebookSettings||{})[kid])||{}).followDrills; return (typeof v==="boolean")?v:nbFollowDefault(); }catch(e){ return false; } }
 function nbFollowSet(kid){ if(!momHere()) return;
@@ -52450,16 +52372,8 @@ function nbFollowRowHtml(kid,lookOpts){
 // NB_FOLLOWDRILL_WIRE_END
 // NB_NUMSTAGE_WIRE_START — 🧮 the Pre-K notebook's numbers follow the kid's stage on the Math Fluency Path (one source, step 3 of
 // PLAN_number_sense_2026-11-25.md §6a; her "Yes, start them", 2026-12-01, to "the notebook's number pages take their numbers from
-// the kid's stage on the Math Fluency Path"). The engine is notebooks.js NB_NUMSTAGE; this hands it the stage and shows it.
-//  • ctx.numStage (haNbContext): read only from NSSOURCE — nsKidArea(kid,"number") (the unit's kid row: enrolled + stage, the
-//    level's ONE home) and nsCardsFor(kid,"number","notebook") (the stage's cards in the notebook's forms). Only the numeral
-//    cards go across: {stage, label, unitId, title, numerals, from}. A kid not on the path / a family without the unit → null,
-//    and every notebook builds exactly as before.
-//  • The Notebook tab: one READ-ONLY line on a Pre-K notebook's level card, under 🔗 Follow the drills, for a kid on the path:
-//    "🧮 Numbers follow Math Fluency Path · stage 2 (Numbers 11–20)" and a "Units ▸" tap that opens the unit at the kid's row.
-//    No switch and no level control here; the stage is changed on the unit's kid row. It sits with the level switches, so
-//    whoever sees them (Mom, and Dad with the Mom PIN) sees the same line. Off the path → "" and the card is byte for byte as before.
-//  • Writes nothing, ever; nothing runs on load.
+// the kid's stage on the Math Fluency Path"). The engine is notebooks.js NB_NUMSTAGE; this hands it ctx.numStage (read only) and
+// shows one READ-ONLY line on a Pre-K notebook's level card. Writes nothing, ever; nothing runs on load. More: NOTES_notebook_hub_blocks.md § NB_NUMSTAGE_WIRE.
 function nbNumStageCtx(kid){
   try{
     if(typeof nsKidArea!=="function"||typeof nsCardsFor!=="function") return null;
@@ -54113,17 +54027,9 @@ function nbtAcPaint(g,cv){
 // NBT_AUTOCHK_END
 // NBT_TODAY_START — 📋 the Today list beside the tablet page (PLAN_notebooks_study_2026-11-23 §16 / step 3; her words 2026-11-23:
 // "they have all the pages that they need to do that day, maybe with like little buttons off to the side so it switches to the
-// right things that they should be doing that day so they're not just doing the one school day thing"). The builder now marks
-// every page of a tablet copy with its day(s) and a short name (notebooks.js NBT_TODAY: data-nb-day = weekdays | "week" |
-// "last", data-nb-name); a week sent before that has neither and falls back to nbtDayOf's guess from the label, as before.
-// The list = the chosen day's pages in book order (its own pages + every unit or extra page Mom ticked for that day), then
-// "Any time this week". One tap goes to that page. ✓ = that page has writing saved (one stroke read,
-// notebookWork/<kid>/<wk>/<page>/s/0, never the whole page); every page of the day ✓ → "All done for today". It only reads:
-// nothing is written, the Notebook card is NOT ticked (Mom's default — the card is done the same way as with paper), and ink
-// stays saved by page number. Layout: beside the page on a wide screen, a strip above it on a narrow one; one button folds it.
-// It is never over the page and never inside nbt-hold, so the ink canvas still covers exactly the page and NBT_AUTOCHK's
-// geometry (letter rects in the page's own 816 × 1056 units, canvas points as 0..1 of the canvas) is untouched. Same list on a
-// kid's device and on Mom's (her answer-key pane stays beside the page).
+// right things that they should be doing that day so they're not just doing the one school day thing"). It only reads: nothing
+// is written, the Notebook card is NOT ticked. It is never over the page and never inside nbt-hold, so the ink canvas and
+// NBT_AUTOCHK's geometry are untouched. More: NOTES_notebook_hub_blocks.md § NBT_TODAY.
 const NBT_TODAY_WIDE=1000;   // px: at this window width and up the list sits beside the page; below it, a strip above the page
 // a printed label → a short name, for a week sent before NBT_TODAY ("Unit Study — Snakes (1/2)" → "Snakes", "Daily Page — Monday" → "Daily Page")
 function nbtTodayLabelName(lb){
@@ -54209,21 +54115,10 @@ function nbtTodayRender(){
 }
 // NBT_TODAY_END
 // NBLADTAB_WF_START — ✍️ a write-first day on the tablet: the choices stay covered until the child has written (notebook
-// ladders, tablet slice; her words 2026-11-24: reading "Write first some days" — paper = the choices on the back of the sheet,
-// tablet = the choices hidden until the child has written; and for every notebook page "no step may count on the kid covering
-// something or not peeking — the page itself hides the answer"). NBLADREAD3 prints a write-first day as two pages: the front
-// ("Read and answer" — the passage, and writing lines where a question is written first) and right after it the check page
-// ("Read and answer — check": those questions again WITH their choices, heading .lr-back). On paper the back of the sheet does
-// the hiding; on the tablet the next page is one ▶ away, so here the check page stays covered by a plain card ("Write your
-// answers first, then your choices show here") until the front page has writing on EVERY question that has lines.
-// "Has written" = the ink the tablet already saves for the front page (notebookWork/<kid>/<week>/<page>, the same read the
-// page's own ink load makes) — a stroke inside a question's own area (its words + its lines, in the page's 816 × 1056 units,
-// NBT_WF_PAD of slack). No "I wrote it" button. A page that can't be measured falls back to any writing on the front.
-// Once open it stays open for that week's copy: this device remembers it (HA_LS NBT_WF_LS, per kid · week · copy), and
-// writing already saved on the check page itself also means it was open — so erasing the front later never covers it again.
-// A grown-up (wbMomEyes, or Dad's unlocked link) always sees it. Nothing new is written to the database; the page markup,
-// printing and the PDF are untouched (all of this lives in the viewer). A week with write-first off has no check page, so
-// nothing here does anything. Works offline as the viewer does: the writing on screen opens it with no network at all.
+// ladders, tablet slice; her words 2026-11-24: reading "Write first some days"; and for every notebook page "no step may count on
+// the kid covering something or not peeking — the page itself hides the answer"). The check page stays under a plain card until
+// the front page has writing on every question with lines; once open it stays open. A grown-up always sees it. Nothing new is
+// written to the database; the page markup, printing and the PDF are untouched. More: NOTES_notebook_hub_blocks.md § NBLADTAB_WF.
 const NBT_WF_PAD=10;   // page px: writing this close to a question's area counts as writing on it
 const NBT_WF_LS="ha_nbt_wf";   // this device: {"<kid>|<week>|<copy ts>":[check page numbers]}, the newest few copies only
 function nbtWfParent(){ try{ return !!((typeof wbMomEyes==="function"&&wbMomEyes())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk())); }catch(e){ return false; } }
@@ -54320,13 +54215,9 @@ function nbtWfApply(v){
 }
 // NBLADTAB_WF_END
 // NBLADTAB_SAY_START — 🔊 tap to hear a number question on the tablet (notebook ladders, tablet slice; her words 2026-11-24:
-// a 1st-grade number-line question is read aloud "Only when tapped"). The tablet copy's Number Thinking page marks each question
-// the child does alone with the words to say (notebooks.js NBLADTAB_SAY: data-nb-say — the printed line read out, then the
-// question's short spoken line; never a choice, the answer or the rule; none on a grown-up's "Read aloud" question). Here the
-// page on screen gets one small 🔊 per marked question, in the page's empty left margin beside the question's number — over the
-// page, never in it, so nothing on the page moves, and nothing prints (paper and the PDF never have the marks or the buttons).
-// One tap = mastSpeak (the drills' own voice: Mom's chosen voice on this device, the iPad fixes, the recorded fallback) says
-// that question once. Nothing speaks by itself: not on opening, not on a page turn. Nothing is written anywhere.
+// a 1st-grade number-line question is read aloud "Only when tapped"). One small 🔊 per marked question, in the page's left
+// margin — over the page, never in it; nothing prints. One tap = mastSpeak, once. Nothing speaks by itself; nothing is written
+// anywhere. More: NOTES_notebook_hub_blocks.md § NBLADTAB_SAY.
 const NBT_SAY_BTN=30;   // page px: the button's size (the margin is 40 px; the number circle 26 px)
 function nbtSayMarks(page){ try{ return page?Array.prototype.slice.call(page.querySelectorAll(".lnt-q[data-nb-say]")):[]; }catch(e){ return []; } }
 // every bar repaint: the 🔊 buttons follow the page on screen (none on any other page)
@@ -58151,17 +58042,9 @@ function _unitStageRowsHtml(u,roster){
 // UNIT_STAGES_END
 // NSSOURCE_START — 🧮 One source for every surface, step 1 (PLAN_number_sense_2026-11-25.md §6a, §6b row 3; her words
 // 2026-11-25: "interchangeable" "means used by mastery, unit, notebook, games etc"; Q2: one unit per area, several areas at
-// once). The foundation the later steps read. Wiring only: NOTHING calls this yet, so no page, notebook, game or sprint
-// changes, for any kid. Read-only: no Firebase, no write, no new field on any card in any family's data.
-//   · Each area names its unit (Number = the 🧮 Math Fluency Path) and tags every card with its STRAND (the plan's §2 skills)
-//     and its FORMS (the ways it can be practised). The tags live HERE, in the code, by rule from the card's deck and family —
-//     never on the saved unit: a starter unit is copied into a family once and STARTERUP never rewrites a card, so a tag on
-//     the record would never reach the families already holding it. By rule, every family has the tags with the code.
-//   · Each surface has its own forms (§6a: never the same task twice in the same form): the drill says it, the notebook makes /
-//     places / explains it, the games choose / match / order / sort it, the card sprints race it.
-//   · nsKidArea(kid,area) is the one question a surface asks: what stage is this kid on in this area, and which cards and
-//     strands does it hold? The answer comes only from the unit's kid row (kidStage + enrolled) — a kid's level has ONE home.
-//     A kid not on the unit → null, and a surface does exactly what it did before.
+// once). Read-only: no Firebase, no write. Card tags (STRAND, FORMS) live HERE, in the code, by rule — never on the saved unit
+// (STARTERUP never rewrites a card). nsKidArea(kid,area) answers only from the unit's kid row — a kid's level has ONE home.
+// More: NOTES_notebook_hub_blocks.md § NSSOURCE.
 const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick look", numerals:"Numerals", compare:"Compare",
   partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
   beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
@@ -58213,15 +58096,8 @@ function nsCardsFor(kid,area,surface){ const K=nsKidArea(kid,area), F=NS_SURFACE
   return K.held.filter(c=>c.forms.some(f=>F.indexOf(f)>=0)); }
 // NSSHAPES_START — 🔷 Shapes through the same wiring (one-source step 7; PLAN_number_sense_2026-11-25.md §6a, §6b row 15; her
 // "start both", 2026-11-30: "Shapes get the same treatment numbers just got, so the notebook, drills and games all read one
-// list"). Step 1 only, as Numbers had: the area's tags and lookups. NOTHING calls them yet, so no drill, page, notebook, game or
-// sprint changes, for any kid. Read-only: no Firebase, no write, no new field on any card in any family's data.
-//   · Its unit is the 🔷 Shapes Path (SP_STAGES above: deck "Shapes", 1 Basic shapes → 2 More flat shapes → 3 Solid shapes).
-//     nsCardTags, nsAreaUnit, nsKidArea and nsCardsFor work for it unchanged: the area only brings its strands, their forms
-//     and its strandOf rule. A kid not on the Shapes Path → null, and a surface does exactly what it did before.
-//   · Strands = what the path's cards practise today (§6a, Pre-K/K: name flat and solid shapes). The strand comes from the
-//     card's FAMILY, by rule read off SP_STAGES, so a family added to a stage is tagged with the code: the "Count the sides"
-//     family → sides; a family of the solid stage → solid; any other path family → flat; a family the path doesn't have → null.
-//   · Its keys join the shared tables and never replace a Numbers key (the test pins Numbers result for result).
+// list"). The area's tags and lookups; read-only. Its keys join the shared tables and never replace a Numbers key (the test
+// pins Numbers result for result). More: NOTES_notebook_hub_blocks.md § NSSHAPES.
 Object.assign(NS_STRANDS,{ flat:"Flat shapes", sides:"Count the sides", solid:"Solid shapes" });
 Object.assign(NS_STRAND_FORMS,{ flat:["say","make","choose","match","sort","speed"],
   sides:["say","make","explain","choose","match","order","sort","speed"], solid:["say","make","choose","match","sort","speed"] });
@@ -58234,12 +58110,8 @@ NS_AREAS.shapes={ unit:"shapes_path", label:"Shapes",
 // NSSOURCE_END
 // NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
 // PLAN_number_sense_2026-11-25.md; her "Yes, check first" and "Yes, build it", 2026-11-30). One home: each kid's row on the
-// 🧮 Math Fluency Path unit — the row where the saved results will live later (the plan's slice 1) — for EVERY kid on the roster,
-// on the path or not (no kid is on it today), at any level: the grown-up picks Little (Pre-K–1st) or Big (2nd–6th+).
-//   · Grown-ups only: momHere() (Mom mode or the admin PIN) or Dad's own link — the same tap for both. A kid never sees it.
-//   · Writes NOTHING. The tap opens a new tab at once (so iPad Safari allows it), then fetches numcheck.js the first time
-//     (HA_LAZY_FILES.numcheck) and fills the tab with the page and prints. Saving the ticks is a later slice, not this one.
-//   · Every other unit, and this unit for a grown-up who isn't here, gets "" — its kid rows are byte for byte as before.
+// 🧮 Math Fluency Path unit. Grown-ups only. Writes NOTHING; the tab opens inside the tap (so iPad Safari allows it), then
+// numcheck.js loads. More: NOTES_notebook_hub_blocks.md § NUMCHECKBTN.
 function numCheckRowHtml(u,k,esc,btn){
   if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
   if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
@@ -58258,16 +58130,9 @@ function numCheckPrint(kid,size){
 // ⇢ numcheck.js: NUMCHECK
 // NUMCHECKBTN_END
 // NSROW_START — 🧮 Number skills on the kid's row (slice 3 step 2 of PLAN_number_sense_2026-11-25.md; her "Yes, start it",
-// 2026-11-30, to "each kid's row shows which number skills they're on"). DISPLAY ONLY — it writes nothing and changes nothing the kid
-// drills, is scheduled or prints. One line under a kid who is on 🧮 Math Fluency Path: a chip per number skill (NSSOURCE's
-// strands, in their order) the kid has cards for in the drills, and where it stands from those cards:
-//   · learning      — any of its cards is still being introduced (status "introduction")
-//   · ✓ passed off  — every card the kid has is on the learned/graduated rung
-//   · practising    — otherwise (cards on the ladder, still being reviewed)
-// Parked cards and path cards not yet in the drills are left out. The chip's hover gives the counts.
-//   · The same grown-ups as the rest of the row: momHere() (Mom mode or the admin PIN) or Dad's own link. A kid never sees it.
-//   · "" for every other unit, a kid not on the path, a kid with no number cards in the drills — the row is byte for byte as before.
-//   · Nothing else calls NSSOURCE in this change.
+// 2026-11-30, to "each kid's row shows which number skills they're on"). DISPLAY ONLY — it writes nothing. A chip per number
+// skill: learning / ✓ passed off / practising. Grown-ups only; "" off the path, so the row is byte for byte as before.
+// More: NOTES_notebook_hub_blocks.md § NSROW.
 function nsRowSkillsHtml(u,k,esc){
   if(!u||typeof nsKidArea!=="function"||!NS_AREAS.number) return "";
   if(u.id!==NS_AREAS.number.unit&&u.starter!==NS_AREAS.number.unit) return "";
@@ -58289,22 +58154,9 @@ function nsRowSkillsHtml(u,k,esc){
 // NSROW_END
 // MFP_NUM100_START — 🧮 Numbers 21–100, an EXTRA PACK on the Math Fluency Path (PLAN_number_sense_2026-11-25.md §1e steps B–C,
 // §6b slice 2; her answers 2026-11-30: Q9 "Yes, to 100", and "Beside his stage" — the numerals past 20 run ALONGSIDE whatever
-// stage the kid is on, so More & less and Number partners never wait behind 80 numeral cards; reading "67" is not the gate).
-//   · Not a stage. The path's stage line is untouched (… Numbers 11–20 ➡ More & less ➡ Number partners …): no stage number, no
-//     card on the unit's record, no starterVer change, no "＋ Add the new stages" offer. The pack's cards live HERE, in the code.
-//   · The cards: the "Numbers" deck — the same see-it-say-it flash card as 1–20, no back (the kid says it). The order is the
-//     order new cards start in: the tens 30–100 first (the landmarks; 10 and 20 are already 1–20 cards and a deck holds one card
-//     per name, so they aren't repeated), then one decade at a time: 21–29, 31–39 … 91–99. 29 ends one decade and 31 starts the
-//     next, with 30 already started as a landmark. Stops at 100. 80 cards. Strand "numerals" comes from NSSOURCE's deck rule.
-//   · One home: Units ▸ 🧮 Math Fluency Path ▸ the kid's row, for a kid ON the path (any stage). A grown-up only — Mom mode or
-//     Dad's own link, the same gate as the row's 🖨 number check; a kid never sees it. "＋ Add Numbers 21–100 (80 cards)" →
-//     a plain question → Add. Once the kid has all 80: "Numbers 21–100 · N of 80 on the ladder · learning 30, 40, 50".
-//   · The tap writes ONLY to that kid's Mastery, one targeted multi-path update: each pack card not already in the kid’s Numbers bank
-//     (mastery/<kid>_custom_items/<i>), the first few as learning cards (mastery/<kid>/<i>) — only into open Numbers learning
-//     slots (the kid’s own cap, as the drill's auto-pull counts it), so cards still learning from 1–20 finish first — and, only if
-//     the kid has none yet, the Numbers deck's flash mode and how-to note. Never kidStage, enrolled, the unit's record, any other
-//     kid. Moving stage (➡ / _ustApply) adds only that stage's cards and never removes a bank card, so the pack and the stage
-//     never touch each other. After that the drill's own auto-pull starts the rest in bank order. Nothing on load.
+// stage the kid is on). Not a stage: the 80 cards live HERE, in the code, never on the unit's record. One home: the kid's row,
+// grown-ups only. The tap writes ONLY to that kid's Mastery, one targeted multi-path update — never kidStage, enrolled, the
+// unit's record or any other kid. Nothing on load. More: NOTES_notebook_hub_blocks.md § MFP_NUM100.
 const MFP_NUM100_LABEL="Numbers 21–100";
 function _mfpNum100Cards(){
   const out=[], add=(n,fam)=>out.push({name:String(n),family:fam});
@@ -61043,15 +60895,8 @@ function envFlashGameHtml(){ const kid=(typeof masteryKid!=="undefined")?mastery
 
 // NBNEEDS_START — 🔁 "Giving trouble this week" on the Notebook tab, for every kid (study step 1 "See it", her yes 2026-11-23:
 // "I really want these notebooks to complement their drills and study sessions, not be redundant, and be very customizable
-// per kid, and to help add extra practice where necessary"). A Mom-only, READ-ONLY card: the drill cards giving this kid
-// trouble, by the ONE rule the notebook already uses to bring cards back (notebooks.js juCurriculumFromMastery, fed by
-// haNbContext): a card is in trouble when it was missed (or "almost") on any of the 6 newest practice days — drill days and
-// study sittings both (scHistoryFor) — or it has dropped a rung (drop_count > 0) and is not back up to a weekly, bi-weekly,
-// monthly or graduated tier. Worst first by recentMiss*3 + drop_count*2. Card status is not looked at (the notebook doesn't): a parked
-// card that slipped still counts; a card in introduction counts only once it is missed. By card, not by its text, so a
-// two-direction card stays two cards. Per deck it says whether this kid's notebook can bring the deck to paper today —
-// asked of notebooks.js (HoweNotebooks.reviewDecks), never a list of kid names here. The card writes nothing; the
-// review-slots stepper below it (nbSetReviewCap, its one home) now shows for every kid whose notebook reads reviewCap.
+// per kid, and to help add extra practice where necessary"). A Mom-only, READ-ONLY card, by the ONE rule the notebook already
+// uses to bring cards back (notebooks.js juCurriculumFromMastery, fed by haNbContext). More: NOTES_notebook_hub_blocks.md § NBNEEDS.
 const NBNEEDS_SLOW={ weekly:1, bi_weekly:1, biweekly:1, monthly:1, graduated:1 };   // = juCurriculumFromMastery's SLOW_TIER (NBNEEDS_GRAD: graduated = recovered, her yes 2026-11-23)
 const NBNEEDS_SHOW_DECKS=6, NBNEEDS_SHOW_PER=3;                        // what shows before "Show all"
 // Recent misses per card id — haNbContext's own count (6 newest day keys of scHistoryFor, "m" or "~"), kept line for line.
@@ -61145,11 +60990,7 @@ function nbNeedsCardHtml(kid){
 // NBNEEDS_END
 // NB_CUSTOM_START — 🎛 one "Customize this notebook" card per kid (PLAN_notebook_looks_2026-11-23 §14, step 4; her answer
 // 2026-11-24, question 12: "Yes, one card"). It MOVES controls only — each keeps its render function, handler, path and block.
-//   · Top line, always shown, the one home of: Grade (nbLevelCardHtml) · Look (Mom's pills, or the read-only "<name> chose…"
-//     while 2+ looks are ticked) · Printed / On the tablet (nbtSegHtml); then "Everything else is the usual for <grade>."
-//   · ▸ Customize: 📏 Level (Pre-K switches, Extra pages, Ladders) · 🔁 Struggles (trouble card, Review stepper) · 🧩 Units
-//     (read-only lines with a jump to Units; Daily Grams) · 🎨 Look (name, counting picture, "may choose from"). A dot = not the
-//     default (nbCustomDots). Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only — Mom or Dad.
+// Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM.
 let _nbcOpen=null;
 function nbCustomOpen(kid){
   if(!_nbcOpen){ try{ _nbcOpen=JSON.parse(HA_LS.getItem("ha_nbcust_open")||"{}"); }catch(e){} if(!_nbcOpen||typeof _nbcOpen!=="object") _nbcOpen={}; }
@@ -61221,12 +61062,9 @@ function nbCustomCardHtml(kid,p){
 }
 // NB_CUSTOM_END
 // NB_CUSTOM_COPY_START — 🎛 "Same as another kid…" (looks plan §14; her answer 2026-11-24, question 12: "copies settings only").
-// Pick one of this family's other notebook kids (NB_KIDS — the roster); the card lists each change (old → new), Copy / Cancel. Copy
-// writes one path per change under notebookSettings/<kid>/ (set, or remove), db && !_dryRun() only — never the whole node.
-//   · COPIES, where this kid's notebook offers it: gradeOverride · nbMode · notebookTheme (only Mom's choice) · looksAllowed/<look> ·
-//     nbLevel/<switch>, countPic (Pre-K) · extraPages/<page> · reviewCap · unitDays/<unit> (both in it) · ladders/<kind>/on|opt|wf.
-//   · NEVER: notebookName, every cursor, dailyGrams, ladder lv/cur/days, tablet, juPicks, banks, checks, personal info, a kid's own
-//     look pick (2+ ticked: the ticks copy, the look stays until the kid picks), anything outside notebookSettings.
+// Copy writes one path per change under notebookSettings/<kid>/ (set, or remove), db && !_dryRun() only — never the whole node.
+// NEVER copied: notebookName, every cursor, dailyGrams, ladder lv/cur/days, tablet, juPicks, banks, checks, personal info, a
+// kid's own look pick, anything outside notebookSettings. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM_COPY.
 let _nbcCopy=null;   // {kid, from}: this screen only
 function nbCopyRepaint(){ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }
 function nbCopyOpen(kid,from){ if(!momHere()) return; _nbcCopy=(from===undefined&&_nbcCopy&&_nbcCopy.kid===kid)?null:{kid:kid,from:from||""}; nbCopyRepaint(); }
@@ -86384,22 +86222,9 @@ function gameDecksHtml(kid){
 // GAMEGRID_END
 // NSGAMES_START — 🧮 Games use the number skills (number sense slice 3, step 4 of PLAN_number_sense_2026-11-25.md §6a; her "start both",
 // 2026-11-30, to "number games pick their cards by skill (counting, numerals, more and less) from the one source, instead of each game
-// keeping its own list"). The plan's rule: a game is never a third copy of the drill's task — "each game uses a card only in a form the
-// drill doesn't". The drill's form is see it, say it; the games' forms are choose, match, put in order, sort (NS_SURFACE_FORMS.games).
-//   · Each game that plays number cards names the form a kid ANSWERS in (its own header in games.js / index.html says how):
-//       match — Match, Memory flip, Beat my time (tap the pairs)      choose — Which one?, Whack-a-mole, Bingo, True / Not true
-//       sort  — Sort it                                               none (the drill's own see-it-say-it/type-it, or explain) —
-//         Go Fish, Jeopardy, Teach it, Connect Four, Kaboom, Sure? then flip, Categories, Name all
-//     A game not listed (Battleship: half find, half name; Unjumble: word order; Brain Dump, Build it, Hangman, ID Flash, Picture
-//     Puzzle, ABC Train: no number cards today) is left exactly as it is.
-//   · A card of the 🧮 Math Fluency Path stays in a listed game only when its skill (NSSOURCE's strand) comes in that game's form
-//     (NS_STRAND_FORMS); every other card — every non-number card, a number card that isn't the path's, a card whose family the code
-//     doesn't know — is kept as today.
-//   · Only for a kid ON the path (nsKidArea: enrolled + a stage). A kid not on it, a family without the unit: the game's own list,
-//     the same array, byte for byte. If the rule would leave a game with NO deck to play for this kid (its own deck rule, asked
-//     on both lists — NS_GAME_DECKS), the game keeps today's list: a game never disappears because of this rule.
-//   · Mom's 🎮 Games grid (GAMEGRID) stays the one on/off per deck; its "–" cells follow the same rule (a game that can't use a
-//     deck's cards shows "–", as for any other card it can't play). Writes nothing.
+// keeping its own list"). A path card stays in a listed game only when its skill comes in that game's form. Only for a kid ON the
+// path; otherwise the game's own list, the same array. A game never disappears because of this rule. Writes nothing.
+// More: NOTES_notebook_hub_blocks.md § NSGAMES.
 const NS_GAME_FORMS={ match:["match"], memory:["match"], beat:["match"], which:["choose"], mole:["choose"], bingo:["choose"], truenot:["choose"],
   sort:["sort"], gofish:[], jeop:[], teach:[], four:[], kaboom:[], sure:[], cats:[], nameall:[] };
 let _nsgKey=null;   // the game asking, while gamesFor / the grid ask a game for its decks
@@ -86445,23 +86270,9 @@ function nsGameItems(kid,items,key){
 // NSGAMES_END
 // NSSPRINT_START — 🧮 Card sprints use the number skills (number sense slice 3, step 5 of PLAN_number_sense_2026-11-25.md §6a; her
 // "Yes, start them", 2026-12-01, to "sprints pick their number cards from the one source, the way games now do"; and her yes
-// 2026-11-30 to "number dash in step 5"). The plan's rule: each surface uses a card in its OWN form, and the card sprints' form is
-// speed — "how many in 45 seconds" (NS_SURFACE_FORMS.sprint). A card whose skill isn't a speed skill is never raced.
-//   · The card sprints, and where they read their cards (one reader each, both hooked below):
-//       the drill pool (sprintDrillPool) — "From drill items", 🗣 Mom says, and every drill track a Sprint Plan opens (a naming
-//         dash, a math-fact dash …): cards past the sprint gate with the Sprint switch on, never a card still being learned;
-//       the unit's speed rounds (unitSprintRounds, + its 🔮 estimates) — a round per deck and per family, unlocked when every
-//         card in it is past the gate.
-//     Not here: Book Sprints (the printed Math Sprints books, their own sheets, no cards), phonogram and Editor Rules sprints, games.
-//   · A card of the 🧮 Math Fluency Path (or of the Numbers 21–100 pack) stays in a sprint only when its skill comes in the speed
-//     form (NSSOURCE's NS_STRAND_FORMS, the same map the games read: _nsgForms). Today that drops "Which is bigger?" (compare),
-//     and at stage 8 the fractions and units cards; numerals, counting, more / less, tens, partners and facts all race. Every
-//     other card — every non-number card, a number card that isn't the path's — is kept as today.
-//   · Only for a kid ON the path (nsKidArea: enrolled + a stage). A kid not on it, a family without the unit: the sprint's own
-//     list, the same array, byte for byte. If the rule would leave a sprint with nothing to run, it keeps today's list (a unit
-//     deck keeps all its rounds; a round the rule empties is left out while the deck's other rounds still have cards).
-//   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
-//     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
+// 2026-11-30 to "number dash in step 5"). A path card stays in a sprint only when its skill comes in the speed form. Only for a
+// kid ON the path; otherwise the sprint's own list, the same array. A sprint never ends up with nothing to run. Writes nothing.
+// More: NOTES_notebook_hub_blocks.md § NSSPRINT.
 function _nsSprintKeep(kid){   // → (deck, card name) → keep?  or null when the rule is off for this kid
   if(typeof nsKidArea!=="function"||!nsKidArea(kid,"number")) return null;
   const map=_nsgForms(nsAreaUnit("number")), F=NS_SURFACE_FORMS.sprint;
