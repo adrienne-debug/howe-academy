@@ -421,6 +421,7 @@ body.kiosk #app-header,body.kiosk #nav-tabs,body.kiosk #sched-subtabs,body.kiosk
 /* #skylight-panel is NOT forced visible here on purpose: renderSkylight() hides it inline
    on an "everything off" break day, and an !important would show an empty shell instead. */
 body.kioskr #app-header,body.kioskr #nav-tabs,body.kioskr #sched-subtabs,body.kioskr #day-tabs,body.kioskr #kid-filter,body.kioskr #mom-pin-bar,body.kioskr #week-strip,body.kioskr #admin-btn,body.kioskr #scroll-top,body.kioskr #hq-back,body.kioskr #md-back,body.kioskr #content{display:none!important}
+body.kioskr.kk-kc #content{display:block!important}   /* KCUNIFORM: a kid's name opens the real Kids' Corner page (tab "kids") under the tablet's own name row */
 #kiosk-kids{display:none}
 #kiosk-tabs{display:none}
 #kiosk-view{display:none;background:var(--bg)}
@@ -3837,6 +3838,21 @@ function nfAskSave(kind){
 // NFCODE_END
 let dadUnlocked=false;
 function dadAwardOk(){ return dadUnlocked===true; }
+// DADSWITCH_START — Dad's switch (her ask 2026-11-30: "could we make dad have like the mom switch where he can put code in and then
+// switch it off or leave it on"; her "Yes, build it"). On his own link (_kioskD()) the right code in 🔒 Star controls turns his
+// controls ON and they stay on for THAT DEVICE — through reloads and overnight — until he taps Turn off (dadLock). Like Mom's switch
+// (ha_mom_on) it lives in HA_LS only, never in Firebase, never synced; it never turns Mom mode on. Unlike hers, it is tied to the Dad
+// code it was turned on under: ha_dad_on holds a short tag of DAD_PIN (a hash, never the digits), so when the Dad code is changed or
+// blanked (settings/dadPin, on any device) a switch left on goes off on that device the next time it hears the change — and at boot
+// it is restored only on his link and only while the tag still matches. Off his link the code unlocks for this visit only, as before.
+function _dswTag(){ const t="dsw|"+_pinStr(DAD_PIN); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return "d"+(h>>>0).toString(36); }
+function dswSaved(){ try{ return HA_LS.getItem("ha_dad_on")||""; }catch(e){ return ""; } }
+function dswOn(){ dadUnlocked=true; try{ if(_kioskD()) HA_LS.setItem("ha_dad_on",_dswTag()); }catch(e){} }
+function dswOff(){ dadUnlocked=false; try{ HA_LS.removeItem("ha_dad_on"); }catch(e){} }
+function dswCheck(){ try{ if(!_kioskD()) return false; const t=dswSaved(); if(!t||t===_dswTag()) return false; dswOff();
+  const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderMomsPlan==="function"&&typeof tab!=="undefined"&&tab==="moms-plan") renderMomsPlan(el); return true; }catch(e){ return false; } }
+try{ if(_kioskD()&&dswSaved()&&dswSaved()===_dswTag()) dadUnlocked=true; }catch(e){}   // boot: his link, the same Dad code → on again
+// DADSWITCH_END
 // ── BRAIN BREAK state — per-kid reset (feelings check → menu → timer). Synced at
 //    brainBreaks/{kid} (active break + log) and brainBreakSettings/{kid}. A break is a pure
 //    overlay on that kid's view; schedule data (tasks/checked) is NEVER touched by it.
@@ -5416,6 +5432,7 @@ function initFb() {
       if(v===null||v===undefined) return;   // never set → keep the code default
       DAD_PIN=v;                             // "" here means she turned it OFF on purpose
       try{HA_LS.setItem("ha_dad_pin",DAD_PIN);}catch(e){}
+      if(typeof dswCheck==="function") dswCheck();   // DADSWITCH: changed or blanked anywhere → his switch goes off here
     });
     db.ref("settings/family").on("value",s=>{
       var v=s.val();
@@ -6167,6 +6184,7 @@ function _renderAllInner(){
   PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b) b.style.display=pageOn(k)?"":"none"; });   // 🧩 pages that are off leave the tab bar
   try{ if(typeof tfBar==="function") tfBar(); }catch(e){}   // 🧳 TRIPFACE
   try{ document.body.classList.toggle("kc-study",typeof kcStudyOn==="function"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study
+  try{ document.body.classList.toggle("kk-kc",_kioskR()&&tab==="kids"); }catch(e){}   // KCUNIFORM: the General tablet shows #content only while a kid's Kids' Corner is open
   try{ document.body.classList.toggle("md-frame",typeof mdFrameOn==="function"&&mdFrameOn(tab)); }catch(e){}   // 📚🎮 KC_PLAY: Mom's Day ▸ Mastery — the Mastery header sticks under her menu
   try{ document.body.classList.toggle("dc-board",typeof dcOn==="function"&&dcOn()); }catch(e){}   // 📺 DAYCARD: the big screen hides the chrome
   if(typeof dcOn==="function"&&dcOn()){ const _dc=document.getElementById("content"); if(_dc) _dc.innerHTML=dcPageHTML(); return; }   // 📺 DAYCARD: today's card takes the page while it is open
@@ -6345,6 +6363,13 @@ function selKid(k){
 const KK_IDLE_MS=120000;
 let _kkLastTouch=Date.now();
 function kkTouch(){ _kkLastTouch=Date.now(); }
+// KCUNIFORM (G14, her "Fix all" 2026-11-30): a kid's Kids' Corner on this tablet now has 📚 Study, 🎮 Games and a card's drill, and a
+// brain break's timer runs with no taps at all — the 2-minute return would pull the page out from under them. While one of those is
+// on screen the return waits, but never past 15 quiet minutes: a tablet left on a kid's Study still goes home (and a sitting left
+// open would keep this tablet from taking app updates — haBusyReason). The lists and school cards (the check-offs the 2 minutes
+// protect) are not held. Reads only.
+const KK_HOLD_MS=900000;
+function kkHold(){ try{ return tab==="kids"&&(!!kcPlay||!!bbActive(kcKid)); }catch(e){ return false; } }
 // Mom is a LANE, not a kid: selecting her must not set `kid="mom"`, which would trip
 // renderKidFilter's admin-PIN bar and make renderSkylight hide the panel. Separate flag.
 let kkWho=null;   // null = kids' grid; "mom" | "dad" = that person's chore lane
@@ -6365,32 +6390,39 @@ function renderKioskTabs(){
 // Star Bank card (view-only) and their Star Store. "Everyone" can't have a balance → ask for a name.
 function renderKioskView(){
   const el=document.getElementById("kiosk-view"); if(!el) return;
-  if(!_kioskR()||kkWho||kkTab==="routines"){ el.style.display="none"; el.innerHTML=""; return; }
+  if(!_kioskR()||kkWho||kkTab==="routines"||kkTab==="myday"){ el.style.display="none"; el.innerHTML=""; return; }   // KCUNIFORM: a kid's page is the real Kids' Corner in #content, never a copy drawn here
   const panel=document.getElementById("skylight-panel"); if(panel) panel.style.display="none";
   el.style.display="block";
   if(kid==="all"||!kid){
-    el.innerHTML='<div style="padding:28px 16px;text-align:center;font-size:18px;font-weight:800;color:var(--muted)">\uD83D\uDC46 Tap your name above to see '+(kkTab==="myday"?"your day":kkTab==="points"?"your points":kkTab==="grabs"?"what\u2019s up for grabs":"your store")+'</div>';
+    el.innerHTML='<div style="padding:28px 16px;text-align:center;font-size:18px;font-weight:800;color:var(--muted)">\uD83D\uDC46 Tap your name above to see '+(kkTab==="points"?"your points":kkTab==="grabs"?"what\u2019s up for grabs":"your store")+'</div>';
     return;
   }
   try{
-    if(kkTab==="myday"){
-      // 📆 My Day (her ask 2026-09-05): the Kids' Corner page for the picked kid, on the shared
-      // tablet — their stars card, today's school cards with the real check-offs, and the
-      // day's sheet; Month behind the toggle. Same functions, a kid is looking (no Mom buttons).
-      kcKid=kid; try{ day=_todayDay; }catch(e){}
-      el.innerHTML='<div class="'+(kcLittle(kid)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcCalToggleHTML(kid)
-        +kcModeBodyHTML(kid)+'</div>';   // KC_LISTS: Today | My Lists | Month, the same three pages as Kids' Corner
-    } else {
-      el.innerHTML=(kkTab==="points")?_bankCardHTML(kid,false):(kkTab==="grabs")?_grabsHTML(kid,false):_storeCardHTML(kid,false);
-    }
+    el.innerHTML=(kkTab==="points")?_bankCardHTML(kid,false):(kkTab==="grabs")?_grabsHTML(kid,false):_storeCardHTML(kid,false);
   }catch(e){ el.innerHTML='<div style="padding:20px;color:var(--muted)">Couldn\'t load — try again</div>'; }
 }
+// KCUNIFORM_START — the General tablet opens the REAL Kids' Corner (her ask 2026-11-30: "The full app kids' corner is correct, but the
+// kids' corner for the different versions, like general tablet and kids' corner tablet, do not work the same, and they need to be
+// uniform … things in the updates didn't get left off"; her "Fix all" 2026-11-30). A name used to draw a shorter copy of the page
+// here (My Day: Today | My Lists | Month only), so what Kids' Corner gained since never reached the tablet — 📚 Study · 🎮 Games,
+// 🏆 Trophies, 🎁 My wish list, ✨ Our plans, 🧳 Our trip, the notebook look — and a card's drill / sprint / match / study link asked
+// for the Mastery tab, which the tablet refuses: the tap did nothing. Now a name sets tab "kids" and picks that kid (kcPick), so the
+// page IS renderKidsCorner — one home, the same code as the tab and the ?kiosk=corner link — drawn in #content under the tablet's own
+// name row (body.kk-kc). All, Mom, Dad and the idle return leave through showTab("schedule"), which closes a kid's Study / Games /
+// wish list the way a tab tap does (a sitting is kept). showTab still refuses every other page here. Display + navigation only:
+// nothing is written, and kcPick's own ha_kc_kid stays on the device.
 function kkSel(k){
   kkTouch();
   if(k==="mom"||k==="dad"){ kkWho=k; }
-  else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their day
+  else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their Kids' Corner
+  if(_kioskR()){
+    if(typeof dcState!=="undefined") dcState=null;   // 📺 a name closes the big Today's card, as a tab tap does (it shows on this tablet now, under the name row)
+    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top
+    if(tab!=="schedule"){ showTab("schedule"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints
+  }
   renderAll(); window.scrollTo({top:0});
 }
+// KCUNIFORM_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
@@ -6402,16 +6434,21 @@ function renderKioskKids(){
   const el=document.getElementById("kiosk-kids"); if(!el) return;
   // Mom marked this break "everything off" — renderSkylight() hides the lists, so say so
   // rather than leaving a blank tablet on the wall.
-  if(!activeSlots().length){
-    el.innerHTML='<div style="padding:6px 4px;font-size:16px;font-weight:800;color:var(--muted)">Day off \u2014 no lists today \uD83C\uDF89</div>';
-    return;
-  }
-  el.innerHTML=["all",...ROSTER].map(function(k){
-    const on=(!kkWho&&k===kid), col=(k==="all")?"var(--header)":(SL_KCOL[k]||"#666");
+  const btn=function(k){
+    const on=(!kkWho&&k===((tab==="kids"&&kcKid)?kcKid:kid)), col=(k==="all")?"var(--header)":(SL_KCOL[k]||"#666");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)
     return '<button class="kk-btn'+(on?" active":"")+'" onclick="kkSel(\''+k+'\')" style="'+
       (on?"background:"+col+";border-color:"+col+";color:#fff":"color:"+col)+'">'+
       (k==="all"?"All":(SL_KLBL[k]||cap(k)))+'</button>';
-  }).join("")+
+  };
+  // KCUNIFORM (G10, her "Fix all" 2026-11-30): on a day off the line used to REPLACE the names, so no kid could open their Kids' Corner
+  // (Bank, Store, Month, trip, wish list) from this tablet though the full app still shows it. The line stays, on its own row, and the
+  // kids' names stay under it. No All (there are no lists to show) and no Mom / Dad lanes, as before.
+  el.style.flexWrap=activeSlots().length?"":"wrap";
+  if(!activeSlots().length){
+    el.innerHTML='<div style="flex:0 0 100%;padding:6px 4px;font-size:16px;font-weight:800;color:var(--muted)">Day off \u2014 no lists today \uD83C\uDF89</div>'+ROSTER.map(btn).join("");
+    return;
+  }
+  el.innerHTML=["all",...ROSTER].map(btn).join("")+
   '<button class="kk-btn'+(kkWho==="mom"?" active":"")+'" onclick="kkSel(\'mom\')" style="'+
     (kkWho==="mom"?"background:#b5394a;border-color:#b5394a;color:#fff":"color:#b5394a")+'">Mom</button>'+
   '<button class="kk-btn'+(kkWho==="dad"?" active":"")+'" onclick="kkSel(\'dad\')" style="'+
@@ -6473,7 +6510,7 @@ function paintBuildFp(){
     const t=buildFp();
     const h=document.getElementById("bfp-hdr"); if(h) h.textContent="\u00b7 "+t;
     const k=document.getElementById("build-fp");
-    if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD())?"block":"none"; }
+    if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD()||_kioskK())?"block":"none"; }   // KCUNIFORM (K2): the Kids' Corner link has no header either — it was the one link with the letters nowhere on screen
   }catch(e){}
 }
 // Armed from INIT, only in kiosk-routines mode.
@@ -6482,7 +6519,9 @@ function kkArm(){
   document.addEventListener("click",kkTouch,true);
   setInterval(function(){
     if(!_kioskR()||(kid==="all"&&!kkWho)) return;
-    if(Date.now()-_kkLastTouch>=KK_IDLE_MS){ kid="all"; kkWho=null; kkTab="routines"; renderAll(); }
+    const idle=Date.now()-_kkLastTouch;
+    if(idle<KK_HOLD_MS&&kkHold()) return;   // KCUNIFORM (G14): not in the middle of a study sitting, a game or a brain break
+    if(idle>=KK_IDLE_MS){ kid="all"; kkWho=null; kkTab="routines"; if(tab!=="schedule") showTab("schedule"); else renderAll(); }   // KCUNIFORM: off a kid's Kids' Corner the way a tab tap leaves it
   },15000);
 }
 
@@ -8014,14 +8053,14 @@ function dadPinTry(){
   if(!i) return;
   if(!DAD_PIN&&!ADMIN_PIN){ if(e) e.textContent="Mom hasn't set a Dad code yet."; return; }
   if(dadPinOk(i.value)){
-    dadUnlocked=true;
+    if(typeof dswOn==="function") dswOn(); else dadUnlocked=true;   // DADSWITCH: on his link it stays on (this device) until Turn off
     const el=document.getElementById("content"); if(el) renderMomsPlan(el);
     if(typeof nfAfterOpen==="function") nfAfterOpen("dad");   // NFCODE: the built-in just opened his controls → his own code card
     return;
   }
   i.value=""; if(e){ e.textContent="Not right — try again."; setTimeout(function(){ if(e) e.textContent=""; },1600); }
 }
-function dadLock(){ dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function dadLock(){ if(typeof dswOff==="function") dswOff(); else dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
 function saveDadPin(){
   const inp=document.getElementById("dad-pin-set"), msg=document.getElementById("dad-pin-save-msg");
   if(!inp||!msg) return;
@@ -8142,7 +8181,7 @@ function hqCopy(url,btnId){
 }
 const HQ_SCREENS=[
   ["\u{1F9F8}","School room tablet","kiosk=play","Toy checkout console — stations and bins only"],
-  ["\u{1F9ED}","General tablet","kiosk=general","Kids: Routines · Points · Store (Skylight-style, pick your name); plus Mom and Dad chore lanes"],
+  ["\u{1F9ED}","General tablet","kiosk=general","Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
   ["\u{1F3E0}","The whole app","","Normal device — everything"]
@@ -8466,7 +8505,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8481,6 +8520,7 @@ function haLazyReady(name){
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
+  if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
   return false;
 }
 function haLazyLoad(name){
@@ -13781,8 +13821,9 @@ function renderDadsDay(el){
         +'<span id="dad-pin-err" style="font-size:11px;color:#b5394a"></span></div>'
       : '<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted)">🔒 Star controls are off. Mom can set a <b>Dad code</b> in Settings ▸ 🔒 PIN Settings.</div>';
   } else if(dadAwardOk()&&!momHere()){
-    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#15803d">🔓 Star controls unlocked'
-      +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Lock</button></div>';
+    const _dsw=_kioskD();   // DADSWITCH: on his link it is a switch that stays on; elsewhere the old one-visit unlock
+    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;'+(_dsw?'flex-wrap:wrap;':'')+'font-size:12px;font-weight:700;color:#15803d">'+(_dsw?'🔓 Dad\'s controls: ON<span style="font-size:10.5px;font-weight:600;color:var(--muted)">stays on on this device until you turn it off</span>':'🔓 Star controls unlocked')
+      +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(_dsw?'Turn off':'Lock')+'</button></div>';
   }
   // 👨 DADMYDAY: Mom's kid rows (lights · rooms · ⭐ · 🏦) in place of Star Bank + Kids today. The − [5] + box and the
   // tech switch are drawn only when _dadAward; locked, the rows are read-only.
@@ -13797,6 +13838,7 @@ function renderDadsDay(el){
   try{ h+='<div style="margin:10px 12px 0">'+mdCardBills(iso)+'</div>'; }catch(e){}
   h+=_ss('ask','🍳 This week');   // STICKYSTACK
   try{ if(typeof ktAskHTML==="function"){ const _ka=ktAskHTML(); if(_ka) h+='<div style="margin:10px 12px 0">'+_ka+'</div>'; } }catch(e){}   // 🍳 KITCHEN_ASK: the weekly kitchen question, just above the laundry line's card
+  try{ if(typeof ktDadCardHTML==="function"){ const _kd=ktDadCardHTML(); if(_kd) h+='<div style="margin:10px 12px 0">'+_kd+'</div>'; } }catch(e){}   // DADDONE: his ✓ Done today card (his link only)
   // 🧺 LL_MYDAY (her ask 2026-10-21): the line card and the running loads moved up into his 🏡 My day Laundry section (llMyDayLaundryHTML) — not drawn twice.
   h+=_ss('end');   // STICKYSTACK
   h+='</div>';
@@ -14487,7 +14529,16 @@ function hhGuessArea(label,slot,rot){
   if(rot||/pickup|pick up|tidy|shoes by|in the bin|back in bin|back on shelf|put away/.test(l)) return "pickup";
   return "cleaning";
 }
+// NF1FLOOR_START — 🏠 a home with ONE floor has no Down / Up / Ask (her words 2026-11-30: "Yes, hide it"). Decided from the family's
+// own saved floors (household/floors, from the 🏡 home step or 🚪 Edit rooms) — never a guess: not Howe, rooms her own (hhRoomsOwn),
+// exactly one floor saved. There the Review row draws no 🏠 floor button / picker, and a chore saved from then on gets floor "" — the
+// value the app already gives every chore that is not house work ("no floor"), instead of the old guess "down" (or "up") for a floor
+// she does not have. A chore's floor is read only by that button and picker, so nothing else moves; chores already saved are left alone.
+function hhOneFloor(){ if(typeof hhRoomsOwn!=="function"||typeof hhIsHoweRooms!=="function"||typeof householdData==="undefined"||hhIsHoweRooms()) return false; const f=householdData&&householdData.floors; if(!f||typeof f!=="object") return false;
+  return Object.keys(f).filter(function(k){ return f[k]&&typeof f[k]==="object"; }).length===1&&hhRoomsOwn(); }
+// NF1FLOOR_END
 function hhGuessFloor(label,zone){
+  if(hhOneFloor()) return "";   // NF1FLOOR
   const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:king|queen|boys|china|columns)\b|top of stairs/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's own rooms and furniture (king, queen, boys, top of stairs, china, columns) place nothing in another family's house
   if(/upstairs|stairs|your room|my room|boys room|boys' room|playroom|king|queen|master|nightstand|dresser|sheets|bed\b|beds\b|tubs|shower/.test(l)||zone==="bedrooms"||zone==="zmsfeex6r") return "up";
   if(/bathroom|bath\b|mirror|toilet|sink/.test(l)) return "ask";
@@ -14634,7 +14685,7 @@ function hhRowHTML(id,job){
     +_hhChip('8 wk '+st.done8+'/'+st.due8+' ('+hhPct(st.done8,st.due8)+')','#f3f4f6','#1f2937')
     +(st.late8?_hhChip('late '+st.late8,'#fef3c7','#92400e'):'')+(st.miss8?_hhChip('missed '+st.miss8,'#fee2e2','#991b1b'):'')+(st.last?_hhChip('last '+st.last.slice(5),'#f3f4f6','#64748b'):'')+(typeof hhNeedChip==="function"?hhNeedChip(job):'')+'</div>';   // HH_SETTINGS_METER
   h+='<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px">'
-    +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
+    +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")&&!hhOneFloor()?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
     +(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(job.who!=="grab"&&typeof hhCanLabel==="function"?_hhBtn("hhPickToggle('"+id+"','can')",hhCanLabel(job),false,'#475569'):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+((typeof momHere!=="function"||momHere())?_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c'):'')+'<span style="flex:1"></span>';   // HHDELETE   // HH_ADDGIVE · HH_SETTINGS_METER · HH_EDITOR
   Object.keys(HH_VERDICTS).forEach(function(k){ const V=HH_VERDICTS[k]; h+=_hhBtn("hhSet('"+id+"','verdict','"+k+"')",V[0]+' '+V[1],v===k,V[2]); });
   h+='</div>'+(typeof hhPickHTML==="function"?hhPickHTML(id,"area")+hhPickHTML(id,"floor")+hhPickHTML(id,"can"):'')+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'')+'<input type="text" value="'+esc(job.note||'')+'" placeholder="Note (move to Tue, give to someone else, …)" onchange="hhNote(\''+id+'\',this)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
@@ -14939,7 +14990,7 @@ function hhPickHTML(id,field){
   if(hhPick!==id+"|"+field) return "";
   const j=hhJobs()[id]||{}; let opts=[], cur="";
   if(field==="area"){ opts=Object.keys(HH_AREAS).map(function(k){ return [k,HH_AREAS[k][0]+" "+HH_AREAS[k][1]]; }); cur=j.area||"cleaning"; }
-  else if(field==="floor"){ opts=Object.keys(HH_FLOORS).map(function(k){ return [k,HH_FLOORS[k]]; }); cur=j.floor||"ask"; }
+  else if(field==="floor"){ if(hhOneFloor()) return "";   /* NF1FLOOR */ opts=Object.keys(HH_FLOORS).map(function(k){ return [k,HH_FLOORS[k]]; }); cur=j.floor||"ask"; }
   else if(field==="room"){ opts=hhRoomList().map(function(r){ return [r[0],(r[2]==="up"?"⬆️ ":r[2]==="down"?"⬇️ ":"")+r[1]]; }); cur=hhRoomOf(j); }
   else if(field==="level"){ opts=[[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]]; cur=hhLevelOf(j); }
   else if(field==="can"){ const c=hhCanOf(j); let h2='<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;background:#f8fafc;border-radius:9px;align-items:center"><span style="font-size:11px;font-weight:800;color:#475569">Can do:</span>';   // HH_SETTINGS_METER: many may
@@ -15258,7 +15309,7 @@ function hhAddSet(k,v){ _hhAddGrab(); hhAdd[k]=v; if(k==="who"){ hhAdd.slot=hhIs
 function hhAddCan(w){ _hhAddGrab(); if(w===hhAdd.who||HH_WHO.indexOf(w)<0||w==="grab") return; hhAdd.can=Object.assign({},hhAdd.can); hhAdd.can[w]=!hhAdd.can[w]; hhRender(); }   // HH_SETTINGS_METER
 function hhAddField(k,el){ hhAdd[k]=String((el&&el.value)||""); }
 function _hhNextOrder(who,slot,skip){ const jobs=hhJobs(); let o=-1; Object.keys(jobs).forEach(function(id){ const j=jobs[id]; if(id!==skip&&j.who===who&&j.status!=="retired"&&(!hhIsKid(who)||j.slot===slot)) o=Math.max(o,j.order||0); }); return o+1; }   // skip = the row being given (its who is already the new one)
-function _hhRoomFloor(room){ const r=hhRoomList().find(function(x){ return x[0]===room; }); return (r&&(r[2]==="up"||r[2]==="down"))?r[2]:""; }
+function _hhRoomFloor(room){ if(hhOneFloor()) return "";   /* NF1FLOOR */ const r=hhRoomList().find(function(x){ return x[0]===room; }); return (r&&(r[2]==="up"||r[2]==="down"))?r[2]:""; }
 function hhAddSave(){
   if(typeof momHere==="function"&&!momHere()) return null;
   const g=function(id,k){ const e=(typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; return (e&&e.value!==undefined)?String(e.value||""):String(hhAdd[k]||""); };
@@ -16819,8 +16870,16 @@ function ktCleanToggle(id){ if(typeof momHere==="function"&&!momHere()) return; 
   if(v) j.cleanDay=v; else delete j.cleanDay; householdOnValue(householdData); if(_hhWrite()){ if(v) db.ref("household/jobs/"+id+"/cleanDay").set(v); else db.ref("household/jobs/"+id+"/cleanDay").remove(); }
   if(typeof mwToast==="function") mwToast(v?'🧽 '+j.label+' — on the cleaning day ('+v.slice(5)+')':'🧽 '+j.label+' — off the cleaning day'); hhRender(); }
 // ✓ Done today (an interval row with no list tick of its own — a 28d / 42d / 2w job): lastDone = today, so the need meter resets.
-function ktDoneToday(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now());
-  j.lastDone=t; j.lastBy="mom"; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:"mom"}); if(typeof mwToast==="function") mwToast('✓ '+j.label+' — done today'); hhRender(); }
+// DADDONE_START — ✓ Done today for Dad (her answer 2026-11-30 to "Give Dad the ✓ Done today button on chores too, behind his code?":
+// "Yes, with his code"). One gate for the drawing and the tap: Mom (momHere()), or Dad on his own link with his code in
+// (_kioskD()&&dadAwardOk(), ckOk's gate). A kid, a plain viewer, a locked Dad, or the Dad code on a device not on his link: refused.
+// Dad's write is Mom's own targeted update with lastBy:"dad" — lastBy is read only for the "Last done … by Dad" lines (house.js), never by
+// stars, pay, the ledger or a missed-chore rule (those read lastDone). His button is drawn on his Day (DADDONE_CARD, her pick 11/30).
+function ktDoneOk(){ try{ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }catch(e){ return false; } }
+function ktDoneBy(){ return (typeof momHere==="function"&&momHere())?"mom":"dad"; }
+// DADDONE_END
+function ktDoneToday(id){ if(!ktDoneOk()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now()), by=ktDoneBy();   // DADDONE
+  j.lastDone=t; j.lastBy=by; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:by}); if(typeof mwToast==="function") mwToast('✓ '+j.label+' — done today'); hhRender(); }
 // ➕ Pull in: rows in other rooms whose words say kitchen — one tap tags the room (hhSet room), nothing copied.
 function ktPullCandidates(){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; if(!j||j.status==="retired"||hhRoomOf(j)==="kitchen"||j.ktNoPull) return false;   /* KT_PULLDISMISS */ return /kitchen|dining|island|fridge|freezer|stove|oven|counter|dish|microwave|air fryer|pantry|coffee|sponge|instant pot|china|buffet|spice/i.test(j.label||""); }); }
 // ⚠️ Tidy up: rows whose words overlap (the same job twice) — shown side by side; Mom retires one with the row's own ✎ / Retire.
@@ -16924,6 +16983,18 @@ function ktAskHTML(){ const a=ktAskQ; if(!a||a.day!==_hhIsoLocal(Date.now())||!_
 // a tick ON of her close-down on the kitchen day opens the question — the original's own repaint then draws it.
 if(typeof mcToggle==="function"){ const _ktAskMc=mcToggle; mcToggle=function(id){ try{ if(mcAll()[id]&&!mcDoneOn(_todayStr(),id)) ktAskOnMomTick(id); }catch(e){} return _ktAskMc.apply(this,arguments); }; }
 // KITCHEN_ASK_END
+// DADDONE_CARD_START — Dad's ✓ Done today card (her pick 2026-11-30, "A, on his Day"; the gate and tap: DADDONE in KITCHEN_TAB): Dad's Day ▸ 🍳 This week, on his own link only (not Mom's view of it, never a kid's).
+// "🧊 Every few weeks — kitchen": the rows Mom's ✓ Done today is on (ktAskRows — due first, "due now" / "done N days ago"). His code
+// in: each row has the blue ✓ Done today (the tap above, gated again). Locked: the same rows, look-only, and one grey line. No rows → "".
+function ktDadCardHTML(){ try{ if(!(typeof _kioskD==="function"&&_kioskD())||(typeof momHere==="function"&&momHere())) return "";
+  const R=(typeof ktAskRows==="function")?ktAskRows():[]; if(!R.length) return ""; const can=ktDoneOk();
+  let h='<div style="background:#fff;border-radius:12px;padding:9px 12px;box-shadow:0 2px 10px rgba(43,122,120,0.10)"><div style="font-size:12.5px;font-weight:800;margin-bottom:2px">🧊 Every few weeks — kitchen</div>';
+  R.forEach(function(r){ const due=r.kind==="due", note=due?'<b style="color:#b45309">due now</b>':esc(r.note);
+    h+='<div style="display:flex;align-items:center;gap:7px;padding:5px 0;border-top:1px solid #eef2f0;font-size:12.5px"><span style="flex:1;font-weight:700">'+esc((r.job.emoji?r.job.emoji+' ':'')+r.job.label)+'</span><span style="font-size:10.5px;color:#6b6560">'+note+'</span>'
+      +(can?_hhBtn("ktDoneToday('"+r.id+"')",'✓ Done today',false,'#2563eb'):'')+'</div>'; });
+  if(!can) h+='<div style="margin-top:6px;font-size:11.5px;color:#6b7280">🔒 Put your code in under Star controls to mark one done today.</div>';
+  return h+'</div>'; }catch(e){ return ""; } }
+// DADDONE_CARD_END
 // HH_LAUNDRY_START — 🧺 Laundry view (her 2026-10-12: "a laundry section that shows who has laundry which days"). A readout of the
 // same rows: the machines right now (the 🧺 card's loads), a who × weekday grid of every laundry row (tap a cell for the rows
 // with ✎ Edit), the every-few-weeks laundry with its need, and the laundry still in the once pile with Send to. No new data.
@@ -17889,6 +17960,17 @@ function llWeekGridHTML(today,closeToday,mom,by){
     h+='</div>'; }
   return h+'</div>';
 }
+// LLTRIP_START — 🧳 her words 2026-12-01: "put those first when we got back". 1–8 loads fill each running day
+// (≤14 on; 8 PM+ → tomorrow) to its cap: bin cards, one wash, a slot each.
+function llTripLoads(n,label){ const mh=momHere(), T=Date.now(); if(!(n>=1&&n<=8&&n%1==0)||!laundryLine||!Object.keys(laundryLine).length||!(mh||_kioskD())) return null;
+  const t=llToday(), J=laundryLine.jump=laundryLine.jump||{}, u={}, o={days:[],left:n}; let d=llNowMin()<LL_SWEEP_MIN?t:llAddDays(t,1), q=0;
+  for(let k=0;k<30&&o.left&&(k<14||o.days.length);k++,d=llAddDays(d,1)){ const b=llBreakOn(d), c=llCap(llDow(d)), p=d.split("-");
+    let m=b&&!b.run||(laundryLine.plan||{})[d]?0:Math.min(o.left,c-llJumps(d).length-(d===t?llLog(t).length+llBumps(t).length:0)); if(m<1) continue;
+    o.days.push({iso:d,n:m,cap:c}); o.left-=m; J[d]=J[d]||{};
+    while(m--){ const id="lt"+T.toString(36)+q++, l=label+" "+q, r={label:"🧳 "+l,stage:"bin",bin:true,ts:Math.max(T,+new Date(p[0],p[1]-1,p[2])),by:mh?"mom":"dad",cycle:[{k:"wash"},{k:"dry"}],jumpDay:d};
+      laundryData[id]=r; if(_lbWrite()) db.ref("laundry/"+id).set(r); u["jump/"+d+"/"+id]=J[d][id]={label:l,at:T}; } }
+  if(q){ try{HA_LS.setItem("ha_laundry",JSON.stringify(laundryData))}catch(e){} llStore(); llWrite(u); } return o; }
+// LLTRIP_END
 // LAUNDRYLINE_END
 function hhLaundryHTML(){
   let h='';   // her ask 2026-10-18 ("erase all three"): the chore grid, the chore-row every few weeks and the once pile are gone — the line has them
@@ -21823,7 +21905,9 @@ function kitPinClose(){ const w=document.getElementById("kit-pin-wrap"); if(w) w
 function kitPinCheck(v){
   if(String(v).length<4) return;
   const dadOk=!!window._kitPinDad&&typeof dadPinOk==="function"&&dadPinOk(v);   // DADPIN: only on a door opened with {dad:true}
-  if(pinOk(v)||dadOk){ haMomOn(); const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t(); }
+  const momOk=pinOk(v);
+  if(dadOk&&!momOk){ const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t({dad:true}); return; }   // DADCKNOMOM: Dad's code alone runs the door and nothing more — no Mom mode
+  if(momOk||dadOk){ haMomOn(); const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t(); }
   else { const e=document.getElementById("kit-pin-err"), i=document.getElementById("kit-pin-input"); if(e) e.textContent="Incorrect PIN"; if(i){ i.value=""; } }
 }
 function kitEditMeal(id){ kitPinGate(function(){ _kitEditMealGo(id); }); }
@@ -39047,7 +39131,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -47725,8 +47809,7 @@ function kcCalToggleHTML(k){
   const col=KID_COLOR[k]||"#2B7A78", m=kcCalGet(k);
   const b=(v,lbl)=>'<button onclick="kcCalSet(\''+v+'\',\''+k+'\')" style="flex:1;padding:8px 6px;border-radius:20px;border:2px solid '+col+';background:'+(m===v?col:'#fff')+';color:'+(m===v?'#fff':col)+';font-size:'+(kcLittle(k)?'15px':'13px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+lbl+'</button>';
   const row='<div style="display:flex;gap:8px;flex:1 1 300px;min-width:0">'+b('today','\u{1F4C6} Today')+b('lists','\u2705 My Lists')+b('month','\u{1F5D3} Month')+'</div>';
-  if(typeof tab==="undefined"||tab!=="kids") return '<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:420px;margin:0 auto">'+row+'</div>';   // the General tablet's My Day: the three pages only
-  return '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;max-width:640px;margin:0 auto">'+row+kcPlayToggleHTML(k,"corner")+'</div>';   // 📚🎮 KC_PLAY: Drills · Games beside them (own line on a phone)
+  return '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 0;max-width:640px;margin:0 auto">'+row+kcPlayToggleHTML(k,"corner")+'</div>';   // 📚🎮 KC_PLAY: Drills · Games beside them (own line on a phone) · KCUNIFORM: the one toggle — the General tablet's shorter one is gone
 }
 // ✅ My Lists = a slim strip (stars + "N of M lists done"), then every list for today, big (.kc-big), then one way back
 // to the school cards. The list rows read the global `day`, so it is set to today first — exactly what kcOpenList does.
@@ -47893,7 +47976,8 @@ function kcPlayToggleHTML(k,from){
   const col=KID_COLOR[k]||"#2B7A78", m=(kcPlay&&kcPlay.who===k&&kcPlay.from===from)?kcPlay.mode:"";
   const big=(from==="corner")&&kcLittle(k);
   const b=(v,lbl)=>'<button onclick="kcPlayOpen(\''+v+'\',\''+k+'\',\''+from+'\')" style="flex:1;padding:8px 6px;border-radius:20px;border:2px dashed '+col+';background:'+(m===v?col:'#fff')+';color:'+(m===v?'#fff':col)+';font-size:'+(big?'15px':'13px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+lbl+'</button>';
-  return '<div style="display:flex;gap:8px;flex:1 1 180px;min-width:0'+(from==="dad"?';padding:12px 12px 0;max-width:420px;margin:0 auto':'')+'">'+b('drills','\u{1F4DA} Study')+b('games','\u{1F3AE} Games')+'</div>';
+  const dr=(from==="corner"&&typeof kcDrawBtnHTML==="function")?kcDrawBtnHTML(k,big):"";   // 🎨 KCDRAW: the third button, Kids' Corner only
+  return '<div style="display:flex;gap:8px;flex:1 1 '+(dr?'260px':'180px')+';min-width:0'+(from==="dad"?';padding:12px 12px 0;max-width:420px;margin:0 auto':'')+'">'+b('drills','\u{1F4DA} Study')+b('games','\u{1F3AE} Games')+dr+'</div>';
 }
 // The page under the buttons, for the kid — the Mastery tab's own 📚 Study and 🎮 Games, nothing else of it.
 function kcPlayBodyHTML(k,mode){
@@ -48044,6 +48128,68 @@ function mastLinkRoute(kid,view,sid){
   return false;
 }
 // KC_PLAY_END
+// KCDRAW_START — 🎨 Draw in Kids' Corner (her ask 2026-11-30: "add that app's blank-page drawing feature as a button for each kid in
+// Kids' Corner, let kids save their pages in the app to see later, print them, and show Mom"; her picks 2026-11-30: saved pages in the
+// family cloud, two Mom switches, every family). This block is only the door: the 🎨 Draw button beside 📚 Study · 🎮 Games (Kids'
+// Corner only — Dad's page keeps its two), the gate, Mom's two switches and the loader. The page itself is draw.js (KCDRAWPAGE, lazy).
+//   · SWITCHES, per kid: mastery/<kid>_settings/games/draw (false = Draw off: no button) and …/games/drawAfterSchool (false = any time).
+//     Nothing saved = ON and only after school. Read from masteryData (the mastery listener every device already has, beside
+//     ⚖️ games/judge); ONE targeted set per tap, Mom only (_gdCanEdit — the 🎮 Games grid's own lock), db && !_dryRun() only. Their one
+//     home: Mom's Day ▸ School ▸ Mastery ▸ Settings ▸ 🎮 Games, the row under ⚖️ (one guarded line in GAMEGRID).
+//   · "School is done" = the signal the end-of-day 🎉 reads (rtSchoolworkDone: everything on the kid's own timeline done or sent to
+//     Mom), or no school today (the app's one break-day rule: a break, a cleaning day, no week planned). No scheduler logic of its own. Mom (momHere)
+//     is never held back by the after-school switch.
+//   · Gated → the button still shows (faded) and a tap says kindly "Drawing opens when today's school is done".
+function kcDrawCfg(k){
+  let g=null; try{ const s=(typeof masteryData!=="undefined"&&masteryData)?masteryData[k+"_settings"]:null; g=(s&&s.games&&typeof s.games==="object")?s.games:null; }catch(e){ g=null; }
+  return {on:!(g&&g.draw===false),after:!(g&&g.drawAfterSchool===false)};
+}
+function kcDrawSchoolDone(k){
+  try{ if(typeof schoolOffToday==="function"&&schoolOffToday()) return true; return typeof rtSchoolworkDone==="function"&&typeof _todayDay==="string"&&!!rtSchoolworkDone(k,_todayDay); }catch(e){ return false; }
+}
+function kcDrawGate(k){ const c=kcDrawCfg(k); if(!c.on) return "off"; if(c.after&&!(typeof momHere==="function"&&momHere())&&!kcDrawSchoolDone(k)) return "school"; return ""; }
+function kcDrawBtnHTML(k,big){
+  const g=kcDrawGate(k); if(g==="off") return "";
+  const col=(typeof KID_COLOR!=="undefined"&&KID_COLOR[k])||"#2B7A78";
+  return '<button onclick="kcDrawTap(\''+String(k).replace(/[^A-Za-z0-9_-]/g,"")+'\')"'+(g?' title="Drawing opens when today’s school is done"':'')+' style="flex:1;padding:8px 6px;border-radius:20px;border:2px dashed '+col+';background:#fff;color:'+col+';font-size:'+(big?'15px':'13px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap'+(g?';opacity:.55':'')+'">\u{1F3A8} Draw</button>';
+}
+function kcDrawSay(msg){
+  try{
+    let t=document.getElementById("kcdraw-say"); if(!t){ t=document.createElement("div"); t.id="kcdraw-say"; t.setAttribute("role","status"); t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9500;background:#292524;color:#fff;padding:12px 20px;border-radius:16px;font:800 16px 'DM Sans',sans-serif;max-width:90%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)"; document.body.appendChild(t); }
+    t.textContent=msg; t.style.display="block"; clearTimeout(kcDrawSay._t); kcDrawSay._t=setTimeout(function(){ t.style.display="none"; },3500);
+  }catch(e){}
+}
+function kcDrawTap(k){
+  if(!k||(typeof ROSTER!=="undefined"&&ROSTER.indexOf(k)<0)) return;
+  const g=kcDrawGate(k); if(g==="off") return;
+  if(g==="school"){ kcDrawSay("\u{1F3A8} Drawing opens when today’s school is done"); return; }
+  haLazyLoad("draw").then(function(){ if(typeof kcdOpen==="function") kcdOpen(k); }).catch(function(){ kcDrawSay("Drawing didn’t load — check the internet and try again"); });
+}
+function kcDrawSet(k,key,val){
+  if(!k||(key!=="draw"&&key!=="drawAfterSchool")||typeof _gdCanEdit!=="function"||!_gdCanEdit()) return false;
+  const md=masteryData, s=md[k+"_settings"]||(md[k+"_settings"]={}), g=(s.games&&typeof s.games==="object")?s.games:(s.games={});
+  g[key]=!!val;
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())){ try{ db.ref("mastery/"+k+"_settings/games/"+key).set(!!val); }catch(e){} }   // this value only
+  try{ if(typeof renderAll==="function") renderAll(); }catch(e){}
+  return true;
+}
+// Mom's row on the 🎮 Games grid (Mom's Day ▸ School ▸ Mastery ▸ Settings), under ⚖️ — the switches' one home.
+function kcDrawRowHtml(kid){
+  const E=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const J=s=>String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+  const nm=(typeof cap==="function")?cap(kid):kid, edit=(typeof _gdCanEdit==="function")&&_gdCanEdit(), c=kcDrawCfg(kid);
+  const pill=(on,js,label)=>'<button class="kcdraw-pill'+(on?' on':'')+'" onclick="'+js+'"'+(edit?'':' disabled')+' aria-pressed="'+on+'" style="padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:800;border:2px solid '+(on?'#16a34a':'#e2ddd6')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#57534e')+';cursor:'+(edit?'pointer':'default')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+label+'</button>';
+  const set=(key,v)=>'kcDrawSet(\''+J(kid)+'\',\''+key+'\','+v+')';
+  let h='<div class="kcdraw-row" style="margin:0 0 12px;padding:10px 12px;border:1.5px solid #e2ddd6;border-radius:14px;background:#fafaf9;font-family:\'DM Sans\',sans-serif">';
+  h+='<div style="font-size:13px;font-weight:800;color:#292524;margin-bottom:8px">\u{1F3A8} Draw in Kids’ Corner for '+E(nm)+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+  h+=pill(c.on,set("draw",true),"On")+pill(!c.on,set("draw",false),"Off");
+  if(c.on){ h+='<span style="font-size:12px;font-weight:700;color:var(--muted);margin-left:8px">When</span>'+pill(c.after,set("drawAfterSchool",true),"After school is done")+pill(!c.after,set("drawAfterSchool",false),"Any time"); }
+  h+='</div><div style="font-size:11.5px;color:var(--muted);margin-top:6px">'+(!c.on?'No \u{1F3A8} Draw button for '+E(nm)+'. Saved pictures stay.':c.after?'The \u{1F3A8} Draw button opens once today’s school cards are all done (or sent to Mom), and on days with no school.':'The \u{1F3A8} Draw button opens any time.')+
+    ' Saves right away.'+(edit?'':' (Mom only to change.)')+'</div>';
+  return h+'</div>';
+}
+// KCDRAW_END
+// ⇢ draw.js: KCDRAWPAGE
 // ⭐ What today is worth — her ask: "you completed this chore area, how many points they have,
 // and how many they will get if they finish". Lists pay fixed stars (steps + list bonus + day
 // bonus), so those are counted. School pays SPINS, not a number — so school shows progress
@@ -51834,11 +51980,12 @@ function nbLadderHasBank(kid){ try{ return typeof nbQbList==="function"&&nbQbLis
 function nbLadderDefault(kid,kind){ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null, L=nbLadderLib(); return ((g&&g.from!=="before"&&L)?L.defaultLevel(kind,g.key):null)||""; }
 // {lv, from: "saved" | "grade" | ""} — Mom's pick, else the notebook grade's level, else none.
 function nbLadderLevelOf(kid,kind){
+  const S=(kind==="number"&&typeof nsLadLevel==="function")?nsLadLevel(kid):null; if(S) return {lv:S.lv,from:"stage"};   // 🧮 NSLADLVL: on the 🧮 Math Fluency Path the stage sets the level
   const s=nbLadderSaved(kid,kind); if(s.lv) return {lv:String(s.lv),from:"saved"};
   const d=nbLadderDefault(kid,kind);
   return d?{lv:d,from:"grade"}:{lv:"",from:""};
 }
-function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind); return {on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days
+function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind), o={on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o):o; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid
 // For haNbContext: the kid's saved ladders + this week's items when on and loaded; null when nothing is saved. Only the 1st-grade
 // notebook reads reading (NBLADREAD); the Pre-K / K and 1st-grade notebooks read number (NBLADNUM).
 function nbLadderCtx(kid){
@@ -51870,6 +52017,7 @@ function nbLadderSetOn(kid,kind,on){ if(!momHere()||!NBLADDER_FILES[kind]) retur
 function nbLadderSetOpt(kid,on){ if(!momHere()) return; nbLadderWrite(kid,"number","opt",on===true); nbLadderRepaint(); }
 function nbLadderSetLevel(kid,kind,lv){
   if(!momHere()||!NBLADDER_FILES[kind]) return;
+  if(nbLadderLevelOf(kid,kind).from==="stage") return;   // 🧮 NSLADLVL: the level lives on the unit's kid row — nothing saved here
   const t=nbLadderTrack(kind); lv=String(lv==null?"":lv);
   if(lv&&(!t||!t.levels[lv]||(t.levels[lv].bank&&!nbLadderHasBank(kid)))) return;   // only a level in the ladder; a bank rung only for a kid with that bank
   const s=nbLadderSaved(kid,kind), was=nbLadderLevelOf(kid,kind).lv;
@@ -51907,8 +52055,9 @@ function nbLadderRowHtml(kid,kind){
       '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">A short check on paper, with a separate answer page for you. It changes nothing here.</span>'
     :'<span style="font-size:10.5px;color:var(--muted)">Pick a level to print a placement check.</span>';
   return '<div style="border-top:1px solid #e0e7ff;padding:9px 0">'+head+
+    ((st.lvFrom==="stage"&&typeof nsLadLineHtml==="function"&&nsLadLineHtml(kid))||   // 🧮 NSLADLVL: a path kid's level, read-only
     '<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937">Level:'+
-      '<select onchange="nbLadderSetLevel(\''+kid+'\',\''+kind+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:11.5px;background:#fff;'+F+'">'+first+opts+'</select></label>'+
+      '<select onchange="nbLadderSetLevel(\''+kid+'\',\''+kind+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:11.5px;background:#fff;'+F+'">'+first+opts+'</select></label>')+
     '<div style="font-size:11.5px;color:#374151;margin-top:5px">'+nbLadderWhereText(kid,kind,t,st)+'</div>'+optHtml+
     ((kind==="reading"&&typeof nbLadReadDaysHtml==="function")?nbLadReadDaysHtml(kid):"")+   // 📖 NBLADREAD: the day ticks (a notebook that prints reading)
     ((kind==="reading"&&typeof nbLadReadWfHtml==="function")?nbLadReadWfHtml(kid):"")+   // ✍️ NBLADREAD3: write-first days (levels g3 and up)
@@ -52145,6 +52294,46 @@ function nbLadNumPersist(kid,out){
   }catch(e){}
 }
 // NBLADNUM_END
+// NSLADLVL_START — 🧮 One source for every surface, step 6: the Number thinking ladder takes its LEVEL from the kid's stage on the
+// 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md §5 rule 6, §6a: "The ladder and the older kids' banks stay as their own
+// test-prep content … but their number level comes from the same stage"). Her "Yes, start them", 2026-12-01, to: "the Number
+// Thinking page sets its level from the kid's stage." The ladder's questions are not touched — only which level it starts from.
+//   · NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K, 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Stages 1–2 (numbers to 20) → Pre-K; 3–4 (more & less, tens) →
+//     Kindergarten; 5–6 (number partners, + and − facts) → 1st grade; 7 (× and ÷ facts) → 3rd grade (skip-counting series and
+//     number pairs); 8 (fractions, decimals & beyond) → 5th grade, the first level in the file past the 4th-grade rung (that rung
+//     is the 4th-grade question bank, not ladder questions). A stage the map doesn't have → the saved level, as before.
+//   · Only for a kid ON the path (nsKidArea: enrolled with a stage). Every other kid, a family without the unit, and the reading
+//     ladder → exactly as before. Read-only: no Firebase, nothing written. The saved level (lv) is never written, cleared or
+//     changed; the card hides its picker for a path kid and nbLadderSetLevel does nothing for one. Leave the path → the saved
+//     level shows again.
+//   · The place (cur) is the ladder's own: it climbs past a level by itself and never goes back. The stage is a FLOOR: when the
+//     next unprinted question is BELOW the stage's level (the kid moved up a stage), the build starts at the first question of
+//     the stage's level — the same as Mom picking a new level by hand. At or above it → the place carries on, untouched.
+const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
+// {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
+function nsLadLevel(kid){
+  try{ if(typeof nsKidArea!=="function") return null;
+    const K=nsKidArea(kid,"number"), lv=K&&NSLADLVL_MAP[K.stage]; if(!lv) return null;
+    const u=(typeof nsAreaUnit==="function"&&nsAreaUnit("number"))||{};
+    return {lv:lv,stage:K.stage,stageLabel:K.stageLabel||"",unitId:K.unitId,title:K.title||"Math Fluency Path",emoji:u.emoji||"\u{1F9EE}"}; }catch(e){ return null; }
+}
+// nbLadderState for a path kid: the saved place is kept unless the next question it points to is below the stage's level.
+function nsLadState(o){
+  try{ const t=nbLadderTrack("number"), L=nbLadderLib();
+    if(!o||!o.cur||!t||!L||!t.levels[o.lv]) return o;
+    const w=L.where(t,{lv:o.lv,opt:o.opt,cur:o.cur}); if(!w||w.end) return o;
+    const at=w.stop?w.stop.lv:w.lv;
+    return t.order.indexOf(at)<t.order.indexOf(o.lv)?Object.assign({},o,{cur:null}):o; }catch(e){ return o; }
+}
+// The card's one line in place of the level picker — the same for every grown-up who sees the card.
+function nsLadLineHtml(kid){
+  const S=nsLadLevel(kid); if(!S) return "";
+  const L=nbLadderLib(), word=L?L.word(S.lv):S.lv, id=String(S.unitId||"").replace(/[^\w-]/g,"");
+  return '<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937;line-height:1.45">Level: '+esc(word)+
+    ' <span style="font-weight:600;color:#374151">— follows '+S.emoji+' '+esc(S.title)+' · stage '+S.stage+(S.stageLabel?' ('+esc(S.stageLabel)+')':'')+'.</span> '+
+    '<button onclick="showTab(\'units\');openUnit(\''+id+'\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change the stage on the unit</button></div>';
+}
+// NSLADLVL_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule (construction
 // counts the counting picture, every other look the animal of the day), so nothing prints differently until Mom taps. The answer
@@ -52261,6 +52450,48 @@ function nbFollowRowHtml(kid,lookOpts){
   }catch(e){ return ""; }
 }
 // NB_FOLLOWDRILL_WIRE_END
+// NB_NUMSTAGE_WIRE_START — 🧮 the Pre-K notebook's numbers follow the kid's stage on the Math Fluency Path (one source, step 3 of
+// PLAN_number_sense_2026-11-25.md §6a; her "Yes, start them", 2026-12-01, to "the notebook's number pages take their numbers from
+// the kid's stage on the Math Fluency Path"). The engine is notebooks.js NB_NUMSTAGE; this hands it the stage and shows it.
+//  • ctx.numStage (haNbContext): read only from NSSOURCE — nsKidArea(kid,"number") (the unit's kid row: enrolled + stage, the
+//    level's ONE home) and nsCardsFor(kid,"number","notebook") (the stage's cards in the notebook's forms). Only the numeral
+//    cards go across: {stage, label, unitId, title, numerals, from}. A kid not on the path / a family without the unit → null,
+//    and every notebook builds exactly as before.
+//  • The Notebook tab: one READ-ONLY line on a Pre-K notebook's level card, under 🔗 Follow the drills, for a kid on the path:
+//    "🧮 Numbers follow Math Fluency Path · stage 2 (Numbers 11–20)" and a "Units ▸" tap that opens the unit at the kid's row.
+//    No switch and no level control here; the stage is changed on the unit's kid row. It sits with the level switches, so
+//    whoever sees them (Mom, and Dad with the Mom PIN) sees the same line. Off the path → "" and the card is byte for byte as before.
+//  • Writes nothing, ever; nothing runs on load.
+function nbNumStageCtx(kid){
+  try{
+    if(typeof nsKidArea!=="function"||typeof nsCardsFor!=="function") return null;
+    const K=nsKidArea(kid,"number"); if(!K) return null;
+    const cards=nsCardsFor(kid,"number","notebook").filter(c=>c&&c.strand==="numerals"&&/^\d+$/.test(String(c.name)));
+    const numerals=[...new Set(cards.map(c=>Number(c.name)))].sort((a,b)=>a-b);
+    const top=cards.length?Math.max(...cards.map(c=>c.stage)):0;
+    const from=cards.length?Math.min(...cards.filter(c=>c.stage===top).map(c=>Number(c.name))):null;
+    return {stage:K.stage,label:K.stageLabel||"",unitId:K.unitId,title:K.title||"",numerals,from};
+  }catch(e){ return null; }
+}
+function nbNumStageRowHtml(kid,lookOpts){
+  try{
+    if(!lookOpts||!lookOpts.prek) return "";
+    const S=nbNumStageCtx(kid); if(!S||!S.numerals.length) return "";
+    const uid=String(S.unitId||"").replace(/[^A-Za-z0-9_-]/g,"");
+    return '<div class="nb-numstage" style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)">'+
+        '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>🧮 Numbers follow '+esc(S.title||"Math Fluency Path")+' · stage '+Number(S.stage)+(S.label?' ('+esc(S.label)+')':'')+'</b> <span style="color:var(--muted);font-size:11px">— the Number of the Day uses this stage’s numbers, and at most ten past them. Change the stage on the unit.</span></span>'+
+        '<button onclick="nbNumStageGo(\''+kid+'\',\''+uid+'\')" style="flex-shrink:0;border:none;background:none;padding:0;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Units ▸</button>'+
+      '</div>';
+  }catch(e){ return ""; }
+}
+// The tap: the Units tab, the unit open, then the kid's row scrolled into view (nothing written).
+function nbNumStageGo(kid,uid){
+  try{ showTab("units"); if(uid&&typeof openUnit==="function") openUnit(uid); }catch(e){}
+  setTimeout(()=>{ try{ const want=cap(kid), c=document.getElementById("content"); if(!c) return;
+    const el=[...c.querySelectorAll("span")].find(sp=>sp.textContent===want&&/min-width:\s*64px/.test(sp.getAttribute("style")||""));
+    if(el&&el.scrollIntoView) el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} },80);
+}
+// NB_NUMSTAGE_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -53688,7 +53919,7 @@ function nbtBarRender(){
     (v.ans?('<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:9px;background:#ecfdf5;border:1px solid #a7f3d0"><span style="font-size:11px;font-weight:800;color:#065f46">Key</span>'+btn("◀","nbtGoAns(-1)",false,true)+'<span style="font-size:12px;font-weight:700;color:#065f46">'+v.ansPage+' / '+(v.ansN||"…")+'</span>'+btn("▶","nbtGoAns(1)",false,true)+'</span>'):"")+
     (nbtCanGrade(v)?btn("✅ Grade","nbtGrade()"):"")+
     (v.ink?(
-      btn("✏️","nbtTool(\'pen\')",v.tool==="pen")+
+      (typeof nbtPenBar==="function"?nbtPenBar(v,btn):btn("✏️","nbtTool(\'pen\')",v.tool==="pen"))+   // NBTPENCOLOR
       btn("🩹 Erase","nbtTool(\'erase\')",v.tool==="erase")+
       btn("↩︎ Undo","nbtUndo()")+
       btn("🧽 Clear","nbtClear()")+
@@ -53754,6 +53985,7 @@ function nbtPaint(){
     if(nbtView.tool==="erase"){ nbtEraseAt(p); return; }
     const w=0.0026+0.0026*(e.pressure&&e.pressure>0?e.pressure:0.5);
     nbtView._live={c:(typeof momHere==="function"&&momHere())?WB_MOMPEN:WB_PEN,w:+w.toFixed(5),p:[p]};   // Mom writes in red, as on a workbook
+    if(typeof nbtPenStroke==="function") nbtPenStroke(nbtView,nbtView._live);   // NBTPENCOLOR: the kid's colour / 🖍
     nbtView.strokes.push(nbtView._live); nbtMarkDirty(nbtView);
     try{cv.setPointerCapture(e.pointerId);}catch(err){}
   },{passive:false});
@@ -53803,6 +54035,42 @@ async function nbtSave(quiet){
     if(nbtView===v) nbtBarRender();
   }catch(e){ if(!quiet) alert("Couldn't save that page: "+(e.message||e)); else if(typeof dbg==="function") dbg("nbt autosave failed: "+(e.message||e)); }
 }
+// NBTPENCOLOR_START — 🖍 colour pens on the notebook (a beta mom's report, relayed by her 2026-12-01: "It says color the circle a
+// certain color. Well, it did not allow for different colors for the pen. So that's going to be pretty important."). On a kid's
+// device: big colour dots beside ✏️ (the coloring app's little-kid colours, so both look alike, + gray for the deck's Gray; no
+// white — it can't show on paper) and 🖍 — the same colour, wide and see-through, so the page's lines show through the colouring.
+// Nothing picked = today's blue. The pick is per kid on this device (HA_LS), never in the database. Mom mode (hub, 2026-12-01: one
+// shared tablet, Mom sits with the child) gets the same dots, but nothing picked = her red, her pick lasts only while this notebook
+// is open (never saved, never the kid's saved pick — her grading pen is red each time), and a pale-ringed red dot first = back to red. A stroke stays {c,w,p}: the crayon's see-through is its colour's alpha (#rrggbbaa), so every painter — this one and a
+// device on older code — draws it see-through, and a save from an older device keeps it.
+const NBT_COLS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#ff6fa8","#795548","#212121","#9e9e9e"];
+const NBT_CRAYON_W=0.032, NBT_CRAYON_A="b3";   // 70%: still reads as its colour (40% read red as pink), lines show through
+function nbtPenMom(){ return typeof momHere==="function"&&!!momHere(); }
+function nbtPenPick(v){
+  if(!v) return "";
+  if(nbtPenMom()) return v.momCol||"";
+  if(v.col===undefined){ v.col=""; try{ const c=HA_LS.getItem("ha_nbt_col_"+v.kid)||""; if(NBT_COLS.indexOf(c)>=0) v.col=c; }catch(e){} }
+  return v.col;
+}
+function nbtPenCol(c){
+  const v=nbtView, mom=nbtPenMom(); if(!v||(NBT_COLS.indexOf(c)<0&&!(mom&&c===""))) return;
+  if(mom) v.momCol=c; else { v.col=c; try{ HA_LS.setItem("ha_nbt_col_"+v.kid,c); }catch(e){} }
+  if(v.tool!=="crayon") v.tool="pen";
+  nbtBarRender();
+}
+function nbtPenStroke(v,s){   // the stroke a touch just started: the picked colour (else blue / Mom's red); 🖍 = wide + see-through
+  if(!v||!s) return s;
+  const c=nbtPenPick(v)||(nbtPenMom()?WB_MOMPEN:WB_PEN);
+  if(v.tool==="crayon"){ s.c=c+NBT_CRAYON_A; s.w=NBT_CRAYON_W; } else s.c=c;
+  return s;
+}
+function nbtPenBar(v,btn){
+  const pick=nbtPenPick(v), big=(t,lbl)=>'<button onclick="nbtTool(\''+t+'\')" style="min-width:46px;height:44px;border-radius:11px;border:2px solid '+(v.tool===t?"#1d4ed8":"#cbd5e1")+';background:'+(v.tool===t?"#dbeafe":"#fff")+';font-size:22px;cursor:pointer;padding:0 8px">'+lbl+'</button>';
+  const dot=(c,f,r)=>'<button aria-label="color" onclick="nbtPenCol(\''+f+'\')" style="width:40px;height:40px;border-radius:50%;padding:0;cursor:pointer;background:'+c+';border:3px solid '+r+';box-shadow:0 0 0 '+(f===pick?'3px #0f172a':'1px #94a3b8')+'"></button>';
+  return '<span style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">'+big("pen","✏️")+big("crayon","🖍️")+
+    (nbtPenMom()?dot(WB_MOMPEN,"","#fca5a5"):"")+NBT_COLS.map(c=>dot(c,c,"#fff")).join("")+'</span>';
+}
+// NBTPENCOLOR_END
 // NBT_AUTOCHK_START — ✅ the kid's answers are checked on the spot (her yes 2026-11-03: "yes for notebook auto check, kid, but don't
 // allow to change answer — leave it for Mom to talk about"). On a kid's device, the day's bank items with lettered choices — the
 // same three the ✅ Grade sheet rebuilds (CogAT, number reasoning, conventions; nbChkItems) — get a tap zone on each printed
@@ -58665,7 +58933,7 @@ function unitSprintRounds(u,kid){
     if(d.groupBy){ const gs=[],byG={}; cards.forEach(c=>{ const g=c[d.groupBy]; if(!g) return; if(!byG[g]){byG[g]=[];gs.push(g);} byG[g].push(c); });
       gs.forEach(g=>rounds.push({label:g,group:g,cards:byG[g]})); }
     rounds.push({label:"All "+d.key,group:null,cards,whole:true});
-    rounds.forEach(r=>{ const n=r.cards.filter(c=>ready(d.key,c.name)).length;
+    (typeof nsSprintRounds==="function"?nsSprintRounds(kid,d.key,rounds):rounds).forEach(r=>{ const n=r.cards.filter(c=>ready(d.key,c.name)).length;   // 🧮 NSSPRINT
       out.push({key:u.id+"|"+d.key+"|"+(r.group==null?"*":r.group),unitId:u.id,deckKey:d.key,group:r.group,label:r.label,
         logLabel:r.label+" · "+(u.title||u.id),names:r.cards.map(c=>c.name),ready:n,total:r.cards.length,unlocked:n===r.cards.length,whole:!!r.whole}); });
   });
@@ -58729,7 +58997,7 @@ function unitSprintEtaDays(u,kid){
     if(d.groupBy){ const gs=[],byG={}; cards.forEach(c=>{ const g=c[d.groupBy]; if(!g) return; if(!byG[g]){byG[g]=[];gs.push(g);} byG[g].push(c); });
       gs.forEach(g=>rounds.push({key:u.id+"|"+d.key+"|"+g,cards:byG[g]})); }
     rounds.push({key:u.id+"|"+d.key+"|*",cards});
-    rounds.forEach(r=>{ let m=0; r.cards.forEach(c=>{ m=Math.max(m,etaByName[c.name]||0); }); out[r.key]=m>0?Math.ceil(m):null; });
+    (typeof nsSprintRounds==="function"?nsSprintRounds(kid,d.key,rounds):rounds).forEach(r=>{ let m=0; r.cards.forEach(c=>{ m=Math.max(m,etaByName[c.name]||0); }); out[r.key]=m>0?Math.ceil(m):null; });   // 🧮 NSSPRINT
   });
   return out;
 }
@@ -61340,7 +61608,7 @@ function renderNotebook(el){
     lookParts={
       pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
       hint:(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),
-      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills
+      levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):'')+((typeof nbNumStageRowHtml==="function")?nbNumStageRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills · NB_NUMSTAGE_WIRE: 🧮 the stage, read-only
       name:nbNameCardHtml(sel,lookOpts),   // NBNAME: ✏️ Name in the notebook (Pre-K notebooks)
       countPic:((typeof nbCountPicCardHtml==="function")?nbCountPicCardHtml(sel):""),   // NB_COUNTPIC: 🔢 Number card counts (Pre-K notebooks)
       ticks:nbLookPickRow(sel,lookOpts,pills,"ticks")   // NB_LOOKPICK: "<name> may choose from:"
@@ -78354,7 +78622,7 @@ function ckRenderHtml(kid,session){
 }
 function ckRe(){ if(typeof _mastRe==="function") _mastRe(); }
 // 🩺 KC_CHECKUP: Mom here, or this one sitting unlocked with her / Dad's code on its Kids' Corner card.
-function ckMomOk(kid,sid){ return (typeof momHere==="function"&&momHere())||(typeof kcCkOk==="function"&&kcCkOk(kid,sid)); }
+function ckMomOk(kid,sid){ return (typeof momHere==="function"&&momHere())||(typeof kcCkOk==="function"&&kcCkOk(kid,sid))||(typeof ckDadPassOk==="function"&&ckDadPassOk(kid,sid)); }
 function ckStart(kid,sid,extra){
   if(!ckMomOk(kid,sid)) return;
   const prev=(ckRun&&ckRun.kid===kid&&ckRun.sid===sid)?ckRun.extra:0;
@@ -78376,10 +78644,22 @@ let ckKidUnlock=false;
 function ckMomStart(kid,sid){
   if(typeof kcCkStart==="function"&&kcCkStart(kid,sid)) return;   // 🩺 KC_CHECKUP: on its Kids' Corner card, the code box in place
   const was=(typeof momHere==="function"&&momHere());
-  const go=function(){ ckKidUnlock=!was; ckStart(kid,sid,0); };
+  const go=function(o){ if(o&&o.dad&&typeof ckDadPassGo==="function"){ ckDadPassGo(kid,sid); return; } ckKidUnlock=!was; ckStart(kid,sid,0); };   // DADCKNOMOM: Dad's code → this sitting only
   const spell=(typeof ckIsSpelling==="function")&&ckIsSpelling(ckSession(kid,sid));   // CKWRITTEN: the spelling door says how to run it
   if(typeof kitPinGate==="function") kitPinGate(go,"Mom or Dad types their code to run the check-up on this screen."+(spell?" "+CK_SPELL_HOWTO:""),{dad:true}); else go();   // DADPIN
 }
+// DADCKNOMOM_START — her "Yes, fix that" 2026-11-30: Dad's code at the check-up's code box (kitPinGate {dad:true} → kitPinCheck)
+// "runs the check-up and nothing more". It used to call haMomOn(): the kid's device went into full Mom mode, saved on the device
+// (ha_mom_on), until the sitting ended (ckRelock → haMomOff) — a kid left alone mid-sitting had every Mom page, and a reload kept it.
+// Now, when ONLY the Dad code matched, kitPinCheck runs the door with {dad:true} and no haMomOn; the check-up gets a pass for this
+// kid's one check-up and this sitting only (ckMomOk reads it): good to Start it, then good while that sitting runs (ckRun); when the
+// sitting ends (Stop, or today's share done → ckRun=null) the pass is spent and the screen is the kid's again. Memory only — never
+// saved, never Mom mode, never Dad's switch (dadUnlocked). The Mom PIN / admin code: Mom mode exactly as before (Mom's rule wins).
+let ckDadPass=null;   // {kid,sid,run}
+function ckDadPassOk(kid,sid){ const p=ckDadPass; if(!p||p.kid!==kid||p.sid!==sid) return false; if(!p.run) return true;
+  if(typeof ckRun!=="undefined"&&ckRun&&ckRun.kid===kid&&ckRun.sid===sid) return true; ckDadPass=null; return false; }
+function ckDadPassGo(kid,sid){ ckKidUnlock=false; ckDadPass={kid:kid,sid:sid,run:false}; ckStart(kid,sid,0); if(ckDadPass) ckDadPass.run=true; }
+// DADCKNOMOM_END
 function ckRelock(){ if(typeof kcCkRelock==="function") kcCkRelock(); if(!ckKidUnlock) return; ckKidUnlock=false; if(typeof haMomOff==="function") haMomOff(); else if(typeof adminPinUnlocked!=="undefined") adminPinUnlocked=false; if(typeof renderAll==="function") renderAll(); }
 // CKPIC_START — 🩺 the check-up shows the PICTURE for a picture deck (her report 2026-11-10: "i did a basic shapes
 // check up for 3d and it writes the word but doesnt show the picture for mom to say if it is right or not … they dont
@@ -86121,6 +86401,7 @@ function gameDecksHtml(kid){
   let h='<div class="gd-grid" style="font-family:\'DM Sans\',sans-serif">';
   h+='<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Which games play which of '+E(nm)+'\u2019s decks. Preloaded from each game\u2019s own rule \u2014 tap a cell to turn a game off (or back on) for that deck. \u2013 = that game can\u2019t play the deck. Saves right away.'+(edit?'':' (Mom only to change.)')+'</div>';
   if(typeof gameJudgeRowHtml==="function") h+=gameJudgeRowHtml(kid);   // ⚖️ GAMEJUDGE: this kid's one "how is I said it checked" setting
+  if(typeof kcDrawRowHtml==="function") h+=kcDrawRowHtml(kid);   // 🎨 KCDRAW: this kid's two Draw switches
   if(!decks.length) return h+'<div class="mast-none">No decks yet.</div></div>';
   h+='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:420px;font-size:13px"><thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #e2ddd6">Deck</th>';
   games.forEach(g=>{ h+='<th style="padding:6px 6px;border-bottom:2px solid #e2ddd6;white-space:nowrap;font-weight:800">'+((typeof gameRulesBtnHtml==="function")?gameRulesBtnHtml(kid,g):(g.emoji+' '+E(g.label)))+'</th>'; });   // 📜 GAMERULES: the name is a button → that game's rules for this kid
@@ -86201,6 +86482,55 @@ function nsGameItems(kid,items,key){
   return has?out:items;   // never leave a game with nothing to play (a game that can't play here anyway keeps its list too)
 }
 // NSGAMES_END
+// NSSPRINT_START — 🧮 Card sprints use the number skills (number sense slice 3, step 5 of PLAN_number_sense_2026-11-25.md §6a; her
+// "Yes, start them", 2026-12-01, to "sprints pick their number cards from the one source, the way games now do"; and her yes
+// 2026-11-30 to "number dash in step 5"). The plan's rule: each surface uses a card in its OWN form, and the card sprints' form is
+// speed — "how many in 45 seconds" (NS_SURFACE_FORMS.sprint). A card whose skill isn't a speed skill is never raced.
+//   · The card sprints, and where they read their cards (one reader each, both hooked below):
+//       the drill pool (sprintDrillPool) — "From drill items", 🗣 Mom says, and every drill track a Sprint Plan opens (a naming
+//         dash, a math-fact dash …): cards past the sprint gate with the Sprint switch on, never a card still being learned;
+//       the unit's speed rounds (unitSprintRounds, + its 🔮 estimates) — a round per deck and per family, unlocked when every
+//         card in it is past the gate.
+//     Not here: Book Sprints (the printed Math Sprints books, their own sheets, no cards), phonogram and Editor Rules sprints, games.
+//   · A card of the 🧮 Math Fluency Path (or of the Numbers 21–100 pack) stays in a sprint only when its skill comes in the speed
+//     form (NSSOURCE's NS_STRAND_FORMS, the same map the games read: _nsgForms). Today that drops "Which is bigger?" (compare),
+//     and at stage 8 the fractions and units cards; numerals, counting, more / less, tens, partners and facts all race. Every
+//     other card — every non-number card, a number card that isn't the path's — is kept as today.
+//   · Only for a kid ON the path (nsKidArea: enrolled + a stage). A kid not on it, a family without the unit: the sprint's own
+//     list, the same array, byte for byte. If the rule would leave a sprint with nothing to run, it keeps today's list (a unit
+//     deck keeps all its rounds; a round the rule empties is left out while the deck's other rounds still have cards).
+//   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
+//     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
+function _nsSprintKeep(kid){   // → (deck, card name) → keep?  or null when the rule is off for this kid
+  if(typeof nsKidArea!=="function"||!nsKidArea(kid,"number")) return null;
+  const map=_nsgForms(nsAreaUnit("number")), F=NS_SURFACE_FORMS.sprint;
+  return (dk,name)=>{ const f=map[dk+"\u0001"+name]; return !f||f.some(x=>F.indexOf(x)>=0); };
+}
+// A drill-pool sprint's cards (Mastery items: subject = deck, prompt = card): the same array when nothing changes.
+function nsSprintItems(kid,items){
+  if(!Array.isArray(items)||!items.length) return items;
+  const keep=_nsSprintKeep(kid); if(!keep) return items;
+  const out=items.filter(i=>!i||keep(i.subject,i.prompt));
+  return (out.length===items.length||!out.length)?items:out;   // never leave a sprint with nothing to run
+}
+// The sprint page's own counts follow the pool: when the pool kept today's list, so do they.
+function nsSprintScoped(kid,scoped,pool){
+  if(!Array.isArray(scoped)||!scoped.length) return scoped;
+  const keep=_nsSprintKeep(kid); if(!keep) return scoped;
+  if((pool||[]).some(i=>i&&!keep(i.subject,i.prompt))) return scoped;
+  const out=scoped.filter(i=>!i||keep(i.subject,i.prompt));
+  return (out.length===scoped.length||!out.length)?scoped:out;
+}
+// One unit deck's speed rounds ({cards:[{name}], …}, the whole-deck round last): the same array when nothing changes.
+function nsSprintRounds(kid,dk,rounds){
+  if(!Array.isArray(rounds)||!rounds.length) return rounds;
+  const keep=_nsSprintKeep(kid); if(!keep) return rounds;
+  let ch=false; const out=[];
+  rounds.forEach(r=>{ const cs=(r&&r.cards)||[], c=cs.filter(x=>!x||keep(dk,x.name));
+    if(c.length===cs.length){ out.push(r); return; } ch=true; if(c.length) out.push(Object.assign({},r,{cards:c})); });
+  return (!ch||!out.length)?rounds:out;
+}
+// NSSPRINT_END
 // MASTSET_START — the Mastery tab's Mom tools move to Mom's Day ▸ School ▸ Mastery ▸ Settings (= Mastery HQ) — her words 2026-11-02:
 // "whatever is there that isn't a repeat and that is actually adjustable … moved into the Mom's Day ▸ School tab ▸ Mastery ▸ Settings area,
 // as another little button … per kid … I think Problem words, the ＋ button, and the Editor-in-Chief would also need to go to the Settings
@@ -92838,7 +93168,7 @@ function sprintDrillPool(kid,items,settings,history){
   const o={items,settings,history};
   if(sc) o.activeSubjects=sc;
   else if(sprintDeck!=="__all__") o.deck=sprintDeck;
-  return mastSprintPool(kid,o);
+  const P=mastSprintPool(kid,o); return (typeof nsSprintItems==="function")?nsSprintItems(kid,P):P;   // 🧮 NSSPRINT
 }
 // Combined-deck scopes this kid's retrieval tracks define (drill tracks with a scope array).
 function sprintDrillScopes(kid){
@@ -94336,7 +94666,7 @@ function buildSprintFromDrillHtml(color){
   const decks=[...new Set(items.map(i=>i.subject).filter(Boolean))].sort();
   const pool=sprintDrillPool(masteryKid,items,settings,history);
   // Diagnostics for the before/after: classify the rest of the (scope, non-intro) items.
-  const scoped=items.filter(i=>i&&i.status!=="introduction"&&inScope(i.subject));
+  const scoped=(typeof nsSprintScoped==="function"?nsSprintScoped:(_k,x)=>x)(masteryKid,items.filter(i=>i&&i.status!=="introduction"&&inScope(i.subject)),pool);   // 🧮 NSSPRINT
   let nReady=0,nSwitchOff=0,nNotReady=0,nNever=0;
   scoped.forEach(it=>{
     const kt=mastKnowledgeType(it);
@@ -94672,7 +95002,7 @@ function buildSprintMomSaysHtml(color){
   h+='<div style="background:#fff;border:1px solid #e2ddd6;border-radius:14px;padding:14px;margin-bottom:14px"><span style="font-family:\'Fraunces\',serif;font-size:28px;font-weight:800;color:'+color+'">'+pool.length+'</span> <span style="font-size:13px;color:#78716c;font-weight:600">card'+(pool.length===1?'':'s')+' ready \u{00B7} '+nDue+' due today</span></div>';
   if(!pool.length) return h+'<div style="background:#faf8f5;border:1.5px dashed #e2ddd6;border-radius:14px;padding:24px 18px;text-align:center;font-size:13px;color:#78716c">No cards past the sprint gate here yet.</div>';
   if(sprintMinShort(pool.length)){
-    const scoped=items.filter(i=>i&&i.status!=="introduction"&&(scope?scope.includes(i.subject):(sprintDeck==="__all__"||i.subject===sprintDeck)));
+    const scoped=(typeof nsSprintScoped==="function"?nsSprintScoped:(_k,x)=>x)(kid,items.filter(i=>i&&i.status!=="introduction"&&(scope?scope.includes(i.subject):(sprintDeck==="__all__"||i.subject===sprintDeck))),pool);   // 🧮 NSSPRINT
     h+='<div class="sp-min" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:16px;margin:0 0 16px;text-align:center"><div style="font-size:14px;font-weight:700;color:#92400e;line-height:1.5">\u{1F3C1} '+sprintMinLine(pool.length,sprintMinClimbDays(kid,scoped,mastDrillSettings(),(masteryData||{}).history))+'</div>';
     h+='<button class="sp-min-anyway" onclick="msaysAnyway()" style="margin-top:10px;background:none;border:none;padding:2px 4px;color:#78716c;font-size:11px;text-decoration:underline;cursor:pointer;font-family:\'DM Sans\',sans-serif">Sprint anyway</button></div>';
     return h;

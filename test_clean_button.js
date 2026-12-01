@@ -116,7 +116,7 @@ const BEFORE=(()=>{ let s=process.env.CB_BEFORE_SRC?fs.readFileSync(process.env.
   s=RB(s,'  try{ if(_kioskD()&&typeof ckBtnHTML==="function") h+=ckBtnHTML(); }catch(e){}   // 🧽 CLEANBTN: his door, with his code in (step 8)\n',"","Dad's door");
   s=RB(s,'((_kioskD()&&typeof ckOk==="function"&&ckOk()&&hhCleanDay(iso))?hhPlanHomeHTML(iso,"dad"):hhCleanPanelHTML("dad",iso,dn))+\'</div>\'; }catch(e){}   // 🧽 CLEANINGDAY · CLEANBTN: his plan screen with his code',
     'hhCleanPanelHTML("dad",iso,dn)+\'</div>\'; }catch(e){}   // 🧽 CLEANINGDAY',"Dad's Day panel");
-  if(/CLEANBTN|CLEANHOUR|\bckH[A-Z][a-z]|_hhPlanCtlOk|ckOk|_hhGoCleanFlip|_hhCleanDayFlip/.test(s)) throw new Error("test_clean_button: the app before still has CLEANBTN");
+  if(/CLEANBTN|CLEANHOUR|\bckH[A-Z][a-z]|_hhPlanCtlOk|ckOk(?!'s gate\))|_hhGoCleanFlip|_hhCleanDayFlip/.test(s)) throw new Error("test_clean_button: the app before still has CLEANBTN");
   const t=path.join(require("os").tmpdir(),"clean_button_before_"+process.pid+".html"); fs.writeFileSync(t,s); return t; })();
 const seq=async(w,M,start)=>{ const out={html:[],writes:null,snap:[]}; const m=w.mark(); const snap=()=>out.snap.push(J([w.get("calendar/cleaningDays/"+ISO)||null,w.get("household/cleanday/"+ISO)||null]));
   M.run(start); await w.flush(); snap(); out.html.push(M.run("hhCleanHomeHTML('"+ISO+"',_todayDay)"));

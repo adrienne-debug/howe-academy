@@ -20,11 +20,11 @@ function world() {
   return { ctx, els, calls };
 }
 console.log("── a door opened with {dad:true} (the check-up) ──");
-{ const w = world(), c = w.ctx; let ran = 0;
-  c.kitPinGate(() => { ran++; }, "run the check-up", { dad: true });
+{ const w = world(), c = w.ctx; let ran = 0, got = null;
+  c.kitPinGate(o => { ran++; got = o; }, "run the check-up", { dad: true });
   ok("the box says Mom or Dad PIN", /Mom or Dad PIN/.test(w.els["kit-pin-wrap"].innerHTML));
   c.kitPinCheck("0726");
-  ok("Dad's code opens it, Mom mode on for the sitting, the door runs", ran === 1 && w.calls.includes("momOn"));
+  ok("Dad's code opens it: the door runs with {dad:true} and Mom mode is NOT turned on (DADCKNOMOM, her \"Yes, fix that\" 2026-11-30)", ran === 1 && !w.calls.includes("momOn") && !!got && got.dad === true);
   ok("…and the box is closed with the dad flag cleared", w.els["kit-pin-wrap"].innerHTML === "" && c._kitPinDad === false);
   c.kitPinGate(() => { ran++; }, "x", { dad: true }); c.kitPinCheck("1111");
   ok("Mom's code still opens the same door", ran === 2);
