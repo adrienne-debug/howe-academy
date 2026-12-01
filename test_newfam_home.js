@@ -7,7 +7,9 @@
  * Boots the WHOLE app in the repo's sandbox (test_fixtures/demo_week_sandbox.js: fake page, in-memory pretend database, no network)
  * as made-up families, and compares with "the app before": this file strips both slices out of today's index.html / house.js
  * (stripNF below) — or, to take "before" from a clean source instead, NFHOME_BEFORE_SRC=<an index.html> and
- * NFHOME_BEFORE_HOUSE=<a house.js> (e.g. `git show origin/main:index.html > /tmp/i.html`).
+ * NFHOME_BEFORE_HOUSE=<a house.js>. Those must be a state with NEITHER slice: `git show ef82f587^1:index.html` and
+ * `git show ef82f587^1:house.js` (main just before #575, where both landed) — 145 of 145 pass there. Today's main has both slices,
+ * so pointed at it the "no trace … left" checks and the Howe-layout sanity check fail by design (3 checks, 2026-12-01).
  *
  * The families (all made up):
  *   FRESH  — not Howe, empty database (a brand-new family): no Howe room anywhere, nothing of Howe's saved on a first room edit.
