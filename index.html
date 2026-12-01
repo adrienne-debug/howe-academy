@@ -3721,14 +3721,15 @@ function nfAfterOpen(kind){
   nfAskShow(kind);
 }
 function nfAskShow(kind){
-  const dad=kind==="dad";
+  const dad=kind==="dad", hw=!dad&&typeof hhWords==="function"&&hhWords();   // NFCODE: a home with no kids reads 🔒 Locked / 🔓 Unlocked (#572) — its card says "code" and "unlocked", not "Mom PIN" / "Mom mode" (her "Yes, add both" 2026-11-30) · 🏡 HHWORDS
   let w=document.getElementById("nf-ask-wrap"); if(!w){ w=document.createElement("div"); w.id="nf-ask-wrap"; document.body.appendChild(w); }
   const box='width:120px;text-align:center;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:18px;font-weight:700;letter-spacing:8px;font-family:monospace;margin:4px auto;display:block';
   w.innerHTML='<div style="position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px">'
     +'<div style="background:#fff;border-radius:16px;padding:22px 20px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)">'
-    +'<div style="font-size:34px">🔐</div><div style="font-weight:800;font-size:15px;margin:4px 0 6px">'+(dad?'Choose your own Dad code':'Choose your own Mom PIN')+'</div>'
+    +'<div style="font-size:34px">🔐</div><div style="font-weight:800;font-size:15px;margin:4px 0 6px">'+(dad?'Choose your own Dad code':hw?'Choose your own code':'Choose your own Mom PIN')+'</div>'
     +'<div style="font-size:12px;color:#64748b;margin-bottom:12px;line-height:1.45">'+(dad
       ?'Star controls opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know. Mom can change it any time in PIN Settings.'
+      :hw?'This app unlocked with the starter code, and every family\'s app has that same code. Pick 4 digits only you know — they unlock this app and every lock from now on, on all your devices. Until you do, the starter code keeps working.'
       :'Mom mode opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know — they open Mom mode and every lock from now on, on all your devices. Until you do, the starter code keeps working.')+'</div>'
     +'<input id="nf-ask-a" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" autocomplete="off" style="'+box+'">'
     +'<input id="nf-ask-b" type="password" inputmode="numeric" maxlength="4" placeholder="again" autocomplete="off" style="'+box+'">'
@@ -3748,7 +3749,7 @@ function nfAskSave(kind){
   if(typeof _dryRun==="function"&&_dryRun()){ nfAskClose(); if(typeof gwShowToast==="function") gwShowToast("Practice mode (dry run) — nothing was saved."); return; }
   if(dad){ DAD_PIN=a; try{ HA_LS.setItem("ha_dad_pin",a); }catch(e){} if(typeof db!=="undefined"&&db) db.ref("settings/dadPin").set(a); _nfDadDb=true; }   // the write saveDadPin makes
   else { APP_PIN=a; try{ HA_LS.setItem("ha_app_pin",a); }catch(e){} if(typeof db!=="undefined"&&db) db.ref("settings/pin").set(a); _nfPinDb=true; }   // the write saveNewPin makes
-  nfAskClose(); if(typeof gwShowToast==="function") gwShowToast(dad?"✅ Your Dad code is saved.":"✅ Your Mom PIN is saved.");
+  nfAskClose(); if(typeof gwShowToast==="function") gwShowToast(dad?"✅ Your Dad code is saved.":(typeof hhWords==="function"&&hhWords())?"✅ Your code is saved.":"✅ Your Mom PIN is saved.");   // NFCODE · 🏡 HHWORDS: a household's toast says "code"
   if(typeof renderAll==="function") renderAll();
 }
 // NFCODE_END

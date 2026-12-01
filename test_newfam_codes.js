@@ -419,6 +419,39 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
     ok("K13 … and its 5 screens are byte for byte the app before's", Object.keys(p).every(k => p[k] === q[k] && p[k].length > 0));
   }
 
+  // M. a home with no kids (a household, #572's 🔒 Locked / 🔓 Unlocked): the card says "code" / "unlocked", the toast "Your code";
+  // a family with kids: the card and the toast byte for byte what they were before this wording (her "Yes, add both" 2026-11-30)
+  {
+    const noHw = t => t.replace(/, hw=!dad&&typeof hhWords==="function"&&hhWords\(\);   \/\/ NFCODE[^\n]*/, ";").replace(":hw?'Choose your own code':", ":")
+      .replace(/\n      :hw\?'This app unlocked[^\n]*/, "").replace('(typeof hhWords==="function"&&hhWords())?"✅ Your code is saved.":', "");
+    const nhPath = path.join(os.tmpdir(), "nfcode_nohw_" + process.pid + ".html"); fs.writeFileSync(nhPath, noHw(src));
+    ok("M0 this tree minus the household wording has no hw left", !/hw\?|hhWords\(\)\)\?"✅ Your code/.test(fs.readFileSync(nhPath, "utf8").slice(src.indexOf("// NFCODE_START") - 100, src.indexOf("// NFCODE_END") + 100)));
+    const HHF = { familyId: "hh_check", familyName: "Check Family", appName: "Check Household", kind: "household", roster: [], adults: { mom: "Pat", dad: "Sam" }, firebase: RIDGE.firebase };
+    const H = await family(INDEX, HHF);
+    ok("M1 a household reads as one (hhWords) and is still on the built-in", H.A.run('hhWords()&&nfStarter("mom")&&_nfPinDb===false'));
+    const switchDoor = DOORS.find(d => /Mom switch/.test(d.n));
+    const x = tryDoor(H.A, switchDoor, BUILT.mom), t = x.card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    ok("M2 the household's card: \"🔐 Choose your own code\"", x.opened && /Choose your own code</.test(x.card) && !/Choose your own Mom PIN/.test(x.card));
+    ok("M3 … \"This app unlocked with the starter code … they unlock this app and every lock from now on … keeps working.\"",
+      t.indexOf("This app unlocked with the starter code, and every family's app has that same code. Pick 4 digits only you know — they unlock this app and every lock from now on, on all your devices. Until you do, the starter code keeps working.") >= 0, t);
+    ok("M4 … and no \"Mom\" anywhere on it", !/Mom/.test(t), t);
+    let m = H.db.log.length; typeCard(H.A, "mom", NEW_MOM, NEW_MOM);
+    ok("M5 the household's Save: one write, set settings/pin; the toast says \"✅ Your code is saved.\" (no \"Mom\", no digits)",
+      writesOf(H, m).join() === "set settings/pin" && H.A.run("__toasts[__toasts.length-1]") === "✅ Your code is saved.");
+    // a family with kids: the same bytes as without the household wording
+    const K1 = await family(INDEX, RIDGE), K0 = await family(nhPath, RIDGE);
+    const a = tryDoor(K1.A, switchDoor, BUILT.mom), b = tryDoor(K0.A, switchDoor, BUILT.mom);
+    ok("M6 a family with kids: the card is byte for byte the one before the household wording (\"Choose your own Mom PIN\" · \"Mom mode opened …\")", a.card === b.card && /Choose your own Mom PIN/.test(a.card) && /Mom mode opened with the starter code/.test(a.card));
+    typeCard(K1.A, "mom", NEW_MOM, NEW_MOM); typeCard(K0.A, "mom", NEW_MOM, NEW_MOM);
+    ok("M7 … and its toast: \"✅ Your Mom PIN is saved.\" as before", K1.A.run("__toasts.join('|')") === K0.A.run("__toasts.join('|')") && /✅ Your Mom PIN is saved\./.test(K1.A.run("__toasts.join('|')")));
+    const sx = tryDoor(K1.A, DOORS.find(d => d.mode === "dad"), BUILT.dad, { dadLink: true }), sy = tryDoor(K0.A, DOORS.find(d => d.mode === "dad"), BUILT.dad, { dadLink: true });
+    ok("M8 the Dad card is unchanged", sx.card === sy.card && sx.dad);
+    // the PIN Settings line a household reads
+    const H2 = await family(INDEX, HHF), pg = pages(H2.A)["Mom's Day ▸ sset"], at = pg.indexOf("Current PIN"), row = at < 0 ? "" : pg.slice(at, pg.indexOf("</div></div>", at));
+    ok("M9 the household's PIN Settings: the Current PIN row reads \"the starter code — choose your own below\" — no \"Mom\" (left as it was)", /the starter code — choose your own below/.test(row) && !/Mom/.test(row), row.slice(0, 200));
+    try { fs.unlinkSync(nhPath); } catch (e) {}
+  }
+
   if (!process.env.NFCODE_BEFORE_SRC) { try { fs.unlinkSync(beforePath); } catch (e) {} }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
