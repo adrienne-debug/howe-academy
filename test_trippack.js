@@ -9,6 +9,9 @@
  *   · "12 of 31 packed"; filters; ⏰ Morning we leave gathers every ⏰ row by person; 🏠 Pack to go home from the last two days
  *   · Need to buy → grCreate with ref {tp} and src {k:"trip"}; skipped (asks first) on a duplicate or an already-have; hidden without grCreate
  *   · no family names in trippack.js (read from family-config.js, never typed here)
+ *   · 🛏 Overnight bag (TRIPPACK_NIGHT, 2026-12-01): no 🛏 stop → the page is exactly as before; a 🛏 stop on either leg → the view;
+ *     ONE read of trips/drive/<tid> per opening, never a listener; the starter writes nothing until "Use these", then ONE update
+ *     under trips/pack/<tid> (new night rows + "move 1" counts, her rows otherwise untouched); a dry run writes nothing
  *
  *   run:  node test_trippack.js
  */
@@ -20,13 +23,14 @@ function el(id) { return { id, innerHTML: "", value: "", style: {}, focus() {}, 
 const nodes = {};
 const document = { getElementById(id) { return nodes[id] || null; }, createElement(t) { return el(t); }, head: { appendChild(n) { nodes[n.id] = n; } } };
 const field = (id, v) => { nodes[id] = nodes[id] || el(id); nodes[id].value = v; };
-const writes = [], listens = [], offs = [], grCalls = [];
+const writes = [], listens = [], offs = [], grCalls = [], reads = [];
+let onceFor = () => undefined;   // what db.ref(p).once() hands back (the 🛏 overnight-bag tests set it)
 let dryRun = false, todayIs = "2026-12-01", dupFor = {}, haveFor = {};
 const db = { ref(p) { const P = p === undefined ? "" : p; return {
   set(v) { writes.push({ op: "set", path: P, val: JSON.parse(JSON.stringify(v)) }); },
   update(v) { writes.push({ op: "update", path: P, val: JSON.parse(JSON.stringify(v)) }); },
   remove() { writes.push({ op: "remove", path: P }); }, push(v) { writes.push({ op: "push", path: P, val: v }); },
-  on(ev, fn) { listens.push({ path: P, ev, fn }); }, off(ev, fn) { offs.push({ path: P, ev, fn }); }, once() {} }; } };
+  on(ev, fn) { listens.push({ path: P, ev, fn }); }, off(ev, fn) { offs.push({ path: P, ev, fn }); }, once(ev) { reads.push({ path: P, ev }); return onceFor(P); } }; } };
 const ctx = { console: { log: console.log, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => todayIs, _dryRun: () => dryRun, gwShowToast() {},
   grCreate(p, src, stores) { grCalls.push({ p: JSON.parse(JSON.stringify(p)), src: JSON.parse(JSON.stringify(src)), stores }); return "g" + grCalls.length; },
   grFindDup(name) { return dupFor[name] || null; }, grHaveIt(name) { return haveFor[name] || ""; } };
@@ -320,8 +324,130 @@ console.log("\n# made for every family");
   ok("no family name anywhere in trippack.js", hits.length === 0, hits);
   ok("Mom-only words: no 🔀, plain words", SRC.indexOf("🔀") < 0);
   ok("the file is marked TRIPPACK_START … TRIPPACK_END", SRC.indexOf("// TRIPPACK_START") >= 0 && SRC.indexOf("// TRIPPACK_END") > SRC.indexOf("// TRIPPACK_START"));
-  ok("the only database paths in the file are trips/pack", (SRC.match(/db\.ref\("([^"]*)/g) || []).every(m => /db\.ref\("trips\/pack\//.test(m)) && /db\.ref\(\)\.update/.test(SRC));
+  const refs = SRC.match(/db\.ref\("([^"]*)/g) || [];
+  ok("the only database paths in the file are trips/pack — and trips/drive, read once", refs.every(m => /db\.ref\("trips\/(pack|drive)\//.test(m)) && /db\.ref\(\)\.update/.test(SRC)
+    && refs.filter(m => /trips\/drive/.test(m)).length === 1 && /db\.ref\("trips\/drive\/"\+tid\)\.once\("value"\)/.test(SRC), refs);
+}
+
+(async () => {
+const tick = () => new Promise(r => setImmediate(r));
+const snap = v => ({ val: () => v });
+const NO_SLEEP = { there: { stops: { s1: { name: "Rest area", kind: "bathroom", mins: 15 }, s2: { name: "Lunch", kind: "food", mins: 45 } } }, home: { stops: { s3: { kind: "gas" } } } };
+const SLEEP_THERE = { there: { stops: { s1: { kind: "bathroom" }, s2: { name: "A hotel", kind: "sleep", leave: "08:00" } } } };
+const SLEEP_HOME = { there: { stops: { s1: { kind: "food" } } }, home: { order: ["s9"], stops: { s9: { name: "A motel", kind: "sleep" } } } };
+const MODE = { none: () => Promise.resolve(snap(NO_SLEEP)), empty: () => Promise.resolve(snap(null)), fail: () => Promise.reject(new Error("permission denied")),
+  pending: () => new Promise(() => {}), undef: () => undefined, there: () => Promise.resolve(snap(SLEEP_THERE)), home: () => Promise.resolve(snap(SLEEP_HOME)) };
+async function openN(mode, data, role) {   // a fresh opening of the page (the shell left it, then opened it again)
+  ctx.tripPackLeave(); onceFor = MODE[mode]; ctx.renderTripPack(root, CTX(role || "mom")); T.reset(); T.setData(data); await tick(); await tick(); T.draw();
+  writes.length = 0;
+}
+const ROWS = () => ({
+  ava: { a1: { t: "Shirts", emoji: "👕", n: 6, bag: "case", st: "have" }, a2: { t: "Shorts or pants", emoji: "👖", n: 6, bag: "case", st: "in" },
+    a3: { t: "Underwear", emoji: "🩲", n: 7, bag: "case", st: "have" }, a4: { t: "Socks (pairs)", emoji: "🧦", n: 7, bag: "case", st: "have" },
+    a5: { t: "Pajamas", emoji: "😴", n: 1, bag: "case", st: "have" }, a6: { t: "Toothbrush", emoji: "🪥", n: 1, bag: "case", st: "have", last: true } },
+  mom: { m1: { t: "Shirts", emoji: "👕", n: 6, bag: "case", st: "have" }, m2: { t: "Phone charger", emoji: "🔌", n: 1, bag: "car", st: "have", last: true } },
+  family: { f1: { t: "Medicine (pain, allergy, daily)", emoji: "💊", n: 1, bag: "car", st: "have", last: true } } });
+
+console.log("\n# 🛏 Overnight bag: no 🛏 stop → the page is exactly as before");
+{
+  const pages = {};
+  for (const mode of ["undef", "none", "empty", "fail", "pending"]) {
+    await openN(mode, ROWS()); const P = [root.innerHTML];
+    W.tpkViewSet("morning"); P.push(root.innerHTML); W.tpkViewSet("lists"); W.tpkFilterSet("bag"); P.push(root.innerHTML);
+    W.tpkFilterSet("all"); W.tpkWhoSet("ava"); W.tpkDraft("ava"); P.push(root.innerHTML); W.tpkPrevNo();
+    W.tpkViewSet("night"); P.push(T.view() + "|" + root.innerHTML);
+    W.tpkNightDraft(); W.tpkNightUse(); P.push(String(T.nightPrev()) + "|" + writes.length);
+    pages[mode] = P;
+  }
+  ok("no 🛏 stop on either leg → every view draws the same as with no drive read at all (lists, ⏰, by bag, ✨ preview)", ["none", "empty", "fail", "pending"].every(m => JSON.stringify(pages[m]) === JSON.stringify(pages.undef)));
+  ok("…no 🛏 Overnight bag tab", pages.none.every(h => h.indexOf("tpkViewSet('night')") < 0 && h.indexOf("One shared bag") < 0));
+  ok("…asking for the night view stays on the lists; the starter does nothing and writes nothing", /^lists\|/.test(pages.none[4]) && pages.none[5] === "null|0");
+  ok("a failed read → no view and nothing thrown", !T.night());
+  ok("hasSleep: a sleep stop on either leg only", T.hasSleep(SLEEP_THERE) && T.hasSleep(SLEEP_HOME) && !T.hasSleep(NO_SLEEP) && !T.hasSleep(null) && !T.hasSleep("x") && !T.hasSleep({ there: { stops: "x" } }) && !T.hasSleep({ there: { stops: { a: null } } }));
+}
+
+console.log("\n# 🛏 ONE read of the drive per opening, never a listener");
+{
+  reads.length = 0; const L0 = listens.length;
+  await openN("there", ROWS());
+  ok("opening reads trips/drive/t1 once (\"value\")", reads.length === 1 && reads[0].path === "trips/drive/t1" && reads[0].ev === "value", reads);
+  ok("…and listens to trips/pack/t1 only — nothing on trips/drive", listens.slice(L0).every(l => l.path === "trips/pack/t1"));
+  ctx.renderTripPack(root, CTX("mom")); ctx.renderTripPack(root, CTX("mom"));
+  ok("drawing again (same trip) never reads again", reads.length === 1);
+  await openN("home", ROWS());
+  ok("leaving and opening again → one more read", reads.length === 2);
+  ok("a 🛏 stop on the way HOME → the 🛏 Overnight bag tab", T.night() && root.innerHTML.indexOf("tpkViewSet('night')") >= 0);
+  await openN("there", ROWS());
+  ok("a 🛏 stop on the way THERE → the tab too", T.night() && root.innerHTML.indexOf("🛏 Overnight bag") >= 0);
+  ctx.renderTripPack(root, CTX("mom", { tid: "t2" })); await tick(); await tick();
+  ok("another trip → its own read (trips/drive/t2)", reads.length === 4 && reads[3].path === "trips/drive/t2");
+  let resolve; ctx.tripPackLeave(); onceFor = () => new Promise(r => { resolve = r; }); ctx.renderTripPack(root, CTX("mom")); ctx.tripPackLeave();
+  resolve(snap(SLEEP_THERE)); await tick(); await tick();
+  ok("an answer that comes back after the page was left changes nothing", !T.night());
+  reads.length = 0; ctx.tripPackLeave(); onceFor = MODE.there; ctx.renderTripPack(root, CTX("kid")); await tick();
+  ok("role kid: no read, nothing drawn", reads.length === 0 && root.innerHTML === "");
+  ok("nothing was written by any of it", writes.length === 0);
+}
+
+console.log("\n# 🛏 the view: every night row, by person, the same steps");
+{
+  const D = ROWS();
+  D.ava.n1 = { t: "Pajamas", emoji: "😴", n: 1, bag: "night", st: "bed" };
+  D.mom.n2 = { t: "Phone charger", emoji: "🔌", n: 1, bag: "night", st: "have" };
+  D.family.n3 = { t: "Toothbrushes and toothpaste", emoji: "🪥", n: 1, bag: "night", st: "in" };
+  await openN("there", D); W.tpkViewSet("night"); const h = root.innerHTML;
+  ok("the one line of explanation", h.indexOf("One shared bag for the night on the road, so no suitcase has to come out of the car") >= 0);
+  ok("'1 of 3 packed', every night row and nothing else", /1 of 3 packed/.test(h) && T.nightRows().map(g => g.who + ":" + g.rows.map(x => x.id).join()).join(" ") === "mom:n2 ava:n1 family:n3" && h.indexOf("Shorts or pants") < 0);
+  ok("grouped by person, Family last", h.indexOf(">Mom<") < h.indexOf(">Ava<") && h.indexOf(">Ava<") < h.indexOf(">Family<"));
+  ok("no starter once there are night rows", h.indexOf("tpkNightDraft") < 0);
+  W.tpkStep("ava", "n1", 1);
+  ok("a kid's row: on the bed → checked (one path)", keys(last()).join() === "trips/pack/t1/ava/n1/st" && last().val["trips/pack/t1/ava/n1/st"] === "ok");
+  W.tpkStep("mom", "n2", 1);
+  ok("a grown-up's row: have it → packed", last().val["trips/pack/t1/mom/n2/st"] === "in");
+  W.tpkStep("family", "n3", -1);
+  ok("↩ a step back works here too", last().val["trips/pack/t1/family/n3/st"] === "have");
+  ok("the view stays the night view after a tap", T.view() === "night" && /One shared bag/.test(root.innerHTML));
+}
+
+console.log("\n# 🛏 the starter: nothing written until Use these, then ONE update under trips/pack/t1");
+{
+  const a = JSON.stringify(T.nightDraft(PEOPLE)), b = JSON.stringify(T.nightDraft(PEOPLE));
+  const S = T.nightDraft(PEOPLE);
+  ok("nightDraft is pure (same in → same out; no ids)", a === b && S.every(L => !L.id));
+  ok("per person: one outfit, pajamas, underwear, socks", PEOPLE.every(p => S.filter(L => L.who === p.id).map(L => L.t).join("|") === "One outfit for the next day|Pajamas|Underwear|Socks"));
+  ok("Family: toothbrushes and toothpaste, medicine, phone charger + the little one's comfort item", S.filter(L => L.who === "family").map(L => L.t).join("|") === "Toothbrushes and toothpaste|Medicine|Phone charger|Cora’s comfort item");
+  ok("no little one going → no comfort item", T.nightDraft(PEOPLE.filter(p => p.band !== "little")).every(L => !/comfort/i.test(L.t)));
+  await openN("there", ROWS()); W.tpkViewSet("night");
+  ok("no night rows → the starter is offered", root.innerHTML.indexOf("tpkNightDraft()") >= 0);
+  W.tpkNightDraft(); const P = T.nightPrev();
+  ok("the preview is drawn and NOTHING is written", P && P.rows.length === 24 && writes.length === 0 && /Use these \(24\)/.test(root.innerHTML));
+  const line = (who, re) => P.rows.find(L => L.who === who && re.test(L.t));
+  ok("a suitcase row with 2 or more → 'move 1' (outfit: shirts AND pants)", /Move 1 from the suitcase: Shirts \(6\), Shorts or pants \(6\)/.test(root.innerHTML) && line("ava", /Underwear/).from === "Underwear (7)");
+  ok("only 1 in the suitcase, or half an outfit → a new row, nothing moved", !line("ava", /Pajamas/).from && !line("mom", /outfit/).from && !line("ben", /Socks/).from);
+  W.tpkNightDrop(P.rows.indexOf(line("family", /Medicine/)));
+  W.tpkNightCount(P.rows.indexOf(line("dad", /Socks/)), 1);
+  W.tpkNightCount(P.rows.indexOf(line("ava", /Socks/)), 1);
+  ok("trimming and counting write nothing", writes.length === 0 && P.rows.length === 23 && line("dad", /Socks/).n === 2 && line("ava", /Socks/).n === 1);
+  dryRun = true; W.tpkNightUse();
+  ok("dry run → nothing written, the preview stays", writes.length === 0 && T.nightPrev() === P);
+  dryRun = false; W.tpkNightUse();
+  const w = last(), K = keys(w), news = K.filter(k => /^trips\/pack\/t1\/[a-z]+\/p[a-z0-9]+$/.test(k)), ns = K.filter(k => /\/n$/.test(k));
+  ok("Use these → ONE update at the root, every path under trips/pack/t1/", writes.length === 1 && w.op === "update" && w.path === "" && K.every(k => k.indexOf("trips/pack/t1/") === 0), K.filter(k => k.indexOf("trips/pack/t1/") !== 0));
+  ok("23 new rows, every one bag night, st have", news.length === 23 && news.every(k => w.val[k].bag === "night" && w.val[k].st === "have"));
+  ok("what she took off stays off; her counts kept", !news.some(k => /Medicine/.test(w.val[k].t)) && w.val[news.find(k => /\/dad\//.test(k) && /Socks/.test(w.val[k].t))].n === 2);
+  ok("the moves: Ava's shirts 6→5, pants 6→5, underwear 7→6, socks 7→6 — and nothing else of hers changes", ns.sort().join() === ["a1", "a2", "a3", "a4"].map(i => "trips/pack/t1/ava/" + i + "/n").join()
+    && w.val["trips/pack/t1/ava/a1/n"] === 5 && w.val["trips/pack/t1/ava/a2/n"] === 5 && w.val["trips/pack/t1/ava/a3/n"] === 6 && w.val["trips/pack/t1/ava/a4/n"] === 6
+    && K.length === 27);
+  ok("a moved line's night row holds 1", w.val[news.find(k => /\/ava\//.test(k) && /Socks/.test(w.val[k].t))].n === 1);
+  ok("the night rows now show; no starter offered", !T.nightPrev() && /One shared bag/.test(root.innerHTML) && root.innerHTML.indexOf("tpkNightDraft()") < 0);
+  await openN("there", ROWS()); W.tpkViewSet("night"); W.tpkNightDraft();
+  const D = ROWS(); D.ava.a1.n = 1; T.setData(D);   // the shirts changed on another phone since the preview
+  W.tpkNightUse(); const K2 = keys(last());
+  ok("a list that changed since the preview → the night row is added, nothing half-moved", K2.indexOf("trips/pack/t1/ava/a1/n") < 0 && K2.indexOf("trips/pack/t1/ava/a2/n") < 0 && K2.indexOf("trips/pack/t1/ava/a3/n") >= 0);
+  await openN("none", ROWS()); W.tpkNightDraft(); W.tpkNightUse();
+  ok("no 🛏 stop → the starter can't be opened or written", !T.nightPrev() && writes.length === 0);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
+})();
