@@ -5,7 +5,8 @@
 //
 // THREE DOORS IN (plus tripKidStop):
 //   tripKidTile(k, vac)      — the Kids' Corner tile (see "the 🧳 Our trip tile" below).
-//   tripKidPageHTML(k, vac?) — Kids' Corner. vac = the break the tile picked ({id,…} or an id; tkVac() when left out). Reads trips/list ONCE to find the
+//   tripKidPageHTML(k, vac?) — Kids' Corner. vac = the near breaks, soonest first (a list from tkVac(), one {id,…} or an id; tkVac()
+//                              when left out). The SOONEST of them with a trip for this kid wins. Reads trips/list ONCE to find the
 //                              trip for that break that Mom opened to the kids (kids:true, not 📜 over) with this kid in `who`,
 //                              builds ctx itself (the kids' small shell: the break from calendarData.vacations, the band from the
 //                              Family grade — the same rule as trips.js), then draws. No trip → the page says so kindly.
@@ -80,6 +81,14 @@ function daysOfVac(id){
 function pickTrip(L,vid,k){   // the trip for this break that Mom opened to the kids, with this kid going
   return Object.keys(L||{}).sort().find(id=>{const t=L[id];return okId(id)&&t&&typeof t==="object"&&t.vac===vid&&t.kids===true&&!t.closed&&t.who&&t.who[k]===true;})||null;
 }
+function vids(vac){   // the near breaks index.html handed over ({id, s:days to start, e:days to end}), a single one, or an id → ids, soonest first
+  const L=(Array.isArray(vac)?vac:(vac==null?[]:[vac])).slice(),r=v=>{const e=v&&typeof v==="object"?+v.e:NaN;return isNaN(e)?0:(e<0?99-e:e);};   // on/coming by end day, then just over
+  return L.map((v,i)=>({v,i})).sort((a,b)=>r(a.v)-r(b.v)||a.i-b.i).map(o=>o.v&&typeof o.v==="object"?o.v.id:o.v).filter(okId);
+}
+function pickNear(L,ids,k){   // the SOONEST near break that has a trip open to this kid → {tid, vid}; a break with no trip is skipped
+  for(const vid of ids){const tid=pickTrip(L,vid,k);if(tid)return {tid,vid};}
+  return null;
+}
 function ctxOf(tid,t,k,vid){return {tid,trip:clone(t),days:daysOfVac(vid),people:peopleOf(t),role:"kid",me:k,redraw:paint};}
 function me(){return tcCtx?(tcCtx.people||[]).find(p=>p.id===tcCtx.me)||{id:tcCtx.me,name:"",band:"middle"}:null;}
 function band(){const p=me();return (p&&p.band)||"middle";}
@@ -91,14 +100,14 @@ function gone(){
   return !!tcEl&&tcEl.isConnected===false;
 }
 function look(){   // Kids' Corner: find the trip, once
-  const k=tcK,vid=tcVac,tok=++tcTok;tcState="looking";
-  if(!vid){tcState="none";return;}
+  const k=tcK,ids=String(tcVac||"").split(",").filter(okId),tok=++tcTok;   // tcVac = the near break ids, soonest first, joinedtcState="looking";
+  if(!ids.length){tcState="none";return;}
   if(!hasDb()){tcState="err";return;}
   let p;try{p=db.ref("trips/list").once("value");}catch(e){tcState="err";return;}
   Promise.resolve(p).then(s=>{
-    if(tok!==tcTok)return;const L=(s&&s.val&&s.val())||{},tid=pickTrip(L,vid,k);
-    if(!tid){tcState="none";paint();return;}
-    tcList=L;tcListAt=Date.now();start(ctxOf(tid,L[tid],k,vid));paint();mountMoney();
+    if(tok!==tcTok)return;const L=(s&&s.val&&s.val())||{},got=pickNear(L,ids,k);
+    if(!got){tcState="none";paint();return;}
+    tcList=L;tcListAt=Date.now();start(ctxOf(got.tid,L[got.tid],k,got.vid));paint();mountMoney();
   },()=>{if(tok!==tcTok)return;tcState="err";paint();});
 }
 function start(ctx){
@@ -315,9 +324,9 @@ function mountMoney(){   // 💰 room for the kids' money view: call it if it ca
 // ── the doors ──
 window.tripKidPageHTML=function(k,vac){
   if(!isKid(k))return "";
-  if(vac==null){try{vac=typeof tkVac==="function"?tkVac():null;}catch(e){vac=null;}}   // the break the tile picked (index.html TRIPKID)
-  const vid=vac&&typeof vac==="object"?vac.id:vac;
-  if(!tcCorner||tcK!==k||tcVac!==vid){stop();tcK=k;tcVac=vid||null;tcCorner=true;look();}
+  if(vac==null){try{vac=typeof tkVac==="function"?tkVac():null;}catch(e){vac=null;}}   // the near breaks (index.html TRIPKID)
+  const key=vids(vac).join(",");
+  if(!tcCorner||tcK!==k||tcVac!==key){stop();tcK=k;tcVac=key||null;tcCorner=true;look();}
   style();const back=keepFocus();back();   // a Corner redraw while the kid types keeps the box
   setTimeout(()=>{try{mountMoney();}catch(e){}},0);
   return wrap();
@@ -348,9 +357,9 @@ function readCount(k,tid,vid){
     db.ref("trips/jobs/"+tid).once("value").then(s=>{J=(s&&s.val())||{};fin();},()=>{});}catch(e){}
 }
 window.tripKidTile=function(k,vac){
-  const vid=vac&&typeof vac==="object"?vac.id:vac;if(!isKid(k)||!vid)return "";
+  const ids=vids(vac);if(!isKid(k)||!ids.length)return "";
   readList();if(!tcList)return "";   // not known yet → no tile until it is (it re-draws when the list arrives)
-  const tid=pickTrip(tcList,vid,k);if(!tid)return "";
+  const got=pickNear(tcList,ids,k);if(!got)return "";const tid=got.tid,vid=got.vid;
   const days=daysOfVac(vid),cd=countdown(days);if(!cd)return "";
   let n=0;
   if(tcCtx&&tcCtx.me===k&&tcCtx.tid===tid&&tcPackOk&&tcJobsOk)n=countOf(tcPack,tcJobs,k);

@@ -293,6 +293,25 @@ console.log("\n# the 🧳 Our trip tile (tripKidTile): only when a trip is reall
   o.W.tpcTap("p01");
   ok("while her page is open the count is live (one fewer after a tap)", /· 5 to do</.test(o.W.tripKidTile("ava", vac)));
 }
+{   // two near breaks (hub review 2026-11-30): the tile is for the SOONEST break that has a trip open to this kid
+  const V = { xm: { start: "2026-12-19", end: "2027-01-03" }, v1: VACS().v1 };
+  const near = [{ id: "v1", s: 30, e: 39 }, { id: "xm", s: 2, e: 17 }];   // as tkVac hands them over: any order
+  const o = world({ vacs: V, today: "2026-12-17", data: { "trips/list": LIST() } });
+  o.W.tripKidTile("ava", near); await tick(); await tick();
+  ok("two near breaks, only the LATER has a trip → the tile is that trip's: 30 sleeps", /🧳 Our trip · 30 sleeps/.test(o.W.tripKidTile("ava", near)), o.W.tripKidTile("ava", near));
+  await o.open("ava", near);
+  ok("…and the page opens that trip, not 'no trip'", o.T.state().ctx && o.T.state().ctx.tid === "t1" && o.T.state().ctx.days.start === "2027-01-16");
+  const L2 = Object.assign(LIST(), { tx: { name: "Snow cabin", vac: "xm", kids: true, who: { ava: true } } });
+  const o2 = world({ vacs: V, today: "2026-12-17", data: { "trips/list": L2 } });
+  o2.W.tripKidTile("ava", near); await tick(); await tick();
+  ok("two near breaks, both with a trip → the soonest wins: 2 sleeps", /🧳 Our trip · 2 sleeps/.test(o2.W.tripKidTile("ava", near)), o2.W.tripKidTile("ava", near));
+  await o2.open("ava", near);
+  ok("…and the page opens the soonest trip", o2.T.state().ctx.tid === "tx" && /Snow cabin/.test(o2.html() + o2.T.body()));
+  const over = [{ id: "v1", s: 30, e: 39 }, { id: "xm", s: -20, e: -5 }];
+  const o3 = world({ vacs: V, today: "2026-12-17", data: { "trips/list": L2 } });
+  o3.W.tripKidTile("ava", over); await tick(); await tick();
+  ok("a trip just over and one coming → the coming one", /· 30 sleeps/.test(o3.W.tripKidTile("ava", over)));
+}
 {
   const o = world({ data: { "trips/list": { t0: LIST().t0, t9: LIST().t9 } } });
   o.W.tripKidTile("ava", { id: "v1" }); await tick(); await tick();
@@ -324,28 +343,29 @@ console.log("\n# index.html: the TRIPKID block");
   const names = ["tkVac", "tkOn", "tkTileHTML", "tkOpen", "tkClose"];
   const F = new Function(...Object.keys(env), "tab", BLOCK.replace(/^\/\/ TRIPKID_START[^\n]*\n/, "") + "\nreturn {" + names.join(",") + ",kid:()=>tkKid,setTab:v=>{tab=v;}};")(...Object.values(env), "kids");
   const at = (t, vacs) => { today = t; cal.vacations = vacs; };
-  const near = () => { const b = F.tkVac(); return b && (b.s > 0 ? b.s + " sleeps" : b.e >= 0 ? "Day " + (1 - b.s) + " of " + (b.e - b.s + 1) : "Home again"); };
+  const one = () => { const L = F.tkVac(); return L.length === 1 ? L[0] : null; };
+  const near = () => { const b = one(); return b && (b.s > 0 ? b.s + " sleeps" : b.e >= 0 ? "Day " + (1 - b.s) + " of " + (b.e - b.s + 1) : "Home again"); };
   at("2026-11-30", {});
-  ok("no break near → no tile, and tripkid.js is never fetched", F.tkTileHTML("ava") === "" && F.tkVac() === null && made.length === 0);
+  ok("no break near → no tile, and tripkid.js is never fetched", F.tkTileHTML("ava") === "" && F.tkVac().length === 0 && made.length === 0);
   at("2027-01-04", VACS());
-  ok("a break 12 days off is found from memory", F.tkVac().id === "v1" && F.tkVac().s === 12);
-  at("2026-12-28", VACS()); ok("across the year end: Dec 28 → Jan 16 = 19", F.tkVac().s === 19 && F.tkVac().e === 28);
-  at("2026-11-17", VACS()); ok("60 days off → near", F.tkVac().s === 60);
-  at("2026-11-16", VACS()); ok("61 days off → not near", F.tkVac() === null);
+  ok("a break 12 days off is found from memory (the fall break, long over, is not)", one().id === "v1" && one().s === 12);
+  at("2026-12-28", VACS()); ok("across the year end: Dec 28 → Jan 16 = 19", one().s === 19 && one().e === 28);
+  at("2026-11-17", VACS()); ok("60 days off → near", one().s === 60);
+  at("2026-11-16", VACS()); ok("61 days off → not near", F.tkVac().length === 0);
   at("2027-01-18", VACS()); ok("on the trip: the 3rd of 10 days", near() === "Day 3 of 10");
   at("2027-02-01", VACS()); ok("7 days after → still near (Home again)", near() === "Home again");
-  at("2027-02-02", VACS()); ok("8 days after → not near", F.tkVac() === null);
+  at("2027-02-02", VACS()); ok("8 days after → not near", F.tkVac().length === 0);
   at("2027-02-01", Object.assign(VACS(), { v2: { start: "2027-02-10", end: "2027-02-12" } }));
-  ok("a break just over and one coming → the coming one", F.tkVac().id === "v2" && F.tkVac().s === 9);
-  at("2027-01-04", { bad: { start: "soon" }, nul: null, v1: VACS().v1 }); ok("a broken break record is skipped", F.tkVac().id === "v1");
+  ok("a break just over and one coming → BOTH are handed over (tripkid.js picks)", F.tkVac().map(b => b.id).sort().join() === "v1,v2" && F.tkVac().find(b => b.id === "v2").s === 9);
+  at("2027-01-04", { bad: { start: "soon" }, nul: null, v1: VACS().v1 }); ok("a broken break record is skipped", F.tkVac().map(b => b.id).join() === "v1");
   area = false; ok("Trips switched off for this household → no tile, nothing fetched", F.tkTileHTML("ava") === "" && made.length === 0); area = true;
   ok("a break near → the first draw fetches tripkid.js once (cache-busted) and shows nothing yet", F.tkTileHTML("ava") === "" && made.length === 1 && /^tripkid\.js\?v=\d+$/.test(made[0].src));
   F.tkTileHTML("ben"); ok("another draw while it loads fetches nothing more", made.length === 1);
   made[0].onerror(); F.tkTileHTML("ava");
   ok("no internet → it waits a minute before trying again", made.length === 1 && timers.length === 1 && (timers[0](), F.tkTileHTML("ava"), made.length === 2));
-  win.tripKidTile = (k, b) => { tiles.push(k + ":" + b.id); return "<tile:" + k + ">"; }; win.tripKidPageHTML = k => "<page:" + k + ">";
+  win.tripKidTile = (k, b) => { tiles.push(k + ":" + b.map(x => x.id).join("+")); return "<tile:" + k + ">"; }; win.tripKidPageHTML = k => "<page:" + k + ">";
   made[1].onload();
-  ok("loaded → the Corner draws again, and the tile is the file's, given the break", draws === 1 && F.tkTileHTML("ava") === "<tile:ava>" && tiles.join() === "ava:v1");
+  ok("loaded → the Corner draws again, and the tile is the file's, given the near breaks", draws === 1 && F.tkTileHTML("ava") === "<tile:ava>" && tiles.join() === "ava:v1");
   F.tkOpen("ava");
   ok("tap → the page opens for that kid", F.kid() === "ava" && F.tkOn("ava") === true && draws === 2);
   ok("another kid picked → closed and stopped", F.tkOn("ben") === false && F.kid() === null && stops === 1);

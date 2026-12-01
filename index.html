@@ -48021,15 +48021,15 @@ function skPageHTML(k){
 }
 // SEASONKID_END
 // TRIPKID_START — 🧳 Kids' Corner ▸ Our trip (her ask 2026-11-30: "its own checklist for the kids"). Page + tile: tripkid.js, fetched
-// only while a break is near (calendarData.vacations: starts in ≤60 days, is on, or ended ≤7 days ago); it shows the tile only if a trip
-// for that break is open to this kid. No listener here.
+// only while a break is near (calendarData.vacations: starts in ≤60 days, is on, or ended ≤7 days ago). It gets every near break and
+// shows the tile for the soonest with a trip open to the kid. No listener here.
 var tkKid=null;
-function tkVac(){ const V=calendarData.vacations||{},T=Date.parse(_todayStr()),D=s=>(Date.parse(s)-T)/864e5,r=c=>c.e<0?99-c.e:c.e; let b=null;
-  for(const id in V){ const v=V[id]||{},c={id,s:D(v.start),e:D(v.end>v.start?v.end:v.start)}; if(c.s<=60&&c.e>=-7&&(!b||r(c)<r(b))) b=c; }
-  return b; }
+function tkVac(){ const V=calendarData.vacations||{},T=Date.parse(_todayStr()),D=s=>(Date.parse(s)-T)/864e5,L=[];
+  for(const id in V){ const v=V[id]||{},c={id,s:D(v.start),e:D(v.end>v.start?v.end:v.start)}; if(c.s<=60&&c.e>=-7) L.push(c); }
+  return L; }
 function tkOn(k){ if(tkKid&&(tkKid!==k||tab!=="kids")) tkClose(); return tkKid===k; }
 function tkTileHTML(k){
-  const b=areaOn("trips")&&tkVac(); if(!b) return ''; if(window.tripKidTile) return tripKidTile(k,b);
+  const b=areaOn("trips")?tkVac():[]; if(!b.length) return ''; if(window.tripKidTile) return tripKidTile(k,b);
   if(!window._tkL){ window._tkL=1; const s=document.createElement("script"); s.src="tripkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
     s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>{ window._tkL=0; },6e4); document.head.appendChild(s); }
   return '';
