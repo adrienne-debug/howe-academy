@@ -3838,6 +3838,21 @@ function nfAskSave(kind){
 // NFCODE_END
 let dadUnlocked=false;
 function dadAwardOk(){ return dadUnlocked===true; }
+// DADSWITCH_START — Dad's switch (her ask 2026-11-30: "could we make dad have like the mom switch where he can put code in and then
+// switch it off or leave it on"; her "Yes, build it"). On his own link (_kioskD()) the right code in 🔒 Star controls turns his
+// controls ON and they stay on for THAT DEVICE — through reloads and overnight — until he taps Turn off (dadLock). Like Mom's switch
+// (ha_mom_on) it lives in HA_LS only, never in Firebase, never synced; it never turns Mom mode on. Unlike hers, it is tied to the Dad
+// code it was turned on under: ha_dad_on holds a short tag of DAD_PIN (a hash, never the digits), so when the Dad code is changed or
+// blanked (settings/dadPin, on any device) a switch left on goes off on that device the next time it hears the change — and at boot
+// it is restored only on his link and only while the tag still matches. Off his link the code unlocks for this visit only, as before.
+function _dswTag(){ const t="dsw|"+_pinStr(DAD_PIN); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return "d"+(h>>>0).toString(36); }
+function dswSaved(){ try{ return HA_LS.getItem("ha_dad_on")||""; }catch(e){ return ""; } }
+function dswOn(){ dadUnlocked=true; try{ if(_kioskD()) HA_LS.setItem("ha_dad_on",_dswTag()); }catch(e){} }
+function dswOff(){ dadUnlocked=false; try{ HA_LS.removeItem("ha_dad_on"); }catch(e){} }
+function dswCheck(){ try{ if(!_kioskD()) return false; const t=dswSaved(); if(!t||t===_dswTag()) return false; dswOff();
+  const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderMomsPlan==="function"&&typeof tab!=="undefined"&&tab==="moms-plan") renderMomsPlan(el); return true; }catch(e){ return false; } }
+try{ if(_kioskD()&&dswSaved()&&dswSaved()===_dswTag()) dadUnlocked=true; }catch(e){}   // boot: his link, the same Dad code → on again
+// DADSWITCH_END
 // ── BRAIN BREAK state — per-kid reset (feelings check → menu → timer). Synced at
 //    brainBreaks/{kid} (active break + log) and brainBreakSettings/{kid}. A break is a pure
 //    overlay on that kid's view; schedule data (tasks/checked) is NEVER touched by it.
@@ -5417,6 +5432,7 @@ function initFb() {
       if(v===null||v===undefined) return;   // never set → keep the code default
       DAD_PIN=v;                             // "" here means she turned it OFF on purpose
       try{HA_LS.setItem("ha_dad_pin",DAD_PIN);}catch(e){}
+      if(typeof dswCheck==="function") dswCheck();   // DADSWITCH: changed or blanked anywhere → his switch goes off here
     });
     db.ref("settings/family").on("value",s=>{
       var v=s.val();
@@ -8037,14 +8053,14 @@ function dadPinTry(){
   if(!i) return;
   if(!DAD_PIN&&!ADMIN_PIN){ if(e) e.textContent="Mom hasn't set a Dad code yet."; return; }
   if(dadPinOk(i.value)){
-    dadUnlocked=true;
+    if(typeof dswOn==="function") dswOn(); else dadUnlocked=true;   // DADSWITCH: on his link it stays on (this device) until Turn off
     const el=document.getElementById("content"); if(el) renderMomsPlan(el);
     if(typeof nfAfterOpen==="function") nfAfterOpen("dad");   // NFCODE: the built-in just opened his controls → his own code card
     return;
   }
   i.value=""; if(e){ e.textContent="Not right — try again."; setTimeout(function(){ if(e) e.textContent=""; },1600); }
 }
-function dadLock(){ dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function dadLock(){ if(typeof dswOff==="function") dswOff(); else dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
 function saveDadPin(){
   const inp=document.getElementById("dad-pin-set"), msg=document.getElementById("dad-pin-save-msg");
   if(!inp||!msg) return;
@@ -13804,8 +13820,9 @@ function renderDadsDay(el){
         +'<span id="dad-pin-err" style="font-size:11px;color:#b5394a"></span></div>'
       : '<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted)">🔒 Star controls are off. Mom can set a <b>Dad code</b> in Settings ▸ 🔒 PIN Settings.</div>';
   } else if(dadAwardOk()&&!momHere()){
-    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#15803d">🔓 Star controls unlocked'
-      +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Lock</button></div>';
+    const _dsw=_kioskD();   // DADSWITCH: on his link it is a switch that stays on; elsewhere the old one-visit unlock
+    h+='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;'+(_dsw?'flex-wrap:wrap;':'')+'font-size:12px;font-weight:700;color:#15803d">'+(_dsw?'🔓 Dad\'s controls: ON<span style="font-size:10.5px;font-weight:600;color:var(--muted)">stays on on this device until you turn it off</span>':'🔓 Star controls unlocked')
+      +'<span style="flex:1"></span><button onclick="dadLock()" style="border:1.5px solid var(--border);background:none;border-radius:9px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(_dsw?'Turn off':'Lock')+'</button></div>';
   }
   // 👨 DADMYDAY: Mom's kid rows (lights · rooms · ⭐ · 🏦) in place of Star Bank + Kids today. The − [5] + box and the
   // tech switch are drawn only when _dadAward; locked, the rows are read-only.
@@ -14510,7 +14527,16 @@ function hhGuessArea(label,slot,rot){
   if(rot||/pickup|pick up|tidy|shoes by|in the bin|back in bin|back on shelf|put away/.test(l)) return "pickup";
   return "cleaning";
 }
+// NF1FLOOR_START — 🏠 a home with ONE floor has no Down / Up / Ask (her words 2026-11-30: "Yes, hide it"). Decided from the family's
+// own saved floors (household/floors, from the 🏡 home step or 🚪 Edit rooms) — never a guess: not Howe, rooms her own (hhRoomsOwn),
+// exactly one floor saved. There the Review row draws no 🏠 floor button / picker, and a chore saved from then on gets floor "" — the
+// value the app already gives every chore that is not house work ("no floor"), instead of the old guess "down" (or "up") for a floor
+// she does not have. A chore's floor is read only by that button and picker, so nothing else moves; chores already saved are left alone.
+function hhOneFloor(){ if(typeof hhRoomsOwn!=="function"||typeof hhIsHoweRooms!=="function"||typeof householdData==="undefined"||hhIsHoweRooms()) return false; const f=householdData&&householdData.floors; if(!f||typeof f!=="object") return false;
+  return Object.keys(f).filter(function(k){ return f[k]&&typeof f[k]==="object"; }).length===1&&hhRoomsOwn(); }
+// NF1FLOOR_END
 function hhGuessFloor(label,zone){
+  if(hhOneFloor()) return "";   // NF1FLOOR
   const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:king|queen|boys|china|columns)\b|top of stairs/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's own rooms and furniture (king, queen, boys, top of stairs, china, columns) place nothing in another family's house
   if(/upstairs|stairs|your room|my room|boys room|boys' room|playroom|king|queen|master|nightstand|dresser|sheets|bed\b|beds\b|tubs|shower/.test(l)||zone==="bedrooms"||zone==="zmsfeex6r") return "up";
   if(/bathroom|bath\b|mirror|toilet|sink/.test(l)) return "ask";
@@ -14657,7 +14683,7 @@ function hhRowHTML(id,job){
     +_hhChip('8 wk '+st.done8+'/'+st.due8+' ('+hhPct(st.done8,st.due8)+')','#f3f4f6','#1f2937')
     +(st.late8?_hhChip('late '+st.late8,'#fef3c7','#92400e'):'')+(st.miss8?_hhChip('missed '+st.miss8,'#fee2e2','#991b1b'):'')+(st.last?_hhChip('last '+st.last.slice(5),'#f3f4f6','#64748b'):'')+(typeof hhNeedChip==="function"?hhNeedChip(job):'')+'</div>';   // HH_SETTINGS_METER
   h+='<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px">'
-    +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
+    +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")&&!hhOneFloor()?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
     +(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(job.who!=="grab"&&typeof hhCanLabel==="function"?_hhBtn("hhPickToggle('"+id+"','can')",hhCanLabel(job),false,'#475569'):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+((typeof momHere!=="function"||momHere())?_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c'):'')+'<span style="flex:1"></span>';   // HHDELETE   // HH_ADDGIVE · HH_SETTINGS_METER · HH_EDITOR
   Object.keys(HH_VERDICTS).forEach(function(k){ const V=HH_VERDICTS[k]; h+=_hhBtn("hhSet('"+id+"','verdict','"+k+"')",V[0]+' '+V[1],v===k,V[2]); });
   h+='</div>'+(typeof hhPickHTML==="function"?hhPickHTML(id,"area")+hhPickHTML(id,"floor")+hhPickHTML(id,"can"):'')+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'')+'<input type="text" value="'+esc(job.note||'')+'" placeholder="Note (move to Tue, give to someone else, …)" onchange="hhNote(\''+id+'\',this)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
@@ -14962,7 +14988,7 @@ function hhPickHTML(id,field){
   if(hhPick!==id+"|"+field) return "";
   const j=hhJobs()[id]||{}; let opts=[], cur="";
   if(field==="area"){ opts=Object.keys(HH_AREAS).map(function(k){ return [k,HH_AREAS[k][0]+" "+HH_AREAS[k][1]]; }); cur=j.area||"cleaning"; }
-  else if(field==="floor"){ opts=Object.keys(HH_FLOORS).map(function(k){ return [k,HH_FLOORS[k]]; }); cur=j.floor||"ask"; }
+  else if(field==="floor"){ if(hhOneFloor()) return "";   /* NF1FLOOR */ opts=Object.keys(HH_FLOORS).map(function(k){ return [k,HH_FLOORS[k]]; }); cur=j.floor||"ask"; }
   else if(field==="room"){ opts=hhRoomList().map(function(r){ return [r[0],(r[2]==="up"?"⬆️ ":r[2]==="down"?"⬇️ ":"")+r[1]]; }); cur=hhRoomOf(j); }
   else if(field==="level"){ opts=[[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]]; cur=hhLevelOf(j); }
   else if(field==="can"){ const c=hhCanOf(j); let h2='<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;padding:6px 8px;background:#f8fafc;border-radius:9px;align-items:center"><span style="font-size:11px;font-weight:800;color:#475569">Can do:</span>';   // HH_SETTINGS_METER: many may
@@ -15281,7 +15307,7 @@ function hhAddSet(k,v){ _hhAddGrab(); hhAdd[k]=v; if(k==="who"){ hhAdd.slot=hhIs
 function hhAddCan(w){ _hhAddGrab(); if(w===hhAdd.who||HH_WHO.indexOf(w)<0||w==="grab") return; hhAdd.can=Object.assign({},hhAdd.can); hhAdd.can[w]=!hhAdd.can[w]; hhRender(); }   // HH_SETTINGS_METER
 function hhAddField(k,el){ hhAdd[k]=String((el&&el.value)||""); }
 function _hhNextOrder(who,slot,skip){ const jobs=hhJobs(); let o=-1; Object.keys(jobs).forEach(function(id){ const j=jobs[id]; if(id!==skip&&j.who===who&&j.status!=="retired"&&(!hhIsKid(who)||j.slot===slot)) o=Math.max(o,j.order||0); }); return o+1; }   // skip = the row being given (its who is already the new one)
-function _hhRoomFloor(room){ const r=hhRoomList().find(function(x){ return x[0]===room; }); return (r&&(r[2]==="up"||r[2]==="down"))?r[2]:""; }
+function _hhRoomFloor(room){ if(hhOneFloor()) return "";   /* NF1FLOOR */ const r=hhRoomList().find(function(x){ return x[0]===room; }); return (r&&(r[2]==="up"||r[2]==="down"))?r[2]:""; }
 function hhAddSave(){
   if(typeof momHere==="function"&&!momHere()) return null;
   const g=function(id,k){ const e=(typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; return (e&&e.value!==undefined)?String(e.value||""):String(hhAdd[k]||""); };
