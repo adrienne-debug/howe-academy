@@ -5904,6 +5904,435 @@ ${extraStrip || ""}
     return [p1, p2];
   }
   // UNITKEEP_END
+  // TRIPPAGES_START — 🚗 printed road-trip pages per kid (Trip planner slice 11; DESIGN_trip_planner_2026-11-30.md §2.3, §3.6
+  // "Printed road-trip pages"; her ask 2026-11-30: for the long drive, "activities and things for them to do"). One leg of the drive
+  // (trips/drive/<tid>/<leg>, as tripdrive.js stores it) → a few pages for each kid, by grade band, plus one family page in front:
+  //   · little — color the road (the stops as big numbered dots), find-it pictures to tick, count-and-tally boxes, draw out the window
+  //   · early  — road bingo (4×4, shuffled per kid: siblings differ, one kid's card is the same every print), "We crossed a line!"
+  //              (a box per stop to color + one thing I saw), the alphabet hunt (a word for every letter), draw the sign
+  //   · middle — the route strip (the time we got there + a note at each stop), the license-plate log, three things I want to see
+  //              at the trip's place + a sketch, a 20-questions score sheet
+  //   · upper  — the trip's own math (each stretch's driving minutes and stop minutes given; totals, gallons, cost, speed and the
+  //              arrival time are the kid's to work — no answer is ever printed; missing miles / mpg / price print as blanks to fill
+  //              from the dashboard or the pump), a travel log, a two-truths-and-a-lie score sheet, plan one stop
+  //   · family — the leg at a glance (the stops in order with empty time boxes) and three no-supply car games
+  // Her rules for notebook pages: new kinds of pages, not the drills in another coat; every page works printed AND on a tablet (big
+  // boxes for a stylus; nothing to cover, fold or hide — the guessing games are written down AFTER each round); done alone except by
+  // the littlest; the kid's name on every page; the app supplies nothing the child must produce. Fixed 8.5×11 pages (overflow
+  // hidden): every list is capped ("+ N more"), long names end in "…", black ink on white so it prints in black and white.
+  // Pure: the same input gives the same pages; nothing is read or written anywhere. Filled only from the trip's own data — no
+  // names or places are built in. A leg with no stops still prints: the stop pages fall back to blank "our stops" rows to fill in.
+  //   tripPages(kid, trip, leg, opts) → [page html] for one kid (kid = {id, name, band}; opts = {tid, which: "there"|"home"})
+  //   tripFamilyPage(ctx, leg)        → the family page          tripPagesDoc(ctx, leg) → one printable document, every kid
+  //   window.tripPagesPrint(ctx, leg) → opens it with the unit pages' print window (index.html's print-window helper), else a plain one
+  var TP_INK = "#1c1c1e", TP_MUT = "#4b5563", TP_LINE = "#9ca3af", TP_PALE = "#f3f4f6", TP_ACC = "#1f2937";
+  var TP_KIND = { bathroom: "🚻", food: "🍔", play: "🛝", gas: "⛽", sleep: "🛏" };
+  var TP_BANDS = { little: 1, early: 1, middle: 1, upper: 1 };
+  var TP_ONE = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+  var TP_SERIF = "font-family:'Fraunces',serif;font-weight:700";
+  var TP_MONO = "font-family:'DM Mono',monospace";
+  // a water tower has no emoji: a simple drawn one (tank, roof, legs)
+  var TP_TOWER = '<svg viewBox="0 0 60 64" style="width:1em;height:1em;vertical-align:-0.12em" fill="none" stroke="' + TP_INK + '" stroke-width="3" stroke-linejoin="round">' +
+    '<path d="M14 10 L30 3 L46 10"/><rect x="12" y="10" width="36" height="20" rx="6"/><path d="M18 30 L12 62 M42 30 L48 62 M30 30 L30 62 M15 46 L45 46"/></svg>';
+  var TP_PICS = {   // the find-it, tally and bingo pictures: what the repo already uses (emoji) + the drawn tower
+    truck: ["🚚", "red truck"], bus: ["🚌", "bus"], cow: ["🐄", "cow"], horse: ["🐴", "horse"], bridge: ["🌉", "bridge"], tower: [TP_TOWER, "water tower"],
+    stop: ["🛑", "stop sign"], tractor: ["🚜", "tractor"], train: ["🚂", "train"], plane: ["✈️", "airplane"], moto: ["🏍️", "motorcycle"],
+    police: ["🚓", "police car"], fire: ["🚒", "fire truck"], ambulance: ["🚑", "ambulance"], gas: ["⛽", "gas station"], dog: ["🐕", "dog"],
+    bird: ["🐦", "bird"], tree: ["🌳", "big tree"], bike: ["🚲", "bike"], boat: ["⛵", "boat"], van: ["🚐", "van"], taxi: ["🚕", "taxi"],
+    pickup: ["🛻", "pickup truck"], sheep: ["🐑", "sheep"], pig: ["🐖", "pig"], work: ["🚧", "road work"], light: ["🚦", "traffic light"],
+    crane: ["🏗️", "crane"], copter: ["🚁", "helicopter"], church: ["⛪", "church"], water: ["🌊", "river or lake"], goat: ["🐐", "goat"]
+  };
+  var TP_FIND = ["truck", "bridge", "tower", "cow", "horse", "tractor", "bus", "plane", "train", "stop", "moto", "dog"];
+  var TP_TALLY = [["truck", "red trucks"], ["bus", "buses"], ["cow", "cows"], ["moto", "motorcycles"]];
+  var TP_BINGO = ["truck", "bus", "cow", "horse", "bridge", "tower", "stop", "tractor", "train", "plane", "moto", "police", "fire", "ambulance",
+    "gas", "dog", "bird", "tree", "bike", "boat", "van", "taxi", "pickup", "sheep", "pig", "work", "light", "crane", "copter", "church", "water", "goat"];
+  var TP_GAMES = [
+    ["👀", "I Spy", "One person picks something everyone in the car can see and says “I spy something …” and its color (or the letter it starts with). Everyone guesses. Whoever gets it picks next. Pick things that won’t zoom by!"],
+    ["🔤", "The Alphabet Game", "Play as one team. Find the letters A to Z, in order, on signs, trucks and stores. Call out the word when you spot the next letter. Q and Z are hard — the whole car can help."],
+    ["📖", "Story Chain", "One person starts a story with one sentence. The next person adds the next sentence, and on around the car. Silly is good. The driver gets to say the very last line."]
+  ];
+  function tpEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function tpStr(v) { return v == null ? "" : String(v).trim(); }
+  function tpNum(v) { var n = typeof v === "number" ? v : parseFloat(v); return isFinite(n) && n > 0 ? n : null; }
+  function tpBand(b) { return TP_BANDS[b] ? b : "middle"; }
+  // the leg's stops in their driving order, as tripdrive.js orders them: `order` first (dead ids skipped), the rest after, by id
+  function tpStops(leg) {
+    var st = (leg && leg.stops && typeof leg.stops === "object") ? leg.stops : {}, seen = {}, out = [];
+    var add = function (id) { var s = st[id]; if (seen[id] || !s || typeof s !== "object") return; seen[id] = 1; out.push({ id: id, name: tpStr(s.name), kind: s.kind, mins: tpNum(s.mins), leg: tpNum(s.leg), miles: tpNum(s.miles), note: tpStr(s.note) }); };
+    ((leg && Array.isArray(leg.order)) ? leg.order : []).forEach(add);
+    Object.keys(st).sort().forEach(add);
+    return out;
+  }
+  // where this leg starts and ends: the leg's own from / to, else the trip's (swapped on the way home); "" = cleared on purpose
+  function tpEnds(trip, leg, which) {
+    var home = which === "home", place = tpStr(trip && trip.place), from = tpStr(trip && trip.from);
+    var a = tpStr(leg && leg.from) || (home ? place : from) || "Home", b = tpStr(leg && leg.to) || (home ? from : place) || (home ? "Home" : "");
+    return { from: a, to: b, toSay: b || "the end of the drive" };
+  }
+  function tpWhich(leg, opts) { var w = (opts && opts.which) || (leg && (leg.which || leg.key)); return w === "home" ? "home" : "there"; }
+  var TP_MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var TP_DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function tpDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tpStr(d)); if (!m) return "";
+    var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return TP_DOW[t.getUTCDay()] + ", " + TP_MON[+m[2] - 1] + " " + (+m[3]);
+  }
+  function tpClock(hm) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(tpStr(hm)); if (!m || +m[1] > 23 || +m[2] > 59) return "";
+    var h = +m[1]; return ((h % 12) || 12) + ":" + m[2] + (h < 12 ? " AM" : " PM");
+  }
+  // the whole drive's miles are given only when no stretch gives its own — else the total would hand the kid the sum to find
+  function tpLegMiles(leg, stops) { return stops.some(function (s) { return s.miles; }) ? null : tpNum(leg && leg.miles); }
+  // the same kid → the same shuffle; another kid (or the other leg) → another (FNV-1a → mulberry32)
+  function tpRand(seed) {
+    var h = 2166136261; seed = String(seed);
+    for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0;
+    return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function tpShuffle(list, seed) { var r = tpRand(seed), a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // ── pieces
+  function tpLine(h, lbl, fs) {
+    return '<div style="flex-shrink:0;display:flex;align-items:flex-end;gap:10px;height:' + h + 'px;font-size:' + (fs || 14) + 'px;font-weight:600;color:' + TP_INK + '">' +
+      (lbl ? '<span style="flex-shrink:0">' + lbl + '</span>' : '') + '<span style="flex:1;border-bottom:1.5px solid ' + TP_LINE + ';height:1px"></span></div>';
+  }
+  function tpLines(n, h) { var x = ""; for (var i = 0; i < n; i++) x += tpLine(h || 34); return x; }
+  function tpBox(w, h, txt, fs) {
+    return '<span style="flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:' + w + 'px;height:' + h + 'px;box-sizing:border-box;border:2px solid ' + TP_INK + ';border-radius:8px;background:#fff;font-size:' + (fs || 12) + 'px;font-weight:700;color:' + TP_MUT + '">' + (txt || "") + '</span>';
+  }
+  function tpSay(t, fs) { return '<div style="flex-shrink:0;font-size:' + (fs || 14) + 'px;line-height:1.4;color:' + TP_INK + '">' + t + '</div>'; }
+  function tpH2(t, fs) { return '<div style="flex-shrink:0;' + TP_SERIF + ';font-size:' + (fs || 16) + 'px;color:' + TP_INK + '">' + t + '</div>'; }
+  function tpFrame(minH, inner) {
+    return '<div style="flex:1;min-height:' + minH + 'px;display:flex;flex-direction:column;border:3px solid ' + TP_INK + ';border-radius:16px;padding:5px"><div style="flex:1;border:1px solid ' + TP_LINE + ';border-radius:11px;position:relative">' + (inner || "") + '</div></div>';
+  }
+  function tpMore(n, what) { return n > 0 ? '<div style="flex-shrink:0;font-size:12px;color:' + TP_MUT + '">+ ' + n + ' more ' + what + (n === 1 ? '' : 's') + ' — use the back of the page</div>' : ''; }
+  function tpPage(o, body) {
+    var esc = tpEsc;
+    return '<div class="page-label">Road trip — ' + esc(o.who) + ' · ' + esc(o.label) + '</div>\n<div class="page" data-tp-page="' + esc(o.key) + '">\n' +
+      '<div style="flex-shrink:0;padding:18px 40px 10px;border-bottom:3px solid ' + TP_ACC + ';display:flex;justify-content:space-between;align-items:flex-end;gap:18px">' +
+        '<div style="min-width:0;flex:1"><div style="' + TP_MONO + ';font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:' + TP_MUT + ';margin-bottom:4px;' + TP_ONE + '">' + esc(o.eyebrow) + '</div>' +
+        '<div style="' + TP_SERIF + ';font-size:24px;line-height:1.15;color:' + TP_INK + ';' + TP_ONE + '">' + o.title + '</div></div>' +
+        '<div style="flex-shrink:0;max-width:230px;text-align:right"><div style="' + TP_MONO + ';font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:' + TP_MUT + '">' + (o.family ? 'For' : 'Name') + '</div>' +
+        '<div style="' + TP_SERIF + ';font-size:19px;color:' + TP_INK + ';' + TP_ONE + '">' + esc(o.who) + '</div></div></div>\n' +
+      '<div data-tp="1" style="padding:16px 40px 24px;flex:1;min-height:0;display:flex;flex-direction:column;gap:' + (o.gap == null ? 12 : o.gap) + 'px;overflow:hidden;color:' + TP_INK + '">' + body + '</div>\n</div>';
+  }
+  function tpPic(k, sz) { var p = TP_PICS[k]; return '<div style="font-size:' + sz + 'px;line-height:1;height:' + sz + 'px">' + p[0] + '</div>'; }
+  // ── little (pre-reader; a grown-up reads the words)
+  function tpRoadPage(P, S) {
+    var esc = tpEsc, MAX = 12, stops = S.stops.slice(0, MAX), blank = !S.stops.length;
+    var nodes = [{ t: "start", name: S.ends.from }].concat(blank ? [1, 2, 3, 4].map(function () { return { t: "stop", name: "" }; }) : stops.map(function (s) { return { t: "stop", name: s.name, kind: s.kind }; }))
+      .concat([{ t: "end", name: S.ends.to }]);
+    var W = 736, PER = 4, rows = Math.ceil(nodes.length / PER), rowH = Math.min(205, Math.floor(830 / rows)), H = rows * rowH, XS = [92, 276, 460, 644];
+    var pos = nodes.map(function (n, i) { var r = Math.floor(i / PER), c = i % PER; return { x: (r % 2 ? XS[PER - 1 - c] : XS[c]), y: Math.round(r * rowH + rowH * 0.36) }; });
+    var d = "M" + pos[0].x + " " + pos[0].y;
+    for (var i = 1; i < pos.length; i++) {
+      var a = pos[i - 1], b = pos[i];
+      d += a.y === b.y ? " L" + b.x + " " + b.y : " A" + (rowH / 2) + " " + (rowH / 2) + " 0 0 " + (b.x > 400 ? 1 : 0) + " " + b.x + " " + b.y;
+    }
+    var svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0" fill="none">' +
+      '<path d="' + d + '" stroke="' + TP_LINE + '" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" stroke="#fff" stroke-width="3" stroke-dasharray="14 12" stroke-linecap="round"/>';
+    var lbl = "", n = 0;
+    nodes.forEach(function (nd, i) {
+      var p = pos[i], end = nd.t !== "stop";
+      svg += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (end ? 30 : 36) + '" fill="#fff" stroke="' + TP_INK + '" stroke-width="' + (end ? 3 : 5) + '"/>';
+      if (nd.t === "stop") { n++; svg += '<text x="' + p.x + '" y="' + (p.y + 12) + '" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="32" font-weight="700" fill="' + TP_INK + '">' + n + '</text>'; }
+      var face = nd.t === "start" ? "🚗" : nd.t === "end" ? "🏁" : "";
+      if (face) lbl += '<div style="position:absolute;left:' + (p.x - 30) + 'px;top:' + (p.y - 19) + 'px;width:60px;text-align:center;font-size:34px;line-height:38px">' + face + '</div>';
+      lbl += '<div style="position:absolute;left:' + (p.x - 88) + 'px;top:' + (p.y + 42) + 'px;width:176px;height:44px;text-align:center;font-size:14px;font-weight:700;line-height:20px;color:' + TP_INK + '">' +
+        (nd.name ? '<div style="' + TP_ONE + '">' + (nd.kind && TP_KIND[nd.kind] ? TP_KIND[nd.kind] + " " : "") + esc(nd.name) + '</div>'
+          : '<div style="margin:16px 14px 0;border-bottom:1.5px solid ' + TP_LINE + '"></div>') +
+        (nd.t === "start" ? '<div style="font-size:11px;font-weight:600;color:' + TP_MUT + '">we start here</div>' : '') + '</div>';
+    });
+    svg += '</svg>';
+    return tpPage(Object.assign({}, P, { key: "road", label: "color the road", title: "🖍️ Color the road" }),
+      tpSay('<b>Color a dot when we get there!</b> The car is where we start. The flag is the end of the drive.', 16) +
+      '<div style="flex-shrink:0;position:relative;width:' + W + 'px;height:' + H + 'px">' + svg + lbl + '</div>' + tpMore(S.stops.length - stops.length, "stop") +
+      (rows <= 2 ? tpH2('Draw your favorite stop', 17) + tpFrame(200) : ''));   // a short road leaves half a page: a drawing box fills it
+  }
+  function tpFindPage(P) {
+    var cards = TP_FIND.map(function (k) {
+      return '<div style="height:188px;box-sizing:border-box;border:2px solid ' + TP_LINE + ';border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 8px">' +
+        tpPic(k, 70) + '<div style="font-size:17px;font-weight:700">' + TP_PICS[k][1] + '</div>' + tpBox(46, 46) + '</div>';
+    }).join("");
+    return tpPage(Object.assign({}, P, { key: "find", label: "find it", title: "🔎 Find it!" }),
+      tpSay('<b>Look out the window.</b> When you see one, put a check in its box.', 16) +
+      '<div style="flex-shrink:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px">' + cards + '</div>');
+  }
+  function tpTallyPage(P) {
+    var rows = TP_TALLY.map(function (t) {
+      var k = t[0];
+      return '<div style="flex-shrink:0;display:flex;gap:14px;align-items:stretch;height:172px">' +
+        '<div style="width:120px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">' + tpPic(k, 64) + '<div style="font-size:16px;font-weight:700">' + t[1] + '</div></div>' +
+        '<div style="flex:1;border:2px solid ' + TP_INK + ';border-radius:14px;position:relative"><span style="position:absolute;left:12px;top:8px;font-size:11px;color:' + TP_MUT + ';' + TP_MONO + '">MARKS</span></div>' +
+        '<div style="width:130px;flex-shrink:0;border:3px solid ' + TP_INK + ';border-radius:14px;position:relative"><span style="position:absolute;left:12px;top:8px;font-size:11px;color:' + TP_MUT + ';' + TP_MONO + '">HOW MANY?</span></div></div>';
+    }).join("");
+    return tpPage(Object.assign({}, P, { key: "tally", label: "count and tally", title: "🧮 Count them!", gap: 16 }),
+      tpSay('<b>Make a mark each time you see one.</b> At a stop, count your marks and write how many.', 16) + rows);
+  }
+  function tpWindowPage(P) {
+    return tpPage(Object.assign({}, P, { key: "window", label: "draw out the window", title: "🪟 Out my window" }),
+      tpSay('<b>Draw what you see out your window.</b>', 16) +
+      '<div style="flex:1;min-height:560px;display:flex;border:8px solid ' + TP_INK + ';border-radius:70px 70px 26px 26px;padding:8px"><div style="flex:1;border:2px solid ' + TP_LINE + ';border-radius:58px 58px 16px 16px"></div></div>' +
+      tpLine(54, 'I saw', 20));
+  }
+  // ── early (1st grade)
+  function tpBingoCells(seed) { return tpShuffle(TP_BINGO, seed).slice(0, 16); }
+  function tpBingoPage(P, S) {
+    var cells = tpBingoCells(S.seed).map(function (k) {
+      return '<div style="height:168px;box-sizing:border-box;border:2.5px solid ' + TP_INK + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">' +
+        tpPic(k, 62) + '<div style="font-size:16px;font-weight:700;text-align:center;line-height:1.1">' + TP_PICS[k][1] + '</div></div>';
+    }).join("");
+    return tpPage(Object.assign({}, P, { key: "bingo", label: "road bingo", title: "🎯 Road bingo" }),
+      tpSay('<b>Color a square when you see it.</b> Four in a row — across, down or corner to corner — is BINGO!', 15) +
+      '<div data-tp-bingo="1" style="flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:2.5px solid ' + TP_INK + ';border-radius:10px;overflow:hidden">' + cells + '</div>' +
+      tpLine(46, 'I got BINGO when I saw a', 16));
+  }
+  function tpLinePage(P, S) {
+    var esc = tpEsc, MAX = 9, stops = S.stops.slice(0, MAX);
+    var row = function (num, name, kind) {
+      return '<div style="flex-shrink:0;display:flex;align-items:center;gap:14px;height:62px;border-bottom:1px solid ' + TP_PALE + '">' + tpBox(54, 54) +
+        '<div style="width:210px;flex-shrink:0;min-width:0">' +
+          '<div style="' + TP_MONO + ';font-size:10px;color:' + TP_MUT + '">' + num + '</div>' +
+          (name ? '<div style="font-size:17px;font-weight:700;' + TP_ONE + '">' + (kind && TP_KIND[kind] ? TP_KIND[kind] + ' ' : '') + esc(name) + '</div>' : '<div style="height:24px;border-bottom:1.5px solid ' + TP_LINE + '"></div>') + '</div>' +
+        '<div style="flex:1;display:flex;align-items:flex-end;gap:8px;height:42px;font-size:14px;font-weight:600"><span>I saw</span><span style="flex:1;border-bottom:1.5px solid ' + TP_LINE + '"></span></div></div>';
+    };
+    var rows = S.stops.length ? stops.map(function (s, i) { return row("STOP " + (i + 1), s.name, s.kind); }).join("")
+      : [1, 2, 3, 4, 5].map(function (i) { return row("OUR STOP " + i, ""); }).join("");
+    rows += row("WE MADE IT!", S.ends.to, null);
+    var states = [1, 2, 3, 4].map(function () { return '<div style="flex:1;border:2px solid ' + TP_INK + ';border-radius:10px;height:70px;padding:6px 8px;box-sizing:border-box;font-size:11px;color:' + TP_MUT + '">Welcome to</div>'; }).join("");
+    return tpPage(Object.assign({}, P, { key: "line", label: "we crossed a line", title: "🏁 We crossed a line!", gap: 8 }),
+      tpSay('<b>Every stop is a finish line.</b> Color or stamp the box when we get there. Write one thing you saw.', 15) + rows +
+      tpMore(S.stops.length - stops.length, "stop") +
+      '<div style="flex-shrink:0;margin-top:8px">' + tpH2('State lines we crossed — write the state', 15) + '<div style="display:flex;gap:10px;margin-top:6px">' + states + '</div></div>');
+  }
+  function tpAbcPage(P) {
+    var L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), col = function (a) {
+      return '<div style="display:flex;flex-direction:column;gap:8px">' + a.map(function (c) {
+        return '<div style="display:flex;align-items:flex-end;gap:10px;height:52px">' + tpBox(46, 46, c, 24).replace("color:" + TP_MUT, "color:" + TP_INK) + '<span style="flex:1;border-bottom:1.5px solid ' + TP_LINE + ';height:1px;margin-bottom:4px"></span></div>';
+      }).join("") + '</div>';
+    };
+    return tpPage(Object.assign({}, P, { key: "abc", label: "alphabet hunt", title: "🔤 Alphabet hunt" }),
+      tpSay('<b>Find a word for every letter</b> on a sign, a truck or a store. Write the word you saw next to its letter.', 15) +
+      '<div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:0 28px">' + col(L.slice(0, 13)) + col(L.slice(13)) + '</div>');
+  }
+  function tpSignPage(P) {
+    var small = function (t) { return '<div style="flex:1;display:flex;flex-direction:column;gap:6px">' + tpH2(t, 15) + '<div style="height:210px;border:3px solid ' + TP_INK + ';border-radius:14px"></div></div>'; };
+    return tpPage(Object.assign({}, P, { key: "sign", label: "draw the sign", title: "🪧 Draw the sign" }),
+      tpSay('<b>Draw a sign you saw on the road.</b> Make it look just like the real one.', 15) + tpFrame(330) +
+      tpLine(44, 'It said', 16) + tpLine(40) +
+      '<div style="flex-shrink:0;display:flex;gap:16px;margin-top:6px">' + small("A sign with a number") + small("A sign with a picture") + '</div>');
+  }
+  // ── middle (4th grade)
+  function tpRoutePage(P, S) {
+    var esc = tpEsc, MAX = 9, stops = S.stops.slice(0, MAX);
+    var row = function (o) {
+      return '<div style="flex-shrink:0;display:flex;align-items:center;gap:14px;height:70px;position:relative">' +
+        '<div style="width:30px;flex-shrink:0;display:flex;justify-content:center"><span style="width:24px;height:24px;border-radius:50%;border:3px solid ' + TP_INK + ';background:#fff;box-sizing:border-box;position:relative;z-index:1"></span></div>' +
+        '<div style="width:220px;flex-shrink:0;min-width:0"><div style="' + TP_MONO + ';font-size:10px;color:' + TP_MUT + '">' + o.tag + '</div>' +
+          (o.name ? '<div style="font-size:16px;font-weight:700;' + TP_ONE + '">' + o.name + '</div>' : '<div style="height:24px;border-bottom:1.5px solid ' + TP_LINE + '"></div>') + '</div>' +
+        '<div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px"><span style="font-size:10px;color:' + TP_MUT + ';' + TP_MONO + '">' + o.time + '</span>' + tpBox(96, 40, ':', 18) + '</div>' +
+        '<div style="flex:1;display:flex;flex-direction:column;gap:2px;align-self:stretch;justify-content:center"><span style="font-size:10px;color:' + TP_MUT + ';' + TP_MONO + '">NOTE</span><span style="height:30px;border-bottom:1.5px solid ' + TP_LINE + '"></span></div></div>';
+    };
+    var rows = row({ tag: "START", name: esc(S.ends.from), time: "WE LEFT" });
+    if (S.stops.length) stops.forEach(function (s, i) { rows += row({ tag: "STOP " + (i + 1) + (s.mins ? " · ABOUT " + s.mins + " MIN" : ""), name: (s.kind && TP_KIND[s.kind] ? TP_KIND[s.kind] + " " : "") + esc(s.name), time: "GOT THERE" }); });
+    else [1, 2, 3, 4, 5].forEach(function (i) { rows += row({ tag: "OUR STOP " + i, name: "", time: "GOT THERE" }); });
+    rows += row({ tag: "THE END", name: esc(S.ends.to), time: "GOT THERE" });
+    return tpPage(Object.assign({}, P, { key: "route", label: "route strip", title: "🗺️ Our route", gap: 8 }),
+      tpSay('<b>Follow the drive.</b> At each stop, write the time on the clock and one thing you noticed.', 14) +
+      '<div style="flex-shrink:0;position:relative;display:flex;flex-direction:column"><div style="position:absolute;left:13px;top:35px;bottom:35px;border-left:4px dashed ' + TP_LINE + '"></div>' + rows + '</div>' +
+      tpMore(S.stops.length - stops.length, "stop"));
+  }
+  function tpPlatePage(P) {
+    var tbl = function () {
+      var r = '<div style="flex:1;border:2px solid ' + TP_INK + ';border-radius:10px;overflow:hidden"><div style="display:flex;height:30px;align-items:center;background:' + TP_PALE + ';border-bottom:2px solid ' + TP_INK + ';' + TP_MONO + ';font-size:10px;letter-spacing:0.12em"><span style="flex:1;padding-left:10px">STATE</span><span style="width:120px;border-left:1.5px solid ' + TP_INK + ';padding-left:10px">TALLY</span></div>';
+      for (var i = 0; i < 15; i++) r += '<div style="display:flex;height:36px;border-bottom:1px solid ' + TP_LINE + '"><span style="flex:1"></span><span style="width:120px;border-left:1.5px solid ' + TP_INK + '"></span></div>';
+      return r + '</div>';
+    };
+    return tpPage(Object.assign({}, P, { key: "plates", label: "license plates", title: "🚘 License plates" }),
+      tpSay('<b>Spot a new state on a license plate?</b> Write the state. Make a tally mark every time you see it again.', 14) +
+      '<div style="flex-shrink:0;display:flex;gap:16px">' + tbl() + tbl() + '</div>' +
+      '<div style="flex-shrink:0;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">How many states did you find? ' + tpBox(70, 40) + '</div>' +
+      tpLine(40, 'Which state was the farthest from home?', 14) + tpLine(38, 'How do you know?', 14) + tpLine(36));
+  }
+  function tpWantPage(P, S) {
+    var esc = tpEsc, place = tpStr(S.trip.place), home = S.which === "home";
+    var t = place ? (home ? "Three things I loved at " : "Three things I want to see at ") + esc(place) : (home ? "Three things I loved on this trip" : "Three things I want to see on this trip");
+    var one = function (i) { return '<div style="flex-shrink:0;display:flex;gap:12px"><div style="' + TP_SERIF + ';font-size:30px;width:26px">' + i + '</div><div style="flex:1;display:flex;flex-direction:column">' + tpLines(2, 36) + '</div></div>'; };
+    return tpPage(Object.assign({}, P, { key: "want", label: "three things", title: "⭐ " + t }),
+      tpSay(home ? '<b>Remember the best parts.</b> Write three, then sketch your favorite.' : '<b>What are you hoping to see?</b> Write three, then sketch the one you want most.', 14) +
+      one(1) + one(2) + one(3) + tpH2(home ? 'Sketch your favorite' : 'Sketch the one you want most', 15) + tpFrame(380));
+  }
+  function tpTwentyPage(P) {
+    var hd = '<div style="display:flex;height:30px;align-items:center;background:' + TP_PALE + ';border-bottom:2px solid ' + TP_INK + ';' + TP_MONO + ';font-size:9.5px;letter-spacing:0.08em">' +
+      '<span style="width:44px;text-align:center">ROUND</span><span style="flex:1;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">WHO PICKED IT</span><span style="flex:1.4;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">WHAT WAS IT?</span><span style="width:96px;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">QUESTIONS</span><span style="width:76px;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">GOT IT?</span></div>';
+    var rows = "";
+    for (var i = 1; i <= 10; i++) rows += '<div style="display:flex;height:48px;border-bottom:1px solid ' + TP_LINE + '"><span style="width:44px;text-align:center;align-self:center;' + TP_SERIF + ';font-size:17px">' + i + '</span><span style="flex:1;border-left:1.5px solid ' + TP_INK + '"></span><span style="flex:1.4;border-left:1.5px solid ' + TP_INK + '"></span><span style="width:96px;border-left:1.5px solid ' + TP_INK + '"></span><span style="width:76px;border-left:1.5px solid ' + TP_INK + '"></span></div>';
+    return tpPage(Object.assign({}, P, { key: "twenty", label: "20 questions", title: "❓ 20 Questions" }),
+      '<div style="flex-shrink:0;border:2px solid ' + TP_LINE + ';border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.45">' +
+        '<b>How to play:</b> one person thinks of a thing — an animal, a food, a place, anything. Everyone else takes turns asking questions that can be answered “yes” or “no.” ' +
+        'Twenty questions at most! Guess it and you pick next. <b>Fill in the row after each round.</b></div>' +
+      '<div style="flex-shrink:0;border:2px solid ' + TP_INK + ';border-radius:10px;overflow:hidden">' + hd + rows + '</div>' +
+      tpLine(40, 'Hardest one to guess:', 14) + tpLine(40, 'Best question someone asked:', 14) + tpLine(36));
+  }
+  // ── upper (6th grade): the trip's own math. Every number printed is one the trip gives; every total is a blank.
+  function tpMathPage(P, S) {
+    var esc = tpEsc, leg = S.leg || {}, st = S.stops, legMiles = tpLegMiles(leg, st), mpg = tpNum(leg.mpg), gas = tpNum(leg.gas), leave = tpClock(leg.leave);
+    var stretches = [], prev = S.ends.from;
+    st.forEach(function (s) { stretches.push({ a: prev, b: s.name, drive: s.leg, miles: s.miles, stay: s.kind === "sleep" ? null : s.mins, sleep: s.kind === "sleep" }); prev = s.name; });
+    stretches.push({ a: prev, b: S.ends.toSay, drive: tpNum(leg.last), miles: null, stay: null, end: true });
+    var MAX = 15, shown = stretches.slice(0, MAX), rowH = Math.max(18, Math.min(28, Math.floor(272 / shown.length)));
+    var anyMiles = st.some(function (s) { return s.miles; }), cell = function (v, w, unit) { return '<span style="width:' + w + 'px;flex-shrink:0;border-left:1.5px solid ' + TP_INK + ';padding-left:8px;font-weight:700">' + (v ? v + (unit || "") : '<span style="display:inline-block;width:' + (w - 34) + 'px;border-bottom:1.5px solid ' + TP_LINE + ';height:' + (rowH - 8) + 'px"></span>') + '</span>'; };
+    var hd = '<div style="display:flex;height:26px;align-items:center;background:' + TP_PALE + ';border-bottom:2px solid ' + TP_INK + ';' + TP_MONO + ';font-size:9px;letter-spacing:0.08em"><span style="flex:1;padding-left:8px">FROM → TO</span><span style="width:118px;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">DRIVING (MIN)</span><span style="width:118px;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">STOP THERE (MIN)</span>' + (anyMiles ? '<span style="width:96px;border-left:1.5px solid ' + TP_INK + ';padding-left:8px">MILES</span>' : '') + '</div>';
+    var rows = shown.map(function (x) {
+      return '<div style="display:flex;align-items:center;height:' + rowH + 'px;border-bottom:1px solid ' + TP_LINE + ';font-size:' + (rowH < 24 ? 11 : 12.5) + 'px"><span style="flex:1;min-width:0;padding:0 8px;' + TP_ONE + '">' + esc(x.a || "…") + ' → ' + esc(x.b || "…") + '</span>' +
+        cell(x.drive, 118) + (x.end ? '<span style="width:118px;flex-shrink:0;border-left:1.5px solid ' + TP_INK + ';padding-left:8px;color:' + TP_MUT + '">—</span>' : x.sleep ? '<span style="width:118px;flex-shrink:0;border-left:1.5px solid ' + TP_INK + ';padding-left:8px;font-weight:700">🛏 overnight</span>' : cell(x.stay, 118)) +
+        (anyMiles ? cell(x.miles, 96) : '') + '</div>';
+    }).join("");
+    var given = function (lbl, v, blankNote) {
+      return '<div style="flex:1;min-width:0;border:2px solid ' + TP_LINE + ';border-radius:10px;padding:6px 10px;height:58px;box-sizing:border-box"><div style="' + TP_MONO + ';font-size:9px;letter-spacing:0.1em;color:' + TP_MUT + '">' + lbl + '</div>' +
+        (v ? '<div style="font-size:16px;font-weight:700;margin-top:3px;' + TP_ONE + '">' + v + '</div>' : '<div style="display:flex;align-items:flex-end;gap:6px;margin-top:3px;font-size:10.5px;color:' + TP_MUT + '"><span style="flex:1;max-width:70px;border-bottom:1.5px solid ' + TP_INK + ';height:20px"></span><span style="' + TP_ONE + '">' + blankNote + '</span></div>') + '</div>';
+    };
+    var givens = '<div style="flex-shrink:0;display:flex;gap:10px">' +
+      given("WE LEAVE AT", leave, "the clock") +
+      given(anyMiles ? "MILES" : "THE WHOLE DRIVE", anyMiles ? "add the stretches" : (legMiles ? "about " + legMiles + " miles" : ""), "trip meter at the end") +
+      given("OUR CAR GETS", mpg ? mpg + " mpg" : "", "mpg — ask the driver") +
+      given("GAS COSTS", gas ? "$" + gas.toFixed(2) + " a gallon" : "", "$ — the gas-station sign") + '</div>';
+    var hasSleep = st.some(function (s) { return s.kind === "sleep"; });
+    var Q = [
+      ["⏱", "How long is all the driving, in hours and minutes?", "____ h ____ min"],
+      ["🛑", "How many minutes will we spend stopped, in all?", "____ min"],
+      hasSleep ? ["🛏", "How many hours of driving on each day?", "day 1 ____ h  day 2 ____ h"] : ["🕐", "We leave at the time above. What time will we get there?", "____ : ____"],
+      ["⛽", "How many gallons of gas? (miles ÷ miles per gallon)", "____ gallons"],
+      ["💵", "What will the gas cost? (gallons × the price)", "$ ______"],
+      ["🚀", "Our average speed while driving? (miles ÷ hours driving)", "____ mph"]
+    ];
+    var q = Q.map(function (x, i) {
+      return '<div style="border:2px solid ' + TP_INK + ';border-radius:12px;padding:8px 12px;height:150px;box-sizing:border-box;display:flex;flex-direction:column">' +
+        '<div style="font-size:12.5px;font-weight:700;line-height:1.3;height:34px;overflow:hidden">' + (i + 1) + '. ' + x[0] + ' ' + x[1] + '</div>' +
+        '<div style="flex:1;' + TP_MONO + ';font-size:8.5px;color:' + TP_MUT + ';letter-spacing:0.1em;padding-top:2px">WORK</div>' +
+        '<div style="font-size:13px;font-weight:700;text-align:right;white-space:nowrap">' + x[2] + '</div></div>';
+    }).join("");
+    return tpPage(Object.assign({}, P, { key: "math", label: "trip math", title: "🧮 Our trip’s math", gap: 10 }),
+      tpSay('<b>Work these out from our real drive.</b> Show your work in each box. Blanks up top: fill them in from the dashboard, the driver or the gas-station sign.', 13) +
+      givens + '<div style="flex-shrink:0;border:2px solid ' + TP_INK + ';border-radius:10px;overflow:hidden">' + hd + rows + '</div>' +
+      tpMore(stretches.length - shown.length, "stretch") +
+      '<div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:10px">' + q + '</div>');
+  }
+  function tpLogPage(P, S) {
+    var esc = tpEsc, N = 17, pre = [{ t: "Leave", n: S.ends.from }].concat(S.stops.map(function (s) { return { n: s.name, k: s.kind }; })).concat([{ t: "Arrive", n: S.ends.to }]);
+    var more = Math.max(0, pre.length - N);
+    if (more) { pre = pre.slice(0, N - 1).concat([pre[pre.length - 1]]); more++; }   // keep the arrival row last
+    var col = function (w, inner) { return '<span style="' + (w ? 'width:' + w + 'px;flex-shrink:0;' : 'flex:1;min-width:0;') + 'border-left:1.5px solid ' + TP_INK + ';padding:0 8px;' + TP_ONE + '">' + (inner || '') + '</span>'; };
+    var hd = '<div style="display:flex;height:30px;align-items:center;background:' + TP_PALE + ';border-bottom:2px solid ' + TP_INK + ';' + TP_MONO + ';font-size:9.5px;letter-spacing:0.08em"><span style="width:92px;padding-left:8px">TIME</span>' + col(210, "PLACE") + col(150, "ODOMETER / MILE MARKER") + col(0, "NOTE") + '</div>';
+    var rows = "";
+    for (var i = 0; i < N; i++) {
+      var p = pre[i];
+      rows += '<div style="display:flex;align-items:center;height:44px;border-bottom:1px solid ' + TP_LINE + ';font-size:13px"><span style="width:92px;flex-shrink:0"></span>' +
+        col(210, p && p.n ? '<b>' + (p.t ? p.t + ': ' : (p.k && TP_KIND[p.k] ? TP_KIND[p.k] + ' ' : '')) + esc(p.n) + '</b>' : p && p.t ? '<b>' + p.t + ':</b>' : '') + col(150) + col(0) + '</div>';
+    }
+    return tpPage(Object.assign({}, P, { key: "log", label: "travel log", title: "📓 Travel log" }),
+      tpSay('<b>Keep the log like a navigator.</b> Write the time, the odometer (or the green mile-marker sign) and a note at every stop — and anything else worth logging.', 13) +
+      '<div style="flex-shrink:0;border:2px solid ' + TP_INK + ';border-radius:10px;overflow:hidden">' + hd + rows + '</div>' + tpMore(more, "stop"));
+  }
+  function tpTruthPage(P) {
+    var col = function (w, t) { return '<span style="' + (w ? 'width:' + w + 'px;flex-shrink:0;' : 'flex:1;') + 'border-left:1.5px solid ' + TP_INK + ';padding-left:8px">' + (t || '') + '</span>'; };
+    var hd = '<div style="display:flex;height:30px;align-items:center;background:' + TP_PALE + ';border-bottom:2px solid ' + TP_INK + ';' + TP_MONO + ';font-size:9.5px;letter-spacing:0.08em"><span style="width:44px;text-align:center">ROUND</span>' + col(0, "WHOSE TURN") + col(118, "MY GUESS (1·2·3)") + col(118, "THE LIE WAS") + col(80, "GOT IT?") + '</div>';
+    var rows = "";
+    for (var i = 1; i <= 10; i++) rows += '<div style="display:flex;height:46px;border-bottom:1px solid ' + TP_LINE + '"><span style="width:44px;text-align:center;align-self:center;' + TP_SERIF + ';font-size:17px">' + i + '</span>' + col(0) + col(118) + col(118) + col(80) + '</div>';
+    return tpPage(Object.assign({}, P, { key: "truths", label: "two truths and a lie", title: "🤥 Two truths and a lie" }),
+      '<div style="flex-shrink:0;border:2px solid ' + TP_LINE + ';border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.45">' +
+        '<b>How to play:</b> on your turn, say three things about yourself out loud — two true, one made up. Everyone guesses which one is the lie. ' +
+        'Then tell them! <b>Fill in the row after each round</b> — nothing is written ahead, so nobody can peek.</div>' +
+      '<div style="flex-shrink:0;border:2px solid ' + TP_INK + ';border-radius:10px;overflow:hidden">' + hd + rows + '</div>' +
+      tpH2('The best lie of the whole drive (write it after the game)', 15) + tpLines(2, 36) +
+      tpLine(40, 'Who fooled the most people?', 14));
+  }
+  function tpPlanPage(P, S) {
+    var esc = tpEsc, names = [S.ends.from].concat(S.stops.map(function (s) { return s.name; })).concat([S.ends.to]).filter(Boolean), MAXC = 11;   // at least 3 chips a row (210px each) → 12 items in 4 rows
+    var chips = S.stops.length ? '<div style="flex-shrink:0;display:flex;flex-wrap:wrap;gap:6px;max-height:118px;overflow:hidden">' + names.slice(0, MAXC).map(function (n) {
+      return '<span style="border:1.5px solid ' + TP_INK + ';border-radius:16px;padding:3px 10px;font-size:12px;font-weight:600;max-width:210px;line-height:17px;' + TP_ONE + '">' + esc(n) + '</span>';
+    }).join("") + (names.length > MAXC ? '<span style="font-size:12px;color:' + TP_MUT + ';padding:4px">+ ' + (names.length - MAXC) + ' more</span>' : '') + '</div>' : '';
+    return tpPage(Object.assign({}, P, { key: "plan", label: "plan one stop", title: "📍 Plan one stop", gap: 9 }),
+      tpSay('<b>If you could add one stop to this drive, what would it be?</b> Make the case — then pitch it to the family.', 14) +
+      tpLine(40, 'The stop I would add:', 15) +
+      tpSay(S.stops.length ? 'Where it goes — circle the two places it would go between:' : 'Where it goes:', 13) + chips +
+      (S.stops.length ? '' : tpLine(36, 'Between', 14) + tpLine(36, 'and', 14)) +
+      tpLine(38, 'How long we would stay:', 14) +
+      tpH2('What we would do there', 14) + tpLines(2, 32) +
+      tpH2('Why it is worth it — for everyone in the car', 14) + tpLines(2, 32) +
+      tpH2('What it would cost (tickets, food, extra gas) and how long it adds', 14) + tpLines(2, 32) +
+      tpH2('Sketch it or map it', 14) + tpFrame(140));
+  }
+  // ── the family page (front of the document)
+  function tpFamilyBody(S) {
+    var esc = tpEsc, leg = S.leg || {}, MAX = 12, stops = S.stops.slice(0, MAX), legMiles = tpLegMiles(leg, S.stops);
+    var facts = [tpDate(leg.date), tpClock(leg.leave) ? "leave " + tpClock(leg.leave) : "", legMiles ? "about " + legMiles + " miles" : "",
+      S.stops.length ? S.stops.length + (S.stops.length === 1 ? " stop" : " stops") : ""].filter(Boolean).join(" · ");
+    var tbox = function (lbl) { return '<span style="width:104px;flex-shrink:0;display:flex;align-items:center;gap:6px;padding-left:10px;border-left:1.5px solid ' + TP_INK + '">' + (lbl === false ? '' : '<span style="width:70px;height:26px;border:2px solid ' + TP_INK + ';border-radius:6px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:' + TP_MUT + '">:</span>') + '</span>'; };
+    var row = function (num, name, sub, got, left) {
+      return '<div style="display:flex;align-items:center;height:36px;border-bottom:1px solid ' + TP_LINE + ';font-size:13.5px"><span style="width:40px;text-align:center;flex-shrink:0;' + TP_SERIF + ';font-size:15px">' + num + '</span>' +
+        '<span style="flex:1;min-width:0;padding:0 8px;border-left:1.5px solid ' + TP_INK + ';' + TP_ONE + '">' + (name ? '<b>' + name + '</b>' : '<span style="display:inline-block;width:80%;border-bottom:1.5px solid ' + TP_LINE + ';height:20px"></span>') + (sub ? ' <span style="color:' + TP_MUT + ';font-size:11.5px">' + sub + '</span>' : '') + '</span>' +
+        tbox(got) + tbox(left) + '</div>';
+    };
+    var rows = row("🚗", esc(S.ends.from), "", false, true);
+    if (S.stops.length) stops.forEach(function (s, i) {
+      rows += row(i + 1, (s.kind && TP_KIND[s.kind] ? TP_KIND[s.kind] + " " : "") + esc(s.name), [s.kind === "sleep" ? "overnight" : s.mins ? "about " + s.mins + " min" : "", esc(s.note)].filter(Boolean).join(" · "), true, true);
+    });
+    else [1, 2, 3, 4].forEach(function (i) { rows += row(i, "", "", true, true); });
+    rows += row("🏁", esc(S.ends.toSay), "", true, false);
+    var hd = '<div style="display:flex;height:28px;align-items:center;background:' + TP_PALE + ';border-bottom:2px solid ' + TP_INK + ';' + TP_MONO + ';font-size:9.5px;letter-spacing:0.08em"><span style="width:40px"></span><span style="flex:1;padding-left:8px;border-left:1.5px solid ' + TP_INK + '">' + (S.stops.length ? 'OUR STOPS, IN ORDER' : 'OUR STOPS — WRITE THEM IN') + '</span><span style="width:104px;padding-left:10px;border-left:1.5px solid ' + TP_INK + '">GOT THERE</span><span style="width:104px;padding-left:10px;border-left:1.5px solid ' + TP_INK + '">LEFT</span></div>';
+    var games = TP_GAMES.map(function (g) {
+      return '<div style="flex-shrink:0;display:flex;gap:12px;align-items:flex-start;border:2px solid ' + TP_LINE + ';border-radius:12px;padding:9px 14px"><div style="font-size:26px;line-height:1">' + g[0] + '</div>' +
+        '<div style="min-width:0"><div style="' + TP_SERIF + ';font-size:15px">' + g[1] + '</div><div style="font-size:12.5px;line-height:1.4;color:' + TP_INK + '">' + g[2] + '</div></div></div>';
+    }).join("");
+    return (facts ? tpSay('<b>' + esc(S.ends.from) + ' → ' + esc(S.ends.toSay) + '</b> · ' + esc(facts), 14) : tpSay('<b>' + esc(S.ends.from) + ' → ' + esc(S.ends.toSay) + '</b>', 14)) +
+      '<div style="flex-shrink:0;border:2px solid ' + TP_INK + ';border-radius:10px;overflow:hidden">' + hd + rows + '</div>' + tpMore(S.stops.length - stops.length, "stop") +
+      tpH2('🎲 Car games — nothing to bring', 17) + games;
+  }
+  // one kid's pages for one leg
+  function tpState(trip, leg, opts, seedKey) {
+    trip = trip && typeof trip === "object" ? trip : {}; leg = leg && typeof leg === "object" ? leg : {}; opts = opts || {};
+    var which = tpWhich(leg, opts), ends = tpEnds(trip, leg, which);
+    return { trip: trip, leg: leg, which: which, ends: ends, stops: tpStops(leg), seed: [seedKey, opts.tid || tpStr(trip.name), which].join("|") };
+  }
+  function tpEyebrow(S) { return (tpStr(S.trip.name) || "Our trip") + " · " + S.ends.from + " → " + S.ends.toSay; }
+  function tripPages(kid, trip, leg, opts) {
+    kid = kid && typeof kid === "object" ? kid : {};
+    var S = tpState(trip, leg, opts, tpStr(kid.id) || tpStr(kid.name)), band = tpBand(kid.band);
+    var P = { who: tpStr(kid.name) || "My pages", eyebrow: tpEyebrow(S) };
+    if (band === "little") return [tpRoadPage(P, S), tpFindPage(P), tpTallyPage(P), tpWindowPage(P)];
+    if (band === "early") return [tpBingoPage(P, S), tpLinePage(P, S), tpAbcPage(P), tpSignPage(P)];
+    if (band === "upper") return [tpMathPage(P, S), tpLogPage(P, S), tpTruthPage(P), tpPlanPage(P, S)];
+    return [tpRoutePage(P, S), tpPlatePage(P), tpWantPage(P, S), tpTwentyPage(P)];
+  }
+  function tpCtxOpts(ctx, leg) { return { tid: ctx && ctx.tid, which: tpWhich(leg, ctx && ctx.which ? { which: ctx.which } : null) }; }
+  function tripFamilyPage(ctx, leg) {
+    ctx = ctx && typeof ctx === "object" ? ctx : {};
+    var S = tpState(ctx.trip, leg, tpCtxOpts(ctx, leg), "family");
+    return tpPage({ key: "family", label: "the drive at a glance", who: "Everyone", family: true, eyebrow: tpEyebrow(S), title: "🚗 " + (S.which === "home" ? "The drive home" : "The drive"), gap: 10 }, tpFamilyBody(S));
+  }
+  function tpKids(ctx) { return ((ctx && Array.isArray(ctx.people)) ? ctx.people : []).filter(function (p) { return p && typeof p === "object" && p.kind === "kid"; }); }
+  function tripPagesDoc(ctx, leg) {
+    ctx = ctx && typeof ctx === "object" ? ctx : {};
+    var o = tpCtxOpts(ctx, leg), pages = [tripFamilyPage(ctx, leg)];
+    tpKids(ctx).forEach(function (k) { pages = pages.concat(tripPages(k, ctx.trip, leg, o)); });
+    // the unit pages' print wrapper (the starter notebook's sheet + its Safari fit and emoji fix), called directly so this block
+    // stands alone
+    return emojiToImages(applySafariPrintFit(lnFullHtml(tpEsc("Road-trip pages — " + (tpStr(ctx.trip && ctx.trip.name) || "our trip")), pages.join("\n\n\n"))));
+  }
+  // 🖨 the print button's call: the caller hands the leg record (nothing is read here); the window opens inside the tap
+  if (typeof window !== "undefined" && window) window.tripPagesPrint = function (ctx, leg) {
+    try {
+      if (!ctx || typeof ctx !== "object") return false;
+      var build = function () { return tripPagesDoc(ctx, leg); };
+      if (typeof window.ucPrintWin === "function") { window.ucPrintWin(build); return true; }
+      if (typeof window.open !== "function") return false;
+      var w = window.open("", "_blank"); if (!w || !w.document) return false;
+      w.document.open(); w.document.write(build().replace("</body>", '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print()},250)}</scr' + 'ipt></body>')); w.document.close();
+      return true;
+    } catch (e) { return false; }
+  };
+  // TRIPPAGES_END
   function unitInsertPages(ins, weekNum, theme) {
     if (ins && ins.cover) return ucCoverPages(ins, weekNum, theme);   // UNITCOVER
     if (ins && ins.keep) return ukKeepPages(ins, weekNum, theme);   // UNITKEEP
@@ -9630,9 +10059,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     unitCoverPage: ucCoverPage, unitPageTheme: ucThemeOf, unitPrintDoc: ucPrintDoc,   // UNITCOVER
     unitActivityPage: uapPage,   // UNITACTPG
     unitClosingPages: ukClosingPages,   // UNITKEEP
+    tripPages: tripPages, tripPagesDoc: tripPagesDoc, tripFamilyPage: tripFamilyPage,   // TRIPPAGES
 
     // exposed for testing
     _internal: { fd: { decks: followDrillsDecks, schoolDays: fdSchoolDaysBetween, planCursor: fdPlanCursor, planNumbers: fdPlanNumbers, planShapes: fdPlanShapes, STALL_DAYS: FD_STALL_DAYS, IDLE_SCHOOL_DAYS: FD_IDLE_SCHOOL_DAYS, AHEAD: FD_AHEAD },   // NB_FOLLOWDRILL
+      trip: { stops: tpStops, ends: tpEnds, bingo: tpBingoCells, legMiles: tpLegMiles },   // TRIPPAGES
       generateGeneric: generateGeneric, spellNbPages: spellNbPages, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
   };
 })();

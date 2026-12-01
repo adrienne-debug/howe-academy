@@ -6,7 +6,10 @@
  *   · a kid writes only their own rows' st / back, a row of their own (middle/upper), and done on THEIR jobs — never "ok"
  *   · the ladder: have|buy → bed ("It's on my bed") → [grown-up: ok] → in ("It's in my bag"), and undo
  *   · little band: big rows, the Next card, 🔊 only when mastSpeak exists · ⏰ The morning we leave · 🏠 Pack to go home
- *   · ⭐ on a job is shown, never paid (no bankDirect) · ?dryrun=1 writes nothing
+ *   · ⭐ TRIPSTARS: a kid's tick pays through tripjobs.js's one rule (tripJobPay / tripJobBank) — bid only with its own done
+ *   · ?dryrun=1 writes nothing and pays nothing
+ *   · slots (slice 10): money → tripmoney.js, road → tripdrive.js, book → tripbook.js — each asked for once, handed the kid's
+ *     ctx into its own spot; a missing file or an empty part leaves no trace; each slot's stop is called when the page stops
  *   · index.html: the tile only near a break, its countdown (across a year end), the loader, no start-up listener
  *   Made-up roster only (Ava / Ben / Cora).
  *
@@ -16,6 +19,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x) + ")" : "")); } }
 const SRC = fs.readFileSync(path.join(__dirname, "tripkid.js"), "utf8");
+const JOBSRC = fs.readFileSync(path.join(__dirname, "tripjobs.js"), "utf8");   // the one pay rule lives there
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -40,9 +44,9 @@ const JOBS = () => ({
 function world(opt) {
   opt = opt || {};
   const o = { writes: [], on: [], off: [], once: [], fire: {}, data: opt.data || {}, toasts: [], dry: false, today: opt.today || "2027-01-04",
-    timers: [], scripts: [], spoke: [], banked: 0, nodes: {} };
+    timers: [], scripts: [], spoke: [], banked: 0, nodes: {}, calls: [], removed: [], unpaid: [], verify: {}, bank: {} };
   const node = id => (o.nodes[id] = o.nodes[id] || { id, innerHTML: "", className: "", style: {}, value: "", isConnected: true, focus() {}, setSelectionRange() {} });
-  ["tpc-main", "tpc-root", "tpc-money", "tpc-road"].forEach(node);
+  ["tpc-main", "tpc-root", "tpc-money", "tpc-road", "tpc-book"].forEach(node);
   const document = { getElementById: id => o.nodes[id] || null, createElement: t => ({ tag: t, style: {} }),
     head: { appendChild(e) { if (e.id) o.nodes[e.id] = e; if (e.tag === "script") o.scripts.push(e); } }, activeElement: null };
   const db = { ref(p) { const P = p === undefined ? "" : p; return {
@@ -52,12 +56,21 @@ function world(opt) {
     once() { o.once.push(P); return Promise.resolve({ val: () => (o.data[P] === undefined ? null : JSON.parse(JSON.stringify(o.data[P]))) }); } }; } };
   const ctx = { console: { log: console.log, warn() {} }, Date, Math, JSON, Promise, document, location: { hostname: "x.github.io" },
     setTimeout: f => { o.timers.push(f); return 0; }, _todayStr: () => o.today, _dryRun: () => o.dry, gwShowToast: m => o.toasts.push(m),
-    bankDirect: () => { o.banked++; return "b1"; }, tab: "kids" };
+    tab: "kids" };
+  // the app's bank, faked as index.html behaves on a KID's device (cuUnpay: no grown-up here → false, so bankDirectRemove takes it back)
+  ctx.bank = o.bank;
+  ctx.bankDirect = (k, p, n, h) => { o.banked++; const id = "bd" + o.banked; o.calls.push({ k, p, n, h: !!h });
+    (o.bank[k] = o.bank[k] || { adjustments: {} }).adjustments[id] = Object.assign({ amount: p }, h && p > 0 ? { held: true } : {}); return id; };
+  ctx.bankDirectRemove = (k, id) => { o.removed.push(k + ":" + id); if (o.bank[k]) delete o.bank[k].adjustments[id]; };
+  ctx.cuUnpay = (k, bid) => { o.unpaid.push(k + ":" + bid); return false; };
+  ctx.choreVerifyOn = k => !!o.verify[k];
   if (opt.speak !== false) ctx.mastSpeak = t => o.spoke.push(t);
   if (opt.noDb !== true) ctx.db = db;
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext("const ROSTER_DEF=[{id:'ava',name:'Ava',grade:'4'},{id:'ben',name:'Ben',grade:'1'},{id:'cora',name:'Cora',grade:'K'}]; var calendarData={vacations:" + JSON.stringify(opt.vacs || VACS()) + "};", ctx);
   vm.runInContext(SRC, ctx);
+  o.loadRule = () => vm.runInContext(JOBSRC, ctx);
+  if (opt.rule !== false) o.loadRule();   // tripjobs.js already here (it is fetched the first time a kid's jobs show)
   o.W = ctx; o.T = ctx._tpcTest;
   o.html = () => o.nodes["tpc-main"].innerHTML;
   o.flush = () => { const f = o.timers.splice(0); f.forEach(fn => { try { fn(); } catch (e) {} }); };
@@ -79,7 +92,7 @@ console.log("\n# tripkid.js itself: what it can never reach");
   ok("its database calls: trips/list, this kid's own pack, the trip's jobs (open + tile count), and ONE update door",
     refs.length === 7 && refs.every(r => /^db\.ref\(\)$|^db\.ref\("trips\/list"\)$|^db\.ref\("trips\/pack\/"\+(c\.tid|tid)\+"\/"\+(c\.me|k)\)$|^db\.ref\("trips\/jobs\/"\+(c\.tid|tid)\)$/.test(r)), refs);
   ok("the update door is guarded: if(live())db.ref().update(up) — never set/remove", /if\(live\(\)\)db\.ref\(\)\.update\(up\)/.test(code) && !/\.set\(|\.remove\(/.test(code));
-  ok("it never pays: no bankDirect, no cuUnpay", !/bankDirect|cuUnpay/.test(code));
+  ok("it never reaches the bank itself: no bankDirect / cuUnpay / bankDirectRemove — only tripjobs.js's tripJobBank", !/bankDirect|cuUnpay/.test(code) && /window\.tripJobBank\(d\)/.test(code));
   ok("nothing runs at load: loading the file opens no listener and reads nothing", (() => { const o = world(); return o.on.length === 0 && o.once.length === 0 && o.writes.length === 0; })());
 }
 
@@ -92,7 +105,7 @@ console.log("\n# opening from Kids' Corner: one read of the trip list, then this
   ok("the trip it found is the one opened to the kids (not hidden, not over)", o.T.state().ctx.tid === "t1" && o.T.state().ctx.role === "kid" && o.T.state().ctx.me === "ava");
   ok("ctx is the §4 shape: days from the break, people from who, the kid's band", JSON.stringify(o.T.state().ctx.days) === JSON.stringify({ start: "2027-01-16", end: "2027-01-25", home: "2027-01-25", n: 10 }) &&
     o.T.state().ctx.people.map(p => p.id + ":" + (p.band || p.kind)).join() === "ava:middle,ben:early,cora:little,mom:mom,dad:dad");
-  ok("the page holds the ← Back, a money spot and a road spot", /tpcBack\(\)/.test(h) && /id="tpc-money"/.test(h) && /id="tpc-road"/.test(h));
+  ok("the page holds the ← Back and one spot per slot: money, road, book", /tpcBack\(\)/.test(h) && /id="tpc-money"/.test(h) && /id="tpc-road"/.test(h) && /id="tpc-book"/.test(h));
   ok("before the list arrives it says Opening…", /Opening…/.test(o.html()));
   o.load();
   ok("header: the trip's name and the sleeps (Jan 4 → Jan 16 = 12 sleeps)", /Theme park/.test(o.html()) && />12 sleeps</.test(o.html()));
@@ -233,21 +246,101 @@ console.log("\n# 🧹 My jobs");
   ok("only this kid's jobs (never Ben's or Mom's)", /Strip my bed/.test(H) && /Pick my books/.test(H) && !/BENJOB|MOMJOB/.test(H));
   ok("today's first, a missed one with its day, then coming up with its day in words", /Strip my bed[\s\S]*?Today/.test(H) && /Pick my books[\s\S]*?From Thu Dec 17/.test(H) && /Coming up[\s\S]*?Unpack my bag[\s\S]*?Mon Jan 25/.test(H) && H.indexOf("Pick my books") < H.indexOf("Coming up"));
   ok("⭐ shows when the job has one", /⭐ 2/.test(H));
-  o.W.tpcJob("j1");
-  ok("tap → ONE update of that job's done = today; no stars paid", JSON.stringify(o.last().val) === '{"trips/jobs/t1/j1/done":"2027-01-14"}' && o.banked === 0);
-  o.W.tpcJob("j1");
-  ok("second tap un-ticks it", JSON.stringify(o.last().val) === '{"trips/jobs/t1/j1/done":null}');
+  o.W.tpcJob("j2");
+  ok("tap a job with no ⭐ → ONE update of that job's done = today, nothing paid", JSON.stringify(o.last().val) === '{"trips/jobs/t1/j2/done":"2027-01-14"}' && o.banked === 0);
+  o.W.tpcJob("j2");
+  ok("second tap un-ticks it", JSON.stringify(o.last().val) === '{"trips/jobs/t1/j2/done":null}' && o.banked === 0);
   const n = o.writes.length; o.W.tpcJob("j3");
   ok("Ben's job can't be ticked from Ava's page", o.writes.length === n);
   ok("the tile count: jobs due today or missed + rows waiting for the kid", o.T.countOf(PACK(), JOBS(), "ava", o.T.state().ctx.days) === 2 + 4, o.T.countOf(PACK(), JOBS(), "ava", o.T.state().ctx.days));
+}
+
+console.log("\n# ⭐ TRIPSTARS: the kid's tick pays its stars (tripjobs.js's one rule)");
+{
+  const o = world({ data: W1(), today: "2027-01-14" });
+  await o.open("ava"); o.load();
+  ok("before: the job row shows ⭐ 2", /⭐ 2</.test(o.html()) && !/⭐ 2 paid/.test(o.html()));
+  o.W.tpcJob("j1");
+  ok("tick → bankDirect(ava, 2, '🧳 Strip my bed', choreVerifyOn) once", o.calls.length === 1 && JSON.stringify(o.calls[0]) === JSON.stringify({ k: "ava", p: 2, n: "🧳 Strip my bed", h: false }));
+  ok("…and ONE update holding done AND bid", JSON.stringify(o.last().val) === '{"trips/jobs/t1/j1/done":"2027-01-14","trips/jobs/t1/j1/bid":"bd1"}' && o.writes.length === 1);
+  ok("the row says ⭐ 2 paid, the toast says so", /⭐ 2 paid/.test(o.html()) && o.toasts[o.toasts.length - 1] === "⭐ +2 — nice work!");
+  o.W.tpcJob("j1");
+  ok("a second (double) tap un-ticks: takes back exactly bd1 (cuUnpay says no on a kid's device → bankDirectRemove), bid = null with done = null",
+    o.unpaid.join() === "ava:bd1" && o.removed.join() === "ava:bd1" && JSON.stringify(o.last().val) === '{"trips/jobs/t1/j1/done":null,"trips/jobs/t1/j1/bid":null}' && o.calls.length === 1);
+  o.W.tpcJob("j1");
+  ok("re-tick pays once more (the first was taken back): the kid holds 2, never 4", o.calls.length === 2 && Object.keys(o.bank.ava.adjustments).length === 1 && o.last().val["trips/jobs/t1/j1/bid"] === "bd2");
+}
+{
+  // Mom ticked it in Before we go (paid there): the record comes back with done + bid
+  const o = world({ data: W1(), today: "2027-01-14" });
+  await o.open("ava"); const J = JOBS(); J.j1.done = "2027-01-14"; J.j1.bid = "bdMom"; o.load(undefined, J);
+  ok("a job Mom ticked and paid shows ✓ Done and ⭐ 2 paid", /⭐ 2 paid/.test(o.html()) && /✓ Done/.test(o.html()));
+  o.W.tpcJob("j1");
+  ok("the kid's tap on it is an un-tick: Mom's entry taken back, never a new pay", o.calls.length === 0 && o.removed.join() === "ava:bdMom" && o.last().val["trips/jobs/t1/j1/bid"] === null);
+  const J2 = JOBS(); J2.j1.bid = "bdOld"; o.fire["trips/jobs/t1"](J2);
+  o.W.tpcJob("j1");
+  ok("a job that already holds a bid is never paid again: done only", o.calls.length === 0 && JSON.stringify(o.last().val) === '{"trips/jobs/t1/j1/done":"2027-01-14"}');
+}
+{
+  const o = world({ data: W1(), today: "2027-01-14" });
+  await o.open("ava"); const J = JOBS(); J.j2.stars = 0; J.j5.stars = 1.5; J.j5.kind = "before"; J.j5.days = 1; o.load(undefined, J);
+  o.W.tpcJob("j2"); o.W.tpcJob("j5");
+  ok("0 or 1.5 stars → bankDirect never called, no bid written", o.banked === 0 && o.writes.every(w => Object.keys(w.val).every(p => !/bid/.test(p))));
+}
+{
+  const o = world({ data: W1(), today: "2027-01-14" });
+  o.verify.ava = true;
+  await o.open("ava"); o.load();
+  o.W.tpcJob("j1");
+  ok("chore check on for this kid → paid as held (hold = true), the row says it waits for Mom's check", o.calls[0].h === true && /⭐ 2 saved until Mom checks it/.test(o.html()));
+  o.W.tpcJob("j1");
+  ok("un-tick of a held one → bankDirectRemove takes it away", o.removed.join() === "ava:bd1" && !o.bank.ava.adjustments.bd1);
+}
+{
+  const o = world({ data: W1(), today: "2027-01-14" });
+  await o.open("ava"); const J = JOBS(); J.j6 = { t: "PAIDJOB", who: "ava", kind: "before", days: 0, stars: 3, done: "2027-01-14", bid: "bdX" }; o.load(undefined, J);
+  const up = o => o, P = "trips/jobs/t1/", d = "2027-01-14";
+  ok("the kid's guard: bid with its own done on a fresh job of theirs → allowed", o.T.okUp(up({ [P + "j1/done"]: d, [P + "j1/bid"]: "bd9" })));
+  ok("bid without its own done → refused", !o.T.okUp({ [P + "j1/bid"]: "bd9" }) && !o.T.okUp({ [P + "j1/bid"]: null }));
+  ok("bid with ANOTHER job's done → refused", !o.T.okUp({ [P + "j2/done"]: d, [P + "j1/bid"]: "bd9" }));
+  ok("bid on a job that is not theirs (Ben's, Mom's) → refused, even with its done", !o.T.okUp({ [P + "j3/done"]: d, [P + "j3/bid"]: "bd9" }) && !o.T.okUp({ [P + "j4/done"]: d, [P + "j4/bid"]: "bd9" }));
+  ok("a second bid on a job that already holds one → refused", !o.T.okUp({ [P + "j6/done"]: d, [P + "j6/bid"]: "bd9" }));
+  ok("un-tick: bid null with done null → allowed; a NEW bid with done null → refused", o.T.okUp({ [P + "j6/done"]: null, [P + "j6/bid"]: null }) && !o.T.okUp({ [P + "j1/done"]: null, [P + "j1/bid"]: "bd9" }));
+  ok("bid must be a short string", !o.T.okUp({ [P + "j1/done"]: d, [P + "j1/bid"]: 5 }) && !o.T.okUp({ [P + "j1/done"]: d, [P + "j1/bid"]: "x".repeat(60) }));
+  const n = o.writes.length; o.W.tpcJob("j3");
+  ok("Ben's job can't be ticked or paid from Ava's page", o.writes.length === n && o.banked === 0);
+}
+{
+  // tripjobs.js not loaded yet: it is fetched (code only), and a tap waits for it — then runs ONCE
+  const o = world({ data: W1(), today: "2027-01-14", rule: false });
+  await o.open("ava"); o.load();
+  const js = o.scripts.filter(s => /^tripjobs\.js/.test(s.src));
+  ok("the kid's jobs showing → tripjobs.js fetched once (cache-busted); no ⭐ chip until it is here", js.length === 1 && /^tripjobs\.js\?v=\d+$/.test(js[0].src) && !/⭐ 2/.test(o.html()));
+  o.W.tpcJob("j1"); o.W.tpcJob("j1");
+  ok("taps before it arrives write nothing and fetch nothing more", o.writes.length === 0 && o.scripts.filter(s => /^tripjobs\.js/.test(s.src)).length === 1);
+  const on0 = o.on.length, once0 = o.once.length;
+  o.loadRule(); js[0].onload();
+  ok("loading it reads nothing and listens to nothing", o.on.length === on0 && o.once.length === once0);
+  ok("…then the tap runs ONCE: one tick, one pay", o.writes.length === 1 && o.calls.length === 1 && o.last().val["trips/jobs/t1/j1/bid"] === "bd1" && /⭐ 2 paid/.test(o.html()));
+}
+{
+  const o = world({ data: W1(), today: "2027-01-14", rule: false });
+  await o.open("ava"); o.load();
+  const js = o.scripts.filter(s => /^tripjobs\.js/.test(s.src));
+  o.W.tpcJob("j1"); js[0].onerror();
+  ok("no internet → nothing written, a kind toast", o.writes.length === 0 && /check the internet/.test(o.toasts[o.toasts.length - 1]));
+  o.fire["trips/jobs/t1"](JOBS());
+  ok("…and a redraw doesn't fetch it again for a minute", o.scripts.filter(s => /^tripjobs\.js/.test(s.src)).length === 1);
+  o.W.tpcJob("j1");
+  ok("a tap tries again at once", o.scripts.filter(s => /^tripjobs\.js/.test(s.src)).length === 2);
 }
 
 console.log("\n# ?dryrun=1, no database, renderTripKid's own door, money spot");
 {
   const o = world({ data: W1() });
   await o.open("ava"); o.load(); o.dry = true;
-  o.W.tpcTap("p01"); o.W.tpcJob("j1");
-  ok("dry run: the page answers the tap, but nothing is written", o.writes.length === 0 && /Waiting for a grown-up/.test(o.html()));
+  o.W.tpcTap("p01"); o.W.tpcJob("j1"); o.W.tpcJob("j1"); o.W.tpcJob("j1");
+  ok("dry run: the page answers the tap, but nothing is written and no ⭐ paid or taken", o.writes.length === 0 && o.banked === 0 && o.removed.length === 0 && o.unpaid.length === 0 && /Waiting for a grown-up/.test(o.html()));
 }
 {
   const o = world();
@@ -257,12 +350,27 @@ console.log("\n# ?dryrun=1, no database, renderTripKid's own door, money spot");
   const c = { tid: "t1", trip: { name: "Theme park" }, days: { start: "2027-01-16", end: "2027-01-25", home: "2027-01-25", n: 10 }, people: [{ id: "ava", name: "Ava", kind: "kid", band: "middle" }], role: "kid", me: "ava", redraw() {} };
   o.W.renderTripKid(el, c);
   ok("renderTripKid(el, ctx) for a kid → listens to their own two nodes only, no list read", o.on.join() === "trips/pack/t1/ava,trips/jobs/t1" && o.once.length === 0 && /id="tpc-main"/.test(el.innerHTML));
-  ok("with no tripmoney.js yet it asks for it once (cache-busted), and draws no money header itself", o.scripts.length === 1 && /^tripmoney\.js\?v=\d+$/.test(o.scripts[0].src) && !/My money/.test(el.innerHTML));
+  ok("with no slot files yet it asks for each once (cache-busted), in slot order, and draws no header of its own", o.scripts.map(x => x.src.replace(/\?v=\d+$/, "")).join() === "tripmoney.js,tripdrive.js,tripbook.js"
+    && o.scripts.every(x => /\?v=\d+$/.test(x.src)) && !/My money|The road/.test(el.innerHTML), o.scripts.map(x => x.src));
   let got = null; o.W.renderTripMoney = (e, x) => { got = { e, x }; };
   o.scripts[0].onload();
   ok("once loaded, renderTripMoney gets the money spot and this ctx", got && got.e === o.nodes["tpc-money"] && got.x.role === "kid" && got.x.me === "ava");
+  let road = null; o.W.renderTripDrive = (e, x) => { road = { e, x }; e.innerHTML = "ROAD"; };
+  o.scripts[1].onload();
+  ok("🚗 the road slot: tripdrive.js's renderTripDrive gets the road spot and the kid's ctx", road && road.e === o.nodes["tpc-road"] && road.x.role === "kid" && road.x.me === "ava" && road.x.tid === "t1");
+  o.scripts[2].onerror();
+  ok("📓 the book file isn't there → its spot stays empty, nothing else changes", o.nodes["tpc-book"].innerHTML === "" && o.nodes["tpc-road"].innerHTML === "ROAD");
+  let book = 0; o.W.renderTripBook = (e) => { book++; e.innerHTML = ""; };
+  o.scripts[2].onload();
+  ok("a slot that draws nothing leaves no trace", book === 1 && o.nodes["tpc-book"].innerHTML === "");
+  o.W.renderTripKid(el, c);
+  ok("drawn again → no file asked for twice", o.scripts.length === 3);
+  let stops = []; o.W.tpmStop = () => stops.push("money"); o.W.tripDriveKidLeave = () => stops.push("road"); o.W.tripBookLeave = () => stops.push("book");
+  o.W.tripKidStop();
+  ok("when the page stops, each slot's own stop is called: tpmStop, tripDriveKidLeave, tripBookLeave", stops.join() === "money,road,book");
+  o.W.renderTripKid(el, c); const offs0 = o.off.length;
   el.isConnected = false; o.fire["trips/pack/t1/ava"](PACK());
-  ok("the element left the page → the next event stops the listeners", o.off.length === 2);
+  ok("the element left the page → the next event stops the listeners", o.off.length === offs0 + 2);
 }
 {
   const o = world({ data: W1(), noDb: true });

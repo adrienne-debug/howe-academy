@@ -5,16 +5,35 @@
 // §3.5 (Dates not to miss), §3.10 (the card, v1), §3.14 (data), §4 (how the pieces fit).
 //
 // This file is the page: the list of trips, ＋ New trip, a trip's header (dates + countdown), 📌 Dates not to miss, and the tabs
-// 🗓 Plan · 🎒 Packing · 🧹 Before we go · 🚗 Drive · 💰 Money · 📇 Card. Packing, Before we go, Drive and Money are their own lazy
-// files (trippack.js, tripjobs.js, tripdrive.js, tripmoney.js), loaded the first time their tab is opened and handed `ctx`
+// 🗓 Plan · 🎒 Packing · 🧹 Before we go · 🚗 Drive · 💰 Money · 📇 Card · 📓 Book. Packing, Before we go, Drive, Money and Book are their
+// own lazy files (trippack.js, tripjobs.js, tripdrive.js, tripmoney.js, tripbook.js), loaded the first time their tab is opened and handed `ctx`
 // (below). A part whose file isn't there yet (or fails to load) shows "Coming soon" — parts can arrive in any order.
 //
 // Data (loaded ONLY here, only once Mom — or Dad on his own link — opens the page; never at app start, never on a kid's device):
 //   trips/list/<tid>          {name, emoji, place?, vac?:<break id>, sid?:<season id>, who:{<id>:true}, wash?:true, by:"car"|"air",
 //                              does?:{<thing>:true}, low?:<°F>, kids?:true, closed?:true, from?, days?:{<iso>:"drive"|"big"|"easy"|"home"}}
 //   trips/dates/<tid>/<id>    {t, on:"YYYY-MM-DD", done?:true}      📌 Dates not to miss — none are baked into the code
-//   trips/card/<tid>          {stay?, book?, phones?, meet?, notes?}  📇 the trip card (Mom and Dad only — this whole page is)
-//   trips/book/<tid>, trips/wrap/<tid>                               later slices (the trip book, wrap-up); only deleted with a trip here
+//   trips/dates/<tid>/<id>    {t} with no `on` = a date copied from an old trip, waiting for this trip's day (shown first, "pick its day")
+//   trips/card/<tid>          📇 the trip card (Mom and Dad only — this whole page is; never in a part's ctx, never on a kid's device):
+//                              {stay?, book?, phones?, notes?,
+//                               meet?, meetOn?:ISO        "If we get split up": today's meeting spot + the day it was set (she changes it each morning)
+//                               words?                    what the kids are told ("find someone with a name tag") — typed by her, nothing baked in
+//                               ph?:{<kid>:ISO}           ☎️ "my phone number is on them today" — ticked = today's date (so it un-ticks by itself tomorrow)
+//                               kids?:{<kid>:{in?, top?}} height in inches, and a short "top three" (free text — no ride names or heights in the code)
+//                               med?:{<who>:text}}        medical notes per person (allergies, medicines, the doctor) — never copied to a new trip
+//   trips/book/<tid>, trips/wrap/<tid>                     📓 the trip book + 🧭 wrap-up (tripbook.js, slice 13). This page reads only
+//                                                          trips/wrap/<tid>/last, ONCE, for a copied trip's "From last time".
+// TRIPBOOK_SHELL (slice 13, design §3.2 "copied from an old one", §3.9, §3.10, §3.11): the 📓 Book tab, the bigger card, Copy a trip,
+// and Delete taking the trip's every part with it. Copy and Delete each have their OWN write door with its own path list (TP_COPY_OK,
+// TP_GONE_OK) used only by that one action — the everyday put() still writes only trips/list|dates|card|book|wrap.
+//   📋 Copy for a new trip: reads the old trip's trips/pack, trips/jobs, trips/drive, trips/money, trips/wrap ONCE each, then (on her
+//      yes) ONE update: trips/list/<new> (same people and facts, from:<old>, no break, not closed) · trips/pack/<new>/<who>/<id>
+//      (st back to "have", no back, no gr) · trips/jobs/<new>/<id> (no done, no bid, no list copies) · trips/drive/<new>/there|home
+//      (stops and the leg's facts, no date) · trips/money/<new>/cats/<cid> (the kinds and plan, no spending) · trips/dates/<new>/<id>
+//      ({t} only — no date, no tick) · trips/wrap/<new>/last (the old wrap-up, shown as "From last time"). NEVER copied: trips/spend,
+//      trips/env, trips/wants, trips/book, trips/card (medical notes or anything else), trips/car, trips/here, tripSecret.
+//   🗑 Delete: ONE update nulling trips/<node>/<tid> for every node in TP_GONE and tripSecret/<tid>, after a plain "can't be undone"
+//      ask — asked twice when the trip has spending or trip-book lines (each read once to count them).
 // READ, never written: calendarData.vacations[vac] (start, end, home?) — THE TRIP'S DATES COME FROM ITS BREAK. The calendar stays the
 // one truth: move the break and the trip moves. This file never writes calendar/ (saving a break re-lays school — that stays her tap
 // in Month view ▸ + Add Vacation). calendarData.events — titles under each day of the 🗓 Plan strip. seasons/list — read ONCE when
@@ -35,14 +54,23 @@ let tpData={list:{},dates:{},card:{}}, tpOn=false, tpLoaded=false, tpRoot=null, 
 let tpTid=null, tpTab="plan", tpForm=null, tpDel=null, tpDayPick=null, tpTieOpen=false;
 let tpDateT="", tpDateOn="", tpPaste=null, tpPasteMsg="", tpCard=null, tpCardMsg="";
 let tpSeasons=null, tpSnAsked=false;
+let tpCopy=null, tpDelInfo=null, tpDelStep=0;   // 📋 the copy being asked about · 🗑 what the trip being deleted holds {spend, book}, and which ask we're on
+const tpLast={}, tpPackRows={};   // tid → the "From last time" notes (read once) · tid → {<who>:[{id,t,emoji}]} for the Book tab's wrap-up (read once)
 const tpPart={};   // file → "loading" | "ok" | "fail"
 const TP_OK=/^trips\/(list|dates|card|book|wrap)\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/;   // the only paths put() will send
-const TP_TABS=[["plan","🗓","Plan"],["pack","🎒","Packing"],["jobs","🧹","Before we go"],["drive","🚗","Drive"],["money","💰","Money"],["card","📇","Card"]];
-const TP_PARTS={pack:{file:"trippack.js",fn:"renderTripPack",leave:"tripPackLeave"},jobs:{file:"tripjobs.js",fn:"renderTripJobs",leave:"tripJobsLeave"},drive:{file:"tripdrive.js",fn:"renderTripDrive",leave:"tripDriveLeave"},money:{file:"tripmoney.js",fn:"renderTripMoney",leave:"tpmStop"}};   // leave = the part's own "drop your listener" call, made when its tab or trip is left (named in each part's hand-over note; one that isn't there is skipped)
+const TP_TABS=[["plan","🗓","Plan"],["pack","🎒","Packing"],["jobs","🧹","Before we go"],["drive","🚗","Drive"],["money","💰","Money"],["card","📇","Card"],["book","📓","Book"]];
+const TP_PARTS={pack:{file:"trippack.js",fn:"renderTripPack",leave:"tripPackLeave"},jobs:{file:"tripjobs.js",fn:"renderTripJobs",leave:"tripJobsLeave"},drive:{file:"tripdrive.js",fn:"renderTripDrive",leave:"tripDriveLeave"},money:{file:"tripmoney.js",fn:"renderTripMoney",leave:"tpmStop"},book:{file:"tripbook.js",fn:"renderTripBook",leave:"tripBookLeave"}};
+// 🗑 every node a trip owns — Delete nulls each at trips/<node>/<tid>, plus tripSecret/<tid>, in ONE update (TP_GONE_OK, nothing else)
+const TP_GONE=["list","dates","card","book","wrap","pack","jobs","drive","money","spend","env","wants","car","here"];
+const TP_GONE_OK=new RegExp("^(trips/("+TP_GONE.join("|")+")|tripSecret)/[A-Za-z0-9_-]+$");
+// 📋 the only paths "Copy for a new trip" may write (whole records, each at its own depth) — used by that one action alone
+const TP_COPY_OK=/^trips\/(list\/[A-Za-z0-9_-]+|pack\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|jobs\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|drive\/[A-Za-z0-9_-]+\/(there|home)|money\/[A-Za-z0-9_-]+\/cats\/[A-Za-z0-9_-]+|dates\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+|wrap\/[A-Za-z0-9_-]+\/last)$/;
+const TP_COPY_READ=["pack","jobs","drive","money","wrap"];   // read ONCE each from the old trip when she taps 📋   // leave = the part's own "drop your listener" call, made when its tab or trip is left (named in each part's hand-over note; one that isn't there is skipped)
 const TP_KINDS=[["drive","🚗","Drive day"],["big","🎢","Big day"],["easy","🏊","Easy day"],["home","🏠","Home"]];
 const TP_DOES=[["parks","🎢","Parks"],["pool","🏊","Pool"],["beach","🏖","Beach"],["dinner","🍽","A nice dinner"],["hike","🥾","Hiking"],["snow","❄️","Snow"],["ride","🚗","Long car ride"]];
-const TP_CARD=[["stay","🏨","Where we're staying","Name, address, check-in time"],["book","🎟","Booking numbers","Room, tickets, dinners"],
-  ["phones","📞","Phone numbers","Where we stay, Mom, Dad, the doctor"],["meet","📍","If we get split up, meet at","A spot everyone knows"],["notes","📝","Notes",""]];
+const TP_CARD=[["stay","🏨","Where we're staying","Name, address, check-in time"],["book","🎟","Booking numbers","Room, tickets, dinners, times"],
+  ["phones","📞","Phone numbers","Where we stay, Mom, Dad, the doctor, urgent care"],["notes","📝","Notes",""]];
+const TP_CARD_MAX=2000, TP_CARD_IN=[20,90];   // a height is a whole number of inches, 20–90
 const TP_FIELDS=["name","emoji","place","vac","who","by","wash","does","low","kids","closed"];   // what ✏️ Edit may change (days and sid have their own buttons)
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONL=["january","february","march","april","may","june","july","august","september","october","november","december"];
@@ -119,6 +147,8 @@ function ctxFor(tid){
 }
 function datesOf(tid){const D=(tpData.dates||{})[tid]||{};return Object.keys(D).filter(id=>D[id]&&isIso(D[id].on)).map(id=>Object.assign({id},D[id]))
   .sort((a,b)=>a.on<b.on?-1:a.on>b.on?1:String(a.t).localeCompare(String(b.t)));}
+function undatedOf(tid){const D=(tpData.dates||{})[tid]||{};return Object.keys(D).filter(id=>D[id]&&typeof D[id]==="object"&&!isIso(D[id].on)&&D[id].t).map(id=>Object.assign({id},D[id]))
+  .sort((a,b)=>String(a.t).localeCompare(String(b.t)));}   // copied from an old trip: waiting for this trip's day
 function eventsOn(iso){const E=cal().events||{};return Object.keys(E).map(id=>E[id]).filter(e=>e&&e.date===iso&&e.title).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));}
 function bigRuns(t){   // runs of three or more 🎢 big days in a row → [[first, last], …]
   const D=dayList(daysOf(t)),k=(t&&t.days)||{},out=[];let s=null,n=0;
@@ -185,13 +215,15 @@ function listHTML(){
   let h='<div class="tp-title">🧳 Trips</div><div class="tp-sub">Each trip takes its dates from a break on your calendar. Packing, the before-we-go list, the drive and the money live inside the trip.</div>';
   if(!tpLoaded&&!Object.keys(tpData.list||{}).length)return h+'<div class="tp-empty">Opening your trips…</div>';
   if(tpForm&&!tpForm.id)h+=formHTML();
+  if(tpCopy)h+=copyHTML();
   const L=trips();
   if(!L.length&&!tpForm)h+='<div class="tp-empty">No trips yet.'+(isMom()?' Tap ＋ New trip to start one.':'')+'</div>';
   L.forEach(t=>{const d=daysOf(t),c=countdown(d);
-    h+='<button class="tp-card'+(t.closed?' done':'')+'" onclick="tpOpen('+q(t.id)+')"><span class="tp-em">'+esc(t.emoji||"🧳")+'</span><span class="tp-cm"><b>'+esc(t.name||"Trip")+'</b>'
+    h+='<div class="tp-cardrow"><button class="tp-card'+(t.closed?' done':'')+'" onclick="tpOpen('+q(t.id)+')"><span class="tp-em">'+esc(t.emoji||"🧳")+'</span><span class="tp-cm"><b>'+esc(t.name||"Trip")+'</b>'
       +'<span>'+(t.place?esc(t.place)+' · ':'')+(d.start?esc(fmtDay(d.start))+' – '+esc(fmtDay(d.end)):'No dates yet')+'</span></span>'
-      +(t.closed?'<span class="tp-pill gray">Done</span>':c.text?'<span class="tp-pill'+(c.k==="during"?' on':'')+'">'+esc(c.text)+'</span>':'')+'<span class="tp-go">›</span></button>';});
-  if(isMom()&&!tpForm)h+='<button class="tp-btn main" onclick="tpNew()">＋ New trip</button>';
+      +(t.closed?'<span class="tp-pill gray">Done</span>':c.text?'<span class="tp-pill'+(c.k==="during"?' on':'')+'">'+esc(c.text)+'</span>':'')+'<span class="tp-go">›</span></button>'
+      +(isMom()&&!tpForm&&!tpCopy?'<button class="tp-copy" onclick="tpCopyAsk('+q(t.id)+')" aria-label="Copy for a new trip">📋<span>Copy</span></button>':'')+'</div>';});
+  if(isMom()&&!tpForm&&!tpCopy)h+='<button class="tp-btn main" onclick="tpNew()">＋ New trip</button>';
   return h;
 }
 function chip(on,click,label,cls){return '<button class="tp-chip'+(on?' on':'')+(cls?' '+cls:'')+'" onclick="'+click+'">'+label+'</button>';}
@@ -213,9 +245,10 @@ function formHTML(){
   h+='<div class="tp-chips">'+chip(!!f.kids,"tpF('kids',"+(f.kids?'false':'true')+")","🧒 Kids can see it")+(isNew?'':chip(!!f.closed,"tpF('closed',"+(f.closed?'false':'true')+")","📜 This trip is over"))+'</div>';
   if(tpForm.msg)h+='<div class="tp-msg">'+esc(tpForm.msg)+'</div>';
   h+='<div class="tp-acts"><button class="tp-btn main" onclick="tpSave()">Save</button><button class="tp-btn" onclick="tpCancel()">Cancel</button>';
-  if(!isNew)h+=(tpDel===tpForm.id?'<span class="tp-ask">Delete this trip, its dates and its card? <button class="tp-btn red" onclick="tpDelYes()">Yes, delete</button><button class="tp-btn" onclick="tpDelNo()">No</button></span>'
-    :'<button class="tp-btn red-o" onclick="tpDelAsk()">🗑 Delete trip</button>');
-  return h+'</div></div>';
+  if(!isNew&&tpDel!==tpForm.id)h+='<button class="tp-btn red-o" onclick="tpDelAsk()">🗑 Delete trip</button>';
+  h+='</div>';
+  if(!isNew&&tpDel===tpForm.id)h+=delAskHTML(tpForm.id);
+  return h+'</div>';
 }
 function tripHTML(tid){
   const t=trip(tid),d=daysOf(t),c=countdown(d);
@@ -226,7 +259,7 @@ function tripHTML(tid){
   if(d.start){h+='<div class="tp-sub2">'+esc(fmtDay(d.start))+' – '+esc(fmtDay(d.end))+' · '+d.n+' day'+(d.n===1?'':'s')+'</div>';if(c.text)h+='<div class="tp-count '+c.k+'">'+esc(c.text)+'</div>';}
   else h+='<div class="tp-note">'+(t.vac?'This trip\'s break isn\'t on the calendar any more. ':'No dates yet — this trip isn\'t tied to a break. ')
     +(isMom()?'Add one in 🗓 Schedule ▸ Month ▸ + Add Vacation, then pick it in ✏️ Edit.':'Mom picks its dates.')+'</div>';
-  h+='</div>'+datesHTML(tid);
+  h+='</div>'+lastHTML(tid)+datesHTML(tid);
   h+='<div class="tp-tabs">'+TP_TABS.map(x=>'<button class="tp-tab'+(tpTab===x[0]?' on':'')+'" onclick="tpTabSet('+q(x[0])+')">'+x[1]+' '+esc(x[2])+'</button>').join("")+'</div>';
   if(tpTab==="plan")h+=planHTML(tid);
   else if(tpTab==="card")h+=cardHTML(tid);
@@ -236,8 +269,13 @@ function tripHTML(tid){
 function leftText(on,t){const n=daysTo(t||today(),on);return n===0?"today":n===1?"tomorrow":n>1?n+" days left":n===-1?"yesterday":(-n)+" days ago";}
 function datesHTML(tid){
   const L=datesOf(tid),t=today();
+  const U=undatedOf(tid);
   let h='<div class="tp-sec"><div class="tp-h3">📌 Dates not to miss</div>';
-  if(!L.length)h+='<div class="tp-sub">Bookings that open, things to order, the mail hold — anything with a last day.</div>';
+  if(U.length)h+='<div class="tp-sub">From the trip this was copied from — pick each one\'s day for this trip.</div>';
+  U.forEach(x=>{h+='<div class="tp-ln undated"><span class="tp-tick">📅</span><span class="tp-lt">'+esc(x.t)+'</span>'
+    +'<input class="tp-in date" type="date" aria-label="Pick its day" onchange="tpDateOnSet('+q(x.id)+',this.value)">'
+    +'<button class="tp-x" onclick="tpDateDel('+q(x.id)+')" aria-label="Delete">✕</button></div>';});
+  if(!L.length&&!U.length)h+='<div class="tp-sub">Bookings that open, things to order, the mail hold — anything with a last day.</div>';
   L.forEach(x=>{const late=!x.done&&x.on<t;
     h+='<div class="tp-ln'+(x.done?' done':'')+(late?' late':'')+'"><button class="tp-tick" onclick="tpDateTick('+q(x.id)+')" aria-label="Done">'+(x.done?'✅':'⬜')+'</button>'
       +'<span class="tp-lt">'+esc(x.t)+'</span><span class="tp-when">'+esc(fmtShort(x.on))+(x.done?'':' · '+esc(leftText(x.on,t)))+'</span>'
@@ -282,13 +320,50 @@ function ideasHTML(t,tid){
   }else if(!cur&&!isMom())h+='<div class="tp-sub">Mom keeps the ideas list in 🎉 Seasons &amp; Events.</div>';
   return h;
 }
+function cardGet(o,k){let c=o;k.split("/").forEach(x=>{c=(c&&typeof c==="object")?c[x]:undefined;});return c==null?"":String(c);}
+function cardKeys(tid){   // every field the card form may save — the per-kid and per-person ones come from who is going
+  const P=peopleOf(trip(tid)),K=TP_CARD.map(x=>x[0]).concat(["meet","words"]);
+  P.filter(p=>p.kind==="kid").forEach(p=>{K.push("kids/"+p.id+"/in","kids/"+p.id+"/top");});
+  P.forEach(p=>K.push("med/"+p.id));
+  return K;
+}
+function cardVal(tid,k){const saved=(tpData.card||{})[tid]||{};return (tpCard&&tpCard.tid===tid&&k in tpCard.f)?tpCard.f[k]:cardGet(saved,k);}
+function cardTA(tid,k,ph,rows){return '<textarea id="tp-c-'+k.replace(/\//g,"-")+'" class="tp-in ta" rows="'+(rows||2)+'" placeholder="'+attr(ph||"")+'" oninput="tpCardF('+q(k)+',this.value)">'+esc(cardVal(tid,k))+'</textarea>';}
 function cardHTML(tid){
   if(tpRole!=="mom"&&tpRole!=="dad")return '<div class="tp-empty">🔒 Mom and Dad only.</div>';
-  const saved=(tpData.card||{})[tid]||{},f=(tpCard&&tpCard.tid===tid)?tpCard.f:saved;
-  let h='<div class="tp-sec"><div class="tp-sub">The trip card — what you\'d want in your pocket. Only Mom and Dad see it.</div>';
-  TP_CARD.forEach(x=>{h+='<div class="tp-lbl">'+x[1]+' '+esc(x[2])+'</div><textarea id="tp-c-'+x[0]+'" class="tp-in ta" rows="2" placeholder="'+attr(x[3])+'" oninput="tpCardF('+q(x[0])+',this.value)">'+esc(f[x[0]]||"")+'</textarea>';});
-  if(tpCardMsg)h+='<div class="tp-msg ok">'+esc(tpCardMsg)+'</div>';
+  const saved=(tpData.card||{})[tid]||{},P=peopleOf(trip(tid)),kids=P.filter(p=>p.kind==="kid"),td=today();
+  let h='<div class="tp-sec"><div class="tp-top in"><div class="tp-sub">The trip card — what you\'d want in your pocket. Only Mom and Dad see it.</div><button class="tp-btn sm" onclick="tpCardPrint()">🖨 Print the card</button></div>';
+  TP_CARD.slice(0,3).forEach(x=>{h+='<div class="tp-lbl">'+x[1]+' '+esc(x[2])+'</div>'+cardTA(tid,x[0],x[3]);});
+  // If we get split up
+  h+='<div class="tp-h3 gap">🧭 If we get split up</div>';
+  const mOn=saved.meetOn;
+  h+='<div class="tp-lbl">📍 Today&#39;s meeting spot'+(saved.meet?(mOn===td?' <span class="tp-pill">set today</span>':isIso(mOn)?' <span class="tp-pill gray">set '+esc(fmtShort(mOn))+' — change it for today</span>':''):'')+'</div>'+cardTA(tid,"meet","Pick one each morning — a spot everyone can see",1);
+  h+='<div class="tp-lbl">🗣 What the kids are told</div>'+cardTA(tid,"words","Find someone with a name tag",2);
+  if(kids.length){const ph=saved.ph||{};
+    h+='<div class="tp-lbl">☎️ My phone number is on them today</div><div class="tp-chips">'+kids.map(p=>chip(ph[p.id]===td,"tpCardPh("+q(p.id)+")",(ph[p.id]===td?'✅ ':'⬜ ')+esc(p.name))).join("")+'</div>';
+    h+='<div class="tp-h3 gap">📏 Heights and top three</div>';
+    kids.forEach(p=>{h+='<div class="tp-kidrow"><span class="tp-kn">'+esc(p.name)+'</span><input id="tp-c-kids-'+attr(p.id)+'-in" class="tp-in sm" inputmode="numeric" placeholder="in." aria-label="'+attr(p.name)+'\'s height in inches" value="'+attr(cardVal(tid,"kids/"+p.id+"/in"))+'" oninput="tpCardF('+q("kids/"+p.id+"/in")+',this.value)"><span class="tp-unit">in.</span>'
+      +'<input id="tp-c-kids-'+attr(p.id)+'-top" class="tp-in" placeholder="Top three" aria-label="'+attr(p.name)+'\'s top three" value="'+attr(cardVal(tid,"kids/"+p.id+"/top"))+'" oninput="tpCardF('+q("kids/"+p.id+"/top")+',this.value)"></div>';});
+  }
+  h+='<div class="tp-h3 gap">⚕️ Medical notes</div><div class="tp-sub">Allergies, medicines, the doctor\'s number, the nearest urgent care. Never copied to a new trip.</div>';
+  P.forEach(p=>{h+='<div class="tp-lbl">'+esc(p.name)+'</div>'+cardTA(tid,"med/"+p.id,"",1);});
+  h+='<div class="tp-lbl">'+TP_CARD[3][1]+' '+esc(TP_CARD[3][2])+'</div>'+cardTA(tid,"notes","");
+  if(tpCardMsg)h+='<div class="tp-msg'+(/✓|Nothing/.test(tpCardMsg)?' ok':'')+'">'+esc(tpCardMsg)+'</div>';
   return h+'<div class="tp-acts"><button class="tp-btn main" onclick="tpCardSave()">Save the card</button></div></div>';
+}
+function cardPrintHtml(tid){   // ONE plain page, black and white
+  const t=trip(tid)||{},c=(tpData.card||{})[tid]||{},d=daysOf(t),P=peopleOf(t),kids=P.filter(p=>p.kind==="kid");
+  const row=(l,v)=>v?'<tr><th>'+esc(l)+'</th><td>'+esc(v)+'</td></tr>':'';
+  let b='<h1>'+esc(t.name||"Our trip")+'</h1><div class="sub">'+(t.place?esc(t.place)+' · ':'')+(d.start?esc(fmtDay(d.start))+' – '+esc(fmtDay(d.end)):'')+'</div><table>';
+  b+=row("Where we're staying",c.stay)+row("Booking numbers",c.book)+row("Phone numbers",c.phones);
+  b+=row("If we get split up, meet at",c.meet)+row("What the kids are told",c.words);
+  kids.forEach(p=>{const k=(c.kids||{})[p.id]||{};const v=(k.in?k.in+' in.':'')+(k.in&&k.top?' · ':'')+(k.top||'');b+=row(p.name,v);});
+  P.forEach(p=>{const m=(c.med||{})[p.id];if(m)b+=row("Medical — "+p.name,m);});
+  b+=row("Notes",c.notes)+'</table>';
+  return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc((t.name||"Trip")+" — trip card")+'</title><style>'
+    +'@page{size:letter;margin:.5in}body{font-family:Georgia,\'Times New Roman\',serif;color:#000;margin:0;font-size:11.5pt}h1{font-size:18pt;margin:0 0 2pt}.sub{margin-bottom:8pt}'
+    +'table{width:100%;border-collapse:collapse}th{text-align:left;vertical-align:top;width:1.9in;padding:4pt 6pt 4pt 0;font-size:10.5pt}td{padding:4pt 0;white-space:pre-wrap;overflow-wrap:anywhere}'
+    +'tr{border-bottom:1px solid #999;page-break-inside:avoid}</style></head><body>'+b+'</body></html>';
 }
 function partHTML(tid){
   const P=TP_PARTS[tpTab];if(!P)return "";
@@ -309,10 +384,24 @@ function partLoad(P){
     document.head.appendChild(s);
   }catch(e){tpPart[P.file]="fail";}
 }
+function bookCtx(c){   // 📓 extras: the trip's packing rows (read once, from the home day on, for the wrap-up taps) and Mom's "finished"
+  const d=c.days||{},home=isIso(d.home)?d.home:d.end,tid=c.tid;
+  if(isIso(home)&&today()>=home){
+    if(tpPackRows[tid]===undefined&&typeof db!=="undefined"&&db){tpPackRows[tid]=null;
+      try{db.ref("trips/pack/"+tid).once("value",s=>{const v=(s&&s.val&&s.val())||{},R={};
+        Object.keys(v).forEach(w=>{const rows=v[w]||{};R[w]=Object.keys(rows).filter(id=>rows[id]&&rows[id].t).map(id=>({id,t:String(rows[id].t),emoji:rows[id].emoji||""}));});
+        tpPackRows[tid]=R;if(onPage()&&!busy()&&tpTid===tid&&tpTab==="book")draw();});}catch(e){}}
+    if(tpPackRows[tid])c.packRows=clone(tpPackRows[tid]);
+  }
+  if(isMom())c.closeTrip=()=>{if(trip(tid)&&!trip(tid).closed)put({["trips/list/"+tid+"/closed"]:true});};
+  return c;
+}
 function partMount(){
   const P=TP_PARTS[tpTab];if(!P||typeof window[P.fn]!=="function")return;
   const el=document.getElementById("tp-part");if(!el)return;
-  try{window[P.fn](el,ctxFor(tpTid));}catch(e){try{console.warn("trips: a part failed to draw",P.file,e);}catch(_){}el.innerHTML='<div class="tp-soon">🚧 Coming soon.<span>This part couldn\'t open just now.</span></div>';}
+  let c=ctxFor(tpTid);
+  if(tpTab==="book")c=bookCtx(c);
+  try{window[P.fn](el,c);}catch(e){try{console.warn("trips: a part failed to draw",P.file,e);}catch(_){}el.innerHTML='<div class="tp-soon">🚧 Coming soon.<span>This part couldn\'t open just now.</span></div>';}
 }
 
 // ── what a tap does ──
@@ -355,16 +444,124 @@ function tpSave(){
   if(Object.keys(up).length&&!put(up))return;
   tpForm=null;draw();
 }
-function tpDelAsk(){if(!tpForm||!tpForm.id)return;tpDel=tpForm.id;draw();}
-function tpDelNo(){tpDel=null;draw();}
+// ── 🗑 Delete: the trip and every part of it, in ONE update, after a plain ask (twice when it holds spending or book lines) ──
+function count(v){return v&&typeof v==="object"?Object.keys(v).length:0;}
+function bookLines(v){let n=0;if(v&&typeof v==="object")Object.keys(v).forEach(d=>{n+=count(v[d]);});return n;}
+function tpDelAsk(){
+  if(!isMom()||!tpForm||!tpForm.id)return;const id=tpForm.id;tpDel=id;tpDelStep=1;tpDelInfo=null;
+  if(typeof db==="undefined"||!db)tpDelInfo={spend:0,book:0};
+  else{const got={};const done=()=>{if(tpDel!==id||!("spend" in got)||!("book" in got))return;tpDelInfo={spend:got.spend,book:got.book};if(onPage())draw();};
+    try{db.ref("trips/spend/"+id).once("value",s=>{got.spend=count(s&&s.val&&s.val());done();});
+      db.ref("trips/book/"+id).once("value",s=>{got.book=bookLines(s&&s.val&&s.val());done();});}catch(e){tpDelInfo=null;}}
+  draw();
+}
+function tpDelNo(){tpDel=null;tpDelStep=0;tpDelInfo=null;draw();}
+function delAskHTML(id){
+  const t=trip(id)||{},I=tpDelInfo,n=I?I.spend+I.book:null;
+  const what=(I&&I.spend?I.spend+' money entr'+(I.spend===1?'y':'ies'):'')+(I&&I.spend&&I.book?' and ':'')+(I&&I.book?I.book+' trip-book line'+(I.book===1?'':'s'):'');
+  if(tpDelStep>=2)return '<div class="tp-ask big"><b>Are you sure?</b> '+(I?'This trip has '+esc(what)+'.':'This trip may have money entries and trip-book lines.')
+    +' They will be gone for good.<div class="tp-acts"><button class="tp-btn red" onclick="tpDelYes()">Yes, delete it all</button><button class="tp-btn" onclick="tpDelNo()">No, keep it</button></div></div>';
+  return '<div class="tp-ask big"><b>Delete “'+esc(t.name||"Trip")+'”?</b> This takes away the trip and everything in it: the packing lists, the jobs, the drive, the money and what was spent, '
+    +'the kids\' money, the trip book, the wrap-up, the dates and the card. <b>It can\'t be undone.</b>'
+    +(I===null&&typeof db!=="undefined"&&db?'<div class="tp-sub">Checking what\'s in this trip…</div>':'')
+    +'<div class="tp-acts"><button class="tp-btn red" onclick="tpDelYes()">Yes, delete</button><button class="tp-btn" onclick="tpDelNo()">No, keep it</button></div></div>';
+}
+function goneUp(id){const up={};TP_GONE.forEach(k=>{up["trips/"+k+"/"+id]=null;});up["tripSecret/"+id]=null;return up;}
+function putGone(up){   // the Delete door: ONLY nulls, ONLY trips/<one of TP_GONE>/<id> or tripSecret/<id>
+  const P=Object.keys(up||{});if(!P.length)return false;
+  if(P.some(p=>!TP_GONE_OK.test(p)||up[p]!==null)){try{console.warn("trips: refused a delete outside the trip's own nodes",P);}catch(e){}return false;}
+  P.forEach(p=>{const a=p.split("/");if(a[0]==="trips"&&tpData[a[1]])delete tpData[a[1]][a[2]];});
+  if(live())db.ref().update(up);
+  return true;
+}
 function tpDelYes(){
-  if(!isMom()||!tpDel)return;const id=tpDel,up={};
-  ["list","dates","card","book","wrap"].forEach(k=>{up["trips/"+k+"/"+id]=null;});
-  if(!put(up))return;
-  partLeave();tpDel=null;tpForm=null;tpTid=null;remember();toast("Trip deleted");draw();
+  if(!isMom()||!tpDel)return;const id=tpDel,I=tpDelInfo;
+  if(tpDelStep<2&&(I===null||I.spend>0||I.book>0)){tpDelStep=2;draw();return;}   // spending or book lines (or can't tell) → ask again
+  if(!putGone(goneUp(id)))return;
+  partLeave();delete tpLast[id];delete tpPackRows[id];tpDel=null;tpDelStep=0;tpDelInfo=null;tpForm=null;tpTid=null;remember();toast("Trip deleted");draw();
+}
+
+// ── 📋 Copy for a new trip ──
+function tpCopyAsk(tid){
+  if(!isMom()||!trip(tid))return;const t=trip(tid);
+  tpCopy={from:tid,name:String(t.name||"Trip").slice(0,60),src:{},msg:""};tpForm=null;
+  if(typeof db==="undefined"||!db)TP_COPY_READ.forEach(k=>{tpCopy.src[k]={};});
+  else TP_COPY_READ.forEach(k=>{try{db.ref("trips/"+k+"/"+tid).once("value",s=>{if(!tpCopy||tpCopy.from!==tid)return;tpCopy.src[k]=(s&&s.val&&s.val())||{};if(onPage()&&!busy())draw();});}catch(e){}});
+  draw();
+}
+function tpCopyF(v){if(tpCopy){tpCopy.name=String(v==null?"":v);tpCopy.msg="";}}
+function tpCopyNo(){tpCopy=null;draw();}
+function copyReady(){return !!tpCopy&&TP_COPY_READ.every(k=>tpCopy.src[k]!==undefined);}
+function pick(o,keys){const r={};keys.forEach(k=>{if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")r[k]=clone(o[k]);});return r;}
+function copyUp(from,to,name,src){   // PURE: the old trip + what was read → the ONE update (ticks cleared; nothing from spend/env/wants/book/card/car/here/tripSecret)
+  const t=trip(from)||{},up={},S=src||{};
+  const rec=pick(t,["emoji","place","who","by","wash","does","low","kids"]);rec.name=String(name||t.name||"Trip").trim().slice(0,60);rec.from=from;
+  up["trips/list/"+to]=rec;
+  const PK=S.pack||{};Object.keys(PK).forEach(w=>{const rows=PK[w]||{};Object.keys(rows).forEach(id=>{const r=rows[id];if(!r||typeof r!=="object"||!r.t)return;
+    const n=pick(r,["t","emoji","n","bag","last","own","note"]);n.st="have";up["trips/pack/"+to+"/"+w+"/"+id]=n;});});
+  const J=S.jobs||{};Object.keys(J).forEach(id=>{const r=J[id];if(!r||typeof r!=="object"||!r.t)return;up["trips/jobs/"+to+"/"+id]=pick(r,["t","who","kind","days","stars"]);});
+  const DR=S.drive||{};["there","home"].forEach(leg=>{const L=DR[leg];if(!L||typeof L!=="object")return;
+    const n=pick(L,["leave","from","to","miles","mpg","gas","last","order"]);const st=L.stops||{},ns={};
+    Object.keys(st).forEach(id=>{if(st[id]&&typeof st[id]==="object")ns[id]=pick(st[id],["name","kind","mins","leg","note","q","leave"]);});
+    if(Object.keys(ns).length)n.stops=ns;if(Object.keys(n).length)up["trips/drive/"+to+"/"+leg]=n;});
+  const C=((S.money||{}).cats)||{};Object.keys(C).forEach(id=>{const r=C[id];if(!r||typeof r!=="object")return;up["trips/money/"+to+"/cats/"+id]=pick(r,["name","emoji","plan","set","food","order"]);});
+  const D=(tpData.dates||{})[from]||{};Object.keys(D).forEach(id=>{const r=D[id];if(r&&r.t)up["trips/dates/"+to+"/"+id]={t:String(r.t).slice(0,120)};});
+  const W=S.wrap||{},last=pick(W,["do","pack","spend","lists"]);
+  if(Object.keys(last).length){last.name=String(t.name||"Trip").slice(0,60);if(isIso(W.at))last.at=W.at;up["trips/wrap/"+to+"/last"]=last;}
+  return up;
+}
+function putCopy(up){   // the Copy door: ONLY TP_COPY_OK paths, ONE update
+  const P=Object.keys(up||{});if(!P.length)return false;
+  if(P.some(p=>!TP_COPY_OK.test(p))){try{console.warn("trips: refused a copy outside its own paths",P);}catch(e){}return false;}
+  P.forEach(p=>{const a=p.split("/");if(a[1]==="list"||a[1]==="dates"){if(!tpData[a[1]])tpData[a[1]]={};setIn(tpData[a[1]],a.slice(2),up[p]);}});
+  if(live())db.ref().update(up);
+  return true;
+}
+function copyCounts(){const S=tpCopy.src,n={pack:0,jobs:count(S.jobs),stops:0,cats:count((S.money||{}).cats),dates:count((tpData.dates||{})[tpCopy.from]),wrap:!!["do","pack","spend","lists"].some(k=>(S.wrap||{})[k])};
+  Object.keys(S.pack||{}).forEach(w=>{n.pack+=count(S.pack[w]);});["there","home"].forEach(l=>{n.stops+=count(((S.drive||{})[l]||{}).stops);});return n;}
+function copyHTML(){
+  const t=trip(tpCopy.from)||{};
+  let h='<div class="tp-form"><div class="tp-h3">📋 Copy “'+esc(t.name||"Trip")+'” for a new trip</div>';
+  h+='<input id="tp-copy-name" class="tp-in" placeholder="Name for the new trip" value="'+attr(tpCopy.name)+'" oninput="tpCopyF(this.value)">';
+  if(!copyReady())return h+'<div class="tp-sub">Reading the old trip…</div><div class="tp-acts"><button class="tp-btn" onclick="tpCopyNo()">Cancel</button></div></div>';
+  const n=copyCounts(),li=[];
+  li.push("The same people, and what we'll do");
+  if(n.pack)li.push(n.pack+" packing row"+(n.pack===1?"":"s")+" — every tick cleared");
+  if(n.jobs)li.push(n.jobs+" job"+(n.jobs===1?"":"s")+" — none done");
+  if(n.stops)li.push(n.stops+" drive stop"+(n.stops===1?"":"s"));
+  if(n.cats)li.push(n.cats+" money kind"+(n.cats===1?"":"s")+" and the plan — nothing spent");
+  if(n.dates)li.push(n.dates+" date"+(n.dates===1?"":"s")+" not to miss — you pick the new days");
+  if(n.wrap)li.push("Last time's wrap-up, shown at the top as “From last time”");
+  h+='<div class="tp-sub">It brings:</div><ul class="tp-ul">'+li.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
+    +'<div class="tp-sub">It doesn\'t bring: the break (pick the new one in ✏️ Edit), money spent, the kids\' money, the trip book, or the card (medical notes and bookings stay with the old trip).</div>';
+  if(tpCopy.msg)h+='<div class="tp-msg">'+esc(tpCopy.msg)+'</div>';
+  return h+'<div class="tp-acts"><button class="tp-btn main" onclick="tpCopyYes()">Yes, make the copy</button><button class="tp-btn" onclick="tpCopyNo()">Cancel</button></div></div>';
+}
+function tpCopyYes(){
+  if(!isMom()||!copyReady()||!trip(tpCopy.from))return;
+  const name=String(tpCopy.name||"").trim();if(!name){tpCopy.msg="Give the new trip a name first.";draw();return;}
+  const L=tpData.list||{};let id=slug(name),n=2;while(L[id])id=slug(name).slice(0,36)+"-"+(n++);
+  const up=copyUp(tpCopy.from,id,name,tpCopy.src);
+  if(!putCopy(up))return;
+  if(up["trips/wrap/"+id+"/last"])tpLast[id]=clone(up["trips/wrap/"+id+"/last"]);
+  tpCopy=null;tpTid=id;tpTab="plan";remember();toast("Copied — pick its break in ✏️ Edit");draw();
+}
+// "From last time": a copied trip's trips/wrap/<tid>/last, read ONCE (never a listener)
+function lastHTML(tid){
+  const t=trip(tid);if(!t||!t.from)return "";
+  if(tpLast[tid]===undefined){tpLast[tid]=null;
+    if(typeof db!=="undefined"&&db){try{db.ref("trips/wrap/"+tid+"/last").once("value",s=>{tpLast[tid]=(s&&s.val&&s.val())||false;if(onPage()&&!busy()&&tpTid===tid)draw();});}catch(e){tpLast[tid]=false;}}
+    else tpLast[tid]=false;}
+  const L=tpLast[tid];if(!L||typeof L!=="object")return "";
+  const nm=id=>{const p=everyone().find(x=>x.id===id);return p?p.name:id;};
+  let b='';[["do","🔁","Do differently"],["pack","🎒","Pack differently"],["spend","💰","Spend differently"]].forEach(x=>{if(L[x[0]])b+='<div class="tp-lastrow"><b>'+x[1]+' '+esc(x[2])+':</b> '+esc(L[x[0]])+'</div>';});
+  const LS=L.lists||{};Object.keys(LS).forEach(w=>{const no=Object.values((LS[w]||{}).no||{}),yes=Object.values((LS[w]||{}).yes||{});
+    if(no.length||yes.length)b+='<div class="tp-lastrow"><b>'+esc(nm(w))+':</b> '+(no.length?'didn\'t need '+esc(no.join(", ")):'')+(no.length&&yes.length?' · ':'')+(yes.length?'wished we had '+esc(yes.join(", ")):'')+'</div>';});
+  if(!b)return "";
+  return '<details class="tp-last" open><summary>📝 From last time'+(L.name?' — '+esc(L.name):'')+'</summary>'+b+'</details>';
 }
 function partLeave(){const P=TP_PARTS[tpTab];if(!P||!P.leave||typeof window[P.leave]!=="function")return;try{window[P.leave]();}catch(e){}}
-function tpOpen(tid){if(!trip(tid))return;if(tpTid&&tid!==tpTid)partLeave();tpTid=tid;tpForm=null;tpDel=null;tpDayPick=null;tpTieOpen=false;tpCard=null;tpCardMsg="";tpPaste=null;tpPasteMsg="";remember();draw();}
+function tpOpen(tid){if(!trip(tid))return;if(tpTid&&tid!==tpTid)partLeave();tpTid=tid;tpForm=null;tpDel=null;tpDelStep=0;tpCopy=null;tpDayPick=null;tpTieOpen=false;tpCard=null;tpCardMsg="";tpPaste=null;tpPasteMsg="";remember();draw();}
 function tpBack(){partLeave();tpTid=null;tpForm=null;tpDel=null;tpDayPick=null;remember();draw();}
 function tpTabSet(k){if(!TP_TABS.some(x=>x[0]===k))return;if(k!==tpTab)partLeave();tpTab=k;tpDayPick=null;tpCardMsg="";remember();draw();}
 function tpDay(iso){tpDayPick=tpDayPick===iso?null:iso;draw();}
@@ -390,6 +587,7 @@ function tpDateAdd(){
   draw();
 }
 function tpDateTick(id){const x=((tpData.dates||{})[tpTid]||{})[id];if(!x)return;put({["trips/dates/"+tpTid+"/"+id+"/done"]:x.done?null:true});draw();}
+function tpDateOnSet(id,v){const x=((tpData.dates||{})[tpTid]||{})[id];if(!x||!isIso(v))return;put({["trips/dates/"+tpTid+"/"+id+"/on"]:v});draw();}
 function tpDateDel(id){if(!((tpData.dates||{})[tpTid]||{})[id])return;put({["trips/dates/"+tpTid+"/"+id]:null});draw();}
 function tpPasteOpen(){tpPaste="";tpPasteMsg="";draw();}
 function tpPasteClose(){tpPaste=null;tpPasteMsg="";draw();}
@@ -404,14 +602,30 @@ function tpPasteAdd(){
   if(!R.bad.length&&R.ok.length){tpPaste=null;toast(tpPasteMsg.trim());tpPasteMsg="";}
   draw();
 }
-function tpCardF(k,v){if(!TP_CARD.some(x=>x[0]===k))return;if(!tpCard||tpCard.tid!==tpTid)tpCard={tid:tpTid,f:Object.assign({},(tpData.card||{})[tpTid]||{})};tpCard.f[k]=v;tpCardMsg="";}
+function tpCardF(k,v){if(tpRole!=="mom"&&tpRole!=="dad")return;if(cardKeys(tpTid).indexOf(k)<0)return;if(!tpCard||tpCard.tid!==tpTid)tpCard={tid:tpTid,f:{}};tpCard.f[k]=String(v==null?"":v);tpCardMsg="";}
 function tpCardSave(){
   if(tpRole!=="mom"&&tpRole!=="dad")return;
   if(!tpCard||tpCard.tid!==tpTid){tpCardMsg="Nothing changed.";draw();return;}
-  const saved=(tpData.card||{})[tpTid]||{},up={};
-  TP_CARD.forEach(x=>{const k=x[0],v=String(tpCard.f[k]==null?"":tpCard.f[k]).trim().slice(0,2000)||null,was=saved[k]==null?null:saved[k];if(v!==was)up["trips/card/"+tpTid+"/"+k]=v;});
+  const saved=(tpData.card||{})[tpTid]||{},up={},P="trips/card/"+tpTid+"/";
+  for(const k of Object.keys(tpCard.f)){
+    if(cardKeys(tpTid).indexOf(k)<0)continue;
+    let v=String(tpCard.f[k]).trim().slice(0,TP_CARD_MAX)||null;const raw=saved&&cardGet(saved,k),was=raw===""?null:raw;
+    if(/\/in$/.test(k)&&v!==null){if(!/^\d{2}(\.\d)?$/.test(v)||+v<TP_CARD_IN[0]||+v>TP_CARD_IN[1]){tpCardMsg="Height: a number of inches, like 44.";draw();return;}v=+v;}
+    if(v===null?was!==null:String(v)!==was)up[P+k]=v;
+  }
+  if(up[P+"meet"]!==undefined)up[P+"meetOn"]=up[P+"meet"]===null?null:today();   // the day the meeting spot was set
   if(Object.keys(up).length&&!put(up))return;
   tpCard=null;tpCardMsg=Object.keys(up).length?"Saved ✓":"Nothing changed.";draw();
+}
+function tpCardPh(kid){   // ☎️ ticked = today's date on that kid; tap again to clear
+  if(tpRole!=="mom"&&tpRole!=="dad")return;const p=peopleOf(trip(tpTid)).find(x=>x.id===kid&&x.kind==="kid");if(!p)return;
+  const cur=(((tpData.card||{})[tpTid]||{}).ph||{})[kid];
+  put({["trips/card/"+tpTid+"/ph/"+kid]:cur===today()?null:today()});draw();
+}
+function tpCardPrint(){
+  if(tpRole!=="mom"&&tpRole!=="dad")return;const html=cardPrintHtml(tpTid);
+  try{const w=window.open("","_blank");if(!w){tpCardMsg="The print page was blocked — allow pop-ups and try again.";draw();return;}
+    w.document.write(html);w.document.close();w.onload=()=>w.print();}catch(e){}
 }
 
 const TP_CSS=`
@@ -454,6 +668,16 @@ const TP_CSS=`
 .tp-day.now{border-color:#2B7A78}.tp-day.pick{box-shadow:0 0 0 2px #2B7A78}.tp-day.k-big{background:#fef3c7}.tp-day.k-easy{background:#ecfeff}.tp-day.k-drive{background:#eef2ff}.tp-day.k-home{background:#f0fdf4}
 .tp-dw{font-size:11px;font-weight:800;color:#64748b}.tp-dd{font-size:12px;font-weight:800}.tp-dk{font-size:22px;line-height:1.2}
 .tp-ev{font-size:10.5px;line-height:1.25;color:#334155;text-align:center;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-cardrow{display:flex;gap:6px;align-items:stretch}.tp-cardrow .tp-card{flex:1;min-width:0}
+.tp-copy{flex:0 0 58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin-bottom:8px;background:#fff;border:1.5px solid var(--border);border-radius:12px;font:inherit;font-size:18px;cursor:pointer;color:#2B7A78}.tp-copy span{font-size:10.5px;font-weight:800}
+.tp-ask.big{display:block;margin-top:10px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 12px;line-height:1.45;font-weight:600}
+.tp-ul{margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5}
+.tp-last{background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px}.tp-last summary{font-weight:800;cursor:pointer;color:#0f766e}
+.tp-lastrow{margin:5px 0;line-height:1.4}
+.tp-ln.undated .tp-in.date{flex:0 0 150px}
+.tp-top.in{align-items:flex-start;margin:0}.tp-h3.gap{margin-top:16px;padding-top:10px;border-top:1px solid #f1f5f9}
+.tp-kidrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.tp-kn{flex:0 0 70px;font-weight:800;font-size:13px}.tp-unit{font-size:12px;color:#64748b}
+.tp-kidrow .tp-in{width:auto}.tp-kidrow .tp-in.sm{flex:0 0 60px}
 .tp-soon{padding:28px 12px;text-align:center;font-size:16px;font-weight:800;color:#475569;background:#fff;border:1.5px dashed #cbd5e1;border-radius:12px}.tp-soon span{display:block;font-size:12.5px;font-weight:600;color:#94a3b8;margin-top:4px}
 `;
 window.renderTrips=function(el,ah,role){
@@ -466,9 +690,11 @@ window.renderTrips=function(el,ah,role){
   tpRoot=el;tpAh=ah||"";tpListen();draw();
 };
 Object.assign(window,{tpNew,tpEdit,tpF,tpWho,tpDoes,tpCancel,tpSave,tpDelAsk,tpDelNo,tpDelYes,tpOpen,tpBack,tpTabSet,tpDay,tpDayKind,tpTieAsk,tpTie,tpGoSeason,
-  tpDateF,tpDateAdd,tpDateTick,tpDateDel,tpPasteOpen,tpPasteClose,tpPasteF,tpPasteAdd,tpCardF,tpCardSave});
+  tpDateF,tpDateAdd,tpDateTick,tpDateDel,tpDateOnSet,tpPasteOpen,tpPasteClose,tpPasteF,tpPasteAdd,tpCardF,tpCardSave,tpCardPh,tpCardPrint,
+  tpCopyAsk,tpCopyF,tpCopyNo,tpCopyYes});
 window._tpTest={data:()=>tpData,setData:d=>{tpData=Object.assign({list:{},dates:{},card:{}},clone(d||{}));tpLoaded=true;},setSeasons:s=>{tpSeasons=s==null?null:clone(s);tpSnAsked=s!=null;},
-  reset:()=>{tpTid=null;tpTab="plan";tpForm=null;tpDel=null;tpDayPick=null;tpTieOpen=false;tpDateT="";tpDateOn="";tpPaste=null;tpPasteMsg="";tpCard=null;tpCardMsg="";Object.keys(tpPart).forEach(k=>delete tpPart[k]);},
+  reset:()=>{tpTid=null;tpTab="plan";tpForm=null;tpDel=null;tpDelStep=0;tpDelInfo=null;tpCopy=null;Object.keys(tpLast).forEach(k=>delete tpLast[k]);Object.keys(tpPackRows).forEach(k=>delete tpPackRows[k]);tpDayPick=null;tpTieOpen=false;tpDateT="";tpDateOn="";tpPaste=null;tpPasteMsg="";tpCard=null;tpCardMsg="";Object.keys(tpPart).forEach(k=>delete tpPart[k]);},
   setRoot:(el,ah,role)=>{tpRoot=el;tpAh=ah||"";if(role)tpRole=role;},draw,put,OK:TP_OK,PARTS:TP_PARTS,daysOf,countdown,ctxFor,peopleOf,bandOf,vacs,bigRuns,readDate,readLine,readPaste,datesOf,
+  GONE:TP_GONE,GONE_OK:TP_GONE_OK,COPY_OK:TP_COPY_OK,copyUp,putCopy,putGone,goneUp,cardKeys,cardPrintHtml,bookCtx,undatedOf,copy:()=>tpCopy,delStep:()=>tpDelStep,
   form:()=>tpForm,tid:()=>tpTid,tab:()=>tpTab,role:()=>tpRole,part:()=>Object.assign({},tpPart),eventsOn,recOf};
 })();

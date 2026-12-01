@@ -2358,6 +2358,7 @@ function _amIsoAdd(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDat
 // The calendar date of a day tab of the active week (prevWeek: the same weekday a week earlier). The week meta may date only
 // Mon–Fri, so the rest are counted from Monday — Sunday leads the week, the day before Monday. Unknown → null: callers stay quiet.
 function amIso(dn,prevWeek){
+  if(prevWeek){ const _b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(_b){ const ix=DAYS_ALL.indexOf(dn); return ix<0?null:_amIsoAdd(_b.mon,ix===6?-1:ix); } }   // 📅 BWBACK: the real dates of the list week _prevWkKey() names
   let iso=null; try{ iso=(typeof routineDateISO==="function")?routineDateISO(dn):null; }catch(e){}
   if(!iso){ let mon=null; try{ mon=(typeof routineDateISO==="function")?routineDateISO("monday"):null; }catch(e){} const ix=DAYS_ALL.indexOf(dn); if(!mon||ix<0) return null; iso=_amIsoAdd(mon,ix===6?-1:ix); }
   return prevWeek?_amIsoAdd(iso,-7):iso;
@@ -2781,7 +2782,75 @@ function cadLabel(cad){
 // the week had nowhere to look once Monday arrived. Cached per week key; the local copy
 // answers immediately and the DB read refreshes it.
 let prevSlState=null, _prevSlWk=null;
-function _prevWkKey(){ const m=/^week(\d+)$/.exec(activeWk()||""); const n=m?parseInt(m[1],10):0; return n>1?("week"+(n-1)):null; }
+// 📅 BWBACK_START — look-backs after a gap (DESIGN_break_week_2026-11-24 §2.4, §5 row 4; her "Yes, start step 4" 2026-11-30): "Late
+//   chores from the week before a break are seen on the first day back; Sunday catch-up finds the lessons it was told to bring."
+//   Since LISTWK every calendar week has a list week — the school week on the board, or the week's own gap token — so "last week"
+//   is the calendar week before this list week. It was "week"+(N−1): on the first Monday after a break the plan skips (worlds a2,
+//   c1) a week that never existed (week2: the late rule said nothing), and inside a gap week null. _bwbPrev() = {key, mon} of the
+//   list week before this one, or null — and then every caller asks exactly what it asked before (no gap, or the plan can't say).
+//   · in a gap week: the board's week when its Saturday (plan or own dates, as boardWeekIsThisWeek reads them) reaches the
+//     calendar week before, else that week's own gap token (Dec 28 → gap20261221).
+//   · in school week N (its plan dates and its own must agree): plan week N−1 in the calendar week before, and built (archived, or
+//     the plan has lessons for it) → null, the old answer. A gap when NO plan week that builds holds that week — as lwGap() said
+//     then (no plan week for the dates, or an all-off one). Plan week N−1 there without dates, or another week built there → null.
+//   Read-only; kept 3 s for the same day, week, plan, dates, calendar and archive.
+let _bwbMemo=null;
+function _bwbPrev(){
+  try{
+    if(typeof lwGap!=="function"||typeof gwWeekDateRange!=="function"||typeof weekData==="undefined") return null;
+    const now=Date.now(), m=_bwbMemo, cd=(typeof currData!=="undefined")?currData:null, ar=(typeof archive!=="undefined")?archive:null;
+    const key=_todayStr()+"|"+WK+"|"+(weekData.week||"")+"|"+((cd&&cd.lastEdit)||"")+"|"+(typeof fbArchiveLoaded!=="undefined"&&fbArchiveLoaded);
+    if(m&&m.key===key&&m.cd===cd&&m.dt===DAY_DT&&m.cal===calendarData&&m.ar===ar&&now>=m.at&&now-m.at<3000) return m.v;
+    const v=_bwbWork(cd,ar);
+    _bwbMemo={key:key,cd:cd,dt:DAY_DT,cal:calendarData,ar:ar,at:now,v:v};
+    return v;
+  }catch(e){ return null; }
+}
+function _bwbWork(cd,ar){
+  const tok=iso=>"gap"+iso.replace(/-/g,""), back=iso=>{ const d=gwParseDate(iso); d.setDate(d.getDate()-7); return _bwkIso(d); };
+  const g=lwGap();
+  if(g){
+    const pm=back(g.slice(3,7)+"-"+g.slice(7,9)+"-"+g.slice(9,11)), p=_bwkPlanSat(), o=_bwkOwnSat();
+    const read=[p,o].filter(x=>x&&x!=="unsure"); if(o==="unsure"||!read.length) return null;
+    if(read.some(x=>x>=pm)) return /^week\d+$/.test(schoolWk()||"")?{key:schoolWk(),mon:pm}:null;   // the board's week was the week before
+    return {key:tok(pm),mon:pm};
+  }
+  const mm=/^week(\d+)$/.exec(activeWk()||""), n=mm?parseInt(mm[1],10):0;
+  if(n<=1||!cd||!cd.weekDays||!cd.lessons) return null;
+  const r=gwWeekDateRange(n), o=_bwkOwnSat(); if(!r||!r.start||!o||o==="unsure") return null;
+  const sat=gwParseDate(r.start); sat.setDate(sat.getDate()+5); if(_bwkIso(sat)!==o) return null;   // the plan and the week's own dates disagree: can't tell
+  const pm=back(r.start), builds=w=>{ const dd=gwReadWeek(w,true); return !!(dd&&Object.keys(dd).length); };
+  const rp=gwWeekDateRange(n-1);
+  if(rp&&rp.start===pm&&((ar&&ar["week"+(n-1)])||builds(n-1))) return null;   // week N−1 was the week before: as before
+  if(!rp&&Object.keys(cd.weekDays).some(k=>((cd.weekDays[k]||{})["Wk "+(n-1)]||[]).length)) return null;   // week N−1 is in the plan without dates
+  for(let i=0;i<6;i++){ const w=weekNumForDate(_amIsoAdd(pm,i)); if(w&&builds(w)) return null; }   // a plan week that builds held it
+  if(!_bwbArchSays(ar,n,pm)) return null;   // …and the past weeks must say so too
+  return {key:tok(pm),mon:pm};
+}
+// The past weeks' word (hub review 11/30): week N−1 can have run last week while the plan dates it elsewhere — a label renumbered by
+// Align after it was built, lessons re-dated, a week made by hand in a week the plan skips. Read as a gap, last week's ticks would go
+// unread. So a gap also needs: week N−1, if archived, has OWN dates (archive.dates — year-less, the full archive and the smaller copy
+// alike — read as _bwkOwnSat reads meta.dates) that can be read and put it in another week; week N−1 not archived → the FULL archive
+// is here (the smaller copy may be behind — it asks for the full one after a skipped number); and no archived week of the last eight
+// has its own dates in that week. Before the past weeks arrive: no (null, the old answer).
+function _bwbOwnSat(dd){
+  const OFF={monday:0,tuesday:1,wednesday:2,thursday:3,friday:4,saturday:5,sunday:-1}; dd=(dd&&typeof dd==="object")?dd:{};
+  for(const dn of Object.keys(OFF)){ if(!dd[dn]) continue; const t=gwCheckTsMs(dd[dn]); if(isNaN(t)) return null;
+    const d=new Date(t); d.setHours(12,0,0,0); if(new Date().getTime()-d.getTime()>300*864e5) return "unsure";
+    d.setDate(d.getDate()+5-OFF[dn]); return _bwkIso(d); }
+  return null;
+}
+function _bwbArchSays(ar,n,pm){
+  if(!ar||typeof ar!=="object") return false;
+  const ps=_amIsoAdd(pm,5), e=ar["week"+(n-1)];
+  if(e){ const s=_bwbOwnSat(e.dates); if(!s||s==="unsure"||s===ps) return false; }
+  else if(!(typeof fbArchiveLoaded!=="undefined"&&fbArchiveLoaded)) return false;
+  for(let x=Math.max(1,n-8);x<n;x++){ const a=ar["week"+x]; if(a&&_bwbOwnSat(a.dates)===ps) return false; }
+  return true;
+}
+// 📅 BWBACK_END
+function _prevWkKey(){ const _b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(_b) return _b.key;   // 📅 BWBACK: the calendar week before this list week
+  const m=/^week(\d+)$/.exec(activeWk()||""); const n=m?parseInt(m[1],10):0; return n>1?("week"+(n-1)):null; }
 function _loadPrevSl(){
   const pw=_prevWkKey(); if(!pw||_prevSlWk===pw) return;
   // Only LATCH once a real Firebase read has been issued. boot() runs before initFb(), so the
@@ -3679,7 +3748,7 @@ let digestKidOpen={};   // 📋 Report per-kid card expand state
 let histLogView="time"; // "time" | "subject" — how the History Log groups completed work
 let histTrendKid=null; // Trends: focused kid (null = all)
 let attEditUnlocked=false;
-let APP_PIN=HA_LS.getItem("ha_app_pin")||"0329";
+const APP_PIN_BUILTIN="1234"; let APP_PIN=HA_LS.getItem("ha_app_pin")||APP_PIN_BUILTIN;   // NFCODE: the built-in Mom PIN, kept by name
 // 🔑 A SECOND, narrower code. APP_PIN is all-or-nothing — it opens ~150 momHere() gates
 // including schedule regeneration, curriculum and rules, which is far too much to hand
 // over just so Dad can hand out stars. DAD_PIN unlocks EXACTLY ONE thing: the give/dock
@@ -3688,7 +3757,7 @@ let APP_PIN=HA_LS.getItem("ha_app_pin")||"0329";
 // tablet left open doesn't stay unlocked.
 // Default 0726 (her pick, 2026-08-15) so it works out of the box; settings/dadPin
 // overrides it and she can change or blank it in 🔒 PIN Settings at any time.
-let DAD_PIN=HA_LS.getItem("ha_dad_pin")||"0726";
+const DAD_PIN_BUILTIN="0726"; let DAD_PIN=HA_LS.getItem("ha_dad_pin")||DAD_PIN_BUILTIN;   // NFCODE: the built-in Dad code, kept by name
 // 🔑 ADMIN CODE (her ask 2026-10-03): Adrienne's one code that opens EVERY PIN door in EVERY family's app —
 // Mom PIN, Dad code, Kitchen, Mastery, Notebook, Units, blockouts, points, attendance, library, School Room.
 // Its own path, settings/adminPin, kept apart from the family's settings/pin so a family changing their Mom
@@ -3697,8 +3766,70 @@ let DAD_PIN=HA_LS.getItem("ha_dad_pin")||"0726";
 let ADMIN_PIN=HA_LS.getItem("ha_admin_pin")||"";
 function _pinStr(v){ return String(v==null?"":v).trim(); }
 function _adminPinOk(v){ v=_pinStr(v); return !!ADMIN_PIN&&v===_pinStr(ADMIN_PIN); }
-function pinOk(v){ v=_pinStr(v); return !!v&&(v===_pinStr(APP_PIN)||_adminPinOk(v)); }
-function dadPinOk(v){ v=_pinStr(v); return !!v&&((!!DAD_PIN&&v===_pinStr(DAD_PIN))||_adminPinOk(v)); }
+function pinOk(v){ v=_pinStr(v); const r=!!v&&(v===_pinStr(APP_PIN)||_adminPinOk(v)); if(r&&typeof _nfMark==="function") _nfMark("mom",v); return r; }   // NFCODE: notes "the built-in let someone in" (this tap only)
+function dadPinOk(v){ v=_pinStr(v); const r=!!v&&((!!DAD_PIN&&v===_pinStr(DAD_PIN))||_adminPinOk(v)); if(r&&typeof _nfMark==="function") _nfMark("dad",v); return r; }   // NFCODE
+// NFCODE_START — a new family picks its own Mom PIN and Dad code (her answer 2026-11-30: "A, built-in until set"; her 2026-11-24
+// "Yes, pick her own" — slice 5 of DESIGN_new_family_walkthrough_2026-11-24.md). The built-in Mom PIN and Dad code are the same
+// in every family's app, and the page source is public. For a family that is not Howe and has never saved its own code:
+//   • the built-in keeps opening every door it opens today (nobody is locked out of anything);
+//   • the moment the built-in ITSELF turns Mom mode on (haMomOn after pinOk: the Schedule's Mom box, Admin, the Mom switch,
+//     Mastery, blockouts — not the kitchen door) or unlocks 🔒 Star controls on Dad's link (dadPinTry), a card asks for her /
+//     his own: 4 digits, typed twice, never the built-in. Save = the one write PIN Settings already makes (settings/pin,
+//     settings/dadPin). From then on the built-in opens nothing in that family (every door asks pinOk / dadPinOk).
+//   • "Not now" writes nothing; the card comes back the next time the built-in opens Mom mode / his controls (her pick 11/30).
+//   • asked only after the database has answered that nothing is saved (never on a brand-new device before that); never on a
+//     check-only door (drill log, game judge, store, points, attendance, School Room …); an admin-code entry never asks.
+//   • Settings ▸ PIN Settings, the Dad box hint and Mom HQ's "Star code" stop printing the built-in digits.
+// A Dad code saved empty on purpose ("" = turned off) is saved — never "never chosen". Howe: every function here returns at once.
+// No code value is logged, toasted or written anywhere but the two paths above. ?dryrun=1: nothing is saved.
+let _nfPinDb=null, _nfDadDb=null;   // what the database said: null = no answer yet · true = a code of its own is saved · false = never set
+let _nfHit="";                      // "mom" | "dad": the built-in code itself let someone in during this tap (cleared right after it)
+function _nfOn(){ return typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE; }
+function nfStarter(kind){ if(!_nfOn()) return false; return kind==="dad"?(!!DAD_PIN&&_pinStr(DAD_PIN)===_pinStr(DAD_PIN_BUILTIN)):_pinStr(APP_PIN)===_pinStr(APP_PIN_BUILTIN); }   // still on the built-in
+function _nfMark(kind,v){
+  if(!nfStarter(kind)||_adminPinOk(v)||_pinStr(v)!==_pinStr(kind==="dad"?DAD_PIN_BUILTIN:APP_PIN_BUILTIN)) return;
+  _nfHit=kind; Promise.resolve().then(function(){ _nfHit=""; });   // this tap only: a door that turns nothing on (a check) leaves no trace
+}
+function nfAfterOpen(kind){
+  if(_nfHit!==kind) return; _nfHit="";
+  if(!nfStarter(kind)||(kind==="dad"?_nfDadDb:_nfPinDb)!==false) return;
+  if(kind==="dad"&&!(typeof _kioskD==="function"&&_kioskD())) return;   // Dad is asked on his own link only
+  if(typeof window!=="undefined"&&window._kitPinThen) return;   // the kitchen door (its code pop-up is the one open) turns Mom mode on but is not where she is asked
+  nfAskShow(kind);
+}
+function nfAskShow(kind){
+  const dad=kind==="dad", hw=!dad&&typeof hhWords==="function"&&hhWords();   // NFCODE: a home with no kids reads 🔒 Locked / 🔓 Unlocked (#572) — its card says "code" and "unlocked", not "Mom PIN" / "Mom mode" (her "Yes, add both" 2026-11-30) · 🏡 HHWORDS
+  let w=document.getElementById("nf-ask-wrap"); if(!w){ w=document.createElement("div"); w.id="nf-ask-wrap"; document.body.appendChild(w); }
+  const box='width:120px;text-align:center;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:18px;font-weight:700;letter-spacing:8px;font-family:monospace;margin:4px auto;display:block';
+  w.innerHTML='<div style="position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px">'
+    +'<div style="background:#fff;border-radius:16px;padding:22px 20px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)">'
+    +'<div style="font-size:34px">🔐</div><div style="font-weight:800;font-size:15px;margin:4px 0 6px">'+(dad?'Choose your own Dad code':hw?'Choose your own code':'Choose your own Mom PIN')+'</div>'
+    +'<div style="font-size:12px;color:#64748b;margin-bottom:12px;line-height:1.45">'+(dad
+      ?'Star controls opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know. Mom can change it any time in PIN Settings.'
+      :hw?'This app unlocked with the starter code, and every family\'s app has that same code. Pick 4 digits only you know — they unlock this app and every lock from now on, on all your devices. Until you do, the starter code keeps working.'
+      :'Mom mode opened with the starter code, and every family\'s app has that same code. Pick 4 digits only you know — they open Mom mode and every lock from now on, on all your devices. Until you do, the starter code keeps working.')+'</div>'
+    +'<input id="nf-ask-a" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" autocomplete="off" style="'+box+'">'
+    +'<input id="nf-ask-b" type="password" inputmode="numeric" maxlength="4" placeholder="again" autocomplete="off" style="'+box+'">'
+    +'<div id="nf-ask-err" style="font-size:11px;color:#b5394a;margin-top:6px;min-height:14px"></div>'
+    +'<button onclick="nfAskSave(\''+(dad?'dad':'mom')+'\')" style="margin-top:6px;padding:9px 18px;border-radius:10px;border:none;background:#111827;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Save</button>'
+    +'<div><button onclick="nfAskClose()" style="margin-top:8px;border:none;background:none;color:#64748b;font-size:12px;cursor:pointer">Not now</button></div></div></div>';
+  setTimeout(function(){ const i=document.getElementById("nf-ask-a"); if(i&&i.focus) i.focus(); },50);
+}
+function nfAskClose(){ const w=document.getElementById("nf-ask-wrap"); if(w) w.innerHTML=""; }   // "Not now": nothing is written
+function nfAskSave(kind){
+  if(!nfStarter(kind)){ nfAskClose(); return; }
+  const dad=kind==="dad", a=_pinStr((document.getElementById("nf-ask-a")||{}).value), b=_pinStr((document.getElementById("nf-ask-b")||{}).value);
+  const say=function(t){ const e=document.getElementById("nf-ask-err"); if(e) e.textContent=t; };
+  if(!/^\d{4}$/.test(a)){ say("It must be exactly 4 digits."); return; }
+  if(a!==b){ say("The two don't match — type it again."); return; }
+  if(a===_pinStr(dad?DAD_PIN_BUILTIN:APP_PIN_BUILTIN)){ say("That's the starter code every family has — pick different digits."); return; }
+  if(typeof _dryRun==="function"&&_dryRun()){ nfAskClose(); if(typeof gwShowToast==="function") gwShowToast("Practice mode (dry run) — nothing was saved."); return; }
+  if(dad){ DAD_PIN=a; try{ HA_LS.setItem("ha_dad_pin",a); }catch(e){} if(typeof db!=="undefined"&&db) db.ref("settings/dadPin").set(a); _nfDadDb=true; }   // the write saveDadPin makes
+  else { APP_PIN=a; try{ HA_LS.setItem("ha_app_pin",a); }catch(e){} if(typeof db!=="undefined"&&db) db.ref("settings/pin").set(a); _nfPinDb=true; }   // the write saveNewPin makes
+  nfAskClose(); if(typeof gwShowToast==="function") gwShowToast(dad?"✅ Your Dad code is saved.":(typeof hhWords==="function"&&hhWords())?"✅ Your code is saved.":"✅ Your Mom PIN is saved.");   // NFCODE · 🏡 HHWORDS: a household's toast says "code"
+  if(typeof renderAll==="function") renderAll();
+}
+// NFCODE_END
 let dadUnlocked=false;
 function dadAwardOk(){ return dadUnlocked===true; }
 // ── BRAIN BREAK state — per-kid reset (feelings check → menu → timer). Synced at
@@ -3767,7 +3898,7 @@ var _momSusp=null;
 function _momSuspend(){ if(_momSusp) return; _momSusp={m:momModeActive,p:momPinUnlocked,a:adminPinUnlocked,x:mastAdminPinOk}; momModeActive=false; momPinUnlocked=false; adminPinUnlocked=false; mastAdminPinOk=false; }
 function _momResume(){ if(!_momSusp) return; const o=_momSusp; _momSusp=null; momModeActive=o.m; momPinUnlocked=o.p; adminPinUnlocked=o.a; mastAdminPinOk=o.x; }
 function momHereReal(){ return _momSusp?!!(_momSusp.m||_momSusp.a):(momModeActive||adminPinUnlocked); }   // background jobs: the device's real Mom state
-function haMomOn(){ _momSusp=null; momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; try{ HA_LS.setItem('ha_mom_on','1'); }catch(e){} }
+function haMomOn(){ _momSusp=null; momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; try{ HA_LS.setItem('ha_mom_on','1'); }catch(e){} if(typeof nfAfterOpen==="function") nfAfterOpen("mom"); }   // NFCODE: the built-in just opened Mom mode → her own PIN card
 function haMomOff(){ _momSusp=null; momModeActive=false; momPinUnlocked=false; adminPinUnlocked=false; mastAdminPinOk=false; try{ HA_LS.setItem('ha_mom_on','0'); }catch(e){} }
 try{ if(HA_LS.getItem('ha_mom_on')==="1"){ momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; } }catch(e){}
 // MOMSWITCH_START — the one Mom switch, beside Live in the header (her ask 2026-11-02: "a little switch at the top beside live —
@@ -5267,6 +5398,7 @@ function initFb() {
     });
     db.ref("settings/pages").on("value",s=>{ pagesApply(s.val(),true); });   // 🧩 per-family top-tab switches
     db.ref("settings/pin").on("value",s=>{
+      try{ _nfPinDb=!!s.val()&&_pinStr(s.val())!==_pinStr(APP_PIN_BUILTIN); }catch(e){}   // NFCODE: the answer — a PIN of its own saved, or never set; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
       if(s.val()){ APP_PIN=s.val(); HA_LS.setItem("ha_app_pin",s.val()); }
     });
     db.ref("settings/adminPin").on("value",s=>{   // 🔑 admin code — null clears it (so it can be turned off)
@@ -5275,6 +5407,7 @@ function initFb() {
     });
     db.ref("settings/dadPin").on("value",s=>{
       const v=s.val();
+      try{ _nfDadDb=!(v===null||v===undefined)&&_pinStr(v)!==_pinStr(DAD_PIN_BUILTIN); }catch(e){}   // NFCODE: "" (turned off on purpose) counts as saved; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
       if(v===null||v===undefined) return;   // never set → keep the code default
       DAD_PIN=v;                             // "" here means she turned it OFF on purpose
       try{HA_LS.setItem("ha_dad_pin",DAD_PIN);}catch(e){}
@@ -7575,10 +7708,10 @@ function renderSettings(el,ah){
   pinHtml+='<div class="rules-card-title"><span>&#128272;</span> PIN Settings</div>';
   pinHtml+='<div class="rules-card-arrow">&#9654;</div></div>';
   pinHtml+='<div class="rules-card-body">';
-  pinHtml+='<div class="rules-row"><div class="rules-label">Current PIN</div><div style="font-size:18px;font-weight:700;letter-spacing:6px;font-family:monospace">'+APP_PIN+'</div></div>';
+  pinHtml+='<div class="rules-row"><div class="rules-label">Current PIN</div><div style="font-size:18px;font-weight:700;letter-spacing:6px;font-family:monospace">'+((typeof nfStarter==="function"&&nfStarter("mom"))?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">the starter code — choose your own below</span>':APP_PIN)+'</div></div>';   // NFCODE: never the built-in digits
   pinHtml+='<div class="rules-row"><div class="rules-label">New PIN</div><input id="new-pin-input" type="text" inputmode="numeric" maxlength="4" placeholder="4 digits" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';
   // 🔑 Dad code — unlocks ONLY the star give/dock on Dad's Day. Blank = off.
-  pinHtml+='<div class="rules-row"><div class="rules-label">Dad code <span style="font-weight:600;color:var(--muted);font-size:11px">— lets Dad give stars, nothing else</span></div><input id="dad-pin-set" type="text" inputmode="numeric" maxlength="4" placeholder="'+(DAD_PIN?DAD_PIN:"off")+'" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';
+  pinHtml+='<div class="rules-row"><div class="rules-label">Dad code <span style="font-weight:600;color:var(--muted);font-size:11px">— lets Dad give stars, nothing else</span></div><input id="dad-pin-set" type="text" inputmode="numeric" maxlength="4" placeholder="'+((typeof nfStarter==="function"&&nfStarter("dad"))?"none":(DAD_PIN?DAD_PIN:"off"))+'" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';   // NFCODE: the hint never shows the built-in Dad code
   pinHtml+='<div class="rules-row"><div class="rules-label"></div><button onclick="saveDadPin()" style="padding:7px 14px;border-radius:9px;border:none;background:#2C5F8A;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Save Dad code</button><span id="dad-pin-save-msg" style="font-size:11px;margin-left:8px"></span></div>';
   pinHtml+='<div style="padding:8px 0"><button onclick="saveNewPin()" style="padding:6px 16px;border-radius:8px;border:none;background:#111827;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Save PIN</button>'+
     '<span id="pin-save-msg" style="font-size:12px;margin-left:10px"></span></div>';
@@ -7875,6 +8008,7 @@ function dadPinTry(){
   if(dadPinOk(i.value)){
     dadUnlocked=true;
     const el=document.getElementById("content"); if(el) renderMomsPlan(el);
+    if(typeof nfAfterOpen==="function") nfAfterOpen("dad");   // NFCODE: the built-in just opened his controls → his own code card
     return;
   }
   i.value=""; if(e){ e.textContent="Not right — try again."; setTimeout(function(){ if(e) e.textContent=""; },1600); }
@@ -7885,6 +8019,7 @@ function saveDadPin(){
   if(!inp||!msg) return;
   const val=inp.value.trim();
   if(val&&!/^\d{4}$/.test(val)){ msg.style.color="#b5394a"; msg.textContent="Must be 4 digits (or blank to turn off)."; return; }
+  if(typeof _nfOn==="function"&&_nfOn()&&val===_pinStr(DAD_PIN_BUILTIN)){ msg.style.color="#b5394a"; msg.textContent="That's the starter code every family has — pick different digits."; return; }   // NFCODE
   DAD_PIN=val;
   try{HA_LS.setItem("ha_dad_pin",val);}catch(e){}
   if(db) db.ref("settings/dadPin").set(val||"");   // "" = off, not "unset"
@@ -7897,6 +8032,7 @@ function saveNewPin(){
   if(!inp||!msg) return;
   const val=inp.value.trim();
   if(!/^\d{4}$/.test(val)){ msg.style.color="#b5394a"; msg.textContent="PIN must be exactly 4 digits."; return; }
+  if(typeof _nfOn==="function"&&_nfOn()&&val===_pinStr(APP_PIN_BUILTIN)){ msg.style.color="#b5394a"; msg.textContent="That's the starter code every family has — pick different digits."; return; }   // NFCODE
   APP_PIN=val;
   HA_LS.setItem("ha_app_pin",val);
   if(db) db.ref("settings/pin").set(val);
@@ -8014,7 +8150,7 @@ function hqLinksCard(){
     const url=base+(s[2]?("?"+s[2]):"");
     const bid="hqlink-"+i;
     // 🔑 Dad's row shows THIS family's own Dad code — it said Howe's "0726" on Burris + Dewalt (her catch 2026-10-03)
-    const _desc=s[2]==="kiosk=dad"?s[3]+" Star code: "+(DAD_PIN?esc(DAD_PIN):"off — set it in PIN Settings"):s[3];
+    const _desc=s[2]==="kiosk=dad"?s[3]+" Star code: "+((typeof nfStarter==="function"&&nfStarter("dad"))?"not chosen yet — set it in PIN Settings":(DAD_PIN?esc(DAD_PIN):"off — set it in PIN Settings")):s[3];   // NFCODE: never the built-in digits
     h+='<div style="border-top:1px solid var(--border);padding:10px 14px">'
       +'<div style="display:flex;align-items:center;gap:8px">'
       +'<span style="font-size:17px;width:24px;text-align:center;flex:none">'+s[0]+'</span>'
@@ -42210,7 +42346,10 @@ function sucDeferredOf(log){
   return any?out:null;
 }
 function _sucPrevArchive(){
-  try{ const wn=(typeof currWeekNum==="function")?currWeekNum():0; if(!wn||typeof archive==="undefined"||!archive) return null; return archive["week"+(wn-1)]||null; }catch(e){ return null; }
+  try{ const wn=(typeof currWeekNum==="function")?currWeekNum():0; if(!wn||typeof archive==="undefined"||!archive) return null; const a=archive["week"+(wn-1)]; if(a) return a;
+    const b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(!b||!/^gap/.test(b.key)||lwGap()) return null;   // 📅 BWBACK: the week before was a gap —
+    let best=null, bn=0; Object.keys(archive).forEach(function(k){ const m=/^week(\d+)$/.exec(k), x=m?+m[1]:0; if(x&&x<wn&&x>bn&&archive[k]&&archive[k].tasks){ bn=x; best=archive[k]; } });
+    return best; }catch(e){ return null; }   // …the last archived school week, the one before it
 }
 // SUCPB_END
 let _sucMemo={key:null,tasks:null,set:null};
