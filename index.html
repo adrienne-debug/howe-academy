@@ -54482,7 +54482,8 @@ try{ if(/[?&]workbook=/.test(location.search)) window.addEventListener("load",()
 //                view (page turns keep it, ✕ drops it with the view), and "↩ Back" saves again and reopens that exact page.
 // Chip text is escaped; the strip and its wrapper exist only while there is a chip to show.
 const WBL_CSS="#wbl-row{flex:1;display:flex;min-height:0}#wb-link{flex:none;display:flex;flex-direction:column;gap:8px;width:170px;padding:8px;overflow-y:auto;background:#f1f5f9;border-left:1px solid #e2e8f0;font-family:'DM Sans',sans-serif}#wb-link button{flex:none;min-height:48px;padding:8px 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;text-align:left;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;font-family:inherit}#wb-link .wbl-bk{min-height:56px;background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-size:14px}@media(max-width:699px){#wbl-row{flex-direction:column}#wb-link{order:-1;flex-direction:row;width:auto;overflow:auto hidden;border-left:0;border-bottom:1px solid #e2e8f0}#wb-link button{max-width:72vw}}";
-function wblSecKey(s){ const m=String(s||"").trim().match(/^(lesson\s*\d+|review\s*[a-z])\b/i); return m?m[1].toLowerCase().replace(/[^a-z0-9]+/g,"_"):null; }
+// BOOKSET step 2 (her yes 2026-11-30): also Chapter/Unit/Day/Week/Part/Section/Story/Reader N; Review = a letter or a number, never a word
+function wblSecKey(s){ const m=String(s||"").trim().match(/^((?:lesson|chapter|unit|day|week|part|section|story|reader)\s*\d+|review\s*(?:[a-z]|\d+))\b/i); return m?m[1].toLowerCase().replace(/[^a-z0-9]+/g,"_"):null; }
 function wblSecPage(book,s,clamp){ const k=wblSecKey(s), sec=book.toc.sec; return (k&&sec&&sec[k]!=null)?clamp(sec[k]):null; }
 // The file pages a section covers: its first page up to the page before the next section starts (the book's end if last).
 function wblSpan(b,lbl){
