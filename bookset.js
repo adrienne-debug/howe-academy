@@ -408,25 +408,34 @@ function bksChipYes(){
 // The app keeps page pictures, not the PDF, so Mom picks the book's PDF again on her device. NOTHING is uploaded or stored: the
 // words (pdf.js getTextContent, through nbLoadPdfJs) live in _bksS.find and go when the sheet closes. A PDF whose page count
 // is not the record's is refused; a PDF where most pages have no words is "pictures, not words". General rules only:
-//   · Lesson start: a heading wblSecKey reads in a page's first 250 characters, on one line, first hit per key. Skipped: front matter (before
-//     printed page 1) and a page naming 3+ sections (a contents list). Same page as saved = not listed; a different saved page =
-//     a change (before → after), UNTICKED.
-//   · Chip: "page(s) N" with the nearest word (200 characters before, 60 after) from a loaded book's name — words only one name
-//     has — → that book's file page N + its toc.offset. The item number in front of it ("5.1", "C.2", the line's own words before a
-//     dash are the chip's words) found on that page of the other book's PDF, when Mom picked it too, is the second sign: both =
-//     sure, ticked. One sign = "not sure", UNTICKED (a mention naming no book counts when its number is on that page of exactly
-//     one other picked book). Chips already on the page are not suggested; the page's existing entries count toward 4 and what
-//     does not fit is listed as "did not fit", never saved.
+//   · Lesson start: a heading wblSecKey reads in a page's first 250 characters, on one line, first hit per key (a heading at the start
+//     of its line wins over one inside a sentence). Skipped: front matter (before printed page 1) and a page naming 3+ sections (a
+//     contents list). TICKED only with a second sign (hub review 2026-12-01): a Curriculum card linked to this book lists that
+//     lesson (bksLessons, from "subject"), the heading starts its line, no other lesson was found on the same page, and its page
+//     is in the card's list order. Anything else is "not sure", UNTICKED, with the reason. Same page as saved = not listed; a
+//     different saved page = a change (before → after), UNTICKED.
+//   · Chip: "page(s) N" in a line. Its item label — "5.1", "C.2", always a letter or number, a dot, a number (a bare number never
+//     counts) — is DISTINCTIVE when it is on at most 3 pages of the other book. SURE (ticked) when that label is on exactly page
+//     N + toc.offset of exactly one other book whose PDF Mom picked, and no word near the line names a different book (hub review
+//     2026-12-01: the two-sided match is the second sign). Otherwise "not sure", UNTICKED: the nearest word (200 characters
+//     before, 60 after) from a loaded book's name alone, or a label on that page of two books. The line's words before a dash are
+//     the chip's words. Chips already on the page are not suggested; the page's existing entries count toward 4 and what does not
+//     fit is listed as "did not fit", never saved. Each group has tick all / untick all.
 // Save these = ONE multi-path update on workbooks/<id> (all or nothing): toc/sec/<key> and links/<page> only, each page's array
 // rebuilt as step 3 does (every chip already there first, as it was). Undo = the exact before-values in memory, this visit only,
 // ONE update back — refused if any of those paths changed since.
 function bksFindText(items){ let t=""; (items||[]).forEach(it=>{ const x=String((it&&it.str)||""); if(/^[.,;:!?)]/.test(x)) t=t.replace(/ $/,"");   // pdf.js pieces: "F" + ".1" is F.1
     t+=x+((it&&it.hasEOL)?"\n":" "); }); return t.replace(/[ \t ]+/g," ").replace(/ *\n */g,"\n").trim(); }
+// [{k, mid}]: mid = words before it on its line (a heading inside a sentence); a page number in front does not count.
 function bksFindHeads(tx){
   const h=String(tx||"").replace(/[^\S\n]+/g," ").trim().slice(0,250), ks=[], re=/(^|[^A-Za-z0-9])[A-Za-z]/g; let m;   // a heading never runs over a line end
-  while((m=re.exec(h))){ const i=m.index+m[1].length, e=h.indexOf("\n",i), k=bksSecKey(h.slice(i,e<0?h.length:e)); if(k&&BKS_KEY.test(k)&&ks.indexOf(k)<0) ks.push(k); }
+  while((m=re.exec(h))){ const i=m.index+m[1].length, e=h.indexOf("\n",i), k=bksSecKey(h.slice(i,e<0?h.length:e));
+    if(!k||!BKS_KEY.test(k)) continue; const mid=/[A-Za-z]/.test(h.slice(h.lastIndexOf("\n",i-1)+1,i)), o=ks.find(x=>x.k===k);
+    if(!o) ks.push({k:k,mid:mid}); else if(o.mid&&!mid) o.mid=false; }
   return ks;
 }
+// Distinctive: the label is on at most 3 pages of that book (a label printed on every page proves nothing).
+function bksFindFew(T,id,code){ const c=bksFindFew.c||(bksFindFew.c={}), k=id+"|"+code; if(c[k]==null||c[k].T!==T[id]) c[k]={T:T[id],n:(T[id]||[]).filter(x=>bksFindHas(x,code)).length}; return c[k].n<=3; }
 function bksFindHas(tx,code){ return !!tx&&new RegExp("(^|[^\\w.])"+code.replace(/\./g,"\\.")+"(?!\\d)").test(tx); }
 // Words that name exactly one loaded book ("workbook", "readers" → "reader"), so a mention can be tied to it.
 function bksFindNames(){
@@ -436,9 +445,18 @@ function bksFindNames(){
   const out={}; Object.keys(by).forEach(w=>{ if(by[w].length===1) out[w]=by[w][0]; }); return {map:out,st:st};
 }
 function bksFindRun(b,T){
-  const id=b.id, P=T[id]||[], off=bksOff(b), rows=[], seen={};
-  P.forEach((tx,i)=>{ const fp=i+1, pr=fp-off; if(pr<1) return; const ks=bksFindHeads(tx); if(ks.length>=3) return;
-    ks.forEach(k=>{ if(seen[k]) return; seen[k]=1; const was=bksSecPg(b,k); if(was===pr) return; rows.push({k:"sec",key:k,fp:fp,pr:pr,was:was,tick:!was,fit:true}); }); });
+  const id=b.id, P=T[id]||[], off=bksOff(b), rows=[], hits={}, order=[], subj=bksLessons(b).filter(r=>r.from==="subject").map(r=>r.k);
+  P.forEach((tx,i)=>{ const fp=i+1, pr=fp-off; if(pr<1) return; const hs=bksFindHeads(tx); if(hs.length>=3) return;
+    hs.forEach(x=>{ const c=hits[x.k]; if(!c){ hits[x.k]={fp:fp,pr:pr,mid:x.mid}; order.push(x.k); } else if(c.mid&&!x.mid) hits[x.k]={fp:fp,pr:pr,mid:false}; }); });
+  order.forEach(k=>{
+    const h=hits[k], was=bksSecPg(b,k); if(was===h.pr) return;
+    const li=subj.indexOf(k), why=[], same=order.filter(x=>x!==k&&hits[x].fp===h.fp);
+    if(h.mid) why.push("found inside a sentence");
+    if(li<0) why.push("no Curriculum card for this book lists it");
+    if(same.length) why.push(bksKeyLbl(same[0])+" was found on the same page");
+    if(li>=0){ const bad=order.find(x=>{ const j=subj.indexOf(x); return x!==k&&j>=0&&((j<li&&hits[x].pr>h.pr)||(j>li&&hits[x].pr<h.pr)); }); if(bad) why.push("out of order with "+bksKeyLbl(bad)); }
+    rows.push({k:"sec",key:k,fp:h.fp,pr:h.pr,was:was,mid:h.mid,sure:!was&&!why.length,why:why.join("; "),tick:!was&&!why.length,fit:true}); });
+  rows.sort((x,y)=>x.fp-y.fp);
   const N=bksFindNames(), others=bksChipBooks(b), got={}, chips=[];
   P.forEach((tx,i)=>{
     const src=i+1, words=[], wr=/[A-Za-z][A-Za-z']*/g, have=bksChipRaw(b,src); let m;
@@ -451,19 +469,24 @@ function bksFindRun(b,T){
       let best=null, bd=1e9;
       words.forEach(w=>{ const d=w.e<=j?j-w.e:w.s>=end?w.s-end:-1; if(d>=0&&d<(w.e<=j?200:60)+1&&d<bd){ bd=d; best=w.id; } });
       if(best===id) continue;   // this book's own page
-      let tb=null, nm=false;
-      if(best&&others.some(x=>x.id===best)){ tb=best; nm=true; }
-      else if(!best&&code){ const hit=others.filter(x=>T[x.id]&&bksFindHas(T[x.id][n+bksOff(x)-1],code)); if(hit.length===1) tb=hit[0].id; }
+      const named=(best&&others.some(x=>x.id===best))?best:null;
+      // the two-sided match: the label on exactly page n of each other picked book, and on few pages of it (distinctive)
+      const on=code?others.filter(x=>T[x.id]&&bksFindHas(T[x.id][n+bksOff(x)-1],code)):[], two=on.filter(x=>bksFindFew(T,x.id,code));
+      let tb=null, why="";
+      if(two.length===1&&on.length===1){ tb=two[0].id; if(named&&named!==tb) why="a word near it names another book"; }
+      else if(on.length>1){ tb=on.some(x=>x.id===named)?named:null; why="its number is on that page of two books"; }
+      else if(on.length===1){ tb=on[0].id; why="its number is on many pages of that book"; if(named&&named!==tb) tb=null; }
+      else if(named){ tb=named; why=T[named]?"only the book’s name":"only the book’s name (pick its PDF to check)"; }
       if(!tb) continue;
       const tbk=(wbBooks||{})[tb], fp=n+bksOff(tbk); if(!(fp>=1&&fp<=(parseInt(tbk.pages,10)||1))) continue;
       if((have||[]).some(x=>x&&x.b===tb&&parseInt(x.p,10)===fp)) continue;   // already on the page
-      const cd=!!code&&!!T[tb]&&bksFindHas(T[tb][fp-1],code), key=src+"|"+tb+"|"+fp;
-      if(got[key]){ const r=got[key]; r.nm=r.nm||nm; r.cd=r.cd||cd; if(!r.title&&title){ r.title=title; r.code=code; } continue; }
-      chips.push(got[key]={k:"chip",src:src,b:tb,p:fp,n:n,title:title,code:code,nm:nm,cd:cd});
+      const key=src+"|"+tb+"|"+fp, sure=!why;
+      if(got[key]){ const r=got[key]; if(sure&&!r.sure){ r.sure=true; r.why=""; } if(!r.title&&title){ r.title=title; r.code=code; } continue; }
+      chips.push(got[key]={k:"chip",src:src,b:tb,p:fp,n:n,title:title,code:code,sure:sure,why:why});
     }
   });
   const cap={};
-  chips.forEach(r=>{ r.sure=r.nm&&r.cd; r.t=r.title?bksName(r.title):(bksChipLbl((wbBooks||{})[r.b],r.p)||bksName(((wbBooks||{})[r.b].name||"Book")+" p. "+r.n)); if(!r.t) r.t="p. "+r.n; });
+  chips.forEach(r=>{ r.t=r.title?bksName(r.title):(bksChipLbl((wbBooks||{})[r.b],r.p)||bksName(((wbBooks||{})[r.b].name||"Book")+" p. "+r.n)); if(!r.t) r.t="p. "+r.n; });
   chips.filter(r=>r.sure).concat(chips.filter(r=>!r.sure)).forEach(r=>{ const a=bksChipRaw(b,r.src);
     if(cap[r.src]==null) cap[r.src]=a===null?0:Math.max(0,BKS_CHIPS-a.length);
     r.fit=cap[r.src]>0; if(r.fit) cap[r.src]--; r.tick=r.sure&&r.fit; });
@@ -500,6 +523,10 @@ async function bksFindFile(f,forId){
   }catch(e){ if(_bksS===s) quit("Couldn’t read that PDF — "+((e&&e.message)||"it didn’t open")+"."); }
   finally{ if(doc) try{ doc.destroy(); }catch(e){} }
 }
+// The result groups: ss/sn lesson starts sure / not sure, sc changes, cs/cn chips sure / not sure, nf did not fit.
+function bksFindGrp(r){ return !r.fit?"nf":r.k==="sec"?(r.was?"sc":r.sure?"ss":"sn"):(r.sure?"cs":"cn"); }
+// Tick all / untick all in one group: changes ticks only, saves nothing.
+function bksFindTickAll(g,on){ const F=_bksS&&_bksS.find; if(!F||!momHere()||g==="nf") return; F.rows.forEach(r=>{ if(r.fit&&!r.saved&&bksFindGrp(r)===g) r.tick=!!on; }); bksRender(); }
 function bksFindTick(i,on){ const F=_bksS&&_bksS.find, r=F&&F.rows[i]; if(r&&r.fit&&!r.saved&&momHere()) r.tick=!!on; }
 function bksFindLook(i){ const F=_bksS&&_bksS.find, r=F&&F.rows[i]; if(!r) return; if(r.k==="sec") bksPickOpen("look",r.fp); else bksPickOpen("look",r.p,r.b); }
 // The one multi-path write (Save and Undo). Paths are checked exactly as steps 2 and 3 check them.
@@ -536,18 +563,20 @@ function bksFindHTML(b){
   const keep='<div style="'+muted+'">Nothing is uploaded or kept: the words are read on this device and forgotten when you close this sheet.</div>';
   if(F.st==="pick") return '<div style="'+muted+';margin-bottom:6px">Pick this book’s PDF — the same file it was made from ('+(parseInt(b.pages,10)||0)+' pages).</div>'+fin("bksFindFile(this.files&&this.files[0])")+keep;
   const R=F.rows, row=(r,i)=>{ const tb=r.k==="chip"?(wbBooks||{})[r.b]:null;
-    const what=r.k==="sec"?esc(bksKeyLbl(r.key))+(r.was?" — starts on p. "+r.was+" now → p. "+r.pr:" starts on p. "+r.pr)
-      :'<b>p. '+bksPr(b,r.src)+'</b> → '+esc((tb&&tb.name)||"Book")+' p. '+bksPr(tb,r.p)+' <span style="color:#475569">“'+esc(r.t)+'”</span>'+
-       (!r.sure&&r.fit?' <span style="color:#b45309">· one sign only: '+(r.nm?"the book’s name"+(F.texts[r.b]?"":" (pick its PDF to check)"):esc(r.code)+" is on that page")+'</span>':"");
+    const why=(!r.sure&&r.fit&&r.why)?' <span style="color:#b45309">· not sure: '+esc(r.why)+'</span>':"";
+    const what=r.k==="sec"?esc(bksKeyLbl(r.key))+(r.was?" — starts on p. "+r.was+" now → p. "+r.pr:" starts on p. "+r.pr)+why
+      :'<b>p. '+bksPr(b,r.src)+'</b> → '+esc((tb&&tb.name)||"Book")+' p. '+bksPr(tb,r.p)+' <span style="color:#475569">“'+esc(r.t)+'”</span>'+why;
     return '<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid #f1f5f9;font-size:13px">'+
       (r.saved?'<span style="color:#047857;font-weight:800">✓</span>':r.fit?'<input type="checkbox" onchange="bksFindTick('+i+',this.checked)"'+(r.tick?" checked":"")+'>':'<span style="color:#b45309;font-weight:700">did not fit</span>')+
       '<span style="flex:1;min-width:0">'+what+'</span><button onclick="bksFindLook('+i+')" style="'+bksBtnCss()+';padding:3px 8px;font-size:12px">Look</button></div>'; };
-  const grp=(title,f)=>{ const ix=R.map((r,i)=>i).filter(i=>f(R[i])); return ix.length?'<div style="font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px">'+title+' ('+ix.length+')</div><div style="border:1px solid #e2e8f0;border-radius:10px;max-height:40vh;overflow:auto">'+ix.map(i=>row(R[i],i)).join("")+'</div>':""; };
-  const n=f=>R.filter(f).length, ns=n(r=>r.k==="sec"&&!r.was), nc=n(r=>r.k==="sec"&&r.was), nsu=n(r=>r.k==="chip"&&r.sure&&r.fit), nn=n(r=>r.k==="chip"&&!r.sure&&r.fit), nf=n(r=>!r.fit);
-  let h='<div style="font-size:13px;font-weight:800;color:#0f172a">Found '+ns+' lesson start'+(ns===1?"":"s")+', '+nc+' change'+(nc===1?"":"s")+', '+nsu+' sure chip'+(nsu===1?"":"s")+', '+nn+' not sure'+(nf?', '+nf+' did not fit':'')+'.</div>'+
+  const sb=(l,fn)=>'<button onclick="'+fn+'" style="'+bksBtnCss()+';padding:2px 8px;font-size:11px">'+l+'</button>';
+  const grp=(title,g)=>{ const ix=R.map((r,i)=>i).filter(i=>bksFindGrp(R[i])===g); return ix.length?'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#334155;margin:10px 0 4px"><span style="flex:1">'+title+' ('+ix.length+')</span>'+
+    (g!=="nf"?sb("Tick all","bksFindTickAll('"+g+"',true)")+sb("Untick all","bksFindTickAll('"+g+"',false)"):"")+'</div><div style="border:1px solid #e2e8f0;border-radius:10px;max-height:40vh;overflow:auto">'+ix.map(i=>row(R[i],i)).join("")+'</div>':""; };
+  const n=g=>R.filter(r=>bksFindGrp(r)===g).length, ns=n("ss")+n("sn"), nc=n("sc"), nsu=n("cs"), nn=n("cn"), nf=n("nf");
+  let h='<div style="font-size:13px;font-weight:800;color:#0f172a">Found '+ns+' lesson start'+(ns===1?"":"s")+' ('+n("ss")+' sure), '+nc+' change'+(nc===1?"":"s")+', '+nsu+' sure chip'+(nsu===1?"":"s")+', '+nn+' not sure'+(nf?', '+nf+' did not fit':'')+'.</div>'+
     '<div style="'+muted+'">Nothing is saved until you tap Save these. Not-sure ones and changes start unticked.</div>'+
-    grp("Lesson starts",r=>r.k==="sec"&&!r.was)+grp("Changes to a start already set",r=>r.k==="sec"&&r.was)+grp("Side chips — sure",r=>r.k==="chip"&&r.sure&&r.fit)+
-    grp("Side chips — not sure",r=>r.k==="chip"&&!r.sure&&r.fit)+grp("Did not fit (4 a page)",r=>!r.fit);
+    grp("Lesson starts — sure","ss")+grp("Lesson starts — not sure","sn")+grp("Changes to a start already set","sc")+grp("Side chips — sure","cs")+
+    grp("Side chips — not sure","cn")+grp("Did not fit (4 a page)","nf");
   const more=bksChipBooks(b).filter(x=>!F.texts[x.id]&&/^[\w-]{1,64}$/.test(x.id));
   if(more.length) h+='<div style="'+muted+';margin-top:10px">To make chips surer, you can also pick the PDF of:</div>'+more.map(x=>'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:13px"><b>'+esc(x.name||"Book")+'</b>'+fin("bksFindFile(this.files&&this.files[0],'"+x.id+"')")+'</div>').join("");
   h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+bt("Save these","bksFindSave()",true)+(F.undo?bt("↩ Undo that save","bksFindUndo()"):"")+'</div>'+

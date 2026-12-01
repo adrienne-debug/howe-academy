@@ -33,6 +33,8 @@ const BOOKS = () => ({
              9: { 0: { b: "wbk", p: 9, t: "3.3 old", q: "x" }, 1: { b: "rdr", p: 2, t: "r" }, 2: { b: "gone", p: 1, t: "g" } } } },
   wbk: { id: "wbk", name: "Sample Practice Workbook", pages: 10, imgs: {}, added: 2, toc: { offset: 1 } },
   rdr: { id: "rdr", name: "Sample Story Readers", pages: 6, read: true, imgs: {}, added: 3 } });
+// a made-up Curriculum card linked to the guide (the starts' second sign); Review A is not on it
+const SUBJ = () => ({ k1: { ph: { workbook: "tm", display: "Phonics", lessonSeq: ["Lesson 1 · sounds", "Lesson 2 · listening", "Lesson 3 · words", "Lesson 4 · far"] } } });
 // page words, one string per page (made up)
 const TM = [
   "Sample Teacher Guide\nContents\nLesson 1 ..... 1\nLesson 2 ..... 4\nLesson 3 ..... 7",
@@ -91,7 +93,7 @@ const fakeLib = { getDocument: ({ data }) => { const pg = PDFS[data.key];
     o = o || {};
     const doc = makeDoc(), dbs = o.noDb ? null : makeDb();
     const ctx = { console, Promise, setTimeout, JSON, Object, Array, String, Math, Number, Date, RegExp, parseInt, window: {}, document: doc, db: dbs ? { ref: dbs.ref } : null,
-      wbBooks: BOOKS(), currData: { subjects: {} }, ROSTER: ["k1"], SL_KLBL: { k1: "Kid One" }, alert: () => {}, _mom: o.mom !== false, _dry: !!o.dry,
+      wbBooks: BOOKS(), currData: { subjects: o.subjects || SUBJ() }, ROSTER: ["k1"], SL_KLBL: { k1: "Kid One" }, alert: () => {}, _mom: o.mom !== false, _dry: !!o.dry,
       nbLoadPdfJs: () => Promise.resolve(fakeLib) };
     vm.createContext(ctx);
     vm.runInContext(fnSrc(raw, "esc") + fnSrc(raw, "taskLessonRef") + line(raw, "wblSecKey") + "\nfunction momHere(){ return _mom; }\nfunction _dryRun(){ return _dry; }\n", ctx);
@@ -120,8 +122,9 @@ const fakeLib = { getDocument: ({ data }) => { const pg = PDFS[data.key];
   const w = world(); w.ctx.bksOpen("tm"); w.ctx.bksFindOpen(); w.ctx.bksFindFile(file("tm", TM)); await flush();
   {
     const st = find(w, r => r.k === "sec");
-    ok("lesson starts found: Lesson 1 (file 3 → printed 1), Lesson 3 (8 → 6), Lesson 4 (11 → 9), Review A (12 → 10), ticked",
-      J(st.filter(r => !r.was).map(r => [r.key, r.fp, r.pr, r.tick])) === J([["lesson_1", 3, 1, true], ["lesson_3", 8, 6, true], ["lesson_4", 11, 9, true], ["review_a", 12, 10, true]]), st);
+    ok("lesson starts found: Lesson 1 (file 3 → printed 1), Lesson 3 (8 → 6), Lesson 4 (11 → 9) ticked — the card lists them; Review A (12 → 10) not sure, unticked — no card lists it",
+      J(st.filter(r => !r.was).map(r => [r.key, r.fp, r.pr, r.tick, r.sure])) === J([["lesson_1", 3, 1, true, true], ["lesson_3", 8, 6, true, true], ["lesson_4", 11, 9, true, true], ["review_a", 12, 10, false, false]]) &&
+      /no Curriculum card for this book lists it/.test(st.find(r => r.key === "review_a").why), st);
     ok("…the contents page and front matter are not starts; a heading past 250 characters does not count", !st.some(r => r.fp === 1 || r.fp === 10));
     ok("Lesson 2 already starts on printed 3: found on printed 4 → a change, before → after, UNTICKED", J(st.filter(r => r.was).map(r => [r.key, r.was, r.pr, r.tick])) === J([["lesson_2", 3, 4, false]]));
     const ch = find(w, r => r.k === "chip");
@@ -135,7 +138,7 @@ const fakeLib = { getDocument: ({ data }) => { const pg = PDFS[data.key];
     const p9 = ch.filter(r => r.src === 9);
     ok("4 a page: page 9 has 3 entries (a flagged one counted), so 1 more fits; the rest 'did not fit', with no tick", p9.filter(r => r.fit).length === 1 && p9.filter(r => !r.fit).every(r => !r.tick) && p9.some(r => !r.fit), p9);
     const t = text(w.inner());
-    ok("the result list: counts at the top, groups, look buttons, tick boxes", /Found 4 lesson starts, 1 change, 0 sure chips, \d+ not sure/.test(t) && /onclick="bksFindLook\(\d+\)"/.test(w.inner()) && /type="checkbox"/.test(w.inner()), t.slice(0, 400));
+    ok("the result list: counts at the top, groups, look buttons, tick boxes", /Found 4 lesson starts \(3 sure\), 1 change, 0 sure chips, \d+ not sure/.test(t) && /onclick="bksFindLook\(\d+\)"/.test(w.inner()) && /type="checkbox"/.test(w.inner()), t.slice(0, 400));
     ok("…'did not fit' is listed, with no tick box", /did not fit/.test(t));
     ok("nothing written before Save", w.dbs.log.length === 0);
   }
@@ -145,16 +148,54 @@ const fakeLib = { getDocument: ({ data }) => { const pg = PDFS[data.key];
     const ch = find(w, r => r.k === "chip");
     const sure = ch.filter(r => r.sure).map(r => [r.src, r.b, r.p]).sort((a, b) => a[0] - b[0] || a[2] - b[2]);
     ok("with the workbook's PDF too: chips whose item number is on that workbook page are sure and ticked",
-      J(sure) === J([[3, "wbk", 2], [4, "wbk", 3], [7, "wbk", 6], [8, "wbk", 7], [8, "wbk", 8], [9, "wbk", 10]]) && ch.filter(r => r.sure).every(r => r.tick && r.fit), sure);
-    ok("one sign only stays 'not sure', unticked: the reader (no PDF), and '2.1 – page 3' with no book named (its number IS on workbook file 4)",
-      ch.some(r => r.src === 5 && r.b === "rdr" && !r.sure && !r.tick) && ch.some(r => r.src === 6 && r.b === "wbk" && r.p === 4 && !r.sure && !r.tick));
+      J(sure) === J([[3, "wbk", 2], [4, "wbk", 3], [6, "wbk", 4], [7, "wbk", 6], [8, "wbk", 7], [8, "wbk", 8], [9, "wbk", 10]]) && ch.filter(r => r.sure).every(r => r.tick && r.fit), sure);
+    ok("…two-sided: '2.1 Read Aloud – page 3' names no book, but 2.1 is on exactly workbook page 3 (file 4) → sure", ch.some(r => r.src === 6 && r.b === "wbk" && r.p === 4 && r.sure && r.tick));
+    ok("the book's name alone stays 'not sure', unticked (the reader, no label, no PDF)", ch.some(r => r.src === 5 && r.b === "rdr" && !r.sure && !r.tick && /only the book’s name/.test(r.why)));
     ok("'3.5 – page 2' on page 9: its number is not on workbook file 3 → not sure, and it did not fit", ch.some(r => r.src === 9 && r.p === 3 && !r.sure && !r.fit));
     ok("still nothing written", w.dbs.log.length === 0);
+  }
+  // ── the second signs, rule by rule (bksFindRun on made-up books) ──
+  {
+    const u = world({ subjects: { k1: { x: { workbook: "md", display: "Phonics", lessonSeq: [1, 2, 3, 4, 5, 6, 7, 8].map(n => "Lesson " + n + " · words") } } } });
+    u.ctx.wbBooks.md = { id: "md", name: "Made Up Guide", pages: 8, added: 9, toc: { offset: 0 } };
+    const R = u.ctx.bksFindRun(u.ctx.wbBooks.md, { md: ["Lesson 1\nwords to read", "Read this after Lesson 2 is done\nmore", "Lesson 2\nthe real start", "We sing after Lesson 3 today",
+      "Lesson 5\nLesson 6 comes next", "Lesson 8\nwords", "Lesson 7\nwords", "Lesson 9\nwords"] }).filter(r => r.k === "sec");
+    const g = k => R.find(r => r.key === k) || {};
+    ok("a heading at the start of its line wins over the same key inside a sentence earlier: Lesson 2 → page 3, sure", g("lesson_2").fp === 3 && g("lesson_2").sure && g("lesson_2").tick);
+    ok("a heading only ever found inside a sentence ('…after Lesson 3…'): listed, never ticked, even though the card lists it", g("lesson_3").fp === 4 && !g("lesson_3").tick && /inside a sentence/.test(g("lesson_3").why));
+    ok("two lessons found on one page: both unticked, saying so", !g("lesson_5").tick && !g("lesson_6").tick && /on the same page/.test(g("lesson_5").why));
+    ok("out of the card's order (Lesson 8 on an earlier page than Lesson 7): both unticked, saying so", !g("lesson_7").tick && !g("lesson_8").tick && /out of order with Lesson 8/.test(g("lesson_7").why));
+    ok("a lesson no card lists: unticked; only Lessons 1 and 2 are ticked", !g("lesson_9").tick && J(R.filter(r => r.tick).map(r => r.key)) === J(["lesson_1", "lesson_2"]));
+    const c = world({ subjects: {} }); const B = c.ctx.wbBooks;
+    B.s1 = { id: "s1", name: "Made Up Guide", pages: 2, added: 9, toc: { offset: 0 } };
+    B.w1 = { id: "w1", name: "Made Up Activity Pad", pages: 5, added: 10, toc: { offset: 0 } };
+    B.r1 = { id: "r1", name: "Made Up Picture Tales", pages: 3, added: 11, toc: { offset: 0 } };
+    const T = { s1: ["Unit 1\n7 Colours – page 2 in the activity pad\n4.4 Shapes – page 3\n5.5 Lines – page 1 in the activity pad\n6.6 Dots – page 4", "words words words words"],
+      w1: ["5.5 Lines here 6.6", "6.6 Dots", "4.4 Shapes 6.6", "6.6 again", "6.6 more"], r1: ["5.5 is here too", "nothing", "nothing"] };
+    const C = c.ctx.bksFindRun(B.s1, T).filter(r => r.k === "chip"), h = p => C.find(r => r.p === p && r.b !== "r1") || C.find(r => r.p === p) || {};
+    ok("two-sided and distinctive: '4.4 Shapes – page 3' with 4.4 on exactly that page of one picked book → sure", h(3).b === "w1" && h(3).sure && h(3).tick);
+    ok("a bare number ('7 Colours – page 2') is not a label: the book's name alone → not sure", C.some(r => r.p === 2 && r.t === "7 Colours" && !r.sure && !r.tick));
+    ok("a label on that page of two books (5.5 on page 1 of both) → not sure", C.some(r => r.code === "5.5" && r.b === "w1" && !r.sure && !r.tick && /two books/.test(r.why)), C);
+    ok("a label on more than 3 pages of the book (6.6 on 5) is not distinctive → not sure", C.some(r => r.code === "6.6" && !r.sure && !r.tick && /many pages/.test(r.why)));
+    B.w1.toc.offset = 1;   // the same words, the workbook's page numbers off by one: nothing may come out sure
+    const sh = c.ctx.bksFindRun(B.s1, T).filter(r => r.k === "chip");
+    ok("control: with the other book's offset shifted, no chip is sure", sh.length > 0 && sh.filter(r => r.sure).length === 0, sh.map(r => [r.p, r.b, r.code, r.sure, r.why]));
+  }
+  // ── tick all / untick all ──
+  {
+    const t = world(); t.ctx.bksOpen("tm"); t.ctx.bksFindOpen(); t.ctx.bksFindFile(file("tm", TM)); await flush();
+    const before = J(rows(t).map(r => [r.k, r.key || r.src, r.p, r.sure, r.fit]));
+    ok("each group has Tick all and Untick all ('did not fit' has none)", /bksFindTickAll\('cn',true\)/.test(t.inner()) && /bksFindTickAll\('ss',false\)/.test(t.inner()) && !/bksFindTickAll\('nf'/.test(t.inner()));
+    t.ctx.bksFindTickAll("cn", true);
+    ok("Tick all ticks every row in that group, and only that group", rows(t).filter(r => t.ctx.bksFindGrp(r) === "cn").every(r => r.tick) && rows(t).filter(r => t.ctx.bksFindGrp(r) === "sn").every(r => !r.tick));
+    t.ctx.bksFindTickAll("ss", false); t.ctx.bksFindTickAll("nf", true);
+    ok("Untick all unticks that group; a row that did not fit can't be ticked", rows(t).filter(r => t.ctx.bksFindGrp(r) === "ss").every(r => !r.tick) && rows(t).filter(r => !r.fit).every(r => !r.tick));
+    ok("…ticks are all that changed: the same rows, nothing written", J(rows(t).map(r => [r.k, r.key || r.src, r.p, r.sure, r.fit])) === before && t.dbs.log.length === 0);
   }
   // ── Save ──
   let saved;
   {
-    const i6 = rows(w).findIndex(r => r.k === "chip" && r.src === 6); w.ctx.bksFindTick(i6, true);
+    const i5 = rows(w).findIndex(r => r.k === "chip" && r.src === 5); w.ctx.bksFindTick(i5, true);   // a not-sure one ticked by hand
     const i3 = rows(w).findIndex(r => r.k === "sec" && r.key === "lesson_3"); w.ctx.bksFindTick(i3, false);
     w.ctx.bksFindSave(); await flush();
     const ws = w.dbs.writes();
@@ -162,7 +203,8 @@ const fakeLib = { getDocument: ({ data }) => { const pg = PDFS[data.key];
     saved = ws[0] && ws[0].v;
     const B = BOOKS().tm.links;
     const want = {
-      "toc/sec/lesson_1": 1, "toc/sec/lesson_4": 9, "toc/sec/review_a": 10,
+      "toc/sec/lesson_1": 1, "toc/sec/lesson_4": 9,
+      "links/5": [{ b: "rdr", p: 3, t: "Sample Story Readers p. 3" }],
       "links/3": [{ b: "wbk", p: 2, t: "1.1 Sound Hunt" }],
       "links/4": [{ b: "wbk", p: 3, t: "1.2 Letter Trace" }],
       "links/6": [{ b: "wbk", p: 4, t: "2.1 Read Aloud" }],
@@ -170,10 +212,10 @@ const fakeLib = { getDocument: ({ data }) => { const pg = PDFS[data.key];
       "links/8": [{ b: "wbk", p: 7, t: "3.1 Big Words" }, { b: "wbk", p: 8, t: "3.2 Small Words" }],
       "links/9": [B[9][0], B[9][1], B[9][2], { b: "wbk", p: 10, t: "3.4 Once More" }] };
     const sortK = o => JSON.stringify(Object.keys(o || {}).sort().map(k => [k, o[k]]));
-    ok("…exactly the ticked rows: 3 starts (Lesson 3 unticked, the Lesson 2 change unticked), the sure chips + the one ticked by hand", sortK(saved) === sortK(want), saved);
+    ok("…exactly the ticked rows: 2 starts (Lesson 3 unticked by hand; the Lesson 2 change and Review A unticked), the sure chips + the one ticked by hand", sortK(saved) === sortK(want), saved);
     ok("…chips already on a page come first, byte for byte, same order, same fields (array- and object-stored)", saved && J(saved["links/7"][0]) === J(B[7][0]) && J(saved["links/9"].slice(0, 3)) === J([B[9][0], B[9][1], B[9][2]]));
     ok("…no page passes 4", saved && Object.keys(saved).filter(k => /^links/.test(k)).every(k => saved[k].length <= 4));
-    ok("…said plainly, with Undo for this visit only", /✓ Saved 3 lesson starts and 7 chips/.test(text(w.inner())) && /onclick="bksFindUndo\(\)"/.test(w.inner()) && /Undo is gone once you close this/.test(text(w.inner())), text(w.inner()).slice(-500));
+    ok("…said plainly, with Undo for this visit only", /✓ Saved 2 lesson starts and 8 chips/.test(text(w.inner())) && /onclick="bksFindUndo\(\)"/.test(w.inner()) && /Undo is gone once you close this/.test(text(w.inner())), text(w.inner()).slice(-500));
   }
   // ── Undo: the exact before-values ──
   {
