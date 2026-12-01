@@ -11,7 +11,7 @@
  * Uses the world from test_env_site.js through its `o.rev` line, like test_cp_watch.js.  run: node test_cp_watch_fallback.js
  */
 const fs=require("fs"), path=require("path");
-const {world,src,REPO}=require("./test_env_site.js");
+const {world,src,REPO,BUILTIN_PIN}=require("./test_env_site.js");
 let pass=0, fail=0;
 const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  "+JSON.stringify(x).slice(0,500):"")); } };
 const FAM={familyId:"envirothon",edition:"envirothon",className:"MS Science 2026-27",roster:[]};
@@ -36,7 +36,7 @@ function demo(role,o){ const w=W(Object.assign({},o,{w:Object.assign({search:"?d
 const K="maya", STU="ramirez_maya", JON="tran_jonah", P0=400, J=x=>JSON.stringify(x);
 const text=h=>String(h).replace(/<[^>]*>/g,"");
 const reviewW=w=>w._envs.writes.filter(x=>/^students\/[^/]+\/review$/.test(x.path));
-async function switchOn(w){ w.envsDemoGo("parent"); if(w.P.cpdrLocked()){ w.el("cpdr-pin","0329"); w.P.cpdrUnlock(); } w.P.cpdrAsk(); await w.P.cpdrSet(true); w.G.pn=P0; w.renderAll(); }
+async function switchOn(w){ w.envsDemoGo("parent"); if(w.P.cpdrLocked()){ w.el("cpdr-pin",BUILTIN_PIN); w.P.cpdrUnlock(); } w.P.cpdrAsk(); await w.P.cpdrSet(true); w.G.pn=P0; w.renderAll(); }
 const CALSCH={days:"school",off:{}};
 
 const run=async()=>{

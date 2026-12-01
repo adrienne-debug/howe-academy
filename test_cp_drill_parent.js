@@ -16,7 +16,7 @@
  * Uses the world from test_env_site.js through its one `o.rev` line (CPREVIEW + this block + the real engine).  run: node test_cp_drill_parent.js
  */
 const fs=require("fs"), path=require("path");
-const {world,src,REPO}=require("./test_env_site.js");
+const {world,src,REPO,BUILTIN_PIN}=require("./test_env_site.js");
 let pass=0, fail=0;
 const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  "+JSON.stringify(x).slice(0,500):"")); } };
 const FAM={familyId:"envirothon",edition:"envirothon",className:"MS Science 2026-27",roster:[]};
@@ -54,7 +54,7 @@ const LADDER=["every_other_day","weekly","bi_weekly","monthly","graduated"], at=
 const hand=t=>at(t,"bi_weekly");   // the default hand-off level and up
 const lastW=w=>w._envs.writes[w._envs.writes.length-1];
 // the parent of demo Maya turns the switch on, through the page: unlock with the PIN, ask, OK
-function switchOn(w){ w.envsDemoGo("parent"); if(w.P.cpdrLocked()){ w.el("cpdr-pin","0329"); w.P.cpdrUnlock(); } w.P.cpdrAsk(); return w.P.cpdrSet(true); }
+function switchOn(w){ w.envsDemoGo("parent"); if(w.P.cpdrLocked()){ w.el("cpdr-pin",BUILTIN_PIN); w.P.cpdrUnlock(); } w.P.cpdrAsk(); return w.P.cpdrSet(true); }
 // one parent drill through the page: start, every card graded (✓ unless `grade` says), save
 function parentDrill(w,grade){ w.envsDemoGo("parent"); if(!w.P.cpdrStart()) return null; const d=w.P._cpdr.drill, ids=d.ids.slice(), tiers={};
   ids.forEach(id=>{ tiers[id]=(items(w).find(i=>i.id===id)||{}).tier; }); ids.forEach(id=>w.P.cpdrGrade(grade?grade(id):"c")); if(ids.length) w.P.cpdrSave(); else w.P.cpdrLeave(); return {ids,tiers}; }
@@ -93,7 +93,7 @@ console.log("\n── the default: every review in Maya's own 🌿 sitting ─�
   ok("the parent's drill is empty", w.P.cpdrDue(K,P0).length===0);
   w.envsDemoGo("parent"); const h=w.G.content;
   ok("Parent ▸ How Maya is doing: the 🧠 Review cards card first, the switch off, 'Off: Maya reviews every card in the 🌿 sitting'", h.indexOf("🧠 Review cards")>0&&h.indexOf("🧠 Review cards")<h.indexOf("Stations · the same numbers")&&/role="switch" aria-checked="false"/.test(h)&&/I’ll drill the review cards with Maya/.test(h)&&/Off: Maya reviews every card in the 🌿 sitting\. Turn it on to drill the every 2 weeks and up cards with Maya yourself, every study day\./.test(h));
-  ok("…locked by the PIN in the demo (the switch greyed, a PIN box, 'Demo PIN: 0329'); the Who drills note is CPREVIEW's", /role="switch" aria-checked="false" disabled/.test(h)&&/id="cpdr-pin"/.test(h)&&/Demo PIN: 0329/.test(h)&&/Maya reviews in the 🌿 sitting on the student login/.test(h));
+  ok("…locked by the PIN in the demo (the switch greyed, a PIN box, 'Demo PIN: ' + the built-in); the Who drills note is CPREVIEW's", /role="switch" aria-checked="false" disabled/.test(h)&&/id="cpdr-pin"/.test(h)&&new RegExp("Demo PIN: "+BUILTIN_PIN).test(h)&&/Maya reviews in the 🌿 sitting on the student login/.test(h));
   ok("the kid's page has no switch", (w.envsDemoGo("kid"), !/I’ll drill the review cards/.test(w.G.content))&&w.P.cpdrCardHtml(K)===""); }
 
 console.log("\n── the parent PIN ──");
@@ -101,14 +101,14 @@ console.log("\n── the parent PIN ──");
   ok("locked: ask, set and start all refuse, nothing written", w.P.cpdrLocked()&&w.P.cpdrAsk()===false&&w._envs.writes.length===0&&w.P.cpdrStart()===false);
   const n0=w._envs.writes.length; await w.P.cpdrSet(true); ok("…cpdrSet(true) refused too", w._envs.writes.length===n0&&w.P.cpdrMode(K)===null);
   w.el("cpdr-pin","1111"); ok("a wrong PIN: 'That PIN isn’t right.', still locked", w.P.cpdrUnlock()===false&&w.P.cpdrLocked()&&w.G.els["envs-toast"]===undefined||w.P.cpdrLocked());
-  w.el("cpdr-pin","0329"); ok("the right PIN unlocks for the page (the switch is live)", w.P.cpdrUnlock()===true&&!w.P.cpdrLocked()&&/role="switch" aria-checked="false" onclick="cpdrAsk\(\)"/.test(w.G.content)&&!/id="cpdr-pin"/.test(w.G.content)); }
+  w.el("cpdr-pin",BUILTIN_PIN); ok("the right PIN unlocks for the page (the switch is live)", w.P.cpdrUnlock()===true&&!w.P.cpdrLocked()&&/role="switch" aria-checked="false" onclick="cpdrAsk\(\)"/.test(w.G.content)&&!/id="cpdr-pin"/.test(w.G.content)); }
 { const w=W(); w._envs.role="parent";
   ok("live, no PIN set by the family → no gate, and a line saying where to set one", !w.P.cpdrPinSet()&&!w.P.cpdrLocked());
   w.HA_LS.setItem("ha_app_pin","4321"); ok("once the family has a PIN (⚙️ Parent PIN) → locked until it's typed", w.P.cpdrPinSet()&&w.P.cpdrLocked());
   w._envs.role="kid"; ok("a kid login is never 'locked' (it has no switch at all)", !w.P.cpdrLocked()); }
 
 console.log("\n── the switch on: asks once, writes students/<sid>/review ──");
-{ const w=demo("parent"); w.el("cpdr-pin","0329"); w.P.cpdrUnlock();
+{ const w=demo("parent"); w.el("cpdr-pin",BUILTIN_PIN); w.P.cpdrUnlock();
   ok("tap → the question, before anything is written", w.P.cpdrAsk()===true&&w._envs.writes.length===0&&/You’ll need to drill Maya’s review cards every study day\. Maya’s teacher sees when it’s not getting done\./.test(w.G.content)&&/onclick="cpdrSet\(true\)">OK</.test(w.G.content)&&/>Not now</.test(w.G.content));
   w.P.cpdrCancel(); ok("Not now → back to off, nothing written", w._envs.writes.length===0&&!w.P._cpdr.asking&&w.P.cpdrMode(K)===null);
   w.P.cpdrAsk(); await w.P.cpdrSet(true); await w.flush();
@@ -177,7 +177,7 @@ console.log("\n── the switch off: the cards go back to the sitting, nothing 
   ok("Kid ▸ 🌿: the every-2-weeks and monthly cards are back in the sitting; the parent's drill is empty", p.reviews.some(i=>i.tier==="bi_weekly")&&p.reviews.some(i=>i.tier==="monthly")&&w.P.cpdrDue(K,P0).length===0&&w.E.mstSessions(K)[0].reviewIn==="sitting"); }
 
 console.log("\n── a teacher's hold ──");
-{ const w=demo("parent"); w.el("cpdr-pin","0329"); w.P.cpdrUnlock();
+{ const w=demo("parent"); w.el("cpdr-pin",BUILTIN_PIN); w.P.cpdrUnlock();
   w.P._cpdr.revs[STU]={mode:"sitting",by:"uid_teacher_demo",role:"teacher",at:1,note:"Back to the sitting before the final."}; w.renderAll();
   ok("the card reads '🔒 Set by the teacher: Maya reviews every card in the 🌿 sitting.' + the note; no switch", /🔒 <b>Set by the teacher:<\/b> Maya reviews every card in the 🌿 sitting\. <i>Back to the sitting before the final\.<\/i>/.test(w.G.content)&&!/role="switch"/.test(w.G.content));
   await w.P.cpdrSet(true); ok("the parent can't switch it on; nothing written; the sitting keeps the reviews", w._envs.writes.length===0&&w.P.cpdrMode(K)===null&&w.P.cpdrAsk()===false&&w.P.cpdrHeld()&&w.P.cpdrInfo(K).held);
@@ -203,9 +203,9 @@ const liveKid=(role,o)=>{ const w=W(o); w._envs.role=role; w._envs.kid="k"; w._e
   ok("live switch off: set students/fam_k/review on the shared instance {mode:'sitting', by:'uid_p', role:'parent', at}", w.G.writes.length===1&&J(w.G.writes[0])===J(["set","students/fam_k/review",{mode:"sitting",by:"uid_p",role:"parent",at:w.G.now}])); }
 { const w=liveKid("parent",{w:{dry:true}}); w.P._cpdr.revs.fam_k={mode:"parent",by:"uid_p",role:"parent",at:1}; w.initFb(); w.P.cpdrStart(); w.P.cpdrGrade("c"); w.P.cpdrGrade("c"); w.P.cpdrSave(); await w.flush();
   ok("?dryrun=1: the drill grades in memory, writes nothing anywhere", w.G.writes.length===0&&w._envs.writes.length===0&&w.masteryData.k[1].next_due>P0); }
-{ const w=liveKid("parent"); w.HA_LS.setItem("ha_app_pin","0329"); w.P._cpdr.revs.fam_k={mode:"parent",by:"uid_p",role:"parent",at:1};
+{ const w=liveKid("parent"); w.HA_LS.setItem("ha_app_pin",BUILTIN_PIN); w.P._cpdr.revs.fam_k={mode:"parent",by:"uid_p",role:"parent",at:1};
   ok("live with a family PIN: the drill won't start until it's typed", w.P.cpdrStart()===false&&/id="cpdr-pin"/.test(w.P.cpdrCardHtml("k"))&&!/Demo PIN/.test(w.P.cpdrCardHtml("k")));
-  w.el("cpdr-pin","1234"); w.P.cpdrUnlock(); ok("…a wrong one keeps it shut", w.P.cpdrStart()===false); w.el("cpdr-pin","0329"); w.P.cpdrUnlock(); ok("…typed: it starts", w.P.cpdrStart()===true); }
+  w.el("cpdr-pin",String((+BUILTIN_PIN+1)%10000).padStart(4,"0")); w.P.cpdrUnlock(); ok("…a wrong one keeps it shut", w.P.cpdrStart()===false); w.el("cpdr-pin",BUILTIN_PIN); w.P.cpdrUnlock(); ok("…typed: it starts", w.P.cpdrStart()===true); }
 { const w=liveKid("kid",{w:{remote:{"students/fam_k/review":{mode:"parent",by:"uid_p",role:"parent",at:5}}}}); w.envsReadShared();
   ok("a kid login: the same listener; its 🌿 hands the every-2-weeks+ cards to the parent", w.G.listeners.some(l=>l.p==="students/fam_k/review")&&w.E.mstSessions("k")[0].reviewIn==="parent"&&J(w.E.mstPile("k","envirothon",P0,null).reviews.map(i=>i.id))===J(["a"]));
   ok("…but a kid can't switch or drill", w.P.cpdrCanSwitch()===false&&w.P.cpdrStart()===false&&w.P.cpdrCardHtml("k")==="");
