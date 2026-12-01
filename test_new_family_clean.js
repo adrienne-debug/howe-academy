@@ -42,9 +42,6 @@ const ok = (c, m) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ " + m); 
 const AB = v => "After Bring in · Household ▸ " + v, AT = v => "After Take over · " + v;
 const KNOWN = [
   { item: "1k", what: "Kitchen tab hint names Howe's chore: \"when you tick your 🌙 Kitchen close-down\" (fixed wording, shown with no such chore)", cat: "momChore", pages: ["Household ▸ kitchen"], near: /when you tick your/ },
-  { item: "4", what: "the built-in Mom code on Settings (\"Current PIN\")", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Current PIN/ },
-  { item: "4", what: "the built-in Dad code in Settings' Dad code box", cat: "pin", pages: ["Admin ▸ settings", "Admin ▸ rules", "Mom's Day ▸ sset"], near: /Dad code . lets Dad give stars/ },
-  { item: "4", what: "the built-in Dad code printed on Mom HQ ▸ Screens & links (\"Star code\")", cat: "pin", pages: ["Mom's Day ▸ hq", "Admin ▸ hq"], near: /Star code/ },
 ];
 
 // ── boot ───────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -99,7 +99,8 @@ const ddiff = (a, b, p) => { p = p || ""; if (J(a) === J(b)) return []; if (!a |
 const pill = (h, label) => { const r = h.split('<div class="mr-step').filter(x => x.indexOf(label + "<") >= 0 || x.indexOf(label + " <") >= 0)[0] || ""; return (r.match(/<span class="mr-pts">.*?⭐<\/span>/) || [""])[0]; };
 // the run behind each day's line, per kid and chore: {iso: run} (n:1 lines) and {iso: why} (n:0 lines)
 const DN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const runs = (w, d, kid, label) => { const o = {}; zLines(w).filter(z => z.kid === kid && z.rec.label.indexOf(label + " — not done ") === 0).forEach(z => { o[z.wk + "/" + z.dn] = z.rec.zero.n ? z.rec.zero.run : "0:" + z.rec.zero.why; }); return o; };
+// (BWBACK, break week slice 4, 11/30: the gap week's own lines — Mon 12/21 — are checked by themselves in S, so not counted here)
+const runs = (w, d, kid, label) => { const o = {}; zLines(w).filter(z => !/^gap/.test(z.wk) && z.kid === kid && z.rec.label.indexOf(label + " — not done ") === 0).forEach(z => { o[z.wk + "/" + z.dn] = z.rec.zero.n ? z.rec.zero.run : "0:" + z.rec.zero.why; }); return o; };
 const S = { dump: {}, wk: {} };
 const key = n => S.wk[n] + "/" + DN[dOf(n).getDay()];
 const exp = o => { const r = {}; Object.keys(o).forEach(iso => { r[key(nOf(iso))] = o[iso]; }); return r; };
@@ -312,7 +313,14 @@ ok("N · another day's tab on screen (Wed 12/9, before anyone drew): drawing eve
 
 console.log("\n── S · Take stars away, ⏸ Pause, before the slate ──");
 ok("S · kid_b's towel: Wed 12/9 −1; Take stars away Off Thu / Fri: recorded once, nothing taken (n:0 \"off\"); On again Sat: it starts clean — Sat, Sun nothing, Mon 12/14 −1 (2) … Thu 12/17 (5); ⏸ Fri: recorded, nothing taken (n:0 \"pause\"); Pause off Sat: starts clean, nothing", canon(R("kid_b", "Hang the towel")) === canon(exp({ "2026-12-09": 2, "2026-12-10": "0:off", "2026-12-11": "0:off", "2026-12-14": 2, "2026-12-15": 3, "2026-12-16": 4, "2026-12-17": 5, "2026-12-18": "0:pause" })), R("kid_b", "Hang the towel"));
-ok("S · Sun 12/20 and Mon 12/21 (no school week built for them: the lists still hold last week's): no line at all, for anyone", !zLines(w).some(z => (z.wk === S.wk[14] && (z.dn === "sunday" || z.dn === "monday") && z.rec.at >= dOf(15).getTime()) || z.wk !== S.wk[4] && z.wk !== S.wk[14]), zLines(w).filter(z => z.rec.at >= dOf(15).getTime()).map(z => z.kid + " " + z.wk + "/" + z.dn + " " + z.rec.label));
+ok("S · Sun 12/20 and Mon 12/21 (no school week built for them): no line in last week's records, for anyone", !zLines(w).some(z => (z.wk === S.wk[14] && (z.dn === "sunday" || z.dn === "monday") && z.rec.at >= dOf(15).getTime()) || z.wk !== S.wk[4] && z.wk !== S.wk[14] && z.wk !== "gap20261221"), zLines(w).filter(z => z.rec.at >= dOf(15).getTime()).map(z => z.kid + " " + z.wk + "/" + z.dn + " " + z.rec.label));
+// BWBACK (break week slice 4, 11/30): since LISTWK those two days are the gap week's own lists (gap20261221), and on Mon 12/21 the walk back
+// reaches the week before (_prevWkKey() = the board's week; before slice 4 it was null and the walk stopped: "unsure"). A 0 ⭐ row missed Sat
+// 12/19 (⏸ Pause ended that day) and Sun 12/20 is a run of 2: one line each, filed in the gap week, on Monday. Nothing on Sunday (a run of 1).
+{ const g = zLines(w).filter(z => z.wk === "gap20261221");
+  ok("S · Mon 12/21, the gap week: one \"— not done 2 days\" line per 0 ⭐ row missed Sat + Sun, filed under gap20261221/monday — none on Sunday, none twice (" + g.length + " lines, " + g.filter(z => z.rec.zero.n).length + " of them −1 ⭐)",
+    g.length >= 5 && g.every(z => z.dn === "monday" && / — not done 2 days$/.test(z.rec.label) && z.rec.zero && z.rec.zero.run === 2) && new Set(g.map(z => z.kid + z.key)).size === g.length,
+    g.map(z => z.kid + " " + z.dn + " " + z.rec.label + " " + J(z.rec.zero))); }
 ok("S · the n:0 lines write no bank line", zLines(w).filter(z => !z.rec.zero.n).every(z => !z.rec.zero.bid && !Object.keys(adj(w, z.kid)).some(id => id.indexOf("czero_" + z.wk + "_" + z.dn + "_" + z.kid + "_") === 0 && id.endsWith(z.rec.zero.job))));
 ok("S · before RT_ZERO_FROM nothing at all: no line on Sat 12/5 … Tue 12/8, though every 0 ⭐ row was never done", !zLines(w).some(z => [0, 1, 2, 3].map(key).indexOf(z.wk + "/" + z.dn) >= 0));
 ok("S · a paying daily never gets a C6 line, nor a weekly chore", !zLines(w).some(z => /Make the bed|Vacuum the den|Feed the cat/.test(z.rec.label)));

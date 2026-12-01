@@ -4,7 +4,7 @@
  * student page, the who-is-strong ranking, the boards (and their publish), teacher cards (add / edit own / retire own, admin any),
  * the who-drills switch, the master lock, the families view's seed. Uses the world from test_env_site.js.   run: node test_env_console.js
  */
-const {world}=require("./test_env_site.js");
+const {world,BUILTIN_PIN}=require("./test_env_site.js");
 let pass=0, fail=0;
 const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  "+JSON.stringify(x).slice(0,400):"")); } };
 const FAM={familyId:"envirothon",edition:"envirothon",className:"MS Science 2026-27",roster:[]};
@@ -124,7 +124,7 @@ console.log("\n── Adrienne's part ──");
   await w.flush(); const tw=w._envs.writes.find(x=>x.op==="update"&&x.val["teachers/uid_new_t/name"]); ok("…exactly those three paths", tw&&JSON.stringify(Object.keys(tw.val).sort())===JSON.stringify(["classes/ms-science-2026/teacher","teachers/uid_new_t/classes/ms-science-2026","teachers/uid_new_t/name"]));
   ok("Families view: every student with family id, app, parent uid, student uid, last mirror; the Howe-app row has no instance", /Families/.test(h)&&/uid_p_maya/.test(h)&&/uid_k_maya/.test(h)&&/their own project/.test(h));
   w.envcSeedShow("ramirez_maya"); w.renderAll(); const seed=w.envcSeedJson(Object.assign({sid:"ramirez_maya"},w._envc.students.ramirez_maya));
-  ok("the seed JSON for a family: allowed/{parent uid, kid uid}, settings/edition envirothon, one-kid family, the pages (mastery/units/kids on, rest off), a random 4-digit pin, settings/envirothon {classId, sid, kid, unit} — never a Claude key", seed.allowed.uid_p_maya===true&&seed.allowed.uid_k_maya===true&&seed.settings.edition==="envirothon"&&seed.settings.family.length===1&&seed.settings.family[0].id==="maya"&&seed.settings.pages.mastery===true&&seed.settings.pages["moms-plan"]===false&&/^\d{4}$/.test(seed.settings.pin)&&seed.settings.pin!=="0329"&&seed.settings.envirothon.sid==="ramirez_maya"&&!JSON.stringify(seed).includes("anthropic"));
+  ok("the seed JSON for a family: allowed/{parent uid, kid uid}, settings/edition envirothon, one-kid family, the pages (mastery/units/kids on, rest off), a random 4-digit pin, settings/envirothon {classId, sid, kid, unit} — never a Claude key", seed.allowed.uid_p_maya===true&&seed.allowed.uid_k_maya===true&&seed.settings.edition==="envirothon"&&seed.settings.family.length===1&&seed.settings.family[0].id==="maya"&&seed.settings.pages.mastery===true&&seed.settings.pages["moms-plan"]===false&&/^\d{4}$/.test(seed.settings.pin)&&seed.settings.pin!==BUILTIN_PIN&&seed.settings.envirothon.sid==="ramirez_maya"&&!JSON.stringify(seed).includes("anthropic"));
   ok("the instance name shown is <projectId>-<familyId>", /howe-envirothon-ramirez/.test(w.G.content)); }
 
 console.log("\n── live (a fake project): one students/<sid> listener per student; writes go to the shared instance ──");
