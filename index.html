@@ -13739,6 +13739,7 @@ function renderDadsDay(el){
   h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
   try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
+  try{ if(typeof tfChip==="function") h+=tfChip(1); }catch(e){}   // 🧳 TRIPFACE: ＋ $ for the trip
 
   // ── ⏲ kitchen prep due now — same rows Mom's Day puts in 🔴 NOW ──
   h+=_ss('kitchen','🔴 Kitchen');   // STICKYSTACK
@@ -48374,15 +48375,18 @@ function tfBar(){ const on=tfMain(), q=k=>document.querySelector('.nav-tab[data-
 function tfRegular(){ const d=tfAway(); if(!d||!momHere()||tfKiosk()) return; _tfReg=tfKey(d); try{ HA_LS.setItem("ha_tripreg",_tfReg); }catch(e){} renderAll(); }
 function tfBack(){ _tfReg=""; try{ HA_LS.removeItem("ha_tripreg"); }catch(e){} mpSubView="plan"; showTab("moms-plan"); }
 function tfEve(){ const t=typeof tripDay==="function"&&tripDay(_tripIso(_amToday(),1)); return t&&t.mode==="away"&&t.n===1&&!tfAway()?t:null; }
-function tfEveHTML(){ return tfEve()&&momHere()&&!tfKiosk()?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} '+(new Date().getHours()<17?'Tomorrow the app switches to trip view — see it now':'Tonight is the night before — the app switches to trip view in the morning. See it now')+'</button>':""; }
+function tfEveHTML(){ return (tfEve()&&momHere()&&!tfKiosk()?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} '+(new Date().getHours()<17?'Tomorrow the app switches to trip view — see it now':'Tonight is the night before — the app switches to trip view in the morning. See it now')+'</button>':"")+tfChip(0); }
 function tfView(el){ if(mpSubView==="tfprev"&&!tfEve()) mpSubView="plan"; const P=mpSubView==="tfprev", D=_kioskD(), v=mpSubView||"plan";
   if(!P&&!(tripFaceOn()&&(D?v==="dad":v==="plan"))) return false;
   const d=P?tfEve():tfAway(); if(!d||window._tfErr) return false;
   if(window.renderTripFace){ renderTripFace(el,{who:D?"dad":"mom",d:d,iso:_tripIso(_amToday(),P?1:0),prev:P}); return true; }
-  el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F9F3} Opening the trip…</div>';
-  if(!window._tfL){ window._tfL=1; const s=document.createElement("script"); s.src="tripface.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
-    s.onload=()=>tab==="moms-plan"&&renderAll(); s.onerror=()=>{ window._tfErr=1; window._tfL=0; renderAll(); setTimeout(()=>{ window._tfErr=0; },6e4); }; document.head.appendChild(s); }
-  return true; }
+  el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F9F3} Opening the trip…</div>'; tfLoad(); return true; }
+function tfLoad(){ if(!window._tfL){ window._tfL=1; const s=document.createElement("script"); s.src="tripface.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
+    s.onload=()=>tab==="moms-plan"&&renderAll(); s.onerror=()=>{ window._tfErr=1; window._tfL=0; renderAll(); setTimeout(()=>{ window._tfErr=0; },6e4); }; document.head.appendChild(s); } }
+// 🧳 ＋ $ before / after the trip (her "Yes, build them" 2026-12-01): Mom's Home Base · Dad's Day, a break near (tkVac, in memory) →
+//   tripface.js (lazy) draws the chip only if trips/list has a trip tied to it. Mom or Dad's link; never a kid device or other kiosk.
+function tfChip(d){ if(!(momHere()||_kioskD())||_kiosk()||_kioskR()||_kioskK()) return ""; const b=areaOn("trips")?tkVac():[]; if(!b.length) return "";
+  if(window.tfChipHTML) return tfChipHTML(d,b); tfLoad(); return ""; }
 function tfKid(k){ const t=_amToday(); if(!tripFaceOn()) return "";
   if(_tfKA[k]!==t&&!tkKid&&!wlKid&&!skKid&&!kcPlay&&areaOn("trips")&&window.tripKidTile){ const v=tkVac(); if(v.length&&tripKidTile(k,v)){ _tfKA[k]=t; tkKid=k; } }
   return tkKid===k&&!wlKid&&!skKid?'<div style="padding:12px 12px 0;max-width:640px;margin:0 auto">'+hrKidButtonHTML(k)+'</div>':""; }

@@ -70,6 +70,15 @@
 //   Then "Things I want to do in the car" (the Seasons kids' page manners): add an idea in words, ✋ me too, three ⭐, and take off
 //   their OWN idea while nobody else has marked it and Mom hasn't used it. The kid's door refuses everything else.
 // TRIPDRIVE_B_END
+// TRIPDRIVE_GAS_START — ⛽ gas into the money plan (her yes 2026-12-01, "Yes, build them"). Where the page shows the gas for the
+//   trip — "about $N there and back", or "about $N one way" when only one leg has numbers — Mom and Dad get
+//   "→ Put $N in the money plan". A tap hands the whole dollars to tripmoney.js: window.tripMoneyGas(tid, amount, cb(true|false)),
+//   loading tripmoney.js first if it isn't there (the github.io cache-buster rule, as tripkid.js loads its parts). tripmoney.js does
+//   the write itself, under trips/money only; THIS file writes nothing for it (trips/money is not on its door).
+//   ✓ "Gas plan is $N" after it took; "Couldn't do that just now — try again" when it didn't or the file wouldn't load; "Coming soon"
+//   when the file loads without tripMoneyGas. New gas numbers after it was sent → the button again, with the new amount.
+//   A kid never sees it (the kids' road is drawn by its own code, which has no gas line).
+// TRIPDRIVE_GAS_END
 (function(){
 "use strict";
 const TPD_LEGS=[["there","🚗","The way there"],["home","🏠","The way home"]];
@@ -315,7 +324,7 @@ function renderTripDrive(el,ctx){
   if(c.role!=="mom"&&c.role!=="dad"){leave();if(el)el.innerHTML="";dEl=null;dCtx=c;return;}
   if(kEl&&kEl===el)kidLeave();
   const tid=TPD_ID.test(String(c.tid||""))?c.tid:null;
-  if(tid!==dTid){leave();DR={};DC={};DH=null;DB={};dLoaded=false;dEdit=null;dPaste=null;dNote="";dLeg="there";dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;dTid=tid;}
+  if(tid!==dTid){leave();DR={};DC={};DH=null;DB={};dLoaded=false;dEdit=null;dPaste=null;dNote="";dLeg="there";dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;dGas=null;dGasTried=false;dTid=tid;}
   dEl=el;dCtx=c;
   if(!dTid){if(el)el.innerHTML=TPD_CSS+'<div class="tpd-wrap"><div class="tpd-sub">Pick a trip first.</div></div>';return;}
   listen();draw();
@@ -399,7 +408,7 @@ function draw(){
     h+='<button class="tpd-tab'+(L[0]===key?" on":"")+'" onclick="tpdTab(\''+L[0]+'\')">'+L[1]+' '+L[2]+(has?'<span class="tpd-tabt">get there '+esc(at(c.arrive,c.date,true))+'</span>':'')+'</button>';});
   h+='</div>';
   // the leg: when, from, to, gas
-  const g=gasCost(E),g2=gasBoth(eff("there"),eff("home"));
+  const g=gasCost(E);
   h+='<div class="tpd-card tpd-set"><div class="tpd-line"><label>Day</label><input class="tpd-in sm" type="date" value="'+esc(E.date)+'" onchange="tpdLegSet(\'date\',this.value)">'
     +'<label>We leave at</label><input class="tpd-in sm" type="time" value="'+esc(hhmm(C.start))+'" onchange="tpdLegSet(\'leave\',this.value)"></div>'
     +'<div class="tpd-line"><label>From</label><input class="tpd-in grow" maxlength="200" placeholder="Where we start (for the map)" value="'+esc(E.from)+'" onchange="tpdLegSet(\'from\',this.value)"></div>'
@@ -408,7 +417,7 @@ function draw(){
     +'<input class="tpd-in num" type="number" min="0" inputmode="decimal" placeholder="mpg" value="'+esc(num(E.mpg)||"")+'" aria-label="Miles per gallon" onchange="tpdLegSet(\'mpg\',this.value)"> mpg × $'
     +'<input class="tpd-in num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="a gallon" value="'+esc(num(E.gas)||"")+'" aria-label="Price a gallon" onchange="tpdLegSet(\'gas\',this.value)">'
     +(g!=null?'<span class="tpd-gas">about $'+g+' each way</span>':'')+'</div>'
-    +(g2!=null?'<div class="tpd-line"><span class="tpd-gas tpd-gas2">⛽ about $'+g2+' there and back</span></div>':'')+'</div>';
+    +gasHtml()+'</div>';
   // the clock
   h+='<div class="tpd-card tpd-clock">';
   C.days.forEach((d,di)=>{
@@ -894,6 +903,46 @@ function tpdPages(){
   let p;try{p=Promise.resolve(haLoadNotebooksLib());}catch(e){p=Promise.reject(e);}
   return p.then(()=>{if(!go())say("Road-trip pages are coming soon.");},()=>say("Couldn’t open the pages — try again."));
 }
+// ⛽ → the money plan (TRIPDRIVE_GAS, header). The amount: the round trip when both legs have numbers, else the one leg that has
+// them. dGas = {amt, st:"busy"|"ok"|"err"|"soon"} — what happened to the last tap; a different amount on the page → the button again.
+let dGas=null, dGasTried=false, dGasSeq=0;
+const TPD_GAS_ERR="Couldn’t do that just now — try again.";
+function gasPlan(){
+  const a=eff("there"),b=eff("home"),both=gasBoth(a,b);
+  if(both!=null)return both>0?{amt:both,both:true}:null;
+  const x=gasCost(a),one=x!=null?x:gasCost(b);   // both legs with numbers would have made a round trip, so this is the only one
+  return one!=null&&one>0?{amt:one,both:false}:null;
+}
+function grownUp(){return !!dCtx&&(dCtx.role==="mom"||dCtx.role==="dad");}
+function gasHtml(){
+  const G=gasPlan();if(!G)return "";
+  let h='<div class="tpd-line"><span class="tpd-gas tpd-gas2">⛽ about $'+G.amt+(G.both?' there and back':' one way')+'</span>';
+  if(!grownUp())return h+'</div>';
+  const st=dGas&&dGas.amt===G.amt?dGas.st:"";
+  if(st==="ok")return h+'<span class="tpd-gasok">✓ Gas plan is $'+G.amt+'</span></div>';
+  h+='<button class="tpd-btn sm tpd-gasbtn"'+(st==="busy"?' disabled':'')+' onclick="tpdGasMoney()">→ Put $'+G.amt+' in the money plan</button>';
+  if(st==="err")h+='<span class="tpd-gasmsg">'+esc(TPD_GAS_ERR)+'</span>';
+  if(st==="soon")h+='<span class="tpd-gasmsg">Coming soon</span>';
+  return h+'</div>';
+}
+function tpdGasMoney(){
+  const G=gasPlan();if(!dTid||!G||!grownUp()||(dGas&&dGas.st==="busy"))return;
+  const tid=dTid,amt=G.amt,seq=++dGasSeq;
+  const fin=st=>{if(seq!==dGasSeq||tid!==dTid)return;dGas={amt,st};if(dEl&&dEl.isConnected!==false)draw();};
+  const call=()=>{let done=false;
+    try{window.tripMoneyGas(tid,amt,r=>{if(done)return;done=true;fin(r?"ok":"err");});}
+    catch(e){if(!done){done=true;fin("err");}}};
+  dGas={amt,st:"busy"};
+  if(typeof window.tripMoneyGas==="function"){draw();call();return;}
+  if(dGasTried){fin("soon");return;}   // tripmoney.js already came in without it — never run the file twice
+  draw();
+  try{const s=document.createElement("script");
+    s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?("tripmoney.js?v="+Date.now()):"tripmoney.js";
+    s.onload=()=>{dGasTried=true;if(seq!==dGasSeq||tid!==dTid)return;if(typeof window.tripMoneyGas==="function")call();else fin("soon");};
+    s.onerror=()=>fin("err");   // a failed load may be tried again
+    document.head.appendChild(s);}
+  catch(e){fin("err");}
+}
 // bags
 function bagPath(id){return "tripSecret/"+dTid+"/bags/"+id;}
 function tpdBagNew(){
@@ -1105,6 +1154,7 @@ const TPD_CSS='<style>'
 +'.tpd-in{box-sizing:border-box;width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14px;font-family:inherit;background:#fff;margin-top:6px}'
 +'.tpd-line .tpd-in{margin-top:0}.tpd-in.sm{width:auto}.tpd-in.grow{flex:1;min-width:160px;width:auto}.tpd-in.hm{width:62px}.tpd-in.num{width:84px}.tpd-in.ta{min-height:96px;resize:vertical}'
 +'.tpd-gas{font-weight:800;color:#2B7A78;margin-left:4px}'
++'.tpd-gasbtn{margin-left:8px}.tpd-gasok{margin-left:8px;font-weight:800;color:#2B7A78}.tpd-gasmsg{margin-left:8px;color:#8A5A00;font-size:13px}'
 +'.tpd-day{font-family:\'Fraunces\',serif;font-weight:700;font-size:15.5px;margin:12px 0 4px;padding-top:8px;border-top:2px solid #e2e8f0}.tpd-day:first-child{margin-top:0;padding-top:0;border:none}'
 +'.tpd-pt{font-size:13.5px;padding:6px 2px}.tpd-pt.end{font-weight:700}'
 +'.tpd-seg{display:flex;gap:10px;align-items:stretch;padding:2px 0 2px 12px;font-size:12.5px;color:#475569}'
@@ -1155,14 +1205,15 @@ const TPD_CSS='<style>'
 Object.assign(window,{renderTripDrive,tripDriveLeave,tpdTab,tpdLegSet,tpdLastSet,tpdNew,tpdEdit,tpdSet,tpdKind,tpdCancel,tpdSave,tpdDel,tpdDelNo,tpdDelYes,
   tpdMove,tpdPasteOpen,tpdPasteTxt,tpdPasteRead,tpdPasteBack,tpdPasteClose,tpdPasteAdd,tpdPrint,
   tripDriveKidLeave,tpdCar,tpdCarWho,tpdCarKind,tpdCarSet,tpdCarBank,tpdCarKids,tpdIdea,tpdCarIdea,tpdCarDone,tpdCarSave,tpdCarClear,tpdSplit,tpdPartDel,tpdPartKeep,
-  tpdHere,tpdPages,tpdBagNew,tpdBagSet,tpdBagWhen,tpdBagDad,tpdBagDel,tpdRowAdd,tpdRowDel,tpdHave,tpdShop,tpdShopSame,tpdShopNo,
+  tpdHere,tpdPages,tpdGasMoney,tpdBagNew,tpdBagSet,tpdBagWhen,tpdBagDad,tpdBagDel,tpdRowAdd,tpdRowDel,tpdHave,tpdShop,tpdShopSame,tpdShopNo,
   tpdKNew,tpdKSet,tpdKCancel,tpdKAdd,tpdKMe,tpdKStar,tpdKDel});
 window._tpdTest={data:()=>DR,setData:d=>{DR=clone(d)||{};dLoaded=true;},put,clock,orderOf,eff,noteText,stopLink,dayLinks,gasCost,gasBoth,parsePaste,pasteUp,
   durParse,timeParse,kindWord,at,dur,hm,printHtml,OK:TPD_OK,KINDS:TPD_KINDS,LEGS:TPD_LEGS,
   okPath,plan,hintsOf,ideasFor,doOf,kidOk,kidPut,kidRoad,kidHtml,kCanRemove,IDEAS:TPD_IDEAS,SETS:TPD_SETS,DO:TPD_DO,BAND:TPD_BAND,
   setNow:t=>{TPD_NOW=t==null?null:+t;},kid:()=>({el:kEl,tid:kTid,me:kMe,refs:kRefs.map(x=>x.p),car:kCar,here:kHere}),
+  gasPlan,gas:()=>({gas:dGas,tried:dGasTried}),
   b:()=>({car:DC,here:DH,bags:DB,part:dPart,ask:dAsk,shopAsk:dShopAsk,refs:dX.map(x=>x.p)}),
   state:()=>({tid:dTid,leg:dLeg,edit:dEdit,paste:dPaste,listening:!!dRef,loaded:dLoaded,note:dNote}),
-  reset:()=>{leave();DR={};DC={};DH=null;DB={};dTid=null;dLoaded=false;dEl=null;dCtx=null;dLeg="there";dEdit=null;dPaste=null;dNote="";dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;tripDriveKidLeave();TPD_NOW=null;},
+  reset:()=>{leave();DR={};DC={};DH=null;DB={};dTid=null;dLoaded=false;dEl=null;dCtx=null;dLeg="there";dEdit=null;dPaste=null;dNote="";dPart=null;dAsk=null;dShopAsk=null;dBagDel=null;dGas=null;dGasTried=false;tripDriveKidLeave();TPD_NOW=null;},
   draw};
 })();

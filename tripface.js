@@ -16,6 +16,11 @@
 //   A break in trip mode with NO trip page gets the same screen without the doors.
 // READS: trips/list ONCE when the screen is drawn and again at most once a minute while it is (the TRIPKID tile's way) — to find the
 //   trip whose `vac` is today's break. Everything else is already in memory (the lists, the calendar, the help asks).
+//   💰 Add today's spending? (her "Yes, build them" 2026-12-01): from 6 PM on an away day, Mom's or Dad's screen, when the trip has no
+//   spending entry dated today — trips/spend/<tid> read ONCE per opening of the screen (never a listener). Yesterday is never mentioned.
+// SECOND DOOR: tfChipHTML(dad, breaks) — "🧳 ＋ $ for <trip>" on Mom's Home Base / Dad's Day (index.html tfChip: a break near, tkVac):
+//   only for a trip tied to one of those breaks, not finished, and not on its own away days (the trip screen has ＋ $ there).
+//   trips/list is read once per opening of the page (a hidden #tf-cm marks the page as already open).
 // WRITES: nothing to the database. A door sets trips.js's own two device-only keys (ha_tp_tid, ha_tp_tab — what trips.js itself
 //   remembers on a tap) so the trip page opens on that trip and tab.
 (function(){
@@ -23,6 +28,7 @@
 const KINDS={drive:"🚗 Drive day",big:"🎢 Big day",easy:"🏊 Easy day",home:"🏠 Home"};
 const DOORS=[["money","💰","Money"],["add","＋","Add $"],["pack","🎒","Packing"],["drive","🚗","Drive"],["card","📇","Card"],["jobs","🧹","Jobs"]];
 let tfList=null, tfAt=0, tfBusy=false;
+const tfSpend={};   // tid → {ok, today, iso} as the last read found it
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function q(s){return "'"+String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";}
@@ -31,11 +37,23 @@ function cal(){try{return (typeof calendarData!=="undefined"&&calendarData)||{};
 function onScreen(){try{return !!document.getElementById("tf-home");}catch(e){return false;}}
 function hasDb(){return typeof db!=="undefined"&&!!db;}
 
-function readList(){   // trips/list, once — never a listener
-  if(tfBusy||!hasDb()||(tfList&&Date.now()-tfAt<6e4))return;tfBusy=true;tfAt=Date.now();
+function readList(force,chip){   // trips/list, once — never a listener
+  if(tfBusy||!hasDb()||(!force&&tfList&&(chip||Date.now()-tfAt<6e4)))return;tfBusy=true;tfAt=Date.now();
   try{db.ref("trips/list").once("value").then(s=>{tfBusy=false;const was=JSON.stringify(tfList);tfList=(s&&s.val())||{};
-    if(JSON.stringify(tfList)!==was&&onScreen()&&typeof renderAllSoon==="function")renderAllSoon();},()=>{tfBusy=false;});}
+    if(JSON.stringify(tfList)!==was&&(onScreen()||chip)&&typeof renderAllSoon==="function")renderAllSoon();},()=>{tfBusy=false;});}
   catch(e){tfBusy=false;}
+}
+function readSpend(tid,iso){   // trips/spend/<tid>, once per opening of the trip screen
+  if(!hasDb()||!/^[A-Za-z0-9_-]+$/.test(tid))return;tfSpend[tid]={ok:false,iso};
+  try{db.ref("trips/spend/"+tid).once("value").then(s=>{const v=(s&&s.val())||{};
+    tfSpend[tid]={ok:true,iso,today:Object.keys(v).some(k=>v[k]&&v[k].day===iso)};
+    if(onScreen()&&typeof renderAllSoon==="function")renderAllSoon();},()=>{});}catch(e){}
+}
+function spendHTML(o,tr,open){   // 💰 from 6 PM, no entry dated today
+  if(o.prev||!tr||new Date().getHours()<18)return "";
+  const S=tfSpend[tr.tid];if(open||!S||S.iso!==o.iso){readSpend(tr.tid,o.iso);return "";}
+  if(!S.ok||S.today)return "";
+  return '<button class="tf-spend" onclick="tfGo('+q(tr.tid)+',\'add\','+(o.who==="dad"?"'d'":"'m'")+')">💰 Add today\'s spending?</button>';
 }
 function tripOf(vid){   // the trip tied to this break: an open one first
   const L=tfList||{};let got=null;
@@ -103,13 +121,14 @@ function kidsHTML(o,tr){
   return h+'</div>';
 }
 function render(el,o){
-  if(!el||!o||!o.d)return;readList();style();
+  if(!el||!o||!o.d)return;const open=!onScreen();readList();style();
   const tr=tripOf(o.d.id),mom=o.who!=="dad";
   let h='<div id="tf-home" class="tf-page">';
   if(o.prev)h+='<div class="tf-prev">👀 This is how the app will open tomorrow<button onclick="mpGoto(\'plan\')">← Back</button></div>';
   else if(mom)h+='<button class="tf-reg" onclick="tfRegular()">🏠 Regular app</button>';
   h+='<div class="tf-day">🧳 Day '+(+o.d.n||1)+' of '+(+o.d.of||1)+' — '+esc(o.d.name||"Trip")+'</div>';
   if(tr&&tr.t.place)h+='<div class="tf-place">📍 '+esc(tr.t.place)+'</div>';
+  h+=spendHTML(o,tr,open);
   if(mom&&!o.prev){try{if(typeof hrMomCardHTML==="function")h+='<div class="tf-pad">'+hrMomCardHTML(null,"md")+'</div>';}catch(e){}}   // 🙋 NEEDMOM: kept on her first screen
   h+=todayHTML(o,tr);
   h+=myListHTML(o);
@@ -117,6 +136,14 @@ function render(el,o){
   h+=kidsHTML(o,tr);
   h+='<button class="tf-link" onclick="'+(mom?"mpSchSet('month')":"mpGoto('dadcal')")+'">🗓 The family calendar ›</button>';
   el.innerHTML=h+'</div>';
+}
+function chipHTML(dad,B){   // 🧳 ＋ $ for <trip>: the soonest near break with an open trip tied to it
+  const open=!document.getElementById("tf-cm");readList(open,true);style();
+  let h='<span id="tf-cm" hidden></span>';const L=tfList||{},away=typeof tfAway==="function"?tfAway():null;
+  const bs=(Array.isArray(B)?B:[]).slice().sort((a,b)=>a.s-b.s);let got=null;
+  bs.some(b=>{if(away&&away.id===b.id)return false;return Object.keys(L).some(id=>{const t=L[id];if(t&&typeof t==="object"&&t.vac===b.id&&!t.closed){got={tid:id,t};return true;}return false;});});
+  if(!got)return h;
+  return h+'<button class="tf-chip" onclick="tfGo('+q(got.tid)+',\'add\','+(dad?"'d'":"'m'")+')">🧳 ＋ $ for '+esc(got.t.name||"the trip")+'</button>';
 }
 function tfGo(tid,k,w){   // a door: the trip page on that trip and tab (＋ $ opens Money's add sheet)
   const add=k==="add",tb=add?"money":k;
@@ -150,10 +177,13 @@ const CSS=`
 .tf-tick{width:19px;height:19px;border-radius:50%;border:2px solid #2B7A78;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;color:#fff}.tf-todo.done .tf-tick{background:#16a34a;border-color:#16a34a}
 .tf-add{display:flex;gap:5px;margin-top:6px}.tf-add input{flex:1;min-width:0;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font:inherit;font-size:12.5px}
 .tf-add button{padding:8px 12px;border-radius:9px;border:none;background:#3A7D44;color:#fff;font-weight:700;cursor:pointer}
+.tf-spend{border:1.5px dashed #b45309;background:#fffbeb;color:#92400e;border-radius:12px;padding:9px 12px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;text-align:left}
+.tf-chip{display:block;width:calc(100% - 24px);margin:10px 12px 0;border:1.5px solid #2B7A78;background:#fff;color:#2B7A78;border-radius:20px;padding:7px 12px;font:inherit;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:800;cursor:pointer;text-align:left}
 .tf-done{font-size:13px;font-weight:800;color:#15803d}.tf-not{font-size:13px;font-weight:800;color:#b45309}
 @media (max-width:380px){.tf-doors{grid-template-columns:repeat(2,1fr)}}
 `;
 window.renderTripFace=render;
 window.tfGo=tfGo;
-window._tfTest={myRows,tripOf,kidsOf,listsOf,eventsOn,setList:L=>{tfList=L;tfAt=Date.now();},list:()=>tfList};
+window.tfChipHTML=chipHTML;
+window._tfTest={spend:()=>tfSpend,myRows,tripOf,kidsOf,listsOf,eventsOn,setList:L=>{tfList=L;tfAt=Date.now();},list:()=>tfList};
 })();
