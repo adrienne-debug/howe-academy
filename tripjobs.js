@@ -8,16 +8,19 @@
 // This file never reads the calendar or the roster itself — only ctx.
 //
 // Data (every write is ONE multi-path db.ref().update, and only when db && !_dryRun()):
-//   trips/jobs/<tid>/<id>  {t, who, kind:"before"|"door"|"home", days:N, stars?, done?:"YYYY-MM-DD", bid?}
+//   trips/jobs/<tid>/<id>  {t, who, kind:"before"|"door"|"trip"|"home", days:N, stars?, done?:"YYYY-MM-DD", bid?, lau?}
 //       who   = a ctx.people id, "family", or "" (not picked yet — the starter leaves it blank)
-//       days  = before: days before the first trip day · door: 0 (the morning we leave) · home: days after the home day
+//       days  = before: days before the first trip day · door: 0 (the morning we leave) · trip: which day of the trip (0 = the
+//               first day; never before the trip starts, never after the home day) · home: days after the home day
 //       stars = a number she sets (1–50); a KID'S job pays it when ticked done — see TRIPSTARS below
 //       bid   = the bank entry that tick paid (written in the SAME update as done; a job holding one is never paid again)
 //     + the same bookkeeping fields seasons.js keeps on a to-do:
 //       dadOn?:"YYYY-MM-DD"  the day its copy was put on Dad's list (so a copy Dad ✕'d is never sent again unless its day changes)
 //       list?:"YYYY-MM-DD"   the day Mom put it on her own list with "→ My list today" (so it can't be copied twice)
 //       via?:"dad"|"mom"     done came from a tick on that copy (so un-ticking the copy un-ticks the job; a tick here clears it)
-//   The DUE DAY is never stored: it is worked out from ctx.days every time, so moving the break moves every job.
+//       lau   = 🧺 TRIPLAUNDRY: on the ticked "Trip laundry on the line" job only — how many trip loads went on the laundry line
+//   The DUE DAY is never stored: it is worked out from ctx.days every time, so moving the break moves every job. tripJobDue(r, days)
+//   is the one rule (pure) — tripkid.js uses it too.
 //   home day = days.home when set, else days.end.
 //
 //   dadday/<due>/todos/tp<id>   {text, done, ts, src:"trip", tp:"<tid>/<id>"}   the shape seasons.js dadSync writes (sn → tp)
@@ -29,7 +32,25 @@
 //
 // Role "kid" draws nothing and attaches no listener (the kids' page is tripkid.js, which reads the same records).
 // The cleaning-day button only tells Mom where that lives (Mom's Day ▸ 🧽 Cleaning…) — it writes nothing.
+//
+// 🧳 ON THE TRIP (her words 2026-12-01: "i think their needs to be an option to do laundry on the trip if we have access to machines
+// and if not then it would need to put those first when we got back and a reminder to up the daily allotment etc") — a fourth part,
+// kind "trip". Any job can go there. Its ready list (🧺 Laundry day for the first grown-up + each kid's "Bring my dirty clothes to the
+// laundry bag", the middle day of the trip) is offered only when ctx.trip.wash is true; with no washer the part says so and points to
+// 🏠 Home again. A kid's trip job shows on their 🧳 Our trip page on its day and pays its ⭐ like any trip job.
+//
+// renderTripJobsToday(el, ctx) — for the grown-ups' trip screen: the jobs due TODAY (any kind) whose who is ctx.me, tickable with the
+// same tick as here. ONE read of trips/jobs/<tid> (no listener); draws nothing when there are none.
 // TRIPJOBS_END
+//
+// TRIPLAUNDRY_START — the same words, the "when we got back" half. On 🏠 Home again, from the home day on, for Mom or Dad, and only
+// when this family has a laundry line (typeof llTripLoads / laundryLine): "🧺 The trip laundry" − / + loads (starts at 3) and "Put them
+// first on the line" → index.html's llTripLoads(n, "Trip laundry") (LLTRIP: the laundry code makes the loads, its own writes, its own
+// dry-run guard — this file never writes under laundry/ or laundryLine/). Then it says where they went ("2 today, 1 tomorrow") and her
+// reminder about the loads-a-day, with a button that only TAKES her to Household ▸ Laundry, where that is set (it writes nothing).
+// It is recorded as a ticked home job "🧺 Trip laundry on the line" {…, lau:n}; while that job is there, sending more needs a second,
+// deliberate "Yes, put N more first".
+// TRIPLAUNDRY_END
 //
 // TRIPSTARS_START — her yes 2026-11-30 to "should ticking a trip job pay its stars?": "yes". A kid's trip job pays its ⭐ exactly the
 // way a Seasons job does (seasons.js jobPay / seasonkid.js skJob, SEASONJOBS step B):
@@ -47,7 +68,7 @@
 // TRIPSTARS_END
 (function(){
 "use strict";
-const TPJ_KINDS=[["before","🧹","Before we go"],["door","🚪","Walk out the door"],["home","🏠","Home again"]];
+const TPJ_KINDS=[["before","🧹","Before we go"],["door","🚪","Walk out the door"],["trip","🧳","On the trip"],["home","🏠","Home again"]];
 const TPJ_DAYS_MAX=90, TPJ_STARS_MAX=50;
 const TPJ_BANDS=["little","early","middle","upper"];
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -91,6 +112,7 @@ const TPJ_START={
 };
 
 let J={}, jTid=null, jRef=null, jFn=null, jLoaded=false, jEl=null, jCtx=null, jTab="before", jEdit=null, jStarter=null, jNo={}, jNote="";
+let jLau={n:3,ask:false,res:null,err:""}, jTd=null;   // 🧺 TRIPLAUNDRY's row · renderTripJobsToday's {el, ctx}
 let jDdFresh=false, jMdFresh=false, jSyncT=null, jSeq=0;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -159,16 +181,22 @@ function put(up){
 // ── the trip's dates → a job's due day (never stored) ──
 function D(){return (jCtx&&jCtx.days)||{};}
 function homeDay(){const d=D();return isIso(d.home)?d.home:(isIso(d.end)?d.end:"");}
-function due(r){
-  const s=D().start;if(!r||!isIso(s))return "";
+// PURE — the one due-day rule (tripkid.js uses it too). r = a job record · d = {start, end, home}. "" = no day yet.
+function tripJobDue(r,d){
+  d=d||{};const s=d.start;if(!r||typeof r!=="object"||!isIso(s))return "";
+  const h=isIso(d.home)?d.home:(isIso(d.end)?d.end:"");
   if(r.kind==="door")return s;
-  if(r.kind==="home"){const h=homeDay();return h?addDays(h,nDays(r.days)):"";}
+  if(r.kind==="home")return h?addDays(h,nDays(r.days)):"";
+  if(r.kind==="trip"){const x=addDays(s,nDays(r.days));return h&&h>=s&&x>h?h:x;}   // never after the home day (never before day 1)
   return addDays(s,-nDays(r.days));
 }
+function due(r){return tripJobDue(r,D());}
+function tripLen(){const s=D().start,h=homeDay();return isIso(s)&&h>=s?daysTo(s,h):0;}   // the trip's last day, counted from 0
 // Plain headings: "2 weeks before" · "2 days before" · "The day before" · "The morning we leave" · "The day we're home" …
 function label(r){
   const n=nDays(r.days);
   if(r.kind==="door")return "The morning we leave";
+  if(r.kind==="trip"){const s=D().start,d=due(r);return "Day "+((isIso(s)&&d?daysTo(s,d):n)+1)+" of the trip";}
   if(r.kind==="home"){if(!n)return "The day we’re home";if(n===1)return "The day after we’re home";return (n%7===0?(n/7===1?"1 week":(n/7)+" weeks"):n+" days")+" after we’re home";}
   if(!n)return "The morning we leave";if(n===1)return "The day before";
   return (n%7===0?(n/7===1?"1 week":(n/7)+" weeks"):n+" days")+" before";
@@ -205,7 +233,7 @@ function dadWhy(r,id){
   if(isDone(r,id))return "done";
   const d=due(r),t=today();if(!d)return "noday";
   if(d>t)return "later";
-  if(r.kind!=="home"&&t>D().start)return "gone";
+  if(r.kind==="trip"?t>homeDay():(r.kind!=="home"&&t>D().start))return "gone";
   return "";
 }
 // Make Dad's list hold exactly what it should, tick back what was ticked there — ONE update, only the differences.
@@ -260,11 +288,12 @@ function listen(){
 function renderTripJobs(el,ctx){
   const c=ctx||{};
   if(c.role!=="mom"&&c.role!=="dad"){leave();if(el)el.innerHTML="";jEl=null;jCtx=c;return;}   // kids' page is a later slice
-  if(c.tid!==jTid){leave();J={};jLoaded=false;jEdit=null;jStarter=null;jNo={};jNote="";jTab="before";jTid=c.tid||null;}
+  if(c.tid!==jTid)fresh(c.tid);
   jEl=el;jCtx=c;
   if(!jTid){if(el)el.innerHTML='<div class="tpj-wrap"><div class="tpj-sub">Pick a trip first.</div></div>';return;}
   listen();draw();
 }
+function fresh(tid){leave();J={};jLoaded=false;jEdit=null;jStarter=null;jNo={};jNote="";jTab="before";jLau={n:3,ask:false,res:null,err:""};jTid=tid||null;}
 function tripJobsLeave(){leave();jEl=null;}
 
 function groupsOf(kind){
@@ -280,16 +309,16 @@ function groupsOf(kind){
 function openCount(kind){return jobs().filter(x=>(x.r.kind||"before")===kind&&!isDone(x.r,x.id)).length;}
 // "N to do before we go · next: <job> (<when>)"
 function topLine(){
-  const t=today(),s=D().start,home=isIso(s)&&t>s;
-  const kinds=home?["home"]:["before","door"];
+  const t=today(),s=D().start,home=isIso(s)&&t>s,away=home&&t<homeDay();
+  const kinds=home?["trip","home"]:["before","door"];
   const open=jobs().filter(x=>kinds.indexOf(x.r.kind||"before")>=0&&!isDone(x.r,x.id)).map(x=>({x,d:due(x.r)})).filter(o=>o.d);
   if(!open.length){
     if(!jobs().length)return "No jobs yet — add one, or start from a ready list.";
-    return home?"All done now we’re home ✓":"All done before we go ✓";
+    return away?"All done on the trip ✓":home?"All done now we’re home ✓":"All done before we go ✓";
   }
   open.sort((a,b)=>a.d.localeCompare(b.d)||String(a.x.r.t).localeCompare(String(b.x.r.t)));
   const n=open.length,nx=open[0];
-  return n+" to do "+(home?"now we’re home":"before we go")+" · next: "+String(nx.x.r.t||"")+" ("+when(nx.d)+")";
+  return n+" to do "+(away?"on the trip":home?"now we’re home":"before we go")+" · next: "+String(nx.x.r.t||"")+" ("+when(nx.d)+")";
 }
 function cleanDay(){   // the day with the most open 🧹 jobs from today on (ties → the earlier day)
   const t=today(),c={};jobs().forEach(x=>{if((x.r.kind||"before")!=="before"||isDone(x.r,x.id))return;const d=due(x.r);if(d&&d>=t)c[d]=(c[d]||0)+1;});
@@ -342,7 +371,8 @@ function starterHtml(kind){
       h+='</div></div>';});
     return h+'<div class="tpj-line end"><button class="tpj-btn" onclick="tpjStNo()">Not now</button><button class="tpj-btn go" onclick="tpjStUse()">Use these</button></div></div>';
   }
-  if(role()!=="mom"||jNo[kind]||jobs().some(x=>(x.r.kind||"before")===kind))return "";
+  let pre="";if(kind==="trip"&&!wash())pre='<div class="tpj-sub">No washer on this trip — the trip laundry waits for home (see 🏠 Home again)</div>';
+  if(pre||role()!=="mom"||jNo[kind]||jobs().some(x=>(x.r.kind||"before")===kind))return pre;
   return '<div class="tpj-card tpj-offer"><div>Start from a ready list? You trim it first.</div><button class="tpj-btn go" onclick="tpjStarter(\''+kind+'\')">👀 Show me</button><button class="tpj-btn" onclick="tpjStNo(\''+kind+'\')">No thanks</button></div>';
 }
 function draw(){
@@ -355,6 +385,7 @@ function draw(){
   if(!isIso(D().start))h+='<div class="tpj-sub">This trip has no dates yet, so the jobs have no days. Set the trip’s dates first.</div>';
   else if(kind==="home"&&!homeDay())h+='<div class="tpj-sub">No home day yet.</div>';
   h+=starterHtml(kind);
+  if(kind==="home")h+=lauHtml();
   if(G.late.length){h+='<div class="tpj-card tpj-late"><div class="tpj-h3">Still to do from earlier</div>';G.late.forEach(x=>{h+=rowHtml(x);});h+='</div>';}
   G.days.forEach(g=>{h+='<div class="tpj-card"><div class="tpj-h3">'+esc(g.list.length?label(g.list[0].r):"")+(isIso(g.iso)?' <span class="tpj-date">· '+esc(fmtDay(g.iso))+'</span>':'')+'</div>';g.list.forEach(x=>{h+=rowHtml(x);});h+='</div>';});
   if(jEdit&&jEdit.id==="new")h+='<div class="tpj-card">'+editHtml()+'</div>';
@@ -374,7 +405,7 @@ function tpjTick(id){
     if(on&&r.dadOn>t){up[m]=null;up[base(id)+"/dadOn"]=null;}   // not showing yet → off his list
     else{up[m+"/done"]=on;up[m+"/doneOn"]=on?t:null;}}          // showing → crossed off today, gone tomorrow, like anything he ticks
   const f=tripJobBank(tripJobPay(r,kidIds(),on));if("bid" in f)up[base(id)+"/bid"]=f.bid;   // ⭐ TRIPSTARS: a kid's job pays like a Seasons job
-  put(up);draw();
+  put(up);draw();drawToday();
 }
 // → My list today: ONE copy onto Mom's own daily to-do list (her tap only; the snTodoMine shape).
 function tpjMine(id){
@@ -388,7 +419,7 @@ function tpjNew(){jEdit={id:"new",kind:jTab,t:"",who:"",days:jTab==="before"?1:0
 function tpjEdit(id){const r=J[id];if(!r)return;if(jEdit&&jEdit.id===id){jEdit=null;draw();return;}jEdit={id,kind:r.kind||"before",t:r.t||"",who:r.who||"",days:nDays(r.days),stars:nStars(r.stars)};draw();focusIn();}
 function focusIn(){try{const i=document.getElementById("tpj-t");if(i&&i.focus)i.focus();}catch(e){}}
 function tpjSet(f,v){if(!jEdit)return;if(f==="t")jEdit.t=String(v||"");else if(f==="who")jEdit.who=String(v||"");}
-function tpjDays(d){if(!jEdit||jEdit.kind==="door")return;jEdit.days=nDays(nDays(jEdit.days)+d);draw();}
+function tpjDays(d){if(!jEdit||jEdit.kind==="door")return;let v=nDays(nDays(jEdit.days)+d);if(jEdit.kind==="trip")v=Math.min(v,tripLen());jEdit.days=v;draw();}
 function tpjStars(d){if(!jEdit)return;jEdit.stars=nStars(nStars(jEdit.stars)+d);draw();}
 function tpjCancel(){jEdit=null;draw();}
 function tpjSave(){
@@ -411,9 +442,15 @@ function tpjDel(){
   jEdit=null;put(up);draw();
 }
 // The starter: a preview she trims. "Use these" is the only write.
+function wash(){return !!(jCtx&&jCtx.trip&&jCtx.trip.wash===true);}
+// 🧳 On the trip's ready list — only when the trip has a washer: the middle day of the trip.
+function startRows(kind){
+  if(kind!=="trip")return TPJ_START[kind]||null;if(!wash())return null;const m=Math.floor(tripLen()/2);
+  return [{t:"🧺 Laundry day",days:m,g:1},{t:"Bring my dirty clothes to the laundry bag",days:m,b:TPJ_BANDS.slice()}];
+}
 function tpjStarter(kind){
-  if(!TPJ_START[kind]||role()!=="mom")return;const ad=firstAdult(),K=kids();
-  jTab=kind;jEdit=null;jStarter={kind,rows:TPJ_START[kind].map(s=>{const o={t:s.t,days:kind==="door"?0:nDays(s.days),on:true,who:s.g?ad:""};
+  const S=startRows(kind);if(!S||role()!=="mom")return;const ad=firstAdult(),K=kids();
+  jTab=kind;jEdit=null;jStarter={kind,rows:S.map(s=>{const o={t:s.t,days:kind==="door"?0:nDays(s.days),on:true,who:s.g?ad:""};
     if(s.b&&K.length){o.b=s.b.slice();o.kids={};K.forEach(k=>{if(s.b.indexOf(k.band)>=0)o.kids[k.id]=true;});}
     return o;})};
   draw();
@@ -432,6 +469,61 @@ function tpjStUse(){
   if(!Object.keys(up).length){toast("Nothing picked");draw();return;}
   put(up);toast("Added "+Object.keys(up).length+" jobs");draw();syncSoon();
 }
+// ── 🧺 TRIPLAUNDRY (see the header): the laundry line's own door, never its nodes ──
+function lauOk(){try{return typeof llTripLoads==="function"&&typeof laundryLine!=="undefined"&&!!laundryLine&&typeof laundryLine==="object"&&Object.keys(laundryLine).length>0;}catch(e){return false;}}
+function lauRec(){return jobs().find(x=>x.r.kind==="home"&&+x.r.lau>0)||null;}
+function lauWhere(r){return (r.days||[]).map(d=>d.n+" "+(when(d.iso)||fmtDay(d.iso))).join(", ");}
+function lauHtml(){
+  const R=role(),h0=homeDay();if((R!=="mom"&&R!=="dad")||!lauOk()||!h0||today()<h0)return "";
+  const L=jLau,rec=lauRec(),pick='<div class="tpj-line"><label>Loads</label><button class="tpj-pm" onclick="tpjLauN(-1)">−</button><span class="tpj-dl">'+L.n+'</span><button class="tpj-pm" onclick="tpjLauN(1)">+</button></div>';
+  let h='<div class="tpj-card tpj-lau"><div class="tpj-h3">🧺 The trip laundry</div>';
+  if(L.res){const r=L.res,c=(r.days[0]||{}).cap||0;
+    h+='<div class="tpj-note">Where they went: '+esc(lauWhere(r))+'.'+(r.left?' '+r.left+' didn’t fit in the next two weeks.':'')
+      +'<br>Your line does '+c+' load'+(c===1?'':'s')+' a day. To get through the pile faster, raise the loads-a-day for this week.'
+      +(R==="mom"?'<br><button class="tpj-btn" onclick="tpjLauCaps()">Take me there</button>':' Mom sets it on Household ▸ Laundry.')+'</div>';}
+  if(L.err)h+='<div class="tpj-err">'+esc(L.err)+'</div>';
+  if(!rec)return h+'<div class="tpj-sub">How many loads came home? They go first on the laundry line, ahead of the usual loads.</div>'+pick+'<div class="tpj-line end"><button class="tpj-btn go" onclick="tpjLauGo()">Put them first on the line</button></div></div>';
+  h+='<div class="tpj-sub">✓ '+(+rec.r.lau)+' trip load'+(+rec.r.lau===1?' is':'s are')+' on the line.</div>';
+  if(!L.ask)return h+'<div class="tpj-line end"><button class="tpj-btn" onclick="tpjLauMore()">Send more…</button></div></div>';
+  return h+'<div class="tpj-sub">Send more? These go first too.</div>'+pick+'<div class="tpj-line end"><button class="tpj-btn" onclick="tpjLauNo()">Cancel</button><button class="tpj-btn go" onclick="tpjLauGo(true)">Yes, put '+L.n+' more first</button></div></div>';
+}
+function tpjLauN(d){jLau.n=Math.max(1,Math.min(8,(+jLau.n||3)+d));draw();}
+function tpjLauMore(){if(!lauRec())return;jLau.ask=true;jLau.err="";draw();}
+function tpjLauNo(){jLau.ask=false;draw();}
+function tpjLauGo(more){
+  const R=role(),rec=lauRec(),n=jLau.n;if((R!=="mom"&&R!=="dad")||!lauOk()||!jTid)return;
+  if(rec&&!(more===true&&jLau.ask))return;   // sent already: only the deliberate second "Yes, put N more first"
+  let r=null;try{r=llTripLoads(n,"Trip laundry");}catch(e){r=null;}
+  jLau.ask=false;
+  if(!r||!Array.isArray(r.days)){jLau.err="Only Mom, or Dad on his own link, can put loads on the laundry line.";draw();return;}
+  if(!r.days.length){jLau.err="No laundry day in the next two weeks — nothing was added.";jLau.res=null;draw();return;}
+  const sent=r.days.reduce((a,d)=>a+(+d.n||0),0),up={};jLau.err="";jLau.res=r;
+  if(rec)up[base(rec.id)+"/lau"]=(+rec.r.lau||0)+sent;
+  else up[base(rid())]={t:"🧺 Trip laundry on the line",who:person(jCtx&&jCtx.me)?jCtx.me:"",kind:"home",days:0,done:today(),lau:sent};
+  put(up);toast("🧺 "+sent+" trip load"+(sent===1?"":"s")+" first on the line");draw();
+}
+// Only TAKES her to Household ▸ Laundry, where the loads-a-day are set. Writes nothing.
+function tpjLauCaps(){try{if(typeof showTab==="function")showTab("moms-plan");if(typeof laundryNowOpen==="function")laundryNowOpen();}catch(e){}}
+
+// ── today's trip jobs, for the grown-ups' trip screen: one read, no listener ──
+function renderTripJobsToday(el,ctx){
+  const c=ctx||{};if(!el)return;el.innerHTML="";
+  if((c.role!=="mom"&&c.role!=="dad")||!c.tid||!c.me){if(jTd&&jTd.el===el)jTd=null;return;}
+  if(alive()&&c.tid!==jTid)return;   // the jobs page is open on another trip — leave it alone
+  if(!alive()){if(c.tid!==jTid)fresh(c.tid);jCtx=c;}
+  jTd={el,ctx:c};const tid=c.tid;
+  if(!hasDb()){jLoaded=true;drawToday();return;}
+  try{db.ref("trips/jobs/"+tid).once("value",s=>{if(tid!==jTid)return;if(!jRef){J=(s&&typeof s.val==="function"?s.val():null)||{};jLoaded=true;}drawToday();});}catch(e){}
+}
+function drawToday(){
+  const T=jTd;if(!T||!T.el)return;if(T.el.isConnected===false){jTd=null;return;}
+  const t=today(),me=T.ctx.me,E={};TPJ_KINDS.forEach(k=>{E[k[0]]=k[1];});
+  const L=jobs().filter(x=>x.r.who===me&&due(x.r)===t).sort((a,b)=>String(a.r.t||"").localeCompare(String(b.r.t||""))||a.id.localeCompare(b.id));
+  if(!L.length){T.el.innerHTML="";return;}
+  T.el.innerHTML=TPJ_CSS+'<div class="tpj-card tpj-today"><div class="tpj-h3">🧳 Trip jobs today</div>'+L.map(x=>{const d=isDone(x.r,x.id);
+    return '<div class="tpj-row'+(d?" done":"")+'"><button class="tpj-box'+(d?" on":"")+'" onclick="tpjTick(\''+x.id+'\')" aria-label="Done">'+(d?"✓":"")+'</button><div class="tpj-t"><div class="tpj-words">'+esc((E[x.r.kind||"before"]||"")+" "+(x.r.t||""))+'</div></div></div>';}).join("")+'</div>';
+}
+
 // Only tells her where a cleaning day lives. Writes nothing.
 function tpjClean(iso){jNote="A cleaning day is set up in Mom’s Day ▸ 🧽 Cleaning…. Pick "+(fmtDay(iso)||"the day")+" there. Nothing was changed here.";draw();}
 
@@ -471,15 +563,17 @@ const TPJ_CSS='<style>'
 +'.tpj-kids{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}'
 +'.tpj-kid{padding:5px 10px;border-radius:99px;border:1.5px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}'
 +'.tpj-kid.on{background:#2B7A78;border-color:#2B7A78;color:#fff}.tpj-kid.far{opacity:.6}'
++'.tpj-lau .tpj-note .tpj-btn{margin-top:8px}'
 +'.tpj-clean{margin-top:6px}.tpj-note{font-size:13px;margin-top:8px;padding:9px 12px;border-radius:10px;background:#f0fdfa;border:1.5px solid #99d5d0}'
 +'</style>';
 
-Object.assign(window,{renderTripJobs,tripJobsLeave,tpjTab,tpjTick,tpjMine,tpjNew,tpjEdit,tpjSet,tpjDays,tpjStars,tpjCancel,tpjSave,tpjDel,
+Object.assign(window,{renderTripJobs,renderTripJobsToday,tripJobsLeave,tpjLauN,tpjLauMore,tpjLauNo,tpjLauGo,tpjLauCaps,tpjTab,tpjTick,tpjMine,tpjNew,tpjEdit,tpjSet,tpjDays,tpjStars,tpjCancel,tpjSave,tpjDel,
   tpjStarter,tpjStRow,tpjStWho,tpjStKid,tpjStNo,tpjStUse,tpjClean});
+window.tripJobDue=tripJobDue;   // the one due-day rule — tripkid.js uses it
 window.tripJobPay=tripJobPay;window.tripJobBank=tripJobBank;window.tripJobStarText=tripJobStarText;   // ⭐ TRIPSTARS — tripkid.js uses these too
-window._tpjTest={tripJobPay,tripJobBank,tripJobStarText,jobs:()=>J,setJobs:j=>{J=j||{};jLoaded=true;},put,sync,due,label,when,topLine,cleanDay,isDone,dadWhy,OK:TPJ_OK,START:TPJ_START,
+window._tpjTest={tripJobDue,lauHtml,drawToday,lau:()=>jLau,tripLen,tripJobPay,tripJobBank,tripJobStarText,jobs:()=>J,setJobs:j=>{J=j||{};jLoaded=true;},put,sync,due,label,when,topLine,cleanDay,isDone,dadWhy,OK:TPJ_OK,START:TPJ_START,
   fresh:(d,m)=>{if(d!==undefined)jDdFresh=!!d;if(m!==undefined)jMdFresh=!!m;return {dad:jDdFresh,mom:jMdFresh};},
   state:()=>({tid:jTid,tab:jTab,edit:jEdit,starter:jStarter,listening:!!jRef,loaded:jLoaded,note:jNote}),
-  reset:()=>{leave();J={};jTid=null;jLoaded=false;jEl=null;jCtx=null;jTab="before";jEdit=null;jStarter=null;jNo={};jNote="";jDdFresh=false;jMdFresh=false;},
+  reset:()=>{fresh(null);jEl=null;jCtx=null;jTd=null;jDdFresh=false;jMdFresh=false;},
   draw};
 })();
