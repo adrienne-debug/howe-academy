@@ -33,8 +33,10 @@
 //                                     tripjobs.js's tripJobPay / tripJobBank (one rule for both doors); this file loads tripjobs.js for
 //                                     them — code only, it reads nothing — and a job tap waits until it is here.
 //
-// 💰 My money / 🚗 The road: two empty spots. If tripmoney.js can be loaded and sets renderTripMoney, it is called with this ctx into
-// #tpc-money (its kid view is another session's); if it draws nothing, nothing shows. #tpc-road waits for a later slice.
+// SLOTS (TPC_SLOTS, slice 10): other files' kid views, each {id, file, fn, stop?} — #tpc-<id> under the page, lazy-loaded the same way
+// (the file is asked for once, cache-busted on the live site; then fn(el, ctx) with this kid's ctx). A file that isn't there, or a
+// part that draws nothing, leaves an empty spot and no trace. stop = that file's own "drop your listeners" call, made when this page
+// stops (skipped when it isn't there). 💰 money → tripmoney.js · 🚗 the road → tripdrive.js · 📓 the book → tripbook.js.
 (function(){
 "use strict";
 const TPC_T_MAX=60, TPC_OWN_MAX=20;
@@ -42,7 +44,9 @@ const TPC_COMFORT=/comfort|lovey|blank(et|ie)|stuffed|teddy|charger|cord|battery
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 let tcK=null, tcVac=null, tcTok=0, tcState="idle", tcCorner=false, tcCtx=null, tcEl=null;
 let tcPack={}, tcPackOk=false, tcJobs={}, tcJobsOk=false, tcPR=null, tcPF=null, tcJR=null, tcJF=null;
-let tcView="", tcAdd=null, tcAsk=null, tcFrom={}, tcMoneyTry=false, tcSeq=0;
+let tcView="", tcAdd=null, tcAsk=null, tcFrom={}, tcTry={}, tcSeq=0;
+const TPC_SLOTS=[{id:"money",file:"tripmoney.js",fn:"renderTripMoney",stop:"tpmStop"},{id:"road",file:"tripdrive.js",fn:"renderTripDrive",stop:"tripDriveKidLeave"},
+  {id:"book",file:"tripbook.js",fn:"renderTripBook",stop:"tripBookLeave"}];
 const tcN={};   // kid|trip → {n, at}: the tile's count
 let tcList=null, tcListAt=0, tcListBusy=false;   // trips/list as the tile last read it (once a minute at most)
 
@@ -111,7 +115,7 @@ function look(){   // Kids' Corner: find the trip, once
   Promise.resolve(p).then(s=>{
     if(tok!==tcTok)return;const L=(s&&s.val&&s.val())||{},got=pickNear(L,ids,k);
     if(!got){tcState="none";paint();return;}
-    tcList=L;tcListAt=Date.now();start(ctxOf(got.tid,L[got.tid],k,got.vid));paint();mountMoney();
+    tcList=L;tcListAt=Date.now();start(ctxOf(got.tid,L[got.tid],k,got.vid));paint();mountSlots();
   },()=>{if(tok!==tcTok)return;tcState="err";paint();});
 }
 function start(ctx){
@@ -132,7 +136,7 @@ function dropData(){
 }
 function stop(){
   const had=!!tcCtx;dropData();tcCtx=null;tcK=null;tcVac=null;tcTok++;tcState="idle";tcEl=null;tcCorner=false;
-  if(had&&tcMoneyTry){try{if(typeof window.tpmStop==="function")window.tpmStop();}catch(e){}}
+  if(had)TPC_SLOTS.forEach(S=>{if(!tcTry[S.id]||!S.stop)return;try{if(typeof window[S.stop]==="function")window[S.stop]();}catch(e){}});
 }
 
 // ── what the kid sees, worked out (never stored) ──
@@ -307,8 +311,7 @@ function body(){
 }
 function wrap(){
   return '<div id="tpc-root" class="tpc-page'+(tcCtx&&band()==="little"?" tpc-little":"")+'"><div id="tpc-main">'+body()+"</div>"
-    +'<div id="tpc-money"></div>'   // 💰 My money — tripmoney.js's kid view draws here, or nothing does
-    +'<div id="tpc-road"></div></div>';   // 🚗 The road — a later slice
+    +TPC_SLOTS.map(S=>'<div id="tpc-'+S.id+'"></div>').join("")+'</div>';   // each slot's kid view draws in its own spot, or nothing does
 }
 function keepFocus(){
   let had=false,pos=0;try{const a=document.activeElement;if(a&&a.id==="tpc-add"){had=true;pos=a.selectionStart||String(a.value||"").length;}}catch(e){}
@@ -320,13 +323,14 @@ function paint(){
   const back=keepFocus();e.innerHTML=body();back();
   try{const r=document.getElementById("tpc-root");if(r&&r.className!=null)r.className="tpc-page"+(tcCtx&&band()==="little"?" tpc-little":"");}catch(x){}
 }
-function mountMoney(){   // 💰 room for the kids' money view: call it if it can be had; it decides whether to draw anything
-  const c=tcCtx;let el=null;try{el=document.getElementById("tpc-money");}catch(e){}
+function mountSlots(){TPC_SLOTS.forEach(mountSlot);}
+function mountSlot(S){   // one slot: call its kid view if it can be had; it decides whether to draw anything
+  const c=tcCtx;let el=null;try{el=document.getElementById("tpc-"+S.id);}catch(e){}
   if(!c||tcState!=="ok"||!el)return;
-  if(typeof window.renderTripMoney==="function"){try{window.renderTripMoney(el,c);}catch(e){el.innerHTML="";}return;}
-  if(tcMoneyTry)return;tcMoneyTry=true;
-  try{const s=document.createElement("script");s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?("tripmoney.js?v="+Date.now()):"tripmoney.js";
-    s.onload=()=>{if(tcCtx)mountMoney();};s.onerror=()=>{};document.head.appendChild(s);}catch(e){}
+  if(typeof window[S.fn]==="function"){try{window[S.fn](el,c);}catch(e){el.innerHTML="";}return;}
+  if(tcTry[S.id])return;tcTry[S.id]=true;
+  try{const s=document.createElement("script");s.src=(typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?(S.file+"?v="+Date.now()):S.file;
+    s.onload=()=>{if(tcCtx)mountSlot(S);};s.onerror=()=>{};document.head.appendChild(s);}catch(e){}
 }
 
 // ── the doors ──
@@ -336,14 +340,14 @@ window.tripKidPageHTML=function(k,vac){
   const key=vids(vac).join(",");
   if(!tcCorner||tcK!==k||tcVac!==key){stop();tcK=k;tcVac=key||null;tcCorner=true;look();}
   style();const back=keepFocus();back();   // a Corner redraw while the kid types keeps the box
-  setTimeout(()=>{try{mountMoney();}catch(e){}},0);
+  setTimeout(()=>{try{mountSlots();}catch(e){}},0);
   return wrap();
 };
 window.renderTripKid=function(el,ctx){
   if(!el)return;
   if(!ctx||ctx.role!=="kid"||!okId(ctx.tid)||!okId(ctx.me)){el.innerHTML="";if(tcEl===el)stop();return;}
   if(tcCorner)stop();
-  tcEl=el;start(ctx);style();el.innerHTML=wrap();mountMoney();
+  tcEl=el;start(ctx);style();el.innerHTML=wrap();mountSlots();
 };
 window.tripKidStop=stop;
 // ── the 🧳 Our trip tile (drawn here so index.html stays small). index.html's TRIPKID block calls this ONLY when a break is near
