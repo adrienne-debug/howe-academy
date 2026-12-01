@@ -89,6 +89,13 @@ const BEFORE=(()=>{ let s=process.env.CB_BEFORE_SRC?fs.readFileSync(process.env.
   // the cleaning hour (CLEANHOUR, step 8's third size) comes out too: its block and its hooks
   const h0=s.indexOf("// CLEANHOUR_START"), h1=s.indexOf("// CLEANHOUR_END\n"); if(h0<0||h1<h0) throw new Error("test_clean_button: no CLEANHOUR block");
   s=s.slice(0,h0)+s.slice(h1+"// CLEANHOUR_END\n".length);
+  s=s.replace(/\n[^\n]*\/\/ 🧽 CLEANHOUR · CKHLATER[^\n]*/g,"");   // the later hour's heads-up lines (beside each list hook)
+  // …and the later hour's five MOMLOOP lines (CKHLATER, her "Yes, build it", "Hold my time too" and "Yes, like lunch" 2026-11-30), put back as they were
+  s=RB(s,/\n    try\{ if\(typeof ckHMomHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)?/\n    try\{ if\(typeof ckHMomHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)[0]:"(none)","","the later hour's Mom-time line");
+  s=RB(s,/        let s=tgt; if\(allHand\) s=_mlHandStep\([^\n]*\/\/ 🧽 CKHLATER · LUNCHGRACE[^\n]*/.exec(s)?/        let s=tgt; if\(allHand\) s=_mlHandStep\([^\n]*\/\/ 🧽 CKHLATER · LUNCHGRACE[^\n]*/.exec(s)[0]:"(none)","        let s=tgt; if(allHand) s=_mlHandStep(s,_grp[g][0].dur||20,W,_lw?[_lw]:[]); else {   // LUNCHGRACE","the later hour's shared-card line");
+  s=RB(s,/\n        \.concat\(\(typeof ckHHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)?/\n        \.concat\(\(typeof ckHHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)[0]:"(none)","","the later hour's lunchOf line");
+  s=RB(s,/          W=W\.concat\(fixedOf\(k\)\)\.concat\([^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)?/          W=W\.concat\(fixedOf\(k\)\)\.concat\([^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)[0]:"(none)","          W=W.concat(fixedOf(k));","the later hour's family-time line");
+  s=RB(s,/\n    if\(typeof ckHHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)?/\n    if\(typeof ckHHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/.exec(s)[0]:"(none)","","the later hour's Mom-take line");
   s=RB(s,'    if(day===_todayDay&&typeof ckHShows==="function"&&ckHShows(kid)){ try{ h2+=ckHPanelHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR: their hour\'s list\n    else if(day===_todayDay&&typeof hhCleanOn','    if(day===_todayDay&&typeof hhCleanOn',"the hour's hook (all-kids day)");
   s=RB(s,'  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof ckHShows==="function"&&ckHShows(kid)){ try{ h+=ckHPanelHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR: their hour\'s list\n  else if(day===_todayDay&&kid!=="all"','  if(day===_todayDay&&kid!=="all"',"the hour's hook (a kid's day)");
   s=RB(s,'    if(typeof ckHShows==="function"&&ckHShows(k)){ try{ h+=ckHPanelHTML(k); }catch(e){} }   // 🧽 CLEANHOUR: their hour\'s list\n    else if(typeof hhCleanOn','    if(typeof hhCleanOn',"the hour's hook (Kids' Corner)");
