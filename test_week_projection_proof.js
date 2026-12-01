@@ -187,7 +187,8 @@ if(require.main!==module) return;
   }
   const W=await toToday(); const A=W.A;
   ok("the whole app booted on the made-up family; week "+N+" is on the board, built by the app itself",W.wk()==="week"+N&&A.get("WK")==="week"+N&&W.board().length>90&&!W.sched.errors.length,{wk:W.wk(),n:W.board().length,errs:W.sched.errors.slice(0,2)});
-  ok("no real names anywhere in the family",!/lincoln|ellis|lucy|julian|howe|dewalt|burris|maggie|adrienne/i.test(JSON.stringify(W.fx)));
+  ok("the family is made up: the roster is kid_a … kid_d (\"Kid A\" … \"Kid D\") and every card belongs to one of them",
+    JSON.stringify(A.get("ROSTER"))==='["kid_a","kid_b","kid_c","kid_d"]'&&W.fx.family.roster.every(r=>/^kid_[a-d]$/.test(r.id)&&/^Kid [A-D]$/.test(r.name))&&W.fx.family.familyId==="demo_fam"&&W.board().every(t=>/^kid_[a-d]$/.test(t.who)),{roster:A.get("ROSTER")});
   const ckNow=Object.keys(W.checked()).length;
   console.log("        "+W.board().length+" cards in week "+N+", "+ckNow+" checked so far; "+(Date.now()-T0)+" ms");
 
