@@ -47933,10 +47933,10 @@ function renderKidsCorner(el){
       +'</div>'+((typeof tsStripHTML==="function")?tsStripHTML(k):'')+'</div>';   // TROPHYSHELF (her decisions 2026-10-22): 🏆 Trophies + the streak nudge in the top strip
     {
       if(typeof tsShelfHTML==="function"&&typeof tsOpenKid!=="undefined"&&tsOpenKid===k) h+=tsShelfHTML(k);   // TROPHYSHELF: the shelf section, inside the Corner, when open
-      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
+      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=tripKidPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
       else {
         h+=kcCalToggleHTML(k);
-        if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
+        if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k); if(typeof tkTileHTML==="function") h+=tkTileHTML(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
         h+=kcModeBodyHTML(k);   // KC_LISTS: Today | My Lists | Month
         if(typeof nbLookPickKcHtml==="function") h+=nbLookPickKcHtml(k);   // NB_LOOKPICK: 🎨 My notebook look (2+ looks ticked by Mom)
       }
@@ -48020,6 +48020,23 @@ function skPageHTML(k){
     '<div style="padding:30px;text-align:center;color:var(--muted);font-size:15px;font-weight:600">'+(window._skErr?'Couldn’t open it — check the internet and try again.':'Opening…')+'</div></div>';
 }
 // SEASONKID_END
+// TRIPKID_START — 🧳 Kids' Corner ▸ Our trip (her ask 2026-11-30: "its own checklist for the kids"). Page + tile: tripkid.js, fetched
+// only while a break is near (calendarData.vacations: starts in ≤60 days, is on, or ended ≤7 days ago); it shows the tile only if a trip
+// for that break is open to this kid. No listener here.
+var tkKid=null;
+function tkVac(){ const V=calendarData.vacations||{},T=Date.parse(_todayStr()),D=s=>(Date.parse(s)-T)/864e5,r=c=>c.e<0?99-c.e:c.e; let b=null;
+  for(const id in V){ const v=V[id]||{},c={id,s:D(v.start),e:D(v.end>v.start?v.end:v.start)}; if(c.s<=60&&c.e>=-7&&(!b||r(c)<r(b))) b=c; }
+  return b; }
+function tkOn(k){ if(tkKid&&(tkKid!==k||tab!=="kids")) tkClose(); return tkKid===k; }
+function tkTileHTML(k){
+  const b=areaOn("trips")&&tkVac(); if(!b) return ''; if(window.tripKidTile) return tripKidTile(k,b);
+  if(!window._tkL){ window._tkL=1; const s=document.createElement("script"); s.src="tripkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
+    s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>{ window._tkL=0; },6e4); document.head.appendChild(s); }
+  return '';
+}
+function tkOpen(k){ if(ROSTER.indexOf(k)>=0&&window.tripKidPageHTML){ if(kcPlay) kcPlayClose(); tkKid=k; renderAll(); scrollTo(0,0); } }
+function tkClose(){ if(tkKid){ tkKid=null; try{ tripKidStop(); }catch(e){} } }
+// TRIPKID_END
 function kcAddOpen(iso){ kcAddIso=(kcAddIso===iso)?null:iso; kcConfirmDel=null; renderAll(); setTimeout(function(){ const e=document.getElementById("kc-ev-title"); if(e) e.focus(); },60); }
 function kcSaveEvent(){
   _kcLoadKid(); const kid=kcKid; if(!kid||!kcAddIso) return;
