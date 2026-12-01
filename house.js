@@ -37,7 +37,7 @@ function tripTravRender(){
   if(!tripTravKid||!_ttOk()) return; let o=document.getElementById("trip-trav-ov");
   if(!o){ o=document.createElement("div"); o.id="trip-trav-ov"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto"; o.onclick=function(e){ if(e.target===o) tripTravClose(); }; document.body.appendChild(o); }
   const K=_ttK(), A=_ttAd(tripTravKid), J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
-  const nm=function(k){ return _ttAd(k)?haAdult(k,k==="dad"?"Dad":"Mom"):(typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
+  const nm=function(k){ return _ttAd(k)?hhWhoName(k):(typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
   const btn=function(id,v,lbl,cur,g){ const sel=cur===v, gs=!sel&&g===v; return '<button onclick="tripTravSet(\''+id+'\',\''+v+'\')" style="padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;'
     +(sel?'background:#2B7A78;color:#fff;border:1.5px solid #2B7A78':gs?'background:#fff;color:#2B7A78;border:1.5px dashed #2B7A78':'background:#fff;color:#374151;border:1.5px solid #d1d5db')+'">'+lbl+(gs?' · guess':'')+'</button>'; };
   let h='<div style="background:var(--bg,#fff);border-radius:16px;max-width:560px;width:100%;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'
