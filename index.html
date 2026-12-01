@@ -2358,6 +2358,7 @@ function _amIsoAdd(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDat
 // The calendar date of a day tab of the active week (prevWeek: the same weekday a week earlier). The week meta may date only
 // Mon–Fri, so the rest are counted from Monday — Sunday leads the week, the day before Monday. Unknown → null: callers stay quiet.
 function amIso(dn,prevWeek){
+  if(prevWeek){ const _b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(_b){ const ix=DAYS_ALL.indexOf(dn); return ix<0?null:_amIsoAdd(_b.mon,ix===6?-1:ix); } }   // 📅 BWBACK: the real dates of the list week _prevWkKey() names
   let iso=null; try{ iso=(typeof routineDateISO==="function")?routineDateISO(dn):null; }catch(e){}
   if(!iso){ let mon=null; try{ mon=(typeof routineDateISO==="function")?routineDateISO("monday"):null; }catch(e){} const ix=DAYS_ALL.indexOf(dn); if(!mon||ix<0) return null; iso=_amIsoAdd(mon,ix===6?-1:ix); }
   return prevWeek?_amIsoAdd(iso,-7):iso;
@@ -2781,7 +2782,75 @@ function cadLabel(cad){
 // the week had nowhere to look once Monday arrived. Cached per week key; the local copy
 // answers immediately and the DB read refreshes it.
 let prevSlState=null, _prevSlWk=null;
-function _prevWkKey(){ const m=/^week(\d+)$/.exec(activeWk()||""); const n=m?parseInt(m[1],10):0; return n>1?("week"+(n-1)):null; }
+// 📅 BWBACK_START — look-backs after a gap (DESIGN_break_week_2026-11-24 §2.4, §5 row 4; her "Yes, start step 4" 2026-11-30): "Late
+//   chores from the week before a break are seen on the first day back; Sunday catch-up finds the lessons it was told to bring."
+//   Since LISTWK every calendar week has a list week — the school week on the board, or the week's own gap token — so "last week"
+//   is the calendar week before this list week. It was "week"+(N−1): on the first Monday after a break the plan skips (worlds a2,
+//   c1) a week that never existed (week2: the late rule said nothing), and inside a gap week null. _bwbPrev() = {key, mon} of the
+//   list week before this one, or null — and then every caller asks exactly what it asked before (no gap, or the plan can't say).
+//   · in a gap week: the board's week when its Saturday (plan or own dates, as boardWeekIsThisWeek reads them) reaches the
+//     calendar week before, else that week's own gap token (Dec 28 → gap20261221).
+//   · in school week N (its plan dates and its own must agree): plan week N−1 in the calendar week before, and built (archived, or
+//     the plan has lessons for it) → null, the old answer. A gap when NO plan week that builds holds that week — as lwGap() said
+//     then (no plan week for the dates, or an all-off one). Plan week N−1 there without dates, or another week built there → null.
+//   Read-only; kept 3 s for the same day, week, plan, dates, calendar and archive.
+let _bwbMemo=null;
+function _bwbPrev(){
+  try{
+    if(typeof lwGap!=="function"||typeof gwWeekDateRange!=="function"||typeof weekData==="undefined") return null;
+    const now=Date.now(), m=_bwbMemo, cd=(typeof currData!=="undefined")?currData:null, ar=(typeof archive!=="undefined")?archive:null;
+    const key=_todayStr()+"|"+WK+"|"+(weekData.week||"")+"|"+((cd&&cd.lastEdit)||"")+"|"+(typeof fbArchiveLoaded!=="undefined"&&fbArchiveLoaded);
+    if(m&&m.key===key&&m.cd===cd&&m.dt===DAY_DT&&m.cal===calendarData&&m.ar===ar&&now>=m.at&&now-m.at<3000) return m.v;
+    const v=_bwbWork(cd,ar);
+    _bwbMemo={key:key,cd:cd,dt:DAY_DT,cal:calendarData,ar:ar,at:now,v:v};
+    return v;
+  }catch(e){ return null; }
+}
+function _bwbWork(cd,ar){
+  const tok=iso=>"gap"+iso.replace(/-/g,""), back=iso=>{ const d=gwParseDate(iso); d.setDate(d.getDate()-7); return _bwkIso(d); };
+  const g=lwGap();
+  if(g){
+    const pm=back(g.slice(3,7)+"-"+g.slice(7,9)+"-"+g.slice(9,11)), p=_bwkPlanSat(), o=_bwkOwnSat();
+    const read=[p,o].filter(x=>x&&x!=="unsure"); if(o==="unsure"||!read.length) return null;
+    if(read.some(x=>x>=pm)) return /^week\d+$/.test(schoolWk()||"")?{key:schoolWk(),mon:pm}:null;   // the board's week was the week before
+    return {key:tok(pm),mon:pm};
+  }
+  const mm=/^week(\d+)$/.exec(activeWk()||""), n=mm?parseInt(mm[1],10):0;
+  if(n<=1||!cd||!cd.weekDays||!cd.lessons) return null;
+  const r=gwWeekDateRange(n), o=_bwkOwnSat(); if(!r||!r.start||!o||o==="unsure") return null;
+  const sat=gwParseDate(r.start); sat.setDate(sat.getDate()+5); if(_bwkIso(sat)!==o) return null;   // the plan and the week's own dates disagree: can't tell
+  const pm=back(r.start), builds=w=>{ const dd=gwReadWeek(w,true); return !!(dd&&Object.keys(dd).length); };
+  const rp=gwWeekDateRange(n-1);
+  if(rp&&rp.start===pm&&((ar&&ar["week"+(n-1)])||builds(n-1))) return null;   // week N−1 was the week before: as before
+  if(!rp&&Object.keys(cd.weekDays).some(k=>((cd.weekDays[k]||{})["Wk "+(n-1)]||[]).length)) return null;   // week N−1 is in the plan without dates
+  for(let i=0;i<6;i++){ const w=weekNumForDate(_amIsoAdd(pm,i)); if(w&&builds(w)) return null; }   // a plan week that builds held it
+  if(!_bwbArchSays(ar,n,pm)) return null;   // …and the past weeks must say so too
+  return {key:tok(pm),mon:pm};
+}
+// The past weeks' word (hub review 11/30): week N−1 can have run last week while the plan dates it elsewhere — a label renumbered by
+// Align after it was built, lessons re-dated, a week made by hand in a week the plan skips. Read as a gap, last week's ticks would go
+// unread. So a gap also needs: week N−1, if archived, has OWN dates (archive.dates — year-less, the full archive and the smaller copy
+// alike — read as _bwkOwnSat reads meta.dates) that can be read and put it in another week; week N−1 not archived → the FULL archive
+// is here (the smaller copy may be behind — it asks for the full one after a skipped number); and no archived week of the last eight
+// has its own dates in that week. Before the past weeks arrive: no (null, the old answer).
+function _bwbOwnSat(dd){
+  const OFF={monday:0,tuesday:1,wednesday:2,thursday:3,friday:4,saturday:5,sunday:-1}; dd=(dd&&typeof dd==="object")?dd:{};
+  for(const dn of Object.keys(OFF)){ if(!dd[dn]) continue; const t=gwCheckTsMs(dd[dn]); if(isNaN(t)) return null;
+    const d=new Date(t); d.setHours(12,0,0,0); if(new Date().getTime()-d.getTime()>300*864e5) return "unsure";
+    d.setDate(d.getDate()+5-OFF[dn]); return _bwkIso(d); }
+  return null;
+}
+function _bwbArchSays(ar,n,pm){
+  if(!ar||typeof ar!=="object") return false;
+  const ps=_amIsoAdd(pm,5), e=ar["week"+(n-1)];
+  if(e){ const s=_bwbOwnSat(e.dates); if(!s||s==="unsure"||s===ps) return false; }
+  else if(!(typeof fbArchiveLoaded!=="undefined"&&fbArchiveLoaded)) return false;
+  for(let x=Math.max(1,n-8);x<n;x++){ const a=ar["week"+x]; if(a&&_bwbOwnSat(a.dates)===ps) return false; }
+  return true;
+}
+// 📅 BWBACK_END
+function _prevWkKey(){ const _b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(_b) return _b.key;   // 📅 BWBACK: the calendar week before this list week
+  const m=/^week(\d+)$/.exec(activeWk()||""); const n=m?parseInt(m[1],10):0; return n>1?("week"+(n-1)):null; }
 function _loadPrevSl(){
   const pw=_prevWkKey(); if(!pw||_prevSlWk===pw) return;
   // Only LATCH once a real Firebase read has been issued. boot() runs before initFb(), so the
@@ -42277,7 +42346,10 @@ function sucDeferredOf(log){
   return any?out:null;
 }
 function _sucPrevArchive(){
-  try{ const wn=(typeof currWeekNum==="function")?currWeekNum():0; if(!wn||typeof archive==="undefined"||!archive) return null; return archive["week"+(wn-1)]||null; }catch(e){ return null; }
+  try{ const wn=(typeof currWeekNum==="function")?currWeekNum():0; if(!wn||typeof archive==="undefined"||!archive) return null; const a=archive["week"+(wn-1)]; if(a) return a;
+    const b=(typeof _bwbPrev==="function")?_bwbPrev():null; if(!b||!/^gap/.test(b.key)||lwGap()) return null;   // 📅 BWBACK: the week before was a gap —
+    let best=null, bn=0; Object.keys(archive).forEach(function(k){ const m=/^week(\d+)$/.exec(k), x=m?+m[1]:0; if(x&&x<wn&&x>bn&&archive[k]&&archive[k].tasks){ bn=x; best=archive[k]; } });
+    return best; }catch(e){ return null; }   // …the last archived school week, the one before it
 }
 // SUCPB_END
 let _sucMemo={key:null,tasks:null,set:null};
