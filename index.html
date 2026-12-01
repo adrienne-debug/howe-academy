@@ -86040,6 +86040,11 @@ function _nsgForms(u){
   if(_nsgMap&&_nsgMap.u===u) return _nsgMap.map;
   const map={}; _nsRows(u&&u.decks).forEach(d=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ if(!c||c.name==null) return;
     const t=nsCardTags("number",d.key,c); if(t) map[d.key+"\u0001"+String(c.name)]=t.forms; }); });
+  // Her "okay so lets match it up" 2026-11-30: the 🧮 Numbers 21–100 pack (MFP_NUM100) keeps its cards in the code, not on the unit,
+  // and puts them in the "Numbers" deck — tag them the same way (NSSOURCE's rule), so 40 is in or out of a game exactly as 7 is.
+  // No pack in this copy of the code → nothing added. A path card of the same name keeps its own tags.
+  if(u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
+    if(!c||c.name==null||map[id]) return; const t=nsCardTags("number","Numbers",c); if(t) map[id]=t.forms; });
   _nsgMap={u,map}; return map;
 }
 // The kid's cards as this game may use them: the same array when nothing changes.
