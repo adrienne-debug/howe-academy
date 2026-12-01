@@ -335,6 +335,30 @@ console.log("\n# ⭐ TRIPSTARS: the kid's tick pays its stars (tripjobs.js's one
   ok("a tap tries again at once", o.scripts.filter(s => /^tripjobs\.js/.test(s.src)).length === 2);
 }
 
+console.log("\n# 🧳 On the trip jobs: tripjobs.js's one due-day rule, due on their day, paying once");
+{
+  ok("due() is tripjobs.js's tripJobDue when it is here (no maths of its own)", /window\.tripJobDue\(j,D\(d\)\)/.test(SRC));
+  const o = world({ data: W1(), today: "2027-01-18" });
+  await o.open("ava"); const J = JOBS(); J.j7 = { t: "Dirty clothes to the laundry bag", who: "ava", kind: "trip", days: 2, stars: 3 }; J.j8 = { t: "LATERTRIP", who: "ava", kind: "trip", days: 4 }; o.load(undefined, J);
+  ok("trip day 3 (Jan 18) → today's job; day 5 → coming up", o.T.due(J.j7) === "2027-01-18" && o.T.due(J.j8) === "2027-01-20" && /Dirty clothes to the laundry bag/.test(o.html()) && /Coming up[\s\S]*LATERTRIP/.test(o.html()));
+  ok("never after the trip's last day: day 30 → Jan 25", o.T.due({ kind: "trip", days: 30 }) === "2027-01-25");
+  ok("the Corner's count has it (due today)", o.T.countOf({}, { j7: J.j7 }, "ava", { start: "2027-01-16", end: "2027-01-25" }) === 1);
+  o.W.tpcJob("j7");
+  ok("tick → pays its ⭐ 3 once, bid with its own done", o.calls.length === 1 && o.calls[0].p === 3 && JSON.stringify(o.last().val) === '{"trips/jobs/t1/j7/done":"2027-01-18","trips/jobs/t1/j7/bid":"bd1"}');
+  o.fire["trips/jobs/t1"](Object.assign({}, J, { j7: Object.assign({}, J.j7, { done: "2027-01-18", bid: "bd1" }) }));
+  ok("the record comes back paid: no second pay on a redraw", o.calls.length === 1 && /⭐ 3 paid/.test(o.html()));
+  const w = o.W.tripJobDue; o.W.tripJobDue = () => "2027-01-18";
+  ok("a change to the one rule reaches this page", o.T.due({ kind: "before", days: 9 }) === "2027-01-18"); o.W.tripJobDue = w;
+}
+{
+  const o = world({ data: W1(), today: "2027-01-18", rule: false });
+  await o.open("ava"); o.load(undefined, { j7: { t: "Dirty clothes to the laundry bag", who: "ava", kind: "trip", days: 2 } });
+  const js = o.scripts.filter(s => /^tripjobs\.js/.test(s.src));
+  ok("tripjobs.js not here yet: a trip job waits for it (fetched once) and doesn't show a wrong day", js.length === 1 && !/Dirty clothes/.test(o.html()));
+  o.loadRule(); js[0].onload();
+  ok("…then it shows on its day", /Dirty clothes to the laundry bag/.test(o.html()));
+}
+
 console.log("\n# ?dryrun=1, no database, renderTripKid's own door, money spot");
 {
   const o = world({ data: W1() });

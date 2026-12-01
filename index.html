@@ -17803,6 +17803,17 @@ function llWeekGridHTML(today,closeToday,mom,by){
     h+='</div>'; }
   return h+'</div>';
 }
+// LLTRIP_START — 🧳 her words 2026-12-01: "put those first when we got back". 1–8 loads fill each running day
+// (≤14 on; 8 PM+ → tomorrow) to its cap: bin cards, one wash, a slot each.
+function llTripLoads(n,label){ const mh=momHere(), T=Date.now(); if(!(n>=1&&n<=8&&n%1==0)||!laundryLine||!Object.keys(laundryLine).length||!(mh||_kioskD())) return null;
+  const t=llToday(), J=laundryLine.jump=laundryLine.jump||{}, u={}, o={days:[],left:n}; let d=llNowMin()<LL_SWEEP_MIN?t:llAddDays(t,1), q=0;
+  for(let k=0;k<30&&o.left&&(k<14||o.days.length);k++,d=llAddDays(d,1)){ const b=llBreakOn(d), c=llCap(llDow(d)), p=d.split("-");
+    let m=b&&!b.run||(laundryLine.plan||{})[d]?0:Math.min(o.left,c-llJumps(d).length-(d===t?llLog(t).length+llBumps(t).length:0)); if(m<1) continue;
+    o.days.push({iso:d,n:m,cap:c}); o.left-=m; J[d]=J[d]||{};
+    while(m--){ const id="lt"+T.toString(36)+q++, l=label+" "+q, r={label:"🧳 "+l,stage:"bin",bin:true,ts:Math.max(T,+new Date(p[0],p[1]-1,p[2])),by:mh?"mom":"dad",cycle:[{k:"wash"},{k:"dry"}],jumpDay:d};
+      laundryData[id]=r; if(_lbWrite()) db.ref("laundry/"+id).set(r); u["jump/"+d+"/"+id]=J[d][id]={label:l,at:T}; } }
+  if(q){ try{HA_LS.setItem("ha_laundry",JSON.stringify(laundryData))}catch(e){} llStore(); llWrite(u); } return o; }
+// LLTRIP_END
 // LAUNDRYLINE_END
 function hhLaundryHTML(){
   let h='';   // her ask 2026-10-18 ("erase all three"): the chore grid, the chore-row every few weeks and the once pile are gone — the line has them

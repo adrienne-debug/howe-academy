@@ -392,6 +392,130 @@ console.log("\n# 🧽 cleaning day only points the way");
   ok("not on Dad's page", root.innerHTML.indexOf("cleaning day") < 0);
 }
 
+console.log("\n# 🧳 On the trip: the fourth part (kind trip, days = which day of the trip)");
+{
+  const d = { start: "2027-01-02", end: "2027-01-10" }, f = T.tripJobDue;
+  ok("tripJobDue: day 0 = the first day, day 3 = Jan 5", f({ kind: "trip", days: 0 }, d) === "2027-01-02" && f({ kind: "trip", days: 3 }, d) === "2027-01-05");
+  ok("never after the home day: day 20 → the home day (end)", f({ kind: "trip", days: 20 }, d) === "2027-01-10");
+  ok("…or days.home when set: day 9 with home Jan 8 → Jan 8", f({ kind: "trip", days: 9 }, Object.assign({ home: "2027-01-08" }, d)) === "2027-01-08");
+  ok("never before the trip starts: negative / junk days → day 0", f({ kind: "trip", days: -4 }, d) === "2027-01-02" && f({ kind: "trip", days: "x" }, d) === "2027-01-02");
+  ok("across a year end: Dec 30 → Jan 3, day 3 = Jan 2, day 9 = Jan 3", f({ kind: "trip", days: 3 }, { start: "2026-12-30", end: "2027-01-03" }) === "2027-01-02" && f({ kind: "trip", days: 9 }, { start: "2026-12-30", end: "2027-01-03" }) === "2027-01-03");
+  ok("no dates → no day", f({ kind: "trip", days: 1 }, {}) === "" && f(null, d) === "");
+  ok("the other parts are the same rule as before", f({ kind: "before", days: 2 }, d) === "2026-12-31" && f({ kind: "door" }, d) === "2027-01-02" && f({ kind: "home", days: 1 }, d) === "2027-01-11");
+  ok("handed to the kids' page as window.tripJobDue", typeof W.tripJobDue === "function");
+  open({});
+  ok("the page has four parts, 🧳 On the trip third", /🚪 Walk out the door[\s\S]*🧳 On the trip[\s\S]*🏠 Home again/.test(root.innerHTML));
+  ok("label: Day 1 of the trip · Day 5 of the trip", T.label({ kind: "trip", days: 0 }) === "Day 1 of the trip" && T.label({ kind: "trip", days: 4 }) === "Day 5 of the trip");
+  W.tpjTab("trip");
+  ok("no washer (wash unset): the plain line, no ready list offered", /No washer on this trip — the trip laundry waits for home \(see 🏠 Home again\)/.test(root.innerHTML) && root.innerHTML.indexOf("Show me") < 0);
+  W.tpjStarter("trip");
+  ok("…and the ready list can't be opened", T.state().starter === null && writes.length === 0);
+  open({}, { trip: { name: "Beach week", wash: false } }); W.tpjTab("trip");
+  ok("wash false: the same line", /No washer on this trip/.test(root.innerHTML) && root.innerHTML.indexOf("Show me") < 0);
+  W.tpjNew(); for (let i = 0; i < 20; i++) W.tpjDays(1);
+  ok("any job can be added there; − / + stops at the last day of the trip (day 9)", T.state().edit.kind === "trip" && T.state().edit.days === 8 && /Day 9 of the trip · Sun Jan 10/.test(root.innerHTML), T.state().edit);
+  W.tpjSet("t", "Postcards"); W.tpjSave();
+  ok("saved as {t, who, kind:trip, days}", JSON.stringify(Object.values(last().val)[0]) === '{"t":"Postcards","who":"","kind":"trip","days":8}', last());
+}
+{
+  open({}, { trip: { name: "Beach week", wash: true } }); W.tpjTab("trip");
+  ok("wash true: the ready list is offered", /Start from a ready list/.test(root.innerHTML) && !/No washer/.test(root.innerHTML));
+  W.tpjStarter("trip");
+  const R = T.state().starter.rows;
+  ok("🧺 Laundry day for the first grown-up, the middle day of the trip (day 5, Wed Jan 6)", R[0].t === "🧺 Laundry day" && R[0].who === "mom" && R[0].days === 4 && /Day 5 of the trip · Wed Jan 6/.test(root.innerHTML), R[0]);
+  ok("each kid: Bring my dirty clothes to the laundry bag, the same day, every kid picked", R[1].t === "Bring my dirty clothes to the laundry bag" && R[1].days === 4 && Object.keys(R[1].kids).sort().join() === "ava,ben,cora");
+  ok("a preview: nothing written", writes.length === 0);
+  W.tpjStKid(1, "cora"); W.tpjStUse();
+  const v = Object.values(last().val);
+  ok("Use these: ONE update, 3 trip jobs on day 5 (Cora trimmed)", writes.length === 1 && v.length === 3 && v.every(r => r.kind === "trip" && r.days === 4) && v.filter(r => r.who === "mom").length === 1 && v.filter(r => r.who === "ava" || r.who === "ben").length === 2, v);
+}
+{
+  todayStr = "2027-01-06";
+  open({ a: { t: "🧺 Laundry day", who: "dad", kind: "trip", days: 4 }, b: { t: "Dirty clothes", who: "ava", kind: "trip", days: 4 } }, { role: "dad", me: "dad" });
+  T.sync();
+  ok("Dad's trip job due today goes on his own list, like any of his jobs", writes.length === 1 && last().val["dadday/2027-01-06/todos/tpa"] && last().val["dadday/2027-01-06/todos/tpa"].tp === "t1/a", last());
+  ok("the top line on the trip: '2 to do on the trip · next: …'", /^2 to do on the trip · next: /.test(T.topLine()), T.topLine());
+  todayStr = "2027-01-11";
+  ok("after the home day it is no longer sent (gone)", T.dadWhy({ t: "x", who: "dad", kind: "trip", days: 4 }, "z") === "gone");
+  todayStr = "2026-12-20";
+}
+
+console.log("\n# renderTripJobsToday: today's jobs for one person, one read, no listener");
+{
+  T.reset(); writes.length = 0; listens.length = 0; offs.length = 0; onces.length = 0; todayStr = "2027-01-05";
+  const box = el("today"), JB = { a: { t: "Sunscreen check", who: "mom", kind: "trip", days: 3 }, b: { t: "Laundry", who: "mom", kind: "trip", days: 4 },
+    c: { t: "DADJOB", who: "dad", kind: "trip", days: 3 }, d: { t: "Unpack", who: "mom", kind: "home", days: 0 }, e: { t: "Tidy", who: "family", kind: "trip", days: 3 } };
+  W.renderTripJobsToday(box, mkCtx({ role: "mom", me: "mom" }));
+  ok("ONE read of trips/jobs/t1, no listener", onces.length === 1 && onces[0].path === "trips/jobs/t1" && listens.length === 0, onces.map(o => o.path));
+  onces[0].fn({ val: () => JSON.parse(JSON.stringify(JB)) });
+  ok("shows only today's jobs whose who is me (Sunscreen check)", /Sunscreen check/.test(box.innerHTML) && !/Laundry|DADJOB|Unpack|Tidy/.test(box.innerHTML), box.innerHTML);
+  W.tpjTick("a");
+  ok("tickable through the same tick: one update, done today", writes.length === 1 && last().val["trips/jobs/t1/a/done"] === "2027-01-05" && /tpj-row done/.test(box.innerHTML));
+  const empty = el("today2"); onces.length = 0;
+  W.renderTripJobsToday(empty, mkCtx({ role: "dad", me: "ben" })); onces[0].fn({ val: () => JSON.parse(JSON.stringify(JB)) });
+  ok("none for that person today → draws nothing", empty.innerHTML === "");
+  const kidBox = el("today3"); kidBox.innerHTML = "old"; onces.length = 0;
+  W.renderTripJobsToday(kidBox, mkCtx({ role: "kid", me: "ava" }));
+  ok("role kid → nothing, no read", kidBox.innerHTML === "" && onces.length === 0);
+  todayStr = "2026-12-20";
+}
+
+console.log("\n# 🧺 TRIPLAUNDRY: the trip laundry, first on the line (her words 2026-12-01)");
+{
+  const calls = [], navs = []; let answer = null;
+  const door = (n, l) => { calls.push([n, l]); return answer === undefined ? null : JSON.parse(JSON.stringify(answer)); };
+  const setLine = (on, fn) => { ctx.laundryLine = on ? { caps: { "0": 2 } } : {}; if (fn) ctx.llTripLoads = fn; else delete ctx.llTripLoads; };
+  ctx.showTab = t => navs.push("tab:" + t); ctx.laundryNowOpen = () => navs.push("laundry");
+  const home = o => { open({}, Object.assign({ days: { start: "2027-01-02", end: "2027-01-10", n: 9 } }, o)); W.tpjTab("home"); };
+  setLine(true, door);
+  todayStr = "2027-01-09"; home();
+  ok("before the home day: no row", root.innerHTML.indexOf("The trip laundry") < 0);
+  todayStr = "2027-01-10"; home();
+  ok("on the home day: 🧺 The trip laundry, 3 loads, Put them first on the line", /🧺 The trip laundry/.test(root.innerHTML) && /tpj-dl">3</.test(root.innerHTML) && /Put them first on the line/.test(root.innerHTML));
+  W.tpjTab("before"); ok("only on 🏠 Home again", root.innerHTML.indexOf("The trip laundry") < 0); W.tpjTab("home");
+  setLine(true, null); home(); ok("no llTripLoads (a family without the laundry line code) → nothing", root.innerHTML.indexOf("The trip laundry") < 0);
+  setLine(false, door); home(); ok("an empty laundry line → nothing", root.innerHTML.indexOf("The trip laundry") < 0);
+  setLine(true, door);
+  todayStr = "2027-01-12"; home({ role: "dad", me: "dad" }); ok("Dad sees it too (after the home day as well)", /🧺 The trip laundry/.test(root.innerHTML));
+  todayStr = "2027-01-10"; home();
+  W.tpjLauN(1); W.tpjLauN(1); W.tpjLauN(-1);
+  answer = { days: [{ iso: "2027-01-10", n: 2, cap: 2 }, { iso: "2027-01-11", n: 2, cap: 2 }], left: 0 };
+  W.tpjLauGo();
+  ok("the button calls the laundry line's door ONCE with the count: llTripLoads(4, 'Trip laundry')", calls.length === 1 && calls[0][0] === 4 && calls[0][1] === "Trip laundry", calls);
+  const rec = Object.values(last().val)[0];
+  ok("then ONE update: a ticked home job 🧺 Trip laundry on the line {lau:4}", writes.length === 1 && Object.keys(last().val)[0].indexOf("trips/jobs/t1/") === 0 && rec.t === "🧺 Trip laundry on the line" && rec.kind === "home" && rec.days === 0 && rec.done === "2027-01-10" && rec.lau === 4 && rec.who === "mom", last());
+  ok("it says where they went: 2 today, 2 tomorrow", /Where they went: 2 today, 2 tomorrow\./.test(root.innerHTML));
+  ok("…and her reminder: Your line does 2 loads a day … raise the loads-a-day for this week", /Your line does 2 loads a day\. To get through the pile faster, raise the loads-a-day for this week\./.test(root.innerHTML) && /Take me there/.test(root.innerHTML));
+  const n0 = writes.length; W.tpjLauCaps();
+  ok("Take me there: Mom's Day ▸ Household ▸ Laundry (where the loads-a-day are), nothing written", navs.join() === "tab:moms-plan,laundry" && writes.length === n0);
+  T.setJobs(T.jobs()); W.tpjTab("home");
+  ok("sent: '✓ 4 trip loads are on the line', and only a Send more… button", /✓ 4 trip loads are on the line/.test(root.innerHTML) && /Send more…/.test(root.innerHTML) && root.innerHTML.indexOf("Put them first on the line") < 0);
+  W.tpjLauGo(); W.tpjLauGo(true);
+  ok("a second tap (or a stray 'more') does nothing", calls.length === 1 && writes.length === n0);
+  W.tpjLauMore();
+  ok("Send more… asks first: 'Yes, put 4 more first' / Cancel", /Yes, put 4 more first/.test(root.innerHTML) && /Cancel/.test(root.innerHTML) && calls.length === 1);
+  W.tpjLauNo(); W.tpjLauGo();
+  ok("Cancel → nothing sent", calls.length === 1);
+  answer = { days: [{ iso: "2027-01-12", n: 1, cap: 1 }], left: 0 };
+  W.tpjLauN(-1); W.tpjLauN(-1); W.tpjLauN(-1); W.tpjLauMore(); W.tpjLauGo(true);
+  ok("the deliberate yes sends 1 more and adds to the same record (lau 5)", calls.length === 2 && calls[1][0] === 1 && JSON.stringify(last().val) === JSON.stringify({ ["trips/jobs/t1/" + Object.keys(T.jobs())[0] + "/lau"]: 5 }), last());
+  ok("…and says: Your line does 1 load a day", /Where they went: 1 Tue Jan 12\./.test(root.innerHTML) && /Your line does 1 load a day\./.test(root.innerHTML), root.innerHTML.match(/Where[^<]*/));
+  home({ role: "dad", me: "dad" }); answer = { days: [{ iso: "2027-01-10", n: 3, cap: 3 }], left: 0 }; W.tpjLauGo();
+  ok("on Dad's page: no Take me there (the loads-a-day are Mom's) — it says where she sets it", /Mom sets it on Household ▸ Laundry/.test(root.innerHTML) && root.innerHTML.indexOf("Take me there") < 0);
+  home(); answer = undefined; const w0 = writes.length; W.tpjLauGo();
+  ok("the door says no (not Mom, not Dad's link) → a plain message, nothing recorded", writes.length === w0 && /Only Mom, or Dad on his own link/.test(root.innerHTML));
+  home(); answer = { days: [], left: 3 }; W.tpjLauGo();
+  ok("no laundry day in two weeks → says so, nothing recorded", writes.length === w0 && /No laundry day in the next two weeks/.test(root.innerHTML));
+  dryRun = true; home(); answer = { days: [{ iso: "2027-01-10", n: 3, cap: 3 }], left: 0 }; const c0 = calls.length; W.tpjLauGo();
+  ok("dry run: this file writes nothing (the laundry door keeps its own dry-run guard)", writes.length === w0 && calls.length === c0 + 1);
+  dryRun = false;
+  open({}, { role: "kid", me: "ava" });
+  ok("a kid's view: nothing", root.innerHTML === "");
+  const code = SRC.replace(/^\s*\/\/.*$/gm, "");
+  ok("tripjobs.js never names a laundry/ or laundryLine/ path, and never calls llJumpAdd / llCapStep", !/["'`]laundry(Line)?\//.test(code) && !/llJumpAdd|llCapStep|llWrite/.test(code));
+  delete ctx.llTripLoads; ctx.laundryLine = undefined; todayStr = "2026-12-20";
+}
+
 console.log("\n# plain and generic");
 {
   ok("no family names or places in the file", !/Julian|Lincoln|Ellis|Lucy|Howe|Adrienne|Disney|Spencer|Savannah|Orlando/i.test(SRC));
