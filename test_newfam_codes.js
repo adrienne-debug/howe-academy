@@ -19,6 +19,8 @@
  *   G. a family with its own codes, and one with Dad's turned off: never asked; screens = the app before's
  *   H. no built-in digits on Settings ▸ PIN Settings, the Dad box, Mom HQ; PIN Settings refuses the built-in as "her own"
  *   I. Howe: every door, every screen and every write = the app before's
+ *   P. with the home step (NFHOME): the built-in at Household's Mom switch puts the code card ON TOP of "🏡 Set up your home"
+ *      (or of the open home step); Not now / Save leave the home card where it was
  *
  *   run:  node test_newfam_codes.js
  *         NFCODE_BEFORE_SRC=<a clean index.html>  node test_newfam_codes.js   (take "the app before" from that file)
@@ -450,6 +452,48 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
     const H2 = await family(INDEX, HHF), pg = pages(H2.A)["Mom's Day ▸ sset"], at = pg.indexOf("Current PIN"), row = at < 0 ? "" : pg.slice(at, pg.indexOf("</div></div>", at));
     ok("M9 the household's PIN Settings: the Current PIN row reads \"the starter code — choose your own below\" — no \"Mom\" (left as it was)", /the starter code — choose your own below/.test(row) && !/Mom/.test(row), row.slice(0, 200));
     try { fs.unlinkSync(nhPath); } catch (e) {}
+  }
+
+  // P. with the home step (NFHOME, #575): a brand-new family's Household shows "🏡 Set up your home" behind Mom mode. The
+  //    built-in at the Mom switch on that page: in the SAME tap the code card comes up (haMomOn) and the page redraws with
+  //    the home card under it (momGateTry → renderAll) — the code card sits ON TOP (fixed, full screen); Not now / Save
+  //    close it and leave the home card (or the open home step) exactly where it was. Test only — no app change.
+  {
+    const F = await family(INDEX, RIDGE);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"), F.A.ctx, { filename: "house.js" });
+    try { F.A.run("rlHistReady()"); } catch (e) {}
+    await F.flush();
+    const tx = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const c = F.A.ctx.document.getElementById("content");
+    const pg = () => { c.innerHTML = ""; F.A.run('renderMomsPlan(document.getElementById("content"))'); return tx(c.innerHTML); };
+    const cardH = () => String(F.A.run('document.getElementById("nf-ask-wrap").innerHTML'));
+    const unlock = async () => { F.A.ctx.__V = BUILT.mom; F.A.run('momGateTry({value:__V,focus:function(){}},true)'); await settle(); };
+    F.A.run('haMomOff(); tab="moms-plan"; momDayIn=true; schedShowAdmin=false; mpSubView="house"; hhView="review"; hcId="";');
+    let p = pg();
+    ok("P1 Mom mode off: Household shows the 🔒 Mom door — no home card, no code card", !F.A.run("momHere()") && /Enter the code once/.test(p) && !/Set up your home/.test(p) && !/Choose your own/.test(cardH()));
+    let m = F.db.log.length;
+    await unlock(); p = pg();
+    ok("P2 the built-in at the Mom switch: the code card is up and the page under it now shows \"🏡 Set up your home\"", F.A.run("momHere()") && /Choose your own Mom PIN/.test(cardH()) && /Set up your home/.test(p) && !F.A.run("hsOpen"));
+    ok("P3 … the code card is on top: fixed, full screen, above the page", /position:fixed;inset:0;z-index:100000/.test(cardH()));
+    F.A.run("nfAskClose()"); p = pg();
+    ok("P4 Not now: the code card goes, the home card is still there, nothing written", !/Choose your own/.test(cardH()) && /Set up your home/.test(p) && F.db.log.length === m);
+    F.A.run("haMomOff()"); await unlock(); m = F.db.log.length;
+    ok("P5 locked and the built-in again: the code card comes back over the home card", /Choose your own Mom PIN/.test(cardH()) && /Set up your home/.test(pg()));
+    typeCard(F.A, "mom", NEW_MOM, NEW_MOM); await F.flush(); p = pg();
+    ok("P6 Save: one write (settings/pin), the card goes, the home card is still there and the home step was not started", writesOf(F, m).join() === "set settings/pin" && !/Choose your own/.test(cardH()) && /Set up your home/.test(p) && !F.A.run("hsOpen"));
+    // the home step already open (full screen in place of the page), on a second new family
+    const G = await family(INDEX, RIDGE);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"), G.A.ctx, { filename: "house.js" });
+    try { G.A.run("rlHistReady()"); } catch (e) {}
+    await G.flush();
+    const gc = G.A.ctx.document.getElementById("content");
+    const gpg = () => { gc.innerHTML = ""; G.A.run('renderMomsPlan(document.getElementById("content"))'); return tx(gc.innerHTML); };
+    G.A.run('haMomOn(); document.getElementById("nf-ask-wrap").innerHTML=""; tab="moms-plan"; momDayIn=true; schedShowAdmin=false; mpSubView="house"; hhView="review"; hcId=""; hsStart();');
+    const open1 = gpg();
+    G.A.run("haMomOff()"); G.A.ctx.__V = BUILT.mom; G.A.run('momGateTry({value:__V,focus:function(){}},true)'); await settle();
+    const open2 = gpg();
+    ok("P7 the home step open, Mom mode relocked and opened with the built-in: the code card is on top and the home step is still open on the same screen",
+      G.A.run("hsOpen") === true && /Choose your own Mom PIN/.test(String(G.A.run('document.getElementById("nf-ask-wrap").innerHTML'))) && open1 === open2 && open1.length > 0);
   }
 
   if (!process.env.NFCODE_BEFORE_SRC) { try { fs.unlinkSync(beforePath); } catch (e) {} }
