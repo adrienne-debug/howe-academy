@@ -1878,7 +1878,7 @@ const SL_KCOL  = {...KID_COLOR};
 const SL_SLOTS = ["morning","afternoon","chores","evening"];
 // What a break pauses. Mom picks this per holiday/vacation; "school" is the default so an
 // existing break (created before this setting existed) behaves exactly as it always has.
-const BREAK_PAUSE_LBL={school:"School only — routines still run",chores:"School + chores — keep morning & evening",all:"Everything — a real day off"};
+const BREAK_PAUSE_LBL={school:"School only — routines still run",chores:"School + chores — keep morning & evening",all:"Everything — a real day off",trip:"🧳 Away on a trip — travel lists only · home chores wait · nothing counts against anyone"};
 function breakPause(){ const b=(typeof scheduleBreakToday==="function")?scheduleBreakToday():null; return b?(b.pause||"school"):null; }
 // The slots that actually show today, after the break rule is applied.
 function activeSlots(){
@@ -1922,6 +1922,7 @@ function routineDateISO(dn){
 // Bedrooms wk4, then repeat). st.cycW = which week (1..cycN) the step runs; st.cycStart = the Monday that is week 1.
 // Off-cycle weeks behave like outside a date window: not shown, not due, never late.
 function stepCycleOk(st,iso){
+  if(typeof tripRowOff==="function"&&tripRowOff(st,iso)) return false;   // TRIPMODE
   if(!st||!st.cycW||!st.cycStart||!iso) return true;
   const n=Math.max(1,parseInt(st.cycN,10)||4);
   const a=Date.parse(st.cycStart+"T12:00:00"), b=Date.parse(iso+"T12:00:00");
@@ -1930,7 +1931,7 @@ function stepCycleOk(st,iso){
   return (((wk%n)+n)%n)+1===parseInt(st.cycW,10);
 }
 function stepWindowOk(st,dn){
-  if(!st||(!st.from&&!st.to&&!st.cycW)) return true;
+  if(!st||(!st.from&&!st.to&&!st.cycW&&!(typeof tripAny==="function"&&tripAny(st)))) return true;   // TRIPMODE
   const iso=routineDateISO(dn||day);
   if(!iso) return true;
   if(st.from&&iso<st.from) return false;
@@ -2047,6 +2048,7 @@ function mrIndividualHTML(kid){
   if(typeof rtZeroSee==="function") rtZeroSee("morning",kid,steps);   // CHOREZERO
   const _am=(typeof amFor==="function")?amFor(kid,day):[], _amIso=_am.length?amIso(day):null, _amDn=_am.filter(it=>amDoneBy(it,_amIso)).length;   // SENDAM
   if(!steps.length){
+    if(!_am.length&&typeof tripAway==="function"&&tripAway(day)) return "";   // TRIPMODE
     const s=getSlot(kid,"morning"), _amH=_am.length?'<div class="mr-steps">'+amRowsHTML(kid,_am,routineEditable())+'</div>':'';   // SENDAM: a kid with no morning steps still sees what was sent, above the Morning box
     return _amH+'<div class="sl-check-row'+(s.done?" done":"")+'"'+(routineEditable()?' onclick="toggleSlot(\''+kid+'\',\'morning\')"':' style="opacity:.6"')+'>'+
       '<div class="sl-checkbox'+(s.done?" done":"")+'">'+(s.done?"✓":"")+'</div>'+
@@ -2055,6 +2057,7 @@ function mrIndividualHTML(kid){
   }
   const _dueIdx=morningDueIdx(kid,day);
   const _optIdx=steps.map((st,i)=>i).filter(i=>steps[i].cad==="asneeded"&&stepWindowOk(steps[i],day)&&_dueIdx.indexOf(i)<0);   // ✋ shown, optional, paid
+  if(!_dueIdx.length&&!_am.length&&!_optIdx.length&&typeof tripAway==="function"&&tripAway(day)) return "";   // TRIPMODE
   const doneCount=_dueIdx.filter(i=>mStepDoneOn(kid,day,i)).length+_amDn;   // SENDAM: carried rows count
   const allDone=(_dueIdx.length+_am.length)>0&&doneCount===_dueIdx.length+_am.length;
   const isOpen=mrOpen[kid]!==false;
@@ -2896,12 +2899,13 @@ function _lsOnDay(r,iso){ if(!r||!r.done) return false; const m=/([A-Z][a-z]{2})
 function _lsDue(st,dn,iso,back){
   if(!st||st.house||st.line||st.laundry||st.hdHidden||st.llHidden) return false;
   const cad=st.cad||"daily"; if(cad==="asneeded"||cad==="none"||cad==="once") return false;
-  if((st.from&&iso<st.from)||(st.to&&iso>st.to)||(st.cycW&&!stepCycleOk(st,iso))) return false;
+  if((st.from&&iso<st.from)||(st.to&&iso>st.to)||!stepCycleOk(st,iso)) return false;   // TRIPMODE
   if(back&&(/^\d+d$/.test(cad)||cad==="2w")){ const n=cadDateNum(dn), g=(cad==="2w")?14:parseInt(cad,10); return n==null||((n-7*back)%g+g)%g===0; }   // an earlier week: 7 days a week before this week's date
   return cadDueOn(cad,dn);
 }
 // "kid" = 😷 Kid Off that day (unticked rows excused) · "hid" = a holiday / vacation that took this list off the day · "" otherwise.
 function _lsOff(slot,kid,iso){
+  if(typeof tripDay==="function"&&tripDay(iso)) return "hid";   // TRIPMODE
   const C=(typeof calendarData!=="undefined"&&calendarData)||{}, o=((C.kidOverrides||{})[kid]||{})[iso]; let p="";
   [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date); if(!p&&s&&iso>=s&&iso<=e) p=v.pause||"school"; }); });
   if(p==="all"||(p==="chores"&&slot!=="morning"&&slot!=="evening")) return "hid";
@@ -3034,7 +3038,7 @@ function _rtBeforeFrom(st,dayName,prevWeek){
 // under LAST week — living-room week, when they were never due — and the open list blocked her chores from counting done.
 // rtLateDays looked back by weekday only; this asks stepCycleOk about the real date of the day it would call missed.
 function _rtOffCycle(st,dayName,prevWeek){
-  if(!st||!st.cycW||typeof stepCycleOk!=="function") return false;
+  if(!st||!(st.cycW||st.trav)||typeof stepCycleOk!=="function") return false;   // TRIPMODE
   let iso=(typeof routineDateISO==="function")?routineDateISO(dayName):null; if(!iso) return false;
   if(prevWeek){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()-7); iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   return !stepCycleOk(st,iso);
@@ -3154,7 +3158,7 @@ function rtDailyLogOn(kid,w,dn,slot,label){
 // lists · "chores" = no Afternoon or Chores list (Morning and Evening run) · "school" (the default, and every older break) = every list
 // runs, so it counts as an ordinary day. Read from calendar/holidays and calendar/vacations {start|date, end, pause}; a holiday wins
 // over a vacation on the same day, as scheduleBreakToday has it.
-function rtDailyCalOff(slot,ds){ const C=(typeof calendarData!=="undefined"&&calendarData)||{}; let p=null;
+function rtDailyCalOff(slot,ds){ if(typeof tripDay==="function"&&tripDay(ds)) return true; /* TRIPMODE */ const C=(typeof calendarData!=="undefined"&&calendarData)||{}; let p=null;
   [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ if(!v||p!==null) return; const s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date); if(s&&ds>=s&&ds<=e) p=v.pause||"school"; }); });
   return p==="all"||(p==="chores"&&slot!=="morning"&&slot!=="evening"); }
 // What the row pays today (the one number every payer and display reads); not a daily row = its stars.
@@ -3182,7 +3186,7 @@ function rtDailyStampNew(before){ if(!before) return; const J=hhJobs(); Object.k
 // writes only if none is on the server; only that device writes bank/<kid>/adjustments/czero_<wk>_<day>_<kid>_<chore> (−1, src "zero").
 // Before deciding, every input is heard from the server (once), so a device just woken or offline takes nothing. Never obSet.
 const RT_ZERO_FROM="2026-12-07";
-function rtZeroFrom(kid){ const R=starRules(), t=(R.take||{})[kid]; return [RT_ZERO_FROM,(t&&t.from)||"",(R.pause||{}).from||""].sort()[2]; }
+function rtZeroFrom(kid){ const R=starRules(), t=(R.take||{})[kid]; return [RT_ZERO_FROM,(t&&t.from)||"",(R.pause||{}).from||"",(typeof tripFrom==="function"&&tripFrom())||""].sort()[3]; }   // TRIPMODE
 function rtZeroStop(){ return (starRules().zero||{}).stop!==0; }
 function rtZeroKey(slot,kid,st){ return st._hh||("rt_"+slot+"_"+kid+"_"+hhSlug(st.label)); }
 // Today is not a miss for that kid and list (😷 Kid Off, a calendar day off that paused the list): nothing is filed today (hub's rule 11/24).
@@ -3211,12 +3215,12 @@ function rtZeroFile(slot,kid,i,st,heard){
 // STARRULES_START — 📒 Ledger ⚙ star rules (chore ledger design §4, L4, her yes 11/23), written by house.js LEDGERRULES at household/meta/
 // starRules {fall:{kid:{on:false}|{from}},take:{kid:false},pause:{on:true}|{from}}; missing = as before. A flip never reaches back.
 function starRules(){ try{ return householdData.meta.starRules||{}; }catch(e){ return {}; } }
-function starFallFrom(kid){ const R=starRules(), f=(R.fall||{})[kid]||{}, p=R.pause||{}; return p.on||f.on===false?"~":[f.from||"",p.from||""].sort()[1]; }
+function starFallFrom(kid){ const R=starRules(), f=(R.fall||{})[kid]||{}, p=R.pause||{}; return p.on||f.on===false?"~":[f.from||"",p.from||"",(typeof tripFrom==="function"&&tripFrom())||""].sort()[2]; }   // TRIPMODE
 function starTakeOk(kid){ const R=starRules(); return !(R.pause||{}).on&&(R.take||{})[kid]!==false; }
 function starTakeWhy(kid){ return (starRules().pause||{}).on?"⏸ Star rules are paused for everyone":"Taking stars away is off for "+cap(kid); }
 // CHOREDROP (C3): why the drop of a turn due on iso takes nothing — "pause" (paused, or due before the pause ended) · "off" (Take stars away
 // off, or due before it came back on: "On: it starts clean") — or "" (it may take).
-function starTakeAt(kid,iso){ const R=starRules(), t=(R.take||{})[kid], p=R.pause||{}; return (p.on||iso<(p.from||""))?"pause":(t===false||iso<((t&&t.from)||""))?"off":""; }
+function starTakeAt(kid,iso){ const R=starRules(), t=(R.take||{})[kid], p=R.pause||{}; return (p.on||iso<(p.from||""))?"pause":iso<((typeof tripFrom==="function"&&tripFrom())||"")?"away":(t===false||iso<((t&&t.from)||""))?"off":""; }
 function starTakeNo(kid){ if(starTakeOk(kid)) return false; if(typeof gwShowToast==="function") gwShowToast(starTakeWhy(kid)+", so nothing was taken. 📒 Ledger ⚙ changes it."); return true; }
 // STARRULES_END
 // AGAIN_START — ↩ "Do it again", ↩ Send back's third answer (chore ledger design §3 and §7, slice L6). house.js LEDGERDA un-ticks the row
@@ -3266,7 +3270,8 @@ function rtLateDays(slot,kid,i,raw){   // raw (CHOREWAIT): the days since it was
     if(typeof rtWaved==="function"&&rtWaved(slot,kid,DAYS_ALL[due],i,wk)) return 0;   // WAVE: Mom waved it that day
     if(typeof amCovers==="function"&&amCovers(kid,slot,i,amIso(DAYS_ALL[due]))) return 0;   // SENDAM: it is on the morning list
     for(let p=_rtPos(due);p<=tp;p++){ if(rtDoneOnWk(wk,slot,kid,DAYS_ALL[_rtIdx(p)],i)) return 0; }
-    const n=tp-_rtPos(due); return (raw||typeof rtWaitCut!=="function")?n:rtWaitCut(st,n);   // CHOREWAIT: past its wait it is dropped
+    const n=tp-_rtPos(due); if(typeof tripLate==="function"&&tripLate(n)) return 0;   // TRIPMODE
+    return (raw||typeof rtWaitCut!=="function")?n:rtWaitCut(st,n);   // CHOREWAIT: past its wait it is dropped
   }
   // Due TODAY and not yet due earlier this week — that is due, not overdue. Without this
   // the wrap below fired for e.g. a Monday chore viewed on Monday and called it 7 days late.
@@ -3285,7 +3290,8 @@ function rtLateDays(slot,kid,i,raw){   // raw (CHOREWAIT): the days since it was
   const pdue=_rtPos(pd);
   for(let p=pdue;p<=5;p++){ if(rtDoneOnWk(pw,slot,kid,DAYS_ALL[_rtIdx(p)],i)) return 0; }
   for(let p=-1;p<=tp;p++){ if(rtDoneOnWk(wk,slot,kid,DAYS_ALL[_rtIdx(p)],i)) return 0; }
-  const n=(tp+7)-pdue; return (raw||typeof rtWaitCut!=="function")?n:rtWaitCut(st,n);   // CHOREWAIT: past its wait it is dropped
+  const n=(tp+7)-pdue; if(typeof tripLate==="function"&&tripLate(n)) return 0;   // TRIPMODE
+  return (raw||typeof rtWaitCut!=="function")?n:rtWaitCut(st,n);   // CHOREWAIT: past its wait it is dropped
 }
 // Record the miss once, filed under the day it was actually missed. The key is deterministic so
 // several devices noticing the same miss write the same entry instead of piling up duplicates.
@@ -3333,7 +3339,7 @@ function rtDropAway(kid,slot,st,iso,n){
   for(let k=0;k<n;k++){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+k);
     const q=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
     if(k>0&&(k>W||cadDueOn(cad,DAYS_ALL[(d.getDay()+6)%7])||(st.cycW&&!stepCycleOk(st,q)))) break;   // it dropped that day
-    if(o[q]&&o[q].school===false) return true;
+    if((o[q]&&o[q].school===false)||(typeof tripDay==="function"&&tripDay(q))) return true;   // TRIPMODE
     let p=""; [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const a=calNormDate(v&&(v.start||v.date)), b=calNormDate(v&&(v.end||v.start||v.date)); if(!p&&a&&q>=a&&q<=b) p=v.pause||"school"; }); });
     if(p==="all"||(p==="chores"&&slot!=="evening")) return true; }
   return false;
@@ -3429,6 +3435,7 @@ function amQBack(){ const q=_amQEnd(); return q&&q.id?_amQRe(q,amTakeBack(q.kid,
 function rtSlotHTML(slot,kid){
   const steps=rtStepsFor(slot,kid,false,day), label=SL_SLBL[slot];
   if(!steps.length){
+    if(typeof tripAway==="function"&&tripAway(day)) return "";   // TRIPMODE
     const s=getSlot(kid,slot);
     return '<div class="sl-check-row'+(s.done?" done":"")+'" onclick="toggleSlot(\''+kid+'\',\''+slot+'\')">'+
       '<div class="sl-checkbox'+(s.done?" done":"")+'">'+(s.done?"✓":"")+'</div>'+
@@ -3450,6 +3457,7 @@ function rtSlotHTML(slot,kid){
   const total=dueIdx.length;
   // ✋ as-needed rows: shown, tappable, paid — but never part of total/allDone.
   const optIdx=steps.map((st,i)=>i).filter(i=>(steps[i].cad==="asneeded")&&stepWindowOk(steps[i],day)&&dueIdx.indexOf(i)<0);
+  if(!total&&!optIdx.length&&typeof tripAway==="function"&&tripAway(day)) return "";   // TRIPMODE
   const doneCount=dueIdx.filter(i=>rtDoneOn(slot,kid,day,i)).length, allDone=total>0&&doneCount===total;
   const _lockMsg=slot==="afternoon"?("Finish your school work to unlock \u00b7 opens at "+rtFmtHour(rtAfternoonHour())+" anyway"):("Opens at "+rtFmtHour(rtEveningHour()));
   if(!avail&&!dueIdx.concat(optIdx).some(i=>mealOf(slot,steps[i])&&mealOpen(mealOf(slot,steps[i]),day))){
@@ -3546,11 +3554,11 @@ function hhWords(){ return (typeof HA_HOUSEHOLD!=="undefined")&&!!HA_HOUSEHOLD&&
 // and kiosk links (?kiosk=…) ignore it, as they ignore the top-tab switches. Every call site is marked 🧩 AREAS.
 // Settings' one home is 🏡 Home Base ▸ ⚙️ Settings for every family (it only had a chip under 🎓 School, which a home with School
 // off would lose); the School chip and HQ still jump to it.
-const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad","seasons"];
-const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events"};
+const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad","seasons","trips"];
+const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events",trips:"Trips"};
 const AREA_OFF_HOUSEHOLD=["school","chores","dad"];
 const AREA_VIEWS={house:["household"],chores:["household","chores"],meals:["kitchen"],grocery:["kitchen"],prep:["kitchen"],curr:["school"],hist:["school"],wins:["school"],scor:["school"],mhq:["school"],gen:["school"],
-  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"]};   // Mom's Day page → the area(s) that must be on
+  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"]};   // Mom's Day page → the area(s) that must be on
 function areaHome(){ return (typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD; }
 function areaDefaults(d){ if(areaHome()) d.kids=false; return d; }   // the top-tab starting values: a household starts with Kids' Corner off too
 function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0); }   // set from the dashboard, else its starting value
@@ -5805,7 +5813,7 @@ function renderSkylight(){
   const n=new Date(), h=n.getHours(), mn=n.getMinutes();
   const mornAlert=(h===10&&mn>=30)||(h>10&&h<13);
   const aftAlert=h>=18;
-  const mornUndone=SL_KIDS.some(k2=>!morningComplete(k2,day));
+  const mornUndone=SL_KIDS.some(k2=>!((typeof nlMorn==="function")?nlMorn:morningComplete)(k2,day));   // NFMORN: the 10:30 "Morning tasks still unchecked" alert skips a kid with no Morning list, as 🔴 Now does
   const aftUndone=SL_KIDS.some(k2=>!getSlot(k2,"afternoon").done||!getSlot(k2,"chores").done);
 
   alertEl.className=""; alertEl.textContent="";
@@ -5934,7 +5942,7 @@ function navStackSync(){
 // _mdwCan: Mom's page is hers (momHere); Dad's can be set from his link, his unlocked Day, or by Mom.
 // Navigation + display only: no scheduler, no kid data.
 let ssOrderData=null; try{ ssOrderData=JSON.parse(HA_LS.getItem('ha_day_order')||"null"); }catch(e){}
-const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
+const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","trips","dadtrips","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
 let _ssIds={}, _ssD=null;
 var _navStackRO, _navStackSeen;   // var: navStackWire (above) sets the observer before this line runs
 function ssJumpOn(){ try{ return tab==="moms-plan"&&!momSchedView&&SS_OTHER_VIEWS.indexOf(mpSubView)<0; }catch(e){ return false; } }   // Mom's Day ▸ Today (plan / null) or ▸ Dad's Day ('dad')
@@ -8189,6 +8197,35 @@ function seasonNowHTML(){
   return window.seasonNowLines()||{n:0,html:""};
 }
 // SEASONS_END
+// TRIPS_START — 🧳 Mom's Day ▸ 🗓 Schedule ▸ Trips (her ask 2026-11-30: "a trip planner … reused for other vacations";
+// DESIGN_trip_planner_2026-11-30.md §3.1 + §4, slice 1 = the shell). The page is trips.js (lazy, like seasons.js). Here: the pill,
+// the routes (Mom 'trips' · Dad's Day row 'dadtrips'), the loader. Mom, or Dad on his own link. Never reads trips/, never writes.
+function mpTripsPill(on,pad){
+  if(typeof areaOn==="function"&&!areaOn("trips")) return '';
+  return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-trips-pill" onclick="mpGoto(\'trips\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#2B7A78')+';font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F9F3} Trips</button></div>';
+}
+function tripsDadRow(){   // Dad's Day: only where the page opens
+  if(!(_kioskD()||momHere())||(typeof areaOn==="function"&&!areaOn("trips"))) return '';
+  return '<div style="margin:10px 12px 0"><button onclick="mpGoto(\'dadtrips\')" style="display:flex;width:100%;background:#fff;border:none;border-radius:12px;padding:11px 14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;color:inherit"><span style="flex:1;text-align:left">\u{1F9F3} Trips</span>\u203A</button></div>';
+}
+function renderMPTrips(el,dad){
+  const top=dad?'<div id="mp-subnav" style="padding:10px 14px;display:flex;align-items:center;background:#fff;border-bottom:2px solid #DEF2F1"><b style="flex:1;font-family:\'Fraunces\',serif;font-size:22px;color:#2C5F8A">\u{1F9F3} Trips</b><button onclick="mpGoto(\'dad\')" style="border:1.5px solid #2C5F8A;background:#fff;color:#2C5F8A;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer">\u2190 Dad\u2019s Day</button></div>'
+    :mwBanner('Plan it, pack it, go, come home')+mpSubnav('cal')+mpSeasonsPill(false)+mpTripsPill(true);
+  const msg=t=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>'; };
+  if(!(momHere()||_kioskD())) return msg('\u{1F512} Mom and Dad only.');
+  if(window.renderTrips){ renderTrips(el,top,dad?'dad':'mom'); return; }
+  msg('Opening Trips\u2026');
+  tripsLoad(()=>msg('Couldn\'t load Trips \u2014 check the internet and tap it again.'));
+}
+function tripsLoad(onErr){   // the one trips.js loader, called only from renderMPTrips
+  if(window.renderTrips||window._tpLoading) return; window._tpLoading=true;
+  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&/^(dad)?trips$/.test(mpSubView);
+  s.src=/github\.io$/.test(location.hostname)?("trips.js?v="+Date.now()):"trips.js";
+  s.onload=()=>{ if(on()) renderAll(); };
+  s.onerror=()=>{ window._tpLoading=false; if(onErr&&on()) onErr(); };
+  document.head.appendChild(s);
+}
+// TRIPS_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
 // (GIFTS_DAD there); this block is only the entry on Dad's Day, the lock, and the loader call.
@@ -8354,7 +8391,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8368,6 +8405,7 @@ function haLazyReady(name){
   if(name==="geoflags") return !!(typeof window!=="undefined"&&window.HoweGeoFlags);   // 🏳️ GEOEXTRA (geoflags.js sets window.HoweGeoFlags)
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
+  if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
   return false;
 }
 function haLazyLoad(name){
@@ -9721,6 +9759,7 @@ function scheduleBreakToday(){
 function schoolOffToday(){ try{ return !!scheduleBreakToday()||(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()); }catch(e){ return false; } }
 // The one plain line a "today" agenda draws where its school cards would be — the words and look of Kids' Corner's break line.
 function brkTodayLineHTML(){
+  if(typeof tripLineHTML==="function"&&tripLineHTML()) return tripLineHTML();   // TRIPMODE
   let b=null; try{ b=scheduleBreakToday(); }catch(e){ b=null; } if(!b&&typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()) b={type:"noweek"};   // 📅 BWNOWEEK: no break behind it (the line below draws her answer 1's words)
   if(!b) return "";
   return '<div style="padding:22px 14px;text-align:center;font-size:15px;font-weight:700;color:var(--muted)">'+(b.type==="noweek"?'No school week planned \u{1F389}':b.type==="cleaning"?'No school today \u2014 it\u2019s cleaning day \u{1F9FD}':'No school today \u2014 '+esc(b.name)+' \u{1F389}')+'</div>';   // 📅 BWNOWEEK: no break behind it — her answer 1's words alone
@@ -9736,6 +9775,42 @@ function brkTodayAgendaHTML(who,d,extra){
   return brkTodayLineHTML()+rest;
 }
 // 🏖 BRKTODAY_END
+// 🧳 TRIPMODE_START — trip slice 7 (DESIGN_trip_planner_2026-11-30 §3.8–3.9; her words 11/30: "vacation mode where they can still do
+//   checklists that apply, like brushing their teeth … [chores] would not be counted"; travel rows "Yes, still earn"). Pause "trip",
+//   home (else end), easy (0–3, else 2). tripDay: away start…home · home …end · easy after. Away, a row shows only with trav (true ·
+//   "only"); off = the off-week path. Trip days are days off for every penalty; nothing due before tripFrom is late, cut or dropped.
+let _tripM={};
+function _tripIso(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return _hhIsoLocal(d.getTime()); }
+function _tripN(a,b){ return Math.round((Date.parse(b+"T12:00:00")-Date.parse(a+"T12:00:00"))/864e5); }
+function tripList(){ const C=(typeof calendarData!=="undefined"&&calendarData)||{}, V=[], ok=function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x||""); }; let k="";
+  [C.holidays,C.vacations].forEach(function(c){ for(const id in (c||{})){ const v=c[id]; if(v&&v.pause==="trip"){ V.push([id,v]); k+=id+"|"+v.start+v.date+v.end+v.home+v.easy+v.name; } } });
+  if(_tripM.k===k) return _tripM.o; const o=[];
+  V.forEach(function(x){ const v=x[1], s=calNormDate(v.start||v.date), e0=calNormDate(v.end||v.start||v.date), z=parseInt(v.easy,10); if(!ok(s)) return; const e=ok(e0)&&e0>s?e0:s, l=_tripIso(e,isNaN(z)?2:Math.max(0,Math.min(3,z)));
+    o.push({id:x[0],name:v.name||"Trip",s:s,h:ok(v.home)&&v.home>=s&&v.home<=e?v.home:e,e:e,l:l,f:_tripIso(l,1)}); });
+  _tripM={k:k,o:o,d:{}}; return o; }
+function tripDay(iso){ if(!iso) return null; const L=tripList(), M=_tripM.d; if(iso in M) return M[iso]; let r=null;
+  L.forEach(function(t){ if(iso<t.s||iso>t.l||(r&&r.mode==="away")) return;
+    const m=iso<=t.h?"away":iso<=t.e?"home":"easy", a=m==="away"?t.s:_tripIso(m==="home"?t.h:t.e,1); r={mode:m,id:t.id,name:t.name,n:_tripN(a,iso)+1,of:_tripN(a,m==="away"?t.h:m==="home"?t.e:t.l)+1}; });
+  return M[iso]=r; }
+function tripFrom(){ const t=_amToday(); let f=""; tripList().forEach(function(x){ if(x.s<=t&&x.f>f) f=x.f; }); return f; }
+function tripLate(n){ const f=tripFrom(); return !!f&&_tripIso(_amToday(),-n)<f; }
+function tripHdOv(o,iso){ const f=tripFrom(), J=hhJobs(), R=(o.missed&&o.missed.roll)||{}; if(!f) return o; const c=iso<f?iso:f;
+  o.carry=o.carry.filter(function(x){ return !(x.since<f); });
+  Object.keys(J).forEach(function(id){ const m=/^(\d+)d$/.exec(J[id].cad||""), n=R[id]||(m?+m[1]:J[id].cad==="2w"?14:0), l=o.lastDone[id]||J[id].lastDone||o.on; if(n&&_tripIso(l,n)<c) o.lastDone[id]=_tripIso(c,-n); });
+  return o; }
+function tripAny(st){ return !!st&&(st.trav==="only"||tripList().length>0); }
+function tripRowOff(st,iso){ if(!st||!iso||st.trav===true) return false; const d=tripDay(iso), w=!!d&&d.mode==="away"; return st.trav==="only"?!w:w; }
+function tripAway(dn){ const d=tripDay(routineDateISO(dn)); return !!d&&d.mode==="away"; }
+function tripLineHTML(){ const d=tripDay(_amToday()); return !d||d.mode==="easy"?"":'<div style="padding:22px 14px;text-align:center;font-size:15px;font-weight:700;color:var(--muted)">'+(d.mode==="away"?"\u{1F9F3} Day "+d.n+" of "+d.of+" — "+esc(d.name):"Home again — no school today \u{1F389}")+'</div>'; }
+function tripEasyHTML(){ const d=tripDay(_amToday()); return d&&d.mode==="easy"?'<div style="padding:0 0 8px;font-size:13px;font-weight:700;color:#15803d">Easy day — nothing counts against you today</div>':""; }
+function tripFormHTML(x){ x=x||{}; const z=x.easy==null?2:+x.easy;
+  return '<div class="gcal-form-row" id="cal-trip"'+(x.pause==="trip"?'':' style="display:none"')+'><label>Home on</label><input type="date" id="cal-add-home" value="'+esc(x.home||x.end||"")+'"><label>Easy days after</label><select id="cal-add-easy">'+[0,1,2,3].map(function(n){ return '<option'+(n===z?' selected':'')+'>'+n+'</option>'; }).join("")
+    +'</select><button type="button" onclick="tripTravGo()">\u{1F9F3} What travels?</button></div>'; }
+function tripTravGo(){ if(momHere()) haLazyLoad("house").then(function(){ typeof tripTravOpen==="function"&&tripTravOpen(); }).catch(Boolean); }   // the sheet's door (house.js)
+function tripFormRead(e){ const h=(document.getElementById("cal-add-home")||{}).value||"", z=parseInt((document.getElementById("cal-add-easy")||{}).value,10);
+  e.home=/^\d{4}-\d{2}-\d{2}$/.test(h)&&h>=e.start&&h<=e.end?h:e.end; e.easy=isNaN(z)?2:Math.max(0,Math.min(3,z)); }
+// ⇢ house.js: TRIPTRAV
+// TRIPMODE_END
 // 📅 BOARDWK_START — "is the week on the board this week?" (DESIGN_break_week_2026-11-24 §3 Option 4 Rule A; her "Yes, build it"
 //   2026-11-24). A week the plan does not cover (a full break week, a two-week break, every week after the plan ends) builds no
 //   week, so the board keeps LAST school week and every record filed by week + day name is last week's (a forfeited Tuesday pool
@@ -13587,6 +13662,7 @@ function renderDadsDay(el){
   h+=_ss('jump');   // STICKYSTACK: the jump row goes here, right under his row
   h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
+  try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
 
   // ── ⏲ kitchen prep due now — same rows Mom's Day puts in 🔴 NOW ──
   h+=_ss('kitchen','🔴 Kitchen');   // STICKYSTACK
@@ -13703,6 +13779,8 @@ function renderMomsPlanView(el){
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
   if(mpSubView==='esa'){ return renderMPEsa(el); }         // 💰 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases (esa.js, lazy)
   if(mpSubView==='seasons'){ return renderMPSeasons(el); }   // 🎉 SEASONS: Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events (seasons.js, lazy)
+  if(mpSubView==='trips'){ return renderMPTrips(el); }   // 🧳 TRIPS (trips.js, lazy)
+  if(mpSubView==='dadtrips'){ return renderMPTrips(el,1); }   // 🧳 TRIPS: Dad's Day ▸ Trips
   if(mpSubView!=='grocery') grFromDad=(mpSubView==='dad'||mpSubView==='dadcal'||mpSubView==='dadall'||mpSubView==='dadmast');   // 👨 DADFIX   // 🛒 the list remembers which page opened it
   if(mpSubView==='grocery'){ return renderGrocery(el); }
   if(mpSubView==='meals'){ return renderKitchen(el); }
@@ -14324,14 +14402,14 @@ function hhSlug(l){ return String(l||"").toLowerCase().replace(/[^a-z0-9]+/g,"_"
 function _hhUniq(rows){ const seen={}; rows.forEach(function(r){ let id=r.id, n=2; while(seen[id]){ id=r.id+"_"+(n++); } seen[id]=1; r.id=id; }); return rows; }
 // Area and floor from the words (the same rules the review used). Mom's health-routine rows are health too.
 function hhGuessArea(label,slot,rot){
-  const l=String(label||"").toLowerCase();
+  const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:sunny|greg|chloe|bokashi)\b/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's pets (Sunny, Greg, Chloe) and its bokashi are not another family's words (new-family design 1.2 #10, slice 6 — the hub's go 2026-11-30); generic animal words stay
   if(/teeth|vitamin|mouthwash|pjs|pajama|clothes|underwear|socks|hair|shower|bath\b|meds|magnesium|creatine|hydration|water check|adrenal|protein|coffee|lights out|electrolyte|bottle/.test(l)&&!/dog|rabbit|bunny|sunny|greg|chloe|crickets?/.test(l)) return "health";
   if(/dog|rabbit|bunny|hay|litter|sunny|greg|chloe|cricket|reptile|lizard|cat\b|pet|animal|bokashi/.test(l)) return "animals";
   if(rot||/pickup|pick up|tidy|shoes by|in the bin|back in bin|back on shelf|put away/.test(l)) return "pickup";
   return "cleaning";
 }
 function hhGuessFloor(label,zone){
-  const l=String(label||"").toLowerCase();
+  const l=(function(t){ return (typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)?t.replace(/\b(?:king|queen|boys|china|columns)\b|top of stairs/g," "):t; })(String(label||"").toLowerCase());   // NFGUESS: Howe's own rooms and furniture (king, queen, boys, top of stairs, china, columns) place nothing in another family's house
   if(/upstairs|stairs|your room|my room|boys room|boys' room|playroom|king|queen|master|nightstand|dresser|sheets|bed\b|beds\b|tubs|shower/.test(l)||zone==="bedrooms"||zone==="zmsfeex6r") return "up";
   if(/bathroom|bath\b|mirror|toilet|sink/.test(l)) return "ask";
   if(/kitchen|dining|living|school|entry|hallway downstairs|front hallway|side door|front door|island|couch|tv|office|fridge|game shelf|buffet|dishes|counter|stove|desk|bookcase|coffee table|columns|china/.test(l)||zone==="kitchen"||zone==="living"||zone==="school") return "down";
@@ -14339,7 +14417,7 @@ function hhGuessFloor(label,zone){
 }
 // Every chore as it exists on the live lists right now — raw (unrotated) steps, so each kid's own step is the row.
 function hhLiveRows(){
-  const rows=[]; const KEEP=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","slot"];
+  const rows=[]; const KEEP=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","slot","trav"];
   const pick=function(st){ const o={}; KEEP.forEach(function(k){ if(st&&st[k]!==undefined&&st[k]!==null&&st[k]!=="") o[k]=st[k]; }); if(o.pts===undefined) o.pts=0; if(!o.cad) o.cad="daily"; return o; };
   const sourceOf=function(slot,kid){ const c=routineCfg2[slot]&&routineCfg2[slot][kid]; if(Array.isArray(c)&&c.length) return "config/routines"; if(slot==="morning"&&typeof morningRoutineCfg!=="undefined"&&Array.isArray(morningRoutineCfg[kid])&&morningRoutineCfg[kid].length) return "config/morningRoutine"; return "code default"; };
   SL_SLOTS.forEach(function(slot){ ROSTER.forEach(function(kid){
@@ -14627,6 +14705,7 @@ function renderHousehold(el){
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">'+mwBanner('Every chore in one place')+mpSubnav('house');
   const chip=function(v,lbl){ return '<button onclick="hhGo(\''+v+'\')" style="padding:7px 12px;border-radius:20px;border:1.5px solid '+(hhView===v?'#2B7A78':'#cbd5e1')+';background:'+(hhView===v?'#2B7A78':'#fff')+';color:'+(hhView===v?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms'):'')+(typeof hhPersonDoor==="function"?chip('person','👤 By person'):'')+chip('review','📋 Review')+chip('habits','📈 Habits')+chip('week','📆 Week')+chip('area','🗂 Area')+chip('room','🚪 Room')+chip('levels','🪜 Levels')+(typeof hhRotationsHTML==="function"&&!((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')+(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':'')):'')+(typeof hhKitchenHTML==="function"?chip('kitchen','🍳 Kitchen'):'')+(typeof hhOnceHTML==="function"?chip('once','☑️ Once'):'')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+chip('today','📅 Today')+'</div>';   // 🧹 HOUSEHOLD_GRID chips · HH_ROTATE
+  if(typeof hsDoorHTML==="function"){ const hs=hsDoorHTML(); if(hs&&hs.full){ el.innerHTML=h+hs.html+'</div>'; return; } if(hs) h+=hs.html; }   // NFHOME — 🏡 the home step's one door (house.js): a card on top, or the open screen in place of the page
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
   if(typeof ckBtnHTML==="function") h+=ckBtnHTML();   // 🧽 CLEANBTN: the one new door (step 8)
   if((hhView==='review'||hhView==='room')&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER
@@ -14658,24 +14737,51 @@ const HH_ROOMS=[["living","Living room","down"],["entry","Entry + hallway","down
 // householdData, which the household listener already brings: nothing new at boot.
 const HH_ROOM_EMOJI={living:"🛋",entry:"🚪",bathdown:"🚽",kitchen:"🍳",school:"📚",boys:"🛏",lj:"🧸",playroom:"🧩",ours:"🛏",bathup:"🛁",stairs:"🪜",any:"📦"};
 const HH_GROUPS_CODE=[["down","Downstairs"],["up","Upstairs"]];
+// NFROOMS_START — 🏡 a new family's rooms start from HER, not from the Howe house (slice 3 of DESIGN_new_family_walkthrough_2026-11-24,
+// Part 4; her ask 2026-11-24: a new family is walked through "do they have upstairs? Do they have a downstairs? How many rooms are
+// upstairs? … All the things that we did to create mine"; "finish off everything that needs to be done" 2026-11-30). A family that is
+// not Howe and has no rooms saved used to get the Howe layout (HH_ROOMS: 12 rooms, two floors) in every room picker and filter, and all
+// 12 were copied into its database on its first room edit (_hhRoomSeed). Now such a family gets only "Not a room" until it sets up its
+// own (🏡 the home step, house.js NFHOME), and its first room edit copies nothing of Howe's.
+// SAFE BOTH WAYS for the two families already set up (nobody can read their data): a family that is not Howe, has no rooms saved and
+// has ANY chore made before HH_OWNROOMS_FROM (1 Dec 2026), or any chore whose saved room is one of the built-in room ids, keeps the
+// built-in layout exactly as today (hhRoomsLegacy) — no chore, picker or page loses a room. Howe: never touched (HA_IS_HOWE).
+const HH_OWNROOMS_FROM=new Date(2026,11,1).getTime();
+const HH_ROOMS_NONE=[["any","Not a room",""]];
+function hhIsHoweRooms(){ return typeof HA_IS_HOWE==="undefined"||!!HA_IS_HOWE; }
+function hhSetupRec(){ const m=householdData&&householdData.meta; return (m&&m.setup&&typeof m.setup==="object")?m.setup:null; }
+function hhRoomsLegacy(){ const J=hhJobs(); return Object.keys(J).some(function(id){ const j=J[id]; if(!j||typeof j!=="object") return false;
+  if(!(+j.ts>=HH_OWNROOMS_FROM)) return true;   // made before rooms started from her (or no date): a family already set up
+  return !!(j.room&&j.room!=="any"&&HH_ROOMS.some(function(r){ return r[0]===j.room; })); }); }   // a chore filed in a built-in room
+function hhRoomsOwn(){ if(hhIsHoweRooms()) return false; if(hhSetupRec()) return true;   // her rooms are hers: made in the home step,
+  if(hhRoomsStored()) return !Object.keys(householdData.rooms).some(function(id){ return id!=="any"&&HH_ROOMS.some(function(r){ return r[0]===id; }); });   // or saved with no built-in room among them (never the Howe copy)
+  return !hhRoomsLegacy(); }   // or none saved and no chore from before
+function hhRoomsFresh(){ return hhRoomsOwn()&&!hhRoomsStored(); }   // hers, and none made yet
+function hhRoomGuessIn(j,R){ const g=hhGuessRoom(j); return (!hhRoomsOwn()||R.some(function(r){ return r[0]===g; }))?g:"any"; }   // a guess lands only in one of HER rooms
+// 🚪 Room view: the Howe walking order ("Downstairs left → right from the front door") and fixed Upstairs / Downstairs headings, for
+// her own rooms the order of her list and her floors' own names
+function hhRoomViewNote(){ return hhRoomsOwn()?'Rooms in the order of your list. A chore’s room is a guess from its words until you pick one.':'Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.'; }
+function hhRoomViewFloor(g){ if(!hhRoomsOwn()) return g==="up"?"⬆️ Upstairs":g==="down"?"⬇️ Downstairs":"—"; const f=hhRoomGroups().find(function(x){ return x[0]===g; }); return f?hhGroupEmoji(g)+" "+f[1]:"—"; }
+// NFROOMS_END
 function hhRoomsStored(){ const r=householdData&&householdData.rooms; return !!(r&&typeof r==="object"&&Object.keys(r).length); }
 function _hhByOrder(o){ return function(a,b){ return ((+o[a].order||0)-(+o[b].order||0))||(a<b?-1:1); }; }
-function hhRoomGroups(){ if(!hhRoomsStored()) return HH_GROUPS_CODE; const f=(householdData.floors&&typeof householdData.floors==="object")?householdData.floors:{};
+function hhRoomGroups(){ if(!hhRoomsStored()&&!hhRoomsFresh()) return HH_GROUPS_CODE; const f=(householdData.floors&&typeof householdData.floors==="object")?householdData.floors:{};
   return Object.keys(f).filter(function(k){ return f[k]&&typeof f[k]==="object"; }).sort(_hhByOrder(f)).map(function(k){ return [k,String(f[k].name||k)]; }); }
-function hhRoomList(){ if(!hhRoomsStored()) return HH_ROOMS; const R=householdData.rooms, G=hhRoomGroups().map(function(g){ return g[0]; }), by=_hhByOrder(R);
+function hhRoomList(){ if(!hhRoomsStored()) return hhRoomsFresh()?HH_ROOMS_NONE:HH_ROOMS; const R=householdData.rooms, G=hhRoomGroups().map(function(g){ return g[0]; }), by=_hhByOrder(R);
   const gi=function(id){ const i=G.indexOf(R[id].floor||""); return i<0?G.length:i; };   // rooms whose group is gone come last, "No group"
   return Object.keys(R).filter(function(k){ return R[k]&&typeof R[k]==="object"; }).sort(function(a,b){ return (gi(a)-gi(b))||by(a,b); }).map(function(k){ return [k,String(R[k].name||k),String(R[k].floor||"")]; }); }
 function hhRoomEmoji(id){ const r=hhRoomsStored()&&householdData.rooms[id]; return (r&&r.emoji)||HH_ROOM_EMOJI[id]||"🚪"; }
 function hhGroupEmoji(g){ return g==="down"?"⬇️":g==="up"?"⬆️":"📍"; }
-function _hhRoomSeed(){ const upd={}, G=HH_GROUPS_CODE.map(function(g){ return g[0]; });
+function _hhRoomSeed(){ if(hhRoomsFresh()) return {"household/rooms/any":{name:"Not a room",emoji:"📦",floor:"",order:0}};   // NFROOMS: nothing of Howe's
+  const upd={}, G=HH_GROUPS_CODE.map(function(g){ return g[0]; });
   HH_ROOMS.forEach(function(r,i){ upd["household/rooms/"+r[0]]={name:r[1],emoji:HH_ROOM_EMOJI[r[0]]||"🚪",floor:G.indexOf(r[2])>=0?r[2]:"",order:i}; });
   HH_GROUPS_CODE.forEach(function(g,i){ upd["household/floors/"+g[0]]={name:g[1],order:i}; }); return upd; }
 // rel = "rooms/<id>", "rooms/<id>/<field>", "floors/<id>" or "floors/<id>/<field>"; val null removes. Returns the update it wrote (tests read it).
 function hhRoomEdit(rel,val){
   if(typeof momHere==="function"&&!momHere()) return null;
   const p=String(rel||"").split("/"); if((p[0]!=="rooms"&&p[0]!=="floors")||!p[1]||p.length>3) return null;
-  const seed=!hhRoomsStored(); let upd={};
-  if(seed){ upd=_hhRoomSeed(); householdData.rooms={}; householdData.floors={}; Object.keys(upd).forEach(function(k){ const q=k.split("/"); householdData[q[1]][q[2]]=Object.assign({},upd[k]); }); }
+  const seed=!hhRoomsStored(), own=hhRoomsFresh(); let upd={};
+  if(seed){ upd=_hhRoomSeed(); householdData.rooms={}; householdData.floors=own?(householdData.floors||{}):{}; Object.keys(upd).forEach(function(k){ const q=k.split("/"); householdData[q[1]][q[2]]=Object.assign({},upd[k]); }); }
   const node=householdData[p[0]]=householdData[p[0]]||{};
   if(p.length===2){ if(val===null) delete node[p[1]]; else node[p[1]]=val; } else { node[p[1]]=Object.assign({},node[p[1]]); node[p[1]][p[2]]=val; }
   if(seed){ upd={}; ["rooms","floors"].forEach(function(n){ Object.keys(householdData[n]).forEach(function(id){ upd["household/"+n+"/"+id]=householdData[n][id]; }); }); }   // the copy with this edit in it
@@ -14728,14 +14834,14 @@ function hhLevelCur(){ const v=parseInt(householdData&&householdData.levels&&hou
 function hhLevelOwn(who){ const v=parseInt(householdData&&householdData.levels&&householdData.levels[who]&&householdData.levels[who].current,10); return (v>=1&&v<=3)?v:0; }
 function hhLevelCurFor(who){ return hhLevelOwn(who)||hhLevelCur(); }
 function hhGuessRoom(j){
-  const l=String((j&&j.label)||"").toLowerCase(), z=(j&&j.zone)||"";
+  const _nf=(typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE), l=(function(t){ return _nf?t.replace(/\b(?:king|queen|boys|bunks?|china|columns)\b|mom'?s bathroom|top of stairs|bunny room/g," "):t; })(String((j&&j.label)||"").toLowerCase()), z=(j&&j.zone)||"";   // NFGUESS: no Howe room words for another family …
   if(j&&(j.area==="health"||j.area==="animals")) return "any";
   if(/playroom/.test(l)||z==="zmsfeex6r") return "playroom";
   if(/stairs|upstairs hallway/.test(l)) return "stairs";
   if(/king|queen|master|sheets|beds?\b|our room/.test(l)) return "ours";
   if(/mom'?s bathroom|top of stairs/.test(l)) return "bathup";
-  if(/boys|bunk/.test(l)||((/your room|my room|vacuum.*room|nightstand|dresser/.test(l))&&(j.who==="lincoln"||j.who==="ellis"))) return "boys";
-  if(/nightstand|dresser|your room|my room/.test(l)&&(j.who==="lucy"||j.who==="julian")) return "lj";
+  if(/boys|bunk/.test(l)||((/your room|my room|vacuum.*room|nightstand|dresser/.test(l))&&!_nf&&(j.who==="lincoln"||j.who==="ellis"))) return "boys";   // NFGUESS: … and no room picked by a Howe kid's name (another family's kid may share the id)
+  if(/nightstand|dresser|your room|my room/.test(l)&&!_nf&&(j.who==="lucy"||j.who==="julian")) return "lj";   // NFGUESS
   if(/bathroom|toilet|mirror|sink|tubs|shower/.test(l)||z==="bath") return "bathdown";
   if(/school|desk|office|side door|bunny room/.test(l)||z==="school") return "school";
   if(/kitchen|dining|island|fridge|stove|counter|dish|buffet|china|microwave|air fryer|spice|pantry/.test(l)||z==="kitchen") return "kitchen";
@@ -14743,7 +14849,7 @@ function hhGuessRoom(j){
   if(/entry|hallway|front door|front hallway|shoes by|baseboards|glass front/.test(l)) return "entry";
   return "any";
 }
-function hhRoomOf(j){ const R=(typeof hhRoomList==="function")?hhRoomList():HH_ROOMS; return (j&&j.room&&R.some(function(r){ return r[0]===j.room; }))?j.room:hhGuessRoom(j); }   // HH_ROOMDATA: the family's rooms
+function hhRoomOf(j){ const R=(typeof hhRoomList==="function")?hhRoomList():HH_ROOMS; return (j&&j.room&&R.some(function(r){ return r[0]===j.room; }))?j.room:hhRoomGuessIn(j,R); }   // HH_ROOMDATA: the family's rooms
 // HH_PICKERS (her report 2026-10-09: "i clicked the thing in livingroom and it disappeared"): a tap on area / floor / room /
 // level used to jump the row to the NEXT value, which moved it out of the card she was looking at. Now a tap opens a row of
 // choices under the row; nothing changes until she picks one.
@@ -14831,9 +14937,9 @@ function hhAreaHTML(){
 function hhRoomCycle(id){ const j=hhJobs()[id]; if(!j) return; const ids=hhRoomList().map(function(r){ return r[0]; }); hhSet(id,"room",ids[(ids.indexOf(hhRoomOf(j))+1)%ids.length]); }
 function hhRoomHTML(){
   const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
-  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.</div>'; let lastFloor="";
+  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">'+hhRoomViewNote()+'</div>'; let lastFloor="";
   hhRoomList().forEach(function(r){ const rid=r[0]; const mine=ids.filter(function(id){ return jobs[id].status!=="retired"&&hhRoomOf(jobs[id])===rid; });
-    if(r[2]!==lastFloor){ lastFloor=r[2]; h+='<div style="padding:4px 2px 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+(r[2]==="up"?"⬆️ Upstairs":r[2]==="down"?"⬇️ Downstairs":"—")+'</div>'; }
+    if(r[2]!==lastFloor){ lastFloor=r[2]; h+='<div style="padding:4px 2px 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+hhRoomViewFloor(r[2])+'</div>'; }
     const weeklyOwned=mine.some(function(id){ return /^(wk:|sat|sun)/.test(hhPlanCad(jobs[id])); });
     h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div onclick="hhOpenRoom=(hhOpenRoom===\''+rid+'\')?\'\':\''+rid+'\';hhRender()" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer"><span style="font-size:14px;font-weight:800">'+esc(r[1])+'</span><span style="font-size:11px;color:var(--muted)">'+mine.length+' jobs</span>'+((rid!=="any"&&!weeklyOwned)?_hhChip('no weekly job owns this room','#fee2e2','#991b1b'):'')+'<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(hhOpenRoom===rid?'▾':'▸')+'</span></div>';
     if(hhOpenRoom===rid){ if(typeof hhSortNeed!=="undefined"&&hhSortNeed&&typeof hhNeedPct==="function") mine.sort(function(x,y){ return hhNeedPct(jobs[y])-hhNeedPct(jobs[x]); }); else mine.sort(function(x,y){ const sx=hhSlotsFor(jobs[x].who), sy=hhSlotsFor(jobs[y].who); return HH_WHO.indexOf(jobs[x].who)-HH_WHO.indexOf(jobs[y].who)||(Math.max(0,sx.indexOf(jobs[x].slot||""))-Math.max(0,sy.indexOf(jobs[y].slot||"")))||((jobs[x].order||0)-(jobs[y].order||0)); }); /* HH_SLOTFOLD */ let _rw=null, _lastSlot=null; mine.forEach(function(id){ const j=jobs[id];
@@ -14907,7 +15013,7 @@ function hhFirstNote(def){ return hhAutoTake()?"Nothing here yet — tap ＋ Add
 let hhLive={routines:null,morningRoutine:null,momChores:null,dadChores:null};   // what Firebase says the lists are
 let _hhWasOn=false;
 function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover)||(typeof hhAutoTake==="function"&&hhAutoTake()); }   // 🧹 HHDEADENDS D1: a household starts on (memory only)
-const HH_STEP_KEYS=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since"];
+const HH_STEP_KEYS=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","trav"];   // TRIPMODE
 function _hhPickStep(st){ const o={}; HH_STEP_KEYS.forEach(function(k){ const v=st&&st[k]; if(v!==undefined&&v!==null&&v!=="") o[k]=v; }); if(o.pts===undefined) o.pts=0; else o.pts=parseInt(o.pts,10)||0; if(!o.cad) o.cad="daily"; return o; }
 function _hhIsKidJob(j){ return j&&ROSTER.indexOf(j.who)>=0&&(!j.src||j.src.kind==="routine"||j.src.kind==="new"); }
 function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_hh",{value:id,enumerable:false,writable:true}); return o; }
@@ -15092,6 +15198,7 @@ function hhAddSave(){
   if(typeof rtDailyJoin==="function"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);              // CHOREDAILY: a new daily starts today
   if(kind==="project") job.layer="project";   // HH_PROJECTS
   if(kind==="once") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it
+  if(hhAdd.trav==="only"&&kid) job.trav="only";   // TRIPMODE
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
@@ -16139,7 +16246,7 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   ROSTER.forEach(function(k){ if(hdKidOff(k,iso)) off[k]=1; });
   const e=(householdData.meta&&householdData.meta.engine)||{}, M=hdMissedOn(iso);   // MISSEDDAY
   const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};
-  if(M) o.missed=hdMissedOv(); return o; }
+  if(M) o.missed=hdMissedOv(); return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
 function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from; plan[id]=o; });
   p.over.forEach(function(o){ over[o.id]={turn:o.turn,mins:o.mins,k:o.k,late:o.late||0,since:hdAdd(p.iso,-(o.late||0))}; });
@@ -16155,6 +16262,7 @@ function hdRefused(iso,err){ _hdBad={iso:iso,at:Date.now(),why:String((err&&(err
 // The day's builder: any device, once (the claim), never under ?dryrun=1, only once the table and houseDay have both been heard.
 function hdEnsure(){
   if(!hdOn()||!_hdHeard||!_hdWrite()||!Object.keys(hhJobs()).length) return; const t=_todayStr();
+  if(typeof tripDay==="function"&&(tripDay(t)||{}).mode==="away") return;   // TRIPMODE
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -16512,6 +16620,7 @@ function hdGrabSwept(iso,ids,P){ const J=hhJobs(); (ids||[]).forEach(function(id
   if(can.length) hdGrabPut(iso,id,{pts:2*Math.max(0,parseInt(j.pts,10)||0),can:can}); }); }
 // HOUSEOVER_END
 // ⇢ house.js: HOUSEPEOPLE..HOUSESWITCH
+// ⇢ house.js: NFHOME
 // KITCHEN_TAB_START — 🍳 Kitchen (her ask 2026-10-20: "a focused kitchen tab like the laundry but then id like it seperated in sections
 // that make sense and i like lots of settings … i also dont want repeats all over the chores … pull things in from other areas … check
 // off and reassign … send to the cleaning day"). ONE table, no copies: every row here IS a Household row (household/jobs) picked by
@@ -16774,7 +16883,7 @@ function llToday(){ return _hhIsoLocal(Date.now()); }
 function llNowMin(){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
 // The break on a date, if any: {name, run} — run = laundry keeps going (her per-break 🧺 Laundry pick; a break saved before
 // that setting: school-only runs, chores/everything pauses). BREAK_LAUNDRY 2026-10-16.
-function llBreakOn(iso){ const C=(typeof calendarData!=="undefined"&&calendarData)||{}, nd=function(s){ return (typeof calNormDate==="function")?calNormDate(s):s; };
+function llBreakOn(iso){ const _t=typeof tripDay==="function"&&tripDay(iso); if(_t&&_t.mode==="away") return {name:_t.name,run:false}; /* TRIPMODE */ const C=(typeof calendarData!=="undefined"&&calendarData)||{}, nd=function(s){ return (typeof calNormDate==="function")?calNormDate(s):s; };
   const scan=function(coll,type){ for(const v of Object.values(coll||{})){ const s=nd(v.start||v.date), e=nd(v.end||v.start||v.date); if(s&&iso>=s&&iso<=e) return {name:v.name||(type==="holiday"?"Holiday":"Vacation"),run:(typeof breakLaundryOn==="function")?breakLaundryOn(v):((v.pause||"school")==="school")}; } return null; };
   return scan(C.holidays,"holiday")||scan(C.vacations,"vacation"); }
 // The line loads started on a date, first-started first.
@@ -21022,7 +21131,7 @@ function renderMomsDay(el){
   // NOTE: school blocks that need Mom are deliberately NOT repeated up in the
   // "Now — needs you" card — 📖 Mom's school schedule below is the one place
   // they live, with the same taskCards and check-offs.
-  const morningWaiting=isSchoolDay?SL_KIDS.filter(k=>{ try{ return !morningComplete(k,today); }catch(e){ return false; } }):[];
+  const morningWaiting=isSchoolDay?SL_KIDS.filter(k=>{ try{ return !((typeof nlMorn==="function")?nlMorn:morningComplete)(k,today); }catch(e){ return false; } }):[];   // NFMORN: a kid with no Morning list at all is not "Morning routine not done" (new-family design 1.2 #11, slice 6 — the hub's go 2026-11-30; NOLISTS' rule, her 2026-11-29: no morning chores, none of the rules)
 
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">';
   h+=mwBanner('Today at a glance');   // MDBANNER: the one banner every Mom's Day section draws   // MDSMOOTH: + Home Base's own summary line, so its menu row sits where every section's does
@@ -27723,6 +27832,7 @@ function msvBarHTML(){
   let ban=''; try{ ban=mwBanner('Your day and the kids\u2019 schedule'); }catch(e){}   // MDBANNER: same banner as every Mom's Day section — scrolls away; the sub-menu after it stays sticky
   return ban+mpSubnav('cal')+'<div style="display:flex;gap:8px;padding:8px 12px;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>'
     +((typeof mpSeasonsPill==="function")?mpSeasonsPill(false,'0 12px 8px'):'')   // 🎉 SEASONS: the way in to Seasons & Events
+    +((typeof mpTripsPill==="function")?mpTripsPill(false,'0 12px 8px'):'')   // 🧳 TRIPS
     +(give?'<div style="padding:0 12px 8px">'+give+'</div>':'');
 }
 function renderMPCalendar(el){
@@ -27808,6 +27918,7 @@ function mpSchBody(){
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>';
   if(typeof mpSeasonsPill==="function") h+=mpSeasonsPill(false);   // 🎉 SEASONS: the way in to Seasons & Events
+  if(typeof mpTripsPill==="function") h+=mpTripsPill(false);   // 🧳 TRIPS
   const wb=(w,lbl,col)=>'<button onclick="mpSchWhoSet(\''+w+'\')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+col+';background:'+(who===w?col:'#fff')+';color:'+(who===w?'#fff':col)+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 12px 0">'+wb('mom','\u{1F469} Mom','#b5394a')+wb('all','\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466} All','#2B7A78')
@@ -47881,7 +47992,8 @@ function kcSchoolHTML(k){
         +'<span style="font-size:22px">\u{1F512}</span><div style="flex:1;font-size:13px;font-weight:700;color:#9a3412">'+esc(msg)+'</div>'
         +((morningComplete(k,dn)||(typeof tab!=="undefined"&&tab!=="kids"))?'':'<button onclick="kcOpenList(\''+k+'\',\'morning\')" style="border:none;background:#f97316;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4CB} Open my Morning list</button>')+'</div>';
     }
-    if(!times.length){
+    if(!times.length&&typeof tripLineHTML==="function"&&tripLineHTML()) h+=tripLineHTML();   // TRIPMODE
+    else if(!times.length){
       let _brk=null; try{ _brk=(typeof scheduleBreakToday==="function")?scheduleBreakToday():null; }catch(e){}   // 🏖 KC_BREAK: a break day names the break
       if(!_brk&&typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()) _brk={type:"noweek"};   // 📅 BWNOWEEK: no break behind it (the line below draws her answer 1's words)
       h+='<div style="padding:22px 14px;text-align:center;font-size:15px;font-weight:700;color:var(--muted)">'+(_brk?(_brk.type==="noweek"?'No school week planned \u{1F389}':_brk.type==="cleaning"?'No school today \u2014 it\u2019s cleaning day \u{1F9FD}':'No school today \u2014 '+esc(_brk.name)+' \u{1F389}'):'No school cards today \u{1F389}')+'</div>';   // 📅 BWNOWEEK: no break behind it — her answer 1's words alone
@@ -47907,7 +48019,7 @@ function kcSchoolHTML(k){
 // 📋 Chores = the same routine lists they check on their Schedule day and on the tablet — today's, one truth.
 function kcChoresHTML(k){
   try{
-    let h='<div style="padding:12px 12px 0" onclick="if(event.target.closest(\'[onclick]\')) setTimeout(renderAll,30)">';
+    let h='<div style="padding:12px 12px 0" onclick="if(event.target.closest(\'[onclick]\')) setTimeout(renderAll,30)">'+((typeof tripEasyHTML==="function")?tripEasyHTML():'');   // TRIPMODE
     if(typeof ckHShows==="function"&&ckHShows(k)){ try{ h+=ckHPanelHTML(k); }catch(e){} }   // 🧽 CLEANHOUR: their hour's list
     else if(typeof hhCleanOn==="function"&&hhCleanOn(_todayStr())){ try{ h+=hhCleanPanelHTML(k,_todayStr(),_todayDay); }catch(e){} }   // 🧽 CLEANINGDAY
     activeSlots().forEach(function(slot){
@@ -47971,10 +48083,10 @@ function renderKidsCorner(el){
       +'</div>'+((typeof tsStripHTML==="function")?tsStripHTML(k):'')+'</div>';   // TROPHYSHELF (her decisions 2026-10-22): 🏆 Trophies + the streak nudge in the top strip
     {
       if(typeof tsShelfHTML==="function"&&typeof tsOpenKid!=="undefined"&&tsOpenKid===k) h+=tsShelfHTML(k);   // TROPHYSHELF: the shelf section, inside the Corner, when open
-      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
+      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=tripKidPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
       else {
         h+=kcCalToggleHTML(k);
-        if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
+        if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k); if(typeof tkTileHTML==="function") h+=tkTileHTML(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
         h+=kcModeBodyHTML(k);   // KC_LISTS: Today | My Lists | Month
         if(typeof nbLookPickKcHtml==="function") h+=nbLookPickKcHtml(k);   // NB_LOOKPICK: 🎨 My notebook look (2+ looks ticked by Mom)
       }
@@ -48058,6 +48170,23 @@ function skPageHTML(k){
     '<div style="padding:30px;text-align:center;color:var(--muted);font-size:15px;font-weight:600">'+(window._skErr?'Couldn’t open it — check the internet and try again.':'Opening…')+'</div></div>';
 }
 // SEASONKID_END
+// TRIPKID_START — 🧳 Kids' Corner ▸ Our trip (her ask 2026-11-30: "its own checklist for the kids"). Page + tile: tripkid.js, fetched
+// only while a break is near (calendarData.vacations: starts in ≤60 days, is on, or ended ≤7 days ago). It gets every near break and
+// shows the tile for the soonest with a trip open to the kid. No listener here.
+var tkKid=null;
+function tkVac(){ const V=calendarData.vacations||{},T=Date.parse(_todayStr()),D=s=>(Date.parse(s)-T)/864e5,L=[];
+  for(const id in V){ const v=V[id]||{},c={id,s:D(v.start),e:D(v.end>v.start?v.end:v.start)}; if(c.s<=60&&c.e>=-7) L.push(c); }
+  return L; }
+function tkOn(k){ if(tkKid&&(tkKid!==k||tab!=="kids")) tkClose(); return tkKid===k; }
+function tkTileHTML(k){
+  const b=areaOn("trips")?tkVac():[]; if(!b.length) return ''; if(window.tripKidTile) return tripKidTile(k,b);
+  if(!window._tkL){ window._tkL=1; const s=document.createElement("script"); s.src="tripkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
+    s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>{ window._tkL=0; },6e4); document.head.appendChild(s); }
+  return '';
+}
+function tkOpen(k){ if(ROSTER.indexOf(k)>=0&&window.tripKidPageHTML){ if(kcPlay) kcPlayClose(); tkKid=k; renderAll(); scrollTo(0,0); } }
+function tkClose(){ if(tkKid){ tkKid=null; try{ tripKidStop(); }catch(e){} } }
+// TRIPKID_END
 function kcAddOpen(iso){ kcAddIso=(kcAddIso===iso)?null:iso; kcConfirmDel=null; renderAll(); setTimeout(function(){ const e=document.getElementById("kc-ev-title"); if(e) e.focus(); },60); }
 function kcSaveEvent(){
   _kcLoadKid(); const kid=kcKid; if(!kid||!kcAddIso) return;
@@ -48102,8 +48231,8 @@ function calRenderAddForm(type){
     '<div class="gcal-form-row"><label>Start</label><input type="date" id="cal-add-start" value="'+(existing?existing.start:calPrefillDate||"")+'"><label>End</label><input type="date" id="cal-add-end" value="'+(existing?existing.end||existing.start:calPrefillDate||"")+'"></div>'+   // ONECAL: a day tapped on the month is start AND end
     // What actually pauses — school always stops; Mom decides how much of daily life stops with it.
     '<div class="gcal-form-row"><label>Pauses</label><select id="cal-add-pause" onchange="calLaundryFollow()">'+
-      ["school","chores","all"].map(function(p){ return '<option value="'+p+'"'+(((existing&&existing.pause)||"school")===p?" selected":"")+'>'+BREAK_PAUSE_LBL[p]+'</option>'; }).join("")+
-    '</select></div>'+
+      ["school","chores","all","trip"].map(function(p){ return '<option value="'+p+'"'+(((existing&&existing.pause)||"school")===p?" selected":"")+'>'+BREAK_PAUSE_LBL[p]+'</option>'; }).join("")+
+    '</select></div>'+((typeof tripFormHTML==="function")?tripFormHTML(existing):'')+   // TRIPMODE
     // 🧺 BREAK_LAUNDRY (her ask 2026-10-16: "some breaks laundry will happen") — keeps going / pauses, per break
     '<div class="gcal-form-row"><label>🧺 Laundry</label><select id="cal-add-laundry" onchange="this.dataset.touched=\'1\'">'+
       [["on","Keeps going"],["off","Pauses"]].map(function(o){ return '<option value="'+o[0]+'"'+(breakLaundryOn(existing||{})===(o[0]==="on")?" selected":"")+'>'+o[1]+'</option>'; }).join("")+
@@ -48128,9 +48257,9 @@ function calRenderOverrideForm(kid){
 
 // BREAK_LAUNDRY_START — does laundry run on this break? Her pick per break (laundry:"on"|"off"); a break saved before the setting
 // follows its pause: school-only keeps laundry going, chores/everything pauses it (exactly the laundry line's first rule).
-function breakLaundryOn(b){ if(b&&b.laundry==="on") return true; if(b&&b.laundry==="off") return false; const p=(b&&b.pause)||"school"; return p==="school"; }
+function breakLaundryOn(b){ if(b&&b.laundry==="on") return true; if(b&&b.laundry==="off") return false; const p=(b&&b.pause)||"school"; return p==="school"||p==="trip"; }   // TRIPMODE
 // A new pause pick moves the Laundry choice to match — until she has picked Laundry herself.
-function calLaundryFollow(){ const l=document.getElementById("cal-add-laundry"), p=document.getElementById("cal-add-pause"); if(!l||!p||l.dataset.touched==="1") return; l.value=(p.value==="school")?"on":"off"; }
+function calLaundryFollow(){ const l=document.getElementById("cal-add-laundry"), p=document.getElementById("cal-add-pause"), r=document.getElementById("cal-trip"); if(r&&p) r.style.display=p.value==="trip"?"":"none"; if(!l||!p||l.dataset.touched==="1") return; l.value=/school|trip/.test(p.value)?"on":"off"; }   // TRIPMODE
 // BREAK_LAUNDRY_END
 function calStartAdd(type){ calAddMode=type; calEditId=null; renderAll(); }
 function calStartAddOverride(kid){ calAddMode="override"; calOverrideKid=kid; renderAll(); }
@@ -48150,6 +48279,7 @@ function calSave(type){
   const lsel=((document.getElementById("cal-add-laundry")||{}).value)||"";
   const entry={name:name.trim(), start, end:end||start, pause, createdAt:new Date().toISOString()};
   if(lsel==="on"||lsel==="off") entry.laundry=lsel;   // 🧺 BREAK_LAUNDRY
+  if(pause==="trip"&&typeof tripFormRead==="function") tripFormRead(entry);   // TRIPMODE
   if(calEditId){
     const prev=type==="holiday"?(calendarData.holidays||{})[calEditId]:(calendarData.vacations||{})[calEditId];
     if(prev&&prev.createdAt) entry.createdAt=prev.createdAt;
@@ -48158,7 +48288,7 @@ function calSave(type){
   const _wasCal=(type==="holiday"?(calendarData.holidays||{})[id]:(calendarData.vacations||{})[id])||null;   // 🔁 RELAY2
   db.ref(path+"/"+id).set(entry);
   try{ const _m=(type==="holiday")?(calendarData.holidays=calendarData.holidays||{}):(calendarData.vacations=calendarData.vacations||{}); _m[id]=entry; }catch(e){}   // this device's mirror now; the listener confirms
-  if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar((type==="holiday"?"🗓 ":"🏖 ")+entry.name,path+"/"+id,_wasCal,entry.start,entry.end);   // 🔁 RELAY2: touches the board → re-lay
+  if(typeof _rlwAfterCalendar==="function"&&!(_wasCal&&(_wasCal.pause==="trip"||pause==="trip")&&_wasCal.start===entry.start&&(_wasCal.end||_wasCal.start)===entry.end)) _rlwAfterCalendar((type==="holiday"?"🗓 ":"🏖 ")+entry.name,path+"/"+id,_wasCal,entry.start,entry.end);   // 🔁 RELAY2: touches the board → re-lay
   calAddMode=null; calEditId=null;
   renderAll();
 }
@@ -54113,6 +54243,7 @@ function wbPanelRender(){
     h+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px">'+
       '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-weight:800;font-size:14px;color:#0f172a">'+b.name+'</div>'+
       '<div style="font-size:11px;color:#64748b">'+ready+' / '+(b.pages||0)+' pages</div>'+
+      wbSetupBtnHTML(b.id)+   // ⚙ BOOKSETBTN: Mom only
       '<button onclick="wbDeleteBook(\''+b.id+'\')" style="padding:5px 9px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700;cursor:pointer">🗑</button></div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">';
     kids.forEach(k=>{
@@ -54265,6 +54396,21 @@ function wblbBack(){
   wbBarRender(); return true;
 }
 // WBLBOARD_END
+// BOOKSETBTN_START — ⚙ Set up on each Workbooks row (step 1 of PLAN_linked_book_builder_2026-11-30.md, Adrienne's yes
+// 2026-11-30: "Yes, start step 1"). Mom only: a kid's device never draws it. The tap fetches bookset.js the first time
+// (HA_LAZY_FILES.bookset) and opens its "About this book" sheet. This block writes nothing.
+function wbSetupBtnHTML(id){
+  if(!momHere()) return "";
+  const j=String(id).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;");
+  return '<button onclick="wbSetupOpen(\''+j+'\')" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⚙ Set up</button>';
+}
+function wbSetupOpen(id){
+  if(!momHere()) return;
+  const say=t=>{ const m=document.getElementById("wb-msg"); if(m) m.textContent=t; };
+  haLazyLoad("bookset").then(()=>{ if(typeof bksOpen==="function") bksOpen(id); }).catch(()=>say("Couldn’t open Set up — check the internet and tap ⚙ again."));
+}
+// ⇢ bookset.js: BOOKSET
+// BOOKSETBTN_END
 // ── UNIT STUDY: British Monarchy "Royal Line" notebook page ───────────────
 // One shared dataset, read from the mastery curriculum bank (all 42 monarchs +
 // house/reign) joined with the kid's live drill items (status/tier → progress)
@@ -57527,6 +57673,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof prKidRowHtml==="function") h+=prKidRowHtml(u,k,ks);   // ✏️ PRACTICE: which card carries it
       if(typeof nbsKidRowHtml==="function") h+=nbsKidRowHtml(u,k,ks);   // 📝 NBSPELL: notebook options
       if(typeof ckStartHtml==="function") h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time
+      if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57651,6 +57798,36 @@ function numCheckPrint(kid,size){
 }
 // ⇢ numcheck.js: NUMCHECK
 // NUMCHECKBTN_END
+// NSROW_START — 🧮 Number skills on the kid's row (slice 3 step 2 of PLAN_number_sense_2026-11-25.md; her "Yes, start it",
+// 2026-11-30, to "each kid's row shows which number skills they're on"). DISPLAY ONLY — it writes nothing and changes nothing the kid
+// drills, is scheduled or prints. One line under a kid who is on 🧮 Math Fluency Path: a chip per number skill (NSSOURCE's
+// strands, in their order) the kid has cards for in the drills, and where it stands from those cards:
+//   · learning      — any of its cards is still being introduced (status "introduction")
+//   · ✓ passed off  — every card the kid has is on the learned/graduated rung
+//   · practising    — otherwise (cards on the ladder, still being reviewed)
+// Parked cards and path cards not yet in the drills are left out. The chip's hover gives the counts.
+//   · The same grown-ups as the rest of the row: momHere() (Mom mode or the admin PIN) or Dad's own link. A kid never sees it.
+//   · "" for every other unit, a kid not on the path, a kid with no number cards in the drills — the row is byte for byte as before.
+//   · Nothing else calls NSSOURCE in this change.
+function nsRowSkillsHtml(u,k,esc){
+  if(!u||typeof nsKidArea!=="function"||!NS_AREAS.number) return "";
+  if(u.id!==NS_AREAS.number.unit&&u.starter!==NS_AREAS.number.unit) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const K=nsKidArea(k,"number"); if(!K||(u.id&&K.unitId!==u.id)) return "";
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{};
+  const by={}; _nsRows(md[k]).forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
+  const tally={};
+  K.held.forEach(c=>{ if(!c.strand) return; const it=by[c.deck+"\u0001"+c.name]; if(!it||it.status==="parked") return;
+    const t=tally[c.strand]||(tally[c.strand]={n:0,learning:0,passed:0});
+    t.n++; if(it.status==="introduction") t.learning++; else if(it.tier==="graduated"||it.tier==="learned") t.passed++; });
+  const keys=Object.keys(NS_STRANDS).filter(s=>tally[s]&&tally[s].n); if(!keys.length) return "";
+  const chip=s=>{ const t=tally[s], st=t.learning?"learning":(t.passed===t.n?"✓ passed off":"practising");
+    const col=t.learning?["#fffbeb","#92400e"]:(t.passed===t.n?["#f0fdf4","#15803d"]:["#eff6ff","#1e40af"]);
+    const tip=t.n+" card"+(t.n===1?"":"s")+" in the drills: "+t.learning+" learning, "+(t.n-t.learning-t.passed)+" practising, "+t.passed+" passed off";
+    return '<span title="'+esc(tip)+'" style="font-size:10.5px;font-weight:700;background:'+col[0]+';color:'+col[1]+';border-radius:8px;padding:2px 8px">'+esc(NS_STRANDS[s])+' · '+st+'</span>'; };
+  return '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px"><span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-right:2px">🧮 Number skills</span>'+keys.map(chip).join('')+'</div>';
+}
+// NSROW_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -90789,6 +90966,7 @@ function techToggle(kid,d,dad){   // 👨 DADMYDAY: dad=1 only from Dad's Day ki
 }
 function techLost(kid,d){
   if(techTaken(kid,d)) return true;                    // 📱 TECHSWITCH: Mom's call wins, rule on or off
+  if(typeof tripDay==="function"&&tripDay(routineDateISO(d))) return false;   // TRIPMODE
   if(!routineRules.loseTechEnabled) return false;      // flag only when the rule is ON
   // Scope: Mom decides whether the deadline applies on weekends and on breaks. Both default ON,
   // so turning the feature on doesn't quietly change behaviour for anyone.
