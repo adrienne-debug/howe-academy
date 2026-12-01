@@ -19,7 +19,7 @@ let OLD;
 if(process.env.BASE_HTML){ const b=require("./test_src.js")(process.env.BASE_HTML); OLD=cutOf(b)("// HOUSEHOLD_START","// HH_EDITOR_END"); console.log("(base: "+process.env.BASE_HTML+")"); }
 else { OLD=cut("// HOUSEHOLD_START","// HH_EDITOR_END"); const a=OLD.indexOf("// HH_ROOMDATA_START"), z=OLD.indexOf("// HH_ROOMDATA_END\n");
   OLD=OLD.slice(0,a)+OLD.slice(z+"// HH_ROOMDATA_END\n".length);
-  OLD=OLD.replace('function hhRoomOf(j){ const R=(typeof hhRoomList==="function")?hhRoomList():HH_ROOMS; return (j&&j.room&&R.some(','function hhRoomOf(j){ return (j&&j.room&&HH_ROOMS.some(').replace(/   \/\/ HH_ROOMDATA: the family's rooms/,"").split("hhRoomList().").join("HH_ROOMS."); }
+  OLD=OLD.replace('function hhRoomOf(j){ const R=(typeof hhRoomList==="function")?hhRoomList():HH_ROOMS; return (j&&j.room&&R.some(','function hhRoomOf(j){ return (j&&j.room&&HH_ROOMS.some(').replace(/   \/\/ HH_ROOMDATA: the family's rooms/,"").split("hhRoomList().").join("HH_ROOMS.").replace("hhRoomGuessIn(j,R)","hhGuessRoom(j)").replace("'+hhRoomViewNote()+'","Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.").replace("'+hhRoomViewFloor(r[2])+'","'+(r[2]===\"up\"?\"⬆️ Upstairs\":r[2]===\"down\"?\"⬇️ Downstairs\":\"—\")+'"); }   // NFROOMS: before slice 3 (no clamp, fixed Room-view words)
 const CAD=cut("const _CAD_DOW=","function cadLabel(")+fn("cadLabel");
 const ROT="let rotationPeriod={};\n"+fn("_rotKey")+"\n"+fn("rtRotPeriod")+"\n"+fn("_rtRotHop");
 const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");

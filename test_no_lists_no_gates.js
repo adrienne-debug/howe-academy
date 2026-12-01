@@ -42,6 +42,9 @@ function toBase(s) {
   s = once(s, "function mmTargetOf(s,key,kid){", "function mmTargetOf(s,key){");
   s = once(s, '  if(!mmIsPractice(s,key)||(kid&&typeof nlHas==="function"&&!nlHas(kid))) return 0;   // NOLISTS: no derived minimum without a Morning list', "  if(!mmIsPractice(s,key)) return 0;");
   s = once(s, "mmTargetOf(mmSubjOf(t),t.subjectKey,t.who); }", "mmTargetOf(mmSubjOf(t),t.subjectKey); }");
+  // 🌅 NFMORN (2026-11-30, new-family slice 6a) builds on NOLISTS: its two alarm lines ask nlMorn — put back to the old call here
+  s = s.replace(/!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k,today\);( \}catch\(e\)\{ return false; \} \}\):\[\];)   \/\/ NFMORN:[^\n]*/, "!morningComplete(k,today);$1");
+  s = s.replace(/SL_KIDS\.some\(k2=>!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k2,day\)\);   \/\/ NFMORN:[^\n]*/, "SL_KIDS.some(k2=>!morningComplete(k2,day));");
   if (/nlHas|nlBell|nlMorn|NOLISTS/.test(s)) throw new Error("baseline still mentions NOLISTS");
   return s;
 }
