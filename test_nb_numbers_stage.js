@@ -48,7 +48,7 @@ ok(once(HTML, W_A) && once(HTML, W_B) && HTML.indexOf(W_A) === HTML.indexOf("// 
 ok(/2026-12-01/.test(wire) && /"Yes, start them"/.test(wire), "the wire block quotes her dated yes");
 ok(!FB.test(wire) && !NAMES.test(wire), "wire block: no Firebase or storage write, no family or kid name");
 ok(/nsKidArea\(kid,"number"\)/.test(wire) && /nsCardsFor\(kid,"number","notebook"\)/.test(wire) && !/kidStage/.test(wire.replace(/^\/\/[^\n]*\n/gm, "")), "the stage comes only through nsKidArea / nsCardsFor (no kidStage read of its own)");
-ok(once(HTML, 'numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null) }; // KIDNAME_ROSTER'), "haNbContext hands it over as ctx.numStage (the last field)");
+ok(once(HTML, 'numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:'), "haNbContext hands it over as ctx.numStage (just before followDrills; the line's end is pinned by other tests)");
 ok(once(HTML, "+((typeof nbNumStageRowHtml===\"function\")?nbNumStageRowHtml(sel,lookOpts):'')"), "the Notebook tab's level card gets the line, after 🔗 Follow the drills");
 const outsideW = HTML.slice(0, HTML.indexOf(W_A)) + HTML.slice(HTML.indexOf(W_B) + W_B.length);
 ok((outsideW.match(/nbNumStage(Ctx|RowHtml|Go)\b/g) || []).length === 4, "outside the wire block only the two hooks name it", (outsideW.match(/nbNumStage\w+/g) || []));
