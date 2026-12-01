@@ -34,7 +34,7 @@ console.log("── the block, where it sits, how it is hooked ──");
   const hooks=(raw+"\n"+EJS).split("\n").filter(l=>l.indexOf(T)>=0&&!/^\/\/ /.test(l.trim()));
   ok("six hook lines outside the block, each typeof-guarded and tagged "+T, hooks.length===6&&hooks.filter(l=>/typeof cp[mM]\w*==="function"/.test(l)).length===5&&hooks.some(l=>/^if\(opts\.released&&!s\.released\) return;/.test(l.trim())), hooks.map(l=>l.trim().slice(0,90)));
   ok("…renderMastStudy: the strip under the 🌿 start, never under a running sitting, right before its return", /\n  if\(!running&&typeof cpMyClassHtml==="function"\) h\+=cpMyClassHtml\(kid,session\);[^\n]*\n  return h;\n}/.test(fn("renderMastStudy")+"\n}")||/if\(!running&&typeof cpMyClassHtml==="function"\) h\+=cpMyClassHtml\(kid,session\);[^\n]*\n  return h;\n$/.test(fn("renderMastStudy").slice(0,-1)));
-  ok("…_gamesItems: the filter, the same array when it's off", /if\(typeof cpmcItems==="function"\) it=cpmcItems\(k,it\); return it; }/.test(raw));
+  ok("…_gamesItems: the filter, the same array when it's off", /if\(typeof cpmcItems==="function"\) it=cpmcItems\(k,it\);( if\(typeof nsGameItems==="function"\) it=nsGameItems\(k,it,key\);)? return it; }/.test(raw)   /* 🧮 NSGAMES: the games number rule may follow it */);
   ok("…gameDeckOn: its first line", /function gameDeckOn\(kid,game,deck\)\{\n  if\(typeof cpmcDeckOff==="function"&&cpmcDeckOff\(kid,deck\)\) return false;/.test(raw));
   ok("…kcPlayBodyHTML: the chip tops the Games page", /body=\(\(typeof cpmcGamesChip==="function"\)\?cpmcGamesChip\(k\):""\)\+gamesSubHtml\(col\)/.test(fn("kcPlayBodyHTML")));
   ok("…envmRelAttach: the boards listener with the mirror's subs", /cpmcAttach\(kid,cid,_envm\.edb,_envm\.subs,envmSid\(kid\)\)/.test(fn("envmRelAttach")));
