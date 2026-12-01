@@ -15,6 +15,7 @@
 const fs=require("fs"), path=require("path");
 const REPO=__dirname;
 const src=require("./test_src.js")(path.join(REPO,"index.html"));
+const BUILTIN_PIN=(src.match(/const APP_PIN_BUILTIN="(\d{4})"/)||[])[1]||"";   // NFPIN1: the starter Mom PIN, read from the app (never written in a test)
 function slice(a,b){ const i=src.indexOf(a), j=src.indexOf(b,i); if(i<0||j<0) throw new Error("slice missing "+a); return src.slice(i,j+b.length); }
 const SITE=slice("// ENVSITE_START","// ENVSITE_END"), CON=slice("// ENVCONSOLE_START","// ENVCONSOLE_END"), MIR=slice("// ENVMIRROR_START","// ENVMIRROR_END");
 const CLS=slice("// ENVCLASSSET_START","// ENVCLASSSET_END");   // ⚙️ the class settings (2026-10-28): the console's panel + the kid's overlay
@@ -47,7 +48,7 @@ function world(o){
     const Date=Object.assign(function(...a){ return a.length?new globalThis.Date(...a):new globalThis.Date(G.now); },{ now(){ return G.now; }, UTC: globalThis.Date.UTC.bind(globalThis.Date) });
     const FB_CFG={ apiKey:"k", authDomain:"howe-envirothon.firebaseapp.com", databaseURL:"https://howe-envirothon-default-rtdb.firebaseio.com", projectId:"howe-envirothon", appId:"1:2:web:3" };
     const HA_LS={ s:{}, getItem(k){ return (k in this.s)?this.s[k]:null; }, setItem(k,v){ this.s[k]=String(v); }, removeItem(k){ delete this.s[k]; } };
-    let tab=G.tab, masteryKid="x", mastView="drill", _haMastReady=!!G.mastReady, _haUnitsReady=!!G.unitsReady, _haAuthStarted=false, APP_PIN="0329", db=G.db||null;
+    let tab=G.tab, masteryKid="x", mastView="drill", _haMastReady=!!G.mastReady, _haUnitsReady=!!G.unitsReady, _haAuthStarted=false, APP_PIN=${JSON.stringify(BUILTIN_PIN)}, db=G.db||null;
     let masteryData=G.masteryData||{}, unitStudies=G.unitStudies||{}, bank=G.bank; const KID_NAME={}, KID_COLOR={}, ROSTER_DEF=G.roster||[];
     const STARTER_UNITS={}; const MAST_TIER_ORDER=["daily","every_other_day","every_third_day","weekly","bi_weekly","monthly","learned","graduated"]; const MAST_MASTERY_TIER_DEFAULT="monthly";
     ${tierFn}
@@ -96,7 +97,7 @@ function world(o){
 }
 
 
-module.exports={world,src,SITE,CON,MIR,UNIT,CLS,CPS,CPC,CPU,CORE,CCS,CCE,REPO};
+module.exports={world,src,BUILTIN_PIN,SITE,CON,MIR,UNIT,CLS,CPS,CPC,CPU,CORE,CCS,CCE,REPO};
 if(require.main===module){
 let pass=0, fail=0;
 const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  "+JSON.stringify(x).slice(0,400):"")); } };
