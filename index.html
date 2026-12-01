@@ -15400,7 +15400,7 @@ function ckHShows(who){ const iso=_todayStr(), r=ckHRec(iso); return ckHLive(iso
 // never by the scheduler, the school-end guard or a re-lay, so the saved week never moves. A start-now hour (no at) gives nothing.
 // her choice 2 ("maybe an option for both" 2026-11-30): a later hour's "Hold my time too" tick (momHold) holds Mom's own time like her laundry
 // block (MOMLOOP _blkIv): no kid gets a card that needs her during it; those wait, in her usual turn order. Off (the default) = nothing.
-function ckHMomHold(iso){ const r=ckHRec(iso); if(!(r&&r.momHold&&r.at&&r.sent&&!r.undone&&!hhCleanDay(iso)&&r.end>r.start)) return []; const D=ckHDayD(iso); return (D&&r.start>=D.e)?[]:[[r.start,r.end]]; }
+function ckHMomHold(iso){ const r=ckHRec(iso); if(!(r&&r.momHold&&r.sent&&!r.undone&&!hhCleanDay(iso)&&r.end>r.start)) return [];   /* CKHMOMNOW: a start-now hour's tick too (her "Yes, there too" 2026-11-30) */ const D=ckHDayD(iso); return (D&&r.start>=D.e)?[]:[[r.start,r.end]]; }
 function ckHHold(k,iso){ const r=ckHRec(iso); if(!(r&&r.at&&r.sent&&!r.undone&&!hhCleanDay(iso)&&r.who&&r.who[k]&&r.end>r.start)) return []; const D=ckHDayD(iso); return (D&&r.start>=D.e)?[]:[[r.start,r.end]]; }   // an hour that starts after school moves no school card (her choice 4)
 function ckHPeople(){ return HH_WHO.filter(function(w){ return w!=="grab"; }); }
 function _ckHKids(){ return (typeof SL_KIDS!=="undefined"&&Array.isArray(SL_KIDS))?SL_KIDS:ROSTER; }
@@ -15452,7 +15452,7 @@ function ckHSend(){
   const who={}, rooms={}; b.people.forEach(function(w){ who[w]=1; }); Object.keys(d.rooms).forEach(function(r){ rooms[r]=1; });
   if(t.school) (d.at!=null?ckHLateKids(d,iso,t):_ckHSchoolKids(d,iso,t.end)).forEach(function(k){ const prev=dsFor(k)||false, v=fromMin(t.end); ds[k]={prev:prev,set:v,wk:WK,day:_todayDay}; upd[WK+"/dayStart/"+_todayDay+"/"+k]=v; if(!dayStarts[_todayDay]) dayStarts[_todayDay]={}; dayStarts[_todayDay][k]=v; });
   const rec={start:t.start,end:t.end,mins:t.mins,who:who,rooms:rooms,plan:b.plan,sent:Date.now(),by:by,ds:ds};
-  if(d.at!=null) rec.at=true; if(d.at!=null&&d.mom&&t.school) rec.momHold=true;   // CKHLATER
+  if(d.at!=null) rec.at=true; if(d.mom&&t.school) rec.momHold=true;   // CKHLATER · CKHMOMNOW: the tick, later or now (only in school; absent when off)
   Object.keys(rec).forEach(function(k){ upd[P+k]=Object.keys(rec[k]).length===0&&typeof rec[k]==="object"?null:rec[k]; }); upd[P+"undone"]=null;
   householdData.cleanhour=Object.assign({},householdData.cleanhour); const old=householdData.cleanhour[iso]||{}; if(d.at==null&&old.at) upd[P+"at"]=null; if(!rec.momHold&&old.momHold) upd[P+"momHold"]=null;   /* CKHLATER: an earlier, undone later hour's marks go */ householdData.cleanhour[iso]=Object.assign({},rec,{done:old.done}); if(!old.done) delete householdData.cleanhour[iso].done;
   householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); ckHDraft=null; ckOpen=false;
@@ -15508,13 +15508,14 @@ function ckHFormHTML(){
     if(!b.own[w].length&&!ex.length) h+='<div style="font-size:12px;color:var(--muted)">Nothing for them in those rooms.</div>';
     h+='</div>'; });
   const sk=Object.keys(d.skip).filter(function(id){ return J[id]; }); if(sk.length) h+=lab('Skipped')+sk.map(function(id){ return '<div style="font-size:12px;display:flex;gap:6px;align-items:center"><span style="flex:1">'+esc(J[id].label)+'</span>'+_hhBtn("ckHSet('skip','"+id+"')",'Put back',false,'#2B7A78')+'</div>'; }).join('');
-  if(d.at!=null&&t.school) h+='<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;cursor:pointer"><input type="checkbox"'+(d.mom?' checked':'')+' onchange="ckHSet(\'momHold\')"> <b>Hold my time too</b> <span style="color:var(--muted)">— no kid gets a card that needs you during the hour; those wait until it ends, in your usual order</span></label>';   // CKHLATER: her choice 2
+  if(t.school) h+='<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;cursor:pointer"><input type="checkbox"'+(d.mom?' checked':'')+' onchange="ckHSet(\'momHold\')"> <b>Hold my time too</b> <span style="color:var(--muted)">— no kid gets a card that needs you during the hour; those wait until it ends, in your usual order</span></label>';   // CKHLATER: her choice 2 · CKHMOMNOW: on the start-now sheet too
   if(d.at!=null){ h+=ckHLaterLineHTML(d,iso,t); }   // CKHLATER
   const kids=(t.school&&d.at==null)?_ckHSchoolKids(d,iso,t.end):[];
   let line=d.at!=null?'':t.school?(kids.length?'School starts again at '+fromMin(t.end)+' for '+kids.map(function(k){ return esc(hhWhoName(k)); }).join(', ')+'.':'School is not moved.'):'School is done for today — nothing on the schedule moves.';
-  if(kids.length){ const n=ckHUnfit(kids,t.end,iso); line+=' '+(n?n+' card'+(n===1?'':'s')+' won’t fit before the day’s end ('+fromMin(t.dayEnd)+') and go to tonight’s sweep.':'Every card still fits before the day’s end.'); }
+  if(kids.length){ const n=d.mom?ckHUnfitMom(d,iso,t,kids):ckHUnfit(kids,t.end,iso); line+=' '+(n?n+' card'+(n===1?'':'s')+' won’t fit before the day’s end ('+fromMin(t.dayEnd)+') and go to tonight’s sweep.':'Every card still fits before the day’s end.'); }
   if(t.school&&t.mins<d.mins&&d.at==null) line+=' The hour stops at the day’s end: '+t.mins+' min.';
-  if(d.who.mom) line+=' Your own Mom cards aren’t moved: a kid not in the hour can still come to you.';
+  if(d.mom&&t.school) line+=' Your time is held too: cards that need you wait until '+fromMin(t.end)+'.';   // CKHMOMNOW
+  else if(d.who.mom) line+=' Your own Mom cards aren’t moved: a kid not in the hour can still come to you.';
   if(d.at==null) h+='<div style="font-size:11.5px;color:#334155;margin-top:8px;background:#f8fafc;border-radius:8px;padding:6px 8px">'+line+' The kids see nothing until you send.</div>';
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+_hhBtn("ckHSet('rebuild')",'🔁 Rebuild',false,'#64748b')+_hhBtn("ckHSend()",'📨 Send it',true,'#16a34a')+_hhBtn("ckHClose()",'Not now',false,'#94a3b8')+'</div></div>';
   return h; }
@@ -15578,6 +15579,12 @@ function ckHRetime(v,mom){
   const mh=(mom===undefined?!!r.momHold:!!mom)&&t.school; if(mh!==!!r.momHold){ upd[P+"momHold"]=mh?true:null; if(mh) r.momHold=true; else delete r.momHold; }   // the tick, before it starts (after school: off)
   r.start=t.start; r.end=t.end; r.mins=t.mins; r.ds=ds; householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd);
   if(typeof renderAll==="function") renderAll(); return upd; }
+// CKHMOMNOW (her "Yes, there too" 2026-11-30): the start-now hour's "won't fit" with Mom's time held — every school kid's open cards past the
+// school day's end, with the moved kids' "ready at" and the held time in place for a moment (the real lay, put back after)
+function ckHUnfitMom(d,iso,t,kids){ const C=householdData.cleanhour=Object.assign({},householdData.cleanhour), had=Object.prototype.hasOwnProperty.call(C,iso), keep=C[iso], dn=_todayDay;
+  const all=_ckHKids().filter(function(k){ return !_ckHOff(k,iso); }); if(!dayStarts[dn]) dayStarts[dn]={}; const S=dayStarts[dn], ks={};
+  C[iso]={sent:1,start:t.start,end:t.end,who:d.who,momHold:true}; kids.forEach(function(k){ ks[k]=S[k]; S[k]=fromMin(t.end); });
+  try{ return ckHUnfit(all,null,iso); } finally { if(had) C[iso]=keep; else delete C[iso]; kids.forEach(function(k){ if(ks[k]===undefined) delete S[k]; else S[k]=ks[k]; }); } }
 // CKHLATER_END
 // CLEANHOUR_END
 // HOUSECARDS_START — 🏡 house work on the timelines (PR 5 of the Household plan; her "go" 2026-10-11, the DERIVED card).

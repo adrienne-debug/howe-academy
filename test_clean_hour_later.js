@@ -20,6 +20,9 @@
  *  10 her choice 2, "Hold my time too" (momHold): off = byte-identical to a copy without its line (Mon–Fri, a start-now hour, a later
  *     hour); on = no card that needs Mom inside the hour for any kid, her turn order kept, the sheet's "won't fit" counts it; Change time
  *     flips it; Undo; Dad with his code; hidden after school; the start-now sheet has none
+ *  11 her "Yes, there too" (CKHMOMNOW): the tick on the start-now sheet — off = the start-now hour byte for byte against the build before
+ *     this commit (CHL_PRE2: sheet apart from the tick row, the one write, every lay, Undo); on = no card that needs Mom from Send to the
+ *     hour's end, her order kept, the sheet's "won't fit" counts it, the saved week still, Undo back exactly; Dad; hidden after school
  *   9 her choice 3, the heads-up line: from Send to the start for each kid in it (not for a kid outside it), on Mom's Home Base and Dad's
  *     Day with who's in; gone on Undo; follows Change time · her choice 4, after school too: nothing moves (every lay and the saved week
  *     byte-identical), no day start; the list draws until midnight and leaves at the day roll; stars as in school; stopped at midnight;
@@ -46,6 +49,15 @@ const BEFORE=(()=>{ let s=process.env.CHL_BEFORE_SRC?fs.readFileSync(process.env
   one(/\n    try\{ if\(typeof ckHMomHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/g,"","Mom's time");
   one(/        let s=tgt; if\(allHand\) s=_mlHandStep\(s,_grp\[g\]\[0\]\.dur\|\|20,W,\(_lw\?\[_lw\]:\[\]\)\.concat\([^\n]*\/\/ 🧽 CKHLATER · LUNCHGRACE[^\n]*/g,"        let s=tgt; if(allHand) s=_mlHandStep(s,_grp[g][0].dur||20,W,_lw?[_lw]:[]); else {   // LUNCHGRACE","the shared card in hand");
   const t=path.join(os.tmpdir(),"chl_before_"+process.pid+".html"); fs.writeFileSync(t,s); return t; })();
+// …and the build before the start-now tick (CKHMOMNOW, its own commit): the five edits put back
+const PRE2=(()=>{ let s=process.env.CHL_BEFORE_SRC?fs.readFileSync(process.env.CHL_BEFORE_SRC,"utf8"):SRC;
+  const one=(a,b,l)=>{ const n=s.split(a).length-1; if(n!==1) throw new Error("test_clean_hour_later: the build before CKHMOMNOW cannot be built — "+l+" found "+n+"×"); s=s.replace(a,()=>b); };
+  one('if(!(r&&r.momHold&&r.sent&&!r.undone&&!hhCleanDay(iso)&&r.end>r.start)) return [];   /* CKHMOMNOW: a start-now hour\'s tick too (her "Yes, there too" 2026-11-30) */','if(!(r&&r.momHold&&r.at&&r.sent&&!r.undone&&!hhCleanDay(iso)&&r.end>r.start)) return [];',"ckHMomHold");
+  one("  if(t.school) h+='<label","  if(d.at!=null&&t.school) h+='<label","the tick row");
+  one("if(d.mom&&t.school) rec.momHold=true;   // CKHLATER · CKHMOMNOW: the tick, later or now (only in school; absent when off)","if(d.at!=null&&d.mom&&t.school) rec.momHold=true;   // CKHLATER","Send");
+  one("const n=d.mom?ckHUnfitMom(d,iso,t,kids):ckHUnfit(kids,t.end,iso);","const n=ckHUnfit(kids,t.end,iso);","the won't-fit");
+  one("  if(d.mom&&t.school) line+=' Your time is held too: cards that need you wait until '+fromMin(t.end)+'.';   // CKHMOMNOW\n  else if(d.who.mom)","  if(d.who.mom)","the line");
+  const t=path.join(os.tmpdir(),"chl_pre2_"+process.pid+".html"); fs.writeFileSync(t,s); return t; })();
 // …and the build without the "Hold my time too" line only (her choice 2): with the tick off every lay must equal it
 const NOMH=(()=>{ let s=process.env.CHL_BEFORE_SRC?fs.readFileSync(process.env.CHL_BEFORE_SRC,"utf8"):SRC; const re=/\n    try\{ if\(typeof ckHMomHold[^\n]*\/\/ 🧽 CKHLATER[^\n]*/g, m=s.match(re);
   if(!m||m.length!==1) throw new Error("test_clean_hour_later: the build without the Mom line cannot be built"); s=s.replace(re,""); const t=path.join(os.tmpdir(),"chl_nomh_"+process.pid+".html"); fs.writeFileSync(t,s); return t; })();
@@ -61,6 +73,7 @@ async function scene(o){ o=o||{};
   s.M=w.boot("M","devM",{mom:true});
   if(o.before){ s.B=S.bootDevice({name:"B",dev:"devB",db:w.db,clock:w.clock,sched:w.sched,family:W.FX.family,indexPath:BEFORE}); s.B.momOn(); w.devs.push(s.B);
     s.C=S.bootDevice({name:"C",dev:"devC",db:w.db,clock:w.clock,sched:w.sched,family:W.FX.family,indexPath:NOMH}); s.C.momOn(); w.devs.push(s.C); }
+  if(o.pre2){ s.P=S.bootDevice({name:"P",dev:"devP",db:w.db,clock:w.clock,sched:w.sched,family:W.FX.family,indexPath:PRE2}); s.P.momOn(); w.devs.push(s.P); }
   s.K=w.boot("K","devK"); s.K.run("kcKid='kid_a';1");
   if(o.dad){ s.D=w.boot("D","devD"); s.D.run("HA_LS.setItem('ha_kiosk','dad');dadUnlocked=true;1"); s.L=w.boot("L","devL"); s.L.run("HA_LS.setItem('ha_kiosk','dad');dadUnlocked=false;1"); }
   await w.flush(); s.WK=s.M.get("WK");
@@ -120,7 +133,7 @@ const H0=toMin("2:00 PM"), H1=toMin("3:00 PM");
   const L0=s.lay(), T0=s.tasks();
   const atv=s.later(M,"14:00"); ok("the sheet takes 2:00 (\"Later today\" · a time)", atv===String(H0), atv);
   const sheet=M.run("ckBtnHTML()"), line=(sheet.match(/Cleaning hour 2:00 PM–3:00 PM[^<]*/)||[""])[0];
-  ok("the start-now sheet has no \"Hold my time too\" (1A untouched); the later one has it, off", !/Hold my time too/.test(M.run("ckHSet('at','now');ckHFormHTML()"))&&(M.run("ckHSet('at','14:00');1"),/<input type="checkbox" onchange="ckHSet\('momHold'\)"> <b>Hold my time too/.test(M.run("ckHFormHTML()"))));
+  { const nowF=M.run("ckHSet('at','now');ckHFormHTML()"); M.run("ckHSet('at','14:00');1"); ok("\"Hold my time too\" on both sheets, off (the start-now one since her \"Yes, there too\")", /<input type="checkbox" onchange="ckHSet\('momHold'\)"> <b>Hold my time too/.test(nowF)&&/<input type="checkbox" onchange="ckHSet\('momHold'\)"> <b>Hold my time too/.test(M.run("ckHFormHTML()"))); }
   ok("the sheet's line: the hour, cards in it move after it, cards before stay, when the kids see it", /School cards in that time move after it; cards before it stay where they are/.test(line)&&/The kids see their list at 2:00 PM/.test(line), line);
   const nSheet=(()=>{ const m=line.match(/(\d+) cards? won’t fit/); return m?+m[1]:0; })();
   ok("opening the sheet wrote nothing and left no record or day start behind", !s.rec()&&M.run("JSON.stringify(ckHRec('"+MON+"'))")==="null"&&J(w.get(s.WK+"/dayStart"))===J(M.run("JSON.stringify(dayStarts)")&&w.get(s.WK+"/dayStart")), M.run("JSON.stringify(dayStarts[_todayDay])"));
@@ -283,6 +296,56 @@ console.log("\n10 · her choice 2: Hold my time too");
   M.run("ckHSet('momHold');ckHSend();1"); await w.flush(); ok("…and an after-school Send never writes momHold (no Mom cards are left)", G(()=>s.rec().start===toMin("3:45 PM")&&!s.rec().momHold));
 }
 
+console.log("\n11 · her \"Yes, there too\": the tick on the start-now hour");
+const TICK=/<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;cursor:pointer"><input type="checkbox"[^>]*> <b>Hold my time too<\/b> <span[^>]*>[^<]*<\/span><\/label>/;
+const momRows=(s,L)=>KIDS.map(k=>s.open(L,k).filter(r=>r.mom).map(r=>({k,key:r.key,at:r.at}))).flat().sort((a,b)=>a.at-b.at||a.k.localeCompare(b.k));
+{ console.log("   tick OFF");
+  const s=await scene({pre2:true,before:true}); const {w,M,P}=s; await s.at(toMin("8:50 AM")); for(const k of KIDS) await s.ds(k,"11:30 AM"); await s.at(toMin("11:30 AM")); await s.play(toMin("12:45 PM")); await s.at(toMin("12:45 PM"));
+  const L0=J(s.lay()), only="ckHSet('who','kid_a');ckHSet('who','kid_b');ckHSet('who','kid_d');";
+  const fA=M.run("ckOpen=true;ckHOpen();"+only+"ckHFormHTML()"), fP=P.run("ckOpen=true;ckHOpen();"+only+"ckHFormHTML()");
+  ok("the start-now sheet = the build before this commit, apart from the one tick row (off)", TICK.test(fA)&&!TICK.test(fP)&&fA.replace(TICK,"")===fP, [fA.length,fP.length]);
+  const m=w.mark(); M.run("ckHSend()"); await w.flush(); const ws=w.since(m).filter(l=>/cleanhour|dayStart/.test(l.path+" "+(l.keys||[]).join(" "))), ks=G(()=>ws[0].keys.slice().sort())||[];
+  ok("📨 Send, tick off: the one start-now write — no at, no momHold key", ws.length===1&&ws[0].op==="update"&&!ks.some(k=>/\/(at|momHold)$/.test(k))&&ks.includes(s.WK+"/dayStart/monday/kid_c"), ks);
+  ok("…every lay = the build before this commit (Mom's device, at 12:45 and 1:20)", J(s.lay())===J(s.lay(P)));
+  const offRows=momRows(s,s.lay()); const sameLater=(await s.at(toMin("1:20 PM")), J(s.lay())===J(s.lay(P))); ok("…and at 1:20", sameLater); await s.at(toMin("12:45 PM"));
+  console.log("     tick off:     "+offRows.map(r=>fm(r.at)+" "+r.k+" "+r.key).join(" · "));
+  ok("tick off: a kid not in the hour still gets Mom inside it (as the start-now hour always did)", offRows.some(r=>r.k!=="kid_c"&&r.at<toMin("1:45 PM")&&r.at+20>toMin("12:45 PM")), offRows.map(r=>fm(r.at)+" "+r.k));
+  const m2=w.mark(); M.run("ckHUndo()"); await w.flush();
+  ok("↩ Undo: one update; the lay = the build before this commit", w.since(m2).filter(l=>/cleanhour|dayStart/.test(l.path+" "+(l.keys||[]).join(" "))).length===1&&J(s.lay())===J(s.lay(P)));
+  s.offRows=offRows; global.OFFROWS=offRows;
+}
+{ console.log("   tick ON");
+  const s=await scene({pre2:true,before:true,dad:true}); const {w,M,P,D}=s; await s.at(toMin("8:50 AM")); for(const k of KIDS) await s.ds(k,"11:30 AM"); await s.at(toMin("11:30 AM")); await s.play(toMin("12:45 PM")); await s.at(toMin("12:45 PM"));
+  const L0=J(s.lay()), T0=s.tasks(), only="ckHSet('who','kid_a');ckHSet('who','kid_b');ckHSet('who','kid_d');";
+  const before=momRows(s,s.lay()); console.log("     before Send: "+before.map(r=>fm(r.at)+" "+r.k+" "+r.key).join(" · "));
+  const f=M.run("ckOpen=true;ckHOpen();"+only+"ckHSet('momHold');ckHFormHTML()"), line=(f.match(/School starts again at [^<]*/)||[""])[0], n=(line.match(/(\d+) cards? won’t fit/)||[0,0])[1]*1;
+  ok("the sheet: ticked, and the line says her time is held until 1:45", /<input type="checkbox" checked onchange="ckHSet\('momHold'\)">/.test(f)&&/Your time is held too: cards that need you wait until 1:45 PM/.test(line), line);
+  const m=w.mark(); M.run("ckHSend()"); await w.flush(); const ks=G(()=>w.since(m).find(l=>/cleanhour/.test(l.path+" "+(l.keys||[]).join(" "))).keys)||[];
+  ok("📨 Send: momHold true in the same one update; no at (a start-now hour)", ks.includes("household/cleanhour/"+MON+"/momHold")&&!ks.includes("household/cleanhour/"+MON+"/at")&&G(()=>s.rec().momHold===true&&!s.rec().at), ks);
+  const L=s.lay(), on=momRows(s,L), H0n=toMin("12:45 PM"), H1n=toMin("1:45 PM");
+  console.log("     tick on:      "+on.map(r=>fm(r.at)+" "+r.k+" "+r.key).join(" · ")); console.log("     kid_b, tick on: "+s.show(L,"kid_b"));
+  ok("from Send to the hour's end (12:45–1:45) no kid has a card that needs Mom — kid_b (not in the hour) included", on.every(r=>r.at>=H1n||r.at+20<=H0n)&&on.some(r=>r.k==="kid_b"&&r.at>=H1n), on.map(r=>fm(r.at)+" "+r.k));
+  ok("…her turn order after it is the order of the same cards with the tick off", J(on.map(r=>r.k+" "+r.key))===J((global.OFFROWS||[]).map(r=>r.k+" "+r.key)), [on.map(r=>r.k+" "+r.key),(global.OFFROWS||[]).map(r=>r.k+" "+r.key)]);
+  ok("…the sheet's \"won't fit\" counted it with the tick as drawn: "+n+" = the lay's", n===s.unfit(L), [line,s.unfit(L)]);
+  ok("…the saved week never moved", s.tasks()===T0);
+  M.run("ckHUndo()"); await w.flush();
+  ok("↩ Undo: the lay is back exactly (= before Send, = the build before this commit)", J(s.lay())===L0&&J(s.lay())===J(s.lay(P)));
+  await s.at(toMin("1:00 PM")); s.later; D.run("ckOpen=true;ckHOpen();"+only+"ckHSet('momHold');ckHSend();1"); await w.flush();
+  ok("Dad with his code: the same tick on the start-now sheet (by dad, momHold)", G(()=>s.rec().by==="dad"&&s.rec().momHold===true&&!s.rec().at&&!s.rec().undone));
+  D.run("ckHUndo()"); await w.flush(); await s.at(toMin("3:35 PM"));
+  ok("after school the start-now sheet has no tick", !/Hold my time too/.test(M.run("ckOpen=true;ckHOpen();ckHFormHTML()")));
+}
+
+{ console.log("   tick ON at 2:00, where it pushes cards past the day's end");
+  const s=await scene({pre2:true}); const {w,M,P}=s; await s.at(toMin("8:50 AM")); for(const k of KIDS) await s.ds(k,"11:30 AM"); await s.at(toMin("11:30 AM")); await s.play(toMin("2:00 PM")); await s.at(toMin("2:00 PM"));
+  const only="ckHSet('who','kid_a');ckHSet('who','kid_b');ckHSet('who','kid_c');";
+  const fOff=P.run("ckOpen=true;ckHOpen();"+only+"ckHFormHTML()"), nOff=((fOff.match(/(\d+) cards? won’t fit/)||[0,0])[1])*1;
+  const fOn=M.run("ckOpen=true;ckHOpen();"+only+"ckHSet('momHold');ckHFormHTML()"), nOn=((fOn.match(/(\d+) cards? won’t fit/)||[0,0])[1])*1;
+  M.run("ckHSend()"); await w.flush(); const L=s.lay();
+  console.log("     won't fit: tick off "+nOff+", tick on "+nOn+"; lay after Send "+s.unfit(L)+" · "+momRows(s,L).map(r=>fm(r.at)+" "+r.k+" "+r.key).join(" · "));
+  ok("a 2:00 start-now hour for kid_d, tick on: the sheet's \"won't fit\" counts the Mom cards it pushes past 3:30 ("+nOn+" > "+nOff+" with it off) = the lay's", nOn>nOff&&nOn===s.unfit(L), [nOff,nOn,s.unfit(L)]);
+}
+
 console.log("\n9 · after school (her choice 4): nothing moves; the evening; midnight");
 { const s=await scene({before:true}); const {w,M,K}=s; await s.at(toMin("9:00 AM")); await s.play(toMin("3:30 PM")); await s.at(toMin("3:35 PM"));
   const T0=s.tasks(), L0=J(s.lay());
@@ -309,6 +372,6 @@ console.log("\n9 · after school (her choice 4): nothing moves; the evening; mid
 }
 
 console.log("\n"+pass+" passed, "+fail+" failed");
-try{ fs.unlinkSync(BEFORE); fs.unlinkSync(NOMH); }catch(e){}
+try{ fs.unlinkSync(BEFORE); fs.unlinkSync(NOMH); fs.unlinkSync(PRE2); }catch(e){}
 process.exit(fail?1:0);
 })().catch(e=>{ console.error("HARNESS ERROR",e); try{ fs.unlinkSync(BEFORE); }catch(x){} process.exit(2); });
