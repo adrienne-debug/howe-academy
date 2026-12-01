@@ -179,7 +179,10 @@ function dayLinks(rec,C){
 }
 
 // ── gas ──
-function gasCost(rec){const mi=num(rec&&rec.miles),mpg=num(rec&&rec.mpg),p=num(rec&&rec.gas);return mi&&mpg&&p?Math.round(mi/mpg*p):null;}
+function gasRaw(rec){const mi=num(rec&&rec.miles),mpg=num(rec&&rec.mpg),p=num(rec&&rec.gas);return mi&&mpg&&p?mi/mpg*p:null;}
+function gasCost(rec){const v=gasRaw(rec);return v==null?null:Math.round(v);}
+// round trip (hub's answer 2026-11-30): shown only when BOTH legs have miles, mpg and a price; summed before rounding
+function gasBoth(a,b){const x=gasRaw(a),y=gasRaw(b);return x==null||y==null?null:Math.round(x+y);}
 
 // ── paste several: "Maple Rest Stop — bathroom — 2:15 — 20", one per line ──
 function durParse(s){
@@ -333,7 +336,7 @@ function draw(){
     h+='<button class="tpd-tab'+(L[0]===key?" on":"")+'" onclick="tpdTab(\''+L[0]+'\')">'+L[1]+' '+L[2]+(has?'<span class="tpd-tabt">get there '+esc(at(c.arrive,c.date,true))+'</span>':'')+'</button>';});
   h+='</div>';
   // the leg: when, from, to, gas
-  const g=gasCost(E);
+  const g=gasCost(E),g2=gasBoth(eff("there"),eff("home"));
   h+='<div class="tpd-card tpd-set"><div class="tpd-line"><label>Day</label><input class="tpd-in sm" type="date" value="'+esc(E.date)+'" onchange="tpdLegSet(\'date\',this.value)">'
     +'<label>We leave at</label><input class="tpd-in sm" type="time" value="'+esc(hhmm(C.start))+'" onchange="tpdLegSet(\'leave\',this.value)"></div>'
     +'<div class="tpd-line"><label>From</label><input class="tpd-in grow" maxlength="200" placeholder="Where we start (for the map)" value="'+esc(E.from)+'" onchange="tpdLegSet(\'from\',this.value)"></div>'
@@ -341,7 +344,8 @@ function draw(){
     +'<div class="tpd-line"><label>⛽ Gas</label><input class="tpd-in num" type="number" min="0" inputmode="decimal" placeholder="miles" value="'+esc(num(E.miles)||"")+'" aria-label="Miles" onchange="tpdLegSet(\'miles\',this.value)"> miles ÷ '
     +'<input class="tpd-in num" type="number" min="0" inputmode="decimal" placeholder="mpg" value="'+esc(num(E.mpg)||"")+'" aria-label="Miles per gallon" onchange="tpdLegSet(\'mpg\',this.value)"> mpg × $'
     +'<input class="tpd-in num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="a gallon" value="'+esc(num(E.gas)||"")+'" aria-label="Price a gallon" onchange="tpdLegSet(\'gas\',this.value)">'
-    +(g!=null?'<span class="tpd-gas">about $'+g+' each way</span>':'')+'</div></div>';
+    +(g!=null?'<span class="tpd-gas">about $'+g+' each way</span>':'')+'</div>'
+    +(g2!=null?'<div class="tpd-line"><span class="tpd-gas tpd-gas2">⛽ about $'+g2+' there and back</span></div>':'')+'</div>';
   // the clock
   h+='<div class="tpd-card tpd-clock">';
   C.days.forEach((d,di)=>{
@@ -503,7 +507,7 @@ const TPD_CSS='<style>'
 
 Object.assign(window,{renderTripDrive,tripDriveLeave,tpdTab,tpdLegSet,tpdLastSet,tpdNew,tpdEdit,tpdSet,tpdKind,tpdCancel,tpdSave,tpdDel,tpdDelNo,tpdDelYes,
   tpdMove,tpdPasteOpen,tpdPasteTxt,tpdPasteRead,tpdPasteBack,tpdPasteClose,tpdPasteAdd,tpdPrint});
-window._tpdTest={data:()=>DR,setData:d=>{DR=clone(d)||{};dLoaded=true;},put,clock,orderOf,eff,noteText,stopLink,dayLinks,gasCost,parsePaste,pasteUp,
+window._tpdTest={data:()=>DR,setData:d=>{DR=clone(d)||{};dLoaded=true;},put,clock,orderOf,eff,noteText,stopLink,dayLinks,gasCost,gasBoth,parsePaste,pasteUp,
   durParse,timeParse,kindWord,at,dur,hm,printHtml,OK:TPD_OK,KINDS:TPD_KINDS,LEGS:TPD_LEGS,
   state:()=>({tid:dTid,leg:dLeg,edit:dEdit,paste:dPaste,listening:!!dRef,loaded:dLoaded,note:dNote}),
   reset:()=>{leave();DR={};dTid=null;dLoaded=false;dEl=null;dCtx=null;dLeg="there";dEdit=null;dPaste=null;dNote="";},

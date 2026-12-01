@@ -253,6 +253,17 @@ console.log("\n# gas");
   ok("typing mpg → one targeted write", keys(last()).join() === "trips/drive/t1/there/mpg" && last().val["trips/drive/t1/there/mpg"] === 22.5);
   W.tpdLegSet("gas", "");
   ok("clearing a box → null (removed)", last().val["trips/drive/t1/there/gas"] === null && !/each way/.test(root.innerHTML));
+  // round trip (hub 2026-11-30): only when both legs have miles, mpg and a price
+  ok("round trip: 590÷20×3.10 + 600÷20×3.00 → about $181 (summed, then rounded)", T.gasBoth({ miles: 590, mpg: 20, gas: 3.1 }, { miles: 600, mpg: 20, gas: 3 }) === 181);
+  ok("round trip: one leg missing anything → nothing", T.gasBoth({ miles: 590, mpg: 20, gas: 3.1 }, { miles: 600, mpg: 20 }) === null && T.gasBoth({ miles: 590, mpg: 20, gas: 3.1 }, {}) === null && T.gasBoth(null, { miles: 600, mpg: 20, gas: 3 }) === null);
+  open({ there: leg({ miles: 590, mpg: 20, gas: 3.1 }) });
+  ok("only the way there filled → no there-and-back line", !/there and back/.test(root.innerHTML));
+  open({ there: leg({ miles: 590, mpg: 20, gas: 3.1 }), home: leg({ miles: 600, mpg: 20, gas: 3 }) });
+  ok("both legs filled → about $181 there and back (on the way there)", /about \$181 there and back/.test(root.innerHTML) && /about \$91 each way/.test(root.innerHTML));
+  W.tpdTab("home");
+  ok("…and on the way home too", /about \$181 there and back/.test(root.innerHTML) && /about \$90 each way/.test(root.innerHTML));
+  W.tpdLegSet("miles", "");
+  ok("clearing a box on one leg → the there-and-back line goes away", !/there and back/.test(root.innerHTML));
   ok("nothing is fetched from the internet", !/fetch\(|XMLHttpRequest|\$\.get|\.ajax\(/.test(SRC));
 }
 
