@@ -16,6 +16,8 @@
  *   4. What is the tablet's own stays: its name row (All · each kid · Mom · Dad), the All grid, Mom's and Dad's lanes — the same
  *      as before; every other page is still refused; leaving a kid's page closes their Study the way a tab tap does.
  *   5. The full app, the Kids' Corner link and Dad's link draw what they drew before.
+ *   6. A day off (a vacation with everything off): the kids' names stay on the tablet under the "Day off" line, and a name opens
+ *      the same page the full app draws that day.
  * No kid or family names: the fixture is synthetic.   run: node test_kc_uniform.js
  */
 "use strict";
@@ -39,9 +41,9 @@ const firstDiff=(a,b)=>{ let i=0; while(i<a.length&&i<b.length&&a[i]===b[i]) i++
 // ── 1. the change, and the same file with it taken out ──
 console.log("the change in the source");
 ok("every piece of kc_uniform_changes.json is in index.html exactly once",CH.every(c=>count(SRC,c[2])===1),CH.filter(c=>count(SRC,c[2])!==1).map(c=>c[0]));
-let BASE=SRC; CH.slice().reverse().forEach(c=>{ BASE=BASE.replace(c[2],()=>c[1]); });
+let BASE=SRC; const notBack=[]; CH.slice().reverse().forEach(c=>{ BASE=BASE.replace(c[2],()=>c[1]); if(count(BASE,c[1])!==1) notBack.push(c[0]); });   // newest first: a later step may sit on an earlier one's line
 ok("taken out, nothing of it is left",BASE.indexOf("KCUNIFORM")<0&&BASE.indexOf("kk-kc")<0&&BASE!==SRC);
-ok("taken out, every old line is back exactly once",CH.every(c=>count(BASE,c[1])===1),CH.filter(c=>count(BASE,c[1])!==1).map(c=>c[0]));
+ok("taken out one by one (newest first), each old line is back exactly once",!notBack.length,notBack);
 ok("one KCUNIFORM block",count(SRC,"// KCUNIFORM_START")===1&&count(SRC,"// KCUNIFORM_END")===1);
 { const added=CH.map(c=>c[2]).join("\n").replace(/\/\/[^\n]*/g,"").replace(/\/\*[^\n]*\*\//g,"");
   ok("the change writes nothing of its own (no db, no storage)",!/\bdb\b|HA_LS|localStorage|\.set\(|\.update\(|\.remove\(|\.push\(|\.transaction\(/.test(added));
@@ -97,7 +99,7 @@ async function open(link,o){
   R.idle=[...sched.intervals.values()].filter(t=>!before.has(t.id)&&t.ms===15000);   // the tablet's own idle watch (intervals never fire by themselves here)
   // drill / match / sprint cards on today's school day (in memory, the same on every device)
   R.cards=()=>D.run('(function(){ var src=(typeof displacedResult!=="undefined"&&displacedResult)?displacedResult.tasks:weekData.tasks; if(src.some(function(t){ return t.id==="x_drill"; })) return;'
-    +' var base=src.find(function(t){ return t.who==="'+KID+'"&&effectiveDay(t)===_todayDay&&/Piano/.test(t.title); }); if(!base) throw new Error("no base card");'
+    +' var base=src.find(function(t){ return t.who==="'+KID+'"&&effectiveDay(t)===_todayDay&&/Piano/.test(t.title); }); if(!base) return;'
     +' [["x_drill","Drills",{subjectKey:"drills"}],["x_match","Match",{subjectKey:"retrieval",retrieval:"match"}],["x_sprint","Sprint",{subjectKey:"retrieval",retrieval:"sprint"}]].forEach(function(a,i){'
     +' var t=Object.assign({},base,a[2],{id:a[0],title:a[1],time:"1:"+(10+i*10)+" PM"}); src.push(t); if(src!==weekData.tasks) weekData.tasks.push(t); }); })();');
   R.paint=()=>{ R.cards(); D.run('__HARNESS_NO_RENDER=false; try{ renderAll(); }finally{ __HARNESS_NO_RENDER=true; }'); };
@@ -233,6 +235,24 @@ const whyTap=(a,b)=>a.err!==b.err?"error: "+a.err+" / "+b.err:JSON.stringify(a.s
     const DN=await open("dad"), DO=await open("dad",{base:true});
     for(const X of [DN,DO]){ X.D.run('mpSubView="dadcal"; mpCalWho="'+KID+'"; mpCalSet("today")'); await X.settle(); }
     ok("Dad's link ▸ Dad's Calendar ▸ a kid is the same as before (the kid's Today, no Study / Games buttons added)",DN.html("content").length>3000&&DN.html("content")===DO.html("content")&&DN.html("content").indexOf("kcPlayOpen")<0&&DN.D.get("tab")==="moms-plan"); }
+
+  // ── 6. a day off: the names stay (G10) ──
+  console.log("a day off (a vacation with everything off)");
+  { const cal={vacations:{v1:{name:"Winter trip",start:"2027-01-05",end:"2027-01-10"},v2:{name:"Beach week",start:"2026-11-09",end:"2026-11-13",pause:"all"}}};
+    const N=await open("tablet",{cal}), O=await open("tablet",{cal,base:true}), FF=await open("full",{cal});
+    for(const X of [N,O]) X.paint();
+    const LINE="Day off \u2014 no lists today \u{1F389}";
+    ok("(today is a day off: no lists at all)",N.D.run("activeSlots().length")===0&&FF.D.run("activeSlots().length")===0);
+    ok("before: the line replaced the names — nobody could open their Kids' Corner here",text(O.html("kiosk-kids"))===LINE&&O.html("kiosk-kids").indexOf("kkSel(")<0);
+    ok("now: the line on its own row, then each kid's name — no All, no Mom, no Dad",text(N.html("kiosk-kids"))===LINE+" | Kid A | Kid B | Kid C | Kid D"&&taps(N.html("kiosk-kids")).join()==="kkSel('kid_a'),kkSel('kid_b'),kkSel('kid_c'),kkSel('kid_d')"&&/^<div style="flex:0 0 100%;/.test(N.html("kiosk-kids"))&&N.D.run('document.getElementById("kiosk-kids").style.flexWrap')==="wrap",N.html("kiosk-kids").slice(0,300));
+    ok("…nothing lit until a name is tapped, and the lists grid stays hidden",count(N.html("kiosk-kids"),"kk-btn active")===0&&N.shown("skylight-panel")==="none");
+    await N.home("today"); await FF.home("today");
+    ok("a name opens that kid's Kids' Corner — the same page the full app draws on a day off",N.D.get("tab")==="kids"&&N.html("content").length>2000&&N.html("content")===FF.html("content")&&text(N.html("content")).indexOf("No school today \u2014 Beach week")>0,firstDiff(FF.html("content"),N.html("content")));
+    ok("…with that name lit, the line still on top",/class="kk-btn active" onclick="kkSel\('kid_a'\)"/.test(N.html("kiosk-kids"))&&text(N.html("kiosk-kids")).indexOf(LINE)===0);
+    N.clock.now+=125000; N.idle[0].fn(); await N.settle();
+    ok("2 quiet minutes: back to the day-off screen, the names still there",N.D.get("tab")==="schedule"&&N.D.get("kid")==="all"&&text(N.html("kiosk-kids"))===LINE+" | Kid A | Kid B | Kid C | Kid D"&&count(N.html("kiosk-kids"),"kk-btn active")===0);
+    ok("on a day with lists the row is one line again (no wrap)",!T.D.run('document.getElementById("kiosk-kids").style.flexWrap')&&(T.paint(),text(T.html("kiosk-kids")))==="All | Kid A | Kid B | Kid C | Kid D | Mom | Dad");
+  }
 
   console.log("\n"+pass+" passed, "+fail+" failed");
   process.exit(fail?1:0);
