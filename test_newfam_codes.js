@@ -65,6 +65,15 @@ function revert(t) {
 }
 let beforePath = process.env.NFCODE_BEFORE_SRC;
 if (!beforePath) { beforePath = path.join(os.tmpdir(), "nfcode_before_" + process.pid + ".html"); fs.writeFileSync(beforePath, revert(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))); }
+// NFPIN1 (2026-11-30): the starter Mom PIN's digits changed in its own commit, apart from NFCODE. A clean copy of main from
+// before that holds the old digits, so "the app before" takes the starter digits of the source under test (read, never
+// printed). Only the digits are aligned. Every NFCODE line is still compared as it is.
+let beforeTmp = !process.env.NFCODE_BEFORE_SRC;
+{
+  const cur = (src.match(/const APP_PIN_BUILTIN="(\d{4})"/) || [])[1], b0 = fs.readFileSync(beforePath, "utf8");
+  const b1 = cur ? b0.replace(/(let APP_PIN=HA_LS\.getItem\("ha_app_pin"\)\|\|")\d{4}(")/, "$1" + cur + "$2") : b0;
+  if (b1 !== b0) { beforePath = path.join(os.tmpdir(), "nfcode_before_al_" + process.pid + ".html"); fs.writeFileSync(beforePath, b1); beforeTmp = true; }
+}
 const beforeSrc = fs.readFileSync(beforePath, "utf8");
 
 // A. the block and its hooks
@@ -496,7 +505,7 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
       G.A.run("hsOpen") === true && /Choose your own Mom PIN/.test(String(G.A.run('document.getElementById("nf-ask-wrap").innerHTML'))) && open1 === open2 && open1.length > 0);
   }
 
-  if (!process.env.NFCODE_BEFORE_SRC) { try { fs.unlinkSync(beforePath); } catch (e) {} }
+  if (beforeTmp) { try { fs.unlinkSync(beforePath); } catch (e) {} }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
