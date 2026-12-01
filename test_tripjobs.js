@@ -8,7 +8,9 @@
  *   · Dad's due/overdue jobs go onto his own list by themselves, once, never duplicated; a tick on either side reaches the other
  *   · Mom's copy only on her "→ My list today" tap
  *   · role "kid" draws nothing and attaches no listener; the listener is dropped when the page is left
- *   · bankDirect is never called; no family names in the file
+ *   · ⭐ TRIPSTARS (her yes 2026-11-30): a kid's job pays its stars once, the Seasons way (bankDirect + choreVerifyOn hold, bid in the
+ *     same update as done, un-tick takes back through cuUnpay / bankDirectRemove); grown-ups' and family jobs never pay
+ *   · no family names in the file
  *   run:  node test_tripjobs.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -26,7 +28,19 @@ const db = { ref(p) { const P = p === undefined ? "" : p; return {
   remove() { writes.push({ op: "remove", path: P }); }, push(v) { writes.push({ op: "push", path: P, val: v }); },
   on(ev, fn) { listens.push({ path: P, fn }); }, off(ev, fn) { offs.push(P); }, once(ev, fn) { onces.push({ path: P, fn }); } }; } };
 const ctx = { console: { log: console.log, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => todayStr, _dryRun: () => dryRun,
-  gwShowToast() {}, confirm: () => true, bankDirect: () => { banked++; return "b1"; } };
+  gwShowToast() {}, confirm: () => true };
+// the app's own bank, faked the way index.html behaves: bankDirect(kid, pts, note, hold) → an entry id (held when hold && pts > 0);
+// cuUnpay = Mom / Dad undoing a PAID entry → a minus entry, true; a held one (or no grown-up) → false; bankDirectRemove = gone
+const B = { calls: [], removed: [], unpaid: [], verify: {}, grownUp: true, bank: {} };
+ctx.bank = B.bank;
+ctx.bankDirect = (k, p, n, h) => { banked++; const id = "bd" + banked; B.calls.push({ k, p, n, h: !!h, id });
+  (B.bank[k] = B.bank[k] || { adjustments: {} }).adjustments[id] = Object.assign({ amount: p, note: n }, h && p > 0 ? { held: true } : {}); return id; };
+ctx.bankDirectRemove = (k, id) => { B.removed.push(k + ":" + id); if (B.bank[k]) delete B.bank[k].adjustments[id]; };
+ctx.cuUnpay = (k, bid, l) => { B.unpaid.push(k + ":" + bid); const a = B.bank[k] && B.bank[k].adjustments[bid];
+  if (!B.grownUp || !a || a.held || !(a.amount > 0)) return false; ctx.bankDirect(k, -a.amount, "↩︎ Mom undid: " + l); return true; };
+ctx.choreVerifyOn = k => !!B.verify[k];
+const bal = k => Object.values((B.bank[k] || { adjustments: {} }).adjustments).reduce((n, a) => n + (a.held ? 0 : a.amount), 0);
+const resetBank = () => { B.calls.length = 0; B.removed.length = 0; B.unpaid.length = 0; B.verify = {}; B.grownUp = true; Object.keys(B.bank).forEach(k => delete B.bank[k]); banked = 0; };
 ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext("var momdayData={}; var daddayData={};", ctx);
 const SRC = fs.readFileSync(path.join(__dirname, "tripjobs.js"), "utf8");
@@ -254,7 +268,7 @@ console.log("\n# Mom's copy only on her tap");
   ok("Dad's device has no → My list today", writes.length === 0 && root.innerHTML.indexOf("tpjMine(") < 0);
 }
 
-console.log("\n# add, edit, ⭐ stored only");
+console.log("\n# add, edit");
 {
   todayStr = "2026-12-20"; setMd({}); setDd({});
   open({});
@@ -274,9 +288,97 @@ console.log("\n# add, edit, ⭐ stored only");
   ok("a door job always has days 0", Object.values(last().val)[0].days === 0 && Object.values(last().val)[0].kind === "door");
   writes.length = 0; W.tpjTab("before");
   const jid = Object.keys(T.jobs()).find(k => T.jobs()[k].t === "Water the plants");
-  T.jobs()[jid].stars = 5; W.tpjTick(jid); W.tpjTick(jid);
-  ok("ticking a job with ⭐ never calls bankDirect, never writes bid", banked === 0 && writes.every(w => paths(w).every(q => !/bid|bank/.test(q))));
-  ok("the file never calls bankDirect", !/bankDirect\s*\(/.test(SRC));
+  resetBank(); T.jobs()[jid].stars = 5; T.jobs()[jid].who = "ben"; W.tpjTick(jid);
+  ok("a kid's job with ⭐ she just added pays when ticked (ben, 5)", B.calls.length === 1 && B.calls[0].k === "ben" && B.calls[0].p === 5 && last().val["trips/jobs/t1/" + jid + "/bid"] === "bd1");
+  W.tpjTick(jid); resetBank();
+}
+
+console.log("\n# ⭐ TRIPSTARS: a kid's job pays its stars, the Seasons way");
+{
+  todayStr = "2026-12-20"; setMd({}); setDd({}); dryRun = false;
+  const JB = () => ({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3 } });
+  const P = "trips/jobs/t1/s1/";
+  resetBank(); open(JB());
+  ok("before: the row shows ⭐ 3", /⭐ 3</.test(root.innerHTML) && !/⭐ 3 paid/.test(root.innerHTML));
+  W.tpjTick("s1");
+  ok("Mom ticks → bankDirect(kid, stars, label, choreVerifyOn(kid)) once", B.calls.length === 1 && JSON.stringify(B.calls[0]) === JSON.stringify({ k: "ava", p: 3, n: "🧳 Strip my bed", h: false, id: "bd1" }), B.calls);
+  ok("…and bid is written in the SAME update as done (one write)", writes.length === 1 && last().val[P + "done"] === "2026-12-20" && last().val[P + "bid"] === "bd1");
+  ok("after: the row shows ⭐ 3 paid", /⭐ 3 paid/.test(root.innerHTML));
+  ok("the kid has 3 ⭐", bal("ava") === 3);
+  W.tpjTick("s1");
+  ok("un-tick (Mom) → takes back exactly that entry through cuUnpay, bid = null in the same update", B.unpaid.join() === "ava:bd1" && last().val[P + "done"] === null && last().val[P + "bid"] === null && bal("ava") === 0);
+  W.tpjTick("s1");
+  ok("re-tick → pays once more (the old one was taken back) — never more than 3 on the kid", B.calls.filter(c => c.p > 0).length === 2 && bal("ava") === 3 && last().val[P + "bid"] === "bd3");
+  const seen = []; for (let i = 0; i < 5; i++) { W.tpjTick("s1"); seen.push(bal("ava")); }
+  ok("a run of quick taps (double taps) never pays twice over: the balance goes 0 / 3 / 0 …, never 6", seen.join() === "0,3,0,3,0", seen);
+}
+{
+  // the kid ticked it on their own page: the record comes back with done + bid
+  resetBank(); open({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3, done: "2026-12-20", bid: "bdK" } });
+  B.bank.ava = { adjustments: { bdK: { amount: 3 } } };
+  ok("a job the kid ticked shows ⭐ 3 paid on Mom's page", /⭐ 3 paid/.test(root.innerHTML));
+  W.tpjTick("s1");
+  ok("Mom's tap on it is an un-tick: takes back the kid's entry, never pays", B.unpaid.join() === "ava:bdK" && B.calls.filter(c => c.p > 0).length === 0 && bal("ava") === 0 && last().val["trips/jobs/t1/s1/bid"] === null);
+  resetBank(); open({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3, bid: "bdOld" } });
+  W.tpjTick("s1");
+  ok("a job that already holds a bid is never paid again (done written, bid left alone)", banked === 0 && last().val["trips/jobs/t1/s1/done"] === "2026-12-20" && !("trips/jobs/t1/s1/bid" in last().val));
+}
+{
+  resetBank();
+  open({ a: { t: "A", who: "ava", kind: "before", days: 1, stars: 0 }, b: { t: "B", who: "ava", kind: "before", days: 1 },
+    c: { t: "C", who: "ava", kind: "before", days: 1, stars: 2.5 }, d: { t: "D", who: "ava", kind: "before", days: 1, stars: -4 },
+    e: { t: "E", who: "mom", kind: "before", days: 1, stars: 5 }, f: { t: "F", who: "dad", kind: "before", days: 1, stars: 5 },
+    g: { t: "G", who: "family", kind: "before", days: 1, stars: 5 }, h: { t: "H", who: "", kind: "before", days: 1, stars: 5 },
+    i: { t: "I", who: "zed", kind: "before", days: 1, stars: 5 } });
+  ["a", "b", "c", "d"].forEach(id => W.tpjTick(id));
+  ok("0, missing, 2.5 or below-zero stars → bankDirect never called, no bid", banked === 0 && writes.every(w => paths(w).every(q => !/bid/.test(q))));
+  ["e", "f", "g", "h", "i"].forEach(id => W.tpjTick(id));
+  ok("Mom's, Dad's, the family's, nobody's or a not-on-the-trip job never pays", banked === 0 && writes.every(w => paths(w).every(q => !/bid/.test(q))));
+  ["a", "b", "c", "d", "e", "f", "g", "h", "i"].forEach(id => W.tpjTick(id));
+  ok("…and un-ticking them takes nothing (a trip job never costs stars)", B.unpaid.length === 0 && B.removed.length === 0 && banked === 0);
+}
+{
+  // her chore check is on for this kid: held, the Seasons way
+  resetBank(); B.verify.ava = true; open({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3 } });
+  W.tpjTick("s1");
+  ok("chore check on → bankDirect(…, hold = true): held for Mom's check, not in the balance yet", B.calls[0].h === true && B.bank.ava.adjustments.bd1.held === true && bal("ava") === 0);
+  ok("the row says it is saved until Mom checks it", /⭐ 3 saved until Mom checks it/.test(root.innerHTML));
+  W.tpjTick("s1");
+  ok("un-tick of a held one → cuUnpay says no, so bankDirectRemove takes it away (never a minus entry)", B.unpaid.join() === "ava:bd1" && B.removed.join() === "ava:bd1" && B.calls.length === 1 && !B.bank.ava.adjustments.bd1);
+}
+{
+  resetBank(); open({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3 } }, { role: "dad", me: "dad" });
+  W.tpjTick("s1");
+  ok("Dad ticks in Before we go → it pays the same way", B.calls.length === 1 && last().val["trips/jobs/t1/s1/bid"] === "bd1");
+}
+{
+  resetBank(); open({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3 } }); dryRun = true;
+  W.tpjTick("s1"); W.tpjTick("s1");
+  ok("?dryrun=1: nothing paid, nothing taken, nothing written", banked === 0 && B.unpaid.length === 0 && B.removed.length === 0 && writes.length === 0);
+  dryRun = false;
+}
+{
+  // a tick that reaches the job from Mom's own day list (sync) marks it done but never pays — sync can run on two grown-ups' devices
+  todayStr = "2026-12-31"; resetBank();
+  setMd({ "2026-12-31": { todos: { tps1: { text: "x", done: true, doneOn: "2026-12-31", src: "trip", tp: "t1/s1" } } } }); setDd({});
+  open({ s1: { t: "Strip my bed", who: "ava", kind: "before", days: 2, stars: 3, list: "2026-12-31" } });
+  T.sync();
+  ok("a tick on Mom's list copy → done (via mom), no pay, no bid", writes.length === 1 && last().val["trips/jobs/t1/s1/done"] === "2026-12-31" && banked === 0 && !("trips/jobs/t1/s1/bid" in last().val));
+  setMd({}); todayStr = "2026-12-20";
+}
+{
+  const f = T.tripJobPay, kids = ["ava", "ben"];
+  ok("tripJobPay is pure: it names no bank, db, document or global data", !/bank|db\.|document|calendarData|_todayStr|choreVerify/.test(f.toString()));
+  ok("tripJobPay: tick → {pay, kid, label}; held-back cases → null",
+    JSON.stringify(f({ t: "X", who: "ava", stars: 4 }, kids, true)) === JSON.stringify({ pay: 4, kid: "ava", label: "🧳 X" }) &&
+    f({ t: "X", who: "ava", stars: 4, bid: "b" }, kids, true) === null && f({ t: "X", who: "cora", stars: 4 }, kids, true) === null &&
+    f({ t: "X", who: "ava", stars: 60 }, kids, true).pay === 50 && f(null, kids, true) === null && f({ who: "ava", stars: 2 }, null, true) === null);
+  ok("tripJobPay: un-tick → {back: bid} only for a kid's job that holds one",
+    JSON.stringify(f({ t: "X", who: "ava", stars: 4, bid: "b9" }, kids, false)) === JSON.stringify({ back: "b9", kid: "ava", label: "🧳 X" }) &&
+    f({ t: "X", who: "ava", stars: 4 }, kids, false) === null && f({ t: "X", who: "mom", bid: "b9" }, kids, false) === null);
+  ok("the rule is handed to the kids' page: window.tripJobPay / tripJobBank / tripJobStarText", typeof W.tripJobPay === "function" && typeof W.tripJobBank === "function" && typeof W.tripJobStarText === "function");
+  const code = SRC.replace(/^\s*\/\/.*$/gm, "");
+  ok("the bank is reached in ONE place (tripJobBank)", (code.match(/bankDirect\(/g) || []).length === 1 && (code.match(/cuUnpay\(/g) || []).length === 1 && (code.match(/bankDirectRemove\(/g) || []).length === 1);
 }
 
 console.log("\n# 🧽 cleaning day only points the way");
