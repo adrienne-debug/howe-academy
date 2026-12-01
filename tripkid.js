@@ -46,7 +46,7 @@ let tcK=null, tcVac=null, tcTok=0, tcState="idle", tcCorner=false, tcCtx=null, t
 let tcPack={}, tcPackOk=false, tcJobs={}, tcJobsOk=false, tcPR=null, tcPF=null, tcJR=null, tcJF=null;
 let tcView="", tcAdd=null, tcAsk=null, tcFrom={}, tcTry={}, tcSeq=0;
 const TPC_SLOTS=[{id:"money",file:"tripmoney.js",fn:"renderTripMoney",stop:"tpmStop"},{id:"road",file:"tripdrive.js",fn:"renderTripDrive",stop:"tripDriveKidLeave"},
-  {id:"book",file:"tripbook.js",fn:"renderTripBook"}];
+  {id:"book",file:"tripbook.js",fn:"renderTripBook",stop:"tripBookLeave"}];
 const tcN={};   // kid|trip → {n, at}: the tile's count
 let tcList=null, tcListAt=0, tcListBusy=false;   // trips/list as the tile last read it (once a minute at most)
 
