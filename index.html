@@ -57640,10 +57640,12 @@ const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick 
   partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
   beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
 const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], games:["choose","match","order","sort"], sprint:["speed"] };
-const NS_STRAND_FORMS={ count:["say","place","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
+// Her "Yes, keep them" 2026-11-30 (number sense slice 3, step 4): Counting words and Facts are also choose skills — the
+// choosing games (Which one?, Whack-a-mole, Bingo, True / Not true) pick the answer from a few, a form the drill doesn't use.
+const NS_STRAND_FORMS={ count:["say","place","choose","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
   numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
   partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
-  facts:["say","make","place","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
+  facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
 const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
     // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).

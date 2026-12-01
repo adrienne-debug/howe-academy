@@ -182,15 +182,24 @@ ok("stage 1: Match / Memory flip, Which one?, Whack-a-mole, Bingo, True / Not tr
 // k3, stage 3 + Letters
 const famOf = (W, k, ids) => { const md = W.dev.get("masteryData")[k]; const fam = {}; MFP.decks.forEach(d => (d.cards || []).forEach(c => { fam[d.key + "|" + c.name] = c.family; }));
   const o = {}; ids.split(",").filter(Boolean).forEach(id => { const it = md.find(x => x.id === id); if (it.subject === "Number Sense") { const f = fam[it.subject + "|" + it.prompt]; o[f] = (o[f] || 0) + 1; } }); return o; };
-ok("stage 3: Which one? keeps Numbers and, of Number Sense, only Bigger (the compare cards); One more / less leave it", JSON.stringify(famOf(NEW, "k3", L.k3.cards.which)) === '{"Bigger":10}' && /Numbers/.test(L.k3.grid.which), famOf(NEW, "k3", L.k3.cards.which));
-ok("stage 3: Whack-a-mole, Bingo, True / Not true — the same: Numbers + Bigger", ["mole", "bingo", "truenot"].every(g => JSON.stringify(famOf(NEW, "k3", L.k3.cards[g])) === '{"Bigger":10}'));
+// Her "Yes, keep them" 2026-11-30: Counting words (One more / less, Count by 10s) and Facts are choose skills too.
+const NS3 = '{"One more · to 10":9,"One less · to 10":9,"Bigger":10,"One more · to 20":10,"One less · to 20":10}';
+ok("stage 3: Which one? keeps Numbers and all 48 Number Sense cards (Bigger = compare, One more / less = counting words: both choose skills)",
+  JSON.stringify(famOf(NEW, "k3", L.k3.cards.which)) === NS3 && L.k3.grid.which === B.k3.grid.which && /Numbers/.test(L.k3.grid.which), famOf(NEW, "k3", L.k3.cards.which));
+ok("stage 3: Whack-a-mole, Bingo, True / Not true — the same: Numbers + all of Number Sense, grid as today",
+  ["mole", "bingo", "truenot"].every(g => JSON.stringify(famOf(NEW, "k3", L.k3.cards[g])) === NS3 && L.k3.grid[g] === B.k3.grid[g]));
 ok("stage 3: Sort it, Beat my time, Categories have ONLY Number Sense here, the rule would leave them nothing → they keep today's cards",
   ["sort", "beat", "cats"].every(g => L.k3.cards[g] === B.k3.cards[g] && L.k3.grid[g] === B.k3.grid[g] && L.k3.grid[g] === "Number Sense"));
 ok("stage 3: Match (word ↔ meaning) has only Number Sense → keeps today's; Match (same picture) plays Numbers + Counting as before",
   L.k3.cards["match/two"] === B.k3.cards["match/two"] && L.k3.cards["match/same"] === B.k3.cards["match/same"]);
 // k6, stage 6, all passed off + Letters
-ok("stage 6: Which one?, Whack-a-mole, True / Not true drop the Math Facts deck (facts aren't a choose skill); Match keeps it",
-  ["which", "mole", "truenot"].every(g => /Math Facts/.test(B.k6.grid[g]) && !/Math Facts/.test(L.k6.grid[g])) && /Math Facts/.test(L.k6.grid.match), ["which", "mole", "truenot", "match"].map(g => g + ": " + B.k6.grid[g] + " → " + L.k6.grid[g]));
+ok("stage 6: Which one?, Whack-a-mole, True / Not true KEEP the Math Facts deck (her \"Yes, keep them\" 2026-11-30: facts are a choose skill); grid as today; Match keeps it too",
+  ["which", "mole", "truenot"].every(g => /Math Facts/.test(B.k6.grid[g]) && L.k6.grid[g] === B.k6.grid[g] && byDeck(NEW, "k6", L.k6.cards[g])["Math Facts"] === 200) && /Math Facts/.test(L.k6.grid.match),
+  ["which", "mole", "truenot", "match"].map(g => g + ": " + B.k6.grid[g] + " → " + L.k6.grid[g]));
+ok("stage 6: the choose games keep Number Sense's choose cards (One more / less, Bigger, Count by 10s: 55 of 86) and drop Teen numbers, Make 5, Make 10, Partners of 10",
+  ["which", "mole", "bingo", "truenot"].every(g => { const f = famOf(NEW, "k6", L.k6.cards[g]);
+    return JSON.stringify(Object.keys(f).sort()) === JSON.stringify(["Bigger", "Count by 10s", "One less · to 10", "One less · to 20", "One more · to 10", "One more · to 20"]) && byDeck(NEW, "k6", L.k6.cards[g])["Number Sense"] === 55; }),
+  famOf(NEW, "k6", L.k6.cards.which));
 ok("stage 6: Sort it keeps Number Sense's sort cards (Bigger, Make 5, Make 10, Partners of 10), drops Math Facts", L.k6.grid.sort === "Number Sense" && B.k6.grid.sort === "Math Facts,Number Sense"
   && JSON.stringify(Object.keys(famOf(NEW, "k6", L.k6.cards.sort)).sort()) === JSON.stringify(["Bigger", "Make 10", "Make 5", "Partners of 10"]), famOf(NEW, "k6", L.k6.cards.sort));
 ok("stage 6: Match keeps its Math Facts deck; Beat my time (a match board) keeps Math Facts + the Number Sense cards that match (teens, partners), drops One more / less and Bigger",
@@ -205,6 +214,9 @@ console.log("\n── the rule itself ──");
 const FORMS = NEW.dev.get("NS_GAME_FORMS"), SURF = NEW.dev.get("NS_SURFACE_FORMS"), GKEYS = NEW.dev.get("GAMES_LIST").map(g => g.key), DECKS = NEW.dev.get("NS_GAME_DECKS");
 ok("every listed game is a real game, answered only in the games' forms (choose · match · order · sort), never the drill's \"say\"",
   Object.keys(FORMS).every(g => GKEYS.indexOf(g) >= 0 && FORMS[g].every(f => SURF.games.indexOf(f) >= 0 && SURF.drill.indexOf(f) < 0)));
+const SF = NEW.dev.get("NS_STRAND_FORMS");
+ok("Counting words and Facts are choose skills (her \"Yes, keep them\" 2026-11-30); the drill's \"say\" is still never a games form, so no game repeats the drill's task",
+  SF.count.indexOf("choose") >= 0 && SF.facts.indexOf("choose") >= 0 && SURF.games.indexOf("say") < 0 && SURF.drill.join() === "say");
 ok("every listed game has its own deck rule for the never-empty check", Object.keys(FORMS).every(g => typeof DECKS[g] === "function"));
 ok("nothing was written (no Firebase write, the drills unchanged)", NEW.db.log.length === writes0 && JSON.stringify(NEW.dev.get("masteryData").k3.map(x => x.id + x.status + x.tier)) === JSON.stringify(cardsTo(3, false).map(x => x.id + x.status + x.tier).concat(LETTERS.map(x => x.id + x.status + x.tier))));
 try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
