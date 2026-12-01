@@ -28,7 +28,7 @@ const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const INDEX = path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
 const TFJS = fs.readFileSync(path.join(__dirname, "tripface.js"), "utf8");
 const TKJS = fs.readFileSync(path.join(__dirname, "tripkid.js"), "utf8"), TPJS = fs.readFileSync(path.join(__dirname, "trips.js"), "utf8");
-const TMJS = fs.readFileSync(path.join(__dirname, "tripmoney.js"), "utf8");
+const TMJS = fs.readFileSync(path.join(__dirname, "tripmoney.js"), "utf8"), TJJS = fs.readFileSync(path.join(__dirname, "tripjobs.js"), "utf8");
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
 const J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1;
@@ -76,7 +76,8 @@ function tree(o) {
   cal.events = { e1: { title: "Pool time", date: "2026-11-21", time: "10:00 AM", who: "all", emoji: "🏊" } };
   const t = { calendar: cal, settings: { pages: { notebook: true, mastery: true, units: true, play: true, purchases: true, workbooks: true, eic: true, helpers: true } } };
   if (o.trip !== false) t.trips = { list: { t1: { name: "Beach Trip", emoji: "🏖", place: "The coast", vac: "v1", who: { kid_a: true, kid_b: true, mom: true, dad: true }, by: "car", kids: true, closed: !!o.closed, days: { "2026-11-21": "big" } } },
-    spend: { t1: { s1: { amt: 12, cat: "food", day: "2026-11-20", by: "mom" } } } };
+    spend: { t1: { s1: { amt: 12, cat: "food", day: "2026-11-20", by: "mom" } } },
+    jobs: { t1: { j1: { t: "🧺 Laundry day", who: "mom", kind: "trip", days: 1 }, j2: { t: "Gas up the car", who: "dad", kind: "trip", days: 1 }, j3: { t: "Mail the postcards", who: "mom", kind: "trip", days: 3 } } } };
   t.helpRequests = { hr_1: { kid: "kid_b", at: 0, status: "open", note: "Where is my hat?" } };
   return t;
 }
@@ -100,13 +101,13 @@ async function world(o) {
     doc.querySelectorAll = sel => sel === ".nav-tab" ? NAV.map(k => tabs[k]) : [];
     let bar = null; const gid = doc.getElementById.bind(doc);
     // ids the trip face asks about to learn "is it on screen already?" are found only when the page drawn holds them (a real DOM's way)
-    const LIVE = { "tf-home": 1, "tf-cm": 1, "tpm-amt": 1 };
+    const LIVE = { "tf-home": 1, "tf-cm": 1, "tpm-amt": 1, "tf-jobs": 1 };
     doc.getElementById = id => id === "tf-bar" ? bar : id === "sitter-tab-btn" ? tabs.babysitter
       : LIVE[id] ? ((String(gid("content").innerHTML) + String(gid("tp-part").innerHTML)).indexOf('id="' + id + '"') >= 0 ? gid(id) : null) : gid(id);   // the sitter's tab IS #sitter-tab-btn
     // every database ref this device asks for (reads are not in the write log)
     d.refs = []; try { const api = d.run("db"); if (api) { const r = api.ref; api.ref = function (p) { d.refs.push(String(p)); return r.apply(this, arguments); }; } } catch (e) { }
     doc.body.insertBefore = c => { if (c && c.id === "tf-bar") { bar = c; c.remove = () => { bar = null; }; } return c; };
-    doc.head.appendChild = c => { if (c && c.src) scripts.push(c.src); return c; };
+    const scriptEls = []; doc.head.appendChild = c => { if (c && c.src) { scripts.push(c.src); scriptEls.push(c); } return c; }; d.scriptEls = scriptEls;
     d.tabs = tabs; d.scripts = scripts; d.bar = () => bar;
     d.load = (src) => d.run(src);
     d.ctx.__HARNESS_NO_RENDER = false;
@@ -356,6 +357,53 @@ const strip = s => J(s).replace(/hr_\d+_[a-z0-9]+/g, "hr_*");
     const st = JSON.parse(d.run("JSON.stringify((function(){ var s=_tpmTest.state(); return {tid:s.tid, sheet:s.sheet}; })())"));
     ok("Money's page is open on the trip and its ＋ $ sheet is up (the amount box drawn)", d.get("mpSubView") === "trips" && st.tid === "t1" && st.sheet === "add" && /id="tpm-amt"/.test(String(d.ctx.document.getElementById("tp-part").innerHTML)), st);
     ok("…opening it wrote nothing", W.since(m).filter(x => x.dev === "dev_m").length === 0, W.since(m).filter(x => x.dev === "dev_m"));
+  }
+
+  // ── 12. 🧳 Today on the trip (tripjobs.js renderTripJobsToday) ──
+  console.log("12. 🧳 Today on the trip — the grown-ups' trip jobs for today");
+  { const STUB = 'window.renderTripJobsToday=function(el,ctx){ window.__tj=(window.__tj||[]).concat([JSON.stringify({tid:ctx.tid,role:ctx.role,me:ctx.me,days:ctx.days,people:ctx.people.map(function(p){ return p.id+":"+p.kind; }),trip:ctx.trip.name,redraw:typeof ctx.redraw})]); el.innerHTML=window.__tjDraw?"<b>JOBS "+ctx.me+"</b>":""; };';
+    const W = await world({}); const d = W.dev("m", "dev_m", { mom: true }), dd = W.dev("d", "dev_d", { search: "?kiosk=dad" }), k = W.dev("k", "dev_k", { kid: "kid_a" });
+    [d, dd, k].forEach(x => { x.load(TKJS); x.load(TFJS); });
+    const open = async (x, v) => { x.run('tab="moms-plan"; mpSubView="' + (v || "plan") + '"; document.getElementById("content").innerHTML=""'); return (await W.snap(x)).html; };
+    const calls = x => JSON.parse(x.run("JSON.stringify(window.__tj||[])")).map(s => JSON.parse(s));
+    await W.at(2026, 11, 21, 9, 0);
+    let h = await open(d);
+    ok("tripjobs.js not there: it is fetched (once), and the screen leaves no trace meanwhile", !/tf-jobs/.test(h) && d.scripts.filter(s => /^tripjobs\.js/.test(s)).length === 1);
+    d.scriptEls.filter(s => /^tripjobs\.js/.test(s.src)).forEach(s => s.onerror && s.onerror()); h = await open(d);
+    ok("a failed fetch: still no trace, no second fetch at once …", !/tf-jobs/.test(h) && d.scripts.filter(s => /^tripjobs\.js/.test(s)).length === 1);
+    await W.flush(61000); await open(d); ok("… it tries again a minute later", d.scripts.filter(s => /^tripjobs\.js/.test(s)).length === 2);
+    d.run("window.renderTripJobs=function(){};"); h = await open(d); const n0 = d.scripts.length;
+    ok("a tripjobs.js without renderTripJobsToday (an older copy): no trace, not fetched again", !/tf-jobs/.test(h) && (await open(d), d.scripts.length === n0));
+    d.run(STUB + "window.__tjDraw=true;"); h = await open(d);
+    const c1 = calls(d);
+    ok("present: a 🧳 Today on the trip spot right under 🧳 My list, drawn by tripjobs.js", h.indexOf('id="tf-jobs"') > h.indexOf("🧳 My list") && h.indexOf('id="tf-jobs"') < h.indexOf("tf-doors") && /JOBS mom/.test(d.run("_tfTest.jobs().el.innerHTML")));
+    ok("…called with Mom's ctx: the trip, its days from the break, the people going, role and me \"mom\", a redraw", c1.length === 1 && J(c1[0]) === J({ tid: "t1", role: "mom", me: "mom", days: { start: START, end: END, home: HOME, n: 6 }, people: ["kid_a:kid", "kid_b:kid", "mom:mom", "dad:dad"], trip: "Beach Trip", redraw: "function" }), c1);
+    for (let i = 0; i < 4; i++) { d.run("renderAll()"); await W.flush(500); }
+    ok("…called ONCE per opening of the screen however many paints (its read is once per call)", calls(d).length === 1);
+    await open(d); ok("…and once again on the next opening", calls(d).length === 2);
+    d.run("window.__tjDraw=false;"); await open(d);
+    ok("draws nothing (nothing due today): the spot is empty and hidden (.tf-jobs:empty)", d.run("_tfTest.jobs().el.innerHTML") === "" && /\.tf-jobs:empty\{display:none\}/.test(TFJS));
+    dd.run(STUB + "window.__tjDraw=true;"); await open(dd, "dad"); const c2 = calls(dd);
+    ok("Dad's link: called with Dad's ctx (role and me \"dad\")", c2.length === 1 && c2[0].role === "dad" && c2[0].me === "dad" && c2[0].tid === "t1");
+    k.run(STUB); k.run('showTab("kids")'); await W.snap(k); ok("never on a kid's device", calls(k).length === 0);
+    const before = calls(d).length; d.run("(function(){ var e={innerHTML:''}; renderTripFace(e,{who:'mom',d:{mode:'away',id:'v1',name:'x',n:1,of:5},iso:'2026-11-22',prev:true}); return e.innerHTML; })()");
+    ok("never in the night-before preview", calls(d).length === before);
+    { const W2 = await world({ trip: false }); const m2 = W2.dev("m", "dev_m", { mom: true }); m2.load(TFJS); m2.run(STUB); await W2.at(2026, 11, 21, 9, 0);
+      m2.run('mpSubView="plan"; showTab("moms-plan")'); const s = await W2.snap(m2); ok("a trip-mode break with no trip page: no spot, no call", !/tf-jobs/.test(s.html) && calls(m2).length === 0); }
+    ok("tripface.js reads nothing new for it (still only trips/list and trips/spend)", count(TFJS.replace(/^\s*\/\/[^\n]*$/gm, ""), "db.ref(") === 2);
+  }
+  console.log("12b. with the real tripjobs.js");
+  { const W = await world({}); const d = W.dev("m", "dev_m", { mom: true }), dd = W.dev("d", "dev_d", { search: "?kiosk=dad" }); [d, dd].forEach(x => { x.load(TFJS); x.load(TJJS); });
+    await W.at(2026, 11, 21, 9, 0); d.run('mpSubView="plan"; showTab("moms-plan")'); await W.snap(d); await W.flush(3000); await W.snap(d);
+    const el = () => String(d.run("_tfTest.jobs().el.innerHTML"));
+    ok("Mom's screen: today's trip job for her (🧺 Laundry day), with tripjobs.js's own tick; not Dad's, not a later day's", /🧳 Trip jobs today/.test(el()) && /Laundry day/.test(el()) && /tpjTick\('j1'\)/.test(el()) && !/Gas up the car|Mail the postcards/.test(el()), el().slice(0, 300));
+    const m = W.mark(); d.run("tpjTick('j1')"); await W.flush(2000);
+    ok("its tick is tripjobs.js's own write (trips/jobs/t1/j1/done = today), and the spot redraws ticked", W.since(m).filter(x => x.dev === "dev_m").some(x => /trips\/jobs\/t1/.test(x.path) || (x.keys || []).some(k => /^trips\/jobs\/t1\/j1\/done$/.test(k))) && W.db.get("trips/jobs/t1/j1/done") === "2026-11-21" && /tpj-row done/.test(el()), W.since(m));
+    dd.run('mpSubView="dad"; tab="moms-plan"'); await W.snap(dd); await W.flush(3000); await W.snap(dd);
+    const de = String(dd.run("_tfTest.jobs().el.innerHTML"));
+    ok("Dad's link: his job (Gas up the car), not Mom's", /Gas up the car/.test(de) && !/Laundry day/.test(de), de.slice(0, 300));
+    await W.at(2026, 11, 22, 9, 0); d.run('document.getElementById("content").innerHTML=""'); await W.snap(d); await W.flush(3000);
+    ok("a day with nothing due for her: the spot draws nothing", el() === "");
   }
 
   // ── 7. ?dryrun=1 and the rest ──

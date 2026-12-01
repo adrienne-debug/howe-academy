@@ -151,8 +151,10 @@ function homeRows(){const R=rows().filter(x=>stOf(x.r)!=="buy"),top=x=>(TPC_COMF
 function waiting(r){const s=stOf(r);return s==="have"||s==="buy"||s==="ok";}   // the kid's move is next
 function homeDay(d){d=D(d);return isIso(d.home)?d.home:(isIso(d.end)?d.end:"");}
 function nDays(v){const n=Math.floor(+v);return n>0?Math.min(n,365):0;}
-function due(j,d){   // the same rule as tripjobs.js: never stored, from the trip's days
-  const s=D(d).start;if(!j||!isIso(s))return "";
+function due(j,d){   // tripjobs.js's tripJobDue — the one rule (before · door · 🧳 trip · home), never stored, from the trip's days
+  if(typeof window.tripJobDue==="function")return window.tripJobDue(j,D(d));
+  if(j&&j.kind==="trip"){loadRule(null);return "";}   // a 🧳 trip job waits for the rule (fetched once, code only); then it paints
+  const s=D(d).start;if(!j||!isIso(s))return "";   // until tripjobs.js is here: the same answers, so the Corner's count and the first draw work
   if(j.kind==="door")return s;
   if(j.kind==="home"){const h=homeDay(d);return h?addDays(h,nDays(j.days)):"";}
   return addDays(s,-nDays(j.days));
