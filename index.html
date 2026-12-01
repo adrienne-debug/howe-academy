@@ -21868,7 +21868,9 @@ function kitPinClose(){ const w=document.getElementById("kit-pin-wrap"); if(w) w
 function kitPinCheck(v){
   if(String(v).length<4) return;
   const dadOk=!!window._kitPinDad&&typeof dadPinOk==="function"&&dadPinOk(v);   // DADPIN: only on a door opened with {dad:true}
-  if(pinOk(v)||dadOk){ haMomOn(); const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t(); }
+  const momOk=pinOk(v);
+  if(dadOk&&!momOk){ const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t({dad:true}); return; }   // DADCKNOMOM: Dad's code alone runs the door and nothing more — no Mom mode
+  if(momOk||dadOk){ haMomOn(); const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t(); }
   else { const e=document.getElementById("kit-pin-err"), i=document.getElementById("kit-pin-input"); if(e) e.textContent="Incorrect PIN"; if(i){ i.value=""; } }
 }
 function kitEditMeal(id){ kitPinGate(function(){ _kitEditMealGo(id); }); }
@@ -78399,7 +78401,7 @@ function ckRenderHtml(kid,session){
 }
 function ckRe(){ if(typeof _mastRe==="function") _mastRe(); }
 // 🩺 KC_CHECKUP: Mom here, or this one sitting unlocked with her / Dad's code on its Kids' Corner card.
-function ckMomOk(kid,sid){ return (typeof momHere==="function"&&momHere())||(typeof kcCkOk==="function"&&kcCkOk(kid,sid)); }
+function ckMomOk(kid,sid){ return (typeof momHere==="function"&&momHere())||(typeof kcCkOk==="function"&&kcCkOk(kid,sid))||(typeof ckDadPassOk==="function"&&ckDadPassOk(kid,sid)); }
 function ckStart(kid,sid,extra){
   if(!ckMomOk(kid,sid)) return;
   const prev=(ckRun&&ckRun.kid===kid&&ckRun.sid===sid)?ckRun.extra:0;
@@ -78421,10 +78423,22 @@ let ckKidUnlock=false;
 function ckMomStart(kid,sid){
   if(typeof kcCkStart==="function"&&kcCkStart(kid,sid)) return;   // 🩺 KC_CHECKUP: on its Kids' Corner card, the code box in place
   const was=(typeof momHere==="function"&&momHere());
-  const go=function(){ ckKidUnlock=!was; ckStart(kid,sid,0); };
+  const go=function(o){ if(o&&o.dad&&typeof ckDadPassGo==="function"){ ckDadPassGo(kid,sid); return; } ckKidUnlock=!was; ckStart(kid,sid,0); };   // DADCKNOMOM: Dad's code → this sitting only
   const spell=(typeof ckIsSpelling==="function")&&ckIsSpelling(ckSession(kid,sid));   // CKWRITTEN: the spelling door says how to run it
   if(typeof kitPinGate==="function") kitPinGate(go,"Mom or Dad types their code to run the check-up on this screen."+(spell?" "+CK_SPELL_HOWTO:""),{dad:true}); else go();   // DADPIN
 }
+// DADCKNOMOM_START — her "Yes, fix that" 2026-11-30: Dad's code at the check-up's code box (kitPinGate {dad:true} → kitPinCheck)
+// "runs the check-up and nothing more". It used to call haMomOn(): the kid's device went into full Mom mode, saved on the device
+// (ha_mom_on), until the sitting ended (ckRelock → haMomOff) — a kid left alone mid-sitting had every Mom page, and a reload kept it.
+// Now, when ONLY the Dad code matched, kitPinCheck runs the door with {dad:true} and no haMomOn; the check-up gets a pass for this
+// kid's one check-up and this sitting only (ckMomOk reads it): good to Start it, then good while that sitting runs (ckRun); when the
+// sitting ends (Stop, or today's share done → ckRun=null) the pass is spent and the screen is the kid's again. Memory only — never
+// saved, never Mom mode, never Dad's switch (dadUnlocked). The Mom PIN / admin code: Mom mode exactly as before (Mom's rule wins).
+let ckDadPass=null;   // {kid,sid,run}
+function ckDadPassOk(kid,sid){ const p=ckDadPass; if(!p||p.kid!==kid||p.sid!==sid) return false; if(!p.run) return true;
+  if(typeof ckRun!=="undefined"&&ckRun&&ckRun.kid===kid&&ckRun.sid===sid) return true; ckDadPass=null; return false; }
+function ckDadPassGo(kid,sid){ ckKidUnlock=false; ckDadPass={kid:kid,sid:sid,run:false}; ckStart(kid,sid,0); if(ckDadPass) ckDadPass.run=true; }
+// DADCKNOMOM_END
 function ckRelock(){ if(typeof kcCkRelock==="function") kcCkRelock(); if(!ckKidUnlock) return; ckKidUnlock=false; if(typeof haMomOff==="function") haMomOff(); else if(typeof adminPinUnlocked!=="undefined") adminPinUnlocked=false; if(typeof renderAll==="function") renderAll(); }
 // CKPIC_START — 🩺 the check-up shows the PICTURE for a picture deck (her report 2026-11-10: "i did a basic shapes
 // check up for 3d and it writes the word but doesnt show the picture for mom to say if it is right or not … they dont
