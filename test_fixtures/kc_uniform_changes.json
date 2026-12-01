@@ -78,6 +78,12 @@
    "let _kkLastTouch=Date.now();\nfunction kkTouch(){ _kkLastTouch=Date.now(); }\n",
    "let _kkLastTouch=Date.now();\nfunction kkTouch(){ _kkLastTouch=Date.now(); }\n// KCUNIFORM (G14, her \"Fix all\" 2026-11-30): a kid's Kids' Corner on this tablet now has 📚 Study, 🎮 Games and a card's drill, and a\n// brain break's timer runs with no taps at all — the 2-minute return would pull the page out from under them. While one of those is\n// on screen the return waits, but never past 15 quiet minutes: a tablet left on a kid's Study still goes home (and a sitting left\n// open would keep this tablet from taking app updates — haBusyReason). The lists and school cards (the check-offs the 2 minutes\n// protect) are not held. Reads only.\nconst KK_HOLD_MS=900000;\nfunction kkHold(){ try{ return tab===\"kids\"&&(!!kcPlay||!!bbActive(kcKid)); }catch(e){ return false; } }\n",
    "idlehold"
+  ],
+  [
+   "Screens & links: what the General tablet is now",
+   "[\"\\u{1F9ED}\",\"General tablet\",\"kiosk=general\",\"Kids: Routines · Points · Store (Skylight-style, pick your name); plus Mom and Dad chore lanes\"],",
+   "[\"\\u{1F9ED}\",\"General tablet\",\"kiosk=general\",\"Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes\"],   // KCUNIFORM (G15): it said \"Routines · Points · Store\", the tablet of 2026-08",
+   "words"
   ]
  ]
 }

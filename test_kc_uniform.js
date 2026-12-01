@@ -21,6 +21,7 @@
  *   7. The Kids' Corner link shows the 4 build letters in the corner of the screen, as the tablet and Dad's link do.
  *   8. The tablet's 2-minute return waits while a kid has Study, a game or a brain break on screen, never past 15 quiet minutes; a
  *      kid's lists and school cards, the All grid and Mom's / Dad's lanes still go back after 2 minutes.
+ *   9. Settings ▸ Screens & links describes the General tablet as it is now.
  * No kid or family names: the fixture is synthetic.   run: node test_kc_uniform.js
  */
 "use strict";
@@ -292,6 +293,14 @@ const whyTap=(a,b)=>a.err!==b.err?"error: "+a.err+" / "+b.err:JSON.stringify(a.s
     await quiet(15000);  ok("…2 minutes: back to All — not held",where()==="schedule/all/-",where());
     N.D.run('kkTouch(); kkSel("mom")'); await N.settle();
     await quiet(125000); ok("Mom's lane: back to All after 2 minutes, as before",where()==="schedule/all/-"&&N.D.get("kkWho")===null);
+  }
+
+  // ── 9. the words on Screens & links (G15) ──
+  console.log("Screens & links");
+  { F.D.run("haMomOn()"); const h=text(F.D.run("hqLinksCard()")), o=(OF.D.run("haMomOn()"),text(OF.D.run("hqLinksCard()"))); F.D.run("haMomOff()"); OF.D.run("haMomOff()");
+    const NEW="Everyone\u2019s lists; tap your name for your Kids\u2019 Corner; plus Mom and Dad chore lanes", OLD="Kids: Routines \u00b7 Points \u00b7 Store (Skylight-style, pick your name); plus Mom and Dad chore lanes";
+    ok("the General tablet's line says what it is now",h.indexOf("General tablet | "+NEW)>0&&h.indexOf("Routines \u00b7 Points \u00b7 Store")<0,h.slice(0,500));
+    ok("nothing else on the card changed (the same card with that one line put back)",h.split(NEW).join(OLD)===o&&o.indexOf(OLD)>0);
   }
 
   console.log("\n"+pass+" passed, "+fail+" failed");
