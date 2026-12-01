@@ -210,6 +210,63 @@ ok("stage 1, number decks only: every see-it-say-it game would lose all its card
 ok("stage 1, number decks only: Which one?, Whack-a-mole, Bingo, True / Not true read Numbers only — they never played Counting (same grid)",
   ["which", "mole", "bingo", "truenot"].every(g => JSON.stringify(byDeck(NEW, "k1n", L.k1n.cards[g])) === '{"Numbers":10}' && L.k1n.grid[g] === B.k1n.grid[g] && B.k1n.grid[g] === "Numbers"));
 
+console.log("\n── the Numbers 21–100 pack follows the same rule (her \"okay so lets match it up\" 2026-11-30) ──");
+// PRE = this tree minus ONLY the pack lines in _nsgForms (the games rule as it was before this change).
+const pS = IDX.indexOf('  // Her "okay so lets match it up"', bA), pE = IDX.indexOf("  _nsgMap={u,map}; return map;", pS);
+ok("the pack lines sit inside the NSGAMES block, once", pS > bA && pE > pS && pE < bB && IDX.split('// Her "okay so lets match it up"').length === 2);
+const dirP = fs.mkdtempSync(path.join(os.tmpdir(), "nsgames-pack-"));
+fs.writeFileSync(path.join(dirP, "index.html"), IDX.slice(0, pS) + IDX.slice(pE));
+const PRE = boot(path.join(dirP, "index.html"), GJS);
+const PACK = NEW.dev.get("_mfpNum100Cards")().map(c => c.name);
+ok("the pack is there to follow (80 cards, 21–100 without 30's repeats)", PACK.length === 80 && PACK.indexOf("40") >= 0 && PACK.indexOf("21") >= 0 && PACK.indexOf("20") < 0);
+const PK = (id, n) => ({ id, subject: "Numbers", type: "numbers", prompt: n, review_mode: "flash", status: "active", tier: "weekly", placed: true, tally_dots: 5, next_due: 9 });
+function packKids(W) {
+  setup(W); const md = W.dev.get("masteryData"), u = W.dev.get("unitStudies").math_fluency_path;
+  md.kP = cardsTo(1, false).concat([PK("P40", "40"), PK("P21", "21"), PK("X120", "120")], JSON.parse(JSON.stringify(LETTERS)));   // 120: a Numbers card that is NOT the pack's
+  md.kPn = cardsTo(1, false).concat([PK("P40", "40"), PK("P21", "21")]);                                                            // numbers only
+  md.kPoff = md.kP.map(x => Object.assign({}, x));                                                                                    // same cards, not on the path
+  md.kP6 = cardsTo(6, true).concat([PK("P40", "40"), PK("P21", "21")], JSON.parse(JSON.stringify(LETTERS)));                        // stage 6, passed off: every game has a deck
+  ["kP", "kPn", "kPoff", "kP6"].forEach(k => { md[k + "_settings"] = { gate_tier: "weekly" }; });
+  u.enrolled.kP = u.enrolled.kPn = u.enrolled.kP6 = true; u.kidStage.kP = { stage: 1 }; u.kidStage.kPn = { stage: 1 }; u.kidStage.kP6 = { stage: 6 };
+}
+[NEW, PRE, BASE].forEach(packKids);
+const GKEY = Object.keys(NEW.dev.get("NS_GAME_FORMS"));
+const inG = (W, k, g, id) => vm.runInContext("nsGameItems(" + JSON.stringify(k) + ",masteryData[" + JSON.stringify(k) + "]," + JSON.stringify(g) + ").some(x=>x.id===" + JSON.stringify(id) + ")", W.dev.ctx);
+const sevenOf = k => NEW.dev.get("masteryData")[k].find(x => x.subject === "Numbers" && x.prompt === "7").id;
+ok("pack kids (stage 1 and stage 6): 40 and 21 are in or out of EVERY listed game exactly as 7 is (" + GKEY.length + " games)",
+  ["kP", "kP6"].every(k => GKEY.every(g => inG(NEW, k, g, "P40") === inG(NEW, k, g, sevenOf(k)) && inG(NEW, k, g, "P21") === inG(NEW, k, g, sevenOf(k)))),
+  ["kP", "kP6"].map(k => k + " " + GKEY.map(g => g + ":" + [sevenOf(k), "P40", "P21"].map(id => +inG(NEW, k, g, id)).join("")).join(" ")));
+const IN_P = GKEY.filter(g => inG(NEW, "kP6", g, "P40")).sort(), OUT_P = GKEY.filter(g => !inG(NEW, "kP6", g, "P40")).sort();
+ok("stage-6 pack kid: kept in the match + choose games, out of Sort it and the say-it games (Categories: never-empty, below)",
+  IN_P.join() === ["beat", "bingo", "cats", "match", "memory", "mole", "truenot", "which"].sort().join() &&
+  OUT_P.join() === ["four", "gofish", "jeop", "kaboom", "nameall", "sort", "sure", "teach"].sort().join(), { in: IN_P, out: OUT_P });
+ok("before this change (PRE) the pack cards were in every listed game", GKEY.every(g => inG(PRE, "kP", g, "P40") && inG(PRE, "kP", g, "P21")));
+ok("a Numbers card that is NOT a pack name (120) stays in every listed game, as before", GKEY.every(g => inG(NEW, "kP", g, "X120") && inG(PRE, "kP", g, "X120")));
+const LP = { kP: look(NEW, "kP"), kPn: look(NEW, "kPn"), kPoff: look(NEW, "kPoff"), kP6: look(NEW, "kP6") }, PP = { kP: look(PRE, "kP"), kPn: look(PRE, "kPn"), kPoff: look(PRE, "kPoff"), kP6: look(PRE, "kP6") },
+  BP = { kPn: look(BASE, "kPn"), kPoff: look(BASE, "kPoff"), kP6: look(BASE, "kP6") };
+ok("stage-6 pack kid: Categories would be left with no deck by the rule → keeps today's cards (7, 40 and 21 all in, as with no rule)", LP.kP6.cards.cats === BP.kP6.cards.cats && LP.kP6.grid.cats === BP.kP6.grid.cats);
+ok("stage-6 pack kid, the readers each game really calls: no say-it game and not Sort it reads 40 or 21 (PRE did); the match / choose readers do",
+  ["gofish", "jeop", "teach", "four", "sure", "kaboom", "nameall", "sort"].every(g => !/\bP40\b|\bP21\b/.test(LP.kP6.cards[g]) && /\bP40\b/.test(PP.kP6.cards[g])) &&
+  ["which", "mole", "bingo", "truenot", "beat"].every(g => /\bP40\b/.test(LP.kP6.cards[g]) && /\bP21\b/.test(LP.kP6.cards[g])),
+  ["gofish", "jeop", "sort", "which", "beat"].map(g => g + " " + /P40/.test(PP.kP6.cards[g]) + "→" + /P40/.test(LP.kP6.cards[g])));
+const SAYG = ["gofish", "jeop", "teach", "four", "sure", "kaboom", "nameall"], gridCh = SAYG.filter(g => /Numbers/.test(PP.kP.grid[g]));
+ok("pack kid: a say-it cell that showed Numbers only because of 40 and 21 now reads \"–\" (" + gridCh.join(", ") + "); no say-it cell shows Numbers; same game list",
+  gridCh.length > 0 && SAYG.every(g => !/Numbers/.test(LP.kP.grid[g])) && LP.kP.offered.join() === PP.kP.offered.join(),
+  SAYG.map(g => g + ": " + PP.kP.grid[g] + " → " + LP.kP.grid[g]));
+ok("never-empty, with the pack in the count: numbers-only pack kid — each say-it game would lose everything → today's list (all of it, as with no rule)",
+  ["gofish", "jeop", "teach", "four", "sure", "kaboom", "nameall"].every(g => LP.kPn.cards[g] === BP.kPn.cards[g] && LP.kPn.grid[g] === BP.kPn.grid[g]) && LP.kPn.offered.join() === BP.kPn.offered.join());
+ok("a kid NOT on the path with the same pack cards: byte for byte as before (PRE and no rule at all)", JSON.stringify(LP.kPoff) === JSON.stringify(PP.kPoff) && JSON.stringify(LP.kPoff) === JSON.stringify(BP.kPoff));
+ok("a kid without pack cards: every game list, grid, reader and the grid's page are as before the change (PRE)", Object.keys(KIDS).every(k => JSON.stringify(look(NEW, k)) === JSON.stringify(look(PRE, k))),
+  Object.keys(KIDS).filter(k => JSON.stringify(look(NEW, k)) !== JSON.stringify(look(PRE, k))));
+ok("no pack in this copy of the code (MFP_NUM100 missing) → as before the change", (() => {
+  vm.runInContext("var __mfpKeep=_mfpNum100Cards; _mfpNum100Cards=undefined; _nsgMap=null", NEW.dev.ctx);
+  const r = ["kP", "kPn", "kP6"].every(k => JSON.stringify(look(NEW, k)) === JSON.stringify(PP[k])) && GKEY.every(g => inG(NEW, "kP6", g, "P40"));
+  vm.runInContext("_mfpNum100Cards=__mfpKeep; _nsgMap=null", NEW.dev.ctx); return r; })());
+ok("a family without the unit: pack kids as before", (() => { [NEW, PRE].forEach(W => { const us = W.dev.get("unitStudies"); Object.keys(us).forEach(k => delete us[k]); });
+  const r = ["kP", "kPn", "kP6"].every(k => JSON.stringify(look(NEW, k)) === JSON.stringify(look(PRE, k))); [NEW, PRE, BASE].forEach(packKids); return r; })());
+try { fs.rmSync(dirP, { recursive: true, force: true }); } catch (e) {}
+setup(NEW); setup(BASE);
+
 console.log("\n── the rule itself ──");
 const FORMS = NEW.dev.get("NS_GAME_FORMS"), SURF = NEW.dev.get("NS_SURFACE_FORMS"), GKEYS = NEW.dev.get("GAMES_LIST").map(g => g.key), DECKS = NEW.dev.get("NS_GAME_DECKS");
 ok("every listed game is a real game, answered only in the games' forms (choose · match · order · sort), never the drill's \"say\"",
