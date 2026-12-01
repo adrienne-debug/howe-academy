@@ -53832,7 +53832,7 @@ function nbtBarRender(){
     (v.ans?('<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:9px;background:#ecfdf5;border:1px solid #a7f3d0"><span style="font-size:11px;font-weight:800;color:#065f46">Key</span>'+btn("◀","nbtGoAns(-1)",false,true)+'<span style="font-size:12px;font-weight:700;color:#065f46">'+v.ansPage+' / '+(v.ansN||"…")+'</span>'+btn("▶","nbtGoAns(1)",false,true)+'</span>'):"")+
     (nbtCanGrade(v)?btn("✅ Grade","nbtGrade()"):"")+
     (v.ink?(
-      btn("✏️","nbtTool(\'pen\')",v.tool==="pen")+
+      (typeof nbtPenBar==="function"?nbtPenBar(v,btn):btn("✏️","nbtTool(\'pen\')",v.tool==="pen"))+   // NBTPENCOLOR
       btn("🩹 Erase","nbtTool(\'erase\')",v.tool==="erase")+
       btn("↩︎ Undo","nbtUndo()")+
       btn("🧽 Clear","nbtClear()")+
@@ -53898,6 +53898,7 @@ function nbtPaint(){
     if(nbtView.tool==="erase"){ nbtEraseAt(p); return; }
     const w=0.0026+0.0026*(e.pressure&&e.pressure>0?e.pressure:0.5);
     nbtView._live={c:(typeof momHere==="function"&&momHere())?WB_MOMPEN:WB_PEN,w:+w.toFixed(5),p:[p]};   // Mom writes in red, as on a workbook
+    if(typeof nbtPenStroke==="function") nbtPenStroke(nbtView,nbtView._live);   // NBTPENCOLOR: the kid's colour / 🖍
     nbtView.strokes.push(nbtView._live); nbtMarkDirty(nbtView);
     try{cv.setPointerCapture(e.pointerId);}catch(err){}
   },{passive:false});
@@ -53947,6 +53948,40 @@ async function nbtSave(quiet){
     if(nbtView===v) nbtBarRender();
   }catch(e){ if(!quiet) alert("Couldn't save that page: "+(e.message||e)); else if(typeof dbg==="function") dbg("nbt autosave failed: "+(e.message||e)); }
 }
+// NBTPENCOLOR_START — 🖍 colour pens on the notebook (a beta mom's report, relayed by her 2026-12-01: "It says color the circle a
+// certain color. Well, it did not allow for different colors for the pen. So that's going to be pretty important."). On a kid's
+// device: big colour dots beside ✏️ (the coloring app's little-kid colours, so both look alike, + gray for the deck's Gray; no
+// white — it can't show on paper) and 🖍 — the same colour, wide and see-through, so the page's lines show through the colouring.
+// Nothing picked = today's blue. Mom's pen stays her red, no dots. The pick is per kid on this device (HA_LS), never in the
+// database. A stroke stays {c,w,p}: the crayon's see-through is its colour's alpha (#rrggbbaa), so every painter — this one and a
+// device on older code — draws it see-through, and a save from an older device keeps it.
+const NBT_COLS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#ff6fa8","#795548","#212121","#9e9e9e"];
+const NBT_CRAYON_W=0.032, NBT_CRAYON_A="b3";   // 70%: still reads as its colour (40% read red as pink), lines show through
+function nbtPenMom(){ return typeof momHere==="function"&&!!momHere(); }
+function nbtPenPick(v){
+  if(!v) return "";
+  if(v.col===undefined){ v.col=""; try{ const c=HA_LS.getItem("ha_nbt_col_"+v.kid)||""; if(NBT_COLS.indexOf(c)>=0) v.col=c; }catch(e){} }
+  return v.col;
+}
+function nbtPenCol(c){
+  const v=nbtView; if(!v||NBT_COLS.indexOf(c)<0) return;
+  v.col=c; if(v.tool!=="crayon") v.tool="pen";
+  try{ HA_LS.setItem("ha_nbt_col_"+v.kid,c); }catch(e){}
+  nbtBarRender();
+}
+function nbtPenStroke(v,s){   // the stroke a touch just started: the kid's colour; 🖍 = wide + see-through
+  if(!v||!s||nbtPenMom()) return s;
+  const c=nbtPenPick(v)||WB_PEN;
+  if(v.tool==="crayon"){ s.c=c+NBT_CRAYON_A; s.w=NBT_CRAYON_W; } else s.c=c;
+  return s;
+}
+function nbtPenBar(v,btn){
+  if(nbtPenMom()) return btn("✏️","nbtTool('pen')",v.tool==="pen");
+  const pick=nbtPenPick(v), big=(t,lbl)=>'<button onclick="nbtTool(\''+t+'\')" style="min-width:46px;height:44px;border-radius:11px;border:2px solid '+(v.tool===t?"#1d4ed8":"#cbd5e1")+';background:'+(v.tool===t?"#dbeafe":"#fff")+';font-size:22px;cursor:pointer;padding:0 8px">'+lbl+'</button>';
+  return '<span style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">'+big("pen","✏️")+big("crayon","🖍️")+
+    NBT_COLS.map(c=>'<button aria-label="color" onclick="nbtPenCol(\''+c+'\')" style="width:40px;height:40px;border-radius:50%;padding:0;cursor:pointer;background:'+c+';border:3px solid #fff;box-shadow:0 0 0 '+(c===pick?'3px #0f172a':'1px #94a3b8')+'"></button>').join("")+'</span>';
+}
+// NBTPENCOLOR_END
 // NBT_AUTOCHK_START — ✅ the kid's answers are checked on the spot (her yes 2026-11-03: "yes for notebook auto check, kid, but don't
 // allow to change answer — leave it for Mom to talk about"). On a kid's device, the day's bank items with lettered choices — the
 // same three the ✅ Grade sheet rebuilds (CogAT, number reasoning, conventions; nbChkItems) — get a tap zone on each printed
