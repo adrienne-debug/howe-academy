@@ -11,8 +11,8 @@
 //   trips/jobs/<tid>/<id>  {t, who, kind:"before"|"door"|"home", days:N, stars?, done?:"YYYY-MM-DD", bid?}
 //       who   = a ctx.people id, "family", or "" (not picked yet — the starter leaves it blank)
 //       days  = before: days before the first trip day · door: 0 (the morning we leave) · home: days after the home day
-//       stars = a number she sets, STORED ONLY (paying kids is a later slice; bankDirect is never called here)
-//       bid   = reserved for that later slice; this file never writes it
+//       stars = a number she sets (1–50); a KID'S job pays it when ticked done — see TRIPSTARS below
+//       bid   = the bank entry that tick paid (written in the SAME update as done; a job holding one is never paid again)
 //     + the same bookkeeping fields seasons.js keeps on a to-do:
 //       dadOn?:"YYYY-MM-DD"  the day its copy was put on Dad's list (so a copy Dad ✕'d is never sent again unless its day changes)
 //       list?:"YYYY-MM-DD"   the day Mom put it on her own list with "→ My list today" (so it can't be copied twice)
@@ -27,9 +27,24 @@
 //   momday/<today>/todos/tp<id> {text, done, ts, src:"trip", tp}   ONLY from her "→ My list today" tap (the snTodoMine shape).
 //   Ticking a job here ticks its copies in the SAME update; ticking a copy ticks the job (synced when this page is open).
 //
-// Role "kid" draws nothing and attaches no listener (the kids' page is a later slice that reads the same records).
+// Role "kid" draws nothing and attaches no listener (the kids' page is tripkid.js, which reads the same records).
 // The cleaning-day button only tells Mom where that lives (Mom's Day ▸ 🧽 Cleaning…) — it writes nothing.
 // TRIPJOBS_END
+//
+// TRIPSTARS_START — her yes 2026-11-30 to "should ticking a trip job pay its stars?": "yes". A kid's trip job pays its ⭐ exactly the
+// way a Seasons job does (seasons.js jobPay / seasonkid.js skJob, SEASONJOBS step B):
+//   · tick  → only if who is a roster kid, stars is a whole number above 0 and the job holds NO bid yet: the app's own
+//             bankDirect(kid, stars, "🧳 <job>", choreVerifyOn(kid)) — HELD for Mom's check when that kid's chore check is on —
+//             and the entry's id goes on the job as bid in the SAME update that writes done.
+//   · un-tick of a job holding a bid → take back exactly that entry (cuUnpay when Mom / Dad undoes a paid one, else
+//             bankDirectRemove) and bid = null in the same update — so a re-tick pays once more, never twice over.
+//   · Mom, Dad, "family", 0 or no stars → never pays. A trip job never costs stars. A dry run (?dryrun=1) never touches the bank.
+// ONE rule for both doors: Before we go here (Mom / Dad) and the kid's 🧳 Our trip page (tripkid.js). tripJobPay is pure (it reads
+// nothing); tripJobBank is the only place either file reaches the bank. tripkid.js loads THIS file for them — code only: loading it
+// reads nothing and listens to nothing (renderTripJobs is never called on a kid's page).
+// A tick that reaches the job from a copy on Mom's or Dad's own day list (sync below) marks it done but pays nothing — sync can run on
+// more than one grown-up's device at once, and a pay there could pay twice. Ticking it here pays.
+// TRIPSTARS_END
 (function(){
 "use strict";
 const TPJ_KINDS=[["before","🧹","Before we go"],["door","🚪","Walk out the door"],["home","🏠","Home again"]];
@@ -93,6 +108,33 @@ function fmtDay(iso){if(!isIso(iso))return "";const d=dOf(iso);return DOW[d.getU
 function clone(v){return v==null?v:JSON.parse(JSON.stringify(v));}
 function nDays(v){const n=Math.floor(+v);return n>0?Math.min(n,TPJ_DAYS_MAX):0;}
 function nStars(v){const n=Math.floor(+v);return n>0?Math.min(n,TPJ_STARS_MAX):0;}
+
+// ── ⭐ TRIPSTARS: the one pay rule (see the header) ──
+function payStars(r){const n=+((r&&typeof r==="object")?r.stars:0);return Number.isInteger(n)&&n>0?Math.min(n,TPJ_STARS_MAX):0;}
+// PURE. r = the job record · kids = the roster kids' ids · on = true when it is being ticked done, false when un-ticked.
+// → {pay:n, kid, label} · {back:<bid>, kid, label} · null (nothing to pay or take back)
+function tripJobPay(r,kids,on){
+  if(!r||typeof r!=="object")return null;
+  const k=r.who;if(typeof k!=="string"||!Array.isArray(kids)||kids.indexOf(k)<0)return null;   // Mom, Dad, "family", nobody → never
+  const label="🧳 "+String(r.t||"").slice(0,80),bid=typeof r.bid==="string"&&r.bid?r.bid:"";
+  if(on){const n=payStars(r);return (n&&!r.bid)?{pay:n,kid:k,label}:null;}
+  return bid?{back:bid,kid:k,label}:null;
+}
+// The ONE door to the bank, given tripJobPay's answer — the seasons.js jobPay calls, word for word. Returns the fields to write on
+// the job ({bid} or {bid:null}, or {} for nothing). Never in a dry run.
+function tripJobBank(d){
+  const f={};if(!d||dry())return f;
+  if(d.pay){if(typeof bankDirect==="function"){let bid=null;try{bid=bankDirect(d.kid,d.pay,d.label,(typeof choreVerifyOn==="function"&&choreVerifyOn(d.kid)))||null;}catch(e){}if(bid)f.bid=bid;}}
+  else if(d.back){try{if(!(typeof cuUnpay==="function"&&cuUnpay(d.kid,d.back,d.label))&&typeof bankDirectRemove==="function")bankDirectRemove(d.kid,d.back);}catch(e){}f.bid=null;}
+  return f;
+}
+// What the ⭐ on a job row says: "⭐ 3" before · "⭐ 3 paid" after · "⭐ 3 saved until Mom checks it" while held for her check.
+function tripJobStarText(r){
+  const n=payStars(r);if(!n)return "";if(!r.bid)return "⭐ "+n;
+  let a=null;try{a=(typeof bank!=="undefined"&&bank&&bank[r.who]&&bank[r.who].adjustments&&bank[r.who].adjustments[r.bid])||null;}catch(e){}
+  return a&&a.held?"⭐ "+n+" saved until Mom checks it":"⭐ "+n+" paid";
+}
+function kidIds(){return kids().map(p=>p.id);}
 function setIn(o,parts,v){
   for(let i=0;i<parts.length-1;i++){if(o[parts[i]]==null||typeof o[parts[i]]!=="object"){if(v==null)return;o[parts[i]]={};}o=o[parts[i]];}
   const k=parts[parts.length-1];if(v==null)delete o[k];else o[k]=clone(v);
@@ -255,12 +297,12 @@ function cleanDay(){   // the day with the most open 🧹 jobs from today on (ti
 }
 
 function rowHtml(x){
-  const r=x.r,id=x.id,done=x.done,R=role(),a="'"+id+"'",st=nStars(r.stars),m=momCopy(r,id),dc=dadCopy(r,id);
+  const r=x.r,id=x.id,done=x.done,R=role(),a="'"+id+"'",sx=tripJobStarText(r),m=momCopy(r,id),dc=dadCopy(r,id);
   let h='<div class="tpj-row'+(done?" done":"")+'">'
     +'<button class="tpj-box'+(done?" on":"")+'" onclick="tpjTick('+a+')" aria-label="Done">'+(done?"✓":"")+'</button>'
     +'<div class="tpj-t"><div class="tpj-words">'+esc(r.t||"")+'</div><div class="tpj-meta">'
     +'<span class="tpj-chip">'+esc(whoName(r.who||""))+'</span>'
-    +(st?'<span class="tpj-chip">⭐ '+st+'</span>':'')
+    +(sx?'<span class="tpj-chip'+(r.bid?' paid':'')+'">'+esc(sx)+'</span>':'')
     +(x.due?'<span class="tpj-when">'+esc(when(x.due))+'</span>':'')
     +(dc&&!done?'<span class="tpj-chip dad">on Dad’s list</span>':'')
     +(m&&!done?'<span class="tpj-chip">✓ on your list</span>':'')
@@ -331,6 +373,7 @@ function tpjTick(id){
   if(dadCopy(r,id)){const m="dadday/"+r.dadOn+"/todos/tp"+id;
     if(on&&r.dadOn>t){up[m]=null;up[base(id)+"/dadOn"]=null;}   // not showing yet → off his list
     else{up[m+"/done"]=on;up[m+"/doneOn"]=on?t:null;}}          // showing → crossed off today, gone tomorrow, like anything he ticks
+  const f=tripJobBank(tripJobPay(r,kidIds(),on));if("bid" in f)up[base(id)+"/bid"]=f.bid;   // ⭐ TRIPSTARS: a kid's job pays like a Seasons job
   put(up);draw();
 }
 // → My list today: ONE copy onto Mom's own daily to-do list (her tap only; the snTodoMine shape).
@@ -411,6 +454,7 @@ const TPJ_CSS='<style>'
 +'.tpj-t{flex:1;min-width:0}.tpj-words{font-weight:700;font-size:14px}'
 +'.tpj-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px;align-items:center}'
 +'.tpj-chip{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#334155}.tpj-chip.dad{background:#dbeafe;color:#1d4ed8}'
++'.tpj-chip.paid{background:#fef9c3;color:#854d0e}'
 +'.tpj-when{font-size:11.5px;color:#64748b;font-weight:700}'
 +'.tpj-tool{border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}'
 +'.tpj-edit{background:#f8fafc;border-radius:10px;padding:10px;margin:4px 0 8px}'
@@ -432,7 +476,8 @@ const TPJ_CSS='<style>'
 
 Object.assign(window,{renderTripJobs,tripJobsLeave,tpjTab,tpjTick,tpjMine,tpjNew,tpjEdit,tpjSet,tpjDays,tpjStars,tpjCancel,tpjSave,tpjDel,
   tpjStarter,tpjStRow,tpjStWho,tpjStKid,tpjStNo,tpjStUse,tpjClean});
-window._tpjTest={jobs:()=>J,setJobs:j=>{J=j||{};jLoaded=true;},put,sync,due,label,when,topLine,cleanDay,isDone,dadWhy,OK:TPJ_OK,START:TPJ_START,
+window.tripJobPay=tripJobPay;window.tripJobBank=tripJobBank;window.tripJobStarText=tripJobStarText;   // ⭐ TRIPSTARS — tripkid.js uses these too
+window._tpjTest={tripJobPay,tripJobBank,tripJobStarText,jobs:()=>J,setJobs:j=>{J=j||{};jLoaded=true;},put,sync,due,label,when,topLine,cleanDay,isDone,dadWhy,OK:TPJ_OK,START:TPJ_START,
   fresh:(d,m)=>{if(d!==undefined)jDdFresh=!!d;if(m!==undefined)jMdFresh=!!m;return {dad:jDdFresh,mom:jMdFresh};},
   state:()=>({tid:jTid,tab:jTab,edit:jEdit,starter:jStarter,listening:!!jRef,loaded:jLoaded,note:jNote}),
   reset:()=>{leave();J={};jTid=null;jLoaded=false;jEl=null;jCtx=null;jTab="before";jEdit=null;jStarter=null;jNo={};jNote="";jDdFresh=false;jMdFresh=false;},
