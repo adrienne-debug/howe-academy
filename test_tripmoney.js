@@ -11,6 +11,11 @@
  *   · 📸 receipt read (TPM_RCPT): the parse, the call (family key, shrunk photo / PDF), writes nothing itself, fills the amount
  *     (what she typed wins), lights the guessed kind; the kind tap saves ONE record with its day + store; photo never kept
  *
+ *   · 🧒 kids' spending money (TPM_KIDS, slice 9): off by default and inert; Mom's on / off; amounts and wants; Bought = ONE
+ *     update (want got + spend entry + the kid's paid copy), Undo removes them; balances; 💤 sleep on it at its edge; counted once
+ *     in the family totals; the kid's own page reads only kidsOn + its own env + wants, writes only its own un-bought wants,
+ *     can never mark bought; stars / the Star Bank never touched
+ *
  *   run:  node test_tripmoney.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -353,6 +358,199 @@ console.log("\n# 📸 receipt read: in the ＋ $ sheet");
   ok("the receipt read never reaches a kid (role kid draws nothing)", (() => { const k = mkEl(); W.renderTripMoney(k, C0("kid", "r1")); return k.innerHTML === "" && !/Receipt/.test(k.innerHTML); })());
   T.stop();
 }
+
+// ── 🧒 Kids' spending money (TPM_KIDS, TRIP slice 9 — her ask 2026-11-30; an option, off until Mom turns it on) ─────────────
+console.log("\n# 🧒 kids' money: off by default and inert");
+const bankCalls = [];
+ctx.bankDirect = (...a) => { bankCalls.push(a); };
+const CK = (me, tid) => ({ tid: tid || "k2", trip: { name: "Spring trip" }, days: DAYS, people: PEOPLE, role: "kid", me, redraw() {} });
+const lastW = () => writes[writes.length - 1].val;
+let kel;
+{
+  T.stop(); listens.length = 0; offs.length = 0; writes.length = 0;
+  kel = mkEl(); W.renderTripMoney(kel, C0("mom", "k1"));
+  const cats = {}; T.STARTERS.forEach((s, i) => { cats[s[0]] = { name: s[2], emoji: s[1], plan: 0, order: i }; });
+  fire("trips/money/k1", { cats }); fire("trips/spend/k1", null);
+  ok("Mom, off: one line and 'Turn on for this trip' at the bottom", /Kids' spending money/.test(kel.innerHTML) && /Turn on for this trip/.test(kel.innerHTML) && kel.innerHTML.lastIndexOf("Kids' spending money") > kel.innerHTML.indexOf("Spent of planned"));
+  ok("off reads nothing extra (only trips/money/k1 + trips/spend/k1) and writes nothing", live().map(l => l.path).sort().join() === "trips/money/k1,trips/spend/k1" && writes.length === 0, live().map(l => l.path));
+  ok("off: no wants, no amounts, no Bought on the page", !/Things .* wants|Bought|Money to spend/.test(kel.innerHTML));
+  W.renderTripMoney(kel, C0("dad", "k1"));
+  ok("Dad, off: no kids' section at all", !/Kids' spending money/.test(kel.innerHTML));
+  ok("Dad can't turn it on", W.tpmKidsOn(true) === false && writes.length === 0);
+  ok("while off, the kids' taps write nothing", W.tpmKAmt("ava", "50") === false && W.tpmKElse("ava") === false && writes.length === 0);
+  W.renderTripMoney(kel, C0("mom", "k1"));
+  ok("Mom: Turn on = ONE write, kidsOn:true only", W.tpmKidsOn(true) === true && writes.length === 1 && JSON.stringify(writes[0].val) === JSON.stringify({ "trips/money/k1/kidsOn": true }), writes);
+  ok("on: the kids' listeners start (trips/env/k1 + trips/wants/k1)", live().map(l => l.path).sort().join() === "trips/env/k1,trips/money/k1,trips/spend/k1,trips/wants/k1", live().map(l => l.path));
+  ok("loading until they arrive", /Loading…/.test(kel.innerHTML));
+  fire("trips/env/k1", null); fire("trips/wants/k1", null);
+  ok("a card per kid, no amount suggested", /<b>Ava<\/b> <small>— no amount yet/.test(kel.innerHTML) && /<b>Ben<\/b>/.test(kel.innerHTML) && /<b>Cora<\/b>/.test(kel.innerHTML) && !/<b>Mom<\/b>/.test(kel.innerHTML) && !/value="\d/.test(kel.innerHTML.slice(kel.innerHTML.indexOf("tpm-kids"))));
+  ok("kids' buys count in Souvenirs unless Mom picks", T.kidsCat() === "souvenirs" && /tpm-chip sm on" onclick="tpmKidsCat\(&quot;souvenirs&quot;\)/.test(kel.innerHTML));
+  writes.length = 0;
+  W.tpmKidsOn(false);
+  ok("Turn off = ONE write kidsOn:false — nothing deleted", writes.length === 1 && JSON.stringify(writes[0].val) === JSON.stringify({ "trips/money/k1/kidsOn": false }));
+  ok("off again: kids' listeners dropped, everything hidden", live().map(l => l.path).sort().join() === "trips/money/k1,trips/spend/k1" && /Turn on for this trip/.test(kel.innerHTML) && !/Ava/.test(kel.innerHTML));
+  W.tpmKidsOn(true); fire("trips/env/k1", null); fire("trips/wants/k1", null);
+}
+
+console.log("\n# 🧒 amounts and Things I want (Mom / Dad)");
+{
+  writes.length = 0;
+  W.tpmKAmt("ava", "$50");
+  ok("an amount = ONE path trips/env/k1/ava/amt", writes.length === 1 && JSON.stringify(writes[0].val) === JSON.stringify({ "trips/env/k1/ava/amt": 50 }));
+  W.tpmKCard("ava", true);
+  ok("the gift-card tick = ONE path …/card", JSON.stringify(lastW()) === JSON.stringify({ "trips/env/k1/ava/card": true }));
+  ok("only kids on this trip get an amount", W.tpmKAmt("mom", "5") === false && W.tpmKAmt("zed", "5") === false && writes.length === 2);
+  W.tpmKAmt("ben", "40");
+  fields["tpm-kw-t-ava"] = "Ears"; fields["tpm-kw-p-ava"] = "18";
+  const w1 = W.tpmKWAdd("ava");
+  ok("add a want = ONE record {t, price, by}", JSON.stringify(lastW()) === JSON.stringify({ ["trips/wants/k1/ava/" + w1]: { t: "Ears", by: "mom", price: 18 } }), lastW());
+  fields["tpm-kw-t-ava"] = "Big set"; fields["tpm-kw-p-ava"] = "";
+  const w2 = W.tpmKWAdd("ava"); delete fields["tpm-kw-t-ava"]; delete fields["tpm-kw-p-ava"];
+  ok("a want with no price guess has no price", JSON.stringify(lastW()["trips/wants/k1/ava/" + w2]) === JSON.stringify({ t: "Big set", by: "mom" }));
+  W.tpmKW("ava", w2, "price", "30");
+  ok("change a price = ONE path …/price", JSON.stringify(lastW()) === JSON.stringify({ ["trips/wants/k1/ava/" + w2 + "/price"]: 30 }));
+  W.renderTripMoney(kel, C0("dad", "k1"));
+  fields["tpm-kw-t-ben"] = "Pin";
+  const w3 = W.tpmKWAdd("ben"); delete fields["tpm-kw-t-ben"];
+  ok("Dad can add one too (by dad)", lastW()["trips/wants/k1/ben/" + w3].by === "dad");
+  const n = writes.length; W.tpmKWDel("ben", w3);
+  ok("delete a want = ONE null", writes.length === n + 1 && lastW()["trips/wants/k1/ben/" + w3] === null);
+  ok("each kid's line: $50 · spent $0 · $50 left", /<b>Ava<\/b> — \$50 · spent \$0 · \$50 left/.test(kel.innerHTML));
+  ok("💤 sleep on it on the $30 want ($30 > half of $50), not on the $18 one", (kel.innerHTML.match(/💤 sleep on it/g) || []).length === 1 && kel.innerHTML.indexOf("💤") > kel.innerHTML.indexOf('value="Big set"'));
+  ok("Dad sees no 'fine' (that's Mom's)", !/tpmKFine/.test(kel.innerHTML) && W.tpmKFine("ava", w2) === false);
+  W.renderTripMoney(kel, C0("mom", "k1"));
+  W.tpmKFine("ava", w2);
+  ok("Mom's 'fine' = ONE path wait:false, and the tag goes", JSON.stringify(lastW()) === JSON.stringify({ ["trips/wants/k1/ava/" + w2 + "/wait"]: false }) && !/💤/.test(kel.innerHTML));
+  W.tpmKFine("ava", w2);
+  ok("tap '✓ fine' again → the tag comes back (wait removed)", lastW()["trips/wants/k1/ava/" + w2 + "/wait"] === null && /💤 sleep on it/.test(kel.innerHTML));
+  T.state()._w = { w1, w2 };
+}
+
+console.log("\n# 🧒 Bought: one update, Undo removes both");
+{
+  const { w1, w2 } = T.state()._w;
+  writes.length = 0;
+  W.tpmKBuy("ava", w1);
+  ok("tap Bought → asks the real price, pre-filled with the guess; nothing written yet", T.state().sheet === "kbuy" && /What did it really cost/.test(kel.innerHTML) && /id="tpm-kb-amt"[^>]*value="18"/.test(kel.innerHTML) && writes.length === 0);
+  const id = W.tpmKBuySave();
+  const up = writes.length === 1 ? writes[0].val : {};
+  ok("✓ Bought = exactly ONE update", writes.length === 1 && id === w1);
+  ok("… holding the want's got, ONE spend entry and the kid's paid copy — nothing else", Object.keys(up).sort().join() === ["trips/env/k1/ava/paid/" + w1, "trips/spend/k1/" + w1, "trips/wants/k1/ava/" + w1 + "/got"].sort().join(), Object.keys(up));
+  ok("the spend entry is {amt, cat: Souvenirs, day, by, kid, note: the want's words}", JSON.stringify(up["trips/spend/k1/" + w1]) === JSON.stringify({ amt: 18, cat: "souvenirs", day: TODAY, by: "mom", kid: "ava", note: "Ears" }), up["trips/spend/k1/" + w1]);
+  ok("got = today, paid copy = 18", up["trips/wants/k1/ava/" + w1 + "/got"] === TODAY && up["trips/env/k1/ava/paid/" + w1] === 18);
+  ok("Ava's line: $50 · spent $18 · $32 left", /<b>Ava<\/b> — \$50 · spent \$18 · \$32 left/.test(kel.innerHTML), (kel.innerHTML.match(/<b>Ava<\/b>[^<]*/) || [])[0]);
+  ok("a bought want can't be bought twice", W.tpmKBuy("ava", w1) === false && writes.length === 1);
+  ok("the $30 want still has 💤 ($30 > half of the $32 left), the bought one has none", (kel.innerHTML.match(/💤 sleep on it/g) || []).length === 1 && !/value="Ears"/.test(kel.innerHTML) && /✓ Ears/.test(kel.innerHTML));
+  const n = writes.length;
+  W.tpmKUndo(w1);
+  ok("↩ Undo = ONE update removing the spend entry, the paid copy and got", writes.length === n + 1 && JSON.stringify(lastW()) === JSON.stringify({ ["trips/spend/k1/" + w1]: null, ["trips/env/k1/ava/paid/" + w1]: null, ["trips/wants/k1/ava/" + w1 + "/got"]: null }), lastW());
+  ok("… the want is back on the list and Ava has $50 left", !T.state().wants.ava[w1].got && T.state().wants.ava[w1].t === "Ears" && /\$50 left/.test(kel.innerHTML));
+  W.tpmKBuy("ava", w1); fields["tpm-kb-amt"] = "19.5"; W.tpmKBuySave(); delete fields["tpm-kb-amt"];
+  ok("the real price wins over the guess", T.state().spend[w1].amt === 19.5 && T.state().env.ava.paid[w1] === 19.5);
+  W.tpmKElse("ben");
+  ok("＋ Bought something else opens the same sheet with a 'What was it?' box", T.state().sheet === "kbuy" && /What was it\?/.test(kel.innerHTML));
+  fields["tpm-kb-t"] = "Pin"; fields["tpm-kb-amt"] = "15";
+  const n2 = writes.length, sid = W.tpmKBuySave(); delete fields["tpm-kb-t"]; delete fields["tpm-kb-amt"];
+  ok("… = ONE update: the spend entry + Ben's paid copy, no want", writes.length === n2 + 1 && Object.keys(lastW()).sort().join() === ["trips/env/k1/ben/paid/" + sid, "trips/spend/k1/" + sid].join() && lastW()["trips/spend/k1/" + sid].kid === "ben" && lastW()["trips/spend/k1/" + sid].note === "Pin");
+  ok("Ben's line: $40 · spent $15 · $25 left", /<b>Ben<\/b> — \$40 · spent \$15 · \$25 left/.test(kel.innerHTML));
+  ok("an amount of 0 is not saved", (() => { W.tpmKElse("ben"); fields["tpm-kb-amt"] = "0"; const r = W.tpmKBuySave(); delete fields["tpm-kb-amt"]; W.tpmClose(); return r === false; })() && writes.length === n2 + 1);
+  W.tpmKidsCat("other");
+  ok("Mom picks the kids' kind → kidsCat written, the next buy goes there", JSON.stringify(lastW()) === JSON.stringify({ "trips/money/k1/kidsCat": "other" }) && T.kidsCat() === "other");
+  W.tpmKElse("cora"); fields["tpm-kb-t"] = "Balloon"; fields["tpm-kb-amt"] = "12";
+  const cid = W.tpmKBuySave(); delete fields["tpm-kb-t"]; delete fields["tpm-kb-amt"];
+  ok("… Cora's buy: cat other", T.state().spend[cid].cat === "other");
+  W.tpmKAmt("cora", "10");
+  ok("going over is shown calmly: '$2 past', no red", /<b>Cora<\/b> — \$10 · spent \$12 · <span class="tpm-past">\$2 past<\/span>/.test(kel.innerHTML));
+  W.tpmKidsCat("souvenirs");
+  // family totals: kids' buys count once
+  const s = T.sums(T.cats(), T.entries(), DAYS, TODAY);
+  ok("kids' spending counts in the family totals exactly once ($19.50 + $15 + $12 = $46.50)", s.spent === 46.5 && s.byCat.souvenirs === 34.5 && s.byCat.other === 12, plain(s));
+  ok("… and shows once in the spending list ('for Ava')", (kel.innerHTML.match(/tpmEdit\(/g) || []).length === 3 && /for Ava/.test(kel.innerHTML));
+  ok("the paid copies match the spend entries", T.paidSum(T.state().env.ava) === T.kidSpent(T.entries(), "ava") && T.paidSum(T.state().env.ben) === T.kidSpent(T.entries(), "ben"));
+  // the regular edit sheet keeps the kid's copy in step
+  W.tpmEdit(sid); W.tpmF("amt", "16"); W.tpmEditSave();
+  ok("changing a kid's buy in the edit sheet updates its paid copy in the same update", JSON.stringify(lastW()["trips/env/k1/ben/paid/" + sid]) === "16" && lastW()["trips/spend/k1/" + sid].amt === 16 && Object.keys(lastW()).length === 2);
+  W.tpmEdit(w1); W.tpmEditDel();
+  ok("deleting a kid's buy there un-buys it fully (entry, copy, got)", JSON.stringify(lastW()) === JSON.stringify({ ["trips/spend/k1/" + w1]: null, ["trips/env/k1/ava/paid/" + w1]: null, ["trips/wants/k1/ava/" + w1 + "/got"]: null }) && !T.state().wants.ava[w1].got);
+  ok("a bought want can't be deleted from the list (↩ Undo first)", (() => { W.tpmKBuy("ava", w1); W.tpmKBuySave(); return W.tpmKWDel("ava", w1) === false; })());
+}
+
+console.log("\n# 🧒 sleep on it: the edge");
+{
+  ok("exactly half of what's left → no tag", T.sleepy({ t: "x", price: 16 }, 32) === false);
+  ok("a cent over half → 💤", T.sleepy({ t: "x", price: 16.01 }, 32) === true);
+  ok("Mom said fine → no tag; bought → no tag; no price → no tag", T.sleepy({ price: 30, wait: false }, 32) === false && T.sleepy({ price: 30, got: "2027-03-10" }, 32) === false && T.sleepy({ t: "x" }, 32) === false);
+  ok("nothing left → any priced want gets the tag", T.sleepy({ price: 1 }, 0) === true && T.sleepy({ price: 1 }, -5) === true);
+  ok("kids' balances worked out fresh: spent only from entries with kid set", T.kidSpent([{ amt: 5, kid: "ava" }, { amt: 7 }, { amt: 2.25, kid: "ava" }, { amt: 9, kid: "ben" }], "ava") === 7.25);
+}
+
+console.log("\n# 🧒 the kid's own page");
+let kv;
+{
+  T.stop(); listens.length = 0; offs.length = 0; writes.length = 0;
+  kv = mkEl();
+  W.renderTripMoney(kv, CK("ava"));
+  ok("a kid reads ONLY trips/money/k2/kidsOn at first", live().map(l => l.path).join() === "trips/money/k2/kidsOn", live().map(l => l.path));
+  ok("nothing drawn while it loads", kv.innerHTML === "");
+  fire("trips/money/k2/kidsOn", null);
+  ok("option off → draws nothing, reads nothing more", kv.innerHTML === "" && live().length === 1);
+  fire("trips/money/k2/kidsOn", true);
+  ok("on → reads only its own env and wants (never trips/spend, the plan, or another kid)", live().map(l => l.path).sort().join() === "trips/env/k2/ava,trips/money/k2/kidsOn,trips/wants/k2/ava", live().map(l => l.path));
+  fire("trips/env/k2/ava", { paid: {} }); fire("trips/wants/k2/ava", null);
+  ok("on but no amount for this kid → draws nothing", kv.innerHTML === "");
+  fire("trips/env/k2/ava", { amt: 50, card: true, paid: { w1: 18 } });
+  fire("trips/wants/k2/ava", { w1: { t: "Ears", price: 18, got: "2027-03-10", by: "ava" }, w2: { t: "Big set", price: 30, by: "ava" }, w3: { t: "Pin", price: 10, by: "mom" } });
+  const h = kv.innerHTML;
+  ok("big 'You have $32 left' (from its own paid copy)", /You have \$32 left/.test(h) && /on your gift card/.test(h), h.slice(0, 300));
+  ok("Things I want: the un-bought ones, 💤 on the $30 one only", /Things I want/.test(h) && /Big set/.test(h) && /Pin/.test(h) && (h.match(/💤 sleep on it/g) || []).length === 1);
+  ok("Things I got: Ears $18", /Things I got/.test(h) && /✓ Ears<\/span><b>\$18/.test(h));
+  ok("no family plan, no family spending, no ＋ $, no Bought, no other kid", !/＋ \$|Spent of planned|Left to spend today|Before we go|Food by place|Spending|Souvenirs|Bought|Ben|Cora|Kids' spending money|tpmK[A-Z]/.test(h));
+  W.tpmMyOpen("w2");
+  ok("tap a want → 'If you get this you'd have $2 left'", /If you get this you'd have \$2 left/.test(kv.innerHTML));
+  W.tpmMyOpen("w2"); W.tpmMyOpen("w3");
+  ok("… and the $10 one → $22 left", /you'd have \$22 left/.test(kv.innerHTML));
+  writes.length = 0;
+  fields["tpm-my-t"] = "Hat"; fields["tpm-my-p"] = "12";
+  const nid = W.tpmMyAdd(); delete fields["tpm-my-t"]; delete fields["tpm-my-p"];
+  ok("the kid adds a want = ONE record under its own wants {t, price, by: me}", writes.length === 1 && JSON.stringify(writes[0].val) === JSON.stringify({ ["trips/wants/k2/ava/" + nid]: { t: "Hat", by: "ava", price: 12 } }) && /Hat/.test(kv.innerHTML), writes);
+  W.tpmMyEdit("w2"); fields["tpm-my-et"] = "Small set"; fields["tpm-my-ep"] = "14";
+  W.tpmMySave("w2"); delete fields["tpm-my-et"]; delete fields["tpm-my-ep"];
+  ok("the kid changes its own want = ONE update of t + price", writes.length === 2 && JSON.stringify(writes[1].val) === JSON.stringify({ "trips/wants/k2/ava/w2/t": "Small set", "trips/wants/k2/ava/w2/price": 14 }));
+  ok("… and the 💤 goes ($14 is not over half of $32)", !/💤/.test(kv.innerHTML));
+  W.tpmMyDel("w3");
+  ok("the kid takes a want off = ONE null", writes.length === 3 && JSON.stringify(writes[2].val) === JSON.stringify({ "trips/wants/k2/ava/w3": null }));
+  const n = writes.length;
+  const refused = [
+    { "trips/wants/k2/ava/w2/got": "2027-03-10" },                          // mark bought
+    { "trips/wants/k2/ava/w2/wait": false },                                // dismiss the tag
+    { "trips/wants/k2/ava/w1/t": "Ears!" },                                 // change a bought one
+    { "trips/wants/k2/ava/w1": null },                                      // remove a bought one
+    { "trips/wants/k2/ava/zz": { t: "x", by: "ava", got: "2027-03-10" } },   // a new one already bought
+    { "trips/wants/k2/ava/zz": { t: "x", by: "mom" } },                      // pretend to be Mom
+    { "trips/wants/k2/ben/zz": { t: "x", by: "ava" } },                      // another kid's list
+    { "trips/spend/k2/zz": { amt: 1, cat: "souvenirs", day: TODAY, by: "ava", kid: "ava" } },
+    { "trips/env/k2/ava/amt": 500 }, { "trips/env/k2/ava/paid/w2": 0 },
+    { "trips/money/k2/kidsOn": false }, { "trips/wants/k1/ava/zz": { t: "x", by: "ava" } },
+    { "trips/wants/k2/ava/zz": { t: "ok", by: "ava" }, "trips/wants/k2/ava/w2/got": TODAY }];   // one bad path spoils the lot
+  ok("the kid's put refuses everything outside its own un-bought wants (got, wait, others, spend, env, money)", refused.every(u => T.put(u) === false) && writes.length === n, refused.filter(u => T.put(u) !== false));
+  ok("the kid can never mark bought (the grown-up taps refuse)", W.tpmKBuy("ava", "w2") === false && W.tpmKElse("ava") === false && W.tpmKBuySave() === false && W.tpmKUndo("w1") === false && W.tpmKidsOn(false) === false && W.tpmKAmt("ava", "999") === false && writes.length === n);
+  fire("trips/money/k2/kidsOn", false);
+  ok("Mom turns it off → the kid's page empties and its env / wants listeners drop", kv.innerHTML === "" && live().map(l => l.path).join() === "trips/money/k2/kidsOn");
+  ok("… and the kid can write nothing while it's off", T.put({ "trips/wants/k2/ava/zz": { t: "x", by: "ava" } }) === false && writes.length === n);
+  // another kid on the same device sees only their own
+  W.renderTripMoney(kv, CK("ben"));
+  fire("trips/money/k2/kidsOn", true);
+  ok("Ben's page reads only Ben's env and wants", live().map(l => l.path).sort().join() === "trips/env/k2/ben,trips/money/k2/kidsOn,trips/wants/k2/ben" && !live().some(l => /ava/.test(l.path)));
+  ok("not a kid: role kid with me = mom / dad / a grown-up → nothing drawn, nothing read", (() => { const e = mkEl(); listens.length = 0; W.renderTripMoney(e, CK("mom")); W.renderTripMoney(e, CK("dad")); W.renderTripMoney(e, Object.assign(CK("x"), { people: [{ id: "x", name: "X", kind: "dad" }] })); return e.innerHTML === "" && listens.length === 0; })());
+  T.stop();
+}
+
+console.log("\n# 🧒 stars are not touched");
+{
+  ok("the Star Bank's banking function is never called", bankCalls.length === 0);
+  ok("the file never names it, nor stars → trip dollars", !/bankDirect|starBank|\bstars?:/.test(SRC.replace(/\/\/.*$/gm, "")));
+}
+
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
