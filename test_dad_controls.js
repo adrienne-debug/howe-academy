@@ -32,6 +32,7 @@ const BASE_HJS = (() => { let s = C6.hjs(fs.readFileSync(path.join(__dirname, "h
   R('lgRBy(lgRFallOn(kid)?{on:false}:{from:lgRToday()})', 'lgRFallOn(kid)?{on:false}:{from:lgRToday()}', "the fall switch's by");
   R('lgRBy(lgRPaused()?{from:lgRToday()}:{on:true})', 'lgRPaused()?{from:lgRToday()}:{on:true}', "the pause's by");
   R('lgRBy({from:lgRToday()})', '{from:lgRToday()}', "the take switch's by (C3 made On an object)");
+  R('lgRBy({from:t})', '{from:t}', "STARSOFF's turn-on tap's by (2026-11-30: a family that never chose turns the rules on from ⚙)");
   R(`function lgRLine(t,where,js){ const m=lgRulesMom(); return '<div'+(m?' onclick="'+js+'" style="cursor:pointer;padding:4px 0"':' style="padding:4px 0"')+'><b>'+esc(t)+(m?' ›':'')+'</b>`,
     `function lgRLine(t,where,js){ return '<div onclick="'+js+'" style="cursor:pointer;padding:4px 0"><b>'+esc(t)+' ›</b>`, "the › lines");
   R('function lgRulesGoSpot(){ if(!lgRulesMom())', 'function lgRulesGoSpot(){ if(!lgRulesOk())', "› Penalty");
