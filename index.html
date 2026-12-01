@@ -3679,7 +3679,7 @@ let digestKidOpen={};   // 📋 Report per-kid card expand state
 let histLogView="time"; // "time" | "subject" — how the History Log groups completed work
 let histTrendKid=null; // Trends: focused kid (null = all)
 let attEditUnlocked=false;
-const APP_PIN_BUILTIN="0329"; let APP_PIN=HA_LS.getItem("ha_app_pin")||APP_PIN_BUILTIN;   // NFCODE: the built-in Mom PIN, kept by name
+const APP_PIN_BUILTIN="1234"; let APP_PIN=HA_LS.getItem("ha_app_pin")||APP_PIN_BUILTIN;   // NFCODE: the built-in Mom PIN, kept by name
 // 🔑 A SECOND, narrower code. APP_PIN is all-or-nothing — it opens ~150 momHere() gates
 // including schedule regeneration, curriculum and rules, which is far too much to hand
 // over just so Dad can hand out stars. DAD_PIN unlocks EXACTLY ONE thing: the give/dock
