@@ -8505,7 +8505,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8520,6 +8520,7 @@ function haLazyReady(name){
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
+  if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
   return false;
 }
 function haLazyLoad(name){
@@ -47973,7 +47974,8 @@ function kcPlayToggleHTML(k,from){
   const col=KID_COLOR[k]||"#2B7A78", m=(kcPlay&&kcPlay.who===k&&kcPlay.from===from)?kcPlay.mode:"";
   const big=(from==="corner")&&kcLittle(k);
   const b=(v,lbl)=>'<button onclick="kcPlayOpen(\''+v+'\',\''+k+'\',\''+from+'\')" style="flex:1;padding:8px 6px;border-radius:20px;border:2px dashed '+col+';background:'+(m===v?col:'#fff')+';color:'+(m===v?'#fff':col)+';font-size:'+(big?'15px':'13px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+lbl+'</button>';
-  return '<div style="display:flex;gap:8px;flex:1 1 180px;min-width:0'+(from==="dad"?';padding:12px 12px 0;max-width:420px;margin:0 auto':'')+'">'+b('drills','\u{1F4DA} Study')+b('games','\u{1F3AE} Games')+'</div>';
+  const dr=(from==="corner"&&typeof kcDrawBtnHTML==="function")?kcDrawBtnHTML(k,big):"";   // 🎨 KCDRAW: the third button, Kids' Corner only
+  return '<div style="display:flex;gap:8px;flex:1 1 '+(dr?'260px':'180px')+';min-width:0'+(from==="dad"?';padding:12px 12px 0;max-width:420px;margin:0 auto':'')+'">'+b('drills','\u{1F4DA} Study')+b('games','\u{1F3AE} Games')+dr+'</div>';
 }
 // The page under the buttons, for the kid — the Mastery tab's own 📚 Study and 🎮 Games, nothing else of it.
 function kcPlayBodyHTML(k,mode){
@@ -48124,6 +48126,68 @@ function mastLinkRoute(kid,view,sid){
   return false;
 }
 // KC_PLAY_END
+// KCDRAW_START — 🎨 Draw in Kids' Corner (her ask 2026-11-30: "add that app's blank-page drawing feature as a button for each kid in
+// Kids' Corner, let kids save their pages in the app to see later, print them, and show Mom"; her picks 2026-11-30: saved pages in the
+// family cloud, two Mom switches, every family). This block is only the door: the 🎨 Draw button beside 📚 Study · 🎮 Games (Kids'
+// Corner only — Dad's page keeps its two), the gate, Mom's two switches and the loader. The page itself is draw.js (KCDRAWPAGE, lazy).
+//   · SWITCHES, per kid: mastery/<kid>_settings/games/draw (false = Draw off: no button) and …/games/drawAfterSchool (false = any time).
+//     Nothing saved = ON and only after school. Read from masteryData (the mastery listener every device already has, beside
+//     ⚖️ games/judge); ONE targeted set per tap, Mom only (_gdCanEdit — the 🎮 Games grid's own lock), db && !_dryRun() only. Their one
+//     home: Mom's Day ▸ School ▸ Mastery ▸ Settings ▸ 🎮 Games, the row under ⚖️ (one guarded line in GAMEGRID).
+//   · "School is done" = the signal the end-of-day 🎉 reads (rtSchoolworkDone: everything on the kid's own timeline done or sent to
+//     Mom), or no school today (the app's one break-day rule: a break, a cleaning day, no week planned). No scheduler logic of its own. Mom (momHere)
+//     is never held back by the after-school switch.
+//   · Gated → the button still shows (faded) and a tap says kindly "Drawing opens when today's school is done".
+function kcDrawCfg(k){
+  let g=null; try{ const s=(typeof masteryData!=="undefined"&&masteryData)?masteryData[k+"_settings"]:null; g=(s&&s.games&&typeof s.games==="object")?s.games:null; }catch(e){ g=null; }
+  return {on:!(g&&g.draw===false),after:!(g&&g.drawAfterSchool===false)};
+}
+function kcDrawSchoolDone(k){
+  try{ if(typeof schoolOffToday==="function"&&schoolOffToday()) return true; return typeof rtSchoolworkDone==="function"&&typeof _todayDay==="string"&&!!rtSchoolworkDone(k,_todayDay); }catch(e){ return false; }
+}
+function kcDrawGate(k){ const c=kcDrawCfg(k); if(!c.on) return "off"; if(c.after&&!(typeof momHere==="function"&&momHere())&&!kcDrawSchoolDone(k)) return "school"; return ""; }
+function kcDrawBtnHTML(k,big){
+  const g=kcDrawGate(k); if(g==="off") return "";
+  const col=(typeof KID_COLOR!=="undefined"&&KID_COLOR[k])||"#2B7A78";
+  return '<button onclick="kcDrawTap(\''+String(k).replace(/[^A-Za-z0-9_-]/g,"")+'\')"'+(g?' title="Drawing opens when today’s school is done"':'')+' style="flex:1;padding:8px 6px;border-radius:20px;border:2px dashed '+col+';background:#fff;color:'+col+';font-size:'+(big?'15px':'13px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap'+(g?';opacity:.55':'')+'">\u{1F3A8} Draw</button>';
+}
+function kcDrawSay(msg){
+  try{
+    let t=document.getElementById("kcdraw-say"); if(!t){ t=document.createElement("div"); t.id="kcdraw-say"; t.setAttribute("role","status"); t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9500;background:#292524;color:#fff;padding:12px 20px;border-radius:16px;font:800 16px 'DM Sans',sans-serif;max-width:90%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)"; document.body.appendChild(t); }
+    t.textContent=msg; t.style.display="block"; clearTimeout(kcDrawSay._t); kcDrawSay._t=setTimeout(function(){ t.style.display="none"; },3500);
+  }catch(e){}
+}
+function kcDrawTap(k){
+  if(!k||(typeof ROSTER!=="undefined"&&ROSTER.indexOf(k)<0)) return;
+  const g=kcDrawGate(k); if(g==="off") return;
+  if(g==="school"){ kcDrawSay("\u{1F3A8} Drawing opens when today’s school is done"); return; }
+  haLazyLoad("draw").then(function(){ if(typeof kcdOpen==="function") kcdOpen(k); }).catch(function(){ kcDrawSay("Drawing didn’t load — check the internet and try again"); });
+}
+function kcDrawSet(k,key,val){
+  if(!k||(key!=="draw"&&key!=="drawAfterSchool")||typeof _gdCanEdit!=="function"||!_gdCanEdit()) return false;
+  const md=masteryData, s=md[k+"_settings"]||(md[k+"_settings"]={}), g=(s.games&&typeof s.games==="object")?s.games:(s.games={});
+  g[key]=!!val;
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())){ try{ db.ref("mastery/"+k+"_settings/games/"+key).set(!!val); }catch(e){} }   // this value only
+  try{ if(typeof renderAll==="function") renderAll(); }catch(e){}
+  return true;
+}
+// Mom's row on the 🎮 Games grid (Mom's Day ▸ School ▸ Mastery ▸ Settings), under ⚖️ — the switches' one home.
+function kcDrawRowHtml(kid){
+  const E=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const J=s=>String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+  const nm=(typeof cap==="function")?cap(kid):kid, edit=(typeof _gdCanEdit==="function")&&_gdCanEdit(), c=kcDrawCfg(kid);
+  const pill=(on,js,label)=>'<button class="kcdraw-pill'+(on?' on':'')+'" onclick="'+js+'"'+(edit?'':' disabled')+' aria-pressed="'+on+'" style="padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:800;border:2px solid '+(on?'#16a34a':'#e2ddd6')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#57534e')+';cursor:'+(edit?'pointer':'default')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+label+'</button>';
+  const set=(key,v)=>'kcDrawSet(\''+J(kid)+'\',\''+key+'\','+v+')';
+  let h='<div class="kcdraw-row" style="margin:0 0 12px;padding:10px 12px;border:1.5px solid #e2ddd6;border-radius:14px;background:#fafaf9;font-family:\'DM Sans\',sans-serif">';
+  h+='<div style="font-size:13px;font-weight:800;color:#292524;margin-bottom:8px">\u{1F3A8} Draw in Kids’ Corner for '+E(nm)+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+  h+=pill(c.on,set("draw",true),"On")+pill(!c.on,set("draw",false),"Off");
+  if(c.on){ h+='<span style="font-size:12px;font-weight:700;color:var(--muted);margin-left:8px">When</span>'+pill(c.after,set("drawAfterSchool",true),"After school is done")+pill(!c.after,set("drawAfterSchool",false),"Any time"); }
+  h+='</div><div style="font-size:11.5px;color:var(--muted);margin-top:6px">'+(!c.on?'No \u{1F3A8} Draw button for '+E(nm)+'. Saved pictures stay.':c.after?'The \u{1F3A8} Draw button opens once today’s school cards are all done (or sent to Mom), and on days with no school.':'The \u{1F3A8} Draw button opens any time.')+
+    ' Saves right away.'+(edit?'':' (Mom only to change.)')+'</div>';
+  return h+'</div>';
+}
+// KCDRAW_END
+// ⇢ draw.js: KCDRAWPAGE
 // ⭐ What today is worth — her ask: "you completed this chore area, how many points they have,
 // and how many they will get if they finish". Lists pay fixed stars (steps + list bonus + day
 // bonus), so those are counted. School pays SPINS, not a number — so school shows progress
@@ -86298,6 +86362,7 @@ function gameDecksHtml(kid){
   let h='<div class="gd-grid" style="font-family:\'DM Sans\',sans-serif">';
   h+='<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Which games play which of '+E(nm)+'\u2019s decks. Preloaded from each game\u2019s own rule \u2014 tap a cell to turn a game off (or back on) for that deck. \u2013 = that game can\u2019t play the deck. Saves right away.'+(edit?'':' (Mom only to change.)')+'</div>';
   if(typeof gameJudgeRowHtml==="function") h+=gameJudgeRowHtml(kid);   // ⚖️ GAMEJUDGE: this kid's one "how is I said it checked" setting
+  if(typeof kcDrawRowHtml==="function") h+=kcDrawRowHtml(kid);   // 🎨 KCDRAW: this kid's two Draw switches
   if(!decks.length) return h+'<div class="mast-none">No decks yet.</div></div>';
   h+='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:420px;font-size:13px"><thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #e2ddd6">Deck</th>';
   games.forEach(g=>{ h+='<th style="padding:6px 6px;border-bottom:2px solid #e2ddd6;white-space:nowrap;font-weight:800">'+((typeof gameRulesBtnHtml==="function")?gameRulesBtnHtml(kid,g):(g.emoji+' '+E(g.label)))+'</th>'; });   // 📜 GAMERULES: the name is a button → that game's rules for this kid
