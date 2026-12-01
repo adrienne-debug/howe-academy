@@ -34,7 +34,11 @@ function boot(stored){
 console.log("── every door ──");
 ok("Mom button code → haMomOn (and lands on Mom's agenda)", /function checkMomPin[\s\S]{0,260}haMomOn\(\);[\s\S]{0,40}kid = "mom"/.test(src));
 ok("Admin code → haMomOn", /function checkAdminPin[\s\S]{0,160}haMomOn\(\)/.test(src));
-ok("kitchen/grocery/helper prompts (kitPinGate) → haMomOn", /if\(pinOk\(v\)\|\|dadOk\)\{ haMomOn\(\); const t=window\._kitPinThen;/.test(src));
+ok("kitchen/grocery/helper prompts (kitPinGate) → haMomOn on Mom's code; Dad's code alone (a {dad:true} door only) → the door, no haMomOn (DADCKNOMOM)", (()=>{ const a=src.indexOf("function kitPinCheck(v){"), b=a<0?-1:src.indexOf("\n}\n",a), f=(a<0||b<0)?"":src.slice(a,b);   // DADCKNOMOM's shape (2026-11-30)
+  const iD=f.indexOf('const dadOk=!!window._kitPinDad&&typeof dadPinOk==="function"&&dadPinOk(v);'), iM=f.indexOf('const momOk=pinOk(v);'),
+    iX=f.indexOf('if(dadOk&&!momOk){ const t=window._kitPinThen; kitPinClose(); if(typeof t==="function") t({dad:true}); return; }'),
+    iH=f.indexOf('if(momOk||dadOk){ haMomOn(); const t=window._kitPinThen;');
+  return iD>0&&iD<iM&&iM<iX&&iX<iH&&f.split("haMomOn(").length===2&&f.split("pinOk(v)").length===2; })());
 ok("Mastery Database code → haMomOn", /if\(pinOk\(val\)\)\{ haMomOn\(\); _mastRe\(\); \}/.test(src));
 ok("Blockout code → haMomOn", /if\(pinOk\(this\.value\)\)\{haMomOn\(\);closeBoDialog\(\);/.test(src));
 ok("Plan next week's PIN box is gone with the wizard (GWGONE, slice D)", !/function pnwCheckPin/.test(src));
