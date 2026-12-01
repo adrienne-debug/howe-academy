@@ -222,6 +222,12 @@ const whyTap=(a,b)=>a.err!==b.err?"error: "+a.err+" / "+b.err:JSON.stringify(a.s
     ok("another name in the tablet's row: that kid's Kids' Corner, that name lit",N.D.get("kcKid")===KID2&&N.D.get("tab")==="kids"&&/class="kk-btn active" onclick="kkSel\('kid_b'\)"/.test(N.html("kiosk-kids"))&&count(N.html("kiosk-kids"),"kk-btn active")===1);
     N.D.run('kcPick("'+KID+'")'); await N.settle();
     ok("the Corner's own kid button switches too, and the tablet's row follows",N.D.get("kcKid")===KID&&/class="kk-btn active" onclick="kkSel\('kid_a'\)"/.test(N.html("kiosk-kids"))&&count(N.html("kiosk-kids"),"kk-btn active")===1);
+    // the big Today's card (family time) open on a kid's page: a name in the tablet's row closes it
+    N.D.run('kkSel("'+KID+'"); dcState={bid:"x"}; kkSel("'+KID2+'")');
+    ok("a kid's name closes the big Today's card and opens that kid's page",N.D.get("dcState")===null&&N.D.get("tab")==="kids"&&N.D.get("kcKid")===KID2);
+    N.D.run('dcState={bid:"x"}; kkSel("mom")'); ok("…so does Mom's",N.D.get("dcState")===null&&N.D.get("tab")==="schedule"&&N.D.get("kkWho")==="mom");
+    N.D.run('kkSel("'+KID+'"); dcState={bid:"x"}; kkSel("all")'); ok("…and All",N.D.get("dcState")===null&&N.D.get("tab")==="schedule"&&N.D.get("kid")==="all");
+    await N.settle();
     // the idle return
     ok("(the tablet has one idle watch; no other link has one)",N.idle.length===1&&F.idle.length===0&&K.idle.length===0,[N.idle.length,F.idle.length,K.idle.length]);
     N.D.run('kkTouch(); kkSel("'+KID+'")'); await N.settle();

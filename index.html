@@ -6400,6 +6400,7 @@ function kkSel(k){
   if(k==="mom"||k==="dad"){ kkWho=k; }
   else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their Kids' Corner
   if(_kioskR()){
+    if(typeof dcState!=="undefined") dcState=null;   // 📺 a name closes the big Today's card, as a tab tap does (it shows on this tablet now, under the name row)
     if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top
     if(tab!=="schedule"){ showTab("schedule"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints
   }
