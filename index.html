@@ -3492,7 +3492,7 @@ const AREA_VIEWS={house:["household"],chores:["household","chores"],meals:["kitc
   budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"]};   // Mom's Day page → the area(s) that must be on
 function areaHome(){ return (typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD; }
 function areaDefaults(d){ if(areaHome()) d.kids=false; return d; }   // the top-tab starting values: a household starts with Kids' Corner off too
-function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0); }   // set from the dashboard, else its starting value
+function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; if(typeof tfArea==="function"&&tfArea(k)) return false; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0); }   // set from the dashboard, else its starting value
 function areaViewOn(v){ const a=AREA_VIEWS[v]; return !a||a.every(areaOn); }
 // AREAS_END
 const PAGE_DEFAULT=(function(){ const howe=!(window.HA_FAMILY&&window.HA_FAMILY.familyId&&window.HA_FAMILY.familyId!=="howe"); const d={}; PAGE_KEYS.forEach(k=>{ d[k]=k!=="helpers"&&(howe||k==="moms-plan"||k==="kids"); }); return (typeof areaDefaults==="function")?areaDefaults(d):d; })();   // 🙋 helpers starts off everywhere
@@ -6018,6 +6018,7 @@ function renderAll(){
   } finally { try{ if(typeof cdRenderEnd==="function") cdRenderEnd(_cdR0); }catch(e){} }   // ⏱ CDBOOTS
 }
 function _renderAllInner(){
+  try{ if(typeof tfTabFix==="function") tfTabFix(); }catch(e){}   // 🧳 TRIPFACE
   try{ if(tab==="schedule"&&!momSchedView){ _momSuspend(); } else _momResume(); }catch(e){}   // 🧒 KIDSLENS · 👩 MOMCHIP (2026-11-02, her plan-2: "I literally just want mom's schedule … it cannot do permissions"): on the main Schedule Mom mode is set aside under every chip, the Mom chip too — her tools live on Mom's Day
   // 👩 MSV: Mom mode went off somewhere else (a Notebook/Units lock, a check-up relock) while Mom's Day ▸ Schedule was open →
   // back to the Mom's Day door, never the code box on the schedule.
@@ -6025,6 +6026,7 @@ function _renderAllInner(){
   const stb=document.getElementById("sitter-tab-btn"); if(stb){ if(SITTER_NAME){stb.textContent=SITTER_NAME;stb.style.display="";} else {stb.style.display="none";} }
   try{ momSwitchPaint(); }catch(e){}   // MOMSWITCH: the header switch shows the device's real Mom state on every paint
   PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b) b.style.display=pageOn(k)?"":"none"; });   // 🧩 pages that are off leave the tab bar
+  try{ if(typeof tfBar==="function") tfBar(); }catch(e){}   // 🧳 TRIPFACE
   try{ document.body.classList.toggle("kc-study",typeof kcStudyOn==="function"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study
   try{ document.body.classList.toggle("md-frame",typeof mdFrameOn==="function"&&mdFrameOn(tab)); }catch(e){}   // 📚🎮 KC_PLAY: Mom's Day ▸ Mastery — the Mastery header sticks under her menu
   try{ document.body.classList.toggle("dc-board",typeof dcOn==="function"&&dcOn()); }catch(e){}   // 📺 DAYCARD: the big screen hides the chrome
@@ -13700,6 +13702,7 @@ function renderMomsPlanView(el){
   if(typeof areaViewOn==="function"&&!areaViewOn(mpSubView)&&!(typeof _kioskD==="function"&&_kioskD())) mpSubView='plan';   // 🧩 AREAS: an area that is off has no page — Home Base (asked before the Mom door)
   if(typeof _kioskD==="function"&&_kioskD()&&typeof areaOn==="function"&&!areaOn("dad")){ el.innerHTML='<div style="padding:48px 20px;text-align:center;color:var(--muted);font-size:14px"><div style="font-size:38px">👨</div><div style="font-weight:800;font-size:17px;color:var(--text);margin:6px 0">Dad’s Day is off in this app</div>This link has nothing to show — use the app’s own link.</div>'; return; }   // 🏡 HHWORDS (walk D6): Dad's own link obeys the Dad's Day switch
   if(!momGateOpen()){ el.innerHTML=momGateHTML(); setTimeout(function(){ const i=document.getElementById("mg-pin"); if(i) i.focus(); },30); return; }   // 🔒 MOMGATE
+  if(typeof tfView==="function"&&tfView(el)) return;   // 🧳 TRIPFACE: the trip screen
   if(typeof MP_SCHOOL_VIEWS!=="undefined"&&MP_SCHOOL_VIEWS[mpSubView]){ return renderMPSchool(el); }   // SCHOOLPAGES: Curriculum · Settings · Purchases · History · Wins · Mastery settings
   if(typeof MP_GROUP_VIEWS!=="undefined"&&MP_GROUP_VIEWS[mpSubView]){ return renderMPGroupPage(el); }   // MPGROUPS: Household ▸ Chores & Stars · Home Base ▸ HQ / Generate Week
   if(mpSubView==='prep'){ return renderMPPrep(el); }
@@ -21069,6 +21072,7 @@ function renderMomsDay(el){
   h+=_ss('jump');   // STICKYSTACK
   h+='<div style="padding:12px 12px 0;display:flex;flex-direction:column;gap:11px">';
   h+=_ss('headsup','📣 Heads-up');   // STICKYSTACK
+  try{ if(typeof tfEveHTML==="function") h+=tfEveHTML(); }catch(e){}   // 🧳 TRIPFACE
   try{ h+=hbTipHTML(); }catch(e){}   // 🔴 HBALERT: the one-time "how alerts work" banner
 
   // today's calendar banner (family events / co-ops happening today)
@@ -48010,7 +48014,8 @@ function renderKidsCorner(el){
       +'</div>'+((typeof tsStripHTML==="function")?tsStripHTML(k):'')+'</div>';   // TROPHYSHELF (her decisions 2026-10-22): 🏆 Trophies + the streak nudge in the top strip
     {
       if(typeof tsShelfHTML==="function"&&typeof tsOpenKid!=="undefined"&&tsOpenKid===k) h+=tsShelfHTML(k);   // TROPHYSHELF: the shelf section, inside the Corner, when open
-      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=tripKidPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
+      try{ if(typeof tfKid==="function") tfKid(k); }catch(e){}   // 🧳 TRIPFACE
+      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=(typeof tfHelp==="function"?tfHelp(k):"")+tripKidPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
       else {
         h+=kcCalToggleHTML(k);
         if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k); if(typeof tkTileHTML==="function") h+=tkTileHTML(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
@@ -48114,6 +48119,44 @@ function tkTileHTML(k){
 function tkOpen(k){ if(ROSTER.indexOf(k)>=0&&window.tripKidPageHTML){ if(kcPlay) kcPlayClose(); tkKid=k; renderAll(); scrollTo(0,0); } }
 function tkClose(){ if(tkKid){ tkKid=null; try{ tripKidStop(); }catch(e){} } }
 // TRIPKID_END
+// TRIPFACE_START — 🧳 the trip face (slice 7b, DESIGN_trip_planner_2026-11-30 §3.8; her words 2026-11-30: "the whole app would go into
+//   vacation mode and just the things that mom and dad need would be available … just the things the kids need … she can click a button
+//   to say go to regular mode and then go back"; "just mom for regular app"). On only when tripDay(today) is "away" and THIS device has
+//   no 🏠 Regular app flag for that trip (HA_LS ha_tripreg = break id|first day; never the database). Off → nothing here acts. Display
+//   and navigation only. Kiosk links keep their pages, but Dad's link gets his trip screen and the Corner link a kid's trip page.
+var _tfReg, _tfHid=0, _tfKA={};
+const TF_TABS=["schedule","notebook","mastery","units","play","babysitter","supplies","history"], TF_AREAS=["household","chores","kitchen","school"];
+function tfAway(){ const d=typeof tripDay==="function"?tripDay(_amToday()):null; return d&&d.mode==="away"?d:null; }
+function tfKey(d){ return d.id+"|"+_tripIso(_amToday(),1-d.n); }
+function tfReg(){ if(_tfReg===undefined){ try{ _tfReg=HA_LS.getItem("ha_tripreg")||""; }catch(e){ _tfReg=""; } } return _tfReg; }
+function tripFaceOn(){ const d=tfAway(); return !!d&&tfReg()!==tfKey(d); }
+function tfKiosk(){ return _kiosk()||_kioskR()||_kioskD()||_kioskK(); }
+function tfMain(){ return tripFaceOn()&&!tfKiosk(); }
+function tfRegOn(){ const d=tfAway(); return !!d&&!tfKiosk()&&tfReg()===tfKey(d); }
+function tfArea(k){ return TF_AREAS.indexOf(k)>=0&&tfMain(); }
+function tfTabFix(){ if(!tfMain()||TF_TABS.indexOf(tab)<0||(typeof momSchedView!=="undefined"&&momSchedView)) return;
+  tab=momHereReal()||!pageOn("kids")?"moms-plan":"kids"; document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab)); }
+function tfBar(){ const on=tfMain(), q=k=>document.querySelector('.nav-tab[data-tab="'+k+'"]');
+  if(on) TF_TABS.forEach(k=>{ const b=q(k); if(b) b.style.display="none"; }); else if(_tfHid){ const b=q("schedule"); if(b) b.style.display=""; } _tfHid=on;
+  let b=document.getElementById("tf-bar"); const r=tfRegOn();
+  if(r&&!b){ b=document.createElement("div"); b.id="tf-bar"; b.onclick=tfBack; b.textContent="\u{1F9F3} Trip is on — back to trip view"; b.style.cssText="background:#2B7A78;color:#fff;text-align:center;font-weight:800;padding:7px;cursor:pointer"; document.body.insertBefore(b,document.body.firstChild); }
+  else if(!r&&b) b.remove(); }
+function tfRegular(){ const d=tfAway(); if(!d||!momHere()||tfKiosk()) return; _tfReg=tfKey(d); try{ HA_LS.setItem("ha_tripreg",_tfReg); }catch(e){} renderAll(); }
+function tfBack(){ _tfReg=""; try{ HA_LS.removeItem("ha_tripreg"); }catch(e){} mpSubView="plan"; showTab("moms-plan"); }
+function tfEve(){ const t=tripDay(_tripIso(_amToday(),1)); return t&&t.mode==="away"&&t.n===1&&!tfAway()?t:null; }
+function tfEveHTML(){ return tfEve()&&momHere()&&!tfKiosk()&&new Date().getHours()>=17?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} Tomorrow the app switches to trip view — see it now</button>':""; }
+function tfView(el){ if(mpSubView==="tfprev"&&!tfEve()) mpSubView="plan"; const P=mpSubView==="tfprev", D=_kioskD(), v=mpSubView||"plan";
+  if(!P&&!(tripFaceOn()&&(D?v==="dad":/^(plan|hq|gen|sset)$/.test(v)))) return false;
+  const d=P?tfEve():tfAway(); if(!d||window._tfErr) return false;
+  if(window.renderTripFace){ renderTripFace(el,{who:D?"dad":"mom",d:d,iso:_tripIso(_amToday(),P?1:0),prev:P}); return true; }
+  el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F9F3} Opening the trip…</div>';
+  if(!window._tfL){ window._tfL=1; const s=document.createElement("script"); s.src="tripface.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():"");
+    s.onload=()=>tab==="moms-plan"&&renderAll(); s.onerror=()=>{ window._tfErr=1; window._tfL=0; renderAll(); setTimeout(()=>{ window._tfErr=0; },6e4); }; document.head.appendChild(s); }
+  return true; }
+function tfKid(k){ const t=_amToday(); if(!tripFaceOn()||_tfKA[k]===t||tkKid||wlKid||skKid||kcPlay||!areaOn("trips")||!window.tripKidTile) return;
+  const v=tkVac(); if(v.length&&tripKidTile(k,v)){ _tfKA[k]=t; tkKid=k; } }
+function tfHelp(k){ return tripFaceOn()?'<div style="padding:12px 12px 0;max-width:640px;margin:0 auto">'+hrKidButtonHTML(k)+'</div>':""; }
+// TRIPFACE_END
 function kcAddOpen(iso){ kcAddIso=(kcAddIso===iso)?null:iso; kcConfirmDel=null; renderAll(); setTimeout(function(){ const e=document.getElementById("kc-ev-title"); if(e) e.focus(); },60); }
 function kcSaveEvent(){
   _kcLoadKid(); const kid=kcKid; if(!kid||!kcAddIso) return;
