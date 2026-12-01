@@ -16589,8 +16589,16 @@ function ktCleanToggle(id){ if(typeof momHere==="function"&&!momHere()) return; 
   if(v) j.cleanDay=v; else delete j.cleanDay; householdOnValue(householdData); if(_hhWrite()){ if(v) db.ref("household/jobs/"+id+"/cleanDay").set(v); else db.ref("household/jobs/"+id+"/cleanDay").remove(); }
   if(typeof mwToast==="function") mwToast(v?'🧽 '+j.label+' — on the cleaning day ('+v.slice(5)+')':'🧽 '+j.label+' — off the cleaning day'); hhRender(); }
 // ✓ Done today (an interval row with no list tick of its own — a 28d / 42d / 2w job): lastDone = today, so the need meter resets.
-function ktDoneToday(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now());
-  j.lastDone=t; j.lastBy="mom"; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:"mom"}); if(typeof mwToast==="function") mwToast('✓ '+j.label+' — done today'); hhRender(); }
+// DADDONE_START — ✓ Done today for Dad (her answer 2026-11-30 to "Give Dad the ✓ Done today button on chores too, behind his code?":
+// "Yes, with his code"). One gate for the drawing and the tap: Mom (momHere()), or Dad on his own link with his code in
+// (_kioskD()&&dadAwardOk(), ckOk's gate). A kid, a plain viewer, a locked Dad, or the Dad code on a device not on his link: refused.
+// Dad's write is Mom's own targeted update with lastBy:"dad" — lastBy is read only for the "Last done … by Dad" lines (house.js), never by
+// stars, pay, the ledger or a missed-chore rule (those read lastDone). Where Dad's button is drawn waits on her pick (the report).
+function ktDoneOk(){ try{ return (typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }catch(e){ return false; } }
+function ktDoneBy(){ return (typeof momHere==="function"&&momHere())?"mom":"dad"; }
+// DADDONE_END
+function ktDoneToday(id){ if(!ktDoneOk()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now()), by=ktDoneBy();   // DADDONE
+  j.lastDone=t; j.lastBy=by; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:by}); if(typeof mwToast==="function") mwToast('✓ '+j.label+' — done today'); hhRender(); }
 // ➕ Pull in: rows in other rooms whose words say kitchen — one tap tags the room (hhSet room), nothing copied.
 function ktPullCandidates(){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; if(!j||j.status==="retired"||hhRoomOf(j)==="kitchen"||j.ktNoPull) return false;   /* KT_PULLDISMISS */ return /kitchen|dining|island|fridge|freezer|stove|oven|counter|dish|microwave|air fryer|pantry|coffee|sponge|instant pot|china|buffet|spice/i.test(j.label||""); }); }
 // ⚠️ Tidy up: rows whose words overlap (the same job twice) — shown side by side; Mom retires one with the row's own ✎ / Retire.
