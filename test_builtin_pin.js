@@ -8,7 +8,7 @@
  * (the 4-digit string whose sha-256 with the salt below is OLD_HASH) so no file holds them. While the built-in still holds
  * the old digits, the checks that need a difference say "(the built-in is still the old digits)" and pass.
  *
- *   A. one place: the constant, APP_PIN's fallback, no other quoted copy in index.html, none in the library.js / play.js /
+ *   A. one place: the constant (not the pre-NFPIN1 digits — by hash —, 4 digits, not the Dad code's), APP_PIN's fallback, no other quoted copy in index.html, none in the library.js / play.js /
  *      classes.js doors; the two side doors fail closed with neither pinOk nor APP_PIN
  *   B. a family that is not Howe, no admin code, no saved PIN: the old digits open nothing; the built-in opens Mom mode and
  *      brings the "choose your own" card
@@ -55,6 +55,26 @@ ok("A4 library.js / play.js / classes.js doors carry no code of their own (no qu
   ok("A9 … with pinOk: pinOk decides", run(LB, 'lbPinTry("' + OWN + '")', { pinOk: v => v === OWN }) && !run(LB, 'lbPinTry("' + OWN + '")', { pinOk: () => false, APP_PIN: OWN }));
 }
 ok("A10 the test found the old digits from their hash", !!OLD);
+// OLD_HASH is the PRE-NFPIN1 starter Mom PIN (main 63ddb028's `let APP_PIN=…||"…"`, hashed once with SALT — the digits are
+// never stored). The hub's fault pass 2026-11-30: setting APP_PIN_BUILTIN back to the old digits passed every check that
+// reads the constant, so these three pin the value itself without writing it.
+const hashOf = d => crypto.createHash("sha256").update(SALT + d).digest("hex");
+const DADB = (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1] || null;
+ok("A11 the starter Mom PIN is not the pre-NFPIN1 one (compared by hash)", !!BUILT && hashOf(BUILT) !== OLD_HASH);
+ok("A12 … it is exactly 4 digits", /^\d{4}$/.test(BUILT || ""));
+ok("A13 … and not the same as the built-in Dad code", !!DADB && BUILT !== DADB);
+{
+  // the side doors' fallback (no pinOk, no APP_PIN — or APP_PIN empty): nothing opens, an empty entry included. The door's
+  // own `length<4` guard hides an empty entry, so the compare is also tried with that guard taken out.
+  const noGuard = t => t.replace(/if\((v|val)\.length<4\)return;/, "");
+  const run = (fn, call, g) => { const c = Object.assign({ window: {}, document: { getElementById: () => null }, setTimeout: () => 0, plCloseSheet() {}, plSetMode() {} }, g); vm.createContext(c); vm.runInContext(fn, c); vm.runInContext(call, c); return c.window._plMomOk === true; };
+  const ent = ["", "    ", "0000", OWN, BUILT || "1111"], states = [{}, { APP_PIN: "" }, { APP_PIN: null }];
+  const shut = (fn, name) => states.every(g => ent.every(v => !run(fn, name + "(" + JSON.stringify(v) + ")", g)));
+  ok("A14 Library door, no pinOk and no APP_PIN (or an empty one): nothing opens, an empty entry included (also with its length guard taken out)",
+    noGuard(LB) !== LB && shut(LB, "lbPinTry") && shut(noGuard(LB), "lbPinTry"));
+  ok("A15 School Room door, the same: nothing opens, an empty entry included (also with its length guard taken out)",
+    noGuard(PL) !== PL && shut(PL, "plMomPinTry") && shut(noGuard(PL), "plMomPinTry"));
+}
 
 // ── boot ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const RIDGE = { familyId: "ridge", familyName: "Ridge Family", windowText: "School day",
