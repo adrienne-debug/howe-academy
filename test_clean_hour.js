@@ -231,7 +231,7 @@ console.log("\nH · the guards, one by one (the hub's check 2026-11-30)");
 }
 console.log("\nG · the schedule code carries nothing of the hour");
 { const cut=(a,b)=>{ const i=SRC.indexOf(a), j=SRC.indexOf(b,i); return (i<0||j<0)?null:SRC.slice(i,j); };
-  [["DAYSTART","// DAYSTART_START","// DAYSTART_END"],["RUNDISP (runDisplacement)","// RUNDISP_START","// RUNDISP_END"],["MOMLOOP","// MOMLOOP_START","// MOMLOOP_END"],["RELAY (relayWeek)","// RELAY_START","// RELAY_END"]].forEach(([n,a,b])=>{ const t=cut(a,b); ok(n+": no CLEANHOUR, no ckH…", t!==null&&!/CLEANHOUR|\bckH[A-Z][a-z]|cleanhour/.test(t)); });
+  [["DAYSTART","// DAYSTART_START","// DAYSTART_END"],["RUNDISP (runDisplacement)","// RUNDISP_START","// RUNDISP_END"],["MOMLOOP","// MOMLOOP_START","// MOMLOOP_END"],["RELAY (relayWeek)","// RELAY_START","// RELAY_END"]].forEach(([n,a,b])=>{ const t0=cut(a,b), t=t0===null?null:t0.split("\n").filter(l=>!/\/\/ 🧽 CKHLATER/.test(l)).join("\n"); ok(n+": no CLEANHOUR, no ckH… (but the later hour's five 🧽 CKHLATER lines, her yeses 2026-11-30 — test_clean_hour_later.js)", t!==null&&!/CLEANHOUR|\bckH[A-Z][a-z]|cleanhour/.test(t)); });
   const h0=SRC.indexOf("// CLEANHOUR_START"), h1=SRC.indexOf("// CLEANHOUR_END"), B=SRC.slice(h0,h1);
   ok("the hour writes only through db.ref().update (no set, no remove)", (B.match(/db\.ref\([^)]*\)\.(set|remove|update)\(/g)||[]).every(x=>x==="db.ref().update("), B.match(/db\.ref\([^)]*\)\.(set|remove|update)\(/g));
   ok("…and only when _hhWrite() (db && !dryrun)", (B.match(/db\.ref\(\)\.update\(/g)||[]).length===(B.match(/if\(_hhWrite\(\)\) db\.ref\(\)\.update\(/g)||[]).length);
