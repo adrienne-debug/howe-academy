@@ -19,20 +19,25 @@
 //   writes trav:true on that kid's guessed-travels rows, one multi-path update of those paths only. ＋ Trip-only row goes through the
 //   app's one add-a-row path (hhAddSave: one new household/jobs/<id> record) with trav "only". Every write: db && !_dryRun() (_hhWrite).
 //   A family on the old lists (Take over off) sees the rows and is told the switch needs the household table.
+//   Mom and Dad too (her answer 2026-11-30 "yes if those todo list apply to the trip like brush teeth", slice 7b): their own rows in the
+//   table (who mom|dad, as hhDerivePerson lists them), Travels / Home only — no Trip only, because a grown-up's own list (mcDueToday /
+//   ddDueToday) never reads trav, so a trip-only row would show at home too. Their travelling rows show on their trip screen (tripface.js).
 let tripTravKid="";
+function _ttAd(k){ return k==="mom"||k==="dad"; }
+function _ttK(){ return ((typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER).concat(["mom","dad"]); }
 function _ttOk(){ return typeof momHere!=="function"||momHere(); }
-function _ttRows(kid){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return _hhIsKidJob(j)&&j.who===kid&&j.status!=="retired"&&!j.hold&&SL_SLOTS.indexOf(j.slot)>=0; })
+function _ttRows(kid){ const J=hhJobs(), A=_ttAd(kid); return Object.keys(J).filter(function(id){ const j=J[id]; return (A?j.who===kid&&hhLevelOut(j):_hhIsKidJob(j)&&j.who===kid&&SL_SLOTS.indexOf(j.slot)>=0)&&j.status!=="retired"&&!j.hold; })
   .sort(function(a,b){ const x=J[a], y=J[b]; return (SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
 // what the row is now: "both" (trav true) · "only" · "home"; and, with no trav saved, what the guess would be
 function _ttNow(j){ return j.trav===true?"both":j.trav==="only"?"only":"home"; }
 function _ttGuess(j){ return j.area==="health"?"both":"home"; }
-function tripTravOpen(kid){ if(!_ttOk()) return; const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER; tripTravKid=K.indexOf(kid)>=0?kid:(K.indexOf(tripTravKid)>=0?tripTravKid:K[0]); tripTravRender(); }
+function tripTravOpen(kid){ if(!_ttOk()) return; const K=_ttK(); tripTravKid=K.indexOf(kid)>=0?kid:(K.indexOf(tripTravKid)>=0?tripTravKid:K[0]); tripTravRender(); }
 function tripTravClose(){ tripTravKid=""; const o=document.getElementById("trip-trav-ov"); if(o) o.remove(); }
 function tripTravRender(){
   if(!tripTravKid||!_ttOk()) return; let o=document.getElementById("trip-trav-ov");
   if(!o){ o=document.createElement("div"); o.id="trip-trav-ov"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto"; o.onclick=function(e){ if(e.target===o) tripTravClose(); }; document.body.appendChild(o); }
-  const K=(typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER, J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
-  const nm=function(k){ return (typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
+  const K=_ttK(), A=_ttAd(tripTravKid), J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_ttRows(tripTravKid):[];
+  const nm=function(k){ return _ttAd(k)?haAdult(k,k==="dad"?"Dad":"Mom"):(typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
   const btn=function(id,v,lbl,cur,g){ const sel=cur===v, gs=!sel&&g===v; return '<button onclick="tripTravSet(\''+id+'\',\''+v+'\')" style="padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;'
     +(sel?'background:#2B7A78;color:#fff;border:1.5px solid #2B7A78':gs?'background:#fff;color:#2B7A78;border:1.5px dashed #2B7A78':'background:#fff;color:#374151;border:1.5px solid #d1d5db')+'">'+lbl+(gs?' · guess':'')+'</button>'; };
   let h='<div style="background:var(--bg,#fff);border-radius:16px;max-width:560px;width:100%;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'
@@ -41,20 +46,21 @@ function tripTravRender(){
     +'<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">Away, a list shows only the rows that travel. A dashed button is the app’s guess — nothing is saved until you tap.</div>';
   if(!on) h+='<div style="padding:10px 4px;font-weight:700">This switch works on the Household table. Turn on “Take over” on the Household page first.</div>';
   else if(!ids.length) h+='<div style="padding:10px 4px;color:var(--muted,#6b7280)">No rows on '+esc(nm(tripTravKid))+'’s lists.</div>';
-  let slot="", guessed=0;
+  if(on&&A) h+='<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">A row that travels shows on the trip screen. Something just for the trip? Add it as a to-do.</div>';
+  let slot=null, guessed=0;
   ids.forEach(function(id){ const j=J[id], cur=_ttNow(j), g=(j.trav===undefined||j.trav===null)?_ttGuess(j):""; if(g==="both") guessed++;
-    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:#2B7A78;padding:8px 4px 2px">'+esc(SL_SLBL[slot]||slot)+'</div>'; }
+    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:#2B7A78;padding:8px 4px 2px">'+esc(A?((MC_SLOTS[slot]||{}).nm||"Ongoing"):(SL_SLBL[slot]||slot))+'</div>'; }
     h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 4px;border-top:1px solid #f1f5f9"><div style="flex:1;min-width:140px;font-weight:600">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div>'
-      +btn(id,"both","Travels",g?"":cur,g)+btn(id,"home","Home only",g?"":cur,g)+btn(id,"only","Trip only",cur,"")+'</div>'; });
+      +btn(id,"both","Travels",g?"":cur,g)+btn(id,"home","Home only",g?"":cur,g)+(A?'':btn(id,"only","Trip only",cur,""))+'</div>'; });
   if(on&&guessed) h+='<div style="padding:8px 4px"><button onclick="tripTravKeep()" style="padding:8px 12px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">✓ Keep the guesses ('+guessed+' travel)</button></div>';
-  if(on) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 4px 4px;border-top:1px solid #e5e7eb"><input id="trip-trav-new" placeholder="New trip-only row, e.g. Sunscreen" style="flex:1;min-width:160px;padding:7px 9px;border-radius:8px;border:1.5px solid #d1d5db;font-family:inherit">'
+  if(on&&!A) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 4px 4px;border-top:1px solid #e5e7eb"><input id="trip-trav-new" placeholder="New trip-only row, e.g. Sunscreen" style="flex:1;min-width:160px;padding:7px 9px;border-radius:8px;border:1.5px solid #d1d5db;font-family:inherit">'
     +'<select id="trip-trav-slot" style="padding:7px;border-radius:8px;border:1.5px solid #d1d5db">'+SL_SLOTS.map(function(s){ return '<option value="'+s+'">'+esc(SL_SLBL[s]||s)+'</option>'; }).join("")+'</select>'
     +'<button onclick="tripTravAdd()" style="padding:7px 10px;border-radius:8px;border:none;background:#2B7A78;color:#fff;font-weight:800;cursor:pointer;font-family:inherit">＋ Trip-only row</button></div>';
   o.innerHTML=h+'</div>';
 }
 // One tap = one row: household/jobs/<id>/trav. v: "both" → true · "only" → "only" · "home" → removed (missing = home only).
 function tripTravSet(id,v){
-  if(!_ttOk()) return false; const j=hhJobs()[id]; if(!j||!_hhIsKidJob(j)||["both","only","home"].indexOf(v)<0) return false;
+  if(!_ttOk()) return false; const j=hhJobs()[id]; if(!j||!(_hhIsKidJob(j)||(_ttAd(j.who)&&v!=="only"))||["both","only","home"].indexOf(v)<0) return false;
   const val=v==="both"?true:v==="only"?"only":null; if(val===null) delete j.trav; else j.trav=val;
   householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/trav").set(val);
   tripTravRender(); return true;
@@ -68,7 +74,7 @@ function tripTravKeep(){
 }
 // ＋ Trip-only row: the Household tab's own add (hhAddSave) with trav "only" for this kid, a daily on the picked list, 0 ⭐.
 function tripTravAdd(label,slot){
-  if(!_ttOk()||!tripTravKid||typeof hhAddSave!=="function") return null;
+  if(!_ttOk()||!tripTravKid||_ttAd(tripTravKid)||typeof hhAddSave!=="function") return null;
   const el=document.getElementById("trip-trav-new"), se=document.getElementById("trip-trav-slot");
   label=String(label!=null?label:(el&&el.value)||"").trim(); slot=slot||(se&&se.value)||"morning"; if(!label||SL_SLOTS.indexOf(slot)<0) return null;
   const keep=Object.assign({},hhAdd); let id=null;

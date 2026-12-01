@@ -79,7 +79,9 @@ function tree(o) {
 }
 async function world(o) {
   o = o || {};
-  const w = await HW.world({ mode: "on", tree: tree(o), index: o.base ? BASE_PATH : INDEX });
+  // Take over on; Mom's "Morning tea" (health) and Dad's "Trash to the curb" are marked to travel; Mom's "Wipe the fridge" is home only
+  const hh = HW.household("on"); hh.jobs.m_tea.trav = true; hh.jobs.d_trash.trav = true;
+  const w = await HW.world({ mode: "on", household: hh, tree: tree(o), index: o.base ? BASE_PATH : INDEX });
   w.dev = (name, dev, bo) => {
     bo = bo || {}; let seed = 0; for (const ch of String(dev)) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; seed = seed || 7;
     const M = Object.create(Math); M.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -231,20 +233,21 @@ const strip = s => J(s).replace(/hr_\d+_[a-z0-9]+/g, "hr_*");
   // ── 5. the night before ──
   console.log("5. the night before the first away day");
   { const W = await world({}); const d = W.dev("m", "dev_m", { mom: true }), k = W.dev("k", "dev_k", { kid: "kid_a" }), dd = W.dev("d", "dev_d", { search: "?kiosk=dad" }); [d, k, dd].forEach(x => x.load(TFJS));
-    const LINE = "🧳 Tomorrow the app switches to trip view — see it now";
+    const LINE = "🧳 Tomorrow the app switches to trip view — see it now", LINE2 = "🧳 Tonight is the night before — the app switches to trip view in the morning. See it now", ANY = /mpGoto\('tfprev'\)/;
     const home = async () => { d.run('mpSubView="plan"; showTab("moms-plan")'); return (await W.snap(d)).html; };
-    await W.at(2026, 11, 18, 19, 0); ok("two nights before: no line", (await home()).indexOf(LINE) < 0);
-    await W.at(2026, 11, 19, 16, 59); ok("the day before, 4:59 PM: no line yet", (await home()).indexOf(LINE) < 0);
+    await W.at(2026, 11, 18, 19, 0); ok("two nights before: no line", !ANY.test(await home()));
+    await W.at(2026, 11, 19, 16, 59); ok("the day before, all day — at 4:59 PM: \"Tomorrow the app switches to trip view — see it now\"", (await home()).indexOf(LINE) > 0);
+    await W.at(2026, 11, 19, 7, 0); ok("…and first thing that morning", (await home()).indexOf(LINE) > 0);
     await W.at(2026, 11, 19, 17, 0); const h = await home();
-    ok("the day before from 5 PM: the line on Mom's Home Base", h.indexOf(LINE) > 0 && /onclick="mpGoto\('tfprev'\)"/.test(h));
-    ok("…not with Mom mode off on that device", (d.run("haMomOff()"), (await home()).indexOf(LINE) < 0)); d.momOn();
-    ok("…not on Dad's link, not on a kid's tablet", (await W.snap(dd)).html.indexOf(LINE) < 0 && (k.run('showTab("kids")'), (await W.snap(k)).html.indexOf(LINE) < 0));
+    ok("from 5 PM the night-before words: \"Tonight is the night before — … See it now\" (same preview)", h.indexOf(LINE2) > 0 && h.indexOf(LINE) < 0 && /onclick="mpGoto\('tfprev'\)"/.test(h));
+    ok("…not with Mom mode off on that device", (d.run("haMomOff()"), !ANY.test(await home()))); d.momOn();
+    ok("…not on Dad's link, not on a kid's tablet", !ANY.test((await W.snap(dd)).html) && (k.run('showTab("kids")'), !ANY.test((await W.snap(k)).html)));
     ok("…the app is not in trip view yet (tabs all there)", d.run("tripFaceOn()") === false && hidden(await W.snap(d)).length === 0);
     d.run("mpGoto('tfprev')"); const p = await W.snap(d);
     ok("see it now: tomorrow's trip screen on her device — 🧳 Day 1 of 5, a ← Back, no 🏠 Regular app", /👀 This is how the app will open tomorrow/.test(p.html) && /🧳 Day 1 of 5 — Beach Trip/.test(p.html) && !/tfRegular/.test(p.html) && /Tomorrow on the trip/.test(p.html), p.html.slice(0, 300));
     ok("…the preview changes nothing else (tabs still there, no flag)", hidden(p).length === 0 && d.run('HA_LS.getItem("ha_tripreg")') === null);
-    d.run("mpGoto('plan')"); ok("…← Back is her Home Base again", (await W.snap(d)).html.indexOf(LINE) > 0);
-    await W.at(2026, 11, 20, 7, 0); ok("the first away day: no line (the trip view is on)", (await home()).indexOf(LINE) < 0 && /tf-home/.test(await home()));
+    d.run("mpGoto('plan')"); ok("…← Back is her Home Base again", (await W.snap(d)).html.indexOf(LINE2) > 0);
+    await W.at(2026, 11, 20, 7, 0); ok("the first away day: no line (the trip view is on)", !ANY.test(await home()) && /tf-home/.test(await home()));
     d.run('mpSubView="tfprev"'); ok("a preview left open past midnight becomes the real trip screen", /🧳 Day 1 of 5/.test((await W.snap(d)).html) && d.get("mpSubView") === "plan");
   }
 
@@ -256,6 +259,25 @@ const strip = s => J(s).replace(/hr_\d+_[a-z0-9]+/g, "hr_*");
   ok("…and shows a kid's open ask with ✓ Helped", await (async () => { Dm.run('hrOnValue({hr_9:{kid:"kid_b",at:Date.now(),status:"open",note:"Where is my hat?"}})'); const s = await T.snap(Dm); return /Where is my hat\?/.test(s.html) && /Helped/.test(s.html); })());
   ok("a kid on the trip page can ask (the button opens the ask sheet)", await (async () => { const d = T.D.kidtab; d.run("_tfKA={}; tkKid=null"); d.run('showTab("kids")'); const s = await T.snap(d); return /tpc-root/.test(s.html) && /🙋 I need Mom/.test(s.html) && typeof d.run("hrAskOpen") === "function"; })());
   ok("the button rides only with the trip page on a trip day (a normal day's Corner and trip page are as before — section 1)", T.D.kidtab.run("tfKid('kid_a')").length > 0 && T.D.kidtab.run("tkKid=null; _tfKA.kid_a=_amToday(); tfKid('kid_a')") === "");
+
+  // ── 8. 🧳 My list: each grown-up's own rows that travel + their to-dos ──
+  console.log("8. 🧳 My list on Mom's and Dad's trip screens");
+  { const W = await world({}); const d = W.dev("m", "dev_m", { mom: true }), dd = W.dev("d", "dev_d", { search: "?kiosk=dad" }); [d, dd].forEach(x => x.load(TFJS));
+    await W.at(2026, 11, 21, 9, 0);
+    d.run('momdayData[_todayStr()]=Object.assign({},momdayData[_todayStr()],{todos:{tq1:{text:"Call the hotel",done:false,ts:1}}});');
+    d.run('mpSubView="plan"; showTab("moms-plan")'); const s = await W.snap(d), my = s.html.slice(s.html.indexOf("🧳 My list"), s.html.indexOf("tf-add"));
+    ok("Mom's trip screen: 🧳 My list with her travelling row (Morning tea), drawn by Mom's Day's own row and ticked by mcToggle", /🧳 My list/.test(s.html) && /onclick="mcToggle\('tea'\)"/.test(my) && /Morning tea/.test(my), my.slice(0, 400));
+    ok("…a home-only row (Wipe the fridge) never shows, nor Dad's row", !/Wipe the fridge/.test(s.html) && !/Trash to the curb/.test(s.html));
+    ok("…her running to-dos, ticked by her own to-do tap (momdayToggleTodo)", /Call the hotel/.test(my) && /momdayToggleTodo\('tq1','2026-11-21'\)/.test(my));
+    ok("…the row is the one her everyday My day shows (the same _mcRow html)", my.indexOf(d.run("_mcRow('tea',mcAll().tea,_todayStr())")) > 0);
+    const m = W.mark(); d.run("mcToggle('tea')"); await W.flush(500); const s2 = await W.snap(d);
+    ok("ticking it is her existing door: one write momday/<today>/chores/tea, and it shows done", W.since(m).filter(x => x.dev === "dev_m").map(x => x.path).join() === "momday/2026-11-21/chores/tea" && /text-decoration:line-through">☕?\s*Morning tea|line-through">Morning tea/.test(s2.html), W.since(m).map(x => x.path));
+    const t = await W.snap(dd);
+    ok("Dad's trip screen: his travelling row (Trash to the curb) ticked by dcToggle; none of Mom's", /onclick="dcToggle\('trash'\)"/.test(t.html) && !/Morning tea|Call the hotel/.test(t.html));
+    ok("…his own to-do tap (ddTodoToggle) and add box", /id="dd-todo-new"/.test(t.html) && /ddTodoAdd\(\)/.test(t.html));
+    ok("the preview the night before has no My list (it is tomorrow's screen)", /^(?![\s\S]*🧳 My list)/.test(d.run("(function(){ var e={innerHTML:''}; renderTripFace(e,{who:'mom',d:tripDay(_amToday()),iso:_amToday(),prev:true}); return e.innerHTML; })()")));
+    ok("Take over off: no rows can travel, so My list is the to-dos alone", (() => { d.run("householdData.meta.takeover=0; hhAutoTake=function(){ return false; };"); const ids = d.run("JSON.stringify(_tfTest.myRows('mom'))"); return ids === "[]"; })());
+  }
 
   // ── 7. ?dryrun=1 and the rest ──
   console.log("7. ?dryrun=1, start-up");

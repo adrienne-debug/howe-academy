@@ -48145,7 +48145,7 @@ function tfBar(){ const on=tfMain(), q=k=>document.querySelector('.nav-tab[data-
 function tfRegular(){ const d=tfAway(); if(!d||!momHere()||tfKiosk()) return; _tfReg=tfKey(d); try{ HA_LS.setItem("ha_tripreg",_tfReg); }catch(e){} renderAll(); }
 function tfBack(){ _tfReg=""; try{ HA_LS.removeItem("ha_tripreg"); }catch(e){} mpSubView="plan"; showTab("moms-plan"); }
 function tfEve(){ const t=typeof tripDay==="function"&&tripDay(_tripIso(_amToday(),1)); return t&&t.mode==="away"&&t.n===1&&!tfAway()?t:null; }
-function tfEveHTML(){ return tfEve()&&momHere()&&!tfKiosk()&&new Date().getHours()>=17?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} Tomorrow the app switches to trip view — see it now</button>':""; }
+function tfEveHTML(){ return tfEve()&&momHere()&&!tfKiosk()?'<button onclick="mpGoto(\'tfprev\')" style="padding:10px;border-radius:12px;border:2px dashed #2B7A78;background:#fff;color:#2B7A78;font-weight:800;cursor:pointer">\u{1F9F3} '+(new Date().getHours()<17?'Tomorrow the app switches to trip view — see it now':'Tonight is the night before — the app switches to trip view in the morning. See it now')+'</button>':""; }
 function tfView(el){ if(mpSubView==="tfprev"&&!tfEve()) mpSubView="plan"; const P=mpSubView==="tfprev", D=_kioskD(), v=mpSubView||"plan";
   if(!P&&!(tripFaceOn()&&(D?v==="dad":/^(plan|hq|gen)$/.test(v)))) return false;
   const d=P?tfEve():tfAway(); if(!d||window._tfErr) return false;
