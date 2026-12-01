@@ -28,6 +28,11 @@
  *     byte-identical), no day start; the list draws until midnight and leaves at the day roll; stars as in school; stopped at midnight;
  *     latest start 11:30 PM; an hour that starts in school stops at the school day's end
  * CHL_BEFORE_SRC: build "the app before" from a clean copy while HOUSE_INDEX carries a planted fault (a fault fails a check, never the harness).
+ *   It must be a pristine copy of THIS branch's own index.html: the builders put back this branch's later-hour lines by their exact text,
+ *   so main's index (which has none of them) makes them throw "cannot be built".
+ *  12 the hub's four misses (2026-11-30): a momHold record that starts after school holds nothing; a cleaning day switched on over a planned
+ *     later hour makes no gap (and hides the heads-up line); a record with at but no sent makes no gap, and the sheet never writes one; a
+ *     start-now record never shows the heads-up line, even when its start is a minute ahead of this device's clock
  * run: node test_clean_hour_later.js
  */
 "use strict";
@@ -369,6 +374,42 @@ console.log("\n9 · after school (her choice 4): nothing moves; the evening; mid
   s.later(M,"15:00"); ok("an hour that starts in school stops at the school day's end (3:00 → 3:30, 30 min) and says so", G(()=>M.run("JSON.stringify(ckHTimes(ckHDraft,'"+MON+"'))").includes('"mins":30'))&&/The hour stops at the day’s end: 30 min/.test(M.run("ckHFormHTML()")));
   M.run("ckHSet('at','now');ckHSet('at','23:30');1"); const t=JSON.parse(M.run("JSON.stringify(ckHTimes(ckHDraft,'"+MON+"'))"));
   ok("11:30 PM for 1 hour stops at midnight (30 min) and says so", t.mins===30&&t.end===1440&&/The hour stops at midnight: 30 min/.test(M.run("ckHFormHTML()")), t);
+}
+
+console.log("\n12 · the hub's four misses, pinned");
+{ console.log("   1 · a momHold record that starts at or after the school day's end holds nothing");
+  const s=await scene({before:true}); const {w,M}=s; await s.at(toMin("8:50 AM")); for(const k of KIDS) await s.ds(k,"11:30 AM"); await s.at(toMin("11:30 AM"));
+  await s.play(toMin("2:00 PM")); await s.at(toMin("3:00 PM"));   // an idle hour: Mom's cards run past 3:30
+  const L0=s.lay(), late=momRows(s,L0).filter(r=>r.at>=END);
+  ok("the scene: Mom's cards laid at or after 3:30 ("+late.map(r=>fm(r.at)+" "+r.k+" "+r.key).join(", ")+")", late.length>=1, momRows(s,L0).map(r=>fm(r.at)+" "+r.k));
+  for(const st of [END,END+15]){ M.run('db.ref().update({"household/cleanhour/'+MON+'":'+J({start:st,end:st+60,mins:60,at:true,momHold:true,who:{kid_d:1},rooms:{},plan:{},sent:1,by:"mom"})+'})'); await w.flush();
+    ok("…a record with momHold starting "+fm(st)+" (planted — the sheet hides the tick then): every lay = the build without the Mom line, and its hold is empty", J(s.lay())===J(s.lay(s.C))&&M.run("JSON.stringify(ckHMomHold('"+MON+"'))")==="[]", momRows(s,s.lay()).map(r=>fm(r.at)+" "+r.k)); }
+}
+{ console.log("   2 · a cleaning day switched on over a planned later hour");
+  const s=await scene({before:true}); const {w,M,K}=s; await s.at(toMin("8:50 AM")); for(const k of KIDS) await s.ds(k,"11:30 AM"); await s.at(toMin("11:30 AM"));
+  s.later(M,"14:00"); M.run("ckHSend()"); await w.flush(); const gap=J(s.lay())!==J(s.lay(s.B));
+  await s.at(toMin("1:00 PM")); M.run("ckCleanDay()"); await w.flush();
+  ok("the scene: the 2:00 hour made a gap at 11:30; at 1:00 Mom turns today into a cleaning day", gap&&!!M.run("JSON.stringify(hhCleanDay('"+MON+"'))")&&G(()=>!s.rec().undone));
+  ok("…no gap from the hour now: every lay (Mom's, the kid's device) = the app before's; ckHHold is empty", J(s.lay())===J(s.lay(s.B))&&J(s.lay(K))===J(s.lay(s.B))&&M.run("JSON.stringify(ckHHold('kid_a','"+MON+"'))")==="[]");
+  ok("…no heads-up line (kid, Mom), and Mom's button says 🧽 Cleaning day is on", K.run("ckHPreHTML('kid_a')")===""&&M.run("ckHPreHTML('mom')")===""&&/🧽 Cleaning day is on/.test(M.run("ckBtnHTML()")));
+  await s.at(toMin("2:05 PM")); ok("…at 2:05 the hour's list doesn't show either (the cleaning day's own lists do)", K.run("ckHShows('kid_a')")===false);
+  s.cdBack=null;
+}
+{ console.log("   3 · a record with at but no sent");
+  const s=await scene({before:true}); const {w,M,K}=s; await s.at(toMin("9:00 AM")); await s.play(toMin("9:30 AM")); await s.at(toMin("9:30 AM"));
+  const m=w.mark(); M.run("ckOpen=true;ckHOpen();ckHSet('at','13:00');ckHSet('mins',30);ckHSet('who','kid_d');ckHSet('room','living');ckHSet('momHold');ckHSet('rebuild');ckHFormHTML();ckHSet('at','14:00');ckHClose();ckHOpen();ckHSet('at','14:00');ckHFormHTML();1"); await w.flush();
+  ok("the sheet never writes a record before Send (open, time, length, who, room, tick, rebuild, close, again): no write, no record on any device", w.since(m).length===0&&M.run("JSON.stringify(ckHRec('"+MON+"'))")==="null"&&K.run("JSON.stringify(ckHRec('"+MON+"'))")==="null");
+  ok("…the only place a record gets at is ckHSend, in the same record as sent", (SRC.match(/rec\.at=true/g)||[]).length===1&&/const rec=\{start:t\.start,end:t\.end,mins:t\.mins,who:who,rooms:rooms,plan:b\.plan,sent:Date\.now\(\),by:by,ds:ds\};\n  if\(d\.at!=null\) rec\.at=true;/.test(SRC));
+  M.run('db.ref().update({"household/cleanhour/'+MON+'":'+J({start:toMin("1:00 PM"),end:toMin("2:00 PM"),mins:60,at:true,who:{kid_a:1,kid_b:1,kid_c:1,kid_d:1},rooms:{},plan:{}})+'})'); await w.flush();
+  ok("…and a record with at but no sent (planted: an older app, a hand edit) makes no gap, no heads-up line, no hold", J(s.lay())===J(s.lay(s.B))&&M.run("JSON.stringify(ckHHold('kid_a','"+MON+"'))")==="[]"&&K.run("ckHPreHTML('kid_a')")==="");
+}
+{ console.log("   4 · a start-now hour never shows the heads-up line");
+  const s=await scene(); const {w,M,K}=s; await s.at(toMin("9:00 AM")); await s.play(toMin("9:40 AM")); await s.at(toMin("9:45 AM"));
+  M.run("ckOpen=true;ckHOpen();ckHSend();1"); await w.flush();
+  ok("the minute it is sent: no heads-up line (kid, Mom, Dad)", G(()=>!s.rec().at)&&K.run("ckHPreHTML('kid_a')")===""&&M.run("ckHPreHTML('mom')")===""&&M.run("ckHPreHTML('dad')")==="");
+  M.run("ckHUndo();1"); await w.flush();
+  M.run('db.ref().update({"household/cleanhour/'+MON+'":'+J({start:toMin("9:46 AM"),end:toMin("10:46 AM"),mins:60,who:{kid_a:1,kid_b:1,kid_c:1,kid_d:1},rooms:{},plan:{},sent:1,by:"mom"})+'})'); await w.flush();
+  ok("…a start-now record whose start is a minute ahead of this device's clock (sent from a device whose clock runs fast): still no heads-up line", K.run("_lbNowMin()")<toMin("9:46 AM")&&K.run("ckHPreHTML('kid_a')")===""&&M.run("ckHPreHTML('mom')")==="");
 }
 
 console.log("\n"+pass+" passed, "+fail+" failed");
