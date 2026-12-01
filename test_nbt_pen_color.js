@@ -1,6 +1,7 @@
 // 🖍 NBTPENCOLOR (a beta mom's report, relayed 2026-12-01: "It says color the circle a certain color. Well, it did not allow for
 // different colors for the pen."): on the on-screen notebook a kid's device gets colour dots beside ✏️ and a 🖍 crayon (wide,
-// see-through). Nothing picked = today's blue; Mom's pen stays her red; the stroke keeps its {c,w,p} shape at the same path.
+// see-through). Nothing picked = today's blue; Mom mode gets the dots too,
+// but nothing picked there = her red and her pick is never saved; the stroke keeps its {c,w,p} shape at the same path.
 // The whole notebook viewer block (NBTABLET) runs here in a vm with a fake page, canvas and database.
 // Run: node test_nbt_pen_color.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -152,11 +153,25 @@ W.draw(ZIG); W.nbtClear(); ok(W.v.strokes.length === 0, "Clear empties the page"
   ok(D.writes.length === 0 && D.v.dirty === false, "?dryrun=1: nothing is written");
   ok(Object.keys(D.ls).every(k => k.indexOf("ha_nbt_col_") === 0 || k === "k"), "only the device's own pick key is stored");
 
-  // Mom's device: her red, no dots, no crayon
+  // Mom mode (one shared tablet, Mom beside the child): the same dots; nothing picked = her red; her pick lives only on the open view
   const M = makeWorld(blk, { mom: true }); M.open(); M.ls["ha_nbt_col_kidA"] = "#43a047"; M.nbtBarRender();
-  ok(M.bar().indexOf("nbtPenCol(") < 0 && M.bar().indexOf("🖍") < 0 && M.bar().indexOf("nbtTool('pen')") > 0, "Mom's device: ✏️ only — no dots, no crayon");
-  s = M.draw(ZIG); ok(s.c === "#dc2626" && s.w < 0.006, "Mom's stroke is her red, as today");
-  M.v.tool = "crayon"; s = M.draw(ZIG); ok(s.c === "#dc2626" && s.w < 0.006, "Mom's stroke stays her red pen whatever the tool says");
+  let mb = M.bar();
+  ok(COLS.every(c => mb.indexOf("nbtPenCol('" + c + "')") > 0) && mb.indexOf("nbtTool('crayon')") > 0 && mb.indexOf("nbtTool('pen')") > 0, "Mom mode: ✏️, 🖍 and every colour dot are shown");
+  ok(mb.indexOf("nbtPenCol('')") > 0 && mb.indexOf("nbtPenCol('')") < mb.indexOf("nbtPenCol('" + COLS[0] + "')") && /nbtPenCol\(''\)" style="[^"]*background:#dc2626;border:3px solid #fca5a5;box-shadow:0 0 0 3px/.test(mb), "Mom mode: her red dot comes first, ringed as the pick while nothing else is picked");
+  ok((mb.match(/box-shadow:0 0 0 3px/g) || []).length === 1, "Mom mode: the kid's saved pick is not shown as hers");
+  s = M.draw(ZIG); ok(s.c === "#dc2626" && s.w < 0.006, "Mom mode, nothing picked: ✏️ is her red, thin, as today (the kid's saved green is not read)");
+  M.nbtTool("crayon"); s = M.draw(ZIG); ok(s.c === "#dc2626b3" && s.w >= 0.02, "Mom mode, nothing picked: 🖍 is her red, wide and see-through");
+  M.nbtTool("pen"); M.pen("#1e88e5"); s = M.draw(ZIG);
+  ok(s.c === "#1e88e5" && M.v.momCol === "#1e88e5", "Mom mode: a picked dot is the colour on her stroke");
+  ok(M.ls["ha_nbt_col_kidA"] === "#43a047" && Object.keys(M.ls).filter(k => k.indexOf("ha_nbt_col_") === 0).length === 1, "Mom mode: her pick is not saved on the device; the kid's saved pick is untouched");
+  ok(M.v.col === undefined, "Mom mode: the kid's saved pick is never even read");
+  M.pen(""); s = M.draw(ZIG); ok(s.c === "#dc2626" && M.v.momCol === "", "Mom mode: her red dot takes the pen back to red");
+  ok(/background:#dc2626;border:3px solid #fca5a5;box-shadow:0 0 0 3px/.test(M.bar()), "Mom mode: back on red, her dot carries the ring again");
+  const M2 = makeWorld(blk, { mom: true }); M2.open(); s = M2.draw(ZIG); ok(s.c === "#dc2626", "Mom mode: each notebook opens with her red again");
+  // the kid side never sees Mom's dot or Mom's pick, and "" is refused there
+  W.v.col = "#43a047"; W.v.momCol = "#1e88e5"; W.nbtBarRender(); W.pen("");
+  ok(W.bar().indexOf("nbtPenCol('')") < 0 && W.v.col === "#43a047", "kid mode: no Mom's-red dot; an empty pick is refused");
+  W.nbtTool("pen"); s = W.draw(ZIG); ok(s.c === "#43a047", "kid mode: a pick left on the view by Mom mode is not the kid's colour");
 
   // a remembered pick comes back for that kid (and only a real dot)
   const R = makeWorld(blk); R.ls["ha_nbt_col_kidA"] = "#ff6fa8"; R.open(); s = R.draw(ZIG); ok(s.c === "#ff6fa8", "a remembered pick comes back for the kid on this device");
