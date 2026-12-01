@@ -2,8 +2,9 @@
  * test_dad_done_today.js — DADDONE: Dad gets Mom's "✓ Done today" on chores, on his own link and only after his code. Her answer
  * 2026-11-30 to "Give Dad the ✓ Done today button on chores too, behind his code?": "Yes, with his code". index.html ktDoneOk() is the
  * one gate the tap checks (Mom, or _kioskD()&&dadAwardOk() — ckOk's gate); ktDoneToday writes Mom's own targeted update
- * household/jobs/<id> {lastDone, lastBy}, with lastBy "dad" for Dad. Where Dad's button is DRAWN waits on her pick (the button lives on
- * Household ▸ 🍳 Kitchen, a page his link cannot open), so nothing new is drawn anywhere yet — checked below, byte for byte.
+ * household/jobs/<id> {lastDone, lastBy}, with lastBy "dad" for Dad. Mom's button lives on Household ▸ 🍳 Kitchen, a page his link cannot
+ * open; her pick 2026-11-30 ("A, on his Day"): his is drawn by ktDadCardHTML in his Day's 🍳 This week section — "🧊 Every few weeks —
+ * kitchen", the ktAskRows rows, ✓ Done today on each with his code, look-only + one grey line without it, on his link only.
  * The WHOLE app runs per device (test_fixtures/house_world.js) on a made-up family (kid_a … kid_d), plan ON, the clock moved from
  * Mon 12/07 to Mon 12/14:  kid_a 🪣 Mop the kitchen floor (every 7 days, due Mon 12/07, not done: it waits) · kid_a 🧽 Sweep under the
  * table (Tuesdays: a done Monday covers it) · kid_b 🧊 Wipe out the fridge (every 28 days, too long for her: fits nobody).
@@ -12,6 +13,9 @@
  *   C  Dad's link, locked: the gate is shut; the tap writes nothing; his Day (locked and unlocked) = the app before's, byte for byte
  *   D  the Dad code on a device not on his link · a kid's device · a plain viewer: the tap writes nothing
  *   E  ?dryrun=1, Dad with his code: nothing reaches the database
+ *   H  the card: with his code (a button per row, the right rows in the right order), locked (look-only + the line), absent for Mom's
+ *      view of Dad's Day / Mom mode on his device / a kid / a plain viewer / the code without the link / no rows; the drawn button is
+ *      the gated tap; after a tap the card redraws (the row → "done today", after the due ones); every other page byte for byte
  *   F  the same taps by Dad and by Mom: the whole database afterwards is the same but for lastBy — stars, bank, Click-off Log, the
  *      plan's turns / waits / drop notes (hdCarryM · HDDONEEND), COVERED, the 📒 Ledger, the kid's own row and its pay; the card's
  *      History line says "by Dad" in place of "by Mom"
@@ -32,9 +36,13 @@ const BASE_IDX = (() => { let s = fs.readFileSync(process.env.DDT_BEFORE_SRC || 
   const re = /^\/\/ DADDONE_START[^\n]*\n[\s\S]*?^\/\/ DADDONE_END\n/m;
   if ((s.match(new RegExp(re.source, "gm")) || []).length !== 1) throw new Error("test_dad_done_today: the app before cannot be built — the DADDONE block");
   s = s.replace(re, "");
+  const re2 = /^\/\/ DADDONE_CARD_START[^\n]*\n[\s\S]*?^\/\/ DADDONE_CARD_END\n/m;   // the card, its own block after KITCHEN_ASK_END
+  if ((s.match(new RegExp(re2.source, "gm")) || []).length !== 1) throw new Error("test_dad_done_today: the app before cannot be built — the DADDONE_CARD block");
+  s = s.replace(re2, "");
   s = R(s, 'function ktDoneToday(id){ if(!ktDoneOk()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now()), by=ktDoneBy();   // DADDONE\n  j.lastDone=t; j.lastBy=by; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:by});',
     'function ktDoneToday(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return; const t=_hhIsoLocal(Date.now());\n  j.lastDone=t; j.lastBy="mom"; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id).update({lastDone:t,lastBy:"mom"});', "ktDoneToday");
-  if (/DADDONE|ktDoneOk|ktDoneBy/.test(s)) throw new Error("test_dad_done_today: the app before still has DADDONE");
+  s = R(s, '  try{ if(typeof ktDadCardHTML==="function"){ const _kd=ktDadCardHTML(); if(_kd) h+=\'<div style="margin:10px 12px 0">\'+_kd+\'</div>\'; } }catch(e){}   // DADDONE: his ✓ Done today card (his link only)\n', "", "the card's hook");
+  if (/DADDONE|ktDoneOk|ktDoneBy|ktDadCardHTML/.test(s)) throw new Error("test_dad_done_today: the app before still has DADDONE");
   const t = path.join(os.tmpdir(), "dad_done_today_before_" + process.pid + ".html"); fs.writeFileSync(t, s); return t; })();
 console.log("(the app before: " + (process.env.DDT_BEFORE_SRC ? "DDT_BEFORE_SRC" : "the tree under test") + " with DADDONE taken out" + (process.env.DDT_INDEX ? "; under test: DDT_INDEX" : "") + ")");
 
@@ -66,6 +74,15 @@ const onList = (d, kid, id) => d.run("(function(){ const d0=day; day=_todayDay; 
 const tick = (d, kid, id) => d.run("(function(){ day=_todayDay; const i=(rtStepsFor('chores'," + J(kid) + ",false,day)||[]).findIndex(function(x){ return x&&x.house===" + J(id) + "&&x.cad!=='none'; }); if(i<0) return -1; toggleRtStep('chores'," + J(kid) + ",i); return i; })()");
 const ledger = (d, kid) => { const o = []; for (let k = -1; k <= 0; k++) { try { o.push(JSON.parse(d.run("JSON.stringify(lgDayData(" + J(kid) + "," + k + "))"))); } catch (e) { o.push("threw " + e.message); } } return o; };
 const hist = (d, id) => d.run("(function(){ try{ return hoHistHTML(" + J(id) + "); }catch(e){ return 'threw '+e.message; } })()");
+const CARD = d => d.run("(function(){ try{ return ktDadCardHTML(); }catch(e){ return 'threw '+e.message; } })()");
+const LOCKLINE = /🔒 Put your code in under Star controls to mark one done today\./;
+// the page minus his card — and minus the jump row's "🍳 This week" button, which STICKYSTACK adds because the section now has something
+const JUMP = '<button class="ss-jb" onclick="ssJumpTo(\'ask\')">🍳 This week</button>';
+// and minus the section's own frame (its ⋮⋮ grip), which STICKYSTACK draws only around a section with something in it
+const FRAME = /<div class="ss-sec" data-ss="ask" id="ss-ask"><span class="ss-grip" onpointerdown="ssDown\(event,'ask','dad'\)" title="Hold and drag to move this section">⋮⋮<\/span><\/div>/;
+const noCard = (d, h) => { const c = CARD(d); return c ? h.split('<div style="margin:10px 12px 0">' + c + '</div>').join("").split(JUMP).join("").replace(FRAME, "") : h; };
+const cardRows = c => String(c).split('<div style="display:flex;align-items:center;gap:7px;padding:5px 0;border-top:1px solid #eef2f0;font-size:12.5px">').slice(1).map(r => { r = r.split("</div>")[0];
+  const lab = (/<span style="flex:1;font-weight:700">([^<]*)<\/span>/.exec(r) || [])[1] || "", note = ((/<span style="font-size:10.5px;color:#6b6560">(.*?)<\/span>(?=<button|$)/.exec(r) || [])[1] || "").replace(/<[^>]+>/g, ""), b = (/onclick="(ktDoneToday\('[^']*'\))"/.exec(r) || [])[1] || ""; return [lab, note, b]; });
 const tapAs = (d, ids) => d.run("__toast=[];" + ids.map(id => "ktDoneToday(" + J(id) + ");").join("") + "1");
 // the whole database, lastBy put to one name (the only field Dad's tap is meant to change)
 // (also a kid tick's undo record, houseDay/<iso>/done/<id>/prev.lastBy: an un-tick puts the grown-up's name back)
@@ -111,9 +128,9 @@ console.log("\n── C · Dad's link without his code: refused; his Day unchang
   const j0 = J(job(w, "k_frg")), m = w.mark(); tapAs(Dd, ["k_frg", "k_mop"]); await w.flush();
   ok("…the tap: zero writes, the row as it was, no toast", writes(w, m).length === 0 && J(job(w, "k_frg")) === j0 && Dd.run("__toast.length") === 0, writes(w, m));
   ok("…his local copy is untouched too (no lastBy \"dad\" drawn anywhere on his device)", Dd.run("JSON.stringify(hhJobs().k_frg.lastBy||null)") !== '"dad"');
-  ok("his Day, locked: byte for byte the app before's (nothing new is drawn while the door waits on her pick)", page(Dd, "renderDadsDay") === page(Oo.Dd, "renderDadsDay") && page(Dd, "renderDadsDay").length > 1000);
+  ok("his Day, locked: the app before's plus the card (look-only, the line), nothing else", noCard(Dd, page(Dd, "renderDadsDay")) === page(Oo.Dd, "renderDadsDay") && page(Dd, "renderDadsDay").length > 1000 && LOCKLINE.test(page(Dd, "renderDadsDay")) && !/ktDoneToday/.test(page(Dd, "renderDadsDay")));
   for (const d of [Dd, Oo.Dd]) d.run("dadUnlocked=true;1");
-  ok("his Day, his code in: byte for byte the app before's", page(Dd, "renderDadsDay") === page(Oo.Dd, "renderDadsDay"));
+  ok("his Day, his code in: the app before's plus the card (its buttons), nothing else", noCard(Dd, page(Dd, "renderDadsDay")) === page(Oo.Dd, "renderDadsDay") && /ktDoneToday\('k_/.test(page(Dd, "renderDadsDay")));
   Dd.run("dadLock();1"); const m2 = w.mark(); tapAs(Dd, ["k_frg"]); await w.flush();
   ok("after 🔒 Lock (dadLock): refused again, zero writes", Dd.run("ktDoneOk()") === false && writes(w, m2).length === 0);
   ok("Mom's device: ktDoneOk() true, ktDoneBy() \"mom\"", A.run("ktDoneOk()") === true && A.run("ktDoneBy()") === "mom");
@@ -144,6 +161,46 @@ ok("the 📒 Ledger (Kid A, Kid B; Wednesday and the day before): the same", J(D
 ok("the kid's own row after the grown-up's ✓ (left as it is): still on Kid A's list and tickable, pays " + N.paid + " — the same", D.rowAfter === N.rowAfter && D.t >= 0 && N.t >= 0 && D.paid === N.paid, [D.rowAfter, N.rowAfter, D.paid, N.paid]);
 ok("Mom's Kitchen tab after Dad's ✓: the same as after her own (the need meters reset alike)", D.kitA === N.kitA);
 ok("the one difference: the chore card's History line says \"by Dad\" where Mom's says \"by Mom\"", /Last checked off 12\/8 by Dad/.test(D.histA[1]) && /Last checked off 12\/8 by Mom/.test(N.histA[1]) && D.histA[1].replace("by Dad", "by Mom") === N.histA[1], [D.histA[1], N.histA[1]]);
+
+console.log("\n── H · his card in 🍳 This week ──");
+{ const H = await mkW(IDX), HB = await mkW(BASE_IDX); for (const S of [H, HB]) { await go(S.w, 0, 10); await S.w.flush(); }
+  const { w, A, B, Dd } = H, P = w.boot("P", "devP"); await w.flush(); P.run(CAP); P.run(HJS);
+  const P0 = HB.w.boot("P", "devP"); await HB.w.flush(); P0.run(CAP); P0.run(HJS);
+  const want = JSON.parse(Dd.run("JSON.stringify(ktAskRows().map(function(r){ return [r.id,r.kind]; }))"));
+  ok("(setup) Mon 12/07: the kitchen's every-few-weeks rows are the Mop (7 days) and the Fridge (28 days), both due; not the Sweep (Tuesdays) or Dishes (daily)", J(want.map(x => x[0]).sort()) === J(["k_frg", "k_mop"]) && want.every(x => x[1] === "due"), want);
+  // locked
+  Dd.run("dadUnlocked=false;1"); HB.Dd.run("dadUnlocked=false;1"); let c = CARD(Dd), rows = cardRows(c);
+  ok("his link, code not in: the card \"🧊 Every few weeks — kitchen\", the rows look-only (no button), and the one grey line", /🧊 Every few weeks — kitchen/.test(c) && rows.length === 2 && rows.every(r => r[2] === "" && r[1] === "due now") && !/ktDoneToday|<button/.test(c) && LOCKLINE.test(c), rows);
+  ok("…his Day = the app before's plus the card (in 🍳 This week) its section frame and the jump row's 🍳 This week button, nothing else", noCard(Dd, page(Dd, "renderDadsDay")) === page(HB.Dd, "renderDadsDay") && page(Dd, "renderDadsDay").indexOf(JUMP) > 0 && page(HB.Dd, "renderDadsDay").indexOf(JUMP) < 0 && page(Dd, "renderDadsDay").indexOf(c) > page(Dd, "renderDadsDay").indexOf("🍳 This week") && page(Dd, "renderDadsDay").indexOf("🍳 This week") > 0);
+  // his code in
+  Dd.run("dadUnlocked=true;1"); HB.Dd.run("dadUnlocked=true;1"); c = CARD(Dd); rows = cardRows(c);
+  ok("his code in: one blue ✓ Done today per row, each calling ktDoneToday('<that row>'), no grey line", rows.length === 2 && rows.every((r, i) => r[2] === "ktDoneToday('" + want[i][0] + "')") && (c.match(/✓ Done today/g) || []).length === 2 && /#2563eb/.test(c) && !LOCKLINE.test(c), rows);
+  ok("…the right rows in ktAskRows' order (due first), with their names and \"due now\"", J(rows.map(r => r[0])) === J(want.map(x => Dd.run("(function(){ const j=hhJobs()[" + J(x[0]) + "]; return (j.emoji?j.emoji+' ':'')+j.label; })()"))) && rows.every(r => r[1] === "due now"), rows);
+  ok("…his Day = the app before's plus the card, nothing else", noCard(Dd, page(Dd, "renderDadsDay")) === page(HB.Dd, "renderDadsDay"));
+  ok("Mom's own 🍳 Kitchen tab and Household page: byte for byte the app before's", kitchen(A) === kitchen(HB.A) && housePg(A) === housePg(HB.A));
+  // the drawn button is the gated tap
+  const on = rows[1][2], m = w.mark(); Dd.run(on + ";1"); await w.flush();
+  ok("the drawn button (" + on.replace(/'.*'/, "'…'") + "): his ✓, one targeted write {lastDone, lastBy:\"dad\"}", J(writes(w, m)) === J(["update household/jobs/" + want[1][0] + " [\"lastDone\",\"lastBy\"]"]) && job(w, want[1][0]).lastBy === "dad", writes(w, m));
+  const c2 = CARD(Dd), rows2 = cardRows(c2);
+  ok("…the card redraws from the data: that row now \"done today\", after the one still due", rows2.length === 2 && rows2[0][1] === "due now" && rows2[1][1] === "done today" && rows2[1][2] === on && rows2[0][2] === rows[0][2], rows2);
+  Dd.run("dadUnlocked=false;1"); const m2 = w.mark(), j0 = J(job(w, want[0][0])); Dd.run(rows[0][2] + ";1"); await w.flush();
+  ok("…the same button run on his link once locked (a stale drawing): refused, zero writes", writes(w, m2).length === 0 && J(job(w, want[0][0])) === j0);
+  // nobody else gets it
+  A.run("mpSubView='dad';1"); HB.A.run("mpSubView='dad';1");
+  ok("Mom's view of Dad's Day (her device): no card, byte for byte the app before's", CARD(A) === "" && page(A, "renderMomsPlan") === page(HB.A, "renderMomsPlan"));
+  A.run("mpSubView=null;1"); HB.A.run("mpSubView=null;1");
+  Dd.run("haMomOn();1"); HB.Dd.run("haMomOn();1");
+  ok("Mom mode on on his device: no card, his Day as the app before's (Mom's view)", CARD(Dd) === "" && page(Dd, "renderDadsDay") === page(HB.Dd, "renderDadsDay"));
+  Dd.run("haMomOff();1"); HB.Dd.run("haMomOff();1");
+  B.run("kcKid='kid_a';1"); HB.B.run("kcKid='kid_a';1");
+  ok("a kid's device: no card; Dad's Day and the Corner as the app before's", CARD(B) === "" && page(B, "renderDadsDay") === page(HB.B, "renderDadsDay") && (B.run("tab='kids';1"), HB.B.run("tab='kids';1"), page(B, "renderKidsCorner") === page(HB.B, "renderKidsCorner")));
+  for (const [nm, js] of [["a plain viewer", "dadUnlocked=false;"], ["the Dad code on a device not on his link", "dadUnlocked=true;"]]) { P.run(js + "1"); P0.run(js + "1");
+    ok(nm + ": no card, Dad's Day as the app before's", CARD(P) === "" && page(P, "renderDadsDay") === page(P0, "renderDadsDay")); }
+  // no rows → no card
+  Dd.run("dadUnlocked=true;globalThis.__keep=JSON.stringify(householdData.jobs);Object.keys(hhJobs()).forEach(function(id){ if(/^k_(mop|frg)$/.test(id)) hhJobs()[id].status='retired'; });1");
+  HB.Dd.run("dadUnlocked=true;Object.keys(hhJobs()).forEach(function(id){ if(/^k_(mop|frg)$/.test(id)) hhJobs()[id].status='retired'; });1");
+  ok("no every-few-weeks kitchen rows: no card, his Day = the app before's", CARD(Dd) === "" && page(Dd, "renderDadsDay") === page(HB.Dd, "renderDadsDay"));
+}
 
 try { fs.unlinkSync(BASE_IDX); } catch (e) {}
 console.log("\n" + pass + " passed, " + fail + " failed");
