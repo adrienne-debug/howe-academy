@@ -3186,7 +3186,7 @@ function rtDailyStampNew(before){ if(!before) return; const J=hhJobs(); Object.k
 // writes only if none is on the server; only that device writes bank/<kid>/adjustments/czero_<wk>_<day>_<kid>_<chore> (−1, src "zero").
 // Before deciding, every input is heard from the server (once), so a device just woken or offline takes nothing. Never obSet.
 const RT_ZERO_FROM="2026-12-07";
-function rtZeroFrom(kid){ const R=starRules(), t=(R.take||{})[kid]; return [RT_ZERO_FROM,(t&&t.from)||"",(R.pause||{}).from||"",(typeof tripFrom==="function"&&tripFrom())||""].sort()[3]; }   // TRIPMODE
+function rtZeroFrom(kid){ if((typeof starsOff==="function"&&starsOff())) return "~";/* STARSOFF */ const R=starRules(), t=(R.take||{})[kid]; return [RT_ZERO_FROM,(t&&t.from)||"",(R.pause||{}).from||"",(typeof tripFrom==="function"&&tripFrom())||""].sort()[3]; }   // TRIPMODE
 function rtZeroStop(){ return (starRules().zero||{}).stop!==0; }
 function rtZeroKey(slot,kid,st){ return st._hh||("rt_"+slot+"_"+kid+"_"+hhSlug(st.label)); }
 // Today is not a miss for that kid and list (😷 Kid Off, a calendar day off that paused the list): nothing is filed today (hub's rule 11/24).
@@ -3215,13 +3215,18 @@ function rtZeroFile(slot,kid,i,st,heard){
 // STARRULES_START — 📒 Ledger ⚙ star rules (chore ledger design §4, L4, her yes 11/23), written by house.js LEDGERRULES at household/meta/
 // starRules {fall:{kid:{on:false}|{from}},take:{kid:false},pause:{on:true}|{from}}; missing = as before. A flip never reaches back.
 function starRules(){ try{ return householdData.meta.starRules||{}; }catch(e){ return {}; } }
-function starFallFrom(kid){ const R=starRules(), f=(R.fall||{})[kid]||{}, p=R.pause||{}; return p.on||f.on===false?"~":[f.from||"",p.from||"",(typeof tripFrom==="function"&&tripFrom())||""].sort()[2]; }   // TRIPMODE
+function starFallFrom(kid){ const R=starRules(), f=(R.fall||{})[kid]||{}, p=R.pause||{}; return p.on||f.on===false||(typeof starsOff==="function"&&starsOff())/* STARSOFF */?"~":[f.from||"",p.from||"",(typeof tripFrom==="function"&&tripFrom())||""].sort()[2]; }   // TRIPMODE
 function starTakeOk(kid){ const R=starRules(); return !(R.pause||{}).on&&(R.take||{})[kid]!==false; }
 function starTakeWhy(kid){ return (starRules().pause||{}).on?"⏸ Star rules are paused for everyone":"Taking stars away is off for "+cap(kid); }
 // CHOREDROP (C3): why the drop of a turn due on iso takes nothing — "pause" (paused, or due before the pause ended) · "off" (Take stars away
 // off, or due before it came back on: "On: it starts clean") — or "" (it may take).
 function starTakeAt(kid,iso){ const R=starRules(), t=(R.take||{})[kid], p=R.pause||{}; return (p.on||iso<(p.from||""))?"pause":iso<((typeof tripFrom==="function"&&tripFrom())||"")?"away":(t===false||iso<((t&&t.from)||""))?"off":""; }
 function starTakeNo(kid){ if(starTakeOk(kid)) return false; if(typeof gwShowToast==="function") gwShowToast(starTakeWhy(kid)+", so nothing was taken. 📒 Ledger ⚙ changes it."); return true; }
+// STARSOFF_START — her "Yes, start them off" 2026-11-30: a family that is not the Howes and never chose (no pause in household/meta/starRules)
+// is paid as a build without the rules: no fall, no drop or 0 ⭐ take, no 🌅 why; worked out in memory, nothing written. 📒 ⚙ On saves
+// pause {from:today}, the resume. Mom's own taps (🔎 ⚠️ 🧾 🚩, ↩ Do it again) keep their Take stars away switch. The Howes: never off.
+function starsOff(){ return typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE&&!starRules().pause; }
+// STARSOFF_END
 // STARRULES_END
 // AGAIN_START — ↩ "Do it again", ↩ Send back's third answer (chore ledger design §3 and §7, slice L6). house.js LEDGERDA un-ticks the row
 // (the pop-up's own un-tick) and files one line, like WAVE's: routineLog/<kid>/<wk>/<day>/ag_<m|a|c|e><step<i>|h<plan id>> (a 🌅 row:
@@ -3345,7 +3350,7 @@ function rtDropAway(kid,slot,st,iso,n){
   return false;
 }
 function rtDropTake(kid,st,iso,slot,n){
-  if(!st||st.house||!(iso>=RT_TAKE_FROM)) return null;
+  if(!st||st.house||!(iso>=RT_TAKE_FROM)||(typeof starsOff==="function"&&starsOff())) return null;   // STARSOFF
   const s=st.pts||0; if(!(s>0)) return {n:0,why:"zero"};
   if(slot&&n>0&&rtDropAway(kid,slot,st,iso,n)) return {n:0,why:"away"};
   const no=starTakeAt(kid,iso); if(no) return {n:0,why:no};   // the 📒 ⚙ switches, as they are at the drop
@@ -3378,7 +3383,7 @@ function _rtDropFileC3(kid,slot,i,dueDay,label,pts,wkIn,n){
 // off take nothing; only today's, seen when the kid's Morning list is drawn on today's tab. Before RT_AMWHY_FROM, no why, a plan row: as before.
 const RT_AMWHY_FROM="2026-12-07";
 function _amIsoOf(t){ const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function amAsks(){ return (amIso(_todayDay)||_amToday())>=RT_AMWHY_FROM; }
+function amAsks(){ return !(typeof starsOff==="function"&&starsOff())&&(amIso(_todayDay)||_amToday())>=RT_AMWHY_FROM; }   // STARSOFF
 function amWhyOn(it){ return !!it&&!it.house&&!!it.at&&_amIsoOf(it.at)>=RT_AMWHY_FROM; }
 function amWhyIg(it){ return amWhyOn(it)&&it.why==="ignored"; }
 // its own day: the day it was due (a row sent while it waited was due before the day it was sent from)

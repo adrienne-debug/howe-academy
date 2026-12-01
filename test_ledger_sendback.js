@@ -464,7 +464,7 @@ console.log("\n── O · the 📮 outbox: a device that closes before the serv
 }
 // ── Y ── (last: the clock moves on)
 console.log("\n── Y · C3's drop and Send back ──");
-{ A.run("lgRWrite('pause',null);lgRWrite('take/kid_a',null)"); await w.flush();   // section S turned ⏸ and Take stars away off and on today ({from: today}): turns due before it would take nothing (a flip never reaches back)
+{ A.run("lgRWrite('pause'," + J(W.STARS_ON.pause) + ");lgRWrite('take/kid_a',null)"); await w.flush();   // section S turned ⏸ and Take stars away off and on today ({from: today}): turns due before it would take nothing (a flip never reaches back) · STARSOFF (2026-11-30): back to how this family started (rules on long ago, house_world STARS_ON), not to nothing
   const draw = async () => { kidLists(B); await w.flush(); kidLists(A); await w.flush(); };   // the kid's lists, drawn on a kid's device and on Mom's (where a turn's drop is noticed)
   const vRef = "s:chores:" + I.vac, zRef = "s:chores:" + I.zone, vMiss = () => w.get("routineLog/kid_a/" + wk + "/monday/miss_chores_" + I.vac), cdV = "cdrop_" + wk + "_monday_kid_a_cstep" + I.vac;
   const top = h => txt((/<div style="font-size:13\.5px;padding:6px 2px 2px">([\s\S]*?)<\/div>/.exec(h) || ["", ""])[1]);
@@ -498,7 +498,7 @@ console.log("\n── Y · C3's drop and Send back ──");
 }
 // ── C ── (C6, merged 2026-11-24: a 0 ⭐ daily's "−1 ⭐ this morning"; the clock moves to Wed 12/9)
 console.log("\n── C · C6's −1 on a 0 ⭐ daily, then ticked and sent back ──");
-{ A.run("lgRWrite('pause',null);lgRWrite('take/kid_d',null)"); await w.flush();
+{ A.run("lgRWrite('pause'," + J(W.STARS_ON.pause) + ");lgRWrite('take/kid_d',null)"); await w.flush();   // STARSOFF: back to how this family started (rules on long ago), not to nothing
   for (const n of [10, 11]) { await go(w, n, 20); kidLists(B); await w.flush(); }   // Mon 12/7, Tue 12/8: on her list, not done
   await go(w, 12, 8); kidLists(B); await w.flush(); kidLists(A); await w.flush();
   const wk2 = A.run("activeWk()"), bi = idxOf(A, "chores", "kid_d", "Brush the dog"), ref = "s:chores:" + bi, a2 = "'kid_d','" + wk2 + "','wednesday','" + ref + "'";
