@@ -7,8 +7,9 @@
  * Boots the WHOLE app in the repo's sandbox (test_fixtures/demo_week_sandbox.js: fake page, in-memory pretend database, no network)
  * as made-up families and compares with "the app before" (this slice taken out of today's house.js by stripHouse below — or, from a
  * clean source, NFCARE_BEFORE_SRC=<an index.html> and NFCARE_BEFORE_HOUSE=<a house.js>). Those must be a state WITH the chores step
- * (NFCHORES) and WITHOUT this slice (NFCARE): the slice 8 tip this branch stands on (`git show claude/newfam-walk-chores:house.js`), or
- * main once slice 8 is merged and until this one is. A state with no NFCHORES fails the first check by design.
+ * (NFCHORES) and WITHOUT this slice (NFCARE): since slice 8 merged (#600, main c53ac450, 2026-12-01) that is `origin/main` itself,
+ * until slice 9 is merged (`git show origin/main:index.html` / `:house.js`); after that, the first parent of its merge. A state
+ * with no NFCHORES, or one that already has NFCARE, fails the first check by design.
  *
  *   MAPLE  — three kids: Wren 7th grade, Oli 2nd, Pip Pre-K; a dog, a cat, chickens
  *   BIRCH  — a household with no kids (the kid-free kind): no pets, then a dog
