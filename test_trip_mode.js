@@ -364,13 +364,26 @@ const postKeys = W => Object.keys(W.html).filter(t => t.slice(0, 10) >= W.sh.end
     ok("Trip only: \"only\"", W.db.log.slice(m).length === 1 && W.db.get("household/jobs/c_a_morn/trav") === "only");
     m = W.db.log.length; const n = W.R("tripTravKeep()"); await W.sched.run(W.clock.now + 2000);
     ok("Keep the guesses: one update of only the guessed-travels rows' trav paths (kid_a's teeth)", n === 1 && W.db.log.slice(m).length === 1 && W.db.log.slice(m)[0].op === "update" && J(W.db.log.slice(m)[0].keys) === J(["household/jobs/h_a_teeth/trav"]) && W.db.get("household/jobs/h_a_teeth/trav") === true);
-    ok("bad input writes nothing", (() => { const m2 = W.db.log.length; W.R('tripTravSet("nope","both"); tripTravSet("m_tea","both"); tripTravSet("an_a_fish","maybe")'); return W.db.log.length === m2; })());
+    ok("bad input writes nothing", (() => { const m2 = W.db.log.length; W.R('tripTravSet("nope","both"); tripTravSet("m_tea","only"); tripTravSet("an_a_fish","maybe")'); return W.db.log.length === m2; })());
     m = W.db.log.length; const nid = W.R('tripTravAdd("Fill my water bottle","morning")'); await W.sched.run(W.clock.now + 2000);
     const nj = W.db.get("household/jobs/" + nid) || {};
     ok("＋ Trip-only row: the one add path (hhAddSave), one new record, trav \"only\", kid_a's Morning, a daily", !!nid && J(W.db.log.slice(m).map(l => [l.op, l.path])) === J([["set", "household/jobs/" + nid]]) && nj.trav === "only" && nj.who === "kid_a" && nj.slot === "morning" && nj.cad === "daily", nj);
     ok("…and the add form is left as it was (no trav rides on the next add)", W.R('hhAdd.trav===undefined&&hhAdd.label===""'));
     W.R('hhAdd.label="Plain chore"; hhAdd.who="kid_a"; hhAdd.slot="chores";'); const pid = W.R("hhAddSave()"); await W.sched.run(W.clock.now + 2000);
     ok("a normal add after it carries no trav", !!pid && !("trav" in (W.db.get("household/jobs/" + pid) || {})));
+    // Mom and Dad on the sheet (slice 7b, her answer 2026-11-30): their own table rows, Travels / Home only, the same unsaved guess
+    W.R('tripTravOpen("mom")'); const hm = sheet();
+    ok("Mom and Dad are on the sheet beside the kids (the adults' names helper)", />Mom<\/button>/.test(hm) && />Dad<\/button>/.test(hm) && hm.indexOf("Kid A") > 0);
+    ok("Mom's page: her rows — Morning tea (health) guessed Travels, Wipe the fridge guessed Home only; no Trip only, no add row", /Morning tea[\s\S]*?Travels · guess/.test(hm) && /Wipe the fridge[\s\S]*?Home only · guess/.test(hm) && hm.indexOf(">Trip only<") < 0 && hm.indexOf("trip-trav-new") < 0 && hm.indexOf("Trash to the curb") < 0);
+    ok("…opening it saved nothing (no adult row has trav)", !["m_tea", "m_fridge", "d_trash"].some(id => "trav" in (W.db.get("household/jobs/" + id) || {})));
+    m = W.db.log.length; W.R('tripTravSet("m_fridge","both")'); await W.sched.run(W.clock.now + 2000);
+    ok("a tap on Mom's row: one write household/jobs/m_fridge/trav = true", J(W.db.log.slice(m).map(l => [l.op, l.path])) === J([["set", "household/jobs/m_fridge/trav"]]) && W.db.get("household/jobs/m_fridge/trav") === true);
+    m = W.db.log.length; W.R('tripTravSet("m_fridge","only")'); W.R('tripTravAdd("Pack the cooler","morning")');
+    ok("…Trip only and ＋ Trip-only row are refused for a grown-up (their own list never reads trav)", W.db.log.length === m && W.db.get("household/jobs/m_fridge/trav") === true);
+    m = W.db.log.length; const nm = W.R("tripTravKeep()"); await W.sched.run(W.clock.now + 2000);
+    ok("Keep the guesses on Mom's page: one update, Morning tea only", nm === 1 && W.db.log.slice(m).length === 1 && J(W.db.log.slice(m)[0].keys) === J(["household/jobs/m_tea/trav"]));
+    W.R('tripTravOpen("dad")'); ok("Dad's page: his row (Trash to the curb)", /Trash to the curb/.test(sheet()) && !/Morning tea/.test(sheet()));
+    W.R('tripTravOpen("kid_a")');
     W.R("haMomOff()"); m = W.db.log.length; W.R('tripTravSet("an_a_fish","both"); tripTravKeep(); tripTravAdd("X","morning")');
     ok("not Mom: nothing is written", W.db.log.length === m);
     const Dv = await world({ name: "trav dry", trav: false, globals: { location: { search: "?dryrun=1", hostname: "demo.local", pathname: "/demo/", protocol: "https:", href: "https://demo.local/demo/?dryrun=1", origin: "https://demo.local", hash: "", reload() { }, assign() { }, replace() { } } } });
