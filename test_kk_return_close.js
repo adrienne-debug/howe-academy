@@ -33,6 +33,9 @@ let pass=0, fail=0;
 function ok(n,c,x){ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+(typeof x==="string"?x:JSON.stringify(x)).slice(0,900)+")":"")); } }
 const count=(s,x)=>s.split(x).length-1;
 const hm=(iso,h,m)=>{ const d=new Date(iso+"T12:00:00"); d.setHours(h,m,0,0); return d.getTime(); };
+// KKOPENHOLD (her "Yes, build it" 2026-12-02): an open notebook / workbook / Draw now holds the return up to 15 quiet minutes, so where
+// one of those is open the quiet time here is past the hold (15 min 5 s) — what the return then closes, and how, is unchanged.
+const PAST_HOLD=905000;
 
 // ── 1. the change, and the same file with it taken out ──
 console.log("the change in the source");
@@ -148,7 +151,7 @@ const OPENERS=[
     for(const X of [N,O]){ X.pick(KID); await X.settle(); X.D.run(how); await X.settle(); X.reset(); }
     const sn0=N.st(), so0=O.st();
     if(!isOpen(sn0)||!isOpen(so0)){ ok(name+": (opens on the tablet)",false,{now:sn0,before:so0}); continue; }
-    await N.quiet(125000); await O.quiet(125000);
+    const q=/notebook|workbook/.test(name)?PAST_HOLD:125000; await N.quiet(q); await O.quiet(q);
     const sn=N.st(), so=O.st();
     ok(name+": before — still open after the return (the next kid would get it)",isOpen(so)&&so.tab==="schedule"&&so.kid==="all",so);
     ok(name+": now — closed, by its own close, and the tablet is on All",!isOpen(sn)&&sn.tab==="schedule"&&sn.kid==="all"&&N.calls().indexOf(closer)>=0,{st:sn,calls:N.calls()});
@@ -191,7 +194,7 @@ const OPENERS=[
     const nb=OPENERS.find(o=>/notebook/.test(o[0]))[1], wb=OPENERS.find(o=>/workbook/.test(o[0]))[1];
     for(const Y of [T,X]){ Y.pick(KID); await Y.settle(); }
     let m1=T.db.log.length, m2=X.db.log.length;
-    T.D.run(nb); T.D.run(wb); await T.settle(); await T.quiet(125000);
+    T.D.run(nb); T.D.run(wb); await T.settle(); await T.quiet(PAST_HOLD);
     X.D.run(nb); X.D.run('nbtClose()'); await X.flush(2000); X.D.run(wb); X.D.run('wbClose()'); await X.settle();
     const wt=T.writes(m1).sort(), wx=X.writes(m2).sort();
     ok("the return saves the notebook page and the workbook page (unsaved ink kept)",wt.indexOf("set notebookWork/"+KID+"/week1/2")>=0&&wt.indexOf("set workbookWork/"+KID+"/bk1/3")>=0,wt);
@@ -199,15 +202,15 @@ const OPENERS=[
     m1=T.db.log.length;
     T.pick(KID); await T.settle();
     T.D.run('wbView={scratch:true,kid:"'+KID+'",bookId:"",page:1,strokes:'+JSON.stringify(INK)+',dirty:true,tool:"pen"}; var e=document.createElement("div"); e.id="wb-view"; document.body.appendChild(e);');
-    await T.quiet(125000);
+    await T.quiet(PAST_HOLD);
     ok("a scratch ✍️ whiteboard: closed, nothing written (it never saves; its ✕ wipes it too)",!T.st().wb&&T.writes(m1).length===0,T.writes(m1));
     T.pick(KID); await T.settle();
     T.D.run('var __eicOpened=0; window.eicPanel=function(){ __eicOpened++; }; wbView={bookId:"bk2",kid:"'+KID+'",page:1,strokes:[],dirty:false,tool:"pen",eic:{book:"b",back:true}}; var e2=document.createElement("div"); e2.id="wb-view"; document.body.appendChild(e2);');
-    await T.quiet(125000); await T.flush(2000);
+    await T.quiet(PAST_HOLD); await T.flush(2000);
     ok("an Editor-in-Chief page: closed, and its menu is NOT reopened over the tablet",!T.st().wb&&T.D.get("__eicOpened")===0);
     T.D.run('window.eicPanel=undefined;');
     const Dr=await open("tabletDry"); const m3=Dr.db.log.length;
-    Dr.pick(KID); await Dr.settle(); Dr.D.run(nb); Dr.D.run(wb); await Dr.settle(); await Dr.quiet(125000);
+    Dr.pick(KID); await Dr.settle(); Dr.D.run(nb); Dr.D.run(wb); await Dr.settle(); await Dr.quiet(PAST_HOLD);
     ok("?dryrun=1: both close, nothing is written",!Dr.st().nbt&&!Dr.st().wb&&Dr.writes(m3).length===0,Dr.writes(m3));
   }
 
