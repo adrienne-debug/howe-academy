@@ -6,7 +6,8 @@
 // come through the date engine); honest labels (a worked-out date is never shown as NC State's); nothing shaped around one
 // family's setup (light shelf or none, heat mat or none, greenhouse of any kind or none).
 // Pure functions only: no screen, no database, no timers, no storage, never the clock (today is passed in as "YYYY-MM-DD").
-// Nothing in the app loads this file yet. Node: require() it; browser: window.HA_GARDEN_FLOW. The pack(s), the date engine
+// garden.js loads it on demand, only for a family with at least one planting (GARDENSTEPS 2026-12-01). Node: require() it;
+// browser: window.HA_GARDEN_FLOW. The pack(s), the date engine
 // (gardenstart.js, HA_GARDEN_START), the family's place (profile) and their saved changes are ARGUMENTS: every window comes
 // from the engine's own rowsFor(), every month-day and real-day sum from the engine's helpers.
 //
@@ -14,8 +15,16 @@
 // set points), §1.6 (pot-up, hardening off, the 50 °F floor for warm crops), §1.8 (fall), §3.7 (soil warmth), Part 5.
 //
 // A PLANTING (saved by the Garden page at garden/plantings/<id>):
-//   {crop, year, season, how:"indoors"|"seed"|"plant"|"gh" ("direct" = "seed"), key:<the row key she started from>,
-//    did:{sown?, up?, potted?, harden?, out?, first?: "YYYY-MM-DD"}, ts}
+//   {crop, year, season, how:"indoors"|"seed"|"plant"|"gh"|"outside" ("direct" = "seed"), key:<the row key she started from>,
+//    did:{sown?, up?, potted?, harden?, out?, thinned?, first?, done?: "YYYY-MM-DD"}, ts}
+//   how "outside" (GARDENSTEPS 2026-12-01): seed sown outdoors in milk jugs or a cold frame, the seedlings planted out later —
+//   framed like seedlings, sprouting counted as in the ground, no hardening off (they are outside already). A greenhouse
+//   planting with did.out and no did.sown went into the house as young plants: no sprouting step. did.done is read by the page
+//   (finished: the planting drops out of This week); nothing here uses it.
+// WHAT A ROW PLANTS, AND WHICH ROW SEEDLINGS GO OUT INTO (GARDENSTEPS 2026-12-01): the engine gives each pack row its calendar
+//   code (r.code: S, T, B, C, Tu) and each indoors row the key of the plant row it feeds (r.feeds); they are read first. Rows
+//   without them (an older engine, greenhouse rows) fall back to the note's words and the order of the rows, as before —
+//   test_garden_flow.js proves both give the same dates for every crop.
 // A STEP: {step, act, from:"YYYY-MM-DD", to:"YYYY-MM-DD", sure, src?, note, done?:"YYYY-MM-DD", num?, frame?, ready?, hold?,
 //          outside?, words?}
 //   step   sprout | potup | harden | plantout | thin | harvest (always in that order)
@@ -42,7 +51,7 @@
 
 const STEPS = ["sprout", "potup", "harden", "plantout", "thin", "harvest"];
 const SURES = ["calc", "guess", "yours"];
-const DID_OF = { sprout: "up", potup: "potted", harden: "harden", plantout: "out", harvest: "first" };
+const DID_OF = { sprout: "up", potup: "potted", harden: "harden", plantout: "out", thin: "thinned", harvest: "first" };
 const CHECK_GRACE = 7;               // a check step nobody recorded is taken as done this many days after it ends
 const SOON = 7;                      // nextStep: "soon" = starts within 7 days
 const EMERGE_COLS = [50, 59, 68, 77, 86];
@@ -93,6 +102,13 @@ function parseDays(s) {
 function rowKind(r) { return String((r && r.note) || "").split(/\.\s|·/)[0].trim(); }
 const SEEDLING_KINDS = ["transplants", "sets or transplants"];
 const KIND_CODE = { "transplants": "T", "sets or transplants": "B", "crowns": "C", "tubers": "Tu", "slips": "T", "cloves": "B" };
+const CODE_KIND = ["T", "B", "C", "Tu"];
+// is this a plant row that home-grown seedlings go out into? By its code (T or B, and the crop is not grown from slips or
+// cloves), else by the note's words.
+function isSeedlingRow(r, veg) {
+  if (r && CODE_KIND.indexOf(r.code) >= 0) return (r.code === "T" || r.code === "B") && !veg;
+  return SEEDLING_KINDS.indexOf(rowKind(r)) >= 0;
+}
 function keyBase(k) { return String(k || "").replace(/-(kept\d+|unheatedcover|unheated)$/, ""); }
 function keyOrdinal(k) { const m = /-(\d+)$/.exec(keyBase(k)); return m ? +m[1] : 1; }
 
@@ -180,12 +196,15 @@ function findRow(rows, key) {
 }
 // seedling plant-out rows (transplants, or sets-or-transplants) of a season, in the engine's own pairing order (by `from`):
 // the engine numbers its indoors rows in that same order, so indoors-<season>-N plants out into the Nth of these.
-function seedlingPlantRows(E, rows, season) {
-  return rows.filter(r => r.place === "plant" && (!season || r.season === season) && SEEDLING_KINDS.indexOf(rowKind(r)) >= 0)
+function seedlingPlantRows(E, rows, season, veg) {
+  return rows.filter(r => r.place === "plant" && (!season || r.season === season) && isSeedlingRow(r, veg))
     .sort((a, b) => E.S.mdToDoy(a.from) - E.S.mdToDoy(b.from));
 }
-function indoorsRowFor(E, rows, plantRow) {
-  const list = seedlingPlantRows(E, rows, plantRow.season), i = list.indexOf(plantRow);
+// the indoors row that feeds a plant row: by r.feeds when the engine gave it, else by order
+function indoorsRowFor(E, rows, plantRow, veg) {
+  const ind = rows.filter(r => r.place === "indoors");
+  if (ind.some(r => r.feeds)) return ind.filter(r => r.feeds === plantRow.key)[0] || null;
+  const list = seedlingPlantRows(E, rows, plantRow.season, veg), i = list.indexOf(plantRow);
   if (i < 0) return null;
   return rows.filter(r => r.place === "indoors" && r.season === plantRow.season && keyOrdinal(r.key) === i + 1)[0] || null;
 }
@@ -239,8 +258,11 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
   const unknown = (step, why) => out.unknown.push({ step, why });
   const push = s => { out.steps.push(s); return s; };
   const doneOn = step => did(E, planting, DID_OF[step]);
+  const veg = info.cls === "vegetative";
 
-  if (how === "indoors" || how === "gh") {
+  if (how === "indoors" || how === "gh" || how === "outside") {
+    const outside = how === "outside";
+    const plantedIn = (how === "gh" || how === "indoors") && did(E, planting, "sown") === null && did(E, planting, "out") !== null;
     // the frame: which plant-out row these seedlings go out into
     let frameRow = null, inHouse = false, winterHouse = false, seedFrame = false;
     if (how === "gh") {
@@ -249,15 +271,20 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
       else if (named.act === "sow" && named.season === "winter") { winterHouse = true; }
       // a greenhouse sowing, grow-on or hardening row: the seedlings go out into the garden, framed like indoors seedlings
     } else if (named && named.place === "indoors") {
-      const plants = seedlingPlantRows(E, rows, named.season);
-      frameRow = plants[keyOrdinal(named.key) - 1] || null;
+      if (named.feeds) frameRow = rows.filter(r => r.key === named.feeds)[0] || null;
+      else { const plants = seedlingPlantRows(E, rows, named.season, veg); frameRow = plants[keyOrdinal(named.key) - 1] || null; }
+    } else if (outside) {
+      // sown outdoors (jugs, a cold frame): the first seedling plant-out window still open after the sowing, any season
+      let best = null;
+      seedlingPlantRows(E, rows, null, veg).forEach(r => { const o = E.occs(r, sown).filter(x => x.e >= sown)[0]; if (o && (!best || o.s < best.s)) best = { r, s: o.s }; });
+      frameRow = best ? best.r : null;
     }
     if (info.cls === "direct" && how === "indoors") out.unusual = crop.name + " are usually sown straight into the garden (" + (info.why || "") + "), so starting them indoors is unusual. The steps below are worked out where the numbers allow.";
     if (info.cls === "vegetative" && how === "indoors") out.unusual = crop.name + " are " + (info.why || "not grown from seed") + "; there are no seedling steps to work out.";
-    if (!frameRow && !winterHouse && how !== "gh" || (how === "gh" && named && !inHouse && !winterHouse)) {
+    if (!frameRow && !winterHouse && how === "indoors" || (how === "gh" && named && !inHouse && !winterHouse)) {
       // no row named (or a greenhouse seedling row): the season's first seedling plant row
       const season = planting.season || (named && named.season !== "winter" ? named.season : null);
-      const list = seedlingPlantRows(E, rows, season);
+      const list = seedlingPlantRows(E, rows, season, veg);
       frameRow = list[0] || null;
       if (!frameRow && info.cls === "direct") {        // a direct crop started indoors: NC State's seed window is where it can go
         frameRow = rows.filter(r => r.place === "seed" && (!season || r.season === season)).sort((a, b) => E.S.mdToDoy(a.from) - E.S.mdToDoy(b.from))[0] || null;
@@ -267,21 +294,21 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
     if (info.cls === "vegetative" && how === "indoors") frameRow = null;
 
     // 1 · sprout
-    const sp = info.cls === "vegetative" ? null : sproutIndoors(crop, opts.has);
+    const sp = info.cls === "vegetative" || plantedIn ? null : outside ? sproutInGround(crop) : sproutIndoors(crop, opts.has);
     let upDay = doneOn("sprout");
     if (sp) {
       const s = push({ step: "sprout", act: "watch for sprouts", from: E.iso(sown + sp.days[0]), to: E.iso(sown + sp.days[1]), sure: "calc",
         src: sp.src, num: { v: sp.days[0] === sp.days[1] ? String(sp.days[0]) : sp.days[0] + "–" + sp.days[1], sure: sp.sure, src: sp.src },
         note: "Up in about " + (sp.days[0] === sp.days[1] ? sp.days[0] : sp.days[0] + "–" + sp.days[1]) + " days " + sp.said + "." });
       if (upDay !== null) s.done = E.iso(upDay);
-    } else if (info.cls !== "vegetative") unknown("sprout", "no days-to-come-up figure for " + crop.name.toLowerCase() + " (more.emerge)");
+    } else if (info.cls !== "vegetative" && !plantedIn) unknown("sprout", "no days-to-come-up figure for " + crop.name.toLowerCase() + " (more.emerge)");
     // the seedling's clock: from sowing, or later when it came up later than expected
     const eff = upDay !== null && sp ? Math.max(sown, upDay - sp.days[0]) : sown;
 
     // 2 · weeks as a seedling → ready
     const wk = more(crop).weeks && Array.isArray(val(more(crop).weeks)) ? more(crop).weeks : null;
     const wkv = wk ? val(wk) : null;
-    if (!wkv && !winterHouse && info.cls !== "vegetative") unknown("plantout", "no weeks-as-a-seedling figure for " + crop.name.toLowerCase() + " (more.weeks)");
+    if (!wkv && !winterHouse && info.cls !== "vegetative" && !plantedIn) unknown("plantout", "no weeks-as-a-seedling figure for " + crop.name.toLowerCase() + " (more.weeks)");
     const rE = wkv ? eff + 7 * wkv[0] : null, rL = wkv ? eff + 7 * wkv[1] : null;
 
     // 3 · plant-out, framed by the engine's row (NC State's window, the family's dates, or play-it-safe)
@@ -300,7 +327,7 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
       const whose = frameRow.sure === "yours" ? "your plant-out dates" : frameRow.sure === "ncs" ? "NC State's window" : (frameRow.note && /play it safe/.test(frameRow.note) ? "play it safe" : "the plant-out window");
       if (rE > fo.e) {
         // ready only after the window closes: say so kindly, and give the next chance
-        const nx = nextChance(E, rows, rE, frameRow);
+        const nx = nextChance(E, rows, rE, frameRow, veg);
         let note = "These will be ready about " + E.fmt(rE) + ", after " + whose + " closes on " + E.fmt(fo.e) + ".";
         if (nx && nx.fits) {
           po = push({ step: "plantout", act: "plant out", from: E.iso(Math.max(rE, nx.s)), to: E.iso(Math.min(nx.e, Math.max(rL, Math.max(rE, nx.s) + 14))), sure: "calc",
@@ -348,7 +375,8 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
     }
 
     // 5 · harden off: begin 7–14 days before plant-out
-    if (po && !po.done || po && did(E, planting, "harden") !== null) {
+    if (outside && po && !po.done) out.notes.push("Already outdoors, so no hardening off is needed.");
+    if (!outside && (po && !po.done || po && did(E, planting, "harden") !== null)) {
       const hd = doneOn("harden");
       const sproutEnd = sp ? sown + sp.days[1] : sown;
       let a = po._from - 14, b = po._from - 7;
@@ -387,14 +415,15 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
       if (sp) {
         const base = upDay !== null ? upDay : null;
         const a = base !== null ? base + 7 : sown + sp.days[0] + 7, b = base !== null ? base + 14 : sown + sp.days[1] + 14;
-        push({ step: "thin", act: "thin", from: E.iso(a), to: E.iso(b), sure: "guess", src: crop.ncs ? "NCS" : (crop.space.inRow.src || ""),
+        const ts = push({ step: "thin", act: "thin", from: E.iso(a), to: E.iso(b), sure: "guess", src: crop.ncs ? "NCS" : (crop.space.inRow.src || ""),
           num: { v: String(space) + " in", sure: crop.ncs ? "ncs" : (crop.space.inRow.sure || "guess"), src: crop.ncs ? "NCS" : (crop.space.inRow.src || "") },
           note: "Thin to about " + space + " inches apart (" + (crop.ncs ? "NC State's spacing" : "the pack's spacing") + ") when the first true leaves show — a rule of thumb: about 1–2 weeks after they come up. Snip extras at the soil rather than pulling." });
+        const td = doneOn("thin"); if (td !== null) { ts.done = E.iso(td); ts.from = ts.to = ts.done; ts.sure = "yours"; }
       } else unknown("thin", "no days-to-come-up figure, so no thinning date");
     }
     harvestStep(E, out, crop, sown, sown, "S", null, false, doneOn("harvest"));
   } else if (how === "plant") {
-    const code = named ? (KIND_CODE[rowKind(named)] || "T") : "T";
+    const code = named ? (CODE_KIND.indexOf(named.code) >= 0 ? named.code : (KIND_CODE[rowKind(named)] || "T")) : "T";
     const pd = sown;
     const s = { step: "plantout", act: "plant", from: E.iso(pd), to: E.iso(pd), sure: "yours", done: E.iso(pd), note: "Planted " + E.fmt(pd) + "." };
     push(s);
@@ -411,9 +440,9 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
 // the next chance after a seedling missed its window: the earliest seedling plant-out window (any season) still open on or
 // after `ready`. fits = the seedling itself can go into it (it opens within 4 weeks of being ready — a guess); otherwise
 // `sow` = the engine's indoors row that feeds it, to start again.
-function nextChance(E, rows, ready, missedRow) {
+function nextChance(E, rows, ready, missedRow, veg) {
   let best = null;
-  seedlingPlantRows(E, rows, null).forEach(r => {
+  seedlingPlantRows(E, rows, null, veg).forEach(r => {
     E.occs(r, ready).forEach(o => {
       if (o.e < ready || (r === missedRow && o.s <= ready && o.e < ready)) return;
       if (!best || o.s < best.s) best = { row: r, s: o.s, e: o.e };
@@ -422,7 +451,7 @@ function nextChance(E, rows, ready, missedRow) {
   if (!best) return null;
   best.fits = best.s <= ready + 28 && best.e >= ready;
   if (!best.fits) {
-    const ir = indoorsRowFor(E, rows, best.row);
+    const ir = indoorsRowFor(E, rows, best.row, veg);
     if (ir) {
       const o = E.occs(ir, best.s).filter(x => x.s < best.s).sort((a, b) => b.s - a.s)[0];
       if (o) best.sow = { row: ir, s: o.s, e: o.e };

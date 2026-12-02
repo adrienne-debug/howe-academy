@@ -14,6 +14,8 @@
  *     exactly that record; ✓ Started and 💤 write one record each and the line leaves the list; ↩ Undo removes it
  *   · badges: no row that isn't NC State's own date ever shows ✅ NC State (the extra crops above all)
  *   · plain words; a new family has nothing ticked; the index.html block reads nothing, listens to nothing, sets no timer
+ *   · GARDENSTEPS (2026-12-01): gardenflow.js only for a family with a planting; 🌱 Growing now (next step, one-field marks,
+ *     ↩, Dad yes, kids no, dry run); the chain in every setup and way of starting; NOW; one whole New-Year window; misses
  * Made-up family (no names needed) and a made-up ZIP. Dates are passed in; the clock is never read.
  *   run:  node test_garden.js
  */
@@ -442,6 +444,224 @@ console.log("\n# index.html: the hooks");
     ok("Dad's own link: the Dad's Day row is there, the NOW line is not", /mpGoto\('dadgarden'\)/.test(c.gardenDadRow()) && c.gardenNowHTML().n === 0 && c.made.length === 0); }
   { const c = run({ mom: true, kiosk: true, on: true });
     ok("Mom on Dad's link (a TV in Dad mode): still no NOW line", c.gardenNowHTML().n === 0 && c.made.length === 0); }
+}
+
+// ════════ GARDENSTEPS (2026-12-01, her "Yes, build it"): seedling steps on the page, one whole New-Year window, first-day misses ════════
+const txt = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const noon = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8), 17);   // a pick's ts, midday Eastern
+const ONION = { crop: "onion-bulb", year: 2026, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-12-12" }, ts: 1 };
+const TOM = { crop: "tomato", year: 2027, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2027-02-20" }, ts: 2 };
+const grown = (pl, o, has) => ready({ place: { has: has || { shelf: true } }, picks: { "onion-bulb": { on: true }, tomato: { on: true } }, plantings: pl }, o);
+
+console.log("\n# GARDENSTEPS: gardenflow.js loads only for a family with a planting");
+{
+  const N = ready({ place: { has: { shelf: true } }, picks: { tomato: { on: true } } }, { today: "2027-02-12" });
+  ok("picks but no planting: gardenflow.js is never loaded (page or NOW line)", N.files().indexOf("gardenflow.js") < 0 && (N.ctx.gardenNowLines(), N.files().indexOf("gardenflow.js") < 0), N.files());
+  const L = N.T.lines(), id = Object.keys(L).find(k => /^tomato\|indoors-spring/.test(k));
+  N.today = "2027-02-20"; N.T.draw(); const id2 = Object.keys(N.T.lines()).find(k => /^tomato\|indoors-spring/.test(k));
+  N.ctx.gdnStartAsk(id2); N.ctx.gdnStartSave("2027-02-20");
+  ok("the first ✓ Started asks for gardenflow.js (once)", N.files().filter(f => f === "gardenflow.js").length === 1, N.files());
+  const G = grown({ p1: ONION }, { today: "2027-02-12" });
+  ok("a family with a planting: gardenflow.js loads with the other three, once", G.files().filter(f => f === "gardenflow.js").length === 1 && G.files().length === 4, G.files());
+  const P = boot({ today: "2027-02-12" }); P.ctx.gardenNowLines(); P.serve("picks", { "onion-bulb": { on: true } });
+  ok("the NOW line with picks but before plantings are in: not loaded yet", P.files().indexOf("gardenflow.js") < 0);
+  P.load(); P.serve("place", { has: { shelf: true } }); P.serve("dates", null); P.serve("snooze", null); P.serve("plantings", { p1: ONION });
+  ok("… plantings arrive: then it loads", P.files().indexOf("gardenflow.js") >= 0);
+}
+
+console.log("\n# GARDENSTEPS: 🌱 Growing now — the next step, most urgent first, marked done with one field");
+{
+  const S = grown({ p1: ONION }, { today: "2027-02-12" });
+  const h = S.html(), t = txt(h);
+  ok("onions started indoors Dec 12, on Feb 12: '🌱 Growing now' with the next step and its dates in words", /🌱 Growing now/.test(h) && /Begin hardening off about Feb 15 – 22/.test(t) && /In 3 days/.test(t), t.slice(0, 600));
+  ok("… how sure (📐 worked out, never ✅), the start day and the engine's plain note", /class="gdn-line grow" data-sure="calc"/.test(h) && /Started indoors Dec 12, 2026/.test(t) && /Begin 7–14 days before planting out/.test(t) && ncsLeak(h).length === 0);
+  ok("… a button to mark it done, and the whole chain", /gdnStepAsk\(&#39;p1&#39;,&#39;harden&#39;\)/.test(h) && /✓ Started hardening off/.test(h) && /gdnChain\(&#39;p1&#39;\)/.test(h));
+  ok("Growing now comes before the sowing groups", h.indexOf("🌱 Growing now") < h.indexOf("✅ Do now") && h.indexOf("✅ Do now") > 0);
+  S.ctx.gdnStepAsk("p1", "harden");
+  ok("the button asks which day (default today, not before it was started, not after today)", /id="gdn-sd"[^>]*value="2027-02-12"[^>]*max="2027-02-12"[^>]*min="2026-12-12"/.test(S.html()));
+  S.ctx.gdnStepSave("2027-02-11");
+  ok("Save = exactly ONE write: set garden/plantings/p1/did/harden = \"2027-02-11\" (one field, not the record)", S.writes.length === 1 && S.writes[0].op === "set" && S.writes[0].path === "garden/plantings/p1/did/harden" && S.writes[0].val === "2027-02-11", S.writes);
+  const n = S.T.growNow("2027-02-16")[0];
+  ok("… the next step is now planting out (Mar 1 – 15)", n && n.n.step === "plantout" && n.s.from === "2027-03-01", n && n.n);
+  ok("… and the chain shows hardening off done on her day, with ↩ Undo", (S.ctx.gdnChain("p1"), /✓ Begin hardening off/.test(txt(S.html())) && /Marked done Feb 11/.test(txt(S.html())) && /gdnStepUndo\(&#39;p1&#39;,&#39;harden&#39;\)/.test(S.html())));
+  S.writes.length = 0; S.ctx.gdnUndoIt();
+  ok("↩ Undo (the banner) = exactly ONE remove of that field", S.writes.length === 1 && S.writes[0].op === "remove" && S.writes[0].path === "garden/plantings/p1/did/harden" && !S.T.data().plantings.p1.did.harden && S.T.data().plantings.p1.did.sown === "2026-12-12", S.writes);
+  S.T.put("garden/plantings/p1/did/harden", "2027-02-14"); S.writes.length = 0; S.ctx.gdnStepUndo("p1", "harden");
+  ok("↩ Undo in the chain = exactly ONE remove of that field", S.writes.length === 1 && S.writes[0].path === "garden/plantings/p1/did/harden" && S.writes[0].op === "remove");
+  S.writes.length = 0; S.ctx.gdnStepUndo("p1", "sown");
+  ok("the day it was started is never removed by a step's ↩ (that's 🗑 Remove)", S.writes.length === 0);
+  // re-plan from her real date: tomatoes planted out May 3 → first picking Jul 17 – 27
+  const T = grown({ t1: TOM }, { today: "2027-05-03" });
+  T.ctx.gdnChain("t1"); T.ctx.gdnStepAsk("t1", "plantout"); T.ctx.gdnStepSave("2027-05-03");
+  ok("tomatoes planted out May 3 (one field, did.out) → the chain re-plans: first picking about Jul 17 – 27", T.writes.length === 1 && T.writes[0].path === "garden/plantings/t1/did/out" && /First picking · about Jul 17 – 27/.test(txt(T.html())), txt(T.html()).slice(0, 900));
+  ok("… nor after today (a later day becomes today)", (() => { const U = grown({ t1: TOM }, { today: "2027-03-01" }); U.ctx.gdnStepAsk("t1", "sprout"); U.ctx.gdnStepSave("2027-03-09"); return U.writes[0] && U.writes[0].val === "2027-03-01"; })());
+  ok("… a step's day can't be before the planting started (it becomes the start day)", (() => { const U = grown({ t1: TOM }, { today: "2027-03-01" }); U.ctx.gdnStepAsk("t1", "sprout"); U.ctx.gdnStepSave("2027-01-01"); return U.writes[0] && U.writes[0].val === "2027-02-20"; })());
+  // most urgent first; two plantings of one crop each get a line
+  const two = grown({ a: Object.assign({}, ONION), b: Object.assign({}, ONION, { did: { sown: "2027-01-20" }, ts: 5 }), c: TOM }, { today: "2027-02-27" });
+  const L = two.T.growNow("2027-02-27");
+  ok("three plantings, two of them onions: three lines, two for onions", L.length === 3 && L.filter(o => o.p.crop === "onion-bulb").length === 2, L.map(o => o.pid + " " + o.n.status));
+  ok("… most urgent first (late · due · soon · waiting, then by date)", L.every((o, i) => i === 0 || ({ late: 0, due: 1, soon: 2, waiting: 3 })[L[i - 1].n.status] <= ({ late: 0, due: 1, soon: 2, waiting: 3 })[o.n.status]), L.map(o => o.n.status));
+  const Fo = grown({ a: ONION, t: TOM }, { today: "2027-02-12" }), fh = Fo.html();
+  ok("steps more than a week off are folded under 'Next steps later on' (tomatoes), the near one is not (onions)", /<details class="gdn-miss"><summary class="gdn-h3">🌱 Next steps later on \(1\)<\/summary>/.test(fh) && fh.indexOf("gdnChain(&#39;t&#39;)") > fh.indexOf("Next steps later on") && fh.indexOf("gdnChain(&#39;a&#39;)") < fh.indexOf("Next steps later on"));
+  two.ctx.gdnChain("a"); two.writes.length = 0; two.ctx.gdnStepAsk("a", "again"); two.ctx.gdnStepSave("2027-02-27");
+  const w = two.writes[0];
+  ok("＋ Started another batch = ONE new planting record, same crop, row and way, its own start day", two.writes.length === 1 && /^garden\/plantings\/p[a-z0-9]+$/.test(w.path) && w.val.crop === "onion-bulb" && w.val.key === "indoors-spring" && w.val.how === "indoors" && w.val.did.sown === "2027-02-27" && Object.keys(w.val.did).length === 1, w);
+  // finished and removed
+  const F = grown({ p1: ONION }, { today: "2027-02-12" });
+  F.ctx.gdnChain("p1"); F.ctx.gdnStepAsk("p1", "done"); F.ctx.gdnStepSave("2027-02-12");
+  ok("🏁 Finished = ONE field, did.done; the planting leaves Growing now", F.writes.length === 1 && F.writes[0].path === "garden/plantings/p1/did/done" && F.T.growNow("2027-02-12").length === 0);
+  const R = grown({ p1: ONION }, { today: "2027-02-12" });
+  R.ctx.gdnChain("p1");
+  ok("the chain is the one home for 🗑 Remove; '✓ Done lately' opens the chain instead of its own ↩", /gdnRemove\(&#39;p1&#39;\)/.test(R.html()) && (R.ctx.gdnBack(), !/gdnUnplant/.test(R.html()) && !/gdnUnplant/.test(SRC)));
+  R.ctx.gdnChain("p1"); R.ctx.gdnRemove("p1");
+  ok("🗑 Remove = ONE remove of the planting record", R.writes.length === 1 && R.writes[0].op === "remove" && R.writes[0].path === "garden/plantings/p1" && !R.T.data().plantings.p1);
+  R.writes.length = 0; R.ctx.gdnUndoIt();
+  ok("… its ↩ Undo puts the same record back (ONE set)", R.writes.length === 1 && R.writes[0].op === "set" && R.writes[0].path === "garden/plantings/p1" && JSON.stringify(R.writes[0].val) === JSON.stringify(ONION));
+  // the write door
+  const D0 = grown({ p1: ONION }, { today: "2027-02-12" });
+  const refused = (pth, v) => { const n0 = D0.writes.length; return D0.T.put(pth, v) === false && D0.writes.length === n0; };
+  ok("the door takes exactly garden/plantings/<pid>/did/<up|potted|harden|out|thinned|first|done> — not sown, not deeper, not another field", ["up", "potted", "harden", "out", "thinned", "first", "done"].every(k => GD_DID(D0, k)) && refused("garden/plantings/p1/did/sown", "2027-01-01") && refused("garden/plantings/p1/did", {}) && refused("garden/plantings/p1/crop", "kale") && refused("garden/plantings/p1/did/up/x", "1"));
+  ok("… and never for a planting that isn't there (no stub record)", refused("garden/plantings/nope/did/up", "2027-02-12"));
+  function GD_DID(S, k) { const n0 = S.writes.length; return S.T.put("garden/plantings/p1/did/" + k, "2027-02-12") && S.writes.length === n0 + 1 && S.writes[n0].path === "garden/plantings/p1/did/" + k; }
+  // Dad, a kid's device, dry run
+  const Dd = grown({ p1: ONION }, { today: "2027-02-12", mom: false, kiosk: true, role: "dad" });
+  Dd.ctx.gdnStepAsk("p1", "harden"); Dd.ctx.gdnStepSave("2027-02-12");
+  ok("Dad can mark a step (one field)", Dd.writes.length === 1 && Dd.writes[0].path === "garden/plantings/p1/did/harden" && /🌱 Growing now/.test((Dd.ctx.gdnSec("week"), Dd.html())));
+  const K = boot({ mom: false, today: "2027-02-12" });
+  ok("a kid's device or the TV: no page, no NOW line, nothing read, gardenflow.js never loaded", /Mom and Dad only/.test(K.open()) && K.ctx.gardenNowLines().n === 0 && K.listens.length === 0 && K.scripts.length === 0 && typeof K.ctx.gdnStepSave === "function" && (K.ctx.gdnStepAsk("p1", "harden"), K.ctx.gdnStepSave("2027-02-12"), K.writes.length === 0));
+  const Dr = grown({ p1: ONION }, { today: "2027-02-12", dry: true });
+  Dr.ctx.gdnStepAsk("p1", "harden"); Dr.ctx.gdnStepSave("2027-02-12"); Dr.ctx.gdnChain("p1"); Dr.ctx.gdnStepAsk("p1", "again"); Dr.ctx.gdnStepSave("2027-02-12"); Dr.ctx.gdnStepUndo("p1", "harden"); Dr.ctx.gdnRemove("p1"); Dr.ctx.gdnUndoIt();
+  ok("?dryrun=1: marking, another batch, ↩, Remove and its Undo — nothing written", Dr.writes.length === 0, Dr.writes);
+}
+
+console.log("\n# GARDENSTEPS: the chain — every step, done ticks, late() kindly, every way of starting, every setup");
+{
+  const S = grown({ p1: ONION }, { today: "2027-02-12" });
+  S.ctx.gdnChain("p1");
+  const h = S.html(), t = txt(h);
+  ok("onions: every step in order with dates, badges and notes", ["Watch for sprouts · about Dec 17 – 19", "Begin hardening off · about Feb 15 – 22", "Plant out · about Mar 1 – 15", "First picking · about May 15 – Jun 28"].every((x, i, a) => t.indexOf(x) >= 0 && (i === 0 || t.indexOf(a[i - 1]) < t.indexOf(x))), t.slice(0, 1500));
+  ok("… the next step is marked ➜, the day it started is ticked ✓", /➜ Begin hardening off/.test(t) && /✓ Started indoors Dec 12, 2026/.test(t));
+  ok("… late() in its kind words (started inside the window: plant out about Mar 1)", /Started inside the window \(Dec 7, 2026 – Jan 4, 2027\): plant out about Mar 1/.test(t));
+  ok("… only ✏️ yours / 📐 / 🤔 on its dates, never ✅ NC State", ncsLeak(h).length === 0 && !/class="gdn-step[^"]*" data-sure="ncs"/.test(h));
+  const late = grown({ p: { crop: "tomato", year: 2027, season: "fall", how: "indoors", key: "indoors-fall", did: { sown: "2027-07-20" } } }, { today: "2027-07-25" });
+  late.ctx.gdnChain("p"); const lt = txt(late.html());
+  ok("too late for fall: said kindly with the next chance, no scolding words", /Next chance/.test(lt) && !/too bad|should have|wrong|failed|you missed/i.test(lt), lt.slice(0, 900));
+  // a figure missing → no step, "we don't have a number for this"
+  const B = grown({ b: { crop: "broccoli", year: 2026, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-12-28" } } }, { today: "2027-01-02" });
+  B.ctx.gdnChain("b");
+  ok("broccoli (no days-to-come-up figure): 'Coming up — we don't have a number for this', no made-up date", /Coming up — we don't have a number for this/.test(txt(B.html())) && !/Watch for sprouts/.test(B.html()));
+  // every way of starting × every setup: Growing now and each chain draw
+  const errors = [], hard = [], leaks = [], drawn = {};
+  for (const [name, has] of Object.entries(SETUPS)) {
+    const C0 = ready({ place: { has } }); const C = C0.T.core(), pr = C0.T.prof();
+    const pl = {};
+    let n = 0;
+    ["tomato", "broccoli", "onion-bulb", "carrot", "potato", "asparagus", "spinach", "kale", "sweet-potato", "garlic"].forEach(id => {
+      const c = C.B.byId(id), rows = C.S.rowsFor(c, C.B, pr, {}).filter(r => C.S.placeShown(r.place, has));
+      const gh = C.H.ghRows(c, C.B, pr, has).filter(r => C.S.placeShown(r.place, has));
+      const tag = has.gh === "unheated" ? (has.cover ? "unheatedcover" : "unheated") : has.gh ? "kept" + has.gh : "";
+      rows.concat(gh).forEach(r => { const out = r.act === "plant"; const day = "2027-" + r.from; if (r.act === "harden" || r.act === "grow" || r.act === "hold") return;
+        pl["q" + (n++)] = { crop: id, year: 2027, season: r.season, how: r.place, key: r.place === "gh" && tag ? r.key + "-" + tag : r.key, did: out ? { out: day } : { sown: day }, ts: n }; });
+    });
+    const S2 = ready({ place: { has }, picks: { tomato: { on: true } }, plantings: pl }, { today: "2027-03-01" });
+    try {
+      const pages = [S2.html()];
+      Object.keys(pl).forEach(pid => { S2.ctx.gdnChain(pid); pages.push(S2.html()); const p = pl[pid]; drawn[p.how] = (drawn[p.how] || 0) + 1;
+        if (!/gdn-chain|one-time job|No steps can be worked out/.test(S2.html())) errors.push(name + " " + p.crop + " " + p.key + ": no chain"); });
+      for (const day of ["2027-01-10", "2027-04-20", "2027-08-01"]) { S2.today = day; S2.ctx.gdnSec("week"); pages.push(S2.html()); }
+      pages.forEach(pg => { leaks.push.apply(leaks, ncsLeak(pg).map(x => name + " · " + x)); const tt = txt(pg);
+        if (/undefined|NaN|\[object Object\]/.test(tt)) errors.push(name + ": stray undefined/NaN in " + tt.slice(0, 120));
+        const m = tt.match(new RegExp(".{0,60}(" + HARD.source + ").{0,40}", "i")); if (m) hard.push(name + ": " + m[0]); });
+    } catch (e) { errors.push(name + ": " + String(e && e.stack || e).slice(0, 300)); }
+    if (S2.writes.length) errors.push(name + ": drawing wrote " + S2.writes.length);
+  }
+  ok("every setup × every way the page can start a planting (indoors, seed, plant out, greenhouse, cold frame, covers, Wall-o-Water, jugs): Growing now and every chain draw, nothing written", errors.length === 0, errors.slice(0, 5));
+  ok("… each way was drawn (" + JSON.stringify(drawn) + ")", ["indoors", "seed", "plant", "gh", "frame", "cover", "jugs"].every(k => drawn[k] > 0), drawn);
+  ok("… no beginner-unfriendly word anywhere", hard.length === 0, hard.slice(0, 3));
+  ok("… and no date that isn't NC State's wears ✅ NC State", leaks.length === 0, leaks.slice(0, 3));
+  // a greenhouse planting uses its own row as the frame
+  const H = grown({ g: { crop: "tomato", year: 2027, season: "spring", how: "gh", key: "gh-spring-kept60", did: { sown: "2027-01-10" } } }, { today: "2027-01-12" }, { gh: "60", shelf: true });
+  const gc = H.T.chainOf("g", "2027-01-12"), gpo = gc && gc.r && gc.r.steps.find(x => x.step === "plantout");
+  ok("a warm-greenhouse tomato: its own greenhouse row frames it (plant into the greenhouse from Feb 20, not the garden's Apr 15)", gpo && gpo.act === "plant into the greenhouse" && gpo.from === "2027-02-20", gpo);
+  const J = grown({ j: { crop: "broccoli", year: 2027, season: "spring", how: "jugs", key: "jugs-spring", did: { sown: "2027-01-20" } } }, { today: "2027-01-22" }, { jugs: true });
+  const jc = J.T.chainOf("j", "2027-01-22");
+  ok("broccoli in milk jugs: sown outside, framed by the garden's plant-out window, no hardening off", jc && jc.fp.how === "outside" && jc.r.steps.some(x => x.step === "plantout") && !jc.r.steps.some(x => x.step === "harden"), jc && jc.r);
+  const Cv = grown({ c: { crop: "broccoli", year: 2027, season: "spring", how: "cover", key: "cover-spring", did: { out: "2027-01-25" } } }, { today: "2027-01-26" }, { tunnel: true });
+  const cc = Cv.T.chainOf("c", "2027-01-26");
+  ok("broccoli planted under a row cover: planted (done), first picking counted from that day", cc && cc.fp.how === "plant" && cc.r.steps[0].done === "2027-01-25" && cc.r.steps.some(x => x.step === "harvest"), cc && cc.r);
+  const Hd = grown({ h: { crop: "tomato", year: 2027, season: "spring", how: "gh", key: "gh-spring-kept45", did: { harden: "2027-02-14" } } }, { today: "2027-02-14" }, { gh: "45" });
+  Hd.ctx.gdnChain("h");
+  ok("a hardening-off line ticked ✓ Started: no chain, said plainly, still removable", /one-time job/.test(Hd.html()) && /gdnRemove/.test(Hd.html()) && Hd.T.growNow("2027-02-14").length === 0);
+  const Wo = grown({ w: { crop: "tomato", year: 2027, season: "spring", how: "wow", key: "wow-spring", did: { sown: "2027-02-20" } } }, { today: "2027-02-21" }, { wow: true });
+  Wo.ctx.gdnChain("w");
+  ok("a Wall-o-Water set up (✓ Started on its 'set up' line): a one-time job, no seedling steps invented", /one-time job/.test(Wo.html()) && Wo.T.growNow("2027-02-21").length === 0);
+  // the crop's card lists its plantings and opens each chain
+  const Cd = grown({ a: ONION, b: Object.assign({}, ONION, { did: { sown: "2027-01-20" } }) }, { today: "2027-02-12" });
+  Cd.ctx.gdnOpen("onion-bulb");
+  ok("the crop's card lists each planting with its next step and opens its chain", /🌱 Started/.test(Cd.html()) && (Cd.html().match(/gdnChain\(/g) || []).length === 2 && /next: begin hardening off about Feb 15 – 22/.test(txt(Cd.html())));
+  // an extra-pack crop
+  const X = ready({ place: { has: { shelf: true } }, picks: { tomatillo: { on: true } }, plantings: { x: { crop: "tomatillo", year: 2027, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2027-03-01" } } } }, { today: "2027-03-02" });
+  X.ctx.gdnMoreToggle(); X.load(); X.ctx.gdnChain("x");
+  const xc = X.T.chainOf("x", "2027-03-02"), xt = txt(X.html());
+  ok("an extra crop (tomatillo) started indoors: its chain draws from its own windows; any missing figure says so, nothing made up, never ✅", xc && xc.r && !xc.r.steps.some(x => x.sure === "ncs") && xc.r.unknown.every(u => xt.indexOf((({ sprout: "Coming up", potup: "Potting up", harden: "Hardening off", plantout: "Planting out", thin: "Thinning", harvest: "First picking" })[u.step]) + " — we don") >= 0) && ncsLeak(X.html()).length === 0, xc && [xc.r && xc.r.steps.map(x => x.step + " " + x.from + " " + x.sure), xc.r && xc.r.unknown]);
+}
+
+console.log("\n# GARDENSTEPS: the 🔴 NOW line may give one of its three lines to the most urgent next step");
+{
+  const S = grown({ p1: ONION }, { today: "2027-02-12" });
+  const r = S.ctx.gardenNowLines();
+  ok("onions on Feb 12: '🧅 Onions, bulb: begin hardening off Feb 15 – 22 (in 3 days)' is a NOW line", /🧅 Onions, bulb: begin hardening off Feb 15 – 22 \(in 3 days\)/.test(r.html), r.html);
+  ok("… still at most three in all, each a tap into the Garden", r.n <= 3 && (r.html.match(/mpGoto\('garden'\)/g) || []).length === r.n);
+  const M = ready({ place: { has: { shelf: true } }, picks: { tomato: { on: true }, pepper: { on: true }, eggplant: { on: true }, "onion-bulb": { on: true } }, plantings: { p1: ONION } }, { today: "2027-02-20" });
+  const T = M.T.nowTexts("2027-02-20");
+  ok("with three sowings due too: still three lines, one of them the onions' next step", T.length === 3 && T.some(x => /Onions, bulb: /.test(x) && /hardening off/.test(x)), T);
+  const Lc = ready({ place: { has: { gh: "unheated" } }, picks: { broccoli: { on: true }, cabbage: { on: true }, kale: { on: true } }, plantings: { p1: ONION } }, { today: "2027-02-12" });
+  const LT = Lc.T.nowTexts("2027-02-12");
+  ok("three last calls on the same day still leave the onions' step one line (third, after two last calls)", LT.length === 3 && /Onions, bulb: begin hardening off/.test(LT[2]) && LT.slice(0, 2).every(x => /by Feb 15/.test(x)), LT);
+  ok("a step weeks away never takes a NOW line", grown({ p1: ONION }, { today: "2026-12-30" }).T.nowTexts("2026-12-30").every(x => !/hardening/.test(x)));
+  const D = grown({ p1: ONION }, { today: "2027-02-12", mom: false, kiosk: true, role: "dad" });
+  ok("Dad's link: no NOW line", D.ctx.gardenNowLines().n === 0);
+}
+
+console.log("\n# GARDENSTEPS B1: a window across New Year shows once, whole (bulb-onion seed, Aug 1 – Mar 31)");
+{
+  const O = ready({ place: { has: {} }, picks: { "onion-bulb": { on: true, ts: noon("2026-11-20") } } }, { today: "2026-12-01" });
+  const t = txt(O.html());
+  ok("Dec 1, This week: 'Sow in the garden Aug 1 – Mar 31 · Now, until Mar 31' — the whole window, once", /Sow in the garden Aug 1 – Mar 31 Now, until Mar 31/.test(t) && !/Aug 1 – Dec 31/.test(t) && (t.match(/Sow in the garden/g) || []).length === 1, t.slice(0, 700));
+  O.ctx.gdnOpen("onion-bulb");
+  const c = txt(O.html()), seedG = O.T.rowsOnCard("onion-bulb").seed;
+  ok("the card: one row 'Fall into spring · Aug 1 – Mar 31 ✅ NC State', not two that look like two windows", seedG.length === 1 && /Fall into spring · Aug 1 – Mar 31 ✅ NC State/.test(c) && !/Spring · Jan 1 – Mar 31/.test(c), c.slice(0, 1200));
+  ok("… each half keeps its own ✏️ Change", /Change the Aug 1 – Dec 31 part/.test(c) && /Change the Jan 1 – Mar 31 part/.test(c));
+  O.ctx.gdnEditAsk("onion-bulb", "seed-fall", "08-01", "12-31"); O.ctx.gdnEditSave("08-15", "12-31");
+  ok("changing the fall half = ONE write at its own key (garden/dates/onion-bulb/seed-fall)", O.writes.length === 1 && O.writes[0].path === "garden/dates/onion-bulb/seed-fall");
+  const c2 = txt(O.html());
+  ok("… the whole window reads Aug 15 – Mar 31, ✏️ yours, with the original beside it and ↩ Put back", /Fall into spring · Aug 15 – Mar 31 ✏️ yours/.test(c2) && /built-in: Aug 1 – Dec 31/.test(c2) && /gdnPutBack\(&#39;onion-bulb&#39;,&#39;seed-fall&#39;\)/.test(O.html()), c2.slice(0, 1200));
+  O.ctx.gdnEditAsk("onion-bulb", "seed-spring", "01-01", "03-31"); O.ctx.gdnEditSave("01-01", "03-15");
+  ok("changing the spring half too: Aug 15 – Mar 15, both originals kept", /Fall into spring · Aug 15 – Mar 15 ✏️ yours/.test(txt(O.html())) && /built-in: Jan 1 – Mar 31/.test(txt(O.html())));
+  O.ctx.gdnSec("week");
+  ok("… and This week follows (Aug 15 – Mar 15, ✏️ yours, until Mar 15)", /Aug 15 – Mar 15/.test(txt(O.html())) && /Now, until Mar 15/.test(txt(O.html())) && /data-sure="yours"/.test(O.html()));
+  O.ctx.gdnOpen("onion-bulb"); O.ctx.gdnEditAsk("onion-bulb", "seed-spring", "01-01", "03-15"); O.ctx.gdnEditSave("01-10", "03-15");
+  ok("a change that splits them (spring now Jan 10): two rows again, each yours", O.T.rowsOnCard("onion-bulb").seed.length === 2 && /Spring · Jan 10 – Mar 15/.test(txt(O.html())));
+  const Ow = ready({ place: { has: {} }, picks: { "onion-bulb": { on: true } }, dates: { "onion-bulb": { "seed-spring": { from: "01-01", to: "03-20" } } } }, { today: "2026-12-01" });
+  ok("only the spring half changed (ends Mar 20): the whole window Aug 1 – Mar 20 is ✏️ yours, on the card and This week", /Aug 1 – Mar 20/.test(txt(Ow.html())) && /data-sure="yours"/.test(Ow.html()) && (Ow.ctx.gdnOpen("onion-bulb"), /Fall into spring · Aug 1 – Mar 20 ✏️ yours/.test(txt(Ow.html()))));
+  const Sp = ready({ place: { has: {} }, picks: { "onion-bulb": { on: true, spring: true, ts: noon("2026-11-20") } } }, { today: "2026-12-28" });
+  ok("spring only picked: This week shows the spring half on its own (opens Jan 1)", /Jan 1 – Mar 31/.test(txt(Sp.html())) && /Opens Jan 1/.test(txt(Sp.html())));
+}
+
+console.log("\n# GARDENSTEPS B2: 'missed' only when the window closed after the crop was picked");
+{
+  const at = (ts, t) => { const M = ready({ place: { has: { gh: "unheated" } }, picks: { kale: { on: true, ts }, spinach: { on: true, ts } } }, { today: t || "2026-12-01" }); return M; };
+  const first = at(noon("2026-12-01"));
+  ok("picked on Dec 1 (opening Garden the first time): November's greenhouse sowings are NOT listed as missed", first.T.weekNow("2026-12-01").missed.length === 0 && !/🌧 Missed/.test(first.html()), first.T.weekNow("2026-12-01").missed.map(i => i.crop + " " + i.ended));
+  const before = at(noon("2026-10-01"));
+  ok("picked in October: they closed after the pick, so they are kind misses with the next chance", before.T.weekNow("2026-12-01").missed.some(i => i.crop === "kale") && /🌧 Missed — here(&#39;|')s the next chance/.test(before.html()) && /This window closed Nov 20\. Next chance/.test(txt(before.html())), txt(before.html()).slice(0, 600));
+  ok("a window that closed on the day it was picked is a miss (it was still open then)", at(noon("2026-11-20")).T.weekNow("2026-12-01").missed.some(i => i.crop === "kale"));
+  const S = ready({ place: {}, picks: {} }, { today: "2026-12-01" });
+  S.ctx.gdnPick("garlic");
+  ok("a new pick carries its time (ts), so the rule has something to go by", typeof S.T.data().picks.garlic.ts === "number");
+  const K = ready({ place: {}, picks: { kale: { on: true, ts: 12345 } } });
+  K.ctx.gdnSeason("kale", "fall");
+  ok("choosing Spring / Fall keeps when it was picked (ts unchanged)", K.writes.length === 1 && K.writes[0].val.ts === 12345 && K.writes[0].val.fall === true);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
