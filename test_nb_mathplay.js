@@ -38,6 +38,7 @@ ok(HOOKS.every((h) => gp.indexOf(h) > 0) && gp.indexOf(HOOKS[0]) > gp.indexOf("i
   "the page and its guide page come LAST (after Number thinking), so no page of the notebook moves");
 let BASE = SRC.replace(nbBlock, "");
 HOOKS.forEach((h) => { BASE = BASE.replace(h, ""); });
+BASE = BASE.replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");   // later ask kinds' own blocks (NB_MP_TENS …) are part of the feature too
 ok(!/mplay|mpWeek|MP_|NB_MATHPLAY|mathPlay/.test(BASE), "the baseline (this notebooks.js minus the feature) has none of it");
 ok(!FB.test(nbBlock) && !NAMES.test(nbBlock), "notebooks.js block: no Firebase or storage, no family or kid name");
 ok(!SHE.test(nbBlock.replace(/^\s*\/\/.*$/gm, "")), "nothing the page or guide says guesses he / she (they / your child)");
@@ -225,7 +226,7 @@ const LATER = '  // TEST_KIND_START\n  mpAddKind({ id: "testbond", tag: "🔗 Bo
   '  // TEST_KIND_END\n';
 const SRC2 = SRC.replace(NB_B, NB_B + LATER).replace("  window.HoweNotebooks = {", "  window.__mp = { refused: TEST_REFUSED, kinds: MP_KINDS.map(function (k) { return k.id; }) };\n  window.HoweNotebooks = {");
 const c2 = { window: {}, console }; vm.createContext(c2); vm.runInContext(SRC2, c2);
-ok(J(c2.window.__mp.refused) === J([false, false, false]) && J(c2.window.__mp.kinds) === J(["dots", "color", "more", "less", "testbond"]), "mpAddKind refuses the drill's “say”, a second kind with the same id, a kind with no strand; a later kind joins the table", c2.window.__mp);
+ok(J(c2.window.__mp.refused) === J([false, false, false]) && J(c2.window.__mp.kinds.slice(0, 5)) === J(["dots", "color", "more", "less", "testbond"]), "mpAddKind refuses the drill's “say”, a second kind with the same id, a kind with no strand; a later kind joins the table", c2.window.__mp);
 const r5 = gen(c2.window.HoweNotebooks, preK, ctxOf({ mathPlay: MPC[5] })), A5 = asksOf(pageOf(r5.student, "Math Play — Week")), K5 = keysOf(pageOf(r5.parent, "Grown-Up Guide — Math Play"));
 ok(A5.filter((a) => a.kind === "testbond").length === 3 && K5.filter((k) => k.w === "this stage").length === 3 && K5.filter((k) => /look back/.test(k.w)).length === 2,
   "…and with it, a stage-5 kid gets three this-stage asks and two look-backs — the engine unchanged", A5.map((a) => a.kind));

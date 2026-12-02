@@ -581,3 +581,38 @@ amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, nu
 - `nbMathPlayOn(kid)` reads notebookSettings/<kid>/mathPlay (true / false); nothing saved = ON.
 - `nbMathPlaySet(kid)` — Mom's tap only (momHere): flips it, keeps the local copy, writes ONE value at
   notebookSettings/<kid>/mathPlay (never under ?dryrun=1), redraws the Notebook tab. Nothing else writes; nothing runs on load.
+
+## NB_MP_TENS
+
+`notebooks.js`, after `NB_MATHPLAY_END` (the engine's table must exist; sibling kind blocks may sit beside it). Number sense
+slice 10, notebook half (PLAN_number_sense_2026-11-25.md §6b row 10). Her words, 2026-12-01: "start these New Pre-K pages and
+decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only — the engine, its CSS and its page are untouched.
+
+- **Build it** (`tbuild`, make): "Build 47 with ten-sticks and dots." A small key (one ten-stick "= 10", one dot "= 1") and an
+  empty dashed area split "tens | ones". Nothing of the number is drawn. Guide: "47 is 4 ten-sticks and 7 dots (any picture that
+  makes 47 is right, like 10 dots for a stick); then ask “show me what the 4 means” — it should be the 4 sticks, not 4 dots."
+  (the plan's check, Ross / Kamii).
+- **What number is this?** (`tread`, show): the sticks and dots are drawn, then "=" and an empty box. No numeral on the page.
+- **10 more / 10 less** (`tenml`, place): two rows of the hundred chart, only the number in its square, the square right under
+  (10 more) or right above (10 less) marked thick and empty. Teens are always "10 less" (21–29 aren't held without the pack);
+  20–90 pick a way by the ask's seed; 91–100 are "10 less".
+- **The same?** (`tsame`, explain): "4 tens or 40 ones: the same or different? Draw or tell why." / "1 ten and 4 ones, or 14
+  ones …" — about 6 in 10 are "the same" pairs, the rest "different" (4 tens or 4 ones; 1 ten and 4 ones, or 5 ones — the
+  face-value trap). The child circles "same" / "different" and draws or tells why; any reason that shows it is right. Sparing:
+  only decades and 11, 14, 17, so it lands on about a third of stage-4 weeks (a fifth with the pack).
+- **Which cards.** A card feeds a tens kind only when it is a stage-4+ card ("10 + 4" teens, the Count by 10s words "thirty" …
+  "one hundred") or a numeral past 20 (the 21–100 pack). The stage-1/2 numerals 1–20 never do, so a stage-4 page's two
+  look-backs stay the earlier skills (dots, color, one more / less). Stages 1–3: nothing here runs (byte for byte).
+- **Only held numbers.** `shows` lists every printed number AND the answer of What number / 10 more / less, so an ask whose answer
+  the kid has no card for is dropped by the engine (e.g. "10 more than 14" without the pack).
+- **What a kid gets today.** Stage 4, no pack: 11–19 only (Build it / What number / 10 less 11–19 → 1–9 / The same? 11, 14, 17),
+  about 2.2 tens asks a week + the engine's "Draw 14 dots" on the same teen cards + two look-backs. Stage 5+: tens asks only as
+  look-backs at stage 4 (~1.5 a week).
+- **Two gaps outside this block (not changed here):** (1) the engine's held list (`mpCardNum`) doesn't read "thirty" … "one
+  hundred", so the decade words are offered but dropped — one line in the engine (decade words in mpCardNum) lets 30–100 in;
+  (2) the wire (`nbMathPlayCtx`) reads the unit only, so the 21–100 pack (which lives in Mastery) never reaches the page — a
+  pack-aware wire adding each pack numeral as a Numbers card at the kid's stage gives Build it / What number 11–99, 10 more /
+  less 11–100, The same? on the decades (test_nb_mp_tens.js §4 runs that shape).
+- **Art.** Inline SVG in the look's colours (`C`), dark outlines (reads in black-and-white), every ask size "m" (art ≤ 88 px of
+  96). No new CSS class. test_nb_mathplay.js's baseline also strips `NB_MP_*` kind blocks, and its kind-list check reads the
+  first five (any later kind joins after).
