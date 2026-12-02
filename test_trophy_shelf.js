@@ -31,7 +31,12 @@ ok("no 🔀", src.indexOf("🔀")<0);
 ok("no spot-check section: her rule 2026-10-15 keeps the spot check silent on the kid's side (test_spot_check holds it)", !/spotData|spotChecks|Spot check/.test(BLOCK.replace(/^\/\/.*$/gm,"")));
 { const rk=fn("renderKidsCorner");
   ok("Kids' Corner: the strip hook sits inside the header, one line", (rk.match(/tsStripHTML/g)||[]).length===2&&/\+'<\/div>'\+\(\(typeof tsStripHTML==="function"\)\?tsStripHTML\(k\):''\)\+'<\/div>';/.test(rk));
-  ok("…the shelf section draws before the Today | My Lists | Month toggle, only when open", /tsOpenKid===k\) h\+=tsShelfHTML\(k\);\s*\/\/[^\n]*\n(\s*if\(typeof wlOn==="function"&&wlOn\(k\)\) h\+=wlPageHTML\(k\);[^\n]*\n\s*else \{\n)?\s*h\+=kcCalToggleHTML\(k\);\s*\n(\s*if\(typeof wlTileHTML==="function"\) h\+=wlTileHTML\(k\);[^\n]*\n)?\s*h\+=kcModeBodyHTML\(k\);/.test(rk));   // 🎁 WISHES: the wish page / button lines may sit between
+  // 🎁 WISHES: the wish page / button lines may sit between. 🧳 TRIPFACE (#584, 2026-11-30): its one hook line may sit between too,
+  // but only ahead of the page line that replaces the toggle — tfKid draws its 🙋 button only while the trip page is up
+  // (tkKid===k, no wish/season page), i.e. never above the toggle. Pinned below, so the hook can't slip in front of the toggle.
+  const tfHook=rk.indexOf("tfKid")>=0, tfSrc=tfHook&&src.indexOf("function tfKid(")>=0?fn("tfKid"):"";
+  ok("…the shelf section draws before the Today | My Lists | Month toggle, only when open", /tsOpenKid===k\) h\+=tsShelfHTML\(k\);\s*\/\/[^\n]*\n((\s*try\{ if\(typeof tfKid==="function"\) h\+=tfKid\(k\); \}catch\(e\)\{\}[^\n]*\n)?\s*if\(typeof wlOn==="function"&&wlOn\(k\)\) h\+=wlPageHTML\(k\);[^\n]*\n\s*else \{\n)?\s*h\+=kcCalToggleHTML\(k\);\s*\n(\s*if\(typeof wlTileHTML==="function"\) h\+=wlTileHTML\(k\);[^\n]*\n)?\s*h\+=kcModeBodyHTML\(k\);/.test(rk)
+    &&(!tfHook||(/else if\(typeof tkOn==="function"&&tkOn\(k\)\) h\+=tripKidPageHTML\(k\);/.test(rk)&&/\n\s*return tkKid===k&&!wlKid&&!skKid\?/.test(tfSrc)&&(tfSrc.match(/return /g)||[]).length===2&&/return "";/.test(tfSrc))));
   ok("Wins page: _troShelfHTML is a one-line hook into the block's tsTroShelf; the Wins page (renderPace) still calls it exactly as before", fn("_troShelfHTML")==="function _troShelfHTML(troph,kid){ return tsTroShelf(troph,kid); }"&&(fn("renderPace").match(/_troShelfHTML\(troph,kid\)/g)||[]).length===1&&(src.match(/function tsTroShelf\(/g)||[]).length===1&&BLOCK.indexOf("function tsTroShelf(")>0);
   ok("the shelf reads the kid's minted trophies (kidTrophies) — no readingLog done-books, no curriculum/done lists any more", /kidTrophies\(k\)/.test(BLOCK)&&!/tsBooks|tsFinishedSubjects|status!=="done"/.test(BLOCK));
   const md=fn("mdCardKidsToday");
