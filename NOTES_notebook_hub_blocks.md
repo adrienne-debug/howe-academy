@@ -724,3 +724,25 @@ PLAN_number_sense_2026-11-25.md (print half only; the number-line notebook asks 
   a thick wall between rows (open only at the turn) plus a curved arrow outside the board keep a counter on the path. Tens
   are grey with a bigger numeral. One Letter sheet for the board (squares 0.69 in), a second for how to play + a coin rule, a
   paper-clip spinner and six cut-out cards. Black and grey only.
+
+## ROUTESEE
+
+(New block, 2026-12-02 — not a trimmed header.) **See what's running**, slice 1 of PLAN_custom_paths_2026-12-02.md §10
+(her "Yes, start them" to slices 1 and 3, 2026-12-02). Read-only lines on a path unit's kid row; test `test_route_see.js`.
+
+- Where: one typeof-guarded hook line in `_unitStageRowsHtml`, right under the stage line (above "Which book?"), on the 🧮 Math
+  Fluency Path and the 🔷 Shapes Path rows (the one source's areas `number` and `shapes`; a family's copy under another id
+  too). Every other unit: "". Grown-ups only (`momHere()` or Dad's own link, `_kioskD()`), the NSROW rule.
+- What: `🧭 Running beside Stage N:` then one line per piece running BESIDE the current stage — an old stage still going after
+  an early ➡ ("▶ Stage 1 · Numbers 1–10 (still going) · 10 of 20 on the ladder · learning 6") and each pack with cards still
+  learning or waiting ("▶ Quick Look (pack) · 1 of 20 on the ladder · learning 2"; a piece with nothing learning whose deck's
+  spots are taken by another running piece: "waiting behind Numbers 11–20 (same Numbers deck)") — and "New cards at a time:
+  N · <deck> n …", the sum of the real learning spots (`mastIntroMaxFor`, the kid's `cat_intro_max` included) of every deck in
+  which a running piece (the current stage too) has cards learning or waiting. The current stage keeps its own line (no repeat).
+- Running = learning > 0 or waiting > 0 (waiting = in the kid's list, `mastFullBank`, with no card yet). Parked cards count
+  in neither. An old stage counts only once it was started (a stage below a kid's start has no cards in the drills).
+- Shows NOTHING when no piece runs beside the current stage, so a kid on one stage sees the row byte for byte as before (the
+  count line shows only inside the block — the pick built; question for Mom whether it should always show).
+- Reads: `nsKidArea` (held / now stage cards), `masteryData`, `mastFullBank`, the kid's settings. The one source has no pack
+  cards, so the packs are read from their own blocks (`_mfpNum100Cards`, `_mfpQlCards`) — a note for slices 2–3.
+- Writes NOTHING: no db, no localStorage, no `route`, nothing on load or on tap (there is nothing to tap).

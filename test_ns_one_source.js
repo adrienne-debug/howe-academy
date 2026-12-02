@@ -24,14 +24,15 @@ const blockTxt = src.slice(a, b), outsideAll = src.slice(0, a) + src.slice(b + "
 // step 3 NB_NUMSTAGE_WIRE (same yes) — the Pre-K notebook's numbers follow the stage;
 // Shapes follow-up NB_SHAPESTAGE_WIRE (her "Yes, start them" 2026-12-01) — the Pre-K notebook's ⭐ Shapes Path follows the stage.
 // slice 6 NB_MATHPLAY_WIRE (her words 2026-12-01, "the weekly "Make it" page") — the Pre-K Math play page's asks.
+// custom paths slice 1 ROUTESEE (her "Yes, start them" 2026-12-02) — the kid row's read-only "🧭 Running beside Stage N" lines.
 // Each reader's own block is cut out here; nothing else may name the source yet.
 let outside = outsideAll;
-for (const [s0, e0] of [["// NSROW_START", "// NSROW_END\n"], ["// NSGAMES_START", "// NSGAMES_END\n"], ["// NSLADLVL_START", "// NSLADLVL_END\n"], ["// NB_NUMSTAGE_WIRE_START", "// NB_NUMSTAGE_WIRE_END\n"], ["// NB_SHAPESTAGE_WIRE_START", "// NB_SHAPESTAGE_WIRE_END\n"], ["// NSSPRINT_START", "// NSSPRINT_END\n"], ["// NB_MATHPLAY_WIRE_START", "// NB_MATHPLAY_WIRE_END\n"]]) {
+for (const [s0, e0] of [["// NSROW_START", "// NSROW_END\n"], ["// NSGAMES_START", "// NSGAMES_END\n"], ["// NSLADLVL_START", "// NSLADLVL_END\n"], ["// NB_NUMSTAGE_WIRE_START", "// NB_NUMSTAGE_WIRE_END\n"], ["// NB_SHAPESTAGE_WIRE_START", "// NB_SHAPESTAGE_WIRE_END\n"], ["// NSSPRINT_START", "// NSSPRINT_END\n"], ["// NB_MATHPLAY_WIRE_START", "// NB_MATHPLAY_WIRE_END\n"], ["// ROUTESEE_START", "// ROUTESEE_END\n"]]) {
   const x = outside.indexOf(s0), y = outside.indexOf(e0);
   if (x >= 0 && y > x) outside = outside.slice(0, x) + outside.slice(y);
 }
 const NSNAMES = /\b(nsKidArea|nsCardsFor|nsCardTags|nsAreaUnit|_nsRows|NS_AREAS|NS_STRANDS|NS_SURFACE_FORMS|NS_STRAND_FORMS)\b/;
-ok("nothing outside the block names it except its readers (NSROW kid-row line, NSGAMES games rule, NSLADLVL ladder level, NB_NUMSTAGE_WIRE notebook, NB_SHAPESTAGE_WIRE notebook shapes, NSSPRINT sprints rule, NB_MATHPLAY_WIRE Math play page)", !NSNAMES.test(outside), (outside.match(NSNAMES) || [])[0]);
+ok("nothing outside the block names it except its readers (NSROW kid-row line, NSGAMES games rule, NSLADLVL ladder level, NB_NUMSTAGE_WIRE notebook, NB_SHAPESTAGE_WIRE notebook shapes, NSSPRINT sprints rule, NB_MATHPLAY_WIRE Math play page, ROUTESEE kid-row path lines)", !NSNAMES.test(outside), (outside.match(NSNAMES) || [])[0]);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the block", !NAMES.test(blockTxt), (blockTxt.match(NAMES) || [])[0]);
 ok("no Firebase in the block (read-only)", !/db\.ref|\.set\(|\.update\(|\.remove\(|\.transaction\(/.test(blockTxt));
