@@ -4360,6 +4360,75 @@
       } });
   })();
   // NB_MP_TENS_END
+  // NB_MP_PATH_START — 🚂 "Fill the path", a Math play ask kind: the paper partner of the 🔢 Number Train game (number sense slice
+  // 8; her words 2026-12-01: "build the number train"). A train of five cars, the first two printed; the child WRITES the next three.
+  // The game's levels, from the kid's own cards: count on in 1–10 · past 10 · across any ten (28, 29, __) · count back · by tens.
+  // Only mpAddKind; nothing the child must write is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_PATH.
+  var MPP_TENS = ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];
+  // a card → { s: the first car, d: the step (1 on · −1 back · 10 by tens) }, or null. Every car is one of the kid's numbers or
+  // the engine drops the ask (a path past 20 needs the Numbers 21–100 pack's cards).
+  function mppValue(c) {
+    var nm = String((c && c.name) || "").trim(), fam = String((c && c.family) || ""), n, m, D;
+    if (c && c.strand === "numerals") {
+      n = mpCardNum(c);
+      if (!(n >= 1) || n > 100) return null;
+      if (n <= 10) return { s: (n - 1) % 6 + 1, d: 1 };              // (a) count on inside 1–10
+      if (n <= 20) return { s: [7, 8, 16][n % 3], d: 1 };             // (b) past 10: a car to write is 10 or 20
+      D = 10 * Math.round(n / 10);                                    // (c) across the nearest ten, on or back
+      if (D === 100 || n % 2 === 0) return { s: D === 100 ? 96 : D - 2 - (n % 4 === 0 ? 1 : 0), d: 1 };
+      return { s: D + 2, d: -1 };
+    }
+    if (!c || c.strand !== "count") return null;
+    if ((m = /^1 less than (\d+)$/.exec(nm)) && /^One less\b/.test(fam)) {   // (d) count back: inside 1–10, then across 10
+      n = +m[1];
+      return (n >= 2 && n <= 10) ? { s: 5 + n % 6, d: -1 } : (n >= 11 && n <= 20) ? { s: 11 + n % 3, d: -1 } : null;
+    }
+    if (fam !== "Count by 10s") return null;
+    if ((m = /^(\d+), \d+, \d+, what comes next\?$/.exec(nm))) return { s: Math.min(+m[1], 60), d: 10 };   // (e) by tens, from a ten
+    D = MPP_TENS.indexOf(nm.toLowerCase()) * 10;                      // "thirty" … "one hundred" → (c) across that ten
+    return D >= 30 ? { s: D === 100 ? 96 : D - 2, d: 1 } : null;
+  }
+  // the train (the Number Train's look: the engine at the left, the cars after it; an empty car is dashed). Cars 84 × 80 px: room for
+  // two or three big handwritten digits (the daily page traces its number at 46–58 px). 600 × 108 px, inside the "l" class (130).
+  function mppTrain(path, C) {
+    var P = 3, W = 600, H = 108, ln = "stroke:" + C.dark + ";stroke-width:2.6", wh = "fill:#fff;" + ln, s = "", x, i;
+    s += '<rect x="' + (P + 54) + '" y="10" width="44" height="8" rx="3" style="' + wh + '"/>' +
+      '<rect x="' + (P + 58) + '" y="16" width="36" height="68" rx="4" style="' + wh + '"/>' +
+      '<rect x="' + (P + 66) + '" y="26" width="20" height="20" rx="3" style="fill:' + C.pale + ';' + ln + '"/>' +
+      '<rect x="' + (P + 16) + '" y="20" width="12" height="20" style="' + wh + '"/><rect x="' + (P + 12) + '" y="13" width="20" height="8" rx="2" style="' + wh + '"/>' +
+      '<rect x="' + (P + 8) + '" y="38" width="52" height="46" rx="6" style="' + wh + '"/>' +
+      '<path d="M' + (P + 34) + ' 38 a7 7 0 0 1 14 0 Z" style="' + wh + '"/>' +
+      '<path d="M' + (P + 8) + ' 66 L' + P + ' 86 L' + (P + 8) + ' 86 Z" style="' + wh + ';stroke-linejoin:round"/>';
+    [22, 46, 78].forEach(function (cx) { s += '<circle cx="' + (P + cx) + '" cy="94" r="9" style="fill:' + C.dark + '"/><circle cx="' + (P + cx) + '" cy="94" r="3" style="fill:#fff"/>'; });
+    for (i = 0; i < path.length; i++) {
+      x = P + 110 + i * 100;
+      s += '<line x1="' + (x - 16) + '" y1="74" x2="' + x + '" y2="74" style="stroke:' + C.dark + ';stroke-width:3"/>';
+      if (i < 2) s += '<rect x="' + x + '" y="6" width="84" height="80" rx="9" style="fill:' + C.pale + ';' + ln + '"/>' +
+        '<text x="' + (x + 42) + '" y="61" text-anchor="middle" style="font-family:\'Nunito\',sans-serif;font-size:' + (path[i] > 99 ? 34 : 42) + 'px;font-weight:800;fill:' + C.dark + '">' + path[i] + '</text>';
+      else s += '<rect x="' + x + '" y="6" width="84" height="80" rx="9" style="fill:#fff;' + ln + ';stroke-dasharray:8 5"/>' +
+        '<line x1="' + (x + 12) + '" y1="72" x2="' + (x + 72) + '" y2="72" style="stroke:' + C.light + ';stroke-width:2"/>';
+      s += '<circle cx="' + (x + 20) + '" cy="95" r="7.5" style="fill:' + C.dark + '"/><circle cx="' + (x + 64) + '" cy="95" r="7.5" style="fill:' + C.dark + '"/>';
+    }
+    s += '<line x1="' + P + '" y1="104.5" x2="' + (W - P) + '" y2="104.5" style="stroke:' + C.mid + ';stroke-width:3;stroke-linecap:round"/>';
+    return '<svg class="mp-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + s + '</svg>';
+  }
+  mpAddKind({ id: "path", tag: "🚂 Fill the path", form: "place", strands: ["numerals", "count"], stages: [1, 4], value: mppValue,
+    build: function (v, info, rnd, C) {
+      var d = v && v.d, path = [], i;
+      if ([1, -1, 10].indexOf(d) < 0 || !(v.s >= 1)) return null;
+      for (i = 0; i < 5; i++) path.push(v.s + i * d);
+      if (path.some(function (n) { return n < 1 || n > 100; })) return null;
+      var gaps = path.slice(2), x = gaps.filter(function (g) { return d === 1 ? g % 10 === 0 : d === -1 && g % 10 === 9; })[0];
+      var how = d === 10 ? 'by <b class="mp-word">tens</b>' : 'Count <b class="mp-word">' + (d < 0 ? "back" : "on") + '</b>';
+      var watch = d === 10 ? "Did they say “" + gaps.map(function (g) { return MPP_TENS[g / 10]; }).join(", ") + "” as they wrote? Watch that each car goes up a whole ten, not one (" + path[1] + ", then " + gaps[0] + ")."
+        : "Did they say the numbers as they wrote? " + (x != null ? "Watch the step from " + (x - d) + (d < 0 ? " down" : "") + " to " + x + "." : "If one gets skipped, count along together and let them fix it.");
+      return { ask: (d === 10 ? "Count " : "") + how + ". Write the next numbers on the train.",
+        say: (d === 10 ? "Count by tens" : "Count " + (d < 0 ? "back" : "on")) + ". The train starts " + path[0] + ", " + path[1] + ". Write the next numbers on the train.",
+        work: '<div class="mp-art">' + mppTrain(path, C) + '</div>',
+        guide: "The missing numbers: " + gaps.join(", ") + ". " + watch,
+        size: "l", shows: path };
+    } });
+  // NB_MP_PATH_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
