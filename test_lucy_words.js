@@ -59,8 +59,10 @@ if (process.argv.includes("--hashes")) { console.log(JSON.stringify(snap)); proc
 // lincoln/* hashes refreshed ON PURPOSE 2026-11-25 (LN_KIDNAME, test_ln_kidname.js): five built-in number questions print the kid's
 // lincoln/* hashes refreshed ON PURPOSE 2026-11-25 (LN_KIDNAME, test_ln_kidname.js): five built-in number questions print the kid's
 // name with no he/his; with that block and its call line cut out of notebooks.js the old hashes come back exactly. (Values regenerated on the combined hub batch 2026-11-25: LN_KIDNAME on top of LN_ANSWER_SPREAD.)
+// ellis/withSightWords and lincoln/withSightWords refreshed ON PURPOSE 2026-12-02 (NB_SCORECARD, test_scores_out_of_code.js): the score block now prints only from the family's own card (ctx.scoreCard);
+// these fixtures hold none, so it is left off. With the card in ctx the old pages come back byte for byte (proved there with made-up numbers).
 const BEFORE = {"lucy/plain":"af77007c75d1b458","lucy/emptyMastery":"af77007c75d1b458","lucy/otherDecks":"af77007c75d1b458","lucy/cursorNoDeck":"af77007c75d1b458","lucy/deckButOff":"af77007c75d1b458","lucy/loe":"36d587741a627cef","lucy/nineCards":"bd3fdff7318ec50f","lucy/withSpelling":"0e61fdac2fa0584b",
-  "julian/withSightWords":"a95efdab2c2b9505","caleb/withSightWords":"9a2aeaf66de2772f","ellis/withSightWords":"9cd59941a1cb352f","lincoln/withSightWords":"15e3ef6fb46aa315","kid9/withSightWords":"477f4e9017a4f89d","shark/withSightWords":"519f23ac953b43b0"};
+  "julian/withSightWords":"a95efdab2c2b9505","caleb/withSightWords":"9a2aeaf66de2772f","ellis/withSightWords":"8c152d5db0e1729a","lincoln/withSightWords":"3f075a768501f1d9","kid9/withSightWords":"477f4e9017a4f89d","shark/withSightWords":"519f23ac953b43b0"};
 
 console.log("(a) no deck / My Words off → byte-identical to main");
 Object.keys(NODATA).forEach(k => ok(snap["lucy/" + k] === BEFORE["lucy/" + k], "lucy/" + k, "now " + snap["lucy/" + k]));

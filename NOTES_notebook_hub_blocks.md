@@ -1025,3 +1025,29 @@ notes; her "Yes, start it" 2026-12-02 to step 1 ONLY). Test `test_starter_ladder
 - Byte for byte (proved in the test): the five built-in notebooks and every Pre-K look (8 ladder states, paper and tablet),
   the combined parent packet, the Ladders card for the five built-in kids and a Pre-K-look kid, and a starter kid with the
   ladders off / not loaded / no level / a g4-or-g6-only number ladder / past the last passage / no dated days.
+## NB_SCORECARD
+
+`// NB_SCORECARD_START` in `notebooks.js` (Mom 2026-12-02, "Yes, move them", to: "Shall I move the boys' test scores out of the
+shared notebook code?"). The 6th-grade builder's Weekly Review and the 4th-grade builder's Mission Briefing and second parent
+page printed two real children's standardized-test results from tables typed into `notebooks.js` — a file every family's app
+loads. The tables are gone; the builders print what the family's own data holds.
+
+- **Where:** `notebookSettings/<kid>/scoreCard` (the kid's own notebook settings, already loaded on every device of that
+  family). `haNbContext` in `index.html` hands it over as `ctx.scoreCard`; nothing in the app writes it and there is no screen
+  for it yet (it is saved by hand, with Mom's approval).
+- **Shape** (one shape for both builders; every value is a string, printed as text):
+  `{ test_date: "Month YYYY", iowa: [{ subject, ge, npr, flag }…], cogat: { verbal, quantitative, nonverbal }, focus: [{ head, note, tone }…] }`
+  - `iowa` — the table rows in print order. `ge` as printed after "GE" (keep "x.0" as a string), `npr` as printed ("NNth"),
+    `flag` one of `focus` `growing` `building` `strong` `elite` (the 6th-grade badge words; the 4th grade prints it in capitals).
+  - `cogat` — the 6th-grade Weekly Review's CogAT line (optional; no `cogat` → no CogAT line).
+  - `focus` — the 4th-grade parent page's "🎯 Iowa Focus Areas" cards: `head` (the card's title line), `note` (its text),
+    `tone` `red` or `blue` (optional; no `focus` → no cards, the Running Record moves up).
+  - Lists may come back from the database as `{"0":…,"1":…}`; the reader takes both.
+- **No card** (another family, or before it is saved): the score block is left off — 6th grade: last week's stats fill the
+  green box alone (the sections below move up); 4th grade: the "Notes & doodles" box takes the table's place, nothing else moves;
+  parent page: the Running Record moves up. Nothing is made up. An empty or junk card prints exactly as no card.
+- **Why not `plans/<kid>/scores`** (the Scores strip's home for full reports): the notebook prints a chosen test with Mom's own
+  flags, order and coaching notes, which that home does not hold, and the 6th-grade page is labelled "Iowa baseline" (one chosen
+  test), not "latest". A later step could build the card from a chosen report there; asked of Mom in the hand-over.
+- Test: `test_scores_out_of_code.js` (rebuilds the old file with made-up numbers; byte for byte with the card; only the score
+  block without it; no typed-in table left in any shipped file; page fit in Chrome).

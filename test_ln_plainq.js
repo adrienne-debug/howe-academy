@@ -13,7 +13,9 @@ const fs = require("fs"), path = require("path"), os = require("os"), crypto = r
 const file = path.join(__dirname, "notebooks.js");
 const src = fs.readFileSync(file, "utf8");
 const inv = require("./tools/ln_theme_inventory.js"), solver = require("./tools/ln_number_solver.js");
-const { ORIGINAL_SHA256, PAIRS } = require("./tools/ln_plainq_pairs.js");
+const { ORIGINAL_SHA256: SHA_WITH_SCORES, ORIGINAL_SHA256_NO_SCORES, PAIRS } = require("./tools/ln_plainq_pairs.js");
+// NB_SCORECARD 2026-12-02: the score table left the data line (test_scores_out_of_code.js) — the line before the rewrite is checked without it
+const ORIGINAL_SHA256 = /"iowa_default"/.test(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")) ? SHA_WITH_SCORES : ORIGINAL_SHA256_NO_SCORES;
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d ? "  → " + d : "")); } }
 const sha = (s) => crypto.createHash("sha256").update(s, "utf8").digest("hex");
