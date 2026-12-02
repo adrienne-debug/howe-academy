@@ -4146,6 +4146,69 @@
     "  .mp-key-r { color:var(--muted); }\n" +
     "  .mp-key-w { font-size:10px; color:var(--muted); white-space:nowrap; margin-left:auto; padding-left:8px; }\n";
   // NB_MATHPLAY_END
+  // NB_MP_BONDS_START — 🔗 Number bonds on the Math play page (number sense slice 9, notebook half). Her words 2026-12-01: "start
+  // these New Pre-K pages and decks: … number bonds …". Three ask kinds from stage 5's "Number partners" cards (partwhole): a bond
+  // with only the whole, a frame coloured in two colours, a bond with one part as dots. Nothing the child makes is printed.
+  // Only mpAddKind, inline styles (no CSS), so other kids' pages stay byte for byte. More: NOTES_notebook_hub_blocks.md § NB_MP_BONDS.
+  // a card's partners: "3 and ? make 5" / "4 + ? = 10" → { p: 3, w: 5 } (a part and a whole to 10, never a teen); anything else → null
+  function mpBondCard(c) {
+    var s = String((c && c.name) || "").trim(), m = /^(\d+) and \? make (\d+)$/.exec(s) || /^(\d+) \+ \? = (\d+)$/.exec(s), p = m ? +m[1] : NaN, w = m ? +m[2] : NaN;
+    return (m && w >= 2 && w <= 10 && p >= 1 && p < w) ? { p: p, w: w } : null;
+  }
+  // dots in a part circle, as on a die (1–6) and then a 3 × 3 block (7–9), so a part reads at a glance
+  var MP_BOND_DOTS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 3, 6, 2, 5, 8], [0, 3, 6, 2, 5, 8, 4], [0, 1, 2, 3, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]];
+  // the bond: the whole on top (its numeral), two part circles below joined to it; `dots` = [left, right] (0 = an empty part)
+  function mpBondSvg(w, dots, C) {
+    var W = 236, H = 128, x0 = 118, y0 = 28, r0 = 25, r = 34, yp = 91, xl = 52, xr = 184, s = '<svg class="mp-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+    s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + xl + '" y2="' + yp + '" style="stroke:' + C.dark + ';stroke-width:2.6"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + xr + '" y2="' + yp + '" style="stroke:' + C.dark + ';stroke-width:2.6"/>';
+    s += '<circle cx="' + x0 + '" cy="' + y0 + '" r="' + r0 + '" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2.6"/>' +
+      '<text x="' + x0 + '" y="' + (y0 + 10) + '" text-anchor="middle" style="font-size:29px;font-weight:800;fill:' + C.dark + '">' + w + '</text>';
+    [xl, xr].forEach(function (x, side) {
+      s += '<circle cx="' + x + '" cy="' + yp + '" r="' + r + '" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+      (MP_BOND_DOTS[dots[side] || 0] || []).forEach(function (q) {
+        s += '<circle class="mp-given" cx="' + (x + (q % 3 - 1) * 15) + '" cy="' + (yp + (Math.floor(q / 3) - 1) * 15) + '" r="5.5" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.4"/>';
+      });
+    });
+    return s + '</svg>';
+  }
+  // two empty write-in boxes, each with a little circle to colour in the matching colour: ( ) [   ] and ( ) [   ]
+  function mpBondBoxes(C) {
+    var s = '<svg class="mp-svg" width="196" height="50" viewBox="0 0 196 50" aria-hidden="true">';
+    [0, 118].forEach(function (x) {
+      s += '<circle cx="' + (x + 11) + '" cy="25" r="9" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/>' +
+        '<rect x="' + (x + 26) + '" y="3" width="50" height="44" rx="6" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+    });
+    return s + '<text x="97" y="31" text-anchor="middle" style="font-size:15px;font-weight:800;fill:' + C.dark + '">and</text></svg>';
+  }
+  var MP_BOND_OPEN = function (w, how) { return "Any two parts that make " + w + " are right" + how + ". Did they find a different way from last time?"; };
+  // 1 · the whole given, both parts empty: any two parts that make it (5 → 4 and 1, 3 and 2 …)
+  mpAddKind({ id: "bond", tag: "🔗 Bonds", form: "explain", strands: ["partwhole"], stages: [5, 99],
+    value: function (c) { var b = mpBondCard(c); return b ? b.w : null; },
+    build: function (w, info, rnd, C) {
+      return { ask: 'The whole is <b class="mp-num">' + w + '</b>. Write or draw any two parts that make it.', say: "The whole is " + w + ". Write or draw any two parts that make " + w + ".",
+        work: '<div class="mp-art">' + mpBondSvg(w, [0, 0], C) + '</div>',
+        guide: MP_BOND_OPEN(w, ", written or drawn as dots"), size: "l", shows: [w] };
+    } });
+  // 2 · a five-frame (wholes to 5) or ten-frame (6–10) coloured any way in two colours, then the two parts written
+  mpAddKind({ id: "bondcolor", tag: "🔗 Bonds", form: "show", strands: ["partwhole"], stages: [5, 99],
+    value: function (c) { var b = mpBondCard(c); return b ? b.w : null; },
+    build: function (w, info, rnd, C) {
+      var five = w <= 5, all = w === (five ? 5 : 10), boxes = (all ? "all " : "") + '<b class="mp-num">' + w + '</b> boxes';
+      return { ask: 'Color ' + boxes + ' in two colors, any way. Write both parts.',   // one line even on a Wednesday (measured)
+        say: "Color " + (all ? "all " : "") + w + " boxes in two colors, any way. Write both parts.",
+        work: '<div class="mp-art mp-pair">' + mpFrame(five ? 1 : 2, 0, 44, C) + '<span class="mp-arrow">➜<span>how many?</span></span>' + mpBondBoxes(C) + '</div>',
+        guide: MP_BOND_OPEN(w, " when " + (all ? "every box is" : w + " boxes are") + " colored and each number matches its color"), size: five ? "s" : "m", shows: [w] };
+    } });
+  // 3 · one part given as dots (no numeral), the other part empty: count, then draw or write the missing part
+  mpAddKind({ id: "bondpart", tag: "🔗 Bonds", form: "make", strands: ["partwhole"], stages: [5, 99],
+    value: mpBondCard,
+    build: function (v, info, rnd, C) {
+      var left = rnd() < 0.5, o = v.w - v.p;
+      return { ask: 'The whole is <b class="mp-num">' + v.w + '</b>. Count the dots. Draw or write the other part.', say: "The whole is " + v.w + ". Count the dots. Draw or write the other part.",
+        work: '<div class="mp-art">' + mpBondSvg(v.w, left ? [v.p, 0] : [0, v.p], C) + '</div>',
+        guide: "The other part is " + o + " (" + v.p + " and " + o + " make " + v.w + "). Did they count the " + v.p + " dot" + (v.p > 1 ? "s" : "") + " first, then count on to " + v.w + "?", size: "l", shows: [v.w] };
+    } });
+  // NB_MP_BONDS_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
