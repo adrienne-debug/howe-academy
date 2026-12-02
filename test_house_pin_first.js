@@ -45,7 +45,7 @@ const CARD0 = `function cdrCardHTML(id){ const I=cdrInfo(hhJobs()[id]); if(!I) r
   return '<div style="margin-top:14px;font-size:12px;font-weight:800;color:#475569">If it is missed</div>'+row('Clock','clock')+row('Waits','wait')+row('Skip the next one if done within … days before its day','cover')+row('Keep until done','keep'); }
 `;
 function beforeHouse(s) {
-  s = cutMarked(s, "PINFIRST", "");
+  s = cutMarked(s, "PINCARD", "");
   const a = s.indexOf("function cdrCardHTML(id){"), b = s.indexOf("\n// ", a); if (a < 0 || b < 0) throw new Error("the app before cannot be built: cdrCardHTML"); s = s.slice(0, a) + CARD0 + s.slice(b + 1);
   s = lineSwap(s, /if\(f==="keep"\) return cdrPinCtl\(id,t\);[^\n]*\n  /, "", "cdrCtl's 📌 branch");
   s = lineSwap(s, /(\n  return ""; \}\n\/\/ The card's notes)/, `\n  if(f==="keep") return C(!!j.keep,t?'📌':'📌 Keep until done',j.keep?"false":"true").replace('<button','<button title="Keep until done"');$1`, "cdrCtl's end");

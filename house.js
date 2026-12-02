@@ -1392,7 +1392,7 @@ function cdrNote(id,f){ const j=hhJobs()[id], I=cdrInfo(j); if(!I) return "";
 function cdrCardHTML(id){ const j=hhJobs()[id], I=cdrInfo(j);
   const row=function(l,f){ const x=hcCtl(id,f), n=cdrNote(id,f); return x?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+x+'</div>'+(n?'<div style="font-size:11px;color:var(--muted);margin-top:4px">'+n+'</div>':''):''; };
   return (I?'<div style="margin-top:14px;font-size:12px;font-weight:800;color:#475569">If it is missed</div>'+row('Clock','clock')+row('Waits','wait')+row('Skip the next one if done within … days before its day','cover'):'')+cdrPinHTML(id); }
-// PINFIRST_START — 📌 high priority on the card (her ask 2026-12-01: "follow ones that are pinned to high priority those are laid on
+// PINCARD_START — 📌 high priority on the card (her ask 2026-12-01: "follow ones that are pinned to high priority those are laid on
 // their days first"; her answers 2026-12-01/02: "One mark" · "No, stay inside" · the warning, no cap · "Mom for now" · "Yes, ask me").
 // The engine puts a 📌 chore first on its days (HouseEng, PINFIRST), inside the minutes limit; a 📌 daily never carries. The card warns
 // when one person's 📌 chores on a day add up to more than their limit (school day and weekend apart): some of them will wait. Reads
@@ -1415,7 +1415,7 @@ function cdrPinHTML(id){ const j=hhJobs()[id]; if(!cdrPinOk(j)) return ""; const
   return '<div style="margin-top:14px;font-size:12px;font-weight:800;color:#475569">High priority</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px">'+cdrPinCtl(id)+'</div>'
     +'<div style="font-size:11px;color:var(--muted);margin-top:4px">'+note+CDR_PLAN+'</div>'
     +(j.keep===true?cdrPinWarn(j.who).map(function(x){ return '<div style="font-size:11.5px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:7px;padding:5px 8px;margin-top:6px">'+esc(x)+'</div>'; }).join(''):''); }
-// PINFIRST_END
+// PINCARD_END
 // The ⚙ Rules table's "If missed" cell (hcRulesHTML): the same four controls, compact, and its footnote.
 function cdrCell(id){ return CDR_F.map(function(f){ return hcCtl(id,f,1); }).filter(function(x){ return x; }).map(function(x){ return '<div style="margin-top:2px;white-space:nowrap">'+x+'</div>'; }).join(''); }
 function cdrRulesNote(){ return '<div style="font-size:10.5px;color:var(--muted);padding:6px 8px">If missed: Waits acts now on the kids’ fixed-day chores. 🔄 Rolling, Skip and 📌 start working when the plan is switched on. 📌 = high priority: first on its days, inside the minutes limit, and kept until done.</div>'; }
