@@ -2730,7 +2730,8 @@ const _HS_IN='padding:7px 8px;border:1.5px solid #e5e7eb;border-radius:9px;font-
 function hsFloorName(f){ const g=hhRoomGroups().find(function(x){ return x[0]===f; }); return g?g[1]:f; }
 function hsRoomCount(){ return hhRoomList().filter(function(r){ return r[0]!=="any"; }).length; }
 // the one door (renderHousehold, NFHOME hook in index.html): {html} on the page, or {full:true, html} = the open screen in place of the page
-function hsDoorHTML(){ if(!hsOn()) return (typeof nfCardHTML==="function"&&nfCardHTML())||{html:""};   /* NFDONE: after Done, the Turn on card */
+function hsDoorHTML(){ if(typeof sgDoorHTML==="function"){ const g=sgDoorHTML(); if(g) return g; }   /* SGROOM: ＋ Suggest chores, open */
+  if(!hsOn()) return (typeof nfCardHTML==="function"&&nfCardHTML())||{html:""};   /* NFDONE: after Done, the Turn on card */
   const S=hhSetupRec();
   if(S&&typeof wcDoorHTML==="function"){ const w=wcDoorHTML(S); if(w) return w; }   // NFCHORES: after the home step, the chores step's door
   if(hsOpen&&S) return {full:true,html:hsScreenHTML()};
@@ -2878,7 +2879,7 @@ function wcDays(room,rows){ const J=hhJobs(), D={};
 // rooms always give the same days (Sunday is left free)
 function wcDayFor(D,who){ const d=D[who]||[0,0,0,0,0,0,0]; let b=0; for(let i=1;i<6;i++) if(d[i]<d[b]) b=i; return b; }
 // the draft a room screen starts from: what is saved for it, then every starter not saved yet (picked as above), then her own rows
-function wcEnter(room){ const J=hhJobs(), R=householdData.rooms||{}, key=wcKey(room), L=wcLoad(room), out=[], seen={}, W=wcDays(room,[]), back=wcRoomPassed(room);   // NFREMEMBER
+function wcEnter(room,k0){ const J=hhJobs(), R=householdData.rooms||{}, key=k0||wcKey(room), L=wcLoad(room), out=[], seen={}, W=wcDays(room,[]), back=wcRoomPassed(room);   /* SGROOM: k0 = the kind ＋ Suggest found */   // NFREMEMBER
   const sleepers=(((R[room]||{}).kind==="bedroom")&&Array.isArray(R[room].people))?R[room].people.filter(wcIsKid):[];
   const add=function(r){ if(!r.saved&&r.cad==="wk") r.cad="wk:"+wcDayFor(W.D,r.who);   // a saved chore keeps its day
     seen[r.id]=1; out.push(r); if(r.on){ W.put(r.who,r.cad,r.minutes); if(L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); } };
@@ -3321,5 +3322,92 @@ function nfScreenHTML(){ const kid=wcKids().length>0, wd=nfWeekday(); let tag="�
     :'<span style="flex:1"></span>'+_hsBig("nfClose()",'Done',true))+'</div>';
   return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+tag+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
 // NFDONE_END
+// SGROOM_START — ＋ Suggest chores for this room (her "Yes, own piece" 2026-11-30: "a Mom-only button on a room's page in 🗺 Rooms …
+// opens the same tick-box screen the walkthrough uses for that one room; nothing is added unless she ticks it"). For every family that
+// is past the walkthrough or never had one — Howe, a home on the built-in rooms, a family that finished — never while the walkthrough
+// is still hers to do (hsOn: that family keeps the walkthrough). Mom only (hsMom). The screen is slice 8's room screen (NFCHORES: the
+// starter list for the room's kind, who by grade and load, a bedroom's lines for the kids who sleep there, ⭐ −/+, the weekly day
+// spread, ＋ Add a chore for this room) with four differences for a home already running:
+//  · every suggestion starts UNTICKED (her "Tick everything" was for a brand-new home; here one stray tap must not add ten chores);
+//  · a starter that is already a live chore on this room's page (sgSame: the same words once the small words, the room's own name and
+//    plural endings are set aside, or one's words all inside the other's) is shown under "Already in this room", never offered;
+//  · a room with no kind gets one from what the app knows (SG_BUILTIN for the built-in room ids, else the room's own name, sgKindOf);
+//    when it cannot tell, one line asks "What kind of room is this?" — her pick is saved on that room (household/rooms/<id>/kind, one
+//    path) only when the room is one of her saved rooms; a built-in room that is not saved keeps the pick for this visit only;
+//  · Add writes ONE multi-path update: household/jobs/wt_<room>_<chore>[_<kid>] (the walkthrough's own fixed ids, so the two never
+//    double each other and a second visit offers nothing twice), source "suggested <date>". Never household/meta/setup (no step, no
+//    passed, no doneAt), never retires a chore, never writes a list. Nothing under ?dryrun=1 (_hsApply → _hhWrite).
+const SG_BUILTIN={living:"living",entry:"entry",bathdown:"bathroom",kitchen:"kitchen",school:"school",boys:"bedroom",lj:"bedroom",playroom:"playroom",ours:"bedroom",bathup:"bathroom",stairs:"stairs"};
+const SG_KINDS=[["kitchen","Kitchen"],["dining","Dining room"],["living","Living room"],["bathroom","Bathroom"],["bedroom","Bedroom"],["entry","Entry / hallway"],["stairs","Stairs"],["playroom","Playroom"],["school","School room"],["office","Office"],["laundry","Laundry room"],["mudroom","Mudroom"],["garage","Garage"],["porch","Porch / yard"]];
+const SG_NAMES=[["kitchen",/kitchen|pantry/],["dining",/dining/],["mudroom",/mud ?room/],["laundry",/laundry|utility/],["playroom",/play/],["school",/school|classroom|homework/],["office",/office|study/],["garage",/garage|shed|workshop/],["porch",/porch|yard|patio|deck|garden|balcony/],["stairs",/\bstair(s|case|way)?\b/],["entry",/entry|hall|foyer/],
+  ["bedroom",/bed ?room|\bbed\b|nursery|guest room|kids'? room|boys'? room|girls'? room|parents'? room|master|'s room\b/],["bathroom",/bath|toilet|powder room|restroom|lavatory|washroom/],["living",/living|family room|\bden\b|lounge|sitting|great room|tv room/]];
+let sgRoom="", sgHere=[], sgPick={}, sgAsk="";   // the room whose screen is open · the starters already in it · a kind picked this visit (room → kind) · ✎ the kind again
+function sgOk(){ return hsMom()&&!(typeof hsOn==="function"&&hsOn()); }   // Mom, and the walkthrough is not hers to do
+function sgRoomOf(room){ return (room&&room!=="any"&&room!=="__none")?hhRoomList().find(function(r){ return r[0]===room; })||null:null; }
+// the starter list a room gets: a kind saved on it, the pick made this visit, the walkthrough's room picks, the built-in rooms, its name
+function sgKindOf(room){ const R=householdData.rooms||{}, x=R[room]||{}, r=sgRoomOf(room); if(!r) return "";
+  if(x.kind&&HOUSE_STARTERS[x.kind]) return x.kind; if(sgPick[room]) return sgPick[room];
+  const o=hsOptOf(room); if(HOUSE_STARTERS[o]) return o; const ok=(HS_OPTS.find(function(q){ return q[0]===o; })||[])[2]; if(ok&&HOUSE_STARTERS[ok]) return ok;
+  if(SG_BUILTIN[room]) return SG_BUILTIN[room];
+  return sgKindByName(r[1]); }
+function sgKindByName(name){ const nm=String(name||"").toLowerCase(), m=SG_NAMES.find(function(q){ return q[1].test(nm); }); return m?m[0]:""; }
+// "the same job": the words that carry the job — lower case, no emoji or marks, no small words or the room's own name, plural endings
+// off, a few words that mean the same made one — equal, or one set wholly inside the other
+const SG_SMALL=["the","a","an","and","or","of","in","on","to","into","up","out","off","your","my","our","their","its","it","them","where","they","go","goes","belong","after","before","every","each","all","back","with","from","at","for","by","inside","top","bottom","down","bin","bins","dinner","daily","weekly","day","night","morning","help","take","put","get","then","any","some","one","start","finish"];
+const SG_SAME={wipe:"clean",scrub:"clean",clean:"clean",tidy:"pickup",pick:"pickup",straighten:"pickup",garbage:"trash",rubbish:"trash",wastebasket:"trash",trashcan:"trash",hoover:"vacuum",empty:"unload",countertop:"counter",toilet:"toilet",loo:"toilet",dish:"dishes",dishe:"dishes"};
+function sgWords(label,room){ const rn=String((sgRoomOf(room)||[])[1]||"").toLowerCase().split(/[^a-z]+/), skip=SG_SMALL.concat(rn,["room","kitchen","bathroom","bedroom","office","garage","porch","entry","mudroom","laundry","playroom","dining","living","stairs"]);
+  const w={}; String(label||"").toLowerCase().replace(/[^a-z\s']/g," ").replace(/'s\b/g,"").split(/\s+/).forEach(function(t){ if(!t||t.length<2) return; let s=t.replace(/'/g,""); if(skip.indexOf(s)>=0) return;
+    if(s.length>4&&/ies$/.test(s)) s=s.slice(0,-3)+"y"; else if(s.length>3&&/s$/.test(s)&&!/ss$/.test(s)) s=s.slice(0,-1); s=SG_SAME[s]||s; if(skip.indexOf(s)<0) w[s]=1; }); return Object.keys(w); }
+function sgSame(a,b,room){ const A=sgWords(a,room), B=sgWords(b,room); if(!A.length||!B.length) return false; const s=A.length<=B.length?A:B, l=s===A?B:A; return s.every(function(x){ return l.indexOf(x)>=0; }); }
+// the live chores on this room's page (the page's own grouping: hhRoomOn)
+function sgLive(room){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return j&&j.status!=="retired"&&!j.free&&hhRoomOn(j)===room; }); }
+function sgEnter(room,key){ const J=hhJobs(), live=sgLive(room), rows=wcEnter(room,key), out=[]; sgHere=[];
+  rows.forEach(function(r){ const j=J[r.id];
+    if(j&&j.status!=="retired"){ sgHere.push({label:j.label,as:""}); return; }            // already one of this room's chores (a walkthrough / suggested row)
+    if(r.own) return;                                                                     // her own retired line: not a suggestion
+    const m=live.find(function(id){ return id!==r.id&&sgSame(r.label,J[id].label,room); });
+    if(m){ sgHere.push({label:r.label,as:J[m].label}); return; }
+    r.on=false; out.push(r); });
+  return out; }
+function sgOpen(room){ if(!sgOk()||!sgRoomOf(room)) return; sgRoom=room; wcScr="room:"+room; wcEdit=-1; const k=sgKindOf(room); wcDraft=k?sgEnter(room,k):[]; hhRender(); }
+function sgClose(){ sgRoom=""; sgAsk=""; wcDraft=null; wcScr=""; wcEdit=-1; sgHere=[]; hhRender(); }
+// "What kind of room is this?": her pick; saved on the room only when it is one of her saved rooms (one path)
+function sgKind(room,k){ if(!sgOk()||sgRoom!==room||!HOUSE_STARTERS[k]) return null; sgPick[room]=k; sgAsk=""; const R=householdData.rooms||{}; let u=null;
+  if(R[room]&&typeof R[room]==="object"&&R[room].kind!==k){ u={}; u["household/rooms/"+room+"/kind"]=k; _hsApply(u); }
+  wcEdit=-1; wcDraft=sgEnter(room,k); hhRender(); return u; }
+function sgKindAgain(){ if(sgRoom){ sgAsk=sgRoom; wcDraft=[]; wcEdit=-1; hhRender(); } }
+function sgFloor(room,area){ if(area!=="cleaning"&&area!=="pickup") return ""; if(typeof hhOneFloor==="function"&&hhOneFloor()) return ""; const R=householdData.rooms||{}, f=(R[room]&&R[room].floor)||((sgRoomOf(room)||[])[2])||""; return f==="up"?"up":"down"; }
+// Add: the ticked lines, ONE update (a line saved before and retired is made live again; nothing else is touched)
+function sgSave(){ if(!sgOk()||!sgRoom||!Array.isArray(wcDraft)) return null; const room=sgRoom, J=hhJobs(), now=Date.now(), day=_hhIsoLocal(now), u={}, ord={}; let n=0;
+  const nextOrd=function(who,slot){ const k=who+"|"+slot; if(ord[k]===undefined) ord[k]=_hhNextOrder(who,slot); else ord[k]++; return ord[k]; };
+  wcDraft.forEach(function(r){ if(!r.on) return; const kid=wcIsKid(r.who), slot=kid?"chores":"", P="household/jobs/"+r.id, j=J[r.id];
+    const src=kid?{kind:"new"}:{kind:(r.who==="dad"?"dadChore":"momChore"),id:r.id}, pts=kid?Math.max(0,Math.min(500,+r.pts||0)):0;
+    if(j&&j.status!=="retired") return; n++;
+    if(!j){ const job={label:r.label,cad:r.cad,slot:slot,pts:pts,who:r.who,src:src,source:"suggested "+day,area:r.area,floor:sgFloor(room,r.area),room:room,level:1,status:"active",verdict:"",note:"",order:nextOrd(r.who,slot),ts:now,emoji:r.emoji,minutes:r.minutes};
+      if(/^wk:/.test(job.cad)) job.from=day; if(typeof rtDailyJoin==="function"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);   // a new daily starts today (as ＋ Add a chore)
+      u[P]=job; return; }
+    const set=function(f,v){ if(JSON.stringify(j[f])!==JSON.stringify(v)) u[P+"/"+f]=v; };
+    if(j.who!==r.who){ set("who",r.who); set("src",src); set("slot",slot); set("order",nextOrd(r.who,slot)); }
+    set("cad",r.cad); set("minutes",r.minutes); set("pts",pts); set("room",room); set("status","active"); set("verdict",""); });
+  if(n) _hsApply(u); const nm=(sgRoomOf(room)||[room,room])[1]; sgClose();
+  if(n&&typeof mwToast==="function") try{ mwToast("＋ "+n+" chore"+(n===1?"":"s")+" added to "+nm); }catch(e){}
+  return n?u:null; }
+// the button, beside ＋ Add a chore, on a room's own page in 🗺 Rooms (index.html hhAddHTML hands over here)
+function sgBtnHTML(){ if(!sgOk()||typeof hhView==="undefined"||hhView!=="rooms"||(typeof hhRmEditing!=="undefined"&&hhRmEditing)||typeof hhRmSel==="undefined"||!sgRoomOf(hhRmSel)||!Object.keys(hhJobs()).length) return "";
+  return ' '+_hhBtn("sgOpen('"+hhRmSel+"')",'＋ Suggest chores for this room',false,'#2B7A78'); }
+// the open screen (hsDoorHTML hands over here first): {full:true, html}
+function sgDoorHTML(){ if(!sgRoom) return null; if(!sgOk()||!sgRoomOf(sgRoom)){ sgRoom=""; return null; } return {full:true,html:sgScreenHTML()}; }
+function sgScreenHTML(){ const room=sgRoom, r=sgRoomOf(room), ask=sgAsk===room, k=ask?"":sgKindOf(room), d=wcDraft||[], on=d.filter(function(x){ return x.on; }).length;
+  let body="";
+  if(!k){ body='<div style="font-size:13.5px;font-weight:800;margin-bottom:4px">What kind of room is this?</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+SG_KINDS.map(function(q){ return _hsChip(false,esc(q[1]),"sgKind('"+room+"','"+q[0]+"')"); }).join('')+'</div>'; }
+  else { const miss=wcKids().filter(function(x){ return wcGradeOf(x)==null; }), kw=(SG_KINDS.find(function(q){ return q[0]===k; })||[k,k])[1];
+    body='<div style="font-size:13px;color:#475569;margin-bottom:4px">Suggestions for a '+esc(kw.toLowerCase())+' <span onclick="sgKindAgain()" style="cursor:pointer;color:#2B7A78">✎</span>. Nothing is added unless you tick it. Tap a line to change who, how often or minutes.</div>'
+      +(d.length?d.map(wcLineHTML).join(''):'<div style="font-size:13px;color:#64748b;padding:6px 0">Nothing new to suggest for this room.</div>')
+      +(sgHere.length?'<div style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.45"><b>Already in this room ('+sgHere.length+'):</b> '+sgHere.map(function(x){ return esc(x.label)+(x.as&&x.as!==x.label?' (as “'+esc(x.as)+'”)':''); }).join(' · ')+'</div>':'')
+      +(miss.length?'<div style="font-size:12.5px;color:#92400e;background:#fffbeb;border-radius:10px;padding:8px 10px;margin-top:8px">Add '+esc(miss.map(function(x){ return hhWhoName(x)+'’s'; }).join(' and '))+' grade on the Family page so chores can be suggested for '+(miss.length===1?'them':'each one')+'.</div>':'')
+      +'<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:10px"><input id="wc-own" placeholder="Another chore for this room" style="'+_HS_IN+';flex:1;min-width:150px">'+_hhBtn("wcOwnAdd(document.getElementById('wc-own').value)",'＋ Add a chore for this room',false)+'</div>'; }
+  const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("sgClose()",'← Back',false)+'<span style="flex:1"></span>'+(on?_hsBig("sgSave()",'Add '+on+' chore'+(on===1?'':'s'),true):'<span style="font-size:12.5px;color:#64748b">Tick a chore to add it</span>')+'</div>';
+  return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">＋ Suggested chores</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+esc(hhRoomEmoji(room)+' '+r[1])+'</div>'+body+bar)+'</div>'; }
+// SGROOM_END
 // ── end of house.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_house=true;

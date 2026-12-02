@@ -15434,7 +15434,7 @@ function hhAddSave(){
 }
 function hhAddHTML(){
   if(typeof momHere==="function"&&!momHere()) return "";
-  if(!hhAddOpen) return '<div style="padding:8px 12px 0">'+_hhBtn(typeof hcAdd==="function"?"hcAdd()":"",'+ Add a chore',true,'#2B7A78')+'</div>';   // 🪶 HOUSESLIM: hcAdd is in house.js (HH_CARD) — always there under renderHousehold's door
+  if(!hhAddOpen) return '<div style="padding:8px 12px 0">'+_hhBtn(typeof hcAdd==="function"?"hcAdd()":"",'+ Add a chore',true,'#2B7A78')+(typeof sgBtnHTML==="function"?sgBtnHTML():"")+'</div>';   /* SGROOM: ＋ Suggest chores for this room, on a room's page */   // 🪶 HOUSESLIM: hcAdd is in house.js (HH_CARD) — always there under renderHousehold's door
   const pick=function(k,opts){ let h='<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'; opts.forEach(function(o){ const on=String(o[0])===String(hhAdd[k]); h+='<button onclick="hhAddSet(\''+k+'\','+(typeof o[0]==="number"?o[0]:"'"+o[0]+"'")+')" style="padding:4px 9px;border-radius:8px;border:1.5px solid '+(on?'#2B7A78':'#e5e7eb')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+esc(o[1])+'</button>'; }); return h+'</div>'; };
   const lab=function(t){ return '<div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin-top:8px">'+t+'</div>'; };
   const who=hhAdd.who, kid=hhIsKid(who), lvNow=hhLevelCurFor(who);
@@ -16930,6 +16930,7 @@ function hdGrabSwept(iso,ids,P){ const J=hhJobs(); (ids||[]).forEach(function(id
 // ⇢ house.js: NFSTARS
 // ⇢ house.js: NFGROWN
 // ⇢ house.js: NFDONE
+// ⇢ house.js: SGROOM
 // KITCHEN_TAB_START — 🍳 Kitchen (her ask 2026-10-20: "a focused kitchen tab like the laundry but then id like it seperated in sections
 // that make sense and i like lots of settings … i also dont want repeats all over the chores … pull things in from other areas … check
 // off and reassign … send to the cleaning day"). ONE table, no copies: every row here IS a Household row (household/jobs) picked by
