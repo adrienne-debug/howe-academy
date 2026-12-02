@@ -65,7 +65,7 @@ function dlgHead(s) {   // the dialog's ✓ — its check-off hold line
 }
 const LISTENER = s => { const i = s.indexOf('    db.ref("config/routines").on("value"'); return s.slice(i, s.indexOf("\n", i)); };
 const FNS = ["_mrLegacySteps", "morningStepsFor", "rtStepsFor", "morningDueIdx", "mStepDoneOn", "morningComplete", "isPreK", "getTodayDayName",
-  "gateStartMin", "gateClockHeld", "llRtSteps", "_llRtStepsRaw", "hdRtSteps", "hdSbHid", "hdSbSig", "hdSlotOf", "isScheduleUnlocked", "gateLookAhead", "checkoffHeld", "_checkoffHeldToast", "toMin", "fromMin", "toggleSlot", "kcSchoolHTML"];
+  "gateStartMin", "gateClockHeld", "llRtSteps", "_llRtStepsRaw", "hdRtSteps", "hdSbHid", "hdSbSig", "hdSlotOf", "isScheduleUnlocked", "gateLookAhead", "checkoffHeld", "_checkoffHeldToast", "toMin", "fromMin", "toggleSlot", "kcSchoolHTML", "kcLockHTML"];   // KCMIRROR (2026-12-01): Kids' Corner's lock card is its own function now
 
 // ── a fake family on Monday Nov 30 2026 ──
 const AT = (h, m) => new Date(2026, 10, 30, h, m || 0, 0).getTime();

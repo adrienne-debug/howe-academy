@@ -4,7 +4,7 @@
 const fs=require("fs"); const src=fs.readFileSync(__dirname+"/index.html","utf8");
 let fail=0; const ok=(c,m)=>{ if(!c){fail++;console.log("FAIL "+m);} else console.log("ok   "+m); };
 const a=src.indexOf("function kcSchoolHTML("), b=src.indexOf("function kcChoresHTML(");
-const fn=src.slice(a,b);
+const la=src.indexOf("function kcLockHTML("), fn=src.slice(a,b)+(la>0?src.slice(la,src.indexOf("\n}\n",la)+3):"");   // KCMIRROR (2026-12-01): Kids' Corner's lock card is its own function now
 function run(o){
   const env={_todayDay:"saturday",bbMomDraft:o.draft||null,tab:"kids",
     _kcTodayCards:()=>o.cards||[], mlBannerHTML:()=>"", bbBlock:()=>"[BB]", bbActive:()=>o.active||null,
