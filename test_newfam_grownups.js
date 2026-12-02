@@ -27,7 +27,8 @@ const ok = (c, m, extra) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ "
 
 // ── "the app before": this slice taken out of today's house.js (index.html carries only its test_src marker) ─────────────
 function cutBlock(s, a, z) { const i = s.indexOf(a), j = s.indexOf(z); if (i < 0 || j < 0) throw new Error("block not found: " + a); const e = s.indexOf("\n", j); return s.slice(0, i) + s.slice(e + 1); }
-function stripHouse(s) { s = cutBlock(s, "// NFGROWN_START", "// NFGROWN_END"); return s.split("\n").filter(l => l.indexOf("// NFGROWN") < 0).join("\n"); }
+function stripHouse(s) { if (s.indexOf("// NFDONE_START") >= 0) s = cutBlock(s, "// NFDONE_START", "// NFDONE_END").split("\n").filter(l => l.indexOf("// NFDONE") < 0).join("\n");   // the last step stands on this one
+  s = cutBlock(s, "// NFGROWN_START", "// NFGROWN_END"); return s.split("\n").filter(l => l.indexOf("// NFGROWN") < 0).join("\n"); }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "nfgrown-"));
 const SRC = fs.readFileSync(INDEX, "utf8"), HSRC = fs.readFileSync(HOUSE, "utf8");
 let BI = SRC, BH = "";
@@ -125,7 +126,7 @@ const jobs = B => B.db.get("household/jobs") || {};
   ok(M.j("Object.values(mcAll()).map(function(c){ return c.label; })").indexOf("Pay the bills") < 0, "Take over off (a kid family): her job is in the Household table, not on Mom's list yet (mcAll) — as every walkthrough row");
   const et = textOf(draw(M, HH("review")));
   ok(/✅ Mom and Dad are set up Mom: 1 job of your own Dad: 1 job of your own\. More comes next\./.test(et) && /← Back Done/.test(et), "the end: what each has of their own; More comes next", et.slice(et.indexOf("✅ Mom"), et.indexOf("✅ Mom") + 160));
-  M.A.run("wgClose()"); ok(/✅ Mom and Dad: 2 jobs of your own\. More comes next\./.test(page(M)) && /Go through your own jobs again/.test(page(M)), "closed: the door says so");
+  M.A.run("wgClose()"); ok((/✅ Mom and Dad: 2 jobs of your own\. More comes next\./.test(page(M)) && /Go through your own jobs again/.test(page(M))) || (/✅ Your own jobs are in\. Next: how many minutes each person can do/.test(page(M)) && /✎ Your own jobs again/.test(page(M))), "closed: the door says so (with the last step built: what comes next)");
 
   // ── 2. a second run, untick, Back, Do this later, another device, dry-run, the step never back ─────────────────────────
   console.log("2. A second run · untick · Back · resume · dry-run");
