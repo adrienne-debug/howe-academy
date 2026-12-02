@@ -633,6 +633,16 @@ amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, nu
   number ×3, first lowest in the shuffled order wins.
 - **Only the kid's numbers.** Every number a kind says it prints (`shows`) must be one of the kid's held cards (numerals, counting
   words, "10 + n" teens) or the ask is dropped.
+- **The decade words (2026-12-02).** Her answer, 2026-12-02, to "Should a stage-4 kid get 30, 40 … 100 on the new asks without
+  the 21–100 pack?": "Yes, add the tens". `mpCardNum` reads stage 4's Count by 10s words "thirty" … "ninety", "one hundred" as
+  30 … 100 (`MP_DECADES`, one line); nothing else reads differently ("hundred", "twenty-one", "fifty-nine" stay null). They are
+  "count" cards, so only kinds that take "count" use them: tens and ones (Build it / What number / 10 more-less / The same? on
+  30 … 100) and Fill the path by tens (10, 20, __). A path across a ten (28, 29, __) and a 0–100 line still need the pack (28,
+  29, 31 … aren't held; lines take numerals only); Make it keeps its ranges (dots ≤ 20, color ≤ 15). Stages 1–3 and every stage
+  WITH the pack: byte for byte (test_nb_mathplay.js §4b). Stage 4 without the pack (the joined test's 96 pages): tens asks 1.75 →
+  1.92 a page (0.79 of them decades), by tens 0 → 0.29, from teen lines and "Draw 14 dots"; The same? lands on about half of
+  those weeks (was a third). Stages 5–8: decades join the tens look-backs (0.5–1.1 a page), taking room from Make it and bond
+  look-backs (stage 5's own bonds unchanged).
 - **It always fits.** Height classes promise drawing room: s 64, m 96, l 130, xl 192 px. Measured 2026-12-01 in every Pre-K look:
   the asks' column is 883 px, each ask's box costs 46 px + an 8 px gap, 20 px kept spare → `mpRoom(k) = 871 − 54k` px of art for
   k asks (601 for five). The pick never takes an ask unless the rest of the week still fits at size s. test_nb_mathplay.js checks
@@ -820,7 +830,8 @@ engine's own baseline (notebooks.js minus NB_MATHPLAY) still loads.
   room above the line to write the numbers).
 - **Line ends.** 0 is a label, not a card: `shows` lists the number(s) and the top end (10, 20 or 100), never 0. So a 0–20 line
   needs the kid to hold 20, and a 0–100 line needs 100 — which only the Numbers 21–100 pack gives (NB_MP_LINE_WIRE). The decade
-  counting words at stage 4 ("thirty" … "one hundred") are not read as numbers by the engine's mpCardNum, so they don't open 0–100.
+  counting words at stage 4 ("thirty" … "one hundred") are held numbers since 2026-12-02 (§ NB_MATHPLAY), but they are "count"
+  cards, which these kinds don't take, so they don't open 0–100.
 - **One printed length.** Every line is 560 px (`MPL_LEN`) whatever its range, so "close / far" looks the same on paper. Nothing
   on the child's page marks the spot: the SVG holds the bar, two end ticks, the 0–10 middle tick, "0" and the top — no dot, no
   other tick, no number near the spot.
@@ -900,8 +911,8 @@ decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only
   the kid has no card for is dropped by the engine (e.g. "10 more than 14" without the pack).
 - **What a kid gets today.** Stage 4, no pack: 11–19 only (Build it / What number / 10 less 11–19 → 1–9 / The same? 11, 14, 17),
   about 2.2 tens asks a week + the engine's "Draw 14 dots" on the same teen cards + two look-backs. Stage 5+: tens asks only as
-  look-backs at stage 4 (~1.5 a week).
-- **Two gaps outside this block (not changed here):** (1) the engine's held list (`mpCardNum`) doesn't read "thirty" … "one
+  look-backs at stage 4 (~1.5 a week). Since 2026-12-02 (gap 1 below, done) the decades 30 … 100 join at stage 4 with no pack.
+- **Two gaps outside this block (not changed here):** (1) [done 2026-12-02, § NB_MATHPLAY] the engine's held list (`mpCardNum`) doesn't read "thirty" … "one
   hundred", so the decade words are offered but dropped — one line in the engine (decade words in mpCardNum) lets 30–100 in;
   (2) the wire (`nbMathPlayCtx`) reads the unit only, so the 21–100 pack (which lives in Mastery) never reaches the page — a
   pack-aware wire adding each pack numeral as a Numbers card at the kid's stage gives Build it / What number 11–99, 10 more /

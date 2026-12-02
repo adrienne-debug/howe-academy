@@ -3944,11 +3944,14 @@
   function mpRand(s) { var a = mpHash(s) | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function mpShuffle(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   var MP_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
-  // a card's own number: "7" (Numbers) · "seven" (Counting) · "10 + 4" (Teen numbers) → 14; anything else → null
+  // stage 4's Count by 10s words: her yes 2026-12-02, "Yes, add the tens" (a stage-4 kid holds 30, 40 … 100 without the 21–100 pack)
+  var MP_DECADES = ["thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];
+  // a card's own number: "7" (Numbers) · "seven" / "thirty" (Counting) · "10 + 4" (Teen numbers) → 14; anything else → null
   function mpCardNum(c) {
     var s = String((c && c.name) || "").trim().toLowerCase(), m;
     if (/^\d+$/.test(s)) return parseInt(s, 10);
     if (MP_WORDS.indexOf(s) > 0) return MP_WORDS.indexOf(s);
+    if (MP_DECADES.indexOf(s) >= 0) return 30 + 10 * MP_DECADES.indexOf(s);
     m = /^10 \+ (\d)$/.exec(s);
     return m ? 10 + parseInt(m[1], 10) : null;
   }

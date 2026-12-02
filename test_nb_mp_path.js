@@ -143,7 +143,8 @@ const asksOf = (pg) => pg.split('<div class="mp-ask lnt-q').slice(1).map((b) => 
 });
 const keysOf = (gpg) => [...gpg.matchAll(/<span class="mp-key-d">(\w+)<\/span><div><span class="mp-key-a">(.*?)<\/span> <span class="mp-key-r">— (.*?)<\/span><\/div><span class="mp-key-w">(.*?)<\/span>/g)].map((m) => ({ d: m[1], a: m[2], g: m[3], w: m[4] }));
 const held = (M) => { const W = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"], s = new Set();
-  M.cards.forEach((c) => { const t = String(c.name).toLowerCase(); if (/^\d+$/.test(t)) s.add(+t); else if (W.indexOf(t) > 0) s.add(W.indexOf(t)); else { const m = /^10 \+ (\d)$/.exec(t); if (m) s.add(10 + +m[1]); } }); return s; };
+  const D = ["thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];   // the engine reads stage 4's decade words too (MP_DECADES, her yes 2026-12-02)
+  M.cards.forEach((c) => { const t = String(c.name).toLowerCase(); if (/^\d+$/.test(t)) s.add(+t); else if (W.indexOf(t) > 0) s.add(W.indexOf(t)); else if (D.indexOf(t) >= 0) s.add(30 + 10 * D.indexOf(t)); else { const m = /^10 \+ (\d)$/.exec(t); if (m) s.add(10 + +m[1]); } }); return s; };
 const stepOf = (on, gaps) => { const d = on[1] - on[0], all = on.concat(gaps); if (!all.every((n, i) => !i || n - all[i - 1] === d)) return "?";
   return d === 10 ? "e" : d === -1 ? (all[0] <= 10 ? "d" : all[0] <= 20 ? "d×10" : "c back") : all[4] <= 10 ? "a" : all[4] <= 20 ? "b" : "c"; };
 const VARS = [];
@@ -186,8 +187,9 @@ console.log("    steps seen (↩ = as a look back):\n    " + Object.keys(STEPS).
 const S = (k) => STEPS[k] || {};
 ok(J(Object.keys(S("stage 1")).sort()) === J(["a"]) && S("stage 2").b && !S("stage 2").c && S("stage 3").d && S("stage 3")["d×10"] && !S("stage 3").b,
   "stage 1 → count on in 1–10 (a); stage 2 → past 10 (b), looking back at a; stage 3 → count back (d), in 1–10 and across 10");
-ok(!Object.keys(S("stage 4")).some((s) => s === "e" || s === "c") && S("stage 4 + pack held").e && S("stage 4 + pack held").c && S("stage 4 + pack staged").e,
-  "stage 4 → by tens (e) and across any ten (c) once the kid holds 21–100; without the pack, look-backs only (no card for 30)");
+// her yes 2026-12-02 ("Yes, add the tens"): the decade words are held numbers, so by tens prints with no pack; across a ten still needs 28, 29 …
+ok(S("stage 4").e && !Object.keys(S("stage 4")).some((s) => /^c/.test(s)) && S("stage 4 + pack held").e && S("stage 4 + pack held").c && S("stage 4 + pack staged").e,
+  "stage 4 → by tens (e) from the decade words, pack or not; across any ten (c) only once the kid holds 21–100 (without the pack there is no card for 28, 29, 31 …)");
 ok(!Object.keys(S("stage 2 + pack held")).some((s) => /^c/.test(s)) && Object.keys(S("stage 2 + pack staged")).some((s) => /^c/.test(s)),
   "a pack held beside stage 2 lets nothing new in; pack cards tagged with the stage start paths across any ten (c)");
 // the tablet copy: the 🔊 says the ask and the two printed cars, never a car to write
