@@ -187,7 +187,7 @@ console.log("── 📘 workbook viewer ──");
 
 console.log("── nothing else changed ──");
 { // every use of the class / helpers sits on a listed surface — every other screen's markup is byte-identical to before
-  const allowed=["NOSEL_CSS","NOSELDRAG","buildJigHtml","jigDown","buildTrainHtml","trainHookDown","buildSortHtml","sortDown","buildMatchHtml","nbtShow","nbtBindOnce","wbOpen","wbBindOnce"];
+  const allowed=["NOSEL_CSS","NOSELDRAG","buildJigHtml","jigDown","buildTrainHtml","buildNtrainHtml","trainHookDown","buildSortHtml","sortDown","buildMatchHtml","nbtShow","nbtBindOnce","wbOpen","wbBindOnce"];   // + buildNtrainHtml 2026-12-01 (🔢 NTRAIN: the Number Train's screen, the ABC Train's look)
   const owner=i=>{ const css=src.indexOf("/* NOSEL_CSS"); if(css>=0&&i>=css&&i<src.indexOf("</style>",css)) return "NOSEL_CSS";
     const a=src.indexOf("// NOSELDRAG_START"), b=src.indexOf("// NOSELDRAG_END"); if(i>=a&&i<b) return "NOSELDRAG";
     const fs_=src.lastIndexOf("\nfunction ",i), iife=src.lastIndexOf("\n(function ",i), at=Math.max(fs_,iife), m=/\n\(?function ([A-Za-z_$][\w$]*)/.exec(src.slice(at,at+80)); return m?m[1]:"?"; };

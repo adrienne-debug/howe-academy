@@ -8672,7 +8672,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",raceboard:"raceboard.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8688,6 +8688,7 @@ function haLazyReady(name){
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
   if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
+  if(name==="raceboard") return typeof raceBoardHtml==="function";   // 🎲 RACEBOARD (raceboard.js: the printed Race to 100 board game)
   return false;
 }
 function haLazyLoad(name){
@@ -57448,6 +57449,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof ckStartHtml==="function") h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time
       if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)
       if(typeof mfpNum100RowHtml==="function") h+=mfpNum100RowHtml(u,k,esc,btn);   // 🧮 MFP_NUM100: Numbers 21–100, the extra pack beside the stage
+      if(typeof mfpQlRowHtml==="function") h+=mfpQlRowHtml(u,k,esc,btn);   // 👀 MFP_QUICKLOOK: Quick Look, the extra pack beside the stage
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57478,6 +57480,7 @@ function _unitStageRowsHtml(u,roster){
     } else {
       h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><button onclick="unitStageFormOpen(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">+ '+esc(cap(k))+'</button></div>';
     }
+    if(typeof raceBoardRowHtml==="function") h+=raceBoardRowHtml(u,k,esc,btn);   // 🎲 RACEBOARDBTN: print the Race to 100 board game — any kid ("" on every other unit)
     h+=numCheckRowHtml(u,k,esc,btn);   // 🧮 NUMCHECKBTN: print the five-minute number check — any kid, on the path or not ("" on every other unit)
     h+='</div>';
   });
@@ -57505,6 +57508,7 @@ const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
     // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).
     strandOf:(dk,fam)=>{ fam=String(fam||"");
+      if(dk==="Quick Look") return "quicklook";   // 👀 MFP_QUICKLOOK 2026-12-01: the Quick Look pack's deck (its cards live in the code)
       if(dk==="Numbers") return "numerals";
       if(dk==="Counting") return fam==="Count by 10s"?"count":"howmany";
       if(dk==="Number Sense"){ if(/^One (more|less)\b/.test(fam)||fam==="Count by 10s") return "count"; if(fam==="Bigger") return "compare";
@@ -57672,6 +57676,153 @@ function mfpNum100RowHtml(u,k,esc,btn){
   return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+esc(cap(k))+' has '+MFP_NUM100_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning '+esc(S.learn.join(", ")):'')+'</div>';
 }
 // MFP_NUM100_END
+// MFP_QUICKLOOK_START — 👀 Quick Look, an EXTRA PACK beside the stage on the 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md
+// §1e, §6b slice 5; her words 2026-12-01: "start these New Pre-K pages and decks: Quick Look (seeing small amounts at a glance)").
+// One card per number 1–20, its dot picture drawn here and changing day to day. In the drill the picture shows for MFP_QL_FLASH_MS,
+// the app hides it, the child says how many, then taps 👀 Check. Cards live HERE, never on the unit. The tap writes only that kid's
+// Mastery (one update); nothing on load. Games: Match / Memory / Beat (picture ↔ numeral) and Sort it. More: NOTES § MFP_QUICKLOOK.
+const MFP_QL_LABEL="Quick Look", MFP_QL_DECK="Quick Look", MFP_QL_FLASH_MS=2000, MFP_QL_A="#2563eb", MFP_QL_B="#ea580c";
+const MFP_QL_FAM=[[1,5,"Quick look 1–5"],[6,10,"Quick look 6–10 · 5 and some"],[11,20,"Quick look 11–20 · ten-frames"]];
+function _mfpQlCards(){ const out=[]; MFP_QL_FAM.forEach(f=>{ for(let n=f[0];n<=f[1];n++) out.push({name:String(n),family:f[2]}); }); return out; }
+// The ways each number is drawn (every one a fixed picture — no dot clouds, no "which has more").
+function mqlWays(n){ n=+n; if(n===1) return ["dice","frame5"]; if(n===2) return ["dice","line","frame5"]; if(n>=3&&n<=5) return ["dice","line","frame5","cluster"];
+  if(n>=6&&n<=10) return ["frame10","dice2"]; if(n>=11&&n<=20) return ["frames"]; return []; }
+function mqlIs(it){ return !!(it&&it.subject===MFP_QL_DECK); }
+function mqlN(it){ const n=parseInt(it&&it.prompt,10); return (n>=1&&n<=20&&String(n)===String(it.prompt).trim())?n:0; }
+function _mqlDay(){ const d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); }
+function mqlWay(it,shift){ const n=mqlN(it), w=mqlWays(n); return w.length?w[(_mqlDay()+n+(shift||0))%w.length]:""; }
+// Sort it's bins: "less than 5" (1–4) · "5 and some" (6–10) · "10 and some" (11–20); 5 sits out (it is neither).
+function mqlSortBin(it){ const n=mqlN(it); return n>=1&&n<=4?"less than 5":n>=6&&n<=10?"5 and some":n>=11?"10 and some":""; }
+// The picture: an inline SVG, px across at most (sharp at any size). The drill keeps one dot size for every way (a five-frame
+// is px wide); fit = a game tile, the picture fills the tile.
+function mqlSvg(n,way,px,fit){
+  n=+n; const A=MFP_QL_A, B=MFP_QL_B, el=[]; let w=0, h=0;
+  const dot=(x,y,r,c)=>el.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>');
+  const P={TL:[25,25],TR:[75,25],ML:[25,50],C:[50,50],MR:[75,50],BL:[25,75],BR:[75,75]}, PIPS={1:["C"],2:["TR","BL"],3:["TR","C","BL"],4:["TL","TR","BL","BR"],5:["TL","TR","C","BL","BR"]};
+  const die=(k,x0,c)=>{ el.push('<rect x="'+(x0+2)+'" y="2" width="96" height="96" rx="16" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>'); (PIPS[k]||[]).forEach(p=>dot(x0+P[p][0],P[p][1],10,c)); };
+  const frame=(y0,rows)=>{   // an empty five-frame (1 row) or ten-frame (2 rows): green edge, dashed cells
+    el.push('<rect x="2" y="'+(y0+2)+'" width="220" height="'+(rows*44)+'" rx="6" fill="#fff" stroke="#16a34a" stroke-width="3"/>');
+    for(let i=1;i<5;i++) el.push('<line x1="'+(2+44*i)+'" y1="'+(y0+2)+'" x2="'+(2+44*i)+'" y2="'+(y0+2+rows*44)+'" stroke="#b7dcc4" stroke-width="1.5" stroke-dasharray="4 3"/>');
+    if(rows===2) el.push('<line x1="2" y1="'+(y0+46)+'" x2="222" y2="'+(y0+46)+'" stroke="#b7dcc4" stroke-width="1.5" stroke-dasharray="4 3"/>'); };
+  const fill=(y0,from,k,c)=>{ for(let i=from;i<from+k;i++) dot(24+44*(i%5),y0+24+44*Math.floor(i/5),14,c); };   // cell i: row by row, left to right
+  if(way==="dice"&&n<=5){ die(n,0,A); w=100; h=100; }
+  else if(way==="line"&&n<=5){ for(let i=0;i<n;i++) dot(22+44*i,22,14,A); w=44*n; h=44; }
+  else if(way==="frame5"&&n<=5){ frame(0,1); fill(0,0,n,A); w=224; h=48; }
+  else if(way==="cluster"&&n>=3&&n<=5){ ({3:[[30,70],[60,25],[90,70]],4:[[25,35],[66,20],[46,72],[94,60]],5:[[22,30],[60,16],[98,34],[40,76],[82,80]]})[n].forEach(p=>dot(p[0],p[1],13,A)); w=120; h=100; }
+  else if(way==="frame10"&&n>=6&&n<=10){ frame(0,2); fill(0,0,5,A); fill(0,5,n-5,B); w=224; h=92; }   // the five in one colour, the some in the other
+  else if(way==="dice2"&&n>=6&&n<=10){ die(5,0,A); die(n-5,112,B); w=212; h=100; }
+  else if(way==="frames"&&n>=11&&n<=20){ frame(0,2); fill(0,0,10,A); frame(104,2); fill(104,0,n-10,B); w=224; h=196; }   // a full ten, then the some
+  else return "";
+  const s=fit?Math.min(px/w,(px*0.85)/h):Math.min(px/224,(px*0.85)/h), W=Math.round(w*s), H=Math.round(h*s);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 '+(w+2)+' '+(h+2)+'" width="'+W+'" height="'+H+'" style="max-width:100%;height:auto;display:block;margin:0 auto;pointer-events:none" aria-hidden="true">'+el.join("")+'</svg>';
+}
+// A game tile (Match / Memory / Beat / Sort it): today's picture, tile-sized.
+function mqlTileVis(it){ return mqlSvg(mqlN(it),mqlWay(it,0),84,true)||null; }
+// ── The drill card. State per card per day: flash (picture up) → hidden (the app took it away) → checked (picture + numeral). ──
+let _mqlSt={};
+function _mqlKey(it,pn,second){ return String((it&&it.id)||"").replace(/[^\w-]/g,"_")+"_"+String(pn).replace(/\W/g,"")+(second?"_2":""); }
+function _mqlBody(it,pn,second){
+  const st=_mqlSt[_mqlKey(it,pn,second)]||"flash", n=mqlN(it), btn='padding:12px 30px;border-radius:999px;border:2.5px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-size:20px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3';
+  const pic=st==="hidden"?'<div style="width:min(300px,78vw);height:220px;border:3px dashed #bfdbfe;border-radius:24px;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:800;color:#93c5fd;font-family:\'Fraunces\',serif">?</div>'
+    :mqlSvg(n,mqlWay(it,second?1:0),340);
+  const line=st==="flash"?'<span style="font-size:22px;font-weight:800;color:#1d4ed8">\u{1F440} Look!</span>'
+    :st==="hidden"?'<span style="font-size:18px;font-weight:800;color:#1e40af">\u{1F5E3} How many? Say it!</span><button onclick="event.stopPropagation();mqlCheck(\''+_mqlKey(it,pn,second)+'\')" style="'+btn+'">\u{1F440} Check</button>'
+    :'<span style="font-family:\'Fraunces\',serif;font-size:60px;font-weight:800;color:#7c3aed;line-height:1">'+n+'</span>';
+  return '<div class="mast-slide-img" style="font-size:16px">'+pic+'</div><div style="min-height:72px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:6px">'+line+'</div>';
+}
+function mqlSlideHtml(it,pn,second){ return '<div data-mql="'+_mqlKey(it,pn,second)+'" style="width:100%">'+_mqlBody(it,pn,second)+'</div>'; }
+// The card on screen starts its look (the slideshow calls this for the shown card only — every card is also built unseen to
+// measure heights). One timer per card per day; a re-render during the look keeps the same end time.
+function mqlArm(it,pn,second){
+  if(!mqlIs(it)) return false; const key=_mqlKey(it,pn,second); if(_mqlSt[key]) return false;
+  _mqlSt[key]="flash";
+  setTimeout(()=>{ if(_mqlSt[key]!=="flash") return; _mqlSt[key]="hidden";
+    try{ document.querySelectorAll('[data-mql="'+key+'"]').forEach(el=>{ el.innerHTML=_mqlBody(it,pn,second); }); }catch(e){} },MFP_QL_FLASH_MS);
+  return true;
+}
+// 👀 Check: only after the picture is gone (the child has said it) — the picture comes back with its numeral.
+function mqlCheck(key){ if(_mqlSt[key]!=="hidden") return false; _mqlSt[key]="checked"; if(typeof _mastRe==="function") _mastRe(); return true; }
+// ── The pack on the kid's row (built like the Numbers 21–100 pack). ──
+const _mqlRows=x=>Array.isArray(x)?x:Object.values(x||{});
+const _mqlNext=x=>Array.isArray(x)?x.length:Object.keys(x||{}).filter(k=>/^\d+$/.test(k)).reduce((m,k)=>Math.max(m,+k+1),0);
+function _mfpQlGrown(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+function _mfpQlOnPath(u,kid){ return !!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")&&kid&&((u.kidStage||{})[kid])&&((u.enrolled||{})[kid])); }
+const MFP_QL_HOW={main:"Quick Look: dots show for a moment, then hide. Your child says how many (no counting one by one), then taps 👀 Check to see the dots again with the number.",
+  kid:"Look quick! The dots hide. Say how many, then tap 👀 Check."};
+// {total, missing (not in the kid's Quick Look bank and no card), on (on the ladder), learn (numbers being learned)}
+function mfpQlStatus(kid){
+  const items=_mqlRows(masteryData[kid]).filter(Boolean), cards=_mfpQlCards();
+  const have=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_QL_DECK]||[]).map(String)), by={};
+  items.forEach(i=>{ if(i.subject===MFP_QL_DECK) by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// What the tap writes: {paths:{<path under mastery/>: value}, items, bank, how} — nothing written here.
+function mfpQlPlan(kid){
+  const rawI=masteryData[kid], rawB=masteryData[kid+"_custom_items"], items=_mqlRows(rawI), st=masteryData[kid+"_settings"]||{};
+  const paths={}, newItems=[], newBank=[]; let nI=_mqlNext(rawI), nB=_mqlNext(rawB);
+  const full=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_QL_DECK]||[]).map(String));
+  const haveItem=new Set(items.filter(i=>i&&i.subject===MFP_QL_DECK).map(i=>String(i.prompt))), ids=new Set(items.map(i=>i&&i.id));
+  const mkId=n=>{ const b=kid.slice(0,3)+"_ql_"+n; let id=b,k=2; while(ids.has(id)) id=b+"_"+(k++); ids.add(id); return id; };
+  const cap=(typeof mastIntroMaxFor==="function")?mastIntroMaxFor(MFP_QL_DECK,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3;
+  let learning=items.filter(i=>i&&i.subject===MFP_QL_DECK&&i.status==="introduction").length;
+  _mfpQlCards().forEach(c=>{
+    if(!full.has(c.name)){ const be={cat:MFP_QL_DECK,name:c.name}; paths[kid+"_custom_items/"+(nB++)]=be; newBank.push(be); full.add(c.name); }
+    if(haveItem.has(c.name)||learning>=cap) return;
+    const it={id:mkId(c.name),subject:MFP_QL_DECK,type:MFP_QL_DECK.toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,status:"introduction",tier:"daily",tally_dots:0};
+    paths[kid+"/"+(nI++)]=it; newItems.push(it); haveItem.add(c.name); learning++;
+  });
+  let how=false;
+  if(!(st.cat_instructions||{})[MFP_QL_DECK]&&!(st.cat_instructions_kid||{})[MFP_QL_DECK]){ paths[kid+"_settings/cat_instructions/"+MFP_QL_DECK]=MFP_QL_HOW.main; paths[kid+"_settings/cat_instructions_kid/"+MFP_QL_DECK]=MFP_QL_HOW.kid; how=true; }
+  return {paths,items:newItems,bank:newBank,how};
+}
+function mfpQlAdd(unitId,kid){
+  if(!_mfpQlGrown()) return; const u=(typeof unitStudies!=="undefined"&&unitStudies||{})[unitId];
+  if(!_mfpQlOnPath(u,kid)) return;   // a kid on the path, any stage
+  const S=mfpQlStatus(kid); if(!S.missing.length) return;
+  const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage), K=cap(kid), sec=Math.round(MFP_QL_FLASH_MS/1000);
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_QL_LABEL+" for "+K+"? "+S.missing.length+" cards go in a new "+MFP_QL_DECK+" deck: dots show for "+sec+" second"+(sec===1?"":"s")+", then hide, and "+K+" says how many. 1–5 first, then 6–10 as “5 and some”, then 11–20 on ten-frames. They start as learning spots open. "+K+" stays on "+sl+".")) return;
+  const P=mfpQlPlan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  if(P.how){ const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{};
+    st.cat_instructions[MFP_QL_DECK]=MFP_QL_HOW.main; st.cat_instructions_kid[MFP_QL_DECK]=MFP_QL_HOW.kid; }
+  if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  const el=document.getElementById("content"); if(el) renderUnits(el);
+}
+// The kid row's line: "" for every other unit, a kid not on the path, or no grown-up here.
+function mfpQlRowHtml(u,k,esc,btn){
+  if(!_mfpQlOnPath(u,k)||!_mfpQlGrown()) return "";
+  const S=mfpQlStatus(k);
+  if(S.missing.length) return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">\u{1F440} '+MFP_QL_LABEL+' (beside the stage):</span>'
+    +'<button onclick="mfpQlAdd(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_QL_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>';
+  const ways=n=>{ const w=mqlWays(n).length; return w>1?w+" ways to see "+n:n+" on two ten-frames"; };
+  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">\u{1F440} '+esc(cap(k))+' has '+MFP_QL_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning: '+esc(S.learn.map(ways).join(", ")):'')+'</div>';
+}
+// MFP_QUICKLOOK_END
+// RACEBOARDBTN_START — 🎲 Race to 100 — the door to the printed race board game (slice 11 of PLAN_number_sense_2026-11-25.md,
+// print half; her words 2026-12-01: "… number lines and the race board"). One home: each kid's row on the 🧮 Math Fluency Path,
+// every kid on the roster, on the path or not. Grown-ups only (momHere() or Dad's own link — the NUMCHECKBTN rule). Writes
+// NOTHING; the tab opens inside the tap (so iPad Safari allows it), then raceboard.js loads. More: NOTES_notebook_hub_blocks.md.
+function raceBoardRowHtml(u,k,esc,btn){
+  if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">🎲 Race to 100 board game for '+esc(cap(k))+':</span>'
+    +'<button onclick="raceBoardPrint(\''+esc(k)+'\')" title="Two sheets: the board, and how to play for the grown-up. Nothing is saved." style="'+btn("#fff","#1f2937","var(--border)")+'">🖨 Board + how to play</button></div>';
+}
+function raceBoardPrint(kid){
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return;
+  let w=null; try{ w=window.open("","_blank"); }catch(e){}
+  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
+  try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Race to 100</title><p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Getting the race board ready…</p>'); }catch(e){}
+  const fill=()=>{ try{ if(typeof raceBoardHtml!=="function") throw new Error("raceboard.js not ready"); w.document.open(); w.document.write(raceBoardHtml(cap(kid))); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){} };
+  haLazyLoad("raceboard").then(fill).catch(()=>{ try{ w.document.body.innerHTML='<p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Could not load the race board. Check the internet connection and tap 🖨 again.</p>'; }catch(e){} });
+}
+// ⇢ raceboard.js: RACEBOARD
+// RACEBOARDBTN_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -71314,6 +71465,7 @@ let mastShowMe={};   // {"itemId|printNum": "ok" | tappedWrongId}
 function _smHash(s){ let h=0; for(let i=0;i<s.length;i++){ h=((h<<5)-h)+s.charCodeAt(i); h|=0; } return Math.abs(h); }
 function _smTileVis(it,noGlyph){
   if(!it) return null;
+  if(it.subject==="Quick Look"&&typeof mqlTileVis==="function") return mqlTileVis(it);   // 👀 MFP_QUICKLOOK: a game tile is the dot picture, never the numeral
   const lv=mastLiveVisual(it);   // UNITPIC: live picture first
   if(lv&&lv.img) return '<img src="'+lv.img+'" style="width:84px;height:84px;object-fit:cover;border-radius:12px;pointer-events:none">';
   if(lv) return '<span class="memoji" style="font-size:54px;line-height:1;pointer-events:none">'+lv.emoji+'</span>';
@@ -72349,6 +72501,7 @@ function gameLogEntry(st,now){
   if(st.game==="jigsaw"&&st.level!=null){ e.level=st.level; e.clean=!!st.clean; }   // 🧩 JIGSAW: the round's level + clean, as the train's — its pieces level reads them back
   if(st.t0) e.secs=Math.max(0,Math.round((now-st.t0)/1000));
   if(st.game==="train"&&st.level!=null){ e.level=st.level; e.clean=!!st.clean; }   // 🚂 TRAIN: the round's level + clean — its level-up reads them back
+  if(st.game==="ntrain"&&st.level!=null){ e.level=st.level; e.clean=!!st.clean; }   // 🔢 NTRAIN: the Number Train's level + clean, as the ABC Train's
   if(st.game==="train"&&st.studyLogged&&st.study&&st.study.sid!=null) e.study=String(st.study.sid);   // 🚂 PKTRAIN: this round IS a study sitting — Scores counts it once
   if(st.game==="jeop"&&st.money){ e.mode="money"; e.bank=st.bank; e.bets=(st.bets||[]).map(b=>Object.assign({},b)); e.result=st.result||""; }   // 💵 JPMONEY: the final bank, the bets, the result
   if(st.judge&&typeof gameJudgeStamp==="function") gameJudgeStamp(e,st.judge);   // ⚖️ GAMEJUDGE: a judged round says how (pick / type / mom) — Jeopardy money first
@@ -79794,6 +79947,7 @@ function gameRulesRender(){
 }
 // GAMERULES_END
 // ⇢ games.js: BEAT
+// ⇢ games.js: NRACE
 // ⇢ games.js: TRUENOT
 // ⇢ games.js: SURE
 // ⇢ games.js: CATS
@@ -79885,6 +80039,8 @@ function _trainItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(
 function _trainPlain(p){ return String(p==null?"":p).replace(/<[^>]*>/g,"").trim(); }
 function _trainIsLetter(it){ return !!(it&&/^[A-Za-z]$/.test(_trainPlain(it.prompt))); }
 function trainDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"train",deck); }
+// 🔢 NTRAIN: the Number Train (games.js) plays on this engine — its round is ntrainState, named by g "n" (st.g). No g = the ABC Train.
+function _trainSt(g){ return g==="n"?(typeof ntrainState!=="undefined"?ntrainState:null):trainState; }
 // PURE: the kid's letters decks — {deck: {cards:{A:card}, caps, n}} for every deck whose every card is a single letter A–Z,
 // TRAIN_MIN_LETTERS+ different letters, at least one card still in play. A retired card doesn't count either way.
 function trainLetterDecks(items){
@@ -79911,9 +80067,9 @@ function trainDeck(items,kid){
 }
 function trainAvail(kid){ return trainDecks(_trainItems(kid),kid).length>0; }
 // The kid's train rounds from the game log (this device's copy and the pushed one are the same round: one per time + items), oldest first
-function trainLogRounds(kid){
+function trainLogRounds(kid,game){   // 🔢 NTRAIN: game "ntrain" reads the Number Train's rounds
   const G=((typeof masteryData!=="undefined"&&masteryData&&masteryData.gameLog)||{})[kid]||{}, seen={}, out=[];
-  Object.keys(G).forEach(day=>{ const D=G[day]||{}; Object.keys(D).forEach(k=>{ const e=D[k]; if(!e||e.game!=="train"||e.level==null) return; const id=(Number(e.at)||0)+"|"+JSON.stringify(e.items||[]); if(seen[id]) return; seen[id]=1; out.push(e); }); });
+  Object.keys(G).forEach(day=>{ const D=G[day]||{}; Object.keys(D).forEach(k=>{ const e=D[k]; if(!e||e.game!==(game||"train")||e.level==null) return; const id=(Number(e.at)||0)+"|"+JSON.stringify(e.items||[]); if(seen[id]) return; seen[id]=1; out.push(e); }); });
   return out.sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0));
 }
 // PURE: the auto level from the rounds played — two clean rounds in a row at the level → up one (never past TRAIN_MAX_LEVEL)
@@ -80064,26 +80220,27 @@ function trainJudge(st,ci){
   t.done=true; t.first=!Object.keys(t.wrong).length; st.on.push(L); st.roll=L; st.bounce=null; st.lock=true;
   return "right";
 }
-function trainTap(ci){
+function trainTap(ci,g){
   _trainUnlock();   // ABCTRAIN_AUDIO: the kid's tap unlocks the tones
-  const st=trainState, r=trainJudge(st,ci); if(!r) return;
+  const st=_trainSt(g), r=trainJudge(st,ci); if(!r) return;
   if(r==="wrong"){ try{ matchBonk(); }catch(e){} st.seq++; _mastRe(); return; }
   try{ matchDing(); }catch(e){}
   _trainSay(st.turns[st.i].L);
   const seq=++st.seq; _mastRe();
-  setTimeout(()=>{ if(trainState===st&&st.lock&&st.seq===seq){ trainNext(st); _mastRe(); } },TRAIN_ROLL_MS);
+  setTimeout(()=>{ if(_trainSt(g)===st&&st.lock&&st.seq===seq){ trainNext(st); _mastRe(); } },TRAIN_ROLL_MS);
 }
 function trainNext(st){
-  st=st||trainState; if(!st||st!==trainState) return;
+  st=st||trainState; if(!st||st!==_trainSt(st.g)) return;
   st.lock=false; st.roll=null; st.bounce=null; st.i++;
   if(st.i>=st.turns.length) trainFinish(st);
 }
-function trainHear(){ const st=trainState; if(!st||st.phase!=="play") return; _trainSay(st.on.slice(-3).join(", ")+". What comes next?"); }
+function trainHear(g){ const st=_trainSt(g); if(!st||st.phase!=="play") return; _trainSay(st.on.slice(-3).join(", ")+". What comes next?"); }
 function trainFinish(st){
   st.phase="done"; st.lock=false;
   st.clean=st.turns.every(t=>t.done&&t.first);
   if(st.study&&typeof pktLogSitting==="function"){ try{ pktLogSitting(st); }catch(e){} }   // 🚂 PKTRAIN: a Pre-K study card's round is that kid's study sitting too — when earned; first, so the game log below carries study:<sid>
   try{ if(typeof gameLogRound==="function") gameLogRound(st); }catch(e){}   // 🎮 GAMELOG: each letter's first-tap result + the round's level / clean, game:"train"
+  if(st.g==="n"){ st.levelAfter=(typeof ntrainLevel==="function")?ntrainLevel(st.kid):st.level; return; }   // 🔢 NTRAIN: no song — its own finish
   st.levelAfter=trainLevel(st.kid);
   trainSing(st);
 }
@@ -80321,10 +80478,34 @@ const TRAIN_CSS='<style>.trn-row{display:flex;align-items:flex-end;gap:6px;justi
   '.trn-tcar.trn-sel{box-shadow:0 0 0 4px #2563eb;transform:translateY(-6px)}.trn-tcar.trn-drag{z-index:30;pointer-events:none;box-shadow:0 12px 26px rgba(0,0,0,.25)}'+
   '.trn-back{animation:trnBack .45s ease-out}@keyframes trnBack{0%{transform:translateY(-70px) scale(1.06)}70%{transform:translateY(6px)}100%{transform:none}}</style>';
 function _trainCarHtml(L,o){
-  o=o||{}; const ix=TRAIN_ABC.indexOf(L), col=TRAIN_COLS[(ix<0?0:ix)%TRAIN_COLS.length];
-  let pic=""; const it=o.cards&&o.cards[L];
+  o=o||{}; const num=typeof L==="number", ix=num?L:TRAIN_ABC.indexOf(L), col=TRAIN_COLS[(ix<0?0:ix)%TRAIN_COLS.length];   // 🔢 NTRAIN: a number car
+  let pic=""; const it=!num&&o.cards&&o.cards[L];
   if(it&&mastLiveVisual(it)){ try{ pic=mastItemVis(it)||""; }catch(e){ pic=""; } }   // UNITPIC
-  return '<div class="trn-car'+(o.cls?' '+o.cls:'')+'" data-trn-l="'+L+'" style="background:'+col+'">'+(pic?'<span class="trn-pic">'+pic+'</span>':'')+'<span class="trn-up">'+L+'</span><span class="trn-lo">'+L.toLowerCase()+'</span></div>';
+  return '<div class="trn-car'+(o.cls?' '+o.cls:'')+'" data-trn-l="'+L+'" style="background:'+col+'">'+(pic?'<span class="trn-pic">'+pic+'</span>':'')+'<span class="trn-up">'+L+'</span>'+(num?'':'<span class="trn-lo">'+L.toLowerCase()+'</span>')+'</div>';
+}
+// The choose screen (the ABC Train's levels 1–2, every level of the Number Train): the progress dots, the engine + the last three cars
+// + "?", the line with 🔊, then the cars to choose from (a wrong one bounces, the right one wiggles — never placed for the kid)
+function _trainChooseHtml(st,d,color){
+  const t=st.turns[st.i], shown=st.on.slice(-3), hidden=st.on.length>shown.length, gh=st.g?"'"+st.g+"'":"", gq=gh?","+gh:"";   // 🔢 NTRAIN: its taps name its round
+  let h='';
+  if(typeof gameCardShown==="function") gameCardShown(t);   // ⏱ CARDSECS: the card is on screen — its clock starts at the first paint
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px"><div style="display:flex;gap:6px">';
+  st.turns.forEach((x,ix)=>{ const cur=ix===st.i; h+='<span style="width:14px;height:14px;border-radius:50%;display:inline-block;'+(x.done?'background:'+(x.first?'#16a34a':'#f59e0b'):cur?'background:#fff;border:3px solid '+color:'background:#e7e5e4')+'"></span>'; });
+  h+='</div><span style="font-size:12px;font-weight:800;color:var(--muted)">Level '+st.level+'</span></div>';
+  h+='<div class="trn-row"><span class="trn-eng" aria-label="Engine">\u{1F682}</span>'+(hidden?'<span class="trn-dots">\u{2026}</span>':'');
+  shown.forEach(L=>{ h+=_trainCarHtml(L,{cards:d.cards,cls:st.roll===L?'trn-in':''}); });
+  if(!st.lock) h+='<div class="trn-car trn-slot"><span class="trn-up">?</span></div>';
+  h+='</div>';
+  h+='<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px"><span style="font-size:18px;font-weight:800;color:#57534e">'+(st.lock?'\u{1F389} Clack! It hooked on!':(t&&Object.keys(t.wrong).length?'Look for the wiggle!':'Which car comes next?'))+'</span>'+
+    '<button onclick="trainHear('+gh+')" aria-label="Hear it" style="width:46px;height:46px;flex:none;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer">\u{1F50A}</button></div>';
+  if(t&&!st.lock){
+    const missed=Object.keys(t.wrong).length>0;
+    h+='<div class="trn-choices">';
+    t.choices.forEach((L,ci)=>{ const cls=st.bounce===ci?'trn-bounce':(missed&&L===t.L?'trn-wiggle':'');
+      h+='<button class="trn-choice '+cls+'" onclick="trainTap('+ci+gq+')" aria-label="Car '+L+'">'+_trainCarHtml(L,{cards:d.cards})+'</button>'; });
+    h+='</div>';
+  }
+  return h;
 }
 function buildTrainHtml(color,study){
   let h=TRAIN_CSS+'<div class="ha-nosel" style="padding:4px 14px 24px;max-width:720px;margin:0 auto">';
@@ -80339,27 +80520,7 @@ function buildTrainHtml(color,study){
     return h;
   }
   if(st.phase==="play"&&_trainHook(st)) return h+_trainHookHtml(st,d,color)+'</div>';   // levels 3–5: hook up
-  if(st.phase==="play"){
-    const t=st.turns[st.i], shown=st.on.slice(-3), hidden=st.on.length>shown.length;
-    if(typeof gameCardShown==="function") gameCardShown(t);   // ⏱ CARDSECS: the card is on screen — its clock starts at the first paint
-    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px"><div style="display:flex;gap:6px">';
-    st.turns.forEach((x,ix)=>{ const cur=ix===st.i; h+='<span style="width:14px;height:14px;border-radius:50%;display:inline-block;'+(x.done?'background:'+(x.first?'#16a34a':'#f59e0b'):cur?'background:#fff;border:3px solid '+color:'background:#e7e5e4')+'"></span>'; });
-    h+='</div><span style="font-size:12px;font-weight:800;color:var(--muted)">Level '+st.level+'</span></div>';
-    h+='<div class="trn-row"><span class="trn-eng" aria-label="Engine">\u{1F682}</span>'+(hidden?'<span class="trn-dots">\u{2026}</span>':'');
-    shown.forEach(L=>{ h+=_trainCarHtml(L,{cards:d.cards,cls:st.roll===L?'trn-in':''}); });
-    if(!st.lock) h+='<div class="trn-car trn-slot"><span class="trn-up">?</span></div>';
-    h+='</div>';
-    h+='<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px"><span style="font-size:18px;font-weight:800;color:#57534e">'+(st.lock?'\u{1F389} Clack! It hooked on!':(t&&Object.keys(t.wrong).length?'Look for the wiggle!':'Which car comes next?'))+'</span>'+
-      '<button onclick="trainHear()" aria-label="Hear it" style="width:46px;height:46px;flex:none;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer">\u{1F50A}</button></div>';
-    if(t&&!st.lock){
-      const missed=Object.keys(t.wrong).length>0;
-      h+='<div class="trn-choices">';
-      t.choices.forEach((L,ci)=>{ const cls=st.bounce===ci?'trn-bounce':(missed&&L===t.L?'trn-wiggle':'');
-        h+='<button class="trn-choice '+cls+'" onclick="trainTap('+ci+')" aria-label="Car '+L+'">'+_trainCarHtml(L,{cards:d.cards})+'</button>'; });
-      h+='</div>';
-    }
-    return h+'</div>';
-  }
+  if(st.phase==="play") return h+_trainChooseHtml(st,d,color)+'</div>';
   // The finish: the whole train rolls across while the ABC song plays (the song's own clock paints it — _trainSongPaint)
   const sg=st.song||{i:-1,end:true}, end=!!sg.end, i=end?TRAIN_SONG.length:sg.i, lit=_trainLit(i);
   h+='<div id="trn-finish" style="text-align:center;margin-top:6px">';
@@ -80658,7 +80819,9 @@ const GAME_LIKE_STATE={   // game key → its round state; a game missing here s
   match:()=>matchState, memory:()=>matchState, dump:()=>dumpState, which:()=>whichState, sort:()=>sortState, bingo:()=>bingoState, spell:()=>spellState,
   gofish:()=>gofishState, mole:()=>moleState, jeop:()=>jeopState, teach:()=>teachState, four:()=>fourState, ship:()=>shipState, beat:()=>beatState,
   truenot:()=>tnState, sure:()=>sureState, cats:()=>catsState, jumble:()=>jumbleState, kaboom:()=>kaboomState, hang:()=>hangState, nameall:()=>nameallState,
+  race:()=>raceState,   // 🏁 NRACE
   train:()=>trainState,   // 🚂 TRAIN
+  ntrain:()=>ntrainState,   // 🔢 NTRAIN (games.js, like the jigsaw's)
   jigsaw:()=>jigState   // 🧩 JIGSAW
 };
 const gameLikeSeen={};   // kid|game|round → 1 | -1 | "skip" (this device, in memory)
@@ -80677,6 +80840,7 @@ function gameLikeRound(key){
 function gameLikePlayed(key,st){
   if(!st) return false;
   if(key==="match"||key==="memory") return Array.isArray(st.tiles)&&st.tiles.some(t=>t&&t.matched);
+  if(key==="race") return st.gameLogged===true;   // 🏁 NRACE: a finished race is played (it judges no card)
   if(st.gameLogged!==true) return false;
   if(typeof gameLogEntry==="function"){ let e=null; try{ e=gameLogEntry(st); }catch(x){ e=null; } return !!(e&&Array.isArray(e.items)&&e.items.length>0); }
   return true;
@@ -80732,6 +80896,7 @@ function gameLikeListHtml(kid,key){
 // GAMELIKE_END
 // ⇢ games.js: JIGSAW
 // ⇢ games.js: JEOROUND
+// ⇢ games.js: NTRAIN
 // STUDYCOUNTS_START — 📚 Study sessions count everywhere (F3 of PLAN_learning_system, her yes 2026-10-24). A study
 // sitting logs to mastery/studyLog/<kid>/<sid>/<yyyymmdd>, but Scores, the Weekly report, sprint readiness (the ≥ 90%
 // untimed check) and the notebook's 🔁 review flags read only the drill's mastery/history/<kid>/<yyyymmdd>, so Lincoln —
@@ -85501,6 +85666,8 @@ const GAMES_LIST=[
      park:()=>shipState, restore:v=>{ shipState=v||null; }, resume:()=>shipResume(), decks:k=>typeof shipDecks==="function"?shipDecks(_gamesItems(k),k):[]},   // 🚢 SHIP · 🎲 GAMEKIT: its own park / restore / resume · 🎮 GAMEGRID: its own deck rule (picture / symbol decks only)
   {key:"beat",   emoji:"\u23F1",     label:"Beat my time",view:"beat",                 available:k=>typeof beatDecks==="function"&&beatDecks(_gamesItems(k),k).length>0, render:c=>buildBeatHtml(c),
      park:()=>beatPark(), restore:v=>{ beatState=v||null; }, resume:()=>beatResume(), decks:k=>typeof beatDecks==="function"?beatDecks(_gamesItems(k),k):[]},   // ⏱ BEAT · 🎲 GAMEKIT: parking pauses its clock · 🎮 GAMEGRID: its own deck rule (mastered cards only)
+  {key:"race",   emoji:"\u{1F3C1}", label:"Number Race", view:"race",                 available:k=>typeof raceAvail==="function"&&raceAvail(k), render:c=>buildRaceHtml(c),
+     park:()=>racePark(), restore:v=>{ raceState=v||null; }, resume:()=>raceResume(), decks:k=>typeof raceDecks==="function"?raceDecks(_gamesItems(k),k):[]},   // 🏁 NRACE · 🎲 GAMEKIT: parking stops its clock · 🎮 GAMEGRID: its numbers decks
   {key:"truenot",emoji:"\u{2705}",     label:"True / Not true", view:"truenot",          available:k=>typeof tnDecks==="function"&&tnDecks(_gamesItems(k),k).length>0, render:c=>buildTnHtml(c),
      park:()=>tnState, restore:v=>{ tnState=v||null; }, resume:()=>tnResume(), decks:k=>typeof tnDecks==="function"?tnDecks(_gamesItems(k),k):[]},   // ✅ TRUENOT · 🎲 GAMEKIT: its own park / restore / resume · 🎮 GAMEGRID: its own deck rule
   {key:"sure",   emoji:"\u{1F914}", label:"Sure? then flip", view:"sure",             available:k=>typeof sureDecks==="function"&&sureDecks(_gamesItems(k),k).length>0, render:c=>buildSureHtml(c),
@@ -85519,6 +85686,8 @@ const GAMES_LIST=[
      park:()=>trainPark(), restore:v=>{ trainState=v||null; }, resume:()=>trainResume(), decks:k=>typeof trainDecks==="function"?trainDecks(_gamesItems(k),k):[]},   // 🚂 TRAIN · 🎲 GAMEKIT: parking stops the song · 🎮 GAMEGRID: its letters deck
   {key:"jigsaw", emoji:"\u{1F9E9}", label:"Picture Puzzle", view:"jigsaw",           available:k=>typeof jigAvail==="function"&&jigAvail(k), render:c=>buildJigHtml(c),
      park:()=>jigPark(), restore:v=>{ jigState=v||null; }, resume:()=>jigResume(), decks:k=>typeof jigDecks==="function"?jigDecks(_gamesItems(k),k):[]},   // 🧩 JIGSAW · 🎲 GAMEKIT: parking stops the show · 🎮 GAMEGRID: its picture decks
+  {key:"ntrain", emoji:"\u{1F522}", label:"Number Train", view:"ntrain",            available:k=>typeof ntrainAvail==="function"&&ntrainAvail(k), render:c=>buildNtrainHtml(c),
+     park:()=>ntrainPark(), restore:v=>{ ntrainState=v||null; }, resume:()=>ntrainResume(), decks:k=>typeof ntrainDecks==="function"?ntrainDecks(_gamesItems(k,"ntrain"),k):[]},   // 🔢 NTRAIN (games.js) · 🎲 GAMEKIT · 🎮 GAMEGRID: its Numbers deck
 ];
 const gamesLast={};   // kid → key of the last game played on this device
 // 🪶 LAZYSPLIT (2026-11-08): most games live in games.js, loaded on the first look at this section. These stay in index.html —
@@ -85693,6 +85862,9 @@ const NS_GAME_DECKS={ match:_nsgMatch, memory:_nsgMatch,
   beat:(it,k)=>typeof beatDecks==="function"?beatDecks(it,k):null, truenot:(it,k)=>typeof tnDecks==="function"?tnDecks(it,k):null,
   sure:(it,k)=>typeof sureDecks==="function"?sureDecks(it,k):null, cats:(it,k)=>typeof catsDecks==="function"?catsDecks(it,k):null,
   kaboom:(it,k)=>typeof kaboomDecks==="function"?kaboomDecks(it,k):null, nameall:(it,k)=>typeof nameallDecks==="function"?nameallDecks(it,k):null };
+NS_GAME_FORMS.ntrain=["order"]; NS_GAME_DECKS.ntrain=(it,k)=>typeof ntrainDecks==="function"?ntrainDecks(it,k):null;   // 🔢 NTRAIN: put in counting order
+function ntrainHeld(kid){ const K=(typeof nsKidArea==="function")?nsKidArea(kid,"number"):null; if(!K) return null; const a={};   // 🔢 NTRAIN: on the path, the numbers it may use — held numeral cards + the 21–100 pack (the one source stays read here, never in games.js)
+  K.held.forEach(c=>{ if(c.deck==="Numbers"&&c.strand==="numerals") a[c.name]=1; }); if(typeof _mfpNum100Cards==="function") _mfpNum100Cards().forEach(c=>{ a[String(c.name)]=1; }); return a; }
 let _nsgMap=null;   // {area: {u, map: deck\u0001card name → its forms}} for this family's copy of each path (rebuilt when the copy changes)
 function _nsgForms(u,area){ area=area||"number"; const C=_nsgMap||(_nsgMap={});
   if(C[area]&&C[area].u===u) return C[area].map;
@@ -85703,6 +85875,7 @@ function _nsgForms(u,area){ area=area||"number"; const C=_nsgMap||(_nsgMap={});
   // No pack in this copy of the code → nothing added. A path card of the same name keeps its own tags.
   if(area==="number"&&u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
     if(!c||c.name==null||map[id]) return; const t=nsCardTags("number","Numbers",c); if(t) map[id]=t.forms; });
+  if(area==="number"&&u&&typeof _mfpQlCards==="function") _mfpQlCards().forEach(c=>{ const id=MFP_QL_DECK+"\u0001"+c.name; if(map[id]) return; const t=nsCardTags("number",MFP_QL_DECK,c); if(t) map[id]=t.forms; });   // 👀 MFP_QUICKLOOK: the Quick Look pack, tagged by the same rule
   C[area]={u,map}; return map;
 }
 // Her "Yes, start them" 2026-12-01 to "games and sprints by shape skill": each path the kid is ON (🧮 numbers and/or 🔷 shapes)
@@ -86477,6 +86650,7 @@ function _renderMasteryInner(el){
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
+    if(typeof mqlIs==="function"&&mqlIs(it)){ c+=mqlSlideHtml(it,pn,!!secondLook)+_tallyH; } else   // 👀 MFP_QUICKLOOK: the dots show, the app hides them, the child says how many, then 👀 Check
     if(_catMode==="flip"||_isRule||_learnFlip||_isSpell){
       // Reversed deck (Admin → Restart reversed): definition on the FRONT, word on the
       // back — the second pass of a mastered flip deck. The word's visual moves to the
@@ -86628,6 +86802,7 @@ function _renderMasteryInner(el){
     if(typeof envDrillStripHtml==="function") h+=envDrillStripHtml(masteryKid,slideList[mastSlideIdx],slideList,_slBase);   // 🌿 ENVDRILLFIRST: thin strip while an Envirothon card is up
     h+=mastSlideCardsHtml[mastSlideIdx];
     if(slideList[mastSlideIdx]&&mastSlideIdx<_slBase) mastShowMeAutoSay(slideList[mastSlideIdx].id+"|"+pn);   // SHOWME_CUE: say the word once as the card comes up
+    if(typeof mqlArm==="function") mqlArm(slideList[mastSlideIdx],pn,mastSlideIdx>=_slBase);   // 👀 MFP_QUICKLOOK: the shown card's look starts now
 
     h+='<div class="mast-slide-nav">';
     h+='<button class="mast-slide-arrow" onclick="mastSlidePrev()"'+(mastSlideIdx<=0?' disabled':'')+'>\u{2190}</button>';

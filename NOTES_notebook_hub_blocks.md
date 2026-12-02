@@ -581,3 +581,146 @@ amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, nu
 - `nbMathPlayOn(kid)` reads notebookSettings/<kid>/mathPlay (true / false); nothing saved = ON.
 - `nbMathPlaySet(kid)` — Mom's tap only (momHere): flips it, keeps the local copy, writes ONE value at
   notebookSettings/<kid>/mathPlay (never under ?dryrun=1), redraws the Notebook tab. Nothing else writes; nothing runs on load.
+## NTRAIN
+
+`// NTRAIN_START` in games.js (the 🔢 Number Train, 2026-12-01; her pick 2026-11-30 "Number Train", her go 2026-12-01 "build the number
+train"; PLAN_number_sense_2026-11-25.md §6b slice 8, game half — the notebook's "Fill the path" is not in this piece).
+
+- **One engine.** The ABC Train's (index.html TRAIN): `trainJudge` (a wrong car bounces, the right one wiggles, two different wrong
+  cars on one turn = its miss), `trainTap(i,"n")` / `trainNext` / `trainHear("n")` / `trainFinish` (the gameLog entry), the choose
+  screen (`_trainChooseHtml`, moved out of `buildTrainHtml` byte for byte), the car look (`_trainCarHtml`: a number car is the numeral
+  alone), `TRAIN_CSS`, `trainLevelFrom` (two clean rounds in a row → up one), `trainLogRounds(kid,"ntrain")`, `_trainSay`, the sounds.
+  The engine tells the two rounds apart by `st.g` ("n" = `ntrainState`; none = the ABC Train's `trainState`), through `_trainSt(g)`.
+  Its finish has no song (`trainFinish` returns before `trainSing` when `st.g==="n"`).
+- **Its cars** come only from the kid's own "Numbers" deck: numeral cards (0–100), met = not parked. A kid on the 🧮 Math Fluency
+  Path: only the numeral cards of the stages held so far (`nsKidArea(kid,"number").held`, strand numerals) + the Numbers 21–100
+  pack's names (`_mfpNum100Cards`) — read by `ntrainHeld(kid)` in index.html (NSGAMES), so no lazy file reads the one source
+  (test_ns_shapes_source.js). No list of its own.
+- **Levels** (TRAIN_MAX_LEVEL = 5, the ABC Train's): 1 next number inside 1–10 · 2 inside 1–20, reaching past 10 · 3 start anywhere
+  (to 100) · 4 count back · 5 by tens from a ten (10, 20 … 100), then — after two clean level-5 rounds — from any number (7, 17, 27 …).
+  A round: 2–3 cars on, 4 to place, 3 cars to choose from at level 1, 4 after. Levels 2–4 always cross a ten when the kid's numbers
+  have such a run (forward: the kid places 30 after 29; back: 29 after 30). Choices: the right number + its near ones (a step either
+  way, a ten either way, the kid's nearest), only the kid's own numbers.
+- **Not offered yet**: a level needs a run of six of the kid's numbers; the auto level counts from the lowest level the kid can play
+  and never goes past the highest (a stage-1 kid stays on level 1 however clean). No numbers for any level → the game isn't listed
+  and its grid column is "–".
+- **Hooks in index.html**: the GAMES_LIST entry (after the Picture Puzzle, lazy), `GAME_LIKE_STATE.ntrain`, one GAMELOG line (level +
+  clean), the `// ⇢ games.js: NTRAIN` marker, `NS_GAME_FORMS.ntrain=["order"]` + its `NS_GAME_DECKS` reader + `ntrainHeld`. The numerals strand
+  already had "order" (NS_STRAND_FORMS) — unchanged.
+- **Writes**: only the round's gameLog push (`mastery/gameLog/<kid>/<yyyymmdd>`, via gameLogRound: game "ntrain", deck "Numbers",
+  items, level, clean). Existing paths it shares: Mom's grid cell (`mastery/<kid>_settings/gameDecks/Numbers/ntrain`), the kid's 👍👎
+  (`mastery/<kid>_settings/gameLikes/ntrain/<ts>`). Nothing on load. No level pin (GAME_RULES) — Mom's to ask for.
+- test_number_train.js embeds every index.html edit verbatim (EDITS) to rebuild the baseline; a later edit to one of those lines must
+  update it.
+## NRACE
+
+`// NRACE_START` in `games.js` (lazy; between BEAT_END and TRUENOT_START, its marker `// ⇢ games.js: NRACE` between BEAT's and TRUENOT's in
+index.html — the slots after JPJUDGE / GAMEJUDGE / GAMELIKE are pinned by test_jeop_judge and test_game_jigsaw). 🏁 "Number Race" — the printed race board (RACEBOARD) as an on-screen game. Her words 2026-12-01: "could we
+not turn the printable 1 to 100 race board game a game that can be 1 player versus the computer or 2 players where i could play with
+them in addition to the printed one". The research it follows: Siegler & Ramani 2008/2009 (a linear board of equal numbered squares,
+a 1-or-2 spinner, the child SAYS the numbers on the squares moved through — "5, 6", not "1, 2"); Laski & Siegler 2014 (counting on
+from the square beats counting from 1).
+
+- **Who gets it** — a kid with a numbers deck: RACE_MIN+ cards whose front is a numeral 0–100 (parked cards don't count), numerals at
+  least half the deck, one still in play. Found by its cards, never by a deck name (the ABC Train's rule). Mom's 🎮 grid cell on that
+  deck row (`mastery/<kid>_settings/gameDecks/<deck>/race`, GAMEGRID's existing path) turns it off for that kid, exactly as the ABC
+  Train and Picture Puzzle are turned off — there is no truly deck-less game in the app; each names the deck it reads.
+- **Length** — offered first: the highest numeral the kid has met (introduction / active / retired, on a deck that is on), rounded up
+  to 20 / 50 / 100; none → 20. A tap on another length picks it (said aloud: "Race to 50"); the pick is kept on this device for the
+  session (raceSetup, memory only).
+- **The board** — one path of equal squares in rows of ten that SNAKE (1–10 →, 11–20 ←, …), like the printed board: the next number
+  is always the very next square, so a counter's distance from START is its number. The path turns only after a tens square (at a
+  row's end); a dark wall runs between rows everywhere except over the turn, where a ▼ link shows the way down; a small → / ← / ↓
+  under each numeral shows the way. Tens squares are grey with bigger, heavier numerals; START is a green pad above 1; the last
+  square has 🏁 and a green border. Sized from the screen: 10 squares across the game's width (container units, with a vw fallback
+  for older browsers), capped by the screen's height so a whole board fits; landscape (wider than 5:4, 700 px+) puts the spinner
+  panel beside the board, portrait above it.
+- **A turn** — the player taps the spinner (two equal halves: 1 with one dot, 2 with two dots); the arrow spins 0.9 s and points at
+  what came up, shown as the numeral and as dots. Then the player taps the NEXT square, one tap per square; each tap moves their own
+  counter one square, says that number (mastSpeak, the numeral as text) and shows it big for 0.9 s; a dot is used up per square.
+  After the spin's count the turn passes by itself (1.3 s). Any other tap (a square further on, the square they are on, START, a
+  square before spinning) moves nothing: that square wobbles and the number they are on is said again ("Start" on START); before the
+  spin the spinner nudges too. Nothing ever marks the next or the landing square (the test compares the board's markup before and
+  after the spin: identical). The first spin of a race also says "Tap the next square, and say its number!"; 🔊 says what to do now.
+- **The computer** (1 player) — the same `raceSpin()` (one spinner for everyone), then its counter one square every 1.1 s, each number
+  said and shown, the same as a player's tap. Taps during its turn do nothing. The kid always goes first (in 120 seeded races to 20
+  the kid won 76, the computer 44).
+- **2 players** — the kid (⭐ in the kid's colour) and "Player 2" (❤️, orange), sharing the screen, each tapping their own counter on
+  their own turn. No name is picked for Player 2 (the app has no simple, safe family-member picker for a game).
+- **Winning** — the first counter to reach the last square (a 2 from 19 wins a race to 20). The finish: 🎉 the winner's counter 🏁,
+  "<Name> got to 20 first!" (the computer's: "… first this time!") and "<Other> got all the way to 14. Good race!" — no "lost", no
+  "beat"; said aloud 0.9 s after the last number. "🔁 Play again" (same way, same length) and "✓ Done" (back to the start screen).
+  The 👍👎 "Did you like it?" line shows under it like every game (GAMELIKE: one hook line, a finished race counts as played).
+- **Writes** — only the finished race's gameLog entry, through GAMELOG's gameLogRound (its own push and guards: db && !_dryRun()):
+  `mastery/gameLog/<kid>/<yyyymmdd>` push `{game:"race", deck, at, why:"free", mode:"cpu"|"two", to:20|50|100, won:"kid"|"cpu"|"p2",
+  secs}` (items is [] — no card is judged — so Firebase stores none). Nothing on load; a race dropped part-way writes nothing. No
+  points or stars (the games contract: the ABC Train and every game write only their log entry). The Scores page counts it as a
+  round under its deck with no Right %.
+- **Park / off screen** (🎲 GAMEKIT) — a kid switch parks the race (its clock stops: seq); back, it carries on. The clock also acts
+  only while the race is the game on screen; leaving the Games section mid-turn, it waits silently and goes on at the next paint.
+- **Hooks in index.html** (each one whole line, pure insertions): the marker (between BEAT's and TRUENOT's); GAMES_LIST entry (before True / Not true — the slot no
+  test pins and no other session edits); GAME_LIKE_STATE `race:()=>raceState` (before the train's line); gameLikePlayed's race line.
+- **Not built** (her brief): online or two-device play, scores, timers, harder rules, anything that uses or changes a kid's cards, the
+  printed board, the Number Train. No app-wide sound switch exists, so none is added (the device's own volume).
+- Test: `test_number_race.js` (whole app in the demo-week sandbox, this tree vs. the baseline without the feature).
+## MFP_QUICKLOOK
+
+👀 Quick Look — the drill-and-games half of slice 5 of PLAN_number_sense_2026-11-25.md (§1e "Alongside A–C … seeing small
+amounts at a glance", §2 "where the evidence is thin": NOT the dot-cloud "guess which has more" games). Her words 2026-12-01:
+"start these New Pre-K pages and decks: Quick Look (seeing small amounts at a glance)".
+
+- **A pack beside the stage, not a stage.** The plan's row said "a new path stage", but a new stage would renumber the path and
+  break the stage → level map she confirmed (NSLADLVL_MAP), and she chose "Beside his stage" for the Numbers 21–100 pack. So it is
+  built exactly like MFP_NUM100: cards in code, "＋ Add Quick Look" on the kid's row (Mom mode or Dad's link, any stage, a kid on
+  the path's roll), a confirm first, ONE `db.ref("mastery").update(paths)` for that kid — the list entries
+  `<kid>_custom_items/<n>` (20, cat "Quick Look"), as many learning cards `<kid>/<n>` as the deck's learning spots allow (3 by
+  default), and the deck's how-to `<kid>_settings/cat_instructions/Quick Look` + `cat_instructions_kid/Quick Look` only when
+  neither is set. Never kidStage, enrolled, the unit's record or another kid. Moving stage never touches the deck.
+- **One card per number, 1–20; the picture changes day to day.** Sets: 1–5 (dice, a line, a five-frame, a loose cluster —
+  1 has 2 ways, 2 has 3, 3–5 have 4), 6–10 as "5 and some" (a ten-frame with the five in blue and the some in orange; two dice,
+  5 + the rest), 11–20 on two ten-frames (a full ten in blue, the some in orange) — 37 pictures. Every picture is a fixed inline
+  SVG (no randomness, no dot clouds). Why a card per number and not per picture: the ladder tracks "does Sam see 4 at a glance"
+  (not "does Sam remember this one picture"); Match then has one "4" tile; the deck is 20 cards, not 37, so it moves through
+  the learning spots twice as fast. `mqlWay` picks the day's way (date + number), the one-more-look pass the next way.
+- **The drill card** (`mqlSlideHtml`, hooked ahead of the flip / flash / Show me branches in `buildSlideCard`): the dots show;
+  `mqlArm` (called for the card on screen only — every card is also built unseen to measure heights) starts ONE timer of
+  `MFP_QL_FLASH_MS` (2000 ms); then the app redraws that card with a "?" box, "How many? Say it!" and 👀 Check. Check works only
+  after the dots are gone and brings them back WITH the numeral. The numeral is never in the card before that (no name line, no
+  Trace it, no Show me, no read-aloud). Scoring is the drill's own: the child says it out loud, a grown-up in Log taps ✓ ✗ ~ /
+  Shown Today, the ladder moves as for any card (mastApplyScores untouched), and an open learning spot pulls the next number
+  from the kid's list. Why "say it, then Check" and not "tap a numeral from a few": the drill's form is SAY (NS_SURFACE_FORMS);
+  picking a numeral from a few is the games' choose / match form — no surface repeats another's task in the same form.
+- **The printed drill is NOT changed here** (test_drill_switch pins the PAPERDRILL block to main). Open question: on paper a Quick
+  Look card would print as a plain numeral ("4") — a numeral-reading card, not a quick look. Proposed one-line follow-up: leave
+  Quick Look cards off the printed drill so they wait for the screen.
+- **Games** (one source): `strandOf` → deck "Quick Look" is strand quicklook (say · make · match · sort). `_nsgForms` tags the
+  pack's cards from the code like the 21–100 pack. So for a path kid: Match / Memory / Beat my time (picture ↔ numeral — the
+  tile is the dot picture via `_smTileVis`, the word tile the numeral) and Sort it take them; Which one?, Whack-a-mole, Bingo,
+  True / Not true and every say-it game leave them out. Sort it: bins "less than 5" (1–4), "5 and some" (6–10), "10 and some"
+  (11–20); 5 sits out; the card is the picture and picking it up says nothing. Set (a) alone makes only one bin, so Sort it
+  offers the deck once 6+ are in play (Match carries set (a) until then).
+- **Sprints**: quicklook has no speed form → both drill-pool readers drop the cards (NSSPRINT's rule; a sprint the rule would
+  empty keeps its list, as for every card).
+## RACEBOARDBTN
+
+(New block, 2026-12-01 — not a trimmed header.) The door to the printed **Race to 100** board game, slice 11 of
+PLAN_number_sense_2026-11-25.md (print half only; the number-line notebook asks are another piece). Code: `raceboard.js`
+(lazy, `HA_LAZY_FILES.raceboard`), its block `RACEBOARD`; test `test_raceboard.js`.
+
+- Home and who sees it: the same as NUMCHECKBTN — each kid's row on the 🧮 Math Fluency Path unit (or a family's own copy,
+  `starter: "math_fluency_path"`), every kid on the roster, on the path or not; `momHere()` or Dad's own link (`_kioskD()`).
+  A kid never sees it. One hook line in `_unitStageRowsHtml`, typeof-guarded, right ABOVE the number check's line (the number
+  check's test wants its own line last in the row).
+- Writes nothing. The tap opens a tab at once (iPad Safari allows only a tab opened inside the tap), fetches raceboard.js the
+  first time, writes the two sheets in, and prints.
+- The research (Siegler & Ramani 2008, 2009): a straight row of ten equal squares numbered 1–10, a spinner of 1 or 2, and the
+  child SAYS the numbers on the squares moved through ("5, 6", not "1, 2"); four short sessions over two weeks; Head Start
+  4- and 5-year-olds. Laski & Siegler (2014, Developmental Psychology, "Learning from number board games: you learn what you
+  encode"): kindergartners on a 1–100 board (a 10 × 10 grid, every row left to right like a hundreds chart, 1 at the bottom
+  left, 100 at the top right, a spinner of 1–5) learned more when they counted on from their square ("18, 19") than when they
+  counted from 1 ("1, 2").
+- The layout: ten rows of ten that SNAKE (1–10 left to right, 11–20 right to left …) so the path is one continuous line —
+  every move is to the very next square and distance along the path = the number. The path turns only at a tens square, and
+  a thick wall between rows (open only at the turn) plus a curved arrow outside the board keep a counter on the path. Tens
+  are grey with a bigger numeral. One Letter sheet for the board (squares 0.69 in), a second for how to play + a coin rule, a
+  paper-clip spinner and six cut-out cards. Black and grey only.

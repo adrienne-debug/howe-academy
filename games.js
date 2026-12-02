@@ -899,6 +899,7 @@ function sortDecks(items,kid){
     if(!_sortInPlay(i,kid)) return;
     const d=i.subject||"Other", nk=d+"|"+_sortNorm(i.prompt); if(seen[nk]) return; seen[nk]=1;   // one card per name
     if(!_sortDeckOn(kid,d)) return;   // 🎮 GAMEGRID: Mom's per-deck pick
+    if(typeof mqlIs==="function"&&mqlIs(i)){ const b=mqlSortBin(i); if(b){ const g=back[d]||(back[d]={}), k=_sortNorm(b); (g[k]||(g[k]={key:k,label:b,ids:[]})).ids.push(i.id); } return; }   // 👀 MFP_QUICKLOOK: dot pictures sort into "less than 5" / "5 and some" / "10 and some"
     if(_sortPic(i)){ (pic[d]||(pic[d]={key:d,label:d,ids:[]})).ids.push(i.id); return; }
     const b=_sortBack(i,kid); if(!b) return;
     const g=back[d]||(back[d]={}), k=_sortNorm(b); (g[k]||(g[k]={key:k,label:b,ids:[]})).ids.push(i.id);
@@ -945,7 +946,7 @@ function sortJudge(st,ti,bi){
   return "right";
 }
 function _sortItem(st,pid){ return _sortItems(st.kid).find(x=>x&&x.id===pid)||null; }
-function _sortSilent(it){ try{ return typeof whichSilent==="function"&&whichSilent(it); }catch(e){ return false; } }
+function _sortSilent(it){ try{ return (typeof whichSilent==="function"&&whichSilent(it))||(typeof mqlIs==="function"&&mqlIs(it)); }catch(e){ return false; } }   // 👀 MFP_QUICKLOOK: never says how many
 function _sortSayCard(st,t){ const it=t&&_sortItem(st,t.pid); if(it&&!_sortSilent(it)) try{ mastSpeak(_sortPlain(it.prompt)); }catch(e){} }   // its NAME — never its bin
 function _sortSayBin(st,bi){ const b=st&&st.bins[bi]; if(b&&b.label) try{ mastSpeak(_sortPlain(b.label)); }catch(e){} }
 function sortStart(deck){
@@ -1036,7 +1037,7 @@ const SORT_CSS='<style>.sort-card{position:relative;display:flex;align-items:cen
   '.sort-chip.sort-chip-pic{width:40px;height:40px;padding:0}.sort-chip.sort-chip-pic>span{transform:scale(.5);pointer-events:none}</style>';
 // A card's face: its built-in picture, or its front as the drill shows it (markup kept: the <u>target word</u>, .mast-hl marks).
 function _sortFace(it,kind){
-  if(kind==="pic") return '<span class="sort-vis" style="pointer-events:none">'+(_sortPic(it)||'')+'</span>';
+  if(kind==="pic"||(typeof mqlIs==="function"&&mqlIs(it))) return '<span class="sort-vis" style="pointer-events:none">'+(_sortPic(it)||'')+'</span>';
   const p=String((it&&it.prompt)||""), n=_sortPlain(p).length;
   return '<span class="tf" style="pointer-events:none;font-size:'+(n<=4?'34px':n<=12?'22px':n<=40?'15px':'13px')+';overflow-wrap:anywhere">'+p+'</span>';
 }
@@ -1054,7 +1055,7 @@ function buildSortHtml(color){
   const s=masteryData[st.kid+"_settings"]||{}, best=(s.match_best||{})[sortBestKey(st.deck)];
   const binLabel=b=>{ const em=st.kind==="pic"?(SORT_BIN_EMOJI[String(b.label).toLowerCase()]||'\u{1F9FA}')+' ':''; return em+E(b.label); };
   const chips=b=>{ let c='<div class="sort-bin-chips">'; b.ids.forEach(pid=>{ const it=_sortItem(st,pid); if(!it) return;
-      if(st.kind==="pic") c+='<span class="sort-chip sort-chip-pic"><span>'+(_sortPic(it)||'')+'</span></span>';
+      if(st.kind==="pic"||(typeof mqlIs==="function"&&mqlIs(it))) c+='<span class="sort-chip sort-chip-pic"><span>'+(_sortPic(it)||'')+'</span></span>';
       else { const p=_sortPlain(it.prompt); c+='<span class="sort-chip" title="'+E(p)+'">'+E(p.length>34?p.slice(0,32)+'\u{2026}':p)+'</span>'; } });
     return c+'</div>'; };
   if(st.phase==="play"){
@@ -2313,6 +2314,266 @@ function buildBeatHtml(color){
   return h+'</div></div>';
 }
 // BEAT_END
+// NRACE_START — 🏁 "Number Race" (her words 2026-12-01: "a game that can be 1 player versus the computer or 2 players where i could play with
+// them in addition to the printed one"; PLAN_number_sense §6b row 11, Siegler & Ramani). One snaking path of equal squares to 20 / 50 / 100,
+// a 1-or-2 spinner, and each player taps their OWN counter on one square a tap, hearing each number. The app never moves a player's counter
+// and never marks a landing square; the computer spins the same spinner. Shown with a numbers deck (Mom's 🎮 grid cell turns it off).
+// Writes only the finished race's gameLog entry (game "race", mode, to, won). More: NOTES_notebook_hub_blocks.md § NRACE.
+let raceState=null;   // {kid,deck,game:"race",t0,phase:"play"|"done",mode:"cpu"|"two",to,pl:[{who,pos}],turn,spin,left,spinning,wait,armed,seq,fk,flash,wob,hop,nudge,hinted,won,gameLogged}
+let _raceRandom=Math.random;   // tests seed it
+const RACE_TOS=[20,50,100], RACE_MIN=3, RACE_SPIN_MS=900, RACE_STEP_MS=1100, RACE_TURN_MS=1300, RACE_FLASH_MS=900, RACE_WOB_MS=520, RACE_WIN_MS=900;
+const RACE_FACE={kid:"⭐",cpu:"\u{1F916}",p2:"❤️"}, RACE_BG={cpu:"#64748b",p2:"#ea580c"};
+const raceSetup={};   // kid → {to, mode} picked on this device (memory only)
+function _raceItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"race"):[]; }
+// PURE: a card's numeral 0–100 (the card's front is the number alone), else null
+function raceNum(it){ const p=String(it&&it.prompt!=null?it.prompt:"").replace(/<[^>]*>/g,"").trim(); return /^\d{1,3}$/.test(p)&&+p<=100?+p:null; }
+function raceDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"race",deck); }
+// PURE: the kid's numbers decks → {deck: [numerals met]} — RACE_MIN+ numeral cards (parked cards don't count), numerals at least half the deck,
+// one still in play. Found by its cards, never by a name.
+function raceNumberDecks(items){
+  const by={}, out={};
+  (items||[]).forEach(i=>{ if(!i||i.status==="parked") return; const d=i.subject||"Other"; (by[d]||(by[d]=[])).push(i); });
+  Object.keys(by).forEach(d=>{ const all=by[d], nums=all.filter(i=>raceNum(i)!=null);
+    if(nums.length<RACE_MIN||nums.length*2<all.length||!nums.some(i=>i.status==="active"||i.status==="introduction")) return;
+    out[d]=nums.map(raceNum); });
+  return out;
+}
+function raceDecks(items,kid){ kid=kid||masteryKid; const D=raceNumberDecks(items); return Object.keys(D).filter(d=>raceDeckOn(kid,d)).sort(); }
+function raceAvail(kid){ return raceDecks(_raceItems(kid),kid).length>0; }
+// PURE: the length offered first — the highest numeral the kid has met (on a deck that is on), rounded up to 20 / 50 / 100; none → 20
+function raceToFor(items,kid){ const D=raceNumberDecks(items); let hi=0; raceDecks(items,kid).forEach(d=>{ D[d].forEach(n=>{ if(n>hi) hi=n; }); }); return RACE_TOS.find(t=>hi<=t)||100; }
+// PURE: the board — squares 1…to in path order {n,row,col,dir,ten,last}. Rows of ten snake (1–10 →, 11–20 ←, …): the next number is always the
+// very next square, so a counter's distance from START is its number; the path turns only after a tens square.
+function raceBoard(to){
+  to=RACE_TOS.indexOf(+to)>=0?+to:20; const out=[];
+  for(let n=1;n<=to;n++){ const r=Math.floor((n-1)/10), k=(n-1)%10, dir=r%2?-1:1; out.push({n:n,row:r,col:dir>0?k:9-k,dir:dir,ten:n%10===0,last:n===to}); }
+  return out;
+}
+function raceSpin(){ return _raceRandom()<0.5?1:2; }   // the one spinner — both players, every turn
+function _raceSay(t){ try{ if(t!=null&&typeof mastSpeak==="function") mastSpeak(String(t)); }catch(e){} }
+function _raceName(st,i){ const w=st.pl[i].who; return w==="cpu"?"The computer":w==="p2"?"Player 2":((typeof cap==="function")?cap(st.kid):st.kid); }
+function _raceCpu(st){ return !!(st&&st.pl[st.turn]&&st.pl[st.turn].who==="cpu"); }
+function _raceOn(){ return typeof gamesCurrentKey!=="function"||gamesCurrentKey()==="race"; }
+// One step of the race clock (the spinner landing, the computer's next square, the turn passing). Only while the race is on screen and
+// the round is the same one (a park or a new race moves seq on); otherwise the step waits and the next paint picks it up again.
+function _raceLater(st,ms,fn){ const s=st.seq; st.armed=s; setTimeout(()=>{ if(raceState!==st||st.seq!==s||st.armed!==s) return; st.armed=null; if(!_raceOn()) return; fn(); },ms); }
+function _raceSoon(st,ms,fn){ const s=st.seq; setTimeout(()=>{ if(raceState===st&&st.seq===s) fn(); },ms); }   // a look only (the big number, a wobble)
+function _raceArm(st){
+  if(!st||st.phase!=="play"||!st.wait||st.armed===st.seq) return;
+  if(st.wait==="land") _raceLater(st,RACE_SPIN_MS,()=>_raceLand(st));
+  else if(st.wait==="cpustep") _raceLater(st,RACE_STEP_MS,()=>{ st.wait=null; _raceStep(st); });
+  else if(st.wait==="next") _raceLater(st,RACE_TURN_MS,()=>_raceNext(st));
+}
+function racePick(to){ const kid=masteryKid; if(RACE_TOS.indexOf(+to)<0) return; (raceSetup[kid]||(raceSetup[kid]={})).to=+to; _raceSay("Race to "+to); _mastRe(); }
+function raceStart(mode){
+  try{ if(typeof bbAudioUnlock==="function") bbAudioUnlock(); }catch(e){}
+  const kid=masteryKid, items=_raceItems(kid), dk=raceDecks(items,kid);
+  if(raceState) raceState.seq++;   // an old race's clock stops
+  if(!dk.length){ raceState=null; _mastRe(); return; }
+  const s=raceSetup[kid]||(raceSetup[kid]={}); mode=mode==="two"?"two":"cpu"; s.mode=mode; if(RACE_TOS.indexOf(s.to)<0) s.to=raceToFor(items,kid);
+  raceState={kid:kid,deck:dk[0],game:"race",t0:Date.now(),phase:"play",mode:mode,to:s.to,pl:[{who:"kid",pos:0},{who:mode==="two"?"p2":"cpu",pos:0}],
+    turn:0,spin:null,left:0,spinning:false,wait:null,armed:null,seq:0,fk:0,flash:null,wob:null,hop:null,nudge:false,hinted:false,won:null,gameLogged:false};
+  _mastRe();
+}
+function raceAgain(){ const st=raceState; if(st) raceStart(st.mode); }
+function raceDone(){ if(raceState) raceState.seq++; raceState=null; _mastRe(); }
+// The player taps the spinner (their own turn only, before they move)
+function raceSpinTap(){
+  const st=raceState; if(!st||st.kid!==masteryKid||st.phase!=="play"||_raceCpu(st)||st.spinning||st.wait||st.spin!=null) return;
+  try{ if(typeof bbAudioUnlock==="function") bbAudioUnlock(); }catch(e){}
+  st.nudge=false; _raceSpinGo(st);
+}
+function _raceSpinGo(st){ st.spinning=true; st.wait="land"; _raceArm(st); _mastRe(); }
+function _raceLand(st){
+  st.spinning=false; st.wait=null; st.spin=raceSpin(); st.left=st.spin;
+  try{ if(typeof _matchTone==="function") _matchTone(st.spin===1?[660]:[660,880],0.16,0.08); }catch(e){}
+  if(_raceCpu(st)){ st.wait="cpustep"; _raceArm(st); }
+  else if(!st.hinted){ st.hinted=true; _raceSay("Tap the next square, and say its number!"); }
+  _mastRe();
+}
+// A tap on square n: the player whose turn it is moves ONLY to the very next square. Any other tap: a wobble, and the number they are on again.
+function raceSquareTap(n){
+  const st=raceState; if(!st||st.kid!==masteryKid||st.phase!=="play"||_raceCpu(st)||st.spinning||st.wait) return;
+  const p=st.pl[st.turn]; n=Number(n);
+  if(st.spin==null||st.left<=0||n!==p.pos+1){
+    st.wob={n:n,k:++st.fk}; if(st.spin==null) st.nudge=true;
+    _raceSay(p.pos?p.pos:"Start");
+    const k=st.fk; _raceSoon(st,RACE_WOB_MS,()=>{ if(st.wob&&st.wob.k===k){ st.wob=null; _mastRe(); } });
+    _mastRe(); return;
+  }
+  _raceStep(st);
+}
+// PURE-ish: one square on for the player whose turn it is (their own tap, or the computer's own clock)
+function _raceStep(st){
+  const p=st.pl[st.turn]; if(st.left<=0||p.pos>=st.to) return;
+  p.pos++; st.left--; st.hop=st.turn; st.wob=null; st.flash={n:p.pos,k:++st.fk};
+  _raceSay(p.pos);
+  const k=st.fk; _raceSoon(st,RACE_FLASH_MS,()=>{ if(st.flash&&st.flash.k===k){ st.flash=null; st.hop=null; _mastRe(); } });
+  if(p.pos>=st.to){ _raceWin(st); return; }   // the last square wins — landing exactly is not needed
+  st.wait=st.left>0?(_raceCpu(st)?"cpustep":null):"next"; _raceArm(st);
+  _mastRe();
+}
+function _raceNext(st){
+  st.wait=null; st.turn=1-st.turn; st.spin=null; st.left=0; st.nudge=false;
+  if(_raceCpu(st)) _raceSpinGo(st); else _mastRe();
+}
+// PURE: the finished race's log entry — {game:"race", deck, at, items:[] (no card is judged), why:"free", mode, to, won, secs}
+function raceLogEntry(st,now){
+  if(!st||st.phase!=="done"||st.won==null||!st.pl[st.won]) return null;
+  now=now!=null?now:Date.now();
+  const e={game:"race",deck:String(st.deck||""),at:now,items:[],why:"free",mode:st.mode,to:st.to,won:st.pl[st.won].who};
+  if(st.t0) e.secs=Math.max(0,Math.round((now-st.t0)/1000));
+  return e;
+}
+function _raceWin(st){
+  st.phase="done"; st.won=st.turn; st.wait=null; st.spinning=false; st.left=0;
+  try{ const e=raceLogEntry(st); if(e&&typeof gameLogRound==="function") gameLogRound(st,e); }catch(x){}   // 🎮 GAMELOG's own push and guards
+  try{ if(typeof matchDing==="function") matchDing(); }catch(e){}
+  _raceSoon(st,RACE_WIN_MS,()=>_raceSay(raceWinLine(st).join(" ")));
+  _mastRe();
+}
+// PURE: the finish in words — [the winner, the other player's good race] (no "lost", no "beat")
+function raceWinLine(st){
+  if(!st||st.won==null) return [];
+  const w=st.won, o=1-w, wn=_raceName(st,w), on=_raceName(st,o), op=st.pl[o].pos;
+  return [wn+" got to "+st.to+" first"+(st.pl[w].who==="cpu"?" this time":"")+"!", on+" got all the way to "+op+". Good race!"];
+}
+// 🎲 GAMEKIT: parking stops the race clock (the step waits); back on screen it carries on from where it was
+function racePark(){ const st=raceState; if(st){ st.seq++; st.armed=null; st.flash=null; st.wob=null; st.hop=null; } return st; }
+function raceResume(){ const st=raceState; if(st&&st.phase==="play"&&_raceOn()) _raceArm(st); }
+function raceHear(){
+  const st=raceState&&raceState.kid===masteryKid?raceState:null;
+  if(!st){ _raceSay("Pick how far to race. Then pick who plays."); return; }
+  if(st.phase==="done"){ _raceSay(raceWinLine(st).join(" ")); return; }
+  if(_raceCpu(st)){ _raceSay("Watch the computer move, and say the numbers too!"); return; }
+  _raceSay(st.spin==null?"Tap the spinner!":"Tap the next square, and say its number!");
+}
+const RACE_CSS='<style>'+
+  '.nr{container-type:inline-size;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-family:\'DM Sans\',sans-serif;padding:4px 10px 24px;margin:0 auto;max-width:1240px}'+
+  '.nr button{font-family:inherit;-webkit-tap-highlight-color:transparent}'+
+  '.nr-play{display:flex;flex-direction:column;align-items:center;gap:10px}'+
+  '.nr-side{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}'+
+  '.nr-act{display:flex;flex-direction:column;align-items:center;gap:4px}.nr-fin{flex-basis:100%;text-align:center}'+
+  '.nr-bw{position:relative;--sq:max(28px,min(calc((100vw - 90px)/10),calc((100vh - 220px - var(--walls))/var(--rows)),88px))}'+
+  '@supports (width:1cqw){.nr-bw{--sq:max(28px,min(calc((100cqw - 40px)/10),calc((100vh - 220px - var(--walls))/var(--rows)),88px))}}'+
+  '.nr-board{display:grid;grid-template-columns:repeat(10,var(--sq));column-gap:4px;align-items:center}'+
+  '.nr-start{grid-row:1;grid-column:1/span 3;display:flex;align-items:center;gap:6px;height:calc(var(--sq)*.8);margin-bottom:6px;padding:0 10px;border-radius:12px;border:3px solid #16a34a;background:#f0fdf4;color:#15803d;font-weight:900;font-size:calc(var(--sq)*.24);cursor:pointer}'+
+  '.nr-sq{position:relative;width:var(--sq);height:var(--sq);padding:0;border-radius:10px;border:2px solid #d6d3d1;background:#fff;color:#292524;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}'+
+  '.nr-sq.nr-band{background:#fafaf9}'+
+  '.nr-n{font-size:calc(var(--sq)*.36);font-weight:800;line-height:1;margin-top:calc(var(--sq)*.05)}'+
+  '.nr-sq.nr-ten{background:#e7e5e4;border-color:#78716c;border-width:3px}.nr-ten .nr-n{font-size:calc(var(--sq)*.46);font-weight:900;color:#0c0a09}'+
+  '.nr-sq.nr-last{border:4px solid #16a34a;background:#f0fdf4}'+
+  '.nr-ar{font-size:calc(var(--sq)*.16);color:#a8a29e;line-height:1;margin-top:1px}'+
+  '.nr-flag{position:absolute;top:-9px;right:-9px;font-size:calc(var(--sq)*.26)}'+
+  '.nr-wall{height:10px;border-radius:5px;background:#57534e;margin:3px 0}'+
+  '.nr-link{height:16px;width:38%;justify-self:center;background:#d6d3d1;display:flex;align-items:center;justify-content:center;color:#57534e;font-size:11px;line-height:1}'+
+  '.nr-toks{position:absolute;left:0;right:0;bottom:calc(var(--sq)*.03);display:flex;justify-content:center;gap:2px}'+
+  '.nr-tok{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:calc(var(--sq)*.42);height:calc(var(--sq)*.42);border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:calc(var(--sq)*.23);line-height:1}'+
+  '.nr-start .nr-tok{width:calc(var(--sq)*.46);height:calc(var(--sq)*.46);font-size:calc(var(--sq)*.26)}'+
+  '.nr-hop{animation:nrhop .45s ease-out}@keyframes nrhop{0%{transform:translateY(-25%) scale(1.2)}100%{transform:none}}'+
+  '.nr-wob{animation:nrwob .5s}@keyframes nrwob{0%,100%{transform:none}20%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}'+
+  '.nr-flash{font-weight:900;line-height:1;font-size:64px;min-height:64px;text-align:center;animation:nrpop .25s ease-out}.nr-sayrow{display:flex;align-items:center;gap:8px;min-height:64px}'+
+  '.nr-sq.nr-here{z-index:1;animation:nrhere .9s ease-out}@keyframes nrhere{0%{transform:scale(1.25)}60%{transform:scale(1.12)}100%{transform:none}}'+
+  '@keyframes nrpop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}'+
+  '.nr-who{display:flex;flex-direction:column;gap:6px}'+
+  '.nr-pc{width:150px;max-width:170px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:16px;border:3px solid #e7e5e4;background:#fff;font-weight:800;font-size:15px;color:#44403c}'+
+  '.nr-pc .nr-tok{width:40px;height:40px;font-size:22px;flex:none}.nr-pc.on{border-width:4px;box-shadow:0 3px 10px rgba(0,0,0,.15)}'+
+  '.nr-at{font-size:24px;font-weight:900;color:#1c1917;margin-left:auto}'+
+  '.nr-spin{width:120px;height:120px;flex:none;border-radius:50%;border:none;background:none;padding:0;cursor:pointer;position:relative}'+
+  '.nr-spin svg{width:100%;height:100%;display:block}'+
+  '.nr-arrow{transform-origin:75px 75px;transition:none}.nr-spinning .nr-arrow{animation:nrspin .3s linear infinite}@keyframes nrspin{100%{transform:rotate(360deg)}}'+
+  '.nr-invite{animation:nrinv 1.2s ease-in-out infinite}@keyframes nrinv{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}'+
+  '.nr-got{display:flex;align-items:center;gap:10px;font-size:44px;font-weight:900;color:#1c1917;min-height:56px}'+
+  '.nr-dot{display:inline-block;width:22px;height:22px;border-radius:50%;margin:0 3px;border:3px solid #1c1917}'+
+  '.nr-say{font-size:16px;font-weight:800;color:#57534e;text-align:center;min-height:22px}'+
+  '.nr-big{padding:14px 30px;border-radius:999px;border:none;color:#fff;font-size:18px;font-weight:800;cursor:pointer}'+
+  '.nr-opt{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px;padding:12px 14px;border-radius:20px;border:3px solid #e7e5e4;background:#fff;cursor:pointer;color:#292524}'+
+  '.nr-mini{display:grid;grid-template-columns:repeat(10,7px);gap:2px}.nr-mini i{display:block;width:7px;height:7px;border-radius:2px;background:#a8a29e}.nr-mini i.t{background:#44403c}'+
+  '.nr-mode{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:170px;padding:16px 18px;border-radius:22px;border:3px solid #e7e5e4;background:#fff;cursor:pointer;color:#292524;font-size:16px;font-weight:800}'+
+  '.nr-mode .nr-tok{width:56px;height:56px;font-size:30px}'+
+  '.nr-burst{font-size:54px;animation:nrpop .4s ease-out}'+
+  // landscape (a tablet on its side, the school-room screen): the spinner panel beside the board; a big screen gets a bigger panel
+  '@media (min-width:700px) and (min-aspect-ratio:5/4){.nr-play{flex-direction:row;align-items:flex-start;justify-content:center;gap:16px}'+
+    '.nr-side{width:250px;flex:none;flex-direction:column;flex-wrap:nowrap;position:sticky;top:8px}.nr-pc{width:100%;max-width:none}.nr-spin{width:150px;height:150px}'+
+    '.nr-bw{--sq:max(30px,min(calc((100vw - 380px)/10),calc((100vh - 40px - var(--walls))/var(--rows)),96px))}'+
+    '@supports (width:1cqw){.nr-bw{--sq:max(30px,min(calc((100cqw - 306px)/10),calc((100vh - 40px - var(--walls))/var(--rows)),96px))}}}'+
+  '@media (min-width:1400px) and (min-aspect-ratio:5/4){.nr-side{width:300px}.nr-spin{width:200px;height:200px}.nr-flash{font-size:96px;min-height:96px}.nr-got{font-size:56px}.nr-pc{font-size:18px}}'+
+'</style>';
+function _raceCol(st,i,color){ const w=st.pl[i].who; return w==="kid"?color:RACE_BG[w]; }
+function _raceTokHtml(st,i,color,cls){ const w=st.pl[i].who, bg=_raceCol(st,i,color); return '<span class="nr-tok'+(cls?' '+cls:'')+'" style="background:'+bg+'" aria-label="'+_raceName(st,i)+'">'+RACE_FACE[w]+'</span>'; }
+function _raceToksHtml(st,n,color){ let h=''; st.pl.forEach((p,i)=>{ if(p.pos===n) h+=_raceTokHtml(st,i,color,st.hop===i&&n>0?'nr-hop':''); }); return h; }
+// The board: a START pad, then rows of ten that snake; a wall between rows everywhere but over the turn (a ▼ link shows the way down)
+function raceBoardHtml(st,color){
+  const B=raceBoard(st.to), R=Math.ceil(st.to/10), live=st.phase==="play";
+  let h='<div class="nr-bw" style="--rows:'+(R+0.85)+';--walls:'+((R-1)*16)+'px"><div class="nr-board">';
+  h+='<button class="nr-start'+(st.wob&&st.wob.n===0?' nr-wob':'')+'" style="grid-row:1" onclick="raceSquareTap(0)" aria-label="Start">\u{1F6A6} START '+_raceToksHtml(st,0,color)+'</button>';
+  B.forEach(s=>{ const gr=2+s.row*2, gc=s.col+1;
+    const ar=(s.last||s.ten)?'':(s.dir>0?'→':'←');   // a tens square turns: the ▼ link under it shows the way
+    const at=st.pl.findIndex(p=>p.pos===s.n), tint=at<0?'':';background:'+_raceCol(st,at,color)+'22;border-color:'+_raceCol(st,at,color);   // where a counter IS (never where it will land)
+    h+='<button class="nr-sq'+(s.ten?' nr-ten':'')+(s.last?' nr-last':'')+(s.row%2?' nr-band':'')+(st.wob&&st.wob.n===s.n?' nr-wob':'')+(st.flash&&st.flash.n===s.n?' nr-here':'')+'" style="grid-row:'+gr+';grid-column:'+gc+tint+'"'+(live?' onclick="raceSquareTap('+s.n+')"':'')+' aria-label="'+s.n+'">'+
+      '<span class="nr-n">'+s.n+'</span>'+(ar&&at<0?'<span class="nr-ar">'+ar+'</span>':'')+(s.last?'<span class="nr-flag">\u{1F3C1}</span>':'')+'<span class="nr-toks">'+_raceToksHtml(st,s.n,color)+'</span></button>'; });
+  for(let r=0;r<R-1;r++){ const gr=3+r*2, turn=r%2?1:10;
+    h+='<div class="nr-wall" style="grid-row:'+gr+';grid-column:'+(turn===10?'1/span 9':'2/span 9')+'"></div><div class="nr-link" style="grid-row:'+gr+';grid-column:'+turn+'">▼</div>'; }
+  return h+'</div></div>';
+}
+// The spinner: two equal halves — 1 (one dot) and 2 (two dots); the arrow spins, then points at what came up
+function _raceSpinnerHtml(st,color,mine){
+  const ang=st.spin===1?270:st.spin===2?90:0, inv=mine&&st.spin==null&&!st.spinning&&!st.wait;
+  let h='<button class="nr-spin'+(st.spinning?' nr-spinning':'')+(inv?' nr-invite':'')+(st.nudge&&inv?' nr-wob':'')+'"'+(mine?' onclick="raceSpinTap()"':'')+' aria-label="Spinner">';
+  h+='<svg viewBox="0 0 150 150"><path d="M75 4 A71 71 0 0 0 75 146 Z" fill="#fde68a" stroke="#1c1917" stroke-width="4"/><path d="M75 4 A71 71 0 0 1 75 146 Z" fill="#bfdbfe" stroke="#1c1917" stroke-width="4"/>'+
+    '<text x="38" y="72" font-size="34" font-weight="900" text-anchor="middle" fill="#1c1917">1</text><circle cx="38" cy="96" r="7" fill="#1c1917"/>'+
+    '<text x="112" y="72" font-size="34" font-weight="900" text-anchor="middle" fill="#1c1917">2</text><circle cx="102" cy="96" r="7" fill="#1c1917"/><circle cx="122" cy="96" r="7" fill="#1c1917"/>'+
+    '<g class="nr-arrow" style="transform:rotate('+(st.spinning?0:ang)+'deg)"><path d="M75 75 L75 20" stroke="'+color+'" stroke-width="9" stroke-linecap="round"/><path d="M75 10 L62 30 L88 30 Z" fill="'+color+'"/></g>'+
+    '<circle cx="75" cy="75" r="10" fill="#1c1917"/></svg></button>';
+  return h;
+}
+function _raceGotHtml(st){
+  if(st.spin==null) return '<div class="nr-got"></div>';
+  let d=''; for(let i=0;i<st.spin;i++) d+='<span class="nr-dot" style="background:'+(i<st.left?'#1c1917':'transparent')+'"></span>';
+  return '<div class="nr-got" aria-label="'+st.spin+'">'+st.spin+'<span>'+d+'</span></div>';
+}
+function _raceStartHtml(kid,color){
+  const items=_raceItems(kid), s=raceSetup[kid]||{}, to=RACE_TOS.indexOf(s.to)>=0?s.to:raceToFor(items,kid), ex={pl:[{who:"kid"},{who:"cpu"}],kid:kid}, ex2={pl:[{who:"kid"},{who:"p2"}],kid:kid};
+  let h='<div style="text-align:center;margin:14px 0 6px"><div style="font-size:60px;line-height:1">\u{1F3C1}</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:800;color:#292524;margin:6px 0 2px">Number Race</div>'+
+    '<button onclick="raceHear()" aria-label="Hear it" style="width:46px;height:46px;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer;margin:4px 0">\u{1F50A}</button></div>';
+  h+='<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px">';
+  RACE_TOS.forEach(t=>{ const on=t===to; let m='<span class="nr-mini">'; for(let i=1;i<=t;i++) m+='<i'+(i%10===0?' class="t"':'')+'></i>'; m+='</span>';
+    h+='<button class="nr-opt" onclick="racePick('+t+')" aria-pressed="'+on+'" aria-label="To '+t+'" style="'+(on?'border-color:'+color+';background:#fff;box-shadow:0 0 0 3px '+color+'33':'')+'"><span style="font-size:34px;font-weight:900;line-height:1">'+(on?'✓ ':'')+t+'</span>'+m+'<span style="font-size:13px;font-weight:700;color:#78716c">to '+t+'</span></button>'; });
+  h+='</div><div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">';
+  h+='<button class="nr-mode" onclick="raceStart(\'cpu\')" aria-label="Me and the computer"><span style="display:flex;gap:8px;align-items:center">'+_raceTokHtml(ex,0,color)+'<span style="font-size:22px">vs</span>'+_raceTokHtml(ex,1,color)+'</span>Me and the computer</button>';
+  h+='<button class="nr-mode" onclick="raceStart(\'two\')" aria-label="Two players"><span style="display:flex;gap:8px;align-items:center">'+_raceTokHtml(ex2,0,color)+'<span style="font-size:22px">vs</span>'+_raceTokHtml(ex2,1,color)+'</span>Two players</button>';
+  h+='</div><div style="font-size:13px;color:#78716c;text-align:center;max-width:520px;margin:16px auto 0">Spin a 1 or a 2, then tap one square for each dot and say its number — on 4 with a 2, say “5, 6”. First to the end wins.</div>';
+  return h;
+}
+function buildRaceHtml(color){
+  color=color||"#2563eb";
+  let h=RACE_CSS+'<div class="nr">';
+  const kid=masteryKid;
+  if(!raceDecks(_raceItems(kid),kid).length&&!(raceState&&raceState.kid===kid)) return h+'<div class="mast-none">Number Race needs a numbers deck — cards with the numbers 1, 2, 3…</div></div>';
+  const st=raceState&&raceState.kid===kid?raceState:null;
+  if(!st) return h+_raceStartHtml(kid,color)+'</div>';
+  _raceArm(st);   // a step that waited while the race was off screen goes on now
+  const cpu=_raceCpu(st), mine=st.phase==="play"&&!cpu;
+  h+='<div class="nr-play"><div class="nr-side">';
+  h+='<div class="nr-who">'; st.pl.forEach((p,i)=>{ const on=st.phase==="play"?st.turn===i:st.won===i, bc=p.who==="kid"?color:RACE_BG[p.who];
+    h+='<div class="nr-pc'+(on?' on':'')+'" style="'+(on?'border-color:'+bc:'')+'">'+_raceTokHtml(st,i,color)+'<span>'+(on&&st.phase==="play"?'\u{1F449}':'')+'</span><span class="nr-at">'+(p.pos||'')+'</span></div>'; });
+  h+='</div>';
+  if(st.phase==="done"){
+    const L=raceWinLine(st);
+    h+='<div class="nr-fin"><div class="nr-burst">\u{1F389}'+_raceTokHtml(st,st.won,color)+'\u{1F3C1}</div>';
+    h+='<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:800;color:#292524;margin:6px 0 2px">'+L[0]+'</div><div style="font-size:15px;font-weight:700;color:#57534e;margin-bottom:12px">'+L[1]+'</div>';
+    h+='<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="nr-big" onclick="raceAgain()" style="background:'+color+'">\u{1F501} Play again</button>'+
+      '<button class="nr-big" onclick="raceDone()" style="background:#fff;color:#44403c;border:2px solid #d6d3d1">✓ Done</button></div></div>';
+  } else {
+    h+=_raceSpinnerHtml(st,color,mine)+'<div class="nr-act">'+_raceGotHtml(st);
+    const say=cpu?'\u{1F916} '+(st.spin==null?'spins…':'moves…'):(st.spinning?'':st.spin==null?'\u{1F446} Spin!':'\u{1F446} Tap the next square!');
+    if(st.flash) h+='<div class="nr-flash" style="color:'+_raceCol(st,st.turn,color)+'">'+st.flash.n+'</div></div>';
+    else h+='<div class="nr-sayrow"><span class="nr-say">'+say+'</span><button onclick="raceHear()" aria-label="Hear it" style="width:42px;height:42px;flex:none;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:18px;cursor:pointer">\u{1F50A}</button></div></div>';
+  }
+  h+='</div>'+raceBoardHtml(st,color)+'</div>';
+  return h+'</div>';
+}
+// NRACE_END
 // TRUENOT_START — ✅ "True / Not true" (the hub's "build four games" 2026-11-03; PLAN_practice_games_2026-10-23.md Tier 2 "True / Not true
 // swipe: card flies by ('8 is more than 10'), swipe ✓ or ✗" — REC + speed, "only on mastered"). A statement comes up: a card's front with a
 // claim about it — its own back ("7+8 · 15", "geo · earth") or one of its deck's OTHER backs ("7+8 · 12": a plausible lure, plan rule 2).
@@ -4433,5 +4694,110 @@ function jeoRoundHtml(st){
   return h+'</div><div class="jr-bar"></div></div>';
 }
 // JEOROUND_END
+// NTRAIN_START — 🔢 "Number Train" (her pick 2026-11-30: "Number Train" first; her go 2026-12-01: "build the number train"; PLAN_number_sense
+// §6b slice 8). The ABC Train's engine (index.html TRAIN: judge, tap, level-up, log, the choose screen) with numbers, its cars only from
+// the kid's own met Numbers cards (path kid: the stages held + the 21–100 pack). Levels: next to 10 · to 20 · start anywhere · count back
+// · by tens (from a ten, then from any number). Never places a car. Writes only the round's gameLog entry (game "ntrain", level, clean).
+// More: NOTES_notebook_hub_blocks.md § NTRAIN.
+let ntrainState=null;   // the ABC Train's round shape + g:"n", game:"ntrain", step (+1 / −1 / +10), from ("tens" | "any", level 5)
+const NTRAIN_LINE={1:"pick the number that comes next!",2:"numbers to 20 \u{2014} pick the one that comes next!",3:"start anywhere \u{2014} pick the one that comes next!",
+  4:"count back \u{2014} pick the one that comes next!",5:"count by tens \u{2014} pick the one that comes next!"};
+const NTRAIN_RANGE={1:[1,10],2:[1,20],3:[0,100],4:[0,100],5:[0,100]}, NTRAIN_STEP={1:1,2:1,3:1,4:-1,5:10}, NTRAIN_CHOICES={1:3};   // else 4 to choose from
+function _ntrItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"ntrain"):[]; }
+function _ntrNum(it){ const p=_trainPlain(it&&it.prompt); return /^\d{1,3}$/.test(p)&&+p<=100?+p:null; }
+// PURE: the kid's numbers {deck:"Numbers", cards:{n:card}, nums} — their "Numbers" deck's numeral cards, met (not parked). A kid on the
+// 🧮 Math Fluency Path: only the stage cards held so far + the Numbers 21–100 pack. null when there are none.
+function ntrainNumbers(kid,items){
+  const allow=(typeof ntrainHeld==="function")?ntrainHeld(kid):null;   // on the path: index.html's ntrainHeld (null = off the path, the whole deck)
+  const cards={};
+  (items||[]).forEach(it=>{ if(!it||it.subject!=="Numbers"||it.status==="parked") return; const n=_ntrNum(it); if(n==null||(allow&&!allow[String(n)])) return;
+    if(!cards[n]||(cards[n].status==="retired"&&it.status!=="retired")) cards[n]=it; });
+  const nums=Object.keys(cards).map(Number).sort((a,b)=>a-b);
+  return nums.length?{deck:"Numbers",cards:cards,nums:nums}:null;
+}
+// PURE: every run a level can use — {vals} of len numbers, all the kid's, a step apart, inside the level's range. Level 2 must reach past
+// 10; level 5 starts on a ten (from "tens") or not (from "any": 7, 17, 27 …).
+function ntrainRuns(nums,level,len,from){
+  const has={}; (nums||[]).forEach(n=>{ has[n]=1; });
+  const d=NTRAIN_STEP[level], R=NTRAIN_RANGE[level], out=[]; if(!d||!R) return out;
+  (nums||[]).forEach(v0=>{ if(level===5&&((v0%10===0)!==(from!=="any"))) return;
+    const vals=[]; for(let k=0;k<len;k++){ const v=v0+k*d; if(!has[v]||v<R[0]||v>R[1]) return; vals.push(v); }
+    if(level===2&&Math.max.apply(null,vals)<=10) return;
+    out.push({vals:vals}); });
+  return out;
+}
+// PURE: does the run cross a ten among the cars the kid places? (… 29 → 30 forward; 30 → 29 back — the hard part)
+function ntrainCrosses(r,coupled,d){ return r.vals.slice(coupled).some(v=>d>0?v%10===0:v%10===9); }
+// PURE: the levels the kid's numbers allow (the shortest round: two cars on + TRAIN_STEPS to place)
+function ntrainLevels(nums){ const len=2+TRAIN_STEPS; return [1,2,3,4,5].filter(l=>ntrainRuns(nums,l,len,"tens").length>0||(l===5&&ntrainRuns(nums,5,len,"any").length>0)); }
+// PURE: the level to play — the ABC Train's rule (two clean rounds in a row → up one, trainLevelFrom), counted from the lowest level the
+// kid's numbers allow; a level they don't have the numbers for yet is skipped down to the one below. null = no level at all.
+function ntrainLevelFor(nums,rounds){
+  const av=ntrainLevels(nums); if(!av.length) return null;
+  const fl=av[0], up=trainLevelFrom((rounds||[]).filter(e=>e&&Number(e.level)>=fl).map(e=>Object.assign({},e,{level:Number(e.level)-fl+1})))+fl-1;
+  const ok=av.filter(l=>l<=up); return ok.length?ok[ok.length-1]:fl;
+}
+// PURE: level 5 counts by tens from a ten until two of its rounds are clean, then from any number
+function ntrainTensAny(rounds){ return (rounds||[]).filter(e=>e&&Number(e.level)===5&&e.clean).length>=2; }
+// PURE: the cars to choose from — the right one + n−1 near it (a step either side, a ten either side, the kid's nearest), shuffled
+function ntrainChoices(v,d,n,nums){
+  const has={}; (nums||[]).forEach(x=>{ has[x]=1; });
+  const s=Math.abs(d), cand=s===1?[v+d,v-d,v+10,v-10,v+2*d,v-2*d]:[v+d,v-d,v+1,v-1,v+2*d,v-2*d], seen={}, pool=[]; seen[v]=1;
+  cand.concat((nums||[]).slice().sort((a,b)=>(Math.abs(a-v)-Math.abs(b-v))||(a-b))).forEach(x=>{ if(has[x]&&!seen[x]){ seen[x]=1; pool.push(x); } });
+  const lures=_trainShuffle(pool.slice(0,Math.max(n+1,4))).slice(0,Math.max(0,n-1));
+  return _trainShuffle([v].concat(lures));
+}
+// PURE: a round — 2 or 3 cars on, TRAIN_STEPS to place; a run that crosses a ten when the kid's numbers have one (levels 2–4). null = none.
+function ntrainRound(level,nums,cards,o){
+  level=Math.max(1,Math.min(5,Number(level)||1)); o=o||{};
+  const d=NTRAIN_STEP[level], n=NTRAIN_CHOICES[level]||4, c0=_trainRandom()<0.5?2:3;
+  let pick=null;
+  [c0,5-c0].some(coupled=>{ const len=coupled+TRAIN_STEPS;
+    const froms=level===5?(o.tensAny?["any","tens"]:["tens","any"]):["tens"];
+    return froms.some(from=>{ let runs=ntrainRuns(nums,level,len,from); if(!runs.length) return false;
+      if(level>=2&&level<=4){ const x=runs.filter(r=>ntrainCrosses(r,coupled,d)); if(x.length) runs=x; }
+      pick={r:runs[Math.floor(_trainRandom()*runs.length)],coupled:coupled,from:level===5?from:null}; return true; }); });
+  if(!pick) return null;
+  const vals=pick.r.vals, turns=vals.slice(pick.coupled).map(v=>{ const c=cards&&cards[v];
+    return {L:v,pid:c&&c.id!=null?String(c.id):null,choices:ntrainChoices(v,d,n,nums),wrong:{},done:false,first:false,fail:false}; });
+  return {level:level,start:vals[0],step:d,from:pick.from,coupled:pick.coupled,on:vals.slice(0,pick.coupled),turns:turns};
+}
+function ntrainDeckOn(kid){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"ntrain","Numbers"); }
+function ntrainDecks(items,kid){ kid=kid||masteryKid; const N=ntrainNumbers(kid,items); return (N&&ntrainLevels(N.nums).length&&ntrainDeckOn(kid))?["Numbers"]:[]; }
+function ntrainDeck(kid){ const N=ntrainNumbers(kid,_ntrItems(kid)); return (N&&ntrainLevels(N.nums).length&&ntrainDeckOn(kid))?N:null; }
+function ntrainAvail(kid){ return !!ntrainDeck(kid); }
+function ntrainLevel(kid){ kid=kid||masteryKid; const N=ntrainNumbers(kid,_ntrItems(kid)); return N?ntrainLevelFor(N.nums,trainLogRounds(kid,"ntrain")):null; }
+function ntrainStart(){
+  try{ if(typeof bbAudioUnlock==="function") bbAudioUnlock(); }catch(e){}
+  const kid=masteryKid, N=ntrainDeck(kid), level=N?ntrainLevelFor(N.nums,trainLogRounds(kid,"ntrain")):null;
+  const r=level?ntrainRound(level,N.nums,N.cards,{tensAny:ntrainTensAny(trainLogRounds(kid,"ntrain"))}):null;
+  ntrainState=r?{kid:kid,deck:N.deck,game:"ntrain",g:"n",t0:Date.now(),level:r.level,start:r.start,step:r.step,from:r.from,coupled:r.coupled,on:r.on.slice(),turns:r.turns,
+    i:0,lock:false,seq:0,bounce:null,roll:null,phase:"play",clean:null,levelBefore:level,levelAfter:null,song:null}:null;
+  _mastRe();
+}
+function ntrainHearAll(){ const st=ntrainState; if(st&&st.phase==="done") _trainSay(st.on.join(", ")); }
+// 🎲 GAMEKIT: parking moves its round on (a car rolling in settles on return); a round dropped writes nothing
+function ntrainPark(){ const st=ntrainState; if(st) st.seq++; return st; }
+function ntrainResume(){ const st=ntrainState; if(st&&st.phase==="play"&&st.lock) trainNext(st); }
+function buildNtrainHtml(color){
+  let h=TRAIN_CSS+'<div class="ha-nosel" style="padding:4px 14px 24px;max-width:720px;margin:0 auto">';
+  const kid=masteryKid, N=ntrainDeck(kid);
+  if(!N) return h+'<div class="mast-none">The Number Train needs number cards \u{2014} six numbers in a row in a Numbers deck the kid has started.</div></div>';
+  const st=ntrainState&&ntrainState.kid===kid?ntrainState:null, btn=(fn,lbl)=>'<button onclick="'+fn+'" style="padding:14px 30px;border-radius:999px;border:none;background:'+color+';color:#fff;font-size:18px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
+  if(!st){
+    const lvl=ntrainLevelFor(N.nums,trainLogRounds(kid,"ntrain"))||1;
+    h+='<div style="text-align:center;margin:18px 0 10px"><div style="font-size:64px;line-height:1">\u{1F682}</div><div style="font-family:\'Fraunces\',serif;font-size:24px;font-weight:800;color:#292524;margin:6px 0 4px">Number Train</div>';
+    return h+'<div style="font-size:15px;font-weight:700;color:#57534e;margin-bottom:16px">Level '+lvl+' \u{00B7} '+NTRAIN_LINE[lvl]+'</div>'+btn("ntrainStart()","\u{1F682} Let\u{2019}s go!")+'</div></div>';
+  }
+  if(st.phase==="play") return h+_trainChooseHtml(st,{cards:null},color)+'</div>';   // TRAIN's choose screen: taps go to trainTap(i,'n')
+  // The finish: the whole train the kid built, in order, then Play again (no song — the ABC song is the letters')
+  h+='<div id="ntr-finish" style="text-align:center;margin-top:6px"><div style="font-family:\'Fraunces\',serif;font-size:clamp(20px,5.5vw,30px);font-weight:800;color:#292524;margin:10px 0 4px">\u{1F389} You built the train!</div>';
+  h+='<div class="trn-track"><div class="trn-trackin trn-in"><span class="trn-eng" aria-label="Engine">\u{1F682}</span>';
+  st.on.forEach(v=>{ h+=_trainCarHtml(v,{}); });
+  h+='</div></div><button onclick="ntrainHearAll()" aria-label="Hear the train" style="width:46px;height:46px;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer;margin-bottom:12px">\u{1F50A}</button>';
+  if(st.levelAfter&&st.levelAfter>st.levelBefore) h+='<div style="font-size:18px;font-weight:800;color:#16a34a;margin-bottom:10px">\u{2B06} Level '+st.levelAfter+' next time!</div>';
+  return h+'<div>'+btn("ntrainStart()","\u{1F501} Play again")+'</div></div></div>';
+}
+// NTRAIN_END
 // ── end of games.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_games=true;
