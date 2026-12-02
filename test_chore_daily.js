@@ -76,6 +76,7 @@ const BASE_HJS = (() => { let s = C6.hjs(L6.hjs(HJS));
   R(/\n  if\(_dw&&field!=="from"&&rtDailyJoin\(j\)[^\n]*/, "", "hhEditSet's stamp");
   R("\n        if(typeof rtDailyJoin===\"function\"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);   // CHOREDAILY: a new daily starts today (as ＋ Add a chore)", "", "the walkthrough's stamp (NFCHORES)");
   R("\n      if(typeof rtDailyJoin===\"function\"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);   // CHOREDAILY: a new daily starts today (as ＋ Add a chore)", "", "the walkthrough's stamp (NFCARE)");
+  R(`      if(/^wk:/.test(job.cad)) job.from=day; if(typeof rtDailyJoin==="function"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);   // a new daily starts today (as ＋ Add a chore)`, "      if(/^wk:/.test(job.cad)) job.from=day;", "＋ Suggest's stamp (SGROOM)");
   if (/CHOREDAILY|rtDaily/.test(s)) throw new Error("test_chore_daily: the app before's house.js still mentions CHOREDAILY");
   return s; })();
 console.log("(the app before: this tree with CHOREDAILY taken out)");

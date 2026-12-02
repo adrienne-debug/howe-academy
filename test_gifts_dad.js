@@ -351,7 +351,8 @@ console.log("\n# index.html — the lock: Dad's code, every visit");
   const w2 = iworld(); w2.LS.ha_gd_try = w.LS.ha_gd_try; w2.c.mpGoto("dadgifts"); w2.type("4321");
   ok("…and a reload doesn't reset the wait (kept on the device)", !w2.c.giftDadOpen());
   w.now += 60001; w.type("4321"); ok("after the minute the right code opens it", w.c.giftDadOpen());
-  const n = iworld(); n.run('DAD_PIN=""'); n.c.mpGoto("dadgifts"); n.type("0726");
+  // DSTARTDB 2026-12-02: before — n.type(<the retired Dad starter's digits as a literal>); now found by hash (never printed)
+  const n = iworld(); n.run('DAD_PIN=""'); n.c.mpGoto("dadgifts"); n.type((() => { const c = require("crypto"); for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (c.createHash("sha256").update("howe-builtin-dad:" + d).digest("hex") === "9689ade0f172cc4afbdbdd0c5c7cbba3635e06a266ea801d396bfd2aa0cbfbe1") return d; } return null; })());
   ok("no Dad code set → it can't be opened", !n.c.giftDadOpen() && /hasn't set a Dad code/.test(n.err()));
 }
 

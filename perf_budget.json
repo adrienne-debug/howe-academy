@@ -138,10 +138,10 @@
     }
   },
   "bootListeners": {
-    "count": 133,
+    "count": 134,
     "byFunction": {
       "attachWeekListeners": 23,
-      "initFb": 110
+      "initFb": 111
     }
   },
   "shortIntervals": [
@@ -796,6 +796,12 @@
       "commit": "22d678e1",
       "indexBytes": 8652676,
       "reason": "By hand, boot listeners only (132 -> 133, initFb 109 -> 110): STARTERDB's settings/starterPin listener. Her ask 2026-12-01 (\"A, none in code\"): the starter Mom PIN comes from the family's database like the admin code, and must change live on an open device, so it needs its own listener next to settings/adminPin's. Bytes baseline untouched."
+    },
+    {
+      "date": "2026-12-02",
+      "commit": "eb1c6476",
+      "indexBytes": 8652676,
+      "reason": "By hand, boot listeners only (133 -> 134, initFb 110 -> 111): DSTARTDB's settings/dadStarterPin listener. Her \"Yes, same way\" 2026-12-02: the starter Dad code comes from the family's database like the starter Mom PIN and must change live on an open device (a Dad switch left on goes off when it changes), so it needs its own value listener at boot beside settings/dadPin. Bytes baseline untouched (+1.3 KB is inside the slack)."
     }
   ]
 }

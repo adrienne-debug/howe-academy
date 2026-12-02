@@ -34,6 +34,10 @@ const BASE_IDX = (() => { let s = fs.readFileSync(process.env.DSW_BEFORE_SRC || 
   s = R(s, "    if(typeof dswOn===\"function\") dswOn(); else dadUnlocked=true;   // DADSWITCH: on his link it stays on (this device) until Turn off\n", "    dadUnlocked=true;\n", "dadPinTry");
   s = R(s, "function dadLock(){ if(typeof dswOff===\"function\") dswOff(); else dadUnlocked=false; const el", "function dadLock(){ dadUnlocked=false; const el", "dadLock");
   s = R(s, '      if(typeof dswCheck==="function") dswCheck();   // DADSWITCH: changed or blanked anywhere → his switch goes off here\n', "", "the listener's hook");
+  // DSTARTDB (2026-12-02): the starter Dad code's listener reaches the switch too — taken out the same way
+  s = R(s, '  if(typeof dswCheck==="function") dswCheck();   // DADSWITCH: a switch turned on under another code goes off here\n', "", "DSTARTDB's hook");
+  s = R(s, '  try{ if(!dadUnlocked&&_kioskD()&&dswSaved()&&dswSaved()===_dswTag()) dadUnlocked=true; }catch(e){}   // DADSWITCH: his link, the same code → on, as at boot\n', "", "DSTARTDB's restore");
+  s = R(s, "turns a Dad switch left on OFF on that device (dswCheck),\n// the same as a changed settings/dadPin; one still matching the code in force comes back on, as at boot (DADSWITCH).", "(its comment, naming the switch)\n//.", "DSTARTDB's comment");
   const a = s.indexOf("    const _dsw=_kioskD();   // DADSWITCH"), b = s.indexOf("  }\n", a);
   if (a < 0 || b < a) throw new Error("test_dad_switch: the app before cannot be built — the ON row");
   s = s.slice(0, a) + "    h+='<div style=\"margin:10px 12px 0;background:#fff;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#15803d\">🔓 Star controls unlocked'\n"
@@ -43,14 +47,18 @@ const BASE_IDX = (() => { let s = fs.readFileSync(process.env.DSW_BEFORE_SRC || 
 console.log("(the app before: " + (process.env.DSW_BEFORE_SRC ? "DSW_BEFORE_SRC" : "the tree under test") + " with DADSWITCH taken out" + (process.env.DSW_INDEX ? "; under test: DSW_INDEX" : "") + ")");
 
 // made-up codes (never printed): his own, a second one, a wrong one — none the built-in
-const BUILTIN = (() => { const m = /const DAD_PIN_BUILTIN="(\d{4})"/.exec(fs.readFileSync(IDX, "utf8")); return m ? m[1] : ""; })();
+// DSTARTDB (2026-12-02): before — const BUILTIN = (() => { const m = /const DAD_PIN_BUILTIN="(\d{4})"/.exec(fs.readFileSync(IDX, "utf8")); return m ? m[1] : ""; })();
+// The starter Dad code now lives in each family's database (settings/dadStarterPin, saved from the dashboard): one made up here and
+// saved to every pretend family by mkW, so "the built-in" below is that saved starter.
 const pick = (...not) => { for (;;) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (not.indexOf(c) < 0) return c; } };
+const BUILTIN = pick("0000", "1111");
 const CODE = pick(BUILTIN), CODE2 = pick(BUILTIN, CODE), WRONG = pick(BUILTIN, CODE, CODE2), MINE = pick(BUILTIN, CODE, CODE2, WRONG);
 const hide = s => [CODE, CODE2, WRONG, MINE, BUILTIN].reduce((t, c) => c ? String(t).split(c).join("####") : t, String(s));   // anything shown on a failure
 const CAP = "globalThis.__toast=[];gwShowToast=function(m){ __toast.push(m); };mwToast=function(m){ __toast.push(m); };tab='moms-plan';confirm=function(){ return true; };1";
 
 async function mkW(index, settings) {
-  const w = await W.world({ index, mode: "off", tree: { config: clone(W.FX.db.config), settings: settings || {} } });
+  // DSTARTDB: before — tree: { config: clone(W.FX.db.config), settings: settings || {} }
+  const w = await W.world({ index, mode: "off", tree: { config: clone(W.FX.db.config), settings: Object.assign({ dadStarterPin: BUILTIN }, settings || {}) } });
   const A = w.boot("A", "devA", { mom: true }), B = w.boot("B", "devB"), Dd = w.boot("D", "devD");
   Dd.run("HA_LS.setItem('ha_kiosk','dad');1"); B.run("kcKid='kid_a';1");
   for (const d of [A, B, Dd]) d.run(CAP); await w.flush(); return { w, A, B, Dd, index };

@@ -44,6 +44,7 @@ function stripStars(s) {
   return s;
 }
 function stripHouse(s) {
+  if (s.indexOf("// SGROOM_START") >= 0) s = cutBlock(s, "// SGROOM_START", "// SGROOM_END");   // ＋ Suggest chores (SGROOM) stands on slice 8: out with it (its hooks are typeof-guarded)
   if (s.indexOf("// NFSTARS_START") >= 0) s = stripStars(s);   // the stars − / + stand on slices 8 and 9
   if (s.indexOf("// NFCARE_START") >= 0) s = cutBlock(s, "// NFCARE_START", "// NFCARE_END").split("\n").filter(l => l.indexOf("// NFCARE") < 0).join("\n");   // slice 9 stands on slice 8
   s = cutBlock(s, "// NFCHORES_START", "// NFCHORES_END");

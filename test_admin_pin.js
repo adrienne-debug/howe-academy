@@ -53,7 +53,8 @@ let c=sandbox({app:"1234",dad:"",admin:"0329"}); c.els["dad-pin-input"]={value:"
 ok("Dad code turned OFF by the family → admin code still opens Dad", c.dadUnlocked);
 c=sandbox({app:"1234",dad:"",admin:""}); c.els["dad-pin-input"]={value:"",style:{}}; c.els["dad-pin-err"]={textContent:""}; c.dadPinTry();
 ok("Dad off + no admin → same 'no Dad code yet' message as before", /hasn't set a Dad code/.test(c.els["dad-pin-err"].textContent));
-c=sandbox({app:"0329",dad:"0726",admin:"0329"}); c._v="0329"; c.checkMomPin("0329");
+// DSTARTDB 2026-12-02: before — dad: the retired Dad starter's digits as a literal (any Dad code does here)
+c=sandbox({app:"0329",dad:"2468",admin:"0329"}); c._v="0329"; c.checkMomPin("0329");
 ok("Howe: Mom PIN == admin code is fine (both just open)", c.momPinUnlocked);
 c=sandbox({app:1234,dad:"5678",admin:329}); ok("numbers stored as numbers still compare as text", c.pinOk("1234")&&!c.pinOk("0329"));
 ok("short/blank input never opens", !sandbox(fam).pinOk("")&&!sandbox(fam).pinOk("   "));
