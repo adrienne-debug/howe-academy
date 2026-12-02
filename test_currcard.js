@@ -452,7 +452,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"curriculum/targetEnd/\"+kid",
   "\"curriculum…\"",
   "\"famProgress/\"+id+\"/\"+key+\"/done\"",
-  "\"mastery\"",   // MFP_NUM100 2026-11-30: Math Fluency Path ＋ Add Numbers 21–100 — ONE targeted multi-path update of that kid's mastery/<kid>, <kid>_custom_items, <kid>_settings/… after a grown-up taps (Mom mode or Dad's link, ?dryrun=1 inert)
+  "\"mastery\"",   // MFP_NUM100 2026-11-30: Math Fluency Path ＋ Add Numbers 21–100 — ONE targeted multi-path update of that kid's mastery/<kid>, <kid>_custom_items, <kid>_settings/… after a grown-up taps (Mom mode or Dad's link, ?dryrun=1 inert) · MFP_QUICKLOOK 2026-12-01: ＋ Add Quick Look — the same one update (that kid's mastery/<kid>, <kid>_custom_items, <kid>_settings/cat_instructions[_kid]/Quick Look)
   "\"mastery/\"+k+\"_settings/definitions\"",
   "\"mastery/\"+kid",
   "\"mastery/\"+kid+\"_custom_items\"",

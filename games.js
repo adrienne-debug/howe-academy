@@ -899,6 +899,7 @@ function sortDecks(items,kid){
     if(!_sortInPlay(i,kid)) return;
     const d=i.subject||"Other", nk=d+"|"+_sortNorm(i.prompt); if(seen[nk]) return; seen[nk]=1;   // one card per name
     if(!_sortDeckOn(kid,d)) return;   // 🎮 GAMEGRID: Mom's per-deck pick
+    if(typeof mqlIs==="function"&&mqlIs(i)){ const b=mqlSortBin(i); if(b){ const g=back[d]||(back[d]={}), k=_sortNorm(b); (g[k]||(g[k]={key:k,label:b,ids:[]})).ids.push(i.id); } return; }   // 👀 MFP_QUICKLOOK: dot pictures sort into "less than 5" / "5 and some" / "10 and some"
     if(_sortPic(i)){ (pic[d]||(pic[d]={key:d,label:d,ids:[]})).ids.push(i.id); return; }
     const b=_sortBack(i,kid); if(!b) return;
     const g=back[d]||(back[d]={}), k=_sortNorm(b); (g[k]||(g[k]={key:k,label:b,ids:[]})).ids.push(i.id);
@@ -945,7 +946,7 @@ function sortJudge(st,ti,bi){
   return "right";
 }
 function _sortItem(st,pid){ return _sortItems(st.kid).find(x=>x&&x.id===pid)||null; }
-function _sortSilent(it){ try{ return typeof whichSilent==="function"&&whichSilent(it); }catch(e){ return false; } }
+function _sortSilent(it){ try{ return (typeof whichSilent==="function"&&whichSilent(it))||(typeof mqlIs==="function"&&mqlIs(it)); }catch(e){ return false; } }   // 👀 MFP_QUICKLOOK: never says how many
 function _sortSayCard(st,t){ const it=t&&_sortItem(st,t.pid); if(it&&!_sortSilent(it)) try{ mastSpeak(_sortPlain(it.prompt)); }catch(e){} }   // its NAME — never its bin
 function _sortSayBin(st,bi){ const b=st&&st.bins[bi]; if(b&&b.label) try{ mastSpeak(_sortPlain(b.label)); }catch(e){} }
 function sortStart(deck){
@@ -1036,7 +1037,7 @@ const SORT_CSS='<style>.sort-card{position:relative;display:flex;align-items:cen
   '.sort-chip.sort-chip-pic{width:40px;height:40px;padding:0}.sort-chip.sort-chip-pic>span{transform:scale(.5);pointer-events:none}</style>';
 // A card's face: its built-in picture, or its front as the drill shows it (markup kept: the <u>target word</u>, .mast-hl marks).
 function _sortFace(it,kind){
-  if(kind==="pic") return '<span class="sort-vis" style="pointer-events:none">'+(_sortPic(it)||'')+'</span>';
+  if(kind==="pic"||(typeof mqlIs==="function"&&mqlIs(it))) return '<span class="sort-vis" style="pointer-events:none">'+(_sortPic(it)||'')+'</span>';
   const p=String((it&&it.prompt)||""), n=_sortPlain(p).length;
   return '<span class="tf" style="pointer-events:none;font-size:'+(n<=4?'34px':n<=12?'22px':n<=40?'15px':'13px')+';overflow-wrap:anywhere">'+p+'</span>';
 }
@@ -1054,7 +1055,7 @@ function buildSortHtml(color){
   const s=masteryData[st.kid+"_settings"]||{}, best=(s.match_best||{})[sortBestKey(st.deck)];
   const binLabel=b=>{ const em=st.kind==="pic"?(SORT_BIN_EMOJI[String(b.label).toLowerCase()]||'\u{1F9FA}')+' ':''; return em+E(b.label); };
   const chips=b=>{ let c='<div class="sort-bin-chips">'; b.ids.forEach(pid=>{ const it=_sortItem(st,pid); if(!it) return;
-      if(st.kind==="pic") c+='<span class="sort-chip sort-chip-pic"><span>'+(_sortPic(it)||'')+'</span></span>';
+      if(st.kind==="pic"||(typeof mqlIs==="function"&&mqlIs(it))) c+='<span class="sort-chip sort-chip-pic"><span>'+(_sortPic(it)||'')+'</span></span>';
       else { const p=_sortPlain(it.prompt); c+='<span class="sort-chip" title="'+E(p)+'">'+E(p.length>34?p.slice(0,32)+'\u{2026}':p)+'</span>'; } });
     return c+'</div>'; };
   if(st.phase==="play"){
