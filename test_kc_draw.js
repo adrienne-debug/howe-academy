@@ -229,6 +229,10 @@ console.log("\n── the gate ──");
     strip("flex:1 1 '+(dr?'260px':'180px')+';min-width:0", "flex:1 1 180px;min-width:0", "the row's width");
     strip("b('games','\\u{1F3AE} Games')+dr+'</div>';", "b('games','\\u{1F3AE} Games')+'</div>';", "the button in the row");
     strip('  if(typeof kcDrawRowHtml==="function") h+=kcDrawRowHtml(kid);   // 🎨 KCDRAW: this kid\'s two Draw switches\n', "", "Mom's row line");
+    // KKRETURNCLOSE (2026-12-02): the General tablet's 2-minute return closes Draw with its own close when draw.js is loaded — that
+    // line and its comment's mention go too; the app before Draw has no Draw to close (the rest of KKRETURNCLOSE stays).
+    strip('  t(function(){ if(typeof kcdClose==="function") kcdClose(); });                    // 🎨 Draw (draw.js, only if loaded; keeps the picture in progress)\n', "", "KKRETURNCLOSE's Draw close line");
+    strip("// progress on this device (kcdClose). Dropped,", "// progress on this device. Dropped,", "KKRETURNCLOSE's comment mention");
     ok("…and nothing of the feature is left", !/kcDraw|kcd[A-Z]|KCDRAW|draw\.js/.test(before), (before.match(/.{40}(kcDraw|kcd[A-Z]|KCDRAW|draw\.js).{40}/) || [])[0]);
     const lines = before.split("\n"), a = lines.lastIndexOf("<script>"), b = lines.lastIndexOf("</script>");
     try { new vm.Script(lines.slice(a + 1, b).join("\n")); ok("the app before parses", true); } catch (e) { ok("the app before parses", false, e.message); }

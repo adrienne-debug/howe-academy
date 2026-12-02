@@ -6533,6 +6533,35 @@ function paintBuildFp(){
     if(k){ k.textContent=t; k.style.display=(_kiosk()||_kioskR()||_kioskD()||_kioskK())?"block":"none"; }   // KCUNIFORM (K2): the Kids' Corner link has no header either — it was the one link with the letters nowhere on screen
   }catch(e){}
 }
+// KKRETURNCLOSE_START — the General tablet's 2-minute return closes what the last kid left open (her "Yes, fix it" 2026-12-02,
+// to "Fix the General tablet's 2-minute return so it closes what the last kid left open?"). The return went back to "All"
+// UNDERNEATH while a kid's list pop-up (tickable steps), Bank / Store (+ its "Is this …?" buy ask) / Grabs, 🙋 I need Mom, the
+// notebook, a workbook page, 🎨 Draw or the unit "Today's activities" sheet stayed on top — the next kid's tick, buy or 🙋 I did it
+// landed on the first kid: the stolen check-offs the return exists to stop (Kids' Corner link walk, 2026-12-02). Each thing closes
+// with its OWN close — the one its ✕ / Back / Not me runs — so its tidy-up runs: the notebook and a workbook page save ink not yet
+// saved (a stroke is in the page's strokes from the moment the pen goes down) — the same write as ✕; Draw keeps the picture in
+// progress on this device (kcdClose). Dropped, as Cancel drops them: words typed in I need Mom and not sent; a scratch ✍️ Whiteboard
+// (its bar says "✕ wipes it"). The 🧳 trip, ✨ plans and 🏆 trophy-shelf pages close too, so the next name opens the Corner's front
+// page. Only this tablet (_kioskR) and only from kkArm's return — the app, the Kids' Corner link and Dad's link never call it; the
+// Study / Games / brain-break hold (kkHold) is unchanged. Nothing new is written; each close in its own try so one can't stop the rest.
+function kkCloseAll(){
+  if(typeof document==="undefined"||!_kioskR()) return;
+  const t=function(f){ try{ f(); }catch(e){} }, el=function(id){ return document.getElementById(id); };
+  t(function(){ const n=el("kk-confirm-no"); if(n&&n.onclick) n.onclick(); });   // 🏪 "Is this …?" → Not me (it sits on the Store pop-up)
+  t(function(){ if(el("kid-pop")||popKid) popClose(); });                          // 📋 list · ⭐ Bank · 🏪 Store · 🙌 Grabs
+  t(function(){ if(el("hr-panel")) hrAskClose(); });                                // 🙋 I need Mom (unsent words dropped)
+  t(function(){ const o=el("slot-overlay"); if(o&&o.classList.contains("show")) closeSlotMachine(); });   // 🎰 a spin not taken stays pending
+  t(function(){ const o=el("celeb-overlay"); if(o&&o.classList.contains("show")&&o.onclick) o.onclick(); }); // 🎉 the tap that closes it (music plays on, as a tap leaves it)
+  t(function(){ const d=el("dlg"); if(d&&d.style.display==="flex") closeDlg(); });   // ✓ Mark Done ask (pendingId → null)
+  t(function(){ if(uadState||el("uad-sheet")) uadClose(); });                       // 🎨 Today's activities sheet
+  t(function(){ if(nbtView||el("nbt-view")) nbtClose(); });                         // 📓 notebook: saves unsaved ink, as ✕
+  t(function(){ if(wbView||el("wb-view")){ if(wbView&&wbView.eic) wbView.eic.back=false; wbClose(); } });   // 📕 workbook (+✍️ board) — ✕, minus EIC's reopen of its menu
+  t(function(){ if(el("eic-panel")&&typeof window.eicClose==="function") window.eicClose(); });   // ✏️ Editor in Chief menu (eic.js, only if loaded)
+  t(function(){ if(typeof kcdClose==="function") kcdClose(); });                    // 🎨 Draw (draw.js, only if loaded; keeps the picture in progress)
+  t(function(){ tkClose(); }); t(function(){ skClose(); });                         // 🧳 trip · ✨ plans
+  t(function(){ if(tsOpenKid) tsToggle(tsOpenKid); });                              // 🏆 trophy shelf
+}
+// KKRETURNCLOSE_END
 // Armed from INIT, only in kiosk-routines mode.
 function kkArm(){
   document.addEventListener("touchstart",kkTouch,true);
@@ -6542,6 +6571,7 @@ function kkArm(){
     const idle=Date.now()-_kkLastTouch;
     if(idle<KK_HOLD_MS&&kkHold()) return;   // KCUNIFORM (G14): not in the middle of a study sitting, a game or a brain break
     if(idle>=KK_IDLE_MS){ kid="all"; kkWho=null; kkTab="routines"; if(tab!=="schedule") showTab("schedule"); else renderAll(); }   // KCUNIFORM: off a kid's Kids' Corner the way a tab tap leaves it
+    if(idle>=KK_IDLE_MS) kkCloseAll();   // KKRETURNCLOSE: and close what the last kid left open — same turn, so no paint or tap comes between (this tablet only)
   },15000);
 }
 
