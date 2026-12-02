@@ -39244,7 +39244,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -51870,6 +51870,30 @@ function nbNumStageGo(kid,uid){
     if(el&&el.scrollIntoView) el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} },80);
 }
 // NB_NUMSTAGE_WIRE_END
+// NB_SHAPESTAGE_WIRE_START — 🔷 the Pre-K notebook's ⭐ Shapes Path follows the kid's real stage on the Shapes Path. Her
+// "Yes, start them", 2026-12-01, to "Notebook follows the real stage" and "Shape of the Day from the one source". Hands notebooks.js
+// NB_SHAPESTAGE ctx.shapeStage (read only) and shows one READ-ONLY line under the ⭐ Shapes Path switch while it is on; the Units ▸
+// tap is NB_NUMSTAGE_WIRE's nbNumStageGo. Writes nothing, ever; nothing runs on load. More: NOTES_notebook_hub_blocks.md § NB_SHAPESTAGE_WIRE.
+function nbShapeStageCtx(kid){
+  try{
+    if(typeof nsKidArea!=="function"||typeof nsCardsFor!=="function") return null;
+    const K=nsKidArea(kid,"shapes"); if(!K) return null;
+    const names=[...new Set(nsCardsFor(kid,"shapes","notebook").map(c=>String(c.name).trim()).filter(Boolean))];
+    return {stage:K.stage,label:K.stageLabel||"",unitId:K.unitId,title:K.title||"",names};
+  }catch(e){ return null; }
+}
+function nbShapeStageRowHtml(kid,lookOpts,on){
+  try{
+    if(!on||!lookOpts||!lookOpts.prek) return "";
+    const S=nbShapeStageCtx(kid); if(!S||!S.names.length) return "";
+    const uid=String(S.unitId||"").replace(/[^A-Za-z0-9_-]/g,"");
+    return '<div class="nb-shapestage" style="display:flex;align-items:center;gap:8px;padding:0 0 7px 42px">'+
+        '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>🔷 Shapes follow '+esc(S.title||"Shapes Path")+' · stage '+Number(S.stage)+(S.label?' ('+esc(S.label)+')':'')+'</b> <span style="color:var(--muted);font-size:11px">— the Shape of the Day and the cover use this stage’s shapes, plus any shape added to the drill by hand. Change the stage on the unit.</span></span>'+
+        '<button onclick="nbNumStageGo(\''+kid+'\',\''+uid+'\')" style="flex-shrink:0;border:none;background:none;padding:0;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Units ▸</button>'+
+      '</div>';
+  }catch(e){ return ""; }
+}
+// NB_SHAPESTAGE_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -60576,7 +60600,7 @@ function renderNotebook(el){
       '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)">'+
         '<button onclick="nbSetLevel(\''+sel+'\',\''+d.key+'\')" title="'+(d.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(d.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(d.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
         '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>'+d.emoji+' '+esc(d.label)+'</b> <span style="color:var(--muted);font-size:11px">— '+esc(d.hint)+'</span></span>'+
-      '</div>').join("");
+      '</div>'+((d.key==="nbShapesAhead"&&typeof nbShapeStageRowHtml==="function")?nbShapeStageRowHtml(sel,lookOpts,d.on):'')).join("");   // NB_SHAPESTAGE_WIRE: 🔷 the stage, read-only, under ⭐ Shapes Path
     const pills='<div style="display:flex;gap:6px;flex-wrap:wrap">'+looks+'</div>';
     lookParts={
       pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
