@@ -4146,6 +4146,66 @@
     "  .mp-key-r { color:var(--muted); }\n" +
     "  .mp-key-w { font-size:10px; color:var(--muted); white-space:nowrap; margin-left:auto; padding-left:8px; }\n";
   // NB_MATHPLAY_END
+  // NB_MP_LINE_START — 📏 "Where does it go?": number-line asks on the weekly Math play page (number sense slice 11, Pre-K / K half).
+  // Her words 2026-12-01: "start these New Pre-K pages and decks: … number lines and the race board". The child marks where a
+  // number goes on a line with only its ends labelled (0–10 gets a light middle tick); the spot is never printed. 0 is a label,
+  // not a card: `shows` lists the number(s) and the top end. Two kinds through mpAddKind, nothing else. More:
+  // NOTES_notebook_hub_blocks.md § NB_MP_LINE.
+  var MPL_LEN = 560;                                     // px of line, the same for every range, so "close / far" reads the same on paper
+  function mplTop(n) { return n < 10 ? 10 : n < 20 ? 20 : 100; }   // 1–9 on 0–10 · 10–19 on 0–20 · 20–99 on 0–100
+  function mplArt(nums, top, tall, C) {   // the line, its two end labels, and (0–10 only) a light middle tick — no other mark
+    var p = 28, w = MPL_LEN + 2 * p, h = tall ? 96 : 64, y = tall ? 58 : 30, x1 = p, x2 = p + MPL_LEN, ty = h - 3;
+    var s = '<svg class="mp-svg mp-line-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' +
+      '<line class="mp-line-bar" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>' +
+      '<line x1="' + x1 + '" y1="' + (y - 11) + '" x2="' + x1 + '" y2="' + (y + 11) + '" style="stroke:' + C.dark + ';stroke-width:3"/>' +
+      '<line x1="' + x2 + '" y1="' + (y - 11) + '" x2="' + x2 + '" y2="' + (y + 11) + '" style="stroke:' + C.dark + ';stroke-width:3"/>';
+    if (top === 10) s += '<line class="mp-line-mid" x1="' + (p + MPL_LEN / 2) + '" y1="' + (y - 6) + '" x2="' + (p + MPL_LEN / 2) + '" y2="' + (y + 6) + '" style="stroke:' + C.mid + ';stroke-width:1.6"/>';
+    var lab = function (x, t) { return '<text x="' + x + '" y="' + ty + '" text-anchor="middle" style="font-size:19px;font-weight:800;fill:' + C.dark + '">' + t + '</text>'; };
+    return s + lab(x1, 0) + lab(x2, top) + '</svg>';
+  }
+  // the right spot in plain words, for the grown-up: "a bit past the middle (5), closer to 10"
+  function mplSpot(n, top) {
+    var mid = top / 2, d = (n - mid) / top, a = Math.abs(d), side = d < 0 ? "before" : "past", end = d < 0 ? 0 : top;
+    if (!d) return "right in the middle (" + mid + ")" + (top === 10 ? ", on the little middle mark" : "");
+    if (a <= 0.12) return "just " + side + " the middle (" + mid + ")";
+    if (a <= 0.22) return "a bit " + side + " the middle (" + mid + "), closer to " + end;
+    if (a <= 0.29) return "about halfway between " + (d < 0 ? "0 and the middle" : "the middle and " + top);
+    if (a <= 0.39) return d < 0 ? "a short way from 0" : "most of the way to " + top;
+    return "very close to " + end;
+  }
+  // a small text sketch of the line with the right spot(s), for the guide (the guide line is text, so the sketch is too)
+  function mplSketch(nums, top) {
+    var cells = []; for (var i = 0; i <= 20; i++) cells.push("━");
+    nums.forEach(function (n) { cells[Math.round(n / top * 20)] = "●"; });
+    return "0\u00a0" + cells.join("") + "\u00a0" + top;   // no-break spaces: the sketch never splits across lines
+  }
+  function mplClose(top) { return "Close = within about " + (top / 10) + " either way (about a fingertip on the printed line)."; }
+  if (typeof mpAddKind === "function") {
+    // one number: "Where does 7 go?" — a numeral card (or a teen "10 + 4" card) on the line its size calls for
+    mpAddKind({ id: "line", tag: "📏 Place it", form: "place", strands: ["numerals", "placevalue"], stages: [1, 4],
+      value: function (c) { var v = mpCardNum(c); return (v >= 1 && v <= 99) ? v : null; },
+      build: function (n, info, rnd, C) {
+        var top = mplTop(n), where = n < top / 2 ? "before" : n > top / 2 ? "past" : "on";
+        return { ask: 'Where does <b class="mp-num">' + n + '</b> go? Make a mark on the line.',
+          say: "Where does " + n + " go? Make a mark on the line.",   // the 🔊 and the guide repeat the ask; the line shows its ends
+          work: '<div class="mp-art mp-line-art">' + mplArt([n], top, false, C) + '</div>',
+          guide: mplSketch([n], top) + " · " + n + " goes " + mplSpot(n, top) + ". " + mplClose(top) + " Did they mark it " + where + " the middle?",
+          size: "s", shows: [n, top] };
+      } });
+    // two numbers on one line (stage 3, More & less): the "Which is bigger?" cards, placed — the bigger one sits further along
+    mpAddKind({ id: "linepair", tag: "📏 Place it", form: "place", strands: ["compare"], stages: [3, 4],
+      value: function (c) { var m = /^Which is bigger: (\d+) or (\d+)\?$/.exec(String((c && c.name) || "").trim()), a = m ? +m[1] : 0, b = m ? +m[2] : 0, top = Math.max(a, b) < 10 ? 10 : 20;
+        return (m && a !== b && a >= 1 && b >= 1 && a < top && b < top) ? { a: a, b: b } : null; },   // a pair with the top end in it is not a placing task
+      build: function (v, info, rnd, C) {
+        var top = Math.max(v.a, v.b) < 10 ? 10 : 20, big = Math.max(v.a, v.b), small = Math.min(v.a, v.b);
+        return { ask: 'Mark <b class="mp-num">' + v.a + '</b> and <b class="mp-num">' + v.b + '</b> on the line. Write each number over its mark.',
+          say: "Mark " + v.a + " and " + v.b + " on the line. Write each number over its mark.",
+          work: '<div class="mp-art mp-line-art">' + mplArt([v.a, v.b], top, true, C) + '</div>',
+          guide: mplSketch([v.a, v.b], top) + " · " + small + " goes " + mplSpot(small, top) + "; " + big + " goes " + mplSpot(big, top) + ". " + mplClose(top) + " Did they put " + big + " further along than " + small + "?",
+          size: "m", shows: [v.a, v.b, top] };
+      } });
+  }
+  // NB_MP_LINE_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
