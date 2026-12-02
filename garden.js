@@ -276,32 +276,32 @@ function srcName(C,code){
   return n.length>44?n.slice(0,42)+"…":n;
 }
 function badge(C,sure,src){
-  if(sure==="ncs")return '<span class="gd-b ncs">✅ NC State</span>';
-  if(sure==="yours")return '<span class="gd-b yours">✏️ yours</span>';
-  if(sure==="calc")return '<span class="gd-b calc">📐 worked out</span>';
-  if(sure==="read"||sure==="quoted"||sure==="other-region")return '<span class="gd-b read">📗 '+esc(srcName(C,src))+'</span>';
-  return '<span class="gd-b guess">🤔 best guess</span>';
+  if(sure==="ncs")return '<span class="gdn-b ncs">✅ NC State</span>';
+  if(sure==="yours")return '<span class="gdn-b yours">✏️ yours</span>';
+  if(sure==="calc")return '<span class="gdn-b calc">📐 worked out</span>';
+  if(sure==="read"||sure==="quoted"||sure==="other-region")return '<span class="gdn-b read">📗 '+esc(srcName(C,src))+'</span>';
+  return '<span class="gdn-b guess">🤔 best guess</span>';
 }
-const LEGEND='<div class="gd-legend">✅ NC State\'s calendar · 📗 another named source · 📐 worked out · 🤔 best guess · ✏️ yours</div>';
+const LEGEND='<div class="gdn-legend">✅ NC State\'s calendar · 📗 another named source · 📐 worked out · 🤔 best guess · ✏️ yours</div>';
 
 // ── drawing ──
 function draw(){
   if(!root)return;
-  root.innerHTML=ah+'<div class="gd-wrap">'+body()+'</div>';
+  root.innerHTML=ah+'<div class="gdn-wrap">'+body()+'</div>';
 }
 function tabs(){
-  const b=(k,l)=>'<button class="gd-tab'+(sec===k&&!card?' on':'')+'" onclick="gdSec('+q(k)+')">'+l+'</button>';
-  return '<div class="gd-tabs">'+b("week","📅 This week")+b("crops","🌱 Crops")+b("mine","⚙ My garden")+'</div>';
+  const b=(k,l)=>'<button class="gdn-tab'+(sec===k&&!card?' on':'')+'" onclick="gdnSec('+q(k)+')">'+l+'</button>';
+  return '<div class="gdn-tabs">'+b("week","📅 This week")+b("crops","🌱 Crops")+b("mine","⚙ My garden")+'</div>';
 }
 function body(){
-  let h='<div class="gd-title">🌱 Garden</div>'+tabs();
+  let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
   if(!C||!allSeen()){
-    if(Object.keys(FILES).some(k=>k!=="extra"&&fst[k]==="fail"))return h+'<div class="gd-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gd-btn" onclick="gdRetry()">Try again</button></div>';
-    return h+'<div class="gd-empty">Opening the garden…</div>';
+    if(Object.keys(FILES).some(k=>k!=="extra"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
+    return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
-  if(undo)h+='<div class="gd-undo">'+esc(undo.text)+' <button class="gd-btn sm" onclick="gdUndoIt()">↩ Undo</button></div>';
-  if(msg)h+='<div class="gd-msg">'+esc(msg)+'</div>';
+  if(undo)h+='<div class="gdn-undo">'+esc(undo.text)+' <button class="gdn-btn sm" onclick="gdnUndoIt()">↩ Undo</button></div>';
+  if(msg)h+='<div class="gdn-msg">'+esc(msg)+'</div>';
   if(card)return h+cardHTML(C,card);
   if(sec==="crops")return h+cropsHTML(C);
   if(sec==="mine")return h+mineHTML(C);
@@ -310,38 +310,38 @@ function body(){
 function weekHTML(C){
   let h=LEGEND;
   for(const k in lineMap)delete lineMap[k];
-  if(!hasPicks())return h+'<div class="gd-start"><b>Pick the crops you want to grow</b>, and this list tells you what to do each week: what to start indoors, what to sow in the garden, and what to plant out.<br><button class="gd-btn main" onclick="gdSec(\'crops\')">🌱 Pick crops</button></div>';
+  if(!hasPicks())return h+'<div class="gdn-start"><b>Pick the crops you want to grow</b>, and this list tells you what to do each week: what to start indoors, what to sow in the garden, and what to plant out.<br><button class="gdn-btn main" onclick="gdnSec(\'crops\')">🌱 Pick crops</button></div>';
   const w=weekNow();
   const G=[["last","⏰ Last call",w.last],["open","✅ Do now",w.open],["soon","🔜 Coming up this week",w.soon],["later","🕰 Still time for a later planting",w.later],["missed","🌧 Missed — here's the next chance",w.missed]];
   let any=false;
   G.forEach(([k,l,L])=>{if(!L.length)return;any=true;
-    if(k==="missed"&&L.length>2){h+='<details class="gd-miss"><summary class="gd-h3">'+l+' ('+L.length+')</summary>';L.forEach(it=>{h+=lineHTML(C,it,k);});h+='</details>';return;}
-    h+='<div class="gd-h3">'+l+'</div>';L.forEach(it=>{h+=lineHTML(C,it,k);});});
-  if(!any)h+='<div class="gd-empty">Nothing to start or plant this week for the crops you picked. 🌿</div>';
-  if(w.unknown.length)h+='<div class="gd-sub">'+(FILES.extra.ok()?w.unknown.length+' picked crop'+(w.unknown.length===1?' is':'s are')+' not in the crop list any more.':'Loading more crops…')+'</div>';
+    if(k==="missed"&&L.length>2){h+='<details class="gdn-miss"><summary class="gdn-h3">'+l+' ('+L.length+')</summary>';L.forEach(it=>{h+=lineHTML(C,it,k);});h+='</details>';return;}
+    h+='<div class="gdn-h3">'+l+'</div>';L.forEach(it=>{h+=lineHTML(C,it,k);});});
+  if(!any)h+='<div class="gdn-empty">Nothing to start or plant this week for the crops you picked. 🌿</div>';
+  if(w.unknown.length)h+='<div class="gdn-sub">'+(FILES.extra.ok()?w.unknown.length+' picked crop'+(w.unknown.length===1?' is':'s are')+' not in the crop list any more.':'Loading more crops…')+'</div>';
   h+=lateHTML(C);
-  h+='<div class="gd-sub">Dates come from NC State\'s Central North Carolina planting calendar, with indoor and greenhouse dates worked out from it.</div>';
+  h+='<div class="gdn-sub">Dates come from NC State\'s Central North Carolina planting calendar, with indoor and greenhouse dates worked out from it.</div>';
   return h;
 }
 function lineHTML(C,it,k){
   const id=it.crop+"|"+it.ck+"|"+it.year;
   lineMap[id]={crop:it.crop,name:it.name,emoji:it.emoji,row:it.row,key:it.ck,year:it.year,season:it.row.season};
   const r=it.row,note=noteOf(r);
-  let h='<div class="gd-line'+(k==="missed"?' missed':'')+'" data-sure="'+esc(r.sure)+'">'
-    +'<div class="gd-lt"><button class="gd-cn" onclick="gdOpen('+q(it.crop)+')">'+(it.emoji?esc(it.emoji)+' ':'')+esc(it.name)+'</button>'+badge(C,r.sure,r.src)+'</div>'
-    +'<div class="gd-act">'+esc(actWords(r))+' <span class="gd-win">'+esc(span(r))+'</span></div>'
-    +'<div class="gd-when">'+esc(when(it))+'</div>';
-  if(note)h+='<div class="gd-note">'+esc(note)+'</div>';
-  if(startAt===id)h+='<div class="gd-pick">Started on <input type="date" id="gd-sd" class="gd-in" value="'+today()+'" max="'+today()+'"> <button class="gd-btn sm main" onclick="gdStartSave()">Save</button> <button class="gd-btn sm" onclick="gdStartNo()">Cancel</button></div>';
-  else h+='<div class="gd-btns"><button class="gd-btn sm main" onclick="gdStartAsk('+q(id)+')">'+(r.act==="plant"?"✓ Planted":"✓ Started")+'</button><button class="gd-btn sm" onclick="gdSnooze('+q(id)+')">💤 Not this week</button></div>';
+  let h='<div class="gdn-line'+(k==="missed"?' missed':'')+'" data-sure="'+esc(r.sure)+'">'
+    +'<div class="gdn-lt"><button class="gdn-cn" onclick="gdnOpen('+q(it.crop)+')">'+(it.emoji?esc(it.emoji)+' ':'')+esc(it.name)+'</button>'+badge(C,r.sure,r.src)+'</div>'
+    +'<div class="gdn-act">'+esc(actWords(r))+' <span class="gdn-win">'+esc(span(r))+'</span></div>'
+    +'<div class="gdn-when">'+esc(when(it))+'</div>';
+  if(note)h+='<div class="gdn-note">'+esc(note)+'</div>';
+  if(startAt===id)h+='<div class="gdn-pick">Started on <input type="date" id="gdn-sd" class="gdn-in" value="'+today()+'" max="'+today()+'"> <button class="gdn-btn sm main" onclick="gdnStartSave()">Save</button> <button class="gdn-btn sm" onclick="gdnStartNo()">Cancel</button></div>';
+  else h+='<div class="gdn-btns"><button class="gdn-btn sm main" onclick="gdnStartAsk('+q(id)+')">'+(r.act==="plant"?"✓ Planted":"✓ Started")+'</button><button class="gdn-btn sm" onclick="gdnSnooze('+q(id)+')">💤 Not this week</button></div>';
   return h+'</div>';
 }
 function lateHTML(C){   // what was ticked ✓ lately, each with ↩ Undo
   const P=gd.plantings||{},t=today(),L=Object.keys(P).filter(id=>{const p=P[id];const d=p&&p.did&&(p.did.sown||p.did.out||p.did.harden);return isIso(d)&&d<=t&&d>=addDays(t,-30);});
   if(!L.length)return "";
-  let h='<details class="gd-late"><summary>✓ Done lately ('+L.length+')</summary>';
+  let h='<details class="gdn-late"><summary>✓ Done lately ('+L.length+')</summary>';
   L.sort((a,b)=>(P[b].ts||0)-(P[a].ts||0)).forEach(id=>{const p=P[id],f=findCrop(C,p.crop),d=p.did.sown||p.did.out||p.did.harden;
-    h+='<div class="gd-lrow">'+esc(f?(f.crop.emoji?f.crop.emoji+" ":"")+f.crop.name:p.crop)+' — '+esc(PLACE_SHORT[p.how]||p.how||"")+', '+esc(fmtIso(d))+' <button class="gd-btn sm" onclick="gdUnplant('+q(id)+')">↩ Undo</button></div>';});
+    h+='<div class="gdn-lrow">'+esc(f?(f.crop.emoji?f.crop.emoji+" ":"")+f.crop.name:p.crop)+' — '+esc(PLACE_SHORT[p.how]||p.how||"")+', '+esc(fmtIso(d))+' <button class="gdn-btn sm" onclick="gdnUnplant('+q(id)+')">↩ Undo</button></div>';});
   return h+'</details>';
 }
 
@@ -349,28 +349,28 @@ function lateHTML(C){   // what was ticked ✓ lately, each with ↩ Undo
 function seasonsOf(C,f){const s={};C.S.rowsFor(f.crop,f.pack,prof(C),{}).forEach(r=>{s[r.season]=1;});return s;}
 function cropRow(C,c,pack){
   const on=picked(c.id),dad=!isMom(),n=(c.name+" "+c.id+" "+(c.group||"")).toLowerCase();
-  let h='<div class="gd-crow'+(on?' on':'')+'" data-n="'+esc(n)+'"'+(q0&&n.indexOf(q0.toLowerCase())<0?' style="display:none"':'')+'>'
-    +'<label class="gd-tick"><input type="checkbox"'+(on?' checked':'')+(dad?' disabled':'')+' onchange="gdPick('+q(c.id)+')"><span>'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</span></label>'
-    +'<button class="gd-btn sm" onclick="gdOpen('+q(c.id)+')">Card ›</button>';
+  let h='<div class="gdn-crow'+(on?' on':'')+'" data-n="'+esc(n)+'"'+(q0&&n.indexOf(q0.toLowerCase())<0?' style="display:none"':'')+'>'
+    +'<label class="gdn-tick"><input type="checkbox"'+(on?' checked':'')+(dad?' disabled':'')+' onchange="gdnPick('+q(c.id)+')"><span>'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</span></label>'
+    +'<button class="gdn-btn sm" onclick="gdnOpen('+q(c.id)+')">Card ›</button>';
   if(on){const s=seasonsOf(C,{crop:c,pack});if(s.spring&&s.fall){const p=gd.picks[c.id],cur=(p.spring&&!p.fall)?"spring":(p.fall&&!p.spring)?"fall":"both";
-    h+='<div class="gd-seas">'+[["spring","Spring"],["fall","Fall"],["both","Both"]].map(([k,l])=>'<button class="gd-chip'+(cur===k?' on':'')+'"'+(dad?' disabled':'')+' onclick="gdSeason('+q(c.id)+','+q(k)+')">'+l+'</button>').join("")+'</div>';}}
+    h+='<div class="gdn-seas">'+[["spring","Spring"],["fall","Fall"],["both","Both"]].map(([k,l])=>'<button class="gdn-chip'+(cur===k?' on':'')+'"'+(dad?' disabled':'')+' onclick="gdnSeason('+q(c.id)+','+q(k)+')">'+l+'</button>').join("")+'</div>';}}
   return h+'</div>';
 }
 function cropsHTML(C){
   const n=Object.keys(gd.picks||{}).filter(picked).length;
-  let h='<div class="gd-sub">Tick the crops you want this year'+(isMom()?'':' (Mom ticks them)')+'. Tap Card for every way to start one. '+(n?n+' picked.':'')+'</div>';
-  h+='<input class="gd-in wide" id="gd-q" placeholder="🔎 Find a crop" value="'+esc(q0)+'" oninput="gdFind(this.value)">';
-  h+='<div class="gd-h3">✅ On NC State\'s calendar ('+C.B.crops.length+')</div><div class="gd-clist">'+C.B.crops.map(c=>cropRow(C,c,C.B)).join("")+'</div>';
-  h+='<button class="gd-btn wide" onclick="gdMoreToggle()">'+(more?'▾':'▸')+' More crops: herbs, fruit, greens and more</button>';
-  h+='<div id="gd-more"'+(more?'':' style="display:none"')+'><div class="gd-sub">Not on NC State\'s calendar: their dates come from other named sources or are worked out, and each says which.</div><div id="gd-xlist">'+xlistHTML(C)+'</div></div>';
+  let h='<div class="gdn-sub">Tick the crops you want this year'+(isMom()?'':' (Mom ticks them)')+'. Tap Card for every way to start one. '+(n?n+' picked.':'')+'</div>';
+  h+='<input class="gdn-in wide" id="gdn-q" placeholder="🔎 Find a crop" value="'+esc(q0)+'" oninput="gdnFind(this.value)">';
+  h+='<div class="gdn-h3">✅ On NC State\'s calendar ('+C.B.crops.length+')</div><div class="gdn-clist">'+C.B.crops.map(c=>cropRow(C,c,C.B)).join("")+'</div>';
+  h+='<button class="gdn-btn wide" onclick="gdnMoreToggle()">'+(more?'▾':'▸')+' More crops: herbs, fruit, greens and more</button>';
+  h+='<div id="gdn-more"'+(more?'':' style="display:none"')+'><div class="gdn-sub">Not on NC State\'s calendar: their dates come from other named sources or are worked out, and each says which.</div><div id="gdn-xlist">'+xlistHTML(C)+'</div></div>';
   return h;
 }
 function xlistHTML(C){
   const X=xv(C);
-  if(!X)return fst.extra==="fail"?'<div class="gd-empty">Couldn\'t load more crops. <button class="gd-btn sm" onclick="gdRetry()">Try again</button></div>':(more?'<div class="gd-empty">Loading more crops…</div>':'');
-  return GROUPS.map(([g,l])=>{const L=X.crops.filter(c=>c.group===g);return L.length?'<div class="gd-h3">'+l+'</div><div class="gd-clist">'+L.map(c=>cropRow(C,c,X)).join("")+'</div>':'';}).join("");
+  if(!X)return fst.extra==="fail"?'<div class="gdn-empty">Couldn\'t load more crops. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>':(more?'<div class="gdn-empty">Loading more crops…</div>':'');
+  return GROUPS.map(([g,l])=>{const L=X.crops.filter(c=>c.group===g);return L.length?'<div class="gdn-h3">'+l+'</div><div class="gdn-clist">'+L.map(c=>cropRow(C,c,X)).join("")+'</div>':'';}).join("");
 }
-function patchMore(){try{const C=core(),x=document.getElementById("gd-xlist");if(C&&x&&sec==="crops"&&!card)x.innerHTML=xlistHTML(C);}catch(e){}}
+function patchMore(){try{const C=core(),x=document.getElementById("gdn-xlist");if(C&&x&&sec==="crops"&&!card)x.innerHTML=xlistHTML(C);}catch(e){}}
 
 // ── a crop's card: every way to start it, side by side ──
 function rowsOnCard(C,f){
@@ -393,18 +393,18 @@ function rowsOnCard(C,f){
 const SEAS={spring:"Spring",fall:"Fall",winter:"Winter"};
 function rowHTML(C,crop,x,label,r){
   const k=ck(r),isEd=edit&&edit.crop===crop.id&&edit.key===k,yours=r.sure==="yours"&&((gd.dates||{})[crop.id]||{})[k];
-  let h='<div class="gd-row'+(r.sure==="yours"?' yours':'')+'" data-sure="'+esc(r.sure)+'">'
-    +'<div class="gd-rw"><b>'+esc(SEAS[r.season]||r.season)+'</b> · '+esc(span(r))+' '+badge(C,r.sure,r.src)+'</div>'
-    +'<div class="gd-ra">'+esc(actWords(r))+'</div>';
+  let h='<div class="gdn-row'+(r.sure==="yours"?' yours':'')+'" data-sure="'+esc(r.sure)+'">'
+    +'<div class="gdn-rw"><b>'+esc(SEAS[r.season]||r.season)+'</b> · '+esc(span(r))+' '+badge(C,r.sure,r.src)+'</div>'
+    +'<div class="gdn-ra">'+esc(actWords(r))+'</div>';
   const note=noteOf((r.why&&r.sure!=="ncs"&&r.place==="seed"&&x&&!(crop.more&&crop.more.start))?Object.assign({},r,{why:""}):r);
-  if(note)h+='<div class="gd-note">'+esc(note)+'</div>';
-  if(r.place==="indoors"&&isMd(r.late)&&r.late!==r.to)h+='<div class="gd-note">Still fine until about '+esc(fmtMd(r.late))+' for a later planting.</div>';
-  if(r.orig)h+='<div class="gd-orig">'+(yours?'Built-in: ':'Was: ')+esc(fmtMd(r.orig.from)+" – "+fmtMd(r.orig.to))+(yours&&isMom()?' <button class="gd-btn sm" onclick="gdPutBack('+q(crop.id)+','+q(k)+')">↩ Put back</button>':'')+'</div>';
+  if(note)h+='<div class="gdn-note">'+esc(note)+'</div>';
+  if(r.place==="indoors"&&isMd(r.late)&&r.late!==r.to)h+='<div class="gdn-note">Still fine until about '+esc(fmtMd(r.late))+' for a later planting.</div>';
+  if(r.orig)h+='<div class="gdn-orig">'+(yours?'Built-in: ':'Was: ')+esc(fmtMd(r.orig.from)+" – "+fmtMd(r.orig.to))+(yours&&isMom()?' <button class="gdn-btn sm" onclick="gdnPutBack('+q(crop.id)+','+q(k)+')">↩ Put back</button>':'')+'</div>';
   if(isEd){
-    const sel=(id,v,max)=>'<select class="gd-in" id="'+id+'">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===v?' selected':'')+'>'+(max===12?MON[n-1]:n)+'</option>').join("")+'</select>';
-    h+='<div class="gd-edit">From '+sel("gd-efm",+r.from.slice(0,2),12)+sel("gd-efd",+r.from.slice(3),31)+' to '+sel("gd-etm",+r.to.slice(0,2),12)+sel("gd-etd",+r.to.slice(3),31)
-      +'<div class="gd-sub">Your dates stay yours every year, for this crop only.</div><button class="gd-btn sm main" onclick="gdEditSave()">Save</button> <button class="gd-btn sm" onclick="gdEditNo()">Cancel</button></div>';
-  }else if(isMom())h+='<button class="gd-btn sm" onclick="gdEditAsk('+q(crop.id)+','+q(k)+','+q(r.from)+','+q(r.to)+')">✏️ Change</button>';
+    const sel=(id,v,max)=>'<select class="gdn-in" id="'+id+'">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===v?' selected':'')+'>'+(max===12?MON[n-1]:n)+'</option>').join("")+'</select>';
+    h+='<div class="gdn-edit">From '+sel("gdn-efm",+r.from.slice(0,2),12)+sel("gdn-efd",+r.from.slice(3),31)+' to '+sel("gdn-etm",+r.to.slice(0,2),12)+sel("gdn-etd",+r.to.slice(3),31)
+      +'<div class="gdn-sub">Your dates stay yours every year, for this crop only.</div><button class="gdn-btn sm main" onclick="gdnEditSave()">Save</button> <button class="gdn-btn sm" onclick="gdnEditNo()">Cancel</button></div>';
+  }else if(isMom())h+='<button class="gdn-btn sm" onclick="gdnEditAsk('+q(crop.id)+','+q(k)+','+q(r.from)+','+q(r.to)+')">✏️ Change</button>';
   return h+'</div>';
 }
 function factsHTML(C,f){
@@ -436,7 +436,7 @@ function factsHTML(C,f){
   else if(m.heatMat&&m.heatMat.v==="optional")L.push('🔥 A heat mat helps it sprout but isn\'t needed. '+badge(C,m.heatMat.sure,m.heatMat.src));
   const cool=(C.H.NOTE_RULES||[]).find(r=>r.id==="coolroom");
   if(cool&&cool.crops.indexOf(c.id)>=0)L.push('❄️ June 1 – September 15: sprout this seed in a cool room (75°F or less). Warm soil keeps it from coming up. '+badge(C,cool.sure,cool.src));
-  return L.length?'<div class="gd-facts">'+L.map(t=>'<div>'+t+'</div>').join("")+'</div>':"";
+  return L.length?'<div class="gdn-facts">'+L.map(t=>'<div>'+t+'</div>').join("")+'</div>':"";
 }
 function fmtV(v){
   if(v==null)return "";
@@ -453,17 +453,17 @@ function conflictsHTML(C,f,notes){
   if(f.x){if(c.conflict)one("Dates",null,c.conflict);if(c.days&&c.days.conflict)one(FIELD.days,c.days,c.days.conflict);const s=c.space||{};["inRow","rows"].forEach(k=>{if(s[k]&&s[k].conflict)one(FIELD[k],s[k],s[k].conflict);});
     if(c.fitWhy&&c.fitWhy.conflict)one("Where to plant it",c.fitWhy,c.fitWhy.conflict);}
   (notes||[]).forEach(n=>{if(n.conflict)L.push('<div>Greenhouse — '+esc(plain(n.conflict))+'</div>');});
-  return L.length?'<details class="gd-late"><summary>Where sources disagree ('+L.length+')</summary><div class="gd-sub">Both are kept; nothing is picked for you silently.</div>'+L.join("")+'</details>':"";
+  return L.length?'<details class="gdn-late"><summary>Where sources disagree ('+L.length+')</summary><div class="gdn-sub">Both are kept; nothing is picked for you silently.</div>'+L.join("")+'</details>':"";
 }
 function cardHTML(C,id){
   const f=findCrop(C,id);
-  if(!f)return '<button class="gd-btn sm" onclick="gdBack()">← Back</button><div class="gd-empty">'+(FILES.extra.ok()?'That crop isn\'t in the list.':'Loading…')+'</div>';
+  if(!f)return '<button class="gdn-btn sm" onclick="gdnBack()">← Back</button><div class="gdn-empty">'+(FILES.extra.ok()?'That crop isn\'t in the list.':'Loading…')+'</div>';
   const c=f.crop,on=picked(id),h=hasOf();
-  let s='<div class="gd-top"><button class="gd-btn sm" onclick="gdBack()">← '+(cardFrom==="week"?"This week":"Crops")+'</button>'
-    +'<label class="gd-tick"><input type="checkbox"'+(on?' checked':'')+(isMom()?'':' disabled')+' onchange="gdPick('+q(id)+')"><span>Growing it this year</span></label></div>';
-  s+='<div class="gd-h2">'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</div>'+(f.x?'<div class="gd-sub">Not on NC State\'s calendar — each date says where it comes from.</div>':'');
+  let s='<div class="gdn-top"><button class="gdn-btn sm" onclick="gdnBack()">← '+(cardFrom==="week"?"This week":"Crops")+'</button>'
+    +'<label class="gdn-tick"><input type="checkbox"'+(on?' checked':'')+(isMom()?'':' disabled')+' onchange="gdnPick('+q(id)+')"><span>Growing it this year</span></label></div>';
+  s+='<div class="gdn-h2">'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</div>'+(f.x?'<div class="gdn-sub">Not on NC State\'s calendar — each date says where it comes from.</div>':'');
   s+=LEGEND+factsHTML(C,f);
-  s+='<label class="gd-tick every"><input type="checkbox"'+(every?' checked':'')+' onchange="gdEvery()"><span>Show every way to start it (every greenhouse, frame and cover), not just what I have</span></label>';
+  s+='<label class="gdn-tick every"><input type="checkbox"'+(every?' checked':'')+' onchange="gdnEvery()"><span>Show every way to start it (every greenhouse, frame and cover), not just what I have</span></label>';
   const G=rowsOnCard(C,f);
   const texts=(c.win||[]).concat(c.plantWhen||[]).filter(w=>w&&!isMd(w.from)&&!w.like&&w.text);   // months or words only: shown, no reminder
   const tplace=w=>w.where==="indoors"?"indoors":w.how==="seed"?"seed":"plant";
@@ -471,18 +471,18 @@ function cardHTML(C,id){
   let g='';
   PLACES.forEach(([p,em,l])=>{
     const L=G[p]||[];if(!L.length&&!texts.some(w=>tplace(w)===p))return;
-    g+='<div class="gd-place"><div class="gd-ph">'+em+' '+esc(l)+'</div>';
+    g+='<div class="gdn-place"><div class="gdn-ph">'+em+' '+esc(l)+'</div>';
     let lab=null;
-    L.forEach(({r,label})=>{if(label&&label!==lab){g+='<div class="gd-lv">'+esc(label)+'</div>';lab=label;}g+=rowHTML(C,c,f.x,label,r);});
-    texts.filter(w=>tplace(w)===p).forEach(w=>{g+='<div class="gd-row text" data-sure="'+esc(w.sure)+'"><div class="gd-rw"><b>'+esc(SEAS[w.season]||w.season)+'</b> · '+esc(plain(w.text))+' '+badge(C,w.sure,w.src)+'</div><div class="gd-note">No exact dates, so no reminder for this one.'+(w.note?' '+esc(plain(w.note)):'')+'</div></div>';});
-    if(p==="gh"&&!every&&h.gh&&h.gh!=="none"){const N=C.H.ghNotes(c,f.pack,prof(C),h);if(N.length)g+='<div class="gd-ghn">'+N.map(n=>'<div>'+esc(plain(n.text))+' '+badge(C,n.sure,n.src)+'</div>').join("")+'</div>';}
+    L.forEach(({r,label})=>{if(label&&label!==lab){g+='<div class="gdn-lv">'+esc(label)+'</div>';lab=label;}g+=rowHTML(C,c,f.x,label,r);});
+    texts.filter(w=>tplace(w)===p).forEach(w=>{g+='<div class="gdn-row text" data-sure="'+esc(w.sure)+'"><div class="gdn-rw"><b>'+esc(SEAS[w.season]||w.season)+'</b> · '+esc(plain(w.text))+' '+badge(C,w.sure,w.src)+'</div><div class="gdn-note">No exact dates, so no reminder for this one.'+(w.note?' '+esc(plain(w.note)):'')+'</div></div>';});
+    if(p==="gh"&&!every&&h.gh&&h.gh!=="none"){const N=C.H.ghNotes(c,f.pack,prof(C),h);if(N.length)g+='<div class="gdn-ghn">'+N.map(n=>'<div>'+esc(plain(n.text))+' '+badge(C,n.sure,n.src)+'</div>').join("")+'</div>';}
     g+='</div>';
   });
-  s+=g?'<div class="gd-grid">'+g+'</div>':'<div class="gd-empty">No planting dates for this one'+(every?'':' with what you have')+'.</div>';
+  s+=g?'<div class="gdn-grid">'+g+'</div>':'<div class="gdn-empty">No planting dates for this one'+(every?'':' with what you have')+'.</div>';
   if(!every){
     const hidden=C.S.rowsFor(c,f.pack,prof(C),{}).some(r=>r.place==="indoors")&&!h.shelf;
-    if(hidden)s+='<div class="gd-hint">💡 This one can be started indoors under lights. Tick a light shelf in ⚙ My garden, or turn on "Show every way".</div>';
-    s+='<div class="gd-hint">Turn on "Show every way" to see what a heated or unheated greenhouse, a cold frame or covers would allow.</div>';
+    if(hidden)s+='<div class="gdn-hint">💡 This one can be started indoors under lights. Tick a light shelf in ⚙ My garden, or turn on "Show every way".</div>';
+    s+='<div class="gdn-hint">Turn on "Show every way" to see what a heated or unheated greenhouse, a cold frame or covers would allow.</div>';
   }
   s+=conflictsHTML(C,f,(!every&&h.gh&&h.gh!=="none")?C.H.ghNotes(c,f.pack,prof(C),h):[]);
   return s;
@@ -491,25 +491,25 @@ function cardHTML(C,id){
 // ── ⚙ My garden ──
 function mineHTML(C){
   const p=gd.place||{},h=hasOf(),dis=isMom()?'':' disabled',base=C.S.profileDefault(C.B),pr=prof(C);
-  let s=isMom()?'':'<div class="gd-msg">Mom sets these up.</div>';
-  s+='<div class="gd-h3">📍 Where</div><input class="gd-in" id="gd-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" value="'+esc(p.zip||"")+'"'+dis+' onchange="gdZip(this.value)">'
-    +'<div class="gd-sub">Dates are NC State\'s Central North Carolina (Piedmont) calendar. Calendars for other areas come later.</div>';
-  s+='<div class="gd-h3">❄️ Frost dates</div><div class="gd-sub">Preloaded from long-term weather records (NOAA 1991–2020) for central North Carolina. Change any to match your yard. They don\'t move NC State\'s planting dates; play it safe uses the "safe for tender plants" day.</div>';
+  let s=isMom()?'':'<div class="gdn-msg">Mom sets these up.</div>';
+  s+='<div class="gdn-h3">📍 Where</div><input class="gdn-in" id="gdn-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" value="'+esc(p.zip||"")+'"'+dis+' onchange="gdnZip(this.value)">'
+    +'<div class="gdn-sub">Dates are NC State\'s Central North Carolina (Piedmont) calendar. Calendars for other areas come later.</div>';
+  s+='<div class="gdn-h3">❄️ Frost dates</div><div class="gdn-sub">Preloaded from long-term weather records (NOAA 1991–2020) for central North Carolina. Change any to match your yard. They don\'t move NC State\'s planting dates; play it safe uses the "safe for tender plants" day.</div>';
   FROST.forEach(([k,l,why])=>{
     const v=pr[k]||"01-01",mine=p.frost&&isMd(p.frost[k]);
-    const sel=(id,cur,max)=>'<select class="gd-in" id="'+id+'"'+dis+' onchange="gdFrostSel('+q(k)+')">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===cur?' selected':'')+'>'+(max===12?MON[n-1]:n)+'</option>').join("")+'</select>';
-    s+='<div class="gd-set"><div class="gd-sl"><b>'+esc(l)+'</b>'+(mine?' '+badge(C,"yours"):'')+'<div class="gd-sub">'+esc(why)+(mine?' Built-in: '+esc(fmtMd(base[k])):'')+'</div></div><div>'+sel("gd-fm-"+k,+v.slice(0,2),12)+sel("gd-fd-"+k,+v.slice(3),31)
-      +(mine&&isMom()?' <button class="gd-btn sm" onclick="gdFrost('+q(k)+',null)">↩</button>':'')+'</div></div>';
+    const sel=(id,cur,max)=>'<select class="gdn-in" id="'+id+'"'+dis+' onchange="gdnFrostSel('+q(k)+')">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===cur?' selected':'')+'>'+(max===12?MON[n-1]:n)+'</option>').join("")+'</select>';
+    s+='<div class="gdn-set"><div class="gdn-sl"><b>'+esc(l)+'</b>'+(mine?' '+badge(C,"yours"):'')+'<div class="gdn-sub">'+esc(why)+(mine?' Built-in: '+esc(fmtMd(base[k])):'')+'</div></div><div>'+sel("gdn-fm-"+k,+v.slice(0,2),12)+sel("gdn-fd-"+k,+v.slice(3),31)
+      +(mine&&isMom()?' <button class="gdn-btn sm" onclick="gdnFrost('+q(k)+',null)">↩</button>':'')+'</div></div>';
   });
-  s+='<div class="gd-h3">🛡 Play it safe</div><label class="gd-tick"><input type="checkbox"'+(p.safeMode?' checked':'')+dis+' onchange="gdSafe()"><span>Hold tomatoes, peppers and other frost-tender plants until '+esc(fmtMd(pr.safe))+' before planting them out</span></label>';
-  s+='<div class="gd-h3">🧰 What you have</div><div class="gd-sub">Tick what you have. Each crop card then shows the ways to start it that work for you. Nothing is ticked until you tick it.</div>';
-  const tick=([k,em,l])=>'<label class="gd-tick"><input type="checkbox"'+(h[k]?' checked':'')+dis+' onchange="gdHas('+q(k)+',this.checked)"><span>'+em+' '+esc(l)+'</span></label>';
+  s+='<div class="gdn-h3">🛡 Play it safe</div><label class="gdn-tick"><input type="checkbox"'+(p.safeMode?' checked':'')+dis+' onchange="gdnSafe()"><span>Hold tomatoes, peppers and other frost-tender plants until '+esc(fmtMd(pr.safe))+' before planting them out</span></label>';
+  s+='<div class="gdn-h3">🧰 What you have</div><div class="gdn-sub">Tick what you have. Each crop card then shows the ways to start it that work for you. Nothing is ticked until you tick it.</div>';
+  const tick=([k,em,l])=>'<label class="gdn-tick"><input type="checkbox"'+(h[k]?' checked':'')+dis+' onchange="gdnHas('+q(k)+',this.checked)"><span>'+em+' '+esc(l)+'</span></label>';
   s+=TICKS.slice(0,2).map(tick).join("");
   const opt=(L,cur)=>L.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===(cur||L[0][0])?' selected':'')+'>'+esc(l)+'</option>').join("");
-  s+='<div class="gd-set"><div class="gd-sl"><b>🏠 Greenhouse</b></div><select class="gd-in" id="gd-gh"'+dis+' onchange="gdHas(\'gh\',this.value)">'+opt(GH_LV,h.gh||"none")+'</select></div>';
+  s+='<div class="gdn-set"><div class="gdn-sl"><b>🏠 Greenhouse</b></div><select class="gdn-in" id="gdn-gh"'+dis+' onchange="gdnHas(\'gh\',this.value)">'+opt(GH_LV,h.gh||"none")+'</select></div>';
   if(h.gh&&h.gh!=="none"){
-    s+='<div class="gd-set"><div class="gd-sl">What it\'s made of</div><select class="gd-in"'+dis+' onchange="gdHas(\'glazing\',this.value)">'+opt(GLAZE,h.glazing||"")+'</select></div>';
-    s+='<div class="gd-set"><div class="gd-sl">Row cover inside it</div><select class="gd-in"'+dis+' onchange="gdHas(\'cover\',this.value)">'+opt(INCOVER,h.cover||"none")+'</select></div>';
+    s+='<div class="gdn-set"><div class="gdn-sl">What it\'s made of</div><select class="gdn-in"'+dis+' onchange="gdnHas(\'glazing\',this.value)">'+opt(GLAZE,h.glazing||"")+'</select></div>';
+    s+='<div class="gdn-set"><div class="gdn-sl">Row cover inside it</div><select class="gdn-in"'+dis+' onchange="gdnHas(\'cover\',this.value)">'+opt(INCOVER,h.cover||"none")+'</select></div>';
   }
   s+=TICKS.slice(2).map(tick).join("");
   return s;
@@ -517,33 +517,33 @@ function mineHTML(C){
 function placeNext(){const n=clone(gd.place||{});n.pack="nc-central";n.ts=Date.now();return n;}
 
 // ── what the buttons do ──
-function gdSec(k){sec=["week","crops","mine"].indexOf(k)>=0?k:"week";card=null;edit=null;startAt=null;msg="";remember();draw();}
-function gdOpen(id){cardFrom=card?cardFrom:sec;card=id;edit=null;msg="";const C=core();if(C&&!C.B.byId(id))need("extra");draw();try{window.scrollTo(0,0);}catch(e){}}
-function gdBack(){card=null;edit=null;sec=cardFrom||"crops";draw();}
-function gdEvery(){every=!every;draw();}
-function gdPick(id){
+function gdnSec(k){sec=["week","crops","mine"].indexOf(k)>=0?k:"week";card=null;edit=null;startAt=null;msg="";remember();draw();}
+function gdnOpen(id){cardFrom=card?cardFrom:sec;card=id;edit=null;msg="";const C=core();if(C&&!C.B.byId(id))need("extra");draw();try{window.scrollTo(0,0);}catch(e){}}
+function gdnBack(){card=null;edit=null;sec=cardFrom||"crops";draw();}
+function gdnEvery(){every=!every;draw();}
+function gdnPick(id){
   if(!isMom()||!/^[a-z0-9-]+$/.test(String(id)))return;
   put("garden/picks/"+id,picked(id)?null:{on:true,ts:Date.now()});
   xNeed();draw();
 }
-function gdSeason(id,which){
+function gdnSeason(id,which){
   if(!isMom()||!picked(id))return;
   const v={on:true,ts:Date.now()};if(which==="spring")v.spring=true;else if(which==="fall")v.fall=true;
   put("garden/picks/"+id,v);draw();
 }
-function gdFind(v){
+function gdnFind(v){
   q0=String(v||"").trim();
-  if(q0&&!more){more=true;need("extra");try{const m=document.getElementById("gd-more");if(m&&m.style)m.style.display="";}catch(e){}}
-  let L=null;try{L=root&&root.querySelectorAll?root.querySelectorAll(".gd-crow"):null;}catch(e){}
+  if(q0&&!more){more=true;need("extra");try{const m=document.getElementById("gdn-more");if(m&&m.style)m.style.display="";}catch(e){}}
+  let L=null;try{L=root&&root.querySelectorAll?root.querySelectorAll(".gdn-crow"):null;}catch(e){}
   if(L&&L.length){const t=q0.toLowerCase();L.forEach(e=>{e.style.display=!t||String(e.getAttribute("data-n")).indexOf(t)>=0?"":"none";});}
   else draw();
 }
-function gdMoreToggle(){more=!more;if(more)need("extra");draw();}
-function gdStartAsk(id){if(!lineMap[id])return;startAt=id;draw();}
-function gdStartNo(){startAt=null;draw();}
-function gdStartSave(iso){
+function gdnMoreToggle(){more=!more;if(more)need("extra");draw();}
+function gdnStartAsk(id){if(!lineMap[id])return;startAt=id;draw();}
+function gdnStartNo(){startAt=null;draw();}
+function gdnStartSave(iso){
   const L=lineMap[startAt];if(!L){startAt=null;draw();return;}
-  if(!isIso(iso)){try{iso=(document.getElementById("gd-sd")||{}).value;}catch(e){}}
+  if(!isIso(iso)){try{iso=(document.getElementById("gdn-sd")||{}).value;}catch(e){}}
   if(!isIso(iso)||iso>today())iso=today();
   const did={};did[{plant:"out",harden:"harden"}[L.row.act]||"sown"]=iso;
   const id=rid();
@@ -551,29 +551,29 @@ function gdStartSave(iso){
     undo={path:"garden/plantings/"+id,text:"✓ "+L.name+": "+(PLACE_SHORT[L.row.place]||L.row.place)+", "+fmtIso(iso)};
   startAt=null;draw();
 }
-function gdSnooze(id){
+function gdnSnooze(id){
   const L=lineMap[id];if(!L)return;
   const back=addDays(today(),7),path="garden/snooze/"+L.crop+"/"+L.key;
   if(put(path,back))undo={path,text:"💤 "+L.name+" is back on "+fmtIso(back)};
   draw();
 }
-function gdUndoIt(){if(undo)put(undo.path,null);undo=null;draw();}
-function gdUnplant(id){if(/^[A-Za-z0-9_-]+$/.test(String(id)))put("garden/plantings/"+id,null);undo=null;draw();}
-function gdEditAsk(crop,key,from,to){if(!isMom())return;edit={crop,key,from,to};msg="";draw();}
-function gdEditNo(){edit=null;msg="";draw();}
-function gdEditSave(from,to){
+function gdnUndoIt(){if(undo)put(undo.path,null);undo=null;draw();}
+function gdnUnplant(id){if(/^[A-Za-z0-9_-]+$/.test(String(id)))put("garden/plantings/"+id,null);undo=null;draw();}
+function gdnEditAsk(crop,key,from,to){if(!isMom())return;edit={crop,key,from,to};msg="";draw();}
+function gdnEditNo(){edit=null;msg="";draw();}
+function gdnEditSave(from,to){
   const C=core();if(!edit||!C||!isMom())return;
   const v=id=>{try{return +(document.getElementById(id)||{}).value;}catch(e){return NaN;}};
   const md=(m,d)=>(m<10?"0":"")+m+"-"+(d<10?"0":"")+d;
-  if(from===undefined){from=md(v("gd-efm"),v("gd-efd"));to=md(v("gd-etm"),v("gd-etd"));}
+  if(from===undefined){from=md(v("gdn-efm"),v("gdn-efd"));to=md(v("gdn-etm"),v("gdn-etd"));}
   const f=isMd(from)&&C.S.mdNorm(from),t=isMd(to)&&C.S.mdNorm(to);
   if(!f||!t){msg="That isn't a real day — pick another.";draw();return;}
   put("garden/dates/"+edit.crop+"/"+edit.key,{from:f,to:t,by:role,ts:Date.now()});
   edit=null;msg="";draw();
 }
-function gdPutBack(crop,key){if(!isMom())return;put("garden/dates/"+crop+"/"+key,null);draw();}
-function gdZip(v){if(!isMom())return;const z=String(v||"").replace(/\D/g,"").slice(0,5),n=placeNext();if(z.length===5)n.zip=z;else delete n.zip;put("garden/place",n);draw();}
-function gdFrost(k,md){
+function gdnPutBack(crop,key){if(!isMom())return;put("garden/dates/"+crop+"/"+key,null);draw();}
+function gdnZip(v){if(!isMom())return;const z=String(v||"").replace(/\D/g,"").slice(0,5),n=placeNext();if(z.length===5)n.zip=z;else delete n.zip;put("garden/place",n);draw();}
+function gdnFrost(k,md){
   const C=core();if(!C||!isMom()||!FROST.some(x=>x[0]===k))return;
   const n=placeNext(),base=C.S.profileDefault(C.B),v=md?C.S.mdNorm(md):null;
   n.frost=Object.assign({},n.frost||{});
@@ -581,15 +581,15 @@ function gdFrost(k,md){
   if(!Object.keys(n.frost).length)delete n.frost;
   put("garden/place",n);draw();
 }
-function gdFrostSel(k){
-  let m=NaN,d=NaN;try{m=+document.getElementById("gd-fm-"+k).value;d=+document.getElementById("gd-fd-"+k).value;}catch(e){}
+function gdnFrostSel(k){
+  let m=NaN,d=NaN;try{m=+document.getElementById("gdn-fm-"+k).value;d=+document.getElementById("gdn-fd-"+k).value;}catch(e){}
   if(!(m>=1&&m<=12&&d>=1&&d<=31))return;
   const C=core(),md=(m<10?"0":"")+m+"-"+(d<10?"0":"")+d;
   if(C&&!C.S.mdNorm(md)){msg="That isn't a real day — pick another.";draw();return;}
-  gdFrost(k,md);
+  gdnFrost(k,md);
 }
-function gdSafe(){if(!isMom())return;const n=placeNext();if(n.safeMode)delete n.safeMode;else n.safeMode=true;put("garden/place",n);draw();}
-function gdHas(k,v){
+function gdnSafe(){if(!isMom())return;const n=placeNext();if(n.safeMode)delete n.safeMode;else n.safeMode=true;put("garden/place",n);draw();}
+function gdnHas(k,v){
   if(!isMom())return;
   const n=placeNext(),h=Object.assign({},n.has||{});
   if(k==="gh"){if(GH_LV.some(x=>x[0]===v)&&v!=="none")h.gh=v;else{delete h.gh;delete h.glazing;delete h.cover;}}
@@ -599,74 +599,80 @@ function gdHas(k,v){
   else return;
   n.has=h;put("garden/place",n);draw();
 }
-function gdRetry(){Object.keys(fst).forEach(k=>{if(fst[k]==="fail")delete fst[k];});wake();draw();}
+function gdnRetry(){Object.keys(fst).forEach(k=>{if(fst[k]==="fail")delete fst[k];});wake();draw();}
 function remember(){try{if(typeof HA_LS!=="undefined")HA_LS.setItem("ha_gd_sec",sec);}catch(e){}}
 
 const GD_CSS=`
-.gd-wrap{padding:10px 12px 40px;max-width:900px;margin:0 auto;font-family:'DM Sans',sans-serif;color:var(--text,#1f2937)}
-.gd-title{font-family:'Fraunces',serif;font-size:22px;font-weight:700;margin:6px 0 8px}
-.gd-h2{font-family:'Fraunces',serif;font-size:21px;font-weight:700;margin:6px 0 2px}
-.gd-h3{font-size:14px;font-weight:800;margin:14px 0 6px}
-.gd-sub{font-size:12.5px;color:#64748b;line-height:1.45;margin:4px 0 8px}
-.gd-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.gd-tab{flex:1 1 auto;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font:800 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
-.gd-tab.on{background:#2B7A78;color:#fff}
-.gd-legend{font-size:11.5px;color:#475569;background:#f8fafc;border-radius:10px;padding:6px 10px;margin:4px 0 8px;line-height:1.5}
-.gd-b{display:inline-block;font-size:10.5px;font-weight:800;border-radius:20px;padding:1px 7px;margin-left:4px;white-space:nowrap;vertical-align:1px}
-.gd-b.ncs{background:#dcfce7;color:#166534}.gd-b.read{background:#e0f2fe;color:#075985;white-space:normal}.gd-b.calc{background:#f1f5f9;color:#475569}
-.gd-b.guess{background:#fef3c7;color:#92400e}.gd-b.yours{background:#ede9fe;color:#5b21b6}
-.gd-line{background:#fff;border:1.5px solid var(--border,#e5e7eb);border-left:4px solid #15803d;border-radius:12px;padding:9px 11px;margin-bottom:8px}
-.gd-line.missed{border-left-color:#94a3b8;background:#f8fafc}
-.gd-lt{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.gd-cn{border:none;background:none;padding:0;font:800 15px 'DM Sans',sans-serif;color:inherit;cursor:pointer;text-align:left}
-.gd-act{font-size:13.5px;font-weight:700;margin-top:3px}.gd-win{font-weight:600;color:#475569;white-space:nowrap}
-.gd-when{font-size:12.5px;color:#15803d;font-weight:700;margin-top:2px}.gd-line.missed .gd-when{color:#475569}
-.gd-note{font-size:12px;color:#64748b;line-height:1.4;margin-top:3px}
-.gd-btns,.gd-pick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:12.5px}
-.gd-btn{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:20px;padding:7px 13px;font:800 13px 'DM Sans',sans-serif;cursor:pointer}
-.gd-btn.sm{padding:5px 11px;font-size:12px}.gd-btn.main{background:#2B7A78;border-color:#2B7A78;color:#fff}.gd-btn.wide{display:block;width:100%;margin:12px 0 6px;text-align:left}
-.gd-in{border:1.5px solid #cbd5e1;border-radius:9px;padding:6px 8px;font:600 13px 'DM Sans',sans-serif;background:#fff;color:inherit;max-width:100%}.gd-in.wide{width:100%;box-sizing:border-box;margin-bottom:4px}
-.gd-empty{padding:22px 10px;text-align:center;color:#64748b;font-size:13px}
-.gd-start{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.5}.gd-start .gd-btn{margin-top:8px}
-.gd-undo{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.gd-msg{background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:10px;padding:7px 10px;font-size:13px;margin-bottom:8px}
-.gd-late{margin:12px 0;font-size:13px}.gd-late summary{font-weight:800;cursor:pointer;color:#0f766e}.gd-late>div{margin:5px 0;line-height:1.4}
-.gd-miss summary{cursor:pointer;color:#475569}
-.gd-lrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.gd-clist{display:grid;grid-template-columns:1fr;gap:6px}
-.gd-crow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#fff;border:1.5px solid var(--border,#e5e7eb);border-radius:11px;padding:6px 8px}
-.gd-crow.on{border-color:#86efac;background:#f0fdf4}
-.gd-tick{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;font-size:14px;font-weight:700;cursor:pointer;margin:4px 0}.gd-tick input{width:20px;height:20px;flex:0 0 auto;margin:0}
-.gd-tick.every{font-size:13px;font-weight:600;background:#f8fafc;border-radius:10px;padding:8px 10px}
-.gd-seas{display:flex;gap:4px;width:100%}.gd-chip{border:1.5px solid #cbd5e1;background:#fff;border-radius:20px;padding:3px 10px;font:800 11.5px 'DM Sans',sans-serif;color:#475569;cursor:pointer}.gd-chip.on{background:#15803d;border-color:#15803d;color:#fff}
-.gd-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.gd-facts{background:#fff;border:1.5px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 11px;margin:8px 0;font-size:13px;line-height:1.5}.gd-facts>div{margin:3px 0}
-.gd-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;align-items:start}
-.gd-place{background:#fff;border:1.5px solid var(--border,#e5e7eb);border-radius:12px;padding:9px 11px;min-width:0}
-.gd-ph{font-size:14.5px;font-weight:800;margin-bottom:4px}
-.gd-lv{font-size:12px;font-weight:800;color:#0f766e;margin:8px 0 2px;text-transform:none}
-.gd-row{border-top:1px solid #f1f5f9;padding:7px 0}.gd-row:first-of-type{border-top:none}
-.gd-row.yours{background:#faf5ff;border-radius:8px;padding:7px 6px}
-.gd-rw{font-size:13px;line-height:1.45}.gd-ra{font-size:12.5px;font-weight:700;color:#334155;margin:1px 0}
-.gd-orig{font-size:11.5px;color:#64748b;margin:3px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.gd-row .gd-btn{margin-top:5px}
-.gd-edit{background:#f8fafc;border-radius:10px;padding:8px;margin-top:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gd-edit .gd-sub{width:100%;margin:2px 0}
-.gd-ghn{font-size:12px;color:#475569;line-height:1.45;margin-top:6px;border-top:1px dashed #cbd5e1;padding-top:6px}.gd-ghn>div{margin:3px 0}
-.gd-hint{font-size:12.5px;color:#0f766e;background:#f0fdfa;border-radius:10px;padding:7px 10px;margin:8px 0}
-.gd-set{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #f1f5f9;padding:7px 0}.gd-sl{flex:1 1 200px;font-size:13.5px}.gd-sl .gd-sub{margin:1px 0 0}
-@media (min-width:700px){.gd-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.gd-clist{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}}
+.gdn-wrap{padding:10px 12px 40px;max-width:900px;margin:0 auto;font-family:'DM Sans',sans-serif;color:var(--text,#1f2937)}
+.gdn-title{font-family:'Fraunces',serif;font-size:22px;font-weight:700;margin:6px 0 8px}
+.gdn-h2{font-family:'Fraunces',serif;font-size:21px;font-weight:700;margin:6px 0 2px}
+.gdn-h3{font-size:14px;font-weight:800;margin:14px 0 6px}
+.gdn-sub{font-size:12.5px;color:#64748b;line-height:1.45;margin:4px 0 8px}
+.gdn-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.gdn-tab{flex:1 1 auto;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font:800 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.gdn-tab.on{background:#2B7A78;color:#fff}
+.gdn-legend{font-size:11.5px;color:#475569;background:#f8fafc;border-radius:10px;padding:6px 10px;margin:4px 0 8px;line-height:1.5}
+.gdn-b{display:inline-block;font-size:10.5px;font-weight:800;border-radius:20px;padding:1px 7px;margin-left:4px;white-space:nowrap;vertical-align:1px}
+.gdn-b.ncs{background:#dcfce7;color:#166534}.gdn-b.read{background:#e0f2fe;color:#075985;white-space:normal}.gdn-b.calc{background:#f1f5f9;color:#475569}
+.gdn-b.guess{background:#fef3c7;color:#92400e}.gdn-b.yours{background:#ede9fe;color:#5b21b6}
+.gdn-line{background:#fff;border:1.5px solid var(--border,#e5e7eb);border-left:4px solid #15803d;border-radius:12px;padding:9px 11px;margin-bottom:8px}
+.gdn-line.missed{border-left-color:#94a3b8;background:#f8fafc}
+.gdn-lt{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.gdn-cn{border:none;background:none;padding:0;font:800 15px 'DM Sans',sans-serif;color:inherit;cursor:pointer;text-align:left}
+.gdn-act{font-size:13.5px;font-weight:700;margin-top:3px}.gdn-win{font-weight:600;color:#475569;white-space:nowrap}
+.gdn-when{font-size:12.5px;color:#15803d;font-weight:700;margin-top:2px}.gdn-line.missed .gdn-when{color:#475569}
+.gdn-note{font-size:12px;color:#64748b;line-height:1.4;margin-top:3px}
+.gdn-btns,.gdn-pick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:12.5px}
+.gdn-btn{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:20px;padding:7px 13px;font:800 13px 'DM Sans',sans-serif;cursor:pointer}
+.gdn-btn.sm{padding:5px 11px;font-size:12px}.gdn-btn.main{background:#2B7A78;border-color:#2B7A78;color:#fff}.gdn-btn.wide{display:block;width:100%;margin:12px 0 6px;text-align:left}
+.gdn-in{border:1.5px solid #cbd5e1;border-radius:9px;padding:6px 8px;font:600 13px 'DM Sans',sans-serif;background:#fff;color:inherit;max-width:100%}.gdn-in.wide{width:100%;box-sizing:border-box;margin-bottom:4px}
+.gdn-empty{padding:22px 10px;text-align:center;color:#64748b;font-size:13px}
+.gdn-start{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.5}.gdn-start .gdn-btn{margin-top:8px}
+.gdn-undo{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gdn-msg{background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:10px;padding:7px 10px;font-size:13px;margin-bottom:8px}
+.gdn-late{margin:12px 0;font-size:13px}.gdn-late summary{font-weight:800;cursor:pointer;color:#0f766e}.gdn-late>div{margin:5px 0;line-height:1.4}
+.gdn-miss summary{cursor:pointer;color:#475569}
+.gdn-lrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gdn-clist{display:grid;grid-template-columns:1fr;gap:6px}
+.gdn-crow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#fff;border:1.5px solid var(--border,#e5e7eb);border-radius:11px;padding:6px 8px}
+.gdn-crow.on{border-color:#86efac;background:#f0fdf4}
+.gdn-tick{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;font-size:14px;font-weight:700;cursor:pointer;margin:4px 0}.gdn-tick input{width:20px;height:20px;flex:0 0 auto;margin:0}
+.gdn-tick.every{font-size:13px;font-weight:600;background:#f8fafc;border-radius:10px;padding:8px 10px}
+.gdn-seas{display:flex;gap:4px;width:100%}.gdn-chip{border:1.5px solid #cbd5e1;background:#fff;border-radius:20px;padding:3px 10px;font:800 11.5px 'DM Sans',sans-serif;color:#475569;cursor:pointer}.gdn-chip.on{background:#15803d;border-color:#15803d;color:#fff}
+.gdn-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gdn-facts{background:#fff;border:1.5px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 11px;margin:8px 0;font-size:13px;line-height:1.5}.gdn-facts>div{margin:3px 0}
+.gdn-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;align-items:start}
+.gdn-place{background:#fff;border:1.5px solid var(--border,#e5e7eb);border-radius:12px;padding:9px 11px;min-width:0}
+.gdn-ph{font-size:14.5px;font-weight:800;margin-bottom:4px}
+.gdn-lv{font-size:12px;font-weight:800;color:#0f766e;margin:8px 0 2px;text-transform:none}
+.gdn-row{border-top:1px solid #f1f5f9;padding:7px 0}.gdn-row:first-of-type{border-top:none}
+.gdn-row.yours{background:#faf5ff;border-radius:8px;padding:7px 6px}
+.gdn-rw{font-size:13px;line-height:1.45}.gdn-ra{font-size:12.5px;font-weight:700;color:#334155;margin:1px 0}
+.gdn-orig{font-size:11.5px;color:#64748b;margin:3px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gdn-row .gdn-btn{margin-top:5px}
+.gdn-edit{background:#f8fafc;border-radius:10px;padding:8px;margin-top:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.gdn-edit .gdn-sub{width:100%;margin:2px 0}
+.gdn-ghn{font-size:12px;color:#475569;line-height:1.45;margin-top:6px;border-top:1px dashed #cbd5e1;padding-top:6px}.gdn-ghn>div{margin:3px 0}
+.gdn-hint{font-size:12.5px;color:#0f766e;background:#f0fdfa;border-radius:10px;padding:7px 10px;margin:8px 0}
+.gdn-set{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #f1f5f9;padding:7px 0}.gdn-sl{flex:1 1 200px;font-size:13.5px}.gdn-sl .gdn-sub{margin:1px 0 0}
+@media (min-width:700px){.gdn-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.gdn-clist{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}}
 `;
 window.renderGarden=function(el,ahtml,r){
-  if(!(momOk()||dadOk())){el.innerHTML=(ahtml||"")+'<div class="gd-empty" style="padding:40px">🔒 Mom and Dad only.</div>';return;}   // nothing is read for anyone else
+  if(!(momOk()||dadOk())){el.innerHTML=(ahtml||"")+'<div class="gdn-empty" style="padding:40px">🔒 Mom and Dad only.</div>';return;}   // nothing is read for anyone else
   role=(r==="dad"||!momOk())?"dad":"mom";
-  try{if(!document.getElementById("gd-style")){const s=document.createElement("style");s.id="gd-style";s.textContent=GD_CSS;document.head.appendChild(s);}}catch(e){}
+  try{if(!document.getElementById("gdn-style")){const s=document.createElement("style");s.id="gdn-style";s.textContent=GD_CSS;document.head.appendChild(s);}}catch(e){}
   if(root===null){try{const k=typeof HA_LS!=="undefined"?HA_LS.getItem("ha_gd_sec"):null;if(["week","crops","mine"].indexOf(k)>=0)sec=k;}catch(e){}}
   if(root!==el){edit=null;startAt=null;}
   root=el;ah=ahtml||"";
   wake();draw();
 };
-Object.assign(window,{gdSec,gdOpen,gdBack,gdEvery,gdPick,gdSeason,gdFind,gdMoreToggle,gdStartAsk,gdStartNo,gdStartSave,gdSnooze,gdUndoIt,gdUnplant,
-  gdEditAsk,gdEditNo,gdEditSave,gdPutBack,gdZip,gdFrost,gdFrostSel,gdSafe,gdHas,gdRetry});
+// GDNNAMES (2026-12-01, the night this page went live; her report: "nothing happens when i click card on the crops"): every name this
+// file puts on window starts with gdn, and every css class with gdn-. They used the shorter two-letter prefix, and gifts.js (the
+// Dad-shared gifts page) already owned the open and back names under it: whichever file loaded last took both, so "Card ›" and
+// "← Crops" called the gift tracker (and the other load order would have broken Dad's gifts page); the grid class was also the
+// game-decks grid's in index.html. test_window_names.js now fails if any two files claim one name. A NEW handler here: gdn…,
+// and grep the repo first.
+Object.assign(window,{gdnSec,gdnOpen,gdnBack,gdnEvery,gdnPick,gdnSeason,gdnFind,gdnMoreToggle,gdnStartAsk,gdnStartNo,gdnStartSave,gdnSnooze,gdnUndoIt,gdnUnplant,
+  gdnEditAsk,gdnEditNo,gdnEditSave,gdnPutBack,gdnZip,gdnFrost,gdnFrostSel,gdnSafe,gdnHas,gdnRetry});
 window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{}},clone(d||{}));NODES.forEach(k=>{seen[k]=true;});},
   reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";for(const k in lineMap)delete lineMap[k];},
   setRoot:(el,a,r)=>{root=el;ah=a||"";if(r)role=r;},draw,put,OK:GD_OK,MOM:GD_MOM,weekNow,nowList,nowText,xWins,xv:()=>xv(core()),core,plain,actWords,badge,
