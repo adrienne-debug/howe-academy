@@ -51724,6 +51724,7 @@ function nbLadderWhereText(kid,kind,t,st){
   const L=nbLadderLib(), u=NBLADDER_UNIT[kind];
   if(!st.lv) return "Pick a level to start.";
   const w=(L&&t)?L.where(t,st):null; if(!w) return "Pick a level to start.";
+  if(w.stop&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) { const t=nbLadStarterStop(w.stop.lv); return t.charAt(0).toUpperCase()+t.slice(1)+" Pick another level here to print one."; }   // 📓 STARTER_LADDERS: no bank card in a starter kid's family
   if(w.stop) return "Next is the "+L.word(w.stop.lv).replace(" grade","-grade")+" question bank (its card is on this tab). When "+cap(kid)+" is done with it, pick the next level here.";
   if(w.end) return "Finished the last level ("+w.label+").";
   return (w.started?"Up next: ":"Starts at ")+u+" "+w.num+" of "+w.of+" in "+w.label+".";
@@ -51933,6 +51934,7 @@ function nbLadNumNote(kid){
   if(!nbLadNumPrints(kid)) return NBLADREAD_NUM_NOTE;
   const st=nbLadderState(kid,"number"), t=nbLadderTrack("number"), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
   if(w&&w.end) return "Number thinking: the last level is finished, so no number page prints.";
+  if(w&&w.stop&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return "Number thinking: "+nbLadStarterStop(w.stop.lv)+" Pick another level above to print one.";   // 📓 STARTER_LADDERS
   if(w&&w.stop) return "Number thinking: the ladder is at the question bank, so no number page prints until you pick the next level.";
   const grown=/^(prek|k)$/.test(String((w&&w.lv)||st.lv||""));
   return (st.on?"Number thinking: prints in the notebook":"Number thinking: when it’s on, it prints in the notebook")+" as a page of its own — one question for each school day"+   // NBLADNUM_DAYS: one per school day (her pick 2026-11-24), not 5 a week
@@ -51993,6 +51995,17 @@ function nsLadLineHtml(kid){
     '<button onclick="showTab(\'units\');openUnit(\''+id+'\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change the stage on the unit</button></div>';
 }
 // NSLADLVL_END
+// STARTER_LADDERS_START — 📚 the starter notebook prints the two ladders (her "Yes, start it" 2026-12-02, route step 1 of the
+// "another family" check). notebooks.js STARTER_LADDERS prints the pages; ladderPages answers {reading, number, starter:true} for
+// a kid on the starter notebook, so the card's note, day ticks, write-first and the file waits follow on their own, and the places
+// save through nbLadReadPersist / nbLadNumPersist as for every kid. This block only words the one dead end: a starter kid's number
+// ladder at a 4th- or 6th-grade rung, which is a question bank only the grade notebooks have. More: NOTES_notebook_hub_blocks.md.
+function nbLadStarter(kid){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.ladderPages!=="function") return false;
+    const r=N.ladderPages(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}); return !!(r&&r.starter); }catch(e){ return false; }
+}
+function nbLadStarterStop(lv){ const L=nbLadderLib(), g=((L&&L.word)?L.word(lv):String(lv||"")).replace(" grade","-grade"); return "there are no shared "+g+" number questions yet, so no Number thinking page prints at this level."; }
+// STARTER_LADDERS_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule. The answer
 // lives in notebooks.js (pkCountPic). The counting picture is NOT chosen here — its one home is the kid's row in the unit with a

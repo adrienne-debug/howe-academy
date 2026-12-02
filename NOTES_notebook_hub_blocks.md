@@ -976,3 +976,41 @@ MFP_QUICKLOOK, NSROUTE and ROUTESEE. What the hub changed by hand while joining:
   look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page. With NSROUTE they carry `when`.
 - Each kind test loads the engine + its OWN block (siblings stripped); `test_nb_mp_joined.js` checks the shared page:
   one ask a day, none twice, every kind reachable, bonds still lead at stage 5 with the pack, every page fits (Chrome).
+
+## STARTER_LADDERS
+
+(New block, 2026-12-02 — not a trimmed header.) Route step 1 of the "another family" check (`nb-family-ready.md` in the hub
+notes; her "Yes, start it" 2026-12-02 to step 1 ONLY). Test `test_starter_ladders.js`.
+
+- **notebooks.js** (`// STARTER_LADDERS_START`, right after `GENERICNB_END`) + 4 marked lines: one in `nbLadReadPages`
+  (a kid with no `GENERATORS` entry and no Pre-K look → `{ reading:true, number:true, starter:true }`), three in
+  `generateGeneric` (`slWeek` → `slPush` after the unit and Spelling pages → `slFinish` before the old `return`).
+- **What prints:** the grade notebooks' own pages, no second renderer. Reading = `lr3Week` (slice 2's `lrWeek`: the day ticks,
+  default the 2nd and 4th school day; write-first from g3 up) + `lr3Push` (a Notes pad before a write-first front that would
+  land on a sheet back) + `lr3Parent`. Number = `lntWeek` (one question per school day, `lntDays`) + `lntQs` + `lntKeyRows`,
+  🔊 words on the tablet copy (`nbSayTag`). The week's school days = Mon–Fri keys of `weekData.dates` in calendar order (the
+  1st-grade builder's rule), so the days, passages, questions and saved places equal what `generateLucy` gives on the same ctx.
+- **Look:** a new `LR3_LOOKS.gn` / `LR3_SETS.gn` entry (slate/teal from `UNIT_INSERT_THEMES.generic`, Fraunces titles), a
+  starter header/footer (`slHead` / `slFoot`), `--ink` / `--muted` set on the body box (`.sl-b`) so the 6th-grade shell's
+  palette never colours these pages. No kid name on the ladder pages (the existing ladder pages print none either).
+- **Parent guide:** its line names the ladder pages (in place of "No add-on pages this week.", or after the Spelling line);
+  then "Teaching Companion — Read and Answer · answers" and "Teaching Companion — Number Thinking · answers" (named so the
+  card's existing line "answers on a Teaching Companion page" is true for the starter too).
+- **Places:** `out.readingCursor` / `out.numberLadderCursor`, saved by the app's existing `nbLadReadPersist` /
+  `nbLadNumPersist` (Mom only, one targeted field each, never under `?dryrun=1`) after Print / PDF / tablet send — no new
+  write path; nothing in those functions was tied to a kid id.
+- **No shared questions** (number at g4 / g6 — the rungs are the grade notebooks' private banks): `lntWeek` gets no items →
+  no number page, no number place. A 3rd grader's ladder that climbs into g4 stops there; the starter's own answer page says
+  "reaches 4th grade, which has no shared questions yet, so it stops there: pick another level on the Ladders card."
+- Each top-level line is `typeof`-guarded so tests that cut NBLADREAD3 / NBLADNUM / LR3_LOOKSETS out of the file still load.
+  Those tests (`test_nb_ladnum`, `test_nb_ladread3`, `test_lr3_looksets`, `test_lr3_tokens`) cut this block too
+  (`cutSL`), so their slice is tested alone; `test_nb_ladread` builds the whole file and its starter checks now say the
+  starter prints reading.
+- **index.html** (`// STARTER_LADDERS_START`, right after `NSLADLVL_END`): `nbLadStarter(kid)` (asks `ladderPages`) and
+  `nbLadStarterStop(lv)`, used by two marked lines — `nbLadderWhereText` and `nbLadNumNote` — so a starter kid at a g4 / g6
+  number rung reads "There are no shared 4th-grade number questions yet, so no Number thinking page prints at this level.
+  Pick another level here to print one." instead of the dead-end "its card is on this tab". The note, the day ticks, the
+  write-first buttons and the file waits all follow `ladderPages` on their own, so they needed no change.
+- Byte for byte (proved in the test): the five built-in notebooks and every Pre-K look (8 ladder states, paper and tablet),
+  the combined parent packet, the Ladders card for the five built-in kids and a Pre-K-look kid, and a starter kid with the
+  ladders off / not loaded / no level / a g4-or-g6-only number ladder / past the last passage / no dated days.

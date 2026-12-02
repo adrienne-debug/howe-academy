@@ -9876,6 +9876,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // opt = the app's view of the kid: { notebookTheme, nbLevel } (a Pre-K look builds a Pre-K notebook — not this one).
   function nbLadReadPages(kid, opt) {
     opt = opt || {};
+    if (!pkSpec(kid, opt) && !GENERATORS[kid]) return { reading: true, number: true, starter: true };   // STARTER_LADDERS: the starter notebook (generateGeneric) prints both
     var g = pkSpec(kid, opt) ? null : GENERATORS[kid];
     if (lr3Prints(g)) return { reading: true, number: false };   // NBLADREAD3: the 4th- and 6th-grade notebooks print it too
     return { reading: !!(g && g.build === generateLucy), number: lntPrints(kid, opt) };   // NBLADNUM: number questions print in the Pre-K / K and 1st-grade notebooks
@@ -10173,15 +10174,113 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var name = ctx.nbKidName || "Student", wn = ctx.weekNum || "", T = UNIT_INSERT_THEMES.generic, parts = [];
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, T)).forEach(function (p) { parts.push(p); }); });   // NBT_TODAY: each page's day + name (tablet only)
     spellNbPages(ctx, T).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
+    var sl = slWeek(ctx);   // STARTER_LADDERS: this week's ladder pages (Read and answer, Number thinking), or null → nothing new prints
+    if (sl) slPush(ctx, parts, sl);   // STARTER_LADDERS: after the unit and Spelling pages
     var hdr = function (t) { return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end">' +
       '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff">' + esc(t) + '</div><div style="font-family:\'Fraunces\',serif;font-size:14px;color:' + T.GOLD + '">Week ' + esc(wn) + '</div></div><div style="height:5px;background:' + T.GM + '"></div>'; };
     if (!parts.length) parts.push(nbTag(ctx, '<div class="page-label">' + esc(name) + ' — Week ' + esc(wn) + '</div>\n<div class="page">\n' + hdr("📓 " + name + "’s Notebook") +
       '<div style="padding:30px 40px;font-size:14px;line-height:1.6;color:#334155">Nothing to print yet this week.<br><br>Pages land here as they’re turned on — for example <b>📝 Spelling</b> (Units ▸ All About Spelling ▸ ' + esc(name) + ' ▸ 📓 Notebook). When ' + esc(name) + '’s own notebook is built, these pages move into it.</div>\n</div>', "week", "My notebook"));
     var guide = '<div class="page-label">Parent guide — Week ' + esc(wn) + '</div>\n<div class="page">\n' + hdr("📓 " + name + " — this week’s pages") +
       '<div style="padding:24px 40px;font-size:13px;line-height:1.6;color:#334155">' + (ctx.spelling ? 'Spelling: ' + (ctx.spelling.sections || []).map(function (s) { return esc(s.label) + (s.lesson != null ? " (Lesson " + esc(s.lesson) + ")" : ""); }).join(" · ") + ((ctx.spelling.practice || []).length ? " · " + ctx.spelling.practice.length + " practice words" : "") : "No add-on pages this week.") + '</div>\n</div>';
+    if (sl) return slFinish(ctx, sl, name, wn, parts, guide);   // STARTER_LADDERS: the pages' CSS, the answer pages in the parent guide, the places to save
     return { student: lnFullHtml(name + "'s Notebook — Week " + wn, parts.join("\n\n\n")), parent: lnFullHtml(name + "'s Parent Guide — Week " + wn, guide) };
   }
   // GENERICNB_END
+  // STARTER_LADDERS_START — 📚 the starter notebook prints the two ladders (route step 1 of the "another family" check; her "Yes,
+  // start it" 2026-12-02). 📖 Read and answer / 🔢 Number thinking On for a kid with no notebook of their own → the grade notebooks'
+  // own pages (lrWeek + lr3Push + lr3Parent; lntWeek + lntQs) after the unit and Spelling pages: the kid's level, the same days,
+  // answers only in the parent guide, the starter's slate/teal look. Off, no level, or no shared questions at the level (number at
+  // 4th / 6th) → nothing here runs and the starter is byte for byte what it was. More: NOTES_notebook_hub_blocks.md § STARTER_LADDERS.
+  var SL_T = UNIT_INSERT_THEMES.generic, SL_INK = "#1e293b", SL_MUTED = "#475569";
+  function slHead(eyebrow, title, right, sub) {
+    return '<div style="background:' + SL_T.GD + ';padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + SL_T.GL + ';margin-bottom:3px">' + eyebrow + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + SL_T.GOLD + ';line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:' + SL_T.GL + '">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:' + SL_T.GM + ';flex-shrink:0"></div>';
+  }
+  function slFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid ' + SL_T.GL + ';padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:' + SL_T.EXTRA + '">' +
+      '<span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  // The Read and answer look: slice 2's colours mapped onto the starter's, its pages, its parent page, its Notes pad.
+  // Each piece below is typeof-guarded, so a test can cut out NBLADREAD3 / NBLADNUM / LR3_LOOKSETS on its own (their baselines).
+  if (typeof LR3_LOOKS === "object") LR3_LOOKS.gn = { map: { "--lu-dark": SL_T.GD, "--lu-gpale": SL_T.GP, "--lu-pale": SL_T.GP, "--lu-light": SL_T.GL, "--lu-mid": SL_T.GM, "--lu-pink": SL_T.GD, "--ink": SL_INK, "--muted": SL_MUTED },
+    font: "'Fraunces',serif", line: SL_T.GL,
+    page: function (o) {
+      return '<div class="page-label">Read and Answer — ' + cap(o.day) + (o.mode === "back" ? " (back)" : "") + '</div>\n<div class="page">\n' +
+        slHead("Read and Answer · " + o.lab + " reading", o.title, cap(o.day), lrEsc(o.date)) +
+        '\n<div class="body sl-b ' + o.cls + '">\n' + o.body + '</div>\n' + slFoot("Read and Answer · " + cap(o.day), o.foot) + '\n</div>';
+    },
+    parent: function (o) {
+      return '<div class="page-label">Teaching Companion — Read and Answer · answers</div>\n<div class="page">\n' +
+        slHead("Teaching Companion · for the grown-up", "Read and Answer — answers", "Week " + o.wn, o.dates) +
+        '\n<div class="body sl-b lr-kbody">\n' + o.body + '</div>\n' + slFoot("Teaching Companion · Not for the child", "Week " + o.wn + " · " + o.dates) + '\n</div>';
+    },
+    pad: function () {
+      return '<div class="page-label">Notes</div>\n<div class="page">\n' + slHead("Notes", "My notes", "", "") +
+        '\n<div class="body sl-b"><div class="lr-pad"></div></div>\n' + slFoot("Notes", "") + '\n</div>';
+    } };
+  if (typeof LR3_SETS === "object") LR3_SETS.gn = { goldLine: SL_T.GM, whiteName: "#fff" };   // the instructions box's border, the question numbers' white
+  var SL_LNT_CSS = typeof lntCss !== "function" ? "" : lntCss({ dark: SL_T.GD, mid: SL_T.GM, pale: SL_T.GP, light: SL_T.GL, num: SL_T.GD });
+  // This week: { read (lr3Week), num (lntWeek), days, wn } from the week's own school days (Mon–Fri, calendar order), or null.
+  var SL_WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+  function slWeek(ctx) {
+    if (typeof lr3Week !== "function" || typeof lntWeek !== "function") return null;
+    var G = ctx.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+    var dates = G.dates || {}, days = nbCalendarDays(dates, SL_WEEK.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
+    var read = lr3Week(ctx, days, { k: "gn", wn: wn, dates: dates }), num = lntWeek(ctx, days);
+    return (read || num) ? { read: read, num: num, days: days, wn: wn } : null;
+  }
+  function slNumPage(wn, weekDates, w) {
+    return '<div class="page-label">Number Thinking — Week ' + wn + '</div>\n<div class="page">\n' +
+      slHead("Number Thinking · " + ladEsc(w.items[0].label) + (lntAnyGrown(w) ? " · with a grown-up" : ""), "Number thinking", "Week " + wn, ladEsc(weekDates)) +
+      '\n<div class="body sl-b lnt-body">\n' + lntQs(w) + '</div>\n' + slFoot("Number Thinking", "Week " + wn + " · " + lntSpan(w)) + '\n</div>';
+  }
+  function slNumKey(wn, weekDates, w) {
+    var tail = w.stop ? "After these, the ladder reaches " + ladEsc(ladWord(w.stop.lv)) + ", which has no shared questions yet, so it stops there: pick another level on the Ladders card."
+      : w.end ? "These are the last questions on the ladder." : "Next week picks up right after these questions.";
+    return '<div class="page-label">Teaching Companion — Number Thinking · answers</div>\n<div class="page">\n' +
+      slHead("Teaching Companion · for the grown-up", "Number Thinking — answers", "Week " + wn, ladEsc(weekDates)) +
+      '\n<div class="body sl-b lnt-body">\n' +
+      '  <div class="lnt-how" style="font-size:11px;font-weight:600;line-height:1.45;"><b>How to use this page —</b> ' +
+      (lntAnyGrown(w) ? 'Read each question aloud (its “Read aloud” line is on the page) and let your child circle an answer — the picture or its letter. '
+        : 'Your child reads each question alone and circles one letter — help with a word only if asked. ') +
+      'Check it together afterward. If an answer is off, say the rule out loud together and let your child find the answer again, rather than giving it.</div>\n' +
+      '  <div style="flex-shrink:0;"><div style="font-weight:800;font-size:11px;color:' + SL_T.GD + ';margin:2px 0 3px;">Number thinking · ' + lntSpan(w) + '</div>' + lntKeyRows(w, lntKeyRow) + '</div>\n' +
+      '  <div style="flex-shrink:0;font-size:10px;color:' + SL_MUTED + ';line-height:1.45;">From the number ladder on the Notebook tab (the Ladders card): the level is set there. ' + tail + '</div>\n' +
+      '</div>\n' + slFoot("Teaching Companion · Not for the child", "Week " + wn + " · " + ladEsc(weekDates)) + '\n</div>';
+  }
+  // The pages, after the unit and Spelling pages: each reading day in week order (a write-first front + back, a Notes pad first
+  // when the front would land on a sheet back), then the one Number thinking page (🔊 words on the tablet copy, as the 1st grade's).
+  function slPush(ctx, parts, sl) {
+    if (sl.read) sl.days.forEach(function (day) { lr3Push(ctx, parts, sl.read, day); });
+    if (sl.num) parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(sl.wn, ctx.weekDates || "", sl.num), sl.num), "week", "Number thinking"));
+  }
+  // The parent guide's line for this week's ladder pages: in place of "No add-on pages this week.", or after the Spelling line.
+  function slGuideLine(guide, sl) {
+    var bits = [];
+    if (sl.read) bits.push("📖 Read and answer — " + sl.read.pages.map(function (pg) { return cap(pg.day); }).join(", ") + " (" + lrEsc(sl.read.pages[0].x.label) + ")");
+    if (sl.num) bits.push("🔢 Number thinking — one page, " + sl.num.items.length + " question" + (sl.num.items.length === 1 ? "" : "s") + " (" + ladEsc(sl.num.items[0].label) + ")");
+    var line = "Ladder pages: " + bits.join(" · ") + ". Their answers are on the pages after this one.";
+    if (guide.indexOf("No add-on pages this week.") >= 0) return guide.replace("No add-on pages this week.", line);
+    var k = guide.lastIndexOf("</div>\n</div>");
+    return guide.slice(0, k) + "<br>" + line + guide.slice(k);
+  }
+  function slFinish(ctx, sl, name, wn, parts, guide) {
+    var css = "  /* STARTER_LADDERS */\n  .sl-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (sl.read ? lr3Css("gn") : "") + (sl.num ? SL_LNT_CSS : "");
+    var keys = [];
+    if (sl.read) keys.push(lr3Parent(sl.read.look, ctx.weekDates || "", sl.read));
+    if (sl.num) keys.push(slNumKey(sl.wn, ctx.weekDates || "", sl.num));
+    var out = { student: lr3AddCss(lnFullHtml(name + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
+      parent: lr3AddCss(lnFullHtml(name + "'s Parent Guide — Week " + wn, slGuideLine(guide, sl) + "\n\n\n" + keys.join("\n\n\n")), css) };
+    if (sl.read && sl.read.cursor) out.readingCursor = sl.read.cursor;   // the app saves it (…/ladders/reading/cur) after a Mom print, PDF or tablet send
+    if (sl.num && sl.num.cursor) out.numberLadderCursor = sl.num.cursor;   // the same, the number ladder's cur
+    return out;
+  }
+  // STARTER_LADDERS_END
   // looks (PREKLEVEL, her ask 2026-11-08 "for every kid, there will be a quick theme changer"): the looks each notebook can
   // wear, for the Notebook tab's picker — an older kid's notebook has its own one look today; a second is one more entry here
   // plus the theme object its generator reads. prek: a Pre-K notebook (generatePreK) — its own look, its levels, and any
