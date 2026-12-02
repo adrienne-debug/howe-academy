@@ -339,6 +339,19 @@ The original header of `// NSROW_START` (11 lines, verbatim):
 //   · Nothing else calls NSSOURCE in this change.
 ```
 
+### 🔷 Shape skills (2026-12-01, her "Yes, start them" to "Shapes line on the kid's row: next to Number skills, showing which
+shape skills the kid is learning, practising or has passed off")
+
+- The same function serves both areas: `NS_ROW_LABEL` maps an NSSOURCE area to its line's label (`number` → "🧮 Number
+  skills", `shapes` → "🔷 Shape skills"). The row's unit picks the area (its id or its starter is that area's unit). An area
+  with no label here gets no line, so a new NSSOURCE area shows nothing until it is given one.
+- Shapes chips, in NS_STRANDS order: Flat shapes · Count the sides · Solid shapes (NSSHAPES's tags). Stage 1 can show only
+  Flat shapes; stage 2 adds Count the sides (Heptagon, Nonagon, Decagon); stage 3 adds Solid shapes.
+- Cards are matched as the number line matches them: Mastery item subject "Shapes" + prompt = the unit's card name. Every
+  path name has its drill drawing (mastShapeVis) and every MAST_SHAPE_SIDES shape is a path card, same spelling. A family's
+  own Shapes card that isn't on the path (or is spelled another way, e.g. lowercase) is not counted.
+- Test: test_shapes_kid_row.js. test_ns_kid_row.js's sandbox now loads SP_STAGES (the Shapes row asks NSSHAPES).
+
 ## MFP_NUM100
 
 The original header of `// MFP_NUM100_START` (18 lines, verbatim):
@@ -435,6 +448,25 @@ The original header of `// NSGAMES_START` (18 lines, verbatim):
 //     deck's cards shows "–", as for any other card it can't play). Writes nothing.
 ```
 
+### 🔷 Shapes too (2026-12-01)
+
+Her "Yes, start them" (2026-12-01) to: "Games and sprints by shape skill: they take shape cards from the one source, as they now do
+for numbers." The same rule, widened from one path to every path the kid is ON — not a copy:
+
+- `_nsgForms(u, area)` builds one map per path (deck + card name → the skill's forms); the Numbers 21–100 pack is added to the
+  number map only. `_nsgKidForms(kid)` joins the maps of the paths this kid is on (🧮 numbers and/or 🔷 shapes), or gives null when
+  the kid is on none. `nsGameItems` and the sprints' `_nsSprintKeep` both read it. A card follows ITS OWN path: a Shapes card is
+  checked only when the kid is on the 🔷 Shapes Path, a number card only when the kid is on the 🧮 Math Fluency Path.
+- What changes today (NSSHAPES' forms: flat · sides · solid all have choose, match, sort and speed; none is a say-it game's form):
+  - Match, Memory flip, Beat my time, Which one?, Whack-a-mole, Bingo, True / Not true: every shape stays (as before).
+  - Sort it: every shape stays — it can't play the Shapes deck today anyway (grid "–" before and after).
+  - Go Fish, Jeopardy, Teach it, Connect Four, Kaboom, Sure? then flip: they played the Shapes deck before; for a kid on the Shapes
+    Path the shapes leave, and the 🎮 grid cell reads "–". When Shapes is the kid's only deck those games can play, the
+    never-empty rule keeps today's list (a Pre-K kid with only Shapes sees no change at all).
+  - Categories, Name all: never could play Shapes; nothing on screen changes.
+  - Card sprints (drill pool, 🗣 Mom says, unit speed rounds, 🔮 estimates): no change — every shape skill has the speed form.
+- A kid on the number path only, a kid on neither, a family without a path: byte for byte as before (test_shapes_games_sprints.js).
+
 ## NSSPRINT
 
 The original header of `// NSSPRINT_START` (19 lines, verbatim):
@@ -460,3 +492,92 @@ The original header of `// NSSPRINT_START` (19 lines, verbatim):
 //   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
 //     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
 ```
+
+## NB_SHAPESTAGE
+
+`notebooks.js` — the Pre-K notebook's ⭐ Shapes Path switch follows the kid's REAL stage on the 🔷 Shapes Path. Her "Yes, start
+them", 2026-12-01, to two of the four Shapes follow-ups: "Notebook follows the real stage: the Pre-K notebook's ⭐ Shapes Path
+switch reads the kid's stage from the unit. Today it guesses from the hardest shape in the kid's deck." and "Shape of the Day
+from the one source: the notebook picks its shape from the kid's stage."
+
+- Before: `pkCurriculum` (PREKLEVEL) took the kid's Shapes drill deck, found the HARDEST stage any of its shapes sits in, using
+  `CB_SHAPE_STAGES` (a hand copy of `SP_STAGES` — the same 26 names, stage by stage, checked 2026-12-01 by the test), and added
+  every shape of that stage and the ones before. Wrong in two ways: a kid moved up a stage whose deck doesn't yet hold a harder
+  shape stayed on the old stage (stage 2 kid → only the basic 4); one hard shape added by hand jumped the list to that stage
+  (stage 1 kid + a cube → all 26).
+- Now, for a kid with `ctx.shapeStage` AND ⭐ Shapes Path on, `shapeStageCur` (called once in `generatePreK`, right after the
+  curriculum is built) replaces the list with the unit's own cards for stages 1..N, in the unit's order, then the kid's own
+  Shapes drill cards that aren't on it (not parked: a shape Mom added by hand still counts, as a hand-added number does in
+  NB_NUMSTAGE). `shapesLearning` (drill cards with status "introduction") is rebuilt from the same deck, so the rotation in
+  `generatePreK` still opens the week on them.
+- A unit card `juSvgShape` can't draw is left out (asked without leaving a "no drawing" warning behind). Every SP_STAGES name has a
+  drawing today, so nothing is left out. A shape Mom put in the DRILL herself with no drawing still prints its placeholder and
+  warning, as before.
+- Unchanged on top: 🔗 Follow the drills (fdPlanShapes) leaves out passed-off shapes; 🔁 missed shapes come back; Mom's picks win
+  (the planner offers the list); the cover shows this week's picks (CB_COVER_WEEK); colours untouched.
+- No `ctx.shapeStage` (a kid not on the path, a family without the unit, every school-age notebook) or the switch off = nothing
+  runs, byte for byte. `CB_SHAPE_STAGES` stays (the switch still uses its guess for a kid not on the path).
+
+## NB_SHAPESTAGE_WIRE
+
+`index.html` — hands NB_SHAPESTAGE its input and shows the stage. Same yes as NB_SHAPESTAGE.
+
+- `nbShapeStageCtx(kid)` → `{stage, label, unitId, title, names}` read only through NSSOURCE: `nsKidArea(kid,"shapes")` (the
+  unit's kid row — enrolled + stage, the level's one home) and `nsCardsFor(kid,"shapes","notebook")` (the cards up to the stage,
+  in the notebook's forms; every Shapes Path card has "make"). Into `haNbContext` as `shapeStage`, just before `numStage` (the
+  line's end, `followDrills … ladders`, is pinned by other tests). Not on the path / no unit → null.
+- `nbShapeStageRowHtml(kid, lookOpts, on)` → one READ-ONLY line right under the ⭐ Shapes Path switch row on a Pre-K notebook's
+  level card, only while that switch is on: "🔷 Shapes follow Shapes Path · stage 2 (More flat shapes)" + "Units ▸", which is
+  NB_NUMSTAGE_WIRE's `nbNumStageGo(kid, uid)` (already general: it opens any unit and scrolls to the kid's row). No new switch.
+  Off the path or switch off → "" and the card is byte for byte as before. Whoever sees the switches (Mom; Dad with the PIN) sees it.
+- Writes nothing, ever; nothing runs on load.
+## NB_MATHPLAY
+
+`notebooks.js`, right after `NBLADTAB_SAY_END`. Number sense slice 6 (PLAN_number_sense_2026-11-25.md
+§6a, §6b row 6). Her words, 2026-12-01: "build the number train , start these New Pre-K pages and decks: Quick Look (seeing small
+amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, number lines and the race board."
+
+- **What prints.** For a Pre-K / K kid (generatePreK — every Pre-K look and the K level) ON the 🧮 Math Fluency Path with the
+  "🎲 Math play page" switch on: one "Math Play" page a week, LAST in the book (after Number thinking, so no page moves), and one
+  "Math Play — what a right one looks like" page LAST in the Grown-Up Guide. Anyone else (no ctx.mathPlay, the switch off, no
+  cards, a school-age notebook) → mpWeek returns null and nothing here runs: byte for byte.
+- **One ask per school day** of the built week: the same `days` list the daily pages print from (after "Skip no-school days"),
+  at most five. A 3-day week prints 3. Each ask has its own box: the day's name, the words, the child's area.
+- **Three and two.** k asks → round(k × 2 / 5) look-backs (5 → 3 + 2, 4 → 2 + 2, 3 → 2 + 1, 2 → 1 + 1, 1 → 1 + 0). "This
+  stage" = a card whose stage IS the kid's stage; "look back" = a card from an earlier stage. Stage 1 has nothing earlier, so all
+  are this-stage. A side that comes up short is filled from the other (stage 5 today: no Make it kind fits number partners, so all
+  five look back until a bonds kind registers for `partwhole`). The page alternates: this stage, look back, this stage …
+- **Stable.** Seeded by kid id + week number + stage (FNV hash → mulberry32), shuffled once per side; each ask's own build gets
+  its own seed (kid|week|stage|kind|value), so a reprint is the same page and the build order never matters. Nothing is saved.
+  The choice reads only the stage's cards (not drill progress), on purpose: a mid-week drill change never reshuffles a reprint.
+- **Never twice, spread out.** An ask = kind + value; each at most once. The greedy pick scores kind reuse ×2 and a repeated
+  number ×3, first lowest in the shuffled order wins.
+- **Only the kid's numbers.** Every number a kind says it prints (`shows`) must be one of the kid's held cards (numerals, counting
+  words, "10 + n" teens) or the ask is dropped.
+- **It always fits.** Height classes promise drawing room: s 64, m 96, l 130, xl 192 px. Measured 2026-12-01 in every Pre-K look:
+  the asks' column is 883 px, each ask's box costs 46 px + an 8 px gap, 20 px kept spare → `mpRoom(k) = 871 − 54k` px of art for
+  k asks (601 for five). The pick never takes an ask unless the rest of the week still fits at size s. test_nb_mathplay.js checks
+  no kind's art is taller than its class, and every page at 0 px over.
+- **Tablet.** Each ask box is `.lnt-q` with an `.lnt-n` number, and the tablet copy (ctx.nbPageTags) adds `data-nb-say` = "Monday.
+  Draw 6 dots in the ten-frame." — so index.html NBLADTAB_SAY's existing 🔊 layer shows a tap-to-hear button beside each ask with
+  no new tablet code. The page is tagged `week` / "Math play" (any time this week on the Today list, like Number thinking).
+- **"Make it" kinds** (all form "make" — making a set, the reverse of the drill's "count what you see"):
+  `dots` (numerals, howmany, placevalue; 2–20; five-frame ≤5, ten-frame 6–10, two ten-frames 11–20), `color` (numerals, howmany;
+  2–15; 2–4 more pictures than asked, so the child must stop; seven outline pictures, picked by number + a weekly shift),
+  `more` / `less` (count; stage 3+; from "1 more / less than n"; the frame shows n dots, the empty frame is the child's).
+  A count card's own forms list says "place", not "make": a kind is matched by strand, and must itself be a notebook form.
+- **The contract for later kinds:** see the hand-over note `math-play.md` in the hub's shared notes folder.
+
+## NB_MATHPLAY_WIRE
+
+`index.html`, right after `NB_NUMSTAGE_WIRE_END`. Same slice, same words (2026-12-01).
+
+- `nbMathPlayCtx(kid)` → ctx.mathPlay (haNbContext, before `numStage:`): null unless nsKidArea(kid,"number") says the kid is on the
+  path (enrolled + a stage — the level's ONE home); `{on:false, stage}` when the switch is off; else `{on:true, kid, stage, label,
+  title, cards}` with the cards from nsCardsFor(kid,"number","notebook") (deck, name, family, stage, strand, forms). Read only.
+- `nbMathPlayRowHtml(kid, lookOpts)` → the switch row on a Pre-K level card, after the 🧮 stage line: "🎲 Math play page".
+  Only for a Pre-K notebook (lookOpts.prek) and a kid on the path; "" otherwise, so the Notebook tab is unchanged for everyone else.
+  It turns the page on or off; no level control (the stage is changed on the unit's kid row).
+- `nbMathPlayOn(kid)` reads notebookSettings/<kid>/mathPlay (true / false); nothing saved = ON.
+- `nbMathPlaySet(kid)` — Mom's tap only (momHere): flips it, keeps the local copy, writes ONE value at
+  notebookSettings/<kid>/mathPlay (never under ?dryrun=1), redraws the Notebook tab. Nothing else writes; nothing runs on load.

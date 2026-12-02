@@ -17,6 +17,8 @@ const blk = (s, n) => { const a = s.indexOf("// " + n + "_START"), b = s.indexOf
 
 console.log("── wiring ──");
 const nsBlk = blk(src, "NSSOURCE"), rowBlk = blk(src, "NSROW"), ncBlk = blk(src, "NUMCHECKBTN");
+// the Shapes Path's stage list: NSSOURCE's shapes area reads it, and since 2026-12-01 the row asks the shapes area too
+const spBlk = src.slice(src.indexOf("const SP_STAGES="), src.indexOf("function _spDecks("));
 ok("NSSOURCE is still directly after UNIT_STAGES_END", src.indexOf("// UNIT_STAGES_END\n// NSSOURCE_START") > 0);
 ok("one NSROW block, its own markers, right after NUMCHECKBTN_END (apart from the number-check buttons)",
   src.split("// NSROW_START").length === 2 && src.indexOf("// NUMCHECKBTN_END\n// NSROW_START") > 0);
@@ -74,7 +76,7 @@ function world(opts) {
     haLazyLoad: () => Promise.resolve(), window: {}
   };
   vm.createContext(c);
-  vm.runInContext(nsBlk + ncBlk + rowBlk + (opts.fn || fnSrc), c);
+  vm.runInContext(spBlk + nsBlk + ncBlk + rowBlk + (opts.fn || fnSrc), c);
   c.W = W; return c;
 }
 const text = h => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -100,7 +102,7 @@ ok("a card that isn't on the path at the kid's stage is left out (Numbers 99)", 
 ok("the hover gives the counts in plain words", line("kMany").indexOf('title="3 cards in the drills: 0 learning, 0 practising, 3 passed off"') > 0
   && line("kOne").indexOf('title="2 cards in the drills: 1 learning, 1 practising, 0 passed off"') > 0, line("kMany"));
 ok("no internal word on screen or in the hover (no \"strand\", no ids)", ["kOne", "kMany", "kDone"].every(k => !/strand|partwhole|howmany|placevalue|_dk/i.test(line(k))));
-ok("every other unit → nothing", M.nsRowSkillsHtml(M.unitStudies.shapes_path, "kMany", esc) === "");
+ok("every other unit → nothing (the Shapes Path row here: no shape cards in the drills)", M.nsRowSkillsHtml(M.unitStudies.shapes_path, "kMany", esc) === "");
 ok("a family's copy under another id (added from the starter) still gets the line", (() => {
   const c = world({ mom: true }); const cp = c.unitStudies.math_fluency_path; delete c.unitStudies.math_fluency_path; cp.id = "u_abc"; c.unitStudies.u_abc = cp;
   return text(c.nsRowSkillsHtml(cp, "kOne", esc)) === SAYS.kOne; })());

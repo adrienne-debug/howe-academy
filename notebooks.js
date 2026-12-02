@@ -1128,6 +1128,31 @@
   }
   // NB_NUMSTAGE_END
 
+  // NB_SHAPESTAGE_START — 🔷 ⭐ Shapes Path follows the kid's REAL stage, and the Shape of the Day comes from the unit's own cards
+  // (one source). Her "Yes, start them", 2026-12-01, to "Notebook follows the real stage" and "Shape of the Day from the one source".
+  // ctx.shapeStage (index.html NB_SHAPESTAGE_WIRE) = {stage, label, names: the unit's shapes for stages 1..N, in the unit's order}.
+  // Only with ⭐ Shapes Path on: the list = those names (a shape with no drawing left out), then the kid's own drill shapes not on
+  // it (not parked); the ones being learned still open the week. No ctx.shapeStage or the switch off = byte for byte as before.
+  // More: NOTES_notebook_hub_blocks.md § NB_SHAPESTAGE.
+  function shapeStageDrawable(nm) {   // juSvgShape has a real drawing (asking never leaves a "no drawing" warning behind)
+    var had = Object.prototype.hasOwnProperty.call(JU_UNKNOWN_SHAPES, nm), okDraw = juSvgShape(nm).indexOf("NO DRAWING") < 0;
+    if (!okDraw && !had) delete JU_UNKNOWN_SHAPES[nm];
+    return okDraw;
+  }
+  function shapeStageCur(cur, ctx, lv) {
+    var S = ctx && ctx.shapeStage;
+    if (!cur || !lv || !lv.nbShapesAhead || !S || !Array.isArray(S.names)) return cur;
+    var list = [];
+    S.names.forEach(function (v) { var nm = String(v == null ? "" : v).trim(); if (nm && list.indexOf(nm) < 0 && shapeStageDrawable(nm)) list.push(nm); });
+    if (!list.length) return cur;
+    var sh = (ctx.masteryItems || []).filter(function (it) { return it && String(it.subject || "").trim().toLowerCase() === "shapes"; });
+    var nmOf = function (it) { return String(it.prompt || "").trim(); };
+    sh.forEach(function (it) { var nm = nmOf(it); if (nm && it.status !== "parked" && list.indexOf(nm) < 0) list.push(nm); });   // a shape Mom added by hand still counts
+    var learning = sh.filter(function (it) { return it.status === "introduction"; }).map(nmOf).filter(function (nm, i, a) { return list.indexOf(nm) >= 0 && a.indexOf(nm) === i; });
+    return Object.assign({}, cur, { shapes: list, shapesLearning: learning, shapesStage: S.stage });
+  }
+  // NB_SHAPESTAGE_END
+
   // Resolve the week's per-day focus for each subject, folding review of struggled-with
   // items (cur.flag) ahead of new material. Returns subject -> array(dayCount) of
   // { idx, review } where idx points into cur[subject]. Up to JU_REVIEW_CAP review slots
@@ -2119,6 +2144,7 @@
     }
     var weekDates = ctx.weekDates || "";
     var cur = numStageCur((ctx.curriculum && !pkCurricLevel(lv)) ? ctx.curriculum : pkCurriculum(ctx.masteryItems, lv, T.curOpt, ctx.letterSounds), ctx);   // NB_NUMSTAGE: a kid on the 🧮 path → the stage's numbers + one ten
+    cur = shapeStageCur(cur, ctx, lv);   // NB_SHAPESTAGE: ⭐ Shapes Path on + a kid on the 🔷 path → the real stage's shapes
 
     var dates = weekData.dates || {};
     var days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return dates.hasOwnProperty(d) && dates[d]; }));   // NBDAYORDER
@@ -2173,6 +2199,7 @@
     var P = Object.assign({}, T.P, { lowerFirst: !!lv.nbLowercase });   // little letters: the ABC cards show the little one big
     var lnum = lntWeek(ctx, days);   // NBLADNUM: this week's Number thinking questions from the number ladder (one per school day in days), or null → nothing new prints
     if (lnum) css += LNT_CSS_PK;   // NBLADNUM
+    var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -2187,6 +2214,7 @@
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, uT)).forEach(function (p) { parts.push(p); }); });
     spellNbPages(ctx, uT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
+    if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -2195,6 +2223,7 @@
     var parent = juHtmlHead(weekNum, T.guideTitle, css, T.fonts) + "\n" +
       guide(weekNum, weekDates, curSum, ctx.teachNotes || "", pkCountPicGuide(T, countPic), picks, lv) + "\n</body>\n</html>";   // NB_COUNTPIC
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
+    if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
@@ -3887,6 +3916,236 @@
     return bits[0] + bits.slice(1).map(function (b, k) { var x = w.items[k], t = nbSayText(x && x.item, b); return (t ? '<div class="lnt-q" data-nb-say="' + nbTagAttr(t) + '">' : '<div class="lnt-q">') + b; }).join("");
   }
   // NBLADTAB_SAY_END
+  // NB_MATHPLAY_START — 🎲 the weekly "Math play" page (Pre-K / K) and its first asks, "Make it" (number sense slice 6). Her words
+  // 2026-12-01: "start these New Pre-K pages and decks: … the weekly "Make it" page"; plan §6a: "One math ask per school day, on the
+  // weekly 'Math play' page". Only a kid ON the 🧮 Math Fluency Path with the page switched on (ctx.mathPlay, index.html
+  // NB_MATHPLAY_WIRE) gets it; anyone else = nothing here runs, every page byte for byte. New ask kinds join MP_KINDS with
+  // mpAddKind() in their own block AFTER this one — the engine never changes. More: NOTES_notebook_hub_blocks.md § NB_MATHPLAY.
+  var MP_FORMS = ["make", "show", "place", "explain"];   // the notebook's forms; never the drill's "say"
+  var MP_MOST = 5;                                        // one ask per school day, at most five
+  var MP_SIZES = { s: 64, m: 96, l: 130, xl: 192 };       // px of drawing room each height class is promised (a kind's art fits it)
+  // measured 2026-12-01 in every Pre-K look: the asks' column is 883 px; each ask's box costs 46 px (words row, padding,
+  // border) + 8 px gap; 20 px stay spare for a kind whose words take two lines → the art k asks may share:
+  function mpRoom(k) { return 883 + 8 - 20 - k * 54; }
+  var MP_LOOK = { dark: "var(--ju-dark)", deep: "var(--ju-deep)", mid: "var(--ju-mid)", light: "var(--ju-light)", pale: "var(--ju-pale)", ink: "var(--ink)" };
+  var MP_KINDS = MP_KINDS || [];
+  // A kind: { id, tag, form, strands:[…], stages:[lo, hi], value(card) → its number or null, build(value, info, rnd, C) →
+  // { ask (HTML words), say (plain words), work (HTML: the child's area, NOTHING filled in), guide (one line for the grown-up),
+  // size: "s" | "m" | "l" | "xl", shows: [the numbers the page prints] } }. info = { stage, label, current, cardStage, shift }.
+  function mpAddKind(k) {
+    if (!k || typeof k.id !== "string" || !k.id || typeof k.value !== "function" || typeof k.build !== "function") return false;
+    if (MP_FORMS.indexOf(k.form) < 0 || !Array.isArray(k.strands) || !k.strands.length) return false;
+    MP_KINDS = MP_KINDS || [];
+    if (MP_KINDS.some(function (x) { return x.id === k.id; })) return false;
+    MP_KINDS.push(k);
+    return true;
+  }
+  function mpHash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mpRand(s) { var a = mpHash(s) | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function mpShuffle(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var MP_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+  // a card's own number: "7" (Numbers) · "seven" (Counting) · "10 + 4" (Teen numbers) → 14; anything else → null
+  function mpCardNum(c) {
+    var s = String((c && c.name) || "").trim().toLowerCase(), m;
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    if (MP_WORDS.indexOf(s) > 0) return MP_WORDS.indexOf(s);
+    m = /^10 \+ (\d)$/.exec(s);
+    return m ? 10 + parseInt(m[1], 10) : null;
+  }
+  // ── the art (the notebook's own SVG, drawn in the look's colours with dark outlines, so it reads in black-and-white print) ──
+  // a five-frame (rows 1) or ten-frame (rows 2) with `fill` dots printed (0 = an empty frame for the child)
+  function mpFrame(rows, fill, cell, C) {
+    var p = 3, w = 5 * cell, h = rows * cell, s = '<svg class="mp-svg" width="' + (w + 2 * p) + '" height="' + (h + 2 * p) + '" viewBox="0 0 ' + (w + 2 * p) + ' ' + (h + 2 * p) + '" aria-hidden="true">' +
+      '<rect x="' + p + '" y="' + p + '" width="' + w + '" height="' + h + '" rx="4" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+    for (var c = 1; c < 5; c++) s += '<line x1="' + (p + c * cell) + '" y1="' + p + '" x2="' + (p + c * cell) + '" y2="' + (p + h) + '" style="stroke:' + C.dark + ';stroke-width:1.6"/>';
+    if (rows > 1) s += '<line x1="' + p + '" y1="' + (p + cell) + '" x2="' + (p + w) + '" y2="' + (p + cell) + '" style="stroke:' + C.dark + ';stroke-width:1.6"/>';
+    for (var i = 0; i < fill; i++) s += '<circle cx="' + (p + (i % 5 + 0.5) * cell) + '" cy="' + (p + (Math.floor(i / 5) + 0.5) * cell) + '" r="' + (cell * 0.3).toFixed(1) + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>';
+    return s + '</svg>';
+  }
+  // the ten-frames an amount needs (two for 11–20), the first filled before the second
+  function mpTens(two, fill, cell, C, stack) {
+    return two ? '<span class="mp-frames' + (stack ? ' mp-stack' : '') + '">' + mpFrame(2, Math.min(fill, 10), cell, C) + mpFrame(2, Math.max(0, fill - 10), cell, C) + '</span>' : mpFrame(2, fill, cell, C);
+  }
+  var MP_PICS = {
+    balloons: function (C) { return '<ellipse cx="22" cy="17" rx="12.5" ry="15" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/><path d="M19.5 33.5 L22 31.5 L24.5 33.5 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:1.6;stroke-linejoin:round"/><path d="M22 33.5 q-3 4 0 6.5 q3 3 0 5" style="fill:none;stroke:' + C.mid + ';stroke-width:1.6"/>'; },
+    stars: function (C) { var pts = []; for (var i = 0; i < 10; i++) { var r = i % 2 ? 8.2 : 19, a = -Math.PI / 2 + i * Math.PI / 5; pts.push((22 + r * Math.cos(a)).toFixed(1) + "," + (24 + r * Math.sin(a)).toFixed(1)); } return '<polygon points="' + pts.join(" ") + '" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/>'; },
+    fish: function (C) { return '<path d="M31 22 L42 13 L42 31 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/><ellipse cx="19" cy="22" rx="15" ry="10.5" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/><circle cx="11.5" cy="20" r="1.9" style="fill:' + C.dark + '"/>'; },
+    hearts: function (C) { return '<path d="M22 39 C 6 28, 3 15, 12 10.5 C 17 8, 21 11, 22 14.5 C 23 11, 27 8, 32 10.5 C 41 15, 38 28, 22 39 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/>'; },
+    flowers: function (C) { var p = ""; for (var i = 0; i < 5; i++) { var an = -Math.PI / 2 + i * 2 * Math.PI / 5; p += '<circle cx="' + (22 + 10 * Math.cos(an)).toFixed(1) + '" cy="' + (21 + 10 * Math.sin(an)).toFixed(1) + '" r="7.5" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/>'; } return p + '<circle cx="22" cy="21" r="5.5" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/><path d="M22 34 L22 44" style="fill:none;stroke:' + C.mid + ';stroke-width:2"/>'; },
+    balls: function (C) { return '<circle cx="22" cy="23" r="17" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/><path d="M5.5 19 C 14 25, 30 25, 38.5 19" style="fill:none;stroke:' + C.dark + ';stroke-width:1.8"/><path d="M6 29 C 15 34, 29 34, 38 29" style="fill:none;stroke:' + C.dark + ';stroke-width:1.8"/>'; },
+    apples: function (C) { return '<path d="M22 15 C 14 9, 5 14, 7 26 C 9 37, 17 42, 22 39 C 27 42, 35 37, 37 26 C 39 14, 30 9, 22 15 Z" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2;stroke-linejoin:round"/><path d="M22 15 L23.5 6.5" style="fill:none;stroke:' + C.dark + ';stroke-width:2"/><path d="M23.5 9.5 C 27 5, 31.5 5.5, 33 7.5 C 30 11, 26.5 11.5, 23.5 9.5 Z" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>'; }
+  };
+  var MP_PIC_KEYS = ["balloons", "stars", "fish", "hearts", "apples", "flowers", "balls"];   // seven, so numbers ten apart never share a picture
+  function mpPicRows(key, m, C) {
+    var per = m > 10 ? Math.ceil(m / 2) : m, rows = Math.ceil(m / per), slot = 52, w = per * slot - 8, h = rows * 46 + (rows - 1) * 4, s = "";
+    for (var i = 0; i < m; i++) s += '<g transform="translate(' + ((i % per) * slot) + ',' + (Math.floor(i / per) * 50) + ')">' + MP_PICS[key](C) + '</g>';
+    return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
+  }
+  // ── the "Make it" kinds (making a set — the reverse of the drill's "count what you see") ──
+  mpAddKind({ id: "dots", tag: "✏️ Make it", form: "make", strands: ["numerals", "howmany", "placevalue"], stages: [1, 99],
+    value: function (c) { var v = mpCardNum(c); return (v >= 2 && v <= 20) ? v : null; },   // 1 is too small to be worth a day
+    build: function (v, info, rnd, C) {
+      var two = v > 10, five = v <= 5, where = five ? "five-frame" : two ? "ten-frames" : "ten-frame", dots = "dots";
+      return { ask: 'Draw <b class="mp-num">' + v + '</b> ' + dots + ' in the ' + where + '.', say: "Draw " + v + " " + dots + " in the " + where + ".",
+        work: '<div class="mp-art">' + (five ? mpFrame(1, 0, 46, C) : mpTens(two, 0, two ? 38 : 44, C)) + '</div>',
+        guide: v + " " + dots + ", one to a box, then stop" + (two ? " (a full first frame and " + (v - 10) + " more is a lovely sign; any " + v + " boxes is right)" : "") + ". Did they stop at " + v + "?",
+        size: five ? "s" : "m", shows: [v] };
+    } });
+  mpAddKind({ id: "color", tag: "🖍️ Make it", form: "make", strands: ["numerals", "howmany"], stages: [1, 99],
+    value: function (c) { var v = mpCardNum(c); return (v >= 2 && v <= 15) ? v : null; },
+    build: function (v, info, rnd, C) {
+      var key = MP_PIC_KEYS[(v + (info.shift || 0)) % MP_PIC_KEYS.length], m = Math.min(20, v + 2 + Math.floor(rnd() * 3));   // the week's shift: two colour asks rarely share a picture
+      return { ask: 'Color <b class="mp-num">' + v + '</b> of the ' + key + '.', say: "Color " + v + " of the " + key + ".",
+        work: '<div class="mp-art">' + mpPicRows(key, m, C) + '</div>',
+        guide: v + " of the " + m + " " + key + " colored, " + (m - v) + " left white. Did they stop at " + v + "?",
+        size: m > 10 ? "m" : "s", shows: [v] };
+    } });
+  // "Draw one more / one less than this" — the frame shows n dots (no numeral); the child draws n ± 1 in the empty frame
+  function mpMoreLess(id, more) {
+    var fam = more ? /^One more\b/ : /^One less\b/, word = more ? "one more" : "one less";
+    mpAddKind({ id: id, tag: "✏️ Make it", form: "make", strands: ["count"], stages: [3, 99],
+      value: function (c) { var m = /^1 (more|less) than (\d+)$/.exec(String((c && c.name) || "").trim()), n = m ? parseInt(m[2], 10) : NaN;
+        return (m && fam.test(String(c.family || "")) && n >= (more ? 1 : 2) && n <= (more ? 19 : 20)) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var ans = more ? n + 1 : n - 1, two = Math.max(n, ans) > 10, cell = two ? 28 : 34;   // 11–20: each side's two frames stacked
+        return { ask: 'Count the dots. Draw <b class="mp-word">' + word + '</b> than that in the empty frame.', say: "Count the dots. Draw " + word + " than that in the empty frame.",
+          work: '<div class="mp-art mp-pair">' + mpTens(two, n, cell, C, true) + '<span class="mp-arrow">➜<span>' + word + '</span></span>' + mpTens(two, 0, cell, C, true) + '</div>',
+          guide: "The frame shows " + n + " → " + ans + " dots in the empty frame. Did they count " + n + " first, then " + word + "?",
+          size: two ? "l" : "m", shows: [n] };
+      } });
+  }
+  mpMoreLess("more", true);
+  mpMoreLess("less", false);
+  // ── the engine ──
+  // This week's asks: { stage, label, title, asks:[{ day, dayName, kind, v, current, cardStage, b }], nCur, nRev } or null.
+  // One ask per school day in `days` (the daily pages' own list), at most five. About three from the kid's CURRENT stage, about
+  // two looking back at EARLIER stages (k 5 → 3 + 2, 4 → 2 + 2, 3 → 2 + 1, 2 → 1 + 1, 1 → 1); short on one side → the other fills
+  // in. Chosen by a seed of the kid, the week and the stage, so a reprint is the same page. Never the same ask twice; kinds and
+  // numbers spread out; every number the page prints is one of the kid's cards; the asks' room always fits the page.
+  function mpWeek(ctx, days, kidId, weekNum) {
+    var M = ctx && ctx.mathPlay, stage = M ? parseInt(M.stage, 10) : NaN;
+    if (!M || M.on !== true || !Array.isArray(M.cards) || !M.cards.length || !(stage >= 1)) return null;
+    var dl = (Array.isArray(days) ? days : []).slice(0, MP_MOST), k = dl.length;
+    if (!k) return null;
+    var held = {}, seed = "mathplay|" + (M.kid || kidId || "") + "|" + weekNum + "|" + stage, byKey = {}, order = [];
+    M.cards.forEach(function (c) { var v = mpCardNum(c); if (v != null) held[v] = true; });
+    M.cards.forEach(function (c) {
+      var cs = c ? parseInt(c.stage, 10) : NaN;
+      if (!(cs >= 1) || cs > stage) return;
+      MP_KINDS.forEach(function (K) {
+        var st = K.stages || [1, 99], v = null;
+        if (K.strands.indexOf(c.strand) < 0 || stage < st[0] || stage > st[1]) return;
+        try { v = K.value(c); } catch (e) { v = null; }
+        if (v == null) return;
+        var vs = (v && typeof v === "object") ? JSON.stringify(v) : String(v), key = K.id + "|" + vs, e = byKey[key];   // a value may be a number or a small object
+        if (!e) { e = byKey[key] = { key: key, K: K, v: v, vs: vs, cardStage: cs }; order.push(e); }
+        else if (cs > e.cardStage) e.cardStage = cs;
+      });
+    });
+    var rnd = mpRand(seed), C = MP_LOOK;
+    var curL = mpShuffle(order.filter(function (e) { return e.cardStage === stage; }), rnd);
+    var revL = mpShuffle(order.filter(function (e) { return e.cardStage < stage; }), rnd);
+    var built = function (e) {
+      if (e.b !== undefined) return e.b;
+      var b = null;
+      try { b = e.K.build(e.v, { stage: stage, label: M.label || "", current: e.cardStage === stage, cardStage: e.cardStage, shift: mpHash(seed) % 997 }, mpRand(seed + "|" + e.key), C); } catch (x) { b = null; }
+      if (!b || typeof b.ask !== "string" || typeof b.work !== "string" || typeof b.say !== "string" || typeof b.guide !== "string" || !MP_SIZES[b.size]) b = null;
+      else if (!Array.isArray(b.shows) || !b.shows.every(function (n) { return held[n]; })) b = null;   // a number the kid has no card for
+      return (e.b = b);
+    };
+    var picked = [], room = 0, kindUse = {}, valUse = {};
+    var take = function (list, n) {
+      var got = [];
+      for (var i = 0; i < n; i++) {
+        var best = null, bs = Infinity, rest = (k - picked.length - 1) * MP_SIZES.s, cap = mpRoom(k);
+        list.forEach(function (e) {
+          if (e.taken) return;
+          var b = built(e);
+          if (!b || room + MP_SIZES[b.size] + rest > cap) return;   // the page must still hold the rest at their smallest
+          var sc = (kindUse[e.K.id] || 0) * 2 + (valUse[e.vs] ? 3 : 0);
+          if (sc < bs) { bs = sc; best = e; }
+        });
+        if (!best) break;
+        best.taken = true; room += MP_SIZES[best.b.size]; kindUse[best.K.id] = (kindUse[best.K.id] || 0) + 1; valUse[best.vs] = true;
+        picked.push(best); got.push(best);
+      }
+      return got;
+    };
+    var r = revL.length ? Math.round(k * 2 / 5) : 0;
+    var cur = take(curL, k - r), rev = take(revL, k - cur.length);
+    if (cur.length + rev.length < k) cur = cur.concat(take(curL, k - cur.length - rev.length));
+    if (!cur.length && !rev.length) return null;
+    var seq = [], ci = 0, ri = 0;
+    while (ci < cur.length || ri < rev.length) {   // this stage first, then a look back, in turn
+      if (ci < cur.length) seq.push(cur[ci++]);
+      if (ri < rev.length) seq.push(rev[ri++]);
+    }
+    return { stage: stage, label: String(M.label || ""), title: String(M.title || ""), nCur: cur.length, nRev: rev.length,
+      asks: seq.map(function (e, i) { return { day: dl[i], dayName: dl[i].charAt(0).toUpperCase() + dl[i].slice(1), kind: e.K.id, tag: e.K.tag || "", v: e.v, current: e.cardStage === stage, cardStage: e.cardStage, b: e.b }; }) };
+  }
+  var MP_ESC = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  // one ask's box (child's page). The tablet copy (ctx.nbPageTags) carries the words its 🔊 says (the tablet's tap-to-hear layer,
+  // the one the Number thinking page uses, reads .lnt-q[data-nb-say] and sits the button beside .lnt-n); paper never does.
+  function mpAskHtml(a, n, ctx) {
+    var say = (ctx && ctx.nbPageTags) ? ' data-nb-say="' + nbTagAttr(a.dayName + ". " + a.b.say) + '"' : '';
+    return '    <div class="mp-ask lnt-q mp-' + a.kind + '"' + say + '><div class="mp-top"><span class="mp-n lnt-n">' + n + '</span><span class="mp-day">' + a.dayName + '</span>' +
+      '<span class="mp-words">' + a.b.ask + '</span>' + (a.tag ? '<span class="mp-tag">' + MP_ESC(a.tag) + '</span>' : '') + '</div>' +
+      '<div class="mp-work" style="min-height:' + MP_SIZES[a.b.size] + 'px">' + a.b.work + '</div></div>';
+  }
+  function mpPage(weekNum, weekDates, w, P, ctx) {
+    return '<div class="page-label">Math Play — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Math Play", "one a day · draw · color · count", "Week " + weekNum, weekDates, "🎲 Make it!") +
+      '\n<div class="body mp-body">\n  <div class="mp-how">🎲 One a day. A grown-up or the 🔊 reads it. Draw or color right in the box.</div>\n' +
+      '  <div class="mp-asks">\n' + w.asks.map(function (a, i) { return mpAskHtml(a, i + 1, ctx); }).join("\n") + '\n  </div>\n</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function mpWhere(w) {
+    var st = "stage " + w.stage + (w.label ? " (" + MP_ESC(w.label) + ")" : "");
+    if (!w.nRev) return "All " + w.asks.length + " from " + st + (w.stage > 1 ? " — nothing earlier fit a Make it ask this week." : " — there is no earlier stage to look back at yet.");
+    if (!w.nCur) return "All " + w.asks.length + " look back at earlier stages: no Make it ask fits " + st + " yet.";
+    return w.nCur + " from " + st + ", " + w.nRev + " looking back at earlier stages.";
+  }
+  // The grown-up's page, last in the Grown-Up Guide: one line per ask — what a right one looks like.
+  function mpAnswers(weekNum, weekDates, w, T) {
+    var rows = w.asks.map(function (a) {
+      return '<div class="mp-key"><span class="mp-key-d">' + a.dayName.slice(0, 3) + '</span><div><span class="mp-key-a">' + MP_ESC(a.b.say) + '</span> <span class="mp-key-r">— ' + MP_ESC(a.b.guide) + '</span></div>' +
+        '<span class="mp-key-w">' + (a.current ? "this stage" : "look back · stage " + a.cardStage) + '</span></div>';
+    }).join("\n");
+    return '<div class="page-label">Grown-Up Guide — Math Play</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Math Play — what a right one looks like", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body mp-body">\n' +
+      '  <div class="p-banner"><strong>One a day.</strong> Read the day’s ask aloud (or your child taps its 🔊 on the tablet), then let them do it on their own. Nothing on the page is filled in, ' +
+      'and there is more than one right drawing: look for the amount, not neatness. If it is off, count it together and let your child fix it, rather than doing it for them.</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">What a right one looks like · ' + mpWhere(w) + '</div>\n    <div class="p-sec-b">\n' + rows + '\n    </div>\n  </div>\n' +
+      '  <div style="flex-shrink:0;font-size:10.5px;color:var(--muted);line-height:1.45;">The numbers come from ' + MP_ESC(w.title || "the Math Fluency Path") + ' (change the stage on the unit). Turn the page off on the Notebook tab: 🎲 Math play page.</div>\n' +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  var MP_CSS = "\n  /* NB_MATHPLAY — Math play */\n" +
+    "  .mp-body { gap:8px; padding-top:9px; }\n" +
+    "  .mp-how { flex-shrink:0; font-size:13.5px; font-weight:800; color:var(--ju-dark); background:var(--ju-pale); border:1.5px solid var(--ju-light); border-radius:9px; padding:6px 14px; line-height:1.35; }\n" +
+    "  .mp-asks { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; }\n" +
+    "  .mp-ask.lnt-q { flex:1 1 auto; display:flex; flex-direction:column; background:#fff; border:2px solid var(--ju-light); border-radius:12px; padding:6px 14px 8px; }\n" +
+    "  .mp-top { display:flex; align-items:center; gap:10px; min-height:28px; flex-shrink:0; }\n" +
+    "  .mp-top .mp-n.lnt-n { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--ju-deep); color:#fff; font-size:14px; font-weight:800; margin:0; }\n" +
+    "  .mp-day { flex-shrink:0; min-width:84px; font-size:15px; font-weight:800; color:var(--ju-dark); }\n" +
+    "  .mp-words { flex:1 1 auto; font-size:16px; font-weight:800; color:var(--ink); line-height:1.25; }\n" +
+    "  .mp-num { display:inline-block; margin:0 2px; font-size:25px; font-weight:800; color:var(--ju-deep); line-height:1; vertical-align:-2px; }\n" +
+    "  .mp-word { color:var(--ju-deep); }\n" +
+    "  .mp-tag { flex-shrink:0; font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }\n" +
+    "  .mp-work { flex:1 1 auto; display:flex; align-items:center; justify-content:center; }\n" +
+    "  .mp-art, .mp-frames { display:flex; align-items:center; justify-content:center; gap:10px; }\n" +
+    "  .mp-pair { gap:16px; }\n" +
+    "  .mp-stack { flex-direction:column; gap:6px; }\n" +
+    "  .mp-svg { display:block; flex:none; }\n" +
+    "  .mp-arrow { display:flex; flex-direction:column; align-items:center; font-size:26px; color:var(--ju-deep); line-height:1; }\n" +
+    "  .mp-arrow span { font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:3px; white-space:nowrap; }\n" +
+    "  .mp-key { display:flex; gap:10px; align-items:flex-start; font-size:12px; line-height:1.45; padding:5px 0; border-bottom:1px solid #f0f0f0; }\n" +
+    "  .mp-key:last-child { border-bottom:none; }\n" +
+    "  .mp-key-d { flex-shrink:0; min-width:30px; font-weight:800; color:var(--ju-deep); }\n" +
+    "  .mp-key-a { font-weight:800; color:var(--ju-dark); }\n" +
+    "  .mp-key-r { color:var(--muted); }\n" +
+    "  .mp-key-w { font-size:10px; color:var(--muted); white-space:nowrap; margin-left:auto; padding-left:8px; }\n";
+  // NB_MATHPLAY_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)

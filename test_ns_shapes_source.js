@@ -23,7 +23,10 @@ ok("NSSOURCE still starts right after UNIT_STAGES_END, and NUMCHECKBTN still fol
 ok("one NSSHAPES sub-block, inside NSSOURCE, its last lines", a > A && b > a && src.indexOf("// NSSHAPES_START", a + 1) < 0 && b + bEnd.length === B);
 const blockTxt = src.slice(a, b), outside = src.slice(0, a) + src.slice(b + bEnd.length);
 const SHAPESAREA = /NS_AREAS\s*(\.\s*shapes|\[\s*["']shapes["'])|\bns(KidArea|CardsFor|CardTags|AreaUnit)\s*\([^)]*["']shapes["']/;
-ok("nothing outside the sub-block names the shapes area — no surface reads it yet", !SHAPESAREA.test(outside), (outside.match(SHAPESAREA) || [])[0]);
+// Readers (her "Yes, start them" 2026-12-01): NB_SHAPESTAGE_WIRE — the Pre-K notebook's ⭐ Shapes Path follows the stage. Each is cut out here.
+let outsideR = outside;
+for (const [s0, e0] of [["// NB_SHAPESTAGE_WIRE_START", "// NB_SHAPESTAGE_WIRE_END\n"]]) { const x = outsideR.indexOf(s0), y = outsideR.indexOf(e0); if (x >= 0 && y > x) outsideR = outsideR.slice(0, x) + outsideR.slice(y); }
+ok("nothing outside the sub-block names the shapes area except its readers (NB_SHAPESTAGE_WIRE notebook)", !SHAPESAREA.test(outsideR), (outsideR.match(SHAPESAREA) || [])[0]);
 const OTHER = ["notebooks.js", "games.js", "play.js", "numcheck.js"].filter(f => fs.existsSync(path.join(__dirname, f)) &&
   /\bns(KidArea|CardsFor|CardTags|AreaUnit)\b|NS_AREAS|NSSHAPES/.test(fs.readFileSync(path.join(__dirname, f), "utf8")));
 ok("no lazy file (notebook, games, School Room, number check) reads the one source", !OTHER.length, OTHER);

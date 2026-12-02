@@ -39,7 +39,7 @@ ok("the block quotes her yes, dated", /"Yes, start them", 2026-12-01/.test(BLOCK
 ok("every hook line is there exactly once (" + HOOKS.length + ")", HOOKS.every(h => IDX.split(h[0] + "\n").length === 2), HOOKS.filter(h => IDX.split(h[0] + "\n").length !== 2).map(h => h[0].slice(0, 60)));
 ok("nothing else names the block's functions outside the block and the hooks", (() => {
   let o = IDX.replace(BLOCK, ""); HOOKS.forEach(h => { o = o.replace(h[0] + "\n", ""); }); return !/\b(nsSprintItems|nsSprintScoped|nsSprintRounds|_nsSprintKeep)\b/.test(o); })());
-ok("it reuses the games' map (_nsgForms) and NSSOURCE's speed form — no second map", /_nsgForms\(nsAreaUnit\("number"\)\)/.test(BLOCK) && /NS_SURFACE_FORMS\.sprint/.test(BLOCK) && !/NS_STRAND_FORMS\[/.test(BLOCK));
+ok("it reuses the games' map (_nsgKidForms: each path the kid is on, 2026-12-01) and NSSOURCE's speed form — no second map", /_nsgKidForms\(kid\)/.test(BLOCK) && /NS_SURFACE_FORMS\.sprint/.test(BLOCK) && !/NS_STRAND_FORMS\[/.test(BLOCK));
 const strip = s => { s = s.replace(BLOCK, ""); HOOKS.forEach(h => { s = s.replace(h[0] + "\n", () => h[1] + "\n"); }); return s; };
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the block or the hook lines", !NAMES.test(BLOCK) && HOOKS.every(h => !NAMES.test(h[0])));
