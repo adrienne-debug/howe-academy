@@ -7016,7 +7016,8 @@ ${extraStrip || ""}
     },
     warm: {   // the yellows and golds — turned to its warm colour, or kept
       yellow: "#f5c200", yellowPrint: "#e0a800", wordBg: "#fff3c0", startBg2: "#fffaf0", pale2: "#fef6da", goldInk: "#a87f00",
-      goldLine: "#d4a820", goldWash: "#f5f0e8", maybeInk: "#5a3a00", unitGoldD: "#b58a00", unitCream: "#fffbe8"
+      goldLine: "#d4a820", goldWash: "#f5f0e8", maybeInk: "#5a3a00", unitGoldD: "#b58a00", unitCream: "#fffbe8",
+      lrHowLine: "#e8d9a8"   // the Read and answer instructions box's border (the 4th/6th-grade reading pages follow the set, 2026-12-01)
     },
     keep: {   // the same on every colour set
       fff: "#fff", whiteHex: "#ffffff", whiteName: "white", screenBg: "#3a3a3a", ink: "#1a1a2e", g111: "#111", g333: "#333",
@@ -9454,6 +9455,19 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       list.push(nbTag(ctx, lr3Page(look, day, pg.x, "back"), day, "Read and answer — check"));
     });
   }
+  // LR3_LOOKSETS_START — the 4th- and 6th-grade Read and answer pages follow the colour set Mom picked for that notebook. Her
+  // answer 2026-12-01, "Yes, build it", to "Should the 4th and 6th grade Read and answer pages use each kid's own colour set?"
+  // (told: those pages take their three colours from the kid's own colour set). The rest of those pages already did (their
+  // look's map is that notebook's own variables and tokens); these three were still the fixed colours LR3_TOKFIX put back:
+  // the instructions box's border, the question numbers' white, the choice letters' white fill. Each now names the entry
+  // that does the same job in that notebook's own palette, painted by that build's own last step like every other token:
+  //  • 6th grade: goldLine (the thin gold border of its pale-gold boxes — the same colour as today) and whiteName.
+  //  • 4th grade: lrHowLine (a warm-group entry holding today's border colour, beside wordBg, the box's own fill) and whiteName.
+  // Its own look paints today's colours exactly, so its pages are byte for byte what they were; white is the same on every set.
+  // Anything not named here still goes through lr3LuFix, so no raw token ever reaches the CSS. The 1st-grade path is untouched.
+  var LR3_SETS = { tf: { goldLine: "{{el:lrHowLine}}", whiteName: "{{el:whiteName}}" }, ln: { goldLine: "{{ln:goldLine}}", whiteName: "{{ln:whiteName}}" } };
+  function lr3SetFix(css, k) { var F = LR3_SETS[k] || {}; return lr3LuFix(css.replace(/\{\{lu:(\w+)\}\}/g, function (m, n) { return F[n] || m; })); }
+  // LR3_LOOKSETS_END
   // The CSS: the older notebooks get slice 2's rules in their own colours + the write-first rules; the 1st-grade one already
   // has slice 2's (LR_CSS) and gets only the write-first rules.
   // LR3_TOKFIX_START — the 1st-grade colour sets (PR 551, commit 805e6683) made three of LR_CSS's colours 1st-grade palette
@@ -9464,7 +9478,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function lr3LuFix(css) { return css.replace(/\{\{lu:(\w+)\}\}/g, function (m, n) { return LR3_LUFIX[n] || m; }); }
   // LR3_TOKFIX_END
   function lr3Css(k) {
-    var L = LR3_LOOKS[k], base = k === "lu" ? "" : lr3LuFix(LR_CSS).replace(/var\((--[\w-]+)\)/g, function (m, v) { return L.map[v] || m; }).replace(/'Fredoka One',cursive/g, L.font) +
+    var L = LR3_LOOKS[k], base = k === "lu" ? "" : lr3SetFix(LR_CSS, k).replace(/var\((--[\w-]+)\)/g, function (m, v) { return L.map[v] || m; }).replace(/'Fredoka One',cursive/g, L.font) +
       "  .lr-body { gap:4px; }\n  .lr-title { font-weight:800; }\n  .lr-kbody { gap:8px; padding-top:10px; }\n  .lr-khead { font-weight:800; font-size:11px; margin:2px 0 3px; }\n  .lr-kwf { font-size:8.5px; font-weight:700; color:var(--lu-mid); }\n".replace("var(--lu-mid)", L.map["--lu-mid"]);
     return base + "  /* NBLADREAD3 — write-first */\n  .lr-lines { display:flex; flex-direction:column; }\n  .lr-wl { border-bottom:1.5px solid " + L.line + "; }\n" +
       "  .lr-back { font-size:15px !important; padding:9px 16px !important; }\n  .lr-pad { flex:1; border-radius:9px; background:repeating-linear-gradient(transparent,transparent 33px," + L.line + " 33px," + L.line + " 34.5px); }\n" +
