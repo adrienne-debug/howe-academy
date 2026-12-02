@@ -10,7 +10,9 @@
 //   5. byte for byte: kids below stage 4, off the path, switch off, school-age notebooks = the baseline (this file minus the block)
 //   6. every page fits in headless Google Chrome, every Pre-K look, 0 px over
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// Hub join 2026-12-02: this test checks the engine + its OWN kinds; sibling ask kinds (other NB_MP_<KIND> blocks) are taken out here
+// and have their own tests; the kinds together are checked by test_nb_mp_joined.js.
+const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_(?!TENS_START)(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

@@ -966,3 +966,13 @@ decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only
 - Reads: `nsKidArea` (held / now stage cards), `masteryData`, `mastFullBank`, the kid's settings. The one source has no pack
   cards, so the packs are read from their own blocks (`_mfpNum100Cards`, `_mfpQlCards`) — a note for slices 2–3.
 - Writes NOTHING: no db, no localStorage, no `route`, nothing on load or on tap (there is nothing to tap).
+
+## Hub join 2026-12-02 — all Math play ask kinds on one page
+
+Joined: NB_MP_LINE, NB_MP_BONDS, NB_MP_TENS, NB_MP_PATH (in that order after `NB_MATHPLAY_END`), MFP_TENSONES beside
+MFP_QUICKLOOK, NSROUTE and ROUTESEE. What the hub changed by hand while joining:
+- `nbMathPlayCtx`: NSROUTE's `when` / `level` plus NB_MP_LINE_WIRE's pack line, in that order.
+- `nbMpLinePack`: pack numbers sit at `min(stage, 4)`. Through stage 4 (Tens) they are "this stage"; from stage 5 on they
+  look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page. With NSROUTE they carry `when`.
+- Each kind test loads the engine + its OWN block (siblings stripped); `test_nb_mp_joined.js` checks the shared page:
+  one ask a day, none twice, every kind reachable, bonds still lead at stage 5 with the pack, every page fits (Chrome).

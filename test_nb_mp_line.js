@@ -10,7 +10,9 @@
 //   5. byte for byte the baseline (= this tree minus the feature) for every kid the kinds don't apply to
 //   6. every page and guide fits (headless Google Chrome) in every Pre-K look, 0 px over; the printed line is one length per range
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// Hub join 2026-12-02: this test checks the engine + its OWN kinds; sibling ask kinds (other NB_MP_<KIND> blocks) are taken out here
+// and have their own tests; the kinds together are checked by test_nb_mp_joined.js.
+const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_(?!LINE_START)(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
@@ -180,7 +182,7 @@ Object.keys(eg).sort().forEach((k) => console.log("    " + k + " · " + eg[k].as
 // ── 5. byte for byte ────────────────────────────────────────────────────────────────────────────────────────────────
 console.log("\n5. Byte for byte the baseline (this tree minus NB_MP_LINE) for everyone the kinds don't apply to");
 let same = 0; const diff = [];
-const NOT = [{}, { mathPlay: null }, { mathPlay: { on: false, stage: 3 } }, { mathPlay: Object.assign({}, MPC[2], { on: false }) }, { mathPlay: MPC[5] }, { mathPlay: MPC[6] }, { mathPlay: MPC[7] }, { mathPlay: MPC[8] }, { mathPlay: Object.assign({}, MPACK, { stage: 5 }) }];
+const NOT = [{}, { mathPlay: null }, { mathPlay: { on: false, stage: 3 } }, { mathPlay: Object.assign({}, MPC[2], { on: false }) }, { mathPlay: MPC[5] }, { mathPlay: MPC[6] }, { mathPlay: MPC[7] }, { mathPlay: MPC[8] }, { mathPlay: Object.assign({}, MPACK, { stage: 5, level: 5 }) }];   // hub join 2026-12-02: NSROUTE hands a level too; a stage-5 kid has level 5
 KL.forEach(([kid, lk]) => [{}, { nbLevel: ALL_ON }].forEach((lv) => ["week12", "week13"].forEach((wk) => [DATES5, DATES3].forEach((dt) => NOT.forEach((m) => [false, true].forEach((tags) => {
   const c = ctxOf(Object.assign({ weekNum: wk, weekData: { dates: dt, tasks: [] } }, lk, lv, m, tags ? { nbPageTags: true } : {}));
   if (J(gen(NEW, kid, c)) === J(gen(OLD, kid, c))) same++; else diff.push(kid + "/" + (lk.notebookTheme || "own") + "/" + wk + "/" + J(m).slice(0, 40));

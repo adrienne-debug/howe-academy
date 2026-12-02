@@ -52153,9 +52153,12 @@ function nbMpLinePack(kid,stage,cards){
   try{
     if(typeof _mfpNum100Cards!=="function"||typeof mfpNum100Status!=="function"||!Array.isArray(cards)) return [];
     const like=cards.find(c=>c&&c.deck==="Numbers"&&c.strand); if(!like) return [];   // tagged exactly as the path's own Numbers cards
+    // Hub join 2026-12-02 (all ask kinds on one page): the pack's numbers are "this stage" material through stage 4 (Tens); from
+    // stage 5 on they count as a look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page.
+    const ps=Math.min(Number(stage)||1,4);
     const miss=new Set((mfpNum100Status(kid).missing||[]).map(String)), have=new Set(cards.filter(c=>c&&c.deck==="Numbers").map(c=>String(c.name)));
     return _mfpNum100Cards().filter(c=>!miss.has(String(c.name))&&!have.has(String(c.name)))
-      .map(c=>({deck:"Numbers",name:String(c.name),family:c.family||"",stage:stage,strand:like.strand,forms:(like.forms||[]).slice()}));
+      .map(c=>({deck:"Numbers",name:String(c.name),family:c.family||"",stage:ps,strand:like.strand,forms:(like.forms||[]).slice(),...(like.when?{when:ps===Number(stage)?"now":"back"}:{})}));
   }catch(e){ return []; }
 }
 // NB_MP_LINE_WIRE_END
