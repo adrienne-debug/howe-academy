@@ -82,7 +82,7 @@ const jobsOf = w => clone(w.db.tree.root.household.jobs);
 // ── A ──
 console.log("\n── A · the setter: each setting saves exactly its own field at the chore's own path, and nothing else ──");
 { const { w, A, B } = await mkWorld(JOBS()); loadH(A); loadH(B);
-  const CASES = [["clock", "w_auto", "'roll'", "roll", "'fixed'"], ["keep", "w_auto", "true", true, "false"], ["keep", "c_mop", "true", true, "false"]]
+  const CASES = [["clock", "w_auto", "'roll'", "roll", "'fixed'"], ["keep", "w_auto", "true", true, "false"], ["keep", "c_mop", "true", true, "false"], ["keep", "a_table", "true", true, "false"]]   // PINFIRST: 📌 on a daily too
     .concat([0, 1, 2, 3, 4, 5, 6].map(n => ["wait", "w_auto", String(n), n, "''"])).concat([["wait", "w_auto", "'next'", "next", "''"], ["wait", "w_auto", "'3'", 3, "'auto'"], ["wait", "c_mop", "4", 4, "''"]])
     .concat([0, 1, 2, 3, 4, 5, 6].map(n => ["cover", "b_two_auto", String(n), n, "''"])).concat([["cover", "b_three", "'2'", 2, "''"]]);
   for (const [f, id, v, stored, clear] of CASES) {
@@ -96,9 +96,9 @@ console.log("\n── A · the setter: each setting saves exactly its own field 
     ok("…cleared (" + clear + "): one set of null at the same path, the field gone, the table back to what it was", J(r3.w) === J([["set", "household/jobs/" + id + "/" + f, null]]) && w.since(m2).length === 1 && J(jobsOf(w)) === J(t0) && !A.run("'" + f + "' in hhJobs()['" + id + "']"), r3.w);
   }
   const refused = [["wait", "w_auto", "7"], ["wait", "w_auto", "-1"], ["wait", "w_auto", "2.5"], ["wait", "w_auto", "'soon'"], ["cover", "w_auto", "'next'"], ["cover", "w_auto", "9"], ["clock", "w_auto", "'weekly'"], ["keep", "w_auto", "'yes'"],
-    ["clock", "b_two", "'roll'"], ["clock", "c_mop", "'roll'"], ["wait", "b_three", "2"], ["cover", "c_mop", "1"], ["wait", "a_table", "2"], ["keep", "a_table", "true"], ["wait", "a_teeth", "1"], ["wait", "no_such", "1"], ["label", "w_auto", "'x'"], ["pts", "w_auto", "1"]];
+    ["clock", "b_two", "'roll'"], ["clock", "c_mop", "'roll'"], ["wait", "b_three", "2"], ["cover", "c_mop", "1"], ["wait", "a_table", "2"], ["keep", "a_teeth", "true"], ["wait", "a_teeth", "1"], ["wait", "no_such", "1"], ["label", "w_auto", "'x'"], ["pts", "w_auto", "1"]];
   const t0 = jobsOf(w), m = w.mark(); const bad = refused.map(([f, id, v]) => [f, id, v, writesOf(A, "cdrSet('" + id + "','" + f + "'," + v + ")")]).filter(x => x[3].ret !== false || x[3].w.length);
-  await w.flush(); ok("refused, nothing written: a wait of 7, −1, 2.5 or a word · Skip \"next\" or 9 · a clock that is not roll/fixed · 📌 \"yes\" · Rolling on a 2-day or an every-N chore · Waits on a 3-a-week chore · Skip on a rolling chore · anything on a daily · another field · a chore that is not there", bad.length === 0 && w.since(m).length === 0 && J(jobsOf(w)) === J(t0), bad.map(x => x.slice(0, 3)));
+  await w.flush(); ok("refused, nothing written: a wait of 7, −1, 2.5 or a word · Skip \"next\" or 9 · a clock that is not roll/fixed · 📌 \"yes\" · Rolling on a 2-day or an every-N chore · Waits on a 3-a-week chore · Skip on a rolling chore · anything but 📌 on a daily · 📌 on a health row · another field · a chore that is not there", bad.length === 0 && w.since(m).length === 0 && J(jobsOf(w)) === J(t0), bad.map(x => x.slice(0, 3)));
   // only the four fields: any other field name is refused for every value, a clearing one too (a clear skips cdrOk, so this guard is all
   // that keeps a "" / null / "auto" tap from wiping the chore's real who / stars / days / words / status)
   { const OTHER = ["who", "pts", "cad", "label", "status", "emoji", "slot", "order", "lastDone", "can", "minutes", "room", "level", "area", "verdict", "src", "", "__proto__", "constructor", "clocks", "Wait"],
@@ -117,9 +117,9 @@ console.log("\n── A · the setter: each setting saves exactly its own field 
       const has=function(h,s){ return h.indexOf(s)>=0; };
       return JSON.stringify({has:['clock','wait','cover','keep'].filter(function(f){ return f in j; }), wait:st?rtWaitDays(st):-1, own:st?rtWaitOwn(st):-1,
         cW:has(c,'<button class="ce-chip sel" onclick="cdrSet(\'w_auto\',\'wait\',\'\')"'), cC:has(c,'<button class="ce-chip sel" onclick="cdrSet(\'w_auto\',\'cover\',\'\')"'),
-        cF:has(c,'<button class="ce-chip sel" onclick="cdrSet(\'w_auto\',\'clock\',\'fixed\')"'), cK:has(c,'<button title="Keep until done" class="ce-chip sel"'),
+        cF:has(c,'<button class="ce-chip sel" onclick="cdrSet(\'w_auto\',\'clock\',\'fixed\')"'), cK:has(c,'<button title="High priority: first on its days, kept until done" class="ce-chip sel"'),
         rW:/onchange="cdrSet\('w_auto','wait',this\.value\)"[^>]*><option value="" selected>Auto: 2 days</.test(r), rC:/onchange="cdrSet\('w_auto','cover',this\.value\)"[^>]*><option value="" selected>Auto: 2 days</.test(r),
-        rF:has(r,'<button class="ce-chip sel" onclick="cdrSet(\'w_auto\',\'clock\',\'fixed\')"'), rK:has(r,'<button title="Keep until done" class="ce-chip sel"') }); };`);
+        rF:has(r,'<button class="ce-chip sel" onclick="cdrSet(\'w_auto\',\'clock\',\'fixed\')"'), rK:has(r,'<button title="High priority: first on its days, kept until done" class="ce-chip sel"') }); };`);
     const look = () => "__look()";
     const AUTO = { has: [], wait: 2, own: null, cW: true, cC: true, cF: true, cK: false, rW: true, rC: true, rF: true, rK: false };
     ok("(sanity) a chore with nothing set looks like that", J(JSON.parse(A.run(look()))) === J(AUTO), A.run(look()));
@@ -142,7 +142,7 @@ console.log("\n── B · the card and ⚙ Rules: the words, one control drawn 
   ok("a weekly kid's chore: \"If it is missed\" · Clock: 📅 Fixed day: Tuesdays · 🔄 Rolling: every 7 days after last done · its plan note", one.indexOf("If it is missed Clock 📅 Fixed day: Tuesdays 🔄 Rolling: every 7 days after last done Rolling starts working when the plan is switched on. Until then it comes on Tuesdays.") === 0, one);
   ok("…Waits: Auto: 2 days · None · 1 day … 6 days · Until its next day, and \"Acts on today’s lists now\"", one.indexOf("Waits Auto: 2 days None 1 day 2 days 3 days 4 days 5 days 6 days Until its next day Acts on today’s lists now: a missed one stays on the list this long, then it is dropped until its next day.") > 0, one);
   ok("…Skip the next one if done within … days before its day: Auto: 2 days · Never · 1 day … 6 days, and its plan note", one.indexOf("Skip the next one if done within … days before its day Auto: 2 days Never 1 day 2 days 3 days 4 days 5 days 6 days Done this many days before its day, the next one is skipped. Starts working when the plan is switched on.") > 0, one);
-  ok("…Keep until done: 📌 Keep until done, and its plan note", /Keep until done 📌 Keep until done Never dropped: it stays on the list every day until it is done\. Starts working when the plan is switched on\.$/.test(one), one);
+  ok("…High priority: 📌 High priority, and its plan note (PINFIRST: its own line after \"If it is missed\")", /Skip the next one[^]*High priority 📌 High priority First on its days: the plan hands it out before the other chores, inside the minutes limit, and keeps it until it is done\. Starts working when the plan is switched on\.$/.test(one), one);
   const two = txt(missedPart(card(A, "b_two_auto")));
   ok("twice a week (Tue + Fri): \"📅 Fixed days: Tuesdays and Fridays\", no Rolling switch; Auto: 1 day; Skip Auto: 1 day", two.indexOf("Clock 📅 Fixed days: Tuesdays and Fridays Waits Auto: 1 day") > 0 && two.indexOf("Rolling") < 0 && /Skip the next one[^A]*Auto: 1 day Never/.test(two), two);
   A.run("cdrSet('b_two_auto','wait',5)"); const cut = txt(missedPart(card(A, "b_two_auto")));
@@ -161,6 +161,7 @@ console.log("\n── B · the card and ⚙ Rules: the words, one control drawn 
   const mo = txt(missedPart(card(A, "m_oven")));
   ok("a grown-up's fixed-day chore: Waits with the plan note (grown-ups' lists never wait today)", mo.indexOf("Waits Auto: 2 days") > 0 && mo.indexOf("Acts on today’s lists now") < 0 && mo.indexOf("How long a missed one stays on the list before it is dropped. Starts working when the plan is switched on.") > 0, mo);
   ok("no \"If it is missed\" on a daily chore, or on the ＋ Add form", missedPart(card(A, "a_table")) === "" && missedPart(A.run("hcAdd(); hcCardHTML()")) === "");
+  ok("PINFIRST: a daily's card has the 📌 line only — \"High priority · 📌 High priority · First every day…\" — and the ＋ Add form and a health chore have none", txt(card(A, "a_table")).indexOf("High priority 📌 High priority First every day: the plan hands it out before the other chores, inside the minutes limit. A missed day does not carry over — tomorrow it is first again. Starts working when the plan is switched on.") >= 0 && handlers(card(A, "a_table")).filter(x => /^cdrSet\(/.test(x)).join() === "cdrSet('a_table','keep',true)" && A.run("hcAdd(); hcCardHTML()").indexOf("High priority") < 0 && card(A, "a_teeth").indexOf("High priority") < 0, txt(card(A, "a_table")).slice(0, 300));
   A.run("cdrSet('w_auto','clock','roll')"); const rl = txt(missedPart(card(A, "w_auto")));
   ok("switched to Rolling: its chip is the lit one and Skip is not offered", /class="ce-chip sel"[^>]*>🔄 Rolling: every 7 days/.test(card(A, "w_auto")) && rl.indexOf("Skip the next") < 0, rl); A.run("cdrSet('w_auto','clock','fixed')");
   ok("not Mom: the card (and so its settings) does not open", B.run("hcOpen('w_auto'); hcCardHTML()") === "");
@@ -183,7 +184,7 @@ console.log("\n── B · the card and ⚙ Rules: the words, one control drawn 
   }
   const kp = writesOf(A, rulesH.find(x => x.indexOf("cdrSet('w_auto','keep'") === 0)), kc = (() => { A.run("cdrSet('w_auto','keep',false)"); return writesOf(A, hc(card(A, "w_auto")).find(x => x.indexOf("cdrSet('w_auto','keep'") === 0)); })();
   ok("⚙ Rules 📌 and the card's 📌 Keep until done: the same tap, the same one write", J(kp.w) === J(kc.w) && J(kp.w) === J([["set", "household/jobs/w_auto/keep", true]]), [kp.w, kc.w]);
-  ok("…and the table shows it lit after the card set it", /class="ce-chip sel"[^>]*title="Keep until done"|title="Keep until done" class="ce-chip sel"/.test(rules(A, ["w_auto"])), rules(A, ["w_auto"]).match(/<button[^>]*Keep until done[^>]*>/));
+  ok("…and the table shows it lit after the card set it", /title="High priority: first on its days, kept until done" class="ce-chip sel"/.test(rules(A, ["w_auto"])), rules(A, ["w_auto"]).match(/<button[^>]*High priority[^>]*>/));
   A.run("cdrSet('w_auto','keep',false)"); await w.flush();
   const kr = writesOf(A, rulesH.find(x => x === "cdrSet('w_auto','clock','roll')")), kc2 = (() => { A.run("cdrSet('w_auto','clock','fixed')"); return writesOf(A, hc(card(A, "w_auto")).find(x => x === "cdrSet('w_auto','clock','roll')")); })();
   ok("⚙ Rules 🔄 Rolling and the card's 🔄 Rolling: the same one write", J(kr.w) === J(kc2.w) && J(kr.w) === J([["set", "household/jobs/w_auto/clock", "roll"]]), [kr.w, kc2.w]);
@@ -244,8 +245,10 @@ console.log("\n── E · the plan engine: the same output with and without the
   const all = withPlanOnly(withWaits(JOBS())); Object.values(all).forEach(j => { if (!("keep" in j)) j.keep = true; });
   const e0 = eng(JOBS()), e1 = eng(all);
   ok("HouseEng.run (21 days) and HouseEng.day: byte-identical with every chore carrying clock / wait / cover / keep (" + e0.length + " bytes)", e0 === e1 && e0.length > 1000);
-  const sig0 = A.run("hdSig()"); A.run("cdrSet('w_auto','wait',3); cdrSet('w_auto','keep',true); cdrSet('c_vac','clock','roll'); cdrSet('c_plants','cover',2)");
-  ok("hdSig (what asks Mom to rebuild a stored plan) does not change when the four are set", A.run("hdSig()") === sig0);
+  const sig0 = A.run("hdSig()"); A.run("cdrSet('w_auto','wait',3); cdrSet('c_vac','clock','roll'); cdrSet('c_plants','cover',2)");
+  ok("hdSig (what asks Mom to rebuild a stored plan) does not change when Waits, Rolling or Skip are set", A.run("hdSig()") === sig0);
+  A.run("cdrSet('w_auto','keep',true)"); const sig1 = A.run("hdSig()"); A.run("cdrSet('w_auto','keep',false)");
+  ok("PINFIRST: …it does change when 📌 is set (so Mom is asked \"Re-lay today too / Keep today, start tomorrow\"), and is back when 📌 is cleared", sig1 !== sig0 && A.run("hdSig()") === sig0, [sig0, sig1]);
   await w.flush();
 }
 

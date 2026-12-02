@@ -1330,7 +1330,9 @@ function ltHTML(){ if(lgWeek!==null||!ltSel) return ""; const j=hhJobs()[ltSel],
 //   wait  0 · 1–6 · "next"  Waits: none · days · until its next day (none = Auto, a third of its gap, at most 7). Acts NOW on a kid's
 //         fixed-day chore on today's lists (index.html CARDWAIT → rtWaitDays), as the design's §7 says; plan ON only for the rest.
 //   cover 0 · 1–6  Skip the next one if done within N days before its day (none = Auto, the Auto wait's size). Fixed day only. Plan ON.
-//   keep  true    📌 Keep until done: never dropped. Plan ON only.
+//   keep  true    📌 High priority (PINFIRST, her answers 2026-12-01/02): first on its days and never dropped — on a daily too, where it
+//         is "first every day" and still never carries. Its own line on the card (after "If it is missed"); a house chore the plan
+//         hands out only (not health / animals, laundry, after-a-meal, one-time, as needed, Up for Grabs, projects). Plan ON only.
 // A chore 3 or more days a week keeps the old late rule by her choice (rtWaitAsBefore): no Waits pill, the card says "As now".
 // Mom only (as the card). Writes household/jobs/<id>/<field> only when db && !_dryRun(). Nothing at boot, no listener, no timer.
 const CDR_F=["clock","wait","cover","keep"], CDR_PLAN="Starts working when the plan is switched on.";
@@ -1354,14 +1356,15 @@ function cdrVal(f,v){ if(v===null||v===undefined||v===""||v==="auto") return nul
   const n=Number(v); return (n%1===0&&n>=0&&n<=6)?n:undefined; }
 // The one setter (card chips, ⚙ Rules pills and selects): Mom only, the chore's own field only, nothing written when nothing changes.
 function cdrSet(id,f,v){ if(!hcMom()||CDR_F.indexOf(f)<0) return false; const j=hhJobs()[id]; if(!j) return false; v=cdrVal(f,v); if(v===undefined) return false;
-  if(v!==null&&!cdrOk(cdrInfo(j),f)) return false; if((j[f]===undefined?null:j[f])===v) return v;
+  if(v!==null&&!(f==="keep"?cdrPinOk(j):cdrOk(cdrInfo(j),f))) return false; if((j[f]===undefined?null:j[f])===v) return v;   // PINFIRST: 📌 has its own test (dailies too)
   if(v===null) delete j[f]; else j[f]=v;
   householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/"+f).set(v); hhRender(); return v; }
 // Does the Waits act on today's lists now? A kid's own fixed-day chore on a list from this table (Take over), not an after-a-meal row.
 function cdrNow(j,I){ return !!I&&I.fixed&&!I.asBefore&&hhIsKid(j.who)&&!j.meal&&typeof hhTakeoverOn==="function"&&hhTakeoverOn(); }
 function cdrWords(d){ const w=d.map(function(x){ return CDR_DAYW[x]; }); return w.length<2?w.join(""):w.slice(0,-1).join(", ")+" and "+w[w.length-1]; }
 // The control, f in CDR_F; t = the ⚙ Rules table's compact form of the same control (same setter).
-function cdrCtl(id,f,t){ const j=hhJobs()[id], I=cdrInfo(j); if(!I) return ""; const q="'"+id+"'", txt=function(x){ return '<span style="font-size:'+(t?'10.5':'12')+'px;font-weight:700">'+x+'</span>'; };
+function cdrCtl(id,f,t){ if(f==="keep") return cdrPinCtl(id,t);   // PINFIRST
+  const j=hhJobs()[id], I=cdrInfo(j); if(!I) return ""; const q="'"+id+"'", txt=function(x){ return '<span style="font-size:'+(t?'10.5':'12')+'px;font-weight:700">'+x+'</span>'; };
   const C=function(on,x,v){ return _hcChip(on,x,"cdrSet("+q+",'"+f+"',"+v+")",t); };
   const pick=function(opts,cur){ cur=cur===undefined?"":cur; return t?_hcSel("cdrSet("+q+",'"+f+"',this.value)",opts.map(function(o){ return [String(o[0]),o[1]]; }),String(cur)):opts.map(function(o){ return C(String(o[0])===String(cur),esc(o[1]),typeof o[0]==="number"?o[0]:"'"+o[0]+"'"); }).join(''); };
   const N=[1,2,3,4,5,6].map(function(n){ return [n,cdrDays(n)]; });
@@ -1372,13 +1375,11 @@ function cdrCtl(id,f,t){ const j=hhJobs()[id], I=cdrInfo(j); if(!I) return ""; c
   if(f==="wait"){ if(I.asBefore) return txt(t?'As now':'As now: on the list until its next day, with the red “late” tag');
     return (t?'<span style="font-size:10px;color:var(--muted)">Waits </span>':'')+pick([["","Auto: "+cdrDays(I.auto,"none")],[0,"None"]].concat(N).concat([["next","Until its next day"]]),j.wait); }
   if(f==="cover"){ if(!I.fixed||I.roll) return ""; return (t?'<span style="font-size:10px;color:var(--muted)">Skip </span>':'')+pick([["","Auto: "+cdrDays(I.cauto,"never")],[0,"Never"]].concat(N),j.cover); }
-  if(f==="keep") return C(!!j.keep,t?'📌':'📌 Keep until done',j.keep?"false":"true").replace('<button','<button title="Keep until done"');
   return ""; }
 // The card's notes: what acts now and what waits for the plan, in her words.
 function cdrNote(id,f){ const j=hhJobs()[id], I=cdrInfo(j); if(!I) return "";
   if(f==="clock") return (I.fixed&&I.days.length===1)?'Rolling '+CDR_PLAN.charAt(0).toLowerCase()+CDR_PLAN.slice(1)+' Until then it comes on '+cdrWords(I.days)+'.':I.every?'How often sets this.':'';
   if(f==="cover") return (I.fixed&&!I.roll)?'Done this many days before its day, the next one is skipped. '+CDR_PLAN:'';
-  if(f==="keep") return 'Never dropped: it stays on the list every day until it is done. '+CDR_PLAN;
   if(f!=="wait"||I.asBefore) return "";
   if(!cdrNow(j,I)) return 'How long a missed one stays on the list before it is dropped. '+CDR_PLAN;
   const w=j.wait==="next"?6:(typeof j.wait==="number"?j.wait:I.auto); let x='Acts on today’s lists now: a missed one stays on the list this long, then it is dropped until its next day.';
@@ -1388,12 +1389,36 @@ function cdrNote(id,f){ const j=hhJobs()[id], I=cdrInfo(j); if(!I) return "";
   if(typeof j.wait==="number"&&w>Math.min.apply(null,most)) x+=(j.cycW?' Its cycle week ends first':' Its next day comes first')+', so it waits at most '+I.days.map(function(d,k){ return cdrDays(most[k],"none")+' after '+CAD_DAYL[d]; }).join(', ')+'.';
   if((j.pts||0)>0&&Math.min(w,Math.max.apply(null,most))>=5) x+=' By day 5 of the wait it pays 0 ⭐.';
   return x; }
-function cdrCardHTML(id){ const I=cdrInfo(hhJobs()[id]); if(!I) return "";
+function cdrCardHTML(id){ const j=hhJobs()[id], I=cdrInfo(j);
   const row=function(l,f){ const x=hcCtl(id,f), n=cdrNote(id,f); return x?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+x+'</div>'+(n?'<div style="font-size:11px;color:var(--muted);margin-top:4px">'+n+'</div>':''):''; };
-  return '<div style="margin-top:14px;font-size:12px;font-weight:800;color:#475569">If it is missed</div>'+row('Clock','clock')+row('Waits','wait')+row('Skip the next one if done within … days before its day','cover')+row('Keep until done','keep'); }
+  return (I?'<div style="margin-top:14px;font-size:12px;font-weight:800;color:#475569">If it is missed</div>'+row('Clock','clock')+row('Waits','wait')+row('Skip the next one if done within … days before its day','cover'):'')+cdrPinHTML(id); }
+// PINFIRST_START — 📌 high priority on the card (her ask 2026-12-01: "follow ones that are pinned to high priority those are laid on
+// their days first"; her answers 2026-12-01/02: "One mark" · "No, stay inside" · the warning, no cap · "Mom for now" · "Yes, ask me").
+// The engine puts a 📌 chore first on its days (HouseEng, PINFIRST), inside the minutes limit; a 📌 daily never carries. The card warns
+// when one person's 📌 chores on a day add up to more than their limit (school day and weekend apart): some of them will wait. Reads
+// only; the one write is cdrSet's household/jobs/<id>/keep. Nothing at boot, no listener, no timer.
+function cdrPinOk(j){ return !!j&&hhIsHouse(j)&&j.who!=="grab"&&!(typeof hhIsProject==="function"&&hhIsProject(j))&&!j.meal&&!j.laundry&&!/^(once|asneeded|none)$/.test(j.cad||"daily"); }
+function cdrPinCtl(id,t){ const j=hhJobs()[id]; if(!cdrPinOk(j)) return "";
+  return _hcChip(!!j.keep,t?'📌':'📌 High priority',"cdrSet('"+id+"','keep',"+(j.keep?"false":"true")+")",t).replace('<button','<button title="High priority: first on its days, kept until done"'); }
+// One person's 📌 minutes on their fullest school day and weekend day: the 📌 chores the plan would hand them (a set-day chore on
+// its days, a daily every day, an every-N chore on any day it can come due), against hhBudget's limits (hdPeople's own readers).
+function cdrPinLoad(w){ const J=hhJobs(), d=[0,0,0,0,0,0,0];
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.keep!==true||j.who!==w||!cdrPinOk(j)||j.status==="retired"||j.hold||j.free||(typeof hhLevelOut==="function"&&!hhLevelOut(j))) return;
+    const cad=j.cad||"daily", D=hhEditDays(cad), m=hhMinutesOf(j); for(let k=0;k<7;k++) if(!D.length||D.indexOf(k)>=0) d[k]+=m; });
+  return {school:Math.max.apply(null,d.slice(0,5)),weekend:Math.max(d[5],d[6]),limS:hhBudget(w,"2026-11-16"),limW:hhBudget(w,"2026-11-21")}; }
+function cdrPinWarn(w){ if(!w||w==="grab") return []; const L=cdrPinLoad(w), n=hhWhoName(w), out=[];
+  if(L.school>L.limS) out.push('📌 Pinned chores take '+L.school+' of '+n+'’s '+L.limS+' minutes on a school day — some of them will wait.');
+  if(L.weekend>L.limW) out.push('📌 Pinned chores take '+L.weekend+' of '+n+'’s '+L.limW+' minutes on a weekend day — some of them will wait.');
+  return out; }
+function cdrPinHTML(id){ const j=hhJobs()[id]; if(!cdrPinOk(j)) return ""; const daily=(j.cad||"daily")==="daily";
+  const note=daily?'First every day: the plan hands it out before the other chores, inside the minutes limit. A missed day does not carry over — tomorrow it is first again. ':'First on its days: the plan hands it out before the other chores, inside the minutes limit, and keeps it until it is done. ';
+  return '<div style="margin-top:14px;font-size:12px;font-weight:800;color:#475569">High priority</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px">'+cdrPinCtl(id)+'</div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-top:4px">'+note+CDR_PLAN+'</div>'
+    +(j.keep===true?cdrPinWarn(j.who).map(function(x){ return '<div style="font-size:11.5px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:7px;padding:5px 8px;margin-top:6px">'+esc(x)+'</div>'; }).join(''):''); }
+// PINFIRST_END
 // The ⚙ Rules table's "If missed" cell (hcRulesHTML): the same four controls, compact, and its footnote.
 function cdrCell(id){ return CDR_F.map(function(f){ return hcCtl(id,f,1); }).filter(function(x){ return x; }).map(function(x){ return '<div style="margin-top:2px;white-space:nowrap">'+x+'</div>'; }).join(''); }
-function cdrRulesNote(){ return '<div style="font-size:10.5px;color:var(--muted);padding:6px 8px">If missed: Waits acts now on the kids’ fixed-day chores. 🔄 Rolling, Skip and 📌 start working when the plan is switched on.</div>'; }
+function cdrRulesNote(){ return '<div style="font-size:10.5px;color:var(--muted);padding:6px 8px">If missed: Waits acts now on the kids’ fixed-day chores. 🔄 Rolling, Skip and 📌 start working when the plan is switched on. 📌 = high priority: first on its days, inside the minutes limit, and kept until done.</div>'; }
 // CARDRULES_END
 // HOUSETODO_START — 🔴 Now and 📝 To do on 🏠 Whole house, and 📝 To do on 👤 By person (DESIGN_now_todo_schedule_2026-11-17 §7,
 // slice E; her rule 2026-11-17 "Yes, every area" — every Household page gets 🔴 Now · 📝 To do · 📅 Schedule — and her go, "c is
