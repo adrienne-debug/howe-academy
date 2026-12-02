@@ -89,16 +89,16 @@ console.log("\n# who: Mom, or Dad on his own link — a kid's device, a TV, anyo
   ok("not Mom, not Dad's link (a kid's device, the TV): '🔒 Mom and Dad only', nothing read or loaded", /Mom and Dad only/.test(h) && K.listens.length === 0 && K.scripts.length === 0);
   ok("… and the NOW line answers nothing and reads nothing there", K.ctx.gardenNowLines().n === 0 && K.listens.length === 0);
   const M = boot(); M.open();
-  ok("Mom opens it: listeners on garden/place, picks, dates, plantings, snooze — and only there", M.listens.slice().sort().join() === "garden/dates,garden/picks,garden/place,garden/plantings,garden/snooze", M.listens);
+  ok("Mom opens it: listeners on garden/place, picks, dates, plantings, snooze, and (🫘 Seeds, GARDENSEEDS 2026-12-02) seeds, seedplaces, seedneed — and only there", M.listens.slice().sort().join() === "garden/dates,garden/picks,garden/place,garden/plantings,garden/seedneed,garden/seedplaces,garden/seeds,garden/snooze", M.listens);
   ok("… and the three base files load (crop table, date engine, greenhouse rules) — not the extra crops", M.files().sort().join() === "gardengh.js,gardenpack_nc_central.js,gardenstart.js", M.files());
   M.open();
-  ok("re-opening adds no listener and loads nothing again", M.listens.length === 5 && M.scripts.length === 3);
+  ok("re-opening adds no listener and loads nothing again", M.listens.length === 8 && M.scripts.length === 3);
   ok("while the files and data come in it says it is opening", /Opening the garden/.test(M.html()));
   M.load(); M.serveAll({});
   ok("then This week, with the friendly start for a family with no picks", /Pick the crops you want to grow/.test(M.html()) && /gdnSec\('crops'\)/.test(M.html()));
   ok("opening it wrote nothing", M.writes.length === 0);
   const D = boot({ mom: false, kiosk: true }); D.open("dad");
-  ok("Dad's own link opens it (role dad), with the same listeners", D.T.role() === "dad" && D.listens.length === 5 && !/Mom and Dad only/.test(D.html()));
+  ok("Dad's own link opens it (role dad), with the same listeners", D.T.role() === "dad" && D.listens.length === 8 && !/Mom and Dad only/.test(D.html()));
   const MD = boot(); MD.open("dad");
   ok("Mom opening the Dad's Day door sees Dad's role", MD.T.role() === "dad");
 }
