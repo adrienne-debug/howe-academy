@@ -7,7 +7,8 @@
 // window.HA_GARDEN_START. The pack is always an argument, so any region pack works.
 //
 // THE ROW (shared with gardengh.js — keep it exactly):
-//   {key, place, season, act, from:"MM-DD", to:"MM-DD", sure, src?, note?, why?, orig?:{from,to}, wraps?:true, late?:"MM-DD"}
+//   {key, place, season, act, from:"MM-DD", to:"MM-DD", sure, src?, note?, why?, orig?:{from,to}, wraps?:true, late?:"MM-DD",
+//    code?, feeds?}
 //   key     stable id; a family's change is saved at garden/dates/<cropId>/<key>. "<place>-<season>", then "-2", "-3"
 //           when a crop has more than one window of the same place in a season (numbered in date order).
 //   place   indoors (start under lights) | seed (seed in the ground) | plant (plant out; `note` says what: transplants,
@@ -20,6 +21,11 @@
 //           plant-out date). Shown small beside her date, with a ↩ put-back.
 //   wraps   true when the window crosses New Year (from later in the year than to), e.g. bulb onions indoors Dec 7 – Jan 4.
 //           It describes from/to only; `late` may cross New Year on its own (celery indoors Nov 23 – Dec 7, late Jan 20).
+//   code    seed and plant rows from the pack: the region calendar's own letter for the window — "S" seed, "T" young plants,
+//           "B" sets (or seedlings set out in the sets window), "C" crowns, "Tu" tubers (GARDENSTEPS 2026-12-01: gardenflow.js
+//           reads what a row plants from this, not from the note's words). A window with any other code carries none.
+//   feeds   indoors rows only: the key of the plant row these seedlings go out into (GARDENSTEPS 2026-12-01: gardenflow.js
+//           pairs them by this, not by counting). Neither field changes any date.
 //   late    indoors rows only (hub, 2026-12-01): the last sowing that still reaches the plant-out window = that window's END
 //           − weeks.min, never earlier than `to`. from/to stay the best, earliest window (for the first planting); between
 //           `to` and `late` a sowing is still fine for a later planting (thisWeek status "later").
@@ -138,6 +144,7 @@ const isTender = crop => { const f = more(crop).frost; return !!(f && f.v && f.v
 //   changes = this crop's saved changes {[key]: {from, to}} (garden/dates/<cropId>); a change to an unknown key, or with
 //   no real month-day in it, is ignored. Rows come back spring then fall; indoors, seed, plant; then by date.
 const PLACE_ORDER = { indoors:0, seed:1, plant:2 };
+const ROW_CODES = ["S", "T", "B", "C", "Tu"];
 function cmpRows(a, b) {
   if (a.season !== b.season) return a.season === "spring" ? -1 : 1;
   const pa = PLACE_ORDER[a.place] === undefined ? 9 : PLACE_ORDER[a.place], pb = PLACE_ORDER[b.place] === undefined ? 9 : PLACE_ORDER[b.place];
@@ -190,6 +197,7 @@ function rowsFor(crop, pack, profile, changes) {
       if (other) { const a = w.season === "fall" ? w : other, b = w.season === "fall" ? other : w; addNote(r, "one NC State window, " + mdFmt(a.from) + " to " + mdFmt(b.to) + ", across New Year"); }
     }
     if (w.note) addNote(r, w.note);
+    if (ROW_CODES.indexOf(w.code) >= 0) r.code = w.code;
     codeOf.set(r, w.code);
     rows.push(r);
   });
@@ -209,7 +217,7 @@ function rowsFor(crop, pack, profile, changes) {
     const sure = !w || w.sure === "guess" ? "guess" : "calc";
     rows.filter(r => r.place === "plant" && (codeOf.get(r) === "T" || codeOf.get(r) === "B")).sort((a, b) => mdToDoy(a.from) - mdToDoy(b.from)).forEach(p => {
       const ir = { key: key("indoors", p.season), place: "indoors", season: p.season, act: "sow",
-                   from: mdAdd(p.from, -7 * wk[1]), to: mdAdd(p.from, -7 * wk[0]), sure, src: w ? w.src : "NCS" };
+                   from: mdAdd(p.from, -7 * wk[1]), to: mdAdd(p.from, -7 * wk[0]), sure, src: w ? w.src : "NCS", feeds: p.key };
       ir.note = "sow " + wk[0] + "–" + wk[1] + " weeks before planting out on " + mdFmt(p.from) + (w ? (w.sure === "guess" ? " (weeks are a best guess)" : "") : " (the calendar's general 6–8 weeks; no figure for this crop)");
       if (info.indoorsOnly) ir.why = "NC State: grow these from transplants; don't seed them in the garden";
       if (p.orig) {                       // the plant row was moved (play it safe, or her change): the sowing moves with it
