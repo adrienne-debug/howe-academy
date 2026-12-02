@@ -4028,27 +4028,31 @@
     var dl = (Array.isArray(days) ? days : []).slice(0, MP_MOST), k = dl.length;
     if (!k) return null;
     var held = {}, seed = "mathplay|" + (M.kid || kidId || "") + "|" + weekNum + "|" + stage, byKey = {}, order = [];
+    // NSROUTE (index.html, custom paths slice 3): the app hands each card's "now" / "back" (c.when) and how far the kid has got
+    // (M.level); the kinds' stage ranges use the level. A ctx without them (built by hand) gets today's rule from the stage.
+    var level = parseInt(M.level, 10); if (!(level >= 1)) level = stage;
+    var whenOf = function (c, cs) { var w = c && c.when; return (w === "now" || w === "back" || w === "notyet") ? w : cs === stage ? "now" : cs < stage ? "back" : "notyet"; };
     M.cards.forEach(function (c) { var v = mpCardNum(c); if (v != null) held[v] = true; });
     M.cards.forEach(function (c) {
-      var cs = c ? parseInt(c.stage, 10) : NaN;
-      if (!(cs >= 1) || cs > stage) return;
+      var cs = c ? parseInt(c.stage, 10) : NaN, w = whenOf(c, cs);
+      if (!(cs >= 1) || w === "notyet") return;
       MP_KINDS.forEach(function (K) {
         var st = K.stages || [1, 99], v = null;
-        if (K.strands.indexOf(c.strand) < 0 || stage < st[0] || stage > st[1]) return;
+        if (K.strands.indexOf(c.strand) < 0 || level < st[0] || level > st[1]) return;
         try { v = K.value(c); } catch (e) { v = null; }
         if (v == null) return;
         var vs = (v && typeof v === "object") ? JSON.stringify(v) : String(v), key = K.id + "|" + vs, e = byKey[key];   // a value may be a number or a small object
-        if (!e) { e = byKey[key] = { key: key, K: K, v: v, vs: vs, cardStage: cs }; order.push(e); }
-        else if (cs > e.cardStage) e.cardStage = cs;
+        if (!e) { e = byKey[key] = { key: key, K: K, v: v, vs: vs, cardStage: cs, now: w === "now" }; order.push(e); }
+        else { if (cs > e.cardStage) e.cardStage = cs; if (w === "now") e.now = true; }
       });
     });
     var rnd = mpRand(seed), C = MP_LOOK;
-    var curL = mpShuffle(order.filter(function (e) { return e.cardStage === stage; }), rnd);
-    var revL = mpShuffle(order.filter(function (e) { return e.cardStage < stage; }), rnd);
+    var curL = mpShuffle(order.filter(function (e) { return e.now; }), rnd);
+    var revL = mpShuffle(order.filter(function (e) { return !e.now; }), rnd);
     var built = function (e) {
       if (e.b !== undefined) return e.b;
       var b = null;
-      try { b = e.K.build(e.v, { stage: stage, label: M.label || "", current: e.cardStage === stage, cardStage: e.cardStage, shift: mpHash(seed) % 997 }, mpRand(seed + "|" + e.key), C); } catch (x) { b = null; }
+      try { b = e.K.build(e.v, { stage: stage, label: M.label || "", current: e.now, cardStage: e.cardStage, shift: mpHash(seed) % 997 }, mpRand(seed + "|" + e.key), C); } catch (x) { b = null; }
       if (!b || typeof b.ask !== "string" || typeof b.work !== "string" || typeof b.say !== "string" || typeof b.guide !== "string" || !MP_SIZES[b.size]) b = null;
       else if (!Array.isArray(b.shows) || !b.shows.every(function (n) { return held[n]; })) b = null;   // a number the kid has no card for
       return (e.b = b);
@@ -4081,7 +4085,7 @@
       if (ri < rev.length) seq.push(rev[ri++]);
     }
     return { stage: stage, label: String(M.label || ""), title: String(M.title || ""), nCur: cur.length, nRev: rev.length,
-      asks: seq.map(function (e, i) { return { day: dl[i], dayName: dl[i].charAt(0).toUpperCase() + dl[i].slice(1), kind: e.K.id, tag: e.K.tag || "", v: e.v, current: e.cardStage === stage, cardStage: e.cardStage, b: e.b }; }) };
+      asks: seq.map(function (e, i) { return { day: dl[i], dayName: dl[i].charAt(0).toUpperCase() + dl[i].slice(1), kind: e.K.id, tag: e.K.tag || "", v: e.v, current: e.now, cardStage: e.cardStage, b: e.b }; }) };
   }
   var MP_ESC = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
   // one ask's box (child's page). The tablet copy (ctx.nbPageTags) carries the words its 🔊 says (the tablet's tap-to-hear layer,
@@ -4146,6 +4150,289 @@
     "  .mp-key-r { color:var(--muted); }\n" +
     "  .mp-key-w { font-size:10px; color:var(--muted); white-space:nowrap; margin-left:auto; padding-left:8px; }\n";
   // NB_MATHPLAY_END
+  // NB_MP_LINE_START — 📏 "Where does it go?": number-line asks on the weekly Math play page (number sense slice 11, Pre-K / K half).
+  // Her words 2026-12-01: "start these New Pre-K pages and decks: … number lines and the race board". The child marks where a
+  // number goes on a line with only its ends labelled (0–10 gets a light middle tick); the spot is never printed. 0 is a label,
+  // not a card: `shows` lists the number(s) and the top end. Two kinds through mpAddKind, nothing else. More:
+  // NOTES_notebook_hub_blocks.md § NB_MP_LINE.
+  var MPL_LEN = 560;                                     // px of line, the same for every range, so "close / far" reads the same on paper
+  function mplTop(n) { return n < 10 ? 10 : n < 20 ? 20 : 100; }   // 1–9 on 0–10 · 10–19 on 0–20 · 20–99 on 0–100
+  function mplArt(nums, top, tall, C) {   // the line, its two end labels, and (0–10 only) a light middle tick — no other mark
+    var p = 28, w = MPL_LEN + 2 * p, h = tall ? 96 : 64, y = tall ? 58 : 30, x1 = p, x2 = p + MPL_LEN, ty = h - 3;
+    var s = '<svg class="mp-svg mp-line-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' +
+      '<line class="mp-line-bar" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>' +
+      '<line x1="' + x1 + '" y1="' + (y - 11) + '" x2="' + x1 + '" y2="' + (y + 11) + '" style="stroke:' + C.dark + ';stroke-width:3"/>' +
+      '<line x1="' + x2 + '" y1="' + (y - 11) + '" x2="' + x2 + '" y2="' + (y + 11) + '" style="stroke:' + C.dark + ';stroke-width:3"/>';
+    if (top === 10) s += '<line class="mp-line-mid" x1="' + (p + MPL_LEN / 2) + '" y1="' + (y - 6) + '" x2="' + (p + MPL_LEN / 2) + '" y2="' + (y + 6) + '" style="stroke:' + C.mid + ';stroke-width:1.6"/>';
+    var lab = function (x, t) { return '<text x="' + x + '" y="' + ty + '" text-anchor="middle" style="font-size:19px;font-weight:800;fill:' + C.dark + '">' + t + '</text>'; };
+    return s + lab(x1, 0) + lab(x2, top) + '</svg>';
+  }
+  // the right spot in plain words, for the grown-up: "a bit past the middle (5), closer to 10"
+  function mplSpot(n, top) {
+    var mid = top / 2, d = (n - mid) / top, a = Math.abs(d), side = d < 0 ? "before" : "past", end = d < 0 ? 0 : top;
+    if (!d) return "right in the middle (" + mid + ")" + (top === 10 ? ", on the little middle mark" : "");
+    if (a <= 0.12) return "just " + side + " the middle (" + mid + ")";
+    if (a <= 0.22) return "a bit " + side + " the middle (" + mid + "), closer to " + end;
+    if (a <= 0.29) return "about halfway between " + (d < 0 ? "0 and the middle" : "the middle and " + top);
+    if (a <= 0.39) return d < 0 ? "a short way from 0" : "most of the way to " + top;
+    return "very close to " + end;
+  }
+  // a small text sketch of the line with the right spot(s), for the guide (the guide line is text, so the sketch is too)
+  function mplSketch(nums, top) {
+    var cells = []; for (var i = 0; i <= 20; i++) cells.push("━");
+    nums.forEach(function (n) { cells[Math.round(n / top * 20)] = "●"; });
+    return "0\u00a0" + cells.join("") + "\u00a0" + top;   // no-break spaces: the sketch never splits across lines
+  }
+  function mplClose(top) { return "Close = within about " + (top / 10) + " either way (about a fingertip on the printed line)."; }
+  if (typeof mpAddKind === "function") {
+    // one number: "Where does 7 go?" — a numeral card (or a teen "10 + 4" card) on the line its size calls for
+    mpAddKind({ id: "line", tag: "📏 Place it", form: "place", strands: ["numerals", "placevalue"], stages: [1, 4],
+      value: function (c) { var v = mpCardNum(c); return (v >= 1 && v <= 99) ? v : null; },
+      build: function (n, info, rnd, C) {
+        var top = mplTop(n), where = n < top / 2 ? "before" : n > top / 2 ? "past" : "on";
+        return { ask: 'Where does <b class="mp-num">' + n + '</b> go? Make a mark on the line.',
+          say: "Where does " + n + " go? Make a mark on the line.",   // the 🔊 and the guide repeat the ask; the line shows its ends
+          work: '<div class="mp-art mp-line-art">' + mplArt([n], top, false, C) + '</div>',
+          guide: mplSketch([n], top) + " · " + n + " goes " + mplSpot(n, top) + ". " + mplClose(top) + " Did they mark it " + where + " the middle?",
+          size: "s", shows: [n, top] };
+      } });
+    // two numbers on one line (stage 3, More & less): the "Which is bigger?" cards, placed — the bigger one sits further along
+    mpAddKind({ id: "linepair", tag: "📏 Place it", form: "place", strands: ["compare"], stages: [3, 4],
+      value: function (c) { var m = /^Which is bigger: (\d+) or (\d+)\?$/.exec(String((c && c.name) || "").trim()), a = m ? +m[1] : 0, b = m ? +m[2] : 0, top = Math.max(a, b) < 10 ? 10 : 20;
+        return (m && a !== b && a >= 1 && b >= 1 && a < top && b < top) ? { a: a, b: b } : null; },   // a pair with the top end in it is not a placing task
+      build: function (v, info, rnd, C) {
+        var top = Math.max(v.a, v.b) < 10 ? 10 : 20, big = Math.max(v.a, v.b), small = Math.min(v.a, v.b);
+        return { ask: 'Mark <b class="mp-num">' + v.a + '</b> and <b class="mp-num">' + v.b + '</b> on the line. Write each number over its mark.',
+          say: "Mark " + v.a + " and " + v.b + " on the line. Write each number over its mark.",
+          work: '<div class="mp-art mp-line-art">' + mplArt([v.a, v.b], top, true, C) + '</div>',
+          guide: mplSketch([v.a, v.b], top) + " · " + small + " goes " + mplSpot(small, top) + "; " + big + " goes " + mplSpot(big, top) + ". " + mplClose(top) + " Did they put " + big + " further along than " + small + "?",
+          size: "m", shows: [v.a, v.b, top] };
+      } });
+  }
+  // NB_MP_LINE_END
+  // NB_MP_BONDS_START — 🔗 Number bonds on the Math play page (number sense slice 9, notebook half). Her words 2026-12-01: "start
+  // these New Pre-K pages and decks: … number bonds …". Three ask kinds from stage 5's "Number partners" cards (partwhole): a bond
+  // with only the whole, a frame coloured in two colours, a bond with one part as dots. Nothing the child makes is printed.
+  // Only mpAddKind, inline styles (no CSS), so other kids' pages stay byte for byte. More: NOTES_notebook_hub_blocks.md § NB_MP_BONDS.
+  // a card's partners: "3 and ? make 5" / "4 + ? = 10" → { p: 3, w: 5 } (a part and a whole to 10, never a teen); anything else → null
+  function mpBondCard(c) {
+    var s = String((c && c.name) || "").trim(), m = /^(\d+) and \? make (\d+)$/.exec(s) || /^(\d+) \+ \? = (\d+)$/.exec(s), p = m ? +m[1] : NaN, w = m ? +m[2] : NaN;
+    return (m && w >= 2 && w <= 10 && p >= 1 && p < w) ? { p: p, w: w } : null;
+  }
+  // dots in a part circle, as on a die (1–6) and then a 3 × 3 block (7–9), so a part reads at a glance
+  var MP_BOND_DOTS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 3, 6, 2, 5, 8], [0, 3, 6, 2, 5, 8, 4], [0, 1, 2, 3, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]];
+  // the bond: the whole on top (its numeral), two part circles below joined to it; `dots` = [left, right] (0 = an empty part)
+  function mpBondSvg(w, dots, C) {
+    var W = 236, H = 128, x0 = 118, y0 = 28, r0 = 25, r = 34, yp = 91, xl = 52, xr = 184, s = '<svg class="mp-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+    s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + xl + '" y2="' + yp + '" style="stroke:' + C.dark + ';stroke-width:2.6"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + xr + '" y2="' + yp + '" style="stroke:' + C.dark + ';stroke-width:2.6"/>';
+    s += '<circle cx="' + x0 + '" cy="' + y0 + '" r="' + r0 + '" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2.6"/>' +
+      '<text x="' + x0 + '" y="' + (y0 + 10) + '" text-anchor="middle" style="font-size:29px;font-weight:800;fill:' + C.dark + '">' + w + '</text>';
+    [xl, xr].forEach(function (x, side) {
+      s += '<circle cx="' + x + '" cy="' + yp + '" r="' + r + '" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+      (MP_BOND_DOTS[dots[side] || 0] || []).forEach(function (q) {
+        s += '<circle class="mp-given" cx="' + (x + (q % 3 - 1) * 15) + '" cy="' + (yp + (Math.floor(q / 3) - 1) * 15) + '" r="5.5" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.4"/>';
+      });
+    });
+    return s + '</svg>';
+  }
+  // two empty write-in boxes, each with a little circle to colour in the matching colour: ( ) [   ] and ( ) [   ]
+  function mpBondBoxes(C) {
+    var s = '<svg class="mp-svg" width="196" height="50" viewBox="0 0 196 50" aria-hidden="true">';
+    [0, 118].forEach(function (x) {
+      s += '<circle cx="' + (x + 11) + '" cy="25" r="9" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/>' +
+        '<rect x="' + (x + 26) + '" y="3" width="50" height="44" rx="6" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/>';
+    });
+    return s + '<text x="97" y="31" text-anchor="middle" style="font-size:15px;font-weight:800;fill:' + C.dark + '">and</text></svg>';
+  }
+  var MP_BOND_OPEN = function (w, how) { return "Any two parts that make " + w + " are right" + how + ". Did they find a different way from last time?"; };
+  // 1 · the whole given, both parts empty: any two parts that make it (5 → 4 and 1, 3 and 2 …)
+  mpAddKind({ id: "bond", tag: "🔗 Bonds", form: "explain", strands: ["partwhole"], stages: [5, 99],
+    value: function (c) { var b = mpBondCard(c); return b ? b.w : null; },
+    build: function (w, info, rnd, C) {
+      return { ask: 'The whole is <b class="mp-num">' + w + '</b>. Write or draw any two parts that make it.', say: "The whole is " + w + ". Write or draw any two parts that make " + w + ".",
+        work: '<div class="mp-art">' + mpBondSvg(w, [0, 0], C) + '</div>',
+        guide: MP_BOND_OPEN(w, ", written or drawn as dots"), size: "l", shows: [w] };
+    } });
+  // 2 · a five-frame (wholes to 5) or ten-frame (6–10) coloured any way in two colours, then the two parts written
+  mpAddKind({ id: "bondcolor", tag: "🔗 Bonds", form: "show", strands: ["partwhole"], stages: [5, 99],
+    value: function (c) { var b = mpBondCard(c); return b ? b.w : null; },
+    build: function (w, info, rnd, C) {
+      var five = w <= 5, all = w === (five ? 5 : 10), boxes = (all ? "all " : "") + '<b class="mp-num">' + w + '</b> boxes';
+      return { ask: 'Color ' + boxes + ' in two colors, any way. Write both parts.',   // one line even on a Wednesday (measured)
+        say: "Color " + (all ? "all " : "") + w + " boxes in two colors, any way. Write both parts.",
+        work: '<div class="mp-art mp-pair">' + mpFrame(five ? 1 : 2, 0, 44, C) + '<span class="mp-arrow">➜<span>how many?</span></span>' + mpBondBoxes(C) + '</div>',
+        guide: MP_BOND_OPEN(w, " when " + (all ? "every box is" : w + " boxes are") + " colored and each number matches its color"), size: five ? "s" : "m", shows: [w] };
+    } });
+  // 3 · one part given as dots (no numeral), the other part empty: count, then draw or write the missing part
+  mpAddKind({ id: "bondpart", tag: "🔗 Bonds", form: "make", strands: ["partwhole"], stages: [5, 99],
+    value: mpBondCard,
+    build: function (v, info, rnd, C) {
+      var left = rnd() < 0.5, o = v.w - v.p;
+      return { ask: 'The whole is <b class="mp-num">' + v.w + '</b>. Count the dots. Draw or write the other part.', say: "The whole is " + v.w + ". Count the dots. Draw or write the other part.",
+        work: '<div class="mp-art">' + mpBondSvg(v.w, left ? [v.p, 0] : [0, v.p], C) + '</div>',
+        guide: "The other part is " + o + " (" + v.p + " and " + o + " make " + v.w + "). Did they count the " + v.p + " dot" + (v.p > 1 ? "s" : "") + " first, then count on to " + v.w + "?", size: "l", shows: [v.w] };
+    } });
+  // NB_MP_BONDS_END
+  // NB_MP_TENS_START — 🔟 tens and ones on the weekly Math play page (number sense slice 10, notebook half). Her words 2026-12-01:
+  // "start these New Pre-K pages and decks: … tens and ones …". Four ask kinds, added with mpAddKind only: Build it, What number is
+  // this?, 10 more / 10 less on the hundred chart, The same? (explain). A number counts from a stage-4 card ("10 + 4", "thirty") or a
+  // numeral past 20 (the 21–100 pack); the answer joins `shows` so an ask whose answer the kid has no card for is dropped. Nothing
+  // the child writes is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_TENS.
+  if (typeof mpAddKind === "function") (function () {
+    var DEC = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, "one hundred": 100 };
+    function num(c, hi) {   // the card's number for a tens ask, 11 to hi, or null
+      var n = mpCardNum(c), s = String((c && c.name) || "").trim().toLowerCase();
+      if (n == null && DEC[s]) n = DEC[s];
+      if (n == null || n < 11 || n > hi) return null;
+      return (Number(c.stage) >= 4 || n >= 21) ? n : null;   // 11–20 only from a Tens card, never the stage-2 numerals
+    }
+    function tw(t) { return t + (t === 1 ? " ten" : " tens"); }
+    function ow(o) { return o + (o === 1 ? " one" : " ones"); }
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    // a ten-stick: ten boxes in a column, the look's pale fill, dark outline (reads in black-and-white)
+    function stick(x, y, cell, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + (cell + 7) + '" height="' + (cell * 10) + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2"/>';
+      for (var i = 1; i < 10; i++) s += '<line x1="' + x + '" y1="' + (y + i * cell) + '" x2="' + (x + cell + 7) + '" y2="' + (y + i * cell) + '" style="stroke:' + C.dark + ';stroke-width:1"/>';
+      return s;
+    }
+    function dot(x, y, r, C) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    // 1. Build it: the number is given; the child draws the ten-sticks and dots in an empty tens | ones area
+    mpAddKind({ id: "tbuild", tag: "🔟 Build it", form: "make", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 99); },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10;
+        var key = stick(4, 9, 7, C) + txt(24, 49, "= 10", 15, C, "start") + dot(72, 44, 6, C) + txt(84, 49, "= 1", 15, C, "start");   // the key, side by side
+        var area = box(120, 2, 480, 84, C, true) + '<line x1="360" y1="8" x2="360" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/>' +
+          txt(240, 20, "tens", 12, C) + txt(480, 20, "ones", 12, C);
+        return { ask: 'Build <b class="mp-num">' + n + '</b> with ten-sticks and dots.', say: "Build " + n + " with ten-sticks and dots.",
+          work: '<div class="mp-art">' + svg(602, 88, key + area) + '</div>',
+          guide: n + " is " + t + (t === 1 ? " ten-stick" : " ten-sticks") + " and " + (o ? o + (o === 1 ? " dot" : " dots") : "no dots") +
+            " (any picture that makes " + n + " is right, like 10 dots for a stick); then ask “show me what the " + t + " means” — it should be " + (t === 1 ? "the stick" : "the " + t + " sticks") + ", not " + t + (t === 1 ? " dot" : " dots") + ".",
+          size: "m", shows: [n, 10, 1] };
+      } });
+    // 2. What number is this?: the sticks and dots are drawn; the child writes the number in the empty box
+    mpAddKind({ id: "tread", tag: "🔟 What number?", form: "show", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 99); },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10, s = "", x = 4;
+        for (var i = 0; i < t; i++) { s += stick(x, 4, 8, C); x += 25; }
+        x += 8;
+        for (var j = 0; j < o; j++) s += dot(x + 8 + (j % 2) * 17, 12 + Math.floor(j / 2) * 17, 6.5, C);
+        if (o) x += 44;
+        s += txt(x + 18, 54, "=", 30, C) + box(x + 40, 12, 84, 66, C);
+        return { ask: "What number is this? Write it in the box.", say: "What number is this? Write it in the box.",
+          work: '<div class="mp-art">' + svg(x + 128, 88, s) + '</div>',
+          guide: "It is " + n + " — did they count the sticks by tens (" + Array.apply(null, Array(t)).map(function (_, k) { return (k + 1) * 10; }).join(", ") + ")" + (o ? ", then the dots by ones" : "") + ", and write " + n + "?",
+          size: "m", shows: [n] };
+      } });
+    // 3. 10 more / 10 less: two rows of the hundred chart, the number in its square, the square under (or over) it empty
+    mpAddKind({ id: "tenml", tag: "💯 10 more / less", form: "place", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 100); },
+      build: function (n, info, rnd, C) {
+        var up = n >= 20 && n <= 90 && rnd() < 0.5, ans = up ? n + 10 : n - 10, col = (n - 1) % 10, cw = 46, ch = 38, p = 3, s = "";
+        var nRow = up ? 0 : 1, aRow = up ? 1 : 0;
+        for (var r = 0; r < 2; r++) for (var k = 0; k < 10; k++) {
+          var me = k === col && r === aRow;
+          s += '<rect x="' + (p + k * cw) + '" y="' + (p + r * ch) + '" width="' + cw + '" height="' + ch + '" style="fill:' + (me ? C.pale : "#fff") + ';stroke:' + C.dark + ';stroke-width:' + (me ? 3.5 : 1.4) + '"/>';
+        }
+        s += txt(p + col * cw + cw / 2, p + nRow * ch + 27, String(n), 20, C);
+        var word = up ? "10 more" : "10 less", where = up ? "under" : "above";
+        return { ask: 'Find <b class="mp-num">' + n + '</b>. Write the number <b class="mp-word">' + word + '</b> in the box ' + where + ' it.',
+          say: "Find " + n + ". Write the number " + word + " in the box " + where + " it.",
+          work: '<div class="mp-art">' + svg(cw * 10 + 2 * p, ch * 2 + 2 * p, s) + '</div>',
+          guide: word.charAt(0).toUpperCase() + word.slice(1) + " than " + n + " is " + ans + ", in the box right " + where + " it — the ones stay " + (n % 10) + " and the tens go " + (up ? "up" : "down") + " one.",
+          size: "m", shows: [n, 10, ans] };
+      } });
+    // 4. The same?: "4 tens or 40 ones" (or a different pair) — the child draws or tells why. Sparing (about one week in four):
+    // only the decades and three teens, so it has few numbers to offer beside the other kinds
+    mpAddKind({ id: "tsame", tag: "💬 Tell why", form: "explain", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { var n = num(c, 90); return (n != null && (n % 10 === 0 || n === 11 || n === 14 || n === 17)) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10, same = rnd() >= 0.4, B = function (v) { return '<b class="mp-num">' + v + '</b>'; };
+        var other = same ? n : (o ? t + o : t), left = o ? tw(t) + " and " + ow(o) : tw(t);
+        var lh = o ? B(t) + tw(t).slice(String(t).length) + " and " + B(o) + ow(o).slice(String(o).length) : B(t) + tw(t).slice(String(t).length);
+        var ask = lh + (o ? "," : "") + " or " + B(other) + " ones: the same or different? Draw or tell why.";
+        var say = left + (o ? "," : "") + " or " + other + " ones: the same or different? Draw or tell why.";
+        var pill = function (x, w, s) { return '<rect x="' + x + '" y="30" width="' + w + '" height="30" rx="15" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>' + txt(x + w / 2, 51, s, 16, C); };
+        var art = box(2, 2, 420, 84, C, true) + pill(446, 70, "same") + pill(530, 100, "different");
+        return { ask: ask, say: say, work: '<div class="mp-art">' + svg(632, 88, art) + '</div>',
+          guide: (same ? "The same: " + left + " is " + n + " ones" : "Different: " + left + " is " + n + ", but " + other + " ones is just " + other) +
+            " — circling “" + (same ? "same" : "different") + "” and any drawing or words that show why (groups of 10, counting on) is right.",
+          size: "m", shows: o ? [t, o, other, n] : [t, n] };   // n too: the pair is about n, so the kid must hold it
+      } });
+  })();
+  // NB_MP_TENS_END
+  // NB_MP_PATH_START — 🚂 "Fill the path", a Math play ask kind: the paper partner of the 🔢 Number Train game (number sense slice
+  // 8; her words 2026-12-01: "build the number train"). A train of five cars, the first two printed; the child WRITES the next three.
+  // The game's levels, from the kid's own cards: count on in 1–10 · past 10 · across any ten (28, 29, __) · count back · by tens.
+  // Only mpAddKind; nothing the child must write is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_PATH.
+  var MPP_TENS = ["", "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];
+  // a card → { s: the first car, d: the step (1 on · −1 back · 10 by tens) }, or null. Every car is one of the kid's numbers or
+  // the engine drops the ask (a path past 20 needs the Numbers 21–100 pack's cards).
+  function mppValue(c) {
+    var nm = String((c && c.name) || "").trim(), fam = String((c && c.family) || ""), n, m, D;
+    if (c && c.strand === "numerals") {
+      n = mpCardNum(c);
+      if (!(n >= 1) || n > 100) return null;
+      if (n <= 10) return { s: (n - 1) % 6 + 1, d: 1 };              // (a) count on inside 1–10
+      if (n <= 20) return { s: [7, 8, 16][n % 3], d: 1 };             // (b) past 10: a car to write is 10 or 20
+      D = 10 * Math.round(n / 10);                                    // (c) across the nearest ten, on or back
+      if (D === 100 || n % 2 === 0) return { s: D === 100 ? 96 : D - 2 - (n % 4 === 0 ? 1 : 0), d: 1 };
+      return { s: D + 2, d: -1 };
+    }
+    if (!c || c.strand !== "count") return null;
+    if ((m = /^1 less than (\d+)$/.exec(nm)) && /^One less\b/.test(fam)) {   // (d) count back: inside 1–10, then across 10
+      n = +m[1];
+      return (n >= 2 && n <= 10) ? { s: 5 + n % 6, d: -1 } : (n >= 11 && n <= 20) ? { s: 11 + n % 3, d: -1 } : null;
+    }
+    if (fam !== "Count by 10s") return null;
+    if ((m = /^(\d+), \d+, \d+, what comes next\?$/.exec(nm))) return { s: Math.min(+m[1], 60), d: 10 };   // (e) by tens, from a ten
+    D = MPP_TENS.indexOf(nm.toLowerCase()) * 10;                      // "thirty" … "one hundred" → (c) across that ten
+    return D >= 30 ? { s: D === 100 ? 96 : D - 2, d: 1 } : null;
+  }
+  // the train (the Number Train's look: the engine at the left, the cars after it; an empty car is dashed). Cars 84 × 80 px: room for
+  // two or three big handwritten digits (the daily page traces its number at 46–58 px). 600 × 108 px, inside the "l" class (130).
+  function mppTrain(path, C) {
+    var P = 3, W = 600, H = 108, ln = "stroke:" + C.dark + ";stroke-width:2.6", wh = "fill:#fff;" + ln, s = "", x, i;
+    s += '<rect x="' + (P + 54) + '" y="10" width="44" height="8" rx="3" style="' + wh + '"/>' +
+      '<rect x="' + (P + 58) + '" y="16" width="36" height="68" rx="4" style="' + wh + '"/>' +
+      '<rect x="' + (P + 66) + '" y="26" width="20" height="20" rx="3" style="fill:' + C.pale + ';' + ln + '"/>' +
+      '<rect x="' + (P + 16) + '" y="20" width="12" height="20" style="' + wh + '"/><rect x="' + (P + 12) + '" y="13" width="20" height="8" rx="2" style="' + wh + '"/>' +
+      '<rect x="' + (P + 8) + '" y="38" width="52" height="46" rx="6" style="' + wh + '"/>' +
+      '<path d="M' + (P + 34) + ' 38 a7 7 0 0 1 14 0 Z" style="' + wh + '"/>' +
+      '<path d="M' + (P + 8) + ' 66 L' + P + ' 86 L' + (P + 8) + ' 86 Z" style="' + wh + ';stroke-linejoin:round"/>';
+    [22, 46, 78].forEach(function (cx) { s += '<circle cx="' + (P + cx) + '" cy="94" r="9" style="fill:' + C.dark + '"/><circle cx="' + (P + cx) + '" cy="94" r="3" style="fill:#fff"/>'; });
+    for (i = 0; i < path.length; i++) {
+      x = P + 110 + i * 100;
+      s += '<line x1="' + (x - 16) + '" y1="74" x2="' + x + '" y2="74" style="stroke:' + C.dark + ';stroke-width:3"/>';
+      if (i < 2) s += '<rect x="' + x + '" y="6" width="84" height="80" rx="9" style="fill:' + C.pale + ';' + ln + '"/>' +
+        '<text x="' + (x + 42) + '" y="61" text-anchor="middle" style="font-family:\'Nunito\',sans-serif;font-size:' + (path[i] > 99 ? 34 : 42) + 'px;font-weight:800;fill:' + C.dark + '">' + path[i] + '</text>';
+      else s += '<rect x="' + x + '" y="6" width="84" height="80" rx="9" style="fill:#fff;' + ln + ';stroke-dasharray:8 5"/>' +
+        '<line x1="' + (x + 12) + '" y1="72" x2="' + (x + 72) + '" y2="72" style="stroke:' + C.light + ';stroke-width:2"/>';
+      s += '<circle cx="' + (x + 20) + '" cy="95" r="7.5" style="fill:' + C.dark + '"/><circle cx="' + (x + 64) + '" cy="95" r="7.5" style="fill:' + C.dark + '"/>';
+    }
+    s += '<line x1="' + P + '" y1="104.5" x2="' + (W - P) + '" y2="104.5" style="stroke:' + C.mid + ';stroke-width:3;stroke-linecap:round"/>';
+    return '<svg class="mp-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + s + '</svg>';
+  }
+  mpAddKind({ id: "path", tag: "🚂 Fill the path", form: "place", strands: ["numerals", "count"], stages: [1, 4], value: mppValue,
+    build: function (v, info, rnd, C) {
+      var d = v && v.d, path = [], i;
+      if ([1, -1, 10].indexOf(d) < 0 || !(v.s >= 1)) return null;
+      for (i = 0; i < 5; i++) path.push(v.s + i * d);
+      if (path.some(function (n) { return n < 1 || n > 100; })) return null;
+      var gaps = path.slice(2), x = gaps.filter(function (g) { return d === 1 ? g % 10 === 0 : d === -1 && g % 10 === 9; })[0];
+      var how = d === 10 ? 'by <b class="mp-word">tens</b>' : 'Count <b class="mp-word">' + (d < 0 ? "back" : "on") + '</b>';
+      var watch = d === 10 ? "Did they say “" + gaps.map(function (g) { return MPP_TENS[g / 10]; }).join(", ") + "” as they wrote? Watch that each car goes up a whole ten, not one (" + path[1] + ", then " + gaps[0] + ")."
+        : "Did they say the numbers as they wrote? " + (x != null ? "Watch the step from " + (x - d) + (d < 0 ? " down" : "") + " to " + x + "." : "If one gets skipped, count along together and let them fix it.");
+      return { ask: (d === 10 ? "Count " : "") + how + ". Write the next numbers on the train.",
+        say: (d === 10 ? "Count by tens" : "Count " + (d < 0 ? "back" : "on")) + ". The train starts " + path[0] + ", " + path[1] + ". Write the next numbers on the train.",
+        work: '<div class="mp-art">' + mppTrain(path, C) + '</div>',
+        guide: "The missing numbers: " + gaps.join(", ") + ". " + watch,
+        size: "l", shows: path };
+    } });
+  // NB_MP_PATH_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)

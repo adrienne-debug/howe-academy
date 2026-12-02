@@ -288,6 +288,38 @@ The original header of `// NSSOURCE_START` (13 lines, verbatim):
 //     A kid not on the unit → null, and a surface does exactly what it did before.
 ```
 
+## NSROUTE
+
+Custom paths slice 3 (`PLAN_custom_paths_2026-12-02.md` §2c, §5, §10), her "Yes, start them" 2026-12-02. Wiring only: the
+answers "now, back, or not yet?" and "how far?" live in ONE place inside NSSOURCE, so a later custom path (slice 4 on) changes
+them in one spot. No `route` is read or saved; no setting, control or write. Every reader's output is the baseline's
+(`test_route_wiring.js`: the whole app in the demo sandbox, this tree vs the tree minus the feature).
+
+**The contract.**
+- `nsKidRoute(kid, area)` → `{stage, level, when}` or `null` (the area has no unit in this family, or the kid isn't on it:
+  no stage, or not enrolled — nsKidArea's rule).
+  - `stage` — the number on the unit's kid row (`kidStage/<kid>/stage`), as a Number.
+  - `level` — how far the kid has got. Today it IS the stage. A route will make it "the highest typical stage started or known".
+  - `when(card | stage number)` → `"now"` (its piece is running) · `"back"` (ready or already known) · `"notyet"` · `null`
+    (no stage on the card: not on the path's stages). Today: equal to the stage → now, lower → back, higher → not yet.
+- `_nsRoute(u, kid)` is the same with the unit in hand; only NSSOURCE calls it (nsKidArea).
+- `nsKidArea`: `held` = every card whose `when` is now or back; `now` = `when === "now"`. Output unchanged.
+
+**Readers moved.** NSLADLVL: the ladder level is `NSLADLVL_MAP[R.level]` (the line still shows the stage). NB_MATHPLAY_WIRE:
+each `ctx.mathPlay.cards[i]` carries `when`, and `ctx.mathPlay.level` the level. notebooks.js `mpWeek`: "this stage" = a card
+whose `when` is now, "look back" = back, not yet is skipped; a kind's `stages:[lo,hi]` is matched against the level. A ctx
+without `when` / `level` (built by hand) gets today's rule from the stage, so older callers print the same page.
+
+**Left, on purpose** (each still asks the stage number itself): `unitStageStatus` + ➡ (every staged unit, on the move-up
+write path; "next on this track" is slice 4's) · STARTERUP "at or past" (a write planner for every starter unit; never runs
+for either path at starterVer 1) · `nbNumStageCtx`'s "first numeral of the highest stage with numerals" (an order among back
+pieces; plan §4 gives a route a different rule — slice 5) · NUMCHECK labels and check-up ids (names only) · `MFP_TO_FROM`
+(not in main) · notebooks.js `CB_SHAPE_STAGES` (plan §12).
+
+**One edge, unreachable today.** `mpWeek` reads the stage with `parseInt`, the one source with `Number`. For a saved stage that
+isn't a whole number (the app never writes one: the stage comes from the unit's own stage numbers) the two used to disagree;
+the page now follows the one source.
+
 ## NSSHAPES
 
 The original header of `// NSSHAPES_START` (11 lines, verbatim):
@@ -376,6 +408,53 @@ The original header of `// MFP_NUM100_START` (18 lines, verbatim):
 //     kid. Moving stage (➡ / _ustApply) adds only that stage's cards and never removes a bank card, so the pack and the stage
 //     never touch each other. After that the drill's own auto-pull starts the rest in bank order. Nothing on load.
 ```
+
+## MFP_TENSONES
+
+🔟 Tens and ones — number-sense plan slice 10, the drill half (PLAN_number_sense_2026-11-25.md §6b row 10; her words 2026-12-01:
+"start these New Pre-K pages and decks: … tens and ones …"). The notebook half (build it, what number is this, 10 more / 10 less)
+is a sibling piece in `notebooks.js`. Test: `test_mfp_tensones.js` (whole app in the demo sandbox, this tree vs. the tree minus the
+feature, made-up kids).
+
+- **A pack beside the stage, built like MFP_NUM100 / MFP_QUICKLOOK.** Cards in code (`_mfpToCards`), never on the unit's record.
+  "＋ Add Tens and ones (22 cards)" on the kid's row of the 🧮 Math Fluency Path unit — Mom mode or Dad's own link — for a kid on the
+  path's roll (stage + enrolled) **at stage 4 (Tens) or later** (`MFP_TO_FROM`). Before stage 4 the row is byte for byte as before;
+  a kid who already has the whole pack keeps the "has it" line at any stage. A confirm first, then ONE
+  `db.ref("mastery").update(paths)` for that kid. Nothing on load.
+- **Its own deck, "Tens and Ones", flip mode** — not the path's "Number Sense" deck: stage cards are appended to the bank when a stage
+  starts, so in a shared deck stage 5's Number partners would queue behind 22 pack cards for Number Sense's three learning spots.
+  Its own deck keeps its own three spots (the kid's `cat_intro_max` if set), so the pack never holds the path back.
+- **The cards (22, learning order).** Teens · 1 ten and some ones: 1 ten and 3 ones → 13 · 1 ten and 6 ones → 16 · 13: how many
+  tens? → 1 ten · 1 ten and 9 ones → 19. Tens · 0 ones: 3 tens and 0 ones → 30 · 30: how many tens? → 3 tens · 5 tens and 0 ones → 50
+  · 8 tens and 0 ones → 80. To 50: 2 tens and 4 ones → 24 · 25: how many tens? → 2 tens · 3 tens and 1 one → 31 · 31: how many tens?
+  → 3 tens · 4 tens and 7 ones → 47 · 42: how many tens? → 4 tens. To 99: 5 tens and 8 ones → 58 · 64: how many tens? → 6 tens · 2 tens
+  and 7 ones → 27 · 7 tens and 2 ones → 72 · 6 tens and 3 ones → 63 · 89: how many tens? → 8 tens · 9 tens and 5 ones → 95 · 71: how
+  many tens? → 7 tens. Why: teens first as "a ten and some ones" (K.NBT.1) — the path's own "10 + 4" teen cards (stage 4, Number
+  Sense) stay theirs, these say the same teens in tens-and-ones words; then the decades with 0 ones (the 30-not-3 trap); then a
+  spread to 50 and to 99 (1.NBT.2). The plan's traps are paired on purpose: 13 / 30, 13 / 31, 27 / 72. No card the path has.
+- **The drill card** is a plain flip card (the drill's form is SAY; the answer is on the back, as every flip card). Front of
+  "T tens and O ones": T blue ten-sticks (ten cells each) and O orange dots (`mtoSvg`, inline SVG, no text) above the words —
+  never the numeral. Front of "N: how many tens?": the number big and the question. Hint "tap to see the answer" and a plain back,
+  as Number Sense (two existing lines name the new deck beside "Number Sense"). Backs are saved per kid like the path's own
+  (`<kid>_settings/definitions/<card>`, only where none is saved, so Mom's edit wins) and ride on each learning card as `answer`;
+  the drill's auto-pull carries the back onto every later card.
+- **Write paths (one update at `mastery/`, that kid only):** `<kid>_custom_items/<n>` × 22 (cat "Tens and Ones") ·
+  `<kid>_settings/definitions/<card>` × 22 (missing ones only) · `<kid>/<n>` × the open learning spots (3 by default) ·
+  `<kid>_settings/cat_modes/Tens and Ones` = "flip" (if unset) · `<kid>_settings/cat_instructions/Tens and Ones` +
+  `cat_instructions_kid/Tens and Ones` (if neither is set). Never kidStage, enrolled, the unit, another unit or another kid.
+- **Tags:** NSSOURCE's rule, one line in `strandOf`: deck "Tens and Ones" → placevalue (say · make · place · explain · match ·
+  speed); `_nsgForms` tags the pack's cards the same way (one line, as 21–100 and Quick Look).
+- **Games / sprints for a path kid with the pack:** IN — Match and Memory ("4 tens and 7 ones" ↔ 47, card ↔ back), Beat my time
+  (newly offered: it now has a deck), the sprint from drill items, 🗣 Mom says. OUT — Which one?, Whack-a-mole, Bingo, True / Not
+  true, Sort it, Go Fish, Jeopardy, Teach it, Connect Four, Sure?, Kaboom, Name all; Categories and Sort it offer no deck for this
+  kid at all (NSGAMES keeps their list, nothing playable). Same-pair Match / Memory: out (no tile picture). A kid off the path with
+  these cards: every game's own rule, untouched.
+- **Found, not changed:** Unjumble ("jumble") isn't in NSGAMES' list, so for a reader it takes the 8 "N: how many tens?" fronts as
+  sentences to put in order — as it already does the path's "Which is bigger: 12 or 15?" cards. Fix belongs in NSGAMES (give
+  jumble a form list, e.g. `jumble:[]`), not here.
+- **Printed drill (PAPERDRILL, pinned, not changed):** the tester's sheet reads "1 ten and 3 ones" with 13 beside it; the deck is
+  off the kid's page by default (no picture there). Sensible as is. **Notebook number pages:** they read the path's own stage cards
+  (`nsCardsFor`), so the pack never reaches them; the 🧮 Number skills chips on the row count the path's cards only (as 21–100).
 
 ## NBNEEDS
 
@@ -724,3 +803,176 @@ PLAN_number_sense_2026-11-25.md (print half only; the number-line notebook asks 
   a thick wall between rows (open only at the turn) plus a curved arrow outside the board keep a counter on the path. Tens
   are grey with a bigger numeral. One Letter sheet for the board (squares 0.69 in), a second for how to play + a coin rule, a
   paper-clip spinner and six cut-out cards. Black and grey only.
+
+## NB_MP_LINE
+
+`notebooks.js`, after `NB_MATHPLAY_END` (a later ask-kind block; the hub joins the sibling kinds' blocks there). Number sense
+slice 11, Pre-K / K half (PLAN_number_sense_2026-11-25.md §6b row 11). Her words, 2026-12-01: "start these New Pre-K pages and
+decks: … number lines and the race board". Only `mpAddKind` — the engine is not touched. Guarded by `typeof mpAddKind`, so the
+engine's own baseline (notebooks.js minus NB_MATHPLAY) still loads.
+
+- **"Where does it go?"** (`line`, form "place", strands numerals + placevalue, stages 1–4): a straight line, only its two ends
+  labelled; the child makes a mark where the number goes. 1–9 → 0–10 (the easiest version, with a light middle tick), 10–19 → 0–20
+  (a "10 + 4" teen card gives 14), 20–99 → 0–100. Size s (the art is 64 px tall).
+- **Two numbers** (`linepair`, form "place", strand compare, stages 3–4): a "Which is bigger: 3 or 7?" card, placed — "Mark 3 and
+  7 on the line. Write each number over its mark." Never "which is bigger / closer?" (that is a choose task, the games' form). Up
+  to 9 on 0–10, otherwise 0–20; a pair holding the line's top end (20 and 13) is not a placing task and is skipped. Size m (96 px:
+  room above the line to write the numbers).
+- **Line ends.** 0 is a label, not a card: `shows` lists the number(s) and the top end (10, 20 or 100), never 0. So a 0–20 line
+  needs the kid to hold 20, and a 0–100 line needs 100 — which only the Numbers 21–100 pack gives (NB_MP_LINE_WIRE). The decade
+  counting words at stage 4 ("thirty" … "one hundred") are not read as numbers by the engine's mpCardNum, so they don't open 0–100.
+- **One printed length.** Every line is 560 px (`MPL_LEN`) whatever its range, so "close / far" looks the same on paper. Nothing
+  on the child's page marks the spot: the SVG holds the bar, two end ticks, the 0–10 middle tick, "0" and the top — no dot, no
+  other tick, no number near the spot.
+- **The guide line** (text, as the contract says): a small text sketch "0 ━━━━━━━━━━━━━━●━━━━━━ 10" with the spot, the spot in plain
+  words ("7 goes a bit past the middle (5), closer to 10"), what counts as close (within a tenth of the line either way — about 1,
+  2 or 10, about a fingertip on the printed line), and "Did they mark it past the middle?". `say` = the printed ask.
+- Test: `test_nb_mp_line.js`. The engine's test (test_nb_mathplay.js) cuts every `NB_MP_<KIND>` block out of its baseline and adds
+  its own test kinds after them, so later kinds don't trip it.
+
+## NB_MP_LINE_WIRE
+
+`index.html`, right after `NB_MATHPLAY_WIRE_END`, plus one whole-line hook in `nbMathPlayCtx` (tagged `// NB_MP_LINE_WIRE`).
+Same slice, same words.
+
+- The Numbers 21–100 pack (MFP_NUM100) lives beside the stage, not on the unit, so the path's own card list never holds 21–100.
+  `nbMpLinePack(kid, stage, cards)` adds the pack's numbers this kid HAS — in the Numbers bank or the drill (MFP_NUM100's own
+  `mfpNum100Status(kid).missing` says which are not) — at the kid's current stage, tagged exactly like the path's own Numbers cards
+  (copied from one of them, so the one source isn't named or copied). Read only; nothing on load; a kid without the pack → `[]`,
+  and ctx.mathPlay is exactly what it was.
+- Today only the `line` kind uses numbers past 20; the Make it kinds stop at 20, so their picks don't change. A tens-and-ones kind
+  could use the same numbers.
+
+## NB_MP_BONDS
+
+`notebooks.js`, after `NB_MATHPLAY_END` (one of the ask-kind blocks the hub joins there). Number sense slice 9, notebook half
+(PLAN_number_sense_2026-11-25.md §6b row 9). Her words, 2026-12-01: "start these New Pre-K pages and decks: … number bonds …".
+The drill half is the path's existing stage 5 "Number partners" cards (strand `partwhole`), unchanged: they stay "say it".
+
+- **Where the numbers come from.** Stage 5's cards: "n and ? make 5" (Make 5, n 1–4), "n and ? make 10" (Make 10, n 1–9),
+  "n + ? = 10" (Partners of 10, n 1–9). `mpBondCard` reads either shape → {p, w}; wholes 2–10 only, a part 1 … w − 1. So the
+  wholes on the page are 5 and 10. **No teens:** no 10-and-some part-whole card exists ("10 + n" is a Tens and ones card), so a
+  teen whole never prints; if the unit later gains such cards, `mpBondCard` refuses w > 10 until frames for teens are drawn.
+- **Three kinds, all mpAddKind, stage 5 on** (so a stage 6+ K kid gets them as look-backs):
+  `bond` (explain) — the bond picture, the whole's numeral on top, both part circles empty: "The whole is 5. Write or draw any two
+  parts that make it." Many right answers. `bondcolor` (show) — an empty five-frame (whole ≤ 5) or ten-frame (6–10), an arrow
+  "how many?", and two write-in boxes each with a little circle to colour in that colour: "Color all 10 boxes in two colors, any
+  way. Write both parts." Many right answers. `bondpart` (make) — the bond with one part drawn as dots (die patterns 1–6, a 3 × 3
+  block 7–9; no numeral), on a seeded side, the other part empty: "The whole is 10. Count the dots. Draw or write the other part."
+  "4 and ? make 10" and "4 + ? = 10" give the same value, so the same ask never comes twice.
+- **Nothing the child makes is printed.** The only numeral printed is the whole (`shows: [whole]`, always a held numeral). The
+  🔊 words never count the dots for the child. The guide carries the answers: open kinds "Any two parts that make 5 are right,
+  written or drawn as dots. Did they find a different way from last time?"; bondpart "The other part is 7 (3 and 7 make 10). Did
+  they count the 3 dots first, then count on to 10?".
+- **Sizes.** bond / bondpart "l" (art 128 px, part circles r 34 so a child can draw up to 9 dots); bondcolor "m" (ten-frame,
+  94 px) or "s" (five-frame, 50 px). All words take one line even on a Wednesday (measured; the engine keeps only 20 px spare).
+- **No CSS.** Styles are inline and the classes are the engine's (`mp-art`, `mp-svg`, `mp-pair`, `mp-arrow`, `mp-num`) plus
+  `mp-given` on printed dots, so MP_CSS — and every other kid's page — is byte for byte the same.
+- **A stage-5 week** (5 days): three this-stage bonds asks, one of each kind (the engine's kind-reuse score sees to it), and two
+  look-backs. Before this block a stage-5 kid got five look-backs.
+- **test_nb_mathplay.js** now strips every `// NB_MP_<NAME>_START … _END` block before its checks, so it stays the engine's test
+  (its stage-5 "all look back" and testbond checks assume no part-whole kind). Kind blocks are tested by their own files.
+- Test: `test_nb_mp_bonds.js` (block rules, values from the real starter unit, byte for byte for stages 1–4 / not on the path /
+  school-age, stage 5 and 6 pages, page fit in headless Chrome in every Pre-K look with 0 px over).
+
+## NB_MP_TENS
+
+`notebooks.js`, after `NB_MATHPLAY_END` (the engine's table must exist; sibling kind blocks may sit beside it). Number sense
+slice 10, notebook half (PLAN_number_sense_2026-11-25.md §6b row 10). Her words, 2026-12-01: "start these New Pre-K pages and
+decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only — the engine, its CSS and its page are untouched.
+
+- **Build it** (`tbuild`, make): "Build 47 with ten-sticks and dots." A small key (one ten-stick "= 10", one dot "= 1") and an
+  empty dashed area split "tens | ones". Nothing of the number is drawn. Guide: "47 is 4 ten-sticks and 7 dots (any picture that
+  makes 47 is right, like 10 dots for a stick); then ask “show me what the 4 means” — it should be the 4 sticks, not 4 dots."
+  (the plan's check, Ross / Kamii).
+- **What number is this?** (`tread`, show): the sticks and dots are drawn, then "=" and an empty box. No numeral on the page.
+- **10 more / 10 less** (`tenml`, place): two rows of the hundred chart, only the number in its square, the square right under
+  (10 more) or right above (10 less) marked thick and empty. Teens are always "10 less" (21–29 aren't held without the pack);
+  20–90 pick a way by the ask's seed; 91–100 are "10 less".
+- **The same?** (`tsame`, explain): "4 tens or 40 ones: the same or different? Draw or tell why." / "1 ten and 4 ones, or 14
+  ones …" — about 6 in 10 are "the same" pairs, the rest "different" (4 tens or 4 ones; 1 ten and 4 ones, or 5 ones — the
+  face-value trap). The child circles "same" / "different" and draws or tells why; any reason that shows it is right. Sparing:
+  only decades and 11, 14, 17, so it lands on about a third of stage-4 weeks (a fifth with the pack).
+- **Which cards.** A card feeds a tens kind only when it is a stage-4+ card ("10 + 4" teens, the Count by 10s words "thirty" …
+  "one hundred") or a numeral past 20 (the 21–100 pack). The stage-1/2 numerals 1–20 never do, so a stage-4 page's two
+  look-backs stay the earlier skills (dots, color, one more / less). Stages 1–3: nothing here runs (byte for byte).
+- **Only held numbers.** `shows` lists every printed number AND the answer of What number / 10 more / less, so an ask whose answer
+  the kid has no card for is dropped by the engine (e.g. "10 more than 14" without the pack).
+- **What a kid gets today.** Stage 4, no pack: 11–19 only (Build it / What number / 10 less 11–19 → 1–9 / The same? 11, 14, 17),
+  about 2.2 tens asks a week + the engine's "Draw 14 dots" on the same teen cards + two look-backs. Stage 5+: tens asks only as
+  look-backs at stage 4 (~1.5 a week).
+- **Two gaps outside this block (not changed here):** (1) the engine's held list (`mpCardNum`) doesn't read "thirty" … "one
+  hundred", so the decade words are offered but dropped — one line in the engine (decade words in mpCardNum) lets 30–100 in;
+  (2) the wire (`nbMathPlayCtx`) reads the unit only, so the 21–100 pack (which lives in Mastery) never reaches the page — a
+  pack-aware wire adding each pack numeral as a Numbers card at the kid's stage gives Build it / What number 11–99, 10 more /
+  less 11–100, The same? on the decades (test_nb_mp_tens.js §4 runs that shape).
+- **Art.** Inline SVG in the look's colours (`C`), dark outlines (reads in black-and-white), every ask size "m" (art ≤ 88 px of
+  96). No new CSS class. test_nb_mathplay.js's baseline also strips `NB_MP_*` kind blocks, and its kind-list check reads the
+  first five (any later kind joins after).
+
+## NB_MP_PATH
+
+`notebooks.js`, after `NB_MATHPLAY_END` (its own block; other ask kinds sit beside it). Number sense slice 8, the notebook half
+(PLAN_number_sense_2026-11-25.md §6b row 8): "Fill the path", the paper partner of the 🔢 Number Train game. Her words, 2026-12-01:
+"build the number train". The game is "choose the next car"; the page is a different form ("place"): the child WRITES the numbers.
+
+- **One mpAddKind call**, id `path`, tag "🚂 Fill the path", form `place`, strands `numerals` + `count`, stages 1–4. Nothing of
+  the engine is touched; no CSS of its own (the train is one inline SVG in the look's colours inside the engine's `.mp-art`).
+- **What prints.** A train like the game's: the engine at the left, five cars after it. The first two cars print their number
+  (pale fill, dark outline); the next three are empty, dashed, with a light writing line. Cars are 84 × 80 px (the daily page
+  traces its number at 46–58 px, so two or three big digits fit). The art is 600 × 108 px, height class "l" (130).
+- **The steps, in step with the Number Train's levels** (games.js NTRAIN on its own branch: 1 next number in 1–10 · 2 past 10 ·
+  3 start anywhere · 4 count back · 5 by tens; levels 2–4 cross a ten when the kid's numbers allow — a car to place is a ten going
+  on, ends in 9 going back). The game moves up by clean rounds; paper can't, so the step follows the CARD (no game log read, so a
+  reprint is always the same page):
+  - (a) a numeral 1–10 → count on inside 1–10 (1, 2 → 3, 4, 5 … 6, 7 → 8, 9, 10);
+  - (b) a numeral 11–20 → past 10: 7, 8 → 9, 10, 11 · 8, 9 → 10, 11, 12 · 16, 17 → 18, 19, 20;
+  - (c) a numeral 21–100, or a "thirty" … "one hundred" counting card → across the nearest ten: 28, 29 → 30, 31, 32 (on) or
+    32, 31 → 30, 29, 28 (back); one hundred → 96, 97 → 98, 99, 100;
+  - (d) a "1 less than n" card → count back: inside 1–10 (n ≤ 10: 9, 8 → 7, 6, 5) or across 10 (n 11–20: 12, 11 → 10, 9, 8);
+  - (e) a "10, 20, 30, what comes next?" card → by tens from a ten: 10, 20 → 30, 40, 50 (up to 60 … 100).
+  "1 more than n" cards give nothing (the engine's own `more` kind uses them); so do teens, bigger, partners.
+- **So each stage gets:** stage 1 → (a); stage 2 → (b), looking back at (a); stage 3 → (d) both kinds, looking back at (a), (b)
+  when the kind isn't already on the page; stage 4 → (c) and (e) once the kid holds 21–100, else only look-backs (a, b, d) — the
+  stage's own tens cards need 30, 40 … and the engine's held numbers come only from numerals / counting words to twenty / "10 + n".
+- **Only the kid's numbers.** All five cars are in `shows`, so the engine drops any path with a number the kid has no card for.
+  That is why (c) and (e) need the Numbers 21–100 pack (MFP_NUM100). NOTE: the Math play wire (index.html NB_MATHPLAY_WIRE) does
+  not hand the pack's cards over yet — nsCardsFor reads the unit only. Until it does, no kid gets (c) or (e). test_nb_mp_path.js
+  tries both ways the wire could pass them (held with no stage; tagged with the kid's stage).
+- **Nothing to write is printed.** The words ("Count on. Write the next numbers on the train.") and the 🔊 ("Count on. The train
+  starts 28, 29. Write the next numbers on the train.") name only the two printed cars. The Grown-Up Guide line gives the gaps and
+  what to watch: "The missing numbers: 30, 31, 32. Did they say the numbers as they wrote? Watch the step from 29 to 30." (tens:
+  "Did they say “thirty, forty, fifty” as they wrote? Watch that each car goes up a whole ten, not one (20, then 30).")
+- **test_nb_mathplay.js** (the engine's own test) now reads notebooks.js minus every later `NB_MP_<KIND>` block, so it keeps
+  testing the engine and its "Make it" kinds; each later kind has its own test (this one: test_nb_mp_path.js).
+## ROUTESEE
+
+(New block, 2026-12-02 — not a trimmed header.) **See what's running**, slice 1 of PLAN_custom_paths_2026-12-02.md §10
+(her "Yes, start them" to slices 1 and 3, 2026-12-02). Read-only lines on a path unit's kid row; test `test_route_see.js`.
+
+- Where: one typeof-guarded hook line in `_unitStageRowsHtml`, right under the stage line (above "Which book?"), on the 🧮 Math
+  Fluency Path and the 🔷 Shapes Path rows (the one source's areas `number` and `shapes`; a family's copy under another id
+  too). Every other unit: "". Grown-ups only (`momHere()` or Dad's own link, `_kioskD()`), the NSROW rule.
+- What: `🧭 Running beside Stage N:` then one line per piece running BESIDE the current stage — an old stage still going after
+  an early ➡ ("▶ Stage 1 · Numbers 1–10 (still going) · 10 of 20 on the ladder · learning 6") and each pack with cards still
+  learning or waiting ("▶ Quick Look (pack) · 1 of 20 on the ladder · learning 2"; a piece with nothing learning whose deck's
+  spots are taken by another running piece: "waiting behind Numbers 11–20 (same Numbers deck)") — and "New cards at a time:
+  N · <deck> n …", the sum of the real learning spots (`mastIntroMaxFor`, the kid's `cat_intro_max` included) of every deck in
+  which a running piece (the current stage too) has cards learning or waiting. The current stage keeps its own line (no repeat).
+- Running = learning > 0 or waiting > 0 (waiting = in the kid's list, `mastFullBank`, with no card yet). Parked cards count
+  in neither. An old stage counts only once it was started (a stage below a kid's start has no cards in the drills).
+- Shows NOTHING when no piece runs beside the current stage, so a kid on one stage sees the row byte for byte as before (the
+  count line shows only inside the block — the pick built; question for Mom whether it should always show).
+- Reads: `nsKidArea` (held / now stage cards), `masteryData`, `mastFullBank`, the kid's settings. The one source has no pack
+  cards, so the packs are read from their own blocks (`_mfpNum100Cards`, `_mfpQlCards`) — a note for slices 2–3.
+- Writes NOTHING: no db, no localStorage, no `route`, nothing on load or on tap (there is nothing to tap).
+
+## Hub join 2026-12-02 — all Math play ask kinds on one page
+
+Joined: NB_MP_LINE, NB_MP_BONDS, NB_MP_TENS, NB_MP_PATH (in that order after `NB_MATHPLAY_END`), MFP_TENSONES beside
+MFP_QUICKLOOK, NSROUTE and ROUTESEE. What the hub changed by hand while joining:
+- `nbMathPlayCtx`: NSROUTE's `when` / `level` plus NB_MP_LINE_WIRE's pack line, in that order.
+- `nbMpLinePack`: pack numbers sit at `min(stage, 4)`. Through stage 4 (Tens) they are "this stage"; from stage 5 on they
+  look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page. With NSROUTE they carry `when`.
+- Each kind test loads the engine + its OWN block (siblings stripped); `test_nb_mp_joined.js` checks the shared page:
+  one ask a day, none twice, every kind reachable, bonds still lead at stage 5 with the pack, every page fits (Chrome).

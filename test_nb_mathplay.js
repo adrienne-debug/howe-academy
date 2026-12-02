@@ -11,7 +11,9 @@
 //   5. the ask-kind table: the contract (a later kind added in its own block, the engine untouched), refusals, the room rule
 //   6. every page and guide fits (headless Google Chrome): 0 px over, every ask's art inside its box
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// The engine and its own four kinds only: later ask kinds (each in its own `// NB_MP_<NAME>_START … _END` block after the engine,
+// e.g. NB_MP_BONDS) are taken out here and checked by their own tests (test_nb_mp_bonds.js …), so these checks stay the engine’s.
+const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
@@ -38,6 +40,10 @@ ok(HOOKS.every((h) => gp.indexOf(h) > 0) && gp.indexOf(HOOKS[0]) > gp.indexOf("i
   "the page and its guide page come LAST (after Number thinking), so no page of the notebook moves");
 let BASE = SRC.replace(nbBlock, "");
 HOOKS.forEach((h) => { BASE = BASE.replace(h, ""); });
+BASE = BASE.replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");   // later ask kinds (each its own NB_MP_<KIND> block after the engine) go with it
+// a test kind joins the table after every later kind block, as one more later block would
+const KINDS_END = [...SRC.matchAll(/  \/\/ NB_MP_\w+_END\n/g)].reduce((e, m) => Math.max(e, m.index + m[0].length), SRC.indexOf(NB_B) + NB_B.length);
+const afterKinds = (ins) => SRC.slice(0, KINDS_END) + ins + SRC.slice(KINDS_END);
 ok(!/mplay|mpWeek|MP_|NB_MATHPLAY|mathPlay/.test(BASE), "the baseline (this notebooks.js minus the feature) has none of it");
 ok(!FB.test(nbBlock) && !NAMES.test(nbBlock), "notebooks.js block: no Firebase or storage, no family or kid name");
 ok(!SHE.test(nbBlock.replace(/^\s*\/\/.*$/gm, "")), "nothing the page or guide says guesses he / she (they / your child)");
@@ -210,7 +216,7 @@ const tabSay = HTML.slice(HTML.indexOf("// NBLADTAB_SAY_START"), HTML.indexOf("/
 ok(/querySelectorAll\("\.lnt-q\[data-nb-say\]"\)/.test(tabSay) && /querySelector\("\.lnt-n"\)/.test(tabSay), "…and the tablet's 🔊 layer reads exactly those marks (no new tablet code)");
 ok(J(gen(NEW, preK, ctxOf({ mathPlay: MPC[3] })).student) === J(gen(NEW, preK, ctxOf({ mathPlay: MPC[3] })).student) && !/data-nb-say/.test(pageOf(gen(NEW, preK, ctxOf({ mathPlay: MPC[3] })).student, "Math Play — Week")), "paper: no tablet marks");
 // the guide's lines are a parent's words: one per ask, what a right one looks like
-ok(PAGES["1/" + preK].K.every((k) => /Did they (stop at \d+|count \d+ first)/.test(k.g)) && s3.K.every((k) => /Did they/.test(k.g)), "each guide line says what a right one looks like and what to watch for (“Did they stop at 6?”)");
+ok(PAGES["1/" + preK].K.every((k, i) => !/^(dots|color|more|less)$/.test(PAGES["1/" + preK].A[i].kind) || /Did they (stop at \d+|count \d+ first)/.test(k.g)) && s3.K.every((k) => /Did they/.test(k.g)), "each guide line says what a right one looks like and what to watch for (“Did they stop at 6?”)");
 
 // ── 5. the ask-kind table: the contract ─────────────────────────────────────────────────────────────────────────────
 console.log("\n5. The ask-kind table");
@@ -223,9 +229,9 @@ const LATER = '  // TEST_KIND_START\n  mpAddKind({ id: "testbond", tag: "🔗 Bo
   '    build: function (v, info, rnd, C) { var a = v.part, w = v.whole; return { ask: "Whole <b class=\\"mp-num\\">" + w + "</b>: one part is " + a + ".", say: "The whole is " + w + ". One part is " + a + ". Draw the other part.", work: "<div class=\\"mp-art\\"><svg class=\\"mp-svg\\" width=\\"200\\" height=\\"90\\"></svg></div>", guide: "The other part is " + (w - a) + ".", size: "m", shows: [w, a] }; } });\n' +
   '  var TEST_REFUSED = [mpAddKind({ id: "x1", form: "say", strands: ["numerals"], value: function () { return 1; }, build: function () {} }), mpAddKind({ id: "dots", form: "make", strands: ["numerals"], value: function () { return 1; }, build: function () {} }), mpAddKind({ id: "x2", form: "make", strands: [], value: function () { return 1; }, build: function () {} })];\n' +
   '  // TEST_KIND_END\n';
-const SRC2 = SRC.replace(NB_B, NB_B + LATER).replace("  window.HoweNotebooks = {", "  window.__mp = { refused: TEST_REFUSED, kinds: MP_KINDS.map(function (k) { return k.id; }) };\n  window.HoweNotebooks = {");
+const SRC2 = afterKinds(LATER).replace("  window.HoweNotebooks = {", "  window.__mp = { refused: TEST_REFUSED, kinds: MP_KINDS.map(function (k) { return k.id; }) };\n  window.HoweNotebooks = {");
 const c2 = { window: {}, console }; vm.createContext(c2); vm.runInContext(SRC2, c2);
-ok(J(c2.window.__mp.refused) === J([false, false, false]) && J(c2.window.__mp.kinds) === J(["dots", "color", "more", "less", "testbond"]), "mpAddKind refuses the drill's “say”, a second kind with the same id, a kind with no strand; a later kind joins the table", c2.window.__mp);
+ok(J(c2.window.__mp.refused) === J([false, false, false]) && J(c2.window.__mp.kinds.slice(0, 4).concat(c2.window.__mp.kinds.slice(-1))) === J(["dots", "color", "more", "less", "testbond"]), "mpAddKind refuses the drill's “say”, a second kind with the same id, a kind with no strand; a later kind joins the table", c2.window.__mp);
 const r5 = gen(c2.window.HoweNotebooks, preK, ctxOf({ mathPlay: MPC[5] })), A5 = asksOf(pageOf(r5.student, "Math Play — Week")), K5 = keysOf(pageOf(r5.parent, "Grown-Up Guide — Math Play"));
 ok(A5.filter((a) => a.kind === "testbond").length === 3 && K5.filter((k) => k.w === "this stage").length === 3 && K5.filter((k) => /look back/.test(k.w)).length === 2,
   "…and with it, a stage-5 kid gets three this-stage asks and two look-backs — the engine unchanged", A5.map((a) => a.kind));
@@ -235,7 +241,7 @@ const TALL = '  // TEST_TALL_START\n  MP_KINDS.length = 0; mpAddKind({ id: "tall
   '    build: function (v) { return { ask: "T " + v, say: "T", work: "<div class=\\"mp-art\\" style=\\"height:180px\\"></div>", guide: "g", size: "xl", shows: [v] }; } });\n' +
   '  mpAddKind({ id: "short", tag: "", form: "make", strands: ["numerals"], stages: [1, 99], value: function (c) { return /^\\d+$/.test(c.name) ? +c.name : null; },\n' +
   '    build: function (v) { return { ask: "S " + v, say: "S", work: "<div class=\\"mp-art\\" style=\\"height:50px\\"></div>", guide: "g", size: "s", shows: [v] }; } });\n  // TEST_TALL_END\n';
-const c3 = { window: {}, console }; vm.createContext(c3); vm.runInContext(SRC.replace(NB_B, NB_B + TALL), c3);
+const c3 = { window: {}, console }; vm.createContext(c3); vm.runInContext(afterKinds(TALL), c3);
 const A6 = asksOf(pageOf(gen(c3.window.HoweNotebooks, preK, ctxOf({ mathPlay: MPC[1] })).student, "Math Play — Week"));
 const room = A6.reduce((s, a) => s + ({ tall: 192, short: 64 }[a.kind]), 0);
 const ROOM5 = 883 + 8 - 20 - 5 * 54;   // the block's measured room for five asks
