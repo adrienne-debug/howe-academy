@@ -138,10 +138,10 @@
     }
   },
   "bootListeners": {
-    "count": 132,
+    "count": 133,
     "byFunction": {
       "attachWeekListeners": 23,
-      "initFb": 109
+      "initFb": 110
     }
   },
   "shortIntervals": [
@@ -790,6 +790,12 @@
       "commit": "e208bcb9",
       "indexBytes": 8652676,
       "reason": "Re-measure 6 on main e208bcb9: main had used 57.1 of the 60 KB slack; the number-sense bundle 2 adds 17.5 KB. Mom 2026-11-24: lets trim after lets make bigger for now"
+    },
+    {
+      "date": "2026-12-01",
+      "commit": "22d678e1",
+      "indexBytes": 8652676,
+      "reason": "By hand, boot listeners only (132 -> 133, initFb 109 -> 110): STARTERDB's settings/starterPin listener. Her ask 2026-12-01 (\"A, none in code\"): the starter Mom PIN comes from the family's database like the admin code, and must change live on an open device, so it needs its own listener next to settings/adminPin's. Bytes baseline untouched."
     }
   ]
 }

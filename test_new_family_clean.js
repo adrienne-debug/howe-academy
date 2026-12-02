@@ -155,7 +155,11 @@ function scanner(W) {
 (async () => {
   console.log("test_new_family_clean.js — a brand-new family (Nora, Teo; empty database) sees none of Howe's own things");
   // ── 1. Howe, booted with no family file (HA_IS_HOWE), and the made-up family ─────────────────────────────────────────
-  const H = await boot(undefined), N = await boot(FAMILY);
+  // STARTERDB (2026-12-01): the starter Mom PIN is no longer in the code — it is saved per family from the dashboard
+  // (settings/starterPin), the same one to every family. Both boots get one made up at run time (never printed), so Howe's
+  // APP_PIN still reads a code and the new family's screens are still searched for it.
+  const STARTER = (() => { const d = "3456789".split("").sort(() => Math.random() - .5); return d.slice(0, 4).join(""); })();
+  const H = await boot(undefined, { tree: { settings: { starterPin: STARTER } } }), N = await boot(FAMILY, { tree: { settings: { starterPin: STARTER } } });
   ok(H.A.run("HA_IS_HOWE") === true && N.A.run("HA_IS_HOWE") === false, "the two boots: Howe (HA_IS_HOWE) and a made-up family (not Howe)");
   ok(N.A.run("momHere()") === true, "Mom mode is on for the made-up family");
   const W = howeWords(H, N), scan = scanner(W);

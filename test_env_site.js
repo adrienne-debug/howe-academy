@@ -15,7 +15,10 @@
 const fs=require("fs"), path=require("path");
 const REPO=__dirname;
 const src=require("./test_src.js")(path.join(REPO,"index.html"));
-const BUILTIN_PIN=(src.match(/const APP_PIN_BUILTIN="(\d{4})"/)||[])[1]||"";   // NFPIN1: the starter Mom PIN, read from the app (never written in a test)
+// STARTERDB (2026-12-01): before — const BUILTIN_PIN=(src.match(/const APP_PIN_BUILTIN="(\d{4})"/)||[])[1]||"";   // NFPIN1: read from the app
+// The starter Mom PIN is no longer in the app (each family's settings/starterPin, from the dashboard), so this fake world's APP_PIN
+// — the code its family's database gave it — is made up at run time: 4 different digits, never printed.
+const BUILTIN_PIN=(()=>{ for(;;){ const d=String(3000+Math.floor(Math.random()*7000)); if(new Set(d).size===4) return d; } })();
 function slice(a,b){ const i=src.indexOf(a), j=src.indexOf(b,i); if(i<0||j<0) throw new Error("slice missing "+a); return src.slice(i,j+b.length); }
 const SITE=slice("// ENVSITE_START","// ENVSITE_END"), CON=slice("// ENVCONSOLE_START","// ENVCONSOLE_END"), MIR=slice("// ENVMIRROR_START","// ENVMIRROR_END");
 const CLS=slice("// ENVCLASSSET_START","// ENVCLASSSET_END");   // ⚙️ the class settings (2026-10-28): the console's panel + the kid's overlay
