@@ -143,13 +143,23 @@ const MOMCTL=["toggleHideCarryover","openBoDialog","schedDayOffToggleOpen","sche
     const N=WN[kind], O=WO[kind];
     for(const k of [SHOW,HIDE]){
       const s=cardList(N.sched(k)), c=cardList(N.kc(k)), d=diff(s,c);
-      ok(kind+" day, "+k+(k===SHOW?" (show)":" (hide)")+": the same cards at the same times ("+s.length+")",s.length>=3&&JSON.stringify(s)===JSON.stringify(c),d);
+      // floor = a sanity check that the list is not empty. The late day's hide-kid shows 2 (Lunch, Closing Notebook): since
+      // NBLATEBOX (her pick 2026-12-01) the Morning Notebook laid after the end is in the 🌙 box, which a hide-kid's page leaves out.
+      const floor=(kind==="late"&&k===HIDE)?2:3;
+      ok(kind+" day, "+k+(k===SHOW?" (show)":" (hide)")+": the same cards at the same times ("+s.length+")",s.length>=floor&&JSON.stringify(s)===JSON.stringify(c),d);
       const os=cardList(O.sched(k)), oc=cardList(O.kc(k)).filter(x=>!/Lunch/.test(x));
       if(kind==="long"||kind==="late"||kind==="short") ok("…before (feature taken out) Kids' Corner differed: cards past the end in its timeline",diff(os,oc).onlyKC.some(x=>/^line /.test(x))&&JSON.stringify(os)===JSON.stringify(s),diff(os,oc));
     }
   }
   { const L=WN.late, info=JSON.parse(L.R('JSON.stringify({start:(dayStarts[_todayDay]||{})["'+SHOW+'"],end:fromMin(_mlDayEndMin())})'));
     ok("the late day starts after the school end ("+info.start+" vs "+info.end+")",toMinS(info.start)>toMinS(info.end));
+    // NBLATEBOX (her pick 2026-12-01 "Send it to the box"): the Morning Notebook laid at the late start falls to the 🌙 box —
+    // Kids' Corner follows: on the hide-kid's page it is nowhere (Schedule and Kids' Corner), on the show-kid's it is in the box on both.
+    { const nb=k=>L.R('(function(){ var t=weekData.tasks.find(function(x){ return x.who==="'+k+'"&&x.day===_todayDay&&x.subjectKey==="morning_nb"; }); return t?t.id:""; })()');
+      const nbS=nb(SHOW), nbH=nb(HIDE), has=(list,id)=>list.filter(x=>x.split(" | ")[1]===id);
+      const sH=has(cardList(L.sched(HIDE)),nbH), cH=has(cardList(L.kc(HIDE)),nbH), sS=has(cardList(L.sched(SHOW)),nbS), cS=has(cardList(L.kc(SHOW)),nbS);
+      ok("late day: the hide-kid's Morning Notebook is on neither page; the show-kid's is in the box on both (Schedule and Kids' Corner)",
+        !!nbH&&!!nbS&&sH.length===0&&cH.length===0&&JSON.stringify(sS)===JSON.stringify(["box | "+nbS])&&JSON.stringify(cS)===JSON.stringify(["box | "+nbS]),{nbH,nbS,sH,cH,sS,cS}); }
     console.log("    (seen, not changed here: on the late day the Schedule keeps "+cardList(L.sched(SHOW)).filter(x=>/^line/.test(x)&&!/Lunch/.test(x)).join(" · ")+" on its timeline)"); }
   { const D=WN.done; const s=cardList(D.sched(SHOW)).filter(x=>/^line 9:40 AM/.test(x));
     ok("finished cards show at the time they were really done, on both pages",s.length===2&&JSON.stringify(s)===JSON.stringify(cardList(D.kc(SHOW)).filter(x=>/^line 9:40 AM/.test(x)))); }
