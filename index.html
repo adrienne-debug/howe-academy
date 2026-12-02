@@ -16443,7 +16443,12 @@ const HouseEng=(function(){
     const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };
     if(M){ const A=Math.max(isIso(ov.on)?dnum(ov.on):0,dnum(M.from));   // MISSEDPLAN: the score, highest first; ties: no turn yet before skipped · closest to dropping · the page's order
       cands.forEach(function(c){ c.g=gapOf(c.j,c.cad,c.at); c.ds=dsOf(c.j,c,n,lastOf(c.id),A); c.left=Mk(c.id,c.k)?1e9:Mw(c.id,c.k)-c.late; });
-      cands.sort(function(a,b){ return (b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
+      // PINFIRST_START — 📌 high priority (her ask 2026-12-01 "follow ones that are pinned to high priority those are laid on their days
+      // first"; her answers 2026-12-01/02: "One mark", "No, stay inside"): a 📌 chore (ov.missed.keep, a daily too) goes before the rest,
+      // the 📌 ones among themselves by the score; then the score as before. Who-can, overflow, waits and the limits are untouched.
+      const Pf=function(id){ return (M.keep&&M.keep[id])?1:0; };
+      cands.sort(function(a,b){ return (Pf(b.id)-Pf(a.id))||(b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
+      // PINFIRST_END
     else cands.sort(function(a,b){ return ((b.carried?1:0)-(a.carried?1:0))||(a.carried?(b.late-a.late):0)||(RANK[a.k]-RANK[b.k])||(b.late-a.late)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); });
     const limit={}, left={}; Object.keys(people).forEach(function(w){ limit[w]=off[w]?0:limitOf(people,w,s); left[w]=limit[w]; });
     const plan={}, list={}, over=[], carryOut=[], put=function(id,o){ plan[id]=o; (list[o.who]=list[o.who]||[]).push(id); o.order=list[o.who].length-1; };
@@ -16534,7 +16539,7 @@ function hdKidOff(kid,iso){ const o=((typeof calendarData!=="undefined"&&calenda
 function hdFitOf(w){ const f=hhPeopleOf(w).fit; return (f==="mixed"||f==="school")?f:(hhIsKid(w)?"school":"mixed"); }
 // The engine's inputs — the same readers as the preview (hpPeople / hpOv), so the stored day and the preview agree.
 function hdPeople(){ const P={}; HH_WHO.forEach(function(w){ if(w!=="grab") P[w]={school:hhBudget(w,"2026-11-16"),weekend:hhBudget(w,"2026-11-21"),level:hhLevelCurFor(w),fit:hdFitOf(w)}; }); return P; }
-function hdSig(){ const J=hhJobs(), K=["who","can","cad","area","level","status","hold","minutes","slot","rot","free","from","to","cycW","cycN","cycStart","layer","pts"], o={}; Object.keys(J).sort().forEach(function(id){ const j=J[id]; if(!hhIsHouse(j)) return; o[id]=K.map(function(k){ return j[k]===undefined?null:j[k]; }); });
+function hdSig(){ const J=hhJobs(), K=["who","can","cad","area","level","status","hold","minutes","slot","rot","free","from","to","cycW","cycN","cycStart","layer","pts"], o={}; Object.keys(J).sort().forEach(function(id){ const j=J[id]; if(!hhIsHouse(j)) return; o[id]=K.map(function(k){ return j[k]===undefined?null:j[k]; }); if(j.keep===true) o[id].push("keep"); });   // PINFIRST: 📌 counts only when it is on
   const s=JSON.stringify([hdPeople(),o]); let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); }
 // Yesterday's unfinished set-day chores and its overflow carry (first in line, late badge); a daily is gone at night and an
 // every-N chore stays due through its last-done date, so neither is carried. A chore on a 🌅 morning list is the morning's job.
