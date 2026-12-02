@@ -37036,6 +37036,7 @@ function lidDoneSet(kid,sk){
   const set=new Set(Object.keys(((((currData||{}).done||{})[kid]||{})[sk])||{}));
   // 📌 LESSONDAY: practice days passed over by a newer lesson day are behind us, not owed.
   try{ const s=currData.subjects[kid][sk]; if(typeof ldPin==="function"&&ldPin(s)) ldDroppedLids(lidsFor(kid,sk)||[],s.lessonSeq||[],set).forEach(l=>set.add(l)); }catch(e){}
+  if(typeof _wkpj!=="undefined"&&_wkpj) wkpjDone(kid,sk,set);   // 🔭 WKPROJ 2: + the pretend-done lessons (asked, never stored)
   return set;
 }
 // Indexes into lessonSeq that are finished (null unless stamped).
@@ -62569,14 +62570,15 @@ function _pgRanges(start,end,chunk,label){
   return out;
 }
 // The re-cut list for one subject, or null when nothing applies. {seq,resumeIdx,chunk,pagesLeft,sittings,weeks,changed}
-function pgAutoChunk(kid,sk,todayISO){
+function pgAutoChunk(kid,sk,todayISO,pj){   // 🔭 WKPROJ 4: pj = {seq,ids} — a pretend copy of the list to cut instead of the subject's own (nothing is written either way)
   try{
     const s=(((currData||{}).subjects||{})[kid]||{})[sk]; if(!s||!pgAutoOn(s)) return null;
     if(typeof planBacked==="function"&&!planBacked(kid,sk)) return null;
     const pg=s.pacing.pages, tpw=parseInt(s.pacing.tpw,10)||1, today=todayISO||cbTodayISO();
-    const seq=(s.lessonSeq||[]).map(x=>String(x==null?"":x)), ids=lidsFor(kid,sk)||[];
+    const seq=((pj&&pj.seq)||s.lessonSeq||[]).map(x=>String(x==null?"":x)), ids=(pj&&pj.ids)||lidsFor(kid,sk)||[];
     let keep=-1;
     const di=lidDoneIdx(kid,sk)||new Set(); di.forEach(i=>{ if(i>keep) keep=i; });
+    if(pj){ const _wd=lidDoneSet(kid,sk); if(_wd) ids.forEach((id,i)=>{ if(_wd.has(id)&&i>keep) keep=i; }); }   // 🔭 WKPROJ 4: done by the pretend copy's own ids
     try{
       const dealt=(typeof gvDealtDates==="function")?gvDealtDates(kid,sk):null;
       if(dealt) Object.keys(dealt).forEach(d=>{ const c=dealt[d]; if(!c) return; [c].concat(c.more||[]).forEach(x=>{
@@ -70382,6 +70384,7 @@ function paceAutoCount(kid,keywords,excludeWeek,subjectKey,_collect){
       _bump({title:r.title});
     });
   });
+  if(typeof _wkpj!=="undefined"&&_wkpj&&(!excludeWeek||excludeWeek!==WK)) wkpjCards(kid).forEach(t=>{ if(kws.some(kw=>(t.title||"").toLowerCase().includes(kw))) _bump(t); });   // 🔭 WKPROJ 5: the pretend cards count like the board's checked ones
   return count;
 }
 
@@ -96514,6 +96517,7 @@ function _gwPlanDates(kid,sk,liveDates){
 }
 function _gwPlanDatesInner(kid,sk,liveDates){
   if(!(typeof planBacked==="function"&&planBacked(kid,sk))) return null;
+  if(typeof _wkpj!=="undefined"&&_wkpj&&_wkpj.days){ const _wd=wkpjDays(kid,sk,liveDates); if(_wd!==undefined) return _wd; }   // 🔭 WKPROJ 1: the chain's one days table
   if(typeof planMaterialize!=="function") return null;
   let res=null;
   try{ res=planMaterialize(kid,sk,null,{absorb:false}); }
@@ -96778,6 +96782,7 @@ function gwReadWeekAutoAdvance(weekNum,savedCursors,excludeWeek,ignoreAuto){
           const p=String(_ls[i]).trim(); if(_seenWk[p]) continue;
           effLessons.push({lesson:_ls[i],lid:lid||null,dayNum:null,date:""});
         }
+        if(typeof _wkpj!=="undefined"&&_wkpj){ const _wq=wkpjServe(kid,sk,_doneLids,_seenWk,_hard); if(_wq) effLessons=_wq; }   // 🔭 WKPROJ 4: a page book re-cut in this chain is served from its pretend list
       } else if(_doneLids){
         // Done-by-lesson-id is exact. A row with no id (text not on the master list)
         // falls back to the text tally when there is one; else it is served.
@@ -97489,6 +97494,7 @@ function generateWeek(config){
   const weekNum=parseInt(config.weekNum);
   if(!weekNum) return {error:"Week number required"};
   if(typeof archiveEnsureAll==="function"&&!archiveEnsureAll()) return {error:"Past weeks are still loading — try again in a moment."};   // ARCHENSURE: never build on part of the archive
+  if(config.pretend&&typeof wkpjGenerate==="function"&&_wkpj!==config.pretend) return wkpjGenerate(config);   // 🔭 WKPROJ: the pretend door (a future week, in memory, nothing written)
   const weekLabel="week"+weekNum;
 
   let dayData, weekCursors=null, weekCatchup=null, weekServed=null;
@@ -97800,6 +97806,149 @@ function generateWeek(config){
 
   return {result:output,dropped:allDropped,carryOverCount:coTasks.length,cursors:weekCursors,calendarSkips};
 }
+// 🔭 WKPROJ_START — FUTURE WEEKS "AS THEY WOULD BE" (her ask 2026-12-01: the Week view as one chain, the coming weeks laid out by
+// the rules — "a projection of how it would be", without day-of changes like a kid being behind; her "Yes, build it" 2026-12-01).
+// NOTHING calls this yet and nothing is drawn. A future week is never stored: the real week still builds itself on its Sunday.
+// generateWeek(cfg) with cfg.pretend = a context runs ONE build in pretend mode (_wkpj, gone again in `finally`): no database
+// write, no _debug line, no storage, no timer; weekData / checked / WK / ha_active_wk / gwResult / the curriculum are only read.
+// With no cfg.pretend every hook (tagged 🔭 WKPROJ) is skipped. wkpjChain({weeks,saved}) walks CALENDAR weeks and returns data:
+// plan weeks with ISO days and id-less cards (pretend:true), "break" / "off" weeks, the plan's end; {ready:false,why} when the
+// week, Mastery or the archive has not arrived (it never starts a download). More: NOTES_week_projection.md.
+var _wkpj=null;   // the pretend context while ONE projected week is being built; null at every other moment. (var, not let: the hooks sit in functions that also run while the script is still loading — a let would not exist yet.)
+function wkpjGenerate(config){
+  const ctx=config&&config.pretend; if(!ctx||typeof ctx!=="object") return {error:"Pretend build needs a context"};
+  const prev=_wkpj, sv={cc:_gwConsumedCards,pj:_gwPjMs,bs:cbBacklogStash,dbg:dbg,pn:prNeed};
+  _wkpj=ctx; cbBacklogStash=Object.assign({},sv.bs);
+  dbg=function(m){ try{ (ctx.log=ctx.log||[]).push(String(m)); }catch(e){} };   // the builder's words: kept for the caller, never pushed
+  prNeed=function(){ return 0; };                                                // the plan's own order
+  try{ return generateWeek(config); }
+  finally{ _wkpj=prev; _gwConsumedCards=sv.cc; _gwPjMs=sv.pj; cbBacklogStash=sv.bs; dbg=sv.dbg; prNeed=sv.pn; }
+}
+// hook 2 (lidDoneSet): the pretend-done lesson ids join the answer — `set` is the fresh Set lidDoneSet just made
+function wkpjDone(kid,sk,set){ const m=_wkpj.done&&_wkpj.done[kid]&&_wkpj.done[kid][sk]; if(m) Object.keys(m).forEach(function(l){ set.add(l); }); }
+// hook 1 (_gwPlanDatesInner): this subject's days inside the asked week, from the chain's one table. undefined = not in the
+// table (the builder projects it itself, as before); null = "keep the cells"; [] = no days (waiting in a lane, finished).
+function wkpjDays(kid,sk,live){
+  const e=_wkpj.days[kid+"|"+sk]; if(e===undefined) return undefined; if(e===null) return null; if(e.none) return [];
+  return e.dates.filter(function(d){ return !!live[d]; }).sort();
+}
+// hook 5 (paceAutoCount): the pretend cards of this kid — counted by the caller's own keyword test and one-per-lesson rule
+function wkpjCards(kid){ return (_wkpj.cards||[]).filter(function(t){ return t&&t.who===kid; }); }
+// hook 4a (the serve site): a page book re-cut in this chain is served from its pretend list (the builder's own loop)
+function wkpjServe(kid,sk,doneLids,seenWk,hard){
+  const p=_wkpj.seq&&_wkpj.seq[kid+"|"+sk]; if(!p) return null;
+  const out=[];
+  for(let i=0;i<p.seq.length&&i<hard;i++){ const lid=p.ids[i]; if(lid&&doneLids.has(lid)) continue; const t=String(p.seq[i]).trim(); if(seenWk[t]) continue; out.push({lesson:p.seq[i],lid:lid||null,dayNum:null,date:""}); }
+  return out;
+}
+// hook 4b: before a week is built, every page book with a finish-by date is re-averaged as of that week's Sunday — in the
+// context only. Returns [{kid,sk,chunk}] of what changed.
+function wkpjRecut(ctx,sunISO){
+  const out=[], subs=(currData||{}).subjects||{}, prev=_wkpj; _wkpj=ctx;
+  try{ Object.keys(subs).forEach(function(kid){ Object.keys(subs[kid]||{}).forEach(function(sk){
+    const s=subs[kid][sk]; if(!s||!pgAutoOn(s)||!planBacked(kid,sk)) return;
+    const key=kid+"|"+sk, cur=ctx.seq[key]||{seq:(s.lessonSeq||[]).slice(),ids:(lidsFor(kid,sk)||[]).slice(),next:s.nextLid};
+    const rc=pgAutoChunk(kid,sk,sunISO,cur); if(!rc||!rc.changed) return;
+    const al=_lidAlign(cur.seq,cur.ids,rc.seq,cur.next,undefined,true); if(!al||!al.ids) return;   // the ids the real write would mint
+    ctx.seq[key]={seq:rc.seq.slice(),ids:al.ids,next:al.nextLid}; out.push({kid:kid,sk:sk,chunk:rc.chunk});
+  }); }); }catch(e){} finally{ _wkpj=prev; }
+  return out;
+}
+// 🛤 which unit of every lane is up, asked with the chain's pretend-done → {"kid|lane": unit index}; and the plan-backed open
+// members of the units that have come up since `before` → [{kid,sk}]
+function wkpjLaneUps(ctx){
+  const m={}, prev=_wkpj; _wkpj=ctx;
+  try{ Object.keys(((currData||{}).lanes)||{}).forEach(function(kid){ Object.keys(lnLanes(kid)||{}).forEach(function(id){ m[kid+"|"+id]=lnUp(kid,id); }); }); }catch(e){} finally{ _wkpj=prev; }
+  return m;
+}
+function wkpjLaneNew(ctx,before){
+  const out=[], now=wkpjLaneUps(ctx), prev=_wkpj; _wkpj=ctx;
+  try{ Object.keys(now).forEach(function(k){ if(now[k]===before[k]||now[k]<0) return; const kid=k.split("|")[0], id=k.slice(kid.length+1);
+    lnUnitSubs(lnUnits(kid,id)[now[k]]).forEach(function(sk){ if(lnOpenCount(kid,sk)>0) out.push({kid:kid,sk:sk}); }); }); }catch(e){} finally{ _wkpj=prev; }
+  return out;
+}
+// The chain's one days table: every plan-backed subject projected ONCE, as of today, the board's dealt cards taken out (the
+// Grid's own call). A lane member waiting its turn takes the Grid's queued preview (after the books ahead of it run out).
+function wkpjDaysTable(){
+  const out={}, subs=(currData||{}).subjects||{}, sv={bs:cbBacklogStash,dbg:dbg}; cbBacklogStash=Object.assign({},sv.bs); dbg=function(){};
+  try{ Object.keys(subs).forEach(function(kid){ Object.keys(subs[kid]||{}).forEach(function(sk){
+    const s=subs[kid][sk]; if(!s||s.paused||!planBacked(kid,sk)) return;
+    const k=kid+"|"+sk; let res=null; const dealt=gvDealtDates(kid,sk)||{};
+    try{ res=planMaterialize(kid,sk,null,{dealt:dealt,absorb:false}); }catch(e){ out[k]=null; return; }
+    if(res&&res.waiting){ let q=null;
+      try{ const after=gvQueuedAfter(kid,sk); if(after) q=planMaterialize(kid,sk,null,{dealt:dealt,absorb:false,queuedAfter:after}); }catch(e){ q=null; }
+      if(!q||q.error||!q.assignments||!q.assignments.length){ out[k]={none:true}; return; }
+      res=q; }
+    if(res&&res.finished){ out[k]={none:true}; return; }
+    if(!res||res.error||!res.assignments||!res.assignments.length){ out[k]=null; return; }
+    const ds=[]; res.assignments.forEach(function(a){ if(a&&a.date) ds.push(a.date); }); (res.extras||[]).forEach(function(x){ if(x&&x.date) ds.push(x.date); });
+    out[k]={dates:ds};
+  }); }); } finally{ cbBacklogStash=sv.bs; dbg=sv.dbg; }
+  return out;
+}
+// "" when a chain can be built now, else what has not arrived. Reads flags only — never starts a download.
+function wkpjReady(){
+  try{
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return "household";
+    if(!currData||!currData.subjects||!currData.weekDays||!currData.lessons) return "curriculum";
+    if(!fbCheckedLoaded||!fbTasksLoaded||_activeWeekEmpty()) return "week";
+    if(!_haMastReady) return "mastery";
+    if(typeof db!=="undefined"&&db&&!fbArchiveLoaded) return "archive";
+    return "";
+  }catch(e){ return "error"; }
+}
+function wkpjChain(o){ try{ return wkpjWalk(o||{}); }catch(e){ return {ready:false,why:"error",error:String(e),weeks:[]}; } }   // never throws at a caller; each pretend build has already put everything back
+function wkpjWalk(o){
+  const t0=Date.now(); const why=wkpjReady(); if(why) return {ready:false,why:why,weeks:[]};
+  const today=_todayStr(), boardWn=currWeekNum(), br=gwWeekDateRange(boardWn);
+  if(!br||!br.start) return {ready:false,why:"week",weeks:[]};
+  const OFF={monday:0,tuesday:1,wednesday:2,thursday:3,friday:4,saturday:5,sunday:-1};
+  const boardMon=br.start, effD=_bwlD(_schoolWeekDateFor(today)); effD.setDate(effD.getDate()-((effD.getDay()+6)%7)); const effMon=_bwkIso(effD);
+  // from next week: the calendar week after the board's — or, when the board is already behind the calendar (a Sunday before
+  // the build, a break), the week today belongs to
+  let mon=(o.from&&_bwlD(o.from))?o.from:(effMon>boardMon?effMon:_bwlAdd(boardMon,7));
+  const max=Math.max(1,Math.min(26,parseInt(o.weeks,10)||8));
+  const ctx={cards:[],done:{},days:null,seq:{},log:[]};
+  const take=function(t){ if(!t||!t.who||String(t.id||"").endsWith("_c")) return;
+    ctx.cards.push({who:t.who,title:t.title||"",subjectKey:t.subjectKey||""});
+    if(t.subjectKey) (t.lids||(t.lid?[t.lid]:[])).forEach(function(l){ ((ctx.done[t.who]=ctx.done[t.who]||{})[t.subjectKey]=ctx.done[t.who][t.subjectKey]||{})[l]=1; }); };
+  // the board as planned: a card still open on today or a later day is done on its day. One on a day already past is NOT
+  // (it is really behind — the next build serves it first), nor one in a "didn't fit" box (the app itself rolls it on).
+  (weekData.tasks||[]).forEach(function(t){ if(!t||checked[t.id]||t._eowOverflow||t._dayDrop) return;
+    const off=OFF[(typeof effectiveDay==="function")?effectiveDay(t):t.day]; if(off===undefined||_bwlAdd(boardMon,off)<today) return; take(t); });
+  ctx.days=wkpjDaysTable();
+  const lastR=gwWeekDateRange(_maxPlanWeek()), planEnd=(lastR&&lastR.end)||"";
+  const brk=function(m){ let b=null; try{ b=_bwlBreak(m,m,_bwlAdd(m,5)); }catch(e){ b=null; } return {name:b?b.name:"",start:b?b.start:"",end:b?b.end:""}; };
+  const out=[]; let end="limit";
+  for(let i=0;i<max;i++,mon=_bwlAdd(mon,7)){
+    const wn=weekNumForDate(mon);
+    if(!wn){ if(!planEnd||mon>planEnd){ end="plan-end"; break; } out.push(Object.assign({kind:"break",monday:mon},brk(mon))); continue; }
+    if(wn<=boardWn) continue;                                                    // the board's own week (or one before it) is never projected
+    const recuts=wkpjRecut(ctx,_bwlAdd(mon,-1));
+    const known=!!o.saved||_abSavedCfg[wn]!==undefined, saved=o.saved?(o.saved[wn]||null):undefined;
+    let g=null; ctx.log=[];
+    try{ const cfg=gwEffectiveConfig(wn,saved); cfg.pretend=ctx; g=generateWeek(cfg); }catch(e){ g={error:"Could not project this week: "+e}; }
+    if(!g||g.error||!g.result){ const w=(g&&g.error)||"Could not project this week";
+      out.push(Object.assign({kind:/^No curriculum data found/.test(w)?"off":"error",monday:mon,wn:wn,why:w},brk(mon))); continue; }
+    const days={}; Object.keys(g.result.dates||{}).forEach(function(dn){ if(OFF[dn]!==undefined) days[dn]=_bwlAdd(mon,OFF[dn]); });
+    const up0=wkpjLaneUps(ctx), notes=(ctx.log||[]).slice();
+    (g.result.tasks||[]).forEach(take);
+    const cards=JSON.parse(JSON.stringify(g.result.tasks||[]));
+    // 🛤 a lane hands off INSIDE this week: the last lesson of the book that is up is on one of this week's cards. In the real
+    // week the check-off of that card deals the next book's cards on the days left (lnHandoff → the subject re-lay); the
+    // Sunday build cannot know. So the week is asked for once more with this week's cards done, and ONLY the newly-up
+    // book's cards are taken from that answer (marked handoff:true) — they are part of the week, and the chain runs on from them.
+    const handed=wkpjLaneNew(ctx,up0);
+    if(handed.length){ let g2=null; try{ const cfg2=gwEffectiveConfig(wn,saved); cfg2.pretend=ctx; g2=generateWeek(cfg2); }catch(e){ g2=null; }
+      if(g2&&g2.result&&g2.result.tasks) g2.result.tasks.forEach(function(t){ if(!t||!handed.some(function(h){ return h.kid===t.who&&h.sk===t.subjectKey; })) return;
+        take(t); const c=JSON.parse(JSON.stringify(t)); c.handoff=true; cards.push(c); }); }
+    cards.forEach(function(t){ delete t.id; t.pretend=true; });
+    out.push({kind:"plan",monday:mon,wn:wn,days:days,cards:cards,rolled:g.result.rolledToNextWeek||0,dropped:(g.dropped||[]).slice(),skips:(g.calendarSkips||[]).slice(),
+      constraints:g.result.constraints||{},settings:known?"known":"unknown",recuts:recuts,notes:notes});
+  }
+  return {ready:true,today:today,boardWn:boardWn,boardMonday:boardMon,weeks:out,end:end,ms:Date.now()-t0};
+}
+// 🔭 WKPROJ_END
 // GWRETR_START
 // P5 retrieval-slot emission — self-contained so it's testable in isolation and a throw
 // can't take down generation (the caller wraps it in try/catch). Titles are generic (the
