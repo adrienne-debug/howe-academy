@@ -260,7 +260,43 @@ const BIRCHT = { household: { rooms: { kitchen: ownRooms().kitchen }, floors: { 
     const D = await boot(OAK, { tree: OAKT, dry: true }); D.A.run("sgOpen('kitchen'); wcTick(0); wcTick(1);"); const m = D.mark(); D.A.run("sgSave()"); await D.flush();
     ok(D.since(m).length === 0, "?dryrun=1: Add writes nothing");
   }
-  // ═══ 8. The marked pieces ═════════════════════════════════════════════════════════════════════════════════════════
+  // ═══ 8. Hub pins (2026-12-02): a retired look-alike, the floor on the written row, a row gone live elsewhere ═══════════
+  {
+    // (a) a look-alike chore that is RETIRED is not "already here": the starter is offered (unticked)
+    const QT = JSON.parse(JSON.stringify(OAKT)); QT.household.jobs.lt0.status = "retired";   // "Unload dishwasher", retired
+    const Q = await boot(OAK, { tree: QT });
+    Q.A.run("sgOpen('kitchen')"); const qd = draft(Q), qh = here(Q), ud = qd.find(r => r.label === "Unload the dishwasher");
+    ok(!!ud && ud.on === false && !qh.some(x => x.label === "Unload the dishwasher" || x.as === "Unload dishwasher") && qh.length === 4 && /Already in this room \(4\)/.test(screen(Q)),
+      "a look-alike chore that is retired (\"Unload dishwasher\") does not count: \"Unload the dishwasher\" is offered, unticked, not under \"Already in this room\"", { ud, qh });
+    // (c) a drafted row that goes live on another device between opening the screen and Add is not rewritten, nor counted
+    const MOP = "household/jobs/wt_kitchen_mop_the_kitchen_floor";
+    const other = job("Mop the kitchen floor", "dot", "kitchen", "wk:2", { ts: DEC, source: "walkthrough 2026-12-08", pts: 20, minutes: 25 });
+    Q.db.api("dev_b").ref(MOP).set(other); await Q.flush();
+    const seen = Q.j("(hhJobs()['wt_kitchen_mop_the_kitchen_floor']||{}).status||''"), qd2 = draft(Q);
+    const iM = qd2.findIndex(r => r.label === "Mop the kitchen floor"), iS = qd2.findIndex(r => r.label === "Set the table for dinner");
+    Q.A.run("var _sgT=[]; mwToast=function(s){ _sgT.push(String(s)); }; wcTick(" + iM + "); wcTick(" + iS + ");");
+    let m = Q.mark(); const u = Q.j("sgSave()"); await Q.flush(); const w = Q.since(m), T = Q.j("_sgT");
+    ok(seen === "active" && iM >= 0 && iS >= 0 && w.length === 1 && JSON.stringify(w[0].keys) === '["household/jobs/wt_kitchen_set_the_table_for_dinner"]' && JSON.stringify(Object.keys(u || {})) === '["household/jobs/wt_kitchen_set_the_table_for_dinner"]'
+      && JSON.stringify(Q.db.get(MOP)) === JSON.stringify(other) && T.length === 1 && /＋ 1 chore added to Kitchen \+ dining/.test(T[0]),
+      "a drafted row made live on another device before Add: ticked, it is not rewritten (the other device's row stays as it wrote it) and not counted (\"＋ 1 chore added\")", { seen, w: wl(w), T, mop: Q.db.get(MOP) });
+    // (b) the floor on the written row
+    const fl = id => (Q.db.get("household/jobs/" + id) || {}).floor;
+    Q.A.run("sgOpen('bathup'); var _i=wcDraft.findIndex(function(r){ return r.label==='Clean the toilet, inside and out'; }); wcTick(_i); var _h=wcDraft.findIndex(function(r){ return r.label==='Hang the towels up'; }); wcDraft[_h].area='health'; wcTick(_h); sgSave();");
+    Q.A.run("sgOpen('stairs'); var _i=wcDraft.findIndex(function(r){ return r.label==='Carry things left on the steps to where they go'; }); wcTick(_i); sgSave();");
+    Q.A.run("sgOpen('living'); var _i=wcDraft.findIndex(function(r){ return r.label==='Wipe the windowsills'; }); wcTick(_i); sgSave();"); await Q.flush();
+    const F1 = { bathup: fl("wt_bathup_clean_the_toilet_inside_and_out"), stairs: fl("wt_stairs_carry_things_left_on_the_steps_to_where_they_go"), living: fl("wt_living_wipe_the_windowsills"), health: fl("wt_bathup_hang_the_towels_up") };
+    ok(JSON.stringify(F1) === JSON.stringify({ bathup: "up", stairs: "up", living: "down", health: "" }), "the floor on the written row, built-in rooms: Top-of-stairs bathroom → up · Stairs → up · Living room → down · a line whose area is not cleaning or pick-up → none", F1);
+    const TWO = { household: { rooms: { kitchen: { name: "Kitchen", emoji: "🍳", floor: "down", order: 0, kind: "kitchen" }, upbath: { name: "Hall bath", emoji: "🚽", floor: "up", order: 1, kind: "bathroom" } },
+      floors: { up: { name: "Upstairs", order: 0 }, down: { name: "Downstairs", order: 1 } }, meta: { setup: SETUP }, jobs: {} } };
+    const Tw = await boot(MAPLE, { tree: TWO });
+    Tw.A.run("sgOpen('upbath'); wcTick(0); sgSave(); sgOpen('kitchen'); wcTick(0); sgSave();"); await Tw.flush();
+    const tj = Tw.db.get("household/jobs") || {}, F2 = Object.keys(tj).sort().map(k => k.split("_")[1] + "=" + tj[k].floor);
+    const M1 = await boot(MAPLE, { tree: MAPLET }); M1.A.run("sgOpen('kitchen'); wcTick(0); sgSave(); sgOpen('bath'); wcTick(0); sgSave();"); await M1.flush();
+    const mj = M1.db.get("household/jobs") || {}, F3 = Object.keys(mj).filter(k => /^wt_/.test(k) && (mj[k].source || "").indexOf("suggested") === 0).map(k => k.split("_")[1] + "=" + JSON.stringify(mj[k].floor));
+    ok(Tw.A.run("hhOneFloor()") === false && JSON.stringify(F2) === JSON.stringify(["kitchen=down", "upbath=up"]) && M1.A.run("hhOneFloor()") === true && F3.length === 2 && F3.every(s => /=""$/.test(s)),
+      "the floor on the written row, her saved rooms: an upstairs room → up · a downstairs room → down · a one-floor home → none", { F2, F3 });
+  }
+  // ═══ 9. The marked pieces ═════════════════════════════════════════════════════════════════════════════════════════
   ok(HSRC.split("// SGROOM_START").length === 2 && (HSRC.match(/\/\* SGROOM/g) || []).length === 2 && (SRC.match(/\/\* SGROOM/g) || []).length === 1 && /\/\/ ⇢ house\.js: SGROOM\n/.test(SRC), "one block in house.js, two marked hooks there, one in index.html, and its ⇢ marker");
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
   console.log((fail ? "FAIL" : "PASS") + " test_suggest_room_chores: " + pass + " passed, " + fail + " failed");
