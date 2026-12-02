@@ -29,7 +29,22 @@ const ok = (c, m, extra) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ "
 
 // ── "the app before": slice 9 taken out of today's house.js (index.html carries only its test_src marker) ──────────────
 function cutBlock(s, a, z) { const i = s.indexOf(a), j = s.indexOf(z); if (i < 0 || j < 0) throw new Error("block not found: " + a); const e = s.indexOf("\n", j); return s.slice(0, i) + s.slice(e + 1); }
-function stripHouse(s) { s = cutBlock(s, "// NFCARE_START", "// NFCARE_END"); return s.split("\n").filter(l => l.indexOf("// NFCARE") < 0).join("\n"); }
+// "the app before" the stars − / + (NFSTARS): its block cut, its call sites put back as they were (main f30cc23c)
+function stripStars(s) {
+  const i = s.indexOf("// NFSTARS_START"), j = s.indexOf("// NFSTARS_END"); if (i < 0 || j < 0) throw new Error("NFSTARS block not found");
+  s = s.slice(0, i) + s.slice(s.indexOf("\n", j) + 1);
+  const P = [
+    ["r.pts=wcIsKid(w)?(r.mine!=null?r.mine:(r.stars||[5,5,10,15,15][Math.max(0,wcBand(w)||0)])):0;", "r.pts=wcIsKid(w)?(r.stars||[5,5,10,15,15][Math.max(0,wcBand(w)||0)]):0;"],
+    ["stars:s[5],mine:(wcIsKid(j.who)&&+j.pts!==s[5])?+j.pts:null,on:", "stars:s[5],on:"],
+    ["'+',false)+'</div>'+(kid?_hsStars(r.pts,\"wcStars(\"+i+\",\"):'')+'</div>'; }", "'+',false)+'</div></div>'; }"],
+    ["r.pts=wcIsKid(w)?(r.mine!=null?r.mine:(r.stars||5)):0;", "r.pts=wcIsKid(w)?(r.stars||5):0;"],
+    ["if(!r||!wcIsKid(r.who)) return; r.pts=r.mine=_hsStarStep(r.pts,dn); hhRender(); }", "if(!r||wcpScr.indexOf(\"care:\")!==0||!wcIsKid(r.who)) return; r.pts=Math.max(0,Math.min(500,(+r.pts||0)+dn)); hhRender(); }"],
+    ["      +(kid?_hsStars(r.pts,\"wcpStars(\"+i+\",\"):'')+'</div>'; }", "      +(!pets&&kid?lab('STARS')+'<div style=\"display:flex;align-items:center;gap:8px\">'+_hhBtn(\"wcpStars(\"+i+\",-5)\",'−',false)+'<span style=\"font-size:15px;font-weight:800;min-width:30px;text-align:center\">'+(+r.pts||0)+' ⭐</span>'+_hhBtn(\"wcpStars(\"+i+\",5)\",'+',false)+'</div>':'')+'</div>'; }"],
+    ["stars:s[7],mine:(wcIsKid(j.who)&&+j.pts!==s[7])?+j.pts:null,when:", "stars:s[7],when:"]];
+  P.forEach(([a, b]) => { if (s.split(a).length !== 2) throw new Error("stripStars: not found once: " + a.slice(0, 60)); s = s.split(a).join(b); });
+  return s;
+}
+function stripHouse(s) { if (s.indexOf("// NFSTARS_START") >= 0) s = stripStars(s); s = cutBlock(s, "// NFCARE_START", "// NFCARE_END"); return s.split("\n").filter(l => l.indexOf("// NFCARE") < 0).join("\n"); }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "nfcare-"));
 const SRC = fs.readFileSync(INDEX, "utf8"), HSRC = fs.readFileSync(HOUSE, "utf8");
 let BI = SRC, BH = "";
@@ -57,7 +72,7 @@ async function boot(family, o) {
   await sched.run(clock.now + 3000);
   A.momOn(); if (o.dry) A.run("_dryRun=function(){ return true; }");
   await sched.run(clock.now + 3000);
-  vm.runInContext(fs.readFileSync(o.before ? HOUSE_BEFORE : HOUSE, "utf8"), A.ctx, { filename: "house.js" });
+  vm.runInContext(fs.readFileSync(o.house || (o.before ? HOUSE_BEFORE : HOUSE), "utf8"), A.ctx, { filename: "house.js" });
   try { A.run("rlHistReady()"); } catch (e) {}
   await sched.run(clock.now + 3000);
   const B = { A, db, clock, sched, flush: ms => sched.run(clock.now + (ms || 1500)), j: e => JSON.parse(A.run("JSON.stringify(" + e + ")")) };
@@ -85,6 +100,7 @@ async function walkHome(B, floors, rooms, beds) {
 }
 async function walkChores(B) { B.A.run("wcStart()"); for (let i = 0; i < 40 && B.A.run("wcScr") !== "end"; i++) B.A.run("wcSave()"); B.A.run("wcClose()"); await B.flush(); }
 const jobs = B => B.db.get("household/jobs") || {};
+const wcIsKidT = w => ["wren", "oli", "pip", "juno", "bo"].indexOf(w) >= 0;
 const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care_") === 0 && jobs(B)[id].who === who);
 
 (async () => {
@@ -232,8 +248,20 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   m = M.mark(); M.A.run("wcpSave()"); await M.flush(); ok(M.since(m).length === 0, "…and Next on it again writes nothing");
   M.A.run("wcpGo('care:pip')"); M.A.run("wcpStars(" + tb + ",-5)"); M.A.run("wcpStars(" + tb + ",-5)"); M.A.run("wcpSave()"); await M.flush();
   ok(jobs(M)["wt_care_morning_brush_your_teeth_pip"].pts === 0, "taken back to 0 and saved: pts 0 again");
-  M.A.run("wcpGo('pets')"); const pb0 = JSON.stringify(M.j("wcpDraft").map(r => r.pts)); M.A.run("wcpStars(0,5)"); M.A.run("wcpOpenLine(0)");
-  ok(JSON.stringify(M.j("wcpDraft").map(r => r.pts)) === pb0 && !/STARS/.test(textOf(draw(M, HH("review")))), "not on a pet line (yet): no ⭐ − / + there, and the tap changes nothing"); M.A.run("wcpOpenLine(0)");
+  // ⭐ − / + on a pet line (NFSTARS; her "Yes, all three" 2026-12-01): at the list's stars; + / −; her number goes with it to another kid; a
+  // grown-up's line 0 with no control; saved in pts; a re-run keeps it
+  M.A.run("wcpGo('pets')"); const pd = M.j("wcpDraft"), pi = pd.findIndex(r => r.id === "wt_pets_dog_brush"), pp = () => M.j("wcpDraft")[pi].pts;
+  ok(pd.filter(r => wcIsKidT(r.who)).every(r => r.pts === r.stars) && pd.filter(r => !wcIsKidT(r.who)).every(r => r.pts === 0), "pet lines start at the stars the list gives them (a grown-up's at 0)", pd.map(r => r.id.slice(8) + ":" + r.pts));
+  M.A.run("wcpOpenLine(" + pi + ")"); const pt0 = textOf(draw(M, HH("review")));
+  ok(/MINUTES − 10 \+ STARS − 10 ⭐ \+/.test(pt0), "tap a pet line: ⭐ − / + under who · how often · minutes, at its 10", pt0.slice(pt0.indexOf("MINUTES"), pt0.indexOf("MINUTES") + 50));
+  M.A.run("wcpStars(" + pi + ",5)"); const pp15 = pp(); M.A.run("wcpStars(" + pi + ",-25)"); const pp0 = pp(); for (let q = 0; q < 105; q++) M.A.run("wcpStars(" + pi + ",5)"); const ppm = pp(); M.A.run("wcpStars(" + pi + ",-480)");
+  const pw = M.j("wcpDraft")[pi].who, po = pw === "wren" ? "oli" : "wren"; M.A.run("wcpSetWho(" + pi + ",'" + po + "')"); const ppk = pp(); M.A.run("wcpSetWho(" + pi + ",'dad')"); const ppd = pp();
+  M.A.run("wcpOpenLine(" + pi + ")"); M.A.run("wcpOpenLine(" + pi + ")"); const ptd = textOf(draw(M, HH("review"))); M.A.run("wcpStars(" + pi + ",5)"); const ppdt = pp(); M.A.run("wcpSetWho(" + pi + ",'" + pw + "')");
+  ok(pp15 === 15 && pp0 === 0 && ppm === 500 && ppk === 20 && ppd === 0 && ppdt === 0 && !/STARS/.test(ptd) && pp() === 20, "+ / − in fives, 0–500; her 20 goes with the line to another kid; Dad's line is 0 with no ⭐ − / +; back to a kid, 20 again", [pp15, pp0, ppm, ppk, ppd, ppdt, pp()]);
+  m = M.mark(); M.A.run("wcpSave()"); await M.flush();
+  ok(JSON.stringify(keysOf(one(M, m)).filter(k => /jobs/.test(k))) === '["household/jobs/wt_pets_dog_brush/pts"]' && M.db.get("household/jobs/wt_pets_dog_brush/pts") === 20, "Next: that line's pts path only (20)", keysOf(one(M, m)));
+  M.A.run("wcpGo('pets')"); const pk = M.j("wcpDraft")[pi]; m = M.mark(); M.A.run("wcpSave()"); await M.flush();
+  ok(pk.pts === 20 && pk.mine === 20 && M.since(m).filter(w => /^household/.test(w.path) || (w.keys || []).some(k => /^household/.test(k))).length === 0, "a re-run keeps her 20 (counted as hers) and writes nothing", [pk.pts, pk.mine, M.since(m).map(w => w.op + " " + w.path + " " + (w.keys || []).join())]);
   M.A.run("wcpGo('pets')"); const again = M.j("wcpDraft");
   ok(again.length === 15 && again.every(r => r.saved) && again.find(r => r.id === "wt_pets_dog_am").label === "Feed Rex and Biscuit in the morning", "the pets screen comes back as saved (kinds, names, lines)");
   M.A.run("wcpPetKind('cat')"); M.A.run("wcpPetN('dog',-1)"); M.A.run("wcpPetNames('dog','Rex')");
@@ -298,7 +326,7 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
     const hd = JSON.stringify(B.j("householdData")); m = B.mark();
     B.A.run("wcpOpen=true; wcpScr='care:" + (B === HN ? "lincoln" : B === ON ? "nora" : "wren") + "'; wcpEdit=-1; wcpPets={}; wcpDraft=[{id:'wt_care_morning_gate_probe',emoji:'⭐',label:'Gate probe',who:'mom',slot:'morning',cad:'daily',minutes:2,pts:0,area:'health',on:true,saved:false}];");
     const r = B.A.run("wcpSave()"); B.A.run("wcpTick(0)"); B.A.run("wcpSetWhen(0,'evening')"); B.A.run("wcpSetCad(0,'wk:2')"); B.A.run("wcpMin(0,1)"); B.A.run('wcpOwnAdd("Gate probe two")'); B.A.run("wcpTick(0)");
-    B.A.run("wcpScr='pets'"); B.A.run("wcpPetKind('dog')"); B.A.run("wcpPetN('dog',1)"); B.A.run("wcpPetNames('dog','Rex')"); B.A.run("wcpPetKind('other')"); B.A.run("wcpPetWhat('goats')"); B.A.run("wcpSetWho(0,'dad')");
+    B.A.run("wcpScr='pets'"); B.A.run("wcpPetKind('dog')"); B.A.run("wcpPetN('dog',1)"); B.A.run("wcpPetNames('dog','Rex')"); B.A.run("wcpPetKind('other')"); B.A.run("wcpPetWhat('goats')"); B.A.run("wcpSetWho(0,'dad')"); B.A.run("wcpSetWho(0,'" + (B === HN ? "lincoln" : B === ON ? "nora" : "wren") + "')"); B.A.run("wcpStars(0,5)");
     const r2 = B.A.run("wcpSave()"); await B.flush();
     ok(r === null && r2 === null && B.since(m).length === 0 && JSON.stringify(B.j("householdData")) === hd, nm + ": the self-care and pets screens forced open — Next and every tap write nothing and change nothing saved (wcpSave's own gate)", B.since(m).map(w => w.op + " " + w.path + " " + (w.keys || []).slice(0, 3).join()));
     B.A.run("wcpOpen=false; wcpDraft=null; wcpPets=null; wcpEdit=-1; wcpScr='';");
@@ -306,6 +334,16 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   const NB = await boot(MAPLE, { before: true }), NN = await boot(MAPLE);
   for (const B of [NB, NN]) { await walkHome(B, ["main"], [["kitchen"]]); B.A.run("wcStart()"); B.A.run("wcSave()"); }
   ok(textOf(draw(NN, HH("review"))) === textOf(draw(NB, HH("review"))), "mid-way through the chores step, the screen is the same before and after (slice 9 shows nothing until the chores step is done)");
+
+  // ── 7. the self-care screen is byte-identical with and without the shared stars row (NFSTARS), on screen and in what it saves ───
+  console.log("7. Self-care with the shared ⭐ row");
+  const SB = path.join(TMP, "house_nostars.js"); fs.writeFileSync(SB, process.env.NFSTARS_BEFORE_HOUSE ? fs.readFileSync(process.env.NFSTARS_BEFORE_HOUSE, "utf8") : stripStars(HSRC));   // NFSTARS_BEFORE_HOUSE: main's house.js before the stars − / + (f30cc23c), for a fault run
+  const Z = [await boot(MAPLE, { house: SB }), await boot(MAPLE)], zs = [], zj = [];
+  for (const B of Z) { await walkHome(B, ["main"], [["kitchen"]]); await walkChores(B); B.A.run("wcpStart()"); const sh = [];
+    for (let q = 0; q < 10; q++) { B.A.run("wcpOpenLine(" + q + ")"); sh.push(draw(B, HH("review"))); B.A.run("wcpOpenLine(" + q + ")"); }
+    B.A.run("wcpStars(0,5)"); B.A.run("wcpStars(4,15)"); B.A.run("wcpStars(4,-5)"); B.A.run("wcpOpenLine(4)"); sh.push(draw(B, HH("review"))); B.A.run("wcpSave()"); await B.flush(); zs.push(sh); zj.push(JSON.stringify(B.db.get("household/jobs"))); }
+  ok(zs[0].length === 11 && zs[0].every((h, q) => h === zs[1][q]) && /STARS/.test(zs[1][10]), "self-care: every tapped line and a starred one draw byte-identical with and without the shared row", zs[0].map((h, q) => h === zs[1][q]));
+  ok(zj[0] === zj[1] && /"pts":10/.test(zj[1]), "…and Next saves the same rows, byte for byte (stars included)");
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
   console.log((fail ? "FAIL" : "PASS") + " — " + pass + " passed, " + fail + " failed");
