@@ -45,6 +45,7 @@ function stripIndex(s) {
   return s;
 }
 function stripHouse(s) {
+  if (s.indexOf("// SGROOM_START") >= 0) s = cutBlock(s, "// SGROOM_START", "// SGROOM_END");   // ＋ Suggest chores (SGROOM) stands on slices 7–8: out with it (its hooks are typeof-guarded)
   if (s.indexOf("// NFCHORES_START") >= 0) s = cutBlock(s, "// NFCHORES_START", "// NFCHORES_END");   // slice 8 builds on slice 7: out with it
   s = s.split("\n").filter(l => l.indexOf("// NFCHORES") < 0).join("\n");
   if (s.indexOf("// NFHOME_START") >= 0) s = cutBlock(s, "// NFHOME_START", "// NFHOME_END");
@@ -100,7 +101,7 @@ function roomPages(B, ids, rooms) {
   P["🚪 Edit rooms"] = draw(B, HH("rooms") + ' hcId=""; hhRmSel=""; hhRmEditing=true;');
   B.A.run("hhRmEditing=false; hcId='';");
   P["By person"] = draw(B, HH("person"), "hpPersonHTML()");
-  (rooms || []).forEach(r => P["🗺 Rooms ▸ " + r] = draw(B, HH("rooms") + ' hhRmEditing=false; hhRmSel="' + r + '";'));
+  (rooms || []).forEach(r => { const h = draw(B, HH("rooms") + ' hhRmEditing=false; hhRmSel="' + r + '";'), g = B.A.run('typeof sgBtnHTML==="function"?sgBtnHTML():""'); P["🗺 Rooms ▸ " + r] = g ? h.split(g).join("") : h; });   // SGROOM: ＋ Suggest chores is the one new thing on a room page (test_suggest_room_chores pins it)
   (rooms || []).forEach(r => P["🚪 Room view ▸ " + r] = draw(B, HH("room") + ' hhOpenRoom="' + r + '";'));
   ids.forEach(id => P["chore card ▸ " + id] = draw(B, HH("rooms") + ' hhRmSel=""; hcOpen("' + id + '");'));
   B.A.run("hcId=''; hhRmSel='';");
