@@ -4323,6 +4323,66 @@ function ceMomPartSectionHTML(kid,sk,s){
 function _kioskD(){ try{ return /[?&]kiosk=dad/.test(location.search)||HA_LS.getItem("ha_kiosk")==="dad"; }catch(e){ return false; } }
 // 🧒 Kids' Corner link (?kiosk=corner): only the Corner — a tablet the kids share.
 function _kioskK(){ try{ return /[?&]kiosk=corner/.test(location.search)||HA_LS.getItem("ha_kiosk")==="corner"; }catch(e){ return false; } }
+// LGLITE_START — the LG TV's light mode, step 1 (her words 2026-12-02: "I wanna make a specific family console for the LG. What I need
+// is [Mastery], the schedule, and Kids Corner. And then all the other data and stuff wouldn't need to load." · "Yes, build step 1").
+// The LG StanbyME (webOS, Chrome 108) is the weakest CPU in the house. On it, and only on it:
+//   · PAGES — only the kids' Schedule, Mastery and Kids' Corner are reachable. The other top tabs and the ⚙️ gear are hidden (CSS
+//     below), a showTab() to a hidden page lands on the Schedule (lgLiteTab, at the top of showTab), and any other way the page
+//     could change to a hidden one (the update reload's "come back where you were", the trip face, a remembered Admin view) is
+//     turned back to the Schedule on every paint (lgLiteGate, first lines of _renderAllInner). renderMomsPlan / renderUnits, which a
+//     few buttons on the Schedule call directly, draw nothing here — the open page stays (lgLiteBlocks). Mom mode
+//     (the switch and PIN) is untouched, and so is every overlay the three pages open.
+//   · DATA — a boot feed is skipped only when NOTHING that can still run here reads what it fills (LG_LITE_SKIP, consulted by
+//     lgSkip() on the line above each attach). The proof per feed (who reads it, and why none of them can run here) is in
+//     test_lg_lite.js. Every other feed loads exactly as before; the scheduler, check-offs, points, Mastery and Kids' Corner
+//     read and save as on every device. Nothing new is written to the database (the ?lite= switch is this device's localStorage).
+// On when ALL hold: the LG (its browser says Web0S / SmartTV / NetCast — the same test as the long-poll switch in initFb) or
+// ?lite=lg in the address (sticks here, for trying it on another device); Howe's app (HA_IS_HOWE); not turned off with ?lite=0
+// (sticks until ?lite=lg or ?lite=1); and no kiosk link (a kiosk link already limits the page and reads its own data).
+// Decided once, when this block loads — before initFb attaches anything — and it never throws.
+var LG_LITE_TABS=["schedule","mastery","kids"];
+var LG_LITE_SKIP=["esa","notebookStories","notebookPersonal","notebookActivities","act_favs",
+  "wellness/weighins","wellness/cycle","wellness/periods","wellness/bpDad","wellness/bp","wellness/symptoms","wellness/symptomBank",
+  "kitchen/settings","att_overrides","settings/myDayOrder","settings/momDayOrder","settings/dadDayOrder","settings/whatsNewSeen"];
+var _lgLiteOn=null;
+function _lgLiteDecide(){
+  try{
+    var q=String((typeof location!=="undefined"&&location.search)||"");
+    try{
+      if(/[?&]lite=lg(&|$)/.test(q)) localStorage.setItem("ha_lite","lg");
+      else if(/[?&]lite=0(&|$)/.test(q)) localStorage.setItem("ha_lite","0");
+      else if(/[?&]lite=1(&|$)/.test(q)) localStorage.removeItem("ha_lite");
+    }catch(eLs){}
+    var st=null; try{ st=localStorage.getItem("ha_lite"); }catch(eLs2){}
+    if(st==="0") return false;
+    var ua=String((typeof navigator!=="undefined"&&navigator.userAgent)||"");
+    if(!(/Web0S|SmartTV|NetCast/i.test(ua)||st==="lg")) return false;
+    if(!(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE)) return false;
+    if(_kiosk()||_kioskR()||_kioskD()||_kioskK()) return false;
+    return true;
+  }catch(e){ return false; }
+}
+function lgLite(){ if(_lgLiteOn===null) _lgLiteOn=_lgLiteDecide(); return _lgLiteOn; }
+function lgSkip(path){ return lgLite()&&LG_LITE_SKIP.indexOf(path)>=0; }
+function lgLiteBlocks(page){ return lgLite()&&LG_LITE_TABS.indexOf(page)<0; }
+function lgLiteTab(t){ return lgLiteBlocks(t)?"schedule":t; }
+var LG_LITE_CSS='body.lg-lite .nav-tab[data-tab="notebook"],body.lg-lite .nav-tab[data-tab="units"],body.lg-lite .nav-tab[data-tab="play"],'+
+  'body.lg-lite .nav-tab[data-tab="moms-plan"],body.lg-lite .nav-tab[data-tab="babysitter"],body.lg-lite #admin-btn,body.lg-lite #admin-panel,'+
+  'body.lg-lite #day-tabs [onclick="openSuppliesForDay()"]{display:none!important}';
+function lgLiteGate(){
+  if(!lgLite()) return;
+  try{
+    if(!document.getElementById("lg-lite-css")){ var s=document.createElement("style"); s.id="lg-lite-css"; s.textContent=LG_LITE_CSS; document.head.appendChild(s); }
+    document.body.classList.add("lg-lite");
+  }catch(e){}
+  if(typeof schedShowAdmin!=="undefined") schedShowAdmin=false;   // the Admin hub is a door to every hidden page
+  if(LG_LITE_TABS.indexOf(tab)<0){
+    tab="schedule";
+    try{ document.querySelectorAll(".nav-tab").forEach(function(b){ b.classList.toggle("active",b.dataset.tab==="schedule"); }); }catch(e){}
+  }
+}
+try{ lgLite(); }catch(e){}
+// LGLITE_END
 
 // ── SCHEDULER WRITE LOCK ─────────────────────────────────────────────────────
 // Only ONE device plays scheduler at a time. A device claims /regen_lock (atomic
@@ -5362,6 +5422,7 @@ function initFb() {
     db.ref("pointClaims").on("value",s=>{ pointClaims=s.val()||{}; pointClaimsLoaded=true; });
     db.ref("bank").on("value",s=>{ bank=s.val()||{}; });
     db.ref("readingLog").on("value",s=>{ readingLog=s.val()||{}; });
+    if(!(typeof lgSkip==="function"&&lgSkip("esa")))   // LGLITE: not loaded on the LG (only 💰 ESA & purchases reads it)
     db.ref("esa").on("value",s=>{ esaData=s.val()||{}; try{ if(adminSubTab==="purchases"||(tab==="moms-plan"&&(mpSubView==="esa"||mpSubView==="budget"))) renderAllSoon(); }catch(e){} });   // SCHOOLPAGES · BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases / Overview (was School ▸ Purchases)
     db.ref("plans").on("value",s=>{ roadmapData=s.val()||{}; try{ if(tab==="moms-plan"||adminSubTab==="curriculum") renderAllSoon(); }catch(e){} });
     // 📋 digest/ loads when the weekly report opens (DIGESTLAZY, 2026-11-19), not at every start
@@ -5377,11 +5438,13 @@ function initFb() {
       try{HA_LS.setItem("ha_shape_sigs",JSON.stringify(committedShapeSigs));}catch(e){}
     });
     archBootListen();   // ARCHBOOT (slice 4, 2026-11-23): the smaller copy at start; the full past weeks when something needs every detail
+    if(!(typeof lgSkip==="function"&&lgSkip("notebookStories")))   // LGLITE: not loaded on the LG (only the Notebook tab reads it)
     db.ref("notebookStories").on("value",s=>{
       notebookStories=s.val()||{};
       try{HA_LS.setItem("ha_nb_stories",JSON.stringify(notebookStories));}catch(e){}
       if(tab==="notebook"){const el=document.getElementById("content");if(el&&!document.activeElement?.id?.startsWith("nbs-"))renderNotebook(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("notebookPersonal")))   // LGLITE: not loaded on the LG (only the Notebook tab reads it)
     db.ref("notebookPersonal").on("value",s=>{
       notebookPersonal=s.val()||{};
       try{HA_LS.setItem("ha_nb_personal",JSON.stringify(notebookPersonal));}catch(e){}
@@ -5417,6 +5480,7 @@ function initFb() {
       notebookBooks=s.val()||{};
       if(tab==="notebook"){const el=document.getElementById("content");if(el)renderNotebook(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("notebookActivities")))   // LGLITE: not loaded on the LG (only the Notebook tab reads it)
     db.ref("notebookActivities").on("value",s=>{
       const v=s.val()||{};
       // RTDB returns arrays as objects when sparse — normalize books[]; migrate old urls[] → imgs{} map
@@ -5466,6 +5530,7 @@ function initFb() {
     db.ref("settings/celebration_songs").on("value",s=>{
       if(s.val()) celebSongs=Object.values(s.val());
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("act_favs")))   // LGLITE: not loaded on the LG (only the Activities page reads it)
     db.ref("act_favs").on("value",s=>{
       if(s.val()) actFavs=s.val();
       if(tab==="activities") renderActCards();
@@ -5475,36 +5540,43 @@ function initFb() {
       try{HA_LS.setItem('momday_data',JSON.stringify(momdayData));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/weighins")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/weighins").on("value",s=>{
       const v=s.val(); if(v) wellnessWeighins=Object.values(v);
       try{HA_LS.setItem('wellness_weighins',JSON.stringify(wellnessWeighins));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/cycle")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/cycle").on("value",s=>{
       if(s.val()) wellnessCycle=Object.assign(wellnessCycle,s.val());
       try{HA_LS.setItem('wellness_cycle',JSON.stringify(wellnessCycle));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/periods")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/periods").on("value",s=>{
       const v=s.val(); if(v) wellnessPeriods=Object.values(v);
       try{HA_LS.setItem('wellness_periods',JSON.stringify(wellnessPeriods));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/bpDad")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/bpDad").on("value",s=>{
       wellnessBPDad=s.val()||{};
       try{HA_LS.setItem('wellness_bp_dad',JSON.stringify(wellnessBPDad));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/bp")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/bp").on("value",s=>{
       if(s.val()) wellnessBP=s.val();
       try{HA_LS.setItem('wellness_bp',JSON.stringify(wellnessBP));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/symptoms")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/symptoms").on("value",s=>{
       if(s.val()) wellnessSymptoms=s.val();
       try{HA_LS.setItem('wellness_symptoms',JSON.stringify(wellnessSymptoms));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("wellness/symptomBank")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/symptomBank").on("value",s=>{
       if(s.val()) wellnessSymBank=s.val();
       try{HA_LS.setItem('wellness_symbank',JSON.stringify(wellnessSymBank));}catch(e){}
@@ -5598,6 +5670,7 @@ function initFb() {
       try{HA_LS.setItem('ha_kit_usuals',JSON.stringify(kitUsuals));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(!(typeof lgSkip==="function"&&lgSkip("kitchen/settings")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Kitchen reads it)
     db.ref("kitchen/settings").on("value",s=>{
       const v=s.val()||{};
       Object.keys(kitSettings).forEach(k=>{ delete kitSettings[k]; });
@@ -5660,12 +5733,15 @@ function initFb() {
     db.ref("settings/laundryTimes").on("value",s=>{ if(typeof laundryTimesOnValue==="function") laundryTimesOnValue(s.val()); });   // 🧺 LAUNDRYTIMES
     db.ref("settings/laundry").on("value",s=>{ if(typeof laundrySplitSettingsOnValue==="function") laundrySplitSettingsOnValue(s.val()); });   // 🧺 LAUNDRY_SPLIT: wetBasketMins, airDryHours
     db.ref("settings/quickLoads").on("value",s=>{ if(typeof quickLoadsOnValue==="function") quickLoadsOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // ⚡ QUICKLOADS
+    if(!(typeof lgSkip==="function"&&lgSkip("settings/myDayOrder")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Home Base reads it)
     db.ref("settings/myDayOrder").on("value",s=>{ if(typeof myDayOrderOnValue==="function") myDayOrderOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🏡 MYDAY_WIDGETS: each person's column order
+    if(!(typeof lgSkip==="function"&&lgSkip("settings/momDayOrder")&&typeof lgSkip==="function"&&lgSkip("settings/dadDayOrder")))   // LGLITE: not loaded on the LG (only Mom's Day / Dad's Day read them)
     ["mom","dad"].forEach(w=>db.ref("settings/"+w+"DayOrder").on("value",s=>{ if(typeof ssOrderOnValue==="function"&&ssOrderOnValue(w,s.val())&&tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } }));   // STICKYSTACK: each person's Today section order
     db.ref("settings/mealWords").on("value",s=>{ if(typeof kitMealWordsOnValue==="function"&&kitMealWordsOnValue(s.val())&&typeof renderAllSoon==="function") renderAllSoon(); });   // 🍽 KITDINNEREDIT: the family's word for the evening meal
     db.ref("settings/laundryBlockMins").on("value",s=>{ if(typeof laundryBlockMinsOnValue==="function") laundryBlockMinsOnValue(s.val()); });   // 🧺 MOMSCHED_LAUNDRY
     if(typeof momBlocksListen==="function") momBlocksListen();   // 🧺 MOMSCHED_LAUNDRY: everyone's Mom cards lay around her block · MOMBLOCKS_DAYROLL: follows the day (dayRollCheck re-binds it after midnight) · typeof: the Envirothon build strips this block (ENVBUILD 2026-11-08)
     db.ref("settings/momTips").on("value",s=>{ if(typeof momTipsOnValue==="function") momTipsOnValue(s.val()); });   // 👋 Mom how-to banners she has closed
+    if(!(typeof lgSkip==="function"&&lgSkip("settings/whatsNewSeen")))   // LGLITE: not loaded on the LG (only Mom's What's new reads it)
     db.ref("settings/whatsNewSeen").on("value",s=>{ if(typeof whatsNewOnValue==="function") whatsNewOnValue(s.val()); });   // ✨ the What's new she has read
     db.ref("famProgress").on("value",s=>{ if(typeof famProgOnValue==="function") famProgOnValue(s.val()); });   // 📚 family subjects' shared place-in-book   // 🙋 helper profiles
     try{ db.ref("helperDays").orderByKey().limitToLast(3).on("value",s=>{ helperDaysOnValue(s.val()); }); }catch(e){}   // 🙋 who is here today
@@ -5721,6 +5797,7 @@ function initFb() {
     db.ref("techOff").on("value",s=>{ techOff=s.val()||{}; if(typeof renderAllSoon==="function") renderAllSoon(); });   // 📱 TECHSWITCH
     db.ref("unitStudies").on("value",s=>{ unitStudies=(typeof haDecodeUnits==="function"?haDecodeUnits(s.val()||{}):s.val()||{}); const _uFirst=!_haUnitsReady; _haUnitsReady=true; if(typeof envHydrateAll==="function") envHydrateAll(); /* 🌿 ENVUNIT: cards from envirothon.js */ if(tab==="units"){const el=document.getElementById("content");if(el)renderUnits(el);} else if(tab==="notebook"){const el=document.getElementById("content");if(el)renderNotebook(el);}
       if(_uFirst){ try{ if(typeof stHeal==="function") stHeal(); }catch(e){} } if(_uFirst){ try{ if(typeof ckSpentHeal==="function") ckSpentHeal(); }catch(e){} } });   // 📝 STHEAL waits for the units (live 2026-10-14 10:29 PM: it ran before they arrived, every test card looked stale, Andrew's was removed)
+    if(!(typeof lgSkip==="function"&&lgSkip("att_overrides")))   // LGLITE: not loaded on the LG (only History ▸ Attendance reads it)
     db.ref("att_overrides").on("value",s=>{
       if(s.val()) attOverrides=s.val();
       try{HA_LS.setItem("ha_att_overrides",JSON.stringify(attOverrides));}catch(e){}
@@ -5967,6 +6044,7 @@ function renderSkylight(){
 function showTab(t,keepMsv){
   if(typeof envSiteTabGate==="function"&&envSiteTabGate(t)) return;   // 🌿 ENVSITE: the Envirothon site has one page — every tap lands on it; false for every other family
   if(t==="schedule"&&typeof haHome==="function"&&haHome()) t="moms-plan";   // 🏡 HHHOME: a household has no Schedule tab — every way back to it lands on My Day
+  if(typeof lgLiteTab==="function") t=lgLiteTab(t);   // LGLITE: on the LG a hidden page lands on the Schedule
   if(!keepMsv&&typeof msvExit==="function") msvExit();   // 👩 MSV: tapping any tab leaves Mom's Day ▸ Schedule
   // MOMSWITCH (her ask 2026-11-02) retired the 10/8 MOMGATE rule here: leaving Mom's Day no longer turns Mom mode off — the
   // switch beside Live is the only off. (It used to end the visit and turn Mom mode off on any other tab, so coming back asked again.)
@@ -6195,6 +6273,7 @@ function renderAll(){
 }
 function _renderAllInner(){
   try{ if(typeof tfTabFix==="function") tfTabFix(); }catch(e){}   // 🧳 TRIPFACE
+  try{ if(typeof lgLiteGate==="function") lgLiteGate(); }catch(e){}   // LGLITE: on the LG every paint lands on one of its three pages
   try{ if(tab==="schedule"&&!momSchedView){ _momSuspend(); } else _momResume(); }catch(e){}   // 🧒 KIDSLENS · 👩 MOMCHIP (2026-11-02, her plan-2: "I literally just want mom's schedule … it cannot do permissions"): on the main Schedule Mom mode is set aside under every chip, the Mom chip too — her tools live on Mom's Day
   // 👩 MSV: Mom mode went off somewhere else (a Notebook/Units lock, a check-up relock) while Mom's Day ▸ Schedule was open →
   // back to the Mom's Day door, never the code box on the schedule.
@@ -13972,6 +14051,7 @@ function renderDadsDay(el){
 
 function renderMomsPlan(el){
   try{ if(typeof luLgPage==="function") luLgPage(); }catch(e){}   // 📒 LAUNDRY_LEDGER: another page — the ledger folds
+  if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("moms-plan")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const _mcPop=document.getElementById('mc-pop'), _mcTop=_mcPop?_mcPop.scrollTop:0;   // ✎ Edit pop-up keeps its place
   try{ renderMomsPlanView(el); } finally {
     const _mcNew=document.getElementById('mc-pop'); if(_mcNew&&_mcTop) _mcNew.scrollTop=_mcTop;
@@ -14670,6 +14750,14 @@ function hhGuessFloor(label,zone){
   if(/kitchen|dining|living|school|entry|hallway downstairs|front hallway|side door|front door|island|couch|tv|office|fridge|game shelf|buffet|dishes|counter|stove|desk|bookcase|coffee table|columns|china/.test(l)||zone==="kitchen"||zone==="living"||zone==="school") return "down";
   return "ask";
 }
+// HHNODOUBLE_START — 📥 "Bring in the N new" never doubles Mom's or Dad's chores (her "Yes, fix it" 2026-12-02). Under Take over
+// her list and Dad's are built from the table (hhDerivePerson, keyed by the row's src.id), but hhLiveRows named each one "mc_"/"dc_" + that
+// key, so every Mom/Dad row made in the table itself (＋ Add a chore, the walkthrough's rows, Give to) was "new" on 📋 Review and a tap
+// wrote a second table row. Now each record built from the table — and each of today's plan rows (hdDerivePerson) — carries its row's id as a hidden _hh —
+// as hhStepOf does for the kids' steps: not enumerable, so no save, copy or JSON ever carries it — and hhLiveRows uses it. Nothing reads it
+// anywhere else; no row is rewritten, merged or retired.
+function hhNdTag(c,id){ Object.defineProperty(c,"_hh",{value:id,enumerable:false,writable:true}); return c; }
+// HHNODOUBLE_END
 // Every chore as it exists on the live lists right now — raw (unrotated) steps, so each kid's own step is the row.
 function hhLiveRows(){
   const rows=[]; const KEEP=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","slot","trav"];
@@ -14681,9 +14769,9 @@ function hhLiveRows(){
       rows.push({id:st._hh||("rt_"+slot+"_"+kid+"_"+hhSlug(st.label)),who:kid,fields:f,src:{kind:"routine",slot:slot,kid:kid,i:i},source:source}); });   // _hh = 🏡 HOUSEHOLD_TAKEOVER
   }); });
   const mc=(typeof mcAll==="function")?mcAll():{}; Object.keys(mc).forEach(function(id){ const c=mc[id]; if(!c||!c.label) return;
-    rows.push({id:"mc_"+hhSlug(id),who:"mom",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"momChore",id:id},source:"momChores"}); });
+    rows.push({id:c._hh||("mc_"+hhSlug(id)),who:"mom",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"momChore",id:id},source:"momChores"}); });   /* HHNODOUBLE */
   const dc=(typeof dcAll==="function")?dcAll():{}; Object.keys(dc).forEach(function(id){ const c=dc[id]; if(!c||!c.label) return;
-    rows.push({id:"dc_"+hhSlug(id),who:"dad",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"dadChore",id:id},source:"dadChores"}); });
+    rows.push({id:c._hh||("dc_"+hhSlug(id)),who:"dad",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"dadChore",id:id},source:"dadChores"}); });   /* HHNODOUBLE */
   const gb=(typeof gbList==="function"&&!(typeof gbSwOn==="function"&&gbSwOn()))?gbList():[]; gb.forEach(function(g,i){ if(!g||!g.label) return;   // HOUSEGRABS: switched, the table is the list
     rows.push({id:"gb_"+hhSlug(g.label),who:"grab",fields:{label:g.label,emoji:g.emoji||"",pts:g.pts||0,cad:g.cad||"daily"},src:{kind:"grab",i:i},source:"Up for Grabs"}); });
   return _hhUniq(rows);
@@ -15277,7 +15365,7 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
 function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
 function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return hhStepOf(jobs[id],id); }); }); }); return out; }
-function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
+function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
   if(hhTakeoverOn()){ _hhWasOn=true; routineCfg2=hhDeriveKids(); morningRoutineCfg={}; _hhRefill(momChoresData,hhDerivePerson("mom")); _hhRefill(dadChoresData,hhDerivePerson("dad")); }
@@ -16474,7 +16562,12 @@ const HouseEng=(function(){
     const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };
     if(M){ const A=Math.max(isIso(ov.on)?dnum(ov.on):0,dnum(M.from));   // MISSEDPLAN: the score, highest first; ties: no turn yet before skipped · closest to dropping · the page's order
       cands.forEach(function(c){ c.g=gapOf(c.j,c.cad,c.at); c.ds=dsOf(c.j,c,n,lastOf(c.id),A); c.left=Mk(c.id,c.k)?1e9:Mw(c.id,c.k)-c.late; });
-      cands.sort(function(a,b){ return (b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
+      // PINFIRST_START — 📌 high priority (her ask 2026-12-01 "follow ones that are pinned to high priority those are laid on their days
+      // first"; her answers 2026-12-01/02: "One mark", "No, stay inside"): a 📌 chore (ov.missed.keep, a daily too) goes before the rest,
+      // the 📌 ones among themselves by the score; then the score as before. Who-can, overflow, waits and the limits are untouched.
+      const Pf=function(id){ return (M.keep&&M.keep[id])?1:0; };
+      cands.sort(function(a,b){ return (Pf(b.id)-Pf(a.id))||(b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
+      // PINFIRST_END
     else cands.sort(function(a,b){ return ((b.carried?1:0)-(a.carried?1:0))||(a.carried?(b.late-a.late):0)||(RANK[a.k]-RANK[b.k])||(b.late-a.late)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); });
     const limit={}, left={}; Object.keys(people).forEach(function(w){ limit[w]=off[w]?0:limitOf(people,w,s); left[w]=limit[w]; });
     const plan={}, list={}, over=[], carryOut=[], put=function(id,o){ plan[id]=o; (list[o.who]=list[o.who]||[]).push(id); o.order=list[o.who].length-1; };
@@ -16565,7 +16658,7 @@ function hdKidOff(kid,iso){ const o=((typeof calendarData!=="undefined"&&calenda
 function hdFitOf(w){ const f=hhPeopleOf(w).fit; return (f==="mixed"||f==="school")?f:(hhIsKid(w)?"school":"mixed"); }
 // The engine's inputs — the same readers as the preview (hpPeople / hpOv), so the stored day and the preview agree.
 function hdPeople(){ const P={}; HH_WHO.forEach(function(w){ if(w!=="grab") P[w]={school:hhBudget(w,"2026-11-16"),weekend:hhBudget(w,"2026-11-21"),level:hhLevelCurFor(w),fit:hdFitOf(w)}; }); return P; }
-function hdSig(){ const J=hhJobs(), K=["who","can","cad","area","level","status","hold","minutes","slot","rot","free","from","to","cycW","cycN","cycStart","layer","pts"], o={}; Object.keys(J).sort().forEach(function(id){ const j=J[id]; if(!hhIsHouse(j)) return; o[id]=K.map(function(k){ return j[k]===undefined?null:j[k]; }); });
+function hdSig(){ const J=hhJobs(), K=["who","can","cad","area","level","status","hold","minutes","slot","rot","free","from","to","cycW","cycN","cycStart","layer","pts"], o={}; Object.keys(J).sort().forEach(function(id){ const j=J[id]; if(!hhIsHouse(j)) return; o[id]=K.map(function(k){ return j[k]===undefined?null:j[k]; }); if(j.keep===true) o[id].push("keep"); });   // PINFIRST: 📌 counts only when it is on
   const s=JSON.stringify([hdPeople(),o]); let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); }
 // Yesterday's unfinished set-day chores and its overflow carry (first in line, late badge); a daily is gone at night and an
 // every-N chore stays due through its last-done date, so neither is carried. A chore on a 🌅 morning list is the morning's job.
@@ -16778,7 +16871,7 @@ function hdDerivePerson(who,out,jobs){ try{
   const t=_todayStr(), r=hdLive(t); if(!r) return out; const o={};
   Object.keys(out).forEach(function(k){ if(k.charAt(0)==="_"){ o[k]=out[k]; return; } const id=Object.keys(jobs).find(function(x){ return jobs[x].who===who&&((jobs[x].src&&jobs[x].src.id)||x)===k; }); if(!(id&&hdManaged(jobs[id]))) o[k]=out[k]; });
   Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&jobs[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id;
-    const c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c; });
+    const c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ });
   return o; }catch(e){ return out; } }
 // Mom's / Dad's own tick on a plan row (mcToggle / dcToggle, after their stamp): the plan's record, last-done and the counters; the
 // kid owner's old row is marked too. No stars (grown-ups are not paid).
@@ -57904,6 +57997,7 @@ function suHtml(u,esc){
 // STARTERUP_END
 // STARTER_UNITS_END
 function renderUnits(el){
+  if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const _fr=(typeof mpSchoolFrame==="function")?mpSchoolFrame("units"):'';   // SCHOOLTAB: Mom's Day ▸ School ▸ Units — her banner + menu on top of every Units page, else ''
