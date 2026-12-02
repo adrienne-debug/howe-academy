@@ -159,7 +159,11 @@ function scanner(W) {
   // (settings/starterPin), the same one to every family. Both boots get one made up at run time (never printed), so Howe's
   // APP_PIN still reads a code and the new family's screens are still searched for it.
   const STARTER = (() => { const d = "3456789".split("").sort(() => Math.random() - .5); return d.slice(0, 4).join(""); })();
-  const H = await boot(undefined, { tree: { settings: { starterPin: STARTER } } }), N = await boot(FAMILY, { tree: { settings: { starterPin: STARTER } } });
+  // DSTARTDB (2026-12-02): the starter Dad code went the same way (settings/dadStarterPin) — one more made up, not the Mom one.
+  const DSTARTER = (() => { for (;;) { const d = "3456789".split("").sort(() => Math.random() - .5).slice(0, 4).join(""); if (d !== STARTER) return d; } })();
+  // DSTARTDB: before — tree: { settings: { starterPin: STARTER } } for both boots
+  const ST = () => ({ tree: { settings: { starterPin: STARTER, dadStarterPin: DSTARTER } } });
+  const H = await boot(undefined, ST()), N = await boot(FAMILY, ST());
   ok(H.A.run("HA_IS_HOWE") === true && N.A.run("HA_IS_HOWE") === false, "the two boots: Howe (HA_IS_HOWE) and a made-up family (not Howe)");
   ok(N.A.run("momHere()") === true, "Mom mode is on for the made-up family");
   const W = howeWords(H, N), scan = scanner(W);

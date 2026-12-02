@@ -10,11 +10,13 @@ function slice(name) { const i = src.indexOf("function " + name + "("); if (i < 
   let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } }
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x) : "")); } };
+// DSTARTDB 2026-12-02: before — Dad's code here was the retired Dad starter's digits as a literal; any made-up code does (not Mom's, not the wrong one)
+const DAD = "2468";
 function world() {
   const els = {}, calls = [];
   const document = { body: { appendChild: e => { els[e.id] = e; } }, getElementById: id => els[id] || null, createElement: () => ({ id: "", style: {}, innerHTML: "", textContent: "", value: "" }) };
   const ctx = { console, String, Object, document, setTimeout: () => {}, esc: s => String(s), calls,
-    momHere: () => false, pinOk: v => v === "1111", dadPinOk: v => v === "0726", haMomOn: () => { calls.push("momOn"); } };
+    momHere: () => false, pinOk: v => v === "1111", dadPinOk: v => v === DAD, haMomOn: () => { calls.push("momOn"); } };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext([slice("kitPinGate"), slice("kitPinClose"), slice("kitPinCheck")].join("\n"), ctx);
   return { ctx, els, calls };
@@ -23,7 +25,7 @@ console.log("── a door opened with {dad:true} (the check-up) ──");
 { const w = world(), c = w.ctx; let ran = 0, got = null;
   c.kitPinGate(o => { ran++; got = o; }, "run the check-up", { dad: true });
   ok("the box says Mom or Dad PIN", /Mom or Dad PIN/.test(w.els["kit-pin-wrap"].innerHTML));
-  c.kitPinCheck("0726");
+  c.kitPinCheck(DAD);
   ok("Dad's code opens it: the door runs with {dad:true} and Mom mode is NOT turned on (DADCKNOMOM, her \"Yes, fix that\" 2026-11-30)", ran === 1 && !w.calls.includes("momOn") && !!got && got.dad === true);
   ok("…and the box is closed with the dad flag cleared", w.els["kit-pin-wrap"].innerHTML === "" && c._kitPinDad === false);
   c.kitPinGate(() => { ran++; }, "x", { dad: true }); c.kitPinCheck("1111");
@@ -35,7 +37,7 @@ console.log("\n── every other door stays Mom-only ──");
 { const w = world(), c = w.ctx; let ran = 0;
   c.kitPinGate(() => { ran++; }, "Laundry times are for Mom.");
   ok("the box says Mom PIN", /Mom PIN/.test(w.els["kit-pin-wrap"].innerHTML) && !/Mom or Dad/.test(w.els["kit-pin-wrap"].innerHTML));
-  c.kitPinCheck("0726");
+  c.kitPinCheck(DAD);
   ok("Dad's code is refused on a Mom-only door", ran === 0);
   c.kitPinCheck("1111");
   ok("Mom's code opens it", ran === 1);

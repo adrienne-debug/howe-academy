@@ -42,10 +42,12 @@ const OLD = (() => { for (let i = 0; i < 10000; i++) { const d = String(i).padSt
 // The NFPIN1 starter (main 22d678e1's `const APP_PIN_BUILTIN`), hashed once with SALT — the digits are never stored.
 const CUR_HASH = "3db454615ce42802ecb1b5709a9c57de415363af502e0b2e73ca13e5d32032fa";
 const CUR = (() => { for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (crypto.createHash("sha256").update(SALT + d).digest("hex") === CUR_HASH) return d; } return null; })();
-// …and the Dad starter as it stands (it is NOT part of STARTERDB), by hash with its own salt.
+// …and the retired Dad starter (main eb1c6476's `const DAD_PIN_BUILTIN`; DSTARTDB moved it to the database), by hash with its own salt.
 const DAD_SALT = "howe-builtin-dad:", DAD_HASH = "9689ade0f172cc4afbdbdd0c5c7cbba3635e06a266ea801d396bfd2aa0cbfbe1";
+const DADOLD = (() => { for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (crypto.createHash("sha256").update(DAD_SALT + d).digest("hex") === DAD_HASH) return d; } return null; })();
 // The starter now lives in each family's database: one made up at run time (4 different digits, none of the codes above).
-const BUILT = (() => { const no = [OLD, CUR, "4826", "9051", "1111", "0000", (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1]];
+// DSTARTDB: before — const no = [OLD, CUR, "4826", "9051", "1111", "0000", (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1]];
+const BUILT = (() => { const no = [OLD, CUR, "4826", "9051", "1111", "0000", DADOLD];
   for (;;) { const d = String(1000 + Math.floor(Math.random() * 9000)); if (new Set(d).size === 4 && no.indexOf(d) < 0) return d; } })();
 const SAME = BUILT === OLD;   // never, by construction (kept so B–E read as they did)
 const note = SAME ? " (the built-in is still the old digits)" : "";
@@ -76,7 +78,7 @@ ok("A10 the test found the old digits from their hash", !!OLD);
 // never stored). The hub's fault pass 2026-11-30: setting APP_PIN_BUILTIN back to the old digits passed every check that
 // reads the constant, so these three pin the value itself without writing it.
 const hashOf = d => crypto.createHash("sha256").update(SALT + d).digest("hex");
-const DADB = (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1] || null;
+// DSTARTDB: before — const DADB = (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1] || null;
 // A11–A13 before STARTERDB (the constant's value): not the pre-NFPIN1 digits (by hash) · exactly 4 digits · not the Dad code's.
 //   ok("A11 the starter Mom PIN is not the pre-NFPIN1 one (compared by hash)", !!BUILT && hashOf(BUILT) !== OLD_HASH);
 //   ok("A12 … it is exactly 4 digits", /^\d{4}$/.test(BUILT || ""));
@@ -93,8 +95,14 @@ ok("A11 neither the pre-NFPIN1 nor the NFPIN1 starter digits are written quoted 
     [lib, play, env].every(t => t.indexOf(CUR) < 0 && t.indexOf(OLD) < 0) && cls.indexOf(OLD) < 0
     && clsHits.every(l => /weekday|Mon–Thu|CPCO_OPTS/.test(l)) && !/PIN|pin/.test(clsHits.join("\n")));
 }
-ok("A13 the Dad starter is untouched: still one `const DAD_PIN_BUILTIN` with 4 digits, the same digits as before (by hash)",
-  (src.match(/const DAD_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && !!DADB && crypto.createHash("sha256").update(DAD_SALT + DADB).digest("hex") === DAD_HASH);
+// A13 before DSTARTDB (2026-12-02):
+//   ok("A13 the Dad starter is untouched: still one `const DAD_PIN_BUILTIN` with 4 digits, the same digits as before (by hash)",
+//     (src.match(/const DAD_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && !!DADB && crypto.createHash("sha256").update(DAD_SALT + DADB).digest("hex") === DAD_HASH);
+// Now the Dad starter also lives in each family's database (her "Yes, same way" 2026-12-02): pin that its retired digits are gone
+// from index.html and the side files and that it is not a constant any more — test_dad_starter_db.js covers the rest.
+ok("A13 the Dad starter is no longer in the code (DSTARTDB): no `const DAD_PIN_BUILTIN`, its retired digits in none of the five files (found by hash)",
+  !!DADOLD && !/const DAD_PIN_BUILTIN/.test(src) && /let DAD_PIN_BUILTIN=\(function\(\)\{/.test(src)
+  && [src, lib, play, cls, fs.readFileSync(path.join(__dirname, "env.js"), "utf8")].every(t => t.indexOf(DADOLD) < 0));
 {
   // the side doors' fallback (no pinOk, no APP_PIN — or APP_PIN empty): nothing opens, an empty entry included. The door's
   // own `length<4` guard hides an empty entry, so the compare is also tried with that guard taken out.

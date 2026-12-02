@@ -8,7 +8,8 @@
  * starter", "her own PIN", "the admin code". The pretend dashboard writes settings/starterPin as device "dash".
  *
  *   S0 the block, its listener, no app write to settings/starterPin, no starter digits in index.html / library.js / play.js /
- *      classes.js / env.js (the NFPIN1 digits known only by hash), the Dad starter untouched
+ *      classes.js / env.js (the NFPIN1 digits known only by hash); the Dad starter is no constant either (DSTARTDB, 2026-12-02 —
+ *      test_dad_starter_db.js)
  *   S1 not Howe, a starter saved, no own PIN: it opens Mom mode at every Mom door and brings the "choose your own" card
  *   S2 none saved and no own PIN (not Howe, and Howe): every door refuses every entry plainly (no throw, an empty entry
  *      included) — only the admin code opens; no card; PIN Settings says "none yet"
@@ -40,7 +41,9 @@ const SALT = "howe-builtin-mom:";
 const byHash = h => { for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (crypto.createHash("sha256").update(SALT + d).digest("hex") === h) return d; } return null; };
 const OLD = byHash("66d0e80cc50fde460a38fa34e6987ce547f2d8a27af4b7b514354e9908405517");   // pre-NFPIN1 starter
 const CUR = byHash("3db454615ce42802ecb1b5709a9c57de415363af502e0b2e73ca13e5d32032fa");   // NFPIN1 starter (main 22d678e1)
-const DADB = (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1] || "";
+// DSTARTDB: before — const DADB = (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1] || "";
+// the retired Dad starter (main eb1c6476's constant), found by hash with its own salt — never stored, never printed
+const DADB = (() => { for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (crypto.createHash("sha256").update("howe-builtin-dad:" + d).digest("hex") === "9689ade0f172cc4afbdbdd0c5c7cbba3635e06a266ea801d396bfd2aa0cbfbe1") return d; } return ""; })();
 const used = [OLD, CUR, DADB, "0000", "1111"];
 const made = () => { for (;;) { const d = String(1000 + Math.floor(Math.random() * 9000)); if (new Set(d).size === 4 && used.indexOf(d) < 0) { used.push(d); return d; } } };
 const STARTER = made(), STARTER2 = made(), OWN = made(), ADMIN = made(), WRONG = made();
@@ -65,8 +68,11 @@ ok("S0.5 the block logs nothing and writes no database path", !/console\.|_debug
   ok("S0.7 classes.js: those digits only as a weekday set (Mon–Thu), never quoted near a PIN; the old ones nowhere",
     cls.indexOf(OLD) < 0 && hits.every(l => /weekday|Mon–Thu|CPCO_OPTS/.test(l) && !/pin|PIN/.test(l)));
 }
-ok("S0.8 the Dad starter is untouched: one `const DAD_PIN_BUILTIN` (by hash, the same digits as before)",
-  (src.match(/const DAD_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && crypto.createHash("sha256").update("howe-builtin-dad:" + DADB).digest("hex") === "9689ade0f172cc4afbdbdd0c5c7cbba3635e06a266ea801d396bfd2aa0cbfbe1");
+// S0.8 before DSTARTDB (2026-12-02):
+//   ok("S0.8 the Dad starter is untouched: one `const DAD_PIN_BUILTIN` (by hash, the same digits as before)",
+//     (src.match(/const DAD_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && crypto.createHash("sha256").update("howe-builtin-dad:" + DADB).digest("hex") === "9689ade0f172cc4afbdbdd0c5c7cbba3635e06a266ea801d396bfd2aa0cbfbe1"
+ok("S0.8 the Dad starter moved the same way (DSTARTDB): no `const DAD_PIN_BUILTIN`, its retired digits (by hash) nowhere in index.html, and STARTERDB never reads settings/dadStarterPin",
+  !!DADB && !/const DAD_PIN_BUILTIN/.test(src) && src.indexOf(DADB) < 0 && !/dadStarterPin|ha_dad_starter/.test(blk.replace(/\/\/[^\n]*/g, "")));
 ok("S0.9 nfStarter(\"mom\") is never true with no starter loaded", /nfStarter\(kind\)\{[^\n]*:\(!!APP_PIN_BUILTIN&&_pinStr\(APP_PIN\)===_pinStr\(APP_PIN_BUILTIN\)\)/.test(src));
 
 // ── boot ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
