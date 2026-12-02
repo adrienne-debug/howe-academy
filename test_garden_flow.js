@@ -1,13 +1,15 @@
 // 🌱 GARDENFLOW — the checker for the Garden "what comes next" steps (PLAN_garden_2026-12-01.md §4.6 item 3; her words
 // 2026-12-01: "making sure the seeds are started and when they need to be started is going to be the most important thing").
-// gardenflow.js is pure functions; nothing in the app loads it yet, so this checks the functions alone, with the real NC State
+// gardenflow.js is pure functions (garden.js loads it for a family with plantings); this checks the functions alone, with the real NC State
 // pack, the real date engine (gardenstart.js) and the real greenhouse rules (gardengh.js):
 //   · bulb onions, broccoli, tomatoes (early, on time, too late for fall, play it safe, her own dates, a recorded plant-out,
 //     in a greenhouse), carrots in the ground, asparagus crowns, a direct-only crop started indoors, an extra-pack crop;
 //   · NC State's window is the frame: no seedling, sown on any day of the year, is told to go out before its window opens;
 //   · every step's sureness is calc / guess / yours — never "ncs" on a date; missing numbers land in `unknown`;
 //   · nextStep across New Year, lines() order, late() in plain words, leap years;
-//   · purity (no database, network, timers, page, storage or clock) and not wired into index.html or sw.js.
+//   · GARDENSTEPS (2026-12-01): the engine's row code and feeds are read first, with a before/after proof over every crop;
+//     sown outside (jugs, cold frame), planted into the greenhouse, thinned
+//   · purity (no database, network, timers, page, storage or clock) and not named in index.html or sw.js (garden.js loads it).
 //   run: node test_garden_flow.js
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -247,6 +249,88 @@ console.log("year boundaries and leap days");
   ok("a frame ending \"02-28\"-style months in a leap year still frames (cabbage, 2028)", brk && brk.from >= brk.frame.start, brk);
 }
 
+console.log("GARDENSTEPS A7: the engine's code and feeds — read first, same dates as before");
+{
+  // the before/after proof. corpus(): all 56 crops × (plain, play it safe, her changed dates) × every row of both seasons as a
+  // planting (indoors, seed, plant, and the greenhouse rows of three houses) × 8 start days × (stepsFor, late, nextStep on two
+  // days). The two fingerprints were taken from origin/main's gardenflow.js + gardenstart.js (22d678e1, 2026-12-01), before
+  // the engine gave rows a code and indoors rows feeds; any date that moves changes them.
+  function corpus(F, S, P, GH) {
+    const crypto = require("crypto");
+    const strip = rows => rows.map(r => { const x = Object.assign({}, r); delete x.code; delete x.feeds; return x; });
+    const PROF = S.profileDefault(P), SAFE = S.profileDefault(P, { safeMode: true });
+    const CH = { "plant-spring": { from: "04-25", to: "06-10" }, "plant-fall": { from: "08-05", to: "08-25" }, "indoors-spring": { from: "01-20", to: "02-10" } };
+    const profs = [["plain", PROF, {}], ["safe", SAFE, {}], ["changed", PROF, CH]];
+    const eng = [], flow = [];
+    const HAS = [{ gh: "60", shelf: true }, { gh: "unheated" }, { gh: "45" }];
+    const DAYS = ["2026-08-01", "2026-10-15", "2026-12-12", "2027-01-20", "2027-02-20", "2027-03-25", "2027-05-10", "2027-07-01"];
+    const TODAY = ["2027-02-01", "2027-04-20"];
+    P.crops.forEach(c => profs.forEach(([pn, pf, ch]) => {
+      const rows = S.rowsFor(c, P, pf, ch);
+      eng.push([c.id, pn, strip(rows)]);
+      const plans = [];
+      ["spring", "fall"].forEach(season => {
+        rows.filter(r => r.season === season).forEach(r => plans.push({ how: r.place, season, key: r.key }));
+        plans.push({ how: "indoors", season });
+      });
+      HAS.forEach((has, hi) => GH.ghRows(c, P, pf, has).forEach(r => plans.push({ how: "gh", season: r.season, key: r.key, hi })));
+      plans.forEach(pl => DAYS.forEach(d => {
+        const opts = pl.hi !== undefined ? { moreRows: (cc, pp, pr) => GH.ghRows(cc, pp, pr, HAS[pl.hi]), GH } : {};
+        const p = { crop: c.id, how: pl.how, season: pl.season, key: pl.key, did: pl.how === "plant" ? { out: d } : { sown: d } };
+        let out;
+        try {
+          out = [F.stepsFor(p, c, P, S, pf, ch, opts), F.late(p, c, P, S, pf, ch, opts), TODAY.map(t => F.nextStep(p, c, P, S, pf, ch, t, opts))];
+        } catch (e) { out = "threw " + e; }
+        flow.push([c.id, pn, pl, d, out]);
+      }));
+    }));
+    const h = x => crypto.createHash("sha1").update(JSON.stringify(x)).digest("hex");
+    return { eng: h(eng), flow: h(flow), nEng: eng.length, nFlow: flow.length };
+  }
+  
+  const before = { eng: "5ab673c028b0d1fe7d7fdaa96c72b8c33bdc0c88", flow: "54783a78897822477a48d68949b3e74eee7772f4", nEng: 168, nFlow: 16008 };
+  const now = corpus(F, S, P, GH);
+  ok("before/after over " + now.nFlow + " plantings: the engine's rows (code and feeds aside) are exactly main's", now.eng === before.eng && now.nEng === before.nEng, now);
+  ok("… and every step, late() and nextStep() is exactly main's", now.flow === before.flow && now.nFlow === before.nFlow, now);
+  const rowsOf = id => S.rowsFor(crop(id), P, PROF, {});
+  ok("the engine gives each pack row its calendar code (onion seed S, onion sets B, tomato T) and each indoors row feeds", rowsOf("onion-bulb").filter(r => r.place === "seed").every(r => r.code === "S") && rowsOf("onion-bulb").filter(r => r.place === "plant").every(r => r.code === "B")
+    && rowsOf("tomato").filter(r => r.place === "indoors").map(r => r.key + ">" + r.feeds).join() === "indoors-spring>plant-spring,indoors-fall>plant-fall");
+  // the flow reads them: with every note blanked, a row's code still says it plants young plants
+  const blank = Object.assign({}, S, { rowsFor: (...a) => S.rowsFor(...a).map(r => Object.assign({}, r, { note: "" })) });
+  const bp = step(F.stepsFor(tomF20, crop("tomato"), P, blank, PROF, {}), "plantout");
+  ok("notes blanked: the plant row's code (T) still frames tomatoes (Apr 15, plant-spring) — not read from the words", bp && bp.from === "2027-04-15" && bp.frame.key === "plant-spring", bp);
+  const asp = step(F.stepsFor({ crop: "asparagus", how: "plant", key: "plant-spring", did: { out: "2027-03-01" } }, crop("asparagus"), P, blank, PROF, {}), "harvest");
+  ok("… and crowns (C) still count from NC State's crown figure", asp && asp.num.code === "C", asp);
+  // and pairs by feeds: an indoors row whose key no longer counts in order still feeds its own plant row
+  const renum = Object.assign({}, S, { rowsFor: (...a) => S.rowsFor(...a).map(r => r.place === "indoors" && r.season === "spring" ? Object.assign({}, r, { key: r.key + "-2" }) : r) });
+  const lt = F.stepsFor({ crop: "tomato", season: "fall", how: "indoors", key: "indoors-fall", did: { sown: "2027-07-20" } }, crop("tomato"), P, renum, PROF, {});
+  ok("indoors rows renumbered: the next chance still finds the spring sowing by feeds (start again Feb 18)", lt.next && lt.next.sow && lt.next.sow.start === "2028-02-18", lt.next);
+  // rows without code/feeds (an older engine, greenhouse rows): the old way, same answer
+  const strip = Object.assign({}, S, { rowsFor: (...a) => S.rowsFor(...a).map(r => { const x = Object.assign({}, r); delete x.code; delete x.feeds; return x; }) });
+  const diff = [];
+  P.crops.forEach(c => ["indoors", "seed", "plant"].forEach(how => ["spring", "fall"].forEach(season => ["2026-12-12", "2027-02-20", "2027-07-01"].forEach(d => {
+    const pl = { crop: c.id, how, season, key: how + "-" + season, did: how === "plant" ? { out: d } : { sown: d } };
+    if (JSON.stringify(F.stepsFor(pl, c, P, S, PROF, {})) !== JSON.stringify(F.stepsFor(pl, c, P, strip, PROF, {}))) diff.push(c.id + " " + how + " " + season + " " + d);
+  }))));
+  ok("without code and feeds the fallback gives the same steps (56 crops × 3 ways × 2 seasons × 3 days)", diff.length === 0, diff.slice(0, 6));
+}
+
+console.log("GARDENSTEPS: sown outside, planted into the greenhouse, thinned");
+{
+  const jugs = { moreRows: (c, p, pr) => GH.ghRows(c, p, pr, { jugs: true, frame: true }), GH };
+  const r = run({ crop: "broccoli", season: "spring", how: "outside", key: "jugs-spring", did: { sown: "2027-01-20" } }, jugs);
+  ok("broccoli sown in milk jugs Jan 20: framed by NC State's plant-out window, no hardening off (outside already), said so", step(r, "plantout") && step(r, "plantout").frame.key === "plant-spring" && !step(r, "harden") && r.notes.some(n => /no hardening off/.test(n)) && !r.error, r);
+  const o = run({ crop: "onion-bulb", season: "fall", how: "outside", key: "frame-fall", did: { sown: "2026-11-10" } }, jugs);
+  ok("onion seed in a cold frame Nov 10: goes out in the next window after it (spring), not before", step(o, "plantout") && step(o, "plantout").from >= "2027-03-01" && step(o, "plantout").frame.start >= "2027-01-01", step(o, "plantout"));
+  const has = { gh: "60" }, opts = { moreRows: (c, p, pr) => GH.ghRows(c, p, pr, has), GH };
+  const gk = GH.ghRows(crop("tomato"), P, PROF, has).filter(x => x.act === "plant" && x.season === "spring")[0];
+  const g = run({ crop: "tomato", season: "spring", how: "gh", key: gk.key + "-kept60", did: { out: "2027-02-25" } }, opts);
+  ok("young tomatoes planted into the greenhouse Feb 25 (did.out, no did.sown): no sprouting step, planted in, first picking counted from it", !step(g, "sprout") && step(g, "plantout")?.done === "2027-02-25" && !!step(g, "harvest") && !g.unknown.some(u => u.step === "sprout"), g);
+  const th = run({ crop: "carrot", how: "seed", did: { sown: "2027-02-10", thinned: "2027-03-08" } });
+  ok("did.thinned marks thinning done on her day (yours)", step(th, "thin")?.done === "2027-03-08" && step(th, "thin")?.sure === "yours");
+  ok("…and the next step is the first picking", F.nextStep({ crop: "carrot", how: "seed", did: { sown: "2027-02-10", up: "2027-02-20", thinned: "2027-03-08" } }, crop("carrot"), P, S, PROF, {}, "2027-03-09")?.step === "harvest");
+}
+
 console.log("purity");
 {
   const code = RAW.replace(/\/\/[^\n]*/g, "");
@@ -260,7 +344,7 @@ console.log("purity");
   ok("…and answers the same as the Node copy", JSON.stringify(win.HA_GARDEN_FLOW.stepsFor(onion, crop("onion-bulb"), P, S, PROF, {})) === JSON.stringify(run(onion)));
   for (const f of ["index.html", "sw.js"]) {
     const t = fs.readFileSync(path.join(__dirname, f), "utf8");
-    ok(f + " does not mention gardenflow (nothing loads it yet)", t.indexOf("gardenflow") < 0 && t.indexOf("HA_GARDEN_FLOW") < 0);
+    ok(f + " does not mention gardenflow (garden.js loads it, not the app)", t.indexOf("gardenflow") < 0 && t.indexOf("HA_GARDEN_FLOW") < 0);
   }
 }
 

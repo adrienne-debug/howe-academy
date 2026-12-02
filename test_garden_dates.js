@@ -1,6 +1,6 @@
 // 🌱 GARDENSTART — the checker for the Garden date engine (gardenstart.js; PLAN_garden_2026-12-01.md §4.2–§4.6, §4.14).
 // Her wishes 2026-12-01: NC State's dates word for word; her own change wins every year; "making sure the seeds are started
-// and when" matters most. Nothing in the app loads the engine yet, so this test only drives its pure functions:
+// and when" matters most. garden.js loads the engine; this test drives its pure functions alone:
 //   · the date helpers (month-day ↔ day of year, across New Year, no Feb 29 ever produced, real leap years for "today");
 //   · the place record (plan §3.1) and a family's own values winning;
 //   · rowsFor on every crop of the pack: well-formed rows, seed/plant rows identical to pack.windows(), indoor rows equal to
@@ -73,7 +73,7 @@ const ROWS = {}; crops.forEach(c => { ROWS[c.id] = G.rowsFor(c, P, PROF, {}); })
       if (["ncs", "calc", "guess", "yours"].indexOf(r.sure) < 0) bad.push(c.id + " " + r.key + " sure " + r.sure);
       if (!!r.wraps !== (doy(r.from) > doy(r.to))) bad.push(c.id + " " + r.key + " wraps flag");
       if (r.orig) bad.push(c.id + " " + r.key + " orig with no change");
-      const extra = Object.keys(r).filter(k => ["key", "place", "season", "from", "to", "sure", "src", "note", "why", "orig", "wraps", "act", "late"].indexOf(k) < 0);
+      const extra = Object.keys(r).filter(k => ["key", "place", "season", "from", "to", "sure", "src", "note", "why", "orig", "wraps", "act", "late", "code", "feeds"].indexOf(k) < 0);
       if (r.act !== (r.place === "plant" ? "plant" : "sow")) bad.push(c.id + " " + r.key + " act " + r.act);
       if ((r.place === "indoors") !== validMD(r.late)) bad.push(c.id + " " + r.key + " late " + r.late);
       if (extra.length) bad.push(c.id + " " + r.key + " extra fields " + extra);
@@ -431,6 +431,32 @@ console.log("── 14 · what the Garden page needs (GARDENPAGE 2026-12-01) ─
   const win = () => [{ key: "jugs-winter", place: "jugs", season: "winter", act: "sow", from: "12-21", to: "01-31", sure: "guess", src: "resC" }];
   const sees = pick => G.thisWeek({ "artichoke-globe": pick }, P, PROF, {}, "2027-01-05", { has: { jugs: true }, moreRows: win }).items.some(i => i.row.place === "jugs");
   ok("a winter row shows with spring only, fall only, or both picked", sees({ on: true, spring: true }) && sees({ on: true, fall: true }) && sees({ on: true }));
+}
+
+console.log("── 15 · each row's calendar code, and the plant row an indoors row feeds (GARDENSTEPS 2026-12-01) ──");
+{
+  const bad = [], dates = [];
+  [PROF, G.profileDefault(P, { safeMode: true })].forEach(pf => crops.forEach(c => {
+    const rows = G.rowsFor(c, P, pf, {}), W = P.windows(c);
+    rows.filter(r => r.place !== "indoors").forEach(r => {
+      const w = W.filter(x => x.season === r.season && (r.place === "seed" ? x.code === "S" : x.code !== "S") && (x.to === r.to || r.orig && x.from === r.orig.from));
+      if (!w.length || w.every(x => x.code !== r.code)) bad.push(c.id + " " + r.key + " code " + r.code);
+    });
+    rows.filter(r => r.place === "indoors").forEach(r => {
+      const p = rows.find(x => x.key === r.feeds);
+      if (!p || p.place !== "plant" || p.season !== r.season || (p.code !== "T" && p.code !== "B")) bad.push(c.id + " " + r.key + " feeds " + r.feeds);
+      // the sowing is that plant row's start less the weeks (so feeds names the row the dates came from)
+      const wk = c.more && c.more.weeks && c.more.weeks.v || P.seedlingWeeks || [6, 8];
+      if (p && r.to !== mdOfDoy(doy(p.from) - 7 * wk[0])) dates.push(c.id + " " + r.key);
+    });
+  }));
+  ok("every seed and plant row carries its NC State window's code (S, T, B, C, Tu), plain and play it safe", bad.filter(b => / code /.test(b)).length === 0, bad.slice(0, 6));
+  ok("every indoors row feeds a plant row of young plants or sets (T or B) in its own season", bad.filter(b => / feeds /.test(b)).length === 0, bad.slice(0, 6));
+  ok("…and that plant row is the one its dates were worked out from (start − weeks.min = to)", dates.length === 0, dates.slice(0, 6));
+  const ch = G.rowsFor(P.byId("tomato"), P, PROF, { "plant-spring": { from: "05-01", to: "06-15" }, "indoors-spring": { from: "02-01", to: "02-20" } });
+  ok("her changes keep code and feeds (tomato plant-spring T; indoors-spring feeds plant-spring)", ch.find(r => r.key === "plant-spring").code === "T" && ch.find(r => r.key === "indoors-spring").feeds === "plant-spring");
+  const XP = { id: "made-up", windows: () => [{ how: "plant", code: "P", season: "spring", from: "03-01", to: "03-31", sure: "guess", src: "resB" }] };
+  ok("a window whose code isn't one of the calendar's five carries no code", !("code" in G.rowsFor({ id: "x", name: "X" }, XP, PROF, {})[0]));
 }
 
 console.log("── 12 · pure, registered, not wired in ──");
