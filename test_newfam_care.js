@@ -100,6 +100,7 @@ async function walkHome(B, floors, rooms, beds) {
 }
 async function walkChores(B) { B.A.run("wcStart()"); for (let i = 0; i < 40 && B.A.run("wcScr") !== "end"; i++) B.A.run("wcSave()"); B.A.run("wcClose()"); await B.flush(); }
 const jobs = B => B.db.get("household/jobs") || {};
+const NFREC = /passed\/"\+wcpScr/.test(fs.readFileSync(HOUSE, "utf8"));   // NFDONE: each screen she has been through is recorded in its Next (setup/passed/<screen>)
 const wcIsKidT = w => ["wren", "oli", "pip", "juno", "bo"].indexOf(w) >= 0;
 const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care_") === 0 && jobs(B)[id].who === who);
 
@@ -159,7 +160,7 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   ok(/MINUTES − 2 \+ STARS − 0 ⭐ \+/.test(sw) && !/Brush your teeth Morning · Every day · 2 min · \d+ ⭐/.test(sw), "tap a step: ⭐ − / + next to when · how often · minutes, at 0 — and the line shows no ⭐ (her \"i say no but the ability to add stars\" 2026-12-01)", sw.slice(sw.indexOf("WHEN"), sw.indexOf("WHEN") + 160));
   m = M.mark(); M.A.run("wcpSave()"); await M.flush();
   const u1 = one(M, m), wren = careOf(M, "wren");
-  ok(!!u1 && JSON.stringify(keysOf(u1)) === JSON.stringify(wren.map(id => "household/jobs/" + id).concat(["household/meta/setup/step"]).sort()) && wren.length === 9 && M.db.get("household/meta/setup/step") === "care:oli",
+  ok(!!u1 && JSON.stringify(keysOf(u1)) === JSON.stringify(wren.map(id => "household/jobs/" + id).concat(["household/meta/setup/step"], NFREC ? ["household/meta/setup/passed/care:wren"] : []).sort()) && wren.length === 9 && M.db.get("household/meta/setup/step") === "care:oli",
     "Next: ONE multi-path update — Wren's 9 ticked steps + the step (→ care:oli); the vitamins line not written", keysOf(u1));
   const tw = jobs(M)["wt_care_morning_brush_your_teeth_wren"] || {}, sh = jobs(M)["wt_care_evening_take_a_shower_wren"] || {};
   ok(tw.who === "wren" && tw.slot === "morning" && tw.area === "health" && tw.room === "any" && tw.floor === "" && tw.pts === 0 && tw.src && tw.src.kind === "new" && tw.level === 1 && tw.status === "active" && tw.cad === "daily" && tw.minutes === 2 && tw.source === "walkthrough 2026-12-08" && !tw.doneAt,
@@ -204,7 +205,7 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   M.A.run("wcpOpenLine(0)"); ok(/WHO Wren Oli Pip Mom Dad HOW OFTEN/.test(textOf(draw(M, HH("review")))), "tap a pet line: who · how often · minutes");
   m = M.mark(); M.A.run("wcpSave()"); await M.flush();
   const u2 = one(M, m), petIds = Object.keys(jobs(M)).filter(id => id.indexOf("wt_pets_") === 0);
-  ok(!!u2 && JSON.stringify(keysOf(u2)) === JSON.stringify(petIds.map(id => "household/jobs/" + id).concat(["household/meta/setup/pets", "household/meta/setup/step"]).sort()) && petIds.length === 15,
+  ok(!!u2 && JSON.stringify(keysOf(u2)) === JSON.stringify(petIds.map(id => "household/jobs/" + id).concat(["household/meta/setup/pets", "household/meta/setup/step"], NFREC ? ["household/meta/setup/passed/pets"] : []).sort()) && petIds.length === 15,
     "Next: ONE multi-path update — the 15 lines + her kinds (setup/pets) + the step", keysOf(u2).slice(0, 4));
   ok(JSON.stringify(M.db.get("household/meta/setup/pets")) === JSON.stringify({ dog: { n: 2, names: "Rex, Biscuit", what: "" }, cat: { n: 1, names: "", what: "" }, chicken: { n: 1, names: "", what: "" } }), "her kinds, how many and names kept with the setup record (so another device shows them)", M.db.get("household/meta/setup/pets"));
   const dj = jobs(M)["wt_pets_dog_am"] || {}, cj = jobs(M)["wt_pets_cat_scoop"] || {};
@@ -292,7 +293,7 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   ok(/Next: any animals\. Set up pets/.test(kd) && !/self-care|child/i.test(kd), "no kids: the door says \"Next: any animals\" [Set up pets] — no self-care", kd.slice(0, 200));
   K.A.run("wcpStart()"); ok(K.A.run("wcpScr") === "pets" && JSON.stringify(K.j("wcpSeq()")) === '["pets"]', "…straight to the pets screen (no self-care screen)");
   m = K.mark(); K.A.run("wcpSave()"); await K.flush();
-  ok(JSON.stringify(keysOf(one(K, m))) === '["household/meta/setup/step"]' && K.db.get("household/meta/setup/step") === "grownups" && !K.db.get("household/jobs"), "no kids, no animals: Next writes the step only (→ grownups) — straight through");
+  ok(JSON.stringify(keysOf(one(K, m))) === (NFREC ? '["household/meta/setup/passed/pets","household/meta/setup/step"]' : '["household/meta/setup/step"]') && K.db.get("household/meta/setup/step") === "grownups" && !K.db.get("household/jobs"), "no kids, no animals: Next writes the step only (→ grownups) — straight through");
   K.A.run("wcpGo('pets')"); K.A.run("wcpPetKind('dog')"); const kp = K.j("wcpDraft");
   ok(kp.length === 6 && kp.every(r => r.who === "mom" && !r.on && r.pts === 0 && r.slot === ""), "no kids, a dog: every line to the grown-up, unticked, no stars, no kid list", kp.map(r => r.who + (r.on ? "" : "(off)")));
   ok(!/⭐|kid|grade|school|child/i.test(textOf(draw(K, HH("review")))), "…no kid, star, grade or school word on the screen");
@@ -303,7 +304,7 @@ const careOf = (B, who) => Object.keys(jobs(B)).filter(id => id.indexOf("wt_care
   A2.A.run("wcpSave()"); const bt = textOf(draw(A2, HH("review")));
   ok(A2.A.run("wcpScr") === "care:bo" && A2.j("wcpDraft").length === 0 && /Add Bo's grade so the right steps can be suggested\. You can add your own below\. Open the Family page/.test(bt), "a kid with no grade: no steps suggested, a button to the Family page, ＋ Another step still there", bt.slice(0, 300));
   m = A2.mark(); A2.A.run("wcpSave()"); await A2.flush();
-  ok(JSON.stringify(keysOf(one(A2, m))) === '["household/meta/setup/step"]' && careOf(A2, "bo").length === 0, "…Next writes his step only");
+  ok(JSON.stringify(keysOf(one(A2, m))) === (NFREC ? '["household/meta/setup/passed/care:bo","household/meta/setup/step"]' : '["household/meta/setup/step"]') && careOf(A2, "bo").length === 0, "…Next writes his step only");
   A2.A.run("wcpSave()"); await A2.flush(); ok(A2.db.get("household/meta/setup/step") === "grownups" && !Object.keys(jobs(A2)).some(id => /^wt_pets_/.test(id)), "no animals ticked: no pet line; the step moves on");
 
   // ── 6. who never meets it; Howe and a family on the built-in rooms see exactly what they saw before ────────────────────

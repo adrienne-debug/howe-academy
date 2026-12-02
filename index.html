@@ -7735,12 +7735,19 @@ function chSettingsEveningHourHTML(){
   return h;
 }
 
+// NFDONESET_START — Settings ▸ ✎ Go through set-up again (her "Yes, in Settings" 2026-12-01): Mom, once the walkthrough is done (setup doneAt),
+// never Howe. The tap (nfDoneAgainGo, Mom) loads house.js and calls nfAgain (one targeted remove of household/meta/setup/doneAt).
+function nfDoneSetHTML(){ try{ if((typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE)||!momHere()||!((hhSetupRec()||{}).doneAt)) return ""; }catch(e){ return ""; }
+  return '<div class="rules-wrap" style="margin-top:12px"><button onclick="nfDoneAgainGo()" style="padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:#fff;color:#2B7A78;font-size:13px;font-weight:700;cursor:pointer">✎ Go through set-up again</button><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Your home, chores, self-care, pets and minutes — as you left them.</div></div>'; }
+function nfDoneAgainGo(){ if(momHere()) haLazyLoad("house").then(function(){ typeof nfAgain==="function"&&nfAgain(); }).catch(Boolean); }   // the tap (house.js)
+// NFDONESET_END
 function renderSettings(el,ah){
   if(!el){el=document.getElementById("content");if(!el)return;}
   const o=id=>rulesOpen[id]?" open":"";
   let pinHtml=(ah||'');
   pinHtml+=renderFamilyCard();
   pinHtml+=renderMomLoopCard();   // 👩 MOM_LOOP_SETTINGS (2026-10-04)
+  pinHtml+=nfDoneSetHTML();   // 🏁 NFDONESET
   // 🧩 Page switches are set from Adrienne's families dashboard (writes settings/pages/<k>), not in-app — her call
   // 2026-10-01: other families should not be able to turn pages on and off themselves. renderPagesCard() stays for the record.
   pinHtml+=renderFamilyRulesWrap();   // 🏠 all family-wide rules, one home (2026-10-02)
@@ -16835,6 +16842,7 @@ function hdGrabSwept(iso,ids,P){ const J=hhJobs(); (ids||[]).forEach(function(id
 // ⇢ house.js: NFCARE
 // ⇢ house.js: NFSTARS
 // ⇢ house.js: NFGROWN
+// ⇢ house.js: NFDONE
 // KITCHEN_TAB_START — 🍳 Kitchen (her ask 2026-10-20: "a focused kitchen tab like the laundry but then id like it seperated in sections
 // that make sense and i like lots of settings … i also dont want repeats all over the chores … pull things in from other areas … check
 // off and reassign … send to the cleaning day"). ONE table, no copies: every row here IS a Household row (household/jobs) picked by
