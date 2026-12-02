@@ -208,7 +208,7 @@ const strip = s => J(s).replace(/hr_\d+_[a-z0-9]+/g, "hr_*");
   ok("the tap writes nothing to the database", T.since(m).length === 0, T.since(m));
   ok("…stores one device key: ha_tripreg = the break id | its first day", Dm.run('HA_LS.getItem("ha_tripreg")') === "v1|" + START);
   const R1 = await T.snap(Dm);
-  ok("this device is the everyday app again: Home Base, every tab back, every area back, the bar on top", R1.tab === "moms-plan" && !/tf-home/.test(R1.html) && hidden(R1).join() === hidden(awayB.mom).join() && !/false/.test(R1.areas) && R1.bar, [hidden(R1), R1.areas, R1.bar]);
+  ok("this device is the everyday app again: Home Base, every tab back, every area back, the bar on top", R1.tab === "moms-plan" && !/tf-home/.test(R1.html) && hidden(R1).join() === hidden(awayB.mom).join() && !/false/.test(R1.areas.replace(/"(dad)?garden:false"/g, "")) && /"garden:false"/.test(R1.areas) && R1.bar, [hidden(R1), R1.areas, R1.bar]);   // 🌱 Garden (2026-12-01) stays off: it starts off for every family but Howe, trip or no trip
   ok("…the bar reads her words and clears on one tap", R1.bar && Dm.run('document.getElementById("tf-bar").textContent') === "🧳 Trip is on — back to trip view");
   ok("…the trip RULES are untouched: the same travel lists, tripAway and tripDay", Dm.run(RULES) === rulesBefore);
   const S2 = await T.snap(D2);

@@ -190,7 +190,8 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ LESSONRES: 🧺[^\n]*/g, "")
   .replace(/\n[^\n]*\/\/ 🎁 GIFTS_NOW[^\n]*/g, "")   // 🎁 GIFTS_NOW (2026-11-20, gifts slice 5): one 🔴 Now line (gift reminders, asked of gifts.js), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🎉 EVDAY[^\n]*/g, "")   // 🎉 EVDAY (2026-11-22): a calendar event's row in Mom's agenda — whole new lines, each tagged — normalized away on both sides (test_event_day_note.js covers them)
-  .replace(/\n[^\n]*\/\/ 🎉 SEASONS_NOW[^\n]*/g, "")   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
+  .replace(/\n[^\n]*\/\/ 🎉 SEASONS_NOW[^\n]*/g, "")
+  .replace(/\n[^\n]*\/\/ 🌱 GARDEN_NOW[^\n]*/g, "")   // 🌱 GARDEN_NOW (2026-12-01, garden page): one 🔴 Now line (what to start this week, asked of garden.js), tagged — normalized away on both sides (test_garden.js covers it)   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌿 CPLINCOLNPARITY[^\n]*/g, "")   // 🌿 CPLINCOLNPARITY (2026-10-29): one My day line (Brittany's drills with Lincoln this week, Q23), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧠 MLSUGGEST[^\n]*/g, "")   // 🧠 MLSUGGEST (2026-11-08): one 🔴 Now line (the load dial's suggestion per kid), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧳 TRIPFACE[^\n]*/g, "")   // 🧳 TRIPFACE (2026-11-30, trip slice 7b): one tagged Home Base line (the night-before line) — normalized away on both sides; test_trip_face.js covers it
