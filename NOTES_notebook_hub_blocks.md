@@ -763,3 +763,35 @@ Same slice, same words.
   and ctx.mathPlay is exactly what it was.
 - Today only the `line` kind uses numbers past 20; the Make it kinds stop at 20, so their picks don't change. A tens-and-ones kind
   could use the same numbers.
+
+## NB_MP_BONDS
+
+`notebooks.js`, after `NB_MATHPLAY_END` (one of the ask-kind blocks the hub joins there). Number sense slice 9, notebook half
+(PLAN_number_sense_2026-11-25.md §6b row 9). Her words, 2026-12-01: "start these New Pre-K pages and decks: … number bonds …".
+The drill half is the path's existing stage 5 "Number partners" cards (strand `partwhole`), unchanged: they stay "say it".
+
+- **Where the numbers come from.** Stage 5's cards: "n and ? make 5" (Make 5, n 1–4), "n and ? make 10" (Make 10, n 1–9),
+  "n + ? = 10" (Partners of 10, n 1–9). `mpBondCard` reads either shape → {p, w}; wholes 2–10 only, a part 1 … w − 1. So the
+  wholes on the page are 5 and 10. **No teens:** no 10-and-some part-whole card exists ("10 + n" is a Tens and ones card), so a
+  teen whole never prints; if the unit later gains such cards, `mpBondCard` refuses w > 10 until frames for teens are drawn.
+- **Three kinds, all mpAddKind, stage 5 on** (so a stage 6+ K kid gets them as look-backs):
+  `bond` (explain) — the bond picture, the whole's numeral on top, both part circles empty: "The whole is 5. Write or draw any two
+  parts that make it." Many right answers. `bondcolor` (show) — an empty five-frame (whole ≤ 5) or ten-frame (6–10), an arrow
+  "how many?", and two write-in boxes each with a little circle to colour in that colour: "Color all 10 boxes in two colors, any
+  way. Write both parts." Many right answers. `bondpart` (make) — the bond with one part drawn as dots (die patterns 1–6, a 3 × 3
+  block 7–9; no numeral), on a seeded side, the other part empty: "The whole is 10. Count the dots. Draw or write the other part."
+  "4 and ? make 10" and "4 + ? = 10" give the same value, so the same ask never comes twice.
+- **Nothing the child makes is printed.** The only numeral printed is the whole (`shows: [whole]`, always a held numeral). The
+  🔊 words never count the dots for the child. The guide carries the answers: open kinds "Any two parts that make 5 are right,
+  written or drawn as dots. Did they find a different way from last time?"; bondpart "The other part is 7 (3 and 7 make 10). Did
+  they count the 3 dots first, then count on to 10?".
+- **Sizes.** bond / bondpart "l" (art 128 px, part circles r 34 so a child can draw up to 9 dots); bondcolor "m" (ten-frame,
+  94 px) or "s" (five-frame, 50 px). All words take one line even on a Wednesday (measured; the engine keeps only 20 px spare).
+- **No CSS.** Styles are inline and the classes are the engine's (`mp-art`, `mp-svg`, `mp-pair`, `mp-arrow`, `mp-num`) plus
+  `mp-given` on printed dots, so MP_CSS — and every other kid's page — is byte for byte the same.
+- **A stage-5 week** (5 days): three this-stage bonds asks, one of each kind (the engine's kind-reuse score sees to it), and two
+  look-backs. Before this block a stage-5 kid got five look-backs.
+- **test_nb_mathplay.js** now strips every `// NB_MP_<NAME>_START … _END` block before its checks, so it stays the engine's test
+  (its stage-5 "all look back" and testbond checks assume no part-whole kind). Kind blocks are tested by their own files.
+- Test: `test_nb_mp_bonds.js` (block rules, values from the real starter unit, byte for byte for stages 1–4 / not on the path /
+  school-age, stage 5 and 6 pages, page fit in headless Chrome in every Pre-K look with 0 px over).
