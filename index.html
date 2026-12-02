@@ -8563,7 +8563,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",raceboard:"raceboard.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -8579,6 +8579,7 @@ function haLazyReady(name){
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
   if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
+  if(name==="raceboard") return typeof raceBoardHtml==="function";   // 🎲 RACEBOARD (raceboard.js: the printed Race to 100 board game)
   return false;
 }
 function haLazyLoad(name){
@@ -57356,6 +57357,7 @@ function _unitStageRowsHtml(u,roster){
     } else {
       h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><button onclick="unitStageFormOpen(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">+ '+esc(cap(k))+'</button></div>';
     }
+    if(typeof raceBoardRowHtml==="function") h+=raceBoardRowHtml(u,k,esc,btn);   // 🎲 RACEBOARDBTN: print the Race to 100 board game — any kid ("" on every other unit)
     h+=numCheckRowHtml(u,k,esc,btn);   // 🧮 NUMCHECKBTN: print the five-minute number check — any kid, on the path or not ("" on every other unit)
     h+='</div>';
   });
@@ -57678,6 +57680,26 @@ function mfpQlRowHtml(u,k,esc,btn){
   return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">\u{1F440} '+esc(cap(k))+' has '+MFP_QL_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning: '+esc(S.learn.map(ways).join(", ")):'')+'</div>';
 }
 // MFP_QUICKLOOK_END
+// RACEBOARDBTN_START — 🎲 Race to 100 — the door to the printed race board game (slice 11 of PLAN_number_sense_2026-11-25.md,
+// print half; her words 2026-12-01: "… number lines and the race board"). One home: each kid's row on the 🧮 Math Fluency Path,
+// every kid on the roster, on the path or not. Grown-ups only (momHere() or Dad's own link — the NUMCHECKBTN rule). Writes
+// NOTHING; the tab opens inside the tap (so iPad Safari allows it), then raceboard.js loads. More: NOTES_notebook_hub_blocks.md.
+function raceBoardRowHtml(u,k,esc,btn){
+  if(!u||(u.id!=="math_fluency_path"&&u.starter!=="math_fluency_path")) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">🎲 Race to 100 board game for '+esc(cap(k))+':</span>'
+    +'<button onclick="raceBoardPrint(\''+esc(k)+'\')" title="Two sheets: the board, and how to play for the grown-up. Nothing is saved." style="'+btn("#fff","#1f2937","var(--border)")+'">🖨 Board + how to play</button></div>';
+}
+function raceBoardPrint(kid){
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return;
+  let w=null; try{ w=window.open("","_blank"); }catch(e){}
+  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
+  try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Race to 100</title><p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Getting the race board ready…</p>'); }catch(e){}
+  const fill=()=>{ try{ if(typeof raceBoardHtml!=="function") throw new Error("raceboard.js not ready"); w.document.open(); w.document.write(raceBoardHtml(cap(kid))); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){} };
+  haLazyLoad("raceboard").then(fill).catch(()=>{ try{ w.document.body.innerHTML='<p style="font-family:Helvetica,Arial,sans-serif;padding:24px">Could not load the race board. Check the internet connection and tap 🖨 again.</p>'; }catch(e){} });
+}
+// ⇢ raceboard.js: RACEBOARD
+// RACEBOARDBTN_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
