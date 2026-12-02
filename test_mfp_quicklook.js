@@ -25,6 +25,7 @@ const HOOKS = [   // [file, the line with the hook, the line as it was ("" = a l
   ["index.html", '  if(it.subject==="Quick Look"&&typeof mqlTileVis==="function") return mqlTileVis(it);   // 👀 MFP_QUICKLOOK: a game tile is the dot picture, never the numeral', ""],
   ["index.html", '    if(typeof mqlIs==="function"&&mqlIs(it)){ c+=mqlSlideHtml(it,pn,!!secondLook)+_tallyH; } else   // 👀 MFP_QUICKLOOK: the dots show, the app hides them, the child says how many, then 👀 Check', ""],
   ["index.html", '    if(typeof mqlArm==="function") mqlArm(slideList[mastSlideIdx],pn,mastSlideIdx>=_slBase);   // 👀 MFP_QUICKLOOK: the shown card\'s look starts now', ""],
+  ["index.html", '  if(typeof _mfpQlCards==="function") out.push({label:MFP_QL_LABEL,deck:MFP_QL_DECK,cards:_mfpQlCards()});', ""],   // 🧭 ROUTESEE 2026-12-02: its read-only "Running beside" line for the pack
   ["games.js", '    if(typeof mqlIs==="function"&&mqlIs(i)){ const b=mqlSortBin(i); if(b){ const g=back[d]||(back[d]={}), k=_sortNorm(b); (g[k]||(g[k]={key:k,label:b,ids:[]})).ids.push(i.id); } return; }   // 👀 MFP_QUICKLOOK: dot pictures sort into "less than 5" / "5 and some" / "10 and some"', ""],
   ["games.js", "  if(kind===\"pic\"||(typeof mqlIs===\"function\"&&mqlIs(it))) return '<span class=\"sort-vis\" style=\"pointer-events:none\">'+(_sortPic(it)||'')+'</span>';",
     "  if(kind===\"pic\") return '<span class=\"sort-vis\" style=\"pointer-events:none\">'+(_sortPic(it)||'')+'</span>';"],

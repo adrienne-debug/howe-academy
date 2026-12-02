@@ -23,7 +23,9 @@ ok("MFP_NUM100 block once, inside STARTER_UNITS, after NUMCHECKBTN; NSSOURCE sti
 ok("one hook line in the kid row, after 🩺 CKSTART", src.split(HOOK).length === 2 && src.indexOf(HOOK) > src.indexOf('h+=ckStartHtml(u,k,ks);') && src.indexOf(HOOK) < src.indexOf("// UNIT_STAGES_END"));
 const block = src.slice(a, b);
 const mBlock = src.slice(m0, m1 + "// MFP_NUM100_END\n".length);
-const baseBlock = block.replace(mBlock, "").replace(HOOK, "");
+// 🧭 ROUTESEE (2026-12-02) reads the pack for its read-only "Running beside" lines: its one 21–100 line goes with the feature.
+const RS_LINE = '  if(typeof _mfpNum100Cards==="function") out.push({label:MFP_NUM100_LABEL,deck:"Numbers",cards:_mfpNum100Cards()});\n';
+const baseBlock = block.replace(mBlock, "").replace(HOOK, "").replace(RS_LINE, "");
 ok("baseline = this tree minus the feature (no MFP_NUM100 left in it)", baseBlock.indexOf("MFP_NUM100") < 0 && baseBlock.indexOf("mfpNum100") < 0 && baseBlock.length < block.length);
 
 function world(blk, o) {

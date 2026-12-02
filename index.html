@@ -57451,6 +57451,7 @@ function _unitStageRowsHtml(u,roster){
       if(st.next) h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="margin-left:auto;'+(st.ready?btn("#2d6a4f","#fff","#2d6a4f"):btn("#fff","#2d6a4f","var(--border)"))+'">➡ Start Stage '+st.next.n+': '+esc(st.next.label)+'</button>';
       if(st.side) h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,'+Number(st.side.n)+')" style="'+(st.next?'':'margin-left:auto;')+btn("#fff","#1f2937","var(--border)")+'">or ➡ Stage '+st.side.n+': '+esc(st.side.label)+' (early)</button>';   // 🗽 GEOEXTRA
       h+='</div>';
+      if(typeof routeSeeRowHtml==="function") h+=routeSeeRowHtml(u,k,esc);   // 🧭 ROUTESEE: what runs beside the stage, read-only ("" when nothing does)
       h+=_umbHtml(u,k,ks,st.next,sel,btn,esc,subjName);   // UNITMOVEBOOK: "Which book?"
       h+=unitNextBookHtml(u,k,btn,esc,subjName);   // UNITNEXTBOOK: finished the book → the next level's book, one tap
       if(typeof mastCountEmoji==="function"&&(u.decks||[]).some(d=>d&&d.key==="Counting")){ const ce=mastCountEmoji(k);
@@ -57951,6 +57952,56 @@ function raceBoardPrint(kid){
 }
 // ⇢ raceboard.js: RACEBOARD
 // RACEBOARDBTN_END
+// ROUTESEE_START — 🧭 See what's running (slice 1 of PLAN_custom_paths_2026-12-02.md §10; her words 2026-12-02: "their custom
+// path, you could have two things start at one time or simultaneously", and "Yes, start them"). READ-ONLY, saves nothing: under
+// the stage line, one line per piece running BESIDE the current stage (an old stage still going after an early ➡, a pack with
+// cards still learning or waiting) + "New cards at a time". Grown-ups only; "" when nothing runs beside the stage, so that row
+// is byte for byte as before. More: NOTES_notebook_hub_blocks.md § ROUTESEE.
+const RS_AREAS=["number","shapes"];   // the path areas of the one source that have a kid row
+// The packs beside the stage: label, deck, cards — read from each pack's own block (the one source has no pack cards yet).
+function _rsPacks(area){ const out=[]; if(area!=="number") return out;
+  if(typeof _mfpNum100Cards==="function") out.push({label:MFP_NUM100_LABEL,deck:"Numbers",cards:_mfpNum100Cards()});
+  if(typeof _mfpQlCards==="function") out.push({label:MFP_QL_LABEL,deck:MFP_QL_DECK,cards:_mfpQlCards()});
+  return out; }
+// What runs for this kid on this unit: {stage, pieces:[{kind:"stage"|"old"|"pack", label, total, on, learn, wait, decks}], spots:{deck:n}, atOnce} or null.
+//   learn = learning now · wait = in the kid's list, not started · on = on the ladder (parked cards count in neither).
+function routeSeeRunning(u,kid){
+  if(!u||typeof nsKidArea!=="function"||typeof NS_AREAS==="undefined") return null;
+  const area=RS_AREAS.find(a=>NS_AREAS[a]&&(u.id===NS_AREAS[a].unit||u.starter===NS_AREAS[a].unit)); if(!area) return null;
+  const K=nsKidArea(kid,area); if(!K||(u.id&&K.unitId!==u.id)) return null;
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{}, by={};
+  _nsRows(md[kid]).forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
+  const bank=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{}, inBank={};
+  const count=(kind,label,cards)=>{ const p={kind,label,total:cards.length,on:0,learn:0,wait:0,started:0,decks:{}};
+    cards.forEach(c=>{ const it=by[c.deck+"\u0001"+c.name];
+      if(it){ p.started++; if(it.status==="introduction"){ p.learn++; p.decks[c.deck]=1; } else if(it.status!=="parked") p.on++; return; }
+      const b=inBank[c.deck]||(inBank[c.deck]=new Set((bank[c.deck]||[]).map(String))); if(b.has(String(c.name))){ p.wait++; p.decks[c.deck]=1; } });
+    p.decks=Object.keys(p.decks); return p; };
+  const runs=p=>p.learn>0||p.wait>0, pieces=[];
+  const label=n=>"Stage "+n+" · "+((_nsRows(u.stages).find(s=>s&&Number(s.n)===n)||{}).label||"");
+  const cur=count("stage",label(K.stage),K.now); if(runs(cur)) pieces.push(cur);
+  [...new Set(K.held.map(c=>c.stage))].filter(n=>n<K.stage).forEach(n=>{   // an old stage counts once it was started (a stage below the start has no cards)
+    const p=count("old",label(n),K.held.filter(c=>c.stage===n)); if(p.started&&runs(p)) pieces.push(p); });
+  _rsPacks(area).forEach(P=>{ const p=count("pack",P.label,P.cards.map(c=>({deck:P.deck,name:String(c.name)}))); if(runs(p)) pieces.push(p); });
+  const st=md[kid+"_settings"]||{}, spots={};
+  pieces.forEach(p=>p.decks.forEach(d=>{ spots[d]=(typeof mastIntroMaxFor==="function")?Number(mastIntroMaxFor(d,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}))||0:3; }));
+  return {stage:K.stage,pieces,spots,atOnce:Object.keys(spots).reduce((s,d)=>s+spots[d],0)};
+}
+// The kid row's lines: "" for every other unit, a kid not on the path, no grown-up here, or nothing beside the stage.
+function routeSeeRowHtml(u,k,esc){
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const R=routeSeeRunning(u,k); if(!R||!R.pieces.some(p=>p.kind!=="stage")) return "";
+  const state=p=>{ let s=p.on+" of "+p.total+" on the ladder";
+    if(p.learn) return s+" · learning "+p.learn;
+    const ahead=R.pieces.find(q=>q!==p&&q.learn&&q.decks.some(d=>p.decks.indexOf(d)>=0));
+    return s+(ahead?" · waiting behind "+ahead.label.replace(/^Stage \d+ · /,"")+" (same "+p.decks.find(d=>ahead.decks.indexOf(d)>=0)+" deck)":" · "+p.wait+" not started yet"); };
+  const line=t=>'<div style="font-size:10.5px;color:#374151;font-weight:700;line-height:1.5">'+t+'</div>';
+  let h='<div style="margin-top:5px;padding:3px 0 3px 9px;border-left:3px solid #c7d2fe">'+line('🧭 Running beside Stage '+R.stage+':');
+  R.pieces.filter(p=>p.kind!=="stage").forEach(p=>{ h+=line('▶ '+esc(p.label)+(p.kind==="old"?' (still going)':' (pack)')+' <span style="color:var(--muted)">· '+esc(state(p))+'</span>'); });
+  const ds=Object.keys(R.spots);
+  return h+line('<span style="color:var(--muted)">New cards at a time: '+R.atOnce+(ds.length?' · '+ds.map(d=>esc(d)+' '+R.spots[d]).join(' · '):'')+'</span>')+'</div>';
+}
+// ROUTESEE_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
