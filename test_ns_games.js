@@ -212,7 +212,7 @@ ok("stage 1, number decks only: Which one?, Whack-a-mole, Bingo, True / Not true
 
 console.log("\n── the Numbers 21–100 pack follows the same rule (her \"okay so lets match it up\" 2026-11-30) ──");
 // PRE = this tree minus ONLY the pack lines in _nsgForms (the games rule as it was before this change).
-const pS = IDX.indexOf('  // Her "okay so lets match it up"', bA), pE = IDX.indexOf("  _nsgMap={u,map}; return map;", pS);
+const pS = IDX.indexOf('  // Her "okay so lets match it up"', bA), pE = IDX.indexOf("  C[area]={u,map}; return map;", pS)   /* 🔷 the map is kept per path since 2026-12-01 (shapes games) */;
 ok("the pack lines sit inside the NSGAMES block, once", pS > bA && pE > pS && pE < bB && IDX.split('// Her "okay so lets match it up"').length === 2);
 const dirP = fs.mkdtempSync(path.join(os.tmpdir(), "nsgames-pack-"));
 fs.writeFileSync(path.join(dirP, "index.html"), IDX.slice(0, pS) + IDX.slice(pE));
