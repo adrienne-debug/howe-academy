@@ -9,7 +9,7 @@
 //   · pests the research could not time are in `unknown`, never in `watch`;
 //   · fruit facts are not retyped from the extra pack; every conflict names a pack field that exists;
 //   · no brand names; no rate the research does not quote; pure (no page, storage, network, timers or clock);
-//   · 16 items re-read in the research after typing; watchList / thisMonth / careFor / byId on real gardens;
+//   · 17 items re-read in the research after typing; watchList / thisMonth / careFor / byId on real gardens;
 //   · registers on window.HA_GARDEN_CARE; index.html and sw.js do not mention the file;
 //   · and every checker is run once on a copy with a planted fault, to show it can fail.
 //   run: node test_garden_care.js
@@ -203,7 +203,7 @@ ok("dates catches month 13", CHECKS.dates(plant("", D => { D.watch[0].when.month
 ok("dates catches a day date on a guess", CHECKS.dates(plant("", D => { D.water.find(w => w.id === "containers").from = "07-01"; })).length > 0);
 ok("dates catches a bad detection date", CHECKS.dates(plant("", D => { D.watch.find(w => w.id === "downy-mildew-cucurbit").seen[0].date = "2025-13-01"; })).length > 0);
 ok("timedOnly catches worked-out months shown as the source's", CHECKS.timedOnly(plant("", D => { const w = D.watch.find(x => x.id === "squash-bug"); delete w.when.sure; w.sure = "calc"; })).length > 0);
-ok("notRetyped catches a conflict naming a field the pack lacks", CHECKS.notRetyped(plant("", D => { D.fruit.find(f => f.id === "fig-harvest-order").conflict.where = "gardenpack_nc_central_extra.js fig.spray"; })).length > 0);
+ok("notRetyped catches a conflict naming a field the pack lacks", CHECKS.notRetyped(plant("", D => { D.fruit.find(f => f.id === "blueberry-shb-prune").conflict.where = "gardenpack_nc_central_extra.js blueberry-southern-highbush.spray"; })).length > 0);
 ok("brands catches a brand", RAW_CHECKS.brands(RAW + "\n// Sevin dust").length > 0);
 ok("rates catches an unquoted rate", RAW_CHECKS.rates(plant("", D => { D.feed[0].text += "; 3 lb per 100 sq ft"; })).length > 0);
 ok("purity catches storage", RAW_CHECKS.purity(RAW.replace("// GARDENCARE_NC_CENTRAL_END", "localStorage.x=1\n// GARDENCARE_NC_CENTRAL_END")).length > 0);
@@ -247,9 +247,15 @@ ok("soil test every 2–3 years, pH 6.0–6.5; lime in fall for spring crops (mo
   /every 2–3 years/.test(W("soil-test").when.text) && /6\.0–6\.5/.test(W("soil-test").text) && same(W("lime-fall").when.months, [9,10,11]) && W("lime-fall").when.sure === "calc" && /fall for spring/.test(W("lime-fall").when.text));
 ok("water: 1 in a week (read); 0.623 gal per sq ft per in (read); rain-skip rule is research E's guess",
   W("weekly").v.inPerWeek === 1 && W("weekly").sure === "read" && W("gallons").v.galPerSqFtPerIn === 0.623 && W("rain-skip").sure === "guess" && W("rain-skip").v.waterIfShortIn === 0.4);
-ok("fig: research E reads Brown Turkey 2–3 weeks AFTER Celeste; the pack reads 2 weeks before; both kept",
-  /2–3 weeks later/.test(W("fig-harvest-order").text) && /BEFORE/.test(W("fig-harvest-order").conflict.v) && /2 weeks before Celeste/.test(EXTRA.byId("fig").harvest.v.text));
-
+e = W("fig-harvest-order");
+ok("fig (settled by the hub on NC State's page, AG-109 rev. May 7 2026): Celeste from mid-July; Brown Turkey a light crop of large fruit about 2 weeks BEFORE Celeste and a heavy crop of medium fruit 2–3 weeks AFTER",
+  !!e.v && /mid-July/.test(e.v.celeste) && /2 weeks before Celeste/.test(e.v.brownTurkeyLight) && /large/.test(e.v.brownTurkeyLight) &&
+  /2–3 weeks after Celeste/.test(e.v.brownTurkeyHeavy) && /medium/.test(e.v.brownTurkeyHeavy) && /before/.test(e.text) && /after/.test(e.text));
+ok("… one entry, no conflict flag; source = that page, opened by the hub 2026-12-01, sure read",
+  !e.conflict && e.src === "FIGHUB" && e.sure === "read" && C.sources.FIGHUB.how === "opened" && C.sources.FIGHUB.by === "hub" && C.sources.FIGHUB.seen === "2026-12-01" &&
+  /fig-culture-in-north-carolina/.test(C.sources.FIGHUB.u) && C.fruit.filter(f => (f.crops || []).indexOf("fig") >= 0 && f.topic === "harvest").length === 1);
+ok("… and a note that the extra pack's own fig text is still the older half-reading (true while the pack says only \"before\")",
+  /extra pack/.test(e.note) && /half/.test(e.note) && /2 weeks before Celeste/.test(EXTRA.byId("fig").harvest.v.text) && !/after Celeste/.test(EXTRA.byId("fig").harvest.v.text));
 console.log("\n# watchList");
 const sqcu = ["squash-summer", "cucumber"];
 const late = C.watchList(sqcu, "03-25", PACKS);
