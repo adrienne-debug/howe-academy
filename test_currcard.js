@@ -484,6 +484,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"notebookSettings/\"+kid+\"/gradeOverride\"",   // NBLEVEL (study step 2, 2026-11-23): 📏 Notebook level override, Mom only, one targeted value
   "\"notebookSettings/\"+kid+\"/ladders/\"+kind+\"/\"+field",   // NBLADDER (ladders slice 1, 2026-11-24): 📚 the Ladders card — on / lv / opt / cur, Mom only, one targeted field per write
   "\"notebookSettings/\"+kid+\"/letterCursor\"",
+  "\"notebookSettings/\"+kid+\"/mathPlay\"",   // NB_MATHPLAY_WIRE (slice 6, 2026-12-01): 🎲 Math play page switch — Mom only, one targeted value
   "\"notebookSettings/\"+kid+\"/nbLevel/\"+key",
   "\"notebookSettings/\"+kid+\"/nbMode\"",
   "\"notebookSettings/\"+kid+\"/notebookName\"",
