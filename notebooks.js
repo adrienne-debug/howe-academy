@@ -1128,6 +1128,31 @@
   }
   // NB_NUMSTAGE_END
 
+  // NB_SHAPESTAGE_START — 🔷 ⭐ Shapes Path follows the kid's REAL stage, and the Shape of the Day comes from the unit's own cards
+  // (one source). Her "Yes, start them", 2026-12-01, to "Notebook follows the real stage" and "Shape of the Day from the one source".
+  // ctx.shapeStage (index.html NB_SHAPESTAGE_WIRE) = {stage, label, names: the unit's shapes for stages 1..N, in the unit's order}.
+  // Only with ⭐ Shapes Path on: the list = those names (a shape with no drawing left out), then the kid's own drill shapes not on
+  // it (not parked); the ones being learned still open the week. No ctx.shapeStage or the switch off = byte for byte as before.
+  // More: NOTES_notebook_hub_blocks.md § NB_SHAPESTAGE.
+  function shapeStageDrawable(nm) {   // juSvgShape has a real drawing (asking never leaves a "no drawing" warning behind)
+    var had = Object.prototype.hasOwnProperty.call(JU_UNKNOWN_SHAPES, nm), okDraw = juSvgShape(nm).indexOf("NO DRAWING") < 0;
+    if (!okDraw && !had) delete JU_UNKNOWN_SHAPES[nm];
+    return okDraw;
+  }
+  function shapeStageCur(cur, ctx, lv) {
+    var S = ctx && ctx.shapeStage;
+    if (!cur || !lv || !lv.nbShapesAhead || !S || !Array.isArray(S.names)) return cur;
+    var list = [];
+    S.names.forEach(function (v) { var nm = String(v == null ? "" : v).trim(); if (nm && list.indexOf(nm) < 0 && shapeStageDrawable(nm)) list.push(nm); });
+    if (!list.length) return cur;
+    var sh = (ctx.masteryItems || []).filter(function (it) { return it && String(it.subject || "").trim().toLowerCase() === "shapes"; });
+    var nmOf = function (it) { return String(it.prompt || "").trim(); };
+    sh.forEach(function (it) { var nm = nmOf(it); if (nm && it.status !== "parked" && list.indexOf(nm) < 0) list.push(nm); });   // a shape Mom added by hand still counts
+    var learning = sh.filter(function (it) { return it.status === "introduction"; }).map(nmOf).filter(function (nm, i, a) { return list.indexOf(nm) >= 0 && a.indexOf(nm) === i; });
+    return Object.assign({}, cur, { shapes: list, shapesLearning: learning, shapesStage: S.stage });
+  }
+  // NB_SHAPESTAGE_END
+
   // Resolve the week's per-day focus for each subject, folding review of struggled-with
   // items (cur.flag) ahead of new material. Returns subject -> array(dayCount) of
   // { idx, review } where idx points into cur[subject]. Up to JU_REVIEW_CAP review slots
@@ -2119,6 +2144,7 @@
     }
     var weekDates = ctx.weekDates || "";
     var cur = numStageCur((ctx.curriculum && !pkCurricLevel(lv)) ? ctx.curriculum : pkCurriculum(ctx.masteryItems, lv, T.curOpt, ctx.letterSounds), ctx);   // NB_NUMSTAGE: a kid on the 🧮 path → the stage's numbers + one ten
+    cur = shapeStageCur(cur, ctx, lv);   // NB_SHAPESTAGE: ⭐ Shapes Path on + a kid on the 🔷 path → the real stage's shapes
 
     var dates = weekData.dates || {};
     var days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return dates.hasOwnProperty(d) && dates[d]; }));   // NBDAYORDER

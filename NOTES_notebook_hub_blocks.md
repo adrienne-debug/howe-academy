@@ -492,3 +492,42 @@ The original header of `// NSSPRINT_START` (19 lines, verbatim):
 //   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
 //     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
 ```
+
+## NB_SHAPESTAGE
+
+`notebooks.js` — the Pre-K notebook's ⭐ Shapes Path switch follows the kid's REAL stage on the 🔷 Shapes Path. Her "Yes, start
+them", 2026-12-01, to two of the four Shapes follow-ups: "Notebook follows the real stage: the Pre-K notebook's ⭐ Shapes Path
+switch reads the kid's stage from the unit. Today it guesses from the hardest shape in the kid's deck." and "Shape of the Day
+from the one source: the notebook picks its shape from the kid's stage."
+
+- Before: `pkCurriculum` (PREKLEVEL) took the kid's Shapes drill deck, found the HARDEST stage any of its shapes sits in, using
+  `CB_SHAPE_STAGES` (a hand copy of `SP_STAGES` — the same 26 names, stage by stage, checked 2026-12-01 by the test), and added
+  every shape of that stage and the ones before. Wrong in two ways: a kid moved up a stage whose deck doesn't yet hold a harder
+  shape stayed on the old stage (stage 2 kid → only the basic 4); one hard shape added by hand jumped the list to that stage
+  (stage 1 kid + a cube → all 26).
+- Now, for a kid with `ctx.shapeStage` AND ⭐ Shapes Path on, `shapeStageCur` (called once in `generatePreK`, right after the
+  curriculum is built) replaces the list with the unit's own cards for stages 1..N, in the unit's order, then the kid's own
+  Shapes drill cards that aren't on it (not parked: a shape Mom added by hand still counts, as a hand-added number does in
+  NB_NUMSTAGE). `shapesLearning` (drill cards with status "introduction") is rebuilt from the same deck, so the rotation in
+  `generatePreK` still opens the week on them.
+- A unit card `juSvgShape` can't draw is left out (asked without leaving a "no drawing" warning behind). Every SP_STAGES name has a
+  drawing today, so nothing is left out. A shape Mom put in the DRILL herself with no drawing still prints its placeholder and
+  warning, as before.
+- Unchanged on top: 🔗 Follow the drills (fdPlanShapes) leaves out passed-off shapes; 🔁 missed shapes come back; Mom's picks win
+  (the planner offers the list); the cover shows this week's picks (CB_COVER_WEEK); colours untouched.
+- No `ctx.shapeStage` (a kid not on the path, a family without the unit, every school-age notebook) or the switch off = nothing
+  runs, byte for byte. `CB_SHAPE_STAGES` stays (the switch still uses its guess for a kid not on the path).
+
+## NB_SHAPESTAGE_WIRE
+
+`index.html` — hands NB_SHAPESTAGE its input and shows the stage. Same yes as NB_SHAPESTAGE.
+
+- `nbShapeStageCtx(kid)` → `{stage, label, unitId, title, names}` read only through NSSOURCE: `nsKidArea(kid,"shapes")` (the
+  unit's kid row — enrolled + stage, the level's one home) and `nsCardsFor(kid,"shapes","notebook")` (the cards up to the stage,
+  in the notebook's forms; every Shapes Path card has "make"). Into `haNbContext` as `shapeStage`, just before `numStage` (the
+  line's end, `followDrills … ladders`, is pinned by other tests). Not on the path / no unit → null.
+- `nbShapeStageRowHtml(kid, lookOpts, on)` → one READ-ONLY line right under the ⭐ Shapes Path switch row on a Pre-K notebook's
+  level card, only while that switch is on: "🔷 Shapes follow Shapes Path · stage 2 (More flat shapes)" + "Units ▸", which is
+  NB_NUMSTAGE_WIRE's `nbNumStageGo(kid, uid)` (already general: it opens any unit and scrolls to the kid's row). No new switch.
+  Off the path or switch off → "" and the card is byte for byte as before. Whoever sees the switches (Mom; Dad with the PIN) sees it.
+- Writes nothing, ever; nothing runs on load.
