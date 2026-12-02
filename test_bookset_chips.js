@@ -45,9 +45,10 @@ const SUBJ = () => ({ kA: { ph: { workbook: "wb", display: "Phonics", lessonSeq:
   console.log("\n── bookset.js: the side-chips part ──");
   const bb = block(bsSrc, "BOOKSET"), code = bb.replace(/^\s*\/\/.*$/gm, "");
   ok("inside the BOOKSET block, citing her yes for step 3", /Yes, start step 3/.test(bb) && /function bksChipSave\(/.test(bb) && /function bksChipList\(/.test(bb));
-  ok("every write goes through bksWrite (one .set( in the file); the chip path is links/ + a checked page number", (code.match(/\.set\(/g) || []).length === 1 && !/\.(update|transaction)\(|db\.ref\([^)]*\)\.push\(/.test(code) && /bksWrite\("links\/"\+/.test(code) && !/bksWrite\("links",/.test(code));
+  ok("every write goes through bksWrite (one .set( in the file); the chip path is links/ + a checked page number", (code.match(/\.set\(/g) || []).length === 1 && (code.match(/\.update\(/g) || []).length === 1 && !/\.transaction\(|db\.ref\([^)]*\)\.push\(/.test(code) &&   // the one .update( is step 4's Save/Undo (test_bookset_find.js)
+    /bksWrite\("links\/"\+/.test(code) && !/bksWrite\("links",/.test(code));
   ok("never the viewer (wbView, wbOpen, wbSave, wblPlace) or workbookPlace / workbookWork writes", !/\b(wbView|wbSave|wbAutoSaveSoon|wblPlace|wbOpen|workbookPlace)\b/.test(code) && !/workbookWork\/[^"]*"\)\.(set|remove)/.test(code));
-  ok("no PDF reading, no check, no export (steps 4 and 5)", !/getTextContent|pdfjs|nbLoadPdfJs|download|Blob\(/i.test(code));
+  ok("no check, no export (step 5)", !/download|Blob\(|createObjectURL/i.test(code));
   ok("no 🔀, no family or kid name", bsSrc.indexOf("🔀") < 0 && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Melanie|Zuri|Sara|Burris|DeWalt)\b/.test(bb));
   ok("index.html is not changed for this step (no bks name in it beyond step 1's door)", !/bksChip/.test(raw));
   if (!/function bksChipSave\(/.test(bsSrc)) { console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(1); }
