@@ -288,6 +288,38 @@ The original header of `// NSSOURCE_START` (13 lines, verbatim):
 //     A kid not on the unit → null, and a surface does exactly what it did before.
 ```
 
+## NSROUTE
+
+Custom paths slice 3 (`PLAN_custom_paths_2026-12-02.md` §2c, §5, §10), her "Yes, start them" 2026-12-02. Wiring only: the
+answers "now, back, or not yet?" and "how far?" live in ONE place inside NSSOURCE, so a later custom path (slice 4 on) changes
+them in one spot. No `route` is read or saved; no setting, control or write. Every reader's output is the baseline's
+(`test_route_wiring.js`: the whole app in the demo sandbox, this tree vs the tree minus the feature).
+
+**The contract.**
+- `nsKidRoute(kid, area)` → `{stage, level, when}` or `null` (the area has no unit in this family, or the kid isn't on it:
+  no stage, or not enrolled — nsKidArea's rule).
+  - `stage` — the number on the unit's kid row (`kidStage/<kid>/stage`), as a Number.
+  - `level` — how far the kid has got. Today it IS the stage. A route will make it "the highest typical stage started or known".
+  - `when(card | stage number)` → `"now"` (its piece is running) · `"back"` (ready or already known) · `"notyet"` · `null`
+    (no stage on the card: not on the path's stages). Today: equal to the stage → now, lower → back, higher → not yet.
+- `_nsRoute(u, kid)` is the same with the unit in hand; only NSSOURCE calls it (nsKidArea).
+- `nsKidArea`: `held` = every card whose `when` is now or back; `now` = `when === "now"`. Output unchanged.
+
+**Readers moved.** NSLADLVL: the ladder level is `NSLADLVL_MAP[R.level]` (the line still shows the stage). NB_MATHPLAY_WIRE:
+each `ctx.mathPlay.cards[i]` carries `when`, and `ctx.mathPlay.level` the level. notebooks.js `mpWeek`: "this stage" = a card
+whose `when` is now, "look back" = back, not yet is skipped; a kind's `stages:[lo,hi]` is matched against the level. A ctx
+without `when` / `level` (built by hand) gets today's rule from the stage, so older callers print the same page.
+
+**Left, on purpose** (each still asks the stage number itself): `unitStageStatus` + ➡ (every staged unit, on the move-up
+write path; "next on this track" is slice 4's) · STARTERUP "at or past" (a write planner for every starter unit; never runs
+for either path at starterVer 1) · `nbNumStageCtx`'s "first numeral of the highest stage with numerals" (an order among back
+pieces; plan §4 gives a route a different rule — slice 5) · NUMCHECK labels and check-up ids (names only) · `MFP_TO_FROM`
+(not in main) · notebooks.js `CB_SHAPE_STAGES` (plan §12).
+
+**One edge, unreachable today.** `mpWeek` reads the stage with `parseInt`, the one source with `Number`. For a saved stage that
+isn't a whole number (the app never writes one: the stage comes from the unit's own stage numbers) the two used to disagree;
+the page now follows the one source.
+
 ## NSSHAPES
 
 The original header of `// NSSHAPES_START` (11 lines, verbatim):
