@@ -3,7 +3,7 @@
 // month-day); "making sure the seeds are started and when" matters most. This file turns a region pack (gardenpack_*.js)
 // + the family's place + their picks + their saved changes into dated rows, "this week" and the NOW lines.
 // Pure functions only: no screen, no database, no timers, no storage, and never the clock — today is always passed in
-// as "YYYY-MM-DD". Nothing in the app loads it yet (a later step's garden.js will). Node: require() it; browser:
+// as "YYYY-MM-DD". garden.js loads it on demand (GARDENPAGE, 2026-12-01). Node: require() it; browser:
 // window.HA_GARDEN_START. The pack is always an argument, so any region pack works.
 //
 // THE ROW (shared with gardengh.js — keep it exactly):
@@ -174,9 +174,12 @@ function rowsFor(crop, pack, profile, changes) {
   const key = keyer();
   const rows = [], codeOf = new Map();
   // 1 · NC State's seed and plant windows, unchanged
+  // GARDENPAGE (2026-12-01): a pack whose windows are NOT NC State's (the extra-crops pack, through garden.js's adapter) says so on
+  // each window — its own sure/src win, a where:"indoors" window is an indoor sowing, and its note rides on the row. A window that
+  // says nothing is the NC State pack's, exactly as before.
   wins.forEach(w => {
-    const place = HOW_PLACE[w.how] || "plant";
-    const r = { key: key(place, w.season), place, season: w.season, act: place === "plant" ? "plant" : "sow", from: w.from, to: w.to, sure: "ncs", src: "NCS" };
+    const place = w.where === "indoors" ? "indoors" : (HOW_PLACE[w.how] || "plant");
+    const r = { key: key(place, w.season), place, season: w.season, act: place === "plant" ? "plant" : "sow", from: w.from, to: w.to, sure: w.sure || "ncs", src: w.src || "NCS" };
     if (place === "plant") {
       r.note = kindOf(crop, w.code);
       if (info.cls === "vegetative" && info.prep) r.note += ". Before planting: " + info.prep;
@@ -186,6 +189,7 @@ function rowsFor(crop, pack, profile, changes) {
       const other = wins.filter(o => o !== w && o.wrap && o.code === w.code)[0];
       if (other) { const a = w.season === "fall" ? w : other, b = w.season === "fall" ? other : w; addNote(r, "one NC State window, " + mdFmt(a.from) + " to " + mdFmt(b.to) + ", across New Year"); }
     }
+    if (w.note) addNote(r, w.note);
     codeOf.set(r, w.code);
     rows.push(r);
   });
@@ -239,11 +243,13 @@ function occsNear(r, y, wide) { const o = []; for (let k = y - 2; k <= y + 1; k+
 function occAt(r, day, y, wide) { return occsNear(r, y, wide).filter(o => o.s <= day && day <= o.e)[0] || null; }
 
 // which places a family can use: no `has` → everything shows; indoors needs a light shelf; seed and plant always show;
-// any other place (gardengh.js) shows when has[place] is set and is not "none".
+// any other place (gardengh.js) shows when has[place] is set and is not "none" — except "cover" (gardengh's row cover or low
+// tunnel OUTDOORS), which is has.tunnel: has.cover is the row cover INSIDE the greenhouse (GARDENPAGE 2026-12-01).
 function placeShown(place, has) {
   if (!has || typeof has !== "object") return true;
   if (place === "indoors") return !!has.shelf;
   if (place === "seed" || place === "plant") return true;
+  if (place === "cover") return !!has.tunnel;
   return !!has[place] && has[place] !== "none";
 }
 function findCrop(packs, id) {
@@ -255,6 +261,7 @@ function findCrop(packs, id) {
   return null;
 }
 function seasonOn(pick, season) {
+  if (season !== "spring" && season !== "fall") return true;   // GARDENPAGE: a "winter" row (greenhouse, jugs) serves either season
   const s = pick.spring, f = pick.fall;
   if (s === undefined && f === undefined) return true;    // no season flags = both
   return season === "spring" ? !!s : !!f;

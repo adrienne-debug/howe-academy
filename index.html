@@ -3560,14 +3560,15 @@ function hhWords(){ return (typeof HA_HOUSEHOLD!=="undefined")&&!!HA_HOUSEHOLD&&
 // and kiosk links (?kiosk=…) ignore it, as they ignore the top-tab switches. Every call site is marked 🧩 AREAS.
 // Settings' one home is 🏡 Home Base ▸ ⚙️ Settings for every family (it only had a chip under 🎓 School, which a home with School
 // off would lose); the School chip and HQ still jump to it.
-const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad","seasons","trips"];
-const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events",trips:"Trips"};
-const AREA_OFF_HOUSEHOLD=["school","chores","dad"];
+// 🌱 GARDEN (her pick 2026-12-01): off for every family but Howe, households too, until the dashboard turns it on.
+const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad","seasons","trips","garden"];
+const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events",trips:"Trips",garden:"Garden"};
+const AREA_OFF_HOUSEHOLD=["school","chores","dad"], AREA_OFF_NOT_HOWE=["garden"];
 const AREA_VIEWS={house:["household"],chores:["household","chores"],meals:["kitchen"],grocery:["kitchen"],prep:["kitchen"],curr:["school"],hist:["school"],wins:["school"],scor:["school"],mhq:["school"],gen:["school"],
-  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"]};   // Mom's Day page → the area(s) that must be on
+  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"],garden:["garden"],dadgarden:["dad","garden"]};   // Mom's Day page → the area(s) that must be on
 function areaHome(){ return (typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD; }
 function areaDefaults(d){ if(areaHome()) d.kids=false; return d; }   // the top-tab starting values: a household starts with Kids' Corner off too
-function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; if(typeof tfArea==="function"&&tfArea(k)) return false; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0); }   // set from the dashboard, else its starting value
+function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; if(typeof tfArea==="function"&&tfArea(k)) return false; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0)&&!(AREA_OFF_NOT_HOWE.indexOf(k)>=0&&!HA_IS_HOWE); }   // set from the dashboard, else its starting value
 function areaViewOn(v){ const a=AREA_VIEWS[v]; return !a||a.every(areaOn); }
 // AREAS_END
 const PAGE_DEFAULT=(function(){ const howe=!(window.HA_FAMILY&&window.HA_FAMILY.familyId&&window.HA_FAMILY.familyId!=="howe"); const d={}; PAGE_KEYS.forEach(k=>{ d[k]=k!=="helpers"&&(howe||k==="moms-plan"||k==="kids"); }); return (typeof areaDefaults==="function")?areaDefaults(d):d; })();   // 🙋 helpers starts off everywhere
@@ -6029,7 +6030,7 @@ function navStackSync(){
 // _mdwCan: Mom's page is hers (momHere); Dad's can be set from his link, his unlocked Day, or by Mom.
 // Navigation + display only: no scheduler, no kid data.
 let ssOrderData=null; try{ ssOrderData=JSON.parse(HA_LS.getItem('ha_day_order')||"null"); }catch(e){}
-const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","trips","dadtrips","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
+const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","trips","dadtrips","garden","dadgarden","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
 let _ssIds={}, _ssD=null;
 var _navStackRO, _navStackSeen;   // var: navStackWire (above) sets the observer before this line runs
 function ssJumpOn(){ try{ return tab==="moms-plan"&&!momSchedView&&SS_OTHER_VIEWS.indexOf(mpSubView)<0; }catch(e){ return false; } }   // Mom's Day ▸ Today (plan / null) or ▸ Dad's Day ('dad')
@@ -8340,6 +8341,37 @@ function tripsLoad(onErr){   // the one trips.js loader, called only from render
   document.head.appendChild(s);
 }
 // TRIPS_END
+// GARDEN_START — 🌱 Mom's Day ▸ Garden (her ask 2026-12-01; "your picks are great": its own tab, Mom and Dad only; PLAN_garden_2026-12-01.md
+// steps 1–2). The page is garden.js (lazy, like trips.js). Here only routes, loader, NOW line, Dad's row: never reads garden/, never writes.
+function gardenOn(){ return typeof areaOn==="function"&&areaOn("garden"); }
+function gardenDadRow(){
+  if(!(_kioskD()||momHere())||!gardenOn()) return '';
+  return '<div style="margin:10px 12px 0"><button onclick="mpGoto(\'dadgarden\')" style="display:flex;width:100%;background:#fff;border:none;border-radius:12px;padding:11px 14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;color:inherit"><span style="flex:1;text-align:left">🌱 Garden</span>›</button></div>';
+}
+function renderMPGarden(el,dad){
+  const top=dad?'<div id="mp-subnav" style="padding:10px 14px;display:flex;align-items:center;background:#fff"><b style="flex:1;font-size:21px;color:#2C5F8A">🌱 Garden</b><button onclick="mpGoto(\'dad\')" style="border-radius:20px;padding:6px 14px;font-weight:800">← Dad’s Day</button></div>'
+    :mwBanner('What to start, where, and when')+mpSubnav('garden');
+  const msg=t=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>'; };
+  if(!(momHere()||_kioskD())) return msg('🔒 Mom and Dad only.');
+  if(!gardenOn()) return msg('Garden is off in this app.');
+  if(window.renderGarden){ renderGarden(el,top,dad?'dad':'mom'); return; }
+  msg('Opening Garden…');
+  gardenLoad(()=>msg('Couldn\'t load Garden — check the internet and tap it again.'));
+}
+function gardenLoad(onErr){
+  if(window.renderGarden||window._gdLoading) return; window._gdLoading=true;
+  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&(/^(dad)?garden$/.test(mpSubView)||giftHomeBase());
+  s.src=/github\.io$/.test(location.hostname)?("garden.js?v="+Date.now()):"garden.js";
+  s.onload=()=>{ if(on()) renderAll(); };
+  s.onerror=()=>{ window._gdLoading=false; if(onErr&&on()) onErr(); };
+  document.head.appendChild(s);
+}
+function gardenNowHTML(){   // Mom only, never Dad's link; garden.js reads the picks first
+  if(!momHere()||_kioskD()||!gardenOn()) return {n:0,html:""};
+  if(typeof window.gardenNowLines!=="function"){ gardenLoad(); return {n:0,html:""}; }
+  return window.gardenNowLines()||{n:0,html:""};
+}
+// GARDEN_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
 // (GIFTS_DAD there); this block is only the entry on Dad's Day, the lock, and the loader call.
@@ -13779,6 +13811,7 @@ function renderDadsDay(el){
   h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
   try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
+  try{ if(typeof gardenDadRow==="function") h+=gardenDadRow(); }catch(e){}   // 🌱 GARDEN
   try{ if(typeof tfChip==="function") h+=tfChip(1); }catch(e){}   // 🧳 TRIPFACE: ＋ $ for the trip
 
   // ── ⏲ kitchen prep due now — same rows Mom's Day puts in 🔴 NOW ──
@@ -13902,6 +13935,7 @@ function renderMomsPlanView(el){
   if(mpSubView==='seasons'){ return renderMPSeasons(el); }   // 🎉 SEASONS: Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events (seasons.js, lazy)
   if(mpSubView==='trips'){ return renderMPTrips(el); }   // 🧳 TRIPS (trips.js, lazy)
   if(mpSubView==='dadtrips'){ return renderMPTrips(el,1); }   // 🧳 TRIPS: Dad's Day ▸ Trips
+  if(mpSubView==='garden'||mpSubView==='dadgarden'){ return renderMPGarden(el,mpSubView==='dadgarden'); }   // 🌱 GARDEN
   if(mpSubView!=='grocery') grFromDad=(mpSubView==='dad'||mpSubView==='dadcal'||mpSubView==='dadall'||mpSubView==='dadmast');   // 👨 DADFIX   // 🛒 the list remembers which page opened it
   if(mpSubView==='grocery'){ return renderGrocery(el); }
   if(mpSubView==='meals'){ return renderKitchen(el); }
@@ -21499,6 +21533,7 @@ function renderMomsDay(el){
   }catch(e){}
   try{ if(typeof giftNowHTML==="function"){ const _gf=giftNowHTML(); nowN+=_gf.n; h+=_gf.html; } }catch(e){}   // 🎁 GIFTS_NOW: gift reminders, asked of gifts.js (Mom only, never Dad's TV, never a present's name)
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
+  try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
   if(!nowN) h+='<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">Nothing waiting on you right now'+(((typeof areaOn!=="function")||areaOn("school"))?' — school is on the schedule below.':'.')+' 🎉</div>';
   if((typeof areaOn!=="function")||areaOn("chores")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on
   h+='</div></div>';
@@ -28573,7 +28608,7 @@ function mpSubnav(active){
   const bud=(typeof MP_BUDGET!=="undefined")?MP_BUDGET.indexOf(active)>=0:active==='gifts';   // BUDGETTAB: on Overview / Gifts / ESA the 💰 Budget tab is the lit one
   const gbtn=tbtn(bud,(typeof mpBudgetLast==="function")?"mpGoto(mpBudgetLast())":"mpGoto('gifts')",'💰 Budget');   // GIFTS (her ask 2026-11-20: "a new tab in Mom's Day called budget") · BUDGETTAB: reopens the last Budget page
   const sub=(kit&&typeof mpKitchenRow==="function")?mpKitchenRow(active):((sch&&typeof mpSchoolRow==="function")?mpSchoolRow(active):((bud&&typeof mpBudgetRow==="function")?mpBudgetRow(active):((typeof mpGroupRow==="function")?mpGroupRow(active):'')));   // MPSUBROW: inside the sticky element
-  return `<div id="mp-subnav" style="background:#fff;border-bottom:2px solid #DEF2F1"><div class="mp-row" style="display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px">${hbtn}${btn('cal','🗓 Schedule')}${_ao('household')?hsbtn:''}${_ao('kitchen')?kbtn:''}${_ao('school')?sbtn:''}${_ao('budget')?gbtn:''}${_ao('health')?hlbtn:''}</div>${sub}</div>`;
+  return `<div id="mp-subnav" style="background:#fff;border-bottom:2px solid #DEF2F1"><div class="mp-row" style="display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px">${hbtn}${btn('cal','🗓 Schedule')}${_ao('household')?hsbtn:''}${_ao('kitchen')?kbtn:''}${_ao('school')?sbtn:''}${_ao('budget')?gbtn:''}${_ao('health')?hlbtn:''}${(typeof areaOn==="function"&&areaOn('garden'))?btn('garden','🌱 Garden'):''}</div>${sub}</div>`;
 }
 // KITCHENTAB_START — one 🍳 Kitchen tab on Mom's Day's menu row in place of Meals · Shopping List · Prep; those three become its own
 // sub-row, pinned right under the menu row (her ask 2026-11-02: "Menu, Shopping list and Prep need a central title tab with those three
