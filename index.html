@@ -79554,6 +79554,7 @@ function gameRulesRender(){
 }
 // GAMERULES_END
 // ⇢ games.js: BEAT
+// ⇢ games.js: NRACE
 // ⇢ games.js: TRUENOT
 // ⇢ games.js: SURE
 // ⇢ games.js: CATS
@@ -80418,6 +80419,7 @@ const GAME_LIKE_STATE={   // game key → its round state; a game missing here s
   match:()=>matchState, memory:()=>matchState, dump:()=>dumpState, which:()=>whichState, sort:()=>sortState, bingo:()=>bingoState, spell:()=>spellState,
   gofish:()=>gofishState, mole:()=>moleState, jeop:()=>jeopState, teach:()=>teachState, four:()=>fourState, ship:()=>shipState, beat:()=>beatState,
   truenot:()=>tnState, sure:()=>sureState, cats:()=>catsState, jumble:()=>jumbleState, kaboom:()=>kaboomState, hang:()=>hangState, nameall:()=>nameallState,
+  race:()=>raceState,   // 🏁 NRACE
   train:()=>trainState,   // 🚂 TRAIN
   jigsaw:()=>jigState   // 🧩 JIGSAW
 };
@@ -80437,6 +80439,7 @@ function gameLikeRound(key){
 function gameLikePlayed(key,st){
   if(!st) return false;
   if(key==="match"||key==="memory") return Array.isArray(st.tiles)&&st.tiles.some(t=>t&&t.matched);
+  if(key==="race") return st.gameLogged===true;   // 🏁 NRACE: a finished race is played (it judges no card)
   if(st.gameLogged!==true) return false;
   if(typeof gameLogEntry==="function"){ let e=null; try{ e=gameLogEntry(st); }catch(x){ e=null; } return !!(e&&Array.isArray(e.items)&&e.items.length>0); }
   return true;
@@ -85261,6 +85264,8 @@ const GAMES_LIST=[
      park:()=>shipState, restore:v=>{ shipState=v||null; }, resume:()=>shipResume(), decks:k=>typeof shipDecks==="function"?shipDecks(_gamesItems(k),k):[]},   // 🚢 SHIP · 🎲 GAMEKIT: its own park / restore / resume · 🎮 GAMEGRID: its own deck rule (picture / symbol decks only)
   {key:"beat",   emoji:"\u23F1",     label:"Beat my time",view:"beat",                 available:k=>typeof beatDecks==="function"&&beatDecks(_gamesItems(k),k).length>0, render:c=>buildBeatHtml(c),
      park:()=>beatPark(), restore:v=>{ beatState=v||null; }, resume:()=>beatResume(), decks:k=>typeof beatDecks==="function"?beatDecks(_gamesItems(k),k):[]},   // ⏱ BEAT · 🎲 GAMEKIT: parking pauses its clock · 🎮 GAMEGRID: its own deck rule (mastered cards only)
+  {key:"race",   emoji:"\u{1F3C1}", label:"Number Race", view:"race",                 available:k=>typeof raceAvail==="function"&&raceAvail(k), render:c=>buildRaceHtml(c),
+     park:()=>racePark(), restore:v=>{ raceState=v||null; }, resume:()=>raceResume(), decks:k=>typeof raceDecks==="function"?raceDecks(_gamesItems(k),k):[]},   // 🏁 NRACE · 🎲 GAMEKIT: parking stops its clock · 🎮 GAMEGRID: its numbers decks
   {key:"truenot",emoji:"\u{2705}",     label:"True / Not true", view:"truenot",          available:k=>typeof tnDecks==="function"&&tnDecks(_gamesItems(k),k).length>0, render:c=>buildTnHtml(c),
      park:()=>tnState, restore:v=>{ tnState=v||null; }, resume:()=>tnResume(), decks:k=>typeof tnDecks==="function"?tnDecks(_gamesItems(k),k):[]},   // ✅ TRUENOT · 🎲 GAMEKIT: its own park / restore / resume · 🎮 GAMEGRID: its own deck rule
   {key:"sure",   emoji:"\u{1F914}", label:"Sure? then flip", view:"sure",             available:k=>typeof sureDecks==="function"&&sureDecks(_gamesItems(k),k).length>0, render:c=>buildSureHtml(c),
