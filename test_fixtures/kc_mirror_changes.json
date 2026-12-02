@@ -1,0 +1,55 @@
+{
+ "_about": "KCMIRROR touches outside its block: [where, as before, as now]. Taken out newest first, then the block removed = the app before.",
+ "changes": [
+  [
+   "rsKc",
+   "function renderSchedule(el){\n  try{ forfeitSweep(); }catch(e){}\n",
+   "function renderSchedule(el){\n  const _kcm=!!(arguments[1]&&arguments[1].kc), _kco=arguments[1];   // KCMIRROR: renderSchedule(el,{kc:true}) — Kids' Corner's school day (kcMirrorHTML)\n  try{ if(!_kcm) forfeitSweep(); }catch(e){}   // KCMIRROR: Kids' Corner only draws\n"
+  ],
+  [
+   "rsBanner",
+   "  let h='<div class=\"day-banner\" style=\"--day-color:'+col+'\">'+\n",
+   "  let h=_kcm?'':'<div class=\"day-banner\" style=\"--day-color:'+col+'\">'+   // KCMIRROR: Kids' Corner keeps its own header\n"
+  ],
+  [
+   "rsUnlocked",
+   "  const unlocked = isScheduleUnlocked(kid, day) || _lookAhead || _noDayWork;   // 📭 nothing to lock\n",
+   "  const unlocked = isScheduleUnlocked(kid, day) || _lookAhead || _noDayWork;   // 📭 nothing to lock\n  if(_kcm) _kco.unlocked=unlocked;   // KCMIRROR: Kids' Corner draws its own lock card from this\n"
+  ],
+  [
+   "rsBubble1",
+   "    h+='<div class=\"sched-lock-overlay\" onclick=\"scrollToSkylight()\">'+\n      '<div class=\"lock-bubble\">'+\n",
+   "    h+='<div class=\"sched-lock-overlay\" onclick=\"scrollToSkylight()\">'+(_kcm?'':   // KCMIRROR: on Kids' Corner its own lock card says it (with the Morning list button)\n      '<div class=\"lock-bubble\">'+\n"
+  ],
+  [
+   "rsBubble2",
+   "      '<button class=\"lock-btn\">↑ Go to Morning Check-In</button>'+\n      '</div></div>';\n",
+   "      '<button class=\"lock-btn\">↑ Go to Morning Check-In</button>'+\n      '</div>')+'</div>';\n"
+  ],
+  [
+   "rsDayEnd",
+   "  if(![\"all\",\"mom\"].includes(kid) && unlocked){\n",
+   "  if(!_kcm&&![\"all\",\"mom\"].includes(kid) && unlocked){   // KCMIRROR: not on Kids' Corner — its ⭐ card holds the claim\n"
+  ],
+  [
+   "kcSchool",
+   "function kcSchoolHTML(k){\n  try{\n    const dn=_todayDay;\n",
+   "function kcSchoolHTML(k){\n  try{\n    { const _m=(typeof kcMirrorHTML===\"function\")?kcMirrorHTML(k):null; if(_m!==null) return _m; }   // KCMIRROR: the Schedule's own day for this kid\n    const dn=_todayDay;\n"
+  ],
+  [
+   "kcLock",
+   "    if(!unlocked){\n      let msg=\"Finish your Morning list to open your school day.\";\n      try{ if(gateClockHeld(dn)){ const _open=fromMin(gateStartMin(dn)); msg=morningComplete(k,dn)?(\"Morning list done! School starts at \"+_open+\".\"):(msg+\" School starts at \"+_open+\".\"); } }catch(e){}\n      h+='<div style=\"background:#fff7ed;border-left:4px solid #f97316;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap\">'\n        +'<span style=\"font-size:22px\">\\u{1F512}</span><div style=\"flex:1;font-size:13px;font-weight:700;color:#9a3412\">'+esc(msg)+'</div>'\n        +((morningComplete(k,dn)||(typeof tab!==\"undefined\"&&tab!==\"kids\"))?'':'<button onclick=\"kcOpenList(\\''+k+'\\',\\'morning\\')\" style=\"border:none;background:#f97316;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\\'DM Sans\\',sans-serif\">\\u{1F4CB} Open my Morning list</button>')+'</div>';\n    }\n",
+   "    if(!unlocked) h+=kcLockHTML(k,dn);   // KCMIRROR: the one lock card (shared with the mirror)\n"
+  ],
+  [
+   "school",
+   "    const cards=_kcTodayCards(k); const cardsDone=",
+   "    const cards=(typeof kcLineCards===\"function\")?kcLineCards(k):_kcTodayCards(k); const cardsDone="
+  ],
+  [
+   "picker",
+   "  let cards=[]; try{ cards=_kcTodayCards(k); }catch(e){}",
+   "  let cards=[]; try{ cards=(typeof kcSeenCards===\"function\")?kcSeenCards(k):_kcTodayCards(k); }catch(e){}   // KCMIRROR: the cards on the page"
+  ]
+ ]
+}
