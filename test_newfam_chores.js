@@ -209,8 +209,8 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   ok(all.every(r => r.on && r.minutes > 0 && (r.pts > 0)), "every line ticked, with minutes and stars (all three kids old enough for something)");
   const J = M.db.get("household/jobs") || {}, ids = Object.keys(J);
   ok(ids.length === all.length && ids.every(id => /^wt_[a-z0-9]+_[a-z0-9_]+$/.test(id)), all.length + " chores saved, each at household/jobs/wt_<room>_<chore>[_<kid>]");
-  ok(Object.keys(writes).every(r => writes[r] && writes[r].keys.every(k => k.indexOf("household/jobs/wt_" + r + "_") === 0 || k === "household/meta/setup/step")) && Object.keys(writes).every(r => writes[r].keys.filter(k => /^household\/jobs\//.test(k)).length === drafts[r].length),
-    "each room's Next: ONE multi-path update — that room's ticked chores + the step, nothing else", Object.keys(writes).map(r => writes[r] && writes[r].keys.filter(k => k.indexOf("wt_" + r + "_") < 0)));
+  ok(Object.keys(writes).every(r => writes[r] && writes[r].keys.every(k => k.indexOf("household/jobs/wt_" + r + "_") === 0 || k === "household/meta/setup/step" || k === "household/meta/setup/passed/" + r)) && Object.keys(writes).every(r => writes[r].keys.filter(k => /^household\/jobs\//.test(k)).length === drafts[r].length),
+    "each room's Next: ONE multi-path update — that room's ticked chores + the step + \"been through this room\" (setup/passed/<room>), nothing else", Object.keys(writes).map(r => writes[r] && writes[r].keys.filter(k => k.indexOf("wt_" + r + "_") < 0)));
   ok(M.db.get("household/meta/setup/step") === "selfcare" && !M.db.get("household/meta/setup/doneAt") && !M.db.get("household/meta/takeover"), "after the last room: step = selfcare (slice 9 picks up); doneAt not written; Take over not turned on");
   const endT = textOf(draw(M, HH("review")));
   ok(/🧹 Chores ✅ Your chores are set up 48 chores in 6 rooms\. More comes next\. For now you can add or change a chore with ＋ Add a chore or ✎ on any chore\. ← Back Done/.test(endT), "the end: \"Your chores are set up — 48 chores in 6 rooms. More comes next…\"", endT.slice(0, 300));
@@ -255,8 +255,10 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   m = M.mark(); const round = walkChores(M); await M.flush();
   const again = M.since(m), jobKeys = [].concat(...again.map(w => w.keys || [w.path])).filter(k => /household\/jobs/.test(k));
   ok(round[0] === "people" && round[round.length - 1] === "end" && jobKeys.length === 0 && JSON.stringify(M.db.get("household/jobs")) === before, "a second run through every room, nothing changed: no chore written, none doubled", jobKeys.slice(0, 5));
+  const hhW = ws => ws.filter(w => /^household/.test(w.path) || (w.op === "update" && w.path === "") || (w.keys || []).some(k => /^household/.test(k)));   // an empty update counts as a write
+  ok(hhW(again).length === 0 && M.db.get("household/meta/setup/step") === "selfcare", "…and nothing else written: the step stays at selfcare (her \"Yes, remember them\" 2026-12-01: it never moves back)", hhW(again).map(w => w.keys));
   M.A.run("wcGo('room:living')"); M.A.run("wcSave()"); m = M.mark(); M.A.run("wcBack()"); M.A.run("wcSave()"); await M.flush();
-  ok(M.since(m).every(w => (w.keys || []).every(k => k === "household/meta/setup/step")) && Object.keys(M.db.get("household/jobs")).length === ids.length + 1, "Back then Next: nothing doubled (only the step moves)");
+  ok(hhW(M.since(m)).length === 0 && Object.keys(M.db.get("household/jobs")).length === ids.length + 1 && M.db.get("household/meta/setup/step") === "selfcare", "Back then Next: nothing doubled, nothing written — the step stays where it was");
   M.A.run("wcGo('room:living')"); const li = M.j("wcDraft"), vac = li.findIndex(r => /^Vacuum/.test(r.label)), toys = li.findIndex(r => /Put toys back/.test(r.label));
   ok(li.every(r => r.saved && r.on), "a room drawn again starts from what is saved (every line ticked, as saved)");
   M.A.run("wcTick(" + vac + ")"); M.A.run("wcSetWho(" + toys + ",'pip')"); m = M.mark(); M.A.run("wcSave()"); await M.flush();
@@ -393,6 +395,40 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   const SB = path.join(TMP, "house_nostars.js"); fs.writeFileSync(SB, process.env.NFSTARS_BEFORE_HOUSE ? fs.readFileSync(process.env.NFSTARS_BEFORE_HOUSE, "utf8") : stripStars(HSRC));   // NFSTARS_BEFORE_HOUSE: main's house.js before the stars − / + (f30cc23c), for a fault run
   const HS0 = await boot(undefined, { house: SB }), HS1 = await boot(undefined), OS0 = await boot(OLD, { house: SB, tree: JSON.parse(JSON.stringify(oldTree)) }), OS1 = await boot(OLD, { tree: JSON.parse(JSON.stringify(oldTree)) });
   ok(same(HS1, HS0).length === 0 && same(OS1, OS0).length === 0, "Howe and a home on the built-in rooms: every Household page byte-identical with and without the stars − / +", [same(HS1, HS0), same(OS1, OS0)]);
+
+  // ── 8. a line she left unticked stays unticked; her place never moves back (NFREMEMBER; her "Yes, remember them" 2026-12-01) ──
+  console.log("8. Remember what she left unticked");
+  const Q = await boot(MAPLE); await walkHome(Q, ["down", "up"], [["kitchen", "living", "bath"], ["bed", "bed", "bath"]], { bed: ["wren"], bed2: ["oli", "pip"] });
+  Q.A.run("wcStart()"); Q.A.run("wcSave()"); const qk = Q.j("wcDraft"), off = [1, 3].map(x => qk[x].id);
+  ok(qk.every(r => r.on), "a room she has not been through: every suggestion starts ticked (her \"Tick everything\")");
+  off.forEach(id => Q.A.run("wcTick(" + Q.j("wcDraft").findIndex(r => r.id === id) + ")")); m = Q.mark(); Q.A.run("wcSave()"); await Q.flush();
+  ok(keysOf(one(Q, m)).indexOf("household/meta/setup/passed/kitchen") >= 0 && Q.db.get("household/meta/setup/passed/kitchen") === true, "Next on a room records that she has been through it, in the same one update (setup/passed/kitchen)", keysOf(one(Q, m)).slice(-2));
+  const ql = Q.j("wcDraft"); ql.forEach((r, x) => Q.A.run("wcTick(" + x + ")")); m = Q.mark(); Q.A.run("wcSave()"); await Q.flush();
+  ok(JSON.stringify(keysOf(one(Q, m))) === '["household/meta/setup/passed/living","household/meta/setup/step"]' && !Object.keys(Q.db.get("household/jobs") || {}).some(id => /^wt_living_/.test(id)), "a room with everything unticked: no chore, but she has been through it (passed/living + the step)", keysOf(one(Q, m)));
+  ok(Q.db.get("household/meta/setup/step") === "room:bath", "her place: room:bath");
+  m = Q.mark(); Q.A.run("wcGo('room:kitchen')"); const k2 = Q.j("wcDraft");
+  ok(off.every(id => { const r = k2.find(x => x.id === id) || {}; return r.on === false && !r.saved; }) && k2.filter(r => off.indexOf(r.id) < 0).every(r => r.on && r.saved), "through the kitchen again: the two she unticked come back unticked (never saved); the saved ones as saved", k2.map(r => (r.on ? "☑" : "☐") + (r.saved ? "s" : "")));
+  Q.A.run("wcSave()"); await Q.flush();
+  ok(hhW(Q.since(m)).length === 0 && Q.db.get("household/meta/setup/step") === "room:bath", "…Next writes nothing, and her place stays at room:bath (never back to room:living)", hhW(Q.since(m)).map(w => w.keys));
+  Q.A.run("wcGo('room:living')"); const l2 = Q.j("wcDraft"); m = Q.mark(); Q.A.run("wcSave()"); await Q.flush();
+  ok(l2.length > 3 && l2.every(r => !r.on && !r.saved) && hhW(Q.since(m)).length === 0, "the living room, all unticked last time: all unticked again (remembered with no chore saved); Next writes nothing", l2.map(r => r.on));
+  Q.A.run("wcGo('room:bath')"); ok(Q.j("wcDraft").every(r => r.on), "the bathroom, not been through yet: suggestions still start ticked");
+  Q.A.run("wcTick(0)"); Q.A.run("wcSave()"); m = Q.mark(); Q.A.run("wcGo('room:kitchen')"); Q.A.run("wcTick(" + Q.j("wcDraft").findIndex(r => r.id === off[0]) + ")"); Q.A.run("wcSave()"); await Q.flush();
+  ok(JSON.stringify(hhW(Q.since(m)).map(w => keysOf(w).filter(k => /jobs/.test(k)).length)) === "[1]" && Q.db.get("household/jobs/" + off[0] + "/status") === "active" && Q.db.get("household/meta/setup/step") === "room:bed", "she ticks one of them on a second pass: that one chore is written; her place stays (room:bed)", hhW(Q.since(m)).map(w => w.keys));
+  Q.A.run("wcGo('room:bed2')"); const pipBed = () => Q.j("wcDraft").findIndex(r => r.id === "wt_bed2_make_your_bed_pip");
+  ok(pipBed() >= 0 && Q.j("wcDraft")[pipBed()].on, "a bedroom not been through: one \"Make your bed\" per kid, ticked"); Q.A.run("wcTick(" + pipBed() + ")"); Q.A.run("wcSave()"); await Q.flush();
+  Q.A.run("wcGo('room:bed2')"); const pb2 = Q.j("wcDraft")[pipBed()]; ok(pb2.on === false && !pb2.saved && Q.j("wcDraft").find(r => r.id === "wt_bed2_make_your_bed_oli").on, "…Pip's, left unticked, comes back unticked; Oli's, saved, ticked", pb2);
+  // ✎ Change my rooms afterwards: a new room is not been-through (ticked); the home step puts her place back to "chores" — the rooms she
+  // has been through are still remembered
+  for (let x = 0; x < 6; x++) Q.A.run("wcSave()"); Q.A.run("wcClose()"); await Q.flush(); const stEnd = Q.db.get("household/meta/setup/step");
+  Q.A.run("hsGo('floors')"); for (let x = 0; x < 12 && Q.A.run("hsOpen"); x++) { if (Q.A.run("hsScr") === "rooms:down") Q.A.run('hsOptTap("office",1)'); if (Q.A.run("hsScr") === "home") { Q.A.run("hsClose()"); break; } Q.A.run("hsSave()"); } await Q.flush();
+  ok(stEnd === "selfcare" && Q.db.get("household/rooms/office") && Q.db.get("household/meta/setup/step") === "chores", "✎ Change my rooms → a new Office; the home step sets her place to \"chores\" (as it always has)", [stEnd, Q.db.get("household/meta/setup/step")]);
+  Q.A.run("wcGo('room:office')"); const of2 = Q.j("wcDraft"); Q.A.run("wcGo('room:kitchen')"); const k3 = Q.j("wcDraft");
+  ok(of2.length > 0 && of2.every(r => r.on) && off.slice(1).every(id => (k3.find(x => x.id === id) || {}).on === false), "…the new Office counts as not been through (its suggestions ticked); the kitchen still remembers what she left unticked", [of2.map(r => r.on), off.slice(1).map(id => (k3.find(x => x.id === id) || {}).on)]);
+  // before the record existed (slice 8 as merged in #600): a room with a saved row counts as been through; a room with none does not
+  const oldQ = JSON.parse(JSON.stringify(Q.db.get(""))); delete oldQ.household.meta.setup.passed;
+  const Q2 = await boot(MAPLE, { tree: oldQ }); Q2.A.run("wcGo('room:kitchen')"); const kq = Q2.j("wcDraft"); Q2.A.run("wcGo('room:living')"); const lq = Q2.j("wcDraft");
+  ok(off.slice(1).every(id => (kq.find(x => x.id === id) || {}).on === false) && lq.every(r => r.on), "saved before the record: a room with a saved chore counts as been through (kitchen); one with none starts ticked again (living — the one case it cannot know)");
 
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
   console.log((fail ? "FAIL" : "PASS") + " — " + pass + " passed, " + fail + " failed");

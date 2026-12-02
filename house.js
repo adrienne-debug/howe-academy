@@ -2842,6 +2842,16 @@ function wcKey(id){ const R=householdData.rooms||{}, x=R[id]||{}, opt=(typeof hs
 function wcRooms(){ return hhRoomList().filter(function(r){ return r[0]!=="any"; }).map(function(r){ return r[0]; }); }
 function wcSeq(){ return ["people"].concat(wcRooms().map(function(id){ return "room:"+id; })); }
 function wcStepOn(st){ return st==="people"||/^room:/.test(st||""); }
+// NFREMEMBER (her "Yes, remember them" 2026-12-01, the hub's Q-B): the chores step works as the self-care step does — a line she left
+// unticked stays unticked when she goes through that room again, and her saved place never moves back. _hsPast is the one rule both
+// steps use for "is her saved step already past this screen" (q = the step's screens in order; beyond = the step is past all of them).
+function _hsPast(q,st,scr,beyond){ const b=q.indexOf(scr), a=q.indexOf(st); if(b<0) return st===scr||!!beyond; return a<0?!!beyond:a>b; }
+// past the whole chores step: self-care, pets, Mom and Dad and on (never a home-step screen, "chores" itself, or a room screen)
+function wcBeyond(st){ return !!st&&st!=="chores"&&!/^room:/.test(st)&&wcSeq().indexOf(st)<0&&!(typeof hsSeq==="function"&&hsSeq().indexOf(st)>=0); }
+// a room she has been through: Next on it is recorded (household/meta/setup/passed/<room>), or — saved before the record — it has a row.
+// Rooms are remembered one by one because ✎ Change my rooms can add a room (not passed: its suggestions start ticked) and the home step
+// sets the step back to "chores" when she goes through it again.
+function wcRoomPassed(room){ const S=hhSetupRec()||{}, P=S.passed||{}, J=hhJobs(); return !!P[room]||Object.keys(J).some(function(id){ return id.indexOf("wt_"+room+"_")===0; }); }
 // the floor a chore is on, in the words a chore row uses (Down / Up): upstairs = up; the main floor, a one-floor home and a basement = down
 function wcFloor(room,area){ if(area!=="cleaning"&&area!=="pickup") return ""; if(typeof hhOneFloor==="function"&&hhOneFloor()) return ""; const R=householdData.rooms||{}, f=(R[room]||{}).floor||""; return f==="up"?"up":"down"; }   // one floor (hhOneFloor): no floor saved — her "Yes, hide it" 2026-12-01
 function wcWeekly(cad){ cad=cad||"daily"; if(cad==="daily") return 7; if(/^wk:/.test(cad)) return cad.slice(3).split(",").length; if(cad==="2w") return 0.5; const m=/^(\d+)d$/.exec(cad); if(m) return 7/(+m[1]); if(cad==="asneeded") return 0.25; return 0; }
@@ -2868,14 +2878,14 @@ function wcDays(room,rows){ const J=hhJobs(), D={};
 // rooms always give the same days (Sunday is left free)
 function wcDayFor(D,who){ const d=D[who]||[0,0,0,0,0,0,0]; let b=0; for(let i=1;i<6;i++) if(d[i]<d[b]) b=i; return b; }
 // the draft a room screen starts from: what is saved for it, then every starter not saved yet (picked as above), then her own rows
-function wcEnter(room){ const J=hhJobs(), R=householdData.rooms||{}, key=wcKey(room), L=wcLoad(room), out=[], seen={}, W=wcDays(room,[]);
+function wcEnter(room){ const J=hhJobs(), R=householdData.rooms||{}, key=wcKey(room), L=wcLoad(room), out=[], seen={}, W=wcDays(room,[]), back=wcRoomPassed(room);   // NFREMEMBER
   const sleepers=(((R[room]||{}).kind==="bedroom")&&Array.isArray(R[room].people))?R[room].people.filter(wcIsKid):[];
   const add=function(r){ if(!r.saved&&r.cad==="wk") r.cad="wk:"+wcDayFor(W.D,r.who);   // a saved chore keeps its day
     seen[r.id]=1; out.push(r); if(r.on){ W.put(r.who,r.cad,r.minutes); if(L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); } };
   (HOUSE_STARTERS[key]||[]).forEach(function(s){
-    if(s.indexOf("each")>=7){ sleepers.filter(function(k){ const b=wcBand(k); return b!=null&&b>=s[2]; }).forEach(function(k){ add(_wcRow(s,room,k,true,J,wcIdOf(room,s[1],k))); }); return; }
+    if(s.indexOf("each")>=7){ sleepers.filter(function(k){ const b=wcBand(k); return b!=null&&b>=s[2]; }).forEach(function(k){ add(_wcRow(s,room,k,!back,J,wcIdOf(room,s[1],k))); }); return; }
     const id=wcIdOf(room,s[1]); if(J[id]){ add(_wcRow(s,room,"",false,J,id)); return; }
-    const p=wcPick(s,room,L,sleepers); if(p) add(_wcRow(s,room,p.who,p.on,J,id)); });
+    const p=wcPick(s,room,L,sleepers); if(p) add(_wcRow(s,room,p.who,p.on&&!back,J,id)); });
   Object.keys(J).filter(function(id){ return id.indexOf("wt_"+room+"_")===0&&!seen[id]&&J[id]; }).sort(function(a,b){ return (+J[a].ts||0)-(+J[b].ts||0)||(a<b?-1:1); })
     .forEach(function(id){ const j=J[id]; out.push({id:id,emoji:j.emoji||"🧹",label:j.label,who:j.who,cad:j.cad||"daily",minutes:+j.minutes||10,pts:+j.pts||0,area:j.area||"cleaning",stars:+j.pts||0,on:j.status!=="retired",saved:true,own:true,band:0}); });
   return out; }
@@ -2899,9 +2909,10 @@ function wcSave(){ if(!hsOn()||!wcOpen) return null; const u={}, q=wcSeq(), i=q.
       const set=function(f,v){ if(JSON.stringify(j[f])!==JSON.stringify(v)) u[P+"/"+f]=v; };
       if(j.who!==r.who){ set("who",r.who); set("src",src); set("slot",slot); set("order",nextOrd(r.who,slot)); }
       set("cad",r.cad); set("minutes",r.minutes); set("pts",pts); if(j.status==="retired"){ set("status","active"); set("verdict",""); } });
+    if(!((hhSetupRec()||{}).passed||{})[room]) u["household/meta/setup/passed/"+room]=true;   // NFREMEMBER: she has been through this room
   } else if(wcScr!=="people") return null;
-  const S=hhSetupRec()||{}; if(S.step!==nx) u["household/meta/setup/step"]=nx;
-  _hsApply(u); if(nx==="selfcare"){ wcScr="end"; wcDraft=null; wcEdit=-1; hhRender(); } else wcGo(nx); return u; }
+  const S=hhSetupRec()||{}; if(S.step!==nx&&!_hsPast(q,S.step,nx,wcBeyond(S.step))) u["household/meta/setup/step"]=nx;   // NFREMEMBER: the step only moves on
+  if(Object.keys(u).length) _hsApply(u); if(nx==="selfcare"){ wcScr="end"; wcDraft=null; wcEdit=-1; hhRender(); } else wcGo(nx); return u; }
 // taps inside a room screen: the draft only (nothing written until Next)
 function wcTick(i){ if(!wcDraft||!wcDraft[i]) return; wcDraft[i].on=!wcDraft[i].on; hhRender(); }
 function wcOpenLine(i){ wcEdit=(wcEdit===i)?-1:i; hhRender(); }
@@ -3001,7 +3012,7 @@ const WCP_WHEN=[["morning","Morning"],["evening","Bedtime"]];
 let wcpOpen=false, wcpScr="", wcpDraft=null, wcpEdit=-1, wcpPets=null;
 function wcpSeq(){ return wcKids().map(function(k){ return "care:"+k; }).concat(["pets"]); }
 // a screen she has already been through (the step is past it): a line she left unticked is not saved, so it comes back unticked
-function wcpPassed(scr){ const st=(hhSetupRec()||{}).step, q=wcpSeq(), b=q.indexOf(scr); return b<0?st===scr:(st==="grownups"||q.indexOf(st)>b); }
+function wcpPassed(scr){ const st=(hhSetupRec()||{}).step; return _hsPast(wcpSeq(),st,scr,st==="grownups"); }   // NFREMEMBER: the one rule both steps share
 function wcpStepOn(st){ return st==="selfcare"||st==="pets"||/^care:/.test(st||""); }
 // the words of a pet line: her names ("Rex and Bo"), else "the dog" / "the dogs" / "the goats" (other: what she typed)
 function wcpPetWho(kind,P){ const p=P||{}, k=PET_KINDS.find(function(x){ return x[0]===kind; })||PET_KINDS[7], n=Math.max(1,+p.n||1);
