@@ -11,7 +11,8 @@
 //   5. the ask-kind table: the contract (a later kind added in its own block, the engine untouched), refusals, the room rule
 //   6. every page and guide fits (headless Google Chrome): 0 px over, every ask's art inside its box
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// the engine and its own "Make it" kinds: later ask kinds (each its own NB_MP_<KIND> block after NB_MATHPLAY_END) have their own tests
+const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

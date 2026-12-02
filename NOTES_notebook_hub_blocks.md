@@ -581,3 +581,39 @@ amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, nu
 - `nbMathPlayOn(kid)` reads notebookSettings/<kid>/mathPlay (true / false); nothing saved = ON.
 - `nbMathPlaySet(kid)` — Mom's tap only (momHere): flips it, keeps the local copy, writes ONE value at
   notebookSettings/<kid>/mathPlay (never under ?dryrun=1), redraws the Notebook tab. Nothing else writes; nothing runs on load.
+
+## NB_MP_PATH
+
+`notebooks.js`, after `NB_MATHPLAY_END` (its own block; other ask kinds sit beside it). Number sense slice 8, the notebook half
+(PLAN_number_sense_2026-11-25.md §6b row 8): "Fill the path", the paper partner of the 🔢 Number Train game. Her words, 2026-12-01:
+"build the number train". The game is "choose the next car"; the page is a different form ("place"): the child WRITES the numbers.
+
+- **One mpAddKind call**, id `path`, tag "🚂 Fill the path", form `place`, strands `numerals` + `count`, stages 1–4. Nothing of
+  the engine is touched; no CSS of its own (the train is one inline SVG in the look's colours inside the engine's `.mp-art`).
+- **What prints.** A train like the game's: the engine at the left, five cars after it. The first two cars print their number
+  (pale fill, dark outline); the next three are empty, dashed, with a light writing line. Cars are 84 × 80 px (the daily page
+  traces its number at 46–58 px, so two or three big digits fit). The art is 600 × 108 px, height class "l" (130).
+- **The steps, in step with the Number Train's levels** (games.js NTRAIN on its own branch: 1 next number in 1–10 · 2 past 10 ·
+  3 start anywhere · 4 count back · 5 by tens; levels 2–4 cross a ten when the kid's numbers allow — a car to place is a ten going
+  on, ends in 9 going back). The game moves up by clean rounds; paper can't, so the step follows the CARD (no game log read, so a
+  reprint is always the same page):
+  - (a) a numeral 1–10 → count on inside 1–10 (1, 2 → 3, 4, 5 … 6, 7 → 8, 9, 10);
+  - (b) a numeral 11–20 → past 10: 7, 8 → 9, 10, 11 · 8, 9 → 10, 11, 12 · 16, 17 → 18, 19, 20;
+  - (c) a numeral 21–100, or a "thirty" … "one hundred" counting card → across the nearest ten: 28, 29 → 30, 31, 32 (on) or
+    32, 31 → 30, 29, 28 (back); one hundred → 96, 97 → 98, 99, 100;
+  - (d) a "1 less than n" card → count back: inside 1–10 (n ≤ 10: 9, 8 → 7, 6, 5) or across 10 (n 11–20: 12, 11 → 10, 9, 8);
+  - (e) a "10, 20, 30, what comes next?" card → by tens from a ten: 10, 20 → 30, 40, 50 (up to 60 … 100).
+  "1 more than n" cards give nothing (the engine's own `more` kind uses them); so do teens, bigger, partners.
+- **So each stage gets:** stage 1 → (a); stage 2 → (b), looking back at (a); stage 3 → (d) both kinds, looking back at (a), (b)
+  when the kind isn't already on the page; stage 4 → (c) and (e) once the kid holds 21–100, else only look-backs (a, b, d) — the
+  stage's own tens cards need 30, 40 … and the engine's held numbers come only from numerals / counting words to twenty / "10 + n".
+- **Only the kid's numbers.** All five cars are in `shows`, so the engine drops any path with a number the kid has no card for.
+  That is why (c) and (e) need the Numbers 21–100 pack (MFP_NUM100). NOTE: the Math play wire (index.html NB_MATHPLAY_WIRE) does
+  not hand the pack's cards over yet — nsCardsFor reads the unit only. Until it does, no kid gets (c) or (e). test_nb_mp_path.js
+  tries both ways the wire could pass them (held with no stage; tagged with the kid's stage).
+- **Nothing to write is printed.** The words ("Count on. Write the next numbers on the train.") and the 🔊 ("Count on. The train
+  starts 28, 29. Write the next numbers on the train.") name only the two printed cars. The Grown-Up Guide line gives the gaps and
+  what to watch: "The missing numbers: 30, 31, 32. Did they say the numbers as they wrote? Watch the step from 29 to 30." (tens:
+  "Did they say “thirty, forty, fifty” as they wrote? Watch that each car goes up a whole ten, not one (20, then 30).")
+- **test_nb_mathplay.js** (the engine's own test) now reads notebooks.js minus every later `NB_MP_<KIND>` block, so it keeps
+  testing the engine and its "Make it" kinds; each later kind has its own test (this one: test_nb_mp_path.js).
