@@ -3,7 +3,7 @@
 // rewrite, byte for byte (ORIGINAL_SHA256) — so every item not listed here is unchanged, without git.
 module.exports = {
   ORIGINAL_SHA256: "209c09a18fff27a19ebd6bb085c8b10cf72de83d86b7522371d2d0a85b8fb8fd",
-  // NB_SCORECARD 2026-12-02: the score table (iowa_default) left this line for the family's own data. This is the same old line
+  // NB_SCORECARD 2026-12-02: the score table left this line for the family's own data. This is the same old line
   // (commit a48f7d83^) with only that one field — and its name in the trailing comment — cut out.
   ORIGINAL_SHA256_NO_SCORES: "6243c1fb283f08a0cfc89e051038c06425a89528f92fce3c0a6980081e37529c",
   PAIRS: [
