@@ -29,6 +29,7 @@ const ok = (c, m, extra) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ "
 function cutBlock(s, a, z) { const i = s.indexOf(a), j = s.indexOf(z); if (i < 0 || j < 0) throw new Error("block not found: " + a); const e = s.indexOf("\n", j); return s.slice(0, i) + s.slice(e + 1); }
 function swap(s, from, to) { if (s.indexOf(from) < 0) throw new Error("not found: " + from.slice(0, 70)); return s.split(from).join(to); }
 function stripHouse(s) {
+  if (s.indexOf("// NFCARE_START") >= 0) s = cutBlock(s, "// NFCARE_START", "// NFCARE_END").split("\n").filter(l => l.indexOf("// NFCARE") < 0).join("\n");   // slice 9 stands on slice 8
   s = cutBlock(s, "// NFCHORES_START", "// NFCHORES_END");
   s = s.split("\n").filter(l => l.indexOf("// NFCHORES") < 0).join("\n");
   s = swap(s, "Next: your chores, room by room.</div>'; }", "Chores come next. For now you can add a chore by hand with ＋ Add a chore at the top of this page.</div>'; }");
@@ -40,7 +41,7 @@ function stripHouse(s) {
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "nfchore-"));
 const SRC = fs.readFileSync(INDEX, "utf8"), HSRC = fs.readFileSync(HOUSE, "utf8");
 let BI = SRC, BH = "";
-try { BI = process.env.NFCHORE_BEFORE_SRC ? fs.readFileSync(process.env.NFCHORE_BEFORE_SRC, "utf8") : SRC.split("\n").filter(l => l !== "// ⇢ house.js: NFCHORES").join("\n"); } catch (e) { ok(false, "the app before: index.html read", String(e)); }
+try { BI = process.env.NFCHORE_BEFORE_SRC ? fs.readFileSync(process.env.NFCHORE_BEFORE_SRC, "utf8") : SRC.split("\n").filter(l => l !== "// ⇢ house.js: NFCHORES" && l !== "// ⇢ house.js: NFCARE").join("\n"); } catch (e) { ok(false, "the app before: index.html read", String(e)); }
 try { BH = process.env.NFCHORE_BEFORE_HOUSE ? fs.readFileSync(process.env.NFCHORE_BEFORE_HOUSE, "utf8") : stripHouse(HSRC); } catch (e) { ok(false, "stripHouse runs", String(e)); }
 ok(!!BH && !/NFCHORES|wcDoorHTML|HOUSE_STARTERS|wcStart/.test(BH) && !/NFCHORES/.test(BI), "the app before: no trace of slice 8 left");
 const INDEX_BEFORE = path.join(TMP, "index.html"), HOUSE_BEFORE = path.join(TMP, "house.js");
@@ -198,7 +199,7 @@ const overlap = (a, b) => { const A = wordsOf(a), B = wordsOf(b); let n = 0; A.f
   const endT = textOf(draw(M, HH("review")));
   ok(/🧹 Chores ✅ Your chores are set up 48 chores in 6 rooms\. More comes next\. For now you can add or change a chore with ＋ Add a chore or ✎ on any chore\. ← Back Done/.test(endT), "the end: \"Your chores are set up — 48 chores in 6 rooms. More comes next…\"", endT.slice(0, 300));
   M.A.run("wcClose()");
-  ok(/✅ Your chores are set up: 48 chores in 6 rooms\. More comes next\./.test(page(M)), "closed: the door says so, with ✎ Go through the rooms again");
+  ok(/✅ Your chores are set up: 48 chores in 6 rooms\. (More comes next\.|Next: every-day self-care for each child, then any animals\.)/.test(page(M)) && /✎ Go through the rooms again/.test(page(M)), "closed: the door says so (and, with slice 9, what comes next), with ✎ Go through the rooms again");
   // the row shape: exactly what ＋ Add a chore makes, plus minutes
   const wk = J.wt_kitchen_mop_the_kitchen_floor || {}, kd = J.wt_kitchen_clear_the_table_after_dinner || {};
   ok(!!J.wt_kitchen_mop_the_kitchen_floor && !!J.wt_bed2_make_your_bed_pip, "the ids are fixed: wt_kitchen_mop_the_kitchen_floor, wt_bed2_make_your_bed_pip (one per room + chore [+ kid])", ids.slice(0, 3));
