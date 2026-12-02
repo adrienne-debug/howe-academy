@@ -14620,6 +14620,14 @@ function hhGuessFloor(label,zone){
   if(/kitchen|dining|living|school|entry|hallway downstairs|front hallway|side door|front door|island|couch|tv|office|fridge|game shelf|buffet|dishes|counter|stove|desk|bookcase|coffee table|columns|china/.test(l)||zone==="kitchen"||zone==="living"||zone==="school") return "down";
   return "ask";
 }
+// HHNODOUBLE_START — 📥 "Bring in the N new" never doubles Mom's or Dad's chores (her "Yes, fix it" 2026-12-02). Under Take over
+// her list and Dad's are built from the table (hhDerivePerson, keyed by the row's src.id), but hhLiveRows named each one "mc_"/"dc_" + that
+// key, so every Mom/Dad row made in the table itself (＋ Add a chore, the walkthrough's rows, Give to) was "new" on 📋 Review and a tap
+// wrote a second table row. Now each record built from the table — and each of today's plan rows (hdDerivePerson) — carries its row's id as a hidden _hh —
+// as hhStepOf does for the kids' steps: not enumerable, so no save, copy or JSON ever carries it — and hhLiveRows uses it. Nothing reads it
+// anywhere else; no row is rewritten, merged or retired.
+function hhNdTag(c,id){ Object.defineProperty(c,"_hh",{value:id,enumerable:false,writable:true}); return c; }
+// HHNODOUBLE_END
 // Every chore as it exists on the live lists right now — raw (unrotated) steps, so each kid's own step is the row.
 function hhLiveRows(){
   const rows=[]; const KEEP=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","slot","trav"];
@@ -14631,9 +14639,9 @@ function hhLiveRows(){
       rows.push({id:st._hh||("rt_"+slot+"_"+kid+"_"+hhSlug(st.label)),who:kid,fields:f,src:{kind:"routine",slot:slot,kid:kid,i:i},source:source}); });   // _hh = 🏡 HOUSEHOLD_TAKEOVER
   }); });
   const mc=(typeof mcAll==="function")?mcAll():{}; Object.keys(mc).forEach(function(id){ const c=mc[id]; if(!c||!c.label) return;
-    rows.push({id:"mc_"+hhSlug(id),who:"mom",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"momChore",id:id},source:"momChores"}); });
+    rows.push({id:c._hh||("mc_"+hhSlug(id)),who:"mom",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"momChore",id:id},source:"momChores"}); });   /* HHNODOUBLE */
   const dc=(typeof dcAll==="function")?dcAll():{}; Object.keys(dc).forEach(function(id){ const c=dc[id]; if(!c||!c.label) return;
-    rows.push({id:"dc_"+hhSlug(id),who:"dad",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"dadChore",id:id},source:"dadChores"}); });
+    rows.push({id:c._hh||("dc_"+hhSlug(id)),who:"dad",fields:{label:c.label,cad:c.cad||"daily",slot:c.slot||"",pts:0,ts:c.ts||0},src:{kind:"dadChore",id:id},source:"dadChores"}); });   /* HHNODOUBLE */
   const gb=(typeof gbList==="function"&&!(typeof gbSwOn==="function"&&gbSwOn()))?gbList():[]; gb.forEach(function(g,i){ if(!g||!g.label) return;   // HOUSEGRABS: switched, the table is the list
     rows.push({id:"gb_"+hhSlug(g.label),who:"grab",fields:{label:g.label,emoji:g.emoji||"",pts:g.pts||0,cad:g.cad||"daily"},src:{kind:"grab",i:i},source:"Up for Grabs"}); });
   return _hhUniq(rows);
@@ -15227,7 +15235,7 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
 function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
 function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return hhStepOf(jobs[id],id); }); }); }); return out; }
-function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
+function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
   if(hhTakeoverOn()){ _hhWasOn=true; routineCfg2=hhDeriveKids(); morningRoutineCfg={}; _hhRefill(momChoresData,hhDerivePerson("mom")); _hhRefill(dadChoresData,hhDerivePerson("dad")); }
@@ -16728,7 +16736,7 @@ function hdDerivePerson(who,out,jobs){ try{
   const t=_todayStr(), r=hdLive(t); if(!r) return out; const o={};
   Object.keys(out).forEach(function(k){ if(k.charAt(0)==="_"){ o[k]=out[k]; return; } const id=Object.keys(jobs).find(function(x){ return jobs[x].who===who&&((jobs[x].src&&jobs[x].src.id)||x)===k; }); if(!(id&&hdManaged(jobs[id]))) o[k]=out[k]; });
   Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&jobs[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id;
-    const c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c; });
+    const c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ });
   return o; }catch(e){ return out; } }
 // Mom's / Dad's own tick on a plan row (mcToggle / dcToggle, after their stamp): the plan's record, last-done and the counters; the
 // kid owner's old row is marked too. No stars (grown-ups are not paid).
