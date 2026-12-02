@@ -663,3 +663,41 @@ from the square beats counting from 1).
 - **Not built** (her brief): online or two-device play, scores, timers, harder rules, anything that uses or changes a kid's cards, the
   printed board, the Number Train. No app-wide sound switch exists, so none is added (the device's own volume).
 - Test: `test_number_race.js` (whole app in the demo-week sandbox, this tree vs. the baseline without the feature).
+## MFP_QUICKLOOK
+
+👀 Quick Look — the drill-and-games half of slice 5 of PLAN_number_sense_2026-11-25.md (§1e "Alongside A–C … seeing small
+amounts at a glance", §2 "where the evidence is thin": NOT the dot-cloud "guess which has more" games). Her words 2026-12-01:
+"start these New Pre-K pages and decks: Quick Look (seeing small amounts at a glance)".
+
+- **A pack beside the stage, not a stage.** The plan's row said "a new path stage", but a new stage would renumber the path and
+  break the stage → level map she confirmed (NSLADLVL_MAP), and she chose "Beside his stage" for the Numbers 21–100 pack. So it is
+  built exactly like MFP_NUM100: cards in code, "＋ Add Quick Look" on the kid's row (Mom mode or Dad's link, any stage, a kid on
+  the path's roll), a confirm first, ONE `db.ref("mastery").update(paths)` for that kid — the list entries
+  `<kid>_custom_items/<n>` (20, cat "Quick Look"), as many learning cards `<kid>/<n>` as the deck's learning spots allow (3 by
+  default), and the deck's how-to `<kid>_settings/cat_instructions/Quick Look` + `cat_instructions_kid/Quick Look` only when
+  neither is set. Never kidStage, enrolled, the unit's record or another kid. Moving stage never touches the deck.
+- **One card per number, 1–20; the picture changes day to day.** Sets: 1–5 (dice, a line, a five-frame, a loose cluster —
+  1 has 2 ways, 2 has 3, 3–5 have 4), 6–10 as "5 and some" (a ten-frame with the five in blue and the some in orange; two dice,
+  5 + the rest), 11–20 on two ten-frames (a full ten in blue, the some in orange) — 37 pictures. Every picture is a fixed inline
+  SVG (no randomness, no dot clouds). Why a card per number and not per picture: the ladder tracks "does Sam see 4 at a glance"
+  (not "does Sam remember this one picture"); Match then has one "4" tile; the deck is 20 cards, not 37, so it moves through
+  the learning spots twice as fast. `mqlWay` picks the day's way (date + number), the one-more-look pass the next way.
+- **The drill card** (`mqlSlideHtml`, hooked ahead of the flip / flash / Show me branches in `buildSlideCard`): the dots show;
+  `mqlArm` (called for the card on screen only — every card is also built unseen to measure heights) starts ONE timer of
+  `MFP_QL_FLASH_MS` (2000 ms); then the app redraws that card with a "?" box, "How many? Say it!" and 👀 Check. Check works only
+  after the dots are gone and brings them back WITH the numeral. The numeral is never in the card before that (no name line, no
+  Trace it, no Show me, no read-aloud). Scoring is the drill's own: the child says it out loud, a grown-up in Log taps ✓ ✗ ~ /
+  Shown Today, the ladder moves as for any card (mastApplyScores untouched), and an open learning spot pulls the next number
+  from the kid's list. Why "say it, then Check" and not "tap a numeral from a few": the drill's form is SAY (NS_SURFACE_FORMS);
+  picking a numeral from a few is the games' choose / match form — no surface repeats another's task in the same form.
+- **The printed drill is NOT changed here** (test_drill_switch pins the PAPERDRILL block to main). Open question: on paper a Quick
+  Look card would print as a plain numeral ("4") — a numeral-reading card, not a quick look. Proposed one-line follow-up: leave
+  Quick Look cards off the printed drill so they wait for the screen.
+- **Games** (one source): `strandOf` → deck "Quick Look" is strand quicklook (say · make · match · sort). `_nsgForms` tags the
+  pack's cards from the code like the 21–100 pack. So for a path kid: Match / Memory / Beat my time (picture ↔ numeral — the
+  tile is the dot picture via `_smTileVis`, the word tile the numeral) and Sort it take them; Which one?, Whack-a-mole, Bingo,
+  True / Not true and every say-it game leave them out. Sort it: bins "less than 5" (1–4), "5 and some" (6–10), "10 and some"
+  (11–20); 5 sits out; the card is the picture and picking it up says nothing. Set (a) alone makes only one bin, so Sort it
+  offers the deck once 6+ are in play (Match carries set (a) until then).
+- **Sprints**: quicklook has no speed form → both drill-pool readers drop the cards (NSSPRINT's rule; a sprint the rule would
+  empty keeps its list, as for every card).
