@@ -28130,6 +28130,7 @@ function mpSchAgendaHTML(who,d){
   finally{ kid=_pk; day=_pd; }
 }
 function mpSchWeekHTML(who){
+  { const _wv=(typeof wkvHTML==="function")?wkvHTML(who):null; if(_wv!=null) return _wv; }   // 🔭 WKVIEW: looking ahead (Mom's lens) — the page is drawn there
   // 🗓 MPSCHWK_NAV: ‹ › to last / next week; another week draws read-only from its own Firebase copy.
   const nav=(typeof mpSchWkNavHTML==="function")?mpSchWkNavHTML():'';
   if(typeof mpSchWkIsOther==="function"&&mpSchWkIsOther()) return nav+mpSchWkOtherHTML(who);
@@ -28210,6 +28211,7 @@ function mpSchWkNum(){ return _mpSchWkCurNum()+mpSchWkOff; }
 function mpSchWkIsOther(){ return !!mpSchWkOff; }
 function mpSchWkStep(n){
   if(typeof bwlStep==="function"&&bwlStep(n)) return;   // 📅 BWLABEL: a week with no school steps through last school week
+  if(typeof wkvStep==="function"&&wkvStep(n)) return;   // 🔭 WKVIEW: › from this week walks forward by calendar week
   const to=mpSchWkOff+(n<0?-1:1);
   if(_mpSchWkCurNum()+to<1) return;
   mpSchWkOff=to; mpSchWkDay=null;
@@ -28276,8 +28278,8 @@ function _mpSchWkMark(c,t,past){
   const done=!!(c.checked&&c.checked[t.id]);
   return {done:done,txt:done?' ✓':' · not done'};
 }
-function mpSchWkOtherHTML(who){
-  const wn=mpSchWkNum(), c=mpSchWkLoad(wn), past=mpSchWkOff<0;
+function mpSchWkOtherHTML(who,pj){   // 🔭 WKVIEW: pj = a projected week to draw in place of weekN's own copy (same read-only grid and day list)
+  const wn=mpSchWkNum(), c=pj||mpSchWkLoad(wn), past=mpSchWkOff<0;
   const msg=s=>'<div style="padding:24px 16px;text-align:center;color:var(--muted);font-size:13px">'+s+'</div>';
   if(c.loading) return msg('Loading Week '+wn+'…');
   if(!c.tasks.length) return msg(c.failed?'Couldn’t load Week '+wn+'.':(past?'Nothing saved for Week '+wn+'.':'Week '+wn+' hasn’t been built yet.'));
@@ -28322,6 +28324,114 @@ function mpSchWkOtherHTML(who){
   return h+'</div></div>';
 }
 // 🗓 MPSCHWK_NAV_END
+// 🔭 WKVIEW_START — Mom's Day ▸ 🗓 Schedule ▸ Week: › walks FORWARD by CALENDAR week, to the end of the plan (her "Yes, start it"
+// 2026-12-01; "i could see some families wanting to print the whole year" → to the plan's END, not 8 weeks). Mom's lens only.
+// A future week whose cards exist (built or parked) draws exactly as before; a plan week not built yet draws the PROJECTION
+// (wkpjChain, 🔭 WKPROJ) under the "Projected" banner — read-only, no id, nothing to check off; a week with no plan week says
+// the break; the plan's last week disables ›. The chain is worked out lazily, kept in MEMORY only (wkvMem) and thrown away
+// when anything it read changes (wkvSig). Reads: the old page's own once() of weekN, one once() of weekConfig. Writes: none.
+// ‹ (past weeks, "Last school week") is the old page, untouched. More: NOTES_week_projection.md § WKVIEW.
+let wkvFwd=0, wkvMem=null, wkvSavedCfg=null, wkvAsked={}, wkvBusy=false;   // weeks ahead being shown (0 = the old page) · the chain · weekConfig as read once (null = not yet, false = could not) · weeks already asked for · a step is queued
+function wkvOn(){ try{ return typeof wkpjChain==="function"&&typeof _bwlBreak==="function"&&momHere()&&!(typeof _kioskD==="function"&&_kioskD())&&!(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD); }catch(e){ return false; } }
+// the Monday of the week this page calls "This week": the board's — or the calendar's own when the board is behind it and no build is coming (a break)
+function wkvBase(){
+  const r=gwWeekDateRange(currWeekNum()), t=calNormDate(_schoolWeekDateFor(_todayStr())), d=_bwlD(t), eff=d?_bwlAdd(t,-((d.getDay()+6)%7)):"";
+  return (eff&&typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek())?eff:((r&&r.start)||eff);
+}
+function wkvMon(i){ return _bwlAdd(wkvBase(),7*i); }
+function wkvPlanEnd(){ const r=gwWeekDateRange(_maxPlanWeek()); return (r&&r.end)||""; }
+// everything the chain read, as one short string: a new day, another board week, a card checked / moved / added, a curriculum
+// edit, the calendar, the rules, hand-made days, saved week settings, the past weeks arriving, the practice rhythm → a different
+// string. (The past weeks themselves are not read: a week that closes changes WK.)
+function wkvSig(){
+  try{
+    const open=(weekData.tasks||[]).map(function(t){ return (t&&!checked[t.id])?t.id+"@"+t.day:""; }).join(",");
+    const s=[_todayStr(),WK,wkvBase(),open,Object.keys(checked||{}).length,(currData&&currData.lastEdit)||"",JSON.stringify((currData&&currData.done)||{}).length,
+      JSON.stringify(calendarData||{}),JSON.stringify(rulesData||{}),JSON.stringify(scheduleOverrides||{}),JSON.stringify(wkvSavedCfg||0),
+      fbArchiveLoaded?1:0,JSON.stringify((masteryData&&masteryData.retrievalPlan)||{})].join("\u0001");
+    let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0;
+    return s.length+":"+h;
+  }catch(e){ return "?"; }
+}
+function wkvPaint(){ if(wkvFwd&&tab==="moms-plan"&&mpSubView==="cal"){ try{ _mpSchRender(); }catch(e){} } }   // paint again — only while she is still on this page, looking ahead
+function wkvLoadSaved(){   // weekConfig, once: a sitter day or a Saturday already set for a future week belongs in its projection
+  if(typeof db==="undefined"||!db){ wkvSavedCfg=false; return; }
+  try{ db.ref("weekConfig").once("value",function(s){ wkvSavedCfg=s.val()||{}; wkvPaint(); },function(){ wkvSavedCfg=false; wkvPaint(); }); }catch(e){ wkvSavedCfg=false; }
+}
+function wkvMore(mem,n){   // n more calendar weeks onto the chain (the walker carries on from where it stopped)
+  const r=wkpjChain({from:mem.from,weeks:n,saved:wkvSavedCfg||undefined,keep:true,state:mem.state||undefined});
+  if(!r||!r.ready){ mem.err=(r&&r.why)||"error"; return; }
+  r.weeks.forEach(function(k){ mem.weeks.push(k); }); mem.state=r.state||null; if(r.end==="plan-end") mem.end=true;
+}
+// the projected week of Monday m → {wk} · {wait, done, of} (being worked out, off the tap) · {why} (not ready / could not)
+function wkvWeek(m,now){
+  const why=wkpjReady(); if(why) return {why:why};
+  if(wkvSavedCfg===null) return {wait:true,done:0,of:0};
+  const sig=wkvSig(); if(!wkvMem||wkvMem.sig!==sig){ if(!wkvMem||wkvMem.wk!==WK||wkvMem.day!==_todayStr()) wkvAsked={};   // another board week or day: a week ahead may have been built since — ask again
+    wkvMem={sig:sig,wk:WK,day:_todayStr(),from:wkvMon(1),weeks:[],state:null,end:false,err:""}; }   // something it read changed: the chain is thrown away
+  const mem=wkvMem, find=function(){ return mem.weeks.filter(function(k){ return k.monday===m; })[0]; };
+  let k=find(); if(k) return {wk:k};
+  if(mem.err) return {why:mem.err};
+  if(mem.end||m<mem.from) return {why:"error"};
+  const lastM=mem.weeks.length?mem.weeks[mem.weeks.length-1].monday:_bwlAdd(mem.from,-7), need=Math.round((_bwlD(m)-_bwlD(lastM))/6048e5);
+  if(now||(need<=1&&mem.state)){ wkvMore(mem,now?Math.min(need,6):1); k=find(); if(k) return {wk:k}; if(mem.err) return {why:mem.err}; if(!now||mem.end) return {why:"error"}; }
+  if(!wkvBusy){ wkvBusy=true; setTimeout(function(){ wkvBusy=false; if(!wkvFwd||!wkvOn()) return; try{ wkvWeek(wkvMon(wkvFwd),true); }catch(e){} wkvPaint(); },0); }
+  return {wait:true,done:mem.weeks.length,of:mem.weeks.length+Math.max(0,Math.round((_bwlD(m)-_bwlD(mem.weeks.length?mem.weeks[mem.weeks.length-1].monday:_bwlAdd(mem.from,-7)))/6048e5))};
+}
+function wkvSync(){ const wn=wkvFwd?weekNumForDate(wkvMon(wkvFwd)):0; mpSchWkOff=wn?wn-_mpSchWkCurNum():0; }   // the old page's own week number follows (a week with no plan week has none)
+// ‹ › — true = handled here. Forward from "This week" (the old page's › asks here, after the break-week step has had its say; not
+// from a past week, not from "Last school week"), and every step while ahead (this page's own arrows).
+function wkvStep(n){
+  if(!wkvOn()) return false;
+  if(!wkvFwd){
+    if(!(n>0&&mpSchWkOff===0&&!mpSchWkLast)) return false;
+    if(wkvMon(1)>wkvPlanEnd()){ try{ gwShowToast("This is the last week of the plan."); }catch(e){} return true; }
+    wkvFwd=1; wkvAsked={}; wkvSavedCfg=null; wkvLoadSaved();
+  } else if(n>0){ if(wkvMon(wkvFwd+1)>wkvPlanEnd()) return true; wkvFwd++; }
+  else wkvFwd--;
+  mpSchWkDay=null; wkvSync(); _mpSchRender(); return true;
+}
+function wkvBack(){ wkvFwd=0; mpSchWkBack(); }
+function wkvCard(k){   // a projected week in the shape the old page draws (weekN's own: tasks, checked, dates)
+  if(!k._wv){ const dt={}; Object.keys(k.days||{}).forEach(function(dn){ dt[dn]=_bwlShort(k.days[dn]); }); k._wv={wn:k.wn,tasks:k.cards||[],checked:{},dates:dt,loading:false,failed:false,projected:true}; }
+  return k._wv;
+}
+// the whole Week page while looking ahead (null = not looking ahead: the old page draws itself)
+function wkvHTML(who){
+  if(!wkvFwd) return null;
+  if(!wkvOn()||mpSchWkLast){ wkvFwd=0; return null; }
+  const m=wkvMon(wkvFwd), wn=weekNumForDate(m), range=_bwlRange(m,_bwlAdd(m,4)), last=wkvMon(wkvFwd+1)>wkvPlanEnd();
+  const msg=function(s){ return '<div style="padding:24px 16px;text-align:center;color:var(--muted);font-size:13px">'+s+'</div>'; };
+  const WHY={"archive":"Loading the past weeks…",week:"Loading this week…",mastery:"Loading the practice plan…",curriculum:"Loading the plan…"};
+  let sub=range, body="";
+  if(!wn){ let b=null; try{ b=_bwlBreak(m,m,_bwlAdd(m,5)); }catch(e){} body=msg(esc(b?"No school — "+b.name+", "+_bwlRange(b.start,b.end):"No school week planned")); }
+  else{
+    if(mpSchWkOff===0){ wkvFwd=0; return null; }                       // the old page was sent back to this week from somewhere else: it draws itself
+    sub="Week "+wn+" · "+range;
+    if(!wkvAsked[wn]){ wkvAsked[wn]=1; mpSchWkLoad(wn); }             // are this week's cards there already (built or parked)? the old page's own read, once
+    const c=mpSchWkCache["week"+wn];
+    if(c&&c.loading) body=msg("Loading Week "+wn+"…");
+    else if(c&&c.tasks&&c.tasks.length){ sub+=" · read-only"; body=mpSchWkOtherHTML(who); }   // real cards: exactly the old page
+    else{
+      const g=wkvWeek(m);
+      if(g.wait) body=msg("Working out the weeks ahead…"+(g.of>1?" ("+g.done+" of "+g.of+")":""));
+      else if(g.why){
+        if(g.why==="archive"&&typeof archiveWhenAll==="function") archiveWhenAll(wkvPaint);   // ARCHENSURE: the page asks for the past weeks, as it does for a past week, and paints again when they arrive (🔭 WKVIEW)
+        body=msg(WHY[g.why]||"Couldn’t work out the weeks ahead."); }
+      else if(g.wk.kind==="plan"){ sub+=" · Projected";
+        body='<div data-wkv="projected" style="max-width:560px;margin:10px auto 0;padding:8px 12px;border:1.5px dashed #b45309;border-radius:10px;background:#fffbeb;color:#92400e;font-size:12.5px;font-weight:700;text-align:center">Projected — if every lesson is done on its day. It will change.</div>'+mpSchWkOtherHTML(who,wkvCard(g.wk)); }
+      else if(g.wk.kind==="off") body=msg(esc("No school — every day of Week "+wn+" is off"+(g.wk.name?" ("+g.wk.name+", "+_bwlRange(g.wk.start,g.wk.end)+")":"")));
+      else body=msg("Couldn’t work out Week "+wn+".");
+    }
+  }
+  const arrow=function(n,ch,on){ return '<button '+(on?'onclick="wkvStep('+n+')"':'disabled')+' aria-label="'+(n<0?'Previous':'Next')+' week" style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:#fff;font-size:16px;font-weight:800;cursor:'+(on?'pointer':'default')+';opacity:'+(on?1:.35)+'">'+ch+'</button>'; };
+  return '<div style="display:flex;align-items:center;gap:10px;justify-content:center;padding:12px 12px 0">'+arrow(-1,'‹',true)
+    +'<div style="text-align:center;min-width:150px"><div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700">'+(wkvFwd===1?'Next week':'In '+wkvFwd+' weeks')+'</div>'
+    +'<div style="font-size:11px;color:var(--muted);font-weight:700">'+esc(sub)+(last?' · end of the plan':'')+'</div>'
+    +'<button onclick="wkvBack()" style="border:none;background:none;color:#2B7A78;font-size:11px;font-weight:800;cursor:pointer;padding:0">↩ back to this week</button></div>'
+    +arrow(1,'›',!last)+'</div>'+body;
+}
+// 🔭 WKVIEW_END
 // 👨 Dad's own calendar (her ask 2026-09-05: "make his own tab so it works on his phone") — the
 // same lens, toggles and Family/kid row, under HIS header with a way back to Dad's Day. On
 // ?kiosk=dad it keeps him on his side of the app instead of landing in Mom HQ.
@@ -96930,17 +97040,18 @@ function wkpjWalk(o){
   const boardMon=br.start, effD=_bwlD(_schoolWeekDateFor(today)); effD.setDate(effD.getDate()-((effD.getDay()+6)%7)); const effMon=_bwkIso(effD);
   // from next week: the calendar week after the board's — or, when the board is already behind the calendar (a Sunday before
   // the build, a break), the week today belongs to
-  let mon=(o.from&&_bwlD(o.from))?o.from:(effMon>boardMon?effMon:_bwlAdd(boardMon,7));
+  const st=(o.state&&o.state.ctx)?o.state:null;   // 🔭 WKVIEW: carry on a chain from where it stopped (o.keep hands the state back) — valid only while nothing the chain read has changed; the caller checks
+  let mon=st?st.next:((o.from&&_bwlD(o.from))?o.from:(effMon>boardMon?effMon:_bwlAdd(boardMon,7)));
   const max=Math.max(1,Math.min(26,parseInt(o.weeks,10)||8));
-  const ctx={cards:[],done:{},days:null,seq:{},log:[]};
+  const ctx=st?st.ctx:{cards:[],done:{},days:null,seq:{},log:[]};
   const take=function(t){ if(!t||!t.who||String(t.id||"").endsWith("_c")) return;
     ctx.cards.push({who:t.who,title:t.title||"",subjectKey:t.subjectKey||""});
     if(t.subjectKey) (t.lids||(t.lid?[t.lid]:[])).forEach(function(l){ ((ctx.done[t.who]=ctx.done[t.who]||{})[t.subjectKey]=ctx.done[t.who][t.subjectKey]||{})[l]=1; }); };
   // the board as planned: a card still open on today or a later day is done on its day. One on a day already past is NOT
   // (it is really behind — the next build serves it first), nor one in a "didn't fit" box (the app itself rolls it on).
-  (weekData.tasks||[]).forEach(function(t){ if(!t||checked[t.id]||t._eowOverflow||t._dayDrop) return;
+  if(!st){ (weekData.tasks||[]).forEach(function(t){ if(!t||checked[t.id]||t._eowOverflow||t._dayDrop) return;
     const off=OFF[(typeof effectiveDay==="function")?effectiveDay(t):t.day]; if(off===undefined||_bwlAdd(boardMon,off)<today) return; take(t); });
-  ctx.days=wkpjDaysTable();
+  ctx.days=wkpjDaysTable(); }
   const lastR=gwWeekDateRange(_maxPlanWeek()), planEnd=(lastR&&lastR.end)||"";
   const brk=function(m){ let b=null; try{ b=_bwlBreak(m,m,_bwlAdd(m,5)); }catch(e){ b=null; } return {name:b?b.name:"",start:b?b.start:"",end:b?b.end:""}; };
   const out=[]; let end="limit";
@@ -96970,7 +97081,7 @@ function wkpjWalk(o){
     out.push({kind:"plan",monday:mon,wn:wn,days:days,cards:cards,rolled:g.result.rolledToNextWeek||0,dropped:(g.dropped||[]).slice(),skips:(g.calendarSkips||[]).slice(),
       constraints:g.result.constraints||{},settings:known?"known":"unknown",recuts:recuts,notes:notes});
   }
-  return {ready:true,today:today,boardWn:boardWn,boardMonday:boardMon,weeks:out,end:end,ms:Date.now()-t0};
+  return {ready:true,today:today,boardWn:boardWn,boardMonday:boardMon,weeks:out,end:end,ms:Date.now()-t0,state:o.keep?{ctx:ctx,next:mon}:undefined};
 }
 // 🔭 WKPROJ_END
 // GWRETR_START
