@@ -460,3 +460,54 @@ The original header of `// NSSPRINT_START` (19 lines, verbatim):
 //   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
 //     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
 ```
+
+## NB_MATHPLAY
+
+`notebooks.js`, right after `NBLADTAB_SAY_END`. Number sense slice 6 (PLAN_number_sense_2026-11-25.md
+§6a, §6b row 6). Her words, 2026-12-01: "build the number train , start these New Pre-K pages and decks: Quick Look (seeing small
+amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, number lines and the race board."
+
+- **What prints.** For a Pre-K / K kid (generatePreK — every Pre-K look and the K level) ON the 🧮 Math Fluency Path with the
+  "🎲 Math play page" switch on: one "Math Play" page a week, LAST in the book (after Number thinking, so no page moves), and one
+  "Math Play — what a right one looks like" page LAST in the Grown-Up Guide. Anyone else (no ctx.mathPlay, the switch off, no
+  cards, a school-age notebook) → mpWeek returns null and nothing here runs: byte for byte.
+- **One ask per school day** of the built week: the same `days` list the daily pages print from (after "Skip no-school days"),
+  at most five. A 3-day week prints 3. Each ask has its own box: the day's name, the words, the child's area.
+- **Three and two.** k asks → round(k × 2 / 5) look-backs (5 → 3 + 2, 4 → 2 + 2, 3 → 2 + 1, 2 → 1 + 1, 1 → 1 + 0). "This
+  stage" = a card whose stage IS the kid's stage; "look back" = a card from an earlier stage. Stage 1 has nothing earlier, so all
+  are this-stage. A side that comes up short is filled from the other (stage 5 today: no Make it kind fits number partners, so all
+  five look back until a bonds kind registers for `partwhole`). The page alternates: this stage, look back, this stage …
+- **Stable.** Seeded by kid id + week number + stage (FNV hash → mulberry32), shuffled once per side; each ask's own build gets
+  its own seed (kid|week|stage|kind|value), so a reprint is the same page and the build order never matters. Nothing is saved.
+  The choice reads only the stage's cards (not drill progress), on purpose: a mid-week drill change never reshuffles a reprint.
+- **Never twice, spread out.** An ask = kind + value; each at most once. The greedy pick scores kind reuse ×2 and a repeated
+  number ×3, first lowest in the shuffled order wins.
+- **Only the kid's numbers.** Every number a kind says it prints (`shows`) must be one of the kid's held cards (numerals, counting
+  words, "10 + n" teens) or the ask is dropped.
+- **It always fits.** Height classes promise drawing room: s 64, m 96, l 130, xl 192 px. Measured 2026-12-01 in every Pre-K look:
+  the asks' column is 883 px, each ask's box costs 46 px + an 8 px gap, 20 px kept spare → `mpRoom(k) = 871 − 54k` px of art for
+  k asks (601 for five). The pick never takes an ask unless the rest of the week still fits at size s. test_nb_mathplay.js checks
+  no kind's art is taller than its class, and every page at 0 px over.
+- **Tablet.** Each ask box is `.lnt-q` with an `.lnt-n` number, and the tablet copy (ctx.nbPageTags) adds `data-nb-say` = "Monday.
+  Draw 6 dots in the ten-frame." — so index.html NBLADTAB_SAY's existing 🔊 layer shows a tap-to-hear button beside each ask with
+  no new tablet code. The page is tagged `week` / "Math play" (any time this week on the Today list, like Number thinking).
+- **"Make it" kinds** (all form "make" — making a set, the reverse of the drill's "count what you see"):
+  `dots` (numerals, howmany, placevalue; 2–20; five-frame ≤5, ten-frame 6–10, two ten-frames 11–20), `color` (numerals, howmany;
+  2–15; 2–4 more pictures than asked, so the child must stop; seven outline pictures, picked by number + a weekly shift),
+  `more` / `less` (count; stage 3+; from "1 more / less than n"; the frame shows n dots, the empty frame is the child's).
+  A count card's own forms list says "place", not "make": a kind is matched by strand, and must itself be a notebook form.
+- **The contract for later kinds:** see the hand-over note `math-play.md` in the hub's shared notes folder.
+
+## NB_MATHPLAY_WIRE
+
+`index.html`, right after `NB_NUMSTAGE_WIRE_END`. Same slice, same words (2026-12-01).
+
+- `nbMathPlayCtx(kid)` → ctx.mathPlay (haNbContext, before `numStage:`): null unless nsKidArea(kid,"number") says the kid is on the
+  path (enrolled + a stage — the level's ONE home); `{on:false, stage}` when the switch is off; else `{on:true, kid, stage, label,
+  title, cards}` with the cards from nsCardsFor(kid,"number","notebook") (deck, name, family, stage, strand, forms). Read only.
+- `nbMathPlayRowHtml(kid, lookOpts)` → the switch row on a Pre-K level card, after the 🧮 stage line: "🎲 Math play page".
+  Only for a Pre-K notebook (lookOpts.prek) and a kid on the path; "" otherwise, so the Notebook tab is unchanged for everyone else.
+  It turns the page on or off; no level control (the stage is changed on the unit's kid row).
+- `nbMathPlayOn(kid)` reads notebookSettings/<kid>/mathPlay (true / false); nothing saved = ON.
+- `nbMathPlaySet(kid)` — Mom's tap only (momHere): flips it, keeps the local copy, writes ONE value at
+  notebookSettings/<kid>/mathPlay (never under ?dryrun=1), redraws the Notebook tab. Nothing else writes; nothing runs on load.
