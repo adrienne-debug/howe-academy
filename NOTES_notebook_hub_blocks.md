@@ -581,3 +581,42 @@ amounts at a glance), the weekly "Make it" page, number bonds, tens and ones, nu
 - `nbMathPlayOn(kid)` reads notebookSettings/<kid>/mathPlay (true / false); nothing saved = ON.
 - `nbMathPlaySet(kid)` — Mom's tap only (momHere): flips it, keeps the local copy, writes ONE value at
   notebookSettings/<kid>/mathPlay (never under ?dryrun=1), redraws the Notebook tab. Nothing else writes; nothing runs on load.
+
+## NB_MP_LINE
+
+`notebooks.js`, after `NB_MATHPLAY_END` (a later ask-kind block; the hub joins the sibling kinds' blocks there). Number sense
+slice 11, Pre-K / K half (PLAN_number_sense_2026-11-25.md §6b row 11). Her words, 2026-12-01: "start these New Pre-K pages and
+decks: … number lines and the race board". Only `mpAddKind` — the engine is not touched. Guarded by `typeof mpAddKind`, so the
+engine's own baseline (notebooks.js minus NB_MATHPLAY) still loads.
+
+- **"Where does it go?"** (`line`, form "place", strands numerals + placevalue, stages 1–4): a straight line, only its two ends
+  labelled; the child makes a mark where the number goes. 1–9 → 0–10 (the easiest version, with a light middle tick), 10–19 → 0–20
+  (a "10 + 4" teen card gives 14), 20–99 → 0–100. Size s (the art is 64 px tall).
+- **Two numbers** (`linepair`, form "place", strand compare, stages 3–4): a "Which is bigger: 3 or 7?" card, placed — "Mark 3 and
+  7 on the line. Write each number over its mark." Never "which is bigger / closer?" (that is a choose task, the games' form). Up
+  to 9 on 0–10, otherwise 0–20; a pair holding the line's top end (20 and 13) is not a placing task and is skipped. Size m (96 px:
+  room above the line to write the numbers).
+- **Line ends.** 0 is a label, not a card: `shows` lists the number(s) and the top end (10, 20 or 100), never 0. So a 0–20 line
+  needs the kid to hold 20, and a 0–100 line needs 100 — which only the Numbers 21–100 pack gives (NB_MP_LINE_WIRE). The decade
+  counting words at stage 4 ("thirty" … "one hundred") are not read as numbers by the engine's mpCardNum, so they don't open 0–100.
+- **One printed length.** Every line is 560 px (`MPL_LEN`) whatever its range, so "close / far" looks the same on paper. Nothing
+  on the child's page marks the spot: the SVG holds the bar, two end ticks, the 0–10 middle tick, "0" and the top — no dot, no
+  other tick, no number near the spot.
+- **The guide line** (text, as the contract says): a small text sketch "0 ━━━━━━━━━━━━━━●━━━━━━ 10" with the spot, the spot in plain
+  words ("7 goes a bit past the middle (5), closer to 10"), what counts as close (within a tenth of the line either way — about 1,
+  2 or 10, about a fingertip on the printed line), and "Did they mark it past the middle?". `say` = the printed ask.
+- Test: `test_nb_mp_line.js`. The engine's test (test_nb_mathplay.js) cuts every `NB_MP_<KIND>` block out of its baseline and adds
+  its own test kinds after them, so later kinds don't trip it.
+
+## NB_MP_LINE_WIRE
+
+`index.html`, right after `NB_MATHPLAY_WIRE_END`, plus one whole-line hook in `nbMathPlayCtx` (tagged `// NB_MP_LINE_WIRE`).
+Same slice, same words.
+
+- The Numbers 21–100 pack (MFP_NUM100) lives beside the stage, not on the unit, so the path's own card list never holds 21–100.
+  `nbMpLinePack(kid, stage, cards)` adds the pack's numbers this kid HAS — in the Numbers bank or the drill (MFP_NUM100's own
+  `mfpNum100Status(kid).missing` says which are not) — at the kid's current stage, tagged exactly like the path's own Numbers cards
+  (copied from one of them, so the one source isn't named or copied). Read only; nothing on load; a kid without the pack → `[]`,
+  and ctx.mathPlay is exactly what it was.
+- Today only the `line` kind uses numbers past 20; the Make it kinds stop at 20, so their picks don't change. A tens-and-ones kind
+  could use the same numbers.

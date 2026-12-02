@@ -51997,6 +51997,7 @@ function nbMathPlayCtx(kid){
     const K=nsKidArea(kid,"number"); if(!K) return null;
     if(!nbMathPlayOn(kid)) return {on:false,stage:K.stage};
     const cards=nsCardsFor(kid,"number","notebook").map(c=>({deck:c.deck,name:c.name,family:c.family,stage:c.stage,strand:c.strand,forms:(c.forms||[]).slice()}));
+    if(typeof nbMpLinePack==="function") cards.push(...nbMpLinePack(kid,K.stage,cards));   // NB_MP_LINE_WIRE: the Numbers 21–100 pack beside the stage (0–100 lines)
     return {on:true,kid,stage:K.stage,label:K.stageLabel||"",title:K.title||"",cards};
   }catch(e){ return null; }
 }
@@ -52019,6 +52020,20 @@ function nbMathPlayRowHtml(kid,lookOpts){
   }catch(e){ return ""; }
 }
 // NB_MATHPLAY_WIRE_END
+// NB_MP_LINE_WIRE_START — 📏 the Numbers 21–100 pack's numbers for the Math play page's 0–100 lines (number sense slice 11; her
+// words 2026-12-01: "start these New Pre-K pages and decks: … number lines"). The pack lives beside the stage, not on the unit
+// (MFP_NUM100), so the path's card list never holds it: this hands ctx.mathPlay the pack numbers the kid has (bank or drill), tagged as the
+// path's own Numbers cards, at the kid's stage. Read only, nothing on load. More: NOTES_notebook_hub_blocks.md § NB_MP_LINE_WIRE.
+function nbMpLinePack(kid,stage,cards){
+  try{
+    if(typeof _mfpNum100Cards!=="function"||typeof mfpNum100Status!=="function"||!Array.isArray(cards)) return [];
+    const like=cards.find(c=>c&&c.deck==="Numbers"&&c.strand); if(!like) return [];   // tagged exactly as the path's own Numbers cards
+    const miss=new Set((mfpNum100Status(kid).missing||[]).map(String)), have=new Set(cards.filter(c=>c&&c.deck==="Numbers").map(c=>String(c.name)));
+    return _mfpNum100Cards().filter(c=>!miss.has(String(c.name))&&!have.has(String(c.name)))
+      .map(c=>({deck:"Numbers",name:String(c.name),family:c.family||"",stage:stage,strand:like.strand,forms:(like.forms||[]).slice()}));
+  }catch(e){ return []; }
+}
+// NB_MP_LINE_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
