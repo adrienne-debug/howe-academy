@@ -9084,7 +9084,7 @@ function hrKidButtonHTML(k){
 }
 // Today's cards still to do, for "which card?" (the same lay the kid's page shows).
 function hrKidCards(k){
-  let cards=[]; try{ cards=_kcTodayCards(k); }catch(e){}
+  let cards=[]; try{ cards=(typeof kcSeenCards==="function")?kcSeenCards(k):_kcTodayCards(k); }catch(e){}   // KCMIRROR: the cards on the page
   const ck=(typeof checked!=="undefined"&&checked)||{};
   return cards.filter(t=>t&&t.id&&!ck[t.id]&&!/^(break|brain break)$/i.test(t.title||""));
 }
@@ -10852,7 +10852,8 @@ function renderWeekPeek(el){
   el.innerHTML=h+'</div>';
 }
 function renderSchedule(el){
-  try{ forfeitSweep(); }catch(e){}
+  const _kcm=!!(arguments[1]&&arguments[1].kc), _kco=arguments[1];   // KCMIRROR: renderSchedule(el,{kc:true}) — Kids' Corner's school day (kcMirrorHTML)
+  try{ if(!_kcm) forfeitSweep(); }catch(e){}   // KCMIRROR: Kids' Corner only draws
   if(schedShowPace){ renderPace(el); return; }
   if(schedShowPeek){ renderWeekPeek(el); return; }
   if(schedShowBoard){ renderMomBoard(el); return; }
@@ -10946,7 +10947,7 @@ function renderSchedule(el){
   const win=WIN[day]||WIN.default;
 
   const _carryHiddenKid=(kid!=="all"&&kid!=="mom")&&carryHidden(kid);
-  let h='<div class="day-banner" style="--day-color:'+col+'">'+
+  let h=_kcm?'':'<div class="day-banner" style="--day-color:'+col+'">'+   // KCMIRROR: Kids' Corner keeps its own header
     '<div class="day-banner-inner">'+
     '<div><div class="day-name">'+(DAY_LBL[day]||day)+(momHere()?'<button class="bo-btn" onclick="openBoDialog(\''+day+'\')">+ Blockout</button>':'')+
     (momHere()?'<button class="bo-btn" onclick="schedDayOffToggleOpen()">😷 Kid Off</button>':'')+
@@ -11011,6 +11012,7 @@ function renderSchedule(el){
   // ── SCHEDULE LOCK CHECK ──────────────────────────────────────────
   const _lookAhead = !_noDayWork && gateLookAhead(kid, day);
   const unlocked = isScheduleUnlocked(kid, day) || _lookAhead || _noDayWork;   // 📭 nothing to lock
+  if(_kcm) _kco.unlocked=unlocked;   // KCMIRROR: Kids' Corner draws its own lock card from this
   if(_lookAhead) h+='<div style="margin:10px 12px 0;border-left:4px solid #f59e0b;background:#fffbeb;border-radius:0 10px 10px 0;padding:10px 12px;font-size:13px;font-weight:700;color:#92400e">\u{1F440} Look ahead \u2014 links work now, check-offs open at '+fromMin(gateStartMin(day))+'.</div>';
   let lockMsg = (kid==="all")
     ? "All four kids need to check off their Morning routine above."
@@ -11149,13 +11151,13 @@ function renderSchedule(el){
   if(!unlocked){
     // Close the blurred inner wrapper, then add the overlay
     h+='</div></div>'; // close .time-slots and .sched-blur
-    h+='<div class="sched-lock-overlay" onclick="scrollToSkylight()">'+
+    h+='<div class="sched-lock-overlay" onclick="scrollToSkylight()">'+(_kcm?'':   // KCMIRROR: on Kids' Corner its own lock card says it (with the Morning list button)
       '<div class="lock-bubble">'+
       '<span class="lock-icon">🔒</span>'+
       '<div class="lock-title">Schedule Locked</div>'+
       '<div class="lock-sub">'+lockMsg+'</div>'+
       '<button class="lock-btn">↑ Go to Morning Check-In</button>'+
-      '</div></div>';
+      '</div>')+'</div>';
     h+='</div>'; // close .sched-locked-wrap
   } else {
     h+='</div>'; // close .time-slots
@@ -11262,7 +11264,7 @@ function renderSchedule(el){
   if(momModeActive) h+=renderSpinAdmin(day);
 
   // End-of-day section for individual kids
-  if(!["all","mom"].includes(kid) && unlocked){
+  if(!_kcm&&!["all","mom"].includes(kid) && unlocked){   // KCMIRROR: not on Kids' Corner — its ⭐ card holds the claim
     const kidDayTasks=allDay.filter(t=>t.who===kid&&!t.title.toLowerCase().includes("lunch")&&!_dismissed(t));
     const kidDayDone=kidDayTasks.filter(t=>!!checked[t.id]).length;
     const kidDaySent=kidDayTasks.filter(t=>!checked[t.id]&&!!(claimed&&claimed[t.id])).length;
@@ -11326,6 +11328,38 @@ function renderSchedule(el){
   el.innerHTML=h;
 }
 
+// KCMIRROR_START — Kids' Corner's school day is a mirror of the Schedule's view of that kid (her words 2026-12-01: "Wouldn't it
+// make sense just for Kids Corner to reflect everything and be like a mirror, and the settings and everything work, but it just be a
+// mirror in Kids Corner?" — after "the times are not matching up … the end of day is not respected on the kids' corner"). Kids' Corner
+// calls renderSchedule itself for its kid, today, with Mom mode set aside while it draws (the Schedule tab's own KIDSLENS set-aside)
+// and the Schedule's own sub-views parked, so the lay, the end-of-day cut, the 🌙 / 📋 boxes under carryHidden, the strips, the lock,
+// brain break and every card are the Schedule's — and any later change to that view comes with it. In {kc:true} mode renderSchedule
+// draws no day banner, no lock bubble and no end-of-day claim card (Kids' Corner's own header, lock card and ⭐ card stand there), and
+// runs no sweep. A break day, a week the board doesn't hold and a day with no school cards keep Kids' Corner's own page.
+// Drawing only: nothing written, no new path; the lay, the cut, the Mom loop and the sweep are untouched.
+function kcMirrorHTML(k){
+  if(!_kcTodayCards(k).length) return null;   // a break / no-week day, or no cards: Kids' Corner's own lines
+  const sv=[kid,day,schedShowPace,schedShowPeek,schedShowBoard,schedShowHistory,schedShowAdmin,momSchedView], sus=!_momSusp, o={kc:true}, el={innerHTML:""};
+  try{ if(sus) _momSuspend(); kid=k; day=_todayDay; schedShowPace=schedShowPeek=schedShowBoard=schedShowHistory=schedShowAdmin=momSchedView=false; renderSchedule(el,o); }
+  catch(e){ return null; }
+  finally{ [kid,day,schedShowPace,schedShowPeek,schedShowBoard,schedShowHistory,schedShowAdmin,momSchedView]=sv; if(sus) _momResume(); }
+  if(o.unlocked===undefined) return null;   // the Schedule drew no kid day (its break / no-week card): Kids' Corner's own page
+  return (o.unlocked?'':'<div style="padding:12px 12px 0">'+kcLockHTML(k,_todayDay)+'</div>')+el.innerHTML;
+}
+function kcLockHTML(k,dn){
+      let msg="Finish your Morning list to open your school day.";
+      try{ if(gateClockHeld(dn)){ const _open=fromMin(gateStartMin(dn)); msg=morningComplete(k,dn)?("Morning list done! School starts at "+_open+"."):(msg+" School starts at "+_open+"."); } }catch(e){}
+      return '<div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+        +'<span style="font-size:22px">\u{1F512}</span><div style="flex:1;font-size:13px;font-weight:700;color:#9a3412">'+esc(msg)+'</div>'
+        +((morningComplete(k,dn)||(typeof tab!=="undefined"&&tab!=="kids"))?'':'<button onclick="kcOpenList(\''+k+'\',\'morning\')" style="border:none;background:#f97316;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4CB} Open my Morning list</button>')+'</div>';
+}
+// The open cards that fell off today (laid past the school end, or a daily the guard dropped): the Schedule's offToday rule.
+function kcOffOpen(t){ return !!(t&&(t._offDay||t._dayDrop)&&!(checked&&checked[t.id])); }
+// The cards on the kid's timeline (box cards don't hold the day — the day-end rule): the ⭐ card's 📖 School line counts these.
+function kcLineCards(k){ return _kcTodayCards(k).filter(t=>!kcOffOpen(t)); }
+// The cards the kid can see on the page: the timeline, plus the 🌙 box when their switch shows it — the 🙋 "which card?" list.
+function kcSeenCards(k){ const h=carryHidden(k); return _kcTodayCards(k).filter(t=>!h||!kcOffOpen(t)); }
+// KCMIRROR_END
 // Where lunch falls for THIS family (minutes from midnight) — the three insert points below used a hardcoded 1 PM.
 function _haLunchMin(){ try{ return toMin((((rulesData||{}).schoolDay)||{}).lunchStart||"1:00 PM"); }catch(e){ return 13*60; } }
 function lunchBlock(){
@@ -47718,7 +47752,7 @@ function kcPointsHTML(k){
     });
     const dayBonus=(typeof rtBonusFor==="function")?rtBonusFor("day",k):0;
     if(anyOpen&&dayBonus) toGet+=dayBonus;
-    const cards=_kcTodayCards(k); const cardsDone=cards.filter(function(t){ return typeof checked!=="undefined"&&checked&&checked[t.id]; }).length;
+    const cards=(typeof kcLineCards==="function")?kcLineCards(k):_kcTodayCards(k); const cardsDone=cards.filter(function(t){ return typeof checked!=="undefined"&&checked&&checked[t.id]; }).length;
     const spinLeft=cards.length>0&&cardsDone<cards.length&&!(typeof hasDayBonus==="function"&&hasDayBonus(k,dn));
     // 🎰 spins live in the day's pool until claimed + approved — never counted as banked here
     const spun=(typeof getKidDayPoints==="function"&&!(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()))?getKidDayPoints(k,dn):0;   // 📅 BWNOWEEK: no star pool for today from last school week
@@ -47781,6 +47815,7 @@ function _kcTodayCards(k){
 }
 function kcSchoolHTML(k){
   try{
+    { const _m=(typeof kcMirrorHTML==="function")?kcMirrorHTML(k):null; if(_m!==null) return _m; }   // KCMIRROR: the Schedule's own day for this kid
     const dn=_todayDay;
     const mine=_kcTodayCards(k);
     const tmap={}; mine.forEach(function(t){ (tmap[t.time]=tmap[t.time]||[]).push(t); });
@@ -47793,13 +47828,7 @@ function kcSchoolHTML(k){
     const _lookAhead=!_noDayWork&&gateLookAhead(k,dn);
     const unlocked=isScheduleUnlocked(k,dn)||_lookAhead||_noDayWork;
     if(_lookAhead) h+='<div style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 10px;font-size:13px;font-weight:700;color:#92400e">\u{1F440} Look ahead \u2014 links work now, check-offs open at '+fromMin(gateStartMin(dn))+'.</div>';
-    if(!unlocked){
-      let msg="Finish your Morning list to open your school day.";
-      try{ if(gateClockHeld(dn)){ const _open=fromMin(gateStartMin(dn)); msg=morningComplete(k,dn)?("Morning list done! School starts at "+_open+"."):(msg+" School starts at "+_open+"."); } }catch(e){}
-      h+='<div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
-        +'<span style="font-size:22px">\u{1F512}</span><div style="flex:1;font-size:13px;font-weight:700;color:#9a3412">'+esc(msg)+'</div>'
-        +((morningComplete(k,dn)||(typeof tab!=="undefined"&&tab!=="kids"))?'':'<button onclick="kcOpenList(\''+k+'\',\'morning\')" style="border:none;background:#f97316;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4CB} Open my Morning list</button>')+'</div>';
-    }
+    if(!unlocked) h+=kcLockHTML(k,dn);   // KCMIRROR: the one lock card (shared with the mirror)
     if(!times.length&&typeof tripLineHTML==="function"&&tripLineHTML()) h+=tripLineHTML();   // TRIPMODE
     else if(!times.length){
       let _brk=null; try{ _brk=(typeof scheduleBreakToday==="function")?scheduleBreakToday():null; }catch(e){}   // 🏖 KC_BREAK: a break day names the break
