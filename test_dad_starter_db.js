@@ -15,7 +15,8 @@
  *      only the admin code opens; with no admin code either, Star controls and gifts say "Mom hasn't set a Dad code yet."
  *   D3 the Dad starter changed from the dashboard while a device is open: the old one stops at every door, the new one works
  *   D4 DADSWITCH: a switch left on under the starter goes off when the starter changes or is cleared; one under his own code stays on;
- *      a switch whose code is still in force comes back on once the starter arrives (as at boot)
+ *      a switch whose code is still in force comes back on once the starter arrives (as at boot) — on his link only: the same
+ *      device's saved tag never opens the plain app (D4.6–4.8), and a stale tag storage refused to delete never reopens (D4.9)
  *   D5 his own code saved: the starter opens nothing; "" saved on purpose (turned off) stays off whatever the starter does;
  *      PIN Settings can still turn his code off when no starter is loaded
  *   D6 a saved copy of the Dad starter still counts as "not chosen yet" — whichever of the two answers first
@@ -220,6 +221,49 @@ const flag = A => A.run('HA_LS.getItem("ha_dad_on")');
     H.dash.ref("settings/dadStarterPin").set(DST2); await H.flush();
     const R3 = await H.boot("dev_a", { storage: store }); await H.flush();
     ok("D4.5 … but if the starter changed meanwhile, it does not come back: off, the flag gone", R3.run("dadAwardOk()") === false && !flag(R3));
+    // Hub pins (2026-12-02): dspApply's last line. A tag saved from his link on this device's storage must NOT open the
+    // controls when the plain app (not his link) is open — boot's own line refuses that, and so must the starter arriving.
+    const onLink = async fam => { const X = await family(RIDGE, fam); X.A.run('HA_LS.setItem("ha_kiosk","dad");'); typeStar(X.A, DST); await settle(); X.A.run("nfAskClose();");
+      const st = X.A.ctx.localStorage, ks = []; for (let i = 0; i < st.length; i++) ks.push(st.key(i)); return { X, st, ks, was: X.A.run("dadAwardOk()") === true && !!flag(X.A) }; };
+    const drop = (o, re) => o.ks.filter(k => re.test(k)).forEach(k => o.st.removeItem(k));
+    const shut = A => A.run("dadAwardOk()") === false && A.run("dadUnlocked") === false && !A.run("_kioskD()");
+    {   // the starter in the database's first answer
+      const o = await onLink({ settings: { dadStarterPin: DST } });
+      drop(o, /ha_dad_starter$/); drop(o, /ha_kiosk$/);
+      const R = await o.X.boot("dev_a", { storage: o.st }); await o.X.flush();
+      ok("D4.6 the same device's storage with his switch's tag saved, opened on the plain app (NOT his link): the matching Dad starter arrives → the controls stay shut (dadUnlocked false, no Dad control open)",
+        o.was && !!flag(R) && shut(R) && !(await tryDoor(R, STAR, WRONG, false)).opened);
+    }
+    {   // the starter arriving after settings/dadPin already answered "none" — not his link, then his link
+      const o = await onLink({ settings: { dadStarterPin: DST } });
+      o.X.dash.ref("settings/dadStarterPin").remove(); await o.X.flush();   // the switch goes off with it — save its tag back as it was
+      const tag = (() => { o.X.A.ctx.__C = DST; return o.X.A.run('(function(){ var p=DAD_PIN; DAD_PIN=__C; var t=_dswTag(); DAD_PIN=p; return t; })()'); })();
+      const plant = () => { o.ks.filter(k => /ha_dad_on$/.test(k)).concat(o.ks.filter(k => /ha_dad_on$/.test(k)).length ? [] : [o.ks.find(k => /ha_kiosk$/.test(k)).replace(/ha_kiosk$/, "ha_dad_on")]).forEach(k => o.st.setItem(k, tag)); };
+      plant(); drop(o, /ha_dad_starter$/); drop(o, /ha_kiosk$/);
+      const R = await o.X.boot("dev_a", { storage: o.st }); await o.X.flush();
+      const pre = R.run('_dspDadRaw===null&&DAD_PIN===""&&dadUnlocked===false') && !!flag(R);
+      o.X.dash.ref("settings/dadStarterPin").set(DST); await o.X.flush();
+      ok("D4.7 … the same, with the starter arriving AFTER settings/dadPin answered \"none\" (not his link) → still shut",
+        o.was && pre && sameAs(R, "DAD_PIN", DST) && !!flag(R) && shut(R));
+      o.X.dash.ref("settings/dadStarterPin").remove(); await o.X.flush();
+      plant(); drop(o, /ha_dad_starter$/); o.st.setItem(o.ks.find(k => /ha_kiosk$/.test(k)), "dad");
+      const L = await o.X.boot("dev_a", { storage: o.st }); await o.X.flush();
+      const preL = L.run('_dspDadRaw===null&&DAD_PIN===""&&dadUnlocked===false') && !flag(L);   // on his link the "none" answer already turned it off (as D4.2)
+      o.X.dash.ref("settings/dadStarterPin").set(DST); await o.X.flush();
+      const offL = L.run("dadAwardOk()") === false && !flag(L);
+      typeStar(L, DST); await settle(); L.run("nfAskClose();");
+      ok("D4.8 … on his link the same steps: the \"none\" answer turns his switch off (no code in force, the tag gone), the starter arriving later doesn't open it by itself; typing it turns it on",
+        preL && offL && L.run("_kioskD()") === true && L.run("dadAwardOk()") === true && !!flag(L));
+    }
+    {   // the tag check itself: on his link dswCheck has already cleared a tag that no longer matches — unless storage refused
+      const o = await onLink({ settings: { dadStarterPin: DST } });
+      o.X.A.run('var __rm=HA_LS.removeItem; HA_LS.removeItem=function(k){ if(k==="ha_dad_on") throw new Error("storage refused"); return __rm.apply(this,arguments); };');
+      o.X.dash.ref("settings/dadStarterPin").set(DST2); await o.X.flush();
+      const st = o.X.A.run("dadAwardOk()") === false && !!flag(o.X.A);   // the old tag is still there
+      o.X.A.run("HA_LS.removeItem=__rm;");
+      ok("D4.9 on his link, storage refusing to delete the old switch tag: the Dad starter changed → the controls stay OFF (the stale tag doesn't match the new code)",
+        o.was && st && o.X.A.run("_kioskD()") === true);
+    }
   }
   // D5 his own code saved; turned off on purpose
   {
