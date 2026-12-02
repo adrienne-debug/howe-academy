@@ -18,7 +18,10 @@ const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // built notebook (NB) is the whole file, so every check below also holds with slice 3 in it.
 const SRC_ALL = rd("notebooks.js"), IX = rd("index.html");
 const cut3 = (s) => { const a = s.indexOf("  // NBLADREAD3_START"), b = s.indexOf("  // NBLADREAD3_END\n\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLADREAD3_END\n\n".length); return s.split("\n").filter((l) => !/NBLADREAD3/.test(l)).join("\n"); };
-const SRC = cut3(SRC_ALL), READ = JSON.parse(rd("ladders/read_and_answer.json"));
+// STARTER_LADDERS (2026-12-02, a later block built on this one: the starter notebook prints the ladders — test_starter_ladders.js) is cut
+// from the baseline too, the same way.
+const cutSL = (s) => { const a = s.indexOf("  // STARTER_LADDERS_START"), b = s.indexOf("  // STARTER_LADDERS_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // STARTER_LADDERS_END\n".length); return s.split("\n").filter((l) => !/\/\/ STARTER_LADDERS/.test(l)).join("\n"); };
+const SRC = cutSL(cut3(SRC_ALL)), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -61,8 +64,8 @@ const NB = load(SRC_ALL.replace(HOOK, T_HOOK)), OLD = load(BASE), I = NB._intern
 const K1 = Object.keys(NB.GENERATORS).filter((k) => NB.ladderPages(k).reading && NB.GENERATORS[k].build === I.generateLucy);
 ok("the 1st-grade notebook prints the reading ladder (slice 3 adds the 4th- and 6th-grade ones — test_nb_ladread3.js)", K1.length === 1, K1);
 const KID = K1[0];
-ok("…a starter notebook and a Pre-K look print none (the number ladder is slice 4's — test_nb_ladnum.js)",
-  NB.ladderPages("kidz").reading === false && NB.ladderPages("kidt", { notebookTheme: Object.keys(NB.themes)[0] }).reading === false && NB.ladderPages(KID).number === true);
+ok("…a Pre-K look prints none (the number ladder is slice 4's — test_nb_ladnum.js); the starter notebook prints it since STARTER_LADDERS (test_starter_ladders.js)",
+  NB.ladderPages("kidz").reading === true && NB.ladderPages("kidt", { notebookTheme: Object.keys(NB.themes)[0] }).reading === false && NB.ladderPages(KID).number === true);
 const TR = L.track("reading", READ);
 
 // ── fixtures (made-up week, no family data) ──
@@ -105,13 +108,13 @@ console.log("(b) off, not ready, nothing left → byte for byte as before");
   }
   // every other notebook, with reading ON and loaded
   const themes = Object.keys(NB.themes || {});
-  const GENS = Object.keys(NB.GENERATORS).filter((k) => k !== KID && !NB.ladderPages(k).reading).map((k) => [k]).concat(themes.map((th) => ["kidt_" + th, { notebookTheme: th, nbGrade: "Pre-K", kidName: "Sam" }]), [["kidz"], [KID + "_x"]]);
+  const GENS = Object.keys(NB.GENERATORS).filter((k) => k !== KID && !NB.ladderPages(k).reading).map((k) => [k]).concat(themes.map((th) => ["kidt_" + th, { notebookTheme: th, nbGrade: "Pre-K", kidName: "Sam" }]));   // the starter notebook prints reading since STARTER_LADDERS (test_starter_ladders.js)
   let same = 0; const diff = [];
   for (const [kid, extra] of GENS) {
     const ctx = mkCtx(Object.assign({ ladders: rl({ lv: "g2" }) }, extra || {}));
     if (both(gen(ctx, kid)) === both(genOld(ctx, kid)) && !("readingCursor" in gen(ctx, kid))) same++; else diff.push(kid);
   }
-  ok("every other notebook that prints no reading (" + GENS.length + ": built-ins, every look, starter) prints the same with reading on", same === GENS.length, diff);
+  ok("every other notebook that prints no reading (" + GENS.length + ": built-ins, every look) prints the same with reading on", same === GENS.length, diff);
   const byKid = {}, byKid0 = {}; Object.keys(NB.GENERATORS).forEach((k) => { byKid[k] = mkCtx({ ladders: NB.ladderPages(k).reading ? { reading: Object.assign({}, rl().reading, { on: false }) } : rl() }); byKid0[k] = mkCtx(); });
   ok("the combined parent packet with reading off = before", NB.combinedParent(byKid) === OLD.combinedParent(byKid0));
 }
@@ -265,6 +268,7 @@ console.log("(h) the place: same week, next week, level end, the end");
 // ════════════════════════════════════ (i) index.html ════════════════════════════════════
 console.log("(i) index.html: the ticks, the note, the save, the print paths");
 const ldOnly = ldBlk;
+const NOREAD = Object.keys(NB.GENERATORS).filter((k) => !NB.ladderPages(k).reading)[0];   // a built-in notebook that prints no reading (the starter prints it since STARTER_LADDERS)
 function sandbox(o) {
   o = o || {};
   const writes = [], fetched = [], ls = [];
@@ -291,9 +295,9 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
 (async () => {
   // ── the card ──
   {
-    const c = sandbox({ settings: { [KID]: { ladders: { reading: { on: true, lv: "g1" } } }, kidz: { ladders: { reading: { on: true, lv: "g1" } } } } });
-    c._nbLadData.reading = READ; c._nbLadData.number = {}; c._nbLadOpen[KID] = true; c._nbLadOpen.kidz = true;
-    const h = c.nbLadderCardHtml(KID), hz = c.nbLadderCardHtml("kidz");
+    const c = sandbox({ settings: { [KID]: { ladders: { reading: { on: true, lv: "g1" } } }, [NOREAD]: { ladders: { reading: { on: true, lv: "g1" } } } } });
+    c._nbLadData.reading = READ; c._nbLadData.number = {}; c._nbLadOpen[KID] = true; c._nbLadOpen[NOREAD] = true;
+    const h = c.nbLadderCardHtml(KID), hz = c.nbLadderCardHtml(NOREAD);
     ok("1st-grade notebook, reading on: 'prints in the notebook on the 2nd and 4th school day …'", /📖 Reading passages: prints in the notebook on the 2nd and 4th school day of the week \(Tuesday and Thursday in a full week\)/.test(h));
     ok("…the number row keeps the 'not yet' wording", /🔢 Number thinking doesn’t print anything in the notebook yet/.test(h) && h.indexOf(c.NBLADDER_PAGES_NOTE) < 0);
     ok("…the reading row has the five day ticks, none ticked, none disabled", (h.match(/nbLadReadSetDay\(/g) || []).length === 5 && !/type="checkbox" checked/.test(h) && !/ disabled onchange="nbLadReadSetDay/.test(h) && /None ticked: the 2nd and 4th school day/.test(h));
@@ -362,13 +366,13 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
   }
   // ── waiting for the file; a failed load ──
   {
-    const on = { settings: { [KID]: { ladders: { reading: { on: true, lv: "g1" } } }, kidz: { ladders: { reading: { on: true, lv: "g1" } } } } };
+    const on = { settings: { [KID]: { ladders: { reading: { on: true, lv: "g1" } } }, [NOREAD]: { ladders: { reading: { on: true, lv: "g1" } } } } };
     const c = sandbox(on);
     const m = await c.nbLadReadReady(KID);
     ok("reading on, a notebook that prints it → the file is fetched before the build; no note", m === "" && c.fetched.length === 1 && c._nbLadData.reading === READ);
     const lc = clone(c.nbLadderCtx(KID));
     ok("…so ctx.ladders.reading is ready with this week's two passages", lc.reading.ready === true && lc.reading.next.items.length === 2 && readingPages(gen(mkCtx({ ladders: lc })).student).length === 2);
-    const cz = sandbox(on); const mz = await cz.nbLadReadReady("kidz"); const coff = sandbox({}); const moff = await coff.nbLadReadReady(KID);
+    const cz = sandbox(on); const mz = await cz.nbLadReadReady(NOREAD); const coff = sandbox({}); const moff = await coff.nbLadReadReady(KID);
     ok("a notebook that prints none, or reading off → nothing fetched, no note", mz === "" && cz.fetched.length === 0 && moff === "" && coff.fetched.length === 0);
     const cx = sandbox(Object.assign({ offline: true }, on));
     const mx = await cx.nbLadReadReady(KID);
@@ -378,7 +382,7 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
     ok("…the notebook builds exactly as before (no reading page, no cursor)", lx.reading.ready === false && both(outx) === both(genOld(mkCtx())) && !("readingCursor" in outx));
     const o2 = { warnings: ["x"] }; cx.nbLadReadNote(o2, mx); const o3 = {}; cx.nbLadReadNote(o3, "");
     ok("…the note is added to the builder's warnings (shown in the same alert); no note → nothing added", o2.warnings.length === 2 && o2.warnings[1] === mx && !("warnings" in o3));
-    const ca = sandbox(on); const ma = await ca.nbLadReadReadyAll(); const ca2 = sandbox({ settings: { kidz: { ladders: { reading: { on: true } } } } }); const ma2 = await ca2.nbLadReadReadyAll();
+    const ca = sandbox(on); const ma = await ca.nbLadReadReadyAll(); const ca2 = sandbox({ settings: { [NOREAD]: { ladders: { reading: { on: true } } } } }); const ma2 = await ca2.nbLadReadReadyAll();
     ok("combined guide: fetched only when some kid's notebook prints reading", ma === "" && ca.fetched.length === 1 && ma2 === "" && ca2.fetched.length === 0);
   }
 
