@@ -104,18 +104,23 @@ const jobs = B => B.db.get("household/jobs") || {};
   const scr = s1.slice(s1.indexOf("👪 Mom"));
   ok(MC.length === 8 && MC.every(l => scr.toLowerCase().indexOf(String(l).toLowerCase().replace(/^[^a-z]+/, "").slice(0, 12)) < 0), "nothing of Howe's Mom list on the screen, not even as a hint");
   ok(!/⭐|STARS/.test(scr), "no stars anywhere on it");
-  const a1 = M.A.run('wgAdd("mom","Pay the bills")'), a2 = M.A.run('wgAdd("dad","Change the furnace filter")'), a0 = M.A.run('wgAdd("mom","   ")'), a3 = M.A.run('wgAdd("mom","Pay the bills")'), ax = M.A.run('wgAdd("wren","Feed the fish")');
+  const mAdd = M.mark(); const a1 = M.A.run('wgAdd("mom","Pay the bills")'), a2 = M.A.run('wgAdd("dad","Change the furnace filter")'), a0 = M.A.run('wgAdd("mom","   ")'), a3 = M.A.run('wgAdd("mom","Pay the bills")'), ax = M.A.run('wgAdd("wren","Feed the fish")');
   ok(a1 === "wt_gu_mom_pay_the_bills" && a2 === "wt_gu_dad_change_the_furnace_filter" && a0 === null && a3 === "wt_gu_mom_pay_the_bills_2" && ax === null && M.j("wgDraft").length === 3, "＋ add your own: fixed ids (wt_gu_<who>_<job>; the same name twice → _2); an empty name, or a kid, adds nothing", [a1, a2, a0, a3, ax]);
+  const e0 = M.A.run('wgAdd("mom","")'), e1 = M.A.run('wgAdd("dad","  \t ")'); await M.flush();
+  ok(e0 === null && e1 === null && M.j("wgDraft").length === 3 && hhW(M.since(mAdd)).length === 0, "an empty or spaces-only name adds no line; no tap writes anything (only Next does)", [e0, e1, M.j("wgDraft").length]);
   M.A.run("wgTick(2)"); M.A.run("wgOpenLine(0)"); const ed = textOf(draw(M, HH("review")));
   ok(/Pay the bills (Mon|Tue|Wed|Thu|Fri|Sat) · 15 min ▾ HOW OFTEN Every day Mon Tue Wed Thu Fri Sat Sun Every 2 weeks Every 4 weeks As needed MINUTES − 15 \+/.test(ed) && !/WHO|STARS/.test(ed), "tap a line: how often · minutes (no who, no stars)", ed.slice(ed.indexOf("Pay the bills"), ed.indexOf("Pay the bills") + 200));
   M.A.run("wgSetCad(0,'wk:2')"); M.A.run("wgMin(0,5)");
+  const dmin = () => M.j("wgDraft")[1].minutes; for (let q = 0; q < 10; q++) M.A.run("wgMin(1,-5)"); const dlo = dmin(); for (let q = 0; q < 60; q++) M.A.run("wgMin(1,5)"); const dhi = dmin(); M.A.run("wgMin(1,-200)");
+  const dline = textOf(draw(M, HH("review")));
+  ok(dlo === 1 && dhi === 240 && dmin() === 40 && /Change the furnace filter (Mon|Tue|Wed|Thu|Fri|Sat) · 40 min/.test(dline), "minutes: never below 1, never above 240; the line shows what will be saved (40)", [dlo, dhi, dmin()]);
   m = M.mark(); M.A.run("wgSave()"); await M.flush(); const u1 = one(M, m);
   ok(!!u1 && JSON.stringify(keysOf(u1)) === '["household/jobs/wt_gu_dad_change_the_furnace_filter","household/jobs/wt_gu_mom_pay_the_bills","household/meta/setup/step"]' && M.db.get("household/meta/setup/step") === "limits",
     "Next: ONE multi-path update — her two ticked jobs + the step (→ limits, where slice 10 picks up); the unticked one not written", keysOf(u1));
   const pj = jobs(M).wt_gu_mom_pay_the_bills || {}, dj = jobs(M).wt_gu_dad_change_the_furnace_filter || {};
   ok(pj.who === "mom" && pj.src && pj.src.kind === "momChore" && pj.src.id === "wt_gu_mom_pay_the_bills" && pj.slot === "" && pj.pts === 0 && pj.room === "any" && pj.level === 1 && pj.status === "active" && pj.cad === "wk:2" && pj.minutes === 20 && pj.source === "walkthrough 2026-12-08" && pj.from === "2026-12-08" && !pj.doneAt,
     "a job of hers is shaped as ＋ Add a chore makes a Mom row: who mom, src momChore, no slot, 0 ⭐, no room, level 1, how often + minutes as she set them", pj);
-  ok(dj.who === "dad" && dj.src.kind === "dadChore" && dj.pts === 0 && /^wk:[0-5]$/.test(dj.cad), "…and Dad's: who dad, src dadChore", dj);
+  ok(dj.who === "dad" && dj.src.kind === "dadChore" && dj.pts === 0 && /^wk:[0-5]$/.test(dj.cad) && dj.minutes === 40, "…and Dad's: who dad, src dadChore, the 40 minutes the line showed", dj);
   ok(!M.db.get("household/meta/setup/doneAt") && !M.db.get("household/meta/takeover"), "doneAt not written; Take over not turned on");
   ok(M.j("Object.values(mcAll()).map(function(c){ return c.label; })").indexOf("Pay the bills") < 0, "Take over off (a kid family): her job is in the Household table, not on Mom's list yet (mcAll) — as every walkthrough row");
   const et = textOf(draw(M, HH("review")));
@@ -124,13 +129,17 @@ const jobs = B => B.db.get("household/jobs") || {};
 
   // ── 2. a second run, untick, Back, Do this later, another device, dry-run, the step never back ─────────────────────────
   console.log("2. A second run · untick · Back · resume · dry-run");
-  const before = JSON.stringify(jobs(M)); M.A.run("wgGo()"); const again = M.j("wgDraft");
+  const before = JSON.stringify(jobs(M)); M.A.run("wgGo()"); const again = M.j("wgDraft"); const top2 = textOf(draw(M, HH("review")));
+  ok(new RegExp("From the rooms and pets: Mom " + (F.mom ? F.mom + " chores?" : "none yet") + " · Dad " + (F.dad ? F.dad + " chores?" : "none yet")).test(top2), "with her two jobs saved, the top still counts the rooms and pets only (not the jobs typed here)", top2.slice(top2.indexOf("From the rooms"), top2.indexOf("From the rooms") + 80));
   ok(again.length === 2 && again.every(r => r.saved && r.on), "a second run: her two jobs, as saved (the one she unticked is gone — it was never saved)");
   m = M.mark(); M.A.run("wgSave()"); await M.flush();
   ok(hhW(M.since(m)).length === 0 && JSON.stringify(jobs(M)) === before && M.db.get("household/meta/setup/step") === "limits", "…Next writes nothing; nothing doubled; the step stays", hhW(M.since(m)).map(w => w.keys));
   M.A.run("wgGo()"); M.A.run("wgTick(1)"); m = M.mark(); M.A.run("wgSave()"); await M.flush();
-  ok(JSON.stringify(keysOf(one(M, m))) === '["household/jobs/wt_gu_mom_pay_the_bills/status","household/jobs/wt_gu_mom_pay_the_bills/verdict"]' && jobs(M).wt_gu_mom_pay_the_bills.status === "retired", "untick a saved job: retired (status / verdict), never deleted", keysOf(one(M, m)));
-  M.A.run("wgGo()"); M.A.run("wgTick(1)"); M.A.run("wgSave()"); await M.flush(); ok(jobs(M).wt_gu_mom_pay_the_bills.status === "active", "…tick it again: back to active");
+  ok(JSON.stringify(keysOf(one(M, m))) === '["household/jobs/wt_gu_mom_pay_the_bills/status","household/jobs/wt_gu_mom_pay_the_bills/verdict"]' && Object.prototype.hasOwnProperty.call(jobs(M), "wt_gu_mom_pay_the_bills") && (jobs(M).wt_gu_mom_pay_the_bills || {}).status === "retired" && (jobs(M).wt_gu_mom_pay_the_bills || {}).verdict === "retire" && (jobs(M).wt_gu_mom_pay_the_bills || {}).label === "Pay the bills", "untick a saved job: retired (status / verdict), never deleted", keysOf(one(M, m)));
+  M.A.run("wgGo()"); const back1 = M.j("wgDraft")[1] || {}; M.A.run("wgTick(1)"); M.A.run("wgSave()"); await M.flush();
+  ok(back1.id === "wt_gu_mom_pay_the_bills" && back1.on === false && (jobs(M).wt_gu_mom_pay_the_bills || {}).status === "active" && (jobs(M).wt_gu_mom_pay_the_bills || {}).verdict === "", "…it comes back unticked, the same id; ticked again: back to active", back1);
+  M.A.run("wgGo()"); const s1a = M.A.run('wgAdd("dad","Sweep the garage")'), s1b = M.A.run('wgAdd("dad","Sweep the garage")'); m = M.mark(); M.A.run("wgSave()"); await M.flush();
+  ok(s1a === "wt_gu_dad_sweep_the_garage" && s1b === "wt_gu_dad_sweep_the_garage_2" && keysOf(one(M, m)).filter(k => /sweep_the_garage/.test(k)).length === 2 && !!jobs(M).wt_gu_dad_sweep_the_garage && !!jobs(M).wt_gu_dad_sweep_the_garage_2, "the same name twice for one grown-up: two rows, two ids, and Next writes both", [s1a, s1b, keysOf(one(M, m))]);
   M.A.run("wgGo()"); M.A.run("wgBack()"); ok(M.A.run("wgOpen") === false && M.A.run("wcpOpen") === true && M.A.run("wcpScr") === "pets", "← Back: the pets screen"); M.A.run("wcpClose()");
   M.A.run("wgGo()"); M.A.run('wgAdd("dad","Mow the lawn")'); m = M.mark(); M.A.run("wgClose()"); ok(M.since(m).length === 0 && M.A.run("wgOpen") === false, "Do this later: closes, writes nothing");
   const T = JSON.parse(JSON.stringify(M.db.get(""))); T.household.meta.setup.step = "done";
