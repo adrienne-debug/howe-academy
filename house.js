@@ -2856,7 +2856,7 @@ function wcPick(s,room,L,sleepers){ const ok=function(k){ const b=wcBand(k); ret
   if(!c.length) return (s.indexOf("nomom")>=7&&wcKids().length)?null:{who:"mom",on:false};   // her "Yes, unticked" 2026-11-30: a home with no kids gets them too
   c.sort(function(a,b){ return (L[a]/WC_LIMIT[wcBand(a)])-(L[b]/WC_LIMIT[wcBand(b)])||wcBand(a)-wcBand(b)||wcKids().indexOf(a)-wcKids().indexOf(b); });
   return {who:c[0],on:true}; }
-function _wcRow(s,room,who,on,J,id){ const j=J[id]; if(j) return {id:id,emoji:j.emoji||s[0],label:j.label,who:j.who,cad:j.cad||s[3],minutes:+j.minutes||s[4],pts:+j.pts||0,area:j.area||s[6],stars:s[5],on:j.status!=="retired",saved:true,band:s[2]};
+function _wcRow(s,room,who,on,J,id){ const j=J[id]; if(j) return {id:id,emoji:j.emoji||s[0],label:j.label,who:j.who,cad:j.cad||s[3],minutes:+j.minutes||s[4],pts:+j.pts||0,area:j.area||s[6],stars:s[5],mine:(wcIsKid(j.who)&&+j.pts!==s[5])?+j.pts:null,on:j.status!=="retired",saved:true,band:s[2]};
   return {id:id,emoji:s[0],label:s[1],who:who,cad:s[3],minutes:s[4],pts:wcIsKid(who)?s[5]:0,area:s[6],stars:s[5],on:on,saved:false,band:s[2]}; }
 // minutes a day, Mon (0) … Sun (6), per person: every live chore with a day (every day, or set weekdays), but this room's walkthrough rows
 function wcDays(room,rows){ const J=hhJobs(), D={};
@@ -2905,7 +2905,7 @@ function wcSave(){ if(!hsOn()||!wcOpen) return null; const u={}, q=wcSeq(), i=q.
 // taps inside a room screen: the draft only (nothing written until Next)
 function wcTick(i){ if(!wcDraft||!wcDraft[i]) return; wcDraft[i].on=!wcDraft[i].on; hhRender(); }
 function wcOpenLine(i){ wcEdit=(wcEdit===i)?-1:i; hhRender(); }
-function wcSetWho(i,w){ const r=wcDraft&&wcDraft[i]; if(!r||(w!=="mom"&&w!=="dad"&&!wcIsKid(w))) return; r.who=w; r.pts=wcIsKid(w)?(r.stars||[5,5,10,15,15][Math.max(0,wcBand(w)||0)]):0; r.on=true; hhRender(); }
+function wcSetWho(i,w){ const r=wcDraft&&wcDraft[i]; if(!r||(w!=="mom"&&w!=="dad"&&!wcIsKid(w))) return; r.who=w; r.pts=wcIsKid(w)?(r.mine!=null?r.mine:(r.stars||[5,5,10,15,15][Math.max(0,wcBand(w)||0)])):0; r.on=true; hhRender(); }
 function wcSetCad(i,c){ const r=wcDraft&&wcDraft[i]; if(!r||!WC_CADS.some(function(x){ return x[0]===c; })) return; r.cad=c; hhRender(); }
 function wcMin(i,dn){ const r=wcDraft&&wcDraft[i]; if(!r) return; r.minutes=Math.max(1,Math.min(120,(+r.minutes||0)+dn)); hhRender(); }
 function wcOwnAdd(label){ if(!Array.isArray(wcDraft)) return null; label=String(label||"").trim().slice(0,80);
@@ -2937,7 +2937,7 @@ function wcLineHTML(r,i){ const kid=wcIsKid(r.who), open=wcEdit===i;
   if(open){ const who=wcKids().concat(["mom","dad"]);
     h+='<div style="padding:6px 0 4px 34px"><div style="font-size:11px;font-weight:800;color:#6b6560;margin-bottom:3px">WHO</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+who.map(function(w){ return _hsChip(r.who===w,esc(hhWhoName(w)),"wcSetWho("+i+",'"+w+"')"); }).join('')+'</div>'
       +'<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">HOW OFTEN</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+WC_CADS.map(function(c){ return _hsChip(r.cad===c[0],esc(c[1]),"wcSetCad("+i+",'"+c[0]+"')"); }).join('')+'</div>'
-      +'<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">MINUTES</div><div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcMin("+i+",-5)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wcMin("+i+",5)",'+',false)+'</div></div>'; }
+      +'<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">MINUTES</div><div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcMin("+i+",-5)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wcMin("+i+",5)",'+',false)+'</div>'+(kid?_hsStars(r.pts,"wcStars("+i+","):'')+'</div>'; }
   return h+'</div>'; }
 function wcScreenHTML(){ let top="", body="", tag="👪 Your people";
   if(wcScr==="people"){ const K=wcKids(), miss=K.filter(function(k){ return wcGradeOf(k)==null; });
@@ -3023,7 +3023,7 @@ function wcpCareEnter(kid){ const J=hhJobs(), b=wcBand(kid), out=[], seen={}, ba
 function wcpPetRows(kind,P,draft,back){ const J=hhJobs(), L=wcLoad("pets"), W=wcDays("pets",[]), out=[];
   (draft||[]).forEach(function(r){ if(r.on){ W.put(r.who,r.cad,r.minutes); if(L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); } });
   (PET_STARTERS[kind]||[]).forEach(function(s){ const id="wt_pets_"+kind+"_"+s[0], j=J[id], gen=wcpPetLabel(kind,s,P); let r;
-    if(j) r={id:id,kind:kind,emoji:j.emoji||s[1],label:j.label,gen:wcpPetLabel(kind,s,wcpSavedPets()[kind]),who:j.who,slot:j.slot,cad:j.cad||s[5],minutes:+j.minutes||s[6],pts:+j.pts||0,stars:s[7],when:s[4],area:"animals",on:j.status!=="retired",saved:true};
+    if(j) r={id:id,kind:kind,emoji:j.emoji||s[1],label:j.label,gen:wcpPetLabel(kind,s,wcpSavedPets()[kind]),who:j.who,slot:j.slot,cad:j.cad||s[5],minutes:+j.minutes||s[6],pts:+j.pts||0,stars:s[7],mine:(wcIsKid(j.who)&&+j.pts!==s[7])?+j.pts:null,when:s[4],area:"animals",on:j.status!=="retired",saved:true};
     else { const p=wcPick([s[1],gen,s[3]],"pets",L,[]); if(!p) return; const kid=wcIsKid(p.who);
       r={id:id,kind:kind,emoji:s[1],label:gen,gen:gen,who:p.who,slot:kid?s[4]:"",cad:s[5]==="wk"?"wk:"+wcDayFor(W.D,p.who):s[5],minutes:s[6],pts:kid?s[7]:0,stars:s[7],when:s[4],area:"animals",on:p.on&&!back,saved:false}; }
     out.push(r); if(r.on){ W.put(r.who,r.cad,r.minutes); if(L[r.who]!==undefined) L[r.who]+=r.minutes*wcWeekly(r.cad); } });
@@ -3060,11 +3060,11 @@ function wcpSave(){ if(!hsOn()||!wcpOpen||!Array.isArray(wcpDraft)) return null;
 function wcpTick(i){ if(!wcpDraft||!wcpDraft[i]) return; wcpDraft[i].on=!wcpDraft[i].on; hhRender(); }
 function wcpOpenLine(i){ wcpEdit=(wcpEdit===i)?-1:i; hhRender(); }
 function wcpSetWhen(i,w){ const r=wcpDraft&&wcpDraft[i]; if(!r||!WCP_WHEN.some(function(x){ return x[0]===w; })) return; r.slot=w; hhRender(); }
-function wcpSetWho(i,w){ const r=wcpDraft&&wcpDraft[i]; if(!r||wcpScr!=="pets"||(w!=="mom"&&w!=="dad"&&!wcIsKid(w))) return; r.who=w; r.pts=wcIsKid(w)?(r.stars||5):0; if(wcIsKid(w)&&!r.slot) r.slot=r.when||"chores"; r.on=true; hhRender(); }
+function wcpSetWho(i,w){ const r=wcpDraft&&wcpDraft[i]; if(!r||wcpScr!=="pets"||(w!=="mom"&&w!=="dad"&&!wcIsKid(w))) return; r.who=w; r.pts=wcIsKid(w)?(r.mine!=null?r.mine:(r.stars||5)):0; if(wcIsKid(w)&&!r.slot) r.slot=r.when||"chores"; r.on=true; hhRender(); }
 function wcpSetCad(i,c){ const r=wcpDraft&&wcpDraft[i]; if(!r||!WC_CADS.some(function(x){ return x[0]===c; })) return; r.cad=c; hhRender(); }
 // ⭐ − / + on a tapped self-care line (her answer to Q-A 2026-12-01: "i say no but the ability to add stars"): 0 to start, steps of 5,
 // 0–500 as a chore's stars on its card; saved in the row's pts, so the step pays on the morning / evening list as a starred chore does
-function wcpStars(i,dn){ const r=wcpDraft&&wcpDraft[i]; if(!r||wcpScr.indexOf("care:")!==0||!wcIsKid(r.who)) return; r.pts=Math.max(0,Math.min(500,(+r.pts||0)+dn)); hhRender(); }
+function wcpStars(i,dn){ const r=wcpDraft&&wcpDraft[i]; if(!r||!wcIsKid(r.who)) return; r.pts=r.mine=_hsStarStep(r.pts,dn); hhRender(); }
 function wcpMin(i,dn){ const r=wcpDraft&&wcpDraft[i]; if(!r) return; r.minutes=Math.max(1,Math.min(120,(+r.minutes||0)+dn)); hhRender(); }
 // 🐾 the kinds: tick one → its lines; untick → its lines leave the screen (saved ones are retired on Next)
 function wcpPetKind(kind){ if(wcpScr!=="pets"||!wcpPets||!PET_STARTERS[kind]) return; if(wcpPets[kind]){ delete wcpPets[kind]; wcpDraft=wcpDraft.filter(function(r){ return r.kind!==kind; }); }
@@ -3107,7 +3107,7 @@ function wcpLineHTML(r,i){ const kid=wcIsKid(r.who), open=wcpEdit===i, pets=wcpS
             :lab('WHEN',0)+row(WCP_WHEN.map(function(w){ return _hsChip(r.slot===w[0],w[1],"wcpSetWhen("+i+",'"+w[0]+"')"); }).join('')))
       +lab('HOW OFTEN')+row(WC_CADS.map(function(c){ return _hsChip(r.cad===c[0],esc(c[1]),"wcpSetCad("+i+",'"+c[0]+"')"); }).join(''))
       +lab('MINUTES')+'<div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcpMin("+i+",-1)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wcpMin("+i+",1)",'+',false)+'</div>'
-      +(!pets&&kid?lab('STARS')+'<div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wcpStars("+i+",-5)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+(+r.pts||0)+' ⭐</span>'+_hhBtn("wcpStars("+i+",5)",'+',false)+'</div>':'')+'</div>'; }
+      +(kid?_hsStars(r.pts,"wcpStars("+i+","):'')+'</div>'; }
   return h+'</div>'; }
 function wcpScreenHTML(){ let top="", body="", tag="🪥 Self-care"; const q=wcpSeq(), d=wcpDraft||[];
   if(wcpScr==="end"){ const x=wcpDone(); tag="🐾 Self-care and pets"; top="✅ Self-care and pets are set up";
@@ -3132,5 +3132,15 @@ function wcpScreenHTML(){ let top="", body="", tag="🪥 Self-care"; const q=wcp
   const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("wcpBack()",'← Back',false)+(wcpScr==="end"?_hsBig("wcpClose()",'Done',true):'<span style="flex:1"></span>'+_hhBtn("wcpClose()",'Do this later',false,'#64748b')+_hsBig("wcpSave()",'Next →',true))+'</div>';
   return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+tag+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
 // NFCARE_END
+// NFSTARS_START — ⭐ − / + on the tapped line of all three set-up screens: room chores (slice 8), pet lines and self-care (slice 9). Her
+// "Yes, all three" 2026-12-01 (after "i say no but the ability to add stars" for self-care). One row, one rule: steps of 5, 0–500 (a
+// chore's stars on its card), kids' lines only — a grown-up's line has no stars and no − / +. A line starts at the stars its list gives
+// it; the number she sets is hers (r.mine): it goes with the line to another kid, and a grown-up's line is 0 (and back to her number if
+// she gives it to a kid again). A saved line whose stars differ from its list's counts as hers. Saved in the row's pts (wcSave / wcpSave
+// write only a pts that changed), so a starred line pays as any starred chore does on its list.
+function _hsStarStep(p,dn){ return Math.max(0,Math.min(500,(+p||0)+dn)); }
+function _hsStars(pts,tap){ return '<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">STARS</div><div style="display:flex;align-items:center;gap:8px">'+_hhBtn(tap+'-5)','−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+(+pts||0)+' ⭐</span>'+_hhBtn(tap+'5)','+',false)+'</div>'; }
+function wcStars(i,dn){ const r=wcDraft&&wcDraft[i]; if(!r||!wcIsKid(r.who)) return; r.pts=r.mine=_hsStarStep(r.pts,dn); hhRender(); }
+// NFSTARS_END
 // ── end of house.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_house=true;
