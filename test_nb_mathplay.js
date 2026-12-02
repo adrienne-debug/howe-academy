@@ -43,7 +43,7 @@ ok(!FB.test(nbBlock) && !NAMES.test(nbBlock), "notebooks.js block: no Firebase o
 ok(!SHE.test(nbBlock.replace(/^\s*\/\/.*$/gm, "")), "nothing the page or guide says guesses he / she (they / your child)");
 const W_A = "// NB_MATHPLAY_WIRE_START", W_B = "// NB_MATHPLAY_WIRE_END\n";
 const wire = HTML.slice(HTML.indexOf(W_A), HTML.indexOf(W_B) + W_B.length);
-ok(once(HTML, W_A) && once(HTML, W_B) && HTML.indexOf(W_A) === HTML.indexOf("// NB_NUMSTAGE_WIRE_END\n") + "// NB_NUMSTAGE_WIRE_END\n".length, "one NB_MATHPLAY_WIRE block in index.html, right after NB_NUMSTAGE_WIRE_END");
+ok(once(HTML, W_A) && once(HTML, W_B) && HTML.indexOf(W_A) === HTML.indexOf("// NB_SHAPESTAGE_WIRE_END\n") + "// NB_SHAPESTAGE_WIRE_END\n".length, "one NB_MATHPLAY_WIRE block in index.html, right after NB_SHAPESTAGE_WIRE_END (which follows NB_NUMSTAGE_WIRE_END; hub merge 2026-12-02)");
 ok(head(wire).split("\n").length <= 6 && /2026-12-01/.test(head(wire)) && /"Make it" page/.test(head(wire)) && /NOTES_notebook_hub_blocks\.md § NB_MATHPLAY_WIRE/.test(head(wire)), "its header: 6 lines or fewer, her dated words, the notes pointer");
 ok(!NAMES.test(wire) && !SHE.test(wire.replace(/^\/\/.*$/gm, "")), "wire block: no family or kid name, no guessed he / she");
 const writes = wire.match(/db\.ref\([^)]*\)\.\w+\(/g) || [];
