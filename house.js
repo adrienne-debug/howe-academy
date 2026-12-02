@@ -3352,13 +3352,13 @@ function sgKindOf(room){ const R=householdData.rooms||{}, x=R[room]||{}, r=sgRoo
   return sgKindByName(r[1]); }
 function sgKindByName(name){ const nm=String(name||"").toLowerCase(), m=SG_NAMES.find(function(q){ return q[1].test(nm); }); return m?m[0]:""; }
 // "the same job": the words that carry the job — lower case, no emoji or marks, no small words or the room's own name, plural endings
-// off, a few words that mean the same made one — equal, or one set wholly inside the other
+// off, a few words that mean the same made one — equal, one set wholly inside the other, or two such words shared
 const SG_SMALL=["the","a","an","and","or","of","in","on","to","into","up","out","off","your","my","our","their","its","it","them","where","they","go","goes","belong","after","before","every","each","all","back","with","from","at","for","by","inside","top","bottom","down","bin","bins","dinner","daily","weekly","day","night","morning","help","take","put","get","then","any","some","one","start","finish"];
-const SG_SAME={wipe:"clean",scrub:"clean",clean:"clean",tidy:"pickup",pick:"pickup",straighten:"pickup",garbage:"trash",rubbish:"trash",wastebasket:"trash",trashcan:"trash",hoover:"vacuum",empty:"unload",countertop:"counter",toilet:"toilet",loo:"toilet",dish:"dishes",dishe:"dishes"};
+const SG_SAME={wipe:"clean",scrub:"clean",clean:"clean",tidy:"pickup",pick:"pickup",straighten:"pickup",garbage:"trash",rubbish:"trash",wastebasket:"trash",trashcan:"trash",hoover:"vacuum",empty:"unload",countertop:"counter",toilet:"toilet",loo:"toilet",dish:"dishes",dishe:"dishes",bathtub:"tub",banister:"rail",railing:"rail",handrail:"rail",backpack:"bag"};
 function sgWords(label,room){ const rn=String((sgRoomOf(room)||[])[1]||"").toLowerCase().split(/[^a-z]+/), skip=SG_SMALL.concat(rn,["room","kitchen","bathroom","bedroom","office","garage","porch","entry","mudroom","laundry","playroom","dining","living","stairs"]);
   const w={}; String(label||"").toLowerCase().replace(/[^a-z\s']/g," ").replace(/'s\b/g,"").split(/\s+/).forEach(function(t){ if(!t||t.length<2) return; let s=t.replace(/'/g,""); if(skip.indexOf(s)>=0) return;
     if(s.length>4&&/ies$/.test(s)) s=s.slice(0,-3)+"y"; else if(s.length>3&&/s$/.test(s)&&!/ss$/.test(s)) s=s.slice(0,-1); s=SG_SAME[s]||s; if(skip.indexOf(s)<0) w[s]=1; }); return Object.keys(w); }
-function sgSame(a,b,room){ const A=sgWords(a,room), B=sgWords(b,room); if(!A.length||!B.length) return false; const s=A.length<=B.length?A:B, l=s===A?B:A; return s.every(function(x){ return l.indexOf(x)>=0; }); }
+function sgSame(a,b,room){ const A=sgWords(a,room), B=sgWords(b,room); if(!A.length||!B.length) return false; const s=A.length<=B.length?A:B, l=s===A?B:A; const n=s.filter(function(x){ return l.indexOf(x)>=0; }).length; return n===s.length||n>=2; }
 // the live chores on this room's page (the page's own grouping: hhRoomOn)
 function sgLive(room){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return j&&j.status!=="retired"&&!j.free&&hhRoomOn(j)===room; }); }
 function sgEnter(room,key){ const J=hhJobs(), live=sgLive(room), rows=wcEnter(room,key), out=[]; sgHere=[];
