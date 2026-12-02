@@ -7,8 +7,9 @@
 //     days and spacing, and a few derived windows;
 //   · windows(): well-formed (real MM-DD dates, from ≤ to, season spring|fall, how matches code), and turning the windows
 //     back into cells gives exactly the row's cells (nothing lost, nothing invented);
-//   · `more`: every value has a source code from the file's own list and a valid sureness; "read" only from an opened source;
-//     "quoted" only from a snippet or opened source; the numbers are sane (min ≤ max …);
+//   · `more`: every value has a source code from the file's own list and a valid sureness; "read" only from an opened source
+//     (never a page the research had only a tool summary of); "quoted" only from a summary, snippet or opened source; the
+//     numbers are sane (min ≤ max …);
 //   · the file is pure data: no db., fetch(, setInterval, setTimeout, document. or localStorage; it registers on
 //     window.HA_GARDEN_PACKS in a browser-like sandbox without disturbing another pack; index.html and sw.js don't name it.
 //   run: node test_garden_pack.js
@@ -148,7 +149,8 @@ ok("made-up row: a window opening Jun 1 is spring, Jun 15 is fall", FW("Jun 1 S"
 console.log("── 5 · `more`: sources and sureness ──");
 const SURE = ["read", "quoted", "calc", "guess"];
 const S = P.sources || {};
-ok("source list: every entry has how (opened|snippet|research) and a title", Object.keys(S).length > 0 && Object.values(S).every(s => ["opened", "snippet", "research"].indexOf(s.how) >= 0 && s.t), Object.keys(S));
+ok("source list: every entry has how (opened|summary|snippet|research) and a title", Object.keys(S).length > 0 && Object.values(S).every(s => ["opened", "summary", "snippet", "research"].indexOf(s.how) >= 0 && s.t), Object.keys(S));
+ok("the Handbook (N2) and AG-12 (N3) are \"summary\" sources: research B had only a tool summary of those pages", S.N2 && S.N2.how === "summary" && S.N3 && S.N3.how === "summary", [S.N2 && S.N2.how, S.N3 && S.N3.how]);
 const vals = []; crops.forEach(c => { Object.keys(c.more || {}).forEach(k => vals.push([c.id, k, c.more[k]])); });
 ok("every crop has a more object", crops.every(c => c.more && typeof c.more === "object"));
 ok("more uses only the known fields", vals.every(([, k]) => ["start", "weeks", "germ", "emerge", "heatMat", "light", "pretreat", "nightMinF", "soil", "frost", "seedYears"].indexOf(k) >= 0), vals.map(x => x[1]).filter((k, i, a) => a.indexOf(k) === i));
@@ -158,8 +160,10 @@ const badSure = vals.filter(([, , m]) => !m || SURE.indexOf(m.sure) < 0);
 ok("every more value has a valid sure (read | quoted | calc | guess)", badSure.length === 0, badSure.map(x => x[0] + "." + x[1]));
 const readBad = vals.filter(([, , m]) => m && m.sure === "read" && !(S[m.src] && S[m.src].how === "opened"));
 ok("no value marked \"read\" without an opened source from the list", readBad.length === 0, readBad.map(x => x[0] + "." + x[1] + ":" + x[2].src));
-const quotedBad = vals.filter(([, , m]) => m && m.sure === "quoted" && !(S[m.src] && (S[m.src].how === "snippet" || S[m.src].how === "opened")));
+const quotedBad = vals.filter(([, , m]) => m && m.sure === "quoted" && !(S[m.src] && ["opened", "summary", "snippet"].indexOf(S[m.src].how) >= 0));
 ok("no value marked \"quoted\" on a research-only source", quotedBad.length === 0, quotedBad.map(x => x[0] + "." + x[1]));
+const whyBad = vals.filter(([, k, m]) => k === "start" && m.whySure === "read" && !(S[m.src] && S[m.src].how === "opened"));
+ok("no start reason marked \"read\" unless its source is opened (a summarized page is at most \"quoted\")", whyBad.length === 0, whyBad.map(x => x[0] + ":" + x[2].src));
 const confBad = vals.filter(([, , m]) => m && m.conflict && !(S[m.conflict.src] && (m.conflict.v !== undefined || m.conflict.note)));
 ok("every conflict names a listed source and says what it says (v or note)", confBad.length === 0, confBad.map(x => x[0] + "." + x[1]));
 const seenBad = []; crops.forEach(c => { const f = c.more.frost; (f && f.seen || []).forEach(s => { if (!S[s.src] || S[s.src].how !== "opened" || !s.t) seenBad.push(c.id); }); });

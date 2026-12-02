@@ -46,11 +46,14 @@ const COLS = ["01-01","01-15","02-01","02-15","03-01","03-15","04-01","04-15","0
               "07-01","07-15","08-01","08-15","09-01","09-15","10-01","10-15","11-01","11-15","12-01","12-15"];
 
 // Every source code a `more` value (or a family) may cite. how: "opened" = the research pass opened the page and read the
-// number there; "snippet" = only a search-result excerpt; "research" = the research file's own working (calc / guess).
+// number there; "summary" = the research had only a fetch tool's summary of the page (research B marks these "(sum)"), so a
+// value from it is at most "quoted"; "snippet" = only a search-result excerpt; "research" = the research file's own working
+// (calc / guess). Research C's sources are all opened or [S] snippets; of research B's summarized pages only N2 and N3 are
+// cited here.
 const SOURCES = {
   NCS:    { how:"opened",   t:"NC State Extension AG-756-01, Central NC Planting Calendar (2016)", u:"https://content.ces.ncsu.edu/central-north-carolina-planting-calendar-for-annual-vegetables-fruits-and-herbs" },
-  N2:     { how:"opened",   t:"NC Extension Gardener Handbook, ch. 16 Vegetable Gardening (via research B, tool summary)", u:"https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening" },
-  N3:     { how:"opened",   t:"NC State AG-12, Vegetable Gardening: A Beginner's Guide (2023; via research B, tool summary)", u:"https://content.ces.ncsu.edu/home-vegetable-gardening-a-quick-reference-guide" },
+  N2:     { how:"summary",  t:"NC Extension Gardener Handbook, ch. 16 Vegetable Gardening (research B had a tool summary of the page)", u:"https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening" },
+  N3:     { how:"summary",  t:"NC State AG-12, Vegetable Gardening: A Beginner's Guide (2023; research B had a tool summary of the page)", u:"https://content.ces.ncsu.edu/home-vegetable-gardening-a-quick-reference-guide" },
   OSU:    { how:"opened",   t:"Oregon State Extension, Soil temperature conditions for vegetable seed germination (Harrington 1954 data)", u:"https://extension.oregonstate.edu/gardening/techniques/soil-temperature-conditions-vegetable-seed-germination" },
   UC:     { how:"opened",   t:"UC ANR GN154, seed germination temperatures and days to emergence (Harrington 1954 data)", u:"https://ucanr.edu/sites/ucmgplacer/files/345143.pdf" },
   UDEL:   { how:"opened",   t:"U. Delaware Weekly Crop Update, after Mid-Atlantic Commercial Vegetable Recommendations Table A-4", u:"https://sites.udel.edu/weeklycropupdate/?p=24042" },
@@ -360,7 +363,7 @@ const MORE = {
     seedYears: {v:4, src:"ILL", sure:"read", note:"Colorado State agrees"},
   },
   "florence-fennel": {
-    start: {v:"direct", c:"DIR", src:"N2", sure:"calc", why:"NC State gives seed only; fennel transplants poorly (Handbook herbs text, via research B)", whySure:"read"},
+    start: {v:"direct", c:"DIR", src:"N2", sure:"calc", why:"NC State gives seed only; fennel transplants poorly (Handbook herbs text, via research B's tool summary)", whySure:"quoted"},
     seedYears: {v:4, src:"ILL", sure:"read"},
   },
   "garlic": {
