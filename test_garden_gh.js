@@ -43,7 +43,8 @@ ok("no latitude → no window and no day length (nothing guessed)", G.shortDays(
 
 console.log("── 2 · every crop × every house: well-formed rows ──");
 const PLACES = ["gh", "frame", "cover", "wow", "jugs"], SEASONS = ["spring", "fall", "winter"], SURE = ["ncs", "read", "calc", "guess"];
-const KEYS = ["key", "place", "season", "from", "to", "sure", "src", "note", "why", "wraps"];
+const KEYS = ["key", "place", "season", "act", "from", "to", "sure", "src", "note", "why", "wraps"];
+const ACTS = ["sow", "plant", "harden", "grow", "hold"];
 const bad = [], badSrc = [], badKey = [];
 let nRows = 0;
 const all = [];
@@ -54,7 +55,7 @@ for (const c of P.crops) for (const gh of LEVELS.concat(["none"])) for (const co
     nRows++; all.push({ c: c.id, gh, cover, r });
     const extra = Object.keys(r).filter(k => KEYS.indexOf(k) < 0);
     if (extra.length || PLACES.indexOf(r.place) < 0 || SEASONS.indexOf(r.season) < 0 || !validMD(r.from) || !validMD(r.to) || N(r.from) > N(r.to)
-      || SURE.indexOf(r.sure) < 0 || (r.wraps !== undefined && r.wraps !== true) || (r.note !== undefined && typeof r.note !== "string") || (r.why !== undefined && typeof r.why !== "string"))
+      || SURE.indexOf(r.sure) < 0 || ACTS.indexOf(r.act) < 0 || (r.wraps !== undefined && r.wraps !== true) || (r.note !== undefined && typeof r.note !== "string") || (r.why !== undefined && typeof r.why !== "string"))
       bad.push(c.id + "/" + gh + ":" + JSON.stringify(r));
     if (!r.src || !G.SOURCES[r.src]) badSrc.push(c.id + "/" + gh + ":" + r.key + ":" + r.src);
     if (!new RegExp("^" + r.place + "-" + r.season + "(-[2-9]|-[1-9][0-9])?$").test(r.key) || keys.has(r.key)) badKey.push(c.id + "/" + gh + ":" + r.key);
@@ -63,6 +64,14 @@ for (const c of P.crops) for (const gh of LEVELS.concat(["none"])) for (const co
 }
 ok("rows were made (" + nRows + " across 56 crops × 5 houses × cover on/off)", nRows > 1000, nRows);
 ok("every row has only the shared ROW fields, a known place and season, valid MM-DD with from ≤ to, a known sure", bad.length === 0, bad.slice(0, 5));
+const VERB = { Plant: "plant", Sow: "sow", Harden: "harden", Grow: "grow" };
+const actBad = all.filter(({ r }) => { const w = (r.note || "").split(/\s/)[0]; return VERB[w] && VERB[w] !== r.act; }).map(x => x.c + ":" + x.r.key + ":" + x.r.act + ":" + x.r.note.slice(0, 30));
+ok("every row's act is one of sow / plant / harden / grow / hold", all.every(({ r }) => ACTS.indexOf(r.act) >= 0), all.filter(({ r }) => ACTS.indexOf(r.act) < 0).slice(0, 3));
+ok("act agrees with the note's first word wherever that word is a verb (Plant / Sow / Harden / Grow)", actBad.length === 0, actBad.slice(0, 5));
+ok("act by place: NC State tunnel windows plant; Johnny's sow; jugs sow; frame and outdoor cover plant (frame onion / artichoke seed sow); Wall-o-Water set-up hold, planting plant",
+  all.every(({ r }) => (r.src !== "CEFS" || r.act === "plant") && (r.src !== "JSSWIN" || r.act === "sow") && (r.place !== "jugs" || r.act === "sow")
+    && (!(r.place === "frame" || r.place === "cover") || r.act === (r.src === "SESE" ? "sow" : "plant")) && (r.place !== "wow" || r.act === (/^Set up/.test(r.note) ? "hold" : "plant"))));
+ok("tomato in the warm house: plant (NC State windows) and sow Jan 15 – Feb 1", (() => { const r = G.ghRows(tomato, P, PROF, { gh: "60" }); return r.find(x => x.from === "01-15").act === "sow" && r.filter(x => x.src === "CEFS").every(x => x.act === "plant"); })());
 ok("every row has a src from SOURCES", badSrc.length === 0, badSrc.slice(0, 5));
 ok("keys are <place>-<season>(-2…), unique within a crop's answer", badKey.length === 0, badKey.slice(0, 5));
 const sureBad = all.filter(({ r }) => (r.sure === "ncs" || r.sure === "read") && G.SOURCES[r.src].how !== "opened").map(x => x.c + ":" + x.r.key + ":" + x.r.src);
@@ -179,6 +188,17 @@ const R = G.rules();
 ok("every rule has an id, a sure and a src from SOURCES; ids unique", R.every(r => r.id && ["ncs", "read", "calc", "guess", "quoted"].indexOf(r.sure) >= 0 && G.SOURCES[r.src]) && new Set(R.map(r => r.id)).size === R.length, R.filter(r => !G.SOURCES[r.src]));
 ok("no rule is ncs/read unless its source is opened; ncs only from NC State", R.every(r => !((r.sure === "read" || r.sure === "ncs") && G.SOURCES[r.src].how !== "opened") && (r.sure !== "ncs" || G.SOURCES[r.src].ncState)));
 ok("the four CEFS windows are the only ncs rules", R.filter(r => r.sure === "ncs").map(r => r.id).sort().join() === "cefs-cool-fall,cefs-cool-spring,cefs-warm-fall,cefs-warm-spring");
+const EXTRA_IDS = ["mache", "tatsoi", "mizuna", "broccoli-raab", "rhubarb", "tomatillo", "radicchio", "endive-escarole", "strawberry-annual", "strawberry-matted"];
+const PACK_IDS = P.crops.map(c => c.id);
+const named = []; [G.JSS_HARVEST, G.JSS_OVER, [G.JSS_AFTER], G.HEAT, G.OTHER, G.NOTE_RULES].forEach(t => t.forEach(r => (r.crops || []).forEach(id => named.push(r.id + ":" + id))));
+const strayIds = named.filter(x => { const id = x.split(":")[1]; return PACK_IDS.indexOf(id) < 0 && EXTRA_IDS.indexOf(id) < 0 && G.NO_CROP_YET.indexOf(id) < 0; });
+ok("every crop id a rule table names is in the 56-crop pack, the extra-crops pack's list, or NO_CROP_YET (" + named.length + " names)", named.length > 50 && strayIds.length === 0, strayIds);
+ok("NO_CROP_YET is exactly claytonia and wild arugula, in neither pack, and their Johnny's rules are kept", JSON.stringify(G.NO_CROP_YET) === JSON.stringify(["claytonia", "wild-arugula"])
+  && G.NO_CROP_YET.every(id => PACK_IDS.indexOf(id) < 0 && EXTRA_IDS.indexOf(id) < 0 && G.JSS_HARVEST.concat(G.JSS_OVER).some(r => r.crops.indexOf(id) >= 0)));
+ok("Johnny's \"chicory\" rules name radicchio; no rule names chicory, endive or strawberry", named.some(x => /chicory:radicchio$/.test(x)) && !named.some(x => /:(chicory|endive|strawberry)$/.test(x)));
+ok("a later pack crop named claytonia or wild-arugula would get both its Johnny's rows (winter picking and overwinter); nothing breaks",
+  G.NO_CROP_YET.every(id => G.JSS_HARVEST.filter(r => r.crops.indexOf(id) >= 0).length === 1 && G.JSS_OVER.filter(r => r.crops.indexOf(id) >= 0).length === 1
+    && G.ghRows({ id, name: id, cool: true, more: {} }, P, PROF, { gh: "unheated" }).filter(r => r.src === "JSSWIN").length === 2));
 ok("milk-jug windows are all guesses (research C §3.1 [I])", G.OTHER.filter(r => r.place === "jugs").every(r => r.sure === "guess") && all.filter(x => x.r.place === "jugs").every(x => x.r.sure === "guess"));
 const counts = {}; R.forEach(r => { counts[r.sure] = (counts[r.sure] || 0) + 1; });
 const rc = {}; all.forEach(x => { rc[x.r.sure] = (rc[x.r.sure] || 0) + 1; });

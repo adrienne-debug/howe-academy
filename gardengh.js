@@ -18,13 +18,15 @@
 // only as a text conflict, never as a number.
 //
 // THE ROW (shared with gardenstart.js — keep it exactly):
-//   {key, place, season, from:"MM-DD", to:"MM-DD", sure, src?, note?, why?, wraps?:true}
+//   {key, place, season, act, from:"MM-DD", to:"MM-DD", sure, src?, note?, why?, wraps?:true}
 //   key    "<place>-<season>", then "-2", "-3"… for further windows, in the order the rows are made
 //   place  "gh" (in the greenhouse, whichever kind they own) · "frame" · "cover" (low tunnel / row cover outdoors) ·
 //          "wow" (Wall-o-Water) · "jugs" (milk-jug winter sowing)
 //   season "spring" | "fall" | "winter"
 //   sure   "ncs" (an NC State source's own date) · "read" (another opened source's date or rule applied as written) ·
 //          "calc" (worked out from opened numbers) · "guess"
+//   act    what the dates are for: "sow" | "plant" | "harden" | "grow" | "hold" (hub 2026-12-01; gardenstart.js uses
+//          "sow" / "plant"). Wall-o-Water set-up has no verb of its own in the list and is "hold" (it holds heat) — see report.
 //   note   what to do, verb first ("Sow …", "Plant …", "Set up …", "Grow on …", "Harden …")
 //   why    why this row is (or is not) the earlier one — e.g. the inner-cover condition
 //   wraps  a window that crosses New Year comes back as two rows (… → 12-31 and 01-01 → …), both wraps:true, so from ≤ to
@@ -36,7 +38,7 @@
 //   ghRows(crop, pack, profile, has) → rows · ghNotes(crop, pack, profile, has) → notes · ghAdvice(…) → {rows, notes}
 //   insideLow(outsideLowF, has, sky?, place?) → {f, parts:[…], sure} · okTonight(crop, insideF, opts?) → {say, why, …}
 //   protectsTo(cover) → the row-cover / Wall-o-Water entry · rules() → every rule entry {id, sure, src} (for counts and tests)
-//   SOURCES, LEVELS, STRUCT, PROTECT, CHILL
+//   SOURCES, NO_CROP_YET, LEVELS, STRUCT, PROTECT, CHILL
 
 (function () {
 "use strict";
@@ -150,10 +152,12 @@ const LATER_WARM = { id:"later-warm", sure:"guess", src:"resC",
   conflict:"NC State CEFS gives one late-Feb – early-Mar window for all warm-season crops; research C thinks it fits tomatoes best." };
 
 // ── Johnny's winter charts [V rule], dated from the last 10-hour day this latitude has (research C §2.a: [I] dates). Weeks are
-// [earliest, latest] before the last 10-hour day. ids not in the NC pack (chicory, mâche …) are kept for garden-extra-crops.
+// [earliest, latest] before the last 10-hour day. ids not in the NC pack match the extra-crops pack (hub 2026-12-01): Johnny's "chicory" is that pack's `radicchio`.
+// claytonia and wild arugula are in Johnny's charts but in no pack yet (NO_CROP_YET): their rules stay, match nothing today,
+// and start working when a later pack adds a crop with that id.
 const JSS_HARVEST = [ // sow for picking through the winter
   { id:"jss-h-kale",      crops:["kale"],         wk:[15,13], what:"full-size kale" },
-  { id:"jss-h-chicory",   crops:["chicory"],      wk:[16,13], what:"chicory" },
+  { id:"jss-h-chicory",   crops:["radicchio"],    wk:[16,13], what:"chicory (radicchio)" }, // Johnny's says "chicory"
   { id:"jss-h-carrot",    crops:["carrot"],       wk:[13,12], what:"carrots" },
   { id:"jss-h-bunching",  crops:["onion-green"],  wk:[13,12], what:"bunching onions" },
   { id:"jss-h-lettuce",   crops:["lettuce-head", "lettuce-leaf"], wk:[11,10], what:"full-size lettuce" },
@@ -163,10 +167,10 @@ const JSS_HARVEST = [ // sow for picking through the winter
   { id:"jss-h-turnip",    crops:["turnip"],       wk:[10,9],  what:"turnips" },
   { id:"jss-h-tatsoi",    crops:["tatsoi"],       wk:[9,8],   what:"full-size tatsoi" },
   { id:"jss-h-raab",      crops:["broccoli-raab"], wk:[9,8],  what:"broccoli raab / choi sum (transplants)" },
-  { id:"jss-h-wildarug",  crops:["wild-arugula"], wk:[9,8],   what:"wild arugula" },
+  { id:"jss-h-wildarug",  crops:["wild-arugula"], wk:[9,8],   what:"wild arugula" }, // NO_CROP_YET
   { id:"jss-h-mache",     crops:["mache"],        wk:[9,8],   what:"mâche" },
   { id:"jss-h-spinach",   crops:["spinach"],      wk:[8,7],   what:"full-size spinach", conflict:"Johnny's text elsewhere says 35–50 days before the last 10-hour day (a later, wider window); the chart's 8–7 weeks is used." },
-  { id:"jss-h-claytonia", crops:["claytonia"],    wk:[8,7],   what:"claytonia" },
+  { id:"jss-h-claytonia", crops:["claytonia"],    wk:[8,7],   what:"claytonia" }, // NO_CROP_YET
   { id:"jss-h-babykale",  crops:["kale"],         wk:[7,6],   what:"baby kale" },
   { id:"jss-h-babycil",   crops:["cilantro"],     wk:[7,6],   what:"baby cilantro" },
   { id:"jss-h-babylet",   crops:["lettuce-leaf"], wk:[7,6],   what:"baby-leaf lettuce" },
@@ -178,10 +182,10 @@ const JSS_HARVEST = [ // sow for picking through the winter
   { id:"jss-h-mizuna",    crops:["mizuna"],       wk:[5,4],   what:"baby mizuna" },
 ].map(r => Object.assign(r, { sure:"calc", src:"JSSWIN" }));
 const JSS_OVER = [ // sow to overwinter for early-spring picking
-  { id:"jss-o-claytonia", crops:["claytonia"],    wk:[8,7],   what:"claytonia" },
+  { id:"jss-o-claytonia", crops:["claytonia"],    wk:[8,7],   what:"claytonia" }, // NO_CROP_YET
   { id:"jss-o-kale",      crops:["kale"],         wk:[7,6],   what:"full-size kale" },
-  { id:"jss-o-chicory",   crops:["chicory"],      wk:[9,8],   what:"chicory" },
-  { id:"jss-o-wildarug",  crops:["wild-arugula"], wk:[9,8],   what:"wild arugula" },
+  { id:"jss-o-chicory",   crops:["radicchio"],    wk:[9,8],   what:"chicory (radicchio)" }, // Johnny's says "chicory"
+  { id:"jss-o-wildarug",  crops:["wild-arugula"], wk:[9,8],   what:"wild arugula" }, // NO_CROP_YET
   { id:"jss-o-carrot",    crops:["carrot"],       wk:[13,10], what:"carrots" },
   { id:"jss-o-bunching",  crops:["onion-green"],  wk:[12,8],  what:"bunching onions" },
   { id:"jss-o-baby",      crops:["spinach", "mustard", "kale", "arugula"], wk:[3,1], what:"baby brassicas, spinach, baby kale or salad arugula" },
@@ -190,59 +194,62 @@ const JSS_OVER = [ // sow to overwinter for early-spring picking
 const JSS_AFTER = { id:"jss-after", crops:["spinach", "mustard", "kale", "arugula"], days:7, sure:"calc", src:"JSSWIN",
   t:"sow again at the first 10-hour day (the week that starts then)" };
 
+// crop ids the rule tables name that no pack has yet (Johnny's charts have them; research B has no rows for them).
+const NO_CROP_YET = ["claytonia", "wild-arugula"];
+
 // ── heated levels (research C §2.b–d; its [I] cells marked calc where it names the opened numbers it built them from,
 // guess where it gives none).
 const HEAT = [
-  { id:"f-growon", lv:["35"], season:"winter", from:"12-01", to:"01-31", sure:"guess", src:"resC",
+  { id:"f-growon", act:"grow", lv:["35"], season:"winter", from:"12-01", to:"01-31", sure:"guess", src:"resC",
     crops:["onion-bulb", "onion-green", "leek", "celery", "artichoke-globe", "cabbage", "lettuce-head", "lettuce-leaf"],
     note:"Grow on seedlings that were sprouted indoors: slow but safe above freezing." },
-  { id:"f-harden", lv:["35"], season:"spring", from:"02-01", to:"02-14", sure:"guess", src:"resC",
+  { id:"f-harden", act:"harden", lv:["35"], season:"spring", from:"02-01", to:"02-14", sure:"guess", src:"resC",
     who:"cool brassicas the NC State calendar sets out from Feb 15", note:"Harden off brassica transplants here for the Feb 15 garden date." },
-  { id:"c-seedlings", lv:["45", "60"], season:"winter", within:["12-01", "02-28"], sure:"calc", src:"resC",
-    who:"cool-season transplant crops (start indoors or either)", note:"Grow the seedlings here (sow on these dates: the NC State garden date less the weeks as a seedling).",
+  { id:"c-seedlings", act:"sow", lv:["45", "60"], season:"winter", within:["12-01", "02-28"], sure:"calc", src:"resC",
+    who:"cool-season transplant crops (start indoors or either)", note:"Sow and grow the seedlings here (these dates: the NC State garden date less the weeks as a seedling).",
     basis:"Utah State: cool-season crops need 40°F air at least, 50–80°F ideal; research C §1.4: sow = garden date − weeks in the cell" },
-  { id:"c-harden-tunnel", lv:["45"], season:"spring", from:"02-13", to:"02-19", sure:"guess", src:"resC",
+  { id:"c-harden-tunnel", act:"harden", lv:["45"], season:"spring", from:"02-13", to:"02-19", sure:"guess", src:"resC",
     crops:["tomato", "pepper", "eggplant"], note:"Harden seedlings (grown under lights) here for a week before they go into an unheated tunnel in late February." },
-  { id:"c-harden-field", lv:["45"], season:"spring", before:[14, 1], sure:"guess", src:"resC",
+  { id:"c-harden-field", act:"harden", lv:["45"], season:"spring", before:[14, 1], sure:"guess", src:"resC",
     crops:["tomato", "pepper", "eggplant"], note:"Harden seedlings here for the two weeks before the NC State garden date." },
-  { id:"w-tomato", lv:["60"], season:"spring", from:"01-15", to:"02-01", sure:"calc", src:"UDEL", crops:["tomato"],
+  { id:"w-tomato", act:"sow", lv:["60"], season:"spring", from:"01-15", to:"02-01", sure:"calc", src:"UDEL", crops:["tomato"],
     note:"Sow tomatoes here for planting into an unheated tunnel in late Feb – early Mar (5–6 weeks as a seedling, Delaware; NC State's tunnel date)." },
-  { id:"w-pepper", lv:["60"], season:"spring", from:"01-20", to:"02-28", sure:"guess", src:"resC", crops:["pepper", "eggplant"],
+  { id:"w-pepper", act:"sow", lv:["60"], season:"spring", from:"01-20", to:"02-28", sure:"guess", src:"resC", crops:["pepper", "eggplant"],
     note:"Sow peppers and eggplant here.", also:"Southern Exposure: start long-season hot peppers at the end of January." },
-  { id:"w-cucurbit", lv:["60"], season:"spring", from:"02-20", to:"03-31", sure:"guess", src:"resC", family:"Cucurbitaceae",
+  { id:"w-cucurbit", act:"sow", lv:["60"], season:"spring", from:"02-20", to:"03-31", sure:"guess", src:"resC", family:"Cucurbitaceae",
     note:"Sow cucumbers, melons and squash here (they need 65°F nights as seedlings)." },
-  { id:"w-basil-okra", lv:["60"], season:"spring", from:"03-12", to:"04-03", sure:"calc", src:"resC", crops:["basil", "okra"],
+  { id:"w-basil-okra", act:"sow", lv:["60"], season:"spring", from:"03-12", to:"04-03", sure:"calc", src:"resC", crops:["basil", "okra"],
     note:"Sow basil and okra here (the indoor dates: May 1 garden date less 4–6 weeks)." },
 ];
 
 // ── other methods (research C §3)
 const OTHER = [
-  { id:"frame-spring", place:"frame", season:"spring", early:[28, 1], sure:"read", src:"USUEXT", also:"VT",
+  { id:"frame-spring", act:"plant", place:"frame", season:"spring", early:[28, 1], sure:"read", src:"USUEXT", also:"VT",
     t:"cold frame: plant cool-season crops 2–4 weeks before the garden date (Utah State 'medium' protection; Virginia Tech: two to four weeks)" },
-  { id:"frame-fall", place:"frame", season:"fall", late:[1, 28], sure:"read", src:"VT",
+  { id:"frame-fall", act:"plant", place:"frame", season:"fall", late:[1, 28], sure:"read", src:"VT",
     t:"cold frame: the fall planting window runs 2–4 weeks later (Virginia Tech)" },
-  { id:"frame-onion", place:"frame", season:"fall", from:"11-01", to:"12-31", sure:"read", src:"SESE", crops:["onion-bulb"],
+  { id:"frame-onion", act:"sow", place:"frame", season:"fall", from:"11-01", to:"12-31", sure:"read", src:"SESE", crops:["onion-bulb"],
     t:"onion seed in a cold frame as early as November (Southern Exposure); the end is NC State's onion-seed window" },
-  { id:"frame-artichoke", place:"frame", season:"winter", from:"01-01", to:"01-31", sure:"read", src:"SESE", crops:["artichoke-globe", "rhubarb"],
+  { id:"frame-artichoke", act:"sow", place:"frame", season:"winter", from:"01-01", to:"01-31", sure:"read", src:"SESE", crops:["artichoke-globe", "rhubarb"],
     t:"sow in January and grow the seedlings in a cold frame so the cold makes them bud the first year (Southern Exposure)" },
-  { id:"cover-spring", place:"cover", season:"spring", early:[28, 1], sure:"read", src:"VT", also:"USUEXT",
+  { id:"cover-spring", act:"plant", place:"cover", season:"spring", early:[28, 1], sure:"read", src:"VT", also:"USUEXT",
     t:"row cover or low tunnel outdoors: plant 2–4 weeks before the garden date (Virginia Tech; Utah State low–medium)" },
-  { id:"cover-fall", place:"cover", season:"fall", late:[1, 28], sure:"read", src:"VT",
+  { id:"cover-fall", act:"plant", place:"cover", season:"fall", late:[1, 28], sure:"read", src:"VT",
     t:"row cover or low tunnel outdoors: the fall planting window runs 2–4 weeks later, cool-season crops only (Virginia Tech)" },
-  { id:"wow-setup", place:"wow", season:"spring", early:[56, 42], sure:"calc", src:"ISUEARLY", crops:["tomato"],
+  { id:"wow-setup", act:"hold", place:"wow", season:"spring", early:[56, 42], sure:"calc", src:"ISUEARLY", crops:["tomato"],
     t:"set up the Wall-o-Water 6–8 weeks before the garden date and fill it a week before planting (Iowa State)" },
-  { id:"wow-plant", place:"wow", season:"spring", early:[28, 14], sure:"calc", src:"USUEXT", crops:["tomato"],
+  { id:"wow-plant", act:"plant", place:"wow", season:"spring", early:[28, 14], sure:"calc", src:"USUEXT", crops:["tomato"],
     t:"plant tomatoes inside Wall-o-Waters 2–4 weeks before the garden date (Utah State 'medium'; Virginia study: first ripe tomato 11 days sooner)",
     conflict:"Iowa State: protects to 16°F · Saskatchewan (snippet): 3–4°C and up to 3 weeks earlier · Iowa: did not work well for muskmelon" },
   // milk-jug winter sowing: research C §3.1 scaled Cornell's northern timing to NC by hand ([I]) → guess.
-  { id:"jugs-stratify", place:"jugs", season:"winter", from:"12-21", to:"01-31", sure:"guess", src:"resC", crops:["artichoke-globe", "rhubarb", "strawberry"],
+  { id:"jugs-stratify", act:"sow", place:"jugs", season:"winter", from:"12-21", to:"01-31", sure:"guess", src:"resC", crops:["artichoke-globe", "rhubarb", "strawberry-annual", "strawberry-matted"],
     t:"winter-sow seed that wants cold from the solstice (Cornell: perennials from the solstice)" },
-  { id:"jugs-hardy", place:"jugs", season:"spring", from:"01-15", to:"02-28", sure:"guess", src:"resC",
+  { id:"jugs-hardy", act:"sow", place:"jugs", season:"spring", from:"01-15", to:"02-28", sure:"guess", src:"resC",
     crops:["kale", "collards", "cabbage", "broccoli", "lettuce-head", "lettuce-leaf", "spinach", "onion-green", "onion-bulb", "leek", "parsley", "swiss-chard"],
     t:"hardy cool-season crops; seedlings are ready 6–8 weeks later, matching NC State's Feb 15 – Apr 1 garden dates" },
-  { id:"jugs-half", place:"jugs", season:"spring", from:"03-01", to:"03-31", sure:"guess", src:"resC",
+  { id:"jugs-half", act:"sow", place:"jugs", season:"spring", from:"03-01", to:"03-31", sure:"guess", src:"resC",
     crops:["lettuce-head", "lettuce-leaf", "swiss-chard", "beet", "dill", "cilantro"], t:"half-hardy and quick crops" },
-  { id:"jugs-tender", place:"jugs", season:"spring", from:"03-15", to:"04-10", sure:"guess", src:"resC", crops:["tomato", "pepper", "basil", "tomatillo"],
+  { id:"jugs-tender", act:"sow", place:"jugs", season:"spring", from:"03-15", to:"04-10", sure:"guess", src:"resC", crops:["tomato", "pepper", "basil", "tomatillo"],
     t:"tender crops last: they come up only as the soil warms (tomato 50°F, pepper 60°F)",
     conflict:"Cornell: vegetables in Feb or March, tomatoes last · one view (snippet): most vegetables are less suited to jugs" },
 ];
@@ -293,7 +300,7 @@ const NOTE_RULES = [
   { id:"mat", sure:"read", src:"OSU", t:"sprout on a heat mat or indoors, then move to the greenhouse — when the seed's germination minimum (or its heat-mat set point) is above what the house keeps" },
   { id:"summer", from:"05-01", to:"09-30", sure:"guess", src:"resC", t:"May – September the greenhouse is a shaded holding area, not a growing space",
     fact:{ t:"a Southeast greenhouse ran about 20°F above the open field in Jun–Aug, and vents at 85°F could not cool it", src:"UGAPSG", sure:"read" } },
-  { id:"coolroom", from:"06-01", to:"09-15", sure:"guess", src:"resC", crops:["lettuce-head", "lettuce-leaf", "spinach", "endive"],
+  { id:"coolroom", from:"06-01", to:"09-15", sure:"guess", src:"resC", crops:["lettuce-head", "lettuce-leaf", "spinach", "endive-escarole"],
     t:"sprout lettuce, spinach and endive seed in a cool room (75°F or less), not in the summer greenhouse (thermodormancy)" },
   { id:"vent", sure:"read", src:"NCSAPPE", t:"open the vents when it passes 85–90°F (tomatoes and peppers: above 90°F for hours)" },
   { id:"open-night", sure:"read", src:"CFSA", t:"leave it open at night when the low is forecast at 50°F or more" },
@@ -339,14 +346,14 @@ function matterOf(c, ids, fam) { return (ids && ids.indexOf(c.id) >= 0) || (fam 
 // ── building rows. A window that crosses New Year is split in two (both wraps:true), like the pack does.
 function push(out, place, season, fromN, toN, f) {
   const from = nToMd(fromN), to = nToMd(toN);
-  const base = { place, season, sure: f.sure, src: f.src };
+  const base = { place, season, act: f.act, sure: f.sure, src: f.src };
   ["note", "why"].forEach(k => { if (f[k]) base[k] = f[k]; });
   if (mdToN(from) <= mdToN(to)) out.push(Object.assign({}, base, { from, to }));
   else { out.push(Object.assign({}, base, { from, to: "12-31", wraps: true })); out.push(Object.assign({}, base, { from: "01-01", to, wraps: true })); }
 }
 function keyed(rows) {
   const n = {};
-  return rows.map(r => { const k = r.place + "-" + r.season; n[k] = (n[k] || 0) + 1; const o = { key: n[k] === 1 ? k : k + "-" + n[k] }; ["place", "season", "from", "to", "sure", "src", "note", "why", "wraps"].forEach(f => { if (r[f] !== undefined) o[f] = r[f]; }); return o; });
+  return rows.map(r => { const k = r.place + "-" + r.season; n[k] = (n[k] || 0) + 1; const o = { key: n[k] === 1 ? k : k + "-" + n[k] }; ["place", "season", "act", "from", "to", "sure", "src", "note", "why", "wraps"].forEach(f => { if (r[f] !== undefined) o[f] = r[f]; }); return o; });
 }
 const fmt = md => { const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; const n = mdToN(md); const s = nToMd(n); return M[+s.slice(0, 2) - 1] + " " + (+s.slice(3)); };
 const sdOf = profile => (profile && typeof profile.lat === "number") ? shortDays(profile.lat) : null;
@@ -361,7 +368,7 @@ function ghPart(c, pack, profile, h, out) {
   if (inHouseOk(c)) {
     if (c.cool && hasSpring(c)) {
       const w = CEFS_WIN[0];
-      push(out, "gh", "spring", mdToN(w.from), mdToN(w.to), { sure: w.sure, src: w.src,
+      push(out, "gh", "spring", mdToN(w.from), mdToN(w.to), { act: "plant", sure: w.sure, src: w.src,
         note: "Plant or sow into the greenhouse." + (more(c).frost && more(c).frost.v && more(c).frost.v.cls === "tender" ? " The leaves are killed near 32°F: cover them if frost comes after they are up." : ""),
         why: (!heated(h) && !coverOn) ? "NC State's tunnel dates assume a row cover inside on the coldest nights; without one, check each cold night's estimate." : undefined });
       if (sd && mdToN(sd.to) - mdToN(w.from) >= 7 && mdToN(sd.to) < 120) out[out.length - 1].note += " Days stay under 10 hours until " + fmt(sd.to) + ", so growth is very slow until then.";
@@ -370,23 +377,23 @@ function ghPart(c, pack, profile, h, out) {
       const w = CEFS_WIN[1];
       const later = LATER_WARM[c.id] || (c.family && LATER_WARM[c.family]) || null;
       if (heated(h)) {
-        push(out, "gh", "spring", mdToN(w.from), mdToN(w.to), { sure: w.sure, src: w.src, note: "Plant into the greenhouse.",
+        push(out, "gh", "spring", mdToN(w.from), mdToN(w.to), { act: "plant", sure: w.sure, src: w.src, note: "Plant into the greenhouse.",
           why: "NC State's late-Feb date assumes a row cover inside the house; your heat (kept at least " + level.keptF + "°F) does that job. A cover still helps on the coldest nights." });
       } else if (coverOn) {
-        push(out, "gh", "spring", mdToN(w.from), mdToN(w.to), { sure: w.sure, src: w.src,
+        push(out, "gh", "spring", mdToN(w.from), mdToN(w.to), { act: "plant", sure: w.sure, src: w.src,
           note: "Plant into the greenhouse and keep the row cover over them at night." + (later ? " " + later : ""),
           why: "With your row cover inside the house (" + h.cover.toUpperCase().replace("AG", "AG-") + "): NC State's tunnel date assumes one." });
       } else {
         const s = springStart(c, pack);
         if (s) {
           const from = Math.max(mdToN(s) - NOCOVER.gainDays, mdToN(NOCOVER.notBefore)), to = mdToN(s) - 1;
-          if (from <= to) push(out, "gh", "spring", from, to, { sure: NOCOVER.sure, src: NOCOVER.src, note: "Plant into the greenhouse.",
+          if (from <= to) push(out, "gh", "spring", from, to, { act: "plant", sure: NOCOVER.sure, src: NOCOVER.src, note: "Plant into the greenhouse.",
             why: "No row cover inside the house: NC State's late-Feb – early-Mar tunnel date assumes one, and the house alone is only about 0–3°F warmer than outside at night. So this waits until about a month before the garden date (" + fmt(s) + "). With a row cover inside, it would open Feb 20." });
         }
       }
     }
-    if (c.cool && hasFall(c)) { const w = CEFS_WIN[2]; push(out, "gh", "fall", mdToN(w.from), mdToN(w.to), { sure: w.sure, src: w.src, note: "Plant or sow into the greenhouse for late-fall and winter picking." }); }
-    if (!c.cool && transplantable(c) && anyCell(c, 12, 15)) { const w = CEFS_WIN[3]; push(out, "gh", "fall", mdToN(w.from), mdToN(w.to), { sure: w.sure, src: w.src, note: "Plant into the greenhouse for a fall crop." }); }
+    if (c.cool && hasFall(c)) { const w = CEFS_WIN[2]; push(out, "gh", "fall", mdToN(w.from), mdToN(w.to), { act: "plant", sure: w.sure, src: w.src, note: "Plant or sow into the greenhouse for late-fall and winter picking." }); }
+    if (!c.cool && transplantable(c) && anyCell(c, 12, 15)) { const w = CEFS_WIN[3]; push(out, "gh", "fall", mdToN(w.from), mdToN(w.to), { act: "plant", sure: w.sure, src: w.src, note: "Plant into the greenhouse for a fall crop." }); }
   }
   // 2 · Johnny's winter charts (any house: the limit is daylight, not heat)
   if (sd) {
@@ -396,11 +403,11 @@ function ghPart(c, pack, profile, h, out) {
       const over = r.id.indexOf("jss-o-") === 0;
       let note = "Sow " + r.what + " " + (over ? "to overwinter for early-spring picking" : "for picking through the winter") + " (Johnny's chart, made in Maine; NC's warmer fall may speed growth).";
       if (r.conflict) note += " " + r.conflict;
-      push(out, "gh", "winter", last - r.wk[0] * 7, last - r.wk[1] * 7, { sure: r.sure, src: r.src, note });
+      push(out, "gh", "winter", last - r.wk[0] * 7, last - r.wk[1] * 7, { act: "sow", sure: r.sure, src: r.src, note });
     });
     if (JSS_AFTER.crops.indexOf(c.id) >= 0) {
       const f = mdToN(sd.first10h);
-      push(out, "gh", "winter", f, f + JSS_AFTER.days - 1, { sure: JSS_AFTER.sure, src: JSS_AFTER.src, note: "Sow again at the first 10-hour day (" + fmt(sd.first10h) + "): Johnny's says sowing earlier often gains nothing." });
+      push(out, "gh", "winter", f, f + JSS_AFTER.days - 1, { act: "sow", sure: JSS_AFTER.sure, src: JSS_AFTER.src, note: "Sow again at the first 10-hour day (" + fmt(sd.first10h) + "): Johnny's says sowing earlier often gains nothing." });
     }
   }
   // 3 · heated levels
@@ -413,17 +420,17 @@ function ghPart(c, pack, profile, h, out) {
       if (!wk || !set) return;
       const a = Math.max(winterN(addDays(set, -wk[1] * 7)), winterN(r.within[0])), b = Math.min(winterN(addDays(set, -wk[0] * 7)), winterN(r.within[1]));
       if (a > b || winterN(addDays(set, -wk[1] * 7)) > winterN(set)) return;
-      push(out, "gh", r.season, a, b, { sure: r.sure, src: r.src, note: r.note + " Garden date " + fmt(set) + ", " + wk[0] + "–" + wk[1] + " weeks as a seedling." });
+      push(out, "gh", r.season, a, b, { act: r.act, sure: r.sure, src: r.src, note: r.note + " Garden date " + fmt(set) + ", " + wk[0] + "–" + wk[1] + " weeks as a seedling." });
       return;
     }
     else if (!matterOf(c, r.crops, r.family)) return;
     else if (r.family && !transplantable(c)) return;
     if (r.before) {
       const s = springStart(c, pack); if (!s) return;
-      push(out, "gh", r.season, mdToN(s) - r.before[0], mdToN(s) - r.before[1], { sure: r.sure, src: r.src, note: r.note + " (garden date " + fmt(s) + ")" });
+      push(out, "gh", r.season, mdToN(s) - r.before[0], mdToN(s) - r.before[1], { act: r.act, sure: r.sure, src: r.src, note: r.note + " (garden date " + fmt(s) + ")" });
       return;
     }
-    push(out, "gh", r.season, mdToN(r.from), mdToN(r.to), { sure: r.sure, src: r.src, note: r.note + (r.also && c.id === "pepper" ? " " + r.also : "") });
+    push(out, "gh", r.season, mdToN(r.from), mdToN(r.to), { act: r.act, sure: r.sure, src: r.src, note: r.note + (r.also && c.id === "pepper" ? " " + r.also : "") });
   });
 }
 
@@ -438,13 +445,13 @@ function otherPart(c, pack, profile, h, out) {
     if (r.early) {
       if (r.place === "frame" && !c.cool) return; // cold frames are for cool-weather crops (NC State App. E)
       const s = springStart(c, pack); if (!s) return;
-      push(out, r.place, r.season, mdToN(s) - r.early[0], mdToN(s) - r.early[1], { sure: r.sure, src: r.src, note: note + " Garden date " + fmt(s) + "." });
+      push(out, r.place, r.season, mdToN(s) - r.early[0], mdToN(s) - r.early[1], { act: r.act, sure: r.sure, src: r.src, note: note + " Garden date " + fmt(s) + "." });
     } else if (r.late) {
       if (!c.cool) return; // a warm crop planted later than NC State's last date would not finish before frost
       const e = fallEnd(c, pack); if (!e) return;
       const from = mdToN(e) + r.late[0], to = capFall(mdToN(e) + r.late[1]);
-      if (from <= to) push(out, r.place, r.season, from, to, { sure: r.sure, src: r.src, note: note + " NC State's window ends " + fmt(e) + "." + (sd && to === mdToN(sd.last10h) ? " Stops at the last 10-hour day." : "") });
-    } else push(out, r.place, r.season, mdToN(r.from), mdToN(r.to), { sure: r.sure, src: r.src, note });
+      if (from <= to) push(out, r.place, r.season, from, to, { act: r.act, sure: r.sure, src: r.src, note: note + " NC State's window ends " + fmt(e) + "." + (sd && to === mdToN(sd.last10h) ? " Stops at the last 10-hour day." : "") });
+    } else push(out, r.place, r.season, mdToN(r.from), mdToN(r.to), { act: r.act, sure: r.sure, src: r.src, note });
   });
 }
 
@@ -566,7 +573,7 @@ function okTonight(crop, insideF, opts) {
 // every rule entry, flat: {id, table, sure, src}
 function rules() {
   const out = [];
-  const take = (table, list) => list.forEach(r => out.push({ id: r.id, table, sure: r.sure, src: r.src }));
+  const take = (table, list) => list.forEach(r => out.push(Object.assign({ id: r.id, table, sure: r.sure, src: r.src }, r.crops ? { crops: r.crops.slice() } : {}, r.act ? { act: r.act } : {})));
   take("CEFS", CEFS_WIN); take("NOCOVER", [NOCOVER]); take("LATER_WARM", [LATER_WARM]);
   take("JSS_HARVEST", JSS_HARVEST); take("JSS_OVER", JSS_OVER); take("JSS_AFTER", [JSS_AFTER]);
   take("HEAT", HEAT); take("OTHER", OTHER); take("NOTES", NOTE_RULES);
@@ -577,7 +584,7 @@ function rules() {
 }
 
 const API = {
-  SOURCES, LEVELS, STRUCT, PROTECT, CHILL, CEFS_WIN, NOCOVER, JSS_HARVEST, JSS_OVER, JSS_AFTER, HEAT, OTHER, NOTE_RULES,
+  SOURCES, NO_CROP_YET, LEVELS, STRUCT, PROTECT, CHILL, CEFS_WIN, NOCOVER, JSS_HARVEST, JSS_OVER, JSS_AFTER, HEAT, OTHER, NOTE_RULES,
   dayLength, shortDays, ghRows, ghNotes, ghAdvice, insideLow, okTonight, protectsTo, rules,
   _internal: { mdToN, nToMd, addDays, norm, declination, hoursOn }
 };
