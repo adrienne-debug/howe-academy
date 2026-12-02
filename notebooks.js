@@ -4269,6 +4269,97 @@
         guide: "The other part is " + o + " (" + v.p + " and " + o + " make " + v.w + "). Did they count the " + v.p + " dot" + (v.p > 1 ? "s" : "") + " first, then count on to " + v.w + "?", size: "l", shows: [v.w] };
     } });
   // NB_MP_BONDS_END
+  // NB_MP_TENS_START — 🔟 tens and ones on the weekly Math play page (number sense slice 10, notebook half). Her words 2026-12-01:
+  // "start these New Pre-K pages and decks: … tens and ones …". Four ask kinds, added with mpAddKind only: Build it, What number is
+  // this?, 10 more / 10 less on the hundred chart, The same? (explain). A number counts from a stage-4 card ("10 + 4", "thirty") or a
+  // numeral past 20 (the 21–100 pack); the answer joins `shows` so an ask whose answer the kid has no card for is dropped. Nothing
+  // the child writes is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_TENS.
+  if (typeof mpAddKind === "function") (function () {
+    var DEC = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, "one hundred": 100 };
+    function num(c, hi) {   // the card's number for a tens ask, 11 to hi, or null
+      var n = mpCardNum(c), s = String((c && c.name) || "").trim().toLowerCase();
+      if (n == null && DEC[s]) n = DEC[s];
+      if (n == null || n < 11 || n > hi) return null;
+      return (Number(c.stage) >= 4 || n >= 21) ? n : null;   // 11–20 only from a Tens card, never the stage-2 numerals
+    }
+    function tw(t) { return t + (t === 1 ? " ten" : " tens"); }
+    function ow(o) { return o + (o === 1 ? " one" : " ones"); }
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    // a ten-stick: ten boxes in a column, the look's pale fill, dark outline (reads in black-and-white)
+    function stick(x, y, cell, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + (cell + 7) + '" height="' + (cell * 10) + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2"/>';
+      for (var i = 1; i < 10; i++) s += '<line x1="' + x + '" y1="' + (y + i * cell) + '" x2="' + (x + cell + 7) + '" y2="' + (y + i * cell) + '" style="stroke:' + C.dark + ';stroke-width:1"/>';
+      return s;
+    }
+    function dot(x, y, r, C) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    // 1. Build it: the number is given; the child draws the ten-sticks and dots in an empty tens | ones area
+    mpAddKind({ id: "tbuild", tag: "🔟 Build it", form: "make", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 99); },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10;
+        var key = stick(4, 9, 7, C) + txt(24, 49, "= 10", 15, C, "start") + dot(72, 44, 6, C) + txt(84, 49, "= 1", 15, C, "start");   // the key, side by side
+        var area = box(120, 2, 480, 84, C, true) + '<line x1="360" y1="8" x2="360" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/>' +
+          txt(240, 20, "tens", 12, C) + txt(480, 20, "ones", 12, C);
+        return { ask: 'Build <b class="mp-num">' + n + '</b> with ten-sticks and dots.', say: "Build " + n + " with ten-sticks and dots.",
+          work: '<div class="mp-art">' + svg(602, 88, key + area) + '</div>',
+          guide: n + " is " + t + (t === 1 ? " ten-stick" : " ten-sticks") + " and " + (o ? o + (o === 1 ? " dot" : " dots") : "no dots") +
+            " (any picture that makes " + n + " is right, like 10 dots for a stick); then ask “show me what the " + t + " means” — it should be " + (t === 1 ? "the stick" : "the " + t + " sticks") + ", not " + t + (t === 1 ? " dot" : " dots") + ".",
+          size: "m", shows: [n, 10, 1] };
+      } });
+    // 2. What number is this?: the sticks and dots are drawn; the child writes the number in the empty box
+    mpAddKind({ id: "tread", tag: "🔟 What number?", form: "show", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 99); },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10, s = "", x = 4;
+        for (var i = 0; i < t; i++) { s += stick(x, 4, 8, C); x += 25; }
+        x += 8;
+        for (var j = 0; j < o; j++) s += dot(x + 8 + (j % 2) * 17, 12 + Math.floor(j / 2) * 17, 6.5, C);
+        if (o) x += 44;
+        s += txt(x + 18, 54, "=", 30, C) + box(x + 40, 12, 84, 66, C);
+        return { ask: "What number is this? Write it in the box.", say: "What number is this? Write it in the box.",
+          work: '<div class="mp-art">' + svg(x + 128, 88, s) + '</div>',
+          guide: "It is " + n + " — did they count the sticks by tens (" + Array.apply(null, Array(t)).map(function (_, k) { return (k + 1) * 10; }).join(", ") + ")" + (o ? ", then the dots by ones" : "") + ", and write " + n + "?",
+          size: "m", shows: [n] };
+      } });
+    // 3. 10 more / 10 less: two rows of the hundred chart, the number in its square, the square under (or over) it empty
+    mpAddKind({ id: "tenml", tag: "💯 10 more / less", form: "place", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { return num(c, 100); },
+      build: function (n, info, rnd, C) {
+        var up = n >= 20 && n <= 90 && rnd() < 0.5, ans = up ? n + 10 : n - 10, col = (n - 1) % 10, cw = 46, ch = 38, p = 3, s = "";
+        var nRow = up ? 0 : 1, aRow = up ? 1 : 0;
+        for (var r = 0; r < 2; r++) for (var k = 0; k < 10; k++) {
+          var me = k === col && r === aRow;
+          s += '<rect x="' + (p + k * cw) + '" y="' + (p + r * ch) + '" width="' + cw + '" height="' + ch + '" style="fill:' + (me ? C.pale : "#fff") + ';stroke:' + C.dark + ';stroke-width:' + (me ? 3.5 : 1.4) + '"/>';
+        }
+        s += txt(p + col * cw + cw / 2, p + nRow * ch + 27, String(n), 20, C);
+        var word = up ? "10 more" : "10 less", where = up ? "under" : "above";
+        return { ask: 'Find <b class="mp-num">' + n + '</b>. Write the number <b class="mp-word">' + word + '</b> in the box ' + where + ' it.',
+          say: "Find " + n + ". Write the number " + word + " in the box " + where + " it.",
+          work: '<div class="mp-art">' + svg(cw * 10 + 2 * p, ch * 2 + 2 * p, s) + '</div>',
+          guide: word.charAt(0).toUpperCase() + word.slice(1) + " than " + n + " is " + ans + ", in the box right " + where + " it — the ones stay " + (n % 10) + " and the tens go " + (up ? "up" : "down") + " one.",
+          size: "m", shows: [n, 10, ans] };
+      } });
+    // 4. The same?: "4 tens or 40 ones" (or a different pair) — the child draws or tells why. Sparing (about one week in four):
+    // only the decades and three teens, so it has few numbers to offer beside the other kinds
+    mpAddKind({ id: "tsame", tag: "💬 Tell why", form: "explain", strands: ["placevalue", "count", "numerals"], stages: [4, 99],
+      value: function (c) { var n = num(c, 90); return (n != null && (n % 10 === 0 || n === 11 || n === 14 || n === 17)) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var t = Math.floor(n / 10), o = n % 10, same = rnd() >= 0.4, B = function (v) { return '<b class="mp-num">' + v + '</b>'; };
+        var other = same ? n : (o ? t + o : t), left = o ? tw(t) + " and " + ow(o) : tw(t);
+        var lh = o ? B(t) + tw(t).slice(String(t).length) + " and " + B(o) + ow(o).slice(String(o).length) : B(t) + tw(t).slice(String(t).length);
+        var ask = lh + (o ? "," : "") + " or " + B(other) + " ones: the same or different? Draw or tell why.";
+        var say = left + (o ? "," : "") + " or " + other + " ones: the same or different? Draw or tell why.";
+        var pill = function (x, w, s) { return '<rect x="' + x + '" y="30" width="' + w + '" height="30" rx="15" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>' + txt(x + w / 2, 51, s, 16, C); };
+        var art = box(2, 2, 420, 84, C, true) + pill(446, 70, "same") + pill(530, 100, "different");
+        return { ask: ask, say: say, work: '<div class="mp-art">' + svg(632, 88, art) + '</div>',
+          guide: (same ? "The same: " + left + " is " + n + " ones" : "Different: " + left + " is " + n + ", but " + other + " ones is just " + other) +
+            " — circling “" + (same ? "same" : "different") + "” and any drawing or words that show why (groups of 10, counting on) is right.",
+          size: "m", shows: o ? [t, o, other, n] : [t, n] };   // n too: the pair is about n, so the kid must hold it
+      } });
+  })();
+  // NB_MP_TENS_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
