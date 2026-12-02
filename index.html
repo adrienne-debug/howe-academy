@@ -3762,7 +3762,7 @@ let attEditUnlocked=false;
 // in this page (the source is public). APP_PIN_BUILTIN keeps its name for NFCODE but is now the loaded value: "" until loaded / when
 // none is saved. APP_PIN = the family's own PIN (settings/pin, cached ha_app_pin) if it has one, else the starter, else "" — and with
 // "" every door refuses every entry (pinOk needs a non-empty match), so only the admin code opens Mom mode. Mom mode already on
-// (ha_mom_on) stays on. The Dad starter (DAD_PIN_BUILTIN) is NOT part of this.
+// (ha_mom_on) stays on. The Dad starter went the same way on 2026-12-02, in its own block below (settings/dadStarterPin).
 let APP_PIN_BUILTIN=(function(){ try{ return String(HA_LS.getItem("ha_starter_pin")||"").trim(); }catch(e){ return ""; } })();
 let APP_PIN=HA_LS.getItem("ha_app_pin")||APP_PIN_BUILTIN;   // NFCODE: the starter Mom PIN, kept by name (now loaded, never written here)
 let _stpPinRaw;   // what settings/pin last said (undefined = no answer yet) — so a starter arriving later can re-decide "a PIN of its own"
@@ -3780,9 +3780,30 @@ function stpApply(v){   // settings/starterPin answered: v = the saved starter, 
 // controls on his own Star Bank card. Empty by default — Mom sets it in 🔒 PIN Settings,
 // and until she does, nothing is unlockable. Session-only: it resets on reload, so a
 // tablet left open doesn't stay unlocked.
-// Default 0726 (her pick, 2026-08-15) so it works out of the box; settings/dadPin
-// overrides it and she can change or blank it in 🔒 PIN Settings at any time.
-const DAD_PIN_BUILTIN="0726"; let DAD_PIN=HA_LS.getItem("ha_dad_pin")||DAD_PIN_BUILTIN;   // NFCODE: the built-in Dad code, kept by name
+// DSTARTDB_START — the starter Dad code is saved from the howe-families dashboard, not written in this (public) page (her "Yes,
+// same way" 2026-12-02 — the Dad code follows the starter Mom PIN, STARTERDB). It lives at settings/dadStarterPin in each family's
+// database (set ONLY from the dashboard) and is cached on the device as ha_dad_starter, so a device that has loaded it before still
+// knows it before the database answers. NO digits for it are in this page. DAD_PIN_BUILTIN keeps its name for NFCODE but is now the
+// loaded value: "" until loaded / when none is saved. DAD_PIN = the family's own Dad code (settings/dadPin, cached ha_dad_pin — one
+// saved "" on purpose means Dad's controls are turned OFF, and stays off) if it has one, else the starter, else "" — and with ""
+// dadPinOk takes only the admin code. The starter changing or being cleared turns a Dad switch left on OFF on that device (dswCheck),
+// the same as a changed settings/dadPin; one still matching the code in force comes back on, as at boot (DADSWITCH).
+let DAD_PIN_BUILTIN=(function(){ try{ return String(HA_LS.getItem("ha_dad_starter")||"").trim(); }catch(e){ return ""; } })();
+let DAD_PIN=HA_LS.getItem("ha_dad_pin")||DAD_PIN_BUILTIN;   // NFCODE: the starter Dad code, kept by name (now loaded, never written here)
+let _dspDadRaw;   // what settings/dadPin last said (undefined = no answer yet · null = none saved · "" = turned off on purpose)
+function _dspOwn(v){ return !(v===null||v===undefined)&&!(!!DAD_PIN_BUILTIN&&String(v).trim()===DAD_PIN_BUILTIN); }   // NFCODE: "" (off) counts as his own; a saved copy of the starter does not
+function dspApply(v){   // settings/dadStarterPin answered: v = the saved Dad starter, or null (none saved / cleared)
+  DAD_PIN_BUILTIN=(v===null||v===undefined)?"":String(v).trim();
+  try{ if(DAD_PIN_BUILTIN) HA_LS.setItem("ha_dad_starter",DAD_PIN_BUILTIN); else HA_LS.removeItem("ha_dad_starter"); }catch(e){}
+  let own=null;   // his own code: what the database said ("" kept — off); before it answers, or when it says none, the device's copy (as at boot)
+  if(_dspDadRaw!==undefined&&_dspDadRaw!==null) own=String(_dspDadRaw);
+  else { try{ const c=HA_LS.getItem("ha_dad_pin"); if(c) own=c; }catch(e){} }
+  DAD_PIN=own!==null?own:DAD_PIN_BUILTIN;   // his own code wins (off included); else the starter; else nothing
+  if(_dspDadRaw!==undefined) _nfDadDb=_dspOwn(_dspDadRaw);   // NFCODE: re-decided whichever answer comes first
+  if(typeof dswCheck==="function") dswCheck();   // DADSWITCH: a switch turned on under another code goes off here
+  try{ if(!dadUnlocked&&_kioskD()&&dswSaved()&&dswSaved()===_dswTag()) dadUnlocked=true; }catch(e){}   // DADSWITCH: his link, the same code → on, as at boot
+}
+// DSTARTDB_END
 // 🔑 ADMIN CODE (her ask 2026-10-03): Adrienne's one code that opens EVERY PIN door in EVERY family's app —
 // Mom PIN, Dad code, Kitchen, Mastery, Notebook, Units, blockouts, points, attendance, library, School Room.
 // Its own path, settings/adminPin, kept apart from the family's settings/pin so a family changing their Mom
@@ -5510,9 +5531,10 @@ function initFb() {
       const v=s.val(); ADMIN_PIN=(v===null||v===undefined)?"":_pinStr(v);
       try{ if(ADMIN_PIN) HA_LS.setItem("ha_admin_pin",ADMIN_PIN); else HA_LS.removeItem("ha_admin_pin"); }catch(e){}
     });
+    db.ref("settings/dadStarterPin").on("value",s=>{ dspApply(s.val()); });   // 🔑 DSTARTDB: the starter Dad code from the dashboard — null clears it
     db.ref("settings/dadPin").on("value",s=>{
       const v=s.val();
-      try{ _nfDadDb=!(v===null||v===undefined)&&_pinStr(v)!==_pinStr(DAD_PIN_BUILTIN); }catch(e){}   // NFCODE: "" (turned off on purpose) counts as saved; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
+      try{ _dspDadRaw=v; _nfDadDb=_dspOwn(v); }catch(e){}   // NFCODE: "" (turned off on purpose) counts as saved; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
       if(v===null||v===undefined) return;   // never set → keep the code default
       DAD_PIN=v;                             // "" here means she turned it OFF on purpose
       try{HA_LS.setItem("ha_dad_pin",DAD_PIN);}catch(e){}
@@ -8202,7 +8224,7 @@ function saveDadPin(){
   if(!inp||!msg) return;
   const val=inp.value.trim();
   if(val&&!/^\d{4}$/.test(val)){ msg.style.color="#b5394a"; msg.textContent="Must be 4 digits (or blank to turn off)."; return; }
-  if(typeof _nfOn==="function"&&_nfOn()&&val===_pinStr(DAD_PIN_BUILTIN)){ msg.style.color="#b5394a"; msg.textContent="That's the starter code every family has — pick different digits."; return; }   // NFCODE
+  if(typeof _nfOn==="function"&&_nfOn()&&!!val&&val===_pinStr(DAD_PIN_BUILTIN)){ msg.style.color="#b5394a"; msg.textContent="That's the starter code every family has — pick different digits."; return; }   // NFCODE
   DAD_PIN=val;
   try{HA_LS.setItem("ha_dad_pin",val);}catch(e){}
   if(db) db.ref("settings/dadPin").set(val||"");   // "" = off, not "unset"
@@ -8332,7 +8354,7 @@ function hqLinksCard(){
     if(s[2]&&(typeof hhWords==="function"&&hhWords())) return;   // 🏡 HHWORDS: no kid or Dad devices in a household (Dad's row printed his code) — only The whole app
     const url=base+(s[2]?("?"+s[2]):"");
     const bid="hqlink-"+i;
-    // 🔑 Dad's row shows THIS family's own Dad code — it said Howe's "0726" on Burris + Dewalt (her catch 2026-10-03)
+    // 🔑 Dad's row shows THIS family's own Dad code — it said Howe's own code on Burris + Dewalt (her catch 2026-10-03)
     const _desc=s[2]==="kiosk=dad"?s[3]+" Star code: "+((typeof nfStarter==="function"&&nfStarter("dad"))?"not chosen yet — set it in PIN Settings":(DAD_PIN?esc(DAD_PIN):"off — set it in PIN Settings")):s[3];   // NFCODE: never the built-in digits
     h+='<div style="border-top:1px solid var(--border);padding:10px 14px">'
       +'<div style="display:flex;align-items:center;gap:8px">'
@@ -22107,7 +22129,7 @@ function kitMealsLSSave(){ try{ const o={}; Object.keys(kitMeals||{}).forEach(k=
 // 🔒 Recipe changes need the Mom PIN (her ask 2026-10-02: kids shouldn't add recipes yet). Mom's Day itself stays
 //    open — kids still see the plan and vote. Once the PIN is in, it holds for the session (same as Blockout).
 // DADPIN (her ask 2026-10-13: "dad could do these different study sessions that need pin — let's make his pin work for
-// these as well"): a door opened with {dad:true} also takes Dad's code (settings/dadPin, default 0726). The check-up's
+// these as well"): a door opened with {dad:true} also takes Dad's code (settings/dadPin, else the starter Dad code saved from the dashboard). The check-up's
 // start button is the one such door; it runs the sitting in Mom mode on that screen and relocks itself (ckRelock) at
 // Stop / when the day's share is done, exactly as it does for Mom's code. Every other door stays Mom-only.
 function kitPinGate(then,why,opts){
