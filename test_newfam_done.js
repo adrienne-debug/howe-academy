@@ -105,6 +105,9 @@ async function walkAll(B, o) {
   await B.flush();
 }
 const jobs = B => B.db.get("household/jobs") || {};
+// how many rows of the table and of a grown-up's own list carry this job (never two: Bring in must not double a row already in the table)
+const once = c => c[0] === 1 && c[1] <= 1;   // once in the table; on the list at most once (a house chore shows on its planned day)
+const copies = (B, who, label) => [Object.values(jobs(B)).filter(j => j && j.who === who && j.label === label && j.status !== "retired").length, B.j("Object.values(" + (who === "dad" ? "dcAll" : "mcAll") + "()).filter(function(c){ return c.label===" + JSON.stringify(label) + "; }).length")];
 
 (async () => {
   console.log("test_newfam_done.js — the walkthrough's minutes + Done step (screens 11–12)");
@@ -203,6 +206,22 @@ const jobs = B => B.db.get("household/jobs") || {};
   m = F.mark(); F.A.run("nfTurnOn()"); await F.flush(3000);
   ok(!F.db.get("household/meta/takeover") && !F.db.get("household/meta/engine") && !F.db.get("household/meta/setup/doneAt") && F.j("nfAllOn()") === false && /Nothing was turned on: the plan could not be saved/.test(textOf(draw(F, HH("review")))),
     "the database refuses the plan's save: Take over goes back off, Done not written, and it says so", wlog(F.since(m)));
+  // the lists were already on (a saved Take over — she turned it on herself, or is finishing again with the plan off): a failed Turn
+  // it on changes nothing — no undo write, Take over still saved, the lists as they were
+  for (const how of ["cancel", "refused"]) {
+    const P = await boot(MAPLE, how === "refused" ? { deny: /^houseDay/ } : {}); await walkAll(P); P.A.run("nfGo('limits')"); P.A.run("nfSave()"); P.A.run("hhTakeover(true)"); await P.flush();
+    const tk0 = P.db.get("household/meta/takeover"), l0 = lists(P); if (how === "cancel") P.A.run("window.__no=true");
+    m = P.mark(); P.A.run("nfTurnOn()"); await P.flush(3000);
+    ok(!!tk0 && hhW(P.since(m)).length === 0 && once(copies(P, "mom", "Pay the bills")) && P.db.get("household/meta/takeover") === tk0 && P.j("hhTakeoverOn()") === true && JSON.stringify(lists(P)) === JSON.stringify(l0) && l0.wren !== "0/0/0/0" && !P.db.get("household/meta/engine") && !P.db.get("household/meta/setup/doneAt")
+      && /Nothing was turned on(\.|:)[^.]*\.? ?Your lists stay where they were\./.test(textOf(draw(P, HH("review")))),
+      "Take over already saved, Turn it on " + (how === "cancel" ? "Cancelled at the plan's question" : "refused by the database") + ": no write at all, Take over still saved (same time), the lists as they were, no Done — and it says nothing changed", wlog(P.since(m)));
+  }
+  // a household (Take over on by itself, nothing saved): a failed Turn it on saves Take over for a moment and removes that save — it is
+  // still on by itself, nothing of hers removed
+  const HU = await boot(ROWAN); await walkAll(HU, { floors: ["main"], rooms: [["kitchen"]], beds: null, pets: [], own: [["mom", "Call the plumber"]] }); HU.A.run("nfGo('limits')"); HU.A.run("nfSave()"); await HU.flush();
+  const hl0 = HU.j("Object.keys(mcAll()).length"); HU.A.run("window.__no=true"); m = HU.mark(); HU.A.run("nfTurnOn()"); await HU.flush(3000); const hw = wlog(HU.since(m));
+  ok(HU.j("hhTakeoverOn()") === true && !HU.db.get("household/meta/takeover") && HU.j("Object.keys(mcAll()).length") === hl0 && !HU.db.get("household/meta/engine") && hw.length === 0 && JSON.stringify(copies(HU, "mom", "Call the plumber")) === "[1,1]" && /Nothing was turned on\. Your lists stay where they were\./.test(textOf(draw(HU, HH("review")))),
+    "a household (Take over on by itself, nothing saved): a failed Turn it on writes nothing at all — still on by itself, her own job once in the table and once on her list, and it says nothing changed", [hw, copies(HU, "mom", "Call the plumber")]);
   const Y = await boot(MAPLE, { dry: true, tree: JSON.parse(JSON.stringify(oldLists)) }); await walkAll(Y); Y.A.run("nfGo('limits')"); Y.A.run("nfSave()");
   m = Y.mark(); Y.A.run("nfTurnOn()"); Y.A.run("nfLookFirst()"); await Y.flush(3000);
   ok(hhW(Y.since(m)).length === 0 && !Y.db.get("household") && !Y.db.get("houseDay"), "?dryrun=1: the whole step — minutes, Bring in, Take over, the plan, Look first — writes nothing");
@@ -226,7 +245,11 @@ const jobs = B => B.db.get("household/jobs") || {};
   T.A.run("wcpGo('care:oli')"); const hair2 = (T.j("wcpDraft") || []).find(r => r.label === "Brush your hair") || {};
   ok(hairT.saved && hair2.on === false && T.db.get("household/meta/setup/passed/care:oli") === true, "✎ My rooms sets her place back to \"chores\" — Oli's self-care still remembers the step she unticked (each screen she has been through is recorded)", [T.db.get("household/meta/setup/step"), hair2]);
   T.A.run("wcpClose()"); T.A.run("nfGo('done')"); m = T.mark(); T.A.run("nfTurnOn()"); await T.flush(3000);
-  ok(JSON.stringify(wlog(T.since(m))) === '["update  household/meta/setup/doneAt"]' && T.j("nfAllOn()"), "finishing again with everything already on: Turn it on writes doneAt only (nothing turned on twice)", wlog(T.since(m)));
+  ok(JSON.stringify(wlog(T.since(m))) === '["update  household/meta/setup/doneAt"]' && T.j("nfAllOn()") && once(copies(T, "mom", "Pay the bills")), "finishing again with everything already on: Turn it on writes doneAt only (nothing turned on twice, nothing brought in twice)", [wlog(T.since(m)), copies(T, "mom", "Pay the bills")]);
+  // set-up again with Take over still on but the plan switched off: Turn it on turns the plan on only — no Bring in, nothing doubled
+  T.A.run("hpSwitchOff()"); T.A.run("nfAgain()"); T.A.run("nfGo('done')"); m = T.mark(); T.A.run("nfTurnOn()"); await T.flush(3000); const tw2 = wlog(T.since(m));
+  ok(JSON.stringify(tw2) === '["set houseDay/2026-12-08/hello","update  household/meta/engine","update  household/meta/setup/doneAt"]' && T.j("nfAllOn()") && once(copies(T, "mom", "Pay the bills")) && JSON.stringify(copies(T, "wren", "Feed the fish").slice(0, 1)) === "[1]",
+    "set-up again with Take over on and the plan off: Turn it on = the plan's check, the plan on, Done — no Bring in, no row doubled (Mom's job, the chore brought in the first time)", tw2);
 
   // ── 5. another device; a kid with no grade; a home with no kids ───────────────────────────────────────────────────────
   console.log("5. Another device · a kid with no grade · no kids");
@@ -244,6 +267,7 @@ const jobs = B => B.db.get("household/jobs") || {};
   ok(/🏁 Your set-up is done\./.test(page(K)) && K.j("hhTakeoverOn()") === true && !K.j("nfAllOn()"), "a household (Take over already on by itself): Look first leaves the card until the plan is on too");
   m = K.mark(); K.A.run("nfTurnOn()"); await K.flush(3000);
   ok(K.j("nfAllOn()") && wlog(K.since(m)).some(w => /household\/meta\/engine/.test(w)) && !/Your set-up is done/.test(page(K)), "…Turn it on from the card: the plan on; the card gone", wlog(K.since(m)));
+  ok(once(copies(K, "mom", "Call the plumber")) && !wlog(K.since(m)).some(w => /imported/.test(w)), "…her own job once in the table and once on her list — nothing brought in again (her lists already come from the table)", [copies(K, "mom", "Call the plumber"), wlog(K.since(m))]);
 
   // ── 6. who never meets it; Howe and a family on the built-in rooms see exactly what they saw before ────────────────────
   console.log("6. Howe · a family on the built-in rooms · not Mom");

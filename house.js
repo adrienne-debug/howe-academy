@@ -3272,7 +3272,7 @@ function nfAllOn(){ return (typeof hhTakeoverOn==="function"&&hhTakeoverOn())&&(
 function nfGate(){ return (typeof hsMom==="function"&&hsMom())&&typeof hhRoomsOwn==="function"&&hhRoomsOwn(); }
 // Turn it on: Bring in → Take over → the plan; anything short of all three on → Take over back off, nothing written for Done
 function nfTurnOn(){ if(!nfGate()) return null; const fromDone=nfOpen&&nfScr==="done"; if(!fromDone&&!((hhSetupRec()||{}).doneAt)) return null;
-  const n=(typeof hhImport==="function")?(hhImport()||0):0, tk=hhTakeoverOn()&&!!(householdData.meta&&householdData.meta.takeover);
+  const n=(!hhTakeoverOn()&&typeof hhImport==="function")?(hhImport()||0):0, tk=hhTakeoverOn();
   if(!tk&&!hhTakeover(true)){ nfMsg="Nothing was turned on: the lists could not come from the table yet."; hhRender(); return null; }
   const undo=function(why){ if(!tk&&householdData.meta&&householdData.meta.takeover) hhTakeover(false); nfMsg=why||"Nothing was turned on."; hhRender(); return null; };
   const finish=function(){ const u={}; if(!(hhSetupRec()||{}).doneAt) u["household/meta/setup/doneAt"]=Date.now(); if(Object.keys(u).length) _hsApply(u); nfMsg=""; nfScr="on"; nfIn=n; if(fromDone) nfOpen=true; hhRender(); return true; };
