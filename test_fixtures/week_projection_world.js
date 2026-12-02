@@ -40,6 +40,8 @@ const dnOf=iso=>DN[new Date(iso+"T12:00:00").getDay()];
 // plan week → its Monday. The Monday 2026-12-21 is NOT here: that calendar week has no plan week (the break).
 const MONDAYS=["2026-11-09","2026-11-16","2026-11-23","2026-11-30","2026-12-07","2026-12-14","2026-12-28","2027-01-04","2027-01-11","2027-01-18","2027-01-25","2027-02-01"];
 const BREAK_MONDAY="2026-12-21";
+// the first n plan-week Mondays: the twelve above, then one a week
+function mondaysFor(n){ const out=MONDAYS.slice(0,n); while(out.length<n) out.push(addDays(out[out.length-1],7)); return out; }
 const HOLIDAYS={h1:{name:"Thanksgiving",date:"2026-11-26"},h2:{name:"New Year",date:"2027-01-01"}};
 const lid=i=>"L"+String(i).padStart(4,"0");
 
@@ -47,11 +49,13 @@ function makeFamily(o){
   o=o||{};
   const fx=JSON.parse(JSON.stringify(FX0));
   const c=fx.db.curriculum;
+  // o.planWeeks: a longer plan (a school year for the Week-view walk) — the same family, more plan weeks after the twelve
+  const MONDAYS=mondaysFor(o.planWeeks||12);
   const lastDate=addDays(MONDAYS[MONDAYS.length-1],4);
   // the subjects: longer lists (nothing finishes inside the window), the class's dates through the window
   Object.keys(c.subjects).forEach(kid=>Object.keys(c.subjects[kid]).forEach(sk=>{ const s=c.subjects[kid][sk];
     if(!s.planId) return;
-    const n=(s.timesPerWeek||1)*16; const base=String(s.lessonSeq[0]).replace(/\s*\d+$/,"");
+    const n=(s.timesPerWeek||1)*(MONDAYS.length+4); const base=String(s.lessonSeq[0]).replace(/\s*\d+$/,"");
     s.lessonSeq=Array.from({length:n},(_,i)=>base+" "+(i+1)); s.lessonIds=s.lessonSeq.map((_,i)=>lid(i+1)); s.nextLid=n+1; s.total=n;
     s.pacing.builtThrough=lastDate;
     if(s.fixedTime) s.fixedDates=MONDAYS.map(m=>addDays(m,2));
@@ -201,4 +205,4 @@ const cardKey=t=>[t.who,t.day,t.time,"+"+(t.dur||20),t.subjectKey||"",t.lid||"",
 const cardKeyNoTime=t=>[t.who,t.day,t.subjectKey||"",t.lid||"",t.title||""].join(" | ");
 const sortCards=a=>a.slice().sort((x,y)=>String(x.who).localeCompare(y.who)||DN.indexOf(x.day)-DN.indexOf(y.day)||(toMin(x.time)||0)-(toMin(y.time)||0)||String(x.subjectKey).localeCompare(y.subjectKey));
 
-module.exports={S,makeFamily,makeWorld,watch,liveState,scratchState,allVars,diffState,readSavedConfigs,cardKey,cardKeyNoTime,sortCards,MONDAYS,BREAK_MONDAY,HOLIDAYS,isoOf,addDays,hm,toMin,DN,ABBR,dnOf,lid};
+module.exports={S,makeFamily,makeWorld,mondaysFor,watch,liveState,scratchState,allVars,diffState,readSavedConfigs,cardKey,cardKeyNoTime,sortCards,MONDAYS,BREAK_MONDAY,HOLIDAYS,isoOf,addDays,hm,toMin,DN,ABBR,dnOf,lid};

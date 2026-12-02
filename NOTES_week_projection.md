@@ -49,3 +49,42 @@ checked, WK, ha_active_wk, gwResult / gwConfig / gwCursors and the curriculum ar
 Known differences from the real build, each pinned in the test: ids (above); when a lesson rolled over a week boundary the
 real build puts that subject first in its day (the live order rule), the projection keeps the plan's order.
 ```
+
+## WKVIEW — the Week page shows the weeks ahead (2026-12-01)
+
+The long header of the `WKVIEW_START … WKVIEW_END` block. Tests: `test_week_view_projected.js`; hunks: `test_fixtures/week_view_changes.json`.
+
+```
+Mom's Day ▸ 🗓 Schedule ▸ Week. Her "Yes, start it" (2026-12-01) to "the Week view showing the projected weeks"; and "i could see
+some families wanting to print the whole year of notebooks to get them binded" → the walk reaches the END OF THE PLAN.
+Hub defaults until she says otherwise: only Mom sees it (wkvOn: Mom mode on, not Dad's link, not a household); the label is "Projected".
+
+› from "This week" walks FORWARD by CALENDAR week (wkvFwd = how many). Before, › stepped by week NUMBER and jumped over a break.
+For the calendar week of Monday m (wkvMon):
+  · its cards already exist in weekN/tasks (built, or parked) → drawn by the old page exactly as before (mpSchWkOtherHTML), "read-only";
+  · a plan week not built → the projection (wkpjChain) under the banner
+    "Projected — if every lesson is done on its day. It will change." — drawn by the SAME old function (its second argument),
+    so it is the same read-only grid and day list; a projected card has no id; nothing can be checked off, moved or edited;
+  · no plan week → "No school — <her calendar's break>, <dates>", or "No school week planned";
+  · a numbered week with every day off → "No school — every day of Week N is off (…)";
+  · the plan's last week → "· end of the plan", › disabled.
+‹ on this page steps back one calendar week; at 0 the old page draws itself (this week, past weeks, "Last school week": untouched).
+
+THE CHAIN (wkvMem) — memory only, never storage, never the database. Built lazily: one more week on the tap; the first look
+ahead and any rebuild far out are worked out off the tap, six weeks a step, under "Working out the weeks ahead… (n of m)".
+The walker carries on from where it stopped (wkpjChain {keep, state}). Thrown away when wkvSig changes: the day, the board's
+week, its open cards (id@day) and check count, the curriculum's lastEdit and done count, the calendar, the rules, the hand-made
+days, weekConfig as read, whether the full past-weeks record has arrived, the practice rhythm. A plain repaint keeps it.
+(The past weeks themselves are not read here — test_archive_core.js lists every function that does; a week that closes changes WK.)
+
+READS: the old page's own once() of weekN/tasks|checked|meta (is the week built already? — asked once per week, again when the
+board's week or the day changes), and ONE once() of weekConfig each time she steps in from this week (a sitter day or a Saturday
+already set for a future week is in its projection). A change to weekConfig made elsewhere while she is looking ahead shows the
+next time she steps in. NOT READY (archive / week / practice plan / plan not loaded): a calm line; for the archive the page asks
+for it (archiveWhenAll) and paints again when it arrives.
+
+WRITES: none.
+
+Old page, left as it is (found while testing, not from this block): a week with no cards reached by week NUMBER (Mom's lens
+closed, Dad's link) re-reads weekN on every paint and never reaches "hasn't been built yet".
+```

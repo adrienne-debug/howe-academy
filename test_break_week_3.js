@@ -163,7 +163,9 @@ const lit=h=>count(h,"background:#2B7A78;color:#fff\">");   // a Week grid day h
     a2.A.run(RESET+'mpSchWkLastSet(true); mpSchWkBack();'); const t5=txt(a2.A.run('mpSchWeekHTML("mom")'));
     ok("‹ from this week = last school week; › from there = back to the line",/^‹ Last school week Week 1/.test(t1)&&/^‹ This week Nov 16–20 › No school this week/.test(t2),[t1.slice(0,60),t2.slice(0,60)]);
     ok("on last school week (Week 1) the ‹ arrow is off — there is no week before it",/<button disabled aria-label="Previous week"/.test(navL));
-    ok("› › from last school week = the line, then Week 2 (read-only, by number — the plan skipped it); ‹ = the line again",off3===1&&/^‹ Week 2 read-only ↩ back to this week ›/.test(t3)&&/^‹ This week Nov 16–20 ›/.test(t4),[t3.slice(0,80),t4.slice(0,60)]);
+    // 🔭 WKVIEW (her "Yes, start it" 2026-12-01): in Mom's lens › from this week now walks by CALENDAR week — the week after this break is
+    // plan week 3 (Nov 23–27). Before, it stepped by week NUMBER to "Week 2", a number the plan had skipped (off3 was 1, "‹ Week 2 read-only").
+    ok("› › from last school week = the line, then the NEXT CALENDAR week (plan week 3, Nov 23–27 — not 'Week 2' by number, which the plan skipped); ‹ = the line again",off3===2&&/^‹ Next week Week 3 · Nov 23–27 ↩ back to this week ›/.test(t3)&&/^‹ This week Nov 16–20 ›/.test(t4),[t3.slice(0,80),t4.slice(0,60)]);
     ok("↩ back to this week from last school week = the line",/^‹ This week Nov 16–20 › No school this week/.test(t5)); }
   // ═══ 2d. the star totals of a week with no school ═══
   { const ST=`(function(){ ${RESET} var o={}; mpDay="monday"; o.kidsMon=mdCardKidsToday(_todayDay,true,true); mpDay=null;
