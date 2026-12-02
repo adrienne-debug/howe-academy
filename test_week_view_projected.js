@@ -165,6 +165,13 @@ const BANNER="Projected — if every lesson is done on its day. It will change."
   { // the curriculum (a lesson's text edited; lastEdit moves, as every list door does)
     const r=await rebuilt("curriculum",async()=>{ A.run('currData.subjects.kid_a.math.lessonSeq[19]="Math 20 (edited)"; currData.lastEdit="2026-11-18T15:31:00.000Z";'); });
     ok("a CURRICULUM edit (a lesson's text; lastEdit moves) → rebuilt, and the projected card carries the new text",r.fresh&&/Math 20 \(edited\)/.test(r.html),{fresh:r.fresh,has:/Math 2\d/.exec(r.html)&&/Math 20[^<]*/.exec(r.html)[0]}); }
+  { // a NUMBERED week with every day off (a vacation over plan week 5, in memory, taken off again): the page says so, and the chain runs on
+    const cal=A.get("calendarData"), had=cal.vacations; cal.vacations=Object.assign({},had||{},{probe:{name:"Probe week",start:"2026-12-07",end:"2026-12-11"}});
+    W.html(); await W.pump(300); const ho=text(W.html());
+    await W.step(1); const hn=W.html();
+    ok("a NUMBERED week with every day off: 'No school — every day of Week 5 is off (Probe week, Dec 7–11)', no banner, no cards; the next week is projected and takes its lessons",
+      /In 3 weeks Week 5 · Dec 7–11 ↩ back to this week › No school — every day of Week 5 is off \(Probe week, Dec 7–11\)$/.test(ho)&&/In 4 weeks Week 6 .* Projected/.test(text(hn))&&count(hn,BANNER)===1&&/Math 20/.test(hn),ho.slice(-110));
+    cal.vacations=had; await W.step(-1); W.html(); await W.pump(300); }
   { // far ahead after a change: worked out off the tap, in steps
     A.fn("wkvBack")(); for(let i=0;i<20;i++) await W.step(1);
     A.run('currData.lastEdit="2026-11-18T15:40:00.000Z";');
