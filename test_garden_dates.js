@@ -73,7 +73,9 @@ const ROWS = {}; crops.forEach(c => { ROWS[c.id] = G.rowsFor(c, P, PROF, {}); })
       if (["ncs", "calc", "guess", "yours"].indexOf(r.sure) < 0) bad.push(c.id + " " + r.key + " sure " + r.sure);
       if (!!r.wraps !== (doy(r.from) > doy(r.to))) bad.push(c.id + " " + r.key + " wraps flag");
       if (r.orig) bad.push(c.id + " " + r.key + " orig with no change");
-      const extra = Object.keys(r).filter(k => ["key", "place", "season", "from", "to", "sure", "src", "note", "why", "orig", "wraps"].indexOf(k) < 0);
+      const extra = Object.keys(r).filter(k => ["key", "place", "season", "from", "to", "sure", "src", "note", "why", "orig", "wraps", "act", "late"].indexOf(k) < 0);
+      if (r.act !== (r.place === "plant" ? "plant" : "sow")) bad.push(c.id + " " + r.key + " act " + r.act);
+      if ((r.place === "indoors") !== validMD(r.late)) bad.push(c.id + " " + r.key + " late " + r.late);
       if (extra.length) bad.push(c.id + " " + r.key + " extra fields " + extra);
       if (r.place !== "indoors" && r.sure !== "ncs") notNcs.push(c.id + " " + r.key);
     });
@@ -84,7 +86,7 @@ const ROWS = {}; crops.forEach(c => { ROWS[c.id] = G.rowsFor(c, P, PROF, {}); })
     const ws = w.slice().sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.place < b.place ? 1 : -1)));
     if (J(mine) !== J(ws)) idxBad.push({ id: c.id, mine, ws });
   });
-  ok("every one of the " + crops.length + " crops has rows; keys unique and <place>-<season>[-n]; real month-days; sure valid; wraps ⇔ from after to; only the shared row fields", bad.length === 0, bad.slice(0, 8));
+  ok("every one of the " + crops.length + " crops has rows; keys unique and <place>-<season>[-n]; real month-days; sure valid; wraps ⇔ from after to; only the shared row fields; act sow|plant; late on indoors rows only", bad.length === 0, bad.slice(0, 8));
   ok("no indoors row before any change: every seed/plant row is sure \"ncs\"", notNcs.length === 0, notNcs);
   ok("seed and plant rows are byte-equal to pack.windows() (place, season, from, to; none added, none lost)", idxBad.length === 0, idxBad.slice(0, 2));
   const n = crops.reduce((a, c) => a + ROWS[c.id].length, 0), nI = crops.reduce((a, c) => a + ROWS[c.id].filter(r => r.place === "indoors").length, 0);
@@ -246,8 +248,8 @@ const PICKS = { tomato: { on: true }, pepper: { on: true }, broccoli: { on: true
     return [d.slice(5), b ? b.status + (b.daysLeft !== undefined ? b.daysLeft : "+" + b.daysUntil) : "-", c ? c.status + c.daysLeft : cm ? "missed" + cm.daysAgo + ">" + cm.next.key + "+" + cm.next.daysUntil : "-"]; });
   console.log("     broccoli / cabbage indoors, Dec 27 → Jan 5: " + seen.map(s => s.join(" ")).join(" · "));
   ok("broccoli indoors (Dec 28 – Jan 18): soon 1 on Dec 27, open 21 on Dec 28, open 13 on Jan 5", seen[0][1] === "soon+1" && seen[1][1] === "open21" && seen[9][1] === "open13", seen);
-  ok("cabbage indoors (Dec 14 – Jan 4): last 7 on Dec 28, last 0 on Jan 4, missed 1 day on Jan 5 with plant-out (Feb 1, 27 days) as next chance",
-    seen[1][2] === "last7" && seen[8][2] === "last0" && seen[9][2] === "missed1>plant-spring+27", seen);
+  ok("cabbage indoors (Dec 14 – Jan 4, late Mar 17): last 7 on Dec 28, last 0 on Jan 4, then \"later\" on Jan 5 with 71 days left (not missed)",
+    seen[1][2] === "last7" && seen[8][2] === "last0" && seen[9][2] === "later71", seen);
   w = G.thisWeek(PICKS, P, PROF, {}, "2026-12-01", {});
   const g = w.missed.filter(m => m.crop === "garlic")[0];
   ok("today (Dec 1 2026): garlic cloves (Sep 15 – Nov 30) missed yesterday; next chance Sep 15 2027", g && g.daysAgo === 1 && g.ended === "2026-11-30" && g.next && g.next.start === "2027-09-15" && g.next.daysUntil === 288, g);
@@ -278,9 +280,10 @@ console.log("── 10 · this week, every day for two years, against a day-by-d
   // (Feb 29 counts as in a row exactly when Feb 28 is — NC State's "end of February").
   const inRow = (r, iso) => { let md = iso.slice(5); if (md === "02-29") md = "02-28"; const d = doy(md), f = doy(r.from), t = doy(r.to); return f <= t ? (d >= f && d <= t) : (d >= f || d <= t); };
   const shift = (iso, k) => new Date(Date.parse(iso + "T00:00:00Z") + k * 864e5).toISOString().slice(0, 10);
+  const inAvail = (r, iso) => (r.late ? inRow({ from: r.from, to: r.late }, iso) : inRow(r, iso));   // from … late
   const seasonOn = (pk, s) => (pk.spring === undefined && pk.fall === undefined) || !!pk[s];
   const rowsOf = id => ROWS[id].filter(r => seasonOn(PICKS[id], r.season));
-  const errs = []; let nItems = 0, nMissed = 0, nDays = 0; const stat = { last: 0, open: 0, soon: 0 };
+  const errs = []; let nItems = 0, nMissed = 0, nDays = 0; const stat = { last: 0, open: 0, soon: 0, later: 0 };
   for (let iso = "2026-07-01"; iso <= "2028-06-30"; iso = shift(iso, 1)) {
     nDays++;
     const w = G.thisWeek(PICKS, P, PROF, {}, iso, {});
@@ -292,32 +295,34 @@ console.log("── 10 · this week, every day for two years, against a day-by-d
         const prev = rs.some(o => o !== r && o.place === r.place && doy(o.to) % 365 + 1 === doy(r.from));
         const next = rs.some(o => o !== r && o.place === r.place && doy(r.to) % 365 + 1 === doy(o.from));
         if (inRow(r, iso)) { let k = 0; while (inPlace(r.place, shift(iso, k + 1))) k++; want.push(id + "|" + r.key + "|" + (k <= 7 ? "last" : "open") + "|" + k); return; }
+        if (inAvail(r, iso)) { let k = 0; while (inAvail(r, shift(iso, k + 1))) k++; want.push(id + "|" + r.key + "|later|" + k); return; }
         if (!prev) { let k = 1; while (k <= 7 && !(inRow(r, shift(iso, k)) && !inRow(r, shift(iso, k - 1)))) k++; if (k <= 7) { want.push(id + "|" + r.key + "|soon|" + k); return; } }
-        if (!next) { let k = 1; while (k <= 14 && !inRow(r, shift(iso, -k))) k++; if (k <= 14) wantMissed.push(id + "|" + r.key + "|" + k); }
+        if (!next) { let k = 1; while (k <= 14 && !inAvail(r, shift(iso, -k))) k++; if (k <= 14) wantMissed.push(id + "|" + r.key + "|" + k); }
       });
     });
     const got = w.items.map(i => i.crop + "|" + i.row.key + "|" + i.status + "|" + (i.status === "soon" ? i.daysUntil : i.daysLeft));
     const gotM = w.missed.map(m => m.crop + "|" + m.row.key + "|" + m.daysAgo);
     if (J(got.slice().sort()) !== J(want.sort())) errs.push({ iso, extra: got.filter(x => want.indexOf(x) < 0), lost: want.filter(x => got.indexOf(x) < 0) });
     if (J(gotM.slice().sort()) !== J(wantMissed.sort())) errs.push({ iso, missedExtra: gotM.filter(x => wantMissed.indexOf(x) < 0), missedLost: wantMissed.filter(x => gotM.indexOf(x) < 0) });
-    // order: last, then open, then soon; fewest days first inside each
-    const rank = { last: 0, open: 1, soon: 2 };
+    // order: last, then open, then soon, then later; fewest days first inside each
+    const rank = { last: 0, open: 1, soon: 2, later: 3 };
     for (let k = 1; k < w.items.length; k++) { const a = w.items[k - 1], b = w.items[k]; const da = a.status === "soon" ? a.daysUntil : a.daysLeft, db = b.status === "soon" ? b.daysUntil : b.daysLeft;
       if (rank[a.status] > rank[b.status] || (a.status === b.status && da > db)) { errs.push({ iso, order: [a.crop, a.row.key, b.crop, b.row.key] }); break; } }
     // each item's real start/end agree with its row
     w.items.forEach(i => { if (!inRow(i.row, i.start) || inRow(i.row, shift(i.start, -1))) errs.push({ iso, start: [i.crop, i.row.key, i.start] }); });
     w.missed.forEach(m => { const n = m.next; if (!n) { errs.push({ iso, noNext: m.crop }); return; }
       const nr = ROWS[m.crop].filter(r => r.key === n.key)[0];
-      const fine = nr && inRow(nr, n.start) && !inRow(nr, shift(n.start, -1)) && (n.daysUntil > 0 ? n.start === shift(iso, n.daysUntil) : (n.daysUntil === 0 && n.start <= iso && inRow(nr, iso)));
+      const fine = nr && inRow(nr, n.start) && !inRow(nr, shift(n.start, -1)) && (n.daysUntil > 0 ? n.start === shift(iso, n.daysUntil) : (n.daysUntil === 0 && n.start <= iso && inAvail(nr, iso)));
       // nothing of this crop (either season, any place) opens sooner
-      const sooner = ROWS[m.crop].some(r => { if (inRow(r, iso)) return n.daysUntil > 0; for (let k = 1; k < n.daysUntil; k++) if (inRow(r, shift(iso, k)) && !inRow(r, shift(iso, k - 1))) return true; return false; });
+      const sooner = ROWS[m.crop].some(r => { if (inAvail(r, iso)) return n.daysUntil > 0; for (let k = 1; k < n.daysUntil; k++) if (inRow(r, shift(iso, k)) && !inRow(r, shift(iso, k - 1))) return true; return false; });
       if (!fine || sooner) errs.push({ iso, next: m }); });
     nItems += w.items.length; nMissed += w.missed.length; w.items.forEach(i => { stat[i.status]++; });
   }
   ok("all " + nDays + " days (2026-07-01 → 2028-06-30, Feb 29 2028 inside): items, status, days left / until, missed, order and start dates match the brute force", errs.length === 0, errs.slice(0, 4));
   console.log("     " + nItems + " items (" + J(stat) + "), " + nMissed + " missed");
-  const FEB = { cabbage: { "indoors-spring": { from: "02-01", to: "02-28" } } }, cab = { cabbage: { on: true } };
-  const fi = (iso) => { const ww = G.thisWeek(cab, P, PROF, FEB, iso, {}); return [ww.items.filter(i => i.row.key === "indoors-spring").map(i => i.status + i.daysLeft)[0] || "", ww.missed.filter(m => m.row.key === "indoors-spring").map(m => "missed" + m.daysAgo)[0] || "", ww.items.filter(i => i.row.key === "plant-spring").map(i => i.daysLeft)[0]]; };
+  const FEB = { "pea-bush": { "seed-spring": { from: "02-01", to: "02-28" } } }, pea = { "pea-bush": { on: true, spring: true } };
+  const fi = (iso) => { const ww = G.thisWeek(pea, P, PROF, FEB, iso, {}); return [ww.items.filter(i => i.row.key === "seed-spring").map(i => i.status + i.daysLeft)[0] || "", ww.missed.filter(m => m.row.key === "seed-spring").map(m => "missed" + m.daysAgo)[0] || "",
+    G.thisWeek({ cabbage: { on: true } }, P, PROF, {}, iso, {}).items.filter(i => i.row.key === "plant-spring").map(i => i.daysLeft)[0]]; };
   ok("leap year: a window ending \"02-28\" runs to Feb 29 2028 (last day there, 1 day left on Feb 28), is missed 1 day on Mar 1 both years; plant-out on Feb 29 2028 has 45 days left",
     J(fi("2028-02-28").slice(0, 2)) === J(["last1", ""]) && J(fi("2028-02-29").slice(0, 2)) === J(["last0", ""]) && J(fi("2028-03-01").slice(0, 2)) === J(["", "missed1"]) && J(fi("2027-03-01").slice(0, 2)) === J(["", "missed1"]) && fi("2028-02-29")[2] === 45,
     ["2028-02-28", "2028-02-29", "2028-03-01", "2027-03-01"].map(fi));
@@ -331,11 +336,13 @@ console.log("── 11 · NOW lines ──");
     const w = G.thisWeek(PICKS, P, PROF, {}, iso, {});
     const L = G.nowLines(w);
     maxN = Math.max(maxN, L.length);
-    if (L.length !== Math.min(3, w.items.length)) bad.push(iso + " count");
+    const urgent = w.items.filter(i => i.status !== "later");
+    if (L.length !== Math.min(3, urgent.length)) bad.push(iso + " count");
+    if (w.items.some(i => i.status === "later") && L.some(l => / later\b|still fine/.test(l))) bad.push(iso + " later line");
     if (L.some(l => typeof l !== "string" || /[<>&]/.test(l) || l.length > 90)) bad.push(iso + " text " + J(L));
-    if (L.some((l, i) => l.indexOf(w.items[i].name) < 0)) bad.push(iso + " order");
+    if (L.some((l, i) => !urgent[i] || l.indexOf(urgent[i].name) < 0 || urgent[i].status === "later")) bad.push(iso + " order");
   }
-  ok("every day for two years: at most 3 lines, the 3 most urgent items in order, plain text (no < > &), short (≤ 90 chars)", bad.length === 0 && maxN === 3, bad.slice(0, 3));
+  ok("every day for two years: at most 3 lines, the 3 most urgent items in order (never a \"later\" one), plain text (no < > &), short (≤ 90 chars)", bad.length === 0 && maxN === 3, bad.slice(0, 3));
   ok("opts.max can lower the cap but never raise it", G.nowLines(G.thisWeek(PICKS, P, PROF, {}, "2027-03-01", {}), { max: 10 }).length === 3 && G.nowLines(G.thisWeek(PICKS, P, PROF, {}, "2027-03-01", {}), { max: 1 }).length === 1);
   ok("thisWeek's own arguments work too", J(G.nowLines(PICKS, P, PROF, {}, "2027-03-01", {})) === J(G.nowLines(G.thisWeek(PICKS, P, PROF, {}, "2027-03-01", {}))));
   const L1 = G.nowLines(G.thisWeek({ cabbage: { on: true } }, P, PROF, {}, "2027-01-04", {}));
@@ -344,6 +351,61 @@ console.log("── 11 · NOW lines ──");
   console.log("     e.g. " + J(L1.concat(L2, L3)));
   ok("the words: last day · from Dec 28 (tomorrow) · by Mar 11 (4 days left)", L1[0] === "🥬 Cabbage: last day to start indoors" && L2[0] === "🥦 Broccoli: start indoors from Dec 28 (tomorrow)" && L3[0] === "🍅 Tomatoes: start indoors by Mar 11 (4 days left)", [L1, L2, L3]);
   ok("nothing picked → no lines", G.nowLines(G.thisWeek({}, P, PROF, {}, "2027-03-01", {})).length === 0);
+}
+
+console.log("── 13 · later sowings (late) and act ──");
+{
+  // late = the plant-out window's END − weeks.min: the last sowing that still reaches the window; never earlier than `to`
+  const span = (a, b) => (doy(b) - doy(a) + 365) % 365;
+  const bad = [];
+  crops.forEach(c => {
+    const wk = (c.more.weeks && c.more.weeks.v) || P.seedlingWeeks;
+    const plants = ROWS[c.id].filter(r => r.place === "plant");
+    ROWS[c.id].filter(r => r.place === "indoors").forEach(r => {
+      const p = plants.filter(x => x.season === r.season && mdOfDoy(doy(x.from) - 7 * wk[1]) === r.from)[0];
+      if (!p) { bad.push(c.id + " " + r.key + " no plant row"); return; }
+      if (!validMD(r.late)) { bad.push(c.id + " " + r.key + " no late"); return; }
+      if (r.late !== mdOfDoy(doy(p.to) - 7 * wk[0])) bad.push(c.id + " " + r.key + " late " + r.late);
+      if (span(r.from, r.late) < span(r.from, r.to)) bad.push(c.id + " " + r.key + " late before to");
+      if (!!r.wraps !== (doy(r.from) > doy(r.to))) bad.push(c.id + " " + r.key + " wraps changed by late");
+    });
+  });
+  ok("every indoors row: late = its plant-out END − weeks.min (computed here), never before `to`; wraps still means from/to only", bad.length === 0, bad.slice(0, 4));
+  const at = (id, key, rows) => (rows || ROWS[id]).filter(x => x.key === key)[0];
+  ok("tomato late: spring Jul 14 − 5 wk = Jun 9, fall Aug 14 − 5 wk = Jul 10; from/to unchanged (Feb 18 – Mar 11)", at("tomato", "indoors-spring").late === "06-09" && at("tomato", "indoors-fall").late === "07-10" && at("tomato", "indoors-spring").from === "02-18" && at("tomato", "indoors-spring").to === "03-11");
+  ok("bulb onion late: Mar 31 − 8 wk = Feb 3; celery: Mar 31 − 10 wk = Jan 20 (late crosses New Year, from/to Nov 23 – Dec 7 don't, so no wraps)", at("onion-bulb", "indoors-spring").late === "02-03" && at("celery", "indoors-spring").late === "01-20" && !at("celery", "indoors-spring").wraps);
+  const tom = P.byId("tomato");
+  const pc = G.rowsFor(tom, P, PROF, { "plant-spring": { from: "05-05", to: "06-30" } });
+  ok("her plant-out change moves late too: Jun 30 − 5 wk = May 26", at(0, "indoors-spring", pc).late === "05-26", at(0, "indoors-spring", pc));
+  const ic = G.rowsFor(tom, P, PROF, { "indoors-spring": { from: "03-01", to: "03-20" } });
+  ok("her indoors change keeps her from/to and late comes from the plant row (Jun 9)", J([at(0, "indoors-spring", ic).from, at(0, "indoors-spring", ic).to, at(0, "indoors-spring", ic).late, at(0, "indoors-spring", ic).sure]) === J(["03-01", "03-20", "06-09", "yours"]), at(0, "indoors-spring", ic));
+  const both = G.rowsFor(tom, P, PROF, { "indoors-spring": { from: "03-01", to: "03-20" }, "plant-spring": { from: "05-05", to: "06-30" } });
+  ok("…with both changed, late follows her plant-out end (May 26)", at(0, "indoors-spring", both).late === "05-26");
+  const past = G.rowsFor(tom, P, PROF, { "indoors-spring": { from: "05-01", to: "07-01" } });
+  ok("…and if her own `to` is after the computed late, late = her `to` (never earlier)", at(0, "indoors-spring", past).late === "07-01", at(0, "indoors-spring", past));
+  const safeT = G.rowsFor(tom, P, Object.assign({}, PROF, { safeMode: true }), {});
+  ok("play it safe moves from/to but not late (the plant-out end doesn't move)", at(0, "indoors-spring", safeT).late === "06-09" && at(0, "indoors-spring", safeT).from === "03-06");
+  // thisWeek
+  const T = { tomato: { on: true, spring: true } };
+  const st = iso => { const w = G.thisWeek(T, P, PROF, {}, iso, {}); const i = w.items.filter(x => x.row.key === "indoors-spring")[0], m = w.missed.filter(x => x.row.key === "indoors-spring")[0];
+    return i ? i.status + (i.status === "soon" ? "+" + i.daysUntil : i.daysLeft) + "@" + i.end : m ? "missed" + m.daysAgo + "@" + m.ended : "-"; };
+  const tw = ["2027-03-05", "2027-03-11", "2027-03-12", "2027-06-09", "2027-06-10", "2027-06-23", "2027-06-24"].map(st);
+  console.log("     tomato indoors-spring Mar 5 · Mar 11 · Mar 12 · Jun 9 · Jun 10 · Jun 23 · Jun 24: " + tw.join(" · "));
+  ok("tomato: last 6 on Mar 5 and last 0 on Mar 11 (unchanged); later 89 on Mar 12 (to Jun 9), later 0 on Jun 9; missed 1 on Jun 10, 14 on Jun 23 → gone Jun 24",
+    J(tw) === J(["last6@2027-03-11", "last0@2027-03-11", "later89@2027-06-09", "later0@2027-06-09", "missed1@2027-06-09", "missed14@2027-06-09", "-"]), tw);
+  const cel = iso => { const w = G.thisWeek({ celery: { on: true, spring: true } }, P, PROF, {}, iso, {}); const i = w.items.filter(x => x.row.key === "indoors-spring")[0], m = w.missed.filter(x => x.row.key === "indoors-spring")[0];
+    return i ? i.status + i.daysLeft + "@" + i.end : m ? "missed" + m.daysAgo : "-"; };
+  const cw = ["2026-12-07", "2026-12-08", "2026-12-31", "2027-01-20", "2027-01-21"].map(cel);
+  ok("celery (late crosses New Year): last 0 Dec 7, later 43 on Dec 8 and 20 on Dec 31 (to Jan 20 2027), later 0 Jan 20, missed 1 Jan 21", J(cw) === J(["last0@2026-12-07", "later43@2027-01-20", "later20@2027-01-20", "later0@2027-01-20", "missed1"]), cw);
+  const sorted = G.thisWeek(PICKS, P, PROF, {}, "2027-03-20", {}).items.map(i => i.status);
+  ok("\"later\" sorts after last, open and soon", sorted.indexOf("later") > sorted.lastIndexOf("open") && sorted.indexOf("later") > sorted.lastIndexOf("soon") && sorted.indexOf("later") >= 0, sorted);
+  ok("nowLines never shows a \"later\" row: tomato alone on Apr 1 (indoors later, plant-out not yet soon) gives no line", G.thisWeek(T, P, PROF, {}, "2027-04-01", {}).items.map(i => i.status).join() === "later" && G.nowLines(G.thisWeek(T, P, PROF, {}, "2027-04-01", {})).length === 0);
+  // act
+  ok("act: sow on every indoors and seed row, plant on every plant row (all crops)", crops.every(c => ROWS[c.id].every(r => r.act === (r.place === "plant" ? "plant" : "sow"))));
+  const gh = [{ key: "gh-spring", place: "gh", season: "spring", from: "02-20", to: "03-10", sure: "calc", act: "harden" }, { key: "gh-spring-2", place: "gh", season: "spring", from: "02-20", to: "03-10", sure: "calc", act: "whatever" }];
+  const gw = G.thisWeek({ tomato: { on: true } }, P, PROF, {}, "2027-02-25", { moreRows: () => gh, has: { shelf: true, gh: "unheated" } });
+  ok("rows from opts.moreRows keep their own act (harden, or anything) untouched", J(gw.items.filter(i => i.row.place === "gh").map(i => i.row.act).sort()) === J(["harden", "whatever"]), gw.items);
+  ok("the key code says keys can renumber if a pack gains an earlier window", /renumber/.test(RAW.slice(RAW.indexOf("function keyer"), RAW.indexOf("function keyer") + 600) + RAW.slice(RAW.indexOf("function keyer") - 600, RAW.indexOf("function keyer"))));
 }
 
 console.log("── 12 · pure, registered, not wired in ──");

@@ -7,16 +7,22 @@
 // window.HA_GARDEN_START. The pack is always an argument, so any region pack works.
 //
 // THE ROW (shared with gardengh.js — keep it exactly):
-//   {key, place, season, from:"MM-DD", to:"MM-DD", sure, src?, note?, why?, orig?:{from,to}, wraps?:true}
+//   {key, place, season, act, from:"MM-DD", to:"MM-DD", sure, src?, note?, why?, orig?:{from,to}, wraps?:true, late?:"MM-DD"}
 //   key     stable id; a family's change is saved at garden/dates/<cropId>/<key>. "<place>-<season>", then "-2", "-3"
 //           when a crop has more than one window of the same place in a season (numbered in date order).
 //   place   indoors (start under lights) | seed (seed in the ground) | plant (plant out; `note` says what: transplants,
 //           sets, crowns, tubers, slips, cloves). gardengh.js adds gh, cover … with the same shape.
 //   season  spring | fall (the pack's split: a window opening before Jun 15 is spring).
+//   act     what you do: "sow" (indoors, seed) | "plant" (plant). gardengh.js adds harden, grow, hold …; rows that come in
+//           through thisWeek's opts.moreRows are passed through as they are (no closed list).
 //   sure    ncs (NC State's own window, straight from pack.windows()) | calc (worked out) | guess | yours (the family's).
 //   orig    what the row would have been without the thing that moved it (her change, play-it-safe, or a dragged
 //           plant-out date). Shown small beside her date, with a ↩ put-back.
 //   wraps   true when the window crosses New Year (from later in the year than to), e.g. bulb onions indoors Dec 7 – Jan 4.
+//           It describes from/to only; `late` may cross New Year on its own (celery indoors Nov 23 – Dec 7, late Jan 20).
+//   late    indoors rows only (hub, 2026-12-01): the last sowing that still reaches the plant-out window = that window's END
+//           − weeks.min, never earlier than `to`. from/to stay the best, earliest window (for the first planting); between
+//           `to` and `late` a sowing is still fine for a later planting (thisWeek status "later").
 //
 // HOW THE ROWS ARE MADE (rowsFor):
 //   1. seed and plant rows: pack.windows(crop), unchanged (sure "ncs").
@@ -26,12 +32,14 @@
 //   3. the family's changes to seed/plant rows win.
 //   4. indoors rows are worked out from the (final) plant-out rows: for each window of transplants (T; or B for a crop
 //      grown from seed, i.e. bulb-onion seedlings set out in the sets window), sow from start − weeks.max to
-//      start − weeks.min, using crop.more.weeks (or the pack's seedlingWeeks, then sure "guess"). So a change to a plant
-//      row (or play-it-safe) drags its indoors row along. Direct-only crops get no indoors row (startInfo says why);
+//      start − weeks.min, using crop.more.weeks (or the pack's seedlingWeeks, then sure "guess"); late = end − weeks.min.
+//      So a change to a plant row (or play-it-safe) drags its indoors row along. Direct-only crops get no indoors row (startInfo says why);
 //      crowns, tubers, cloves and slips get none either (their pre-sprout / slip note rides on the plant row).
-//   5. the family's changes to indoors rows win.
-// THIS WEEK (thisWeek): every picked crop's rows → status soon (opens within 7 days) | open | last (7 days or fewer left),
-// most urgent first; a window that shut in the last 14 days comes back in `missed` with the crop's next chance. Two rows of
+//   5. the family's changes to indoors rows win (their from/to; late still comes from the plant row, never before their to).
+// THIS WEEK (thisWeek): every picked crop's rows → status soon (opens within 7 days) | open | last (7 days or fewer left)
+// | later (an indoors row past `to` but not past `late`: fine for a later planting), most urgent first, later at the end;
+// a window that shut in the last 14 days (for indoors rows: once `late` has passed) comes back in `missed` with the crop's
+// next chance. Two rows of
 // the same crop and place that meet (one ends the day before the other starts — NC State's bulb-onion seed, Aug 1 → Mar 31,
 // comes as two rows split at New Year) count as one window.
 
@@ -136,6 +144,9 @@ function cmpRows(a, b) {
   if (pa !== pb) return pa - pb;
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
+// Keys are numbered -2, -3 in date order within a crop's place and season. If a later revision of a pack gains an EARLIER
+// window of the same place and season, the existing windows renumber, and a family's saved change at the old key would
+// then sit on a different window. Left as is (hub, 2026-12-01); a pack revision that adds windows should check this.
 function keyer() {
   const seen = {};
   return (place, season) => { const k = place + "-" + season; seen[k] = (seen[k] || 0) + 1; return seen[k] === 1 ? k : k + "-" + seen[k]; };
@@ -151,6 +162,9 @@ function applyChange(r, ch) {             // the family's change wins; orig = wh
   setWraps(r);
   return true;
 }
+// late may never come before `to` (her own indoors dates can run past it): measured going forward from `from`.
+const ahead = (a, b) => (mdToDoy(b) - mdToDoy(a) + 365) % 365;
+function lateAtLeastTo(r) { return r.late && ahead(r.from, r.late) >= ahead(r.from, r.to) ? r.late : r.to; }
 function rowsFor(crop, pack, profile, changes) {
   if (!crop || !pack || typeof pack.windows !== "function") return [];
   profile = profile || profileDefault(pack);
@@ -162,7 +176,7 @@ function rowsFor(crop, pack, profile, changes) {
   // 1 · NC State's seed and plant windows, unchanged
   wins.forEach(w => {
     const place = HOW_PLACE[w.how] || "plant";
-    const r = { key: key(place, w.season), place, season: w.season, from: w.from, to: w.to, sure: "ncs", src: "NCS" };
+    const r = { key: key(place, w.season), place, season: w.season, act: place === "plant" ? "plant" : "sow", from: w.from, to: w.to, sure: "ncs", src: "NCS" };
     if (place === "plant") {
       r.note = kindOf(crop, w.code);
       if (info.cls === "vegetative" && info.prep) r.note += ". Before planting: " + info.prep;
@@ -190,7 +204,7 @@ function rowsFor(crop, pack, profile, changes) {
     const wk = w ? w.v : (pack.seedlingWeeks || [6, 8]);
     const sure = !w || w.sure === "guess" ? "guess" : "calc";
     rows.filter(r => r.place === "plant" && (codeOf.get(r) === "T" || codeOf.get(r) === "B")).sort((a, b) => mdToDoy(a.from) - mdToDoy(b.from)).forEach(p => {
-      const ir = { key: key("indoors", p.season), place: "indoors", season: p.season,
+      const ir = { key: key("indoors", p.season), place: "indoors", season: p.season, act: "sow",
                    from: mdAdd(p.from, -7 * wk[1]), to: mdAdd(p.from, -7 * wk[0]), sure, src: w ? w.src : "NCS" };
       ir.note = "sow " + wk[0] + "–" + wk[1] + " weeks before planting out on " + mdFmt(p.from) + (w ? (w.sure === "guess" ? " (weeks are a best guess)" : "") : " (the calendar's general 6–8 weeks; no figure for this crop)");
       if (info.indoorsOnly) ir.why = "NC State: grow these from transplants; don't seed them in the garden";
@@ -199,27 +213,30 @@ function rowsFor(crop, pack, profile, changes) {
         if (o.from !== ir.from || o.to !== ir.to) { ir.orig = o; addNote(ir, p.sure === "yours" ? "moved with your plant-out date" : "moved with play it safe"); }
       }
       setWraps(ir);
+      ir.late = mdAdd(p.to, -7 * wk[0]);  // the last sowing that still reaches this plant-out window
       rows.push(ir);
     });
   }
   // 5 · her changes to indoors rows
-  rows.forEach(r => { if (r.place === "indoors") applyChange(r, changes[r.key]); });
+  rows.forEach(r => { if (r.place !== "indoors") return; applyChange(r, changes[r.key]); r.late = lateAtLeastTo(r); });
   return rows.sort(cmpRows);
 }
 
 // ── where a row falls in real time ──
 // occurrence of a row that opens in year y: {s, e} in whole days. A row ending "02-28" runs to Feb 29 in a leap year
 // (NC State's "end of February").
-function occ(r, y) {
-  const fd = mdToDoy(r.from), td = mdToDoy(r.to);
+// `wide` = run to the row's `late` instead of its `to` (indoors rows: from … late).
+function occ(r, y, wide) {
+  const to = wide && mdNorm(r.late) ? r.late : r.to;
+  const fd = mdToDoy(r.from), td = mdToDoy(to);
   if (isNaN(fd) || isNaN(td)) return null;
   const ey = fd > td ? y + 1 : y;
-  const fm = +r.from.slice(0, 2), tm = +r.to.slice(0, 2);
-  let tdd = +r.to.slice(3); if (tm === 2 && tdd === 28 && isLeap(ey)) tdd = 29;
+  const fm = +r.from.slice(0, 2), tm = +to.slice(0, 2);
+  let tdd = +to.slice(3); if (tm === 2 && tdd === 28 && isLeap(ey)) tdd = 29;
   return { s: dayOf(y, fm, +r.from.slice(3)), e: dayOf(ey, tm, tdd) };
 }
-function occsNear(r, y) { const o = []; for (let k = y - 2; k <= y + 1; k++) { const x = occ(r, k); if (x) o.push(x); } return o; }
-function occAt(r, day, y) { return occsNear(r, y).filter(o => o.s <= day && day <= o.e)[0] || null; }
+function occsNear(r, y, wide) { const o = []; for (let k = y - 2; k <= y + 1; k++) { const x = occ(r, k, wide); if (x) o.push(x); } return o; }
+function occAt(r, day, y, wide) { return occsNear(r, y, wide).filter(o => o.s <= day && day <= o.e)[0] || null; }
 
 // which places a family can use: no `has` → everything shows; indoors needs a light shelf; seed and plant always show;
 // any other place (gardengh.js) shows when has[place] is set and is not "none".
@@ -249,13 +266,15 @@ function seasonOn(pick, season) {
 //   changesByCrop  {[cropId]: {[key]: {from, to}}} (garden/dates).
 //   opts.has       which places the family has, e.g. {shelf:true} (garden/place.has); no shelf → no indoors rows.
 //   opts.moreRows  function (crop, pack, profile, changes) → extra rows of the same shape (gardengh.js), optional.
-//   items  [{crop, name, emoji, row, status:"last"|"open"|"soon", daysLeft | daysUntil, start, end}] — start/end are the
-//          real dates "YYYY-MM-DD" (end = the end of the joined window). Last calls first (fewest days left), then open
-//          (fewest days left), then soon (soonest); ties: indoors, seed, plant, other; then crop name.
-//   missed [{crop, name, emoji, row, daysAgo, ended, next}] — a window that shut 1–14 days ago; next = the crop's next
+//   items  [{crop, name, emoji, row, status:"last"|"open"|"soon"|"later", daysLeft | daysUntil, start, end}] — start/end
+//          are the real dates "YYYY-MM-DD" (end = the end of the joined window; for "later", the `late` day). Last calls
+//          first (fewest days left), then open (fewest days left), then soon (soonest), then later (fewest days left);
+//          ties: indoors, seed, plant, other; then crop name.
+//   missed [{crop, name, emoji, row, daysAgo, ended, next}] — a window that shut 1–14 days ago (an indoors row: its `late`
+//          day); next = the crop's next
 //          chance {key, place, season, from, to, start, daysUntil} (0 = open now), any place the family has, either
 //          season, or null.
-const STATUS_RANK = { last:0, open:1, soon:2 };
+const STATUS_RANK = { last:0, open:1, soon:2, later:3 };
 const po = p => (PLACE_ORDER[p] === undefined ? 9 : PLACE_ORDER[p]);
 function thisWeek(picks, pack, profile, changesByCrop, todayISO, opts) {
   opts = opts || {};
@@ -290,17 +309,19 @@ function thisWeek(picks, pack, profile, changesByCrop, todayISO, opts) {
         out.items.push(Object.assign({}, base, { row: r, status: left <= 7 ? "last" : "open", daysLeft: left, start: dayIso(here.s), end: dayIso(end) }));
         return;
       }
+      const wide = r.late ? occAt(r, T, Y, true) : null;
+      if (wide) { out.items.push(Object.assign({}, base, { row: r, status: "later", daysLeft: wide.e - T, start: dayIso(wide.s), end: dayIso(wide.e) })); return; }
       const os = occsNear(r, Y);
       if (!pred(r)) {
         const up = os.filter(o => o.s > T && o.s - T <= 7)[0];
         if (up) { out.items.push(Object.assign({}, base, { row: r, status: "soon", daysUntil: up.s - T, start: dayIso(up.s), end: dayIso(up.e) })); return; }
       }
       if (!succ(r)) {
-        const past = os.filter(o => o.e < T).sort((a, b) => b.e - a.e)[0];
+        const past = occsNear(r, Y, true).filter(o => o.e < T).sort((a, b) => b.e - a.e)[0];
         if (past && T - past.e <= 14) {
           let next = null;
           all.forEach(o => {
-            occsNear(o, Y).concat([occ(o, Y + 2)]).forEach(x => {
+            occsNear(o, Y, true).concat([occ(o, Y + 2, true)]).forEach(x => {
               if (!x || x.e < T || (o === r && x.s === past.s)) return;
               const until = Math.max(0, x.s - T);
               if (!next || until < next.daysUntil || (until === next.daysUntil && po(o.place) < po(next.place)))
@@ -321,6 +342,7 @@ function thisWeek(picks, pack, profile, changesByCrop, todayISO, opts) {
 
 // nowLines(week, opts?) → at most 3 short plain-text lines for Home Base's NOW box, most urgent first (week = thisWeek's
 // result; or pass thisWeek's own arguments and it is called for you). opts.max may lower the cap, never raise it.
+// A "later" item (a sowing still fine for a later planting) is never a NOW line.
 const PLACE_WORDS = { indoors:"start indoors", seed:"sow outside", plant:"plant out" };
 function lineFor(it) {
   const what = PLACE_WORDS[it.row.place] || ("plant in the " + it.row.place);
@@ -337,7 +359,7 @@ function nowLines(week, opts) {
     week = thisWeek(a[0], a[1], a[2], a[3], a[4], a[5]); opts = a[6];
   }
   const max = Math.max(0, Math.min(3, (opts && opts.max !== undefined) ? opts.max : 3));
-  return week.items.slice(0, max).map(lineFor);
+  return week.items.filter(it => it.status !== "later").slice(0, max).map(lineFor);
 }
 
 const API = {
