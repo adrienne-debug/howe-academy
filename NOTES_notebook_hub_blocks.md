@@ -377,6 +377,53 @@ The original header of `// MFP_NUM100_START` (18 lines, verbatim):
 //     never touch each other. After that the drill's own auto-pull starts the rest in bank order. Nothing on load.
 ```
 
+## MFP_TENSONES
+
+🔟 Tens and ones — number-sense plan slice 10, the drill half (PLAN_number_sense_2026-11-25.md §6b row 10; her words 2026-12-01:
+"start these New Pre-K pages and decks: … tens and ones …"). The notebook half (build it, what number is this, 10 more / 10 less)
+is a sibling piece in `notebooks.js`. Test: `test_mfp_tensones.js` (whole app in the demo sandbox, this tree vs. the tree minus the
+feature, made-up kids).
+
+- **A pack beside the stage, built like MFP_NUM100 / MFP_QUICKLOOK.** Cards in code (`_mfpToCards`), never on the unit's record.
+  "＋ Add Tens and ones (22 cards)" on the kid's row of the 🧮 Math Fluency Path unit — Mom mode or Dad's own link — for a kid on the
+  path's roll (stage + enrolled) **at stage 4 (Tens) or later** (`MFP_TO_FROM`). Before stage 4 the row is byte for byte as before;
+  a kid who already has the whole pack keeps the "has it" line at any stage. A confirm first, then ONE
+  `db.ref("mastery").update(paths)` for that kid. Nothing on load.
+- **Its own deck, "Tens and Ones", flip mode** — not the path's "Number Sense" deck: stage cards are appended to the bank when a stage
+  starts, so in a shared deck stage 5's Number partners would queue behind 22 pack cards for Number Sense's three learning spots.
+  Its own deck keeps its own three spots (the kid's `cat_intro_max` if set), so the pack never holds the path back.
+- **The cards (22, learning order).** Teens · 1 ten and some ones: 1 ten and 3 ones → 13 · 1 ten and 6 ones → 16 · 13: how many
+  tens? → 1 ten · 1 ten and 9 ones → 19. Tens · 0 ones: 3 tens and 0 ones → 30 · 30: how many tens? → 3 tens · 5 tens and 0 ones → 50
+  · 8 tens and 0 ones → 80. To 50: 2 tens and 4 ones → 24 · 25: how many tens? → 2 tens · 3 tens and 1 one → 31 · 31: how many tens?
+  → 3 tens · 4 tens and 7 ones → 47 · 42: how many tens? → 4 tens. To 99: 5 tens and 8 ones → 58 · 64: how many tens? → 6 tens · 2 tens
+  and 7 ones → 27 · 7 tens and 2 ones → 72 · 6 tens and 3 ones → 63 · 89: how many tens? → 8 tens · 9 tens and 5 ones → 95 · 71: how
+  many tens? → 7 tens. Why: teens first as "a ten and some ones" (K.NBT.1) — the path's own "10 + 4" teen cards (stage 4, Number
+  Sense) stay theirs, these say the same teens in tens-and-ones words; then the decades with 0 ones (the 30-not-3 trap); then a
+  spread to 50 and to 99 (1.NBT.2). The plan's traps are paired on purpose: 13 / 30, 13 / 31, 27 / 72. No card the path has.
+- **The drill card** is a plain flip card (the drill's form is SAY; the answer is on the back, as every flip card). Front of
+  "T tens and O ones": T blue ten-sticks (ten cells each) and O orange dots (`mtoSvg`, inline SVG, no text) above the words —
+  never the numeral. Front of "N: how many tens?": the number big and the question. Hint "tap to see the answer" and a plain back,
+  as Number Sense (two existing lines name the new deck beside "Number Sense"). Backs are saved per kid like the path's own
+  (`<kid>_settings/definitions/<card>`, only where none is saved, so Mom's edit wins) and ride on each learning card as `answer`;
+  the drill's auto-pull carries the back onto every later card.
+- **Write paths (one update at `mastery/`, that kid only):** `<kid>_custom_items/<n>` × 22 (cat "Tens and Ones") ·
+  `<kid>_settings/definitions/<card>` × 22 (missing ones only) · `<kid>/<n>` × the open learning spots (3 by default) ·
+  `<kid>_settings/cat_modes/Tens and Ones` = "flip" (if unset) · `<kid>_settings/cat_instructions/Tens and Ones` +
+  `cat_instructions_kid/Tens and Ones` (if neither is set). Never kidStage, enrolled, the unit, another unit or another kid.
+- **Tags:** NSSOURCE's rule, one line in `strandOf`: deck "Tens and Ones" → placevalue (say · make · place · explain · match ·
+  speed); `_nsgForms` tags the pack's cards the same way (one line, as 21–100 and Quick Look).
+- **Games / sprints for a path kid with the pack:** IN — Match and Memory ("4 tens and 7 ones" ↔ 47, card ↔ back), Beat my time
+  (newly offered: it now has a deck), the sprint from drill items, 🗣 Mom says. OUT — Which one?, Whack-a-mole, Bingo, True / Not
+  true, Sort it, Go Fish, Jeopardy, Teach it, Connect Four, Sure?, Kaboom, Name all; Categories and Sort it offer no deck for this
+  kid at all (NSGAMES keeps their list, nothing playable). Same-pair Match / Memory: out (no tile picture). A kid off the path with
+  these cards: every game's own rule, untouched.
+- **Found, not changed:** Unjumble ("jumble") isn't in NSGAMES' list, so for a reader it takes the 8 "N: how many tens?" fronts as
+  sentences to put in order — as it already does the path's "Which is bigger: 12 or 15?" cards. Fix belongs in NSGAMES (give
+  jumble a form list, e.g. `jumble:[]`), not here.
+- **Printed drill (PAPERDRILL, pinned, not changed):** the tester's sheet reads "1 ten and 3 ones" with 13 beside it; the deck is
+  off the kid's page by default (no picture there). Sensible as is. **Notebook number pages:** they read the path's own stage cards
+  (`nsCardsFor`), so the pack never reaches them; the 🧮 Number skills chips on the row count the path's cards only (as 21–100).
+
 ## NBNEEDS
 
 The original header of `// NBNEEDS_START` (11 lines, verbatim):

@@ -57465,6 +57465,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)
       if(typeof mfpNum100RowHtml==="function") h+=mfpNum100RowHtml(u,k,esc,btn);   // 🧮 MFP_NUM100: Numbers 21–100, the extra pack beside the stage
       if(typeof mfpQlRowHtml==="function") h+=mfpQlRowHtml(u,k,esc,btn);   // 👀 MFP_QUICKLOOK: Quick Look, the extra pack beside the stage
+      if(typeof mfpToRowHtml==="function") h+=mfpToRowHtml(u,k,esc,btn);   // 🔟 MFP_TENSONES: Tens and ones, the extra pack beside the stage
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57526,6 +57527,7 @@ const NS_AREAS={
       if(dk==="Quick Look") return "quicklook";   // 👀 MFP_QUICKLOOK 2026-12-01: the Quick Look pack's deck (its cards live in the code)
       if(dk==="Numbers") return "numerals";
       if(dk==="Counting") return fam==="Count by 10s"?"count":"howmany";
+      if(dk==="Tens and Ones") return "placevalue";   // 🔟 MFP_TENSONES 2026-12-01: the Tens and ones pack's deck (its cards live in the code)
       if(dk==="Number Sense"){ if(/^One (more|less)\b/.test(fam)||fam==="Count by 10s") return "count"; if(fam==="Bigger") return "compare";
         if(fam==="Teen numbers") return "placevalue"; if(/^(Make \d+|Partners of \d+)$/.test(fam)) return "partwhole"; return null; }
       if(dk==="Math Facts"){ if(/^(\+ −|× ÷) · /.test(fam)) return "facts";
@@ -57818,6 +57820,107 @@ function mfpQlRowHtml(u,k,esc,btn){
   return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">\u{1F440} '+esc(cap(k))+' has '+MFP_QL_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning: '+esc(S.learn.map(ways).join(", ")):'')+'</div>';
 }
 // MFP_QUICKLOOK_END
+// MFP_TENSONES_START — 🔟 Tens and ones, an EXTRA PACK beside the stage on the 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md
+// §6b slice 10, drill half; her words 2026-12-01: "start these New Pre-K pages and decks: … tens and ones …"). 22 flip cards, two
+// kinds: "4 tens and 7 ones" → 47 (ten-sticks and dots on the front, never the numeral) and "42: how many tens?" → 4 tens; say it,
+// flip to check. Teens, then tens, then to 50, then to 99. Offered from stage 4 (Tens). Cards live HERE, never on the unit; the tap
+// writes only that kid's Mastery (one update); nothing on load. Strand placevalue (games: Match / Memory / Beat). NOTES § MFP_TENSONES.
+const MFP_TO_LABEL="Tens and ones", MFP_TO_DECK="Tens and Ones", MFP_TO_FROM=4, MFP_TO_A="#2563eb", MFP_TO_B="#ea580c";
+// [family, [tens, ones] = "T tens and O ones" → the number · a number = "N: how many tens?" → "T tens"], in learning order.
+const MFP_TO_FAM=[["Teens · 1 ten and some ones",[[1,3],[1,6],13,[1,9]]], ["Tens · 0 ones",[[3,0],30,[5,0],[8,0]]],
+  ["Tens and ones to 50",[[2,4],25,[3,1],31,[4,7],42]], ["Tens and ones to 99",[[5,8],64,[2,7],[7,2],[6,3],89,[9,5],71]]];
+const _mtoW=(n,w)=>n+" "+w+(n===1?"":"s");
+function _mfpToCards(){ const out=[];
+  MFP_TO_FAM.forEach(([fam,list])=>list.forEach(x=>{
+    if(Array.isArray(x)) out.push({name:_mtoW(x[0],"ten")+" and "+_mtoW(x[1],"one"),def:String(x[0]*10+x[1]),family:fam,kind:"build"});
+    else out.push({name:x+": how many tens?",def:_mtoW(Math.floor(x/10),"ten"),family:fam,kind:"tens"}); }));
+  return out; }
+function mtoIs(it){ return !!(it&&it.subject===MFP_TO_DECK); }
+// "4 tens and 7 ones" → {t:4,o:7} · "47: how many tens?" → {n:47} · anything else → null.
+function mtoParse(p){ p=String(p==null?"":p).trim(); let m=/^(\d) tens? and (\d) ones?$/.exec(p); if(m) return {t:+m[1],o:+m[2]};
+  m=/^(\d{2}): how many tens\?$/.exec(p); return m?{n:+m[1]}:null; }
+// The picture: t ten-sticks (blue, ten cells each) and o dots (orange, in a column of up to 5, then a second) — an inline SVG.
+function mtoSvg(t,o,px){
+  t=+t; o=+o; if(!(t>=1&&t<=9&&o>=0&&o<=9)) return "";
+  const el=[], SW=20, SH=150, G=10, sx=i=>2+i*(SW+G);
+  for(let i=0;i<t;i++){ el.push('<rect x="'+sx(i)+'" y="2" width="'+SW+'" height="'+SH+'" rx="4" fill="'+MFP_TO_A+'" stroke="#1e3a8a" stroke-width="2"/>');
+    for(let c=1;c<10;c++) el.push('<line x1="'+sx(i)+'" y1="'+(2+c*SH/10)+'" x2="'+(sx(i)+SW)+'" y2="'+(2+c*SH/10)+'" stroke="#bfdbfe" stroke-width="1.5"/>'); }
+  const ox=sx(t)+(o?14:0);
+  for(let j=0;j<o;j++) el.push('<circle cx="'+(ox+13+Math.floor(j/5)*30)+'" cy="'+(2+SH-13-(j%5)*30)+'" r="11" fill="'+MFP_TO_B+'"/>');
+  const w=o?ox+(o>5?56:26)+2:sx(t)-G+2, h=SH+4, s=Math.min((px||240)/w,0.7*(px||240)/h), W=Math.round(w*s), H=Math.round(h*s);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="'+W+'" height="'+H+'" style="max-width:100%;height:auto;display:block;margin:0 auto;pointer-events:none" aria-hidden="true">'+el.join("")+'</svg>';
+}
+// The drill card's front picture: the sticks and dots for "T tens and O ones"; the big numeral for "N: how many tens?" (the question).
+function mtoVis(it,box){ if(!mtoIs(it)) return ""; const P=mtoParse(it.prompt); if(!P) return "";
+  if(P.n!=null) return '<span style="font-family:\'Fraunces\',serif;font-size:150px;font-weight:800;color:#c2410c;line-height:1">'+P.n+'</span>';
+  return mtoSvg(P.t,P.o,box||240); }
+// ── The pack on the kid's row (built like the Numbers 21–100 pack). ──
+const _mtoRows=x=>Array.isArray(x)?x:Object.values(x||{});
+const _mtoNext=x=>Array.isArray(x)?x.length:Object.keys(x||{}).filter(k=>/^\d+$/.test(k)).reduce((m,k)=>Math.max(m,+k+1),0);
+function _mfpToGrown(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+function _mfpToStage(u,kid){ if(!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")&&kid&&((u.enrolled||{})[kid]))) return 0;
+  return Number(((u.kidStage||{})[kid]||{}).stage)||0; }   // 0 = not on the path's roll
+const MFP_TO_HOW={main:"Tens and ones: read the card out loud. “4 tens and 7 ones” — your child says the number (forty-seven); the sticks are tens, the dots are ones. “42: how many tens?” — they say “4 tens”. Then flip to check. Ask now and then: “show me what the 4 means.”",
+  kid:"Tens are sticks, ones are dots. Say it, then flip!"};
+// {total, missing (not in the kid's Tens and Ones list and no card), on (on the ladder), learn (names being learned)}
+function mfpToStatus(kid){
+  const items=_mtoRows(masteryData[kid]).filter(Boolean), cards=_mfpToCards();
+  const have=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_TO_DECK]||[]).map(String)), by={};
+  items.forEach(i=>{ if(i.subject===MFP_TO_DECK) by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// What the tap writes: {paths:{<path under mastery/>: value}, items, bank, set} — nothing written here.
+function mfpToPlan(kid){
+  const rawI=masteryData[kid], rawB=masteryData[kid+"_custom_items"], items=_mtoRows(rawI), st=masteryData[kid+"_settings"]||{};
+  const paths={}, newItems=[], newBank=[], defs={}; let nI=_mtoNext(rawI), nB=_mtoNext(rawB);
+  const full=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_TO_DECK]||[]).map(String));
+  const haveItem=new Set(items.filter(i=>i&&i.subject===MFP_TO_DECK).map(i=>String(i.prompt))), ids=new Set(items.map(i=>i&&i.id));
+  const mkId=c=>{ const b=kid.slice(0,3)+"_to_"+(c.kind==="build"?c.def:c.name.slice(0,2)+"t"); let id=b,k=2; while(ids.has(id)) id=b+"_"+(k++); ids.add(id); return id; };
+  const cap=(typeof mastIntroMaxFor==="function")?mastIntroMaxFor(MFP_TO_DECK,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3;
+  let learning=items.filter(i=>i&&i.subject===MFP_TO_DECK&&i.status==="introduction").length;
+  const key=n=>(typeof haKey==="function")?haKey(n):n;
+  _mfpToCards().forEach(c=>{
+    if(!full.has(c.name)){ const be={cat:MFP_TO_DECK,name:c.name}; paths[kid+"_custom_items/"+(nB++)]=be; newBank.push(be); full.add(c.name); }
+    if((st.definitions||{})[c.name]==null&&defs[c.name]==null){ paths[kid+"_settings/definitions/"+key(c.name)]=c.def; defs[c.name]=c.def; }   // the back (a back already saved is kept)
+    if(haveItem.has(c.name)||learning>=cap) return;
+    const it={id:mkId(c),subject:MFP_TO_DECK,type:MFP_TO_DECK.toLowerCase(),prompt:c.name,answer:c.def,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,status:"introduction",tier:"daily",tally_dots:0};
+    paths[kid+"/"+(nI++)]=it; newItems.push(it); haveItem.add(c.name); learning++;
+  });
+  const set={};
+  if(!(st.cat_modes||{})[MFP_TO_DECK]){ paths[kid+"_settings/cat_modes/"+MFP_TO_DECK]="flip"; set.mode=true; }
+  if(!(st.cat_instructions||{})[MFP_TO_DECK]&&!(st.cat_instructions_kid||{})[MFP_TO_DECK]){ paths[kid+"_settings/cat_instructions/"+MFP_TO_DECK]=MFP_TO_HOW.main; paths[kid+"_settings/cat_instructions_kid/"+MFP_TO_DECK]=MFP_TO_HOW.kid; set.how=true; }
+  return {paths,items:newItems,bank:newBank,defs,set};
+}
+function mfpToAdd(unitId,kid){
+  if(!_mfpToGrown()) return; const u=(typeof unitStudies!=="undefined"&&unitStudies||{})[unitId];
+  if(_mfpToStage(u,kid)<MFP_TO_FROM) return;   // a kid on the path at stage 4 (Tens) or later
+  const S=mfpToStatus(kid); if(!S.missing.length) return;
+  const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage), K=cap(kid);
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_TO_LABEL+" for "+K+"? "+S.missing.length+" flip cards go in a new "+MFP_TO_DECK+" deck: “4 tens and 7 ones” (ten-sticks and dots — "+K+" says the number) and “42: how many tens?” ("+K+" says the tens). Teens first, then the tens, then numbers to 50 and to 99. They start as learning spots open. "+K+" stays on "+sl+".")) return;
+  const P=mfpToPlan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
+  if(Object.keys(P.defs).length){ st.definitions=st.definitions||{}; Object.assign(st.definitions,P.defs); }
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes[MFP_TO_DECK]="flip"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions[MFP_TO_DECK]=MFP_TO_HOW.main; st.cat_instructions_kid[MFP_TO_DECK]=MFP_TO_HOW.kid; }
+  if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  const el=document.getElementById("content"); if(el) renderUnits(el);
+}
+// The kid row's line: "" for every other unit, a kid not on the path, a kid before stage 4 without the pack, or no grown-up here.
+function mfpToRowHtml(u,k,esc,btn){
+  const n=_mfpToStage(u,k); if(!n||!_mfpToGrown()) return "";
+  const S=mfpToStatus(k);
+  if(S.missing.length){ if(n<MFP_TO_FROM) return "";
+    return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">\u{1F51F} '+MFP_TO_LABEL+' (beside the stage):</span>'
+    +'<button onclick="mfpToAdd(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_TO_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>'; }
+  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">\u{1F51F} '+esc(cap(k))+' has '+MFP_TO_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning: '+esc(S.learn.join(", ")):'')+'</div>';
+}
+// MFP_TENSONES_END
 // RACEBOARDBTN_START — 🎲 Race to 100 — the door to the printed race board game (slice 11 of PLAN_number_sense_2026-11-25.md,
 // print half; her words 2026-12-01: "… number lines and the race board"). One home: each kid's row on the 🧮 Math Fluency Path,
 // every kid on the roster, on the path or not. Grown-ups only (momHere() or Dad's own link — the NUMCHECKBTN rule). Writes
@@ -85891,6 +85994,7 @@ function _nsgForms(u,area){ area=area||"number"; const C=_nsgMap||(_nsgMap={});
   if(area==="number"&&u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
     if(!c||c.name==null||map[id]) return; const t=nsCardTags("number","Numbers",c); if(t) map[id]=t.forms; });
   if(area==="number"&&u&&typeof _mfpQlCards==="function") _mfpQlCards().forEach(c=>{ const id=MFP_QL_DECK+"\u0001"+c.name; if(map[id]) return; const t=nsCardTags("number",MFP_QL_DECK,c); if(t) map[id]=t.forms; });   // 👀 MFP_QUICKLOOK: the Quick Look pack, tagged by the same rule
+  if(area==="number"&&u&&typeof _mfpToCards==="function") _mfpToCards().forEach(c=>{ const id=MFP_TO_DECK+"\u0001"+c.name; if(map[id]) return; const t=nsCardTags("number",MFP_TO_DECK,c); if(t) map[id]=t.forms; });   // 🔟 MFP_TENSONES: the Tens and ones pack, tagged by the same rule
   C[area]={u,map}; return map;
 }
 // Her "Yes, start them" 2026-12-01 to "games and sprints by shape skill": each path the kid is ON (🧮 numbers and/or 🔷 shapes)
@@ -86623,6 +86727,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
+    if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
     if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g
     if(!bigVis){ const _pl=it.prompt.length; const _fs=_pl<=3?200:_pl<=8?120:_pl<=14?72:_pl<=22?48:36; const _lf=cat==="Letters"?"font-family:'Fraunces',serif;":""; bigVis='<span style="'+_lf+'font-size:'+_fs+'px;font-weight:800;color:#c2410c;word-break:break-word;max-width:100%">'+it.prompt+'</span>'; }
     // Definitions-map first; fall back to the card's own answer (when it's a real answer,
@@ -86705,7 +86810,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-slide-img">'+bigVis+'</div>';
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
-        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense")?'the answer':'definition')))+'</div>';
+        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
       }
       c+=_tallyH;
       c+='</div>';
@@ -86721,7 +86826,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       } else {
         { const _bpl=it.prompt.length; const _bfs=_bpl<=6?60:_bpl<=14?42:_bpl<=22?32:24; c+='<div class="mast-slide-img"><span style="font-size:'+_bfs+'px;font-weight:800;color:#7c3aed;word-break:break-word;max-width:100%">'+it.prompt+'</span></div>'; }
-        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((_ruleStyle||_learnFlip||cat==="Number Sense")?_backText:'&ldquo;'+_backText+'&rdquo;'):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';
+        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?_backText:'&ldquo;'+_backText+'&rdquo;'):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense
         c+=_audBtn;
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       }

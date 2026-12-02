@@ -72,7 +72,8 @@ ok("13 picks, all distinct", (() => { const m = /const MAST_COUNT_PICS=(\[[\s\S]
   ok("other prompts get no frame", w.mastPartnerVis("3 + ? = 10") === "" && w.mastPartnerVis("1 more than 4") === "" && w.mastPartnerVis(undefined) === "");
   ok("frame never shows the answer as a number", !/>[0-9]+</.test(f10)); }
 ok("drill card draws the frame for Number Sense", /if\(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function"\) bigVis=mastPartnerVis\(it\.prompt,240\);/.test(src));
-ok("Number Sense flips to 'the answer', not 'definition'", /\(_learnFlip\|\|cat==="Number Sense"\)\?'the answer'/.test(src) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"\)\?_backText/.test(src));
+// (2026-12-02: MFP_TENSONES names its Tens and Ones deck beside Number Sense on these two lines — "the answer", the back plain)
+ok("Number Sense flips to 'the answer', not 'definition'", /\(_learnFlip\|\|cat==="Number Sense"(\|\|cat==="Tens and Ones")?\)\?'the answer'/.test(src) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"(\|\|cat==="Tens and Ones")?\)\?_backText/.test(src));
 // every Counting draw site uses it — no hard-coded 🦕 left in the counting code
 const vis = extract("function mastItemVis(");
 ok("drill tile (mastItemVis) uses the kid's picture", /cat==="Counting"[^\n]*mastCountEmoji\(\)\.repeat/.test(vis) && !vis.includes("\\u{1F995}"));
