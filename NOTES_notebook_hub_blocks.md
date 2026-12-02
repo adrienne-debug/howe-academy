@@ -612,3 +612,54 @@ train"; PLAN_number_sense_2026-11-25.md §6b slice 8, game half — the notebook
   (`mastery/<kid>_settings/gameLikes/ntrain/<ts>`). Nothing on load. No level pin (GAME_RULES) — Mom's to ask for.
 - test_number_train.js embeds every index.html edit verbatim (EDITS) to rebuild the baseline; a later edit to one of those lines must
   update it.
+## NRACE
+
+`// NRACE_START` in `games.js` (lazy; between BEAT_END and TRUENOT_START, its marker `// ⇢ games.js: NRACE` between BEAT's and TRUENOT's in
+index.html — the slots after JPJUDGE / GAMEJUDGE / GAMELIKE are pinned by test_jeop_judge and test_game_jigsaw). 🏁 "Number Race" — the printed race board (RACEBOARD) as an on-screen game. Her words 2026-12-01: "could we
+not turn the printable 1 to 100 race board game a game that can be 1 player versus the computer or 2 players where i could play with
+them in addition to the printed one". The research it follows: Siegler & Ramani 2008/2009 (a linear board of equal numbered squares,
+a 1-or-2 spinner, the child SAYS the numbers on the squares moved through — "5, 6", not "1, 2"); Laski & Siegler 2014 (counting on
+from the square beats counting from 1).
+
+- **Who gets it** — a kid with a numbers deck: RACE_MIN+ cards whose front is a numeral 0–100 (parked cards don't count), numerals at
+  least half the deck, one still in play. Found by its cards, never by a deck name (the ABC Train's rule). Mom's 🎮 grid cell on that
+  deck row (`mastery/<kid>_settings/gameDecks/<deck>/race`, GAMEGRID's existing path) turns it off for that kid, exactly as the ABC
+  Train and Picture Puzzle are turned off — there is no truly deck-less game in the app; each names the deck it reads.
+- **Length** — offered first: the highest numeral the kid has met (introduction / active / retired, on a deck that is on), rounded up
+  to 20 / 50 / 100; none → 20. A tap on another length picks it (said aloud: "Race to 50"); the pick is kept on this device for the
+  session (raceSetup, memory only).
+- **The board** — one path of equal squares in rows of ten that SNAKE (1–10 →, 11–20 ←, …), like the printed board: the next number
+  is always the very next square, so a counter's distance from START is its number. The path turns only after a tens square (at a
+  row's end); a dark wall runs between rows everywhere except over the turn, where a ▼ link shows the way down; a small → / ← / ↓
+  under each numeral shows the way. Tens squares are grey with bigger, heavier numerals; START is a green pad above 1; the last
+  square has 🏁 and a green border. Sized from the screen: 10 squares across the game's width (container units, with a vw fallback
+  for older browsers), capped by the screen's height so a whole board fits; landscape (wider than 5:4, 700 px+) puts the spinner
+  panel beside the board, portrait above it.
+- **A turn** — the player taps the spinner (two equal halves: 1 with one dot, 2 with two dots); the arrow spins 0.9 s and points at
+  what came up, shown as the numeral and as dots. Then the player taps the NEXT square, one tap per square; each tap moves their own
+  counter one square, says that number (mastSpeak, the numeral as text) and shows it big for 0.9 s; a dot is used up per square.
+  After the spin's count the turn passes by itself (1.3 s). Any other tap (a square further on, the square they are on, START, a
+  square before spinning) moves nothing: that square wobbles and the number they are on is said again ("Start" on START); before the
+  spin the spinner nudges too. Nothing ever marks the next or the landing square (the test compares the board's markup before and
+  after the spin: identical). The first spin of a race also says "Tap the next square, and say its number!"; 🔊 says what to do now.
+- **The computer** (1 player) — the same `raceSpin()` (one spinner for everyone), then its counter one square every 1.1 s, each number
+  said and shown, the same as a player's tap. Taps during its turn do nothing. The kid always goes first (in 120 seeded races to 20
+  the kid won 76, the computer 44).
+- **2 players** — the kid (⭐ in the kid's colour) and "Player 2" (❤️, orange), sharing the screen, each tapping their own counter on
+  their own turn. No name is picked for Player 2 (the app has no simple, safe family-member picker for a game).
+- **Winning** — the first counter to reach the last square (a 2 from 19 wins a race to 20). The finish: 🎉 the winner's counter 🏁,
+  "<Name> got to 20 first!" (the computer's: "… first this time!") and "<Other> got all the way to 14. Good race!" — no "lost", no
+  "beat"; said aloud 0.9 s after the last number. "🔁 Play again" (same way, same length) and "✓ Done" (back to the start screen).
+  The 👍👎 "Did you like it?" line shows under it like every game (GAMELIKE: one hook line, a finished race counts as played).
+- **Writes** — only the finished race's gameLog entry, through GAMELOG's gameLogRound (its own push and guards: db && !_dryRun()):
+  `mastery/gameLog/<kid>/<yyyymmdd>` push `{game:"race", deck, at, why:"free", mode:"cpu"|"two", to:20|50|100, won:"kid"|"cpu"|"p2",
+  secs}` (items is [] — no card is judged — so Firebase stores none). Nothing on load; a race dropped part-way writes nothing. No
+  points or stars (the games contract: the ABC Train and every game write only their log entry). The Scores page counts it as a
+  round under its deck with no Right %.
+- **Park / off screen** (🎲 GAMEKIT) — a kid switch parks the race (its clock stops: seq); back, it carries on. The clock also acts
+  only while the race is the game on screen; leaving the Games section mid-turn, it waits silently and goes on at the next paint.
+- **Hooks in index.html** (each one whole line, pure insertions): the marker (between BEAT's and TRUENOT's); GAMES_LIST entry (before True / Not true — the slot no
+  test pins and no other session edits); GAME_LIKE_STATE `race:()=>raceState` (before the train's line); gameLikePlayed's race line.
+- **Not built** (her brief): online or two-device play, scores, timers, harder rules, anything that uses or changes a kid's cards, the
+  printed board, the Number Train. No app-wide sound switch exists, so none is added (the device's own volume).
+- Test: `test_number_race.js` (whole app in the demo-week sandbox, this tree vs. the baseline without the feature).
