@@ -4028,27 +4028,31 @@
     var dl = (Array.isArray(days) ? days : []).slice(0, MP_MOST), k = dl.length;
     if (!k) return null;
     var held = {}, seed = "mathplay|" + (M.kid || kidId || "") + "|" + weekNum + "|" + stage, byKey = {}, order = [];
+    // NSROUTE (index.html, custom paths slice 3): the app hands each card's "now" / "back" (c.when) and how far the kid has got
+    // (M.level); the kinds' stage ranges use the level. A ctx without them (built by hand) gets today's rule from the stage.
+    var level = parseInt(M.level, 10); if (!(level >= 1)) level = stage;
+    var whenOf = function (c, cs) { var w = c && c.when; return (w === "now" || w === "back" || w === "notyet") ? w : cs === stage ? "now" : cs < stage ? "back" : "notyet"; };
     M.cards.forEach(function (c) { var v = mpCardNum(c); if (v != null) held[v] = true; });
     M.cards.forEach(function (c) {
-      var cs = c ? parseInt(c.stage, 10) : NaN;
-      if (!(cs >= 1) || cs > stage) return;
+      var cs = c ? parseInt(c.stage, 10) : NaN, w = whenOf(c, cs);
+      if (!(cs >= 1) || w === "notyet") return;
       MP_KINDS.forEach(function (K) {
         var st = K.stages || [1, 99], v = null;
-        if (K.strands.indexOf(c.strand) < 0 || stage < st[0] || stage > st[1]) return;
+        if (K.strands.indexOf(c.strand) < 0 || level < st[0] || level > st[1]) return;
         try { v = K.value(c); } catch (e) { v = null; }
         if (v == null) return;
         var vs = (v && typeof v === "object") ? JSON.stringify(v) : String(v), key = K.id + "|" + vs, e = byKey[key];   // a value may be a number or a small object
-        if (!e) { e = byKey[key] = { key: key, K: K, v: v, vs: vs, cardStage: cs }; order.push(e); }
-        else if (cs > e.cardStage) e.cardStage = cs;
+        if (!e) { e = byKey[key] = { key: key, K: K, v: v, vs: vs, cardStage: cs, now: w === "now" }; order.push(e); }
+        else { if (cs > e.cardStage) e.cardStage = cs; if (w === "now") e.now = true; }
       });
     });
     var rnd = mpRand(seed), C = MP_LOOK;
-    var curL = mpShuffle(order.filter(function (e) { return e.cardStage === stage; }), rnd);
-    var revL = mpShuffle(order.filter(function (e) { return e.cardStage < stage; }), rnd);
+    var curL = mpShuffle(order.filter(function (e) { return e.now; }), rnd);
+    var revL = mpShuffle(order.filter(function (e) { return !e.now; }), rnd);
     var built = function (e) {
       if (e.b !== undefined) return e.b;
       var b = null;
-      try { b = e.K.build(e.v, { stage: stage, label: M.label || "", current: e.cardStage === stage, cardStage: e.cardStage, shift: mpHash(seed) % 997 }, mpRand(seed + "|" + e.key), C); } catch (x) { b = null; }
+      try { b = e.K.build(e.v, { stage: stage, label: M.label || "", current: e.now, cardStage: e.cardStage, shift: mpHash(seed) % 997 }, mpRand(seed + "|" + e.key), C); } catch (x) { b = null; }
       if (!b || typeof b.ask !== "string" || typeof b.work !== "string" || typeof b.say !== "string" || typeof b.guide !== "string" || !MP_SIZES[b.size]) b = null;
       else if (!Array.isArray(b.shows) || !b.shows.every(function (n) { return held[n]; })) b = null;   // a number the kid has no card for
       return (e.b = b);
@@ -4081,7 +4085,7 @@
       if (ri < rev.length) seq.push(rev[ri++]);
     }
     return { stage: stage, label: String(M.label || ""), title: String(M.title || ""), nCur: cur.length, nRev: rev.length,
-      asks: seq.map(function (e, i) { return { day: dl[i], dayName: dl[i].charAt(0).toUpperCase() + dl[i].slice(1), kind: e.K.id, tag: e.K.tag || "", v: e.v, current: e.cardStage === stage, cardStage: e.cardStage, b: e.b }; }) };
+      asks: seq.map(function (e, i) { return { day: dl[i], dayName: dl[i].charAt(0).toUpperCase() + dl[i].slice(1), kind: e.K.id, tag: e.K.tag || "", v: e.v, current: e.now, cardStage: e.cardStage, b: e.b }; }) };
   }
   var MP_ESC = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
   // one ask's box (child's page). The tablet copy (ctx.nbPageTags) carries the words its 🔊 says (the tablet's tap-to-hear layer,

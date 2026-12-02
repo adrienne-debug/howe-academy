@@ -51927,7 +51927,7 @@ const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
 // {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
 function nsLadLevel(kid){
   try{ if(typeof nsKidArea!=="function") return null;
-    const K=nsKidArea(kid,"number"), lv=K&&NSLADLVL_MAP[K.stage]; if(!lv) return null;
+    const K=nsKidArea(kid,"number"), R=K&&nsKidRoute(kid,"number"), lv=R&&NSLADLVL_MAP[R.level]; if(!lv) return null;   // NSROUTE: the level
     const u=(typeof nsAreaUnit==="function"&&nsAreaUnit("number"))||{};
     return {lv:lv,stage:K.stage,stageLabel:K.stageLabel||"",unitId:K.unitId,title:K.title||"Math Fluency Path",emoji:u.emoji||"\u{1F9EE}"}; }catch(e){ return null; }
 }
@@ -52120,8 +52120,9 @@ function nbMathPlayCtx(kid){
     if(typeof nsKidArea!=="function"||typeof nsCardsFor!=="function") return null;
     const K=nsKidArea(kid,"number"); if(!K) return null;
     if(!nbMathPlayOn(kid)) return {on:false,stage:K.stage};
-    const cards=nsCardsFor(kid,"number","notebook").map(c=>({deck:c.deck,name:c.name,family:c.family,stage:c.stage,strand:c.strand,forms:(c.forms||[]).slice()}));
-    return {on:true,kid,stage:K.stage,label:K.stageLabel||"",title:K.title||"",cards};
+    const R=nsKidRoute(kid,"number");   // NSROUTE: each card's now / back and the level, from the one answer
+    const cards=nsCardsFor(kid,"number","notebook").map(c=>({deck:c.deck,name:c.name,family:c.family,stage:c.stage,strand:c.strand,forms:(c.forms||[]).slice(),when:R.when(c)}));
+    return {on:true,kid,stage:K.stage,label:K.stageLabel||"",title:K.title||"",cards,level:R.level};
   }catch(e){ return null; }
 }
 function nbMathPlaySet(kid){ if(!momHere()) return;
@@ -57526,18 +57527,27 @@ function nsCardTags(area,dk,card){ const A=NS_AREAS[area]; if(!A||!card) return 
 function nsAreaUnit(area){ const A=NS_AREAS[area]; if(!A) return null; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
   if(us[A.unit]) return us[A.unit]; for(const id in us){ const u=us[id]; if(u&&u.starter===A.unit) return u; } return null; }
 const _nsRows=x=>Array.isArray(x)?x:Object.values(x||{});   // a Firebase list can come back as an object
+// NSROUTE_START — "Now, back, or not yet?" and "how far?" answered in ONE place (slice 3 of PLAN_custom_paths_2026-12-02.md; her
+// words 2026-12-02: "parents could make their own custom paths for their kid", her "Yes, start them" the same day). WIRING ONLY:
+// no route is read or saved, so each answer is today's: now = the kid's stage, back = lower, not yet = higher, level = the stage.
+// nsKidRoute(kid,area) → {stage, level, when(card or stage number) → "now"|"back"|"notyet"|null}, null off the area. Read-only.
+// More: NOTES_notebook_hub_blocks.md § NSROUTE.
+function _nsRoute(u,kid){ const ks=(u&&kid&&(u.kidStage||{})[kid])||null, n=ks&&Number(ks.stage); if(!n||!(u.enrolled||{})[kid]) return null;
+  return {stage:n,level:n,when:x=>{ const s=Number(x&&typeof x==="object"?x.stage:x); return !s?null:s===n?"now":s<n?"back":"notyet"; }}; }
+function nsKidRoute(kid,area){ const u=nsAreaUnit(area); return u?_nsRoute(u,kid):null; }
+// NSROUTE_END
 // The one question: {area, label, unitId, title, stage, stageLabel, now, held, strandsNow, strandsHeld} or null.
 //   now  = the current stage's cards (deck by deck, as _ustCards); held = every stage up to it (earlier stages keep reviewing).
 //   Each card: {deck, name, family, stage, order, strand, forms}. Strand lists follow the strands' order in NS_STRANDS.
 function nsKidArea(kid,area){
   const A=NS_AREAS[area], u=A&&nsAreaUnit(area); if(!u||!kid) return null;
-  const ks=((u.kidStage||{})[kid])||null, n=ks&&Number(ks.stage); if(!n||!(u.enrolled||{})[kid]) return null;
+  const R=_nsRoute(u,kid); if(!R) return null; const n=R.stage;   // NSROUTE: now / back / not yet come from the one answer
   const held=[];
-  _nsRows(u.decks).forEach((d,di)=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ const st=c&&Number(c.stage); if(!c||c.name==null||!st||st>n) return;
+  _nsRows(u.decks).forEach((d,di)=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ const st=c&&Number(c.stage), w=c&&R.when(st); if(!c||c.name==null||!w||w==="notyet") return;
     const t=nsCardTags(area,d.key,c)||{strand:null,forms:[]};
     held.push({deck:d.key,name:String(c.name),family:c.family||"",stage:st,order:c.order||0,strand:t.strand,forms:t.forms,_di:di}); }); });
   held.sort((a,b)=>a.stage-b.stage||a._di-b._di||a.order-b.order); held.forEach(c=>{ delete c._di; });   // as _ustCards: deck by deck, in card order
-  const now=held.filter(c=>c.stage===n), order=Object.keys(NS_STRANDS), strands=a=>order.filter(s=>a.some(c=>c.strand===s));
+  const now=held.filter(c=>R.when(c.stage)==="now"), order=Object.keys(NS_STRANDS), strands=a=>order.filter(s=>a.some(c=>c.strand===s));
   const sd=_nsRows(u.stages).find(s=>s&&Number(s.n)===n)||{};
   return {area,label:A.label,unitId:u.id||A.unit,title:u.title||"",stage:n,stageLabel:sd.label||"",now,held,strandsNow:strands(now),strandsHeld:strands(held)};
 }
