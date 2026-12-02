@@ -36,7 +36,7 @@ ok(once(HTML, W_A) && once(HTML, W_B) && HTML.indexOf(W_A) === HTML.indexOf("// 
 ok(/2026-12-01/.test(wire) && /"Yes, start them"/.test(wire) && wire.split("\n").filter((l) => /^\/\/ /.test(l)).length <= 6, "the wire block quotes her dated yes; header 6 lines or fewer");
 ok(!FB.test(wire) && !NAMES.test(wire), "wire block: no Firebase or storage write, no family or kid name");
 ok(/nsKidArea\(kid,"shapes"\)/.test(wire) && /nsCardsFor\(kid,"shapes","notebook"\)/.test(wire) && !/kidStage/.test(wire.replace(/^\/\/[^\n]*\n/gm, "")), "the stage comes only through nsKidArea / nsCardsFor (no kidStage read of its own)");
-const H_CTX = 'shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), numStage:';
+const H_CTX = 'shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:';   // hub merge 2026-12-02: mathPlay (NB_MATHPLAY_WIRE) sits between
 const H_ROW = `+((d.key==="nbShapesAhead"&&typeof nbShapeStageRowHtml==="function")?nbShapeStageRowHtml(sel,lookOpts,d.on):'')).join("");   // NB_SHAPESTAGE_WIRE: 🔷 the stage, read-only, under ⭐ Shapes Path`;
 ok(once(HTML, H_CTX), "haNbContext hands it over as ctx.shapeStage (just before numStage, so the pinned end of the line is untouched)");
 ok(once(HTML, H_ROW), "the Notebook tab's level card: the line right under the ⭐ Shapes Path switch row");
