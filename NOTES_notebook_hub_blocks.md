@@ -460,3 +460,34 @@ The original header of `// NSSPRINT_START` (19 lines, verbatim):
 //   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
 //     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
 ```
+
+## NTRAIN
+
+`// NTRAIN_START` in games.js (the 🔢 Number Train, 2026-12-01; her pick 2026-11-30 "Number Train", her go 2026-12-01 "build the number
+train"; PLAN_number_sense_2026-11-25.md §6b slice 8, game half — the notebook's "Fill the path" is not in this piece).
+
+- **One engine.** The ABC Train's (index.html TRAIN): `trainJudge` (a wrong car bounces, the right one wiggles, two different wrong
+  cars on one turn = its miss), `trainTap(i,"n")` / `trainNext` / `trainHear("n")` / `trainFinish` (the gameLog entry), the choose
+  screen (`_trainChooseHtml`, moved out of `buildTrainHtml` byte for byte), the car look (`_trainCarHtml`: a number car is the numeral
+  alone), `TRAIN_CSS`, `trainLevelFrom` (two clean rounds in a row → up one), `trainLogRounds(kid,"ntrain")`, `_trainSay`, the sounds.
+  The engine tells the two rounds apart by `st.g` ("n" = `ntrainState`; none = the ABC Train's `trainState`), through `_trainSt(g)`.
+  Its finish has no song (`trainFinish` returns before `trainSing` when `st.g==="n"`).
+- **Its cars** come only from the kid's own "Numbers" deck: numeral cards (0–100), met = not parked. A kid on the 🧮 Math Fluency
+  Path: only the numeral cards of the stages held so far (`nsKidArea(kid,"number").held`, strand numerals) + the Numbers 21–100
+  pack's names (`_mfpNum100Cards`). No list of its own.
+- **Levels** (TRAIN_MAX_LEVEL = 5, the ABC Train's): 1 next number inside 1–10 · 2 inside 1–20, reaching past 10 · 3 start anywhere
+  (to 100) · 4 count back · 5 by tens from a ten (10, 20 … 100), then — after two clean level-5 rounds — from any number (7, 17, 27 …).
+  A round: 2–3 cars on, 4 to place, 3 cars to choose from at level 1, 4 after. Levels 2–4 always cross a ten when the kid's numbers
+  have such a run (forward: the kid places 30 after 29; back: 29 after 30). Choices: the right number + its near ones (a step either
+  way, a ten either way, the kid's nearest), only the kid's own numbers.
+- **Not offered yet**: a level needs a run of six of the kid's numbers; the auto level counts from the lowest level the kid can play
+  and never goes past the highest (a stage-1 kid stays on level 1 however clean). No numbers for any level → the game isn't listed
+  and its grid column is "–".
+- **Hooks in index.html**: the GAMES_LIST entry (after the Picture Puzzle, lazy), `GAME_LIKE_STATE.ntrain`, one GAMELOG line (level +
+  clean), the `// ⇢ games.js: NTRAIN` marker, `NS_GAME_FORMS.ntrain=["order"]` + its `NS_GAME_DECKS` reader. The numerals strand
+  already had "order" (NS_STRAND_FORMS) — unchanged.
+- **Writes**: only the round's gameLog push (`mastery/gameLog/<kid>/<yyyymmdd>`, via gameLogRound: game "ntrain", deck "Numbers",
+  items, level, clean). Existing paths it shares: Mom's grid cell (`mastery/<kid>_settings/gameDecks/Numbers/ntrain`), the kid's 👍👎
+  (`mastery/<kid>_settings/gameLikes/ntrain/<ts>`). Nothing on load. No level pin (GAME_RULES) — Mom's to ask for.
+- test_number_train.js embeds every index.html edit verbatim (EDITS) to rebuild the baseline; a later edit to one of those lines must
+  update it.

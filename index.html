@@ -72074,6 +72074,7 @@ function gameLogEntry(st,now){
   if(st.game==="jigsaw"&&st.level!=null){ e.level=st.level; e.clean=!!st.clean; }   // 🧩 JIGSAW: the round's level + clean, as the train's — its pieces level reads them back
   if(st.t0) e.secs=Math.max(0,Math.round((now-st.t0)/1000));
   if(st.game==="train"&&st.level!=null){ e.level=st.level; e.clean=!!st.clean; }   // 🚂 TRAIN: the round's level + clean — its level-up reads them back
+  if(st.game==="ntrain"&&st.level!=null){ e.level=st.level; e.clean=!!st.clean; }   // 🔢 NTRAIN: the Number Train's level + clean, as the ABC Train's
   if(st.game==="train"&&st.studyLogged&&st.study&&st.study.sid!=null) e.study=String(st.study.sid);   // 🚂 PKTRAIN: this round IS a study sitting — Scores counts it once
   if(st.game==="jeop"&&st.money){ e.mode="money"; e.bank=st.bank; e.bets=(st.bets||[]).map(b=>Object.assign({},b)); e.result=st.result||""; }   // 💵 JPMONEY: the final bank, the bets, the result
   if(st.judge&&typeof gameJudgeStamp==="function") gameJudgeStamp(e,st.judge);   // ⚖️ GAMEJUDGE: a judged round says how (pick / type / mom) — Jeopardy money first
@@ -79610,6 +79611,8 @@ function _trainItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(
 function _trainPlain(p){ return String(p==null?"":p).replace(/<[^>]*>/g,"").trim(); }
 function _trainIsLetter(it){ return !!(it&&/^[A-Za-z]$/.test(_trainPlain(it.prompt))); }
 function trainDeckOn(kid,deck){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"train",deck); }
+// 🔢 NTRAIN: the Number Train (games.js) plays on this engine — its round is ntrainState, named by g "n" (st.g). No g = the ABC Train.
+function _trainSt(g){ return g==="n"?(typeof ntrainState!=="undefined"?ntrainState:null):trainState; }
 // PURE: the kid's letters decks — {deck: {cards:{A:card}, caps, n}} for every deck whose every card is a single letter A–Z,
 // TRAIN_MIN_LETTERS+ different letters, at least one card still in play. A retired card doesn't count either way.
 function trainLetterDecks(items){
@@ -79636,9 +79639,9 @@ function trainDeck(items,kid){
 }
 function trainAvail(kid){ return trainDecks(_trainItems(kid),kid).length>0; }
 // The kid's train rounds from the game log (this device's copy and the pushed one are the same round: one per time + items), oldest first
-function trainLogRounds(kid){
+function trainLogRounds(kid,game){   // 🔢 NTRAIN: game "ntrain" reads the Number Train's rounds
   const G=((typeof masteryData!=="undefined"&&masteryData&&masteryData.gameLog)||{})[kid]||{}, seen={}, out=[];
-  Object.keys(G).forEach(day=>{ const D=G[day]||{}; Object.keys(D).forEach(k=>{ const e=D[k]; if(!e||e.game!=="train"||e.level==null) return; const id=(Number(e.at)||0)+"|"+JSON.stringify(e.items||[]); if(seen[id]) return; seen[id]=1; out.push(e); }); });
+  Object.keys(G).forEach(day=>{ const D=G[day]||{}; Object.keys(D).forEach(k=>{ const e=D[k]; if(!e||e.game!==(game||"train")||e.level==null) return; const id=(Number(e.at)||0)+"|"+JSON.stringify(e.items||[]); if(seen[id]) return; seen[id]=1; out.push(e); }); });
   return out.sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0));
 }
 // PURE: the auto level from the rounds played — two clean rounds in a row at the level → up one (never past TRAIN_MAX_LEVEL)
@@ -79789,26 +79792,27 @@ function trainJudge(st,ci){
   t.done=true; t.first=!Object.keys(t.wrong).length; st.on.push(L); st.roll=L; st.bounce=null; st.lock=true;
   return "right";
 }
-function trainTap(ci){
+function trainTap(ci,g){
   _trainUnlock();   // ABCTRAIN_AUDIO: the kid's tap unlocks the tones
-  const st=trainState, r=trainJudge(st,ci); if(!r) return;
+  const st=_trainSt(g), r=trainJudge(st,ci); if(!r) return;
   if(r==="wrong"){ try{ matchBonk(); }catch(e){} st.seq++; _mastRe(); return; }
   try{ matchDing(); }catch(e){}
   _trainSay(st.turns[st.i].L);
   const seq=++st.seq; _mastRe();
-  setTimeout(()=>{ if(trainState===st&&st.lock&&st.seq===seq){ trainNext(st); _mastRe(); } },TRAIN_ROLL_MS);
+  setTimeout(()=>{ if(_trainSt(g)===st&&st.lock&&st.seq===seq){ trainNext(st); _mastRe(); } },TRAIN_ROLL_MS);
 }
 function trainNext(st){
-  st=st||trainState; if(!st||st!==trainState) return;
+  st=st||trainState; if(!st||st!==_trainSt(st.g)) return;
   st.lock=false; st.roll=null; st.bounce=null; st.i++;
   if(st.i>=st.turns.length) trainFinish(st);
 }
-function trainHear(){ const st=trainState; if(!st||st.phase!=="play") return; _trainSay(st.on.slice(-3).join(", ")+". What comes next?"); }
+function trainHear(g){ const st=_trainSt(g); if(!st||st.phase!=="play") return; _trainSay(st.on.slice(-3).join(", ")+". What comes next?"); }
 function trainFinish(st){
   st.phase="done"; st.lock=false;
   st.clean=st.turns.every(t=>t.done&&t.first);
   if(st.study&&typeof pktLogSitting==="function"){ try{ pktLogSitting(st); }catch(e){} }   // 🚂 PKTRAIN: a Pre-K study card's round is that kid's study sitting too — when earned; first, so the game log below carries study:<sid>
   try{ if(typeof gameLogRound==="function") gameLogRound(st); }catch(e){}   // 🎮 GAMELOG: each letter's first-tap result + the round's level / clean, game:"train"
+  if(st.g==="n"){ st.levelAfter=(typeof ntrainLevel==="function")?ntrainLevel(st.kid):st.level; return; }   // 🔢 NTRAIN: no song — its own finish
   st.levelAfter=trainLevel(st.kid);
   trainSing(st);
 }
@@ -80046,10 +80050,34 @@ const TRAIN_CSS='<style>.trn-row{display:flex;align-items:flex-end;gap:6px;justi
   '.trn-tcar.trn-sel{box-shadow:0 0 0 4px #2563eb;transform:translateY(-6px)}.trn-tcar.trn-drag{z-index:30;pointer-events:none;box-shadow:0 12px 26px rgba(0,0,0,.25)}'+
   '.trn-back{animation:trnBack .45s ease-out}@keyframes trnBack{0%{transform:translateY(-70px) scale(1.06)}70%{transform:translateY(6px)}100%{transform:none}}</style>';
 function _trainCarHtml(L,o){
-  o=o||{}; const ix=TRAIN_ABC.indexOf(L), col=TRAIN_COLS[(ix<0?0:ix)%TRAIN_COLS.length];
-  let pic=""; const it=o.cards&&o.cards[L];
+  o=o||{}; const num=typeof L==="number", ix=num?L:TRAIN_ABC.indexOf(L), col=TRAIN_COLS[(ix<0?0:ix)%TRAIN_COLS.length];   // 🔢 NTRAIN: a number car
+  let pic=""; const it=!num&&o.cards&&o.cards[L];
   if(it&&mastLiveVisual(it)){ try{ pic=mastItemVis(it)||""; }catch(e){ pic=""; } }   // UNITPIC
-  return '<div class="trn-car'+(o.cls?' '+o.cls:'')+'" data-trn-l="'+L+'" style="background:'+col+'">'+(pic?'<span class="trn-pic">'+pic+'</span>':'')+'<span class="trn-up">'+L+'</span><span class="trn-lo">'+L.toLowerCase()+'</span></div>';
+  return '<div class="trn-car'+(o.cls?' '+o.cls:'')+'" data-trn-l="'+L+'" style="background:'+col+'">'+(pic?'<span class="trn-pic">'+pic+'</span>':'')+'<span class="trn-up">'+L+'</span>'+(num?'':'<span class="trn-lo">'+L.toLowerCase()+'</span>')+'</div>';
+}
+// The choose screen (the ABC Train's levels 1–2, every level of the Number Train): the progress dots, the engine + the last three cars
+// + "?", the line with 🔊, then the cars to choose from (a wrong one bounces, the right one wiggles — never placed for the kid)
+function _trainChooseHtml(st,d,color){
+  const t=st.turns[st.i], shown=st.on.slice(-3), hidden=st.on.length>shown.length, gh=st.g?"'"+st.g+"'":"", gq=gh?","+gh:"";   // 🔢 NTRAIN: its taps name its round
+  let h='';
+  if(typeof gameCardShown==="function") gameCardShown(t);   // ⏱ CARDSECS: the card is on screen — its clock starts at the first paint
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px"><div style="display:flex;gap:6px">';
+  st.turns.forEach((x,ix)=>{ const cur=ix===st.i; h+='<span style="width:14px;height:14px;border-radius:50%;display:inline-block;'+(x.done?'background:'+(x.first?'#16a34a':'#f59e0b'):cur?'background:#fff;border:3px solid '+color:'background:#e7e5e4')+'"></span>'; });
+  h+='</div><span style="font-size:12px;font-weight:800;color:var(--muted)">Level '+st.level+'</span></div>';
+  h+='<div class="trn-row"><span class="trn-eng" aria-label="Engine">\u{1F682}</span>'+(hidden?'<span class="trn-dots">\u{2026}</span>':'');
+  shown.forEach(L=>{ h+=_trainCarHtml(L,{cards:d.cards,cls:st.roll===L?'trn-in':''}); });
+  if(!st.lock) h+='<div class="trn-car trn-slot"><span class="trn-up">?</span></div>';
+  h+='</div>';
+  h+='<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px"><span style="font-size:18px;font-weight:800;color:#57534e">'+(st.lock?'\u{1F389} Clack! It hooked on!':(t&&Object.keys(t.wrong).length?'Look for the wiggle!':'Which car comes next?'))+'</span>'+
+    '<button onclick="trainHear('+gh+')" aria-label="Hear it" style="width:46px;height:46px;flex:none;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer">\u{1F50A}</button></div>';
+  if(t&&!st.lock){
+    const missed=Object.keys(t.wrong).length>0;
+    h+='<div class="trn-choices">';
+    t.choices.forEach((L,ci)=>{ const cls=st.bounce===ci?'trn-bounce':(missed&&L===t.L?'trn-wiggle':'');
+      h+='<button class="trn-choice '+cls+'" onclick="trainTap('+ci+gq+')" aria-label="Car '+L+'">'+_trainCarHtml(L,{cards:d.cards})+'</button>'; });
+    h+='</div>';
+  }
+  return h;
 }
 function buildTrainHtml(color,study){
   let h=TRAIN_CSS+'<div class="ha-nosel" style="padding:4px 14px 24px;max-width:720px;margin:0 auto">';
@@ -80064,27 +80092,7 @@ function buildTrainHtml(color,study){
     return h;
   }
   if(st.phase==="play"&&_trainHook(st)) return h+_trainHookHtml(st,d,color)+'</div>';   // levels 3–5: hook up
-  if(st.phase==="play"){
-    const t=st.turns[st.i], shown=st.on.slice(-3), hidden=st.on.length>shown.length;
-    if(typeof gameCardShown==="function") gameCardShown(t);   // ⏱ CARDSECS: the card is on screen — its clock starts at the first paint
-    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px"><div style="display:flex;gap:6px">';
-    st.turns.forEach((x,ix)=>{ const cur=ix===st.i; h+='<span style="width:14px;height:14px;border-radius:50%;display:inline-block;'+(x.done?'background:'+(x.first?'#16a34a':'#f59e0b'):cur?'background:#fff;border:3px solid '+color:'background:#e7e5e4')+'"></span>'; });
-    h+='</div><span style="font-size:12px;font-weight:800;color:var(--muted)">Level '+st.level+'</span></div>';
-    h+='<div class="trn-row"><span class="trn-eng" aria-label="Engine">\u{1F682}</span>'+(hidden?'<span class="trn-dots">\u{2026}</span>':'');
-    shown.forEach(L=>{ h+=_trainCarHtml(L,{cards:d.cards,cls:st.roll===L?'trn-in':''}); });
-    if(!st.lock) h+='<div class="trn-car trn-slot"><span class="trn-up">?</span></div>';
-    h+='</div>';
-    h+='<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px"><span style="font-size:18px;font-weight:800;color:#57534e">'+(st.lock?'\u{1F389} Clack! It hooked on!':(t&&Object.keys(t.wrong).length?'Look for the wiggle!':'Which car comes next?'))+'</span>'+
-      '<button onclick="trainHear()" aria-label="Hear it" style="width:46px;height:46px;flex:none;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer">\u{1F50A}</button></div>';
-    if(t&&!st.lock){
-      const missed=Object.keys(t.wrong).length>0;
-      h+='<div class="trn-choices">';
-      t.choices.forEach((L,ci)=>{ const cls=st.bounce===ci?'trn-bounce':(missed&&L===t.L?'trn-wiggle':'');
-        h+='<button class="trn-choice '+cls+'" onclick="trainTap('+ci+')" aria-label="Car '+L+'">'+_trainCarHtml(L,{cards:d.cards})+'</button>'; });
-      h+='</div>';
-    }
-    return h+'</div>';
-  }
+  if(st.phase==="play") return h+_trainChooseHtml(st,d,color)+'</div>';
   // The finish: the whole train rolls across while the ABC song plays (the song's own clock paints it — _trainSongPaint)
   const sg=st.song||{i:-1,end:true}, end=!!sg.end, i=end?TRAIN_SONG.length:sg.i, lit=_trainLit(i);
   h+='<div id="trn-finish" style="text-align:center;margin-top:6px">';
@@ -80384,6 +80392,7 @@ const GAME_LIKE_STATE={   // game key → its round state; a game missing here s
   gofish:()=>gofishState, mole:()=>moleState, jeop:()=>jeopState, teach:()=>teachState, four:()=>fourState, ship:()=>shipState, beat:()=>beatState,
   truenot:()=>tnState, sure:()=>sureState, cats:()=>catsState, jumble:()=>jumbleState, kaboom:()=>kaboomState, hang:()=>hangState, nameall:()=>nameallState,
   train:()=>trainState,   // 🚂 TRAIN
+  ntrain:()=>ntrainState,   // 🔢 NTRAIN (games.js, like the jigsaw's)
   jigsaw:()=>jigState   // 🧩 JIGSAW
 };
 const gameLikeSeen={};   // kid|game|round → 1 | -1 | "skip" (this device, in memory)
@@ -80457,6 +80466,7 @@ function gameLikeListHtml(kid,key){
 // GAMELIKE_END
 // ⇢ games.js: JIGSAW
 // ⇢ games.js: JEOROUND
+// ⇢ games.js: NTRAIN
 // STUDYCOUNTS_START — 📚 Study sessions count everywhere (F3 of PLAN_learning_system, her yes 2026-10-24). A study
 // sitting logs to mastery/studyLog/<kid>/<sid>/<yyyymmdd>, but Scores, the Weekly report, sprint readiness (the ≥ 90%
 // untimed check) and the notebook's 🔁 review flags read only the drill's mastery/history/<kid>/<yyyymmdd>, so Lincoln —
@@ -85244,6 +85254,8 @@ const GAMES_LIST=[
      park:()=>trainPark(), restore:v=>{ trainState=v||null; }, resume:()=>trainResume(), decks:k=>typeof trainDecks==="function"?trainDecks(_gamesItems(k),k):[]},   // 🚂 TRAIN · 🎲 GAMEKIT: parking stops the song · 🎮 GAMEGRID: its letters deck
   {key:"jigsaw", emoji:"\u{1F9E9}", label:"Picture Puzzle", view:"jigsaw",           available:k=>typeof jigAvail==="function"&&jigAvail(k), render:c=>buildJigHtml(c),
      park:()=>jigPark(), restore:v=>{ jigState=v||null; }, resume:()=>jigResume(), decks:k=>typeof jigDecks==="function"?jigDecks(_gamesItems(k),k):[]},   // 🧩 JIGSAW · 🎲 GAMEKIT: parking stops the show · 🎮 GAMEGRID: its picture decks
+  {key:"ntrain", emoji:"\u{1F522}", label:"Number Train", view:"ntrain",            available:k=>typeof ntrainAvail==="function"&&ntrainAvail(k), render:c=>buildNtrainHtml(c),
+     park:()=>ntrainPark(), restore:v=>{ ntrainState=v||null; }, resume:()=>ntrainResume(), decks:k=>typeof ntrainDecks==="function"?ntrainDecks(_gamesItems(k,"ntrain"),k):[]},   // 🔢 NTRAIN (games.js) · 🎲 GAMEKIT · 🎮 GAMEGRID: its Numbers deck
 ];
 const gamesLast={};   // kid → key of the last game played on this device
 // 🪶 LAZYSPLIT (2026-11-08): most games live in games.js, loaded on the first look at this section. These stay in index.html —
@@ -85418,6 +85430,7 @@ const NS_GAME_DECKS={ match:_nsgMatch, memory:_nsgMatch,
   beat:(it,k)=>typeof beatDecks==="function"?beatDecks(it,k):null, truenot:(it,k)=>typeof tnDecks==="function"?tnDecks(it,k):null,
   sure:(it,k)=>typeof sureDecks==="function"?sureDecks(it,k):null, cats:(it,k)=>typeof catsDecks==="function"?catsDecks(it,k):null,
   kaboom:(it,k)=>typeof kaboomDecks==="function"?kaboomDecks(it,k):null, nameall:(it,k)=>typeof nameallDecks==="function"?nameallDecks(it,k):null };
+NS_GAME_FORMS.ntrain=["order"]; NS_GAME_DECKS.ntrain=(it,k)=>typeof ntrainDecks==="function"?ntrainDecks(it,k):null;   // 🔢 NTRAIN: put in counting order
 let _nsgMap=null;   // {u, map: deck\u0001card name → its forms} for this family's copy of the path (rebuilt when the copy changes)
 function _nsgForms(u){
   if(_nsgMap&&_nsgMap.u===u) return _nsgMap.map;

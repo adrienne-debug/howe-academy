@@ -238,7 +238,7 @@ ok("pack kids (stage 1 and stage 6): 40 and 21 are in or out of EVERY listed gam
   ["kP", "kP6"].map(k => k + " " + GKEY.map(g => g + ":" + [sevenOf(k), "P40", "P21"].map(id => +inG(NEW, k, g, id)).join("")).join(" ")));
 const IN_P = GKEY.filter(g => inG(NEW, "kP6", g, "P40")).sort(), OUT_P = GKEY.filter(g => !inG(NEW, "kP6", g, "P40")).sort();
 ok("stage-6 pack kid: kept in the match + choose games, out of Sort it and the say-it games (Categories: never-empty, below)",
-  IN_P.join() === ["beat", "bingo", "cats", "match", "memory", "mole", "truenot", "which"].sort().join() &&
+  IN_P.join() === ["beat", "bingo", "cats", "match", "memory", "mole", "ntrain", "truenot", "which"].sort().join() &&   // 2026-12-01 🔢 NTRAIN: put in order — numerals are an order skill
   OUT_P.join() === ["four", "gofish", "jeop", "kaboom", "nameall", "sort", "sure", "teach"].sort().join(), { in: IN_P, out: OUT_P });
 ok("before this change (PRE) the pack cards were in every listed game", GKEY.every(g => inG(PRE, "kP", g, "P40") && inG(PRE, "kP", g, "P21")));
 ok("a Numbers card that is NOT a pack name (120) stays in every listed game, as before", GKEY.every(g => inG(NEW, "kP", g, "X120") && inG(PRE, "kP", g, "X120")));
