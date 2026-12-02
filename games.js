@@ -4447,9 +4447,7 @@ function _ntrNum(it){ const p=_trainPlain(it&&it.prompt); return /^\d{1,3}$/.tes
 // PURE: the kid's numbers {deck:"Numbers", cards:{n:card}, nums} — their "Numbers" deck's numeral cards, met (not parked). A kid on the
 // 🧮 Math Fluency Path: only the stage cards held so far + the Numbers 21–100 pack. null when there are none.
 function ntrainNumbers(kid,items){
-  let allow=null; const K=(typeof nsKidArea==="function")?nsKidArea(kid,"number"):null;
-  if(K){ allow={}; K.held.forEach(c=>{ if(c.deck==="Numbers"&&c.strand==="numerals") allow[c.name]=1; });
-    if(typeof _mfpNum100Cards==="function") _mfpNum100Cards().forEach(c=>{ allow[String(c.name)]=1; }); }
+  const allow=(typeof ntrainHeld==="function")?ntrainHeld(kid):null;   // on the path: index.html's ntrainHeld (null = off the path, the whole deck)
   const cards={};
   (items||[]).forEach(it=>{ if(!it||it.subject!=="Numbers"||it.status==="parked") return; const n=_ntrNum(it); if(n==null||(allow&&!allow[String(n)])) return;
     if(!cards[n]||(cards[n].status==="retired"&&it.status!=="retired")) cards[n]=it; });

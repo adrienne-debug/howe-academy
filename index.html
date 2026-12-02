@@ -85431,6 +85431,8 @@ const NS_GAME_DECKS={ match:_nsgMatch, memory:_nsgMatch,
   sure:(it,k)=>typeof sureDecks==="function"?sureDecks(it,k):null, cats:(it,k)=>typeof catsDecks==="function"?catsDecks(it,k):null,
   kaboom:(it,k)=>typeof kaboomDecks==="function"?kaboomDecks(it,k):null, nameall:(it,k)=>typeof nameallDecks==="function"?nameallDecks(it,k):null };
 NS_GAME_FORMS.ntrain=["order"]; NS_GAME_DECKS.ntrain=(it,k)=>typeof ntrainDecks==="function"?ntrainDecks(it,k):null;   // 🔢 NTRAIN: put in counting order
+function ntrainHeld(kid){ const K=(typeof nsKidArea==="function")?nsKidArea(kid,"number"):null; if(!K) return null; const a={};   // 🔢 NTRAIN: on the path, the numbers it may use — held numeral cards + the 21–100 pack (the one source stays read here, never in games.js)
+  K.held.forEach(c=>{ if(c.deck==="Numbers"&&c.strand==="numerals") a[c.name]=1; }); if(typeof _mfpNum100Cards==="function") _mfpNum100Cards().forEach(c=>{ a[String(c.name)]=1; }); return a; }
 let _nsgMap=null;   // {u, map: deck\u0001card name → its forms} for this family's copy of the path (rebuilt when the copy changes)
 function _nsgForms(u){
   if(_nsgMap&&_nsgMap.u===u) return _nsgMap.map;

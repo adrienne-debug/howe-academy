@@ -474,7 +474,8 @@ train"; PLAN_number_sense_2026-11-25.md §6b slice 8, game half — the notebook
   Its finish has no song (`trainFinish` returns before `trainSing` when `st.g==="n"`).
 - **Its cars** come only from the kid's own "Numbers" deck: numeral cards (0–100), met = not parked. A kid on the 🧮 Math Fluency
   Path: only the numeral cards of the stages held so far (`nsKidArea(kid,"number").held`, strand numerals) + the Numbers 21–100
-  pack's names (`_mfpNum100Cards`). No list of its own.
+  pack's names (`_mfpNum100Cards`) — read by `ntrainHeld(kid)` in index.html (NSGAMES), so no lazy file reads the one source
+  (test_ns_shapes_source.js). No list of its own.
 - **Levels** (TRAIN_MAX_LEVEL = 5, the ABC Train's): 1 next number inside 1–10 · 2 inside 1–20, reaching past 10 · 3 start anywhere
   (to 100) · 4 count back · 5 by tens from a ten (10, 20 … 100), then — after two clean level-5 rounds — from any number (7, 17, 27 …).
   A round: 2–3 cars on, 4 to place, 3 cars to choose from at level 1, 4 after. Levels 2–4 always cross a ten when the kid's numbers
@@ -484,7 +485,7 @@ train"; PLAN_number_sense_2026-11-25.md §6b slice 8, game half — the notebook
   and never goes past the highest (a stage-1 kid stays on level 1 however clean). No numbers for any level → the game isn't listed
   and its grid column is "–".
 - **Hooks in index.html**: the GAMES_LIST entry (after the Picture Puzzle, lazy), `GAME_LIKE_STATE.ntrain`, one GAMELOG line (level +
-  clean), the `// ⇢ games.js: NTRAIN` marker, `NS_GAME_FORMS.ntrain=["order"]` + its `NS_GAME_DECKS` reader. The numerals strand
+  clean), the `// ⇢ games.js: NTRAIN` marker, `NS_GAME_FORMS.ntrain=["order"]` + its `NS_GAME_DECKS` reader + `ntrainHeld`. The numerals strand
   already had "order" (NS_STRAND_FORMS) — unchanged.
 - **Writes**: only the round's gameLog push (`mastery/gameLog/<kid>/<yyyymmdd>`, via gameLogRound: game "ntrain", deck "Numbers",
   items, level, clean). Existing paths it shares: Mom's grid cell (`mastery/<kid>_settings/gameDecks/Numbers/ntrain`), the kid's 👍👎
