@@ -408,6 +408,31 @@ console.log("── 13 · later sowings (late) and act ──");
   ok("the key code says keys can renumber if a pack gains an earlier window", /renumber/.test(RAW.slice(RAW.indexOf("function keyer"), RAW.indexOf("function keyer") + 600) + RAW.slice(RAW.indexOf("function keyer") - 600, RAW.indexOf("function keyer"))));
 }
 
+console.log("── 14 · what the Garden page needs (GARDENPAGE 2026-12-01) ──");
+{
+  // a pack whose windows are not NC State's (the extra-crops pack, through garden.js's adapter) says so on each window
+  const crop = { id: "made-up-green", name: "Made-up green", more: { start: { v: "either" }, weeks: { v: [4, 6], src: "X", sure: "read" } } };
+  const W = [{ how: "seed", code: "S", season: "spring", from: "03-01", to: "03-31", sure: "other-region", src: "C1", note: "Clemson, Piedmont SC" },
+             { how: "seed", code: "S", season: "winter", from: "01-10", to: "01-31", sure: "read", src: "SE", where: "indoors" },
+             { how: "transplant", code: "T", season: "spring", from: "04-10", to: "04-30", sure: "guess", src: "resB" }];
+  const XP = { id: "made-up", windows: () => W.map(w => Object.assign({}, w)) };
+  const rows = G.rowsFor(crop, XP, PROF, {});
+  const seed = rows.find(r => r.key === "seed-spring"), ind = rows.find(r => r.place === "indoors" && r.season === "winter"), pl = rows.find(r => r.key === "plant-spring");
+  ok("a window that carries its own sure/src keeps them (never stamped NC State's)", seed && seed.sure === "other-region" && seed.src === "C1" && pl && pl.sure === "guess" && pl.src === "resB", rows);
+  ok("…and its note rides on the row", seed && /Clemson, Piedmont SC/.test(seed.note));
+  ok("a where:\"indoors\" window is an indoor sowing (place indoors), with its own sureness", ind && ind.from === "01-10" && ind.sure === "read" && ind.act === "sow", rows);
+  ok("NC State's own windows are still ncs / NCS, unchanged", G.rowsFor(P.byId("tomato"), P, PROF, {}).filter(r => r.place === "plant").every(r => r.sure === "ncs" && r.src === "NCS"));
+  // gardengh's "cover" place is the row cover OUTDOORS (has.tunnel); has.cover is the row cover INSIDE the greenhouse
+  ok("placeShown(\"cover\") follows has.tunnel, not the inner row cover", G.placeShown("cover", { tunnel: true }) === true && G.placeShown("cover", { cover: "ag30" }) === false && G.placeShown("cover", { cover: "ag30", tunnel: false }) === false);
+  const covRow = () => [{ key: "cover-spring", place: "cover", season: "spring", act: "plant", from: "01-18", to: "02-14", sure: "read", src: "VT" }];
+  ok("…so a family with a low tunnel sees its cover line on This week (broccoli, Jan 25)", G.thisWeek({ broccoli: { on: true } }, P, PROF, {}, "2027-01-25", { has: { tunnel: true }, moreRows: covRow }).items.some(i => i.row.place === "cover")
+    && !G.thisWeek({ broccoli: { on: true } }, P, PROF, {}, "2027-01-25", { has: { cover: "ag30" }, moreRows: covRow }).items.some(i => i.row.place === "cover"));
+  // a "winter" row (greenhouse grow-on, milk jugs) serves either season: it shows whichever season is picked
+  const win = () => [{ key: "jugs-winter", place: "jugs", season: "winter", act: "sow", from: "12-21", to: "01-31", sure: "guess", src: "resC" }];
+  const sees = pick => G.thisWeek({ "artichoke-globe": pick }, P, PROF, {}, "2027-01-05", { has: { jugs: true }, moreRows: win }).items.some(i => i.row.place === "jugs");
+  ok("a winter row shows with spring only, fall only, or both picked", sees({ on: true, spring: true }) && sees({ on: true, fall: true }) && sees({ on: true }));
+}
+
 console.log("── 12 · pure, registered, not wired in ──");
 {
   const sI = RAW.indexOf("// GARDENSTART_START"), eI = RAW.indexOf("// GARDENSTART_END");
