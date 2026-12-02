@@ -218,6 +218,53 @@ ok(J(gen(NEW, preK, ctxOf({ mathPlay: MPC[3] })).student) === J(gen(NEW, preK, c
 // the guide's lines are a parent's words: one per ask, what a right one looks like
 ok(PAGES["1/" + preK].K.every((k, i) => !/^(dots|color|more|less)$/.test(PAGES["1/" + preK].A[i].kind) || /Did they (stop at \d+|count \d+ first)/.test(k.g)) && s3.K.every((k) => /Did they/.test(k.g)), "each guide line says what a right one looks like and what to watch for (“Did they stop at 6?”)");
 
+// ── 4b. the decade words (her yes 2026-12-02: "Yes, add the tens") ──────────────────────────────────────────────────────
+// Checked on the REAL page (the engine + every later kind block), against the same notebooks.js with the one decade line taken out.
+console.log("\n4b. The decade words: stage 4's “thirty” … “one hundred” are held numbers");
+const DEC_LINE = "    if (MP_DECADES.indexOf(s) >= 0) return 30 + 10 * MP_DECADES.indexOf(s);\n";
+const FULL = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+ok(once(FULL, DEC_LINE) && once(nbBlock, DEC_LINE), "mpCardNum reads the decade words, in one line of the engine");
+const expo = (src) => { const c = { window: {}, console }; vm.createContext(c); vm.runInContext(src.replace("  window.HoweNotebooks = {", "  window.__mp = { cardNum: mpCardNum, kinds: MP_KINDS };\n  window.HoweNotebooks = {"), c); return c.window; };
+const DN = expo(FULL), DP = expo(FULL.replace(DEC_LINE, ""));   // DP = the page as it was before the decade words
+const DECW = ["thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "one hundred"];
+ok(J(DECW.map((w) => DN.__mp.cardNum({ name: w }))) === J([30, 40, 50, 60, 70, 80, 90, 100]) && DN.__mp.cardNum({ name: " One Hundred " }) === 100, "“thirty” … “ninety”, “one hundred” → 30 … 100 (trimmed, any case)");
+const PROBE = [...new Set(["hundred", "a hundred", "twenty-one", "fifty-nine", "thirty one", "thirty-five", "thirtieth", "zero", "ten", "twenty", "10 + 4", "100", "seven", "fifteen"]
+  .concat(...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => MPC[n].cards.map((c) => c.name))))];
+const moved = PROBE.filter((nm) => DN.__mp.cardNum({ name: nm }) !== DP.__mp.cardNum({ name: nm }));
+ok(J(moved.sort()) === J(DECW.slice().sort()), "…and nothing else reads differently: " + PROBE.length + " names (every card on stages 1–8, “hundred”, “twenty-one”, “fifty-nine”, “thirty one” …)", moved);
+// the 21–100 pack as the app's wire hands it over (index.html nbMpLinePack): numerals at min(stage, 4)
+const packAt = (M) => { const ps = Math.min(M.stage, 4), tagged = M.cards.some((c) => c.when), P = [];
+  for (let n = 21; n <= 100; n++) P.push(Object.assign({ deck: "Numbers", name: String(n), family: "21–100", stage: ps, strand: "numerals", forms: ["say", "make", "place", "choose", "match", "order", "speed"] }, tagged ? { when: ps === M.stage ? "now" : "back" } : {}));
+  return Object.assign({}, M, { cards: M.cards.concat(P) }); };
+let dSame = 0; const dDiff = [];
+const DSAME = [MPC[1], MPC[2], MPC[3]].concat([1, 2, 3, 4, 5, 6, 7, 8].map((n) => packAt(MPC[n])), [null, { on: false, stage: 4 }, Object.assign({}, MPC[4], { on: false })]);
+KL.forEach(([kid, lk]) => [{}, { nbLevel: ALL_ON }].forEach((lv) => ["week12", "week13"].forEach((wk) => [DATES5, DATES3].forEach((dt) => DSAME.forEach((M) => [false, true].forEach((tags) => {
+  if (tags && (wk !== "week12" || dt !== DATES5)) return;
+  const c = ctxOf(Object.assign({ weekNum: wk, weekData: { dates: dt, tasks: [] }, mathPlay: M }, lk, lv, tags ? { nbPageTags: true } : {}));
+  if (J(gen(DN.HoweNotebooks, kid, c)) === J(gen(DP.HoweNotebooks, kid, c))) dSame++; else dDiff.push((M ? "stage " + M.stage + (M.cards && M.cards.length > 100 ? " + pack" : "") : "off") + " " + (lk.notebookTheme || kid) + " " + wk);
+}))))));
+school.forEach((k) => [MPC[4], MPC[8]].forEach((M) => { if (J(gen(DN.HoweNotebooks, k, ctxOf({ mathPlay: M }))) === J(gen(DP.HoweNotebooks, k, ctxOf({ mathPlay: M })))) dSame++; else dDiff.push("school-age " + k); }));
+ok(!dDiff.length && dSame >= 1000, "byte for byte as before: stages 1–3 (they hold no decade word), every stage 1–8 WITH the 21–100 pack (it already held 30 … 100), off the path, switch off, school-age — " + dSame + " builds, every look, both levels, 5- and 3-day weeks, paper and tablet", dDiff.slice(0, 4));
+// what changes is stage 4 (and look-backs at 5–8) without the pack — and nothing there that should NOT print
+const MK = {}; DN.__mp.kinds.forEach((k) => { MK[k.id] = k; });
+const decCards = MPC[4].cards.filter((c) => DECW.indexOf(String(c.name).toLowerCase()) >= 0);   // as the engine sees them: strand "count"
+const takes = (id, c) => MK[id].strands.indexOf(c.strand) >= 0 && MK[id].value(c) != null;
+ok(decCards.length === 8 && decCards.every((c) => ["dots", "color", "more", "less", "line", "linepair", "bond", "bondpart", "bondcolor"].every((id) => !takes(id, c))) &&
+  decCards.every((c) => ["dots", "color"].every((id) => MK[id].value(c) == null)),
+  "no decade card feeds a Make it, number-line or bond ask (“Draw 30 dots”, “Color 40 of the hearts” stay out — and dots stop at 20, color at 15 whatever the strand)", decCards.map((c) => c.name + ":" + c.strand));
+const D20 = []; let dScan = 0, dDec = 0;
+[4, 5, 6, 7, 8].forEach((st) => KL.slice(0, 4).forEach(([kid, lk]) => { for (let w = 1; w <= 24; w++) {
+  const dt = w % 6 === 0 ? DATES3 : DATES5, r = gen(DN.HoweNotebooks, kid, ctxOf(Object.assign({ weekNum: "week" + w, weekData: { dates: dt, tasks: [] }, mathPlay: MPC[st] }, lk)));
+  pageOf(r.student, "Math Play — Week").split('<div class="mp-ask lnt-q').slice(1).forEach((b) => {
+    const kind = /^ mp-(\w+)"/.exec(b)[1], words = /<span class="mp-words">(.*?)<\/span>(<span class="mp-tag">|<\/div>)/.exec(b)[1];
+    const nums = ((words.replace(/<[^>]+>/g, " ") + " " + [...b.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map((m) => m[1]).join(" ")).match(/\d+/g) || []).map(Number);
+    dScan++; if (nums.some((n) => n > 20)) dDec++;
+    const lim = { dots: 20, color: 15, more: 20, less: 20, line: 20, linepair: 20, bond: 10, bondpart: 10, bondcolor: 10 }[kind];
+    if (lim != null && nums.some((n) => n > lim)) D20.push("stage " + st + " " + kind + ": " + nums);
+    if (nums.some((n) => n > 20 && n % 10)) D20.push("stage " + st + " " + kind + " past 20 but not a ten: " + nums);   // e.g. a path across a ten (28, 29 …) needs the pack
+  }); } }));
+ok(!D20.length && dDec > 0, "stages 4–8 without the pack, " + dScan + " asks: past 20 only whole tens (" + dDec + " asks), only on the tens-and-ones kinds and Fill the path by tens; dots ≤ 20, color ≤ 15, lines ≤ 20, bonds ≤ 10, no path across a ten", D20.slice(0, 5));
+
 // ── 5. the ask-kind table: the contract ─────────────────────────────────────────────────────────────────────────────
 console.log("\n5. The ask-kind table");
 const kindsSrc = [...nbBlock.matchAll(/mpAddKind\(\{ id: "(\w+)", tag: "[^"]*", form: "(\w+)", strands: \[([^\]]*)\], stages: \[(\d+), (\d+)\]/g)].map((m) => ({ id: m[1], form: m[2], strands: m[3], lo: +m[4] }));
