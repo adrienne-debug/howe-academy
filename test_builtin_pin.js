@@ -16,6 +16,11 @@
  *   D. … with its own saved PIN: unchanged — its own PIN opens, the built-in and the old digits open nothing, no card
  *   E. Howe, no saved PIN: the built-in opens Mom mode, no card; the old digits open nothing (unless an admin code holds them)
  *
+ * STARTERDB (her ask 2026-12-01, "A, none in code"): the starter left the code. `APP_PIN_BUILTIN` keeps its name but is LOADED —
+ * the device's cache (ha_starter_pin), then settings/starterPin, saved per family from the howe-families dashboard; "" when none.
+ * So A1/A3/A11–A13 now pin that NO starter digits are written (the NFPIN1 digits, like the old ones, are known here only by
+ * hash: CUR_HASH), and B–E save a starter made up at run time to each pretend family's database (never printed).
+ *
  *   run:  node test_builtin_pin.js        BUILTIN_INDEX=<a changed copy of index.html> node test_builtin_pin.js  (a fault run)
  */
 const fs = require("fs");
@@ -33,22 +38,34 @@ const ok = (m, c) => { if (c) { pass++; console.log("  ok  - " + m); } else { fa
 
 const SALT = "howe-builtin-mom:", OLD_HASH = "66d0e80cc50fde460a38fa34e6987ce547f2d8a27af4b7b514354e9908405517";
 const OLD = (() => { for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (crypto.createHash("sha256").update(SALT + d).digest("hex") === OLD_HASH) return d; } return null; })();
-const BUILT = (src.match(/const APP_PIN_BUILTIN="(\d{4})"/) || [])[1] || null;
-const SAME = BUILT === OLD;
+// STARTERDB: before — const BUILT = (src.match(/const APP_PIN_BUILTIN="(\d{4})"/) || [])[1] || null;
+// The NFPIN1 starter (main 22d678e1's `const APP_PIN_BUILTIN`), hashed once with SALT — the digits are never stored.
+const CUR_HASH = "3db454615ce42802ecb1b5709a9c57de415363af502e0b2e73ca13e5d32032fa";
+const CUR = (() => { for (let i = 0; i < 10000; i++) { const d = String(i).padStart(4, "0"); if (crypto.createHash("sha256").update(SALT + d).digest("hex") === CUR_HASH) return d; } return null; })();
+// …and the Dad starter as it stands (it is NOT part of STARTERDB), by hash with its own salt.
+const DAD_SALT = "howe-builtin-dad:", DAD_HASH = "9689ade0f172cc4afbdbdd0c5c7cbba3635e06a266ea801d396bfd2aa0cbfbe1";
+// The starter now lives in each family's database: one made up at run time (4 different digits, none of the codes above).
+const BUILT = (() => { const no = [OLD, CUR, "4826", "9051", "1111", "0000", (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1]];
+  for (;;) { const d = String(1000 + Math.floor(Math.random() * 9000)); if (new Set(d).size === 4 && no.indexOf(d) < 0) return d; } })();
+const SAME = BUILT === OLD;   // never, by construction (kept so B–E read as they did)
 const note = SAME ? " (the built-in is still the old digits)" : "";
 const OWN = "4826", ADMIN_OTHER = "9051";   // made-up codes
 
 // A. one place
-ok("A1 index.html: one `const APP_PIN_BUILTIN` with 4 digits", (src.match(/const APP_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && !!BUILT);
+// A1 before STARTERDB: ok("A1 index.html: one `const APP_PIN_BUILTIN` with 4 digits", (src.match(/const APP_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && !!BUILT);
+ok("A1 index.html: APP_PIN_BUILTIN is declared once, holds no digits, and is loaded (the device's ha_starter_pin cache, else \"\")",
+  !/APP_PIN_BUILTIN\s*=\s*["'`]\d/.test(src) && !/const APP_PIN_BUILTIN/.test(src) && (src.match(/let APP_PIN_BUILTIN=/g) || []).length === 1
+  && /let APP_PIN_BUILTIN=\(function\(\)\{ try\{ return String\(HA_LS\.getItem\("ha_starter_pin"\)\|\|""\)\.trim\(\); \}catch\(e\)\{ return ""; \} \}\)\(\);/.test(src));
 ok("A2 APP_PIN falls back to it (no digits of its own)", /let APP_PIN=HA_LS\.getItem\("ha_app_pin"\)\|\|APP_PIN_BUILTIN;/.test(src));
-ok("A3 no other quoted copy of the built-in in index.html", (src.split('"' + BUILT + '"').length - 1) === 1 && (src.split("'" + BUILT + "'").length - 1) === 0);
+// A3 before STARTERDB: ok("A3 no other quoted copy of the built-in in index.html", (src.split('"' + BUILT + '"').length - 1) === 1 && (src.split("'" + BUILT + "'").length - 1) === 0);
+ok("A3 the NFPIN1 starter's digits are nowhere in index.html — quoted or not (found by hash)", !!CUR && src.split(CUR).length === 1);
 const fnIn = (t, name) => { const a = t.indexOf("function " + name + "("); if (a < 0) return ""; let i = t.indexOf("{", a), d = 0, j = i; for (; j < t.length; j++) { if (t[j] === "{") d++; else if (t[j] === "}") { d--; if (!d) break; } } return t.slice(a, j + 1); };
 const LB = fnIn(lib, "lbPinTry"), PL = fnIn(play, "plMomPinTry"), CP = fnIn(cls, "cpdrPinOk");
 ok("A4 library.js / play.js / classes.js doors carry no code of their own (no quoted digits)", !!LB && !!PL && !!CP && ![LB, PL, CP].some(t => /["']\d{4}["']/.test(t)));
 {
   // the two side doors with neither pinOk nor APP_PIN: nothing opens (fail closed); with APP_PIN only: it alone opens
   const run = (fn, call, g) => { const c = Object.assign({ window: {}, document: { getElementById: () => null }, setTimeout: () => 0, plCloseSheet() {}, plSetMode(m) { c.mode = m; } }, g); vm.createContext(c); vm.runInContext(fn, c); vm.runInContext(call, c); return c.window._plMomOk === true; };
-  const tries = ["0000", "1234", OWN, BUILT];
+  const tries = ["0000", CUR, OWN, BUILT];   // STARTERDB: before — a literal here (the NFPIN1 digits); now found by hash
   ok("A6 Library door with no pinOk and no APP_PIN: nothing opens", tries.every(v => !run(LB, 'lbPinTry("' + v + '")', {})));
   ok("A7 School Room door with no pinOk and no APP_PIN: nothing opens", tries.every(v => !run(PL, 'plMomPinTry("' + v + '")', {})));
   ok("A8 … with APP_PIN only: that code opens both, others don't", run(LB, 'lbPinTry("' + OWN + '")', { APP_PIN: OWN }) && run(PL, 'plMomPinTry("' + OWN + '")', { APP_PIN: OWN }) && !run(LB, 'lbPinTry("0000")', { APP_PIN: OWN }) && !run(PL, 'plMomPinTry("0000")', { APP_PIN: OWN }));
@@ -60,15 +77,30 @@ ok("A10 the test found the old digits from their hash", !!OLD);
 // reads the constant, so these three pin the value itself without writing it.
 const hashOf = d => crypto.createHash("sha256").update(SALT + d).digest("hex");
 const DADB = (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1] || null;
-ok("A11 the starter Mom PIN is not the pre-NFPIN1 one (compared by hash)", !!BUILT && hashOf(BUILT) !== OLD_HASH);
-ok("A12 … it is exactly 4 digits", /^\d{4}$/.test(BUILT || ""));
-ok("A13 … and not the same as the built-in Dad code", !!DADB && BUILT !== DADB);
+// A11–A13 before STARTERDB (the constant's value): not the pre-NFPIN1 digits (by hash) · exactly 4 digits · not the Dad code's.
+//   ok("A11 the starter Mom PIN is not the pre-NFPIN1 one (compared by hash)", !!BUILT && hashOf(BUILT) !== OLD_HASH);
+//   ok("A12 … it is exactly 4 digits", /^\d{4}$/.test(BUILT || ""));
+//   ok("A13 … and not the same as the built-in Dad code", !!DADB && BUILT !== DADB);
+// Now there is no value in the code: the 4-digit rule is the dashboard's save box (/^\d{4}$/, not in this repo), and these pin
+// that neither starter's digits came back, in any of the five files, and that the Dad starter did not move.
+const quoted = (t, d) => new RegExp("[\"'`]" + d + "[\"'`]").test(t);
+ok("A11 neither the pre-NFPIN1 nor the NFPIN1 starter digits are written quoted in index.html (by hash)", !!OLD && !!CUR && !quoted(src, OLD) && !quoted(src, CUR));
+{
+  const env = fs.readFileSync(path.join(__dirname, "env.js"), "utf8");
+  const standalone = (t, d) => t.split("\n").filter(l => new RegExp("(^|[^0-9])" + d + "(?![0-9])").test(l));
+  const clsHits = standalone(cls, CUR);
+  ok("A12 library.js, play.js, env.js hold neither starter's digits at all; classes.js only in its weekday sets (Mon–Thu = weekday digits), never as a code",
+    [lib, play, env].every(t => t.indexOf(CUR) < 0 && t.indexOf(OLD) < 0) && cls.indexOf(OLD) < 0
+    && clsHits.every(l => /weekday|Mon–Thu|CPCO_OPTS/.test(l)) && !/PIN|pin/.test(clsHits.join("\n")));
+}
+ok("A13 the Dad starter is untouched: still one `const DAD_PIN_BUILTIN` with 4 digits, the same digits as before (by hash)",
+  (src.match(/const DAD_PIN_BUILTIN="\d{4}"/g) || []).length === 1 && !!DADB && crypto.createHash("sha256").update(DAD_SALT + DADB).digest("hex") === DAD_HASH);
 {
   // the side doors' fallback (no pinOk, no APP_PIN — or APP_PIN empty): nothing opens, an empty entry included. The door's
   // own `length<4` guard hides an empty entry, so the compare is also tried with that guard taken out.
   const noGuard = t => t.replace(/if\((v|val)\.length<4\)return;/, "");
   const run = (fn, call, g) => { const c = Object.assign({ window: {}, document: { getElementById: () => null }, setTimeout: () => 0, plCloseSheet() {}, plSetMode() {} }, g); vm.createContext(c); vm.runInContext(fn, c); vm.runInContext(call, c); return c.window._plMomOk === true; };
-  const ent = ["", "    ", "0000", OWN, BUILT || "1111"], states = [{}, { APP_PIN: "" }, { APP_PIN: null }];
+  const ent = ["", "    ", "0000", OWN, BUILT || "1111", CUR], states = [{}, { APP_PIN: "" }, { APP_PIN: null }];
   const shut = (fn, name) => states.every(g => ent.every(v => !run(fn, name + "(" + JSON.stringify(v) + ")", g)));
   ok("A14 Library door, no pinOk and no APP_PIN (or an empty one): nothing opens, an empty entry included (also with its length guard taken out)",
     noGuard(LB) !== LB && shut(LB, "lbPinTry") && shut(noGuard(LB), "lbPinTry"));
@@ -82,6 +114,8 @@ const RIDGE = { familyId: "ridge", familyName: "Ridge Family", windowText: "Scho
   roster: [{ id: "nora", name: "Nora", color: "#1e3a5f", badge: "#dbeafe", schoolAge: true }] };
 const START = new Date(2026, 11, 1, 10, 0, 0).getTime();
 async function family(fam, tree) {
+  tree = JSON.parse(JSON.stringify(tree || {})); tree.settings = tree.settings || {};   // STARTERDB: the dashboard saved the starter here
+  if (!("starterPin" in tree.settings)) tree.settings.starterPin = BUILT;
   const clock = S.makeClock(START); clock.boot = clock.now; const sched = S.makeScheduler(clock);
   const db = S.makeDb(tree || {}, clock, sched);
   const A = S.bootDevice({ name: "dev_a", dev: "dev_a", db, clock, sched, family: fam, indexPath: INDEX });
@@ -112,6 +146,7 @@ const all = (r, f) => r.length === DOORS.length && r.every(f);
     ok("B1 not Howe, no admin code, no saved PIN: the built-in opens Mom mode at both doors and brings the \"choose your own\" card", all(b, x => x.open && x.card));
     ok("B2 … the old digits open nothing" + note, SAME ? all(o, x => x.open && x.card) : all(o, x => !x.open && !x.card));
     ok("B3 … a made-up wrong code opens nothing", all(await tryAll(F, "1111"), x => !x.open && !x.card));
+    ok("B4 … the NFPIN1 starter's digits (no longer in the code) open nothing", all(await tryAll(F, CUR), x => !x.open && !x.card));
   }
   // C. not Howe, admin code = the old digits
   {

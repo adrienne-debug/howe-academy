@@ -41,8 +41,15 @@ function ok(name, cond, extra) {
   else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  (" + String(extra).slice(0, 300) + ")" : "")); }
 }
 
-// ── the app before: this tree with NFCODE taken out (or a clean file) ─────────────────────────────────────────────────────
+// STARTERDB (2026-12-01): the starter Mom PIN is no longer in the code — each family's database holds it (settings/starterPin,
+// saved from the dashboard, the same to every family). This test makes one up at run time (never printed), saves it in every
+// pretend family's database (family() below), and "the app before" carries it as its literal — so before and after start alike.
+const STARTER = (() => { const no = ["4826", "3157", "5193", "6274", "9051", "1111", (src.match(/const DAD_PIN_BUILTIN="(\d{4})"/) || [])[1]];
+  for (;;) { const d = String(3000 + Math.floor(Math.random() * 7000)); if (new Set(d).size === 4 && no.indexOf(d) < 0) return d; } })();   // 4 different digits, 3xxx–9xxx: never a year or a round number on a screen
+// ── the app before: this tree with NFCODE (and STARTERDB) taken out (or a clean file) ─────────────────────────────────────────
 function revert(t) {
+  const sa = t.indexOf("// STARTERDB_START"), sb = t.indexOf("// STARTERDB_END\n");
+  if (sa >= 0 && sb > sa) t = t.slice(0, sa) + 'let APP_PIN=HA_LS.getItem("ha_app_pin")||"' + STARTER + '";   // the app before: the starter written in the code\n' + t.slice(sb + "// STARTERDB_END\n".length);
   const a = t.indexOf("// NFCODE_START"), b = t.indexOf("// NFCODE_END\n");
   if (a >= 0 && b > a) t = t.slice(0, a) + t.slice(b + "// NFCODE_END\n".length);
   const R = [
@@ -52,11 +59,12 @@ function revert(t) {
     [/function dadPinOk\(v\)\{ v=_pinStr\(v\); const r=[^\n]*/, "function dadPinOk(v){ v=_pinStr(v); return !!v&&((!!DAD_PIN&&v===_pinStr(DAD_PIN))||_adminPinOk(v)); }"],
     [/ if\(typeof nfAfterOpen==="function"\) nfAfterOpen\("mom"\); \}   \/\/ NFCODE[^\n]*/, " }"],
     [/\n[^\n]*nfAfterOpen\("dad"\);   \/\/ NFCODE[^\n]*/, ""],
-    [/\n[^\n]*try\{ _nfPinDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
+    [/\n[^\n]*try\{ (?:_stpPinRaw=s\.val\(\); )?_nfPinDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
+    [/\n[^\n]*db\.ref\("settings\/starterPin"\)[^\n]*/, ""],
     [/\n[^\n]*try\{ _nfDadDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&val===_pinStr\(APP_PIN_BUILTIN\)\)[^\n]*/, ""],
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&val===_pinStr\(DAD_PIN_BUILTIN\)\)[^\n]*/, ""],
-    [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:APP_PIN\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+APP_PIN+'</div></div>';"],
+    [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:(?:!APP_PIN\?'<span[^']*'\:)?APP_PIN\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+APP_PIN+'</div></div>';"],
     [/\(\(typeof nfStarter==="function"&&nfStarter\("dad"\)\)\?"none":\(DAD_PIN\?DAD_PIN:"off"\)\)([^\n]*?)   \/\/ NFCODE[^\n]*/, '(DAD_PIN?DAD_PIN:"off")$1'],
     [/\(\(typeof nfStarter==="function"&&nfStarter\("dad"\)\)\?"not chosen yet — set it in PIN Settings":\(DAD_PIN\?esc\(DAD_PIN\):"off — set it in PIN Settings"\)\):s\[3\];   \/\/ NFCODE[^\n]*/, '(DAD_PIN?esc(DAD_PIN):"off — set it in PIN Settings"):s[3];'],
   ];
@@ -70,7 +78,7 @@ if (!beforePath) { beforePath = path.join(os.tmpdir(), "nfcode_before_" + proces
 // printed). Only the digits are aligned. Every NFCODE line is still compared as it is.
 let beforeTmp = !process.env.NFCODE_BEFORE_SRC;
 {
-  const cur = (src.match(/const APP_PIN_BUILTIN="(\d{4})"/) || [])[1], b0 = fs.readFileSync(beforePath, "utf8");
+  const cur = STARTER, b0 = fs.readFileSync(beforePath, "utf8");   // STARTERDB: the run-time starter (no digits in the code to read)
   const b1 = cur ? b0.replace(/(let APP_PIN=HA_LS\.getItem\("ha_app_pin"\)\|\|")\d{4}(")/, "$1" + cur + "$2") : b0;
   if (b1 !== b0) { beforePath = path.join(os.tmpdir(), "nfcode_before_al_" + process.pid + ".html"); fs.writeFileSync(beforePath, b1); beforeTmp = true; }
 }
@@ -78,9 +86,12 @@ const beforeSrc = fs.readFileSync(beforePath, "utf8");
 
 // A. the block and its hooks
 ok("A1 the NFCODE block is marked start and end", src.indexOf("// NFCODE_START") > 0 && src.indexOf("// NFCODE_END") > src.indexOf("// NFCODE_START"));
-ok("A2 the app before has no NFCODE and no nf* helper", !/NFCODE|nfStarter|nfAfterOpen|_nfMark|APP_PIN_BUILTIN|DAD_PIN_BUILTIN/.test(beforeSrc));
+ok("A2 the app before has no NFCODE and no nf* helper", !/NFCODE|nfStarter|nfAfterOpen|_nfMark|APP_PIN_BUILTIN|DAD_PIN_BUILTIN|STARTERDB|starterPin|_stpPinRaw/.test(beforeSrc));
 const lit = (t, k) => { const m = t.match(new RegExp('(?:let ' + k + '=HA_LS\\.getItem\\("ha_' + (k === "APP_PIN" ? "app" : "dad") + '_pin"\\)\\|\\|"|const ' + k + '_BUILTIN=")(\\d{4})"')); return m ? m[1] : null; };
-ok("A3 the built-in Mom PIN and Dad code are the app before's values (compared, not printed)", !!lit(src, "APP_PIN") && lit(src, "APP_PIN") === lit(beforeSrc, "APP_PIN") && !!lit(src, "DAD_PIN") && lit(src, "DAD_PIN") === lit(beforeSrc, "DAD_PIN"));
+// A3 before STARTERDB: lit(src,"APP_PIN") === lit(beforeSrc,"APP_PIN") (the same digits written in both). Now the app has none:
+ok("A3 the built-in Dad code is the app before's value; the starter Mom PIN has no digits in the app (STARTERDB: loaded from the database) and the app before carries the run-time starter (compared, not printed)",
+  lit(src, "APP_PIN") === null && /let APP_PIN_BUILTIN=\(function\(\)\{ try\{ return String\(HA_LS\.getItem\("ha_starter_pin"\)/.test(src) && lit(beforeSrc, "APP_PIN") === STARTER
+  && !!lit(src, "DAD_PIN") && lit(src, "DAD_PIN") === lit(beforeSrc, "DAD_PIN"));
 const nfBlock = src.slice(src.indexOf("// NFCODE_START"), src.indexOf("// NFCODE_END"));
 ok("A4 the block logs nothing (no console, no _debug write)", !/console\.|_debug|rlog|\.push\(/.test(nfBlock.replace(/\/\/[^\n]*/g, "")));
 ok("A5 the block's only database writes are settings/pin and settings/dadPin, each a set()", (nfBlock.match(/db\.ref\(/g) || []).length === 2 && /db\.ref\("settings\/dadPin"\)\.set\(a\)/.test(nfBlock) && /db\.ref\("settings\/pin"\)\.set\(a\)/.test(nfBlock));
@@ -94,6 +105,8 @@ const OWN_MOM = "4826", OWN_DAD = "3157", NEW_MOM = "5193", NEW_DAD = "6274", AD
 const SIDE = { "play.js": ["plMomPinTry"], "library.js": ["lbPinTry"], "classes.js": ["cpdrPinOk"] };
 function fnIn(t, name) { const a = t.indexOf("function " + name + "("); if (a < 0) throw new Error("missing " + name); let i = t.indexOf("{", a), d = 0, j = i; for (; j < t.length; j++) { if (t[j] === "{") d++; else if (t[j] === "}") { d--; if (!d) break; } } return t.slice(a, j + 1); }
 async function family(indexPath, fam, tree) {
+  tree = JSON.parse(JSON.stringify(tree || {})); tree.settings = tree.settings || {};   // STARTERDB: the dashboard saved the starter to this family
+  if (!("starterPin" in tree.settings)) tree.settings.starterPin = STARTER;
   const clock = S.makeClock(START); clock.boot = clock.now; const sched = S.makeScheduler(clock);
   const db = S.makeDb(tree || {}, clock, sched);
   const mk = async (dev) => {
@@ -160,7 +173,7 @@ function tryDoor(A, d, v, o) {
 const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || w.committed).map(w => w.op + " " + w.path);
 
 (async () => {
-  const BUILT = (() => { const t = src; return { mom: lit(t, "APP_PIN"), dad: lit(t, "DAD_PIN") }; })();
+  const BUILT = (() => { const t = src; return { mom: STARTER, dad: lit(t, "DAD_PIN") }; })();   // STARTERDB: before — mom: lit(t, "APP_PIN")
 
   // B. what the database said
   {

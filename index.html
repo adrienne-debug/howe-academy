@@ -3755,7 +3755,25 @@ let digestKidOpen={};   // 📋 Report per-kid card expand state
 let histLogView="time"; // "time" | "subject" — how the History Log groups completed work
 let histTrendKid=null; // Trends: focused kid (null = all)
 let attEditUnlocked=false;
-const APP_PIN_BUILTIN="1234"; let APP_PIN=HA_LS.getItem("ha_app_pin")||APP_PIN_BUILTIN;   // NFCODE: the built-in Mom PIN, kept by name
+// STARTERDB_START — the starter Mom PIN is saved from the howe-families dashboard, not written here (her ask 2026-12-01: "could we in
+// howe familes have a section to type in the default pin that save to the sites just like the admin pin"; her pick "A, none in code").
+// It lives at settings/starterPin in each family's database (set ONLY from the dashboard, like settings/adminPin) and is cached on the
+// device as ha_starter_pin so a device that has loaded it before still knows it before the database answers. NO digits for it are
+// in this page (the source is public). APP_PIN_BUILTIN keeps its name for NFCODE but is now the loaded value: "" until loaded / when
+// none is saved. APP_PIN = the family's own PIN (settings/pin, cached ha_app_pin) if it has one, else the starter, else "" — and with
+// "" every door refuses every entry (pinOk needs a non-empty match), so only the admin code opens Mom mode. Mom mode already on
+// (ha_mom_on) stays on. The Dad starter (DAD_PIN_BUILTIN) is NOT part of this.
+let APP_PIN_BUILTIN=(function(){ try{ return String(HA_LS.getItem("ha_starter_pin")||"").trim(); }catch(e){ return ""; } })();
+let APP_PIN=HA_LS.getItem("ha_app_pin")||APP_PIN_BUILTIN;   // NFCODE: the starter Mom PIN, kept by name (now loaded, never written here)
+let _stpPinRaw;   // what settings/pin last said (undefined = no answer yet) — so a starter arriving later can re-decide "a PIN of its own"
+function stpApply(v){   // settings/starterPin answered: v = the saved starter, or null (none saved / cleared)
+  APP_PIN_BUILTIN=(v===null||v===undefined)?"":String(v).trim();
+  try{ if(APP_PIN_BUILTIN) HA_LS.setItem("ha_starter_pin",APP_PIN_BUILTIN); else HA_LS.removeItem("ha_starter_pin"); }catch(e){}
+  let own=""; try{ own=String(HA_LS.getItem("ha_app_pin")||"").trim(); }catch(e){}
+  APP_PIN=own||APP_PIN_BUILTIN;   // her own PIN wins; else the starter; else nothing
+  if(_stpPinRaw!==undefined) _nfPinDb=!!_stpPinRaw&&String(_stpPinRaw).trim()!==APP_PIN_BUILTIN;   // NFCODE: a saved copy of the starter still counts as not chosen
+}
+// STARTERDB_END
 // 🔑 A SECOND, narrower code. APP_PIN is all-or-nothing — it opens ~150 momHere() gates
 // including schedule regeneration, curriculum and rules, which is far too much to hand
 // over just so Dad can hand out stars. DAD_PIN unlocks EXACTLY ONE thing: the give/dock
@@ -3792,7 +3810,7 @@ function dadPinOk(v){ v=_pinStr(v); const r=!!v&&((!!DAD_PIN&&v===_pinStr(DAD_PI
 let _nfPinDb=null, _nfDadDb=null;   // what the database said: null = no answer yet · true = a code of its own is saved · false = never set
 let _nfHit="";                      // "mom" | "dad": the built-in code itself let someone in during this tap (cleared right after it)
 function _nfOn(){ return typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE; }
-function nfStarter(kind){ if(!_nfOn()) return false; return kind==="dad"?(!!DAD_PIN&&_pinStr(DAD_PIN)===_pinStr(DAD_PIN_BUILTIN)):_pinStr(APP_PIN)===_pinStr(APP_PIN_BUILTIN); }   // still on the built-in
+function nfStarter(kind){ if(!_nfOn()) return false; return kind==="dad"?(!!DAD_PIN&&_pinStr(DAD_PIN)===_pinStr(DAD_PIN_BUILTIN)):(!!APP_PIN_BUILTIN&&_pinStr(APP_PIN)===_pinStr(APP_PIN_BUILTIN)); }   // still on the built-in · STARTERDB: no starter saved → never "on the starter"
 function _nfMark(kind,v){
   if(!nfStarter(kind)||_adminPinOk(v)||_pinStr(v)!==_pinStr(kind==="dad"?DAD_PIN_BUILTIN:APP_PIN_BUILTIN)) return;
   _nfHit=kind; Promise.resolve().then(function(){ _nfHit=""; });   // this tap only: a door that turns nothing on (a check) leaves no trace
@@ -5420,9 +5438,10 @@ function initFb() {
     });
     db.ref("settings/pages").on("value",s=>{ pagesApply(s.val(),true); });   // 🧩 per-family top-tab switches
     db.ref("settings/pin").on("value",s=>{
-      try{ _nfPinDb=!!s.val()&&_pinStr(s.val())!==_pinStr(APP_PIN_BUILTIN); }catch(e){}   // NFCODE: the answer — a PIN of its own saved, or never set; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
+      try{ _stpPinRaw=s.val(); _nfPinDb=!!s.val()&&_pinStr(s.val())!==_pinStr(APP_PIN_BUILTIN); }catch(e){}   // NFCODE: the answer — a PIN of its own saved, or never set; a saved copy of the built-in counts as never set (her "Yes, add both" 2026-11-30)
       if(s.val()){ APP_PIN=s.val(); HA_LS.setItem("ha_app_pin",s.val()); }
     });
+    db.ref("settings/starterPin").on("value",s=>{ stpApply(s.val()); });   // 🔑 STARTERDB: the starter Mom PIN from the dashboard — null clears it
     db.ref("settings/adminPin").on("value",s=>{   // 🔑 admin code — null clears it (so it can be turned off)
       const v=s.val(); ADMIN_PIN=(v===null||v===undefined)?"":_pinStr(v);
       try{ if(ADMIN_PIN) HA_LS.setItem("ha_admin_pin",ADMIN_PIN); else HA_LS.removeItem("ha_admin_pin"); }catch(e){}
@@ -7763,7 +7782,7 @@ function renderSettings(el,ah){
   pinHtml+='<div class="rules-card-title"><span>&#128272;</span> PIN Settings</div>';
   pinHtml+='<div class="rules-card-arrow">&#9654;</div></div>';
   pinHtml+='<div class="rules-card-body">';
-  pinHtml+='<div class="rules-row"><div class="rules-label">Current PIN</div><div style="font-size:18px;font-weight:700;letter-spacing:6px;font-family:monospace">'+((typeof nfStarter==="function"&&nfStarter("mom"))?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">the starter code — choose your own below</span>':APP_PIN)+'</div></div>';   // NFCODE: never the built-in digits
+  pinHtml+='<div class="rules-row"><div class="rules-label">Current PIN</div><div style="font-size:18px;font-weight:700;letter-spacing:6px;font-family:monospace">'+((typeof nfStarter==="function"&&nfStarter("mom"))?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">the starter code — choose your own below</span>':!APP_PIN?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">none yet — choose one below</span>':APP_PIN)+'</div></div>';   // NFCODE: never the built-in digits
   pinHtml+='<div class="rules-row"><div class="rules-label">New PIN</div><input id="new-pin-input" type="text" inputmode="numeric" maxlength="4" placeholder="4 digits" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';
   // 🔑 Dad code — unlocks ONLY the star give/dock on Dad's Day. Blank = off.
   pinHtml+='<div class="rules-row"><div class="rules-label">Dad code <span style="font-weight:600;color:var(--muted);font-size:11px">— lets Dad give stars, nothing else</span></div><input id="dad-pin-set" type="text" inputmode="numeric" maxlength="4" placeholder="'+((typeof nfStarter==="function"&&nfStarter("dad"))?"none":(DAD_PIN?DAD_PIN:"off"))+'" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';   // NFCODE: the hint never shows the built-in Dad code
