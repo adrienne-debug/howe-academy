@@ -27,6 +27,8 @@ const CHANGES = [   // [the text now, the text as it was before this feature]
    "    const t=nsCardTags(\"number\",d.key,c); if(t) map[d.key+\"\\u0001\"+String(c.name)]=t.forms; }); });\n"],
   ["  if(area===\"number\"&&u&&typeof _mfpNum100Cards===\"function\") _nsRows(_mfpNum100Cards())",
    "  if(u&&typeof _mfpNum100Cards===\"function\") _nsRows(_mfpNum100Cards())"],
+  // Hub merge 2026-12-02: the 👀 Quick Look pack's tagging line (MFP_QUICKLOOK) sits in this function too and is number-only.
+  ["  if(area===\"number\"&&u&&typeof _mfpQlCards===\"function\")", "  if(u&&typeof _mfpQlCards===\"function\")"],
   ["  C[area]={u,map}; return map;\n}\n" +
    "// Her \"Yes, start them\" 2026-12-01 to \"games and sprints by shape skill\": each path the kid is ON (🧮 numbers and/or 🔷 shapes)\n" +
    "// tags its own cards. → (deck\\u0001card name) → forms, or null when the kid is on no path. More: NOTES § NSGAMES.\n" +
@@ -139,7 +141,7 @@ const writes0 = NEW.db.log.length;
 const L = {}, B = {}, LS = {}, BS = {}; for (const k in KIDS) { L[k] = look(NEW, k); B[k] = look(BASE, k); LS[k] = sprints(NEW, k); BS[k] = sprints(BASE, k); }
 const deckOf = id => /^S/.test(id) ? "Shapes" : /^L/.test(id) ? "Letters" : "num";
 const part = (ids, dk) => ids.split(",").filter(id => id && deckOf(id) === dk).join(",");
-const GKEY = Object.keys(NEW.dev.get("NS_GAME_FORMS"));
+const GKEY = Object.keys(NEW.dev.get("NS_GAME_FORMS")).filter(g => g !== "ntrain");   // hub merge 2026-12-02: the 🔢 Number Train plays numerals only and has its own test (test_number_train.js)
 const READ = g => g === "match" ? "match/two/ids" : g === "memory" ? "memory/two/ids" : g;   // the item list each listed game reads
 
 console.log("\n── kids the shapes rule doesn't touch: byte for byte the baseline ──");
