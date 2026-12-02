@@ -74,7 +74,8 @@ THE CHAIN (wkvMem) — memory only, never storage, never the database. Built laz
 ahead and any rebuild far out are worked out off the tap, six weeks a step, under "Working out the weeks ahead… (n of m)".
 The walker carries on from where it stopped (wkpjChain {keep, state}). Thrown away when wkvSig changes: the day, the board's
 week, its open cards (id@day) and check count, the curriculum's lastEdit and done count, the calendar, the rules, the hand-made
-days, weekConfig as read, the archive's size, the practice rhythm. A plain repaint keeps it.
+days, weekConfig as read, whether the full past-weeks record has arrived, the practice rhythm. A plain repaint keeps it.
+(The past weeks themselves are not read here — test_archive_core.js lists every function that does; a week that closes changes WK.)
 
 READS: the old page's own once() of weekN/tasks|checked|meta (is the week built already? — asked once per week, again when the
 board's week or the day changes), and ONE once() of weekConfig each time she steps in from this week (a sitter day or a Saturday

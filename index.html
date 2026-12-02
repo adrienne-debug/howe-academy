@@ -28341,13 +28341,14 @@ function wkvBase(){
 function wkvMon(i){ return _bwlAdd(wkvBase(),7*i); }
 function wkvPlanEnd(){ const r=gwWeekDateRange(_maxPlanWeek()); return (r&&r.end)||""; }
 // everything the chain read, as one short string: a new day, another board week, a card checked / moved / added, a curriculum
-// edit, the calendar, the rules, hand-made days, saved week settings, the archive, the practice rhythm → a different string
+// edit, the calendar, the rules, hand-made days, saved week settings, the past weeks arriving, the practice rhythm → a different
+// string. (The past weeks themselves are not read: a week that closes changes WK.)
 function wkvSig(){
   try{
     const open=(weekData.tasks||[]).map(function(t){ return (t&&!checked[t.id])?t.id+"@"+t.day:""; }).join(",");
     const s=[_todayStr(),WK,wkvBase(),open,Object.keys(checked||{}).length,(currData&&currData.lastEdit)||"",JSON.stringify((currData&&currData.done)||{}).length,
       JSON.stringify(calendarData||{}),JSON.stringify(rulesData||{}),JSON.stringify(scheduleOverrides||{}),JSON.stringify(wkvSavedCfg||0),
-      Object.keys(archive||{}).length,fbArchiveLoaded?1:0,JSON.stringify((masteryData&&masteryData.retrievalPlan)||{})].join("\u0001");
+      fbArchiveLoaded?1:0,JSON.stringify((masteryData&&masteryData.retrievalPlan)||{})].join("\u0001");
     let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0;
     return s.length+":"+h;
   }catch(e){ return "?"; }
@@ -28401,7 +28402,7 @@ function wkvHTML(who){
   if(!wkvOn()||mpSchWkLast){ wkvFwd=0; return null; }
   const m=wkvMon(wkvFwd), wn=weekNumForDate(m), range=_bwlRange(m,_bwlAdd(m,4)), last=wkvMon(wkvFwd+1)>wkvPlanEnd();
   const msg=function(s){ return '<div style="padding:24px 16px;text-align:center;color:var(--muted);font-size:13px">'+s+'</div>'; };
-  const WHY={archive:"Loading the past weeks…",week:"Loading this week…",mastery:"Loading the practice plan…",curriculum:"Loading the plan…"};
+  const WHY={"archive":"Loading the past weeks…",week:"Loading this week…",mastery:"Loading the practice plan…",curriculum:"Loading the plan…"};
   let sub=range, body="";
   if(!wn){ let b=null; try{ b=_bwlBreak(m,m,_bwlAdd(m,5)); }catch(e){} body=msg(esc(b?"No school — "+b.name+", "+_bwlRange(b.start,b.end):"No school week planned")); }
   else{

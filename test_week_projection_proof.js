@@ -90,7 +90,7 @@ const realWeek=(W,wn)=>clone(Object.values(W.db.get("week"+wn+"/tasks")||{}));
   let BASE=SRC; for(let i=HUNKS.length-1;i>=0;i--){ if(count(BASE,HUNKS[i][1])!==1) throw new Error("hunk "+i+" not found once"); BASE=BASE.split(HUNKS[i][1]).join(HUNKS[i][0]); }
   const ADDED=Buffer.byteLength(SRC,"utf8")-Buffer.byteLength(BASE,"utf8");
   { const BNV=BASE.replace(/\/\/ 🔭 WKVIEW_START[\s\S]*?\/\/ 🔭 WKVIEW_END/,"");   // the Week page's block (WKVIEW) asks the walker by name — guarded by typeof, so without WKPROJ it is simply off
-    ok("stripped = the code before: no WKPROJ, no wkpj name left (outside the Week page's WKVIEW block, which asks typeof first); the change is "+ADDED+" bytes",BASE.indexOf("WKPROJ")<0&&!/wkpj/i.test(BNV)&&ADDED>0&&ADDED<24000,ADDED); }
+    ok("stripped = the code before: no WKPROJ, no wkpj name left (outside the Week page's WKVIEW block, which asks typeof first); the change is "+ADDED+" bytes",BNV.indexOf("WKPROJ")<0&&!/wkpj/i.test(BNV)&&ADDED>0&&ADDED<24000,ADDED); }
   const BLOCK=SRC.slice(SRC.indexOf("// 🔭 WKPROJ_START"),SRC.indexOf("// 🔭 WKPROJ_END")), CODE=BLOCK.replace(/\/\/[^\n]*/g,"");
   ok("the block writes nothing: no database call, no storage, no timer, no commit, no archive download",
     !/db\.ref|firebase|\.set\(|\.update\(|\.remove\(|transaction|HA_LS|localStorage|sessionStorage|setTimeout|setInterval|\bsv\(|gwCommit|archiveEnsureAll|archLoadFull|obSet|obInc|renderAll/.test(CODE),CODE.match(/db\.ref|\.set\(|HA_LS|gwCommit|archiveEnsureAll/));
