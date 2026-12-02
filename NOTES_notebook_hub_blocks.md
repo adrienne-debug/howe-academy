@@ -339,6 +339,19 @@ The original header of `// NSROW_START` (11 lines, verbatim):
 //   · Nothing else calls NSSOURCE in this change.
 ```
 
+### 🔷 Shape skills (2026-12-01, her "Yes, start them" to "Shapes line on the kid's row: next to Number skills, showing which
+shape skills the kid is learning, practising or has passed off")
+
+- The same function serves both areas: `NS_ROW_LABEL` maps an NSSOURCE area to its line's label (`number` → "🧮 Number
+  skills", `shapes` → "🔷 Shape skills"). The row's unit picks the area (its id or its starter is that area's unit). An area
+  with no label here gets no line, so a new NSSOURCE area shows nothing until it is given one.
+- Shapes chips, in NS_STRANDS order: Flat shapes · Count the sides · Solid shapes (NSSHAPES's tags). Stage 1 can show only
+  Flat shapes; stage 2 adds Count the sides (Heptagon, Nonagon, Decagon); stage 3 adds Solid shapes.
+- Cards are matched as the number line matches them: Mastery item subject "Shapes" + prompt = the unit's card name. Every
+  path name has its drill drawing (mastShapeVis) and every MAST_SHAPE_SIDES shape is a path card, same spelling. A family's
+  own Shapes card that isn't on the path (or is spelled another way, e.g. lowercase) is not counted.
+- Test: test_shapes_kid_row.js. test_ns_kid_row.js's sandbox now loads SP_STAGES (the Shapes row asks NSSHAPES).
+
 ## MFP_NUM100
 
 The original header of `// MFP_NUM100_START` (18 lines, verbatim):
