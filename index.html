@@ -85511,25 +85511,29 @@ const NS_GAME_DECKS={ match:_nsgMatch, memory:_nsgMatch,
   beat:(it,k)=>typeof beatDecks==="function"?beatDecks(it,k):null, truenot:(it,k)=>typeof tnDecks==="function"?tnDecks(it,k):null,
   sure:(it,k)=>typeof sureDecks==="function"?sureDecks(it,k):null, cats:(it,k)=>typeof catsDecks==="function"?catsDecks(it,k):null,
   kaboom:(it,k)=>typeof kaboomDecks==="function"?kaboomDecks(it,k):null, nameall:(it,k)=>typeof nameallDecks==="function"?nameallDecks(it,k):null };
-let _nsgMap=null;   // {u, map: deck\u0001card name → its forms} for this family's copy of the path (rebuilt when the copy changes)
-function _nsgForms(u){
-  if(_nsgMap&&_nsgMap.u===u) return _nsgMap.map;
+let _nsgMap=null;   // {area: {u, map: deck\u0001card name → its forms}} for this family's copy of each path (rebuilt when the copy changes)
+function _nsgForms(u,area){ area=area||"number"; const C=_nsgMap||(_nsgMap={});
+  if(C[area]&&C[area].u===u) return C[area].map;
   const map={}; _nsRows(u&&u.decks).forEach(d=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ if(!c||c.name==null) return;
-    const t=nsCardTags("number",d.key,c); if(t) map[d.key+"\u0001"+String(c.name)]=t.forms; }); });
+    const t=nsCardTags(area,d.key,c); if(t) map[d.key+"\u0001"+String(c.name)]=t.forms; }); });
   // Her "okay so lets match it up" 2026-11-30: the 🧮 Numbers 21–100 pack (MFP_NUM100) keeps its cards in the code, not on the unit,
   // and puts them in the "Numbers" deck — tag them the same way (NSSOURCE's rule), so 40 is in or out of a game exactly as 7 is.
   // No pack in this copy of the code → nothing added. A path card of the same name keeps its own tags.
-  if(u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
+  if(area==="number"&&u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
     if(!c||c.name==null||map[id]) return; const t=nsCardTags("number","Numbers",c); if(t) map[id]=t.forms; });
-  _nsgMap={u,map}; return map;
+  C[area]={u,map}; return map;
 }
+// Her "Yes, start them" 2026-12-01 to "games and sprints by shape skill": each path the kid is ON (🧮 numbers and/or 🔷 shapes)
+// tags its own cards. → (deck\u0001card name) → forms, or null when the kid is on no path. More: NOTES § NSGAMES.
+function _nsgKidForms(kid){ const ms=Object.keys(NS_AREAS).filter(a=>nsKidArea(kid,a)).map(a=>_nsgForms(nsAreaUnit(a),a));
+  return ms.length?(id=>{ for(const m of ms) if(m[id]) return m[id]; return null; }):null; }
 // The kid's cards as this game may use them: the same array when nothing changes.
 function nsGameItems(kid,items,key){
   if(_nsgIn) return items;
   key=key||_nsgKey; const GF=key&&Object.prototype.hasOwnProperty.call(NS_GAME_FORMS,key)?NS_GAME_FORMS[key]:null;
-  if(!GF||!Array.isArray(items)||!items.length||typeof nsKidArea!=="function"||!nsKidArea(kid,"number")) return items;
-  const map=_nsgForms(nsAreaUnit("number"));
-  const out=items.filter(i=>{ const f=i&&map[i.subject+"\u0001"+i.prompt]; return !f||f.some(x=>GF.indexOf(x)>=0); });
+  if(!GF||!Array.isArray(items)||!items.length||typeof nsKidArea!=="function") return items;
+  const form=_nsgKidForms(kid); if(!form) return items;
+  const out=items.filter(i=>{ const f=i&&form(i.subject+"\u0001"+i.prompt); return !f||f.some(x=>GF.indexOf(x)>=0); });
   if(out.length===items.length) return items;
   const dk=NS_GAME_DECKS[key]; if(typeof dk!=="function") return items;   // can't tell → as today
   let had=0, has=0; _nsgIn=true;
@@ -85543,9 +85547,9 @@ function nsGameItems(kid,items,key){
 // kid ON the path; otherwise the sprint's own list, the same array. A sprint never ends up with nothing to run. Writes nothing.
 // More: NOTES_notebook_hub_blocks.md § NSSPRINT.
 function _nsSprintKeep(kid){   // → (deck, card name) → keep?  or null when the rule is off for this kid
-  if(typeof nsKidArea!=="function"||!nsKidArea(kid,"number")) return null;
-  const map=_nsgForms(nsAreaUnit("number")), F=NS_SURFACE_FORMS.sprint;
-  return (dk,name)=>{ const f=map[dk+"\u0001"+name]; return !f||f.some(x=>F.indexOf(x)>=0); };
+  if(typeof nsKidArea!=="function") return null;
+  const form=_nsgKidForms(kid), F=NS_SURFACE_FORMS.sprint; if(!form) return null;   // 🔷 shapes too (her yes 2026-12-01)
+  return (dk,name)=>{ const f=form(dk+"\u0001"+name); return !f||f.some(x=>F.indexOf(x)>=0); };
 }
 // A drill-pool sprint's cards (Mastery items: subject = deck, prompt = card): the same array when nothing changes.
 function nsSprintItems(kid,items){

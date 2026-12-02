@@ -448,6 +448,25 @@ The original header of `// NSGAMES_START` (18 lines, verbatim):
 //     deck's cards shows "–", as for any other card it can't play). Writes nothing.
 ```
 
+### 🔷 Shapes too (2026-12-01)
+
+Her "Yes, start them" (2026-12-01) to: "Games and sprints by shape skill: they take shape cards from the one source, as they now do
+for numbers." The same rule, widened from one path to every path the kid is ON — not a copy:
+
+- `_nsgForms(u, area)` builds one map per path (deck + card name → the skill's forms); the Numbers 21–100 pack is added to the
+  number map only. `_nsgKidForms(kid)` joins the maps of the paths this kid is on (🧮 numbers and/or 🔷 shapes), or gives null when
+  the kid is on none. `nsGameItems` and the sprints' `_nsSprintKeep` both read it. A card follows ITS OWN path: a Shapes card is
+  checked only when the kid is on the 🔷 Shapes Path, a number card only when the kid is on the 🧮 Math Fluency Path.
+- What changes today (NSSHAPES' forms: flat · sides · solid all have choose, match, sort and speed; none is a say-it game's form):
+  - Match, Memory flip, Beat my time, Which one?, Whack-a-mole, Bingo, True / Not true: every shape stays (as before).
+  - Sort it: every shape stays — it can't play the Shapes deck today anyway (grid "–" before and after).
+  - Go Fish, Jeopardy, Teach it, Connect Four, Kaboom, Sure? then flip: they played the Shapes deck before; for a kid on the Shapes
+    Path the shapes leave, and the 🎮 grid cell reads "–". When Shapes is the kid's only deck those games can play, the
+    never-empty rule keeps today's list (a Pre-K kid with only Shapes sees no change at all).
+  - Categories, Name all: never could play Shapes; nothing on screen changes.
+  - Card sprints (drill pool, 🗣 Mom says, unit speed rounds, 🔮 estimates): no change — every shape skill has the speed form.
+- A kid on the number path only, a kid on neither, a family without a path: byte for byte as before (test_shapes_games_sprints.js).
+
 ## NSSPRINT
 
 The original header of `// NSSPRINT_START` (19 lines, verbatim):
