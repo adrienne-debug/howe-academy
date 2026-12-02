@@ -52,13 +52,13 @@ const SITES=[["buildWhichHtml",["whichTap"]],["buildSpellHtml",["spellJudge"]],[
   ["buildBingoHtml",["bingoTap"]],["buildMoleHtml",["moleTap"]],["buildJeopHtml",["jeopSaid","jeopJudge","jpJudgeSettle"]],["buildTeachHtml",["teachShow"]],
   ["buildFourHtml",["fourSaid","fourJudge"]],["buildShipHtml",["shipTap","shipSaid"]],["buildTnHtml",["tnJudge"]],["buildSureHtml",["sureSaid","sureJudge"]],
   ["buildJumbleHtml",["ujJudge"]],["buildKaboomHtml",["kaboomSaid","kaboomJudge"]],["buildHangHtml",["hmJudge"]],["buildTrainHtml",["trainJudge"]]];
-SITES.forEach(([paint,ans])=>{ const body=paint==="buildTrainHtml"?fn(paint):fn(paint);
+SITES.forEach(([paint,ans])=>{ const body=paint==="buildTrainHtml"?fn(paint)+fn("_trainChooseHtml"):fn(paint);   // 🔢 NTRAIN (2026-12-01): the choose screen (and its stamp) moved into _trainChooseHtml, shared with the Number Train
   ok(paint.replace(/^build|Html$/g,"")+": painted → gameCardShown · answered in "+ans.join(", ")+" → gameCardAnswered",
     /gameCardShown\(t\)/.test(body)&&ans.every(a=>(a==="teachShow"?line(a):fn(a)).indexOf("gameCardAnswered(t)")>=0)); });
 ok("the shared judge (pick / type / Mom) stops the clock on its turn", /gameCardAnswered\(turn\)/.test(fn("_gjSettle")));
 ok("the practice list: a turn set up → shown (both kinds), the first tap → answered, both log pushes carry ms",
   (fn("mpTurn").match(/gameCardShown\(U\.cur\)/g)||[]).length===2&&/gameCardAnswered\(c\)/.test(fn("mpTap"))&&/gameCardMsTo\(o,c\); U\.log\.push\(o\)/.test(fn("mpTap"))&&/gameCardMsTo\(o,c\); U\.log\.push\(o\)/.test(fn("mpSpellCheck")));
-ok("the train's hook-up levels are not timed (their render returns before the stamp)", fn("buildTrainHtml").indexOf("_trainHookHtml(st,d,color)")<fn("buildTrainHtml").indexOf("gameCardShown"));
+ok("the train's hook-up levels are not timed (their render returns before the stamp)", fn("buildTrainHtml").indexOf("gameCardShown")<0&&fn("buildTrainHtml").indexOf("_trainHookHtml(st,d,color)")>=0&&fn("buildTrainHtml").indexOf("_trainHookHtml(st,d,color)")<fn("buildTrainHtml").indexOf("_trainChooseHtml(st,d,color)"));   // 🔢 NTRAIN (2026-12-01): the stamp lives in _trainChooseHtml now — the hook-up render still returns before it
 ok("the say-them-all and lay-out games carry no stamp (Brain dump, Sort it, Beat my time, Categories, Name them all, Jigsaw)",
   ["buildDumpHtml","buildSortHtml","buildBeatHtml","buildCatsHtml","buildNameallHtml","buildJigHtml"].every(f=>fn(f).indexOf("gameCardShown")<0));
 ok("study: the drawn card is stamped shown, the first grade (mstAnswer) stamps answered", /gameCardShown\(card\);[^\n]*\n\s*h\+=mstCardHtml\(session,card\)/.test(src)&&/card\.first = ans;\n\s*if \(typeof gameCardAnswered === "function"\) gameCardAnswered\(card\)/.test(fn("mstAnswer")));

@@ -4433,5 +4433,110 @@ function jeoRoundHtml(st){
   return h+'</div><div class="jr-bar"></div></div>';
 }
 // JEOROUND_END
+// NTRAIN_START — 🔢 "Number Train" (her pick 2026-11-30: "Number Train" first; her go 2026-12-01: "build the number train"; PLAN_number_sense
+// §6b slice 8). The ABC Train's engine (index.html TRAIN: judge, tap, level-up, log, the choose screen) with numbers, its cars only from
+// the kid's own met Numbers cards (path kid: the stages held + the 21–100 pack). Levels: next to 10 · to 20 · start anywhere · count back
+// · by tens (from a ten, then from any number). Never places a car. Writes only the round's gameLog entry (game "ntrain", level, clean).
+// More: NOTES_notebook_hub_blocks.md § NTRAIN.
+let ntrainState=null;   // the ABC Train's round shape + g:"n", game:"ntrain", step (+1 / −1 / +10), from ("tens" | "any", level 5)
+const NTRAIN_LINE={1:"pick the number that comes next!",2:"numbers to 20 \u{2014} pick the one that comes next!",3:"start anywhere \u{2014} pick the one that comes next!",
+  4:"count back \u{2014} pick the one that comes next!",5:"count by tens \u{2014} pick the one that comes next!"};
+const NTRAIN_RANGE={1:[1,10],2:[1,20],3:[0,100],4:[0,100],5:[0,100]}, NTRAIN_STEP={1:1,2:1,3:1,4:-1,5:10}, NTRAIN_CHOICES={1:3};   // else 4 to choose from
+function _ntrItems(kid){ return (typeof _gamesItems==="function")?_gamesItems(kid||masteryKid,"ntrain"):[]; }
+function _ntrNum(it){ const p=_trainPlain(it&&it.prompt); return /^\d{1,3}$/.test(p)&&+p<=100?+p:null; }
+// PURE: the kid's numbers {deck:"Numbers", cards:{n:card}, nums} — their "Numbers" deck's numeral cards, met (not parked). A kid on the
+// 🧮 Math Fluency Path: only the stage cards held so far + the Numbers 21–100 pack. null when there are none.
+function ntrainNumbers(kid,items){
+  const allow=(typeof ntrainHeld==="function")?ntrainHeld(kid):null;   // on the path: index.html's ntrainHeld (null = off the path, the whole deck)
+  const cards={};
+  (items||[]).forEach(it=>{ if(!it||it.subject!=="Numbers"||it.status==="parked") return; const n=_ntrNum(it); if(n==null||(allow&&!allow[String(n)])) return;
+    if(!cards[n]||(cards[n].status==="retired"&&it.status!=="retired")) cards[n]=it; });
+  const nums=Object.keys(cards).map(Number).sort((a,b)=>a-b);
+  return nums.length?{deck:"Numbers",cards:cards,nums:nums}:null;
+}
+// PURE: every run a level can use — {vals} of len numbers, all the kid's, a step apart, inside the level's range. Level 2 must reach past
+// 10; level 5 starts on a ten (from "tens") or not (from "any": 7, 17, 27 …).
+function ntrainRuns(nums,level,len,from){
+  const has={}; (nums||[]).forEach(n=>{ has[n]=1; });
+  const d=NTRAIN_STEP[level], R=NTRAIN_RANGE[level], out=[]; if(!d||!R) return out;
+  (nums||[]).forEach(v0=>{ if(level===5&&((v0%10===0)!==(from!=="any"))) return;
+    const vals=[]; for(let k=0;k<len;k++){ const v=v0+k*d; if(!has[v]||v<R[0]||v>R[1]) return; vals.push(v); }
+    if(level===2&&Math.max.apply(null,vals)<=10) return;
+    out.push({vals:vals}); });
+  return out;
+}
+// PURE: does the run cross a ten among the cars the kid places? (… 29 → 30 forward; 30 → 29 back — the hard part)
+function ntrainCrosses(r,coupled,d){ return r.vals.slice(coupled).some(v=>d>0?v%10===0:v%10===9); }
+// PURE: the levels the kid's numbers allow (the shortest round: two cars on + TRAIN_STEPS to place)
+function ntrainLevels(nums){ const len=2+TRAIN_STEPS; return [1,2,3,4,5].filter(l=>ntrainRuns(nums,l,len,"tens").length>0||(l===5&&ntrainRuns(nums,5,len,"any").length>0)); }
+// PURE: the level to play — the ABC Train's rule (two clean rounds in a row → up one, trainLevelFrom), counted from the lowest level the
+// kid's numbers allow; a level they don't have the numbers for yet is skipped down to the one below. null = no level at all.
+function ntrainLevelFor(nums,rounds){
+  const av=ntrainLevels(nums); if(!av.length) return null;
+  const fl=av[0], up=trainLevelFrom((rounds||[]).filter(e=>e&&Number(e.level)>=fl).map(e=>Object.assign({},e,{level:Number(e.level)-fl+1})))+fl-1;
+  const ok=av.filter(l=>l<=up); return ok.length?ok[ok.length-1]:fl;
+}
+// PURE: level 5 counts by tens from a ten until two of its rounds are clean, then from any number
+function ntrainTensAny(rounds){ return (rounds||[]).filter(e=>e&&Number(e.level)===5&&e.clean).length>=2; }
+// PURE: the cars to choose from — the right one + n−1 near it (a step either side, a ten either side, the kid's nearest), shuffled
+function ntrainChoices(v,d,n,nums){
+  const has={}; (nums||[]).forEach(x=>{ has[x]=1; });
+  const s=Math.abs(d), cand=s===1?[v+d,v-d,v+10,v-10,v+2*d,v-2*d]:[v+d,v-d,v+1,v-1,v+2*d,v-2*d], seen={}, pool=[]; seen[v]=1;
+  cand.concat((nums||[]).slice().sort((a,b)=>(Math.abs(a-v)-Math.abs(b-v))||(a-b))).forEach(x=>{ if(has[x]&&!seen[x]){ seen[x]=1; pool.push(x); } });
+  const lures=_trainShuffle(pool.slice(0,Math.max(n+1,4))).slice(0,Math.max(0,n-1));
+  return _trainShuffle([v].concat(lures));
+}
+// PURE: a round — 2 or 3 cars on, TRAIN_STEPS to place; a run that crosses a ten when the kid's numbers have one (levels 2–4). null = none.
+function ntrainRound(level,nums,cards,o){
+  level=Math.max(1,Math.min(5,Number(level)||1)); o=o||{};
+  const d=NTRAIN_STEP[level], n=NTRAIN_CHOICES[level]||4, c0=_trainRandom()<0.5?2:3;
+  let pick=null;
+  [c0,5-c0].some(coupled=>{ const len=coupled+TRAIN_STEPS;
+    const froms=level===5?(o.tensAny?["any","tens"]:["tens","any"]):["tens"];
+    return froms.some(from=>{ let runs=ntrainRuns(nums,level,len,from); if(!runs.length) return false;
+      if(level>=2&&level<=4){ const x=runs.filter(r=>ntrainCrosses(r,coupled,d)); if(x.length) runs=x; }
+      pick={r:runs[Math.floor(_trainRandom()*runs.length)],coupled:coupled,from:level===5?from:null}; return true; }); });
+  if(!pick) return null;
+  const vals=pick.r.vals, turns=vals.slice(pick.coupled).map(v=>{ const c=cards&&cards[v];
+    return {L:v,pid:c&&c.id!=null?String(c.id):null,choices:ntrainChoices(v,d,n,nums),wrong:{},done:false,first:false,fail:false}; });
+  return {level:level,start:vals[0],step:d,from:pick.from,coupled:pick.coupled,on:vals.slice(0,pick.coupled),turns:turns};
+}
+function ntrainDeckOn(kid){ return (typeof _gdRaw!=="undefined"&&_gdRaw)||typeof gameDeckOn!=="function"||gameDeckOn(kid,"ntrain","Numbers"); }
+function ntrainDecks(items,kid){ kid=kid||masteryKid; const N=ntrainNumbers(kid,items); return (N&&ntrainLevels(N.nums).length&&ntrainDeckOn(kid))?["Numbers"]:[]; }
+function ntrainDeck(kid){ const N=ntrainNumbers(kid,_ntrItems(kid)); return (N&&ntrainLevels(N.nums).length&&ntrainDeckOn(kid))?N:null; }
+function ntrainAvail(kid){ return !!ntrainDeck(kid); }
+function ntrainLevel(kid){ kid=kid||masteryKid; const N=ntrainNumbers(kid,_ntrItems(kid)); return N?ntrainLevelFor(N.nums,trainLogRounds(kid,"ntrain")):null; }
+function ntrainStart(){
+  try{ if(typeof bbAudioUnlock==="function") bbAudioUnlock(); }catch(e){}
+  const kid=masteryKid, N=ntrainDeck(kid), level=N?ntrainLevelFor(N.nums,trainLogRounds(kid,"ntrain")):null;
+  const r=level?ntrainRound(level,N.nums,N.cards,{tensAny:ntrainTensAny(trainLogRounds(kid,"ntrain"))}):null;
+  ntrainState=r?{kid:kid,deck:N.deck,game:"ntrain",g:"n",t0:Date.now(),level:r.level,start:r.start,step:r.step,from:r.from,coupled:r.coupled,on:r.on.slice(),turns:r.turns,
+    i:0,lock:false,seq:0,bounce:null,roll:null,phase:"play",clean:null,levelBefore:level,levelAfter:null,song:null}:null;
+  _mastRe();
+}
+function ntrainHearAll(){ const st=ntrainState; if(st&&st.phase==="done") _trainSay(st.on.join(", ")); }
+// 🎲 GAMEKIT: parking moves its round on (a car rolling in settles on return); a round dropped writes nothing
+function ntrainPark(){ const st=ntrainState; if(st) st.seq++; return st; }
+function ntrainResume(){ const st=ntrainState; if(st&&st.phase==="play"&&st.lock) trainNext(st); }
+function buildNtrainHtml(color){
+  let h=TRAIN_CSS+'<div class="ha-nosel" style="padding:4px 14px 24px;max-width:720px;margin:0 auto">';
+  const kid=masteryKid, N=ntrainDeck(kid);
+  if(!N) return h+'<div class="mast-none">The Number Train needs number cards \u{2014} six numbers in a row in a Numbers deck the kid has started.</div></div>';
+  const st=ntrainState&&ntrainState.kid===kid?ntrainState:null, btn=(fn,lbl)=>'<button onclick="'+fn+'" style="padding:14px 30px;border-radius:999px;border:none;background:'+color+';color:#fff;font-size:18px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
+  if(!st){
+    const lvl=ntrainLevelFor(N.nums,trainLogRounds(kid,"ntrain"))||1;
+    h+='<div style="text-align:center;margin:18px 0 10px"><div style="font-size:64px;line-height:1">\u{1F682}</div><div style="font-family:\'Fraunces\',serif;font-size:24px;font-weight:800;color:#292524;margin:6px 0 4px">Number Train</div>';
+    return h+'<div style="font-size:15px;font-weight:700;color:#57534e;margin-bottom:16px">Level '+lvl+' \u{00B7} '+NTRAIN_LINE[lvl]+'</div>'+btn("ntrainStart()","\u{1F682} Let\u{2019}s go!")+'</div></div>';
+  }
+  if(st.phase==="play") return h+_trainChooseHtml(st,{cards:null},color)+'</div>';   // TRAIN's choose screen: taps go to trainTap(i,'n')
+  // The finish: the whole train the kid built, in order, then Play again (no song — the ABC song is the letters')
+  h+='<div id="ntr-finish" style="text-align:center;margin-top:6px"><div style="font-family:\'Fraunces\',serif;font-size:clamp(20px,5.5vw,30px);font-weight:800;color:#292524;margin:10px 0 4px">\u{1F389} You built the train!</div>';
+  h+='<div class="trn-track"><div class="trn-trackin trn-in"><span class="trn-eng" aria-label="Engine">\u{1F682}</span>';
+  st.on.forEach(v=>{ h+=_trainCarHtml(v,{}); });
+  h+='</div></div><button onclick="ntrainHearAll()" aria-label="Hear the train" style="width:46px;height:46px;border-radius:50%;border:3px solid '+color+';background:#fff;color:'+color+';font-size:20px;cursor:pointer;margin-bottom:12px">\u{1F50A}</button>';
+  if(st.levelAfter&&st.levelAfter>st.levelBefore) h+='<div style="font-size:18px;font-weight:800;color:#16a34a;margin-bottom:10px">\u{2B06} Level '+st.levelAfter+' next time!</div>';
+  return h+'<div>'+btn("ntrainStart()","\u{1F501} Play again")+'</div></div></div>';
+}
+// NTRAIN_END
 // ── end of games.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_games=true;

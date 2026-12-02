@@ -6,7 +6,7 @@ let pass=0, fail=0; const ok=(n,c,x)=>{ if(c){pass++;console.log("  ok  - "+n);}
 const cut=(a,b)=>{ const i=src.indexOf(a), j=src.indexOf(b,i); if(i<0||j<0) throw new Error("markers "+a); return src.slice(i,j); };
 const fn=(name)=>{ const i=src.indexOf("function "+name+"("); if(i<0) throw new Error("missing "+name); let d=0; for(let k=src.indexOf("{",i);k<src.length;k++){ if(src[k]==="{") d++; else if(src[k]==="}"){ d--; if(!d) return src.slice(i,k+1); } } };
 ok("block exists", src.indexOf("// ABCTRAIN_AUDIO_START")>0 && src.indexOf("// ABCTRAIN_AUDIO_END")>src.indexOf("// ABCTRAIN_AUDIO_START"));
-ok("trainTap unlocks first", /function trainTap\(ci\)\{\s*_trainUnlock\(\);/.test(src));
+ok("trainTap unlocks first", /function trainTap\(ci(?:,g)?\)\{\s*_trainUnlock\(\);/.test(src));   // 2026-12-01 🔢 NTRAIN: g names the Number Train's round (none = the ABC Train)
 ok("trainDrop unlocks first", /function trainDrop\(ti,k\)\{\s*_trainUnlock\(\);/.test(src));
 ok("trainSing marks muted after scheduling", /st\.song\.tones=_trainTones\(notes\);\s*st\.song\.muted=\(_trainCtxRunning\(\)===false\);/.test(src));
 ok("finish shows 🔊 only while tones are scheduled, muted, not ended", /if\(sg\.tones&&sg\.muted&&!end\) h\+='<button onclick="trainSound\(\)"/.test(src));
