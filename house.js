@@ -2932,6 +2932,7 @@ function wcDone(){ const J=hhJobs(); let n=0, rooms={}; Object.keys(J).forEach(f
 // the door, once the home step is done (hsDoorHTML hands over here): {html} on the page, or {full:true, html} = the open screen
 function wcDoorHTML(S){ if(!S) return null;
   if(wcOpen) return {full:true,html:wcScreenHTML()};
+  if(typeof wgDoorHTML=="function"){ const c=wgDoorHTML(S); if(c) return c; }   // NFGROWN: from "grownups" on, the Mom and Dad step's door
   if(typeof wcpDoorHTML=="function"){ const c=wcpDoorHTML(S); if(c) return c; }   // NFCARE: from "selfcare" on, the self-care + pets step's door
   if(hsOpen) return null;
   if(S.step==="chores"){ const n=hsRoomCount(), m=hsFloorsNow().length;
@@ -3153,5 +3154,81 @@ function _hsStarStep(p,dn){ return Math.max(0,Math.min(500,(+p||0)+dn)); }
 function _hsStars(pts,tap){ return '<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">STARS</div><div style="display:flex;align-items:center;gap:8px">'+_hhBtn(tap+'-5)','−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+(+pts||0)+' ⭐</span>'+_hhBtn(tap+'5)','+',false)+'</div>'; }
 function wcStars(i,dn){ const r=wcDraft&&wcDraft[i]; if(!r||!wcIsKid(r.who)) return; r.pts=r.mine=_hsStarStep(r.pts,dn); hhRender(); }
 // NFSTARS_END
+// NFGROWN_START — 👪 the walkthrough's Mom and Dad step (screen 10 of DESIGN_new_family_walkthrough_2026-11-24; her pick 2026-12-01 "A, add
+// your own"). Suggests NOTHING: her standing rule is that nothing of her own Mom list is ever suggested to another mom ("Remove them
+// completely"). At the top, what the rooms and pets already gave each grown-up; then, per grown-up, the jobs she types herself (＋ add
+// your own: a name, how often, minutes; no stars). Picks up at household/meta/setup/step = "grownups", behind the same door and gate
+// (hsOn); Next → "limits", where slice 10 (minutes per person + Done) picks up. The grown-ups shown: the ones the family file names
+// (a household's HA_FAMILY.adults); a family file that names none — every kid family today — has the app's Mom and Dad, both shown.
+// A row is a grown-up's own, shaped as ＋ Add a chore makes it (who mom / dad, src momChore / dadChore, no slot, 0 ⭐, no room): it is in
+// the Household table at once, and on Mom's list / Dad's Day once Take over is on (hhDerivePerson). Writes, one multi-path update on Next:
+// household/jobs/wt_gu_<who>_<job> (fixed ids; unticked saved → retired) and the step (only ever forward, _hsPast). ?dryrun=1 writes
+// nothing; never doneAt, never meta/takeover.
+let wgOpen=false, wgScr="", wgDraft=null, wgEdit=-1;
+function wgAdults(){ const A=(typeof window!=="undefined"&&window.HA_FAMILY&&window.HA_FAMILY.adults)||null;
+  if(A&&typeof A==="object"&&Object.keys(A).length) return ["mom","dad"].filter(function(w){ return typeof A[w]==="string"&&A[w].trim(); });
+  return ["mom","dad"]; }
+function wgBeyond(st){ return wcBeyond(st)&&st!=="grownups"&&!(typeof wcpStepOn==="function"&&wcpStepOn(st)); }
+// what the rooms and pets already gave each grown-up (live walkthrough rows, not the ones typed here)
+function wgFrom(){ const J=hhJobs(), o={}; Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||id.indexOf("wt_")!==0||id.indexOf("wt_gu_")===0||id.indexOf("wt_care_")===0) return; if(j.who==="mom"||j.who==="dad") o[j.who]=(o[j.who]||0)+1; }); return o; }
+function wgEnter(){ const J=hhJobs(), A=wgAdults(); return Object.keys(J).filter(function(id){ return id.indexOf("wt_gu_")===0&&J[id]&&A.indexOf(J[id].who)>=0; })
+  .sort(function(a,b){ return (+J[a].ts||0)-(+J[b].ts||0)||(a<b?-1:1); })
+  .map(function(id){ const j=J[id]; return {id:id,emoji:j.emoji||"🧹",label:j.label,who:j.who,cad:j.cad||"daily",minutes:+j.minutes||10,on:j.status!=="retired",saved:true}; }); }
+function wgGo(){ if(!hsOn()) return; wgScr="grownups"; wgDraft=wgEnter(); wgEdit=-1; wgOpen=true; wcOpen=false; wcpOpen=false; hsOpen=false; hhRender(); }
+function wgClose(){ wgOpen=false; wgDraft=null; wgEdit=-1; hhRender(); }
+function wgBack(){ wgOpen=false; wgDraft=null; if(typeof wcpGo==="function") wcpGo("pets"); }
+function wgSave(){ if(!hsOn()||!wgOpen||wgScr!=="grownups"||!Array.isArray(wgDraft)) return null; const u={}, J=hhJobs(), now=Date.now(), day=_hhIsoLocal(now), ord={};
+  const nextOrd=function(who){ if(ord[who]===undefined) ord[who]=_hhNextOrder(who,""); else ord[who]++; return ord[who]; };
+  wgDraft.forEach(function(r){ const P="household/jobs/"+r.id, j=J[r.id];
+    if(!r.on){ if(j&&j.status!=="retired"){ u[P+"/status"]="retired"; u[P+"/verdict"]="retire"; } return; }
+    if(!j){ const area=(typeof hhGuessArea==="function")?hhGuessArea(r.label,"",""):"cleaning";
+      const job={label:r.label,cad:r.cad,slot:"",pts:0,who:r.who,src:{kind:(r.who==="dad"?"dadChore":"momChore"),id:r.id},source:"walkthrough "+day,area:area,floor:(area==="cleaning"||area==="pickup")?hhGuessFloor(r.label,""):"",room:"any",level:1,status:"active",verdict:"",note:"",order:nextOrd(r.who),ts:now,emoji:r.emoji,minutes:r.minutes};
+      if(/^wk:/.test(job.cad)) job.from=day;
+      u[P]=job; return; }
+    const set=function(f,v){ if(JSON.stringify(j[f])!==JSON.stringify(v)) u[P+"/"+f]=v; };
+    set("cad",r.cad); set("minutes",r.minutes); if(j.status==="retired"){ set("status","active"); set("verdict",""); } });
+  const S=hhSetupRec()||{}; if(S.step!=="limits"&&!_hsPast(["grownups"],S.step,"limits",wgBeyond(S.step))) u["household/meta/setup/step"]="limits";   // only ever forward
+  if(Object.keys(u).length) _hsApply(u); wgScr="end"; wgDraft=null; wgEdit=-1; hhRender(); return u; }
+// taps (the draft only; nothing written until Next)
+function wgTick(i){ if(!wgDraft||!wgDraft[i]) return; wgDraft[i].on=!wgDraft[i].on; hhRender(); }
+function wgOpenLine(i){ wgEdit=(wgEdit===i)?-1:i; hhRender(); }
+function wgSetCad(i,c){ const r=wgDraft&&wgDraft[i]; if(!r||!WC_CADS.some(function(x){ return x[0]===c; })) return; r.cad=c; hhRender(); }
+function wgMin(i,dn){ const r=wgDraft&&wgDraft[i]; if(!r) return; r.minutes=Math.max(1,Math.min(240,(+r.minutes||0)+dn)); hhRender(); }
+function wgAdd(who,label){ if(!Array.isArray(wgDraft)||wgAdults().indexOf(who)<0) return null; label=String(label||"").trim().slice(0,80);
+  if(!label){ if(typeof mwToast==="function") try{ mwToast("Give it a name first"); }catch(e){} return null; }
+  const J=hhJobs(), base="wt_gu_"+who+"_"+hhSlug(label).slice(0,48), used=function(id){ return !!J[id]||wgDraft.some(function(r){ return r.id===id; }); };
+  let id=base, n=2; while(used(id)) id=base+"_"+(n++);
+  const D=wcDays("gu",wgDraft).D;
+  wgDraft.push({id:id,emoji:"🧹",label:label,who:who,cad:"wk:"+wcDayFor(D,who),minutes:15,on:true,saved:false}); wgEdit=wgDraft.length-1; hhRender(); return id; }
+// ── drawing ──
+function wgDone(){ const J=hhJobs(), o={}; Object.keys(J).forEach(function(id){ const j=J[id]; if(id.indexOf("wt_gu_")===0&&j&&j.status!=="retired") o[j.who]=(o[j.who]||0)+1; }); return o; }
+function wgDoorHTML(S){ if(!S) return null;
+  if(wgOpen) return {full:true,html:wgScreenHTML()};
+  if(hsOpen||(typeof wcpOpen!=="undefined"&&wcpOpen)) return null;
+  const nm=wgAdults().map(function(w){ return esc(hhWhoName(w)); }).join(' and ');
+  if(S.step==="grownups"){ const d=(typeof wcpDone==="function")?wcpDone():{c:0,p:0};
+    return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ Self-care and pets are set up: '+d.c+' self-care step'+(d.c===1?'':'s')+', '+d.p+' pet chore'+(d.p===1?'':'s')+'.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 10px">Next: any jobs of your own, '+nm+'.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+_hsBig("wgGo()",'Add your own jobs',true)+_hhBtn("wcpGo('"+((typeof wcpSeq==="function")?wcpSeq()[0]:"pets")+"')",'✎ Go through self-care and pets again',false)+'</div>')}; }
+  if(S.step==="limits"){ const d=wgDone(), n=Object.keys(d).reduce(function(a,k){ return a+d[k]; },0);
+    return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ '+nm+': '+n+' job'+(n===1?'':'s')+' of your own.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 8px">More comes next. For now you can add or change one with ＋ Add a chore or ✎ on any chore.</div>'+_hhBtn("wgGo()",'✎ Go through your own jobs again',false))}; }
+  return null; }
+function wgLineHTML(r,i){ const open=wgEdit===i;
+  let h='<div style="border-top:1px solid #eef2f0;padding:6px 0"><div style="display:flex;align-items:center;gap:8px">'
+    +'<button onclick="wgTick('+i+')" aria-label="Tick" style="font-size:20px;background:none;border:none;cursor:pointer;padding:2px">'+(r.on?'☑':'☐')+'</button>'
+    +'<div onclick="wgOpenLine('+i+')" style="flex:1;cursor:pointer;'+(r.on?'':'opacity:.55')+'"><div style="font-size:14px;font-weight:700">'+esc(r.emoji+' '+r.label)+'</div><div style="font-size:12px;color:#475569">'+esc(wcCadWord(r.cad))+' · '+r.minutes+' min <span style="color:#2B7A78">'+(open?'▾':'✎')+'</span></div></div></div>';
+  if(open) h+='<div style="padding:6px 0 4px 34px"><div style="font-size:11px;font-weight:800;color:#6b6560;margin-bottom:3px">HOW OFTEN</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+WC_CADS.map(function(c){ return _hsChip(r.cad===c[0],esc(c[1]),"wgSetCad("+i+",'"+c[0]+"')"); }).join('')+'</div>'
+    +'<div style="font-size:11px;font-weight:800;color:#6b6560;margin:8px 0 3px">MINUTES</div><div style="display:flex;align-items:center;gap:8px">'+_hhBtn("wgMin("+i+",-5)",'−',false)+'<span style="font-size:15px;font-weight:800;min-width:30px;text-align:center">'+r.minutes+'</span>'+_hhBtn("wgMin("+i+",5)",'+',false)+'</div></div>';
+  return h+'</div>'; }
+function wgScreenHTML(){ const A=wgAdults(), nm=A.map(function(w){ return esc(hhWhoName(w)); }).join(' and '); let top, body;
+  if(wgScr==="end"){ const d=wgDone(); top="✅ "+nm+" are set up".replace(/ are set up$/,A.length===1?" is set up":" are set up");
+    body='<div style="font-size:14px;color:#334155;line-height:1.5">'+A.map(function(w){ const n=d[w]||0; return esc(hhWhoName(w))+': '+n+' job'+(n===1?'':'s')+' of your own'; }).join('<br>')+'.<br>More comes next. For now you can add or change one with ＋ Add a chore or ✎ on any chore.</div>'; }
+  else { const F=wgFrom(), d=wgDraft||[]; top=nm;
+    body='<div style="font-size:13px;color:#475569;margin-bottom:6px">Nothing is suggested here. Add any jobs of your own, or tap Next.</div>'
+      +'<div style="font-size:13px;color:#334155;background:#f1f5f4;border-radius:10px;padding:8px 10px;margin-bottom:4px">From the rooms and pets: '+A.map(function(w){ const n=F[w]||0; return '<b>'+esc(hhWhoName(w))+'</b> '+(n?n+' chore'+(n===1?'':'s'):'none yet'); }).join(' · ')+'</div>'
+      +A.map(function(w){ return '<div style="margin-top:12px;padding-top:8px;border-top:2px solid #e6f0ee"><div style="font-size:14px;font-weight:800">'+esc(hhWhoName(w))+'</div>'
+        +d.map(function(r,i){ return r.who===w?wgLineHTML(r,i):""; }).join('')
+        +'<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px"><input id="wg-own-'+w+'" placeholder="Type a job" style="'+_HS_IN+';flex:1;min-width:150px">'+_hhBtn("wgAdd('"+w+"',document.getElementById('wg-own-"+w+"').value)",'＋ Add your own',false)+'</div></div>'; }).join(''); }
+  const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("wgBack()",'← Back',false)+(wgScr==="end"?_hsBig("wgClose()",'Done',true):'<span style="flex:1"></span>'+_hhBtn("wgClose()",'Do this later',false,'#64748b')+_hsBig("wgSave()",'Next →',true))+'</div>';
+  return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">👪 '+esc(A.length===1?"Your own jobs":"Mom and Dad")+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
+// NFGROWN_END
 // ── end of house.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_house=true;
