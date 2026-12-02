@@ -88397,6 +88397,17 @@ function _mlQueueLayCore(tasks){
     const endMin=_mlDayEndMin(); const offDay={};
     tasks.forEach(function(c){ if(c&&newTimes[c.id]!==undefined&&movable(c)&&_gvW(c)&&newTimes[c.id]+(c.dur||20)>endMin) offDay[c.id]=true; });   // 🙋 HELPERGIVE_LAY
     order.forEach(function(k){ mine[k].forEach(function(c){ if(_mlClose(c)) return; const s=(newTimes[c.id]!==undefined)?newTimes[c.id]:toMin(c.time); if(s+(c.dur||20)>endMin-(_mlCbRes[k]||0)) offDay[c.id]=true; }); });   // 📓 CLOSEBANK: the closing's minutes are reserved
+    // NBLATEBOX_START — her pick 2026-12-01 for the 5:14 PM Morning Notebook ("Send it to the box"): a kid who finished the
+    // Morning list after school end got a 5:14 PM day start, dsRetime laid the Morning Notebook at 5:14, and _mlFinished's
+    // #66 "assumed" rule (an unchecked notebook whose slot has come reads as done) kept it out of movable() — so the cut above
+    // never saw it and it sat on the timeline after the Closing Notebook. The same past-the-end test as the line above now
+    // also covers today's ASSUMED Morning Notebook: past the end (closing minutes reserved) → "didn't fit today". Display only;
+    // a checked or claimed notebook is not "assumed" and stays put, a Mom-required one already falls with the movable cards,
+    // one inside the day (2:00 PM after co-op, 10:00 AM) is untouched, and no other card's time moves (this runs after the lay).
+    // On a late-start day the boxed notebook no longer holds the day open (rtSchoolworkDone skips open _offDay cards, her 9/24
+    // rule) — her words 2026-12-02: "No, follow my rule".
+    tasks.forEach(function(c){ if(!c||offDay[c.id]||!isToday(c)||order.indexOf(c.who)<0||_mlFinished(c.id,c)!=="assumed") return; const s=(newTimes[c.id]!==undefined)?newTimes[c.id]:toMin(c.time); if(s!=null&&s+(c.dur||20)>endMin-(_mlCbRes[c.who]||0)) offDay[c.id]=true; });
+    // NBLATEBOX_END
     // 🏡 FAMCUT (DeWalt 2026-10-23: Andrew + Kenzie's Fact Review sat at 4:15 / 5:35 PM after a 4:00 end): family time the
     // scheduler picked (famAuto) is held like lunch, so it is never movable() and the two lines above never cut it — a late
     // day slid it past school end and it stayed on the timeline. Same cut, all copies together: when any open copy runs past
