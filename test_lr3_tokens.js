@@ -12,7 +12,12 @@
 //   (d) the 1st-grade notebook (every one of its sets) and the Pre-K ones are byte for byte the baseline (main)
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js");
+// LR3_LOOKSETS (2026-12-01, Mom "Yes, build it") now sends these three colours through each older notebook's own colour set.
+// This test checks LR3_TOKFIX itself, so it reads the tree with the LR3_LOOKSETS block cut and lr3Css's call put back;
+// test_lr3_looksets.js covers the sets. (b) also runs on the real tree: no raw token there either.
+const REAL = rd("notebooks.js");
+const LS0 = REAL.indexOf("  // LR3_LOOKSETS_START"), LS1 = REAL.indexOf("  // LR3_LOOKSETS_END\n");
+const SRC = (REAL.slice(0, LS0) + REAL.slice(LS1 + "  // LR3_LOOKSETS_END\n".length)).replace("lr3SetFix(LR_CSS, k)", "lr3LuFix(LR_CSS)");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const load = (code) => { const w = {}; new Function("window", code)(w); return w.HoweNotebooks; };
@@ -87,6 +92,9 @@ KIDS.forEach((k) => looksOf(k).forEach((t) => Object.keys(FIX).forEach((f) => {
 })));
 ok(runs + " builds (" + KIDS.length + " notebooks × their sets × " + Object.keys(FIX).length + " fixtures): no {{ in student, parent or anything else returned", !bad.length, bad.slice(0, 3));
 ok("every reading-on build of the 4th/6th-grade notebooks printed a Read and answer page (" + raPages + ")", raPages === OLDER.reduce((a, k) => a + looksOf(k).length * ON.length, 0));
+{ const REALNB = load(REAL); let rRuns = 0, rBad = [];
+  KIDS.forEach((k) => looksOf(k).forEach((t) => Object.keys(FIX).forEach((f) => { const s = out(REALNB, k, f, t); rRuns++; if (s.indexOf("{{") >= 0) rBad.push(builderOf(k) + "/" + f + "/" + t); })));
+  ok("the real tree (with LR3_LOOKSETS): " + rRuns + " builds, no {{ anywhere", LS0 > 0 && LS1 > LS0 && !rBad.length, rBad.slice(0, 3)); }
 
 // ── (c) the 4th/6th-grade pages: the pre-#551 colours, byte for byte ──────────────────────────────────────────────────
 console.log("(c) the 4th/6th-grade Read and answer pages carry the pre-#551 colours");
