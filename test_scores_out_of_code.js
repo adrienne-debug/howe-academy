@@ -55,7 +55,10 @@ ok(hunksOk, HUNKS.length + 1 + " hunks undo the change, each found exactly once"
 const BEFORE = "f01a0f75";   // main just before the change
 let gitOld = null; try { gitOld = cp.execFileSync("git", ["show", BEFORE + ":notebooks.js"], { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64e6 }).toString(); } catch (e) {}
 if (gitOld === null) console.log("  – SKIPPED: git has no " + BEFORE + " here (a copy without history) — the rebuilt old file rests on the hunks");
-else ok(mangle(gitOld, C6, C4) === OLDSRC, "the file before the change, its tables refilled with the same made-up numbers, equals the rebuilt old file byte for byte");
+else {   // hub join 2026-12-02: checked piece by piece, so later changes elsewhere in notebooks.js don't break it (the whole-file match held on the feature's own branch)
+  const M = mangle(gitOld, C6, C4), miss = HUNKS.filter(([n, o]) => o !== "" && M.split(o).length !== 2).map(([n, o]) => o.slice(0, 60));
+  ok(!miss.length && M.split(R1old).length === 2, "every piece the hunks put back is in the file before the change (its tables refilled with the same made-up numbers), exactly once", miss);
+}
 const NB = load(src), OLD = load(OLDSRC);
 const kidOf = (N, fn) => Object.keys(N.GENERATORS).find(k => N.GENERATORS[k].build && N.GENERATORS[k].build.name === fn);
 const K6 = kidOf(NB, "generateLincoln"), K4 = kidOf(NB, "generateEllis");
