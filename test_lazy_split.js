@@ -42,6 +42,8 @@ const SPLITS = {
   "bookset.js": { name: "bookset", sentinel: "bksOpen", locals: [] },
   // 🎨 draw.js — Kids' Corner's Draw page and My Art shelf (her ask 2026-11-30): new code, born lazy (KCDRAW is its door)
   "draw.js": { name: "draw", sentinel: "kcdOpen", locals: [] },
+  // 🎲 raceboard.js — the printed Race to 100 board game (slice 11 of PLAN_number_sense_2026-11-25): new code, born lazy (RACEBOARDBTN is its door)
+  "raceboard.js": { name: "raceboard", sentinel: "raceBoardHtml", locals: [] },
 };
 const rawL = raw.split("\n"), cmL = P.scanJs(raw).cm.split("\n");
 const mainA = rawL.lastIndexOf("<script>"), mainB = rawL.lastIndexOf("</script>");

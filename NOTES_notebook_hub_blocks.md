@@ -460,3 +460,27 @@ The original header of `// NSSPRINT_START` (19 lines, verbatim):
 //   · "Once they're solid" (§6a): the sprint gate already keeps every card that is still being learned off the clock, so
 //     nothing here changes that. The page's counts (eligible · not ready yet · still climbing) follow the same rule. Writes nothing.
 ```
+
+## RACEBOARDBTN
+
+(New block, 2026-12-01 — not a trimmed header.) The door to the printed **Race to 100** board game, slice 11 of
+PLAN_number_sense_2026-11-25.md (print half only; the number-line notebook asks are another piece). Code: `raceboard.js`
+(lazy, `HA_LAZY_FILES.raceboard`), its block `RACEBOARD`; test `test_raceboard.js`.
+
+- Home and who sees it: the same as NUMCHECKBTN — each kid's row on the 🧮 Math Fluency Path unit (or a family's own copy,
+  `starter: "math_fluency_path"`), every kid on the roster, on the path or not; `momHere()` or Dad's own link (`_kioskD()`).
+  A kid never sees it. One hook line in `_unitStageRowsHtml`, typeof-guarded, right ABOVE the number check's line (the number
+  check's test wants its own line last in the row).
+- Writes nothing. The tap opens a tab at once (iPad Safari allows only a tab opened inside the tap), fetches raceboard.js the
+  first time, writes the two sheets in, and prints.
+- The research (Siegler & Ramani 2008, 2009): a straight row of ten equal squares numbered 1–10, a spinner of 1 or 2, and the
+  child SAYS the numbers on the squares moved through ("5, 6", not "1, 2"); four short sessions over two weeks; Head Start
+  4- and 5-year-olds. Laski & Siegler (2014, Developmental Psychology, "Learning from number board games: you learn what you
+  encode"): kindergartners on a 1–100 board (a 10 × 10 grid, every row left to right like a hundreds chart, 1 at the bottom
+  left, 100 at the top right, a spinner of 1–5) learned more when they counted on from their square ("18, 19") than when they
+  counted from 1 ("1, 2").
+- The layout: ten rows of ten that SNAKE (1–10 left to right, 11–20 right to left …) so the path is one continuous line —
+  every move is to the very next square and distance along the path = the number. The path turns only at a tens square, and
+  a thick wall between rows (open only at the turn) plus a curved arrow outside the board keep a counter on the path. Tens
+  are grey with a bigger numeral. One Letter sheet for the board (squares 0.69 in), a second for how to play + a coin rule, a
+  paper-clip spinner and six cut-out cards. Black and grey only.
