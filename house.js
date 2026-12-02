@@ -2730,7 +2730,7 @@ const _HS_IN='padding:7px 8px;border:1.5px solid #e5e7eb;border-radius:9px;font-
 function hsFloorName(f){ const g=hhRoomGroups().find(function(x){ return x[0]===f; }); return g?g[1]:f; }
 function hsRoomCount(){ return hhRoomList().filter(function(r){ return r[0]!=="any"; }).length; }
 // the one door (renderHousehold, NFHOME hook in index.html): {html} on the page, or {full:true, html} = the open screen in place of the page
-function hsDoorHTML(){ if(!hsOn()) return {html:""};
+function hsDoorHTML(){ if(!hsOn()) return (typeof nfCardHTML==="function"&&nfCardHTML())||{html:""};   /* NFDONE: after Done, the Turn on card */
   const S=hhSetupRec();
   if(S&&typeof wcDoorHTML==="function"){ const w=wcDoorHTML(S); if(w) return w; }   // NFCHORES: after the home step, the chores step's door
   if(hsOpen&&S) return {full:true,html:hsScreenHTML()};
@@ -2932,6 +2932,7 @@ function wcDone(){ const J=hhJobs(); let n=0, rooms={}; Object.keys(J).forEach(f
 // the door, once the home step is done (hsDoorHTML hands over here): {html} on the page, or {full:true, html} = the open screen
 function wcDoorHTML(S){ if(!S) return null;
   if(wcOpen) return {full:true,html:wcScreenHTML()};
+  if(typeof nfDoorHTML=="function"){ const c=nfDoorHTML(S); if(c) return c; }   // NFDONE: from "limits" on, the minutes + Done step's door
   if(typeof wgDoorHTML=="function"){ const c=wgDoorHTML(S); if(c) return c; }   // NFGROWN: from "grownups" on, the Mom and Dad step's door
   if(typeof wcpDoorHTML=="function"){ const c=wcpDoorHTML(S); if(c) return c; }   // NFCARE: from "selfcare" on, the self-care + pets step's door
   if(hsOpen) return null;
@@ -3013,7 +3014,7 @@ const WCP_WHEN=[["morning","Morning"],["evening","Bedtime"]];
 let wcpOpen=false, wcpScr="", wcpDraft=null, wcpEdit=-1, wcpPets=null;
 function wcpSeq(){ return wcKids().map(function(k){ return "care:"+k; }).concat(["pets"]); }
 // a screen she has already been through (the step is past it): a line she left unticked is not saved, so it comes back unticked
-function wcpPassed(scr){ const st=(hhSetupRec()||{}).step; return _hsPast(wcpSeq(),st,scr,st==="grownups"); }   // NFREMEMBER: the one rule both steps share
+function wcpPassed(scr){ const S=hhSetupRec()||{}, st=S.step; return !!(S.passed||{})[scr]||_hsPast(wcpSeq(),st,scr,st==="grownups"||(typeof wgBeyond==="function"&&wgBeyond(st))); }   /* NFDONE: her record of the screens she has been through, and the steps after Mom and Dad (limits, done) are past it too */   // NFREMEMBER: the one rule both steps share
 function wcpStepOn(st){ return st==="selfcare"||st==="pets"||/^care:/.test(st||""); }
 // the words of a pet line: her names ("Rex and Bo"), else "the dog" / "the dogs" / "the goats" (other: what she typed)
 function wcpPetWho(kind,P){ const p=P||{}, k=PET_KINDS.find(function(x){ return x[0]===kind; })||PET_KINDS[7], n=Math.max(1,+p.n||1);
@@ -3067,6 +3068,7 @@ function wcpSave(){ if(!hsOn()||!wcpOpen||!Array.isArray(wcpDraft)) return null;
     Object.keys(J).forEach(function(id){ const j=J[id], m=/^wt_pets_([a-z]+)_/.exec(id); if(!m||seen[id]||!j||j.status==="retired"||m[1]==="own"||P[m[1]]) return; u["household/jobs/"+id+"/status"]="retired"; u["household/jobs/"+id+"/verdict"]="retire"; });
     if(JSON.stringify(P)!==JSON.stringify(wcpSavedPets())) u["household/meta/setup/pets"]=Object.keys(P).length?P:null; }
   const S=hhSetupRec()||{}; if(S.step!==nx&&!wcpPassed(nx)) u["household/meta/setup/step"]=nx;   // the step only moves on: a second run leaves it where it is
+  if(!(S.passed||{})[wcpScr]) u["household/meta/setup/passed/"+wcpScr]=true;   /* NFDONE: she has been through this screen (her place can be set back by ✎ My rooms) */
   if(Object.keys(u).length) _hsApply(u); if(nx==="grownups"){ wcpScr="end"; wcpDraft=null; wcpEdit=-1; hhRender(); } else wcpGo(nx); return u; }
 // taps (the draft only; nothing written until Next)
 function wcpTick(i){ if(!wcpDraft||!wcpDraft[i]) return; wcpDraft[i].on=!wcpDraft[i].on; hhRender(); }
@@ -3230,5 +3232,94 @@ function wgScreenHTML(){ const A=wgAdults(), nm=A.map(function(w){ return esc(hh
   const bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("wgBack()",'← Back',false)+(wgScr==="end"?_hsBig("wgClose()",'Done',true):'<span style="flex:1"></span>'+_hhBtn("wgClose()",'Do this later',false,'#64748b')+_hsBig("wgSave()",'Next →',true))+'</div>';
   return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">👪 '+esc(A.length===1?"Your own jobs":"Mom and Dad")+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
 // NFGROWN_END
+// NFDONE_START — 🏁 the walkthrough's last step: how much each person can do (screen 11) and Done (screen 12) — DESIGN_new_family_
+// walkthrough_2026-11-24 Part 3.1 screens 11–12; her answers 2026-12-01 to newfam-walk-done-design.md: Q1 "Yes, plan on too", Q2 "By grade",
+// Q3 "Yes, 45 / 90" (Mom and Dad), Q4 "Yes, go on", the bar "take out things that arent house chores", Q6 "Yes, in Settings", Q7 "Yes, a
+// card", Q8 "Yes, bring them in", Q10 "Yes, say so". Picks up at household/meta/setup/step = "limits", behind the same door and gate.
+//  • Minutes: one row per kid and per grown-up the family has (wgAdults); school day / weekend (weekday / weekend in a home with no kids),
+//    pre-filled by grade (8/15 · 15/30 · 25/50 · 30/60; 9th and up as 6th–8th), Mom and Dad 45/90, a kid with no grade the app's own
+//    numbers (hhBudget); a number already saved is hers and is shown instead. The bar: what the house chores the plan hands out ask a
+//    week (hdManaged rows: never self-care, pets, as-needed, laundry, projects) against what the limit allows (5 school days + 2 weekend
+//    days). Over is allowed. Next writes only the limits that differ: household/people/<who>/school|weekend (the paths ⚙ on 👤 By person
+//    writes), and the step → "done" (only ever forward).
+//  • Done: what she set up, one line on the star rules (off: chores pay when ticked, nothing is taken), then [Turn it on] or [Look first].
+//    Both write household/meta/setup/doneAt. Turn it on is ONE tap that calls the app's own three, in order: hhImport (Bring in any older
+//    lists) → hhTakeover(true) → hpSwitchOn (its own "Switch the plan ON?" and its houseDay check). If the plan does not come on (she
+//    says Cancel, the history is still loading, the save is refused, dry run), Take over is turned back off at once (hhTakeover(false)) —
+//    nothing is left half on — and doneAt is not written. Look first: doneAt only; a card on her Household page keeps the Turn on button
+//    until both are on. Settings ▸ ✎ Go through set-up again (index.html NFDONESET) clears only doneAt (a targeted remove).
+let nfOpen=false, nfScr="", nfDraft=null, nfMsg="";
+const NF_BAND_LIM=[[8,15],[15,30],[25,50],[30,60],[30,60]], NF_ADULT_LIM=[45,90];
+function nfWho(){ return wcKids().concat(wgAdults()); }
+function nfWeekday(){ return (typeof hhWords==="function"&&hhWords())||!wcKids().length; }
+function nfPrefill(w){ const s=hhPeopleLim(w,false), e=hhPeopleLim(w,true); let d;
+  if(wcIsKid(w)){ const b=wcBand(w); d=b==null?[hhBudget(w,"2026-11-16"),hhBudget(w,"2026-11-21")]:NF_BAND_LIM[b]; } else d=NF_ADULT_LIM;
+  return {who:w,school:s!==null?s:d[0],weekend:e!==null?e:d[1]}; }
+// what a person's house chores ask a week — exactly what their limit counts (the plan's own rows: hdManaged)
+function nfAsks(w){ const J=hhJobs(); let m=0; Object.keys(J).forEach(function(id){ const j=J[id]; if(j&&j.who===w&&typeof hdManaged==="function"&&hdManaged(j)) m+=hhMinutesOf(j)*wcWeekly(j.cad); }); return Math.round(m); }
+function nfGo(scr){ if(!hsOn()) return; nfScr=(scr==="done")?"done":"limits"; nfDraft=nfScr==="limits"?nfWho().map(nfPrefill):null; nfMsg=""; nfOpen=true; wcOpen=false; wcpOpen=false; wgOpen=false; hsOpen=false; hhRender(); }
+function nfClose(){ nfOpen=false; nfDraft=null; hhRender(); }
+function nfBack(){ if(nfScr==="done") return nfGo("limits"); nfOpen=false; nfDraft=null; if(typeof wgGo==="function") wgGo(); }
+function nfMin(i,f,dn){ const r=nfDraft&&nfDraft[i]; if(!r||(f!=="school"&&f!=="weekend")) return; r[f]=Math.max(0,Math.min(600,(+r[f]||0)+dn)); hhRender(); }
+function nfSave(){ if(!hsOn()||!nfOpen||nfScr!=="limits"||!Array.isArray(nfDraft)) return null; const u={};
+  nfDraft.forEach(function(r){ ["school","weekend"].forEach(function(f){ if(hhPeopleLim(r.who,f==="weekend")!==r[f]) u["household/people/"+r.who+"/"+f]=r[f]; }); });
+  const S=hhSetupRec()||{}; if(S.step!=="done"&&!_hsPast(["limits","done"],S.step,"done",wgBeyond(S.step)&&S.step!=="limits")) u["household/meta/setup/step"]="done";   // a later step (none yet) is past it too
+  if(Object.keys(u).length) _hsApply(u); nfScr="done"; nfDraft=null; hhRender(); return u; }
+// Look first: Done, the lists stay where they are; a card keeps the Turn on button
+function nfLookFirst(){ if(!hsOn()||!nfOpen||nfScr!=="done") return null; const u={"household/meta/setup/doneAt":Date.now()}; _hsApply(u); nfScr="look"; hhRender(); return u; }
+// everything on? Take over (saved, or a household's own) and the plan
+function nfAllOn(){ return (typeof hhTakeoverOn==="function"&&hhTakeoverOn())&&(typeof hpEngine==="function"&&hpEngine().mode==="on"); }
+function nfGate(){ return (typeof hsMom==="function"&&hsMom())&&typeof hhRoomsOwn==="function"&&hhRoomsOwn(); }
+// Turn it on: Bring in → Take over → the plan; anything short of all three on → Take over back off, nothing written for Done
+function nfTurnOn(){ if(!nfGate()) return null; const fromDone=nfOpen&&nfScr==="done"; if(!fromDone&&!((hhSetupRec()||{}).doneAt)) return null;
+  const n=(!hhTakeoverOn()&&typeof hhImport==="function")?(hhImport()||0):0, tk=hhTakeoverOn();
+  if(!tk&&!hhTakeover(true)){ nfMsg="Nothing was turned on: the lists could not come from the table yet."; hhRender(); return null; }
+  const undo=function(why){ if(!tk&&householdData.meta&&householdData.meta.takeover) hhTakeover(false); nfMsg=why||"Nothing was turned on."; hhRender(); return null; };
+  const finish=function(){ const u={}; if(!(hhSetupRec()||{}).doneAt) u["household/meta/setup/doneAt"]=Date.now(); if(Object.keys(u).length) _hsApply(u); nfMsg=""; nfScr="on"; nfIn=n; if(fromDone) nfOpen=true; hhRender(); return true; };
+  if(hpEngine().mode==="on") return finish();
+  const r=hpSwitchOn(); if(r===null||r===undefined) return undo("Nothing was turned on. Your lists stay where they were.");
+  return Promise.resolve(r).then(function(rec){ return rec?finish():undo("Nothing was turned on: the plan could not be saved. Your lists stay where they were."); },function(){ return undo(); }); }
+let nfIn=0;
+// Settings ▸ ✎ Go through set-up again (her "Yes, in Settings"): clears doneAt only; her Household page shows the door again
+function nfAgain(){ if(!nfGate()||!((hhSetupRec()||{}).doneAt)) return null; const u={"household/meta/setup/doneAt":null}; nfOpen=false; nfDraft=null; nfMsg=""; _hsApply(u);
+  if(typeof mpGoto==="function"){ try{ tab="moms-plan"; momDayIn=true; }catch(e){} mpGoto("house"); } if(typeof hhView!=="undefined") hhView="review"; if(typeof renderAll==="function") renderAll(); else hhRender(); return u; }
+// ── drawing ──
+function _nfBar(a,l){ const over=a>l, w=Math.min(100,l?Math.round(100*Math.min(a,l)/Math.max(a,l)):0);
+  return '<div style="height:8px;border-radius:6px;background:'+(over?'#fde68a':'#e6f0ee')+';margin-top:4px;overflow:hidden"><div style="height:8px;width:'+(over?w:Math.round(100*a/Math.max(1,l)))+'%;background:'+(over?'#b45309':'#2B7A78')+'"></div></div>'; }
+function nfCount(){ const J=hhJobs(), o={rooms:0,care:0,pets:0,own:0}, R={}; Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||id.indexOf("wt_")!==0) return;
+  if(id.indexOf("wt_care_")===0) o.care++; else if(id.indexOf("wt_pets_")===0) o.pets++; else if(id.indexOf("wt_gu_")===0) o.own++; else { o.rooms++; R[j.room]=1; } }); o.roomN=Object.keys(R).length; return o; }
+function nfOlder(){ try{ const J=hhJobs(); return hhLiveRows().filter(function(r){ return !J[r.id]; }).length; }catch(e){ return 0; } }
+const NF_STARS='⭐ Star rules are off: chores pay when they are ticked, and nothing is taken for a missed one. 📒 Ledger ⚙ turns them on.';
+function nfDoorHTML(S){ if(!S) return null;
+  if(nfOpen) return {full:true,html:nfScreenHTML()};
+  if(hsOpen||(typeof wcpOpen!=="undefined"&&wcpOpen)||(typeof wgOpen!=="undefined"&&wgOpen)) return null;
+  if(S.step==="limits") return {html:_hsCard('<div style="font-size:14px;font-weight:800">✅ Your own jobs are in.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 10px">Next: how many minutes each person can do, then you are done.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+_hsBig("nfGo('limits')",'Set the minutes',true)+_hhBtn("wgGo()",'✎ Your own jobs again',false)+'</div>')};
+  if(S.step==="done") return {html:_hsCard('<div style="font-size:15px;font-weight:800">🏁 Almost done.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 10px">Finish, or go back to any part first. What you chose is kept.</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+_hsBig("nfGo('done')",'Finish',true)+_hhBtn("hsGo('floors')",'✎ My rooms',false)+_hhBtn("wcGo('room:"+(wcRooms()[0]||"")+"')",'✎ Chores',false)+_hhBtn("wcpGo('"+wcpSeq()[0]+"')",wcKids().length?'✎ Self-care and pets':'✎ Pets',false)+_hhBtn("wgGo()",'✎ Your own jobs',false)+_hhBtn("nfGo('limits')",'✎ Minutes',false)+'</div>')};
+  return null; }
+// the card after Look first (her "Yes, a card"): until everything is on. The home step's door hands over here once doneAt is set
+function nfCardHTML(){ if(!nfGate()) return null; const S=hhSetupRec()||{}; if(nfOpen&&(nfScr==="on"||nfScr==="look")) return {full:true,html:nfScreenHTML()}; if(!S.doneAt||nfAllOn()) return null;
+  return {html:_hsCard('<div style="font-size:14px;font-weight:800">🏁 Your set-up is done.</div><div style="font-size:12.5px;color:#475569;margin:4px 0 10px">Your lists still come from the old places. Turn it on when you are ready: everyone’s lists come from what you set up, and each day’s plan keeps to their minutes.</div>'+(nfMsg?'<div style="font-size:12.5px;color:#92400e;margin-bottom:8px">'+esc(nfMsg)+'</div>':'')+_hsBig("nfTurnOn()",'Turn it on',true))}; }
+function nfScreenHTML(){ const kid=wcKids().length>0, wd=nfWeekday(); let tag="🏁 Minutes", top="", body="", bar="";
+  if(nfScr==="limits"){ top="How much can each person do?";
+    body='<div style="font-size:13px;color:#475569;margin-bottom:6px">Minutes of house chores a day. Self-care and pets don’t count against them.</div>'
+      +(nfDraft||[]).map(function(r,i){ const a=nfAsks(r.who), l=r.school*5+r.weekend*2, g=wcIsKid(r.who)?wcGradeWord(r.who):"";
+        const st=function(f,lab){ return '<span style="font-size:12px;color:#475569">'+lab+'</span>'+_hhBtn("nfMin("+i+",'"+f+"',-5)",'−',false)+'<b style="min-width:28px;text-align:center;display:inline-block">'+r[f]+'</b>'+_hhBtn("nfMin("+i+",'"+f+"',5)",'+',false); };
+        return '<div style="border-top:1px solid #eef2f0;padding:8px 0"><div style="font-size:14px;font-weight:800">'+esc(hhWhoName(r.who))+(g?' <span style="font-size:12px;color:#475569;font-weight:600">· '+esc(g)+'</span>':'')+'</div>'
+          +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px">'+st("school",wd?'Weekday':'School day')+'<span style="width:8px"></span>'+st("weekend",'Weekend')+'</div>'
+          +'<div style="font-size:12px;color:'+(a>l?'#92400e':'#475569')+';margin-top:4px">House chores ask '+a+' min a week · the limit allows '+l+(a>l?' — over by '+(a-l)+'. The plan does what fits each day; the rest waits its turn.':'')+'</div>'+_nfBar(a,l)+'</div>'; }).join(''); }
+  else if(nfScr==="done"){ const c=nfCount(), o=nfOlder(); tag="🏁 Done"; top="Your house is set up";
+    body='<div style="font-size:14px;color:#334155;line-height:1.55">'+c.rooms+' chore'+(c.rooms===1?'':'s')+' in '+c.roomN+' room'+(c.roomN===1?'':'s')+(kid?', '+c.care+' self-care step'+(c.care===1?'':'s'):'')+', '+c.pets+' pet chore'+(c.pets===1?'':'s')+', '+c.own+' job'+(c.own===1?'':'s')+' of your own.</div>'
+      +'<div style="font-size:13px;color:#475569;margin-top:8px"><b>Turn it on</b>: everyone’s lists come from what you set up, and each day’s plan keeps to their minutes'+(o?'. The '+o+' chore'+(o===1?'':'s')+' already on your older lists come in first':'')+'. You can turn it off any time.<br><b>Look first</b>: nothing changes yet; a card on this page keeps the Turn on button.</div>'
+      +'<div style="font-size:12.5px;color:#334155;background:#f1f5f4;border-radius:10px;padding:8px 10px;margin-top:8px">'+NF_STARS+'</div>'
+      +(nfMsg?'<div style="font-size:12.5px;color:#92400e;margin-top:8px">'+esc(nfMsg)+'</div>':''); }
+  else if(nfScr==="on"){ tag="🏁 Done"; top="✅ It’s on";
+    body='<div style="font-size:14px;color:#334155;line-height:1.5">Everyone’s lists now come from what you set up, and today’s plan is being made.'+(nfIn?' '+nfIn+' chore'+(nfIn===1?'':'s')+' from your older lists came in.':'')+'</div><div style="font-size:12.5px;color:#334155;background:#f1f5f4;border-radius:10px;padding:8px 10px;margin-top:8px">'+NF_STARS+'</div>'; }
+  else { tag="🏁 Done"; top="✅ Set up — not on yet";
+    body='<div style="font-size:14px;color:#334155;line-height:1.5">Your lists still come from the old places. When you’re ready, tap Turn it on on the card at the top of this page.</div>'; }
+  bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+(nfScr==="limits"?_hsBig("nfBack()",'← Back',false)+'<span style="flex:1"></span>'+_hhBtn("nfClose()",'Do this later',false,'#64748b')+_hsBig("nfSave()",'Next →',true)
+    :nfScr==="done"?_hsBig("nfBack()",'← Back',false)+'<span style="flex:1"></span>'+_hsBig("nfLookFirst()",'Look first',false)+_hsBig("nfTurnOn()",'Turn it on',true)
+    :'<span style="flex:1"></span>'+_hsBig("nfClose()",'Done',true))+'</div>';
+  return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+tag+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
+// NFDONE_END
 // ── end of house.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_house=true;
