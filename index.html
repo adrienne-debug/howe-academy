@@ -6562,12 +6562,34 @@ function kkCloseAll(){
   t(function(){ if(tsOpenKid) tsToggle(tsOpenKid); });                              // 🏆 trophy shelf
 }
 // KKRETURNCLOSE_END
+// KKOPENHOLD_START — the General tablet's 2-minute return waits while a notebook, a workbook or Draw is open (her "Yes, build it"
+// 2026-12-02). The return now also closes what the last kid left open — so a kid reading a workbook page, thinking over a
+// notebook page or pausing in Draw for 2 minutes without a touch would have it closed on them. While one of those three is really on screen
+// the return waits, like Study / Games / a brain break (kkHold), never past the same 15 quiet minutes (KK_HOLD_MS); then it goes back
+// and closes everything as before. Known and accepted: one left open stays up for up to 15 minutes, and an open workbook
+// holds this tablet's app updates that long (haBusyReason). The list pop-up, Bank / Store, I need Mom, the unit sheet, trip, plans
+// and trophy shelf still go at 2 minutes. "Open" = the viewer's own state AND its element, the pair its open sets and its close
+// clears: nbtOpen/nbtClose; wbOpen/wbClose (that viewer also carries the ✍️ whiteboard, a 🖨 printable and an ✏️ Editor in Chief page);
+// Draw's kcdStart/kcdClose, in draw.js, loaded on demand: not loaded → typeof is "undefined", no throw.
+// Reads only: no write, no timer, no listener.
+function kkOpenHold(){
+  try{
+    if(typeof document==="undefined"||!_kioskR()) return false;
+    const on=function(id){ return !!document.getElementById(id); };
+    if(nbtView&&on("nbt-view")) return true;                                          // 📓 the on-screen notebook
+    if(wbView&&on("wb-view")) return true;                                            // 📕 a workbook page (its viewer)
+    if(typeof kcdS!=="undefined"&&kcdS&&kcdS.root&&on("kcd-root")) return true;       // 🎨 Draw (draw.js, only if loaded)
+    return false;
+  }catch(e){ return false; }
+}
+// KKOPENHOLD_END
 // Armed from INIT, only in kiosk-routines mode.
 function kkArm(){
   document.addEventListener("touchstart",kkTouch,true);
   document.addEventListener("click",kkTouch,true);
   setInterval(function(){
     if(!_kioskR()||(kid==="all"&&!kkWho)) return;
+    if(Date.now()-_kkLastTouch<KK_HOLD_MS&&kkOpenHold()) return;   // KKOPENHOLD: an open notebook, workbook or Draw holds the return too, never past 15 quiet minutes (placed before `const idle`, so the lines below stay as they were)
     const idle=Date.now()-_kkLastTouch;
     if(idle<KK_HOLD_MS&&kkHold()) return;   // KCUNIFORM (G14): not in the middle of a study sitting, a game or a brain break
     if(idle>=KK_IDLE_MS){ kid="all"; kkWho=null; kkTab="routines"; if(tab!=="schedule") showTab("schedule"); else renderAll(); }   // KCUNIFORM: off a kid's Kids' Corner the way a tab tap leaves it

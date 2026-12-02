@@ -233,6 +233,9 @@ console.log("\n── the gate ──");
     // line and its comment's mention go too; the app before Draw has no Draw to close (the rest of KKRETURNCLOSE stays).
     strip('  t(function(){ if(typeof kcdClose==="function") kcdClose(); });                    // 🎨 Draw (draw.js, only if loaded; keeps the picture in progress)\n', "", "KKRETURNCLOSE's Draw close line");
     strip("// progress on this device (kcdClose). Dropped,", "// progress on this device. Dropped,", "KKRETURNCLOSE's comment mention");
+    // KKOPENHOLD (2026-12-02): the tablet's return also waits while Draw is open — that line and its comment line go too.
+    strip('    if(typeof kcdS!=="undefined"&&kcdS&&kcdS.root&&on("kcd-root")) return true;       // \u{1F3A8} Draw (draw.js, only if loaded)\n', "", "KKOPENHOLD's Draw line");
+    strip('// Draw\'s kcdStart/kcdClose, in draw.js, loaded on demand: not loaded \u2192 typeof is "undefined", no throw.\n', "", "KKOPENHOLD's comment line");
     ok("…and nothing of the feature is left", !/kcDraw|kcd[A-Z]|KCDRAW|draw\.js/.test(before), (before.match(/.{40}(kcDraw|kcd[A-Z]|KCDRAW|draw\.js).{40}/) || [])[0]);
     const lines = before.split("\n"), a = lines.lastIndexOf("<script>"), b = lines.lastIndexOf("</script>");
     try { new vm.Script(lines.slice(a + 1, b).join("\n")); ok("the app before parses", true); } catch (e) { ok("the app before parses", false, e.message); }
