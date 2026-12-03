@@ -241,6 +241,21 @@ function fit(s, sp) {
   return { n: hi, lo, hi, sure: "calc", because, words: "Up to about " + num + (hi === 1 ? " plant fits" : " plants fit") };
 }
 function fitShort(f) { return f && f.n > 0 ? "up to about " + (f.lo === f.hi ? f.hi : f.lo + "–" + f.hi) + " fit" : f && f.n === 0 ? "too small for one" : f && f.why === "perfoot" ? "about " + (n1(f.perFoot[0]) === n1(f.perFoot[1]) ? n1(f.perFoot[0]) : n1(f.perFoot[0]) + "–" + n1(f.perFoot[1])) + " per foot of row" : f && f.why === "nospace" ? "no spacing to count from" : ""; }
+// 🗺 a planting's own squares on the map (gardenmap.js; the hub's check 2026-12-03: the card, the planting's page and the map say
+// the same count). squares → {w, h} north-up as the map draws it, or null (no squares, or none that fit this space any more).
+function squares(s, c) {
+  const K = kindOf(s && s.kind), I = v => Number.isInteger(v) && v >= 0;
+  if (!K || !K.grow || K.indoor || K.many || !(+s.w > 0 && +s.l > 0) || !c || ![c.x, c.y, c.w, c.h].every(I) || !c.w || !c.h) return null;
+  if (c.x + c.w > Math.ceil(s.w - 1e-9) || c.y + c.h > Math.ceil(s.l - 1e-9)) return null;
+  return s.turn === true ? { w: c.h, h: c.w } : { w: c.w, h: c.h };
+}
+function cellsFit(c, sp) { return fit({ kind: "bed", w: c.w, l: c.h }, sp); }   // squares in the bed's own frame (1 ft each)
+function squaresWords(s, c, sp) {   // "2 × 2 ft — up to about 1 fit" · "1 × 8 ft (a row) — about 2–3 per foot of row" · "" with no squares
+  const q = squares(s, c); if (!q) return "";
+  const f = cellsFit(c, sp), w = fitShort(f);
+  return q.w + " × " + q.h + " ft" + (f.why === "perfoot" ? " (a row)" : "") + (w ? " — " + w : "");
+}
+function plantFit(s, p, c) { const sp = spacingOf(c), q = squares(s, p && p.cells); return { q, sp, f: q ? cellsFit(p.cells, sp) : fit(s, sp) }; }
 function counted(f) { return !!f && (f.n > 0 || f.why === "perfoot"); }   // a line that gets 📐 worked out
 
 // ── writing (the page passes today and the clock's ts; nothing here reads the clock) ──
@@ -341,10 +356,12 @@ function listHTML(ctx) {
       const Y = onCard(P, s.sid, ctx.year);
       if (!Y.length) h += '<div class="gdn-note">Nothing in it.</div>';
       else {
-        const parts = Y.map(pid => { const c = ctx.crop ? ctx.crop(P[pid].crop) : null, f = fit(s, spacingOf(c)), w = fitShort(f);
+        let any = false;
+        const parts = Y.map(pid => { const F = plantFit(s, P[pid], ctx.crop ? ctx.crop(P[pid].crop) : null), w = F.q ? squaresWords(s, P[pid].cells, F.sp) : fitShort(F.f);
+          if (counted(F.f)) any = true;   // 🗺 squares on the map: counted in those squares
           const yr = +P[pid].year && +P[pid].year !== +ctx.year ? " — " + (+P[pid].year) : "";
           return e(cropLabel(ctx, P[pid].crop)) + yr + (P[pid].did && P[pid].did.done ? " (finished)" : "") + (w ? " — " + e(w) : ""); });
-        h += '<div class="gdn-rw" style="margin-top:4px"><b>In it:</b> ' + parts.join(" · ") + (Y.some(pid => counted(fit(s, spacingOf(ctx.crop ? ctx.crop(P[pid].crop) : null)))) ? " " + calc : "") + "</div>";
+        h += '<div class="gdn-rw" style="margin-top:4px"><b>In it:</b> ' + parts.join(" · ") + (any ? " " + calc : "") + "</div>";
         if (!(area(s) > 0) && !K.indoor) h += '<div class="gdn-note">Add its size to see how many plants fit.</div>';
       }
       if (ctx.more) h += ctx.more(s.sid) || "";   // GARDENWORKHOOK: lines the page adds to a growing space's card
@@ -374,9 +391,10 @@ function whereHTML(ctx, pid) {
   h += "</div>";
   if (p.space && !cur) h += '<div class="gdn-note">Its space was removed.</div>';
   if (cur) {
-    const f = fit(cur, spacingOf(ctx.crop ? ctx.crop(p.crop) : null));
+    const F = plantFit(cur, p, ctx.crop ? ctx.crop(p.crop) : null), f = F.f;
     const b = ctx.badge ? ctx.badge("calc") : "";
-    h += '<div class="gdn-note">' + (f.n != null ? e(f.words) + " in " + e(cur.name) + " " + b + " — " + e(f.because) + "." : f.why === "perfoot" ? e(f.words) + " " + b : e(f.words)) + "</div>";
+    if (F.q) h += '<div class="gdn-note">On the map: ' + e(squaresWords(cur, p.cells, F.sp)) + " of " + e(cur.name) + (counted(f) ? " " + b : "") + (f.because ? " — " + e(f.because) : "") + ".</div>";   // 🗺 its own squares
+    else h += '<div class="gdn-note">' + (f.n != null ? e(f.words) + " in " + e(cur.name) + " " + b + " — " + e(f.because) + "." : f.why === "perfoot" ? e(f.words) + " " + b : e(f.words)) + "</div>";
   }
   return h;
 }
@@ -387,7 +405,7 @@ function whereWord(ctx, pid) {   // "in Bed 1" for the crop card's planting line
 
 const API = { version: 1, KINDS, MULCH, WATER, SID_RE, KEYS, LIM, HANDLERS,
   kindOf, growing, recOk, putOk, list, nextOrder, usedBy, inYear, onCard, area, sizeWords, detailWords,
-  range, spacingOf, fit, fitShort, fromForm, removePlan, move, formHTML, listHTML, whereHTML, whereWord };
+  range, spacingOf, fit, fitShort, squares, cellsFit, squaresWords, fromForm, removePlan, move, formHTML, listHTML, whereHTML, whereWord };
 if (typeof window !== "undefined") window.HA_GARDEN_SPACES = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

@@ -229,6 +229,31 @@ ok("GARDENWORKHOOK: ctx.top goes after the intro, ctx.more(sid) on each growing 
     const h = G.listHTML(ctx({ spaces: sp, plantings: {}, top: "<i>TOP</i>", more: sid => "<i>MORE " + sid + "</i>" }));
     return h.indexOf("<i>TOP</i>") > h.indexOf("gdn-sub") && h.indexOf("<i>TOP</i>") < h.indexOf("Bed A") && h.includes("MORE s-bed00001") && !h.includes("MORE s-heap0001")
       && h.indexOf("MORE s-bed00001") < h.indexOf("Heap") && !/TOP|MORE/.test(G.listHTML(ctx({ spaces: sp, plantings: {} }))); })());
+// 🗺 squares on the map (the hub's check 2026-12-03): the card, the planting's page and the map say the same count
+{
+  const sq = { "s-sq000001": { name: "Bed Q", kind: "bed", w: 4, l: 8, order: 0, ts: T } };
+  const pq = { t1: { crop: "tomato", year: 2027, season: "spring", space: "s-sq000001", cells: { x: 0, y: 0, w: 2, h: 2 } },
+    t2: { crop: "pepper", year: 2027, season: "spring", space: "s-sq000001", cells: { x: 2, y: 0, w: 2, h: 2 } },
+    t3: { crop: "lettuce-leaf", year: 2027, season: "spring", space: "s-sq000001", cells: { x: 0, y: 2, w: 2, h: 1 } } };
+  const h = strip(G.listHTML(ctx({ spaces: sq, plantings: pq })));
+  ok("three crops on the map in a 4 × 8 bed: the card counts each in its own squares, with their size (not the whole bed)",
+    /🍅 Tomatoes — 2 × 2 ft — up to about 1 fit/.test(h) && /Peppers — 2 × 2 ft — up to about \d+(–\d+)? fit/.test(h) && /Lettuce, leaf — 2 × 1 ft — up to about \d+(–\d+)? fit/.test(h) && !/up to about 10 fit|128/.test(h), h.slice(0, 700));
+  const tom = crop("tomato"), sp2 = G.spacingOf(tom);
+  ok("…the same shared fit maths: tomatoes in 2 × 2 squares = fit() of a 2 × 2 bed", J(G.cellsFit({ x: 0, y: 0, w: 2, h: 2 }, sp2)) === J(G.fit({ kind: "bed", w: 2, l: 2 }, sp2)));
+  const mixed = Object.assign({}, pq, { t3: Object.assign({}, pq.t3) }); delete mixed.t3.cells;
+  const hm = strip(G.listHTML(ctx({ spaces: sq, plantings: mixed })));
+  ok("one with squares beside one without in the same bed: squares for the first, today's whole-bed line for the other",
+    /Tomatoes — 2 × 2 ft — up to about 1 fit/.test(hm) && /Lettuce, leaf — up to about 128 fit/.test(hm), hm.slice(0, 700));
+  const w1 = strip(G.whereHTML(ctx({ spaces: sq, plantings: pq }), "t1")), w3 = strip(G.whereHTML(ctx({ spaces: sq, plantings: mixed }), "t3"));
+  ok("📍 Where it grows: with squares, 'On the map: 2 × 2 ft — up to about 1 fit of Bed Q', worked out from those squares", /On the map: 2 × 2 ft — up to about 1 fit of Bed Q/.test(w1) && /worked out from 2 × 2 ft/.test(w1) && !/Up to about 10/.test(w1), w1);
+  ok("…without squares: today's whole-bed line", /Up to about 128 plants fit in Bed Q/.test(w3), w3);
+  const turned = { "s-sq000001": Object.assign({}, sq["s-sq000001"], { turn: true }) };
+  ok("a turned bed shows the squares as the map draws them (north-up): 2 × 1 own → 1 × 2 ft", /Lettuce, leaf — 1 × 2 ft/.test(strip(G.listHTML(ctx({ spaces: turned, plantings: pq })))));
+  const shrunk = { "s-sq000001": Object.assign({}, sq["s-sq000001"], { w: 2, l: 2 }) };
+  ok("squares that no longer fit the bed (made smaller): the whole-bed line again, as on the map", /Peppers — up to about/.test(strip(G.listHTML(ctx({ spaces: shrunk, plantings: pq })))) && !/Peppers — 2 × 2 ft/.test(strip(G.listHTML(ctx({ spaces: shrunk, plantings: pq })))));
+  ok("a row crop on squares says so: carrots 1 × 8 ft (a row) — per foot of row", /^1 × 8 ft \(a row\) — about [\d.–]+ per foot of row$/.test(G.squaresWords(sq["s-sq000001"], { x: 3, y: 0, w: 1, h: 8 }, G.spacingOf(crop("carrot")))));
+  ok("no squares, pots or a shelf: no squares words", G.squaresWords(sq["s-sq000001"], null, sp2) === "" && G.squares({ name: "P", kind: "container", w: 2, l: 2, order: 0, ts: T }, { x: 0, y: 0, w: 1, h: 1 }) === null && G.squares({ name: "S", kind: "shelf", w: 2, l: 4, order: 0, ts: T }, { x: 0, y: 0, w: 1, h: 1 }) === null);
+}
 let H = G.listHTML(ctx({ spaces: {}, plantings: {} }));
 ok("empty: a plain sentence and ＋ Add a space", /No spaces yet\. Add each bed, row, group of pots or other spot you grow in — only a name is needed\./.test(H) && /gdnSpcAdd\(\)/.test(H));
 H = G.listHTML(ctx());
@@ -284,7 +309,7 @@ ok("one marked block: GARDENSPACES_START at the top, GARDENSPACES_END at the end
   ok("in a browser it registers window.HA_GARDEN_SPACES with the same functions", w.HA_GARDEN_SPACES && typeof w.HA_GARDEN_SPACES.fit === "function" && w.HA_GARDEN_SPACES.version === 1);
 }
 ok("no family's name, town or ZIP in the file", !/\b\d{5}\b/.test(RAW) && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury|Rowan)\b/i.test(RAW));
-ok("small: under 32 KB (was 30; +x, y, turn for the 🗺 map, 2026-12-03)", Buffer.byteLength(RAW) < 32 * 1024, Buffer.byteLength(RAW));
+ok("small: under 34 KB (was 30; +x, y, turn and the squares count for the 🗺 map, 2026-12-03)", Buffer.byteLength(RAW) < 34 * 1024, Buffer.byteLength(RAW));
 ["index.html", "sw.js"].forEach(fn => {
   const t = fs.readFileSync(path.join(__dirname, fn), "utf8");
   ok(fn + " does not name gardenspaces.js (only garden.js loads it)", t.indexOf("gardenspaces") < 0 && t.indexOf("HA_GARDEN_SPACES") < 0);

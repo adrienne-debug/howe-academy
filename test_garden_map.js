@@ -238,6 +238,10 @@ st.writes = []; M.act("turn");
 ok("…↻ Turn a quarter: one write with turn: true", st.writes.length === 1 && st.writes[0][1].turn === true);
 st.writes = []; M.act("sel", { t: "space", id: "s-pots" }); M.act("off");
 ok("…Take off the map: one write without x, y, and ↩ Undo puts the old record back", st.writes.length === 1 && !("x" in st.writes[0][1]) && st.undo && st.undo.val.x === 31 && /off the map/.test(st.undo.text));
+// the map's words for a planting's squares are gardenspaces.js's own (one copy, the same as the Spaces card)
+st = fakePage(); M.act("open", { sid: "s-bed1" });
+ok("the map's \"2 × 2 ft — up to about 1 fit\" is gardenspaces.squaresWords, word for word", M.html().indexOf(SP.squaresWords(st.data.spaces["s-bed1"], st.data.plantings.p1.cells, SP.spacingOf(crop("tomato")))) >= 0 && /2 × 2 ft — up to about 1 fit/.test(M.html()) && !/function plantWords[^}]*fitShort/.test(RAW));
+st = fakePage();
 // a marker
 st.writes = []; M.act("addmark", { k: "walnut" }); M.tapSquare(50, 10);
 ok("a walnut marker: tap its kind, tap the map → one new record, centred on the tap", st.writes.length === 1 && /^garden\/marks\/mk-test/.test(st.writes[0][0]) && st.writes[0][1].x === 35 && st.writes[0][1].kind === "walnut" && M.markOk(st.writes[0][1]));

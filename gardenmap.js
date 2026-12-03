@@ -134,7 +134,7 @@ function cellsOk(c, s) {
 
 // ── plants in squares: gardenspaces.js's spacing and fit maths, given the squares as a little bed (one copy, no drift) ──
 function spacing(c) { const SP = SPX(); return SP ? SP.spacingOf(c) : null; }
-function cellFit(c, cells) { const SP = SPX(); return SP && cells ? SP.fit({ kind: "bed", w: cells.w, l: cells.h }, SP.spacingOf(c)) : null; }
+function cellFit(c, cells) { const SP = SPX(); return SP && cells ? SP.cellsFit(cells, SP.spacingOf(c)) : null; }   // gardenspaces.js's one copy
 function isRowCrop(c) { const SP = SPX(); return !!SP && SP.fit({ kind: "bed", w: 4, l: 4 }, SP.spacingOf(c)).why === "perfoot"; }
 function footOf(c) { const sp = spacing(c); return !sp || sp.by !== "in" ? 1 : Math.max(1, Math.ceil(sp.hi / 12 - 1e-9)); }   // one plant's squares each way
 // defaultCells(crop, space, taken[own rects]) → own-frame squares for a newly dropped planting: one plant's room (a row the
@@ -498,8 +498,8 @@ function spaceName(s) { const K = kindOf(s) || {}; return (K.em || "🧺") + " "
 function plantWords(d, pid) {   // "2 × 2 ft — up to about 1 plant fits" for a planting with squares
   const p = d.plantings[pid], c = crop(p.crop), s = d.spaces[p.space];
   if (!p.cells || !s) return "not on the grid yet";
-  const dc = toDisp(p.cells, s), f = cellFit(c, p.cells), SP = SPX(), short = f && SP ? SP.fitShort(f) : "";
-  return dc.w + " × " + dc.h + " ft" + (isRowCrop(c) ? " (a row)" : "") + (short ? " — " + short : "");
+  const SP = SPX();
+  return (SP && SP.squaresWords(s, p.cells, SP.spacingOf(c))) || "not on the grid yet";   // the same words as the Spaces card (gardenspaces.js)
 }
 function yardHTML(d, Y, ro, W8) {
   const ty = thisYear(), L = spacesFor(d, Y, ty).filter(onYardKind), placed = L.filter(onYard), marks = Object.keys(d.marks).filter(k => markOk(d.marks[k])).sort();
