@@ -203,6 +203,29 @@ ok("no timers, no storage, no database, no other outside service", !/setTimeout|
     ok("💰 Open Money goes to the Money tab and closes the check screen", S.T.sec() === "money" && S.f() === null);
   }
 
+  console.log("\n── → 🫘 Add to my seeds on a 💰 Money seed line ──");
+  {
+    const S = gready();
+    S.ctx.gdnSec("money"); S.load();
+    const REC = { "r-mon001": { store: "Made-up Garden Shop", iso: "2026-03-01", lines: [{ t: "Tomato seeds Cherokee Purple", p: 3.5, cat: "seeds" }, { t: "Compost", p: 8, cat: "soil" }, { t: "Bean seed", p: 2.99, cat: "seeds" }], photoCount: 0, ts: 1 } };
+    S.serve("money/receipts", REC); S.serve("money/budget", null);
+    S.ctx.gdmOpen("r-mon001"); S.T.draw();
+    const n = (S.html().match(/→ 🫘 Add to my seeds/g) || []).length;
+    ok("an open 💰 Money receipt: “→ 🫘 Add to my seeds” on each seed line, not on the compost", n === 2 && /gdmToSeeds\(&#39;r-mon001&#39;,0\)/.test(S.html()) && !/gdmToSeeds\(&#39;r-mon001&#39;,1\)/.test(S.html()));
+    ok("…this file is not loaded by drawing the button", S.files().indexOf("gardenseedphoto.js") < 0);
+    S.ctx.gdmToSeeds("r-mon001", 1);
+    ok("the compost line can't be sent", S.T.sec() === "money");
+    S.ctx.gdmToSeeds("r-mon001", 0); S.load(); S.T.draw();
+    const L = S.f() && S.f().lines, t = textOf(S);
+    ok("tapping it opens 🫘 Seeds with that one line to check: matched Tomatoes, from the store, no variety or year guessed", S.T.sec() === "seeds" && /🫘 A seed line from 💰 Money/.test(t) && L.length === 1 && L[0].crop === "tomato" && L[0].from === "Made-up Garden Shop" && L[0].variety === "" && L[0].year === "");
+    ok("…nothing read (no photo, no ✨ Read it, no call), nothing written", !/✨ Read it/.test(S.html()) && !/＋ 📷/.test(S.html()) && S.fetches.length === 0 && S.writes.length === 0);
+    S.ctx.gspSet(0, "variety", "Cherokee Purple"); S.ctx.gspSet(0, "year", "2026"); S.ctx.gspSave();
+    ok("Save: ONE ordinary packet record; the receipt itself untouched", S.writes.length === 1 && SEEDPATH.test(S.writes[0].path) && J(Object.keys(S.writes[0].val).sort()) === J(["crop", "from", "left", "place", "ts", "variety", "year"]));
+    S.ctx.gdnSec("money"); S.ctx.gdmOpen("r-mon001"); S.ctx.gdmToSeeds("r-mon001", 2); S.T.draw();
+    ok("“Bean seed” → not matched, the beans offered (she picks)", S.f().lines[0].crop === "" && /⚠ Not matched — “Bean seed”/.test(textOf(S)));
+    allW.push(...S.writes);
+  }
+
   console.log("\n── who: Dad can; a kid's device gets nothing; a dry run never reads and never writes ──");
   {
     const D = gready({ mom: false, kiosk: true, role: "dad" });
@@ -230,8 +253,9 @@ ok("no timers, no storage, no database, no other outside service", !/setTimeout|
     ok("dry run: no ✨ Read it — it says it's a dry run and nothing is saved", !/✨ Read it/.test(Y.html()) && /dry run/.test(Y.html()) && /isn't read here/.test(Y.html()));
     Y.answer = ans({ packets: [{ crop: "Tomato", variety: "X", year: 2026, company: "" }] }); await Y.ctx.gspRead();
     ok("dry run: the reader is never called", Y.fetches.length === 0 && Y.f().lines.length === 0);
-    Y.f().lines.push({ text: "Tomato", crop: "tomato", how: "picked", cands: [], variety: "", year: "2026", from: "", src: "", qty: 0, skip: false }); Y.ctx.gspSave();
-    ok("dry run: Save writes nothing to the database", Y.writes.length === 0 && Y.fetches.length === 0 && /＋ Saved 1 packet/.test(Y.html()));
+    Y.ctx.gdnSec("money"); Y.load(); Y.serve("money/receipts", { "r-mon002": { store: "S", iso: "2026-03-01", lines: [{ t: "Okra seed", p: 3, cat: "seeds" }], photoCount: 0, ts: 1 } }); Y.serve("money/budget", null);
+    Y.ctx.gdmToSeeds("r-mon002", 0); Y.load(); Y.ctx.gspSet(0, "year", "2026"); Y.ctx.gspSave();
+    ok("dry run: Save (from a 💰 Money line) writes nothing to the database", Y.writes.length === 0 && Y.fetches.length === 0);
   }
 
   console.log("\n── loaded only when asked ──");

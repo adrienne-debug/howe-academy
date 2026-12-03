@@ -32,7 +32,8 @@
 //               the kind of place, the sprout test). A crop's card only shows "Seeds: N packets", which jumps here.
 //               📷 From a photo (GARDENSEEDPHOTOHOOK 2026-12-03, gardenseedphoto.js): the family's Claude key reads a packet photo
 //               into lines to check; each saved line is one ordinary packet. 🧾 From a receipt: the same reader pointed at seeds —
-//               the seed lines become packet lines, the rest is left alone. Loaded only when 📷 or 🧾 is tapped.
+//               the seed lines become packet lines, the rest is left alone. A seed line on a 💰 Money receipt has
+//               "→ 🫘 Add to my seeds", the same check for that one line. Loaded only when one of those is tapped.
 //   🥕 Harvest  GARDENHARVESTPAGE 2026-12-03 (plan step 8, below): log a picking in two taps (the crop, then Save), → Pantry on
 //               her tap, and this year so far with "about $__ of food" from the family's own prices (gardenharvest.js draws it).
 //               A 🌱 Growing now line gets "🥕 Picked some", which opens Harvest with that crop chosen.
@@ -1401,6 +1402,12 @@ function gdnSeedPhoto(kind){
   spAsk={k:kind};need("seedphoto");need("extra");draw();
 }
 function gdnSeedPhotoNo(){spShut();draw();}
+// → 🫘 Add to my seeds on a seed line of a saved 💰 Money receipt (PLAN §4.10 "a seed line can become a packet"): that one line,
+// checked the same way — nothing is read, nothing is saved before Save
+function spFromMoney(L){
+  if(!can()||!L||!String(L.text||"").trim())return;
+  gdnSec("seeds");spAsk={k:"money",line:{text:String(L.text).slice(0,140),store:String(L.store||"").slice(0,80)}};need("seedphoto");need("extra");draw();
+}
 // GARDENSEEDPHOTOHOOK_END
 // GARDENOWN_START — ✏️ Your own crops (PLAN §4.16; her words 2026-12-02: "I'd also like to add in the plan where people could add their
 // own type of crop and fill in all the details in its card as well. So maybe it's a more specific of what's already in there." Her answers
@@ -2347,7 +2354,7 @@ function mnRedraw(){
   mnWait=false;draw();
 }
 function mnFlush(){if(mnWait)mnRedraw();}   // her next tap anywhere on the page (after that tap's own handler has run)
-const MNP={can,isMom,today,dry,money:()=>gd.money,spaces:mnSpaces,crops:mnCrops,put,putPhoto,readPhotos,redraw:mnRedraw,
+const MNP={can,isMom,today,dry,money:()=>gd.money,spaces:mnSpaces,crops:mnCrops,put,putPhoto,readPhotos,redraw:mnRedraw,toSeeds:spFromMoney,
   key:()=>{if(dry())return "";try{return (typeof kitCapKey==="function"&&kitCapKey())||"";}catch(e){return "";}}};   // a dry run never reads a receipt
 function moneyHTML(){
   mnListen();need("money");need("extra");   // the longer crop list too, so a line tagged with one of those crops keeps its name

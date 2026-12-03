@@ -34,7 +34,8 @@
 // HOW garden.js USES IT (its hook, not in this file yet): FILES {money:"gardenmoney.js"} loads only when 💰 Money is drawn or the
 // Overview card asks; each draw calls HA_GARDEN_MONEY.bind(page) with
 //   {can, isMom, today, money:()=>gd.money, spaces:()=>[{id,name}], crops:()=>[{id,name,emoji}], key:()=>kitCapKey(),
-//    put(path,val) (garden.js's one door; it calls putOk below), putPhoto(rid,urls|null), readPhotos(rid)→Promise, redraw, fetch?}
+//    put(path,val) (garden.js's one door; it calls putOk below), putPhoto(rid,urls|null), readPhotos(rid)→Promise, redraw, fetch?,
+//    toSeeds({text, store}) — a seed line's "→ 🫘 Add to my seeds" (GARDENSEEDPHOTO 2026-12-03: it opens 🫘 Seeds' check screen; nothing is written here)}
 // and puts sectionHTML() under the tabs. The Overview card: cardNumbers(money, year) and cardHTML(numbers).
 // NAMES: window handlers start gdm, css classes gdm- (garden.js keeps gdn to itself — test_window_names 5d). This file never
 // touches the database itself and runs nothing until garden.js asks.
@@ -334,9 +335,10 @@ function receiptHTML(r) {
     '<small>' + esc(shortDate(r.iso)) + ' · ' + L.length + ' line' + (L.length === 1 ? '' : 's') + (r.photoCount ? ' · 📎' : '') + '</small></span><span class="gdm-amt">' + usd(g) +
     (r.total != null && Math.abs(r.total - g) > 0.004 ? '<small>of ' + usd(r.total) + '</small>' : '') + '</span></button>';
   if (on) {
-    h += '<div class="gdm-bd">' + receiptPhotos(r) + L.map(l => {
+    h += '<div class="gdm-bd">' + receiptPhotos(r) + L.map((l, i) => {
       const tags = [catLabel(l.cat), l.space ? "📍 " + (nameOf("spaces", l.space) || "a space that's gone") : "", l.crop ? (nameOf("crops", l.crop) || "a crop") : ""].filter(Boolean).join(" · ");
-      return '<div class="gdm-line' + (l.cat === NOT_COUNTED ? ' out' : '') + '"><span class="gdm-lt">' + esc(l.t) + '<small>' + esc(tags) + '</small></span><span class="gdm-amt">' + usd(lineNet(l)) +
+      const toS = l.cat === "seeds" && can() && page && typeof page.toSeeds === "function" ? '<button class="gdm-btn sm gdm-tos" onclick="gdmToSeeds(' + q(r.id) + ',' + i + ')">→ 🫘 Add to my seeds</button>' : '';   // PLAN §4.10: a seed line can become a packet
+      return '<div class="gdm-line' + (l.cat === NOT_COUNTED ? ' out' : '') + '"><span class="gdm-lt">' + esc(l.t) + '<small>' + esc(tags) + '</small>' + toS + '</span><span class="gdm-amt">' + usd(lineNet(l)) +
         (l.disc || l.tax ? '<small>' + usd(l.p) + (l.disc ? ' − ' + usd(l.disc) + ' off' : '') + (l.tax ? ' + ' + usd(l.tax) + ' tax' : '') + '</small>' : '') + '</span></div>'; }).join("");
     if (r.tax || r.discount) h += '<div class="gdm-sub">' + (r.discount ? 'Order discount ' + usd(r.discount) + ' and ' : '') + (r.tax ? 'tax ' + usd(r.tax) + ' ' : '') + 'shared across the lines by price, to the cent.</div>';
     if (can()) h += '<div class="gdm-acts"><button class="gdm-btn sm" onclick="gdmEdit(' + q(r.id) + ')">✏️ Change</button><button class="gdm-btn sm" onclick="gdmRemove(' + q(r.id) + ')">🗑 Remove</button></div>';
@@ -500,6 +502,7 @@ function gdmUndo() {
   ui.msg = ""; redraw();
 }
 function gdmPdf(rid, i) { const u = (ui.photos[rid] || [])[i]; if (!u) return; try { fetch(u).then(r => r.blob()).then(b => { window.open(URL.createObjectURL(b), "_blank"); }); } catch (e) {} }
+function gdmToSeeds(rid, i) { const r = (moneyData().receipts || {})[rid], l = r && linesOf(r)[i]; if (!can() || !l || l.cat !== "seeds" || !page || typeof page.toSeeds !== "function") return; try { page.toSeeds({ text: l.t, store: r.store || "" }); } catch (e) {} }   // the line → 🫘 Seeds' check screen (garden.js); nothing written here
 function gdmYear(d) { const y = year() + (d > 0 ? 1 : -1); if (y > +today().slice(0, 4) || y < 2000) return; ui.year = y; ui.open = null; redraw(); }
 function gdmBudget() { if (!isMom()) return; const B = budgetOf(moneyData(), year()), cats = {}; Object.keys(B.cats).forEach(k => { cats[k] = String(B.cats[k]); }); ui.bud = { total: B.total != null ? String(B.total) : "", cats, msg: "" }; ui.form = null; ui.msg = ""; redraw(); }
 function gdmBudSet(k, v) { const b = ui.bud; if (!b) return; v = String(v == null ? "" : v); if (k === "total") b.total = v; else if (CAT[k] && k !== NOT_COUNTED) b.cats[k] = v; }
@@ -544,13 +547,14 @@ const CSS = `
 .gdm-l2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gdm-l2 .gdm-sel{flex:1 1 120px;width:auto}.gdm-l2 .gdm-sel.gdm-cat{flex:1 1 200px}
 .gdm-net{font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .gdm-chip{border:1.5px solid #cbd5e1;border-radius:99px;background:#fff;padding:2px 9px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.gdm-tos{display:block;margin-top:4px}
 .gdm-guess{font-size:11px;font-weight:800;color:#7c3aed;background:#f5f3ff;border-radius:99px;padding:2px 8px}
 `;
 function style() { try { if (typeof document !== "undefined" && document.head && !document.getElementById("gdm-style")) { const s = document.createElement("style"); s.id = "gdm-style"; s.textContent = CSS; document.head.appendChild(s); } } catch (e) {} }
 // bind(p): garden.js hands over what this file may ask of the page. Called on each draw of 💰 Money (Mom or Dad only).
 function bind(p) { page = p || null; style(); }
 
-const handlers = { gdmNew, gdmCancel, gdmSet, gdmRow, gdmRowAdd, gdmRowDel, gdmTaxed, gdmRedraw, gdmKeep, gdmDrop, gdmForget, gdmPick, gdmRead, gdmSave, gdmOpen, gdmEdit, gdmRemove, gdmUndo, gdmPdf, gdmYear, gdmBudget, gdmBudSet, gdmBudNo, gdmBudSave };
+const handlers = { gdmNew, gdmCancel, gdmSet, gdmRow, gdmRowAdd, gdmRowDel, gdmTaxed, gdmRedraw, gdmKeep, gdmDrop, gdmForget, gdmPick, gdmRead, gdmSave, gdmOpen, gdmEdit, gdmRemove, gdmUndo, gdmPdf, gdmToSeeds, gdmYear, gdmBudget, gdmBudSet, gdmBudNo, gdmBudSave };
 const API = {
   bind, sectionHTML, cardNumbers, cardHTML, totals, putOk, recOk, budOk, photosOk, fromForm, budFromForm, loadAnswer, read, requestBody,
   CATS, NOT_COUNTED, RC_PROMPT, RC_MAX, CSS, handlers,
@@ -563,7 +567,7 @@ const API = {
 if (typeof window !== "undefined") {
   window.HA_GARDEN_MONEY = API;
   Object.assign(window, {
-    gdmNew, gdmCancel, gdmSet, gdmRow, gdmRowAdd, gdmRowDel, gdmTaxed, gdmRedraw, gdmKeep, gdmDrop, gdmForget, gdmPick, gdmRead, gdmSave, gdmOpen, gdmEdit, gdmRemove, gdmUndo, gdmPdf, gdmYear, gdmBudget, gdmBudSet, gdmBudNo, gdmBudSave
+    gdmNew, gdmCancel, gdmSet, gdmRow, gdmRowAdd, gdmRowDel, gdmTaxed, gdmRedraw, gdmKeep, gdmDrop, gdmForget, gdmPick, gdmRead, gdmSave, gdmOpen, gdmEdit, gdmRemove, gdmUndo, gdmPdf, gdmToSeeds, gdmYear, gdmBudget, gdmBudSet, gdmBudNo, gdmBudSave
   });
 }
 if (typeof module !== "undefined" && module.exports) module.exports = API;
