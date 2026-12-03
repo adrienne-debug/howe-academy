@@ -33,15 +33,15 @@ const HARD = /transplant|direct[- ]?sow|direct[- ]?seed|germinat/i;
 // ── a fresh sandbox each time: a stub db that records writes / listens / onces, a stub document that records <script>s ──
 function boot(o) {
   o = o || {};
-  const S = { writes: [], listens: [], onces: [], fns: {}, scripts: [], repaints: 0, mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || "2026-12-01" };
+  const S = { writes: [], listens: [], offs: [], onces: [], fns: {}, scripts: [], repaints: 0, upd: null, mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || "2026-12-01" };
   const el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", style: {}, focus() {}, appendChild() {}, contains() { return false; } });
   const nodes = {};
   const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
     head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
   const db = o.noDb ? null : { ref(p) { const P = p === undefined ? "" : p; return {
-    set(v) { S.writes.push({ op: "set", path: P, val: clone(v) }); }, update(v) { S.writes.push({ op: "update", path: P, val: clone(v) }); },
+    set(v) { S.writes.push({ op: "set", path: P, val: clone(v) }); }, update(v) { S.writes.push({ op: "update", path: P, val: clone(v) }); return S.upd ? S.upd(v) : undefined; },
     remove() { S.writes.push({ op: "remove", path: P }); }, push(v) { S.writes.push({ op: "push", path: P }); },
-    on(ev, fn) { S.listens.push(P); S.fns[P] = fn; }, once(ev, fn) { S.onces.push(P); } }; } };
+    on(ev, fn) { S.listens.push(P); S.fns[P] = fn; }, off(ev, fn) { S.offs.push(P); if (S.fns[P] === fn) delete S.fns[P]; }, once(ev, fn) { S.onces.push(P); } }; } };
   const LS = {};
   const ctx = { console: { log() {}, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => S.today, _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
     gwShowToast() {}, giftNowRepaint() { S.repaints++; }, HA_LS: { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } },
@@ -471,7 +471,7 @@ console.log("\n# GARDENSTEPS: gardenflow.js loads only for a family with a plant
   N.ctx.gdnStartAsk(id2); N.ctx.gdnStartSave("2027-02-20");
   ok("the first ✓ Started asks for gardenflow.js (once)", N.files().filter(f => f === "gardenflow.js").length === 1, N.files());
   const G = grown({ p1: ONION }, { today: "2027-02-12" });
-  ok("a family with a planting: gardenflow.js loads with the other three, once (and, with a crop picked, the care calendar for 📋 steps that are due — GARDENOWNSTEPS)", G.files().filter(f => f === "gardenflow.js").length === 1 && G.files().filter(f => f !== "gardencare_nc_central.js" && f !== "gardenwxpage.js").length === 4 && G.files().filter(f => f === "gardencare_nc_central.js").length <= 1 && G.files().filter(f => f === "gardenwxpage.js").length <= 1, G.files());   // GARDENWXHOOK: This week also asks for the weather page file (no spot here, so not the rules)
+  ok("a family with a planting: gardenflow.js loads with the other three, once (and, with a crop picked, the care calendar for 📋 steps that are due — GARDENOWNSTEPS)", G.files().filter(f => f === "gardenflow.js").length === 1 && G.files().filter(f => f !== "gardencare_nc_central.js" && f !== "gardenwxpage.js" && f !== "gardenjobs.js").length === 4 && G.files().filter(f => f === "gardencare_nc_central.js").length <= 1 && G.files().filter(f => f === "gardenwxpage.js").length <= 1 && G.files().filter(f => f === "gardenjobs.js").length <= 1, G.files());   // GARDENWXHOOK: This week also asks for the weather page file (no spot here, so not the rules) · GARDENJOBSHOOK: and gardenjobs.js (picks on This week)
   const P = boot({ today: "2027-02-12" }); P.ctx.gardenNowLines(); P.serve("picks", { "onion-bulb": { on: true } });
   ok("the NOW line with picks but before plantings are in: not loaded yet", P.files().indexOf("gardenflow.js") < 0);
   P.load(); P.serve("place", { has: { shelf: true } }); P.serve("dates", null); P.serve("snooze", null); P.serve("plantings", { p1: ONION });
@@ -677,7 +677,7 @@ console.log("\n# GARDENWXHOOK (2026-12-03): the weather files load only where th
 {
   const S = ready({ place: { has: {} }, picks: { kale: { on: true } } }); S.load(); S.T.draw();
   ok("This week for Mom, no spot saved: gardenwxpage.js loads (the 'Weather is off' line), gardenwx.js does not", S.files().indexOf("gardenwxpage.js") >= 0 && S.files().indexOf("gardenwx.js") < 0 && /Weather is off/.test(S.html()), S.files());
-  ok("… and the listeners are still the page's 15 (the weather adds none)", S.listens.length === 15, S.listens);
+  ok("… and the listeners are still the page's 15 (the weather adds none; GARDENJOBSHOOK's garden/jobs is the only other)", S.listens.filter(p => p !== "garden/jobs").length === 15 && new Set(S.listens).size === 16, S.listens);
   const C = boot(); C.ctx.HA_LS.setItem("ha_gd_sec", "crops"); C.open(); C.load(); C.T.setData({ place: { lat: 35.78, lon: -78.64 }, picks: { kale: { on: true } } }); C.T.reset(); C.ctx.gdnSec("crops"); C.load(); C.T.draw(); C.load();
   ok("🌱 Crops: neither weather file loads", C.files().every(f => !/^gardenwx/.test(f)), C.files());
   const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { kale: { on: true } }); N.load(); N.serve("place", { lat: 35.78, lon: -78.64, has: {} }); ["dates", "plantings", "snooze"].forEach(k => N.serve(k, null)); N.load(); N.ctx.gardenNowLines();
@@ -850,5 +850,178 @@ console.log("\n# 🗺 the map on the page (GARDENMAPPAGE 2026-12-03): a button o
   ok("a kid's device: the button does nothing, nothing read or loaded", K.T.mapOpen() === false && K.listens.length === 0 && K.scripts.length === 0);
 }
 
-console.log("\n" + pass + " passed, " + fail + " failed");
-process.exit(fail ? 1 : 0);
+// ════════ GARDENJOBSHOOK (plan step 7, 2026-12-03): 📤 Send on This week — gardenjobs.js hooked into the page ════════
+console.log("\n# GARDENJOBSHOOK: 📤 Send a garden job (gardenjobs.js on the page)");
+const JST = (name, w) => Object.assign({ name }, w, { ts: 5 });
+const JOBD = () => ({ place: { has: { shelf: true } }, picks: { tomato: { on: true, ts: 1 }, "onion-bulb": { on: true, ts: 1 }, kale: { on: true, ts: 1 } },
+  plantings: { p1: { crop: "tomato", year: 2027, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-12-20" }, ts: 1 },
+               p2: { crop: "onion-bulb", year: 2026, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-12-12" }, ts: 1 } },
+  steps: { tomato: { "ms-cal01": JST("Order seed", { from: "01-05", to: "01-20" }) } } });
+const KIDS = [{ id: "ava", name: "Ava" }, { id: "ben", name: "Ben" }];
+function jobPage(o) {   // This week, open and loaded, with gardenjobs.js in and a made-up roster
+  o = Object.assign({ today: "2027-01-10" }, o || {});
+  const S = boot(o); S.ctx.ROSTER_DEF = KIDS; S.ctx.calendarData = { events: {} };
+  S.open(o.role); S.load(); S.serveAll(o.d || JOBD()); S.load(); S.T.setData(o.d || JOBD()); S.T.reset(); S.T.draw();
+  for (let i = 0; i < 3; i++) { S.load(); S.T.draw(); }
+  if (S.fns["garden/jobs"]) S.fns["garden/jobs"]({ val: () => null });
+  S.writes.length = 0; S.J = S.ctx.HA_GARDEN_JOBS; S.JT = S.ctx._gjTest; return S;
+}
+const sends = h => (h.match(/gdjSend\(&#39;[^&]*/g) || []).map(x => x.slice(13));
+{
+  const RE = new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1));
+  ok("GD_OK takes garden/jobs/<4–40> and its /mk, nothing looser", ["garden/jobs/jab12", "garden/jobs/j" + "a".repeat(39), "garden/jobs/jab12/mk"].every(p => RE.test(p))
+    && !["garden/jobs", "garden/jobs/abc", "garden/jobs/j" + "a".repeat(40), "garden/jobs/jab12/t", "garden/jobs/jab12/mk/x", "garden/jobs/ja.b12"].some(p => RE.test(p)));
+  ok("put(): garden/jobs goes to gardenjobs.js's own check — one line", /if\(a\[1\]==="jobs"&&!jbPutOk\(path,val\)\)return false;/.test(SRC) && SRC.split("jbPutOk(path,val)").length === 3 && SRC.split("jbPutOk(").length === 3);   // the one call + its definition
+  ok("the jobs paths are not Mom-only in GD_MOM (Dad sends to the lists and the calendar)", !/jobs/.test(SRC.match(/const GD_MOM=(\/.*\/);/)[1]));
+  ok("FILES.jobs is gardenjobs.js, ready when HA_GARDEN_JOBS is", /jobs:\{f:"gardenjobs\.js",ok:\(\)=>!!window\.HA_GARDEN_JOBS\}/.test(SRC));
+  const wakeSrc = SRC.slice(SRC.indexOf("function wake(){"), SRC.indexOf("\n", SRC.indexOf("function wake(){")));
+  ok("wake() (the 🔴 NOW line's path) never asks for the jobs", !/jobs|jb/.test(wakeSrc));
+  const blk = SRC.slice(SRC.indexOf("// GARDENJOBSHOOK_START"), SRC.indexOf("// GARDENJOBSHOOK_END"));
+  ok("the hook pays nothing and never writes outside garden/ itself (no bank, no db, no week*/config/settings/calendar)", blk.length > 500 && !/bankDirect|cuUnpay|db\.ref|momday\/|dadday\/|calendar\/|week\d|config\/|settings\/|curriculum/.test(blk.replace(/^\/\/.*$/gm, "")));
+  ok("no family's names in the hook", !/howe|adrienne|andrew|lincoln|ellis|lucy|julian/i.test(blk));
+}
+{
+  const N = boot({ today: "2027-01-10" }); N.ctx.ROSTER_DEF = KIDS; N.ctx.gardenNowLines(); N.serve("picks", JOBD().picks); N.load(); N.serveAll(JOBD()); N.ctx.gardenNowLines(); N.load(); N.ctx.gardenNowLines();
+  ok("the 🔴 NOW line: gardenjobs.js never loaded, garden/jobs never read", N.files().indexOf("gardenjobs.js") < 0 && N.listens.indexOf("garden/jobs") < 0, N.files());
+  const E = ready({ place: { has: { shelf: true } }, picks: {} }, { today: "2027-01-10" }); E.load(); E.T.draw();
+  ok("This week with no picks: gardenjobs.js not loaded, garden/jobs not read", E.files().indexOf("gardenjobs.js") < 0 && E.listens.indexOf("garden/jobs") < 0, E.files());
+  const K = boot({ mom: false, kiosk: false }); K.open(); K.load();
+  ok("a kid's device: 🔒 Mom and Dad only — nothing loaded, nothing read (no garden/jobs, no gardenJobs)", K.scripts.length === 0 && K.listens.length === 0 && /Mom and Dad only/.test(K.html()));
+  const C = boot({ today: "2027-01-10" }); C.ctx.HA_LS.setItem("ha_gd_sec", "crops"); C.open(); C.load(); C.serveAll(JOBD()); C.load(); C.T.setData(JOBD()); C.T.draw(); C.load();
+  ["crops", "seeds", "mine"].forEach(k => { C.ctx.gdnSec(k); C.load(); });
+  ok("Crops, Seeds, My garden: gardenjobs.js not loaded, garden/jobs not read", C.files().indexOf("gardenjobs.js") < 0 && C.listens.indexOf("garden/jobs") < 0, C.files());
+}
+{
+  const S = jobPage(), h = S.html(), sn = sends(h);
+  ok("This week (Mom): gardenjobs.js loaded once, one garden/jobs listener", S.files().filter(f => f === "gardenjobs.js").length === 1 && S.T.jbOn() === true && !!S.fns["garden/jobs"]);
+  ok("📤 Send on a start line, a seedling step and a 🧰 step to do (" + sn.length + ")", sn.some(r => /^s\|/.test(r)) && sn.some(r => /^g\|p1\|/.test(r)) && sn.some(r => r === "u|tomato|ms-cal01|y2027"), sn);
+  const W = ready({ place: { has: { gh: "unheated" } }, picks: { kale: { on: true, ts: noon("2026-10-01") }, spinach: { on: true, ts: noon("2026-10-01") } } }, { today: "2026-12-01" }); for (let i = 0; i < 3; i++) { W.load(); W.T.draw(); }
+  const missed = W.html().split('class="gdn-line missed"').slice(1).map(c => c.slice(0, c.indexOf('class="gdn-line')));
+  ok("🌧 missed lines get no 📤 Send (" + missed.length + " missed)", missed.length > 0 && missed.every(c => c.indexOf("gdjSend(") < 0) && /gdjSend\(/.test(W.html()));
+  const U = jobPage({ today: "2027-03-10" });
+  const watch = U.html().split('gdn-line gdn-watch').slice(1).map(c => c.slice(0, c.indexOf('class="gdn-line') < 0 ? 4000 : c.indexOf('class="gdn-line')));
+  ok("👀 watch lines get no 📤 Send (" + watch.length + " watch; " + sends(U.html()).length + " other lines have one)", watch.length > 0 && watch.every(c => c.indexOf("gdjSend(") < 0) && sends(U.html()).length > 0);
+  ok("🌿 Weeding gets no 📤 Send (its ✓ Weeded says who weeded and how long)", !/k:"w"/.test(SRC) && /🌿 Weeding is\n\/\/ not/.test(SRC));
+  S.ctx.gdnSec("crops");
+  ok("leaving This week (Crops): the jobs let go — garden/jobs off, gardenjobs.js not asked for again", S.T.jbOn() === false && S.offs.indexOf("garden/jobs") >= 0 && !S.fns["garden/jobs"]);
+  S.ctx.gdnSec("week"); S.load();
+  ok("back on This week: listening again", S.T.jbOn() === true && !!S.fns["garden/jobs"] && S.files().filter(f => f === "gardenjobs.js").length === 1);
+  S.ctx.mpSubView = "kitchen"; S.serve("picks", JOBD().picks);
+  ok("leaving the Garden page: the next change lets go of the jobs", S.T.jbOn() === false && !S.fns["garden/jobs"]);
+}
+{
+  // Mom: the form end to end — a kid's job (stars she types), Dad's list, the calendar
+  const S = jobPage(), ref = sends(S.html()).find(r => /^s\|/.test(r));
+  S.ctx.gdjSend(ref);
+  const f = S.html();
+  ok("Mom's form: My list · Dad's list · each kid · 📅 Family calendar", /📝 My list/.test(f) && /📝 Dad’s list/.test(f) && /🧒 Ava/.test(f) && /🧒 Ben/.test(f) && /📅 Family calendar/.test(f));
+  S.ctx.gdjTo("ava"); S.ctx.gdjSet("stars", "3"); S.ctx.gdjSave();
+  const w = S.writes.filter(x => x.op === "update");
+  const up = w.length === 1 ? w[0].val : {}, P = Object.keys(up);
+  const jid = (P.find(p => /^garden\/jobs\//.test(p)) || "").split("/")[2];
+  ok("send to a kid: ONE update — garden/jobs/<jid> + gardenJobs/ava/<jid> (stars 3), nothing else", S.writes.length === 1 && w.length === 1 && P.length === 2 && up["gardenJobs/ava/" + jid] && up["gardenJobs/ava/" + jid].stars === 3 && up["garden/jobs/" + jid].to === "ava" && up["garden/jobs/" + jid].by === "mom", S.writes);
+  ok("… no bank call, no list, no calendar, no week*, no config/settings", !P.some(p => /^(bank|momday|dadday|calendar|week|config|settings|curriculum)/.test(p)));
+  const ref2 = sends(S.html()).find(r => /^g\|/.test(r)); S.ctx.gdjSend(ref2); S.ctx.gdjTo("cal"); S.writes.length = 0;
+  const gx = S.T.growNow("2027-01-10").find(o => o.s.from > "2027-01-10"), refX = gx && "g|" + gx.pid + "|" + gx.s.step;
+  if (refX) { S.ctx.gdjCancel(); S.ctx.gdjSend(refX); S.ctx.gdjTo("cal"); }
+  ok("the calendar's day starts on the step's own date (" + (gx && gx.s.from) + "), not the day it was sent", !!gx && S.JT.form().day === gx.s.from, [S.JT.form().day, gx && gx.s.from]);
+  S.ctx.gdjCancel(); S.ctx.gdjSend(ref2); S.ctx.gdjTo("cal");
+  ok("the calendar choice says plainly who will see it", /Everyone who sees the family calendar will see this\./.test(S.html()));
+  S.ctx.gdjSave();
+  const cu = (S.writes[0] || {}).val || {}, ev = Object.keys(cu).find(p => /^calendar\/events\//.test(p));
+  ok("send to the calendar: ONE update — the job + ONE event of exactly the six plain fields (no hold, no mins)", S.writes.length === 1 && Object.keys(cu).length === 2 && !!ev && Object.keys(cu[ev]).sort().join() === "addedBy,date,emoji,time,title,who" && cu[ev].who === "family" && cu[ev].time === "" && !("hold" in cu[ev]) && !("mins" in cu[ev]), cu);
+  const ref3 = sends(S.html()).find(r => /^u\|/.test(r)); S.ctx.gdjSend(ref3); S.ctx.gdjTo("dad"); S.writes.length = 0; S.ctx.gdjSave();
+  const du = (S.writes[0] || {}).val || {}, dp = Object.keys(du).find(p => /^dadday\//.test(p));
+  ok("send to Dad's list (by Mom's tap): ONE update — the job + dadday/<today>/todos/gd<jid> {text, done:false, ts, src, gd}", S.writes.length === 1 && !!dp && /^dadday\/2027-01-10\/todos\/gdj/.test(dp) && Object.keys(du[dp]).sort().join() === "done,gd,src,text,ts" && du[dp].done === false, du);
+  ok("📤 Jobs sent lists all three", /📤 Jobs sent \(3\)/.test(S.html()));
+  // a planting started in the garden: the jobs file asked for the same put() the line's button makes
+  const g = S.T.jbCtx();
+  ok("the ctx hands gardenjobs.js the role, GD_OK, isDone, markDone and redraw", g.role === "mom" && g.OK === S.T.OK && typeof g.isDone === "function" && typeof g.markDone === "function" && typeof g.redraw === "function");
+}
+{
+  // Dad on his own link: the two lists and the calendar, never a kid
+  const D = jobPage({ mom: false, kiosk: true, role: "dad" }), ref = sends(D.html()).find(r => /^s\|/.test(r));
+  ok("Dad's link: This week has 📤 Send", !!ref && D.T.jbOn() === true);
+  D.ctx.gdjSend(ref); const f = D.html();
+  ok("Dad's form: My list · Mom's list · 📅 Family calendar — no kid", /📝 My list/.test(f) && /📝 Mom’s list/.test(f) && /📅 Family calendar/.test(f) && !/🧒/.test(f));
+  D.ctx.gdjTo("ava"); D.ctx.gdjSave();
+  ok("… and a kid can't be chosen (nothing written)", D.writes.length === 0);
+  D.ctx.gdjTo("mom"); D.ctx.gdjSave();
+  const u = (D.writes[0] || {}).val || {};
+  ok("Dad → Mom's list: ONE update, by:dad, momday/<today>/todos/gd<jid>", D.writes.length === 1 && Object.keys(u).some(p => /^momday\/2027-01-10\/todos\/gdj/.test(p)) && Object.values(u).some(v => v && v.by === "dad"));
+  D.writes.length = 0; D.ctx.gdjSend(sends(D.html()).find(r => /^g\|/.test(r))); D.ctx.gdjTo("cal"); D.ctx.gdjSave();
+  const cu = (D.writes[0] || {}).val || {}, ev = Object.keys(cu).find(p => /^calendar\/events\//.test(p));
+  ok("Dad → the family calendar: ONE update, the plain event says addedBy:dad", D.writes.length === 1 && !!ev && cu[ev].addedBy === "dad" && !("hold" in cu[ev]));
+  D.writes.length = 0; D.ctx.gdjSend(sends(D.html()).find(r => /^u\|/.test(r))); D.ctx.gdjTo("dad"); D.ctx.gdjSave();
+  ok("Dad → his own list: ONE update, dadday/<today>/todos/gd<jid>", D.writes.length === 1 && Object.keys(D.writes[0].val).some(p => /^dadday\/2027-01-10\/todos\/gdj/.test(p)));
+  ok("… a kid's job path is refused for Dad even through put()", D.T.put("garden/jobs/jdad01", { k: "s", t: "x", to: "ava", day: "2027-01-10", by: "dad", ts: 1, crop: "kale", key: "k", year: 2027, season: "", how: "", f: "sown" }) === false);
+}
+{
+  // dry run: the whole send writes nothing (and pays nothing — no bank in either file)
+  const Y = jobPage({ dry: true }), ref = sends(Y.html()).find(r => /^s\|/.test(r));
+  Y.ctx.gdjSend(ref); Y.ctx.gdjTo("ava"); Y.ctx.gdjSet("stars", "2"); Y.ctx.gdjSave();
+  Y.ctx.gdjSend(sends(Y.html()).find(r => /^g\|/.test(r))); Y.ctx.gdjTo("cal"); Y.ctx.gdjSave();
+  ok("?dryrun=1: sending to a kid and the calendar writes nothing", Y.writes.length === 0);
+}
+{
+  // ticks come back: markDone makes the SAME put() the line's own button makes; isDone reads the same records
+  const S = jobPage(), T = S.T;
+  const lines = T.lines(), sid = Object.keys(lines).find(k => /^onion-bulb\|seed-spring\|2027$/.test(k)), L = lines[sid];
+  T.setRoot(S.root, "<nav/>"); S.ctx.gdnStartAsk(sid); S.ctx.gdnStartSave("2027-01-09");
+  const btn = S.writes.filter(w => /^garden\/plantings\//.test(w.path))[0]; S.writes.length = 0; S.T.data().plantings = JOBD().plantings;
+  const rs = { k: "s", t: "Sow onions", to: "mom", day: "2027-01-10", by: "mom", ts: 1, crop: L.crop, key: L.key, year: L.year, season: L.season, how: L.row.place, f: "sown" };
+  ok("isDone (s): false before, true once a planting of that crop · key · year is there", T.jbIsDone(rs) === false);
+  ok("markDone (s): one set of garden/plantings/p<jid> — the same record ✓ Started writes", T.jbMark(rs, "2027-01-09", "jab001") === true && S.writes.length === 1 && S.writes[0].op === "set" && S.writes[0].path === "garden/plantings/pjab001"
+    && JSON.stringify(Object.assign({}, S.writes[0].val, { ts: 0 })) === JSON.stringify(Object.assign({}, btn.val, { ts: 0 })), [S.writes, btn]);
+  ok("… and then isDone (s) is true", T.jbIsDone(rs) === true);
+  ok("markDone (s) needs the job's id (never a random second planting)", T.jbMark(rs, "2027-01-09", "") === false);
+  const rg = { k: "g", t: "Pot up", to: "dad", day: "2027-01-10", by: "mom", ts: 1, pid: "p1", step: "potup", f: "potted", crop: "tomato" };
+  S.writes.length = 0;
+  ok("isDone (g): false while the step isn't marked", T.jbIsDone(rg) === false);
+  ok("markDone (g): one field, garden/plantings/p1/did/potted = the day (the step's ✓)", T.jbMark(rg, "2027-01-10") === true && S.writes.length === 1 && S.writes[0].path === "garden/plantings/p1/did/potted" && S.writes[0].val === "2027-01-10" && T.jbIsDone(rg) === true);
+  ok("markDone (g): never before the planting was started (same as the step's own ✓)", (S.writes.length = 0, T.jbMark(Object.assign({}, rg, { f: "up" }), "2026-12-01")) && S.writes[0].val === "2026-12-20");
+  ok("isDone (g): a planting that is gone counts as nothing left to do", T.jbIsDone(Object.assign({}, rg, { pid: "pgone" })) === true && T.jbMark(Object.assign({}, rg, { pid: "pgone" }), "2027-01-10") === false);
+  const ru = { k: "u", t: "Order seed", to: "mom", day: "2027-01-10", by: "mom", ts: new Date(2027, 0, 10, 9).getTime(), crop: "tomato", key: "ms-cal01", year: "2027" };
+  S.writes.length = 0;
+  ok("isDone (u): false before", T.jbIsDone(ru) === false);
+  ok("markDone (u, a yearly step): garden/stepdone/tomato/ms-cal01/2027 = the day (✓ Done's own write)", T.jbMark(ru, "2027-01-10") === true && S.writes.length === 1 && S.writes[0].path === "garden/stepdone/tomato/ms-cal01/2027" && S.writes[0].val === "2027-01-10" && T.jbIsDone(ru) === true);
+  S.writes.length = 0;
+  ok("markDone (u, a planting's step): garden/plantings/p1/own/<key>", T.jbMark({ k: "u", crop: "tomato", key: "ms-aft01", pid: "p1", ts: new Date(2027, 0, 10, 9).getTime() }, "2027-01-10") === true && S.writes[0].path === "garden/plantings/p1/own/ms-aft01");
+  ok("isDone (u): an earlier done (before the job was sent) doesn't count", T.jbIsDone({ k: "u", crop: "tomato", key: "ms-aft01", pid: "p1", ts: new Date(2027, 0, 11, 9).getTime() }) === false);
+  { // the hub's look-into 2026-12-03: a planting whose start day is still ahead — its step is left alone, never given a future day
+    const d = JOBD(); d.plantings.p2.did.sown = "2027-01-20";
+    const F = jobPage({ d }); F.writes.length = 0;
+    const rf = { k: "g", pid: "p2", step: "sprout", f: "up", crop: "onion-bulb", ts: 1 };
+    ok("future start day: markDone (g) writes nothing, isDone stays false", F.T.jbMark(rf, "2027-01-10") === false && F.writes.length === 0 && F.T.jbIsDone(rf) === false);
+    ok("…and a planting's own step (u) the same", F.T.jbMark({ k: "u", crop: "onion-bulb", key: "ms-x01", pid: "p2", ts: 1 }, "2027-01-10") === false && F.writes.length === 0);
+    F.fns["garden/jobs"]({ val: () => ({ jfu001: { k: "g", t: "Watch for sprouts", to: "ava", day: "2027-01-10", by: "mom", ts: 1, pid: "p2", step: "sprout", f: "up", crop: "onion-bulb" } }) });
+    let threw = false; try { F.fns["gardenJobs/ava/jfu001"]({ val: () => ({ t: "x", show: "2027-01-10", due: "2027-01-30", gd: "jfu001", ts: 1, done: "2027-01-10" }) }); F.J.sync(); } catch (e) { threw = true; }
+    ok("…the kid's tick arrives: nothing thrown, the garden untouched, the job not settled (left alone)", !threw && F.writes.every(w => !/^garden\/plantings/.test(w.path)) && F.writes.every(w => !(w.val && w.val["garden/jobs/jfu001/mk"])), F.writes); }
+  ok("markDone never takes a day after today", (S.writes.length = 0, T.jbMark(Object.assign({}, rg, { f: "harden" }), "2027-02-01")) && S.writes[0].val === "2027-01-10");
+  // the sync on the page: Mom ticks the copy on her list → the garden is marked by the same put(), and the job settles
+  S.writes.length = 0;
+  S.fns["garden/jobs"]({ val: () => ({ jsy001: { k: "g", t: "Harden off", to: "mom", day: "2027-01-10", by: "mom", ts: 1, pid: "p2", step: "harden", f: "harden", crop: "onion-bulb" } }) });
+  const cp = "momday/2027-01-10/todos/gdjsy001";
+  ok("an open job: one listener on its copy only (no listener on any other list)", !!S.fns[cp] && S.listens.filter(p => /^(momday|dadday)\//.test(p)).length === 1);
+  S.fns[cp]({ val: () => ({ text: "Harden off (🌱 Garden)", done: true, doneOn: "2027-01-10", ts: 1, src: "garden", gd: "jsy001" }) });
+  S.J.sync();
+  ok("ticked on her list → garden/plantings/p2/did/harden = that day (set) + garden/jobs/jsy001/mk (update)", S.writes.some(w => w.op === "set" && w.path === "garden/plantings/p2/did/harden" && w.val === "2027-01-10") && S.writes.some(w => w.op === "update" && w.val["garden/jobs/jsy001/mk"] === "2027-01-10"), S.writes);
+  ok("… and the sync wrote nothing else (no bank, no week*, no other list)", S.writes.every(w => w.path === "garden/plantings/p2/did/harden" || (w.op === "update" && Object.keys(w.val).every(p => p === "garden/jobs/jsy001/mk"))));
+}
+async function jobsRefused() {
+  // a refused write is seen and said plainly, and never looks sent
+  const S = jobPage(), ref = sends(S.html()).find(r => /^s\|/.test(r));
+  let rej; S.upd = () => new Promise((res, no) => { rej = no; });
+  S.ctx.gdjSend(ref); S.ctx.gdjTo("dad"); S.ctx.gdjSave();
+  ok("while the write is out: '⏳ Saving…', never 'sent'", /⏳ Saving…/.test(S.html()) && !/class="gdj-chip">📝/.test(S.html()) && !/class="gdj-chip ok"/.test(S.html()));
+  rej({ code: "PERMISSION_DENIED" }); await new Promise(r => setImmediate(r));
+  const h = S.html();
+  ok("refused: 'Couldn’t save — try again.' on the page, the job taken back off the screen", /Couldn’t save — try again\./.test(h) && !/⏳ Saving…/.test(h) && !/📤 Jobs sent/.test(h) && Object.keys(S.JT.data()).length === 0, txt(h).slice(0, 400));
+  S.upd = null;
+}
+
+(async () => {
+  await jobsRefused();
+  console.log("\n" + pass + " passed, " + fail + " failed");
+  process.exit(fail ? 1 : 0);
+})();
