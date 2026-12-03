@@ -28,6 +28,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const q = s => esc("'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'");
 const badge = s => '<span class="gdn-b ' + s + '">' + (s === "calc" ? "📐 worked out" : s) + "</span>";
 const T = 1767000000000;   // a made-up ts
+const ctx0 = () => ({ year: 2027, can: true, esc, q, badge, crop: id => P.byId(id) || X.byId(id) || null, form: null, msg: "" });
 
 console.log("\n── the kinds ──");
 const PLAN = ["rows", "bed", "container", "trellis", "herb", "perennial", "berry", "vines", "trees", "greenhouse", "cold-frame", "shelf", "compost", "barrel", "potting", "fence", "flowers"];
@@ -145,8 +146,42 @@ ok("no size: says to add it, no number", f.n === null && f.why === "nosize" && /
 f = G.fit(bed, null);
 ok("no spacing: says so, no number", f.n === null && f.why === "nospace" && /no spacing/.test(f.words));
 ok("a shelf and a compost heap get no count", G.fit({ name: "S", kind: "shelf", w: 2, l: 4 }, G.spacingOf(tomato)).why === "shelf" && G.fit({ name: "H", kind: "compost", w: 3, l: 3 }, G.spacingOf(tomato)).why === "notgrow");
-ok("a big garden computes (100 × 200 ft rows, carrots 2 in → 600 × 1200)", G.fit({ name: "Field", kind: "rows", w: 100, l: 200 }, G.spacingOf(P.byId("carrot"))).n === 720000);
-ok("every NC State crop in a 4 × 8 bed gives a whole number or says too small, never NaN", ncsWith.every(c => { const x = G.fit(bed, G.spacingOf(c)); return Number.isInteger(x.n) && x.n >= 0 && Number.isInteger(x.lo) && x.lo <= x.hi; }));
+ok("a big garden computes (100 × 200 ft rows, sweet corn 12 in → 100 × 200)", G.fit({ name: "Field", kind: "rows", w: 100, l: 200 }, G.spacingOf(P.byId("sweet-corn"))).n === 20000);
+ok("every NC State crop in a 4 × 8 bed gives a whole number, says too small, or (under 6 in) a per-foot line — never NaN", ncsWith.every(c => { const x = G.fit(bed, G.spacingOf(c)), sp = G.spacingOf(c);
+  return sp.lo < 6 ? (x.n === null && x.why === "perfoot" && x.perFoot.every(isFinite)) : (Number.isInteger(x.n) && x.n >= 0 && Number.isInteger(x.lo) && x.lo <= x.hi); }));
+
+console.log("\n── thickly sown row crops (the hub's rule 2026-12-02: no total under 6 in along the row) ──");
+f = G.fit(bed, G.spacingOf(P.byId("carrot")));
+ok("carrots at 2 in (NC State, along the row only): no total, \"about 6 plants per foot of row\", says why, worked out", f.n === null && f.why === "perfoot" && f.sure === "calc"
+  && f.words === "Sown in rows: about 6 plants per foot of row. NC State gives the spacing along the row only, so no total is worked out." && !/1,?152/.test(J(f)), f);
+ok("…and the short form for the list: \"about 6 per foot of row\"", G.fitShort(f) === "about 6 per foot of row");
+f = G.fit(bed, G.spacingOf(P.byId("onion-green")));
+ok("a range under 6 (green onions 1–2 in): about 6–12 per foot of row", f.why === "perfoot" && /about 6–12 plants per foot of row/.test(f.words), f);
+f = G.fit(bed, G.spacingOf(P.byId("basil")));
+ok("a range that starts under 6 (basil 2–8 in) counts as thick: about 1.5–6 per foot, no total", f.why === "perfoot" && /about 1\.5–6 plants per foot/.test(f.words), f);
+f = G.fit(bed, G.spacingOf(P.byId("lettuce-leaf")));
+ok("6 inches exactly (leaf lettuce) keeps the total: 8 × 16 = up to about 128", f.n === 128 && /Up to about 128 plants fit/.test(f.words), f);
+f = G.fit(bed, G.spacingOf(tomato));
+ok("tomatoes at 18 in keep the total (up to about 10)", f.n === 10, f);
+const ownThick = { id: "my-radish", name: "French radish", _my: true, space: { inRow: { v: "3", src: "yours", sure: "yours" } } };
+f = G.fit(bed, G.spacingOf(ownThick));
+ok("an own crop at 3 in with no other figure: per foot, and it says the spacing is hers", f.why === "perfoot" && /about 4 plants per foot of row\. Your spacing is along the row only, so no total is worked out\./.test(f.words), f);
+const eda = X.byId("edamame");
+f = G.fit(bed, G.spacingOf(eda));
+ok("a crop with a between-row figure keeps a total (edamame 3 in along, 36 in between): 1 row × 32 = up to about 32", f.n === 32 && /3 inches apart in rows 36 inches apart/.test(f.because), f);
+const sqOnly = { id: "x", name: "Thick thing", space: { inRow: { v: "2", sure: "read", src: "Z" }, sqft: { v: "16", sure: "quoted", src: "Z" } } };
+f = G.fit(bed, G.spacingOf(sqOnly));
+ok("under 6 in with a per-square-foot figure: that figure gives the total (32 sq ft × 16 = 512)", f.n === 512 && /16 plants a square foot/.test(f.because), f);
+f = G.fit(bed, G.spacingOf(X.byId("strawberry-matted")));
+ok("wide plants with a between-row figure use it (strawberries 18–30 in, rows 36–48 in, 4 × 8 bed → 1 row × 3–5)", f.lo === 3 && f.hi === 5, f);
+f = G.fit({ name: "Patch", kind: "rows", sqft: 100 }, G.spacingOf(eda));
+ok("between-row figure with only square feet: floor(100 × 144 ÷ (3 × 36)) = 133", f.n === 133, f);
+{
+  const sp2 = { "s-bed1aa": bed }, pl2 = { c1: { crop: "carrot", year: 2027, space: "s-bed1aa" } };
+  const c2 = Object.assign(ctx0(), { spaces: sp2, plantings: pl2 });
+  const L = G.listHTML(c2), Wh = G.whereHTML(c2, "c1");
+  ok("on screen: the list says \"🥕 Carrots — about 6 per foot of row\" with 📐 worked out; the chooser gives the whole sentence", /Carrots — about 6 per foot of row/.test(L) && /📐 worked out/.test(L) && /Sown in rows: about 6 plants per foot of row\./.test(Wh) && /📐 worked out/.test(Wh) && !/Up to about/.test(Wh), [L.replace(/<[^>]*>/g, " ").slice(0, 400), Wh.replace(/<[^>]*>/g, " ")]);
+}
 
 console.log("\n── list, order, remove ──");
 ok("the list is in the family's order and leaves out what was put away", J(G.list(SP).map(s => s.sid)) === J(["s-bed1aa", "s-pots01", "s-comp01"]) && G.list(SP, true).length === 4);

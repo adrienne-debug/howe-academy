@@ -25,17 +25,27 @@
 // chooser, and its plantings keep its name ("Bed 1 (put away)"); ↩ Undo writes the record back without hid. Nothing is lost.
 //
 // HOW MANY FIT (worked out, never stored; labelled 📐 worked out):
-//   spacing  the crop's own number: NC State's spacing on a calendar crop (c.ncs.space, inches in the row, ✅), else the crop's
-//            inRow inches (a family's own crop: ✏️ yours; a crop from the longer list: that number's own label), else its plants
-//            per square foot. A range ("9–12") gives a range of counts. No number → "no spacing for this crop", never a guess.
+//   spacing  the crop's own number: NC State's spacing on a calendar crop (c.ncs.space, inches ALONG THE ROW, ✅), else the
+//            crop's inRow inches (a family's own crop: ✏️ yours; a crop from the longer list: that number's own label), plus its
+//            between-row inches (space.rows) and its plants per square foot (space.sqft) where the crop has them. A range
+//            ("9–12") gives a range of counts. No number → "no spacing for this crop", never a guess.
 //   size     w × l feet, else sqft. No size → "add its size". A seed-starting shelf gets no count (seedlings sit close together).
-//   rule     plants set the spacing apart EACH WAY, in a grid: across = floor(w×12 ÷ S), along = floor(l×12 ÷ S), N = across × along.
-//            A side narrower than S but at least half of S still holds one row (a narrow strip along a fence). Only sqft known:
-//            N = floor(sqft × 144 ÷ S²) (at least 1 when sqft ≥ S²÷4). Plants per square foot: N = floor(sqft × P). Containers:
-//            N per container × count. NC State's number is the spacing IN THE ROW, so this is the most that fit; rows set wider
-//            apart hold fewer — the screen says "up to about".
+//   rule, in this order (S = along the row, R = between rows, P = plants per square foot):
+//     1. S and R known: rows run the long way. rows = floor(short×12 ÷ R) (one row when the space is narrower than R but at
+//        least S÷2 wide), along = floor(long×12 ÷ S), N = rows × along. Only sqft known: N = floor(sqft × 144 ÷ (S × R)).
+//     2. S only, under 6 inches (the hub's rule 2026-12-02: "up to about 1,152 carrots in a 4 × 8 bed" is not a number a
+//        gardener can use): plants per square foot if the crop has it (3); otherwise NO total — "Sown in rows: about 12÷S
+//        plants per foot of row", and the line says the spacing is along the row only. (A range counts as under 6 when its
+//        low end is.)
+//     3. P only (or rule 2's fallback): N = floor(sqft × P).
+//     4. S only, 6 inches or more: plants set S apart EACH WAY, in a grid: across = floor(w×12 ÷ S), along = floor(l×12 ÷ S),
+//        N = across × along. A side narrower than S but at least half of S still holds one row (a narrow strip along a
+//        fence). Only sqft known: N = floor(sqft × 144 ÷ S²) (at least 1 when sqft ≥ S²÷4). S is the spacing in the row, so
+//        this is the most that fit; rows set wider apart hold fewer — the screen says "up to about".
+//     Containers: N per container × count.
 //   e.g.     4 × 8 ft raised bed, tomatoes (NC State 18 in): across floor(48÷18)=2, along floor(96÷18)=5 → up to about 10.
 //            5 grow bags of 2 sq ft, peppers (18 in): floor(2×144÷324)=0, but 2 ≥ 2.25÷4 → 1 a bag → up to about 5.
+//            4 × 8 ft bed, carrots (NC State 2 in): no total — "Sown in rows: about 6 plants per foot of row."
 //
 // HANDLERS the builders call (garden.js defines them; every name starts gdn): gdnSpcAdd() gdnSpcEdit(sid) gdnSpcKind(kind)
 //   gdnSpcSave() gdnSpcNo() gdnSpcMove(sid,dir) gdnSpcRemove(sid) gdnSpcSet(pid,sid) and the page's own gdnSec('mine').
@@ -159,17 +169,29 @@ function range(v) {
   const a = +m[1], b = m[2] ? +m[2] : a;
   return a > 0 && b >= a ? [a, b] : null;
 }
-// spacingOf(crop) → {by:"in"|"sqft", lo, hi, sure, src?} | null. crop = the page's crop object (findCrop(…).crop): an own crop
-// arrives already built, with her number as space.inRow (✏️ yours) and the parent's NC State number dropped when she set one.
+// spacingOf(crop) → {by:"in"|"sqft", lo, hi, sure, src?, rows?:{lo, hi}, sqft?:{lo, hi, sure, src?}} | null. crop = the page's
+// crop object (findCrop(…).crop): an own crop arrives already built, with her number as space.inRow (✏️ yours) and the
+// parent's NC State number dropped when she set one. by "in" = inches along the row; rows = inches between rows.
 function spacingOf(c) {
   if (!c || typeof c !== "object") return null;
-  if (c.ncs && c.ncs.space) { const r = range(c.ncs.space); if (r) return { by: "in", lo: r[0], hi: r[1], sure: "ncs" }; }
-  const s = c.space || {};
-  if (s.inRow && s.inRow.v != null) { const r = range(s.inRow.v); if (r) return { by: "in", lo: r[0], hi: r[1], sure: s.inRow.sure || "guess", src: s.inRow.src }; }
-  if (s.sqft && s.sqft.v != null) { const r = range(s.sqft.v); if (r) return { by: "sqft", lo: r[0], hi: r[1], sure: s.sqft.sure || "guess", src: s.sqft.src }; }
+  const s = c.space || {}, rw = s.rows && s.rows.v != null ? range(s.rows.v) : null, sq = s.sqft && s.sqft.v != null ? range(s.sqft.v) : null;
+  const more = o => { if (rw) o.rows = { lo: rw[0], hi: rw[1] }; if (sq) o.sqft = { lo: sq[0], hi: sq[1], sure: s.sqft.sure || "guess", src: s.sqft.src }; return o; };
+  if (c.ncs && c.ncs.space) { const r = range(c.ncs.space); if (r) return more({ by: "in", lo: r[0], hi: r[1], sure: "ncs" }); }
+  if (s.inRow && s.inRow.v != null) { const r = range(s.inRow.v); if (r) return more({ by: "in", lo: r[0], hi: r[1], sure: s.inRow.sure || "guess", src: s.inRow.src }); }
+  if (sq) return { by: "sqft", lo: sq[0], hi: sq[1], sure: s.sqft.sure || "guess", src: s.sqft.src };
   return null;
 }
+const THICK = 6;   // inches along the row: under this, with no between-row or per-square-foot figure, no total is worked out
 function side(feet, f) { const k = Math.floor(feet / f + 1e-9); return k > 0 ? k : (feet >= f / 2 - 1e-9 ? 1 : 0); }
+function inRows(s, inch, rowIn) {   // plants in one space (or one container) in rows rowIn apart, inch apart along each row
+  const f = inch / 12, r = rowIn / 12;
+  if (+s.w > 0 && +s.l > 0) {
+    const sh = Math.min(+s.w, +s.l), lg = Math.max(+s.w, +s.l), k = Math.floor(sh / r + 1e-9) || (sh >= f / 2 - 1e-9 ? 1 : 0);
+    return k * side(lg, f);
+  }
+  const A = area(s), n = Math.floor(A / (f * r) + 1e-9);
+  return n > 0 ? n : (A >= f * f / 4 - 1e-9 ? 1 : 0);
+}
 function perOne(s, inch) {   // plants in one space (or one container), `inch` apart each way
   const f = inch / 12;
   if (+s.w > 0 && +s.l > 0) return side(+s.w, f) * side(+s.l, f);
@@ -184,21 +206,32 @@ function fit(s, sp) {
   const A = area(s);
   if (!(A > 0)) return { n: null, why: "nosize", words: "Add this space's size to see how many plants fit." };
   if (!sp) return { n: null, why: "nospace", words: "There's no spacing for this crop, so there's no plant count." };
-  const cnt = K.many && +s.count > 0 ? +s.count : 1;
+  const cnt = K.many && +s.count > 0 ? +s.count : 1, rg = (a, b) => a === b ? n1(a) : n1(a) + "–" + n1(b);
   let lo, hi, how;
+  if (sp.by === "in" && !sp.rows && sp.lo < THICK && !sp.sqft) {   // rule 2: sown thickly in rows, no total
+    const pf = rg(12 / sp.hi, 12 / sp.lo), who = sp.sure === "ncs" ? "NC State gives" : sp.sure === "yours" ? "Your spacing is" : "This spacing is";
+    return { n: null, why: "perfoot", sure: "calc", perFoot: [12 / sp.hi, 12 / sp.lo],
+      words: "Sown in rows: about " + pf + " plants per foot of row. " + who + (sp.sure === "ncs" ? " the spacing along the row only" : " along the row only") + ", so no total is worked out.",
+      because: "worked out from " + rg(sp.lo, sp.hi) + " inches between plants along the row" };
+  }
+  if (sp.by === "in" && !sp.rows && sp.lo < THICK && sp.sqft) sp = Object.assign({ by: "sqft" }, sp.sqft);   // rule 2 → 3
   if (sp.by === "sqft") {
     lo = Math.floor(A * sp.lo + 1e-9) * cnt; hi = Math.floor(A * sp.hi + 1e-9) * cnt;
-    how = (sp.lo === sp.hi ? n1(sp.lo) : n1(sp.lo) + "–" + n1(sp.hi)) + " plants a square foot";
+    how = rg(sp.lo, sp.hi) + " plants a square foot";
+  } else if (sp.rows) {
+    lo = inRows(s, sp.hi, sp.rows.hi) * cnt; hi = inRows(s, sp.lo, sp.rows.lo) * cnt;
+    how = rg(sp.lo, sp.hi) + " inches apart in rows " + rg(sp.rows.lo, sp.rows.hi) + " inches apart";
   } else {
     lo = perOne(s, sp.hi) * cnt; hi = perOne(s, sp.lo) * cnt;
-    how = (sp.lo === sp.hi ? n1(sp.lo) : n1(sp.lo) + "–" + n1(sp.hi)) + " inches apart each way";
+    how = rg(sp.lo, sp.hi) + " inches apart each way";
   }
   const because = "worked out from " + sizeWords(s) + ", plants " + how;
   if (hi <= 0) return { n: 0, lo: 0, hi: 0, sure: "calc", because, words: "Too small: each plant needs about " + n1(sp.by === "sqft" ? 1 / sp.hi : sp.lo) + (sp.by === "sqft" ? " sq ft" : " inches each way") + "." };
   const num = lo === hi ? String(hi) : lo + "–" + hi;
   return { n: hi, lo, hi, sure: "calc", because, words: "Up to about " + num + (hi === 1 ? " plant fits" : " plants fit") };
 }
-function fitShort(f) { return f && f.n > 0 ? "up to about " + (f.lo === f.hi ? f.hi : f.lo + "–" + f.hi) + " fit" : f && f.n === 0 ? "too small for one" : f && f.why === "nospace" ? "no spacing to count from" : ""; }
+function fitShort(f) { return f && f.n > 0 ? "up to about " + (f.lo === f.hi ? f.hi : f.lo + "–" + f.hi) + " fit" : f && f.n === 0 ? "too small for one" : f && f.why === "perfoot" ? "about " + (n1(f.perFoot[0]) === n1(f.perFoot[1]) ? n1(f.perFoot[0]) : n1(f.perFoot[0]) + "–" + n1(f.perFoot[1])) + " per foot of row" : f && f.why === "nospace" ? "no spacing to count from" : ""; }
+function counted(f) { return !!f && (f.n > 0 || f.why === "perfoot"); }   // a line that gets 📐 worked out
 
 // ── writing (the page passes today and the clock's ts; nothing here reads the clock) ──
 function numIn(v) {   // a typed box → number | "" (empty) | NaN (not a number)
@@ -286,7 +319,7 @@ function formHTML(ctx, base) {
 }
 function listHTML(ctx) {
   const e = ctx.esc, q = ctx.q, F = ctx.form, L = list(ctx.spaces), P = ctx.plantings || {}, calc = ctx.badge ? ctx.badge("calc") : "";
-  let h = '<div class="gdn-h3">🧺 Spaces</div><div class="gdn-sub">Your beds, rows, pots and other garden spots. Give a planting a space and you\'ll see about how many plants fit: the most that fit with plants the crop\'s spacing apart every way. Wider rows or paths hold fewer.</div>';
+  let h = '<div class="gdn-h3">🧺 Spaces</div><div class="gdn-sub">Your beds, rows, pots and other garden spots. Give a planting a space and you\'ll see about how many plants fit: the most that fit with plants the crop\'s spacing apart every way. Wider rows or paths hold fewer. Crops sown thickly in rows show plants per foot of row instead.</div>';
   if (!L.length && !(F && F.sid === "new")) h += '<div class="gdn-empty">No spaces yet. Add each bed, row, group of pots or other spot you grow in — only a name is needed.</div>';
   L.forEach((s, i) => {
     const K = kindOf(s.kind);
@@ -298,7 +331,7 @@ function listHTML(ctx) {
       else {
         const parts = Y.map(pid => { const c = ctx.crop ? ctx.crop(P[pid].crop) : null, f = fit(s, spacingOf(c)), w = fitShort(f);
           return e(cropLabel(ctx, P[pid].crop)) + (P[pid].did && P[pid].did.done ? " (finished)" : "") + (w ? " — " + e(w) : ""); });
-        h += '<div class="gdn-rw" style="margin-top:4px"><b>This year:</b> ' + parts.join(" · ") + (Y.some(pid => fit(s, spacingOf(ctx.crop ? ctx.crop(P[pid].crop) : null)).n > 0) ? " " + calc : "") + "</div>";
+        h += '<div class="gdn-rw" style="margin-top:4px"><b>This year:</b> ' + parts.join(" · ") + (Y.some(pid => counted(fit(s, spacingOf(ctx.crop ? ctx.crop(P[pid].crop) : null)))) ? " " + calc : "") + "</div>";
         if (!(area(s) > 0) && !K.indoor) h += '<div class="gdn-note">Add its size to see how many plants fit.</div>';
       }
     }
@@ -328,7 +361,8 @@ function whereHTML(ctx, pid) {
   if (p.space && !cur) h += '<div class="gdn-note">Its space was removed.</div>';
   if (cur) {
     const f = fit(cur, spacingOf(ctx.crop ? ctx.crop(p.crop) : null));
-    h += '<div class="gdn-note">' + (f.n != null ? e(f.words) + " in " + e(cur.name) + " " + (ctx.badge ? ctx.badge("calc") : "") + " — " + e(f.because) + "." : e(f.words)) + "</div>";
+    const b = ctx.badge ? ctx.badge("calc") : "";
+    h += '<div class="gdn-note">' + (f.n != null ? e(f.words) + " in " + e(cur.name) + " " + b + " — " + e(f.because) + "." : f.why === "perfoot" ? e(f.words) + " " + b : e(f.words)) + "</div>";
   }
   return h;
 }
