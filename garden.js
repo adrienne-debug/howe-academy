@@ -2094,7 +2094,7 @@ function wkReady(){   // the module when both files and garden/log are in; "fail
 const WK_FAIL='<div class="gdn-sub">Couldn\'t load the garden work. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>';
 function wkPutOk(a,val){const X=WKP();return !!X&&X.logPutOk(a,val,{can:can(),spaces:gd.spaces||{},log:gd.log||{},today:today()});}
 function wkFc(){try{const X=window.HA_GARDEN_WXPAGE;return FILES.wxpage.ok()&&X&&typeof X.forecast==="function"?X.forecast():null;}catch(e){return null;}}   // only the copy already on this device
-function wkCtx(C){return {W:window.HA_GARDEN_WORK,spaces:gd.spaces||{},plantings:gd.plantings||{},log:gd.log||{},packs:[C.B,pk("nc-central-extra")].filter(Boolean),
+function wkCtx(C){return {W:window.HA_GARDEN_WORK,spaces:gd.spaces||{},plantings:gd.plantings||{},log:gd.log||{},packs:[C.B,pk("nc-central-extra"),myPack(C)].filter(Boolean),cropsKey:JSON.stringify(gd.mycrops||{}),
   profile:{firstFrost:prof(C).firstFrost},today:today(),can:can(),by:isMom()?"mom":"dad",esc,q,
   crop:id=>{const f=findCrop(C,id);return f?{name:f.crop.name,emoji:f.crop.emoji}:null;},forecast:wkFc(),msg:wkMsg,fold:wkFold};}
 function wkWeekHTML(C){const X=wkReady();return X==="fail"?WK_FAIL:X?X.weedHTML(wkCtx(C)):"";}

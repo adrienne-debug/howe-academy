@@ -330,6 +330,27 @@ console.log("── 11 · on the page (garden.js's GARDENWORKHOOK, made-up famil
     { t: "weed", space: "s-bed1aa", iso: "2026-06-10", by: "mom", text: "x" }, { t: "weed", space: "s-bed1aa", iso: "2026-06-11", by: "mom" }].every(v => P2.T.put("garden/log/l-test01", v) === false) && P2.writes.length === 0);
   const P3 = boot(); P3.open(); P3.T.setData(FAM);
   ok("…and refuses a ✓ Weeded record before the work files are loaded", P3.T.put("garden/log/l-test01", { t: "weed", space: "s-bed1aa", iso: "2026-06-10", by: "mom" }) === false && P3.writes.length === 0);
+  // the family's own crops reach the work model (the hub's check 2026-12-03: a "kind of Tomatoes" read as young beside its parent)
+  const OWN = Object.assign({}, FAM, {
+    mycrops: { "my-cherok1": { name: "Cherokee Purple", base: "tomato", ts: 1 }, "my-gcherry": { name: "Ground cherry", mark: "🟡", ts: 1 } },
+    spaces: Object.assign({}, FAM.spaces, { "s-bed2aa": Object.assign({}, FAM.spaces["s-bed1aa"], { name: "Bed 2", order: 2 }), "s-bed3aa": Object.assign({}, FAM.spaces["s-bed1aa"], { name: "Bed 3", order: 3 }),
+      "s-bed4aa": Object.assign({}, FAM.spaces["s-bed1aa"], { name: "Bed 4", order: 4 }) }),
+    plantings: Object.assign({}, FAM.plantings, { p2: Object.assign({}, FAM.plantings.p1, { crop: "my-cherok1", space: "s-bed2aa" }), p3: Object.assign({}, FAM.plantings.p1, { crop: "my-gcherry", space: "s-bed3aa" }),
+      p4: Object.assign({}, FAM.plantings.p1, { crop: "zzz-not-a-crop", space: "s-bed4aa" }) }) });
+  let O = null, thrown = null; try { O = ready(OWN, { tab: "mine" }); } catch (e) { thrown = String(e); }
+  const oh = O ? O.html() : "", card = (a, b) => text(oh.slice(oh.indexOf(a), b ? oh.indexOf(b) : undefined));
+  const c1 = card("Bed 1", "Bed 2"), c2 = card("Bed 2", "Bed 3"), c3 = card("Bed 3", "Bed 4"), c4 = card("Bed 4");
+  const mins = c => (c.match(/This week: about (\d+) min/) || [])[1], stage = c => (c.match(/: (young, keep it weed-free|leaves shade the soil|picking season|growing|no crop numbers[^·]*)/) || [])[1];
+  console.log("    own crops on the page: " + J({ tomato: [mins(c1), stage(c1)], kindOf: [mins(c2), stage(c2)], scratch: [mins(c3), stage(c3)], unknown: [mins(c4), stage(c4)] }));
+  ok("a \"kind of Tomatoes\" planted the same day gets the same stage and minutes as Tomatoes", !thrown && !!mins(c1) && mins(c1) === mins(c2) && stage(c1) === stage(c2) && /Cherokee Purple/.test(c2) && !/no crop numbers/.test(c2), [c1, c2]);
+  ok("a crop made from scratch says plainly it has no crop numbers and is counted as a plain planting", /🟡 Ground cherry: no crop numbers for this one — counted as a plain planting/.test(c3), c3);
+  ok("a planting whose crop is found nowhere does not throw, and gets the same plain line", !thrown && /no crop numbers for this one — counted as a plain planting/.test(c4), thrown || c4);
+  {
+    const VO = G.view(Object.assign(mk({ spaces: OWN.spaces, plantings: OWN.plantings, packs: [P, X, { id: "mine", byId: id => id === "my-cherok1" ? Object.assign({}, P.byId("tomato"), { id: "my-cherok1", name: "Cherokee Purple", _base: "tomato" }) : null }] })));
+    const r1 = VO.bySid["s-bed1aa"], r2 = VO.bySid["s-bed2aa"];
+    ok("…and in the builders alone: the kind-of crop's whole week equals its parent's, part for part", J([r1.weed, r1.water, r1.care, r1.harvest, r1.oneOff]) === J([r2.weed, r2.water, r2.care, r2.harvest, r2.oneOff]) && r1.total > 0, [r1.total, r2.total]);
+    ok("…and the year too", VO.season.bySpace["s-bed1aa"] === VO.season.bySpace["s-bed2aa"]);
+  }
   const F = ready(FAM); F.ctx.gdnWkFold("weed", true); F.T.draw();
   ok("a fold stays open across a redraw (gdnWkFold)", /<details class="gdn-miss" open/.test(F.html()));
 }

@@ -324,12 +324,15 @@ function findCrop(id, packs) {
   return null;
 }
 
-// classOf(cropId, packs) → {key, cls, crop, pack, by:"crop"|"group"|"kind"|"default", fallback, why?}
+// classOf(cropId, packs) → {key, cls, crop, pack, by:"crop"|"base"|"group"|"kind"|"default", fallback, why?}
 function classOf(cropId, packs) {
   const f = findCrop(cropId, packs || []);
   const crop = f && f.crop;
   const name = (crop && crop.name) || String(cropId || "this crop");
   if (CROP_CLASS[cropId]) return { key: CROP_CLASS[cropId], cls: CLASSES[CROP_CLASS[cropId]], crop, pack: f && f.pack, by: "crop", fallback: false };
+  // a family's "kind of" crop (garden.js own crops: crop._base = its parent's id) works like its parent; its own days, spacing and
+  // windows still come from the crop itself (GARDENWORKHOOK 2026-12-03)
+  if (crop && crop._base && CROP_CLASS[crop._base]) { const k = CROP_CLASS[crop._base]; return { key: k, cls: CLASSES[k], crop, pack: f.pack, by: "base", fallback: false, why: name + " is counted like the crop it is a kind of" }; }
   if (crop) {
     if (crop.group === "herb") { const k = crop.life === "perennial" ? "herb-perennial" : "herb"; return { key: k, cls: CLASSES[k], crop, pack: f.pack, by: "group", fallback: false, why: name + " is counted as " + CLASSES[k].name + " (its group in the crop list)" }; }
     if (GROUP_CLASS[crop.group]) { const k = GROUP_CLASS[crop.group]; return { key: k, cls: CLASSES[k], crop, pack: f.pack, by: "group", fallback: false, why: name + " is counted as " + CLASSES[k].name + " (its group in the crop list)" }; }

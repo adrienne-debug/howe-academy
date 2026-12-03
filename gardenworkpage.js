@@ -39,7 +39,9 @@
 //
 // ctx (from garden.js): {W: window.HA_GARDEN_WORK, spaces, plantings, log (garden/log), packs:[pack, extra], profile?:{firstFrost},
 //   today:"YYYY-MM-DD", can, by:"mom"|"dad", esc, q, crop?(id) → {name, emoji}, forecast?:{past:[{date, rainIn}]}, msg?,
-//   fold?:{weed, why}}
+//   fold?:{weed, why}, cropsKey? (changes when the family's own crops change)}. packs include the family's own crops (the
+//   page's myPack): a "kind of" crop works like its parent (gardenwork classOf by _base) with its own changes; a crop made from
+//   scratch has no crop numbers, and its line says so ("counted as a plain planting") instead of passing as a known crop.
 // HANDLERS the builders call (garden.js defines them; every name starts gdn): gdnWkDone(sid) reads box gdn-wkm-<sid>;
 //   gdnWkFold(which, open) remembers a fold ("weed" | "why") in memory, since the page redraws by innerHTML (ctx.fold).
 // Classes are garden.js's own (gdn-…); this file styles nothing (bars use inline styles). Node: require(); browser:
@@ -157,7 +159,7 @@ function tuneFrom(ctx, M) {
 let memo = { key: null, v: null };
 function view(ctx) {
   const W = ctx.W, rain = rainFrom(W, ctx.forecast, ctx.today);
-  const key = JSON.stringify([ctx.spaces || {}, ctx.plantings || {}, ctx.log || {}, ctx.today, ctx.profile || null, rain, (ctx.packs || []).map(p => p && p.id)]);
+  const key = JSON.stringify([ctx.spaces || {}, ctx.plantings || {}, ctx.log || {}, ctx.today, ctx.profile || null, rain, (ctx.packs || []).map(p => p && p.id), ctx.cropsKey || ""]);
   if (memo.key === key && memo.W === W) return memo.v;
   const M = prep(ctx), T = tuneFrom(ctx, M), ws = weekStartOf(W, ctx.today);
   const mctx = { packs: ctx.packs, profile: ctx.profile };
@@ -199,7 +201,8 @@ function drivers(ctx, V, sid) {
   r.plantings.forEach(p => {
     if (!p.active) return;
     const wp = (p.parts || []).find(x => x.kind === "weed"), b = wp ? wp.because : "", name = cropWord(ctx, p.crop && p.crop.id, p.crop && p.crop.name);
-    if (/weed-free/.test(b)) out.push(name + ": young, keep it weed-free");
+    if (p.crop && p.crop.fallback) out.push(name + ": no crop numbers for this one — counted as a plain planting");
+    else if (/weed-free/.test(b)) out.push(name + ": young, keep it weed-free");
     else if (/picking season/.test(b)) out.push(name + ": picking season");
     else if (/leaves now shade/.test(b)) out.push(name + ": leaves shade the soil");
     else if (p.total > 0) out.push(name + ": growing");
