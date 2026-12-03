@@ -227,6 +227,23 @@ console.log("── 9 · honest, plain words on every screen ──");
     G.hm(0) === "none" && G.hm(0.4) === "under a minute" && G.hm(7.4) === "about 7 min" && G.hm(12.8) === "about 15 min" && G.hm(119) === "about 2 h" && G.hm(222) === "about 3 h 40 min" && G.hm(3120.4) === "about 52 h" && G.hm(-3) === "none" && G.hm("x") === "none");
 }
 
+console.log("── 9b · a bed shared by crops with no size says so (SHAREDBED, the hub's check 2026-12-03) ──");
+{
+  const pep = { crop: "pepper-bell", year: 2026, season: "spring", how: "plant", space: "s-bed1", did: { out: "2026-05-01" } };
+  const bas = { crop: "basil", year: 2026, season: "spring", how: "plant", space: "s-bed1", did: { out: "2026-05-01" } };
+  const line = pl => { const c = mk({ spaces: { "s-bed1": bed("bare") }, plantings: pl }); return text(G.cardHTML(c, "s-bed1", G.view(c))); };
+  const one = line({ p1: tom }), two = line({ p1: tom, p2: pep }), three = line({ p1: tom, p2: pep, p3: bas }), mixd = line({ p1: tom, p2: pep, p3: Object.assign({}, bas, { area: 8 }) });
+  ok("one crop in the bed: no sharing line", !/share/.test(one), one);
+  ok("two crops with no size: \"2 crops share this bed — counted as half each until you place them on the map\"", two.includes("2 crops share this bed — counted as half each until you place them on the map"), two);
+  ok("three: \"…counted as a third each…\"", three.includes("3 crops share this bed — counted as a third each until you place them on the map"), three);
+  ok("two without a size beside a sized one: \"2 crops share the rest of this bed — counted as half of it each…\"", mixd.includes("2 crops share the rest of this bed — counted as half of it each until you place them on the map"), mixd);
+  const c2 = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom, p2: pep } }), V2 = G.view(c2), n2 = [V2.now.total, V2.now.weed, V2.season.total];
+  const c3 = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: Object.assign({}, tom, { area: 16 }), p2: Object.assign({}, pep, { area: 16 }) } }), V3 = G.view(c3), n3 = [V3.now.total, V3.now.weed, V3.season.total];
+  ok("the page's week for two crops with no size = the same two given 16 sq ft each (the bed's weeding counted once)", n2[0] === n3[0] && n2[1] === n3[1], [n2, n3]);
+  const rows = text(G.cardHTML(Object.assign(mk({ spaces: { r: { name: "Rows", kind: "rows", sqft: 100, order: 1 } }, plantings: { a: Object.assign({}, tom, { space: "r" }), b: Object.assign({}, pep, { space: "r" }) } })), "r"));
+  ok("rows say \"these rows\"", rows.includes("2 crops share these rows"), rows);
+}
+
 console.log("── 10 · loading only when needed, and quick ──");
 {
   ok("needed(): only when a space that is not put away has a planting",

@@ -81,6 +81,8 @@ function badge(sure) {
   return '<span class="gdn-b guess">🤔 best guess</span>';
 }
 const EST = '<span class="gdn-b guess">🤔 estimate</span>';
+const SHARE_WORD = { 2: "half", 3: "a third", 4: "a quarter" };
+function hereWord(s, cat) { const k = String(s.kind || "").toLowerCase(); return cat === "container" ? "these pots" : cat === "greenhouse" ? "the greenhouse" : /^rows?$/.test(k) ? "these rows" : /bed/.test(k) ? "this bed" : "this space"; }
 function cropWord(ctx, id, fallback) { const c = ctx.crop ? ctx.crop(id) : null; return ((c && c.emoji ? c.emoji + " " : "") + ((c && c.name) || fallback || id)); }
 function spaceName(ctx, sid) { const s = (ctx.spaces || {})[sid]; return (s && s.name) || "this space"; }
 
@@ -198,6 +200,9 @@ function drivers(ctx, V, sid) {
   if (cat === "container") out.push("pots hardly grow weeds");
   else if (cat === "greenhouse") out.push("under cover: no rain reaches it");
   else if (cat !== "indoor") { const m = String(s.mulch || "bare"); out.push((COVER[m] || COVER.bare) + (m === "bare" || !COVER[m] ? ": the most weeding" : ": less weeding than bare soil")); }
+  // SHAREDBED (hub 2026-12-03): crops with no size of their own split the space this week — say so, and how
+  const sh = r.plantings.reduce((m, p) => (p.active && p.shared && p.shared.n > m.n ? p.shared : m), { n: 0 });
+  if (sh.n >= 2) out.push(sh.n + " crops share " + (sh.rest ? "the rest of " : "") + hereWord(s, cat) + " — counted as " + (SHARE_WORD[sh.n] || "an equal share") + (sh.rest ? " of it" : "") + " each until you place them on the map");
   r.plantings.forEach(p => {
     if (!p.active) return;
     const wp = (p.parts || []).find(x => x.kind === "weed"), b = wp ? wp.because : "", name = cropWord(ctx, p.crop && p.crop.id, p.crop && p.crop.name);
