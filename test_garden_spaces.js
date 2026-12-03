@@ -19,6 +19,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
 const FILE = path.join(__dirname, "gardenspaces.js");
 const RAW = fs.readFileSync(FILE, "utf8");
+const GSRC = fs.readFileSync(path.join(__dirname, "garden.js"), "utf8");
 const G = require(FILE);
 const W = require(path.join(__dirname, "gardenwork.js"));
 const P = require(path.join(__dirname, "gardenpack_nc_central.js"));
@@ -251,10 +252,154 @@ ok("one marked block: GARDENSPACES_START at the top, GARDENSPACES_END at the end
 }
 ok("no family's name, town or ZIP in the file", !/\b\d{5}\b/.test(RAW) && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury|Rowan)\b/i.test(RAW));
 ok("small: under 30 KB", Buffer.byteLength(RAW) < 30 * 1024, Buffer.byteLength(RAW));
-["index.html", "sw.js", "garden.js"].forEach(fn => {
+["index.html", "sw.js"].forEach(fn => {
   const t = fs.readFileSync(path.join(__dirname, fn), "utf8");
-  ok(fn + " does not name gardenspaces.js yet (the hook comes after the Steps build)", t.indexOf("gardenspaces") < 0 && t.indexOf("HA_GARDEN_SPACES") < 0);
+  ok(fn + " does not name gardenspaces.js (only garden.js loads it)", t.indexOf("gardenspaces") < 0 && t.indexOf("HA_GARDEN_SPACES") < 0);
 });
+ok("garden.js loads it through FILES (GARDENSPACESPAGE block)", /spaces:\{f:"gardenspaces\.js",ok:\(\)=>!!window\.HA_GARDEN_SPACES\}/.test(GSRC) && GSRC.split("GARDENSPACESPAGE_START").length === 2 && GSRC.split("GARDENSPACESPAGE_END").length === 2);
+
+// ── the page: garden.js with the hook, in a sandbox (a stub db that records writes and listens, a stub document that records
+// <script>s). Made-up family, made-up data; the clock is passed in. ──
+console.log("\n── the page (garden.js's hook) ──");
+function boot(o) {
+  o = o || {};
+  const S = { writes: [], listens: [], fns: {}, scripts: [], mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || "2026-12-01" };
+  const nodes = {}, el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", checked: false, style: {}, focus() {}, appendChild() {}, contains() { return false; } });
+  const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
+    head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
+  const db = { ref(p) { return { set(v) { S.writes.push({ op: "set", path: p, val: JSON.parse(J(v)) }); }, update(v) { S.writes.push({ op: "update", path: p }); },
+    remove() { S.writes.push({ op: "remove", path: p }); }, push() { S.writes.push({ op: "push", path: p }); }, on(ev, fn) { S.listens.push(p); S.fns[p] = fn; }, once() {} }; } };
+  const LS = {};
+  const ctx = { console: { log() {}, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => S.today, _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
+    gwShowToast() {}, giftNowRepaint() {}, HA_LS: { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } },
+    tab: "moms-plan", mpSubView: "garden", location: { hostname: "localhost" } };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(GSRC, ctx, { filename: "garden.js" });
+  S.ctx = ctx; S.T = ctx._gdTest; S.root = el("content"); S.doc = document;
+  S.load = () => { let n = 0; S.scripts.filter(e => !e.done).forEach(e => { e.done = true; n++; const f = e.src.split("?")[0]; vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f }); if (e.onload) e.onload(); }); return n; };
+  S.files = () => S.scripts.map(e => e.src.split("?")[0]);
+  S.open = role => { ctx.renderGarden(S.root, "<nav/>", role); return S.root.innerHTML; };
+  S.html = () => S.root.innerHTML;
+  S.type = v => Object.keys(v).forEach(k => { const n = document.getElementById(k); if (typeof v[k] === "boolean") n.checked = v[k]; else n.value = v[k]; });
+  return S;
+}
+function ready(d, o) {
+  const S = boot(o); S.open(o && o.role); S.load();
+  ["place", "picks", "dates", "plantings", "snooze"].forEach(k => { const f = S.fns["garden/" + k]; if (f) f({ val: () => null }); });
+  S.load(); S.T.setData(d || {}); S.T.reset(); S.T.draw(); S.writes.length = 0; return S;
+}
+const PG = {
+  spaces: { "s-bed1aa": { name: "Bed 1", kind: "bed", w: 4, l: 8, sun: 8, mulch: "organic", water: "drip", order: 0, ts: T },
+    "s-pots01": { name: "Patio pots", kind: "container", sqft: 2, count: 5, order: 1, ts: T },
+    "s-heap01": { name: "Heap", kind: "compost", order: 2, ts: T },
+    "s-old001": { name: "Old bed", kind: "bed", w: 4, l: 4, order: 3, ts: T, hid: "2026-06-01" } },
+  plantings: { p1: { crop: "tomato", year: 2026, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-03-01" }, space: "s-bed1aa", ts: T },
+    p2: { crop: "lettuce-leaf", year: 2025, season: "fall", how: "seed", key: "seed-fall", did: { sown: "2025-09-01" }, space: "s-old001", ts: T },
+    p3: { crop: "pepper", year: 2026, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-03-01" }, ts: T } }
+};
+const OKR = new RegExp(GSRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1));
+ok("GD_OK takes garden/spaces/<s-…> and garden/plantings/<pid>/space, and nothing looser", OKR.test("garden/spaces/s-ab12cd") && OKR.test("garden/plantings/p1/space")
+  && !OKR.test("garden/spaces/s-ab12cd/name") && !OKR.test("garden/spaces/bed1") && !OKR.test("garden/spaces/s-AB12cd") && !OKR.test("garden/spaces") && !OKR.test("garden/plantings/p1/qty") && !OKR.test("garden/plantings/p1/space/x"));
+ok("spaces are not Mom-only (Dad keeps them too): GD_MOM leaves them out", !/spaces/.test(GSRC.match(/const GD_MOM=(\/.*\/);/)[1]));
+{
+  const S = boot(); S.open(); S.load();
+  ["place", "picks", "dates", "plantings", "snooze"].forEach(k => { const f = S.fns["garden/" + k]; if (f) f({ val: () => null }); });
+  S.load();
+  ok("opening the page listens to garden/spaces (once) but does not load gardenspaces.js", S.listens.filter(p => p === "garden/spaces").length === 1 && S.files().indexOf("gardenspaces.js") < 0, [S.listens, S.files()]);
+  S.T.setData(PG); S.T.draw();
+  ["crops", "seeds", "week"].forEach(k => S.ctx.gdnSec(k));
+  S.ctx.gdnOpen("tomato"); S.load(); S.ctx.gdnBack(); S.load();
+  ok("This week, Crops, Seeds and a crop's card never load it", S.files().indexOf("gardenspaces.js") < 0, S.files());
+  S.ctx.gdnSec("mine");
+  ok("⚙ My garden loads it (once) and says it is loading", S.files().filter(f => f === "gardenspaces.js").length === 1 && /Loading the spaces/.test(S.html()));
+  S.load();
+  ok("…then 🧺 Spaces shows the family's list, not the put-away one", /🧺 Spaces/.test(S.html()) && /Bed 1/.test(S.html()) && /Patio pots/.test(S.html()) && !/Old bed/.test(S.html()));
+  ok("opening it wrote nothing", S.writes.length === 0);
+}
+{
+  const S = boot(); S.T.setData({ picks: { tomato: { on: true } } });
+  S.ctx.gardenNowLines(); S.load(); S.ctx.gardenNowLines();
+  ok("the 🔴 NOW line never reads garden/spaces and never loads gardenspaces.js", S.listens.indexOf("garden/spaces") < 0 && S.files().indexOf("gardenspaces.js") < 0, [S.listens, S.files()]);
+}
+{
+  const S = ready({ plantings: PG.plantings }); S.ctx.gdnSec("mine"); S.load();
+  ok("no spaces yet: the plain empty line and ＋ Add a space", /No spaces yet/.test(S.html()) && /gdnSpcAdd\(\)/.test(S.html()));
+  S.ctx.gdnSpcAdd();
+  ok("＋ Add opens the form", /id="gdn-spn"/.test(S.html()) && /gdnSpcSave\(\)/.test(S.html()));
+  S.type({ "gdn-spn": "Back rows", "gdn-spk": "rows", "gdn-spw": "10", "gdn-spl": "20", "gdn-spu": "7", "gdn-spm": "bare", "gdn-spa": "overhead" });
+  S.ctx.gdnSpcSave();
+  const w = S.writes;
+  ok("Save: ONE write, a whole record at garden/spaces/s-…", w.length === 1 && w[0].op === "set" && /^garden\/spaces\/s-[a-z0-9]{4,24}$/.test(w[0].path) && G.recOk(w[0].val)
+    && w[0].val.name === "Back rows" && w[0].val.w === 10 && w[0].val.sun === 7 && w[0].val.water === "overhead" && w[0].val.order === 0, w);
+  ok("…the form closes, the list shows it, and ↩ Undo is offered", S.T.spcForm() === null && /Back rows/.test(S.html()) && /＋ Back rows/.test(S.html()) && /gdnUndoIt/.test(S.html()));
+  const path = w[0].path; S.ctx.gdnUndoIt();
+  ok("↩ Undo: one remove of that record", S.writes.length === 2 && S.writes[1].op === "remove" && S.writes[1].path === path);
+  S.writes.length = 0; S.ctx.gdnSpcAdd(); S.type({ "gdn-spn": "Bed", "gdn-spk": "bed", "gdn-spw": "4", "gdn-spl": "" }); S.ctx.gdnSpcSave();
+  ok("a bad size: nothing written, a plain message in the form, what was typed kept", S.writes.length === 0 && /Give both the width and the length/.test(S.html()) && /value="Bed"/.test(S.html()) && S.T.spcForm());
+  S.ctx.gdnSpcNo(); S.ctx.gdnSpcAdd(); S.type({ "gdn-spn": "Pots", "gdn-spw": "", "gdn-spl": "" }); S.ctx.gdnSpcKind("container");
+  ok("changing the kind redraws the form for it and keeps the name", /How many containers/.test(S.html()) && /value="Pots"/.test(S.html()));
+}
+{
+  const S = ready(PG); S.ctx.gdnSec("mine"); S.load();
+  S.ctx.gdnSpcEdit("s-pots01"); S.type({ "gdn-spn": "Porch pots", "gdn-spk": "container", "gdn-sps": "2", "gdn-spc": "6" }); S.ctx.gdnSpcSave();
+  ok("✏️ Change: one whole-record write, its place kept", S.writes.length === 1 && S.writes[0].path === "garden/spaces/s-pots01" && S.writes[0].val.name === "Porch pots" && S.writes[0].val.count === 6 && S.writes[0].val.order === 1, S.writes);
+  S.ctx.gdnUndoIt();
+  ok("…↩ Undo writes the old record back", S.writes.length === 2 && J(S.writes[1].val) === J(PG.spaces["s-pots01"]));
+  S.writes.length = 0; S.ctx.gdnSpcMove("s-pots01", -1);
+  ok("▲: two whole-record writes that swap places", S.writes.length === 2 && S.writes.every(x => x.op === "set" && G.recOk(x.val)) && S.T.data().spaces["s-pots01"].order === 0 && S.T.data().spaces["s-bed1aa"].order === 1);
+  S.writes.length = 0; S.ctx.gdnSpcRemove("s-heap01");
+  ok("🗑 a space no planting uses: one remove, ↩ Undo offered", S.writes.length === 1 && S.writes[0].op === "remove" && S.writes[0].path === "garden/spaces/s-heap01" && /Removed Heap/.test(S.html()));
+  S.ctx.gdnUndoIt();
+  ok("…↩ Undo puts it back", S.writes.length === 2 && S.writes[1].op === "set" && J(S.writes[1].val) === J(PG.spaces["s-heap01"]));
+  S.writes.length = 0; S.ctx.gdnSpcRemove("s-bed1aa");
+  ok("🗑 a space a planting uses: put away (one write with hid = today), not removed; it leaves the list", S.writes.length === 1 && S.writes[0].op === "set" && S.writes[0].val.hid === "2026-12-01" && S.writes[0].val.name === "Bed 1" && !/🟩 Bed 1/.test(S.html().split("gdn-undo")[1] || ""), S.writes);
+  S.ctx.gdnUndoIt();
+  ok("…↩ Undo writes it back without hid", S.writes.length === 2 && S.writes[1].op === "set" && !("hid" in S.writes[1].val));
+}
+{
+  const S = ready(PG); S.ctx.gdnChain("p1"); S.load(); S.load();
+  let h = S.html();
+  ok("a planting's page: 📍 Where it grows, its space picked, the count (📐 worked out)", /📍 Where it grows/.test(h) && /<option value="s-bed1aa" selected>/.test(h) && /Up to about 10 plants fit in Bed 1/.test(h) && /📐 worked out/.test(h), h.replace(/<[^>]*>/g, " ").slice(0, 600));
+  ok("…the chooser offers growing spaces only, never the put-away one or the compost heap", /s-pots01/.test(h) && !/value="s-old001"/.test(h) && !/value="s-heap01"/.test(h));
+  S.ctx.gdnSpcSet("p1", "s-pots01");
+  ok("choosing a space: ONE write, one field", S.writes.length === 1 && S.writes[0].op === "set" && S.writes[0].path === "garden/plantings/p1/space" && S.writes[0].val === "s-pots01", S.writes);
+  S.ctx.gdnSpcSet("p1", "");
+  ok("choosing Not set: one remove of that field", S.writes.length === 2 && S.writes[1].op === "remove" && S.writes[1].path === "garden/plantings/p1/space");
+  S.writes.length = 0; S.ctx.gdnSpcSet("p1", "s-old001"); S.ctx.gdnSpcSet("p1", "s-heap01"); S.ctx.gdnSpcSet("p9", "s-bed1aa"); S.ctx.gdnSpcSet("p1", "s-zzzz99");
+  ok("refused: a put-away space, the compost heap, a planting that isn't there, a space that isn't there", S.writes.length === 0);
+  S.ctx.gdnBack(); S.ctx.gdnChain("p2"); S.load(); h = S.html();
+  ok("an old planting in a put-away space still names it", /<option value="s-old001" selected>[^<]*Old bed \(put away\)/.test(h), h.replace(/<[^>]*>/g, " ").slice(0, 400));
+  S.writes.length = 0;
+  ok("put() refuses a space write before the file is in, and a bad record after", (() => { const B = ready(PG); return B.T.put("garden/spaces/s-new0001", { name: "X", kind: "bed", order: 0, ts: T }) === false; })()
+    && S.T.put("garden/spaces/s-new0001", { name: "X", kind: "moat", order: 0, ts: T }) === false && S.T.put("garden/spaces/s-new0001/name", "X") === false && S.writes.length === 0);
+}
+{
+  const D = ready(PG, { mom: false, kiosk: true, role: "dad" }); D.ctx.gdnSec("mine"); D.load();
+  D.ctx.gdnSpcAdd(); D.type({ "gdn-spn": "Dad's bed", "gdn-spk": "bed" }); D.ctx.gdnSpcSave();
+  ok("Dad on his own link adds a space (one write)", D.T.role() === "dad" && D.writes.length === 1 && /^garden\/spaces\//.test(D.writes[0].path), D.writes);
+  D.ctx.gdnChain("p3"); D.load(); D.ctx.gdnSpcSet("p3", "s-bed1aa");
+  ok("…and gives a planting a space", D.writes.length === 2 && D.writes[1].path === "garden/plantings/p3/space");
+}
+{
+  const K = boot({ mom: false, kiosk: false }); const h = K.open();
+  ["gdnSpcAdd", "gdnSpcSave", "gdnSpcNo"].forEach(f => K.ctx[f]());
+  K.ctx.gdnSpcRemove("s-bed1aa"); K.ctx.gdnSpcMove("s-bed1aa", 1); K.ctx.gdnSpcSet("p1", "s-bed1aa"); K.ctx.gdnSpcEdit("s-bed1aa");
+  ok("a kid's device: locked page, nothing read, nothing loaded, nothing written", /Mom and Dad only/.test(h) && K.listens.length === 0 && K.scripts.length === 0 && K.writes.length === 0);
+  K.T.setData(PG); K.load();
+  ok("…even with data in memory, put() refuses (not Mom, not Dad)", K.T.put("garden/plantings/p1/space", "s-pots01") === false && K.writes.length === 0);
+}
+{
+  const S = ready(PG); S.ctx.gdnSec("mine"); S.load(); S.ctx.gdnChain("p3"); S.load();
+  S.mom = false;   // the device leaves Mom mode with the file already in
+  S.ctx.gdnSpcSet("p3", "s-bed1aa"); S.ctx.gdnSpcRemove("s-heap01"); S.ctx.gdnSpcMove("s-pots01", -1);
+  ok("once Mom mode is off (file loaded, data in): every space write is refused", S.writes.length === 0 && S.T.put("garden/plantings/p3/space", "s-bed1aa") === false && S.T.put("garden/spaces/s-new0001", { name: "X", kind: "bed", order: 0, ts: T }) === false);
+}
+{
+  const S = ready(PG, { dry: true }); S.ctx.gdnSec("mine"); S.load();
+  S.ctx.gdnSpcAdd(); S.type({ "gdn-spn": "Dry bed", "gdn-spk": "bed" }); S.ctx.gdnSpcSave(); S.ctx.gdnSpcRemove("s-heap01"); S.ctx.gdnSpcMove("s-pots01", -1);
+  S.ctx.gdnChain("p3"); S.load(); S.ctx.gdnSpcSet("p3", "s-bed1aa");
+  ok("dry run: the screen follows along, the database gets nothing", S.writes.length === 0 && Object.values(S.T.data().spaces).some(x => x.name === "Dry bed") && S.T.data().plantings.p3.space === "s-bed1aa");
+}
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
