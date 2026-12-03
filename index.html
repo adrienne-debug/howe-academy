@@ -20240,7 +20240,8 @@ function _momApprovalsHTML(){
     if(rows) h+=hd("🛍 Star Store")+rows;
   }catch(e){}
 
-  // 🐷 savings: taking stars out waits for Mom's yes (SAVINGS, her yes 2026-10-31)
+  // 🐷 savings: asks from before 2026-12-03 that are still waiting for Mom's yes (SAVINGS, her yes 2026-10-31).
+  // SAVOUT_NOW: a new take-out no longer waits, so this heading only shows for those old asks.
   try{
     let rows="";
     if(typeof savPending==="function") SL_KIDS.forEach(k=>{
@@ -21323,6 +21324,19 @@ function ledgerBtn(a){ return (momHere()||_kioskD())?'<button onclick="ledgerOpe
 function ledgerOpen(){ if(!(momHere()||_kioskD())) return; if(typeof lgShow==="function") return lgShow(); document.body.insertAdjacentHTML("beforeend",'<div id="lg-pop" onclick="this.remove()" style="position:fixed;inset:0;z-index:9000;background:#0f172a73;padding:30vh 16px"><div style="background:#fff;border-radius:16px;max-width:420px;margin:auto">'+rlLoadingHTML("the ledger")+'</div></div>');
   haLazyLoad("house").then(function(){ if(typeof lgShow==="function"&&document.getElementById("lg-pop")) lgShow(); },function(){}); }
 // LEDGER_END
+// SAVKIDSTODAY_START — 🐷 a kid's savings beside their regular balance on 🧒 Kids today. Her words 2026-12-03: "also in
+// kids today could we have their savings balance besides their regular balance" and "only have it show up if they have
+// things in their savings account". Display only: it reads savBalance(kid), the same number the Star Bank card's 🐷 box
+// shows, from data already on the device. Nothing is written, nothing new is loaded or listened to. A kid with nothing
+// in savings (never saved, took it all out, or savings switched off for them) gets nothing: the row is as it was.
+function savKidsTodayHTML(kid){
+  try{
+    if(typeof savOn!=="function"||typeof savBalance!=="function"||!savOn(kid)) return "";
+    const n=savBalance(kid); if(!(n>0)) return "";
+    return '<span title="In savings" style="font-size:13px;font-weight:800;color:#be185d;margin-right:6px;white-space:nowrap">\u{1F437} '+Number(n).toLocaleString()+' <span style="font-size:11px;font-weight:700;color:#78716c">saved</span></span>';
+  }catch(e){ return ""; }
+}
+// SAVKIDSTODAY_END
 function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's Day row (lights + ⭐ − [5] +), see KIDBAR
   // 👨 DADMYDAY: dadCtl — omitted = Mom's Day (unchanged); true = Dad's Day unlocked (tech switch passes dad=1);
   // false = Dad's Day locked: no − [5] + box, no tech switch — the rows are read-only.
@@ -21420,6 +21434,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     if(bank) h+='</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-top:2px;flex:0 0 auto;margin-left:auto;max-width:100%"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
       +'<span onclick="boardStatPop(\''+kid+'\',\'stars\',\''+_kd+'\')" style="cursor:pointer;font-size:13px;font-weight:800;color:#b45309">⭐ +'+pts+' <span style="font-size:11px;font-weight:700;color:#78716c">today</span></span>'
       +'<span style="font-size:13px;font-weight:800;color:#b45309;margin-right:6px">🏦 '+Number(bal).toLocaleString()+'</span>'
+      +(typeof savKidsTodayHTML==="function"?savKidsTodayHTML(kid):'')   // 🐷 SAVKIDSTODAY
       +(dadCtl===false?'</div></div></div>':'<button onclick="mpBankAsk(\''+kid+'\',-1)" style="padding:4px 11px;border-radius:9px;border:1.5px solid #fca5a5;background:#fff;color:#b91c1c;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">−</button>'
       +'<input id="mpbank-'+kid+'" type="number" inputmode="numeric" min="1" value="5" style="width:54px;padding:4px;border:1.5px solid var(--border);border-radius:9px;text-align:center;font-size:13px;font-weight:800;font-family:\'DM Sans\',sans-serif">'
       +'<button onclick="mpBankAsk(\''+kid+'\',1)" style="padding:4px 11px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">+</button>'
@@ -34420,7 +34435,8 @@ function bankBalance(kid){ const l=bankLedger(kid); return l.length?l[0].bal:0; 
 // can go in · taking stars out waits for Mom's yes, like big store buys · every kid, each with their own amount.
 // One record per move, bank/{kid}/savings/{id} = {amount, dir:"in"|"out", ts, iso, status}:
 //   in  → "done" straight away: leaves spending now (a "sav" line in bankLedger), starts earning next Sunday.
-//   out → "pending" until Mom says yes: leaves savings now (so it stops earning) and lands in spending on "done".
+//   out → "done" straight away since 2026-12-03 (SAVOUT_NOW below): leaves savings and lands in spending in one tap.
+//         Before that it was "pending" until Mom said yes; an old pending ask still leaves savings now and lands on "done".
 //   "declined" is ignored everywhere, as if it never happened (same as a declined store buy).
 // Interest is CALCULATED, never written: every Sunday at 12:00 AM pays floor(balance × rate%) on the balance at the
 // end of Saturday, and it compounds. Two tablets can't pay the same week twice, and nothing has to run on Sunday.
@@ -34521,22 +34537,29 @@ function savMoveInCommit(kid,amt){
   if(typeof renderAll==="function") renderAll();
   _savToast("\u{1F437} Saved "+amt.toLocaleString()+" ⭐");
 }
+// SAVOUT_NOW_START — her words 2026-12-03: "i dont need to approve when a kid takes points out of savings".
+// A kid's take-out goes through in the same tap: ONE record, written "done" (the shape a move has after Mom's yes),
+// so the stars leave savings and land in spending at once. Nothing waits for Mom, and nothing new is sent to her.
+// Still here: the "Is this <kid>?" check, never more than savings holds, the 30-second double-tap guard, and one
+// targeted write through _savPut. An ask already waiting from before ("pending") keeps Mom's ✓ Yes / ✗ No.
 function savMoveOut(kid,amtIn){
   const amt=_savAmt(kid,amtIn), sb=savBalance(kid);
   if(!amt){ _savToast("Type how many ⭐ to take out"); return; }
   if(amt>sb){ _savToast("Savings has "+sb.toLocaleString()+" ⭐"); return; }
-  if(_savDupe(kid,"out",amt)){ _savToast("You just asked for that — wait for Mom"); return; }
+  if(_savDupe(kid,"out",amt)){ _savToast("You just took out "+amt.toLocaleString()+" ⭐ — wait a minute before another one"); return; }
   _savConfirm(kid,"Take "+amt.toLocaleString()+" ⭐ out of savings",
-    'Mom says yes first. Stars waiting for Mom don’t earn interest.',
-    "Yes, I'm "+cap(kid)+" — ask Mom",
+    'They go to your spending stars now.<br>Stars you take out stop earning interest.',
+    "Yes, I'm "+cap(kid)+" — take it out",
     function(){ savMoveOutCommit(kid,amt); });
 }
 function savMoveOutCommit(kid,amt){
   if(amt>savBalance(kid)) return;
-  _savPut(kid,_savNewId(),{amount:amt,dir:"out",ts:nowTs(),iso:new Date().toISOString(),status:"pending"});
+  const iso=new Date().toISOString(), ts=nowTs();
+  _savPut(kid,_savNewId(),{amount:amt,dir:"out",ts:ts,iso:iso,status:"done",doneIso:iso,doneTs:ts});
   if(typeof renderAll==="function") renderAll();
-  _savToast("Asked Mom for "+amt.toLocaleString()+" ⭐ from savings \u{1F64B}");
+  _savToast("↩ Took "+amt.toLocaleString()+" ⭐ out of savings");
 }
+// SAVOUT_NOW_END
 function savApprove(kid,id){
   if(!momHere()) return;
   const r=bank[kid]&&bank[kid].savings&&bank[kid].savings[id]; if(!r||r.status!=="pending") return;
