@@ -28,7 +28,7 @@ const blockTxt = src.slice(a, b), outsideAll = src.slice(0, a) + src.slice(b + "
 // custom paths slice 2 NSEXTRAS (same yes): NB_MP_LINE_WIRE hands the extras to the Math play page in the notebook's forms (NS_SURFACE_FORMS).
 // Each reader's own block is cut out here; nothing else may name the source yet.
 let outside = outsideAll;
-for (const [s0, e0] of [["// NSROW_START", "// NSROW_END\n"], ["// NSGAMES_START", "// NSGAMES_END\n"], ["// NSLADLVL_START", "// NSLADLVL_END\n"], ["// NB_NUMSTAGE_WIRE_START", "// NB_NUMSTAGE_WIRE_END\n"], ["// NB_SHAPESTAGE_WIRE_START", "// NB_SHAPESTAGE_WIRE_END\n"], ["// NSSPRINT_START", "// NSSPRINT_END\n"], ["// NB_MATHPLAY_WIRE_START", "// NB_MATHPLAY_WIRE_END\n"], ["// ROUTESEE_START", "// ROUTESEE_END\n"], ["// NB_MP_LINE_WIRE_START", "// NB_MP_LINE_WIRE_END\n"]]) {
+for (const [s0, e0] of [["// NSROW_START", "// NSROW_END\n"], ["// NSGAMES_START", "// NSGAMES_END\n"], ["// NSLADLVL_START", "// NSLADLVL_END\n"], ["// NB_NUMSTAGE_WIRE_START", "// NB_NUMSTAGE_WIRE_END\n"], ["// NB_SHAPESTAGE_WIRE_START", "// NB_SHAPESTAGE_WIRE_END\n"], ["// NSSPRINT_START", "// NSSPRINT_END\n"], ["// NB_MATHPLAY_WIRE_START", "// NB_MATHPLAY_WIRE_END\n"], ["// ROUTESEE_START", "// ROUTESEE_END\n"], ["// NB_MP_LINE_WIRE_START", "// NB_MP_LINE_WIRE_END\n"], ["// ROUTEBUILD_START", "// ROUTEBUILD_END\n"]]) {   // ✎ ROUTEBUILD (custom paths slice 4): the kid's path reads the areas and the kid's rows
   const x = outside.indexOf(s0), y = outside.indexOf(e0);
   if (x >= 0 && y > x) outside = outside.slice(0, x) + outside.slice(y);
 }

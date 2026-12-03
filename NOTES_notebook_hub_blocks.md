@@ -1163,3 +1163,40 @@ Test `test_nt_shared46.js`.
 - **Tests:** `test_starter_ladders` now has Ava (4th) printing the 4th-grade page; its card line and write-first list changed.
   `test_ladder_number` counts 10 levels and 636 items. The stray byte-identical `test_starter_ladders 2.js` from step 1's
   commit was removed.
+
+## ROUTEBUILD
+
+(New block, 2026-12-03.) **Start a second piece, side by side** — slice 4 of PLAN_custom_paths_2026-12-02.md (§5, §6, §8, §10).
+Her answers 12/02–12/03 overrule the plan where they differ: **no limit** on pieces side by side (no cap, no "are you sure"); the next
+piece on a track **starts by itself** when the one before is ready (never on a date); building or changing a path is **Mom only**
+(Dad's link sees the lines, keeps "＋ Add"). Test: `test_route_build.js`.
+
+- **Data.** `unitStudies/<unit>/kidStage/<kid>/route = {tracks:[[id…],[id…]], started:{id:ts}}` — slice 4 saves only these two.
+  Ids: `s<N>` for a stage, an extra's own id (`num100`, `quicklook`, `tensones`). No `route` (or one with no track) = today's code
+  path, untouched. `kidStage.stage` keeps its meaning (the latest stage started on track 1). The key `path` is not used (taken).
+- **Where.** Block `// ROUTEBUILD_START … _END` right after ROUTESEE_END, and six single lines marked `// ✎ ROUTEBUILD`:
+  `_nsRoute` (the one source asks `rbAnswer`), `unitStageStatus` (➡'s next = next on track 1), `unitStageMoveUp` (a route kid's ➡
+  goes through the route), `_unitStageRowsHtml` (the row hook, right under ROUTESEE's), `routeSeeRowHtml` (a route kid's lines are
+  drawn here instead), and the last line of `checkDrillsGraduation` (the auto-start; the drill's Save and the paper-drill grade
+  both call it right after the scores are saved — so the PAPERDRILL block itself is untouched). The Mastery writes are
+  `_ustWrite`'s own lines, copied verbatim (same paths); the only new database path is `…/kidStage/<kid>/route`.
+- **The builder** lives on the kid's row (Units ▸ 🧮 Math Fluency Path / 🔷 Shapes Path), behind "✎ Build <Kid>'s path" (Mom only).
+  It lists every piece the kid has no card of yet, each with "▶ Start …" (and how "new cards at a time" would change), the row's
+  "New cards at a time" and the Load meter's word (`scpGather(kid).load`, read only), Close, and "↩ Back to the typical path".
+- **Starting a piece side by side** (Mom's tap, a confirm first): the route gets a new track `[id]` and `started[id]`; the first
+  time, track 1 = the stages from the kid's stage on (minus the piece). A stage's cards go in through `_ustApply` (no book link);
+  an extra's through its own plan (`mfp…Plan`, the same writes as its ＋ Add). Writes are targeted (`mastery/<kid>/<i>`, its
+  list, its settings; `…/route` by transaction). A deck the kid already has a "new cards at a time" number for keeps it.
+- **Same deck.** The cards NOT started yet of every piece with cards waiting in that deck are mixed one-and-one (the piece
+  already running first) in the slots they held, and saved as the kid's deck order (`mastery/<kid>_bank_order/<deck>`, the path
+  `mastSaveBankOrder` writes). No drill card moves; learning spots are not raised.
+- **By itself.** `rbAfterDrill(kid)` runs after a drill's scores are saved (from `checkDrillsGraduation`: the drill's Save, and Mom's paper-drill grade), on
+  whichever device saves them. For each track whose running piece is now ready, it starts the next piece on that track — the
+  same writes as ➡ (for track 1 also the kid row's stage / from / ts, as targeted fields) plus `route.started/<id>`. Guards:
+  (1) nothing until `_haMastReady` and `_haUnitsReady` are both true, and a piece with no card read is never ready; never on a
+  local or `?dryrun=1` copy; (2) the claim of `started[id]` is ONE transaction on the kid's `route` — refused when the piece is
+  already started, gone, or not next on its track — and only the device whose claim commits adds the cards; (3) it only adds.
+- **The one source** (`rbAnswer`, asked by `_nsRoute`): a started stage is now until ready, then back; the row's stage stays now;
+  a stage below it never started is back (known); above, not yet. Level = the highest stage started or known; an extra doesn't
+  raise it. Any surprise → null → today's answer.
+- **Back to the typical path** removes `…/route` (one targeted remove). Every card stays; ➡ goes on by number from the row's stage.
