@@ -1,7 +1,7 @@
 // 🌱 GARDENMAP — the checker for the Garden's grid map (gardenmap.js; PLAN_garden_2026-12-01.md §4.7 "Then the map", §4.13,
 // §4.14; plan step 9). Her words 2026-12-01: "use the grid-like system to then move things around", perennials included;
 // "dad can too"; every number or warning says where it comes from and how sure it is; Remove has Undo; the phone keeps the list.
-// garden.js does not load the file yet (the hook is a later turn), so this drives the file itself with made-up data:
+// It drives the file itself with made-up data, then the page (garden.js's GARDENMAPPAGE hook) in a sandbox:
 //   · geometry: a space's real size on the yard, a quarter-turn, the bed's own squares ⇄ north-up on screen, squares inside;
 //   · how many fit comes from gardenspaces.js's fit() (one copy): the same answer, and no counting maths of its own;
 //   · full-grown sizes of perennials and trees from the crop packs, each with its own source;
@@ -11,14 +11,18 @@
 //   · the writes: one record or one field each; a drag writes once, at the drop; Remove and "take off" offer ↩ Undo;
 //   · the five warnings, each with a worked example, its source and how sure it is — and none of them blocks a move;
 //   · the screen: plain words, read-only looking back, nothing for a kid, the phone line, no Garden (gdn) names;
-//   · purity (no clock, database, network, storage, timers), one marked block, nothing hooked yet.
+//   · the page: the 🗺 button on ⚙ My garden ▸ 🧺 Spaces, the file loaded only once it is tapped, garden/perms and garden/marks read
+//     only while the map is open, one write per action through put(), Undo, earlier years read-only, Dad can, a kid's device
+//     reads and writes nothing, a dry run writes nothing, no redraw mid-drag;
+//   · purity (no clock, database, network, storage, timers), one marked block, loaded only by garden.js.
 //   run: node test_garden_map.js
 "use strict";
-const fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path"), vm = require("vm");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
 const FILE = path.join(__dirname, "gardenmap.js");
 const RAW = fs.readFileSync(FILE, "utf8");
+const GSRC = fs.readFileSync(path.join(__dirname, "garden.js"), "utf8");
 const M = require(FILE);
 const SP = require(path.join(__dirname, "gardenspaces.js"));
 const P = require(path.join(__dirname, "gardenpack_nc_central.js"));
@@ -143,6 +147,8 @@ ok("a marker passes; so does one with a name", M.putOk(A("garden/marks/mk-abcd1"
   .forEach(([n, v, o]) => ok("refused marker: " + n, !M.putOk(A("garden/marks/mk-abcd1"), v, ctx(o))));
 ok("refused: a space path (that check is gardenspaces.js's, through the page's put)", !M.putOk(A("garden/spaces/s-bed1"), sp({ x: 1, y: 1 }), ctx()));
 
+ok("with the page's crop lookup, a perennial record for a known crop that isn't one (tomatoes) is refused; an unknown id is left to the format check", !M.permOk({ crop: "tomato", space: "s-bed1", planted: "2026" }, Object.assign({ crop }, D0()))
+  && M.permOk({ crop: "asparagus", space: "s-bed1", planted: "2026" }, Object.assign({ crop }, D0())) && M.permOk({ crop: "my-ab12cd", space: "s-bed1", planted: "2026" }, Object.assign({ crop }, D0())));
 console.log("\n── the writes ──");
 const S0 = D0().spaces;
 const w1 = M.spaceAt(S0, "s-bed1", 12, 3);
@@ -307,6 +313,171 @@ ok("a write the page refuses (a dry run, or the space check) changes nothing and
 M.act("back");
 ok("← Back hands the page back and forgets the map's choices", st.back === 1 && M.state().view === "yard" && M.state().sel === null);
 
+
+// ── the page: garden.js with the hook, in a sandbox (a stub db that records writes, listens and let-gos; a stub document that
+// records <script>s). Made-up family, made-up data; the day is passed in. ──
+console.log("\n── the page (garden.js's GARDENMAPPAGE hook) ──");
+function boot(o) {
+  o = o || {};
+  const S = { writes: [], listens: [], offs: [], fns: {}, scripts: [], mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || "2026-12-03" };
+  const nodes = {}, el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", checked: false, style: {}, focus() {}, appendChild() {}, contains() { return false; } });
+  const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
+    head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
+  const db = { ref(p) { return { set(v) { S.writes.push({ op: "set", path: p, val: JSON.parse(J(v)) }); }, update() { S.writes.push({ op: "update", path: p }); },
+    remove() { S.writes.push({ op: "remove", path: p }); }, push() { S.writes.push({ op: "push", path: p }); }, on(ev, fn) { S.listens.push(p); S.fns[p] = fn; },
+    off(ev, fn) { S.offs.push(p); if (S.fns[p] === fn) delete S.fns[p]; }, once() {} }; } };
+  const LS = {};
+  const ctx = { console: { log() {}, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => S.today, _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
+    gwShowToast() {}, giftNowRepaint() {}, HA_LS: { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } },
+    tab: "moms-plan", mpSubView: "garden", location: { hostname: "localhost" } };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(GSRC, ctx, { filename: "garden.js" });
+  S.ctx = ctx; S.T = ctx._gdTest; S.root = el("content");
+  S.load = () => { let n = 0; for (let k = 0; k < 5; k++) S.scripts.filter(e => !e.done).forEach(e => { e.done = true; n++; const f = e.src.split("?")[0]; vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f }); if (e.onload) e.onload(); }); return n; };
+  S.files = () => S.scripts.map(e => e.src.split("?")[0]);
+  S.open = role => { ctx.renderGarden(S.root, "<nav/>", role); return S.root.innerHTML; };
+  S.html = () => S.root.innerHTML;
+  S.feed = (k, v) => { const f = S.fns["garden/" + k]; if (f) f({ val: () => (v === undefined ? null : JSON.parse(J(v))) }); };
+  S.M = () => ctx.HA_GARDEN_MAP;
+  return S;
+}
+const PD = {
+  spaces: { "s-bed1aa": { name: "Bed 1", kind: "bed", w: 4, l: 8, x: 2, y: 2, order: 0, ts: T },
+    "s-bed2bb": { name: "Bed 2", kind: "bed", w: 4, l: 4, order: 1, ts: T },
+    "s-pots01": { name: "Patio pots", kind: "container", sqft: 2, count: 5, order: 2, ts: T } },
+  plantings: { p1: { crop: "tomato", year: 2026, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2026-03-01" }, space: "s-bed1aa", cells: { x: 0, y: 0, w: 2, h: 2 }, ts: T },
+    p2: { crop: "carrot", year: 2026, season: "spring", how: "seed", key: "seed-spring", did: { sown: "2026-03-20" }, space: "s-bed1aa", ts: T },
+    p3: { crop: "pepper", year: 2025, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2025-03-01" }, space: "s-bed1aa", cells: { x: 2, y: 2, w: 2, h: 2 }, ts: T } }
+};
+const PERMS0 = { "pm-aspa01": { crop: "asparagus", space: "s-bed2bb", x: 0, y: 0, planted: "2024" } };
+const MARKS0 = { "mk-tree01": { kind: "tree", x: 30, y: 30, ts: T } };
+function mapReady(o) {   // the page open on ⚙ My garden with the map open and everything in
+  const S = boot(o); S.open(o && o.role); S.load();
+  ["place", "picks", "dates", "plantings", "snooze"].forEach(k => S.feed(k, null));
+  S.load(); S.T.setData(PD); S.T.reset(); S.ctx.gdnSec("mine"); S.load();
+  S.ctx.gdnMapOpen(); S.load(); S.feed("perms", PERMS0); S.feed("marks", MARKS0); S.load();
+  S.writes.length = 0; return S;
+}
+const GOK = new RegExp(GSRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1)), GMOM = GSRC.match(/const GD_MOM=(\/.*\/);/)[1];
+ok("GD_OK takes plantings/<pid>/cells, perms/<pm-…> and marks/<mk-…>, and nothing looser", GOK.test("garden/plantings/p1/cells") && GOK.test("garden/perms/pm-ab12cd") && GOK.test("garden/marks/mk-ab12cd")
+  && !GOK.test("garden/plantings/p1/cells/x") && !GOK.test("garden/perms/pm-ab12cd/x") && !GOK.test("garden/perms/ab12cd") && !GOK.test("garden/marks/mk-AB12cd") && !GOK.test("garden/perms") && !GOK.test("garden/marks/mk-ab"));
+ok("…none of them is Mom-only (Dad keeps the map too): GD_MOM leaves them out", !/perms|marks|cells/.test(GMOM));
+{
+  const S = boot(); S.open(); S.load(); ["place", "picks", "dates", "plantings", "snooze"].forEach(k => S.feed(k, null)); S.load();
+  S.T.setData(PD); S.T.reset();
+  ["week", "crops", "seeds", "harvest", "money"].forEach(k => { S.ctx.gdnSec(k); S.load(); });
+  S.ctx.gdnSec("mine"); S.load();
+  ok("⚙ My garden ▸ 🧺 Spaces: a 🗺 Open the map button under the heading, and a phone line saying it opens on a wider screen", /onclick="gdnMapOpen\(\)">🗺 Open the map/.test(S.html()) && S.html().indexOf("🧺 Spaces") < S.html().indexOf("🗺 Open the map")
+    && /gdn-mapnar">The map opens on a wider screen/.test(S.html()) && /\.gdn-mapnar\{display:none\}\n@media \(max-width:699px\)\{\.gdn-mapnar\{display:block\}\}/.test(GSRC));
+  ok("…until it is tapped: gardenmap.js is never loaded and garden/perms and garden/marks are never read (every tab opened)", S.files().indexOf("gardenmap.js") < 0 && S.listens.indexOf("garden/perms") < 0 && S.listens.indexOf("garden/marks") < 0, [S.files(), S.listens]);
+  S.ctx.gdnMapOpen();
+  ok("tapping it: gardenmap.js loads once, perms and marks are listened to once, and the page says it is opening", S.files().filter(f => f === "gardenmap.js").length === 1 && S.listens.filter(p => p === "garden/perms").length === 1 && S.listens.filter(p => p === "garden/marks").length === 1 && /Opening the map/.test(S.html()) && /gdnMapBack\(\)/.test(S.html()));
+  S.load(); S.feed("perms", PERMS0);
+  ok("…still opening until garden/marks is in too", /Opening the map/.test(S.html()));
+  S.feed("marks", MARKS0);
+  ok("…then the full-page map, with its own ← Back, the Garden's tabs still above it", /data-gm="root"/.test(S.html()) && /🗺 Garden map/.test(S.html()) && /data-act="back"/.test(S.html()) && /gdn-tabs/.test(S.html()) && S.T.mapOpen() === true);
+  ok("…opening it wrote nothing", S.writes.length === 0);
+  ok("…the perennial chooser has the extra pack's trees (it waits for that list)", S.files().indexOf("gardenpack_nc_central_extra.js") >= 0 && (S.T.mapPage().crops().some(c => c.id === "apple")));
+  S.M().act("back");
+  ok("← Back: back on ⚙ My garden, the map closed, perms and marks let go", S.T.mapOpen() === false && S.T.sec() === "mine" && /🗺 Open the map/.test(S.html()) && S.offs.indexOf("garden/perms") >= 0 && S.offs.indexOf("garden/marks") >= 0 && !S.fns["garden/perms"]);
+  S.ctx.gdnMapOpen(); S.feed("perms", PERMS0); S.feed("marks", MARKS0);
+  ok("opening it again listens again (once more), and loads nothing twice", S.listens.filter(p => p === "garden/perms").length === 2 && S.files().filter(f => f === "gardenmap.js").length === 1 && /data-gm="root"/.test(S.html()));
+  S.ctx.gdnSec("week");
+  ok("a Garden tab also closes the map and lets go", S.T.mapOpen() === false && S.offs.filter(p => p === "garden/perms").length === 2 && !/data-gm="root"/.test(S.html()));
+}
+{
+  const S = boot(); S.T.setData({ picks: { tomato: { on: true } } });
+  S.ctx.gardenNowLines(); S.load(); S.ctx.gardenNowLines();
+  ok("the 🔴 NOW line never reads garden/perms or garden/marks and never loads gardenmap.js", S.listens.indexOf("garden/perms") < 0 && S.listens.indexOf("garden/marks") < 0 && S.files().indexOf("gardenmap.js") < 0, [S.listens, S.files()]);
+}
+{
+  const S = mapReady(), Mp = S.M(), w = () => S.writes.splice(0), one = (L, path) => L.length === 1 && L[0].op === "set" && L[0].path === path;
+  let L;
+  Mp.dropAt("tray-space", "s-bed2bb", 20, 3); L = w();
+  ok("place a space: ONE write, its whole record with x, y (gardenspaces.js's check passes it)", one(L, "garden/spaces/s-bed2bb") && L[0].val.x === 20 && L[0].val.y === 3 && L[0].val.name === "Bed 2" && SP.recOk(L[0].val), L);
+  Mp.dropAt("space", "s-bed2bb", 24, 9); L = w();
+  ok("move it: ONE write", one(L, "garden/spaces/s-bed2bb") && L[0].val.x === 24 && L[0].val.y === 9, L);
+  Mp.act("sel", { t: "space", id: "s-bed2bb" }); Mp.act("turn"); L = w();
+  ok("turn it: ONE write with turn: true", one(L, "garden/spaces/s-bed2bb") && L[0].val.turn === true, L);
+  ok("…the page's own copy follows (x 24, turned)", S.T.data().spaces["s-bed2bb"].x === 24 && S.T.data().spaces["s-bed2bb"].turn === true);
+  Mp.act("off"); L = w();
+  ok("take it off the map: ONE write, and ↩ Undo on the page puts it back in ONE write", one(L, "garden/spaces/s-bed2bb") && !("x" in L[0].val) && /off the map/.test(S.T.undo().text) && /gdnUndoIt/.test(S.html()));
+  S.ctx.gdnUndoIt(); L = w();
+  ok("…↩ Undo: one write, x, y and turn back", one(L, "garden/spaces/s-bed2bb") && L[0].val.x === 24 && L[0].val.turn === true, L);
+  Mp.act("open", { sid: "s-bed1aa" });
+  Mp.dropAt("tray-plant", "p2", 3, 0); L = w();
+  ok("place a planting in its bed: ONE field write (cells)", one(L, "garden/plantings/p2/cells") && J(L[0].val) === J({ x: 3, y: 0, w: 1, h: 8 }), L);
+  Mp.dropAt("plant", "p1", 0, 4); L = w();
+  ok("move it: ONE write", one(L, "garden/plantings/p1/cells") && J(L[0].val) === J({ x: 0, y: 4, w: 2, h: 2 }), L);
+  Mp.act("sel", { t: "plant", id: "p1" }); Mp.act("size", { dw: "1", dh: "1" }); L = w();
+  ok("resize it: ONE write", one(L, "garden/plantings/p1/cells") && J(L[0].val) === J({ x: 0, y: 4, w: 3, h: 3 }), L);
+  Mp.act("off"); L = w();
+  ok("take it off the grid: ONE remove, ↩ Undo writes the squares back in one", L.length === 1 && L[0].op === "remove" && L[0].path === "garden/plantings/p1/cells");
+  S.ctx.gdnUndoIt(); L = w();
+  ok("…↩ Undo: one write", one(L, "garden/plantings/p1/cells") && J(L[0].val) === J({ x: 0, y: 4, w: 3, h: 3 }), L);
+  Mp.act("open", { sid: "s-bed2bb" }); Mp.permFormGo({ crop: "blueberry-rabbiteye", planted: "2026", variety: "Premier" }, true); Mp.tapSquare(3, 3); L = w();
+  const pmid = L.length ? L[0].path.split("/")[2] : "";
+  ok("add a perennial: ONE whole record at garden/perms/pm-… (the page's own id)", L.length === 1 && /^pm-[a-z0-9]{4,24}$/.test(pmid) && L[0].val.crop === "blueberry-rabbiteye" && L[0].val.space === "s-bed2bb" && Mp.permOk(L[0].val, S.T.data()), L);
+  Mp.dropAt("perm", pmid, 1, 2); L = w();
+  ok("move it: ONE write, the whole record", one(L, "garden/perms/" + pmid) && L[0].val.crop === "blueberry-rabbiteye" && L[0].val.variety === "Premier", L);
+  Mp.act("sel", { t: "perm", id: pmid }); Mp.act("off"); L = w();
+  ok("remove it (planted this year): ONE remove, ↩ Undo writes it back in one", L.length === 1 && L[0].op === "remove" && L[0].path === "garden/perms/" + pmid);
+  S.ctx.gdnUndoIt(); L = w();
+  ok("…↩ Undo: one write, the same record", one(L, "garden/perms/" + pmid) && L[0].val.variety === "Premier", L);
+  Mp.act("sel", { t: "perm", id: "pm-aspa01" }); Mp.act("off"); L = w();
+  ok("remove one planted in an earlier year: ONE write, gone this year (earlier years still show it)", one(L, "garden/perms/pm-aspa01") && L[0].val.gone === "2026" && L[0].val.planted === "2024", L);
+  Mp.act("view", { v: "yard" }); Mp.act("addmark", { k: "spigot" }); Mp.tapSquare(10, 10); L = w();
+  const mkid = L.length ? L[0].path.split("/")[2] : "";
+  ok("add a marker: ONE record at garden/marks/mk-…", L.length === 1 && /^mk-[a-z0-9]{4,24}$/.test(mkid) && L[0].val.kind === "spigot" && Mp.markOk(L[0].val), L);
+  Mp.dropAt("mark", mkid, 12, 11); L = w();
+  ok("move it: ONE write", one(L, "garden/marks/" + mkid) && L[0].val.x === 12 && L[0].val.y === 11, L);
+  Mp.act("sel", { t: "mark", id: mkid }); Mp.act("off"); L = w();
+  ok("remove it: ONE remove, ↩ Undo writes it back", L.length === 1 && L[0].op === "remove" && S.T.undo() && S.T.undo().val.kind === "spigot");
+  S.ctx.gdnUndoIt(); L = w();
+  ok("…↩ Undo: one write", one(L, "garden/marks/" + mkid), L);
+  Mp.act("open", { sid: "s-bed1aa" }); Mp.state().year = 2025; S.T.draw();
+  ok("looking back at 2025 on the page: read-only line, nothing draggable", /Looking back at 2025/.test(S.html()) && !/data-drag=/.test(S.html()));
+  Mp.dropAt("plant", "p3", 0, 0); Mp.act("sel", { t: "plant", id: "p3" }); Mp.act("off"); Mp.act("mv", { dx: "1", dy: "0" });
+  ok("…every way of moving writes nothing", w().length === 0);
+  ok("…and put() itself refuses squares for an earlier year's planting", S.T.put("garden/plantings/p3/cells", { x: 0, y: 0, w: 1, h: 1 }) === false && w().length === 0);
+  ok("put() refuses a bad perennial, a bad marker and squares outside the bed", S.T.put("garden/perms/pm-zz0001", { crop: "tomato", space: "s-bed1aa", planted: "2026" }) === false
+    && S.T.put("garden/marks/mk-zz0001", { kind: "moat", x: 1, y: 1, ts: T }) === false && S.T.put("garden/plantings/p2/cells", { x: 3, y: 0, w: 2, h: 8 }) === false && w().length === 0);
+}
+{
+  const S = mapReady({ mom: false, kiosk: true, role: "dad" }), Mp = S.M();
+  ok("Dad's own link: the map opens for him too", /data-gm="root"/.test(S.html()) && !/Only Mom or Dad/.test(S.html()));
+  Mp.dropAt("space", "s-bed1aa", 5, 5); Mp.act("open", { sid: "s-bed1aa" }); Mp.dropAt("plant", "p1", 1, 1);
+  ok("…and his moves write (one each)", S.writes.length === 2 && S.writes[0].path === "garden/spaces/s-bed1aa" && S.writes[1].path === "garden/plantings/p1/cells", S.writes);
+}
+{
+  const S = boot({ mom: false, kiosk: false }); S.open();
+  S.ctx.gdnMapOpen(); S.load();
+  ok("a kid's device: the page is locked, the button does nothing, nothing is read or loaded", /Mom and Dad only/.test(S.html()) && S.listens.length === 0 && S.files().length === 0 && S.T.mapOpen() === false, [S.listens, S.files()]);
+  ok("…and put() refuses every map path", S.T.put("garden/plantings/p1/cells", { x: 0, y: 0, w: 1, h: 1 }) === false && S.T.put("garden/marks/mk-ab12cd", { kind: "tree", x: 1, y: 1, ts: T }) === false && S.T.put("garden/perms/pm-ab12cd", null) === false && S.writes.length === 0);
+}
+{
+  const S = mapReady(); S.mom = false;   // Mom mode goes off with the map open
+  const Mp = S.M(); Mp.dropAt("space", "s-bed1aa", 5, 5); Mp.act("open", { sid: "s-bed1aa" }); Mp.dropAt("plant", "p1", 1, 1);
+  S.T.draw();
+  ok("once Mom mode is off with the map open: nothing writes, and the page says Mom and Dad only", S.writes.length === 0 && /Mom and Dad only/.test(S.html()) && !/data-drag=/.test(S.html()));
+}
+{
+  const S = mapReady({ dry: true }), Mp = S.M();
+  Mp.dropAt("space", "s-bed1aa", 9, 9); Mp.act("open", { sid: "s-bed1aa" }); Mp.dropAt("tray-plant", "p2", 3, 0);
+  Mp.permFormGo({ crop: "asparagus", planted: "2026" }, false); Mp.act("view", { v: "yard" }); Mp.act("addmark", { k: "tree" }); Mp.tapSquare(40, 40);
+  ok("dry run: the map follows along on screen, the database gets nothing", S.writes.length === 0 && S.T.data().spaces["s-bed1aa"].x === 9 && J(S.T.data().plantings.p2.cells) === J({ x: 3, y: 0, w: 1, h: 8 })
+    && Object.keys(S.T.data().perms).length === 2 && Object.keys(S.T.data().marks).length === 2);
+}
+{
+  const S = mapReady(), Mp = S.M(), real = Mp.busy;
+  const before = S.html(); Mp.busy = () => true;   // a finger is down on the map
+  S.feed("plantings", Object.assign({}, PD.plantings, { p9: { crop: "okra", year: 2026, season: "spring", how: "seed", key: "seed-spring", space: "s-bed1aa", ts: T } }));
+  ok("mid-drag: news from the database doesn't redraw the page under her finger", S.html() === before && !!S.T.data().plantings.p9);
+  Mp.busy = real; S.feed("marks", MARKS0);
+  ok("…once the finger is up, the next news redraws it with what arrived", S.html() !== before && /data-gm="root"/.test(S.html()));
+  ok("garden.js's busy() asks the map while it is open", /function busy\(\)\{if\(mapBusy\(\)\)return true;/.test(GSRC) && /function mapBusy\(\)\{try\{const M=MAP\(\);return !!\(mapOpen&&M&&M\.busy\(\)\)/.test(GSRC));
+}
+
 console.log("\n── the file ──");
 ok("one marked block: GARDENMAP_START … GARDENMAP_END", RAW.split("// GARDENMAP_START").length === 2 && RAW.trim().endsWith("// GARDENMAP_END") && RAW.startsWith("// GARDENMAP_START"));
 ok("pure: no clock, random, database, network, storage or timers", !/Date\.now|new Date|Math\.random|\bdb\.|firebase|fetch\(|XMLHttpRequest|localStorage|sessionStorage|HA_LS|setTimeout|setInterval|requestAnimationFrame/.test(RAW));
@@ -314,7 +485,8 @@ ok("registers window.HA_GARDEN_MAP and nothing else on window", (RAW.match(/wind
 ok("its own names: classes gdmp-, no Garden page (gdn) names", !/\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(RAW) && (RAW.match(/\.([a-z][a-z0-9]*-[a-z0-9-]+)\{/g) || []).every(c => c.startsWith(".gdmp-")));
 ok("no onclick in its HTML (taps are listened for on the page's root)", !/onclick=|onchange=|oninput=/.test(RAW));
 ok("nothing shaped around one family or place in the map file (no family name, town or ZIP)", !/Howe|Adrienne|Lincoln|Ellis|Lucy|Julian|28159|Salisbury|Spencer|Rowan|Cabarrus/.test(RAW));
-ok("not hooked yet: garden.js, index.html and sw.js don't name gardenmap.js", !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "garden.js"), "utf8")) && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
+ok("only garden.js loads it (FILES.map, GARDENMAPPAGE block); index.html and sw.js don't name it", /map:\{f:"gardenmap\.js",ok:\(\)=>!!window\.HA_GARDEN_MAP\}/.test(GSRC) && GSRC.split("GARDENMAPPAGE_START").length === 2 && GSRC.split("GARDENMAPPAGE_END").length === 2
+  && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
 ok("size: under 70 KB", RAW.length < 70 * 1024, RAW.length);
 
 console.log("\n" + pass + " passed, " + fail + " failed");

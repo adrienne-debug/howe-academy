@@ -193,6 +193,8 @@ function spaceRecOk(r) {
 function permOk(r, ctx) {
   if (!plainObj(r) || Object.keys(r).some(k => PERM_KEYS.indexOf(k) < 0 || r[k] === null || r[k] === undefined)) return false;
   if (typeof r.crop !== "string" || !CROP_RE.test(r.crop) || !yearOk(r.planted)) return false;
+  const kc = ctx && typeof ctx.crop === "function" ? ctx.crop(r.crop) : null;   // the page's crop lookup: a known crop must be a perennial or tree
+  if (kc && !isPerennial(kc)) return false;
   if ("variety" in r && !textOk(r.variety, LIM.name)) return false;
   if ("note" in r && !textOk(r.note, LIM.note)) return false;
   if ("gone" in r && !(yearOk(r.gone) && +r.gone >= +r.planted)) return false;
