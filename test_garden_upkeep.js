@@ -159,6 +159,33 @@ console.log("\n# both sides of a conflict; once-only; untimed pests");
   ok("pests the research could not time are named once, as untimed — never a line with a time", /no time for here yet: Tomato hornworm/.test(S.txt()) && K0.unknown.every(u => S.careIds().indexOf(u.id) < 0));
 }
 
+console.log("\n# words for the gardener only: no research bookkeeping on any card (hub check 2026-12-02)");
+{
+  const S = ready({ place: SHELF, picks: pick("tomato", "muscadine"), mycrops: clone(KINDS) }); S.load(); S.card("muscadine"); S.load();
+  const DEV = /research|\bthe pack\b|\bpack\b|this file|§|INFERRED|shorthand|appendix|PHRASES|read here as/i;
+  const codes = Object.keys(K0.sources);
+  const steps = () => { const h = S.html(), a = h.indexOf('class="gdn-steps"'), b = h.indexOf("🫘", a); return h.slice(a, b > a ? b : undefined).replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " "); };
+  const bad = [], codeBad = [];
+  B0.crops.concat(X0.crops).map(c => c.id).concat([CP, MU]).forEach(id => {
+    S.card(id); const t = steps();
+    if (DEV.test(t)) bad.push(id + ": " + t.match(new RegExp(".{0,40}(" + DEV.source + ").{0,30}", "i"))[0]);
+    const c = codes.filter(k => new RegExp("(^|[^A-Za-z0-9])" + k + "([^A-Za-z0-9]|$)").test(t) && !/^(NC|E|B)$/.test(k)); if (c.length) codeBad.push(id + ":" + c.join());
+  });
+  ok("every card in both packs (and two kinds of): the Steps list never talks about the research, the pack, this file, §, INFERRED or shorthand", bad.length === 0, bad.slice(0, 4));
+  ok("… and never shows the care file's source codes as words (R1, ENTO, S5 …)", codeBad.length === 0, codeBad.slice(0, 4));
+  S.card("blueberry-southern-highbush");
+  ok("a note that carries a real caution keeps it, in plain words (blueberry flower buds)", /Check the Handbook page for which plants and when\./.test(S.txt()) && !/Research E cites/.test(S.txt()));
+  S.card("muscadine");
+  ok("… (muscadine mulch)", /Check the Handbook for what is kept clear\./.test(S.txt()));
+  ok("… the pack's \"via research\" feed note is gone, the feeding itself stays", /🌿 Feed · Mar, Jun/.test(S.txt()) && !/via research/i.test(S.txt()));
+  S.card("squash-summer");
+  ok("plain notes stay as they are (first-detection dates; also NC State Entomology)", /The months come from first-detection dates in given years, not a fixed calendar/.test(S.txt()) && /Also NC State Entomology/.test(S.txt()) && !/files it under cucurbits/.test(S.txt()));
+  ok("… the side-dress note keeps what the source says, not how it was read", /The source says beans, cabbage, peppers, potatoes, squash and sweet corn\./.test(S.txt()));
+  S.card("cabbage");
+  ok("a conflict's bookkeeping note is said plainly (harlequin bug: the second page is not named)", /\(The second page is not named\.\)/.test(S.txt()) && !/research E/i.test(S.txt()));
+  ok("the care file itself is unchanged (its notes and facts stay; this is a page rule)", /research E's shorthand from the Handbook/.test(fs.readFileSync(path.join(__dirname, "gardencare_nc_central.js"), "utf8")));
+}
+
 console.log("\n# own crops: a kind of gets its parent's; one from scratch gets none");
 {
   const S = ready({ place: SHELF, picks: pick("tomato", CP), mycrops: clone(KINDS) }); S.load();

@@ -1537,6 +1537,27 @@ function srcNameIn(S,code){
   const p=s.t.split(/, | \(| — | – /);let n=p[0].trim();if(/^NC\b/.test(n)&&n.length<12&&p[1])n+=" · "+p[1].trim();   // as srcName: never a bare "NC State"
   return n.length>44?n.slice(0,42)+"…":n;
 }
+// NOTES FOR THE GARDENER ONLY (hub check of piece 1, 2026-12-02: "notes written for developers are showing on the card"). Many of
+// the care file's notes are bookkeeping about the research passes. Nothing on a card may talk about the research, "the pack",
+// "this file", §, INFERRED or shorthand: a note with any of those words is left out, unless NOTE_PLAIN below gives the caution it
+// carries in plain words. "" = bookkeeping only, left out. The care file is not changed (its facts and labels stay as they are).
+const NOTE_DEV=/research|\bpack\b|this file|§|INFERRED|shorthand|appendix|PHRASES|read here as/i;
+const NOTE_PLAIN={
+  "blueberry-buds":"Check the Handbook page for which plants and when.",
+  "muscadine-mulch":"Check the Handbook for what is kept clear.",
+  "mar-feed-asparagus":"About Mar 1 in the east, 2 weeks later elsewhere; again after cutting.",
+  "sidedress-midway":"The source says beans, cabbage, peppers, potatoes, squash and sweet corn.",
+  "dec-mulch-figs":"The fig page says late fall.",
+  "spider-mite":"From NC State's page on squash-family insects; no other crops are named.",
+  "apr-last-frost":"Also a 2009 county Extension column.",
+  "harlequin-bug#conflict":"The second page is not named.",
+  "jan-prune-muscadines#conflict":""
+};
+function upNote(K,key,t){
+  if(Object.prototype.hasOwnProperty.call(NOTE_PLAIN,key))return NOTE_PLAIN[key];
+  if(!t||NOTE_DEV.test(t))return "";
+  return upText(K,t);
+}
 function upText(K,t){return cap(plain(String(t||"").replace(/\s*\(([A-Z][A-Za-z0-9]+)\)/g,(m,c)=>K&&K.sources&&K.sources[c]?"":m)));}   // the file's source codes in a note: dropped (the badge names the source)
 // the sureness exactly as the file has it: read · quoted · written for another area · worked out · best guess
 function ubadge(C,K,sure,src){
@@ -1545,11 +1566,12 @@ function ubadge(C,K,sure,src){
   return '<span class="gdn-b read">📗 '+esc(n)+(sure==="quoted"?' · quoted':sure==="other-region"?' · written for another area':'')+'</span>';
 }
 function upWhere(w){return /gardenpack_nc_central\.js/.test(w)?"NC State's calendar":/gardenpack_nc_central_extra\.js/.test(w)?"The crop list":"Another source";}
-function upConflict(C,K,cf){
+function upConflict(C,K,cf,id){
   if(!cf||typeof cf!=="object")return "";
-  const v=cf.v,t=typeof v==="string"?v:v&&(v.text||monthWords(v.months))||"";
+  const v=cf.v,t=typeof v==="string"?v:v&&(v.text||monthWords(v.months))||"",n=upNote(K,id+"#conflict",cf.note);
+  if(!t&&!n)return "";
   const who=cf.src?ubadge(C,K,cf.sure||sureOfSrc(K,cf.src)||"read",cf.src):"";
-  return '<div class="gdn-orig">↔ '+esc(cf.where?upWhere(cf.where):"Another source")+' says: '+esc(plain(t||cf.note||""))+' '+who+(cf.note&&t?' <span class="gdn-from">('+esc(plain(cf.note))+')</span>':'')+'</div>';
+  return '<div class="gdn-orig">↔ '+esc(cf.where?upWhere(cf.where):"Another source")+' says: '+esc(plain(t||n))+' '+who+(n&&t?' <span class="gdn-from">('+esc(n)+')</span>':'')+'</div>';
 }
 let upMemo={};   // careFor's answer per crop, kept while the care file and the packs are the same
 function upBaseOf(f){return f.my?(f.crop._base||""):f.crop.id;}
@@ -1590,15 +1612,16 @@ function upLineHTML(C,K,x,f,SL){
   if(x.look)h+='<div class="gdn-note">👀 '+esc(cap(plain(x.look)))+'</div>';
   if(x.act)h+='<div class="gdn-note">🧤 '+esc(cap(plain(x.act)))+'</div>';
   (x.more||[]).forEach(t=>{h+='<div class="gdn-note">'+esc(plain(t))+'</div>';});
-  (x.also||[]).forEach(a=>{h+='<div class="gdn-note">'+esc(cap(plain(a.text)))+' '+ubadge(C,K,a.sure,a.src)+'</div>';});
-  if(x.note)h+='<div class="gdn-note gdn-from">'+esc(upText(K,x.note))+'</div>';
-  if(x.conflict)h+=x.pack?upPackConflict(C,x.conflict):upConflict(C,K,x.conflict);
+  (x.also||[]).forEach(a=>{if(a&&a.text&&!NOTE_DEV.test(a.text))h+='<div class="gdn-note">'+esc(cap(plain(a.text)))+' '+ubadge(C,K,a.sure,a.src)+'</div>';});
+  const nt=upNote(K,x.pack?"":x.id,x.note);if(nt)h+='<div class="gdn-note gdn-from">'+esc(nt)+'</div>';
+  if(x.conflict)h+=x.pack?upPackConflict(C,x.conflict):upConflict(C,K,x.conflict,x.id);
   if(SL)h+=upCtlHTML(C,f,x,SL);   // GARDENOWNSTEPS: its time on This week, ✏️ Timing, Switch off
   return h+'</div>';
 }
 function upPackConflict(C,cf){   // a pack field's own conflict: its source is the pack's
   return (Array.isArray(cf)?cf:[cf]).filter(Boolean).map(c=>{const v=c.v,t=typeof v==="string"?v:v&&(v.text||monthWords(v.months))||"";
-    return '<div class="gdn-orig">↔ Another source says: '+esc(plain(t||c.note||""))+' '+ubadge(C,null,c.sure||"read",c.src)+'</div>';}).join("");
+    const n=c.note&&!NOTE_DEV.test(c.note)?plain(c.note):"";if(!t&&!n)return "";
+    return '<div class="gdn-orig">↔ Another source says: '+esc(plain(t||n))+' '+ubadge(C,null,c.sure||"read",c.src)+'</div>';}).join("");
 }
 function upkeepHTML(C,f){
   if(!CARE_FILE[C.B.id])return "";   // this place has no care calendar: the chain alone
