@@ -10228,6 +10228,44 @@ function tripFormRead(e){ const h=(document.getElementById("cal-add-home")||{}).
   e.home=/^\d{4}-\d{2}-\d{2}$/.test(h)&&h>=e.start&&h<=e.end?h:e.end; e.easy=isNaN(z)?2:Math.max(0,Math.min(3,z)); }
 // ⇢ house.js: TRIPTRAV
 // TRIPMODE_END
+// ⏸ BREAKSTAND_START — the house plan stands down on a chores break, as it does on a trip's away day (her "Yes, build it" 2026-12-03 to
+//   the hub's "Should the plan also stop house chores on a 'School + chores' break?"; her words: "disney is a trip where chores wouldnt be
+//   done while on the trip but hygeine would"). A CHORES-PAUSED day is a day the calendar's own break rule reads as pause "chores" or
+//   "all" (the kids' lists' own break rule, _lsOff: holidays before vacations, the first record on the day wins, no pause saved = "school"). On it, with
+//   the plan on: hdEnsure builds and stores nothing (as on a trip away day); no house chore the plan hands out is on anyone's list, kids
+//   and grown-ups alike (brkStandR = the day's empty plan for the list readers, so the old rows do not come back either); "👪 Grown-ups
+//   take a turn" moves nothing. Nothing is owed for it afterwards: a turn carried from before or during it is not carried past it
+//   (brkHdOv, TRIPMODE's tripHdOv way), and an every-N chore whose turn fell inside it counts its last turn there as done (HOUSEENG
+//   restOv), so the first day after is an ordinary day, not a pile. The look-ahead (house.js hpOv → hpRun) gets the same days, so the
+//   🔭 preview, 👤 By person and 📅 Schedule show no house chores on them. Pause "school", no pause and "trip" are untouched. Reads only.
+let _brkM={k:null};
+function _brkAdd(iso,n){ return new Date(Date.parse(iso+"T00:00:00Z")+n*864e5).toISOString().slice(0,10); }
+// The calendar's holiday and vacation records in the order the break readers look (holidays first), memoised on their own words.
+function _brkRecs(){ const C=(typeof calendarData!=="undefined"&&calendarData)||{}, L=[]; let k="";
+  [C.holidays,C.vacations].forEach(function(c,ci){ Object.keys(c||{}).forEach(function(id){ const v=c[id]; if(!v) return; const s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date);
+    k+=ci+"|"+id+"|"+s+"|"+e+"|"+(v.pause||"")+"|"+(v.name||"")+";"; L.push({s:s,e:e,p:v.pause||"school",name:v.name||(ci?"Vacation":"Holiday")}); }); });
+  if(_brkM.k!==k) _brkM={k:k,L:L,d:{},runs:null}; return _brkM.L; }
+// The chores-paused break on iso ({name, pause}), or null: the first record covering the day decides, as the kids' lists read it (_lsOff).
+function brkPaused(iso){ if(!iso) return null; const L=_brkRecs(), D=_brkM.d; if(iso in D) return D[iso]; let r=null;
+  for(let i=0;i<L.length;i++){ const x=L[i]; if(x.s&&iso>=x.s&&iso<=x.e){ if(x.p==="chores"||x.p==="all") r={name:x.name,pause:x.p}; break; } }
+  return D[iso]=r; }
+// Every run of chores-paused days in a row, [{s, e, name}] by start date (a record's days, each as brkPaused reads it; 400 days at most).
+function brkRuns(){ _brkRecs(); if(_brkM.runs) return _brkM.runs; const days={};
+  _brkM.L.forEach(function(x){ if((x.p!=="chores"&&x.p!=="all")||!/^\d{4}-\d{2}-\d{2}$/.test(x.s||"")||!/^\d{4}-\d{2}-\d{2}$/.test(x.e||"")||x.e<x.s) return;
+    for(let d=x.s,i=0;d<=x.e&&i<400;d=_brkAdd(d,1),i++){ const b=brkPaused(d); if(b) days[d]=b.name; } });
+  const out=[]; Object.keys(days).sort().forEach(function(d){ const l=out[out.length-1]; if(l&&_brkAdd(l.e,1)===d) l.e=d; else out.push({s:d,e:d,name:days[d]}); });
+  return _brkM.runs=out; }
+// For the look-ahead (house.js hpOv): every run, or null when there is none (then the preview's inputs are exactly as before).
+function brkRunsOv(){ const R=brkRuns(); return R.length?R.map(function(r){ return {s:r.s,e:r.e,name:r.name}; }):null; }
+// The stored day's inputs (hdOv): the runs already over, and no turn carried from before the day after the latest one.
+function brkHdOv(o,iso){ const R=brkRuns().filter(function(r){ return r.e<iso; }); if(!R.length) return o; let e="";
+  R.forEach(function(r){ if(r.e>e) e=r.e; }); const f=_brkAdd(e,1); o.carry=(o.carry||[]).filter(function(x){ return !(x.since<f); });
+  o.rest=R.map(function(r){ return {s:r.s,e:r.e,name:r.name}; }); return o; }
+const BRK_EMPTY=Object.freeze({built:Object.freeze({ok:1,brk:1}),plan:Object.freeze({}),over:Object.freeze({})});
+// The list readers (hdRtSteps, hdDerivePerson, hdCleanRows, house.js 🔴 Now): with the plan on and no plan stored for a chores-paused
+// day, the day's plan is an empty one, so its house rows stay hidden and none are added.
+function brkStandR(iso){ try{ if(!iso||typeof hdOn!=="function"||!hdOn()) return null; return brkPaused(iso)?BRK_EMPTY:null; }catch(x){ return null; } }
+// BREAKSTAND_END
 // 📅 BOARDWK_START — "is the week on the board this week?" (DESIGN_break_week_2026-11-24 §3 Option 4 Rule A; her "Yes, build it"
 //   2026-11-24). A week the plan does not cover (a full break week, a two-week break, every week after the plan ends) builds no
 //   week, so the board keeps LAST school week and every record filed by week + day name is last week's (a forfeited Tuesday pool
@@ -16693,10 +16731,20 @@ const HouseEng=(function(){
   }
   // Who has each rotating job on s (the inverse of rtApplyRot, for the 60-day check): {jobId: kid}.
   function rotHolders(table,s,people,ov){ const r=rotOn((table&&table.jobs)||{},s,people,ov||{}), o={}; r.list.forEach(function(x){ if(o[x.pick]===undefined&&!x.empty&&!(table.jobs[x.pick]||{}).free) o[x.pick]=x.kid; }); return o; }
+  /*BRKSTAND*/ // ⏸ BREAKSTAND (index.html): ov.rest = [{s, e, name}] runs of chores-paused days. A day inside one hands out nothing (above); on a day
+  // after one, an every-N chore (its 🔄 rolling days in the missed-chores mode) whose turn fell inside it counts its last turn there as done.
+  function restOv(table,s,ov){ const RS=Array.isArray(ov.rest)?ov.rest.filter(function(r){ return r&&isIso(r.s)&&isIso(r.e)&&r.e<s; }).sort(function(a,b){ return a.s<b.s?-1:a.s>b.s?1:0; }):[]; if(!RS.length) return ov;
+    const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, roll=(ov.missed&&isIso(ov.missed.from)&&s>=ov.missed.from&&ov.missed.roll)||{}; let L=null;
+    Object.keys(jobs).forEach(function(id){ const j=jobs[id]; if(!j||typeof j!=="object") return; const N=roll[id]||everyN(j.cad||""); if(!N) return;
+      const l0=last[id]!==undefined?last[id]:j.lastDone, b0=isIso(l0)?dnum(l0):isIso(ov.on)?dnum(ov.on):null; if(b0===null) return; let b=b0;
+      RS.forEach(function(r){ const rs=dnum(r.s), re=dnum(r.e); if(b+N>=rs&&b+N<=re) b+=N*Math.floor((re-b)/N); });
+      if(b!==b0) (L=L||Object.assign({},last))[id]=isoOf(b); });
+    return L?Object.assign({},ov,{lastDone:L}):ov; }/*BRKSTAND_*/
   const RANK={daily:1,set:2,every:3};
   function day(table,s,people,ov){
-    ov=ov||{}; const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, skip=ov.skip||{}, off=ov.off||{}, n=dnum(s);
+    ov=ov||{};/*BRKSTAND*/ ov=restOv(table,s,ov);/*BRKSTAND_*/ const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, skip=ov.skip||{}, off=ov.off||{}, n=dnum(s);
     const M=(ov.missed&&isIso(ov.missed.from)&&s>=ov.missed.from)?ov.missed:null, Mw=function(id,k){ return (k==="daily"||!M.wait)?0:Math.max(0,+M.wait[id]||0); }, Mk=function(id,k){ return k!=="daily"&&!!(M.keep&&M.keep[id]); };   // MISSEDPLAN (📌 is never on a daily: tomorrow has its own)
+    /*BRKSTAND*/ const RZ=Array.isArray(ov.rest)?ov.rest.find(function(r){ return r&&s>=r.s&&s<=r.e; }):null; if(RZ){ const z={}; Object.keys(people).forEach(function(w){ z[w]=0; }); const r0={iso:s,plan:{},list:{},over:[],carryOut:[],missed:[],limit:z,used:Object.assign({},z),rest:RZ.name||"break"}; if(M){ r0.wait=[]; r0.covered=[]; } return r0; }/*BRKSTAND_*/
     const lastOf=function(id){ return last[id]!==undefined?last[id]:(jobs[id]&&jobs[id].lastDone); };
     const due={}, cands=[], routine=[], cov={};   // COVERED: the turns done just before their day
     const consider=function(id,turn,cad){ const j=jobs[id]; if(due[id]||skip[id]||never(j,people)) return; if(isHouse(j)&&!levelOut(j,people)) return;
@@ -16885,7 +16933,7 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   ROSTER.forEach(function(k){ if(hdKidOff(k,iso)) off[k]=1; });
   const e=(householdData.meta&&householdData.meta.engine)||{}, M=hdMissedOn(iso);   // MISSEDDAY
   const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*/
-  if(M) o.missed=hdMissedOv(); return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
+  if(M) o.missed=hdMissedOv();/*BRKSTAND*/ if(typeof brkHdOv==="function") brkHdOv(o,iso);/*BRKSTAND_*/ return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
 function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from; plan[id]=o; });
   p.over.forEach(function(o){ over[o.id]={turn:o.turn,mins:o.mins,k:o.k,late:o.late||0,since:hdAdd(p.iso,-(o.late||0))}; });
@@ -16902,6 +16950,7 @@ function hdRefused(iso,err){ _hdBad={iso:iso,at:Date.now(),why:String((err&&(err
 function hdEnsure(){
   if(!hdOn()||!_hdHeard||!_hdWrite()||!Object.keys(hhJobs()).length) return; const t=_todayStr();
   if(typeof tripDay==="function"&&(tripDay(t)||{}).mode==="away") return;   // TRIPMODE
+  if(typeof brkPaused==="function"&&brkPaused(t)) return;   // ⏸ BREAKSTAND: a chores-paused day, as a trip's away day
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -16987,7 +17036,7 @@ function hdStep(id,p,iso){ const j=hhJobs()[id]||{}, o=hhStepOf(j,id); ["from","
   if(hdMissedOn(iso)){ o.hdSince=p.since||iso; if(p.sk&&o.hdSince>=HD_MISSED_FROM) o.hdFall=+p.sk; if((p.late||0)>0&&rtWaitAsBefore({cad:j.cad})) o.hdTag=1; o.hdW=j.keep===true?p.late||0:rtWaitDays({cad:j.cad||"daily",cycW:j.cycW,cycN:j.cycN,_hh:id}); }   // Mom's note: "day 2 of 2"   // MISSEDDAY: falling stars; 3+ a week keep the red tag
   return o; }
 function hdRtSteps(slot,kid,steps,dn){ try{
-  if(!hdOn()) return steps; dn=dn||day; const iso=hdIsoOf(dn), r=hdLive(iso); if(!r) return steps;
+  if(!hdOn()) return steps; dn=dn||day; const iso=hdIsoOf(dn), r=hdLive(iso)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(iso):null)/*BRKSTAND_*/; if(!r) return steps;
   const key=slot+"|"+kid+"|"+dn, m=_hdM[key], J=hhJobs(); if(m&&m.s===steps&&m.r===r&&m.J===J&&m.h===hdSbSig(r,kid,iso)) return m.v;
   const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[];
   const out=steps.map(function(st,i){ const rw=raw[i], j=rw&&rw._hh&&J[rw._hh]; return (st&&j&&hdManaged(j))?Object.assign({},st,{cad:"none",hdHidden:true}):st; });
@@ -17079,7 +17128,7 @@ function hdSkipToggle(iso,id,kid){
 // Mom's and Dad's lists: their own rows, minus the house rows the engine hands out, plus today's plan rows for them (keyed by chore,
 // as their stamps already are; due today only).
 function hdDerivePerson(who,out,jobs){ try{
-  const t=_todayStr(), r=hdLive(t); if(!r) return out; const o={};
+  const t=_todayStr(), r=hdLive(t)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(t):null)/*BRKSTAND_*/; if(!r) return out; const o={};
   Object.keys(out).forEach(function(k){ if(k.charAt(0)==="_"){ o[k]=out[k]; return; } const id=Object.keys(jobs).find(function(x){ return jobs[x].who===who&&((jobs[x].src&&jobs[x].src.id)||x)===k; }); if(!(id&&hdManaged(jobs[id]))) o[k]=out[k]; });
   Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&jobs[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id;
     const c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ });
@@ -17169,7 +17218,7 @@ function hdUnlist(slot,kid,id,iso){ const k=hdOwnerKey(id,iso), s=k&&slState[k],
   slSaveChanged(wk,_slB); renderSkylight(); return true; }
 // 🏡 The House card on a kid's day and Mom's / Dad's house blocks (hhCleanRows) read the day's plan (§7 "reads the day's plan"): the
 // person's plan rows with that day's done marks, in room walking order; the rows the engine hands out leave as they leave the lists.
-function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn)); if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job); });
+function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(hdIsoOf(dn)):null)/*BRKSTAND_*/; if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job); });
   if(hhIsKid(who)) SL_SLOTS.forEach(function(slot){ (rtStepsFor(slot,who,false,dn)||[]).forEach(function(st,i){ if(!st||!st.house||!J[st.house]) return; if(rtWaved(slot,who,dn,i)) return;
       o.push({id:st.house,job:J[st.house],label:st.label,emoji:st.emoji||"",pts:st.pts||0,mins:(r.plan[st.house]||{}).mins||hhMinutesOf(J[st.house]),done:slot==="morning"?mStepDoneOn(who,dn,i):rtDoneOn(slot,who,dn,i),late:false,on:slot==="morning"?"toggleMorningStep('"+who+"',"+i+")":"toggleRtStep('"+slot+"','"+who+"',"+i+")"}); }); });
   else { const list=(who==="dad")?dcAll():mcAll(), doneOn=(who==="dad")?dcDoneOn:mcDoneOn; Object.keys(list).forEach(function(k){ const c=list[k], j=c&&c.hd&&J[c.hd]; if(!j) return;
