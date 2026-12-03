@@ -90,7 +90,7 @@ console.log("\n── the plan-preview switch ──");
 }
 
 console.log("\n── every write this step can make ──");
-{ const HJ=fs.readFileSync(path.join(__dirname,"house.js"),"utf8"), files=cut("// HOUSEENG_START","// HOUSEENG_END")+"\n"+HJ.slice(HJ.indexOf("// HOUSEPEOPLE_START"),HJ.indexOf("// HOUSEPREVIEW_END"))+"\n"+cut("// HH_PEOPLE_START","// HH_PEOPLE_END");   // HOUSEENG now lives in index.html (step 4 moved it, unchanged)   // this step's blocks (HOUSESLIM moved older Household code into house.js too; its writes are unchanged and tested where they were)
+{ const HJ=require(path.join(__dirname,"test_fixtures","grownup_cycle_out.js")).out(fs.readFileSync(path.join(__dirname,"house.js"),"utf8")), files=cut("// HOUSEENG_START","// HOUSEENG_END")+"\n"+HJ.slice(HJ.indexOf("// HOUSEPEOPLE_START"),HJ.indexOf("// HOUSEPREVIEW_END"))+"\n"+cut("// HH_PEOPLE_START","// HH_PEOPLE_END");   // HOUSEENG now lives in index.html (step 4 moved it, unchanged)   // this step's blocks (HOUSESLIM moved older Household code into house.js too; its writes are unchanged and tested where they were)   // GROWNUPCYCLE_UI (2026-12-03) sits after HOUSEPERSON: its one write (household/meta/grownupHelp/<on|every>) is checked in test_grownup_cycle.js
   const refs=[...files.matchAll(/db\.ref\(([^)]*)\)/g)].map(m=>m[1]);
   ok("every db.ref in house.js and HH_PEOPLE is household/people/<who>/<field> or household/meta/engine", refs.length>0&&refs.every(r=>/^"household\/people\/"\+who\+"\/"\+field$|^"household\/people\/"\+who\+"\/fit"$|^"household\/meta\/engine"$/.test(r)), refs);
   ok("every one of them sits behind _hhWrite() on its line", files.split("\n").filter(l=>/db\.ref\(/.test(l)).every(l=>/if\(_hhWrite\(\)\)/.test(l)));

@@ -16555,9 +16555,17 @@ const HouseEng=(function(){
       Object.keys(V.chores).sort().forEach(function(id){ const j=jobs[id]; if(!j||members[id]||j.rot) return; members[id]=1;
         const who=cardTurn(V,id,everyN(j.cad||"")?countOf(jobs,id,ov).doneN:hopP(V.period,n)); out.push({id:id,turn:people[who]?who:j.who,cad:j.cad}); }); });
     return out; }
-  function deepOf(jobs,id,turn,people,ov){ const j=jobs[id], N=parseInt(j&&j.deepEvery,10), kids=ov.kids||[]; if(!(N>0)||!isHouse(j)||kids.indexOf(turn)<0) return "";
-    const c=countOf(jobs,id,ov); if(c.kidRun<N) return ""; const G=canOf(j,people).filter(function(w){ return kids.indexOf(w)<0; }); if(!G.length) return "";
-    return G.find(function(w){ return w!==c.deepBy; })||G[0]; }
+  function deepOf(jobs,id,turn,people,ov){ const j=jobs[id], N=parseInt(j&&j.deepEvery,10)/*GUC*/||guEvery(ov)/*GUC_*/, kids=ov.kids||[]; if(!(N>0)||!isHouse(j)||kids.indexOf(turn)<0) return "";
+    const c=countOf(jobs,id,ov); if(c.kidRun<N) return ""; const G=canOf(j,people).filter(function(w){ return kids.indexOf(w)<0; })/*GUC*/.concat(guAdults(j,people,ov).filter(function(w){ return canOf(j,people).indexOf(w)<0; }))/*GUC_*/; if(!G.length) return "";
+    return G.find(function(w){ return w!==c.deepBy; })||G[0]; }/*GUC*/
+  // GROWNUPCYCLE (her ask 2026-12-03: chores "need to cycle through mom or dad every little bit … not one thing is always going to mom and
+  // dad, but everything is getting a chance to go to mom and dad"; "Yes, build it"). ov.gu = {on, every, adults} from household/meta/grownupHelp;
+  // absent (the default) → not one line of it runs. every: the house's Grown-up turn number for a chore with none on its card. on: a kid's
+  // house chore that fits no kid ticked on it goes to a grown-up (ov.gu.adults) with the minutes left and the level (HOUSEMOVELV), as if
+  // ticked under who-can — but only after every grown-up's own chores are placed; and on a score tie the chore the kids have done the most
+  // times in a row since a grown-up last did it (kidRun) goes last, so it is the one that doesn't fit and moves: everything takes turns.
+  function guEvery(ov){ const g=ov&&ov.gu, n=g?parseInt(g.every,10):0; return (n>=1&&n<=20)?n:0; }
+  function guAdults(j,people,ov){ const g=ov&&ov.gu, kids=(ov&&ov.kids)||[]; if(!g||!g.on) return []; return listOf(g.adults).filter(function(w,i,a){ return a.indexOf(w)===i&&w!=="grab"&&!!people[w]&&kids.indexOf(w)<0&&levelFor(j,w,people); }); }/*GUC_*/
   // Rows that are never handed out (see the header).
   function never(j,people){ return !j||typeof j!=="object"||j.status==="retired"||j.free||j.hold||j.cad==="once"||j.layer==="project"||j.who==="grab"||!people[j.who]; }
   // Is a row due on s, and how? cad = the cadence the list uses (a rotation slot's own); last = last-done iso; on = switch-on iso.
@@ -16637,7 +16645,7 @@ const HouseEng=(function(){
       let jj=j; if(M&&M.roll&&M.roll[id]&&cad===j.cad){ cad=M.roll[id]+"d"; jj={from:j.from,to:j.to}; }   // MISSEDPLAN: 🔄 a rolling chore on the card
       const d=M&&isHouse(j)?dueOf(jj,cad,s,lastOf(id),ov.on,{W:Mw(id,"every"),keep:Mk(id,"every")}):dueOf(j,cad,s,lastOf(id),ov.on); if(!d) return; due[id]=1;
       const cv=covOf(ov,s,id,j,d); if(cv){ cov[id]={id:id,turn:turn,done:cv,k:d.k}; return; }   // COVERED (slice F): done within its window before its day
-      const g=deepOf(jobs,id,turn,people,ov), c={id:id,turn:g||turn,mins:minsOf(j,ov.minDefault),k:d.k,late:d.late,carried:d.k==="every"&&d.late>0}; if(g) c.deep=1;   // 🔁 the grown-up turn
+      const g=deepOf(jobs,id,turn,people,ov), c={id:id,turn:g||turn,mins:minsOf(j,ov.minDefault),k:d.k,late:d.late,carried:d.k==="every"&&d.late>0}; if(g) c.deep=1;/*GUC*/ if(g&&ov.gu) c.kid=turn;/*GUC_*/   // 🔁 the grown-up turn
       if(M){ c.at=d.at; c.since=isoOf(d.at); c.cad=cad; c.j=jj; }
       if(isHouse(j)) cands.push(c); else routine.push(c); };
     const R=rotOn(jobs,s,people,ov);
@@ -16658,21 +16666,53 @@ const HouseEng=(function(){
       if(due[c.id]||never(j,people)||!isHouse(j)||skip[c.id]){ missed.push({id:c.id,since:c.since,why:due[c.id]?"its next day came":"no longer handed out"}); return; }
       due[c.id]=1; cands.push({id:c.id,turn:people[c.turn]?c.turn:j.who,mins:minsOf(j,ov.minDefault),k:c.k,late:n-dnum(c.since),carried:true,since:c.since}); });
     if(M) covCarry(cov,cands,missed,Mk);   // COVERED
-    const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };
+    const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };/*GUC*/
+    // GROWNUPCYCLE: which of today's chores a grown-up could take (a kid's turn, not a skipped one staying with its person, a grown-up with
+    // the level and a limit today that fits it); only those get the kidRun tie-break, so with none of them the order and the day are as before.
+    const GU=!!(ov.gu&&ov.gu.on), kidsL=ov.kids||[], lim0=function(w){ return off[w]?0:limitOf(people,w,s); };
+    const guTo=function(c){ const j=jobs[c.id]; return canOf(j,people).filter(function(w){ return kidsL.indexOf(w)<0&&levelFor(j,w,people); }).concat(guAdults(j,people,ov)).filter(function(w,i,a){ return a.indexOf(w)===i; }); };
+    let GE=false; if(GU) cands.forEach(function(c){ c.e=!c.by&&kidsL.indexOf(c.deep?c.kid:c.turn)>=0&&guTo(c).some(function(w){ return lim0(w)>=c.mins; }); c.kr=c.e?countOf(jobs,c.id,ov).kidRun:0; if(c.e) GE=true; });
+    // The hand-out with grown-ups to take what doesn't fit (GE): 1) in the usual order, a grown-up's own chores as always, and each such kid's
+    // chore to its kid, else the kid ticked on it with the most minutes left (a grown-up turn is held there for now); 2) each grown-up turn
+    // (deepOf) to its grown-up, else the other, giving the kid's minutes back, else it stays the kid's; 3) what fit no kid: its kid if minutes
+    // came back, else whoever has the most minutes left among the kids ticked on it and the grown-ups. Then the day's lists as always.
+    function guPlace(){ const res=[], held=[];
+      const most=function(c,ws){ let who=null, best=-1; ws.forEach(function(w){ if(!levelFor(jobs[c.id],w,people)) return; const r=left[w]; if(r!==undefined&&r>=c.mins&&r>best){ best=r; who=w; } }); return who; };
+      const kidsOn=function(c,not){ return canOf(jobs[c.id],people).filter(function(w){ return w!==not&&kidsL.indexOf(w)>=0; }); };
+      cands.forEach(function(c){ const base=c.carried||(M&&c.late>0)?"carried":"turn";
+        if(M&&c.by){ if(left[c.by]!==undefined&&left[c.by]>=c.mins){ left[c.by]-=c.mins; res.push({c:c,who:c.by,why:c.late>0?"carried":"turn",turn:c.turn}); } else res.push({c:c,wt:1}); return; }   // skipped: it stays theirs
+        if(!c.e){ let who=null, why=c.carried||(M&&c.late>0)?"carried":c.deep?"deep":"turn";   // as before
+          if(left[c.turn]!==undefined&&left[c.turn]>=c.mins) who=c.turn; else { who=most(c,canOf(jobs[c.id],people).filter(function(w){ return w!==c.turn; })); if(who) why="moved"; }
+          if(who) left[who]-=c.mins; res.push({c:c,who:who,why:why,turn:c.turn}); return; }
+        const k=c.deep?c.kid:c.turn, x={c:c,who:null,why:base,turn:k,base:base};
+        if(left[k]!==undefined&&left[k]>=c.mins) x.who=k; else { x.who=most(c,kidsOn(c,k)); if(x.who) x.why="moved"; }
+        if(x.who) left[x.who]-=c.mins; res.push(x); if(c.deep||!x.who) held.push(x); });
+      held.forEach(function(x){ const c=x.c; if(!c.deep) return;
+        const w=(left[c.turn]!==undefined&&left[c.turn]>=c.mins&&levelFor(jobs[c.id],c.turn,people))?c.turn:most(c,guTo(c).filter(function(v){ return v!==c.turn; })); if(!w) return;
+        if(x.who) left[x.who]+=c.mins; left[w]-=c.mins; x.who=w; x.turn=w; x.why=c.carried||(M&&c.late>0)?"carried":"deep"; });
+      held.forEach(function(x){ const c=x.c; if(x.who) return;
+        const w=(left[x.turn]!==undefined&&left[x.turn]>=c.mins)?x.turn:most(c,kidsOn(c,x.turn).concat(guTo(c))); if(!w) return;
+        left[w]-=c.mins; x.who=w; x.why=w===x.turn?x.base:"moved"; });
+      res.forEach(function(x){ const c=x.c;
+        if(x.wt){ wait.push({id:c.id,who:c.by,turn:c.turn,mins:c.mins,k:c.k,late:c.late,sk:c.sk}); carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,by:c.by,sk:c.sk}); return; }
+        if(!x.who){ over.push({id:c.id,turn:c.turn,mins:c.mins,k:c.k,late:c.late,can:kidsOn(c,null)});
+          if(M) carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,sk:c.sk||0}); else if(c.k!=="every") carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since||s}); return; }
+        if(M){ asg.push({c:Object.assign({},c,{turn:x.turn}),who:x.who,why:x.why}); return; }
+        const o={who:x.who,mins:c.mins,why:x.why,late:c.late,k:c.k,house:true}; if(x.who!==x.turn) o.from=x.turn; put(c.id,o); }); }/*GUC_*/
     if(M){ const A=Math.max(isIso(ov.on)?dnum(ov.on):0,dnum(M.from));   // MISSEDPLAN: the score, highest first; ties: no turn yet before skipped · closest to dropping · the page's order
       cands.forEach(function(c){ c.g=gapOf(c.j,c.cad,c.at); c.ds=dsOf(c.j,c,n,lastOf(c.id),A); c.left=Mk(c.id,c.k)?1e9:Mw(c.id,c.k)-c.late; });
       // PINFIRST_START — 📌 high priority (her ask 2026-12-01 "follow ones that are pinned to high priority those are laid on their days
       // first"; her answers 2026-12-01/02: "One mark", "No, stay inside"): a 📌 chore (ov.missed.keep, a daily too) goes before the rest,
       // the 📌 ones among themselves by the score; then the score as before. Who-can, overflow, waits and the limits are untouched.
       const Pf=function(id){ return (M.keep&&M.keep[id])?1:0; };
-      cands.sort(function(a,b){ return (Pf(b.id)-Pf(a.id))||(b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
+      cands.sort(function(a,b){ return (Pf(b.id)-Pf(a.id))||(b.ds*a.g-a.ds*b.g)||((a.by?1:0)-(b.by?1:0))/*GUC*/||(GU?a.kr-b.kr:0)/*GUC_*/||(a.left-b.left)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }); }
       // PINFIRST_END
-    else cands.sort(function(a,b){ return ((b.carried?1:0)-(a.carried?1:0))||(a.carried?(b.late-a.late):0)||(RANK[a.k]-RANK[b.k])||(b.late-a.late)||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); });
+    else cands.sort(function(a,b){ return ((b.carried?1:0)-(a.carried?1:0))||(a.carried?(b.late-a.late):0)||(RANK[a.k]-RANK[b.k])||(b.late-a.late)/*GUC*/||(GU?a.kr-b.kr:0)/*GUC_*/||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); });
     const limit={}, left={}; Object.keys(people).forEach(function(w){ limit[w]=off[w]?0:limitOf(people,w,s); left[w]=limit[w]; });
     const plan={}, list={}, over=[], carryOut=[], put=function(id,o){ plan[id]=o; (list[o.who]=list[o.who]||[]).push(id); o.order=list[o.who].length-1; };
     routine.forEach(function(c){ if(!off[c.turn]) put(c.id,{who:c.turn,mins:c.mins,why:"routine",late:0,k:c.k,house:false}); });
     const asg=[], wait=[];   // MISSEDPLAN: who gets what, by score; then each list in its normal order (a waiting chore is "a plain row in its normal place")
-    cands.forEach(function(c){
+    /*GUC*/if(GE) guPlace(); else /*GUC_*/cands.forEach(function(c){
       if(M&&c.by){ if(left[c.by]!==undefined&&left[c.by]>=c.mins){ left[c.by]-=c.mins; asg.push({c:c,who:c.by,why:c.late>0?"carried":"turn"}); return; }   // skipped: it stays theirs
         wait.push({id:c.id,who:c.by,turn:c.turn,mins:c.mins,k:c.k,late:c.late,sk:c.sk}); carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,by:c.by,sk:c.sk}); return; }   // no room: it waits, unseen
       let who=null, why=c.carried||(M&&c.late>0)?"carried":c.deep?"deep":"turn";
@@ -16700,6 +16740,20 @@ const HouseEng=(function(){
   return {day:day,run:run,dueOf:dueOf,rotHolders:rotHolders,canOf:canOf,dnum:dnum,isoOf:isoOf,verOf:verOf,seatsOf:seatsOf,hop:hopP,cardTurn:cardTurn,listOf:listOf};
 })();
 // HOUSEENG_END
+// GROWNUPCYCLE_START — 👪 kid chores that don't fit go to a grown-up, cycled (her ask 2026-12-03, "Yes, build it"; the engine's GUC parts).
+// household/meta/grownupHelp = {on:true, every:N} — written by house.js GROWNUPCYCLE_UI (👤 By person, Mom only); absent = off, and every
+// plan, list and stored day is exactly as before. Read by hdOv / hpOv (ov.gu), hdSig (a change asks "Re-lay today too / Keep today"),
+// hdStamp / hdPrev (which grown-up did a chore last, so the grown-up turns alternate) and the → Give to… / 😷 Kid Off doors.
+function hhGuCfg(){ const m=(typeof householdData!=="undefined"&&householdData&&householdData.meta)||null, g=m&&m.grownupHelp; if(!g||typeof g!=="object") return null;
+  const n=parseInt(g.every,10), o={on:g.on===true,every:(n>=1&&n<=20)?n:0}; return (o.on||o.every)?o:null; }
+// The family's grown-ups as the app knows them: a household's named adults (its family file's adults), else Mom and Dad. No names in logic.
+function hhGrownups(){ try{ if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD&&typeof window!=="undefined"){ const A=window.HA_FAMILY&&window.HA_FAMILY.adults;
+  const k=(A&&typeof A==="object")?["mom","dad"].filter(function(w){ return typeof A[w]==="string"&&A[w].trim()!==""; }):[]; if(k.length) return k; } }catch(e){} return ["mom","dad"]; }
+function hhGuOv(){ const g=hhGuCfg(); if(!g) return null; const o={adults:hhGrownups()}; if(g.on) o.on=1; if(g.every) o.every=g.every; return o; }
+// The grown-ups a kid's chore may also go to by hand (→ Give to…, 😷 Kid Off) while the switch is on: not already ticked, at its level.
+function hdGuMore(j,P){ const g=hhGuCfg(); if(!g||!g.on||!j||!hhIsHouse(j)||!hhIsKid(j.who)) return []; const c=HouseEng.canOf(j,P);
+  return hhGrownups().filter(function(w){ return !!P[w]&&c.indexOf(w)<0&&hhLevelOf(j)<=((P[w]&&P[w].level)||1); }); }
+// GROWNUPCYCLE_END
 // HOUSETURNS_START — 🔁 turns on the kids' lists (Household by room, step 5 of DESIGN_household_rooms_2026-11-15 §4.2, §5; her "Yes,
 // start step 5" 2026-11-18). household/rotations/<key>: v/<iso> = {people, period, chores:{jobId:seat}} = the wheel FROM that date
 // (every change is written for the NEXT day, so a list never changes under a kid) · conv = {at, from, rot, slot, by, v} when Mom
@@ -16758,7 +16812,7 @@ function hdFitOf(w){ const f=hhPeopleOf(w).fit; return (f==="mixed"||f==="school
 // The engine's inputs — the same readers as the preview (hpPeople / hpOv), so the stored day and the preview agree.
 function hdPeople(){ const P={}; HH_WHO.forEach(function(w){ if(w!=="grab") P[w]={school:hhBudget(w,"2026-11-16"),weekend:hhBudget(w,"2026-11-21"),level:hhLevelCurFor(w),fit:hdFitOf(w)}; }); return P; }
 function hdSig(){ const J=hhJobs(), K=["who","can","cad","area","level","status","hold","minutes","slot","rot","free","from","to","cycW","cycN","cycStart","layer","pts"], o={}; Object.keys(J).sort().forEach(function(id){ const j=J[id]; if(!hhIsHouse(j)) return; o[id]=K.map(function(k){ return j[k]===undefined?null:j[k]; }); if(j.keep===true) o[id].push("keep"); });   // PINFIRST: 📌 counts only when it is on
-  const s=JSON.stringify([hdPeople(),o]); let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); }
+  const s=JSON.stringify([hdPeople(),o]/*GUC*/.concat((typeof hhGuOv==="function"&&hhGuOv())?[hhGuOv()]:[])/*GUC_*/); let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); }
 // Yesterday's unfinished set-day chores and its overflow carry (first in line, late badge); a daily is gone at night and an
 // every-N chore stays due through its last-done date, so neither is carried. A chore on a 🌅 morning list is the morning's job.
 function hdCarryFrom(y,skip,M){ const r=hdLive(y), out=[]; if(!r) return out; if(M) return hdCarryM(r,y,skip);   // MISSEDDAY: the plan's own waits (slice E)
@@ -16772,7 +16826,7 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   const am={}; ((typeof amCarry!=="undefined"&&amCarry)?Object.keys(amCarry):[]).forEach(function(k){ const m=amCarry[k]||{}; Object.keys(m).forEach(function(c){ const it=m[c]; if(it&&it.house&&!it.done&&it.dueIso<=iso){ am[it.house]=1; if(/^\d+d$|^2w$/.test((J[it.house]||{}).cad||"")) skip[it.house]=1; } }); });   // 🌅 on a morning list: never carried; an every-N one is not due again until it is done
   ROSTER.forEach(function(k){ if(hdKidOff(k,iso)) off[k]=1; });
   const e=(householdData.meta&&householdData.meta.engine)||{}, M=hdMissedOn(iso);   // MISSEDDAY
-  const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};
+  const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*/
   if(M) o.missed=hdMissedOv(); return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
 function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from; plan[id]=o; });
@@ -16944,8 +16998,8 @@ function hdToggle(slot,kid,i,st){
 function hdStamp(id,iso,who,upd){ const j=hhJobs()[id]; if(!j) return; const J="household/jobs/"+id+"/";
   if(!j.lastDone||j.lastDone<=iso){ j.lastDone=iso; j.lastBy=who; upd[J+"lastDone"]=iso; upd[J+"lastBy"]=who; }
   j.doneN=(j.doneN||0)+1; upd[J+"doneN"]=j.doneN; j.kidRun=hhIsKid(who)?(j.kidRun||0)+1:0; upd[J+"kidRun"]=j.kidRun;
-  if(j.deepEvery&&!hhIsKid(who)){ j.deepBy=who; upd[J+"deepBy"]=who; } }   // 🔁 HOUSETURNS: which grown-up did the last grown-up turn (so Mom and Dad alternate)
-function hdPrev(j){ const p={lastDone:j.lastDone||null,lastBy:j.lastBy||null,doneN:j.doneN||0,kidRun:j.kidRun||0}; if(j.deepEvery) p.deepBy=j.deepBy||""; return p; }
+  if(j.deepEvery&&!hhIsKid(who)){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC*/ else if(!hhIsKid(who)&&typeof hhGuCfg==="function"&&hhGuCfg()){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC_*/ }   // 🔁 HOUSETURNS: which grown-up did the last grown-up turn (so Mom and Dad alternate)
+function hdPrev(j){ const p={lastDone:j.lastDone||null,lastBy:j.lastBy||null,doneN:j.doneN||0,kidRun:j.kidRun||0}; if(j.deepEvery/*GUC*/||(typeof hhGuCfg==="function"&&!!hhGuCfg())/*GUC_*/) p.deepBy=j.deepBy||""; return p; }
 function hdUnstamp(id,iso,d0,upd){ const j=hhJobs()[id], pv=(d0&&d0.prev)||{}; if(!j) return; const J="household/jobs/"+id+"/";
   if(j.lastDone===iso){ if(pv.lastDone){ j.lastDone=pv.lastDone; j.lastBy=pv.lastBy||null; } else { delete j.lastDone; delete j.lastBy; } upd[J+"lastDone"]=pv.lastDone||null; upd[J+"lastBy"]=pv.lastDone?(pv.lastBy||null):null; }
   j.doneN=pv.doneN||0; j.kidRun=pv.kidRun||0; upd[J+"doneN"]=j.doneN||null; upd[J+"kidRun"]=j.kidRun||null;
@@ -16989,7 +17043,7 @@ function hdLimitOn(who,iso){ const P=hdPeople()[who]; if(!P) return 0; return _h
 function hdSweepOff(iso){ const r=hdLive(iso); if(!r||!_hdWrite()) return 0; const J=hhJobs(), P=hdPeople(), upd={}, ng=[]; let n=0;
   Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||!hhIsKid(p.who)||!hdKidOff(p.who,iso)||hdDone(iso,id)||!J[id]) return;
     if(hdMissedOn(iso)&&p.sk>0){ r.plan=Object.assign({},r.plan); delete r.plan[id]; r.wait=Object.assign({},r.wait); r.wait[id]={who:p.who,mins:p.mins,k:p.k,late:p.late||0,since:p.since||iso,sk:p.sk}; upd["houseDay/"+iso+"/plan/"+id]=null; upd["houseDay/"+iso+"/wait/"+id]=r.wait[id]; n++; return; }   // MISSEDDAY: skipped → it stays theirs, waiting
-    const used=hdUsed(r,id); let best=null, bl=-1; HouseEng.canOf(J[id],P).forEach(function(w){ if(w===p.who||(hhIsKid(w)&&hdKidOff(w,iso))) return; const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });
+    const used=hdUsed(r,id); let best=null, bl=-1; HouseEng.canOf(J[id],P).forEach(function(w){ if(w===p.who||(hhIsKid(w)&&hdKidOff(w,iso))) return; const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });/*GUC*/ if(!best&&typeof hdGuMore==="function") hdGuMore(J[id],P).forEach(function(w){ const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });   // GROWNUPCYCLE: no kid ticked has room → a grown-up/*GUC_*/
     r.plan=Object.assign({},r.plan); n++;
     if(best){ const rec=Object.assign({},p,{who:best,why:"moved",from:p.from||p.who}); r.plan[id]=rec; upd["houseDay/"+iso+"/plan/"+id]=rec; }
     else { delete r.plan[id]; r.over=Object.assign({},r.over); r.over[id]={turn:p.who,mins:p.mins,k:p.k,late:p.late||0,since:p.since||iso}; upd["houseDay/"+iso+"/plan/"+id]=null; upd["houseDay/"+iso+"/over/"+id]=r.over[id]; ng.push(id); } });
