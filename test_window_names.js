@@ -96,7 +96,8 @@ ok("5c. garden.js draws no class=\"gd-…\" and calls no old gd… handler (the 
 // uses garden.js's classes and calls garden.js's gdn… handlers. It may only USE them: it puts no name on window but its own
 // HA_GARDEN_SPACES, styles no class, and so owns nothing a clash could come from.
 const GARDEN_PARTS = { "gardenspaces.js": "the Spaces list's HTML builders, drawn by garden.js",
-  "gardenworkpage.js": "Work and weeds' HTML builders (GARDENWORKPAGE 2026-12-03), drawn by garden.js" };
+  "gardenworkpage.js": "Work and weeds' HTML builders (GARDENWORKPAGE 2026-12-03), drawn by garden.js",
+  "gardenharvest.js": "the Harvest log's HTML builders (GARDENHARVEST 2026-12-03), drawn by garden.js" };
 const others = FILES.filter(f => f !== "garden.js" && !GARDEN_PARTS[f]).filter(f => /\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(SRC[f]));
 ok("5d. nobody else uses Garden's prefix: no other root .js file and not index.html", others.length === 0 && !/\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(INDEX), others.join(" "));
 const partsOwn = Object.keys(GARDEN_PARTS).filter(f => SRC[f] !== undefined && (assignNames(SRC[f]).size || cssDefs(SRC[f]).size || [...windowSets(SRC[f])].some(n => !/^HA_GARDEN_/.test(n))));
