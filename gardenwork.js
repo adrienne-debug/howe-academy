@@ -18,7 +18,7 @@
 // (a later step's garden page will). Node: require() it; browser: window.HA_GARDEN_WORK.
 //
 // INPUTS (plan §4.13 shapes)
-//   space     {id, name?, kind, w, l (feet) | sqft?, mulch:"bare"|"organic"|"fabric"|"living", water:"hand"|"drip"|"overhead"|
+//   space     {id, name?, kind, w, l (feet) | sqft?, count? (containers: w/l/sqft is one pot's size, × count), mulch:"bare"|"organic"|"fabric"|"living", water:"hand"|"drip"|"overhead"|
 //              "none", raised?:bool, yearBuilt?:yyyy, tarp?:[{on:"YYYY-MM-DD", off:"YYYY-MM-DD"}]}
 //             kind: rows · bed · container · greenhouse · cold-frame · herb · perennial · berry · vines · trees · shelf …;
 //             compost, barrel, potting, tools, fence, path are not growing spaces (no work counted).
@@ -342,7 +342,14 @@ function classOf(cropId, packs) {
 
 // ── spaces ──
 const NOT_GROWING = /^(compost|barrel|rain|potting|tool|fence|path|shed|spigot|bin)/i;
-function spaceArea(s) { if (!s) return 0; if (s.sqft > 0) return +s.sqft; const a = (+s.w || 0) * (+s.l || 0); return a > 0 ? a : 0; }
+// A container group's w/l/sqft is ONE container's size and count is how many (gardenspaces.js); only a container kind reads count,
+// so no other kind's area (or estimate) can change. GARDENWORKPAGE 2026-12-03: "a group of 5 bags counts as 5".
+const POTS = /^(container|pot|bag|planter|tub)/i;
+function spaceArea(s) {
+  if (!s) return 0;
+  const one = s.sqft > 0 ? +s.sqft : (+s.w || 0) * (+s.l || 0), n = +s.count;
+  return one > 0 ? one * (POTS.test(String(s.kind || "")) && Number.isInteger(n) && n >= 1 ? n : 1) : 0;
+}
 function mulchOf(s) {
   const m = String((s && s.mulch) || "bare").toLowerCase();
   if (/^(organic|straw|leaf|leaves|chips?|wood|bark|pine|compost|hay|grass)/.test(m)) return "organic";
@@ -362,7 +369,7 @@ function spaceType(s, year) {
   const k = String((s && s.kind) || "bed").toLowerCase();
   if (NOT_GROWING.test(k)) return { cat: "none", bedKey: null };
   if (/^(shelf|indoor|light)/.test(k)) return { cat: "indoor", bedKey: null };
-  if (/^(container|pot|bag|planter|tub)/.test(k)) return { cat: "container", bedKey: "bed.container" };
+  if (POTS.test(k)) return { cat: "container", bedKey: "bed.container" };
   if (/^(greenhouse|hoop|tunnel|cold)/.test(k)) return { cat: "greenhouse", bedKey: "bed.greenhouse" };
   const raised = s.raised === true || (s.raised !== false && /^(bed|raised|sfg|square)/.test(k));
   if (raised) {

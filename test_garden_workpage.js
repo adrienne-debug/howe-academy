@@ -1,0 +1,232 @@
+// 🌱 GARDENWORKPAGE — the checker for the Garden's Work and weeds builders (gardenworkpage.js; PLAN_garden_2026-12-01.md §4.8,
+// §4.13 garden/log; plan step 10). Nothing in the app loads the file yet (garden.js's hook comes in a later turn), so this test
+// drives its pure builders with a made-up family:
+//   · the worked example (a 4 × 8 raised bed of tomatoes in June, bare vs straw): the summary, the card and the weeding group say
+//     "about", carry 🤔, list the five parts with their sureness, and mulch lowers only the weeding;
+//   · container groups: 5 bags count as 5 (gardenwork.js reads count for a container kind only; no other kind's area changes);
+//   · what is missing is said, not guessed (a planting with no space, a space with no size); a put-away space is left out;
+//   · weeding due: never weeded → due now; on time → due in N days; late → "N days late" and honestly how much longer; a new
+//     ✓ Weeded record moves the next due date to count from that real day;
+//   · the one write: ✓ Weeded's plan is ONE record of the §4.13 shape; logPutOk refuses everything else (kids, bad ids, other
+//     kinds, a put-away space, a future day, odd minutes, extra fields) and lets ↩ Undo remove only a ✓ Weeded record;
+//   · tuning from the family's own timed weedings moves weeding (bounded, the first record in a space skipped), never the
+//     built-in table, never watering;
+//   · the forecast already on the device is used only when it has all 7 past days; otherwise watering says it assumes a normal
+//     month's rain;
+//   · no developer words, no family names or places, no NaN/undefined on screen; numbers never more exact than an estimate;
+//   · purity, one marked block, window names, and nothing loads the file yet.
+//   run: node test_garden_workpage.js
+"use strict";
+const fs = require("fs"), path = require("path");
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
+const FILE = path.join(__dirname, "gardenworkpage.js"), RAW = fs.readFileSync(FILE, "utf8");
+const G = require(FILE), W = require(path.join(__dirname, "gardenwork.js"));
+const P = require(path.join(__dirname, "gardenpack_nc_central.js")), X = require(path.join(__dirname, "gardenpack_nc_central_extra.js"));
+const J = x => JSON.stringify(x), clone = x => JSON.parse(J(x));
+const COEF0 = J(W.COEF);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const q = s => esc("'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'");
+const text = h => String(h).replace(/<summary[^>]*>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const CROP = { tomato: { name: "Tomatoes", emoji: "🍅" }, carrot: { name: "Carrots", emoji: "🥕" }, pepper: { name: "Peppers", emoji: "🫑" } };
+function mk(o) {
+  G._reset();
+  return Object.assign({ W, packs: [P, X], profile: { firstFrost: "10-22" }, today: "2026-06-10", can: true, by: "mom", esc, q,
+    crop: id => CROP[id] || null, spaces: {}, plantings: {}, log: {} }, o || {});
+}
+const bed = mulch => ({ name: "Bed 1", kind: "bed", w: 4, l: 8, mulch, water: "hand", order: 1 });
+const tom = { crop: "tomato", year: 2026, season: "spring", how: "plant", space: "s-bed1", did: { out: "2026-05-01" } };
+
+console.log("── 1 · the API, purity, one marked block, names ──");
+ok("exports the builders, the write plan and its check", ["summaryHTML", "cardHTML", "weedHTML", "weededPlan", "logPutOk", "view", "needed", "tuneFrom", "rainFrom", "hm"].every(k => typeof G[k] === "function"));
+ok("one GARDENWORKPAGE_START … _END block, at the start and end", RAW.indexOf("// GARDENWORKPAGE_START") === 0 && RAW.trim().endsWith("// GARDENWORKPAGE_END") && RAW.split("GARDENWORKPAGE_START").length === 2);
+const CODE = RAW.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
+ok("pure: no clock, fetch, database, storage, timers or document in the code", !/\bDate\b|\bfetch\s*\(|\bdb\b|firebase|localStorage|HA_LS|setTimeout|setInterval|\bdocument\b|XMLHttpRequest/.test(CODE));
+ok("puts nothing on window but HA_GARDEN_WORKPAGE (no Object.assign(window, …))", !/Object\.assign\(window/.test(RAW) && (RAW.match(/window\.[A-Za-z_]+\s*=/g) || []).every(m => /HA_GARDEN_WORKPAGE/.test(m)));
+ok("styles no class (no css rules; bars use inline styles)", !/\.[a-z][a-z0-9-]*\s*\{[^}]*:/.test(CODE.replace(/style="[^"]*"/g, "")) && !/<style/.test(RAW));
+ok("its handlers are garden.js's gdn… names", G.HANDLERS.every(n => /^gdn[A-Z]/.test(n)) && (RAW.match(/onclick="(gdn[A-Za-z]+)/g) || []).every(m => G.HANDLERS.indexOf(m.slice(9)) >= 0));
+ok("no family's names, town or ZIP in the file", !/\b(Howe|28159|Salisbury|Rowan|Lincoln|Ellis|Lucy|Julian|Adrienne)\b/i.test(RAW));
+ok("nothing loads it yet: index.html, sw.js and garden.js do not name it",
+  ["index.html", "sw.js", "garden.js"].every(f => !fs.readFileSync(path.join(__dirname, f), "utf8").includes("gardenworkpage")));
+
+console.log("── 2 · the worked example: a 4 × 8 bed of tomatoes in June, bare vs straw ──");
+const bare = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom } }), Vb = G.view(bare);
+const straw = mk({ spaces: { "s-bed1": bed("organic") }, plantings: { p1: tom } }), Vs = G.view(straw);
+console.log("    bare : this week " + J({ t: Vb.now.total, weed: Vb.now.weed, water: Vb.now.water, care: Vb.now.care, pick: Vb.now.harvest, jobs: Vb.now.oneOff }) + "  year " + Vb.season.total + " min, busiest " + J(Vb.season.heaviest));
+console.log("    straw: this week " + J({ t: Vs.now.total, weed: Vs.now.weed, water: Vs.now.water, care: Vs.now.care, pick: Vs.now.harvest, jobs: Vs.now.oneOff }) + "  year " + Vs.season.total + " min, busiest " + J(Vs.season.heaviest));
+ok("straw lowers this week's weeding to about 40% of bare", Vs.now.weed > 0 && Math.abs(Vs.now.weed / Vb.now.weed - 0.4) < 0.02, [Vb.now.weed, Vs.now.weed]);
+ok("…and leaves watering and looking over alone", Vs.now.water === Vb.now.water && Vs.now.care === Vb.now.care);
+ok("the year is lighter with straw", Vs.season.total < Vb.season.total);
+const sumB = text(G.summaryHTML(bare, Vb));
+console.log("    summary: " + sumB.slice(0, 200));
+ok("summary: this week, the busiest week (which week) and the year, each \"about\", marked 🤔 estimate",
+  /This plan: about \d+ min this week · about [\dh min]+ in the busiest week \(the week of [A-Z][a-z]{2} \d+\) · about [\dh min]+ for 2026 🤔 estimate/.test(sumB), sumB.slice(0, 220));
+ok("summary's why lists weeding, watering, looking over, picking and one-time jobs, each with its sureness",
+  ["weeding", "watering", "looking over", "picking", "one-time jobs"].every(k => sumB.includes(k)) && (sumB.match(/🤔 best guess|📐 worked out|📗 a named source/g) || []).length >= 5);
+ok("summary says no study measured these minutes, and how the numbers get closer", /No study has measured/.test(sumB) && /move toward your own times/.test(sumB));
+const cardB = text(G.cardHTML(bare, "s-bed1", Vb)), cardS = text(G.cardHTML(straw, "s-bed1", Vs));
+console.log("    card bare : " + cardB);
+console.log("    card straw: " + cardS);
+ok("card: this week's minutes, a bar, the parts", /This week: about \d+ min 🤔 estimate/.test(cardB) && /weeding \d+ · watering \d+ · looking over \d+ min/.test(cardB) && /width:\d+%/.test(G.cardHTML(bare, "s-bed1", Vb)));
+ok("card says what drives it: bare soil vs straw, and the crop's stage", /bare soil: the most weeding/.test(cardB) && /straw or leaf mulch: less weeding than bare soil/.test(cardS) && /🍅 Tomatoes: (young|leaves shade|picking)/.test(cardB));
+const young = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: Object.assign({}, tom, { did: { out: "2026-06-01" } }) } });
+ok("a crop planted 9 days ago reads as young", /🍅 Tomatoes: young, keep it weed-free/.test(text(G.cardHTML(young, "s-bed1"))));
+ok("the bar is scaled to the busiest space this week", (() => { const c = mk({ spaces: { "s-bed1": bed("bare"), "s-bed2": Object.assign(bed("organic"), { name: "Bed 2", order: 2 }) }, plantings: { p1: tom, p2: Object.assign({}, tom, { space: "s-bed2" }) } });
+  const V = G.view(c); return /width:100%/.test(G.cardHTML(c, "s-bed1", V)) && !/width:100%/.test(G.cardHTML(c, "s-bed2", V)); })());
+
+console.log("── 3 · container groups: 5 bags count as 5 ──");
+{
+  const one = { kind: "container", w: 1, l: 2, count: 1 }, five = { kind: "container", w: 1, l: 2, count: 5 };
+  ok("spaceArea: 5 grow bags of 2 sq ft = 10 sq ft; one = 2", W.spaceArea(five) === 10 && W.spaceArea(one) === 2);
+  ok("sqft containers too: 3 pots of 1.5 sq ft = 4.5", W.spaceArea({ kind: "container", sqft: 1.5, count: 3 }) === 4.5);
+  ok("no count, a bad count, or a count on a bed changes nothing",
+    W.spaceArea({ kind: "container", w: 1, l: 2 }) === 2 && W.spaceArea({ kind: "container", w: 1, l: 2, count: 2.5 }) === 2 && W.spaceArea({ kind: "container", w: 1, l: 2, count: 0 }) === 2
+    && W.spaceArea({ kind: "bed", w: 4, l: 8, count: 5 }) === 32 && W.spaceArea({ kind: "rows", sqft: 100, count: 3 }) === 100);
+  const pep = id => ({ crop: "pepper", year: 2026, season: "spring", how: "plant", space: id, did: { out: "2026-05-01" } });
+  const c1 = mk({ spaces: { "s-pot1": Object.assign({ name: "Bags" }, one) }, plantings: { a: pep("s-pot1") } }), v1 = G.view(c1);
+  const c5 = mk({ spaces: { "s-pot1": Object.assign({ name: "Bags" }, five) }, plantings: { a: pep("s-pot1") } }), v5 = G.view(c5);
+  ok("a group of 5 bags of peppers takes more work this week than 1 bag (watering 5×)", v5.now.total > v1.now.total && Math.abs(v5.now.water / v1.now.water - 5) < 0.2, [v1.now, v5.now].map(v => [v.total, v.water]));
+}
+
+console.log("── 4 · what is missing is said, not guessed; put-away and non-growing spaces are left out ──");
+{
+  const c = mk({ spaces: { "s-bed1": bed("bare"), "s-bare0": { name: "New bed", kind: "bed", order: 2 }, "s-old1": Object.assign(bed("bare"), { name: "Old bed", hid: "2026-05-01", order: 3 }), "s-comp1": { name: "Heap", kind: "compost", w: 4, l: 4, order: 4 } },
+    plantings: { p1: tom, p2: { crop: "carrot", year: 2026, season: "spring", how: "seed", did: { sown: "2026-04-01" } }, p3: Object.assign({}, tom, { space: "s-bare0" }), p4: Object.assign({}, tom, { space: "s-old1" }),
+      p5: { crop: "carrot", year: 2025, season: "spring", how: "seed", did: { sown: "2025-04-01" } }, p6: Object.assign({}, tom, { space: "s-gone1" }) } });
+  const V = G.view(c), s = text(G.summaryHTML(c, V));
+  ok("a planting with no space is named, not counted", /🥕 Carrots has no space yet, so its work isn't counted/.test(s) && !V.M.plantings.some(p => p.id === "p2"));
+  ok("a planting whose space was removed is named too", (s.match(/has no space yet/g) || []).length === 2 && V.M.noSpace.indexOf("p6") >= 0);
+  ok("last year's planting with no space is not nagged about", V.M.noSpace.indexOf("p5") < 0);
+  ok("a space with no size says so (summary and card), with no minutes", /New bed has no size yet/.test(s) && /Add its size to see about how much work/.test(text(G.cardHTML(c, "s-bare0", V))) && !/This week/.test(text(G.cardHTML(c, "s-bare0", V))));
+  ok("a put-away space is left out, and the summary says one planting is left out", !V.M.spaces.some(x => x.id === "s-old1") && G.cardHTML(c, "s-old1", V) === "" && /1 planting is in a put-away space and left out/.test(s));
+  ok("a compost heap gets no work and no card", !V.M.spaces.some(x => x.id === "s-comp1") && G.cardHTML(c, "s-comp1", V) === "");
+  const ind = G.modelPlanting("p", { crop: "tomato", how: "indoors", year: 2026, space: "s-bed1", did: { sown: "2026-03-01" } });
+  ok("a planting started indoors is not in its space until planted out (its indoor sowing day is not passed on)", !ind.did.sown && ind.how === "indoors");
+  ok("…and once planted out, its day is kept; \"seed\" means sown in the space", G.modelPlanting("p", { crop: "tomato", how: "indoors", did: { sown: "2026-03-01", out: "2026-04-20" } }).did.sown === "2026-03-01"
+    && G.modelPlanting("p", { crop: "carrot", how: "seed", did: { sown: "2026-04-01" } }).how === "direct");
+}
+
+console.log("── 5 · weeding due ──");
+{
+  const base = { spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom } };
+  const never = mk(base), Vn = G.view(never);
+  ok("never weeded: due now, and the group says so", /not weeded here yet — due now/.test(text(G.cardHTML(never, "s-bed1", Vn))) && /🌿 Weeding: 1 due now/.test(text(G.weedHTML(never, Vn))));
+  const onTime = mk(Object.assign({ log: { "l-aaaa1": { t: "weed", space: "s-bed1", iso: "2026-06-08", by: "dad", mins: 20 } } }, base)), Vo = G.view(onTime), wo = text(G.weedHTML(onTime, Vo));
+  console.log("    on time: " + wo);
+  ok("weeded 2 days ago: due in N days (with the day), last weeded by Dad, took 20 min", /Due in \d+ days? \([A-Z][a-z]{2} \d+\)/.test(wo) && /last weeded Jun 8 by Dad \(took 20 min\)/.test(wo) && /every \d+ days: /.test(wo));
+  const late = mk(Object.assign({ log: { "l-aaaa1": { t: "weed", space: "s-bed1", iso: "2026-05-20", by: "mom" } } }, base)), Vl = G.view(late), wl = text(G.weedHTML(late, Vl));
+  console.log("    late: " + wl);
+  const d = Vl.due["s-bed1"];
+  ok("weeded 3 weeks ago: N days late, and how much longer it takes now", d.overdueDays > 7 && new RegExp(d.overdueDays + " days late — it takes about \\d+(\\.5)?× as long now").test(wl), d);
+  ok("…the late factor is never shown more exact than a half", !/\d\.\d[^5]?×/.test(wl.replace(/\d\.5×/g, "")));
+  ok("…and this week's weeding includes the catch-up", Vl.now.weed > G.view(onTime).now.weed);
+  ok("a slightly late bed (×1.3) says \"a little longer\", not a bigger number", G.times(1.3) === "a little longer" && G.times(2) === "about 2× as long" && G.times(4.8) === "about 5× as long" && G.times(1.7) === "about 1.5× as long");
+  // ✓ Weeded today → the next due date counts from today
+  const plan = G.weededPlan(late, "s-bed1", { id: "l-new123", mins: "" });
+  const after = mk(Object.assign({}, base, { log: Object.assign({}, late.log, { "l-new123": plan.val }) })), Va = G.view(after);
+  ok("after ✓ Weeded today, the next due date counts from today", Va.due["s-bed1"].dueISO === W.dayIso(W.isoDay("2026-06-10") + Va.due["s-bed1"].intervalDays) && Va.due["s-bed1"].overdueDays === 0);
+  ok("a record dated after today is not used", G.view(mk(Object.assign({ log: { "l-fut01": { t: "weed", space: "s-bed1", iso: "2026-06-20", by: "mom" } } }, base))).due["s-bed1"].why.includes("no weeding logged yet"));
+  ok("late spaces come first in the group", (() => { const c = mk({ spaces: { "s-bed1": bed("bare"), "s-bed2": Object.assign(bed("bare"), { name: "Bed 2", order: 2 }) }, plantings: { p1: tom, p2: Object.assign({}, tom, { space: "s-bed2" }) },
+    log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-06-09", by: "mom" }, "l-a0002": { t: "weed", space: "s-bed2", iso: "2026-05-15", by: "mom" } } }); const t = text(G.weedHTML(c)); return t.indexOf("Bed 2") < t.indexOf("Bed 1"); })());
+  ok("an empty space that was never weeded and has no planting is not in This week's group", G.weedHTML(mk({ spaces: { "s-bed1": bed("bare") } })) === "");
+  ok("an indoor shelf has no weeding line", !/Weeding/.test(text(G.cardHTML(mk({ spaces: { "s-shf1": { name: "Shelf", kind: "shelf", w: 2, l: 4, order: 1 } }, plantings: { p1: Object.assign({}, tom, { space: "s-shf1" }) } }), "s-shf1"))));
+  ok("buttons: ✓ Weeded and the optional minutes box, for Mom or Dad", /onclick="gdnWkDone\(&#39;s-bed1&#39;\)"/.test(G.weedHTML(never)) && /id="gdn-wkm-s-bed1"/.test(G.weedHTML(never)));
+  ok("not Mom or Dad: no buttons at all", !/<button|<input/.test(G.weedHTML(mk(Object.assign({ can: false }, base)))));
+}
+
+console.log("── 6 · the one write: ✓ Weeded ──");
+{
+  const c = mk({ spaces: { "s-bed1": bed("bare"), "s-old1": Object.assign(bed("bare"), { hid: "2026-05-01" }) }, plantings: { p1: tom } });
+  const p = G.weededPlan(c, "s-bed1", { id: "l-abc123", mins: "25" });
+  ok("ONE record at garden/log/<id> in the §4.13 shape {t:\"weed\", space, iso, by, mins}", p.path === "garden/log/l-abc123" && J(p.val) === J({ t: "weed", space: "s-bed1", iso: "2026-06-10", by: "mom", mins: 25 }), p);
+  ok("Undo removes that record", p.undo && p.undo.path === p.path && p.undo.val === null && /✓ Weeded Bed 1 \(25 min\)/.test(p.text));
+  ok("minutes are optional", !("mins" in G.weededPlan(c, "s-bed1", { id: "l-abc123", mins: " " }).val));
+  ok("Dad's tap says by:\"dad\"", G.weededPlan(Object.assign({}, c, { by: "dad" }), "s-bed1", { id: "l-abc123" }).val.by === "dad");
+  ok("odd minutes are refused with plain words", ["0", "-5", "2.5", "601", "abc", "1e2"].every(m => /whole number from 1 to 600/.test(G.weededPlan(c, "s-bed1", { id: "l-abc123", mins: m }).err || "")));
+  ok("refused: a kid's device, a put-away space, a missing space, a bad id, no by", !!G.weededPlan(Object.assign({}, c, { can: false }), "s-bed1", { id: "l-abc123" }).err && !!G.weededPlan(c, "s-old1", { id: "l-abc123" }).err
+    && !!G.weededPlan(c, "s-nope1", { id: "l-abc123" }).err && !!G.weededPlan(c, "s-bed1", { id: "L-ABC" }).err && !!G.weededPlan(c, "s-bed1", { id: "l-ab" }).err && !!G.weededPlan(Object.assign({}, c, { by: "kid" }), "s-bed1", { id: "l-abc123" }).err);
+  const a = ["garden", "log", "l-abc123"], C = { can: true, spaces: c.spaces, log: {}, today: "2026-06-10" };
+  ok("logPutOk: the plan's own record passes", G.logPutOk(a, p.val, C));
+  const bad = [
+    ["a kid's device", a, p.val, Object.assign({}, C, { can: false })],
+    ["a bad id", ["garden", "log", "x1"], p.val, C], ["a nested path", ["garden", "log", "l-abc123", "mins"], 25, C],
+    ["another kind (water)", a, Object.assign({}, p.val, { t: "water" }), C], ["a put-away space", a, Object.assign({}, p.val, { space: "s-old1" }), C],
+    ["a space that isn't there", a, Object.assign({}, p.val, { space: "s-zzzz1" }), C], ["a day after today", a, Object.assign({}, p.val, { iso: "2026-06-11" }), C],
+    ["a bad day", a, Object.assign({}, p.val, { iso: "2026-02-30x" }), C], ["by someone else", a, Object.assign({}, p.val, { by: "lucy" }), C],
+    ["minutes 0", a, Object.assign({}, p.val, { mins: 0 }), C], ["minutes 2.5", a, Object.assign({}, p.val, { mins: 2.5 }), C], ["minutes \"25\"", a, Object.assign({}, p.val, { mins: "25" }), C],
+    ["an extra field", a, Object.assign({}, p.val, { text: "hi" }), C], ["an array", a, [p.val], C], ["a string", a, "weed", C],
+    ["removing a record that isn't there", a, null, C], ["removing a record of another kind", a, null, Object.assign({}, C, { log: { "l-abc123": { t: "note" } } })]];
+  const leaks = bad.filter(b => G.logPutOk(b[1], b[2], b[3])).map(b => b[0]);
+  ok("logPutOk refuses: " + bad.map(b => b[0]).join(", "), leaks.length === 0, leaks);
+  ok("logPutOk lets ↩ Undo remove a ✓ Weeded record that is there", G.logPutOk(a, null, Object.assign({}, C, { log: { "l-abc123": p.val } })));
+}
+
+console.log("── 7 · tuning to the family's own times (the built-in table never changes) ──");
+{
+  const base = { spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom } };
+  const plain0 = G.view(mk(base));
+  const first = mk(Object.assign({ log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-06-01", by: "mom", mins: 200 } } }, base)), Vf = G.view(first);
+  ok("the first ✓ Weeded in a space is not used (no start to count from)", Vf.T.n === 0 && Vf.T.skipped === 1 && Vf.T.factor === 1);
+  const slow = mk(Object.assign({ log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-05-25", by: "mom" }, "l-a0002": { t: "weed", space: "s-bed1", iso: "2026-06-01", by: "mom", mins: 200 } } }, base)), Vsl = G.view(slow);
+  const fast = mk(Object.assign({ log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-05-25", by: "mom" }, "l-a0002": { t: "weed", space: "s-bed1", iso: "2026-06-01", by: "mom", mins: 1 } } }, base)), Vfa = G.view(fast);
+  console.log("    one slow log: ×" + Vsl.T.factor + "  one fast log: ×" + Vfa.T.factor + "  weeding this week " + plain0.now.weed + " → " + Vsl.now.weed + " / " + Vfa.now.weed);
+  ok("a slow timed weeding raises weeding, at most +20% from one record", Vsl.T.n === 1 && Vsl.T.factor > 1 && Vsl.T.factor <= 1.2);
+  ok("a fast one lowers it, at most −10% from one record", Vfa.T.factor < 1 && Vfa.T.factor >= 0.9);
+  ok("the year's weeding follows; watering does not change", Vsl.season.byKind.weed > plain0.season.byKind.weed && Vfa.season.byKind.weed < plain0.season.byKind.weed && Vsl.season.byKind.water === plain0.season.byKind.water);
+  ok("the built-in table (COEF) is never changed", J(W.COEF) === COEF0);
+  const many = { "l-a0000": { t: "weed", space: "s-bed1", iso: "2026-03-02", by: "mom" } };
+  for (let i = 1; i <= 30; i++) many["l-a" + String(i).padStart(4, "0")] = { t: "weed", space: "s-bed1", iso: W.dayIso(W.isoDay("2026-03-02") + 3 * i), by: "dad", mins: 600 };
+  const Vm = G.view(mk(Object.assign({ log: many }, base)));
+  ok("many very slow records stay within ×4", Vm.T.factor <= 4 && Vm.T.factor > 2, Vm.T);
+  ok("the summary says weeding is tuned, from how many timed weedings, to the nearest 10%", /Weeding is counted at about \d+0% of the starting estimate, from 1 timed weeding in your garden/.test(text(G.summaryHTML(slow, Vsl))));
+  ok("a timed weeding from a put-away space or a future day is not used", G.view(mk(Object.assign({ log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-05-25", by: "mom" }, "l-a0002": { t: "weed", space: "s-bed1", iso: "2026-06-20", by: "mom", mins: 200 } } }, base))).T.n === 0);
+}
+
+console.log("── 8 · weather: only a forecast already on the device, and only with all 7 past days ──");
+{
+  const base = { spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom }, today: "2026-07-08" };
+  const days = n => Array.from({ length: n }, (_, i) => ({ date: W.dayIso(W.isoDay("2026-07-08") - 1 - i), rainIn: 0.3 }));
+  const none = mk(base), Vn = G.view(none);
+  const wet = mk(Object.assign({ forecast: { past: days(7) } }, base)), Vw = G.view(wet);
+  const part = mk(Object.assign({ forecast: { past: days(4) } }, base)), Vp = G.view(part);
+  ok("no forecast: watering says it assumes a normal month's rain, and that there are no rain numbers here", /Watering assumes a normal July's rain \(no rain numbers on this device\)/.test(text(G.summaryHTML(none, Vn))));
+  ok("all 7 days (2.1 in): watering uses it and says so; no hose watering this week", Vw.rain.inches === 2.1 && /last 7 days' rain from the forecast on this device: 2.1 in/.test(text(G.summaryHTML(wet, Vw))) && Vw.now.water < Vn.now.water);
+  ok("only 4 of 7 days: not used, and the page says why", Vp.rain.inches == null && Vp.now.water === Vn.now.water && /only 4 of the last 7 days/.test(text(G.summaryHTML(part, Vp))));
+  ok("odd forecast shapes are ignored, never thrown on", [null, {}, { past: "x" }, { past: [null, { date: 5 }] }].every(f => G.rainFrom(W, f, "2026-07-08").inches == null));
+  ok("the year's total is the same with or without the forecast (a normal year)", Vw.season.total === Vn.season.total);
+}
+
+console.log("── 9 · honest, plain words on every screen ──");
+{
+  const c = mk({ today: "2026-12-03", spaces: { "s-bed1": bed("bare"), "s-pot1": { name: "Pots <b>", kind: "container", sqft: 2, count: 4, order: 2 }, "s-bare0": { name: "New", kind: "bed", order: 3 } },
+    plantings: { p1: Object.assign({}, tom, { year: 2026 }), p2: { crop: "pepper", year: 2027, season: "spring", how: "plant", space: "s-pot1" }, p3: { crop: "zzz-unknown", year: 2026, space: "s-bed1", how: "seed", did: { sown: "2026-08-01" } }, p4: Object.assign({}, tom, { space: "s-bare0" }) },
+    log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-11-20", by: "mom", mins: 15 }, "l-a0002": { t: "weed", space: "s-bed1", iso: "2026-11-27", by: "dad", mins: 10 } } });
+  const V = G.view(c), all = [G.summaryHTML(c, V), G.weedHTML(c, V)].concat(Object.keys(c.spaces).map(s => G.cardHTML(c, s, V))).join(" "), t = text(all);
+  ok("no developer words, and no NaN / undefined / null on screen", !/research|\bpack\b|§|coef|model|undefined|NaN|\bnull\b|\bw0\b|COEF|fallback/i.test(t), (t.match(/research|\bpack\b|§|coef|model|undefined|NaN|\bnull\b|fallback/gi) || []).slice(0, 5));
+  ok("names are escaped", all.includes("Pots &lt;b&gt;") && !all.includes("Pots <b>"));
+  const bigNums = (t.match(/about \d+ h \d+ min|about \d+ min|about \d+ h/g) || []);
+  ok("no decimal minutes or hours anywhere on screen", !/\d\.\d+ (min|h)\b/.test(t) && bigNums.length >= 2, bigNums);
+  ok("next year's plantings get their own line", /Next year's plantings so far: about [\dh min]+ for 2027/.test(t));
+  ok("hm(): under 10 whole minutes; under 2 h to 5 min; under 10 h to 10 min; more to the hour",
+    G.hm(0) === "none" && G.hm(0.4) === "under a minute" && G.hm(7.4) === "about 7 min" && G.hm(12.8) === "about 15 min" && G.hm(119) === "about 2 h" && G.hm(222) === "about 3 h 40 min" && G.hm(3120.4) === "about 52 h" && G.hm(-3) === "none" && G.hm("x") === "none");
+}
+
+console.log("── 10 · loading only when needed, and quick ──");
+{
+  ok("needed(): only when a space that is not put away has a planting",
+    G.needed({ "s-bed1": bed("bare") }, { p1: tom }) && !G.needed({ "s-bed1": bed("bare") }, {}) && !G.needed({}, { p1: tom }) && !G.needed({ "s-bed1": Object.assign(bed("bare"), { hid: "2026-01-01" }) }, { p1: tom }) && !G.needed(null, null));
+  const c = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom } }), v1 = G.view(c);
+  ok("worked out once per change: the same inputs give the same answer back", G.view(c) === v1);
+  ok("…a new record works it out again", G.view(Object.assign({}, c, { log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-06-09", by: "mom" } } })) !== v1);
+  const S = {}, Pl = {}, crops = ["tomato", "carrot", "pepper", "lettuce", "bean", "squash", "cucumber", "okra", "onion", "garlic"];
+  crops.forEach((cr, i) => { S["s-b" + i + "aa"] = Object.assign(bed(i % 2 ? "organic" : "bare"), { name: "Bed " + i, order: i }); Pl["p" + i] = { crop: cr, year: 2026, season: "spring", how: "plant", space: "s-b" + i + "aa", did: { out: "2026-04-20" } }; });
+  const log = {}; for (let i = 0; i < 40; i++) log["l-x" + String(i).padStart(4, "0")] = { t: "weed", space: "s-b" + (i % 10) + "aa", iso: W.dayIso(W.isoDay("2026-04-01") + i * 2), by: "mom", mins: 10 + i };
+  const t0 = process.hrtime.bigint(); const big = mk({ spaces: S, plantings: Pl, log }); G.summaryHTML(big); G.weedHTML(big); Object.keys(S).forEach(s => G.cardHTML(big, s));
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  console.log("    10 beds, 40 records: " + Math.round(ms) + " ms");
+  ok("10 beds and 40 records are worked out in under 1.5 seconds", ms < 1500, ms);
+  ok("file size under 30 KB", Buffer.byteLength(RAW) < 30 * 1024, Buffer.byteLength(RAW));
+}
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
