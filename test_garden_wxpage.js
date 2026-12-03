@@ -14,7 +14,8 @@
 //   · section L (GARDENFROSTNOW 2026-12-03): the ❄️ frost line on Home Base's 🔴 NOW — the same call as This week's short line,
 //     only when a frost is forecast tonight AND a crop of theirs is at risk; the forecast for it only on Mom's own device, never
 //     Dad's link, a kid's device or a dry run, under the same one-try-an-hour limit as This week (kept across a reopen too);
-//     Home Base never waits on it; the changed "what leaves this device" words.
+//     Home Base never waits on it; the changed "what leaves this device" words;
+//   · section M: the same through garden.js's hook (GARDENFROSTNOW), as Home Base asks it, on the fake network.
 // No network: every request goes to an injected fake; the global fetch is replaced by one that fails the test if touched.
 //   run: node test_garden_wxpage.js
 "use strict";
@@ -408,7 +409,7 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
   { const S = gboot({ mom: false }); const h = S.open(); S.load(); S.ctx.gardenNowLines(); S.serve("picks", FAM.picks); S.load(); await settle();
     ok("I13. a kid's device: the lock, no weather file, no handler, nothing fetched", /Mom and Dad only/.test(h) && wxFiles(S).length === 0 && typeof S.ctx.gdwxType !== "function" && S.net.calls.length === 0 && S.writes.length === 0); }
   { const S = gboot(); S.ctx.gardenNowLines(); S.serve("picks", FAM.picks); S.load(); ["place", "dates", "plantings", "snooze"].forEach(k => S.serve(k, k === "place" ? FAM.place : null)); S.load(); S.ctx.gardenNowLines(); await settle();
-    ok("I14. the 🔴 NOW line (spot saved, crops picked): neither weather file loads and nothing is fetched", S.files().length >= 3 && wxFiles(S).length === 0 && S.net.calls.length === 0, S.files()); }
+    ok("I14. the 🔴 NOW line (spot saved, crops picked, none of them out in the open on Dec 1): neither weather file loads and nothing is fetched (GARDENFROSTNOW's gate)", S.files().length >= 3 && wxFiles(S).length === 0 && S.net.calls.length === 0, S.files()); }
   for (const sec of ["crops", "seeds"]) { const S = await gready(FAM, { sec });
     ok("I15. opened on " + (sec === "crops" ? "🌱 Crops" : "🫘 Seeds") + ": neither weather file loads, nothing fetched", S.T.sec() === sec && wxFiles(S).length === 0 && S.net.calls.length === 0, S.files()); }
   { const S = await gready(FAM, { sec: "mine" });
@@ -596,6 +597,34 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     const now = X.sentWords({ lat: 35.78, lon: -78.64 });
     const was = "What leaves this device: only the garden's spot, rounded to about a mile (two numbers, like 35.78, -78.64). It goes to the National Weather Service (weather.gov) and to Open-Meteo (open-meteo.com) to get the forecast, and only while the Garden page is open on Mom's or Dad's device. No names, no address, nothing else. Like any website, they can also see the internet connection the request comes from and which website is asking. Kids' devices never ask. The forecast stays on this device for an hour and is not saved with your garden.";
     ok("L33. the words under ⚙ My garden say Home Base too — and every other promise is word for word as before", now === was.replace("only while the Garden page is open on Mom's or Dad's device.", "only while the Garden page or Home Base is open on Mom's device, or the Garden page on Dad's."), now); }
+
+  // ── M. through garden.js (GARDENFROSTNOW): Home Base asks gardenNowLines, the sample forecast answers ─────────────────────
+  console.log("\n# M. Home Base through garden.js's hook: the line comes after the answer, never blocks, opens This week");
+  const PEPOUT = { place: FAM.place, picks: { pepper: { on: true }, kale: { on: true } }, plantings: { p1: { crop: "pepper", year: 2026, season: "fall", how: "plant", did: { out: "2026-08-10" }, ts: 1 } } };
+  const homeBase = async (d, o) => { const S = gboot(o); S.rep = 0; S.ctx.giftNowRepaint = () => { S.rep++; };
+    S.ctx.gardenNowLines(); S.serve("picks", d.picks); S.load(); ["place", "dates", "plantings", "snooze"].forEach(k => S.serve(k, d[k] === undefined ? null : d[k])); S.load();
+    S.first = []; for (let i = 0; i < 3; i++) { S.first.push(S.ctx.gardenNowLines()); S.load(); } S.rep0 = S.rep; return S; };
+  { const S = await homeBase(PEPOUT);
+    ok("M1. Home Base's first draws come back at once with no frost line (nothing waits on the forecast); both weather files load once", S.first.every(r => r && !/❄️/.test(r.html)) && wxFiles(S).sort().join() === WXF.join(), [S.files(), S.first.map(r => r.n)]);
+    await settle();
+    ok("M2. one fetch: the four requests, no cookies, no page address, only the rounded spot", S.net.calls.length === 4 && S.net.calls.every(c => c.opt.credentials === "omit" && c.opt.referrerPolicy === "no-referrer" && !/35\.779|78\.638/.test(c.u)), S.net.calls.map(c => c.u));
+    ok("M3. when the answer is in, Home Base is told to repaint (once more than before the answer)", S.rep === S.rep0 + 1, [S.rep0, S.rep]);
+    const r = S.ctx.gardenNowLines(), t = text(r.html);
+    ok("M4. …and then the frost line is the garden's first NOW line (sample forecast: 33°F tonight, clear and still), counted in n", /^ 🌱 Garden ❄️ Frost tonight, low about 33°F — cover peppers 🤔 best guess This week ›/.test(t) && r.n >= 1 && r.n <= 3, [t.slice(0, 160), r.n]);
+    for (let i = 0; i < 5; i++) S.ctx.gardenNowLines(); await settle();
+    ok("M5. Home Base drawn again and again: nothing more asked, nothing written, the device copy kept", S.net.calls.length === 4 && S.writes.length === 0 && !!S.ls.m.ha_gd_wx);
+    S.ls.m.ha_gd_sec = "crops"; S.open(); S.ctx.mpSubView = "plan";   // the Garden page was last on 🌱 Crops; back on Home Base
+    const went = []; S.ctx.mpGoto = v => { went.push(v); S.ctx.mpSubView = v; S.ctx.renderGarden(S.root, "<nav/>"); };
+    S.ctx.gdwxNowGo();
+    ok("M6. the tap opens the Garden page on 📅 This week", went.join() === "garden" && S.T.sec() === "week" && S.ls.m.ha_gd_sec === "week" && /gdwx-strip/.test(S.html()), [went, S.T.sec()]); }
+  { const S = await homeBase(PEPOUT, { net: { hang: true } }); await settle(); const r0 = S.rep;
+    const a = S.ctx.gardenNowLines(), b = S.ctx.gardenNowLines(); await settle();
+    ok("M7. an answer that never comes: Home Base draws the same, asks nothing more, is not repainted for it, sets no timer", !/❄️/.test(a.html) && a.html === b.html && S.net.calls.length === 2 && S.rep === r0 && !S.timers, [S.net.calls.length, r0, S.rep]); }
+  for (const [nm, o] of [["Dad's link", { mom: false, kiosk: true }], ["a kid's device", { mom: false }], ["a dry run", { dry: true }]]) {
+    const S = await homeBase(PEPOUT, o); await settle();
+    ok("M8. " + nm + ": no weather file, nothing asked", wxFiles(S).length === 0 && S.net.calls.length === 0, [S.files(), S.net.calls.length]); }
+  { const T2 = gboot(); T2.ctx.gardenOn = () => false; T2.ctx.gardenNowLines(); T2.serve("picks", PEPOUT.picks); T2.load(); ["place", "dates", "plantings", "snooze"].forEach(k => T2.serve(k, PEPOUT[k] === undefined ? null : PEPOUT[k])); T2.load(); for (let i = 0; i < 3; i++) { T2.ctx.gardenNowLines(); T2.load(); } await settle();
+    ok("M9. the Garden area switched off: no weather file and nothing asked", wxFiles(T2).length === 0 && T2.net.calls.length === 0, T2.files()); }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("  FAIL- the test crashed: " + (e && e.stack || e)); process.exit(1); });
