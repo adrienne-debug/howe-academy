@@ -430,6 +430,39 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     ok("I24. the hook block in garden.js: no timer, no fetch, no database or device-store call of its own; its one write is put(\"garden/place\")", blk.length > 500 && !/setTimeout|setInterval|fetch\(|db\.ref|HA_LS|localStorage/.test(blk) && (blk.match(/\bput\(/g) || []).length === 1 && /put\("garden\/place",n\)/.test(blk));
     ok("I25. FILES lists both weather files, and wake() (the NOW line's loader) asks for neither", /wxpage:\{f:"gardenwxpage\.js"/.test(GSRC) && /wx:\{f:"gardenwx\.js"/.test(GSRC) && !/need\("wx(page)?"\)/.test((GSRC.match(/function wake\(\)\{[^\n]*/) || [""])[0])); }
 
+  // ── J. the hub's check 2026-12-03: no developer words in any tooltip; the frost line names only crops that could be out ─
+  console.log("\n# J. tooltips in plain words; the frost line names only what could be outside");
+  const DEVW = /research|\.md\b|PLAN_|\bthe plan\b|§|\[[IVP]\]|\bpack\b|INFERRED/i;
+  const titles = h => (String(h).match(/title="[^"]*"/g) || []).map(t => t.slice(7, -1));
+  { const bad = [];
+    for (const S of [W.SOURCES, GH.SOURCES]) for (const k in S) for (const s of ["ncs", "read", "quoted", "calc", "guess"]) {
+      const b = T.badge({ W, GH }, s, k); titles(b).concat([text(b)]).forEach(t => { if (DEVW.test(t)) bad.push(k + "/" + s + ": " + t); }); }
+    ok("J1. every badge, for every source in both rule files and every sureness: no research file, plan, §, [I]-mark, pack or INFERRED in its tooltip or its words", bad.length === 0, bad.slice(0, 4));
+    ok("J2. the app's own working says so plainly (research and plan sources)", /the app's own estimate, no outside source/.test(text(T.badge({ W, GH }, "guess", "resE"))) || /title="the app&#39;s own estimate, no outside source"/.test(T.badge({ W, GH }, "guess", "resE"))); }
+  { const S = await gready(FAM); S.ctx.gdwxFold(true); S.T.draw(); const wk = S.html(); S.ctx.gdnSec("mine"); const mn = S.html();
+    const R = fresh({ page: { place: SPOT } }); X.weekHTML(ctxOf({ has, crops, jobs })); await settle(); const ap = X.weekHTML(ctxOf({ has: { gh: "unheated", frame: true, tunnel: true }, crops, jobs }));
+    const all = [wk, mn, ap].map(h => titles(h).concat([text(h)])).flat().filter(t => DEVW.test(t));
+    ok("J3. the weather drawn on the page (sample forecast, fold open, ⚙ My garden too, and the April week with every line): no title and no text uses those words", all.length === 0, all.slice(0, 3).map(t => t.match(/.{0,40}(research|\.md|PLAN_|the plan|§|\[[IVP]\]|pack|INFERRED).{0,40}/i)[0])); }
+  { const S = await gready({ place: { pack: "nc-central", has: {}, lat: 35.78, lon: -78.64, ts: 1 }, picks: { pepper: { on: true }, edamame: { on: true }, tomato: { on: true }, "lettuce-leaf": { on: true } } });
+    const h = S.html(), strip = text((h.match(/<div class="gdwx-strip[^>]*>[^<]*<\/div>/) || [""])[0]), c = S.T.wxCtx();
+    ok("J4. Dec 1 with summer picks only (peppers, edamame, tomatoes) and fall lettuce long past: no crop is named — the strip gives the low and the frost call alone", /Low \d+°F tonight — (a freeze|frost is possible|no frost expected)/.test(strip) && !/pepper|edamame|tomato|lettuce|if you have them out/i.test(strip) && c.crops.length === 0 && c.held === 4, [strip, c && c.crops.map(x => x.crop.id)]);
+    S.ctx.gdwxFold(true); S.T.draw();
+    ok("J5. … and the fold says in plain words that nothing is marked as planted out", /Nothing is marked as planted out in the open garden\. Picked crops are named here only while it's their time to be outside/.test(text(S.html()))); }
+  { const day = (t, d) => gready(d, { today: t });
+    const P = await day("2026-05-01", { place: { pack: "nc-central", has: {} }, picks: { pepper: { on: true } } }), cP = P.T.wxCtx();
+    ok("J6. May 1, peppers picked, their plant-out window open (Apr 15 – Jun 14): named, as \"if you have them out\"", cP.crops.length === 1 && cP.crops[0].crop.id === "pepper" && cP.crops[0].planted === false, cP.crops);
+    const O = await day("2026-10-20", { place: { pack: "nc-central", has: {} }, picks: { pepper: { on: true } } }), O2 = await day("2026-11-05", { place: { pack: "nc-central", has: {} }, picks: { pepper: { on: true } } });
+    ok("J7. a warm crop stays named until the first freeze after its window (Oct 30 here): Oct 20 yes, Nov 5 no", O.T.wxCtx().crops.length === 1 && O2.T.wxCtx().crops.length === 0 && O2.T.wxCtx().held === 1);
+    const L1 = await day("2026-11-15", { place: { pack: "nc-central", has: {} }, picks: { "lettuce-leaf": { on: true } } }), L2 = await day("2026-11-25", { place: { pack: "nc-central", has: {} }, picks: { "lettuce-leaf": { on: true } } });
+    ok("J8. a cool crop: its window's last day plus NC State's longest days to harvest (Sep 30 + 50 = Nov 19): Nov 15 yes, Nov 25 no", L1.T.wxCtx().crops.length === 1 && L2.T.wxCtx().crops.length === 0);
+    const Pl = await day("2026-12-01", { place: { pack: "nc-central", has: {}, lat: 35.78, lon: -78.64 }, picks: { pepper: { on: true } }, plantings: { p1: { crop: "pepper", year: 2026, season: "fall", how: "plant", did: { out: "2026-08-10" }, ts: 1 } } });
+    const cPl = Pl.T.wxCtx(), sPl = text((Pl.html().match(/<div class="gdwx-strip[^>]*>[^<]*<\/div>/) || [""])[0]);
+    ok("J9. a crop marked planted out is always judged — in December too — and named without the \"if\"", cPl.crops.length === 1 && cPl.crops[0].planted === true && /cover peppers/.test(sPl) && !/if you have them out/.test(sPl), [cPl.crops.map(x => x.crop.id + ":" + x.planted + ":" + x.where), sPl]); }
+  { const R0 = fresh({ page: { place: SPOT } });
+    const two = [Object.assign({}, crop("tomato"), { name: "Tomatoes, cherry" }), Object.assign({}, crop("pepper"), { name: "Peppers, sweet" })];
+    const c2 = ctxOf({ crops: two.map(c => ({ crop: c, where: "open", planted: false })) }), s2 = text(T.stripHTML(c2, W, GH, APRIL)), f2 = text(T.frostHTML(c2, W, GH, APRIL));
+    ok("J10. crop names that hold commas are joined with \" · \", never \", \"", /cover tomatoes, cherry · peppers, sweet if you have them out/.test(s2) && /cover tomatoes, cherry · peppers, sweet\./.test(f2), [s2, f2]); }
+
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("  FAIL- the test crashed: " + (e && e.stack || e)); process.exit(1); });

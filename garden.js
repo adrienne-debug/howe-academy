@@ -775,8 +775,8 @@ function wxWeek(C,w){
   return X.weekHTML(wxCtx(C,w));
 }
 function wxPlace(){const X=wxPage();return X?X.placeHTML():"";}
-// what the weather lines need: the crops out now (a planting says where; a pick with no planting is "if you have them out") and
-// the sow / plant-out jobs due now
+// what the weather lines need: the crops out now (a planting says where; a pick with no planting is "if you have them out", and
+// only while it could really be outside — wxMayBeOut) and the sow / plant-out jobs due now
 const WX_WHERE={gh:"gh",frame:"frame",cover:"tunnel",wow:"wow"};
 function wxCtx(C,w){
   const W=window.HA_GARDEN_WX,h=hasOf(),P=gd.plantings||{},crops=[],had={};
@@ -786,11 +786,31 @@ function wxCtx(C,w){
     if(p.how==="indoors"&&!(p.did&&isIso(p.did.out)))return;   // still indoors: no frost worry
     let w=WX_WHERE[p.how]||"open";if(!hasIt(w))w="open";   // a greenhouse she hasn't ticked under What you have: judged as open (the colder answer)
     crops.push({crop:f.crop,where:w,planted:true});});
-  Object.keys(livePicks()).forEach(id=>{if(had[id])return;const f=findCrop(C,id);if(f)crops.push({crop:f.crop,where:"open",planted:false});});
+  let held=0;const t=today();
+  Object.keys(livePicks()).forEach(id=>{if(had[id])return;const f=findCrop(C,id);if(!f)return;
+    if(wxMayBeOut(C,f,id,t))crops.push({crop:f.crop,where:"open",planted:false});else held++;});
   const jobs=[];
   if(w)w.last.concat(w.open).forEach(it=>{const pl=it.row&&it.row.place,job=pl==="seed"?"sow":pl==="plant"?"plantout":"";if(!job)return;
     const f=findCrop(C,it.crop);if(f)jobs.push({id:it.crop,crop:f.crop,name:it.name,emoji:it.emoji,job});});
-  return {W,GH:C.H,has:h,crops,jobs,srcName:code=>srcName(C,code)};
+  return {W,GH:C.H,has:h,crops,jobs,held,srcName:code=>srcName(C,code)};
+}
+// a picked crop with no planting could be outside (the hub's rule 2026-12-03, after the Dec 1 strip told her to cover peppers
+// and edamame months before they go out): from the day one of its seed-in-the-ground or plant-out windows opens, until —
+//   a warm-season crop (cool:false): the family's first-freeze date after that window (it stays out until frost ends it);
+//   any other crop: the window's last day plus the longest days to harvest NC State gives for that way (no number: the last day).
+// Picks with a planting are not asked: a planting marked out is always judged.
+function wxMayBeOut(C,f,id,t){
+  const c=f.crop,ff=prof(C).firstFreeze,Y=+t.slice(0,4);
+  const dd=k=>{const m=String(((c.ncs||{}).days||{})[k]||"").match(/\d+/g);return m?Math.max.apply(null,m.map(Number)):0;};
+  return weekRows(C,id).some(r=>{
+    if((r.place!=="seed"&&r.place!=="plant")||!isMd(r.from)||!isMd(r.to))return false;
+    for(const y of [Y-1,Y]){
+      const a=y+"-"+r.from,b=(r.to<r.from?y+1:y)+"-"+r.to;
+      let e=addDays(b,dd(r.place==="seed"?"S":"T"));
+      if(c.cool===false&&isMd(ff)){e=b.slice(0,4)+"-"+ff;if(e<b)e=(+b.slice(0,4)+1)+"-"+ff;}
+      if(a<=t&&t<=e)return true;
+    }
+    return false;});
 }
 // GARDENWXHOOK_END
 
@@ -2155,7 +2175,7 @@ window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},da
   ownForm:()=>ownForm,ownEdit:()=>ownEdit,ownWin:()=>ownWin,myFieldOk,
   upkeepOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?upkeepOf(C,f):null;},CARE_FILE,monthWords,
   stepsOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?stepsOf(C,f):null;},upItems:t=>upItems(core(),t||today()),stepForm:()=>stepForm,upAt:()=>upAt,upMap:()=>upMap,MS_RE,whenOk,stepRecOk,whenWords,careWhen,
-  spcForm:()=>spcForm,spcMsg:()=>spcMsg,
+  spcForm:()=>spcForm,spcMsg:()=>spcMsg,wxCtx:()=>{const C=core();return C?wxCtx(C,hasPicks()?weekNow():null):null;},
   coldOf,seedForm:()=>seedForm,seedTest:()=>seedTest,placeForm:()=>placeForm,shopAsk:()=>shopAsk,msg:()=>msg,SEEDN,
   sec:()=>sec,card:()=>card,role:()=>role,every:()=>every,undo:()=>undo,edit:()=>edit,rowsOnCard:id=>{const C=core();const f=C&&findCrop(C,id);return f?rowsOnCard(C,f):null;},prof:()=>{const C=core();return C?prof(C):null;}};
 })();

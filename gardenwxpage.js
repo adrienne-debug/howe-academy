@@ -199,19 +199,32 @@ function srcName(ctx, code) {
   if (!t) return "a named source";
   if (SRC_SHORT[code]) return SRC_SHORT[code];
   let n = t.split(/, | \(| — | – |: /)[0].trim();
+  if (DEV.test(n)) return "a named source";
   return n.length > 44 ? n.slice(0, 42) + "…" : n;
 }
-function srcFull(ctx, code) {
+// a badge's tooltip is on screen too (hover, long-press, screen readers): the rule files' source lines were written for the
+// people checking them, so a line that names a research file, the plan, a § or a [I]-style mark is said plainly instead
+// (the hub's rule 2026-12-03). The badge itself (✅ 📗 📐 🤔) still comes from the rule.
+const DEV_A = /\.md\b|PLAN_|§|\[[IVP]\]|INFERRED|\bAPI\b|User-Agent|gardenwx|gardengh/, DEV_B = /\bresearch\b|research_|\bthe plan\b|\bpack\b|\bmy rule\b|build report/i;
+const DEV = { test: t => DEV_A.test(t) || DEV_B.test(t) };
+const OWN = { resE: "the app's own estimate, no outside source", resC: "the app's own estimate, no outside source",
+  PLAN: "the app's own rule, no outside source", CHOICE: "the app's own choice, no outside source",
+  SUN: "worked out from the date and where the garden is (sunrise and sunset)" };
+function srcFull(ctx, code, sure) {
+  if (OWN[code]) return OWN[code];
   const S = Object.assign({}, ((ctx && ctx.GH) || {}).SOURCES || {}, (wxMod(ctx) || {}).SOURCES || {});
-  return S[code] ? S[code].t : "";
+  let t = S[code] ? plainT(S[code].t) : "";
+  if (t && DEV.test(t)) t = t.replace(/\s*\([^)]*\)/g, "").trim();   // the working notes in brackets go first
+  if (!t || DEV.test(t)) t = sure === "calc" ? "worked out by the app" : sure === "guess" ? "the app's own estimate, no outside source" : "";
+  return t;
 }
 function badge(ctx, sure, src) {
-  const tt = t => ' title="' + esc(t) + '"';
-  if (sure === "ncs") return '<span class="gdwx-b ncs"' + tt(srcFull(ctx, src)) + '>✅ NC State</span>';
-  if (sure === "read") return '<span class="gdwx-b read"' + tt(srcFull(ctx, src)) + '>📗 ' + esc(srcName(ctx, src)) + '</span>';
-  if (sure === "quoted") return '<span class="gdwx-b read"' + tt("quoted from a short excerpt: " + srcFull(ctx, src)) + '>📗 ' + esc(srcName(ctx, src)) + ' (quoted)</span>';
-  if (sure === "calc") return '<span class="gdwx-b calc"' + tt(srcFull(ctx, src)) + '>📐 worked out</span>';
-  if (sure === "guess") return '<span class="gdwx-b guess"' + tt(srcFull(ctx, src)) + '>🤔 best guess</span>';
+  const tt = t => t ? ' title="' + esc(t) + '"' : "";
+  if (sure === "ncs") return '<span class="gdwx-b ncs"' + tt(srcFull(ctx, src, sure)) + '>✅ NC State</span>';
+  if (sure === "read") return '<span class="gdwx-b read"' + tt(srcFull(ctx, src, sure)) + '>📗 ' + esc(srcName(ctx, src)) + '</span>';
+  if (sure === "quoted") return '<span class="gdwx-b read"' + tt("quoted from a short excerpt" + (srcFull(ctx, src, sure) ? ": " + srcFull(ctx, src, sure) : "")) + '>📗 ' + esc(srcName(ctx, src)) + ' (quoted)</span>';
+  if (sure === "calc") return '<span class="gdwx-b calc"' + tt(srcFull(ctx, src, sure)) + '>📐 worked out</span>';
+  if (sure === "guess") return '<span class="gdwx-b guess"' + tt(srcFull(ctx, src, sure)) + '>🤔 best guess</span>';
   return "";
 }
 const ruleOf = (W, id) => ((W && W.RULES) || []).find(r => r.id === id) || null;
@@ -227,23 +240,26 @@ function frostHTML(ctx, W, GH, fc) {
   if (!n || !num(n.lowF)) return h + '<div class="gdwx-cant">Can\'t tell: the forecast has no low for tonight.</div></div>';
   h += '<div class="gdwx-big">Low ' + esc(n.lowF) + '°F tonight</div>';
   if (n.rangeF) h += '<div class="gdwx-sub">' + (n.clearCalm ? "Clear and still, so it may reach " : "Sky or wind not known: if it is clear and still, it may reach ") + esc(n.rangeF[0] + "–" + n.rangeF[1]) + '°F. ' + badge(ctx, (ruleOf(W, "frost-clear") || {}).sure || "guess", (ruleOf(W, "frost-clear") || {}).src) + '</div>';
-  if (!open.length) return h + '<div class="gdwx-sub">' + (all.length ? "Nothing of yours is out in the open garden." : "No crops picked or growing yet.") + '</div></div>';
+  if (!open.length) return h + '<div class="gdwx-sub">' + (all.length || ctx.held ? "Nothing is marked as planted out in the open garden." +
+    (ctx.held ? " Picked crops are named here only while it's their time to be outside, and none of yours is now." : "") : "No crops picked or growing yet.") + '</div></div>';
   const rows = (n.crops || []).map((r, i) => Object.assign({}, r, { planted: !!(open[i] && open[i].planted) }));
   const P = rows.filter(r => r.planted), U = rows.filter(r => !r.planted);
   const li = r => '<div class="gdwx-row ' + esc(r.say === "can't tell" ? "cant" : r.say) + '">' + pt(cap(r.why)) + ' ' + badge(ctx, r.sure, r.src) + '</div>';
   const cover = P.filter(r => r.say === "cover"), watch = P.filter(r => r.say === "watch"), fine = P.filter(r => r.say === "ok"), cant = P.filter(r => r.say !== "cover" && r.say !== "watch" && r.say !== "ok");
   if (cover.length) h += '<div class="gdwx-lbl">🧺 Cover tonight</div>' + cover.map(li).join("");
   if (watch.length) h += '<div class="gdwx-lbl">👀 Cover to be safe</div>' + watch.map(li).join("");
-  if (fine.length) h += '<div class="gdwx-row ok">Fine tonight: ' + esc(fine.map(r => nameOf(r)).join(", ")) + '</div>';
+  if (fine.length) h += '<div class="gdwx-row ok">Fine tonight: ' + esc(names(fine)) + '</div>';
   if (cant.length) h += '<div class="gdwx-lbl">❔ Can\'t tell</div>' + cant.map(li).join("");
   const uc = U.filter(r => r.say === "cover" || r.say === "watch"), ucant = U.filter(r => r.say !== "cover" && r.say !== "watch" && r.say !== "ok");
-  if (uc.length) h += '<div class="gdwx-row if">If you have them out: cover ' + esc(uc.map(r => nameOf(r)).join(", ")) + '. ' +
+  if (uc.length) h += '<div class="gdwx-row if">If you have them out: cover ' + esc(names(uc)) + '. ' +
     uniq(uc.map(r => r.rule)).map(id => badge(ctx, (ruleOf(W, id) || {}).sure, (ruleOf(W, id) || {}).src)).join(" ") + '</div>';
-  if (ucant.length) h += '<div class="gdwx-row cant">If you have them out: can\'t tell for ' + esc(ucant.map(r => nameOf(r)).join(", ")) + ' (the crop list has no frost class for ' + (ucant.length === 1 ? "it" : "them") + ').</div>';
+  if (ucant.length) h += '<div class="gdwx-row cant">If you have them out: can\'t tell for ' + esc(names(ucant)) + ' (the crop list has no frost class for ' + (ucant.length === 1 ? "it" : "them") + ').</div>';
   if (!cover.length && !watch.length && !uc.length && !cant.length && !ucant.length) h += '<div class="gdwx-sub">No frost worry tonight for your crops.</div>';
   if (U.length) h += '<div class="gdwx-dim">"If you have them out" = picked crops you haven\'t marked ✓ Planted.</div>';
   return h + '</div>';
 }
+// crop names hold commas of their own ("Lettuce, leaf"), so a list of them is joined with " · "
+function names(L) { return L.map(r => nameOf(r)).join(" · "); }
 function uniq(a) { const s = {}; return a.filter(x => x && !s[x] && (s[x] = 1)); }
 
 // ── 🏠 inside the greenhouse, cold frame, low tunnel (and Wall-o-Water) tonight ────────────────────────────────────────
@@ -405,15 +421,20 @@ function stripHTML(ctx, W, GH, fc) {
   let n = null;
   try { n = (W.frostTonight(fc, open.map(c => ({ crop: c.crop, gh: false })), ctx.has || {}, { gh: GH, nights: 1 }) || [])[0] || null; } catch (e) { n = null; }
   if (!n || !num(n.lowF)) return '<div class="gdwx-strip cant">❄️ Tonight: can\'t tell (the forecast has no low for tonight).</div>';
-  const rows = (n.crops || []).map((r, i) => ({ say: r.say, name: nameOf(r), planted: !!(open[i] && open[i].planted) }));
-  const names = L => L.map(r => r.name).join(", ");
+  const rows = (n.crops || []).map((r, i) => ({ say: r.say, name: r.name, id: r.id, planted: !!(open[i] && open[i].planted) }));
   const cover = rows.filter(r => r.planted && r.say === "cover"), watch = rows.filter(r => r.planted && r.say === "watch"),
     ifOut = rows.filter(r => !r.planted && (r.say === "cover" || r.say === "watch"));
   const low = "Low " + n.lowF + "°F tonight";
   if (cover.length) return '<div class="gdwx-strip cover">❄️ ' + esc(low + " — cover " + names(cover)) + '</div>';
   if (watch.length) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — cover " + names(watch) + " to be safe") + '</div>';
   if (ifOut.length) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — cover " + names(ifOut) + " if you have them out") + '</div>';
-  return '<div class="gdwx-strip">🌙 ' + esc(low + (rows.length ? " — no frost worry for what is out" : "")) + '</div>';
+  // nothing of hers to name: the low and the frost call alone (32°F a freeze, 36°F a light frost — the same lines the frost
+  // dates on ⚙ My garden use, NOAA's)
+  const pl = rows.filter(r => r.planted), fine = pl.length && pl.every(r => r.say === "ok") ? "; what is planted out is fine" : "";
+  if (n.lowF <= 32) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — a freeze" + fine) + '</div>';
+  if (n.lowF <= 36) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — frost is possible" + fine) + '</div>';
+  if (n.rangeF && n.rangeF[0] <= 36) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — frost is possible if the night is clear and still" + fine) + '</div>';
+  return '<div class="gdwx-strip">🌙 ' + esc(low + " — no frost expected") + '</div>';
 }
 function gdwxFold(o) { foldOpen = !!o; }
 function failWords(errors) {
@@ -552,7 +573,7 @@ const API = {
   _test: {
     env, state: () => st, ui: () => ui,
     reset: () => { lastW = null; foldOpen = false; st = { key: "", status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: st.seq + 1 }; ui = { found: null, finding: false, msg: "", change: false, ask: false }; page = null; },
-    frostHTML, insideHTML, soilHTML, jobsHTML, sourceWords, failWords, why
+    frostHTML, insideHTML, soilHTML, jobsHTML, sourceWords, failWords, why, badge, srcFull, srcName, stripHTML
   }
 };
 if (typeof window !== "undefined") {
