@@ -57458,6 +57458,7 @@ function unitStageStatus(u,kid){
   const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly); let on=0,learn=0,fam="";   // 📘 held words don't count
   cards.forEach(c=>{ const it=by[c._dk+"\u0001"+c.name]; if(!it) return; if(it.status==="introduction"){ learn++; if(!fam) fam=c.family; } else if(it.status!=="parked") on++; });
   let next=_ustStagesWithCards(u).find(s=>s.n>ks.stage)||null;
+  if(typeof rbNextOnTrack==="function") next=rbNextOnTrack(u,ks,next,kid);   // ✎ ROUTEBUILD: a kid with a custom path — ➡ goes to the next piece on the first track (no route → unchanged)
   if(typeof geoxNext==="function") next=geoxNext(u,ks,next,kid);   // 🗽 GEOEXTRA: after an early side stage, ➡ goes back to the path
   const side=(typeof geoxSide==="function")?geoxSide(u,ks,next,kid):null;   // 🗽 GEOEXTRA: a stage Mom may start early (stage.openFrom)
   const sd=_ustStageDef(u,ks.stage)||{}, need=(sd.readyAt>0&&sd.readyAt<cards.length)?sd.readyAt:cards.length;   // LETTERS_PATH: readyAt (20 of 26 little letters)
@@ -57473,6 +57474,7 @@ function unitStageMoveUp(unitId,kid,book,toN){
     if(!confirm("Start "+tgt.label+" for "+cap(kid)+" now? "+_cur+" keeps going too"+(st.next?", and \u27A1 comes back to "+st.next.label+" after.":"."))) return; }
   else if(!st.ready&&typeof confirm==="function"){ const _cur=(_ustStageDef(u,st.stage)||{}).label||("Stage "+st.stage);
     if(!confirm(cap(kid)+" isn\u2019t ready yet ("+(st.on||0)+" of "+(st.need||st.total)+" on the ladder). Start "+st.next.label+" anyway? "+_cur+" keeps going too.")) return; }
+  if(typeof rbMoveUp==="function"&&rbMoveUp(unitId,kid,tgt)) return;   // ✎ ROUTEBUILD: a kid with a custom path — the same start, through the route, run once (no route → false)
   const ks=u.kidStage[kid]; const sub=book?book:ks.subject;   // UNITMOVEBOOK: the book Mom picked (same book = today's move-up)
   const w=_ustApply(u,kid,tgt.n,"",sub,ks.map); if(!w) return;
   const rec=Object.assign(_unbKeep(ks),{stage:tgt.n,knows:"",subject:sub||"",map:(w.gate?ks.map:"")||"",ts:Date.now(),from:ks.stage});   // UNITNEXTBOOK: the kid's settings ride along
@@ -57574,6 +57576,7 @@ function _unitStageRowsHtml(u,roster){
       if(st.side) h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,'+Number(st.side.n)+')" style="'+(st.next?'':'margin-left:auto;')+btn("#fff","#1f2937","var(--border)")+'">or ➡ Stage '+st.side.n+': '+esc(st.side.label)+' (early)</button>';   // 🗽 GEOEXTRA
       h+='</div>';
       if(typeof routeSeeRowHtml==="function") h+=routeSeeRowHtml(u,k,esc);   // 🧭 ROUTESEE: what runs beside the stage, read-only ("" when nothing does)
+      if(typeof routeBuildRowHtml==="function") h+=routeBuildRowHtml(u,k,esc,btn);   // ✎ ROUTEBUILD: a custom path's lines (Mom, Dad's link) + Mom's builder ("" for a kid, every other unit)
       h+=_umbHtml(u,k,ks,st.next,sel,btn,esc,subjName);   // UNITMOVEBOOK: "Which book?"
       h+=unitNextBookHtml(u,k,btn,esc,subjName);   // UNITNEXTBOOK: finished the book → the next level's book, one tap
       if(typeof mastCountEmoji==="function"&&(u.decks||[]).some(d=>d&&d.key==="Counting")){ const ce=mastCountEmoji(k);
@@ -57671,6 +57674,7 @@ const _nsRows=x=>Array.isArray(x)?x:Object.values(x||{});   // a Firebase list c
 // nsKidRoute(kid,area) → {stage, level, when(card or stage number) → "now"|"back"|"notyet"|null}, null off the area. Read-only.
 // More: NOTES_notebook_hub_blocks.md § NSROUTE.
 function _nsRoute(u,kid){ const ks=(u&&kid&&(u.kidStage||{})[kid])||null, n=ks&&Number(ks.stage); if(!n||!(u.enrolled||{})[kid]) return null;
+  if(typeof rbAnswer==="function"){ const A=rbAnswer(u,kid,ks,n); if(A) return A; }   // ✎ ROUTEBUILD: a kid with a custom path — now / back / level from the tracks (no route → today's answer)
   return {stage:n,level:n,when:x=>{ const s=Number(x&&typeof x==="object"?x.stage:x); return !s?null:s===n?"now":s<n?"back":"notyet"; }}; }
 function nsKidRoute(kid,area){ const u=nsAreaUnit(area); return u?_nsRoute(u,kid):null; }
 // NSROUTE_END
@@ -58149,6 +58153,7 @@ function routeSeeRunning(u,kid){
 }
 // The kid row's lines: "" for every other unit, a kid not on the path, no grown-up here, or nothing beside the stage.
 function routeSeeRowHtml(u,k,esc){
+  if(typeof rbHas==="function"&&rbHas(u,k)) return "";   // ✎ ROUTEBUILD: a kid with a custom path — the builder's block draws what runs
   if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
   const R=routeSeeRunning(u,k); if(!R||!R.pieces.some(p=>p.kind!=="stage")) return "";
   const state=p=>{ let s=p.on+" of "+p.total+" on the ladder";
@@ -58162,6 +58167,221 @@ function routeSeeRowHtml(u,k,esc){
   return h+line('<span style="color:var(--muted)">New cards at a time: '+R.atOnce+(ds.length?' · '+ds.map(d=>esc(d)+' '+R.spots[d]).join(' · '):'')+'</span>')+'</div>';
 }
 // ROUTESEE_END
+// ROUTEBUILD_START — ✎ Start a second piece, side by side (slice 4 of PLAN_custom_paths_2026-12-02.md §5, §6, §8; her words 2026-12-02:
+// "their custom path, you could have two things start at one time or simultaneously"; her answers 12/02–12/03: "No limit", the next
+// piece "Start by itself", "Mom only"). One kid's route = unitStudies/<unit>/kidStage/<kid>/route {tracks, started}, in that family's
+// data only. No route = today's code, untouched. Mom's taps write it; the next piece on a track starts by itself once the one before
+// is ready (loaded data only, one transaction, add-only). Never takes a card away. More: NOTES_notebook_hub_blocks.md § ROUTEBUILD.
+const RB_AREAS=["number","shapes"];   // the path areas with a kid row (the one source's areas)
+let rbOpen=null;   // {unitId,kid} — Mom's open builder, one at a time
+function _rbArea(u){ return (u&&typeof NS_AREAS!=="undefined")?(RB_AREAS.find(a=>NS_AREAS[a]&&(u.id===NS_AREAS[a].unit||u.starter===NS_AREAS[a].unit))||null):null; }
+// The route as saved, read one way everywhere: {tracks:[[id…]…], started:{id:ts}} — null when there is none, or no track in it.
+function _rbRouteOf(ks){ const r=ks&&ks.route; if(!r||typeof r!=="object") return null;
+  const tracks=_nsRows(r.tracks).map(t=>_nsRows(t).filter(x=>x!=null&&x!=="").map(String)).filter(t=>t.length);
+  return tracks.length?{tracks,started:Object.assign({},(r.started&&typeof r.started==="object")?r.started:{})}:null; }
+function rbHas(u,kid){ const ks=u&&kid&&(u.kidStage||{})[kid]; return !!(ks&&_rbArea(u)&&(u.enrolled||{})[kid]&&Number(ks.stage)&&_rbRouteOf(ks)); }
+function _rbStarted(R,ks,id){ return !!(R&&R.started[id])||id==="s"+Number(ks&&ks.stage); }   // the stage on the unit's kid row has always started
+function _rbLocked(u,kid){ return !!((typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u))||(typeof uaLocked==="function"&&uaLocked(u,kid))); }
+// Guard 1: the family's units AND the drills have arrived from the database at least once (the MASTGATE / STHEAL flags).
+function _rbLoaded(){ return typeof _haMastReady!=="undefined"&&_haMastReady===true&&typeof _haUnitsReady!=="undefined"&&_haUnitsReady===true; }
+function _rbLive(){ return !!(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())); }
+function _rbStageIds(u){ return _ustStagesWithCards(u).map(s=>"s"+s.n); }
+// A piece: a stage ("s3") or an extra from the one list (NSEXTRAS). {id, kind, n, X, label, cards:[{deck,name}], need, want} or null.
+function _rbPiece(u,id){ const area=_rbArea(u); if(!area) return null; id=String(id); const m=/^s(\d+)$/.exec(id);
+  if(m){ const n=+m[1], sd=_ustStageDef(u,n); if(!sd) return null; const bo=new Set(_nsRows(u.decks).filter(d=>d&&d.bankOnly).map(d=>d.key));
+    const cards=_ustCards(u,n).filter(c=>!bo.has(c._dk)).map(c=>({deck:c._dk,name:String(c.name)})); if(!cards.length) return null;
+    return {id,kind:"stage",n,label:"Stage "+n+" · "+(sd.label||""),cards,need:(sd.readyAt>0&&sd.readyAt<cards.length)?sd.readyAt:cards.length,want:null}; }   // unitStageStatus's rule
+  const X=(typeof nsExtra==="function")?nsExtra(id):null; if(!X||X.area!==area) return null;
+  const cards=_nsRows(X.cards()).filter(c=>c&&c.name!=null).map(c=>({deck:X.deck,name:String(c.name)})); if(!cards.length) return null;
+  const want=X.readyAt?_nsRows(X.readyAt()).map(String):null;   // nsExtraReady's rule: its "ready at" cards, or every card
+  return {id,kind:"extra",X,label:X.label,cards,need:want?want.length:cards.length,want}; }
+function _rbPieces(u){ const a=_rbArea(u); return _rbStageIds(u).concat(a&&typeof nsExtras==="function"?nsExtras(a).map(X=>X.id):[]).map(id=>_rbPiece(u,id)).filter(Boolean); }
+// The kid's cards, read once: {by: deck+name → card, bank: deck → names in the kid's list, st: settings}.
+function _rbCardsOf(kid){ const md=(typeof masteryData!=="undefined"&&masteryData)||{}, by={}, bank={};
+  _nsRows(md[kid]).forEach(i=>{ if(i&&i.subject!=null) by[i.subject+"\u0001"+i.prompt]=i; });
+  const fb=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{}; Object.keys(fb).forEach(d=>{ bank[d]=new Set(_nsRows(fb[d]).map(String)); });
+  return {by,bank,st:md[kid+"_settings"]||{}}; }
+// Where a kid stands with a piece. Ready = every card (or its own "ready at" cards) on the ladder; an empty list is never ready.
+function _rbCount(P,C){ const S={total:P.cards.length,on:0,learn:0,wait:0,has:0,ready:false}, want=P.want?new Set(P.want):null; let wOn=0;
+  P.cards.forEach(c=>{ const it=C.by[c.deck+"\u0001"+c.name];
+    if(it){ S.has++; if(it.status==="introduction") S.learn++; else if(it.status!=="parked"){ S.on++; if(want&&want.has(c.name)) wOn++; } return; }
+    if(C.bank[c.deck]&&C.bank[c.deck].has(c.name)){ S.has++; S.wait++; } });
+  S.ready=S.total>0&&(want?(want.size>0&&wOn>=want.size):(P.need>0&&S.on>=P.need));
+  return S; }
+// One track: the piece running on it (the last one started) and the next one waiting (the first not started after it).
+function _rbTrackAt(u,ks,R,ti){ const t=R.tracks[ti]||[]; let i=-1; t.forEach((x,j)=>{ if(_rbStarted(R,ks,x)) i=j; });
+  return {cur:i>=0?t[i]:null,next:t.slice(i+1).find(x=>!_rbStarted(R,ks,x)&&_rbPiece(u,x))||null}; }
+// The one source's answer for a kid WITH a route (the one source asks; null = today's answer). A started stage is "now" until it is ready,
+// then "back"; the stage on the kid row stays "now"; a stage below it that never started is known ("back"); above, "not yet".
+// Level = the highest typical stage started or known (an extra doesn't raise it). Never throws: any surprise → today's answer.
+function rbAnswer(u,kid,ks,n){ try{
+  if(!ks||!(u.enrolled||{})[kid]||!_rbArea(u)) return null; const R=_rbRouteOf(ks); if(!R) return null;
+  const nums=Object.keys(R.started).filter(id=>R.started[id]).map(id=>/^s(\d+)$/.exec(id)).filter(Boolean).map(m=>+m[1]), on=new Set(nums), memo={}; let C=null;
+  const run=s=>{ if(s===n) return "now"; if(memo[s]==null){ const P=_rbPiece(u,"s"+s); C=C||_rbCardsOf(kid); memo[s]=(P&&_rbCount(P,C).ready)?"back":"now"; } return memo[s]; };
+  return {stage:n,level:Math.max(n,...nums),when:x=>{ const s=Number(x&&typeof x==="object"?x.stage:x); if(!s) return null;
+    return (s===n||on.has(s))?run(s):s<n?"back":"notyet"; }};
+}catch(e){ return null; } }
+// ➡ on the stage line for a route kid: the next piece on the first track (no route → the typical next, unchanged).
+function rbNextOnTrack(u,ks,next,kid){ try{ if(!rbHas(u,kid)) return next; const id=_rbTrackAt(u,ks,_rbRouteOf(ks),0).next;
+  return id&&/^s\d+$/.test(id)?(_ustStageDef(u,+id.slice(1))||null):null; }catch(e){ return next; } }
+// Mom's ➡ for a route kid (unitStageMoveUp asks first, after its own questions): the same start, through the route. false = no route.
+function rbMoveUp(unitId,kid,tgt){ const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; if(!rbHas(u,kid)) return false;
+  if(tgt) rbStart(unitId,kid,"s"+tgt.n,"next",0); return true; }
+// THE start. how = "side" (Mom: a track of its own) · "next" (Mom's ➡: the next piece on track ti) · "auto" (by itself: the same).
+// Guard 2, run once: the route's started[id] is claimed in ONE database transaction; only the device whose claim commits adds the
+// cards. A claim for a piece already started, gone from its track, or not next on it is refused, so a second device adds nothing.
+function rbStart(unitId,kid,id,how,ti){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid];
+  if(!u||!ks||!_rbArea(u)||!(u.enrolled||{})[kid]||!Number(ks.stage)||_rbLocked(u,kid)) return false;
+  if(how!=="auto"&&!(typeof momHere==="function"&&momHere())) return false;   // building or changing a path is Mom's (her answer 3)
+  if(!_rbLoaded()){ if(how!=="auto"&&typeof gwShowToast==="function") gwShowToast("Still loading — try again in a moment"); return false; }
+  if(how==="auto"&&!_rbLive()) return false;   // by itself only against the real database, never a local or ?dryrun=1 copy
+  const P=_rbPiece(u,id); if(!P) return false; const now=Date.now();
+  const plan=cur=>{ const R=_rbRouteOf({route:cur}), keep=(cur&&typeof cur==="object")?cur:{};
+    if(how==="side"){ if(R&&R.started[id]) return;
+      const tracks=R?R.tracks.map(t=>t.filter(x=>x!==id||!!R.started[x])):[_rbStageIds(u).filter(x=>+x.slice(1)>=Number(ks.stage)&&x!==id)];
+      const started=R?R.started:{}; if(!R) started["s"+Number(ks.stage)]=Number(ks.ts)||now; started[id]=now;
+      return Object.assign({},keep,{tracks:tracks.concat([[id]]).filter(t=>t.length),started}); }
+    if(!R||R.started[id]||!R.tracks[ti]||_rbTrackAt(u,ks,R,ti).next!==id) return;   // gone, already started, or not next: nothing
+    R.started[id]=now; return Object.assign({},keep,{tracks:R.tracks,started:R.started}); };
+  const done=v=>{ ks.route=v; _rbGo(u,unitId,kid,P,how,ti); if(how!=="auto"){ const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); } };
+  if(_rbLive()){ db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/route").transaction(cur=>plan(cur))
+      .then(r=>{ if(r&&r.committed) done((r.snapshot&&r.snapshot.val())||plan(ks.route)); }).catch(()=>{}); return true; }
+  const v=plan(ks.route?JSON.parse(JSON.stringify(ks.route)):null); if(v===undefined) return false; done(v); return true;
+}
+// After the claim: the cards go in, written the way ➡ (a stage) or the extra's own ＋ Add (its plan) writes them — only ADDED.
+function _rbGo(u,unitId,kid,P,how,ti){
+  const md=masteryData, live=_rbLive(); let w=null;
+  if(P.kind==="stage"){
+    if(!Array.isArray(md[kid])) md[kid]=md[kid]?Object.values(md[kid]):[];
+    const items=md[kid], st=md[kid+"_settings"]||(md[kid+"_settings"]={}), had=Object.assign({},st.cat_intro_max||{}), before={}, start=items.length;
+    items.forEach(i=>{ if(i&&i.status==="introduction") before[i.subject]=(before[i.subject]||0)+1; });
+    const first=ti===0&&how!=="side";   // the first track's next stage: ➡'s own start, its book link riding along
+    w=_ustApply(u,kid,P.n,"",first?_rbKs(u,kid).subject:"",first?_rbKs(u,kid).map:"");
+    if(w){   // learning spots are never raised: a deck keeps the kid's own "new cards at a time", and starts no more than that
+      st.cat_intro_max=st.cat_intro_max||{}; Object.keys(w.intro).forEach(d=>{ if(had[d]!=null){ st.cat_intro_max[d]=had[d]; delete w.intro[d]; } });
+      const capOf=d=>Number((typeof mastIntroMaxFor==="function")?mastIntroMaxFor(d,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3)||0;
+      const add=items.splice(start), n={}; add.forEach(it=>{ if(it&&it.status==="introduction"){ const d=it.subject; n[d]=n[d]||0; if((before[d]||0)+n[d]>=capOf(d)) return; n[d]++; } items.push(it); });
+      w.iu={}; for(let i=start;i<items.length;i++) w.iu[i]=items[i];
+      if(live) _rbWriteMastery(kid,w); }
+  } else {
+    const g=(typeof window!=="undefined")?window:globalThis, pf=g[String(P.X.add||"").replace(/Add$/,"Plan")];   // the extra's own plan (mfp…Plan)
+    const Q=(typeof pf==="function")?pf(kid):null, paths=(Q&&Q.paths)||{};
+    if(md[kid]==null) md[kid]=[]; if(md[kid+"_custom_items"]==null) md[kid+"_custom_items"]=[];
+    Object.keys(paths).forEach(p=>_rbPut(md,p,paths[p]));
+    if(live&&Object.keys(paths).length) db.ref("mastery").update(paths); }   // one targeted multi-path update, this kid only
+  _rbMix(u,kid,P);
+  if(P.kind==="stage"&&ti===0&&how!=="side"){ const ks=_rbKs(u,kid);   // ➡'s own kid-row fields, as targeted fields (the route and the rest stay)
+    const rec={stage:P.n,knows:"",subject:ks.subject||"",map:(w&&w.gate?ks.map:"")||"",ts:Date.now(),from:ks.stage};
+    Object.assign(ks,rec); if(live) db.ref("unitStudies/"+unitId+"/kidStage/"+kid).update(rec); }
+}
+function _rbKs(u,kid){ return (u.kidStage||{})[kid]||{}; }
+// _ustWrite's Mastery half (its kid-row .set() is left out: the route lives there).
+function _rbWriteMastery(kid,w){ const K=(typeof haKeys==="function")?haKeys:(o=>o), k1=(typeof haKey==="function")?haKey:(x=>x), M="mastery/"+kid;
+  if(Object.keys(w.iu).length) db.ref(M).update(w.iu);
+  if(Object.keys(w.bu).length) db.ref(M+"_custom_items").update(w.bu);
+  if(Object.keys(w.modes).length) db.ref(M+"_settings/cat_modes").update(K(w.modes));
+  if(Object.keys(w.intro).length) db.ref(M+"_settings/cat_intro_max").update(K(w.intro));
+  if(Object.keys(w.defs).length) db.ref(M+"_settings/definitions").update(K(w.defs));
+  if(w.gate) db.ref(M+"_settings/cat_gate/"+k1(w.gate.key)).set(w.gate.v);
+  (w.gates||[]).forEach(g=>db.ref(M+"_settings/cat_gate/"+k1(g.key)).set(g.v));
+  if(w.hold&&Object.keys(w.hold).length) db.ref(M+"_settings/cat_hold").update(K(w.hold));
+  if(w.howto&&Object.keys(w.howto.main).length){ db.ref(M+"_settings/cat_instructions").update(K(w.howto.main)); db.ref(M+"_settings/cat_instructions_kid").update(K(w.howto.kid)); } }
+// A plan's "<kid>/<i>" / "<kid>_settings/…" path, put into the in-memory drills (keys decoded as haKey coded them).
+function _rbPut(root,p,v){ const ks=String(p).split("/").map(s=>s.replace(/%([0-9A-F]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)))); let o=root;
+  for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=="object") o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
+// Same deck, two pieces: the cards NOT started yet in that deck's list are mixed one-and-one (the piece already running first), in the
+// slots they held; every other card keeps its place and no card in the drill moves. Saved as the kid's deck order (mastSaveBankOrder's
+// path). The deck's "new cards at a time" is not touched.
+function _rbMix(u,kid,P){ const out={};
+  try{ const C=_rbCardsOf(kid), fb=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{}, all=_rbPieces(u);
+    [...new Set(P.cards.map(c=>c.deck))].forEach(d=>{ const list=_nsRows(fb[d]).map(String); if(!list.length) return; const own={}, Q=[];
+      all.forEach(p=>{ const names=new Set(p.cards.filter(c=>c.deck===d).map(c=>c.name)); if(!names.size) return;
+        const q=list.filter(x=>names.has(x)&&!C.by[d+"\u0001"+x]&&own[x]==null); if(!q.length) return; q.forEach(x=>{ own[x]=1; }); Q.push({id:p.id,q}); });
+      if(Q.length<2||!Q.some(x=>x.id===P.id)) return;
+      Q.sort((a,b)=>list.indexOf(a.q[0])-list.indexOf(b.q[0])); const mixed=[];
+      for(let i=0;Q.some(x=>i<x.q.length);i++) Q.forEach(x=>{ if(i<x.q.length) mixed.push(x.q[i]); });
+      const slot=new Set(mixed); let k=0; const order=list.map(x=>slot.has(x)?mixed[k++]:x);
+      if(order.join("\u0001")!==list.join("\u0001")) out[d]=order; });
+  }catch(e){ return {}; }
+  const md=masteryData; Object.keys(out).forEach(d=>{ md[kid+"_bank_order"]=md[kid+"_bank_order"]||{}; md[kid+"_bank_order"][d]=out[d];
+    if(_rbLive()) db.ref("mastery/"+kid+"_bank_order/"+((typeof haKey==="function")?haKey(d):d)).set(out[d]); });
+  return out; }
+// By itself (her answer 2): after a drill's scores are saved on any device, each of this kid's tracks whose running piece is now ready
+// starts its next piece — the same writes as ➡, plus route.started. Route kids only; never on a date; nothing before the data is in.
+function rbAfterDrill(kid){ if(!kid||!_rbLoaded()||!_rbLive()) return 0; let n=0; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  Object.keys(us).forEach(unitId=>{ const u=us[unitId]; if(!rbHas(u,kid)||_rbLocked(u,kid)) return; const ks=u.kidStage[kid], R=_rbRouteOf(ks); let C=null;
+    R.tracks.forEach((t,ti)=>{ const at=_rbTrackAt(u,ks,R,ti), P=at.cur&&at.next&&_rbPiece(u,at.cur); if(!P) return;
+      C=C||_rbCardsOf(kid); if(!_rbCount(P,C).ready) return;   // not ready, or nothing read: nothing starts
+      if(rbStart(unitId,kid,at.next,"auto",ti)) n++; }); });
+  return n; }
+// Running decks → "new cards at a time" (the what's-running sum: each deck where a piece of this path has a card learning or waiting).
+function _rbSpots(u,kid,plus){ const C=_rbCardsOf(kid), spots={}, st=C.st, cap=d=>(typeof mastIntroMaxFor==="function")?(Number(mastIntroMaxFor(d,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}))||0):3;
+  _rbPieces(u).forEach(p=>p.cards.forEach(c=>{ const it=C.by[c.deck+"\u0001"+c.name]; if((it&&it.status==="introduction")||(!it&&C.bank[c.deck]&&C.bank[c.deck].has(c.name))) spots[c.deck]=cap(c.deck); }));
+  (plus||[]).forEach(d=>{ if(spots[d]==null) spots[d]=(st.cat_intro_max||{})[d]!=null?cap(d):(((_nsRows(u.decks).find(x=>x&&x.key===d))||{}).introCap||3); });
+  return {spots,n:Object.keys(spots).reduce((s,d)=>s+spots[d],0)}; }
+// What runs for a route kid besides the stage on the row: [{P, S, tag, then}] — the route's started pieces, and (as before the route)
+// an old stage still going and a pack added with ＋ Add.
+function _rbLines(u,kid){ const ks=_rbKs(u,kid), R=_rbRouteOf(ks), C=_rbCardsOf(kid), out=[], seen=new Set(["s"+Number(ks.stage)]);
+  R.tracks.forEach((t,ti)=>{ const at=_rbTrackAt(u,ks,R,ti); t.forEach(id=>{ if(seen.has(id)||!_rbStarted(R,ks,id)) return; seen.add(id); const P=_rbPiece(u,id); if(!P) return;
+    const S=_rbCount(P,C); if(!S.ready||S.learn||S.wait) out.push({P,S,tag:"side by side",then:(at.cur===id&&at.next)?_rbPiece(u,at.next):null}); }); });
+  _rbPieces(u).forEach(P=>{ if(seen.has(P.id)) return; const S=_rbCount(P,C); if(!S.has||!(S.learn||S.wait)) return;
+    if(P.kind==="stage"&&P.n<Number(ks.stage)) out.push({P,S,tag:"still going"}); else if(P.kind==="extra") out.push({P,S,tag:"pack"}); });
+  return out; }
+function _rbState(S){ return S.ready?"✓ ready":S.on+" of "+S.total+" on the ladder"+(S.learn?" · learning "+S.learn:S.wait?" · "+S.wait+" not started yet":""); }
+// The kid row: a route kid's lines (Mom or Dad's link, read-only for Dad), then Mom's builder. "" for every other unit or row.
+function routeBuildRowHtml(u,k,esc,btn){
+  const ks=u&&(u.kidStage||{})[k]; if(!ks||!_rbArea(u)||!(u.enrolled||{})[k]||!Number(ks.stage)||_rbLocked(u,k)) return "";
+  const mom=typeof momHere==="function"&&momHere(), dad=typeof _kioskD==="function"&&_kioskD(); if(!mom&&!dad) return "";
+  const has=rbHas(u,k), line=t=>'<div style="font-size:10.5px;color:#374151;font-weight:700;line-height:1.55">'+t+'</div>', mute=t=>'<span style="color:var(--muted)">'+t+'</span>';
+  let h='';
+  if(has){ const R=_rbRouteOf(ks), nx=_rbTrackAt(u,ks,R,0).next, nP=nx&&_rbPiece(u,nx);
+    h+='<div style="margin-top:5px;padding:3px 0 3px 9px;border-left:3px solid #a7f3d0">'+line('🧭 '+esc(cap(k))+'’s own path — side by side:');
+    _rbLines(u,k).forEach(L=>{ h+=line('▶ '+esc(L.P.label)+' ('+L.tag+') '+mute('· '+esc(_rbState(L.S))+(L.then?' · then '+esc(L.then.label)+' starts by itself':''))
+      +(mom&&L.then?' <button onclick="rbNextTap(\''+esc(u.id)+'\',\''+esc(k)+'\',\''+esc(L.then.id)+'\')" style="'+btn("#fff","#2d6a4f","var(--border)")+';padding:2px 8px;font-size:10.5px">➡ Start '+esc(L.then.label)+' now</button>':'')); });
+    if(nP) h+=line(mute('After Stage '+Number(ks.stage)+': '+esc(nP.label)+' starts by itself when it’s ready.'));
+    const A=_rbSpots(u,k); h+=line(mute('New cards at a time: '+A.n+(Object.keys(A.spots).length?' · '+Object.keys(A.spots).map(d=>esc(d)+' '+A.spots[d]).join(' · '):'')))+'</div>'; }
+  if(!mom) return h;
+  const open=rbOpen&&rbOpen.unitId===u.id&&rbOpen.kid===k;
+  h+='<div style="margin-top:5px"><button onclick="rbOpenTap(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn(open?"#f0fdf4":"#fff","#1f2937",open?"#86efac":"var(--border)")+'">'+(open?'✎ Close':'✎ Build '+esc(cap(k))+'’s path')+'</button></div>';
+  return open?h+rbBuilderHtml(u,k,esc,btn):h;
+}
+// The builder, opened in place under the row (Mom only): every piece not started yet, each with its own Start; the load; the way back.
+function rbBuilderHtml(u,k,esc,btn){ const ks=_rbKs(u,k), R=_rbRouteOf(ks), C=_rbCardsOf(k), A=rbAnswer(u,k,ks,Number(ks.stage)), lv=A?A.level:Number(ks.stage);
+  const now=_rbSpots(u,k);
+  let h='<div style="margin-top:6px;padding:9px 10px;border:1.5px solid #bbf7d0;border-radius:10px;background:#f7fef9">';
+  h+='<div style="font-size:12.5px;font-weight:800;color:#14532d;margin-bottom:4px">✎ '+esc(cap(k))+'’s path — start another piece now, side by side</div>';
+  h+='<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin-bottom:6px">Everything already running keeps going. Nothing here takes a card away. Two pieces in the same deck take turns, one card each; the deck’s new cards at a time stay the same. When a piece is ready, the next one on its line starts by itself.</div>';
+  const free=_rbPieces(u).filter(P=>!_rbStarted(R,ks,P.id)&&_rbCount(P,C).has===0&&!(P.kind==="extra"&&P.X.from&&lv<P.X.from));
+  if(!free.length) h+='<div style="font-size:11px;color:#374151;font-weight:700">Every piece has started.</div>';
+  free.forEach(P=>{ const decks=[...new Set(P.cards.map(c=>c.deck))], after=_rbSpots(u,k,decks).n;
+    h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0"><button onclick="rbStartTap(\''+esc(u.id)+'\',\''+esc(k)+'\',\''+esc(P.id)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">▶ Start '+esc(P.label)+'</button>'
+      +'<span style="font-size:10.5px;color:var(--muted);font-weight:700">'+P.cards.length+' cards · '+decks.map(esc).join(', ')+(after!==now.n?' · new cards at a time '+now.n+' → '+after:'')+'</span></div>'; });
+  let load=null; try{ load=(typeof scpGather==="function")?scpGather(k).load:null; }catch(e){ load=null; }   // 📊 the Load meter (SCORESPAGE), read only
+  h+='<div style="font-size:10.5px;color:#374151;font-weight:700;margin-top:6px">New cards at a time now: '+now.n+(Object.keys(now.spots).length?' · '+Object.keys(now.spots).map(d=>esc(d)+' '+now.spots[d]).join(' · '):'')
+    +' <span style="color:var(--muted)">· Load this week: '+(load?esc(load.word)+' ('+load.ratio+'% of '+load.budget+' min a day)':'no budget set yet')+'</span></div>';
+  h+='<div style="display:flex;gap:6px;margin-top:7px"><button onclick="rbOpenTap(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","var(--muted)","var(--border)")+'">Close</button>'
+    +(R?'<button onclick="rbBackTap(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#7c2d12","#fed7aa")+'">↩ Back to the typical path</button>':'')+'</div>';
+  return h+'</div>'; }
+function rbOpenTap(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; rbOpen=(rbOpen&&rbOpen.unitId===unitId&&rbOpen.kid===kid)?null:{unitId,kid};
+  const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }
+function rbStartTap(unitId,kid,id){ if(!(typeof momHere==="function"&&momHere())) return; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], P=u&&_rbPiece(u,id); if(!P) return;
+  const decks=[...new Set(P.cards.map(c=>c.deck))], A=_rbSpots(u,kid), B=_rbSpots(u,kid,decks), same=decks.filter(d=>A.spots[d]!=null);
+  if(typeof confirm==="function"&&!confirm("Start "+P.label+" for "+cap(kid)+" now, side by side? "+P.cards.length+" cards go in "+decks.join(", ")+". Everything already running keeps going"
+    +(same.length?"; in "+same.join(", ")+" the cards not started yet take turns, one each":"")+". New cards at a time: "+A.n+(B.n!==A.n?" → "+B.n:"")+".")) return;
+  rbStart(unitId,kid,id,"side"); }
+function rbNextTap(unitId,kid,id){ if(!(typeof momHere==="function"&&momHere())) return; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; if(!rbHas(u,kid)) return;
+  const ks=_rbKs(u,kid), R=_rbRouteOf(ks), ti=R.tracks.findIndex(t=>t.indexOf(id)>=0), P=_rbPiece(u,id); if(ti<0||!P) return;
+  if(typeof confirm==="function"&&!confirm("Start "+P.label+" for "+cap(kid)+" now? What runs before it on its line keeps going too.")) return;
+  rbStart(unitId,kid,id,"next",ti); }
+// ↩ Back to the typical path: the route is removed (one targeted remove). Every card stays; ➡ goes on by number from the row's stage.
+function rbBackTap(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]; if(!rbHas(u,kid)) return;
+  const ks=_rbKs(u,kid), nx=_ustStagesWithCards(u).find(s=>s.n>Number(ks.stage));
+  if(typeof confirm==="function"&&!confirm("Back to the typical path for "+cap(kid)+"? Every card stays where it is, and everything already started keeps going. ➡ goes on by number: "
+    +(nx?"Stage "+nx.n+" · "+nx.label+" is next.":"nothing comes after Stage "+Number(ks.stage)+"."))) return;
+  delete ks.route; if(_rbLive()) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/route").remove();
+  rbOpen=null; const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }
+// ROUTEBUILD_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -74642,6 +74862,7 @@ function mastSaveResults(){
   if(typeof envMirrorOn==="function") envMirrorOn("drill");   // 🌿 ENVMIRROR: a drill saved → the Envirothon summary (debounced; inert without the config block)
   try{HA_LS.setItem("ha_mastery",JSON.stringify(masteryData));}catch(e){}
   try{ checkDrillsGraduation(masteryKid,_preDrillsDone); }catch(e){}
+  try{ if(typeof rbAfterDrill==="function") rbAfterDrill(masteryKid); }catch(e){}   // ✎ ROUTEBUILD: a piece ready → the next on its track starts by itself (route kids only; loaded data, run once)
 
   mastLogMode=false;
   mastLogScores={};
@@ -87996,6 +88217,7 @@ function pdSave(){
     masteryData.history[kid][key]=hist;
     try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
     try{ checkDrillsGraduation(kid,_pre); }catch(e){}
+    try{ if(typeof rbAfterDrill==="function") rbAfterDrill(kid); }catch(e){}   // ✎ ROUTEBUILD: a piece ready → the next on its track starts by itself (route kids only; loaded data, run once)
   });
   if(typeof gwShowToast==="function") gwShowToast("🖨 Paper drill saved");
   pdClose();
