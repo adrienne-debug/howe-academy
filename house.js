@@ -672,7 +672,7 @@ function hpEngineSet(on){
 // Cleaning level (hhLevelCurFor), the rotation order and cycles (SL_KIDS, SL_SLOTS, config/rotationPeriod) and the switch-on date.
 const HP_MON="2026-11-16", HP_SAT="2026-11-21";   // hhBudget only asks which day of the week: any Monday, any Saturday
 function hpPeople(){ const P={}; hpWho().forEach(function(w){ P[w]={school:hhBudget(w,HP_MON),weekend:hhBudget(w,HP_SAT),level:hhLevelCurFor(w),fit:hpFitOf(w)}; }); return P; }
-function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined/*GUC*/,gu:(typeof hhGuOv==="function"&&hhGuOv())||undefined/*GUC_*/}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
+function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined/*GUC*/,gu:(typeof hhGuOv==="function"&&hhGuOv())||undefined/*GUC_*//*BRKSTAND*/,rest:(typeof brkRunsOv==="function"&&brkRunsOv())||undefined/*BRKSTAND_*/}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
 // Today and the next 4 weeks (§4.3: "for the next 4 weeks the names respect the limits"), worked out when drawn and kept until the
 // table, a limit, a level, a cycle or the date changes.
 let _hpMemo=null;
@@ -764,7 +764,7 @@ function hpPersonHTML(){
   h+=(typeof hqPersonWaitHTML==="function")?hqPersonWaitHTML(who):'';   // HOUSEQUIET: still on their list from an earlier day, with Mom's note
   if(d0){ const mine=(d0.list[who]||[]).filter(function(id){ return d0.plan[id].house; }), mv=hpMovedOff(d0,who);
     h+='<div style="'+HP_HEAD+'">🔭 House chores the plan WOULD give today — preview</div><div style="display:flex;gap:8px;align-items:center;padding:2px 12px 4px;font-size:11px;color:var(--muted)">'+hpBar(d0.used[who],d0.limit[who])+'<span>'+d0.used[who]+' / '+d0.limit[who]+' min</span></div>';
-    h+=mine.length?mine.map(function(id){ const x=d0.plan[id], j=J[id]||{}; return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,today)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
+    /*BRKSTAND*/if(d0.rest&&typeof hbrkLine==="function") h+=hbrkLine('No house chores today: chores are paused for '+esc(d0.rest)+'.'); else/*BRKSTAND_*/ h+=mine.length?mine.map(function(id){ const x=d0.plan[id], j=J[id]||{}; return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,today)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
     h+=(typeof hpCovHTML==="function")?hpCovHTML(who,d0.covered||[]):'';   // COVERED (slice F): the preview's own (days from the plan's start date)
     if(mv.length) h+='<div style="'+HP_HEAD+'">Moved off them today</div>'+mv.map(function(m){ const j=J[m.id]||{}; return hpRow(m.id,j.emoji,j.label,_hhChip(hpMovedTxt(m)+(m.to==="grab"?' · '+hgX2For(m.id,m.can,'for ','no kid can'):''),m.to==="grab"?'#fef3c7':'#e0f2fe',m.to==="grab"?'#92400e':'#075985')); }).join('');
   }
@@ -772,7 +772,7 @@ function hpPersonHTML(){
   h+=(typeof htdPersonHTML==="function")?htdPersonHTML(who):'';   // HOUSETODO: 📝 their one-time jobs, under Today
   // The next seven days
   if(run){ h+='<div style="'+HP_CARD+'"><div style="padding:9px 12px;font-size:14px;font-weight:800">📆 This week <span style="font-size:11px;font-weight:600;color:var(--muted)">today and the 6 days after · house minutes vs limit · preview</span></div>';
-    run.slice(0,7).forEach(function(p){ const mv=hpMovedOff(p,who), cnt={}; mv.forEach(function(m){ cnt[m.to]=(cnt[m.to]||0)+1; });
+    run.slice(0,7).forEach(function(p){ /*BRKSTAND*/if(p.rest&&typeof hbrkWeekRow==="function"){ h+=hbrkWeekRow(p,today); return; }/*BRKSTAND_*/ const mv=hpMovedOff(p,who), cnt={}; mv.forEach(function(m){ cnt[m.to]=(cnt[m.to]||0)+1; });
       h+='<div style="display:flex;align-items:center;gap:8px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12px"><span style="width:62px;font-weight:800;color:'+(p.iso===today?'#2B7A78':'#475569')+'">'+hpDay(p.iso)+'</span>'+hpBar(p.used[who],p.limit[who])+'<span style="width:58px;text-align:right;font-weight:700">'+p.used[who]+' / '+p.limit[who]+'</span></div>'
         +(mv.length?'<div style="padding:0 12px 5px 82px;font-size:11px;color:#475569">'+Object.keys(cnt).map(function(t){ return hpMovedTxt({to:t})+(cnt[t]>1?' ×'+cnt[t]:''); }).join(' · ')+'</div>':''); });
     h+='</div>'; }
@@ -832,6 +832,7 @@ function hpTomorrowHTML(){
   const run=hpRun(), p=run[1], J=hhJobs(), mom=(typeof momHere!=="function")||momHere(); if(!p) return '';
   let h='<div style="'+HP_CARD+';margin-top:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 12px;background:#ecfeff"><span style="font-size:14px;font-weight:800;flex:1">🔭 Tomorrow would look like this · '+hpDay(p.iso)+'</span>'+(mom?_hhBtn("hhEngineTap(false)",'Stop showing the preview',false,'#64748b'):'')+'</div>'
     +'<div style="padding:4px 12px 2px;font-size:11px;color:var(--muted)">A preview of the new hand-out with today’s limits. Nobody’s list changes; nothing goes to Up for Grabs.</div>';
+  /*BRKSTAND*/if(p.rest&&typeof hbrkLine==="function") return h+hbrkLine('No house chores tomorrow: chores are paused for '+esc(p.rest)+'.')+'<div style="height:6px"></div></div>';/*BRKSTAND_*/
   hpWho().forEach(function(w){ const ids=(p.list[w]||[]).filter(function(id){ return p.plan[id].house; });
     h+='<div style="display:flex;gap:8px;align-items:center;padding:7px 12px 2px;border-top:1px solid #eef2f0;font-size:12.5px"><span style="width:62px;font-weight:800;color:'+hhRmCol(w)+'">'+esc(hhWhoName(w))+'</span>'+hpBar(p.used[w],p.limit[w])+'<span style="width:62px;text-align:right;font-size:11px;font-weight:700">'+p.used[w]+' / '+p.limit[w]+' min</span></div>';
     h+=ids.length?ids.map(function(id){ const x=p.plan[id], j=J[id]||{}; return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(x.late>0?_hhChip(x.late+'d late','#fee2e2','#991b1b'):'')+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')); }).join(''):'<div style="padding:0 12px 4px 82px;font-size:11px;color:var(--muted)">No house chores.</div>'; });
@@ -840,6 +841,15 @@ function hpTomorrowHTML(){
   return h+'<div style="height:6px"></div></div>';
 }
 // HOUSEPREVIEW_END
+// BREAKSTAND_UI_START — ⏸ a chores-paused day on the Household pages (index.html BREAKSTAND; her "Yes, build it" 2026-12-03: on a "School +
+// chores" or "Everything" break the plan stands down, as on a trip's away day). The plan gives no house chores that day, so where a day
+// would look empty by mistake it says why, in plain words. Only while the plan is on or previewed. Reads only; every caller asks typeof
+// first, and each reader is guarded, so an older index.html without BREAKSTAND draws every page as before.
+function hbrkOf(iso){ try{ return (hhEngineMode()!=="off"&&typeof brkPaused==="function")?brkPaused(iso):null; }catch(e){ return null; } }
+function hbrkLine(txt){ return '<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">⏸ '+txt+'</div>'; }
+function hbrkBox(iso){ const b=hbrkOf(iso); return b?'<div title="'+esc(b.name)+'" style="text-align:center;font-size:10px;font-weight:700;color:#64748b;padding:3px 2px 0">⏸ Chores paused</div>':''; }
+function hbrkWeekRow(p,today){ return '<div style="display:flex;align-items:center;gap:8px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12px"><span style="width:62px;font-weight:800;color:'+(p.iso===today?'#2B7A78':'#475569')+'">'+hpDay(p.iso)+'</span><span style="flex:1;font-weight:700;color:var(--muted)">⏸ Chores paused · '+esc(p.rest)+'</span></div>'; }
+// BREAKSTAND_UI_END
 // ROOMNOW_START — 🔴 Now at the top of a room page (DESIGN_now_todo_schedule_2026-11-17 §2, slice A; her words 2026-11-17: "I like
 // with the laundry system how I have the laundry active area and the laundry to do, and then it also has the laundry schedule … if
 // those could be incorporated into all the rooms", and "Yes, build A"). What is live in this room today: every chore in it that is
@@ -857,7 +867,7 @@ function rnLate(j,t,id){ if(hhLaneOf(j)==="once"||j.hold) return 0; const n=hfNe
   if(n.never) return (j.from&&t-_hhDayNum(j.from)<=n.interval)?0:-1; return n.pct>100?Math.max(1,n.days-n.interval):0; }
 function rnRows(rid){ if(!_hfD) return _rnRows(rid); const R=hfMemo("rn|"+rid,function(){ return _rnRows(rid); }); return {iso:R.iso,plan:R.plan,rows:R.rows.slice(),over:R.over.slice()}; }   // HOUSEFAST
 function _rnRows(rid){
-  const J=hhJobs(), t0=_hhIsoLocal(Date.now()), t=_hhDayNum(t0), r=(typeof hdLive==="function")?hdLive(t0):null, S=hhLogState(), rc={}, rows=[], over=[];
+  const J=hhJobs(), t0=_hhIsoLocal(Date.now()), t=_hhDayNum(t0), r=(typeof hdLive==="function")?hdLive(t0)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(t0):null)/*BRKSTAND_*/:null, S=hhLogState(), rc={}, rows=[], over=[];
   const here=function(id){ return !!J[id]&&hhRoomOn(J[id])===rid; };
   if(r){ Object.keys(r.plan||{}).filter(here).forEach(function(id){ const x=r.plan[id]; rows.push({id:id,who:x.who,done:hdDone(t0,id),late:x.late||0,skip:!!(r.skip&&r.skip[id])}); });
     Object.keys(r.over||{}).filter(here).forEach(function(id){ const d=(typeof hdDoneRec==="function")?hdDoneRec(t0,id):null; if(d&&d.grab){ rows.push({id:id,who:d.who,done:true,late:0,grab:1}); return; } over.push({id:id,turn:r.over[id].turn,mins:r.over[id].mins}); }); }   // 🙌 HOUSEOVER
@@ -1110,9 +1120,9 @@ function hwCardHTML(){
     const nd=dly.filter(function(id){ return d.cells[id].done; }).length;
     h+='<div onclick="hwDayTap(\''+iso+'\')" style="border:1.5px solid '+(hwDay===iso?'#0e7490':now?'#2B7A78':'#eef2f0')+';border-radius:8px;padding:4px 2px;min-height:64px;min-width:0;cursor:pointer;background:'+(past?'#f8fafc':now?'#f0fdfa':'#fff')+'">'
       +'<div style="text-align:center;font-size:10px;color:'+(now?'#2B7A78':'#6b6560')+';font-weight:'+(now?'800':'600')+'">'+(now?'Today':["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i])+'<div style="font-weight:400">'+(+iso.slice(5,7))+'/'+(+iso.slice(8))+'</div></div>'
-      +lines.slice(0,HW_BOX).join('')+(lines.length>HW_BOX?'<div style="font-size:10px;color:var(--muted);padding:1px 2px">+'+(lines.length-HW_BOX)+' more</div>':'')
+      /*BRKSTAND*/+((typeof hbrkBox==="function")?hbrkBox(iso):'')/*BRKSTAND_*/+lines.slice(0,HW_BOX).join('')+(lines.length>HW_BOX?'<div style="font-size:10px;color:var(--muted);padding:1px 2px">+'+(lines.length-HW_BOX)+' more</div>':'')
       +(dly.length?'<div style="font-size:10px;font-weight:800;padding:2px 2px 0;color:'+(nd===dly.length&&iso<=t?'#16a34a':'#475569')+'">'+dly.length+' daily'+(nd===dly.length&&iso<=t?' ✓':nd?' · '+nd+' ✓':'')+'</div>':'')
-      +(!d.cells?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">'+(mode==="off"?'—':'past the plan')+'</div>':(!lines.length&&!dly.length)?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">—</div>':'')+'</div>'; });
+      +(!d.cells?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">'+(mode==="off"?'—':'past the plan')+'</div>':(!lines.length&&!dly.length/*BRKSTAND*/&&!(typeof hbrkBox==="function"&&hbrkBox(iso))/*BRKSTAND_*/)?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">—</div>':'')+'</div>'; });
   h+='</div>';
   const fut=days[6]>t, far=D.filter(function(d){ return !d.cells; }), td=days[0]<=t&&days[6]>=t;
   h+='<div style="padding:6px 12px 8px;font-size:11px;color:var(--muted)">'+(days[0]<t?'Past days are the record: ✓ = done; pale = theirs that day and not checked. ':'')+(td?'Today is '+((typeof hdLive==="function"&&hdLive(t))?'today’s plan':'from the lists as they are now')+'. ':'')
@@ -1127,8 +1137,9 @@ function hwDayHTML(d,mode,t){ const J=hhJobs(), ids=d.cells?hwOrder(J,d.cells):[
   h+=d.loads.map(function(l){ return '<div onclick="hwToLaundry()" style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px;font-weight:600;cursor:pointer'+(l.mark==="moved"?';color:#6b6560':'')+'"><span>'+(l.mark==="done"?'✅':'')+'</span><span>'+esc(l.emoji)+'</span><span style="flex:1">'+esc(l.name)+(l.mark==="moved"?' · moved on':'')+'</span>'+_hhChip('🧺 Laundry','#f3f4f6','#475569')+'</div>'; }).join('');
   h+=ids.map(function(id){ const c=d.cells[id], j=J[id];
     return hpRow(id,j.emoji,j.label,(c.skip?_hhChip('skipped','#f3f4f6','#6b7280'):'')+hwSq(c,mode,true,id,d.iso),d.iso<=t?!!c.done:undefined); }).join('');
+  /*BRKSTAND*/if(typeof hbrkOf==="function"&&hbrkOf(d.iso)) h+=hbrkLine('Chores paused: '+esc(hbrkOf(d.iso).name)+'. The plan gives no house chores on this day.');/*BRKSTAND_*/
   if(!d.cells) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">'+(mode==="off"?'The plan is off, so who does what on this day is not worked out.':'This day is past the plan’s 4 weeks: not worked out yet.')+'</div>';
-  else if(!ids.length&&!d.loads.length) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">Nothing on this day.</div>';
+  else if(!ids.length&&!d.loads.length/*BRKSTAND*/&&!(typeof hbrkOf==="function"&&hbrkOf(d.iso))/*BRKSTAND_*/) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">Nothing on this day.</div>';
   return h+'<div style="height:6px"></div></div>'; }
 // A room page: the week, then the room's big grid folded shut behind one line (open while a chore of this room is in ✎ Edit there).
 // Shut = still drawn, hidden (display:none), so the page holds the very grid it holds today and slice A's checks still find it.
@@ -2631,6 +2642,7 @@ function hpOnHTML(who){
   const r=(typeof hdLive==="function")?hdLive(t):null, J=hhJobs(), bad=(typeof _hdBad!=="undefined"&&_hdBad&&_hdBad.iso===t)?_hdBad:null;
   let h='<div style="'+HP_CARD+'"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 12px;background:#f0fdf4"><span style="font-size:14px;font-weight:800;flex:1;color:#166534">✅ The plan is on · '+esc(hhWhoName(who))+' today</span>'+(mom&&r?_hhBtn("hdRelay('"+t+"');hhRender()",'🔁 Re-lay today',false,'#2B7A78'):'')+(mom?_hhBtn("hpSwitchOff()",'Switch it off',false,'#64748b'):'')+'</div>';
   if(bad) h+='<div style="padding:7px 12px;background:#fef2f2;color:#991b1b;font-size:12px;font-weight:700">Today’s plan could not be saved (the database said “'+esc(bad.why)+'”), so today’s lists are the old ones. The database rules need a line that allows “houseDay”.</div>';
+  /*BRKSTAND*/if(!r&&!bad&&typeof hbrkOf==="function"&&hbrkOf(t)) return h+hbrkLine('No plan today: chores are paused for '+esc(hbrkOf(t).name)+'. Nothing is owed for these days.')+'</div>';/*BRKSTAND_*/
   if(!r) return h+'<div style="padding:8px 12px 10px;font-size:12px;color:var(--muted)">'+(bad?'':'Today’s plan is being made — the lists show the old chores until it is ready.')+'</div></div>';
   if(mom&&typeof hdAsking==="function"&&hdAsking(t)) h+='<div style="padding:8px 12px;border-top:1px solid #eef2f0;background:#fffbeb"><div style="font-size:12px;font-weight:800;margin-bottom:5px">A chore, a limit or a list changed since today was laid.</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+_hhBtn("hdRelay('"+t+"');hhRender()",'Re-lay today too',true,'#2563eb')+_hhBtn("hdKeep('"+t+"');hhRender()",'Keep today, start tomorrow',false,'#475569')+'</div></div>';
   const ids=Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&J[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); });

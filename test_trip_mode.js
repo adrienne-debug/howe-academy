@@ -34,6 +34,7 @@ const fs = require("fs"), path = require("path"), os = require("os");
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const TM = require(path.join(__dirname, "test_fixtures", "trip_mode_out.js"));
+const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js")).out;   // ⏸ BREAKSTAND sits on hdOv's TRIPMODE line: taken out first
 const INDEX = path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8"), HJS = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
 const FX = HW.FX;
 let pass = 0, fail = 0;
@@ -53,7 +54,7 @@ const BASE_PATH = path.join(os.tmpdir(), "trip_mode_base_" + process.pid + ".htm
 // ── the source ──
 console.log("the change in the source");
 ok("one TRIPMODE block, after BRKTODAY_END", count(SRC, "// 🧳 TRIPMODE_START") === 1 && count(SRC, "// TRIPMODE_END") === 1 && SRC.indexOf("// 🏖 BRKTODAY_END") < SRC.indexOf("// 🧳 TRIPMODE_START"));
-ok("every piece of trip_mode_changes.json is in index.html exactly once", TM.CHANGES.every(c => count(SRC, c[2]) === 1), TM.CHANGES.filter(c => count(SRC, c[2]) !== 1).map(c => c[0]));
+ok("every piece of trip_mode_changes.json is in index.html exactly once", TM.CHANGES.every(c => count(BSO(SRC), c[2]) === 1), TM.CHANGES.filter(c => count(BSO(SRC), c[2]) !== 1).map(c => c[0]));
 const BASE = TM.idx(SRC);
 ok("taken out, nothing of it is left (no trip reader, no trav field, no TRIPMODE mark)", !/\b(tripDay|tripFrom|tripLate|tripRowOff|tripAny|tripAway|tripLineHTML|tripEasyHTML|tripFormHTML|tripFormRead|tripList)\b|TRIPMODE|TRIPTRAV|"trav"|\.trav\b/.test(BASE) && BASE.length < SRC.length);
 { const blk = SRC.slice(SRC.indexOf("// 🧳 TRIPMODE_START"), SRC.indexOf("// TRIPMODE_END"));
