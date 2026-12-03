@@ -8465,6 +8465,10 @@ function giftNowHTML(){
 }
 function giftNowOpen(view,oid){ try{ if(typeof window.gfRemGo==="function") window.gfRemGo(view,oid,true); }catch(e){} mpGoto('gifts'); }
 function giftNowRepaint(){ if(!giftHomeBase()) return; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function mpDatesPill(pad){   // 🎂 PEOPLEDATES (her ask + "Yes, two doors" 2026-12-02): Schedule's door to gifts.js's People & dates — Mom only, where 🎁 Gifts is
+  if(!(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())||(typeof areaOn==="function"&&!areaOn("budget"))) return '';
+  return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-dates-pill" onclick="window.gfGoDates=1;mpGoto(\'gifts\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F382} People &amp; dates</button></div>';
+}
 // GIFTS_END
 // SEASONS_START — 🎉 Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events: a bucket list for a season or an event whose ideas get a 📅 Schedule
 // button onto the family calendar (her ask 2026-11-20: "a planner for either an event or for a season, like Christmas season … all
@@ -9610,6 +9614,42 @@ function helperTasksToday(id){
   return all.filter(t=>t&&!String(t.id||"").endsWith("_c")&&!/lunch/i.test(t.title||"")&&(t.mom==="required"||t.mom==="maybe"||(typeof famPresGivable==="function"&&famPresGivable(t)))&&_hlpIsToday(t)&&(_hlpApproved(p,t)||(typeof helperGivenTo==="function"&&helperGivenTo(t)===id)))   // 🙋 + what Mom gave her today
     .sort((a,b)=>(toMin(a.time)-toMin(b.time))||String(a.who).localeCompare(String(b.who)));
 }
+// HLPBUSY_START — 🙋 a kid who is WITH a helper is out of Mom's lineup (her words 2026-12-02: "until that kid is done with
+// grandma, that kid needs to be … turned off from being with mom. Or maybe … a projected time that they're going to be with
+// grandma and not be in the lineup with mom. And if we get to that point when she's available, but it still says that
+// they're working with grandma, then it would extend longer."). Live 2026-12-02: Grandma (approved for phonics only) took a
+// kid's phonics and the loop sent Mom to that same kid for arithmetic — helperHolds took the CARD off Mom's list, nothing
+// took the KID. kidWithHelper(kid) → {id, until} or null. Busy = the Helpers page is on, the helper is HERE (arrived, not
+// left — a card given with "Give … more" counts only once she has arrived), and she holds a card of the kid's today that is
+// not finished (pick mode: only what she took). One helper is with one kid at a time: the kid whose held card comes first
+// in helperTasksToday's order; the others are not busy yet. `end` (minutes of the day) = the later of her arrival today and
+// that first held card's time, plus the minutes of the kid's unfinished held cards — a projected time that HOLDS STILL as
+// the clock moves (hub review 2026-12-02: with now inside the max, "till about …" slid forever). Till `end`, until = end;
+// once `end` has passed and a held card is still unticked, until = now + 5 and over:true ("still with Grandma") — the
+// "extend longer" rule, so Mom's block for him keeps waiting. Recomputed on every call, never stored. The hold ends when
+// the last held card is ticked or she is marked left, never when the time passes. Reads only; writes nothing.
+function kidWithHelper(kid){
+  try{
+    if(!kid||!pageOn("helpers")) return null;
+    const ss=helperSessionsToday(), ids=Object.keys(ss).filter(helperIsHere);
+    if(!ids.length) return null;
+    const fin=t=>(typeof _mlFinished==="function")?!!_mlFinished(t.id,t):!!(typeof checked!=="undefined"&&checked&&checked[t.id]);
+    for(let i=0;i<ids.length;i++){
+      const id=ids[i];
+      const held=helperTasksToday(id).filter(t=>t&&t.who&&!t._eowOverflow&&!t._dayDrop&&helperHolds(t)===id&&!fin(t));
+      if(!held.length||held[0].who!==kid) continue;   // she is with the kid whose held card comes first
+      let mins=0; held.forEach(t=>{ if(t.who===kid) mins+=(t.dur||20); });
+      const nowM=(typeof _mlNowMin==="function")?_mlNowMin():(new Date().getHours()*60+new Date().getMinutes());
+      const ad=new Date(ss[id].arrived), dn=new Date(), am=(ad.toDateString()===dn.toDateString())?ad.getHours()*60+ad.getMinutes():0;   // a stamp from another day says nothing about today
+      const end=Math.max(am,toMin(held[0].time)||0)+mins;   // the projection — does not move with the clock
+      return (nowM<=end)?{id:id,until:end}:{id:id,until:nowM+5,over:true};   // past it, card still open: "still with …", slides
+    }
+  }catch(e){}
+  return null;
+}
+// "with Grandma till about 11:05 AM" — the strip's words for a kid who is with a helper; "still with Grandma" once that time passed.
+function kidWithHelperLbl(w){ return !w?"":(w.over?("still with "+helperName(w.id)):("with "+helperName(w.id)+" till about "+((typeof fromMin==="function")?fromMin(Math.round(w.until)):""))); }
+// HLPBUSY_END
 // Session writes: one leaf under helperDays/<today>/<id>, mirrored locally (and so in dry-run too).
 function _hlpDayWrite(id,path,val){
   if(!_hlpIdOk(id)||!helpersData[id]) return false;
@@ -28416,6 +28456,7 @@ function msvBarHTML(){
   return ban+mpSubnav('cal')+'<div style="display:flex;gap:8px;padding:8px 12px;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>'
     +((typeof mpSeasonsPill==="function")?mpSeasonsPill(false,'0 12px 8px'):'')   // 🎉 SEASONS: the way in to Seasons & Events
     +((typeof mpTripsPill==="function")?mpTripsPill(false,'0 12px 8px'):'')   // 🧳 TRIPS
+    +((typeof mpDatesPill==="function")?mpDatesPill('0 12px 8px'):'')   // 🎂 PEOPLEDATES
     +(give?'<div style="padding:0 12px 8px">'+give+'</div>':'');
 }
 function renderMPCalendar(el){
@@ -28503,6 +28544,7 @@ function mpSchBody(){
   h+='<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>';
   if(typeof mpSeasonsPill==="function") h+=mpSeasonsPill(false);   // 🎉 SEASONS: the way in to Seasons & Events
   if(typeof mpTripsPill==="function") h+=mpTripsPill(false);   // 🧳 TRIPS
+  if(typeof mpDatesPill==="function") h+=mpDatesPill();   // 🎂 PEOPLEDATES
   const wb=(w,lbl,col)=>'<button onclick="mpSchWhoSet(\''+w+'\')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+col+';background:'+(who===w?col:'#fff')+';color:'+(who===w?'#fff':col)+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 12px 0">'+wb('mom','\u{1F469} Mom','#b5394a')+wb('all','\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466} All','#2B7A78')
@@ -51722,6 +51764,7 @@ function nbLevelGrade(kid){
 }
 function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
 function nbKidLabel(kid,label){ const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;
+  if(/ \(starter notebook\)$/.test(label)&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return label.replace(/\(starter notebook\)$/,"("+lv.short+" · starter notebook)");   // STARTERTIDY: a starter kid's chip names the grade the notebook follows, as the others' do (it had none — study 2026-12-02)
   return label.replace(/\((Pre-K|K|\d{1,2}(?:st|nd|rd|th))(?= )/,"("+lv.short); }
 function nbSetGradeOverride(kid,v){ if(!momHere()) return;
   const key=nbLvKey(v); if(key&&NB_LEVEL_CHOICES.indexOf(key)<0) return; if(!key&&String(v==null?"":v).trim()) return;
@@ -51774,7 +51817,7 @@ function nbLadderLoad(kind,fetchFn){
 }
 function nbLadderWant(kind){ if(!_nbLadData[kind]&&!_nbLadP[kind]&&!_nbLadFail[kind]) nbLadderLoad(kind).catch(()=>{}); }
 function nbLadderRetry(kind){ if(!momHere()) return; _nbLadFail[kind]=false; nbLadderLoad(kind).catch(()=>{}); nbLadderRepaint(); }
-function nbLadderTrack(kind){ const L=nbLadderLib(), d=nbLadderData(kind); return (L&&d)?L.track(kind,d):null; }
+function nbLadderTrack(kind,kid){ const L=nbLadderLib(), d=nbLadderData(kind); return (L&&d)?((typeof nbLadShared==="function"&&nbLadShared(kind,kid))?L.track(kind,d,{shared:true}):L.track(kind,d)):null; }   // 🔢 NT_SHARED46: a kid with no bank → the shared 4th / 6th rungs
 function nbLadderSaved(kid,kind){ const l=((((notebookSettings||{})[kid])||{}).ladders)||{}, s=l[kind]; return (s&&typeof s==="object"&&!Array.isArray(s))?s:{}; }
 function nbLadderHasBank(kid){ try{ return typeof nbQbList==="function"&&nbQbList(kid).length>0; }catch(e){ return false; } }
 // The notebook grade's level (Mom's override or the Family grade — not today's fallback), or "".
@@ -51786,7 +51829,7 @@ function nbLadderLevelOf(kid,kind){
   const d=nbLadderDefault(kid,kind);
   return d?{lv:d,from:"grade"}:{lv:"",from:""};
 }
-function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind), o={on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o):o; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid
+function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind), o={on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o,kid):o; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid
 // For haNbContext: the kid's saved ladders + this week's items when on and loaded; null when nothing is saved. Only the 1st-grade
 // notebook reads reading (NBLADREAD); the Pre-K / K and 1st-grade notebooks read number (NBLADNUM).
 function nbLadderCtx(kid){
@@ -51796,7 +51839,7 @@ function nbLadderCtx(kid){
       if(!Object.keys(nbLadderSaved(kid,kind)).length) return;
       any=true;
       const st=nbLadderState(kid,kind); let next=null, ready=false;
-      if(st.on){ const t=nbLadderTrack(kind); if(t&&L){ ready=true; next=L.next(t,st,nbTargetWkNum(),L.perWeek[kind]); } else nbLadderWant(kind); }
+      if(st.on){ const t=nbLadderTrack(kind,kid); if(t&&L){ ready=true; next=L.next(t,st,nbTargetWkNum(),L.perWeek[kind]); } else nbLadderWant(kind); }
       out[kind]=Object.assign(st,{ready:ready,next:next});
     });
     return any?out:null;
@@ -51819,7 +51862,7 @@ function nbLadderSetOpt(kid,on){ if(!momHere()) return; nbLadderWrite(kid,"numbe
 function nbLadderSetLevel(kid,kind,lv){
   if(!momHere()||!NBLADDER_FILES[kind]) return;
   if(nbLadderLevelOf(kid,kind).from==="stage") return;   // 🧮 NSLADLVL: the level lives on the unit's kid row — nothing saved here
-  const t=nbLadderTrack(kind); lv=String(lv==null?"":lv);
+  const t=nbLadderTrack(kind,kid); lv=String(lv==null?"":lv);
   if(lv&&(!t||!t.levels[lv]||(t.levels[lv].bank&&!nbLadderHasBank(kid)))) return;   // only a level in the ladder; a bank rung only for a kid with that bank
   const s=nbLadderSaved(kid,kind), was=nbLadderLevelOf(kid,kind).lv;
   if(String(s.lv||"")===lv) return;
@@ -51839,7 +51882,7 @@ function nbLadderWhereText(kid,kind,t,st){
   return (w.started?"Up next: ":"Starts at ")+u+" "+w.num+" of "+w.of+" in "+w.label+".";
 }
 function nbLadderRowHtml(kid,kind){
-  const F='font-family:\'DM Sans\',sans-serif', st=nbLadderState(kid,kind), t=nbLadderTrack(kind), L=nbLadderLib();
+  const F='font-family:\'DM Sans\',sans-serif', st=nbLadderState(kid,kind), t=nbLadderTrack(kind,kid), L=nbLadderLib();
   const head='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;font-size:12.5px;font-weight:800;color:#1f2937">'+NBLADDER_NAMES[kind]+'</span>'+
     '<button onclick="nbLadderSetOn(\''+kid+'\',\''+kind+'\','+(!st.on)+')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+(st.on?'#16a34a':'var(--border)')+';background:'+(st.on?'#dcfce7':'#fff')+';color:'+(st.on?'#166534':'#6b7280')+';font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">'+(st.on?'On':'Off')+'</button></div>';
   if(!t){
@@ -51890,7 +51933,7 @@ function nbLadderPlacement(kid,kind){
   const fail=()=>{ try{ w.close(); }catch(e){} alert("Couldn’t load the placement check — check the internet and try again."); };
   try{ w.document.write('<!doctype html><html><head><meta charset="UTF-8"><title>Getting the page ready…</title></head><body style="font-family:sans-serif;padding:24px;color:#374151">Getting the page ready…</body></html>'); }catch(e){}
   let p; try{ p=Promise.all([haLoadNotebooksLib(),nbLadderLoad(kind)]); }catch(e){ p=Promise.reject(e); }
-  p.then(r=>{ let doc=""; try{ doc=r[0].ladders.placementDoc(kind,r[1],{lv:lv,kidName:cap(kid)}); }catch(e){ doc=""; } if(doc) put(doc); else fail(); },fail);
+  p.then(r=>{ let doc=""; try{ doc=r[0].ladders.placementDoc(kind,r[1],{lv:lv,kidName:cap(kid),shared:nbLadShared(kind,kid)}); }catch(e){ doc=""; } if(doc) put(doc); else fail(); },fail);
 }
 // NBLADDER_END
 // NBLADREAD_START — 📖 "Read and answer" in the 1st-grade notebook, slice 2 of the notebook ladders (notebooks study, her words
@@ -52041,7 +52084,7 @@ function nbLadNumPrints(kid){
 // The number line of the card's note: what this kid's notebook prints.
 function nbLadNumNote(kid){
   if(!nbLadNumPrints(kid)) return NBLADREAD_NUM_NOTE;
-  const st=nbLadderState(kid,"number"), t=nbLadderTrack("number"), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
+  const st=nbLadderState(kid,"number"), t=nbLadderTrack("number",kid), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
   if(w&&w.end) return "Number thinking: the last level is finished, so no number page prints.";
   if(w&&w.stop&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return "Number thinking: "+nbLadStarterStop(w.stop.lv)+" Pick another level above to print one.";   // 📓 STARTER_LADDERS
   if(w&&w.stop) return "Number thinking: the ladder is at the question bank, so no number page prints until you pick the next level.";
@@ -52088,8 +52131,8 @@ function nsLadLevel(kid){
     return {lv:lv,stage:K.stage,stageLabel:K.stageLabel||"",unitId:K.unitId,title:K.title||"Math Fluency Path",emoji:u.emoji||"\u{1F9EE}"}; }catch(e){ return null; }
 }
 // nbLadderState for a path kid: the saved place is kept unless the next question it points to is below the stage's level.
-function nsLadState(o){
-  try{ const t=nbLadderTrack("number"), L=nbLadderLib();
+function nsLadState(o,kid){
+  try{ const t=nbLadderTrack("number",kid), L=nbLadderLib();
     if(!o||!o.cur||!t||!L||!t.levels[o.lv]) return o;
     const w=L.where(t,{lv:o.lv,opt:o.opt,cur:o.cur}); if(!w||w.end) return o;
     const at=w.stop?w.stop.lv:w.lv;
@@ -52115,6 +52158,12 @@ function nbLadStarter(kid){
 }
 function nbLadStarterStop(lv){ const L=nbLadderLib(), g=((L&&L.word)?L.word(lv):String(lv||"")).replace(" grade","-grade"); return "there are no shared "+g+" number questions yet, so no Number thinking page prints at this level."; }
 // STARTER_LADDERS_END
+// NT_SHARED46_START — 🔢 4th- and 6th-grade Number thinking for every kid (route step 2 of the "another family" check; her "Yes,
+// start them" 2026-12-02). ladders/number_thinking.json now has shared 4th / 6th rungs. A kid with their own Number Reasoning bank
+// (nbLadderHasBank) keeps the bank at those two rungs exactly as before; every other kid climbs the shared rungs, so the card, the
+// level picker, the placement check and the pages have no "question bank" dead end for them. More: NOTES_notebook_hub_blocks.md.
+function nbLadShared(kind,kid){ return kind==="number"&&kid!=null&&!nbLadderHasBank(kid); }
+// NT_SHARED46_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule. The answer
 // lives in notebooks.js (pkCountPic). The counting picture is NOT chosen here — its one home is the kid's row in the unit with a
@@ -52289,7 +52338,7 @@ function nbMathPlayCtx(kid){
     if(!nbMathPlayOn(kid)) return {on:false,stage:K.stage};
     const R=nsKidRoute(kid,"number");   // NSROUTE: each card's now / back and the level, from the one answer
     const cards=nsCardsFor(kid,"number","notebook").map(c=>({deck:c.deck,name:c.name,family:c.family,stage:c.stage,strand:c.strand,forms:(c.forms||[]).slice(),when:R.when(c)}));
-    if(typeof nbMpLinePack==="function") cards.push(...nbMpLinePack(kid,K.stage,cards));   // NB_MP_LINE_WIRE: the Numbers 21–100 pack beside the stage (0–100 lines)
+    if(typeof nbMpLinePack==="function") cards.push(...nbMpLinePack(kid,K.stage,cards));   // NB_MP_LINE_WIRE: the extra packs beside the stage (NSEXTRAS: 21–100 for the 0–100 lines, Quick Look, Tens and ones)
     return {on:true,kid,stage:K.stage,label:K.stageLabel||"",title:K.title||"",cards,level:R.level};
   }catch(e){ return null; }
 }
@@ -52312,20 +52361,19 @@ function nbMathPlayRowHtml(kid,lookOpts){
   }catch(e){ return ""; }
 }
 // NB_MATHPLAY_WIRE_END
-// NB_MP_LINE_WIRE_START — 📏 the Numbers 21–100 pack's numbers for the Math play page's 0–100 lines (number sense slice 11; her
-// words 2026-12-01: "start these New Pre-K pages and decks: … number lines"). The pack lives beside the stage, not on the unit
-// (MFP_NUM100), so the path's card list never holds it: this hands ctx.mathPlay the pack numbers the kid has (bank or drill), tagged as the
-// path's own Numbers cards, at the kid's stage. Read only, nothing on load. More: NOTES_notebook_hub_blocks.md § NB_MP_LINE_WIRE.
+// NB_MP_LINE_WIRE_START — 📏 the extra packs' cards for the Math play page (number sense slice 11; her words 2026-12-01: "start these
+// New Pre-K pages and decks: … number lines"; custom paths slice 2, 2026-12-02: one list of extras). The packs live beside the stage,
+// not on the unit, so the path's card list never holds them: this hands ctx.mathPlay the cards of every extra in NSEXTRAS that the kid
+// has (bank or drill) and the list lets through (mathPlay), tagged by the one source's rule. Read only, nothing on load. More: NOTES_notebook_hub_blocks.md § NB_MP_LINE_WIRE.
 function nbMpLinePack(kid,stage,cards){
   try{
-    if(typeof _mfpNum100Cards!=="function"||typeof mfpNum100Status!=="function"||!Array.isArray(cards)) return [];
-    const like=cards.find(c=>c&&c.deck==="Numbers"&&c.strand); if(!like) return [];   // tagged exactly as the path's own Numbers cards
+    if(typeof nsExtraHas!=="function"||!Array.isArray(cards)) return [];
+    const like=cards.find(c=>c&&c.strand); if(!like) return [];   // only beside the path's own tagged cards; a when only if they carry one
     // Hub join 2026-12-02 (all ask kinds on one page): the pack's numbers are "this stage" material through stage 4 (Tens); from
     // stage 5 on they count as a look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page.
-    const ps=Math.min(Number(stage)||1,4);
-    const miss=new Set((mfpNum100Status(kid).missing||[]).map(String)), have=new Set(cards.filter(c=>c&&c.deck==="Numbers").map(c=>String(c.name)));
-    return _mfpNum100Cards().filter(c=>!miss.has(String(c.name))&&!have.has(String(c.name)))
-      .map(c=>({deck:"Numbers",name:String(c.name),family:c.family||"",stage:ps,strand:like.strand,forms:(like.forms||[]).slice(),...(like.when?{when:ps===Number(stage)?"now":"back"}:{})}));
+    const ps=Math.min(Number(stage)||1,4), F=NS_SURFACE_FORMS.notebook, have=new Set(cards.map(c=>c&&(c.deck+"\u0001"+c.name)));
+    return nsExtraHas(kid,"number").filter(c=>(nsExtra(c.extra)||{}).mathPlay!==false&&c.strand&&c.forms.some(f=>F.indexOf(f)>=0)&&!have.has(c.deck+"\u0001"+c.name))
+      .map(c=>({deck:c.deck,name:c.name,family:c.family,stage:ps,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:ps===Number(stage)?"now":"back"}:{})}));
   }catch(e){ return []; }
 }
 // NB_MP_LINE_WIRE_END
@@ -57635,9 +57683,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof nbsKidRowHtml==="function") h+=nbsKidRowHtml(u,k,ks);   // 📝 NBSPELL: notebook options
       if(typeof ckStartHtml==="function") h+=ckStartHtml(u,k,ks);   // 🩺 CKSTART: start a check-up any time
       if(typeof nsRowSkillsHtml==="function") h+=nsRowSkillsHtml(u,k,esc);   // 🧮 NSROW: which number skills, read-only ("" off the path)
-      if(typeof mfpNum100RowHtml==="function") h+=mfpNum100RowHtml(u,k,esc,btn);   // 🧮 MFP_NUM100: Numbers 21–100, the extra pack beside the stage
-      if(typeof mfpQlRowHtml==="function") h+=mfpQlRowHtml(u,k,esc,btn);   // 👀 MFP_QUICKLOOK: Quick Look, the extra pack beside the stage
-      if(typeof mfpToRowHtml==="function") h+=mfpToRowHtml(u,k,esc,btn);   // 🔟 MFP_TENSONES: Tens and ones, the extra pack beside the stage
+      if(typeof nsExtrasRowHtml==="function") h+=nsExtrasRowHtml(u,k,esc,btn);   // 🧩 NSEXTRAS: the extra packs beside the stage (Numbers 21–100, Quick Look, Tens and ones), one loop over the list
     } else if(typeof uaLocked==="function"&&uaLocked(u,k)){
       h+=uaAttachHtml(u,k,esc,btn);   // 🔗 UNITATTACH: Hook up <Kid> → the plan → Yes
     } else if(unitStageForm&&unitStageForm.unitId===u.id&&unitStageForm.kid===k){
@@ -57724,6 +57770,68 @@ function _nsRoute(u,kid){ const ks=(u&&kid&&(u.kidStage||{})[kid])||null, n=ks&&
   return {stage:n,level:n,when:x=>{ const s=Number(x&&typeof x==="object"?x.stage:x); return !s?null:s===n?"now":s<n?"back":"notyet"; }}; }
 function nsKidRoute(kid,area){ const u=nsAreaUnit(area); return u?_nsRoute(u,kid):null; }
 // NSROUTE_END
+// NSEXTRAS_START — 🧩 One list of extras (slice 2 of PLAN_custom_paths_2026-12-02.md §7, §10; her words 2026-12-02: "parents could
+// make their own custom paths for their kid", and "Yes, start them"). The packs beside the stage in ONE table that every reader
+// goes through: the row's ＋ Add lines, what's running, the games' tags, the Number Train, the Math play page, the skills chips.
+// Each pack's own block keeps its cards, its tap, its saves and its words; a row here only points at them. Read-only: nothing
+// saved, no new setting, no names. More: NOTES_notebook_hub_blocks.md § NSEXTRAS.
+// A row: id · area · emoji · label · deck · cards() (the pack's own list) · strand · withStage (the stage it goes with) · from
+// (offered from that stage; null = any stage) · readyAt() (the cards that make it ready, where the plan names them; null = all) ·
+// add (the pack's own tap) · learnWords(names) (the row's "learning …" words) · roll (false = its row line skips the roll check,
+// as the 21–100 line always has) · mathPlay (false = its cards don't go to the Math play page) · here() (its block is in this
+// copy of the code). Order = the row's order.
+const NS_EXTRAS=[
+  { id:"num100", area:"number", emoji:"🧮", get label(){ return MFP_NUM100_LABEL; }, deck:"Numbers", cards:()=>_mfpNum100Cards(),
+    strand:"numerals", withStage:4, from:null, readyAt:()=>_mfpNum100Cards().filter(c=>/^Tens |^21–29$/.test(c.family)).map(c=>c.name),   // §7: the tens and 21–29
+    add:"mfpNum100Add", roll:false, mathPlay:true, learnWords:a=>"learning "+a.join(", "), here:()=>typeof _mfpNum100Cards==="function" },
+  { id:"quicklook", area:"number", emoji:"\u{1F440}", get label(){ return MFP_QL_LABEL; }, get deck(){ return MFP_QL_DECK; }, cards:()=>_mfpQlCards(),
+    strand:"quicklook", withStage:1, from:null, readyAt:null, add:"mfpQlAdd", roll:true,
+    mathPlay:false,   // held back 2026-12-02: its 1–20 would let the page print numerals (a 0–20 line) the kid has only seen as dots — her call
+    learnWords:a=>"learning: "+a.map(n=>{ const w=mqlWays(n).length; return w>1?w+" ways to see "+n:n+" on two ten-frames"; }).join(", "),
+    here:()=>typeof _mfpQlCards==="function" },
+  { id:"tensones", area:"number", emoji:"\u{1F51F}", get label(){ return MFP_TO_LABEL; }, get deck(){ return MFP_TO_DECK; }, cards:()=>_mfpToCards(),
+    strand:"placevalue", withStage:4, get from(){ return MFP_TO_FROM; }, readyAt:null, add:"mfpToAdd", roll:true, mathPlay:true,
+    learnWords:a=>"learning: "+a.join(", "), here:()=>typeof _mfpToCards==="function" } ];
+// The extras of an area whose block is in this copy of the code (none → [], so every reader adds nothing), and one by id.
+function nsExtras(area){ return NS_EXTRAS.filter(X=>X.area===area&&X.here()); }
+function nsExtra(id){ const X=NS_EXTRAS.find(x=>x.id===id); return X&&X.here()?X:null; }
+// Where a kid stands with an extra, read the same way for every pack: {total, missing (no card in the drill and not in the
+// kid's list for that deck), on (on the ladder), learn (names being learned)}.
+function nsExtraStatus(kid,X){ if(typeof X==="string") X=nsExtra(X); if(!X) return null;
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{}, items=_nsRows(md[kid]).filter(Boolean), cards=X.cards(), dk=X.deck;
+  const have=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[dk]||[]).map(String)), by={};
+  items.forEach(i=>{ if(i.subject===dk) by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// The extra cards a kid REALLY has (in the drill or in the kid's list), tagged by the one source's rule:
+// [{extra, deck, name, family, strand, forms}] — [] when the kid has none.
+function nsExtraHas(kid,area){ const out=[];
+  nsExtras(area).forEach(X=>{ const miss=new Set(nsExtraStatus(kid,X).missing.map(String));
+    _nsRows(X.cards()).forEach(c=>{ if(!c||c.name==null||miss.has(String(c.name))) return; const t=nsCardTags(area,X.deck,c)||{strand:null,forms:[]};
+      out.push({extra:X.id,deck:X.deck,name:String(c.name),family:c.family||"",strand:t.strand,forms:t.forms}); }); });
+  return out; }
+// Ready (§7): its "ready at" cards — or every card — are on the ladder. Nothing reads it yet (the path builder will).
+function nsExtraReady(kid,id){ const X=nsExtra(id); if(!X) return false; const S=nsExtraStatus(kid,X), want=X.readyAt?X.readyAt():X.cards().map(c=>c.name);
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{}, by={}; _nsRows(md[kid]).forEach(i=>{ if(i&&i.subject===X.deck) by[String(i.prompt)]=i; });
+  return !!S&&want.length>0&&want.every(n=>{ const it=by[String(n)]; return it&&it.status!=="introduction"&&it.status!=="parked"; }); }
+// The kid row's extra lines, ONE loop over the list: "" for every other unit, a kid not on the path, or no grown-up here. Each
+// line is the one its pack always drew: "＋ Add …" while cards are missing (from its stage on), then "<Kid> has …".
+function nsExtraRowHtml(X,u,k,esc,btn){ if(typeof X==="string") X=nsExtra(X); const A=X&&NS_AREAS[X.area]; if(!A||!u) return "";
+  const ks=(u.id===A.unit||u.starter===A.unit)?(u.kidStage||{})[k]:null; if(!ks||(X.roll!==false&&!((u.enrolled||{})[k]))) return "";
+  const n=Number(ks.stage)||0; if(X.from&&!n) return "";
+  if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return "";
+  const S=nsExtraStatus(k,X);
+  if(S.missing.length){ if(X.from&&n<X.from) return "";
+    return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">'+X.emoji+' '+X.label+' (beside the stage):</span>'
+    +'<button onclick="'+X.add+'(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+X.label+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>'; }
+  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">'+X.emoji+' '+esc(cap(k))+' has '+X.label+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · '+esc(X.learnWords(S.learn)):'')+'</div>';
+}
+function nsExtrasRowHtml(u,k,esc,btn){ const A=u&&Object.keys(NS_AREAS).find(a=>u.id===NS_AREAS[a].unit||u.starter===NS_AREAS[a].unit);
+  return A?nsExtras(A).map(X=>nsExtraRowHtml(X,u,k,esc,btn)).join(""):""; }
+// NSEXTRAS_END
 // The one question: {area, label, unitId, title, stage, stageLabel, now, held, strandsNow, strandsHeld} or null.
 //   now  = the current stage's cards (deck by deck, as _ustCards); held = every stage up to it (earlier stages keep reviewing).
 //   Each card: {deck, name, family, stage, order, strand, forms}. Strand lists follow the strands' order in NS_STRANDS.
@@ -57790,8 +57898,9 @@ function nsRowSkillsHtml(u,k,esc){
   const K=nsKidArea(k,area); if(!K||(u.id&&K.unitId!==u.id)) return "";
   const md=(typeof masteryData!=="undefined"&&masteryData)||{};
   const by={}; _nsRows(md[k]).forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
-  const tally={};
-  K.held.forEach(c=>{ if(!c.strand) return; const it=by[c.deck+"\u0001"+c.name]; if(!it||it.status==="parked") return;
+  const tally={}, seen=new Set(K.held.map(c=>c.deck+"\u0001"+c.name));
+  const extra=(typeof nsExtraHas==="function")?nsExtraHas(k,area).filter(c=>!seen.has(c.deck+"\u0001"+c.name)):[];   // 🧩 NSEXTRAS: the pack cards the kid really has count too
+  K.held.concat(extra).forEach(c=>{ if(!c.strand) return; const it=by[c.deck+"\u0001"+c.name]; if(!it||it.status==="parked") return;
     const t=tally[c.strand]||(tally[c.strand]={n:0,learning:0,passed:0});
     t.n++; if(it.status==="introduction") t.learning++; else if(it.tier==="graduated"||it.tier==="learned") t.passed++; });
   const keys=Object.keys(NS_STRANDS).filter(s=>tally[s]&&tally[s].n); if(!keys.length) return "";
@@ -57865,14 +57974,8 @@ function mfpNum100Add(unitId,kid){
   try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
   const el=document.getElementById("content"); if(el) renderUnits(el);
 }
-// The kid row's line: "" for every other unit, a kid not on the path, or no grown-up here.
-function mfpNum100RowHtml(u,k,esc,btn){
-  if(!mfpNum100On(u)||!((u.kidStage||{})[k])||!_mfpNum100Grown()) return "";
-  const S=mfpNum100Status(k), lbl='<span style="font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+MFP_NUM100_LABEL+' (beside the stage):</span>';
-  if(S.missing.length) return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">'+lbl
-    +'<button onclick="mfpNum100Add(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_NUM100_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>';
-  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">🧮 '+esc(cap(k))+' has '+MFP_NUM100_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning '+esc(S.learn.join(", ")):'')+'</div>';
-}
+// The kid row's line, drawn by the one list of extras (NSEXTRAS) — the same line, byte for byte.
+function mfpNum100RowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("num100",u,k,esc,btn):""; }
 // MFP_NUM100_END
 // MFP_QUICKLOOK_START — 👀 Quick Look, an EXTRA PACK beside the stage on the 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md
 // §1e, §6b slice 5; her words 2026-12-01: "start these New Pre-K pages and decks: Quick Look (seeing small amounts at a glance)").
@@ -57991,15 +58094,8 @@ function mfpQlAdd(unitId,kid){
   try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
   const el=document.getElementById("content"); if(el) renderUnits(el);
 }
-// The kid row's line: "" for every other unit, a kid not on the path, or no grown-up here.
-function mfpQlRowHtml(u,k,esc,btn){
-  if(!_mfpQlOnPath(u,k)||!_mfpQlGrown()) return "";
-  const S=mfpQlStatus(k);
-  if(S.missing.length) return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">\u{1F440} '+MFP_QL_LABEL+' (beside the stage):</span>'
-    +'<button onclick="mfpQlAdd(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_QL_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>';
-  const ways=n=>{ const w=mqlWays(n).length; return w>1?w+" ways to see "+n:n+" on two ten-frames"; };
-  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">\u{1F440} '+esc(cap(k))+' has '+MFP_QL_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning: '+esc(S.learn.map(ways).join(", ")):'')+'</div>';
-}
+// The kid row's line, drawn by the one list of extras (NSEXTRAS) — the same line, byte for byte.
+function mfpQlRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("quicklook",u,k,esc,btn):""; }
 // MFP_QUICKLOOK_END
 // MFP_TENSONES_START — 🔟 Tens and ones, an EXTRA PACK beside the stage on the 🧮 Math Fluency Path (PLAN_number_sense_2026-11-25.md
 // §6b slice 10, drill half; her words 2026-12-01: "start these New Pre-K pages and decks: … tens and ones …"). 22 flip cards, two
@@ -58092,15 +58188,8 @@ function mfpToAdd(unitId,kid){
   try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
   const el=document.getElementById("content"); if(el) renderUnits(el);
 }
-// The kid row's line: "" for every other unit, a kid not on the path, a kid before stage 4 without the pack, or no grown-up here.
-function mfpToRowHtml(u,k,esc,btn){
-  const n=_mfpToStage(u,k); if(!n||!_mfpToGrown()) return "";
-  const S=mfpToStatus(k);
-  if(S.missing.length){ if(n<MFP_TO_FROM) return "";
-    return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">\u{1F51F} '+MFP_TO_LABEL+' (beside the stage):</span>'
-    +'<button onclick="mfpToAdd(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">＋ Add '+MFP_TO_LABEL+' ('+S.missing.length+(S.missing.length===S.total?'':' of '+S.total)+' cards)</button></div>'; }
-  return '<div style="margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:700">\u{1F51F} '+esc(cap(k))+' has '+MFP_TO_LABEL+' · '+S.on+' of '+S.total+' on the ladder'+(S.learn.length?' · learning: '+esc(S.learn.join(", ")):'')+'</div>';
-}
+// The kid row's line, drawn by the one list of extras (NSEXTRAS) — the same line, byte for byte.
+function mfpToRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("tensones",u,k,esc,btn):""; }
 // MFP_TENSONES_END
 // RACEBOARDBTN_START — 🎲 Race to 100 — the door to the printed race board game (slice 11 of PLAN_number_sense_2026-11-25.md,
 // print half; her words 2026-12-01: "… number lines and the race board"). One home: each kid's row on the 🧮 Math Fluency Path,
@@ -58128,11 +58217,8 @@ function raceBoardPrint(kid){
 // cards still learning or waiting) + "New cards at a time". Grown-ups only; "" when nothing runs beside the stage, so that row
 // is byte for byte as before. More: NOTES_notebook_hub_blocks.md § ROUTESEE.
 const RS_AREAS=["number","shapes"];   // the path areas of the one source that have a kid row
-// The packs beside the stage: label, deck, cards — read from each pack's own block (the one source has no pack cards yet).
-function _rsPacks(area){ const out=[]; if(area!=="number") return out;
-  if(typeof _mfpNum100Cards==="function") out.push({label:MFP_NUM100_LABEL,deck:"Numbers",cards:_mfpNum100Cards()});
-  if(typeof _mfpQlCards==="function") out.push({label:MFP_QL_LABEL,deck:MFP_QL_DECK,cards:_mfpQlCards()});
-  return out; }
+// The packs beside the stage: label, deck, cards — read from the one list of extras (NSEXTRAS); none in this copy → none.
+function _rsPacks(area){ return (typeof nsExtras==="function")?nsExtras(area).map(X=>({label:X.label,deck:X.deck,cards:X.cards()})):[]; }
 // What runs for this kid on this unit: {stage, pieces:[{kind:"stage"|"old"|"pack", label, total, on, learn, wait, decks}], spots:{deck:n}, atOnce} or null.
 //   learn = learning now · wait = in the kid's list, not started · on = on the ladder (parked cards count in neither).
 function routeSeeRunning(u,kid){
@@ -61121,7 +61207,7 @@ function renderNotebook(el){
         '</div>'+
       '</div>';
   } else {
-    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from his drills — no personal info needed.</div>';
+    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&typeof nbLadStarter==="function"&&nbLadStarter(sel))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid)
   }
   // Lincoln-only: generate his reading story in-app via Claude. The key comes from
   // config/anthropic_key (mastAIKey) like every other AI feature in the app, falling back
@@ -61387,7 +61473,7 @@ function renderNotebook(el){
         '<span style="margin-left:auto">'+_nbMomLockHtml()+'</span>'+
       '</div>'+
       '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px">Pick a kid, then tap 🖨 Print — it makes a letter-size PDF that prints from any browser, iPad or iPhone.</div>'+   // QA_BATCH1 (10/4): was the old Cmd/Ctrl+P instructions
-      (typeof notebookTipHtml==="function"?notebookTipHtml():"")+   // 💡 FIRST_TIPS
+      (typeof notebookTipHtml==="function"?notebookTipHtml(sel):"")+   // 💡 FIRST_TIPS · STARTERTIDY: the kid, so a starter kid's tip is true for the starter
       wkPickHtml+
       '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'+chips+'</div>'+
       (HA_IS_HOWE?'<button onclick="haNbCombinedParent()" style="width:100%;padding:11px;border-radius:11px;border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:16px">📚 Combined Parent Guide — all 4 kids in one packet</button>':'')+   // QA_BATCH1 (10/4): Howe only — it builds the four Howe kids' guides
@@ -84619,7 +84705,15 @@ function schedTipHtml(kid){
     "Some cards open what you need: the <b>Drills</b> card has “\u{1F4C2} Open drills”, a notebook card is the printed page for that day.",
     "When the list is done, afternoon chores come next."]);
 }
-function notebookTipHtml(){
+function notebookTipHtml(kid){
+  // STARTERTIDY: a kid on the starter notebook (no notebook of their own) — only what it prints today: unit pages, Spelling, the two
+  // ladder pages when they're on; no "one page a day", cover or "follow the drills" (study 2026-12-02). Everyone else: as before.
+  if(kid&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return firstTipBox("notebook","How notebooks work",[
+    cap(kid)+"’s starter notebook prints only the pages that are turned on: a unit’s pages, the <b>\u{1F4DD} Spelling</b> page, and the <b>\u{1F4D6} Read and answer</b> and <b>\u{1F522} Number thinking</b> pages when those ladders are switched on (the <b>\u{1F4DA} Ladders</b> card). With nothing on, it prints one page that says so.",
+    "Tap <b>\u{1F5A8} Print notebook</b>. It makes a PDF; on an iPad it lands in <b>Files</b> — open it, tap <b>Share → Print</b>.",
+    "<b>\u{1F5A8} Print parent guide</b> is for you: a page naming this week’s pages, plus the answers to the ladder pages when they print.",
+    "Print before Monday.",
+    "<b>\u{1F441} Look first</b> is just a quick peek on screen (printing from it only works in Chrome)."]);
   return firstTipBox("notebook","How notebooks work",[
     "Each kid gets a printed notebook for the week — one page a day, plus a cover and a few extra pages.",
     "Tap <b>\u{1F5A8} Print notebook</b>. It makes a PDF; on an iPad it lands in <b>Files</b> — open it, tap <b>Share → Print</b>.",
@@ -86212,20 +86306,20 @@ const NS_GAME_DECKS={ match:_nsgMatch, memory:_nsgMatch,
   sure:(it,k)=>typeof sureDecks==="function"?sureDecks(it,k):null, cats:(it,k)=>typeof catsDecks==="function"?catsDecks(it,k):null,
   kaboom:(it,k)=>typeof kaboomDecks==="function"?kaboomDecks(it,k):null, nameall:(it,k)=>typeof nameallDecks==="function"?nameallDecks(it,k):null };
 NS_GAME_FORMS.ntrain=["order"]; NS_GAME_DECKS.ntrain=(it,k)=>typeof ntrainDecks==="function"?ntrainDecks(it,k):null;   // 🔢 NTRAIN: put in counting order
-function ntrainHeld(kid){ const K=(typeof nsKidArea==="function")?nsKidArea(kid,"number"):null; if(!K) return null; const a={};   // 🔢 NTRAIN: on the path, the numbers it may use — held numeral cards + the 21–100 pack (the one source stays read here, never in games.js)
-  K.held.forEach(c=>{ if(c.deck==="Numbers"&&c.strand==="numerals") a[c.name]=1; }); if(typeof _mfpNum100Cards==="function") _mfpNum100Cards().forEach(c=>{ a[String(c.name)]=1; }); return a; }
+function ntrainHeld(kid){ const K=(typeof nsKidArea==="function")?nsKidArea(kid,"number"):null; if(!K) return null; const a={};   // 🔢 NTRAIN: on the path, the numbers it may use — held numeral cards + every extra's numeral cards (the one source stays read here, never in games.js)
+  K.held.forEach(c=>{ if(c.deck==="Numbers"&&c.strand==="numerals") a[c.name]=1; });
+  if(typeof nsExtras==="function") nsExtras("number").forEach(X=>{ if(X.deck==="Numbers") X.cards().forEach(c=>{ const t=nsCardTags("number",X.deck,c); if(t&&t.strand==="numerals") a[String(c.name)]=1; }); });   // 🧩 NSEXTRAS: the same rule as the held cards
+  return a; }
 let _nsgMap=null;   // {area: {u, map: deck\u0001card name → its forms}} for this family's copy of each path (rebuilt when the copy changes)
 function _nsgForms(u,area){ area=area||"number"; const C=_nsgMap||(_nsgMap={});
   if(C[area]&&C[area].u===u) return C[area].map;
   const map={}; _nsRows(u&&u.decks).forEach(d=>{ if(!d||!d.key) return; _nsRows(d.cards).forEach(c=>{ if(!c||c.name==null) return;
     const t=nsCardTags(area,d.key,c); if(t) map[d.key+"\u0001"+String(c.name)]=t.forms; }); });
-  // Her "okay so lets match it up" 2026-11-30: the 🧮 Numbers 21–100 pack (MFP_NUM100) keeps its cards in the code, not on the unit,
-  // and puts them in the "Numbers" deck — tag them the same way (NSSOURCE's rule), so 40 is in or out of a game exactly as 7 is.
-  // No pack in this copy of the code → nothing added. A path card of the same name keeps its own tags.
-  if(area==="number"&&u&&typeof _mfpNum100Cards==="function") _nsRows(_mfpNum100Cards()).forEach(c=>{ const id="Numbers\u0001"+String(c&&c.name);
-    if(!c||c.name==null||map[id]) return; const t=nsCardTags("number","Numbers",c); if(t) map[id]=t.forms; });
-  if(area==="number"&&u&&typeof _mfpQlCards==="function") _mfpQlCards().forEach(c=>{ const id=MFP_QL_DECK+"\u0001"+c.name; if(map[id]) return; const t=nsCardTags("number",MFP_QL_DECK,c); if(t) map[id]=t.forms; });   // 👀 MFP_QUICKLOOK: the Quick Look pack, tagged by the same rule
-  if(area==="number"&&u&&typeof _mfpToCards==="function") _mfpToCards().forEach(c=>{ const id=MFP_TO_DECK+"\u0001"+c.name; if(map[id]) return; const t=nsCardTags("number",MFP_TO_DECK,c); if(t) map[id]=t.forms; });   // 🔟 MFP_TENSONES: the Tens and ones pack, tagged by the same rule
+  // Her "okay so lets match it up" 2026-11-30: the extra packs beside the stage keep their cards in the code, not on the unit —
+  // tag them the same way (NSSOURCE's rule), so 40 is in or out of a game exactly as 7 is. They come from the one list of extras
+  // (NSEXTRAS: Numbers 21–100, Quick Look, Tens and ones); none in this copy of the code → nothing added. A path card of the same name keeps its own tags.
+  if(u&&typeof nsExtras==="function") nsExtras(area).forEach(X=>_nsRows(X.cards()).forEach(c=>{ if(!c||c.name==null) return; const id=X.deck+"\u0001"+String(c.name);
+    if(map[id]) return; const t=nsCardTags(area,X.deck,c); if(t) map[id]=t.forms; }));
   C[area]={u,map}; return map;
 }
 // Her "Yes, start them" 2026-12-01 to "games and sprints by shape skill": each path the kid is ON (🧮 numbers and/or 🔷 shapes)
@@ -88516,30 +88610,37 @@ function mlNow(){
   // card keeps her, even if the kid whose planned turn it was becomes ready mid-session.
   // A pause still hands Mom on (the hold resumes when the break ends).
   const hd=mlHold();
-  if(hd&&!mlPaused(hd.kid)&&!mlOff(hd.kid)&&!mlDone(hd.kid)){
+  const _kwh=function(k){ return (typeof kidWithHelper==="function")?kidWithHelper(k):null; };   // 🙋 HLPBUSY: a kid with a helper is not Mom's
+  if(hd&&!mlPaused(hd.kid)&&!mlOff(hd.kid)&&!mlDone(hd.kid)&&!_kwh(hd.kid)){   // 🙋 HLPBUSY: a started session waits while he is with her (read-time; nothing written)
     return {kid:hd.kid,held:true,borrowed:false,cursorKid:cursorKid,why:"started with you"};
   }
+  let _hw=null;   // 🙋 HLPBUSY: the first kid skipped because a helper has him
   for(let i=0;i<n;i++){
     const k=order[(cur+i)%n];
     if(mlDone(k)) continue;
+    { const w=_kwh(k); if(w){ if(!_hw) _hw={kid:k,w:w}; continue; } }   // 🙋 HLPBUSY
     if(!mlReady(k)) continue;
     if(mlPaused(k)) continue;
     return {kid:k,borrowed:i>0,cursorKid:cursorKid,
-      why:(i===0)?"their turn":(mlPaused(cursorKid)?("borrowed — "+cap(cursorKid)+" is on a break")
+      why:(i===0)?"their turn":((_hw&&_hw.kid===cursorKid)?("borrowed — "+cap(cursorKid)+" is "+kidWithHelperLbl(_hw.w)):mlPaused(cursorKid)?("borrowed — "+cap(cursorKid)+" is on a break")
         :(mlOff(cursorKid)?("borrowed — "+cap(cursorKid)+" is switched off")
         :(!mlReady(cursorKid)?("borrowed — "+cap(cursorKid)+" is still on their routine"):"borrowed")))};
   }
+  if(_hw) return {kid:null,cursorKid:cursorKid,why:cap(_hw.kid)+" is "+kidWithHelperLbl(_hw.w)};   // 🙋 HLPBUSY
   return {kid:null,cursorKid:cursorKid,why:"nobody is ready and free right now"};
 }
 // Everyone's state, for the strip. Order is the loop order so the queue reads as a queue.
 function mlStatus(){
   const now=mlNow(); const b=mlBehindAll()||{};
   return _mlScan().order.map(function(k){
-    return {kid:k,
-      state: mlDone(k)?"done" : (mlOff(k)?"off" : (!mlReady(k)?"routine" : (mlPaused(k)?"paused" : ((now&&now.kid===k)?"withMom":"waiting")))),
+    const w=(!mlDone(k)&&typeof kidWithHelper==="function")?kidWithHelper(k):null;   // 🙋 HLPBUSY
+    const o={kid:k,
+      state: mlDone(k)?"done" : (w?"helper" : (mlOff(k)?"off" : (!mlReady(k)?"routine" : (mlPaused(k)?"paused" : ((now&&now.kid===k)?"withMom":"waiting"))))),
       left: mlRemaining(k).length,
       behind: (b[k]&&b[k].pct)||0,
       isCursor: k===(now&&now.cursorKid)};
+    if(w) o.helper=kidWithHelperLbl(w);   // 🙋 HLPBUSY: "with Grandma till about 11:05 AM"
+    return o;
   });
 }
 function mlSetOrder(arr){
@@ -88575,7 +88676,7 @@ function mlStripHTML(){
     const st=mlStatus();
     const CH={withMom:["#16a34a","#fff","with you"],paused:["#f59e0b","#fff","on a break"],
               routine:["#94a3b8","#fff","still on routine"],waiting:["#e0e7ff","#3730a3","waiting"],
-              off:["#fecaca","#991b1b","not ready"],done:["#d1fae5","#065f46","done"]};
+              off:["#fecaca","#991b1b","not ready"],done:["#d1fae5","#065f46","done"],helper:["#fef3c7","#92400e","with a helper"]};   // 🙋 HLPBUSY
     let h='<div style="background:#f5f3ff;border-left:4px solid #7c3aed;border-radius:0 10px 10px 0;padding:9px 12px;margin:0 0 8px">';
     h+='<div style="font-size:12px;font-weight:800;color:#5b21b6;margin-bottom:6px">&#128105; Mom loop — '
       +(now.kid?('now with <span style="color:#16a34a">'+cap(now.kid)+'</span>'+(function(){ var nc=mlNextCard(now.kid); return nc?(' <span style="font-weight:700;color:#0f766e">&rarr; '+esc(nc.title)+'</span>'
@@ -88591,7 +88692,7 @@ function mlStripHTML(){
         +';border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700"'
         +(x.isCursor?' title="the loop is on this kid"':'')+'>'
         +(x.isCursor?"&#9656; ":"")+cap(x.kid)
-        +'<span style="font-weight:600;opacity:.85">'+c[2]+(x.left?(" · "+x.left+" left"):"")+'</span>'
+        +'<span style="font-weight:600;opacity:.85">'+(x.helper?esc(x.helper):c[2])+(x.left?(" · "+x.left+" left"):"")+'</span>'
         +(x.behind>0?'<span title="owed Mom-required lessons ÷ lessons asked per week" style="background:#fef3c7;color:#92400e;border-radius:8px;padding:0 5px;font-size:9.5px;font-weight:800">behind '+x.behind+'%</span>':'')+'</span>';
       if(i<st.length-1) h+='<span style="color:#a5b4fc;font-size:11px">&rarr;</span>';
     });
@@ -88764,6 +88865,13 @@ function _mlQueueLayCore(tasks){
     // Loop order is kept inside each group; flip them back ON and the next render re-derives.
     { const _on=ring.filter(function(k){ return !mlOff(k); }), _off=ring.filter(function(k){ return mlOff(k); });
       if(_off.length&&_on.length){ ring.length=0; _on.concat(_off).forEach(function(k){ ring.push(k); }); } }
+    // 🙋 HLPBUSY (her words 2026-12-02): a kid who is with a helper goes behind the others like a kid who is off, and his
+    // Mom block waits for his projected time with her (`until`) — and for where his held cards really land, so Mom's block
+    // never pushes the helper's card. The hold itself is kidWithHelper's: it ends at the tick or her leaving.
+    const _hb={};
+    ring.forEach(function(k){ const w=(typeof kidWithHelper==="function")?kidWithHelper(k):null; if(w) _hb[k]=w; });
+    { const _fr=ring.filter(function(k){ return !_hb[k]; }), _bz=ring.filter(function(k){ return !!_hb[k]; });
+      if(_bz.length&&_fr.length){ ring.length=0; _fr.concat(_bz).forEach(function(k){ ring.push(k); }); } }
     // 🌞 LIVING DAY (her rule 2026-09-14): the day re-flows from NOW even when nobody owes Mom
     // work — an empty ring just means an empty Mom queue; each kid's own queue still moves.
     const nowMin=_mlNowMin();
@@ -88927,11 +89035,28 @@ function _mlQueueLayCore(tasks){
     try{ if(typeof kitPrepBlocksOpen==="function") kitPrepBlocksOpen().forEach(function(b){ _blkIv.push([b.startMin,b.startMin+b.mins]); _mlBlkLaid[b.key]=b.startMin; }); }catch(e){}   // 🍳 MEALPREP_BLOCK: at its time
     try{ if(typeof fdtHeld==="function") tasks.forEach(function(x){ if(x&&isToday(x)&&_mr(x)&&fdtHeld(x)&&!_mlFinished(x.id,x)) _blkIv.push([toMin(x.time),toMin(x.time)+(x.dur||20)]); }); }catch(e){}   // ⏰ FIXEDDAYTIME: a Mom-required card set for a time holds Mom there — her other cards step over it
     try{ if(typeof ckHMomHold==="function"&&typeof routineDateISO==="function") ckHMomHold(routineDateISO(_todayDay)).forEach(function(w){ _blkIv.push(w); }); }catch(e){}   // 🧽 CKHLATER: "Hold my time too" — her time in a later cleaning hour is held like her laundry block
+    // 🙋 HLPBUSY: the later of `until` and the end of his held cards as his own lay places them (his own cards up to the
+    // last held one, chained over lunch and checked cards — the same start rules as the per-kid lay below).
+    const _hbFloor=function(k){
+      const w=_hb[k]; if(!w) return 0;
+      const own=mine[k].filter(function(x){ return !_mr(x)&&!_mlClose(x); });
+      let last=-1; own.forEach(function(x,i){ if(typeof helperHolds==="function"&&helperHolds(x)===w.id) last=i; });
+      if(last<0) return w.until;
+      const W=lunchOf(k).concat(fixedOf(k)), kf=_mlKidFloor(k), st=(_mlLastCk(k)!==null);
+      let p=0;
+      for(let i=0;i<=last;i++){
+        const x=own[i], d=x.dur||20; let s=(i===0)?_mlBufStart(k,x):Math.max(st?0:toMin(x.time),p,kf);
+        let mv=true, g=0; while(mv&&g++<80){ mv=false; W.forEach(function(iv){ if(s<iv[1]&&s+d>iv[0]){ s=iv[1]; mv=true; } }); }
+        p=s+d;
+      }
+      return Math.max(w.until,p);
+    };
     const newTimes={}; const momWait={};
     Object.keys(_famLay).forEach(function(id){ newTimes[id]=_famLay[id]; });   // LIVINGDAY_FAM
     seq.forEach(function(e){
       const Ls=lunchOf(e.kid).concat(fixedOf(e.kid)).concat(_blkIv);   // 🧺 MOMSCHED_LAUNDRY
       t=Math.max(t,_mlKidFloor(e.kid));   // 🏫 a co-op kid's block waits until they are home
+      if(_hb[e.kid]) t=Math.max(t,_hbFloor(e.kid));   // 🙋 HLPBUSY: not before he is done with the helper
       const _bl2=(!(now&&now.held&&now.kid===e.kid)||_mlMorn(mine[e.kid][0]))?_bufLanding(e.kid):null;   // 👩 MOMPART2: same buffer test, kept for the split cards below
       if(!(now&&now.held&&now.kid===e.kid)||_mlMorn(mine[e.kid][0])){ const bl=_bufLanding(e.kid); if(bl&&t<bl.end&&t+((e.cards[0]||{}).dur||20)>bl.start) t=bl.end; }   // 📓 notebook first: never lay the block ON the buffer (a held kid's too, when it is the Morning Notebook)
       // 👩 MOMPART2: a card with a Mom-part setting holds Mom only for its Mom minutes. Mom-at-the-END cards lead the kid's
@@ -89210,6 +89335,7 @@ function _mlStayWith(t){
   try{
     if(!t||!t.who||_mlDayOf(t)!==_todayDay) return;
     if(mlDone(t.who)||mlPaused(t.who)||mlOff(t.who)) return;
+    if(typeof kidWithHelper==="function"&&kidWithHelper(t.who)) return;   // 🙋 HLPBUSY: he is with a helper — no session with Mom
     if(typeof hrBlocksHold==="function"&&hrBlocksHold(t.who)) return;   // 🙋 NEEDMOM: Mom said "help next" to another kid — they go after this card
     const now=mlNow(); if(!now||now.kid!==t.who||now.held) return;
     const nxt=mlNextCard(t.who); if(!nxt||nxt.id===t.id) return;
@@ -89225,6 +89351,7 @@ function mlOnCheck(t){
     if(t.momPartDone) return;   // 👩 #23 Mom's part was already handed off at her tap — the kid's own check-off locks nothing
     if(t.mom==="required"){ _mlStayWith(t); return; }   // out of band (not the loop's kid) locks nothing — _mlStayWith checks
     if(_mlDayOf(t)!==_todayDay) return;
+    if(typeof kidWithHelper==="function"&&kidWithHelper(t.who)) return;   // 🙋 HLPBUSY: he is with a helper — no session with Mom
     const now=mlNow(); if(!now||now.kid!==t.who||now.held) return;
     const nxt=mlNextCard(t.who); if(!nxt) return;
     const mineLeft=(getActiveTasks()||[]).filter(function(x){
@@ -89255,7 +89382,7 @@ function _mlOnTimedCoop(kid){
   }catch(e){ return false; }
 }
 function _mlCanTakeMom(kid){
-  try{ return !mlDone(kid)&&mlReady(kid)&&!mlPaused(kid)&&!mlOff(kid)&&!!mlNextCard(kid)&&!_mlOnTimedCoop(kid); }catch(e){ return false; }
+  try{ return !mlDone(kid)&&mlReady(kid)&&!mlPaused(kid)&&!mlOff(kid)&&!!mlNextCard(kid)&&!_mlOnTimedCoop(kid)&&!(typeof kidWithHelper==="function"&&kidWithHelper(kid)); }catch(e){ return false; }   // 🙋 HLPBUSY
 }
 // The next kid in loop order (the scan's order — behind kids first when the marker is on) after `excludeKid` who can take Mom.
 function mlNextWithWork(excludeKid){

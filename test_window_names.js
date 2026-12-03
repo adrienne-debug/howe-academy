@@ -92,8 +92,14 @@ const gNames = [...assignNames(G)], gCss = [...cssDefs(G)];
 ok("5a. every handler garden.js puts on window starts with gdn", gNames.length >= 20 && gNames.every(n => /^gdn[A-Z]/.test(n)), gNames.filter(n => !/^gdn[A-Z]/.test(n)).join(" "));
 ok("5b. every css class garden.js styles starts with gdn-", gCss.length >= 30 && gCss.every(n => /^gdn-/.test(n)), gCss.filter(n => !/^gdn-/.test(n)).join(" "));
 ok("5c. garden.js draws no class=\"gd-…\" and calls no old gd… handler (the names the gift tracker and the game-decks grid use)", !/(?<![A-Za-z0-9_])gd-[a-z]/.test(G) && !/\bgd(Open|Back|Sec|Pick|Every|Has)\b/.test(G));
-const others = FILES.filter(f => f !== "garden.js").filter(f => /\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(SRC[f]));
+// GARDENSPACES 2026-12-02: gardenspaces.js is part of the Garden page itself — garden.js loads it and draws its HTML, so that HTML
+// uses garden.js's classes and calls garden.js's gdn… handlers. It may only USE them: it puts no name on window but its own
+// HA_GARDEN_SPACES, styles no class, and so owns nothing a clash could come from.
+const GARDEN_PARTS = { "gardenspaces.js": "the Spaces list's HTML builders, drawn by garden.js" };
+const others = FILES.filter(f => f !== "garden.js" && !GARDEN_PARTS[f]).filter(f => /\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(SRC[f]));
 ok("5d. nobody else uses Garden's prefix: no other root .js file and not index.html", others.length === 0 && !/\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(INDEX), others.join(" "));
+const partsOwn = Object.keys(GARDEN_PARTS).filter(f => SRC[f] !== undefined && (assignNames(SRC[f]).size || cssDefs(SRC[f]).size || [...windowSets(SRC[f])].some(n => !/^HA_GARDEN_/.test(n))));
+ok("5d'. a Garden part file only uses Garden's names: it puts nothing on window but its HA_GARDEN_ object and styles no class", Object.keys(GARDEN_PARTS).every(f => SRC[f] !== undefined) && partsOwn.length === 0, partsOwn.join(" "));
 ok("5e. the gift tracker still owns gdOpen and gdBack, alone", R.by.gdOpen && R.by.gdOpen.join() === "gifts.js" && R.by.gdBack && R.by.gdBack.join() === "gifts.js", JSON.stringify([R.by.gdOpen, R.by.gdBack]));
 ok("5f. index.html's game-decks grid keeps its gd-grid class, and garden.js no longer styles it", /class="gd-grid"/.test(INDEX) && !/\.gd-grid/.test(G));
 

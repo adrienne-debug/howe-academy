@@ -3,8 +3,10 @@
 // NUMBER-THINKING LADDER — generator (study §20 + §25, Mom's go-ahead 2026-11-23).
 // Writes ladders/number_thinking.json: the missing rungs of the number-thinking ladder —
 // prek, k, g1, g2, g3, g5, g7, g8 — 60 items each, easy → hard in stages.
-// 4th and 6th are the boys' banks (ellis_quant_bank.json / lincoln_quant_bank.json) and are NOT made here.
-// Nothing here is loaded or live. Deterministic: same seed → byte-identical file. No dependencies.
+// NT_SHARED46: 4th and 6th (written 2026-12-02, route step 2 of the "another family" check) — made LAST, with their own seed,
+// so not one earlier item or id moves. A kid with their own Number Reasoning bank on the Notebook tab keeps that bank at these
+// two rungs (haveElsewhere); every other kid gets these questions.
+// Deterministic: same seed → byte-identical file. No dependencies.
 //
 // Item shape (same as the boys' banks, plus a picture for the little ones):
 //   { o, type, st, lv, text, c[], ans, rule, say?, pic? }
@@ -611,6 +613,33 @@ const L = {};
   L.g8.stages = [["warm-up — one rule below zero", [[4, NSK.arith({ ...base, d: [-4, -5, -8, -9, -11], s: [8, 30], n: [6, 6] })], [4, lin({ ...base, a: [1], b: [-7, -8, -9, -12, -15], x: [-10, 10], cmin: -100 })], [4, NPK.signed({ ...base, forms: ["subNeg", "addTo"], a: [2, 9], b: [1, 9] })]]], ...L.g8.stages.slice(0, 4)];
 }
 
+// NT_SHARED46_START — 4th and 6th, the two rungs that were only private per-kid banks (route step 2, 2026-12-02). The same
+// makers, voice and box as 3rd / 5th / 7th: 5 stages × 12, the three kinds taking turns, one rule line for the parent page.
+// ── 4th: 5 choices — between 3rd's top (woven, ×3 / ×4, add 11–15, one-line balances) and 5th's warm-up (×6–9, steps to 25) ──
+{
+  const nc = 5, base = { nc, min: 0 };
+  L.g4 = { label: "4th grade", choices: 5, stages: [
+    ["warm-up — one rule, bigger steps", [[4, NSK.arith({ ...base, d: [4, 6, 7, 8, 9, 11, 12, -4, -6, -7, -8, -9], s: [20, 90], n: [5, 6], max: 150 })], [4, lin({ ...base, a: [1], b: [13, 14, 16, 17, 19, 21, -13, -14, -16, -19], x: [20, 80] })], [4, either(NPK.addMissing({ ...base, a: [15, 48], v: [12, 39], max: 99 }), NPK.subMissing({ ...base, a: [12, 39], v: [11, 45], max: 99 }))]]],
+    ["times rules — doubling, tripling, equal groups", [[4, either(NSK.geo({ ...base, r: [2, 3], s: [1, 2, 3, 4, 5], n: [4, 5], max: 250 }), NSK.arith({ ...base, d: [6, 7, 8, 9], s: [2, 9], n: [5, 6], mid: 0.5 }))], [4, lin({ ...base, a: [3, 4, 5, 6], b: [0], x: [2, 10], noSelf: true })], [4, either(NPK.mulMissing({ ...base, a: [3, 5], v: [11, 19] }), NPK.divMissing({ ...base, a: [3, 6], v: [11, 16] }))]]],
+    ["two steps taking turns, dividing rules", [[4, either(NSK.alt({ ...base, s: [5, 30], ops: [() => [op(PLUS, ri(6, 9)), op(MINUS, ri(2, 4))], () => [op(PLUS, ri(10, 12)), op(MINUS, ri(3, 5))]] }), NSK.grow2({ ...base, s: [2, 15], d0: [1, 4], g: [2], n: [5, 5], max: 100 }))], [4, lin({ ...base, a: [0.5, 0.25, 1 / 3, 0.2], b: [0], x: [1, 8], xmul: 12, noSelf: true, max: 100 })], [4, either(NPK.plusTimes({ ...base, a: [3, 12], b: [3, 9] }), NPK.timesPlus({ ...base, a: [3, 12], b: [3, 9] }))]]],
+    ["woven patterns, both sides balance", [[4, NSK.inter({ ...base, A: [() => op("+", ri(3, 6))], B: [() => op("+", ri(5, 10))], sA: [1, 12], sB: [20, 50] })], [4, lin({ ...base, a: [2], b: [1, 2, 3, 4, 5, -1, -2, -3], x: [3, 15], max: 100, noSelf: true })], [4, either(NPK.timesTimes({ ...base, b: [2, 9], c: [2, 3, 4, 6] }), NPK.balanceSub({ ...base, a: [5, 15], c: [5, 15], v: [3, 20], max: 80 }))]]],
+    ["the bridge to 5th — two-step rules, ◆ puzzles", [[4, either(NSK.alt({ ...base, s: [2, 6], ops: [() => [op("×", 2), op(MINUS, ri(1, 3))]], max: 150 }), NSK.inter({ ...base, A: [() => op("+", ri(3, 6))], B: [() => op("+", -ri(2, 4))], sA: [1, 9], sB: [30, 50] }))], [4, lin({ ...base, a: [3, 4], b: [1, 2, 3, 4, -1, -2, -3], x: [2, 12], max: 80 })], [4, NPK.subst({ ...base, m: [2, 7], k: [2, 3], c: [2, 6], a: [1, 7] })]]]
+  ] };
+}
+// (a woven strand that doubles shows only 3 terms, so "+1, +2, +3" fits it too: 6th weaves two steady strands instead)
+// ── 6th: 5 choices — between 5th's top (squares, sums, chains, halves) and 7th's warm-up (big steps, 10% / 50%, powers) ──
+{
+  const nc = 5, base = { nc, min: 0 };
+  L.g6 = { label: "6th grade", choices: 5, stages: [
+    ["warm-up — one rule, big steps", [[4, either(NSK.arith({ ...base, d: [12, 13, 14, 16, 18, 25, -12, -14, -16], s: [60, 160], n: [5, 6], max: 400 }), NSK.geo({ ...base, r: [2, 3, 4], s: [1, 2, 3, 5], n: [4, 4], max: 800 }))], [4, either(lin({ ...base, a: [1], b: [26, 28, 32, 37, 45, 48, -26, -28, -37], x: [50, 140] }), lin({ ...base, a: [7, 8, 9, 11, 12], b: [0], x: [3, 12], noSelf: true }))], [4, either(NPK.mulMissing({ ...base, a: [12, 25], v: [3, 9] }), NPK.divMissing({ ...base, a: [6, 12], v: [12, 25] }))]]],
+    ["decimals and parts of a number", [[4, NSK.arith({ ...base, d: [0.5, 1.5, 2.5, 0.25, 0.75], s: [1, 12], n: [5, 6], int: false })], [4, lin({ ...base, a: [0.5, 0.25, 0.2], b: [0], x: [1, 6], xmul: 20, noSelf: true })], [4, NPK.percent({ ...base, cmin: 0, p: [50, 20, 30], n: [40, 60, 80, 120, 150, 200, 250, 300, 400] })]]],
+    ["ratio — the same rate", [[4, either(NSK.geo({ ...base, r: [0.5], s: [96, 128, 160, 192, 224], n: [4, 5] }), NSK.geo({ ...base, r: [1.5], s: [8, 16, 32], n: [3, 4] }))], [4, lin({ ...base, a: [1.5, 2.5], b: [0], x: [2, 12], xmul: 2, max: 200, noSelf: true })], [4, NPK.ratio({ ...base, cmin: 0, pq: [[1, 2], [2, 3], [3, 4], [2, 5], [3, 5]], f: [2, 3, 4], g: [5, 6, 7, 8, 9] })]]],
+    ["two-step and growing rules", [[4, either(NSK.grow2({ ...base, s: [1, 20], d0: [2, 6], g: [3, 4], n: [5, 5], max: 300 }), NSK.affine({ ...base, pq: [[2, 2], [3, -1], [2, -3]], s: [2, 5], max: 400 }))], [4, lin({ ...base, a: [3, 4, 5, 6], b: [2, 3, 5, 7, -2, -3, -5, -7], x: [3, 12], max: 100 })], [4, NPK.bracket({ ...base, forms: ["mulBr", "divPlus"], a: [2, 5], b: [1, 9], v: [2, 9] })]]],
+    ["squares, cubes and woven patterns — the bridge to 7th", [[4, either(NSK.poly({ ...base, fns: [{ f: i => i * i, i0: [3, 6], name: "square numbers (1×1, 2×2, 3×3 …) — the steps are the odd numbers" }, { f: i => i * i * i, i0: [1, 2], name: "cube numbers (1×1×1, 2×2×2 …)" }], n: [5, 5] }), NSK.inter({ ...base, A: [() => op("+", ri(6, 12))], B: [() => op("+", -ri(3, 7))], sA: [2, 15], sB: [60, 90] }))], [4, bend({ ...base, fns: [{ f: x => x * x + 2, name: "square it, then +2" }, { f: x => x * x - 2, name: "square it, then −2" }, { f: x => x * x * x, name: "cube it (x × x × x)" }], x: [2, 7], max: 350 })], [4, NPK.powers({ ...base, forms: ["sq", "root"] })]]]
+  ] };
+}
+// NT_SHARED46_END
+
 // ══════════════════════════════════════════════════════════════════════════
 // BUILD
 // ══════════════════════════════════════════════════════════════════════════
@@ -651,8 +680,8 @@ const seedFor = key => mulberry32(SEED ^ hash(key).split("").reduce((a, ch) => a
 
 function build() {
   const seen = new Set(), out = { ladder: "number-thinking", version: 1, made: "2026-11-23", seed: SEED,
-    note: "Nothing here is loaded or live yet. Levels 4th (ellis_quant_bank.json) and 6th (lincoln_quant_bank.json) are the boys' banks and are not repeated here.",
-    order: ["prek", "k", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"], haveElsewhere: { g4: "ellis_quant_bank.json", g6: "lincoln_quant_bank.json" },
+    note: "4th and 6th (written 2026-12-02) are for every kid without a Number Reasoning bank of their own. A kid who has one keeps it at those two rungs: haveElsewhere names those rungs.",
+    order: ["prek", "k", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"], haveElsewhere: { g4: "the kid's own Number Reasoning bank (Notebook tab)", g6: "the kid's own Number Reasoning bank (Notebook tab)" },
     optional: "A level's optStages and an item's opt:true mark an OPTIONAL stage: off unless Mom switches it on for a child who is ready (Mom 2026-11-23).",
     kinds: KINDS, levels: {} };
   // 1) the core stages, every level (unchanged by the optional stages — those are made afterwards with their own seed)
@@ -674,6 +703,14 @@ function build() {
       Lv.stages.push("optional: " + name); Lv.optStages.push(st);
     });
   }
+  // 3) NT_SHARED46: 4th and 6th — after everything else, with their own seed, so nothing above moves; then the levels in ladder order
+  for (const lv of ["g4", "g6"]) {
+    R = seedFor(lv + "-shared");
+    const spec = L[lv], ctx = ctxs[lv] = { items: {}, o: 0, bag: [], seen };
+    spec.stages.forEach(([name, slots], si) => makeStage(lv, spec, slots, si + 1, ctx, false));
+    out.levels[lv] = { label: spec.label, choices: spec.choices, stages: spec.stages.map(s => s[0]), items: ctx.items };
+  }
+  const byOrder = {}; out.order.forEach(k => { if (out.levels[k]) byOrder[k] = out.levels[k]; }); out.levels = byOrder;
   return out;
 }
 

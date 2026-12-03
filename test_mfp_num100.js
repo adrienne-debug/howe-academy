@@ -16,17 +16,18 @@ const J = v => JSON.stringify(v);
 
 const a = src.indexOf("// STARTER_UNITS_START"), b = src.indexOf("// STARTER_UNITS_END");
 const m0 = src.indexOf("// MFP_NUM100_START"), m1 = src.indexOf("// MFP_NUM100_END");
-const HOOK = '      if(typeof mfpNum100RowHtml==="function") h+=mfpNum100RowHtml(u,k,esc,btn);   // 🧮 MFP_NUM100: Numbers 21–100, the extra pack beside the stage\n';
+// 🧩 NSEXTRAS (2026-12-02): the row draws every pack with ONE loop over the list of extras; this pack is the list's "num100" row.
+const HOOK = '      if(typeof nsExtrasRowHtml==="function") h+=nsExtrasRowHtml(u,k,esc,btn);   // 🧩 NSEXTRAS: the extra packs beside the stage (Numbers 21–100, Quick Look, Tens and ones), one loop over the list\n';
 ok("MFP_NUM100 block once, inside STARTER_UNITS, after NUMCHECKBTN; NSSOURCE still right after UNIT_STAGES_END",
   m0 > a && m1 > m0 && m1 < b && src.indexOf("// MFP_NUM100_START", m0 + 1) < 0 && src.indexOf("// NUMCHECKBTN_END") < m0
   && src.indexOf("// UNIT_STAGES_END\n// NSSOURCE_START") > 0);
-ok("one hook line in the kid row, after 🩺 CKSTART", src.split(HOOK).length === 2 && src.indexOf(HOOK) > src.indexOf('h+=ckStartHtml(u,k,ks);') && src.indexOf(HOOK) < src.indexOf("// UNIT_STAGES_END"));
+ok("one hook line in the kid row (the extras loop), after 🩺 CKSTART", src.split(HOOK).length === 2 && src.indexOf(HOOK) > src.indexOf('h+=ckStartHtml(u,k,ks);') && src.indexOf(HOOK) < src.indexOf("// UNIT_STAGES_END"));
 const block = src.slice(a, b);
 const mBlock = src.slice(m0, m1 + "// MFP_NUM100_END\n".length);
-// 🧭 ROUTESEE (2026-12-02) reads the pack for its read-only "Running beside" lines: its one 21–100 line goes with the feature.
-const RS_LINE = '  if(typeof _mfpNum100Cards==="function") out.push({label:MFP_NUM100_LABEL,deck:"Numbers",cards:_mfpNum100Cards()});\n';
-const baseBlock = block.replace(mBlock, "").replace(HOOK, "").replace(RS_LINE, "");
-ok("baseline = this tree minus the feature (no MFP_NUM100 left in it)", baseBlock.indexOf("MFP_NUM100") < 0 && baseBlock.indexOf("mfpNum100") < 0 && baseBlock.length < block.length);
+// 🧩 NSEXTRAS (2026-12-02): every reader (the row, ROUTESEE …) reads the pack through its row in the list: that row goes with the feature.
+const XROW = src.slice(src.indexOf('  { id:"num100"'), src.indexOf('  { id:"quicklook"'));
+const baseBlock = block.replace(mBlock, "").replace(XROW, "");
+ok("baseline = this tree minus the feature (no MFP_NUM100 left in it)", XROW.length > 100 && /mfpNum100Add/.test(XROW) && baseBlock.indexOf("MFP_NUM100") < 0 && baseBlock.indexOf("mfpNum100") < 0 && baseBlock.length < block.length);
 
 function world(blk, o) {
   o = o || {};
