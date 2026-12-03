@@ -5312,6 +5312,13 @@ function initFb() {
     if(!(firebase.apps&&firebase.apps.length)) firebase.initializeApp(FB_CFG);   // haAuthGate may already have
     db = (typeof envSiteDb==="function"&&envSiteDb())||firebase.database();   // 🌿 ENVSITE: a kid or parent on the Envirothon site studies in the family's own instance; null for every other family
     if(typeof currStampDb==="function") currStampDb(db);   // 📚 CURRLIVE: every curriculum write marks lastCurrWrite
+    // SKJOBSREADY_START — the database is here: forget the ✨ Our plans job counts kept before it (her "do all of those" 2026-12-02, from the
+    // Kids' Corner link walk). That link draws the Corner at boot while the sign-in check still holds the database back; skJobsN then
+    // kept a 0 for a minute with no read behind it, so the paint right after sign-in skipped the read and "🧹 1 job" came a minute late.
+    // Every count kept before this line is such a 0, so the next paint reads once and that read's own repaint shows the count. Memory only.
+    // (The fix sits here, not in skJobsN, because the SEASONKID block is at its 3 KB cap.)
+    if(typeof skJobN!=="undefined") skJobN={};
+    // SKJOBSREADY_END
 
     // DRY-RUN: neutralize every Firebase write (reads stay live) so the modified app
     // can be smoke-tested against real data without ever mutating the kids' schedule.

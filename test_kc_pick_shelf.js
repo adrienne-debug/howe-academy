@@ -48,7 +48,10 @@ ok("taken out, nothing of it is left and kcPick is its one line again",BASE.inde
 { let main=null; try{ main=cp.execFileSync("git",["show","origin/main:index.html"],{cwd:__dirname,encoding:"utf8",maxBuffer:1<<28,stdio:["ignore","pipe","ignore"]}); }catch(e){ main=null; }
   if(main===null) console.log("  (origin/main not readable here — the tree-minus-the-feature check is skipped)");
   else if(main.indexOf("// KCPICKSHELF_START")>=0) console.log("  (origin/main already holds the block — the tree-minus-the-feature check is for the branch before its merge)");
-  else ok("this tree minus the block is origin/main's index.html, byte for byte",BASE===main,{base:BASE.length,main:main.length}); }
+  else { // the sister change on this same branch (🧹 SKJOBSREADY, its own commit) is taken out too while origin/main doesn't hold it yet
+    const i=BASE.indexOf("    // SKJOBSREADY_START"), j=BASE.indexOf("    // SKJOBSREADY_END\n");
+    const base=(main.indexOf("// SKJOBSREADY_START")<0&&i>=0&&j>i)?BASE.slice(0,i)+BASE.slice(j+"    // SKJOBSREADY_END\n".length):BASE;
+    ok("this tree minus the block is origin/main's index.html, byte for byte",base===main,{base:base.length,main:main.length}); } }
 ok("the shelf's own toggle, the Corner's open checks and the tablet's kkSel→kcPick are as they were",
   count(SRC,'function tsToggle(k){ tsOpenKid=(tsOpenKid===k)?"":k; try{ renderAll(); }catch(e){} }')===1&&
   count(SRC,'function tkOn(k){ if(tkKid&&(tkKid!==k||tab!=="kids")) tkClose(); return tkKid===k; }')===1&&
