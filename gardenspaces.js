@@ -326,6 +326,7 @@ function formHTML(ctx, base) {
 function listHTML(ctx) {
   const e = ctx.esc, q = ctx.q, F = ctx.form, L = list(ctx.spaces), P = ctx.plantings || {}, calc = ctx.badge ? ctx.badge("calc") : "";
   let h = '<div class="gdn-h3">🧺 Spaces</div><div class="gdn-sub">Your beds, rows, pots and other garden spots. Give a planting a space and you\'ll see about how many plants fit: the most that fit with plants the crop\'s spacing apart every way. Wider rows or paths hold fewer. Crops sown thickly in rows show plants per foot of row instead.</div>';
+  if (ctx.top) h += ctx.top;   // GARDENWORKHOOK: the page's own summary (garden.js)
   if (!L.length && !(F && F.sid === "new")) h += '<div class="gdn-empty">No spaces yet. Add each bed, row, group of pots or other spot you grow in — only a name is needed.</div>';
   L.forEach((s, i) => {
     const K = kindOf(s.kind);
@@ -341,6 +342,7 @@ function listHTML(ctx) {
         h += '<div class="gdn-rw" style="margin-top:4px"><b>In it:</b> ' + parts.join(" · ") + (Y.some(pid => counted(fit(s, spacingOf(ctx.crop ? ctx.crop(P[pid].crop) : null)))) ? " " + calc : "") + "</div>";
         if (!(area(s) > 0) && !K.indoor) h += '<div class="gdn-note">Add its size to see how many plants fit.</div>';
       }
+      if (ctx.more) h += ctx.more(s.sid) || "";   // GARDENWORKHOOK: lines the page adds to a growing space's card
     }
     if (ctx.can) h += '<div class="gdn-btns"><button class="gdn-btn sm" onclick="gdnSpcEdit(' + q(s.sid) + ')">✏️ Change</button>'
       + (i > 0 ? '<button class="gdn-btn sm" aria-label="Move up" onclick="gdnSpcMove(' + q(s.sid) + ',-1)">▲</button>' : "")

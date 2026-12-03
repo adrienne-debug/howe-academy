@@ -394,7 +394,7 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     ok("I7. opened, the fold stays open when the page redraws", /class="gdwx-fold" open/.test(S.html()));
     const n0 = S.net.calls.length; for (let i = 0; i < 5; i++) S.T.draw(); S.ctx.gdnSec("crops"); S.ctx.gdnSec("week"); await settle();
     ok("I8. drawing again and changing tabs asks nothing more (one automatic try an hour); ↻ Refresh asks again", S.net.calls.length === n0 && (S.ctx.gdwxRefresh(), true) && (await settle(), S.net.calls.length === n0 + 4));
-    ok("I9. no listener is added for the weather (still the page's 14) and no timer is set", S.listens.length === 14 && !S.timers, [S.listens.length, S.timers]); }
+    ok("I9. no listener is added for the weather (still the page's 15, garden/log being Work and weeds') and no timer is set", S.listens.length === 15 && !S.timers, [S.listens.length, S.timers]); }
   { const S = await gready(FAM, { mom: false, kiosk: true, role: "dad" });
     ok("I10. Dad: sees the weather line", /gdwx-strip/.test(S.html()) && S.net.calls.length === 4);
     S.ctx.gdnSec("mine"); const m = S.html();
@@ -463,6 +463,27 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     const c2 = ctxOf({ crops: two.map(c => ({ crop: c, where: "open", planted: false })) }), s2 = text(T.stripHTML(c2, W, GH, APRIL)), f2 = text(T.frostHTML(c2, W, GH, APRIL));
     ok("J10. crop names that hold commas are joined with \" · \", never \", \"", /cover tomatoes, cherry · peppers, sweet if you have them out/.test(s2) && /cover tomatoes, cherry · peppers, sweet\./.test(f2), [s2, f2]); }
 
+  console.log("\n# K. forecast(): only the copy already on this device, never the internet (GARDENWORKHOOK 2026-12-03)");
+  {
+    const today = "2026-12-01", fcT = Object.assign({}, APRIL, { days: [Object.assign({}, APRIL.days[0], { date: today })], past: [{ date: "2026-11-30", rainIn: 0.4 }] });
+    const ls = makeLs(); ls.m[X.LS_KEY] = fakeCached(fcT, T0 - 3 * 3600e3);   // 3 hours old: too old for the strip's own refresh, still today's
+    const E = fresh({ ls, page: { place: SPOT } }), got = L(() => X.forecast());
+    ok("K1. a forecast kept on the device from today comes back (past rain included), even when older than the hour", !!got && got.past && got.past[0].rainIn === 0.4);
+    ok("K2. …and nothing was asked of the internet", E.net.calls.length === 0 && netTouched === 0);
+    const ls2 = makeLs(); ls2.m[X.LS_KEY] = fakeCached(Object.assign({}, fcT, { days: [Object.assign({}, APRIL.days[0], { date: "2026-11-30" })] }), T0 - 20 * 3600e3);
+    const E2 = fresh({ ls: ls2, page: { place: SPOT } });
+    ok("K3. yesterday's forecast is not given out, and none is fetched", L(() => X.forecast()) === null && E2.net.calls.length === 0);
+    const E3 = fresh({ ls: makeLs(), page: { place: SPOT } });
+    ok("K4. nothing kept on the device: null, and none is fetched", L(() => X.forecast()) === null && E3.net.calls.length === 0);
+    const ls4 = makeLs(); ls4.m[X.LS_KEY] = fakeCached(fcT, T0 - 3600e3);
+    fresh({ ls: ls4, page: { place: { pack: "nc-central", ts: 1 } } });
+    ok("K5. no spot saved: null", L(() => X.forecast()) === null);
+    const ls5 = makeLs(); ls5.m[X.LS_KEY] = fakeCached(fcT, T0 - 3600e3);
+    fresh({ ls: ls5, page: { place: SPOT, role: "kid" } });
+    ok("K6. not Mom or Dad: null", L(() => X.forecast()) === null);
+    T.reset();
+    ok("K7. not bound to a page: null", L(() => X.forecast()) === null);
+  }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("  FAIL- the test crashed: " + (e && e.stack || e)); process.exit(1); });

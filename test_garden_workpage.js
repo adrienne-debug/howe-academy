@@ -46,8 +46,8 @@ ok("puts nothing on window but HA_GARDEN_WORKPAGE (no Object.assign(window, …)
 ok("styles no class (no css rules; bars use inline styles)", !/\.[a-z][a-z0-9-]*\s*\{[^}]*:/.test(CODE.replace(/style="[^"]*"/g, "")) && !/<style/.test(RAW));
 ok("its handlers are garden.js's gdn… names", G.HANDLERS.every(n => /^gdn[A-Z]/.test(n)) && (RAW.match(/onclick="(gdn[A-Za-z]+)/g) || []).every(m => G.HANDLERS.indexOf(m.slice(9)) >= 0));
 ok("no family's names, town or ZIP in the file", !/\b(Howe|28159|Salisbury|Rowan|Lincoln|Ellis|Lucy|Julian|Adrienne)\b/i.test(RAW));
-ok("nothing loads it yet: index.html, sw.js and garden.js do not name it",
-  ["index.html", "sw.js", "garden.js"].every(f => !fs.readFileSync(path.join(__dirname, f), "utf8").includes("gardenworkpage")));
+ok("only garden.js loads it: index.html and sw.js do not name it", ["index.html", "sw.js"].every(f => !fs.readFileSync(path.join(__dirname, f), "utf8").includes("gardenworkpage"))
+  && fs.readFileSync(path.join(__dirname, "garden.js"), "utf8").includes('f:"gardenworkpage.js"'));
 
 console.log("── 2 · the worked example: a 4 × 8 bed of tomatoes in June, bare vs straw ──");
 const bare = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom } }), Vb = G.view(bare);
@@ -132,6 +132,8 @@ console.log("── 5 · weeding due ──");
   ok("weeded 3 weeks ago: N days late, and how much longer it takes now", d.overdueDays > 7 && new RegExp(d.overdueDays + " days late — it takes about \\d+(\\.5)?× as long now").test(wl), d);
   ok("…the late factor is never shown more exact than a half", !/\d\.\d[^5]?×/.test(wl.replace(/\d\.5×/g, "")));
   ok("…and this week's weeding includes the catch-up", Vl.now.weed > G.view(onTime).now.weed);
+  ok("…which the summary says, so this week can be more than the busiest week without contradicting it",
+    /this week \(late weeding adds to it\) · about [\dh min]+ in the busiest week with weeding on time/.test(text(G.summaryHTML(late, Vl))) && !/late weeding adds/.test(text(G.summaryHTML(onTime, G.view(onTime)))));
   ok("a slightly late bed (×1.3) says \"a little longer\", not a bigger number", G.times(1.3) === "a little longer" && G.times(2) === "about 2× as long" && G.times(4.8) === "about 5× as long" && G.times(1.7) === "about 1.5× as long");
   // ✓ Weeded today → the next due date counts from today
   const plan = G.weededPlan(late, "s-bed1", { id: "l-new123", mins: "" });
@@ -242,5 +244,94 @@ console.log("── 10 · loading only when needed, and quick ──");
   ok("file size under 30 KB", Buffer.byteLength(RAW) < 30 * 1024, Buffer.byteLength(RAW));
 }
 
+console.log("── 11 · on the page (garden.js's GARDENWORKHOOK, made-up family, stub database) ──");
+{
+  const vm = require("vm"), GSRC = fs.readFileSync(path.join(__dirname, "garden.js"), "utf8");
+  function boot(o) {
+    o = o || {};
+    const S = { writes: [], listens: [], fns: {}, scripts: [], mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || "2026-06-10" };
+    const nodes = {}, el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", checked: false, style: {}, focus() {}, appendChild() {}, contains() { return false; } });
+    const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
+      head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
+    const db = { ref(p) { return { set(v) { S.writes.push({ op: "set", path: p, val: JSON.parse(J(v)) }); }, update(v) { S.writes.push({ op: "update", path: p }); },
+      remove() { S.writes.push({ op: "remove", path: p }); }, push() { S.writes.push({ op: "push", path: p }); }, on(ev, fn) { S.listens.push(p); S.fns[p] = fn; }, once() { S.writes.push({ op: "once", path: p }); } }; } };
+    const LS = {};
+    const ctx = { console: { log() {}, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => S.today, _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
+      gwShowToast() {}, giftNowRepaint() {}, HA_LS: { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } },
+      tab: "moms-plan", mpSubView: "garden", location: { hostname: "localhost" }, fetch: () => { S.net = (S.net || 0) + 1; return Promise.reject(new Error("no network in this test")); } };
+    ctx.window = ctx; vm.createContext(ctx);
+    vm.runInContext(GSRC, ctx, { filename: "garden.js" });
+    S.ctx = ctx; S.T = ctx._gdTest; S.root = el("content"); S.doc = document;
+    S.load = () => { let n = 0; for (let r = 0; r < 4; r++) S.scripts.filter(e => !e.done).forEach(e => { e.done = true; n++; const f = e.src.split("?")[0]; vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f }); if (e.onload) e.onload(); }); return n; };
+    S.files = () => S.scripts.map(e => e.src.split("?")[0]);
+    S.work = () => S.files().filter(f => /^gardenwork(page)?\.js$/.test(f)).sort().join();
+    S.open = role => { ctx.renderGarden(S.root, "<nav/>", role); return S.root.innerHTML; };
+    S.html = () => S.root.innerHTML;
+    return S;
+  }
+  // open the page with the data in, but on `tab` first (This week draws before any data, so nothing is loaded by that)
+  function ready(d, o) {
+    o = o || {};
+    const S = boot(o); S.open(o.role); S.load();
+    ["place", "picks", "dates", "plantings", "snooze"].forEach(k => { const f = S.fns["garden/" + k]; if (f) f({ val: () => null }); });
+    S.load(); S.T.setData(d || {}); S.T.reset();
+    if (o.tab) S.ctx.gdnSec(o.tab); else S.T.draw();
+    S.load(); S.T.draw(); S.writes.length = 0; return S;
+  }
+  const FAM = { picks: { tomato: { on: true }, carrot: { on: true } }, place: { pack: "nc-central", ts: 1 },
+    spaces: { "s-bed1aa": { name: "Bed 1", kind: "bed", w: 4, l: 8, mulch: "bare", water: "hand", order: 0, ts: 1 }, "s-heap01": { name: "Heap", kind: "compost", order: 1, ts: 1 } },
+    plantings: { p1: { crop: "tomato", year: 2026, season: "spring", how: "plant", key: "plant-spring", did: { out: "2026-05-01" }, space: "s-bed1aa", ts: 1 } } };
+  const NOPLACE = Object.assign({}, FAM, { plantings: { p1: Object.assign({}, FAM.plantings.p1, { space: null }) } });
+  const OKR = new RegExp(GSRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1)), MOMR = new RegExp(GSRC.match(/const GD_MOM=(\/.*\/);/)[1].slice(1, -1));
+  ok("GD_OK takes garden/log/l-<4–24 of a-z0-9> and nothing looser; GD_MOM leaves it out (Dad can)", OKR.test("garden/log/l-ab12") && OKR.test("garden/log/l-" + "a".repeat(24))
+    && !OKR.test("garden/log/l-ab1") && !OKR.test("garden/log/l-AB12") && !OKR.test("garden/log/x-ab12") && !OKR.test("garden/log") && !OKR.test("garden/log/l-ab12/mins") && !MOMR.test("garden/log/l-ab12"));
+  const B = boot(); B.open();
+  ok("opening the page listens to garden/log once, and loads neither work file", B.listens.filter(p => p === "garden/log").length === 1 && B.work() === "");
+  const N1 = ready(NOPLACE), N1w = N1.work(); N1.ctx.gdnSec("mine"); N1.load();
+  ok("a family with no space that has a planting: neither file loads on This week or ⚙ My garden, and no work line shows", N1w === "" && N1.work() === "" && !/⏱|🌿 Weeding/.test(N1.html()));
+  const N2 = ready(Object.assign({}, FAM, { spaces: { "s-bed1aa": Object.assign({}, FAM.spaces["s-bed1aa"], { hid: "2026-05-30" }) } }));
+  ok("…nor when the planting's space is put away", N2.work() === "");
+  const C = ready(FAM, { tab: "crops" }); const cW = C.work(); C.ctx.gdnSec("seeds"); C.load(); const sW = C.work();
+  C.ctx.gdnOpen("tomato"); C.load(); const kW = C.work();
+  ok("Crops, Seeds and a crop card load neither work file", cW === "" && sW === "" && kW === "", [cW, sW, kW]);
+  C.ctx.gdnSec("week"); C.load(); C.T.draw();
+  ok("📅 This week loads both, for a family with a space that has a planting", C.work() === "gardenwork.js,gardenworkpage.js", C.files());
+  const wk = C.html(), iG = wk.indexOf("🌱 Growing now"), iW = wk.indexOf("🌿 Weeding");
+  ok("…and shows 🌿 Weeding folded, right after 🌱 Growing now", iW > 0 && (iG < 0 || iG < iW) && /<details class="gdn-miss"[^>]*gdnWkFold/.test(wk) && (wk.indexOf("✅ Do now") < 0 || wk.indexOf("✅ Do now") > iW), [iG, iW]);
+  ok("…a space never weeded reads \"Not weeded yet\" with ✓ Weeded", /Not weeded yet/.test(text(wk)) && /gdnWkDone\(&#39;s-bed1aa&#39;\)/.test(wk));
+  const R = boot(); R.ctx.gardenNowLines(); R.load(); ["picks", "place", "dates", "plantings", "snooze"].forEach(k => { const f = R.fns["garden/" + k]; if (f) f({ val: () => clone(FAM[k] || null) }); }); R.load(); R.ctx.gardenNowLines(); R.load();
+  ok("the 🔴 NOW line loads neither work file and never listens to garden/log or garden/spaces", R.work() === "" && R.listens.indexOf("garden/log") < 0 && R.listens.indexOf("garden/spaces") < 0, [R.files(), R.listens]);
+  // ⚙ My garden ▸ 🧺 Spaces: the summary and each growing card's minutes
+  const M = ready(FAM, { tab: "mine" }), mh = M.html(), mt = text(mh);
+  ok("⚙ My garden loads both and puts \"⏱ This plan\" under the 🧺 Spaces intro, marked as an estimate", M.work() === "gardenwork.js,gardenworkpage.js" && mh.indexOf("⏱ This plan") > mh.indexOf("🧺 Spaces") && mh.indexOf("⏱ This plan") < mh.indexOf("Bed 1") && /This plan: about .* 🤔 estimate/.test(mt));
+  ok("…Bed 1's card shows its minutes and its weeding; the compost heap's shows none", (() => { const b = mh.slice(mh.indexOf("Bed 1"), mh.indexOf("Heap")), hp = mh.slice(mh.indexOf("Heap")); return /⏱ This week: about \d+ min/.test(text(b)) && /Weeding: not weeded yet/.test(text(b)) && !/⏱/.test(hp); })());
+  ok("…with no forecast on this device, watering says it assumes a normal month's rain", /Watering assumes a normal June's rain/.test(mt) && !M.net);
+  // ✓ Weeded: one record; "took me" rides on it; Undo removes it
+  const W1 = ready(FAM); W1.doc.getElementById("gdn-wkm-s-bed1aa").value = "25"; W1.ctx.gdnWkDone("s-bed1aa");
+  const w = W1.writes;
+  ok("✓ Weeded writes ONE record at garden/log/l-…: {t:\"weed\", space, iso: today, by:\"mom\", mins: 25}", w.length === 1 && w[0].op === "set" && /^garden\/log\/l-[a-z0-9]{4,24}$/.test(w[0].path)
+    && J(w[0].val) === J({ t: "weed", space: "s-bed1aa", iso: "2026-06-10", by: "mom", mins: 25 }), w);
+  ok("…the page shows ↩ Undo, and the line now counts from today (due in N days)", /↩ Undo/.test(W1.html()) && /✓ Weeded Bed 1 \(25 min\)/.test(text(W1.html())) && /Due in \d+ days?/.test(text(W1.html())));
+  W1.ctx.gdnUndoIt();
+  ok("↩ Undo removes that one record and nothing else", W1.writes.length === 2 && W1.writes[1].op === "remove" && W1.writes[1].path === w[0].path, W1.writes);
+  const W2 = ready(FAM); W2.ctx.gdnWkDone("s-bed1aa");
+  ok("no minutes typed: the record has no mins", W2.writes.length === 1 && !("mins" in W2.writes[0].val));
+  const W3 = ready(FAM); W3.doc.getElementById("gdn-wkm-s-bed1aa").value = "2.5"; W3.ctx.gdnWkDone("s-bed1aa");
+  ok("odd minutes: nothing written, a plain message in the open group", W3.writes.length === 0 && /whole number from 1 to 600/.test(text(W3.html())) && W3.T.wkFold().weed === true);
+  const D = ready(FAM, { mom: false, kiosk: true, role: "dad" }); D.ctx.gdnWkDone("s-bed1aa");
+  ok("Dad on his own link: ✓ Weeded writes the record with by:\"dad\"", D.writes.length === 1 && D.writes[0].val.by === "dad", D.writes);
+  const Y = ready(FAM, { dry: true }); Y.ctx.gdnWkDone("s-bed1aa");
+  ok("?dryrun=1: ✓ Weeded writes nothing to the database", Y.writes.length === 0);
+  const K = boot({ mom: false }); const kh = K.open(); K.ctx.gdnWkDone("s-bed1aa"); K.ctx.gdnWkFold("weed", true);
+  ok("a kid's device: locked, nothing read, no file loaded, ✓ Weeded writes nothing", /Mom and Dad only/.test(kh) && K.listens.length === 0 && K.scripts.length === 0 && K.writes.length === 0);
+  const P2 = ready(FAM);
+  ok("put() refuses any other log record (water, a put-away or missing space, extra fields, a future day)", [
+    { t: "water", space: "s-bed1aa", iso: "2026-06-10", by: "mom" }, { t: "weed", space: "s-zzzz01", iso: "2026-06-10", by: "mom" },
+    { t: "weed", space: "s-bed1aa", iso: "2026-06-10", by: "mom", text: "x" }, { t: "weed", space: "s-bed1aa", iso: "2026-06-11", by: "mom" }].every(v => P2.T.put("garden/log/l-test01", v) === false) && P2.writes.length === 0);
+  const P3 = boot(); P3.open(); P3.T.setData(FAM);
+  ok("…and refuses a ✓ Weeded record before the work files are loaded", P3.T.put("garden/log/l-test01", { t: "weed", space: "s-bed1aa", iso: "2026-06-10", by: "mom" }) === false && P3.writes.length === 0);
+  const F = ready(FAM); F.ctx.gdnWkFold("weed", true); F.T.draw();
+  ok("a fold stays open across a redraw (gdnWkFold)", /<details class="gdn-miss" open/.test(F.html()));
+}
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

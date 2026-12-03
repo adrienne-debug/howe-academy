@@ -218,8 +218,9 @@ function bar(v, max) {
 function summaryHTML(ctx, V) {
   V = V || view(ctx);
   const e = ctx.esc, M = V.M, S = V.season;
-  let h = '<div class="gdn-facts"><div><b>⏱ This plan:</b> ' + e(hm(V.now.total)) + " this week";
-  if (S.total > 0) h += " · " + e(hm(S.heaviest.total)) + " in the busiest week (the week of " + e(fmtIso(S.heaviest.start)) + ") · " + e(hm(S.total)) + " for " + M.year;
+  const late = V.now.spaces.some(r => r.parts.some(x => /late weeding/.test(x.what)));   // this week counts catch-up; the year assumes weeding on time
+  let h = '<div class="gdn-facts"><div><b>⏱ This plan:</b> ' + e(hm(V.now.total)) + " this week" + (late ? " (late weeding adds to it)" : "");
+  if (S.total > 0) h += " · " + e(hm(S.heaviest.total)) + " in the busiest week" + (late ? " with weeding on time" : "") + " (the week of " + e(fmtIso(S.heaviest.start)) + ") · " + e(hm(S.total)) + " for " + M.year;
   h += " " + EST + "</div>";
   if (V.next && V.next.total > 0) h += '<div class="gdn-note">Next year\'s plantings so far: ' + e(hm(V.next.total)) + " for " + (M.year + 1) + ".</div>";
   if (V.T.n) h += '<div class="gdn-note">Weeding is counted at about ' + Math.round(V.T.factor * 10) * 10 + "% of the starting estimate, from " + V.T.n + " timed weeding" + (V.T.n === 1 ? "" : "s") + " in your garden.</div>";

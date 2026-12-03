@@ -564,12 +564,21 @@ const CSS = `
 function style() {
   try { if (typeof document !== "undefined" && document.head && !document.getElementById("gdwx-style")) { const s = document.createElement("style"); s.id = "gdwx-style"; s.textContent = CSS; document.head.appendChild(s); } } catch (e) {}
 }
+// forecast() → the forecast already kept on THIS device for the saved spot, made today; else null. It reads the device copy and
+// NEVER asks the internet (GARDENWORKHOOK 2026-12-03: Work and weeds uses its past 7 days' rain for this week's watering; with
+// none, that page says it assumes a normal month's rain). Mom or Dad only, like everything here.
+function forecast() {
+  if (!page || !can()) return null;
+  const s = locOf(call("place", null)); if (!s) return null;
+  useKey(keyFor(s));
+  return sameDay() ? st.fc : null;
+}
 // bind(page): garden.js hands over what this file may ask of the page. Called from renderGarden (Mom or Dad only).
 function bind(p) { page = p || null; style(); }
 
 const handlers = { gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine };
 const API = {
-  bind, weekHTML, placeHTML, want, withLoc, locOf, spot, parseSpot, sentWords, CACHE_MIN, TRY_GAP_MIN, LS_KEY, CSS, handlers,
+  bind, weekHTML, placeHTML, want, forecast, withLoc, locOf, spot, parseSpot, sentWords, CACHE_MIN, TRY_GAP_MIN, LS_KEY, CSS, handlers,
   _test: {
     env, state: () => st, ui: () => ui,
     reset: () => { lastW = null; foldOpen = false; st = { key: "", status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: st.seq + 1 }; ui = { found: null, finding: false, msg: "", change: false, ask: false }; page = null; },

@@ -100,7 +100,8 @@ ok("every record the form makes is one putOk accepts", [{ name: "A", kind: "bed"
   .every(v => { const x = fF(v); return x.rec && G.putOk(pa("garden/spaces/s-test0001"), x.rec, C); }));
 
 console.log("\n── gardenwork reads a record as written ──");
-ok("area: 4 × 8 = 32, 2 sq ft = 2; mulch, water and raised read through", W.spaceArea(bed) === 32 && W.spaceArea(pots) === 2 && G.area(bed) === 32 && G.area(pots) === 2);
+// GARDENWORKPAGE 2026-12-03: gardenwork counts a container group's whole area (5 pots of 2 sq ft = 10); area() stays one pot's
+ok("area: 4 × 8 = 32; 5 pots of 2 sq ft = 10 to gardenwork, one pot's 2 here; mulch, water and raised read through", W.spaceArea(bed) === 32 && W.spaceArea(pots) === 10 && G.area(bed) === 32 && G.area(pots) === 2);
 {
   const year = 2027;
   let fine = true, why = "";
@@ -212,6 +213,11 @@ console.log("\n── the HTML ──");
 const crop = id => P.byId(id) || X.byId(id) || null;
 const ctx = (o) => Object.assign({ spaces: SP, plantings: PL, year: 2027, can: true, esc, q, badge, crop, form: null, msg: "" }, o || {});
 const strip = h => h.replace(/<[^>]*>/g, " ");
+ok("GARDENWORKHOOK: ctx.top goes after the intro, ctx.more(sid) on each growing space's card (not a compost heap's), and both are optional",
+  (() => { const sp = { "s-bed00001": { name: "Bed A", kind: "bed", w: 4, l: 8, order: 0, ts: T }, "s-heap0001": { name: "Heap", kind: "compost", order: 1, ts: T } };
+    const h = G.listHTML(ctx({ spaces: sp, plantings: {}, top: "<i>TOP</i>", more: sid => "<i>MORE " + sid + "</i>" }));
+    return h.indexOf("<i>TOP</i>") > h.indexOf("gdn-sub") && h.indexOf("<i>TOP</i>") < h.indexOf("Bed A") && h.includes("MORE s-bed00001") && !h.includes("MORE s-heap0001")
+      && h.indexOf("MORE s-bed00001") < h.indexOf("Heap") && !/TOP|MORE/.test(G.listHTML(ctx({ spaces: sp, plantings: {} }))); })());
 let H = G.listHTML(ctx({ spaces: {}, plantings: {} }));
 ok("empty: a plain sentence and ＋ Add a space", /No spaces yet\. Add each bed, row, group of pots or other spot you grow in — only a name is needed\./.test(H) && /gdnSpcAdd\(\)/.test(H));
 H = G.listHTML(ctx());
