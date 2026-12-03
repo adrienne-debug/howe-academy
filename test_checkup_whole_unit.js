@@ -41,7 +41,7 @@ function loader(src) {
   const fn = name => { const i = src.indexOf("function " + name + "("); if (i < 0) throw new Error("no " + name); let d = 0, j = i, seen = false; for (; j < src.length; j++) { const c = src[j]; if (c === "{") { d++; seen = true; } else if (c === "}") { d--; if (seen && d === 0) break; } } return src.slice(i, j + 1); };
   const ck = cut("// CHECKUP_START", "// CHECKUP_END") + (src.indexOf("// CKWHOLE_START") >= 0 ? cut("// CKWHOLE_START", "// CKWHOLE_END") : "");
   return ["famDefs", "famList", "famDoneN", "famTrack", "mastDrillSettings", "mastIntroMaxFor", "mastIsParked", "mastIsDue", "mastIsNeverDrill", "mastFullBank", "mastMintFromBank",
-    "unitEnroll", "mastDefKeyOk", "ckSessionFilter", "_ustCards", "_ustStageDef", "_unitStagedEnrollPending", "_wrEnrollLocked", "ubUnchecked"].map(fn).join("\n") + "\n" +
+    "unitEnroll", "mhqSessDelete", "mastDefKeyOk", "ckSessionFilter", "_ustCards", "_ustStageDef", "_unitStagedEnrollPending", "_wrEnrollLocked", "ubUnchecked"].map(fn).join("\n") + "\n" +
     cut("// UNITTRACK_START", "// UNITTRACK_END") + "\n" + cut("// PUTSCHED_START", "// PUTSCHED_END") + "\n" + cut("// ── RS4K_GATE_START", "// ── RS4K_GATE_END") + "\n" +
     cut("// GATESTART_START", "// GATESTART_END") + "\n" + cut("// ── MST_ENGINE_START ──", "// ── MST_ENGINE_END ──") + "\n" + ck;
 }
@@ -82,7 +82,7 @@ function world(src, o) {
     gwShowToast: m => toasts.push(m), _mastRe: () => {}, renderAll: () => {}, renderUnits: () => {}, alert: () => {},
     cap: s => String(s).charAt(0).toUpperCase() + String(s).slice(1), haKeys: x => x,
     HA_LS: { setItem() {}, getItem() { return null; } }, document: { getElementById: () => null },
-    weekData: { tasks: [] }, dbg: () => {}, setInterval: () => 0, clearInterval: () => {},
+    weekData: { tasks: [] }, dbg: () => {}, mhqKid: "pip", mhqSessionRows: () => [], confirm: () => true, setInterval: () => 0, clearInterval: () => {},
     db: { ref: p => ({ set: v => writes.push(["set", p, J(v)]), update: v => writes.push(["update", p, J(v)]), remove: () => writes.push(["remove", p]), transaction: () => writes.push(["tx", p]) }) } };
   vm.createContext(ctx);
   vm.runInContext(src === SRC ? CODE : loader(src), ctx);
@@ -318,7 +318,7 @@ console.log("\n── 9 · long fronts fit a phone; the deck heads the card ─�
 
 console.log("\n── 10 · staged check-ups: exactly as before (this tree minus CKWHOLE, same taps) ──");
 {
-  ok("the baseline: 4 changed lines undone, 7 added lines dropped", BASE.undone.length === 4 && BASE.dropped.length === 7 && new Set(BASE.undone).size === 4, { undone: BASE.undone, dropped: BASE.dropped });
+  ok("the baseline: 4 changed lines undone, 8 added lines dropped", BASE.undone.length === 4 && BASE.dropped.length === 8 && new Set(BASE.undone).size === 4, { undone: BASE.undone, dropped: BASE.dropped });
   ok("the baseline has no CKWHOLE at all (no ckwCards, no hold, no tag)", !/CKWHOLE|ckwCards|ckwHeld|ckwMakeCard|ckwFinish|session\.whole/.test(BASE.src));
   const base = BASE.src;
   const run = src => {
@@ -359,6 +359,40 @@ console.log("\n── 10 · staged check-ups: exactly as before (this tree minus
     const a = sp(SRC), b = sp(base);
     ok("a staged spelling check-up's screen is the same as before", a === b);
   }
+}
+
+console.log("\n── 10b · Mom deletes a check-up (Mom HQ → its 🩺 row → Delete) ──");
+{
+  // mid-way: 8 asked (✓ / 〰 / ✗ by RULE), then deleted
+  const mid = o => { const w = world(SRC, o); startWhole(w, "pip", 8); w.ctx.ckStart("pip", w.sid, 0); for (let i = 0; i < 8; i++) tap(w, RULE(front(w).card.name)); return w; };
+  const w = mid();
+  const calls = []; const real = w.ctx.ckwMakeCard; w.ctx.ckwMakeCard = function (kid, dk, c, items) { calls.push(dk + "|" + c.name); return real(kid, dk, c, items); };
+  const known = J(w.M.pip.filter(i => i.status === "active"));
+  ok("before the delete: held, nothing learning", w.ctx.mastBankEligible("pip", "Vocabulary").length === 0 && !w.M.pip.some(i => i.status === "introduction"));
+  w.writes.length = 0; w.ctx.mhqSessDelete(w.sid);
+  ok("the session is gone and the hold lifted", !w.M.pip_sessions[w.sid] && w.ctx.mastBankEligible("pip", "Prefixes").length === 7);
+  ok("the kid is still in the unit", w.ctx.unitStudies.wordlab.enrolled.pip === true);
+  const lrn = w.M.pip.filter(i => i.status === "introduction");
+  const perDeck = d => lrn.filter(i => i.subject === d).length;
+  ok("the unit's normal start ran: Prefixes 3 · Vocabulary 5 · Sentences 2 learning", perDeck("Prefixes") === 3 && perDeck("Vocabulary") === 5 && perDeck("Sentences") === 2, lrn.map(i => i.subject + "|" + i.prompt));
+  const order = d => WORDLAB().decks.find(x => x.key === d).cards.map(c => c.name);
+  ok("…the first cards per deck that had no card yet, in card order", ["Prefixes", "Vocabulary", "Sentences"].every(d => { const have = new Set(JSON.parse(known).filter(i => i.subject === d).map(i => i.prompt)); return J(lrn.filter(i => i.subject === d).map(i => i.prompt)) === J(order(d).filter(n => !have.has(n)).slice(0, d === "Prefixes" ? 3 : d === "Vocabulary" ? 5 : 2)); }));
+  ok("…every one made by ckwMakeCard", lrn.length === calls.length && lrn.every(i => calls.indexOf(i.subject + "|" + i.prompt) >= 0), calls);
+  ok("the ✓ / 〰 cards are untouched", J(w.M.pip.filter(i => i.status === "active")) === known);
+  ok("one targeted update of the started cards, then the session remove — nothing else", w.writes.length === 2 && w.writes[0][0] === "update" && w.writes[0][1] === "mastery/pip" && Object.keys(JSON.parse(w.writes[0][2])).length === lrn.length && w.writes[1][0] === "remove" && w.writes[1][1] === "mastery/pip_sessions/" + w.sid, w.writes.map(x => x[0] + " " + x[1]));
+  ok("the check-up's answers stay where they were (mastery/<kid>_checkup, as for any deleted check-up)", Object.keys(w.ctx.ckState("pip", w.sid).f).length > 0);
+  const wd = mid({ dry: true }); wd.writes.length = 0; wd.ctx.mhqSessDelete(wd.sid);
+  ok("dry run: the start's cards are not written (only the delete's own remove, as the delete always did)", wd.writes.every(x => x[0] === "remove") && wd.M.pip.some(i => i.status === "introduction"), wd.writes);
+  const wf = world(SRC); startWhole(wf, "pip", 20); runAll(wf, RULE);
+  const after = J(wf.M.pip); wf.writes.length = 0; wf.ctx.mhqSessDelete(wf.sid);
+  ok("a FINISHED one: deleted as before — no new cards", J(wf.M.pip) === after && wf.writes.length === 1 && wf.writes[0][0] === "remove", wf.writes);
+  const runDel = src => { const v = world(src); const sid = "checkup_factlab_1";
+    v.M.pip_sessions = { [sid]: { name: "Check-up: Times tables", emoji: "🩺", kind: "checkup", who: "mom", unit: "factlab", stage: 1, perDay: 10, quick: 5, untested: "spot" } };
+    v.kid = "pip"; v.sid = sid; v.sess = () => v.ctx.ckSession("pip", sid); v.ctx.ckStart("pip", sid, 0); for (let i = 0; i < 6; i++) tap(v, i % 3 ? "c" : "m");
+    v.ctx.unitStudies.factlab.enrolled = { pip: true }; v.writes.length = 0; v.ctx.mhqSessDelete(sid); return J({ m: v.M, w: v.writes }); };
+  ok("a staged check-up: deleted exactly as in the control (this tree minus CKWHOLE)", runDel(SRC) === runDel(BASE.src));
+  const runDel2 = src => { const v = world(src); v.M.pip_sessions = { ds: { name: "Daily Study", kind: "all", who: "solo" } }; v.writes.length = 0; v.ctx.mhqSessDelete("ds"); return J({ m: v.M, w: v.writes }); };
+  ok("any other session: deleted exactly as in the control", runDel2(SRC) === runDel2(BASE.src));
 }
 
 console.log("\n── 11 · the hooks are where they should be ──");

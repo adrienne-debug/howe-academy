@@ -78692,6 +78692,23 @@ function ckwFinish(kid,s,st){
   try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
   return iu;
 }
+// Mom deletes an UNFINISHED whole-unit check-up (Mom HQ → its 🩺 row → Delete; hub review 2026-12-03): the hold lifts with the
+// record, but nothing would start — ckwStart runs only on the finishing tap, the unit's Start is off for an enrolled kid, and the
+// drill's auto-pull needs a learning card to graduate. So the unit's normal start runs right here (ckwStart: the first few cards per
+// deck that have no card yet, in card order, gates kept). A finished one (fin), a staged check-up, any other session: nothing.
+// Called by mhqSessDelete after Mom's OK and before the record is removed (it reads the record). Targeted; nothing in dry run.
+function ckwOnDelete(kid,sid){
+  try{
+    const raw=((typeof masteryData!=="undefined"&&masteryData&&masteryData[kid+"_sessions"])||{})[sid];
+    if(!raw||raw.kind!=="checkup"||!raw.whole) return null;
+    if((((masteryData[kid+"_checkup"])||{})[sid]||{}).fin) return null;
+    const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[raw.unit]:null; if(!u||!((u.enrolled||{})[kid])) return null;
+    const iu=ckwStart(kid,u);
+    if(ckwLive()&&Object.keys(iu).length) db.ref("mastery/"+kid).update(iu);
+    try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+    return iu;
+  }catch(e){ return null; }
+}
 // Start one (Mom): the session record, then (a kid not in the unit yet) the enrolment without a start. For an enrolled kid only the
 // cards with no card yet are asked. Returns the sid, or null.
 function ckwCreate(unitId,kid,perDay){
@@ -84232,6 +84249,7 @@ function mhqSessDelete(sid) {
   let msg = row && row.name ? 'Delete "' + row.name + '"?' : "Delete this study session?";
   if (row && row.linked && row.linked.length) msg += "\n\nThis is linked from the schedule: " + row.linked.join(", ") + ".";
   if (!confirm(msg)) return;
+  if (typeof ckwOnDelete === "function") ckwOnDelete(kid, sid);   // 🩺 CKWHOLE: an unfinished whole-unit check-up ended by Mom → the unit's normal start runs now (reads the record before it goes)
   if (masteryData[kid + "_sessions"]) delete masteryData[kid + "_sessions"][sid];
   if (typeof db !== "undefined" && db) db.ref("mastery/" + kid + "_sessions/" + sid).remove();
   try { HA_LS.setItem("ha_mastery", JSON.stringify(masteryData)); } catch (e) {}
