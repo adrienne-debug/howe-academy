@@ -71,6 +71,22 @@ PAIRS.forEach(([before, after], i) => { if (count(CONTROL, after) !== 1) missing
 ok("every tagged line is found exactly once and undone (" + PAIRS.length + " pairs)", !missing.length, missing);
 ok("the control has no WRANYFAM left, and has the old name list back", CONTROL.indexOf("WRANYFAM") < 0 && CONTROL.indexOf("const WR_ATTACH_KIDS=") > 0 && CONTROL.indexOf("const WR_RETIRE_BUILTIN=") > 0);
 
+// ── hub's proof (2026-12-03): the real constants — every MAST_BANK_MAP kid with a Greek & Latin Roots line — respell EXACTLY the
+// kids the old code retired (WR_RETIRE_BUILTIN, read from the control); the kids it attached but did not retire do not respell ──
+{ const map = /const MAST_BANK_MAP=\{([^}]*)\}/.exec(SRC)[1].split(",").map(p => p.split(":").map(x => x.trim())).filter(p => p.length === 2);
+  const lineOfBank = cn => { const i = SRC.indexOf("const " + cn + "={"); if (i < 0) return null; const end = SRC.indexOf("\n};", i);
+    const m = /"Greek & Latin Roots":(\[[^\]]*\])/.exec(SRC.slice(i, end)); return m ? JSON.parse(m[1]) : null; };
+  const withLine = map.map(([kid, cn]) => ({ kid, line: lineOfBank(cn) })).filter(x => x.line);
+  const realCards = new Function(SRC.slice(SRC.indexOf("// STARTER_UNITS_START"), SRC.indexOf("// STARTER_UNITS_END")).replace(/^[\s\S]*?(const WR_DECK=)/, "$1").split("// WORDROOTS_END")[0] + "; return _wrDecks()[0].cards;")();
+  const resp = withLine.filter(x => x.line.some(n => { const c = wrMatch(n, realCards); return !!(c && c.name !== n); })).map(x => x.kid).sort();
+  const oldRetire = JSON.parse(/const WR_RETIRE_BUILTIN=(\[[^\]]*\]);/.exec(CONTROL)[1]).slice().sort();
+  const oldAttach = JSON.parse(/const WR_ATTACH_KIDS=(\[[^\]]*\]);/.exec(CONTROL)[1]);
+  const diff = withLine.filter(x => (resp.indexOf(x.kid) >= 0) !== (oldRetire.indexOf(x.kid) >= 0)).map(x => ({ kid: x.kid, respelled: x.line.filter(n => { const c = wrMatch(n, realCards); return c && c.name !== n; }) }));
+  ok("real MAST_BANK_MAP: " + withLine.length + " kids have a Greek & Latin Roots line; " + resp.length + " respell — exactly the old WR_RETIRE_BUILTIN (" + oldRetire.length + ")", withLine.length >= 1 && J(resp) === J(oldRetire), diff);
+  const keptOld = oldAttach.filter(k => oldRetire.indexOf(k) < 0);
+  ok("…the " + keptOld.length + " kid(s) the old code attached but did not retire do not respell (and have a line)", keptOld.length >= 1 && keptOld.every(k => withLine.some(x => x.kid === k) && resp.indexOf(k) < 0), keptOld);
+  ok("…every kid the old code attached has a built-in line (so wrHeld holds them even before kidStage)", oldAttach.every(k => withLine.some(x => x.kid === k))); }
+
 // ── a world: the real STARTER_UNITS block (WORDROOTS, WRATTACH, WRANYFAM, UNIT_STAGES) + the real check-up start ──
 const fnOf = (text, n) => { const i = text.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = text.indexOf("{", i); k < text.length; k++) { if (text[k] === "{") d++; else if (text[k] === "}") { d--; if (!d) return text.slice(i, k + 1); } } };
 const lineOf = (text, head) => { const i = text.indexOf(head); if (i < 0) throw new Error("missing " + head); return text.slice(i, text.indexOf("\n", i)); };
