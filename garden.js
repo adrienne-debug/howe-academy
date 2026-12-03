@@ -44,6 +44,9 @@
 //   🌦 Weather  GARDENWXHOOK 2026-12-03 (plan step 4, below): Mom saves where the garden is (⚙ My garden, gardenwxpage.js's
 //               placeHTML); This week then opens with one short weather line (tonight's low and the frost call) and folds the
 //               rest under it: frost tonight, inside the greenhouse / frame / cover, soil warm enough, best days for jobs.
+//   ❄️ NOW      GARDENFROSTNOW 2026-12-03 (plan §1 "🔴 NOW on Home Base": frost tonight; her "do all of them" 2026-12-03): when a
+//               frost is forecast tonight and a crop of theirs out in the open is at risk, the first of the garden's NOW lines
+//               on Home Base says so and opens This week. Mom's own device only; the weather files load only past its gate.
 //
 // DATA — this file is the only reader and the only writer of garden/; index.html never reads it. Nothing is read until the page
 // or the 🔴 NOW line asks; the NOW line reads garden/picks first and goes no further for a family with no picks.
@@ -105,7 +108,8 @@
 // gardencare_nc_central.js (the upkeep on a crop card, GARDENUPKEEP) only when a crop card is drawn, and gardenspaces.js
 // (GARDENSPACESPAGE) only when ⚙ My garden or a planting's own page is drawn, and gardenwxpage.js (the weather on the page,
 // GARDENWXHOOK) only when 📅 This week or ⚙ My garden is drawn for Mom or Dad, with gardenwx.js (the weather rules) only on
-// This week once a spot is saved, and gardenwork.js + gardenworkpage.js (Work and weeds, GARDENWORKHOOK) only when 📅 This week
+// This week once a spot is saved — and both for the 🔴 NOW line only past GARDENFROSTNOW's gate (Mom's own device, a spot, a
+// crop out in the open, the family's frost season; never wake(), never a dry run), and gardenwork.js + gardenworkpage.js (Work and weeds, GARDENWORKHOOK) only when 📅 This week
 // or ⚙ My garden is drawn for Mom or Dad and a space that is not put away has a planting, and gardenharvest.js (GARDENHARVESTPAGE)
 // only when 🥕 Harvest is drawn, and gardenmoney.js (GARDENMONEYHOOK) only when 💰 Money is drawn or the Budget ▸ Overview card asks, and gardenmap.js (GARDENMAPPAGE) only when 🗺 Open the map is tapped, and gardenjobs.js (GARDENJOBSHOOK) only when 📅 This week is drawn with picks for Mom or Dad, and gardenseedphoto.js (GARDENSEEDPHOTOHOOK) only once 📷 or 🧾 is tapped on 🫘 Seeds — never for the 🔴 NOW line, never on a kid's device. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
 // windows into the engine's shape (keeping their own sureness — never NC State's); a window with only months or words makes no
@@ -128,8 +132,8 @@ const FILES={
   flow:{f:"gardenflow.js",ok:()=>!!window.HA_GARDEN_FLOW},
   care:{f:"gardencare_nc_central.js",ok:()=>{try{return !!(window.HA_GARDEN_CARE||{})["nc-central"];}catch(e){return false;}}},   // GARDENUPKEEP: only when a card is drawn
   spaces:{f:"gardenspaces.js",ok:()=>!!window.HA_GARDEN_SPACES},   // GARDENSPACESPAGE: only for ⚙ My garden and a planting's page
-  wxpage:{f:"gardenwxpage.js",ok:()=>!!window.HA_GARDEN_WXPAGE},   // GARDENWXHOOK: only for This week and ⚙ My garden (never wake())
-  wx:{f:"gardenwx.js",ok:()=>!!window.HA_GARDEN_WX},   // GARDENWXHOOK: only on This week, and only once a spot is saved
+  wxpage:{f:"gardenwxpage.js",ok:()=>!!window.HA_GARDEN_WXPAGE},   // GARDENWXHOOK: only for This week and ⚙ My garden (never wake()),
+  wx:{f:"gardenwx.js",ok:()=>!!window.HA_GARDEN_WX},   // and only once a spot is saved; for the NOW line only past GARDENFROSTNOW's gate
   work:{f:"gardenwork.js",ok:()=>!!window.HA_GARDEN_WORK},   // GARDENWORKHOOK: only for This week and ⚙ My garden, and only
   workpage:{f:"gardenworkpage.js",ok:()=>!!window.HA_GARDEN_WORKPAGE},   // when a space has a planting (never wake())
   harvest:{f:"gardenharvest.js",ok:()=>!!window.HA_GARDEN_HARVEST},   // GARDENHARVESTPAGE: only when 🥕 Harvest is drawn (never wake())
@@ -255,8 +259,9 @@ function changed(){
   if(nowAsked&&hasPicks())wake();else if(root){xNeed();flowNeed();}
   if(mnCardAsked)mnPatchCard();   // GARDENMONEYHOOK: the Budget ▸ Overview card fills in when its numbers arrive
   if(onPage()){if(!busy())draw();else patchMore();return;}
-  if(nowAsked){const s=nowSig();if(s!==nowLast){nowLast=s;try{if(typeof giftNowRepaint==="function")giftNowRepaint();}catch(e){}}}
+  if(nowAsked)nowRepaint();
 }
+function nowRepaint(){const s=nowSig();if(s!==nowLast){nowLast=s;try{if(typeof giftNowRepaint==="function")giftNowRepaint();}catch(e){}}}   // Home Base only (giftNowRepaint checks)
 
 // ── the extra pack in the engine's shape (its windows keep their own sureness; never NC State's) ──
 const XHOW={seed:"seed",plant:"transplant",slip:"transplant",bulb:"bulb",crown:"crown",tuber:"tuber","bare-root":"plant",container:"plant",division:"plant"};
@@ -385,13 +390,16 @@ function nowText(it){
   return head+lc+" from "+fmtIso(it.start)+(it.daysUntil===1?" (tomorrow)":" (in "+it.daysUntil+" days)");
 }
 // the 🔴 NOW lines: up to three; the most urgent next step of something already started (late, due or within a week) always
-// keeps one of them — after the last calls, and never pushed off by them
-function nowTexts(t){
+// keeps one of them — after the last calls, and never pushed off by them. k = the slots left (GARDENFROSTNOW: ❄️ frost tonight
+// takes the first of the three when it shows, so k is 2 then, and the next step still keeps one)
+function nowTexts(t,k){
+  k=k||3;
   const L=nowList(t),T=L.map(nowText),g=growNow(t).filter(o=>o.n.status!=="waiting")[0];
-  if(g)T.splice(Math.min(2,L.filter(i=>i.status==="last").length),0,plain(g.n.line));
-  return T.slice(0,3);
+  if(g)T.splice(Math.min(k-1,L.filter(i=>i.status==="last").length),0,plain(g.n.line));
+  return T.slice(0,k);
 }
-function nowSig(){return hasPicks()&&core()?JSON.stringify(nowTexts()):"";}
+// what Home Base shows, as one string: a change repaints it. The frost part is read from the device copy only ({ask:false}).
+function nowSig(){if(!(hasPicks()&&core()))return "";const f=frostNow(false);return JSON.stringify([f.sig,nowTexts(undefined,f.line?2:3)]);}
 // 🔴 NOW on Home Base (index.html's gardenNowHTML asks; Mom only — index checks momHere and Dad's link before calling)
 window.gardenNowLines=function(){
   nowAsked=true;
@@ -399,12 +407,13 @@ window.gardenNowLines=function(){
   listen("picks");
   if(!seen.picks||!hasPicks()){nowLast="";return {n:0,html:""};}   // a family with no picks: nothing more is read or loaded
   wake();
-  const L=nowTexts();nowLast=nowSig();
-  if(!L.length)return {n:0,html:""};
+  const fr=frostNow(true),L=nowTexts(undefined,fr.line?2:3);nowLast=nowSig();   // GARDENFROSTNOW: never waits on the forecast
+  if(!L.length&&!fr.line)return {n:0,html:""};
   let h='<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">🌱 Garden</div>';
+  if(fr.line)h+=fr.line.html;   // ❄️ frost tonight first: the one line about tonight
   L.forEach(it=>{h+='<button onclick="mpGoto(\'garden\')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;background:#f0fdf4;border:none;border-left:3px solid #15803d;border-radius:8px;margin-bottom:6px;cursor:pointer;font-family:inherit;color:inherit">'
     +'<span style="flex:1;font-size:13px;font-weight:700">'+esc(it)+'</span><span style="font-size:11px;font-weight:800;color:#15803d;white-space:nowrap">Open ›</span></button>';});
-  return {n:L.length,html:h};
+  return {n:L.length+(fr.line?1:0),html:h};
 };
 
 // ── 🌱 Growing now: what comes next for each planting (GARDENSTEPS 2026-12-01; gardenflow.js, loaded only for a planting) ──
@@ -821,7 +830,8 @@ function cardHTML(C,id){
 const WXP={can:()=>can(),isMom:()=>isMom(),dry:()=>dry(),today:()=>today(),place:()=>gd.place,placeNext:()=>placeNext(),
   putPlace:n=>{const X=window.HA_GARDEN_WXPAGE,s=X&&X.locOf(n);if(n&&(n.lat!=null||n.lon!=null)&&!s)return false;   // only a rounded spot
     if(s){n.lat=s.lat;n.lon=s.lon;}return put("garden/place",n);},
-  redraw:()=>{if(onPage()&&!busy())draw();},go:k=>gdnSec(k)};
+  redraw:()=>{if(onPage()){if(!busy())draw();}else if(nowAsked)nowRepaint();},go:k=>gdnSec(k),   // off the page: Home Base, when the answer is in
+  home:()=>momOk()&&!dadOk()};   // GARDENFROSTNOW: the NOW line's fetch is Mom's own device only (never Dad's link)
 function wxPage(){   // gardenwxpage.js for Mom or Dad, bound to this page; null while it loads (or on any other device)
   if(!can())return null;
   if(!FILES.wxpage.ok()){need("wxpage");return null;}
@@ -874,6 +884,47 @@ function wxMayBeOut(C,f,id,t){
     return false;});
 }
 // GARDENWXHOOK_END
+
+// GARDENFROSTNOW_START — ❄️ frost tonight on Home Base's 🔴 NOW (plan §1 "🔴 NOW on Home Base" lists "frost tonight"; §4.9 "only
+// when Garden or Home Base is open (no background timer)"; her "do all of them" 2026-12-03, after the hub told her the forecast
+// would then be fetched while Home Base is open; the hub's gate 2026-12-03). gardenwxpage.js's nowLine makes the call — the same
+// as This week's short line — and owns the fetch (one try an hour with This week, kept on this device, never Firebase).
+// THE GATE, checked before either weather file loads (Home Base stays light): Mom's own device (not Dad's link), not a dry run,
+// the Garden area on, a spot saved, at least one crop out in the open (wxCtx: a planting marked out, or a pick while it could
+// really be outside), and the family's frost season by their own dates (prof: theirs where they changed them). Past it,
+// gardenwxpage.js (~19 KB gzip) and gardenwx.js (~24 KB gzip) load; gardengh.js is already loaded by wake(). Never in wake().
+// frostNow(ask) → {sig, line}: sig is "" (gate shut), "…" (files loading), "-" (no line) or the line's text — nowSig uses it, so
+// Home Base repaints when the files arrive and again when the answer does (WXP.redraw). ask false: the device copy only.
+const FROST_PAD=30;   // CHOICE (the hub's, 2026-12-03): days either side of the family's median frost dates that still count as
+                      // frost season — NOAA's 1-in-10 dates usually sit 2–3 weeks from the median, so 30 leaves room
+function frostAreaOn(){try{return typeof gardenOn!=="function"||!!gardenOn();}catch(e){return true;}}   // index.html's area switch
+// frostSeason(C, t): false only between max(last frost, safe) + FROST_PAD and first frost − FROST_PAD (the year's middle, by the
+// family's own dates); a date it can't read → true (can't tell: the gate stays open). Works when the frost-free stretch crosses
+// New Year (south of the equator) too.
+function frostSeason(C,t){
+  let pr=null;try{pr=prof(C);}catch(e){pr=null;}
+  if(!pr||!isMd(pr.lastFrost)||!isMd(pr.firstFrost)||!/^\d{4}-\d\d-\d\d$/.test(t))return true;
+  const sp=isMd(pr.safe)&&pr.safe>pr.lastFrost&&!(pr.lastFrost>pr.firstFrost)?pr.safe:pr.lastFrost,Y=+t.slice(0,4);
+  const a=addDays(Y+"-"+sp,FROST_PAD),b=addDays(Y+"-"+pr.firstFrost,-FROST_PAD);
+  if(sp<pr.firstFrost)return !(a<=t&&t<=b);   // spring before fall in the calendar year: quiet in the middle
+  return !(t>=a||t<=b);                        // the frost-free stretch crosses New Year
+}
+function frostGate(C){
+  if(!momOk()||dadOk()||dry()||!frostAreaOn()||!wxSpot())return null;
+  const c=wxCtx(C,null);
+  if(!c.crops.some(x=>x.where==="open"))return null;
+  return frostSeason(C,today())?c:null;
+}
+function frostNow(ask){
+  const C=core();if(!C||!allSeen())return {sig:"",line:null};
+  let c=null;try{c=frostGate(C);}catch(e){c=null;}
+  if(!c)return {sig:"",line:null};
+  if(!FILES.wxpage.ok()||!FILES.wx.ok()){if(ask){need("wxpage");need("wx");}return {sig:"…",line:null};}   // their onload calls changed()
+  c.W=window.HA_GARDEN_WX;const X=window.HA_GARDEN_WXPAGE;X.bind(WXP);
+  let line=null;try{line=X.nowLine(c,ask?undefined:{ask:false})||null;}catch(e){line=null;}
+  return {sig:line?line.text:"-",line};
+}
+// GARDENFROSTNOW_END
 
 // ── ⚙ My garden ──
 function mineHTML(C){

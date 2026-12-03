@@ -681,11 +681,66 @@ console.log("\n# GARDENWXHOOK (2026-12-03): the weather files load only where th
   const C = boot(); C.ctx.HA_LS.setItem("ha_gd_sec", "crops"); C.open(); C.load(); C.T.setData({ place: { lat: 35.78, lon: -78.64 }, picks: { kale: { on: true } } }); C.T.reset(); C.ctx.gdnSec("crops"); C.load(); C.T.draw(); C.load();
   ok("🌱 Crops: neither weather file loads", C.files().every(f => !/^gardenwx/.test(f)), C.files());
   const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { kale: { on: true } }); N.load(); N.serve("place", { lat: 35.78, lon: -78.64, has: {} }); ["dates", "plantings", "snooze"].forEach(k => N.serve(k, null)); N.load(); N.ctx.gardenNowLines();
-  ok("the 🔴 NOW line: neither weather file loads", N.files().length >= 3 && N.files().every(f => !/^gardenwx/.test(f)), N.files());
+  ok("the 🔴 NOW line, spot saved but nothing out in the open (kale picked, Dec 1): neither weather file loads (GARDENFROSTNOW's gate)", N.files().length >= 3 && N.files().every(f => !/^gardenwx/.test(f)), N.files());
   const P = ready({ place: { pack: "nc-central", lat: 35.78, lon: -78.64, has: { gh: "unheated" } }, picks: {} }); P.ctx.gdnSec("mine"); P.ctx.gdnSafe();
   ok("a place change (play it safe) writes one garden/place record that keeps lat / lon", P.writes.length === 1 && P.writes[0].path === "garden/place" && P.writes[0].val.lat === 35.78 && P.writes[0].val.lon === -78.64 && P.writes[0].val.safeMode === true, P.writes);
   const K = boot({ mom: false }); K.open();
   ok("a kid's device: no weather file", K.files().length === 0);
+}
+
+console.log("\n# GARDENFROSTNOW (2026-12-03): ❄️ frost tonight on Home Base — the weather files load only past the gate, never in wake()");
+{
+  const SPOT = { pack: "nc-central", has: {}, lat: 35.78, lon: -78.64, ts: 1 };
+  const PEP = { p1: { crop: "pepper", year: 2026, season: "fall", how: "plant", did: { out: "2026-08-10" }, ts: 1 } };
+  const TOM = { p1: { crop: "tomato", year: 2026, season: "spring", how: "plant", did: { out: "2026-05-10" }, ts: 1 } };
+  const wxf = N => N.files().filter(f => /^gardenwx(page)?\.js$/.test(f));
+  // the NOW line asked as Home Base asks it: picks first, then the rest, files loaded, asked again
+  const now = (d, o) => { const N = boot(o); if (o && o.off) N.ctx.gardenOn = () => false;
+    N.ctx.gardenNowLines(); N.serve("picks", d.picks || {}); N.load(); N.serveAll(d); N.load();
+    for (let i = 0; i < 3; i++) { N.ctx.gardenNowLines(); N.load(); } N.r = N.ctx.gardenNowLines(); return N; };
+  const fam = (place, pl, picks) => ({ place, picks: picks || { pepper: { on: true } }, plantings: pl });
+  { const N = now(fam(SPOT, PEP));
+    ok("a spot + peppers planted out, Dec 1 (frost season by the family's dates): gardenwxpage.js and gardenwx.js load, once each", wxf(N).sort().join() === "gardenwx.js,gardenwxpage.js" && N.files().length === new Set(N.files()).size, N.files());
+    ok("… and wrote nothing, and set no listener beyond the NOW line's own", N.writes.length === 0 && N.listens.every(p => /^garden\/(place|picks|dates|plantings|snooze|mycrops)$/.test(p)), N.listens);
+    ok("… with no way to reach the internet here, Home Base still answers (no frost line, nothing invented)", N.r && !/❄️/.test(N.r.html)); }
+  { const N = now(fam({ pack: "nc-central", has: {}, ts: 1 }, PEP));
+    ok("no spot saved: no weather file", wxf(N).length === 0 && N.files().length >= 3, N.files()); }
+  { const N = now(fam(SPOT, {}, { tomato: { on: true }, pepper: { on: true } }));
+    ok("a spot, but nothing out in the open on Dec 1 (summer crops picked, none planted): no weather file", wxf(N).length === 0, N.files()); }
+  { const N = now(fam(Object.assign({}, SPOT, { has: { gh: "unheated" } }), { p1: { crop: "tomato", year: 2026, season: "fall", how: "gh", did: { out: "2026-10-01" }, ts: 1 } }, { tomato: { on: true } }));
+    ok("a spot, but the only planting is in the greenhouse: no weather file (the line is for the open garden)", wxf(N).length === 0, N.files()); }
+  { const N = now(fam(SPOT, TOM, { tomato: { on: true } }), { today: "2026-07-15" });
+    ok("mid-summer by the family's own dates (Jul 15: past May 1 + 30, before Oct 22 − 30), tomatoes out: no weather file", wxf(N).length === 0, N.files()); }
+  { const N = now(fam(Object.assign({}, SPOT, { frost: { firstFrost: "08-01" } }), TOM, { tomato: { on: true } }), { today: "2026-07-15" });
+    ok("… the same day for a family whose first frost is Aug 1 (their own date, changed on ⚙ My garden): both load", wxf(N).length === 2, N.files()); }
+  { const N = now(fam(SPOT, TOM, { tomato: { on: true } }), { today: "2026-06-02" }), M = now(fam(SPOT, TOM, { tomato: { on: true } }), { today: "2026-05-30" });
+    ok("the 30-day margin (a CHOICE, labelled): May 30 still frost season, Jun 2 not", wxf(M).length === 2 && wxf(N).length === 0, [M.files(), N.files()]); }
+  { const N = now(fam(SPOT, PEP), { off: true });
+    ok("the Garden area switched off: no weather file (garden.js checks it too, not only index.html)", wxf(N).length === 0, N.files()); }
+  for (const [nm, o] of [["Dad's link", { mom: false, kiosk: true }], ["Mom on Dad's link", { kiosk: true }], ["a kid's device", { mom: false }], ["a dry run", { dry: true }]]) {
+    const N = now(fam(SPOT, PEP), o);
+    ok(nm + ": no weather file" + (o.dry ? " and no frost line" : ", no NOW line"), wxf(N).length === 0 && (o.dry ? !/❄️/.test(N.r.html) : N.r.n === 0), N.files()); }
+  ok("garden.js defines no function of its own named areaOn or gardenOn (they are index.html's; a local one hid Harvest's Kitchen check)", !/function (areaOn|gardenOn)\s*\(/.test(SRC));
+  ok("wake() itself still asks for neither weather file", !/need\("wx(page)?"\)/.test((SRC.match(/function wake\(\)\{[^\n]*/) || [""])[0]));
+  { const a = SRC.indexOf("// GARDENFROSTNOW_START"), b = SRC.indexOf("// GARDENFROSTNOW_END"), blk = a >= 0 && b > a ? SRC.slice(a, b).replace(/\/\/[^\n]*/g, "") : "";
+    ok("the GARDENFROSTNOW block: no timer, no fetch, no database, no device store, no write of its own; FROST_PAD is 30 and marked a CHOICE", blk.length > 600 && !/setTimeout|setInterval|fetch\(|db\.ref|HA_LS|localStorage|\bput\(/.test(blk) && /const FROST_PAD=30;\s*\/\/ CHOICE/.test(SRC.slice(a, b))); }
+
+  // frost first, and the slots: the three-last-calls family (GARDENSTEPS), with peppers planted out (whose late first picking is
+  // then the most urgent next step) and a frosty forecast already on the device for that day
+  const DAY = "2027-02-12";
+  const hours = []; for (let i = 0; i < 48; i++) { const d = i < 24 ? DAY : "2027-02-13", h = i % 24; hours.push({ t: d + "T" + String(h).padStart(2, "0") + ":00", tempF: 30, feelsF: 30, rainIn: 0, rainProb: 0, thunder: false, windMph: 2, cloudPct: 5, rh: 60 }); }
+  const FC = { place: { lat: 35.78, lon: -78.64 }, made: DAY + "T05:00", source: "open-meteo", hours, days: [{ date: DAY, lowF: 30, highF: 30, rainIn: 0, rainProb: 0, hours: 24 }, { date: "2027-02-13", lowF: 30, highF: 30, rainIn: 0, rainProb: 0, hours: 24 }], past: [] };
+  const LCD = { place: Object.assign({}, SPOT, { has: { gh: "unheated" } }), picks: { broccoli: { on: true }, cabbage: { on: true }, kale: { on: true }, pepper: { on: true } }, plantings: { p1: ONION, p2: PEP.p1 } };
+  { const Lc = ready(LCD, { today: DAY });
+    const k2 = Lc.T.nowTexts(DAY, 2), k3 = Lc.T.nowTexts(DAY), g = k3.filter(x => !/by Feb 15/.test(x));
+    ok("nowTexts(t, 2): two slots still keep the most urgent next step (one last call, then that step — the same one three slots keep)", k3.length === 3 && g.length === 1 && k2.length === 2 && /by Feb 15/.test(k2[0]) && k2[1] === g[0], [k2, k3]); }
+  { const N = boot({ today: DAY }); N.ctx.HA_LS.setItem("ha_gd_wx", JSON.stringify({ v: 1, key: "35.78,-78.64", at: Date.now() - 60000, fc: FC, errors: [], tried: Date.now() - 60000 }));
+    N.ctx.gardenNowLines(); N.serve("picks", LCD.picks); N.load(); N.serveAll(LCD); N.load();
+    for (let i = 0; i < 3; i++) { N.ctx.gardenNowLines(); N.load(); }
+    const r = N.ctx.gardenNowLines(), btn = (r.html.match(/<button[^>]*>.*?<\/button>/g) || []).map(b => b.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+    const g = N.T.nowTexts(DAY).filter(x => !/by Feb 15/.test(x))[0] || "?";
+    ok("with a frost tonight: ❄️ first (\"Freeze tonight, low about 30°F — cover peppers\"), then one last call, then the most urgent next step — three in all, n counts it", r.n === 3 && btn.length === 3 && /^❄️ Freeze tonight, low about 30°F — cover peppers/.test(btn[0]) && /by Feb 15/.test(btn[1]) && btn[2].indexOf(g) === 0, [r.n, btn, g]);
+    ok("… its tap opens Garden ▸ This week (gdwxNowGo); the others stay \"Open ›\"", /onclick="gdwxNowGo\(\)"/.test(r.html) && (r.html.match(/mpGoto\('garden'\)/g) || []).length === 2); }
 }
 
 console.log("\n# 💰 Money on the page (GARDENMONEYHOOK 2026-12-03): loaded and read only for itself; its own write check; the photo door; the redraw; the card");
