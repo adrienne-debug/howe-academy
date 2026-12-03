@@ -462,7 +462,7 @@ console.log("\n# GARDENSTEPS: gardenflow.js loads only for a family with a plant
   N.ctx.gdnStartAsk(id2); N.ctx.gdnStartSave("2027-02-20");
   ok("the first ✓ Started asks for gardenflow.js (once)", N.files().filter(f => f === "gardenflow.js").length === 1, N.files());
   const G = grown({ p1: ONION }, { today: "2027-02-12" });
-  ok("a family with a planting: gardenflow.js loads with the other three, once (and, with a crop picked, the care calendar for 📋 steps that are due — GARDENOWNSTEPS)", G.files().filter(f => f === "gardenflow.js").length === 1 && G.files().filter(f => f !== "gardencare_nc_central.js").length === 4 && G.files().filter(f => f === "gardencare_nc_central.js").length <= 1, G.files());
+  ok("a family with a planting: gardenflow.js loads with the other three, once (and, with a crop picked, the care calendar for 📋 steps that are due — GARDENOWNSTEPS)", G.files().filter(f => f === "gardenflow.js").length === 1 && G.files().filter(f => f !== "gardencare_nc_central.js" && f !== "gardenwxpage.js").length === 4 && G.files().filter(f => f === "gardencare_nc_central.js").length <= 1 && G.files().filter(f => f === "gardenwxpage.js").length <= 1, G.files());   // GARDENWXHOOK: This week also asks for the weather page file (no spot here, so not the rules)
   const P = boot({ today: "2027-02-12" }); P.ctx.gardenNowLines(); P.serve("picks", { "onion-bulb": { on: true } });
   ok("the NOW line with picks but before plantings are in: not loaded yet", P.files().indexOf("gardenflow.js") < 0);
   P.load(); P.serve("place", { has: { shelf: true } }); P.serve("dates", null); P.serve("snooze", null); P.serve("plantings", { p1: ONION });
@@ -662,6 +662,21 @@ console.log("\n# GARDENSTEPS B2: 'missed' only when the window closed after the 
   const K = ready({ place: {}, picks: { kale: { on: true, ts: 12345 } } });
   K.ctx.gdnSeason("kale", "fall");
   ok("choosing Spring / Fall keeps when it was picked (ts unchanged)", K.writes.length === 1 && K.writes[0].val.ts === 12345 && K.writes[0].val.fall === true);
+}
+
+console.log("\n# GARDENWXHOOK (2026-12-03): the weather files load only where the weather is drawn; a place save keeps the spot");
+{
+  const S = ready({ place: { has: {} }, picks: { kale: { on: true } } }); S.load(); S.T.draw();
+  ok("This week for Mom, no spot saved: gardenwxpage.js loads (the 'Weather is off' line), gardenwx.js does not", S.files().indexOf("gardenwxpage.js") >= 0 && S.files().indexOf("gardenwx.js") < 0 && /Weather is off/.test(S.html()), S.files());
+  ok("… and the listeners are still the page's 14 (the weather adds none)", S.listens.length === 14, S.listens);
+  const C = boot(); C.ctx.HA_LS.setItem("ha_gd_sec", "crops"); C.open(); C.load(); C.T.setData({ place: { lat: 35.78, lon: -78.64 }, picks: { kale: { on: true } } }); C.T.reset(); C.ctx.gdnSec("crops"); C.load(); C.T.draw(); C.load();
+  ok("🌱 Crops: neither weather file loads", C.files().every(f => !/^gardenwx/.test(f)), C.files());
+  const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { kale: { on: true } }); N.load(); N.serve("place", { lat: 35.78, lon: -78.64, has: {} }); ["dates", "plantings", "snooze"].forEach(k => N.serve(k, null)); N.load(); N.ctx.gardenNowLines();
+  ok("the 🔴 NOW line: neither weather file loads", N.files().length >= 3 && N.files().every(f => !/^gardenwx/.test(f)), N.files());
+  const P = ready({ place: { pack: "nc-central", lat: 35.78, lon: -78.64, has: { gh: "unheated" } }, picks: {} }); P.ctx.gdnSec("mine"); P.ctx.gdnSafe();
+  ok("a place change (play it safe) writes one garden/place record that keeps lat / lon", P.writes.length === 1 && P.writes[0].path === "garden/place" && P.writes[0].val.lat === 35.78 && P.writes[0].val.lon === -78.64 && P.writes[0].val.safeMode === true, P.writes);
+  const K = boot({ mom: false }); K.open();
+  ok("a kid's device: no weather file", K.files().length === 0);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

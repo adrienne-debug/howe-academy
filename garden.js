@@ -33,11 +33,15 @@
 //   ⚙ My garden ZIP (a plain box for now), the six frost and freeze dates (changeable), play it safe, and what the family has.
 //               🧺 Spaces (GARDENSPACESPAGE 2026-12-02, plan step 5, below): the family's beds, rows, pots and other spots, and on a
 //               planting's own page "📍 Where it grows" with about how many plants fit (gardenspaces.js draws both).
+//   🌦 Weather  GARDENWXHOOK 2026-12-03 (plan step 4, below): Mom saves where the garden is (⚙ My garden, gardenwxpage.js's
+//               placeHTML); This week then opens with one short weather line (tonight's low and the frost call) and folds the
+//               rest under it: frost tonight, inside the greenhouse / frame / cover, soil warm enough, best days for jobs.
 //
 // DATA — this file is the only reader and the only writer of garden/; index.html never reads it. Nothing is read until the page
 // or the 🔴 NOW line asks; the NOW line reads garden/picks first and goes no further for a family with no picks.
-//   garden/place                {zip?, pack:"nc-central", frost:{…only the changed fields, "MM-DD"}, safeMode?, has:{shelf, mat,
-//                               gh:"unheated"|"35"|"45"|"60", glazing, cover, frame, tunnel, wow, jugs}, ts}        (Mom)
+//   garden/place                {zip?, lat?, lon? (2 decimals, about a mile: GARDENWXHOOK), pack:"nc-central", frost:{…only the
+//                               changed fields, "MM-DD"}, safeMode?, has:{shelf, mat, gh:"unheated"|"35"|"45"|"60", glazing, cover,
+//                               frame, tunnel, wow, jugs}, ts}                                                    (Mom)
 //   garden/picks/<cropId>       {on:true, spring?, fall?, ts}   — no season flag = every season                      (Mom)
 //   garden/dates/<cropId>/<key> {from:"MM-DD", to:"MM-DD", by, ts} — a family's own dates: month-day, so they repeat
 //                               every year; ↩ Put back removes that one record. A greenhouse row's key carries the house
@@ -70,7 +74,9 @@
 // gardenstart.js (the date engine), gardengh.js (greenhouse and covers), gardenpack_nc_central_extra.js only when "More crops"
 // is opened or a picked crop is one of them, gardenflow.js (what comes next) only when the family has a planting, and
 // gardencare_nc_central.js (the upkeep on a crop card, GARDENUPKEEP) only when a crop card is drawn, and gardenspaces.js
-// (GARDENSPACESPAGE) only when ⚙ My garden or a planting's own page is drawn. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
+// (GARDENSPACESPAGE) only when ⚙ My garden or a planting's own page is drawn, and gardenwxpage.js (the weather on the page,
+// GARDENWXHOOK) only when 📅 This week or ⚙ My garden is drawn for Mom or Dad, with gardenwx.js (the weather rules) only on
+// This week once a spot is saved — never for the 🔴 NOW line, never on a kid's device. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
 // windows into the engine's shape (keeping their own sureness — never NC State's); a window with only months or words makes no
 // reminder and is shown as words on the card.
 //
@@ -90,7 +96,9 @@ const FILES={
   extra:{f:"gardenpack_nc_central_extra.js",ok:()=>!!pk("nc-central-extra")},
   flow:{f:"gardenflow.js",ok:()=>!!window.HA_GARDEN_FLOW},
   care:{f:"gardencare_nc_central.js",ok:()=>{try{return !!(window.HA_GARDEN_CARE||{})["nc-central"];}catch(e){return false;}}},   // GARDENUPKEEP: only when a card is drawn
-  spaces:{f:"gardenspaces.js",ok:()=>!!window.HA_GARDEN_SPACES}   // GARDENSPACESPAGE: only for ⚙ My garden and a planting's page
+  spaces:{f:"gardenspaces.js",ok:()=>!!window.HA_GARDEN_SPACES},   // GARDENSPACESPAGE: only for ⚙ My garden and a planting's page
+  wxpage:{f:"gardenwxpage.js",ok:()=>!!window.HA_GARDEN_WXPAGE},   // GARDENWXHOOK: only for This week and ⚙ My garden (never wake())
+  wx:{f:"gardenwx.js",ok:()=>!!window.HA_GARDEN_WX}   // GARDENWXHOOK: only on This week, and only once a spot is saved
 };
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const PLACES=[["indoors","💡","Start indoors under lights"],["seed","🌱","Seed in the ground"],["plant","🪴","Plant out"],["gh","🏠","Greenhouse"],
@@ -520,7 +528,7 @@ function body(){
   let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
   if(!C||!allSeen()){   // GARDENOWN: allSeen waits for garden/mycrops only when an own crop is picked
-    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
+    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&k!=="wx"&&k!=="wxpage"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
     return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
   if(undo)h+='<div class="gdn-undo">'+esc(undo.text)+' <button class="gdn-btn sm" onclick="gdnUndoIt()">↩ Undo</button></div>';
@@ -533,10 +541,10 @@ function body(){
   return h+weekHTML(C);
 }
 function weekHTML(C){
-  let h=LEGEND;
+  const w=hasPicks()?weekNow():null;
+  let h=wxWeek(C,w)+LEGEND;   // GARDENWXHOOK: one short weather line first, the rest folded (or "Weather is off" with ⚙ My garden)
   for(const k in lineMap)delete lineMap[k];
-  if(!hasPicks())return h+'<div class="gdn-start"><b>Pick the crops you want to grow</b>, and this list tells you what to do each week: what to start indoors, what to sow in the garden, and what to plant out.<br><button class="gdn-btn main" onclick="gdnSec(\'crops\')">🌱 Pick crops</button></div>';
-  const w=weekNow();
+  if(!w)return h+'<div class="gdn-start"><b>Pick the crops you want to grow</b>, and this list tells you what to do each week: what to start indoors, what to sow in the garden, and what to plant out.<br><button class="gdn-btn main" onclick="gdnSec(\'crops\')">🌱 Pick crops</button></div>';
   const gg=growGroupHTML(C,w.t)+upWeekHTML(C,w.t);   // GARDENOWNSTEPS: the steps that are due, after what comes next for each planting
   h+=gg;
   const G=[["last","⏰ Last call",w.last],["open","✅ Do now",w.open],["soon","🔜 Coming up this week",w.soon],["later","🕰 Still time for a later planting",w.later],["missed","🌧 Missed — here's the next chance",w.missed]];
@@ -744,12 +752,55 @@ function cardHTML(C,id){
   return s;
 }
 
+// GARDENWXHOOK_START — 🌦 the weather on the page (plan step 4; her yes 2026-12-02 to the forecast while the Garden page is open,
+// for Mom or Dad, never a kid's device or the NOW line). gardenwxpage.js draws it and owns the fetch, the device copy (HA_LS, an
+// hour, never Firebase) and its gdwx… handlers; this block only hands it the page (WXP) and what the family grows (wxCtx).
+// The one write is the spot: garden/place through put() (Mom only, GD_MOM; dry run writes nothing), lat/lon rounded to 2 decimals
+// by gardenwxpage.withLoc before put sees them. Nothing about the forecast goes through put(). No listener is added.
+const WXP={can:()=>can(),isMom:()=>isMom(),dry:()=>dry(),today:()=>today(),place:()=>gd.place,placeNext:()=>placeNext(),
+  putPlace:n=>{const X=window.HA_GARDEN_WXPAGE,s=X&&X.locOf(n);if(n&&(n.lat!=null||n.lon!=null)&&!s)return false;   // only a rounded spot
+    if(s){n.lat=s.lat;n.lon=s.lon;}return put("garden/place",n);},
+  redraw:()=>{if(onPage()&&!busy())draw();},go:k=>gdnSec(k)};
+function wxPage(){   // gardenwxpage.js for Mom or Dad, bound to this page; null while it loads (or on any other device)
+  if(!can())return null;
+  if(!FILES.wxpage.ok()){need("wxpage");return null;}
+  const X=window.HA_GARDEN_WXPAGE;X.bind(WXP);return X;
+}
+function wxSpot(){const p=gd.place;return !!(p&&typeof p.lat==="number"&&typeof p.lon==="number");}
+function wxWeek(C,w){
+  const X=wxPage();if(!X)return "";
+  if(!wxSpot())return X.weekHTML({});   // "Weather is off": gardenwx.js is not loaded and nothing is asked
+  if(!FILES.wx.ok()){need("wx");   // the rules file loads only once a spot is saved
+    return fst.wx==="fail"?'<div class="gdn-msg">Couldn\'t load the garden weather. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>':X.weekHTML({});}
+  return X.weekHTML(wxCtx(C,w));
+}
+function wxPlace(){const X=wxPage();return X?X.placeHTML():"";}
+// what the weather lines need: the crops out now (a planting says where; a pick with no planting is "if you have them out") and
+// the sow / plant-out jobs due now
+const WX_WHERE={gh:"gh",frame:"frame",cover:"tunnel",wow:"wow"};
+function wxCtx(C,w){
+  const W=window.HA_GARDEN_WX,h=hasOf(),P=gd.plantings||{},crops=[],had={};
+  const hasIt=w=>w==="gh"?!!(h.gh&&h.gh!=="none"):w==="frame"?!!h.frame:w==="tunnel"?!!h.tunnel:true;
+  Object.keys(P).forEach(pid=>{const p=P[pid];if(!p||!p.crop||(p.did&&p.did.done))return;
+    const f=findCrop(C,p.crop);if(!f)return;had[p.crop]=1;
+    if(p.how==="indoors"&&!(p.did&&isIso(p.did.out)))return;   // still indoors: no frost worry
+    let w=WX_WHERE[p.how]||"open";if(!hasIt(w))w="open";   // a greenhouse she hasn't ticked under What you have: judged as open (the colder answer)
+    crops.push({crop:f.crop,where:w,planted:true});});
+  Object.keys(livePicks()).forEach(id=>{if(had[id])return;const f=findCrop(C,id);if(f)crops.push({crop:f.crop,where:"open",planted:false});});
+  const jobs=[];
+  if(w)w.last.concat(w.open).forEach(it=>{const pl=it.row&&it.row.place,job=pl==="seed"?"sow":pl==="plant"?"plantout":"";if(!job)return;
+    const f=findCrop(C,it.crop);if(f)jobs.push({id:it.crop,crop:f.crop,name:it.name,emoji:it.emoji,job});});
+  return {W,GH:C.H,has:h,crops,jobs,srcName:code=>srcName(C,code)};
+}
+// GARDENWXHOOK_END
+
 // ── ⚙ My garden ──
 function mineHTML(C){
   const p=gd.place||{},h=hasOf(),dis=isMom()?'':' disabled',base=C.S.profileDefault(C.B),pr=prof(C);
   let s=isMom()?'':'<div class="gdn-msg">Mom sets these up.</div>';
   s+='<div class="gdn-h3">📍 Where</div><input class="gdn-in" id="gdn-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" value="'+esc(p.zip||"")+'"'+dis+' onchange="gdnZip(this.value)">'
     +'<div class="gdn-sub">Dates are NC State\'s Central North Carolina (Piedmont) calendar. Calendars for other areas come later.</div>';
+  s+=wxPlace();   // GARDENWXHOOK: where the garden is, for the weather (Mom saves it; Dad sees it)
   s+='<div class="gdn-h3">❄️ Frost dates</div><div class="gdn-sub">Preloaded from long-term weather records (NOAA 1991–2020) for central North Carolina. Change any to match your yard. They don\'t move NC State\'s planting dates; play it safe uses the "safe for tender plants" day.</div>';
   FROST.forEach(([k,l,why])=>{
     const v=pr[k]||"01-01",mine=p.frost&&isMd(p.frost[k]);

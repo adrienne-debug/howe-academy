@@ -1,6 +1,7 @@
 // 🌱 GARDENWXPAGE — the checker for the weather ON the Garden page (PLAN_garden_2026-12-01.md step 4, §4.9, §4.13; her yes
 // 2026-12-02 to sending the garden's location to two weather services: "Yes, both"). gardenwxpage.js is the glue between the
-// page and the rules (gardenwx.js, gardengh.js); garden.js does not load it yet, so this checks it alone, against a made-up page:
+// page and the rules (gardenwx.js, gardengh.js). Sections A–H check it alone, against a made-up page; section I boots garden.js
+// with its hook (GARDENWXHOOK 2026-12-03) and both weather files, for a made-up family, on a fake network:
 //   · where the garden is: rounded to 2 decimals before anything is kept or sent; Mom saves it (her tap asks the device; a typed
 //     spot works too); Dad sees it and cannot change it; turning the weather off forgets it;
 //   · the fetch: only for Mom or Dad, only with a saved spot, only the expected four addresses, nothing of hers but the rounded
@@ -339,6 +340,95 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
   const single = (css.match(/(?:^|\n|\})\s*(\.gdwx-[\w-]+)\{/g) || []).map(s => s.replace(/[\s}{]/g, "")), dup = single.filter((c, i) => single.indexOf(c) !== i);
   ok("H2b. no style name is defined twice (one name, one look)", single.length > 15 && dup.length === 0, dup);
   ok("H3. the example spot on screen is the middle of the lower 48 states, not anyone's garden", /39\.83, -98\.58/.test(text(fresh({ page: { place: { pack: "nc-central" } } }) && X.placeHTML())));
+
+  // ── I. on the real Garden page: garden.js with its hook (GARDENWXHOOK), both weather files, a made-up family ──────────────
+  console.log("\n# I. on the Garden page (garden.js + gardenwxpage.js + gardenwx.js, fake network)");
+  const vm = require("vm"), GSRC = fs.readFileSync(path.join(__dirname, "garden.js"), "utf8");
+  const J = v => v == null ? v : JSON.parse(JSON.stringify(v));
+  function gboot(o) {
+    o = o || {};
+    const S = { writes: [], listens: [], fns: {}, scripts: [], mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || "2026-12-01", net: makeNet(o.net), ls: makeLs(), failFile: o.failFile || "" };
+    if (o.sec) S.ls.m.ha_gd_sec = o.sec;
+    const el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", style: {}, focus() {}, appendChild() {}, contains() { return false; } });
+    const nodes = {};
+    const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
+      head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
+    const db = { ref(pth) { return { set(v) { S.writes.push({ op: "set", path: pth, val: J(v) }); }, update(v) { S.writes.push({ op: "update", path: pth, val: J(v) }); },
+      remove() { S.writes.push({ op: "remove", path: pth }); }, push() { S.writes.push({ op: "push", path: pth }); }, on(ev, fn) { S.listens.push(pth); S.fns[pth] = fn; }, once() {} }; } };
+    S.geo = makeGeo(35.779612, -78.638234);
+    const ctx = { console: { log() {}, warn() {} }, document, db, _todayStr: () => S.today, _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
+      gwShowToast() {}, giftNowRepaint() {}, HA_LS: S.ls, tab: "moms-plan", mpSubView: "garden", location: { hostname: "localhost" },
+      fetch: S.net.fn, navigator: { geolocation: S.geo }, setTimeout: () => { S.timers = (S.timers || 0) + 1; }, setInterval: () => { S.timers = (S.timers || 0) + 1; } };
+    ctx.window = ctx; vm.createContext(ctx);
+    vm.runInContext(GSRC, ctx, { filename: "garden.js" });
+    S.ctx = ctx; S.T = ctx._gdTest; S.root = el("content");
+    S.files = () => S.scripts.map(e => e.src.split("?")[0]);
+    S.load = () => { let n = 0; S.scripts.filter(e => !e.done).forEach(e => { e.done = true; n++; const f = e.src.split("?")[0];
+      if (f === S.failFile) { if (e.onerror) e.onerror(); return; }
+      vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f }); if (e.onload) e.onload(); }); return n; };
+    S.open = r => { ctx.renderGarden(S.root, "<nav/>", r); return S.root.innerHTML; };
+    S.html = () => S.root.innerHTML;
+    S.serve = (k, v) => { const f = S.fns["garden/" + k]; if (f) f({ val: () => J(v) }); return !!f; };
+    return S;
+  }
+  // a page that is open, its files loaded, its data set straight in, and the forecast (if any was asked) answered
+  async function gready(d, o) {
+    const S = gboot(o); S.open(o && o.role); S.load(); S.T.setData(d || {}); S.T.reset(); if (o && o.sec) S.ctx.gdnSec(o.sec);
+    for (let i = 0; i < 4; i++) { S.T.draw(); S.load(); }
+    await settle(); S.T.draw(); S.writes.length = 0; return S;
+  }
+  const WXF = ["gardenwx.js", "gardenwxpage.js"], wxFiles = S => S.files().filter(f => WXF.indexOf(f) >= 0);
+  const FAM = { place: { pack: "nc-central", has: { gh: "unheated" }, lat: 35.78, lon: -78.64, ts: 1 }, picks: { kale: { on: true }, garlic: { on: true }, tomato: { on: true } } };
+  const NOSPOT = { place: { pack: "nc-central", has: { gh: "unheated" }, ts: 1 }, picks: FAM.picks };
+  { const S = await gready(NOSPOT);
+    ok("I1. no spot saved: only the page file loads (not the weather rules), nothing is asked of the network, and This week says the weather is off", wxFiles(S).join() === "gardenwxpage.js" && S.net.calls.length === 0 && /Weather is off/.test(text(S.html())), [S.files(), S.net.calls.length]); }
+  { const S = await gready(FAM), h = S.html(), t = text(h);
+    const urls = S.net.calls.map(c => c.u), them = urls.every(u => /^https:\/\/api\.(weather\.gov|open-meteo\.com)\//.test(u));
+    ok("I2. Mom, spot saved: both weather files load once, and the four expected requests go out, each with no cookies and no page address", wxFiles(S).sort().join() === WXF.join() && S.files().filter(f => WXF.indexOf(f) >= 0).length === 2 && S.net.calls.length === 4 && them && S.net.calls.every(c => c.opt.credentials === "omit" && c.opt.referrerPolicy === "no-referrer"), [S.files(), urls]);
+    ok("I3. only the rounded spot is in them (35.78, -78.64), never more digits", urls.every(u => !/35\.779|78\.638/.test(u)) && urls.some(u => /latitude=35\.78&longitude=-78\.64/.test(u)) && urls.some(u => /points\/35\.78,-78\.64/.test(u)), urls);
+    const iS = h.indexOf("gdwx-strip"), iL = h.indexOf("gdn-legend"), iH = h.indexOf("gdn-h3"), iD = h.indexOf("✅ Do now"), iF = h.indexOf('class="gdwx-fold"'), iE = h.indexOf("</details>", h.indexOf("Best days for garden jobs"));
+    ok("I4. the weather sits first on This week as ONE short line, the rest folded (closed) under it, so Growing now and Do now stay near the top", iS > 0 && iS < iL && iL < iH && iF > iS && !/class="gdwx-fold" open/.test(h) && iE > 0 && (iD < 0 || iD > iE) && /Low \d+°F tonight/.test(text(h.slice(iS, iF))), [iS, iL, iH, iF, iE, iD]);
+    ok("I5. the fold holds the four parts and both credits show as links", /Frost tonight/.test(t) && /Inside tonight/.test(t) && /Soil warm enough/.test(t) && /Best days for garden jobs/.test(t) && /<a href="https:\/\/www\.weather\.gov[^"]*"/.test(h) && /<a href="https:\/\/open-meteo\.com[^"]*"/.test(h));
+    ok("I6. the forecast is kept on this device (one HA_LS record), and nothing is written to the database", !!S.ls.m.ha_gd_wx && S.writes.length === 0);
+    S.ctx.gdwxFold(true); S.T.draw();
+    ok("I7. opened, the fold stays open when the page redraws", /class="gdwx-fold" open/.test(S.html()));
+    const n0 = S.net.calls.length; for (let i = 0; i < 5; i++) S.T.draw(); S.ctx.gdnSec("crops"); S.ctx.gdnSec("week"); await settle();
+    ok("I8. drawing again and changing tabs asks nothing more (one automatic try an hour); ↻ Refresh asks again", S.net.calls.length === n0 && (S.ctx.gdwxRefresh(), true) && (await settle(), S.net.calls.length === n0 + 4));
+    ok("I9. no listener is added for the weather (still the page's 14) and no timer is set", S.listens.length === 14 && !S.timers, [S.listens.length, S.timers]); }
+  { const S = await gready(FAM, { mom: false, kiosk: true, role: "dad" });
+    ok("I10. Dad: sees the weather line", /gdwx-strip/.test(S.html()) && S.net.calls.length === 4);
+    S.ctx.gdnSec("mine"); const m = S.html();
+    ok("I11. Dad on ⚙ My garden: sees the spot, but no button to save or change it", /Garden spot: 35\.78, -78\.64/.test(text(m)) && !/gdwxHere\(|gdwxType\(|gdwxChange\(|gdwxClearAsk\(/.test(m));
+    S.ctx.gdwxType("40.12, -95.34"); S.ctx.gdwxHere(); S.ctx.gdwxHereSave(); S.ctx.gdwxClearYes();
+    ok("I12. … and his taps save nothing (no write, the spot unchanged, the device not asked)", S.writes.length === 0 && S.T.data().place.lat === 35.78 && S.geo.calls === 0 && S.T.put("garden/place", Object.assign({}, FAM.place, { lat: 1, lon: 2 })) === false); }
+  { const S = gboot({ mom: false }); const h = S.open(); S.load(); S.ctx.gardenNowLines(); S.serve("picks", FAM.picks); S.load(); await settle();
+    ok("I13. a kid's device: the lock, no weather file, no handler, nothing fetched", /Mom and Dad only/.test(h) && wxFiles(S).length === 0 && typeof S.ctx.gdwxType !== "function" && S.net.calls.length === 0 && S.writes.length === 0); }
+  { const S = gboot(); S.ctx.gardenNowLines(); S.serve("picks", FAM.picks); S.load(); ["place", "dates", "plantings", "snooze"].forEach(k => S.serve(k, k === "place" ? FAM.place : null)); S.load(); S.ctx.gardenNowLines(); await settle();
+    ok("I14. the 🔴 NOW line (spot saved, crops picked): neither weather file loads and nothing is fetched", S.files().length >= 3 && wxFiles(S).length === 0 && S.net.calls.length === 0, S.files()); }
+  for (const sec of ["crops", "seeds"]) { const S = await gready(FAM, { sec });
+    ok("I15. opened on " + (sec === "crops" ? "🌱 Crops" : "🫘 Seeds") + ": neither weather file loads, nothing fetched", S.T.sec() === sec && wxFiles(S).length === 0 && S.net.calls.length === 0, S.files()); }
+  { const S = await gready(FAM, { sec: "mine" });
+    ok("I16. opened on ⚙ My garden: only the page file loads (the spot control), the weather rules wait for This week, nothing fetched", wxFiles(S).join() === "gardenwxpage.js" && S.net.calls.length === 0 && /Weather for your garden/.test(text(S.html())), S.files()); }
+  { const S = await gready(NOSPOT, { sec: "mine" });
+    S.ctx.gdwxType("35.779612, -78.638234");
+    const w = S.writes;
+    ok("I17. Mom types the spot: ONE write, garden/place, the numbers at 2 decimals, the rest of the record kept", w.length === 1 && w[0].op === "set" && w[0].path === "garden/place" && w[0].val.lat === 35.78 && w[0].val.lon === -78.64 && w[0].val.pack === "nc-central" && w[0].val.has.gh === "unheated", w);
+    S.writes.length = 0; S.ctx.gdnZip("12345");
+    ok("I18. another place change (the ZIP) keeps the spot", S.writes.length === 1 && S.writes[0].val.lat === 35.78 && S.writes[0].val.lon === -78.64 && S.writes[0].val.zip === "12345", S.writes);
+    S.writes.length = 0; S.ctx.gdwxChange(); S.ctx.gdwxHere(); S.ctx.gdwxHereSave();
+    ok("I19. 📍 this device's location: asked on her tap only, saved rounded in one write", S.geo.calls === 1 && S.writes.length === 1 && S.writes[0].val.lat === 35.78 && S.writes[0].val.lon === -78.64 && String(S.writes[0].val.lat).length <= 5, S.writes);
+    S.writes.length = 0; S.ls.m.ha_gd_wx = "x"; S.ctx.gdwxClearAsk(); S.ctx.gdwxClearYes();
+    ok("I20. turning the weather off: one write without the spot, and the device copy is dropped", S.writes.length === 1 && !("lat" in S.writes[0].val) && !("lon" in S.writes[0].val) && S.writes[0].val.zip === "12345" && !("ha_gd_wx" in S.ls.m), S.writes); }
+  { const S = await gready(NOSPOT, { sec: "mine", dry: true });
+    S.ctx.gdwxType("35.78, -78.64"); S.ctx.gdnSec("week"); for (let i = 0; i < 3; i++) { S.T.draw(); S.load(); } await settle(); S.T.draw();
+    ok("I21. dry run: saving the spot writes nothing to the database, and the forecast is shown but not kept on the device", S.writes.length === 0 && /gdwx-strip/.test(S.html()) && !S.ls.log.some(x => x[0] === "set" && x[1] === "ha_gd_wx"), [S.writes, S.ls.log.filter(x => x[0] === "set")]); }
+  { const S = await gready(FAM, { failFile: "gardenwx.js" });
+    ok("I22. the weather rules file won't load: This week still draws, with a plain note and Try again", /Couldn't load the garden weather/.test(text(S.html())) && /gdnRetry\(\)/.test(S.html()) && /gdn-legend/.test(S.html()) && S.net.calls.length === 0); }
+  { const S = await gready(FAM, { failFile: "gardenwxpage.js" });
+    ok("I23. the page file won't load: This week draws as before, without the weather", !/gdwx-/.test(S.html()) && /gdn-legend/.test(S.html()) && !/Couldn't load the garden lists/.test(S.html())); }
+  { const a = GSRC.indexOf("// GARDENWXHOOK_START"), b = GSRC.indexOf("// GARDENWXHOOK_END"), blk = a >= 0 && b > a ? GSRC.slice(a, b).replace(/\/\/[^\n]*/g, "") : "";   // the code only, not its comments
+    ok("I24. the hook block in garden.js: no timer, no fetch, no database or device-store call of its own; its one write is put(\"garden/place\")", blk.length > 500 && !/setTimeout|setInterval|fetch\(|db\.ref|HA_LS|localStorage/.test(blk) && (blk.match(/\bput\(/g) || []).length === 1 && /put\("garden\/place",n\)/.test(blk));
+    ok("I25. FILES lists both weather files, and wake() (the NOW line's loader) asks for neither", /wxpage:\{f:"gardenwxpage\.js"/.test(GSRC) && /wx:\{f:"gardenwx\.js"/.test(GSRC) && !/need\("wx(page)?"\)/.test((GSRC.match(/function wake\(\)\{[^\n]*/) || [""])[0])); }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);

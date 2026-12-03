@@ -40,10 +40,13 @@
 //     shows), for the sources this forecast really used; the page says which source it is showing when one is missing.
 //   · the ⚙ My garden part (placeHTML): the spot, the two ways to set it, turning it off, and — in plain words — exactly what is
 //     sent and to whom.
-// HOW garden.js USES IT (the hook, added after the builds ahead of it merge): FILES gets {wx:"gardenwx.js"} and
-// {wxpage:"gardenwxpage.js"}, loaded only when This week or ⚙ My garden is drawn for Mom or Dad; renderGarden calls
-// HA_GARDEN_WXPAGE.bind(page) once with {can, isMom, dry, today, place, placeNext, putPlace, redraw, go}; weekHTML puts
-// weekHTML(ctx) under the legend, ctx = {W, GH, has, soil?, crops:[{crop, where:"open"|"gh"|"frame"|"tunnel"|"wow", planted}],
+// ON THE PAGE (2026-12-03): one short line first — tonight's low and what the frost line says for what is out — and the four
+// parts folded under it ("Frost, greenhouse, soil and the best days for jobs"), so 🌱 Growing now and ✅ Do now stay near the
+// top of This week on a phone. The fold stays as she left it while the page is open (memory only).
+// HOW garden.js USES IT (its GARDENWXHOOK block): FILES {wxpage:"gardenwxpage.js"} loads when This week or ⚙ My garden is
+// drawn for Mom or Dad, {wx:"gardenwx.js"} only on This week once a spot is saved; never wake() (the NOW line). Each draw calls
+// HA_GARDEN_WXPAGE.bind(page) with {can, isMom, dry, today, place, placeNext, putPlace, redraw, go}; weekHTML puts
+// weekHTML(ctx) above the legend, ctx = {W, GH, has, soil?, crops:[{crop, where:"open"|"gh"|"frame"|"tunnel"|"wow", planted}],
 // jobs:[{id, crop, name, emoji, job:"sow"|"plantout"}], srcName?}; mineHTML puts placeHTML() under 📍 Where.
 // NAMES: this file's window handlers start gdwx and its css classes gdwx- (test_window_names 5d keeps garden.js's gdn prefix
 // for garden.js alone). Nothing here writes to the database itself; nothing here runs until garden.js asks.
@@ -386,11 +389,33 @@ function weekHTML(ctx) {
   if (st.status === "fail") h += '<div class="gdwx-warn">' + esc(usable ? "Couldn't get a newer forecast, so this is the one from " + clockOf(st.at) + "." : "Couldn't get the forecast.") + ' ' +
     esc(failWords(st.errors)) + '</div>';
   if (!usable) return h + (st.status === "loading" ? "" : '<div class="gdwx-sub">Tap ↻ Refresh to try again.</div>') + '</div>';
+  // a phone shows one short line (tonight's low and the frost call); the four parts fold under it, so 🌱 Growing now and
+  // ✅ Do now stay near the top of This week (the hub's pick 2026-12-03). The fold stays as she left it while the page is open.
+  let sh = ""; try { sh = stripHTML(ctx, W, GH, usable); } catch (e) { sh = '<div class="gdwx-strip cant">Can\'t tell: tonight\'s frost couldn\'t be worked out.</div>'; }
+  h += sh + '<details class="gdwx-fold"' + (foldOpen ? " open" : "") + ' ontoggle="gdwxFold(this.open)"><summary>Frost, greenhouse, soil and the best days for jobs</summary>';
   sourceWords(usable, st.errors).forEach(t => { h += '<div class="gdwx-warn">' + esc(t) + '</div>'; });
   const parts = [() => frostHTML(ctx, W, GH, usable), () => insideHTML(ctx, W, GH, usable), () => soilHTML(ctx, W, usable), () => jobsHTML(ctx, W, usable)];
   parts.forEach(f => { try { h += f(); } catch (e) { h += '<div class="gdwx-cant">Can\'t tell: part of the weather couldn\'t be worked out.</div>'; } });
-  return h + credits(W, usable) + '</div>';
+  return h + '</details>' + credits(W, usable) + '</div>';
 }
+// the one line above the fold: tonight's low and what the frost line says for what is out in the open
+let foldOpen = false;
+function stripHTML(ctx, W, GH, fc) {
+  const all = (ctx.crops || []).filter(c => c && c.crop), open = all.filter(c => (c.where || "open") === "open");
+  let n = null;
+  try { n = (W.frostTonight(fc, open.map(c => ({ crop: c.crop, gh: false })), ctx.has || {}, { gh: GH, nights: 1 }) || [])[0] || null; } catch (e) { n = null; }
+  if (!n || !num(n.lowF)) return '<div class="gdwx-strip cant">❄️ Tonight: can\'t tell (the forecast has no low for tonight).</div>';
+  const rows = (n.crops || []).map((r, i) => ({ say: r.say, name: nameOf(r), planted: !!(open[i] && open[i].planted) }));
+  const names = L => L.map(r => r.name).join(", ");
+  const cover = rows.filter(r => r.planted && r.say === "cover"), watch = rows.filter(r => r.planted && r.say === "watch"),
+    ifOut = rows.filter(r => !r.planted && (r.say === "cover" || r.say === "watch"));
+  const low = "Low " + n.lowF + "°F tonight";
+  if (cover.length) return '<div class="gdwx-strip cover">❄️ ' + esc(low + " — cover " + names(cover)) + '</div>';
+  if (watch.length) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — cover " + names(watch) + " to be safe") + '</div>';
+  if (ifOut.length) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — cover " + names(ifOut) + " if you have them out") + '</div>';
+  return '<div class="gdwx-strip">🌙 ' + esc(low + (rows.length ? " — no frost worry for what is out" : "")) + '</div>';
+}
+function gdwxFold(o) { foldOpen = !!o; }
 function failWords(errors) {
   const E = errors || [], eN = E.find(e => /^NWS:/.test(e)), eO = E.find(e => /^Open-Meteo:/.test(e));
   const L = [];
@@ -483,6 +508,8 @@ const CSS = `
 .gdwx-box{background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:14px;padding:10px 12px;margin:4px 0 12px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .gdwx-box.off{background:#f8fafc;border-color:#e2e8f0}
 .gdwx-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gdwx-top b{font-size:15px}.gdwx-at{flex:1 1 auto;font-size:12px;color:#475569}
+.gdwx-strip{font-size:14px;font-weight:800;margin:6px 0 2px;padding:5px 9px;border-radius:9px;background:#fff}.gdwx-strip.cover{background:#fef2f2;color:#991b1b}.gdwx-strip.watch{background:#fffbeb;color:#92400e}.gdwx-strip.cant{color:#64748b;font-weight:700;font-style:italic}
+.gdwx-fold>summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#0369a1;margin:6px 0 2px}
 .gdwx-sec{border-top:1px solid #e0f2fe;margin-top:9px;padding-top:8px}
 .gdwx-h{font-size:14px;font-weight:800;margin-bottom:3px}
 .gdwx-big{font-size:15px;font-weight:800}
@@ -519,19 +546,19 @@ function style() {
 // bind(page): garden.js hands over what this file may ask of the page. Called from renderGarden (Mom or Dad only).
 function bind(p) { page = p || null; style(); }
 
-const handlers = { gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine };
+const handlers = { gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine };
 const API = {
   bind, weekHTML, placeHTML, want, withLoc, locOf, spot, parseSpot, sentWords, CACHE_MIN, TRY_GAP_MIN, LS_KEY, CSS, handlers,
   _test: {
     env, state: () => st, ui: () => ui,
-    reset: () => { lastW = null; st = { key: "", status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: st.seq + 1 }; ui = { found: null, finding: false, msg: "", change: false, ask: false }; page = null; },
+    reset: () => { lastW = null; foldOpen = false; st = { key: "", status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: st.seq + 1 }; ui = { found: null, finding: false, msg: "", change: false, ask: false }; page = null; },
     frostHTML, insideHTML, soilHTML, jobsHTML, sourceWords, failWords, why
   }
 };
 if (typeof window !== "undefined") {
   window.HA_GARDEN_WXPAGE = API;
   Object.assign(window, {
-    gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine
+    gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine
   });
 }
 if (typeof module !== "undefined" && module.exports) module.exports = API;
