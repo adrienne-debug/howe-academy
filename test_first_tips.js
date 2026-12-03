@@ -32,7 +32,7 @@ ok("no data writes", !/db\.ref\(/.test(src.slice(a, b)));
 
 console.log("\nwiring");
 ok("schedule tip sits under '<Kid>’s Day' (a kid's own view)", /"'s Day<\/div>"\+\(typeof schedTipHtml==="function"\?schedTipHtml\(kid\):""\)/.test(src));
-ok("notebook tip sits under the Notebook tab's top line", /\(typeof notebookTipHtml==="function"\?notebookTipHtml\(\):""\)\+/.test(src));
+ok("notebook tip sits under the Notebook tab's top line (STARTERTIDY: it's handed the kid)", /\(typeof notebookTipHtml==="function"\?notebookTipHtml\(sel\):""\)\+/.test(src));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

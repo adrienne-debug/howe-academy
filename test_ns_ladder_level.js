@@ -38,7 +38,7 @@ const HOOKS = [
   ['function nbLadderLevelOf(kid,kind){\n  const S=(kind==="number"&&typeof nsLadLevel==="function")?nsLadLevel(kid):null; if(S) return {lv:S.lv,from:"stage"};   // 🧮 NSLADLVL: on the 🧮 Math Fluency Path the stage sets the level\n',
    'function nbLadderLevelOf(kid,kind){\n'],
   ['lv=nbLadderLevelOf(kid,kind), o={on:s.on===true,', 'lv=nbLadderLevelOf(kid,kind); return {on:s.on===true,'],
-  ['wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o):o; }   // 📖 NBLADREAD: days = the reading pages\' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid\n',
+  ['wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o,kid):o; }   // 📖 NBLADREAD: days = the reading pages\' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid\n',
    'wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; }   // 📖 NBLADREAD: days = the reading pages\' day ticks · ✍️ NBLADREAD3: wf = write-first days\n'],
   ['  if(nbLadderLevelOf(kid,kind).from==="stage") return;   // 🧮 NSLADLVL: the level lives on the unit\'s kid row — nothing saved here\n', ''],
   ['    ((st.lvFrom==="stage"&&typeof nsLadLineHtml==="function"&&nsLadLineHtml(kid))||   // 🧮 NSLADLVL: a path kid\'s level, read-only\n', ''],

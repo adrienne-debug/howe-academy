@@ -853,6 +853,9 @@ Same slice, same words.
   and ctx.mathPlay is exactly what it was.
 - Today only the `line` kind uses numbers past 20; the Make it kinds stop at 20, so their picks don't change. A tens-and-ones kind
   could use the same numbers.
+- 2026-12-02 (NSEXTRAS, custom paths slice 2): `nbMpLinePack` reads the one list of extras instead of naming the 21–100 pack.
+  Each extra the kid HAS (`nsExtraHas`) and the list lets through (`mathPlay`), tagged by the one source's rule, in the
+  notebook's forms; the hub's `min(stage, 4)` kept for every pack. Quick Look is held back (`mathPlay:false`) — see § NSEXTRAS.
 
 ## NB_MP_BONDS
 
@@ -976,7 +979,33 @@ decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only
   count line shows only inside the block — the pick built; question for Mom whether it should always show).
 - Reads: `nsKidArea` (held / now stage cards), `masteryData`, `mastFullBank`, the kid's settings. The one source has no pack
   cards, so the packs are read from their own blocks (`_mfpNum100Cards`, `_mfpQlCards`) — a note for slices 2–3.
+- 2026-12-02: `_rsPacks` now reads the one list of extras (§ NSEXTRAS), so Tens and ones shows too when it runs.
 - Writes NOTHING: no db, no localStorage, no `route`, nothing on load or on tap (there is nothing to tap).
+
+## NSEXTRAS
+
+(New block, 2026-12-02 — not a trimmed header.) **One list of extras**, slice 2 of PLAN_custom_paths_2026-12-02.md §7, §10 (her
+"Yes, start them", 2026-12-02). Inside NSSOURCE, right after `NSROUTE_END`. Test `test_ns_extras.js`; its "before" tree is rebuilt
+from `test_fixtures/ns_extras_before.json` (each swap's new and old text).
+
+- The list `NS_EXTRAS`, one row per pack beside the stage, in the row's order: `num100` (Numbers 21–100), `quicklook`,
+  `tensones`. A row only POINTS at its pack's block: label / deck / tap / cards are the pack's own (getters, so the block can sit
+  before the packs' consts). Fields: emoji, strand (numerals / quicklook / placevalue — the one source's rule agrees for every
+  card), `withStage` (4 / 1 / 4 — the stage it goes with; nothing reads it yet), `from` (null / null / 4 = `MFP_TO_FROM`),
+  `readyAt()` (21–100: the tens 30–100 and 21–29, 17 cards, §7; the others none = every card), `add`, `learnWords`, `roll`,
+  `mathPlay`, `here()`. A pack whose block isn't in a copy of the code is skipped by every reader (as the old `typeof` guards).
+- Helpers: `nsExtras(area)`, `nsExtra(id)`, `nsExtraStatus(kid, X)` (= each pack's own status function, one rule),
+  `nsExtraHas(kid, area)` (the pack cards the kid REALLY has — drill or list — tagged), `nsExtraReady(kid, id)` (for the path
+  builder; nothing calls it yet), `nsExtraRowHtml` / `nsExtrasRowHtml` (the row's ＋ Add / has lines, one loop).
+- Readers moved onto it: the kid row (one hook line; `mfpNum100RowHtml` / `mfpQlRowHtml` / `mfpToRowHtml` kept by name, one
+  line each, drawing from the list — byte for byte); ROUTESEE `_rsPacks` (Tens and ones now listed); NSGAMES `_nsgForms`
+  and NTRAIN `ntrainHeld` (byte for byte); NB_MP_LINE_WIRE `nbMpLinePack`; NSROW chips (count pack cards the kid has in the drill).
+- Two row quirks kept so the row stays byte for byte: the 21–100 line skips the roll check (`roll:false`; the others need the
+  kid enrolled), and a pack offered from a stage needs a stage number. Questions for Mom, not decided here.
+- Quick Look held back from the Math play page (`mathPlay:false`): let through, its 1–20 count as "held numbers", so a stage-1
+  kid's page can print a 0–20 number line ("Where does 10 go?") with numerals the kid has only seen as dots (4 of 12 weeks in
+  the test). Her call; flipping the field is the whole change.
+- Writes NOTHING: no db, no localStorage, no new saved data, no setting.
 
 ## Hub join 2026-12-02 — all Math play ask kinds on one page
 
@@ -1060,3 +1089,77 @@ app loads. The tables are gone; the builders print a card built from the family'
   moves; parent page: the Running Record moves up. Nothing is made up.
 - Test: `test_scores_out_of_code.js` (made-up reports only: the card rules; byte for byte with a card as the old file; only the
   score block without one; no typed-in table left in any shipped file; page fit in Chrome).
+
+## STARTERTIDY
+
+(2026-12-02.) Route step 3 of the "another family" check (`nb-family-ready.md` in the hub notes): four wording faults on a
+starter kid's tab and pages. No new block — four tagged spots (`STARTERTIDY`). Test `test_starter_tidy.js`.
+
+- **"Week week15" (notebooks.js, `generateGeneric`).** The app hands every builder the week's KEY (`ctx.weekNum` =
+  `nbTargetWk()` = `"week15"`); the starter printed it as is, and the shared Spelling page (`spellNbPages`) reads
+  `ctx.weekNum` too. Now the starter reads the NUMBER once, at the top, by the ladder pages' own rule (`slWeek`; the app's
+  `nbTargetWkNum`: digits, else 1) and works on a copy of ctx carrying it, so the guide, "Nothing to print", unit, Spelling
+  pages and the document titles all say "Week 15". The caller's ctx is not changed. The built-in notebooks are untouched:
+  their own Spelling pages still print "Week week15" (found, not changed — `spellNbPages` is shared, and they stay byte for
+  byte).
+- **index.html** — every change asks the app's own `nbLadStarter(kid)` (STARTER_LADDERS: no `GENERATORS` entry and no Pre-K
+  look), so the built-in kids and a Pre-K-look kid see exactly what they saw:
+  - `nbKidLabel` (NBLEVEL): a starter kid's "(starter notebook)" label gets the grade the notebook follows —
+    "Sam (7th · starter notebook)" — the same word as the Customize card's "follows the Family grade (7th)" (`nbLvShort`);
+    an override wins, as for every kid; no grade → the label as before. Chip row and the kid card's name line.
+  - the drills line in `renderNotebook`: "their drills" for a starter kid (was "his" for every kid not on the All About Me
+    form; the built-in Pre-K / K kids keep "his").
+  - `notebookTipHtml(kid)` (FIRST_TIPS): the call now hands in the selected kid; a starter kid's tip names only what the
+    starter prints (unit pages, Spelling, the two ladder pages when on, the one "nothing on" page), keeps the Print / Files /
+    Look first lines word for word, and drops "one page a day … a cover", "this week's targets" and "The pages follow the
+    drills". Same title and Got-it key. `test_first_tips.js`'s wiring check now looks for `notebookTipHtml(sel)`.
+- Proved: the trees minus STARTERTIDY (cut back by exact text) = the commit before, exactly; every built-in notebook and Pre-K
+  look byte for byte (6 states, paper and tablet, notebooks.js alone and in the app); the starter = before with only
+  "week15" → "15"; the whole Notebook tab for the built-in kids and a Pre-K-look kid = before but for the starter kids' chips
+  in the shared chip row; a starter kid's tab = before with only the three new wordings; `.page` 11in with 0 px over for the
+  7th / 4th / 2nd / 1st grader's starter (nothing on, and unit + Spelling + both ladders) in headless Chrome.
+
+## NT_SHARED46
+
+(New block, 2026-12-02.) Route step 2 of the "another family" check (`nb-family-ready.md`; her "Yes, start them" 2026-12-02).
+Test `test_nt_shared46.js`.
+
+- **Content:** `ladders/number_thinking.json` gets `g4` and `g6`, 60 questions each. They are made by the generator's
+  `NT_SHARED46` block (`ladders/gen_number_thinking.js`) with the same makers, box and voice as 3rd / 5th / 7th: 5 stages × 12,
+  series → pairs → puzzle in turn, 5 choices low → high, one rule line for the parent page.
+  - They are made LAST, with their own seed (`seedFor(lv + "-shared")`), so not one older question or id moves. The 480 core
+    items keep fingerprint `8f5520a77296133a`; the new 120 are frozen on their own fingerprint in `test_ladder_number.js`.
+  - The levels object is written in ladder order. `note` and `haveElsewhere` no longer name a kid. `haveElsewhere` still marks
+    g4 / g6, and the code reads only its keys.
+  - 4th: whole numbers, ×/÷ rules, two steps taking turns, woven patterns, both sides balance; ◆ only in stage 5 (5th grade
+    starts with ◆). 6th: big one-step rules, decimals and percents, equal ratios, two-step and growing rules, brackets, squares,
+    cubes and roots. Nothing below zero; that starts in 7th.
+- **Checked:** `check_number_thinking.js` solves all 636 blind. A subagent saw only the 120 questions (no keys): 120/120 agree.
+  The second pass covered the 11 that changed after the first. `test_nt_shared46` also guards three traps:
+  - a woven strand shown only 3 times must step evenly (1, 2, 4 could be ×2 or +1, +2, +3);
+  - a short series must not have a second rule's answer among its choices;
+  - no text may match the private banks (found by `*_quant_bank.json`, never by name).
+- **Who gets which:** `nbLadderHasBank(kid)` decides, as before.
+  - **A kid with a bank:** `ladTrack(kind, data)` (no third argument) is exactly the old track. g4 / g6 are bank rungs that
+    stop the ladder, even though the file now has them.
+  - **A kid with no bank:** `ladTrack(kind, data, { shared: true })` climbs the file's g4 / g6 like any rung.
+  - **notebooks.js:** 4 marked lines (`ladTrack`'s third argument, `shared`, the bank-first test, and
+    `ladderPlacementPages` passing `opts.shared`) + 1 comment.
+  - **index.html:** block `NT_SHARED46` right after `STARTER_LADDERS_END` with `nbLadShared(kind, kid)` (number, a kid, no
+    bank). `nbLadderTrack(kind, kid)` passes `{ shared:true }` only then, and every number caller now passes the kid:
+    `nbLadderCtx`, `nbLadderSetLevel`, `nbLadderRowHtml`, `nbLadNumNote`, `nsLadState(o, kid)` (NSLADLVL's hook line in
+    `test_ns_ladder_level` updated), and the placement (`shared:` in `placementDoc`'s opts).
+- **Byte for byte for a kid with a bank** (proved in the whole-app sandbox against the tree minus the feature): context,
+  every page, Ladders card, placement. This covers the five built-in kids, a starter kid and a Pre-K-look kid, each in 5 ladder
+  states.
+- **Dead ends gone for a kid with no bank:** each one is reproduced in the baseline first.
+  - The card's "Next is the 4th-grade question bank (its card is on this tab)".
+  - The starter's "There are no shared 4th-grade number questions yet…".
+  - The picker's disabled "4th / 6th grade (the question bank)".
+  - The placement's "the question bank on the Notebook tab".
+  - A 3rd grader stopping at 4th. Now 3rd 58–60 then 4th 1–2, and next week 4th 3–7.
+- **Left as is:** `nbLadStarterStop` and the starter key page's "no shared questions yet" tail are unreachable now (a starter
+  kid has no bank: the bank card is `NB_WB_KIDS` only). They stay in place because another session is editing the starter block.
+- **Tests:** `test_starter_ladders` now has Ava (4th) printing the 4th-grade page; its card line and write-first list changed.
+  `test_ladder_number` counts 10 levels and 636 items. The stray byte-identical `test_starter_ladders 2.js` from step 1's
+  commit was removed.

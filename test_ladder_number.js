@@ -10,19 +10,19 @@ const { check } = require(path.join(DIR, "check_number_thinking.js"));
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL", m)); };
 
-const LEVELS = ["prek", "k", "g1", "g2", "g3", "g5", "g7", "g8"];
-const NCH = { prek: 3, k: 3, g1: 4, g2: 4, g3: 5, g5: 5, g7: 5, g8: 5 };
+const LEVELS = ["prek", "k", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"];   // NT_SHARED46 (2026-12-02): + the shared 4th and 6th rungs
+const NCH = { prek: 3, k: 3, g1: 4, g2: 4, g3: 5, g4: 5, g5: 5, g6: 5, g7: 5, g8: 5 };
 const KINDS = { prek: ["RP", "BD", "GP", "MF", "MS"], k: ["RP", "BD", "GP", "MF", "MS"], g1: ["NS", "NP", "NA", "NE"], g2: ["NS", "NP", "NA", "NE"],
-  g3: ["NS", "NA", "NP"], g5: ["NS", "NA", "NP"], g7: ["NS", "NA", "NP"], g8: ["NS", "NA", "NP"] };
+  g3: ["NS", "NA", "NP"], g4: ["NS", "NA", "NP"], g5: ["NS", "NA", "NP"], g6: ["NS", "NA", "NP"], g7: ["NS", "NA", "NP"], g8: ["NS", "NA", "NP"] };
 const PICTURE = ["RP", "BD", "GP", "MF", "MS"];
 const OPTIONAL = { g5: 12, g7: 12, g8: 12 };   // Mom 2026-11-23: "add the stage" — an optional harder stage 6, off unless switched on
 const num = s => Number(String(s).replace(/−/g, "-"));
 
 // the file is exactly what the generator makes (deterministic, seeded)
 ok(JSON.stringify(build()) === JSON.stringify(data), "generator re-run makes the same file");
-ok(/Nothing here is loaded or live yet/.test(data.note), "file says it is not live");
-ok(JSON.stringify(Object.keys(data.levels)) === JSON.stringify(LEVELS), "levels are exactly " + LEVELS.join(", ") + " (4th and 6th stay the boys' banks)");
-ok(data.haveElsewhere.g4 === "ellis_quant_bank.json" && data.haveElsewhere.g6 === "lincoln_quant_bank.json", "4th/6th point at the boys' banks");
+ok(/4th and 6th/.test(data.note) && /bank of their own/.test(data.note), "the note says who gets the 4th / 6th rungs");
+ok(JSON.stringify(Object.keys(data.levels)) === JSON.stringify(LEVELS), "levels are exactly " + LEVELS.join(", ") + ", in ladder order");
+ok(JSON.stringify(Object.keys(data.haveElsewhere)) === JSON.stringify(["g4", "g6"]) && data.haveElsewhere.g4 && data.haveElsewhere.g6, "4th/6th are still marked as a bank rung for a kid who has a bank");
 ok(fs.existsSync(path.join(__dirname, "ellis_quant_bank.json")) && fs.existsSync(path.join(__dirname, "lincoln_quant_bank.json")), "the boys' banks are still there");
 
 const seenKey = new Set(), seenId = new Set();
@@ -71,14 +71,19 @@ for (const lv of LEVELS) {
   ok(Math.max(...Object.values(cnt)) <= items.length / 2, `${lv}: no letter is the answer more than half the time ${JSON.stringify(cnt)}`);
 }
 
-// the 480 core items (and their ids) are frozen as reviewed — the optional stage was added without moving any of them
-{ const core = []; for (const [lv, L] of Object.entries(data.levels)) for (const [id, x] of Object.entries(L.items)) if (!x.opt) core.push([id, x]);
+// the 480 core items (and their ids) are frozen as reviewed — the optional stage was added without moving any of them, and so were
+// the shared 4th / 6th rungs (NT_SHARED46, made last with their own seed); those 120 are frozen on their own fingerprint below
+{ const core = []; for (const [lv, L] of Object.entries(data.levels)) if (lv !== "g4" && lv !== "g6") for (const [id, x] of Object.entries(L.items)) if (!x.opt) core.push([id, x]);
   const fp = require("crypto").createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 16);
   ok(core.length === 480 && fp === "8f5520a77296133a", "core items unchanged since review (fingerprint " + fp + ") — if a change is intended, re-review and update this");
 }
 // one right answer, found blind
 const rep = check(data);
-ok(rep.total === 516 && rep.agree === rep.total, `blind checker agrees on ${rep.agree}/${rep.total}` + (rep.problems.length ? "\n  " + rep.problems.slice(0, 5).join("\n  ") : ""));
+{ const n = []; for (const lv of ["g4", "g6"]) for (const [id, x] of Object.entries(data.levels[lv].items)) n.push([id, x]);
+  const fp = require("crypto").createHash("sha256").update(JSON.stringify(n)).digest("hex").slice(0, 16);
+  ok(n.length === 120 && fp === "70a9de80289574db", "the 120 shared 4th / 6th items unchanged since their blind check (fingerprint " + fp + ") — if a change is intended, re-check and update this");
+}
+ok(rep.total === 636 && rep.agree === rep.total, `blind checker agrees on ${rep.agree}/${rep.total}` + (rep.problems.length ? "\n  " + rep.problems.slice(0, 5).join("\n  ") : ""));
 // the checker is not a copy of the generator: it doesn't load it, and it never reads the key while solving
 const chk = fs.readFileSync(path.join(DIR, "check_number_thinking.js"), "utf8");
 ok(!/gen_number_thinking/.test(chk.replace(/^\/\/.*$/gm, "")), "checker does not load the generator");

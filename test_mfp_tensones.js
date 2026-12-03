@@ -31,11 +31,13 @@ ok("its header is 6 lines or fewer, dated, quoting her words; the long notes liv
 // the hook lines: every line outside the block that names MFP_TENSONES; two of them were lines already (Number Sense's flip wording)
 const HOOKS = IDX.split("\n").filter(l => /MFP_TENSONES/.test(l) && BLOCK.indexOf(l) < 0)
   .map(l => [l, l.indexOf('||cat==="Tens and Ones"') > 0 ? l.replace('||cat==="Tens and Ones"', "").replace(/   \/\/ 🔟 MFP_TENSONES:.*$/, "") : ""]);
-ok("six one-line hooks: strandOf, the kid row, _nsgForms, the card's front picture, and the flip hint / back wording (two lines that were there, one more deck named)",
-  HOOKS.length === 6 && HOOKS.filter(h => h[1]).length === 2 && HOOKS.every(h => IDX.split(h[0] + "\n").length === 2)
-  && /if\(dk==="Tens and Ones"\) return "placevalue";/.test(HOOKS.map(h => h[0]).join("\n")) && /h\+=mfpToRowHtml\(u,k,esc,btn\);/.test(HOOKS.map(h => h[0]).join("\n"))
-  && /_mfpToCards\(\)\.forEach/.test(HOOKS.map(h => h[0]).join("\n")) && /bigVis=mtoVis\(it,240\);/.test(HOOKS.map(h => h[0]).join("\n")), HOOKS.map(h => h[0].slice(0, 90)));
-const strip = s => { s = s.replace(BLOCK, ""); HOOKS.forEach(h => { s = s.replace(h[0] + "\n", () => h[1] ? h[1] + "\n" : ""); }); return s; };
+// 🧩 NSEXTRAS 2026-12-02: the kid row, the games' tags and ROUTESEE read the pack through its row in the one list of extras
+const XROW = IDX.slice(IDX.indexOf('  { id:"tensones"'), IDX.indexOf(' ];\n', IDX.indexOf('  { id:"tensones"')));
+ok("four one-line hooks: strandOf, the card's front picture, and the flip hint / back wording (two lines that were there, one more deck named); the row and the games' tags read its row in the list of extras",
+  HOOKS.length === 4 && /mfpToAdd/.test(XROW) && /_mfpToCards\(\)/.test(XROW) && IDX.split(XROW).length === 2 && HOOKS.filter(h => h[1]).length === 2 && HOOKS.every(h => IDX.split(h[0] + "\n").length === 2)
+  && /if\(dk==="Tens and Ones"\) return "placevalue";/.test(HOOKS.map(h => h[0]).join("\n"))
+  && /bigVis=mtoVis\(it,240\);/.test(HOOKS.map(h => h[0]).join("\n")), HOOKS.map(h => h[0].slice(0, 90)));
+const strip = s => { s = s.replace(BLOCK, "").replace(XROW, ""); HOOKS.forEach(h => { s = s.replace(h[0] + "\n", () => h[1] ? h[1] + "\n" : ""); }); return s; };
 const BI = strip(IDX);
 ok("baseline = this tree minus the feature: nothing of it left (mto / MFP_TO / \"Tens and Ones\")", !/mto[A-Z(]|_mto|MFP_TO|MFP_TENSONES|Tens and Ones/.test(BI) && BI.length < IDX.length);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
@@ -292,7 +294,9 @@ ok("the printed drill's list is the baseline's for every kid", ["sam", "kP", "kO
 // the notebook's number pages read the path's own stage cards (nsCardsFor) — the pack is not among them
 ok("the notebook's number pages (nsCardsFor) see no pack card — the same list as the baseline", ["notebook", "drill", "games", "sprint"].every(sf =>
   J(NEW.run("nsCardsFor('sam','number','" + sf + "')")) === J(BASE.run("nsCardsFor('sam','number','" + sf + "')")) && !/Tens and Ones/.test(J(NEW.run("nsCardsFor('sam','number','" + sf + "')")))));
-ok("the kid row's 🧮 Number skills chips are the baseline's (they count the path's own cards)", NEW.run("nsRowSkillsHtml(unitStudies.math_fluency_path,'sam',function(s){return s;})") === BASE.run("nsRowSkillsHtml(unitStudies.math_fluency_path,'sam',function(s){return s;})"));
+// 🧩 NSEXTRAS 2026-12-02: the chips now count the pack cards a kid has in the drill too; with those taken out they are the baseline's
+ok("the kid row's 🧮 Number skills chips: the baseline's, plus the pack cards the kid has in the drill (NSEXTRAS)", NEW.run("(()=>{ const f=nsExtraHas; nsExtraHas=()=>[]; try{ return nsRowSkillsHtml(unitStudies.math_fluency_path,'sam',function(s){return s;}); } finally{ nsExtraHas=f; } })()") === BASE.run("nsRowSkillsHtml(unitStudies.math_fluency_path,'sam',function(s){return s;})")
+  && (NEW.run("nsExtraHas('sam','number').filter(c=>masteryData.sam.some(i=>i.subject===c.deck&&i.prompt===c.name)).length") === 0 || NEW.run("nsRowSkillsHtml(unitStudies.math_fluency_path,'sam',function(s){return s;})") !== BASE.run("nsRowSkillsHtml(unitStudies.math_fluency_path,'sam',function(s){return s;})")));
 ok("nothing was written by any of it", NEW.db.log.length === gw0);
 // the table for the report
 console.log("\n   game / sprint             Tens and Ones cards for the pack kid   (a kid off the path with the cards)");
