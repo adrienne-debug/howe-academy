@@ -18,15 +18,16 @@
 // (a later step's garden page will). Node: require() it; browser: window.HA_GARDEN_WORK.
 //
 // INPUTS (plan §4.13 shapes)
-//   space     {id, name?, kind, w, l (feet) | sqft?, mulch:"bare"|"organic"|"fabric"|"living", water:"hand"|"drip"|"overhead"|
+//   space     {id, name?, kind, w, l (feet) | sqft?, count? (containers: w/l/sqft is one pot's size, × count), mulch:"bare"|"organic"|"fabric"|"living", water:"hand"|"drip"|"overhead"|
 //              "none", raised?:bool, yearBuilt?:yyyy, tarp?:[{on:"YYYY-MM-DD", off:"YYYY-MM-DD"}]}
 //             kind: rows · bed · container · greenhouse · cold-frame · herb · perennial · berry · vines · trees · shelf …;
 //             compost, barrel, potting, tools, fence, path are not growing spaces (no work counted).
-//   planting  {id, crop, space, area? (sq ft) | cells?:{x,y,w,h} | (whole space), qty?, how?:"indoors"|"direct"|"plant"|"gh",
+//   planting  {id, crop, space, area? (sq ft) | cells?:{x,y,w,h} | (whole space; shared evenly with any other unsized planting
+//              growing there at the same time, see SHAREDBED), qty?, how?:"indoors"|"direct"|"plant"|"gh",
 //              year?, season?, trellis?, prep?:false, planted?:"YYYY" (perennials),
 //              did:{sown?, out?, first?, done?}, plan:{sown?, out?, first?, done?}}   did wins over plan.
 //   ctx       {packs:[pack, …] (or pack), profile?:{firstFrost:"MM-DD"}, weather?:{"<weekStartISO>":{rain (in, last 7 days),
-//              soilF (°F at 4 in)}}, coef? (a tuned table; default COEF), lastWeeded?:{<spaceId>:"YYYY-MM-DD"},
+//              soilF (°F at 4 in)}}, coef? (a tuned table; default COEF), lastWeeded?:{<spaceId>:"YYYY-MM-DD"}, dueAt?:"today" (weedDue judges the space as it is today),
 //              weekStartDay? (0 Sun … 6 Sat; default 1 Monday)}
 //   spaces / plantings may be arrays or objects keyed by id (the database shape).
 //
@@ -324,12 +325,15 @@ function findCrop(id, packs) {
   return null;
 }
 
-// classOf(cropId, packs) → {key, cls, crop, pack, by:"crop"|"group"|"kind"|"default", fallback, why?}
+// classOf(cropId, packs) → {key, cls, crop, pack, by:"crop"|"base"|"group"|"kind"|"default", fallback, why?}
 function classOf(cropId, packs) {
   const f = findCrop(cropId, packs || []);
   const crop = f && f.crop;
   const name = (crop && crop.name) || String(cropId || "this crop");
   if (CROP_CLASS[cropId]) return { key: CROP_CLASS[cropId], cls: CLASSES[CROP_CLASS[cropId]], crop, pack: f && f.pack, by: "crop", fallback: false };
+  // a family's "kind of" crop (garden.js own crops: crop._base = its parent's id) works like its parent; its own days, spacing and
+  // windows still come from the crop itself (GARDENWORKHOOK 2026-12-03)
+  if (crop && crop._base && CROP_CLASS[crop._base]) { const k = CROP_CLASS[crop._base]; return { key: k, cls: CLASSES[k], crop, pack: f.pack, by: "base", fallback: false, why: name + " is counted like the crop it is a kind of" }; }
   if (crop) {
     if (crop.group === "herb") { const k = crop.life === "perennial" ? "herb-perennial" : "herb"; return { key: k, cls: CLASSES[k], crop, pack: f.pack, by: "group", fallback: false, why: name + " is counted as " + CLASSES[k].name + " (its group in the crop list)" }; }
     if (GROUP_CLASS[crop.group]) { const k = GROUP_CLASS[crop.group]; return { key: k, cls: CLASSES[k], crop, pack: f.pack, by: "group", fallback: false, why: name + " is counted as " + CLASSES[k].name + " (its group in the crop list)" }; }
@@ -342,7 +346,14 @@ function classOf(cropId, packs) {
 
 // ── spaces ──
 const NOT_GROWING = /^(compost|barrel|rain|potting|tool|fence|path|shed|spigot|bin)/i;
-function spaceArea(s) { if (!s) return 0; if (s.sqft > 0) return +s.sqft; const a = (+s.w || 0) * (+s.l || 0); return a > 0 ? a : 0; }
+// A container group's w/l/sqft is ONE container's size and count is how many (gardenspaces.js); only a container kind reads count,
+// so no other kind's area (or estimate) can change. GARDENWORKPAGE 2026-12-03: "a group of 5 bags counts as 5".
+const POTS = /^(container|pot|bag|planter|tub)/i;
+function spaceArea(s) {
+  if (!s) return 0;
+  const one = s.sqft > 0 ? +s.sqft : (+s.w || 0) * (+s.l || 0), n = +s.count;
+  return one > 0 ? one * (POTS.test(String(s.kind || "")) && Number.isInteger(n) && n >= 1 ? n : 1) : 0;
+}
 function mulchOf(s) {
   const m = String((s && s.mulch) || "bare").toLowerCase();
   if (/^(organic|straw|leaf|leaves|chips?|wood|bark|pine|compost|hay|grass)/.test(m)) return "organic";
@@ -362,7 +373,7 @@ function spaceType(s, year) {
   const k = String((s && s.kind) || "bed").toLowerCase();
   if (NOT_GROWING.test(k)) return { cat: "none", bedKey: null };
   if (/^(shelf|indoor|light)/.test(k)) return { cat: "indoor", bedKey: null };
-  if (/^(container|pot|bag|planter|tub)/.test(k)) return { cat: "container", bedKey: "bed.container" };
+  if (POTS.test(k)) return { cat: "container", bedKey: "bed.container" };
   if (/^(greenhouse|hoop|tunnel|cold)/.test(k)) return { cat: "greenhouse", bedKey: "bed.greenhouse" };
   const raised = s.raised === true || (s.raised !== false && /^(bed|raised|sfg|square)/.test(k));
   if (raised) {
@@ -559,11 +570,36 @@ function plantingArea(p, space) {
   if (p.cells && +p.cells.w > 0 && +p.cells.h > 0) return +p.cells.w * +p.cells.h;
   return spaceArea(space);
 }
+// SHAREDBED_START — the hub's check 2026-12-03: two crops in one 4×8 bed with no sizes came to 33 min a week against 12.8 for one,
+// because each was charged the whole bed. Until the map gives plantings their own squares most beds look like that, so: worked out
+// week by week, among the plantings in the ground in that space that week — when two or more of them have no size of their own,
+// they split evenly what the sized ones in the ground that week leave (never below zero). A spring carrot and a fall carrot never
+// share; tomatoes beside them share only the weeks they overlap with whichever carrot is there then (the hub's rule 2026-12-03).
+// A one-time job dated before its planting goes in (readying the bed, stakes) or after it ends takes the share the planting has in
+// its first or last week. A planting alone in its space comes out exactly as before. The hub's rule 2026-12-03 (for the map's
+// half-finished state — tomatoes placed on 2 × 2 squares, peppers not yet): ONE unsized planting beside sized ones also gets only
+// what they leave, not the whole bed again; where they fill the bed it gets nothing (A 0) and the page says so in plain words.
+// Weeding is by area, so the bed's weeding is counted once; looking over and picking stay per crop, on its share.
+function ownSize(p) { return +p.area > 0 || !!(p.cells && +p.cells.w > 0 && +p.cells.h > 0); }
+// bedShares(space, plantings, weekStartDay, year, ctx) → Map planting → {A (sq ft), n (unsized plantings sharing), rest (sized ones
+// in the ground took their part first)}; a planting alone in the space that week is left out (it uses plantingArea as before)
+function bedShares(space, mine, ws, year, ctx) {
+  const SA = spaceArea(space), packs = packsOf(ctx), L = [], out = new Map();
+  mine.forEach(p => { if (!p || !p.crop) return; const tl = timeline(p, classOf(p.crop, packs), year, ctx); if (tl.ok) L.push({ p, s: tl.start, e: tl.end, own: ownSize(p), A: plantingArea(p, space) }); });
+  L.forEach(x => {
+    if (x.own) return;
+    const on = x.s <= ws + 6 && x.e >= ws, a = on ? ws : x.s > ws + 6 ? x.s : x.e - 6, z = a + 6;   // this week, or its first / last week
+    const here = L.filter(y => y.s <= z && y.e >= a), u = here.filter(y => !y.own).length, sized = here.filter(y => y.own).reduce((t, y) => t + y.A, 0);
+    if (u >= 2 || sized > 0) out.set(x.p, { A: Math.max(0, SA - sized) / u, n: u, rest: sized > 0 });
+  });
+  return out;
+}
+// SHAREDBED_END
 
 // ── weekMinutes: one planting, one week ──
 function weekMinutes(planting, space, weekStartISO, ctx) { return weekInner(planting, space, weekStartISO, ctx || {}, 1); }
 function zero(extra) { return Object.assign({ weed: 0, water: 0, care: 0, harvest: 0, oneOff: 0, total: 0, parts: [], sure: "guess", active: false }, extra || {}); }
-function weekInner(p, space, weekStartISO, ctx, share) {
+function weekInner(p, space, weekStartISO, ctx, share, bed) {   // bed: this planting's SHAREDBED share, from spaceWeek
   const ws = isoDay(weekStartISO);
   if (isNaN(ws)) return zero({ error: "not a date: " + weekStartISO });
   if (!p || !p.crop) return zero({ error: "no crop" });
@@ -574,11 +610,13 @@ function weekInner(p, space, weekStartISO, ctx, share) {
   const st = spaceType(space || {}, year);
   if (!space) return zero({ crop: cropInfo, error: "no space" });
   if (st.cat === "none") return zero({ crop: cropInfo, note: "not a growing space" });
-  const A = plantingArea(p, space);
+  const A = bed ? bed.A : plantingArea(p, space);
   const tl = timeline(p, ci, year, ctx);
   const res = zero({ crop: cropInfo, area: r1(A), notes: tl.notes.slice() });
+  if (bed) res.shared = { n: bed.n, rest: bed.rest, full: !(bed.A > 0) };
   if (ci.fallback) res.notes.unshift(ci.why);
   if (!tl.ok) return res;
+  if (bed && !(A > 0)) { res.active = tl.start <= we && tl.end >= ws; return res; }   // SHAREDBED: no room left this week — nothing counted
   const parts = [];
   const push = (kind, what, minutes, because, keys) => { if (minutes > 0) parts.push({ what, kind, minutes: r1(minutes), because, sure: weakest(keys.map(k => cs(T, k))), _m: minutes }); };
   // one-time jobs dated inside this week (also those of next/previous year's perennial calendar are in `year`)
@@ -677,13 +715,13 @@ function spaceWeek(space, plantings, weekStartISO, ctx) {
   if (st.cat === "none") { out.notes.push("not a growing space: no garden work counted"); return out; }
   if (!SA) out.notes.push("this space has no size yet");
   // active area this week (to share the hose minute and find the empty soil)
-  const packs = packsOf(ctx), act = [];
-  mine.forEach(p => { const ci = classOf(p.crop, packs), tl = timeline(p, ci, year, ctx); if (tl.ok && tl.start <= ws + 6 && tl.end >= ws) act.push({ p, A: plantingArea(p, space) }); });
+  const packs = packsOf(ctx), act = [], bed = bedShares(space, mine, ws, year, ctx);
+  mine.forEach(p => { const ci = classOf(p.crop, packs), tl = timeline(p, ci, year, ctx); if (tl.ok && tl.start <= ws + 6 && tl.end >= ws) act.push({ p, A: bed.has(p) ? bed.get(p).A : plantingArea(p, space) }); });
   const actA = act.reduce((a, x) => a + x.A, 0);
   const raw = { weed: 0, water: 0, care: 0, harvest: 0, oneOff: 0 };
   mine.forEach(p => {
     const a = act.find(x => x.p === p);
-    const r = weekInner(p, space, weekStartISO, ctx, a && actA > 0 ? a.A / actA : 1);
+    const r = weekInner(p, space, weekStartISO, ctx, a && actA > 0 ? a.A / actA : 1, bed.get(p));
     KINDS.forEach(k => { raw[k] += r._raw ? r._raw[k] : 0; });
     out.plantings.push(Object.assign({ id: p.id }, strip(r)));
   });
@@ -777,8 +815,9 @@ function weedDue(space, plantings, lastWeededISO, todayISO, ctx) {
   const year = civil(today).y, st = spaceType(space || {}, year);
   if (!space || st.cat === "none" || st.cat === "indoor") return { dueISO: null, intervalDays: null, overdueDays: 0, factor: 1, why: "no weeding in this space", sure: "calc" };
   if (isNaN(last)) return { dueISO: todayISO, intervalDays: null, overdueDays: 0, factor: 1, why: "no weeding logged yet: due now", sure: "guess" };
-  // the state of the space when it was last weeded
-  const at = last, packs = packsOf(ctx), wsAt = at - ((weekday(at) + 6) % 7);
+  // the state of the space when it was last weeded — or, with ctx.dueAt "today", as it is on todayISO (GARDENWORKPAGE 2026-12-03:
+  // the page's reason then matches the crop's stage shown beside it; the default is unchanged)
+  const at = ctx.dueAt === "today" ? today : last, packs = packsOf(ctx), wsAt = at - ((weekday(at) + 6) % 7);
   const pr = pressure(wsAt, ctx);
   const mine = listOf(plantings).filter(p => p.space == null || p.space === space.id);
   let young = false, canopy = false;

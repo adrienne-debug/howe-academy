@@ -24,6 +24,7 @@ const W = require(FILE);
 const P = require(path.join(__dirname, "gardenpack_nc_central.js"));
 const X = require(path.join(__dirname, "gardenpack_nc_central_extra.js"));
 const J = x => JSON.stringify(x);
+const r1 = x => Math.round(x * 10) / 10, strip0 = r => { const o = Object.assign({}, r); delete o.id; delete o._raw; return o; };
 const clone = x => JSON.parse(J(x));
 const COEF0 = J(W.COEF);
 const PACKS0 = J(P.crops) + J(X.crops);  // taken before the model ever sees the packs
@@ -254,10 +255,23 @@ console.log("── 6 · whatIf ──");
   ok("…reports the difference in minutes and hours (" + (w && w.diffMinutes) + " min, " + (w && w.diffHours) + " h) and only Bed C moved", w && near(w.diffMinutes, w.after.total - w.before.total, 0.2) && near(w.diffHours, w.diffMinutes / 60, 0.06) && w.diffBySpace.T === 0 && w.diffBySpace.B === 0 && w.diffBySpace.C < 0);
   ok("…says it in words", w && /less for the year/.test(w.says), w && w.says);
   ok("whatIf changes nothing it was given", J([S, Pl]) === snap);
-  const mv = W.whatIf(S, Pl.concat([]), { move: { planting: "t1", to: "C" } }, 2026, ctx);
+  // Bed C emptied of its carrots for this one (SHAREDBED 2026-12-03, the hub's yes): it tests straw + drip against bare + hand, not sharing
+  const mv = W.whatIf(S, Pl.filter(p => p.space !== "C"), { move: { planting: "t1", to: "C" } }, 2026, ctx);
   ok("moving the tomatoes from straw + drip to the bare hand-watered bed costs more", mv.ok && mv.diffMinutes > 0 && mv.diffBySpace.T < 0 && mv.diffBySpace.C > 0, [mv.diffMinutes, mv.diffBySpace]);
-  const add = W.whatIf(S, Pl, { add: { id: "n", crop: "okra", space: "T", how: "direct", plan: { sown: "2026-05-15" }, area: 8 } }, 2026, ctx);
-  ok("adding okra adds work; removing the blackberries takes work away", add.diffMinutes > 0 && W.whatIf(S, Pl, { remove: "b1" }, 2026, ctx).diffMinutes < 0);
+  // SHAREDBED on purpose: the same move with the spring and fall carrots still in Bed C. The year goes DOWN, because in the weeks the
+  // tomatoes overlap a carrot each has half the bed — the carrots' share shrinks — and the empty-bed weeding is no longer counted twice
+  const mvS = W.whatIf(S, Pl, { move: { planting: "t1", to: "C" } }, 2026, ctx);
+  ok("…the same move into Bed C with its two carrots: they share the weeks they overlap, so the year goes down (−220.2 min; Bed T −436.5, Bed C +216)",
+    mvS.ok && mvS.diffMinutes === -220.2 && mvS.diffBySpace.T === -436.5 && mvS.diffBySpace.C === 216 && mvS.diffBySpace.B === 0, [mvS.diffMinutes, mvS.diffBySpace]);
+  // the tomatoes given 24 sq ft for this one (SHAREDBED 2026-12-03, the hub's rule): with both sized the answer does not hang on how
+  // an unsized planting shares, so it still tests that adding a planting adds work
+  const okra = { id: "n", crop: "okra", space: "T", how: "direct", plan: { sown: "2026-05-15" }, area: 8 };
+  const add = W.whatIf(S, Pl.map(p => p.id === "t1" ? Object.assign({}, p, { area: 24 }) : p), { add: okra }, 2026, ctx);
+  ok("adding okra adds work; removing the blackberries takes work away", add.diffMinutes > 0 && W.whatIf(S, Pl, { remove: "b1" }, 2026, ctx).diffMinutes < 0, add.diffMinutes);
+  // SHAREDBED on purpose: the old setup — okra (8 sq ft) beside tomatoes with no size. The tomatoes now get the other 24 sq ft in the
+  // weeks the okra is in, not the whole bed again, so the okra adds only +8.6 min (Bed T +9.3), not the +99 it did before
+  const addS = W.whatIf(S, Pl, { add: okra }, 2026, ctx);
+  ok("…okra beside tomatoes with no size: the tomatoes give up its 8 sq ft in the weeks it is in (+8.6 min; Bed T +9.3)", addS.ok && addS.diffMinutes === 8.6 && addS.diffBySpace.T === 9.3, [addS.diffMinutes, addS.diffBySpace]);
   ok("drip instead of hand on Bed C lowers the year", W.whatIf(S, Pl, { space: "C", water: "drip" }, 2026, ctx).diffMinutes < 0);
   ok("an unknown change changes nothing and says so", safe(() => { const z = W.whatIf(S, Pl, { space: "nope", mulch: "organic" }, 2026, ctx); return !z.ok && z.diffMinutes === 0 && /nothing changed/.test(z.says); }, false));
 }
@@ -368,6 +382,77 @@ ok("the packs come in as arguments (no global pack lookup)", RAW.indexOf("HA_GAR
   const a = win.HA_GARDEN_WORK && win.HA_GARDEN_WORK.season(EX_S, EX_P, 2026, ctx);
   ok("…and the sandboxed copy answers the same as the Node one", a && J(a) === J(W.season(EX_S, EX_P, 2026, ctx)));
 }
+console.log("── 12 · a bed shared by crops with no size (SHAREDBED, the hub's check 2026-12-03) ──");
+{
+  const b4 = { id: "b", name: "Bed", kind: "bed", w: 4, l: 8, mulch: "bare", water: "hand" }, wk = "2026-07-13";
+  const tom = { id: "t", crop: "tomato", space: "b", how: "plant", plan: { out: "2026-04-27" } }, pep = { id: "p", crop: "pepper-bell", space: "b", how: "plant", plan: { out: "2026-04-27" } },
+    bas = { id: "z", crop: "basil", space: "b", how: "plant", plan: { out: "2026-04-27" } };
+  const sz = (p, area) => Object.assign({}, p, { area });
+  const same = (a, b) => J(W.spaceWeek(b4, a, wk, ctx).plantings.map(x => [x.total, x.area])) === J(W.spaceWeek(b4, b, wk, ctx).plantings.map(x => [x.total, x.area]))
+    && J(W.season([b4], a, 2026, ctx).weeks.map(w => w.total)) === J(W.season([b4], b, 2026, ctx).weeks.map(w => w.total));
+  const one = W.spaceWeek(b4, [tom], wk, ctx), oneY = W.season([b4], [tom], 2026, ctx);
+  ok("one crop in a 4×8 bed: today's numbers exactly (week 4.6 / 3.8 / 4.8, 24.4 in all; year 650.7) and no share on it",
+    one.weed === 4.6 && one.water === 3.8 && one.care === 4.8 && one.total === 24.4 && oneY.total === 650.7 && one.plantings[0].area === 32 && !one.plantings[0].shared
+    && J(strip0(one.plantings[0])) === J(strip0(W.weekMinutes(tom, b4, wk, ctx))), [one.weed, one.water, one.care, one.total, oneY.total, one.plantings[0].area, one.plantings[0].shared]);
+  const two = W.spaceWeek(b4, [tom, pep], wk, ctx);
+  // week by week, among the plantings in the ground that week (the hub's rule 2026-12-03): every week both are in, the same as 16 sq ft
+  // each; a week only one is in, that one has the whole bed, exactly as alone
+  const byWeek = (pl, sized) => W.weekStarts(2026, ctx).every(d => { const g = W.spaceWeek(b4, pl, d, ctx), on = g.plantings.filter(x => x.active);
+    if (on.length === pl.length) return J(g.plantings.map(x => [x.total, x.area])) === J(W.spaceWeek(b4, sized, d, ctx).plantings.map(x => [x.total, x.area]));
+    if (on.length === 1) { const i = g.plantings.indexOf(on[0]); return on[0].area === 32 && !on[0].shared && on[0].total === W.weekMinutes(pl[i], b4, d, ctx).total; }
+    return true; });
+  ok("tomatoes + peppers with no sizes: 16 sq ft each this week (17.7 min, not 33.4), and every week both are in the ground", two.total === 17.7 && two.weed === 4.6
+    && two.plantings.every(x => x.area === 16 && x.shared && x.shared.n === 2 && !x.shared.rest) && byWeek([tom, pep], [sz(tom, 16), sz(pep, 16)]), [two.total, two.plantings.map(x => [x.area, x.shared])]);
+  const prepWk = pl => W.spaceWeek(b4, pl, "2026-04-13", ctx).plantings.map(x => [x.oneOff, x.area]);
+  ok("readying the bed two weeks before they go in takes the share of their first week (16 sq ft each, not the whole bed each)",
+    J(prepWk([tom, pep])) === J(prepWk([sz(tom, 16), sz(pep, 16)])) && prepWk([tom, pep]).every(x => x[0] > 0 && x[1] === 16), prepWk([tom, pep]));
+  const twoY = W.season([b4], [tom, pep], 2026, ctx).total;
+  ok("…their year (585.5) lies between both on 16 sq ft all year (520) and the old whole-bed-each (914.4): whoever is left after the other ends has the whole bed",
+    twoY === 585.5 && W.season([b4], [sz(tom, 16), sz(pep, 16)], 2026, ctx).total === 520, twoY);
+  ok("…so the bed's weeding is counted once: the same weeding as one crop on the whole bed this week", two.weed === one.weed);
+  ok("three crops with no sizes = a third each in a week all three are in the ground", J(W.spaceWeek(b4, [tom, pep, bas], wk, ctx).plantings.map(x => [x.total, x.area]))
+    === J(W.spaceWeek(b4, [sz(tom, 32 / 3), sz(pep, 32 / 3), sz(bas, 32 / 3)], wk, ctx).plantings.map(x => [x.total, x.area]))
+    && W.spaceWeek(b4, [tom, pep, bas], wk, ctx).plantings.every(x => x.shared && x.shared.n === 3));
+  const mix = W.spaceWeek(b4, [tom, pep, sz(bas, 8)], wk, ctx);
+  ok("one sized planting (8 sq ft) and two without: the sized one keeps its 8, the two share the other 24",
+    J(mix.plantings.map(x => x.total)) === J(W.spaceWeek(b4, [sz(tom, 12), sz(pep, 12), sz(bas, 8)], wk, ctx).plantings.map(x => x.total))
+    && J(mix.plantings.map(x => x.area)) === "[12,12,8]" && mix.plantings[0].shared.rest === true && !mix.plantings[2].shared, mix.plantings.map(x => [x.area, x.shared]));
+  // the hub's rule 2026-12-03 (the map half done): ONE unsized planting beside sized ones gets only what they leave
+  const lone = W.spaceWeek(b4, [tom, sz(pep, 8)], wk, ctx);
+  ok("one sized planting (8 sq ft) and ONE without: the one without gets the other 24, not the whole bed again",
+    J(lone.plantings.map(x => x.area)) === "[24,8]" && lone.plantings[0].shared && lone.plantings[0].shared.n === 1 && lone.plantings[0].shared.rest && !lone.plantings[1].shared,
+    lone.plantings.map(x => [x.area, x.shared]));
+  const cel = (p, w, h) => Object.assign({}, p, { cells: { x: 0, y: 0, w, h } }), soil = g => (g.parts.find(x => x.what === "weed the empty soil") || { minutes: 0 }).minutes;
+  const half = W.spaceWeek(b4, [cel(tom, 2, 2), pep], wk, ctx), solo = W.spaceWeek(b4, [cel(tom, 2, 2)], wk, ctx);
+  ok("tomatoes placed on 2 × 2 squares + peppers not placed: peppers on 28 sq ft, 32 in the ground, no empty soil",
+    half.plantings[1].area === 28 && half.plantings.reduce((a, x) => a + x.area, 0) === 32 && soil(half) === 0 && half.parts.every(x => x.what !== "weed the empty soil"),
+    [half.plantings.map(x => x.area), soil(half)]);
+  ok("tomatoes placed alone on 2 × 2: the other 28 sq ft are counted as empty soil", soil(solo) > 0 && /28 sq ft not planted/.test(solo.parts.find(x => x.what === "weed the empty soil").because)
+    && solo.plantings[0].area === 4 && !solo.plantings[0].shared, solo.parts);
+  const fullB = W.spaceWeek(b4, [cel(tom, 4, 4), Object.assign(cel(bas, 4, 4), { id: "z" }), pep], wk, ctx);
+  ok("two placed crops filling the bed + one not placed: it gets nothing (marked full), and the bed stays 32", fullB.plantings[2].area === 0 && fullB.plantings[2].shared.full === true
+    && fullB.plantings[2].total === 0 && fullB.plantings[2].active && fullB.plantings.reduce((a, x) => a + x.area, 0) === 32, fullB.plantings.map(x => [x.area, x.shared]));
+  ok("…and not a minute for it in a week the bed is full, not even watering it in", W.spaceWeek(b4, [cel(tom, 4, 4), Object.assign(cel(bas, 4, 4), { id: "z" }), pep], "2026-04-27", ctx).plantings[2].total === 0);
+  const full = W.spaceWeek(b4, [tom, pep, sz(bas, 20), Object.assign(sz(bas, 20), { id: "z2" })], wk, ctx);
+  ok("sized plantings that fill the bed leave the others nothing, never below zero", full.plantings.slice(0, 2).every(x => x.area === 0 && x.total >= 0) && full.total >= 0, full.plantings.map(x => x.area));
+  const spr = { id: "c1", crop: "carrot", space: "b", how: "direct", plan: { sown: "2026-03-02" } }, fal = { id: "c2", crop: "carrot", space: "b", how: "direct", plan: { sown: "2026-08-17" } };
+  ok("a spring and a fall carrot that never meet each keep the whole bed, every week, with the same minutes as alone", W.weekStarts(2026, ctx).every(d => W.spaceWeek(b4, [spr, fal], d, ctx).plantings.every((x, i) =>
+    !x.shared && x.area === 32 && x.total === W.weekMinutes([spr, fal][i], b4, d, ctx).total)));
+  ok("…and the two together come out exactly as before the shared-bed rule (year 671.3 min, weeding 372.6)", (() => { const y = W.season([b4], [spr, fal], 2026, ctx); return y.total === 671.3 && y.byKind.weed === 372.6; })(),
+    (() => { const y = W.season([b4], [spr, fal], 2026, ctx); return [y.total, y.byKind.weed]; })());
+  const tA = d => W.spaceWeek(b4, [spr, tom, fal], d, ctx).plantings.find(x => x.id === "t").area;
+  ok("a tomato beside a spring carrot and then a fall one: half the bed while a carrot is in, the whole bed between them (never a third)",
+    tA("2026-05-04") === 16 && tA("2026-07-06") === 32 && tA("2026-09-07") === 16 && W.spaceWeek(b4, [spr, tom, fal], "2026-05-04", ctx).plantings.find(x => x.id === "c1").area === 16,
+    ["2026-05-04", "2026-07-06", "2026-09-07"].map(tA));
+  let over = 0;
+  W.weekStarts(2026, ctx).forEach(d => { const g = W.spaceWeek(b4, [spr, tom, fal, pep, sz(bas, 8)], d, ctx); const a = g.plantings.filter(x => x.active).reduce((s, x) => s + x.area, 0); if (a > 32.2) over++; });   // shares are shown to one decimal: 3 × 10.7 = 32.1
+  ok("in no week of the year do the growing crops add up to more than the bed", over === 0, over);
+  // adding a crop with no size beside the bed's only crop (no size either) takes the first one down to half the bed in the weeks they
+  // share: the year can then go DOWN (here tomatoes' tying and pruning on 16 sq ft instead of 32) — said in the hub report, not hidden
+  ok("whatIf with a shared bed: adding peppers with no size gives the year of the two together (650.7 → 585.5: it goes down)", (() => {
+    const w2 = W.whatIf([b4], [tom], { add: pep }, 2026, ctx); return w2.ok && w2.after.total === twoY && w2.before.total === oneY.total && w2.diffMinutes < 0; })());
+}
+
 ok("no call in this test changed the packs' crops", J(P.crops) + J(X.crops) === PACKS0);
 for (const f of ["index.html", "sw.js"]) {
   const t = fs.readFileSync(path.join(__dirname, f), "utf8");

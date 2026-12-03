@@ -89,16 +89,16 @@ console.log("\n# who: Mom, or Dad on his own link — a kid's device, a TV, anyo
   ok("not Mom, not Dad's link (a kid's device, the TV): '🔒 Mom and Dad only', nothing read or loaded", /Mom and Dad only/.test(h) && K.listens.length === 0 && K.scripts.length === 0);
   ok("… and the NOW line answers nothing and reads nothing there", K.ctx.gardenNowLines().n === 0 && K.listens.length === 0);
   const M = boot(); M.open();
-  ok("Mom opens it: listeners on garden/place, picks, dates, plantings, snooze, and (🫘 Seeds, GARDENSEEDS 2026-12-02) seeds, seedplaces, seedneed, and (✏️ own crops, GARDENOWN 2026-12-02) mycrops, and (📋 own steps, GARDENOWNSTEPS 2026-12-02) steps, stepoff, stepwhen, stepdone, and (🧺 Spaces, GARDENSPACESPAGE 2026-12-02) spaces — and only there", M.listens.slice().sort().join() === "garden/dates,garden/mycrops,garden/picks,garden/place,garden/plantings,garden/seedneed,garden/seedplaces,garden/seeds,garden/snooze,garden/spaces,garden/stepdone,garden/stepoff,garden/steps,garden/stepwhen", M.listens);
+  ok("Mom opens it: listeners on garden/place, picks, dates, plantings, snooze, and (🫘 Seeds, GARDENSEEDS 2026-12-02) seeds, seedplaces, seedneed, and (✏️ own crops, GARDENOWN 2026-12-02) mycrops, and (📋 own steps, GARDENOWNSTEPS 2026-12-02) steps, stepoff, stepwhen, stepdone, and (🧺 Spaces, GARDENSPACESPAGE 2026-12-02) spaces, and (⏱ Work and weeds, GARDENWORKHOOK 2026-12-03) log — and only there", M.listens.slice().sort().join() === "garden/dates,garden/log,garden/mycrops,garden/picks,garden/place,garden/plantings,garden/seedneed,garden/seedplaces,garden/seeds,garden/snooze,garden/spaces,garden/stepdone,garden/stepoff,garden/steps,garden/stepwhen", M.listens);
   ok("… and the three base files load (crop table, date engine, greenhouse rules) — not the extra crops", M.files().sort().join() === "gardengh.js,gardenpack_nc_central.js,gardenstart.js", M.files());
   M.open();
-  ok("re-opening adds no listener and loads nothing again", M.listens.length === 14 && M.scripts.length === 3);
+  ok("re-opening adds no listener and loads nothing again", M.listens.length === 15 && M.scripts.length === 3);
   ok("while the files and data come in it says it is opening", /Opening the garden/.test(M.html()));
   M.load(); M.serveAll({});
   ok("then This week, with the friendly start for a family with no picks", /Pick the crops you want to grow/.test(M.html()) && /gdnSec\('crops'\)/.test(M.html()));
   ok("opening it wrote nothing", M.writes.length === 0);
   const D = boot({ mom: false, kiosk: true }); D.open("dad");
-  ok("Dad's own link opens it (role dad), with the same listeners", D.T.role() === "dad" && D.listens.length === 14 && !/Mom and Dad only/.test(D.html()));
+  ok("Dad's own link opens it (role dad), with the same listeners", D.T.role() === "dad" && D.listens.length === 15 && !/Mom and Dad only/.test(D.html()));
   const MD = boot(); MD.open("dad");
   ok("Mom opening the Dad's Day door sees Dad's role", MD.T.role() === "dad");
 }
@@ -668,7 +668,7 @@ console.log("\n# GARDENWXHOOK (2026-12-03): the weather files load only where th
 {
   const S = ready({ place: { has: {} }, picks: { kale: { on: true } } }); S.load(); S.T.draw();
   ok("This week for Mom, no spot saved: gardenwxpage.js loads (the 'Weather is off' line), gardenwx.js does not", S.files().indexOf("gardenwxpage.js") >= 0 && S.files().indexOf("gardenwx.js") < 0 && /Weather is off/.test(S.html()), S.files());
-  ok("… and the listeners are still the page's 14 (the weather adds none)", S.listens.length === 14, S.listens);
+  ok("… and the listeners are still the page's 15 (the weather adds none)", S.listens.length === 15, S.listens);
   const C = boot(); C.ctx.HA_LS.setItem("ha_gd_sec", "crops"); C.open(); C.load(); C.T.setData({ place: { lat: 35.78, lon: -78.64 }, picks: { kale: { on: true } } }); C.T.reset(); C.ctx.gdnSec("crops"); C.load(); C.T.draw(); C.load();
   ok("🌱 Crops: neither weather file loads", C.files().every(f => !/^gardenwx/.test(f)), C.files());
   const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { kale: { on: true } }); N.load(); N.serve("place", { lat: 35.78, lon: -78.64, has: {} }); ["dates", "plantings", "snooze"].forEach(k => N.serve(k, null)); N.load(); N.ctx.gardenNowLines();
