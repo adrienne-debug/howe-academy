@@ -232,6 +232,18 @@ function part4() {
     { const R = run({ data: { "gardenJobs/ava": { j1: job() } } }); R.E.gdkTile("ava"); R.answer(); R.E.gdkTile("ava"); R.made[0].onerror();
       ok("a file that couldn't load is tried again after a minute, not on every redraw", R.timers.length === 1 && (R.E.gdkTile("ava"), R.made.length === 1) && (R.timers[0](), R.E.gdkTile("ava"), R.made.length === 2)); }
     { const R = run({ noDb: true }); ok("no database (signed out): nothing read, nothing loaded", R.E.gdkTile("ava") === "" && R.made.length === 0); }
+    { // the hub's fix 2026-12-03: a refused read (the family's rules) is handled — nothing thrown, no retry before the minute is up
+      const R = run({ data: {} }); let fails = 0, threw = false;
+      R.E.db = { ref: p => ({ once: (ev, ok2, no) => { R.reads.push(p); if (typeof no !== "function") { threw = true; return; } try { no(new Error("permission_denied")); fails++; } catch (e) { threw = true; } } }) };
+      R.E.gdkTile("ava"); R.E.gdkTile("ava"); R.E.gdkTile("ava");
+      ok("a refused gardenJobs read: a failure callback that does nothing — no throw, no tile, no file, one read", !threw && fails === 1 && R.reads.length === 1 && R.E.gdkTile("ava") === "" && R.made.length === 0);
+      R.later(61e3); R.E.gdkTile("ava");
+      ok("…tried again only after the minute", R.reads.length === 2); }
+    { // the hub's look-into 2026-12-03: the page's listener never throws, whatever arrives
+      const L = world(); L.T.setData("ava", { j1: job() }); L.w.gdkOpen("ava");
+      const fn = (L.listeners["gardenJobs/ava"] || [])[0]; let threw = false;
+      try { fn({ val: () => { throw new Error("bad data"); } }); fn({ val: () => ({ j1: { t: 5 } }) }); fn({ val: () => ({ j1: job() }) }); } catch (e) { threw = true; }
+      ok("gardenkid.js's listener never throws (bad data is skipped)", !!fn && !threw); }
   }).then(() => {
     console.log("\n# the source");
     const code = SRC.replace(/^\s*\/\/.*$/gm, "");

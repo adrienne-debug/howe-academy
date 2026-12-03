@@ -922,6 +922,10 @@ const sends = h => (h.match(/gdjSend\(&#39;[^&]*/g) || []).map(x => x.slice(13))
   ok("send to a kid: ONE update — garden/jobs/<jid> + gardenJobs/ava/<jid> (stars 3), nothing else", S.writes.length === 1 && w.length === 1 && P.length === 2 && up["gardenJobs/ava/" + jid] && up["gardenJobs/ava/" + jid].stars === 3 && up["garden/jobs/" + jid].to === "ava" && up["garden/jobs/" + jid].by === "mom", S.writes);
   ok("… no bank call, no list, no calendar, no week*, no config/settings", !P.some(p => /^(bank|momday|dadday|calendar|week|config|settings|curriculum)/.test(p)));
   const ref2 = sends(S.html()).find(r => /^g\|/.test(r)); S.ctx.gdjSend(ref2); S.ctx.gdjTo("cal"); S.writes.length = 0;
+  const gx = S.T.growNow("2027-01-10").find(o => o.s.from > "2027-01-10"), refX = gx && "g|" + gx.pid + "|" + gx.s.step;
+  if (refX) { S.ctx.gdjCancel(); S.ctx.gdjSend(refX); S.ctx.gdjTo("cal"); }
+  ok("the calendar's day starts on the step's own date (" + (gx && gx.s.from) + "), not the day it was sent", !!gx && S.JT.form().day === gx.s.from, [S.JT.form().day, gx && gx.s.from]);
+  S.ctx.gdjCancel(); S.ctx.gdjSend(ref2); S.ctx.gdjTo("cal");
   ok("the calendar choice says plainly who will see it", /Everyone who sees the family calendar will see this\./.test(S.html()));
   S.ctx.gdjSave();
   const cu = (S.writes[0] || {}).val || {}, ev = Object.keys(cu).find(p => /^calendar\/events\//.test(p));
@@ -984,6 +988,15 @@ const sends = h => (h.match(/gdjSend\(&#39;[^&]*/g) || []).map(x => x.slice(13))
   S.writes.length = 0;
   ok("markDone (u, a planting's step): garden/plantings/p1/own/<key>", T.jbMark({ k: "u", crop: "tomato", key: "ms-aft01", pid: "p1", ts: new Date(2027, 0, 10, 9).getTime() }, "2027-01-10") === true && S.writes[0].path === "garden/plantings/p1/own/ms-aft01");
   ok("isDone (u): an earlier done (before the job was sent) doesn't count", T.jbIsDone({ k: "u", crop: "tomato", key: "ms-aft01", pid: "p1", ts: new Date(2027, 0, 11, 9).getTime() }) === false);
+  { // the hub's look-into 2026-12-03: a planting whose start day is still ahead — its step is left alone, never given a future day
+    const d = JOBD(); d.plantings.p2.did.sown = "2027-01-20";
+    const F = jobPage({ d }); F.writes.length = 0;
+    const rf = { k: "g", pid: "p2", step: "sprout", f: "up", crop: "onion-bulb", ts: 1 };
+    ok("future start day: markDone (g) writes nothing, isDone stays false", F.T.jbMark(rf, "2027-01-10") === false && F.writes.length === 0 && F.T.jbIsDone(rf) === false);
+    ok("…and a planting's own step (u) the same", F.T.jbMark({ k: "u", crop: "onion-bulb", key: "ms-x01", pid: "p2", ts: 1 }, "2027-01-10") === false && F.writes.length === 0);
+    F.fns["garden/jobs"]({ val: () => ({ jfu001: { k: "g", t: "Watch for sprouts", to: "ava", day: "2027-01-10", by: "mom", ts: 1, pid: "p2", step: "sprout", f: "up", crop: "onion-bulb" } }) });
+    let threw = false; try { F.fns["gardenJobs/ava/jfu001"]({ val: () => ({ t: "x", show: "2027-01-10", due: "2027-01-30", gd: "jfu001", ts: 1, done: "2027-01-10" }) }); F.J.sync(); } catch (e) { threw = true; }
+    ok("…the kid's tick arrives: nothing thrown, the garden untouched, the job not settled (left alone)", !threw && F.writes.every(w => !/^garden\/plantings/.test(w.path)) && F.writes.every(w => !(w.val && w.val["garden/jobs/jfu001/mk"])), F.writes); }
   ok("markDone never takes a day after today", (S.writes.length = 0, T.jbMark(Object.assign({}, rg, { f: "harden" }), "2027-02-01")) && S.writes[0].val === "2027-01-10");
   // the sync on the page: Mom ticks the copy on her list → the garden is marked by the same put(), and the job settles
   S.writes.length = 0;

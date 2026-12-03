@@ -482,7 +482,7 @@ function growHTML(C,o){
   const w=growWhen(o);if(w)h+='<div class="gdn-when">'+esc(w)+'</div>';
   h+='<div class="gdn-note">'+esc(startWords(o.p))+'.'+(x.note&&x.note!==x.words?' '+esc(flowText(x.note)):'')+'</div>';
   const sb=stepBtns(o,x,true),pk=stepAt===o.pid+"|"+x.step?"":hvQuickBtn(o);   // GARDENHARVESTPAGE: 🥕 Picked some, its own string (no file load)
-  const jb=stepAt===o.pid+"|"+x.step?"":jbLine({k:"g",pid:o.pid,step:x.step,f:DID[x.step],crop:o.p.crop,name:c.name,emoji:c.emoji,act:cap(plain(x.act)),due:isIso(x.to)?x.to:""});   // GARDENJOBSHOOK
+  const jb=stepAt===o.pid+"|"+x.step?"":jbLine({k:"g",pid:o.pid,step:x.step,f:DID[x.step],crop:o.p.crop,name:c.name,emoji:c.emoji,act:cap(plain(x.act)),start:isIso(x.from)?x.from:"",due:isIso(x.to)?x.to:""});   // GARDENJOBSHOOK
   return h+(pk?sb.replace(/<\/div>$/,pk+'</div>'):sb)+jb+'</div>';
 }
 function growGroupHTML(C,t){
@@ -2401,16 +2401,18 @@ function jbIsDone(r){
   }
   return null;
 }
-// the line's own Done, on the day the job was ticked: exactly gdnStartSave / gdnStepSave / gdnUpDoneSave's put()
+// the line's own Done, on the day the job was ticked: exactly gdnStartSave / gdnStepSave / gdnUpDoneSave's put(). A planting whose start
+// day is still ahead can't have a step done yet (the step's button would move the day up to the start — never a day after today):
+// that line is left alone (the hub's look-into 2026-12-03). gardenjobs.js calls this inside a try, so it never breaks a listener.
 function jbMark(r,day,jid){
   if(!r||!can())return false;
   const t=today();if(!isIso(day)||day>t)day=t;
   let ok=false;
   if(r.k==="s"){if(!/^[A-Za-z0-9_-]{4,40}$/.test(String(jid||"")))return false;const did={};did[r.f||"sown"]=day;
     ok=put("garden/plantings/p"+jid,{crop:r.crop,year:+r.year,season:r.season,how:r.how,key:r.key,did,ts:Date.now()});}   // one id per job: a second sync can't plant it twice
-  else if(r.k==="g"){const p=(gd.plantings||{})[r.pid];if(!p)return false;const s0=startOf(p);if(isIso(s0)&&day<s0)day=s0;ok=put("garden/plantings/"+r.pid+"/did/"+r.f,day);}
+  else if(r.k==="g"){const p=(gd.plantings||{})[r.pid];if(!p)return false;const s0=startOf(p);if(isIso(s0)&&s0>t)return false;if(isIso(s0)&&day<s0)day=s0;ok=put("garden/plantings/"+r.pid+"/did/"+r.f,day);}
   else if(r.k==="u"){
-    if(r.pid){const p=(gd.plantings||{})[r.pid];if(!p)return false;const s0=startOf(p);if(isIso(s0)&&day<s0)day=s0;ok=put("garden/plantings/"+r.pid+"/own/"+r.key,day);}
+    if(r.pid){const p=(gd.plantings||{})[r.pid];if(!p)return false;const s0=startOf(p);if(isIso(s0)&&s0>t)return false;if(isIso(s0)&&day<s0)day=s0;ok=put("garden/plantings/"+r.pid+"/own/"+r.key,day);}
     else ok=put("garden/stepdone/"+r.crop+"/"+r.key+"/"+r.year,day);
   }
   if(ok)flowNeed();

@@ -8576,7 +8576,7 @@ function gardenMoneyOpen(){ try{ HA_LS.setItem('ha_gd_sec','money'); }catch(e){}
 var _gdkJ={};
 function gdkTile(k){
   const c=_gdkJ[k],T=_todayStr(); if(!gardenOn()) return ''; if(window.gardenKidTile) return gardenKidTile(k,c&&c.J);
-  if(db&&!(c&&Date.now()-c.t<6e4)){ _gdkJ[k]={t:Date.now(),J:c&&c.J}; db.ref("gardenJobs/"+k).once("value",s=>{ _gdkJ[k].J=s.val(); gdkTile(k); }); }
+  if(db&&!(c&&Date.now()-c.t<6e4)){ _gdkJ[k]={t:Date.now(),J:c&&c.J}; db.ref("gardenJobs/"+k).once("value",s=>{ _gdkJ[k].J=s.val(); gdkTile(k); },()=>0); }
   if(c&&c.J&&!window._gdkL&&Object.values(c.J).some(j=>j&&j.show<=T&&(!j.done||j.done===T))){ window._gdkL=1; const s=document.createElement("script");
     s.src="gardenkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():""); s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>window._gdkL=0,6e4); document.head.appendChild(s); }
   return '';

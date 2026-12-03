@@ -91,7 +91,13 @@ function toast(m){try{if(typeof gwShowToast==="function")gwShowToast(m);}catch(e
 function rid(){seq=(seq+1)%1296;return "j"+Date.now().toString(36)+("0"+seq.toString(36)).slice(-2)+Math.random().toString(36).slice(2,5);}
 function newEvId(d){return "ev_"+d.replace(/-/g,"")+"_"+Math.random().toString(36).slice(2,7).padEnd(5,"0");}
 function redraw(){try{if(ctx&&typeof ctx.redraw==="function")ctx.redraw();}catch(e){}}
-function words(s,n){return String(s==null?"":s).replace(/\s+/g," ").trim().slice(0,n);}
+// the hub's fix 2026-12-03: a job's words are never cut mid-word — cut at a word and end with "…" (never half an emoji)
+function words(s,n){
+  s=String(s==null?"":s).replace(/\s+/g," ").trim();if(s.length<=n)return s;
+  let t=s.slice(0,n-1);const sp=t.lastIndexOf(" ");
+  if(sp>=n/2)t=t.slice(0,sp);else if(/[\uD800-\uDBFF]$/.test(t))t=t.slice(0,-1);
+  return t.replace(/[\s,;:.–—-]+$/,"")+"…";
+}
 
 // ── what a line is, what a job is ──
 const ID_RE=/^[A-Za-z0-9_.-]{1,80}$/;
@@ -256,8 +262,10 @@ function sendUp(L,f,by,jid,evId){
 function dupOf(ref,to){return openJobs(ref).find(({id,r})=>r.to===to&&stateOf(id,r)!=="done")||null;}
 function toWords(to){const me=role();if(to==="cal")return "the family calendar";if(to===me)return "your list";if(to==="mom"||to==="dad")return adult(to)+"’s list";return kidName(to)+"’s garden jobs";}
 function gdjSend(ref){if(!can()||!lines[ref])return;const L=lines[ref];form={ref,to:"",day:today(),t:lineWords(L),stars:""};msg="";redraw();}
-function gdjTo(to){if(!form)return;if(isKid(to)&&!isMom())return;form.to=to;const L=lines[form.ref];
-  if(to==="cal"&&L&&isIso(L.start)&&L.start>today())form.day=L.start;else if(!isIso(form.day)||form.day<today())form.day=today();msg="";redraw();}
+// the hub's fix 2026-12-03: a calendar date starts on the line's own date (its window's start, else its due day); today only when the
+// line has none or it has passed. She can still change it. The lists and a kid's job start on today.
+function gdjTo(to){if(!form)return;if(isKid(to)&&!isMom())return;form.to=to;const L=lines[form.ref]||{},t=today();
+  const d=isIso(L.start)?L.start:isIso(L.due)?L.due:"";form.day=to==="cal"&&d>t?d:t;msg="";redraw();}
 function gdjSet(k,v){if(!form||["day","t","stars"].indexOf(k)<0)return;form[k]=k==="t"?String(v==null?"":v).slice(0,GJ_T_MAX):String(v==null?"":v);}
 function gdjCancel(){form=null;msg="";redraw();}
 function gdjSave(){
@@ -319,13 +327,13 @@ function watch(){   // one listener per open copy (unsettled list and kid jobs) 
   if(!hasDb())return;
   const want={};jobs().forEach(({id,r})=>{if(isIso(r.mk)||r.to==="cal")return;const p=copyPath(id,r);if(p&&Object.keys(want).length<GJ_WATCH_MAX)want[p]=1;});
   Object.keys(W).forEach(p=>{if(want[p])return;try{W[p].r.off("value",W[p].fn);}catch(e){}delete W[p];delete C[p];});
-  Object.keys(want).forEach(p=>{if(W[p])return;const r=db.ref(p),fn=s=>{if(!W[p])return;const v=s&&typeof s.val==="function"?s.val():null;C[p]=v==null?null:v;syncSoon();redraw();};
+  Object.keys(want).forEach(p=>{if(W[p])return;const r=db.ref(p),fn=s=>{try{if(!W[p])return;const v=s&&typeof s.val==="function"?s.val():null;C[p]=v==null?null:v;syncSoon();redraw();}catch(e){try{console.warn("garden jobs: a copy update was skipped",e);}catch(x){}}};   // a listener never throws
     W[p]={r,fn};try{r.on("value",fn);}catch(e){delete W[p];}});
 }
 function start(c){
   ctx=c||null;if(!can()){stop();return;}
   if(jRef||!hasDb()){if(!hasDb())jOk=true;return;}
-  jFn=s=>{J=(s&&typeof s.val==="function"?s.val():null)||{};jOk=true;watch();syncSoon();redraw();};
+  jFn=s=>{try{J=(s&&typeof s.val==="function"?s.val():null)||{};jOk=true;watch();syncSoon();redraw();}catch(e){try{console.warn("garden jobs: an update was skipped",e);}catch(x){}}};   // a listener never throws
   jRef=db.ref("garden/jobs");try{jRef.on("value",jFn);}catch(e){jRef=null;}
 }
 function stop(){

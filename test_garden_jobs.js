@@ -303,6 +303,45 @@ function part4() {
     ok("stop drops every listener", Object.keys(listeners).every(k => !listeners[k].length));
   }
 
+  console.log("\n# the hub's fixes 2026-12-03: words cut at a word · the calendar day · listeners never throw");
+  {
+    const { w, T } = world();
+    const long = { k: "u", crop: "collards", key: "keep", year: "2027", name: "Collards", emoji: "🥬", act: "Keep harvesting collards, kale, cabbage and Brussels sprouts every week" };
+    w.HA_GARDEN_JOBS.lineHTML(long); w.gdjSend(T.refOf(long));
+    const t0 = T.form().t, full = "🥬 Collards: keep harvesting collards, kale, cabbage and Brussels sprouts every week";
+    ok("a long line's words: at most 60, end with …, cut at a word (" + t0 + ")", t0.length <= 60 && /…$/.test(t0) && full.indexOf(t0.slice(0, -1)) === 0 && full.charAt(t0.length - 1) === " ", t0);
+    ok("…never 'Brus'", !/Brus…|Brus$/.test(t0));
+    const jid = "jcut01", f = { to: "mom", day: TODAY, t: full };
+    const up = T.sendUp(long, f, "mom", jid).up || {}, rec = up["garden/jobs/" + jid] || {}, cp = up["momday/" + TODAY + "/todos/gd" + jid] || {};
+    ok("typed long words: the record and the list copy both end at a word with …", /…$/.test(rec.t) && rec.t.length <= 60 && cp.text === rec.t + " (🌱 Garden)" && T.jobRecOk(rec), [rec.t, cp.text]);
+    const k = T.sendUp(long, { to: "ava", day: TODAY, t: full, stars: "" }, "mom", "jcut02").up || {};
+    ok("…and a kid's job too (it passes the kid's check)", /…$/.test((k["gardenJobs/ava/jcut02"] || {}).t) && T.kidRecOk(k["gardenJobs/ava/jcut02"], "jcut02"));
+    const e = T.sendUp(long, { to: "cal", day: TODAY, t: "x".repeat(58) + " 🍅🍅🍅" }, "mom", "jcut03", "ev_20270310_abcde").up || {};
+    const et = (e["calendar/events/ev_20270310_abcde"] || {}).title || "";
+    ok("…and the calendar title; never half an emoji", /…$/.test(et) && et.length <= 60 && !/[\uD800-\uDBFF]…$/.test(et) && T.evRecOk(e["calendar/events/ev_20270310_abcde"]), et);
+    ok("short words are left exactly as they are", T.sendUp(lineS, { to: "mom", day: TODAY, t: "Water the pots" }, "mom", "jcut04").up["garden/jobs/jcut04"].t === "Water the pots");
+  }
+  {
+    const { w, T } = world();
+    const at = (L, to) => { w.HA_GARDEN_JOBS.lineHTML(L); w.gdjSend(T.refOf(L)); w.gdjTo(to); return T.form().day; };
+    ok("📅 calendar: a line whose window starts later → that day", at(Object.assign({}, lineG, { start: "2027-03-23", due: "2027-04-06" }), "cal") === "2027-03-23");
+    ok("📅 calendar: no start, a due day ahead → the due day", at(Object.assign({}, lineG, { start: "", due: "2027-03-14" }), "cal") === "2027-03-14");
+    ok("📅 calendar: its date has passed (open now) → today", at(Object.assign({}, lineS, { start: "2027-03-01" }), "cal") === TODAY);
+    ok("📅 calendar: no date at all → today", at(Object.assign({}, lineU2), "cal") === TODAY);
+    ok("a list or a kid still starts on today", at(Object.assign({}, lineG, { start: "2027-03-23" }), "mom") === TODAY && at(Object.assign({}, lineG, { start: "2027-03-23", due: "2027-04-06" }), "ava") === TODAY);
+  }
+  {
+    const { J, listeners } = world();
+    J.start({ role: "mom", isDone: () => { throw new Error("boom"); }, markDone: () => { throw new Error("boom"); }, redraw: () => { throw new Error("boom"); } });
+    let threw = false;
+    try { listeners["garden/jobs"][0]({ val: () => ({ ja0001: S("dad") }) }); } catch (e) { threw = true; }
+    try { listeners["garden/jobs"][0]({ val: () => { throw new Error("bad data"); } }); } catch (e) { threw = true; }
+    const cp = Object.keys(listeners).find(p => /^dadday\//.test(p));
+    try { listeners[cp][0]({ val: () => copy(true, t) }); listeners[cp][0]({ val: () => { throw new Error("bad data"); } }); } catch (e) { threw = true; }
+    ok("a listener of this file never throws (bad data, a garden that throws, a redraw that throws)", !threw && !!cp);
+    J.stop();
+  }
+
   console.log("\n# the source");
   const code = SRC.replace(/^\s*\/\/.*$/gm, "");
   ok("one GARDENJOBS_START … _END", SRC.split("// GARDENJOBS_START").length === 2 && SRC.split("// GARDENJOBS_END").length === 2);

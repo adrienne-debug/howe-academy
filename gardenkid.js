@@ -122,7 +122,7 @@ function gdkSay(id){const j=(K||{})[id];if(!j||typeof mastSpeak!=="function")ret
 function listen(k){
   if(kRef)return;
   if(!hasDb()){kOk=true;return;}
-  kFn=s=>{if(open!==k)return;K=(s&&typeof s.val==="function"?s.val():null)||{};kOk=true;N[k]={J:K,at:Date.now()};paint();};
+  kFn=s=>{try{if(open!==k)return;K=(s&&typeof s.val==="function"?s.val():null)||{};kOk=true;N[k]={J:K,at:Date.now()};paint();}catch(e){try{console.warn("garden kid: an update was skipped",e);}catch(x){}}};   // a listener never throws
   kRef=db.ref("gardenJobs/"+k);try{kRef.on("value",kFn);}catch(e){kRef=null;}
 }
 function stop(){
