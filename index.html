@@ -5312,6 +5312,13 @@ function initFb() {
     if(!(firebase.apps&&firebase.apps.length)) firebase.initializeApp(FB_CFG);   // haAuthGate may already have
     db = (typeof envSiteDb==="function"&&envSiteDb())||firebase.database();   // 🌿 ENVSITE: a kid or parent on the Envirothon site studies in the family's own instance; null for every other family
     if(typeof currStampDb==="function") currStampDb(db);   // 📚 CURRLIVE: every curriculum write marks lastCurrWrite
+    // SKJOBSREADY_START — the database is here: forget the ✨ Our plans job counts kept before it (her "do all of those" 2026-12-02, from the
+    // Kids' Corner link walk). That link draws the Corner at boot while the sign-in check still holds the database back; skJobsN then
+    // kept a 0 for a minute with no read behind it, so the paint right after sign-in skipped the read and "🧹 1 job" came a minute late.
+    // Every count kept before this line is such a 0, so the next paint reads once and that read's own repaint shows the count. Memory only.
+    // (The fix sits here, not in skJobsN, because the SEASONKID block is at its 3 KB cap.)
+    if(typeof skJobN!=="undefined") skJobN={};
+    // SKJOBSREADY_END
 
     // DRY-RUN: neutralize every Firebase write (reads stay live) so the modified app
     // can be smoke-tested against real data without ever mutating the kids' schedule.
@@ -48105,7 +48112,14 @@ function kcChoresHTML(k){
   }catch(e){ return '<div style="padding:20px;color:var(--muted)">Couldn\u2019t load your lists \u2014 try again</div>'; }
 }
 function _kcLoadKid(){ if(kcKid!==null) return; try{ const v=HA_LS.getItem("ha_kc_kid"); kcKid=(v&&ROSTER.indexOf(v)>=0)?v:""; }catch(e){ kcKid=""; } }
-function kcPick(k){ if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose(); kcKid=(ROSTER.indexOf(k)>=0)?k:""; try{ HA_LS.setItem("ha_kc_kid",kcKid); }catch(e){} calDaySel=null; kcAddIso=null; kcConfirmDel=null; kcView="cal"; renderAll(); try{window.scrollTo(0,0);}catch(e){} }
+function kcPick(k){ if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose(); kcKid=(ROSTER.indexOf(k)>=0)?k:""; try{ HA_LS.setItem("ha_kc_kid",kcKid); }catch(e){} calDaySel=null; kcAddIso=null; kcConfirmDel=null; kcView="cal";
+  // KCPICKSHELF_START — a kid switch closes the 🏆 trophy shelf of the kid switched away from (her "do all of those" 2026-12-02,
+  // from the Kids' Corner link walk): the shelf stayed open in this device's memory, so Kid A → Kid B → Kid A landed on Kid A's shelf
+  // again, not the Corner's front page. Like Our trip, Our plans and the wish list (tkOn / skOn / wlOn close only for a different kid),
+  // a tap on the shelf's own kid keeps it. Memory only — cleared without a paint (this function paints once below; no tsToggle).
+  if(typeof tsOpenKid!=="undefined"&&tsOpenKid&&tsOpenKid!==kcKid) tsOpenKid="";
+  // KCPICKSHELF_END
+  renderAll(); try{window.scrollTo(0,0);}catch(e){} }
 function kcEmoji(k){ return (typeof MAST_KID_EMOJI!=="undefined"&&MAST_KID_EMOJI[k])||"\u{1F31F}"; }
 // Her rule 2026-09-05: "easily navigable for Julian but not too baby for Lincoln — modified
 // by age." One flag: a kid who is not school-age (roster `schoolAge`) gets LITTLE mode —
@@ -94723,6 +94737,31 @@ function buildSprintHtml(){
   if(sprintSource==="editor") return h+buildSprintEditorHtml(color);
   if(sprintSource==="book") return h+buildSprintBookHtml(color);   // 🔢 works for every kid — before the phonogram gate
 
+  // KCSPRINTCARD_START — a Sprint or Re-check card opened in Kids' Corner (mastBare) for a kid with no Phonics Sprint (her "do all
+  // of those" 2026-12-02, from the Kids' Corner link walk). Before: the card ended at "Phonics Sprint Complete … not configured" and
+  // "Go to Mastery →", which does nothing inside a Corner card (KC_CARD pins the view), so a new family's Sprint card was a dead end
+  // on all three Corner views. Now, inside the card only: when the card named no other source (still the phonogram default) and
+  // the kid has drill items past the sprint gate, the card shows the kid's own "From drill items" sprint — the same view, sheets and
+  // Save the Mastery page's 🗂️ choice gives them, all decks (the card named none). Otherwise the same message, with 📆 Back to
+  // Today: the Corner's own Today button call. Route only: it sets the source the way that choice does; no write, nothing logged
+  // differently. The four tracked kids never get here (isActive), and the Mastery page is untouched (mastBare is false there).
+  if(!isActive&&typeof mastBare!=="undefined"&&mastBare){
+    const k=masteryKid;
+    const dk=sprintDeck, ds=sprintDeckScope; let n=0;
+    sprintDeck="__all__"; sprintDeckScope=null;   // the card named no deck: the pool over all of them
+    try{ let it=masteryData[k]||[]; if(!Array.isArray(it)) it=Object.values(it); n=sprintDrillPool(k,it,mastDrillSettings(),masteryData.history).length; }catch(e){ n=0; }
+    if(sprintSource==="phonogram"&&n>0){ sprintSource="drill"; return buildSprintHtml(); }
+    sprintDeck=dk; sprintDeckScope=ds;   // no drill sprint to give: the deck stays as it was
+    const msg=SPRINT_KID_MSG[k]||"Phonics Sprint not configured for this student.";
+    h+=`<div style="background:#fff;border:1.5px solid #e2ddd6;border-radius:14px;padding:32px 20px;text-align:center">
+      <div style="font-size:32px;margin-bottom:10px">${MAST_KID_EMOJI[k]||"📚"}</div>
+      <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:700;color:${MAST_KID_COL[k]||"#1c1917"};margin-bottom:8px">${SL_KLBL[k]} — Phonics Sprint Complete</div>
+      <div style="font-size:13px;color:#78716c;line-height:1.6;max-width:320px;margin:0 auto">${msg}</div>
+      <button onclick="kcCalSet('today','${k}')" style="margin-top:18px;padding:10px 20px;background:${MAST_KID_COL[k]};color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">📆 Back to Today</button>
+    </div>`;
+    return h;
+  }
+  // KCSPRINTCARD_END
   if(!isActive){
     const msg=SPRINT_KID_MSG[masteryKid]||"Phonics Sprint not configured for this student.";
     h+=`<div style="background:#fff;border:1.5px solid #e2ddd6;border-radius:14px;padding:32px 20px;text-align:center">
