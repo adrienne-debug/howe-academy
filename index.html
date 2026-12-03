@@ -8571,6 +8571,17 @@ function gardenNowHTML(){   // Mom only, never Dad's link; garden.js reads the p
 }
 function gardenMoneyOpen(){ try{ HA_LS.setItem('ha_gd_sec','money'); }catch(e){} mpGoto('garden'); if(window.gardenMoneyGo) gardenMoneyGo(); }   // 📊 Overview's 🌱 card → Garden ▸ 💰 Money
 // GARDEN_END
+// GARDENKID_START — 🌱 Kids' Corner ▸ Garden jobs (plan step 7; her "do all of them" 2026-12-03). gardenkid.js loads only once this
+// kid has a job showing: ONE gardenJobs/<kid> read a minute, never garden/, no listener.
+var _gdkJ={};
+function gdkTile(k){
+  const c=_gdkJ[k],T=_todayStr(); if(!gardenOn()) return ''; if(window.gardenKidTile) return gardenKidTile(k,c&&c.J);
+  if(db&&!(c&&Date.now()-c.t<6e4)){ _gdkJ[k]={t:Date.now(),J:c&&c.J}; db.ref("gardenJobs/"+k).once("value",s=>{ _gdkJ[k].J=s.val(); gdkTile(k); }); }
+  if(c&&c.J&&!window._gdkL&&Object.values(c.J).some(j=>j&&j.show<=T&&(!j.done||j.done===T))){ window._gdkL=1; const s=document.createElement("script");
+    s.src="gardenkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():""); s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>window._gdkL=0,6e4); document.head.appendChild(s); }
+  return '';
+}
+// GARDENKID_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
 // (GIFTS_DAD there); this block is only the entry on Dad's Day, the lock, and the loader call.
@@ -48275,10 +48286,10 @@ function renderKidsCorner(el){
     {
       if(typeof tsShelfHTML==="function"&&typeof tsOpenKid!=="undefined"&&tsOpenKid===k) h+=tsShelfHTML(k);   // TROPHYSHELF: the shelf section, inside the Corner, when open
       try{ if(typeof tfKid==="function") h+=tfKid(k); }catch(e){}   // 🧳 TRIPFACE
-      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=tripKidPageHTML(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
+      if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=tripKidPageHTML(k); else if(window.gardenKidOn&&gardenKidOn(k)) h+=gardenKidPage(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
       else {
         h+=kcCalToggleHTML(k);
-        if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k); if(typeof tkTileHTML==="function") h+=tkTileHTML(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
+        if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k); if(typeof tkTileHTML==="function") h+=tkTileHTML(k); if(typeof gdkTile==="function") h+=gdkTile(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
         h+=kcModeBodyHTML(k);   // KC_LISTS: Today | My Lists | Month
         if(typeof nbLookPickKcHtml==="function") h+=nbLookPickKcHtml(k);   // NB_LOOKPICK: 🎨 My notebook look (2+ looks ticked by Mom)
       }

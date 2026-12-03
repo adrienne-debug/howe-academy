@@ -186,6 +186,52 @@ function part4() {
     L.T.setData("ben", { j1: job() });
     L.w.mastSpeak = () => {};
     ok("a little one gets bigger buttons and 🔊 Read it to me", /gdk-little/.test(L.T.pageHTML("ben")) && /Read it to me/.test(L.T.pageHTML("ben")));
+  }).then(async () => {
+    // GARDENJOBSHOOK (the hub's turn 2026-12-03): index.html's GARDENKID loader + the two Kids' Corner calls, then gardenkid.js
+    // loaded by it into the same page — a device with no job to show never loads the file.
+    console.log("\n# index.html: the GARDENKID loader and Kids' Corner");
+    const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+    const a = HTML.indexOf("// GARDENKID_START"), b = HTML.indexOf("// GARDENKID_END"), BLOCK = a > 0 && b > a ? HTML.slice(a, HTML.indexOf("\n", b) + 1) : "";
+    ok("one GARDENKID block, right after GARDEN_END", a > 0 && HTML.split("// GARDENKID_START").length === 2 && HTML.indexOf("// GARDEN_END\n// GARDENKID_START") > 0);
+    ok("the block is under 1.1 KB", Buffer.byteLength(BLOCK) < 1100, Buffer.byteLength(BLOCK));
+    ok("its comment carries her words and the date", /her "do all of them" 2026-12-03/.test(BLOCK));
+    ok("gardenkid.js is named only inside the block (never loaded at start)", HTML.split("gardenkid.js").length - 1 === BLOCK.split("gardenkid.js").length - 1 && !/<script[^>]*gardenkid/.test(HTML));
+    const bc = BLOCK.replace(/^\s*\/\/.*$/gm, "");
+    ok("the block's ONE read is gardenJobs/<kid>, once — no listener, no write, never garden/", (bc.match(/db\.ref\(/g) || []).length === 1 && /db\.ref\("gardenJobs\/"\+k\)\.once\("value"/.test(bc) && !/\.on\(|\.set\(|\.update\(|\.remove\(|["'`]garden\/|bankDirect/.test(bc));
+    ok("index.html never names gardenjobs.js or HA_GARDEN_JOBS", HTML.indexOf("gardenjobs") < 0 && HTML.indexOf("HA_GARDEN_JOBS") < 0);
+    ok("no boot listener names gardenJobs", !/db\.ref\(["'`]gardenJobs["'`]\)\.on/.test(HTML));
+    const kc = HTML.slice(HTML.indexOf("function renderKidsCorner(el){"), HTML.indexOf("\nfunction kcAddOpen"));
+    ok("Kids' Corner: the page in place of the buttons (after Our trip's); the tile after Our trip's, before the lists", /else if\(typeof tkOn==="function"&&tkOn\(k\)\) h\+=tripKidPageHTML\(k\); else if\(window\.gardenKidOn&&gardenKidOn\(k\)\) h\+=gardenKidPage\(k\);/.test(kc)
+      && /if\(typeof tkTileHTML==="function"\) h\+=tkTileHTML\(k\); if\(typeof gdkTile==="function"\) h\+=gdkTile\(k\);/.test(kc) && kc.indexOf("gdkTile(k)") < kc.indexOf("kcModeBodyHTML(k)"));
+    // run the block with a made-up family
+    const run = o => {
+      o = o || {}; const made = [], reads = [], waiting = [], timers = []; let now = 1e12;
+      const E = { _todayStr: () => TODAY, gardenOn: () => o.on !== false, tab: "kids", draws: 0, renderAll() { E.draws++; }, renderAllSoon() {}, location: { hostname: "x.github.io" },
+        setTimeout: f => timers.push(f), Date: Object.assign(function () { return new Date(now); }, { now: () => now, UTC: Date.UTC }), Object, JSON, Math, String, Number, Array, Promise, console: { warn() {}, log() {} },
+        ROSTER_DEF: [{ id: "ava", name: "Ava", color: "#f00" }, { id: "ben", name: "Ben", color: "#00f" }], KID_COLOR: {}, kcLittle: () => false,
+        document: { createElement: t => { const e = { tag: t }; made.push(e); return e; }, head: { appendChild() {} }, getElementById: () => null },
+        db: { ref: p => ({ once: (ev, fn) => { reads.push(p); if (typeof fn === "function") { waiting.push(() => fn({ val: () => (o.data || {})[p] || null })); return; } return Promise.resolve({ val: () => (o.data || {})[p] || null }); }, on() { reads.push("on:" + p); }, off() {} }) } };
+      if (o.noDb) E.db = null;
+      E.window = E; vm.createContext(E); vm.runInContext(BLOCK, E);
+      return { E, made, reads, timers, answer: () => { while (waiting.length) waiting.shift()(); }, later: ms => { now += ms; }, load: () => { vm.runInContext(SRC, E); if (made[0] && made[0].onload) made[0].onload(); } };
+    };
+    { const R = run({ on: false }); ok("Garden off for this family: no tile, nothing read, nothing loaded", R.E.gdkTile("ava") === "" && R.reads.length === 0 && R.made.length === 0); }
+    { const R = run({ data: {} }); R.E.gdkTile("ava"); R.answer(); R.E.gdkTile("ava");
+      ok("a kid with no job: ONE read of gardenJobs/ava, no file loaded, no tile", R.reads.join() === "gardenJobs/ava" && R.made.length === 0 && R.E.gdkTile("ava") === "");
+      R.later(61e3); R.E.gdkTile("ava");
+      ok("…read again only after a minute", R.reads.join() === "gardenJobs/ava,gardenJobs/ava"); }
+    { const R = run({ data: { "gardenJobs/ava": { j1: job({ show: "2027-03-11" }), j2: job({ done: "2027-03-09" }) } } }); R.E.gdkTile("ava"); R.answer(); R.E.gdkTile("ava");
+      ok("a job not showing yet, or one done on an earlier day: still no file loaded", R.made.length === 0); }
+    { const R = run({ data: { "gardenJobs/ava": { j1: job() } } }); R.E.gdkTile("ava"); R.answer(); R.E.gdkTile("ben"); R.E.gdkTile("ava");
+      ok("a job showing: gardenkid.js loaded once (cache-busted on GitHub Pages), and only gardenJobs/<kid> was read", R.made.length === 1 && /^gardenkid\.js\?v=\d+$/.test(R.made[0].src) && R.reads.every(p => /^gardenJobs\/(ava|ben)$/.test(p)));
+      const n = R.reads.length; R.load();
+      ok("…when it arrives on the kids' tab, the Corner is redrawn", R.E.draws === 1);
+      const tile = R.E.gdkTile("ava");
+      ok("…and the tile is gardenkid.js's (🌱 Garden jobs · 1 to do), handed the loader's read — no second read", /🌱 Garden jobs · 1 to do/.test(tile) && R.reads.length === n, [R.reads, tile.slice(0, 80)]);
+      ok("…Ben (no job) still gets no tile", R.E.gdkTile("ben") === "" || !/Garden jobs/.test(R.E.gdkTile("ben"))); }
+    { const R = run({ data: { "gardenJobs/ava": { j1: job() } } }); R.E.gdkTile("ava"); R.answer(); R.E.gdkTile("ava"); R.made[0].onerror();
+      ok("a file that couldn't load is tried again after a minute, not on every redraw", R.timers.length === 1 && (R.E.gdkTile("ava"), R.made.length === 1) && (R.timers[0](), R.E.gdkTile("ava"), R.made.length === 2)); }
+    { const R = run({ noDb: true }); ok("no database (signed out): nothing read, nothing loaded", R.E.gdkTile("ava") === "" && R.made.length === 0); }
   }).then(() => {
     console.log("\n# the source");
     const code = SRC.replace(/^\s*\/\/.*$/gm, "");

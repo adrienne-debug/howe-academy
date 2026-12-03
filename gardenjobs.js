@@ -43,7 +43,7 @@
 // the page says "Couldn't save — try again." Offline, the promise waits, and so does "Saving…".
 //
 // THE CTX (from garden.js): {role:"mom"|"dad", today?():iso, isDone(job) → true | false | null (null = the garden can't tell yet),
-//   markDone(job, day) → true when garden.js wrote it, redraw()}. A line handed to lineHTML(line) is the line's facts:
+//   markDone(job, day, jid) → true when garden.js wrote it, redraw(), OK?: garden.js's GD_OK (a garden/ path must pass it too)}. A line handed to lineHTML(line) is the line's facts:
 //   {k:"s", crop, key, year, season, how, f, name, emoji, act, start?, due?}  a start / sow / plant-out line (not 🌧 missed)
 //   {k:"g", pid, step, f, crop, name, emoji, act, due?}                       a seedling's step
 //   {k:"u", crop, key, pid?|year?, name, emoji, act, start?, due?}            an upkeep line or one of her own steps (not 👀 watch)
@@ -156,6 +156,7 @@ function okPath(p,v){
   if(typeof p!=="string"||!GJ_OK.test(p)||!can())return false;
   const a=p.split("/");
   if(a[0]==="garden"){const id=a[2];
+    if(ctx&&ctx.OK&&typeof ctx.OK.test==="function"&&!ctx.OK.test(p))return false;   // garden.js's GD_OK names every garden/ path; a job path must be in it too
     if(a.length===4)return isIso(v)&&!!J[id];                        // mk on a job that is there
     return v===null?!!J[id]:(!J[id]&&jobRecOk(v)&&(isKid(v.to)?isMom():true)&&v.by===role());}
   if(a[0]==="momday"||a[0]==="dadday"){const id=a[3].slice(2);
@@ -307,7 +308,7 @@ function sync(){
   if(!ctx||!jOk||!live()||!can())return 0;
   const isDone=r=>{try{return ctx.isDone(r);}catch(e){return null;}};
   const P=plan(J,C,evs(),isDone,today());
-  P.marks.forEach(m=>{let ok=false;try{ok=!!ctx.markDone(m.r,m.day);}catch(e){}if(!ok)delete P.up["garden/jobs/"+m.id+"/mk"];});
+  P.marks.forEach(m=>{let ok=false;try{ok=!!ctx.markDone(m.r,m.day,m.id);}catch(e){}if(!ok)delete P.up["garden/jobs/"+m.id+"/mk"];});
   if(!Object.keys(P.up).length)return 0;
   put(P.up,[]);return Object.keys(P.up).length;
 }
@@ -417,7 +418,7 @@ const GJ_CSS=`.gdj-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;m
 .gdj-x{border:none;background:#f1f5f9;border-radius:50%;width:32px;height:32px;font-size:14px;cursor:pointer;flex-shrink:0}`;
 function style(){try{if(typeof document==="undefined"||document.getElementById("gdj-style"))return;const s=document.createElement("style");s.id="gdj-style";s.textContent=GJ_CSS;document.head.appendChild(s);}catch(e){}}
 
-window.HA_GARDEN_JOBS={start,stop,lineHTML,listHTML,sync,refOf};
+window.HA_GARDEN_JOBS={start,stop,lineHTML,listHTML,sync,refOf,okPath};   // okPath: garden.js put()'s check for garden/jobs
 Object.assign(window,{gdjSend,gdjTo,gdjSet,gdjCancel,gdjSave,gdjTake,gdjUndo});
 window._gjTest={OK:GJ_OK,okPath,put,sendUp,takeUp,plan,refOf,factsOf,lineOk,jobRecOk,copyRecOk,kidRecOk,evRecOk,stateOf,
   data:()=>J,copies:()=>C,pending:()=>pend,msg:()=>msg,form:()=>form,last:()=>last,watching:()=>Object.keys(W),

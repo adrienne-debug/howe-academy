@@ -394,7 +394,7 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     ok("I7. opened, the fold stays open when the page redraws", /class="gdwx-fold" open/.test(S.html()));
     const n0 = S.net.calls.length; for (let i = 0; i < 5; i++) S.T.draw(); S.ctx.gdnSec("crops"); S.ctx.gdnSec("week"); await settle();
     ok("I8. drawing again and changing tabs asks nothing more (one automatic try an hour); ↻ Refresh asks again", S.net.calls.length === n0 && (S.ctx.gdwxRefresh(), true) && (await settle(), S.net.calls.length === n0 + 4));
-    ok("I9. no listener is added for the weather (still the page's 15, garden/log being Work and weeds') and no timer is set", S.listens.length === 15 && !S.timers, [S.listens.length, S.timers]); }
+    ok("I9. no listener is added for the weather (still the page's 15, garden/log being Work and weeds'; garden/jobs, 📤 Send's, on This week) and no timer is set", S.listens.filter(p => p !== "garden/jobs").length === 15 && !S.timers, [S.listens.length, S.timers]); }
   { const S = await gready(FAM, { mom: false, kiosk: true, role: "dad" });
     ok("I10. Dad: sees the weather line", /gdwx-strip/.test(S.html()) && S.net.calls.length === 4);
     S.ctx.gdnSec("mine"); const m = S.html();

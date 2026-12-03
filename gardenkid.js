@@ -189,7 +189,7 @@ const GK_CSS=`.gdk-page{max-width:720px;margin:0 auto;padding:10px 12px 40px;fon
 function style(){try{if(document.getElementById("gdk-style"))return;const s=document.createElement("style");s.id="gdk-style";s.textContent=GK_CSS;document.head.appendChild(s);}catch(e){}}
 
 // ── the doors index.html calls ──
-window.gardenKidTile=function(k){style();return tileHTML(k);};
+window.gardenKidTile=function(k,J){if(J&&typeof J==="object"&&!N[k])N[k]={J,at:Date.now()};style();return tileHTML(k);};   // J: the loader's own read (no second read)
 window.gardenKidOn=function(k){if(open&&(open!==k||(typeof tab!=="undefined"&&tab!=="kids")))stop();return !!open&&open===k;};
 window.gardenKidPage=function(k){if(!isKid(k))return "";style();listen(k);return pageHTML(k);};
 window.gardenKidStop=stop;

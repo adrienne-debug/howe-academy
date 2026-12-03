@@ -35,7 +35,7 @@ function world(o) {
   vm.createContext(w);
   vm.runInContext(SRC, w);
   const T = w._gjTest, marks = [], draws = { n: 0 };
-  const ctx = { role: o.role === "dad" ? "dad" : "mom", isDone: o.isDone || (() => false), markDone: (r, d) => { marks.push([r, d]); return o.markOk !== false; }, redraw: () => draws.n++ };
+  const ctx = { role: o.role === "dad" ? "dad" : "mom", isDone: o.isDone || (() => false), markDone: (r, d, id) => { marks.push([r, d, id]); return o.markOk !== false; }, redraw: () => draws.n++ };
   T.setCtx(ctx);
   return { w, T, J: w.HA_GARDEN_JOBS, writes, listeners, answers, marks, draws, ctx };
 }
@@ -272,7 +272,24 @@ function part4() {
     const { T, J, writes } = world({ markOk: false });
     T.setData({ ja0001: S("dad") }, { "dadday/2027-03-10/todos/gdja0001": copy(true, t) });
     J.sync();
-    ok("garden.js0001 refused the mark → the job is NOT settled (it tries again later)", writes.length === 0);
+    ok("garden.js refused the mark → the job is NOT settled (it tries again later)", writes.length === 0);
+  }
+  {
+    // GARDENJOBSHOOK (the hub's turn 2026-12-03): garden.js needs the job's id to make the line's own record (one id per job)
+    const { T, J, marks } = world();
+    T.setData({ ja0001: S("dad"), jk0001: S("ava") }, { "dadday/2027-03-10/todos/gdja0001": copy(true, t), "gardenJobs/ava/jk0001": { t: "x", show: t, due: t, gd: "jk0001", ts: 1, done: t, bid: "bd1" } });
+    J.sync();
+    ok("markDone is handed the job's id too", marks.map(m => m[2]).sort().join() === "ja0001,jk0001");
+  }
+  {
+    // GARDENJOBSHOOK: garden.js's GD_OK names every garden/ path — a job path must pass it as well as this file's own check
+    const { T, J, ctx } = world();
+    const rec = Object.assign({ t: "Pot up", to: "mom", day: TODAY, by: "mom", ts: 1 }, { k: "g", pid: "p1abc", step: "potup", f: "potted", crop: "pepper" });
+    ok("HA_GARDEN_JOBS.okPath is the same check (garden.js put() uses it for garden/jobs)", J.okPath === T.okPath && T.okPath("garden/jobs/jok001", rec));
+    T.setCtx(Object.assign({}, ctx, { OK: /^garden\/(place|plantings\/[a-z0-9]+)$/ }));
+    ok("a GD_OK without garden/jobs → refused here too", !T.okPath("garden/jobs/jok001", rec) && !T.put({ "garden/jobs/jok001": rec }, []));
+    T.setCtx(Object.assign({}, ctx, { OK: /^garden\/(place|jobs\/[A-Za-z0-9_-]{4,40}(\/mk)?)$/ }));
+    ok("a GD_OK with it → allowed; the other paths (lists, kids, calendar) don't depend on GD_OK", T.okPath("garden/jobs/jok001", rec) && T.okPath("momday/" + TODAY + "/todos/gdjok001", { text: "x", done: false, ts: 1, src: "garden", gd: "jok001" }));
   }
 
   console.log("\n# listening: only while the page is open");
