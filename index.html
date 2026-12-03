@@ -57141,6 +57141,30 @@ function geoxSide(u,ks,next,kid){
   return _ustStagesWithCards(u).find(s=>s.openFrom!=null&&cur>=Number(s.openFrom)&&s.n>cur&&!(next&&next.n===s.n)&&!_geoxGiven(u,kid,s.n))||null;
 }
 // GEOEXTRA_END
+// LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
+// another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
+// owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
+// "Language Arts". It keeps the SAME id, language_arts:
+//  · a family that already has unitStudies/language_arts (the owner's) never sees it under 📚 Starter units — that list leaves out an
+//    id the family has — and ＋ Add is create-only (starterUnitAdd's transaction), so her record, her kids and her edits are never
+//    written, re-added or shown twice;
+//  · her record has no `starter` field, so ＋ Add the new stages (STARTERUP) never looks at it;
+//  · LAIRR (＋ Irregulars) was written for any family's language_arts record (create-only, no kid names) — another family gets it too;
+//    LAGROW needs her First Language Lessons 4 book unit, so its row is hidden on a built-in copy (laGrowHtml) — hers shows as now.
+// The cards live in la_unit.js (lazy, like us.js): only ＋ Add fetches it. Before that the record is a shell (count only, never written).
+// Writes: none of its own — ＋ Add's.
+const LA_STARTER_ID="language_arts";   // = LA_UNIT_ID, which is declared further down (test_la_starter.js pins them equal)
+function laStarterRecord(fam){
+  const w=(typeof window!=="undefined")?window:null, L=(w&&w.HoweLAUnit&&Array.isArray(w.HoweLAUnit.decks))?w.HoweLAUnit:null;
+  const rec={id:LA_STARTER_ID,starter:LA_STARTER_ID,starterVer:1,title:"Language Arts",emoji:"\u270F\uFE0F",nbInsert:false,
+    desc:"Grammar, capitalization & punctuation rules — an example sentence on the front, the rule to recite on the back."};
+  if(!L){ if(fam) return null; rec._shell=true; rec.decks=[]; rec.cardCount=107; return rec; }   // STARTERUP: no copy yet → never "nothing to add"
+  rec.decks=L.decks.map(d=>({key:d.key,mode:d.mode,introCap:d.introCap,cards:d.cards.map(c=>({name:c.name,def:c.def,order:c.order}))}));
+  return rec;
+}
+STARTER_UNITS[LA_STARTER_ID]=laStarterRecord; STARTER_LAZY[LA_STARTER_ID]="la_unit";
+if(typeof HA_LAZY_FILES!=="undefined") HA_LAZY_FILES.la_unit="la_unit.js";   // registered here, not in HA_LAZY_FILES's line, so the whole feature is this block
+// LASTARTER_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
@@ -94710,7 +94734,7 @@ function laGrowApply(plan){
   return true;
 }
 function laGrowHtml(u,esc){   // the Mom panel row on the Language Arts unit only
-  if(!u||u.id!==LA_UNIT_ID||!(typeof momHere==="function"&&momHere())) return "";
+  if(!u||u.id!==LA_UNIT_ID||u.starter||!(typeof momHere==="function"&&momHere())) return "";   // ✏️ LASTARTER: a built-in copy has no book unit to grow from
   esc=esc||(v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"));
   const btn=(bg,fg,bd)=>'padding:7px 14px;border-radius:10px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif';
   const small=(bg,fg,bd)=>'padding:2px 8px;border-radius:8px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif';
