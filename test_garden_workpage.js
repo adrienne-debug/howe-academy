@@ -131,6 +131,8 @@ console.log("── 5 · weeding due ──");
   ok("an empty space that was never weeded and has no planting is not in This week's group", G.weedHTML(mk({ spaces: { "s-bed1": bed("bare") } })) === "");
   ok("an indoor shelf has no weeding line", !/Weeding/.test(text(G.cardHTML(mk({ spaces: { "s-shf1": { name: "Shelf", kind: "shelf", w: 2, l: 4, order: 1 } }, plantings: { p1: Object.assign({}, tom, { space: "s-shf1" }) } }), "s-shf1"))));
   ok("buttons: ✓ Weeded and the optional minutes box, for Mom or Dad", /onclick="gdnWkDone\(&#39;s-bed1&#39;\)"/.test(G.weedHTML(never)) && /id="gdn-wkm-s-bed1"/.test(G.weedHTML(never)));
+  ok("the folds remember themselves across redraws (gdnWkFold; ctx.fold opens them)", /ontoggle="gdnWkFold\(&#39;weed&#39;|ontoggle="gdnWkFold\('weed'/.test(G.weedHTML(never)) && !/<details[^>]* open/.test(G.weedHTML(never))
+    && /<details[^>]* open/.test(G.weedHTML(Object.assign({}, never, { fold: { weed: true } }))) && /<details[^>]* open[^>]*gdnWkFold\('why'/.test(G.summaryHTML(Object.assign({}, never, { fold: { why: true } }))));
   ok("not Mom or Dad: no buttons at all", !/<button|<input/.test(G.weedHTML(mk(Object.assign({ can: false }, base)))));
 }
 

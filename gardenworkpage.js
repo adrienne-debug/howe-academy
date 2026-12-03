@@ -36,8 +36,10 @@
 // assumes a normal month's rain (gardenwork's normal-year table), never that it knows.
 //
 // ctx (from garden.js): {W: window.HA_GARDEN_WORK, spaces, plantings, log (garden/log), packs:[pack, extra], profile?:{firstFrost},
-//   today:"YYYY-MM-DD", can, by:"mom"|"dad", esc, q, crop?(id) → {name, emoji}, forecast?:{past:[{date, rainIn}]}, msg?}
-// HANDLERS the builders call (garden.js defines them; every name starts gdn): gdnWkDone(sid) reads box gdn-wkm-<sid>.
+//   today:"YYYY-MM-DD", can, by:"mom"|"dad", esc, q, crop?(id) → {name, emoji}, forecast?:{past:[{date, rainIn}]}, msg?,
+//   fold?:{weed, why}}
+// HANDLERS the builders call (garden.js defines them; every name starts gdn): gdnWkDone(sid) reads box gdn-wkm-<sid>;
+//   gdnWkFold(which, open) remembers a fold ("weed" | "why") in memory, since the page redraws by innerHTML (ctx.fold).
 // Classes are garden.js's own (gdn-…); this file styles nothing (bars use inline styles). Node: require(); browser:
 // window.HA_GARDEN_WORKPAGE. No clock, database, network, storage or timers.
 (function () {
@@ -222,7 +224,7 @@ function summaryHTML(ctx, V) {
   M.noSize.forEach(sid => { if (M.plantings.some(p => p.space === sid)) miss.push(spaceName(ctx, sid) + " has no size yet, so its work isn't counted. Add its size with ✏️ Change."); });
   if (M.putAway.length) miss.push(M.putAway.length + (M.putAway.length === 1 ? " planting is" : " plantings are") + " in a put-away space and left out.");
   miss.forEach(t => { h += '<div class="gdn-note">⚠️ ' + e(t) + "</div>"; });
-  h += '<details style="margin-top:4px"><summary class="gdn-note" style="cursor:pointer;font-weight:800">Why these numbers</summary>' + whyHTML(ctx, V) + "</details>";
+  h += '<details style="margin-top:4px"' + (ctx.fold && ctx.fold.why ? " open" : "") + ' ontoggle="gdnWkFold(\'why\',this.open)"><summary class="gdn-note" style="cursor:pointer;font-weight:800">Why these numbers</summary>' + whyHTML(ctx, V) + "</details>";
   return h + "</div>";
 }
 function whyHTML(ctx, V) {
@@ -279,7 +281,7 @@ function weedHTML(ctx, V) {
     .sort((a, b) => a.w.rank - b.w.rank || a.w.n - b.w.n);
   if (!L.length) return "";
   const now = L.filter(x => x.w.rank < 2).length, week = L.filter(x => x.w.rank === 2 && x.w.n <= 6).length;
-  let h = '<details class="gdn-miss"' + (ctx.open ? " open" : "") + '><summary class="gdn-h3">🌿 Weeding: ' + (now ? now + " due now" : "nothing due now") + (week ? " · " + week + " later this week" : "") + "</summary>";
+  let h = '<details class="gdn-miss"' + (ctx.fold && ctx.fold.weed ? " open" : "") + ' ontoggle="gdnWkFold(\'weed\',this.open)"><summary class="gdn-h3">🌿 Weeding: ' + (now ? now + " due now" : "nothing due now") + (week ? " · " + week + " later this week" : "") + "</summary>";
   if (ctx.msg) h += '<div class="gdn-msg">' + e(ctx.msg) + "</div>";
   L.forEach(({ s, w }) => {
     h += '<div class="gdn-line' + (w.rank === 0 ? " need" : "") + '"><div class="gdn-lt"><b>' + e(s.name || "Space") + '</b></div><div class="gdn-when">' + e(w.when.charAt(0).toUpperCase() + w.when.slice(1)) + "</div>";
@@ -332,7 +334,7 @@ function needed(spaces, plantings) {
   return Object.keys(P).some(pid => { const p = P[pid], s = p && p.space && S[p.space]; return !!(p && p.crop && s && !s.hid); });
 }
 
-const HANDLERS = ["gdnWkDone"];
+const HANDLERS = ["gdnWkDone", "gdnWkFold"];
 const API = { version: 1, LOG_RE, SID_RE, MAX_MINS, HANDLERS, KIND_WORD,
   hm, times, weekStartOf, prep, modelPlanting, weedLogs, lastWeeded, rainFrom, tuneFrom, view, drivers, dueWords,
   summaryHTML, cardHTML, weedHTML, whyHTML, weededPlan, logPutOk, needed, _reset: () => { memo = { key: null, v: null }; } };
