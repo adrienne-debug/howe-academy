@@ -1,0 +1,225 @@
+// 🌱 GARDENSPACES — the checker for the Garden's Spaces list (gardenspaces.js; PLAN_garden_2026-12-01.md §4.7, §4.13, §4.14,
+// plan step 5). Her working answer to Q6: the list first, fast on a phone; "dad can too"; every family owns different things.
+// garden.js does not load the file yet (the hook comes after the Steps build merges), so this drives its pure parts:
+//   · the kinds: the plan's whole list, and each one is growing / not growing exactly as gardenwork.js reads it;
+//   · the record: recOk / putOk accept what the form makes and refuse everything else (no Mom or Dad, a bad id, a bad number,
+//     an unknown kind or field, two sizes, a count on a bed, a space for a planting that isn't there, a put-away or
+//     not-growing space); every write the file plans (add, change, move, remove, undo) passes putOk;
+//   · a record goes straight into gardenwork.js (area, mulch, water, raised read as written);
+//   · how many fit: the two worked examples, ranges, a narrow strip, containers × count, plants per square foot, no size,
+//     no spacing, a shelf, a compost heap; every NC State crop's spacing reads; an own crop's number wins and says ✏️ yours;
+//   · remove: unused → removed; used (any year) → put away, its plantings keep its name; ↩ Undo writes the record back;
+//   · the HTML: plain words, empty state, escaped names, no buttons without Mom or Dad, only gdn handlers the page will own,
+//     the chooser offers only growing spaces that are not put away;
+//   · purity (no clock, database, network, storage, timers), registration, one marked block, nothing else names the file yet.
+//   run: node test_garden_spaces.js
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
+const FILE = path.join(__dirname, "gardenspaces.js");
+const RAW = fs.readFileSync(FILE, "utf8");
+const G = require(FILE);
+const W = require(path.join(__dirname, "gardenwork.js"));
+const P = require(path.join(__dirname, "gardenpack_nc_central.js"));
+const X = require(path.join(__dirname, "gardenpack_nc_central_extra.js"));
+const J = x => JSON.stringify(x);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const q = s => esc("'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'");
+const badge = s => '<span class="gdn-b ' + s + '">' + (s === "calc" ? "📐 worked out" : s) + "</span>";
+const T = 1767000000000;   // a made-up ts
+
+console.log("\n── the kinds ──");
+const PLAN = ["rows", "bed", "container", "trellis", "herb", "perennial", "berry", "vines", "trees", "greenhouse", "cold-frame", "shelf", "compost", "barrel", "potting", "fence", "flowers"];
+ok("every kind in the plan's list is offered (17), each id plain [a-z-]", G.KINDS.length === 17 && PLAN.every(k => G.kindOf(k)) && G.KINDS.every(x => /^[a-z-]+$/.test(x.k) && x.t && x.em), G.KINDS.map(x => x.k));
+ok("no kind is a default or preloaded: the file holds no space records", !/order\s*:\s*0\s*,\s*ts/.test(RAW) && G.list({}).length === 0);
+G.KINDS.forEach(K => {
+  const st = W.spaceType({ kind: K.k, w: 4, l: 8 }, 2027);
+  ok("gardenwork reads kind " + K.k + " as " + (K.grow ? "a growing space" : "not growing"), K.grow ? st.cat !== "none" : st.cat === "none", st);
+});
+ok("…the shelf is gardenwork's indoor kind, containers its container kind, greenhouse and cold frame its greenhouse kind, a raised bed raised",
+  W.spaceType({ kind: "shelf" }).cat === "indoor" && W.spaceType({ kind: "container" }).cat === "container" && W.spaceType({ kind: "greenhouse" }).cat === "greenhouse"
+  && W.spaceType({ kind: "cold-frame" }).cat === "greenhouse" && W.spaceType({ kind: "bed" }).cat === "raised" && W.spaceType({ kind: "herb", raised: true }).cat === "raised" && W.spaceType({ kind: "rows" }).cat === "ground");
+
+console.log("\n── the record ──");
+const bed = { name: "Bed 1", kind: "bed", w: 4, l: 8, sun: 8, mulch: "organic", water: "drip", order: 0, ts: T };
+const pots = { name: "Patio pots", kind: "container", sqft: 2, count: 5, sun: 6, water: "hand", order: 1, ts: T };
+ok("a bed and a pot group are good records", G.recOk(bed) && G.recOk(pots));
+const bad = [
+  ["no name", Object.assign({}, bed, { name: "" })], ["a name of spaces", Object.assign({}, bed, { name: "   " })], ["a name too long", Object.assign({}, bed, { name: "x".repeat(41) })],
+  ["a name with <", Object.assign({}, bed, { name: "<b>x" })], ["an unknown kind", Object.assign({}, bed, { kind: "moat" })], ["width without length", (() => { const r = Object.assign({}, bed); delete r.l; return r; })()],
+  ["w × l and sqft both", Object.assign({}, bed, { sqft: 32 })], ["a zero width", Object.assign({}, bed, { w: 0 })], ["a width over 1000 ft", Object.assign({}, bed, { w: 1001 })],
+  ["a width as text", Object.assign({}, bed, { w: "4" })], ["a width of 4.25 (tenths only)", Object.assign({}, bed, { w: 4.25 })], ["a count on a bed", Object.assign({}, bed, { count: 2 })],
+  ["a count of 0", Object.assign({}, pots, { count: 0 })], ["a count of 2.5", Object.assign({}, pots, { count: 2.5 })], ["25 hours of sun", Object.assign({}, bed, { sun: 25 })],
+  ["sun on a shelf", { name: "Shelf", kind: "shelf", sun: 4, order: 0, ts: T }], ["an unknown mulch", Object.assign({}, bed, { mulch: "gravel" })], ["an unknown watering", Object.assign({}, bed, { water: "hose" })],
+  ["raised as text", Object.assign({}, bed, { raised: "yes" })], ["no order", (() => { const r = Object.assign({}, bed); delete r.order; return r; })()], ["order -1", Object.assign({}, bed, { order: -1 })],
+  ["no ts", (() => { const r = Object.assign({}, bed); delete r.ts; return r; })()], ["an unknown field", Object.assign({}, bed, { x: 3 })], ["a null field", Object.assign({}, bed, { sun: null })],
+  ["hid not a date", Object.assign({}, bed, { hid: "yes" })], ["an array", [bed]], ["a string", "Bed 1"]];
+bad.forEach(([n, r]) => ok("refused: " + n, !G.recOk(r)));
+
+const SP = { "s-bed1aa": bed, "s-pots01": pots, "s-comp01": { name: "Heap", kind: "compost", order: 2, ts: T }, "s-old001": Object.assign({}, bed, { name: "Old bed", order: 3, hid: "2026-11-01" }) };
+const PL = { p1: { crop: "tomato", year: 2027, season: "spring", how: "plant", space: "s-bed1aa" }, p2: { crop: "lettuce-leaf", year: 2026, season: "fall", space: "s-old001" }, p3: { crop: "pepper", year: 2027, season: "spring" } };
+const C = { can: true, spaces: SP, plantings: PL };
+const pa = p => p.split("/");
+ok("putOk: Mom or Dad may write a space record, and remove one (null)", G.putOk(pa("garden/spaces/s-new0001"), bed, C) && G.putOk(pa("garden/spaces/s-bed1aa"), null, C));
+ok("putOk: nobody else (can false / no ctx) writes anything", !G.putOk(pa("garden/spaces/s-new0001"), bed, { can: false, spaces: SP, plantings: PL }) && !G.putOk(pa("garden/spaces/s-new0001"), bed) && !G.putOk(pa("garden/plantings/p3/space"), "s-bed1aa", { spaces: SP, plantings: PL }));
+ok("putOk: ids are s- and [a-z0-9] only", !G.putOk(pa("garden/spaces/bed1"), bed, C) && !G.putOk(pa("garden/spaces/s-Bed1x"), bed, C) && !G.putOk(pa("garden/spaces/s-ab"), bed, C) && !G.putOk(pa("garden/spaces/s-ab_cd"), bed, C));
+ok("putOk: no field of a space is written alone (whole records only)", !G.putOk(pa("garden/spaces/s-bed1aa/name"), "x", C) && !G.putOk(pa("garden/spaces/s-bed1aa/order"), 3, C));
+ok("putOk: a bad record is refused", !G.putOk(pa("garden/spaces/s-new0001"), Object.assign({}, bed, { kind: "moat" }), C));
+ok("putOk: a planting gets a growing space, and clearing it is fine", G.putOk(pa("garden/plantings/p3/space"), "s-bed1aa", C) && G.putOk(pa("garden/plantings/p3/space"), "s-pots01", C) && G.putOk(pa("garden/plantings/p1/space"), null, C));
+ok("putOk: not a planting that isn't there", !G.putOk(pa("garden/plantings/p9/space"), "s-bed1aa", C) && !G.putOk(pa("garden/plantings/p9/space"), null, C));
+ok("putOk: not a space that isn't there, is put away, or isn't for growing (compost)", !G.putOk(pa("garden/plantings/p3/space"), "s-zzzz99", C) && !G.putOk(pa("garden/plantings/p3/space"), "s-old001", C) && !G.putOk(pa("garden/plantings/p3/space"), "s-comp01", C));
+ok("putOk: not a number, an object or a bad id as the space", !G.putOk(pa("garden/plantings/p3/space"), 3, C) && !G.putOk(pa("garden/plantings/p3/space"), { sid: "s-bed1aa" }, C) && !G.putOk(pa("garden/plantings/p3/space"), "Bed 1", C));
+ok("putOk: no other garden path and no other planting field", !G.putOk(pa("garden/place"), {}, C) && !G.putOk(pa("garden/plantings/p3/qty"), "4", C) && !G.putOk(pa("garden/plantings/p3"), PL.p3, C) && !G.putOk(pa("kitchen/spaces/s-bed1aa"), bed, C));
+
+console.log("\n── the form ──");
+const fF = (v, base, at) => G.fromForm(v, base, at || { order: 4, ts: T });
+let r = fF({ name: " Bed 2 ", kind: "bed", w: "4", l: "8", sqft: "", sun: "6.5", mulch: "fabric", water: "drip", raised: true });
+ok("a typed bed becomes a clean record (numbers as numbers, raised left off a raised bed, order and ts from the page)", r.rec && J(r.rec) === J({ name: "Bed 2", kind: "bed", w: 4, l: 8, sun: 6.5, mulch: "fabric", water: "drip", order: 4, ts: T }), r);
+r = fF({ name: "Herbs", kind: "herb", w: "3,5", l: "10", raised: true, mulch: "", water: "" });
+ok("an herb bed: 3,5 reads as 3.5, raised kept, empty mulch and watering left off", r.rec && r.rec.w === 3.5 && r.rec.raised === true && !("mulch" in r.rec) && !("water" in r.rec), r);
+r = fF({ name: "Pots", kind: "container", sqft: "2", count: "5", sun: "" });
+ok("containers: one container's square feet and how many", r.rec && r.rec.sqft === 2 && r.rec.count === 5 && !("w" in r.rec), r);
+r = fF({ name: "Shelf", kind: "shelf", w: "2", l: "4", sun: "8", mulch: "bare", water: "hand", raised: true });
+ok("a shelf keeps its size but no sun, mulch, watering or raised", r.rec && r.rec.w === 2 && !("sun" in r.rec) && !("mulch" in r.rec) && !("water" in r.rec) && !("raised" in r.rec), r);
+r = fF({ name: "Heap", kind: "compost", w: "3", l: "3", sun: "5" });
+ok("compost: only its name and kind (nothing grows there)", r.rec && J(Object.keys(r.rec)) === J(["name", "kind", "order", "ts"]), r);
+r = fF({ name: "Rows", kind: "rows", w: "20", l: "30", count: "4", raised: true });
+ok("in-ground rows: no count, no raised tick", r.rec && !("count" in r.rec) && !("raised" in r.rec), r);
+r = fF({ name: "Bed 1", kind: "bed", w: "5", l: "8" }, bed, { order: 9, ts: T + 5 });
+ok("changing a space keeps its place in the list and takes the new ts", r.rec && r.rec.order === 0 && r.rec.ts === T + 5 && r.rec.w === 5, r);
+[["no name", { name: "", kind: "bed" }], ["no kind", { name: "X", kind: "" }], ["width only", { name: "X", kind: "bed", w: "4" }], ["both sizes", { name: "X", kind: "bed", w: "4", l: "8", sqft: "32" }],
+  ["a word for a size", { name: "X", kind: "bed", w: "four", l: "8" }], ["a size of 0", { name: "X", kind: "bed", w: "0", l: "8" }], ["half a container", { name: "X", kind: "container", count: "2.5" }],
+  ["30 hours of sun", { name: "X", kind: "bed", sun: "30" }], ["a negative size", { name: "X", kind: "bed", w: "-4", l: "8" }]].forEach(([n, v]) => {
+  const x = fF(v); ok("form refuses " + n + " with a plain sentence", !x.rec && typeof x.err === "string" && x.err.length > 10 && !/[{}<>]|NaN|undefined/.test(x.err), x);
+});
+ok("form strips < > from a name instead of storing them", fF({ name: "<Bed>", kind: "bed" }).rec.name === "Bed");
+ok("every record the form makes is one putOk accepts", [{ name: "A", kind: "bed" }, { name: "B", kind: "container", sqft: "1.5", count: "3", sun: "6", water: "drip" }, { name: "C", kind: "trees", w: "30", l: "60", mulch: "living" }, { name: "D", kind: "fence" }]
+  .every(v => { const x = fF(v); return x.rec && G.putOk(pa("garden/spaces/s-test0001"), x.rec, C); }));
+
+console.log("\n── gardenwork reads a record as written ──");
+ok("area: 4 × 8 = 32, 2 sq ft = 2; mulch, water and raised read through", W.spaceArea(bed) === 32 && W.spaceArea(pots) === 2 && G.area(bed) === 32 && G.area(pots) === 2);
+{
+  const year = 2027;
+  let fine = true, why = "";
+  try {
+    const sp = Object.assign({ id: "s-bed1aa" }, bed), pl = { id: "p1", crop: "tomato", space: "s-bed1aa", how: "plant", year, did: { out: "2027-05-01" } };
+    const res = W.spaceWeek(sp, [pl], "2027-06-07", { packs: [P, X] });
+    const because = J(res.plantings.map(x => x.parts.map(y => y.because)));
+    fine = res && res.total > 0 && isFinite(res.total) && /straw or leaf mulch/.test(because) && /drip/.test(because) && /raised bed/.test(because); why = res;
+  } catch (e) { fine = false; why = String(e && e.stack || e); }
+  ok("gardenwork.spaceWeek takes a saved bed record and a planting with that space and gives minutes, reading its straw mulch, drip and raised bed", fine, why);
+}
+
+console.log("\n── spacing ──");
+const ncsWith = P.crops.filter(c => c.ncs && c.ncs.space);
+ok("every NC State crop's spacing reads (" + ncsWith.length + " of " + P.crops.length + "), as inches in the row, ✅", ncsWith.length >= 50 && ncsWith.every(c => { const s = G.spacingOf(c); return s && s.by === "in" && s.sure === "ncs" && s.lo > 0 && s.hi >= s.lo; }), ncsWith.filter(c => !G.spacingOf(c)).map(c => c.id));
+ok("a range reads as a range (Brussels sprouts 14–18)", J(G.spacingOf(P.byId("brussels-sprouts"))) === J({ by: "in", lo: 14, hi: 18, sure: "ncs" }));
+const tomato = P.byId("tomato"), pepper = P.byId("pepper");
+const ownKind = Object.assign({}, tomato, { id: "my-cherokee", name: "Cherokee Purple", _my: true, ncs: Object.assign({}, tomato.ncs), space: { inRow: { v: "24", src: "yours", sure: "yours" } } });
+delete ownKind.ncs.space;   // what garden.js's ownBuild does when she sets her own spacing
+ok("an own crop's own number wins and says yours", J(G.spacingOf(ownKind)) === J({ by: "in", lo: 24, hi: 24, sure: "yours", src: "yours" }));
+ok("an own crop from scratch with no number: no spacing (no guess)", G.spacingOf({ id: "my-thing", name: "Thing", _my: true, space: {} }) === null && G.spacingOf(null) === null);
+const xIn = X.crops.find(c => c.space && c.space.inRow && /^\d/.test(String(c.space.inRow.v))), xWord = X.crops.find(c => c.space && c.space.inRow && !/\d/.test(String(c.space.inRow.v))), xSq = X.crops.find(c => c.space && !c.space.inRow && c.space.sqft);
+ok("a longer-list crop keeps its own number's label (" + (xIn && xIn.id) + ": " + (xIn && xIn.space.inRow.sure) + ")", xIn && G.spacingOf(xIn).sure === xIn.space.inRow.sure && G.spacingOf(xIn).sure !== "ncs");
+ok("a spacing in words (\"" + (xWord && xWord.space.inRow.v) + "\") is no spacing, not a guess", xWord && (G.spacingOf(xWord) === null || G.spacingOf(xWord).by === "sqft"));
+ok("plants per square foot read (" + (xSq && xSq.id) + ")", xSq && G.spacingOf(xSq).by === "sqft");
+
+console.log("\n── how many fit ──");
+let f = G.fit(bed, G.spacingOf(tomato));
+ok("worked example 1: 4 × 8 ft bed, tomatoes 18 in → up to about 10 (2 across × 5 along), 📐 worked out", f.n === 10 && f.lo === 10 && f.sure === "calc" && /Up to about 10 plants fit/.test(f.words) && /4 × 8 ft/.test(f.because) && /18 inches apart each way/.test(f.because), f);
+f = G.fit(pots, G.spacingOf(pepper));
+ok("worked example 2: 5 grow bags of 2 sq ft, peppers 18 in → 1 a bag → up to about 5", f.n === 5 && /Up to about 5 plants fit/.test(f.words) && /5 containers, 2 sq ft each/.test(f.because), f);
+f = G.fit(bed, G.spacingOf(P.byId("brussels-sprouts")));
+ok("a range of spacing gives a range of counts (14–18 in → 2×5=10 to 3×6=18)", f.lo === 10 && f.hi === 18 && /Up to about 10–18 plants fit/.test(f.words), f);
+f = G.fit({ name: "Strip", kind: "flowers", w: 1, l: 20, order: 0, ts: T }, G.spacingOf(P.byId("sunflower")));
+ok("a narrow strip still holds one row (1 × 20 ft, sunflowers 9–24 in: 1 × 10 to 1 × 26)", f.lo === 10 && f.hi === 26, f);
+f = G.fit({ name: "Patch", kind: "rows", w: 2, l: 2, order: 0, ts: T }, G.spacingOf(P.byId("watermelon")));
+ok("too small: a 2 × 2 ft spot for a watermelon (60 in) says so, no count", f.n === 0 && /Too small/.test(f.words) && /60 inches/.test(f.words), f);
+f = G.fit({ name: "Bit", kind: "bed", sqft: 10, order: 0, ts: T }, G.spacingOf(tomato));
+ok("square feet only: floor(10 × 144 ÷ 324) = 4", f.n === 4, f);
+f = G.fit({ name: "Bit", kind: "bed", w: 2, l: 2, order: 0, ts: T }, { by: "sqft", lo: 4, hi: 9, sure: "guess" });
+ok("plants per square foot: 4 sq ft × 4–9 = 16–36", f.lo === 16 && f.hi === 36 && /4–9 plants a square foot/.test(f.because), f);
+f = G.fit({ name: "Bed", kind: "bed", order: 0, ts: T }, G.spacingOf(tomato));
+ok("no size: says to add it, no number", f.n === null && f.why === "nosize" && /Add this space's size/.test(f.words));
+f = G.fit(bed, null);
+ok("no spacing: says so, no number", f.n === null && f.why === "nospace" && /no spacing/.test(f.words));
+ok("a shelf and a compost heap get no count", G.fit({ name: "S", kind: "shelf", w: 2, l: 4 }, G.spacingOf(tomato)).why === "shelf" && G.fit({ name: "H", kind: "compost", w: 3, l: 3 }, G.spacingOf(tomato)).why === "notgrow");
+ok("a big garden computes (100 × 200 ft rows, carrots 2 in → 600 × 1200)", G.fit({ name: "Field", kind: "rows", w: 100, l: 200 }, G.spacingOf(P.byId("carrot"))).n === 720000);
+ok("every NC State crop in a 4 × 8 bed gives a whole number or says too small, never NaN", ncsWith.every(c => { const x = G.fit(bed, G.spacingOf(c)); return Number.isInteger(x.n) && x.n >= 0 && Number.isInteger(x.lo) && x.lo <= x.hi; }));
+
+console.log("\n── list, order, remove ──");
+ok("the list is in the family's order and leaves out what was put away", J(G.list(SP).map(s => s.sid)) === J(["s-bed1aa", "s-pots01", "s-comp01"]) && G.list(SP, true).length === 4);
+ok("a new space goes last (order = highest + 1, put-away ones counted)", G.nextOrder(SP) === 4 && G.nextOrder({}) === 0);
+ok("in it this year: Bed 1 has the 2027 tomatoes; the old bed's 2026 lettuce is not this year", J(G.inYear(PL, "s-bed1aa", 2027)) === J(["p1"]) && G.inYear(PL, "s-old001", 2027).length === 0);
+let M = G.move(SP, "s-pots01", -1);
+ok("move up: two whole-record writes that swap the order", M.length === 2 && M[0].path === "garden/spaces/s-pots01" && M[0].val.order === 0 && M[1].val.order === 1 && M.every(w => G.putOk(pa(w.path), w.val, C)), M);
+ok("move at either end: nothing", G.move(SP, "s-bed1aa", -1).length === 0 && G.move(SP, "s-comp01", 1).length === 0);
+const tie = { "s-aaaa01": { name: "A", kind: "bed", order: 0, ts: T }, "s-bbbb01": { name: "B", kind: "bed", order: 0, ts: T } };
+M = G.move(tie, "s-bbbb01", -1);
+ok("two with the same order still move (B above A)", M.length === 2 && (() => { const n = JSON.parse(J(tie)); M.forEach(w => { n[w.path.split("/")[2]] = w.val; }); return J(G.list(n).map(s => s.name)) === J(["B", "A"]); })(), M);
+let R = G.removePlan(SP, PL, "s-pots01", "2027-03-01");
+ok("remove a space no planting uses: the record goes, ↩ Undo has the whole record", R && R.val === null && !R.hide && J(R.keep) === J(pots) && /Removed Patio pots/.test(R.text) && G.putOk(pa(R.path), R.val, C) && G.putOk(pa(R.path), R.keep, C), R);
+R = G.removePlan(SP, PL, "s-bed1aa", "2027-03-01");
+ok("remove a space a planting uses: put away (hid = today), its planting keeps its name, ↩ Undo writes it back without hid", R && R.hide && R.n === 1 && R.val.hid === "2027-03-01" && R.val.name === "Bed 1" && !("hid" in R.keep) && G.putOk(pa(R.path), R.val, C) && G.putOk(pa(R.path), R.keep, C) && /keeps its name/.test(R.text), R);
+ok("a planting from an earlier year counts too (history keeps its space's name)", G.removePlan({ "s-x00001": bed }, { p: { crop: "tomato", year: 2020, space: "s-x00001" } }, "s-x00001", "2027-03-01").hide === true);
+ok("remove: nothing for a space that isn't there, or without today", G.removePlan(SP, PL, "s-zzzz99", "2027-03-01") === null && G.removePlan(SP, PL, "s-pots01", "") === null);
+
+console.log("\n── the HTML ──");
+const crop = id => P.byId(id) || X.byId(id) || null;
+const ctx = (o) => Object.assign({ spaces: SP, plantings: PL, year: 2027, can: true, esc, q, badge, crop, form: null, msg: "" }, o || {});
+const strip = h => h.replace(/<[^>]*>/g, " ");
+let H = G.listHTML(ctx({ spaces: {}, plantings: {} }));
+ok("empty: a plain sentence and ＋ Add a space", /No spaces yet\. Add each bed, row, group of pots or other spot you grow in — only a name is needed\./.test(H) && /gdnSpcAdd\(\)/.test(H));
+H = G.listHTML(ctx());
+ok("the list shows each space with its details, in order, not the put-away one", H.indexOf("Bed 1") < H.indexOf("Patio pots") && H.indexOf("Patio pots") < H.indexOf("Heap") && H.indexOf("Old bed") < 0 && /Raised bed · 4 × 8 ft · 8 h sun · straw or chip mulch · drip/.test(H) && /5 containers, 2 sq ft each/.test(H));
+ok("…what is in it this year, with the count and 📐 worked out", /This year:<\/b> 🍅 Tomatoes — up to about 10 fit/.test(H) && /📐 worked out/.test(H) && /Nothing in it this year\./.test(H), strip(H).slice(0, 600));
+ok("…change, move and remove buttons; ▲ not on the first, ▼ not on the last", /gdnSpcEdit\('s-bed1aa'\)/.test(H.replace(/&#39;/g, "'")) && !/gdnSpcMove\(&#39;s-bed1aa&#39;,-1\)/.test(H) && !/gdnSpcMove\(&#39;s-comp01&#39;,1\)/.test(H) && /gdnSpcMove\(&#39;s-pots01&#39;,-1\)/.test(H) && /gdnSpcRemove/.test(H));
+ok("without Mom or Dad: the list reads, with no buttons and no add", (() => { const h = G.listHTML(ctx({ can: false })); return /Bed 1/.test(h) && !/<button/.test(h); })());
+H = G.listHTML(ctx({ spaces: { "s-evil001": { name: "<img src=x onerror=alert(1)>", kind: "bed", order: 0, ts: T } }, plantings: {} }));
+ok("a name is escaped", H.indexOf("<img") < 0 && H.indexOf("&lt;img") >= 0);
+H = G.listHTML(ctx({ form: { sid: "new", kind: "container" } }));
+ok("the add form for containers: name, kind, one container's size, how many, sun, mulch, watering", ["gdn-spn", "gdn-spk", "gdn-spw", "gdn-spl", "gdn-sps", "gdn-spc", "gdn-spu", "gdn-spm", "gdn-spa"].every(id => H.indexOf('id="' + id + '"') >= 0) && /Size of one container/.test(H) && /gdnSpcSave\(\)/.test(H) && /gdnSpcNo\(\)/.test(H) && !/gdnSpcAdd\(\)/.test(H));
+H = G.listHTML(ctx({ form: { sid: "new", kind: "compost" } }));
+ok("the add form for compost: only name and kind", H.indexOf('id="gdn-spw"') < 0 && H.indexOf('id="gdn-spu"') < 0 && H.indexOf('id="gdn-spn"') >= 0);
+H = G.listHTML(ctx({ form: { sid: "new", kind: "herb", draft: { name: "Herbs", w: 3, raised: true } }, msg: "Give both the width and the length, in feet." }));
+ok("the form keeps what was typed when the kind changes, and shows the message", /value="Herbs"/.test(H) && /id="gdn-spr" checked/.test(H) && /Give both the width and the length/.test(H));
+H = G.listHTML(ctx({ form: { sid: "s-bed1aa" } }));
+ok("✏️ Change opens the form in place, filled in", /value="Bed 1"/.test(H) && /id="gdn-spw"[^>]*/.test(H) && /value="4"/.test(H) && /<option value="organic" selected>/.test(H));
+H = G.whereHTML(ctx(), "p1");
+ok("where it grows: a chooser of growing spaces (not compost, not put away), the current one picked, and its count", /📍 Where it grows/.test(H) && /<option value="s-bed1aa" selected>/.test(H) && /s-pots01/.test(H) && !/s-comp01/.test(H) && !/s-old001/.test(H) && /Up to about 10 plants fit in Bed 1/.test(H) && /📐 worked out/.test(H) && /gdnSpcSet\(&#39;p1&#39;,this.value\)/.test(H));
+H = G.whereHTML(ctx(), "p2");
+ok("a planting in a put-away space keeps showing its name", /Old bed \(put away\)/.test(H) && /<option value="s-old001" selected>/.test(H));
+H = G.whereHTML(ctx({ spaces: {} }), "p3");
+ok("no spaces yet: a plain line pointing to ⚙ My garden", /Add your beds and pots under/.test(H) && /gdnSec\(\\?'mine\\?'\)/.test(H) && !/<select/.test(H));
+ok("a removed space: says so", /Its space was removed/.test(G.whereHTML(ctx({ spaces: {} }), "p1")));
+ok("without Mom or Dad: the space's name, no chooser", (() => { const h = G.whereHTML(ctx({ can: false }), "p1"); return /Bed 1/.test(h) && !/<select/.test(h) && !/<button/.test(h); })());
+ok("the card's planting line word: \"in Bed 1\" / \"in Old bed (put away)\" / nothing", G.whereWord(ctx(), "p1") === "in Bed 1" && G.whereWord(ctx(), "p2") === "in Old bed (put away)" && G.whereWord(ctx(), "p3") === "");
+{
+  const all = [G.listHTML(ctx()), G.listHTML(ctx({ spaces: {}, plantings: {} })), G.listHTML(ctx({ form: { sid: "new", kind: "bed" } })), G.listHTML(ctx({ form: { sid: "new", kind: "container" } })), G.whereHTML(ctx(), "p1"), G.whereHTML(ctx({ spaces: {} }), "p3")].join("");
+  const calls = (all.match(/on(?:click|change)="([A-Za-z]+)\(/g) || []).map(s => s.replace(/^on\w+="|\($/g, ""));
+  ok("every handler the HTML calls is one garden.js will own (gdn…, listed in HANDLERS)", calls.length > 5 && calls.every(n => /^gdn[A-Z]/.test(n) && G.HANDLERS.indexOf(n) >= 0), calls);
+  ok("every class the HTML uses is garden.js's own (gdn-…)", (all.replace(/<span class="gdn-b [^"]*">/g, "").match(/class="([^"]+)"/g) || []).every(s => s.slice(7, -1).split(" ").every(c => /^gdn-/.test(c) || /^(sm|main|wide|on)$/.test(c))));
+  const words = strip(all);
+  ok("plain words on screen: no research, pack, §, sqft, null, undefined, NaN", !/research|\bpack\b|§|sqft|\bnull\b|undefined|NaN/i.test(words), words.match(/research|\bpack\b|§|sqft|\bnull\b|undefined|NaN/i));
+  ok("no 🔀 anywhere in the file", RAW.indexOf("🔀") < 0);
+}
+
+console.log("\n── purity, registration, the block ──");
+const code = RAW.replace(/\/\/[^\n]*/g, "");
+ok("pure: no clock, database, network, storage or timers", !/Date\.now|new Date|Math\.random|\bdb\b|firebase|fetch\(|XMLHttpRequest|localStorage|HA_LS|setTimeout|setInterval|document\./.test(code), code.match(/Date\.now|new Date|Math\.random|\bdb\b|firebase|fetch\(|XMLHttpRequest|localStorage|HA_LS|setTimeout|setInterval|document\./));
+ok("pure: the file puts only HA_GARDEN_SPACES on window, and no handler", (code.match(/window\.[A-Za-z_$]+\s*=(?!=)/g) || []).join() === "window.HA_GARDEN_SPACES =" && !/Object\.assign\(window/.test(code));
+ok("one marked block: GARDENSPACES_START at the top, GARDENSPACES_END at the end", RAW.indexOf("// GARDENSPACES_START") === 0 && RAW.trim().endsWith("// GARDENSPACES_END") && RAW.split("GARDENSPACES_START").length === 2);
+{
+  const w = {}; vm.runInNewContext(RAW, { window: w });
+  ok("in a browser it registers window.HA_GARDEN_SPACES with the same functions", w.HA_GARDEN_SPACES && typeof w.HA_GARDEN_SPACES.fit === "function" && w.HA_GARDEN_SPACES.version === 1);
+}
+ok("no family's name, town or ZIP in the file", !/\b\d{5}\b/.test(RAW) && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury|Rowan)\b/i.test(RAW));
+ok("small: under 30 KB", Buffer.byteLength(RAW) < 30 * 1024, Buffer.byteLength(RAW));
+["index.html", "sw.js", "garden.js"].forEach(fn => {
+  const t = fs.readFileSync(path.join(__dirname, fn), "utf8");
+  ok(fn + " does not name gardenspaces.js yet (the hook comes after the Steps build)", t.indexOf("gardenspaces") < 0 && t.indexOf("HA_GARDEN_SPACES") < 0);
+});
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
