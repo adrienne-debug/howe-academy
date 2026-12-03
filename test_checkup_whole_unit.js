@@ -11,7 +11,26 @@
 //   run: node test_checkup_whole_unit.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const SRC = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const BASE = "378f6625";   // main before CKWHOLE — the staged controls run its own code
+// The baseline for the staged controls = THIS tree minus CKWHOLE (house rule — never another commit): the block removed and every
+// line tagged CKWHOLE undone — a changed line gets its before-text back from the small pairs below, an added line is dropped.
+const CKW_UNDO = [
+  ['const F=((session.whole&&card.family!=null)?ckFamilies(cards).find(x=>x.fam===card.family&&x.cards.some(c=>c.name===card.name)):null)||ckFamilies(cards)', 'const F=ckFamilies(cards)'],
+  ['((session.whole&&typeof ckwProgressText==="function")?ckwProgressText(p,cards):ckProgressText(p))', 'ckProgressText(p)'],
+  ["'+((session.whole&&typeof ckwFrontCss===\"function\")?ckwFrontCss(String(c.name)):'font-size:64px')+';", "font-size:64px;"],
+  ['if(Object.keys(iu).length) db.ref("mastery/"+kid).update(iu);', 'db.ref("mastery/"+kid).update(iu);']
+];
+function withoutCkwhole(src) {
+  const a = src.indexOf("// CKWHOLE_START"), END = "// CKWHOLE_END\n", b = src.indexOf(END);
+  if (a < 0 || b < a) throw new Error("no CKWHOLE block");
+  const out = [], undone = [], dropped = [];
+  (src.slice(0, a) + src.slice(b + END.length)).split("\n").forEach(l => {
+    if (l.indexOf("CKWHOLE") < 0) { out.push(l); return; }
+    const u = CKW_UNDO.find(x => l.indexOf(x[0]) >= 0);
+    if (u) { out.push(l.replace(u[0], u[1]).replace(/   \/\/ 🩺 CKWHOLE.*$/, "")); undone.push(u[1]); } else dropped.push(l.trim().slice(0, 60));
+  });
+  return { src: out.join("\n"), undone, dropped };
+}
+const BASE = withoutCkwhole(SRC);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = x => JSON.stringify(x);
@@ -297,10 +316,11 @@ console.log("\n── 9 · long fronts fit a phone; the deck heads the card ─�
   ok("…under its deck's name (Vocabulary)", /text-transform:uppercase;letter-spacing:\.05em">Vocabulary</.test(h));
 }
 
-console.log("\n── 10 · staged check-ups: exactly as before (the base commit's own code, same taps) ──");
+console.log("\n── 10 · staged check-ups: exactly as before (this tree minus CKWHOLE, same taps) ──");
 {
-  let base = null;
-  try { base = require("child_process").execSync("git show " + BASE + ":index.html", { cwd: __dirname, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).toString("utf8"); } catch (e) { base = null; }
+  ok("the baseline: 4 changed lines undone, 7 added lines dropped", BASE.undone.length === 4 && BASE.dropped.length === 7 && new Set(BASE.undone).size === 4, { undone: BASE.undone, dropped: BASE.dropped });
+  ok("the baseline has no CKWHOLE at all (no ckwCards, no hold, no tag)", !/CKWHOLE|ckwCards|ckwHeld|ckwMakeCard|ckwFinish|session\.whole/.test(BASE.src));
+  const base = BASE.src;
   const run = src => {
     const w = world(src); const u = w.ctx.unitStudies.factlab;
     const sid = "checkup_factlab_1";
@@ -323,8 +343,7 @@ console.log("\n── 10 · staged check-ups: exactly as before (the base commit
   ok("control: a staged ✗ still goes straight into practice (learning, daily)", miss.length === 8 && miss.every(i => i.status === "introduction" && i.tier === "daily"), miss.map(i => i.prompt + ":" + i.status));
   ok("control: a staged check-up holds nothing (mastBankEligible unchanged)", now.out.held === J([[]]) || now.out.held === J([now.w.ctx.mastBankEligible("pip", "Math Facts")]));
   ok("control: a staged session carries no new fields", !/whole|missTo|ckSkip|ckKid/.test(now.out.sess), now.out.sess);
-  if (!base) { console.log("  (skipped: the base commit " + BASE + " isn't in this clone — the byte-for-byte comparison needs it)"); }
-  else {
+  {
     const was = run(base);
     ok("same sessions as before", now.out.sess === was.out.sess);
     ok("same cards written to the kid (every ✓ / 〰 / ✗) as before", now.out.items === was.out.items, { now: now.out.items.slice(0, 200), was: was.out.items.slice(0, 200) });

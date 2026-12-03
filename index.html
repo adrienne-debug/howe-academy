@@ -78240,7 +78240,7 @@ function ckRenderHtml(kid,session){
         ?'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:28px;color:#0f766e;font-weight:800">'+ckEsc(String(c.name))+(ans?' <span style="font-size:15px">= '+ckEsc(ans)+'</span>':'')+'</div>'
         :'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:12px;color:#99a3ad;font-weight:700">tap the picture to check the name</div>');
     } else {
-    h+='<div onclick="ckFlip()" style="cursor:pointer;text-align:center;'+((session.whole&&typeof ckwFrontCss==="function")?ckwFrontCss(String(c.name)):'font-size:64px')+';font-weight:800;color:#111827;margin:12px 0 4px;font-family:\'DM Sans\',sans-serif">'+ckEsc(String(c.name).replace(/([×÷+\-])/g," $1 "))+'</div>';
+    h+='<div onclick="ckFlip()" style="cursor:pointer;text-align:center;'+((session.whole&&typeof ckwFrontCss==="function")?ckwFrontCss(String(c.name)):'font-size:64px')+';font-weight:800;color:#111827;margin:12px 0 4px;font-family:\'DM Sans\',sans-serif">'+ckEsc(String(c.name).replace(/([×÷+\-])/g," $1 "))+'</div>';   // 🩺 CKWHOLE: a long front shrinks to fit a phone
     if(ans) h+=(ckRun.show
       ?'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:15px;color:#0f766e;font-weight:800">= '+ckEsc(ans)+'</div>'
       :'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:12px;color:#99a3ad;font-weight:700">tap the fact to check the answer</div>');
