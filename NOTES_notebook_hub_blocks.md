@@ -842,6 +842,9 @@ Same slice, same words.
   and ctx.mathPlay is exactly what it was.
 - Today only the `line` kind uses numbers past 20; the Make it kinds stop at 20, so their picks don't change. A tens-and-ones kind
   could use the same numbers.
+- 2026-12-02 (NSEXTRAS, custom paths slice 2): `nbMpLinePack` reads the one list of extras instead of naming the 21–100 pack.
+  Each extra the kid HAS (`nsExtraHas`) and the list lets through (`mathPlay`), tagged by the one source's rule, in the
+  notebook's forms; the hub's `min(stage, 4)` kept for every pack. Quick Look is held back (`mathPlay:false`) — see § NSEXTRAS.
 
 ## NB_MP_BONDS
 
@@ -965,7 +968,33 @@ decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only
   count line shows only inside the block — the pick built; question for Mom whether it should always show).
 - Reads: `nsKidArea` (held / now stage cards), `masteryData`, `mastFullBank`, the kid's settings. The one source has no pack
   cards, so the packs are read from their own blocks (`_mfpNum100Cards`, `_mfpQlCards`) — a note for slices 2–3.
+- 2026-12-02: `_rsPacks` now reads the one list of extras (§ NSEXTRAS), so Tens and ones shows too when it runs.
 - Writes NOTHING: no db, no localStorage, no `route`, nothing on load or on tap (there is nothing to tap).
+
+## NSEXTRAS
+
+(New block, 2026-12-02 — not a trimmed header.) **One list of extras**, slice 2 of PLAN_custom_paths_2026-12-02.md §7, §10 (her
+"Yes, start them", 2026-12-02). Inside NSSOURCE, right after `NSROUTE_END`. Test `test_ns_extras.js`; its "before" tree is rebuilt
+from `test_fixtures/ns_extras_before.json` (each swap's new and old text).
+
+- The list `NS_EXTRAS`, one row per pack beside the stage, in the row's order: `num100` (Numbers 21–100), `quicklook`,
+  `tensones`. A row only POINTS at its pack's block: label / deck / tap / cards are the pack's own (getters, so the block can sit
+  before the packs' consts). Fields: emoji, strand (numerals / quicklook / placevalue — the one source's rule agrees for every
+  card), `withStage` (4 / 1 / 4 — the stage it goes with; nothing reads it yet), `from` (null / null / 4 = `MFP_TO_FROM`),
+  `readyAt()` (21–100: the tens 30–100 and 21–29, 17 cards, §7; the others none = every card), `add`, `learnWords`, `roll`,
+  `mathPlay`, `here()`. A pack whose block isn't in a copy of the code is skipped by every reader (as the old `typeof` guards).
+- Helpers: `nsExtras(area)`, `nsExtra(id)`, `nsExtraStatus(kid, X)` (= each pack's own status function, one rule),
+  `nsExtraHas(kid, area)` (the pack cards the kid REALLY has — drill or list — tagged), `nsExtraReady(kid, id)` (for the path
+  builder; nothing calls it yet), `nsExtraRowHtml` / `nsExtrasRowHtml` (the row's ＋ Add / has lines, one loop).
+- Readers moved onto it: the kid row (one hook line; `mfpNum100RowHtml` / `mfpQlRowHtml` / `mfpToRowHtml` kept by name, one
+  line each, drawing from the list — byte for byte); ROUTESEE `_rsPacks` (Tens and ones now listed); NSGAMES `_nsgForms`
+  and NTRAIN `ntrainHeld` (byte for byte); NB_MP_LINE_WIRE `nbMpLinePack`; NSROW chips (count pack cards the kid has in the drill).
+- Two row quirks kept so the row stays byte for byte: the 21–100 line skips the roll check (`roll:false`; the others need the
+  kid enrolled), and a pack offered from a stage needs a stage number. Questions for Mom, not decided here.
+- Quick Look held back from the Math play page (`mathPlay:false`): let through, its 1–20 count as "held numbers", so a stage-1
+  kid's page can print a 0–20 number line ("Where does 10 go?") with numerals the kid has only seen as dots (4 of 12 weeks in
+  the test). Her call; flipping the field is the whole change.
+- Writes NOTHING: no db, no localStorage, no new saved data, no setting.
 
 ## Hub join 2026-12-02 — all Math play ask kinds on one page
 

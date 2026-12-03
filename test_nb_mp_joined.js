@@ -67,7 +67,8 @@ const WEEKS = []; for (let w = 1; w <= 24; w++) WEEKS.push("week" + w);
 const seen = {}, perStage = {}, bad = []; let built = 0;
 // the pack as the app's wire hands it over (index.html nbMpLinePack): at the kid's stage through stage 4, a look back from stage 5 on
 const packAt = (M) => { const ps = Math.min(M.stage, 4), tagged = M.cards.some((c) => c.when); return Object.assign({}, M, { cards: M.cards.concat(packCards(ps).map((c) => Object.assign(c, tagged ? { when: ps === M.stage ? "now" : "back" } : {}))) }); };
-ok(/const ps=Math\.min\(Number\(stage\)\|\|1,4\);/.test(HTML), "the wire's rule this mirrors is in index.html (nbMpLinePack: pack numbers at min(stage, 4))");
+ok(/const ps=Math\.min\(Number\(stage\)\|\|1,4\)[;,]/.test(HTML),   // (2026-12-02, NSEXTRAS: the same rule, now one of several consts on its line)
+   "the wire's rule this mirrors is in index.html (nbMpLinePack: pack numbers at min(stage, 4))");
 for (let st = 1; st <= 8; st++) [MPC[st], packAt(MPC[st])].forEach((M, pi) => KL.slice(0, 4).forEach(([kid, lk]) => WEEKS.forEach((wk, wi) => {
   const dt = wi % 6 === 5 ? DATES3 : DATES5, r = gen(NEW, kid, ctxOf(Object.assign({ weekNum: wk, weekData: { dates: dt, tasks: [] }, mathPlay: M }, lk)));
   const pg = pageOf(r.student, "Math Play — Week"), tag = "stage " + st + (pi ? " + pack " : " ") + (lk.notebookTheme || kid) + " " + wk; built++;

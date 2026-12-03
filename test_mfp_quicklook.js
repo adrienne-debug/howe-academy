@@ -20,12 +20,11 @@ const J = v => JSON.stringify(v);
 const IDX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), GJS = fs.readFileSync(path.join(__dirname, "games.js"), "utf8");
 const HOOKS = [   // [file, the line with the hook, the line as it was ("" = a line added)]
   ["index.html", '      if(dk==="Quick Look") return "quicklook";   // 👀 MFP_QUICKLOOK 2026-12-01: the Quick Look pack\'s deck (its cards live in the code)', ""],
-  ["index.html", '      if(typeof mfpQlRowHtml==="function") h+=mfpQlRowHtml(u,k,esc,btn);   // 👀 MFP_QUICKLOOK: Quick Look, the extra pack beside the stage', ""],
-  ["index.html", '  if(area==="number"&&u&&typeof _mfpQlCards==="function") _mfpQlCards().forEach(c=>{ const id=MFP_QL_DECK+"\\u0001"+c.name; if(map[id]) return; const t=nsCardTags("number",MFP_QL_DECK,c); if(t) map[id]=t.forms; });   // 👀 MFP_QUICKLOOK: the Quick Look pack, tagged by the same rule', ""],
   ["index.html", '  if(it.subject==="Quick Look"&&typeof mqlTileVis==="function") return mqlTileVis(it);   // 👀 MFP_QUICKLOOK: a game tile is the dot picture, never the numeral', ""],
   ["index.html", '    if(typeof mqlIs==="function"&&mqlIs(it)){ c+=mqlSlideHtml(it,pn,!!secondLook)+_tallyH; } else   // 👀 MFP_QUICKLOOK: the dots show, the app hides them, the child says how many, then 👀 Check', ""],
   ["index.html", '    if(typeof mqlArm==="function") mqlArm(slideList[mastSlideIdx],pn,mastSlideIdx>=_slBase);   // 👀 MFP_QUICKLOOK: the shown card\'s look starts now', ""],
-  ["index.html", '  if(typeof _mfpQlCards==="function") out.push({label:MFP_QL_LABEL,deck:MFP_QL_DECK,cards:_mfpQlCards()});', ""],   // 🧭 ROUTESEE 2026-12-02: its read-only "Running beside" line for the pack
+  // 🧩 NSEXTRAS 2026-12-02: the kid row, the games' tags and ROUTESEE read the pack through its row in the one list of extras
+  ["index.html", IDX.slice(IDX.indexOf('  { id:"quicklook"'), IDX.indexOf('  { id:"tensones"') - 1), ""],
   ["games.js", '    if(typeof mqlIs==="function"&&mqlIs(i)){ const b=mqlSortBin(i); if(b){ const g=back[d]||(back[d]={}), k=_sortNorm(b); (g[k]||(g[k]={key:k,label:b,ids:[]})).ids.push(i.id); } return; }   // 👀 MFP_QUICKLOOK: dot pictures sort into "less than 5" / "5 and some" / "10 and some"', ""],
   ["games.js", "  if(kind===\"pic\"||(typeof mqlIs===\"function\"&&mqlIs(it))) return '<span class=\"sort-vis\" style=\"pointer-events:none\">'+(_sortPic(it)||'')+'</span>';",
     "  if(kind===\"pic\") return '<span class=\"sort-vis\" style=\"pointer-events:none\">'+(_sortPic(it)||'')+'</span>';"],
