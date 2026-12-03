@@ -21268,6 +21268,19 @@ function ledgerBtn(a){ return (momHere()||_kioskD())?'<button onclick="ledgerOpe
 function ledgerOpen(){ if(!(momHere()||_kioskD())) return; if(typeof lgShow==="function") return lgShow(); document.body.insertAdjacentHTML("beforeend",'<div id="lg-pop" onclick="this.remove()" style="position:fixed;inset:0;z-index:9000;background:#0f172a73;padding:30vh 16px"><div style="background:#fff;border-radius:16px;max-width:420px;margin:auto">'+rlLoadingHTML("the ledger")+'</div></div>');
   haLazyLoad("house").then(function(){ if(typeof lgShow==="function"&&document.getElementById("lg-pop")) lgShow(); },function(){}); }
 // LEDGER_END
+// SAVKIDSTODAY_START — 🐷 a kid's savings beside their regular balance on 🧒 Kids today. Her words 2026-12-03: "also in
+// kids today could we have their savings balance besides their regular balance" and "only have it show up if they have
+// things in their savings account". Display only: it reads savBalance(kid), the same number the Star Bank card's 🐷 box
+// shows, from data already on the device. Nothing is written, nothing new is loaded or listened to. A kid with nothing
+// in savings (never saved, took it all out, or savings switched off for them) gets nothing: the row is as it was.
+function savKidsTodayHTML(kid){
+  try{
+    if(typeof savOn!=="function"||typeof savBalance!=="function"||!savOn(kid)) return "";
+    const n=savBalance(kid); if(!(n>0)) return "";
+    return '<span title="In savings" style="font-size:13px;font-weight:800;color:#be185d;margin-right:6px;white-space:nowrap">\u{1F437} '+Number(n).toLocaleString()+' <span style="font-size:11px;font-weight:700;color:#78716c">saved</span></span>';
+  }catch(e){ return ""; }
+}
+// SAVKIDSTODAY_END
 function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's Day row (lights + ⭐ − [5] +), see KIDBAR
   // 👨 DADMYDAY: dadCtl — omitted = Mom's Day (unchanged); true = Dad's Day unlocked (tech switch passes dad=1);
   // false = Dad's Day locked: no − [5] + box, no tech switch — the rows are read-only.
@@ -21365,6 +21378,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     if(bank) h+='</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin-top:2px;flex:0 0 auto;margin-left:auto;max-width:100%"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
       +'<span onclick="boardStatPop(\''+kid+'\',\'stars\',\''+_kd+'\')" style="cursor:pointer;font-size:13px;font-weight:800;color:#b45309">⭐ +'+pts+' <span style="font-size:11px;font-weight:700;color:#78716c">today</span></span>'
       +'<span style="font-size:13px;font-weight:800;color:#b45309;margin-right:6px">🏦 '+Number(bal).toLocaleString()+'</span>'
+      +(typeof savKidsTodayHTML==="function"?savKidsTodayHTML(kid):'')   // 🐷 SAVKIDSTODAY
       +(dadCtl===false?'</div></div></div>':'<button onclick="mpBankAsk(\''+kid+'\',-1)" style="padding:4px 11px;border-radius:9px;border:1.5px solid #fca5a5;background:#fff;color:#b91c1c;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">−</button>'
       +'<input id="mpbank-'+kid+'" type="number" inputmode="numeric" min="1" value="5" style="width:54px;padding:4px;border:1.5px solid var(--border);border-radius:9px;text-align:center;font-size:13px;font-weight:800;font-family:\'DM Sans\',sans-serif">'
       +'<button onclick="mpBankAsk(\''+kid+'\',1)" style="padding:4px 11px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">+</button>'
