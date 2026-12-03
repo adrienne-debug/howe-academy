@@ -62,7 +62,8 @@
 //
 // FILES it loads itself, on demand (cache-busted on GitHub Pages like every lazy file): gardenpack_nc_central.js (NC State's 56),
 // gardenstart.js (the date engine), gardengh.js (greenhouse and covers), gardenpack_nc_central_extra.js only when "More crops"
-// is opened or a picked crop is one of them, and gardenflow.js (what comes next) only when the family has a planting. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
+// is opened or a picked crop is one of them, gardenflow.js (what comes next) only when the family has a planting, and
+// gardencare_nc_central.js (the upkeep on a crop card, GARDENUPKEEP) only when a crop card is drawn. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
 // windows into the engine's shape (keeping their own sureness — never NC State's); a window with only months or words makes no
 // reminder and is shown as words on the card.
 //
@@ -80,7 +81,8 @@ const FILES={
   eng:{f:"gardenstart.js",ok:()=>!!window.HA_GARDEN_START},
   gh:{f:"gardengh.js",ok:()=>!!window.HA_GARDEN_GH},
   extra:{f:"gardenpack_nc_central_extra.js",ok:()=>!!pk("nc-central-extra")},
-  flow:{f:"gardenflow.js",ok:()=>!!window.HA_GARDEN_FLOW}
+  flow:{f:"gardenflow.js",ok:()=>!!window.HA_GARDEN_FLOW},
+  care:{f:"gardencare_nc_central.js",ok:()=>{try{return !!(window.HA_GARDEN_CARE||{})["nc-central"];}catch(e){return false;}}}   // GARDENUPKEEP: only when a card is drawn
 };
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const PLACES=[["indoors","💡","Start indoors under lights"],["seed","🌱","Seed in the ground"],["plant","🪴","Plant out"],["gh","🏠","Greenhouse"],
@@ -507,7 +509,7 @@ function body(){
   let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
   if(!C||!allSeen()){   // GARDENOWN: allSeen waits for garden/mycrops only when an own crop is picked
-    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
+    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
     return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
   if(undo)h+='<div class="gdn-undo">'+esc(undo.text)+' <button class="gdn-btn sm" onclick="gdnUndoIt()">↩ Undo</button></div>';
@@ -704,7 +706,7 @@ function cardHTML(C,id){
   let s='<div class="gdn-top"><button class="gdn-btn sm" onclick="gdnBack()">← '+(cardFrom==="week"?"This week":"Crops")+'</button>'
     +'<label class="gdn-tick"><input type="checkbox"'+(on?' checked':'')+(isMom()?'':' disabled')+' onchange="gdnPick('+q(id)+')"><span>Growing it this year</span></label></div>';
   s+='<div class="gdn-h2">'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</div>'+(f.my?ownHeadHTML(C,f):f.x?'<div class="gdn-sub">Not on NC State\'s calendar — each date says where it comes from.</div>':'');
-  s+=LEGEND+(f.my?ownFactsHTML(C,f):factsHTML(C,f))+plantingsHTML(C,id)+seedCardLine(id)+(f.my?ownWinsHTML(C,f):ownKindBtn(c));
+  s+=LEGEND+(f.my?ownFactsHTML(C,f):factsHTML(C,f))+stepsHTML(C,f,id)+seedCardLine(id)+(f.my?ownWinsHTML(C,f):ownKindBtn(c));
   s+='<label class="gdn-tick every"><input type="checkbox"'+(every?' checked':'')+' onchange="gdnEvery()"><span>Show every way to start it (every greenhouse, frame and cover), not just what I have</span></label>';
   const G=rowsOnCard(C,f);
   const texts=(c.win||[]).concat(c.plantWhen||[]).filter(w=>w&&!isMd(w.from)&&!w.like&&w.text);   // months or words only: shown, no reminder
@@ -1501,6 +1503,117 @@ function gdnOwnRemove(){
 }
 function gdnOwnShow(id){if(!can()||!myRec(id))return;put("garden/mycrops/"+id+"/hid",null);draw();}
 // GARDENOWN_END
+// GARDENUPKEEP_START — 📋 Steps on every crop card, part 1: the preloaded upkeep (PLAN §4.17; her words 2026-12-02: "Kind of like
+// the recipe cards where you can add different steps that need to be done … it would help with maintenance"; her answer "Yes, in
+// that order": preloaded upkeep and her own steps in ONE list). The card's one Steps list: the seedling chain that was there
+// (🌱 Started, each planting's next step), then this place's care calendar for the crop — gardencare_nc_central.js's careFor():
+// feed and side-dress, fruit care, the month tasks, the pest and disease watch windows, watering facts — and the crop's own
+// prune / feed from its pack. Every line keeps the file's source and sureness as they are; nothing is invented where the file is
+// silent; a conflict shows both sides; a month task the card already shows from the pack (inPack "<this crop>.<field>") shows once;
+// pests the research could not time (`unknown`) are named, never given a time. A "kind of" own crop gets its parent's upkeep; one
+// from scratch gets none (said in plain words — never guessed from its name). Nothing is saved here.
+// LOADING: the care file (55 KB) loads only when a crop card is drawn — never for the NOW line, never for a family that never
+// opens a card. A place whose pack has no care file shows the chain alone.
+const CARE_FILE={"nc-central":"gardencare_nc_central.js"};   // a pack id → its care calendar (only central NC has one so far)
+function careOf(C){try{return C&&CARE_FILE[C.B.id]?((window.HA_GARDEN_CARE||{})[C.B.id]||null):null;}catch(e){return null;}}
+const UK_TOPIC={prune:"✂️",feed:"🌿","side-dress":"🌿",mulch:"🍂",thin:"✂️",soil:"🪨",lime:"🪨",harvest:"🧺",pollination:"🐝","cover crop":"🟫"};
+const UK_KIND={insect:"🐛",disease:"🍄",animal:"🐇"};
+function monthWords(ms){   // [3,4,5] → "Mar–May"; [11,12,1,2,3] → "Nov–Mar"; [3,6] → "Mar, Jun"
+  if(!Array.isArray(ms)||!ms.length)return "";
+  const on=m=>ms.indexOf(m)>=0,runs=[];
+  if(ms.length>=12)return "all year";
+  for(let m=1;m<=12;m++){if(!on(m)||on(m===1?12:m-1))continue;let e=m;while(on(e===12?1:e+1)&&(e===12?1:e+1)!==m)e=e===12?1:e+1;runs.push(e===m?MON[m-1]:MON[m-1]+"–"+MON[e-1]);}
+  return runs.join(", ");
+}
+function sureOfSrc(K,code){   // a conflict that names a source but no sureness: read it off that source's own entry
+  const s=K&&K.sources&&K.sources[code];if(!s)return "";
+  if(s.how==="research")return "guess";
+  if(s.region&&!/^NC$/.test(s.region))return "other-region";
+  return s.how==="opened"?"read":"quoted";
+}
+function srcNameIn(S,code){
+  const s=S&&S[code];if(!s||!s.t)return "";
+  const p=s.t.split(/, | \(| — | – /);let n=p[0].trim();if(/^NC\b/.test(n)&&n.length<12&&p[1])n+=" · "+p[1].trim();   // as srcName: never a bare "NC State"
+  return n.length>44?n.slice(0,42)+"…":n;
+}
+function upText(K,t){return cap(plain(String(t||"").replace(/\s*\(([A-Z][A-Za-z0-9]+)\)/g,(m,c)=>K&&K.sources&&K.sources[c]?"":m)));}   // the file's source codes in a note: dropped (the badge names the source)
+// the sureness exactly as the file has it: read · quoted · written for another area · worked out · best guess
+function ubadge(C,K,sure,src){
+  if(sure==="calc"||sure==="guess"||sure==="yours"||sure==="ncs")return badge(C,sure,src);
+  const n=(K&&srcNameIn(K.sources,src))||srcName(C,src);
+  return '<span class="gdn-b read">📗 '+esc(n)+(sure==="quoted"?' · quoted':sure==="other-region"?' · written for another area':'')+'</span>';
+}
+function upWhere(w){return /gardenpack_nc_central\.js/.test(w)?"NC State's calendar":/gardenpack_nc_central_extra\.js/.test(w)?"The crop list":"Another source";}
+function upConflict(C,K,cf){
+  if(!cf||typeof cf!=="object")return "";
+  const v=cf.v,t=typeof v==="string"?v:v&&(v.text||monthWords(v.months))||"";
+  const who=cf.src?ubadge(C,K,cf.sure||sureOfSrc(K,cf.src)||"read",cf.src):"";
+  return '<div class="gdn-orig">↔ '+esc(cf.where?upWhere(cf.where):"Another source")+' says: '+esc(plain(t||cf.note||""))+' '+who+(cf.note&&t?' <span class="gdn-from">('+esc(plain(cf.note))+')</span>':'')+'</div>';
+}
+function upBaseOf(f){return f.my?(f.crop._base||""):f.crop.id;}
+// one crop's upkeep lines: {lines, unknown, none} — null while the care file isn't here (or this place has none)
+function upkeepOf(C,f){
+  const K=careOf(C);if(!K)return null;
+  const id=upBaseOf(f);if(!id)return {lines:[],unknown:[],none:true};
+  const R=K.careFor(id,window.HA_GARDEN_PACKS||{});if(!R)return {lines:[],unknown:[]};
+  const pc=f.my?f.crop._bp.crop:f.crop,has=k=>!!(pc[k]&&pc[k].v);
+  const shown=k=>k==="harvest"?!!(pc.harvest&&pc.harvest.v&&pc.harvest.v.text):k==="prune"||k==="feed"||k==="plantWhen"||k==="win"?has(k)||Array.isArray(pc[k]):false;
+  const dup=e=>{const m=/^([a-z0-9-]+)\.([A-Za-z]+)$/.exec(e.inPack||"");return !!(m&&m[1]===id&&shown(m[2]));};   // the card shows it already
+  const L=[],W=w=>w||{};
+  ["prune","feed"].forEach(k=>{const v=pc[k];if(!v||!v.v)return;const t=typeof v.v==="string"?v.v:v.v.text;
+    L.push({id:"pack-"+k,list:"pack",icon:UK_TOPIC[k],label:k==="prune"?"Prune":"Feed",text:t,months:v.v.months||null,more:v.v.cutoff?["Cut-off: "+v.v.cutoff]:[],src:v.src,sure:v.sure,note:v.note,conflict:v.conflict,pack:true});});
+  R.feed.forEach(e=>L.push({id:e.id,list:"feed",icon:UK_TOPIC[e.topic]||"🌿",label:cap(e.topic),text:e.text,when:W(e.when).text,months:W(e.when).months,from:W(e.when).from,to:W(e.when).to,weeksAfter:W(e.when).weeksAfter,
+    src:e.src,sure:e.sure,note:e.note,also:(e.timing?[e.timing]:[]).concat(e.also||[]),conflict:e.conflict}));
+  R.fruit.forEach(e=>L.push({id:e.id,list:"fruit",icon:UK_TOPIC[e.topic]||"🍓",label:cap(e.topic),text:e.text,months:e.months,from:e.from,to:e.to,src:e.src,sure:e.sure,note:e.note,conflict:e.conflict}));
+  R.tasks.filter(e=>!dup(e)).forEach(e=>L.push({id:e.id,list:"task",icon:"📅",label:"",text:e.text,months:e.months||[e.month],src:e.src,sure:e.sure,note:e.note,conflict:e.conflict}));
+  R.water.forEach(e=>L.push({id:e.id,list:"water",icon:"💧",label:"Water",text:e.text,months:e.months,src:e.src,sure:e.sure,note:e.note}));
+  R.watch.forEach(e=>L.push({id:e.id,list:"watch",icon:UK_KIND[e.kind]||"🔍",label:"Watch for "+e.name,when:W(e.when).text,months:W(e.when).months,whenSure:W(e.when).sure,whenSrc:W(e.when).src,
+    look:e.look,act:e.act,src:e.src,sure:e.sure,note:e.note,conflict:e.conflict,watch:true}));
+  const at=x=>x.weeksAfter?-1:x.from?+x.from.slice(0,2):Array.isArray(x.months)&&x.months.length?x.months[0]:99;
+  L.forEach((x,i)=>{x.n=i;});L.sort((a,b)=>at(a)-at(b)||a.n-b.n);
+  return {lines:L,unknown:R.unknown||[]};
+}
+function upWhen(x){
+  if(x.weeksAfter)return x.when||"";
+  const m=x.from&&x.to?fmtMd(x.from)+" – "+fmtMd(x.to):monthWords(x.months);
+  return [m,x.when&&x.when!==m?x.when:""].filter(Boolean).join(" · ");
+}
+function upLineHTML(C,K,x){
+  let h='<div class="gdn-step gdn-upk" data-sure="'+esc(x.sure)+'" data-care="'+esc(x.id)+'"><div class="gdn-rw"><b>'+x.icon+' '+esc(x.label||cap(plain(x.text)))+'</b>';
+  const w=upWhen(x);if(w)h+=' · '+esc(plain(w))+(x.whenSure?' '+ubadge(C,K,x.whenSure,x.whenSrc):'');
+  h+=' '+ubadge(C,x.pack?null:K,x.sure,x.src)+'</div>';
+  if(x.label&&x.text)h+='<div class="gdn-note">'+esc(cap(plain(x.text)))+'</div>';
+  if(x.look)h+='<div class="gdn-note">👀 '+esc(cap(plain(x.look)))+'</div>';
+  if(x.act)h+='<div class="gdn-note">🧤 '+esc(cap(plain(x.act)))+'</div>';
+  (x.more||[]).forEach(t=>{h+='<div class="gdn-note">'+esc(plain(t))+'</div>';});
+  (x.also||[]).forEach(a=>{h+='<div class="gdn-note">'+esc(cap(plain(a.text)))+' '+ubadge(C,K,a.sure,a.src)+'</div>';});
+  if(x.note)h+='<div class="gdn-note gdn-from">'+esc(upText(K,x.note))+'</div>';
+  if(x.conflict)h+=x.pack?upPackConflict(C,x.conflict):upConflict(C,K,x.conflict);
+  return h+'</div>';
+}
+function upPackConflict(C,cf){   // a pack field's own conflict: its source is the pack's
+  return (Array.isArray(cf)?cf:[cf]).filter(Boolean).map(c=>{const v=c.v,t=typeof v==="string"?v:v&&(v.text||monthWords(v.months))||"";
+    return '<div class="gdn-orig">↔ Another source says: '+esc(plain(t||c.note||""))+' '+ubadge(C,null,c.sure||"read",c.src)+'</div>';}).join("");
+}
+function upkeepHTML(C,f){
+  if(!CARE_FILE[C.B.id])return "";   // this place has no care calendar: the chain alone
+  if(!FILES.care.ok()){need("care");return '<div class="gdn-sub">'+(fst.care==="fail"?'Couldn\'t load the upkeep list. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button>':'Loading the upkeep…')+'</div>';}
+  const K=careOf(C),U=upkeepOf(C,f);if(!U)return "";
+  let h='<div class="gdn-h3">🧰 Upkeep</div>';
+  if(U.none)return h+'<div class="gdn-sub">No upkeep is preloaded for a crop of your own from scratch — nothing is guessed from its name.</div>';
+  if(!U.lines.length&&!U.unknown.length)return h+'<div class="gdn-sub">The care calendar has nothing more for '+esc(f.my?f.crop._bp.crop.name:f.crop.name)+'.</div>';
+  if(f.my)h+='<div class="gdn-sub">From '+esc(f.crop._bp.crop.name)+', the crop it\'s a kind of.</div>';
+  if(U.lines.length)h+='<div class="gdn-chain">'+U.lines.map(x=>upLineHTML(C,K,x)).join("")+'</div>';
+  if(U.unknown.length)h+='<div class="gdn-note">🔍 Also seen on this crop, with no time for here yet: '+esc(U.unknown.map(u=>u.name).join(", "))+'.</div>';
+  return h;
+}
+function stepsHTML(C,f,id){   // the card's ONE Steps list: the seedling chain (as it was), then the upkeep
+  const P=plantingsHTML(C,id);
+  return '<div class="gdn-steps"><div class="gdn-h3">📋 Steps</div>'
+    +(P||'<div class="gdn-sub">The steps for a planting — coming up, planting out, first picking — are worked out from the day you tick ✓ Started on 📅 This week.</div>')
+    +upkeepHTML(C,f)+'</div>';
+}
+// GARDENUPKEEP_END
 function remember(){try{if(typeof HA_LS!=="undefined")HA_LS.setItem("ha_gd_sec",sec);}catch(e){}}
 
 const GD_CSS=`
@@ -1577,6 +1690,7 @@ const GD_CSS=`
 .gdn-crow.gdn-own{width:100%;margin-left:14px;border-style:dashed;padding:4px 8px}.gdn-crow.gdn-own .gdn-tick{font-size:13px}
 .gdn-lnk{background:none;border:none;padding:0;font:inherit;font-weight:800;color:#15803d;text-decoration:underline;cursor:pointer}
 .gdn-wins{margin:10px 0}.gdn-wins>summary{cursor:pointer}.gdn-wslot{border-top:1px solid #f1f5f9;padding:7px 0;font-size:13px}.gdn-from{font-size:12px;color:#64748b}
+.gdn-steps{margin:8px 0}.gdn-upk .gdn-rw b{font-weight:800}
 .gdn-own-rm{margin-top:16px;border-top:1px solid #f1f5f9;padding-top:10px}
 @media (min-width:700px){.gdn-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.gdn-clist{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}}
 `;
@@ -1609,6 +1723,7 @@ window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},da
   seedLife:id=>seedLife(core(),id),seedLabel:(p,on)=>seedLabel(core(),p,on),needList:t=>needList(core(),t),buyWord:id=>buyFor(core(),id,today()),
   myPack:()=>myPack(core()),findCrop:id=>findCrop(core(),id),chOf:id=>chOf(core(),id),weekRows:id=>weekRows(core(),id),MY_RE,
   ownForm:()=>ownForm,ownEdit:()=>ownEdit,ownWin:()=>ownWin,myFieldOk,
+  upkeepOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?upkeepOf(C,f):null;},CARE_FILE,monthWords,
   coldOf,seedForm:()=>seedForm,seedTest:()=>seedTest,placeForm:()=>placeForm,shopAsk:()=>shopAsk,msg:()=>msg,SEEDN,
   sec:()=>sec,card:()=>card,role:()=>role,every:()=>every,undo:()=>undo,edit:()=>edit,rowsOnCard:id=>{const C=core();const f=C&&findCrop(C,id);return f?rowsOnCard(C,f):null;},prof:()=>{const C=core();return C?prof(C):null;}};
 })();
