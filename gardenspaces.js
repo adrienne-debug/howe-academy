@@ -43,9 +43,8 @@
 //        fence). Only sqft known: N = floor(sqft × 144 ÷ S²) (at least 1 when sqft ≥ S²÷4). S is the spacing in the row, so
 //        this is the most that fit; rows set wider apart hold fewer — the screen says "up to about".
 //     Containers: N per container × count.
-//   e.g.     4 × 8 ft raised bed, tomatoes (NC State 18 in): across floor(48÷18)=2, along floor(96÷18)=5 → up to about 10.
-//            5 grow bags of 2 sq ft, peppers (18 in): floor(2×144÷324)=0, but 2 ≥ 2.25÷4 → 1 a bag → up to about 5.
-//            4 × 8 ft bed, carrots (NC State 2 in): no total — "Sown in rows: about 6 plants per foot of row."
+//   e.g.     4 × 8 bed, tomatoes (NC State 18 in): 2 across × 5 along → up to about 10 · 5 grow bags of 2 sq ft, peppers
+//            (18 in): 0 by area, but 2 ≥ 2.25÷4 → 1 a bag → 5 · 4 × 8 bed, carrots (2 in): "about 6 plants per foot of row".
 //
 // HANDLERS the builders call (garden.js defines them; every name starts gdn): gdnSpcAdd() gdnSpcEdit(sid) gdnSpcKind(kind)
 //   gdnSpcSave() gdnSpcNo() gdnSpcMove(sid,dir) gdnSpcRemove(sid) gdnSpcSet(pid,sid) and the page's own gdnSec('mine').
@@ -138,6 +137,13 @@ function list(spaces, withHidden) {   // [{sid, …rec}] in the family's order
 function nextOrder(spaces) { const S = spaces || {}; return Object.keys(S).reduce((m, k) => Math.max(m, (S[k] && Number.isInteger(S[k].order)) ? S[k].order + 1 : m), 0); }
 function usedBy(plantings, sid) { const P = plantings || {}; return Object.keys(P).filter(pid => P[pid] && P[pid].space === sid); }
 function inYear(plantings, sid, year) { const P = plantings || {}; return usedBy(P, sid).filter(pid => +P[pid].year === +year); }
+// onCard: a space's card lists every unfinished planting in it, any year (in December next year's must show; rule 2026-12-02),
+// plus this year's finished ones; past years' finished ones stay off.
+function onCard(plantings, sid, year) {
+  const P = plantings || {}, done = p => !!(p.did && p.did.done);
+  return usedBy(P, sid).filter(pid => !done(P[pid]) || +P[pid].year === +year)
+    .sort((a, b) => ((+P[a].year || 0) - (+P[b].year || 0)) || (a < b ? -1 : 1));
+}
 function area(s) {   // square feet of the space (one container's, for containers); 0 when not known
   if (!s) return 0;
   if (+s.sqft > 0) return +s.sqft;
@@ -326,12 +332,13 @@ function listHTML(ctx) {
     if (F && F.sid === s.sid) { h += '<div class="gdn-line">' + formHTML(ctx, s) + "</div>"; return; }
     h += '<div class="gdn-line"><div class="gdn-lt"><b>' + K.em + " " + e(s.name) + '</b></div><div class="gdn-note">' + e(detailWords(s)) + "</div>";
     if (K.grow) {
-      const Y = inYear(P, s.sid, ctx.year);
-      if (!Y.length) h += '<div class="gdn-note">Nothing in it this year.</div>';
+      const Y = onCard(P, s.sid, ctx.year);
+      if (!Y.length) h += '<div class="gdn-note">Nothing in it.</div>';
       else {
         const parts = Y.map(pid => { const c = ctx.crop ? ctx.crop(P[pid].crop) : null, f = fit(s, spacingOf(c)), w = fitShort(f);
-          return e(cropLabel(ctx, P[pid].crop)) + (P[pid].did && P[pid].did.done ? " (finished)" : "") + (w ? " — " + e(w) : ""); });
-        h += '<div class="gdn-rw" style="margin-top:4px"><b>This year:</b> ' + parts.join(" · ") + (Y.some(pid => counted(fit(s, spacingOf(ctx.crop ? ctx.crop(P[pid].crop) : null)))) ? " " + calc : "") + "</div>";
+          const yr = +P[pid].year && +P[pid].year !== +ctx.year ? " — " + (+P[pid].year) : "";
+          return e(cropLabel(ctx, P[pid].crop)) + yr + (P[pid].did && P[pid].did.done ? " (finished)" : "") + (w ? " — " + e(w) : ""); });
+        h += '<div class="gdn-rw" style="margin-top:4px"><b>In it:</b> ' + parts.join(" · ") + (Y.some(pid => counted(fit(s, spacingOf(ctx.crop ? ctx.crop(P[pid].crop) : null)))) ? " " + calc : "") + "</div>";
         if (!(area(s) > 0) && !K.indoor) h += '<div class="gdn-note">Add its size to see how many plants fit.</div>';
       }
     }
@@ -372,7 +379,7 @@ function whereWord(ctx, pid) {   // "in Bed 1" for the crop card's planting line
 }
 
 const API = { version: 1, KINDS, MULCH, WATER, SID_RE, KEYS, LIM, HANDLERS,
-  kindOf, growing, recOk, putOk, list, nextOrder, usedBy, inYear, area, sizeWords, detailWords,
+  kindOf, growing, recOk, putOk, list, nextOrder, usedBy, inYear, onCard, area, sizeWords, detailWords,
   range, spacingOf, fit, fitShort, fromForm, removePlan, move, formHTML, listHTML, whereHTML, whereWord };
 if (typeof window !== "undefined") window.HA_GARDEN_SPACES = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;

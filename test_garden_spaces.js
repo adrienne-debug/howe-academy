@@ -201,6 +201,13 @@ ok("remove a space a planting uses: put away (hid = today), its planting keeps i
 ok("a planting from an earlier year counts too (history keeps its space's name)", G.removePlan({ "s-x00001": bed }, { p: { crop: "tomato", year: 2020, space: "s-x00001" } }, "s-x00001", "2027-03-01").hide === true);
 ok("remove: nothing for a space that isn't there, or without today", G.removePlan(SP, PL, "s-zzzz99", "2027-03-01") === null && G.removePlan(SP, PL, "s-pots01", "") === null);
 
+{
+  const P2 = { a: { crop: "tomato", year: 2027, space: "s-x00001" }, b: { crop: "pepper", year: 2026, space: "s-x00001", did: { done: "2026-10-01" } },
+    c: { crop: "carrot", year: 2026, space: "s-x00001", did: { done: "2026-06-01" } }, d: { crop: "lettuce-leaf", year: 2025, space: "s-x00001", did: { done: "2025-11-01" } },
+    e: { crop: "kale", year: 2025, space: "s-x00001" }, f: { crop: "beet", year: 2027, space: "s-other1" } };
+  ok("on a card (this year 2026): unfinished of any year (2025 kale, 2027 tomatoes) and this year's finished (2026 pepper, carrot); never a past year's finished one or another space's", J(G.onCard(P2, "s-x00001", 2026)) === J(["e", "b", "c", "a"]), G.onCard(P2, "s-x00001", 2026));
+}
+
 console.log("\n── the HTML ──");
 const crop = id => P.byId(id) || X.byId(id) || null;
 const ctx = (o) => Object.assign({ spaces: SP, plantings: PL, year: 2027, can: true, esc, q, badge, crop, form: null, msg: "" }, o || {});
@@ -209,10 +216,19 @@ let H = G.listHTML(ctx({ spaces: {}, plantings: {} }));
 ok("empty: a plain sentence and ＋ Add a space", /No spaces yet\. Add each bed, row, group of pots or other spot you grow in — only a name is needed\./.test(H) && /gdnSpcAdd\(\)/.test(H));
 H = G.listHTML(ctx());
 ok("the list shows each space with its details, in order, not the put-away one", H.indexOf("Bed 1") < H.indexOf("Patio pots") && H.indexOf("Patio pots") < H.indexOf("Heap") && H.indexOf("Old bed") < 0 && /Raised bed · 4 × 8 ft · 8 h sun · straw or chip mulch · drip/.test(H) && /5 containers, 2 sq ft each/.test(H));
-ok("…what is in it this year, with the count and 📐 worked out", /This year:<\/b> 🍅 Tomatoes — up to about 10 fit/.test(H) && /📐 worked out/.test(H) && /Nothing in it this year\./.test(H), strip(H).slice(0, 600));
+ok("…what is in it (this year's: no year shown), with the count and 📐 worked out", /In it:<\/b> 🍅 Tomatoes — up to about 10 fit/.test(H) && /📐 worked out/.test(H) && /Nothing in it\./.test(H), strip(H).slice(0, 600));
 ok("…change, move and remove buttons; ▲ not on the first, ▼ not on the last", /gdnSpcEdit\('s-bed1aa'\)/.test(H.replace(/&#39;/g, "'")) && !/gdnSpcMove\(&#39;s-bed1aa&#39;,-1\)/.test(H) && !/gdnSpcMove\(&#39;s-comp01&#39;,1\)/.test(H) && /gdnSpcMove\(&#39;s-pots01&#39;,-1\)/.test(H) && /gdnSpcRemove/.test(H));
 ok("without Mom or Dad: the list reads, with no buttons and no add", (() => { const h = G.listHTML(ctx({ can: false })); return /Bed 1/.test(h) && !/<button/.test(h); })());
 H = G.listHTML(ctx({ spaces: { "s-evil001": { name: "<img src=x onerror=alert(1)>", kind: "bed", order: 0, ts: T } }, plantings: {} }));
+{
+  const D2 = { "s-bed1aa": bed }, P3 = { n1: { crop: "tomato", year: 2027, space: "s-bed1aa" } };
+  let h2 = G.listHTML(ctx({ spaces: D2, plantings: P3, year: 2026 }));
+  ok("December, planning ahead: next year's tomatoes show on the bed's card with their year (\"🍅 Tomatoes — 2027 — up to about 10 fit\"), not \"Nothing in it\"", /In it:<\/b> 🍅 Tomatoes — 2027 — up to about 10 fit/.test(h2) && !/Nothing in it/.test(h2), strip(h2).slice(0, 400));
+  h2 = G.listHTML(ctx({ spaces: D2, plantings: { n2: { crop: "tomato", year: 2025, space: "s-bed1aa", did: { done: "2025-10-01" } } }, year: 2026 }));
+  ok("a finished planting from a past year is not on the card: \"Nothing in it.\"", /Nothing in it\./.test(h2) && !/Tomatoes/.test(h2));
+  h2 = G.listHTML(ctx({ spaces: D2, plantings: { n3: { crop: "tomato", year: 2026, space: "s-bed1aa" }, n4: { crop: "pepper", year: 2026, space: "s-bed1aa", did: { done: "2026-10-01" } } }, year: 2026 }));
+  ok("this year's read as before: no year shown, a finished one says (finished)", /🍅 Tomatoes — up to about 10 fit/.test(h2) && /Peppers \(finished\) — up to about 10 fit/.test(h2) && !/2026/.test(strip(h2)), strip(h2).slice(0, 400));
+}
 ok("a name is escaped", H.indexOf("<img") < 0 && H.indexOf("&lt;img") >= 0);
 H = G.listHTML(ctx({ form: { sid: "new", kind: "container" } }));
 ok("the add form for containers: name, kind, one container's size, how many, sun, mulch, watering", ["gdn-spn", "gdn-spk", "gdn-spw", "gdn-spl", "gdn-sps", "gdn-spc", "gdn-spu", "gdn-spm", "gdn-spa"].every(id => H.indexOf('id="' + id + '"') >= 0) && /Size of one container/.test(H) && /gdnSpcSave\(\)/.test(H) && /gdnSpcNo\(\)/.test(H) && !/gdnSpcAdd\(\)/.test(H));
@@ -372,6 +388,11 @@ ok("spaces are not Mom-only (Dad keeps them too): GD_MOM leaves them out", !/spa
   S.writes.length = 0;
   ok("put() refuses a space write before the file is in, and a bad record after", (() => { const B = ready(PG); return B.T.put("garden/spaces/s-new0001", { name: "X", kind: "bed", order: 0, ts: T }) === false; })()
     && S.T.put("garden/spaces/s-new0001", { name: "X", kind: "moat", order: 0, ts: T }) === false && S.T.put("garden/spaces/s-new0001/name", "X") === false && S.writes.length === 0);
+}
+{
+  const S = ready({ spaces: { "s-bed1aa": PG.spaces["s-bed1aa"] }, plantings: { n1: { crop: "tomato", year: 2027, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2027-02-01" }, space: "s-bed1aa", ts: T } } }, { today: "2026-12-02" });
+  S.ctx.gdnSec("mine"); S.load();
+  ok("the page on Dec 2, 2026: Bed 1's card shows the 2027 tomatoes with their year and count", /🍅 Tomatoes — 2027 — up to about 10 fit/.test(S.html()) && !/Nothing in it/.test(S.html()), S.html().replace(/<[^>]*>/g, " ").slice(-700));
 }
 {
   const D = ready(PG, { mom: false, kiosk: true, role: "dad" }); D.ctx.gdnSec("mine"); D.load();
