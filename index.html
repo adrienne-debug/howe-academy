@@ -48072,7 +48072,14 @@ function kcChoresHTML(k){
   }catch(e){ return '<div style="padding:20px;color:var(--muted)">Couldn\u2019t load your lists \u2014 try again</div>'; }
 }
 function _kcLoadKid(){ if(kcKid!==null) return; try{ const v=HA_LS.getItem("ha_kc_kid"); kcKid=(v&&ROSTER.indexOf(v)>=0)?v:""; }catch(e){ kcKid=""; } }
-function kcPick(k){ if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose(); kcKid=(ROSTER.indexOf(k)>=0)?k:""; try{ HA_LS.setItem("ha_kc_kid",kcKid); }catch(e){} calDaySel=null; kcAddIso=null; kcConfirmDel=null; kcView="cal"; renderAll(); try{window.scrollTo(0,0);}catch(e){} }
+function kcPick(k){ if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose(); kcKid=(ROSTER.indexOf(k)>=0)?k:""; try{ HA_LS.setItem("ha_kc_kid",kcKid); }catch(e){} calDaySel=null; kcAddIso=null; kcConfirmDel=null; kcView="cal";
+  // KCPICKSHELF_START — a kid switch closes the 🏆 trophy shelf of the kid switched away from (her "do all of those" 2026-12-02,
+  // from the Kids' Corner link walk): the shelf stayed open in this device's memory, so Kid A → Kid B → Kid A landed on Kid A's shelf
+  // again, not the Corner's front page. Like Our trip, Our plans and the wish list (tkOn / skOn / wlOn close only for a different kid),
+  // a tap on the shelf's own kid keeps it. Memory only — cleared without a paint (this function paints once below; no tsToggle).
+  if(typeof tsOpenKid!=="undefined"&&tsOpenKid&&tsOpenKid!==kcKid) tsOpenKid="";
+  // KCPICKSHELF_END
+  renderAll(); try{window.scrollTo(0,0);}catch(e){} }
 function kcEmoji(k){ return (typeof MAST_KID_EMOJI!=="undefined"&&MAST_KID_EMOJI[k])||"\u{1F31F}"; }
 // Her rule 2026-09-05: "easily navigable for Julian but not too baby for Lincoln — modified
 // by age." One flag: a kid who is not school-age (roster `schoolAge`) gets LITTLE mode —
