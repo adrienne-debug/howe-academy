@@ -83,6 +83,10 @@ const TALL = ["sweet-corn", "popcorn", "okra", "sunflower", "snap-bean-pole", "l
 const CORN = ["sweet-corn", "popcorn"];
 const WALNUT_HURT = ["tomato", "pepper", "potato", "eggplant", "asparagus", "rhubarb"];         // UW Extension's list
 const WALNUT_FT = 60, ROT_YEARS = 3, CORN_ROWS = 2, BED_PX = 64;   // BED_PX: a bed's square on screen at most this many pixels
+// GARDENMAPFIRST (her words 2026-12-03, first try on a tablet: "the garden map isnt allowing me to actually click"; the grid filled
+// the first screen and the things to place sat below it): a grid is drawn no taller than CAP, so the tray, the how-to line and the
+// grid share the first screen at 768 × 1024 and 1024 × 768. Zoom still makes it bigger; it then scrolls inside its own frame.
+const CAP = "min(44vh,500px)";
 
 // ── small helpers ──
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -315,8 +319,8 @@ function warnings(data, Y, cropOf, opt) {
 
 // ── the screen: state lives here, in memory only ──
 let page = null, drag = null, suppress = false;
-const ui = { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, room: 0, msg: "" };
-function reset() { Object.assign(ui, { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, room: 0, msg: "" }); drag = null; suppress = false; }
+const ui = { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, room: 0, msg: "", nudge: false };
+function reset() { Object.assign(ui, { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, room: 0, msg: "", nudge: false }); drag = null; suppress = false; }
 const call = (k, d, ...a) => { try { return page && typeof page[k] === "function" ? page[k](...a) : d; } catch (e) { return d; } };
 function D() { const d = call("data", null) || {}; return { spaces: d.spaces || {}, plantings: d.plantings || {}, perms: d.perms || {}, marks: d.marks || {} }; }
 const thisYear = () => +call("year", 0) || 2000;
@@ -364,7 +368,7 @@ function newPerm(f, X, Y) {
 // dropAt(kind, id, X, Y): a drag ended (or a tap placed something) with the item's top-left (a perennial: its own square) at X, Y
 function dropAt(kind, id, X, Y) {
   if (!editable()) return false;
-  X = Math.round(X); Y = Math.round(Y);
+  X = Math.round(X); Y = Math.round(Y); ui.nudge = false;
   let ok = false;
   if (kind === "space" || kind === "tray-space") ok = placeSpace(id, X, Y);
   else if (kind === "mark") ok = placeMark(id, X, Y);
@@ -380,13 +384,14 @@ function dropAt(kind, id, X, Y) {
 function tapSquare(X, Y) {
   if (!editable()) return false;
   const A = ui.adding, S = ui.sel;
+  ui.nudge = false;
   if (A) {
     if (A.t === "newperm") { const ok = newPerm(A, X, Y); ui.adding = null; redraw(); return ok; }
     if (A.t === "newmark") return dropAt("tray-mark", A.k, X, Y);
     return dropAt("tray-" + A.t, A.id, X, Y);
   }
   if (S) return dropAt(S.t, S.id, X, Y);
-  return false;
+  ui.nudge = true; redraw(); return false;   // GARDENMAPFIRST: nothing chosen — never silent; the how-to line says what to do
 }
 function selPos() {   // the selected item's top-left on the current grid (display), for the arrow buttons
   const d = D(), S = ui.sel; if (!S) return null;
@@ -444,9 +449,9 @@ function permFormGo(v, place) {   // v {crop, variety, planted} as typed; place:
 }
 function act(name, ds) {
   ds = ds || {};
-  const was = ui.msg; ui.msg = "";
+  const was = ui.msg; ui.msg = ""; ui.nudge = false;
   switch (name) {
-    case "back": reset(); call("back", null); return;
+    case "back": case "spaces": reset(); call("back", null); if (name === "spaces") seeSpaces(); return;
     case "view": ui.view = ds.v === "bed" ? "bed" : "yard"; if (ds.sid) ui.sid = ds.sid; ui.sel = null; ui.adding = null; ui.permForm = null; break;
     case "sel": ui.sel = ui.sel && ui.sel.t === ds.t && ui.sel.id === ds.id ? ui.sel : { t: ds.t, id: ds.id }; ui.adding = null; break;
     case "tray": ui.adding = editable() ? { t: ds.t, id: ds.id } : null; ui.sel = null; break;
@@ -474,8 +479,9 @@ function pct(v, of) { return (Math.round(v / of * 100000) / 1000) + "%"; }
 function gridBox(kind, W, H, inner, ro) {
   const minor = W <= 80 && H <= 80 ? 1 : W <= 300 ? 5 : 10, major = minor * 10;
   const bs = pct(minor, W) + " " + pct(minor, H) + "," + pct(minor, W) + " " + pct(minor, H) + "," + pct(major, W) + " " + pct(major, H) + "," + pct(major, W) + " " + pct(major, H);
-  const wide = Math.round(ui.zoom * 100) + "%", px = kind === "bed" ? Math.round(W * BED_PX * ui.zoom) : 0;   // a bed's squares stay hand-sized
-  return '<div class="gdmp-scroll"><div class="gdmp-box" style="width:' + (px ? "min(" + wide + "," + px + "px)" : wide) + '"><div class="gdmp-ar" style="padding-bottom:' + pct(H, W) + '">' +
+  const wide = Math.round(ui.zoom * 100) + "%", px = kind === "bed" ? Math.round(W * BED_PX * ui.zoom) + "px," : "";   // a bed's squares stay hand-sized
+  const fit = "calc(" + CAP + " * " + Math.round(W / H * ui.zoom * 1000) / 1000 + ")";   // GARDENMAPFIRST: as wide as fits CAP tall (zoom ×)
+  return '<div class="gdmp-scroll"><div class="gdmp-box" style="width:min(' + wide + "," + px + fit + ')"><div class="gdmp-ar" style="padding-bottom:' + pct(H, W) + '">' +
     '<div class="gdmp-grid ' + kind + (ro ? " ro" : "") + '" data-grid="' + kind + '" data-gw="' + W + '" data-gh="' + H + '" style="background-size:' + bs + '">' + inner + "</div></div></div></div>" +
     '<div class="gdmp-note">North is at the top. ' + (minor === 1 ? "Each square is 1 foot" : "Each small square is " + minor + " feet") + "; darker lines every " + major + " feet.</div>";
 }
@@ -495,6 +501,18 @@ function arrows() {
   return btn("◀", "mv", ' data-dx="-1" data-dy="0"', "Move 1 foot west") + btn("▲", "mv", ' data-dx="0" data-dy="-1"', "Move 1 foot north") +
     btn("▼", "mv", ' data-dx="0" data-dy="1"', "Move 1 foot south") + btn("▶", "mv", ' data-dx="1" data-dy="0"', "Move 1 foot east");
 }
+// GARDENMAPFIRST: the one-line how-to right above the grid, by state (the hub's words 2026-12-03); after a tap on an empty square
+// with nothing chosen (ui.nudge) it is the alert, and the tap handler scrolls it into sight
+function thingName(d, o) {
+  if (o.t === "newmark" || o.t === "mark") { const m = o.t === "mark" ? d.marks[o.id] || {} : { kind: o.k }, M = MARKS.find(x => x.k === m.kind) || {}; return M.em + " " + (m.name || M.t); }
+  if (o.t === "space") return d.spaces[o.id] ? spaceName(d.spaces[o.id]) : "";
+  return label(crop(o.t === "newperm" ? o.crop : ((o.t === "plant" ? d.plantings : d.perms)[o.id] || {}).crop));
+}
+function howTo(d, noun) {   // noun: what waits above to be placed ("one of your spaces"), or "" when everything is placed
+  const o = ui.adding || ui.sel;
+  return o ? "Now tap the square where " + thingName(d, o) + " goes — or drag it." : noun ? "Tap " + noun + " above, then tap where it goes." : "Tap a thing to move it.";
+}
+function howHTML(d, noun) { return '<div class="gdmp-how' + (ui.nudge ? ' nudge" role="alert' : "") + '" tabindex="-1">' + (ui.nudge ? "👆 " : "") + esc(howTo(d, noun)) + "</div>"; }
 function spaceName(s) { const K = kindOf(s) || {}; return (K.em || "🧺") + " " + s.name; }
 function plantWords(d, pid) {   // "2 × 2 ft — up to about 1 plant fits" for a planting with squares
   const p = d.plantings[pid], c = crop(p.crop), s = d.spaces[p.space];
@@ -502,7 +520,7 @@ function plantWords(d, pid) {   // "2 × 2 ft — up to about 1 plant fits" for 
   const SP = SPX();
   return (SP && SP.squaresWords(s, p.cells, SP.spacingOf(c))) || "not on the grid yet";   // the same words as the Spaces card (gardenspaces.js)
 }
-function yardHTML(d, Y, ro, W8) {
+function yardHTML(d, Y, ro, W8, pan) {
   const ty = thisYear(), L = spacesFor(d, Y, ty).filter(onYardKind), placed = L.filter(onYard), marks = Object.keys(d.marks).filter(k => markOk(d.marks[k])).sort();
   let W = 40, H = 30;
   placed.forEach(s => { const b = yardBox(s); W = Math.max(W, b.x + b.w + 10); H = Math.max(H, b.y + b.h + 10); });
@@ -518,15 +536,17 @@ function yardHTML(d, Y, ro, W8) {
     inner += itemHTML({ t: "space", id: s.sid, x: b.x, y: b.y, w: b.w, h: b.h, W, H, cls: "sp" + (b.real ? "" : " nosize") + (warn ? " warn" : ""), drag: !ro,
       text: (warn ? "⚠️ " : "") + spaceName(s) + (n ? " · " + n + " growing" : ""),
       aria: spaceName(s) + (b.real ? ", " + n1(b.w) + " by " + n1(b.h) + " feet" : ", no size yet") + ", " + b.x + " feet from the west edge and " + b.y + " feet from the north edge" + (n ? ", " + n + " growing in " + Y : "") + (warn ? ", has something to check" : "") }); });
-  let h = gridBox("yard", W, H, inner, ro) + '<div class="gdmp-btns"><span class="gdmp-note">This yard is ' + W + " × " + H + " ft. It grows as you place things.</span> " + btn("↘ More room", "room", "", "20 more feet east and south") + "</div>";
-  const off = L.filter(s => !onYard(s) && !s.hid);
+  const off = L.filter(s => !onYard(s) && !s.hid), none = !spacesFor(d, Y, ty).length;
+  let h = none ? '<div class="gdmp-panel">You haven\'t added any spaces yet. Add your beds, rows and pots under ⚙ My garden ▸ 🧺 Spaces, then come back to place them.<div class="gdmp-btns">' + btn("← Back to 🧺 Spaces", "spaces") + "</div></div>" : "";
   if (!ro && off.length) h += '<div class="gdmp-h">Not on the map yet</div><div class="gdmp-tray">' + off.map(s => chip("space", s.sid, spaceName(s), "tray", "tray-space")).join("") + "</div>";
   if (!ro) h += '<div class="gdmp-h">Add a marker</div><div class="gdmp-tray">' + MARKS.map(M => chip("mark", M.k, M.em + " " + M.t, "addmark", "tray-mark")).join("") + "</div>";
+  h += pan + (ro ? "" : howHTML(d, off.length ? "one of your spaces" : none ? "a marker" : ""));
+  h += gridBox("yard", W, H, inner, ro) + '<div class="gdmp-btns"><span class="gdmp-note">This yard is ' + W + " × " + H + " ft. It grows as you place things.</span> " + btn("↘ More room", "room", "", "20 more feet east and south") + "</div>";
   const nos = L.filter(s => !sized(s) && growing(s) && !(kindOf(s) || {}).many);
   if (nos.length) h += '<div class="gdmp-note">No width and length yet: ' + nos.map(s => esc(s.name)).join(", ") + ". Add them under ⚙ My garden ▸ 🧺 Spaces to draw " + (nos.length === 1 ? "it" : "them") + " at the real size.</div>";
   return h;
 }
-function bedHTML(d, Y, ro, W8) {
+function bedHTML(d, Y, ro, W8, pan) {
   const ty = thisYear(), L = spacesFor(d, Y, ty).filter(gridable), s = ui.sid && d.spaces[ui.sid];
   let h = '<label class="gdmp-pick">Space <select class="gdmp-in" data-chg="bed"><option value="">Pick a bed</option>' + L.map(x => '<option value="' + esc(x.sid) + '"' + (x.sid === ui.sid ? " selected" : "") + ">" + esc(spaceName(x)) + "</option>").join("") + "</select></label>";
   if (!s) return h + '<div class="gdmp-note">' + (L.length ? "Pick a bed to see it in square feet." : "No bed has a width and length yet. Add them under ⚙ My garden ▸ 🧺 Spaces, and the bed opens here as a grid of square feet.") + "</div>";
@@ -541,12 +561,11 @@ function bedHTML(d, Y, ro, W8) {
     inner += itemHTML({ t: "plant", id: pid, x: dc.x, y: dc.y, w: dc.w, h: dc.h, W: S.W, H: S.H, cls: "pl" + (row ? (dc.w >= dc.h ? " row" : " row v") : "") + (warnOn("plant", pid) ? " warn" : ""), drag: !ro,
       text: (warnOn("plant", pid) ? "⚠️ " : "") + label(c), aria: label(c) + ", " + plantWords(d, pid) + ", " + dc.x + " feet from the west side and " + dc.y + " from the north side" + (warnOn("plant", pid) ? ", has something to check" : "") }); });
   h += '<div class="gdmp-note">' + esc(spaceName(s)) + " · " + n1(S.W) + " ft east–west × " + n1(S.H) + " ft north–south" + (s.turn ? " (turned on the yard map)" : "") + "</div>";
-  h += gridBox("bed", S.W, S.H, inner, ro);
   const noP = pl.filter(pid => !cellsOk(d.plantings[pid].cells, s)), noM = pm.filter(id => !Number.isInteger(d.perms[id].x));
   if (noP.length || noM.length) h += '<div class="gdmp-h">Not on the grid yet</div><div class="gdmp-tray">' + noP.map(pid => chip("plant", pid, label(crop(d.plantings[pid].crop)), "tray", ro ? "" : "tray-plant")).join("") + noM.map(id => chip("perm", id, label(crop(d.perms[id].crop)) + " (lasts)", "tray", ro ? "" : "tray-perm")).join("") + "</div>";
   else if (!pl.length && !pm.length) h += '<div class="gdmp-note">Nothing in ' + esc(s.name) + " in " + Y + ". Give a planting this space on its own page, and it shows up here to place.</div>";
   if (!ro) h += ui.permForm ? permFormHTML() : '<div class="gdmp-btns">' + btn("＋ A perennial or tree", "addperm") + "</div>";
-  return h;
+  return h + pan + (ro ? "" : howHTML(d, noP.length || noM.length ? "one of your plantings" : "")) + gridBox("bed", S.W, S.H, inner, ro);
 }
 function permFormHTML() {
   const L = (call("crops", []) || []).filter(isPerennial).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -560,10 +579,9 @@ function permFormHTML() {
 function panelHTML(d, Y, ro, W8) {
   const S = ui.sel, A = ui.adding;
   if (A && !ro) {
-    const what = A.t === "newmark" ? (MARKS.find(m => m.k === A.k) || {}).t : A.t === "newperm" ? label(crop(A.crop)) : A.t === "space" ? (d.spaces[A.id] ? spaceName(d.spaces[A.id]) : "") : A.t === "plant" ? label(crop((d.plantings[A.id] || {}).crop)) : label(crop((d.perms[A.id] || {}).crop));
-    return '<div class="gdmp-panel" role="status"><b>' + esc(what) + "</b>: tap a square on the grid to put it there, or drag it on." + '<div class="gdmp-btns">' + btn("Cancel", "done") + "</div></div>";
+    return '<div class="gdmp-panel" role="status"><b>' + esc(thingName(d, A)) + "</b> is picked." + btn("Cancel", "done") + "</div>";
   }
-  if (!S) return ro ? "" : '<div class="gdmp-note">Drag things to move them, or tap one and then tap a square.</div>';
+  if (!S) return "";
   let h = '<div class="gdmp-panel" role="status">', mine = W8.filter(w => w.t === S.t && w.id === S.id);
   if (S.t === "space") { const s = d.spaces[S.id]; if (!s) return ""; const b = yardBox(s);
     h += "<b>" + esc(spaceName(s)) + "</b><div class=\"gdmp-note\">" + (b.real ? n1(b.w) + " ft east–west × " + n1(b.h) + " ft north–south" : "No width and length yet — drawn as a stand-in. Add them under ⚙ My garden ▸ 🧺 Spaces.") + "</div>";
@@ -586,8 +604,6 @@ function panelHTML(d, Y, ro, W8) {
       '<label class="gdmp-pick">Note <input class="gdmp-in" data-f="pen" maxlength="' + LIM.note + '" value="' + esc(r.note || "") + '"></label>' + btn("Save", "permedit") + "</div>";
     h += '<div class="gdmp-btns">' + (ro ? "" : arrows() + btn("🗑 Remove", "off")) + btn("Done", "done") + "</div>";
   }
-  if (!ro && S.t !== "space") h += '<div class="gdmp-note">Or tap a square to move it there.</div>';
-  if (!ro && S.t === "space") h += '<div class="gdmp-note">Or tap a spot on the map to move it there.</div>';
   return h + warnHTML(mine) + "</div>";
 }
 function listHTML(d, Y, W8) {   // what is where, as words: the whole map for a screen reader, and the phone's view
@@ -624,8 +640,8 @@ function html() {
   h += '<div class="gdmp-map"><div class="gdmp-btns">' + '<button type="button" class="gdmp-btn' + (ui.view === "yard" ? " on" : "") + '" data-act="view" data-v="yard">🏡 Yard</button>' +
     '<button type="button" class="gdmp-btn' + (ui.view === "bed" ? " on" : "") + '" data-act="view" data-v="bed">🟩 A bed in square feet</button>' +
     '<span class="gdmp-gap"></span>' + btn("－", "zoom", ' data-d="out"', "Smaller") + btn("＋", "zoom", ' data-d="in"', "Bigger") + "</div>";
-  h += ui.view === "bed" ? bedHTML(d, Y, ro, W8) : yardHTML(d, Y, ro, W8);
-  h += panelHTML(d, Y, ro, W8) + "</div>" + listHTML(d, Y, ui.view === "bed" && ui.sid ? W8.filter(w => w.sid === ui.sid) : W8) + "</div>";
+  const pan = panelHTML(d, Y, ro, W8);   // GARDENMAPFIRST: the tray and this panel come before the grid
+  h += (ui.view === "bed" ? bedHTML(d, Y, ro, W8, pan) : yardHTML(d, Y, ro, W8, pan)) + "</div>" + listHTML(d, Y, ui.view === "bed" && ui.sid ? W8.filter(w => w.sid === ui.sid) : W8) + "</div>";
   return h;
 }
 
@@ -663,8 +679,11 @@ function onClick(e) {
     act(a, ds); return;
   }
   const g = e.target.closest("[data-grid]");
-  if (g) { const sq = square(g, e.clientX, e.clientY); if (sq) tapSquare(sq.X, sq.Y); }
+  if (g) { const sq = square(g, e.clientX, e.clientY); if (sq) tapSquare(sq.X, sq.Y); if (ui.nudge) seeHow(); }
 }
+// GARDENMAPFIRST: bring the how-to line (an empty tap) or ⚙ My garden's 🧺 Spaces heading (no spaces yet) into sight
+function seeHow() { try { const e = rootEl.querySelector(".gdmp-how"); e.scrollIntoView({ block: "nearest" }); e.focus({ preventScroll: true }); } catch (x) {} }
+function seeSpaces() { try { const e = [...rootEl.querySelectorAll("div")].find(x => x.textContent === "🧺 Spaces"); if (e) e.scrollIntoView({ block: "start" }); } catch (x) {} }
 function onChange(e) {
   if (!inMap(e.target)) return;
   const k = e.target.getAttribute && e.target.getAttribute("data-chg");
@@ -717,7 +736,7 @@ const CSS = `
 .gdmp-ro{background:#fffbeb;border:1.5px solid #fde68a;color:#92400e;border-radius:10px;padding:6px 10px;margin:6px 0;font-weight:700}
 .gdmp-msg{background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b;border-radius:10px;padding:6px 10px;margin:6px 0;font-weight:700}
 .gdmp-phone{display:none;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:8px 10px;margin:6px 0;font-weight:700}
-.gdmp-scroll{overflow:auto;max-height:72vh;border:1.5px solid #cbd5e1;border-radius:10px;background:#fbfdf8}
+.gdmp-scroll{overflow:auto;max-height:${CAP};border:1.5px solid #cbd5e1;border-radius:10px;background:#fbfdf8}
 .gdmp-box{margin:0 auto}.gdmp-ar{position:relative;height:0}
 .gdmp-grid{position:absolute;left:0;top:0;right:0;bottom:0;cursor:crosshair;background-image:linear-gradient(to right,#e2ead9 1px,transparent 1px),linear-gradient(to bottom,#e2ead9 1px,transparent 1px),linear-gradient(to right,#b9c9ad 1px,transparent 1px),linear-gradient(to bottom,#b9c9ad 1px,transparent 1px)}
 .gdmp-grid.ro{cursor:default}
@@ -740,6 +759,8 @@ const CSS = `
 .gdmp-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.9;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .gdmp-tray{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .gdmp-chip{border:1.5px dashed #94a3b8;background:#fff;border-radius:16px;padding:6px 10px;min-height:36px;font:700 12.5px 'DM Sans',sans-serif;color:#334155;cursor:grab;touch-action:none}
+.gdmp-chip:not([data-drag]){touch-action:auto;cursor:pointer}
+.gdmp-how{font-weight:800;color:#1e3a8a;margin:8px 0 6px;outline:none}.gdmp-how.nudge{background:#fef3c7;border:1.5px solid #f59e0b;color:#78350f;border-radius:10px;padding:6px 10px}
 .gdmp-chip.on{border-style:solid;border-color:#2563eb;background:#eff6ff}
 .gdmp-panel{border:1.5px solid #bfdbfe;background:#f8fbff;border-radius:12px;padding:10px;margin:8px 0}
 .gdmp-warn{background:#fffbeb;border-left:4px solid #f59e0b;border-radius:8px;padding:6px 9px;margin:6px 0}
