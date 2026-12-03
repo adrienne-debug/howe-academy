@@ -179,6 +179,7 @@ function world() {
   const db = { ref(p) { return { update(v) { G.writes.push(["update", p, v]); }, set(v) { G.writes.push(["set", p, v]); }, transaction() { return Promise.resolve({ committed: false }); } }; } };
   const w = new Function("G", "db", `
     const masteryData=G.masteryData, currData=G.currData; let unitStudies=G.unitStudies;
+    const MAST_BANK_MAP={ellis:{"Greek & Latin Roots":["micro"]},lincoln:{"Greek & Latin Roots":["uni"]}};   // 🏛 WRANYFAM 2026-12-03: as in the app, both boys have a built-in roots line
     function momHere(){ return true; } function _dryRun(){ return false; } function cap(s){ return s[0].toUpperCase()+s.slice(1); }
     function renderUnits(){} const HA_LS={ setItem(){} }; const document={ getElementById:()=>G.content };
     function mastDefKeyOk(n){ return !/[.$#\\[\\]\\/]/.test(n); } function mastGateChapter(){ return null; }
@@ -190,7 +191,7 @@ function world() {
 }
 { const w = world(), before = JSON.stringify(w.G.masteryData), wr = w.G.unitStudies.word_roots, roster = ["lincoln", "ellis", "lucy", "julian"];
   const rows = w._unitStageRowsHtml(wr, roster);
-  ok("Word Roots page: no stock + kid buttons, the plain note instead (Ellis: Hook up)", rows.indexOf("unitStageFormOpen(") < 0 && rows.indexOf("hooks up to each kid") > 0 && (rows.match(/not hooked up yet/g) || []).length === 2 && /wrAttachOpen\('ellis'\)/.test(rows) && /wrAttachOpen\('lincoln'\)/.test(rows));   // steps 3–4: Ellis and Lincoln have their own Hook up button
+  ok("Word Roots page: no stock + kid buttons, the plain note instead (Ellis: Hook up)", !/unitStageFormOpen\('word_roots','(ellis|lincoln)'\)/.test(rows) && rows.indexOf("hooks up to each kid") > 0 && /unitStageFormOpen\('word_roots','lucy'\)/.test(rows) && /unitStageFormOpen\('word_roots','julian'\)/.test(rows) && !/not hooked up yet/.test(rows) && /wrAttachOpen\('ellis'\)/.test(rows) && /wrAttachOpen\('lincoln'\)/.test(rows));   // steps 3–4: Ellis and Lincoln have their own Hook up button
   ok("…every other staged unit keeps its + kid buttons (AAS)", (w._unitStageRowsHtml(w.G.unitStudies.all_about_spelling, roster).match(/unitStageFormOpen\('all_about_spelling'/g) || []).length === 4);
   w.unitStageFormOpen("word_roots", "ellis");
   ok("+ Ellis can't open the start form", w.form === null);

@@ -133,7 +133,7 @@ function suite(label, F) {
   { const d = world(); d.G.mom = false; ok("not Mom: no plan view, nothing written", (d.wrAttachOpen("lincoln"), d.view === null) && d.G.writes.length === 0); }
   { const d = world(), roster = ["lincoln", "ellis", "lucy", "julian"], u = d.G.unitStudies.word_roots;
     const h = d._unitStageRowsHtml(u, roster);
-    ok("the page: Hook up Lincoln (and Ellis); Lucy and Julian 'not hooked up yet'; no stock + kid button", /wrAttachOpen\('lincoln'\)/.test(h) && (h.match(/not hooked up yet/g) || []).length === 2 && h.indexOf("unitStageFormOpen(") < 0);
+    ok("the page: Hook up Lincoln (and Ellis); Lucy and Julian get the usual + button (WRANYFAM 2026-12-03); no stock + kid button for the boys", /wrAttachOpen\('lincoln'\)/.test(h) && /wrAttachOpen\('ellis'\)/.test(h) && /unitStageFormOpen\('word_roots','lucy'\)/.test(h) && /unitStageFormOpen\('word_roots','julian'\)/.test(h) && !/not hooked up yet/.test(h) && !/unitStageFormOpen\('word_roots','(ellis|lincoln)'\)/.test(h));
     d.wrAttachOpen("lincoln"); const h2 = d._unitStageRowsHtml(u, roster);
     ok("his plan in plain words: 4 cards stay, no lesson checked off yet, old spellings replaced", /4 root cards stay exactly as they are/.test(h2) && /hasn’t checked off a Word Roots lesson yet/.test(h2) && /spelled the unit’s way/.test(h2) && d.G.writes.length === 0, h2.slice(0, 1500));
     d.unitStageFormOpen("word_roots", "lincoln"); d.unitStageEnroll(); ok("Lincoln's stock + kid enroll stays blocked", d.G.writes.length === 0); }

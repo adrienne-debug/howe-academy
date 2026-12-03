@@ -56106,7 +56106,7 @@ function _wrDecks(){
 // definitions map and reset the deck's mode — the boys already have cards in this deck. So for THIS unit only: no
 // + kid buttons, and every stock enroll path (staged form, check-up start, move-up, plain enroll, _ustApply) returns.
 const WR_ENROLL_NOTE="Word Roots hooks up to each kid\u2019s cards through its own step, not the usual + button.";
-function _wrEnrollLocked(u){ return !!(u&&(u.id==="word_roots"||u.starter==="word_roots")); }
+function _wrEnrollLocked(u,kid){ return !!(u&&(u.id==="word_roots"||u.starter==="word_roots"))&&(kid==null||typeof wrHeld!=="function"||wrHeld(u,kid)); }   // 🏛 WRANYFAM: per kid
 // WORDROOTS_END
 // WRATTACH_START — 🏛 Word Roots step 3: hook up Ellis (her ask 2026-10-24: "Yes, start Word Roots step 3 (attach
 // Ellis) on a branch. Show me the plan in the dry run before anything writes."). Attach = put the kid in the unit WITHOUT the
@@ -56114,13 +56114,12 @@ function _wrEnrollLocked(u){ return !!(u&&(u.id==="word_roots"||u.starter==="wor
 // ?dryrun=1, and the plan is rebuilt at "Yes" and must match what she saw. Gate after:"done" (wrGateDone).
 // An unstamped subject fails the gate OPEN — every root would start at once — so the plan refuses it.
 // Never written: mastery/ellis (cards), cat_modes, notebookSettings, any other kid. More: NOTES_app_blocks.md § WRATTACH.
-const WR_ATTACH_KIDS=["ellis","lincoln"];   // step 4 (her decisions 10/24): Lincoln works the Beginning book from Lesson 1
+// step 4 (her decisions 10/24): the second kid works the Beginning book from Lesson 1. 🏛 WRANYFAM: who hooks up = wrHeld (data), no name list
 // Lincoln's built-in roots line spells prefixes without the dash ("uni", "log/logy"), so the unit's "uni-" would show next
 // to it. Once he's hooked up, that built-in line stops counting for him (mastFullBank) and his roots are the unit's
 // spellings, appended as bank entries — design §4.3. Until then nothing changes for him. Ellis's names already match.
-const WR_RETIRE_BUILTIN=["lincoln"];
-function wrBuiltInRetired(kid,deck){ if(deck!==WR_DECK||WR_RETIRE_BUILTIN.indexOf(kid)<0) return false;
-  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).word_roots; return !!(u&&(u.enrolled||{})[kid]); }
+function wrBuiltInRetired(kid,deck){ if(deck!==WR_DECK) return false;   // 🏛 WRANYFAM: retired when hooked up AND the built-in line spells a root differently
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).word_roots; return !!(u&&(u.enrolled||{})[kid])&&_wrRespells(kid,u); }
 // Same root, different spelling (design §4.3): lowercase, no "-", split on "/" and ",", plus the card's aka.
 function _wrKeys(s){ return String(s).toLowerCase().split(/[\/,]/).map(x=>x.replace(/-/g,"").trim()).filter(Boolean); }
 function _wrMatch(name,cards){ const ks=new Set(_wrKeys(name)); const hit=cards.filter(c=>[c.name].concat(c.aka||[]).some(a=>_wrKeys(a).some(k=>ks.has(k))));
@@ -56139,7 +56138,7 @@ function _wrSubject(kid){
 function wrPlanAttach(kid,ts){
   const P={kid,ok:false,why:"",writes:[],ts:ts||Date.now()};
   const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, u=us.word_roots;
-  if(WR_ATTACH_KIDS.indexOf(kid)<0){ P.why=cap(kid)+" hooks up in a later step."; return P; }
+  if(!wrHeld(u,kid)){ P.why=cap(kid)+" has no Greek & Latin Roots of their own to keep — start with the + "+cap(kid)+" button instead."; return P; }   // 🏛 WRANYFAM
   if(!u||!Array.isArray(u.decks)){ P.why="Add the Word Roots unit first (Units → Starter units → Add to our family)."; return P; }
   if((u.enrolled||{})[kid]||(u.kidStage||{})[kid]){ P.why=cap(kid)+" is already hooked up."; return P; }
   const sj=_wrSubject(kid); if(!sj.sk){ P.why=sj.many?cap(kid)+" has more than one Word Roots subject — nothing was changed.":cap(kid)+" has no Word Roots subject in his curriculum."; return P; }
@@ -56157,7 +56156,7 @@ function wrPlanAttach(kid,ts){
   const saved=idxs.filter(i=>cust[i]&&cust[i].cat===WR_DECK).map(i=>({i,e:cust[i]}));
   const st=masteryData[kid+"_settings"]||{}, defs=st.definitions||{};
   const builtIn=(((typeof MAST_BANK_MAP!=="undefined")&&MAST_BANK_MAP[kid])||{})[WR_DECK]||[];
-  const retire=WR_RETIRE_BUILTIN.indexOf(kid)>=0, bmap={};   // Lincoln: his built-in spelling → the unit card
+  const retire=_wrRespellsIn(builtIn,cards), bmap={};   // 🏛 WRANYFAM: a built-in line spelled differently → the unit card
   if(retire) builtIn.forEach(n=>{ const c=_wrMatch(n,cards); if(c) bmap[n]=c.name; });
   const isBuiltIn=n=>retire?Object.keys(bmap).some(b=>bmap[b]===n):builtIn.indexOf(n)>=0;
   const vocab=n=>(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS[String(n).toLowerCase()])||"";
@@ -56288,6 +56287,28 @@ function wrHookedHtml(u,kid,ks,esc){
   return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:800;color:#1f2937;min-width:64px">'+esc(cap(kid))+'</span><span style="font-size:11.5px;color:#15803d;font-weight:700">✓ Hooked up</span><span style="font-size:10.5px;color:var(--muted);font-weight:700">roots open as he checks off each Word Roots lesson'+(P!=null?' (through Lesson '+P+')':'')+'</span></div>';
 }
 // WRATTACH_END
+// WRANYFAM_START — 🏛 Word Roots for any family (2026-12-03: another family's mom picked "Word roots, prefixes and suffixes" for
+// her 7th grader; Adrienne's OK that day: "go ahead open multiple subsessions and use her answers to customize"). The enroll lock
+// is now PER KID and read from data, never a list of names. A kid is held to the hook-up (WRATTACH) when the unit already says so
+// (kidStage.via "wr_attach", saved by wrApplyAttach) or a built-in roots line is in the code for them, or — not started yet — they
+// already have Greek & Latin Roots of their own (a card or a bank entry): the stock enroll would reset that deck's card style and
+// intro cap and seed cards beside theirs. Every other kid starts like any staged starter unit: "+ Kid" → a stage, "already knows", or 🩺 check-up
+// first; no book plan. A built-in line that spells a root differently from the unit (design §4.3) is what retires that line once
+// the kid is hooked up (wrBuiltInRetired). Reads only — nothing in this block writes.
+function _wrBuiltIn(kid){ const m=(typeof MAST_BANK_MAP!=="undefined"&&MAST_BANK_MAP)||{};
+  const b=(Object.prototype.hasOwnProperty.call(m,kid)&&m[kid])?m[kid][WR_DECK]:null; return Array.isArray(b)?b:[]; }
+function _wrHasRoots(kid){ if(_wrBuiltIn(kid).length) return true;
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{}, rows=x=>Array.isArray(x)?x:((x&&typeof x==="object")?Object.values(x):[]);
+  return rows(md[kid]).some(i=>i&&i.subject===WR_DECK)||rows(md[kid+"_custom_items"]).some(e=>e&&e.cat===WR_DECK); }
+function wrHeld(u,kid){ const ks=((u&&u.kidStage)||{})[kid];
+  return ks?(ks.via==="wr_attach"||_wrBuiltIn(kid).length>0):_wrHasRoots(kid); }
+function _wrRespellsIn(builtIn,cards){ return (builtIn||[]).some(n=>{ const c=_wrMatch(n,cards); return !!(c&&c.name!==n); }); }
+const _wrRespellMemo=new WeakMap();   // deck's cards → {kid: bool} (mastFullBank asks often)
+function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=>x&&x.key===WR_DECK):null, cards=(d&&Array.isArray(d.cards))?d.cards:null, b=_wrBuiltIn(kid);
+  if(!cards||!b.length) return false;
+  let m=_wrRespellMemo.get(cards); if(!m){ m=Object.create(null); _wrRespellMemo.set(cards,m); }
+  if(!(kid in m)) m[kid]=_wrRespellsIn(b,cards); return m[kid]; }
+// WRANYFAM_END
 // UNITATTACH_START — 🔗 Hook up a kid to a unit she already has cards for (her ask 2026-10-25: "The order is good.
 // Start step 1: Lucy on the Math Fluency path …"). WRATTACH made general: the stock paths (_ustApply / unitEnroll) overwrite
 // cat_modes / cat_intro_max / definitions — not safe for a kid whose cards already exist. UA_ATTACH = one row per step (Lucy,
@@ -57629,7 +57650,7 @@ function _ustBookCh(mapId,c){ const m=UNIT_BOOK_MAPS[mapId]; if(!m||m.stage!==c.
 function _ustSlug(name){ return String(name).replace(/\+/g,"p").replace(/-/g,"m").replace(/×/g,"x").replace(/÷/g,"d").replace(/[^a-z0-9]/gi,"_"); }
 // Seed ONE stage into a kid's mastery data (in memory). Returns what to write: new item / bank indices.
 function _ustApply(u,kid,stageN,knows,subject,mapId){
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return null;   // 🏛 WORDROOTS: attaches through its own step
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;   // 🏛 WORDROOTS: attaches through its own step (WRANYFAM: per kid)
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;   // 🔗 UNITATTACH: this kid attaches through the hook-up
   const sd=_ustStageDef(u,stageN)||{}; const cards=_ustCards(u,stageN); if(!cards.length) return null;
   let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
@@ -57710,7 +57731,7 @@ function _ustDone(unitId,kid,rec){
 }
 let unitStageForm=null;   // {unitId,kid,stage,knows,subject,map} — the open "+ Kid" form
 function unitStageFormOpen(unitId,kid){ if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return;
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return;   // 🔗 UNITATTACH
   const s=_ustStagesWithCards(u)[0]; unitStageForm={unitId,kid,stage:s?s.n:null,knows:"",subject:"",map:"",how:"knows",perDay:10,untested:"spot"};
   const el=document.getElementById("content"); if(el) renderUnits(el); }
@@ -57721,7 +57742,7 @@ function unitStageFormClose(){ unitStageForm=null; const el=document.getElementB
 function unitStageEnroll(){
   if(!momHere()||!unitStageForm) return; const f=unitStageForm; const u=unitStudies[f.unitId];
   if(!u||(u.enrolled||{})[f.kid]||!_ustCards(u,f.stage).length) return;
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,f.kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   const _sub=_ustUsesBook(u,f.stage)?(f.subject||""):"";   // UNITBOOK: a book picked for a stage that can't use one isn't saved
   const w=_ustApply(u,f.kid,f.stage,f.knows,_sub,_sub?f.map:""); if(!w) return;
   const rec={stage:f.stage,knows:f.knows||"",subject:_sub,map:(w.gate?f.map:"")||"",ts:Date.now()};
@@ -57746,7 +57767,7 @@ function unitStageStatus(u,kid){
 function unitStageMoveUp(unitId,kid,book,toN){
   if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return; const st=unitStageStatus(u,kid); if(!st) return;
   const tgt=(toN!=null)?((st.side&&st.side.n===Number(toN))?st.side:null):st.next; if(!tgt) return;   // 🗽 GEOEXTRA: toN = the early side stage
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(book===undefined&&_umbAsks(u,u.kidStage[kid])){ unitMoveForm={unitId,kid,subject:u.kidStage[kid].subject}; const el=document.getElementById("content"); if(el) renderUnits(el); return; }   // UNITMOVEBOOK: "Which book?" first
   // UNITS_CALM (10/4): an early tap asks first — the white button looked tappable and started letter sounds early
   if(tgt!==st.next&&typeof confirm==="function"){ const _cur=(_ustStageDef(u,st.stage)||{}).label||("Stage "+st.stage);   // 🗽 GEOEXTRA: early, on purpose — its own question
@@ -57841,11 +57862,11 @@ function _unitStageRowsHtml(u,roster){
   const subjName=(kid,sk)=>{ const s=(((currData||{}).subjects||{})[kid]||{})[sk]; return (s&&s.display)||sk; };
   let h='';
   const _wrLock=typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u);   // 🏛 WORDROOTS: no stock enroll
-  if(_wrLock) h+='<div style="font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.45;padding-bottom:6px">'+esc(WR_ENROLL_NOTE)+'</div>';
+  if(_wrLock&&roster.some(k=>_wrEnrollLocked(u,k))) h+='<div style="font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.45;padding-bottom:6px">'+esc(WR_ENROLL_NOTE)+'</div>';   // 🏛 WRANYFAM
   roster.forEach(k=>{
     h+='<div style="padding:8px 0;border-top:1px solid #f3f1ee">';
-    const ks=((u.kidStage||{})[k])||null;
-    if(ks&&_wrLock){ h+=wrHookedHtml(u,k,ks,esc); }   // 🏛 WRATTACH: no stock stage tools on this unit
+    const ks=((u.kidStage||{})[k])||null, _wrK=_wrLock&&_wrEnrollLocked(u,k);   // 🏛 WRANYFAM: this kid held to the hook-up?
+    if(ks&&_wrK){ h+=wrHookedHtml(u,k,ks,esc); }   // 🏛 WRATTACH: no stock stage tools on this unit
     else if(ks){ const st=unitStageStatus(u,k)||{}; const sd=_ustStageDef(u,ks.stage)||{};
       h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:800;color:#1f2937;min-width:64px">'+esc(cap(k))+'</span>';
       h+='<span style="font-size:11.5px;color:#374151;font-weight:700">Stage '+ks.stage+' · '+esc(sd.label||"")+'</span>';
@@ -57893,10 +57914,8 @@ function _unitStageRowsHtml(u,roster){
       h+='<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin:7px 0">'+(ki>=0?'Through the '+esc(f.knows)+' go straight to review. ':'')+(nxt?'Starts learning the '+esc(nxt)+'.':'Everything in this stage is review.')+'</div>';
       h+='<div style="display:flex;gap:6px"><button onclick="unitStageEnroll()" style="'+btn("#2d6a4f","#fff","#2d6a4f")+'">Start '+esc(cap(k))+'</button><button onclick="unitStageFormClose()" style="'+btn("#fff","var(--muted)","var(--border)")+'">Cancel</button></div>';
       }
-    } else if(_wrLock&&typeof WR_ATTACH_KIDS!=="undefined"&&WR_ATTACH_KIDS.indexOf(k)>=0){
-      h+=wrAttachHtml(u,k,esc,btn);   // 🏛 WRATTACH: Hook up Ellis → the plan → Yes
-    } else if(_wrLock){
-      h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><span style="font-size:11px;color:var(--muted)">not hooked up yet</span></div>';
+    } else if(_wrK){   // 🏛 WRANYFAM
+      h+=wrAttachHtml(u,k,esc,btn);   // 🏛 WRATTACH: Hook up <Kid> → the plan → Yes
     } else {
       h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><button onclick="unitStageFormOpen(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">+ '+esc(cap(k))+'</button></div>';
     }
@@ -79015,7 +79034,7 @@ function unitStageCheckup(){
   if(!(typeof momHere==="function"&&momHere())||!unitStageForm) return;
   const f=unitStageForm, u=unitStudies[f.unitId], kid=f.kid;
   if(!u||(u.enrolled||{})[kid]) return;
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return;   // 🔗 UNITATTACH
   const cards=_ustCards(u,f.stage); if(!cards.length) return;
   const sd=_ustStageDef(u,f.stage)||{};
