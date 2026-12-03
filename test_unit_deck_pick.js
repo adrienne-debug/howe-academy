@@ -2,7 +2,7 @@
 // unitEnroll, the CHECKUP block, CKWHOLE, MST_ENGINE, the RS4K gate (mastBankEligible), PUTSCHED, UNITTRACK, GATESTART — over a
 // made-up family (kids pip, wren, moss) and made-up units:
 //   · every deck ticked = today, byte for byte: the same writes and the same data as the code without UNITDECKPICK (plain start,
-//     🩺 Check-up first, a one-deck unit, a kid's "Not enrolled yet" Start);
+//     🩺 Check-up first, a one-deck unit, any unitEnroll caller without Mom's ask);
 //   · a deck left out: one leaf unitStudies/<unit>/deckOff/<kid>/<deck>; never in the kid's list, modes, backs or gates; not asked in
 //     the check-up; not held by it; not started when it finishes; mastFullBank / mastBankEligible / Waiting Decks never see it;
 //   · the check-up's counts, "about N days", results and hold follow the ticked decks only;
@@ -21,9 +21,11 @@ const LADDER = ["every_other_day", "weekly", "bi_weekly", "monthly", "graduated"
 
 // ── the control ──
 const PAIRS = [
-  ["    if(isMom) inner+='<button onclick=\"'+(staged?'openUnit(\\''+utsJ(u.id)+'\\');unitStageFormOpen(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')':(typeof udpStartJs===\"function\"?udpStartJs(u,kid,utsJ):'unitEnroll(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')'))+'\" style=\"flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\\'DM Sans\\',sans-serif\">+ '+utsEsc(utsCap(kid))+'</button>';   // 🗂 UNITDECKPICK", "    if(isMom) inner+='<button onclick=\"'+(staged?'openUnit(\\''+utsJ(u.id)+'\\');unitStageFormOpen(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')':'unitEnroll(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')')+'\" style=\"flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\\'DM Sans\\',sans-serif\">+ '+utsEsc(utsCap(kid))+'</button>';"],
-  ["      h+='<button onclick=\"'+(typeof udpStartTap===\"function\"?'udpStartTap':'unitEnroll')+'(\\''+u.id+'\\',\\''+k+'\\')\" '+(on?'disabled':'')+' style=\"padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\\'DM Sans\\',sans-serif\">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });   // 🗂 UNITDECKPICK", "      h+='<button onclick=\"unitEnroll(\\''+u.id+'\\',\\''+k+'\\')\" '+(on?'disabled':'')+' style=\"padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\\'DM Sans\\',sans-serif\">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });"],
+  ["    if(isMom) inner+='<button onclick=\"'+(staged?'openUnit(\\''+utsJ(u.id)+'\\');unitStageFormOpen(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')':'unitEnroll(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')')+'\" style=\"flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\\'DM Sans\\',sans-serif\">+ '+utsEsc(utsCap(kid))+'</button>';   // 🗂 UNITDECKPICK", "    if(isMom) inner+='<button onclick=\"'+(staged?'openUnit(\\''+utsJ(u.id)+'\\');unitStageFormOpen(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')':'unitEnroll(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')')+'\" style=\"flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\\'DM Sans\\',sans-serif\">+ '+utsEsc(utsCap(kid))+'</button>';"],
+  ["      h+='<button onclick=\"unitEnroll(\\''+u.id+'\\',\\''+k+'\\',1)\" '+(on?'disabled':'')+' style=\"padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\\'DM Sans\\',sans-serif\">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });   // 🗂 UNITDECKPICK", "      h+='<button onclick=\"unitEnroll(\\''+u.id+'\\',\\''+k+'\\')\" '+(on?'disabled':'')+' style=\"padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\\'DM Sans\\',sans-serif\">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });"],
   ["    if(!_unitStagedEnrollPending(u)&&typeof udpRowsHtml===\"function\") h+=udpRowsHtml(u,roster,esc);   // 🗂 UNITDECKPICK: + Kid's deck ticks · ＋ a deck left out earlier", ""],
+  ["function unitEnroll(unitId,kid,ask){   // 🗂 UNITDECKPICK: ask = Mom's + Kid tap", "function unitEnroll(unitId,kid){"],
+  ["  if(ask&&typeof udpAsk===\"function\"&&udpAsk(u,kid)) return;   // 🗂 UNITDECKPICK: the deck ticks are open — their Start calls back without ask", ""],
   ["  (typeof udpKeep===\"function\"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).forEach(d=>{   // 🗂 UNITDECKPICK: a deck left out for this kid gets nothing", "  (u.decks||[]).forEach(d=>{"],
   ["    if(settings.cat_gate&&(typeof udpKeep===\"function\"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).some(d=>d&&d.gate&&d.gate.subject)){ const _gu={}; (typeof udpKeep===\"function\"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).forEach(d=>{ if(d&&d.gate&&d.gate.subject) _gu[d.key]={subject:d.gate.subject}; }); db.ref(\"mastery/\"+kid+\"_settings/cat_gate\").update((typeof haKeys===\"function\"?haKeys(_gu):_gu)); }   // 🗂 UNITDECKPICK", "    if(settings.cat_gate&&(u.decks||[]).some(d=>d&&d.gate&&d.gate.subject)){ const _gu={}; (u.decks||[]).forEach(d=>{ if(d&&d.gate&&d.gate.subject) _gu[d.key]={subject:d.gate.subject}; }); db.ref(\"mastery/\"+kid+\"_settings/cat_gate\").update((typeof haKeys===\"function\"?haKeys(_gu):_gu)); }"],
   ["function ckwCards(session,kid){   // 🗂 UNITDECKPICK: kid (or the session's ckKid) → only the decks that kid gets", "function ckwCards(session){"],
@@ -50,7 +52,7 @@ function withoutUdp(src) {
 }
 const BASE = withoutUdp(SRC);
 ok("the control: the block cut out and " + PAIRS.length + " tagged spots put back, each found exactly once", BASE.n === PAIRS.length && SRC.split("// UNITDECKPICK_START").length === 2);
-ok("…and it holds no UNITDECKPICK at all (no tag, no udp… call)", !/UNITDECKPICK|udpKeep|udpStart|udpRows|udpPick|udpCount|udpCkSave|deckOff/.test(BASE.src));
+ok("…and it holds no UNITDECKPICK at all (no tag, no udp… call)", !/UNITDECKPICK|udpKeep|udpAsk|udpRows|udpPick|udpCount|udpCkSave|deckOff/.test(BASE.src));
 
 function loader(src) {
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("markers " + a); return src.slice(i, j); };
@@ -124,7 +126,7 @@ function runAll(w, kid, sid, rule) {
 console.log("── 1 · every deck ticked = today, byte for byte ──");
 { // plain start of a 3-deck unit: the form, then Start with nothing unticked
   const w = world("feat"), c = world("base");
-  w.ctx.udpStartTap("glab", "pip");
+  w.ctx.unitEnroll("glab", "pip", 1);
   ok("+ Pip on a 3-deck unit opens the deck form first (nothing written yet)", w.writes.length === 0 && /Start Pip — which decks\?/.test(w.ctx.udpRowsHtml(w.U.glab, ["pip"], esc)));
   const form = w.ctx.udpRowsHtml(w.U.glab, ["pip"], esc);
   ok("…every deck ticked, with its card count; Start says 12 cards", (form.match(/type="checkbox" checked/g) || []).length === 3 && /Commas <span[^>]*>· 4/.test(form) && /Nouns <span[^>]*>· 5/.test(form) && /Verbs <span[^>]*>· 3/.test(form) && /Start Pip · 12 cards/.test(form));
@@ -147,10 +149,11 @@ console.log("── 1 · every deck ticked = today, byte for byte ──");
   ok("…and the same results box", w.ctx.ckwResultsHtml("wren", w.ctx.ckwSessionFor("wren", "glab"), esc) === c.ctx.ckwResultsHtml("wren", c.ctx.ckwSessionFor("wren", "glab"), esc)); }
 { // a one-deck unit: no form, starts at once
   const w = world("feat"), c = world("base");
-  w.ctx.udpStartTap("solo", "pip"); c.ctx.unitEnroll("solo", "pip");
-  ok("a one-deck unit: + Pip starts at once — the control's writes and data", w.writes.length > 0 && J({ M: w.M, w: w.writes }) === J({ M: c.M, w: c.writes }) && !/which decks/.test(w.ctx.udpRowsHtml(w.U.solo, ["pip"], esc)));
-  ok("the kid's “Not enrolled yet” Start: a one-deck unit keeps today's exact call", w.ctx.udpStartJs(w.U.solo, "pip", w.ctx.utsJ) === "unitEnroll('solo','pip')");
-  ok("…a multi-deck unit opens the unit page with the deck form", w.ctx.udpStartJs(w.U.glab, "pip", w.ctx.utsJ) === "openUnit('glab');udpStartTap('glab','pip')"); }
+  w.ctx.unitEnroll("solo", "pip", 1); c.ctx.unitEnroll("solo", "pip", 1);
+  ok("a one-deck unit: Mom's Start tap starts at once — the control's writes and data", w.writes.length > 0 && J({ M: w.M, w: w.writes }) === J({ M: c.M, w: c.writes }) && !/which decks/.test(w.ctx.udpRowsHtml(w.U.solo, ["pip"], esc)));
+  ok("…and so does every other caller (no third argument, e.g. putting a unit on the schedule) on a 3-deck unit", (() => { const v = world("feat"), b = world("base"); v.ctx.unitEnroll("glab", "moss"); b.ctx.unitEnroll("glab", "moss"); return v.writes.length > 0 && snap(v) === snap(b); })());
+  ok("with the unit not open (unitOpenId elsewhere): Mom's tap opens the unit's page with the deck form", (() => { const v = world("feat"); ev(v, "var unitOpenId = null"); v.ctx.unitEnroll("glab", "moss", 1); return v.opened.join() === "glab" && v.writes.length === 0 && /Start Moss — which decks\?/.test(v.ctx.udpRowsHtml(v.U.glab, ["moss"], esc)); })());
+  ok("…on the unit's own page it just shows the form (no second open)", (() => { const v = world("feat"); ev(v, "var unitOpenId = 'glab'"); v.ctx.unitEnroll("glab", "moss", 1); return v.opened.length === 0 && /Start Moss — which decks\?/.test(v.ctx.udpRowsHtml(v.U.glab, ["moss"], esc)); })()); }
 { // an existing enrolment (no deckOff): the very same deck list comes back
   const w = world("feat"); w.ctx.unitEnroll("glab", "moss"); const u = w.U.glab;
   ok("an existing enrolment has no deckOff: udpKeep hands back the very same list (same object)", w.ctx.udpKeep(u, "moss", u.decks) === u.decks && w.ctx.udpOff(u, "moss").size === 0);
@@ -158,7 +161,7 @@ console.log("── 1 · every deck ticked = today, byte for byte ──");
 
 console.log("\n── 2 · + Kid: a deck left out ──");
 { const w = world("feat"), c = world("base");
-  w.ctx.udpStartTap("glab", "pip"); ev(w, "udpToggle('Commas')");
+  w.ctx.unitEnroll("glab", "pip", 1); ev(w, "udpToggle('Commas')");
   const form = w.ctx.udpRowsHtml(w.U.glab, ["pip"], esc);
   ok("unticking Commas: its box is empty, Start says 8 cards", /onchange="udpToggle\('Commas'\)">Commas/.test(form) && (form.match(/type="checkbox" checked/g) || []).length === 2 && /Start Pip · 8 cards/.test(form));
   ev(w, "udpGo()"); c.ctx.unitEnroll("glab", "pip");
@@ -172,17 +175,17 @@ console.log("\n── 2 · + Kid: a deck left out ──");
   const rows = w.ctx.udpRowsHtml(w.U.glab, ["pip"], esc);
   ok("the unit page: “Left out for Pip: ＋ Commas”", /Left out for Pip:<\/b><button onclick="udpAddOpen\('glab','pip','Commas'\)"[^>]*>＋ Commas<\/button>/.test(rows));
   ok("Pip's own check-up button counts only the decks Pip gets: 8 in the list − 4 started = 4 not started (control: 6)", /Check-up \(4 not started\) · Pip/.test(w.ctx.ckwRowsHtml(w.U.glab, ["pip"], esc)) && /Check-up \(6 not started\) · Pip/.test(c.ctx.ckwRowsHtml(c.U.glab, ["pip"], esc)));
-  ok("unticking every deck: Start is off and does nothing", (() => { const v = world("feat"); v.ctx.udpStartTap("glab", "wren"); ["Commas", "Nouns", "Verbs"].forEach(d => ev(v, "udpToggle('" + d + "')")); const h = v.ctx.udpRowsHtml(v.U.glab, ["wren"], esc); ev(v, "udpGo()"); return /<button onclick="udpGo\(\)" disabled/.test(h) && v.writes.length === 0 && !v.U.glab.enrolled; })());
-  ok("Cancel closes the form, nothing written", (() => { const v = world("feat"); v.ctx.udpStartTap("glab", "wren"); ev(v, "udpToggle('Verbs')"); ev(v, "udpClose()"); return v.writes.length === 0 && v.ctx.udpRowsHtml(v.U.glab, ["wren"], esc) === ""; })()); }
+  ok("unticking every deck: Start is off and does nothing", (() => { const v = world("feat"); v.ctx.unitEnroll("glab", "wren", 1); ["Commas", "Nouns", "Verbs"].forEach(d => ev(v, "udpToggle('" + d + "')")); const h = v.ctx.udpRowsHtml(v.U.glab, ["wren"], esc); ev(v, "udpGo()"); return /<button onclick="udpGo\(\)" disabled/.test(h) && v.writes.length === 0 && !v.U.glab.enrolled; })());
+  ok("Cancel closes the form, nothing written", (() => { const v = world("feat"); v.ctx.unitEnroll("glab", "wren", 1); ev(v, "udpToggle('Verbs')"); ev(v, "udpClose()"); return v.writes.length === 0 && v.ctx.udpRowsHtml(v.U.glab, ["wren"], esc) === ""; })()); }
 { // an earlier leaf for a kid who isn't in the unit now, then Start with every deck ticked → the leaf is cleared
   const w = world("feat"); w.U.glab.deckOff = { moss: { Verbs: true } };
-  w.ctx.udpStartTap("glab", "moss");
+  w.ctx.unitEnroll("glab", "moss", 1);
   ok("an earlier pick doesn't carry over: the form opens with every deck ticked", (w.ctx.udpRowsHtml(w.U.glab, ["moss"], esc).match(/type="checkbox" checked/g) || []).length === 3);
   ev(w, "udpGo()");
   ok("…Start clears that one leaf (update {Verbs:null}) and Moss gets all 3 decks", w.writes.filter(x => /deckOff/.test(x[1])).map(x => x.join(" ")).join() === 'update unitStudies/glab/deckOff/moss {"Verbs":null}' && !(w.U.glab.deckOff || {}).moss && deckOf(w, "moss").has("Verbs")); }
 { // unitEnroll's own refusal: nothing saved
   const w = world("feat"); w.ctx.ubUnchecked = () => ["x"];
-  ev(w, "ubUnchecked = () => ['x']"); w.ctx.udpStartTap("glab", "wren"); ev(w, "udpToggle('Verbs')"); ev(w, "udpGo()");
+  ev(w, "ubUnchecked = () => ['x']"); w.ctx.unitEnroll("glab", "wren", 1); ev(w, "udpToggle('Verbs')"); ev(w, "udpGo()");
   ok("a unit Start would refuse (unchecked cards): the pick isn't saved either", w.writes.length === 0 && !w.U.glab.deckOff); }
 
 console.log("\n── 3 · 🩺 Check-up first with a deck left out ──");
@@ -215,7 +218,7 @@ console.log("\n── 3 · 🩺 Check-up first with a deck left out ──");
 
 console.log("\n── 4 · ＋ a left-out deck later ──");
 { const w = world("feat");
-  w.ctx.udpStartTap("glab", "pip"); ev(w, "udpToggle('Commas')"); ev(w, "udpToggle('Verbs')"); ev(w, "udpGo()");
+  w.ctx.unitEnroll("glab", "pip", 1); ev(w, "udpToggle('Commas')"); ev(w, "udpToggle('Verbs')"); ev(w, "udpGo()");
   ok("Pip started with Nouns only (Commas and Verbs left out)", J([...deckOf(w, "pip")]) === J(["Nouns"]) && J(w.U.glab.deckOff.pip) === J({ Commas: true, Verbs: true }));
   // graduate Pip's 2 learning Nouns so a deck-wide start would have started more Nouns
   w.M.pip.forEach(i => { i.status = "active"; i.tier = "graduated"; });
@@ -246,22 +249,22 @@ console.log("\n── 4 · ＋ a left-out deck later ──");
 console.log("\n── 5 · staged units, dry run, a kid's device ──");
 { const w = world("feat"), c = world("base");
   ok("a staged unit: no deck form, no ＋ row, the check-up rows are the control's (none)", w.ctx.udpRowsHtml(w.U.factlab, ["pip"], esc) === "" && w.ctx.ckwRowsHtml(w.U.factlab, ["pip"], esc) === c.ctx.ckwRowsHtml(c.U.factlab, ["pip"], esc));
-  w.ctx.udpStartTap("factlab", "pip");
+  w.ctx.unitEnroll("factlab", "pip", 1);
   ok("…+ Kid on it does what unitEnroll does there (nothing — staged units start per kid)", w.writes.length === 0 && !w.U.factlab.enrolled); }
 { const w = world("feat", { dry: true });
-  w.ctx.udpStartTap("glab", "pip"); ev(w, "udpToggle('Commas')"); ev(w, "udpGo()");
+  w.ctx.unitEnroll("glab", "pip", 1); ev(w, "udpToggle('Commas')"); ev(w, "udpGo()");
   ok("dry run: the pick lives in memory only — no deckOff write", !w.writes.some(x => /deckOff/.test(x[1])) && J(w.U.glab.deckOff) === J({ pip: { Commas: true } }));
   w.ctx.udpAddOpen("glab", "pip", "Commas"); const n = w.writes.length; ev(w, "udpAdd('start')");
   ok("dry run: ＋ Commas writes nothing either", !w.writes.slice(n).some(x => /deckOff|mastery\/pip$|_custom_items|_settings/.test(x[1]))); }
 { const w = world("feat"); w.ctx.MOM = false;
-  w.ctx.udpStartTap("glab", "pip"); w.ctx.udpAddOpen("glab", "pip", "Commas");
+  w.ctx.unitEnroll("glab", "pip", 1); w.ctx.udpAddOpen("glab", "pip", "Commas");
   ok("a kid's device: no form, no ＋, no rows, nothing written", w.writes.length === 0 && w.ctx.udpRowsHtml(w.U.glab, ["pip"], esc) === "" && ev(w, "udpForm") === null && ev(w, "udpAddForm") === null); }
 
 console.log("\n── 6 · where the hooks are ──");
 { const rud = SRC.slice(SRC.indexOf("function renderUnitDetail("), SRC.indexOf("function unitEnroll("));
-  ok("+ Kid on the unit page taps udpStartTap (unitEnroll when the block is missing)", rud.indexOf(`h+='<button onclick="'+(typeof udpStartTap==="function"?'udpStartTap':'unitEnroll')+'(\\''+u.id+'\\',\\''+k+'\\')" `) > 0);
+  ok("+ Kid on the unit page still reads onclick=\"unitEnroll(…)\" — now with ,1 (Mom's tap: ask which decks)", rud.indexOf(`h+='<button onclick="unitEnroll(\\''+u.id+'\\',\\''+k+'\\',1)" `) > 0);
   ok("the deck rows sit right after the check-up rows, unstaged units only", /h\+=ckwRowsHtml\(u,roster,esc\);[^\n]*\n\s*if\(!_unitStagedEnrollPending\(u\)&&typeof udpRowsHtml==="function"\) h\+=udpRowsHtml\(u,roster,esc\);/.test(rud));
-  ok("the kid's “Not enrolled yet” Start goes through udpStartJs (staged units unchanged)", /\(staged\?'openUnit\([^\n]*unitStageFormOpen[^\n]*:\(typeof udpStartJs==="function"\?udpStartJs\(u,kid,utsJ\):'unitEnroll\(/.test(SRC));
+  ok("the kid's “Not enrolled yet” Start is main's text, untouched — it starts every deck, as today (test_units_tab pins it)", SRC.indexOf(`unitStageFormOpen(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')':'unitEnroll(\\''+utsJ(u.id)+'\\',\\''+utsJ(kid)+'\\')')+'" `) > 0);
   ok("the block sits right after unitEnroll", /\n}\n\/\/ UNITDECKPICK_START/.test(SRC.slice(SRC.indexOf("function unitEnroll("), SRC.indexOf("// UNITDECKPICK_START") + 25))); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

@@ -46531,7 +46531,7 @@ function utsKidHTML(kid,isMom){
   if(!others.length) h+=card('<div style="font-size:12px;color:var(--muted)">In every unit this family has.</div>');
   others.forEach(u=>{ const staged=(typeof _unitStagedEnrollPending==="function")&&_unitStagedEnrollPending(u);
     let inner='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+(u.emoji||"\u{1F4D8}")+'</span><span onclick="openUnit(\''+utsJ(u.id)+'\')" style="flex:1;min-width:0;font-size:13px;font-weight:800;color:#1f2937;cursor:pointer;overflow-wrap:anywhere">'+utsEsc(u.title||u.id)+'</span>';
-    if(isMom) inner+='<button onclick="'+(staged?'openUnit(\''+utsJ(u.id)+'\');unitStageFormOpen(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')':(typeof udpStartJs==="function"?udpStartJs(u,kid,utsJ):'unitEnroll(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')'))+'" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">+ '+utsEsc(utsCap(kid))+'</button>';   // 🗂 UNITDECKPICK
+    if(isMom) inner+='<button onclick="'+(staged?'openUnit(\''+utsJ(u.id)+'\');unitStageFormOpen(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')':'unitEnroll(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')')+'" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">+ '+utsEsc(utsCap(kid))+'</button>';   // 🗂 UNITDECKPICK
     inner+='</div>'; h+=card(inner); });
   return h;
 }
@@ -58947,7 +58947,7 @@ function renderUnitDetail(u){
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
     if(_unitStagedEnrollPending(u)) h+=_unitStageRowsHtml(u,roster);
     else roster.forEach(k=>{ const on=!!((u.enrolled||{})[k]);
-      h+='<button onclick="'+(typeof udpStartTap==="function"?'udpStartTap':'unitEnroll')+'(\''+u.id+'\',\''+k+'\')" '+(on?'disabled':'')+' style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });   // 🗂 UNITDECKPICK
+      h+='<button onclick="unitEnroll(\''+u.id+'\',\''+k+'\',1)" '+(on?'disabled':'')+' style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });   // 🗂 UNITDECKPICK
     h+='</div><div id="unit-enroll-msg" style="font-size:11px;color:#15803d;font-weight:700;margin-top:8px"></div>';
     if(!_unitStagedEnrollPending(u)&&typeof ckwRowsHtml==="function") h+=ckwRowsHtml(u,roster,esc);   // 🩺 CKWHOLE: 🩺 Check-up first (every card once) · each kid's results
     if(!_unitStagedEnrollPending(u)&&typeof udpRowsHtml==="function") h+=udpRowsHtml(u,roster,esc);   // 🗂 UNITDECKPICK: + Kid's deck ticks · ＋ a deck left out earlier
@@ -59122,12 +59122,13 @@ function renderUnitDetail(u){
   return h;
 }
 // Enroll: seed the unit's decks into a kid's mastery bank + start the intro cap; targeted appends (no clobber)
-function unitEnroll(unitId,kid){
+function unitEnroll(unitId,kid,ask){   // 🗂 UNITDECKPICK: ask = Mom's + Kid tap
   if(!momHere()) return; // U7: enrolling seeds drill decks — Mom-only
   const u=unitStudies[unitId]; if(!u||(u.enrolled||{})[kid]) return;
   if(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u)) return;  // staged units enroll per kid (STARTER_UNITS)
   if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
   if(typeof ubUnchecked==="function"&&ubUnchecked(u).length){ alert("Some cards in this unit are still unchecked — tick, fix or drop each one first."); return; }   // UNITBUILD
+  if(ask&&typeof udpAsk==="function"&&udpAsk(u,kid)) return;   // 🗂 UNITDECKPICK: the deck ticks are open — their Start calls back without ask
   let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
   let bank=masteryData[kid+"_custom_items"]; if(!Array.isArray(bank)) bank=masteryData[kid+"_custom_items"]=[];
   const settings=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
@@ -59170,8 +59171,8 @@ function unitEnroll(unitId,kid){
   const el=document.getElementById("content"); if(el) renderUnits(el);
 }
 // UNITDECKPICK_START — 🗂 Mom picks which decks a kid gets, in a unit WITHOUT stages (the hub's ask 2026-12-03, from another family's
-// answers that day: each of her two girls gets only some of the Language Arts decks). + Kid (or Start in the kid's "Not enrolled
-// yet" list) and 🩺 Check-up first show the decks, all ticked — ticked as is = exactly today's start. An unticked deck is saved for
+// answers that day: each of her two girls gets only some of the Language Arts decks). + Kid on the unit page (unitEnroll(…,1)) and
+// 🩺 Check-up first show the decks, all ticked — ticked as is = exactly today's start. An unticked deck is saved for
 // that kid only: unitStudies/<unit>/deckOff/<kid>/<deck> = true (no leaf at all when every deck is ticked; an old leaf now ticked is
 // cleared). It never enters that kid's list, modes, backs or gates (udpKeep, read by unitEnroll and the check-up's enrolment, start,
 // cards and hold), so it is never started, asked, held or handed out later. "Left out for <Kid>: ＋ <deck>" adds it back: ▶ Start it
@@ -59210,12 +59211,9 @@ function udpPickHtml(u,off,fn,esc){ const J=udpJ(esc);
   return '<div style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px">'+udpDeckList(u).map(d=>{ const on=!(off&&off[d.key]);
     return '<label style="display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:'+(on?'#1f2937':'#9ca3af')+';cursor:pointer"><input type="checkbox"'+(on?' checked':'')+' onchange="'+fn+'(\''+J(d.key)+'\')">'+esc(d.key)+' <span style="font-weight:600;color:var(--muted)">· '+udpCards(d).length+'</span></label>'; }).join('')+'</div>'; }
 let udpForm=null, udpAddForm=null;   // {unitId,kid,off} · {unitId,kid,deck}
-function udpStartTap(unitId,kid){
-  if(!(typeof momHere==="function"&&momHere())) return; const u=udpU(unitId); if(!u) return;
-  if(udpDeckList(u).length<2||(u.enrolled||{})[kid]){ unitEnroll(unitId,kid); return; }
-  udpForm={unitId:unitId,kid:kid,off:{}}; udpAddForm=null; udpRe();
-}
-function udpStartJs(u,kid,J){ return udpDeckList(u).length>1?"openUnit('"+J(u.id)+"');udpStartTap('"+J(u.id)+"','"+J(kid)+"')":"unitEnroll('"+J(u.id)+"','"+J(kid)+"')"; }
+// Mom's + Kid tap (unitEnroll(…,1)) on a unit with 2+ decks: open the ticks on the unit's page. true = asked.
+function udpAsk(u,kid){ if(udpDeckList(u).length<2) return false; udpForm={unitId:u.id,kid:kid,off:{}}; udpAddForm=null;
+  if(typeof unitOpenId!=="undefined"&&unitOpenId!==u.id&&typeof openUnit==="function") openUnit(u.id); else udpRe(); return true; }
 function udpTog(o,dk){ if(o[dk]) delete o[dk]; else o[dk]=true; udpRe(); }
 function udpToggle(dk){ if(udpForm) udpTog(udpForm.off,dk); }
 function udpCkToggle(dk){ if(typeof ckwForm!=="undefined"&&ckwForm) udpTog(ckwForm.off||(ckwForm.off={}),dk); }
