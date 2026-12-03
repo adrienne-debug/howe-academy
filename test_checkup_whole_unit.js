@@ -346,7 +346,7 @@ console.log("\n── 11 · the hooks are where they should be ──");
 {
   const rud = SRC.slice(SRC.indexOf("function renderUnitDetail("), SRC.indexOf("function renderUnitDetail(") + 6000);
   ok("the unit page calls ckwRowsHtml right under the Start buttons, unstaged units only", /id="unit-enroll-msg"[^\n]*\n\s*if\(!_unitStagedEnrollPending\(u\)&&typeof ckwRowsHtml==="function"\) h\+=ckwRowsHtml\(u,roster,esc\);/.test(rud));
-  ok("mastBankEligible reads the hold right after cat_hold", /cat_hold\)\|\|\{\}\)\[cat\]\) return \[\];[^\n]*\n\s*if\(typeof ckwHeld==="function"&&ckwHeld\(kid,cat\)\) return \[\];/.test(SRC));
+  ok("mastBankEligible reads the hold after the class-site filters, before the gate", /cpAheadBank\(kid,cat,all\);[^\n]*\n\s*if\(typeof ckwHeld==="function"&&ckwHeld\(kid,cat\)\) return \[\];/.test(SRC));
   ok("CKWHOLE sits right after CHECKUP_END", SRC.indexOf("// CHECKUP_END\n// CKWHOLE_START") > 0);
   ok("the block cites her words and the date", /CKWHOLE_START[^\n]*2026-12-02/.test(SRC) && /run through them once/.test(SRC.slice(SRC.indexOf("// CKWHOLE_START"), SRC.indexOf("// CKWHOLE_START") + 800)));
   const blk = SRC.slice(SRC.indexOf("// CKWHOLE_START"), SRC.indexOf("// CKWHOLE_END"));

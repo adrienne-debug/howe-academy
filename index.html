@@ -73790,12 +73790,12 @@ function mastBankEligible(kid,cat){
   let all=mastFullBank(kid)[cat]||[];
   if(typeof owGateNames==="function") all=owGateNames(kid,cat,all);   // 📝 OURWORDS PR 2: an Our-words add waits for its spot (§5.2); no records = the same list
   if((((masteryData[kid+"_settings"]||{}).cat_hold)||{})[cat]) return [];   // 📘 AAS words: only a test result / check-up / problem word puts them on the ladder
-  if(typeof ckwHeld==="function"&&ckwHeld(kid,cat)) return [];   // 🩺 CKWHOLE: a unit's whole check-up is still asking — no new cards from its decks until it is done
   if(typeof envtWaitsForCheckin==="function"&&envtWaitsForCheckin(kid,cat)) return [];   // 📝 ENVTEST: a released Envirothon station's cards wait for its check-in
   if(typeof cpceBank==="function") all=cpceBank(kid,cat,all);   // 📚 CPCARDSEDIT: a hidden card leaves the bank; her added cards join it
   if(typeof cpOpenFilter==="function") all=cpOpenFilter(kid,cat,all);   // 📤 CPSEND: a deck opened by Key Concept (cat_open) gives only those, newest first
   if(typeof cpSecBank==="function"&&cpSecBank(kid,cat)) return [];   // 🎚 CPSECTIONS: a Review-only or Off section hands out no new cards
   if(typeof cpAheadBank==="function") all=cpAheadBank(kid,cat,all);   // 🚀 CPAHEAD: a section the student opened early gives new cards only to the 🚀 extra, never to the assignment
+  if(typeof ckwHeld==="function"&&ckwHeld(kid,cat)) return [];   // 🩺 CKWHOLE: a unit's whole check-up is still asking — no new cards from its decks until it is done
   const g=((masteryData[kid+"_settings"]||{}).cat_gate||{})[cat];
   if(!g||(!g.subject&&!g.fam)) return all;
   const upto=g.fam?((typeof psFamUpto==="function")?psFamUpto(g.fam,g.item):null)   // 🗓 PUTSCHED: a unit-day gate reads the family track's place (null = open)
@@ -77357,9 +77357,9 @@ function mstSessions(kid) {
       budgetRole: (rec.budgetRole === "fixed" || rec.budgetRole === "pace" || rec.budgetRole === "rest") ? rec.budgetRole : null,   // 🎯 NEWBUDGET
       unit: rec.unit, stage: rec.stage, stageTo: rec.stageTo, perDay: rec.perDay, quick: rec.quick, untested: rec.untested,   // 🩺 CHECKUP (+stageTo: CKSPAN)
       lessonFrom: rec.lessonFrom, lessonTo: rec.lessonTo,   // CKORDER: the lesson range Mom set ("through L4 Lesson 4") was saved but never read back — every level's whole list was asked
+      ...(rec.whole ? { whole: true, missTo: rec.missTo, ckSkip: rec.ckSkip, ckKid: kid } : {}),   // 🩺 CKWHOLE: a whole-unit check-up keeps its flags (every other session: no new keys)
       howto: (typeof mstHowtoClean === "function") ? mstHowtoClean(rec.howto) : ""   // 📋 MST_HOWTO
     });
-    if (rec.whole) { const _o = out[out.length - 1]; _o.whole = true; _o.missTo = rec.missTo; _o.ckSkip = rec.ckSkip; _o.ckKid = kid; }   // 🩺 CKWHOLE: a whole-unit check-up keeps its flags (every other session: nothing new)
     if (typeof cpReviewSession === "function") cpReviewSession(kid, sid, rec, out[out.length - 1]);   // 🔁 CPREVIEW: the class site's kid reviews every level in the sitting (reviewIn "sitting" + Reviews a sitting); nothing added for anyone else
   });
   // Second pass — the 📚 Daily Study catch-all (kind "all") owns every deck that no NAMED deck
@@ -78638,12 +78638,11 @@ function ckwEnroll(u,kid){
   });
   if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
   if(ckwLive()){
-    const hk=o=>(typeof haKeys==="function"?haKeys(o):o);
     const bu={}; for(let i=startBank;i<bank.length;i++) bu[i]=bank[i]; if(Object.keys(bu).length) db.ref("mastery/"+kid+"_custom_items").update(bu);
-    if(Object.keys(modes).length) db.ref("mastery/"+kid+"_settings/cat_modes").update(hk(modes));
-    if(Object.keys(intro).length) db.ref("mastery/"+kid+"_settings/cat_intro_max").update(hk(intro));
-    if(Object.keys(gates).length) db.ref("mastery/"+kid+"_settings/cat_gate").update(hk(gates));
-    if(Object.keys(defs).length) db.ref("mastery/"+kid+"_settings/definitions").update(hk(defs));
+    if(Object.keys(modes).length) db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(modes):modes));
+    if(Object.keys(intro).length) db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(intro):intro));
+    if(Object.keys(gates).length) db.ref("mastery/"+kid+"_settings/cat_gate").update((typeof haKeys==="function"?haKeys(gates):gates));
+    if(Object.keys(defs).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(defs):defs));
     db.ref("unitStudies/"+u.id+"/enrolled/"+kid).set(true);
   }
 }
