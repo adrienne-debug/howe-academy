@@ -514,6 +514,8 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"unitStudies/\"+id+\"/track/days/\"+k+\"/\"+part",
   "\"unitStudies/\"+u.id",
   "\"unitStudies/\"+u.id+\"/planDismiss/\"+kid",
+  "\"unitStudies/\"+uid+\"/breakDone\"",   // 🏖 UNITBREAK 2026-12-03 (a unit keeps going on breaks): Mom's ✓ Done for today — ONE set {d, from} (once a day), set to null by ↩ Undo; Mom only, ?dryrun=1 inert; outside the curriculum
+  "\"unitStudies/\"+uid+\"/breakRun\"",   // 🏖 UNITBREAK 2026-12-03: the unit page's 🏖 Keep going on breaks switch — ONE set true / null; Mom only, ?dryrun=1 inert
   "\"unitStudies/\"+uid+\"/opening/\"+key",
   "\"unitStudies/\"+uid+\"/opening/poem\"",
   "\"unitStudies/\"+uid+\"/opening/sound\"",

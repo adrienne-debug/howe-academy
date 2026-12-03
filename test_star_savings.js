@@ -1,8 +1,10 @@
 /*
  * Node tests — 🐷 Star Savings (Ellis's ask 2026-10-31; Adrienne's yes to the recommended answers the same day):
  * opens once the Star Bank reaches 5,000 · 1% every Sunday, compounding, rounded down · interest is calculated,
- * never written · taking stars out waits for Mom's yes · a rate change only reaches later Sundays · docks never
- * touch savings · Mom's settings need the store PIN.
+ * never written · taking stars out goes through at once (SAVOUT_NOW, her words 2026-12-03: "i dont need to approve
+ * when a kid takes points out of savings"; it waited for Mom's yes before, and an old ask still waiting keeps her
+ * yes / no — see test_savings_out_now.js) · a rate change only reaches later Sundays · docks never touch savings ·
+ * Mom's settings need the store PIN.
  *   run:  node test_star_savings.js
  */
 process.env.TZ = "America/New_York";
@@ -89,7 +91,7 @@ console.log("\n── a deposit starts earning the NEXT Sunday ──");
   // Nov 1: 5000→5050 · Nov 8: (5050+1000)=6050 → +60 → 6110, then the 12:00 AM Sunday deposit lands after → 6610
   ok("mid-week 1,000 earns on Sun Nov 8; the deposit made AT Sunday 12:00 AM waits a week", c.savBalance("ellis", new Date(2026, 10, 8, 12)) === 6610, c.savBalance("ellis", new Date(2026, 10, 8, 12)));
 }
-console.log("\n── taking stars out waits for Mom ──");
+console.log("\n── taking stars out goes through at once (SAVOUT_NOW 2026-12-03) ──");
 {
   const W = world({ claims: claims(5000), bank: { ellis: { savings: { a: dep(5000, "2026-10-25T10:00:00-04:00") } } } });
   const { c, writes, yes } = W;
@@ -97,16 +99,22 @@ console.log("\n── taking stars out waits for Mom ──");
   c.savMoveOut("ellis", bal + 1);
   ok("more than savings holds is refused", writes.length === 0);
   c.savMoveOut("ellis", 2000); yes();
-  ok("asking writes ONE pending move out", writes.length === 1 && writes[0][2].dir === "out" && writes[0][2].status === "pending", writes);
-  const id = writes[0][1].split("/").pop();
-  ok("…savings drops right away (waiting stars don't earn)", c.savBalance("ellis") === bal - 2000);
-  ok("…and spending does NOT go up yet", c.bankBalance("ellis") === 0, c.bankBalance("ellis"));
+  ok("taking out writes ONE done move out", writes.length === 1 && writes[0][2].dir === "out" && writes[0][2].status === "done", writes);
+  ok("…savings drops right away", c.savBalance("ellis") === bal - 2000);
+  ok("…and spending goes up in the same tap", c.bankBalance("ellis") === 2000, c.bankBalance("ellis"));
+  ok("nothing shows as waiting for Mom on the card", !/waiting for Mom/.test(c._savSectionHTML("ellis", false)));
+}
+console.log("\n── an old ask still waiting keeps Mom's yes / no ──");
+{
+  const { c, writes } = world({ claims: claims(5000), bank: { ellis: { savings: {
+    a: dep(5000, "2026-10-25T10:00:00-04:00"), p: out(2000, "2026-10-28T10:00:00-04:00", "pending") } } } });
   ok("it shows as waiting for Mom on the card", /waiting for Mom/.test(c._savSectionHTML("ellis", false)));
   ok("…with no Yes/No buttons for the kid", !/savApprove/.test(c._savSectionHTML("ellis", false)));
-  c.savApprove("ellis", id);
-  ok("a kid can't approve it (no Mom) — nothing written", writes.length === 1);
-  c.savDecline("ellis", id);
-  ok("…or decline it", writes.length === 1);
+  ok("…savings is already down (waiting stars don't earn) and spending is not up yet", c.savBalance("ellis", new Date(2026, 9, 31, 12)) === 3000 && c.bankBalance("ellis") === 0);
+  c.savApprove("ellis", "p");
+  ok("a kid can't approve it (no Mom) — nothing written", writes.length === 0);
+  c.savDecline("ellis", "p");
+  ok("…or decline it", writes.length === 0);
 }
 {
   const { c, writes } = world({ mom: true, claims: claims(5000), bank: { ellis: { savings: {
