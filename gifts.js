@@ -1805,7 +1805,7 @@ function pdLeap(y){return y%4===0&&(y%100!==0||y%400===0);}
 function pdDateStr(x){   // a form row → {date:"YYYY-MM-DD"|"--MM-DD"} or {err:"words"}
   const m=+x.m,d=+x.d,y=String(x.y||"").trim();
   if(!(m>=1&&m<=12)||!(d>=1))return {err:"Pick a month and a day for each date"};
-  if(d>PD_MDAYS[m-1])return {err:PD_MONTHS[m-1]+" has no "+d+"th"};
+  if(d>PD_MDAYS[m-1])return {err:PD_MONTHS[m-1]+" only has "+PD_MDAYS[m-1]+" days"};
   if(y&&!/^\d{4}$/.test(y))return {err:"A year is 4 numbers, like 2012 — or leave it empty"};
   if(y&&m===2&&d===29&&!pdLeap(+y))return {err:"February "+y+" had no 29th"};
   return {date:(y||"-")+"-"+pad2(m)+"-"+pad2(d)};

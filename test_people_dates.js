@@ -76,8 +76,9 @@ console.log("\n# a date row → the stored form");
   ok("no year → --MM-DD (what nextBday already reads)", ds({ m: "12", d: "31", y: "" }).date === "--12-31");
   ok("Feb 29 with no year is fine", ds({ m: "2", d: "29", y: "" }).date === "--02-29");
   ok("Feb 29 in a leap year is fine", ds({ m: "2", d: "29", y: "2016" }).date === "2016-02-29");
+  ok("Feb 30 → February only has 29 days", ds({ m: "2", d: "30", y: "" }).err === "February only has 29 days");
   ok("Feb 29 2023 → says why", /no 29th/.test(ds({ m: "2", d: "29", y: "2023" }).err || ""));
-  ok("April 31 → says why", /April has no 31th/.test(ds({ m: "4", d: "31", y: "" }).err || ""));
+  ok("April 31 → says why", /April only has 30 days/.test(ds({ m: "4", d: "31", y: "" }).err || ""));
   ok("no month / no day → says why", /month and a day/.test(ds({ m: "", d: "3" }).err || "") && /month and a day/.test(ds({ m: "3", d: "" }).err || ""));
   ok("a 2-number year → says why", /4 numbers/.test(ds({ m: "3", d: "3", y: "12" }).err || ""));
 }
@@ -156,7 +157,7 @@ console.log("\n# extra dates: add · edit · remove");
   ok("a date this form never showed is never removed", v["dates/d1"] === null && !("dates/d9" in v) && person("p-ann").dates.d9 && person("p-ann").dates.d2);
   // bad date: nothing written, form stays open
   reset(D()); W.gfEditPerson("p-pip"); W.gfPdAdd(); W.gfPdSet(0, "m", "4"); W.gfPdSet(0, "d", "31"); W.gfSave();
-  ok("a bad date: nothing written, the form stays open, she's told why", S.writes.length === 0 && T.edit() && T.edit().kind === "person" && /April has no 31th/.test(S.toasts.join("|")));
+  ok("a bad date: nothing written, the form stays open, she's told why", S.writes.length === 0 && T.edit() && T.edit().kind === "person" && /April only has 30 days/.test(S.toasts.join("|")));
   W.gfPdSet(0, "d", ""); W.gfSave(); ok("…a missing day too", S.writes.length === 0 && /month and a day/.test(S.toasts.join("|")));
   // ＋ Add a person from the list (new person: name, category, birthday, ticks, a date)
   reset(D()); W.gfGo("dates"); W.gfPdCat("friends"); W.gfDatesAdd();
