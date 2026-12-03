@@ -21,6 +21,9 @@
  *   F. the short list: rows on / off it, no rows picked, a tick pays, the house plan, a row off the list is never late; with
  *      "Same as a normal day" only rows ON the list can cost.   G. a single break day.   H. a family with the star rules off.
  *   I. a trip and the old chores / all breaks: identical to the control.   J. the break day's school side and the unit's day.
+ *   K. the house plan on a short-list day goes through BREAKSTAND's own doors (the hub's review 2026-12-03): a plan stored before the
+ *      break was saved keeps no kid's house row off the list; the plan's empty day hides the grown-ups' rows too; carried turns and
+ *      every-N chores across a short-list break land exactly as across a "chores" break.
  * No kid or family names.   run: node test_holiday_home.js
  */
 "use strict";
@@ -46,19 +49,19 @@ const SHORT_LABELS = ["Brush teeth", "Feed the fish", "Scoop the litter", "Unloa
 
 // ── A. the source and the control ──
 console.log("A. the change in the source; the control is this tree with it taken out");
-ok("one HOLHOME block, right after the trip block", count(SRC, "// 🎄 HOLHOME_START") === 1 && count(SRC, "// HOLHOME_END\n") === 1 && SRC.indexOf("// TRIPMODE_END\n// 🎄 HOLHOME_START") > 0);
-ok("every change of holiday_home_changes.json is in index.html exactly once", CH.length === 9 && CH.every(c => count(SRC, c[2]) === 1), CH.filter(c => count(SRC, c[2]) !== 1).map(c => c[0]));
+ok("one HOLHOME block, right after the BREAKSTAND block (which follows the trip block)", count(SRC, "// 🎄 HOLHOME_START") === 1 && count(SRC, "// HOLHOME_END\n") === 1 && SRC.indexOf("// BREAKSTAND_END\n// 🎄 HOLHOME_START") > 0);
+ok("every change of holiday_home_changes.json is in index.html exactly once", CH.length === 11 && CH.every(c => count(SRC, c[2]) === 1), CH.filter(c => count(SRC, c[2]) !== 1).map(c => c[0]));
 function strip(src) { for (let i = CH.length - 1; i >= 0; i--) { const [w, before, now] = CH[i]; if (count(src, now) !== 1) throw new Error("change " + w + " not found once"); src = src.split(now).join(before); } return src; }
 const CONTROL = strip(SRC);
 const HAS = /HOLHOME|HOLLIST|\bhol(?!Lines\b)[A-Z]\w*\b|_holM|"hol"|\.hol\b|cal-add-where|cal-add-lists|cal-add-stars|holiday list/;
 ok("the control lacks the feature: no HOLHOME mark, no hol… name, no row field, no new form pick — and this tree has them", !HAS.test(CONTROL) && HAS.test(SRC) && CONTROL.length < SRC.length, (HAS.exec(CONTROL) || [])[0]);
-ok("the control differs from this tree by those nine pieces only (put back, it is this tree again)", CH.reduce((s, c) => { if (count(s, c[1]) < 1) throw new Error("before of " + c[0] + " missing"); return s; }, CONTROL).length === CONTROL.length && SRC.length - CONTROL.length === CH.reduce((n, c) => n + c[2].length - c[1].length, 0));
+ok("the control differs from this tree by those eleven pieces only (put back, it is this tree again)", CH.reduce((s, c) => { if (count(s, c[1]) < 1) throw new Error("before of " + c[0] + " missing"); return s; }, CONTROL).length === CONTROL.length && SRC.length - CONTROL.length === CH.reduce((n, c) => n + c[2].length - c[1].length, 0));
 const BLK = SRC.slice(SRC.indexOf("// 🎄 HOLHOME_START"), SRC.indexOf("// HOLHOME_END\n"));
 { const code = BLK.replace(/\/\/[^\n]*/g, ""), outside = CH.filter(c => c[0] !== "block").map(c => c[2].replace(c[1], "") || c[2]).join("\n");
   ok("the block writes nothing (no db, no storage, no timer): the form's picks ride calSave's own write", !/\bdb\b|HA_LS|localStorage|setTimeout|setInterval|\.set\(|\.update\(|\.remove\(/.test(code));
   ok("every hook outside the block is typeof-guarded (a copy without the block runs as before)", ["holDay", "holOffCycle", "holShortOn", "holFormHTML", "holFormRead", "holCardHTML"].every(f => { const uses = CH.filter(c => c[0] !== "block").map(c => c[2]).join("\n").split("\n").filter(l => l.indexOf(f + "(") >= 0); return uses.length >= 1 && uses.every(l => l.indexOf('typeof ' + f + '==="function"') >= 0); }));
   ok("the trip's own doors are widened once each, keeping the trip's answer first", ["tripFrom=function(){ const a=F(), b=holFrom(); return a>b?a:b; };", "tripRowOff=function(st,iso){ return R(st,iso)||holRowOff(st,iso); };", "tripAny=function(st){ return Y(st)||holList().length>0; };", "tripAway=function(dn){ return A(dn)||holShortOn(routineDateISO(dn)); };"].every(l => count(BLK, l) === 1));
-  ok("no pinned trip line was touched: every piece of trip_mode_changes.json is still in index.html once", JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "trip_mode_changes.json"), "utf8")).changes.every(c => count(SRC, c[2]) === 1));
+  ok("no pinned trip line was touched: every piece of trip_mode_changes.json is still in index.html once", (function () { const T = require("./test_fixtures/plan_break_standdown_out.js").out(SRC); return JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "trip_mode_changes.json"), "utf8")).changes.every(c => count(T, c[2]) === 1); })());   // ⏸ BREAKSTAND sits on hdOv's TRIPMODE line: taken out first, as trip_mode_out.js does
   ok("no regex lookbehind, no optional chaining / ?? in the new lines", !/\(\?<[=!]|\?\.[a-zA-Z_(\[]|\?\?/.test(code + outside)); }
 ok("no 🔀 anywhere in index.html", SRC.indexOf("\u{1F500}") < 0);
 const H0 = HJS.indexOf("// HOLLIST_START"), H1 = HJS.indexOf("// HOLLIST_END\n"), HBLK = HJS.slice(H0, H1 + "// HOLLIST_END".length), HCONTROL = HJS.slice(0, H0) + HJS.slice(H1 + "// HOLLIST_END\n".length);
@@ -77,6 +80,10 @@ function tree(o) {
   jb.an_a_cage = K({ label: "Clean the cage", emoji: "🐹", who: "kid_a", slot: "chores", cad: "wk:2", area: "animals", pts: 10, order: 8 });   // Wednesdays
   jb.an_b_dog = K({ label: "Brush the dog", emoji: "🐕", who: "kid_b", slot: "chores", cad: "wk:" + DOW(sh.dog), area: "animals", pts: 10, order: 3 });   // 2 days before the break
   jb.c_b_porch = K({ label: "Sweep the porch", emoji: "🧹", who: "kid_b", slot: "chores", cad: "wk:" + DOW(sh.eve), minutes: 5, pts: 10, can: ["kid_b"], order: 4 });   // a plan row, the day before
+  if (o.everyN) {   // test_plan_break_standdown.js's every-N rows: a kid's every 3 days, Dad's every 10 days
+    jb.c_c_dust = K({ label: "Dust the shelves", emoji: "🪶", who: "kid_c", slot: "chores", cad: "3d", minutes: 5, pts: 5, lastDone: "2027-01-10", order: 3 });
+    jb.d_garage = K({ label: "Sweep the garage", who: "dad", slot: "", cad: "10d", minutes: 10, lastDone: "2027-01-15", src: { kind: "dadChore", id: "garage" }, order: 2 });
+  }
   (o.hol || []).forEach(id => { jb[id].hol = true; });
   fx.calendar.coops = {};
   if (o.brk) fx.calendar.vacations = { v1: Object.assign({ name: "Winter Break", start: sh.start, end: sh.end }, o.brk) };
@@ -109,6 +116,8 @@ async function world(o) {
   W.streaks = (k) => JSON.parse(A.run('JSON.stringify(["morning","afternoon","chores","evening"].map(function(s){ return lsStreak(s,"' + k + '"); }))'));
   W.streaksSettled = async (k) => { let a = null, b = W.streaks(k); for (let i = 0; i < 8 && J(a) !== J(b); i++) { a = b; await sched.run(clock.now + 3000); b = W.streaks(k); } return b; };
   W.dump = () => J(db.get(""));
+  W.grown = () => JSON.parse(A.run('JSON.stringify((function(){ var J=hhJobs(), o=[]; [["mom",mcAll()],["dad",dcAll()]].forEach(function(x){ Object.keys(x[1]).forEach(function(key){ var c=x[1][key]; if(key.charAt(0)==="_"||!c) return; var id=Object.keys(J).find(function(y){ return J[y].who===x[0]&&((J[y].src&&J[y].src.id)||y)===key; }); if(c.hd||(id&&hdManaged(J[id]))) o.push(x[0]+" "+c.label); }); }); return o; })())'));
+  W.clean = (k) => JSON.parse(A.run('JSON.stringify(hhCleanRows("' + k + '",_todayStr(),_todayDay).map(function(x){ return x.label; }))'));
   return W;
 }
 // the replay: ticks every day before the break (kid_b leaves the dog and, on the last day, the porch), then NO taps
@@ -331,6 +340,8 @@ const want = x => !ONLY || ONLY.split(",").indexOf(x) >= 0;
     const iDsh = W.R('rtStepsFor("chores","kid_a").findIndex(function(x){ return x.label==="Unload the dishwasher"; })'), b1 = W.bank().map(x => x.kid + x.id), newB1 = () => W.bank().filter(x => b1.indexOf(x.kid + x.id) < 0);
     W.R('toggleRtStep("chores","kid_a",' + iDsh + ')'); await W.sched.run(W.clock.now + 3000);
     ok("a house chore on the list is its owner's own row that day and pays its stars (Unload the dishwasher, +10)", newB1().length === 1 && newB1()[0].amount === 10 && W.R('rtDoneOn("chores","kid_a",day,' + iDsh + ')') === true, newB1());
+    ok("the plan's empty day (BREAKSTAND's brkStandR, widened): no house chore the plan hands out is on Mom's or Dad's list; the control's plan gives them theirs", W.grown().length === 0 && C.grown().length > 0 && W.R('brkStandR("2027-01-20")===HOL_EMPTY') === true && W.R('brkStandR("2027-01-18")') === null, [W.grown(), C.grown()]);
+    ok("…and the house chore ON the list stays its owner's row in the room list too (hhCleanRows kid_a = the dishwasher only; kid_b and kid_c none)", J(W.clean("kid_a")) === J(["Unload the dishwasher"]) && W.clean("kid_b").length === 0 && W.clean("kid_c").length === 0, [W.clean("kid_a"), W.clean("kid_b"), W.clean("kid_c")]);
     ok("the house plan builds no day on a short-list day (in the control it does)", !W.db.get("houseDay/2027-01-20") && !W.db.get("houseDay/2027-01-19") && !!W.db.get("houseDay/2027-01-18/built/ok") && !!C.db.get("houseDay/2027-01-20/built/ok"));
     // no rows picked
     ok("no row picked yet: every list of every kid is empty, nothing is drawn, nothing is owed (Morning complete for all)", KIDS.every(k => LISTS.every(s => dn[k][s].length === 0) && count(hn[k], "sl-check-row") === 0) && N.R('ROSTER.filter(function(k){ return morningStepsFor(k).length>0; }).every(function(k){ return morningComplete(k,day); })') === true, dn);
@@ -361,6 +372,44 @@ const want = x => !ONLY || ONLY.split(",").indexOf(x) >= 0;
       ok("…and every day of the break drew only listed rows", !bad.length, bad.map(d => d + ": " + SE.html[d + " am"].kid_a.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 300))); }
   }
 
+  // ── K. the house plan through BREAKSTAND's doors ──
+  console.log("K. the house plan on a short-list day: BREAKSTAND's doors  (" + secs() + ")");
+  if (want("K")) {
+    // a plan stored for the day before the break was saved (as BREAKSTAND's own "break saved mid-day"): it stays; no kid's row off the list shows
+    for (const lists of ["short", "chores"]) {
+      const W = await world({ name: "midday " + lists, hol: SHORT }), d = "2027-01-20";
+      await W.at(d, 7, 0); const before = J(W.db.get("houseDay/" + d)), g0 = W.grown();
+      const brk = lists === "short" ? { name: "Snow Day", date: d, pause: "school", lists: "short", stars: "earn" } : { name: "Snow Day", date: d, pause: "chores" };
+      W.R('(function(){ var h=' + J(brk) + '; calendarData.holidays=Object.assign({},calendarData.holidays,{h1:h}); db.ref("calendar/holidays/h1").set(h); })()');
+      await W.at(d, 10, 0); const due = W.due(), h = await W.draw("mid"), after = J(W.db.get("houseDay/" + d)), g1 = W.grown();
+      const plan = Object.keys(JSON.parse(before).plan || {}), J0 = W.db.get("household/jobs"), offPlan = plan.filter(id => ["kid_a", "kid_b", "kid_c", "kid_d"].indexOf(JSON.parse(before).plan[id].who) >= 0 && !J0[id].hol);
+      if (lists === "short") {
+        console.log("K. a short-list day saved at 10:00 after the day's plan was built (" + plan.length + " plan rows, " + offPlan.length + " of them a kid's and off the list)");
+        ok("the stored plan stays as it was (as BREAKSTAND keeps a built day): nothing rebuilt, nothing removed", before === after && plan.length > 5 && offPlan.length >= 3);
+        ok("no house row off the list is on any kid's list: kid_a has teeth + the fish, the litter + the dishwasher (its plan row); kid_b the vitamin; kid_c and kid_d nothing", J(due.kid_a.morning.slice().sort()) === J(["Brush teeth", "Feed the fish"]) && J(due.kid_a.chores.slice().sort()) === J(["Scoop the litter", "Unload the dishwasher"]) && LISTS.every(s => J(due.kid_b[s]) === J(s === "evening" ? ["Take your vitamin"] : [])) && ["kid_c", "kid_d"].every(k => LISTS.every(s => due[k][s].length === 0)), due);
+        ok("…and none is drawn (the stored plan's off-list rows: " + offPlan.map(id => J0[id].label).join(", ") + ")", offPlan.every(id => KIDS.every(k => h[k].indexOf(J0[id].label) < 0)) && h.kid_a.indexOf("Unload the dishwasher") > 0);
+        ok("Mom's and Dad's rows from that stored plan stay for the day, as on a chores day saved mid-day (BREAKSTAND: a built day is kept)", J(g1) === J(g0) && g1.length > 0, [g0, g1]);
+        W.midShort = g1;
+      } else ok("…the same on a chores day saved mid-day (BREAKSTAND's own rule): the stored plan and the grown-ups' rows stay", before === after && J(g1) === J(g0) && g1.length > 0);
+    }
+    // carried turns and every-N chores across a short-list break land exactly as across a "chores" break
+    const sh = SHAPES.tue, after = days(sh.first, add(sh.first, 7));
+    const run = async (o) => { const W = await replay(o); await W.at(sh.first, 20, 30); await W.tickAll([]); for (const d of after.slice(1)) { await W.at(d, 7, 0); await W.at(d, 20, 30); await W.tickAll([]); } return W; };
+    const WS = await run({ name: "K short", shape: "tue", everyN: true, hol: SHORT, brk: { pause: "school", lists: "short" } }), WC = await run({ name: "K chores", shape: "tue", everyN: true, brk: { pause: "chores" } });
+    const plan = (W, d) => W.db.get("houseDay/" + d + "/plan") || {}, dueOn = (W, id) => after.filter(d => plan(W, d)[id]);
+    console.log("K. a whole short-list break (tue shape) next to the same break with pause \"chores\", no taps in it, everything ticked after  (" + secs() + ")");
+    ok("its days are one BREAKSTAND run, named for the look-ahead: " + J(WS.R("JSON.stringify(brkRunsOv())")), WS.R("JSON.stringify(brkRunsOv())") === J([{ s: sh.start, e: sh.end, name: "Winter Break (🎄 holiday list only)" }]) && WC.R("JSON.stringify(brkRunsOv())") === J([{ s: sh.start, e: sh.end, name: "Winter Break" }]));
+    ok("the first day's stored inputs carry that run (hdOv rest) and no turn from before it", J(JSON.parse(WS.R('JSON.stringify(hdOv("' + sh.first + '").rest)'))) === J([{ s: sh.start, e: sh.end, name: "Winter Break (🎄 holiday list only)" }]) && JSON.parse(WS.R('JSON.stringify(hdOv("' + sh.first + '").carry||[])')).every(x => !(x.since < sh.first)));
+    ok("no plan built in either break", days(sh.start, sh.end).every(d => !WS.db.get("houseDay/" + d) && !WC.db.get("houseDay/" + d)));
+    { const st = plan(WS, sh.first);
+      ok("the first day after (" + sh.first + "): no row late or skipped, nothing waiting or dropped, every row came due that day (the porch left the day before is not carried)", Object.keys(st).length > 5 && Object.values(st).every(x => !(x.late > 0) && !(x.sk > 0) && x.since === sh.first) && !WS.db.get("houseDay/" + sh.first + "/wait") && !WS.db.get("houseDay/" + sh.first + "/miss"), st); }
+    const diff = after.filter(d => J(plan(WS, d)) !== J(plan(WC, d)));
+    ok("every stored plan of the week after = the chores break's, day for day (" + after[0] + " → " + after[after.length - 1] + ")", diff.length === 0, diff.map(d => [d, plan(WS, d), plan(WC, d)]).slice(0, 1));
+    ok("every 3 days: Dust the shelves (its turns in the break count as done) is due " + J(dueOn(WS, "c_c_dust")) + ", row for row as after the chores break (the same since and late), not on the first day", dueOn(WS, "c_c_dust").length >= 2 && J(dueOn(WS, "c_c_dust")) === J(dueOn(WC, "c_c_dust")) && !plan(WS, sh.first).c_c_dust && J(dueOn(WS, "c_c_dust").map(d => plan(WS, d).c_c_dust)) === J(dueOn(WC, "c_c_dust").map(d => plan(WC, d).c_c_dust)), [dueOn(WS, "c_c_dust"), dueOn(WC, "c_c_dust"), dueOn(WS, "c_c_dust").map(d => plan(WS, d).c_c_dust)]);
+    ok("every 7 days and every 10 days (Mop the kitchen, Dad's garage): the same days as after the chores break", ["c_b_mop", "d_garage"].every(id => J(dueOn(WS, id)) === J(dueOn(WC, id))), ["c_b_mop", "d_garage"].map(id => [dueOn(WS, id), dueOn(WC, id)]));
+    ok("no hdrop_ and no plan \"— not done\" line for the break in either", ![WS, WC].some(W => W.bank().some(x => /^hdrop_/.test(x.id)) || W.rlog(["miss"]).some(x => /^miss_h_/.test(x.key))));
+  }
+
   // ── G. a single break day ──
   console.log("G. a single break day (a one-day holiday, Wed 2027-01-13), short list + nothing is taken away  (" + secs() + ")");
   if (want("G")) { const cal = { holidays: { h1: { name: "Snow Day", date: "2027-01-13", pause: "school", lists: "short", stars: "earn" } } }, calP = { holidays: { h1: { name: "Snow Day", date: "2027-01-13", pause: "school" } } };
@@ -369,7 +418,13 @@ const want = x => !ONLY || ONLY.split(",").indexOf(x) >= 0;
     ok("that Wednesday shows only the holiday list (the cage, a Wednesday row off the list, is not on it)", J(G.wed.kid_a.chores.slice().sort()) === J(["Scoop the litter", "Unload the dishwasher"]) && G.wed.kid_a.chores.indexOf("Clean the cage") < 0 && P.wed.kid_a.chores.indexOf("Clean the cage") >= 0);
     ok("nothing done that day costs anything afterwards: no penalty line, no \"— not done\", no fallen stars on Thursday or Friday; the cage is not late", !G.bank().some(b => PEN.test(b.id)) && G.rlog(["miss", "zero", "amz"]).length === 0 && ["2027-01-14 am", "2027-01-14 pm", "2027-01-15 am", "2027-01-15 pm"].every(t => KIDS.every(k => G.html[t][k].indexOf(STRIKE) < 0)) && G.html["2027-01-14 am"].kid_a.indexOf("Clean the cage") < 0);
     ok("the same day with no pick is the control, byte for byte (database and every drawn list) — and there the whole lists show that day", same(P, C) && P.wed.kid_a.chores.indexOf("Clean the cage") >= 0 && J(P.wed) !== J(G.wed), same(P, C) ? "" : firstDiff(P, C));
-    ok("the days before it are the control's too with the pick (the lists drawn through Tuesday evening are identical)", days("2027-01-03", "2027-01-12").every(d => J(G.html[d + " am"]) === J(C.html[d + " am"]) && J(G.html[d + " pm"]) === J(C.html[d + " pm"])));
+    // ⏸ since the hub's review a short-list day is a BREAKSTAND day for the house plan's readers, so the days before it read as the days
+    //   before a "chores" day do. On Sunday 01-10 (the first day of a new week) the 🔥 walk asks the plan's reader for last week's
+    //   Wednesday by name, and the reader dates it this week's (01-13): BREAKSTAND's own chores day moves that 🔥 the same way (5, not 6).
+    const CB = await run({ name: "one day chores control", hol: SHORT, cal: { holidays: { h1: { name: "Snow Day", date: "2027-01-13", pause: "chores" } } }, base: true }), before = days("2027-01-03", "2027-01-12");
+    const diffs = (X, Y, f) => before.filter(d => [" am", " pm"].some(t => KIDS.some(k => f(X.html[d + t][k]) !== f(Y.html[d + t][k]))));
+    ok("the days before it are what the days before a \"chores\" day are in the control (BREAKSTAND's reader), every list drawn through Tuesday evening", diffs(G, CB, x => x).length === 0, diffs(G, CB, x => x));
+    ok("…and against the control with no pick they differ only in a 🔥 number (as BREAKSTAND's chores day does: noted, not changed here)", diffs(G, C, x => x.replace(/🔥 \d+/g, "🔥")).length === 0 && diffs(CB, C, x => x).length > 0, [diffs(G, C, x => x.replace(/🔥 \d+/g, "🔥")), diffs(CB, C, x => x)]);
   }
 
   // ── H. a family with the star rules off ──
