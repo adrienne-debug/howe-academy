@@ -4856,14 +4856,14 @@
     }
     return boxes + "\n" + pills;
   }
-  // NB_SCORECARD_START — 📊 a kid's test-score card comes from the family's own data, never from this shared file (Mom 2026-12-02:
-  // "Yes, move them"). ctx.scoreCard = notebookSettings/<kid>/scoreCard (index.html haNbContext). Shape + why: NOTES_notebook_hub_blocks.md.
-  // No card (another family, or before it is saved) → the score block is simply left off its page; nothing is made up.
+  // NB_SCORECARD_START — 📊 a kid's test-score card comes from the family's own test reports, never from this shared file (Mom
+  // 2026-12-02: "Yes, move them", then "just link their test data"). ctx.scoreCard is built by index.html nbScoreCardCtx (NBSCORECTX)
+  // from the 📊 Test scores data. No report → the score block is simply left off its page; nothing is made up. Notes: NOTES_notebook_hub_blocks.md.
   function nbScList(v) { return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === "object" ? Object.keys(v).sort(function (a, b) { return a - b; }).map(function (k) { return v[k]; }).filter(Boolean) : []); }
   function nbScTxt(v) { return String(v == null ? "" : v).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
   function nbScoreCard(sc) {
     if (!sc || typeof sc !== "object") return null;
-    var iowa = nbScList(sc.iowa).map(function (r) { return { subject: nbScTxt(r.subject), ge: nbScTxt(r.ge), npr: nbScTxt(r.npr), flag: String(r.flag || "").replace(/[^a-z]/g, "") }; }).filter(function (r) { return r.subject; });
+    var iowa = nbScList(sc.iowa).map(function (r) { return { key: String(r.key || "").replace(/[^a-z_]/g, ""), subject: nbScTxt(r.subject), ge: nbScTxt(r.ge), npr: nbScTxt(r.npr), flag: String(r.flag || "").replace(/[^a-z]/g, "") }; }).filter(function (r) { return r.subject; });
     var focus = nbScList(sc.focus).map(function (f) { return { head: nbScTxt(f.head), note: nbScTxt(f.note), tone: f.tone === "blue" ? "blue" : "red" }; }).filter(function (f) { return f.head; });
     var cg = sc.cogat && typeof sc.cogat === "object" ? { verbal: nbScTxt(sc.cogat.verbal), quantitative: nbScTxt(sc.cogat.quantitative), nonverbal: nbScTxt(sc.cogat.nonverbal) } : null;
     if (!iowa.length && !focus.length) return null;
@@ -7448,7 +7448,8 @@ ${extraStrip || ""}
     var schoolDays = nbCalendarDays(datesMap);   // NBDAYORDER: calendar order from the week's real start day
     var skillSubjects = lnSkillSubjects(tasks, student, 6);
     var paceRows = (ctx.pace && ctx.pace.length) ? ctx.pace.map(function (p) { return [p.subject, p.pct, p.status]; }) : lnPaceRows(tasks, student);
-    var scores = nbScoreCard(ctx.scoreCard);   // NB_SCORECARD: the family's own card, or null
+    var scores = nbScoreCard(ctx.scoreCard);   // NB_SCORECARD: built from the family's test reports, or null
+    if (scores) scores.iowa = scores.iowa.filter(function (r) { return ["conventions", "reading", "computation", "mathematics", "vocabulary"].indexOf(r.key) >= 0; });   // his Weekly Review's five subjects
     var passages = LINCOLN_DATA.banks.fallback_passages;
     var wn = parseInt(weekNum, 10) || 1;
     // Use this week's stored story if one exists (offline/proxy-generated, synced via Firebase); else the built-in fallback.
@@ -7534,7 +7535,7 @@ ${extraStrip || ""}
    *  (_css(), includes <style>) + brain-break (word-search/scramble/riddle/WYR)
    *  + daily page + 2 parent pages. Reuses the enrichment pages (ellis theme)
    *  + a Notes page. Logo (../Transformer/11.svg) → 🤖 (won't resolve in-app).
-   *  Header reads "4th Grade" and the Iowa tables print the family's score card (NB_SCORECARD) (her "lets start" on the
+   *  Header reads "4th Grade" and the Iowa tables print the family's test reports (NB_SCORECARD) (her "lets start" on the
    *  Ellis notebook rework, 2026-10-05 — the 3rd-grade label and the 2025 grade-2 scores had carried
    *  over from the Python source).
    * ========================================================================== */
@@ -7787,12 +7788,13 @@ ${ellFooter("Howe Academy · Training Simulation · Week " + weekNum + " · Chal
 </div>`;
   }
 
-  // NB_SCORECARD: the Mission Briefing's score table and the parent guide's focus cards, from the family's card (nbScoreCard)
+  // NB_SCORECARD: the Mission Briefing's score table and the parent guide's focus cards, from the family's card (nbScoreCard);
+  // this page has no "building" badge colour of its own — it wears the "growing" one
   function ellScoreTable(sc) {
     if (!sc || !sc.iowa.length) return "";
     var w = sc.iowa.reduce(function (m, r) { return Math.max(m, r.subject.length); }, 0);
     return '      <div class="sec-label sec-navy">Field Intel — Iowa' + (sc.test_date ? " · " + sc.test_date : "") + '</div>\n      <table class="iowa-table">\n' +
-      sc.iowa.map(function (r) { return '        <tr><td class="subj">' + r.subject + '</td>' + new Array(w - r.subject.length + 1).join(" ") + '<td class="stat">GE ' + r.ge + '</td><td class="stat">' + r.npr + '</td><td><span class="iowa-badge badge-' + r.flag + '">' + r.flag.toUpperCase() + '</span></td></tr>\n'; }).join("") +
+      sc.iowa.map(function (r) { return '        <tr><td class="subj">' + r.subject + '</td>' + new Array(w - r.subject.length + 1).join(" ") + '<td class="stat">GE ' + r.ge + '</td><td class="stat">' + r.npr + '</td><td><span class="iowa-badge badge-' + (r.flag === "building" ? "growing" : r.flag) + '">' + r.flag.toUpperCase() + '</span></td></tr>\n'; }).join("") +
       '      </table>\n\n';
   }
   function ellScoreFocus(sc) {
@@ -8275,7 +8277,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
 
     var pages = [];
     var day0 = orderedDays[0] || "monday";   // NBT_TODAY: the week's briefing and the first brain break go with the first school day
-    var scoreCard = nbScoreCard(ctx.scoreCard);   // NB_SCORECARD: the family's own card, or null
+    var scoreCard = nbScoreCard(ctx.scoreCard);   // NB_SCORECARD: built from the family's test reports, or null
     pages.push(nbTag(ctx, ellWeeklyPage(wn, weekDates, weekData, paceRows, summary, prevWeek, scoreCard), day0, "Week overview"));
     pages.push(nbTag(ctx, ellBrainBreakPage(0, wn), day0, "Brain break"));
     if (xpOn(ctx, "allAboutMe")) pages.push(nbTagXp(ctx, enPageAllAboutMe(T, ctx.personal || null, wn), "allAboutMe", "All About Me"));
