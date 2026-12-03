@@ -532,6 +532,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"unitStudies/\"+unitId+\"/enrolled/\"+kid",
   "\"unitStudies/\"+unitId+\"/keepWords\"",   // UNITKEEP (2026-11-22): 🃏 Words and facts I know tick, Mom only
   "\"unitStudies/\"+unitId+\"/kidStage/\"+kid",
+  "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/route\"",   // ✎ ROUTEBUILD 2026-12-03 (custom paths slice 4): a kid's custom path — ONE transaction claiming route.started/<piece> per start (Mom's tap, or by itself after a drill save), ONE remove for ↩ Back to the typical path (?dryrun=1 inert; outside the curriculum). Its Mastery writes reuse _ustWrite's own paths
   "\"unitStudies/\"+unitId+\"/nbActivity/\"+kid",
   "\"unitStudies/\"+unitId+\"/nbInsert\"",
   "\"unitStudies/\"+unitId+\"/planDismiss/\"+kid+\"/\"+key",

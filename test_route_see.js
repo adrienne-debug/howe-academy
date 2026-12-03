@@ -29,7 +29,7 @@ ok("its header is 6 lines or fewer, dated, quoting her words; the long notes liv
   && fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8").indexOf("## ROUTESEE") >= 0);
 const fA = IDX.indexOf("function _unitStageRowsHtml("), fB = IDX.indexOf("\n}\n", fA) + 3, FN = IDX.slice(fA, fB);
 ok("the hook is ONE whole line in _unitStageRowsHtml, right under the stage line and above \"Which book?\"",
-  IDX.split(HOOK).length === 2 && FN.indexOf("      h+='</div>';\n" + HOOK + "      h+=_umbHtml(") > 0);
+  IDX.split(HOOK).length === 2 && (FN.indexOf("      h+='</div>';\n" + HOOK + "      h+=_umbHtml(") > 0 || /      h\+='<\/div>';\n      if\(typeof routeSeeRowHtml[^\n]*\n      if\(typeof routeBuildRowHtml[^\n]*\/\/ ✎ ROUTEBUILD[^\n]*\n      h\+=_umbHtml\(/.test(FN)));   // ✎ ROUTEBUILD (slice 4): its one row hook follows this one
 ok("the number check's line is still the row's last line", /h\+=numCheckRowHtml\(u,k,esc,btn\);[^\n]*\n    h\+='<\/div>';\n  \}\);/.test(FN));
 ok("routeSeeRowHtml / routeSeeRunning are named only in the block and the hook", IDX.split("routeSeeRowHtml").length - 1 === 3 && IDX.split("routeSeeRunning").length - 1 === BLOCK.split("routeSeeRunning").length - 1);
 const NSS = IDX.slice(IDX.indexOf("// NSSOURCE_START"), IDX.indexOf("// NSSOURCE_END"));

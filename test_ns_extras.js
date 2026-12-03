@@ -48,7 +48,7 @@ ok("the readers name no pack one by one: _nsgForms, ntrainHeld, nbMpLinePack, _r
 // ── the two worlds ──
 let BI = IDX; const undone = [];
 for (let i = SWAPS.length - 1; i >= 0; i--) { const s = SWAPS[i]; if (BI.split(s.now).length === 2) { BI = BI.replace(s.now, () => s.was); undone.push(s.step); } }
-ok("BEFORE = this tree with each of the " + SWAPS.length + " swaps undone (each new text found once)", undone.length === SWAPS.length && !/NSEXTRAS|nsExtra/.test(BI), undone);
+ok("BEFORE = this tree with each of the " + SWAPS.length + " swaps undone (each new text found once)", undone.length === SWAPS.length && !/NSEXTRAS|nsExtra/.test(BI.replace(/\/\/ ROUTEBUILD_START[\s\S]*?\/\/ ROUTEBUILD_END\n/, "")), undone);   // ✎ ROUTEBUILD (slice 4) reads the list behind typeof guards
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nsextras-"));
 fs.writeFileSync(path.join(dir, "index.html"), BI);
 function boot(indexPath) {
