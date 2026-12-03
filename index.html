@@ -20184,7 +20184,8 @@ function _momApprovalsHTML(){
     if(rows) h+=hd("🛍 Star Store")+rows;
   }catch(e){}
 
-  // 🐷 savings: taking stars out waits for Mom's yes (SAVINGS, her yes 2026-10-31)
+  // 🐷 savings: asks from before 2026-12-03 that are still waiting for Mom's yes (SAVINGS, her yes 2026-10-31).
+  // SAVOUT_NOW: a new take-out no longer waits, so this heading only shows for those old asks.
   try{
     let rows="";
     if(typeof savPending==="function") SL_KIDS.forEach(k=>{
@@ -34364,7 +34365,8 @@ function bankBalance(kid){ const l=bankLedger(kid); return l.length?l[0].bal:0; 
 // can go in · taking stars out waits for Mom's yes, like big store buys · every kid, each with their own amount.
 // One record per move, bank/{kid}/savings/{id} = {amount, dir:"in"|"out", ts, iso, status}:
 //   in  → "done" straight away: leaves spending now (a "sav" line in bankLedger), starts earning next Sunday.
-//   out → "pending" until Mom says yes: leaves savings now (so it stops earning) and lands in spending on "done".
+//   out → "done" straight away since 2026-12-03 (SAVOUT_NOW below): leaves savings and lands in spending in one tap.
+//         Before that it was "pending" until Mom said yes; an old pending ask still leaves savings now and lands on "done".
 //   "declined" is ignored everywhere, as if it never happened (same as a declined store buy).
 // Interest is CALCULATED, never written: every Sunday at 12:00 AM pays floor(balance × rate%) on the balance at the
 // end of Saturday, and it compounds. Two tablets can't pay the same week twice, and nothing has to run on Sunday.
@@ -34465,22 +34467,29 @@ function savMoveInCommit(kid,amt){
   if(typeof renderAll==="function") renderAll();
   _savToast("\u{1F437} Saved "+amt.toLocaleString()+" ⭐");
 }
+// SAVOUT_NOW_START — her words 2026-12-03: "i dont need to approve when a kid takes points out of savings".
+// A kid's take-out goes through in the same tap: ONE record, written "done" (the shape a move has after Mom's yes),
+// so the stars leave savings and land in spending at once. Nothing waits for Mom, and nothing new is sent to her.
+// Still here: the "Is this <kid>?" check, never more than savings holds, the 30-second double-tap guard, and one
+// targeted write through _savPut. An ask already waiting from before ("pending") keeps Mom's ✓ Yes / ✗ No.
 function savMoveOut(kid,amtIn){
   const amt=_savAmt(kid,amtIn), sb=savBalance(kid);
   if(!amt){ _savToast("Type how many ⭐ to take out"); return; }
   if(amt>sb){ _savToast("Savings has "+sb.toLocaleString()+" ⭐"); return; }
-  if(_savDupe(kid,"out",amt)){ _savToast("You just asked for that — wait for Mom"); return; }
+  if(_savDupe(kid,"out",amt)){ _savToast("You just took out "+amt.toLocaleString()+" ⭐ — wait a minute before another one"); return; }
   _savConfirm(kid,"Take "+amt.toLocaleString()+" ⭐ out of savings",
-    'Mom says yes first. Stars waiting for Mom don’t earn interest.',
-    "Yes, I'm "+cap(kid)+" — ask Mom",
+    'They go to your spending stars now.<br>Stars you take out stop earning interest.',
+    "Yes, I'm "+cap(kid)+" — take it out",
     function(){ savMoveOutCommit(kid,amt); });
 }
 function savMoveOutCommit(kid,amt){
   if(amt>savBalance(kid)) return;
-  _savPut(kid,_savNewId(),{amount:amt,dir:"out",ts:nowTs(),iso:new Date().toISOString(),status:"pending"});
+  const iso=new Date().toISOString(), ts=nowTs();
+  _savPut(kid,_savNewId(),{amount:amt,dir:"out",ts:ts,iso:iso,status:"done",doneIso:iso,doneTs:ts});
   if(typeof renderAll==="function") renderAll();
-  _savToast("Asked Mom for "+amt.toLocaleString()+" ⭐ from savings \u{1F64B}");
+  _savToast("↩ Took "+amt.toLocaleString()+" ⭐ out of savings");
 }
+// SAVOUT_NOW_END
 function savApprove(kid,id){
   if(!momHere()) return;
   const r=bank[kid]&&bank[kid].savings&&bank[kid].savings[id]; if(!r||r.status!=="pending") return;
