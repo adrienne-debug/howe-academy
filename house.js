@@ -672,7 +672,7 @@ function hpEngineSet(on){
 // Cleaning level (hhLevelCurFor), the rotation order and cycles (SL_KIDS, SL_SLOTS, config/rotationPeriod) and the switch-on date.
 const HP_MON="2026-11-16", HP_SAT="2026-11-21";   // hhBudget only asks which day of the week: any Monday, any Saturday
 function hpPeople(){ const P={}; hpWho().forEach(function(w){ P[w]={school:hhBudget(w,HP_MON),weekend:hhBudget(w,HP_SAT),level:hhLevelCurFor(w),fit:hpFitOf(w)}; }); return P; }
-function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
+function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined/*GUC*/,gu:(typeof hhGuOv==="function"&&hhGuOv())||undefined/*GUC_*/}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
 // Today and the next 4 weeks (§4.3: "for the next 4 weeks the names respect the limits"), worked out when drawn and kept until the
 // table, a limit, a level, a cycle or the date changes.
 let _hpMemo=null;
@@ -778,7 +778,7 @@ function hpPersonHTML(){
     h+='</div>'; }
   h+=(typeof hwCardHTML==="function")?hwCardHTML():'';   // HOUSEWEEK: 📅 the week, set to this person
   h+=(typeof hoCardHTML==="function")?hoCardHTML():'';   // HOWOFTEN: 📊 how often, set to this person
-  h+=hpSettingsHTML(who);
+  h+=hpSettingsHTML(who);/*GUC*/h+=(typeof hpGuHTML==="function")?hpGuHTML():'';/*GUC_*/
   h+='<div style="font-size:14px;font-weight:800;margin:4px 2px 6px">📈 Habits</div>'+hhHabitsHTML(who);
   return h;
 }
@@ -790,6 +790,33 @@ function hpCovHTML(who,list){ const J=hhJobs(), L=(list||[]).filter(function(c){
   return '<div style="'+HP_HEAD+'">Done ahead of its day · skipped today ('+L.length+')</div>'+L.map(function(c){ const j=J[c.id]; return hpRow(c.id,j.emoji,j.label,_hhChip('done '+hpDay(c.done),'#dcfce7','#166534')+_hhChip('not on a list today','#f3f4f6','#6b7280')); }).join(''); }
 // COVEREDSEEN_END
 // HOUSEPERSON_END
+// GROWNUPCYCLE_UI_START — 👪 the house-wide switch and number for "kid chores that don't fit go to a grown-up, cycled" (her ask 2026-12-03, "Yes,
+// build it"; the rules are index.html GROWNUPCYCLE and the engine's GUC parts). One home: 👤 By person, above the picked person's ⚙ Settings.
+// Mom only (Dad has no setters on this page); one targeted path per tap, through _hhWrite() so ?dryrun=1 writes nothing:
+// household/meta/grownupHelp/on (true, or removed = off) and household/meta/grownupHelp/every (a number, or removed = off). Both start off.
+const HP_GU_N=[0,2,3,4,5,6,8,10];
+function hpGuN(){ const g=(typeof hhGuCfg==="function")?hhGuCfg():null; return (g&&g.every)||0; }
+// The grown-ups a kid's chore may go to with the switch on (none while it is off): the family's grown-ups, at the chore's level.
+function hpGuG(j){ const g=(typeof hhGuCfg==="function")?hhGuCfg():null; if(!g||!g.on||!j||!hhIsKid(j.who)) return []; const P=hdPeople(); return hhGrownups().filter(function(w){ return !!P[w]&&hhLevelOf(j)<=((P[w].level)||1); }); }
+function _hpGuWrite(k,v){ const m=householdData.meta=Object.assign({},householdData.meta), g=Object.assign({},m.grownupHelp); if(v===null) delete g[k]; else g[k]=v;
+  if(Object.keys(g).length) m.grownupHelp=g; else delete m.grownupHelp; householdOnValue(householdData);
+  if(_hhWrite()) db.ref("household/meta/grownupHelp/"+k).set(v); hhRender(); }
+function hpGuSet(on){ if(typeof momHere==="function"&&!momHere()) return null; const cur=!!((hhGuCfg()||{}).on); on=!!on; if(cur===on) return null; _hpGuWrite("on",on?true:null); return on; }
+function hpGuEvery(n){ if(typeof momHere==="function"&&!momHere()) return null; n=parseInt(n,10); const v=(n>=1&&n<=20)?n:null; if((hpGuN()||null)===v) return null; _hpGuWrite("every",v); return v===null?"":v; }
+function hpGuHTML(){
+  if(!hpWho().some(hhIsKid)) return '';   // a home with no kids: nothing to hand up
+  const mom=(typeof momHere!=="function")||momHere(), g=hhGuCfg()||{}, on=!!g.on, N=g.every||0, names=hhGrownups().map(hhWhoName).join(' or '), mode=hhEngineMode();
+  const sub='font-size:10.5px;color:var(--muted);margin-top:3px', row='padding:6px 12px;border-top:1px solid #f3f4f6;font-size:12.5px';
+  let h='<div style="'+HP_CARD+'"><div style="padding:9px 12px;font-size:14px;font-weight:800">👪 Grown-ups take a turn <span style="font-size:11px;font-weight:600;color:var(--muted)">the whole house</span></div>';
+  h+='<div style="'+row+'"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1">Chores that don’t fit go to a grown-up</span>'
+    +[[true,"On"],[false,"Off"]].map(function(x){ return mom?_hhBtn("hpGuSet("+x[0]+")",x[1],on===x[0]):_hhChip(x[1],on===x[0]?'#2B7A78':'#f3f4f6',on===x[0]?'#fff':'#475569'); }).join('')+'</div>'
+    +'<div style="'+sub+'">'+(on?'On: when a kid’s house chore doesn’t fit their minutes and no kid ticked on it has room, it goes to '+esc(names)+' — whoever has the most minutes left, after their own chores. When chores are tied, the one the kids have done the most times in a row is the one that goes, so every chore takes a turn.':'Off: a chore that doesn’t fit a kid goes only to someone ticked under “Who else can do it”, as now. On: '+esc(names)+' take what doesn’t fit, after their own chores, a different chore each time.')+'</div></div>';
+  h+='<div style="'+row+'"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1">Every chore takes a grown-up turn after</span>'
+    +(mom?_hcSel("hpGuEvery(this.value)",HP_GU_N.map(function(n){ return [n,n?n+" kid check-offs":"Off"]; }),N):'<b>'+(N?N+' kid check-offs':'Off')+'</b>')+'</div>'
+    +'<div style="'+sub+'">'+(N?'On: after '+N+' kid check-offs in a row, the next time goes to '+(on?esc(names):'a grown-up ticked on the chore')+(hhGrownups().length>1?' (they take turns)':'')+'. A number on a chore’s own card wins.'+(on?'':' With “Chores that don’t fit” off, only chores with a grown-up ticked under “Who else can do it” get one.'):'Off: only chores with their own Grown-up turn number on the card get one. 5 is a good start.')+'</div></div>';
+  if(mode!=="on"&&(on||N)) h+='<div style="'+row+';color:var(--muted);font-size:11px">It moves chores only when the plan is on; until then the 🔭 preview shows where they would fall.</div>';
+  return h+'</div>'; }
+// GROWNUPCYCLE_UI_END
 // HOUSEPREVIEW_START — the room pages with the preview on (DESIGN §3.2 "future days are the plan"; §4.3 "for the next 4 weeks the
 // names respect the limits"): the grid's next 28 days, one square per chore = who the plan WOULD give it to (dashed, in their colour;
 // "2d" = carried 2 days late; "Grab" = it would overflow to Up for Grabs), and "Tomorrow would look like this": each person's list
@@ -1614,8 +1641,8 @@ function htNext(id,w){ const out=[], t=hpToday(), node=htAll()[w.key], j=hhJobs(
 function htCtl(id,f,t){
   const j=hhJobs()[id]; if(!j||j.who==="grab") return "";
   if(f==="deep"){ if(!hhIsHouse(j)) return ""; const cur=parseInt(j.deepEvery,10)||0, o=[0,1,2,3,4,5,6,8,10]; if(cur&&o.indexOf(cur)<0) o.push(cur);
-    if(t) return _hcSel("htDeep('"+id+"',this.value)",o.map(function(n){ return [n,n?"Grown-up after "+n:"Grown-up off"]; }),cur);
-    return o.map(function(n){ return _hcChip(n===cur,n?"after "+n:"Off","htDeep('"+id+"',"+n+")"); }).join('')+(cur?' <span style="font-size:11px;color:var(--muted)">kid turns</span>':''); }
+    if(t) return _hcSel("htDeep('"+id+"',this.value)",o.map(function(n){ return [n,n?"Grown-up after "+n:"Grown-up off"/*GUC*/+((typeof hpGuN==="function"?hpGuN():0)?" (house: after "+(typeof hpGuN==="function"?hpGuN():0)+")":"")/*GUC_*/]; }),cur);
+    return o.map(function(n){ return _hcChip(n===cur,n?"after "+n:"Off"/*GUC*/+((typeof hpGuN==="function"?hpGuN():0)?" · house "+(typeof hpGuN==="function"?hpGuN():0):"")/*GUC_*/,"htDeep('"+id+"',"+n+")"); }).join('')+(cur?' <span style="font-size:11px;color:var(--muted)">kid turns</span>':''); }
   if(f!=="turns") return ""; const w=htOf(id);
   if(j.rot&&!w) return t?_hcChip(false,'🔁 old way',"hcOpen('"+id+"')",1):"";
   if(w&&w.conv) return t?_hcChip(true,'🔁 '+htPeople(w.V).length+' kids',"hcOpen('"+id+"')",1):_hcChip(true,'On','',t)+(htMom()&&!htUndoWhy(w.key)?' '+_hhBtn("htUndo('"+w.key+"')",'↩ Undo the switch',false,'#64748b'):'');
@@ -1643,9 +1670,11 @@ function htWhoHTML(id){
     if(o.length&&mom) h+=lbl('…or together with',o.map(function(k){ const L=htLast(k); return _hcChip(false,'＋ '+Object.keys(L.V.chores).filter(function(x){ return J[x]; }).map(function(x){ return esc(J[x].label); }).join(' · '),"htJoin('"+id+"','"+k+"')"); }).join(''));
     if(!hhCanOf(j).filter(hhIsKid).length) h+=note('Tick the kids under “Who else can do it” first.'); }
   if(hhIsHouse(j)){ h+=lbl('Grown-up turn',htCtl(id,"deep")); const N=parseInt(j.deepEvery,10)||0;
-    if(N){ const G=hhCanOf(j).filter(function(w2){ return !hhIsKid(w2); });
+    if(N){ const G=hhCanOf(j).filter(function(w2){ return !hhIsKid(w2); })/*GUC*/.concat((typeof hpGuG==="function"?hpGuG(j):[]).filter(function(w2){ return hhCanOf(j).indexOf(w2)<0; }))/*GUC_*/;
       h+=note('After '+N+' kid check-off'+(N===1?'':'s')+' the next time goes to '+(G.length>1?G.map(hhWhoName).join(' and ')+' (in turn)':G.length?hhWhoName(G[0]):'a grown-up')+'. So far: '+(+j.kidRun||0)+' of '+N+'.'+(hhEngineMode()==="on"?'':' It moves the chore only when the plan is on; until then the 🔭 preview shows where it would fall.'));
-      if(!G.length) h+=note('<b style="color:#b45309">Tick Mom or Dad under “Who else can do it” — no grown-up can do it yet.</b>'); } }
+      if(!G.length) h+=note('<b style="color:#b45309">Tick Mom or Dad under “Who else can do it” — no grown-up can do it yet.</b>'); }/*GUC*/
+    else if((typeof hpGuN==="function"?hpGuN():0)&&hhIsKid(j.who)){ const GG=hhCanOf(j).filter(function(w2){ return !hhIsKid(w2); }).concat((typeof hpGuG==="function"?hpGuG(j):[]).filter(function(w2){ return hhCanOf(j).indexOf(w2)<0; }));
+      h+=note('Off on this card, so the house setting applies (👤 By person): after '+(typeof hpGuN==="function"?hpGuN():0)+' kid check-offs in a row the next time goes to '+(GG.length?GG.map(hhWhoName).join(' or '):'a grown-up')+'. So far: '+Math.min(+j.kidRun||0,(typeof hpGuN==="function"?hpGuN():0))+' of '+(typeof hpGuN==="function"?hpGuN():0)+'.'+(GG.length?'':' No grown-up can take it yet: tick Mom or Dad under “Who else can do it”, or turn on “Chores that don’t fit go to a grown-up”.')); }/*GUC_*/ }
   return h; }
 // The card's line for an old rotation row: the switch button (beside 🔁 Rotations).
 function htConvBtnId(id){ return htMom()?_hhBtn("htOpen('"+id+"')",'✨ Switch to the new turns',false,'#7c3aed'):''; }
@@ -2595,7 +2624,7 @@ function hpSwitchOff(){
   const rec={mode:"off",on:hpIsIso(e.on)?e.on:hpToday()}; householdData.meta=Object.assign({},householdData.meta,{engine:rec}); householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/meta/engine").set(rec); hhRender(); return rec;
 }
-function hpGiveSel(t,id,cur){ const can=HouseEng.canOf(hhJobs()[id]||{},hdPeople()); return '<select onchange="hdGive(\''+t+'\',\''+id+'\',this.value);hhRender()" style="padding:2px 4px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif"><option value="">→ Give to…</option>'+can.filter(function(w){ return w!==cur; }).map(function(w){ return '<option value="'+w+'">'+esc(hhWhoName(w))+'</option>'; }).join('')+'</select>'; }
+function hpGiveSel(t,id,cur){ const can=HouseEng.canOf(hhJobs()[id]||{},hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(hhJobs()[id],hdPeople()):[])/*GUC_*/; return '<select onchange="hdGive(\''+t+'\',\''+id+'\',this.value);hhRender()" style="padding:2px 4px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif"><option value="">→ Give to…</option>'+can.filter(function(w){ return w!==cur; }).map(function(w){ return '<option value="'+w+'">'+esc(hhWhoName(w))+'</option>'; }).join('')+'</select>'; }
 function hpOnHTML(who){
   const mom=(typeof momHere!=="function")||momHere(), mode=hhEngineMode(), t=hpToday();
   if(mode!=="on") return mom?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f0fdf4;border:1.5px dashed #86efac;border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:#166534"><span style="flex:1">When you are ready, the plan can run everyone’s house chores for real: one plan each morning, within the limits below.</span>'+_hhBtn("hpSwitchOn()",'🚪 Switch the plan on',true,'#16a34a')+'</div>':'';
@@ -2620,7 +2649,7 @@ function hpOnHTML(who){
 // The doors only Mom taps here (DESIGN §4.3), on HOUSEDAY's stored day (index.html).
 // → Give to… a chore on today's plan (or one that fit nobody) — only to someone ticked on its card. One plan path (+ the over path).
 function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hhJobs()[id]; if(!r||!j||hdDone(iso,id)) return null;
-  if(HouseEng.canOf(j,hdPeople()).indexOf(who)<0) return null; const p=(r.plan||{})[id], o=(r.over||{})[id]; if(!p&&!o) return null;
+  if(HouseEng.canOf(j,hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(j,hdPeople()):[])/*GUC_*/.indexOf(who)<0) return null; const p=(r.plan||{})[id], o=(r.over||{})[id]; if(!p&&!o) return null;
   const mx=Object.keys(r.plan||{}).filter(function(x){ return r.plan[x].who===who; }).reduce(function(a,x){ return Math.max(a,(r.plan[x].order||0)+1); },0);
   const rec=p?Object.assign({},p,{who:who,order:mx,why:"given"}):{who:who,mins:o.mins,order:mx,why:"given",late:o.late||0,k:o.k,since:o.since}; const from=p?(p.from||p.who):o.turn; if(from&&from!==who) rec.from=from; else delete rec.from; delete rec.sk;   // MISSEDDAY: given away pays the new person in full
   const go=function(){ const r=hdLive(iso); if(!r) return; r.plan=Object.assign({},r.plan); r.plan[id]=rec; const upd={}; upd["houseDay/"+iso+"/plan/"+id]=rec; if(o){ r.over=Object.assign({},r.over); delete r.over[id]; upd["houseDay/"+iso+"/over/"+id]=null; }
