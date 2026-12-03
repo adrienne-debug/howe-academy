@@ -329,6 +329,74 @@ ok("a write the page refuses (a dry run, or the space check) changes nothing and
 M.act("back");
 ok("← Back hands the page back and forgets the map's choices", st.back === 1 && M.state().view === "yard" && M.state().sel === null);
 
+// ── GARDENMAPFIRST: the first screen (her words 2026-12-03, first try on a tablet: "the garden map isnt allowing me to actually
+// click" — the grid filled the first screen and the things to place sat below it, and a tap on an empty square said nothing) ──
+console.log("\n── the first screen: what to place comes first, a how-to line, an empty tap is never silent ──");
+const at = (h, re) => { const m = re.exec(h); return m ? m.index : -1; };
+const before = (h, a, b) => at(h, a) >= 0 && at(h, b) >= 0 && at(h, a) < at(h, b);
+const HOW = h => { const m = /<div class="gdmp-how[^>]*>([^<]*)<\/div>/.exec(h); return m ? m[1].replace(/&#39;/g, "'") : null; };
+st = fakePage(); h = M.html();
+ok("yard: \"Not on the map yet\" (the family's spaces), then \"Add a marker\", then the how-to line, then the grid", before(h, /Not on the map yet/, /Add a marker/) && before(h, /Add a marker/, /class="gdmp-how/) && before(h, /class="gdmp-how/, /data-grid="yard"/));
+ok("…the yard's size line, \"What's where\" and \"Things to check\" stay below the grid", before(h, /data-grid="yard"/, /This yard is/) && before(h, /data-grid="yard"/, /What's where in 2026/) && before(h, /data-grid="yard"/, /Things to check/));
+ok("how-to, nothing chosen: \"Tap one of your spaces above, then tap where it goes.\"", HOW(h) === "Tap one of your spaces above, then tap where it goes.", HOW(h));
+M.act("tray", { t: "space", id: "s-pots" }); h = M.html();
+ok("how-to, a space picked from the tray: \"Now tap the square where 🪣 Pots goes — or drag it.\"", HOW(h) === "Now tap the square where 🪣 Pots goes — or drag it.", HOW(h));
+ok("…its panel (\"is picked\", Cancel) sits above the grid too", before(h, /🪣 Pots<\/b> is picked/, /data-grid="yard"/) && /data-act="done">Cancel/.test(h));
+M.act("addmark", { k: "walnut" });
+ok("how-to, a marker picked: \"Now tap the square where 🌰 Black walnut tree goes — or drag it.\"", HOW(M.html()) === "Now tap the square where 🌰 Black walnut tree goes — or drag it.", HOW(M.html()));
+M.act("sel", { t: "space", id: "s-bed1" }); h = M.html();
+ok("how-to, a placed space tapped: \"Now tap the square where 🟩 Bed 1 goes — or drag it.\" and its panel (Open its grid … Done) above the grid", HOW(h) === "Now tap the square where 🟩 Bed 1 goes — or drag it." && before(h, /data-act="open"/, /data-grid="yard"/) && before(h, /data-act="done">Done/, /class="gdmp-how/));
+M.act("done"); Object.keys(st.data.spaces).forEach((k, i) => { st.data.spaces[k].x = i * 10; st.data.spaces[k].y = 40; }); h = M.html();
+ok("how-to, everything on the map: \"Tap a thing to move it.\" (and no \"Not on the map yet\")", HOW(h) === "Tap a thing to move it." && !/Not on the map yet/.test(h), HOW(h));
+// an empty tap with nothing chosen
+st = fakePage(); st.writes = []; const tap0 = M.tapSquare(25, 20); h = M.html();
+ok("an empty square tapped with nothing chosen: nothing written, and it says what to do — the same line, as an alert by the grid", tap0 === false && st.writes.length === 0 && M.state().nudge === true &&
+  /<div class="gdmp-how nudge" role="alert" tabindex="-1">👆 Tap one of your spaces above, then tap where it goes\.<\/div>/.test(h) && before(h, /gdmp-how nudge/, /data-grid="yard"/) && st.draws > 0);
+ok("…the tap handler brings that line into sight (scrolls to it and moves focus there)", /if \(sq\) tapSquare\(sq\.X, sq\.Y\); if \(ui\.nudge\) seeHow\(\);/.test(RAW) && /function seeHow\(\) \{[^\n]*scrollIntoView\(\{ block: "nearest" \}\)[^\n]*focus\(/.test(RAW));
+M.act("tray", { t: "space", id: "s-pots" }); h = M.html();
+ok("…picking something clears the alert", M.state().nudge === false && !/gdmp-how nudge/.test(h) && !/role="alert"/.test(h));
+st.writes = []; M.tapSquare(30, 4);
+ok("…and the next square tapped places it (one write)", st.writes.length === 1 && st.writes[0][0] === "garden/spaces/s-pots" && st.writes[0][1].x === 30);
+st = fakePage({ can: false }); M.tapSquare(5, 5); h = M.html();
+ok("without Mom or Dad: no how-to line and no alert (the map only says who can change it)", !/class="gdmp-how/.test(h) && M.state().nudge === false && st.writes.length === 0);
+st = fakePage(); M.state().year = 2025; M.tapSquare(5, 5);
+ok("looking back at an earlier year: an empty tap writes nothing and no how-to line shows", !/class="gdmp-how/.test(M.html()) && st.writes.length === 0);
+// the bed
+st = fakePage(); M.act("open", { sid: "s-bed1" }); h = M.html();
+ok("bed: \"Not on the grid yet\" (the carrots), then \"＋ A perennial or tree\", then the how-to line, then the bed's grid", before(h, /Not on the grid yet/, /data-act="addperm"/) && before(h, /data-act="addperm"/, /class="gdmp-how/) && before(h, /class="gdmp-how/, /data-grid="bed"/));
+ok("how-to on a bed with plantings to place: \"Tap one of your plantings above, then tap where it goes.\"", HOW(h) === "Tap one of your plantings above, then tap where it goes.", HOW(h));
+M.act("tray", { t: "plant", id: "p2" }); h = M.html();
+ok("…a planting picked: \"Now tap the square where 🥕 Carrots goes — or drag it.\", its panel above the grid", /^Now tap the square where .*Carrots goes — or drag it\.$/.test(HOW(h)) && before(h, /is picked/, /data-grid="bed"/), HOW(h));
+M.act("done"); M.act("sel", { t: "plant", id: "p1" }); h = M.html();
+ok("…a planting on the grid tapped: its panel (Wider … Done) and its warning sit above the grid", before(h, /data-act="size"/, /data-grid="bed"/) && before(h, /tomato family/, /data-grid="bed"/));
+M.act("done"); M.act("addperm"); h = M.html();
+ok("…the ＋ perennial form opens above the grid", before(h, /data-f="pcrop"/, /data-grid="bed"/));
+M.act("permno"); st.writes = []; M.tapSquare(2, 5);
+ok("…an empty square tapped with nothing chosen: nothing written, the alert by the bed's grid", st.writes.length === 0 && /gdmp-how nudge" role="alert"[^>]*>👆 Tap one of your plantings above/.test(M.html()));
+st.data.plantings.p2.cells = { x: 3, y: 0, w: 1, h: 8 }; M.act("done");
+ok("…everything on the grid: \"Tap a thing to move it.\"", HOW(M.html()) === "Tap a thing to move it.", HOW(M.html()));
+// no spaces yet
+st = fakePage(); st.data.spaces = {}; st.data.plantings = {}; st.data.perms = {}; h = M.html();
+ok("no spaces yet: the yard says so, word for word, before anything else on the map", h.indexOf("You haven't added any spaces yet. Add your beds, rows and pots under ⚙ My garden ▸ 🧺 Spaces, then come back to place them.") >= 0 && before(h, /haven't added any spaces/, /Add a marker/) && before(h, /haven't added any spaces/, /data-grid="yard"/));
+ok("…with a button back to 🧺 Spaces; the marker buttons are still offered and the how-to says to tap one", /data-act="spaces">← Back to 🧺 Spaces<\/button>/.test(h) && /data-drag="tray-mark"/.test(h) && HOW(h) === "Tap a marker above, then tap where it goes." && !/Not on the map yet/.test(h));
+M.act("spaces");
+ok("…the button hands the page back (to ⚙ My garden, where 🧺 Spaces is) and forgets the map's choices; nothing written", st.back === 1 && st.writes.length === 0 && M.state().view === "yard" && /function seeSpaces\(\) \{[^\n]*"🧺 Spaces"[^\n]*scrollIntoView/.test(RAW));
+st = fakePage(); h = M.html();
+ok("…with spaces, no such message", !/haven't added any spaces/.test(h) && !/data-act="spaces"/.test(h));
+// the grid's height on screen
+const css = RAW.slice(RAW.indexOf("const CSS = `"), RAW.indexOf("`;", RAW.indexOf("const CSS = `")));
+ok("the grid's frame is capped at CAP = min(44vh, 500px) tall (was 72vh): the tray, the how-to line and the grid share the first screen", /const CAP = "min\(44vh,500px\)";/.test(RAW) && /\.gdmp-scroll\{overflow:auto;max-height:\$\{CAP\};/.test(css) && !/72vh/.test(RAW));
+ok("…and at zoom 1 the yard is drawn as wide as fits that height, so all of it shows (40 × 30 ft: width min(100%, CAP × 4/3))", /class="gdmp-box" style="width:min\(100%,calc\(min\(44vh,500px\) \* 1\.333\)\)"/.test(h));
+M.act("zoom", { d: "in" });
+ok("…＋ zoom still makes it bigger (it then scrolls inside its own frame)", /class="gdmp-box" style="width:min\(150%,calc\(min\(44vh,500px\) \* 2\)\)"/.test(M.html()));
+st = fakePage(); M.act("open", { sid: "s-bed1" });
+ok("…a 4 × 8 bed: still at most 64 px a square, and no taller than the cap (min(100%, 256px, CAP × 1/2))", /class="gdmp-box" style="width:min\(100%,256px,calc\(min\(44vh,500px\) \* 0\.5\)\)"/.test(M.html()));
+// real input (item 6 of the brief): what makes a finger drag on a thing not scroll the page, and a jittery tap still a tap
+ok("touch: a draggable thing and a tray chip take the finger (touch-action:none), so a drag that starts on one never scrolls the page", /\.gdmp-it\{[^}]*touch-action:none/.test(css) && /\.gdmp-chip\{[^}]*touch-action:none/.test(css));
+ok("…a finger on empty grid may still scroll (the grid and its frame don't block it), and a chip that can't be dragged lets the page scroll", !/\.gdmp-grid[^{]*\{[^}]*touch-action/.test(css) && !/\.gdmp-scroll\{[^}]*touch-action/.test(css) && /\.gdmp-chip:not\(\[data-drag\]\)\{touch-action:auto/.test(css) && /\.gdmp-it\.ro\{[^}]*touch-action:auto/.test(css));
+ok("a press that wanders under 6 px before it lifts (a trackpad tap) is still a tap: no drag, and the click that follows picks the thing", /if \(!drag\.moved && Math\.sqrt\(dx \* dx \+ dy \* dy\) < 6\) return;/.test(RAW) && /if \(!g0\.moved\) return;   \/\/ a tap/.test(RAW));
+ok("a swallowed click after a drag never eats the next tap: every press clears it", /function onDown\(e\) \{\n  suppress = false;/.test(RAW));
+
 
 // ── the page: garden.js with the hook, in a sandbox (a stub db that records writes, listens and let-gos; a stub document that
 // records <script>s). Made-up family, made-up data; the day is passed in. ──
