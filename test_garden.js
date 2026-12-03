@@ -97,8 +97,8 @@ console.log("\n# who: Mom, or Dad on his own link — a kid's device, a TV, anyo
   M.load(); M.serveAll({});
   ok("then This week, with the friendly start for a family with no picks", /Pick the crops you want to grow/.test(M.html()) && /gdnSec\('crops'\)/.test(M.html()));
   ok("opening it wrote nothing", M.writes.length === 0);
-  // GARDENHARVESTPAGE 2026-12-03: the tab bar settled for six (Money's slot absent until its step lands), and 🥕 Harvest reads and loads only for itself
-  ok("the tabs, in order: 📅 This week · 🌱 Crops · 🫘 Seeds · 🥕 Harvest · ⚙ My garden (no Money tab yet)", M.T.TABS.map(t => t[1]).join(" · ") === "📅 This week · 🌱 Crops · 🫘 Seeds · 🥕 Harvest · ⚙ My garden" && (M.html().match(/class="gdn-tab[ "]/g) || []).length === 5 && !/💰/.test(M.html()), M.T.TABS);
+  // GARDENHARVESTPAGE 2026-12-03: the tab bar settled for six, and 🥕 Harvest reads and loads only for itself; GARDENMONEYHOOK 2026-12-03: 💰 Money right after it
+  ok("the tabs, in order: 📅 This week · 🌱 Crops · 🫘 Seeds · 🥕 Harvest · 💰 Money · ⚙ My garden", M.T.TABS.map(t => t[1]).join(" · ") === "📅 This week · 🌱 Crops · 🫘 Seeds · 🥕 Harvest · 💰 Money · ⚙ My garden" && (M.html().match(/class="gdn-tab[ "]/g) || []).length === 6, M.T.TABS);
   ok("the tab bar: three across on a phone, one row on a wider screen, no label wrapping inside a tab", /\.gdn-tab\{flex:1 0 calc\(33\.333% - 4px\);min-width:0;[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/.test(SRC) && /@media \(min-width:720px\)\{\.gdn-tabs\{flex-wrap:nowrap\}\.gdn-tab\{flex:1 1 0;font-size:13px\}\}/.test(SRC));
   ok("This week reads no garden/harvest or garden/money/prices and loads no gardenharvest.js", M.listens.every(p => p !== "garden/harvest" && p !== "garden/money/prices") && M.files().indexOf("gardenharvest.js") < 0);
   M.ctx.gdnSec("harvest");
@@ -686,6 +686,129 @@ console.log("\n# GARDENWXHOOK (2026-12-03): the weather files load only where th
   ok("a place change (play it safe) writes one garden/place record that keeps lat / lon", P.writes.length === 1 && P.writes[0].path === "garden/place" && P.writes[0].val.lat === 35.78 && P.writes[0].val.lon === -78.64 && P.writes[0].val.safeMode === true, P.writes);
   const K = boot({ mom: false }); K.open();
   ok("a kid's device: no weather file", K.files().length === 0);
+}
+
+console.log("\n# 💰 Money on the page (GARDENMONEYHOOK 2026-12-03): loaded and read only for itself; its own write check; the photo door; the redraw; the card");
+{
+  const MSPC = { "s-bed1aa": { name: "Bed 1", kind: "bed", order: 1, ts: 1 }, "s-old1aa": { name: "Old bed", kind: "bed", order: 2, ts: 1, hid: true } };
+  const REC = { store: "Garden shop", iso: "2026-11-20", lines: [{ t: "Pea seed", p: 3, cat: "seeds", crop: "tomato" }, { t: "Hose", p: 20, cat: "water", space: "s-bed1aa" }], photoCount: 0, ts: 1 };
+  const M = boot(); M.open(); M.load(); M.serveAll({});
+  const money = () => M.files().filter(f => f === "gardenmoney.js").length, mlis = () => M.listens.filter(p => /^garden\/money\/(receipts|budget)$/.test(p));
+  ["week", "crops", "seeds", "mine"].forEach(k => { M.ctx.gdnSec(k); M.load(); });
+  ok("This week, Crops, Seeds, My garden: gardenmoney.js not loaded, garden/money/receipts and /budget not read", money() === 0 && mlis().length === 0, M.files());
+  M.ctx.gdnSec("harvest"); M.load();
+  ok("🥕 Harvest: still not (it reads garden/money/prices alone, never the receipts)", money() === 0 && mlis().length === 0 && M.listens.indexOf("garden/money/prices") >= 0);
+  const n0 = M.listens.length;
+  M.ctx.gdnSec("money");
+  ok("💰 Money: two listeners (garden/money/receipts, garden/money/budget), gardenmoney.js asked for once, 'Opening the money…'", M.listens.length === n0 + 2 && mlis().sort().join() === "garden/money/budget,garden/money/receipts" && money() === 1 && /Opening the money/.test(M.html()), M.listens.slice(n0));
+  M.load(); M.serve("money/receipts", null);
+  ok("…still opening until the budget is in too", /Opening the money/.test(M.html()));
+  M.serve("money/budget", null);
+  ok("…then 💰 Money draws (the year's summary and the buttons) and is remembered", /Spent in 2026/.test(M.html()) && /📸 Add a receipt/.test(M.html()) && M.ctx.HA_LS.getItem("ha_gd_sec") === "money");
+  M.ctx.gdnSec("week"); M.ctx.gdnSec("money"); M.load();
+  ok("going back and forth adds no listener and loads nothing again", M.listens.length === n0 + 2 && money() === 1);
+  M.serve("money/prices", { tomato: { p: 2, unit: "lb" } }); M.serve("money/receipts", { "r-aaaa01": REC });
+  const G = M.T.data().money;
+  ok("the receipts listener and Harvest's prices listener each keep only their own key in gd.money (neither swallows the other)", G.prices && G.prices.tomato && G.receipts && G.receipts["r-aaaa01"] && "budget" in G, Object.keys(G));
+  M.serve("money/receipts", null);
+  ok("…and a receipts update leaves the prices alone", M.T.data().money.prices.tomato.p === 2 && !Object.keys(M.T.data().money.receipts).length);
+  const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { tomato: { on: true } }); N.load(); N.serveAll({ picks: { tomato: { on: true } } }); N.ctx.gardenNowLines(); N.load();
+  ok("the 🔴 NOW line never loads gardenmoney.js or reads the money", N.files().indexOf("gardenmoney.js") < 0 && N.listens.every(p => !/^garden\/money/.test(p)));
+  const R = boot(); R.ctx.HA_LS.setItem("ha_gd_sec", "money"); R.open(); R.load(); R.serveAll({});
+  ok("re-opened on a remembered 💰 Money, it opens there", R.T.sec() === "money" && R.files().indexOf("gardenmoney.js") >= 0);
+}
+{
+  // the write split: one line in put() sends a money path to one checker
+  ok("put(): money/prices → 🥕 Harvest's check, money/receipts and money/budget → 💰 Money's — one line decides", /if\(a\[1\]==="money"&&!\(a\[2\]==="prices"\?hvPutOk\(a,val\):moneyPutOk\(a,val\)\)\)return false;/.test(SRC) && SRC.split(":moneyPutOk(a,val)").length === 2);
+  ok("GD_OK takes garden/money/receipts/r-<4–24> and garden/money/budget/<yyyy>, nothing looser", ["garden/money/receipts/r-ab12", "garden/money/receipts/r-" + "a".repeat(24), "garden/money/budget/2027"].every(p => (new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1))).test(p))
+    && !["garden/money/receipts/r-ab1", "garden/money/receipts/x-abcd", "garden/money/receipts/r-ABCD", "garden/money/receipts/r-abcd/lines", "garden/money/budget/27", "garden/money/budget/2027/total", "garden/money", "garden/money/receipts"].some(p => (new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1))).test(p)));
+  const S = ready({ picks: { tomato: { on: true } }, spaces: { "s-bed1aa": { name: "Bed 1", kind: "bed", order: 1, ts: 1 } } });
+  ok("GD_MOM: the budget is Mom's; receipts and prices are not", S.T.MOM.test("garden/money/budget/2027") && !S.T.MOM.test("garden/money/receipts/r-abcd") && !S.T.MOM.test("garden/money/prices/tomato"));
+  const rec = { store: "Garden shop", iso: "2026-11-20", lines: [{ t: "Pea seed", p: 3, cat: "seeds", crop: "tomato", space: "s-bed1aa" }], photoCount: 0, ts: 1 };
+  ok("before gardenmoney.js is in, a receipt is refused (nothing checks it, so nothing goes)", S.T.put("garden/money/receipts/r-abcd01", rec) === false && S.writes.length === 0);
+  S.ctx.gdnSec("money"); S.load(); S.serve("money/receipts", null); S.serve("money/budget", null);
+  ok("with it in: a sane receipt goes (one set, the whole record)", S.T.put("garden/money/receipts/r-abcd01", rec) === true && S.writes.length === 1 && S.writes[0].op === "set" && S.writes[0].path === "garden/money/receipts/r-abcd01");
+  ok("…a price still goes to Harvest's check, which isn't loaded on this tab — so it is refused, not waved through by Money's", S.T.put("garden/money/prices/tomato", { p: 2, unit: "lb" }) === false && S.writes.length === 1);
+  ok("…a bad receipt (unknown kind) is refused by Money's check", S.T.put("garden/money/receipts/r-abcd02", Object.assign({}, rec, { lines: [{ t: "x", p: 1, cat: "candy" }] })) === false && S.writes.length === 1);
+  ok("…a line tagged with a space that was put away still passes (↩ Undo of an older receipt)", (S.T.data().spaces["s-bed1aa"].hid = true, S.T.put("garden/money/receipts/r-abcd01", rec)) === true);
+  ok("…the budget: Mom yes (one set)", S.T.put("garden/money/budget/2026", { total: 300 }) === true && S.writes[S.writes.length - 1].path === "garden/money/budget/2026");
+  const D = ready({}, { mom: false, kiosk: true, role: "dad" }); D.ctx.gdnSec("money"); D.load(); D.serve("money/receipts", null); D.serve("money/budget", null);
+  ok("Dad: a receipt yes, the budget no (refused by GD_MOM before Money's own check)", D.T.put("garden/money/receipts/r-dad001", { store: "Shop", iso: "2026-11-20", lines: [{ t: "Rake", p: 19, cat: "tools" }], photoCount: 0, ts: 1 }) === true && D.T.put("garden/money/budget/2026", { total: 300 }) === false && D.writes.length === 1);
+  ok("Dad's Money tab has no budget button", !/gdmBudget\(\)/.test(D.html()) && /📸 Add a receipt/.test(D.html()));
+  const Y = ready({}, { dry: true }); Y.ctx.gdnSec("money"); Y.load(); Y.serve("money/receipts", null); Y.serve("money/budget", null);
+  ok("dry run: put() and the photo door say yes and write nothing", Y.T.put("garden/money/receipts/r-dry001", { store: "S", iso: "2026-11-20", lines: [{ t: "Rake", p: 19, cat: "tools" }], photoCount: 0, ts: 1 }) === true && Y.T.putPhoto("r-dry001", ["data:image/jpeg;base64,QUJD"]) === true && Y.writes.length === 0);
+  ok("dry run: no Claude key is handed over (so the reader is never called)", Y.T.MNP.key() === "" && Y.T.MNP.dry() === true);
+}
+{
+  // the photo door: gardenPhotos/<r-…> only, Mom or Dad, never in a dry run
+  const S = ready({}); S.ctx.gdnSec("money"); S.load(); S.serve("money/receipts", null); S.serve("money/budget", null);
+  ok("GD_PHOTO is exactly gardenPhotos/r-<4–24 of a-z0-9>", S.T.PHOTO.test("gardenPhotos/r-abcd") && !S.T.PHOTO.test("gardenPhotos/r-abc") && !S.T.PHOTO.test("gardenPhotos/abcd1") && !S.T.PHOTO.test("garden/money/receipts/r-abcd") && !S.T.PHOTO.test("gardenPhotos/r-abcd/0"));
+  ok("putPhoto: one set of the pictures at gardenPhotos/<id>; null removes it", S.T.putPhoto("r-abcd01", ["data:image/jpeg;base64,QUJD"]) && S.T.putPhoto("r-abcd01", null) && S.writes.length === 2 && S.writes[0].op === "set" && S.writes[0].path === "gardenPhotos/r-abcd01" && S.writes[1].op === "remove" && S.writes[1].path === "gardenPhotos/r-abcd01", S.writes);
+  ok("…refused: a bad id, a path trick, a non-picture, too many pictures", !S.T.putPhoto("r-ab", ["data:image/jpeg;base64,QUJD"]) && !S.T.putPhoto("r-abcd01/x", ["data:image/jpeg;base64,QUJD"]) && !S.T.putPhoto("r-abcd01", ["https://example.com/x.jpg"]) && !S.T.putPhoto("r-abcd01", Array(7).fill("data:image/jpeg;base64,QUJD")) && S.writes.length === 2);
+  ok("readPhotos reads gardenPhotos/<id> once, only when asked (nothing read when the tab opened)", S.onces.length === 0 && (S.T.readPhotos("r-abcd01").catch(() => 0), S.onces.join() === "gardenPhotos/r-abcd01"));
+  const K = boot({ mom: false }); K.open();
+  ok("a kid's device: the photo door and the card do nothing and read nothing", K.T.putPhoto("r-abcd01", ["data:image/jpeg;base64,QUJD"]) === false && K.ctx.gardenMoneyCard() === null && K.writes.length === 0 && K.listens.length === 0 && K.scripts.length === 0);
+}
+{
+  // the redraw rule (the hub's 2026-12-03): Money's own redraw skips busy() for its own selects and buttons, but never takes a typing box
+  const S = ready({}); S.ctx.gdnSec("money"); S.load(); S.serve("money/receipts", null); S.serve("money/budget", null);
+  let click = null; S.root.addEventListener = (ev, fn) => { if (ev === "click") click = fn; }; S.root.contains = () => true;
+  const MN = S.ctx.HA_GARDEN_MONEY;
+  S.ctx.gdmNew(true); S.ctx.gdmSet("store", "Gar");   // she is typing the store's name …
+  S.ctx.document.activeElement = { tagName: "INPUT", type: "text" };
+  S.root.innerHTML = "SHE IS TYPING";
+  MN._test.ui().form.msg = "✓ Read 2 lines"; S.T.MNP.redraw();   // … when a read finishes and asks for a redraw
+  ok("a redraw that lands while a typing box has focus waits: the page is not redrawn under her", S.root.innerHTML === "SHE IS TYPING" && S.T.mnWait() === true);
+  S.ctx.document.activeElement = { tagName: "TEXTAREA" }; S.T.MNP.redraw();
+  ok("…a text area too", S.root.innerHTML === "SHE IS TYPING");
+  ok("…and it waits for her next tap (a click listener on the page)", typeof click === "function");
+  S.ctx.document.activeElement = { tagName: "INPUT", type: "text" }; click();
+  ok("a tap while she is still in a typing box (moving to the next box) still waits", S.root.innerHTML === "SHE IS TYPING");
+  S.ctx.document.activeElement = { tagName: "BUTTON" }; click();
+  ok("…her next tap elsewhere draws it, with what she typed kept (value=\"Gar\")", /value="Gar"/.test(S.html()) && /✓ Read 2 lines/.test(S.html()) && S.T.mnWait() === false);
+  S.root.innerHTML = "SELECT IN FOCUS"; S.ctx.document.activeElement = { tagName: "SELECT" };
+  S.ctx.gdmRow(0, "cat", "tools", 1);
+  ok("Money's own select (a line's kind) redraws at once, even with the select still in focus — busy() would have blocked it", S.html() !== "SELECT IN FOCUS" && /✍️ Type in a receipt/.test(S.html()));
+  S.root.innerHTML = "SELECT IN FOCUS"; S.serve("money/receipts", { "r-aaaa01": { store: "Elsewhere", iso: "2026-11-20", lines: [{ t: "Rake", p: 19, cat: "tools" }], photoCount: 0, ts: 1 } });
+  ok("…but a listener's redraw (another device saved a receipt) still goes through busy(): nothing redrawn while anything has focus", S.root.innerHTML === "SELECT IN FOCUS");
+  S.ctx.document.activeElement = { tagName: "INPUT", type: "checkbox" }; S.T.MNP.redraw();
+  ok("the keep-photos tick counts as a tap, not typing", S.html() !== "SELECT IN FOCUS");
+  S.ctx.gdnSec("week"); S.root.innerHTML = "ON THIS WEEK"; S.ctx.document.activeElement = null; S.T.MNP.redraw();
+  ok("a late redraw from Money after she moved to another tab draws nothing", S.root.innerHTML === "ON THIS WEEK");
+}
+{
+  // the 📊 Budget ▸ Overview card and Harvest's spent figure
+  const S = boot({ today: "2027-06-01" });
+  ok("gardenMoneyCard before anything is in: null (index.html shows Loading…); reads only receipts + budget; loads only gardenmoney.js", S.ctx.gardenMoneyCard() === null && S.listens.sort().join() === "garden/money/budget,garden/money/receipts" && S.files().join() === "gardenmoney.js", [S.listens, S.files()]);
+  S.ctx.gardenMoneyCard();
+  ok("…asking again adds nothing", S.listens.length === 2 && S.files().length === 1);
+  const body = { innerHTML: "Loading…" }; S.ctx.document.getElementById("bud-garden").lastChild = body;
+  S.load(); S.serve("money/receipts", { "r-aaaa01": { store: "Shop", iso: "2027-03-01", lines: [{ t: "Hose", p: 30, cat: "water" }, { t: "Candy", p: 2, cat: "other" }], photoCount: 0, ts: 1 } });
+  ok("…still null until the budget is in", S.ctx.gardenMoneyCard() === null);
+  S.serve("money/budget", null);
+  const c1 = S.ctx.gardenMoneyCard();
+  ok("no budget: 'Spent in 2027 $30' (other not counted), worked out from 1 receipt, no Budget row", /Spent in 2027/.test(c1) && /\$30</.test(c1) && /Worked out from 1 receipt/.test(c1) && !/Budget/.test(c1), c1);
+  ok("…and the card on screen filled itself in (no page redraw)", body.innerHTML === c1);
+  S.serve("money/budget", { "2027": { total: 100 } });
+  const c2 = S.ctx.gardenMoneyCard();
+  ok("with a budget: Budget $100, Left $70", /Budget/.test(c2) && /\$100/.test(c2) && /Left/.test(c2) && /\$70/.test(c2) && body.innerHTML === c2, c2);
+  ok("the card wrote nothing", S.writes.length === 0);
+  const H = ready({ picks: { tomato: { on: true } } });
+  ok("hvSpent: undefined while the receipts aren't on this device (Harvest never loads them)", H.T.hvSpent() === undefined && H.files().indexOf("gardenmoney.js") < 0);
+  H.ctx.gdnSec("harvest"); H.load(); H.serve("harvest", { "h-aaaa01": { crop: "tomato", qty: 2, unit: "count", iso: "2026-11-10", by: "mom", ts: 1 } }); H.serve("money/prices", null); H.load();
+  ok("🥕 Harvest alone (a picking logged): no gardenmoney.js, no spent figure", H.files().indexOf("gardenmoney.js") < 0 && H.T.hvSpent() === undefined && /This year so far/.test(H.html()) && !/on the garden this year/.test(H.html()));
+  H.ctx.gdnSec("money"); H.load(); H.serve("money/receipts", { "r-aaaa01": { store: "Shop", iso: "2026-11-20", lines: [{ t: "Hose", p: 30, cat: "water" }], photoCount: 0, ts: 1 } }); H.serve("money/budget", null);
+  H.ctx.gdnSec("harvest");
+  ok("once 💰 Money's receipts are in: Harvest shows 'Spent $30 on the garden this year'", H.T.hvSpent() === 30 && /Spent \$30 on the garden this year/.test(H.html()), H.T.hvSpent());
+}
+{
+  // index.html: the card, the jump, the loader (about 520 bytes; never reads garden/, no listener, no timer)
+  const a = INDEX.indexOf("// BUDGETTAB_START"), b = INDEX.indexOf("// BUDGETTAB_END"), BT = INDEX.slice(a, b);
+  ok("📊 Overview: one 🌱 Garden card after the ESA card, filled by garden.js's gardenMoneyCard, else gardenLoad() and Loading…", BT.split("window.gardenMoneyCard()").length === 2 && /if\(typeof gardenOn==="function"&&gardenOn\(\)\)\{ const G=typeof window\.gardenMoneyCard==="function"\?window\.gardenMoneyCard\(\):\(gardenLoad\(\),null\); h\+=card\('garden',"gardenMoneyOpen\(\)"/.test(BT) && BT.indexOf("card('garden'") > BT.indexOf("card('esa'"));
+  const g = INDEX.indexOf("// GARDEN_START"), ge = INDEX.indexOf("// GARDEN_END"), GB = INDEX.slice(g, ge);
+  ok("the jump: gardenMoneyOpen remembers 💰 Money, opens the Garden page, and asks garden.js to show it", /function gardenMoneyOpen\(\)\{ try\{ HA_LS\.setItem\('ha_gd_sec','money'\); \}catch\(e\)\{\} mpGoto\('garden'\); if\(window\.gardenMoneyGo\) gardenMoneyGo\(\); \}/.test(GB));
+  ok("gardenLoad repaints the Overview too once garden.js arrives", /on=\(\)=>tab==="moms-plan"&&\(\/\^\(dad\)\?garden\$\/\.test\(mpSubView\)\|\|mpSubView==="budget"\|\|giftHomeBase\(\)\)/.test(GB));
+  ok("index.html never names gardenmoney.js or HA_GARDEN_MONEY, and the card's line reads nothing itself", INDEX.indexOf("gardenmoney") < 0 && INDEX.indexOf("HA_GARDEN_MONEY") < 0 && !/db\.ref|garden\//.test(BT.split("\n").filter(l => /gardenMoneyCard/.test(l)).join("")));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

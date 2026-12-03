@@ -8558,7 +8558,7 @@ function renderMPGarden(el,dad){
 }
 function gardenLoad(onErr){
   if(window.renderGarden||window._gdLoading) return; window._gdLoading=true;
-  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&(/^(dad)?garden$/.test(mpSubView)||giftHomeBase());
+  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&(/^(dad)?garden$/.test(mpSubView)||mpSubView==="budget"||giftHomeBase());
   s.src=/github\.io$/.test(location.hostname)?("garden.js?v="+Date.now()):"garden.js";
   s.onload=()=>{ if(on()) renderAll(); };
   s.onerror=()=>{ window._gdLoading=false; if(onErr&&on()) onErr(); };
@@ -8569,6 +8569,7 @@ function gardenNowHTML(){   // Mom only, never Dad's link; garden.js reads the p
   if(typeof window.gardenNowLines!=="function"){ gardenLoad(); return {n:0,html:""}; }
   return window.gardenNowLines()||{n:0,html:""};
 }
+function gardenMoneyOpen(){ try{ HA_LS.setItem('ha_gd_sec','money'); }catch(e){} mpGoto('garden'); if(window.gardenMoneyGo) gardenMoneyGo(); }   // 📊 Overview's 🌱 card → Garden ▸ 💰 Money
 // GARDEN_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
@@ -29133,6 +29134,8 @@ function renderMPBudget(el){
       if(E.year) b='<div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">School year '+esc(E.year)+'</div>'+b; }
     h+=card('esa',"mpGoto('esa')","#2563eb","💰 ESA grant",b);
   }
+  // 🌱 Garden — garden.js's worked-out numbers, read-only (GARDENMONEYHOOK 2026-12-03); it reads only once this card asks
+  if(typeof gardenOn==="function"&&gardenOn()){ const G=typeof window.gardenMoneyCard==="function"?window.gardenMoneyCard():(gardenLoad(),null); h+=card('garden',"gardenMoneyOpen()","#4d7c0f","🌱 Garden",G||'<div style="color:var(--muted)">Loading…</div>'); }
   // 🛒 Groceries — the trips the Grocery List already logs
   { const G=budGrocery(iso); let b='';
     G.rows.forEach(r=>{ if(r.amt) b+=row(esc(r.emoji+' '+r.name)+' · this '+r.per,_budUsd(r.spent)+' of '+_budUsd(r.amt),r.spent>r.amt?'#b91c1c':'#1f5e5c'); });

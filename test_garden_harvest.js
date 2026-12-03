@@ -364,7 +364,7 @@ function clone2(v) { return JSON.parse(JSON.stringify(v)); }
   const S = boot(); S.open(); S.load(); S.serveAll(); S.load();
   ok("page opens on 📅 This week: the page's 15 listeners, no harvest node, no price node, and gardenharvest.js is not loaded", S.listens.length === 15 && S.listens.every(p => p !== "garden/harvest" && p !== "garden/money/prices") && S.hv() === 0, S.listens);
   const T = S.T.TABS.map(t => t[0]).join();
-  ok("the tab bar: This week · Crops · Seeds · 🥕 Harvest · My garden (Money's slot not there yet)", T === "week,crops,seeds,harvest,mine" && /📅 This week<\/button><button[^>]*>🌱 Crops<\/button><button[^>]*>🫘 Seeds<\/button><button[^>]*>🥕 Harvest<\/button><button[^>]*>⚙ My garden<\/button><\/div>/.test(S.html()) && !/Money/.test(S.html()), T);
+  ok("the tab bar: This week · Crops · Seeds · 🥕 Harvest · 💰 Money (GARDENMONEYHOOK 2026-12-03) · My garden", T === "week,crops,seeds,harvest,money,mine" && /📅 This week<\/button><button[^>]*>🌱 Crops<\/button><button[^>]*>🫘 Seeds<\/button><button[^>]*>🥕 Harvest<\/button><button[^>]*>💰 Money<\/button><button[^>]*>⚙ My garden<\/button><\/div>/.test(S.html()), T);
   ["crops", "seeds", "mine"].forEach(k => { S.ctx.gdnSec(k); S.load(); S.T.draw(); });
   ok("🌱 Crops, 🫘 Seeds and ⚙ My garden: gardenharvest.js is still not loaded, no harvest or price listener", S.hv() === 0 && S.listens.length === 15);
   S.ctx.gdnSec("harvest");
