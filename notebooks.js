@@ -2928,9 +2928,10 @@
   // Pre-K / K and 1st-grade notebooks ctx.ladders.number (slice 4, the block right after this one); every other notebook prints what it printed before. Later slices put the other items on the pages.
   //  • A ladder climbs: the items of the kid's level in order (`o`), then the next level in the ladder's own order. It never wraps
   //    and never starts over; past the last level → `end`.
-  //  • The number ladder's 4th- and 6th-grade rungs are not in the file — they are the question banks Mom keeps on the Notebook
-  //    tab (data.haveElsewhere). Reaching one STOPS the ladder and says so ("next is the 4th-grade question bank"); it is never
-  //    skipped. Mom sets the next level when the child is done with the bank.
+  //  • The number ladder's 4th- and 6th-grade rungs (data.haveElsewhere) are, for a kid WITH their own Number Reasoning bank, the
+  //    question bank Mom keeps on the Notebook tab: reaching one STOPS the ladder and says so ("next is the 4th-grade question
+  //    bank"); it is never skipped, and Mom sets the next level when the bank is done. NT_SHARED46 (2026-12-02): the file now has
+  //    shared 4th / 6th rungs too, used only when the caller asks — ladTrack(kind, data, { shared: true }) — for a kid with no bank.
   //  • An optional stage (level optStages + item opt:true, always at the END of its level) is left out unless the kid's opt is on.
   //  • The place: cur = { week, lv, from, adv, opt } — the week it was built for, where that week started (level + 0-based index
   //    in the level's list), how many items it took, and whether the optional stage was on then. The same week built again → the same items (the rule of juNumberStart /
@@ -2961,14 +2962,16 @@
   function ladByO(a, b) { return (a.o || 0) - (b.o || 0); }
   // The ladder's data → { kind, order:[lv], levels:{ lv:{ lv, label, bank, items:[item + id] } } }, or null for data of the wrong
   // shape. Items with no text (number) or no questions (reading) are dropped.
-  function ladTrack(kind, data) {
+  function ladTrack(kind, data, o) {   // NT_SHARED46: o = { shared: true } → the file's own 4th / 6th rungs, not the bank rungs
     if (LADDER_KINDS.indexOf(kind) < 0 || !data || typeof data !== "object" || !data.levels || typeof data.levels !== "object") return null;
     var levels = data.levels, order = [], lv = {};
     if (kind === "number") {
       var banks = (data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
+      var shared = !!(o && o.shared);   // NT_SHARED46
       (Array.isArray(data.order) ? data.order : Object.keys(levels)).forEach(function (k) {
         var L = levels[k];
-        if (L && typeof L === "object") {
+        if (banks[k] && !shared) { lv[k] = { lv: k, label: ladWord(k), bank: true, items: [] }; order.push(k); }   // NT_SHARED46: a bank rung, as before, even now the file has it
+        else if (L && typeof L === "object") {
           var its = Object.keys(L.items || {}).map(function (id) { return Object.assign({ id: id }, L.items[id]); })
             .filter(function (it) { return it && it.text; }).sort(ladByO);
           lv[k] = { lv: k, label: L.label || ladWord(k), bank: false, items: its };
@@ -3260,7 +3263,7 @@
   // The pages: { child:[page html], parent:[page html], pair } or null. opts = { lv (the suggested level), kidName }.
   function ladderPlacementPages(kind, data, opts) {
     opts = opts || {};
-    var track = ladTrack(kind, data), pr = track ? ladderPlacementPair(track, opts.lv) : null;
+    var track = ladTrack(kind, data, opts.shared ? { shared: true } : null), pr = track ? ladderPlacementPair(track, opts.lv) : null;   // NT_SHARED46: opts.shared — a kid with no bank
     if (!pr) return null;
     var lvs = (pr.levels || [pr.lo, pr.hi]).filter(Boolean), kidName = opts.kidName || "", child = [], parent = [];
     var nameLine = '<div class="lp-line"><span>Name</span><span>Date</span></div>';

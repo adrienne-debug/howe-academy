@@ -51665,7 +51665,7 @@ function nbLadderLoad(kind,fetchFn){
 }
 function nbLadderWant(kind){ if(!_nbLadData[kind]&&!_nbLadP[kind]&&!_nbLadFail[kind]) nbLadderLoad(kind).catch(()=>{}); }
 function nbLadderRetry(kind){ if(!momHere()) return; _nbLadFail[kind]=false; nbLadderLoad(kind).catch(()=>{}); nbLadderRepaint(); }
-function nbLadderTrack(kind){ const L=nbLadderLib(), d=nbLadderData(kind); return (L&&d)?L.track(kind,d):null; }
+function nbLadderTrack(kind,kid){ const L=nbLadderLib(), d=nbLadderData(kind); return (L&&d)?((typeof nbLadShared==="function"&&nbLadShared(kind,kid))?L.track(kind,d,{shared:true}):L.track(kind,d)):null; }   // 🔢 NT_SHARED46: a kid with no bank → the shared 4th / 6th rungs
 function nbLadderSaved(kid,kind){ const l=((((notebookSettings||{})[kid])||{}).ladders)||{}, s=l[kind]; return (s&&typeof s==="object"&&!Array.isArray(s))?s:{}; }
 function nbLadderHasBank(kid){ try{ return typeof nbQbList==="function"&&nbQbList(kid).length>0; }catch(e){ return false; } }
 // The notebook grade's level (Mom's override or the Family grade — not today's fallback), or "".
@@ -51677,7 +51677,7 @@ function nbLadderLevelOf(kid,kind){
   const d=nbLadderDefault(kid,kind);
   return d?{lv:d,from:"grade"}:{lv:"",from:""};
 }
-function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind), o={on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o):o; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid
+function nbLadderState(kid,kind){ const s=nbLadderSaved(kid,kind), lv=nbLadderLevelOf(kid,kind), o={on:s.on===true, lv:lv.lv||null, lvFrom:lv.from||null, opt:s.opt===true, cur:(s.cur&&typeof s.cur==="object")?s.cur:null, days:(typeof s.days==="string"&&s.days)?s.days:null, wf:(s.wf==="one"||s.wf==="both")?s.wf:null}; return (lv.from==="stage"&&typeof nsLadState==="function")?nsLadState(o,kid):o; }   // 📖 NBLADREAD: days = the reading pages' day ticks · ✍️ NBLADREAD3: wf = write-first days · 🧮 NSLADLVL: the place, for a path kid
 // For haNbContext: the kid's saved ladders + this week's items when on and loaded; null when nothing is saved. Only the 1st-grade
 // notebook reads reading (NBLADREAD); the Pre-K / K and 1st-grade notebooks read number (NBLADNUM).
 function nbLadderCtx(kid){
@@ -51687,7 +51687,7 @@ function nbLadderCtx(kid){
       if(!Object.keys(nbLadderSaved(kid,kind)).length) return;
       any=true;
       const st=nbLadderState(kid,kind); let next=null, ready=false;
-      if(st.on){ const t=nbLadderTrack(kind); if(t&&L){ ready=true; next=L.next(t,st,nbTargetWkNum(),L.perWeek[kind]); } else nbLadderWant(kind); }
+      if(st.on){ const t=nbLadderTrack(kind,kid); if(t&&L){ ready=true; next=L.next(t,st,nbTargetWkNum(),L.perWeek[kind]); } else nbLadderWant(kind); }
       out[kind]=Object.assign(st,{ready:ready,next:next});
     });
     return any?out:null;
@@ -51710,7 +51710,7 @@ function nbLadderSetOpt(kid,on){ if(!momHere()) return; nbLadderWrite(kid,"numbe
 function nbLadderSetLevel(kid,kind,lv){
   if(!momHere()||!NBLADDER_FILES[kind]) return;
   if(nbLadderLevelOf(kid,kind).from==="stage") return;   // 🧮 NSLADLVL: the level lives on the unit's kid row — nothing saved here
-  const t=nbLadderTrack(kind); lv=String(lv==null?"":lv);
+  const t=nbLadderTrack(kind,kid); lv=String(lv==null?"":lv);
   if(lv&&(!t||!t.levels[lv]||(t.levels[lv].bank&&!nbLadderHasBank(kid)))) return;   // only a level in the ladder; a bank rung only for a kid with that bank
   const s=nbLadderSaved(kid,kind), was=nbLadderLevelOf(kid,kind).lv;
   if(String(s.lv||"")===lv) return;
@@ -51730,7 +51730,7 @@ function nbLadderWhereText(kid,kind,t,st){
   return (w.started?"Up next: ":"Starts at ")+u+" "+w.num+" of "+w.of+" in "+w.label+".";
 }
 function nbLadderRowHtml(kid,kind){
-  const F='font-family:\'DM Sans\',sans-serif', st=nbLadderState(kid,kind), t=nbLadderTrack(kind), L=nbLadderLib();
+  const F='font-family:\'DM Sans\',sans-serif', st=nbLadderState(kid,kind), t=nbLadderTrack(kind,kid), L=nbLadderLib();
   const head='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;font-size:12.5px;font-weight:800;color:#1f2937">'+NBLADDER_NAMES[kind]+'</span>'+
     '<button onclick="nbLadderSetOn(\''+kid+'\',\''+kind+'\','+(!st.on)+')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+(st.on?'#16a34a':'var(--border)')+';background:'+(st.on?'#dcfce7':'#fff')+';color:'+(st.on?'#166534':'#6b7280')+';font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">'+(st.on?'On':'Off')+'</button></div>';
   if(!t){
@@ -51781,7 +51781,7 @@ function nbLadderPlacement(kid,kind){
   const fail=()=>{ try{ w.close(); }catch(e){} alert("Couldn’t load the placement check — check the internet and try again."); };
   try{ w.document.write('<!doctype html><html><head><meta charset="UTF-8"><title>Getting the page ready…</title></head><body style="font-family:sans-serif;padding:24px;color:#374151">Getting the page ready…</body></html>'); }catch(e){}
   let p; try{ p=Promise.all([haLoadNotebooksLib(),nbLadderLoad(kind)]); }catch(e){ p=Promise.reject(e); }
-  p.then(r=>{ let doc=""; try{ doc=r[0].ladders.placementDoc(kind,r[1],{lv:lv,kidName:cap(kid)}); }catch(e){ doc=""; } if(doc) put(doc); else fail(); },fail);
+  p.then(r=>{ let doc=""; try{ doc=r[0].ladders.placementDoc(kind,r[1],{lv:lv,kidName:cap(kid),shared:nbLadShared(kind,kid)}); }catch(e){ doc=""; } if(doc) put(doc); else fail(); },fail);
 }
 // NBLADDER_END
 // NBLADREAD_START — 📖 "Read and answer" in the 1st-grade notebook, slice 2 of the notebook ladders (notebooks study, her words
@@ -51932,7 +51932,7 @@ function nbLadNumPrints(kid){
 // The number line of the card's note: what this kid's notebook prints.
 function nbLadNumNote(kid){
   if(!nbLadNumPrints(kid)) return NBLADREAD_NUM_NOTE;
-  const st=nbLadderState(kid,"number"), t=nbLadderTrack("number"), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
+  const st=nbLadderState(kid,"number"), t=nbLadderTrack("number",kid), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
   if(w&&w.end) return "Number thinking: the last level is finished, so no number page prints.";
   if(w&&w.stop&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return "Number thinking: "+nbLadStarterStop(w.stop.lv)+" Pick another level above to print one.";   // 📓 STARTER_LADDERS
   if(w&&w.stop) return "Number thinking: the ladder is at the question bank, so no number page prints until you pick the next level.";
@@ -51979,8 +51979,8 @@ function nsLadLevel(kid){
     return {lv:lv,stage:K.stage,stageLabel:K.stageLabel||"",unitId:K.unitId,title:K.title||"Math Fluency Path",emoji:u.emoji||"\u{1F9EE}"}; }catch(e){ return null; }
 }
 // nbLadderState for a path kid: the saved place is kept unless the next question it points to is below the stage's level.
-function nsLadState(o){
-  try{ const t=nbLadderTrack("number"), L=nbLadderLib();
+function nsLadState(o,kid){
+  try{ const t=nbLadderTrack("number",kid), L=nbLadderLib();
     if(!o||!o.cur||!t||!L||!t.levels[o.lv]) return o;
     const w=L.where(t,{lv:o.lv,opt:o.opt,cur:o.cur}); if(!w||w.end) return o;
     const at=w.stop?w.stop.lv:w.lv;
@@ -52006,6 +52006,12 @@ function nbLadStarter(kid){
 }
 function nbLadStarterStop(lv){ const L=nbLadderLib(), g=((L&&L.word)?L.word(lv):String(lv||"")).replace(" grade","-grade"); return "there are no shared "+g+" number questions yet, so no Number thinking page prints at this level."; }
 // STARTER_LADDERS_END
+// NT_SHARED46_START — 🔢 4th- and 6th-grade Number thinking for every kid (route step 2 of the "another family" check; her "Yes,
+// start them" 2026-12-02). ladders/number_thinking.json now has shared 4th / 6th rungs. A kid with their own Number Reasoning bank
+// (nbLadderHasBank) keeps the bank at those two rungs exactly as before; every other kid climbs the shared rungs, so the card, the
+// level picker, the placement check and the pages have no "question bank" dead end for them. More: NOTES_notebook_hub_blocks.md.
+function nbLadShared(kind,kid){ return kind==="number"&&kid!=null&&!nbLadderHasBank(kid); }
+// NT_SHARED46_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule. The answer
 // lives in notebooks.js (pkCountPic). The counting picture is NOT chosen here — its one home is the kid's row in the unit with a

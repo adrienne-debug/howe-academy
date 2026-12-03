@@ -1014,3 +1014,48 @@ notes; her "Yes, start it" 2026-12-02 to step 1 ONLY). Test `test_starter_ladder
 - Byte for byte (proved in the test): the five built-in notebooks and every Pre-K look (8 ladder states, paper and tablet),
   the combined parent packet, the Ladders card for the five built-in kids and a Pre-K-look kid, and a starter kid with the
   ladders off / not loaded / no level / a g4-or-g6-only number ladder / past the last passage / no dated days.
+
+## NT_SHARED46
+
+(New block, 2026-12-02.) Route step 2 of the "another family" check (`nb-family-ready.md`; her "Yes, start them" 2026-12-02).
+Test `test_nt_shared46.js`.
+
+- **Content:** `ladders/number_thinking.json` gets `g4` and `g6`, 60 questions each. They are made by the generator's
+  `NT_SHARED46` block (`ladders/gen_number_thinking.js`) with the same makers, box and voice as 3rd / 5th / 7th: 5 stages × 12,
+  series → pairs → puzzle in turn, 5 choices low → high, one rule line for the parent page.
+  - They are made LAST, with their own seed (`seedFor(lv + "-shared")`), so not one older question or id moves. The 480 core
+    items keep fingerprint `8f5520a77296133a`; the new 120 are frozen on their own fingerprint in `test_ladder_number.js`.
+  - The levels object is written in ladder order. `note` and `haveElsewhere` no longer name a kid. `haveElsewhere` still marks
+    g4 / g6, and the code reads only its keys.
+  - 4th: whole numbers, ×/÷ rules, two steps taking turns, woven patterns, both sides balance; ◆ only in stage 5 (5th grade
+    starts with ◆). 6th: big one-step rules, decimals and percents, equal ratios, two-step and growing rules, brackets, squares,
+    cubes and roots. Nothing below zero; that starts in 7th.
+- **Checked:** `check_number_thinking.js` solves all 636 blind. A subagent saw only the 120 questions (no keys): 120/120 agree.
+  The second pass covered the 11 that changed after the first. `test_nt_shared46` also guards three traps:
+  - a woven strand shown only 3 times must step evenly (1, 2, 4 could be ×2 or +1, +2, +3);
+  - a short series must not have a second rule's answer among its choices;
+  - no text may match the private banks (found by `*_quant_bank.json`, never by name).
+- **Who gets which:** `nbLadderHasBank(kid)` decides, as before.
+  - **A kid with a bank:** `ladTrack(kind, data)` (no third argument) is exactly the old track. g4 / g6 are bank rungs that
+    stop the ladder, even though the file now has them.
+  - **A kid with no bank:** `ladTrack(kind, data, { shared: true })` climbs the file's g4 / g6 like any rung.
+  - **notebooks.js:** 4 marked lines (`ladTrack`'s third argument, `shared`, the bank-first test, and
+    `ladderPlacementPages` passing `opts.shared`) + 1 comment.
+  - **index.html:** block `NT_SHARED46` right after `STARTER_LADDERS_END` with `nbLadShared(kind, kid)` (number, a kid, no
+    bank). `nbLadderTrack(kind, kid)` passes `{ shared:true }` only then, and every number caller now passes the kid:
+    `nbLadderCtx`, `nbLadderSetLevel`, `nbLadderRowHtml`, `nbLadNumNote`, `nsLadState(o, kid)` (NSLADLVL's hook line in
+    `test_ns_ladder_level` updated), and the placement (`shared:` in `placementDoc`'s opts).
+- **Byte for byte for a kid with a bank** (proved in the whole-app sandbox against the tree minus the feature): context,
+  every page, Ladders card, placement. This covers the five built-in kids, a starter kid and a Pre-K-look kid, each in 5 ladder
+  states.
+- **Dead ends gone for a kid with no bank:** each one is reproduced in the baseline first.
+  - The card's "Next is the 4th-grade question bank (its card is on this tab)".
+  - The starter's "There are no shared 4th-grade number questions yet…".
+  - The picker's disabled "4th / 6th grade (the question bank)".
+  - The placement's "the question bank on the Notebook tab".
+  - A 3rd grader stopping at 4th. Now 3rd 58–60 then 4th 1–2, and next week 4th 3–7.
+- **Left as is:** `nbLadStarterStop` and the starter key page's "no shared questions yet" tail are unreachable now (a starter
+  kid has no bank: the bank card is `NB_WB_KIDS` only). They stay in place because another session is editing the starter block.
+- **Tests:** `test_starter_ladders` now has Ava (4th) printing the 4th-grade page; its card line and write-first list changed.
+  `test_ladder_number` counts 10 levels and 636 items. The stray byte-identical `test_starter_ladders 2.js` from step 1's
+  commit was removed.
