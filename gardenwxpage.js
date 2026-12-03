@@ -13,14 +13,16 @@
 //     tap (the browser asks its own permission); a typed spot ("39.83, -98.58" or "39.83° N, 98.58° W") is the fallback; a
 //     way to turn the weather off forgets the spot.
 //   · the fetch — gardenwx.fetchForecast(lat, lon, {openMeteo:true}) (her yes covers both; OPEN_METEO_OK stays false in
-//     gardenwx.js). Only while the Garden page's 📅 This week is drawn, only for Mom or Dad (a kid's device never reaches this
-//     file: garden.js shows "🔒 Mom and Dad only" and reads nothing), never for the NOW line or Home Base. No timer, no retry
-//     loop: at most ONE automatic try per spot per hour; "↻ Refresh" asks again on her tap. Each request carries the rounded
+//     gardenwx.js). Only while the Garden page's 📅 This week is drawn for Mom or Dad (a kid's device never reaches this file:
+//     garden.js shows "🔒 Mom and Dad only" and reads nothing), or while Home Base draws its 🔴 NOW line on Mom's own device
+//     (nowLine below: never Dad's link, never a kid's device, never in a dry run). No timer, no retry loop: at most ONE automatic
+//     try per spot per hour, This week and Home Base together — the time of the last try is kept in the same device record, so
+//     the hour holds when the app is reopened too; "↻ Refresh" asks again on her tap. Each request carries the rounded
 //     spot and nothing else of hers: no cookies (credentials "omit"), no page address (referrerPolicy "no-referrer"), no name
 //     or e-mail (gardenwx sends no contact). The browser itself still says which website is asking (it must, for any
 //     cross-site request) and the internet address it comes from; the page says that too.
-//   · the cache — the answer is kept on THIS device only (HA_LS key "ha_gd_wx": one record {v, key:"lat,lon", at, fc, errors},
-//     about 20–30 KB) for CACHE_MIN = 60 minutes, and only while it is still the same day. Why 60: both services remake their
+//   · the cache — the answer is kept on THIS device only (HA_LS key "ha_gd_wx": one record {v, key:"lat,lon", at, fc, errors,
+//     tried}, about 20–30 KB; tried = when the last automatic try began, so a failure also waits the hour) for CACHE_MIN = 60 minutes, and only while it is still the same day. Why 60: both services remake their
 //     forecasts about hourly, so an older copy is no better than a new one, and the page is opened many times a day — 60 minutes
 //     keeps it to at most a couple of dozen small requests a day per device, far under Open-Meteo's free limit (10,000 a day).
 //     A forecast from an earlier day is never shown (its "tonight" would be wrong). Dry run (?dryrun=1) keeps it in memory only.
@@ -43,9 +45,18 @@
 // ON THE PAGE (2026-12-03): one short line first — tonight's low and what the frost line says for what is out — and the four
 // parts folded under it ("Frost, greenhouse, soil and the best days for jobs"), so 🌱 Growing now and ✅ Do now stay near the
 // top of This week on a phone. The fold stays as she left it while the page is open (memory only).
+//   · ❄️ the frost line on Home Base (GARDENFROSTNOW 2026-12-03; plan §1 "🔴 NOW on Home Base" lists "frost tonight", §4.9
+//     "only when Garden or Home Base is open (no background timer)"; her "do all of them" 2026-12-03, after the hub told her
+//     the forecast would then be fetched while Home Base is open): nowLine(ctx) → {n:1, text, html} or null. The SAME call as the
+//     one short line on This week (frostCall: frostTonight for the crops out in the open, planted first, then picked crops that
+//     could be out "if you have them out"). It answers only when a frost or freeze is forecast tonight AND a crop of theirs is
+//     at risk; otherwise null — never "no frost tonight" filler. It never waits: no forecast on the device → null now, the one
+//     fetch (if the hour allows) starts, and page.redraw() is called when it answers. A tap opens Garden ▸ 📅 This week.
 // HOW garden.js USES IT (its GARDENWXHOOK block): FILES {wxpage:"gardenwxpage.js"} loads when This week or ⚙ My garden is
-// drawn for Mom or Dad, {wx:"gardenwx.js"} only on This week once a spot is saved; never wake() (the NOW line). Each draw calls
-// HA_GARDEN_WXPAGE.bind(page) with {can, isMom, dry, today, place, placeNext, putPlace, redraw, go}; weekHTML puts
+// drawn for Mom or Dad, {wx:"gardenwx.js"} only on This week once a spot is saved, and both for the NOW line only past its own
+// gate (GARDENFROSTNOW in garden.js). Each draw calls
+// HA_GARDEN_WXPAGE.bind(page) with {can, isMom, dry, today, place, placeNext, putPlace, redraw, go, home}; home() is true only on
+// Mom's own device (never Dad's link) and is what nowLine asks; weekHTML puts
 // weekHTML(ctx) above the legend, ctx = {W, GH, has, soil?, crops:[{crop, where:"open"|"gh"|"frame"|"tunnel"|"wow", planted}],
 // jobs:[{id, crop, name, emoji, job:"sow"|"plantout"}], srcName?}; mineHTML puts placeHTML() under 📍 Where.
 // NAMES: this file's window handlers start gdwx and its css classes gdwx- (test_window_names 5d keeps garden.js's gdn prefix
@@ -70,6 +81,7 @@ const call = (k, d) => { try { return page && typeof page[k] === "function" ? pa
 const can = () => !!call("can", false);
 const isMom = () => !!call("isMom", false);
 const isDry = () => !!call("dry", false);
+const homeOk = () => !!(page && can() && call("home", false));   // Home Base's NOW line: Mom's own device only (garden.js says)
 const todayOf = () => call("today", "") || "";
 function redraw() { try { if (page && typeof page.redraw === "function") page.redraw(); } catch (e) {} }
 
@@ -105,13 +117,13 @@ let st = { key: "", status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: 
 const fcDay = fc => (fc && fc.days && fc.days[0] && fc.days[0].date) || "";
 function readCache(key) {
   const L = envLs(); if (!L) return null;
-  try { const v = JSON.parse(L.getItem(LS_KEY) || "null"); if (v && v.v === 1 && v.key === key && v.fc && num(v.at)) return v; } catch (e) {}
+  try { const v = JSON.parse(L.getItem(LS_KEY) || "null"); if (v && v.v === 1 && v.key === key && ((v.fc && num(v.at)) || num(v.tried))) return v; } catch (e) {}
   return null;
 }
 function writeCache() {
   if (isDry()) return;   // dry run: kept in memory only
   const L = envLs(); if (!L) return;
-  try { L.setItem(LS_KEY, JSON.stringify({ v: 1, key: st.key, at: st.at, fc: st.fc, errors: st.errors })); } catch (e) {}   // a full device just skips it
+  try { L.setItem(LS_KEY, JSON.stringify({ v: 1, key: st.key, at: st.at, fc: st.fc, errors: st.errors, tried: st.tried })); } catch (e) {}   // a full device just skips it
 }
 function dropCache() { const L = envLs(); try { if (L) L.removeItem(LS_KEY); } catch (e) {} }
 let lastW = null;   // the rules module the page last drew with (↻ Refresh has no ctx of its own)
@@ -123,18 +135,21 @@ function useKey(key) {
   if (st.key === key) return;
   st = { key, status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: st.seq + 1 };
   const c = readCache(key);
-  if (c) { st.fc = c.fc; st.at = c.at; st.errors = Array.isArray(c.errors) ? c.errors : []; st.status = "ok"; }
+  if (c && c.fc && num(c.at)) { st.fc = c.fc; st.at = c.at; st.errors = Array.isArray(c.errors) ? c.errors : []; st.status = "ok"; }
+  if (c && num(c.tried)) st.tried = c.tried;   // the last automatic try, from this page or Home Base, before the app was reopened
 }
-// want(force, ctx) → true when a request was started. Never for anyone but Mom or Dad; never without a saved spot.
-function want(force, ctx) {
+// want(force, ctx, home) → true when a request was started. Never for anyone but Mom or Dad; never without a saved spot.
+// home (the NOW line on Home Base): only on Mom's own device (page.home) and never in a dry run.
+function want(force, ctx, home) {
   if (!page || !can()) return false;
+  if (home && (!homeOk() || isDry())) return false;
   const s = locOf(call("place", null)); if (!s) return false;
   const W = wxMod(ctx); if (!W || typeof W.fetchForecast !== "function") return false;
   const now = env.now(); useKey(keyFor(s));
   if (st.status === "loading" && !(force && now - st.tried > STUCK_SEC * 1000)) return false;
   if (!force && (fresh(now) || (st.tried && now - st.tried < TRY_GAP_MIN * 60000))) return false;
   const my = ++st.seq, key = st.key, f = envFetch();
-  st.status = "loading"; st.tried = now;
+  st.status = "loading"; st.tried = now; writeCache();   // the try is kept (not in a dry run), so the hour holds across a reopen
   // no cookies and no page address go with the request; the rounded spot is all of hers that is in it
   const opts = { openMeteo: true, browser: true, days: DAYS };
   if (f) opts.fetch = (u, o) => f(u, Object.assign({}, o || {}, { credentials: "omit", referrerPolicy: "no-referrer" }));
@@ -414,16 +429,23 @@ function weekHTML(ctx) {
   parts.forEach(f => { try { h += f(); } catch (e) { h += '<div class="gdwx-cant">Can\'t tell: part of the weather couldn\'t be worked out.</div>'; } });
   return h + '</details>' + credits(W, usable) + '</div>';
 }
+// the one call both lines make (the strip on This week and the frost line on Home Base, GARDENFROSTNOW): frostTonight for the
+// crops out in the open; planted ones said firmly, picked ones not marked planted only "if you have them out"
+function frostCall(ctx, W, GH, fc) {
+  const open = ((ctx && ctx.crops) || []).filter(c => c && c.crop && (c.where || "open") === "open");
+  let n = null;
+  try { n = (W.frostTonight(fc, open.map(c => ({ crop: c.crop, gh: false })), (ctx && ctx.has) || {}, { gh: GH, nights: 1 }) || [])[0] || null; } catch (e) { n = null; }
+  if (!n || !num(n.lowF)) return { n: null, open, rows: [], cover: [], watch: [], ifOut: [] };
+  const rows = (n.crops || []).map((r, i) => ({ say: r.say, name: r.name, id: r.id, rule: r.rule, planted: !!(open[i] && open[i].planted) }));
+  return { n, open, rows, cover: rows.filter(r => r.planted && r.say === "cover"), watch: rows.filter(r => r.planted && r.say === "watch"),
+    ifOut: rows.filter(r => !r.planted && (r.say === "cover" || r.say === "watch")) };
+}
 // the one line above the fold: tonight's low and what the frost line says for what is out in the open
 let foldOpen = false;
 function stripHTML(ctx, W, GH, fc) {
-  const all = (ctx.crops || []).filter(c => c && c.crop), open = all.filter(c => (c.where || "open") === "open");
-  let n = null;
-  try { n = (W.frostTonight(fc, open.map(c => ({ crop: c.crop, gh: false })), ctx.has || {}, { gh: GH, nights: 1 }) || [])[0] || null; } catch (e) { n = null; }
-  if (!n || !num(n.lowF)) return '<div class="gdwx-strip cant">❄️ Tonight: can\'t tell (the forecast has no low for tonight).</div>';
-  const rows = (n.crops || []).map((r, i) => ({ say: r.say, name: r.name, id: r.id, planted: !!(open[i] && open[i].planted) }));
-  const cover = rows.filter(r => r.planted && r.say === "cover"), watch = rows.filter(r => r.planted && r.say === "watch"),
-    ifOut = rows.filter(r => !r.planted && (r.say === "cover" || r.say === "watch"));
+  const f = frostCall(ctx, W, GH, fc), n = f.n;
+  if (!n) return '<div class="gdwx-strip cant">❄️ Tonight: can\'t tell (the forecast has no low for tonight).</div>';
+  const rows = f.rows, cover = f.cover, watch = f.watch, ifOut = f.ifOut;
   const low = "Low " + n.lowF + "°F tonight";
   if (cover.length) return '<div class="gdwx-strip cover">❄️ ' + esc(low + " — cover " + names(cover)) + '</div>';
   if (watch.length) return '<div class="gdwx-strip watch">❄️ ' + esc(low + " — cover " + names(watch) + " to be safe") + '</div>';
@@ -446,11 +468,61 @@ function failWords(errors) {
   return L.join(" ");
 }
 
+// ── ❄️ the frost line on Home Base's 🔴 NOW (GARDENFROSTNOW 2026-12-03) ────────────────────────────────────────────────────
+// nowLine(ctx) → {n:1, text, html} | null. ctx is the same as weekHTML's (garden.js's wxCtx: the crops out now, by where they
+// are, and picked crops only while they could really be outside). The call is frostCall's — the same as the short line on
+// This week, in the same order: planted crops to cover, else planted crops to cover to be safe, else picked crops "if you have
+// them out". Null — no line at all — when: not Mom's own device; no spot saved; nothing out in the open that has a frost class
+// (then nothing is read from the device or asked of the internet); no forecast for today on this device yet (the one fetch may
+// start, under the shared hourly limit, and page.redraw() is called when it answers); no low for tonight; or no crop of theirs
+// at risk tonight. A dry run reads the device copy but never asks the internet. nowLine(ctx, {ask:false}) never asks either: it
+// is for garden.js's "did the NOW line change?" check, which runs on any garden change, also after Mom has left Home Base.
+const NOW_MAX = 3;   // names on the line; the rest are "and N more" (the fold on This week lists them all)
+function frostKnown(W, crop) { try { return !!W._internal.frostClass(crop).cls; } catch (e) { return true; } }   // unknown → ask (the rule decides)
+function nowLine(ctx, o) {
+  ctx = ctx || {};
+  if (!homeOk()) return null;
+  const s = locOf(call("place", null)); if (!s) return null;
+  const W = wxMod(ctx); if (!W || typeof W.frostTonight !== "function") return null;
+  if (!(ctx.crops || []).some(c => c && c.crop && (c.where || "open") === "open" && frostKnown(W, c.crop))) return null;
+  lastW = W; useKey(keyFor(s));
+  if (!(o && o.ask === false)) want(false, ctx, true);   // never waits: the line comes on the next draw after the answer
+  const fc = sameDay() ? st.fc : null; if (!fc) return null;
+  try { return nowWords(ctx, W, ctx.GH || (typeof window !== "undefined" ? window.HA_GARDEN_GH : null), fc); } catch (e) { return null; }
+}
+function nowWords(ctx, W, GH, fc) {
+  const f = frostCall(ctx, W, GH, fc), n = f.n;
+  if (!n) return null;
+  const kind = f.cover.length ? "cover" : f.watch.length ? "watch" : f.ifOut.length ? "if" : "";
+  if (!kind) return null;   // a frost with nothing of theirs at risk, or no frost: no line
+  const L = kind === "cover" ? f.cover : kind === "watch" ? f.watch : f.ifOut;
+  // 32°F a freeze, 36°F a frost: the same lines as the short line on This week (NOAA's, as the frost dates on ⚙ My garden use)
+  const head = n.lowF <= 32 ? "Freeze tonight" : n.lowF <= 36 ? "Frost tonight" : "Frost possible tonight";
+  const byRange = L.every(r => r.say === "watch") && n.rangeF;   // the clear, still night is the reason: say so, with its rule
+  const range = byRange ? (n.clearCalm ? ", clear and still, so it may reach " : ", and if the night is clear and still it may reach ") + n.rangeF[0] + "–" + n.rangeF[1] + "°F" : "";
+  const nm = names(L.slice(0, NOW_MAX)) + (L.length > NOW_MAX ? " and " + (L.length - NOW_MAX) + " more" : "");
+  const act = kind === "cover" ? "cover " + nm : kind === "watch" ? "cover " + nm + " to be safe" : "cover " + nm + " if you have them out";
+  const text = "❄️ " + head + ", low about " + n.lowF + "°F" + range + " — " + act;
+  const ids = uniq(L.map(r => r.rule)).concat(byRange ? ["frost-clear"] : []);
+  const marks = uniq(ids).map(id => { const r = ruleOf(W, id); return r ? badge(ctx, r.sure, r.src) : ""; }).filter(Boolean).join(" ");
+  const html = '<button onclick="gdwxNowGo()" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;background:#eff6ff;border:none;border-left:3px solid #1d4ed8;border-radius:8px;margin-bottom:6px;cursor:pointer;font-family:inherit;color:inherit">' +
+    '<span style="flex:1;font-size:13px;font-weight:700">' + esc(text) + (marks ? ' ' + marks : '') + '</span><span style="font-size:11px;font-weight:800;color:#1d4ed8;white-space:nowrap">This week ›</span></button>';
+  return { n: 1, text, html };
+}
+// the line's tap: Garden ▸ 📅 This week (the same way Budget ▸ Overview's card opens 💰 Money: the tab is remembered on the
+// device, the Garden page is opened, then the page is told which tab — only once it is open, so Home Base is never drawn over)
+function gdwxNowGo() {
+  if (!page || !can()) return;
+  const L = envLs(); try { if (L) L.setItem("ha_gd_sec", "week"); } catch (e) {}
+  let went = false; try { if (typeof mpGoto === "function") { mpGoto("garden"); went = true; } } catch (e) {}
+  if (went) { try { if (typeof page.go === "function") page.go("week"); } catch (e) {} }
+}
+
 // ── ⚙ My garden: where the garden is ───────────────────────────────────────────────────────────────────────────────────
 let ui = { found: null, finding: false, msg: "", change: false, ask: false };
 function sentWords(s) {
   return "What leaves this device: only the garden's spot, rounded to about a mile (two numbers, like " + (s ? spotText(s) : EXAMPLE) + "). " +
-    "It goes to the National Weather Service (weather.gov) and to Open-Meteo (open-meteo.com) to get the forecast, and only while the Garden page is open on Mom's or Dad's device. " +
+    "It goes to the National Weather Service (weather.gov) and to Open-Meteo (open-meteo.com) to get the forecast, and only while the Garden page or Home Base is open on Mom's device, or the Garden page on Dad's. " +
     "No names, no address, nothing else. Like any website, they can also see the internet connection the request comes from and which website is asking. " +
     "Kids' devices never ask. The forecast stays on this device for an hour and is not saved with your garden.";
 }
@@ -576,19 +648,19 @@ function forecast() {
 // bind(page): garden.js hands over what this file may ask of the page. Called from renderGarden (Mom or Dad only).
 function bind(p) { page = p || null; style(); }
 
-const handlers = { gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine };
+const handlers = { gdwxNowGo, gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine };
 const API = {
-  bind, weekHTML, placeHTML, want, forecast, withLoc, locOf, spot, parseSpot, sentWords, CACHE_MIN, TRY_GAP_MIN, LS_KEY, CSS, handlers,
+  bind, weekHTML, placeHTML, nowLine, want, forecast, withLoc, locOf, spot, parseSpot, sentWords, CACHE_MIN, TRY_GAP_MIN, LS_KEY, CSS, handlers,
   _test: {
     env, state: () => st, ui: () => ui,
     reset: () => { lastW = null; foldOpen = false; st = { key: "", status: "idle", fc: null, at: 0, errors: [], tried: 0, seq: st.seq + 1 }; ui = { found: null, finding: false, msg: "", change: false, ask: false }; page = null; },
-    frostHTML, insideHTML, soilHTML, jobsHTML, sourceWords, failWords, why, badge, srcFull, srcName, stripHTML
+    frostHTML, insideHTML, soilHTML, jobsHTML, sourceWords, failWords, why, badge, srcFull, srcName, stripHTML, frostCall, nowWords
   }
 };
 if (typeof window !== "undefined") {
   window.HA_GARDEN_WXPAGE = API;
   Object.assign(window, {
-    gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine
+    gdwxNowGo, gdwxFold, gdwxHere, gdwxHereSave, gdwxHereNo, gdwxType, gdwxChange, gdwxChangeNo, gdwxClearAsk, gdwxClearYes, gdwxClearNo, gdwxRefresh, gdwxMine
   });
 }
 if (typeof module !== "undefined" && module.exports) module.exports = API;
