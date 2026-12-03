@@ -45,6 +45,7 @@ function stripIndex(s) {
   return s;
 }
 function stripHouse(s) {
+  if (s.indexOf("// WALKLIST_START") >= 0) s = cutBlock(s, "// WALKLIST_START", "// WALKLIST_END");   // 🚶 Walk the house (WALKLIST) stands on slices 7–8 too: out with it (its hook is typeof-guarded)
   if (s.indexOf("// SGROOM_START") >= 0) s = cutBlock(s, "// SGROOM_START", "// SGROOM_END");   // ＋ Suggest chores (SGROOM) stands on slices 7–8: out with it (its hooks are typeof-guarded)
   if (s.indexOf("// NFCHORES_START") >= 0) s = cutBlock(s, "// NFCHORES_START", "// NFCHORES_END");   // slice 8 builds on slice 7: out with it
   s = s.split("\n").filter(l => l.indexOf("// NFCHORES") < 0).join("\n");
@@ -105,6 +106,7 @@ function roomPages(B, ids, rooms) {
   (rooms || []).forEach(r => P["🚪 Room view ▸ " + r] = draw(B, HH("room") + ' hhOpenRoom="' + r + '";'));
   ids.forEach(id => P["chore card ▸ " + id] = draw(B, HH("rooms") + ' hhRmSel=""; hcOpen("' + id + '");'));
   B.A.run("hcId=''; hhRmSel='';");
+  const w = B.A.run('hhView="rooms"; hhRmEditing=false; typeof whDoorHTML==="function"?((whDoorHTML()||{}).html||""):""'); if (w) Object.keys(P).forEach(k => { P[k] = P[k].split(w).join(""); });   // WALKLIST: 🚶 Walk the house is the one new thing on 🗺 Rooms (test_walk_house_list pins it)
   return P;
 }
 const HOWE_WORDS = ["Boys' room", "Lucy + Julian's room", "Mom and Dad's room", "Top-of-stairs bathroom", "Kids' room", "Second kids' room", "Parents' room", "Downstairs bathroom", "Upstairs bathroom", "Entry + hallway", "Kitchen + dining", "Stairs + upstairs hallway", "Playroom", "School room", "Downstairs", "Upstairs"];
