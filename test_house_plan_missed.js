@@ -69,7 +69,8 @@ const COVF = require(path.join(__dirname, "test_fixtures", "covered_pairs.js"));
 const CG = require(path.join(__dirname, "test_fixtures", "carve_g.js"));   // slice G reads the stored days: it goes too
 const L6 = require(path.join(__dirname, "test_fixtures", "ledger_l6_out.js"));
 const TM = require(path.join(__dirname, "test_fixtures", "trip_mode_out.js"));   // TRIPMODE (trip slice 7) touches hdOv's carry: taken out first   // L6 (↩ Do it again) sits on hdToggle's pay line: taken out first
-const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dirname, file), "utf8"); if (file === "house.js") s = CG.hjs(s); s = file === "index.html" ? L6.idx(TM.idx(s)) : file === "house.js" ? L6.hjs(s) : s;
+const GUC = require(path.join(__dirname, "test_fixtures", "grownup_cycle_out.js"));   // GROWNUPCYCLE (2026-12-03) sits on E's sort and hdOv: taken out first
+const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dirname, file), "utf8"); s = GUC.out(s); if (file === "house.js") s = CG.hjs(s); s = file === "index.html" ? L6.idx(TM.idx(s)) : file === "house.js" ? L6.hjs(s) : s;
   const fb = file === "house.js" ? COVF.HJS_BLOCKS : COVF.IDX_BLOCKS.concat(["HDDONEEND"]) /* the done-no-drop fix sits on E: its guards go with MISSEDDAY */, fp = file === "house.js" ? COVF.HJS_PAIRS : COVF.IDX_PAIRS;
   blocks = fb.concat(blocks); pairs = fp.filter(x => x[2] !== "inE").map(x => [x[0], x[1]]).concat(pairs);
   blocks.forEach(b => { const re = new RegExp("^ *// " + b + "_START[^\\n]*\\n[\\s\\S]*?^ *// " + b + "_END\\n", "m"), n = (s.match(new RegExp(re.source, "gm")) || []).length;
@@ -507,7 +508,7 @@ const SNAP = async (S, n) => { const o = {}; o.lists = J(W.lists(S.A)); o.kid = 
   o.mom = (S.A.run("globalThis.__el={innerHTML:'',style:{},appendChild(){},querySelector(){ return null; },querySelectorAll(){ return []; }};1"), (() => { try { S.A.run("renderMomsPlan(__el);1"); } catch (e) { return "threw"; } return S.A.run("__el.innerHTML"); })());
   o.dad = (S.D.run("globalThis.__el={innerHTML:'',style:{},appendChild(){},querySelector(){ return null; },querySelectorAll(){ return []; }};1"), (() => { try { S.D.run("renderDadsDay(__el);1"); } catch (e) { return "threw"; } return S.D.run("__el.innerHTML"); })());
   o.kc = S.B.run("(function(){ try{ return kcChoresHTML('kid_a')+kcChoresHTML('kid_b'); }catch(e){ return 'threw'; } })()");
-  const pv = {}; pv.person = ["kid_a", "kid_b", "kid_c", "mom"].map(k => S.A.run("(function(){ hpSel=" + J(k) + "; return hpPersonHTML(); })()")).join("\n"); pv.tomorrow = S.A.run("hhRoomsTailHTML()"); pv.future = S.A.run("JSON.stringify(hhRoomFuture())");   // the page's own gates: drawn only on preview
+  const pv = {}; pv.person = ["kid_a", "kid_b", "kid_c", "mom"].map(k => S.A.run("(function(){ hpSel=" + J(k) + "; var h=hpPersonHTML(); return typeof hpGuHTML==='function'?h.replace(hpGuHTML(),''):h; })()")).join("\n"); pv.tomorrow = S.A.run("hhRoomsTailHTML()"); pv.future = S.A.run("JSON.stringify(hhRoomFuture())");   // the page's own gates: drawn only on preview   // GROWNUPCYCLE (2026-12-03): apart from the 👪 card (test_grownup_cycle.js)
   return { o, pv }; };
 const EH = () => Object.assign(FAM12(), { an_b_cat: K({ label: "Feed the cat", emoji: "🐈", who: "kid_b", slot: "afternoon", cad: "daily", area: "animals", pts: 5, order: 5 }), a_wk3: K({ label: "Wipe the table", emoji: "🧽", who: "kid_a", slot: "chores", cad: "wk:0,2,4", minutes: 5, pts: 50, order: 6 }) });
 const pvDiff = {};
