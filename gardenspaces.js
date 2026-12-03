@@ -79,8 +79,8 @@ const WATER = [["hand", "By hand (hose or can)"], ["drip", "Drip line or soaker 
 const MULCH_SHORT = { bare: "bare soil", organic: "straw or chip mulch", fabric: "fabric", living: "living mulch" };
 const WATER_SHORT = { hand: "watered by hand", drip: "drip", overhead: "sprinkler", none: "rain only" };
 const SID_RE = /^s-[a-z0-9]{4,24}$/;
-const KEYS = ["name", "kind", "w", "l", "sqft", "count", "sun", "mulch", "water", "raised", "order", "ts", "hid"];
-const LIM = { side: 1000, sqft: 100000, count: 500, sun: 24, name: 40, order: 1000000 };
+const KEYS = ["name", "kind", "w", "l", "sqft", "count", "sun", "mulch", "water", "raised", "order", "ts", "hid", "x", "y", "turn"];   // x, y, turn: its place on the 🗺 map
+const LIM = { side: 1000, sqft: 100000, count: 500, sun: 24, name: 40, order: 1000000, yard: 999 };
 const HANDLERS = ["gdnSpcAdd", "gdnSpcEdit", "gdnSpcKind", "gdnSpcSave", "gdnSpcNo", "gdnSpcMove", "gdnSpcRemove", "gdnSpcSet", "gdnSec"];
 
 function kindOf(k) { return KINDS.find(x => x.k === k) || null; }
@@ -110,6 +110,10 @@ function recOk(r) {
   if (!(Number.isInteger(r.order) && r.order >= 0 && r.order <= LIM.order)) return false;
   if (!(typeof r.ts === "number" && isFinite(r.ts) && r.ts > 0)) return false;
   if ("hid" in r && !isIso(r.hid)) return false;
+  // 🗺 gardenmap.js (2026-12-03): whole feet from the yard's NW corner, both or neither; turn:true = a quarter turn
+  if (("x" in r) !== ("y" in r)) return false;
+  if ("x" in r && !(Number.isInteger(r.x) && r.x >= 0 && r.x <= LIM.yard && Number.isInteger(r.y) && r.y >= 0 && r.y <= LIM.yard)) return false;
+  if ("turn" in r && r.turn !== true) return false;
   return true;
 }
 // putOk(a, val, ctx) — a = path.split("/"); ctx {can, spaces, plantings}. The page's put() calls this for both paths.
@@ -279,6 +283,7 @@ function fromForm(v, base, at) {
   }
   rec.order = base && Number.isInteger(base.order) ? base.order : (Number.isInteger(at.order) ? at.order : 0);
   rec.ts = typeof at.ts === "number" && at.ts > 0 ? at.ts : (base && base.ts) || 1;
+  if (base && Number.isInteger(base.x) && Number.isInteger(base.y)) { rec.x = base.x; rec.y = base.y; if (base.turn === true) rec.turn = true; }   // ✏️ Change keeps its place on the 🗺 map
   return recOk(rec) ? { rec } : { err: "Something in that doesn't look right — check the numbers." };
 }
 // removePlan(spaces, plantings, sid, today) → {path, val, keep, hide, n, text} | null — the one write, and what ↩ Undo writes back

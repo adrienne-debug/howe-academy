@@ -110,7 +110,7 @@ const A = p => p.split("/");
 ok("a space record with x, y and a quarter-turn passes the map's check", M.spaceRecOk(sp({ x: 0, y: 999, turn: true })) && M.spaceRecOk(sp({ x: 3, y: 4 })) && M.spaceRecOk(sp({})));
 [["x without y", sp({ x: 3 })], ["x of 1000", sp({ x: 1000, y: 0 })], ["half a foot", sp({ x: 1.5, y: 0 })], ["x below zero", sp({ x: -1, y: 0 })], ["turn: false", sp({ turn: false })],
  ["x as text", sp({ x: "3", y: 3 })], ["a bad space otherwise (no name)", sp({ name: "", x: 1, y: 1 })]].forEach(([n, r]) => ok("refused space record: " + n, !M.spaceRecOk(r)));
-ok("TODAY gardenspaces.js still refuses a record with x — the hook's patch to it must come first (see the report)", !SP.recOk(sp({ x: 3, y: 4 })));
+ok("gardenspaces.js (patch A) takes the same placed records and refuses the same bad ones as the map", SP.recOk(sp({ x: 3, y: 4 })) && SP.recOk(sp({ x: 0, y: 999, turn: true })) && !SP.recOk(sp({ x: 3 })) && !SP.recOk(sp({ x: 1000, y: 0 })) && !SP.recOk(sp({ turn: false })));
 ok("squares for this year's tomatoes: one field, passes", M.putOk(A("garden/plantings/p1/cells"), { x: 2, y: 2, w: 2, h: 2 }, ctx()));
 ok("…for next year's planting too", M.putOk(A("garden/plantings/p5/cells"), { x: 0, y: 0, w: 2, h: 2 }, ctx()));
 ok("…taking it off the grid (null) passes", M.putOk(A("garden/plantings/p1/cells"), null, ctx()));

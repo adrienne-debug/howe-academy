@@ -55,9 +55,15 @@ const bad = [
   ["a count of 0", Object.assign({}, pots, { count: 0 })], ["a count of 2.5", Object.assign({}, pots, { count: 2.5 })], ["25 hours of sun", Object.assign({}, bed, { sun: 25 })],
   ["sun on a shelf", { name: "Shelf", kind: "shelf", sun: 4, order: 0, ts: T }], ["an unknown mulch", Object.assign({}, bed, { mulch: "gravel" })], ["an unknown watering", Object.assign({}, bed, { water: "hose" })],
   ["raised as text", Object.assign({}, bed, { raised: "yes" })], ["no order", (() => { const r = Object.assign({}, bed); delete r.order; return r; })()], ["order -1", Object.assign({}, bed, { order: -1 })],
-  ["no ts", (() => { const r = Object.assign({}, bed); delete r.ts; return r; })()], ["an unknown field", Object.assign({}, bed, { x: 3 })], ["a null field", Object.assign({}, bed, { sun: null })],
+  ["no ts", (() => { const r = Object.assign({}, bed); delete r.ts; return r; })()], ["an unknown field", Object.assign({}, bed, { zz: 3 })], ["a null field", Object.assign({}, bed, { sun: null })],
   ["hid not a date", Object.assign({}, bed, { hid: "yes" })], ["an array", [bed]], ["a string", "Bed 1"]];
 bad.forEach(([n, r]) => ok("refused: " + n, !G.recOk(r)));
+// 🗺 the map's place on the yard (gardenmap.js; patch A, the hub's yes 2026-12-03): x, y whole feet 0–999, both or neither; turn only true
+ok("a space may carry its place on the map: x, y (and turn: true for a quarter turn)", G.recOk(Object.assign({}, bed, { x: 3, y: 0 })) && G.recOk(Object.assign({}, bed, { x: 0, y: 999, turn: true })) && G.recOk(Object.assign({}, pots, { x: 12, y: 40 })));
+[["x without y", { x: 3 }], ["y without x", { y: 3 }], ["half a foot", { x: 2.5, y: 1 }], ["x of 1000", { x: 1000, y: 0 }], ["a negative y", { x: 1, y: -1 }],
+  ["x as text", { x: "3", y: 1 }], ["turn: false", { x: 1, y: 1, turn: false }], ["turn as text", { x: 1, y: 1, turn: "yes" }], ["a null x", { x: null, y: 1 }]]
+  .forEach(([n, v]) => ok("refused on the map: " + n, !G.recOk(Object.assign({}, bed, v))));
+ok("putOk takes a placed space record (whole record, one write)", G.putOk("garden/spaces/s-new0001".split("/"), Object.assign({}, bed, { x: 4, y: 9, turn: true }), { can: true, spaces: {}, plantings: {} }));
 
 const SP = { "s-bed1aa": bed, "s-pots01": pots, "s-comp01": { name: "Heap", kind: "compost", order: 2, ts: T }, "s-old001": Object.assign({}, bed, { name: "Old bed", order: 3, hid: "2026-11-01" }) };
 const PL = { p1: { crop: "tomato", year: 2027, season: "spring", how: "plant", space: "s-bed1aa" }, p2: { crop: "lettuce-leaf", year: 2026, season: "fall", space: "s-old001" }, p3: { crop: "pepper", year: 2027, season: "spring" } };
@@ -90,6 +96,11 @@ r = fF({ name: "Rows", kind: "rows", w: "20", l: "30", count: "4", raised: true 
 ok("in-ground rows: no count, no raised tick", r.rec && !("count" in r.rec) && !("raised" in r.rec), r);
 r = fF({ name: "Bed 1", kind: "bed", w: "5", l: "8" }, bed, { order: 9, ts: T + 5 });
 ok("changing a space keeps its place in the list and takes the new ts", r.rec && r.rec.order === 0 && r.rec.ts === T + 5 && r.rec.w === 5, r);
+r = fF({ name: "Bed 1", kind: "bed", w: "5", l: "8" }, Object.assign({}, bed, { x: 7, y: 12, turn: true }), { order: 9, ts: T + 5 });
+ok("✏️ Change keeps its place on the map (x, y, turn)", r.rec && r.rec.x === 7 && r.rec.y === 12 && r.rec.turn === true && G.recOk(r.rec), r);
+r = fF({ name: "Bed 1", kind: "bed", w: "5", l: "8" }, Object.assign({}, bed, { x: 7, y: 12 }), { order: 9, ts: T + 5 });
+ok("…and leaves turn off when it wasn't turned", r.rec && r.rec.x === 7 && !("turn" in r.rec), r);
+ok("a new space from the form is not on the map, and the form never takes x or y from what is typed", (() => { const x = fF({ name: "N", kind: "bed", x: "3", y: "4", turn: true }); return x.rec && !("x" in x.rec) && !("y" in x.rec) && !("turn" in x.rec); })());
 [["no name", { name: "", kind: "bed" }], ["no kind", { name: "X", kind: "" }], ["width only", { name: "X", kind: "bed", w: "4" }], ["both sizes", { name: "X", kind: "bed", w: "4", l: "8", sqft: "32" }],
   ["a word for a size", { name: "X", kind: "bed", w: "four", l: "8" }], ["a size of 0", { name: "X", kind: "bed", w: "0", l: "8" }], ["half a container", { name: "X", kind: "container", count: "2.5" }],
   ["30 hours of sun", { name: "X", kind: "bed", sun: "30" }], ["a negative size", { name: "X", kind: "bed", w: "-4", l: "8" }]].forEach(([n, v]) => {
@@ -273,7 +284,7 @@ ok("one marked block: GARDENSPACES_START at the top, GARDENSPACES_END at the end
   ok("in a browser it registers window.HA_GARDEN_SPACES with the same functions", w.HA_GARDEN_SPACES && typeof w.HA_GARDEN_SPACES.fit === "function" && w.HA_GARDEN_SPACES.version === 1);
 }
 ok("no family's name, town or ZIP in the file", !/\b\d{5}\b/.test(RAW) && !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury|Rowan)\b/i.test(RAW));
-ok("small: under 30 KB", Buffer.byteLength(RAW) < 30 * 1024, Buffer.byteLength(RAW));
+ok("small: under 32 KB (was 30; +x, y, turn for the 🗺 map, 2026-12-03)", Buffer.byteLength(RAW) < 32 * 1024, Buffer.byteLength(RAW));
 ["index.html", "sw.js"].forEach(fn => {
   const t = fs.readFileSync(path.join(__dirname, fn), "utf8");
   ok(fn + " does not name gardenspaces.js (only garden.js loads it)", t.indexOf("gardenspaces") < 0 && t.indexOf("HA_GARDEN_SPACES") < 0);
