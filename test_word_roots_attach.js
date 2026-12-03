@@ -34,7 +34,7 @@ function world(o) {
     function momHere(){ return G.mom; } function _dryRun(){ return G.dry; } function cap(s){ return s[0].toUpperCase()+s.slice(1); }
     function renderUnits(){ G.rendered++; } const HA_LS={ setItem(){} }; const document={ getElementById:()=>G.content };
     function ldPin(){ return null; } let masteryKid="ellis";
-    const MAST_BANK_MAP={ellis:{"Greek & Latin Roots":ELLIS_CODE}}; ${VOCAB}
+    const MAST_BANK_MAP={ellis:{"Greek & Latin Roots":ELLIS_CODE},lincoln:{"Greek & Latin Roots":["uni"]}}; ${VOCAB}   // 🏛 WRANYFAM 2026-12-03: as in the app, Lincoln has a built-in roots line
     ${GATE}
     ${block}
     if(typeof _wrSlashDefs==="function") Object.assign(MAST_VOCAB_DEFS,_wrSlashDefs(MAST_VOCAB_DEFS));
@@ -146,8 +146,8 @@ function rest() {
   console.log("\n── the Word Roots page ──");
   { const d = world(), esc = s => String(s), roster = ["lincoln", "ellis", "lucy", "julian"], u = d.G.unitStudies.word_roots;
     const h = d._unitStageRowsHtml(u, roster);
-    ok("Ellis and Lincoln get 🔗 Hook up (step 4); Lucy, Julian stay 'not hooked up yet'", /wrAttachOpen\('ellis'\)/.test(h) && /wrAttachOpen\('lincoln'\)/.test(h) && (h.match(/not hooked up yet/g) || []).length === 2);
-    ok("still no stock + kid button on this unit", h.indexOf("unitStageFormOpen(") < 0);
+    ok("Ellis and Lincoln get 🔗 Hook up (step 4); Lucy, Julian get the usual + button (WRANYFAM 2026-12-03)", /wrAttachOpen\('ellis'\)/.test(h) && /wrAttachOpen\('lincoln'\)/.test(h) && /unitStageFormOpen\('word_roots','lucy'\)/.test(h) && /unitStageFormOpen\('word_roots','julian'\)/.test(h) && !/not hooked up yet/.test(h));
+    ok("still no stock + kid button for Ellis or Lincoln", !/unitStageFormOpen\('word_roots','(ellis|lincoln)'\)/.test(h));
     d.wrAttachOpen("ellis"); const h2 = d._unitStageRowsHtml(u, roster);
     ok("tap → the plan in plain words, with Yes / Cancel and nothing written yet", /Nothing is written until you tap Yes/.test(h2) && /13 root cards stay exactly as they are/.test(h2) && /Lesson 21/.test(h2) && /wrApplyAttach/.test(h2) && /meter/.test(h2) && d.G.writes.length === 0);
     ok("the plan shows the def-copy line on its own", /waiting roots lose their extra meaning copy/.test(h2));
