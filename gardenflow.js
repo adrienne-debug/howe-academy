@@ -411,13 +411,16 @@ function stepsFor(planting, crop, pack, START, profile, changes, opts) {
     } else unknown("sprout", "no days-to-come-up figure for " + crop.name.toLowerCase() + " (more.emerge)");
     // thin (rule of thumb)
     const space = (crop.ncs && crop.ncs.space) || (crop.space && crop.space.inRow && val(crop.space.inRow)) || null;
+    // GARDENOWN 2026-12-02: whose spacing it is goes by where the number came from (every NC State crop has ncs.space, so for the
+    // packs this is what "crop.ncs" said before); a family's own crop can keep NC State's other figures and carry its own spacing.
+    const sN = !!(crop.ncs && crop.ncs.space), mine = !sN && crop.space && crop.space.inRow && crop.space.inRow.sure === "yours";
     if (crop.family !== "Fabaceae" && space && /\d/.test(String(space))) {
       if (sp) {
         const base = upDay !== null ? upDay : null;
         const a = base !== null ? base + 7 : sown + sp.days[0] + 7, b = base !== null ? base + 14 : sown + sp.days[1] + 14;
-        const ts = push({ step: "thin", act: "thin", from: E.iso(a), to: E.iso(b), sure: "guess", src: crop.ncs ? "NCS" : (crop.space.inRow.src || ""),
-          num: { v: String(space) + " in", sure: crop.ncs ? "ncs" : (crop.space.inRow.sure || "guess"), src: crop.ncs ? "NCS" : (crop.space.inRow.src || "") },
-          note: "Thin to about " + space + " inches apart (" + (crop.ncs ? "NC State's spacing" : "the pack's spacing") + ") when the first true leaves show — a rule of thumb: about 1–2 weeks after they come up. Snip extras at the soil rather than pulling." });
+        const ts = push({ step: "thin", act: "thin", from: E.iso(a), to: E.iso(b), sure: "guess", src: sN ? "NCS" : (crop.space.inRow.src || ""),
+          num: { v: String(space) + " in", sure: sN ? "ncs" : (crop.space.inRow.sure || "guess"), src: sN ? "NCS" : (crop.space.inRow.src || "") },
+          note: "Thin to about " + space + " inches apart (" + (sN ? "NC State's spacing" : mine ? "your spacing" : "the pack's spacing") + ") when the first true leaves show — a rule of thumb: about 1–2 weeks after they come up. Snip extras at the soil rather than pulling." });
         const td = doneOn("thin"); if (td !== null) { ts.done = E.iso(td); ts.from = ts.to = ts.done; ts.sure = "yours"; }
       } else unknown("thin", "no days-to-come-up figure, so no thinning date");
     }

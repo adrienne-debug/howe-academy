@@ -22,6 +22,11 @@
 //   Crops       NC State's 56, then "More crops" (the extra pack, loaded only when opened or when one of them is picked). Tick =
 //               picked; spring / fall / both. A crop's card puts every way to start it side by side (💡 indoors · 🌱 seed in the
 //               ground · 🪴 plant out · 🏠 greenhouse · frames and covers) for what the family has, or every way at once.
+//               ✏️ Your own crops (GARDENOWN 2026-12-02, below): ＋ Add my own crop — a kind of a crop that's here (it starts as
+//               that crop's card and follows it for anything not changed; it sits under it: "Tomatoes ▸ Cherokee Purple") or
+//               something new (blank; only a name needed; in "🌱 My own"). Its card sets the name, mark, which crop it is a kind of,
+//               each planting window, weeks from seed to planting out, days to harvest, spacing, seed life and a note; what she
+//               typed says ✏️ yours, the rest keeps its source. It is picked, reminded, ✓ Started and packeted like any crop.
 //   🫘 Seeds    GARDENSEEDS 2026-12-02 (below): 🛒 Need to buy (picked crops with no usable packet, soonest first, sent to the
 //               ONE Shopping List as 🌱 Garden lines) and the seed catalog (packets by crop, where they are kept, seed life by
 //               the kind of place, the sprout test). A crop's card only shows "Seeds: N packets", which jumps here.
@@ -48,6 +53,9 @@
 //   garden/seedplaces/<id>      {name, kind:"freezer"|"fridge"|"room"|"warm"} — a place the family named once.  (Mom or Dad)
 //   garden/seedneed/<cropId>    {gr, ts} — that crop's line went to the Shopping List (gr = the list line's id). (Mom or Dad)
 //   The Shopping List line itself is written by the Shopping List's own grCreate (kitchen/grocery), never by this file.
+//   garden/mycrops/<my-…>       {name, mark?, base?, ts, + only the fields she changed} — her own crop (GARDENOWN). ＋ Add and
+//                               🗑 Remove write the record (↩ Undo puts it back); everything else is one field per edit.
+//                               One that has plantings or packets is hidden (field hid), never removed.            (Mom or Dad)
 // One write door, put(path, value): one record per call, only the paths in GD_OK, Mom-only paths (place, picks, dates) only for
 // Mom, and only when db && !_dryRun() (?dryrun=1 writes nothing). Every reminder, every date and every count is worked out each
 // time, never stored. The built-in files are never changed.
@@ -63,8 +71,9 @@
 (function(){
 "use strict";
 const NODES=["place","picks","dates","plantings","snooze"];
-const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+)$/;
+const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall)))$/;
 const SEEDN=["seeds","seedplaces","seedneed"];   // GARDENSEEDS: read only when the page is open (never for the NOW line)
+const MY_RE=/^my-[a-z0-9]{4,24}$/;   // GARDENOWN: her own crops' ids — never a pack id (no pack id starts "my-"; a test pins it)
 const GD_MOM=/^garden\/(place|picks|dates)(\/|$)/;   // setting up the plan is Mom's; ✓ Started and 💤 are Mom's or Dad's
 const FILES={
   pack:{f:"gardenpack_nc_central.js",ok:()=>!!pk("nc-central")},
@@ -92,11 +101,12 @@ const EVERY=[{gh:"unheated",cover:"none"},{gh:"unheated",cover:"ag30"},{gh:"35"}
 const GROUPS=[["vegetable","🥬 Vegetables"],["herb","🌿 Herbs"],["perennial-veg","🌱 Perennial vegetables"],["small-fruit","🍓 Berries"],["vine","🍇 Vines"],
   ["tree-fruit","🍑 Fruit trees"],["nut","🌰 Nuts"],["flower","🌼 Edible flowers"],["cover","🟫 Cover crops"]];
 
-let gd={place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{}};
+let gd={place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{}};
 const seen={}, listening={}, fst={};
 let root=null, ah="", role="mom", sec="week", card=null, cardFrom="crops", every=false, q0="", more=false;
 let startAt=null, edit=null, undo=null, msg="", nowAsked=false, nowLast="", xvCache=null, chain=null, chainFrom="week", stepAt=null;
 let seedForm=null, seedTest=null, placeForm=null, shopAsk=null;   // GARDENSEEDS: what is open on the Seeds tab
+let ownForm=null, ownEdit=false, ownWin=null, myVer=0, myCache=null;   // GARDENOWN: the add form, the details form, the window being set
 const lineMap={};
 
 function pk(id){try{return (window.HA_GARDEN_PACKS||{})[id]||null;}catch(e){return null;}}
@@ -133,6 +143,7 @@ function put(path,val){
   const a=path.split("/");
   if(a.length===5&&!((gd.plantings||{})[a[2]]))return false;   // a step's field only on a planting that is there
   if(SEEDN.indexOf(a[1])>=0&&!seedPutOk(a,val))return false;   // GARDENSEEDS: Mom or Dad only, and only a sane value
+  if(a[1]==="mycrops"){if(!myPutOk(a,val))return false;myVer++;}   // GARDENOWN: Mom or Dad only, and only a sane value
   if(a.length===2)gd.place=val===null?null:clone(val);
   else{let c=gd[a[1]];if(!c||typeof c!=="object")c=gd[a[1]]={};for(let i=2;i<a.length-1;i++){if(!c[a[i]]||typeof c[a[i]]!=="object")c[a[i]]={};c=c[a[i]];}
     const k=a[a.length-1];if(val===null)delete c[k];else c[k]=clone(val);}   // this device sees it now; the listener confirms
@@ -146,9 +157,12 @@ function listen(k){
   if(typeof db==="undefined"||!db){seen[k]=true;return;}
   try{db.ref("garden/"+k).on("value",s=>{const v=s.val();gd[k]=(v&&typeof v==="object")?v:(k==="place"?null:{});seen[k]=true;changed();});}catch(e){seen[k]=true;}
 }
-function allSeen(){return NODES.every(k=>seen[k]);}
-function picked(id){const p=(gd.picks||{})[id];return !!(p&&p.on);}
-function hasPicks(){return Object.keys(gd.picks||{}).some(picked);}
+function allSeen(){return NODES.every(k=>seen[k])&&(!ownPickedRaw()||!!seen.mycrops);}
+// GARDENOWN: a picked own crop counts only while its record is there and not hidden; hasPicks is any tick at all (it only gates reading)
+function picked(id){const p=(gd.picks||{})[id];if(!(p&&p.on))return false;if(!MY_RE.test(id))return true;const r=myRec(id);return !!(r&&!r.hid);}
+function hasPicks(){const P=gd.picks||{};return Object.keys(P).some(id=>!!(P[id]&&P[id].on));}
+function ownPickedRaw(){const P=gd.picks||{};return Object.keys(P).some(id=>MY_RE.test(id)&&!!(P[id]&&P[id].on));}
+function livePicks(){const P=gd.picks||{},o={};Object.keys(P).forEach(id=>{if(picked(id))o[id]=P[id];});return o;}
 function need(k){
   const F=FILES[k];if(F.ok()){fst[k]="ok";return;}
   if(fst[k]==="loading"||fst[k]==="fail")return;
@@ -160,7 +174,7 @@ function need(k){
   s.onerror=()=>{fst[k]="fail";changed();};
   document.head.appendChild(s);
 }
-function wake(){NODES.forEach(listen);need("pack");need("eng");need("gh");xNeed();flowNeed();}
+function wake(){NODES.forEach(listen);if(ownPickedRaw())listen("mycrops");need("pack");need("eng");need("gh");xNeed();flowNeed();}   // own crops: read for the NOW line only when one is picked
 function hasPlantings(){const P=gd.plantings||{};return Object.keys(P).some(k=>P[k]&&P[k].crop);}
 function flowNeed(){if(hasPlantings())need("flow");}   // no planting → gardenflow.js is never loaded
 function core(){return (FILES.pack.ok()&&FILES.eng.ok()&&FILES.gh.ok())?{B:pk("nc-central"),S:window.HA_GARDEN_START,H:window.HA_GARDEN_GH}:null;}
@@ -168,7 +182,8 @@ function xNeed(){   // the extra pack: only when "More crops" is open or a picke
   if(FILES.extra.ok())return;
   if(more){need("extra");return;}
   const C=core();if(!C)return;
-  if(Object.keys(gd.picks||{}).some(id=>picked(id)&&!C.B.byId(id)))need("extra");
+  if(Object.keys(gd.picks||{}).some(id=>picked(id)&&!MY_RE.test(id)&&!C.B.byId(id)))need("extra");
+  if(ownNeedsExtra(C))need("extra");   // GARDENOWN: a kind of one of the extra crops needs that pack to be built
 }
 function onPage(){try{return typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&/^(dad)?garden$/.test(mpSubView)&&!!root;}catch(e){return false;}}
 function busy(){try{const a=document.activeElement;return !!(a&&root&&root.contains&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));}catch(e){return false;}}
@@ -206,8 +221,8 @@ function xv(C){
   if(!xvCache||xvCache._x!==X)xvCache={id:X.id,name:X.name,_x:X,crops:X.crops,sources:X.sources,seedlingWeeks:[6,8],byId:id=>X.byId(id),windows:c=>xWins(c,C.B)};
   return xvCache;
 }
-function packsFor(C){const L=[C.B],X=xv(C);if(X)L.push(X);return L;}
-function findCrop(C,id){let c=C.B.byId(id);if(c)return {crop:c,pack:C.B,x:false};const X=xv(C);c=X&&X.byId(id);return c?{crop:c,pack:X,x:true}:null;}
+function packsFor(C){const L=[C.B],X=xv(C);if(X)L.push(X);if(seen.mycrops)L.push(myPack(C));return L;}
+function findCrop(C,id){if(MY_RE.test(String(id))){const P=myPack(C),m=P.byId(id);return m?{crop:m,pack:P,x:!m.ncs,my:true}:null;}let c=C.B.byId(id);if(c)return {crop:c,pack:C.B,x:false};const X=xv(C);c=X&&X.byId(id);return c?{crop:c,pack:X,x:true}:null;}
 
 // ── the family's place, what it has, and its own dates ──
 function prof(C){
@@ -227,7 +242,8 @@ function withChanges(C,rows,ch,tag){
     return r;
   });
 }
-function moreFor(C,h){const tag=tagOf(h);return (crop,pack,pr,ch)=>withChanges(C,C.H.ghRows(crop,pack,pr,h),ch,tag);}
+function moreFor(C,h){const tag=tagOf(h);return (crop,pack,pr,ch)=>crop&&crop._my?ownGh(C,crop,pr,h,ch):withChanges(C,C.H.ghRows(crop,pack,pr,h),ch,tag);}
+function ghOf(C,f,pr,hh,ch){return f.crop._my?ownGh(C,f.crop,pr,hh,ch):withChanges(C,C.H.ghRows(f.crop,f.pack,pr,hh),ch,tagOf(hh));}   // GARDENOWN
 function ck(r){return r.ckey||r.key;}
 
 // ── This week ──
@@ -240,7 +256,7 @@ function yearOf(C,it){
 function weekNow(t){
   const C=core();if(!C)return null;
   t=t||today();
-  const h=hasOf(),w=C.S.thisWeek(gd.picks||{},packsFor(C),prof(C),gd.dates||{},t,{has:h,moreRows:moreFor(C,h)});
+  const h=hasOf(),w=C.S.thisWeek(livePicks(),packsFor(C),prof(C),datesFor(C),t,{has:h,moreRows:moreFor(C,h)});
   const keep=it=>{it.year=yearOf(C,it);it.ck=ck(it.row);return !doneFor(it.crop,it.ck,it.year)&&!snoozed(it.crop,it.ck,t);};
   // GARDENSTEPS B2: a miss is a window that closed on or after the day the crop was picked; one that had already closed
   // when they picked it says nothing (its next chance comes up under 🔜 when it is near). A pick with no time: as before.
@@ -254,7 +270,7 @@ function pickDay(id){const p=(gd.picks||{})[id];if(!p||typeof p.ts!=="number"||!
 // GARDENSTEPS B1: the rows This week used for a crop, and the other half of a window the engine split at New Year
 function weekRows(C,id){
   const f=findCrop(C,id);if(!f)return [];
-  const h=hasOf(),pr=prof(C),ch=(gd.dates||{})[id]||{},pk=(gd.picks||{})[id]||{};
+  const h=hasOf(),pr=prof(C),ch=chOf(C,id),pk=(gd.picks||{})[id]||{};
   const on=x=>(x!=="spring"&&x!=="fall")||(pk.spring===undefined&&pk.fall===undefined)||(x==="spring"?!!pk.spring:!!pk.fall);
   return C.S.rowsFor(f.crop,f.pack,pr,ch).concat(moreFor(C,h)(f.crop,f.pack,pr,ch)).filter(r=>C.S.placeShown(r.place,h)&&on(r.season));
 }
@@ -346,7 +362,7 @@ function rangeIso(a,b){
 }
 function stepWhen(x){if(x.words)return plain(x.words);const w=rangeIso(x.from,x.to);return (x.sure==="calc"||x.sure==="guess")&&!x.done?"about "+w:w;}
 function rowOfPlanting(C,f,p){   // the row she started from, as it stands now (greenhouse rows for what she has now)
-  const h=hasOf(),pr=prof(C),ch=(gd.dates||{})[f.crop.id]||{};
+  const h=hasOf(),pr=prof(C),ch=chOf(C,f.crop.id);
   const rows=C.S.rowsFor(f.crop,f.pack,pr,ch).concat(moreFor(C,h)(f.crop,f.pack,pr,ch));
   const k=String(p.key||""),b=k.replace(/-(kept\d+|unheatedcover|unheated)$/,"");
   return rows.find(r=>ck(r)===k)||rows.find(r=>r.key===b)||null;
@@ -366,7 +382,7 @@ function chainOf(C,pid,t){   // {pid, p, f, fp, r (every step), n (the next one)
   const f=findCrop(C,p.crop);if(!f)return null;
   const o={pid,p,f,fp:flowIn(C,f,p),r:null,n:null,s:null};
   if(!o.fp||!F)return o;
-  const pr=prof(C),ch=(gd.dates||{})[p.crop]||{},h=hasOf(),op={has:h,moreRows:moreFor(C,h),GH:C.H};
+  const pr=prof(C),ch=chOf(C,p.crop),h=hasOf(),op={has:h,moreRows:moreFor(C,h),GH:C.H};
   const r=F.stepsFor(o.fp,f.crop,f.pack,C.S,pr,ch,op);if(!r||r.error)return o;
   o.r=r;o.op=op;
   if(!(p.did&&p.did.done)){o.n=F.nextStep(o.fp,f.crop,f.pack,C.S,pr,ch,t||today(),op);if(o.n)o.s=r.steps.find(x=>x.step===o.n.step)||null;}
@@ -490,7 +506,7 @@ function tabs(){
 function body(){
   let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
-  if(!C||!allSeen()){
+  if(!C||!allSeen()){   // GARDENOWN: allSeen waits for garden/mycrops only when an own crop is picked
     if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
     return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
@@ -547,19 +563,21 @@ function lateHTML(C){   // what was ticked ✓ lately, each with ↩ Undo
 
 // ── Crops ──
 function seasonsOf(C,f){const s={};C.S.rowsFor(f.crop,f.pack,prof(C),{}).forEach(r=>{s[r.season]=1;});return s;}
-function cropRow(C,c,pack){
-  const on=picked(c.id),dad=!isMom(),n=(c.name+" "+c.id+" "+(c.group||"")).toLowerCase();
-  let h='<div class="gdn-crow'+(on?' on':'')+'" data-n="'+esc(n)+'"'+(q0&&n.indexOf(q0.toLowerCase())<0?' style="display:none"':'')+'>'
-    +'<label class="gdn-tick"><input type="checkbox"'+(on?' checked':'')+(dad?' disabled':'')+' onchange="gdnPick('+q(c.id)+')"><span>'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</span></label>'
+function cropRow(C,c,pack,under){
+  const on=picked(c.id),dad=!isMom(),kids=c._my?[]:ownKids(C,c.id),n=(c.name+" "+c.id+" "+(c.group||"")+" "+(under||"")+" "+kids.map(k=>k.name).join(" ")).toLowerCase();
+  let h='<div class="gdn-crow'+(on?' on':'')+(under!==undefined?' gdn-own':'')+'" data-n="'+esc(n)+'"'+(q0&&n.indexOf(q0.toLowerCase())<0?' style="display:none"':'')+'>'
+    +'<label class="gdn-tick"><input type="checkbox"'+(on?' checked':'')+(dad?' disabled':'')+' onchange="gdnPick('+q(c.id)+')"><span>'+(under?'▸ ':'')+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+(c._my?' <span class="gdn-b yours">✏️ yours</span>':'')+'</span></label>'
     +'<button class="gdn-btn sm" onclick="gdnOpen('+q(c.id)+')">Card ›</button>';
   if(on){const s=seasonsOf(C,{crop:c,pack});if(s.spring&&s.fall){const p=gd.picks[c.id],cur=(p.spring&&!p.fall)?"spring":(p.fall&&!p.spring)?"fall":"both";
     h+='<div class="gdn-seas">'+[["spring","Spring"],["fall","Fall"],["both","Both"]].map(([k,l])=>'<button class="gdn-chip'+(cur===k?' on':'')+'"'+(dad?' disabled':'')+' onclick="gdnSeason('+q(c.id)+','+q(k)+')">'+l+'</button>').join("")+'</div>';}}
+  kids.forEach(m=>{h+=cropRow(C,m,findCrop(C,m.id).pack,c.name);});   // GARDENOWN: "Tomatoes ▸ Cherokee Purple"
   return h+'</div>';
 }
 function cropsHTML(C){
   const n=Object.keys(gd.picks||{}).filter(picked).length;
   let h='<div class="gdn-sub">Tick the crops you want this year'+(isMom()?'':' (Mom ticks them)')+'. Tap Card for every way to start one. '+(n?n+' picked.':'')+'</div>';
   h+='<input class="gdn-in wide" id="gdn-q" placeholder="🔎 Find a crop" value="'+esc(q0)+'" oninput="gdnFind(this.value)">';
+  h+=ownListHTML(C);   // GARDENOWN
   h+='<div class="gdn-h3">✅ On NC State\'s calendar ('+C.B.crops.length+')</div><div class="gdn-clist">'+C.B.crops.map(c=>cropRow(C,c,C.B)).join("")+'</div>';
   h+='<button class="gdn-btn wide" onclick="gdnMoreToggle()">'+(more?'▾':'▸')+' More crops: herbs, fruit, greens and more</button>';
   h+='<div id="gdn-more"'+(more?'':' style="display:none"')+'><div class="gdn-sub">Not on NC State\'s calendar: their dates come from other named sources or are worked out, and each says which.</div><div id="gdn-xlist">'+xlistHTML(C)+'</div></div>';
@@ -574,19 +592,19 @@ function patchMore(){try{const C=core(),x=document.getElementById("gdn-xlist");i
 
 // ── a crop's card: every way to start it, side by side ──
 function rowsOnCard(C,f){
-  const pr=prof(C),h=hasOf(),ch=(gd.dates||{})[f.crop.id]||{},groups={};
+  const pr=prof(C),h=hasOf(),ch=chOf(C,f.crop.id),groups={};
   const add=(place,r,label)=>{(groups[place]=groups[place]||[]).push({r,label});};
   C.S.rowsFor(f.crop,f.pack,pr,ch).forEach(r=>{if(every||C.S.placeShown(r.place,h))add(r.place,r);});
   if(every){
     const sigs={};
-    EVERY.forEach(lv=>{const hh={gh:lv.gh,cover:lv.cover||"none",glazing:h.glazing},rows=withChanges(C,C.H.ghRows(f.crop,f.pack,pr,hh).filter(r=>r.place==="gh"),ch,tagOf(hh));
+    EVERY.forEach(lv=>{const hh={gh:lv.gh,cover:lv.cover||"none",glazing:h.glazing},rows=ghOf(C,f,pr,hh,ch).filter(r=>r.place==="gh"&&!(r.mine&&lv!==EVERY[0]));
       const sig=JSON.stringify(rows.map(r=>[r.from,r.to,r.act,r.sure]));if(lv.cover==="ag30"&&sigs.unheated===sig)return;sigs[lv.gh]=sig;
       const label=GH_LV.find(x=>x[0]===lv.gh)[1]+(lv.cover==="ag30"?", with a row cover inside":"")+(tagOf(hh)===tagOf(h)?" — yours":"");
       rows.forEach(r=>add("gh",r,label));});
-    withChanges(C,C.H.ghRows(f.crop,f.pack,pr,{gh:"none",frame:true,tunnel:true,wow:true,jugs:true}),ch,"").forEach(r=>add(r.place,r));
+    ghOf(C,f,pr,{gh:"none",frame:true,tunnel:true,wow:true,jugs:true},ch).forEach(r=>add(r.place,r));
   }else{
     const lv=GH_LV.find(x=>x[0]===h.gh),label=lv&&h.gh!=="none"?lv[1]+(h.gh==="unheated"&&h.cover&&h.cover!=="none"?", with a row cover inside":""):"";
-    withChanges(C,C.H.ghRows(f.crop,f.pack,pr,h),ch,tagOf(h)).forEach(r=>add(r.place,r,r.place==="gh"?label:""));
+    ghOf(C,f,pr,h,ch).forEach(r=>add(r.place,r,r.place==="gh"?label:""));
   }
   // GARDENSTEPS B1: a window the engine split at New Year is one row on the card, whole; each half keeps its own ✏️ Change
   Object.keys(groups).forEach(pl=>{const L=groups[pl];
@@ -604,9 +622,9 @@ function rowHTML(C,crop,x,label,r){
   const note=noteOf((r.why&&r.sure!=="ncs"&&r.place==="seed"&&x&&!(crop.more&&crop.more.start))?Object.assign({},r,{why:""}):r);
   if(note)h+='<div class="gdn-note">'+esc(note)+'</div>';
   if(r.place==="indoors"&&isMd(r.late)&&r.late!==r.to)h+='<div class="gdn-note">Still fine until about '+esc(fmtMd(r.late))+' for a later planting.</div>';
-  if(r.orig)h+='<div class="gdn-orig">'+(yours?'Built-in: ':'Was: ')+esc(fmtMd(r.orig.from)+" – "+fmtMd(r.orig.to))+(yours&&isMom()?' <button class="gdn-btn sm" onclick="gdnPutBack('+q(crop.id)+','+q(k)+')">↩ Put back</button>':'')+'</div>';
+  if(r.orig)h+='<div class="gdn-orig">'+(yours?'Built-in: ':'Was: ')+esc(fmtMd(r.orig.from)+" – "+fmtMd(r.orig.to))+(yours&&isMom()&&!crop._my?' <button class="gdn-btn sm" onclick="gdnPutBack('+q(crop.id)+','+q(k)+')">↩ Put back</button>':'')+'</div>';
   if(isEd)h+=editorHTML(r);
-  else if(isMom())h+='<button class="gdn-btn sm" onclick="gdnEditAsk('+q(crop.id)+','+q(k)+','+q(r.from)+','+q(r.to)+')">✏️ Change</button>';
+  else if(isMom()&&!crop._my)h+='<button class="gdn-btn sm" onclick="gdnEditAsk('+q(crop.id)+','+q(k)+','+q(r.from)+','+q(r.to)+')">✏️ Change</button>';
   return h+'</div>';
 }
 function editorHTML(r){
@@ -625,12 +643,13 @@ function wholeRowHTML(C,crop,W){
   const note=noteW(noteOf(a));if(note)h+='<div class="gdn-note">'+esc(note)+'</div>';
   [a,b].forEach(r=>{const k=ck(r),yours=r.sure==="yours"&&mine[k];
     if(r.orig)h+='<div class="gdn-orig">'+(yours?'Yours: ':'Now: ')+esc(fmtMd(r.from)+" – "+fmtMd(r.to))+' · '+(yours?'built-in: ':'was: ')+esc(fmtMd(r.orig.from)+" – "+fmtMd(r.orig.to))
-      +(yours&&isMom()?' <button class="gdn-btn sm" onclick="gdnPutBack('+q(crop.id)+','+q(k)+')">↩ Put back</button>':'')+'</div>';
+      +(yours&&isMom()&&!crop._my?' <button class="gdn-btn sm" onclick="gdnPutBack('+q(crop.id)+','+q(k)+')">↩ Put back</button>':'')+'</div>';
     if(edit&&edit.crop===crop.id&&edit.key===k)h+=editorHTML(r);
-    else if(isMom())h+='<button class="gdn-btn sm" onclick="gdnEditAsk('+q(crop.id)+','+q(k)+','+q(r.from)+','+q(r.to)+')">✏️ Change the '+esc(fmtMd(r.from)+" – "+fmtMd(r.to))+' part</button> ';});
+    else if(isMom()&&!crop._my)h+='<button class="gdn-btn sm" onclick="gdnEditAsk('+q(crop.id)+','+q(k)+','+q(r.from)+','+q(r.to)+')">✏️ Change the '+esc(fmtMd(r.from)+" – "+fmtMd(r.to))+' part</button> ';});
   return h+'</div>';
 }
-function factsHTML(C,f){
+function factsHTML(C,f){const L=factsList(C,f);return L.length?'<div class="gdn-facts">'+L.map(t=>'<div>'+t+'</div>').join("")+'</div>':"";}
+function factsList(C,f){
   const c=f.crop,m=c.more||{},L=[];
   if(!f.x&&c.ncs){
     const W={S:"from seed",T:"from young plants",B:"from sets",C:"from crowns",Tu:"from tubers"},d=c.ncs.days||{};
@@ -659,7 +678,7 @@ function factsHTML(C,f){
   else if(m.heatMat&&m.heatMat.v==="optional")L.push('🔥 A heat mat helps it sprout but isn\'t needed. '+badge(C,m.heatMat.sure,m.heatMat.src));
   const cool=(C.H.NOTE_RULES||[]).find(r=>r.id==="coolroom");
   if(cool&&cool.crops.indexOf(c.id)>=0)L.push('❄️ June 1 – September 15: sprout this seed in a cool room (75°F or less). Warm soil keeps it from coming up. '+badge(C,cool.sure,cool.src));
-  return L.length?'<div class="gdn-facts">'+L.map(t=>'<div>'+t+'</div>').join("")+'</div>':"";
+  return L;
 }
 function fmtV(v){
   if(v==null)return "";
@@ -684,8 +703,8 @@ function cardHTML(C,id){
   const c=f.crop,on=picked(id),h=hasOf();
   let s='<div class="gdn-top"><button class="gdn-btn sm" onclick="gdnBack()">← '+(cardFrom==="week"?"This week":"Crops")+'</button>'
     +'<label class="gdn-tick"><input type="checkbox"'+(on?' checked':'')+(isMom()?'':' disabled')+' onchange="gdnPick('+q(id)+')"><span>Growing it this year</span></label></div>';
-  s+='<div class="gdn-h2">'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</div>'+(f.x?'<div class="gdn-sub">Not on NC State\'s calendar — each date says where it comes from.</div>':'');
-  s+=LEGEND+factsHTML(C,f)+plantingsHTML(C,id)+seedCardLine(id);
+  s+='<div class="gdn-h2">'+(c.emoji?esc(c.emoji)+' ':'')+esc(c.name)+'</div>'+(f.my?ownHeadHTML(C,f):f.x?'<div class="gdn-sub">Not on NC State\'s calendar — each date says where it comes from.</div>':'');
+  s+=LEGEND+(f.my?ownFactsHTML(C,f):factsHTML(C,f))+plantingsHTML(C,id)+seedCardLine(id)+(f.my?ownWinsHTML(C,f):ownKindBtn(c));
   s+='<label class="gdn-tick every"><input type="checkbox"'+(every?' checked':'')+' onchange="gdnEvery()"><span>Show every way to start it (every greenhouse, frame and cover), not just what I have</span></label>';
   const G=rowsOnCard(C,f);
   const texts=(c.win||[]).concat(c.plantWhen||[]).filter(w=>w&&!isMd(w.from)&&!w.like&&w.text);   // months or words only: shown, no reminder
@@ -698,16 +717,17 @@ function cardHTML(C,id){
     let lab=null;
     L.forEach(({r,label,whole})=>{if(label&&label!==lab){g+='<div class="gdn-lv">'+esc(label)+'</div>';lab=label;}g+=whole?wholeRowHTML(C,c,whole):rowHTML(C,c,f.x,label,r);});
     texts.filter(w=>tplace(w)===p).forEach(w=>{g+='<div class="gdn-row text" data-sure="'+esc(w.sure)+'"><div class="gdn-rw"><b>'+esc(SEAS[w.season]||w.season)+'</b> · '+esc(plain(w.text))+' '+badge(C,w.sure,w.src)+'</div><div class="gdn-note">No exact dates, so no reminder for this one.'+(w.note?' '+esc(plain(w.note)):'')+'</div></div>';});
-    if(p==="gh"&&!every&&h.gh&&h.gh!=="none"){const N=C.H.ghNotes(c,f.pack,prof(C),h);if(N.length)g+='<div class="gdn-ghn">'+N.map(n=>'<div>'+esc(plain(n.text))+' '+badge(C,n.sure,n.src)+'</div>').join("")+'</div>';}
+    if(p==="gh"&&!every&&h.gh&&h.gh!=="none"&&!(f.my&&!c._bp)){const N=C.H.ghNotes(f.my?ownGhCrop(c):c,f.pack,prof(C),h);if(N.length)g+='<div class="gdn-ghn">'+N.map(n=>'<div>'+esc(plain(n.text))+' '+badge(C,n.sure,n.src)+'</div>').join("")+'</div>';}
     g+='</div>';
   });
-  s+=g?'<div class="gdn-grid">'+g+'</div>':'<div class="gdn-empty">No planting dates for this one'+(every?'':' with what you have')+'.</div>';
+  s+=g?'<div class="gdn-grid">'+g+'</div>':'<div class="gdn-empty">'+(f.my&&!ownAnyWin(C,f)?'No planting windows yet — add a window to get reminders.':'No planting dates for this one'+(every?'':' with what you have')+'.')+'</div>';
   if(!every){
     const hidden=C.S.rowsFor(c,f.pack,prof(C),{}).some(r=>r.place==="indoors")&&!h.shelf;
     if(hidden)s+='<div class="gdn-hint">💡 This one can be started indoors under lights. Tick a light shelf in ⚙ My garden, or turn on "Show every way".</div>';
     s+='<div class="gdn-hint">Turn on "Show every way" to see what a heated or unheated greenhouse, a cold frame or covers would allow.</div>';
   }
-  s+=conflictsHTML(C,f,(!every&&h.gh&&h.gh!=="none")?C.H.ghNotes(c,f.pack,prof(C),h):[]);
+  s+=conflictsHTML(C,f.my?(f.crop._bp||{crop:{more:{}},x:true}):f,(!every&&h.gh&&h.gh!=="none"&&!(f.my&&!c._bp))?C.H.ghNotes(f.my?ownGhCrop(c):c,f.pack,prof(C),h):[]);
+  if(f.my)s+=ownRemoveHTML(C,f);
   return s;
 }
 
@@ -740,9 +760,9 @@ function mineHTML(C){
 function placeNext(){const n=clone(gd.place||{});n.pack="nc-central";n.ts=Date.now();return n;}
 
 // ── what the buttons do ──
-function gdnSec(k){sec=["week","crops","seeds","mine"].indexOf(k)>=0?k:"week";card=null;chain=null;stepAt=null;edit=null;startAt=null;msg="";seedForm=null;seedTest=null;placeForm=null;shopAsk=null;if(sec==="seeds")need("extra");remember();draw();}
-function gdnOpen(id){cardFrom=card?cardFrom:sec;card=id;chain=null;stepAt=null;edit=null;msg="";const C=core();if(C&&!C.B.byId(id))need("extra");draw();try{window.scrollTo(0,0);}catch(e){}}
-function gdnBack(){if(chain){chain=null;stepAt=null;draw();return;}card=null;edit=null;sec=cardFrom||"crops";draw();}
+function gdnSec(k){sec=["week","crops","seeds","mine"].indexOf(k)>=0?k:"week";card=null;chain=null;stepAt=null;edit=null;startAt=null;msg="";seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;if(sec==="seeds")need("extra");remember();draw();}
+function gdnOpen(id){cardFrom=card?cardFrom:sec;card=id;chain=null;stepAt=null;edit=null;msg="";const C=core();if(C&&!findCrop(C,id))need("extra");ownEdit=false;ownWin=null;draw();try{window.scrollTo(0,0);}catch(e){}}
+function gdnBack(){if(chain){chain=null;stepAt=null;draw();return;}card=null;edit=null;ownEdit=false;ownWin=null;sec=cardFrom||"crops";draw();}
 function gdnChain(pid){if(!(gd.plantings||{})[pid])return;chainFrom=card?"card":sec;chain=pid;stepAt=null;startAt=null;need("flow");draw();try{window.scrollTo(0,0);}catch(e){}}
 function gdnStepAsk(pid,st){if(!(gd.plantings||{})[pid]||!(DID[st]||st==="done"||st==="again"))return;stepAt=pid+"|"+st;startAt=null;draw();}
 function gdnStepNo(){stepAt=null;draw();}
@@ -818,7 +838,7 @@ function gdnSnooze(id){
   draw();
 }
 function gdnUndoIt(){if(undo)put(undo.path,undo.val===undefined?null:undo.val);undo=null;draw();}
-function gdnEditAsk(crop,key,from,to){if(!isMom())return;edit={crop,key,from,to};msg="";draw();}
+function gdnEditAsk(crop,key,from,to){if(!isMom()||MY_RE.test(String(crop)))return;edit={crop,key,from,to};msg="";draw();}
 function gdnEditNo(){edit=null;msg="";draw();}
 function gdnEditSave(from,to){
   const C=core();if(!edit||!C||!isMom())return;
@@ -957,13 +977,13 @@ function firstStart(C,id,t){   // the crop's first start window from today, from
 }
 function buyFor(C,id,t,st){   // what to buy, from the crop table's codes
   const f=findCrop(C,id);if(!f)return "seed or plants";
-  if(f.x)return "seed or plants";   // the extra crops carry no NC State code
+  if(f.x&&!(f.my&&!f.crop._bp))return "seed or plants";   // the extra crops carry no NC State code (a crop of her own from scratch: her windows say)
   st=st||firstStart(C,id,t);const r=st&&st.row;
   if(r&&(r.place==="indoors"||r.act==="sow"))return "seed";
   let code=r&&r.code;
   if(!code&&r){   // a greenhouse, frame or cover row has no code of its own: the plant-out row's, else the season's sowing row's
     const R=C.S.rowsFor(f.crop,f.pack,prof(C),{}).filter(o=>o.season===r.season&&o.code),P=R.find(o=>o.place==="plant")||R[0];code=P&&P.code;}
-  if(code==="Tu"&&id==="potato")return "seed potatoes";
+  if(code==="Tu"&&(f.crop._base||id)==="potato")return "seed potatoes";
   return BUY_WORD[code]||"seed or plants";
 }
 function needList(C,t){
@@ -1190,6 +1210,297 @@ function gdnSeedOther(force){
   shopSend("+other",name,!!force);draw();
 }
 // GARDENSEEDS_END
+// GARDENOWN_START — ✏️ Your own crops (PLAN §4.16; her words 2026-12-02: "I'd also like to add in the plan where people could add their
+// own type of crop and fill in all the details in its card as well. So maybe it's a more specific of what's already in there." Her answers
+// the same day: (1) yes — a "kind of" crop follows its parent's later changes unless it has its own; (2) "dad can too" — Dad adds and
+// edits own crops; (3) yes — own crops sit under their parent ("Tomatoes ▸ Cherokee Purple"), blank ones in a "My own" group).
+//   garden/mycrops/<my-…> {name, mark?, base?, ts, and only the fields she changed: weeks "6–8" · days "75" · daysfrom out|sow · space "18"
+//   · life "3" · note · win-<indoors|seed|plant|gh>-<spring|fall> {from,to[,act]} or {off:true} · hid "YYYY-MM-DD"}. One record per crop,
+//   one field per edit. Mom or Dad (not in GD_MOM); kids and other links get nothing. Picking it, its plantings and its packets use the
+//   crop's id like any crop's — picking stays Mom's, as for every crop.
+// HOW IT WORKS: each own crop is a crop object in a small pack of its own beside NC State's and the extra pack, so the date engine,
+// greenhouse rows, This week, ✓ Started, the seedling steps and the Seeds tab all treat it like any crop. A "kind of" crop is a copy of
+// its parent built fresh each time (never stored), so a later change to the parent — or the family's date change on it — carries
+// through; what she set wins. Seed and plant-out windows go in as the crop's windows (indoor sowing is then worked out from them, as
+// for every crop); an indoor window she sets wins over the worked-out one; a greenhouse window she sets replaces that season's
+// greenhouse rows. A crop from scratch has only what she typed: no window → no dates, never a made-up one (no indoor sowing is
+// worked out unless she gives the weeks from seed to planting out).
+function myRec(id){const r=(gd.mycrops||{})[id];return (r&&typeof r==="object"&&typeof r.name==="string")?r:null;}
+function mdOk(s){if(!isMd(s))return false;const m=+s.slice(0,2),d=+s.slice(3);return m>=1&&m<=12&&d>=1&&d<=[31,29,31,30,31,30,31,31,30,31,30,31][m-1];}
+function numOk(s,lo,hi){const m=/^(\d{1,3})(?:–(\d{1,3}))?$/.exec(String(s));if(!m)return false;const a=+m[1],b=m[2]?+m[2]:a;return a>=lo&&a<=b&&b<=hi;}
+function slotOk(k,v){
+  if(!/^win-(indoors|seed|plant|gh)-(spring|fall)$/.test(k)||!v||typeof v!=="object"||Array.isArray(v))return false;
+  if(v.off===true)return Object.keys(v).length===1;
+  if(Object.keys(v).some(x=>["from","to","act"].indexOf(x)<0)||!mdOk(v.from)||!mdOk(v.to))return false;
+  return v.act===undefined||(k.indexOf("win-gh-")===0&&(v.act==="sow"||v.act==="plant"));
+}
+function myFieldOk(k,v){
+  if(v===null)return k!=="name"&&k!=="ts";
+  switch(k){
+    case "name":return typeof v==="string"&&!!v.trim()&&v.length<=40;
+    case "mark":return typeof v==="string"&&!!v&&v.length<=8;
+    case "base":return typeof v==="string"&&/^[a-z0-9-]{1,40}$/.test(v)&&!/^my-/.test(v);
+    case "weeks":return typeof v==="string"&&numOk(v,1,20);
+    case "days":return typeof v==="string"&&numOk(v,1,400);
+    case "daysfrom":return v==="out"||v==="sow";
+    case "space":return typeof v==="string"&&numOk(v,1,120);
+    case "life":return typeof v==="string"&&/^\d{1,2}$/.test(v)&&+v>=1&&+v<=20;
+    case "note":return typeof v==="string"&&v.length<=300;
+    case "hid":return isIso(v);
+    case "ts":return typeof v==="number"&&isFinite(v);
+  }
+  return slotOk(k,v);
+}
+function myPutOk(a,val){
+  if(!can()||!MY_RE.test(a[2]||""))return false;
+  if(a.length===3){
+    if(val===null)return true;
+    if(typeof val!=="object"||!myFieldOk("name",val.name)||!myFieldOk("ts",val.ts))return false;
+    return Object.keys(val).every(k=>val[k]!==null&&myFieldOk(k,val[k]));
+  }
+  return a.length===4&&!!myRec(a[2])&&myFieldOk(a[3],val);   // a field only on a crop that is there
+}
+function baseOf(C,b){
+  if(!b||MY_RE.test(b))return null;
+  let c=C.B.byId(b);if(c)return {crop:c,pack:C.B,x:false};
+  const X=xv(C);c=X&&X.byId(b);return c?{crop:c,pack:X,x:true}:null;
+}
+function ownNeedsExtra(C){
+  if(!seen.mycrops)return false;
+  return Object.keys(gd.mycrops||{}).some(id=>{const r=myRec(id);return !!(r&&r.base&&!MY_RE.test(r.base)&&!C.B.byId(r.base));});
+}
+function winPlace(w){return w.where==="indoors"?"indoors":w.how==="seed"?"seed":"plant";}
+function nums(s){const m=/^(\d+)(?:–(\d+))?$/.exec(String(s||""));return m?[+m[1],+(m[2]||m[1])]:null;}
+const SEAS2=["spring","fall"];
+function ownBuild(C,id,r){
+  let bp=null;
+  if(r.base){bp=baseOf(C,r.base);if(!bp&&!FILES.extra.ok()&&fst.extra!=="fail")return null;}   // its parent is in the extra pack, still loading
+  const pc=bp?bp.crop:null,c=Object.assign({},pc||{});
+  c.id=id;c.name=r.name;c.emoji=r.mark||(pc&&pc.emoji)||"🌱";c._my=true;c._rec=r;c._bp=bp;c._base=bp?pc.id:"";
+  c.more=Object.assign({},(pc&&pc.more)||{});
+  if(!pc)c.more.start={v:"either"};
+  const wk=nums(r.weeks);if(wk)c.more.weeks={v:wk,src:"yours",sure:"yours"};
+  if(r.life)c.more.seedYears={v:+r.life,src:"yours",sure:"yours"};
+  if(pc&&pc.ncs){c.ncs=Object.assign({},pc.ncs);if(r.days)delete c.ncs.days;if(r.space)delete c.ncs.space;}
+  if(r.days)c.days={v:r.days,src:"yours",sure:"yours",note:r.daysfrom==="sow"?"from sowing":"from transplant"};
+  if(r.space)c.space=Object.assign({},(pc&&pc.space)||{},{inRow:{v:r.space,src:"yours",sure:"yours"}});
+  // windows: the parent's (its pack's own, in its own order, so the family's date changes on the parent keep their keys), hers win
+  let W=bp?bp.pack.windows(pc).map(w=>Object.assign({},w)):[];
+  const slotted=[],slotCh={};
+  ["seed","plant"].forEach(p=>SEAS2.forEach(se=>{const v=r["win-"+p+"-"+se];if(!v)return;slotted.push(p+"-"+se);
+    const old=W.filter(w=>winPlace(w)===p&&w.season===se);W=W.filter(w=>old.indexOf(w)<0);
+    if(v.off)return;
+    const oc=(old.find(w=>/^(T|B|C|Tu|P)$/.test(w.code))||{}).code;
+    W.push({how:p==="seed"?"seed":"transplant",code:p==="seed"?"S":(oc||(pc||wk?"T":"P")),season:se,from:v.from,to:v.to,sure:"yours",src:"yours"});}));
+  SEAS2.forEach(se=>{const v=r["win-indoors-"+se];if(!v)return;slotted.push("indoors-"+se);
+    W=W.filter(w=>!(w.where==="indoors"&&w.season===se));
+    const feeds=w=>winPlace(w)==="plant"&&w.season===se&&(w.code==="T"||w.code==="B");
+    if(v.off){W=W.map(w=>feeds(w)?Object.assign({},w,{code:"P"}):w);return;}   // no indoor sowing this season: the plants are bought
+    const st=c.more.start&&c.more.start.v,cls=st||(W.some(w=>w.code==="T")?"either":"direct");
+    if(cls!=="direct"&&cls!=="vegetative"&&W.some(feeds))slotCh["indoors-"+se]={from:v.from,to:v.to};   // wins over the worked-out row
+    else W.push({how:"seed",where:"indoors",code:"S",season:se,from:v.from,to:v.to,sure:"yours",src:"yours"});});
+  SEAS2.forEach(se=>{if(r["win-gh-"+se])slotted.push("gh-"+se);});
+  c._w=W;c._slotted=slotted;c._slotCh=slotCh;
+  return c;
+}
+function myPack(C){
+  const M=gd.mycrops||{},X=xv(C);
+  if(myCache&&myCache.v===myVer&&myCache.m===M&&myCache.x===X&&myCache.b===C.B&&myCache.e===fst.extra)return myCache.P;
+  const by={},list=[];
+  const P={id:"mine",name:"Your own crops",crops:list,sources:{},seedlingWeeks:C.B.seedlingWeeks||[6,8],byId:id=>by[id]||null,windows:c=>(c&&c._w)||[]};
+  Object.keys(M).forEach(id=>{if(!MY_RE.test(id))return;const r=myRec(id);if(!r)return;const c=ownBuild(C,id,r);if(!c)return;by[id]=c;if(!r.hid)list.push(c);});
+  list.sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:1);
+  myCache={v:myVer,m:M,x:X,b:C.B,e:fst.extra,P};return P;
+}
+// the date changes a crop's rows take: a pack crop's own; an own crop's = its parent's (minus the places she set herself) + its own
+function chOf(C,id){
+  const own=(gd.dates||{})[id]||{};if(!MY_RE.test(String(id)))return own;
+  const f=findCrop(C,id),c=f&&f.crop;if(!c)return own;
+  const pc=c._base?((gd.dates||{})[c._base]||{}):{},o={};
+  Object.keys(pc).forEach(k=>{if(!c._slotted.some(px=>k===px||k.indexOf(px+"-")===0))o[k]=pc[k];});
+  return Object.assign(o,own,c._slotCh);
+}
+function datesFor(C){const D=Object.assign({},gd.dates||{});Object.keys(gd.picks||{}).forEach(id=>{if(MY_RE.test(id)&&picked(id))D[id]=chOf(C,id);});return D;}
+function ownGhCrop(c){return c._bp?Object.assign({},c,{id:c._bp.crop.id,ncs:c._bp.crop.ncs}):c;}   // the greenhouse rules know crops by their own ids
+function ownGh(C,c,pr,hh,ch){
+  let rows=c._bp?withChanges(C,C.H.ghRows(ownGhCrop(c),myPack(C),pr,hh),ch,tagOf(hh)):[];   // from scratch: none but hers
+  const r=c._rec,inHouse=!!(hh&&hh.gh&&hh.gh!=="none");
+  SEAS2.forEach(se=>{const v=r["win-gh-"+se];if(!v)return;rows=rows.filter(x=>!(x.place==="gh"&&x.season===se));
+    if(v.off||!inHouse)return;
+    const x={key:"gh-"+se,ckey:"gh-"+se,place:"gh",season:se,act:v.act==="sow"?"sow":"plant",from:v.from,to:v.to,sure:"yours",src:"yours",mine:true};
+    if(C.S.mdToDoy(x.from)>C.S.mdToDoy(x.to))x.wraps=true;rows.push(x);});
+  return rows;
+}
+function ownKids(C,pid){return seen.mycrops?myPack(C).crops.filter(m=>m._base===pid):[];}
+function ownAnyWin(C,f){const r=f.crop._rec;return !!f.crop._bp||Object.keys(r).some(k=>/^win-/.test(k)&&r[k]&&!r[k].off);}
+function baseIdFor(C,txt){
+  const t=String(txt||"").trim().toLowerCase();if(!t)return null;
+  for(const P of [C.B,xv(C)]){if(!P)continue;const c=P.crops.find(c=>c.name.toLowerCase()===t||c.id===t);if(c)return c.id;}
+  return "";
+}
+function poss(n){n=String(n||"");return n+(/s$/i.test(n)?"'":"'s");}   // Tomatoes' · Lettuce, leaf's
+function markOf(v){const m=Array.from(String(v||"").trim());while(m.join("").length>8)m.pop();return m.join("");}
+function baseNames(C){const L=[];[C.B,xv(C)].forEach(P=>{if(P)P.crops.forEach(c=>L.push(c.name));});return '<datalist id="gdn-bases">'+L.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>';}
+// ── the Crops tab: "✏️ Your own crops" (from scratch in "My own"; a kind of a crop sits under it in the list) ──
+function ownListHTML(C){
+  const P=myPack(C),L=P.crops,blank=L.filter(c=>!c._bp),kinds=L.filter(c=>c._bp);
+  const hid=Object.keys(gd.mycrops||{}).filter(id=>{const r=MY_RE.test(id)&&myRec(id);return !!(r&&r.hid);});
+  let h='<div class="gdn-h3">✏️ Your own crops'+(L.length?' ('+L.length+')':'')+'</div>';
+  if(ownForm)h+=ownFormHTML(C);
+  else if(can())h+='<button class="gdn-btn" onclick="gdnOwnAdd()">＋ Add my own crop</button>';
+  if(!L.length&&!ownForm)h+='<div class="gdn-sub">A kind of a crop that\'s here (a tomato you like, say), or something that isn\'t in the lists.</div>';
+  if(kinds.length)h+='<div class="gdn-sub">Each kind sits under its crop in the list: '+kinds.map(c=>'<button class="gdn-lnk" onclick="gdnOpen('+q(c.id)+')">'+esc(c.name)+'</button> ('+esc(c._bp.crop.name)+')').join(" · ")+'</div>';
+  if(blank.length)h+='<div class="gdn-h3">🌱 My own</div><div class="gdn-clist">'+blank.map(c=>cropRow(C,c,P)).join("")+'</div>';
+  if(hid.length)h+='<details class="gdn-late"><summary>Hidden ('+hid.length+')</summary><div class="gdn-sub">Hidden, not deleted: they have plantings or seed packets, and their history stays.</div>'
+    +hid.map(id=>'<div class="gdn-lrow">'+esc(myRec(id).name)+(can()?' <button class="gdn-btn sm" onclick="gdnOwnShow('+q(id)+')">↩ Show again</button>':'')+'</div>').join("")+'</details>';
+  return h;
+}
+function ownFormHTML(C){
+  const b=ownForm.base?baseOf(C,ownForm.base):null;
+  return '<div class="gdn-form"><div class="gdn-h3">＋ Your own crop</div>'
+    +'<label>Name <input class="gdn-in wide" id="gdn-on" maxlength="40" placeholder="e.g. Cherokee Purple"></label>'
+    +'<label>A kind of (leave it empty for something new) <input class="gdn-in wide" id="gdn-ob" list="gdn-bases" maxlength="60" placeholder="🔎 e.g. Tomatoes" value="'+esc(b?b.crop.name:"")+'"></label>'+baseNames(C)
+    +'<label>Picture mark (optional) <input class="gdn-in" id="gdn-om" maxlength="8" placeholder="🍅" style="width:80px"></label>'
+    +'<div class="gdn-sub">A kind of a crop starts as a copy of that crop\'s card — every date and number — and follows it for anything you don\'t change. Something new starts blank: add its planting windows to get reminders.</div>'
+    +'<button class="gdn-btn sm main" onclick="gdnOwnSave()">Save</button> <button class="gdn-btn sm" onclick="gdnOwnNo()">Cancel</button></div>';
+}
+function ownKindBtn(c){return can()?'<div class="gdn-seedline"><button class="gdn-btn sm" onclick="gdnOwnAdd('+q(c.id)+')">＋ Your own kind of '+esc(c.name)+'</button></div>':'';}
+// ── an own crop's card ──
+function ownHeadHTML(C,f){
+  const c=f.crop,b=c._bp;
+  let h='<div class="gdn-sub">'+(b?'✏️ Your own kind of <button class="gdn-lnk" onclick="gdnOpen('+q(b.crop.id)+')">'+esc(b.crop.name)+'</button> — it follows '+esc(b.crop.name)+' for everything you haven\'t changed, your date changes there included.'
+    :c._rec.base?'✏️ Your own crop. The crop it was a kind of isn\'t in the lists any more, so only what you filled in is here.':'✏️ Your own crop — only what you fill in is here.')+'</div>';
+  if(!isMom())h+='<div class="gdn-sub">Mom ticks "Growing it this year".</div>';
+  if(can())h+=ownEdit?ownEditHTML(C,f):'<button class="gdn-btn sm" onclick="gdnOwnEditAsk()">✏️ Change the details</button>';
+  return h;
+}
+function ownFactsHTML(C,f){
+  const c=f.crop,r=c._rec,b=c._bp,Y=badge(C,"yours"),PL=b?factsList(C,b):[],L=[],m=c.more||{};
+  const take=(em,mine)=>{const i=PL.findIndex(t=>t.indexOf(em)===0);if(mine){if(i>=0)PL.splice(i,1);return mine;}return i>=0?PL.splice(i,1)[0]:"";};
+  const d=take('🧺',r.days?'🧺 Ready to pick: '+esc(r.days)+' days from '+(r.daysfrom==="sow"?"sowing":"planting out")+' '+Y:"");if(d)L.push(d);
+  const sp=take('📏',r.space?'📏 Space: '+esc(r.space)+' inches between plants '+Y:"");if(sp)L.push(sp);
+  if(m.weeks&&Array.isArray(m.weeks.v))L.push('⏳ Weeks from seed to planting out: '+esc(m.weeks.v[0]===m.weeks.v[1]?m.weeks.v[0]:m.weeks.v.join("–"))+' '+badge(C,m.weeks.sure,m.weeks.src));
+  if(m.seedYears&&+m.seedYears.v>0)L.push('🫙 Seed keeps about '+esc(m.seedYears.v)+(+m.seedYears.v===1?' year':' years')+' in a cool, dry room '+badge(C,m.seedYears.sure,m.seedYears.src));
+  if(r.note)L.push('📝 '+esc(r.note)+' '+Y);
+  PL.forEach(t=>L.push(t));
+  return L.length?'<div class="gdn-facts">'+L.map(t=>'<div>'+t+'</div>').join("")+'</div>':"";
+}
+function ownEditHTML(C,f){
+  const c=f.crop,r=c._rec,b=c._bp,pc=b?b.crop:null,pm=(pc&&pc.more)||{};
+  const ph=v=>v?' placeholder="'+esc((pc?pc.name+": ":"")+v)+'"':'';
+  const pw=pm.weeks&&Array.isArray(pm.weeks.v)?pm.weeks.v.join("–"):"";
+  const pd=pc?(pc.ncs&&pc.ncs.days?Object.keys(pc.ncs.days).map(k=>pc.ncs.days[k]).join(" / "):(pc.days&&pc.days.v)||""):"";
+  const ps=pc?((pc.ncs&&pc.ncs.space)||(pc.space&&pc.space.inRow&&pc.space.inRow.v)||""):"";
+  const pl=pm.seedYears&&pm.seedYears.v?String(pm.seedYears.v):"";
+  const df=r.daysfrom||(C.S.startInfo(c,f.pack).indoors?"out":"sow");
+  const inp=(id,l,v,extra)=>'<label>'+l+' <input class="gdn-in wide" id="'+id+'" value="'+esc(v||"")+'"'+(extra||"")+'></label>';
+  return '<div class="gdn-form"><div class="gdn-h3">✏️ About this crop</div>'
+    +inp("gdn-en","Name",r.name,' maxlength="40"')
+    +inp("gdn-em","Picture mark",r.mark,' maxlength="8"'+ph(pc&&pc.emoji))
+    +inp("gdn-eb","A kind of (empty = its own thing)",pc?pc.name:(r.base||""),' list="gdn-bases" maxlength="60" placeholder="🔎 e.g. Tomatoes"')+baseNames(C)
+    +inp("gdn-ew","Weeks from seed to planting out",r.weeks,' inputmode="numeric" maxlength="7"'+ph(pw))
+    +'<div class="gdn-pick">'+inp("gdn-ed","Days to harvest",r.days,' inputmode="numeric" maxlength="7" style="width:110px"'+ph(pd))
+    +'<label>counted from <select class="gdn-in" id="gdn-edf"><option value="out"'+(df==="out"?' selected':'')+'>planting out</option><option value="sow"'+(df==="sow"?' selected':'')+'>sowing</option></select></label></div>'
+    +inp("gdn-es","Inches between plants",r.space,' inputmode="numeric" maxlength="7"'+ph(ps))
+    +inp("gdn-el","Seed keeps (years)",r.life,' inputmode="numeric" maxlength="2"'+ph(pl))
+    +inp("gdn-ex","Your note",r.note,' maxlength="300"')
+    +'<div class="gdn-sub">'+(pc?'Leave a box empty to follow '+esc(pc.name)+'. ':'')+'What you type is marked ✏️ yours. A range like 6–8 is fine.</div>'
+    +'<button class="gdn-btn sm main" onclick="gdnOwnEditSave()">Save</button> <button class="gdn-btn sm" onclick="gdnOwnEditNo()">Cancel</button></div>';
+}
+const OWN_SLOTS=[["indoors","💡","Start indoors under lights"],["seed","🌱","Seed in the ground"],["plant","🪴","Plant out"],["gh","🏠","In the greenhouse"]];
+function ownWinsHTML(C,f){
+  const c=f.crop,r=c._rec,b=c._bp,h=hasOf(),pr=prof(C),ch=chOf(C,c.id),gh=!!(h.gh&&h.gh!=="none");
+  const R=C.S.rowsFor(c,f.pack,pr,ch).concat(gh?ghOf(C,f,pr,h,ch):[]);
+  let s='<details class="gdn-wins"'+(ownWin||!ownAnyWin(C,f)?' open':'')+'><summary class="gdn-h3">🗓 Planting windows</summary><div class="gdn-sub">'
+    +(b?'Each is '+esc(poss(b.crop.name))+' until you set your own. ':'')+'This week\'s reminders come from these.</div>';
+  OWN_SLOTS.forEach(([p,em,l])=>SEAS2.forEach(se=>{
+    const k="win-"+p+"-"+se,v=r[k];
+    if(p==="gh"&&!gh&&!v)return;
+    const rows=R.filter(x=>x.place===p&&x.season===se);
+    const cur=v&&v.off?'None '+badge(C,"yours"):rows.length?esc(rows.map(span).join(", "))+' '+badge(C,rows[0].sure,rows[0].src)+(!v&&b?' <span class="gdn-from">'+esc(poss(b.crop.name))+'</span>':''):'<span class="gdn-from">None</span>';
+    s+='<div class="gdn-wslot"><div><b>'+em+' '+esc(l)+' · '+SEAS[se]+'</b></div><div>'+cur+(p==="gh"&&!gh?' <span class="gdn-from">(no greenhouse ticked)</span>':'')+'</div>';
+    if(can()){
+      if(ownWin===k)s+=ownWinEditor(p,rows[0]||null,v);
+      else{s+='<div class="gdn-btns"><button class="gdn-btn sm" onclick="gdnOwnWinAsk('+q(p)+','+q(se)+')">✏️ '+(rows.length||v?'Change':'Add a window')+'</button>';
+        if(rows.length&&!(v&&v.off))s+='<button class="gdn-btn sm" onclick="gdnOwnWinOff('+q(p)+','+q(se)+')">✕ None</button>';
+        if(v&&b)s+='<button class="gdn-btn sm" onclick="gdnOwnWinBack('+q(p)+','+q(se)+')">↩ '+esc(poss(b.crop.name))+'</button>';
+        s+='</div>';}
+    }
+    s+='</div>';
+  }));
+  return s+'</details>';
+}
+function ownWinEditor(p,row,v){
+  const f0=(v&&!v.off&&v.from)||(row&&row.from)||today().slice(5,7)+"-01",t0=(v&&!v.off&&v.to)||(row&&row.to)||f0;
+  const sel=(id,cur,max)=>'<select class="gdn-in" id="'+id+'">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===cur?' selected':'')+'>'+(max===12?MON[n-1]:n)+'</option>').join("")+'</select>';
+  const act=(v&&v.act)||(row&&row.act==="sow"?"sow":"plant");
+  return '<div class="gdn-edit">From '+sel("gdn-wfm",+f0.slice(0,2),12)+sel("gdn-wfd",+f0.slice(3),31)+' to '+sel("gdn-wtm",+t0.slice(0,2),12)+sel("gdn-wtd",+t0.slice(3),31)
+    +(p==="gh"?' <select class="gdn-in" id="gdn-wact"><option value="plant"'+(act==="plant"?' selected':'')+'>plant in it</option><option value="sow"'+(act==="sow"?' selected':'')+'>sow in it</option></select>':'')
+    +'<div class="gdn-sub">'+({indoors:"When to sow the seed indoors under lights.",seed:"When to sow the seed in the garden.",plant:"When to plant out.",gh:"When to plant or sow in the greenhouse."})[p]+' Your dates repeat every year.</div>'
+    +'<button class="gdn-btn sm main" onclick="gdnOwnWinSave()">Save</button> <button class="gdn-btn sm" onclick="gdnOwnWinNo()">Cancel</button></div>';
+}
+function ownRemoveHTML(C,f){
+  if(!can())return "";
+  return '<div class="gdn-own-rm"><button class="gdn-btn sm" onclick="gdnOwnRemove()">🗑 Remove this crop</button><div class="gdn-sub">One with plantings or seed packets is hidden instead, so their history stays.</div></div>';
+}
+// ── what the buttons do (Mom or Dad; every write goes through put(), which checks again) ──
+function ownCard(){return (card&&MY_RE.test(card)&&myRec(card))?card:null;}
+function gdnOwnAdd(base){
+  if(!can())return;const C=core();
+  ownForm={base:(C&&base&&baseOf(C,base))?base:""};need("extra");msg="";
+  if(card||sec!=="crops"){sec="crops";card=null;chain=null;remember();}
+  draw();try{window.scrollTo(0,0);}catch(e){}
+}
+function gdnOwnNo(){ownForm=null;msg="";draw();}
+function gdnOwnSave(){
+  if(!can()||!ownForm)return;const C=core();if(!C)return;
+  const name=val("gdn-on").replace(/\s+/g," ").slice(0,40).trim(),bt=val("gdn-ob"),mark=markOf(val("gdn-om"));
+  if(!name){msg="Give it a name first.";draw();return;}
+  let base="";
+  if(bt){base=baseIdFor(C,bt);if(!base){msg=FILES.extra.ok()?"Pick a crop from the list for “A kind of”, or leave it empty for something new.":"The crop list is still loading — try again in a moment.";draw();return;}}
+  const id="my-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),rec={name,ts:Date.now()};
+  if(mark)rec.mark=mark;if(base)rec.base=base;
+  if(!put("garden/mycrops/"+id,rec)){msg="Couldn't save that.";draw();return;}
+  const b=base&&baseOf(C,base);
+  ownForm=null;cardFrom="crops";card=id;ownEdit=false;ownWin=null;
+  msg=b?"Added. It follows "+b.crop.name+" — change only what's different for yours.":"Added. Add its planting windows to get reminders.";
+  draw();try{window.scrollTo(0,0);}catch(e){}
+}
+function gdnOwnEditAsk(){if(!can()||!ownCard())return;ownEdit=true;ownWin=null;msg="";draw();}
+function gdnOwnEditNo(){ownEdit=false;msg="";draw();}
+function gdnOwnEditSave(){
+  const id=ownCard();if(!can()||!id)return;const r=myRec(id),C=core();if(!C)return;
+  const name=val("gdn-en").replace(/\s+/g," ").slice(0,40).trim();if(!name){msg="A crop needs a name.";draw();return;}
+  const nm=t=>String(t).replace(/\s/g,"").replace(/[-—]/g,"–");
+  const F={name,mark:markOf(val("gdn-em")),weeks:nm(val("gdn-ew")),days:nm(val("gdn-ed")),space:nm(val("gdn-es")),life:nm(val("gdn-el")),note:val("gdn-ex").slice(0,300)};
+  const bt=val("gdn-eb");let base="";
+  if(bt){base=baseIdFor(C,bt);if(!base){if(bt===r.base)base=r.base;else{msg="Pick a crop from the list for “A kind of”, or leave it empty.";draw();return;}}}
+  F.base=base;F.daysfrom=F.days?(val("gdn-edf")==="sow"?"sow":"out"):"";
+  const bad=[["weeks","Weeks: a number like 6, or 6–8 (up to 20)."],["days","Days to harvest: a number like 75, or 70–80."],["space","Inches between plants: a number like 18."],["life","Seed keeps: a number of years, like 3."]].find(([k])=>F[k]&&!myFieldOk(k,F[k]));
+  if(bad){msg=bad[1];draw();return;}
+  let n=0;Object.keys(F).forEach(k=>{const v=F[k]||null,o=r[k]===undefined?null:r[k];if(v===o)return;if(put("garden/mycrops/"+id+"/"+k,v))n++;});
+  ownEdit=false;msg=n?"Saved.":"Nothing changed.";draw();
+}
+function gdnOwnWinAsk(p,se){if(!can()||!ownCard()||!/^(indoors|seed|plant|gh)$/.test(p)||SEAS2.indexOf(se)<0)return;ownWin="win-"+p+"-"+se;ownEdit=false;msg="";draw();}
+function gdnOwnWinNo(){ownWin=null;draw();}
+function gdnOwnWinSave(){
+  const id=ownCard();if(!can()||!id||!ownWin)return;
+  const md=(m,d)=>{m=Math.min(12,Math.max(1,+m||1));d=Math.min([31,28,31,30,31,30,31,31,30,31,30,31][m-1],Math.max(1,+d||1));return pad2(m)+"-"+pad2(d);};
+  const v={from:md(val("gdn-wfm"),val("gdn-wfd")),to:md(val("gdn-wtm"),val("gdn-wtd"))};
+  if(ownWin.indexOf("win-gh-")===0)v.act=val("gdn-wact")==="sow"?"sow":"plant";
+  put("garden/mycrops/"+id+"/"+ownWin,v);ownWin=null;draw();
+}
+function gdnOwnWinOff(p,se){const id=ownCard();if(!can()||!id)return;const k="win-"+p+"-"+se;put("garden/mycrops/"+id+"/"+k,myRec(id).base?{off:true}:null);ownWin=null;draw();}   // from scratch: no field = no window
+function gdnOwnWinBack(p,se){const id=ownCard();if(!can()||!id)return;put("garden/mycrops/"+id+"/win-"+p+"-"+se,null);ownWin=null;draw();}
+function gdnOwnRemove(){
+  const id=ownCard();if(!can()||!id)return;const r=myRec(id);
+  const used=Object.keys(gd.plantings||{}).some(k=>(gd.plantings[k]||{}).crop===id)||packets(id).length>0;
+  if(used){if(!put("garden/mycrops/"+id+"/hid",today()))return;undo={path:"garden/mycrops/"+id+"/hid",val:null,text:"Hidden: "+r.name+" (its plantings and packets stay)."};}
+  else{const keep=clone(r);if(!put("garden/mycrops/"+id,null))return;undo={path:"garden/mycrops/"+id,val:keep,text:"Removed "+r.name+"."};}
+  card=null;sec="crops";ownEdit=false;ownWin=null;msg="";draw();
+}
+function gdnOwnShow(id){if(!can()||!myRec(id))return;put("garden/mycrops/"+id+"/hid",null);draw();}
+// GARDENOWN_END
 function remember(){try{if(typeof HA_LS!=="undefined")HA_LS.setItem("ha_gd_sec",sec);}catch(e){}}
 
 const GD_CSS=`
@@ -1263,6 +1574,10 @@ const GD_CSS=`
 .gdn-lab.old,.gdn-lab.replace{background:#fef3c7;color:#92400e}.gdn-lab.warm{background:#fff7ed;color:#9a3412}.gdn-lab.cold,.gdn-lab.coldold{background:#f0f9ff;color:#075985}.gdn-lab.tested{background:#dcfce7;color:#166534}
 .gdn-form{background:#f8fafc;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px}.gdn-form label{display:block;margin:5px 0;font-weight:700}.gdn-form .gdn-pick label{display:inline-block;margin:0 8px 0 0}
 .gdn-seedline{margin:6px 0}
+.gdn-crow.gdn-own{width:100%;margin-left:14px;border-style:dashed;padding:4px 8px}.gdn-crow.gdn-own .gdn-tick{font-size:13px}
+.gdn-lnk{background:none;border:none;padding:0;font:inherit;font-weight:800;color:#15803d;text-decoration:underline;cursor:pointer}
+.gdn-wins{margin:10px 0}.gdn-wins>summary{cursor:pointer}.gdn-wslot{border-top:1px solid #f1f5f9;padding:7px 0;font-size:13px}.gdn-from{font-size:12px;color:#64748b}
+.gdn-own-rm{margin-top:16px;border-top:1px solid #f1f5f9;padding-top:10px}
 @media (min-width:700px){.gdn-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.gdn-clist{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}}
 `;
 window.renderGarden=function(el,ahtml,r){
@@ -1272,7 +1587,7 @@ window.renderGarden=function(el,ahtml,r){
   if(root===null){try{const k=typeof HA_LS!=="undefined"?HA_LS.getItem("ha_gd_sec"):null;if(["week","crops","seeds","mine"].indexOf(k)>=0)sec=k;}catch(e){}}
   if(root!==el){edit=null;startAt=null;stepAt=null;}
   root=el;ah=ahtml||"";
-  wake();SEEDN.forEach(listen);if(sec==="seeds")need("extra");draw();
+  wake();SEEDN.forEach(listen);listen("mycrops");if(sec==="seeds")need("extra");draw();
 };
 // GDNNAMES (2026-12-01, the night this page went live; her report: "nothing happens when i click card on the crops"): every name this
 // file puts on window starts with gdn, and every css class with gdn-. They used the shorter two-letter prefix, and gifts.js (the
@@ -1284,13 +1599,16 @@ Object.assign(window,{gdnSec,gdnOpen,gdnBack,gdnEvery,gdnPick,gdnSeason,gdnFind,
   gdnChain,gdnStepAsk,gdnStepNo,gdnStepSave,gdnStepUndo,gdnRemove,
   gdnSeedAdd,gdnSeedEdit,gdnSeedNo,gdnSeedSave,gdnSeedLeft,gdnSeedTestAsk,gdnSeedTestNo,gdnSeedTestSave,gdnSeedRemove,
   gdnPlaceAsk,gdnPlaceNo,gdnPlaceSave,gdnPlaceRemove,gdnSeedShop,gdnSeedShopSame,gdnSeedShopNo,gdnSeedOther,
+  gdnOwnAdd,gdnOwnNo,gdnOwnSave,gdnOwnEditAsk,gdnOwnEditNo,gdnOwnEditSave,gdnOwnWinAsk,gdnOwnWinNo,gdnOwnWinSave,gdnOwnWinOff,gdnOwnWinBack,gdnOwnRemove,gdnOwnShow,
   gdnEditAsk,gdnEditNo,gdnEditSave,gdnPutBack,gdnZip,gdnFrost,gdnFrostSel,gdnSafe,gdnHas,gdnRetry});
-window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{}},clone(d||{}));NODES.concat(SEEDN).forEach(k=>{seen[k]=true;});},
-  reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";chain=null;stepAt=null;seedForm=null;seedTest=null;placeForm=null;shopAsk=null;for(const k in lineMap)delete lineMap[k];},
+window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{}},clone(d||{}));myVer++;NODES.concat(SEEDN,["mycrops"]).forEach(k=>{seen[k]=true;});},
+  reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";chain=null;stepAt=null;seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;myVer++;for(const k in lineMap)delete lineMap[k];},
   setRoot:(el,a,r)=>{root=el;ah=a||"";if(r)role=r;},draw,put,OK:GD_OK,MOM:GD_MOM,weekNow,nowList,nowText,xWins,xv:()=>xv(core()),core,plain,actWords,badge,
   files:()=>Object.assign({},fst),seen:()=>Object.assign({},seen),listening:()=>Object.keys(listening).filter(k=>listening[k]),lines:()=>lineMap,
   growNow,nowTexts,chainOf:(pid,t)=>chainOf(core(),pid,t),chain:()=>chain,stepAt:()=>stepAt,
   seedLife:id=>seedLife(core(),id),seedLabel:(p,on)=>seedLabel(core(),p,on),needList:t=>needList(core(),t),buyWord:id=>buyFor(core(),id,today()),
+  myPack:()=>myPack(core()),findCrop:id=>findCrop(core(),id),chOf:id=>chOf(core(),id),weekRows:id=>weekRows(core(),id),MY_RE,
+  ownForm:()=>ownForm,ownEdit:()=>ownEdit,ownWin:()=>ownWin,myFieldOk,
   coldOf,seedForm:()=>seedForm,seedTest:()=>seedTest,placeForm:()=>placeForm,shopAsk:()=>shopAsk,msg:()=>msg,SEEDN,
   sec:()=>sec,card:()=>card,role:()=>role,every:()=>every,undo:()=>undo,edit:()=>edit,rowsOnCard:id=>{const C=core();const f=C&&findCrop(C,id);return f?rowsOnCard(C,f):null;},prof:()=>{const C=core();return C?prof(C):null;}};
 })();
