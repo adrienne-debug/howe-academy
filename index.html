@@ -94691,6 +94691,31 @@ function buildSprintHtml(){
   if(sprintSource==="editor") return h+buildSprintEditorHtml(color);
   if(sprintSource==="book") return h+buildSprintBookHtml(color);   // 🔢 works for every kid — before the phonogram gate
 
+  // KCSPRINTCARD_START — a Sprint or Re-check card opened in Kids' Corner (mastBare) for a kid with no Phonics Sprint (her "do all
+  // of those" 2026-12-02, from the Kids' Corner link walk). Before: the card ended at "Phonics Sprint Complete … not configured" and
+  // "Go to Mastery →", which does nothing inside a Corner card (KC_CARD pins the view), so a new family's Sprint card was a dead end
+  // on all three Corner views. Now, inside the card only: when the card named no other source (still the phonogram default) and
+  // the kid has drill items past the sprint gate, the card shows the kid's own "From drill items" sprint — the same view, sheets and
+  // Save the Mastery page's 🗂️ choice gives them, all decks (the card named none). Otherwise the same message, with 📆 Back to
+  // Today: the Corner's own Today button call. Route only: it sets the source the way that choice does; no write, nothing logged
+  // differently. The four tracked kids never get here (isActive), and the Mastery page is untouched (mastBare is false there).
+  if(!isActive&&typeof mastBare!=="undefined"&&mastBare){
+    const k=masteryKid;
+    const dk=sprintDeck, ds=sprintDeckScope; let n=0;
+    sprintDeck="__all__"; sprintDeckScope=null;   // the card named no deck: the pool over all of them
+    try{ let it=masteryData[k]||[]; if(!Array.isArray(it)) it=Object.values(it); n=sprintDrillPool(k,it,mastDrillSettings(),masteryData.history).length; }catch(e){ n=0; }
+    if(sprintSource==="phonogram"&&n>0){ sprintSource="drill"; return buildSprintHtml(); }
+    sprintDeck=dk; sprintDeckScope=ds;   // no drill sprint to give: the deck stays as it was
+    const msg=SPRINT_KID_MSG[k]||"Phonics Sprint not configured for this student.";
+    h+=`<div style="background:#fff;border:1.5px solid #e2ddd6;border-radius:14px;padding:32px 20px;text-align:center">
+      <div style="font-size:32px;margin-bottom:10px">${MAST_KID_EMOJI[k]||"📚"}</div>
+      <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:700;color:${MAST_KID_COL[k]||"#1c1917"};margin-bottom:8px">${SL_KLBL[k]} — Phonics Sprint Complete</div>
+      <div style="font-size:13px;color:#78716c;line-height:1.6;max-width:320px;margin:0 auto">${msg}</div>
+      <button onclick="kcCalSet('today','${k}')" style="margin-top:18px;padding:10px 20px;background:${MAST_KID_COL[k]};color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">📆 Back to Today</button>
+    </div>`;
+    return h;
+  }
+  // KCSPRINTCARD_END
   if(!isActive){
     const msg=SPRINT_KID_MSG[masteryKid]||"Phonics Sprint not configured for this student.";
     h+=`<div style="background:#fff;border:1.5px solid #e2ddd6;border-radius:14px;padding:32px 20px;text-align:center">
