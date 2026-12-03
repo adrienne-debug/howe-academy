@@ -251,6 +251,10 @@ const NSK = {
   geo: o => series(o, () => {
     const r = pick(o.r), s = pick(o.s), n = ri(o.n[0], o.n[1]);
     const terms = [s]; for (let i = 0; i < n; i++) terms.push(rnd(terms[i] * r));
+    // NT_G4ST2: o.mid — a number missing from the middle. Mistakes: a neighbour, the halfway number (adding, not multiplying),
+    // the other times rule (×3 for ×2, ×2 for ×3). Only read when o.mid is set, so every older item is made exactly as before.
+    if (o.mid) { const blank = ri(1, n - 1), a = terms[blank - 1], b = terms[blank + 1], ans = terms[blank];
+      return { terms, blank, rule: `multiply by ${fmt(r)} each time`, mis: [a, b, (a + b) / 2, a * (r === 2 ? 3 : 2), ans + 1, ans - 1] }; }
     const ans = terms[n], last = terms[n - 1], prev = terms[n - 2];
     return { terms, blank: n,
       rule: r === 0.5 ? "halve each time" : r < 0 ? `multiply by ${fmt(r)} each time — the sign flips every step` : `multiply by ${fmt(r)} each time`,
@@ -640,6 +644,27 @@ const L = {};
 }
 // NT_SHARED46_END
 
+// NT_G4ST2_START — 4th grade stage 2 ("times rules") made to climb from 3rd to 5th (Mom's "Yes, fix it" 2026-12-03, after the
+// grade-by-grade comparison). Its four series were plain add-on rules (add 7, add 8) — easier than the warm-up before them and
+// than 3rd's doubling — and two puzzles (? ÷ 6 = 13, ? ÷ 6 = 15) were bigger sums than 5th's warm-up (? ÷ 8 = 9). Those six,
+// and only those, are made again here AFTER the 120 with their own seed, so the other 114 questions and their ids don't move.
+// Each keeps its place (o) and its answer letter, so the letter spread is unchanged; the id is the usual hash of the new text.
+//   series: past 3rd's doubling from 2, 3, 5 and short of 5th's tripling (2 6 18 54, 3 9 27 81) — a gap in a doubling run,
+//           doubling from a bigger odd start, a gap in a tripling run, and three numbers of a tripling run that 5th doesn't use
+//   puzzles: between 3rd's ? ÷ 4 = 5 / ? × 3 = 21 and 5th's ? ÷ 8 = 9 — times-table facts with 4 – 7
+{
+  const base = { nc: 5, min: 0 };
+  L.g4.redo = { seed: "g4-st2", st: 2, items: [
+    [13, NSK.geo({ ...base, r: [2], s: [7], n: [4, 4], mid: true })],
+    [15, NPK.divMissing({ ...base, a: [6, 7], v: [5, 8] })],
+    [16, NSK.geo({ ...base, r: [2], s: [11], n: [4, 4], max: 200 })],
+    [18, NPK.mulMissing({ ...base, a: [4, 5], v: [6, 9] })],
+    [19, NSK.geo({ ...base, r: [3], s: [4], n: [3, 3], mid: true })],
+    [22, NSK.geo({ ...base, r: [3], s: [5], n: [3, 3], max: 150 })]
+  ] };
+}
+// NT_G4ST2_END
+
 // ══════════════════════════════════════════════════════════════════════════
 // BUILD
 // ══════════════════════════════════════════════════════════════════════════
@@ -709,6 +734,21 @@ function build() {
     const spec = L[lv], ctx = ctxs[lv] = { items: {}, o: 0, bag: [], seen };
     spec.stages.forEach(([name, slots], si) => makeStage(lv, spec, slots, si + 1, ctx, false));
     out.levels[lv] = { label: spec.label, choices: spec.choices, stages: spec.stages.map(s => s[0]), items: ctx.items };
+  }
+  // 4) NT_G4ST2: remake the listed 4th-grade stage-2 questions in their places — own seed, same o, same answer letter
+  {
+    const rd = L.g4.redo, items = out.levels.g4.items, idAt = {};
+    R = seedFor(rd.seed);
+    Object.entries(items).forEach(([id, x]) => (idAt[x.o] = id));
+    for (const [o, f] of rd.items) {
+      const old = items[idAt[o]];
+      if (!old || old.st !== rd.st) throw new Error("NT_G4ST2: no stage-" + rd.st + " question at o " + o);
+      const ctx = { items: {}, o: o - 1, bag: ["ABCDE".indexOf(old.ans)], seen };
+      makeStage("g4", L.g4, [[1, f]], rd.st, ctx, false);
+      delete items[idAt[o]];
+      Object.assign(items, ctx.items);
+    }
+    out.levels.g4.items = Object.fromEntries(Object.entries(items).sort((a, b) => a[1].o - b[1].o));
   }
   const byOrder = {}; out.order.forEach(k => { if (out.levels[k]) byOrder[k] = out.levels[k]; }); out.levels = byOrder;
   return out;

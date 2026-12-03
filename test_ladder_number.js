@@ -81,7 +81,7 @@ for (const lv of LEVELS) {
 const rep = check(data);
 { const n = []; for (const lv of ["g4", "g6"]) for (const [id, x] of Object.entries(data.levels[lv].items)) n.push([id, x]);
   const fp = require("crypto").createHash("sha256").update(JSON.stringify(n)).digest("hex").slice(0, 16);
-  ok(n.length === 120 && fp === "70a9de80289574db", "the 120 shared 4th / 6th items unchanged since their blind check (fingerprint " + fp + ") — if a change is intended, re-check and update this");
+  ok(n.length === 120 && fp === "265a085088ec090e", "the 120 shared 4th / 6th items unchanged since their blind check (fingerprint " + fp + ") — if a change is intended, re-check and update this");
 }
 ok(rep.total === 636 && rep.agree === rep.total, `blind checker agrees on ${rep.agree}/${rep.total}` + (rep.problems.length ? "\n  " + rep.problems.slice(0, 5).join("\n  ") : ""));
 // the checker is not a copy of the generator: it doesn't load it, and it never reads the key while solving
