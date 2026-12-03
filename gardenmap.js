@@ -315,8 +315,8 @@ function warnings(data, Y, cropOf, opt) {
 
 // ── the screen: state lives here, in memory only ──
 let page = null, drag = null, suppress = false;
-const ui = { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, msg: "" };
-function reset() { Object.assign(ui, { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, msg: "" }); drag = null; suppress = false; }
+const ui = { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, room: 0, msg: "" };
+function reset() { Object.assign(ui, { view: "yard", sid: null, year: null, sel: null, adding: null, permForm: null, zoom: 1, room: 0, msg: "" }); drag = null; suppress = false; }
 const call = (k, d, ...a) => { try { return page && typeof page[k] === "function" ? page[k](...a) : d; } catch (e) { return d; } };
 function D() { const d = call("data", null) || {}; return { spaces: d.spaces || {}, plantings: d.plantings || {}, perms: d.perms || {}, marks: d.marks || {} }; }
 const thisYear = () => +call("year", 0) || 2000;
@@ -456,6 +456,7 @@ function act(name, ds) {
     case "done": ui.sel = null; ui.adding = null; break;
     case "open": if (ds.sid) { ui.view = "bed"; ui.sid = ds.sid; ui.sel = null; } break;
     case "zoom": ui.zoom = clamp(ui.zoom * (ds.d === "in" ? 1.5 : 1 / 1.5), 1, 5); break;
+    case "room": ui.room = Math.min(ui.room + 20, LIM.yard + 1); break;
     case "mv": return moveSel(+ds.dx || 0, +ds.dy || 0);
     case "size": return sizeSel(+ds.dw || 0, +ds.dh || 0);
     case "off": return takeOff();
@@ -506,7 +507,9 @@ function yardHTML(d, Y, ro, W8) {
   let W = 40, H = 30;
   placed.forEach(s => { const b = yardBox(s); W = Math.max(W, b.x + b.w + 10); H = Math.max(H, b.y + b.h + 10); });
   marks.forEach(k => { const m = d.marks[k]; W = Math.max(W, m.x + (m.w || 1) + 10); H = Math.max(H, m.y + (m.l || 1) + 10); });
-  W = Math.min(Math.ceil(W), LIM.yard + 1); H = Math.min(Math.ceil(H), LIM.yard + 1);
+  // the yard grows to 10 ft past the farthest thing on it; ↘ More room adds 20 ft east and south at a time (the hub's check
+  // 2026-12-03: "a real yard must fit"), on this screen only — nothing is stored, up to 1000 ft
+  W = Math.min(Math.ceil(W) + ui.room, LIM.yard + 1); H = Math.min(Math.ceil(H) + ui.room, LIM.yard + 1);
   let inner = "";
   marks.forEach(k => { const m = d.marks[k], M = MARKS.find(x => x.k === m.kind);
     inner += itemHTML({ t: "mark", id: k, x: m.x, y: m.y, w: m.w || 1, h: m.l || 1, W, H, cls: "mk " + m.kind, text: M.em + " " + (m.name || M.t), drag: !ro,
@@ -515,7 +518,7 @@ function yardHTML(d, Y, ro, W8) {
     inner += itemHTML({ t: "space", id: s.sid, x: b.x, y: b.y, w: b.w, h: b.h, W, H, cls: "sp" + (b.real ? "" : " nosize") + (warn ? " warn" : ""), drag: !ro,
       text: (warn ? "⚠️ " : "") + spaceName(s) + (n ? " · " + n + " growing" : ""),
       aria: spaceName(s) + (b.real ? ", " + n1(b.w) + " by " + n1(b.h) + " feet" : ", no size yet") + ", " + b.x + " feet from the west edge and " + b.y + " feet from the north edge" + (n ? ", " + n + " growing in " + Y : "") + (warn ? ", has something to check" : "") }); });
-  let h = gridBox("yard", W, H, inner, ro);
+  let h = gridBox("yard", W, H, inner, ro) + '<div class="gdmp-btns"><span class="gdmp-note">This yard is ' + W + " × " + H + " ft. It grows as you place things.</span> " + btn("↘ More room", "room", "", "20 more feet east and south") + "</div>";
   const off = L.filter(s => !onYard(s) && !s.hid);
   if (!ro && off.length) h += '<div class="gdmp-h">Not on the map yet</div><div class="gdmp-tray">' + off.map(s => chip("space", s.sid, spaceName(s), "tray", "tray-space")).join("") + "</div>";
   if (!ro) h += '<div class="gdmp-h">Add a marker</div><div class="gdmp-tray">' + MARKS.map(M => chip("mark", M.k, M.em + " " + M.t, "addmark", "tray-mark")).join("") + "</div>";

@@ -238,6 +238,18 @@ st.writes = []; M.act("turn");
 ok("…↻ Turn a quarter: one write with turn: true", st.writes.length === 1 && st.writes[0][1].turn === true);
 st.writes = []; M.act("sel", { t: "space", id: "s-pots" }); M.act("off");
 ok("…Take off the map: one write without x, y, and ↩ Undo puts the old record back", st.writes.length === 1 && !("x" in st.writes[0][1]) && st.undo && st.undo.val.x === 31 && /off the map/.test(st.undo.text));
+// the yard's size (the hub's check 2026-12-03: "a real yard must fit")
+st = fakePage(); const gw = () => { const m = M.html().match(/data-grid="yard" data-gw="(\d+)" data-gh="(\d+)"/); return m ? [+m[1], +m[2]] : null; };
+st.data.spaces["s-bed1"].x = 0; st.data.spaces["s-bed1"].y = 0; st.data.spaces["s-bed2"].x = 0; st.data.spaces["s-bed2"].y = 0; st.data.marks = {};
+ok("an empty-ish yard is 40 × 30 ft, and says so", J(gw()) === J([40, 30]) && /This yard is 40 × 30 ft/.test(M.html()));
+st.data.spaces["s-bed2"].x = 95; st.data.spaces["s-bed2"].y = 60;
+ok("a bed at 95 ft east, 60 ft south: the yard grows to 10 ft past it (109 × 74 ft) — nothing is ever beyond the edge", J(gw()) === J([109, 74]));
+st.writes = []; M.act("room"); M.act("room");
+ok("↘ More room twice: 40 more feet east and south, on screen only (nothing written)", J(gw()) === J([149, 114]) && st.writes.length === 0);
+st.data.spaces["s-bed2"].x = 999; st.data.spaces["s-bed2"].y = 999;
+ok("…never past 1000 ft", J(gw()) === J([1000, 1000]));
+M.reset(); M.bind({ data: () => st.data, year: () => 2026, can: () => true, crop, crops: () => [] });
+ok("…and the extra room is forgotten when the map closes", M.state().room === 0);
 // the map's words for a planting's squares are gardenspaces.js's own (one copy, the same as the Spaces card)
 st = fakePage(); M.act("open", { sid: "s-bed1" });
 ok("the map's \"2 × 2 ft — up to about 1 fit\" is gardenspaces.squaresWords, word for word", M.html().indexOf(SP.squaresWords(st.data.spaces["s-bed1"], st.data.plantings.p1.cells, SP.spacingOf(crop("tomato")))) >= 0 && /2 × 2 ft — up to about 1 fit/.test(M.html()) && !/function plantWords[^}]*fitShort/.test(RAW));
