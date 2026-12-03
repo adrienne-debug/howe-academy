@@ -15,6 +15,8 @@ const FILE = path.join(__dirname, "gardenmapphoto.js");
 const RAW = fs.readFileSync(FILE, "utf8");
 const G = require(FILE);
 const SP = require(path.join(__dirname, "gardenspaces.js"));
+const MAP = require(path.join(__dirname, "gardenmap.js"));         // read only: its marker check
+const SEED = require(path.join(__dirname, "gardenseedphoto.js")); // read only: the model its reader uses
 const J = x => JSON.stringify(x);
 const TS = 1767000000000;   // a made-up ts
 const near = (a, b, e) => Math.abs(a - b) <= (e || 1e-6);
@@ -67,9 +69,10 @@ ok("…a small picture keeps its size", J(G.fitSize(800, 600)) === J({ w: 800, h
 console.log("\n── the saved record garden/mapbg and the kept picture ──");
 const good = { ftPerPx: 0.2, x0: 0, y0: 0, w: 400, h: 300, ts: TS };
 ok("the smallest record is good: scale, corner, picture size, ts", G.bgOk(good));
+ok("…with the yard's corner west and north of the picture's edge (the picture starts inside the yard)", G.bgOk(Object.assign({}, good, { x0: -150, y0: -30 })));
 ok("…with a quarter-turn and a kept picture", G.bgOk(Object.assign({}, good, { turn: 1, photo: "mp-abc123", x0: 300, y0: 400 })));
 [["no ts", { ts: undefined }], ["a ts of 0", { ts: 0 }], ["an unknown field", { note: "hi" }], ["a null field", { turn: null }], ["turn 0", { turn: 0 }], ["turn 4", { turn: 4 }],
- ["turn as text", { turn: "1" }], ["half a pixel", { x0: 1.5 }], ["a corner off the picture", { x0: 401 }], ["…below zero", { y0: -1 }],
+ ["turn as text", { turn: "1" }], ["half a pixel", { x0: 1.5 }], ["a corner east of the picture", { x0: 401 }], ["…more than 4096 px west of it", { x0: -4097 }],
  ["a corner that only fits once turned", { x0: 350, y0: 0, w: 300, h: 400 }], ["a picture of 10 px", { w: 10 }], ["a picture of 5000 px", { h: 5000 }],
  ["no scale", { ftPerPx: 0 }], ["a scale of 60 ft a pixel", { ftPerPx: 60 }], ["a scale as text", { ftPerPx: "0.2" }], ["NaN", { ftPerPx: NaN }],
  ["a picture id with capitals", { photo: "mp-ABCD" }], ["a receipt's picture id", { photo: "r-abcd1234" }], ["a path in the id", { photo: "mp-ab/cd" }]].forEach(([n, o]) => {
@@ -92,7 +95,15 @@ function mkPage(o) {
   const pg = {
     can: () => o.can !== false, dry: () => !!o.dry, root: () => null,
     data: () => ({ spaces: o.spaces || {}, marks: o.marks || {}, mapbg: db["garden/mapbg"] }),
-    write: (p, v) => { if (!G.putOk(p.split("/"), v, { can: pg.can(), mapbg: db[p] }) && !o.loose) return false; writes.push([p, v]); if (v === null) delete db[p]; else db[p] = v; return true; },
+    write: (p, v) => {
+      const a = p.split("/"), sp = o.spaces || (o.spaces = {}), mk = o.marks || (o.marks = {});
+      const good = a[1] === "mapbg" ? G.putOk(a, v, { can: pg.can(), mapbg: db[p] }) : a[1] === "spaces" ? SP.putOk(a, v, { can: pg.can() }) && (v !== null || !!sp[a[2]])
+        : a[1] === "marks" ? MAP.putOk(a, v, { can: pg.can(), marks: mk }) : false;
+      if (!good) return false; writes.push([p, v]);
+      if (a[1] === "spaces") { if (v === null) delete sp[a[2]]; else sp[a[2]] = v; } else if (a[1] === "marks") { if (v === null) delete mk[a[2]]; else mk[a[2]] = v; }
+      else if (v === null) delete db[p]; else db[p] = v;
+      return true;
+    },
     putPhoto: (id, urls) => { if (!G.photoOk(id, urls)) return false; pw.push([id, urls]); if (urls === null) delete photos[id]; else photos[id] = urls; return true; },
     readPhoto: id => Promise.resolve(photos[id] || null),
     id: p => p + "t" + (++n) + "abcd", now: () => TS, redraw: () => {}, back: () => { pg.backed = true; }
@@ -121,11 +132,15 @@ G.nudge(1, 0); G.nudge(0, -1);
 ok("the arrows move it one foot (5 px at 0.2 ft a pixel)", G._test.ui().x0 === 55 && G._test.ui().y0 === 20);
 G.dragTo("corner", { x: 999, y: -7 });
 ok("a drag can't take the corner off the picture", G._test.ui().x0 === 400 && G._test.ui().y0 === 0);
+G.pan({ x: 50, y: 26 }, { x: -200, y: -60.4 });
+ok("dragging the picture shifts the grid with it, past the picture's edge if need be", G._test.ui().x0 === -150 && G._test.ui().y0 === -34 && /corner is about 30 ft west and about 7 ft north of the picture/.test(G.html()));
+G.nudge(-1, 0);
+ok("…the arrows go on past the edge too", G._test.ui().x0 === -155);
 G.dragTo("corner", { x: 50.4, y: 25.6 });
 ok("…and a drag lands on whole pixels", G._test.ui().x0 === 50 && G._test.ui().y0 === 26);
 ok("Save, not kept: ONE write — the small record, no picture anywhere", G.saveBg() && K.writes.length === 1 && K.pw.length === 0 && K.writes[0][0] === "garden/mapbg" && J(K.writes[0][1]) === J({ ftPerPx: 0.2, x0: 50, y0: 26, w: 400, h: 300, ts: TS }));
-ok("…and says the picture wasn't kept", /wasn't kept/.test(G._test.ui().ok) && G._test.ui().step === "done");
-ok("④ Done: Change the scale, Line up again, Remove", (h => /Change the scale/.test(h) && /Line up again/.test(h) && /Remove the picture/.test(h))(G.html()));
+ok("…and says the picture wasn't kept, then goes on to ④ Find things", /wasn't kept/.test(G._test.ui().ok) && G._test.ui().step === "find");
+ok("④ Find things: back to ② Scale or ③ Line up, and 🗑 Remove", (h => /data-s="scale"/.test(h) && /data-s="line"/.test(h) && /Remove the picture/.test(h))(G.html()));
 
 G.reset(); K = mkPage(); G.bind(K.pg); G.open(); withPic({ step: "line", f: 0.2, x0: 0, y0: 0, keep: true });
 ok("Save, kept: the picture once (its own node, mp-…), then the record pointing at it", G.saveBg() && K.pw.length === 1 && /^mp-[a-z0-9]+$/.test(K.pw[0][0]) && J(K.pw[0][1]) === J([PIC]) &&
@@ -141,7 +156,7 @@ ok("…the screen says so, with ↩ Undo", /Undo/.test(G.html()) && G._test.ui()
 ok("↩ Undo writes both back: the picture first, then the same record", G.undoIt() && J(K.db["garden/mapbg"]) === J(rec0) && J(K.photos[pid]) === J([PIC]));
 
 G.reset(); K = mkPage({ dry: true }); G.bind(K.pg); G.open(); withPic({ step: "line", f: 0.2, keep: true });
-ok("dry run: Save writes nothing (no record, no picture) and says so", !G.saveBg() && K.writes.length === 0 && K.pw.length === 0 && /dry run/.test(G._test.ui().msg) && /dry run/.test(G.html()));
+ok("dry run: Save writes nothing (no record, no picture) and says so plainly (not as an error)", !G.saveBg() && K.writes.length === 0 && K.pw.length === 0 && /dry run/.test(G._test.ui().ok) && !G._test.ui().msg && /dry run/.test(G.html()));
 G.reset(); K = mkPage({ dry: true, bg: good }); G.bind(K.pg); G.open();
 ok("dry run: Remove writes nothing", !G.removeBg() && K.writes.length === 0);
 
@@ -157,12 +172,110 @@ ok("Dad (can() on his own link) saves the same way", G.saveBg() && K.writes.leng
 (async () => {
   G.reset(); K = mkPage({ bg: Object.assign({}, good, { photo: "mp-abc123", x0: 40, y0: 30 }), photos: { "mp-abc123": [PIC] } }); G.bind(K.pg);
   G.open(); await new Promise(r => setTimeout(r, 5));
-  ok("opening with a kept picture reads it once and goes to ④ Done with the saved scale and corner", G._test.ui().step === "done" && G._test.ui().pic && G._test.ui().pic.id === "mp-abc123" && G._test.ui().x0 === 40 && G._test.ui().f === 0.2);
+  ok("opening with a kept picture reads it once and goes to ④ Find things with the saved scale and corner", G._test.ui().step === "find" && G._test.ui().pic && G._test.ui().pic.id === "mp-abc123" && G._test.ui().x0 === 40 && G._test.ui().f === 0.2);
   const U = G.underlayHTML(100, 80);
   ok("the picture under a 100 × 80 ft yard grid: 8 ft west, 6 ft north, 80 × 60 ft", /class="gph-under"/.test(U) && /left:-8%;top:-7.5%;width:80%;height:75%/.test(U));
   ok("the yard grows to show the picture east and south of the corner", J(G.yardMin()) === J({ w: 72, h: 54 }));
 
+  console.log("\n── ✨ Find things: the reader (a fake one — never the real service) ──");
+  const P = G.findPrompt(300, 400);
+  ok("the prompt gives the picture's size in pixels and asks for upright rectangles in them", /300 pixels wide and 400 pixels tall/.test(P) && /"x":left edge in pixels/.test(P));
+  ok("…names the seven kinds", ["house", "shed", "driveway", "tree", "garden bed", "row plot", "lawn"].every(k => P.indexOf('"' + k + '"') >= 0));
+  ok("…and says never invent a bed: list only what it can see, an empty list is fine", /Never invent a garden bed/.test(P) && /actually SEE/.test(P) && /empty list is a fine answer/.test(P) && /Never guess/.test(P));
+  const RB = G.requestBody(PIC, 300, 400);
+  ok("the request: ONE message with the picture and the prompt — nothing else", RB.messages.length === 1 && RB.messages[0].content.length === 2 && RB.messages[0].content[0].type === "image" &&
+    RB.messages[0].content[0].source.media_type === "image/jpeg" && RB.messages[0].content[0].source.data === PIC.split(",")[1] && RB.messages[0].content[1].text === P && J(Object.keys(RB)) === J(["model", "max_tokens", "messages"]));
+  ok("…the same model as the seed packet reader", RB.model === SEED.requestBody("packet", [{ url: PIC }]).model);
+  let calls = [];
+  const fakeFetch = answer => (url, init) => { calls.push({ url, init }); return Promise.resolve({ ok: true, json: () => Promise.resolve({ content: [{ type: "text", text: typeof answer === "string" ? answer : J(answer) }] }), text: () => Promise.resolve("") }); };
+  const ANSWER = { things: [
+    { kind: "garden bed", x: 100, y: 50, w: 40, h: 20, sure: "high" }, { kind: "Row plot", x: 200, y: 60, w: 60, h: 100, sure: "medium" }, { kind: "tree", x: 10, y: 300, w: 50, h: 50, sure: "low" },
+    { kind: "shed", x: 250, y: 300, w: 30, h: 25, sure: "high" }, { kind: "driveway", x: 0, y: 380, w: 90, h: 20, sure: "high" }, { kind: "pool", x: 1, y: 1, w: 9, h: 9 },
+    { kind: "house", x: 280, y: 0, w: 100, h: 50, sure: "maybe" }, { kind: "tree", x: "5", y: 1, w: 1, h: 1 }, { kind: "lawn", x: 0, y: 0, w: 0, h: 50 } ] };
+  const R1 = await G.read(PIC, 300, 400, "test-key-made-up", fakeFetch("Here you go: " + J(ANSWER) + " done"));
+  ok("read: one request to Claude's messages address with the family's key in the header", calls.length === 1 && calls[0].url === "https://api.anthropic.com/v1/messages" && calls[0].init.headers["x-api-key"] === "test-key-made-up");
+  ok("…its body is exactly the picture and the prompt", calls[0].init.body === J(G.requestBody(PIC, 300, 400)));
+  ok("…an unknown kind (pool), a size of 0 and a number as text are dropped; the rest kept in order", J(R1.sugs.map(g => g.k)) === J(["bed", "rows", "tree", "shed", "driveway", "house"]));
+  ok("…a rectangle running off the picture is cut at its edge (house: 280 + 100 → 20 wide)", R1.sugs[5].x === 280 && R1.sugs[5].w === 20);
+  ok("…\"maybe\" is not a sureness it may give: it becomes \"not sure\"", R1.sugs[5].sure === "low");
+  ok("…the message: found N, nothing goes on the map until Accept", /Found 6 things/.test(R1.msg) && /until you tap Accept/.test(R1.msg));
+  calls = [];
+  const R0 = await G.read(PIC, 300, 400, "", fakeFetch(ANSWER));
+  ok("no family key: no request at all, and a plain way on", calls.length === 0 && R0.sugs.length === 0 && /needs the family Claude key/.test(R0.msg) && /by hand/.test(R0.msg));
+  const RE = await G.read(PIC, 300, 400, "k", fakeFetch({ things: [] }));
+  ok("an empty answer is fine and says so plainly", RE.sugs.length === 0 && /didn't find anything it could clearly see/.test(RE.msg));
+  let threw = ""; try { await G.read(PIC, 300, 400, "k", fakeFetch("no json here")); } catch (e) { threw = e.message; }
+  ok("an unreadable answer is an error she sees, never a guess", /didn't send back anything readable/.test(threw));
+  ok("at most 40 suggestions", G.loadAnswer({ things: Array.from({ length: 60 }, (_, i) => ({ kind: "tree", x: i, y: i, w: 5, h: 5 })) }, 300, 400).length === 40);
+
+  console.log("\n── ✨ the screen: suggestions, Accept / Fix / Dismiss ──");
+  const bgF = { ftPerPx: 0.2, x0: 0, y0: 0, w: 300, h: 400, ts: TS };   // made up: 1 px = 0.2 ft
+  function findPage(o) {
+    G.reset(); calls = [];
+    const k = mkPage(Object.assign({ bg: bgF }, o || {})); k.pg.key = () => (o && o.dry) ? "" : "test-key-made-up"; k.pg.fetch = fakeFetch(ANSWER);
+    G.bind(k.pg); G.open(); G._test.set({ pic: { url: PIC, turned: PIC, w: 300, h: 400, turn: 0, id: "" }, f: 0.2, x0: 0, y0: 0, step: "find" });
+    return k;
+  }
+  G.reset(); calls = []; K = mkPage(); K.pg.key = () => "k"; K.pg.fetch = fakeFetch(ANSWER); G.bind(K.pg); G.open(); G._test.set({ pic: { url: PIC, turned: PIC, w: 300, h: 400, turn: 0, id: "" }, step: "scale" });
+  ok("no scale yet: no ✨ button — \"Set the scale first, so the sizes mean something\"", !/data-ph="find"/.test(G.html()) && /set the scale first, so the sizes mean something/i.test(G.html()));
+  G._test.set({ step: "find" });
+  ok("…even if asked, it says so and nothing goes out", !/data-ph="find"/.test(G.html()) && /Set the scale first/.test(G.html()) && (await G.find()) === false && calls.length === 0);
+  K = findPage();
+  ok("with a scale: ✨ Find things in the picture, and only the picture goes", /✨ Find things in the picture/.test(G.html()) && /Only the picture goes to Claude/.test(G.html()));
+  await G.find();
+  let U2 = G._test.ui();
+  ok("✨ Find: six suggestions, ZERO writes", U2.sugs.length === 6 && K.writes.length === 0 && calls.length === 1);
+  let H2 = G.html();
+  ok("each is drawn on the picture with its number", (H2.match(/class="gph-sg /g) || []).length === 6 && /#1 🟩/.test(H2));
+  ok("…with its size in feet from the scale, marked about … (worked out from the picture)", /about 8 × 4 ft \(worked out from the picture\)/.test(H2) && /about 20 ft east and 10 ft south/.test(H2));
+  ok("…how sure Claude is, in plain words", /Claude: looks clear/.test(H2) && /Claude: fairly sure/.test(H2) && /Claude: not sure/.test(H2));
+  ok("…beds get a name she can change: Bed from picture 1, Rows from picture 1", U2.sugs[0].name === "Bed from picture 1" && U2.sugs[1].name === "Rows from picture 1" && /value="Bed from picture 1"/.test(H2));
+  ok("…a driveway is shown only, with no Accept", /Shown only — the map has no marker for a driveway/.test(H2) && !/data-ph="accept" data-i="4"/.test(H2));
+  ok("Dismiss writes nothing and takes it off the picture", G.act("dismiss", { i: "4" }) === undefined && U2.sugs[4].st === "gone" && K.writes.length === 0 && (G.html().match(/class="gph-sg /g) || []).length === 5);
+  ok("nothing on the map yet: no \"already on your map\" hint", !/already on your map/.test(H2));
+  ok("Accept a garden bed → exactly ONE write: a space record", G.accept(0) && K.writes.length === 1 && /^garden\/spaces\/s-[a-z0-9]{4,24}$/.test(K.writes[0][0]));
+  const bedRec = K.writes[0][1];
+  ok("…with the right whole feet and its place on the yard", J(bedRec) === J({ name: "Bed from picture 1", kind: "bed", w: 8, l: 4, x: 20, y: 10, order: 0, ts: TS }));
+  ok("…that gardenspaces.js's own check and the map's both pass", SP.recOk(bedRec) && MAP.spaceRecOk(bedRec));
+  ok("…the screen says it is on the map, with ↩ Undo", /Added Bed from picture 1 to the map \(8 × 4 ft\)/.test(G.html()) && /data-ph="undo"/.test(G.html()) && /✓ On the map as Bed from picture 1/.test(G.html()));
+  ok("…its outline isn't drawn twice (once as the accepted suggestion only)", (G.html().match(/gph-lab old/g) || []).length === 0);
+  ok("…tapping Accept again writes nothing more", !G.accept(0) && K.writes.length === 1);
+  ok("↩ Undo takes that one space back out (one write)", G.undoIt() && K.writes.length === 2 && K.writes[1][0] === K.writes[0][0] && K.writes[1][1] === null && U2.sugs[0].st === "new");
+  G.act("fix", { i: "1" });
+  ok("✏️ Fix: the corner handles and the move grip show on the picture, and the size boxes", (h => /data-phh="nw"/.test(h) && /data-phh="se"/.test(h) && /data-phh="mv"/.test(h) && /data-phf="fw"/.test(h))(G.html()));
+  G.dragTo("se", { x: 250, y: 110 });
+  ok("…dragging the far corner changes its size (50 × 50 px → 10 × 10 ft)", J([U2.sugs[1].w, U2.sugs[1].h]) === J([50, 50]) && /about 10 × 10 ft/.test(G.html()));
+  G.dragTo("mv", { x: 150, y: 150 }, { x: 25, y: 25 });
+  ok("…the grip moves the whole box", U2.sugs[1].x === 125 && U2.sugs[1].y === 125);
+  G._test.onInput({ type: "input", target: { closest: () => ({}), getAttribute: k => ({ "data-phf": "fw", "data-i": "1" })[k], value: "12" } });
+  G._test.onInput({ type: "input", target: { closest: () => ({}), getAttribute: k => ({ "data-phf": "fl", "data-i": "1" })[k], value: "6.5" } });
+  ok("…typing its size (12 ft east–west, 6.5 north–south) shows as her own size, rounded to whole feet", /12 × 7 ft \(your size\)/.test(G.html()));
+  G._test.onInput({ type: "change", target: { closest: () => ({}), getAttribute: k => ({ "data-phf": "sk", "data-i": "1" })[k], value: "herb" } });
+  ok("Accept the fixed row plot, picked as an herb bed → ONE write with her size", G.accept(1) && K.writes.length === 3 && (r => r.kind === "herb" && r.w === 12 && r.x === 25 && r.y === 25 && r.name === "Rows from picture 1" && r.order === 0)(K.writes[2][1]));
+  ok("Accept a tree → ONE write: a map marker the map's own check passes", G.accept(2) && K.writes.length === 4 && /^garden\/marks\/mk-[a-z0-9]{4,24}$/.test(K.writes[3][0]) && J(K.writes[3][1]) === J({ kind: "tree", x: 2, y: 60, w: 10, l: 10, ts: TS }) && MAP.markOk(K.writes[3][1]));
+  ok("Accept a shed → a house-or-shed marker named Shed", G.accept(3) && J(K.writes[4][1]) === J({ kind: "house", x: 50, y: 60, w: 6, l: 5, ts: TS, name: "Shed" }));
+  ok("a driveway can't be accepted, even if asked", !G.accept(4) && !G.accept(99) && K.writes.length === 5);
+  G._test.set({ x0: 290 });   // move the yard's corner east of the house's west wall (made up: x0 = 290 px)
+  ok("something north or west of the yard's corner is refused with a plain way out, nothing written", !G.accept(5) && K.writes.length === 5 && /north or west of the yard's corner/.test(G._test.ui().msg));
+  G._test.set({ x0: 0 });
+  ok("the ✨ button now says Look again; looking again keeps what she accepted", /✨ Look again/.test(G.html()) && (await G.find()) && G._test.ui().sugs.filter(g => g.st === "added").length === 3 && G._test.ui().sugs.length === 9);
+  K = findPage({ spaces: { "s-abcd1": { name: "Bed from picture 1", kind: "bed", order: 0, ts: TS } } });
+  await G.find();
+  ok("…a bed is numbered on when \"Bed from picture 1\" is already a space's name", G._test.ui().sugs[0].name === "Bed from picture 2");
+  ok("a suggestion sitting on something already on the map says so (without blocking it)", (() => { const S0 = { "s-abcd2": { name: "Old bed", kind: "bed", w: 8, l: 4, x: 20, y: 10, order: 0, ts: TS } };
+    return G.sameAs({ x: 100, y: 50, w: 40, h: 20 }, bgF, { spaces: S0 }) === "Old bed" && G.sameAs({ x: 0, y: 300, w: 40, h: 20 }, bgF, { spaces: S0 }) === "" && G.sameAs({ x: 100, y: 50, w: 40, h: 20 }, bgF, { spaces: {}, marks: { "mk-abcd1": { kind: "tree", x: 21, y: 11, w: 6, l: 3, ts: TS } } }) === "Shade tree"; })());
+  ok("…and its order comes after the spaces already there", G.accept(0) && K.writes[0][1].order === 1);
+  K = findPage({ dry: true });
+  ok("dry run: no ✨ button, the reader is never called, Accept writes nothing", !/data-ph="find"/.test(G.html()) && /isn't sent to Claude/.test(G.html()) && (await G.find()) === false && calls.length === 0 &&
+    (G._test.set({ sugs: G.loadAnswer(ANSWER, 300, 400) }), !G.accept(0)) && K.writes.length === 0);
+  K = findPage({ can: false });
+  ok("a kid's device: nothing drawn, no reader, no Accept", G.html() === "" && (await G.find()) === false && calls.length === 0 && (G._test.set({ sugs: G.loadAnswer(ANSWER, 300, 400), f: 0.2 }), !G.accept(0)) && K.writes.length === 0);
+  K = findPage();
+  await G.find();
+  ok("Dad (can() on his own link): find and Accept the same way", calls.length === 1 && G.accept(0) && K.writes.length === 1);
+
   console.log("\n── purity and names ──");
+  ok("the only outside address is Claude's messages address", J(RAW.match(/https?:\/\/[^\s"'`]+/g)) === J(["https://api.anthropic.com/v1/messages"]));
   ok("one marked block, nothing outside it", RAW.trim().startsWith("// GARDENMAPPHOTO_START") && RAW.trim().endsWith("// GARDENMAPPHOTO_END") && RAW.split("GARDENMAPPHOTO_START").length === 2);
   ok("no map, tile or GIS server anywhere (she brings the picture)", !/arcgis|tile\.|tiles\/|maps\.google|mapbox|openstreetmap|geocod|\/MapServer|wms|bing\.com/i.test(RAW));
   ok("no storage, no timers, no database of its own", !/localStorage|sessionStorage|indexedDB|setTimeout|setInterval|firebase|db\.ref/.test(RAW));
