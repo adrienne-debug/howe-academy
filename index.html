@@ -8465,6 +8465,10 @@ function giftNowHTML(){
 }
 function giftNowOpen(view,oid){ try{ if(typeof window.gfRemGo==="function") window.gfRemGo(view,oid,true); }catch(e){} mpGoto('gifts'); }
 function giftNowRepaint(){ if(!giftHomeBase()) return; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function mpDatesPill(pad){   // 🎂 PEOPLEDATES (her ask + "Yes, two doors" 2026-12-02): Schedule's door to gifts.js's People & dates — Mom only, where 🎁 Gifts is
+  if(!(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())||(typeof areaOn==="function"&&!areaOn("budget"))) return '';
+  return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-dates-pill" onclick="window.gfGoDates=1;mpGoto(\'gifts\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F382} People &amp; dates</button></div>';
+}
 // GIFTS_END
 // SEASONS_START — 🎉 Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events: a bucket list for a season or an event whose ideas get a 📅 Schedule
 // button onto the family calendar (her ask 2026-11-20: "a planner for either an event or for a season, like Christmas season … all
@@ -9610,6 +9614,42 @@ function helperTasksToday(id){
   return all.filter(t=>t&&!String(t.id||"").endsWith("_c")&&!/lunch/i.test(t.title||"")&&(t.mom==="required"||t.mom==="maybe"||(typeof famPresGivable==="function"&&famPresGivable(t)))&&_hlpIsToday(t)&&(_hlpApproved(p,t)||(typeof helperGivenTo==="function"&&helperGivenTo(t)===id)))   // 🙋 + what Mom gave her today
     .sort((a,b)=>(toMin(a.time)-toMin(b.time))||String(a.who).localeCompare(String(b.who)));
 }
+// HLPBUSY_START — 🙋 a kid who is WITH a helper is out of Mom's lineup (her words 2026-12-02: "until that kid is done with
+// grandma, that kid needs to be … turned off from being with mom. Or maybe … a projected time that they're going to be with
+// grandma and not be in the lineup with mom. And if we get to that point when she's available, but it still says that
+// they're working with grandma, then it would extend longer."). Live 2026-12-02: Grandma (approved for phonics only) took a
+// kid's phonics and the loop sent Mom to that same kid for arithmetic — helperHolds took the CARD off Mom's list, nothing
+// took the KID. kidWithHelper(kid) → {id, until} or null. Busy = the Helpers page is on, the helper is HERE (arrived, not
+// left — a card given with "Give … more" counts only once she has arrived), and she holds a card of the kid's today that is
+// not finished (pick mode: only what she took). One helper is with one kid at a time: the kid whose held card comes first
+// in helperTasksToday's order; the others are not busy yet. `end` (minutes of the day) = the later of her arrival today and
+// that first held card's time, plus the minutes of the kid's unfinished held cards — a projected time that HOLDS STILL as
+// the clock moves (hub review 2026-12-02: with now inside the max, "till about …" slid forever). Till `end`, until = end;
+// once `end` has passed and a held card is still unticked, until = now + 5 and over:true ("still with Grandma") — the
+// "extend longer" rule, so Mom's block for him keeps waiting. Recomputed on every call, never stored. The hold ends when
+// the last held card is ticked or she is marked left, never when the time passes. Reads only; writes nothing.
+function kidWithHelper(kid){
+  try{
+    if(!kid||!pageOn("helpers")) return null;
+    const ss=helperSessionsToday(), ids=Object.keys(ss).filter(helperIsHere);
+    if(!ids.length) return null;
+    const fin=t=>(typeof _mlFinished==="function")?!!_mlFinished(t.id,t):!!(typeof checked!=="undefined"&&checked&&checked[t.id]);
+    for(let i=0;i<ids.length;i++){
+      const id=ids[i];
+      const held=helperTasksToday(id).filter(t=>t&&t.who&&!t._eowOverflow&&!t._dayDrop&&helperHolds(t)===id&&!fin(t));
+      if(!held.length||held[0].who!==kid) continue;   // she is with the kid whose held card comes first
+      let mins=0; held.forEach(t=>{ if(t.who===kid) mins+=(t.dur||20); });
+      const nowM=(typeof _mlNowMin==="function")?_mlNowMin():(new Date().getHours()*60+new Date().getMinutes());
+      const ad=new Date(ss[id].arrived), dn=new Date(), am=(ad.toDateString()===dn.toDateString())?ad.getHours()*60+ad.getMinutes():0;   // a stamp from another day says nothing about today
+      const end=Math.max(am,toMin(held[0].time)||0)+mins;   // the projection — does not move with the clock
+      return (nowM<=end)?{id:id,until:end}:{id:id,until:nowM+5,over:true};   // past it, card still open: "still with …", slides
+    }
+  }catch(e){}
+  return null;
+}
+// "with Grandma till about 11:05 AM" — the strip's words for a kid who is with a helper; "still with Grandma" once that time passed.
+function kidWithHelperLbl(w){ return !w?"":(w.over?("still with "+helperName(w.id)):("with "+helperName(w.id)+" till about "+((typeof fromMin==="function")?fromMin(Math.round(w.until)):""))); }
+// HLPBUSY_END
 // Session writes: one leaf under helperDays/<today>/<id>, mirrored locally (and so in dry-run too).
 function _hlpDayWrite(id,path,val){
   if(!_hlpIdOk(id)||!helpersData[id]) return false;
@@ -28362,6 +28402,7 @@ function msvBarHTML(){
   return ban+mpSubnav('cal')+'<div style="display:flex;gap:8px;padding:8px 12px;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>'
     +((typeof mpSeasonsPill==="function")?mpSeasonsPill(false,'0 12px 8px'):'')   // 🎉 SEASONS: the way in to Seasons & Events
     +((typeof mpTripsPill==="function")?mpTripsPill(false,'0 12px 8px'):'')   // 🧳 TRIPS
+    +((typeof mpDatesPill==="function")?mpDatesPill('0 12px 8px'):'')   // 🎂 PEOPLEDATES
     +(give?'<div style="padding:0 12px 8px">'+give+'</div>':'');
 }
 function renderMPCalendar(el){
@@ -28449,6 +28490,7 @@ function mpSchBody(){
   h+='<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>';
   if(typeof mpSeasonsPill==="function") h+=mpSeasonsPill(false);   // 🎉 SEASONS: the way in to Seasons & Events
   if(typeof mpTripsPill==="function") h+=mpTripsPill(false);   // 🧳 TRIPS
+  if(typeof mpDatesPill==="function") h+=mpDatesPill();   // 🎂 PEOPLEDATES
   const wb=(w,lbl,col)=>'<button onclick="mpSchWhoSet(\''+w+'\')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+col+';background:'+(who===w?col:'#fff')+';color:'+(who===w?'#fff':col)+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 12px 0">'+wb('mom','\u{1F469} Mom','#b5394a')+wb('all','\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466} All','#2B7A78')
@@ -88514,30 +88556,37 @@ function mlNow(){
   // card keeps her, even if the kid whose planned turn it was becomes ready mid-session.
   // A pause still hands Mom on (the hold resumes when the break ends).
   const hd=mlHold();
-  if(hd&&!mlPaused(hd.kid)&&!mlOff(hd.kid)&&!mlDone(hd.kid)){
+  const _kwh=function(k){ return (typeof kidWithHelper==="function")?kidWithHelper(k):null; };   // 🙋 HLPBUSY: a kid with a helper is not Mom's
+  if(hd&&!mlPaused(hd.kid)&&!mlOff(hd.kid)&&!mlDone(hd.kid)&&!_kwh(hd.kid)){   // 🙋 HLPBUSY: a started session waits while he is with her (read-time; nothing written)
     return {kid:hd.kid,held:true,borrowed:false,cursorKid:cursorKid,why:"started with you"};
   }
+  let _hw=null;   // 🙋 HLPBUSY: the first kid skipped because a helper has him
   for(let i=0;i<n;i++){
     const k=order[(cur+i)%n];
     if(mlDone(k)) continue;
+    { const w=_kwh(k); if(w){ if(!_hw) _hw={kid:k,w:w}; continue; } }   // 🙋 HLPBUSY
     if(!mlReady(k)) continue;
     if(mlPaused(k)) continue;
     return {kid:k,borrowed:i>0,cursorKid:cursorKid,
-      why:(i===0)?"their turn":(mlPaused(cursorKid)?("borrowed — "+cap(cursorKid)+" is on a break")
+      why:(i===0)?"their turn":((_hw&&_hw.kid===cursorKid)?("borrowed — "+cap(cursorKid)+" is "+kidWithHelperLbl(_hw.w)):mlPaused(cursorKid)?("borrowed — "+cap(cursorKid)+" is on a break")
         :(mlOff(cursorKid)?("borrowed — "+cap(cursorKid)+" is switched off")
         :(!mlReady(cursorKid)?("borrowed — "+cap(cursorKid)+" is still on their routine"):"borrowed")))};
   }
+  if(_hw) return {kid:null,cursorKid:cursorKid,why:cap(_hw.kid)+" is "+kidWithHelperLbl(_hw.w)};   // 🙋 HLPBUSY
   return {kid:null,cursorKid:cursorKid,why:"nobody is ready and free right now"};
 }
 // Everyone's state, for the strip. Order is the loop order so the queue reads as a queue.
 function mlStatus(){
   const now=mlNow(); const b=mlBehindAll()||{};
   return _mlScan().order.map(function(k){
-    return {kid:k,
-      state: mlDone(k)?"done" : (mlOff(k)?"off" : (!mlReady(k)?"routine" : (mlPaused(k)?"paused" : ((now&&now.kid===k)?"withMom":"waiting")))),
+    const w=(!mlDone(k)&&typeof kidWithHelper==="function")?kidWithHelper(k):null;   // 🙋 HLPBUSY
+    const o={kid:k,
+      state: mlDone(k)?"done" : (w?"helper" : (mlOff(k)?"off" : (!mlReady(k)?"routine" : (mlPaused(k)?"paused" : ((now&&now.kid===k)?"withMom":"waiting"))))),
       left: mlRemaining(k).length,
       behind: (b[k]&&b[k].pct)||0,
       isCursor: k===(now&&now.cursorKid)};
+    if(w) o.helper=kidWithHelperLbl(w);   // 🙋 HLPBUSY: "with Grandma till about 11:05 AM"
+    return o;
   });
 }
 function mlSetOrder(arr){
@@ -88573,7 +88622,7 @@ function mlStripHTML(){
     const st=mlStatus();
     const CH={withMom:["#16a34a","#fff","with you"],paused:["#f59e0b","#fff","on a break"],
               routine:["#94a3b8","#fff","still on routine"],waiting:["#e0e7ff","#3730a3","waiting"],
-              off:["#fecaca","#991b1b","not ready"],done:["#d1fae5","#065f46","done"]};
+              off:["#fecaca","#991b1b","not ready"],done:["#d1fae5","#065f46","done"],helper:["#fef3c7","#92400e","with a helper"]};   // 🙋 HLPBUSY
     let h='<div style="background:#f5f3ff;border-left:4px solid #7c3aed;border-radius:0 10px 10px 0;padding:9px 12px;margin:0 0 8px">';
     h+='<div style="font-size:12px;font-weight:800;color:#5b21b6;margin-bottom:6px">&#128105; Mom loop — '
       +(now.kid?('now with <span style="color:#16a34a">'+cap(now.kid)+'</span>'+(function(){ var nc=mlNextCard(now.kid); return nc?(' <span style="font-weight:700;color:#0f766e">&rarr; '+esc(nc.title)+'</span>'
@@ -88589,7 +88638,7 @@ function mlStripHTML(){
         +';border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700"'
         +(x.isCursor?' title="the loop is on this kid"':'')+'>'
         +(x.isCursor?"&#9656; ":"")+cap(x.kid)
-        +'<span style="font-weight:600;opacity:.85">'+c[2]+(x.left?(" · "+x.left+" left"):"")+'</span>'
+        +'<span style="font-weight:600;opacity:.85">'+(x.helper?esc(x.helper):c[2])+(x.left?(" · "+x.left+" left"):"")+'</span>'
         +(x.behind>0?'<span title="owed Mom-required lessons ÷ lessons asked per week" style="background:#fef3c7;color:#92400e;border-radius:8px;padding:0 5px;font-size:9.5px;font-weight:800">behind '+x.behind+'%</span>':'')+'</span>';
       if(i<st.length-1) h+='<span style="color:#a5b4fc;font-size:11px">&rarr;</span>';
     });
@@ -88762,6 +88811,13 @@ function _mlQueueLayCore(tasks){
     // Loop order is kept inside each group; flip them back ON and the next render re-derives.
     { const _on=ring.filter(function(k){ return !mlOff(k); }), _off=ring.filter(function(k){ return mlOff(k); });
       if(_off.length&&_on.length){ ring.length=0; _on.concat(_off).forEach(function(k){ ring.push(k); }); } }
+    // 🙋 HLPBUSY (her words 2026-12-02): a kid who is with a helper goes behind the others like a kid who is off, and his
+    // Mom block waits for his projected time with her (`until`) — and for where his held cards really land, so Mom's block
+    // never pushes the helper's card. The hold itself is kidWithHelper's: it ends at the tick or her leaving.
+    const _hb={};
+    ring.forEach(function(k){ const w=(typeof kidWithHelper==="function")?kidWithHelper(k):null; if(w) _hb[k]=w; });
+    { const _fr=ring.filter(function(k){ return !_hb[k]; }), _bz=ring.filter(function(k){ return !!_hb[k]; });
+      if(_bz.length&&_fr.length){ ring.length=0; _fr.concat(_bz).forEach(function(k){ ring.push(k); }); } }
     // 🌞 LIVING DAY (her rule 2026-09-14): the day re-flows from NOW even when nobody owes Mom
     // work — an empty ring just means an empty Mom queue; each kid's own queue still moves.
     const nowMin=_mlNowMin();
@@ -88925,11 +88981,28 @@ function _mlQueueLayCore(tasks){
     try{ if(typeof kitPrepBlocksOpen==="function") kitPrepBlocksOpen().forEach(function(b){ _blkIv.push([b.startMin,b.startMin+b.mins]); _mlBlkLaid[b.key]=b.startMin; }); }catch(e){}   // 🍳 MEALPREP_BLOCK: at its time
     try{ if(typeof fdtHeld==="function") tasks.forEach(function(x){ if(x&&isToday(x)&&_mr(x)&&fdtHeld(x)&&!_mlFinished(x.id,x)) _blkIv.push([toMin(x.time),toMin(x.time)+(x.dur||20)]); }); }catch(e){}   // ⏰ FIXEDDAYTIME: a Mom-required card set for a time holds Mom there — her other cards step over it
     try{ if(typeof ckHMomHold==="function"&&typeof routineDateISO==="function") ckHMomHold(routineDateISO(_todayDay)).forEach(function(w){ _blkIv.push(w); }); }catch(e){}   // 🧽 CKHLATER: "Hold my time too" — her time in a later cleaning hour is held like her laundry block
+    // 🙋 HLPBUSY: the later of `until` and the end of his held cards as his own lay places them (his own cards up to the
+    // last held one, chained over lunch and checked cards — the same start rules as the per-kid lay below).
+    const _hbFloor=function(k){
+      const w=_hb[k]; if(!w) return 0;
+      const own=mine[k].filter(function(x){ return !_mr(x)&&!_mlClose(x); });
+      let last=-1; own.forEach(function(x,i){ if(typeof helperHolds==="function"&&helperHolds(x)===w.id) last=i; });
+      if(last<0) return w.until;
+      const W=lunchOf(k).concat(fixedOf(k)), kf=_mlKidFloor(k), st=(_mlLastCk(k)!==null);
+      let p=0;
+      for(let i=0;i<=last;i++){
+        const x=own[i], d=x.dur||20; let s=(i===0)?_mlBufStart(k,x):Math.max(st?0:toMin(x.time),p,kf);
+        let mv=true, g=0; while(mv&&g++<80){ mv=false; W.forEach(function(iv){ if(s<iv[1]&&s+d>iv[0]){ s=iv[1]; mv=true; } }); }
+        p=s+d;
+      }
+      return Math.max(w.until,p);
+    };
     const newTimes={}; const momWait={};
     Object.keys(_famLay).forEach(function(id){ newTimes[id]=_famLay[id]; });   // LIVINGDAY_FAM
     seq.forEach(function(e){
       const Ls=lunchOf(e.kid).concat(fixedOf(e.kid)).concat(_blkIv);   // 🧺 MOMSCHED_LAUNDRY
       t=Math.max(t,_mlKidFloor(e.kid));   // 🏫 a co-op kid's block waits until they are home
+      if(_hb[e.kid]) t=Math.max(t,_hbFloor(e.kid));   // 🙋 HLPBUSY: not before he is done with the helper
       const _bl2=(!(now&&now.held&&now.kid===e.kid)||_mlMorn(mine[e.kid][0]))?_bufLanding(e.kid):null;   // 👩 MOMPART2: same buffer test, kept for the split cards below
       if(!(now&&now.held&&now.kid===e.kid)||_mlMorn(mine[e.kid][0])){ const bl=_bufLanding(e.kid); if(bl&&t<bl.end&&t+((e.cards[0]||{}).dur||20)>bl.start) t=bl.end; }   // 📓 notebook first: never lay the block ON the buffer (a held kid's too, when it is the Morning Notebook)
       // 👩 MOMPART2: a card with a Mom-part setting holds Mom only for its Mom minutes. Mom-at-the-END cards lead the kid's
@@ -89208,6 +89281,7 @@ function _mlStayWith(t){
   try{
     if(!t||!t.who||_mlDayOf(t)!==_todayDay) return;
     if(mlDone(t.who)||mlPaused(t.who)||mlOff(t.who)) return;
+    if(typeof kidWithHelper==="function"&&kidWithHelper(t.who)) return;   // 🙋 HLPBUSY: he is with a helper — no session with Mom
     if(typeof hrBlocksHold==="function"&&hrBlocksHold(t.who)) return;   // 🙋 NEEDMOM: Mom said "help next" to another kid — they go after this card
     const now=mlNow(); if(!now||now.kid!==t.who||now.held) return;
     const nxt=mlNextCard(t.who); if(!nxt||nxt.id===t.id) return;
@@ -89223,6 +89297,7 @@ function mlOnCheck(t){
     if(t.momPartDone) return;   // 👩 #23 Mom's part was already handed off at her tap — the kid's own check-off locks nothing
     if(t.mom==="required"){ _mlStayWith(t); return; }   // out of band (not the loop's kid) locks nothing — _mlStayWith checks
     if(_mlDayOf(t)!==_todayDay) return;
+    if(typeof kidWithHelper==="function"&&kidWithHelper(t.who)) return;   // 🙋 HLPBUSY: he is with a helper — no session with Mom
     const now=mlNow(); if(!now||now.kid!==t.who||now.held) return;
     const nxt=mlNextCard(t.who); if(!nxt) return;
     const mineLeft=(getActiveTasks()||[]).filter(function(x){
@@ -89253,7 +89328,7 @@ function _mlOnTimedCoop(kid){
   }catch(e){ return false; }
 }
 function _mlCanTakeMom(kid){
-  try{ return !mlDone(kid)&&mlReady(kid)&&!mlPaused(kid)&&!mlOff(kid)&&!!mlNextCard(kid)&&!_mlOnTimedCoop(kid); }catch(e){ return false; }
+  try{ return !mlDone(kid)&&mlReady(kid)&&!mlPaused(kid)&&!mlOff(kid)&&!!mlNextCard(kid)&&!_mlOnTimedCoop(kid)&&!(typeof kidWithHelper==="function"&&kidWithHelper(kid)); }catch(e){ return false; }   // 🙋 HLPBUSY
 }
 // The next kid in loop order (the scan's order — behind kids first when the marker is on) after `excludeKid` who can take Mom.
 function mlNextWithWork(excludeKid){

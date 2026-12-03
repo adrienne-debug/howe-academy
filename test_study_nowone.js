@@ -104,7 +104,21 @@ console.log("── (4) not changed; nothing written ──");
     ok("the Home Base badge list (hbAlertItems) is byte-for-byte main's", sliceFn("hbAlertItems", base) === sliceFn("hbAlertItems"));
     ok("⏱ MINMINUTES Now rows (mmAlertsNowHTML) are main's", sliceFn("mmAlertsNowHTML", base) === sliceFn("mmAlertsNowHTML"));
     const brk = x => String(x).replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "").replace(/\n[^\n]*\/\/ 📅 BWNOWEEK[^\n]*/g, "");   // 📅 BWNOWEEK (2026-11-24): the sweep's and the day start's one tagged line each — normalized away the same way (test_break_week_1.js covers them)   // 🏖 BRKTODAY (2026-11-24): mlRemaining's one tagged break-day line — normalized away on both sides (test_break_today.js covers it)
-    ["REPROJ", "MOMLOOP", "DAYSTART", "SCHOOLEND"].forEach(k => ok("schedule block " + k + " is byte-for-byte main's", brk(cut("// " + k + "_START", "// " + k + "_END", base)) === brk(cut("// " + k + "_START", "// " + k + "_END"))));
+    // 🙋 HLPBUSY (2026-12-02): a kid with a helper is out of Mom's lineup — MOMLOOP's tagged lines and its two lay blocks put back to
+    // the code before, on both sides (a no-op on a MOMLOOP without them); test_helper_kid_busy.js covers the change itself.
+    const unbusy = x => String(x)
+      .replace(/\n    \/\/ 🙋 HLPBUSY \(her words 2026-12-02\)[\s\S]*?_fr\.concat\(_bz\)[^\n]*/g, "")
+      .replace(/\n    \/\/ 🙋 HLPBUSY: the later of `until`[\s\S]*?return Math\.max\(w\.until,p\);\n    \};/g, "")
+      .split("&&!_kwh(hd.kid)){   // 🙋 HLPBUSY: a started session waits while he is with her (read-time; nothing written)").join("){")
+      .split("(_hw&&_hw.kid===cursorKid)?(\"borrowed — \"+cap(cursorKid)+\" is \"+kidWithHelperLbl(_hw.w)):").join("")
+      .split("const o={kid:k,").join("return {kid:k,")
+      .split("(w?\"helper\" : (mlOff(k)?\"off\" : (!mlReady(k)?\"routine\" : (mlPaused(k)?\"paused\" : ((now&&now.kid===k)?\"withMom\":\"waiting\")))))").join("(mlOff(k)?\"off\" : (!mlReady(k)?\"routine\" : (mlPaused(k)?\"paused\" : ((now&&now.kid===k)?\"withMom\":\"waiting\"))))")
+      .replace(/\n    if\(w\) o\.helper=[^\n]*\n    return o;/g, "")
+      .split(",helper:[\"#fef3c7\",\"#92400e\",\"with a helper\"]};   // 🙋 HLPBUSY").join("};")
+      .split("(x.helper?esc(x.helper):c[2])").join("c[2]")
+      .split("&&!(typeof kidWithHelper===\"function\"&&kidWithHelper(kid)); }catch(e){ return false; }   // 🙋 HLPBUSY").join("; }catch(e){ return false; }")
+      .replace(/\n[^\n]*\/\/ 🙋 HLPBUSY[^\n]*/g, "");
+    ["REPROJ", "MOMLOOP", "DAYSTART", "SCHOOLEND"].forEach(k => ok("schedule block " + k + " is byte-for-byte main's", unbusy(brk(cut("// " + k + "_START", "// " + k + "_END", base))) === unbusy(brk(cut("// " + k + "_START", "// " + k + "_END")))));
     const nfmorn = x => String(x).replace(/!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k,today\);( \}catch\(e\)\{ return false; \} \}\):\[\];)   \/\/ NFMORN:[^\n]*/g, "!morningComplete(k,today);$1");   // 🌅 NFMORN (2026-11-30, new-family slice 6a): 🔴 Now's morning line asks nlMorn — put back to the old call; test_newfam_morning_alarm.js covers it
     const mdB = nfmorn(sliceFn("renderMomsDay", base)), mdN = nfmorn(sliceFn("renderMomsDay"));
     const unhhw = x => String(x).replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "").replace(/(LEVELREADY: a person's meter says move up) · 🏡 HHWORDS[^\n]*/, "$1");   // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — gate + tag normalized away on both sides
