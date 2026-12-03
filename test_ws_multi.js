@@ -4,7 +4,7 @@ const s = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(msg, cond){ if(cond){ pass++; } else { fail++; console.log("FAIL:", msg); } }
 function slice(name){ const i = s.indexOf("function " + name + "("); let d = 0, j = s.indexOf("{", i); for(; j < s.length; j++){ if(s[j] === "{") d++; else if(s[j] === "}"){ d--; if(!d) break; } } return s.slice(i, j + 1); }
-eval(slice("wsMultiList") + slice("wsMultiToggle"));
+eval(slice("wsMultiList") + slice("wsMultiRead") + slice("wsMultiToggle"));   // WSMULTICOMMA 2026-12-03: the list reads against the options
 
 const kids = ["Taylor", "Makenzie", "Andrew", "Caleb"];
 let p = "";
@@ -16,7 +16,7 @@ p = wsMultiToggle(kids, wsMultiToggle(kids, p, "Taylor"), "Caleb"); ok("unchecki
 ok("list reads the string back", JSON.stringify(wsMultiList("Taylor, Caleb")) === '["Taylor","Caleb"]' && wsMultiList(undefined).length === 0);
 
 ok("render: checkbox square for multi (via wsIsMulti)", /border-radius:'\+\(wsIsMulti\(q\)\?'4px':'50%'\)\+'/.test(slice("wsRender")));
-ok("render: a multi box is on when its name is in the answer (via wsIsMulti)", /const on=wsIsMulti\(q\)\?wsMultiList\(a\.pick\)\.indexOf\(o\)>=0:a\.pick===o;/.test(slice("wsRender")));
+ok("render: a multi box is on when its name is in the answer (via wsIsMulti)", /const on=wsIsMulti\(q\)\?wsMultiList\(a\.pick,opts\)\.indexOf\(o\)>=0:a\.pick===o;/.test(slice("wsRender")));
 ok("render: says check all that apply", /\(check all that apply\)/.test(slice("wsRender")));
 ok("pick: multi toggles, single still replaces (via wsIsMulti)", /wsIsMulti\(qq\)\?wsMultiToggle\(o,wsAns\(w,i\)\.pick,o\[k\]\):o\[k\]/.test(slice("wsPick")));
 
