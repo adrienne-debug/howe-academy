@@ -46,7 +46,11 @@ const CALL_NEW="    if(idle>=KK_IDLE_MS) kkCloseAll();   // KKRETURNCLOSE: and c
 ok("one KKRETURNCLOSE block",count(SRC,"// KKRETURNCLOSE_START")===1&&count(SRC,"// KKRETURNCLOSE_END")===1&&BLOCK.length>0);
 ok("kkCloseAll is called once, from kkArm's 2-minute return only, on its own line right after KCUNIFORM's return (whose lines stay byte-for-byte as they were)",count(SRC,"kkCloseAll();")===1&&count(SRC,"function kkCloseAll(")===1&&count(SRC,CALL_NEW)===1&&count(SRC,RET_LINE+CALL_NEW)===1&&
   SRC.indexOf(CALL_NEW)>SRC.indexOf("function kkArm(")&&SRC.indexOf(CALL_NEW)<SRC.indexOf("// ── WEEK STRIP"));
-const BASE=SRC.replace(BLOCK,"").replace(CALL_NEW,"");
+// KCLEAVECLOSE (her "Yes, fix it" 2026-12-02): a tab tap — and so this return's showTab("schedule") — now closes trip / plans / shelf
+// itself; "before" is the app without either fix, so that block comes out of the baseline too.
+const L0=SRC.indexOf("  // KCLEAVECLOSE_START"), L1=SRC.indexOf("  // KCLEAVECLOSE_END");
+const LEAVE=(L0>=0&&L1>L0)?SRC.slice(L0,L1+"  // KCLEAVECLOSE_END\n".length):"";
+const BASE=SRC.replace(LEAVE,"").replace(BLOCK,"").replace(CALL_NEW,"");
 ok("taken out, nothing of it is left",BASE.indexOf("KKRETURNCLOSE")<0&&BASE.indexOf("kkCloseAll")<0&&BASE!==SRC);
 const fnBody=BLOCK.slice(BLOCK.indexOf("function kkCloseAll("));
 const code=fnBody.replace(/\/\/[^\n]*/g,"");
@@ -59,7 +63,8 @@ ok("the timer, the hold and what counts as busy are untouched",
   count(SRC,"const KK_IDLE_MS=120000;")===1&&count(SRC,"const KK_HOLD_MS=900000;")===1&&
   count(SRC,'function kkHold(){ try{ return tab==="kids"&&(!!kcPlay||!!bbActive(kcKid)); }catch(e){ return false; } }')===1&&
   count(SRC,"    if(idle<KK_HOLD_MS&&kkHold()) return;")===1);
-ok("showTab is untouched",SRC.slice(SRC.indexOf("function showTab("),SRC.indexOf("function showTab(")+4000)===BASE.slice(BASE.indexOf("function showTab("),BASE.indexOf("function showTab(")+4000));
+const SRC_NL=SRC.replace(LEAVE,"");
+ok("showTab is untouched (apart from the KCLEAVECLOSE lines)",LEAVE.length>0&&SRC_NL.slice(SRC_NL.indexOf("function showTab("),SRC_NL.indexOf("function showTab(")+4000)===BASE.slice(BASE.indexOf("function showTab("),BASE.indexOf("function showTab(")+4000));
 ok("no kid or family names in it",!/lincoln|ellis|lucy|julian|taylor|kenzie|makenzie|andrew|caleb|zuri|howe|dewalt|burris|sara\b/i.test(BLOCK+fs.readFileSync(__filename,"utf8").replace(/no kid or family names in it",!\/[^\n]*/,"")));
 ok("no \u{1F500} anywhere in index.html",SRC.indexOf("\u{1F500}")<0);
 const BASE_PATH=path.join(os.tmpdir(),"kk_return_close_base_"+process.pid+".html");
@@ -85,7 +90,7 @@ const WATCH='var __live={}, __calls=[];(function(){'
   +' b.appendChild=function(c){ if(c&&c.id&&DYN.indexOf(c.id)>=0){ __live[c.id]=c; c.remove=function(){ if(__live[c.id]===c) delete __live[c.id]; }; } return ap.call(b,c); };'
   +' document.getElementById=function(id){ return DYN.indexOf(id)>=0?(__live[id]||null):g(id); };'
   +' ["slot-overlay","celeb-overlay"].forEach(function(id){ var e=g(id), s={}; e.classList={add:function(c){ s[c]=1; },remove:function(c){ delete s[c]; },contains:function(c){ return !!s[c]; },toggle:function(){ return false; },replace:function(){}}; });'
-  +' ["popClose","hrAskClose","nbtClose","wbClose","uadClose","closeSlotMachine","closeDlg","tkClose","skClose","tsToggle","dismissCelebOverlay"].forEach(function(n){ var f=globalThis[n]; if(typeof f!=="function") return; globalThis[n]=function(){ __calls.push(n); return f.apply(this,arguments); }; });'
+  +' ["popClose","hrAskClose","nbtClose","wbClose","uadClose","closeSlotMachine","closeDlg","tkClose","skClose","tsToggle","dismissCelebOverlay","showTab"].forEach(function(n){ var f=globalThis[n]; if(typeof f!=="function") return; globalThis[n]=function(){ __calls.push(n); return f.apply(this,arguments); }; });'
   +' if(typeof kkCloseAll==="function"){ var k0=kkCloseAll; kkCloseAll=function(){ __calls.push("kkCloseAll"); return k0.apply(this,arguments); }; }'
   +' })();';
 async function open(link,o){
@@ -139,7 +144,7 @@ const OPENERS=[
   ["\u{1F389} the celebration",'(function(){ var o=document.getElementById("celeb-overlay"); o.classList.add("show"); o.onclick=function(){ dismissCelebOverlay("'+KID+'"); }; })()',s=>s.celeb,"dismissCelebOverlay"],
   ["\u{1F9F3} Our trip",'tkOpen("'+KID+'")',s=>s.tk===KID,"tkClose"],
   ["✨ Our plans",'skOpen("'+KID+'")',s=>s.sk===KID,"skClose"],
-  ["\u{1F3C6} the trophy shelf",'tsToggle("'+KID+'")',s=>s.ts===KID,"tsToggle"],
+  ["\u{1F3C6} the trophy shelf",'tsToggle("'+KID+'")',s=>s.ts===KID,"showTab"],   // KCLEAVECLOSE: the return's showTab("schedule") closes the shelf, as any tab tap now does
 ];
 
 (async function(){
