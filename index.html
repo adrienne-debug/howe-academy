@@ -3521,7 +3521,7 @@ let SITTER_NAME=window.HA_FAMILY?(window.HA_FAMILY.sitterName||""):"Maggie";
 // start). Howe: everything on. Any other family starts on Schedule + Mom's Day + Kids' Corner + Admin, and Mom
 // turns the rest on in Settings ▸ Pages as the family is ready. Kiosk links (?kiosk=…) ignore this.
 const PAGE_KEYS=["notebook","mastery","units","play","moms-plan","kids","purchases","workbooks","eic","helpers"];   // purchases / workbooks / eic = Mom HQ rows, not top tabs
-const PAGE_LABEL={notebook:"Notebook",mastery:"Mastery",units:"Units",play:"School Room","moms-plan":"Mom's Day",kids:"Kids' Corner",purchases:"Purchases & ESA",workbooks:"Workbooks",eic:"Editor in Chief",helpers:"Helpers"};
+const PAGE_LABEL={notebook:"Notebook",mastery:"Mastery",units:"Units",play:HA_IS_HOWE?"School Room":"Activities","moms-plan":"Mom's Day",kids:"Kids' Corner",purchases:"Purchases & ESA",workbooks:"Workbooks",eic:"Editor in Chief",helpers:"Helpers"};   // PLANYFAM: another family's School Room is "Activities" (play.js)
 // HHHOME_START — 🏡 a household's one page is "My Day" (her words 2026-11-24: "the mom's day, but it wouldn't be called mom's day for her.
 // Maybe my day"; "instead of this being called Howe Academy, this would be Howe Household"; her "Yes, start step 3" 2026-11-24 —
 // slice 3 of DESIGN_household_edition_2026-11-24.md §5.3). For a household (a family file with kind household) only — every call site is marked 🏡 HHHOME:
@@ -6317,7 +6317,7 @@ function _renderAllInner(){
   try{ if(momSchedView&&tab==="schedule"&&!momHereReal()){ momDayIn=false; msvExit(); tab="moms-plan"; mpSubView="cal"; document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab==="moms-plan")); ["sched-subtabs","day-tabs","kid-filter","week-strip","msv-bar"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display="none"; }); } }catch(e){}
   const stb=document.getElementById("sitter-tab-btn"); if(stb){ if(SITTER_NAME){stb.textContent=SITTER_NAME;stb.style.display="";} else {stb.style.display="none";} }
   try{ momSwitchPaint(); }catch(e){}   // MOMSWITCH: the header switch shows the device's real Mom state on every paint
-  PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b) b.style.display=pageOn(k)?"":"none"; });   // 🧩 pages that are off leave the tab bar
+  PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b){ b.style.display=pageOn(k)?"":"none"; if(k==="play"&&!HA_IS_HOWE) b.textContent=PAGE_LABEL.play; } });   // 🧩 pages that are off leave the tab bar · PLANYFAM: "Activities"
   try{ if(typeof tfBar==="function") tfBar(); }catch(e){}   // 🧳 TRIPFACE
   try{ document.body.classList.toggle("kc-study",typeof kcStudyOn==="function"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study
   try{ document.body.classList.toggle("kk-kc",_kioskR()&&tab==="kids"); }catch(e){}   // KCUNIFORM: the General tablet shows #content only while a kid's Kids' Corner is open
@@ -10128,7 +10128,7 @@ function renderMomHQ(el,ah){
     ((typeof areaOn!=="function")||areaOn("dad"))?_hqRow("dadsday","👨","Dad's Day","His own checklist plus bills, laundry, dinner and the kids"):"",   // 🧩 AREAS
     _hqB?"":_hqRow("grabs","🙌","Up for Grabs","Stock the grab list kids can claim"),
     _hqB?"":_hqRow("chores","🕵️","Click-off Log","Every check mark, who and when — its own tab on Chores & Stars"),
-    pageOn("play")?_hqRow("play","🧸","School Room","Bins, stations, labels (Mom mode inside)"):""
+    pageOn("play")?_hqRow("play",HA_IS_HOWE?"🧸":"🎯",PAGE_LABEL.play,HA_IS_HOWE?"Bins, stations, labels (Mom mode inside)":"Ideas to play — tick what you have (Mom)"):""   // PLANYFAM
   ]);
   h+=_hqB?'':_hqGroup("⭐","Stars & Rewards",[   // MPGROUPS: School ▸ Wins
     _hqRow("wins","🌟","Wins · Star Bank · Store","Claims, give/dock, withdrawals, forfeited, store editor — tap ✓ Mom on the kid bar for Mom tools")

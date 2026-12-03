@@ -1088,6 +1088,7 @@ function plBinFree(id){return !plState[id]&&!plStagedAt(id);}   // staged bins l
 function plBinForAct(x){if(!x||!x.bin)return null;return PL_CATALOG.find(c=>c.id==x.bin)||null;}
 window.plWizKid=null;window.plWizMood=null;window.plWizLvl=null;window.plWizLast=null;
 function plWiz(step){let h="";
+  if(plNF()){plNfWiz(step);return;}   // PLANYFAM
   if(step==1){h='<h2>Who is playing?</h2><div class="facegrid">'+PL_KIDS.map(k=>'<button class="face" style="background:'+k.color+'" onclick="plWizKid=\''+k.id+'\';plWiz(2)">'+PL_LVLE[plSt(k.id).lvl]+'<br>'+k.name+'</button>').join("")+'</div>';}
   if(step==2){h='<h2>What sounds fun, '+PL_KN[plWizKid]+'?</h2><div class="facegrid">'+PL_INTENTS.map(([k,em,wd])=>'<button class="face" style="background:#111827;font-size:14px" onclick="plWizMood=\''+k+'\';plWiz(3)"><div style="font-size:34px">'+em+'</div>'+wd+'</button>').join("")+'</div>';}
   if(step==3){const r=PL_KLVL[plWizKid]||[1,3];h='<h2>How big a challenge?</h2><div class="facegrid" style="grid-template-columns:1fr">'+[[1,"● Easy peasy"],[2,"●● A real project"],[3,"●●● BIG challenge"]].map(([l,w])=>'<button class="face" style="background:'+(l>=r[0]&&l<=r[1]?"#e07b2a":"#d1d5db")+'" onclick="plWizLvl='+l+';plWizGo()">'+w+'</button>').join("")+'</div><div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">orange = usually right for '+PL_KN[plWizKid]+'</div>';}
@@ -1095,7 +1096,8 @@ function plWiz(step){let h="";
   document.getElementById("pl-shbody").innerHTML=h;document.getElementById("pl-sheet").classList.add("open");}
 // Kid-specific generated ideas: only for that kid, and only if the Room assigns the bin to them (unset = allowed).
 function plKidOk(x,kid){if(!x.kid)return true;if(x.kid!=kid)return false;const ks=(plMeta(x.bin)||{}).kids||[];return !ks.length||ks.includes(kid);}
-function plWizGo(){const pool=PL_ACTS.filter(x=>x.lvl==plWizLvl&&plKidOk(x,plWizKid)&&plMoodOk(x,plWizMood)&&x.id!=plWizLast&&(!x.combo||plSt(plWizKid).lvl>=x.combo-1)&&(()=>{const b=plBinForAct(x);return !b||!plState[b.id];})());
+function plWizGo(){if(plNF()){plNfWizGo();return;}   // PLANYFAM
+  const pool=PL_ACTS.filter(x=>x.lvl==plWizLvl&&plKidOk(x,plWizKid)&&plMoodOk(x,plWizMood)&&x.id!=plWizLast&&(!x.combo||plSt(plWizKid).lvl>=x.combo-1)&&(()=>{const b=plBinForAct(x);return !b||!plState[b.id];})());
   if(!pool.length){document.getElementById("pl-shbody").innerHTML='<h2>Hmm!</h2><div style="font-size:14px;margin:10px 0">Nothing free matches — try a different challenge size.</div><button class="retbtn" onclick="plWiz(3)">↩️ back</button><button class="cancel" onclick="plCloseSheet()">never mind</button>';return;}
   const x=pool[Math.floor(Math.random()*pool.length)];plWizLast=x.id;
   const c=plBinForAct(x);const cc=Object.fromEntries(PL_ACAT.map(k=>[k.id,k]));
@@ -1192,6 +1194,7 @@ function plMomPinTry(val){
 }
 window.plMomPinTry=plMomPinTry;
 function plSetMode(m){
+  if(plNF()){plNfSetMode(m);return;}   // PLANYFAM
   if(m=="mom"&&!plMomAuthed()){plMomPinSheet();return;}
   plMode=m;plIntentSel=null;const mh=document.getElementById("pl-mb-home"),mb=document.getElementById("pl-mb-bins"),mm=document.getElementById("pl-mb-mom"),ma=document.getElementById("pl-mb-act");mh.className="kid-btn"+(m=="home"?" active":"");mh.style.background=m=="home"?"#111827":"";ma.className="kid-btn"+(m=="act"?" active":"");ma.style.background=m=="act"?"#111827":"";mb.className="kid-btn"+(m=="bins"?" active":"");mb.style.background=m=="bins"?"#111827":"";mm.className="kid-btn"+(m=="mom"?" active":"");mm.style.background=m=="mom"?"#b5394a":"";plRender();}
 function plDur(ms){const m=Math.round(ms/60000);if(m<60)return m+"m";const h=Math.floor(m/60);return h+"h "+(m%60)+"m";}
@@ -1199,6 +1202,7 @@ function plBinStats(id){const L=plLogArr(id);let total=0,n=L.length,last=null;L.
 function plPickIntent(i){plIntentSel=(plIntentSel==i?null:i);plRender();}
 function plShuffle(){const pool=PL_CATALOG.filter(c=>(!plIntentSel||plIntents(c).includes(plIntentSel))&&!plState[c.id]);if(!pool.length)return;plOpenSheet(pool[Math.floor(Math.random()*pool.length)].id);}
 function plRender(){
+  if(plNF()){plNfRender();return;}   // PLANYFAM
   // Home's WHO row is IDENTITY (plSelKid — claims act as this kid); the bins view's
   // SHOW row is only a display filter (plKidF). Same element, different semantics.
   if(plMode=="home")document.getElementById("pl-kidbar").innerHTML='<span style="font-size:11px;color:var(--muted);font-weight:700;margin-right:2px">WHO?</span>'+
@@ -1433,7 +1437,208 @@ function plSubApply(){
 }
 function plSetSub(v){plSub=v;try{HA_LS.setItem("sr_sub",v);}catch(e){}plSubApply();if(v==="toys")plRender();}
 window.plSetSub=plSetSub;
+// PLANYFAM_START — 🧰 Activities for any family (step 1). Her words 2026-12-02: "the activities section that I have in my school
+// day, I think could really benefit her … what of those toys does she have, to make a custom activities page for her … And I
+// wouldn't imply like all of those toys I have, because it feels a little icky. But like a quick check off of what she does have
+// and what she would like to be incorporated." Her go 2026-12-03 ("go ahead open multiple subsessions and use her answers").
+// Which family: the app's own flag HA_IS_HOWE (index.html, from family-config.js familyId) — undefined reads as Howe, like
+// every other owner-only gate. Howe's School Room is untouched: every hook below is `if(plNF())…` and plNF() is false there.
+// Another family's page is "Activities": the idea list + search, the "what sounds fun" picker, and 🧰 What we have (Mom only,
+// play/have/<kind> = true, one leaf per tap, nothing in dry-run). No room, shelves, slots, stations, labels, bin photos, check-out.
+// An idea shows only when everything it needs is ticked (PLANYFAM_BINS / PLANYFAM_CATS / PLANYFAM_WORDS), and never when its
+// words carry one of Howe's own words (her kids, room and shelf words, slot codes, bin names and bin nicknames — read from the
+// constants above, plOwnerWords). Not in this step: putting an idea on a kid's day, stars, a family's own toys and ideas.
+function plNF(){return typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE;}
+// The check-off, in store words. [key, words, group]. Groups are only for the layout.
+const PLANYFAM_KINDS=[
+  ["bricks","Building bricks","build"],["bigbricks","Big bricks","build"],["magtiles","Magnetic tiles","build"],["blocks","Wooden blocks","build"],
+  ["marble","Marble run","build"],["rods","Rods and connectors","build"],["track","Train or car track","build"],
+  ["figures","Animal or dinosaur figures","pretend"],["dolls","Dolls or a dollhouse","pretend"],["cars","Toy cars and trucks","pretend"],
+  ["kitchen","Play kitchen or play food","pretend"],["dressup","Dress-up clothes","pretend"],["puppets","Puppets or stuffed animals","pretend"],
+  ["dough","Play dough","hands"],["sand","Kinetic sand or a sensory bin","hands"],["water","Water play","hands"],["beads","Beads or lacing","hands"],
+  ["fidgets","Fidgets","hands"],["stickers","Stickers","hands"],
+  ["crayons","Crayons, markers and paper","art"],["paint","Paint","art"],["craft","Scissors, glue and craft bits","art"],["fuse","Fuse beads","art"],
+  ["sewing","Sewing or yarn","art"],["cardboard","Cardboard and tape","art"],
+  ["puzzles","Puzzles","think"],["boardgames","Board games","think"],["cards","Card games","think"],["counting","Counting and pattern pieces","think"],
+  ["robot","A coding robot","think"],["science","Science kits","think"],
+  ["balls","Balls","outside"],["ropes","Jump ropes or hoops","outside"],["bikes","Bikes or scooters","outside"],["chalk","Chalk","outside"],
+  ["climb","Swing set or climbing","outside"],["sandbox","Sandbox or mud kitchen","outside"],["garden","Garden tools","outside"],
+  // no toys needed — switches
+  ["cooking","Kitchen and baking with a grown-up","none"],["nature","Nature walks and outdoor play","none"],["quiet","Quiet time","none"],
+  ["writing","Writing and stories","none"],["pretend","Pretend play with no props","none"],["movement","Movement games indoors","none"],
+  ["helping","Helping jobs","none"],["reading","Reading together","none"],["kitsci","Science with kitchen things","none"],
+  ["tinker","Building with cups, paper and recycling","none"],["partygames","Guessing and party games","none"],["coding","Coding games","none"]];
+const PLANYFAM_GROUPS=[["build","🧱 Building"],["pretend","🦖 Pretend"],["hands","🖐 Hands-on"],["art","🎨 Art and making"],["think","🧩 Puzzles and games"],["outside","⚽ Outside and active"],["none","🌿 No toys needed"]];
+// Each of the 71 bins → one plain kind, or "" = owner only (the idea is written for that one toy: Clixo, BRIO, Tegu, geoboard …).
+const PLANYFAM_BINS={"CLX-1":"","MAG-1A":"magtiles","MAG-1B":"magtiles","MAG-1C":"magtiles","MAG-3":"magtiles","MAG-4":"","MAG-5":"","MAG-6":"magtiles","MAG-7":"",
+  "TEGU-1":"","DINO-1":"figures","FIG-1":"figures","FIG-2":"figures","BARN-1":"","HIST-1":"","RBW-1":"","WLP-1":"","WLP-2":"","ADV-1":"",
+  "DUP-B":"bigbricks","DUP-BP":"bigbricks","DUP-F":"bigbricks","DUP-H":"bigbricks","DUP-P":"bigbricks","DUP-V":"bigbricks",
+  "HW-1":"cars","KIDK-1":"rods","LEGO-2":"bricks","TRK-1":"track","MRB-1":"marble","MRB-2":"marble","CUB-1":"counting","CUB-2":"counting",
+  "LEGO-1":"bricks","LEGO-3":"bricks","MTH-1":"counting","SCI-1":"water","BOT-1":"robot","BRIO-1":"","BRIO-2":"","BRIO-3":"","KNX-1":"rods",
+  "DOM-1":"","CNT-1":"counting","FID-1":"fidgets","FM-BEAD":"beads","FM-BRD":"","FM-GEO":"","PPM-1":"","SMF-1":"dolls","PAT-2":"counting",
+  "DOH-PRESS":"dough","DOH-CAN":"dough","DOH-CUT":"dough","DOH-SHAPE":"dough","DOH-SET1":"dough","DOH-SET2":"dough",
+  "SEN-TOOL1":"sand","SEN-TOOL2":"sand","PP-1":"","TOOL-1":"","SEN-1":"sand","PRNT-1":"","ABAC-1":"counting","DOH-3":"cars","LIGHT-1":"",
+  "MAKEDO-1":"cardboard","WBLK-1":"","BRN-1":"","PIX-1":"","SAND-1":"sand"};
+// Each of the 21 activity kinds → what every idea of that kind needs (a switch name = no toy, just that kind of time).
+const PLANYFAM_CATS={magna:["magtiles"],duplo:["bigbricks"],sensory:["sand"],art:["crayons"],stickers:["stickers"],wooden:["blocks"],
+  books:["reading"],pretend:["pretend"],puzzles:["puzzles"],movement:["movement"],kitchen:["cooking"],nature:["nature"],quiet:["quiet"],
+  stem:["tinker"],science:["kitsci"],outdoor:["nature"],cooking:["cooking"],crafts:["craft"],games:["partygames"],writing:["writing","crayons"],coding:["coding"]};
+// Words in an idea that add a need on top of its kind. "?" = a thing no box covers (dominoes, a toy phone …): that idea stays hidden.
+// A third item = "not right after these words" ("energy balls" are food). No lookbehind anywhere: Safari before 16.4 can't
+// parse it, and one in a literal would stop this whole file loading on an older iPad (hub review 2026-12-03).
+const PLANYFAM_WORDS=[
+  [/\bmarbles?\b/i,"marble"],[/\b(toy|little|small) (cars?|trucks?)\b|\bcars\b|\ba car\b|\btrucks?\b/i,"cars"],[/\b(car|train) track|\bthe track\b|\btrack pieces\b/i,"track"],
+  [/stuffed[- ]animal|stuffie|\bteddy\b|beanie baby/i,"puppets"],[/\bdolls?\b|dollhouse|\bpeople inside\b/i,"dolls"],
+  [/play kitchen|toy cups|food toys/i,"kitchen"],[/dinosaurs?|\bdinos?\b|toy animals|animal (toys?|figures)|\bknights\b/i,"figures"],
+  [/costume|dress-up|dress up/i,"dressup"],[/play ?dough|play-doh/i,"dough"],[/kinetic sand|\bsand\b/i,"sand"],
+  [/\bbeads?\b|lacing|pipe cleaners/i,"beads"],[/fidget/i,"fidgets"],[/\bstickers?\b/i,"stickers"],
+  [/crayons?|\bmarkers?\b|colou?ring (page|book)/i,"crayons"],[/\bpaint(s|ed|ing)?\b|watercolou?r/i,"paint"],
+  [/scissors|\bglue\b|googly|tissue paper|pom-?poms?|cotton balls?/i,"craft"],[/fuse beads/i,"fuse"],[/\byarn\b|embroidery floss|sewing/i,"sewing"],
+  [/cardboard|shoe ?box|duct[- ]tape|\b(small|big|a) box(es)?\b(?! lid)/i,"cardboard"],[/jigsaw|\bpuzzles?\b|tangram|shape sort/i,"puzzles"],
+  [/board game|candy land|chess|checkers|\bdice\b|\ba die\b|\bbig die\b/i,"boardgames"],[/card game|deck of cards|with a deck|go fish|crazy eights|rummy|red cards/i,"cards"],
+  [/pattern blocks?|base[- ]ten|snap cubes|counters/i,"counting"],[/coding robot/i,"robot"],[/science kit/i,"science"],
+  [/\bballs\b/i,"balls",["energy ","cotton ","into ","snakes, "]],[/\b(a|the|small|big|bouncy) ball\b(?!,| run)|basketball|beanbag/i,"balls"],[/jump[- ]?rope|\brope\b|hula/i,"ropes"],
+  [/\bbikes?\b|scooters?/i,"bikes"],[/\bchalk\b/i,"chalk"],[/\bswings?\b|monkey bars/i,"climb"],[/sandbox|mud kitchen/i,"sandbox"],
+  [/trowel|garden tools|watering can/i,"garden"],[/pipettes?|funnel|water table/i,"water"],[/\bblocks?\b(?! of)/i,"blocks",["pattern ","base-ten ","base ten "]],
+  [/dominoes|toy phone|felt board|felt shapes|busy board|light table|tack hammer|stacking rings|play money|\b\d{5}\b/i,"?"]];
+// Helping jobs: these ideas are a job around the house, nothing else.
+const PLANYFAM_HELP=["a82","d83","d84","d92","d93","d31","d36"];
+const PLANYFAM_CATLBL={magna:"Magnetic tiles",duplo:"Big bricks",sensory:"Sensory play",stickers:"Stickers",wooden:"Blocks"};   // the rest of PL_ACAT's labels are plain already
+function plKindLbl(k){const r=PLANYFAM_KINDS.find(function(x){return x[0]===k;});return r?r[1]:k;}
+function plCatLbl(c){if(PLANYFAM_CATLBL[c])return PLANYFAM_CATLBL[c];const r=PL_ACAT.find(function(k){return k.id===c;});return r?r.label:c;}
+// Does a WORDS row hit the text? With a "not after" list, a match counts only when the text just before it isn't one of those.
+function plWordHit(w,txt){if(!w[2])return w[0].test(txt);const g=new RegExp(w[0].source,w[0].flags.replace("g","")+"g");let m;
+  while((m=g.exec(txt))){const before=txt.slice(0,m.index).toLowerCase();if(!w[2].some(function(a){return before.slice(-a.length)===a;}))return true;if(!m[0])g.lastIndex++;}
+  return false;}
+// What an idea needs: a list of kinds, or null = never shown to another family.
+function plNeeds(x){if(!x||x.kid||x.combo||/^toy\d/.test(x.id))return null;
+  let need;
+  if(x.bin){const k=PLANYFAM_BINS[x.bin];if(!k)return null;need=[k];}
+  else if(PLANYFAM_HELP.indexOf(x.id)>=0)return ["helping"];
+  else{if(!PLANYFAM_CATS[x.cat])return null;need=PLANYFAM_CATS[x.cat].slice();}
+  const txt=x.gen?x.t:(x.t+" "+x.d);
+  for(const w of PLANYFAM_WORDS){if(plWordHit(w,txt)){if(w[1]==="?")return null;if(need.indexOf(w[1])<0)need.push(w[1]);}}
+  return need;}
+// The words another family sees for an idea (a bin idea's own line names the bin — it gets the plain kind instead).
+function plNfDesc(x){return x.gen?("With your "+plKindLbl((plNeeds(x)||[])[0]||"").toLowerCase().replace(/^a /,"")+"."):x.d;}
+// Howe's own words, read from this file's constants: her kids (PL_KLVL, PL_KIDIDEAS), her slot codes (PL_FDESC, PL_SHELFTAGS,
+// PL_FRAMES, bin ids and slots), her multi-word bin names and bin nicknames as phrases ("Hot Wheels", "Big dinosaurs"), and every
+// word of a bin name, a nickname or a room description that is never written in lower case anywhere in this file's words (ideas,
+// room descriptions, label lines, the check-off) — a name, not a word: "Clixo", "Duplo", "Kallax"; "rainbow", "animals" stay.
+let _plOwn=null;
+function plOwnerWords(){if(_plOwn)return _plOwn;
+  const tok=function(s){return String(s||"").split(/[^A-Za-z0-9'’]+/).map(function(w){return w.replace(/['’]s$/,"");}).filter(function(w){return w.length>=3&&/[A-Za-z]/.test(w);});};
+  const low={},lowOf=function(s){tok(s).forEach(function(w){if(/^[a-z]/.test(w))low[w]=1;});};
+  PL_ACTS.forEach(function(x){lowOf(x.t);lowOf(x.d);});PL_CATALOG_BUILTIN.forEach(function(c){(c.ideas||[]).forEach(function(i){lowOf(i[0]);});});
+  Object.keys(PL_FDESC).forEach(function(k){lowOf(PL_FDESC[k]);});PL_SHELFTAGS.forEach(function(t){lowOf(t[2]);});
+  Object.keys(PL_LABELS).forEach(function(id){lowOf(PL_LABELS[id][2]);});PLANYFAM_KINDS.forEach(function(r){lowOf(r[1].toLowerCase());});
+  low.mom=1;   // "ask Mom" in a shelf line: Mom is every family's word, not one of hers
+  const plain=function(w){w=w.toLowerCase();return !!(low[w]||low[w.replace(/s$/,"")]||low[w+"s"]);};
+  const words={},phr={},codes={};   // a hyphened name (Plus-Plus, Play-Doh) is a phrase too
+  const name=function(s){s=String(s||"").trim();if(/\s/.test(s))phr[s]=1;s.split(/\s+/).forEach(function(p){p=p.replace(/[^A-Za-z'’-]+$/,"");if(/-[A-Z]/.test(p))phr[p]=1;});tok(s).forEach(function(w){if(!plain(w))words[w.toLowerCase()]=1;});};
+  PL_CATALOG_BUILTIN.forEach(function(c){name(c.name);codes[c.id]=1;if(c.loc)codes[c.loc]=1;});
+  Object.keys(PL_LABELS).forEach(function(id){name(PL_LABELS[id][1]);codes[id]=1;});
+  Object.keys(PL_FDESC).forEach(function(k){codes[k]=1;tok(PL_FDESC[k]).forEach(function(w){if(!plain(w))words[w.toLowerCase()]=1;});});
+  PL_SHELFTAGS.forEach(function(t){codes[t[0]]=1;tok(t[2]).forEach(function(w){if(!plain(w))words[w.toLowerCase()]=1;});});PL_FRAMES.forEach(function(f){codes[f]=1;});
+  const kids=Object.keys(PL_KLVL).concat(Object.keys(PL_KIDIDEAS).reduce(function(a,id){return a.concat(Object.keys(PL_KIDIDEAS[id]));},[])).filter(function(k,i,a){return a.indexOf(k)===i;});
+  const esc=function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");};
+  const wl=Object.keys(words).concat(kids).map(esc).concat(Object.keys(phr).map(function(p){return esc(p).replace(/\s+/g,"\\s+");}));
+  _plOwn={words:Object.keys(words).sort(),kids:kids,phrases:Object.keys(phr),codes:Object.keys(codes).sort(),
+    re:new RegExp("(?:^|[^A-Za-z0-9])(?:"+wl.join("|")+")s?(?![A-Za-z0-9])","i"),   // a leading boundary char, not a lookbehind (old Safari)
+    codeRe:new RegExp("(?:^|[^A-Za-z0-9])(?:"+Object.keys(codes).map(esc).join("|")+")(?![A-Za-z0-9])")};
+  return _plOwn;}
+function plNfClean(s){const o=plOwnerWords();s=String(s||"");return !o.re.test(s)&&!o.codeRe.test(s);}
+// Every idea another family could ever see (before the ticks), and the ones the ticks show now.
+let _plNfAll=null;
+function plNfPool(){if(!_plNfAll)_plNfAll=PL_ACTS.filter(function(x){return plNeeds(x)&&plNfClean(x.t+" "+plNfDesc(x));});return _plNfAll;}
+window.plHave={};
+function plHaveOn(k){return plHave[k]===true;}
+function plNfShown(){return plNfPool().filter(function(x){return plNeeds(x).every(plHaveOn);});}
+function plNfAny(){return PLANYFAM_KINDS.some(function(r){return plHaveOn(r[0]);});}
+function plNfMom(){return plMomAuthed()||(typeof momHere==="function"&&!!momHere());}
+// One tap = one leaf: play/have/<kind> = true, or removed. Mom only; dry-run keeps it on this screen and writes nothing.
+function plHaveSet(k){if(!plNfMom()||!PLANYFAM_KINDS.some(function(r){return r[0]===k;}))return;
+  const on=!plHaveOn(k);if(on)plHave[k]=true;else delete plHave[k];
+  const dry=(typeof _dryRun==="function")&&_dryRun();
+  if(typeof db!=="undefined"&&db&&db.ref&&!dry)db.ref("play/have/"+k).set(on?true:null);
+  else if(!dry){try{HA_LS.setItem("lib_have",JSON.stringify(plHave));}catch(e){}}
+  plNfRender();}
+let plNfInited=false;window.plNfView="ideas";window.plNfSearch="";window.plNfCat=null;window.plNfKid=null;window.plNfLvl=null;
+function plNfInit(){if(plNfInited)return;plNfInited=true;
+  if(typeof db!=="undefined"&&db&&db.ref){db.ref("play/have").on("value",function(s){plHave=s.val()||{};if(typeof tab!=="undefined"&&tab==="play")plNfRender();});}
+  else{try{plHave=JSON.parse(HA_LS.getItem("lib_have")||"{}")||{};}catch(e){plHave={};}}}
+// The kid's usual challenge, from the family's own roster (Settings ▸ Family ▸ Grade; a Pre-K kid with no grade = easy). null = Mom picks.
+function plNfRange(kid){const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[];const k=L.find(function(r){return r&&r.id===kid;});if(!k)return null;
+  const g=String(k.grade==null?"":k.grade).trim().toUpperCase();
+  if(g==="PREK"||g==="PRE-K"||g==="K")return [1,1];const n=parseInt(g,10);if(isFinite(n))return n<=2?[1,2]:[2,3];
+  return k.schoolAge===false?[1,1]:null;}
+const PL_NF_SHELL='<div id="play-root"><div id="pl-modebar" style="background:#fff;border-bottom:1px solid var(--border);padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap">'+
+  '<button id="pl-nf-b-ideas" class="kid-btn" style="flex:1" onclick="plNfGo(\'ideas\')">🎯 Ideas</button>'+
+  '<button class="kid-btn" style="flex:1" onclick="plWiz(1)">🧙 Find me something</button>'+
+  '<button id="pl-nf-b-have" class="kid-btn" style="flex:1" onclick="plNfGo(\'have\')">🧰 What we have</button></div>'+
+  '<div id="pl-nf"></div><div id="pl-sheet"><div class="sh" id="pl-shbody"></div></div></div>';
+function plNfShow(c){
+  if(!document.getElementById("pl-style")){const st=document.createElement("style");st.id="pl-style";st.textContent=PL_CSS;document.head.appendChild(st);}
+  if(!document.getElementById("pl-nf")){c.innerHTML=PL_NF_SHELL;document.getElementById("pl-sheet").addEventListener("click",function(e){if(e.target.id=="pl-sheet")plCloseSheet();});}
+  plNfInit();plNfRender();}
+function plNfGo(v){if(v==="have"&&!plNfMom()){plMomPinSheet();return;}plNfView=v;plNfRender();}
+function plNfSetMode(m){plNfGo(m==="mom"?"have":"ideas");}   // the Admin Code box ends in plSetMode("mom")
+const _plB='border:none;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+function plNfStartHTML(){return '<div style="margin:16px 12px;padding:16px;background:var(--card);border:1.5px solid var(--border);border-radius:14px;text-align:center">'+
+  '<div style="font-size:40px">🧰</div><div style="font-size:16px;font-weight:800;margin:6px 0">Tick what you have</div>'+
+  '<div style="font-size:13px;color:var(--muted);margin-bottom:12px">Ideas show up here for the toys and kinds of play your family has — nothing else.</div>'+
+  (plNfMom()?'<button style="'+_plB+'background:#111827;color:#fff" onclick="plNfGo(\'have\')">🧰 What we have</button>':'<div style="font-size:12.5px;font-weight:700">Ask Mom to tick what you have.</div>')+'</div>';}
+function plNfCardHTML(x){return '<div style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 12px 8px">'+
+  '<div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">'+plEsc(x.t)+'</b><span style="flex:none;font-size:11px"><span style="color:#e07b2a;font-weight:900;letter-spacing:1px">'+plDots(x.lvl)+'</span> <span style="color:var(--muted);font-size:10px">'+plEsc(x.age)+'</span></span></div>'+
+  '<div style="font-size:12.5px;color:var(--muted);margin:3px 0 4px">'+plEsc(plNfDesc(x))+'</div>'+
+  '<div style="font-size:11px;color:var(--muted)">'+plEsc(plCatLbl(x.cat))+' · uses: '+plNeeds(x).map(function(k){return plEsc(plKindLbl(k).toLowerCase());}).join(", ")+'</div></div>';}
+function plNfList(){const q=String(plNfSearch||"").toLowerCase(),r=plNfKid?plNfRange(plNfKid):null;
+  return plNfShown().filter(function(x){return (!plNfCat||x.cat==plNfCat)&&(plNfLvl?x.lvl==plNfLvl:(r?(x.lvl>=r[0]&&x.lvl<=r[1]):true))&&(!q||(x.t+" "+plNfDesc(x)).toLowerCase().indexOf(q)>=0);});}
+function plNfListHTML(){const L=plNfList();
+  return L.length?L.slice(0,80).map(plNfCardHTML).join("")+(L.length>80?'<div style="text-align:center;font-size:11px;color:var(--muted);margin-bottom:12px">Showing 80 of '+L.length+' — search to narrow</div>':''):'<div class="empty-note" style="padding:18px 12px">Nothing matches — try another search or kind.</div>';}
+function plNfFind(v){plNfSearch=v;const el=document.getElementById("pl-nf-list");if(el)el.innerHTML=plNfListHTML();}
+function plNfIdeasHTML(){if(!plNfAny())return plNfStartHTML();
+  const S=plNfShown(),cats=PL_ACAT.filter(function(k){return S.some(function(x){return x.cat==k.id;});});
+  let h='<div style="padding:10px 12px;background:#fff;border-bottom:1px solid var(--border)"><input type="search" placeholder="Search '+S.length+' ideas…" value="'+plEsc(plNfSearch)+'" oninput="plNfFind(this.value)" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;font-family:\'DM Sans\',sans-serif"></div>';
+  h+='<div style="padding:8px 12px;background:#fff;border-bottom:1px solid var(--border);display:flex;gap:6px;overflow-x:auto">'+cats.map(function(k){return '<button class="loc-btn'+(plNfCat==k.id?" active":"")+'" style="'+(plNfCat==k.id?"background:"+k.color+";border-color:transparent":"")+'" onclick="plNfCat=(plNfCat==\''+k.id+'\'?null:\''+k.id+'\');plNfRender()">'+plEsc(plCatLbl(k.id))+'</button>';}).join("")+'</div>';
+  h+='<div style="padding:8px 12px;background:#fff;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;overflow-x:auto"><span style="font-size:11px;color:var(--muted);font-weight:700;flex:none">WHO?</span>'+
+    PL_KIDS.map(function(k){return '<button class="kid-btn'+(plNfKid==k.id?" active":"")+'" style="padding:5px 12px;'+(plNfKid==k.id?"background:"+k.color:"")+'" onclick="plNfKid=(plNfKid==\''+k.id+'\'?null:\''+k.id+'\');plNfRender()">'+plEsc(k.name)+'</button>';}).join("")+
+    '<span style="font-size:11px;color:var(--muted);font-weight:700;flex:none;margin-left:8px">CHALLENGE:</span>'+[1,2,3].map(function(l){return '<button class="loc-btn'+(plNfLvl==l?" active":"")+'" style="letter-spacing:1px;'+(plNfLvl==l?"background:#e07b2a;border-color:transparent":"color:#e07b2a")+'" onclick="plNfLvl=(plNfLvl=='+l+'?null:'+l+');plNfRender()">'+plDots(l)+'</button>';}).join("")+'</div>';
+  h+='<div style="padding:10px 12px;background:#fff;border-bottom:1px solid var(--border)"><button style="width:100%;border:none;border-radius:14px;padding:14px;font-size:16px;font-weight:800;background:#a5b4fc;color:#111827;cursor:pointer;font-family:\'DM Sans\',sans-serif" onclick="plWiz(1)">🧙 Find me something!</button></div>';
+  return h+'<div id="pl-nf-list" style="padding-top:10px">'+plNfListHTML()+'</div>';}
+function plNfHaveHTML(){if(!plNfMom())return '<div class="empty-note" style="padding:18px 12px">Only Mom can change what we have.</div>';
+  let h='<div style="margin:12px;padding:12px 14px;background:var(--card);border:1.5px solid var(--border);border-radius:12px"><h3 style="margin:0 0 4px;font-size:14px">🧰 What we have</h3>'+
+    '<div style="font-size:12px;color:var(--muted)">Tick the toys you have and want used, and the kinds of play you like. Ideas only use what is ticked. '+plNfShown().length+' ideas ready.</div></div>';
+  PLANYFAM_GROUPS.forEach(function(g){h+='<div style="margin:0 12px 10px"><div style="font-size:12.5px;font-weight:800;margin:4px 0 6px">'+g[1]+'</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+
+    PLANYFAM_KINDS.filter(function(r){return r[2]===g[0];}).map(function(r){const on=plHaveOn(r[0]);
+      return '<button class="loc-btn'+(on?" active":"")+'" style="'+(on?"background:#15803d;border-color:transparent;color:#fff":"")+'" onclick="plHaveSet(\''+r[0]+'\')">'+(on?"✓ ":"")+plEsc(r[1])+'</button>';}).join("")+'</div></div>';});
+  return h;}
+function plNfRender(){const el=document.getElementById("pl-nf");if(!el)return;
+  if(plNfView==="have"&&!plNfMom())plNfView="ideas";
+  ["ideas","have"].forEach(function(v){const b=document.getElementById("pl-nf-b-"+v);if(b){b.className="kid-btn"+(plNfView==v?" active":"");b.style.background=plNfView==v?"#111827":"";}});
+  el.innerHTML=plNfView==="have"?plNfHaveHTML():plNfIdeasHTML();}
+// The 3-step picker for another family: the family's own kids, no levels earned from bins, no bin to fetch.
+window.plNfWizKid=null;window.plNfWizMood=null;window.plNfWizLvl=null;window.plNfWizLast=null;
+function plNfSheet(h){document.getElementById("pl-shbody").innerHTML=h+'<button class="cancel" onclick="plCloseSheet()">never mind</button>';document.getElementById("pl-sheet").classList.add("open");}
+function plNfWiz(step){let h="";
+  if(!plNfAny()){plNfSheet('<h2>Tick what you have first</h2><div style="font-size:14px;margin:10px 0">Ideas come from the toys and kinds of play ticked in 🧰 What we have.</div>');return;}
+  if(step==1)h=PL_KIDS.length?'<h2>Who is playing?</h2><div class="facegrid">'+PL_KIDS.map(function(k){return '<button class="face" style="background:'+k.color+'" onclick="plNfWizKid=\''+k.id+'\';plWiz(2)">'+plEsc(k.name)+'</button>';}).join("")+'</div>':'<h2>No kids yet</h2><div style="font-size:14px;margin:10px 0">Add your kids in Settings ▸ Family.</div>';
+  if(step==2)h='<h2>What sounds fun, '+plEsc(PL_KN[plNfWizKid]||"")+'?</h2><div class="facegrid">'+PL_INTENTS.map(function(i){return '<button class="face" style="background:#111827;font-size:14px" onclick="plNfWizMood=\''+i[0]+'\';plWiz(3)"><div style="font-size:34px">'+i[1]+'</div>'+i[2]+'</button>';}).join("")+'</div>';
+  if(step==3){const r=plNfRange(plNfWizKid);
+    h='<h2>How big a challenge?</h2><div class="facegrid" style="grid-template-columns:1fr">'+[[1,"● Easy peasy"],[2,"●● A real project"],[3,"●●● BIG challenge"]].map(function(p){return '<button class="face" style="background:'+(r&&p[0]>=r[0]&&p[0]<=r[1]?"#e07b2a":"#d1d5db")+'" onclick="plNfWizLvl='+p[0]+';plWizGo()">'+p[1]+'</button>';}).join("")+'</div>'+
+      '<div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">'+(r?'orange = usually right for '+plEsc(PL_KN[plNfWizKid]||""):'Pick the size that fits today.')+'</div>';}
+  plNfSheet(h);}
+function plNfWizGo(){const pool=plNfShown().filter(function(x){return x.lvl==plNfWizLvl&&plMoodOk(x,plNfWizMood)&&x.id!=plNfWizLast;});
+  if(!pool.length){plNfSheet('<h2>Hmm!</h2><div style="font-size:14px;margin:10px 0">Nothing matches — try a different challenge size.</div><button class="retbtn" onclick="plWiz(3)">↩️ back</button>');return;}
+  const x=pool[Math.floor(Math.random()*pool.length)];plNfWizLast=x.id;
+  plNfSheet('<h2>'+plEsc(x.t)+'</h2><div class="shloc">'+plEsc(plCatLbl(x.cat))+' · <span style="color:#e07b2a;font-weight:900">'+plDots(x.lvl)+'</span> · for <span class="badge" style="background:'+(PL_KC[plNfWizKid]||"#64748b")+'">'+plEsc(PL_KN[plNfWizKid]||"")+'</span></div>'+
+    '<div style="font-size:14px;margin:8px 0 10px">'+plEsc(plNfDesc(x))+'</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">Uses: '+plNeeds(x).map(function(k){return plEsc(plKindLbl(k).toLowerCase());}).join(", ")+'</div>'+
+    '<button class="retbtn" style="background:#111827" onclick="plWizGo()">🎲 Show me another</button>');}
+window.plNfGo=plNfGo;window.plHaveSet=plHaveSet;window.plNfFind=plNfFind;window.plNfRender=plNfRender;
+window.plAnyFam={on:plHaveOn,list:plNfList,needs:plNeeds,owner:plOwnerWords,clean:plNfClean,pool:plNfPool,shown:plNfShown,desc:plNfDesc,card:plNfCardHTML,range:plNfRange,kinds:PLANYFAM_KINDS,bins:PLANYFAM_BINS,cats:PLANYFAM_CATS,words:PLANYFAM_WORDS};   // for test_play_any_family.js
+// PLANYFAM_END
 window.renderPlay=function(c){
+  if(plNF()){plNfShow(c);return;}   // PLANYFAM: another family's page is "Activities"
   plInit();
   if(!document.getElementById("pl-style")){const st=document.createElement("style");st.id="pl-style";st.textContent=PL_CSS;document.head.appendChild(st);}
   if(!document.getElementById("play-root")){
