@@ -1484,6 +1484,8 @@ const PLANYFAM_CATS={magna:["magtiles"],duplo:["bigbricks"],sensory:["sand"],art
   books:["reading"],pretend:["pretend"],puzzles:["puzzles"],movement:["movement"],kitchen:["cooking"],nature:["nature"],quiet:["quiet"],
   stem:["tinker"],science:["kitsci"],outdoor:["nature"],cooking:["cooking"],crafts:["craft"],games:["partygames"],writing:["writing","crayons"],coding:["coding"]};
 // Words in an idea that add a need on top of its kind. "?" = a thing no box covers (dominoes, a toy phone …): that idea stays hidden.
+// A third item = "not right after these words" ("energy balls" are food). No lookbehind anywhere: Safari before 16.4 can't
+// parse it, and one in a literal would stop this whole file loading on an older iPad (hub review 2026-12-03).
 const PLANYFAM_WORDS=[
   [/\bmarbles?\b/i,"marble"],[/\b(toy|little|small) (cars?|trucks?)\b|\bcars\b|\ba car\b|\btrucks?\b/i,"cars"],[/\b(car|train) track|\bthe track\b|\btrack pieces\b/i,"track"],
   [/stuffed[- ]animal|stuffie|\bteddy\b|beanie baby/i,"puppets"],[/\bdolls?\b|dollhouse|\bpeople inside\b/i,"dolls"],
@@ -1495,15 +1497,19 @@ const PLANYFAM_WORDS=[
   [/cardboard|shoe ?box|duct[- ]tape|\b(small|big|a) box(es)?\b(?! lid)/i,"cardboard"],[/jigsaw|\bpuzzles?\b|tangram|shape sort/i,"puzzles"],
   [/board game|candy land|chess|checkers|\bdice\b|\ba die\b|\bbig die\b/i,"boardgames"],[/card game|deck of cards|with a deck|go fish|crazy eights|rummy|red cards/i,"cards"],
   [/pattern blocks?|base[- ]ten|snap cubes|counters/i,"counting"],[/coding robot/i,"robot"],[/science kit/i,"science"],
-  [/(?<!(energy|cotton|into|snakes,) )\bballs\b|\b(a|the|small|big|bouncy) ball\b(?!,| run)|basketball|beanbag/i,"balls"],[/jump[- ]?rope|\brope\b|hula/i,"ropes"],
+  [/\bballs\b/i,"balls",["energy ","cotton ","into ","snakes, "]],[/\b(a|the|small|big|bouncy) ball\b(?!,| run)|basketball|beanbag/i,"balls"],[/jump[- ]?rope|\brope\b|hula/i,"ropes"],
   [/\bbikes?\b|scooters?/i,"bikes"],[/\bchalk\b/i,"chalk"],[/\bswings?\b|monkey bars/i,"climb"],[/sandbox|mud kitchen/i,"sandbox"],
-  [/trowel|garden tools|watering can/i,"garden"],[/pipettes?|funnel|water table/i,"water"],[/(?<!pattern |base-ten |base ten )\bblocks?\b(?! of)/i,"blocks"],
+  [/trowel|garden tools|watering can/i,"garden"],[/pipettes?|funnel|water table/i,"water"],[/\bblocks?\b(?! of)/i,"blocks",["pattern ","base-ten ","base ten "]],
   [/dominoes|toy phone|felt board|felt shapes|busy board|light table|tack hammer|stacking rings|play money|\b\d{5}\b/i,"?"]];
 // Helping jobs: these ideas are a job around the house, nothing else.
 const PLANYFAM_HELP=["a82","d83","d84","d92","d93","d31","d36"];
 const PLANYFAM_CATLBL={magna:"Magnetic tiles",duplo:"Big bricks",sensory:"Sensory play",stickers:"Stickers",wooden:"Blocks"};   // the rest of PL_ACAT's labels are plain already
 function plKindLbl(k){const r=PLANYFAM_KINDS.find(function(x){return x[0]===k;});return r?r[1]:k;}
 function plCatLbl(c){if(PLANYFAM_CATLBL[c])return PLANYFAM_CATLBL[c];const r=PL_ACAT.find(function(k){return k.id===c;});return r?r.label:c;}
+// Does a WORDS row hit the text? With a "not after" list, a match counts only when the text just before it isn't one of those.
+function plWordHit(w,txt){if(!w[2])return w[0].test(txt);const g=new RegExp(w[0].source,w[0].flags.replace("g","")+"g");let m;
+  while((m=g.exec(txt))){const before=txt.slice(0,m.index).toLowerCase();if(!w[2].some(function(a){return before.slice(-a.length)===a;}))return true;if(!m[0])g.lastIndex++;}
+  return false;}
 // What an idea needs: a list of kinds, or null = never shown to another family.
 function plNeeds(x){if(!x||x.kid||x.combo||/^toy\d/.test(x.id))return null;
   let need;
@@ -1511,7 +1517,7 @@ function plNeeds(x){if(!x||x.kid||x.combo||/^toy\d/.test(x.id))return null;
   else if(PLANYFAM_HELP.indexOf(x.id)>=0)return ["helping"];
   else{if(!PLANYFAM_CATS[x.cat])return null;need=PLANYFAM_CATS[x.cat].slice();}
   const txt=x.gen?x.t:(x.t+" "+x.d);
-  for(const w of PLANYFAM_WORDS){if(w[0].test(txt)){if(w[1]==="?")return null;if(need.indexOf(w[1])<0)need.push(w[1]);}}
+  for(const w of PLANYFAM_WORDS){if(plWordHit(w,txt)){if(w[1]==="?")return null;if(need.indexOf(w[1])<0)need.push(w[1]);}}
   return need;}
 // The words another family sees for an idea (a bin idea's own line names the bin — it gets the plain kind instead).
 function plNfDesc(x){return x.gen?("With your "+plKindLbl((plNeeds(x)||[])[0]||"").toLowerCase().replace(/^a /,"")+"."):x.d;}
@@ -1538,8 +1544,8 @@ function plOwnerWords(){if(_plOwn)return _plOwn;
   const esc=function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");};
   const wl=Object.keys(words).concat(kids).map(esc).concat(Object.keys(phr).map(function(p){return esc(p).replace(/\s+/g,"\\s+");}));
   _plOwn={words:Object.keys(words).sort(),kids:kids,phrases:Object.keys(phr),codes:Object.keys(codes).sort(),
-    re:new RegExp("(?<![A-Za-z0-9])(?:"+wl.join("|")+")s?(?![A-Za-z0-9])","i"),
-    codeRe:new RegExp("(?<![A-Za-z0-9])(?:"+Object.keys(codes).map(esc).join("|")+")(?![A-Za-z0-9])")};
+    re:new RegExp("(?:^|[^A-Za-z0-9])(?:"+wl.join("|")+")s?(?![A-Za-z0-9])","i"),   // a leading boundary char, not a lookbehind (old Safari)
+    codeRe:new RegExp("(?:^|[^A-Za-z0-9])(?:"+Object.keys(codes).map(esc).join("|")+")(?![A-Za-z0-9])")};
   return _plOwn;}
 function plNfClean(s){const o=plOwnerWords();s=String(s||"");return !o.re.test(s)&&!o.codeRe.test(s);}
 // Every idea another family could ever see (before the ticks), and the ones the ticks show now.

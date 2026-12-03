@@ -279,6 +279,26 @@ console.log("\n# the needs tables");
   ok("a bin idea for another family names the plain kind, not her bin", safe(B, 'plAnyFam.desc(PL_ACTS.find(x=>x.id==="i_MAG-1A_0"))', "") === "With your magnetic tiles.");
 }
 
+// ── pinned: what another family can see did not move when the lookbehinds came out (hub review 2026-12-03) ─────────────
+console.log("\n# pinned: no regex lookbehind, same ideas, same owner words");
+{
+  // Why: a lookbehind (?<= / ?<!) is a SYNTAX ERROR on Safari before 16.4. In a regex literal it stops the whole of play.js
+  // loading on an older iPad or TV browser — the owner's School Room dead too; built with new RegExp it throws on first use.
+  // Nothing else in the app uses it. So: none, anywhere in play.js or index.html.
+  ok("no regex lookbehind in play.js or index.html", !SRC.includes("(?<") && !IDX.includes("(?<"), [count(SRC, "(?<"), count(IDX, "(?<")]);
+  const crypto = require("crypto"), sha = s => crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
+  const B = nf();
+  const ids = safe(B, 'plAnyFam.pool().map(x=>x.id).join(",")', ""), needs = safe(B, 'PL_ACTS.map(x=>x.id+":"+(plAnyFam.needs(x)||["-"]).join("+")).join("|")', "");
+  const dirty = safe(B, 'PL_ACTS.filter(x=>!plAnyFam.clean(x.t+" "+x.d)).map(x=>x.id).join(",")', "");
+  ok("the pool is the same 644 ideas (ids checksum fa96323e4118, as at a9e3f6cf)", ids.split(",").length === 644 && sha(ids) === "fa96323e4118", sha(ids));
+  ok("every idea's needs are the same (checksum 9dc415f77782)", sha(needs) === "9dc415f77782", sha(needs));
+  ok("the owner-word filter hits the same 842 idea texts (checksum 6845a9d54e1c)", dirty.split(",").length === 842 && sha(dirty) === "6845a9d54e1c", sha(dirty));
+  const o = safe(B, 'plAnyFam.owner()', { words: [], phrases: [], codes: [], kids: [] });
+  ok("the owner words are the same 24 (+ her 4 kids by their own list), 86 phrases, 168 codes",
+    o.words.join(",") === "arty,botley,brainometry,brio,clixo,closest,doh,duplo,dynamo,easter,genius,geostix,hape,junior,k'nex,kallax,lego,magna,makedo,outbox,tegu,tinkertoy,toybox,wise"&& HOWE_KIDS.every(k => o.kids.includes(k)) && o.kids.length === 4 && o.phrases.length === 86 && o.codes.length === 168, o.words);
+  ok("\"not after\" rows: energy balls are food, pattern blocks are not wooden blocks", JSON.stringify(safe(B, '["a98","e51","a28","e30"].map(id=>plAnyFam.needs(PL_ACTS.find(x=>x.id===id)).join("+"))', [])) === JSON.stringify(["cooking", "puzzles+counting", "sand", "blocks+balls"]));
+}
+
 // ── the example family (the other mom's answers 2026-12-03; no names) ──────────────────────────────────────────────────
 console.log("\n# the example family");
 const HAS = ["bricks", "bigbricks", "magtiles", "marble", "track", "figures", "dolls", "cars", "kitchen", "puppets", "dough", "sand", "stickers", "crayons", "paint", "craft", "fuse", "sewing", "cardboard",
