@@ -31,7 +31,8 @@
 //               ONE Shopping List as 🌱 Garden lines) and the seed catalog (packets by crop, where they are kept, seed life by
 //               the kind of place, the sprout test). A crop's card only shows "Seeds: N packets", which jumps here.
 //               📷 From a photo (GARDENSEEDPHOTOHOOK 2026-12-03, gardenseedphoto.js): the family's Claude key reads a packet photo
-//               into lines to check; each saved line is one ordinary packet. Loaded only when 📷 is tapped.
+//               into lines to check; each saved line is one ordinary packet. 🧾 From a receipt: the same reader pointed at seeds —
+//               the seed lines become packet lines, the rest is left alone. Loaded only when 📷 or 🧾 is tapped.
 //   🥕 Harvest  GARDENHARVESTPAGE 2026-12-03 (plan step 8, below): log a picking in two taps (the crop, then Save), → Pantry on
 //               her tap, and this year so far with "about $__ of food" from the family's own prices (gardenharvest.js draws it).
 //               A 🌱 Growing now line gets "🥕 Picked some", which opens Harvest with that crop chosen.
@@ -105,7 +106,7 @@
 // GARDENWXHOOK) only when 📅 This week or ⚙ My garden is drawn for Mom or Dad, with gardenwx.js (the weather rules) only on
 // This week once a spot is saved, and gardenwork.js + gardenworkpage.js (Work and weeds, GARDENWORKHOOK) only when 📅 This week
 // or ⚙ My garden is drawn for Mom or Dad and a space that is not put away has a planting, and gardenharvest.js (GARDENHARVESTPAGE)
-// only when 🥕 Harvest is drawn, and gardenmoney.js (GARDENMONEYHOOK) only when 💰 Money is drawn or the Budget ▸ Overview card asks, and gardenmap.js (GARDENMAPPAGE) only when 🗺 Open the map is tapped, and gardenjobs.js (GARDENJOBSHOOK) only when 📅 This week is drawn with picks for Mom or Dad, and gardenseedphoto.js (GARDENSEEDPHOTOHOOK) only once 📷 is tapped on 🫘 Seeds — never for the 🔴 NOW line, never on a kid's device. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
+// only when 🥕 Harvest is drawn, and gardenmoney.js (GARDENMONEYHOOK) only when 💰 Money is drawn or the Budget ▸ Overview card asks, and gardenmap.js (GARDENMAPPAGE) only when 🗺 Open the map is tapped, and gardenjobs.js (GARDENJOBSHOOK) only when 📅 This week is drawn with picks for Mom or Dad, and gardenseedphoto.js (GARDENSEEDPHOTOHOOK) only once 📷 or 🧾 is tapped on 🫘 Seeds — never for the 🔴 NOW line, never on a kid's device. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
 // windows into the engine's shape (keeping their own sureness — never NC State's); a window with only months or words makes no
 // reminder and is shown as words on the card.
 //
@@ -1246,7 +1247,7 @@ function seedsHTML(C){
   h+='<div class="gdn-h3">🫘 My seeds</div>'+spBar();   // GARDENSEEDPHOTO: ↩ Undo after packets were saved from a photo
   if(spOn())h+=spPanel(C);
   else if(seedForm&&!seedForm.id)h+=formHTML(C);else h+='<div class="gdn-btns"><button class="gdn-btn sm main" onclick="gdnSeedAdd()">＋ Add a packet</button>'
-    +'<button class="gdn-btn sm" onclick="gdnSeedPhoto(\'packet\')">📷 From a photo</button></div>';
+    +'<button class="gdn-btn sm" onclick="gdnSeedPhoto(\'packet\')">📷 From a photo</button><button class="gdn-btn sm" onclick="gdnSeedPhoto(\'receipt\')">🧾 From a receipt</button></div>';
   const by={};packets().forEach(p=>{const k=p.crop==="other"?"other:"+String(p.name||"").toLowerCase():p.crop;(by[k]=by[k]||[]).push(p);});
   const keys=Object.keys(by).sort((a,b)=>cropNameOf(C,by[a][0]).localeCompare(cropNameOf(C,by[b][0])));
   if(!keys.length)h+='<div class="gdn-sub">No packets yet. Add each packet you have, and the list above only asks for what you still need.</div>';
@@ -1358,7 +1359,7 @@ function gdnSeedOther(force){
 // GARDENSEEDPHOTOHOOK_START — 📷 packets from a photo (PLAN §4.15 "The step right after it — packets from a photo", her words
 // 2026-12-02 "def add to the plan"; her "do all of them" 2026-12-03). gardenseedphoto.js (HA_GARDEN_SEEDPHOTO) reads the photo
 // with the family's own Claude key, matches each line to a crop, and draws the check screen; this block is the page's side:
-// loading it (with the longer crop list, so matching sees both lists and the family's own crops) only when 📷 is tapped,
+// loading it (with the longer crop list, so matching sees both lists and the family's own crops) only when 📷 or 🧾 is tapped,
 // handing it the crops, the storage places and the two narrow writes, and its redraw.
 //   Writes: one ordinary packet record per saved line — put("garden/seeds/<new id>", rec), so seedPutOk checks it like the
 //   "＋ Add a packet" form's; ↩ Undo removes only a packet that is there. Mom or Dad (the Seeds tab's rule); a kid's device never
@@ -1395,7 +1396,7 @@ function spPanel(C){
 }
 function spBar(){const X=SP();if(!X)return "";X.bind(SPP);return X.barHTML();}
 function gdnSeedPhoto(kind){
-  if(!can()||["packet"].indexOf(kind)<0)return;
+  if(!can()||["packet","receipt"].indexOf(kind)<0)return;
   seedForm=null;seedTest=null;shopAsk=null;msg="";if(sec!=="seeds"){sec="seeds";card=null;chain=null;}
   spAsk={k:kind};need("seedphoto");need("extra");draw();
 }

@@ -111,7 +111,7 @@ ok("no timers, no storage, no database, no other outside service", !/setTimeout|
   console.log("\n── 📷 one packet ──");
   {
     const S = gready();
-    ok("🫘 Seeds for Mom: ＋ Add a packet, 📷 From a photo — and this file not loaded yet", /＋ Add a packet/.test(S.html()) && /📷 From a photo/.test(S.html()) && S.files().indexOf("gardenseedphoto.js") < 0);
+    ok("🫘 Seeds for Mom: ＋ Add a packet, 📷 From a photo, 🧾 From a receipt — and this file not loaded yet", /＋ Add a packet/.test(S.html()) && /📷 From a photo/.test(S.html()) && /🧾 From a receipt/.test(S.html()) && S.files().indexOf("gardenseedphoto.js") < 0);
     S.ctx.gdnSeedPhoto("packet");
     ok("tapping 📷 loads this file (and the longer crop list); “Opening the photo reader…” until it's in", S.files().indexOf("gardenseedphoto.js") >= 0 && /Opening the photo reader/.test(S.html()));
     S.load(); S.T.draw();
@@ -174,10 +174,39 @@ ok("no timers, no storage, no database, no other outside service", !/setTimeout|
     allW.push(...S.writes);
   }
 
+  console.log("\n── 🧾 a receipt with seed and non-seed lines ──");
+  {
+    const S = gready();
+    S.ctx.gdnSeedPhoto("receipt"); S.load(); S.T.draw();
+    ok("🧾 opens the same check screen for a receipt (photos or a PDF)", /🧾 Seeds from a receipt or order page/.test(S.html()) && /application\/pdf/.test(S.html()));
+    S.photo();
+    S.answer = ans({ store: "Made-up Garden Shop", date: "2026-02-10", lines: [
+      { text: "TOMATO SD CHEROKEE PRPL", seed: true, crop: "Tomato", variety: "Cherokee Purple", company: "Made-up Seed Co", qty: 1 },
+      { text: "POTTING MIX 8QT", seed: false, crop: "", variety: "", company: "", qty: 1 },
+      { text: "SPINACH BLOOMSDALE", seed: true, crop: "Spinach", variety: "Bloomsdale", company: "", qty: 2 },
+      { text: "GARDEN GLOVES", seed: false, qty: 1 }] });
+    await S.ctx.gspRead();
+    const rq = JSON.parse(S.fetches[0][1].body), L = S.f().lines, t = textOf(S);
+    ok("one call with the photo and the RECEIPT prompt", S.fetches.length === 1 && rq.messages[0].content[1].text === SP.RECEIPT_PROMPT);
+    ok("the two seed lines become packet lines (matched), the two others are not lines", L.length === 2 && L[0].crop === "tomato" && L[1].crop === "spinach" && /✓ Found 2 seed lines/.test(t));
+    ok("…left alone: “Left alone — 2 lines that aren't seeds”, with the plain hint and 💰 Open Money", /Left alone — 2 lines that aren't seeds/.test(t) && /POTTING MIX 8QT/.test(t) && /The whole receipt can be added under 💰 Money/.test(t) && /gspMoney\(\)/.test(S.html()));
+    ok("…where it came from: the seed company when printed, else the store; the receipt line is shown; ×2 kept as a note", L[0].from === "Made-up Seed Co" && L[1].from === "Made-up Garden Shop" && /On the receipt: “SPINACH BLOOMSDALE” ×2/.test(t));
+    ok("…a receipt has no packed-for year: both left empty, with the receipt hint", L.every(l => l.year === "") && /A receipt doesn't show the packed-for year/.test(t));
+    ok("nothing written yet", S.writes.length === 0);
+    S.ctx.gspSet(0, "year", "2026"); S.ctx.gspSet(1, "year", "2025"); S.ctx.gspSave();
+    ok("Save: TWO packet records, one per seed line — nothing for the potting mix or the gloves", S.writes.length === 2 && S.writes.every(x => SEEDPATH.test(x.path)) && S.writes[0].val.crop === "tomato" && S.writes[1].val.crop === "spinach" && S.writes[1].val.from === "Made-up Garden Shop" && !S.writes.some(x => /money/.test(x.path)));
+    allW.push(...S.writes);
+    S.ctx.gdnSeedPhoto("receipt"); S.load(); S.T.draw(); S.photo();
+    S.answer = ans({ store: "Shop", lines: [{ text: "RAKE", seed: false, qty: 1 }] }); await S.ctx.gspRead();
+    ok("a receipt with no seed lines: says so, no Save button, only the hint", /No seed lines on that one/.test(textOf(S)) && !/gspSave/.test(S.html()) && /under 💰 Money/.test(textOf(S)));
+    S.ctx.gspMoney();
+    ok("💰 Open Money goes to the Money tab and closes the check screen", S.T.sec() === "money" && S.f() === null);
+  }
+
   console.log("\n── who: Dad can; a kid's device gets nothing; a dry run never reads and never writes ──");
   {
     const D = gready({ mom: false, kiosk: true, role: "dad" });
-    ok("Dad sees 📷", /📷 From a photo/.test(D.html()));
+    ok("Dad sees 📷 and 🧾", /📷 From a photo/.test(D.html()) && /🧾 From a receipt/.test(D.html()));
     D.ctx.gdnSeedPhoto("packet"); D.load(); D.T.draw(); D.photo();
     D.answer = ans({ packets: [{ crop: "Beets", variety: "Detroit Dark Red", year: 2026, company: "" }] });
     await D.ctx.gspRead(); D.ctx.gspSave();
