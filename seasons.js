@@ -444,7 +444,7 @@ function viewsHTML(s){
   const S=lines(s.id,"sup").filter(L=>!parked(L)),T=lines(s.id,"todo").filter(L=>!parked(L));
   const need=S.filter(L=>{const x=supState(L);return x==="need"||x==="was";}).length,open=T.filter(L=>!tdDone(L)).length,late=T.filter(L=>tdState(L)==="late").length;
   const nf=lines(s.id,"food").filter(L=>!parked(L)).length;
-  const V=[["ideas","💡 Ideas",""],["sup","🧺 Supplies",need?need+" to get":""],["food","🍿 Food",nf?nf+"":""],["todo","✅ To-dos",open?open+" open"+(late?" · "+late+" overdue":""):""]];
+  const V=[["ideas","💡 Ideas",""],["sup","🧺 Supplies",need?need+" to get":""],["food","🍿 Food",nf?nf+"":""],["todo","✅ To-dos",open?open+" open"+(late?" · "+late+" overdue":""):""]].concat(isOut(s)?[["cost","💵 Cost",outTab(s)]]:[]);if(snView==="cost"&&!isOut(s))snView="ideas";   // OUTING: an outing's 💵 Cost
   return '<div class="sn-views">'+V.map(v=>'<button class="sn-v'+(snView===v[0]?" on":"")+(v[0]==="todo"&&late?" late":"")+'" onclick="snViewSet(\''+v[0]+'\')">'+v[1]+(v[2]?'<small>'+v[2]+'</small>':"")+'</button>').join("")+'</div>';
 }
 // 🧺 Supplies: each idea's lines, soonest day first, then "Not scheduled yet", then the ones for the whole season.
@@ -498,6 +498,7 @@ function headHTML(s){
     if(c.past)h+='<div class="sn-line" style="color:#b45309">'+c.past+' went by — did '+(c.past===1?"it":"they")+' happen?</div>';
     if(P.length)h+='<div class="sn-picks"><span class="sn-pl">Everyone’s picks</span>'+P.map(x=>'<span class="sn-pick'+(x.warn?" warn":"")+'"><i style="background:'+esc(x.color)+'"></i>'+esc(x.name)+' '+x.got+' of '+x.n+(x.stars?' ⭐'+(x.stMiss?"":"✓"):"")+(x.warn?" ⚠":"")+'</span>').join("")+'</div>';
   }
+  h+=outHead(s);if(isOut(s))return h+'</div></div>';   // OUTING: an outing draws its own kids line (outHead)
   if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 ("Yes, fix them" 2026-11-30): no kids to open it to */)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Open to the kids.</b> They see it in Kids’ Corner ▸ ✨ Our plans, add ideas, ✋ and ⭐. Surprises never show there.":"🧒 Only you see this list.")+'</span>'
     +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Close it to the kids":"Open it to the kids")+'</button></div>';
   return h+'</div></div>';
@@ -535,7 +536,7 @@ function draw(){
   else{
     const S=seasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
-    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="sup"?supViewHTML(s):snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):(s.closed?"":addHTML())+listHTML(s)));}
+    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):(s.closed?"":addHTML())+listHTML(s)));}
   }
   snRoot.innerHTML=h+'</div>'+sheetHTML();
   if(snFocus){snFocus=false;try{const e=document.getElementById("sn-new");if(e&&e.focus)e.focus();}catch(e){}}
@@ -669,7 +670,7 @@ function lineSheet(){
 }
 function sheetHTML(){
   if(!snEdit)return "";
-  const inner=snEdit.type==="season"?seasonSheet():snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
+  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
   return '<div id="sn-sheet" onclick="if(event.target.id===\'sn-sheet\')snCancel()"><div class="sn-sh"><button class="sn-x" onclick="snCancel()">✕</button>'+inner+'</div></div>';
 }
 
@@ -718,7 +719,7 @@ function snKids(){   // slice 3: ONE field — is this season open to the kids? 
   toast(s.kids?"🧒 Closed to the kids":"🧒 The kids can see it now — never the surprises");draw();
 }
 function snPick(sid){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}snFilter="all";snAsk=null;draw();}
-function snViewSet(v){snView=(v==="sup"||v==="todo"||v==="food")?v:"ideas";snAsk=null;draw();}
+function snViewSet(v){snView=(v==="sup"||v==="todo"||v==="food"||v==="cost"/* OUTING */)?v:"ideas";snAsk=null;draw();}
 function snPastToggle(){snPast=!snPast;draw();}
 function snFilterSet(f){snFilter=SN_FILTERS.some(x=>x[0]===f)?f:"all";draw();}
 function snForToggle(w){if(snFor[w])delete snFor[w];else snFor[w]=true;const e=(typeof document!=="undefined")?document.getElementById("sn-new"):null,v=e?e.value:"";draw();
@@ -1374,9 +1375,246 @@ const SN_CSS=`
 .sn-kids.on span{color:#0f766e}
 .sn-chip.warn{border-color:#f59e0b;color:#92400e;background:#fffbeb}
 `;
+// OUTING_START — 🎈 an "Outing / get-together" plan with 💵 Cost: who's coming, what it costs, the split, a picture to send, and
+// who has paid. Her words 2026-12-02 (another family's mom): "wanted to plan … a painting night with cheeses and wines … But she
+// doesn't want to get stuck with a bill, so it would be really cool if she could come up with almost like a projected budget, and
+// then be able to split the cost and then be able to screenshot it and show everyone how much it would cost … maybe that's like a
+// date planner … But they can also be laid into vacations and into holidays." That mom's answers 2026-12-03: extended family nights ·
+// split evenly PER ADULT · lines are supplies, food and drinks · money only · the picture shows the total, each person's or household's
+// share, the date and the place · afterwards: who has paid her, what she really spent, what is left over or short · "I cover small
+// differences, tell me if it's big" · an outing can sit inside a bigger plan and show in both places. Approved by Mom (the app's
+// owner) 2026-12-03: "Yes, both".
+// MOM ONLY (this page already is; every write here also checks momHere). THE APP NEVER MOVES MONEY and stores no payment details —
+// a "paid" tick is only her note that someone paid her.
+// Data — ALL of it under the outing's own whole-plan node, seasons/extra/<sid>/out, which the kids' page (seasonkid.js) never reads
+// (it reads seasons/list and seasons/ideas/<sid> only), so no amount, name or note can reach a kid's device:
+//   who/<wid>    {name, ad:<adults 0–99>, kd:<kids 0–99>, note?, ts}  + paid?:<dollars>   a household or person (kids never pay)
+//   cost/<cid>   {t, est:<dollars>, ts}  + real?:<dollars>                                  a line: what, the estimate, later the real amount
+//   mode         "house" | null (null = evenly per adult, her default)
+//   place        the place line on the picture
+//   final        true | null — "costs are final": the picture stops saying "estimate"
+//   lines        true | null — the picture also lists what it pays for (off by default)
+//   cover        <dollars> | null — "I cover differences up to $N per adult" (null = $5)
+//   re           {share, total, mode, ts} | null — the new share she put on the picture after a big difference
+//   partOf       <another plan's sid> | null — "Part of…": the link lives on the outing ONLY; the bigger plan only reads it
+//   asked/<sid>  true — the "This falls inside <plan>" offer was answered once (yes or no), so it is never asked again
+// Every write is a targeted leaf (or one new record) through outApply() → apply(): SN_OK already admits seasons/extra/<sid>/…, and
+// OUT_OK narrows it to exactly the leaves above. Nothing new loads: it rides the planner's own "seasons" listener.
+// "Kids can see this plan" is the planner's own seasons/list/<sid>/kids (snKids), off until she taps it; the cost never shows to kids.
+// Shares are whole dollars, rounded UP (worked in cents): per adult = ⌈total ÷ adults⌉, a row pays adults × share; per household =
+// ⌈total ÷ households with an adult⌉. A row with no adults pays nothing in either mode.
+SN_KINDS.push(["outing","🎈","Outing / get-together"]);
+const OUT_COVER=5, OUT_MAX=99;
+const OUT_OK=/^seasons\/extra\/[^\/]+\/out\/(who\/[^\/]+(\/(name|ad|kd|note|paid))?|cost\/[^\/]+(\/(t|est|real))?|mode|place|final|lines|cover|re|partOf|asked\/[^\/]+)$/;
+const OUT_STARTERS=["Supplies","Food","Drinks"];
+function isOut(s){return !!s&&s.kind==="outing";}
+function outMom(){return !(typeof momHere==="function"&&!momHere());}
+function outB(sid){return "seasons/extra/"+sid+"/out/";}
+function outRec(sid){const o=((snData.extra||{})[sid]||{}).out;return (o&&typeof o==="object")?o:{};}
+function outList(o){o=o||{};return Object.keys(o).filter(id=>o[id]&&typeof o[id]==="object").map(id=>Object.assign({id},o[id])).sort((a,b)=>(a.ts||0)-(b.ts||0)||String(a.id).localeCompare(String(b.id)));}
+function outRows(sid){return outList(outRec(sid).who);}
+function outLines(sid){return outList(outRec(sid).cost);}
+function cents(v){if(v==null)return null;const t=String(v).replace(/[$,\s]/g,"");if(t==="")return null;const n=Number(t);return (isFinite(n)&&n>=0&&n<=1e6)?Math.round(n*100):null;}
+function outInt(v){const n=Math.floor(+v);return (isFinite(n)&&n>0)?Math.min(n,OUT_MAX):0;}
+function intOk(v){const t=String(v==null?"":v).trim();if(t==="")return 0;if(!/^\d{1,2}$/.test(t))return null;return +t;}
+function money(c){c=Math.round(+c||0);const neg=c<0;c=Math.abs(c);const d=Math.floor(c/100),r=c%100;return (neg?"−":"")+"$"+String(d).replace(/\B(?=(\d{3})+(?!\d))/g,",")+(r?"."+(r<10?"0":"")+r:"");}
+function plural(n,w){return n+" "+w+(n===1?"":"s");}
+function outMode(sid){return outRec(sid).mode==="house"?"house":"adult";}
+function outCover(sid){const c=cents(outRec(sid).cover);return c==null?OUT_COVER*100:c;}   // in cents
+// Everything the cost screen and the picture say, worked out from the record each time — never stored.
+function outCalc(sid){
+  const O=outRec(sid),R=outRows(sid),C=outLines(sid),mode=outMode(sid);
+  const adults=R.reduce((n,r)=>n+outInt(r.ad),0),kids=R.reduce((n,r)=>n+outInt(r.kd),0),houses=R.filter(r=>outInt(r.ad)>0).length;
+  const units=mode==="house"?houses:adults,shareOf=c=>units?Math.ceil(c/(units*100)):0;
+  const estC=C.reduce((n,c)=>n+(cents(c.est)||0),0),realN=C.filter(c=>cents(c.real)!=null).length;
+  const realC=C.reduce((n,c)=>{const r=cents(c.real);return n+(r!=null?r:(cents(c.est)||0));},0);   // what it really comes to (a line not bought yet counts at its estimate)
+  const spentC=C.reduce((n,c)=>n+(cents(c.real)||0),0);   // what she has really spent so far
+  const re=(O.re&&typeof O.re==="object"&&O.re.mode===mode&&outInt(O.re.share)>0&&cents(O.re.total)!=null)?O.re:null;
+  const estShare=shareOf(estC),share=re?Math.floor(+re.share):estShare,totalC=re?cents(re.total):estC;
+  const owe=r=>outInt(r.ad)>0?(mode==="house"?share:outInt(r.ad)*share):0;   // whole dollars
+  const collectC=share*units*100,paidC=R.reduce((n,r)=>n+(cents(r.paid)||0),0);
+  const gapC=realN?realC-collectC:0,coverC=outCover(sid),newShare=shareOf(realC);
+  const big=gapC>0&&adults>0&&gapC>coverC*adults;   // her rule: at or under $N per adult → she covers it; over → tell everyone
+  return {mode,adults,kids,houses,units,estC,realN,realC,spentC,re,estShare,share,totalC,owe,collectC,paidC,gapC,coverC,newShare,big,final:!!O.final,
+    unpaid:R.filter(r=>owe(r)>0&&cents(r.paid)==null)};
+}
+// The outing's day: its scheduled event (the next one still to come, else the last), else the plan's own start date.
+function outDate(sid){
+  const W=[];ideasOf(sid).filter(it=>!it.skip).forEach(it=>whens(it).forEach(w=>W.push(w)));W.sort((a,b)=>a.d.localeCompare(b.d)||byTime(a,b));
+  const t=today(),up=W.filter(w=>w.d>=t)[0],w=up||W[W.length-1];if(w)return {d:w.d,time:w.time||""};
+  const s=season(sid);return (s&&isIso(s.start))?{d:s.start,time:""}:null;
+}
+function outParent(s){const p=outRec(s.id).partOf;const P=(p&&typeof p==="string"&&p!==s.id)?season(p):null;return (P&&!isOut(P))?P:null;}
+function outBigs(s){return seasons().filter(x=>x.id!==s.id&&!isOut(x));}   // the plans an outing may sit inside (never another outing)
+function outOffer(s){   // "This falls inside <plan> — show it there too?" — once per plan, only while there is no link
+  if(!isOut(s)||outParent(s)||s.closed)return null;const D=outDate(s.id),A=outRec(s.id).asked||{};if(!D)return null;
+  return outBigs(s).filter(x=>!x.closed&&!A[x.id]&&isIso(x.start)&&isIso(x.end)&&x.start<=D.d&&D.d<=x.end)[0]||null;
+}
+function outKidsOf(s){return seasons().filter(x=>isOut(x)&&x.id!==s.id&&outRec(x.id).partOf===s.id);}   // a bigger plan's outings
+function outApply(up){
+  if(!outMom())return false;const P=Object.keys(up);
+  if(!P.length||P.some(p=>!OUT_OK.test(p))){try{console.warn("seasons: outing refused a write",P);}catch(e){}return false;}
+  return apply(up);
+}
+function outCur(){const s=season(curSid());return isOut(s)?s:null;}
+// ── drawing ──
+function outTab(s){const K=outCalc(s.id);return K.share?money(K.share*100)+(K.mode==="house"?" each":" a head"):"";}
+function outHead(s){
+  let h="";
+  if(!isOut(s)){const O=outKidsOf(s);
+    if(O.length)h+='<div class="sn-outs"><span class="sn-pl">🎈 Outings in this plan</span>'+O.map(o=>{const D=outDate(o.id);return '<button class="sn-occ" onclick="snPick(\''+esc(o.id)+'\')">'+esc(o.emoji||"🎈")+" "+esc(o.name||"")+(D?" · "+fmtShort(D.d):"")+'</button>';}).join("")+'</div>';
+    return h;}
+  const P=outParent(s),off=outOffer(s);
+  if(P||outBigs(s).length)h+='<div class="sn-line">🔗 '+(P?'Part of <b>'+esc((P.emoji||"🎉")+" "+(P.name||""))+'</b>':'Not part of a bigger plan')+' <button class="sn-tool" onclick="snOutPartOpen()">'+(P?"Change":"Part of…")+'</button></div>';
+  if(off)h+='<div class="sn-ask"><span>This falls inside '+esc((off.emoji||"🎉")+" "+(off.name||""))+' — show it there too?</span><button class="sn-go" onclick="snOutOffer(\''+esc(off.id)+'\',1)">Yes, show it there</button><button class="sn-tool" onclick="snOutOffer(\''+esc(off.id)+'\',0)">No</button></div>';
+  if(!s.closed&&kidPageOk()&&roster().length)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Kids can see this plan</b> in Kids’ Corner ▸ ✨ Our plans. Never the cost.":"🧒 Kids can’t see this plan.")+'</span>'
+    +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Hide it from the kids":"Kids can see this plan")+'</button></div>';
+  return h;
+}
+function costViewHTML(s){
+  const sid=s.id,O=outRec(sid),K=outCalc(sid),R=outRows(sid),C=outLines(sid),house=K.mode==="house",unit=house?"household":"adult";
+  let h='<div class="sn-sub">Plan the cost, split it, and send everyone a picture. Nothing here moves money.</div>';
+  // 👥 who's coming
+  h+='<div class="sn-gh2">👥 Who’s coming</div><div class="sn-grp">';
+  R.forEach(r=>{const o=K.owe(r),pd=cents(r.paid),ad=outInt(r.ad),kd=outInt(r.kd);
+    h+='<div class="sn-ln">'+(o>0?'<button class="sn-tick'+(pd!=null?" on":"")+'" onclick="snOutPaid(\''+esc(r.id)+'\')">'+(pd!=null?"☑":"☐")+'</button>':'<span class="sn-tick"></span>')
+      +'<button class="sn-lt" onclick="snOutRow(\''+esc(r.id)+'\')">'+esc(r.name||"")+'<small>'+plural(ad,"adult")+(kd?" · "+plural(kd,"kid"):"")+(pd!=null?" · paid "+money(pd):(o>0?" · not paid yet":" · pays nothing"))+(r.note?" · 📝":"")+'</small></button><b class="sn-amt">'+money(o*100)+'</b></div>';});
+  if(!R.length)h+='<div class="sn-empty">No one yet.</div>';
+  h+='<div class="sn-acts"><button class="sn-tool" onclick="snOutRow(\'\')">＋ Add a household or person</button>'+(R.length?'<span class="sn-pl">'+plural(K.adults,"adult")+(K.kids?" · "+plural(K.kids,"kid")+" (kids don’t pay)":"")+'</span>':"")+'</div></div>';
+  // 💵 what it costs
+  const have={};C.forEach(c=>{have[String(c.t||"").trim().toLowerCase()]=true;});
+  h+='<div class="sn-gh2">💵 What it costs</div><div class="sn-grp">';
+  C.forEach(c=>{const e=cents(c.est),r=cents(c.real);
+    h+='<div class="sn-ln"><button class="sn-lt" onclick="snOutLine(\''+esc(c.id)+'\')">'+esc(c.t||"")+'<small>'+(e?"estimate "+money(e):"no estimate yet")+(r!=null?" · really "+money(r):"")+'</small></button><b class="sn-amt">'+money(e||0)+'</b></div>';});
+  if(!C.length)h+='<div class="sn-empty">Nothing yet.</div>';
+  const S=OUT_STARTERS.filter(t=>!have[t.toLowerCase()]);
+  h+='<div class="sn-acts"><button class="sn-tool" onclick="snOutLine(\'\')">＋ Add a cost</button>'+S.map(t=>'<button class="sn-f" onclick="snOutLine(\'\',\''+t+'\')">＋ '+t+'</button>').join("")+'</div>'
+    +(C.length?'<div class="sn-line">Estimated total <b>'+money(K.estC)+'</b>'+(K.realN?' · really '+money(K.realC)+(K.realN<C.length?" (counting "+plural(C.length-K.realN,"line")+" at the estimate)":""):"")+'</div>':"")+'</div>';
+  // ➗ the split
+  h+='<div class="sn-gh2">➗ The split</div><div class="sn-grp"><div class="sn-chips"><button class="sn-f'+(house?"":" on")+'" onclick="snOutMode(\'adult\')">Evenly per adult</button><button class="sn-f'+(house?" on":"")+'" onclick="snOutMode(\'house\')">Evenly per household</button></div>';
+  if(!K.units||!K.estC)h+='<div class="sn-line">Add who’s coming and what it costs to see the split.</div>';
+  else{h+='<div class="sn-line">'+money(K.estC)+' ÷ '+plural(K.units,unit)+' = <b>'+money(K.estShare*100)+' per '+unit+'</b>, rounded up to the next whole dollar.</div>';
+    const extra=K.estShare*K.units*100-K.estC;if(extra>0)h+='<div class="sn-line">Everyone together pays '+money(K.estShare*K.units*100)+' — '+money(extra)+' more than the cost, from rounding up.</div>';}
+  if(R.some(r=>!outInt(r.ad)))h+='<div class="sn-line">A row with no adults pays nothing.</div>';
+  h+='<label class="sn-check"><input type="checkbox"'+(O.final?" checked":"")+' onchange="snOutFlag(\'final\')"> Costs are final — the picture stops saying “estimate”</label></div>';
+  // 📸 the picture to send
+  h+='<div class="sn-gh2">📸 The picture to send</div><div class="sn-form"><label class="sn-fl wide"><span>📍 Place (on the picture)</span><input value="'+esc(O.place||"")+'" maxlength="80" placeholder="Where it is" onchange="snOutPlace(this.value)"></label></div>'
+    +'<label class="sn-check"><input type="checkbox"'+(O.lines?" checked":"")+' onchange="snOutFlag(\'lines\')"> Show what it pays for</label>'
+    +'<div class="sn-sub">Take a screenshot of the card below and send it.</div>'+outCardHTML(s);
+  // after people say yes
+  h+='<div class="sn-gh2">🧾 After people say yes</div><div class="sn-grp">';
+  const sp=K.spentC,col=K.paidC,d=sp-col;
+  h+='<div class="sn-line">Spent <b>'+money(sp)+'</b> of <b>'+money(col)+'</b> collected — '+(d>0?'<b style="color:#b45309">'+money(d)+' short</b>':(d<0?'<b style="color:#0f766e">'+money(-d)+' left over</b>':"even"))+'.</div>';
+  if(K.unpaid.length)h+='<div class="sn-line">Still to pay: '+K.unpaid.map(r=>esc(r.name||"")+" "+money(K.owe(r)*100)).join(" · ")+'</div>';
+  h+='<div class="sn-form"><label class="sn-fl wide"><span>I cover differences up to $… per adult</span><input type="number" min="0" step="1" value="'+esc(String(K.coverC/100))+'" onchange="snOutCover(this.value)"></label></div>';
+  h+=outDiffHTML(K);
+  if(K.re)h+='<div class="sn-acts"><button class="sn-tool" onclick="snOutReset()">↩ Use the estimate on the picture again</button></div>';
+  return h+'</div>';
+}
+function outDiffHTML(K){
+  if(!K.realN)return '<div class="sn-sub">Type each line’s real amount when you have it.</div>';
+  if(K.gapC<=0)return '<div class="sn-line">The real cost fits in what the shares bring in.</div>';
+  const per=K.adults?Math.ceil(K.gapC/K.adults):0;
+  if(!K.big)return '<div class="sn-line">The real cost is '+money(K.gapC)+' more than the shares bring in ('+money(per)+' per adult, within your '+money(K.coverC)+'). <b>You cover '+money(K.gapC)+'.</b></div>';
+  return '<div class="sn-ask"><span>The real cost is '+money(K.gapC)+' more than the shares bring in — '+money(per)+' per adult, more than your '+money(K.coverC)+'. <b>Tell everyone: the share is now '+money(K.newShare*100)+(K.mode==="house"?" per household":" per adult")+'.</b></span>'
+    +'<button class="sn-go" onclick="snOutReshare()">📸 Put the new share on the picture</button></div>';
+}
+// The card made to be screenshotted: words only — no button, no box to type in, no note.
+function outCardHTML(s){
+  const sid=s.id,O=outRec(sid),K=outCalc(sid),D=outDate(sid),place=String(O.place||"").trim(),est=!K.final&&!K.re,house=K.mode==="house";
+  let h='<div class="sn-pic" id="sn-pic"><div class="pc-name">'+esc((s.emoji||"🎈")+" "+(s.name||""))+'</div>';
+  if(D)h+='<div class="pc-when">📅 '+esc(fmtDay(D.d))+(D.time?" · "+esc(D.time):"")+'</div>';
+  if(place)h+='<div class="pc-when">📍 '+esc(place)+'</div>';
+  if(est)h+='<div class="pc-est">Estimate — the final cost may change</div>';
+  h+='<div class="pc-big"><span>'+(est?"Estimated total":(K.re?"Total (the real cost)":"Total"))+'</span><b>'+money(K.totalC)+'</b></div>'
+    +'<div class="pc-big pc-share"><span>'+(house?"Each household":"Each adult")+'</span><b>'+money(K.share*100)+'</b></div>'
+    +'<div class="pc-note">Rounded up to the next whole dollar.</div>';
+  const R=outRows(sid);
+  if(R.length)h+='<div class="pc-h">'+(house?"Each household":"Each household’s share")+'</div>'+R.map(r=>{const ad=outInt(r.ad),kd=outInt(r.kd);
+    return '<div class="pc-row"><span>'+esc(r.name||"")+' <i>'+plural(ad,"adult")+(kd?", "+plural(kd,"kid"):"")+'</i></span><b>'+money(K.owe(r)*100)+'</b></div>';}).join("");
+  if(O.lines){const C=outLines(sid);if(C.length)h+='<div class="pc-h">What it pays for</div>'+C.map(c=>{const r=cents(c.real),v=(K.re&&r!=null)?r:(cents(c.est)||0);return '<div class="pc-row"><span>'+esc(c.t||"")+'</span><b>'+money(v)+'</b></div>';}).join("");}
+  if(K.kids&&!house)h+='<div class="pc-foot">Kids come free.</div>';
+  return h+'</div>';
+}
+function outSheetOf(t){return t==="outw"||t==="outc"||t==="outp";}
+function outSheet(){
+  const e=snEdit,isNew=!e.id;let h;
+  if(e.type==="outp"){const s=season(e.sid),P=s?outParent(s):null;
+    h='<div class="sn-h2">🔗 Part of…</div><div class="sn-sub">Show this outing inside a bigger plan too. It stays its own plan; removing either one leaves the other.</div><div class="sn-chips">'
+      +(s?outBigs(s):[]).map(x=>'<button class="sn-f'+(P&&P.id===x.id?" on":"")+'" onclick="snOutPart(\''+esc(x.id)+'\')">'+esc((x.emoji||"🎉")+" "+(x.name||""))+'</button>').join("")
+      +'<button class="sn-f'+(P?"":" on")+'" onclick="snOutPart(\'\')">Not part of another plan</button></div><div class="sn-acts sn-foot"><button class="sn-tool" onclick="snCancel()">Cancel</button></div>';
+    return h;}
+  if(e.type==="outw")h='<div class="sn-h2">👥 '+(isNew?"Add a household or person":"Who’s coming")+'</div><div class="sn-form">'+field("name","Name","The Lanes, Aunt Jo","","wide")+field("ad","Adults","1","number")+field("kd","Kids (don’t pay)","0","number")
+      +(isNew?"":field("paid","Paid you (blank = not yet)","","number"))+'</div><label class="sn-fl wide"><span>Note (only you see it)</span><textarea rows="2" oninput="snSet(\'note\',this.value)">'+esc(e.form.note)+'</textarea></label>';
+  else h='<div class="sn-h2">💵 '+(isNew?"Add a cost":"A cost")+'</div><div class="sn-form">'+field("t","What","Supplies, Food, Drinks","","wide")+field("est","Estimate $","0","number")+field("real","Real amount $ (later)","","number")+'</div>';
+  h+='<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snOutSave()">'+(isNew?"Add":"Save")+'</button><button class="sn-tool" onclick="snCancel()">Cancel</button>'
+    +(isNew?"":'<button class="sn-tool sn-del" onclick="snOutDel()">'+(e.ask?"Tap again to delete":"Delete")+'</button>')+'</div>';
+  return h+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+// ── her taps ──
+function snOutRow(wid){const s=outCur();if(!s||!outMom())return;const r=wid?(outRec(s.id).who||{})[wid]:null;if(wid&&!r)return;
+  snEdit={type:"outw",sid:s.id,id:wid||null,form:{name:r?r.name||"":"",ad:r?String(outInt(r.ad)):"1",kd:r?String(outInt(r.kd)):"0",note:r?r.note||"":"",paid:(r&&cents(r.paid)!=null)?String(cents(r.paid)/100):""}};draw();}
+function snOutLine(cid,t){const s=outCur();if(!s||!outMom())return;const c=cid?(outRec(s.id).cost||{})[cid]:null;if(cid&&!c)return;
+  snEdit={type:"outc",sid:s.id,id:cid||null,form:{t:c?c.t||"":(OUT_STARTERS.indexOf(t)>=0?t:""),est:(c&&cents(c.est))?String(cents(c.est)/100):"",real:(c&&cents(c.real)!=null)?String(cents(c.real)/100):""}};draw();}
+function amt(v,e,what){const t=String(v==null?"":v).trim();if(t==="")return {v:null};const c=cents(t);if(c==null){e.msg=what+" is an amount, like 25 or 25.50.";return null;}return {v:c/100};}
+function snOutSave(){
+  const e=snEdit;if(!e||(e.type!=="outw"&&e.type!=="outc")||!outMom())return;const f=e.form,b=outB(e.sid)+(e.type==="outw"?"who/":"cost/"),up={};
+  if(e.type==="outw"){
+    const name=String(f.name||"").trim().slice(0,40);if(!name){e.msg="Give it a name first.";draw();return;}
+    const ad=intOk(f.ad),kd=intOk(f.kd);if(ad==null||kd==null){e.msg="Adults and kids are whole numbers, 0 or more.";draw();return;}
+    const note=String(f.note||"").trim().slice(0,120),pd=e.id?amt(f.paid,e,"Paid"):{v:null};if(!pd){draw();return;}
+    if(!e.id){const rec={name,ad,kd,ts:Date.now()};if(note)rec.note=note;up[b+rid("w")]=rec;}
+    else{const r=(outRec(e.sid).who||{})[e.id];if(!r){snEdit=null;draw();return;}const p=b+e.id+"/";
+      if(name!==r.name)up[p+"name"]=name;if(ad!==outInt(r.ad))up[p+"ad"]=ad;if(kd!==outInt(r.kd))up[p+"kd"]=kd;if(note!==(r.note||""))up[p+"note"]=note||null;
+      if(cents(pd.v)!==cents(r.paid))up[p+"paid"]=pd.v;}
+  }else{
+    const t=String(f.t||"").trim().slice(0,60);if(!t){e.msg="Say what it is first.";draw();return;}
+    const es=amt(f.est,e,"The estimate"),re=es&&amt(f.real,e,"The real amount");if(!es||!re){draw();return;}
+    if(!e.id){const rec={t,est:es.v||0,ts:Date.now()};if(re.v!=null)rec.real=re.v;up[b+rid("c")]=rec;}
+    else{const c=(outRec(e.sid).cost||{})[e.id];if(!c){snEdit=null;draw();return;}const p=b+e.id+"/";
+      if(t!==c.t)up[p+"t"]=t;if((cents(es.v)||0)!==(cents(c.est)||0))up[p+"est"]=es.v||0;if(cents(re.v)!==cents(c.real))up[p+"real"]=re.v;}
+  }
+  if(Object.keys(up).length)outApply(up);snEdit=null;draw();
+}
+function snOutDel(){const e=snEdit;if(!e||!e.id||(e.type!=="outw"&&e.type!=="outc")||!outMom())return;if(!e.ask){e.ask=true;draw();return;}
+  const up={};up[outB(e.sid)+(e.type==="outw"?"who/":"cost/")+e.id]=null;outApply(up);snEdit=null;draw();}
+function snOutPaid(wid){const s=outCur();if(!s)return;const r=(outRec(s.id).who||{})[wid];if(!r)return;const o=outCalc(s.id).owe(r),had=cents(r.paid)!=null;
+  if(!had&&!(o>0))return;const up={};up[outB(s.id)+"who/"+wid+"/paid"]=had?null:o;outApply(up);draw();}
+function outOne(k,v){const s=outCur();if(!s)return;const O=outRec(s.id),was=O[k]==null?null:O[k];if(JSON.stringify(was)===JSON.stringify(v))return;const up={};up[outB(s.id)+k]=v;outApply(up);draw();}
+function snOutMode(m){outOne("mode",m==="house"?"house":null);}
+function snOutFlag(k){const s=outCur();if(!s||(k!=="final"&&k!=="lines"))return;outOne(k,outRec(s.id)[k]?null:true);}
+function snOutPlace(v){outOne("place",String(v||"").trim().slice(0,80)||null);}
+function snOutCover(v){if(String(v==null?"":v).trim()===""){outOne("cover",null);return;}const c=cents(v);if(c==null){toast("Type an amount, like 5");draw();return;}outOne("cover",c/100);}
+function snOutReshare(){const s=outCur();if(!s)return;const K=outCalc(s.id);if(!K.big)return;outOne("re",{share:K.newShare,total:K.realC/100,mode:K.mode,ts:Date.now()});toast("📸 The picture shows the new share now");}
+function snOutReset(){outOne("re",null);}
+function snOutPartOpen(){const s=outCur();if(!s||!outMom())return;snEdit={type:"outp",sid:s.id};draw();}
+function snOutPart(p){const s=outCur();if(!s||!snEdit||snEdit.type!=="outp")return;p=p||"";if(p&&!outBigs(s).some(x=>x.id===p))return;snEdit=null;
+  const up={};if((outRec(s.id).partOf||"")!==p)up[outB(s.id)+"partOf"]=p||null;if(p)up[outB(s.id)+"asked/"+p]=true;outApply(up);draw();}
+function snOutOffer(p,yes){const s=outCur();if(!s)return;const off=outOffer(s);if(!off||off.id!==p)return;const up={};up[outB(s.id)+"asked/"+p]=true;if(yes)up[outB(s.id)+"partOf"]=p;outApply(up);draw();}
+const OUT_CSS=`
+.sn-outs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.sn-amt{flex:none;font-size:13.5px}
+.sn-pic{background:#fffdf7;color:#0f172a;border:1.5px solid #e7e1d3;border-radius:16px;padding:18px 16px;max-width:420px;margin:4px auto 10px;box-sizing:border-box;font-family:'DM Sans',sans-serif;box-shadow:0 4px 18px rgba(15,23,42,.08)}
+.pc-name{font-family:'Fraunces',serif;font-size:22px;font-weight:700;line-height:1.25}
+.pc-when{font-size:14.5px;font-weight:700;color:#334155;margin-top:4px}
+.pc-est{display:inline-block;margin-top:8px;font-size:12px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:99px;padding:2px 10px}
+.pc-big{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;font-size:15px;font-weight:700}
+.pc-big b{font-size:20px}
+.pc-share b{font-size:28px;color:#0f766e}
+.pc-note{font-size:12px;color:#64748b;margin-top:2px}
+.pc-h{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#64748b;margin:14px 0 4px}
+.pc-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;border-top:1px solid #efe9dc;font-size:15px}
+.pc-row span{min-width:0;overflow-wrap:anywhere}
+.pc-row i{font-style:normal;font-size:12.5px;color:#64748b;white-space:nowrap}
+.pc-row b{flex:none}
+.pc-foot{font-size:13px;font-weight:700;color:#334155;margin-top:10px}
+`;
+Object.assign(window,{snOutRow,snOutLine,snOutSave,snOutDel,snOutPaid,snOutMode,snOutFlag,snOutPlace,snOutCover,snOutReshare,snOutReset,snOutPartOpen,snOutPart,snOutOffer});
+window._snOutTest={isOut,outRec,outRows,outLines,outCalc,outDate,outParent,outOffer,outKidsOf,outHead,costViewHTML,outCardHTML,outApply,cents,money,OK:OUT_OK,COVER:OUT_COVER};
+// OUTING_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
-  if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS;document.head.appendChild(s);}
+  if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */document.head.appendChild(s);}
   snRoot=el;snAh=ah||"";snListen();draw();
 };
 Object.assign(window,{snMeal,snNewSeason,snKind,snEditSeason,snDelSeason,snPick,snPastToggle,snFilterSet,snForToggle,snQuickAdd,snOpenIdea,snSet,snWant,snStar,snSize,snHide,snSave,snCancel,snDelIdea,
