@@ -3582,12 +3582,12 @@ function whApply(rows,txt,sent){ const L=whParse(txt); if(!L) return -1; const s
 async function whAsk(rows){ const tok=++whTok; whRows=rows; whScr="busy"; whWhy=""; whRedraw();
   const done=function(why){ if(tok!==whTok) return; whWhy=why; whScr="table"; whRedraw(); };
   const plain=" Everything starts plain: change anything with one tap.";
-  if(typeof kitCapAsk!=="function"||typeof kitCapKey!=="function"||!kitCapKey()) return done("No AI key is saved on this app, so there are no suggestions"+(typeof hhKeyWhere==="function"?" (add one in "+hhKeyWhere()+")":"")+"."+plain);
   if(typeof navigator!=="undefined"&&navigator&&navigator.onLine===false) return done("This device is offline, so there are no suggestions."+plain);
+  if(typeof kitCapAsk!=="function") return done("The suggestions didn't come through."+plain);
   const Q=whPrompt(rows); let txt="";
   try{ txt=await kitCapAsk([{type:"text",text:Q.text}],null,{raw:true,maxTokens:Math.min(16000,600+90*rows.length),timeoutMs:WH_MS}); }
   catch(e){ const msg=String((e&&e.message)||""), code=(/^Claude (\d{3})/.exec(msg)||[])[1];
-    return done((typeof KIT_CAP_SLOW_MSG!=="undefined"&&msg===KIT_CAP_SLOW_MSG?"The suggestions took too long":/^No Claude key/.test(msg)?"No AI key is saved on this app":"The suggestions didn't come through"+(code?" (error "+code+")":/fetch|network/i.test(msg)?" (no connection)":""))+"."+plain); }
+    return done((typeof KIT_CAP_SLOW_MSG!=="undefined"&&msg===KIT_CAP_SLOW_MSG?"The suggestions took too long":/^No Claude key/.test(msg)?"No AI key is saved on this app, so there are no suggestions (add one in "+msg.replace(/^No Claude key\s*—\s*/,"").replace(/\.\s*$/,"")+")":"The suggestions didn't come through"+(code?" (error "+code+")":/fetch|network/i.test(msg)?" (no connection)":""))+"."+plain); }
   if(tok!==whTok) return; const n=whApply(rows,txt,Q.sent);
   done(n<0||n===0?"The suggestions came back in a form the app can't read."+plain:n<rows.length?"✨ Suggestions filled "+n+" of "+rows.length+" chores; the rest start plain.":"✨ marks what was suggested. Change anything with one tap."); }
 // ── taps (nothing is written until Add) ──
@@ -3672,7 +3672,7 @@ function whScreenHTML(){ const card=function(tag,top,body){ return '<div style="
     +'<div style="font-size:12px;color:#64748b;margin-top:6px"><b>Your rooms:</b> '+esc(R.map(function(r){ return r[1]; }).join(' · '))+'</div>'
     +'<textarea id="wh-text" rows="12" oninput="whType(this.value)" placeholder="'+esc('Kitchen:\nunload the dishwasher\nwipe the counters, sweep the floor\n\nBathroom:\nclean the toilet and then hang up the towels')+'" style="width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;line-height:1.45;font-family:\'DM Sans\',sans-serif">'+esc(whText)+'</textarea>'
     +'<div id="wh-count" style="font-size:12.5px;color:#2B7A78;font-weight:700;margin-top:4px">'+esc(whCountWords())+'</div>'
-    +(key?'':'<div style="font-size:12.5px;color:#92400e;background:#fffbeb;border-radius:10px;padding:8px 10px;margin-top:8px">No AI key is saved on this app, so you’ll pick the settings yourself on the next screen'+(typeof hhKeyWhere==="function"?' (to get suggestions, add a key in '+esc(hhKeyWhere())+')':'')+'.</div>')
+    +(key?'':'<div style="font-size:12.5px;color:#92400e;background:#fffbeb;border-radius:10px;padding:8px 10px;margin-top:8px">No AI key is saved on this app, so you’ll pick the settings yourself on the next screen (to get suggestions, add one at ✨ AI key in Settings).</div>')
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">'+_hsBig("whClose()",'← Back',false)+'<span style="flex:1"></span>'+(key?_hhBtn("whGo(false)",'Skip the suggestions',false,'#64748b')+_hsBig("whGo(true)",'✨ Suggest the settings',true):_hsBig("whGo(false)",'Next →',true))+'</div>'
     +'<div style="font-size:11.5px;color:#64748b;margin-top:8px">Your list stays on this device until you add the chores. Nothing is added until you tap Add.</div>';
   return card('🚶 Walk the house','Write your chores, room by room',body); }
