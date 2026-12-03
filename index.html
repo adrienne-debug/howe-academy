@@ -9611,10 +9611,12 @@ function helperTasksToday(id){
 // took the KID. kidWithHelper(kid) → {id, until} or null. Busy = the Helpers page is on, the helper is HERE (arrived, not
 // left — a card given with "Give … more" counts only once she has arrived), and she holds a card of the kid's today that is
 // not finished (pick mode: only what she took). One helper is with one kid at a time: the kid whose held card comes first
-// in helperTasksToday's order; the others are not busy yet. `until` (minutes of the day) = the later of now, her arrival and
-// that first held card's time, plus the minutes of the kid's unfinished held cards — a projection for words and Mom's lay
-// only, recomputed on every call, never stored. The hold ends when the last held card is ticked or she is marked left,
-// never when `until` passes (the "extend longer" rule). Reads only; writes nothing.
+// in helperTasksToday's order; the others are not busy yet. `end` (minutes of the day) = the later of her arrival today and
+// that first held card's time, plus the minutes of the kid's unfinished held cards — a projected time that HOLDS STILL as
+// the clock moves (hub review 2026-12-02: with now inside the max, "till about …" slid forever). Till `end`, until = end;
+// once `end` has passed and a held card is still unticked, until = now + 5 and over:true ("still with Grandma") — the
+// "extend longer" rule, so Mom's block for him keeps waiting. Recomputed on every call, never stored. The hold ends when
+// the last held card is ticked or she is marked left, never when the time passes. Reads only; writes nothing.
 function kidWithHelper(kid){
   try{
     if(!kid||!pageOn("helpers")) return null;
@@ -9628,13 +9630,14 @@ function kidWithHelper(kid){
       let mins=0; held.forEach(t=>{ if(t.who===kid) mins+=(t.dur||20); });
       const nowM=(typeof _mlNowMin==="function")?_mlNowMin():(new Date().getHours()*60+new Date().getMinutes());
       const ad=new Date(ss[id].arrived), dn=new Date(), am=(ad.toDateString()===dn.toDateString())?ad.getHours()*60+ad.getMinutes():0;   // a stamp from another day says nothing about today
-      return {id:id,until:Math.max(nowM,am,toMin(held[0].time)||0)+mins};
+      const end=Math.max(am,toMin(held[0].time)||0)+mins;   // the projection — does not move with the clock
+      return (nowM<=end)?{id:id,until:end}:{id:id,until:nowM+5,over:true};   // past it, card still open: "still with …", slides
     }
   }catch(e){}
   return null;
 }
-// "with Grandma till about 11:05 AM" — the strip's words for a kid who is with a helper.
-function kidWithHelperLbl(w){ return w?("with "+helperName(w.id)+" till about "+((typeof fromMin==="function")?fromMin(Math.round(w.until)):"")):""; }
+// "with Grandma till about 11:05 AM" — the strip's words for a kid who is with a helper; "still with Grandma" once that time passed.
+function kidWithHelperLbl(w){ return !w?"":(w.over?("still with "+helperName(w.id)):("with "+helperName(w.id)+" till about "+((typeof fromMin==="function")?fromMin(Math.round(w.until)):""))); }
 // HLPBUSY_END
 // Session writes: one leaf under helperDays/<today>/<id>, mirrored locally (and so in dry-run too).
 function _hlpDayWrite(id,path,val){

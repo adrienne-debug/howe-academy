@@ -77,7 +77,7 @@ ok(ctl.now().kid==="ava","control (no helper): Mom is with ava, her turn",ctl.no
 let r=run(NEW,{tasks:T,helpers:{g:G},days:HERE});
 let w=r.kwh("ava");
 ok(w&&w.id==="g","ava is with Grandma",w);
-ok(w&&w.until===10*60+50,"until = later of now 10:30 / arrival 10:00 / card 10:30 + 20 min = 10:50",w);
+ok(w&&w.until===10*60+50&&!w.over,"until = later of arrival 10:00 / card 10:30 + 20 min = 10:50",w);
 ok(r.kwh("ben")===null&&r.kwh("cal")===null,"the other kids are not with her");
 { const r1=run(NEW,{tasks:T,helpers:{g:G},days:{[TODAY]:{g:{arrived:at(10,40)}}}}); ok(r1.kwh("ava").until===10*60+60,"she arrived 10:40 (after now and the card) → until 11:00",r1.kwh("ava")); }
 { const r1=run(NEW,{tasks:T,helpers:{g:G},days:{[TODAY]:{g:{arrived:1}}}}); ok(r1.kwh("ava").until===10*60+50,"an arrival stamp from another day is not read as a time today",r1.kwh("ava")); }
@@ -142,15 +142,37 @@ ctl=run(OLDB||NEW,{tasks:T2,helpers:{g:G},days:HERE});
 const Lold=ctl.lay();
 ok(lt(Lold,"a_wr")===lt(L,"a_wr"),"her independent card in hand lays where it did before the change");
 
-// ── 5. `until` passed, card still unticked → the hold stands and the time extends ──
+// ── 5. the projected time holds still as the clock moves (hub review 2026-12-02: it used to slide with now) ──
+// only ava needs Mom here, so nothing else decides where her Mom block starts
+const TA=T.filter(t=>t.who!=="ben");
+[10*60+5,10*60+28,10*60+45,10*60+50].forEach(nw=>{
+  const r5=run(NEW,{tasks:TA,helpers:{g:G},days:HERE,now:nw}), w5=r5.kwh("ava"), L5=r5.lay();
+  ok(w5&&w5.until===10*60+50&&!w5.over,"now "+nw+": until is still 10:50 (end), not now + 20",w5);
+  ok(r5.status().find(x=>x.kid==="ava").helper==="with Grandma till about 10:50 AM","now "+nw+": the chip still says till about 10:50 AM");
+  ok(/Ava is with Grandma till about 10:50 AM/.test(r5.now().why),"now "+nw+": mlNow's words say 10:50 AM",r5.now().why);
+  ok(Math.min(lt(L5,"a_sp"),lt(L5,"a_ma"))===10*60+50,"now "+nw+": her Mom block starts at end (10:50)",L5.filter(t=>t.who==="ava").map(t=>t.id+" "+t.time));
+  ok(lt(L5,"a_ph")===toMin("10:30 AM"),"now "+nw+": phonics keeps 10:30");
+});
+
+// ── 6. `end` passed, card still unticked → the hold stands; until = now + 5, "still with …" ──
+[[11*60+5,11*60+10],[11*60+40,11*60+45]].forEach(([nw,u])=>{
+  const r6=run(NEW,{tasks:TA,helpers:{g:G},days:HERE,now:nw}), w6=r6.kwh("ava"), L6=r6.lay();
+  ok(w6&&w6.until===u&&w6.over===true,"now "+nw+", phonics still open: still with Grandma, until = now + 5, over",w6);
+  ok(r6.call("kidWithHelperLbl(kidWithHelper('ava'))")==="still with Grandma","…the words are \"still with Grandma\" (no time)");
+  ok(r6.status().find(x=>x.kid==="ava").helper==="still with Grandma","…the chip says still with Grandma");
+  ok(r6.now().why==="Ava is still with Grandma"&&!r6.now().kid,"…mlNow says Ava is still with Grandma and sends Mom to nobody",r6.now());
+  ok(Math.min(lt(L6,"a_sp"),lt(L6,"a_ma"))===u,"…her Mom block starts at now + 5",L6.filter(t=>t.who==="ava").map(t=>t.id+" "+t.time));
+  ok(Math.min(lt(L6,"a_sp"),lt(L6,"a_ma"))>=lt(L6,"a_ph")+20,"…and still after phonics' end (the helper's card is not pushed)");
+});
 r=run(NEW,{tasks:T,helpers:{g:G},days:HERE,now:11*60+5});
 w=r.kwh("ava");
-ok(w&&w.until===11*60+25,"11:05 and phonics still open: still with Grandma, until slides to 11:25",w);
-ok(r.now().kid==="ben","…and Mom still is not sent to ava");
+ok(w&&w.until===11*60+10&&w.over,"with ben too: 11:05, until 11:10, over",w);
+ok(r.now().kid==="ben"&&/Ava is still with Grandma/.test(r.now().why),"…Mom goes to ben; the borrowed words say still with Grandma",r.now());
+ok(r.call("mlStripHTML()").includes("still with Grandma"),"…the strip says still with Grandma");
 L=r.lay();
-ok(Math.min(lt(L,"a_sp"),lt(L,"a_ma"))>=11*60+25,"…and her Mom block moves with it");
+ok(Math.min(lt(L,"a_sp"),lt(L,"a_ma"))>=11*60+10,"…and her Mom block waits");
 
-// ── 6. pick mode: nothing picked → never busy; picked → busy ───────────────
+// ── 7. pick mode: nothing picked → never busy; picked → busy ───────────────
 const GP=Object.assign({},G,{pick:true});
 r=run(NEW,{tasks:T,helpers:{g:GP},days:HERE});
 ok(r.kwh("ava")===null&&r.now().kid==="ava","pick mode, nothing picked: ava is Mom's as before");
@@ -159,7 +181,7 @@ ok(JSON.stringify(r.lay())===JSON.stringify(ctlP.lay()),"pick mode, nothing pick
 r=run(NEW,{tasks:T,helpers:{g:GP},days:{[TODAY]:{g:{arrived:at(10,0),took:{a_ph:true}}}}});
 ok(r.kwh("ava")&&r.now().kid==="ben","pick mode, phonics picked: ava is with Grandma");
 
-// ── 7. marked left → over at once ─────────────────────────────────────────
+// ── 8. marked left → over at once ─────────────────────────────────────────
 r=run(NEW,{tasks:T,helpers:{g:G},days:{[TODAY]:{g:{arrived:at(10,0),left:at(10,35)}}}});
 ok(r.kwh("ava")===null&&r.now().kid==="ava","Grandma left: ava is Mom's at once (phonics too)");
 ok(r.call('mlNextCard("ava").id')==="a_ph","…phonics is Mom's again");
@@ -169,7 +191,7 @@ r.call('helperGiveData={"'+TODAY+'":{g:{a_sp:{at:1,who:"ava",sk:"spelling"}}}}')
 ok(r.call('helperGivenTo('+JSON.stringify(T[1])+')')==="g","(setup: spelling handed to Grandma, who has not arrived)");
 ok(r.kwh("ava")===null,"a helper who has not arrived does not make the kid busy");
 
-// ── 8. two kids, one helper: only the first is with her ────────────────────
+// ── 9. two kids, one helper: only the first is with her ────────────────────
 const G2={name:"Grandma",icon:"👵",pick:false,createdAt:1,help:{ava:{phonics:true},ben:{spelling:true}}};
 r=run(NEW,{tasks:T,helpers:{g:G2},days:HERE});
 ok(r.kwh("ava")&&r.kwh("ben")===null,"ava's held card comes first (10:30) → only ava is with Grandma");
@@ -188,7 +210,7 @@ ok(r.now().kid==="ava","Mom goes to ava as before");
 const ctl3=run(OLDB||NEW,{tasks:T3,helpers:{g:G3},days:HERE});
 ok(JSON.stringify(r.now())===JSON.stringify(ctl3.now()),"…mlNow identical to origin/main here");
 
-// ── 9. Mom off: helper-held cards behave exactly as today ──────────────────
+// ── 10. Mom off: helper-held cards behave exactly as today ──────────────────
 const OFF={cursor:0,order:["ava","ben","cal"],momOff:ST};
 r=run(NEW,{tasks:T,helpers:{g:G},days:HERE,momLoop:OFF});
 const ro=run(OLDB||NEW,{tasks:T,helpers:{g:G},days:HERE,momLoop:OFF});
@@ -197,7 +219,7 @@ L=r.lay();
 ok(JSON.stringify(L)===JSON.stringify(ro.lay()),"Mom off: lay identical to origin/main (phonics with Grandma, Mom cards greyed)");
 ok(!L.find(t=>t.id==="a_ph")._momWait&&L.find(t=>t.id==="a_sp")._momWait,"…phonics not greyed, spelling greyed");
 
-// ── 10. control: no helper here / Helpers page off → identical to origin/main ──
+// ── 11. control: no helper here / Helpers page off → identical to origin/main ──
 if(OLDB){
   const cases=[
     ["no helper at all",{tasks:T}],
