@@ -14,7 +14,9 @@ function idx(s) {
   const a = s.indexOf("// TRIPFACE_START"), b = s.indexOf("// TRIPFACE_END\n");   // 🧳 TRIPFACE (slice 7b) is built on tripDay: its block goes too (its hooks are typeof-guarded)
   s = a >= 0 && b > a ? s.slice(0, a) + s.slice(b + "// TRIPFACE_END\n".length) : s;
   const c = s.indexOf("// UNITBREAK_START"), e = s.indexOf("// UNITBREAK_END\n");   // 🏖 UNITBREAK asks tripDay (a trip day is no break day at home): its block goes too (its hooks are typeof-guarded)
-  return c >= 0 && e > c ? s.slice(0, c) + s.slice(e + "// UNITBREAK_END\n".length) : s;
+  s = c >= 0 && e > c ? s.slice(0, c) + s.slice(e + "// UNITBREAK_END\n".length) : s;
+  const g = s.indexOf("// 🎄 HOLHOME_START"), h = s.indexOf("// HOLHOME_END\n");   // 🎄 HOLHOME widens the trip's own doors (tripFrom, tripRowOff, tripAny, tripAway): its block goes too (its hooks are typeof-guarded)
+  return g >= 0 && h > g ? s.slice(0, g) + s.slice(h + "// HOLHOME_END\n".length) : s;
 }
 const ZNOW = '  if(!z.n){ r.note+=" · nothing taken ("+(z.why==="away"?"a day off":z.why==="pause"?"⏸ paused":"Take stars away was off")+")"; return; }   // TRIPMODE: starTakeAt says "away" before a trip\'s clean start',
   ZOLD = '  if(!z.n){ r.note+=" · nothing taken ("+(z.why==="pause"?"⏸ paused":"Take stars away was off")+")"; return; }';
