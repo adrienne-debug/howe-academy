@@ -32,18 +32,20 @@ ok("its header is 6 lines or fewer, dated, quoting her words; the notes live in 
 const MARK = "// ✎ ROUTEBUILD";
 const LINES = IDX.split("\n").map(l => l + "\n").filter(l => l.indexOf(MARK) >= 0 && IDX.indexOf(l) < bA || l.indexOf(MARK) >= 0 && IDX.indexOf(l) > bB);
 const WANT_LINES = [["_nsRoute", "rbAnswer(u,kid,ks,n)"], ["unitStageStatus", "rbNextOnTrack(u,ks,next,kid)"], ["unitStageMoveUp", "rbMoveUp(unitId,kid,tgt)"],
-  ["_unitStageRowsHtml", "routeBuildRowHtml(u,k,esc,btn)"], ["routeSeeRowHtml", "rbHas(u,k)"], ["mastSaveResults", "rbAfterDrill(masteryKid)"], ["paper drill", "rbAfterDrill(kid)"]];
-ok("seven single marked lines outside the block, each once (" + WANT_LINES.map(w => w[0]).join(", ") + ")", LINES.length === 7 && WANT_LINES.every(w => LINES.filter(l => l.indexOf(w[1]) >= 0).length === 1)
+  ["_unitStageRowsHtml", "routeBuildRowHtml(u,k,esc,btn)"], ["routeSeeRowHtml", "rbHas(u,k)"], ["checkDrillsGraduation", "rbAfterDrill(kid)"]];
+ok("six single marked lines outside the block, each once (" + WANT_LINES.map(w => w[0]).join(", ") + ")", LINES.length === 6 && WANT_LINES.every(w => LINES.filter(l => l.indexOf(w[1]) >= 0).length === 1)
   && LINES.every(l => IDX.split(l).length === 2), LINES.map(l => l.slice(0, 80)));
 const fnText = (name) => { const a = IDX.indexOf("function " + name + "("); return IDX.slice(a, IDX.indexOf("\n}\n", a) + 3); };
-ok("each sits where it should: in _nsRoute; in unitStageStatus after the typical next; in unitStageMoveUp after its questions; under ROUTESEE's row hook; first in routeSeeRowHtml; after the drill's graduation check (drill save and paper grade)",
+ok("each sits where it should: in _nsRoute; in unitStageStatus after the typical next; in unitStageMoveUp after its questions; under ROUTESEE's row hook; first in routeSeeRowHtml; last in checkDrillsGraduation (which the drill's Save and the paper-drill grade call right after the scores are saved)",
   IDX.slice(IDX.indexOf("function _nsRoute("), IDX.indexOf("function nsKidRoute(")).indexOf("rbAnswer(") > 0
   && /let next=_ustStagesWithCards\(u\)\.find\(s=>s\.n>ks\.stage\)\|\|null;\n  if\(typeof rbNextOnTrack/.test(fnText("unitStageStatus"))
   && /keeps going too\.\"\)\) return; \}\n  if\(typeof rbMoveUp==="function"&&rbMoveUp\(unitId,kid,tgt\)\) return;/.test(fnText("unitStageMoveUp"))
   && /routeSeeRowHtml\(u,k,esc\);[^\n]*\n      if\(typeof routeBuildRowHtml==="function"\) h\+=routeBuildRowHtml\(u,k,esc,btn\);/.test(fnText("_unitStageRowsHtml"))
   && /function routeSeeRowHtml\(u,k,esc\)\{\n  if\(typeof rbHas==="function"&&rbHas\(u,k\)\) return "";/.test(IDX)
-  && /checkDrillsGraduation\(masteryKid,_preDrillsDone\); \}catch\(e\)\{\}\n  try\{ if\(typeof rbAfterDrill==="function"\) rbAfterDrill\(masteryKid\);/.test(IDX)
-  && /checkDrillsGraduation\(kid,_pre\); \}catch\(e\)\{\}\n    try\{ if\(typeof rbAfterDrill==="function"\) rbAfterDrill\(kid\);/.test(IDX));
+  && /\n  \}\);\n  try\{ if\(typeof rbAfterDrill==="function"\) rbAfterDrill\(kid\); \}catch\(e\)\{\}[^\n]*\n\}\n$/.test(fnText("checkDrillsGraduation"))
+  && /masteryData\[masteryKid\]=items;[\s\S]{0,600}checkDrillsGraduation\(masteryKid,_preDrillsDone\)/.test(fnText("mastSaveResults"))
+  && /masteryData\[kid\]=items;[\s\S]{0,400}checkDrillsGraduation\(kid,_pre\)/.test(IDX)
+  && IDX.slice(IDX.indexOf("// PAPERDRILL_START"), IDX.indexOf("// PAPERDRILL_END")).indexOf("ROUTEBUILD") < 0);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the block, the lines or this test", !NAMES.test(BLOCK + LINES.join("")) && !NAMES.test(fs.readFileSync(__filename, "utf8").replace(/const NAMES = [^\n]*\n/, "")));
 ok("never the taken key `path`; every database path is the kid's own route, kid row, or Mastery", !/\/path"|\.path\b|path:/.test(BLOCK.replace(/^\/\/.*$/gm, ""))
@@ -250,6 +252,9 @@ ok("by itself after a drill, for a kid with no route: nothing (0 started, 0 writ
   ok("Quick Look's track: ready but nothing after it on its track → nothing starts; it is never \"on a date\" (no time in the rule)", (() => {
     NEW.run("masteryData.kai.forEach(i=>{ if(i.subject==='Quick Look'){ i.status='active'; i.tier='weekly'; } }); for(let n=1;n<=20;n++) if(!masteryData.kai.some(i=>i.subject==='Quick Look'&&String(i.prompt)===String(n))) masteryData.kai.push({id:'kq'+n,subject:'Quick Look',prompt:String(n),status:'active',tier:'weekly'})");
     const n0 = DB.log.length; return NEW.run("rbAfterDrill('kai')") === 0 && DB.log.length === n0 && !/Date\.now\(\)\s*[<>]|getDay\(|getMonth\(|new Date\(/.test(BLOCK.slice(BLOCK.indexOf("function rbAfterDrill("), BLOCK.indexOf("function _rbSpots("))); })());
+  ok("the drill's graduation check (run after every drill save and paper grade) asks for it once, with that kid", (() => {
+    NEW.run("__rbKeep=rbAfterDrill; __rbCalls=[]; rbAfterDrill=function(k){ __rbCalls.push(k); return 0; }; checkDrillsGraduation('kai',drillsCompletedCats('kai')); rbAfterDrill=__rbKeep");
+    return q(NEW, "__rbCalls") === J(["kai"]); })());
   ok("a track's next piece that's an extra or a stage starts the same way (rbAfterDrill → rbStart \"auto\" → the transaction)", /rbStart\(unitId,kid,at\.next,"auto",ti\)/.test(BLOCK));
 
   // ── 5 · Dad's link and a kid ──

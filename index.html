@@ -35731,6 +35731,7 @@ function checkDrillsGraduation(kid,preDone){
     bankDirect(kid,DRILLS_RIBBON_PTS,"🎗 "+cat+" drills ribbon");
     setTimeout(()=>_showCelebration(kid,cap(kid)+" mastered the whole "+cat+" drills curriculum!",{big:true,occasion:"session",points:DRILLS_RIBBON_PTS}),400);
   });
+  try{ if(typeof rbAfterDrill==="function") rbAfterDrill(kid); }catch(e){}   // ✎ ROUTEBUILD: runs right after a drill's scores are saved (the drill's Save, the paper-drill grade) — a piece ready → the next on its track starts by itself (route kids only; loaded data, run once)
 }
 // Complete curricula with no ribbon yet — Mom's 🎉 ready list on the trophy shelf.
 function readyDrillsCelebrations(kid){
@@ -58318,17 +58319,17 @@ function _rbGo(u,unitId,kid,P,how,ti){
     Object.assign(ks,rec); if(live) db.ref("unitStudies/"+unitId+"/kidStage/"+kid).update(rec); }
 }
 function _rbKs(u,kid){ return (u.kidStage||{})[kid]||{}; }
-// _ustWrite's Mastery half (its kid-row .set() is left out: the route lives there).
-function _rbWriteMastery(kid,w){ const K=(typeof haKeys==="function")?haKeys:(o=>o), k1=(typeof haKey==="function")?haKey:(x=>x), M="mastery/"+kid;
-  if(Object.keys(w.iu).length) db.ref(M).update(w.iu);
-  if(Object.keys(w.bu).length) db.ref(M+"_custom_items").update(w.bu);
-  if(Object.keys(w.modes).length) db.ref(M+"_settings/cat_modes").update(K(w.modes));
-  if(Object.keys(w.intro).length) db.ref(M+"_settings/cat_intro_max").update(K(w.intro));
-  if(Object.keys(w.defs).length) db.ref(M+"_settings/definitions").update(K(w.defs));
-  if(w.gate) db.ref(M+"_settings/cat_gate/"+k1(w.gate.key)).set(w.gate.v);
-  (w.gates||[]).forEach(g=>db.ref(M+"_settings/cat_gate/"+k1(g.key)).set(g.v));
-  if(w.hold&&Object.keys(w.hold).length) db.ref(M+"_settings/cat_hold").update(K(w.hold));
-  if(w.howto&&Object.keys(w.howto.main).length){ db.ref(M+"_settings/cat_instructions").update(K(w.howto.main)); db.ref(M+"_settings/cat_instructions_kid").update(K(w.howto.kid)); } }
+function _rbWriteMastery(kid,w){   // _ustWrite's Mastery lines, verbatim (its kid-row .set() and enrolled lines left out: the route lives there)
+  if(Object.keys(w.iu).length) db.ref("mastery/"+kid).update(w.iu);
+  if(Object.keys(w.bu).length) db.ref("mastery/"+kid+"_custom_items").update(w.bu);
+  db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(w.modes):w.modes));
+  db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(w.intro):w.intro));
+  if(Object.keys(w.defs).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(w.defs):w.defs));
+  if(w.gate) db.ref("mastery/"+kid+"_settings/cat_gate/"+(typeof haKey==="function"?haKey(w.gate.key):w.gate.key)).set(w.gate.v);
+  (w.gates||[]).forEach(g=>db.ref("mastery/"+kid+"_settings/cat_gate/"+(typeof haKey==="function"?haKey(g.key):g.key)).set(g.v));   // 📘 AAS: every deck opens by lesson
+  if(w.hold&&Object.keys(w.hold).length) db.ref("mastery/"+kid+"_settings/cat_hold").update((typeof haKeys==="function"?haKeys(w.hold):w.hold));
+  if(w.howto&&Object.keys(w.howto.main).length){ db.ref("mastery/"+kid+"_settings/cat_instructions").update((typeof haKeys==="function"?haKeys(w.howto.main):w.howto.main)); db.ref("mastery/"+kid+"_settings/cat_instructions_kid").update((typeof haKeys==="function"?haKeys(w.howto.kid):w.howto.kid)); }   // STARTER_HOWTO
+}
 // A plan's "<kid>/<i>" / "<kid>_settings/…" path, put into the in-memory drills (keys decoded as haKey coded them).
 function _rbPut(root,p,v){ const ks=String(p).split("/").map(s=>s.replace(/%([0-9A-F]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)))); let o=root;
   for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=="object") o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
@@ -58347,7 +58348,7 @@ function _rbMix(u,kid,P){ const out={};
       if(order.join("\u0001")!==list.join("\u0001")) out[d]=order; });
   }catch(e){ return {}; }
   const md=masteryData; Object.keys(out).forEach(d=>{ md[kid+"_bank_order"]=md[kid+"_bank_order"]||{}; md[kid+"_bank_order"][d]=out[d];
-    if(_rbLive()) db.ref("mastery/"+kid+"_bank_order/"+((typeof haKey==="function")?haKey(d):d)).set(out[d]); });
+    if(_rbLive()) { const cat=d; db.ref("mastery/"+kid+"_bank_order/"+(typeof haKey==="function"?haKey(cat):cat)).set(out[cat]); } });
   return out; }
 // By itself (her answer 2): after a drill's scores are saved on any device, each of this kid's tracks whose running piece is now ready
 // starts its next piece — the same writes as ➡, plus route.started. Route kids only; never on a date; nothing before the data is in.
@@ -74904,7 +74905,6 @@ function mastSaveResults(){
   if(typeof envMirrorOn==="function") envMirrorOn("drill");   // 🌿 ENVMIRROR: a drill saved → the Envirothon summary (debounced; inert without the config block)
   try{HA_LS.setItem("ha_mastery",JSON.stringify(masteryData));}catch(e){}
   try{ checkDrillsGraduation(masteryKid,_preDrillsDone); }catch(e){}
-  try{ if(typeof rbAfterDrill==="function") rbAfterDrill(masteryKid); }catch(e){}   // ✎ ROUTEBUILD: a piece ready → the next on its track starts by itself (route kids only; loaded data, run once)
 
   mastLogMode=false;
   mastLogScores={};
@@ -88259,7 +88259,6 @@ function pdSave(){
     masteryData.history[kid][key]=hist;
     try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
     try{ checkDrillsGraduation(kid,_pre); }catch(e){}
-    try{ if(typeof rbAfterDrill==="function") rbAfterDrill(kid); }catch(e){}   // ✎ ROUTEBUILD: a piece ready → the next on its track starts by itself (route kids only; loaded data, run once)
   });
   if(typeof gwShowToast==="function") gwShowToast("🖨 Paper drill saved");
   pdClose();
