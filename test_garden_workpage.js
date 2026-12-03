@@ -110,7 +110,19 @@ console.log("── 5 · weeding due ──");
 {
   const base = { spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom } };
   const never = mk(base), Vn = G.view(never);
-  ok("never weeded: due now, and the group says so", /not weeded here yet — due now/.test(text(G.cardHTML(never, "s-bed1", Vn))) && /🌿 Weeding: 1 due now/.test(text(G.weedHTML(never, Vn))));
+  ok("never weeded: \"not weeded yet\" with ✓ Weeded — never \"due now\" as if it were late", /Weeding: not weeded yet/.test(text(G.cardHTML(never, "s-bed1", Vn))) && /🌿 Weeding: nothing due now · 1 not weeded yet/.test(text(G.weedHTML(never, Vn)))
+    && /Not weeded yet/.test(text(G.weedHTML(never, Vn))) && /✓ Weeded/.test(text(G.weedHTML(never, Vn))) && !/due now/i.test(text(G.cardHTML(never, "s-bed1", Vn))));
+  ok("…and it still says how often, judged on today", /every \d+ days: /.test(text(G.weedHTML(never, Vn))));
+  {
+    // the "every N days" reason describes the crops as they are today: it never calls a crop young when the card doesn't, or the other way round
+    const bad = [];
+    ["2026-05-08", "2026-05-20", "2026-06-03", "2026-06-20", "2026-07-15", "2026-09-10"].forEach(t => {
+      const c = mk({ today: t, spaces: { "s-bed1": bed("bare") }, plantings: { p1: Object.assign({}, tom, { did: { out: "2026-05-01" } }) }, log: { "l-aaaa1": { t: "weed", space: "s-bed1", iso: W.dayIso(W.isoDay(t) - 12), by: "mom" } } });
+      const card = text(G.cardHTML(c, "s-bed1")), youngCard = /young, keep it weed-free/.test(card), youngWhy = /young crop/.test(text(G.weedHTML(c)));
+      if (youngCard !== youngWhy) bad.push(t + " card " + youngCard + " reason " + youngWhy);
+    });
+    ok("the weeding reason agrees with the crop's stage on the same card (young or not), across the season", bad.length === 0, bad);
+  }
   const onTime = mk(Object.assign({ log: { "l-aaaa1": { t: "weed", space: "s-bed1", iso: "2026-06-08", by: "dad", mins: 20 } } }, base)), Vo = G.view(onTime), wo = text(G.weedHTML(onTime, Vo));
   console.log("    on time: " + wo);
   ok("weeded 2 days ago: due in N days (with the day), last weeded by Dad, took 20 min", /Due in \d+ days? \([A-Z][a-z]{2} \d+\)/.test(wo) && /last weeded Jun 8 by Dad \(took 20 min\)/.test(wo) && /every \d+ days: /.test(wo));
@@ -125,7 +137,7 @@ console.log("── 5 · weeding due ──");
   const plan = G.weededPlan(late, "s-bed1", { id: "l-new123", mins: "" });
   const after = mk(Object.assign({}, base, { log: Object.assign({}, late.log, { "l-new123": plan.val }) })), Va = G.view(after);
   ok("after ✓ Weeded today, the next due date counts from today", Va.due["s-bed1"].dueISO === W.dayIso(W.isoDay("2026-06-10") + Va.due["s-bed1"].intervalDays) && Va.due["s-bed1"].overdueDays === 0);
-  ok("a record dated after today is not used", G.view(mk(Object.assign({ log: { "l-fut01": { t: "weed", space: "s-bed1", iso: "2026-06-20", by: "mom" } } }, base))).due["s-bed1"].why.includes("no weeding logged yet"));
+  ok("a record dated after today is not used", G.view(mk(Object.assign({ log: { "l-fut01": { t: "weed", space: "s-bed1", iso: "2026-06-20", by: "mom" } } }, base))).due["s-bed1"].never === true);
   ok("late spaces come first in the group", (() => { const c = mk({ spaces: { "s-bed1": bed("bare"), "s-bed2": Object.assign(bed("bare"), { name: "Bed 2", order: 2 }) }, plantings: { p1: tom, p2: Object.assign({}, tom, { space: "s-bed2" }) },
     log: { "l-a0001": { t: "weed", space: "s-bed1", iso: "2026-06-09", by: "mom" }, "l-a0002": { t: "weed", space: "s-bed2", iso: "2026-05-15", by: "mom" } } }); const t = text(G.weedHTML(c)); return t.indexOf("Bed 2") < t.indexOf("Bed 1"); })());
   ok("an empty space that was never weeded and has no planting is not in This week's group", G.weedHTML(mk({ spaces: { "s-bed1": bed("bare") } })) === "");

@@ -26,7 +26,7 @@
 //              year?, season?, trellis?, prep?:false, planted?:"YYYY" (perennials),
 //              did:{sown?, out?, first?, done?}, plan:{sown?, out?, first?, done?}}   did wins over plan.
 //   ctx       {packs:[pack, …] (or pack), profile?:{firstFrost:"MM-DD"}, weather?:{"<weekStartISO>":{rain (in, last 7 days),
-//              soilF (°F at 4 in)}}, coef? (a tuned table; default COEF), lastWeeded?:{<spaceId>:"YYYY-MM-DD"},
+//              soilF (°F at 4 in)}}, coef? (a tuned table; default COEF), lastWeeded?:{<spaceId>:"YYYY-MM-DD"}, dueAt?:"today" (weedDue judges the space as it is today),
 //              weekStartDay? (0 Sun … 6 Sat; default 1 Monday)}
 //   spaces / plantings may be arrays or objects keyed by id (the database shape).
 //
@@ -784,8 +784,9 @@ function weedDue(space, plantings, lastWeededISO, todayISO, ctx) {
   const year = civil(today).y, st = spaceType(space || {}, year);
   if (!space || st.cat === "none" || st.cat === "indoor") return { dueISO: null, intervalDays: null, overdueDays: 0, factor: 1, why: "no weeding in this space", sure: "calc" };
   if (isNaN(last)) return { dueISO: todayISO, intervalDays: null, overdueDays: 0, factor: 1, why: "no weeding logged yet: due now", sure: "guess" };
-  // the state of the space when it was last weeded
-  const at = last, packs = packsOf(ctx), wsAt = at - ((weekday(at) + 6) % 7);
+  // the state of the space when it was last weeded — or, with ctx.dueAt "today", as it is on todayISO (GARDENWORKPAGE 2026-12-03:
+  // the page's reason then matches the crop's stage shown beside it; the default is unchanged)
+  const at = ctx.dueAt === "today" ? today : last, packs = packsOf(ctx), wsAt = at - ((weekday(at) + 6) % 7);
   const pr = pressure(wsAt, ctx);
   const mine = listOf(plantings).filter(p => p.space == null || p.space === space.id);
   let young = false, canopy = false;

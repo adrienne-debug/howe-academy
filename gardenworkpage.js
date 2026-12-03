@@ -12,7 +12,9 @@
 //   · cardHTML(sid) — one space: this week's minutes as a simple bar (against the busiest space this week), the parts, what
 //     drives it (bare soil or mulch, how young each crop is, weeding left late), and when its weeding is due.
 //   · weedHTML — 📅 This week's short folded group: each space's weeding due now / due in N days / N days late (and, honestly,
-//     about how much longer it takes when late), with ✓ Weeded and an optional "took me __ min".
+//     about how much longer it takes when late) / not weeded yet (never "due now" — the hub's wording 2026-12-03), with ✓ Weeded
+//     and an optional "took me __ min". The "every N days" reason judges the crops as they are TODAY (gardenwork's dueAt
+//     "today"), so it never disagrees with the stage shown on the same card.
 // HONEST NUMBERS: minutes are rounded to what an estimate can bear (under 10: whole minutes; under 2 h: 5 min; under 10 h:
 // 10 min; more: whole hours) and always say "about". A late-weeding factor under 1.5 says "a little longer"; above that, the nearest
 // half ("about 2× as long").
@@ -162,14 +164,16 @@ function view(ctx) {
   if (T.coef) mctx.coef = T.coef;
   const last = {}, lastW = {};
   M.spaces.forEach(s => { const l = lastWeeded(ctx.log, s.id, ctx.today); if (l) { last[s.id] = l; lastW[s.id] = l.iso; } });
-  const nctx = Object.assign({}, mctx, { lastWeeded: lastW });
+  const dctx = Object.assign({}, mctx, { dueAt: "today" });   // the weeding reason describes the crops as they are today
+  const nctx = Object.assign({}, dctx, { lastWeeded: lastW });
   if (rain.inches != null) { nctx.weather = {}; nctx.weather[ws] = { rain: rain.inches }; }
   const now = W.gardenWeek(M.spaces, M.plantings, ws, nctx);
   const season = W.season(M.spaces, M.plantings, M.year, mctx);
   const busy = season.total > 0 ? W.gardenWeek(M.spaces, M.plantings, season.heaviest.start, mctx) : null;
   const next = M.plantings.some(p => +p.year === M.year + 1) ? W.season(M.spaces, M.plantings, M.year + 1, mctx) : null;
   const due = {}, bySid = {};
-  M.spaces.forEach(s => { due[s.id] = W.weedDue(s, M.plantings.filter(p => p.space === s.id), lastW[s.id] || null, ctx.today, mctx); });
+  M.spaces.forEach(s => { const mine = M.plantings.filter(p => p.space === s.id);
+    due[s.id] = lastW[s.id] ? W.weedDue(s, mine, lastW[s.id], ctx.today, dctx) : Object.assign(W.weedDue(s, mine, ctx.today, ctx.today, dctx), { never: true }); });
   now.spaces.forEach(r => { bySid[r.space] = r; });
   const maxNow = now.spaces.reduce((a, r) => Math.max(a, r.total || 0), 0);
   const v = { M, T, ws, rain, now, season, busy, next, due, last, bySid, maxNow };
@@ -265,7 +269,7 @@ function dueWords(ctx, V, sid) {
   if (!d || !d.dueISO) return null;
   const last = V.last[sid], t = ctx.W.isoDay(ctx.today), n = ctx.W.isoDay(d.dueISO) - t;
   let when, rank;
-  if (!last) { when = "not weeded here yet — due now"; rank = 1; }
+  if (d.never) { when = "not weeded yet"; rank = 3; }
   else if (d.overdueDays > 0) { when = d.overdueDays + (d.overdueDays === 1 ? " day" : " days") + " late — it takes " + times(d.factor) + " now"; rank = 0; }
   else if (n <= 0) { when = "due today"; rank = 1; }
   else { when = "due in " + n + (n === 1 ? " day" : " days") + " (" + fmtIso(d.dueISO) + ")"; rank = 2; }
@@ -280,8 +284,8 @@ function weedHTML(ctx, V) {
     .filter(x => x.w && (V.M.plantings.some(p => p.space === x.s.id) || V.last[x.s.id]))
     .sort((a, b) => a.w.rank - b.w.rank || a.w.n - b.w.n);
   if (!L.length) return "";
-  const now = L.filter(x => x.w.rank < 2).length, week = L.filter(x => x.w.rank === 2 && x.w.n <= 6).length;
-  let h = '<details class="gdn-miss"' + (ctx.fold && ctx.fold.weed ? " open" : "") + ' ontoggle="gdnWkFold(\'weed\',this.open)"><summary class="gdn-h3">🌿 Weeding: ' + (now ? now + " due now" : "nothing due now") + (week ? " · " + week + " later this week" : "") + "</summary>";
+  const now = L.filter(x => x.w.rank < 2).length, week = L.filter(x => x.w.rank === 2 && x.w.n <= 6).length, never = L.filter(x => x.w.rank === 3).length;
+  let h = '<details class="gdn-miss"' + (ctx.fold && ctx.fold.weed ? " open" : "") + ' ontoggle="gdnWkFold(\'weed\',this.open)"><summary class="gdn-h3">🌿 Weeding: ' + (now ? now + " due now" : "nothing due now") + (week ? " · " + week + " later this week" : "") + (never ? " · " + never + " not weeded yet" : "") + "</summary>";
   if (ctx.msg) h += '<div class="gdn-msg">' + e(ctx.msg) + "</div>";
   L.forEach(({ s, w }) => {
     h += '<div class="gdn-line' + (w.rank === 0 ? " need" : "") + '"><div class="gdn-lt"><b>' + e(s.name || "Space") + '</b></div><div class="gdn-when">' + e(w.when.charAt(0).toUpperCase() + w.when.slice(1)) + "</div>";
