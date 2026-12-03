@@ -112,6 +112,7 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     // open from a room page: her draft starts with that room's name
     O.A.run('hhRmSel="kitchen"; whOpenNow()'); const t = textOf(page(O));
     ok(O.A.run("whText") === "Kitchen + dining:\n" && /Write your chores, room by room/.test(t) && /Your rooms: Living room · Entry \+ hallway/.test(t), "opened from Kitchen + dining: the box starts \"Kitchen + dining:\", her rooms are listed", t.slice(0, 300));
+    { const pg = page(O), tx = textOf(pg); ok(/Write your chores, room by room/.test(tx) && tx.indexOf("+ Add a chore") < 0 && tx.indexOf("Suggest chores for this room") < 0 && tx.indexOf(BTN) < 0 && pg.indexOf("whTick(") < 0 && (pg.match(/max-width:1100px/g) || []).length === 1, "the open screen takes the page's place: no + Add a chore, no room page under it"); }
     const h = page(O); ok(/<textarea id="wh-text"[^>]*>/.test(h) && !/<input[^>]*wh-text/.test(h) && /font-size:16px/.test(h.slice(h.indexOf("wh-text"), h.indexOf("wh-text") + 600)), "one plain text box (a textarea: the phone keyboard's microphone works), 16px so a phone does not zoom");
     O.A.run("whClose(); whClear();");
   }
@@ -293,10 +294,11 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     type(T, "water the plants\nKitchen:\nmop the floor\nscrub the oven\nDownstairs bathroom\nwipe the mirror\nclean the toilet");
     T.A.run("whGo(false)"); let r = rows(T), h = page(T), t = textOf(h);
     ok(r.length === 5 && r[0].room === "" && /❔ No room yet/.test(t) && t.indexOf("No room yet") < t.indexOf("Kitchen + dining") && /Pick a room for each of these/.test(t), "rows grouped by room, No room yet first, asking her to place them");
+    ok(JSON.stringify(T.j("whGroups().map(function(g){ return g[0]; })")) === '["","kitchen","bathdown"]', "rooms in the order she walked them (Kitchen before Downstairs bathroom, though the home's list has the bathroom first)");
     ok(r.every(x => x.cad === "wk" && x.level === 1) && r[1].who === "dot" && r[0].who === "" && r[1].minutes === 10 && r[1].pts === 10, "plain defaults: the room's usual owner (Kitchen: Dorothea has the most), unassigned with no room, Once a week, the area's minutes, level 1, stars by grade", r.slice(0, 2));
     ok(r[4].on === false && r[4].same === "Clean downstairs toilet" && r.filter(x => x.on).length === 4, "already-there rows start unticked; every other row starts ticked", r.map(x => [x.label, x.on]));
     const cols = ["Add", "Chore", "Room", "Who does it", "Who else could do it", "How often", "Minutes", "Level", "Stars", "Pick-up or cleaning"];
-    ok(cols.every(c => h.indexOf(">" + c + "</th>") >= 0) && /id="wh-scroll" style="overflow-x:auto/.test(h) && /position:sticky;z-index:2;left:0/.test(h) && /position:sticky;z-index:2;left:38px/.test(h), "the columns, in a table that scrolls sideways with Add and Chore kept in view (phone)");
+    ok(/<textarea rows="2" onchange="whSet\(1,'label',this.value\)"/.test(h) && cols.every(c => h.indexOf(">" + c + "</th>") >= 0) && /id="wh-scroll" style="overflow-x:auto/.test(h) && /position:sticky;z-index:2;left:0/.test(h) && /position:sticky;z-index:2;left:38px/.test(h), "the columns, in a table that scrolls sideways with Add and Chore kept in view (phone)");
     ok((h.match(/onclick="whCan\(1,/g) || []).length === 5 && /Pick who do/.test(textOf(page(T))) && /Pick who does it for 1 ticked chore/.test(t) && !/Add \d chores<\/button>/.test(h), "one tick box per person (3 kids, Mom, Dad); a ticked row with nobody to do it holds Add back and says so");
     T.A.run("whSet(0,'who','mom')"); t = textOf(page(T)); ok(/Add 4 chores/.test(t), "a who picked: \"Add 4 chores\"");
     // every cell: one change, checked

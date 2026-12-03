@@ -3618,8 +3618,10 @@ function _whSetRow(r,f,v){ const P=whPeople();
   else return false;
   delete r.ai[f]; if(f==="who") delete r.ai.pts; return true; }
 function whCan(i,k){ const r=whRows&&whRows[i], w=whPeople()[k]; if(!r||!w||w===r.who) return; const j=r.can.indexOf(w); if(j>=0) r.can.splice(j,1); else r.can.push(w); delete r.ai.can; whRedraw(); }
-function whGroups(){ const R=whRooms(), rows=whRows||[], g=[]; if(rows.some(function(r){ return !r.room; })) g.push(["","No room yet"]);
-  R.forEach(function(r){ if(rows.some(function(x){ return x.room===r[0]; })) g.push([r[0],r[1]]); }); if(rows.some(function(r){ return r.room==="any"; })) g.push(["any","Not a room"]); return g; }
+// the table's rooms: No room yet first, then the rooms in the order she walked them (first seen in her list), Not a room last
+function whGroups(){ const R=whRooms(), rows=whRows||[], g=[], seen={}; if(rows.some(function(r){ return !r.room; })) g.push(["","No room yet"]);
+  rows.forEach(function(x){ const r=R.find(function(y){ return y[0]===x.room; }); if(r&&!seen[r[0]]){ seen[r[0]]=1; g.push([r[0],r[1]]); } });
+  if(rows.some(function(r){ return r.room==="any"; })) g.push(["any","Not a room"]); return g; }
 function whTickRoom(gi,on){ const g=whGroups()[gi]; if(!g) return; (whRows||[]).forEach(function(r){ if(r.room===g[0]) r.on=!!on; }); whRedraw(); }
 function whCols(){ const k=whPeople().some(wcIsKid); return WH_COLS.filter(function(c){ return k||c[0]!=="pts"; }); }
 function whToolSet(k,v){ if(k==="col"&&whCols().some(function(c){ return c[0]===v; })){ whTool.col=v; whTool.val=""; whRedraw(); } else if(k==="val"||k==="where") whTool[k]=String(v||""); }
@@ -3685,11 +3687,11 @@ function whTableHTML(){ const rows=whRows, P=whPeople(), R=whRooms(), G=whGroups
     if(r.twice) note.push('Also higher up in your list'); if(!r.room&&r.said) note.push('Under “'+esc(r.said)+'” in your list');
     return '<tr>'
       +'<td style="'+TD+';'+ST+'left:0;width:34px"><button onclick="whTick('+i+')" aria-label="Add this chore" style="font-size:20px;background:none;border:none;cursor:pointer;padding:2px">'+(r.on?'☑':'☐')+'</button></td>'
-      +'<td style="'+TD+';'+ST+'left:38px;min-width:150px;max-width:44vw;box-shadow:2px 0 0 #e5e7eb"><input value="'+esc(r.label)+'" onchange="whSet('+i+',\'label\',this.value)" style="'+_HS_IN+';width:100%;font-size:15px;font-weight:700'+(r.on?'':';opacity:.6')+'">'
+      +'<td style="'+TD+';'+ST+'left:38px;min-width:150px;max-width:44vw;box-shadow:2px 0 0 #e5e7eb"><textarea rows="2" onchange="whSet('+i+',\'label\',this.value)" style="'+_HS_IN+';width:100%;font-size:15px;font-weight:700;line-height:1.3;resize:none'+(r.on?'':';opacity:.6')+'">'+esc(r.label)+'</textarea>'
         +(note.length?'<div style="font-size:11.5px;color:#92400e;margin-top:3px;line-height:1.3">'+note.join(' · ')+'</div>':'')+'</td>'
       +'<td style="'+TD+(r.ai.room?';'+AI:'')+'">'+spark(r,'room')+_whSel("whSet("+i+",'room',this.value)",roomOpts(r),r.room,r.room?'':'#f59e0b')+'</td>'
       +'<td style="'+TD+(r.ai.who?';'+AI:'')+'">'+spark(r,'who')+_whSel("whSet("+i+",'who',this.value)",(r.who?[]:[["","Pick who"]]).concat(P.map(function(w){ return [w,hhWhoName(w)]; })),r.who,miss?'#f59e0b':'')+'</td>'
-      +'<td style="'+TD+(r.ai.can?';'+AI:'')+'"><div style="display:flex;gap:4px;flex-wrap:wrap;min-width:150px">'+spark(r,'can')+P.map(function(w,k){ const own=w===r.who, t=own||r.can.indexOf(w)>=0;
+      +'<td style="'+TD+(r.ai.can?';'+AI:'')+'"><div style="display:flex;gap:4px;flex-wrap:wrap;min-width:220px;max-width:300px">'+spark(r,'can')+P.map(function(w,k){ const own=w===r.who, t=own||r.can.indexOf(w)>=0;
         return '<button onclick="whCan('+i+','+k+')"'+(own?' disabled title="Does it"':'')+' style="padding:4px 7px;border-radius:8px;border:1.5px solid '+(t?'#2B7A78':'#e5e7eb')+';background:'+(t?(own?'#94a3b8':'#2B7A78'):'#fff')+';color:'+(t?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:'+(own?'default':'pointer')+';font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(t?'☑ ':'☐ ')+esc(hhWhoName(w))+'</button>'; }).join('')+'</div></td>'
       +'<td style="'+TD+(r.ai.cad?';'+AI:'')+'">'+spark(r,'cad')+_whSel("whSet("+i+",'cad',this.value)",cadOpts(r.cad),r.cad)+'</td>'
       +'<td style="'+TD+(r.ai.minutes?';'+AI:'')+'">'+spark(r,'minutes')+_whSel("whSet("+i+",'minutes',this.value)",numOpts(WH_MINS,r.minutes,' min'),r.minutes)+'</td>'
