@@ -15161,6 +15161,7 @@ function renderHousehold(el){
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">'+mwBanner('Every chore in one place')+mpSubnav('house');
   const chip=function(v,lbl){ return '<button onclick="hhGo(\''+v+'\')" style="padding:7px 12px;border-radius:20px;border:1.5px solid '+(hhView===v?'#2B7A78':'#cbd5e1')+';background:'+(hhView===v?'#2B7A78':'#fff')+';color:'+(hhView===v?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms'):'')+(typeof hhPersonDoor==="function"?chip('person','👤 By person'):'')+chip('review','📋 Review')+chip('habits','📈 Habits')+chip('week','📆 Week')+chip('area','🗂 Area')+chip('room','🚪 Room')+chip('levels','🪜 Levels')+(typeof hhRotationsHTML==="function"&&!((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')+(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':'')):'')+(typeof hhKitchenHTML==="function"?chip('kitchen','🍳 Kitchen'):'')+(typeof hhOnceHTML==="function"?chip('once','☑️ Once'):'')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+chip('today','📅 Today')+'</div>';   // 🧹 HOUSEHOLD_GRID chips · HH_ROTATE
+  const hrHead=h; try{   // HOUSEREFRESH: if the tab below cannot be drawn, a note + Refresh in its place (the chips stay)
   if(typeof hsDoorHTML==="function"){ const hs=hsDoorHTML(); if(hs&&hs.full){ el.innerHTML=h+hs.html+'</div>'; return; } if(hs) h+=hs.html; }   // NFHOME — 🏡 the home step's one door (house.js): a card on top, or the open screen in place of the page
   if(typeof whDoorHTML==="function"){ const w=whDoorHTML(); if(w&&w.full){ el.innerHTML=h+w.html+'</div>'; return; } if(w) h+=w.html; }   // WALKLIST: 🚶 Walk the house (house.js) — its button on 🗺 Rooms, or its open screen in place of the page
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
@@ -15170,8 +15171,28 @@ function renderHousehold(el){
   h+='<div style="padding:10px 12px 24px">'+((hhView==='kitchen'&&typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'')+body+'</div></div>';   // 🍳 KITCHEN_ASK: the question-day chips sit above the Kitchen tab
   el.innerHTML=h+(typeof hcCardHTML==="function"?hcCardHTML():"");   // HH_CARD: the chore card, only while open
   if(typeof hcKeep==="function") hcKeep(el);
+  }catch(e){ hrFail(el,hrHead,e); }   // HOUSEREFRESH
 }
 // HOUSEHOLD_END
+// HOUSEREFRESH_START — a Household tab that cannot be drawn shows a short note + Refresh instead of nothing (her "Yes, build it"
+// 2026-12-03, after "In Household, I'm trying to push the people button and nothing is happening"). house.js is always fetched
+// fresh, but an open page keeps the index.html it loaded; when a merge makes house.js need newer index.html code (12/03: 👤 By
+// person called a grown-up-turn function new in index.html), the tab threw inside renderHousehold and the tap did nothing. The net lives here
+// because the older half of a mismatch is always the page. Refresh reloads THIS device only: no database write, no codeVersion,
+// no fleet reload. The error is logged (console.error + one dbg line, none in a dry run) once per tab per page load.
+const HR_SEEN={};
+function hrNoteHTML(){
+  return '<div style="padding:10px 12px 24px"><div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);border-left:4px solid #d97706;padding:14px 14px 12px"><div style="font-size:15px;font-weight:800;color:#1f2937;margin-bottom:6px">This part of Household could not open.</div><div style="font-size:13px;color:#475569;line-height:1.5">Your app may be out of date. Tap Refresh. If you still see this after a refresh, something here is broken.</div><button onclick="hrReload()" style="margin-top:12px;padding:9px 18px;border-radius:20px;border:none;background:#2B7A78;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🔄 Refresh</button></div></div>';
+}
+function hrReload(){ try{ if(typeof location!=="undefined"&&location&&typeof location.reload==="function") location.reload(); }catch(e){} }
+function hrFail(el,head,e){
+  const v=String((typeof hhView!=="undefined"&&hhView)||""), m=String((e&&e.message)||e||"").slice(0,200);
+  if(!HR_SEEN[v]){ HR_SEEN[v]=1; const line="🧹 Household tab could not draw: "+v+" · "+m;
+    try{ console.error("[HA] "+line,e); }catch(_){}
+    try{ if(typeof _dryRun==="function"&&_dryRun()) console.log("[HA]",line); else dbg(line); }catch(_){} }
+  if(el) el.innerHTML=head+hrNoteHTML()+'</div>';
+}
+// HOUSEREFRESH_END
 // HOUSEHOLD_GRID_START — 📆 Week · 🗂 Area · 🚪 Room · 🪜 Levels on the Household tab (PR 2b; her "can i see it" 2026-10-09).
 // The household version of the schedule grid: people × Mon–Sun for the current week, each cell = that person's jobs that day
 // with their minutes against her capacity budget (2026-10-09: Lincoln 30/60, Ellis 25/50, Lucy 15/30, Julian 8/15, Mom 20,
