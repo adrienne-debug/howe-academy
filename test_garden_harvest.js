@@ -1,7 +1,7 @@
 // 🌱 GARDENHARVEST — the checker for the Garden's Harvest log (gardenharvest.js; PLAN_garden_2026-12-01.md §4.1, §4.10, §4.11,
 // §4.13, §4.14, plan step 8). Her working answer to Q10: quick units (a count, "a bowl", pounds) and the value from a price list
 // she can edit; Harvest → pantry is her tap; "dad can too"; a worked-out number says so; Remove has Undo.
-// garden.js does not load the file yet (the hook is the next step), so this drives its pure parts:
+// The pure parts first; then, at the end, the page itself (garden.js's GARDENHARVESTPAGE hook) in a sandbox:
 //   · the record: recOk / putOk accept what the form makes and refuse everything else (no Mom or Dad, a bad id, a bad unit or
 //     number, a day after today, a picker not in the family's list, a planting of another crop, an unknown field); every write
 //     the file plans (log, change, remove, undo, pantry, price) passes putOk;
@@ -13,7 +13,9 @@
 //   · this year: per crop in the units logged (a bowl never becomes pounds), "about $" only where the unit has a price, "no
 //     price set" otherwise, spent shown only when handed in;
 //   · the HTML: plain words, escaped names, the family's own people only, no buttons without Mom or Dad, only gdnHv handlers;
-//   · purity (no clock, database, network, storage, timers), registration, one marked block, no family's names, not hooked yet.
+//   · purity (no clock, database, network, storage, timers), registration, one marked block, no family's names;
+//   · the page: the tab bar, the file and both listeners only on 🥕 Harvest, log / change / remove / Undo, → Pantry once, a price,
+//     Dad can, a kid's device nothing, dry run nothing (and no panAdd), 🥕 Picked some on Growing now, own crops by name.
 //   run: node test_garden_harvest.js
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -298,11 +300,167 @@ console.log("\n── purity and place ──");
   try { const fc = fs.readFileSync(path.join(__dirname, "family-config.js"), "utf8"); roster = (fc.match(/name:"([A-Z][a-z]+)"/g) || []).map(s => s.slice(6, -1)); } catch (e) {}
   ok("no family's names in the file (the deployment roster's names are absent)", roster.length > 0 && roster.every(n => RAW.indexOf(n) < 0), roster.length);
   ok("no ZIP code, town or family id in the file", !/\b\d{5}\b/.test(RAW.replace(/1e-6|1e-9/g, "")) && !/familyId|HA_IS_HOWE/.test(RAW));
-  ok("not hooked yet: garden.js and index.html don't name the file (the hook is the next step, by the hub's turn)", GSRC.indexOf("gardenharvest") < 0 && ISRC.indexOf("gardenharvest") < 0);
-  ok("garden.js's put() door (GD_OK) doesn't accept harvest or price paths yet — they arrive with the hook", (() => { const m = GSRC.match(/const GD_OK=(\/.*\/);/); const re = m && eval(m[1]); return re && !re.test("garden/harvest/h-abc123") && !re.test("garden/money/prices/tomato"); })());
+  ok("hooked (GARDENHARVESTPAGE): garden.js loads it through FILES, one marked block; index.html never names it", /harvest:\{f:"gardenharvest\.js",ok:\(\)=>!!window\.HA_GARDEN_HARVEST\}/.test(GSRC) && GSRC.split("GARDENHARVESTPAGE_START").length === 2 && GSRC.split("GARDENHARVESTPAGE_END").length === 2 && ISRC.indexOf("gardenharvest") < 0);
+  ok("garden.js's put() door (GD_OK) takes exactly the three paths", (() => { const m = GSRC.match(/const GD_OK=(\/.*\/);/); const re = m && eval(m[1]); return re && re.test("garden/harvest/h-abc123") && re.test("garden/harvest/h-abc123/pantry") && re.test("garden/money/prices/tomato") && re.test("garden/money/prices/my-abc123")
+    && !re.test("garden/harvest/abc123") && !re.test("garden/harvest/h-abc123/qty") && !re.test("garden/money/prices") && !re.test("garden/money/receipts/r1") && !re.test("garden/money/prices/Tomato"); })());
   ok("garden.js already accepts the first-picking field this file offers (did/first)", (() => { const m = GSRC.match(/const GD_OK=(\/.*\/);/); const re = m && eval(m[1]); return re && re.test("garden/plantings/ptom1/did/first"); })());
   ok("the Kitchen's panAdd(name, zone, qty, mode) is the one this file calls", /function panAdd\(name,zone,qty,mode\)/.test(ISRC));
   ok("size: under 40 KB", Buffer.byteLength(RAW) < 40000, Buffer.byteLength(RAW));
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// THE PAGE — garden.js's GARDENHARVESTPAGE hook, driven in a sandbox (a stub db that records writes and listeners, a stub document
+// that records <script>s and keeps box values). Made-up family; panAdd is a spy; the clock is never read.
+console.log("\n── the page: 🥕 Harvest on the Garden page ──");
+function boot(o) {
+  o = o || {};
+  const S = { writes: [], listens: [], fns: {}, scripts: [], pan: [], mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry, today: o.today || TODAY, kitchen: o.kitchen !== false };
+  const nodes = {};
+  const el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", style: {}, focus() {}, appendChild() {}, contains() { return false; } });
+  const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
+    head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
+  const db = { ref(p) { const P = p === undefined ? "" : p; return {
+    set(v) { S.writes.push({ op: "set", path: P, val: JSON.parse(JSON.stringify(v)) }); }, update(v) { S.writes.push({ op: "update", path: P }); },
+    remove() { S.writes.push({ op: "remove", path: P }); }, on(ev, fn) { S.listens.push(P); S.fns[P] = fn; }, once() {} }; } };
+  const LS = {};
+  const ctx = { console: { log() {}, warn() {} }, Date, Math, JSON, document, db, _todayStr: () => S.today, _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
+    gwShowToast() {}, giftNowRepaint() {}, HA_LS: { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } },
+    tab: "moms-plan", mpSubView: "garden", location: { hostname: "localhost" },
+    ROSTER_DEF: PEOPLE.map(p => ({ id: p.id, name: p.name })),
+    areaOn: k => k !== "kitchen" || S.kitchen,
+    grPlaceGuess: n => /Tomato/.test(n) ? "counter" : "fridge",
+    panAdd: function () { S.pan.push([].slice.call(arguments)); return "pan" + S.pan.length; } };
+  if (o.noPanAdd) delete ctx.panAdd;
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(GSRC, ctx, { filename: "garden.js" });
+  S.ctx = ctx; S.T = ctx._gdTest; S.root = el("content"); S.nodes = nodes;
+  S.load = () => { let n = 0; S.scripts.filter(e => !e.done).forEach(e => { e.done = true; n++; const f = e.src.split("?")[0]; vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f }); if (e.onload) e.onload(); }); return n; };
+  S.files = () => S.scripts.map(e => e.src.split("?")[0]);
+  S.hv = () => S.files().filter(f => f === "gardenharvest.js").length;
+  S.open = role => { ctx.renderGarden(S.root, "<nav/>", role); return S.root.innerHTML; };
+  S.html = () => S.root.innerHTML;
+  // what the browser would hold in the form's boxes: the values the page drew (two taps = no typing)
+  S.boxes = () => { const h = S.html(); [["gdn-hvq"], ["gdn-hvd"], ["gdn-hvpp"]].forEach(([id]) => { const m = h.match(new RegExp('id="' + id + '"[^>]*value="([^"]*)"')); S.nodes[id] = Object.assign(el(id), { value: m ? m[1].replace(/&#39;/g, "'") : "" }); });
+    [["gdn-hvb"], ["gdn-hvp"], ["gdn-hvpu"]].forEach(([id]) => { const i = h.indexOf('id="' + id + '"'); let v = ""; if (i >= 0) { const sel = h.slice(i, h.indexOf("</select>", i)); const m = sel.match(/<option value="([^"]*)" selected>/) || sel.match(/<option value="([^"]*)"/); v = m ? m[1] : ""; } S.nodes[id] = Object.assign(el(id), { value: v }); }); };
+  S.serveAll = () => ["place", "picks", "dates", "plantings", "snooze"].forEach(k => { const f = S.fns["garden/" + k]; if (f) f({ val: () => null }); });
+  S.type = o => Object.keys(o).forEach(id => { S.nodes[id] = Object.assign(S.nodes[id] || el(id), { value: o[id] }); });
+  return S;
+}
+const PG = {
+  picks: { tomato: { on: true }, kale: { on: true }, "my-hv0001": { on: true } },
+  mycrops: { "my-hv0001": { name: "Moon and Stars melon", ts: 1 } },
+  plantings: { pt1: { crop: "tomato", year: 2027, season: "spring", how: "indoors", key: "indoors-spring", did: { sown: "2027-03-01", out: "2027-04-20" }, ts: 1 },
+    pk1: { crop: "kale", year: 2027, season: "spring", how: "seed", key: "seed-spring", did: { sown: "2027-06-20" }, ts: 1 },
+    pp1: { crop: "pepper", year: 2027, season: "fall", how: "indoors", key: "indoors-fall", did: { sown: "2027-07-05" }, ts: 1 } },
+  harvest: { "h-old0001": rec({ crop: "my-hv0001", unit: "count", qty: 2, iso: "2027-07-08", by: "wren" }) },
+  money: { prices: {} }
+};
+function ready(d, o) {
+  const S = boot(o); S.open(o && o.role); S.load(); S.T.setData(clone2(d || PG)); S.T.reset(); S.T.draw(); S.load(); S.T.draw(); S.writes.length = 0; return S;
+}
+function clone2(v) { return JSON.parse(JSON.stringify(v)); }
+{
+  const S = boot(); S.open(); S.load(); S.serveAll(); S.load();
+  ok("page opens on 📅 This week: the page's 15 listeners, no harvest node, no price node, and gardenharvest.js is not loaded", S.listens.length === 15 && S.listens.every(p => p !== "garden/harvest" && p !== "garden/money/prices") && S.hv() === 0, S.listens);
+  const T = S.T.TABS.map(t => t[0]).join();
+  ok("the tab bar: This week · Crops · Seeds · 🥕 Harvest · My garden (Money's slot not there yet)", T === "week,crops,seeds,harvest,mine" && /📅 This week<\/button><button[^>]*>🌱 Crops<\/button><button[^>]*>🫘 Seeds<\/button><button[^>]*>🥕 Harvest<\/button><button[^>]*>⚙ My garden<\/button><\/div>/.test(S.html()) && !/Money/.test(S.html()), T);
+  ["crops", "seeds", "mine"].forEach(k => { S.ctx.gdnSec(k); S.load(); S.T.draw(); });
+  ok("🌱 Crops, 🫘 Seeds and ⚙ My garden: gardenharvest.js is still not loaded, no harvest or price listener", S.hv() === 0 && S.listens.length === 15);
+  S.ctx.gdnSec("harvest");
+  ok("🥕 Harvest: listens to garden/harvest and garden/money/prices (only), asks for gardenharvest.js once, says it is opening", S.listens.length === 17 && S.listens.slice(15).sort().join() === "garden/harvest,garden/money/prices" && S.hv() === 1 && /Opening the harvest log/.test(S.html()), S.listens.slice(15));
+  S.fns["garden/harvest"]({ val: () => null }); S.fns["garden/money/prices"]({ val: () => null }); S.load(); S.T.draw();
+  ok("…once in, the tab draws (🥕 Log a picking) and is remembered", /🥕 Log a picking/.test(S.html()) && S.ctx.HA_LS.getItem("ha_gd_sec") === "harvest");
+  S.ctx.gdnSec("week"); S.ctx.gdnSec("harvest"); S.load();
+  ok("going back and forth adds no listener and loads nothing again", S.listens.length === 17 && S.hv() === 1);
+  const N = boot(); N.open(); N.load(); N.T.setData(clone2(PG)); N.ctx.gardenNowLines(); N.load();
+  ok("the 🔴 NOW line never loads gardenharvest.js or reads harvest or prices", N.hv() === 0 && N.listens.every(p => p !== "garden/harvest" && p !== "garden/money/prices"));
+  const R = boot(); R.ctx.HA_LS.setItem("ha_gd_sec", "harvest"); R.open(); R.load(); R.serveAll(); R.load();
+  ok("re-opened on a remembered 🥕 Harvest, it opens there", R.T.sec() === "harvest" && R.hv() === 1);
+}
+{
+  const S = ready(); S.ctx.gdnSec("harvest"); S.load(); S.T.draw();
+  ok("an own crop's picking shows that crop's own name (through myPack), never \"A crop\"", /Moon and Stars melon<\/b> — 2 counted/.test(S.html()) && !/A crop/.test(S.html()));
+  ok("own crops are in the chooser too, by name", /gdnHvCrop\(&#39;my-hv0001&#39;\)">[^<]*Moon and Stars melon</.test(S.html()));
+  ok("a kid's name comes from the family's own people list", /picked by Wren/.test(S.html()));
+  // two taps: the crop, then Save
+  S.ctx.gdnHvCrop("kale"); S.boxes(); S.ctx.gdnHvSave();
+  const w = S.writes;
+  ok("log: tap the crop, tap Save → ONE write, a whole record at garden/harvest/h-…", w.length === 1 && w[0].op === "set" && /^garden\/harvest\/h-[a-z0-9]{4,24}$/.test(w[0].path) && J(Object.assign({}, w[0].val, { ts: 1 })) === J({ crop: "kale", qty: 1, unit: "bowl", iso: TODAY, by: "mom", ts: 1, planting: "pk1" }), w);
+  const hid = w[0].path.split("/")[2];
+  ok("…the page sees it at once, with ↩ Undo, and offers to mark kale's first picking (nothing written for that yet)", S.T.data().harvest[hid] && /Undo/.test(S.html()) && /first picking from 🥬 Kale/.test(S.html()) && S.writes.length === 1);
+  S.ctx.gdnHvFirstYes();
+  ok("…Yes, mark it → one field garden/plantings/pk1/did/first = the same day", S.writes.length === 2 && S.writes[1].op === "set" && S.writes[1].path === "garden/plantings/pk1/did/first" && S.writes[1].val === TODAY);
+  S.ctx.gdnUndoIt();
+  ok("…its ↩ Undo removes that field", S.writes.length === 3 && S.writes[2].op === "remove" && S.writes[2].path === "garden/plantings/pk1/did/first");
+  // change
+  S.writes.length = 0; S.ctx.gdnHvEdit(hid); S.boxes(); S.type({ "gdn-hvq": "3" }); S.ctx.gdnHvUnit("bunch"); S.boxes(); S.ctx.gdnHvSave();
+  ok("✏️ Change (a unit chip, then 3) → one whole-record write at the same path", S.writes.length === 1 && S.writes[0].path === "garden/harvest/" + hid && S.writes[0].val.qty === 3 && S.writes[0].val.unit === "bunch" && S.writes[0].val.planting === "pk1", S.writes);
+  S.ctx.gdnUndoIt();
+  ok("…↩ Undo puts the old record back", S.writes.length === 2 && S.writes[1].op === "set" && S.writes[1].val.qty === 1 && S.writes[1].val.unit === "bowl");
+  S.writes.length = 0; S.ctx.gdnHvRemove(hid);
+  ok("🗑 Remove → one remove; ↩ Undo puts the same record back", S.writes.length === 1 && S.writes[0].op === "remove" && (S.ctx.gdnUndoIt(), S.writes.length === 2 && S.writes[1].op === "set" && S.writes[1].path === "garden/harvest/" + hid && S.writes[1].val.unit === "bowl"));
+  // a mistake is explained, nothing written
+  S.writes.length = 0; S.ctx.gdnHvCrop("tomato"); S.boxes(); S.type({ "gdn-hvq": "" }); S.ctx.gdnHvSave();
+  ok("Save with no amount: a plain message in the form, nothing written", S.writes.length === 0 && /Type how much was picked/.test(S.html()));
+  // pantry
+  S.ctx.gdnHvNo(); S.writes.length = 0;
+  ok("🥕 → Pantry shows on a line not yet sent (the Kitchen is on)", /gdnHvPantry\(&#39;h-old0001&#39;\)/.test(S.html()));
+  S.ctx.gdnHvPantry("h-old0001");
+  ok("→ Pantry: panAdd called ONCE (the own crop's name, the Kitchen's place, 2, \"receipt\"), then ONE field written after it", J(S.pan) === J([["Moon and Stars melon", "fridge", 2, "receipt"]]) && S.writes.length === 1 && S.writes[0].path === "garden/harvest/h-old0001/pantry" && S.writes[0].val === TODAY, [S.pan, S.writes]);
+  S.ctx.gdnHvPantry("h-old0001");
+  ok("…a second tap sends nothing more, and the button is gone", S.pan.length === 1 && S.writes.length === 1 && !/gdnHvPantry\(&#39;h-old0001&#39;\)/.test(S.html()) && /in the pantry/.test(S.html()));
+  // price
+  S.writes.length = 0; S.ctx.gdnHvPrice("my-hv0001"); S.type({ "gdn-hvpp": "1.50", "gdn-hvpu": "count" }); S.ctx.gdnHvPriceSave();
+  ok("💲 a price → ONE record garden/money/prices/<crop> {p, unit}", S.writes.length === 1 && S.writes[0].path === "garden/money/prices/my-hv0001" && J(S.writes[0].val) === J({ p: 1.5, unit: "count" }), S.writes);
+  ok("…and This year so far now says about $3 of food", /About \$3 of food/.test(S.html()));
+  S.ctx.gdnHvPriceRemove("my-hv0001");
+  ok("taking the price away → one remove, with ↩ Undo", S.writes.length === 2 && S.writes[1].op === "remove" && S.writes[1].path === "garden/money/prices/my-hv0001" && /Undo/.test(S.html()));
+}
+{
+  const S = ready(null, { kitchen: false }); S.ctx.gdnSec("harvest"); S.load(); S.T.draw();
+  S.ctx.gdnHvPantry("h-old0001");
+  ok("the Kitchen area off: no → Pantry button, and a tap sends nothing", !/gdnHvPantry\(/.test(S.html()) && S.pan.length === 0 && S.writes.length === 0);
+  const Z = ready(null, { noPanAdd: true }); Z.ctx.gdnSec("harvest"); Z.load(); Z.T.draw();
+  ok("no Kitchen on the device at all: no → Pantry button", !/gdnHvPantry\(/.test(Z.html()));
+}
+{
+  const D = ready(null, { mom: false, kiosk: true, role: "dad" }); D.ctx.gdnSec("harvest"); D.load(); D.T.draw();
+  D.ctx.gdnHvCrop("tomato"); D.boxes();
+  ok("Dad's own link: the form picks Dad", /<option value="dad" selected>Dad/.test(D.html()));
+  D.ctx.gdnHvSave(); D.ctx.gdnHvPantry("h-old0001"); D.ctx.gdnHvPrice("tomato"); D.type({ "gdn-hvpp": "3", "gdn-hvpu": "lb" }); D.ctx.gdnHvPriceSave();
+  ok("Dad can: log, → Pantry, a price", D.writes.filter(x => /^garden\/harvest\/h-/.test(x.path) && x.op === "set" && x.val.by === "dad").length === 1 && D.pan.length === 1 && D.writes.some(x => x.path === "garden/money/prices/tomato"), D.writes.map(x => x.path));
+}
+{
+  const K = boot({ mom: false }); const h = K.open();
+  ["gdnHvCrop", "gdnHvSave", "gdnHvPantry", "gdnHvPriceSave", "gdnHvRemove", "gdnHvQuick", "gdnHvFirstYes"].forEach(f => { try { K.ctx[f]("h-old0001"); } catch (e) {} });
+  ok("a kid's device: 🔒, nothing read, no file loaded, every Harvest button writes nothing and calls no panAdd", /Mom and Dad only/.test(h) && K.listens.length === 0 && K.scripts.length === 0 && K.writes.length === 0 && K.pan.length === 0);
+  const M = ready(); M.ctx.gdnSec("harvest"); M.load(); M.T.draw(); M.mom = false;   // Mom mode goes off with the page already in
+  M.ctx.gdnHvCrop("kale"); M.boxes(); M.ctx.gdnHvSave(); M.ctx.gdnHvPantry("h-old0001"); M.ctx.gdnHvRemove("h-old0001");
+  ok("once Mom mode is off (file loaded, data in): nothing written, no panAdd, and put() refuses a harvest write", M.writes.length === 0 && M.pan.length === 0 && M.T.put("garden/harvest/h-new0001", rec()) === false);
+}
+{
+  const S = ready(null, { dry: true }); S.ctx.gdnSec("harvest"); S.load(); S.T.draw();
+  S.ctx.gdnHvCrop("kale"); S.boxes(); S.ctx.gdnHvSave(); S.ctx.gdnHvFirstYes(); S.ctx.gdnHvPantry("h-old0001"); S.ctx.gdnHvPrice("kale"); S.type({ "gdn-hvpp": "2", "gdn-hvpu": "bunch" }); S.ctx.gdnHvPriceSave(); S.ctx.gdnHvRemove("h-old0001");
+  ok("dry run: the screen follows along, the database gets nothing, and panAdd is never called (it says so)", S.writes.length === 0 && S.pan.length === 0 && Object.keys(S.T.data().harvest).length === 1 && S.T.data().money.prices.kale.p === 2, [S.writes, S.pan]);
+  const S2 = ready(null, { dry: true }); S2.ctx.gdnSec("harvest"); S2.load(); S2.T.draw(); S2.ctx.gdnHvPantry("h-old0001");
+  ok("dry run → Pantry: \"Dry run — nothing is sent to the pantry.\"", /Dry run — nothing is sent to the pantry/.test(S2.html()) && S2.pan.length === 0);
+}
+{
+  const S = boot(); S.open(); S.load(); S.T.setData(clone2(PG)); S.T.reset(); S.T.draw(); S.load(); S.T.draw(); S.load(); S.T.draw();
+  const h = S.html();
+  ok("📅 This week: a planted-out tomato's 🌱 Growing now line has 🥕 Picked some — drawn by garden.js, gardenharvest.js not loaded", /gdnHvQuick\(&#39;tomato&#39;\)">🥕 Picked some/.test(h) && S.hv() === 0, S.files());
+  ok("…sown kale whose next step is its first picking gets it too; a pepper still indoors (not out) does not", /gdnHvQuick\(&#39;kale&#39;\)/.test(h) && /gdnChain\(&#39;pp1&#39;\)/.test(h) && !/gdnHvQuick\(&#39;pepper&#39;\)/.test(h));
+  S.ctx.gdnHvQuick("tomato"); S.load(); S.T.draw(); S.load(); S.T.draw();
+  ok("tapping it opens 🥕 Harvest with tomatoes chosen (one more tap is Save)", S.T.sec() === "harvest" && S.T.hvForm() && S.T.hvForm().crop === "tomato" && /id="gdn-hvq"/.test(S.html()) && /🍅 Tomatoes<\/b>/.test(S.html()));
+  const K = ready(PG, { mom: false, kiosk: false });
+  ok("no Picked some for anyone but Mom or Dad (the page is locked first)", !/gdnHvQuick/.test(K.html()));
+}
+{
+  const S = boot(); S.open(); S.load(); S.T.setData(clone2(PG));
+  ok("put() refuses a harvest or price write until gardenharvest.js is in (its check is the file's own putOk)", S.T.put("garden/harvest/h-new0001", rec()) === false && S.T.put("garden/money/prices/tomato", { p: 2, unit: "lb" }) === false);
+  S.ctx.gdnSec("harvest"); S.load();
+  ok("…and accepts them once it is, refusing a bad value", S.T.put("garden/money/prices/tomato", { p: 2, unit: "lb" }) === true && S.T.put("garden/money/prices/kale", { p: -1, unit: "lb" }) === false && S.T.put("garden/harvest/h-new0002", rec({ crop: "kale" })) === true && S.T.put("garden/harvest/h-new0003", rec({ unit: "cup" })) === false);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

@@ -30,6 +30,9 @@
 //   🫘 Seeds    GARDENSEEDS 2026-12-02 (below): 🛒 Need to buy (picked crops with no usable packet, soonest first, sent to the
 //               ONE Shopping List as 🌱 Garden lines) and the seed catalog (packets by crop, where they are kept, seed life by
 //               the kind of place, the sprout test). A crop's card only shows "Seeds: N packets", which jumps here.
+//   🥕 Harvest  GARDENHARVESTPAGE 2026-12-03 (plan step 8, below): log a picking in two taps (the crop, then Save), → Pantry on
+//               her tap, and this year so far with "about $__ of food" from the family's own prices (gardenharvest.js draws it).
+//               A 🌱 Growing now line gets "🥕 Picked some", which opens Harvest with that crop chosen.
 //   ⚙ My garden ZIP (a plain box for now), the six frost and freeze dates (changeable), play it safe, and what the family has.
 //               🧺 Spaces (GARDENSPACESPAGE 2026-12-02, plan step 5, below): the family's beds, rows, pots and other spots, and on a
 //               planting's own page "📍 Where it grows" with about how many plants fit (gardenspaces.js draws both).
@@ -68,6 +71,11 @@
 //   garden/plantings/<pid>/space "<s-…>" — one field: the planting's space; null clears it.                       (Mom or Dad)
 //   garden/log/<l-…>            {t:"weed", space, iso, by:"mom"|"dad", mins?} — ✓ Weeded (GARDENWORKHOOK): one record, with
 //                               the optional "took me __ min" on it; ↩ Undo removes it. Only "weed" in this step.     (Mom or Dad)
+//   garden/harvest/<h-…>        {crop, planting?, qty, unit, iso, by, ts, pantry?} — one picking (GARDENHARVESTPAGE). Log and ✏️
+//                               write the whole record; 🗑 Remove takes it away and ↩ Undo puts it back.             (Mom or Dad)
+//   garden/harvest/<h-…>/pantry "YYYY-MM-DD" — one field, once, only after the Kitchen's own panAdd took the line.  (Mom or Dad)
+//   garden/money/prices/<cropId> {p, unit} — the family's own price; nothing preloaded or looked up.              (Mom or Dad)
+//   The pantry item itself is written by the Kitchen's own panAdd (kitchen/pantry), only on the → Pantry tap, never in a dry run.
 // One write door, put(path, value): one record per call, only the paths in GD_OK, Mom-only paths (place, picks, dates) only for
 // Mom, and only when db && !_dryRun() (?dryrun=1 writes nothing). Every reminder, every date and every count is worked out each
 // time, never stored. The built-in files are never changed.
@@ -79,8 +87,8 @@
 // (GARDENSPACESPAGE) only when ⚙ My garden or a planting's own page is drawn, and gardenwxpage.js (the weather on the page,
 // GARDENWXHOOK) only when 📅 This week or ⚙ My garden is drawn for Mom or Dad, with gardenwx.js (the weather rules) only on
 // This week once a spot is saved, and gardenwork.js + gardenworkpage.js (Work and weeds, GARDENWORKHOOK) only when 📅 This week
-// or ⚙ My garden is drawn for Mom or Dad and a space that is not put away has a planting — never for the 🔴 NOW line, never on
-// a kid's device. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
+// or ⚙ My garden is drawn for Mom or Dad and a space that is not put away has a planting, and gardenharvest.js (GARDENHARVESTPAGE)
+// only when 🥕 Harvest is drawn — never for the 🔴 NOW line, never on a kid's device. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
 // windows into the engine's shape (keeping their own sureness — never NC State's); a window with only months or words makes no
 // reminder and is shown as words on the card.
 //
@@ -89,7 +97,7 @@
 (function(){
 "use strict";
 const NODES=["place","picks","dates","plantings","snooze"];
-const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall))|steps\/[a-z0-9-]+\/ms-[a-z0-9]+|stepoff\/[a-z0-9-]+\/[a-z0-9-]+|stepwhen\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+\/own\/[a-z0-9-]+|stepdone\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4}|spaces\/s-[a-z0-9]{4,24}|plantings\/[A-Za-z0-9_-]+\/space|log\/l-[a-z0-9]{4,24})$/;
+const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall))|steps\/[a-z0-9-]+\/ms-[a-z0-9]+|stepoff\/[a-z0-9-]+\/[a-z0-9-]+|stepwhen\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+\/own\/[a-z0-9-]+|stepdone\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4}|spaces\/s-[a-z0-9]{4,24}|plantings\/[A-Za-z0-9_-]+\/space|log\/l-[a-z0-9]{4,24}|harvest\/h-[a-z0-9]{4,24}|harvest\/h-[a-z0-9]{4,24}\/pantry|money\/prices\/[a-z0-9-]+)$/;
 const SEEDN=["seeds","seedplaces","seedneed"];   // GARDENSEEDS: read only when the page is open (never for the NOW line)
 const MY_RE=/^my-[a-z0-9]{4,24}$/;   // GARDENOWN: her own crops' ids — never a pack id (no pack id starts "my-"; a test pins it)
 const GD_MOM=/^garden\/(place|picks|dates)(\/|$)/;   // setting up the plan is Mom's; ✓ Started and 💤 are Mom's or Dad's
@@ -104,7 +112,8 @@ const FILES={
   wxpage:{f:"gardenwxpage.js",ok:()=>!!window.HA_GARDEN_WXPAGE},   // GARDENWXHOOK: only for This week and ⚙ My garden (never wake())
   wx:{f:"gardenwx.js",ok:()=>!!window.HA_GARDEN_WX},   // GARDENWXHOOK: only on This week, and only once a spot is saved
   work:{f:"gardenwork.js",ok:()=>!!window.HA_GARDEN_WORK},   // GARDENWORKHOOK: only for This week and ⚙ My garden, and only
-  workpage:{f:"gardenworkpage.js",ok:()=>!!window.HA_GARDEN_WORKPAGE}   // when a space has a planting (never wake())
+  workpage:{f:"gardenworkpage.js",ok:()=>!!window.HA_GARDEN_WORKPAGE},   // when a space has a planting (never wake())
+  harvest:{f:"gardenharvest.js",ok:()=>!!window.HA_GARDEN_HARVEST}   // GARDENHARVESTPAGE: only when 🥕 Harvest is drawn (never wake())
 };
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const PLACES=[["indoors","💡","Start indoors under lights"],["seed","🌱","Seed in the ground"],["plant","🪴","Plant out"],["gh","🏠","Greenhouse"],
@@ -125,7 +134,7 @@ const EVERY=[{gh:"unheated",cover:"none"},{gh:"unheated",cover:"ag30"},{gh:"35"}
 const GROUPS=[["vegetable","🥬 Vegetables"],["herb","🌿 Herbs"],["perennial-veg","🌱 Perennial vegetables"],["small-fruit","🍓 Berries"],["vine","🍇 Vines"],
   ["tree-fruit","🍑 Fruit trees"],["nut","🌰 Nuts"],["flower","🌼 Edible flowers"],["cover","🟫 Cover crops"]];
 
-let gd={place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{},spaces:{},log:{}};
+let gd={place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{},spaces:{},log:{},harvest:{},money:{}};
 const seen={}, listening={}, fst={};
 let root=null, ah="", role="mom", sec="week", card=null, cardFrom="crops", every=false, q0="", more=false;
 let startAt=null, edit=null, undo=null, msg="", nowAsked=false, nowLast="", xvCache=null, chain=null, chainFrom="week", stepAt=null;
@@ -171,6 +180,7 @@ function put(path,val){
   if(a[1]==="mycrops"){if(!myPutOk(a,val))return false;myVer++;}   // GARDENOWN: Mom or Dad only, and only a sane value
   if(a[1]==="spaces"||(a[1]==="plantings"&&a[3]==="space")){if(!spcPutOk(a,val))return false;}   // GARDENSPACESPAGE: Mom or Dad, a sane value
   if(a[1]==="log"&&!wkPutOk(a,val))return false;   // GARDENWORKHOOK: only a ✓ Weeded record, Mom or Dad
+  if((a[1]==="harvest"||a[1]==="money")&&!hvPutOk(a,val))return false;   // GARDENHARVESTPAGE: Mom or Dad, a sane picking or price
   if(a.length===2)gd.place=val===null?null:clone(val);
   else{let c=gd[a[1]];if(!c||typeof c!=="object")c=gd[a[1]]={};for(let i=2;i<a.length-1;i++){if(!c[a[i]]||typeof c[a[i]]!=="object")c[a[i]]={};c=c[a[i]];}
     const k=a[a.length-1];if(val===null)delete c[k];else c[k]=clone(val);}   // this device sees it now; the listener confirms
@@ -447,7 +457,8 @@ function growHTML(C,o){
     +'<div class="gdn-act">'+esc(cap(plain(x.act)))+' <span class="gdn-win">'+esc(stepWhen(x))+'</span></div>';
   const w=growWhen(o);if(w)h+='<div class="gdn-when">'+esc(w)+'</div>';
   h+='<div class="gdn-note">'+esc(startWords(o.p))+'.'+(x.note&&x.note!==x.words?' '+esc(flowText(x.note)):'')+'</div>';
-  return h+stepBtns(o,x,true)+'</div>';
+  const sb=stepBtns(o,x,true),pk=stepAt===o.pid+"|"+x.step?"":hvQuickBtn(o);   // GARDENHARVESTPAGE: 🥕 Picked some, its own string (no file load)
+  return h+(pk?sb.replace(/<\/div>$/,pk+'</div>'):sb)+'</div>';
 }
 function growGroupHTML(C,t){
   if(!hasPlantings())return "";
@@ -527,15 +538,20 @@ function draw(){
   if(!root)return;
   root.innerHTML=ah+'<div class="gdn-wrap">'+body()+'</div>';
 }
+// GARDENHARVESTPAGE: the tab bar, settled for six (the hub's call 2026-12-03): three across on a phone, one row on a wider screen,
+// labels short enough never to wrap inside a tab. 💰 Money (its own step) goes in right after 🥕 Harvest; until then its slot is
+// simply not there, and five tabs sit three and two (the two share their row).
+const TABS=[["week","📅 This week"],["crops","🌱 Crops"],["seeds","🫘 Seeds"],["harvest","🥕 Harvest"],["mine","⚙ My garden"]];
+function tabKey(k){return TABS.some(t=>t[0]===k)?k:"";}
 function tabs(){
   const b=(k,l)=>'<button class="gdn-tab'+(sec===k&&!card?' on':'')+'" onclick="gdnSec('+q(k)+')">'+l+'</button>';
-  return '<div class="gdn-tabs">'+b("week","📅 This week")+b("crops","🌱 Crops")+b("seeds","🫘 Seeds")+b("mine","⚙ My garden")+'</div>';
+  return '<div class="gdn-tabs">'+TABS.map(t=>b(t[0],t[1])).join("")+'</div>';
 }
 function body(){
   let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
   if(!C||!allSeen()){   // GARDENOWN: allSeen waits for garden/mycrops only when an own crop is picked
-    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&k!=="wx"&&k!=="wxpage"&&k!=="work"&&k!=="workpage"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
+    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&k!=="wx"&&k!=="wxpage"&&k!=="work"&&k!=="workpage"&&k!=="harvest"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
     return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
   if(undo)h+='<div class="gdn-undo">'+esc(undo.text)+' <button class="gdn-btn sm" onclick="gdnUndoIt()">↩ Undo</button></div>';
@@ -545,6 +561,7 @@ function body(){
   if(sec==="crops")return h+cropsHTML(C);
   if(sec==="mine")return h+mineHTML(C);
   if(sec==="seeds")return h+seedsHTML(C);
+  if(sec==="harvest")return h+harvestHTML(C);   // GARDENHARVESTPAGE
   return h+weekHTML(C);
 }
 function weekHTML(C){
@@ -852,7 +869,7 @@ function mineHTML(C){
 function placeNext(){const n=clone(gd.place||{});n.pack="nc-central";n.ts=Date.now();return n;}
 
 // ── what the buttons do ──
-function gdnSec(k){sec=["week","crops","seeds","mine"].indexOf(k)>=0?k:"week";card=null;chain=null;stepAt=null;edit=null;startAt=null;msg="";seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;spcForm=null;spcMsg="";wkMsg="";if(sec==="seeds")need("extra");remember();draw();}
+function gdnSec(k){sec=tabKey(k)||"week";hvForm=null;hvMsg="";hvPrice=null;hvPMsg="";hvOffer=null;hvAll=false;card=null;chain=null;stepAt=null;edit=null;startAt=null;msg="";seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;spcForm=null;spcMsg="";wkMsg="";if(sec==="seeds")need("extra");remember();draw();}
 function gdnOpen(id){cardFrom=card?cardFrom:sec;card=id;chain=null;stepAt=null;edit=null;msg="";const C=core();if(C&&!findCrop(C,id))need("extra");ownEdit=false;ownWin=null;stepForm=null;upAt=null;draw();try{window.scrollTo(0,0);}catch(e){}}
 function gdnBack(){if(chain){chain=null;stepAt=null;draw();return;}card=null;edit=null;ownEdit=false;ownWin=null;stepForm=null;sec=cardFrom||"crops";draw();}
 function gdnChain(pid){if(!(gd.plantings||{})[pid])return;chainFrom=card?"card":sec;chain=pid;stepAt=null;startAt=null;need("flow");draw();try{window.scrollTo(0,0);}catch(e){}}
@@ -2109,6 +2126,91 @@ function gdnWkDone(s){
 }
 function gdnWkFold(k,o){if(k==="weed"||k==="why")wkFold[k]=!!o;}   // remembered in memory only; no redraw (the browser already moved it)
 // GARDENWORKHOOK_END
+// GARDENHARVESTPAGE_START — 🥕 Harvest (PLAN §4.1 "Harvest → pantry: your tap", §4.10 "Did the garden pay?", §4.11, §4.13; plan step 8;
+// her working answer to Q10 2026-12-01: quick units — a count, "a bowl", pounds — and the value from a price list she can edit;
+// "dad can too"; her yes 2026-12-03 to the remaining steps; the hub's calls 2026-12-03: a tab named 🥕 Harvest, 🧺 stays with
+// Spaces, "Picked some" drawn here as its own string). gardenharvest.js (HA_GARDEN_HARVEST, pure) draws the tab and plans every
+// write; this block is the page's side: loading it only when 🥕 Harvest is drawn (never wake(), the NOW line, This week, Crops,
+// Seeds or ⚙ My garden), listening to garden/harvest and garden/money/prices only then, the ctx, the write check and the
+// gdnHv… buttons. A kid's device never gets here (renderGarden locks it before anything is read).
+//   Writes (all through put(); Mom or Dad, not in GD_MOM; ?dryrun=1 nothing): Log / ✏️ Change → garden/harvest/<h-…>, the whole
+//   record (↩ Undo removes it / puts the old one back) · 🗑 Remove → null (↩ Undo puts it back) · "first picking?" Yes →
+//   garden/plantings/<pid>/did/first (↩ Undo removes it) · 💲 a price → garden/money/prices/<crop> {p, unit} (↩ Undo) ·
+//   🥕 → Pantry → the Kitchen's own panAdd (only on this tap; never in a dry run; never when the Kitchen area is off; never for a
+//   line already sent), then garden/harvest/<h-…>/pantry = today, one field. panAdd is handed to gardenharvest.js's pantrySend,
+//   which checks all of that before calling it.
+let hvForm=null, hvMsg="", hvPrice=null, hvPMsg="", hvOffer=null, hvAll=false;
+function HV(){return FILES.harvest.ok()?window.HA_GARDEN_HARVEST:null;}
+function hvPeople(){try{return typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF)?ROSTER_DEF.map(k=>({id:String((k&&k.id)||""),name:String((k&&k.name)||"")})):[];}catch(e){return [];}}   // the family's own people, never a built-in name
+function hvCrop(id){const C=core();const f=C&&findCrop(C,id);return f?{name:f.crop.name,emoji:f.crop.emoji}:null;}   // own crops through myPack (findCrop)
+function hvBase(){return {can:can(),harvest:gd.harvest||{},prices:(gd.money||{}).prices||{},people:hvPeople(),today:today(),plantings:gd.plantings||{},crop:hvCrop};}
+function hvPutOk(a,val){const X=HV();return !!X&&X.putOk(a,val,hvBase());}
+function hvListen(){
+  listen("harvest");
+  if(listening.prices)return;listening.prices=true;   // garden/money/prices alone (listen() would file it under gd["money/prices"])
+  if(typeof db==="undefined"||!db){seen.prices=true;return;}
+  try{db.ref("garden/money/prices").on("value",s=>{const v=s.val();gd.money=Object.assign({},gd.money,{prices:(v&&typeof v==="object")?v:{}});seen.prices=true;changed();});}catch(e){seen.prices=true;}
+}
+function hvWait(){   // "" when the file and both nodes are in; otherwise the line to show
+  hvListen();need("harvest");need("extra");   // the longer crop list too, so a picking of one of those crops shows its name
+  if(fst.harvest==="fail")return '<div class="gdn-sub">Couldn\'t load the harvest log. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>';
+  return HV()&&seen.harvest&&seen.prices?"":'<div class="gdn-sub">Opening the harvest log…</div>';
+}
+function hvCrops(C){const L=[],add=c=>{if(c&&c.id)L.push({id:c.id});};(C.B.crops||[]).forEach(add);const X=FILES.extra.ok()?xv(C):null;if(X)(X.crops||[]).forEach(add);(myPack(C).crops||[]).forEach(add);return L;}
+function hvPantryOk(){try{return typeof panAdd==="function"&&(typeof areaOn!=="function"||!!areaOn("kitchen"));}catch(e){return false;}}   // the Kitchen area is on
+function hvZone(n){try{return typeof grPlaceGuess==="function"?grPlaceGuess(n):"produce";}catch(e){return "produce";}}   // the Kitchen's own guess
+function hvSpent(){return undefined;}   // 💰 Money (its own step) hands its "spent this year" figure in here when it lands
+function hvCtx(C){return Object.assign(hvBase(),{year:thisYear(),picks:livePicks(),crops:hvCrops(C),me:isMom()?"mom":"dad",esc,q,badge:s=>badge(C,s),
+  form:hvForm,msg:hvMsg,priceForm:hvPrice,priceMsg:hvPMsg,offer:hvOffer,all:hvAll,dry:dry(),pantryOk:hvPantryOk(),zoneFor:hvZone,spent:hvSpent()});}
+function harvestHTML(C){const w=hvWait();return w?'<div class="gdn-h3">🥕 Harvest</div>'+w:HV().pageHTML(hvCtx(C));}
+function hvQuickBtn(o){   // 🥕 Picked some on a 🌱 Growing now line: in the ground, or picking already begun
+  const p=o&&o.p,d=(p&&p.did)||{};
+  if(!can()||!p||!p.crop||!(d.first||d.out||(o.n&&o.n.step==="harvest")))return "";
+  return '<button class="gdn-btn sm" onclick="gdnHvQuick('+q(p.crop)+')">🥕 Picked some</button>';
+}
+function hvVal(id){try{const e=document.getElementById(id);return e&&e.value!=null?String(e.value):"";}catch(e){return "";}}
+function hvDraft(){const d={qty:hvVal("gdn-hvq"),iso:hvVal("gdn-hvd"),by:hvVal("gdn-hvb")};if(root&&String(root.innerHTML||"").indexOf('id="gdn-hvp"')>=0)d.planting=hvVal("gdn-hvp");return d;}   // planting only when the chooser was drawn
+function hvVals(){return Object.assign({crop:hvForm&&hvForm.crop,unit:hvForm&&hvForm.unit},hvDraft());}
+function gdnHvCrop(id){if(!can()||!HV())return;hvForm={hid:"new",crop:String(id||"")};hvMsg="";hvOffer=null;draw();}
+function gdnHvUnit(u){if(!hvForm)return;hvForm.draft=hvDraft();hvForm.unit=String(u||"");draw();}
+function gdnHvSave(){
+  const X=HV(),C=core();if(!can()||!X||!C||!hvForm)return;
+  const P=X.savePlan(hvCtx(C),hvVals(),sid("h-"),Date.now());
+  if(P.err){hvMsg=P.err;hvForm.draft=hvDraft();draw();return;}
+  if(put(P.path,P.val)){undo=P.undo;hvOffer=P.offer||null;hvForm=null;hvMsg="";}
+  draw();
+}
+function gdnHvNo(){hvForm=null;hvMsg="";draw();}
+function gdnHvEdit(hid){if(!can()||!HV()||!(gd.harvest||{})[hid])return;hvForm={hid:String(hid)};hvMsg="";hvOffer=null;draw();}
+function gdnHvRemove(hid){
+  const X=HV(),C=core();if(!can()||!X||!C)return;
+  const R=X.removePlan(hvCtx(C),String(hid||""));
+  if(R&&put(R.path,null))undo=R.undo;
+  if(hvForm&&hvForm.hid===hid)hvForm=null;
+  draw();
+}
+function gdnHvPantry(hid){   // the ONE place garden.js hands the Kitchen's panAdd over, and only on this tap
+  const X=HV(),C=core();if(!can()||!X||!C)return;
+  msg="";
+  const r=X.pantrySend(hvCtx(C),String(hid||""),{panAdd:typeof panAdd==="function"?panAdd:null,put});
+  if(r.ok){toast(r.toast);undo=null;}else msg=r.msg;   // the pantry keeps the item, so no ↩ Undo is left showing for it
+  draw();
+}
+function gdnHvFirstYes(){const O=hvOffer;hvOffer=null;if(O&&can()&&put(O.path,O.val))undo={path:O.path,text:"✓ First picking marked, "+fmtIso(O.val)};draw();}
+function gdnHvFirstNo(){hvOffer=null;draw();}
+function gdnHvPrice(c){if(!can()||!HV())return;hvPrice=String(c||"");hvPMsg="";draw();}
+function gdnHvPriceSave(){
+  const X=HV(),C=core();if(!can()||!X||!C||!hvPrice)return;
+  const P=X.pricePlan(hvCtx(C),hvPrice,{p:hvVal("gdn-hvpp"),unit:hvVal("gdn-hvpu")});
+  if(P.err){hvPMsg=P.err;draw();return;}
+  if(put(P.path,P.val)){undo=P.undo;hvPrice=null;hvPMsg="";}
+  draw();
+}
+function gdnHvPriceNo(){hvPrice=null;hvPMsg="";draw();}
+function gdnHvPriceRemove(c){const X=HV(),C=core();if(!can()||!X||!C)return;const R=X.priceRemovePlan(hvCtx(C),String(c||""));if(R&&put(R.path,null))undo=R.undo;hvPrice=null;hvPMsg="";draw();}
+function gdnHvAll(){hvAll=true;draw();}
+function gdnHvQuick(c){if(!can())return;sec="harvest";card=null;chain=null;stepAt=null;msg="";hvForm={hid:"new",crop:String(c||"")};hvMsg="";hvOffer=null;hvPrice=null;remember();draw();}
+// GARDENHARVESTPAGE_END
 function remember(){try{if(typeof HA_LS!=="undefined")HA_LS.setItem("ha_gd_sec",sec);}catch(e){}}
 
 const GD_CSS=`
@@ -2118,9 +2220,9 @@ const GD_CSS=`
 .gdn-h3{font-size:14px;font-weight:800;margin:14px 0 6px}
 .gdn-sub{font-size:12.5px;color:#64748b;line-height:1.45;margin:4px 0 8px}
 .gdn-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.gdn-tab{flex:1 1 auto;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font:800 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.gdn-tab{flex:1 0 calc(33.333% - 4px);min-width:0;box-sizing:border-box;padding:8px 4px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font:800 12.5px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gdn-tab.on{background:#2B7A78;color:#fff}
-@media (max-width:519px){.gdn-tabs{display:grid;grid-template-columns:1fr 1fr}}   /* four tabs on a phone: two rows of two, not three and one */
+@media (min-width:720px){.gdn-tabs{flex-wrap:nowrap}.gdn-tab{flex:1 1 0;font-size:13px}}   /* GARDENHARVESTPAGE: three across on a phone, one row when wider */
 .gdn-legend{font-size:11.5px;color:#475569;background:#f8fafc;border-radius:10px;padding:6px 10px;margin:4px 0 8px;line-height:1.5}
 .gdn-b{display:inline-block;font-size:10.5px;font-weight:800;border-radius:20px;padding:1px 7px;margin-left:4px;white-space:nowrap;vertical-align:1px}
 .gdn-b.ncs{background:#dcfce7;color:#166534}.gdn-b.read{background:#e0f2fe;color:#075985;white-space:normal}.gdn-b.calc{background:#f1f5f9;color:#475569}
@@ -2193,7 +2295,7 @@ window.renderGarden=function(el,ahtml,r){
   if(!(momOk()||dadOk())){el.innerHTML=(ahtml||"")+'<div class="gdn-empty" style="padding:40px">🔒 Mom and Dad only.</div>';return;}   // nothing is read for anyone else
   role=(r==="dad"||!momOk())?"dad":"mom";
   try{if(!document.getElementById("gdn-style")){const s=document.createElement("style");s.id="gdn-style";s.textContent=GD_CSS;document.head.appendChild(s);}}catch(e){}
-  if(root===null){try{const k=typeof HA_LS!=="undefined"?HA_LS.getItem("ha_gd_sec"):null;if(["week","crops","seeds","mine"].indexOf(k)>=0)sec=k;}catch(e){}}
+  if(root===null){try{const k=typeof HA_LS!=="undefined"?HA_LS.getItem("ha_gd_sec"):null;if(tabKey(k))sec=k;}catch(e){}}
   if(root!==el){edit=null;startAt=null;stepAt=null;}
   root=el;ah=ahtml||"";
   wake();SEEDN.forEach(listen);listen("mycrops");STEPN.forEach(listen);listen("spaces");listen("log");if(sec==="seeds")need("extra");draw();
@@ -2211,9 +2313,10 @@ Object.assign(window,{gdnSec,gdnOpen,gdnBack,gdnEvery,gdnPick,gdnSeason,gdnFind,
   gdnOwnAdd,gdnOwnNo,gdnOwnSave,gdnOwnEditAsk,gdnOwnEditNo,gdnOwnEditSave,gdnOwnWinAsk,gdnOwnWinNo,gdnOwnWinSave,gdnOwnWinOff,gdnOwnWinBack,gdnOwnRemove,gdnOwnShow,
   gdnUpForm,gdnUpKind,gdnUpFormNo,gdnUpSave,gdnUpOff,gdnUpWhenBack,gdnUpMove,gdnUpRemove,gdnUpDoneAsk,gdnUpNo,gdnUpDoneSave,gdnUpSnooze,
   gdnSpcAdd,gdnSpcEdit,gdnSpcKind,gdnSpcSave,gdnSpcNo,gdnSpcMove,gdnSpcRemove,gdnSpcSet,gdnWkDone,gdnWkFold,
+  gdnHvCrop,gdnHvUnit,gdnHvSave,gdnHvNo,gdnHvEdit,gdnHvRemove,gdnHvPantry,gdnHvFirstYes,gdnHvFirstNo,gdnHvPrice,gdnHvPriceSave,gdnHvPriceNo,gdnHvPriceRemove,gdnHvAll,gdnHvQuick,
   gdnEditAsk,gdnEditNo,gdnEditSave,gdnPutBack,gdnZip,gdnFrost,gdnFrostSel,gdnSafe,gdnHas,gdnRetry});
-window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{},spaces:{},log:{}},clone(d||{}));myVer++;NODES.concat(SEEDN,["mycrops"],STEPN,["spaces","log"]).forEach(k=>{seen[k]=true;});},
-  reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";chain=null;stepAt=null;seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;spcForm=null;spcMsg="";wkMsg="";wkFold={weed:false,why:false};myVer++;for(const k in lineMap)delete lineMap[k];},
+window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{},spaces:{},log:{},harvest:{},money:{}},clone(d||{}));myVer++;NODES.concat(SEEDN,["mycrops"],STEPN,["spaces","log","harvest","prices"]).forEach(k=>{seen[k]=true;});},
+  reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";chain=null;stepAt=null;seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;spcForm=null;spcMsg="";wkMsg="";wkFold={weed:false,why:false};hvForm=null;hvMsg="";hvPrice=null;hvPMsg="";hvOffer=null;hvAll=false;myVer++;for(const k in lineMap)delete lineMap[k];},
   setRoot:(el,a,r)=>{root=el;ah=a||"";if(r)role=r;},draw,put,OK:GD_OK,MOM:GD_MOM,weekNow,nowList,nowText,xWins,xv:()=>xv(core()),core,plain,actWords,badge,
   files:()=>Object.assign({},fst),seen:()=>Object.assign({},seen),listening:()=>Object.keys(listening).filter(k=>listening[k]),lines:()=>lineMap,
   growNow,nowTexts,chainOf:(pid,t)=>chainOf(core(),pid,t),chain:()=>chain,stepAt:()=>stepAt,
@@ -2223,6 +2326,7 @@ window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},da
   upkeepOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?upkeepOf(C,f):null;},CARE_FILE,monthWords,
   stepsOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?stepsOf(C,f):null;},upItems:t=>upItems(core(),t||today()),stepForm:()=>stepForm,upAt:()=>upAt,upMap:()=>upMap,MS_RE,whenOk,stepRecOk,whenWords,careWhen,
   spcForm:()=>spcForm,spcMsg:()=>spcMsg,wkMsg:()=>wkMsg,wkFold:()=>Object.assign({},wkFold),wkCtx:()=>{const C=core();return C?wkCtx(C):null;},wkOn,wxCtx:()=>{const C=core();return C?wxCtx(C,hasPicks()?weekNow():null):null;},
+  hvForm:()=>hvForm,hvMsg:()=>hvMsg,hvOffer:()=>hvOffer,hvPrice:()=>hvPrice,hvCtx:()=>{const C=core();return C?hvCtx(C):null;},TABS,
   coldOf,seedForm:()=>seedForm,seedTest:()=>seedTest,placeForm:()=>placeForm,shopAsk:()=>shopAsk,msg:()=>msg,SEEDN,
   sec:()=>sec,card:()=>card,role:()=>role,every:()=>every,undo:()=>undo,edit:()=>edit,rowsOnCard:id=>{const C=core();const f=C&&findCrop(C,id);return f?rowsOnCard(C,f):null;},prof:()=>{const C=core();return C?prof(C):null;}};
 })();

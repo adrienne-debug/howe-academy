@@ -97,6 +97,15 @@ console.log("\n# who: Mom, or Dad on his own link — a kid's device, a TV, anyo
   M.load(); M.serveAll({});
   ok("then This week, with the friendly start for a family with no picks", /Pick the crops you want to grow/.test(M.html()) && /gdnSec\('crops'\)/.test(M.html()));
   ok("opening it wrote nothing", M.writes.length === 0);
+  // GARDENHARVESTPAGE 2026-12-03: the tab bar settled for six (Money's slot absent until its step lands), and 🥕 Harvest reads and loads only for itself
+  ok("the tabs, in order: 📅 This week · 🌱 Crops · 🫘 Seeds · 🥕 Harvest · ⚙ My garden (no Money tab yet)", M.T.TABS.map(t => t[1]).join(" · ") === "📅 This week · 🌱 Crops · 🫘 Seeds · 🥕 Harvest · ⚙ My garden" && (M.html().match(/class="gdn-tab[ "]/g) || []).length === 5 && !/💰/.test(M.html()), M.T.TABS);
+  ok("the tab bar: three across on a phone, one row on a wider screen, no label wrapping inside a tab", /\.gdn-tab\{flex:1 0 calc\(33\.333% - 4px\);min-width:0;[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/.test(SRC) && /@media \(min-width:720px\)\{\.gdn-tabs\{flex-wrap:nowrap\}\.gdn-tab\{flex:1 1 0;font-size:13px\}\}/.test(SRC));
+  ok("This week reads no garden/harvest or garden/money/prices and loads no gardenharvest.js", M.listens.every(p => p !== "garden/harvest" && p !== "garden/money/prices") && M.files().indexOf("gardenharvest.js") < 0);
+  M.ctx.gdnSec("harvest");
+  ok("🥕 Harvest: two more listeners (garden/harvest, garden/money/prices) and gardenharvest.js, once", M.listens.length === 17 && M.listens.slice(15).sort().join() === "garden/harvest,garden/money/prices" && M.files().filter(f => f === "gardenharvest.js").length === 1, [M.listens.slice(15), M.files()]);
+  M.ctx.gdnSec("week"); M.ctx.gdnSec("harvest");
+  ok("…and only once", M.listens.length === 17 && M.files().filter(f => f === "gardenharvest.js").length === 1);
+  M.ctx.gdnSec("week");
   const D = boot({ mom: false, kiosk: true }); D.open("dad");
   ok("Dad's own link opens it (role dad), with the same listeners", D.T.role() === "dad" && D.listens.length === 15 && !/Mom and Dad only/.test(D.html()));
   const MD = boot(); MD.open("dad");
