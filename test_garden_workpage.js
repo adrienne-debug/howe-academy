@@ -240,6 +240,11 @@ console.log("── 9b · a bed shared by crops with no size says so (SHAREDBED,
   const c2 = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: tom, p2: pep } }), V2 = G.view(c2), n2 = [V2.now.total, V2.now.weed, V2.season.total];
   const c3 = mk({ spaces: { "s-bed1": bed("bare") }, plantings: { p1: Object.assign({}, tom, { area: 16 }), p2: Object.assign({}, pep, { area: 16 }) } }), V3 = G.view(c3), n3 = [V3.now.total, V3.now.weed, V3.season.total];
   ok("the page's week for two crops with no size = the same two given 16 sq ft each (the bed's weeding counted once)", n2[0] === n3[0] && n2[1] === n3[1], [n2, n3]);
+  const cel = (p, w, h) => Object.assign({}, p, { cells: { x: 0, y: 0, w, h } });
+  const fullL = line({ p1: cel(tom, 4, 4), p2: cel(bas, 4, 4), p3: pep }), halfL = line({ p1: cel(tom, 2, 2), p2: pep });
+  ok("two placed crops fill the bed + one not placed: \"…: no room left in this bed on the map — place it or make the others smaller\"",
+    fullL.includes(": no room left in this bed on the map — place it or make the others smaller") && !/share/.test(fullL), fullL);
+  ok("tomatoes placed on 2 × 2 + peppers not placed: no \"no room\" line and no \"crops share\" line", !/no room|crops share/.test(halfL), halfL);
   const rows = text(G.cardHTML(Object.assign(mk({ spaces: { r: { name: "Rows", kind: "rows", sqft: 100, order: 1 } }, plantings: { a: Object.assign({}, tom, { space: "r" }), b: Object.assign({}, pep, { space: "r" }) } })), "r"));
   ok("rows say \"these rows\"", rows.includes("2 crops share these rows"), rows);
 }

@@ -576,12 +576,13 @@ function plantingArea(p, space) {
 // they split evenly what the sized ones in the ground that week leave (never below zero). A spring carrot and a fall carrot never
 // share; tomatoes beside them share only the weeks they overlap with whichever carrot is there then (the hub's rule 2026-12-03).
 // A one-time job dated before its planting goes in (readying the bed, stakes) or after it ends takes the share the planting has in
-// its first or last week. A planting alone in its space comes out exactly as before, and so does one unsized planting beside sized
-// ones (it still counts the whole space). Weeding is by area, so the bed's weeding is counted once; looking over and picking stay
-// per crop, on its share.
+// its first or last week. A planting alone in its space comes out exactly as before. The hub's rule 2026-12-03 (for the map's
+// half-finished state — tomatoes placed on 2 × 2 squares, peppers not yet): ONE unsized planting beside sized ones also gets only
+// what they leave, not the whole bed again; where they fill the bed it gets nothing (A 0) and the page says so in plain words.
+// Weeding is by area, so the bed's weeding is counted once; looking over and picking stay per crop, on its share.
 function ownSize(p) { return +p.area > 0 || !!(p.cells && +p.cells.w > 0 && +p.cells.h > 0); }
 // bedShares(space, plantings, weekStartDay, year, ctx) → Map planting → {A (sq ft), n (unsized plantings sharing), rest (sized ones
-// in the ground took their part first)}; plantings not sharing that week are left out (they use plantingArea as before)
+// in the ground took their part first)}; a planting alone in the space that week is left out (it uses plantingArea as before)
 function bedShares(space, mine, ws, year, ctx) {
   const SA = spaceArea(space), packs = packsOf(ctx), L = [], out = new Map();
   mine.forEach(p => { if (!p || !p.crop) return; const tl = timeline(p, classOf(p.crop, packs), year, ctx); if (tl.ok) L.push({ p, s: tl.start, e: tl.end, own: ownSize(p), A: plantingArea(p, space) }); });
@@ -589,7 +590,7 @@ function bedShares(space, mine, ws, year, ctx) {
     if (x.own) return;
     const on = x.s <= ws + 6 && x.e >= ws, a = on ? ws : x.s > ws + 6 ? x.s : x.e - 6, z = a + 6;   // this week, or its first / last week
     const here = L.filter(y => y.s <= z && y.e >= a), u = here.filter(y => !y.own).length, sized = here.filter(y => y.own).reduce((t, y) => t + y.A, 0);
-    if (u >= 2) out.set(x.p, { A: Math.max(0, SA - sized) / u, n: u, rest: sized > 0 });
+    if (u >= 2 || sized > 0) out.set(x.p, { A: Math.max(0, SA - sized) / u, n: u, rest: sized > 0 });
   });
   return out;
 }
@@ -612,9 +613,10 @@ function weekInner(p, space, weekStartISO, ctx, share, bed) {   // bed: this pla
   const A = bed ? bed.A : plantingArea(p, space);
   const tl = timeline(p, ci, year, ctx);
   const res = zero({ crop: cropInfo, area: r1(A), notes: tl.notes.slice() });
-  if (bed) res.shared = { n: bed.n, rest: bed.rest };
+  if (bed) res.shared = { n: bed.n, rest: bed.rest, full: !(bed.A > 0) };
   if (ci.fallback) res.notes.unshift(ci.why);
   if (!tl.ok) return res;
+  if (bed && !(A > 0)) { res.active = tl.start <= we && tl.end >= ws; return res; }   // SHAREDBED: no room left this week — nothing counted
   const parts = [];
   const push = (kind, what, minutes, because, keys) => { if (minutes > 0) parts.push({ what, kind, minutes: r1(minutes), because, sure: weakest(keys.map(k => cs(T, k))), _m: minutes }); };
   // one-time jobs dated inside this week (also those of next/previous year's perennial calendar are in `year`)

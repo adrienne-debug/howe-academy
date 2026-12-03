@@ -206,7 +206,8 @@ function drivers(ctx, V, sid) {
   r.plantings.forEach(p => {
     if (!p.active) return;
     const wp = (p.parts || []).find(x => x.kind === "weed"), b = wp ? wp.because : "", name = cropWord(ctx, p.crop && p.crop.id, p.crop && p.crop.name);
-    if (p.crop && p.crop.fallback) out.push(name + ": no crop numbers for this one — counted as a plain planting");
+    if (p.shared && p.shared.full) out.push(name + ": no room left in " + hereWord(s, cat) + " on the map — place it or make the others smaller");   // SHAREDBED
+    else if (p.crop && p.crop.fallback) out.push(name + ": no crop numbers for this one — counted as a plain planting");
     else if (/weed-free/.test(b)) out.push(name + ": young, keep it weed-free");
     else if (/picking season/.test(b)) out.push(name + ": picking season");
     else if (/leaves now shade/.test(b)) out.push(name + ": leaves shade the soil");

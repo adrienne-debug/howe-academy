@@ -263,8 +263,15 @@ console.log("── 6 · whatIf ──");
   const mvS = W.whatIf(S, Pl, { move: { planting: "t1", to: "C" } }, 2026, ctx);
   ok("…the same move into Bed C with its two carrots: they share the weeks they overlap, so the year goes down (−220.2 min; Bed T −436.5, Bed C +216)",
     mvS.ok && mvS.diffMinutes === -220.2 && mvS.diffBySpace.T === -436.5 && mvS.diffBySpace.C === 216 && mvS.diffBySpace.B === 0, [mvS.diffMinutes, mvS.diffBySpace]);
-  const add = W.whatIf(S, Pl, { add: { id: "n", crop: "okra", space: "T", how: "direct", plan: { sown: "2026-05-15" }, area: 8 } }, 2026, ctx);
-  ok("adding okra adds work; removing the blackberries takes work away", add.diffMinutes > 0 && W.whatIf(S, Pl, { remove: "b1" }, 2026, ctx).diffMinutes < 0);
+  // the tomatoes given 24 sq ft for this one (SHAREDBED 2026-12-03, the hub's rule): with both sized the answer does not hang on how
+  // an unsized planting shares, so it still tests that adding a planting adds work
+  const okra = { id: "n", crop: "okra", space: "T", how: "direct", plan: { sown: "2026-05-15" }, area: 8 };
+  const add = W.whatIf(S, Pl.map(p => p.id === "t1" ? Object.assign({}, p, { area: 24 }) : p), { add: okra }, 2026, ctx);
+  ok("adding okra adds work; removing the blackberries takes work away", add.diffMinutes > 0 && W.whatIf(S, Pl, { remove: "b1" }, 2026, ctx).diffMinutes < 0, add.diffMinutes);
+  // SHAREDBED on purpose: the old setup — okra (8 sq ft) beside tomatoes with no size. The tomatoes now get the other 24 sq ft in the
+  // weeks the okra is in, not the whole bed again, so the okra adds only +8.6 min (Bed T +9.3), not the +99 it did before
+  const addS = W.whatIf(S, Pl, { add: okra }, 2026, ctx);
+  ok("…okra beside tomatoes with no size: the tomatoes give up its 8 sq ft in the weeks it is in (+8.6 min; Bed T +9.3)", addS.ok && addS.diffMinutes === 8.6 && addS.diffBySpace.T === 9.3, [addS.diffMinutes, addS.diffBySpace]);
   ok("drip instead of hand on Bed C lowers the year", W.whatIf(S, Pl, { space: "C", water: "drip" }, 2026, ctx).diffMinutes < 0);
   ok("an unknown change changes nothing and says so", safe(() => { const z = W.whatIf(S, Pl, { space: "nope", mulch: "organic" }, 2026, ctx); return !z.ok && z.diffMinutes === 0 && /nothing changed/.test(z.says); }, false));
 }
@@ -410,9 +417,22 @@ console.log("── 12 · a bed shared by crops with no size (SHAREDBED, the hub
   ok("one sized planting (8 sq ft) and two without: the sized one keeps its 8, the two share the other 24",
     J(mix.plantings.map(x => x.total)) === J(W.spaceWeek(b4, [sz(tom, 12), sz(pep, 12), sz(bas, 8)], wk, ctx).plantings.map(x => x.total))
     && J(mix.plantings.map(x => x.area)) === "[12,12,8]" && mix.plantings[0].shared.rest === true && !mix.plantings[2].shared, mix.plantings.map(x => [x.area, x.shared]));
+  // the hub's rule 2026-12-03 (the map half done): ONE unsized planting beside sized ones gets only what they leave
   const lone = W.spaceWeek(b4, [tom, sz(pep, 8)], wk, ctx);
-  ok("one sized planting and ONE without: as before (the one without still counts the whole bed; nothing is shared)",
-    J(lone.plantings.map(x => x.area)) === "[32,8]" && lone.plantings.every(x => !x.shared));
+  ok("one sized planting (8 sq ft) and ONE without: the one without gets the other 24, not the whole bed again",
+    J(lone.plantings.map(x => x.area)) === "[24,8]" && lone.plantings[0].shared && lone.plantings[0].shared.n === 1 && lone.plantings[0].shared.rest && !lone.plantings[1].shared,
+    lone.plantings.map(x => [x.area, x.shared]));
+  const cel = (p, w, h) => Object.assign({}, p, { cells: { x: 0, y: 0, w, h } }), soil = g => (g.parts.find(x => x.what === "weed the empty soil") || { minutes: 0 }).minutes;
+  const half = W.spaceWeek(b4, [cel(tom, 2, 2), pep], wk, ctx), solo = W.spaceWeek(b4, [cel(tom, 2, 2)], wk, ctx);
+  ok("tomatoes placed on 2 × 2 squares + peppers not placed: peppers on 28 sq ft, 32 in the ground, no empty soil",
+    half.plantings[1].area === 28 && half.plantings.reduce((a, x) => a + x.area, 0) === 32 && soil(half) === 0 && half.parts.every(x => x.what !== "weed the empty soil"),
+    [half.plantings.map(x => x.area), soil(half)]);
+  ok("tomatoes placed alone on 2 × 2: the other 28 sq ft are counted as empty soil", soil(solo) > 0 && /28 sq ft not planted/.test(solo.parts.find(x => x.what === "weed the empty soil").because)
+    && solo.plantings[0].area === 4 && !solo.plantings[0].shared, solo.parts);
+  const fullB = W.spaceWeek(b4, [cel(tom, 4, 4), Object.assign(cel(bas, 4, 4), { id: "z" }), pep], wk, ctx);
+  ok("two placed crops filling the bed + one not placed: it gets nothing (marked full), and the bed stays 32", fullB.plantings[2].area === 0 && fullB.plantings[2].shared.full === true
+    && fullB.plantings[2].total === 0 && fullB.plantings[2].active && fullB.plantings.reduce((a, x) => a + x.area, 0) === 32, fullB.plantings.map(x => [x.area, x.shared]));
+  ok("…and not a minute for it in a week the bed is full, not even watering it in", W.spaceWeek(b4, [cel(tom, 4, 4), Object.assign(cel(bas, 4, 4), { id: "z" }), pep], "2026-04-27", ctx).plantings[2].total === 0);
   const full = W.spaceWeek(b4, [tom, pep, sz(bas, 20), Object.assign(sz(bas, 20), { id: "z2" })], wk, ctx);
   ok("sized plantings that fill the bed leave the others nothing, never below zero", full.plantings.slice(0, 2).every(x => x.area === 0 && x.total >= 0) && full.total >= 0, full.plantings.map(x => x.area));
   const spr = { id: "c1", crop: "carrot", space: "b", how: "direct", plan: { sown: "2026-03-02" } }, fal = { id: "c2", crop: "carrot", space: "b", how: "direct", plan: { sown: "2026-08-17" } };
