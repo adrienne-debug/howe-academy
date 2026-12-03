@@ -54948,7 +54948,7 @@ function unitToggleWeekList(unitId){
 //   leaf. A break day is never a run day (famRunDates / uftBaseRuns skip it), so the sitting is never "owed", the pace (perWeek) and
 //   the lesson map's past days are untouched, and after the break the unit carries on from its new place on its normal days.
 //   Kids see the day and the activity names — no new buttons. Nothing here lays a card or writes a week; smapIsOff, uftOnDay,
-//   famKidIn, the evening sweep, WKPROJ / WKVIEW and plan dates are untouched. Every save: Mom only, db && !_dryRun().
+//   famKidIn, the evening sweep, the week projection / Week page and plan dates are untouched. Every save: Mom only, db && !_dryRun().
 function ubrOn(u){ return !!(u&&u.breakRun===true); }
 function ubrJ(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
 function ubrLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
