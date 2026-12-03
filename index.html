@@ -2910,6 +2910,7 @@ function _lsOff(slot,kid,iso){
   const C=(typeof calendarData!=="undefined"&&calendarData)||{}, o=((C.kidOverrides||{})[kid]||{})[iso]; let p="";
   [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date); if(!p&&s&&iso>=s&&iso<=e) p=v.pause||"school"; }); });
   if(p==="all"||(p==="chores"&&slot!=="morning"&&slot!=="evening")) return "hid";
+  if(typeof holDay==="function"&&(holDay(iso)||{}).free) return "kid";   // HOLHOME: nothing is taken away — a tick counts, an unticked row is excused
   return (o&&o.school===false)?"kid":"";
 }
 // One day of one list: 1 = every due row ticked on its day · 0 = passed over · -1 = a row missed (today: not finished yet).
@@ -3039,6 +3040,7 @@ function _rtBeforeFrom(st,dayName,prevWeek){
 // under LAST week — living-room week, when they were never due — and the open list blocked her chores from counting done.
 // rtLateDays looked back by weekday only; this asks stepCycleOk about the real date of the day it would call missed.
 function _rtOffCycle(st,dayName,prevWeek){
+  if(st&&typeof holOffCycle==="function"&&holOffCycle(st,dayName,prevWeek)) return true;   // HOLHOME: it was off the 🎄 holiday list that day
   if(!st||!(st.cycW||st.trav)||typeof stepCycleOk!=="function") return false;   // TRIPMODE
   let iso=(typeof routineDateISO==="function")?routineDateISO(dayName):null; if(!iso) return false;
   if(prevWeek){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()-7); iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -10266,6 +10268,85 @@ const BRK_EMPTY=Object.freeze({built:Object.freeze({ok:1,brk:1}),plan:Object.fre
 // day, the day's plan is an empty one, so its house rows stay hidden and none are added.
 function brkStandR(iso){ try{ if(!iso||typeof hdOn!=="function"||!hdOn()) return null; return brkPaused(iso)?BRK_EMPTY:null; }catch(x){ return null; } }
 // BREAKSTAND_END
+// 🎄 HOLHOME_START — a holiday at home (Adrienne 2026-12-02: "The vacation planner, I think, also needs a part where it could be asked,
+//   is this a holiday vacation at home? … the kids are still going to be at home and would need to do their chores, or maybe things in
+//   a condensed list of that"; another family's mom 2026-12-03: chores = "A short holiday list I pick once and reuse" · stars = "Kids
+//   can earn, but nothing is taken away"; her "Yes, both" 2026-12-03). Two new leaves on a break record that is not a trip
+//   (calendar/holidays|vacations/<id>); a record with neither reads exactly as before:
+//     lists:"short" (its pause stays "school") — on its days a list row shows only with its 🎄 switch, household/jobs/<id>/hol = true
+//       (set once on the 🎄 Holiday list sheet, house.js HOLLIST; a laundry-line row follows the break's own 🧺 pick). A row that is
+//       off is a row that does not travel: not shown, not due, never late or missed. A list left with nothing is not drawn, and the
+//       house plan builds no day (hdEnsure), so a house chore shows only when it is on the list.
+//     stars:"earn" — a tick pays as on any day and nothing is taken: from the break's first day to the morning after its last,
+//       nothing is late, falls, drops, costs a star, files "— not done", breaks a 🔥 or loses tech.
+//   Both go through the trip's own four doors, widened at the foot of this block, so a trip and a holiday at home cannot drift:
+//   tripRowOff · tripAny (which rows show), tripAway (an empty list is not drawn), tripFrom (the clean start every rule that costs
+//   already reads). Reads only: the form's picks ride calSave's one record write (holFormRead). Two breaks on one day: either one's
+//   pick holds that day. A trip day keeps the trip's rules.
+let _holM={};
+function holList(){ const C=(typeof calendarData!=="undefined"&&calendarData)||{}, V=[], ok=function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x||""); }; let k="";
+  [C.holidays,C.vacations].forEach(function(c,ci){ for(const id in (c||{})){ const v=c[id]; if(v&&v.pause!=="trip"&&(v.lists==="short"||v.stars==="earn")){ V.push([v,ci]); k+=id+"|"+v.start+v.date+v.end+v.pause+v.lists+v.stars+"|"+(v.name||"")+"|"; } } });
+  if(_holM.k===k) return _holM.o; const o=[];
+  V.forEach(function(x){ const v=x[0], s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date); if(ok(s)) o.push({s:s,e:ok(e)&&e>s?e:s,short:v.lists==="short"&&(v.pause||"school")==="school",free:v.stars==="earn",name:v.name||(x[1]?"Vacation":"Holiday")}); });
+  _holM={k:k,o:o,d:{}}; return o; }
+// that day's picks — {short, free} — or null (no break with a pick: every family that never chose)
+function holDay(iso){ const L=holList(); if(!iso||!L.length) return null; const M=_holM.d; if(iso in M) return M[iso]; let sh=false, fr=false;
+  L.forEach(function(b){ if(iso>=b.s&&iso<=b.e){ sh=sh||b.short; fr=fr||b.free; } }); return M[iso]=(sh||fr)?{short:sh,free:fr}:null; }
+function holShortOn(iso){ const d=holDay(iso); return !!d&&d.short&&!(typeof tripDay==="function"&&tripDay(iso)); }
+function holRowOff(st,iso){ return !!st&&st.hol!==true&&!st.line&&holShortOn(iso); }
+// a past day of this week (prev: of last week), dated from today's clock: a break day has no date in the week's own map
+function holOffCycle(st,dn,prev){ if(!holList().length||typeof _todayDay!=="string") return false; const a=DAYS_ALL.indexOf(dn), b=DAYS_ALL.indexOf(_todayDay);
+  return a>=0&&b>=0&&holRowOff(st,_amIsoAdd(_amToday(),_rtPos(a)-_rtPos(b)-(prev?7:0))); }
+// the morning after the last "nothing is taken away" break that has begun ("" = none)
+function holFrom(){ const t=_amToday(); let f=""; holList().forEach(function(b){ const x=_amIsoAdd(b.e,1); if(b.free&&b.s<=t&&x>f) f=x; }); return f; }
+function holListN(){ let n=0; try{ const J=hhJobs(); for(const id in J){ const j=J[id]; if(j&&j.hol===true&&j.status!=="retired"&&ROSTER.indexOf(j.who)>=0) n++; } }catch(e){} return n; }
+// Mom's line on the break card: today is a short-list day and no row is on the list yet (the kids see nothing owed)
+function holCardHTML(){ if(!momHere()||!holShortOn(_amToday())||holListN()) return "";
+  return '<button onclick="holListGo()" style="margin:0 0 8px;padding:9px 14px;border-radius:12px;border:2px dashed #15803d;background:#fff;color:#15803d;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">🎄 Pick your holiday list</button>'
+    +'<div style="font-size:12px;color:var(--muted);max-width:300px;margin:0 0 18px">No rows are on it yet, so the kids’ lists are empty today.</div>'; }
+function holListGo(){ if(momHere()) haLazyLoad("house").then(function(){ typeof holListOpen==="function"&&holListOpen(); }).catch(Boolean); }   // the sheet's door (house.js)
+// The break form: Where will you be? · Lists · Stars. They drive the old Pauses pick (now a hidden row, still what calSave reads).
+function holFormHTML(x){ const p=(x&&x.pause)||"school", trip=p==="trip", li=(x&&x.lists==="short"&&p==="school")?"short":p==="chores"?"ampm":p==="all"?"none":"all", st=x?(x.stars==="earn"?"earn":"normal"):"earn";
+  const op=function(a,cur){ return a.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'; }).join(""); };
+  return '<div class="gcal-form-row"><label>Where will you be?</label><select id="cal-add-where" onchange="holFormSync()">'+op([["home","🏠 At home"],["trip","🧳 Away on a trip"]],trip?"trip":"home")+'</select></div>'
+    +'<div class="gcal-form-row" id="cal-hol"'+(trip?' style="display:none"':'')+'><label>Lists</label><select id="cal-add-lists" onchange="holFormSync()">'+op([["all","Everything"],["short","A short holiday list"],["ampm","Morning and bedtime only"],["none","Nothing"]],li)+'</select>'
+    +'<button type="button" id="cal-hol-pick" onclick="holListGo()"'+(li==="short"?'':' style="display:none"')+'>🎄 Pick the holiday list</button>'
+    +'<label>Stars</label><select id="cal-add-stars">'+op([["earn","Kids can earn, nothing is taken away"],["normal","Same as a normal day"]],st)+'</select></div>'
+    +'<div class="gcal-form-row" style="display:none">'; }
+function holFormSync(){ const g=function(i){ return document.getElementById(i); }, w=g("cal-add-where"), l=g("cal-add-lists"), p=g("cal-add-pause"), r=g("cal-hol"), b=g("cal-hol-pick"); if(!w||!l||!p) return;
+  const trip=w.value==="trip"; p.value=trip?"trip":({ampm:"chores",none:"all"}[l.value]||"school");
+  if(r) r.style.display=trip?"none":""; if(b) b.style.display=(!trip&&l.value==="short")?"":"none"; if(typeof calLaundryFollow==="function") calLaundryFollow(); }
+// calSave builds the whole record afresh: the two picks join it here (Mom only). No pick on this screen, or not Mom: what was saved stays.
+function holFormRead(e,type){ const l=document.getElementById("cal-add-lists"), s=document.getElementById("cal-add-stars"); if(!e||e.pause==="trip") return;
+  if(!l||!s||!momHere()){ const was=calEditId?((type==="holiday"?calendarData.holidays:calendarData.vacations)||{})[calEditId]:null;
+    if(was&&was.lists==="short"&&e.pause==="school") e.lists="short"; if(was&&was.stars==="earn") e.stars="earn"; return; }
+  if(l.value==="short"&&e.pause==="school") e.lists="short"; if(s.value==="earn") e.stars="earn"; }
+// The trip's own doors, widened: each keeps the trip's answer and adds the holiday's.
+if(typeof tripFrom==="function"&&typeof tripRowOff==="function"&&typeof tripAny==="function"&&typeof tripAway==="function"){
+  const F=tripFrom, R=tripRowOff, Y=tripAny, A=tripAway;
+  tripFrom=function(){ const a=F(), b=holFrom(); return a>b?a:b; };
+  tripRowOff=function(st,iso){ return R(st,iso)||holRowOff(st,iso); };
+  tripAny=function(st){ return Y(st)||holList().length>0; };
+  tripAway=function(dn){ return A(dn)||holShortOn(routineDateISO(dn)); };
+}
+/*BRKSTAND*/// ⏸ BREAKSTAND's own doors, widened the same way (the hub's review 2026-12-03: "make the short-list day behave like BREAKSTAND's day
+//   for the readers and the look-ahead … one rule, not two"): a short-list day is a day the house plan stands down, as on a chores break.
+//   brkStandR — with no plan stored for the day, its plan is an empty one (HOL_EMPTY), so no house row the plan hands out is on anyone's
+//   list, kids and grown-ups alike; the one difference from a chores day: a house chore ON the holiday list stays its owner's own row
+//   (hdRtSteps and hdCleanRows read HOL_EMPTY's built.hol). brkRuns — its days join the runs, so a turn carried from before is not
+//   carried past it (brkHdOv) and an every-N chore whose turn fell in it counts that turn as done (HOUSEENG restOv): the first day after
+//   is an ordinary day. The look-ahead (house.js hpOv → hpRun) gets the same days, shown "<name> (🎄 holiday list only)". A plan stored
+//   for the day before the break was saved stays, as BREAKSTAND keeps a built day; its kids' rows off the list are still hidden (above).
+const HOL_EMPTY=Object.freeze({built:Object.freeze({ok:1,brk:1,hol:1}),plan:Object.freeze({}),over:Object.freeze({})});
+if(typeof brkStandR==="function"&&typeof brkRuns==="function"&&typeof _brkAdd==="function"){
+  const SR=brkStandR, RU=brkRuns;
+  brkStandR=function(iso){ const a=SR(iso); if(a) return a; try{ return (iso&&typeof hdOn==="function"&&hdOn()&&holShortOn(iso))?HOL_EMPTY:null; }catch(x){ return null; } };
+  brkRuns=function(){ const R=RU(), H={}; holList().forEach(function(b){ if(b.short) for(let d=b.s,i=0;d<=b.e&&i<400;d=_brkAdd(d,1),i++) if(!(d in H)&&holShortOn(d)) H[d]=b.name+" (🎄 holiday list only)"; });
+    if(!Object.keys(H).length) return R; R.forEach(function(r){ for(let d=r.s,i=0;d<=r.e&&i<400;d=_brkAdd(d,1),i++) H[d]=r.name; });
+    const out=[]; Object.keys(H).sort().forEach(function(d){ const l=out[out.length-1]; if(l&&_brkAdd(l.e,1)===d) l.e=d; else out.push({s:d,e:d,name:H[d]}); }); return out; };
+}/*BRKSTAND_*/
+// ⇢ house.js: HOLLIST
+// HOLHOME_END
 // 📅 BOARDWK_START — "is the week on the board this week?" (DESIGN_break_week_2026-11-24 §3 Option 4 Rule A; her "Yes, build it"
 //   2026-11-24). A week the plan does not cover (a full break week, a two-week break, every week after the plan ends) builds no
 //   week, so the board keeps LAST school week and every record filed by week + day name is last week's (a forfeited Tuesday pool
@@ -10570,6 +10651,7 @@ function renderScheduleBreakCard(brk){
     '<div style="font-family:\'Fraunces\',serif;font-size:27px;font-weight:700;color:var(--text);margin-bottom:4px">'+esc(nm)+'</div>'+
     '<div style="font-size:13px;font-weight:800;color:#1a6b5a;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px">'+scope+'</div>'+
     '<div style="font-size:15px;color:var(--muted);max-width:300px;margin-bottom:'+(resumeTxt?"20px":"0")+'">'+sub+'</div>'+
+    ((typeof holCardHTML==="function")?holCardHTML():"")+   // HOLHOME: Mom's "Pick your holiday list" when no row is on it yet
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
@@ -15553,6 +15635,7 @@ let _hhWasOn=false;
 function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover)||(typeof hhAutoTake==="function"&&hhAutoTake()); }   // 🧹 HHDEADENDS D1: a household starts on (memory only)
 const HH_STEP_KEYS=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","trav"];   // TRIPMODE
 function _hhPickStep(st){ const o={}; HH_STEP_KEYS.forEach(function(k){ const v=st&&st[k]; if(v!==undefined&&v!==null&&v!=="") o[k]=v; }); if(o.pts===undefined) o.pts=0; else o.pts=parseInt(o.pts,10)||0; if(!o.cad) o.cad="daily"; return o; }
+if(HH_STEP_KEYS.indexOf("hol")<0) HH_STEP_KEYS.push("hol");   // HOLHOME: 🎄 on the holiday list is a row field, kept the way the row's other switches are
 function _hhIsKidJob(j){ return j&&ROSTER.indexOf(j.who)>=0&&(!j.src||j.src.kind==="routine"||j.src.kind==="new"); }
 function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_hh",{value:id,enumerable:false,writable:true}); return o; }
 // HH_LEVEL_GATE (the plan's rule, her yes 2026-10-09): a house row (pickup / cleaning) goes on a list only when its level is at
@@ -16951,6 +17034,7 @@ function hdEnsure(){
   if(!hdOn()||!_hdHeard||!_hdWrite()||!Object.keys(hhJobs()).length) return; const t=_todayStr();
   if(typeof tripDay==="function"&&(tripDay(t)||{}).mode==="away") return;   // TRIPMODE
   if(typeof brkPaused==="function"&&brkPaused(t)) return;   // ⏸ BREAKSTAND: a chores-paused day, as a trip's away day
+  if(typeof holShortOn==="function"&&holShortOn(t)) return;   // HOLHOME: a short-list day has no house plan (a house chore shows only when it is on the list)
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -17039,7 +17123,7 @@ function hdRtSteps(slot,kid,steps,dn){ try{
   if(!hdOn()) return steps; dn=dn||day; const iso=hdIsoOf(dn), r=hdLive(iso)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(iso):null)/*BRKSTAND_*/; if(!r) return steps;
   const key=slot+"|"+kid+"|"+dn, m=_hdM[key], J=hhJobs(); if(m&&m.s===steps&&m.r===r&&m.J===J&&m.h===hdSbSig(r,kid,iso)) return m.v;
   const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[];
-  const out=steps.map(function(st,i){ const rw=raw[i], j=rw&&rw._hh&&J[rw._hh]; return (st&&j&&hdManaged(j))?Object.assign({},st,{cad:"none",hdHidden:true}):st; });
+  const out=steps.map(function(st,i){ const rw=raw[i], j=rw&&rw._hh&&J[rw._hh]; return (st&&j&&hdManaged(j)&&!(r.built&&r.built.hol&&j.hol===true))?Object.assign({},st,{cad:"none",hdHidden:true}):st; });   // HOLHOME: a house chore on the holiday list stays its owner's row
   const idx={}; Object.keys(r.plan||{}).filter(function(id){ const p=r.plan[id]; return p&&p.who===kid&&J[id]&&hdSlotOf(J[id])===slot&&!hdSbHid(p,id,iso); })
     .sort(function(a,b){ return ((r.plan[a].order||0)-(r.plan[b].order||0))||(a<b?-1:1); }).forEach(function(id){ idx[out.length]=id; out.push(hdStep(id,r.plan[id],iso)); });
   _hdIdx[key]={iso:iso,r:r,idx:idx}; _hdM[key]={s:steps,r:r,J:J,v:out,h:hdSbSig(r,kid,iso)}; return out;
@@ -17218,7 +17302,7 @@ function hdUnlist(slot,kid,id,iso){ const k=hdOwnerKey(id,iso), s=k&&slState[k],
   slSaveChanged(wk,_slB); renderSkylight(); return true; }
 // 🏡 The House card on a kid's day and Mom's / Dad's house blocks (hhCleanRows) read the day's plan (§7 "reads the day's plan"): the
 // person's plan rows with that day's done marks, in room walking order; the rows the engine hands out leave as they leave the lists.
-function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(hdIsoOf(dn)):null)/*BRKSTAND_*/; if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job); });
+function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(hdIsoOf(dn)):null)/*BRKSTAND_*/; if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job)||!!(r.built&&r.built.hol&&x.job.hol===true); });   // HOLHOME: …and in its room list
   if(hhIsKid(who)) SL_SLOTS.forEach(function(slot){ (rtStepsFor(slot,who,false,dn)||[]).forEach(function(st,i){ if(!st||!st.house||!J[st.house]) return; if(rtWaved(slot,who,dn,i)) return;
       o.push({id:st.house,job:J[st.house],label:st.label,emoji:st.emoji||"",pts:st.pts||0,mins:(r.plan[st.house]||{}).mins||hhMinutesOf(J[st.house]),done:slot==="morning"?mStepDoneOn(who,dn,i):rtDoneOn(slot,who,dn,i),late:false,on:slot==="morning"?"toggleMorningStep('"+who+"',"+i+")":"toggleRtStep('"+slot+"','"+who+"',"+i+")"}); }); });
   else { const list=(who==="dad")?dcAll():mcAll(), doneOn=(who==="dad")?dcDoneOn:mcDoneOn; Object.keys(list).forEach(function(k){ const c=list[k], j=c&&c.hd&&J[c.hd]; if(!j) return;
@@ -48592,7 +48676,7 @@ function calRenderAddForm(type){
     '<div class="gcal-form-row"><label>Name</label><input type="text" id="cal-add-name" placeholder="e.g. '+(type==="holiday"?"Thanksgiving":"Beach Trip")+'" value="'+(existing?existing.name:"")+'"></div>'+
     '<div class="gcal-form-row"><label>Start</label><input type="date" id="cal-add-start" value="'+(existing?existing.start:calPrefillDate||"")+'"><label>End</label><input type="date" id="cal-add-end" value="'+(existing?existing.end||existing.start:calPrefillDate||"")+'"></div>'+   // ONECAL: a day tapped on the month is start AND end
     // What actually pauses — school always stops; Mom decides how much of daily life stops with it.
-    '<div class="gcal-form-row"><label>Pauses</label><select id="cal-add-pause" onchange="calLaundryFollow()">'+
+    ((typeof holFormHTML==="function")?holFormHTML(existing):'<div class="gcal-form-row">')+'<label>Pauses</label><select id="cal-add-pause" onchange="calLaundryFollow()">'+   // HOLHOME: Where will you be? · Lists · Stars drive this pick, now a hidden row
       ["school","chores","all","trip"].map(function(p){ return '<option value="'+p+'"'+(((existing&&existing.pause)||"school")===p?" selected":"")+'>'+BREAK_PAUSE_LBL[p]+'</option>'; }).join("")+
     '</select></div>'+((typeof tripFormHTML==="function")?tripFormHTML(existing):'')+   // TRIPMODE
     // 🧺 BREAK_LAUNDRY (her ask 2026-10-16: "some breaks laundry will happen") — keeps going / pauses, per break
@@ -48642,6 +48726,7 @@ function calSave(type){
   const entry={name:name.trim(), start, end:end||start, pause, createdAt:new Date().toISOString()};
   if(lsel==="on"||lsel==="off") entry.laundry=lsel;   // 🧺 BREAK_LAUNDRY
   if(pause==="trip"&&typeof tripFormRead==="function") tripFormRead(entry);   // TRIPMODE
+  if(typeof holFormRead==="function") holFormRead(entry,type);   // HOLHOME: lists / stars ride this one record write
   if(calEditId){
     const prev=type==="holiday"?(calendarData.holidays||{})[calEditId]:(calendarData.vacations||{})[calEditId];
     if(prev&&prev.createdAt) entry.createdAt=prev.createdAt;
@@ -92490,6 +92575,7 @@ function techToggle(kid,d,dad){   // 👨 DADMYDAY: dad=1 only from Dad's Day ki
 function techLost(kid,d){
   if(techTaken(kid,d)) return true;                    // 📱 TECHSWITCH: Mom's call wins, rule on or off
   if(typeof tripDay==="function"&&tripDay(routineDateISO(d))) return false;   // TRIPMODE
+  if(typeof holDay==="function"&&(holDay(routineDateISO(d))||{}).free) return false;   // HOLHOME: nothing is taken away on these days
   if(!routineRules.loseTechEnabled) return false;      // flag only when the rule is ON
   // Scope: Mom decides whether the deadline applies on weekends and on breaks. Both default ON,
   // so turning the feature on doesn't quietly change behaviour for anyone.

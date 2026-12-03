@@ -49,7 +49,7 @@ process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
 // ── 0. the marks ──
 console.log("0. the marks");
 const nA = s => count(s, "/*BRKSTAND*/"), nZ = s => count(s, "/*BRKSTAND_*/");
-ok("index.html: one BREAKSTAND block, after TRIPMODE_END; every /*BRKSTAND*/ closed", count(SRC, "// ⏸ BREAKSTAND_START") === 1 && count(SRC, "// BREAKSTAND_END") === 1 && SRC.indexOf("// TRIPMODE_END") < SRC.indexOf("// ⏸ BREAKSTAND_START") && nA(SRC) === nZ(SRC) && nA(SRC) === 7, [nA(SRC), nZ(SRC)]);
+ok("index.html: one BREAKSTAND block, after TRIPMODE_END; every /*BRKSTAND*/ closed", count(SRC, "// ⏸ BREAKSTAND_START") === 1 && count(SRC, "// BREAKSTAND_END") === 1 && SRC.indexOf("// TRIPMODE_END") < SRC.indexOf("// ⏸ BREAKSTAND_START") && nA(SRC) === nZ(SRC) && nA(SRC) === 8, [nA(SRC), nZ(SRC)]);   // 7 + 1: 🎄 HOLHOME's widening of brkStandR / brkRuns (a short-list day stands the plan down too) goes with BREAKSTAND
 ok("house.js: one BREAKSTAND_UI block; every /*BRKSTAND*/ closed", count(HJS, "// BREAKSTAND_UI_START") === 1 && count(HJS, "// BREAKSTAND_UI_END") === 1 && nA(HJS) === nZ(HJS) && nA(HJS) === 10, [nA(HJS), nZ(HJS)]);
 ok("taken out, nothing of it is left (index.html)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|brkHdOv|restOv|BRK_EMPTY/.test(B_SRC));
 ok("taken out, nothing of it is left (house.js)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|hbrk/.test(B_HJS));
