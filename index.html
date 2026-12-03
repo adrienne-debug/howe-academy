@@ -78353,6 +78353,7 @@ function ckTap(r,name){
     const tt=(spellDeck&&typeof gkTier==="function")?gkTier(kid,gkBefore(idx0>=0?items[idx0]:null),o.res)
       :((spellDeck&&(o.res==="c"||o.res==="k")&&typeof stTier==="function")?stTier("c",kid):ckResultTier(o.res));   // STRIGHT: a ✓ spelling word lands where the kid's setting says
     let idx=items.findIndex(i=>i&&i.subject===dk2&&i.prompt===c.name);
+    if(idx<0&&s.whole&&typeof ckwMakeCard==="function"){ const it2=ckwMakeCard(kid,dk2,c,items); it2.ckFrom=sid; ids.add(it2.id); items.push(it2); idx=items.length-1; }   // 🩺 CKWHOLE: the unit's own card shape (unitEnroll's)
     if(idx<0){ let b=kid.slice(0,3)+"_"+ckSlug(c.name), id=b, n=2; while(ids.has(id)) id=b+"_"+(n++); ids.add(id);
       const it2={id:id,subject:dk2,type:String(dk2).toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,ckFrom:sid};
       if(c.def!=null) it2.answer=String(c.def);
@@ -78646,6 +78647,18 @@ function ckwEnroll(u,kid){
     db.ref("unitStudies/"+u.id+"/enrolled/"+kid).set(true);
   }
 }
+// ONE card maker for this check-up — the shape, ids and rule-card handling unitEnroll starts a unit card with (hub review 2026-12-03:
+// a card she knew must come out like any unit card). Used by ckwStart (the ✗ cards it starts) and by ckTap (a ✓ / 〰 card it marks
+// known), so the two cannot drift. id = <kid3>_u_<deck6>_<order>, kept unique (a _2 … only if two decks' first six letters and an order
+// meet). A rule card (its front can't be a definitions key) flips to its rule: answer = the back, review_mode "recite"; any other card's
+// back lives in definitions (written at enrolment), as unitEnroll leaves it.
+function ckwMakeCard(kid,dk,c,items){
+  let id=kid.slice(0,3)+"_u_"+String(dk).replace(/[^a-z0-9]/gi,"").slice(0,6).toLowerCase()+"_"+(c.order||items.length);
+  const have=new Set((items||[]).map(i=>i&&i.id)); if(have.has(id)){ let n=2; while(have.has(id+"_"+n)) n++; id=id+"_"+n; }
+  const ne={id:id,subject:dk,type:"card",prompt:c.name,review_mode:"flash",status:"introduction",tier:"daily",cycle:1,tally_dots:0,drop_count:0,consecutive_correct:0};
+  if(c.def&&typeof mastDefKeyOk==="function"&&!mastDefKeyOk(c.name)){ ne.answer=c.def; ne.review_mode="recite"; }
+  return ne;
+}
 // unitEnroll's own start, run when the check-up is finished: per deck, cards with no card yet (the ✗ ones) start as learning
 // until the deck has its "at a time" (5 if unset) learning — the same card shape, ids, gate and order unitEnroll uses.
 // Returns {index: item} of the cards it started (the caller writes them).
@@ -78659,9 +78672,7 @@ function ckwStart(kid,u){
     let started=items.filter(i=>i&&i.subject===d.key&&i.status==="introduction").length;
     (d.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>{
       if(!haveItem.has(c.name) && started<(d.introCap||5) && (_gUpto==null||c.ch==null||c.ch===""||Number(c.ch)<=_gUpto)){
-        const ne={id:kid.slice(0,3)+"_u_"+String(d.key).replace(/[^a-z0-9]/gi,"").slice(0,6).toLowerCase()+"_"+(c.order||items.length),
-          subject:d.key,type:"card",prompt:c.name,review_mode:"flash",status:"introduction",tier:"daily",cycle:1,tally_dots:0,drop_count:0,consecutive_correct:0};
-        if(c.def&&typeof mastDefKeyOk==="function"&&!mastDefKeyOk(c.name)){ ne.answer=c.def; ne.review_mode="recite"; }
+        const ne=ckwMakeCard(kid,d.key,c,items);   // the shared maker — the same card ckTap makes for a card she knew
         items.push(ne); haveItem.add(c.name); started++;
       }
     });

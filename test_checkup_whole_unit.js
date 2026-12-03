@@ -157,6 +157,29 @@ console.log("\n── 3 · what each tap writes ──");
   ok("no practice card exists for any ✗ in this sitting", w.M.pip.every(i => i.status !== "introduction"), w.M.pip.map(i => i.prompt + ":" + i.status));
 }
 
+console.log("\n── 3b · a card she knew comes out in the unit's own card shape (one maker with the normal start) ──");
+{
+  const w = world(SRC); startWhole(w, "pip", 20);
+  const calls = []; const real = w.ctx.ckwMakeCard;
+  w.ctx.ckwMakeCard = function (kid, dk, c, items) { calls.push(dk + "|" + c.name); return real(kid, dk, c, items); };   // spy: every card this check-up mints
+  const want = { "A sentence starts with a capital letter.": "c", "Commas separate items in a list.": "s", "habitat": "c", "fossil": "s" };
+  runAll(w, n => want[n] || "m");
+  const rc = itemOf(w, "pip", "Sentences", "A sentence starts with a capital letter."), rs = itemOf(w, "pip", "Sentences", "Commas separate items in a list.");
+  ok("✓ rule card: recite, the rule as its answer, type card, unitEnroll's id (pip_u_senten_1)", rc && rc.review_mode === "recite" && rc.answer === "Capital first." && rc.type === "card" && rc.id === "pip_u_senten_1" && rc.status === "active" && rc.tier === "graduated", rc);
+  ok("〰 rule card: recite, the rule as its answer, type card, pip_u_senten_4, monthly", rs && rs.review_mode === "recite" && rs.answer === "a, b, and c" && rs.type === "card" && rs.id === "pip_u_senten_4" && rs.tier === "monthly", rs);
+  const hp = itemOf(w, "pip", "Vocabulary", "habitat"), fo = itemOf(w, "pip", "Vocabulary", "fossil");
+  ok("✓ plain card: flash, NO answer on the card (its back is in definitions), pip_u_vocabu_3", hp && hp.review_mode === "flash" && !("answer" in hp) && hp.type === "card" && hp.id === "pip_u_vocabu_3" && w.M.pip_settings.definitions.habitat === "where it lives", hp);
+  ok("〰 plain card: the same, monthly (pip_u_vocabu_8)", fo && fo.review_mode === "flash" && !("answer" in fo) && fo.id === "pip_u_vocabu_8" && fo.tier === "monthly", fo);
+  ok("known cards still say where they came from (ckFrom, ckLast)", [rc, rs, hp, fo].every(i => i.ckFrom === w.sid && i.ckLast && i.ckLast.r));
+  const started = w.M.pip.filter(i => i.status === "introduction");
+  ok("the ✗ cards the normal start began went through the same maker", started.length > 0 && started.every(i => calls.indexOf(i.subject + "|" + i.prompt) >= 0), { calls, started: started.map(i => i.prompt) });
+  ok("…and so did every known card (4 known + the started ✗ cards = every call)", calls.length === 4 + started.length, calls);
+  const keys = i => Object.keys(i).filter(k => ["status", "tier", "tally_dots", "placed", "next_due", "ckFrom", "ckLast"].indexOf(k) < 0).sort().join();
+  const vs = started.find(i => i.subject === "Vocabulary");
+  ok("a ✓ card and a started ✗ card of one deck have the same fields", vs && keys(hp) === keys(vs), { known: keys(hp), started: vs && keys(vs) });
+  ok("every id is unique", new Set(w.M.pip.map(i => i.id)).size === w.M.pip.length);
+}
+
 console.log("\n── 4 · dry run writes nothing ──");
 {
   const w = world(SRC, { dry: true }); startWhole(w, "pip", 10);
