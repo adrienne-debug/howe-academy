@@ -8465,6 +8465,10 @@ function giftNowHTML(){
 }
 function giftNowOpen(view,oid){ try{ if(typeof window.gfRemGo==="function") window.gfRemGo(view,oid,true); }catch(e){} mpGoto('gifts'); }
 function giftNowRepaint(){ if(!giftHomeBase()) return; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function mpDatesPill(pad){   // 🎂 PEOPLEDATES (her ask + "Yes, two doors" 2026-12-02): Schedule's door to gifts.js's People & dates — Mom only, where 🎁 Gifts is
+  if(!(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())||(typeof areaOn==="function"&&!areaOn("budget"))) return '';
+  return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-dates-pill" onclick="window.gfGoDates=1;mpGoto(\'gifts\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F382} People &amp; dates</button></div>';
+}
 // GIFTS_END
 // SEASONS_START — 🎉 Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events: a bucket list for a season or an event whose ideas get a 📅 Schedule
 // button onto the family calendar (her ask 2026-11-20: "a planner for either an event or for a season, like Christmas season … all
@@ -28362,6 +28366,7 @@ function msvBarHTML(){
   return ban+mpSubnav('cal')+'<div style="display:flex;gap:8px;padding:8px 12px;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>'
     +((typeof mpSeasonsPill==="function")?mpSeasonsPill(false,'0 12px 8px'):'')   // 🎉 SEASONS: the way in to Seasons & Events
     +((typeof mpTripsPill==="function")?mpTripsPill(false,'0 12px 8px'):'')   // 🧳 TRIPS
+    +((typeof mpDatesPill==="function")?mpDatesPill('0 12px 8px'):'')   // 🎂 PEOPLEDATES
     +(give?'<div style="padding:0 12px 8px">'+give+'</div>':'');
 }
 function renderMPCalendar(el){
@@ -28449,6 +28454,7 @@ function mpSchBody(){
   h+='<div style="display:flex;gap:8px;padding:12px 12px 0;max-width:520px;margin:0 auto">'+tb('today','\u{1F4C6} Today')+tb('week','\u{1F5D3} Week')+tb('month','\u{1F5D3} Month')+'</div>';
   if(typeof mpSeasonsPill==="function") h+=mpSeasonsPill(false);   // 🎉 SEASONS: the way in to Seasons & Events
   if(typeof mpTripsPill==="function") h+=mpTripsPill(false);   // 🧳 TRIPS
+  if(typeof mpDatesPill==="function") h+=mpDatesPill();   // 🎂 PEOPLEDATES
   const wb=(w,lbl,col)=>'<button onclick="mpSchWhoSet(\''+w+'\')" style="padding:5px 12px;border-radius:20px;border:1.5px solid '+col+';background:'+(who===w?col:'#fff')+';color:'+(who===w?'#fff':col)+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   if(!_hh)   // 🏡 HHHOME
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 12px 0">'+wb('mom','\u{1F469} Mom','#b5394a')+wb('all','\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466} All','#2B7A78')

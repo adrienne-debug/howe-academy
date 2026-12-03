@@ -190,7 +190,7 @@ function peopleView(o){
   });
   const nobody=items(o.id).filter(it=>!pidsOf(it).length);
   if(nobody.length)h+='<div class="gf-card"><div class="gf-ghd"><span>💭 Not for anyone yet</span></div><div class="gf-bd">'+nobody.map(it=>itemRow(it,null)).join("")+'</div></div>';
-  h+='<div class="gf-acts"><button class="gf-tool" onclick="gfNewItem(null,null)">＋ Present</button><button class="gf-tool" onclick="gfNewPerson()">＋ Person</button><button class="gf-tool" onclick="gfTagsToggle()">🏷 Want · need · wear · read: '+(tagsOn()?'on':'off')+'</button></div>';   // GIFTS_GROUPS: ＋ Group is on the group bar · WNWR
+  h+='<div class="gf-acts"><button class="gf-tool" onclick="gfNewItem(null,null)">＋ Present</button><button class="gf-tool" onclick="gfNewPerson()">＋ Person</button><button class="gf-tool" onclick="gfGo(\'dates\')">🎂 People &amp; dates</button><button class="gf-tool" onclick="gfTagsToggle()">🏷 Want · need · wear · read: '+(tagsOn()?'on':'off')+'</button></div>';   // GIFTS_GROUPS: ＋ Group is on the group bar · WNWR
   return h;
 }
 // SECTOTALS (Sara's ask 2026-11-22: "where it says what you have spent on each kids could it separate it to the categories? … so I can see
@@ -229,6 +229,7 @@ function personView(o,pid){
   h+='<div class="gf-card"><div class="gf-hd" style="background:'+esc(p.color||"#475569")+'"><span>'+esc(p.name)+' · '+esc(o.name)+'</span><button class="gf-tool gf-hdb" onclick="gfEditPerson(\''+esc(pid)+'\')">✏️</button></div>'+
     '<div class="gf-bd">'+bar(T)+'<div class="gf-line">'+sumLine(T)+'</div><div class="gf-line" style="color:#475569">'+N+' present'+(N===1?'':'s')+(T.shared?' · 👤 '+(T.count-T.shared)+' just theirs · 🤝 '+T.shared+' shared':'')+(FN?' · 🎁 '+FN+' from others':'')+(p.paper?' · 🎀 '+esc(p.paper):'')+'</div>'+
     (p.sizes?'<div class="gf-line">👕 '+esc(p.sizes)+'</div>':'')+   // GIFTS_OCC
+    pdLine(p)+   // PEOPLEDATES: their dates + ticks (✏️ edits them)
     '<div style="margin-top:6px"><button class="gf-tool" onclick="gfBudget(\''+esc(pid)+'\')">💲 Budget</button></div></div></div>';
   h+=dadShareCard(o,pid);   // GIFTS_DAD: 👨 Share with Dad — off · look · edit, this holiday
   h+=lastTime(o,pid);   // GIFTS_OCC: 🕰 what they got before
@@ -656,6 +657,7 @@ function personSheet(){
   let h='<div class="gf-form">'+(kid?'<div class="gf-f wide"><span>Name</span><b style="font-size:14px;color:#0f172a">'+esc(f.name)+'</b></div>':field("name","Name","e.g. Grandma Jo"));
   if(!kid)h+='<label class="gf-f"><span>Group</span><select onchange="gfSet(\'group\',this.value)">'+groups().filter(g=>g.id!=="kids").map(g=>'<option value="'+esc(g.id)+'"'+(g.id===f.group?" selected":"")+'>'+esc(g.emoji+" "+g.name)+'</option>').join("")+'</select></label>';
   h+=field("paper","🎀 Their paper (fills in on new presents)","e.g. pink snowflakes")+field("birthday","Birthday","","date");
+  h+=pdSheet();   // PEOPLEDATES: the birthday's ticks + other dates
   h+='<div class="gf-f wide">'+field("sizes","👕 Sizes","e.g. shirt 8 · pants 8 slim · shoe 1Y")+'</div>';   // GIFTS_OCC
   h+='<label class="gf-f wide"><span>Likes, notes</span><textarea rows="2" oninput="gfSet(\'note\',this.value)">'+esc(f.note)+'</textarea></label>';
   return h+'</div>';
@@ -770,11 +772,12 @@ function gfSave(){
   }else if(kind==="person"){
     const pid=id||newId("people","p-"+slug(f.name));const kid=/^k_/.test(pid);
     const name=kid?f.name:String(f.name||"").trim();if(!name){toast("Needs a name");return;}
+    const pd=pdChanges(f,(gfData.people||{})[pid]);if(!pd)return;   // PEOPLEDATES: ticks + dates as slash paths, only what changed (null = fix a date first)
     const up={paper:String(f.paper||"").trim()||null,birthday:f.birthday||null,sizes:String(f.sizes||"").trim().slice(0,120)||null,note:String(f.note||"").trim()||null};   // sizes: GIFTS_OCC
     if(!kid){up.name=name;up.group=f.group||"other";}else{up.group="kids";up.kid=pid.slice(2);}
     if(!id)up.ts=Date.now();
     const cur=node("people")[pid]=Object.assign({},node("people")[pid]||{});Object.keys(up).forEach(k=>{if(up[k]==null)delete cur[k];else cur[k]=up[k];});
-    write("gifts/people/"+pid,up,"update");log((id?"Edited person: ":"Added person: ")+name);
+    pdApply(cur,pd);write("gifts/people/"+pid,Object.assign(up,pd),"update");log((id?"Edited person: ":"Added person: ")+name);   // PEOPLEDATES: ticks + dates in the same ONE update
     if(!id&&addpLive())return addpBack(pid);   // GIFTADDP: back to the receipt / present underneath, the new person picked
   }else if(kind==="budget"){
     const b=num(f.budget),rec={};if(b!=null)rec.budget=b;
@@ -831,8 +834,8 @@ function gfLineDel(id){const oid=curOcc(),L=eveNode(oid).lines||{};if(!L[id])ret
 function gfLinesCopy(from){const oid=curOcc();if(!oid)return;const L=eveNode(oid).lines=eveNode(oid).lines||{};
   eveLines(from).forEach((l,i)=>{const id=uid()+i,rec={text:l.text,order:i};L[id]=rec;write("gifts/eve/"+oid+"/lines/"+id,rec,"set");});log("Copied the Christmas Eve list from "+((occ(from)||{}).name||""));gfDraw();}
 function gfEvenEdit(){const E=evenSet();gfEdit={kind:"even",id:null,form:{pct:String(E.pct),n:String(E.n)}};gfDraw();}
-function gfNewPerson(){gfEdit={kind:"person",id:null,form:{name:"",group:curGrp()!=="kids"?curGrp():"mom",paper:"",birthday:"",sizes:"",note:""}};gfDraw();}
-function gfEditPerson(pid){const p=person(pid);if(!p)return;gfEdit={kind:"person",id:pid,form:{name:p.name||"",group:p.group||"other",paper:p.paper||"",birthday:p.birthday||"",sizes:p.sizes||"",note:p.note||""}};gfDraw();}
+function gfNewPerson(){gfEdit={kind:"person",id:null,form:pdForm(null,{name:"",group:curGrp()!=="kids"?curGrp():"mom",paper:"",birthday:"",sizes:"",note:""})};gfDraw();}   // PEOPLEDATES: + ticks, dates
+function gfEditPerson(pid){const p=person(pid);if(!p)return;gfEdit={kind:"person",id:pid,form:pdForm(p,{name:p.name||"",group:p.group||"other",paper:p.paper||"",birthday:p.birthday||"",sizes:p.sizes||"",note:p.note||""})};gfDraw();}
 function gfBudget(pid){const oid=curOcc(),p=plan(oid,pid),secs={};Object.keys(p.sec||{}).forEach(k=>{secs[k]=String(p.sec[k]);});
   gfEdit={kind:"budget",id:pid,form:{occ:oid,key:pid,label:(person(pid)||{}).name||pid,budget:p.budget==null?"":String(p.budget),secs}};gfDraw();}
 function gfGroupBudget(gid){const oid=curOcc(),p=plan(oid,"g_"+gid),g=groups().find(x=>x.id===gid)||{},each={};Object.keys(p.secEach||{}).forEach(k=>{each[k]=String(p.secEach[k]);});   // GIFTTUNE 4
@@ -1770,10 +1773,144 @@ Object.assign(window,{gfAddPerson});
 const ADDP_TEST={under:()=>gfUnder,btn:addpBtn};
 // GIFTADDP_END
 
+// PEOPLEDATES_START — 🎂 People & dates, step 1 (her ask 2026-12-02: "Master birthday list. So like friends, family, different sides
+// of the family, work, all different kinds of categories. So be able to make the category and then add the people, and then options
+// that should be clicked, like will get present for them, would just need a card, or would need a text, or would need a phone call …
+// anniversaries and any other important date … finding the right place for this matters"; her "Yes, two doors" + "Yes, start it"
+// 2026-12-02). ONE people list — the same gifts/people and the same categories (her groups, gifts/groups + GF_GROUPS) — two doors:
+//   1. Mom's Day ▸ 🗓 Schedule ▸ 🎂 People & dates (index.html mpDatesPill sets window.gfGoDates and opens Gifts; renderGifts
+//      turns that into this view). 2. 💰 Budget ▸ 🎁 Gifts ▸ People ▸ 🎂 People & dates (a link on People; a person's page shows
+//      their dates; ✏️ edits them in the same person form).
+// Data — on the person record, saved in the person's ONE update as slash paths, only what changed (never a whole-node set):
+//   gifts/people/<pid>.bdayGets      {present?, card?, text?, call?: true}   what their BIRTHDAY gets. The birthday itself stays
+//                                     .birthday, untouched: the 30-day 🎂 nudge and birthday occasions read it exactly as before.
+//   gifts/people/<pid>.dates/<did>   {kind:"anniversary"|"other", label? (her words, "other" only), date, gets?{…}, ts}
+//                                     date = "YYYY-MM-DD" with a year, "--MM-DD" without — the two forms nextBday (GIFTS_OCC) reads.
+// The list shows names, categories, dates and ticks ONLY — never a present, an idea, a budget or a total (a kid may walk past).
+// Mom only (renderGifts' momHere gate); Dad's shared view (GIFTS_DAD) never shows it. No reminders in step 1.
+const PD_GETS=[["present","🎁","Present"],["card","✉️","Card"],["text","💬","Text"],["call","📞","Call"]];
+const PD_KINDS=[["anniversary","💍","Anniversary"],["other","⭐","Other"]];
+const PD_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const PD_MDAYS=[31,29,31,30,31,30,31,31,30,31,30,31];
+let pdCat="";   // the category filter on the list ("" = everyone)
+function pdGets(g){const o={};g=g&&typeof g==="object"?g:{};PD_GETS.forEach(t=>{if(g[t[0]])o[t[0]]=true;});return o;}
+function pdDates(p){const D=(p&&p.dates)||{};return Object.keys(D).filter(id=>D[id]&&typeof D[id]==="object").map(id=>Object.assign({id},D[id])).sort((a,b)=>(a.ts||0)-(b.ts||0)||a.id.localeCompare(b.id));}
+function pdParse(s){const m=/^(?:(\d{4})-|--)?(\d{1,2})-(\d{1,2})$/.exec(String(s||"").trim());return m?{y:m[1]||"",m:String(+m[2]),d:String(+m[3])}:{y:"",m:"",d:""};}
+function pdForm(p,f){   // the person form's extra fields (ticks + dates), from their record
+  f.bdayGets=pdGets(p&&p.bdayGets);
+  f.dates=pdDates(p).map(x=>Object.assign({id:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",gets:pdGets(x.gets)},pdParse(x.date)));
+  f.datesWas=f.dates.map(x=>x.id);return f;
+}
+function pdLeap(y){return y%4===0&&(y%100!==0||y%400===0);}
+function pdDateStr(x){   // a form row → {date:"YYYY-MM-DD"|"--MM-DD"} or {err:"words"}
+  const m=+x.m,d=+x.d,y=String(x.y||"").trim();
+  if(!(m>=1&&m<=12)||!(d>=1))return {err:"Pick a month and a day for each date"};
+  if(d>PD_MDAYS[m-1])return {err:PD_MONTHS[m-1]+" only has "+PD_MDAYS[m-1]+" days"};
+  if(y&&!/^\d{4}$/.test(y))return {err:"A year is 4 numbers, like 2012 — or leave it empty"};
+  if(y&&m===2&&d===29&&!pdLeap(+y))return {err:"February "+y+" had no 29th"};
+  return {date:(y||"-")+"-"+pad2(m)+"-"+pad2(d)};
+}
+function pdChanges(f,old){   // → {"<path under the person>": value | null} — only what changed. null = something to fix (toast said what)
+  if(!f||!f.bdayGets)return {};   // a form without these fields changes nothing here
+  old=old||{};const up={},ob=pdGets(old.bdayGets),OD=old.dates||{},kept={};
+  const ticks=(p,a,b)=>PD_GETS.forEach(t=>{const on=!!a[t[0]];if(on!==!!b[t[0]])up[p+t[0]]=on?true:null;});
+  ticks("bdayGets/",f.bdayGets,ob);
+  for(let i=0;i<(f.dates||[]).length;i++){const x=f.dates[i];
+    const r=pdDateStr(x);if(r.err){toast(r.err);return null;}
+    const kind=x.kind==="other"?"other":"anniversary",label=kind==="other"?String(x.label||"").trim().slice(0,60):"",gets=pdGets(x.gets);
+    const o=x.id&&OD[x.id]&&typeof OD[x.id]==="object"?OD[x.id]:null;
+    if(!o){const rec={kind,date:r.date,ts:Date.now()};if(label)rec.label=label;if(Object.keys(gets).length)rec.gets=gets;up["dates/"+uid()+i]=rec;continue;}
+    kept[x.id]=1;const p="dates/"+x.id+"/";
+    if(o.kind!==kind)up[p+"kind"]=kind;
+    if((o.label||"")!==label)up[p+"label"]=label||null;
+    if(o.date!==r.date)up[p+"date"]=r.date;
+    ticks(p+"gets/",gets,pdGets(o.gets));
+  }
+  (f.datesWas||[]).forEach(id=>{if(!kept[id]&&OD[id])up["dates/"+id]=null;});   // only dates this form showed (one added elsewhere meanwhile stays)
+  return up;
+}
+function pdApply(rec,up){   // the same slash paths onto this device's copy (empty parents go, as they do in the database)
+  Object.keys(up).forEach(k=>{const P=k.split("/"),chain=[];let o=rec;
+    for(let i=0;i<P.length-1;i++){o[P[i]]=Object.assign({},o[P[i]]&&typeof o[P[i]]==="object"?o[P[i]]:{});chain.push([o,P[i]]);o=o[P[i]];}
+    const last=P[P.length-1];if(up[k]==null)delete o[last];else o[last]=JSON.parse(JSON.stringify(up[k]));
+    for(let i=chain.length-1;i>=0;i--){const c=chain[i];if(!Object.keys(c[0][c[1]]).length)delete c[0][c[1]];}});
+  return rec;
+}
+function pdOf(p,start){   // one person's dates, each the next one on or after `start` (so a list from the 1st runs 12 months)
+  const out=[];
+  if(p.birthday){const nb=nextBday(p.birthday,start);if(nb)out.push({p,kind:"birthday",iso:nb.iso,age:nb.age,gets:pdGets(p.bdayGets)});}
+  pdDates(p).forEach(x=>{const nb=nextBday(x.date,start);if(nb)out.push({p,did:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",iso:nb.iso,gets:pdGets(x.gets)});});
+  return out;
+}
+function pdStart(from){return String(from||today()).slice(0,7)+"-01";}
+function pdEntries(from){const s=pdStart(from),out=[];people().forEach(p=>{pdOf(p,s).forEach(e=>out.push(e));});
+  return out.sort((a,b)=>a.iso.localeCompare(b.iso)||String(a.p.name).localeCompare(String(b.p.name)));}
+function pdWhat(e){return e.kind==="birthday"?"🎂 Birthday"+(e.age!=null?" · turns "+e.age:""):e.kind==="anniversary"?"💍 Anniversary":"⭐ "+(e.label||"Special day");}
+function pdIcons(g){const s=PD_GETS.filter(t=>g&&g[t[0]]).map(t=>'<span title="'+t[2]+'">'+t[1]+'</span>').join("");return s?'<span class="pd-gets">'+s+'</span>':'';}
+function pdGrp(p){const g=groups().find(x=>x.id===(p.group||"other"));return g?(g.emoji?g.emoji+" ":"")+g.name:"";}
+function pdRow(p,sub,past){return '<button class="gf-prow pd-row'+(past?" pd-past":"")+'" onclick="gfEditPerson(\''+esc(p.id)+'\')">'+sub[0]+'<span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">'+esc(sub[1])+'</span></span>'+(sub[2]||"")+'</button>';}
+function datesView(from){   // 🎂 the list: by month from this month for 12 months · category filter · No date yet — names, categories, dates, ticks
+  const t=from||today(),s=pdStart(t),P=people(),used=groups().filter(g=>P.some(p=>(p.group||"other")===g.id));
+  if(pdCat&&!used.some(g=>g.id===pdCat))pdCat="";
+  const inCat=p=>!pdCat||(p.group||"other")===pdCat;
+  let h=intro("Birthdays, anniversaries and other days, month by month. 🎁 present · ✉️ card · 💬 text · 📞 call — tap a name to change them.");
+  h+='<div class="gf-grps">'+[{id:"",name:"Everyone"}].concat(used).map(g=>'<button class="gf-grp'+(pdCat===g.id?" on":"")+'" onclick="gfPdCat(\''+esc(g.id)+'\')">'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</button>').join("")+'</div>';
+  const E=[],none=[];P.filter(inCat).forEach(p=>{const L=pdOf(p,s);if(L.length)L.forEach(e=>E.push(e));else none.push(p);});
+  E.sort((a,b)=>a.iso.localeCompare(b.iso)||String(a.p.name).localeCompare(String(b.p.name)));
+  const M={};E.forEach(e=>{(M[e.iso.slice(0,7)]=M[e.iso.slice(0,7)]||[]).push(e);});
+  Object.keys(M).sort().forEach(ym=>{
+    h+='<div class="gf-card"><div class="gf-ghd"><span>'+PD_MONTHS[+ym.slice(5)-1]+' '+ym.slice(0,4)+'</span><span class="gf-gsum">'+M[ym].length+'</span></div><div class="gf-bd">'+
+      M[ym].map(e=>pdRow(e.p,['<span class="pd-day">'+(+e.iso.slice(8))+'</span>',[pdWhat(e),pdGrp(e.p)].filter(Boolean).join(" · "),pdIcons(e.gets)],e.iso<t)).join("")+'</div></div>';
+  });
+  if(!E.length)h+='<div class="gf-card"><div class="gf-empty">No dates yet'+(pdCat?' in this category':'')+'. Tap a name below, or ＋ Add a person.</div></div>';
+  if(none.length)h+='<div class="gf-card"><div class="gf-ghd"><span>📭 No date yet</span><span class="gf-gsum">'+none.length+'</span></div><div class="gf-bd">'+
+    none.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(p=>pdRow(p,['<span class="pd-day">—</span>',pdGrp(p)])).join("")+'</div></div>';
+  return h+'<div class="gf-acts"><button class="gf-tool" onclick="gfDatesAdd()">＋ Add a person</button><button class="gf-tool" onclick="gfGo(\'people\')">🎁 Back to Gifts</button></div>';
+}
+function pdLine(p){   // a person's page (Gifts ▸ People): their dates + ticks, one line
+  const E=pdOf(p,today()).sort((a,b)=>a.iso.localeCompare(b.iso));
+  return '<div class="gf-line">'+(E.length?E.map(e=>esc(pdWhat(e))+' · '+esc(shortDate(e.iso))+' '+pdIcons(e.gets)).join(" &nbsp; "):'🎂 No dates yet — ✏️ to add them')+'</div>';
+}
+function pdTicks(which,g){return '<div class="gf-picks">'+PD_GETS.map(t=>'<button class="gf-pick'+(g[t[0]]?" on":"")+'" onclick="gfPdTick(\''+which+'\',\''+t[0]+'\')">'+t[1]+' '+t[2]+'</button>').join("")+'</div>';}
+function pdSheet(){   // inside the person form (personSheet): the birthday's ticks + other dates
+  const f=gfEdit.form;if(!f.bdayGets)pdForm(null,f);
+  let h='<div class="gf-f wide"><span>🎂 On their birthday they get</span>'+pdTicks("b",f.bdayGets)+'</div><div class="gf-f wide"><span>Other dates</span>';
+  f.dates.forEach((x,i)=>{
+    h+='<div class="pd-ed"><div class="pd-edr"><select onchange="gfPdSet('+i+',\'kind\',this.value,1)">'+PD_KINDS.map(k=>'<option value="'+k[0]+'"'+(x.kind===k[0]?" selected":"")+'>'+k[1]+' '+k[2]+'</option>').join("")+'</select>'+
+      (x.kind==="other"?'<input value="'+esc(x.label)+'" placeholder="What is it?" oninput="gfPdSet('+i+',\'label\',this.value)">':'')+
+      '<button class="gf-tool gf-mini" title="Take this date off" onclick="gfPdDel('+i+')">✕</button></div>'+
+      '<div class="pd-edr"><select onchange="gfPdSet('+i+',\'m\',this.value)"><option value="">Month</option>'+PD_MONTHS.map((n,j)=>'<option value="'+(j+1)+'"'+(+x.m===j+1?" selected":"")+'>'+n+'</option>').join("")+'</select>'+
+      '<select onchange="gfPdSet('+i+',\'d\',this.value)"><option value="">Day</option>'+Array.from({length:31},(_,j)=>'<option value="'+(j+1)+'"'+(+x.d===j+1?" selected":"")+'>'+(j+1)+'</option>').join("")+'</select>'+
+      '<input inputmode="numeric" maxlength="4" placeholder="Year (if known)" value="'+esc(x.y)+'" oninput="gfPdSet('+i+',\'y\',this.value)"></div>'+pdTicks(i,x.gets)+'</div>';
+  });
+  return h+'<button class="gf-tool" style="align-self:flex-start;margin-top:6px" onclick="gfPdAdd()">＋ Add a date</button></div>';
+}
+function pdF(){const f=gfEdit&&gfEdit.kind==="person"?gfEdit.form:null;if(f&&!f.bdayGets)pdForm(null,f);return f;}
+function gfPdTick(which,t){const f=pdF();if(!f||!PD_GETS.some(x=>x[0]===t))return;const g=which==="b"?f.bdayGets:(f.dates[+which]||{}).gets;if(!g)return;if(g[t])delete g[t];else g[t]=true;gfDraw();}
+function gfPdAdd(){const f=pdF();if(!f)return;f.dates.push({id:null,kind:"anniversary",label:"",m:"",d:"",y:"",gets:{}});gfDraw();}
+function gfPdSet(i,k,v,redraw){const f=pdF(),x=f&&f.dates[i];if(!x||["kind","label","m","d","y"].indexOf(k)<0)return;x[k]=String(v==null?"":v);if(redraw)gfDraw();}
+function gfPdDel(i){const f=pdF();if(!f||!f.dates[i])return;f.dates.splice(i,1);gfDraw();}
+function gfPdCat(c){pdCat=c||"";gfDraw();}
+function gfDatesAdd(){gfNewPerson();if(pdCat&&pdCat!=="kids"&&gfEdit&&groups().some(g=>g.id===pdCat)){gfEdit.form.group=pdCat;gfDraw();}}   // the add-person path, in the category she's looking at
+const PD_CSS=`
+.pd-row{gap:8px}
+.pd-row .gf-pn{overflow-wrap:anywhere}
+.pd-day{flex:none;width:30px;text-align:center;font-weight:900;font-size:16px;color:#be185d}
+.pd-past{opacity:.55}
+.pd-gets{flex:none;display:flex;gap:3px;font-size:15px;white-space:nowrap}
+.pd-ed{border:1.5px solid var(--border);border-radius:10px;padding:8px;margin-top:6px;display:flex;flex-direction:column;gap:6px}
+.pd-edr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pd-edr select,.pd-edr input{flex:1 1 96px;width:auto;min-width:0}
+`;
+Object.assign(window,{gfPdTick,gfPdAdd,gfPdSet,gfPdDel,gfPdCat,gfDatesAdd});
+const PD_TEST={entries:pdEntries,of:pdOf,changes:pdChanges,apply:pdApply,dateStr:pdDateStr,form:pdForm,view:datesView,line:pdLine,cat:()=>pdCat,setCat:c=>{pdCat=c||"";},css:PD_CSS};
+// PEOPLEDATES_END
+
 function gfDraw(){
   if(!gfRoot)return;
   let body;
   if(!gfLoaded)body='<div class="gf-empty" style="padding:40px">Loading presents…</div>';
+  else if(gfView==="dates")body=datesView();   // PEOPLEDATES: names, dates and ticks only — no nudges, reminders, occasions or money
   else{const oid=curOcc(),o=oid&&occ(oid);
     const V={even:evenView,wrap:wrapView,where:whereView,coming:comingView,shop:shopView,closet:closetView,going:goingView,eve:eveView,receipts:rcptView,others:othersView};   // FROMOTHERS: 🎁 From others
     body=(!o||gfView==="people"?bdayNudges():"")+   // GIFTS_OCC: 🎂 at the top of Gifts
@@ -1788,7 +1925,7 @@ function gfDraw(){
   // the page behind it and the pop-up's insides are redrawn in place, and the pop-up box — and its scroll — simply stays.
   const shE=addpLive()||gfEdit;   // GIFTADDP: while ➕ Add a person is on top, the pop-up underneath keeps its key (ADDPSTALE: a stale one is dropped)
   const shKey=shE?shE.kind+":"+(shE.id||""):"";let shTop=0;
-  const page=gfAh+'<div class="gf-wrap"><div class="gf-title">🎁 Gifts</div>'+body+'</div>'+selBar();
+  const page=gfAh+'<div class="gf-wrap"><div class="gf-title">'+(gfView==="dates"?"🎂 People &amp; dates":"🎁 Gifts")+'</div>'+body+'</div>'+selBar();
   let pageEl=null,shEl=null;try{pageEl=gfRoot.querySelector&&gfRoot.querySelector("#gf-page");shEl=gfRoot.querySelector&&gfRoot.querySelector("#gf-sheet .gf-sh");}catch(e){}
   if(gfEdit&&shKey&&shKey===gfShKey&&pageEl&&shEl){
     const keep=shEl.scrollTop||0;pageEl.innerHTML=page;if(!gfUnder)shEl.innerHTML=sheetInner();   // GIFTADDP: the pop-up underneath is left as it is
@@ -1885,11 +2022,13 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=GF_CSS+RC_CSS+OCC_CSS+GRP_CSS;document.head.appendChild(s);}
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS
+  {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
+    if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";}
   grpOpen(el);   // GIFTS_GROUPS: a fresh visit opens on 👧 Kids
   gfRoot=el;gfAh=ah||"";gfListen();gfDraw();
 };
 Object.assign(window,{gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ap:ADDP_TEST};   // GIFTADDP: gfUnder · ap
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();
