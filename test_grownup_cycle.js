@@ -273,6 +273,21 @@ ok("[switch on + 5] every kid house chore due 6+ times takes a grown-up turn in 
   const p = E.day(table(T), START, P, o); ok("grown-up turn to Mom; the kid's minutes it gives back take the next chore", p.plan.g1.who === "mom" && p.plan.g1.why === "deep" && p.plan.g2.who === "ava" && p.used.ava === 10 && p.used.mom === 10, p);
   const q = E.day(table(T), START, { ava: { school: 10, weekend: 10, level: 3 }, mom: { school: 0, weekend: 0, level: 3 } }, o);
   ok("no room for a grown-up: the grown-up turn stays the kid's", q.plan.g1 && q.plan.g1.who === "ava" && q.over.length === 1); }
+// hub check 2026-12-03 (H2): a grown-up turn gives its kid minutes back → a chore that fit no kid goes back to that kid, not to a grown-up
+{ const T = { d1: { who: "ava", cad: "daily", area: "cleaning", minutes: 10, order: 0, status: "active", kidRun: 5, deepEvery: 5 }, d2: { who: "ava", cad: "daily", area: "cleaning", minutes: 10, order: 1, status: "active", kidRun: 9 } };
+  const P = { ava: { school: 10, weekend: 10, level: 3 }, mom: { school: 30, weekend: 30, level: 3 } };
+  ["old", "missed"].forEach(mode => { const p = E.day(table(T), START, P, Object.assign({ kids: ["ava"], slots: [], on: START, gu: GU({ on: 1 }) }, mode === "missed" ? { missed: { from: START, wait: {}, keep: {}, roll: {} } } : {}));
+    ok("[" + mode + "] a grown-up turn frees its kid's minutes: the chore that fit nobody goes back to the kid (Mom has more minutes left, but the kid comes first)", p.plan.d1 && p.plan.d1.who === "mom" && p.plan.d1.why === "deep" && p.plan.d2 && p.plan.d2.who === "ava" && !p.plan.d2.from, p.plan); }); }
+// hub check (H7): a grown-up turn never goes to a grown-up below the chore's level (switch on) — the other grown-up at its level takes it
+{ const T = { v1: { who: "ava", cad: "daily", area: "cleaning", minutes: 10, level: 3, order: 0, status: "active", kidRun: 5, deepEvery: 5, can: ["mom"] } };
+  const P = { ava: { school: 30, weekend: 30, level: 3 }, mom: { school: 30, weekend: 30, level: 2 }, dad: { school: 30, weekend: 30, level: 3 } };
+  const p = E.day(table(T), START, P, { kids: ["ava"], slots: [], on: START, gu: GU({ on: 1 }) });
+  ok("switch on: a level-3 grown-up turn skips Mom (ticked, level 2) and goes to Dad (level 3)", p.plan.v1 && p.plan.v1.who === "dad" && p.plan.v1.why === "deep", p.plan);
+  const q = E.day(table(T), START, Object.assign({}, P, { dad: { school: 0, weekend: 0, level: 3 } }), { kids: ["ava"], slots: [], on: START, gu: GU({ on: 1 }) });
+  const q0 = E0.day(table(T), START, Object.assign({}, P, { dad: { school: 0, weekend: 0, level: 3 } }), { kids: ["ava"], slots: [], on: START });
+  ok("…Dad with no room: no grown-up AT its level can take it, so the day is as before (main's rule: the card's turn goes to Mom, ticked, below its level) — pinned, not changed here", J(q) === J(q0) && q.plan.v1.who === "mom", q.plan);
+  const m = E.day(table(T), START, P, { kids: ["ava"], slots: [], on: START }), m0 = E0.day(table(T), START, P, { kids: ["ava"], slots: [], on: START });
+  ok("switch off: exactly as before — the card's own grown-up turn goes to Mom, ticked, though she is below its level (as on main)", J(m) === J(m0) && m.plan.v1.who === "mom" && m.plan.v1.why === "deep"); }
 // families
 console.log("   families");
 { const T = { h1: { who: "mom", cad: "daily", area: "cleaning", minutes: 10, status: "active" }, h2: { who: "dad", cad: "daily", area: "pickup", minutes: 10, status: "active", can: ["mom"] } }, P = { mom: { school: 30, weekend: 30, level: 3 }, dad: { school: 5, weekend: 5, level: 3 } };
@@ -354,6 +369,21 @@ function pageWorld(meta, opt) { opt = opt || {};
   const w2 = pageWorld({}); ok("…and nothing with the switch off", w2.hdGuMore({ who: "ava", area: "cleaning" }, w2.hdPeople()).length === 0);
   ok("hpGiveSel and hdGive both read it (the list and the check agree)", /hdGuMore\(hhJobs\(\)\[id\],hdPeople\(\)\)/.test(fnOf(HJS)("hpGiveSel")) && /hdGuMore\(j,hdPeople\(\)\)/.test(fnOf(HJS)("hdGive")));
   ok("😷 Kid Off: a sick kid's chore goes to a grown-up only when no kid ticked on it has room", /if\(!best&&typeof hdGuMore==="function"\) hdGuMore\(J\[id\],P\)/.test(fnOf(SRC)("hdSweepOff"))); }
+// hub check (H6): 😷 Kid Off — a sick kid's chore goes to a grown-up only if they have the minutes for it
+{ const sweep = (lim, meta) => { const w = pageWorld(meta || { grownupHelp: { on: true } }); w.LIM = lim; w.UPD = [];
+    w.R = { plan: { k1: { who: "ava", mins: 15, order: 0, why: "turn", k: "daily" }, m1: { who: "mom", mins: 20, order: 0, why: "turn", k: "daily" } } };
+    w.JOBS = { k1: { who: "ava", area: "cleaning", level: 1, can: ["ben"] }, m1: { who: "mom", area: "cleaning" } };
+    vm.runInContext("var _hdM={}; db.ref=function(p){ return {update:function(u){ UPD.push(u); }}; }; function hdLive(){ return R; } function _hdWrite(){ return true; } function hhJobs(){ return JOBS; } function hdPeople(){ return {ava:{level:3},ben:{level:3},mom:{level:3},dad:{level:3}}; }" +
+      "function hdKidOff(k){ return k==='ava'; } function hdDone(){ return false; } function hdMissedOn(){ return true; } function hdLimitOn(w){ return LIM[w]||0; } function hhMaterialize(){}" + fnOf(SRC)("hdUsed") + fnOf(SRC)("hdSweepOff"), w);
+    w.hdSweepOff(START); return w.R; };
+  const a = sweep({ ben: 5, mom: 30, dad: 40 });
+  ok("😷 Kid Off, switch on: no kid ticked has room → the grown-up with the most minutes left (Dad)", a.plan.k1 && a.plan.k1.who === "dad" && a.plan.k1.from === "ava", a.plan);
+  const b = sweep({ ben: 5, mom: 30, dad: 10 });
+  ok("…Mom has 10 left after her own 20 — not enough for 15 — and Dad 10: nobody; it fits no one today", !b.plan.k1 && b.over && b.over.k1, [b.plan.k1, b.over]);
+  const c = sweep({ ben: 20, mom: 30, dad: 40 });
+  ok("…a kid ticked with room still comes first", c.plan.k1 && c.plan.k1.who === "ben");
+  const d = sweep({ ben: 5, mom: 30, dad: 40 }, {});
+  ok("…switch off: as before, no grown-up", !d.plan.k1 && d.over.k1); }
 { const w = pageWorld({ grownupHelp: { on: true, every: 5 } }); w.JOBS = { k: { who: "ava", area: "cleaning" }, k9: { who: "ava", area: "cleaning", deepEvery: 8 } };
   vm.runInContext("function hhJobs(){ return JOBS; } function _hcChip(on,txt){ return '<b'+(on?' sel':'')+'>'+txt+'</b>'; }" + fnOf(HJS)("htCtl"), w);
   ok("the chore card's Grown-up turn: “Off · house 5” picked while the house number applies", w.htCtl("k", "deep").includes("<b sel>Off · house 5</b>") && w.htCtl("k", "deep", 1).includes("Grown-up off (house: after 5)"));
