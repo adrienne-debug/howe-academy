@@ -475,17 +475,18 @@ function failWords(errors) {
 // them out". Null — no line at all — when: not Mom's own device; no spot saved; nothing out in the open that has a frost class
 // (then nothing is read from the device or asked of the internet); no forecast for today on this device yet (the one fetch may
 // start, under the shared hourly limit, and page.redraw() is called when it answers); no low for tonight; or no crop of theirs
-// at risk tonight. A dry run reads the device copy but never asks the internet.
+// at risk tonight. A dry run reads the device copy but never asks the internet. nowLine(ctx, {ask:false}) never asks either: it
+// is for garden.js's "did the NOW line change?" check, which runs on any garden change, also after Mom has left Home Base.
 const NOW_MAX = 3;   // names on the line; the rest are "and N more" (the fold on This week lists them all)
 function frostKnown(W, crop) { try { return !!W._internal.frostClass(crop).cls; } catch (e) { return true; } }   // unknown → ask (the rule decides)
-function nowLine(ctx) {
+function nowLine(ctx, o) {
   ctx = ctx || {};
   if (!homeOk()) return null;
   const s = locOf(call("place", null)); if (!s) return null;
   const W = wxMod(ctx); if (!W || typeof W.frostTonight !== "function") return null;
   if (!(ctx.crops || []).some(c => c && c.crop && (c.where || "open") === "open" && frostKnown(W, c.crop))) return null;
   lastW = W; useKey(keyFor(s));
-  want(false, ctx, true);   // never waits: the line comes on the next draw after the answer
+  if (!(o && o.ask === false)) want(false, ctx, true);   // never waits: the line comes on the next draw after the answer
   const fc = sameDay() ? st.fc : null; if (!fc) return null;
   try { return nowWords(ctx, W, ctx.GH || (typeof window !== "undefined" ? window.HA_GARDEN_GH : null), fc); } catch (e) { return null; }
 }

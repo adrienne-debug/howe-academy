@@ -547,6 +547,9 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     ok("L16b. yesterday's copy on the device (its \"tonight\" is last night): no line, and today's is asked for once", r === null && R.net.calls.length === 2, [r && r.text, R.net.calls.length]); }
 
   // the forecast for it: the device copy when fresh, else ONE fetch, shared with This week, kept across a reopen
+  { const R = home(night(D0, 33), 2 * 60);
+    const r = L(() => X.nowLine(ctxOf({ crops: [out("pepper")] }), { ask: false })); await settle();
+    ok("L17a. nowLine(ctx, {ask:false}) (garden.js's \"did it change?\" check, which also runs after Mom leaves Home Base): the line from today's copy, nothing asked even when it is stale", r && /cover peppers/.test(r.text) && R.net.calls.length === 0, R.net.calls.length); }
   { const R = home(night(D0, 33), 2 * 60);   // today's copy, two hours old
     const r1 = line({ crops: [out("pepper")] }); await settle();
     ok("L17. a stale copy (today's, two hours old): exactly one fetch — the same four requests, no cookies, no page address, only the rounded spot", R.net.calls.length === 4 &&
