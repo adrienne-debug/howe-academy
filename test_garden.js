@@ -811,5 +811,44 @@ console.log("\n# 💰 Money on the page (GARDENMONEYHOOK 2026-12-03): loaded and
   ok("index.html never names gardenmoney.js or HA_GARDEN_MONEY, and the card's line reads nothing itself", INDEX.indexOf("gardenmoney") < 0 && INDEX.indexOf("HA_GARDEN_MONEY") < 0 && !/db\.ref|garden\//.test(BT.split("\n").filter(l => /gardenMoneyCard/.test(l)).join("")));
 }
 
+console.log("\n# 🗺 the map on the page (GARDENMAPPAGE 2026-12-03): a button on ⚙ My garden ▸ 🧺 Spaces; loaded and read only once it is tapped; its own write check");
+{
+  const MSPC = { "s-bed1aa": { name: "Bed 1", kind: "bed", w: 4, l: 8, order: 1, ts: 1 } };
+  const MPL = { p1: { crop: "tomato", year: 2026, season: "spring", how: "seed", key: "seed-spring", space: "s-bed1aa", ts: 1 } };
+  const M = boot(); M.open(); M.load(); M.serveAll({ plantings: MPL }); M.load(); M.serve("spaces", MSPC);
+  const map = () => M.files().filter(f => f === "gardenmap.js").length, mlis = () => M.listens.filter(p => /^garden\/(perms|marks)$/.test(p));
+  ["week", "crops", "seeds", "harvest", "money", "mine"].forEach(k => { M.ctx.gdnSec(k); M.load(); });
+  ok("every tab, ⚙ My garden included: gardenmap.js not loaded, garden/perms and garden/marks not read", map() === 0 && mlis().length === 0, M.files());
+  ok("⚙ My garden ▸ 🧺 Spaces has the 🗺 Open the map button (not a tab)", /onclick="gdnMapOpen\(\)">🗺 Open the map/.test(M.html()) && !M.T.TABS.some(t => /map/i.test(t[0] + t[1])));
+  const n0 = M.listens.length;
+  M.ctx.gdnMapOpen();
+  ok("tapping it: two listeners (garden/perms, garden/marks), gardenmap.js asked for once, 'Opening the map…'", M.listens.length === n0 + 2 && mlis().sort().join() === "garden/marks,garden/perms" && map() === 1 && /Opening the map/.test(M.html()), M.listens.slice(n0));
+  M.load(); M.serve("perms", null); M.serve("marks", null);
+  ok("…then the map draws, with a way back", /🗺 Garden map/.test(M.html()) && M.T.mapOpen() === true);
+  M.ctx.gdnMapBack();
+  ok("← Back: on ⚙ My garden again, the map closed", M.T.mapOpen() === false && M.T.sec() === "mine" && /🗺 Open the map/.test(M.html()));
+  const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { tomato: { on: true } }); N.load(); N.serveAll({ picks: { tomato: { on: true } } }); N.ctx.gardenNowLines(); N.load();
+  ok("the 🔴 NOW line never loads gardenmap.js or reads perms or marks", N.files().indexOf("gardenmap.js") < 0 && N.listens.every(p => !/^garden\/(perms|marks)$/.test(p)));
+}
+{
+  const RE = new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1));
+  ok("GD_OK takes garden/plantings/<pid>/cells, garden/perms/pm-<4–24>, garden/marks/mk-<4–24>, nothing looser", ["garden/plantings/p1/cells", "garden/perms/pm-ab12", "garden/marks/mk-" + "a".repeat(24)].every(p => RE.test(p))
+    && !["garden/plantings/p1/cells/x", "garden/perms/pm-ab1", "garden/perms/ab12cd", "garden/marks/mk-ABCD", "garden/marks/mk-abcd/x", "garden/perms", "garden/marks"].some(p => RE.test(p)));
+  ok("put(): cells, perms and marks go to the map's own check — one line", /if\(\(a\[1\]==="plantings"&&a\[3\]==="cells"\)\|\|a\[1\]==="perms"\|\|a\[1\]==="marks"\)\{if\(!mapPutOk\(a,val\)\)return false;\}/.test(SRC) && SRC.split("mapPutOk(a,val)").length === 3);
+  const sp = { "s-bed1aa": { name: "Bed 1", kind: "bed", w: 4, l: 8, order: 1, ts: 1 } }, pl = { p1: { crop: "tomato", year: 2026, season: "spring", how: "seed", key: "seed-spring", space: "s-bed1aa", ts: 1 } };
+  const S = ready({ spaces: sp, plantings: pl }, { today: "2026-12-03" });
+  ok("GD_MOM leaves the map's paths out (Dad keeps the map too)", !S.T.MOM.test("garden/perms/pm-abcd") && !S.T.MOM.test("garden/marks/mk-abcd") && !S.T.MOM.test("garden/plantings/p1/cells"));
+  ok("before gardenmap.js is in, a marker is refused (nothing checks it, so nothing goes)", S.T.put("garden/marks/mk-abcd01", { kind: "tree", x: 1, y: 1, ts: 1 }) === false && S.writes.length === 0);
+  S.ctx.gdnSec("mine"); S.load(); S.ctx.gdnMapOpen(); S.load(); S.serve("perms", null); S.serve("marks", null);
+  ok("with it in: a marker goes (one set) and squares go (one set); a bad marker is refused", S.T.put("garden/marks/mk-abcd01", { kind: "tree", x: 1, y: 1, ts: 1 }) === true && S.T.put("garden/plantings/p1/cells", { x: 0, y: 0, w: 2, h: 2 }) === true
+    && S.T.put("garden/marks/mk-abcd02", { kind: "moat", x: 1, y: 1, ts: 1 }) === false && S.writes.length === 2 && S.writes.every(w => w.op === "set"));
+  const D = ready({ spaces: sp, plantings: pl }, { mom: false, kiosk: true, role: "dad", today: "2026-12-03" }); D.ctx.gdnSec("mine"); D.load(); D.ctx.gdnMapOpen(); D.load(); D.serve("perms", null); D.serve("marks", null);
+  ok("Dad: a marker yes", D.T.put("garden/marks/mk-dad001", { kind: "spigot", x: 3, y: 3, ts: 1 }) === true && D.writes.length === 1);
+  const Y = ready({ spaces: sp, plantings: pl }, { dry: true, today: "2026-12-03" }); Y.ctx.gdnSec("mine"); Y.load(); Y.ctx.gdnMapOpen(); Y.load(); Y.serve("perms", null); Y.serve("marks", null);
+  ok("dry run: put() says yes and writes nothing", Y.T.put("garden/marks/mk-dry001", { kind: "tree", x: 1, y: 1, ts: 1 }) === true && Y.writes.length === 0);
+  const K = boot({ mom: false, kiosk: false }); K.open(); K.ctx.gdnMapOpen(); K.load();
+  ok("a kid's device: the button does nothing, nothing read or loaded", K.T.mapOpen() === false && K.listens.length === 0 && K.scripts.length === 0);
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
