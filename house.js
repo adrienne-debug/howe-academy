@@ -3438,7 +3438,7 @@ function sgScreenHTML(){ const room=sgRoom, r=sgRoomOf(room), ask=sgAsk===room, 
 // of chores per room, and then they can quickly be added with quick settings and quickly clicked to who could do them and how long it
 // would take maybe have ai decide or help by mom adding the list and ai making all the suggestions that mom can quicly adjust in a table
 // format"; her "Yes, build it" 2026-12-03 to the hub's shape). Household ▸ 🗺 Rooms (🏠 Whole house and every room page), Mom only
-// (hsMom), never while the walkthrough is still hers to do (hsOn: SGROOM's rule), only once the home has a room. Three screens:
+// (hsMom), never while the walkthrough is still hers to do (hsOn: the suggest screen's rule), only once the home has a room. Three screens:
 //  · the list box: ONE plain text box, so a phone keyboard's microphone works. whSplit, plain rules and no AI: a line that is one of her
 //    rooms (loosely: whRoomFor) or ends with ":" starts a room; other lines are chores; commas, ";" and "and then" split a dictated
 //    line (a comma list of things — "pencils, books and papers" — stays one chore). Lines before any room → "No room yet". The draft is
