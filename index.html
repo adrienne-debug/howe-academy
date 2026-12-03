@@ -10154,7 +10154,8 @@ function brkTodayAgendaHTML(who,d,extra){
     if(who==="mom"){ const h=momAgendaHtml([]); if(h.indexOf('class="mom-agenda"')>=0) rest=h; }
     else if(extra&&Array.isArray(extra.items)&&extra.items.length) rest=allAgendaHtml([],null,{extra:extra});
   }catch(e){ rest=""; } finally{ kid=_pk; day=_pd; }
-  return brkTodayLineHTML()+((typeof ubrHTML==="function")?ubrHTML("agenda",who):"")+rest;   // UNITBREAK: a unit still going this break, under the line
+  rest=((typeof ubrHTML==="function")?ubrHTML("agenda",who):"")+rest;   // UNITBREAK: a unit still going this break, under the line
+  return brkTodayLineHTML()+rest;
 }
 // 🏖 BRKTODAY_END
 // 🧳 TRIPMODE_START — trip slice 7 (DESIGN_trip_planner_2026-11-30 §3.8–3.9; her words 11/30: "vacation mode where they can still do
@@ -10500,7 +10501,8 @@ function renderScheduleBreakCard(brk){
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
-    '</div>'+((typeof ubrHTML==="function"&&(brk.type==="holiday"||brk.type==="vacation"))?ubrHTML("sched",kid):"");   // UNITBREAK: a unit still going this break, under the break card
+    ((typeof ubrHTML==="function"&&(brk.type==="holiday"||brk.type==="vacation"))?ubrHTML("sched",kid):"")+   // UNITBREAK: a unit still going this break, inside the break card
+    '</div>';
 }
 // ── One-tap kid off (Mom): per-kid calendar override for the schedule day ────────
 // Same data as Admin → Calendar → Per-Kid Overrides (calendar/kidOverrides), so
@@ -55024,7 +55026,7 @@ function ubrHTML(where,kid){
     const R=(typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[]; const k=(kid&&R.indexOf(kid)>=0)?kid:"";
     const xs=ubrToShow(k); if(!xs.length) return "";
     const mom=where!=="kc"&&typeof momHere==="function"&&momHere();
-    return '<div data-ubr="'+esc(where)+'" style="margin:12px auto;max-width:560px;text-align:left;background:#faf5ff;border:1.5px solid #c4b5fd;border-radius:14px;padding:10px 14px 8px;font-family:\'DM Sans\',sans-serif">'+
+    return '<div data-ubr="'+esc(where)+'" style="margin:12px auto;width:100%;box-sizing:border-box;max-width:560px;text-align:left;background:#faf5ff;border:1.5px solid #c4b5fd;border-radius:14px;padding:10px 14px 8px;font-family:\'DM Sans\',sans-serif">'+
       '<div style="font-size:12px;font-weight:800;color:#5b21b6;text-transform:uppercase;letter-spacing:.6px;padding-bottom:6px">\u{1F3D6} Still going this break</div>'+xs.map(function(x){ return ubrUnitHTML(x,mom); }).join("")+'</div>';
   }catch(e){ return ""; }
 }

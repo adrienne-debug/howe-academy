@@ -32,9 +32,9 @@ const CHANGES=[
   ["switch","    if(typeof uwSwHtml===\"function\") h+=uwSwHtml(u);   // UNITWEEKSW: 📅 This week list switch, under 📓 Include in notebooks\n",
    "    if(typeof uwSwHtml===\"function\") h+=uwSwHtml(u);   // UNITWEEKSW: 📅 This week list switch, under 📓 Include in notebooks\n    if(typeof ubrSwHtml===\"function\") h+=ubrSwHtml(u);   // UNITBREAK: 🏖 Keep going on breaks (an in-order Family Time unit)\n"],
   ["schedule","      '<span style=\"font-size:13px;font-weight:700;color:#166534\">'+resumeTxt+'</span></div>':'')+\n    '</div>';\n}\n",
-   "      '<span style=\"font-size:13px;font-weight:700;color:#166534\">'+resumeTxt+'</span></div>':'')+\n    '</div>'+((typeof ubrHTML===\"function\"&&(brk.type===\"holiday\"||brk.type===\"vacation\"))?ubrHTML(\"sched\",kid):\"\");   // UNITBREAK: a unit still going this break, under the break card\n}\n"],
+   "      '<span style=\"font-size:13px;font-weight:700;color:#166534\">'+resumeTxt+'</span></div>':'')+\n    ((typeof ubrHTML===\"function\"&&(brk.type===\"holiday\"||brk.type===\"vacation\"))?ubrHTML(\"sched\",kid):\"\")+   // UNITBREAK: a unit still going this break, inside the break card\n    '</div>';\n}\n"],
   ["agenda","  return brkTodayLineHTML()+rest;\n",
-   "  return brkTodayLineHTML()+((typeof ubrHTML===\"function\")?ubrHTML(\"agenda\",who):\"\")+rest;   // UNITBREAK: a unit still going this break, under the line\n"],
+   "  rest=((typeof ubrHTML===\"function\")?ubrHTML(\"agenda\",who):\"\")+rest;   // UNITBREAK: a unit still going this break, under the line\n  return brkTodayLineHTML()+rest;\n"],
   ["kc","'No school today \\u2014 '+esc(_brk.name)+' \\u{1F389}'):'No school cards today \\u{1F389}')+'</div>';   // 📅 BWNOWEEK: no break behind it — her answer 1's words alone\n",
    "'No school today \\u2014 '+esc(_brk.name)+' \\u{1F389}'):'No school cards today \\u{1F389}')+'</div>';   // 📅 BWNOWEEK: no break behind it — her answer 1's words alone\n      if(typeof ubrHTML===\"function\") h+=ubrHTML(\"kc\",k);   // UNITBREAK: a unit still going this break (names only, no buttons)\n"],
 ];
@@ -48,6 +48,7 @@ ok("every change is in index.html exactly once ("+CHANGES.length+")",CHANGES.eve
 const BASE=strip(SRC);
 ok("the control really lacks the feature: no UNITBREAK, no ubr* function, no breakRun / breakDone, and the file is shorter",BASE.indexOf("UNITBREAK")<0&&!/\bubr[A-Z]\w*\(/.test(BASE)&&BASE.indexOf("breakRun")<0&&BASE.indexOf("breakDone")<0&&BASE.length<SRC.length);
 ok("…and every old line is back exactly once",CHANGES.every(c=>count(BASE,c[1])===1));
+ok("every hook is one whole line tagged \"// UNITBREAK:\" (other features' byte-identical guards can drop them)",CHANGES.slice(1).every(c=>{ const a=c[1].split("\n"), b=c[2].split("\n"), add=b.filter(l=>a.indexOf(l)<0); return add.length===1&&/\/\/ UNITBREAK: /.test(add[0])&&b.filter(l=>l!==add[0]).join("\n")===c[1]; }));
 { const hooks=CHANGES.slice(1).map(c=>c[2].replace(c[1].replace(/\n$/,""),"")).join("\n");
   ok("the hooks write nothing (no db, storage, set/update/remove)",!/\bdb\b|HA_LS|\.set\(|\.update\(|\.remove\(|\.transaction\(/.test(hooks)); }
 { const writes=(BLOCK.match(/db\.ref\("[^"]*"[^)]*\)\.(set|update|remove|transaction)/g)||[]);

@@ -25,7 +25,7 @@ const fs=require("fs"), path=require("path"), os=require("os");
 const S=require(path.join(__dirname,"test_fixtures","demo_week_sandbox.js"));
 const FX=JSON.parse(fs.readFileSync(path.join(__dirname,"test_fixtures","living_demo_family.json"),"utf8"));
 const INDEX=path.join(__dirname,"index.html");
-const SRC=fs.readFileSync(INDEX,"utf8");
+const SRC=fs.readFileSync(INDEX,"utf8").replace(/^[^\n]*\/\/ UNITBREAK: [^\n]*\n/gm,"");   // 🏖 UNITBREAK's hooks are whole tagged lines (a unit still going this break): dropped before the pinned text is matched
 const T0=Date.now();
 
 let pass=0, fail=0;
