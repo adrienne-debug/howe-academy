@@ -59,10 +59,16 @@ ok("the Mastery page's Go to Mastery → is still there, once, outside the block
 ok("retrTracks, SPRINT_KID_ACTIVE, retrOpenSprint and sprintLogResult are not touched by it",!/retrTracks|SPRINT_KID_ACTIVE|retrOpenSprint|sprintLogResult|retrApply/.test(code));
 const BASE=SRC.replace(BLOCK,"");
 ok("taken out, nothing of it is left",BASE.indexOf("KCSPRINTCARD")<0&&count(BASE,BOOK_LINE+GATE_LINE)===1&&BASE!==SRC);
+// Hub bundle 2026-12-02: this change ships in one merge with its two sisters (KCPICKSHELF, SKJOBSREADY, KCSPRINTCARD — her "do all
+// of those"), so "the app before" takes each sister block out too, while origin/main doesn't hold it yet.
+function hubSisters(b,main){
+  [["  // KCSPRINTCARD_START","  // KCSPRINTCARD_END\n","// KCSPRINTCARD_START"],["    // SKJOBSREADY_START","    // SKJOBSREADY_END\n","// SKJOBSREADY_START"],["\n  // KCPICKSHELF_START","// KCPICKSHELF_END\n ","// KCPICKSHELF_START"]]
+    .forEach(function(x){ if(main.indexOf(x[2])>=0) return; const i=b.indexOf(x[0]), j=b.indexOf(x[1]); if(i>=0&&j>i) b=b.slice(0,i)+b.slice(j+x[1].length); });
+  return b; }
 { let main=null; try{ main=cp.execFileSync("git",["show","origin/main:index.html"],{cwd:__dirname,encoding:"utf8",maxBuffer:1<<28,stdio:["ignore","pipe","ignore"]}); }catch(e){ main=null; }
   if(main===null) console.log("  (origin/main not readable here — the tree-minus-the-feature check is skipped)");
   else if(main.indexOf("// KCSPRINTCARD_START")>=0) console.log("  (origin/main already holds the block — the tree-minus-the-feature check is for the branch before its merge)");
-  else ok("this tree minus the block is origin/main's index.html, byte for byte",BASE===main,{base:BASE.length,main:main.length}); }
+  else ok("this tree minus the block is origin/main's index.html, byte for byte",hubSisters(BASE,main)===main,{base:BASE.length,main:main.length}); }
 { const NAMES=/lincoln|ellis|lucy|julian|taylor|kenzie|makenzie|andrew|caleb|zuri|howe|dewalt|burris|sara\b/i;
   ok("no kid or family names in it",!NAMES.test(BLOCK+fs.readFileSync(__filename,"utf8").split("\n").filter(l=>l.indexOf("const NAMES=")<0).join("\n"))); }
 ok("no \u{1F500} anywhere in index.html",SRC.indexOf("\u{1F500}")<0);

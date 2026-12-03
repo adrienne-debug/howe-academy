@@ -45,13 +45,19 @@ ok("no write, no timer, no listener, no paint, no tsToggle in it",!/\bdb\b|HA_LS
 const BASE=SRC.slice(0,B0)+SRC.slice(B0+BLOCK.length);
 ok("taken out, nothing of it is left and kcPick is its one line again",BASE.indexOf("KCPICKSHELF")<0&&BASE!==SRC&&
   count(BASE,'kcConfirmDel=null; kcView="cal"; renderAll(); try{window.scrollTo(0,0);}catch(e){} }\n')===1);
+// Hub bundle 2026-12-02: this change ships in one merge with its two sisters (KCPICKSHELF, SKJOBSREADY, KCSPRINTCARD — her "do all
+// of those"), so "the app before" takes each sister block out too, while origin/main doesn't hold it yet.
+function hubSisters(b,main){
+  [["  // KCSPRINTCARD_START","  // KCSPRINTCARD_END\n","// KCSPRINTCARD_START"],["    // SKJOBSREADY_START","    // SKJOBSREADY_END\n","// SKJOBSREADY_START"],["\n  // KCPICKSHELF_START","// KCPICKSHELF_END\n ","// KCPICKSHELF_START"]]
+    .forEach(function(x){ if(main.indexOf(x[2])>=0) return; const i=b.indexOf(x[0]), j=b.indexOf(x[1]); if(i>=0&&j>i) b=b.slice(0,i)+b.slice(j+x[1].length); });
+  return b; }
 { let main=null; try{ main=cp.execFileSync("git",["show","origin/main:index.html"],{cwd:__dirname,encoding:"utf8",maxBuffer:1<<28,stdio:["ignore","pipe","ignore"]}); }catch(e){ main=null; }
   if(main===null) console.log("  (origin/main not readable here — the tree-minus-the-feature check is skipped)");
   else if(main.indexOf("// KCPICKSHELF_START")>=0) console.log("  (origin/main already holds the block — the tree-minus-the-feature check is for the branch before its merge)");
   else { // the sister change on this same branch (🧹 SKJOBSREADY, its own commit) is taken out too while origin/main doesn't hold it yet
     const i=BASE.indexOf("    // SKJOBSREADY_START"), j=BASE.indexOf("    // SKJOBSREADY_END\n");
     const base=(main.indexOf("// SKJOBSREADY_START")<0&&i>=0&&j>i)?BASE.slice(0,i)+BASE.slice(j+"    // SKJOBSREADY_END\n".length):BASE;
-    ok("this tree minus the block is origin/main's index.html, byte for byte",base===main,{base:base.length,main:main.length}); } }
+    ok("this tree minus the block is origin/main's index.html, byte for byte",hubSisters(base,main)===main,{base:base.length,main:main.length}); } }
 ok("the shelf's own toggle, the Corner's open checks and the tablet's kkSel→kcPick are as they were",
   count(SRC,'function tsToggle(k){ tsOpenKid=(tsOpenKid===k)?"":k; try{ renderAll(); }catch(e){} }')===1&&
   count(SRC,'function tkOn(k){ if(tkKid&&(tkKid!==k||tab!=="kids")) tkClose(); return tkKid===k; }')===1&&
