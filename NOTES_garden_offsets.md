@@ -66,7 +66,7 @@ sits at about the 1-in-10 late freeze, not at the median. Offsets measured from 
 | research C §1.8, §5.4 (fall formula) | Virginia Tech count-back, as above | C applied it at Oct 30 | numbers stay; counted from Nov 3 in central NC |
 | research C §2–§4, `gardengh.js` JSS_HARV / JSS_OVER / JSS_AFTER | Johnny's winter-growing weeks before the **last 10-hour day** | day length at the place's latitude | **not a frost offset**: unaffected (portable by latitude through `shortDays(lat)`) |
 | `gardenstart.js` indoors rows | sow = plant-out date − weeks as a seedling (6–8, or the crop's own) | the **pack's own plant-out date** | **not a frost offset**: unaffected; it follows whatever plant-out date a pack gives, published or worked out |
-| `gardenstart.js` `PROFILES["nc-central"]` | lastFreeze Apr 6, lastFrost Apr 18, frostFree Apr 15, safe May 1, firstFrost Oct 22, firstFreeze Oct 30 | one station (plan §3.1) | not offsets; only `safe` is used (play-it-safe for tender crops, a fixed date). See §7. |
+| `gardenstart.js` `PROFILES["nc-central"]` | lastFreeze Apr 6, lastFrost Apr 18, frostFree Apr 15, safe May 1, firstFrost Oct 22, firstFreeze Oct 30 | one station (plan §3.1) | not offsets. On screen: all six are shown on ⚙ My garden; `safe` drives play-it-safe; `firstFreeze` decides how long a picked warm-season crop counts as maybe still out for the ❄️ Frost tonight line (`garden.js` `wxMayBeOut`). See §7. |
 | `gardengh.js` OTHER (frame, cover, Wall-o-Water) | "2–4 weeks before / after the garden date", "6–8 weeks before" | the **pack's own window** | not a frost offset: unaffected |
 | `gardengh.js` HEAT and jugs rows | fixed dates (e.g. "w-basil-okra" Mar 12 – Apr 3; jugs Jan 15 – Feb 28) | worked out from NC State's central dates and central-NC weather | not offsets, but **central-NC only**: for another region they would need re-deriving from that region's dates (not done; no page uses them elsewhere yet) |
 | `gardenflow.js` | harden off 7–14 days before planting out; pot up 3–5 weeks after sowing | the planting / sowing date | not a frost offset |
@@ -275,8 +275,9 @@ be off by a week or more in places that differ from the Piedmont the way the mou
   `gardencare_nc_central.js` names their county in two item texts and its source list. The repo rule is "no family's name, town or
   ZIP in code". Not mine to change (no edits to merged files); flagged.
 - `PROFILES["nc-central"]` holds one station's frost dates (Apr 6 / Oct 30 …) as the default for **every** central-NC family. The
-  region's value by the same NOAA rule is Apr 2 / Nov 3. Only `safe` (May 1) is used by the engine today, so nothing on screen
-  depends on it yet.
+  region's value by the same NOAA rule is Apr 2 / Nov 3 (36 °F: Apr 15 / Oct 26). No planting date depends on it, but it is on
+  screen: ⚙ My garden shows all six dates, and `firstFreeze` sets how long a picked warm-season crop counts as maybe still out
+  for the ❄️ Frost tonight line. (Corrected 2026-12-03 in part D: an earlier version of this line said only `safe` was used.)
 - `gardencare_nc_central.js` items `apr-last-frost` ("about April 15") and `oct-first-frost` ("the third week of October") are a
   county column's 36 °F-type frost dates, about 13 days off the 32 °F medians in either direction. They are quoted honestly, but a
   page showing them beside the anchor dates would show two "last frost" dates two weeks apart.
