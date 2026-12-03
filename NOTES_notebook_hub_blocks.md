@@ -1060,3 +1060,32 @@ app loads. The tables are gone; the builders print a card built from the family'
   moves; parent page: the Running Record moves up. Nothing is made up.
 - Test: `test_scores_out_of_code.js` (made-up reports only: the card rules; byte for byte with a card as the old file; only the
   score block without one; no typed-in table left in any shipped file; page fit in Chrome).
+
+## STARTERTIDY
+
+(2026-12-02.) Route step 3 of the "another family" check (`nb-family-ready.md` in the hub notes): four wording faults on a
+starter kid's tab and pages. No new block — four tagged spots (`STARTERTIDY`). Test `test_starter_tidy.js`.
+
+- **"Week week15" (notebooks.js, `generateGeneric`).** The app hands every builder the week's KEY (`ctx.weekNum` =
+  `nbTargetWk()` = `"week15"`); the starter printed it as is, and the shared Spelling page (`spellNbPages`) reads
+  `ctx.weekNum` too. Now the starter reads the NUMBER once, at the top, by the ladder pages' own rule (`slWeek`; the app's
+  `nbTargetWkNum`: digits, else 1) and works on a copy of ctx carrying it, so the guide, "Nothing to print", unit, Spelling
+  pages and the document titles all say "Week 15". The caller's ctx is not changed. The built-in notebooks are untouched:
+  their own Spelling pages still print "Week week15" (found, not changed — `spellNbPages` is shared, and they stay byte for
+  byte).
+- **index.html** — every change asks the app's own `nbLadStarter(kid)` (STARTER_LADDERS: no `GENERATORS` entry and no Pre-K
+  look), so the built-in kids and a Pre-K-look kid see exactly what they saw:
+  - `nbKidLabel` (NBLEVEL): a starter kid's "(starter notebook)" label gets the grade the notebook follows —
+    "Sam (7th · starter notebook)" — the same word as the Customize card's "follows the Family grade (7th)" (`nbLvShort`);
+    an override wins, as for every kid; no grade → the label as before. Chip row and the kid card's name line.
+  - the drills line in `renderNotebook`: "their drills" for a starter kid (was "his" for every kid not on the All About Me
+    form; the built-in Pre-K / K kids keep "his").
+  - `notebookTipHtml(kid)` (FIRST_TIPS): the call now hands in the selected kid; a starter kid's tip names only what the
+    starter prints (unit pages, Spelling, the two ladder pages when on, the one "nothing on" page), keeps the Print / Files /
+    Look first lines word for word, and drops "one page a day … a cover", "this week's targets" and "The pages follow the
+    drills". Same title and Got-it key. `test_first_tips.js`'s wiring check now looks for `notebookTipHtml(sel)`.
+- Proved: the trees minus STARTERTIDY (cut back by exact text) = the commit before, exactly; every built-in notebook and Pre-K
+  look byte for byte (6 states, paper and tablet, notebooks.js alone and in the app); the starter = before with only
+  "week15" → "15"; the whole Notebook tab for the built-in kids and a Pre-K-look kid = before but for the starter kids' chips
+  in the shared chip row; a starter kid's tab = before with only the three new wordings; `.page` 11in with 0 px over for the
+  7th / 4th / 2nd / 1st grader's starter (nothing on, and unit + Spelling + both ladders) in headless Chrome.

@@ -10176,8 +10176,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // prints one page that says where to turn things on. When a custom notebook is built, these pages move into it.
   function generateGeneric(ctx) {
     ctx = ctx || {};
+    // STARTERTIDY: the app hands the week's KEY ("week15"); every starter page (guide, "Nothing to print", unit, Spelling) prints its
+    // NUMBER, read once here by the ladder pages' own rule (the app's nbTargetWkNum: digits, else 1) — it printed "Week week15" (study 2026-12-02)
+    ctx = Object.assign({}, ctx, { weekNum: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1 });
     var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
-    var name = ctx.nbKidName || "Student", wn = ctx.weekNum || "", T = UNIT_INSERT_THEMES.generic, parts = [];
+    var name = ctx.nbKidName || "Student", wn = ctx.weekNum, T = UNIT_INSERT_THEMES.generic, parts = [];
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, T)).forEach(function (p) { parts.push(p); }); });   // NBT_TODAY: each page's day + name (tablet only)
     spellNbPages(ctx, T).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     var sl = slWeek(ctx);   // STARTER_LADDERS: this week's ladder pages (Read and answer, Number thinking), or null → nothing new prints
