@@ -241,7 +241,7 @@ console.log("\n# secrecy: never a present, an idea, a budget, a total or a dolla
   ok("Schedule's door opened the list", T.view() === "dates" && /People &amp; dates/.test(h) && !W.gfGoDates);
   ok("no present or idea names (ours, an idea, someone else's)", !/Secret Robot Kit|Velvet Scarf Idea|Kite From Others/.test(h));
   ok("no dollar sign, no amounts", h.indexOf("$") < 0 && !/49\.99|777|150/.test(h));
-  ok("no budget, total, paid, occasion bar, views, reminders or nudges", !/budget|paid|Christmas 2026|gf-occs|gf-views|gf-bar|gf-nudge|⏰/i.test(h));
+  ok("no budget, total, paid, occasion bar, views, gift reminders or nudges", !/budget|paid|Christmas 2026|gf-occs|gf-views|gf-bar|gf-nudge|gf-rem\b|gf-remrow/i.test(h));   // ⏰ is allowed since step 2 (PEOPLEREMIND: ⏰ Reminder times); GIFTS_REMIND's card is gf-rem
   for (const c of ["", "kids", "mom", "dad", "friends"]) { W.gfPdCat(c); const x = root.innerHTML; ok("…still none with the filter on '" + (c || "Everyone") + "'", x.indexOf("$") < 0 && !/Secret Robot Kit|Velvet Scarf Idea|Kite From Others|budget/i.test(x)); }
   W.gfEditPerson("k_kidA"); const ed = root.innerHTML;
   ok("the list behind an open person form shows none either", ed.slice(0, ed.indexOf('id="gf-sheet"')).indexOf("$") < 0 && !/Secret Robot Kit/.test(ed));

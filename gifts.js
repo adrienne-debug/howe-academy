@@ -658,6 +658,7 @@ function personSheet(){
   if(!kid)h+='<label class="gf-f"><span>Group</span><select onchange="gfSet(\'group\',this.value)">'+groups().filter(g=>g.id!=="kids").map(g=>'<option value="'+esc(g.id)+'"'+(g.id===f.group?" selected":"")+'>'+esc(g.emoji+" "+g.name)+'</option>').join("")+'</select></label>';
   h+=field("paper","🎀 Their paper (fills in on new presents)","e.g. pink snowflakes")+field("birthday","Birthday","","date");
   h+=pdSheet();   // PEOPLEDATES: the birthday's ticks + other dates
+  h+=prShipField();   // PEOPLEREMIND: how it gets there (a card's and a present's mail-by day)
   h+='<div class="gf-f wide">'+field("sizes","👕 Sizes","e.g. shirt 8 · pants 8 slim · shoe 1Y")+'</div>';   // GIFTS_OCC
   h+='<label class="gf-f wide"><span>Likes, notes</span><textarea rows="2" oninput="gfSet(\'note\',this.value)">'+esc(f.note)+'</textarea></label>';
   return h+'</div>';
@@ -689,7 +690,7 @@ function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up un
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh">'+sheetInner()+'</div></div>':"";}
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
-  const title=gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());
+  const title=gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
   const del=id&&(gfEdit.kind==="item"||(gfEdit.kind==="person"&&!/^k_/.test(id))||gfEdit.kind==="group");
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
     '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button class="gf-tool gf-save" onclick="gfSave()">Save</button><button class="gf-tool" onclick="gfCancel()">Cancel</button>'+
@@ -759,6 +760,7 @@ function gfSave(){
   }else if(kind==="rcpt"){if(!rcptSave())return;   // GIFTS_RCPT
   }else if(kind==="spot"){if(!spotSave(f))return;   // JOURNEY
   }else if(kind==="gsecs"){grpSecsSave(f);   // GIFTS_GROUPS
+  }else if(kind==="remtimes"){if(!prTimesSave(f))return;   // PEOPLEREMIND: ⏰ Reminder times — only the numbers she changed
   }else if(kind==="even"){
     const rec={pct:Math.max(0,num(f.pct)==null?15:num(f.pct)),n:Math.max(1,num(f.n)==null?2:Math.round(num(f.n)))};
     node("settings").even=rec;write("gifts/settings/even",rec,"set");log("Even-steven: "+rec.pct+"% or "+rec.n+" gifts");
@@ -773,6 +775,7 @@ function gfSave(){
     const pid=id||newId("people","p-"+slug(f.name));const kid=/^k_/.test(pid);
     const name=kid?f.name:String(f.name||"").trim();if(!name){toast("Needs a name");return;}
     const pd=pdChanges(f,(gfData.people||{})[pid]);if(!pd)return;   // PEOPLEDATES: ticks + dates as slash paths, only what changed (null = fix a date first)
+    prShipChange(f,(gfData.people||{})[pid],pd);   // PEOPLEREMIND: how it gets there, in the same ONE update
     const up={paper:String(f.paper||"").trim()||null,birthday:f.birthday||null,sizes:String(f.sizes||"").trim().slice(0,120)||null,note:String(f.note||"").trim()||null};   // sizes: GIFTS_OCC
     if(!kid){up.name=name;up.group=f.group||"other";}else{up.group="kids";up.kid=pid.slice(2);}
     if(!id)up.ts=Date.now();
@@ -1854,18 +1857,19 @@ function datesView(from){   // 🎂 the list: by month from this month for 12 mo
   if(pdCat&&!used.some(g=>g.id===pdCat))pdCat="";
   const inCat=p=>!pdCat||(p.group||"other")===pdCat;
   let h=intro("Birthdays, anniversaries and other days, month by month. 🎁 present · ✉️ card · 💬 text · 📞 call — tap a name to change them.");
+  const prL=prLines(t).filter(r=>inCat(person(r.pid)||{}));h+=prCard(prL);   // PEOPLEREMIND: ⏰ what's due, at the top (the category chip filters it too)
   h+='<div class="gf-grps">'+[{id:"",name:"Everyone"}].concat(used).map(g=>'<button class="gf-grp'+(pdCat===g.id?" on":"")+'" onclick="gfPdCat(\''+esc(g.id)+'\')">'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</button>').join("")+'</div>';
   const E=[],none=[];P.filter(inCat).forEach(p=>{const L=pdOf(p,s);if(L.length)L.forEach(e=>E.push(e));else none.push(p);});
   E.sort((a,b)=>a.iso.localeCompare(b.iso)||String(a.p.name).localeCompare(String(b.p.name)));
   const M={};E.forEach(e=>{(M[e.iso.slice(0,7)]=M[e.iso.slice(0,7)]||[]).push(e);});
   Object.keys(M).sort().forEach(ym=>{
     h+='<div class="gf-card"><div class="gf-ghd"><span>'+PD_MONTHS[+ym.slice(5)-1]+' '+ym.slice(0,4)+'</span><span class="gf-gsum">'+M[ym].length+'</span></div><div class="gf-bd">'+
-      M[ym].map(e=>pdRow(e.p,['<span class="pd-day">'+(+e.iso.slice(8))+'</span>',[pdWhat(e),pdGrp(e.p)].filter(Boolean).join(" · "),pdIcons(e.gets)],e.iso<t)).join("")+'</div></div>';
+      M[ym].map(e=>pdRow(e.p,['<span class="pd-day">'+(+e.iso.slice(8))+'</span>',[pdWhat(e),pdGrp(e.p)].filter(Boolean).join(" · "),pdIcons(e.gets)+prDue(e,prL)],e.iso<t)).join("")+'</div></div>';   // PEOPLEREMIND: a "due" mark
   });
   if(!E.length)h+='<div class="gf-card"><div class="gf-empty">No dates yet'+(pdCat?' in this category':'')+'. Tap a name below, or ＋ Add a person.</div></div>';
   if(none.length)h+='<div class="gf-card"><div class="gf-ghd"><span>📭 No date yet</span><span class="gf-gsum">'+none.length+'</span></div><div class="gf-bd">'+
     none.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(p=>pdRow(p,['<span class="pd-day">—</span>',pdGrp(p)])).join("")+'</div></div>';
-  return h+'<div class="gf-acts"><button class="gf-tool" onclick="gfDatesAdd()">＋ Add a person</button><button class="gf-tool" onclick="gfGo(\'people\')">🎁 Back to Gifts</button></div>';
+  return h+'<div class="gf-acts"><button class="gf-tool" onclick="gfDatesAdd()">＋ Add a person</button><button class="gf-tool" onclick="gfPrTimes()">⏰ Reminder times</button><button class="gf-tool" onclick="gfGo(\'people\')">🎁 Back to Gifts</button></div>';   // PEOPLEREMIND: ⏰ Reminder times
 }
 function pdLine(p){   // a person's page (Gifts ▸ People): their dates + ticks, one line
   const E=pdOf(p,today()).sort((a,b)=>a.iso.localeCompare(b.iso));
@@ -1905,6 +1909,154 @@ const PD_CSS=`
 Object.assign(window,{gfPdTick,gfPdAdd,gfPdSet,gfPdDel,gfPdCat,gfDatesAdd});
 const PD_TEST={entries:pdEntries,of:pdOf,changes:pdChanges,apply:pdApply,dateStr:pdDateStr,form:pdForm,view:datesView,line:pdLine,cat:()=>pdCat,setCat:c=>{pdCat=c||"";},css:PD_CSS};
 // PEOPLEDATES_END
+// PEOPLEREMIND_START — ⏰ People & dates reminders, step 2 (her ask 2026-12-02: "if those things were the case, they need to show up
+// in the reminders to buy a present, say a week before or whatever time the mom sets. Send a card, how many days would you need to send
+// it ahead of time for it to get there about their birthday … make that adjustable as well."; her "Yes, start it" 2026-12-03).
+// Lines come from the ticks step 1 saved (bdayGets, dates/<did>/gets), for each date's NEXT time (or the one just gone, for 7 days):
+//   🎁 present   handed over: from (date − present days). Mailed: from (mail-by day − present days) — her week to buy it before it has
+//                to go out (hub review 2026-12-03: from the date it showed up ON the mail-by day). "🎁 Present for <Name> — <what> <day>",
+//                + "· mail it by <day>" unless handed over → ✓ Bought
+//   ✉️ card      from (date − card days): "✉️ Have a card for <Name> — <what> <day>" → ✓ Have it; and, unless handed over, from 2 days
+//                before the mail-by day: "✉️ Mail <Name>'s card by <day>" → ✓ Mailed (which also ends the "have a card" line)
+//   💬 text / 📞 call   on the day itself, or from 5 PM the evening before if she picked that → ✓ Sent / ✓ Called
+//   Mail-by day = the date − the mail days for how far that person is; a Sunday or a US postal holiday moves it to the day before
+//   (again if that one is too). Missed: for 7 days after the date an unticked line says "belated — still send?"; then it drops.
+// Where: the top of the 🎂 People & dates list (a "due" mark on the date's row) and Home Base's 🔴 NOW through window.giftNowLines —
+// GIFTS_REMIND's own lines first and untouched, these after them; Mom only and the same loading rule (it asks GIFTS_REMIND first);
+// a tap opens the 🎂 list. A line says a name, the kind of day and dates — never a present, an idea, a price or a section.
+// Data (targeted, only when db && !dry):
+//   gifts/people/<pid>.ship     "hand"|"near"|"far"|"abroad" — how it gets there (unset = mailed in the US), in the person's ONE update
+//   gifts/settings/remind/{present, have, talk, mail/{near, us, far, abroad}}   her numbers (0–60 days; talk "morning"|"eve"),
+//                               only the leaves she changed, ONE update
+//   gifts/remDone/<pid>/<bday|did>/<year>/<present|have|mail|text|call> = when she ticked it — one leaf; ↩ Undo removes it. Keyed by
+//                               the year of that date, so next year starts clean.
+const PR_SHIP=[["hand","🤝","Handed over"],["near","📮","Mailed nearby"],["us","📮","Mailed in the US"],["far","✈️","Mailed to Alaska, Hawaii or Canada"],["abroad","🌍","Mailed overseas"]];
+const PR_DEF={present:7,have:10,mail:{near:5,us:7,far:11,abroad:14},talk:"morning"};
+const PR_MAX=60, PR_LATE=7, PR_MAIL_LEAD=2, PR_EVE_HOUR=17;
+const PR_DONE={present:"✓ Bought",have:"✓ Have it",mail:"✓ Mailed",text:"✓ Sent",call:"✓ Called"};
+const PR_ORDER=["present","have","mail","text","call"];
+let prUndo=[];   // lines ticked on this visit → ↩ Undo
+function prShipOf(p){const s=p&&p.ship;return PR_SHIP.some(x=>x[0]===s)?s:"us";}
+function prNum(v,d){if(v===""||v==null)return d;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=PR_MAX?n:d;}
+function prSet(){   // her numbers, the defaults where she has none
+  const s=((gfData.settings||{}).remind)||{},m=s.mail||{},o={present:prNum(s.present,PR_DEF.present),have:prNum(s.have,PR_DEF.have),mail:{},talk:s.talk==="eve"?"eve":"morning"};
+  Object.keys(PR_DEF.mail).forEach(k=>{o.mail[k]=prNum(m[k],PR_DEF.mail[k]);});return o;
+}
+// US postal holidays (the post office is closed): the date itself, and for the fixed ones its observed day (Saturday → the Friday
+// before, Sunday → the Monday after — a Saturday Jan 1 is observed on Dec 31 of the year before).
+function prNth(y,m,wd,n){const first=new Date(y,m-1,1,12).getDay();return y+"-"+pad2(m)+"-"+pad2(1+(wd-first+7)%7+(n-1)*7);}
+function prLast(y,m,wd){const d=new Date(y,m,0,12);return y+"-"+pad2(m)+"-"+pad2(d.getDate()-(d.getDay()-wd+7)%7);}
+function prHolidays(y){   // → {"YYYY-MM-DD": "name"} for year y
+  const out={},put=(iso,n)=>{if(+iso.slice(0,4)===y&&!out[iso])out[iso]=n;};
+  const fixed=[[1,1,"New Year's Day"],[6,19,"Juneteenth"],[7,4,"Independence Day"],[11,11,"Veterans Day"],[12,25,"Christmas Day"]];
+  [y,y+1].forEach(Y=>fixed.forEach(f=>{const iso=Y+"-"+pad2(f[0])+"-"+pad2(f[1]),wd=new Date(iso+"T12:00:00").getDay();
+    put(iso,f[2]);if(wd===6)put(addDays(iso,-1),f[2]+" (observed)");if(wd===0)put(addDays(iso,1),f[2]+" (observed)");}));
+  put(prNth(y,1,1,3),"Martin Luther King Jr. Day");put(prNth(y,2,1,3),"Presidents' Day");put(prLast(y,5,1),"Memorial Day");
+  put(prNth(y,9,1,1),"Labor Day");put(prNth(y,10,1,2),"Columbus Day");put(prNth(y,11,4,4),"Thanksgiving Day");
+  return out;
+}
+const prHolCache={};
+function prHoliday(iso){const y=+String(iso).slice(0,4);return (prHolCache[y]=prHolCache[y]||prHolidays(y))[iso]||"";}
+function prMailBy(iso,days){let d=addDays(iso,-days),n=0;while(n++<14&&(new Date(d+"T12:00:00").getDay()===0||prHoliday(d)))d=addDays(d,-1);return d;}
+function prWhat(e){return e.kind==="birthday"?"birthday":e.kind==="anniversary"?"anniversary":(e.label||"special day");}
+function prDoneOf(pid,key,year){return ((((gfData.remDone||{})[pid]||{})[key]||{})[year])||{};}
+function prLines(t,hour){   // → [{pid,key,year,what,iso,by,late,text}] showing on day t — names, kinds of day and dates only
+  t=isIso(t)?t:today();if(hour==null)hour=new Date().getHours();
+  const S=prSet(),out=[],from=addDays(t,-PR_LATE);
+  people().forEach(p=>{
+    const name=String(p.name||"").trim();if(!name)return;
+    const ship=prShipOf(p),mailed=ship!=="hand";
+    const D=[];if(p.birthday)D.push({key:"bday",kind:"birthday",date:p.birthday,gets:pdGets(p.bdayGets)});
+    pdDates(p).forEach(x=>D.push({key:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",date:x.date,gets:pdGets(x.gets)}));
+    D.forEach(e=>{
+      const g=e.gets;if(!Object.keys(g).length)return;
+      const nb=nextBday(e.date,from);if(!nb)return;
+      const iso=nb.iso,late=iso<t,done=prDoneOf(p.id,e.key,nb.year),what=prWhat(e),mailBy=prMailBy(iso,S.mail[ship]);
+      const day=what+" "+(late?"was "+remDate(iso):remWhen(t,iso)),belated=" · belated — still send?";
+      const add=(w,start,by,text)=>{if(done[w]||t<start)return;out.push({pid:p.id,key:e.key,year:nb.year,what:w,iso,by,late,text});};
+      if(g.present)add("present",addDays(mailed?mailBy:iso,-S.present),iso,"🎁 Present for "+name+" — "+day+
+        (late?belated:mailed?(mailBy<t?" · mail it now":" · mail it by "+remWhen(t,mailBy)):""));
+      if(g.card){
+        if(!done.mail&&!(late&&mailed))add("have",addDays(iso,-S.have),iso,late?"✉️ Card for "+name+" — "+day+belated:"✉️ Have a card for "+name+" — "+day);
+        if(mailed)add("mail",addDays(mailBy,-PR_MAIL_LEAD),mailBy,late?"✉️ Mail "+name+"'s card — "+day+belated:
+          mailBy<t?"✉️ Mail "+name+"'s card now — "+day:"✉️ Mail "+name+"'s card "+(mailBy===t?"today":"by "+remWhen(t,mailBy)));
+      }
+      const talkOn=t>=iso||(S.talk==="eve"&&t===addDays(iso,-1)&&hour>=PR_EVE_HOUR);
+      if(g.text&&talkOn)add("text",t,iso,"💬 Text "+name+" — "+day+(late?belated:""));
+      if(g.call&&talkOn)add("call",t,iso,"📞 Call "+name+" — "+day+(late?" · belated — still call?":""));
+    });
+  });
+  return out.sort((a,b)=>a.by.localeCompare(b.by)||a.iso.localeCompare(b.iso)||String(a.text).localeCompare(String(b.text))||PR_ORDER.indexOf(a.what)-PR_ORDER.indexOf(b.what));
+}
+function prCard(L){   // top of the 🎂 list: each line with its one tap, then this visit's ↩ Undo
+  if(!L.length&&!prUndo.length)return "";
+  return '<div class="gf-card pr-rem"><div class="gf-bd">'+L.map(r=>'<div class="pr-row"><span class="pr-tx'+(r.late?" pr-late":"")+'">'+esc(r.text)+'</span><button class="gf-pick pr-tick" onclick="gfPrTick(\''+esc(r.pid)+'\',\''+esc(r.key)+'\','+r.year+',\''+r.what+'\')">'+PR_DONE[r.what]+'</button></div>').join("")+
+    prUndo.map((u,i)=>'<div class="pr-row pr-undo"><span class="pr-tx">'+PR_DONE[u.what]+' · '+esc(u.text)+'</span><button class="gf-tool gf-mini" onclick="gfPrUndo('+i+')">↩ Undo</button></div>').join("")+'</div></div>';
+}
+function prDue(e,L){return L.some(r=>r.pid===e.p.id&&r.key===(e.did||"bday"))?'<span class="pr-due">due</span>':'';}
+function gfPrTick(pid,key,year,what){   // ONE leaf: gifts/remDone/<pid>/<key>/<year>/<what> — only for a line that's showing
+  const r=prLines(today()).find(x=>x.pid===pid&&x.key===key&&x.year===+year&&x.what===what);if(!r)return gfDraw();
+  const path=pid+"/"+key+"/"+r.year+"/"+what,ts=Date.now();
+  pdApply(node("remDone"),{[path]:ts});write("gifts/remDone/"+path,ts,"set");
+  prUndo.push({pid,key,year:r.year,what,text:r.text});gfDraw();
+}
+function gfPrUndo(i){const u=prUndo[+i];if(!u)return;const path=u.pid+"/"+u.key+"/"+u.year+"/"+u.what;
+  pdApply(node("remDone"),{[path]:null});write("gifts/remDone/"+path,null,"remove");prUndo.splice(+i,1);gfDraw();}
+function prShipField(){   // the person form: how it gets there
+  const f=gfEdit.form;if(f.ship===undefined)f.ship=prShipOf(gfEdit.id?(gfData.people||{})[gfEdit.id]:null);
+  return '<label class="gf-f wide"><span>📬 How it gets there</span><select onchange="gfSet(\'ship\',this.value)">'+PR_SHIP.map(s=>'<option value="'+s[0]+'"'+(f.ship===s[0]?" selected":"")+'>'+s[1]+' '+s[2]+'</option>').join("")+'</select></label>';
+}
+function prShipChange(f,old,pd){   // into the person's ONE update, only if it changed ("us" = unset)
+  if(!pd||!f||f.ship===undefined)return;const v=PR_SHIP.some(x=>x[0]===f.ship)&&f.ship!=="us"?f.ship:null;
+  if(v!==(PR_SHIP.some(x=>x[0]===(old&&old.ship))&&old.ship!=="us"?old.ship:null))pd.ship=v;
+}
+function gfPrTimes(){const S=prSet();gfEdit={kind:"remtimes",id:null,form:{present:String(S.present),have:String(S.have),near:String(S.mail.near),us:String(S.mail.us),far:String(S.mail.far),abroad:String(S.mail.abroad),talk:S.talk}};gfDraw();}
+function prTimesSheet(){
+  const f=gfEdit.form,num=(k,label)=>'<label class="gf-f"><span>'+label+'</span><input inputmode="numeric" maxlength="2" value="'+esc(f[k])+'" oninput="gfSet(\''+k+'\',this.value)"></label>';
+  return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">How many days before each date its reminder shows up (0 to '+PR_MAX+').</div>'+
+    num("present","🎁 Present — days before")+num("have","✉️ Have a card — days before")+
+    '<div class="gf-sub wide" style="margin:0">🎁 A present that gets mailed counts back from its mail-by day, so you have those days to buy it before it has to go out.</div>'+
+    '<div class="gf-sub wide" style="margin:6px 0 0">✉️ Mail the card — days before, by how far it goes. A mail-by day on a Sunday or a postal holiday moves a day earlier.</div>'+
+    num("near","📮 Nearby")+num("us","📮 In the US")+num("far","✈️ Alaska, Hawaii, Canada")+num("abroad","🌍 Overseas")+
+    '<div class="gf-f wide"><span>💬 Text and 📞 call</span><div class="gf-picks">'+[["morning","☀️ The morning of the day"],["eve","🌙 The evening before"]].map(x=>'<button class="gf-pick'+(f.talk===x[0]?" on":"")+'" onclick="gfSetDraw(\'talk\',\''+x[0]+'\')">'+x[1]+'</button>').join("")+'</div></div></div>';
+}
+function prTimesSave(f){   // only the leaves she changed, ONE update; a number outside 0–60 stops with a toast
+  const S=prSet(),up={};let bad=false;
+  const chk=(k,path,cur)=>{const s=String(f[k]==null?"":f[k]).trim();if(!/^\d{1,2}$/.test(s)||+s>PR_MAX){bad=true;return;}if(+s!==cur)up[path]=+s;};
+  chk("present","present",S.present);chk("have","have",S.have);Object.keys(PR_DEF.mail).forEach(k=>chk(k,"mail/"+k,S.mail[k]));
+  if(bad){toast("Each one is a number of days, 0 to "+PR_MAX);return false;}
+  const talk=f.talk==="eve"?"eve":"morning";if(talk!==S.talk)up.talk=talk;
+  if(Object.keys(up).length){const st=node("settings");st.remind=pdApply(Object.assign({},st.remind||{}),up);write("gifts/settings/remind",up,"update");}
+  return true;
+}
+SHEETS.remtimes=["⏰ Reminder times",prTimesSheet];
+// 🔴 NOW on Home Base: GIFTS_REMIND's lines exactly as they were, then these (same gate: Mom only, never Dad's TV, [] until gifts/ is in)
+const prNowBase=giftNowLines, prGoBase=gfRemGo;
+function prNowLines(){
+  const L=prNowBase();
+  try{if(typeof momHere!=="function"||!momHere())return L;if(typeof _kioskD==="function"&&_kioskD())return L;}catch(e){return L;}
+  if(!gfLoaded)return L;
+  return L.concat(prLines(today()).map(r=>({kind:"people",text:r.text,n:1,view:"dates",occ:""})));
+}
+function prGo(view,oid,quiet){   // a 🎂 line tapped on Home Base (quiet: index.html opens Gifts next) → the 🎂 People & dates list
+  if(view!=="dates")return prGoBase(view,oid,quiet);
+  gfSelOn=false;gfSel={};gfEdit=null;if(quiet){window.gfGoDates=1;return;}
+  gfView="dates";gfDraw();try{window.scrollTo(0,0);}catch(e){}
+}
+const PR_CSS=`
+.pr-rem{border:2px solid #fcd34d;box-shadow:none}
+.pr-rem .gf-bd{padding:4px 12px}
+.pr-row{display:flex;align-items:center;gap:8px;border-top:1px solid #fef3c7;padding:7px 0}
+.pr-row:first-child{border-top:none}
+.pr-tx{flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.pr-late{color:#92400e}
+.pr-tick{flex:none;white-space:nowrap}
+.pr-undo .pr-tx{font-weight:500;color:#94a3b8;text-decoration:line-through}
+.pr-due{flex:none;font-size:10px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:99px;padding:1px 7px;white-space:nowrap}
+`;
+Object.assign(window,{giftNowLines:prNowLines,gfRemGo:prGo,gfPrTick,gfPrUndo,gfPrTimes});
+window._prTest={lines:prLines,holidays:prHolidays,holiday:prHoliday,mailBy:prMailBy,settings:prSet,ship:prShipOf,card:prCard,undo:()=>prUndo,resetUndo:()=>{prUndo=[];},css:PR_CSS,DEF:PR_DEF};
+// PEOPLEREMIND_END
 
 function gfDraw(){
   if(!gfRoot)return;
@@ -2022,9 +2174,10 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
     if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";}
+  try{if(!(el&&el.querySelector&&el.querySelector("#gf-page")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit
   grpOpen(el);   // GIFTS_GROUPS: a fresh visit opens on 👧 Kids
   gfRoot=el;gfAh=ah||"";gfListen();gfDraw();
 };

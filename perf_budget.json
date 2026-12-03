@@ -859,7 +859,7 @@
       "date": "2026-12-03",
       "commit": "7a11916f",
       "indexBytes": 8690615,
-      "reason": "re-measure 7: main had used 37.0 of the 60 KB slack and custom paths slice 4 (start a second piece, side by side) adds 25.5 KB; Mom 2026-11-24: lets trim after lets make bigger for now"
+      "reason": "Re-measure on main 7a11916f: 37 KB of the 60 KB room is used (#632 helper fix + People & dates, #633 Sara steps + extras, earlier merges) and 23 KB is left; the verified whole-unit check-up needs 24.7 KB. Trim is a follow-up (her 11/24 rule: make bigger now, trim after)."
     }
   ]
 }

@@ -58689,6 +58689,7 @@ function renderUnitDetail(u){
     else roster.forEach(k=>{ const on=!!((u.enrolled||{})[k]);
       h+='<button onclick="unitEnroll(\''+u.id+'\',\''+k+'\')" '+(on?'disabled':'')+' style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });
     h+='</div><div id="unit-enroll-msg" style="font-size:11px;color:#15803d;font-weight:700;margin-top:8px"></div>';
+    if(!_unitStagedEnrollPending(u)&&typeof ckwRowsHtml==="function") h+=ckwRowsHtml(u,roster,esc);   // 🩺 CKWHOLE: 🩺 Check-up first (every card once) · each kid's results
     // Notebook-insert switch: whether this unit's pages ride along in enrolled kids' printed
     // notebooks. Default ON; flip OFF to shelve a unit (e.g. work-in-progress) without unenrolling.
     { const nbOn=(u.nbInsert!==false);
@@ -74161,6 +74162,7 @@ function mastBankEligible(kid,cat){
   if(typeof cpOpenFilter==="function") all=cpOpenFilter(kid,cat,all);   // 📤 CPSEND: a deck opened by Key Concept (cat_open) gives only those, newest first
   if(typeof cpSecBank==="function"&&cpSecBank(kid,cat)) return [];   // 🎚 CPSECTIONS: a Review-only or Off section hands out no new cards
   if(typeof cpAheadBank==="function") all=cpAheadBank(kid,cat,all);   // 🚀 CPAHEAD: a section the student opened early gives new cards only to the 🚀 extra, never to the assignment
+  if(typeof ckwHeld==="function"&&ckwHeld(kid,cat)) return [];   // 🩺 CKWHOLE: a unit's whole check-up is still asking — no new cards from its decks until it is done
   const g=((masteryData[kid+"_settings"]||{}).cat_gate||{})[cat];
   if(!g||(!g.subject&&!g.fam)) return all;
   const upto=g.fam?((typeof psFamUpto==="function")?psFamUpto(g.fam,g.item):null)   // 🗓 PUTSCHED: a unit-day gate reads the family track's place (null = open)
@@ -77722,6 +77724,7 @@ function mstSessions(kid) {
       budgetRole: (rec.budgetRole === "fixed" || rec.budgetRole === "pace" || rec.budgetRole === "rest") ? rec.budgetRole : null,   // 🎯 NEWBUDGET
       unit: rec.unit, stage: rec.stage, stageTo: rec.stageTo, perDay: rec.perDay, quick: rec.quick, untested: rec.untested,   // 🩺 CHECKUP (+stageTo: CKSPAN)
       lessonFrom: rec.lessonFrom, lessonTo: rec.lessonTo,   // CKORDER: the lesson range Mom set ("through L4 Lesson 4") was saved but never read back — every level's whole list was asked
+      ...(rec.whole ? { whole: true, missTo: rec.missTo, ckSkip: rec.ckSkip, ckKid: kid } : {}),   // 🩺 CKWHOLE: a whole-unit check-up keeps its flags (every other session: no new keys)
       howto: (typeof mstHowtoClean === "function") ? mstHowtoClean(rec.howto) : ""   // 📋 MST_HOWTO
     });
     if (typeof cpReviewSession === "function") cpReviewSession(kid, sid, rec, out[out.length - 1]);   // 🔁 CPREVIEW: the class site's kid reviews every level in the sitting (reviewIn "sitting" + Reviews a sitting); nothing added for anyone else
@@ -78466,7 +78469,7 @@ function ckTodayLeft(session,st,dayKey,extra){
 // and k (known) / spot for a passed family's never-asked cards.
 function ckGrade(st,session,cards,card,r,dayKey,secs){
   st.f=st.f||{}; st.day=st.day||{};
-  const F=ckFamilies(cards).find(x=>x.cards.some(c=>c.name===card.name)); if(!F) return [];
+  const F=((session.whole&&card.family!=null)?ckFamilies(cards).find(x=>x.fam===card.family&&x.cards.some(c=>c.name===card.name)):null)||ckFamilies(cards).find(x=>x.cards.some(c=>c.name===card.name)); if(!F) return [];   // 🩺 CKWHOLE: its own deck first
   const fs=ckFamState(st,session,F.slug);
   fs.a[ckSlug(card.name)]={r:r,d:dayKey}; if(secs!=null) fs.a[ckSlug(card.name)].t=secs;
   const out=[{card:card,res:r}];
@@ -78533,6 +78536,7 @@ function ckLessonOrder(u,cards){
 }
 // CKORDER_END
 function ckCards(session){
+  if(session&&session.whole&&typeof ckwCards==="function") return ckwCards(session);   // 🩺 CKWHOLE: every deck's cards, grouped by deck
   const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[session.unit]:null;
   const all=(u&&typeof _ustCards==="function")?ckSpanCards(u,session):[];   // CKSPAN
   return (typeof ckSessionFilter==="function")?ckSessionFilter(session,all):all;   // 🩺 CKSTART: a lesson range / words-only check-up
@@ -78568,7 +78572,7 @@ function ckRenderHtml(kid,session){
   const running=ckRun&&ckRun.kid===kid&&ckRun.sid===session.sid;
   const left=Math.min(p.queue.length,ckTodayLeft(session,st,dk,running?ckRun.extra:0));
   let h='<div style="'+box+'"><div style="font-size:22px;font-weight:800;color:#0f766e">\u{1FA7A} '+ckEsc(session.name||"Check-up")+'</div>';
-  h+='<div style="font-size:13px;color:var(--muted);font-weight:700;margin-top:4px">'+ckProgressText(p)+'</div>';
+  h+='<div style="font-size:13px;color:var(--muted);font-weight:700;margin-top:4px">'+((session.whole&&typeof ckwProgressText==="function")?ckwProgressText(p,cards):ckProgressText(p))+'</div>';   // 🩺 CKWHOLE: cards asked · to learn
   h+='<div style="font-size:12px;color:var(--muted);margin-top:2px">'+(session.perDay||CK_DEFAULTS.perDay)+' a day · '+(session.untested==="all"?"every card asked":"quick check: the "+(session.quick||CK_DEFAULTS.quick)+" hardest per family first")+'</div></div>';
   const bt=(c,bg)=>'flex:1;min-height:60px;border-radius:16px;border:2px solid '+c+';background:'+bg+';color:'+c+';font-size:17px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif';
   const spell=ckIsSpelling(session), fmt=spell?ckFmtGet():"verbal";
@@ -78603,7 +78607,7 @@ function ckRenderHtml(kid,session){
         ?'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:28px;color:#0f766e;font-weight:800">'+ckEsc(String(c.name))+(ans?' <span style="font-size:15px">= '+ckEsc(ans)+'</span>':'')+'</div>'
         :'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:12px;color:#99a3ad;font-weight:700">tap the picture to check the name</div>');
     } else {
-    h+='<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:64px;font-weight:800;color:#111827;margin:12px 0 4px;font-family:\'DM Sans\',sans-serif">'+ckEsc(String(c.name).replace(/([×÷+\-])/g," $1 "))+'</div>';
+    h+='<div onclick="ckFlip()" style="cursor:pointer;text-align:center;'+((session.whole&&typeof ckwFrontCss==="function")?ckwFrontCss(String(c.name)):'font-size:64px')+';font-weight:800;color:#111827;margin:12px 0 4px;font-family:\'DM Sans\',sans-serif">'+ckEsc(String(c.name).replace(/([×÷+\-])/g," $1 "))+'</div>';   // 🩺 CKWHOLE: a long front shrinks to fit a phone
     if(ans) h+=(ckRun.show
       ?'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:15px;color:#0f766e;font-weight:800">= '+ckEsc(ans)+'</div>'
       :'<div onclick="ckFlip()" style="cursor:pointer;text-align:center;font-size:12px;color:#99a3ad;font-weight:700">tap the fact to check the answer</div>');
@@ -78707,6 +78711,7 @@ function ckTap(r,name){
   const pn=mastGetPrintNum(kid);
   const iu={}, bu={}, du={}; const ids=new Set(items.map(i=>i&&i.id));
   out.forEach(o=>{
+    if(o.res==="m"&&s.missTo==="bank"&&typeof ckwMissToBank==="function"&&ckwMissToBank(o.card,items,bank,bu)) return;   // 🩺 CKWHOLE: ✗ waits in the list — no practice card
     const c=o.card, dk2=c._dk||"Math Facts";
     const spellDeck=(typeof ST_DECK!=="undefined"&&dk2===ST_DECK);
     const idx0=items.findIndex(i=>i&&i.subject===dk2&&i.prompt===c.name);
@@ -78715,6 +78720,7 @@ function ckTap(r,name){
     const tt=(spellDeck&&typeof gkTier==="function")?gkTier(kid,gkBefore(idx0>=0?items[idx0]:null),o.res)
       :((spellDeck&&(o.res==="c"||o.res==="k")&&typeof stTier==="function")?stTier("c",kid):ckResultTier(o.res));   // STRIGHT: a ✓ spelling word lands where the kid's setting says
     let idx=items.findIndex(i=>i&&i.subject===dk2&&i.prompt===c.name);
+    if(idx<0&&s.whole&&typeof ckwMakeCard==="function"){ const it2=ckwMakeCard(kid,dk2,c,items); it2.ckFrom=sid; ids.add(it2.id); items.push(it2); idx=items.length-1; }   // 🩺 CKWHOLE: the unit's own card shape (unitEnroll's)
     if(idx<0){ let b=kid.slice(0,3)+"_"+ckSlug(c.name), id=b, n=2; while(ids.has(id)) id=b+"_"+(n++); ids.add(id);
       const it2={id:id,subject:dk2,type:String(dk2).toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,ckFrom:sid};
       if(c.def!=null) it2.answer=String(c.def);
@@ -78733,7 +78739,7 @@ function ckTap(r,name){
   });
   masteryData[kid+"_checkup"]=masteryData[kid+"_checkup"]||{}; masteryData[kid+"_checkup"][sid]=st;
   if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())){
-    db.ref("mastery/"+kid).update(iu);
+    if(Object.keys(iu).length) db.ref("mastery/"+kid).update(iu);   // 🩺 CKWHOLE: a ✗ that waits in the list has no card to write
     if(Object.keys(bu).length) db.ref("mastery/"+kid+"_custom_items").update(bu);
     if(Object.keys(du).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(du):du));
     db.ref("mastery/"+kid+"_checkup/"+sid+"/f/"+it.slug).set(st.f[it.slug]);
@@ -78749,6 +78755,7 @@ function ckTap(r,name){
   ckRun.ts=Date.now(); ckRun.show=false;
   const p2=ckPlan(cards,s,st);
   if(!p2.queue.length||!ckTodayLeft(s,st,dk,ckRun.extra)){ ckRun=null; ckRelock(); }
+  if(!p2.queue.length&&s.whole&&typeof ckwFinish==="function") ckwFinish(kid,s,st);   // 🩺 CKWHOLE: done → the hold lifts, the unit's normal start begins the cards to learn
   if(!p2.queue.length&&typeof ckSpentHeal==="function") ckSpentHeal();   // 🩺 CKSPENT: finished → the rest of its week cards come off, one note to Mom
   ckRe();
 }
@@ -78893,6 +78900,284 @@ function ckSpentHeal(){
 }
 // CKSPENT_END
 // CHECKUP_END
+// CKWHOLE_START — 🩺 A check-up for a unit WITHOUT stages: every card of every deck asked once, with Mom (her words 2026-12-02,
+// about another family's two older kids and their language-arts units: "she would also like them to like run through them once …
+// as a checkup. Just once … And see what they know and what they get right. That would probably be with her, and for her to check
+// right or wrong. And if they're wrong, then they would be left to be introduced in the unit for the kid to then be quizzed like a
+// normal unit and to go into drills and study sessions."). Before this, a check-up read only a stage's cards (_ustCards), so a unit
+// with no stages had no check-up at all.
+//  · THE LINK: the session record mastery/<kid>_sessions/checkup_<unit>_whole = {kind:"checkup", who:"mom", unit, whole:true,
+//    missTo:"bank", untested:"all", perDay, quick, ckSkip?}. That record IS the link (ckwSessionFor finds it by unit) — never
+//    unitStudies/<unit>/kidStage (a unit with a kidStage reads as staged). ckSkip = the cards the kid already had (learning or known)
+//    when it started; they are not asked.
+//  · THE CARDS: every deck's cards in card order, grouped by deck — the deck name is the group, so it heads the card (ckwCards).
+//    Each card is asked once (untested "all"); Checks a day and "Keep going" are the check-up's own.
+//  · THE TAPS: ✓ → known (graduated) · 〰 → known with the monthly look-back — as every check-up. ✗ → NOT practice: the card stays in
+//    the kid's list (the bank) with no card of its own, so the unit's normal start introduces it later (ckwMissToBank).
+//  · ENROLMENT: starting it enrolls the kid as unitEnroll does (the list, deck modes, how many at a time, gates, card backs, enrolled)
+//    but starts NO learning card (ckwEnroll). While it runs, the unit's decks hand out no new cards (ckwHeld, read by
+//    mastBankEligible), so nothing she hasn't been asked yet is taught as new. The last answer finishes it (ckwFinish): a marker
+//    mastery/<kid>_checkup/<sid>/fin, then unitEnroll's own start — the first few (the deck's "at a time", 5 if unset) cards of each
+//    deck that have no card yet, i.e. the ✗ cards — as learning (ckwStart). After that the existing paths bring in the rest: a study
+//    session's new cards (mstPile → mastBankEligible) and the drill's auto-pull when a learning card graduates (→ mastBankEligible).
+//    A ✓ / 〰 card already has its card, so neither path ever starts it as new.
+//  · WHAT SHE KNEW: on the unit's page, Mom only — Knew it · Took a moment · To learn, card names per deck (ckwResultsHtml). The kid's
+//    check-up screen still says only "This is a check-up with Mom."
+//  · READING: on the check-up screen a long front gets smaller type that fits a phone (ckwFrontCss). Staged check-ups (math facts,
+//    spelling) are untouched: every hook below asks for session.whole first.
+//  Writes are targeted, and only when db && !_dryRun().
+function ckwSidBase(unitId){ return "checkup_"+ckSlug(unitId)+"_whole"; }
+function ckwLive(){ return typeof db!=="undefined"&&!!db&&!(typeof _dryRun==="function"&&_dryRun()); }
+function ckwRe(){ try{ const el=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }catch(e){} }
+// The kid's whole-unit check-up for a unit (the newest one), or null.
+function ckwSessionFor(kid,unitId){
+  try{ const all=(mstSessions(kid)||[]).filter(s=>s&&s.kind==="checkup"&&s.whole&&s.unit===unitId); return all.length?all[all.length-1]:null; }catch(e){ return null; }
+}
+function ckwSkipSet(session){
+  const raw=session&&session.ckSkip, arr=Array.isArray(raw)?raw:Object.values(raw||{});
+  return new Set(arr.filter(x=>x&&x.d!=null&&x.n!=null).map(x=>String(x.d)+"\n"+String(x.n)));
+}
+// Every card of every deck, in card order, each with its deck as its family (the group and the header). Skips ckSkip. Once it is
+// finished (fin), only the cards it asked — a card Mom adds to the unit later starts the normal way, it doesn't reopen the check-up.
+function ckwCards(session){
+  const u=(typeof unitStudies!=="undefined"&&unitStudies&&session)?unitStudies[session.unit]:null; if(!u) return [];
+  const skip=ckwSkipSet(session), out=[];
+  const st=(session.ckKid!=null&&session.sid!=null)?ckState(session.ckKid,session.sid):null, fin=!!(st&&st.fin);
+  const asked=c=>!!((((st.f||{})[ckSlug(c.family)])||{}).a||{})[ckSlug(c.name)];
+  (Array.isArray(u.decks)?u.decks:Object.values(u.decks||{})).forEach(d=>{
+    if(!d||d.key==null||d.key==="") return;
+    (Array.isArray(d.cards)?d.cards:Object.values(d.cards||{})).filter(c=>c&&c.name!=null&&String(c.name)!=="").slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>{
+      if(skip.has(String(d.key)+"\n"+String(c.name))) return;
+      const x=Object.assign({},c,{_dk:d.key,family:d.key});
+      if(fin&&!asked(x)) return;
+      out.push(x);
+    });
+  });
+  return out;
+}
+// The cards a kid already has a card for (learning, known, waiting) — the ones a check-up for an enrolled kid leaves out.
+function ckwHaveSkip(kid,u){
+  let items=(typeof masteryData!=="undefined"&&masteryData)?masteryData[kid]:null; if(!Array.isArray(items)) items=items?Object.values(items):[];
+  const have=new Set(items.filter(i=>i&&i.subject!=null).map(i=>String(i.subject)+"\n"+String(i.prompt))), out=[];
+  ckwCards({unit:u.id}).forEach(c=>{ if(have.has(String(c._dk)+"\n"+String(c.name))) out.push({d:c._dk,n:c.name}); });
+  return out;
+}
+// ✗ in a whole-unit check-up: no card, no practice — the card waits in the kid's list (the bank) for the unit's normal start.
+// A card the kid somehow has already (Mom pulled it by hand) is left exactly as it is. Returns true = handled.
+function ckwMissToBank(c,items,bank,bu){
+  const dk=c._dk;
+  if((items||[]).some(i=>i&&i.subject===dk&&i.prompt===c.name)) return true;
+  if(!bank.some(b=>b&&b.cat===dk&&b.name===c.name)){
+    const be={cat:dk,name:c.name}; ["house","reign","order","year","sig","ch","def"].forEach(f=>{ if(c[f]!=null&&c[f]!=="") be[f]=c[f]; });   // the fields unitEnroll keeps
+    bank.push(be); bu[bank.length-1]=be;
+  }
+  return true;
+}
+// While a whole-unit check-up runs, its unit's decks hand out no new cards (read by mastBankEligible). Finished (fin) or deleted → open.
+function ckwHeld(kid,cat){
+  try{
+    const raw=(typeof masteryData!=="undefined"&&masteryData)?masteryData[kid+"_sessions"]:null; if(!raw||typeof raw!=="object") return false;
+    const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, st=masteryData[kid+"_checkup"]||{};
+    return Object.keys(raw).some(sid=>{ const r=raw[sid]; if(!r||r.kind!=="checkup"||!r.whole) return false;
+      const u=us[r.unit]; if(!u) return false;
+      if(!(Array.isArray(u.decks)?u.decks:Object.values(u.decks||{})).some(d=>d&&d.key===cat)) return false;
+      return !((st[sid]||{}).fin); });
+  }catch(e){ return false; }
+}
+// Enroll the kid the way unitEnroll does — the list (bank), deck modes, how many at a time, gates, card backs, enrolled — but start
+// NO learning card: the check-up asks them first. Returns the writes it made (targeted: only this unit's keys).
+function ckwEnroll(u,kid){
+  let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
+  let bank=masteryData[kid+"_custom_items"]; if(!Array.isArray(bank)) bank=masteryData[kid+"_custom_items"]=[];
+  const settings=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
+  settings.cat_modes=settings.cat_modes||{}; settings.cat_intro_max=settings.cat_intro_max||{}; settings.definitions=settings.definitions||{};
+  const startBank=bank.length, modes={}, intro={}, gates={}, defs={};
+  (u.decks||[]).forEach(d=>{
+    if(!d) return;
+    settings.cat_modes[d.key]=modes[d.key]=d.mode||"flip";
+    if(d.introCap) settings.cat_intro_max[d.key]=intro[d.key]=d.introCap;
+    if(d.gate&&d.gate.subject){ settings.cat_gate=settings.cat_gate||{}; settings.cat_gate[d.key]=gates[d.key]={subject:d.gate.subject}; }
+    const haveBank=new Set(bank.filter(c=>c&&c.cat===d.key).map(c=>c.name));
+    (d.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>{
+      if(c.def&&(typeof mastDefKeyOk!=="function"||mastDefKeyOk(c.name))) settings.definitions[c.name]=defs[c.name]=c.def;
+      if(!haveBank.has(c.name)){ const be={cat:d.key,name:c.name}; ["house","reign","order","year","sig","ch","def"].forEach(f=>{ if(c[f]!=null&&c[f]!=="") be[f]=c[f]; }); bank.push(be); haveBank.add(c.name); }
+    });
+  });
+  if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+  if(ckwLive()){
+    const bu={}; for(let i=startBank;i<bank.length;i++) bu[i]=bank[i]; if(Object.keys(bu).length) db.ref("mastery/"+kid+"_custom_items").update(bu);
+    if(Object.keys(modes).length) db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(modes):modes));
+    if(Object.keys(intro).length) db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(intro):intro));
+    if(Object.keys(gates).length) db.ref("mastery/"+kid+"_settings/cat_gate").update((typeof haKeys==="function"?haKeys(gates):gates));
+    if(Object.keys(defs).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(defs):defs));
+    db.ref("unitStudies/"+u.id+"/enrolled/"+kid).set(true);
+  }
+}
+// ONE card maker for this check-up — the shape, ids and rule-card handling unitEnroll starts a unit card with (hub review 2026-12-03:
+// a card she knew must come out like any unit card). Used by ckwStart (the ✗ cards it starts) and by ckTap (a ✓ / 〰 card it marks
+// known), so the two cannot drift. id = <kid3>_u_<deck6>_<order>, kept unique (a _2 … only if two decks' first six letters and an order
+// meet). A rule card (its front can't be a definitions key) flips to its rule: answer = the back, review_mode "recite"; any other card's
+// back lives in definitions (written at enrolment), as unitEnroll leaves it.
+function ckwMakeCard(kid,dk,c,items){
+  let id=kid.slice(0,3)+"_u_"+String(dk).replace(/[^a-z0-9]/gi,"").slice(0,6).toLowerCase()+"_"+(c.order||items.length);
+  const have=new Set((items||[]).map(i=>i&&i.id)); if(have.has(id)){ let n=2; while(have.has(id+"_"+n)) n++; id=id+"_"+n; }
+  const ne={id:id,subject:dk,type:"card",prompt:c.name,review_mode:"flash",status:"introduction",tier:"daily",cycle:1,tally_dots:0,drop_count:0,consecutive_correct:0};
+  if(c.def&&typeof mastDefKeyOk==="function"&&!mastDefKeyOk(c.name)){ ne.answer=c.def; ne.review_mode="recite"; }
+  return ne;
+}
+// unitEnroll's own start, run when the check-up is finished: per deck, cards with no card yet (the ✗ ones) start as learning
+// until the deck has its "at a time" (5 if unset) learning — the same card shape, ids, gate and order unitEnroll uses.
+// Returns {index: item} of the cards it started (the caller writes them).
+function ckwStart(kid,u){
+  let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
+  const startItems=items.length, iu={};
+  ((u&&u.decks)||[]).forEach(d=>{
+    if(!d) return;
+    const _gUpto=(d.gate&&d.gate.subject&&typeof mastGateChapter==="function")?mastGateChapter(kid,d.gate.subject):((typeof psGateUpto==="function")?psGateUpto(kid,d.key):null);
+    const haveItem=new Set(items.filter(i=>i&&i.subject===d.key).map(i=>i.prompt));
+    let started=items.filter(i=>i&&i.subject===d.key&&i.status==="introduction").length;
+    (d.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>{
+      if(!haveItem.has(c.name) && started<(d.introCap||5) && (_gUpto==null||c.ch==null||c.ch===""||Number(c.ch)<=_gUpto)){
+        const ne=ckwMakeCard(kid,d.key,c,items);   // the shared maker — the same card ckTap makes for a card she knew
+        items.push(ne); haveItem.add(c.name); started++;
+      }
+    });
+  });
+  for(let i=startItems;i<items.length;i++) iu[i]=items[i];
+  return iu;
+}
+// The last answer: mark it finished (the hold lifts) and run the normal start for the cards still to learn.
+function ckwFinish(kid,s,st){
+  if(!s||!s.whole||!st||st.fin) return null;
+  const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[s.unit]:null;
+  st.fin={day:ckDayKey(),at:Date.now()};
+  const iu=u?ckwStart(kid,u):{};
+  if(ckwLive()){
+    db.ref("mastery/"+kid+"_checkup/"+s.sid+"/fin").set(st.fin);
+    if(Object.keys(iu).length) db.ref("mastery/"+kid).update(iu);
+  }
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  return iu;
+}
+// Mom deletes an UNFINISHED whole-unit check-up (Mom HQ → its 🩺 row → Delete; hub review 2026-12-03): the hold lifts with the
+// record, but nothing would start — ckwStart runs only on the finishing tap, the unit's Start is off for an enrolled kid, and the
+// drill's auto-pull needs a learning card to graduate. So the unit's normal start runs right here (ckwStart: the first few cards per
+// deck that have no card yet, in card order, gates kept). A finished one (fin), a staged check-up, any other session: nothing.
+// Called by mhqSessDelete after Mom's OK and before the record is removed (it reads the record). Targeted; nothing in dry run.
+function ckwOnDelete(kid,sid){
+  try{
+    const raw=((typeof masteryData!=="undefined"&&masteryData&&masteryData[kid+"_sessions"])||{})[sid];
+    if(!raw||raw.kind!=="checkup"||!raw.whole) return null;
+    if((((masteryData[kid+"_checkup"])||{})[sid]||{}).fin) return null;
+    const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[raw.unit]:null; if(!u||!((u.enrolled||{})[kid])) return null;
+    const iu=ckwStart(kid,u);
+    if(ckwLive()&&Object.keys(iu).length) db.ref("mastery/"+kid).update(iu);
+    try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+    return iu;
+  }catch(e){ return null; }
+}
+// Start one (Mom): the session record, then (a kid not in the unit yet) the enrolment without a start. For an enrolled kid only the
+// cards with no card yet are asked. Returns the sid, or null.
+function ckwCreate(unitId,kid,perDay){
+  if(!(typeof momHere==="function"&&momHere())) return null;
+  const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[unitId]:null; if(!u) return null;
+  if(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u)) return null;   // a staged unit has its own check-up
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return null;   // 🏛 WORDROOTS
+  if(typeof ubUnchecked==="function"&&ubUnchecked(u).length){ if(typeof alert==="function") alert("Some cards in this unit are still unchecked — tick, fix or drop each one first."); return null; }   // UNITBUILD
+  const prev=ckwSessionFor(kid,unitId); if(prev) return null;   // one at a time
+  const enrolled=!!((u.enrolled||{})[kid]);
+  const skip=ckwHaveSkip(kid,u);
+  const rec={name:"Check-up: "+(u.title||u.id||"the unit"),emoji:"\u{1FA7A}",kind:"checkup",who:"mom",unit:unitId,whole:true,missTo:"bank",
+    untested:"all",perDay:(+perDay||CK_DEFAULTS.perDay),quick:CK_DEFAULTS.quick};
+  if(skip.length) rec.ckSkip=skip;
+  if(!ckwCards(rec).length){ if(typeof gwShowToast==="function") gwShowToast("Every card in this unit is already started"); return null; }
+  const base=ckwSidBase(unitId), old=(masteryData[kid+"_checkup"]||{}), raw=masteryData[kid+"_sessions"]||{};
+  let sid=base, n=2; while(old[sid]||raw[sid]) sid=base+"_"+(n++);   // an earlier one's answers stay where they are
+  if(!masteryData[kid+"_sessions"]||Array.isArray(masteryData[kid+"_sessions"])) masteryData[kid+"_sessions"]=Object.assign({},masteryData[kid+"_sessions"]||{});
+  masteryData[kid+"_sessions"][sid]=rec;
+  if(ckwLive()) db.ref("mastery/"+kid+"_sessions/"+sid).set(rec);
+  if(!enrolled) ckwEnroll(u,kid);
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  return sid;
+}
+// What she knew, from the check-up's answers: per deck, the cards she knew, the ones that took a moment, the ones to learn.
+function ckwResults(kid,s){
+  const st=ckState(kid,s.sid), decks=[], at={}; let knew=0, slow=0, learn=0, left=0;
+  ckwCards(s).forEach(c=>{
+    const k=c._dk; if(at[k]==null){ at[k]=decks.length; decks.push({deck:k,knew:[],slow:[],learn:[],left:0}); } const D=decks[at[k]];
+    const a=((((st.f||{})[ckSlug(c.family)])||{}).a||{})[ckSlug(c.name)];
+    const r=a&&a.r;
+    if(r==="c"){ D.knew.push(String(c.name)); knew++; } else if(r==="s"){ D.slow.push(String(c.name)); slow++; } else if(r==="m"){ D.learn.push(String(c.name)); learn++; } else { D.left++; left++; }
+  });
+  return {decks,knew,slow,learn,left,asked:knew+slow+learn,total:knew+slow+learn+left,fin:!!st.fin};
+}
+function ckwProgressText(p,cards){ const n=(cards||[]).length, asked=n-p.queue.length; return asked+" of "+n+" cards asked · "+p.practice+" to learn"; }
+// A long front shrinks so it fits a phone-width check-up box (about 300px) — the longest word on one line, a sentence wraps.
+function ckwFrontPx(t){
+  t=String(t==null?"":t); const words=t.split(/\s+/).filter(Boolean);
+  const L=Math.max(1,...words.map(w=>w.length)), T=t.length;
+  let px=Math.min(64,Math.floor(300/(0.62*L)));
+  if(T>24) px=Math.min(px,34); if(T>48) px=Math.min(px,26); if(T>100) px=Math.min(px,20);
+  return Math.max(16,px);
+}
+function ckwFrontCss(t){ const px=ckwFrontPx(t); return "font-size:"+px+"px"+(px<64?";line-height:1.2;overflow-wrap:anywhere":""); }
+// Mom's results box on the unit page.
+function ckwResultsHtml(kid,s,esc){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  esc=esc||ckEsc;
+  const R=ckwResults(kid,s), nm=(typeof cap==="function")?cap(kid):kid;
+  const linked=Object.keys((((typeof currData!=="undefined"&&currData||{}).subjects||{})[kid])||{}).some(k=>((currData.subjects[kid]||{})[k]||{}).study===s.sid);
+  const days=Math.ceil(R.left/Math.max(1,s.perDay||CK_DEFAULTS.perDay));
+  let h='<div style="margin-top:8px;border:1.5px solid #99f6e4;border-radius:11px;padding:9px 11px;background:#f0fdfa;font-size:11px;color:#134e4a">';
+  h+='<div style="font-size:12px;font-weight:800">\u{1FA7A} '+esc(nm)+' · '+(R.left?('Check-up: '+R.asked+' of '+R.total+' cards asked · about '+days+' day'+(days===1?'':'s')+' left'):'Check-up complete ✓')+'</div>';
+  if(R.left&&!linked) h+='<div style="font-size:10.5px;color:#b45309;margin-top:2px">Put it on the schedule: + Add Subject → Daily → Study session \u{1FA7A} → Mom required.</div>';
+  const list=(lbl,key,n,col)=>{
+    let x='<div style="margin-top:6px"><div style="font-size:11px;font-weight:800;color:'+col+'">'+lbl+' · '+n+'</div>';
+    R.decks.forEach(D=>{ if(D[key].length) x+='<div style="font-size:11px;line-height:1.5;color:#374151"><b>'+esc(D.deck)+':</b> '+D[key].map(esc).join(", ")+'</div>'; });
+    return x+'</div>';
+  };
+  h+=list("✓ Knew it","knew",R.knew,"#15803d")+list("〰 Took a moment","slow",R.slow,"#b45309")+list("✗ To learn","learn",R.learn,"#b91c1c");
+  if(R.learn) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">'+(R.fin?'The cards to learn start a few at a time, like any unit card.':'The cards to learn wait in the list; they start a few at a time when the check-up is done.')+'</div>';
+  return h+'</div>';
+}
+// The unit page (Mom): under the Start buttons of a unit without stages — each kid's check-up, or the button to start one.
+let ckwForm=null;   // {unitId,kid,perDay}
+function ckwOpen(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; ckwForm={unitId:unitId,kid:kid,perDay:CK_DEFAULTS.perDay}; ckwRe(); }
+function ckwSet(v){ if(ckwForm) ckwForm.perDay=+v||CK_DEFAULTS.perDay; ckwRe(); }
+function ckwClose(){ ckwForm=null; ckwRe(); }
+function ckwGo(){
+  if(!ckwForm) return; const F=ckwForm, sid=ckwCreate(F.unitId,F.kid,F.perDay); if(!sid) return;
+  const s=ckwSessionFor(F.kid,F.unitId), n=s?ckwCards(s).length:0;
+  if(typeof gwShowToast==="function") gwShowToast("\u{1FA7A} "+(s?s.name:"Check-up")+" — "+n+" cards, up to "+F.perDay+" a day");
+  ckwForm=null; ckwRe();
+}
+function ckwRowsHtml(u,roster,esc){
+  if(!u||!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u)) return "";
+  esc=esc||ckEsc; const J=v=>esc(String(v)).replace(/'/g,"\\'");
+  let h='', btns='';
+  (roster||[]).forEach(k=>{
+    const s=ckwSessionFor(k,u.id), nm=(typeof cap==="function")?cap(k):k;
+    if(s){ h+=ckwResultsHtml(k,s,esc); return; }
+    const enrolled=!!((u.enrolled||{})[k]);
+    const n=enrolled?ckwCards({unit:u.id,ckSkip:ckwHaveSkip(k,u)}).length:ckwCards({unit:u.id}).length;
+    if(!n) return;
+    if(ckwForm&&ckwForm.unitId===u.id&&ckwForm.kid===k){
+      const sel='font-size:11px;padding:3px 6px;border-radius:7px;border:1px solid #cbd5e1;background:#fff', per=+ckwForm.perDay||CK_DEFAULTS.perDay;
+      h+='<div style="margin-top:8px;border:1.5px solid #99f6e4;border-radius:11px;padding:9px 11px;background:#f0fdfa;font-size:11px;color:#134e4a;font-weight:700">';
+      h+='<div style="font-size:12px;font-weight:800;margin-bottom:6px">\u{1FA7A} Check-up for '+esc(nm)+' — '+(enrolled?'every card not started yet, once':'every card once')+'</div>';
+      h+='<div>Checks a day <select style="'+sel+'" onchange="ckwSet(this.value)">'+[5,10,15,20].map(x=>'<option value="'+x+'"'+(x===per?' selected':'')+'>'+x+'</option>').join('')+'</select> · '+n+' cards · about '+Math.ceil(n/per)+' day'+(Math.ceil(n/per)===1?'':'s')+'</div>';
+      h+='<div style="font-weight:600;color:#475569;margin-top:4px">You ask each card and tap ✓ Got it, 〰 Took a moment or ✗ Missed. Missed cards wait in '+esc(nm)+'’s list and start a few at a time when the check-up is done.</div>';
+      h+='<div style="display:flex;gap:8px;margin-top:8px"><button onclick="ckwGo()" style="padding:6px 12px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer">Start check-up</button><button onclick="ckwClose()" style="padding:6px 12px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-size:12px;font-weight:700;cursor:pointer">Cancel</button></div></div>';
+      return;
+    }
+    btns+='<button onclick="ckwOpen(\''+J(u.id)+'\',\''+J(k)+'\')" style="padding:6px 11px;border-radius:10px;border:1.5px solid #99f6e4;background:#f0fdfa;color:#0f766e;font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'
+      +(enrolled?'\u{1FA7A} Check-up ('+n+' not started) · ':'\u{1FA7A} Check-up first (every card once) · ')+esc(nm)+'</button>';
+  });
+  if(btns) h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+btns+'</div>'+h;
+  return h;
+}
+// CKWHOLE_END
 // SPELLTEST_START — 📝 Spelling test (her design 2026-10-04, step 2 of the All About Spelling plan; her "yes build").
 // ONE test per lesson, given by Mom (or whoever she hands it to — Mom-required, so a helper can pull it), never seen
 // by a kid: the button lives only in Mom's view of the test's own card (STTESTCARD, 2026-10-08). Per kid, the AAS unit row picks the path:
@@ -84331,6 +84616,7 @@ function mhqSessDelete(sid) {
   let msg = row && row.name ? 'Delete "' + row.name + '"?' : "Delete this study session?";
   if (row && row.linked && row.linked.length) msg += "\n\nThis is linked from the schedule: " + row.linked.join(", ") + ".";
   if (!confirm(msg)) return;
+  if (typeof ckwOnDelete === "function") ckwOnDelete(kid, sid);   // 🩺 CKWHOLE: an unfinished whole-unit check-up ended by Mom → the unit's normal start runs now (reads the record before it goes)
   if (masteryData[kid + "_sessions"]) delete masteryData[kid + "_sessions"][sid];
   if (typeof db !== "undefined" && db) db.ref("mastery/" + kid + "_sessions/" + sid).remove();
   try { HA_LS.setItem("ha_mastery", JSON.stringify(masteryData)); } catch (e) {}
