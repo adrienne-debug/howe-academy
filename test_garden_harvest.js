@@ -277,10 +277,11 @@ console.log("\n── the screen: plain, safe, the family's own ──");
   ok("no developer words on screen", !/undefined|null|NaN|\[object|harvest\/|garden\/|planting id|qty|unit:|lb\b(?![^<]*<\/option)/i.test(html.replace(/gdnHv[A-Za-z]+\([^)]*\)/g, "").replace(/(id|class|value|onclick|onchange|inputmode|role|aria-[a-z]+|style|max|maxlength|placeholder)="[^"]*"/g, "")), html.slice(0, 400));
   ok("a kid's device: 🔒 Mom and Dad only, nothing else", H.pageHTML(ctx0({ can: false })) === '<div class="gdn-empty">🔒 Mom and Dad only</div>');
   ok("no Change / Remove / Pantry / price buttons without Mom or Dad (list and sums)", !/gdnHv/.test(H.listHTML(ctx0({ can: false, harvest: { "h-k000001": rec() } })) + H.sumHTML(ctx0({ can: false, harvest: { "h-k000001": rec() } }))));
-  ok("🧺 Picked some on This week: a button for Mom or Dad, nothing for anyone else", /gdnHvQuick\(&#39;tomato&#39;\)">🧺 Picked some/.test(H.quickBtnHTML(ctx0(), "tomato")) && H.quickBtnHTML(ctx0({ can: false }), "tomato") === "" && H.quickBtnHTML(ctx0(), "Bad Id") === "");
+  ok("🥕 Picked some on This week: a button for Mom or Dad, nothing for anyone else", /gdnHvQuick\(&#39;tomato&#39;\)">🥕 Picked some/.test(H.quickBtnHTML(ctx0(), "tomato")) && H.quickBtnHTML(ctx0({ can: false }), "tomato") === "" && H.quickBtnHTML(ctx0(), "Bad Id") === "");
   const names = new Set((RAW.match(/\bgdn[A-Z][A-Za-z]*(?=\()/g) || []));
   ok("every handler the HTML calls is in HANDLERS, and every one starts gdnHv", [...names].every(n => H.HANDLERS.indexOf(n) >= 0) && H.HANDLERS.every(n => /^gdnHv[A-Z]/.test(n)) && H.HANDLERS.every(n => names.has(n)), [...names]);
   ok("form box ids are the gdn-hv… ones the page reads", ["gdn-hvq", "gdn-hvd", "gdn-hvb", "gdn-hvp", "gdn-hvpp", "gdn-hvpu"].every(id => RAW.indexOf('id="' + id + '"') >= 0));
+  ok("🥕 is Harvest's mark; 🧺 stays with Spaces (the hub's call 2026-12-03)", !/🧺/.test(RAW) && /🥕 Log a picking/.test(H.pageHTML(ctx0())));
   ok("only garden.js's own classes are used; the file styles nothing", !/<style|\.gdn-[a-z-]+\s*\{/.test(RAW));
 }
 

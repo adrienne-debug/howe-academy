@@ -214,7 +214,7 @@ function savePlan(ctx, v, newId, ts) {
   if (r.err) return r;
   const path = "garden/harvest/" + hid, nm = cropName(ctx, r.rec.crop, 1);
   if (!putOk(path.split("/"), r.rec, ctx)) return { err: "That couldn't be saved — check each box." };
-  const undo = old ? { path, val: clone(old), text: "✏️ Changed " + nm + ", " + fmtDay(r.rec.iso) } : { path, text: "🧺 " + amount(r.rec.qty, r.rec.unit) + " of " + nm + ", " + fmtDay(r.rec.iso) };
+  const undo = old ? { path, val: clone(old), text: "✏️ Changed " + nm + ", " + fmtDay(r.rec.iso) } : { path, text: "🥕 " + amount(r.rec.qty, r.rec.unit) + " of " + nm + ", " + fmtDay(r.rec.iso) };
   return { path, val: r.rec, undo, offer: isNew ? firstOffer(ctx, r.rec) : null, hid };
 }
 // firstOffer(ctx, rec) → null | {pid, path, val, text} — the planting's first picking isn't marked yet: ask, never mark it silently
@@ -413,15 +413,15 @@ function offerHTML(ctx) {
 function pageHTML(ctx) {
   if (!ctx || !ctx.can) return '<div class="gdn-empty">🔒 Mom and Dad only</div>';
   const F = ctx.form;
-  let h = '<div class="gdn-h3">🧺 Log a picking</div>' + offerHTML(ctx);
+  let h = '<div class="gdn-h3">🥕 Log a picking</div>' + offerHTML(ctx);
   if (F && (F.hid === "new" || !F.hid) && F.crop) h += formHTML(ctx, null);
   else h += '<div class="gdn-sub">Tap the crop, then Save. Change how much, the day or who picked if you like.</div>' + chooserHTML(ctx);
   return h + listHTML(ctx) + sumHTML(ctx);
 }
-// quickBtnHTML(ctx, crop) — "🧺 Picked some" for a growing crop's line on This week (jumps to Harvest with that crop chosen)
+// quickBtnHTML(ctx, crop) — "🥕 Picked some" for a growing crop's line on This week (jumps to Harvest with that crop chosen)
 function quickBtnHTML(ctx, crop) {
   if (!ctx || !ctx.can || !CROP_RE.test(String(crop || ""))) return "";
-  return '<button class="gdn-btn sm" onclick="gdnHvQuick(' + ctx.q(crop) + ')">🧺 Picked some</button>';
+  return '<button class="gdn-btn sm" onclick="gdnHvQuick(' + ctx.q(crop) + ')">🥕 Picked some</button>';
 }
 
 const API = { version: 1, UNITS, HID_RE, CROP_RE, KEYS, LIM, ZONES, HANDLERS,
