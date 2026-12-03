@@ -103,6 +103,11 @@ console.log("\n# the mail-by day: a Sunday or a postal holiday moves to the day 
   ok("a Monday holiday: Sat Jan 23 2027 − 5 = MLK Mon Jan 18 → Sun → Sat Jan 16", P.mailBy("2027-01-23", 5) === "2027-01-16");
   ok("Thanksgiving: Thu Dec 3 2026 − 7 = Thu Nov 26 → Wed Nov 25", P.mailBy("2026-12-03", 7) === "2026-11-25");
   ok("an ordinary day stays", P.mailBy("2027-03-20", 5) === "2027-03-15");
+  reset({ people: { "p-x": { name: "Xan Yule", birthday: "--12-30", bdayGets: { present: true }, ship: "near" }, "p-s": { name: "Sol Sun", birthday: "--12-11", bdayGets: { present: true }, ship: "near" },
+    "p-j": { name: "Jo July", birthday: "--07-10", bdayGets: { present: true }, ship: "near" } } }, "2026-11-01");
+  ok("…and a mailed present's first day moves with it: Christmas → mail-by Thu Dec 24 → present from Dec 17 (not Dec 18)", firstDay("p-x", "present", "2026-12-30") === "2026-12-17" && !lineOn("2026-12-16", "p-x", "present"));
+  ok("…a Sunday: mail-by Sat Dec 5 → present from Nov 28 (not Nov 29)", firstDay("p-s", "present", "2026-12-11") === "2026-11-28" && !lineOn("2026-11-27", "p-s", "present"));
+  ok("…Monday-observed: mail-by Sat Jul 3 2027 → present from Jun 26 (not Jun 28)", firstDay("p-j", "present", "2027-07-10") === "2027-06-26" && !lineOn("2027-06-25", "p-j", "present"));
 }
 
 // One person per distance, birthday Sat Mar 20 (2027), every tick on.
@@ -119,9 +124,10 @@ console.log("\n# each line's first day — and not the day before — for every 
 {
   reset(DIST(), "2027-01-01");
   const iso = "2027-03-20";
-  [["p-h", "2027-03-13", "2027-03-10", null], ["p-n", "2027-03-13", "2027-03-10", "2027-03-13"], ["p-u", "2027-03-13", "2027-03-10", "2027-03-11"],
-   ["p-f", "2027-03-13", "2027-03-10", "2027-03-07"], ["p-a", "2027-03-13", "2027-03-10", "2027-03-04"]].forEach(([pid, pr, hv, ml]) => {
-    ok(pid + ": 🎁 present from " + pr + " (7 days before)", firstDay(pid, "present", iso) === pr, firstDay(pid, "present", iso));
+  // 🎁 present: handed over = 7 days before the date; mailed = 7 days before its MAIL-BY day (hub review 2026-12-03)
+  [["p-h", "2027-03-13", "2027-03-10", null], ["p-n", "2027-03-08", "2027-03-10", "2027-03-13"], ["p-u", "2027-03-06", "2027-03-10", "2027-03-11"],
+   ["p-f", "2027-03-02", "2027-03-10", "2027-03-07"], ["p-a", "2027-02-27", "2027-03-10", "2027-03-04"]].forEach(([pid, pr, hv, ml]) => {
+    ok(pid + ": 🎁 present from " + pr + (pid === "p-h" ? " (7 days before the date)" : " (7 days before the mail-by day)") + ", not the day before", firstDay(pid, "present", iso) === pr && !lineOn(addD(pr, -1), pid, "present"), firstDay(pid, "present", iso));
     ok(pid + ": ✉️ have a card from " + hv + " (10 days before)", firstDay(pid, "have", iso) === hv, firstDay(pid, "have", iso));
     ok(pid + ": ✉️ mail line " + (ml ? "from " + ml + " (2 days before the mail-by day)" : "never (handed over)"), firstDay(pid, "mail", iso) === ml, firstDay(pid, "mail", iso));
     ok(pid + ": 💬 text and 📞 call on the day itself", firstDay(pid, "text", iso) === iso && firstDay(pid, "call", iso) === iso);
@@ -203,7 +209,11 @@ console.log("\n# her numbers move the days");
 {
   const d = DIST(); d.settings = { remind: { present: 3, have: 20, talk: "eve", mail: { us: 9, abroad: 21 } } };
   reset(d, "2027-01-01"); const iso = "2027-03-20";
-  ok("present 3 days before → Mar 17", firstDay("p-u", "present", iso) === "2027-03-17");
+  ok("present 3 days before: mailed in the US (mail-by Thu Mar 11) → Mar 8, not Mar 7", firstDay("p-u", "present", iso) === "2027-03-08" && !lineOn("2027-03-07", "p-u", "present"));
+  ok("…handed over → Mar 17 (the date − 3), not Mar 16", firstDay("p-h", "present", iso) === "2027-03-17" && !lineOn("2027-03-16", "p-h", "present"));
+  ok("…nearby (mail-by Mon Mar 15) → Mar 12 · far (Tue Mar 9) → Mar 6 · overseas 21 (Sat Feb 27) → Feb 24",
+    firstDay("p-n", "present", iso) === "2027-03-12" && firstDay("p-f", "present", iso) === "2027-03-06" && firstDay("p-a", "present", iso) === "2027-02-24" &&
+    !lineOn("2027-03-11", "p-n", "present") && !lineOn("2027-03-05", "p-f", "present") && !lineOn("2027-02-23", "p-a", "present"));
   ok("have a card 20 → Feb 28", firstDay("p-u", "have", iso) === "2027-02-28");
   ok("US mail 9 → mail-by Thu Mar 11, line from Mar 9", firstDay("p-u", "mail", iso) === "2027-03-09" && lineOn("2027-03-09", "p-u", "mail").by === "2027-03-11");
   ok("overseas 21 → Sat Feb 27, line from Feb 25", firstDay("p-a", "mail", iso) === "2027-02-25");
@@ -220,6 +230,7 @@ console.log("\n# ⏰ Reminder times — the sheet saves only what she changed");
   W.gfPrTimes();
   ok("the sheet: title, the defaults filled in, both text/call choices", /⏰ Reminder times/.test(root.innerHTML) && T.edit().kind === "remtimes" && T.edit().form.present === "7" && T.edit().form.abroad === "14" &&
     /☀️ The morning of the day/.test(root.innerHTML) && /🌙 The evening before/.test(root.innerHTML) && !/New ⏰/.test(root.innerHTML));
+  ok("…says in plain words that a mailed present counts back from its mail-by day", /A present that gets mailed counts back from its mail-by day/.test(root.innerHTML));
   W.gfSet("present", "10"); W.gfSet("far", "12"); W.gfSetDraw("talk", "eve"); W.gfSave();
   ok("ONE update of gifts/settings/remind with only present, mail/far, talk", nonLog().length === 1 && nonLog()[0].op === "update" && nonLog()[0].path === "gifts/settings/remind" &&
     JSON.stringify(nonLog()[0].val) === JSON.stringify({ present: 10, "mail/far": 12, talk: "eve" }), nonLog());
@@ -246,9 +257,9 @@ console.log("\n# 💬 text / 📞 call: the morning of the day, or from the even
 console.log("\n# Feb 29 · December → January");
 {
   reset({ people: { "p-leap": { name: "Lark Moss", birthday: "2016-02-29", bdayGets: { present: true, card: true }, ship: "near" } } }, "2027-01-01");
-  ok("Feb 29 in 2027 → Sun Feb 28: present from Feb 21", firstDay("p-leap", "present", "2027-02-28") === "2027-02-21" && lineOn("2027-02-21", "p-leap", "present").iso === "2027-02-28");
+  ok("Feb 29 in 2027 → Sun Feb 28, mailed nearby (mail-by Tue Feb 23): present from Feb 16", firstDay("p-leap", "present", "2027-02-28") === "2027-02-16" && lineOn("2027-02-16", "p-leap", "present").iso === "2027-02-28");
   ok("…mail-by Feb 23 (Tue)", lineOn("2027-02-21", "p-leap", "mail").by === "2027-02-23");
-  ok("in 2028 it's Tue Feb 29: present from Feb 22", firstDay("p-leap", "present", "2028-02-29") === "2028-02-22" && lineOn("2028-02-22", "p-leap", "present").year === 2028);
+  ok("in 2028 it's Tue Feb 29 (mail-by Thu Feb 24): present from Feb 17", firstDay("p-leap", "present", "2028-02-29") === "2028-02-17" && lineOn("2028-02-17", "p-leap", "present").year === 2028);
   reset({ people: { "p-jan": { name: "Juno Bay", birthday: "--01-03", bdayGets: { present: true, card: true }, ship: "us" } } }, "2026-12-27");
   const L = P.lines("2026-12-27", 9);
   ok("Dec 27 2026: Jan 3's present line, year 2027", L.some(r => r.what === "present" && r.iso === "2027-01-03" && r.year === 2027 && r.text === "🎁 Present for Juno Bay — birthday Sun Jan 3 · mail it now"), L);

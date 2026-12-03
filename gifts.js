@@ -1913,7 +1913,9 @@ const PD_TEST={entries:pdEntries,of:pdOf,changes:pdChanges,apply:pdApply,dateStr
 // in the reminders to buy a present, say a week before or whatever time the mom sets. Send a card, how many days would you need to send
 // it ahead of time for it to get there about their birthday … make that adjustable as well."; her "Yes, start it" 2026-12-03).
 // Lines come from the ticks step 1 saved (bdayGets, dates/<did>/gets), for each date's NEXT time (or the one just gone, for 7 days):
-//   🎁 present   from (date − present days): "🎁 Present for <Name> — <what> <day>", + "· mail it by <day>" unless handed over → ✓ Bought
+//   🎁 present   handed over: from (date − present days). Mailed: from (mail-by day − present days) — her week to buy it before it has
+//                to go out (hub review 2026-12-03: from the date it showed up ON the mail-by day). "🎁 Present for <Name> — <what> <day>",
+//                + "· mail it by <day>" unless handed over → ✓ Bought
 //   ✉️ card      from (date − card days): "✉️ Have a card for <Name> — <what> <day>" → ✓ Have it; and, unless handed over, from 2 days
 //                before the mail-by day: "✉️ Mail <Name>'s card by <day>" → ✓ Mailed (which also ends the "have a card" line)
 //   💬 text / 📞 call   on the day itself, or from 5 PM the evening before if she picked that → ✓ Sent / ✓ Called
@@ -1972,7 +1974,7 @@ function prLines(t,hour){   // → [{pid,key,year,what,iso,by,late,text}] showin
       const iso=nb.iso,late=iso<t,done=prDoneOf(p.id,e.key,nb.year),what=prWhat(e),mailBy=prMailBy(iso,S.mail[ship]);
       const day=what+" "+(late?"was "+remDate(iso):remWhen(t,iso)),belated=" · belated — still send?";
       const add=(w,start,by,text)=>{if(done[w]||t<start)return;out.push({pid:p.id,key:e.key,year:nb.year,what:w,iso,by,late,text});};
-      if(g.present)add("present",addDays(iso,-S.present),iso,"🎁 Present for "+name+" — "+day+
+      if(g.present)add("present",addDays(mailed?mailBy:iso,-S.present),iso,"🎁 Present for "+name+" — "+day+
         (late?belated:mailed?(mailBy<t?" · mail it now":" · mail it by "+remWhen(t,mailBy)):""));
       if(g.card){
         if(!done.mail&&!(late&&mailed))add("have",addDays(iso,-S.have),iso,late?"✉️ Card for "+name+" — "+day+belated:"✉️ Have a card for "+name+" — "+day);
@@ -2013,6 +2015,7 @@ function prTimesSheet(){
   const f=gfEdit.form,num=(k,label)=>'<label class="gf-f"><span>'+label+'</span><input inputmode="numeric" maxlength="2" value="'+esc(f[k])+'" oninput="gfSet(\''+k+'\',this.value)"></label>';
   return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">How many days before each date its reminder shows up (0 to '+PR_MAX+').</div>'+
     num("present","🎁 Present — days before")+num("have","✉️ Have a card — days before")+
+    '<div class="gf-sub wide" style="margin:0">🎁 A present that gets mailed counts back from its mail-by day, so you have those days to buy it before it has to go out.</div>'+
     '<div class="gf-sub wide" style="margin:6px 0 0">✉️ Mail the card — days before, by how far it goes. A mail-by day on a Sunday or a postal holiday moves a day earlier.</div>'+
     num("near","📮 Nearby")+num("us","📮 In the US")+num("far","✈️ Alaska, Hawaii, Canada")+num("abroad","🌍 Overseas")+
     '<div class="gf-f wide"><span>💬 Text and 📞 call</span><div class="gf-picks">'+[["morning","☀️ The morning of the day"],["eve","🌙 The evening before"]].map(x=>'<button class="gf-pick'+(f.talk===x[0]?" on":"")+'" onclick="gfSetDraw(\'talk\',\''+x[0]+'\')">'+x[1]+'</button>').join("")+'</div></div></div>';
