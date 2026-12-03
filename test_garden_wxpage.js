@@ -10,7 +10,11 @@
 //   · the device copy: one record in HA_LS for 60 minutes and only for the same day; dry run keeps nothing; never a database write;
 //   · the four lines (frost tonight, best days, soil warm enough, inside the greenhouse / frame / cover) on built forecasts, each
 //     with its rule's source and sureness; missing fields say "can't tell"; partial and failed answers say so plainly; both credits;
-//   · plain words on screen, its own name prefix (gdwx), no timers, no network of its own, not in index.html or sw.js.
+//   · plain words on screen, its own name prefix (gdwx), no timers, no network of its own, not in index.html or sw.js;
+//   · section L (GARDENFROSTNOW 2026-12-03): the ❄️ frost line on Home Base's 🔴 NOW — the same call as This week's short line,
+//     only when a frost is forecast tonight AND a crop of theirs is at risk; the forecast for it only on Mom's own device, never
+//     Dad's link, a kid's device or a dry run, under the same one-try-an-hour limit as This week (kept across a reopen too);
+//     Home Base never waits on it; the changed "what leaves this device" words.
 // No network: every request goes to an injected fake; the global fetch is replaced by one that fails the test if touched.
 //   run: node test_garden_wxpage.js
 "use strict";
@@ -36,12 +40,12 @@ const crop = id => P.byId(id);
 function makeLs() { const m = {}, log = []; return { m, log, getItem: k => { log.push(["get", k]); return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }, setItem: (k, v) => { log.push(["set", k]); m[k] = String(v); }, removeItem: k => { log.push(["rm", k]); delete m[k]; } }; }
 function makePage(o) {
   o = o || {};
-  const pg = { role: o.role || "mom", place: o.place === undefined ? { pack: "nc-central", has: { shelf: true }, ts: 1 } : o.place, today: o.today || "2026-12-01", dry: !!o.dry, puts: [], draws: 0, went: [], refuse: !!o.refuse, nexts: 0 };
+  const pg = { role: o.role || "mom", home: o.home !== undefined ? !!o.home : (o.role || "mom") === "mom", place: o.place === undefined ? { pack: "nc-central", has: { shelf: true }, ts: 1 } : o.place, today: o.today || "2026-12-01", dry: !!o.dry, puts: [], draws: 0, went: [], refuse: !!o.refuse, nexts: 0 };
   pg.api = {
     can: () => pg.role === "mom" || pg.role === "dad", isMom: () => pg.role === "mom", dry: () => pg.dry, today: () => pg.today,
     place: () => pg.place, placeNext: () => { pg.nexts++; return Object.assign(JSON.parse(JSON.stringify(pg.place || {})), { pack: "nc-central", ts: 2 }); },
     putPlace: n => { if (pg.refuse) return false; pg.puts.push(JSON.parse(JSON.stringify(n))); pg.place = JSON.parse(JSON.stringify(n)); return true; },
-    redraw: () => { pg.draws++; }, go: k => { pg.went.push(k); }
+    redraw: () => { pg.draws++; }, go: k => { pg.went.push(k); }, home: () => pg.home
   };
   return pg;
 }
@@ -144,7 +148,7 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     ok("C3. its ⚙ My garden button goes to that tab", R.pg.went.join() === "mine");
     const p = text(L(() => X.placeHTML()));
     ok("C4. ⚙ My garden (Mom, no spot): weather is off, the two ways to set it, and what is sent — in plain words", /Weather is off/.test(p) && /Use this device's location/.test(p) && /Or type it/.test(p) &&
-      /only the garden's spot, rounded to about a mile/.test(p) && /National Weather Service \(weather\.gov\)/.test(p) && /Open-Meteo \(open-meteo\.com\)/.test(p) && /only while the Garden page is open/.test(p) && /No names, no address, nothing else/.test(p) && /Kids' devices never ask/.test(p), p);
+      /only the garden's spot, rounded to about a mile/.test(p) && /National Weather Service \(weather\.gov\)/.test(p) && /Open-Meteo \(open-meteo\.com\)/.test(p) && /only while the Garden page or Home Base is open on Mom's device, or the Garden page on Dad's/.test(p) && /No names, no address, nothing else/.test(p) && /Kids' devices never ask/.test(p), p);
     ok("C5. drawing the page never asks the device where it is", R.geo.calls === 0);
     H.gdwxHere();
     ok("C6. 📍 on Mom's tap: the device is asked once, gently (no high accuracy), and the found spot is shown rounded, not saved yet", R.geo.calls === 1 && R.geo.opts && R.geo.opts.enableHighAccuracy === false && /This device is at about 35\.78, -78\.64/.test(text(X.placeHTML())) && !/35\.7796/.test(X.placeHTML()) && R.pg.puts.length === 0 && JSON.stringify(T.ui().found) === '{"lat":35.78,"lon":-78.64}');
@@ -484,6 +488,111 @@ const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-7
     T.reset();
     ok("K7. not bound to a page: null", L(() => X.forecast()) === null);
   }
+
+  // ── L. ❄️ the frost line on Home Base's 🔴 NOW (GARDENFROSTNOW 2026-12-03) ───────────────────────────────────────────────
+  console.log("\n# L. the frost line on Home Base (nowLine): the same call as This week, Mom's own device only, one try an hour");
+  // a night at `low` tonight (clear and still unless cloudy), mild after; days start on `start`
+  const night = (start, low, o) => build({ start, n: 3, hour: (i, h) => { const nt = (i === 0 && h >= 18) || (i === 1 && h < 9);
+    const t = nt ? (i === 1 && h === 5 ? low : low + 3) : 55; return { tempF: t, feelsF: t, rainIn: 0, rainProb: 0, thunder: false, windMph: (o && o.windy) ? 12 : 2, cloudPct: (o && o.cloudy) ? 90 : 5, rh: 60 }; } });
+  const D0 = "2026-04-14", N0 = Date.parse(D0 + "T21:00:00Z");
+  const out = (id, planted, where) => ({ crop: crop(id), where: where || "open", planted: planted !== false });
+  // a device copy of `fc` made `ago` minutes before now; Mom's own device unless o.page says otherwise
+  function home(fc, ago, o) {
+    o = o || {};
+    const ls = makeLs(); if (fc) ls.m.ha_gd_wx = fakeCached(fc, N0 - ago * 60000);
+    const R = fresh(Object.assign({ page: Object.assign({ place: SPOT, today: D0 }, o.page || {}), ls, now: N0 }, o.net ? { net: o.net } : {}));
+    ls.log.length = 0; return R;
+  }
+  const line = (ctx) => L(() => X.nowLine(ctxOf(ctx)));
+  ok("L0. nowLine is on the door, and its tap is a gdwx handler on window", typeof X.nowLine === "function" && typeof H.gdwxNowGo === "function" && /gdwxNowGo,/.test(RAW));
+  { const R = home(APRIL, 10, { page: { place: { pack: "nc-central", has: {}, ts: 1 } } });
+    const r = line({ crops: [out("tomato")] }); await settle();
+    ok("L1. no spot saved: no line, nothing read from the device, nothing asked", r === null && R.ls.log.length === 0 && R.net.calls.length === 0, [r, R.ls.log]); }
+  { const R = home(null, 0);
+    const r1 = line({ crops: [] }), r2 = line({ crops: [out("tomato", true, "gh"), out("tomato", true, "frame")] }), r3 = line({ crops: [out("basil"), out("garlic")] }); await settle();
+    ok("L2. nothing out in the open that a frost could hurt (none; only in the greenhouse or frame; only crops with no frost class): no line, nothing read, nothing asked", r1 === null && r2 === null && r3 === null && R.ls.log.length === 0 && R.net.calls.length === 0, [R.ls.log, R.net.calls.length]); }
+  { const R = home(APRIL, 10);
+    const r = line({ crops: [out("tomato"), out("kale")] }); await settle();
+    ok("L3. frost tonight + a tender crop planted out: the line, worded plainly", r && r.n === 1 && r.text === "❄️ Frost tonight, low about 34°F — cover tomatoes", r && r.text);
+    ok("L4. …with the rule's sureness (36°F for tender plants: the app's own rule, a best guess) and nothing else made up", r && /🤔 best guess/.test(text(r.html)) && (r.html.match(/gdwx-b /g) || []).length === 1);
+    ok("L5. …and a tap that opens Garden ▸ This week", r && /onclick="gdwxNowGo\(\)"/.test(r.html) && /This week ›/.test(text(r.html)));
+    ok("L6. a fresh device copy (10 minutes old): nothing asked", R.net.calls.length === 0 && netTouched === 0);
+    const strip = text(T.stripHTML(ctxOf({ crops: [out("tomato"), out("kale")] }), W, GH, APRIL));
+    ok("L7. the same call as This week's short line (it names the same crops the same way)", /Low 34°F tonight — cover tomatoes$/.test(strip.trim()) && r && / — cover tomatoes$/.test(r.text), strip); }
+  { home(APRIL, 10);
+    ok("L8. frost tonight + only hardy crops out (kale, cabbage, collards: cover below 25°F): no line", line({ crops: [out("kale"), out("cabbage"), out("collards")] }) === null); }
+  { const R = home(night(D0, 50), 10);
+    const r = line({ crops: [out("tomato"), out("pepper")] }); await settle();
+    ok("L9. no frost tonight (low 50°F): no line — and no \"no frost\" filler", r === null && R.net.calls.length === 0); }
+  { home(night(D0, 33), 10);
+    const r = line({ crops: [out("pepper"), out("lettuce-leaf")] });
+    ok("L10. a frost with tender and semi-hardy crops planted: the ones to cover come first, as on This week", r && r.text === "❄️ Frost tonight, low about 33°F — cover peppers", r && r.text);
+    const r2 = line({ crops: [out("lettuce-leaf"), out("kale")] });
+    ok("L11. only a semi-hardy crop at risk because a clear, still night may run colder: \"to be safe\", the range said, and both rules' sureness", r2 && r2.text === "❄️ Frost tonight, low about 33°F, clear and still, so it may reach 29–30°F — cover lettuce, leaf to be safe" &&
+      /📗/.test(text(r2.html)) && /🤔 best guess/.test(text(r2.html)), r2 && [r2.text, text(r2.html)]);
+    const r3 = line({ crops: [out("pepper", false), out("tomato", false)] });
+    ok("L12. only picked crops that could be out (not marked planted): \"if you have them out\"", r3 && r3.text === "❄️ Frost tonight, low about 33°F — cover peppers · tomatoes if you have them out", r3 && r3.text); }
+  { home(night(D0, 30), 10);
+    const r = line({ crops: ["tomato", "pepper", "eggplant", "squash-summer", "cucumber"].map(id => out(id)) });
+    ok("L13. a freeze (30°F) names three crops and counts the rest", r && /^❄️ Freeze tonight, low about 30°F — cover tomatoes · peppers · [a-z, ]+ and 2 more$/.test(r.text), r && r.text); }
+  { home(night(D0, 38), 10);
+    const r = line({ crops: [out("tomato")] });
+    ok("L14. low 38°F but a clear, still night may reach 34–35°F: \"Frost possible tonight\", the range and its best-guess mark", r && r.text === "❄️ Frost possible tonight, low about 38°F, clear and still, so it may reach 34–35°F — cover tomatoes to be safe" && /🤔 best guess/.test(text(r.html)), r && r.text);
+    home(night(D0, 38, { cloudy: true, windy: true }), 10);
+    ok("L15. …and the same low on a cloudy, windy night: no line", line({ crops: [out("tomato")] }) === null); }
+  { const R = home(build({ start: D0, n: 3, noLow: true, hour: () => ({ rainIn: 0, rainProb: 0 }) }), 10);
+    ok("L16. a forecast with no low for tonight: no line (never a guess)", line({ crops: [out("tomato")] }) === null && R.net.calls.length === 0); }
+  { const R = home(night(D0, 33), 10, { page: { today: "2026-04-15" }, net: { hang: true } });
+    const r = line({ crops: [out("pepper")] }); await settle();
+    ok("L16b. yesterday's copy on the device (its \"tonight\" is last night): no line, and today's is asked for once", r === null && R.net.calls.length === 2, [r && r.text, R.net.calls.length]); }
+
+  // the forecast for it: the device copy when fresh, else ONE fetch, shared with This week, kept across a reopen
+  { const R = home(night(D0, 33), 2 * 60);   // today's copy, two hours old
+    const r1 = line({ crops: [out("pepper")] }); await settle();
+    ok("L17. a stale copy (today's, two hours old): exactly one fetch — the same four requests, no cookies, no page address, only the rounded spot", R.net.calls.length === 4 &&
+      R.net.calls.every(c => c.opt.credentials === "omit" && c.opt.referrerPolicy === "no-referrer") && R.net.calls.every(c => !/35\.779|78\.638/.test(c.u)), R.net.calls.map(c => c.u));
+    ok("L18. Home Base never waits: the line came at once from today's older copy, and the page is told to redraw when the answer is in", r1 && /cover peppers/.test(r1.text) && R.pg.draws >= 1);
+    for (let i = 0; i < 6; i++) line({ crops: [out("pepper")] }); R.setNow(N0 + 59 * 60000); line({ crops: [out("pepper")] }); await settle();
+    ok("L19. Home Base drawn again and again inside the hour: nothing more asked", R.net.calls.length === 4);
+    X.weekHTML(ctxOf({ crops: [out("pepper")] })); await settle();
+    ok("L20. …nor by This week in that hour (one limit for both)", R.net.calls.length === 4);
+    R.setNow(N0 + 61 * 60000); line({ crops: [out("pepper")] }); line({ crops: [out("pepper")] }); X.weekHTML(ctxOf({ crops: [out("pepper")] })); await settle();
+    ok("L21. an hour later: one more fetch, however many draws", R.net.calls.length === 8); }
+  { const R = home(null, 0, { page: { today: "2026-12-01" } }); R.setNow(T0);
+    const r0 = line({ crops: [out("pepper")] }); await settle(); const r1 = line({ crops: [out("pepper")] });
+    ok("L22. nothing on the device: no line yet, the one fetch, and the line on the next draw (the sample forecast: 33°F tonight, clear and still)", r0 === null && R.net.calls.length === 4 && r1 && r1.text === "❄️ Frost tonight, low about 33°F — cover peppers", [r0, r1 && r1.text]);
+    ok("L23. …kept on this device (one HA_LS record, with when it was tried), and nothing written through the page", (() => { const v = JSON.parse(R.ls.m.ha_gd_wx || "{}"); return v.v === 1 && v.key === "35.78,-78.64" && v.tried === T0 && !!v.fc; })() && R.pg.puts.length === 0); }
+  { const ls = makeLs(), net = makeNet({ down: true });
+    let R = fresh({ page: { place: SPOT, today: D0 }, ls, now: N0 }); T.env.fetch = net.fn;
+    X.weekHTML(ctxOf({ crops: [out("pepper")] })); await settle();
+    ok("L24. (set-up) This week tried once and the internet was down", net.calls.length >= 1 && /Couldn't get the forecast/.test(text(X.weekHTML(ctxOf()))));
+    const n1 = net.calls.length;
+    R = fresh({ page: { place: SPOT, today: D0 }, ls, now: N0 + 10 * 60000 }); T.env.fetch = net.fn;   // the app reopened 10 minutes later
+    const r = line({ crops: [out("pepper")] }); X.weekHTML(ctxOf({ crops: [out("pepper")] })); await settle();
+    ok("L25. the app reopened 10 minutes after a failed try: Home Base and This week ask nothing (the hour holds), and Home Base shows no line and no error", net.calls.length === n1 && r === null, [n1, net.calls.length]);
+    R.setNow(N0 + 61 * 60000); line({ crops: [out("pepper")] }); await settle();
+    ok("L26. …an hour after the try: Home Base asks once (the same requests as the first try)", net.calls.length === 2 * n1, [n1, net.calls.length]); }
+  { const R = home(null, 0, { net: { hang: true } });
+    const a = line({ crops: [out("pepper")] }), b = line({ crops: [out("pepper")] }); await settle(); const c = line({ crops: [out("pepper")] });
+    ok("L27. an answer that never comes: Home Base still draws (no line), asks nothing more, sets no timer", a === null && b === null && c === null && R.net.calls.length === 2); }
+  for (const [nm, pg] of [["Dad's link", { role: "dad" }], ["Mom's device showing Dad's view (home false)", { home: false }], ["a kid's device", { role: "kid" }], ["a dry run", { dry: true }]]) {
+    const R = home(night(D0, 33), 2 * 60, { page: pg });
+    line({ crops: [out("pepper")] }); line({ crops: [out("pepper")] }); await settle();
+    ok("L28. " + nm + ": nothing asked of the internet", R.net.calls.length === 0 && netTouched === 0, R.net.calls.length); }
+  { const got = [{ role: "dad" }, { home: false }, { role: "kid" }].map(pg => { home(night(D0, 33), 10, { page: pg }); return line({ crops: [out("pepper")] }); });
+    ok("L29. Dad's link, Dad's view and a kid's device get no line even with a fresh copy on the device", got.every(r => r === null), got); }
+  { home(night(D0, 33), 10, { page: { dry: true } });
+    const r = line({ crops: [out("pepper")] });
+    ok("L30. a dry run reads the device copy (no line is invented, none asked): the line from it", r && /cover peppers/.test(r.text)); }
+  { const R = home(night(D0, 33), 10); const ls = T.env.ls; let goto = []; global.mpGoto = v => goto.push(v);
+    H.gdwxNowGo();
+    ok("L31. the tap: Garden is opened, then told This week (the tab is remembered on the device too)", goto.join() === "garden" && R.pg.went.join() === "week" && ls.m.ha_gd_sec === "week");
+    delete global.mpGoto; R.pg.went.length = 0; H.gdwxNowGo();
+    ok("L32. …and with no way to open the Garden page, the page is never told to draw (Home Base is never drawn over)", R.pg.went.length === 0); }
+  { fresh({ page: { place: SPOT } });
+    const now = X.sentWords({ lat: 35.78, lon: -78.64 });
+    const was = "What leaves this device: only the garden's spot, rounded to about a mile (two numbers, like 35.78, -78.64). It goes to the National Weather Service (weather.gov) and to Open-Meteo (open-meteo.com) to get the forecast, and only while the Garden page is open on Mom's or Dad's device. No names, no address, nothing else. Like any website, they can also see the internet connection the request comes from and which website is asking. Kids' devices never ask. The forecast stays on this device for an hour and is not saved with your garden.";
+    ok("L33. the words under ⚙ My garden say Home Base too — and every other promise is word for word as before", now === was.replace("only while the Garden page is open on Mom's or Dad's device.", "only while the Garden page or Home Base is open on Mom's device, or the Garden page on Dad's."), now); }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("  FAIL- the test crashed: " + (e && e.stack || e)); process.exit(1); });
