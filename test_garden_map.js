@@ -1,0 +1,302 @@
+// 🌱 GARDENMAP — the checker for the Garden's grid map (gardenmap.js; PLAN_garden_2026-12-01.md §4.7 "Then the map", §4.13,
+// §4.14; plan step 9). Her words 2026-12-01: "use the grid-like system to then move things around", perennials included;
+// "dad can too"; every number or warning says where it comes from and how sure it is; Remove has Undo; the phone keeps the list.
+// garden.js does not load the file yet (the hook is a later turn), so this drives the file itself with made-up data:
+//   · geometry: a space's real size on the yard, a quarter-turn, the bed's own squares ⇄ north-up on screen, squares inside;
+//   · how many fit comes from gardenspaces.js's fit() (one copy): the same answer, and no counting maths of its own;
+//   · full-grown sizes of perennials and trees from the crop packs, each with its own source;
+//   · years: a layer is read from the records; perennials carried until removed; earlier years read-only;
+//   · the checks: every record and field this file plans passes, anything else (no Mom or Dad, an earlier year, a square
+//     outside, a half square, an unknown field, a bad id) is refused;
+//   · the writes: one record or one field each; a drag writes once, at the drop; Remove and "take off" offer ↩ Undo;
+//   · the five warnings, each with a worked example, its source and how sure it is — and none of them blocks a move;
+//   · the screen: plain words, read-only looking back, nothing for a kid, the phone line, no Garden (gdn) names;
+//   · purity (no clock, database, network, storage, timers), one marked block, nothing hooked yet.
+//   run: node test_garden_map.js
+"use strict";
+const fs = require("fs"), path = require("path");
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
+const FILE = path.join(__dirname, "gardenmap.js");
+const RAW = fs.readFileSync(FILE, "utf8");
+const M = require(FILE);
+const SP = require(path.join(__dirname, "gardenspaces.js"));
+const P = require(path.join(__dirname, "gardenpack_nc_central.js"));
+const X = require(path.join(__dirname, "gardenpack_nc_central_extra.js"));
+const J = x => JSON.stringify(x);
+const crop = id => P.byId(id) || X.byId(id) || null;
+const T = 1767000000000;   // a made-up ts
+const sp = (o) => Object.assign({ name: "Bed 1", kind: "bed", w: 4, l: 8, order: 0, ts: T }, o);
+
+console.log("\n── geometry ──");
+const bed = sp({}), turned = sp({ turn: true, x: 10, y: 5 });
+ok("a 4 × 8 bed is 4 squares across and 8 down in its own frame", J(M.gridSize(bed)) === J({ cols: 4, rows: 8 }));
+ok("a 3.5 × 8 bed has 4 columns (the last one half a foot)", M.gridSize(sp({ w: 3.5 })).cols === 4);
+ok("on the yard it is its real size at x, y", J(M.yardBox(sp({ x: 3, y: 7 }))) === J({ x: 3, y: 7, w: 4, h: 8, real: true }));
+ok("…a quarter-turn swaps width and length on the yard", J(M.yardBox(turned)) === J({ x: 10, y: 5, w: 8, h: 4, real: true }));
+ok("…a space with only square feet is a stand-in square (real: false)", M.yardBox({ name: "P", kind: "bed", sqft: 16, order: 0, ts: T }).real === false && M.yardBox({ name: "P", kind: "bed", sqft: 16, order: 0, ts: T }).w === 4);
+ok("…a space with no size is a 3 × 3 stand-in (real: false)", J(M.yardBox({ name: "C", kind: "compost", order: 0, ts: T })) === J({ x: 0, y: 0, w: 3, h: 3, real: false }));
+let round = true, inside = true;
+for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) for (const w of [1, 2]) for (const h of [1, 3]) {
+  if (x + w > 4 || y + h > 8) continue;
+  const c = { x, y, w, h }, d = M.toDisp(c, turned);
+  if (J(M.fromDisp(d, turned)) !== J(c)) round = false;
+  if (d.x < 0 || d.y < 0 || d.x + d.w > 8 || d.y + d.h > 4) inside = false;
+}
+ok("turned bed: every own-frame rectangle goes to the screen and back unchanged", round);
+ok("…and lands inside the 8 × 4 turned grid", inside);
+ok("…the bed's top-left square goes to the top-right when turned (a quarter-turn clockwise)", J(M.toDisp({ x: 0, y: 0, w: 1, h: 1 }, turned)) === J({ x: 7, y: 0, w: 1, h: 1 }));
+ok("…an unturned bed is drawn as stored", J(M.toDisp({ x: 1, y: 2, w: 2, h: 3 }, bed)) === J({ x: 1, y: 2, w: 2, h: 3 }));
+ok("clampRect keeps a dragged rectangle inside and whole", J(M.clampRect({ x: 3.6, y: -2, w: 2, h: 9 }, 4, 8)) === J({ x: 2, y: 0, w: 2, h: 8 }));
+ok("squares inside the bed are good", M.cellsOk({ x: 0, y: 0, w: 4, h: 8 }, bed) && M.cellsOk({ x: 3, y: 7, w: 1, h: 1 }, bed));
+[["one square past the side", { x: 3, y: 0, w: 2, h: 1 }], ["one past the end", { x: 0, y: 7, w: 1, h: 2 }], ["half a square", { x: 0.5, y: 0, w: 1, h: 1 }],
+ ["zero wide", { x: 0, y: 0, w: 0, h: 1 }], ["below zero", { x: -1, y: 0, w: 1, h: 1 }], ["an extra field", { x: 0, y: 0, w: 1, h: 1, z: 1 }],
+ ["a missing field", { x: 0, y: 0, w: 1 }], ["text", { x: "0", y: 0, w: 1, h: 1 }]].forEach(([n, c]) => ok("refused squares: " + n, !M.cellsOk(c, bed)));
+ok("distance from a point to a rectangle (0 inside, straight line outside)", M.rectDist(1, 1, { x: 0, y: 0, w: 4, h: 4 }) === 0 && M.rectDist(7, 8, { x: 0, y: 0, w: 4, h: 4 }) === 5);
+
+console.log("\n── how many fit: gardenspaces.js's fit(), shared ──");
+const tom = crop("tomato"), car = crop("carrot") || crop("carrots"), let_ = crop("lettuce-leaf") || crop("lettuce");
+ok("the test crops are in the packs (tomato, carrots, lettuce)", !!tom && !!car && !!let_);
+ok("2 × 2 squares of tomatoes: the same answer as gardenspaces.fit for a 2 × 2 bed", J(M.cellFit(tom, { x: 0, y: 0, w: 2, h: 2 })) === J(SP.fit({ kind: "bed", w: 2, l: 2 }, SP.spacingOf(tom))));
+ok("4 × 8 squares of tomatoes: up to about 10 fit (the Spaces list's worked example)", M.cellFit(tom, { x: 0, y: 0, w: 4, h: 8 }).n === 10);
+ok("carrots are a crop sown thickly in rows; tomatoes are not", M.isRowCrop(car) && !M.isRowCrop(tom));
+ok("the file calls gardenspaces' fit and spacingOf, and has no counting maths of its own", /SP\.fit\(/.test(RAW) && /SP\.spacingOf\(/.test(RAW) && !/function (perOne|inRows|side)\b/.test(RAW) && !/144/.test(RAW));
+ok("dropped tomatoes take one plant's room: 18 inches → 2 × 2 squares", J(M.defaultCells(tom, bed, [])) === J({ x: 0, y: 0, w: 2, h: 2 }));
+ok("…the next one goes in the first free spot", J(M.defaultCells(tom, bed, [{ x: 0, y: 0, w: 2, h: 2 }])) === J({ x: 2, y: 0, w: 2, h: 2 }));
+ok("dropped carrots are a row the long way of the bed (1 × 8)", J(M.defaultCells(car, bed, [])) === J({ x: 0, y: 0, w: 1, h: 8 }));
+ok("…in a wide bed the row runs across (8 × 1)", J(M.defaultCells(car, sp({ w: 8, l: 4 }), [])) === J({ x: 0, y: 0, w: 8, h: 1 }));
+ok("a crop with no spacing takes one square", J(M.defaultCells({ name: "Mystery" }, bed, [])) === J({ x: 0, y: 0, w: 1, h: 1 }));
+const wm = crop("watermelon");
+ok("a watermelon (60 in) in a 4 × 8 bed is held to the bed's width (4 × 4, not 5 × 5)", J(M.defaultCells(wm, bed, [])) === J({ x: 0, y: 0, w: 4, h: 4 }));
+
+console.log("\n── full-grown sizes (perennials and trees) ──");
+const g = id => M.grown(crop(id));
+ok("rabbiteye blueberry: 6 ft across, from its spacing (60–72 in), read", g("blueberry-rabbiteye").ft === 6 && g("blueberry-rabbiteye").sure === "read");
+ok("asparagus: 2 ft (NC State's 18 in)", g("asparagus").ft === 2 && g("asparagus").sure === "ncs");
+ok("pecan: 70 ft (the biggest figure in its size)", g("pecan").ft === 70);
+ok("apple: 25 ft (the biggest rootstock figure), says so", g("apple").ft === 25 && /biggest/.test(g("apple").words));
+ok("jujube: 30 ft (its width, not its height)", g("jujube").ft === 30);
+ok("serviceberry: 15 ft wide", g("serviceberry").ft === 15);
+ok("fig: 20 ft", g("fig").ft === 20);
+ok("a perennial with no size: one square, and it says so", M.grown({ name: "Goji" }).ft === 1 && /no full-grown size/.test(M.grown({ name: "Goji" }).words));
+ok("perennials: asparagus, blueberries, apple, muscadine yes; tomato, carrots no", ["asparagus", "blueberry-rabbiteye", "apple", "muscadine"].every(id => M.isPerennial(crop(id))) && !M.isPerennial(tom) && !M.isPerennial(car));
+
+console.log("\n── years: layers read from the records ──");
+const CAR = car.id;
+const D0 = () => ({
+  spaces: { "s-bed1": sp({ x: 2, y: 2 }), "s-bed2": sp({ name: "Bed 2", w: 4, l: 4, order: 1, x: 10, y: 2 }), "s-old1": sp({ name: "Old bed", order: 2, hid: "2026-05-01" }),
+    "s-pots": { name: "Pots", kind: "container", sqft: 2, count: 5, order: 3, ts: T }, "s-comp": { name: "Heap", kind: "compost", order: 4, ts: T }, "s-noms": { name: "Back rows", kind: "rows", order: 5, ts: T } },
+  plantings: {
+    p1: { crop: "tomato", year: 2026, season: "spring", space: "s-bed1", cells: { x: 0, y: 0, w: 2, h: 2 } },
+    p2: { crop: CAR, year: 2026, season: "spring", space: "s-bed1" },
+    p3: { crop: "pepper", year: 2025, season: "spring", space: "s-bed1", cells: { x: 0, y: 0, w: 2, h: 2 } },
+    p4: { crop: "tomato", year: 2024, season: "spring", space: "s-old1" },
+    p5: { crop: "tomato", year: 2027, season: "spring", space: "s-bed2" } },
+  perms: { "pm-aspa1": { crop: "asparagus", space: "s-bed2", x: 0, y: 0, planted: "2024" }, "pm-gone1": { crop: "rhubarb", space: "s-bed2", x: 3, y: 3, planted: "2023", gone: "2026" } },
+  marks: {}
+});
+const d0 = D0();
+ok("a perennial planted in 2024 shows in 2024, 2026 and 2030", [2024, 2026, 2030].every(y => M.alive(d0.perms["pm-aspa1"], y)) && !M.alive(d0.perms["pm-aspa1"], 2023));
+ok("…one removed in 2026 shows in 2023–2025 and not from 2026 on", M.alive(d0.perms["pm-gone1"], 2025) && !M.alive(d0.perms["pm-gone1"], 2026) && !M.alive(d0.perms["pm-gone1"], 2027));
+ok("the years list: every planting and perennial year, plus this year and next", J(M.yearsList(d0, 2026)) === J([2023, 2024, 2025, 2026, 2027]));
+ok("Bed 1 in 2026 holds tomatoes and carrots; in 2025 peppers", J(M.plantsIn(d0, "s-bed1", 2026)) === J(["p1", "p2"]) && J(M.plantsIn(d0, "s-bed1", 2025)) === J(["p3"]));
+ok("Bed 2's perennials in 2025: asparagus and rhubarb; in 2026: asparagus only", J(M.permsIn(d0, "s-bed2", 2025)) === J(["pm-aspa1", "pm-gone1"]) && J(M.permsIn(d0, "s-bed2", 2026)) === J(["pm-aspa1"]));
+ok("a put-away bed shows only on an earlier year it was used in", !M.spacesFor(d0, 2026, 2026).some(s => s.sid === "s-old1") && M.spacesFor(d0, 2024, 2026).some(s => s.sid === "s-old1") && !M.spacesFor(d0, 2025, 2026).some(s => s.sid === "s-old1"));
+ok("nothing is copied forward: the only planting path the file writes is a planting's squares (no whole planting, no year)", (RAW.match(/"garden\/plantings\/"[^;]*/g) || []).every(m => /^"garden\/plantings\/" \+ pid \+ "\/cells"/.test(m)) && !/\byear\s*:(?!\s*null\b)/.test(RAW.replace(/\/\/.*$/gm, "")));
+
+console.log("\n── the checks ──");
+const ctx = (o) => Object.assign({ can: true, year: 2026 }, D0(), o || {});
+const A = p => p.split("/");
+ok("a space record with x, y and a quarter-turn passes the map's check", M.spaceRecOk(sp({ x: 0, y: 999, turn: true })) && M.spaceRecOk(sp({ x: 3, y: 4 })) && M.spaceRecOk(sp({})));
+[["x without y", sp({ x: 3 })], ["x of 1000", sp({ x: 1000, y: 0 })], ["half a foot", sp({ x: 1.5, y: 0 })], ["x below zero", sp({ x: -1, y: 0 })], ["turn: false", sp({ turn: false })],
+ ["x as text", sp({ x: "3", y: 3 })], ["a bad space otherwise (no name)", sp({ name: "", x: 1, y: 1 })]].forEach(([n, r]) => ok("refused space record: " + n, !M.spaceRecOk(r)));
+ok("TODAY gardenspaces.js still refuses a record with x — the hook's patch to it must come first (see the report)", !SP.recOk(sp({ x: 3, y: 4 })));
+ok("squares for this year's tomatoes: one field, passes", M.putOk(A("garden/plantings/p1/cells"), { x: 2, y: 2, w: 2, h: 2 }, ctx()));
+ok("…for next year's planting too", M.putOk(A("garden/plantings/p5/cells"), { x: 0, y: 0, w: 2, h: 2 }, ctx()));
+ok("…taking it off the grid (null) passes", M.putOk(A("garden/plantings/p1/cells"), null, ctx()));
+[["no Mom or Dad", "garden/plantings/p1/cells", { x: 0, y: 0, w: 1, h: 1 }, { can: false }],
+ ["an earlier year (2025 is read-only)", "garden/plantings/p3/cells", { x: 0, y: 0, w: 1, h: 1 }],
+ ["an earlier year, even null", "garden/plantings/p3/cells", null],
+ ["squares outside the bed", "garden/plantings/p1/cells", { x: 3, y: 0, w: 2, h: 1 }],
+ ["a planting that isn't there", "garden/plantings/zz/cells", { x: 0, y: 0, w: 1, h: 1 }],
+ ["a bad planting id", "garden/plantings/p.1/cells", { x: 0, y: 0, w: 1, h: 1 }],
+ ["a planting in a put-away space", "garden/plantings/p4/cells", { x: 0, y: 0, w: 1, h: 1 }, { year: 2024 }],
+ ["a deeper path", "garden/plantings/p1/cells/x", 1],
+ ["another node", "garden/place/cells", { x: 0, y: 0, w: 1, h: 1 }]].forEach(([n, p, v, o]) => ok("refused: " + n, !M.putOk(A(p), v, ctx(o))));
+const c2 = ctx(); c2.plantings.p6 = { crop: "pepper", year: 2026, space: "s-pots" }; c2.plantings.p7 = { crop: "pepper", year: 2026, space: "s-noms" };
+ok("refused: squares in a group of pots (no grid) or a space with no size", !M.putOk(A("garden/plantings/p6/cells"), { x: 0, y: 0, w: 1, h: 1 }, c2) && !M.putOk(A("garden/plantings/p7/cells"), { x: 0, y: 0, w: 1, h: 1 }, c2));
+const perm = { crop: "blueberry-rabbiteye", variety: "Premier", space: "s-bed1", x: 1, y: 6, planted: "2026", note: "by the gate" };
+ok("a perennial record passes; so does one waiting in the side list (no x, y)", M.putOk(A("garden/perms/pm-abcd1"), perm, ctx()) && M.putOk(A("garden/perms/pm-abcd1"), { crop: "asparagus", space: "s-bed2", planted: "2024" }, ctx()));
+ok("…and one removed (gone)", M.putOk(A("garden/perms/pm-aspa1"), Object.assign({}, perm, { planted: "2024", gone: "2026" }), ctx()));
+[["no Mom or Dad", "pm-abcd1", perm, { can: false }], ["a bad id", "pm-AB", perm], ["an id without pm-", "abcd1234", perm],
+ ["x without y", "pm-abcd1", Object.assign({}, perm, { y: undefined })], ["a square outside", "pm-abcd1", Object.assign({}, perm, { x: 4 })],
+ ["planted as a number", "pm-abcd1", Object.assign({}, perm, { planted: 2026 })], ["gone before planted", "pm-abcd1", Object.assign({}, perm, { gone: "2020" })],
+ ["an unknown field", "pm-abcd1", Object.assign({}, perm, { qty: 3 })], ["a space that isn't there", "pm-abcd1", Object.assign({}, perm, { space: "s-zzzz" })],
+ ["a compost heap", "pm-abcd1", { crop: "asparagus", space: "s-comp", planted: "2026" }], ["x, y in a space with no size", "pm-abcd1", { crop: "asparagus", space: "s-noms", planted: "2026", x: 0, y: 0 }],
+ ["a variety with <", "pm-abcd1", Object.assign({}, perm, { variety: "<b>" })], ["a crop id with capitals", "pm-abcd1", Object.assign({}, perm, { crop: "Apple" })],
+ ["removing one that isn't there", "pm-zzzz1", null]].forEach(([n, id, v, o]) => { const r = v && J(v) !== undefined ? JSON.parse(J(v)) : v; ok("refused perennial: " + n, !M.putOk(A("garden/perms/" + id), r, ctx(o))); });
+ok("removing one that is there (null) passes", M.putOk(A("garden/perms/pm-aspa1"), null, ctx()));
+const mk = { kind: "walnut", x: 30, y: 0, w: 30, l: 30, ts: T };
+ok("a marker passes; so does one with a name", M.putOk(A("garden/marks/mk-abcd1"), mk, ctx()) && M.putOk(A("garden/marks/mk-abcd1"), Object.assign({}, mk, { name: "Big walnut" }), ctx()));
+[["no Mom or Dad", mk, { can: false }], ["an unknown kind", Object.assign({}, mk, { kind: "pond" })], ["w without l", { kind: "tree", x: 1, y: 1, w: 3, ts: T }],
+ ["x of 1000", Object.assign({}, mk, { x: 1000 })], ["no ts", { kind: "tree", x: 1, y: 1 }], ["a name with <", Object.assign({}, mk, { name: "<i>" })], ["an extra field", Object.assign({}, mk, { year: 2026 })]]
+  .forEach(([n, v, o]) => ok("refused marker: " + n, !M.putOk(A("garden/marks/mk-abcd1"), v, ctx(o))));
+ok("refused: a space path (that check is gardenspaces.js's, through the page's put)", !M.putOk(A("garden/spaces/s-bed1"), sp({ x: 1, y: 1 }), ctx()));
+
+console.log("\n── the writes ──");
+const S0 = D0().spaces;
+const w1 = M.spaceAt(S0, "s-bed1", 12, 3);
+ok("placing a space writes its WHOLE record with x, y — nothing it had is lost", w1.path === "garden/spaces/s-bed1" && w1.val.x === 12 && w1.val.y === 3 && Object.keys(S0["s-bed1"]).every(k => k === "x" || k === "y" || J(w1.val[k]) === J(S0["s-bed1"][k])));
+ok("…and the record passes the map's check", M.spaceRecOk(w1.val));
+ok("a quarter-turn adds turn: true; a second one takes it away", M.spaceTurn(S0, "s-bed1").val.turn === true && !("turn" in M.spaceTurn({ a: Object.assign({}, S0["s-bed1"], { turn: true }) }, "a").val));
+ok("taking a space off the map drops x, y and turn, keeps the rest, and hands back the old record for ↩ Undo", (() => { const w = M.spaceOff({ a: sp({ x: 1, y: 2, turn: true }) }, "a"); return !("x" in w.val) && !("turn" in w.val) && w.val.name === "Bed 1" && w.old.x === 1; })());
+ok("squares: one field at garden/plantings/<pid>/cells", J(M.cellsAt("p1", { x: 1, y: 2, w: 2, h: 2 })) === J({ path: "garden/plantings/p1/cells", val: { x: 1, y: 2, w: 2, h: 2 } }));
+const r1 = M.permRemove(D0().perms, "pm-aspa1", 2026), r2 = M.permRemove({ "pm-new01": { crop: "asparagus", space: "s-bed2", planted: "2026" } }, "pm-new01", 2026);
+ok("removing an older perennial keeps it for earlier years (gone = this year); ↩ Undo writes the old record back", r1.val.gone === "2026" && r1.gone && !("gone" in r1.keep));
+ok("removing one placed this year deletes it; ↩ Undo writes it back", r2.val === null && r2.keep.crop === "asparagus");
+ok("a new marker gets the kind's usual size", J(M.markNew("walnut", 5, 5, T)) === J({ kind: "walnut", x: 5, y: 5, w: 30, l: 30, ts: T }) && M.markNew("pond", 1, 1, T) === null);
+
+console.log("\n── the warnings (worked examples) ──");
+const W = (d, y) => M.warnings(d, y, crop, { srcName: c => "source " + c });
+let d1 = D0();
+let w = W(d1, 2026).filter(x => x.k === "rotate");
+ok("rotation: tomatoes in 2026 on the same squares as peppers in 2025 → one warning", w.length === 1 && w[0].id === "p1" && /tomato family/.test(w[0].text) && /2025/.test(w[0].text) && !w[0].soft, w);
+ok("…it names its source (NC Extension Gardener Handbook ch. 16) and how sure (read)", w[0] && /Gardener Handbook, chapter 16/.test(w[0].src.t) && w[0].sure === "read");
+d1.plantings.p3.cells = { x: 2, y: 4, w: 2, h: 2 };
+ok("…squares that don't touch: no warning", W(d1, 2026).filter(x => x.k === "rotate").length === 0);
+d1 = D0(); delete d1.plantings.p3.cells;
+w = W(d1, 2026).filter(x => x.k === "rotate");
+ok("…last year's squares weren't marked: a soft note that it may have been a different spot", w.length === 1 && w[0].soft && /may have been a different spot/.test(w[0].text));
+d1 = D0(); d1.plantings.p3.year = 2023;
+ok("…three years apart (2023 → 2026) is fine: no warning", W(d1, 2026).filter(x => x.k === "rotate").length === 0);
+d1 = D0(); d1.plantings.p3.crop = "sweet-corn";
+ok("…a different family: no warning", W(d1, 2026).filter(x => x.k === "rotate").length === 0);
+const corn = (cells, o) => { const d = D0(); d.plantings = { c1: Object.assign({ crop: "sweet-corn", year: 2026, space: "s-bed1", cells }, o || {}) }; return d; };
+w = W(corn({ x: 0, y: 0, w: 1, h: 8 }), 2026).filter(x => x.k === "corn");
+ok("corn in a 1 × 8 row → \"one row across\", with the NC State and Virginia Tech source, from a summary", w.length === 1 && /one row/.test(w[0].text) && /Franklin County/.test(w[0].src.t) && w[0].sure === "quoted", w);
+ok("corn 2 × 6 → \"two rows\"; corn in a 4 × 4 block or a 3 × 8 patch → nothing", /two rows/.test((W(corn({ x: 0, y: 0, w: 2, h: 6 }), 2026).find(x => x.k === "corn") || {}).text || "") &&
+  !W(corn({ x: 0, y: 0, w: 4, h: 4 }), 2026).some(x => x.k === "corn") && !W(corn({ x: 0, y: 0, w: 3, h: 8 }), 2026).some(x => x.k === "corn"));
+const tall = (cornY, lettY, s) => { const d = D0(); if (s) d.spaces["s-bed1"] = s; d.plantings = { c1: { crop: "sweet-corn", year: 2026, space: "s-bed1", cells: { x: 0, y: cornY, w: 4, h: 2 } }, l1: { crop: let_.id, year: 2026, space: "s-bed1", cells: { x: 0, y: lettY, w: 2, h: 2 } } }; return W(d, 2026).filter(x => x.k === "tall"); };
+w = tall(6, 0);
+ok("tall: corn on the south end of the bed, lettuce on the north end → corn may shade it", w.length === 1 && w[0].id === "c1" && /south side/.test(w[0].text) && /north side/.test(w[0].text), w);
+ok("…corn on the north end: nothing", tall(0, 6).length === 0);
+ok("…a turned bed: the bed's far end now points west, so the same squares are side by side — nothing", tall(6, 0, sp({ turn: true, x: 2, y: 2 })).length === 0);
+ok("…in a turned bed, corn at the bed's x 2–3 sits south of lettuce at x 0–1", (() => { const d = D0(); d.spaces["s-bed1"] = sp({ turn: true }); d.plantings = { c1: { crop: "sweet-corn", year: 2026, space: "s-bed1", cells: { x: 2, y: 0, w: 2, h: 4 } }, l1: { crop: let_.id, year: 2026, space: "s-bed1", cells: { x: 0, y: 0, w: 2, h: 4 } } }; return W(d, 2026).filter(x => x.k === "tall").length === 1; })());
+const dB = D0(); dB.perms = { "pm-blue1": { crop: "blueberry-rabbiteye", space: "s-bed2", x: 1, y: 1, planted: "2025" } };
+w = W(dB, 2026).filter(x => x.k === "acid");
+ok("blueberries: acid soil, with the crop's own figure (pH about 4.5) and its own source and sureness", w.length === 1 && /acid soil/.test(w[0].text) && /4\.5/.test(w[0].text) && w[0].src.t === "source S1" && w[0].sure === "read", w);
+ok("…not before it was planted (2024)", W(dB, 2024).filter(x => x.k === "acid").length === 0);
+const nut = (mx, my, o) => { const d = D0(); d.perms = {}; d.plantings = { t1: Object.assign({ crop: "tomato", year: 2026, space: "s-bed1", cells: { x: 0, y: 0, w: 2, h: 2 } }, o || {}) }; if (mx != null) d.marks = { "mk-nut01": { kind: "walnut", x: mx, y: my, w: 30, l: 30, ts: T } }; return W(d, 2026).filter(x => x.k === "walnut"); };
+ok("walnut: no walnut marker on the map → nothing", nut(null).length === 0);
+w = nut(30, 0);   // trunk at (45, 15); tomatoes on the yard at (2, 2)–(4, 4): 41 ft across, 11 ft down → about 42 ft
+ok("…a walnut whose trunk is about 42 ft from the tomatoes → warning, with the distance worked out", w.length === 1 && w[0].ft === 42 && /about 42 ft/.test(w[0].text) && /Wisconsin/.test(w[0].src.t) && w[0].sure === "quoted", w);
+ok("…55 ft away: still warned, \"near the edge of its roots\"", /near the edge/.test((nut(42, 0)[0] || {}).text || ""), nut(42, 0));
+ok("…70 ft away: nothing", nut(75, 50).length === 0);
+ok("…beans (not on the list of plants it hurts): nothing", nut(30, 0, { crop: "snap-bean-bush" }).length === 0 || !crop("snap-bean-bush"));
+ok("…a bed that isn't on the yard map: nothing (no distance to measure)", (() => { const d = D0(); d.perms = {}; delete d.spaces["s-bed1"].x; delete d.spaces["s-bed1"].y; d.marks = { "mk-nut01": { kind: "walnut", x: 0, y: 0, w: 30, l: 30, ts: T } }; return W(d, 2026).filter(x => x.k === "walnut").length === 0; })());
+ok("every warning has plain words, a source with a name, and a sureness", (() => { const d = D0(); d.marks = { "mk-nut01": { kind: "walnut", x: 30, y: 0, w: 30, l: 30, ts: T } }; d.perms["pm-blue1"] = { crop: "blueberry-rabbiteye", space: "s-bed2", planted: "2025" }; const L = W(d, 2026); return L.length >= 3 && L.every(x => x.text && x.src && x.src.t && x.sure && !/undefined|null|NaN/.test(x.text)); })());
+ok("no companion-planting advice anywhere in the file", !/companion|good neighbou?r|bad neighbou?r|marigold/i.test(RAW.replace(/No companion-planting advice \(WSU[^)]*\)/, "")));
+
+console.log("\n── the screen, with a made-up page ──");
+function fakePage(o) {
+  const st = { data: D0(), writes: [], undo: null, draws: 0, can: true, year: 2026, ok: true, back: 0 };
+  Object.assign(st, o || {});
+  let n = 0;
+  const pg = { data: () => st.data, year: () => st.year, can: () => st.can, crop, crops: () => P.crops.concat(X.crops),
+    badge: (s) => '<span class="b">' + (s === "calc" ? "📐 worked out" : s) + "</span>", srcName: c => "source " + c,
+    write: (p, v) => { if (!st.ok) return false; st.writes.push([p, v]); const a = p.split("/"); let c = st.data; for (let i = 1; i < a.length - 1; i++) c = c[a[i]] = c[a[i]] || {}; if (v === null) delete c[a[a.length - 1]]; else c[a[a.length - 1]] = JSON.parse(J(v)); return true; },
+    undo: u => { st.undo = u; }, redraw: () => { st.draws++; }, back: () => { st.back++; }, id: p => p + "test" + (++n), now: () => T };
+  M.reset(); M.bind(pg);
+  return st;
+}
+let st = fakePage();
+let h = M.html();
+ok("the map draws: title, year picker with this year, yard and bed buttons, north-up note", /🗺 Garden map/.test(h) && /2026 \(this year\)/.test(h) && /🏡 Yard/.test(h) && /square feet/.test(h) && /North is at the top/.test(h));
+ok("…the phone line is there (shown only on a narrow screen) with the list of what's where", /The map opens on a wider screen/.test(h) && /What's where in 2026/.test(h) && /@media \(max-width:699px\)\{\.gdmp-map\{display:none\}\.gdmp-phone\{display:block\}\}/.test(RAW));
+ok("…both beds are on the yard, each a button a screen reader can read (its name and size)", /data-t="space" data-id="s-bed1"/.test(h) && /aria-label="🟩 Bed 1, 4 by 8 feet/.test(h));
+ok("…spaces not on the map wait in a list; markers can be added", /Not on the map yet/.test(h) && /data-drag="tray-space"/.test(h) && /🌰 Black walnut tree/.test(h));
+ok("…a space with no size gets a nudge to add one", /No width and length yet: Back rows/.test(h));
+ok("…the pots' group and the compost heap are offered for the yard; the put-away bed is not", /data-id="s-pots"/.test(h) && /data-id="s-comp"/.test(h) && !/data-id="s-old1"/.test(h));
+ok("…no developer words on screen", !/undefined|NaN|\bnull\b|cells|perms?\b|\bsid\b|\bpid\b|Solanaceae|\bdata\b(?!-)/.test(h.replace(/<[^>]*>/g, " ")));
+// drag a space: one write, at the drop
+M.dropAt("space", "s-bed1", 20.4, 6.6);
+ok("dragging Bed 1 on the yard: ONE write — its whole record with x 20, y 7", st.writes.length === 1 && st.writes[0][0] === "garden/spaces/s-bed1" && st.writes[0][1].x === 20 && st.writes[0][1].y === 7 && st.writes[0][1].name === "Bed 1");
+ok("…the map never writes while dragging: busy() is false outside a drag and the move handler never calls write", M.busy() === false && !/function onMove[\s\S]*?write\([\s\S]*?\nfunction onUp/.test(RAW));
+// tap a tray space, then a square
+st.writes = []; M.act("tray", { t: "space", id: "s-pots" }); M.tapSquare(30, 4);
+ok("no-drag way: tap the pots in the list, then tap a square → one write at that square", st.writes.length === 1 && st.writes[0][1].x === 30 && st.writes[0][1].y === 4 && M.state().sel.id === "s-pots");
+st.writes = []; M.act("mv", { dx: "1", dy: "0" });
+ok("…the ▶ button moves it 1 foot east (one write)", st.writes.length === 1 && st.writes[0][1].x === 31);
+st.writes = []; M.act("turn");
+ok("…↻ Turn a quarter: one write with turn: true", st.writes.length === 1 && st.writes[0][1].turn === true);
+st.writes = []; M.act("sel", { t: "space", id: "s-pots" }); M.act("off");
+ok("…Take off the map: one write without x, y, and ↩ Undo puts the old record back", st.writes.length === 1 && !("x" in st.writes[0][1]) && st.undo && st.undo.val.x === 31 && /off the map/.test(st.undo.text));
+// a marker
+st.writes = []; M.act("addmark", { k: "walnut" }); M.tapSquare(50, 10);
+ok("a walnut marker: tap its kind, tap the map → one new record, centred on the tap", st.writes.length === 1 && /^garden\/marks\/mk-test/.test(st.writes[0][0]) && st.writes[0][1].x === 35 && st.writes[0][1].kind === "walnut" && M.markOk(st.writes[0][1]));
+const mkid = st.writes[0][0].split("/")[2];
+st.writes = []; M.act("sel", { t: "mark", id: mkid }); M.markSize(mkid, 40, 40);
+ok("…its size: one write", st.writes.length === 1 && st.writes[0][1].w === 40);
+st.writes = []; M.markSize(mkid, 0, 40);
+ok("…a size of 0 writes nothing and says why in plain words", st.writes.length === 0 && /whole feet/.test(M.state().msg));
+st.writes = []; M.act("off");
+ok("…🗑 Remove: one write (null) with ↩ Undo", st.writes.length === 1 && st.writes[0][1] === null && st.undo.val.kind === "walnut");
+// the bed
+st = fakePage(); M.act("open", { sid: "s-bed1" }); h = M.html();
+ok("opening Bed 1: its squares, tomatoes on the grid, carrots waiting in the side list", /data-grid="bed"/.test(h) && /data-t="plant" data-id="p1"/.test(h) && /Not on the grid yet/.test(h) && /data-drag="tray-plant"/.test(h));
+ok("…the tomatoes carry a warning mark (peppers grew there last year) and the bed lists it with its source", /⚠️ 🍅 Tomatoes/.test(h) && /tomato family/.test(h) && /Where this comes from/.test(h));
+st.writes = []; M.dropAt("tray-plant", "p2", 3, 0);
+ok("dropping the carrots: ONE field write, a row 1 × 8 the long way", st.writes.length === 1 && st.writes[0][0] === "garden/plantings/p2/cells" && J(st.writes[0][1]) === J({ x: 3, y: 0, w: 1, h: 8 }));
+h = M.html();
+ok("…drawn as a row, and the panel says how many per foot of row with 📐 worked out", /gdmp-it pl row v/.test(h) && /per foot of row/.test(h) && /📐 worked out/.test(h) && /This row is 8 ft long/.test(h));
+st.writes = []; M.act("sel", { t: "plant", id: "p1" }); M.act("size", { dw: "1", dh: "0" });
+ok("Wider: one write, 3 × 2", st.writes.length === 1 && J(st.writes[0][1]) === J({ x: 0, y: 0, w: 3, h: 2 }));
+st.writes = []; M.dropAt("plant", "p1", 9, 9);
+ok("a drop past the edge is held inside the bed (one write)", st.writes.length === 1 && J(st.writes[0][1]) === J({ x: 1, y: 6, w: 3, h: 2 }));
+st.writes = []; M.act("off");
+ok("Take off the grid: one write (null) with ↩ Undo", st.writes.length === 1 && st.writes[0][1] === null && J(st.undo.val) === J({ x: 1, y: 6, w: 3, h: 2 }));
+// a turned bed: the grid on screen is north-up, the record stays in the bed's own frame
+st = fakePage(); st.data.spaces["s-bed1"].turn = true; M.act("open", { sid: "s-bed1" });
+st.writes = []; M.dropAt("plant", "p1", 0, 0);
+ok("turned bed: dropping the tomatoes at the screen's top-left writes the bed's own top-RIGHT... squares (x 0, y 6)", st.writes.length === 1 && J(st.writes[0][1]) === J({ x: 0, y: 6, w: 2, h: 2 }));
+// perennials
+st = fakePage(); M.act("open", { sid: "s-bed1" }); M.act("addperm"); h = M.html();
+ok("＋ A perennial or tree: the chooser offers perennials and trees, not tomatoes", /value="asparagus"/.test(h) && /value="apple"/.test(h) && !/value="tomato"/.test(h));
+st.writes = []; M.permFormGo({ crop: "blueberry-rabbiteye", variety: "Premier", planted: "2026" }, true); M.tapSquare(1, 6);
+ok("…pick blueberries, then tap a square → one new record at that square, ↩ Undo removes it", st.writes.length === 1 && /^garden\/perms\/pm-test/.test(st.writes[0][0]) && J(st.writes[0][1]) === J({ crop: "blueberry-rabbiteye", space: "s-bed1", planted: "2026", variety: "Premier", x: 1, y: 6 }) && st.undo.val === null);
+h = M.html();
+ok("…drawn at its full-grown size (about 6 ft across) with its source, and the acid-soil warning", /about 6 ft across when grown/.test(h) && /needs acid soil/.test(h));
+st.writes = []; M.permFormGo({ crop: "tomato", planted: "2026" }, true);
+ok("…tomatoes are refused as a perennial, in plain words; nothing written", st.writes.length === 0 && /Pick which perennial or tree/.test(M.state().msg));
+st.writes = []; M.permFormGo({ crop: "asparagus", planted: "20x6" }, false);
+ok("…a year that isn't four numbers is refused; nothing written", st.writes.length === 0 && /four numbers/.test(M.state().msg));
+st.writes = []; M.permFormGo({ crop: "asparagus", planted: "2025" }, false);
+ok("…Put it in the list for now: one record without x, y", st.writes.length === 1 && !("x" in st.writes[0][1]) && st.writes[0][1].planted === "2025");
+// looking back
+st = fakePage(); M.act("open", { sid: "s-bed1" }); M.state().year = 2025; h = M.html();
+ok("looking back at 2025: read-only line, peppers drawn, nothing draggable, no add buttons", /Looking back at 2025/.test(h) && /data-id="p3"/.test(h) && !/data-drag=/.test(h) && !/＋ A perennial/.test(h));
+st.writes = []; M.dropAt("plant", "p3", 1, 1); M.tapSquare(1, 1); M.act("sel", { t: "plant", id: "p3" }); M.act("off"); M.act("mv", { dx: "1", dy: "0" });
+ok("…and every way of moving writes nothing", st.writes.length === 0);
+// a kid, or another link
+st = fakePage({ can: false }); h = M.html();
+ok("without Mom or Dad: the map shows, says only Mom or Dad can change it, nothing draggable", /Only Mom or Dad can change the map/.test(h) && !/data-drag=/.test(h));
+M.dropAt("space", "s-bed1", 1, 1); M.act("tray", { t: "space", id: "s-pots" }); M.tapSquare(3, 3); M.act("addmark", { k: "tree" }); M.tapSquare(5, 5); M.permFormGo({ crop: "asparagus", planted: "2026" }, false);
+ok("…and nothing writes", st.writes.length === 0);
+// a refused write
+st = fakePage({ ok: false }); M.dropAt("space", "s-bed1", 3, 3);
+ok("a write the page refuses (a dry run, or the space check) changes nothing and says so plainly", /didn't save/.test(M.state().msg) && /role="alert"/.test(M.html()));
+M.act("back");
+ok("← Back hands the page back and forgets the map's choices", st.back === 1 && M.state().view === "yard" && M.state().sel === null);
+
+console.log("\n── the file ──");
+ok("one marked block: GARDENMAP_START … GARDENMAP_END", RAW.split("// GARDENMAP_START").length === 2 && RAW.trim().endsWith("// GARDENMAP_END") && RAW.startsWith("// GARDENMAP_START"));
+ok("pure: no clock, random, database, network, storage or timers", !/Date\.now|new Date|Math\.random|\bdb\.|firebase|fetch\(|XMLHttpRequest|localStorage|sessionStorage|HA_LS|setTimeout|setInterval|requestAnimationFrame/.test(RAW));
+ok("registers window.HA_GARDEN_MAP and nothing else on window", (RAW.match(/window\.([A-Za-z_$][\w$]*)\s*=(?!=)/g) || []).join() === "window.HA_GARDEN_MAP =" && !/Object\.assign\(window/.test(RAW));
+ok("its own names: classes gdmp-, no Garden page (gdn) names", !/\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(RAW) && (RAW.match(/\.([a-z][a-z0-9]*-[a-z0-9-]+)\{/g) || []).every(c => c.startsWith(".gdmp-")));
+ok("no onclick in its HTML (taps are listened for on the page's root)", !/onclick=|onchange=|oninput=/.test(RAW));
+ok("nothing shaped around one family or place in the map file (no family name, town or ZIP)", !/Howe|Adrienne|Lincoln|Ellis|Lucy|Julian|28159|Salisbury|Spencer|Rowan|Cabarrus/.test(RAW));
+ok("not hooked yet: garden.js, index.html and sw.js don't name gardenmap.js", !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "garden.js"), "utf8")) && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
+ok("size: under 70 KB", RAW.length < 70 * 1024, RAW.length);
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
