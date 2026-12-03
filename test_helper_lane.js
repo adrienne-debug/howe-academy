@@ -91,20 +91,24 @@ let e=env({helpers:{g:G},days:here("g")});
 let h=e.view(), s=split(h);
 const GR=["a_ph","a_sp","b_rd"];
 ok(GR.every(id=>e.helperHolds(T.find(t=>t.id===id))==="g"),"helperHolds gives Grandma phonics, spelling, reading");
-ok(GR.every(id=>cardsIn(s.mom).indexOf(id)<0)&&cardsIn(s.mom).join()==="a_ma,b_ma,b_wr","Mom's lineup = only what's still hers",cardsIn(s.mom));
+// 🙋 HLPBUSY (2026-12-02): kidA is WITH Grandma (her first card is his), so his Mom math lays after his time with her — the lineup's order follows
+ok(GR.every(id=>cardsIn(s.mom).indexOf(id)<0)&&cardsIn(s.mom).join()==="b_ma,a_ma,b_wr","Mom's lineup = only what's still hers",cardsIn(s.mom));
 const momMin=ids=>ids.filter(id=>T.find(t=>t.id===id).mom==="required").reduce((m,id)=>m+durOf(id),0);
 ok(momMin(cardsIn(BASE))===95&&momMin(cardsIn(s.mom))===60,"Mom Needed minutes 95 → 60 (Grandma's 35 are off her list)",[momMin(cardsIn(BASE)),momMin(cardsIn(s.mom))]);
 ok(e.rem("kidA")==="a_ma"&&e.rem("kidB")==="b_ma","her time: the Mom loop's remaining work skips Grandma's cards",[e.rem("kidA"),e.rem("kidB")]);
 const e0=env({});
 { const at=(x,id)=>x.toMin(vm.runInContext("mlQueueLay("+JSON.stringify(T)+")",x).find(t=>t.id===id).time);
-  ok(at(e0,"b_ma")===11*60+25&&at(e,"b_ma")===10*60+50&&at(e,"a_ma")===10*60+20,"her time: Mom's next block moves up into the time Grandma freed (kidB math 11:25 → 10:50)",[at(e0,"b_ma"),at(e,"b_ma"),at(e,"a_ma")]); }
+  // 🙋 HLPBUSY (2026-12-02): kidA is with Grandma 10:20–10:55, so Mom goes to kidB first (math 11:25 → 10:20) and kidA's math waits for his
+  // spelling with her to end (10:55) — before HLPBUSY Mom's block put kidA's math at 10:20, on top of his phonics with Grandma.
+  ok(at(e0,"b_ma")===11*60+25&&at(e,"b_ma")===10*60+20&&at(e,"a_ma")===10*60+55,"her time: Mom's next block moves up into the time Grandma freed (kidB math 11:25 → 10:20; kidA math after Grandma, 10:55)",[at(e0,"b_ma"),at(e,"b_ma"),at(e,"a_ma")]);
+  ok(at(e,"a_ph")===10*60+20&&at(e,"a_sp")===10*60+45,"…and kidA's cards with Grandma keep their slots (10:20, 10:45)",[at(e,"a_ph"),at(e,"a_sp")]); }
 ok(e0.rem("kidA")==="a_ph,a_sp,a_ma"&&e0.rem("kidB")==="b_rd,b_ma","(control: without Grandma they are Mom's)",[e0.rem("kidA"),e0.rem("kidB")]);
 ok(s.lane.indexOf('data-helper-lane="g"')>0&&(s.lane.match(/class="helper-lane"/g)||[]).length===1,"one lane, Grandma's, under the lineup");
 ok(s.lane.indexOf("👵 With Grandma &middot; 3 cards &middot; 35 min")>0,"the lane reads 👵 With Grandma · 3 cards · 35 min",s.lane.replace(/<[^>]+>/g," "));
 ok(cardsIn(s.lane).length===0&&s.lane.indexOf("&#9656; Show")>0&&s.lane.indexOf('aria-expanded="false"')>0,"folded shut by default");
 const w0=e.writes.length;
 e.helperLaneToggle("g"); h=e.view(); s=split(h);
-ok(cardsIn(s.lane).join()==="b_rd,a_ph,a_sp"&&s.lane.indexOf("&#9662; Hide")>0,"tap → it opens to her 3 cards, in time order",cardsIn(s.lane));
+ok(cardsIn(s.lane).join()==="a_ph,a_sp,b_rd"&&s.lane.indexOf("&#9662; Hide")>0,"tap → it opens to her 3 cards, in time order (HLPBUSY: kidB's reading follows his Mom math, 10:50)",cardsIn(s.lane));
 ok(e.writes.length===w0&&e.renders>0,"opening the lane writes nothing (this screen's own memory) and repaints");
 ok(s.lane.indexOf("👵 with Grandma — KidA")>0&&s.lane.indexOf("👵 with Grandma — KidB")>0,"inside the lane each card says who has it, for which kid");
 e.helperLaneToggle("g"); ok(cardsIn(split(e.view()).lane).length===0,"tap again → folded");
