@@ -6079,6 +6079,14 @@ function showTab(t,keepMsv){
   try{ if(typeof luLgLeave==="function") luLgLeave(); }catch(e){}   // 📒 LAUNDRY_LEDGER: leaving the page folds the ledger
   if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose();   // 📚🎮 KC_PLAY: …and leaves a kid's Drills / Games (a sitting is kept, as Quit for now)
   if(typeof wlClose==="function") wlClose();   // 🎁 WISHES: …and closes a kid's wish list (its listener stops)
+  // KCLEAVECLOSE_START — leaving Kids' Corner by any tab closes a kid's 🧳 Our trip, ✨ Our plans and 🏆 trophy shelf, the way the line
+  // above closes the wish list (her "Yes, fix it" 2026-12-02). They stayed open in the background, so coming back to Kids' Corner
+  // landed on that page again, not the Corner's front page (seen on screen for the trip and plans). Each uses its own close (the
+  // trip and plans listeners stop); the shelf is only this device's memory, cleared without a paint — this function paints once below.
+  if(typeof tkClose==="function") tkClose();   // 🧳 TRIPKID: the kid's Our trip page
+  if(typeof skClose==="function") skClose();   // ✨ SEASONKID: the kid's Our plans page
+  if(typeof tsOpenKid!=="undefined") tsOpenKid="";   // 🏆 TROPHYSHELF: the kid's trophy shelf
+  // KCLEAVECLOSE_END
   if(typeof mdFrameTab!=="undefined"){ mdFrameTab=(_mdFrameWant===t)?t:null; _mdFrameWant=null; }   // 📚🎮 KC_PLAY: a page framed by Mom's Day only through mdFrameOpen
   if(typeof dcState!=="undefined") dcState=null;   // 📺 DAYCARD: a tab tap closes the board
   mastAddMode=false; mastLogMode=false; mastLogScores={};
