@@ -29,9 +29,11 @@
 //   garden/perms/<id>              {crop, variety?, space, x?, y?, planted:"YYYY", note?, gone?:"YYYY"} — id "pm-…". x, y = the
 //                                  square the plant stands on (own frame); without them it waits in the side list. Remove: a
 //                                  perennial placed this year (or later) is deleted; an older one gets gone = this year, so the
-//                                  earlier years still show it. ↩ Undo writes the old record back. One whole record per write.
+//                                  earlier years still show it. ↩ Undo writes the old record back. Its variety and note are
+//                                  typed on the add form and changed in its panel (empty takes one away; ↩ Undo). One whole
+//                                  record per write. gone = the hub's yes 2026-12-03 (not in §4.13 itself).
 //   garden/marks/<id>              {kind, x, y, w?, l?, name?, ts} — id "mk-…"; a yard marker. NOT IN PLAN §4.13 (a new node the
-//                                  hub must agree to). One whole record per write; Remove has Undo.
+//                                  hub agreed to, 2026-12-03). One whole record per write; Remove has Undo.
 //   Not stored: plant counts, warnings, distances, the year layers.
 //
 // HOW garden.js USES IT: HA_GARDEN_MAP.bind(page) on every draw, then html(). page = {root(), data() → {spaces, plantings,
@@ -63,9 +65,11 @@ const MARK_KEYS = ["kind", "x", "y", "w", "l", "name", "ts"];
 const PERM_KEYS = ["crop", "variety", "space", "x", "y", "planted", "note", "gone"];
 const CELL_KEYS = ["x", "y", "w", "h"];
 
-// ── where each warning's rule comes from (research_E_workload.md part 3 and the corn search, 2026-12-03) ──
+// ── where each warning's rule comes from (research_E_workload.md part 3 and the corn search, 2026-12-03). A fact is never shown
+// as surer than its weakest reading (the hub's rule 2026-12-03): ch. 16 is "quoted" because the crop pack's own source N2 for it
+// was a tool summary and nobody re-opened it; ch. 14 is "read" because the pack's S1 for it was opened. ──
 const SRC = {
-  egh16:  { t: "NC Extension Gardener Handbook, chapter 16 (vegetable gardening)", u: "https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening", sure: "read" },
+  egh16:  { t: "NC Extension Gardener Handbook, chapter 16 (vegetable gardening)", u: "https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening", sure: "quoted" },
   egh14:  { t: "NC Extension Gardener Handbook, chapter 14 (small fruits)", u: "https://content.ces.ncsu.edu/extension-gardener-handbook/14-small-fruits", sure: "read" },
   corn:   { t: "NC State Extension, Franklin County: sweet corn in the home garden (at least 4–5 rows); Virginia Tech says 3–4 short rows", u: "https://franklin.ces.ncsu.edu/2025/07/sweet-corn-in-the-home-garden", sure: "quoted" },
   walnut: { t: "University of Wisconsin–Madison Extension: black walnut toxicity", u: "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/", sure: "quoted" }
@@ -82,6 +86,7 @@ const WALNUT_FT = 60, ROT_YEARS = 3, CORN_ROWS = 2, BED_PX = 64;   // BED_PX: a 
 
 // ── small helpers ──
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const J = v => JSON.stringify(v);
 const plainObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -348,6 +353,7 @@ function newPerm(f, X, Y) {
   const s = curSpace(); if (!s || !f) return false;
   const r = { crop: f.crop, space: ui.sid, planted: f.planted };
   if (f.variety) r.variety = f.variety;
+  if (f.note) r.note = f.note;
   if (X != null) { const S = dispSize(s), o = fromDisp({ x: clamp(X, 0, S.cols - 1), y: clamp(Y, 0, S.rows - 1), w: 1, h: 1 }, s); r.x = o.x; r.y = o.y; }
   const id = call("id", "pm-x", "pm-"), ok = write("garden/perms/" + id, r);
   if (ok) { ui.sel = X != null ? { t: "perm", id } : null; setUndo({ path: "garden/perms/" + id, val: null, text: "＋ " + label(crop(f.crop)) }); }
@@ -412,11 +418,24 @@ function markSize(id, w, l) {
   if (!(isInt(w, 1, LIM.side) && isInt(l, 1, LIM.side))) { ui.msg = "Width and length are whole feet, from 1 to " + LIM.side + "."; redraw(); return false; }
   const ok = write("garden/marks/" + id, Object.assign(clone(m), { w, l })); redraw(); return ok;
 }
+function clean(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max).trim(); }
+// permEdit(id, {variety, note}) — a perennial's variety and note as typed; empty takes it away. One whole record, ↩ Undo.
+function permEdit(id, v) {
+  if (!editable()) return false;
+  const r = D().perms[id]; if (!r) return false;
+  const old = clone(r), n = clone(r), vr = clean(v && v.variety, LIM.name), nt = clean(v && v.note, LIM.note);
+  if (vr) n.variety = vr; else delete n.variety;
+  if (nt) n.note = nt; else delete n.note;
+  if (J(n) === J(old)) { redraw(); return false; }
+  const ok = write("garden/perms/" + id, n);
+  if (ok) setUndo({ path: "garden/perms/" + id, val: old, text: "✏️ Changed " + label(crop(r.crop)) + "." });
+  redraw(); return ok;
+}
 function permFormGo(v, place) {   // v {crop, variety, planted} as typed; place: tap a square next, else straight into the side list
-  const c = crop(v.crop), y = String(v.planted || "").trim(), vr = String(v.variety || "").trim().replace(/[\u0000-\u001f<>]/g, "").slice(0, LIM.name).trim();
+  const c = crop(v.crop), y = String(v.planted || "").trim(), vr = clean(v.variety, LIM.name);
   if (!c || !isPerennial(c)) { ui.msg = "Pick which perennial or tree it is."; redraw(); return false; }
   if (!yearOk(y) || +y > thisYear() + 1) { ui.msg = "The year it was planted: four numbers, like " + thisYear() + "."; redraw(); return false; }
-  const f = { t: "newperm", crop: c.id, planted: y, variety: vr };
+  const f = { t: "newperm", crop: c.id, planted: y, variety: vr, note: clean(v.note, LIM.note) };
   ui.permForm = null; ui.msg = "";
   if (place) { ui.adding = f; redraw(); return true; }
   const ok = newPerm(f); redraw(); return ok;
@@ -529,6 +548,7 @@ function permFormHTML() {
   return '<div class="gdmp-panel"><b>＋ A perennial or tree</b><div class="gdmp-note">It stays in this spot every year until you remove it, drawn at its full-grown size.</div>' +
     '<label class="gdmp-pick">Which <select class="gdmp-in" data-f="pcrop"><option value="">Pick one</option>' + L.map(c => '<option value="' + esc(c.id) + '">' + esc(label(c)) + "</option>").join("") + "</select></label>" +
     '<label class="gdmp-pick">Variety <input class="gdmp-in" data-f="pvar" maxlength="' + LIM.name + '" placeholder="optional"></label>' +
+    '<label class="gdmp-pick">Note <input class="gdmp-in" data-f="pnote" maxlength="' + LIM.note + '" placeholder="optional, like by the gate"></label>' +
     '<label class="gdmp-pick">Year planted <input class="gdmp-in" data-f="pyear" inputmode="numeric" maxlength="4" style="width:5em" value="' + thisYear() + '"></label>' +
     '<div class="gdmp-btns"><button type="button" class="gdmp-btn on" data-act="permgo">Place it: tap a square next</button>' + btn("Put it in the list for now", "permsave") + btn("Cancel", "permno") + "</div></div>";
 }
@@ -556,6 +576,9 @@ function panelHTML(d, Y, ro, W8) {
   } else if (S.t === "perm") { const r = d.perms[S.id]; if (!r) return ""; const c = crop(r.crop), g = grown(c);
     h += "<b>" + esc(label(c)) + "</b>" + (r.variety ? " · " + esc(r.variety) : "") + " · planted " + esc(r.planted) + (r.gone ? " · removed " + esc(r.gone) : "");
     h += '<div class="gdmp-note">Drawn about ' + g.ft + " ft across when grown — " + esc(g.words) + " " + (g.sure ? badge(g.sure, g.src) : badge("guess")) + "</div>";
+    if (r.note) h += '<div class="gdmp-note">📝 ' + esc(r.note) + "</div>";
+    if (!ro) h += '<div class="gdmp-btns"><label class="gdmp-pick">Variety <input class="gdmp-in" data-f="pev" maxlength="' + LIM.name + '" value="' + esc(r.variety || "") + '"></label>' +
+      '<label class="gdmp-pick">Note <input class="gdmp-in" data-f="pen" maxlength="' + LIM.note + '" value="' + esc(r.note || "") + '"></label>' + btn("Save", "permedit") + "</div>";
     h += '<div class="gdmp-btns">' + (ro ? "" : arrows() + btn("🗑 Remove", "off")) + btn("Done", "done") + "</div>";
   }
   if (!ro && S.t !== "space") h += '<div class="gdmp-note">Or tap a square to move it there.</div>';
@@ -629,7 +652,8 @@ function onClick(e) {
     if (a === "sel" && ui.adding && editable()) {   // placing something: a tap on top of another thing still means that square
       const g = t.closest("[data-grid]"), sq = g && square(g, e.clientX, e.clientY); if (sq) { tapSquare(sq.X, sq.Y); return; }
     }
-    if (a === "permgo" || a === "permsave") { permFormGo({ crop: fval("pcrop"), variety: fval("pvar"), planted: fval("pyear") }, a === "permgo"); return; }
+    if (a === "permgo" || a === "permsave") { permFormGo({ crop: fval("pcrop"), variety: fval("pvar"), note: fval("pnote"), planted: fval("pyear") }, a === "permgo"); return; }
+    if (a === "permedit") { permEdit(ui.sel && ui.sel.id, { variety: fval("pev"), note: fval("pen") }); return; }
     if (a === "msize") { markSize(ui.sel && ui.sel.id, +fval("mw"), +fval("ml")); return; }
     act(a, ds); return;
   }
@@ -726,7 +750,7 @@ const API = { version: 1, LIM, MARKS, SRC, TALL, CORN, WALNUT_HURT, WALNUT_FT, R
   sized, gridable, gridSize, dispSize, onYard, yardBox, toDisp, fromDisp, clampRect, overlap, rectDist, cellsOk,
   cellFit, isRowCrop, footOf, defaultCells, grown, isPerennial, alive, yearsList, plantsIn, permsIn, spacesFor,
   spaceRecOk, permOk, markOk, putOk, spaceAt, spaceTurn, spaceOff, cellsAt, permRemove, markNew, warnings,
-  bind, html, busy, reset, act, tapSquare, dropAt, moveSel, sizeSel, takeOff, turnSel, markSize, permFormGo, state: () => ui };
+  bind, html, busy, reset, act, tapSquare, dropAt, moveSel, sizeSel, takeOff, turnSel, markSize, permFormGo, permEdit, state: () => ui };
 if (typeof window !== "undefined") window.HA_GARDEN_MAP = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
