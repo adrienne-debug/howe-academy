@@ -31,6 +31,8 @@
 //               ONE Shopping List as 🌱 Garden lines) and the seed catalog (packets by crop, where they are kept, seed life by
 //               the kind of place, the sprout test). A crop's card only shows "Seeds: N packets", which jumps here.
 //   ⚙ My garden ZIP (a plain box for now), the six frost and freeze dates (changeable), play it safe, and what the family has.
+//               🧺 Spaces (GARDENSPACESPAGE 2026-12-02, plan step 5, below): the family's beds, rows, pots and other spots, and on a
+//               planting's own page "📍 Where it grows" with about how many plants fit (gardenspaces.js draws both).
 //
 // DATA — this file is the only reader and the only writer of garden/; index.html never reads it. Nothing is read until the page
 // or the 🔴 NOW line asks; the NOW line reads garden/picks first and goes no further for a family with no picks.
@@ -56,6 +58,10 @@
 //   garden/mycrops/<my-…>       {name, mark?, base?, ts, + only the fields she changed} — her own crop (GARDENOWN). ＋ Add and
 //                               🗑 Remove write the record (↩ Undo puts it back); everything else is one field per edit.
 //                               One that has plantings or packets is hidden (field hid), never removed.            (Mom or Dad)
+//   garden/spaces/<s-…>         {name, kind, w?, l? | sqft?, count?, sun?, mulch?, water?, raised?, order, ts, hid?} — one space
+//                               (GARDENSPACESPAGE). Add, ✏️, ▲▼ and 🗑 write the whole record; one a planting uses is put away
+//                               (hid), never removed. ↩ Undo puts the record back.                               (Mom or Dad)
+//   garden/plantings/<pid>/space "<s-…>" — one field: the planting's space; null clears it.                       (Mom or Dad)
 // One write door, put(path, value): one record per call, only the paths in GD_OK, Mom-only paths (place, picks, dates) only for
 // Mom, and only when db && !_dryRun() (?dryrun=1 writes nothing). Every reminder, every date and every count is worked out each
 // time, never stored. The built-in files are never changed.
@@ -63,7 +69,8 @@
 // FILES it loads itself, on demand (cache-busted on GitHub Pages like every lazy file): gardenpack_nc_central.js (NC State's 56),
 // gardenstart.js (the date engine), gardengh.js (greenhouse and covers), gardenpack_nc_central_extra.js only when "More crops"
 // is opened or a picked crop is one of them, gardenflow.js (what comes next) only when the family has a planting, and
-// gardencare_nc_central.js (the upkeep on a crop card, GARDENUPKEEP) only when a crop card is drawn. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
+// gardencare_nc_central.js (the upkeep on a crop card, GARDENUPKEEP) only when a crop card is drawn, and gardenspaces.js
+// (GARDENSPACESPAGE) only when ⚙ My garden or a planting's own page is drawn. The extra pack has no windows() of its own: xWins() below turns its dated and "like"
 // windows into the engine's shape (keeping their own sureness — never NC State's); a window with only months or words makes no
 // reminder and is shown as words on the card.
 //
@@ -72,7 +79,7 @@
 (function(){
 "use strict";
 const NODES=["place","picks","dates","plantings","snooze"];
-const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall))|steps\/[a-z0-9-]+\/ms-[a-z0-9]+|stepoff\/[a-z0-9-]+\/[a-z0-9-]+|stepwhen\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+\/own\/[a-z0-9-]+|stepdone\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4})$/;
+const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall))|steps\/[a-z0-9-]+\/ms-[a-z0-9]+|stepoff\/[a-z0-9-]+\/[a-z0-9-]+|stepwhen\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+\/own\/[a-z0-9-]+|stepdone\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4}|spaces\/s-[a-z0-9]{4,24}|plantings\/[A-Za-z0-9_-]+\/space)$/;
 const SEEDN=["seeds","seedplaces","seedneed"];   // GARDENSEEDS: read only when the page is open (never for the NOW line)
 const MY_RE=/^my-[a-z0-9]{4,24}$/;   // GARDENOWN: her own crops' ids — never a pack id (no pack id starts "my-"; a test pins it)
 const GD_MOM=/^garden\/(place|picks|dates)(\/|$)/;   // setting up the plan is Mom's; ✓ Started and 💤 are Mom's or Dad's
@@ -82,7 +89,8 @@ const FILES={
   gh:{f:"gardengh.js",ok:()=>!!window.HA_GARDEN_GH},
   extra:{f:"gardenpack_nc_central_extra.js",ok:()=>!!pk("nc-central-extra")},
   flow:{f:"gardenflow.js",ok:()=>!!window.HA_GARDEN_FLOW},
-  care:{f:"gardencare_nc_central.js",ok:()=>{try{return !!(window.HA_GARDEN_CARE||{})["nc-central"];}catch(e){return false;}}}   // GARDENUPKEEP: only when a card is drawn
+  care:{f:"gardencare_nc_central.js",ok:()=>{try{return !!(window.HA_GARDEN_CARE||{})["nc-central"];}catch(e){return false;}}},   // GARDENUPKEEP: only when a card is drawn
+  spaces:{f:"gardenspaces.js",ok:()=>!!window.HA_GARDEN_SPACES}   // GARDENSPACESPAGE: only for ⚙ My garden and a planting's page
 };
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const PLACES=[["indoors","💡","Start indoors under lights"],["seed","🌱","Seed in the ground"],["plant","🪴","Plant out"],["gh","🏠","Greenhouse"],
@@ -103,7 +111,7 @@ const EVERY=[{gh:"unheated",cover:"none"},{gh:"unheated",cover:"ag30"},{gh:"35"}
 const GROUPS=[["vegetable","🥬 Vegetables"],["herb","🌿 Herbs"],["perennial-veg","🌱 Perennial vegetables"],["small-fruit","🍓 Berries"],["vine","🍇 Vines"],
   ["tree-fruit","🍑 Fruit trees"],["nut","🌰 Nuts"],["flower","🌼 Edible flowers"],["cover","🟫 Cover crops"]];
 
-let gd={place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{}};
+let gd={place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{},spaces:{}};
 const seen={}, listening={}, fst={};
 let root=null, ah="", role="mom", sec="week", card=null, cardFrom="crops", every=false, q0="", more=false;
 let startAt=null, edit=null, undo=null, msg="", nowAsked=false, nowLast="", xvCache=null, chain=null, chainFrom="week", stepAt=null;
@@ -147,6 +155,7 @@ function put(path,val){
   if((a[1]==="plantings"&&a[3]==="own")||STEPN.indexOf(a[1])>=0){if(!stepPutOk(a,val))return false;}   // GARDENOWNSTEPS: Mom or Dad, a sane value
   if(SEEDN.indexOf(a[1])>=0&&!seedPutOk(a,val))return false;   // GARDENSEEDS: Mom or Dad only, and only a sane value
   if(a[1]==="mycrops"){if(!myPutOk(a,val))return false;myVer++;}   // GARDENOWN: Mom or Dad only, and only a sane value
+  if(a[1]==="spaces"||(a[1]==="plantings"&&a[3]==="space")){if(!spcPutOk(a,val))return false;}   // GARDENSPACESPAGE: Mom or Dad, a sane value
   if(a.length===2)gd.place=val===null?null:clone(val);
   else{let c=gd[a[1]];if(!c||typeof c!=="object")c=gd[a[1]]={};for(let i=2;i<a.length-1;i++){if(!c[a[i]]||typeof c[a[i]]!=="object")c[a[i]]={};c=c[a[i]];}
     const k=a[a.length-1];if(val===null)delete c[k];else c[k]=clone(val);}   // this device sees it now; the listener confirms
@@ -444,6 +453,7 @@ function chainHTML(C,pid){
   if(!FILES.flow.ok())return back+'<div class="gdn-empty">'+(fst.flow==="fail"?'Couldn\'t load the steps. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button>':'Loading the steps…')+'</div>';
   const o=chainOf(C,pid),c=o&&o.f?o.f.crop:null,d=p.did||{};
   let h=back+'<div class="gdn-h2">'+(c&&c.emoji?esc(c.emoji)+' ':'')+esc(c?c.name:p.crop)+'</div><div class="gdn-sub">'+esc(startWords(p))+(p.season&&SEAS[p.season]?' · for '+esc(SEAS[p.season].toLowerCase()):'')+'</div>';
+  h+=spcWhereHTML(C,pid);   // GARDENSPACESPAGE: 📍 Where it grows
   if(!o||!o.r){
     h+='<div class="gdn-empty">'+(o&&!o.fp?'No steps to follow for this one: it was a one-time job.':'No steps can be worked out for this one.')+'</div>';
   }else{
@@ -510,7 +520,7 @@ function body(){
   let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
   if(!C||!allSeen()){   // GARDENOWN: allSeen waits for garden/mycrops only when an own crop is picked
-    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
+    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
     return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
   if(undo)h+='<div class="gdn-undo">'+esc(undo.text)+' <button class="gdn-btn sm" onclick="gdnUndoIt()">↩ Undo</button></div>';
@@ -758,12 +768,12 @@ function mineHTML(C){
     s+='<div class="gdn-set"><div class="gdn-sl">Row cover inside it</div><select class="gdn-in"'+dis+' onchange="gdnHas(\'cover\',this.value)">'+opt(INCOVER,h.cover||"none")+'</select></div>';
   }
   s+=TICKS.slice(2).map(tick).join("");
-  return s;
+  return s+spacesHTML(C);   // GARDENSPACESPAGE
 }
 function placeNext(){const n=clone(gd.place||{});n.pack="nc-central";n.ts=Date.now();return n;}
 
 // ── what the buttons do ──
-function gdnSec(k){sec=["week","crops","seeds","mine"].indexOf(k)>=0?k:"week";card=null;chain=null;stepAt=null;edit=null;startAt=null;msg="";seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;if(sec==="seeds")need("extra");remember();draw();}
+function gdnSec(k){sec=["week","crops","seeds","mine"].indexOf(k)>=0?k:"week";card=null;chain=null;stepAt=null;edit=null;startAt=null;msg="";seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;spcForm=null;spcMsg="";if(sec==="seeds")need("extra");remember();draw();}
 function gdnOpen(id){cardFrom=card?cardFrom:sec;card=id;chain=null;stepAt=null;edit=null;msg="";const C=core();if(C&&!findCrop(C,id))need("extra");ownEdit=false;ownWin=null;stepForm=null;upAt=null;draw();try{window.scrollTo(0,0);}catch(e){}}
 function gdnBack(){if(chain){chain=null;stepAt=null;draw();return;}card=null;edit=null;ownEdit=false;ownWin=null;stepForm=null;sec=cardFrom||"crops";draw();}
 function gdnChain(pid){if(!(gd.plantings||{})[pid])return;chainFrom=card?"card":sec;chain=pid;stepAt=null;startAt=null;need("flow");draw();try{window.scrollTo(0,0);}catch(e){}}
@@ -1933,6 +1943,54 @@ function gdnUpSnooze(id){
   draw();
 }
 // GARDENOWNSTEPS_END
+// GARDENSPACESPAGE_START — 🧺 Spaces (PLAN §4.7 first paragraph, §4.13; plan step 5; her working answer to Q6 2026-12-01: the list
+// first, fast on a phone, the grid map later; "dad can too"; every family owns different things, so nothing is assumed or
+// preloaded). The list, the form, the chooser and the plant counts are gardenspaces.js (HA_GARDEN_SPACES, pure); this block is
+// the page's side: loading it only for ⚙ My garden and a planting's own page (never This week, Crops, Seeds or the NOW line —
+// none of them show a space), the ctx it draws from, the write check, and the gdnSpc… buttons. garden/spaces is listened to when
+// the page opens, like the Seeds nodes; the NOW line never reads it.
+//   Writes (all through put(); Mom or Dad, not in GD_MOM; kids and other links nothing; ?dryrun=1 nothing):
+//   ＋ Add / ✏️ Change: one whole record (↩ Undo removes it / puts the old one back) · ▲▼: the two records that swap places ·
+//   🗑 Remove: a space no planting uses → the record goes (↩ Undo puts it back); one a planting uses (any year) → put away
+//   (hid = today): it leaves the list and the chooser, its plantings keep its name, ↩ Undo writes it back without hid ·
+//   📍 Where it grows: garden/plantings/<pid>/space, one field (choosing "Not set" removes it).
+let spcForm=null, spcMsg="";   // {sid:"new"|sid, kind, draft?} while the form is open
+function SPC(){return FILES.spaces.ok()?window.HA_GARDEN_SPACES:null;}
+function spcPutOk(a,val){const SP=SPC();return !!SP&&SP.putOk(a,val,{can:can(),spaces:gd.spaces||{},plantings:gd.plantings||{}});}
+function spcCtx(C){return {spaces:gd.spaces||{},plantings:gd.plantings||{},year:thisYear(),can:can(),esc,q,badge:(s,src)=>badge(C,s,src),
+  crop:id=>{const f=findCrop(C,id);return f?f.crop:null;},form:spcForm,msg:spcForm?spcMsg:""};}
+function spcWait(){   // "" when the file and garden/spaces are in; otherwise the line to show
+  need("spaces");
+  if(fst.spaces==="fail")return '<div class="gdn-sub">Couldn\'t load the spaces. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>';
+  return SPC()&&seen.spaces?"":'<div class="gdn-sub">Loading the spaces…</div>';
+}
+function spacesHTML(C){const w=spcWait();return w?'<div class="gdn-h3">🧺 Spaces</div>'+w:SPC().listHTML(spcCtx(C));}
+function spcWhereHTML(C,pid){const w=spcWait();return w?"":SPC().whereHTML(spcCtx(C),pid);}
+function spcVals(){let r=false;try{const c=document.getElementById("gdn-spr");r=!!(c&&c.checked);}catch(e){}
+  return {name:val("gdn-spn"),kind:val("gdn-spk"),w:val("gdn-spw"),l:val("gdn-spl"),sqft:val("gdn-sps"),count:val("gdn-spc"),sun:val("gdn-spu"),mulch:val("gdn-spm"),water:val("gdn-spa"),raised:r};}
+function gdnSpcAdd(){if(!can()||!SPC())return;spcForm={sid:"new",kind:"bed"};spcMsg="";draw();}
+function gdnSpcEdit(id){if(!can()||!SPC()||!(gd.spaces||{})[id])return;spcForm={sid:id,kind:gd.spaces[id].kind};spcMsg="";draw();}
+function gdnSpcNo(){spcForm=null;spcMsg="";draw();}
+function gdnSpcKind(k){if(!spcForm)return;spcForm.draft=spcVals();spcForm.kind=String(k||"");draw();}
+function gdnSpcSave(){
+  const SP=SPC();if(!can()||!spcForm||!SP)return;
+  const isNew=spcForm.sid==="new",old=isNew?null:(gd.spaces||{})[spcForm.sid];
+  if(!isNew&&!old){spcForm=null;draw();return;}
+  const id=isNew?sid("s-"):spcForm.sid,v=spcVals(),r=SP.fromForm(v,old,{order:SP.nextOrder(gd.spaces),ts:Date.now()});
+  if(r.err){spcMsg=r.err;spcForm.draft=v;spcForm.kind=v.kind||spcForm.kind;draw();return;}
+  const path="garden/spaces/"+id;
+  if(put(path,r.rec)){undo=old?{path,val:clone(old),text:"✏️ Changed "+r.rec.name}:{path,text:"＋ "+r.rec.name};spcForm=null;spcMsg="";}
+  draw();
+}
+function gdnSpcMove(id,dir){const SP=SPC();if(!can()||!SP)return;SP.move(gd.spaces,id,dir).forEach(w=>put(w.path,w.val));draw();}
+function gdnSpcRemove(id){
+  const SP=SPC();if(!can()||!SP)return;
+  const R=SP.removePlan(gd.spaces,gd.plantings,id,today());
+  if(R&&put(R.path,R.val))undo={path:R.path,val:R.keep,text:R.text};
+  spcForm=null;draw();
+}
+function gdnSpcSet(pid,id){if(!can()||!SPC()||!(gd.plantings||{})[pid])return;put("garden/plantings/"+pid+"/space",id?String(id):null);draw();}
+// GARDENSPACESPAGE_END
 function remember(){try{if(typeof HA_LS!=="undefined")HA_LS.setItem("ha_gd_sec",sec);}catch(e){}}
 
 const GD_CSS=`
@@ -2020,7 +2078,7 @@ window.renderGarden=function(el,ahtml,r){
   if(root===null){try{const k=typeof HA_LS!=="undefined"?HA_LS.getItem("ha_gd_sec"):null;if(["week","crops","seeds","mine"].indexOf(k)>=0)sec=k;}catch(e){}}
   if(root!==el){edit=null;startAt=null;stepAt=null;}
   root=el;ah=ahtml||"";
-  wake();SEEDN.forEach(listen);listen("mycrops");STEPN.forEach(listen);if(sec==="seeds")need("extra");draw();
+  wake();SEEDN.forEach(listen);listen("mycrops");STEPN.forEach(listen);listen("spaces");if(sec==="seeds")need("extra");draw();
 };
 // GDNNAMES (2026-12-01, the night this page went live; her report: "nothing happens when i click card on the crops"): every name this
 // file puts on window starts with gdn, and every css class with gdn-. They used the shorter two-letter prefix, and gifts.js (the
@@ -2034,9 +2092,10 @@ Object.assign(window,{gdnSec,gdnOpen,gdnBack,gdnEvery,gdnPick,gdnSeason,gdnFind,
   gdnPlaceAsk,gdnPlaceNo,gdnPlaceSave,gdnPlaceRemove,gdnSeedShop,gdnSeedShopSame,gdnSeedShopNo,gdnSeedOther,
   gdnOwnAdd,gdnOwnNo,gdnOwnSave,gdnOwnEditAsk,gdnOwnEditNo,gdnOwnEditSave,gdnOwnWinAsk,gdnOwnWinNo,gdnOwnWinSave,gdnOwnWinOff,gdnOwnWinBack,gdnOwnRemove,gdnOwnShow,
   gdnUpForm,gdnUpKind,gdnUpFormNo,gdnUpSave,gdnUpOff,gdnUpWhenBack,gdnUpMove,gdnUpRemove,gdnUpDoneAsk,gdnUpNo,gdnUpDoneSave,gdnUpSnooze,
+  gdnSpcAdd,gdnSpcEdit,gdnSpcKind,gdnSpcSave,gdnSpcNo,gdnSpcMove,gdnSpcRemove,gdnSpcSet,
   gdnEditAsk,gdnEditNo,gdnEditSave,gdnPutBack,gdnZip,gdnFrost,gdnFrostSel,gdnSafe,gdnHas,gdnRetry});
-window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{}},clone(d||{}));myVer++;NODES.concat(SEEDN,["mycrops"],STEPN).forEach(k=>{seen[k]=true;});},
-  reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";chain=null;stepAt=null;seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;myVer++;for(const k in lineMap)delete lineMap[k];},
+window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},dates:{},plantings:{},snooze:{},seeds:{},seedplaces:{},seedneed:{},mycrops:{},steps:{},stepoff:{},stepwhen:{},stepdone:{},spaces:{}},clone(d||{}));myVer++;NODES.concat(SEEDN,["mycrops"],STEPN,["spaces"]).forEach(k=>{seen[k]=true;});},
+  reset:()=>{sec="week";card=null;cardFrom="crops";every=false;q0="";more=false;startAt=null;edit=null;undo=null;msg="";chain=null;stepAt=null;seedForm=null;seedTest=null;placeForm=null;shopAsk=null;ownForm=null;ownEdit=false;ownWin=null;stepForm=null;upAt=null;spcForm=null;spcMsg="";myVer++;for(const k in lineMap)delete lineMap[k];},
   setRoot:(el,a,r)=>{root=el;ah=a||"";if(r)role=r;},draw,put,OK:GD_OK,MOM:GD_MOM,weekNow,nowList,nowText,xWins,xv:()=>xv(core()),core,plain,actWords,badge,
   files:()=>Object.assign({},fst),seen:()=>Object.assign({},seen),listening:()=>Object.keys(listening).filter(k=>listening[k]),lines:()=>lineMap,
   growNow,nowTexts,chainOf:(pid,t)=>chainOf(core(),pid,t),chain:()=>chain,stepAt:()=>stepAt,
@@ -2045,6 +2104,7 @@ window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},da
   ownForm:()=>ownForm,ownEdit:()=>ownEdit,ownWin:()=>ownWin,myFieldOk,
   upkeepOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?upkeepOf(C,f):null;},CARE_FILE,monthWords,
   stepsOf:id=>{const C=core();const f=C&&findCrop(C,id);return f?stepsOf(C,f):null;},upItems:t=>upItems(core(),t||today()),stepForm:()=>stepForm,upAt:()=>upAt,upMap:()=>upMap,MS_RE,whenOk,stepRecOk,whenWords,careWhen,
+  spcForm:()=>spcForm,spcMsg:()=>spcMsg,
   coldOf,seedForm:()=>seedForm,seedTest:()=>seedTest,placeForm:()=>placeForm,shopAsk:()=>shopAsk,msg:()=>msg,SEEDN,
   sec:()=>sec,card:()=>card,role:()=>role,every:()=>every,undo:()=>undo,edit:()=>edit,rowsOnCard:id=>{const C=core();const f=C&&findCrop(C,id);return f?rowsOnCard(C,f):null;},prof:()=>{const C=core();return C?prof(C):null;}};
 })();
