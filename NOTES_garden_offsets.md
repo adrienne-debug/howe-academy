@@ -289,4 +289,4 @@ be off by a week or more in places that differ from the Piedmont the way the mou
   value, 6,949 with both 32 °F medians. Medians as stated in §1.1 and §5.
 - §3 is generated from `gardenpack_nc_central.js` `windows()` with the rule in §1; the research-B column is re-computed with
   research B's own rule and compared with its printed §7.1 (118 of 118 equal).
-- `gardencal_frost.js` (part B) holds the same numbers and its test checks a sample of them against this note.
+- `gardencal_frost.js` (part B) computes the same numbers, and `test_garden_cal_frost.js` checks every corrected value in §3 against it. How the worked-out windows compare with NC State's eastern and western calendars: `NOTES_garden_frost_calc.md`.

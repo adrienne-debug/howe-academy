@@ -121,12 +121,51 @@ const tot = Object.values(F.offsetsFrom(C).crops).reduce((n, l) => n + l.length,
 const gone = short.skipped.filter(s => s.code).length;
 ok("…and every window is either given or listed (nothing silently dropped)", sw.length + gone === tot, { given: sw.length, listed: gone, tot });
 const warm = F.workedOut({ lastFreeze: "01-25", firstFreeze: "12-20" }, C);
-ok("very long season: a window pushed past New Year is listed, not wrapped", warm.skipped.some(s => /past the end of the calendar year/.test(s.why)) && (() => { let okk = true; warm.crops.forEach(c => warm.windows(c).forEach(w => { if (!w.wrap && doy(w.from) > doy(w.to)) okk = false; })); return okk; })());
+let warmOut = 0, warmCut = 0; warm.crops.forEach(c => warm.windows(c).forEach(w => { if (!w.wrap && doy(w.from) > doy(w.to)) warmOut++; if (w.cut) warmCut++; }));
+ok("very long season: windows reaching past the year are cut at Jan 1 / Dec 31 (never wrapped), and the note says by how many days", warmOut === 0 && warmCut > 0 &&
+  (() => { let okk = true; warm.crops.forEach(c => warm.windows(c).forEach(w => { if (w.cut && !/(starts Jan 1 here: worked out it would open \d+ days? before New Year|ends Dec 31 here: worked out it would run \d+ days? past New Year)/.test(w.note)) okk = false; })); return okk; })(), { warmOut, warmCut });
+const early = F.workedOut({ lastFreeze: "03-27", firstFreeze: "11-11" }, C), peaE = early.windows(early.byId("pea-bush")).find(w => w.season === "spring");
+ok("peas (Jan 1 in central NC) are kept for an earlier place: Jan 1, cut 6 days, not dropped", peaE && peaE.from === "01-01" && peaE.to === "04-08" && peaE.cut && /6 days before New Year/.test(peaE.note), peaE);
+const xw = F.workedOut({ lastFreeze: "01-10", firstFreeze: "12-28" }, C);
+ok("a window that would fall wholly outside the year is listed with why (lettuce seed, spring, for a Jan 10 place)", xw.skipped.some(s => s.id === "lettuce-head" && s.code === "S" && /wholly before Jan 1/.test(s.why)));
 ok("a crop with no spring window in the calendar says so (Brussels sprouts)", rt.skipped.some(s => s.id === "brussels-sprouts" && s.season === "spring" && /has no spring window/.test(s.why)));
 const e1 = F.workedOut({ lastFreeze: "04-22" }, C), e2 = F.workedOut({ lastFreeze: "11-01", firstFreeze: "04-01" }, C), e3 = F.workedOut({ lastFreeze: "02-30", firstFreeze: "10-01" }, C), e4 = F.workedOut({ lastFreeze: "04-01", firstFreeze: "10-01" }, null);
 ok("missing a date: an error that says a place with no freezes has nothing to count from, and no windows", /needs both median 32 °F dates/.test(e1.error) && e1.crops.length === 0 && e1.windows(C.byId("tomato")).length === 0);
 ok("spring after fall, an impossible date, or no base calendar: an error, no windows", /must come before/.test(e2.error) && /needs both/.test(e3.error) && /no base calendar/.test(e4.error) && [e2, e3, e4].every(p => p.crops.length === 0));
 ok("a base pack with no known anchor and none given: an error", /no anchor dates/.test(F.workedOut({ lastFreeze: "04-01", firstFreeze: "10-01" }, Object.assign({}, C, { id: "nowhere" })).error));
+
+console.log("── 9 · compare() ──");
+const mkPack = (id, wins) => ({ id, crops: [{ id: "x", name: "X" }], byId: k => k === "x" ? { id: "x", name: "X" } : null, windows: () => wins.map(w => Object.assign({ how: "seed", code: "S" }, w)) });
+const pubSplit = mkPack("p", [{ season: "spring", from: "03-15", to: "06-14" }, { season: "fall", from: "08-01", to: "10-14" }]);
+const wkThrough = mkPack("w", [{ season: "spring", from: "03-09", to: "10-08" }]);
+const r1 = F.compare(wkThrough, pubSplit);
+ok("a worked-out window spanning two published ones is ONE row; the published gap counts as the miss and is said in words",
+  r1.rows.length === 1 && r1.rows[0].miss === 47 && r1.rows[0].gaps.length === 1 && r1.rows[0].gaps[0].from === "06-15" && r1.rows[0].gaps[0].to === "07-31"
+  && /runs on through Jun 15 – Jul 31, when the published calendar has no planting — off by more than a week/.test(r1.rows[0].say), r1.rows);
+const r2 = F.compare(pubSplit, wkThrough);
+ok("…and the other way round it says the worked-out windows leave the days out", r2.rows.length === 1 && /leaves out Jun 15 – Jul 31, when the published calendar plants/.test(r2.rows[0].say), r2.rows);
+const r3 = F.compare(mkPack("w", [{ season: "spring", from: "06-08", to: "07-10" }]), mkPack("p", [{ season: "fall", from: "06-15", to: "07-14" }]));
+ok("windows that overlap match across the Jun 15 season split", r3.rows.length === 1 && r3.rows[0].dStart === -7 && r3.rows[0].dEnd === -4 && r3.rows[0].miss === 7 && !/more than a week/.test(r3.rows[0].say), r3.rows);
+const r4 = F.compare(mkPack("w", [{ season: "spring", from: "02-01", to: "02-20" }]), mkPack("p", [{ season: "spring", from: "04-01", to: "04-30" }]));
+ok("windows that don't overlap still pair by code and season", r4.rows.length === 1 && r4.rows[0].dStart === -59 && r4.summary.over7 === 1, r4.rows);
+const r5 = F.compare(mkPack("w", []), pubSplit);
+ok("a published window with nothing worked out is listed, not dropped", r5.rows.length === 2 && r5.summary.onlyPublished === 2 && r5.rows.every(r => /published, but not worked out here/.test(r.say)));
+
+console.log("── 10 · against NC State's own eastern and western calendars ──");
+const E = require(path.join(__dirname, "gardenpack_nc_east.js")), Wp = require(path.join(__dirname, "gardenpack_nc_west.js"));
+const toE = F.workedOut({ lastFreeze: A["nc-east"].spring, firstFreeze: A["nc-east"].fall }, C), toW = F.workedOut({ lastFreeze: A["nc-west"].spring, firstFreeze: A["nc-west"].fall }, C);
+const cE = F.compare(toE, E), cW = F.compare(toW, Wp);
+ok("central → eastern anchors vs NC State's eastern calendar: 118 matched, 54 within a week, 64 off by more (median 8 days, worst 47)", cE.summary.both === 118 && cE.summary.within7 === 54 && cE.summary.over7 === 64 && cE.summary.median === 8 && cE.summary.max === 47, cE.summary);
+ok("central → western anchors vs NC State's western calendar: 97 matched, 3 within a week, 94 off by more (median 20, p90 71 days)", cW.summary.both === 97 && cW.summary.within7 === 3 && cW.summary.over7 === 94 && cW.summary.median === 20 && cW.summary.p90 === 71, cW.summary);
+ok("every row over 7 days says 'off by more than a week'; none at 7 or under does", cE.rows.concat(cW.rows).every(r => r.miss === undefined || (r.miss > 7) === /off by more than a week/.test(r.say)));
+const NOTE2 = fs.existsSync(path.join(__dirname, "NOTES_garden_frost_calc.md")) ? fs.readFileSync(path.join(__dirname, "NOTES_garden_frost_calc.md"), "utf8") : "";
+const lineOf = r => "| " + r.name + " | " + r.code + " · " + r.season + " |";
+ok("NOTES_garden_frost_calc.md has a line for every compared row of both tables", NOTE2 && cE.rows.concat(cW.rows).every(r => NOTE2.indexOf(lineOf(r)) >= 0), cE.rows.concat(cW.rows).filter(r => NOTE2.indexOf(lineOf(r)) < 0).slice(0, 3).map(lineOf));
+ok("…and every table row's 'how far off' cell is the code's own sentence", (() => {
+  const said = new Set(cE.rows.concat(cW.rows).map(r => r.say).concat(["matches"]));
+  const cellsOff = NOTE2.split("\n").filter(l => /^\| [^|]+ \| (S|T|B|C|Tu) · (spring|fall) \|/.test(l)).map(l => l.split(" | ").pop().replace(/ \|$/, "").replace(/\*\*/g, "").trim());
+  return cellsOff.length > 300 && cellsOff.every(t => said.has(t) || t === "matches the published window");
+})());
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

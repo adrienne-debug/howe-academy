@@ -33,7 +33,7 @@
 //     skipped → [{id, season?, code?, why}] every crop / window it could not give, and why (nothing is silently dropped).
 //     The crops are copies of the base pack's crops WITHOUT ncs.cells (those are NC State's published half-months for the base
 //     region; leaving them on would let gardengh.js read them as this place's dates). days, space, indoorsOnly, more stay.
-//   compare(worked, published) → {rows:[{id, name, code, season, worked, published, dStart, dEnd, miss, say}], summary}
+//   compare(worked, published) → {rows:[{id, name, code, season, worked, published, dStart, dEnd, gaps, miss, say}], summary}
 //     how far each worked-out window lands from a published one (the honest measure, part B).
 
 (function () {
@@ -136,13 +136,20 @@ function workedOut(place, basePack, opts) {
       const place1 = e => e.a === "newyear" ? doy(e.md) : doy(e.a === "spring" ? lf : ff) + e.d;
       const a = place1(o.from), b = place1(o.to);
       const skip = why => pack.skipped.push({ id: c.id, season: o.season, code: o.code, why });
-      if (a < 1 || b > 365 || a > 365 || b < 1) { skip("worked out, this window would run past the end of the calendar year here (" + fmt(o.pub.from) + " – " + fmt(o.pub.to) + " in " + basePack.name + "); not given"); return; }
+      if (a > 365 || b < 1) { skip("worked out, this window would fall wholly " + (b < 1 ? "before Jan 1" : "after Dec 31") + " here, outside the calendar year (" + fmt(o.pub.from) + " – " + fmt(o.pub.to) + " in " + basePack.name + "); not given"); return; }
       if (a > b) { skip("the season here is too short for this window: worked out it would end before it starts (" + fmt(o.pub.from) + " – " + fmt(o.pub.to) + " in " + basePack.name + ")"); return; }
-      const w = { how: o.how, code: o.code, season: o.season, from: md(a), to: md(b), sure: "calc", src: "FROSTCALC",
+      // the published calendars run Jan 1 – Dec 31 (their first and last columns), so a window can't open before Jan 1 or close
+      // after Dec 31 here either: it is cut at the year's edge, and the note says by how many days (2026-12-03: peas, which
+      // open Jan 1 in central NC, would otherwise vanish for any place with an earlier spring)
+      const cutA = a < 1 ? 1 - a : 0, cutB = b > 365 ? b - 365 : 0;
+      const w = { how: o.how, code: o.code, season: o.season, from: md(a + cutA), to: md(b - cutB), sure: "calc", src: "FROSTCALC",
                   rule: { from: o.from, to: o.to, base: basePack.id, pub: o.pub } };
       if (o.wrap) w.wrap = true;
       w.note = "worked out, not a published date: " + basePack.name + " has " + fmt(o.pub.from) + " – " + fmt(o.pub.to) +
                "; kept the same distance from the frost dates: from " + say(o.from, P) + " to " + say(o.to, P);
+      if (cutA) w.note += " · starts Jan 1 here: worked out it would open " + cutA + " day" + (cutA === 1 ? "" : "s") + " before New Year, and the calendar's year starts Jan 1";
+      if (cutB) w.note += " · ends Dec 31 here: worked out it would run " + cutB + " day" + (cutB === 1 ? "" : "s") + " past New Year, and the calendar's year ends Dec 31";
+      if (cutA || cutB) w.cut = true;
       list.push(w);
     });
     // a spring window that now runs into the fall window of the same code is cut the day before the fall one opens
@@ -167,27 +174,66 @@ function workedOut(place, basePack, opts) {
   return pack;
 }
 
-// compare(worked, published) — window by window, matched by crop id, code and season (the first window of each kind)
+// compare(worked, published) — how far each worked-out window lands from the published one, crop by crop and code by code.
+//   Windows of the same crop and code are matched by OVERLAP (so a window that changed season label at the Jun 15 split still
+//   meets its partner); a worked-out window that spans two published ones (bush snap beans: one central window Mar 15 – Sep 30,
+//   eastern NC State breaks it at Jun 15 – Jul 31) is one row whose gap counts as a miss; windows that overlap nothing pair up by
+//   code and season. miss = the largest of: the start difference, the end difference, the longest run of days inside the
+//   window where one side plants and the other doesn't. Over 7 days it says "off by more than a week" in plain words.
 function compare(worked, published) {
   const rows = [], miss = [];
-  const dd = (a, b) => doy(a) - doy(b);
+  const span = list => list.length ? { from: list[0].from, to: list[list.length - 1].to } : null;
+  const over = (x, y) => doy(x.from) <= doy(y.to) && doy(y.from) <= doy(x.to);
+  const runs = (from, to, inA, inB) => {     // interior day runs where exactly one side plants: [{from,to,who}]
+    const out = []; let cur = null;
+    for (let d = from; d <= to; d++) {
+      const a = inA(d), b = inB(d), who = a === b ? null : (a ? "worked" : "published");
+      if (who && cur && cur.who === who && cur.to === d - 1) cur.to = d; else if (who) { cur = { from: d, to: d, who }; out.push(cur); }
+    }
+    return out;
+  };
+  const range = (a, b) => a === b ? fmt(md(a)) : fmt(md(a)) + " – " + fmt(md(b));
   (published.crops || []).forEach(pc => {
     const wc = worked.byId(pc.id);
     const pw = published.windows(pc), ww = wc ? worked.windows(wc) : [];
-    const kinds = [];
-    pw.concat(ww).forEach(w => { const k = w.code + "|" + w.season; if (kinds.indexOf(k) < 0) kinds.push(k); });
-    kinds.forEach(k => {
-      const [code, season] = k.split("|");
-      const P = pw.filter(w => w.code === code && w.season === season), W = ww.filter(w => w.code === code && w.season === season);
-      const row = { id: pc.id, name: pc.name, code, season, worked: W[0] ? { from: W[0].from, to: W[0].to } : null, published: P[0] ? { from: P[0].from, to: P[0].to } : null };
-      if (row.worked && row.published) {
-        row.dStart = dd(row.worked.from, row.published.from); row.dEnd = dd(row.worked.to, row.published.to);
-        row.miss = Math.max(Math.abs(row.dStart), Math.abs(row.dEnd));
-        const part = (d, w) => d === 0 ? w + " matches" : w + " " + Math.abs(d) + " days " + (d < 0 ? "early" : "late");
-        row.say = row.miss === 0 ? "matches the published window" : part(row.dStart, "start") + ", " + part(row.dEnd, "end") + (row.miss > 7 ? " — off by more than a week" : "");
-        miss.push(row.miss);
-      } else row.say = row.published ? "published, but not worked out here" : "worked out, but the published calendar has no such window";
-      rows.push(row);
+    const codes = []; pw.concat(ww).forEach(w => { if (codes.indexOf(w.code) < 0) codes.push(w.code); });
+    codes.forEach(code => {
+      const P = pw.filter(w => w.code === code), W = ww.filter(w => w.code === code);
+      const all = P.map(w => ({ w, side: "p" })).concat(W.map(w => ({ w, side: "w" })));
+      const grp = all.map((_, i) => i);
+      const root = i => grp[i] === i ? i : (grp[i] = root(grp[i]));
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++)
+        if (all[i].side !== all[j].side && over(all[i].w, all[j].w)) grp[root(i)] = root(j);
+      const groups = {}; all.forEach((x, i) => { (groups[root(i)] = groups[root(i)] || []).push(x); });
+      let comps = Object.keys(groups).map(k => ({ p: groups[k].filter(x => x.side === "p").map(x => x.w), w: groups[k].filter(x => x.side === "w").map(x => x.w) }));
+      // lone windows that overlap nothing: pair a lone worked one with a lone published one of the same season
+      comps.filter(c => c.w.length === 1 && !c.p.length).forEach(c => {
+        const m = comps.find(o => o.p.length === 1 && !o.w.length && o.p[0].season === c.w[0].season);
+        if (m) { m.w = c.w; c.w = []; }
+      });
+      comps = comps.filter(c => c.w.length || c.p.length);
+      comps.forEach(c => {
+        const sort = l => l.slice().sort((x, y) => doy(x.from) - doy(y.from));
+        const Ps = sort(c.p), Ws = sort(c.w);
+        const season = (Ps[0] || Ws[0]).season;
+        const row = { id: pc.id, name: pc.name, code, season, worked: span(Ws), published: span(Ps) };
+        if (Ws.length > 1) row.worked.parts = Ws.map(w => ({ from: w.from, to: w.to }));
+        if (Ps.length > 1) row.published.parts = Ps.map(w => ({ from: w.from, to: w.to }));
+        if (row.worked && row.published) {
+          row.dStart = doy(row.worked.from) - doy(row.published.from); row.dEnd = doy(row.worked.to) - doy(row.published.to);
+          const inside = l => d => l.some(w => doy(w.from) <= d && d <= doy(w.to));
+          const lo = Math.max(doy(row.worked.from), doy(row.published.from)), hi = Math.min(doy(row.worked.to), doy(row.published.to));
+          row.gaps = lo <= hi ? runs(lo, hi, inside(Ws), inside(Ps)).map(g => ({ from: md(g.from), to: md(g.to), who: g.who, days: g.to - g.from + 1 })) : [];
+          row.miss = Math.max(Math.abs(row.dStart), Math.abs(row.dEnd), row.gaps.reduce((m, g) => Math.max(m, g.days), 0));
+          const part = (d, w) => d === 0 ? w + " matches" : w + " " + Math.abs(d) + (Math.abs(d) === 1 ? " day " : " days ") + (d < 0 ? "early" : "late");
+          row.say = row.miss === 0 ? "matches the published window" : part(row.dStart, "start") + ", " + part(row.dEnd, "end");
+          row.gaps.forEach(g => { row.say += g.who === "worked" ? "; worked out it runs on through " + range(doy(g.from), doy(g.to)) + ", when the published calendar has no planting"
+                                                             : "; worked out it leaves out " + range(doy(g.from), doy(g.to)) + ", when the published calendar plants"; });
+          if (row.miss > 7) row.say += " — off by more than a week";
+          miss.push(row.miss);
+        } else row.say = row.published ? "published, but not worked out here" : "worked out, but the published calendar has no such window";
+        rows.push(row);
+      });
     });
   });
   miss.sort((a, b) => a - b);
