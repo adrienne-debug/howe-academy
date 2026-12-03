@@ -9,6 +9,7 @@
 const fs = require("fs"), path = require("path");
 const CH = JSON.parse(fs.readFileSync(path.join(__dirname, "trip_mode_changes.json"), "utf8")).changes;
 function idx(s) {
+  s = require("./plan_break_standdown_out.js").out(s);   // ⏸ BREAKSTAND (2026-12-03) sits on hdOv's TRIPMODE line: taken out first (its own test checks it)
   for (let i = CH.length - 1; i >= 0; i--) { const [w, before, now] = CH[i], n = s.split(now).length - 1;
     if (n !== 1) throw new Error("trip_mode_out: TRIPMODE piece \"" + w + "\" found " + n + "× in index.html"); s = s.replace(now, () => before); }
   const a = s.indexOf("// TRIPFACE_START"), b = s.indexOf("// TRIPFACE_END\n");   // 🧳 TRIPFACE (slice 7b) is built on tripDay: its block goes too (its hooks are typeof-guarded)

@@ -56,6 +56,7 @@ if (require.main !== module) return;
 
 const { stripSwitch } = require("./test_drill_switch.js");   // DRILLSWITCH (slice 7): its door / strip / paper-drill lines and its block are taken out on both sides (test_drill_switch.js pins them)
 const src = stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // DRILLSWITCH
+const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js")).out;   // BREAKSTAND
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } }
 function fnIn(S, name) { const i = S.indexOf("function " + name + "("); if (i < 0) throw new Error("not found " + name); let d = 0; for (let k = S.indexOf("{", i); k < S.length; k++) { if (S[k] === "{") d++; else if (S[k] === "}") { d--; if (!d) return S.slice(i, k + 1); } } throw new Error("unbalanced " + name); }
@@ -91,7 +92,7 @@ const BLOCK = sliceIn(src, "// DRILLPAUSE_START", "// DRILLPAUSE_END"), SHEET = 
   ok("the sheet writes only through drPlanWrite (no db of its own), Mom only, and never a dialog", !/db\.ref|\.set\(|\.update\(/.test(scode) && (scode.match(/drPlanWrite\(/g) || []).length === 1 && /_drMom\(\)/.test(scode) && !/confirm\(|alert\(|prompt\(/.test(scode + code));
   ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
   ok("stripped: no trace left", !/DRILLPAUSE|retrPausedOn|retrPauseOf|drPause|pausedKinds|drPlanMirrorLeaf|_dpKinds|_dpLeaf/.test(stripPause(src)));
-  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(src) === BASE);
+  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(BSO(src)) === BSO(BASE));   // BREAKSTAND (2026-12-03) taken out on both sides: a newer slice (its own test checks it)
   if (MAIN) {
     const S0 = stripPause(src);
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"], ["// SCHOOLEND_START", "// SCHOOLEND_END"],

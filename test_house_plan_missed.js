@@ -70,7 +70,8 @@ const CG = require(path.join(__dirname, "test_fixtures", "carve_g.js"));   // sl
 const L6 = require(path.join(__dirname, "test_fixtures", "ledger_l6_out.js"));
 const TM = require(path.join(__dirname, "test_fixtures", "trip_mode_out.js"));   // TRIPMODE (trip slice 7) touches hdOv's carry: taken out first   // L6 (↩ Do it again) sits on hdToggle's pay line: taken out first
 const GUC = require(path.join(__dirname, "test_fixtures", "grownup_cycle_out.js"));   // GROWNUPCYCLE (2026-12-03) sits on E's sort and hdOv: taken out first
-const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dirname, file), "utf8"); s = GUC.out(s); if (file === "house.js") s = CG.hjs(s); s = file === "index.html" ? L6.idx(TM.idx(s)) : file === "house.js" ? L6.hjs(s) : s;
+const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js"));   // BREAKSTAND (2026-12-03) sits on hdOv, E's day() and hpOv: taken out first (its own test checks it)
+const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dirname, file), "utf8"); s = GUC.out(BSO.out(s)); if (file === "house.js") s = CG.hjs(s); s = file === "index.html" ? L6.idx(TM.idx(s)) : file === "house.js" ? L6.hjs(s) : s;
   const fb = file === "house.js" ? COVF.HJS_BLOCKS : COVF.IDX_BLOCKS.concat(["HDDONEEND"]) /* the done-no-drop fix sits on E: its guards go with MISSEDDAY */, fp = file === "house.js" ? COVF.HJS_PAIRS : COVF.IDX_PAIRS;
   blocks = fb.concat(blocks); pairs = fp.filter(x => x[2] !== "inE").map(x => [x[0], x[1]]).concat(pairs);
   blocks.forEach(b => { const re = new RegExp("^ *// " + b + "_START[^\\n]*\\n[\\s\\S]*?^ *// " + b + "_END\\n", "m"), n = (s.match(new RegExp(re.source, "gm")) || []).length;
