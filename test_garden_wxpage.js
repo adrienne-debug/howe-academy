@@ -1,0 +1,345 @@
+// 🌱 GARDENWXPAGE — the checker for the weather ON the Garden page (PLAN_garden_2026-12-01.md step 4, §4.9, §4.13; her yes
+// 2026-12-02 to sending the garden's location to two weather services: "Yes, both"). gardenwxpage.js is the glue between the
+// page and the rules (gardenwx.js, gardengh.js); garden.js does not load it yet, so this checks it alone, against a made-up page:
+//   · where the garden is: rounded to 2 decimals before anything is kept or sent; Mom saves it (her tap asks the device; a typed
+//     spot works too); Dad sees it and cannot change it; turning the weather off forgets it;
+//   · the fetch: only for Mom or Dad, only with a saved spot, only the expected four addresses, nothing of hers but the rounded
+//     spot (no cookies, no page address, no name, no contact), Open-Meteo asked because the page turns it on (the rules file
+//     still says off), one automatic try an hour at most and no retry — ↻ Refresh asks again;
+//   · the device copy: one record in HA_LS for 60 minutes and only for the same day; dry run keeps nothing; never a database write;
+//   · the four lines (frost tonight, best days, soil warm enough, inside the greenhouse / frame / cover) on built forecasts, each
+//     with its rule's source and sureness; missing fields say "can't tell"; partial and failed answers say so plainly; both credits;
+//   · plain words on screen, its own name prefix (gdwx), no timers, no network of its own, not in index.html or sw.js.
+// No network: every request goes to an injected fake; the global fetch is replaced by one that fails the test if touched.
+//   run: node test_garden_wxpage.js
+"use strict";
+process.env.TZ = "UTC";   // device clock for the "already over" checks; every time below is written in UTC
+const fs = require("fs"), path = require("path");
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
+let netTouched = 0;
+global.fetch = () => { netTouched++; return Promise.reject(new Error("the test touched the network")); };
+const FILE = path.join(__dirname, "gardenwxpage.js"), RAW = fs.readFileSync(FILE, "utf8");
+let X = {}; try { X = require(FILE); } catch (e) { console.log("  (gardenwxpage.js did not load: " + e.message + ")"); }
+const W = require(path.join(__dirname, "gardenwx.js")), GH = require(path.join(__dirname, "gardengh.js")), P = require(path.join(__dirname, "gardenpack_nc_central.js"));
+const FX = f => JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "garden_wx_" + f + ".json"), "utf8"));
+const T = X._test || { env: {}, state: () => ({}), ui: () => ({}), reset: () => {} };
+const H = X.handlers || {};
+const tick = () => new Promise(r => setImmediate(r));
+const settle = async () => { for (let i = 0; i < 8; i++) await tick(); };
+const text = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
+const L = f => { try { return f(); } catch (e) { return false; } };
+const crop = id => P.byId(id);
+
+// ── a made-up page, a fake device store, a fake device location, a fake network ─────────────────────────────────────────
+function makeLs() { const m = {}, log = []; return { m, log, getItem: k => { log.push(["get", k]); return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }, setItem: (k, v) => { log.push(["set", k]); m[k] = String(v); }, removeItem: k => { log.push(["rm", k]); delete m[k]; } }; }
+function makePage(o) {
+  o = o || {};
+  const pg = { role: o.role || "mom", place: o.place === undefined ? { pack: "nc-central", has: { shelf: true }, ts: 1 } : o.place, today: o.today || "2026-12-01", dry: !!o.dry, puts: [], draws: 0, went: [], refuse: !!o.refuse, nexts: 0 };
+  pg.api = {
+    can: () => pg.role === "mom" || pg.role === "dad", isMom: () => pg.role === "mom", dry: () => pg.dry, today: () => pg.today,
+    place: () => pg.place, placeNext: () => { pg.nexts++; return Object.assign(JSON.parse(JSON.stringify(pg.place || {})), { pack: "nc-central", ts: 2 }); },
+    putPlace: n => { if (pg.refuse) return false; pg.puts.push(JSON.parse(JSON.stringify(n))); pg.place = JSON.parse(JSON.stringify(n)); return true; },
+    redraw: () => { pg.draws++; }, go: k => { pg.went.push(k); }
+  };
+  return pg;
+}
+// fixtures: one saved answer each from the two services (see test_garden_wx.js); `fail` names services that fail
+function makeNet(o) {
+  o = o || {};
+  const calls = [];
+  const fn = (u, opt) => {
+    calls.push({ u, opt: JSON.parse(JSON.stringify(opt || {})) });
+    if (o.hang) return new Promise(() => {});
+    const om = /api\.open-meteo\.com/.test(u), pt = /api\.weather\.gov\/points\//.test(u), hr = /forecast\/hourly/.test(u), gr = !om && !pt && !hr;
+    if (o.down || (om && o.failOM) || (pt && o.failPoints) || (gr && o.failGrid)) return Promise.reject(new TypeError("Failed to fetch"));
+    if (pt && o.outsideUS) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ properties: {} }) });
+    if (hr && o.status503) return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
+    const j = om ? (o.om || FX("openmeteo")) : pt ? FX("nws_points") : hr ? FX("nws_hourly") : FX("nws_grid");
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j) });
+  };
+  return { calls, fn };
+}
+function makeGeo(lat, lon, err) { const g = { calls: 0, opts: null, getCurrentPosition: (ok2, bad, opts) => { g.calls++; g.opts = opts; if (err) bad({ code: err }); else ok2({ coords: { latitude: lat, longitude: lon, accuracy: 12 } }); } }; return g; }
+const T0 = Date.parse("2026-12-01T21:00:00Z");
+function fresh(o) {
+  o = o || {};
+  T.reset();
+  const pg = makePage(o.page), net = makeNet(o.net), ls = o.ls || makeLs(), geo = o.geo || makeGeo(35.779612, -78.638234);
+  let now = o.now || T0;
+  Object.assign(T.env, { fetch: net.fn, ls, geo, now: () => now });
+  if (X.bind) X.bind(pg.api);
+  return { pg, net, ls, geo, setNow: t => { now = t; }, getNow: () => now };
+}
+const SPOT = { pack: "nc-central", lat: 35.78, lon: -78.64, has: { shelf: true }, ts: 1 };   // the fixtures' public city-centre sample, rounded
+const ctxOf = (o) => Object.assign({ W, GH, has: {}, crops: [], jobs: [] }, o || {});
+
+// ── a forecast builder (the same idea as test_garden_wx.js): hourly values from (dayIndex, hour); days summed from the hours ─
+function addDays(date, k) { const d = new Date(date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
+function build(o) {
+  const hours = [];
+  for (let i = 0; i < o.n; i++) { const date = addDays(o.start, i);
+    for (let h = 0; h < 24; h++) hours.push(Object.assign({ t: date + "T" + String(h).padStart(2, "0") + ":00" }, o.hour(i, h, date))); }
+  const days = [];
+  for (let i = 0; i < o.n; i++) { const date = addDays(o.start, i), hs = hours.filter(x => x.t.slice(0, 10) === date), t = hs.map(x => x.tempF).filter(x => typeof x === "number");
+    days.push({ date, lowF: o.noLow ? null : t.length ? Math.min(...t) : null, highF: t.length ? Math.max(...t) : null,
+      rainIn: hs.every(x => typeof x.rainIn === "number") ? Math.round(hs.reduce((s, x) => s + x.rainIn, 0) * 100) / 100 : null,
+      rainProb: Math.max(0, ...hs.map(x => x.rainProb || 0)), hours: 24 }); }
+  const fc = { place: { lat: 40.12, lon: -95.34 }, made: o.start + "T05:00", source: o.source || "nws+open-meteo", hours, days, past: o.past || [] };
+  if (o.soil) fc.soil = days.map((d, i) => ({ date: d.date, f4in: o.soil(i), minF: o.soil(i) - 3, maxF: o.soil(i) + 3 }));
+  return fc;
+}
+const curve = (lo, hi, h) => lo + (hi - lo) * Math.max(0, Math.sin(Math.PI * (h - 6) / 18));
+// an April week: a clear, still night at 34°F tonight, then milder; soil 45°F rising 2°F a day; 0.8 in of rain yesterday
+const APRIL = build({ start: "2026-04-14", n: 7, past: [{ date: "2026-04-13", rainIn: 0.8 }, { date: "2026-04-12", rainIn: 0 }, { date: "2026-04-11", rainIn: 0 }, { date: "2026-04-10", rainIn: 0 }, { date: "2026-04-09", rainIn: 0 }, { date: "2026-04-08", rainIn: 0 }, { date: "2026-04-07", rainIn: 0 }],
+  soil: i => 45 + 2 * i,
+  hour: (i, h) => { const night = (i === 0 && h >= 18) || (i === 1 && h < 9); const lo = i === 0 ? 34 : 48, t = night && i === 1 && h < 9 ? (h === 5 ? 34 : 36) : night ? 40 : Math.round(curve(i === 0 ? 40 : lo, 68, h));
+    return { tempF: t, feelsF: t, rainIn: 0, rainProb: 5, thunder: false, windMph: night ? 2 : 8, cloudPct: night ? 5 : 20, rh: 60 }; } });
+const fakeCached = (fc, at, key) => JSON.stringify({ v: 1, key: key || "35.78,-78.64", at, fc, errors: [] });
+
+(async function main() {
+  // ── A. the file itself ────────────────────────────────────────────────────────────────────────────────────────────────
+  ok("A1. marked block GARDENWXPAGE_START … GARDENWXPAGE_END, once each", RAW.split("// GARDENWXPAGE_START").length === 2 && RAW.split("// GARDENWXPAGE_END").length === 2 && RAW.indexOf("// GARDENWXPAGE_START") < RAW.indexOf("// GARDENWXPAGE_END"));
+  ok("A2. it loads and exports the page door (bind, weekHTML, placeHTML) and the spot helpers", ["bind", "weekHTML", "placeHTML", "want", "withLoc", "spot", "parseSpot", "locOf"].every(k => typeof X[k] === "function"));
+  const code = RAW.replace(/\/\/[^\n]*/g, "");
+  ok("A3. no timers: no setTimeout / setInterval / requestAnimationFrame", !/\bset(Timeout|Interval)\s*\(|requestAnimationFrame/.test(code));
+  ok("A4. no network of its own: no fetch( call, no XMLHttpRequest, no sendBeacon, no WebSocket (requests go through gardenwx.fetchForecast)", !/(?<![A-Za-z_.])fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/.test(code));
+  ok("A5. no database: no db., no firebase, no .ref( / .set( / .update(", !/\bdb\s*\.|firebase|\.ref\s*\(|\.set\s*\(|\.update\s*\(/i.test(code));
+  ok("A6. the device store only through HA_LS (no localStorage / sessionStorage / indexedDB / cookies)", !/localStorage|sessionStorage|indexedDB|document\.cookie/.test(code) && /HA_LS/.test(code));
+  ok("A7. asks Open-Meteo by passing openMeteo:true (her yes 2026-12-02); the rules file still says off", /openMeteo:\s*true/.test(code) && W.OPEN_METEO_OK === false);
+  ok("A8. no cookies and no page address go with a request (credentials omit, referrerPolicy no-referrer)", /credentials:\s*"omit"/.test(code) && /referrerPolicy:\s*"no-referrer"/.test(code));
+  ok("A9. no family's names, towns, ZIP codes or e-mail in the file", !/howe|raleigh|adrienne|lincoln|ellis|lucy|julian|@[a-z]/i.test(RAW) && !/["'`]\d{5}["'`]/.test(RAW), (RAW.match(/howe|raleigh|adrienne|@[a-z]/ig) || []).slice(0, 3));
+  const winNames = (/Object\.assign\(window,\s*\{([^}]*)\}/.exec(RAW) || ["", ""])[1].split(",").map(s => s.trim()).filter(Boolean);
+  ok("A10. window names all start gdwx (garden.js keeps gdn to itself — test_window_names 5d)", winNames.length >= 8 && winNames.every(n => /^gdwx[A-Z]/.test(n)), winNames);
+  const cssCls = (X.CSS || "").match(/\.gdwx-[a-z0-9-]+/g) || [], cssLeft = (X.CSS || "").replace(/\.gdwx-[\w-]+(\.[a-z][\w-]*)*/g, "");
+  ok("A11. css classes all start gdwx- (a second class only joined to one), and the file uses no gdn prefix at all", cssCls.length > 20 && !/(^|[\s,{}>+~])\.[a-z]/.test(cssLeft) && !/\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(RAW), cssLeft.match(/(^|[\s,{}>+~])\.[a-z][\w-]*/g));
+  ok("A12. no 🔀 anywhere", RAW.indexOf("🔀") < 0);
+  const IDX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), SW = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
+  ok("A13. not wired into index.html or sw.js (garden.js loads it lazily; the NOW line and Home Base never do)", IDX.indexOf("gardenwxpage") < 0 && SW.indexOf("gardenwxpage") < 0 && IDX.indexOf("HA_GARDEN_WXPAGE") < 0);
+  ok("A14. the cache time is 60 minutes and the device key is ha_gd_wx", X.CACHE_MIN === 60 && X.LS_KEY === "ha_gd_wx");
+
+  // ── B. the spot: rounded to 2 decimals before anything keeps or sends it ───────────────────────────────────────────────
+  ok("B1. spot() rounds to 2 decimals (about a mile)", L(() => JSON.stringify(X.spot(35.779612, -78.638234)) === '{"lat":35.78,"lon":-78.64}'));
+  ok("B2. spot() never gives -0, and refuses off-the-map numbers", L(() => Object.is(X.spot(-0.001, 0.004).lat, 0) && X.spot(91, 0) === null && X.spot(0, 181) === null && X.spot(NaN, 1) === null && X.spot("35", "-78") === null));
+  const PS = [["39.8312, -98.5799", [39.83, -98.58]], ["39.8312 -98.5799", [39.83, -98.58]], ["39.8312° N, 98.5799° W", [39.83, -98.58]], ["33.86 S, 151.21 E", [-33.86, 151.21]], ["  40.1,-95.344 ", [40.1, -95.34]], ["39.83, −98.58", [39.83, -98.58]]];
+  ok("B3. parseSpot reads a map's two numbers, with or without N/S/E/W, and rounds them", PS.every(([s, e]) => L(() => { const r = X.parseSpot(s); return r && r.lat === e[0] && r.lon === e[1]; })), PS.map(([s]) => L(() => X.parseSpot(s))));
+  ok("B4. parseSpot refuses words, one number, a ZIP code and off-the-map numbers", ["", "my garden", "27601", "35.78", "135.2, 40.1", "35.78, -200"].every(s => L(() => X.parseSpot(s) === null)));
+  ok("B5. withLoc keeps the rest of the place record and stores only the rounded spot", L(() => { const n = X.withLoc({ pack: "nc-central", zip: "00000", has: { gh: "unheated" }, ts: 5 }, { lat: 35.779612, lon: -78.638234 });
+    return n.lat === 35.78 && n.lon === -78.64 && n.pack === "nc-central" && n.has.gh === "unheated" && n.ts === 5 && n.zip === "00000"; }));
+  ok("B6. withLoc(…, null) forgets the spot and keeps the rest; a bad spot gives null (nothing saved)", L(() => { const n = X.withLoc(SPOT, null); return !("lat" in n) && !("lon" in n) && n.has.shelf === true && X.withLoc(SPOT, { lat: 99, lon: 0 }) === null; }));
+  ok("B7. locOf reads only a sane spot from the place record", L(() => X.locOf(SPOT).lat === 35.78 && X.locOf({}) === null && X.locOf(null) === null && X.locOf({ lat: "35", lon: "-78" }) === null));
+
+  // ── C. who sees what; saving the spot ──────────────────────────────────────────────────────────────────────────────────
+  { const R = fresh({ page: { role: "kid", place: SPOT } });
+    const w = L(() => X.weekHTML(ctxOf())), p = L(() => X.placeHTML());
+    if (H.gdwxRefresh) H.gdwxRefresh(); if (H.gdwxHere) H.gdwxHere(); if (H.gdwxType) H.gdwxType("39.83, -98.58");
+    await settle();
+    ok("C1. a kid's device: nothing drawn, nothing fetched, nothing read from the device, the location never asked", w === "" && p === "" && R.net.calls.length === 0 && R.ls.log.length === 0 && R.geo.calls === 0 && R.pg.puts.length === 0); }
+  { const R = fresh({ page: { role: "mom", place: { pack: "nc-central", has: {} } } });
+    const w = text(L(() => X.weekHTML(ctxOf())));
+    await settle();
+    ok("C2. no spot saved: nothing is fetched, and This week says how to turn the weather on", R.net.calls.length === 0 && /Weather is off/.test(w) && /Save where your garden is under ⚙ My garden/.test(w), w);
+    if (H.gdwxMine) H.gdwxMine();
+    ok("C3. its ⚙ My garden button goes to that tab", R.pg.went.join() === "mine");
+    const p = text(L(() => X.placeHTML()));
+    ok("C4. ⚙ My garden (Mom, no spot): weather is off, the two ways to set it, and what is sent — in plain words", /Weather is off/.test(p) && /Use this device's location/.test(p) && /Or type it/.test(p) &&
+      /only the garden's spot, rounded to about a mile/.test(p) && /National Weather Service \(weather\.gov\)/.test(p) && /Open-Meteo \(open-meteo\.com\)/.test(p) && /only while the Garden page is open/.test(p) && /No names, no address, nothing else/.test(p) && /Kids' devices never ask/.test(p), p);
+    ok("C5. drawing the page never asks the device where it is", R.geo.calls === 0);
+    H.gdwxHere();
+    ok("C6. 📍 on Mom's tap: the device is asked once, gently (no high accuracy), and the found spot is shown rounded, not saved yet", R.geo.calls === 1 && R.geo.opts && R.geo.opts.enableHighAccuracy === false && /This device is at about 35\.78, -78\.64/.test(text(X.placeHTML())) && !/35\.7796/.test(X.placeHTML()) && R.pg.puts.length === 0 && JSON.stringify(T.ui().found) === '{"lat":35.78,"lon":-78.64}');
+    H.gdwxHereSave();
+    const put = R.pg.puts[0] || {};
+    ok("C7. Save this spot writes one place record through the page's door: lat/lon rounded to 2 decimals, the rest kept", R.pg.puts.length === 1 && put.lat === 35.78 && put.lon === -78.64 && put.pack === "nc-central" && put.ts === 2 && R.pg.nexts === 1 && JSON.stringify(put).indexOf("35.7796") < 0, put);
+    const p2 = text(X.placeHTML());
+    ok("C8. saved: the spot shows with Change and Turn weather off; what is sent names this spot", /Garden spot: 35\.78, -78\.64/.test(p2) && /Change the spot/.test(p2) && /Turn weather off/.test(p2) && /like 35\.78, -78\.64/.test(p2)); }
+  { const R = fresh({ page: { role: "mom", place: { pack: "nc-central", has: {} } } });
+    H.gdwxType("my garden");
+    ok("C9. a typed spot that isn't two numbers: a plain message, nothing saved", R.pg.puts.length === 0 && /Type two numbers/.test(text(X.placeHTML())));
+    H.gdwxType("39.8312° N, 98.5799° W");
+    ok("C10. a typed spot (degrees with N/W) is saved rounded", R.pg.puts.length === 1 && R.pg.puts[0].lat === 39.83 && R.pg.puts[0].lon === -98.58); }
+  { const R = fresh({ page: { role: "mom", place: { pack: "nc-central" } }, geo: makeGeo(0, 0, 1) });
+    H.gdwxHere();
+    ok("C11. the device says no: a plain message, nothing saved", /said no to sharing its location/.test(text(X.placeHTML())) && R.pg.puts.length === 0);
+    R.geo.getCurrentPosition = undefined; T.env.geo = {}; H.gdwxHere();
+    ok("C12. a device with no location at all: a plain message to type it", /can't share its location/.test(text(X.placeHTML()))); }
+  { const R = fresh({ page: { role: "dad", place: SPOT } });
+    const p = text(X.placeHTML());
+    H.gdwxHere(); H.gdwxType("39.83, -98.58"); H.gdwxClearAsk(); H.gdwxClearYes(); H.gdwxChange();
+    ok("C13. Dad sees the spot and what is sent, but no buttons to change it, and his taps change nothing", /Garden spot: 35\.78, -78\.64/.test(p) && !/Change the spot|Turn weather off|Use this device/.test(p) && R.geo.calls === 0 && R.pg.puts.length === 0);
+    const w = text(L(() => X.weekHTML(ctxOf())));
+    await settle();
+    ok("C14. Dad sees the weather (it is fetched for him too)", R.net.calls.length === 4 && /Garden weather/.test(w)); }
+  { const R = fresh({ page: { role: "dad", place: { pack: "nc-central" } } });
+    ok("C15. Dad, no spot: told Mom can turn it on", /Mom can turn it on/.test(text(X.weekHTML(ctxOf()))) && /Mom can turn it on here/.test(text(X.placeHTML()))); }
+  { const R = fresh({ page: { role: "mom", place: SPOT } });
+    X.weekHTML(ctxOf()); await settle();
+    ok("C16. (set-up) a forecast is on the device", !!R.ls.m.ha_gd_wx);
+    H.gdwxClearAsk();
+    ok("C17. Turn weather off asks first", /forget this spot\?/.test(text(X.placeHTML())) && R.pg.puts.length === 0);
+    H.gdwxClearYes();
+    const put = R.pg.puts[0] || {};
+    ok("C18. …and on yes the place record loses lat/lon (the rest kept) and the device copy is dropped", R.pg.puts.length === 1 && !("lat" in put) && !("lon" in put) && put.has && put.has.shelf === true && !R.ls.m.ha_gd_wx);
+    const n0 = R.net.calls.length; X.weekHTML(ctxOf()); await settle();
+    ok("C19. …and nothing is fetched after that", R.net.calls.length === n0); }
+  { const R = fresh({ page: { role: "mom", place: { pack: "nc-central" }, refuse: true } });
+    H.gdwxType("39.83, -98.58");
+    ok("C20. when the page's write door refuses, the page says so (nothing pretends to be saved)", /Couldn't save the spot/.test(text(X.placeHTML()))); }
+
+  // ── D. the requests ────────────────────────────────────────────────────────────────────────────────────────────────────
+  { const R = fresh({ page: { place: SPOT } });
+    const first = text(X.weekHTML(ctxOf()));
+    ok("D1. while it is coming: Getting the forecast…", /Getting the forecast/.test(first));
+    await settle();
+    const U = R.net.calls.map(c => c.u);
+    ok("D2. exactly four requests: the Weather Service's point, its hourly forecast and its details, and Open-Meteo", U.length === 4 && U.indexOf("https://api.weather.gov/points/35.78,-78.64") >= 0 &&
+      U.some(u => /^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d+,\d+\/forecast\/hourly$/.test(u)) && U.some(u => /^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d+,\d+$/.test(u)) && U.some(u => /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?/.test(u)), U);
+    const om = new URL(U.find(u => /open-meteo/.test(u)) || "https://x/");
+    const keys = Array.from(om.searchParams.keys()).sort().join();
+    ok("D3. Open-Meteo is asked for the rounded spot and weather settings only", om.searchParams.get("latitude") === "35.78" && om.searchParams.get("longitude") === "-78.64" &&
+      keys === "current,daily,forecast_days,hourly,latitude,longitude,past_days,precipitation_unit,temperature_unit,timezone,wind_speed_unit" && om.searchParams.get("forecast_days") === "7", keys);
+    const O = R.net.calls.map(c => c.opt);
+    ok("D4. every request: no cookies, no page address, no User-Agent or contact, no header but Accept", O.every(o => o.credentials === "omit" && o.referrerPolicy === "no-referrer" && Object.keys(o.headers || {}).every(h => h === "Accept")), O);
+    ok("D5. nothing more exact than 2 decimals, and nothing personal, leaves in any request", U.every(u => !/\d+\.\d{3,}/.test(u.replace(/gridpoints\/[A-Z]{3}\/\d+,\d+/, "")) && !/@|mail|name=|user|zip/i.test(u)) && R.net.calls.every(c => JSON.stringify(c.opt).indexOf("35.7796") < 0));
+    ok("D6. the global fetch was never touched", netTouched === 0);
+    ok("D7. nothing is written through the page (the forecast is never stored with the garden)", R.pg.puts.length === 0 && R.pg.nexts === 0);
+    ok("D8. the page is asked to redraw when the answer is in", R.pg.draws >= 1);
+    const rec = L(() => JSON.parse(R.ls.m.ha_gd_wx));
+    ok("D9. one device record ha_gd_wx {v, key: the rounded spot, at, fc, errors} — and only that key", rec && rec.v === 1 && rec.key === "35.78,-78.64" && rec.at === T0 && rec.fc && Array.isArray(rec.fc.days) && R.ls.log.filter(x => x[0] === "set").every(x => x[1] === "ha_gd_wx"));
+    ok("D10. the device copy is modest (under 60 KB)", (R.ls.m.ha_gd_wx || "").length < 60000, (R.ls.m.ha_gd_wx || "").length);
+    for (let i = 0; i < 5; i++) X.weekHTML(ctxOf()); await settle();
+    ok("D11. drawn again and again within the hour: no new request", R.net.calls.length === 4);
+    R.setNow(T0 + 59 * 60000); X.weekHTML(ctxOf()); await settle();
+    ok("D12. 59 minutes later: still the device copy", R.net.calls.length === 4);
+    R.setNow(T0 + 61 * 60000); X.weekHTML(ctxOf()); X.weekHTML(ctxOf()); X.weekHTML(ctxOf()); await settle();
+    ok("D13. 61 minutes later: asked again, once, however often it is drawn", R.net.calls.length === 8);
+    H.gdwxRefresh(); await settle();
+    ok("D14. ↻ Refresh asks again at once", R.net.calls.length === 12); }
+  { const ls = makeLs(); ls.m.ha_gd_wx = fakeCached(FX("openmeteo") && W.fromOpenMeteo(FX("openmeteo")), T0 - 10 * 60000);
+    const R = fresh({ page: { place: SPOT }, ls });
+    const h = text(X.weekHTML(ctxOf())); await settle();
+    ok("D15. the app reopened 10 minutes after a fetch: the device copy is shown, nothing asked", R.net.calls.length === 0 && /Forecast from 8:50 PM/.test(h), h.slice(0, 120)); }
+  { const ls = makeLs(); ls.m.ha_gd_wx = fakeCached(W.fromOpenMeteo(FX("openmeteo")), T0 - 10 * 60000);
+    const R = fresh({ page: { place: SPOT, today: "2026-12-02" }, ls, net: { hang: true } });
+    const h = text(X.weekHTML(ctxOf())); await settle();
+    ok("D16. a copy from an earlier day is never shown (its \"tonight\" would be wrong): asked again", R.net.calls.length >= 1 && /Getting the forecast/.test(h) && !/Frost tonight/.test(h)); }
+  { const ls = makeLs(); ls.m.ha_gd_wx = fakeCached(W.fromOpenMeteo(FX("openmeteo")), T0 - 10 * 60000, "40.12,-95.34");
+    const R = fresh({ page: { place: SPOT }, ls, net: { hang: true } });
+    X.weekHTML(ctxOf()); await settle();
+    ok("D17. a copy for another spot is not used", R.net.calls.length >= 1); }
+  { const R = fresh({ page: { place: SPOT }, net: { hang: true } });
+    X.weekHTML(ctxOf()); await settle(); const n1 = R.net.calls.length;
+    H.gdwxRefresh(); await settle();
+    const busyNoBtn = !/gdwxRefresh/.test(X.weekHTML(ctxOf()));
+    R.setNow(T0 + 61000); const btnBack = /gdwxRefresh/.test(X.weekHTML(ctxOf())); H.gdwxRefresh(); await settle();
+    ok("D18. while a request is out, ↻ is hidden and does nothing; after a minute with no answer it may start over", n1 === 2 && busyNoBtn && btnBack && R.net.calls.length === 4, [n1, busyNoBtn, btnBack, R.net.calls.length]); }
+  { const R = fresh({ page: { place: SPOT, dry: true } });
+    X.weekHTML(ctxOf()); await settle();
+    ok("D19. dry run: the forecast is shown but nothing is kept on the device", /Frost tonight/.test(text(X.weekHTML(ctxOf()))) && !R.ls.log.some(x => x[0] === "set")); }
+  { const R = fresh({ page: { place: SPOT } });
+    X.weekHTML(ctxOf()); await settle();
+    const sp = SPOT; R.pg.place = Object.assign({}, sp, { lat: 40.12, lon: -95.34 }); X.weekHTML(ctxOf()); await settle();
+    ok("D20. a new spot saved on another device: the next draw asks for the new spot", R.net.calls.some(c => c.u === "https://api.weather.gov/points/40.12,-95.34")); }
+
+  // ── E. failures and part-answers, said plainly ─────────────────────────────────────────────────────────────────────────
+  { const R = fresh({ page: { place: SPOT }, net: { down: true } });
+    X.weekHTML(ctxOf()); await settle();
+    const h = text(X.weekHTML(ctxOf()));
+    ok("E1. no internet: \"Couldn't get the forecast\", each service named, and ↻ to try again", /Couldn't get the forecast/.test(h) && /National Weather Service couldn't be reached/.test(h) && /Open-Meteo couldn't be reached/.test(h) && /Tap ↻ Refresh/.test(h) && !/Frost tonight/.test(h), h);
+    const n0 = R.net.calls.length; for (let i = 0; i < 5; i++) X.weekHTML(ctxOf()); await settle();
+    ok("E2. no automatic retry: drawn again, nothing asked", n0 === 2 && R.net.calls.length === n0);
+    T.env.fetch = makeNet().fn; H.gdwxRefresh(); await settle();
+    ok("E3. ↻ Refresh tries again, and the forecast shows", /Frost tonight/.test(text(X.weekHTML(ctxOf())))); }
+  { const ls = makeLs(); const R = fresh({ page: { place: SPOT }, ls });
+    X.weekHTML(ctxOf()); await settle();
+    T.env.fetch = makeNet({ down: true }).fn; H.gdwxRefresh(); await settle();
+    const h = text(X.weekHTML(ctxOf()));
+    ok("E4. a failed refresh keeps today's copy on screen and says it is the older one", /Couldn't get a newer forecast, so this is the one from 9:00 PM/.test(h) && /Frost tonight/.test(h), h.slice(0, 300)); }
+  { const R = fresh({ page: { place: SPOT }, net: { outsideUS: true } });
+    X.weekHTML(ctxOf()); await settle();
+    const raw = X.weekHTML(ctxOf()), h = text(raw);
+    ok("E5. a place the Weather Service doesn't cover: Open-Meteo alone, and the page says which source it shows and why", /Showing Open-Meteo only: the National Weather Service has no forecast for this place \(it covers the US only\)/.test(h) && /Frost tonight/.test(h), h.slice(0, 400));
+    ok("E6. …with Open-Meteo's credit as a link, and no Weather Service credit", /<a href="https:\/\/open-meteo\.com\/"[^>]*>Weather data by Open-Meteo\.com<\/a>/.test(raw) && !/Forecast: National Weather Service/.test(raw)); }
+  { const R = fresh({ page: { place: SPOT }, net: { failOM: true } });
+    X.weekHTML(ctxOf({ jobs: [{ id: "sweet-corn", crop: crop("sweet-corn"), name: "Sweet corn", job: "sow" }] })); await settle();
+    const raw = X.weekHTML(ctxOf({ jobs: [{ id: "sweet-corn", crop: crop("sweet-corn"), name: "Sweet corn", job: "sow" }] })), h = text(raw);
+    ok("E7. Open-Meteo down: the Weather Service is shown, the gap said (soil, past rain), soil says can't tell", /Open-Meteo couldn't be reached \(check the internet\), so soil warmth and past rain are missing/.test(h) && /Can't tell: this forecast has no soil temperature/.test(h), h.slice(0, 600));
+    ok("E8. …with only the Weather Service's credit", /Forecast: National Weather Service/.test(raw) && !/Open-Meteo\.com<\/a>/.test(raw)); }
+  { const R = fresh({ page: { place: SPOT }, net: { failGrid: true } });
+    X.weekHTML(ctxOf()); await settle();
+    ok("E9. the Weather Service's details missing: said plainly", /Part of the National Weather Service's forecast \(feels-like, clouds, rain amounts\) didn't come/.test(text(X.weekHTML(ctxOf())))); }
+  { const R = fresh({ page: { place: SPOT }, net: { status503: true, failOM: true } });
+    X.weekHTML(ctxOf()); await settle();
+    ok("E10. a service error: \"sent back an error\", never a number or code on screen", /National Weather Service sent back an error/.test(text(X.weekHTML(ctxOf()))) && !/503/.test(X.weekHTML(ctxOf()))); }
+  { const R = fresh({ page: { place: SPOT } });
+    X.weekHTML(ctxOf()); await settle();
+    const raw = X.weekHTML(ctxOf());
+    ok("E11. both answered: both credits, each a link, under the weather", /<a href="https:\/\/www\.weather\.gov\/"[^>]*>Forecast: National Weather Service<\/a>/.test(raw) && /<a href="https:\/\/open-meteo\.com\/"[^>]*rel="noopener noreferrer"[^>]*>Weather data by Open-Meteo\.com<\/a>/.test(raw) && raw.lastIndexOf("gdwx-credit") > raw.indexOf("Frost tonight")); }
+
+  // ── F. the four lines, on a built April week (a clear, still 34°F night tonight) ───────────────────────────────────────
+  async function withFc(fc, ctx, o) {
+    o = o || {};
+    const ls = makeLs(); ls.m.ha_gd_wx = fakeCached(fc, o.at || Date.parse(fc.days[0].date + "T07:00:00Z"));
+    const R = fresh({ page: { place: SPOT, today: fc.days[0].date }, ls, now: o.now || Date.parse(fc.days[0].date + "T07:10:00Z") });
+    const raw = X.weekHTML(ctxOf(ctx)); await settle();
+    return { raw, h: text(raw), R };
+  }
+  const has = { gh: "unheated", frame: true, tunnel: true };
+  const crops = [{ crop: crop("tomato"), where: "open", planted: true }, { crop: crop("kale"), where: "open", planted: true }, { crop: crop("basil"), where: "open", planted: true },
+    { crop: crop("pepper"), where: "open", planted: false }, { crop: crop("tomato"), where: "gh", planted: true }, { crop: crop("kale"), where: "frame", planted: true }];
+  const jobs = [{ id: "sweet-corn", crop: crop("sweet-corn"), name: "Sweet corn", emoji: "🌽", job: "sow" }, { id: "tomato", crop: crop("tomato"), name: "Tomatoes", job: "plantout" }];
+  { const { raw, h, R } = await withFc(APRIL, { has, crops, jobs });
+    ok("F0. (set-up) the device copy is used: nothing fetched", R.net.calls.length === 0 && /Frost tonight/.test(h));
+    ok("F1. frost: tonight's low from the forecast, and the clear-still range marked a best guess", /Low 34°F tonight/.test(h) && /Clear and still, so it may reach 30–31°F\. 🤔 best guess/.test(h), h.slice(0, 500));
+    ok("F2. frost: planted tomatoes want cover, with the 36°F rule and its sureness (the plan's own rule = best guess)", /Cover tonight Cover tomato[^.]*tonight: low 34°F \(tender plants: cover at 36°F or below\) 🤔 best guess/.test(h), h.slice(0, 700));
+    ok("F3. frost: kale is fine; basil (no frost class in the crop list) says can't tell, never a guess dressed as a fact", /Fine tonight: kale/.test(h) && /Can't tell The crop list has no frost class for basil/.test(h));
+    ok("F4. frost: a picked pepper not marked planted is named \"if you have them out\", with the rule's badge", /If you have them out: cover pepper/.test(h) && /picked crops you haven't marked ✓ Planted/.test(h));
+    ok("F5. greenhouse: about 35°F inside (outside 34°F), a best guess, with how it is worked out", /In the greenhouse: about 35°F \(outside 34°F\) 🤔 best guess/.test(h) && /How this is worked out/.test(h) && /Single-poly house/.test(h));
+    ok("F6. greenhouse: the tomato planted there is at risk, said with gardengh's reason and badge", /Watch tomatoes — 35°F is above freezing but below 50°F: chill damage/.test(h));
+    ok("F7. cold frame and low tunnel each get their own inside low; kale in the frame is fine", /In the cold frame: about 38°F/.test(h) && /Under the row cover or low tunnel: about 37°F/.test(h) && /Fine: kale/.test(h));
+    ok("F8. no developer words leak from the rule files (\"research C's call\" → a best guess)", !/research [A-Z]|snippet|pack entry|more\.germ|\bsrc\b|\bsure:/.test(h), (h.match(/research [A-Z]|snippet|pack entry|more\.germ/g) || []));
+    ok("F9. soil: today's value at 4 in, labelled a computer model's estimate, not a measurement", /Soil warm enough to sow\? 4 in deep · a computer model's estimate from Open-Meteo, not a measurement About 45°F today/.test(h), h.slice(h.indexOf("Soil warm"), h.indexOf("Soil warm") + 200));
+    ok("F10. soil: sweet corn too cold today (its own 50°F minimum, with its source), warm enough from about Friday", /🌽 Soil too cold: 45°F \(sweet corn: at least 50°F\) · warm enough from about Friday 📗 Oregon State Extension/.test(h), h.slice(h.indexOf("Soil warm"), h.indexOf("Soil warm") + 400));
+    ok("F11. best days: rain in the next 2 days and digging today (unknown soil kind → can't tell or a reason), each with a badge", /Rain in the next 2 days: none expected \(chance up to 5%\)/.test(h) && /Digging or walking on beds today: /.test(h) && /gdwx-row[^"]*">🪏[^<]*<span class="gdwx-b/.test(raw));
+    ok("F12. best days: sowing sweet corn and planting out tomatoes each get a line with 7 day marks", /🌱 Sow sweet corn/.test(h) && /🪴 Plant out tomatoes/.test(h) && (raw.match(/class="gdwx-day /g) || []).length === 7 * 4);
+    ok("F13. best days: planting tomatoes out is no good today (frost tonight), said with the reason", /Plant out tomatoes[^✓]*?Today ✗/.test(h) || /Plant out tomatoes.*?title="Today: not a good day"/.test(raw), h.slice(h.indexOf("Plant out tomatoes"), h.indexOf("Plant out tomatoes") + 300));
+    ok("F14. pulling and hoeing are two lines; the day after 0.8 in of rain is good for pulling and no good for hoeing", /🧤 Pull weeds Best: This morning/.test(h) && /class="gdwx-day no" title="Today: not a good day">Today ✗<\/span>/.test(raw.slice(raw.indexOf("Hoe weeds"))), [h.slice(h.indexOf("Pull weeds"), h.indexOf("Pull weeds") + 60), raw.slice(raw.indexOf("Hoe weeds"), raw.indexOf("Hoe weeds") + 400)]);
+    const F15a = (raw.match(/<summary>Why, and how sure<\/summary>/g) || []).length, F15b = (raw.match(/Pull weeds 1–2 days[^\n]{0,300}/) || [""])[0];
+    ok("F15. every job line opens to \"Why, and how sure\": each rule used, with its source badge", F15a === 4 && /Pull weeds 1–2 days after a thorough rain[^<]*<span class="gdwx-b read"[^>]*>📗 Iowa State Extension/.test(raw), [F15a, F15b]);
+    ok("F16. the day marks are explained in words", /✓ good · ~ okay · ✗ not a good day · \? can't tell · – already over/.test(h)); }
+  { const { h } = await withFc(APRIL, { has: { gh: "45" }, crops: [{ crop: crop("tomato"), where: "gh", planted: true }], jobs: [] });
+    ok("F17. a heated house: the heater's floor is counted (about 45°F), and the reason says so", /In the greenhouse: about 45°F/.test(h) && /The heater keeps it at least 45°F/.test(h)); }
+  { const { h } = await withFc(APRIL, { has: {}, crops: [{ crop: crop("tomato"), where: "wow", planted: true }], jobs: [] });
+    ok("F18. a tomato in a Wall-o-Water: fine at 34°F (protects to about 16°F), with Iowa State's badge", /Tomatoes: fine — a filled Wall-o-Water protects down to about 16°F 📗 Iowa State/.test(h), h.slice(h.indexOf("Inside tonight"), h.indexOf("Inside tonight") + 200)); }
+  { const { h } = await withFc(APRIL, { has: {}, crops: [], jobs: [] });
+    ok("F19. nothing picked or planted, nothing ticked: the lines still say something useful and true", /No crops picked or growing yet/.test(h) && /Tick a greenhouse, cold frame or row cover/.test(h) && /Nothing to sow in the ground this week/.test(h)); }
+  { const { h } = await withFc(APRIL, { crops, jobs }, { now: Date.parse("2026-04-14T22:30:00Z") });
+    ok("F20. late in the evening, today's mark is \"already over\" and the best day is a later one", /Pull weeds Best: Tomorrow/.test(h) && /Today –/.test(h), h.slice(h.indexOf("Pull weeds"), h.indexOf("Pull weeds") + 120)); }
+  { const { h } = await withFc(APRIL, { crops, jobs }, { now: Date.parse("2026-04-14T13:00:00Z") });
+    ok("F21. after 10 am, today's morning is over: a morning-only best becomes this evening, or a later day", !/Best: This morning/.test(h)); }
+
+  // ── G. a forecast with fields missing: said out loud, never filled in ─────────────────────────────────────────────────
+  const BARE = build({ start: "2026-04-14", n: 3, noLow: true, source: "nws", hour: (i, h) => ({ tempF: 82 + (h % 3) }) });
+  BARE.hours = BARE.hours.filter(x => x.t.slice(11, 13) < "18" || x.t.slice(0, 10) !== "2026-04-14");
+  BARE.hours = BARE.hours.filter(x => !(x.t.slice(0, 10) === "2026-04-15" && x.t.slice(11, 13) < "09"));
+  { const { h } = await withFc(BARE, { has: { gh: "unheated" }, crops, jobs });
+    ok("G1. no low for tonight: frost and inside say can't tell", /Frost tonight Can't tell: the forecast has no low for tonight/.test(h) && /Inside tonight Can't tell: the forecast has no low for tonight/.test(h), h.slice(0, 400));
+    ok("G2. no soil temperature: can't tell", /Can't tell: this forecast has no soil temperature/.test(h));
+    ok("G3. no feels-like at 82°F and no thunder field: job days say can't tell (\"?\"), never good", /Pull weeds Can't tell this week/.test(h) && /Today \?/.test(h) && !/Best:/.test(h.slice(h.indexOf("Pull weeds"))), h.slice(h.indexOf("Pull weeds"), h.indexOf("Pull weeds") + 200));
+    ok("G4. rain amounts unknown: \"how much can't tell\"", /Rain in the next 2 days: how much can't tell \(chance not known\)/.test(h)); }
+
+  // ── H. words on screen, and the phone width ────────────────────────────────────────────────────────────────────────────
+  { const R = fresh({ page: { place: SPOT } }); X.weekHTML(ctxOf({ has, crops, jobs })); await settle();
+    const all = text(X.weekHTML(ctxOf({ has, crops, jobs }))) + " " + text(X.placeHTML());
+    ok("H1. no developer words on screen (fixture forecast, every line drawn)", !/\b(NWS|API|JSON|json|null|undefined|NaN|src|fetch|cache|lat|lon|research [A-Z]|resE|resC|CHOICE)\b/.test(all), (all.match(/\b(NWS|API|JSON|null|undefined|NaN|src|fetch|cache|lat|lon|resE|resC|CHOICE)\b/g) || []).slice(0, 5)); }
+  const css = X.CSS || "";
+  const widths = (css.match(/(?:^|[;{])\s*(?:min-)?width:\s*(\d+)px/g) || []).map(s => +s.match(/(\d+)px/)[1]);
+  ok("H2. 375 px phones: no fixed width over 240 px; the day marks and the typing row wrap; long words break", widths.every(w => w <= 240) && /\.gdwx-days\{[^}]*flex-wrap:wrap/.test(css) && /\.gdwx-type\{[^}]*flex-wrap:wrap/.test(css) && /overflow-wrap:anywhere/.test(css) && /\.gdwx-in\{[^}]*min-width:0/.test(css), widths);
+  // the bug this guards (seen in the phone preview 2026-12-02): .gdwx-in was both the typing box (max 220 px) and the
+  // greenhouse block, which then squeezed to 220 px. A single-class rule may be defined once.
+  const single = (css.match(/(?:^|\n|\})\s*(\.gdwx-[\w-]+)\{/g) || []).map(s => s.replace(/[\s}{]/g, "")), dup = single.filter((c, i) => single.indexOf(c) !== i);
+  ok("H2b. no style name is defined twice (one name, one look)", single.length > 15 && dup.length === 0, dup);
+  ok("H3. the example spot on screen is the middle of the lower 48 states, not anyone's garden", /39\.83, -98\.58/.test(text(fresh({ page: { place: { pack: "nc-central" } } }) && X.placeHTML())));
+
+  console.log("\n" + pass + " passed, " + fail + " failed");
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.log("  FAIL- the test crashed: " + (e && e.stack || e)); process.exit(1); });
