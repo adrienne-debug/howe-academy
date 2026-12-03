@@ -207,6 +207,13 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     H.A.run('hhView="rooms"; whOpenNow()'); type(H, KN.map(n => n + "'s room:\nmake " + n + "'s bed").join("\n")); await H.A.run("whGo(true)"); await H.flush();
     const hb = String((H.calls[0] || { init: { body: "" } }).init.body);
     ok(KN.length >= 2 && H.calls.length === 1 && KN.every(n => hb.toLowerCase().indexOf(n.toLowerCase()) < 0), "the app's default family (" + KN.length + " kids): none of their names is sent — not in her words, not in a room's name (" + RN.filter(r => KN.some(n => r.indexOf(n) >= 0)).length + " rooms carry one)", KN.filter(n => hb.toLowerCase().indexOf(n.toLowerCase()) >= 0));
+    // names inside chores the rooms ALREADY have (a real table carries them): a kid's, a grown-up's and the family's — none is sent
+    const MT = JSON.parse(JSON.stringify(MAPLET)); Object.assign(MT.household.jobs, { mx1: job("Vacuum Wrenna + Oliviero's room", "wren", "bed", "wk:2", { ts: DEC }), mx2: job("Desmond hauls the Mapleton recycling", "dad", "kitchen", "wk:0", { ts: DEC, src: { kind: "dadChore", id: "mx2" } }), mx3: job("Marisol's coffee station wipe-down", "mom", "kitchen", "daily", { ts: DEC, src: { kind: "momChore", id: "mx3" } }), mx4: job("Oliviero feeds the fish", "oli", "kitchen", "daily", { ts: DEC }) });
+    const MX = await boot(MAPLE, { tree: MT }); MX.ai(reply([]));
+    MX.A.run('hhView="rooms"; whOpenNow()'); type(MX, "Kitchen:\nwipe the stove\nkids room\nmake the beds"); await MX.A.run("whGo(true)"); await MX.flush();
+    const mxb = String((MX.calls[0] || { init: { body: "" } }).init.body), MXN = ["Wrenna", "Oliviero", "Marisol", "Desmond", "Mapleton", "wren", "oli"];
+    ok(MX.calls.length === 1 && MXN.every(n => !new RegExp("\\b" + n + "\\b", "i").test(mxb)) && /kid 1 \+ kid 2's room|kid 1 \+ kid 2’s room/.test(mxb) && /grown-up hauls the the family recycling|grown-up 2 hauls the the family recycling/.test(mxb) && /kid 2 feeds the fish/.test(mxb),
+      "names inside chores the rooms already have (a kid's, a grown-up's, the family's) are sent as roles, never as names", MXN.filter(n => new RegExp("\\b" + n + "\\b", "i").test(mxb)));
     const R = await boot(ROWAN, { tree: ROWANT }); R.ai(reply([]));
     R.A.run('hhView="rooms"; whOpenNow()'); type(R, "Kitchen:\nRobinette wipes the stove\nRowanberry family photo dusting"); await R.A.run("whGo(true)"); await R.flush();
     const rb = String((R.calls[0] || { init: { body: "" } }).init.body);
@@ -218,7 +225,7 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     // a good reply → ✨ cells, the room it found, "same as" one of that room's own chores
     const GOOD = reply([
       { id: "C1", room: "", owner: "P1", others: ["P2", "G1"], often: "daily", minutes: 10, level: 1, stars: 15, area: "cleaning", same: "" },
-      { id: "C2", owner: "P1", others: [], often: "weekly", minutes: 20, level: 3, stars: 25, area: "cleaning", same: "" },
+      { id: "C2", room: "R1", owner: "P1", others: [], often: "weekly", minutes: 20, level: 3, stars: 25, area: "cleaning", same: "" },   // she put it in the Kitchen: R1 is refused
       { id: "C3", owner: "P2", often: "wk:4", minutes: 5, level: 2, stars: 10, area: "cleaning" },
       { id: "C4", owner: "P3", often: "daily", minutes: 2, level: 1, stars: 5, area: "pickup" },
       { id: "C5", owner: "P1", often: "wk:2", minutes: 10, level: 2, stars: 20, area: "cleaning", same: "E1" },
@@ -229,6 +236,7 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     const ex = O.j("(function(){ var e={}; Object.keys(hhJobs()).forEach(function(k){ e[hhJobs()[k].label]=1; }); return e; })()");
     ok(r[0].who === "cal" && JSON.stringify(r[0].can) === '["dot","mom"]' && r[0].on === false && r[0].same === "Unload dishwasher" && r[1].cad === "wk" && r[1].level === 3 && r[1].pts === 25 && r[3].area === "pickup" && r[4].same === "Clean downstairs toilet",
       "roles map back to people on this device; \"weekly\" is Once a week; an already-there chore (sgSame) starts unticked", r.slice(0, 5));
+    ok(r[1].room === "kitchen" && !r[1].ai.room && r.slice(0, 5).every(x => x.room === (x.label === "Clean the toilet" ? "bathdown" : "kitchen") && !x.ai.room), "a reply never moves a chore she put under a room (C2 → R1 refused)", r.map(x => x.room));
     ok(r[5].room === "bathup" && r[5].ai.room && r[5].who === "dad" && r[5].pts === 0 && JSON.stringify(r[5].can) === '["cal"]', "a No-room-yet chore gets the room the reply picked (✨); a grown-up's stars are 0 whatever the reply says", r[5]);
     ok((h.match(/title="Suggested"/g) || []).length >= 30 && /background:#f5f3ff/.test(h) && /Looks like “Unload dishwasher”, already in this room/.test(t), "✨ marks every cell the suggestions filled; the already-there row says which chore it matches");
     // she changes a ✨ cell: the ✨ goes
@@ -353,6 +361,12 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     // nothing ticked / a ticked row with nobody → nothing written
     A.A.run('hhView="rooms"; whOpenNow()'); type(A, "Garage:\nhose the floor"); A.A.run("whGo(false)"); m = A.mark();
     ok(A.A.run("whSave()") === null && A.since(m).length === 0 && A.A.run("whOpen") === true, "a ticked row with nobody to do it: Add does nothing (the bar asks for a who)");
+    A.A.run("whClose(); whClear()"); A.A.run('hhView="rooms"; whOpenNow()'); type(A, "Garage:\nhose the floor\nKitchen:\nscrub the sink\ndust the light switch"); A.A.run("whGo(false)"); const mr = rows(A); m = A.mark(); const before4 = jobsOf(A);
+    ok(mr.length === 3 && mr.every(x => x.on) && mr[0].who === "" && mr[1].who && mr[2].who && A.A.run("whSave()") === null && A.since(m).length === 0 && JSON.stringify(jobsOf(A)) === JSON.stringify(before4) && A.A.run("whOpen") === true && /Pick who does it for 1 ticked chore \(orange boxes\)/.test(textOf(page(A))) && !/Add 3 chores|Add 2 chores/.test(textOf(page(A))),
+      "one ticked row with nobody and two that are fine: Add waits for all three (nothing written, none dropped), the bar asks for the one who", mr.map(x => [x.label, x.who]));
+    A.A.run("whSet(0,'who','dad')"); m = A.mark(); const u4 = A.j("whSave()"); await A.flush();
+    ok(Object.keys(u4 || {}).length === 3 && A.since(m).length === 1, "and once that row has someone, Add writes all three");
+    A.A.run('hhView="rooms"; whOpenNow()'); type(A, "Garage:\nhose the floor"); A.A.run("whGo(false)"); m = A.mark();
     A.A.run("whTick(0)"); ok(A.A.run("whSave()") === null && A.since(m).length === 0 && /Tick a chore to add it/.test(textOf(page(A))), "nothing ticked: Add does nothing");
     A.A.run("whClose(); whClear()");
     // ?dryrun=1
