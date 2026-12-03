@@ -9,7 +9,7 @@
 //      what prints for each kid with reading On, number On, both, neither; the level; the same days and items as the grade
 //      notebooks' own rule; answers only in the parent guide; the tablet tags + 🔊 words; a reprint; the places saved through the
 //      app's own writer (Mom only, one field each, nothing under ?dryrun=1); next week picks up after; no live-family word anywhere
-//  (d) the Ladders card: a true line per kid (Ava: no number page and why); the five built-in kids and a Pre-K look = before
+//  (d) the Ladders card: a true line per kid (Ava: the shared 4th-grade rung since NT_SHARED46); the five built-in kids and a Pre-K look = before
 //  (e) page fit in Google Chrome headless (starter's own CSS): every passage in the starter look (plain / write-first front and back),
 //      the reading answer page per level, every Number thinking week at every level + its answer page, and whole builds of the
 //      four kids — 11in, nothing clipped; a second run with wider letters (the starter has one look: no colour sets to vary)
@@ -53,7 +53,7 @@ ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const cutOut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b); return s.slice(0, i) + s.slice(j + b.length); };
 const BASE_NB = cutOut(SRC, "  // STARTER_LADDERS_START", "  // STARTER_LADDERS_END\n").split("\n").filter((l) => !/\/\/ STARTER_LADDERS/.test(l)).join("\n");
 const BASE_IX = cutOut(IX, "// STARTER_LADDERS_START", "// STARTER_LADDERS_END\n").split("\n").filter((l) => !/\/\/ 📓 STARTER_LADDERS/.test(l)).join("\n");
-ok("the baselines hold nothing of the feature", !/STARTER_LADDERS|slWeek|slPush|slFinish|LR3_LOOKS\.gn|nbLadStarter/.test(BASE_NB + BASE_IX));
+ok("the baselines hold nothing of the feature (STARTERTIDY's typeof-guarded nbLadStarter calls elsewhere aside)", !/STARTER_LADDERS|slWeek|slPush|slFinish|LR3_LOOKS\.gn|nbLadStarter/.test((BASE_NB + BASE_IX).split('typeof nbLadStarter==="function"&&nbLadStarter(').join("")));
 ok("the baselines are the trees with exactly the block + the marked lines out", BASE_NB.length === SRC.length - nbBlk.length - "  // STARTER_LADDERS_END\n".length - mkN.reduce((a, l) => a + l.length + 1, 0) &&
   BASE_IX.length === IX.length - ixBlk.length - "// STARTER_LADDERS_END\n".length - mkI.reduce((a, l) => a + l.length + 1, 0));
 const HOOK = "_internal: {";
@@ -99,8 +99,8 @@ const LADS = {
     "both saved but off": { ladders: { reading: Object.assign({}, r2, { on: false }), number: Object.assign(lad("number", { lv: "g2" }), { on: false }) } },
     "on, files not loaded": { ladders: { reading: Object.assign({}, r2, { ready: false, next: null }), number: { on: true, lv: "g2", ready: false, next: null } } },
     "on, no level (no grade set, none picked)": { ladders: { reading: lad("reading", {}), number: lad("number", {}) } },
-    "number at 4th grade only (no shared questions)": { ladders: { number: lad("number", { lv: "g4" }) } },
-    "number at 6th grade only": { ladders: { number: lad("number", { lv: "g6" }) } },
+    "number at 4th grade only, the bank rung (a kid with a bank)": { ladders: { number: lad("number", { lv: "g4" }) } },
+    "number at 6th grade only, the bank rung": { ladders: { number: lad("number", { lv: "g6" }) } },
     "reading past the last passage": { ladders: { reading: lad("reading", { lv: "g78", cur: { week: 14, lv: "g78", from: TR.levels.g78.items.length - 1, adv: 1, opt: false } }) } },
     "a week with no dates": { weekData: { dates: {}, tasks: [] }, ladders: { reading: r2, number: lad("number", { lv: "g2" }) } },
     "with a unit + the tablet tags, ladders off": { nbPageTags: true, units: [{ title: "Backyard Birds", emoji: "🐦", days: { tuesday: true }, cards: [] }] },
@@ -114,7 +114,7 @@ const LADS = {
 
 // ════════════════════════════════════ (c) the whole app, made-up family ════════════════════════════════════
 console.log("(c) the whole app in the demo sandbox — Sam 7th, Ava 4th, Ben 2nd, Max 1st, Zed (no grade)");
-const KIDS = [{ id: "sam", grade: "7", lv: { reading: "g78", number: "g7" } }, { id: "ava", grade: "4", lv: { reading: "g4", number: null } },
+const KIDS = [{ id: "sam", grade: "7", lv: { reading: "g78", number: "g7" } }, { id: "ava", grade: "4", lv: { reading: "g4", number: "g4" } },
   { id: "ben", grade: "2", lv: { reading: "g2", number: "g2" } }, { id: "max", grade: "1", lv: { reading: "g1", number: "g1" } }];
 const COL = ["#1e3a5f", "#2d5a3d", "#5b3a8c", "#c45e1a", "#475569"];
 const ROSTER = KIDS.map((k, i) => ({ id: k.id, name: k.id.charAt(0).toUpperCase() + k.id.slice(1), color: COL[i], badge: "#eee", schoolAge: true, grade: k.grade }))
@@ -205,7 +205,7 @@ const WORLDS = [NOW, BEF];
     NOW.run('notebookSettings.ava={ladders:{reading:{on:true,wf:"one"},number:{on:true}}};');
     const wf = pagesOf(build(NOW, "ava").student).map((p) => p.lab);
     ok("Ava (4th) with write-first 'one day a week': Tuesday plain, then a Notes pad, Thursday's front and its back (the grade notebooks' sheet rule)",
-      J(wf) === J(["Read and Answer — Tuesday", "Notes", "Read and Answer — Thursday", "Read and Answer — Thursday (back)"]), wf);
+      J(wf) === J(["Read and Answer — Tuesday", "Notes", "Read and Answer — Thursday", "Read and Answer — Thursday (back)", "Number Thinking — Week 15"]), wf);
   }
   // the tablet: day tags, 🔊 words; paper untouched
   {
@@ -267,8 +267,8 @@ const WORLDS = [NOW, BEF];
   for (const k of KIDS) for (const W of WORLDS) setLad(W, k.id, true, true);
   const cA = txt(card(NOW, "ava")), cS = txt(card(NOW, "sam")), cB = txt(card(NOW, "ben")), cM = txt(card(NOW, "max"));
   fs.writeFileSync(path.join(dir, "card_ava.html"), card(NOW, "ava"));
-  ok("Ava (4th): the number row says plainly there are no shared 4th-grade number questions and no page prints; never the bank card", /There are no shared 4th-grade number questions yet, so no Number thinking page prints at this level\. Pick another level here to print one\./.test(cA) &&
-    /Number thinking: there are no shared 4th-grade number questions yet, so no Number thinking page prints at this level\. Pick another level above to print one\./.test(cA) && !/its card is on this tab|question bank/.test(cA.replace(/\(the question bank\)/g, "")), cA.slice(0, 2400));
+  ok("Ava (4th, no bank): the number row starts the shared 4th-grade rung and says it prints; no 'no shared questions', no bank words (NT_SHARED46)", /Starts at question 1 of 60 in 4th grade\./.test(cA) &&
+    /Number thinking: prints in the notebook as a page of its own — one question for each school day, read by the child/.test(cA) && !/no shared|its card is on this tab|question bank/.test(cA), cA.slice(0, 2400));
   ok("…and her reading line is true: prints on the 2nd and 4th school day, answers on a Teaching Companion page; no 'doesn't print anything'", /Reading passages: prints in the notebook on the 2nd and 4th school day of the week \(Tuesday and Thursday in a full week\) — one passage a day, with the answers on a Teaching Companion page\./.test(cA) && !/doesn’t print anything/.test(cA));
   ok("Sam, Ben, Max: reading + number lines say what prints (number: a page of its own, one question each school day, read by the child, answers for you)",
     [cS, cB, cM].every((c) => /Reading passages: prints in the notebook on the 2nd and 4th school day/.test(c) && /Number thinking: prints in the notebook as a page of its own — one question for each school day, read by the child — with the answers on a page for you in the parent copy\./.test(c) && !/doesn’t print anything/.test(c)));

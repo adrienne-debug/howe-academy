@@ -25,10 +25,9 @@ const CHANGES = [   // [the text now, the text as it was before this feature]
    "function _nsgForms(u){\n  if(_nsgMap&&_nsgMap.u===u) return _nsgMap.map;\n"],
   ["    const t=nsCardTags(area,d.key,c); if(t) map[d.key+\"\\u0001\"+String(c.name)]=t.forms; }); });\n",
    "    const t=nsCardTags(\"number\",d.key,c); if(t) map[d.key+\"\\u0001\"+String(c.name)]=t.forms; }); });\n"],
-  ["  if(area===\"number\"&&u&&typeof _mfpNum100Cards===\"function\") _nsRows(_mfpNum100Cards())",
-   "  if(u&&typeof _mfpNum100Cards===\"function\") _nsRows(_mfpNum100Cards())"],
-  // Hub merge 2026-12-02: the 👀 Quick Look pack's tagging line (MFP_QUICKLOOK) sits in this function too and is number-only.
-  ["  if(area===\"number\"&&u&&typeof _mfpQlCards===\"function\")", "  if(u&&typeof _mfpQlCards===\"function\")"],
+  // 2026-12-02 (NSEXTRAS): the packs' tagging lines became ONE loop over the list of extras; it reads `area` (the baseline: numbers only).
+  ["  if(u&&typeof nsExtras===\"function\") nsExtras(area).forEach(X=>_nsRows(X.cards()).forEach(c=>{ if(!c||c.name==null) return; const id=X.deck+\"\\u0001\"+String(c.name);\n    if(map[id]) return; const t=nsCardTags(area,X.deck,c); if(t) map[id]=t.forms; }));\n",
+   "  if(u&&typeof nsExtras===\"function\") nsExtras(\"number\").forEach(X=>_nsRows(X.cards()).forEach(c=>{ if(!c||c.name==null) return; const id=X.deck+\"\\u0001\"+String(c.name);\n    if(map[id]) return; const t=nsCardTags(\"number\",X.deck,c); if(t) map[id]=t.forms; }));\n"],
   ["  C[area]={u,map}; return map;\n}\n" +
    "// Her \"Yes, start them\" 2026-12-01 to \"games and sprints by shape skill\": each path the kid is ON (🧮 numbers and/or 🔷 shapes)\n" +
    "// tags its own cards. → (deck\\u0001card name) → forms, or null when the kid is on no path. More: NOTES § NSGAMES.\n" +
@@ -52,8 +51,7 @@ const CHANGES = [   // [the text now, the text as it was before this feature]
 console.log("── wiring ──");
 ok("every changed piece is there exactly once (" + CHANGES.length + ")", CHANGES.every(c => IDX.split(c[0]).length === 2), CHANGES.filter(c => IDX.split(c[0]).length !== 2).map(c => c[0].slice(0, 60)));
 let BASE_SRC = IDX; CHANGES.forEach(c => { BASE_SRC = BASE_SRC.replace(c[0], () => c[1]); });
-// (2026-12-02: the Tens and ones pack's one tagged line in _nsgForms, MFP_TENSONES, came after this feature and reads `area` — cut it from the baseline)
-BASE_SRC = BASE_SRC.replace(/^  if\(area==="number"&&u&&typeof _mfpToCards==="function"\)[^\n]*MFP_TENSONES[^\n]*\n/m, "");
+// (2026-12-02: the Tens and ones pack's one tagged line came after this feature; since NSEXTRAS it is part of the one loop above)
 const gA = IDX.indexOf("// NSGAMES_START"), sB = IDX.indexOf("// NSSPRINT_END\n"), gA0 = BASE_SRC.indexOf("// NSGAMES_START"), sB0 = BASE_SRC.indexOf("// NSSPRINT_END\n");
 ok("the change sits inside the NSGAMES / NSSPRINT blocks: everything before NSGAMES_START and after NSSPRINT_END is the baseline's, byte for byte",
   gA > 0 && sB > gA && IDX.slice(0, gA) === BASE_SRC.slice(0, gA0) && IDX.slice(sB) === BASE_SRC.slice(sB0));

@@ -38,7 +38,8 @@ const wire = HTML.slice(HTML.indexOf(W_A), HTML.indexOf(W_B) + W_B.length);
 ok(once(HTML, W_A) && once(HTML, W_B) && HTML.indexOf(W_A) > HTML.indexOf("// NB_MATHPLAY_WIRE_END\n"), "one NB_MP_LINE_WIRE block in index.html, after NB_MATHPLAY_WIRE");
 ok(head(wire).split("\n").length <= 6 && /2026-12-01/.test(head(wire)) && /NOTES_notebook_hub_blocks\.md § NB_MP_LINE_WIRE/.test(head(wire)), "its header: 6 lines or fewer, her dated words, the notes pointer");
 ok(!FB.test(wire) && !NAMES.test(wire) && !SHE.test(wire.replace(/^\/\/.*$/gm, "")) && !/\b(nsKidArea|nsCardsFor|nsCardTags|NS_STRAND_FORMS|kidStage|unitStudies)\b/.test(wire), "the wire: read only, no names, and it tags the pack from the path's own cards (no second copy of the source)");
-const HOOK = '    if(typeof nbMpLinePack==="function") cards.push(...nbMpLinePack(kid,K.stage,cards));   // NB_MP_LINE_WIRE: the Numbers 21–100 pack beside the stage (0–100 lines)\n';
+// (2026-12-02, NSEXTRAS: the hook's words now name every extra pack — the wire reads the one list of extras)
+const HOOK = '    if(typeof nbMpLinePack==="function") cards.push(...nbMpLinePack(kid,K.stage,cards));   // NB_MP_LINE_WIRE: the extra packs beside the stage (NSEXTRAS: 21–100 for the 0–100 lines, Quick Look, Tens and ones)\n';
 const mpw = HTML.slice(HTML.indexOf("// NB_MATHPLAY_WIRE_START"), HTML.indexOf("// NB_MATHPLAY_WIRE_END"));
 ok(once(HTML, HOOK) && mpw.indexOf(HOOK) > mpw.indexOf("const cards=nsCardsFor(kid,\"number\",\"notebook\")") && mpw.indexOf(HOOK) < mpw.indexOf("return {on:true,kid,stage:K.stage"), "one hook line, inside nbMathPlayCtx, right after the path's cards");
 ok((HTML.replace(wire, "").match(/nbMpLinePack/g) || []).length === 2, "nothing else calls it");
