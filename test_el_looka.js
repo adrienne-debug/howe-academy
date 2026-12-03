@@ -43,7 +43,7 @@ const TOK = /\{\{(el|EL):(\w+)(?:@([\d.]+))?\}\}/g;
 const tokens = cut.match(TOK) || [];
 const put = (c, n, a) => { let v = OWN[n]; if (a != null) { const x = K.luRgbOf(v); v = "rgba(" + x.r + "," + x.g + "," + x.b + "," + a + ")"; } return c === "EL" ? v.toUpperCase() : v; };
 const baseSrc = cut.replace(TOK, (m, c, n, a) => put(c, n, a));
-ok(tokens.length === 228 && !/\{\{(el|EL):/.test(baseSrc) && !/EL_LOOKA|elPaint|elLook|EL_PAL|lookUnitTheme/.test(baseSrc.replace(/\/\/ LN_LOOKA_START[\s\S]*?\/\/ LN_LOOKA_END/g, ""))   /* hub 2026-11-30: the 6th-grade look (LN_LOOKA) has its own lookUnitTheme — not this look's */, "baseline: blocks cut, 228 colour literals put back (LR3_LOOKSETS added 2, 2026-12-01), nothing of the look left", tokens.length);
+ok(tokens.length === 223 && !/\{\{(el|EL):/.test(baseSrc) && !/EL_LOOKA|elPaint|elLook|EL_PAL|lookUnitTheme/.test(baseSrc.replace(/\/\/ LN_LOOKA_START[\s\S]*?\/\/ LN_LOOKA_END/g, ""))   /* hub 2026-11-30: the 6th-grade look (LN_LOOKA) has its own lookUnitTheme — not this look's */, "baseline: blocks cut, 223 colour literals put back (LR3_LOOKSETS added 2, 2026-12-01; NB_SCORECARD 2026-12-02 drew the parent page's four score cards from one template: 9 → 4), nothing of the look left", tokens.length);
 const NB = load(src), OLD = load(baseSrc);
 const kidsOf = (N) => Object.keys(N.GENERATORS).filter(k => N.GENERATORS[k].build && N.GENERATORS[k].build.name === "generateEllis");
 const KID = kidsOf(NB)[0];

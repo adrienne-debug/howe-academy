@@ -52,9 +52,11 @@ if (process.argv.includes("--hashes")) { console.log(JSON.stringify(hashes(loadN
 // lincoln/* hashes refreshed ON PURPOSE 2026-11-25 (LN_KIDNAME, test_ln_kidname.js): five built-in number questions print the kid's
 // lincoln/* hashes refreshed ON PURPOSE 2026-11-25 (LN_KIDNAME, test_ln_kidname.js): five built-in number questions print the kid's
 // name with no he/his; with that block and its call line cut out of notebooks.js the old hashes come back exactly. (Values regenerated on the combined hub batch 2026-11-25: LN_KIDNAME on top of LN_ANSWER_SPREAD.)
+// lincoln/* and ellis/* (all but */theme) refreshed ON PURPOSE 2026-12-02 (NB_SCORECARD, test_scores_out_of_code.js): the score block now prints only from the family's own card (ctx.scoreCard);
+// these fixtures hold none, so it is left off. With the card in ctx the old pages come back byte for byte (proved there with made-up numbers).
 const BEFORE = {
- "lincoln/empty": "64ad2f9eebb0328f", "lincoln/mastery": "64ad2f9eebb0328f", "lincoln/cursors": "2f75e56984c7126c", "lincoln/fourDay": "8c8add563addce38", "lincoln/picks": "64ad2f9eebb0328f", "lincoln/theme": "2851b1b36aab33a8",
- "ellis/empty": "a55d33d52e9f7d79", "ellis/mastery": "a55d33d52e9f7d79", "ellis/cursors": "16a766f80275e76f", "ellis/fourDay": "3ed2059ef3ffd768", "ellis/picks": "a55d33d52e9f7d79", "ellis/theme": "2851b1b36aab33a8",
+ "lincoln/empty": "e60d51b7128fd0e1", "lincoln/mastery": "e60d51b7128fd0e1", "lincoln/cursors": "0f00458c4fc1a2ae", "lincoln/fourDay": "c6abfa50d8cf2eee", "lincoln/picks": "e60d51b7128fd0e1", "lincoln/theme": "2851b1b36aab33a8",
+ "ellis/empty": "820928025faf9c8a", "ellis/mastery": "820928025faf9c8a", "ellis/cursors": "0582b0023a1d1553", "ellis/fourDay": "d2cb55a01d6aeb56", "ellis/picks": "820928025faf9c8a", "ellis/theme": "2851b1b36aab33a8",
  "lucy/empty": "6396d3822f2d341e", "lucy/mastery": "6396d3822f2d341e", "lucy/cursors": "0917d7367019f92f", "lucy/fourDay": "85f73d959c6de9c2", "lucy/picks": "6396d3822f2d341e", "lucy/theme": "2851b1b36aab33a8",
  "julian/empty": "401ad528008c582e", "julian/mastery": "42cada3ce1f62e4e", "julian/cursors": "9ced125b47e37ccc", "julian/fourDay": "9129eed9fbe18768", "julian/picks": "b7a02da7fe0a42e9", "julian/theme": "2851b1b36aab33a8",
  "caleb/empty": "a39cc77da9202673", "caleb/mastery": "823cc4a47fc9af24", "caleb/cursors": "724e88357eec6d86", "caleb/fourDay": "5a789a65e40153cf", "caleb/picks": "d2d83137ff5e8bee", "caleb/theme": "2851b1b36aab33a8",

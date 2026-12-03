@@ -15,7 +15,10 @@ const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // LR3_LOOKSETS (2026-12-01, Mom "Yes, build it") now sends these three colours through each older notebook's own colour set.
 // This test checks LR3_TOKFIX itself, so it reads the tree with the LR3_LOOKSETS block cut and lr3Css's call put back;
 // test_lr3_looksets.js covers the sets. (b) also runs on the real tree: no raw token there either.
-const REAL = rd("notebooks.js");
+// STARTER_LADDERS (2026-12-02) is a later block built on this one (the starter notebook prints the ladders; its own test is
+// test_starter_ladders.js, which proves every other notebook byte for byte): it is cut from the file here, so this slice is tested alone.
+const cutSL = (s) => { const a = s.indexOf("  // STARTER_LADDERS_START"), b = s.indexOf("  // STARTER_LADDERS_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // STARTER_LADDERS_END\n".length); return s.split("\n").filter((l) => !/\/\/ STARTER_LADDERS/.test(l)).join("\n"); };
+const REAL = cutSL(rd("notebooks.js"));
 const LS0 = REAL.indexOf("  // LR3_LOOKSETS_START"), LS1 = REAL.indexOf("  // LR3_LOOKSETS_END\n");
 const SRC = (REAL.slice(0, LS0) + REAL.slice(LS1 + "  // LR3_LOOKSETS_END\n".length)).replace("lr3SetFix(LR_CSS, k)", "lr3LuFix(LR_CSS)");
 let pass = 0, fail = 0;

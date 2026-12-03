@@ -28,7 +28,9 @@ const NB = load(src), OLD = load(OLDSRC);
 
 // LINCOLN_DATA's one line: not edited (another branch reorders choices on it; sha of the line as origin/main c7cb6191 has it)
 const PRE = "  var LINCOLN_DATA = ", li = src.indexOf("\n" + PRE) + 1, line = src.slice(li, src.indexOf("\n", li));
-ok(sha(line) === "84ee4ab55cd809b13a5102e9f32894164c444577ec1d8d0537ecfcb5c94dae01", "the LINCOLN_DATA line is byte-identical (sha256 " + sha(line).slice(0, 12) + "…)");
+// refreshed ON PURPOSE 2026-12-02 (NB_SCORECARD, test_scores_out_of_code.js): the score table (iowa_default) left the line for the family's
+// own data; the old line with only that field (and its name in the trailing comment) cut out hashes to this value exactly.
+ok(sha(line) === "1b27c1ba23b89e187a44e3b0727209d37883b35c23c048bba227bb039c04eefd", "the LINCOLN_DATA line is byte-identical (sha256 " + sha(line).slice(0, 12) + "…)");
 const D = new Function(line + "\nreturn LINCOLN_DATA;")();
 const IDS = ["im02", "im07", "im09", "im13", "im16"];
 const item = (id) => D.banks.iowa_math.find(q => q.id === id);

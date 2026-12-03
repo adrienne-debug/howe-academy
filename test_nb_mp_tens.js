@@ -81,8 +81,9 @@ ok(J(["tbuild", "tread", "tenml", "tsame"].map((id) => [K[id].form, K[id].stages
   "forms make / show / place / explain (the notebook's, never the drill's say), offered from stage 4 (Tens) on");
 const valuesOf = (id, M) => { const s = new Set(); M.cards.forEach((c) => { if (K[id].strands.indexOf(c.strand) < 0) return; const v = K[id].value(c); if (v != null) s.add(v); }); return [...s].sort((a, b) => a - b); };
 const held4 = heldOf(MPC[4]), heldP = heldOf(withPack(MPC[4]));
-ok(J([...held4].sort((a, b) => a - b)) === J(range(1, 20)) && !wireWithPack.cards.some((c) => +c.name > 20), "today's wire: a stage-4 kid holds 1–20 (numerals, counting words, 10 + n); the 21–100 pack in Mastery is NOT in ctx.mathPlay");
 const DEC = [30, 40, 50, 60, 70, 80, 90];
+// her yes 2026-12-02 ("Yes, add the tens"): the engine reads the decade words (MP_DECADES), so they are held numbers, pack or not
+ok(J([...held4].sort((a, b) => a - b)) === J(range(1, 20).concat(DEC, [100])) && !wireWithPack.cards.some((c) => +c.name > 20), "today's wire: a stage-4 kid holds 1–20 (numerals, counting words, 10 + n) and 30, 40 … 100 (the decade words); the 21–100 pack in Mastery is NOT in ctx.mathPlay");
 const want = { tbuild: range(11, 19).concat(DEC), tread: range(11, 19).concat(DEC), tenml: range(11, 19).concat(DEC, [100]), tsame: [11, 14, 17].concat(DEC) };
 ok(["tbuild", "tread", "tenml", "tsame"].every((id) => J(valuesOf(id, MPC[4])) === J(want[id])), "stage 4, no pack: offered numbers = the “10 + n” teens and the decade words (thirty … ninety, one hundred)",
   ["tbuild", "tread", "tenml", "tsame"].map((id) => id + ":" + valuesOf(id, MPC[4]).join(",")));
@@ -168,7 +169,7 @@ const TENS = ["tbuild", "tread", "tenml", "tsame"];
 const answerOf = (k, g) => { const m = k === "tread" ? /^It is (\d+)/.exec(g) : k === "tenml" ? / is (\d+), in the box/.exec(g) : null; return m ? +m[1] : null; };
 const stats = {}; const bad4 = []; let n4 = 0;
 [["4", MPC[4]], ["4 + pack", withPack(MPC[4])], ["5", MPC[5]], ["6", MPC[6]], ["6 + pack", withPack(MPC[6])]].forEach(([nm, M]) => {
-  const held = heldOf(M), s = stats[nm] = { weeks: 0, tens: 0, tensCur: 0, tensRev: 0, rev: 0, same: 0, nums: new Set() };
+  const held = heldOf(M), s = stats[nm] = { weeks: 0, tens: 0, tensCur: 0, tensRev: 0, rev: 0, same: 0, nums: new Set(), dec: {} };
   KL.forEach(([kid, lk]) => range(1, 12).forEach((w) => [DATES5, DATES3].forEach((dt) => {
     const c = ctxOf(Object.assign({ weekNum: "week" + w, weekData: { dates: dt, tasks: [] }, mathPlay: M }, lk)), r = gen(NEW, kid, c); n4++;
     const pg = pageOf(r.student, "Math Play — Week"), gpg = pageOf(r.parent, "Grown-Up Guide — Math Play"), f = [];
@@ -182,7 +183,7 @@ const stats = {}; const bad4 = []; let n4 = 0;
       if (!shown.every((x) => held.has(x))) f.push(a.kind + ": a number the kid has no card for " + shown);
       if (ans != null && (shown.indexOf(ans) >= 0 || (!held.has(ans)))) f.push(a.kind + ": its answer " + ans + " is printed or not held");
       if (r.student.indexOf(k.g) >= 0) f.push("a guide line on the child's page");
-      if (dt === DATES5) { s.tens++; if (k.w === "this stage") s.tensCur++; else s.tensRev++; if (a.kind === "tsame") s.same++; shown.forEach((x) => s.nums.add(x)); }
+      if (dt === DATES5) { s.tens++; if (k.w === "this stage") s.tensCur++; else s.tensRev++; if (a.kind === "tsame") s.same++; shown.forEach((x) => s.nums.add(x)); if (Math.max.apply(null, shown.concat([ans || 0])) >= 30) s.dec[a.kind] = (s.dec[a.kind] || 0) + 1; }
     });
     if (dt === DATES5) { s.weeks++; s.rev += Ks.filter((k) => k.w !== "this stage").length; }
     if (/^4/.test(nm) && dt === DATES5 && Ks.filter((k) => k.w === "this stage").length !== 3) f.push("stage 4: not three this-stage asks");
@@ -194,10 +195,11 @@ ok(!bad4.length && n4 >= 500, n4 + " path-kid builds (stages 4, 4 + pack, 5, 6, 
 const avg = (nm, f) => (stats[nm][f] / stats[nm].weeks);
 ok(avg("4", "tens") >= 2 && avg("4", "tens") <= 3.2 && avg("4", "rev") === 2 && avg("4", "tensRev") === 0, "stage 4: about three tens asks a week (" + avg("4", "tens").toFixed(2) + "; the 10 + n cards also feed “Draw 14 dots”) and two look-backs at earlier skills");
 ok(avg("4 + pack", "tens") >= 2.5 && [...stats["4 + pack"].nums].some((x) => x > 20), "stage 4 with the pack: " + avg("4 + pack", "tens").toFixed(2) + " tens asks a week, two-digit numbers past 20");
-ok([...stats["4"].nums].every((x) => x <= 20), "stage 4 without the pack: no number past 20 on the page");
+ok([...stats["4"].nums].every((x) => x <= 20 || (x % 10 === 0 && x <= 100)) && TENS.every((id) => stats["4"].dec[id] > 0), "stage 4 without the pack: past 20, only the decades the kid holds (30, 40 … 100), and every tens kind gets them", stats["4"].dec);
 const sameWeeks = (M) => range(1, 52).filter((w) => /mp-tsame/.test(pageOf(gen(NEW, preK, ctxOf({ weekNum: "week" + w, mathPlay: M })).student, "Math Play — Week"))).length / 52;
 const sw4 = sameWeeks(MPC[4]), swP = sameWeeks(withPack(MPC[4]));
-ok(sw4 > 0.1 && sw4 < 0.4 && swP < 0.4, "The same? is sparing: on " + Math.round(sw4 * 100) + "% of a year's stage-4 weeks (" + Math.round(swP * 100) + "% with the pack)");
+// without the pack it was a third of weeks on 11, 14, 17 alone; the held decade words (2026-12-02) give it seven more numbers
+ok(sw4 > 0.1 && sw4 < 0.6 && swP < 0.4, "The same? is sparing: on " + Math.round(sw4 * 100) + "% of a year's stage-4 weeks (" + Math.round(swP * 100) + "% with the pack)");
 ok(avg("5", "tensRev") > 0.5 && avg("5", "tensCur") === 0 && avg("6", "tensCur") === 0, "later stages: tens asks come back only as look-backs (stage 5: " + avg("5", "tensRev").toFixed(2) + " a week)");
 const tab = gen(NEW, preK, ctxOf({ mathPlay: MPC[4], nbPageTags: true })), tpg = pageOf(tab.student, "Math Play — Week");
 const says = [...tpg.matchAll(/class="mp-ask lnt-q mp-(\w+)" data-nb-say="([^"]*)"/g)].filter((m) => TENS.indexOf(m[1]) >= 0);
