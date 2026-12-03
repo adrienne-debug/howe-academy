@@ -1,12 +1,39 @@
 // test_helper_kid_busy.js — 🙋 HLPBUSY: a kid who is WITH a helper is out of Mom's lineup (her words 2026-12-02).
 // Live 2026-12-02: Grandma (approved for phonics only) took a kid's phonics and the loop sent Mom to that same kid for
 // arithmetic. This runs the REAL HELPERS block + the REAL MOMLOOP block together in one vm (made-up kids), and a control
-// copy sliced from origin/main to prove nothing changes with no helper here / the Helpers page off.
+// copy = THIS tree's index.html with HLPBUSY taken out (the HLPBUSY_START…END block removed, every 🙋 HLPBUSY line undone)
+// to prove nothing changes with no helper here / the Helpers page off. It never reads origin/main, so it means the same
+// before and after the merge.
 // Usage: node test_helper_kid_busy.js
 const fs=require("fs"), vm=require("vm"), path=require("path"), cp=require("child_process");
 const SRC=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
-let OLD=null;
-try{ OLD=cp.execSync("git show origin/main:index.html",{cwd:__dirname,maxBuffer:64*1024*1024}).toString("utf8"); }catch(e){ OLD=null; }
+// The control: this tree minus HLPBUSY. Each changed line is a literal before/after pair that must be found exactly once,
+// so if a later edit touches one of these lines the test says so instead of comparing the new code with itself.
+const UNBUSY_PAIRS=[
+  ['&&!_kwh(hd.kid)){   // 🙋 HLPBUSY: a started session waits while he is with her (read-time; nothing written)', '){'],
+  ['(_hw&&_hw.kid===cursorKid)?("borrowed — "+cap(cursorKid)+" is "+kidWithHelperLbl(_hw.w)):', ''],
+  ['const o={kid:k,', 'return {kid:k,'],
+  ['(w?"helper" : (mlOff(k)?"off" : (!mlReady(k)?"routine" : (mlPaused(k)?"paused" : ((now&&now.kid===k)?"withMom":"waiting")))))', '(mlOff(k)?"off" : (!mlReady(k)?"routine" : (mlPaused(k)?"paused" : ((now&&now.kid===k)?"withMom":"waiting"))))'],
+  [',helper:["#fef3c7","#92400e","with a helper"]};   // 🙋 HLPBUSY', '};'],
+  ['(x.helper?esc(x.helper):c[2])', 'c[2]'],
+  ['&&!(typeof kidWithHelper==="function"&&kidWithHelper(kid)); }catch(e){ return false; }   // 🙋 HLPBUSY', '; }catch(e){ return false; }'],
+];
+const UNBUSY_RES=[
+  /\n    \/\/ 🙋 HLPBUSY \(her words 2026-12-02\)[\s\S]*?_fr\.concat\(_bz\)[^\n]*/g,   // the lay: busy kids behind the others
+  /\n    \/\/ 🙋 HLPBUSY: the later of `until`[\s\S]*?return Math\.max\(w\.until,p\);\n    \};/g,   // the lay: _hbFloor
+  /\n    if\(w\) o\.helper=[^\n]*\n    return o;/g,   // mlStatus's words
+  /\n[^\n]*\/\/ 🙋 HLPBUSY[^\n]*/g,   // every other tagged line is a whole added line
+];
+let unbusyMiss=[];
+function unbusy(src){
+  let x=String(src);
+  const a=x.indexOf("// HLPBUSY_START"), b=x.indexOf("// HLPBUSY_END");
+  if(a<0||b<a) unbusyMiss.push("HLPBUSY block"); else x=x.slice(0,a)+x.slice(b+"// HLPBUSY_END\n".length);
+  UNBUSY_PAIRS.forEach(([n,o])=>{ if(x.split(n).length!==2) unbusyMiss.push(n.slice(0,40)); x=x.split(n).join(o); });
+  UNBUSY_RES.forEach(re=>{ if(!re.test(x)) unbusyMiss.push(String(re).slice(0,40)); re.lastIndex=0; x=x.replace(re,""); });
+  return x;
+}
+const OLD=unbusy(SRC);
 let pass=0, fail=0;
 function ok(c,m,x){ if(c) pass++; else { fail++; console.log("FAIL:",m,x!==undefined?JSON.stringify(x):""); } }
 
@@ -21,8 +48,8 @@ const NEW=blocks(SRC);
 ok(NEW.HELP.includes("// HLPBUSY_START")&&NEW.HELP.includes("// HLPBUSY_END"),"HLPBUSY block lives inside HELPERS");
 ok(/function kidWithHelper\(kid\)/.test(NEW.HELP),"kidWithHelper defined");
 const OLDB=OLD?blocks(OLD):null;
-ok(!!OLDB,"origin/main readable for the control run");
-ok(!OLDB||!OLDB.HELP.includes("kidWithHelper"),"origin/main has no kidWithHelper (the control really is the old code)");
+ok(!!OLDB&&unbusyMiss.length===0,"control = this tree minus HLPBUSY: the block and every before/after pair found exactly once",unbusyMiss);
+ok(!!OLDB&&!OLD.includes("kidWithHelper")&&!OLD.includes("HLPBUSY")&&!OLD.includes("_hbFloor")&&!OLD.includes("_kwh"),"the control really lacks the feature (no kidWithHelper, no HLPBUSY line left)");
 
 function iso(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 const TODAY=iso();
@@ -177,7 +204,7 @@ const GP=Object.assign({},G,{pick:true});
 r=run(NEW,{tasks:T,helpers:{g:GP},days:HERE});
 ok(r.kwh("ava")===null&&r.now().kid==="ava","pick mode, nothing picked: ava is Mom's as before");
 const ctlP=run(OLDB||NEW,{tasks:T,helpers:{g:GP},days:HERE});
-ok(JSON.stringify(r.lay())===JSON.stringify(ctlP.lay()),"pick mode, nothing picked: lay identical to origin/main");
+ok(JSON.stringify(r.lay())===JSON.stringify(ctlP.lay()),"pick mode, nothing picked: lay identical to the code without HLPBUSY");
 r=run(NEW,{tasks:T,helpers:{g:GP},days:{[TODAY]:{g:{arrived:at(10,0),took:{a_ph:true}}}}});
 ok(r.kwh("ava")&&r.now().kid==="ben","pick mode, phonics picked: ava is with Grandma");
 
@@ -208,18 +235,18 @@ ok(r.kwh("cal")&&r.kwh("ava")===null,"cal's only Mom card (10:15) is with Grandm
 ok(r.status().find(x=>x.kid==="cal").state==="done","cal reads done for Mom (nothing left of hers)");
 ok(r.now().kid==="ava","Mom goes to ava as before");
 const ctl3=run(OLDB||NEW,{tasks:T3,helpers:{g:G3},days:HERE});
-ok(JSON.stringify(r.now())===JSON.stringify(ctl3.now()),"…mlNow identical to origin/main here");
+ok(JSON.stringify(r.now())===JSON.stringify(ctl3.now()),"…mlNow identical to the code without HLPBUSY here");
 
 // ── 10. Mom off: helper-held cards behave exactly as today ──────────────────
 const OFF={cursor:0,order:["ava","ben","cal"],momOff:ST};
 r=run(NEW,{tasks:T,helpers:{g:G},days:HERE,momLoop:OFF});
 const ro=run(OLDB||NEW,{tasks:T,helpers:{g:G},days:HERE,momLoop:OFF});
-ok(r.now().momOff&&JSON.stringify(r.now())===JSON.stringify(ro.now()),"Mom off: mlNow identical to origin/main");
+ok(r.now().momOff&&JSON.stringify(r.now())===JSON.stringify(ro.now()),"Mom off: mlNow identical to the code without HLPBUSY");
 L=r.lay();
-ok(JSON.stringify(L)===JSON.stringify(ro.lay()),"Mom off: lay identical to origin/main (phonics with Grandma, Mom cards greyed)");
+ok(JSON.stringify(L)===JSON.stringify(ro.lay()),"Mom off: lay identical to the code without HLPBUSY (phonics with Grandma, Mom cards greyed)");
 ok(!L.find(t=>t.id==="a_ph")._momWait&&L.find(t=>t.id==="a_sp")._momWait,"…phonics not greyed, spelling greyed");
 
-// ── 11. control: no helper here / Helpers page off → identical to origin/main ──
+// ── 11. control: no helper here / Helpers page off → identical to the code without HLPBUSY ──
 if(OLDB){
   const cases=[
     ["no helper at all",{tasks:T}],
