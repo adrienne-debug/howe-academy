@@ -10154,6 +10154,7 @@ function brkTodayAgendaHTML(who,d,extra){
     if(who==="mom"){ const h=momAgendaHtml([]); if(h.indexOf('class="mom-agenda"')>=0) rest=h; }
     else if(extra&&Array.isArray(extra.items)&&extra.items.length) rest=allAgendaHtml([],null,{extra:extra});
   }catch(e){ rest=""; } finally{ kid=_pk; day=_pd; }
+  rest=((typeof ubrHTML==="function")?ubrHTML("agenda",who):"")+rest;   // UNITBREAK: a unit still going this break, under the line
   return brkTodayLineHTML()+rest;
 }
 // 🏖 BRKTODAY_END
@@ -10500,6 +10501,7 @@ function renderScheduleBreakCard(brk){
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
+    ((typeof ubrHTML==="function"&&(brk.type==="holiday"||brk.type==="vacation"))?ubrHTML("sched",kid):"")+   // UNITBREAK: a unit still going this break, inside the break card
     '</div>';
 }
 // ── One-tap kid off (Mom): per-kid calendar override for the schedule day ────────
@@ -48200,6 +48202,7 @@ function kcSchoolHTML(k){
       let _brk=null; try{ _brk=(typeof scheduleBreakToday==="function")?scheduleBreakToday():null; }catch(e){}   // 🏖 KC_BREAK: a break day names the break
       if(!_brk&&typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()) _brk={type:"noweek"};   // 📅 BWNOWEEK: no break behind it (the line below draws her answer 1's words)
       h+='<div style="padding:22px 14px;text-align:center;font-size:15px;font-weight:700;color:var(--muted)">'+(_brk?(_brk.type==="noweek"?'No school week planned \u{1F389}':_brk.type==="cleaning"?'No school today \u2014 it\u2019s cleaning day \u{1F9FD}':'No school today \u2014 '+esc(_brk.name)+' \u{1F389}'):'No school cards today \u{1F389}')+'</div>';   // 📅 BWNOWEEK: no break behind it — her answer 1's words alone
+      if(typeof ubrHTML==="function") h+=ubrHTML("kc",k);   // UNITBREAK: a unit still going this break (names only, no buttons)
     } else {
       const paused=!!bbActive(k);
       h+='<div class="time-slots"'+((paused||!unlocked)?' style="opacity:.35;pointer-events:none;filter:grayscale(.4)'+(unlocked?'':';filter:blur(2px)')+'"':'')+'>';
@@ -54951,6 +54954,146 @@ function unitToggleWeekList(unitId){
   return true;
 }
 // UNITWEEKSW_END
+// UNITBREAK_START — 🏖 A UNIT CAN KEEP GOING ON A BREAK (her words 2026-12-02: "the Thanksgiving unit and all the units need something
+//   that says to do during the break. So like a bypass option for it to still be on the calendar during the break … maybe it doesn't
+//   have a set time"; step 1, her "Yes, both" 2026-12-02 and "Yes, try again" 2026-12-03). The live case: a 6-day topic unit had its
+//   activities ticked on Nov 17, then nothing through the Nov 23–27 break (a holiday with pause "school").
+//   THE SWITCH: on the unit's page, Mom only, "🏖 Keep going on breaks" — OFF by default; one leaf unitStudies/<id>/breakRun (true while
+//   on, removed when off). Offered only for a unit that runs IN ORDER as a Family Time item (a seq track whose lines point at the unit).
+//   A week-by-week unit and a one-kid unit (an ordinary subject) get no switch in this step.
+//   A BREAK DAY AT HOME = today is a holiday or vacation record (scheduleBreakToday, the Schedule's own test; not a cleaning day, not a
+//   week with no record) whose pause is "school" or "chores" — no record on the day says "all" or "trip", and tripDay(today) is empty —
+//   on a Mon–Fri the unit's block and item run on, from its start date, not paused (FTPAUSE). Full break weeks and one holiday inside a
+//   school week read the same: only the calendar and the unit's place are asked, never a week record.
+//   ON SUCH A DAY, for each unit with the switch on and a day left: "Still going this break" with the unit's NEXT day (title,
+//   activities, read-aloud, books, links, the cards it opens) and NO time — on the Schedule's break card, Mom's / Dad's break agenda
+//   and Kids' Corner's break line. Mom ticks an activity through unitActivityDone (the Units page's and Today's card's own ✓: same
+//   points, same log). "✓ Done for today" moves the place on by ONE sitting through famProgBump (the writer Mom's card tick uses — a
+//   plain counter at famProgress/<block>/<item>/done, tied to no week or card), and saves one leaf unitStudies/<id>/breakDone =
+//   {d: today, from: the place before} so it happens once a day on every device; "↩ Undo" takes that one sitting back and removes the
+//   leaf. A break day is never a run day (famRunDates / uftBaseRuns skip it), so the sitting is never "owed", the pace (perWeek) and
+//   the lesson map's past days are untouched, and after the break the unit carries on from its new place on its normal days.
+//   Kids see the day and the activity names — no new buttons. Nothing here lays a card or writes a week; smapIsOff, uftOnDay,
+//   famKidIn, the evening sweep, the week projection / Week page and plan dates are untouched. Every save: Mom only, db && !_dryRun().
+function ubrOn(u){ return !!(u&&u.breakRun===true); }
+function ubrJ(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
+function ubrLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
+function ubrToday(){ return (typeof calNormDate==="function"&&typeof _todayStr==="function")?calNormDate(_todayStr()):((typeof cbTodayISO==="function")?cbTodayISO():""); }
+// the unit's IN-ORDER Family Time item → {id, key, b, it}, or null (week by week, a one-kid subject, not on the schedule)
+function ubrItem(uid){
+  if(!uid||typeof famDefs!=="function") return null; const defs=famDefs();
+  for(const id of Object.keys(defs)){ const b=defs[id]; if(!b) continue;
+    for(const it of famList(b.items)){ if(!it||!it.key) continue; const tr=famTrack(it);
+      if(tr&&tr.mode==="seq"&&famList(tr.list).some(function(l){ return l&&l.u&&l.u.id===uid; })) return {id:id,key:it.key,b:b,it:it}; } }
+  return null;
+}
+// today, when it is a break day at home → its date; else ""
+function ubrBreakDay(){
+  let brk=null; try{ brk=(typeof scheduleBreakToday==="function")?scheduleBreakToday():null; }catch(e){ brk=null; }
+  if(!brk||(brk.type!=="holiday"&&brk.type!=="vacation")||(brk.pause!=="school"&&brk.pause!=="chores")) return "";
+  const ds=ubrToday(); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return "";
+  try{ if(typeof tripDay==="function"&&tripDay(ds)) return ""; }catch(e){ return ""; }
+  const C=(typeof calendarData!=="undefined"&&calendarData)||{}; let bad=false;
+  [C.holidays,C.vacations].forEach(function(coll){ Object.values(coll||{}).forEach(function(v){ if(!v) return; const s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date);
+    if(s&&ds>=s&&ds<=e&&(v.pause==="all"||v.pause==="trip")) bad=true; }); });
+  return bad?"":ds;
+}
+// the unit on that day → {uid, u, at, d, label, n, total, done} with the day to show, or null (switch off, not its day, finished)
+function ubrNext(uid,ds){
+  const u=utUnits()[uid]; if(!ubrOn(u)||!ds) return null;
+  const at=ubrItem(uid); if(!at||at.b.off) return null;
+  const tr=famTrack(at.it), dow=uftParse(ds).getDay(); if(dow<1||dow>5) return null;
+  const dn=UFT_DN[UFT_DOW[dow]]; if(!famRunsOn(at.b.days,dn)||!famRunsOn(at.it.days,dn)) return null;
+  if(tr.paused&&!uftOk(tr.pauseFrom)) return null; if(uftPausedOn(tr,ds)) return null;
+  if(uftOk(tr.startDate)&&ds<tr.startDate) return null;
+  const sit=famSittings(at.it), mk=u.breakDone, done=!!(mk&&mk.d===ds&&typeof mk.from==="number");
+  const idx=done?mk.from:famDoneN(at.id,at.key); if(idx<0||idx>=sit.length) return null;
+  const label=sit[idx], l=utLineFor(at.it,label), d=(l&&l.u&&l.u.id===uid)?utDay(u,l.u.d):null;
+  return {uid:uid,u:u,at:at,d:d,label:label,n:idx+1,total:sit.length,done:done};
+}
+// every unit to show today (kid = only the units that kid is in) → [ubrNext…]
+function ubrToShow(kid){
+  const ds=ubrBreakDay(); if(!ds) return []; const us=utUnits(), out=[];
+  Object.keys(us).forEach(function(uid){ const u=us[uid]; if(!ubrOn(u)) return; let x=null; try{ x=ubrNext(uid,ds); }catch(e){ x=null; } if(!x) return;
+    if(kid&&famItemKids(x.at.b,x.at.it).indexOf(kid)<0) return; out.push(x); });
+  return out;
+}
+function ubrUnitHTML(x,mom){
+  const u=x.u, d=x.d, E=esc, uid=ubrJ(x.uid); let h='<div data-ubr-unit="'+E(x.uid)+'" style="padding:10px 0 4px;border-top:1px solid #e9d5ff">';
+  h+='<div style="font-size:16px;font-weight:800;color:#1f2937">'+(u.emoji?'<span class="memoji">'+E(u.emoji)+'</span> ':'')+E(u.title||x.at.it.name||"Unit")+'</div>';
+  h+='<div style="font-size:13px;font-weight:700;color:#5b21b6;margin-top:2px">'+(d&&d.n?'Day '+d.n+(d.t?' \u2014 '+E(d.t):''):E(x.label))+' <span style="font-weight:600;color:var(--muted)">\u00B7 '+x.n+' of '+x.total+' \u00B7 no set time</span></div>';
+  if(d){
+    const acts=(typeof dcActivities==="function")?dcActivities({day:Object.assign({uid:x.uid},d),u:u}):[];
+    const kids=(typeof dcActKids==="function")?dcActKids(u):[], log=u.activityLog||{};
+    acts.forEach(function(a){ h+='<div data-ubr-act="'+E(a.key||"")+'" style="margin-top:6px;font-size:13px;font-weight:700;color:#1f2937">\u{1F3A8} '+E(a.title||"Activity");
+      if(mom&&a.key&&kids.length){ h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">';
+        kids.forEach(function(k){ const on=!!(log[k]||{})[a.key];
+          h+='<button data-ubr-actkid="'+E(k)+'" onclick="ubrActTap(\''+uid+'\',\''+ubrJ(k)+'\',\''+ubrJ(a.key)+'\')" style="min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid '+(on?'#86efac':'#c4b5fd')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#5b21b6')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+E((typeof dcName==="function")?dcName(k):k)+' '+(on?'\u2713':'\u25CB')+'</button>'; });
+        h+='</div>'; }
+      h+='</div>'; });
+    const r=d.read; if(r&&r.mode) h+='<div style="margin-top:6px;font-size:12.5px;color:#374151">'+(r.mode==="listen"?'\u{1F3A7} Listen':(r.mode==="mom"?'\u{1F4D6} Mom reads':'\u{1F5E3} Recite'))+(r.what?' \u2014 '+E(r.what):'')+'</div>';
+    const res=d.res||{};
+    (res.books||[]).forEach(function(b){ if(b&&b.title) h+='<div style="margin-top:4px;font-size:12.5px;color:#374151">\u{1F4DA} '+E(b.title)+(b.by?' by '+E(b.by):'')+'</div>'; });
+    const ln=(res.links||[]).filter(function(l){ return l&&l.url&&/^https?:\/\//i.test(String(l.url)); });
+    if(ln.length) h+='<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">'+ln.map(function(l){ return '<a href="'+E(l.url)+'" target="_blank" rel="noopener noreferrer" style="font-size:12.5px;font-weight:700;color:#1d4ed8">\u{1F517} '+E(l.label||l.url)+'</a>'; }).join("")+'</div>';
+    const nm=[]; (d.cards||[]).forEach(function(c){ (c&&c.names||[]).forEach(function(s){ if(s) nm.push(s); }); });
+    if(nm.length) h+='<div style="margin-top:4px;font-size:12.5px;color:#374151">\u{1F0CF} New cards: '+E(nm.join(", "))+'</div>';
+  }
+  if(mom){ h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">';
+    if(x.done) h+='<span data-ubr-done="1" style="font-size:13px;font-weight:800;color:#15803d">Done for today \u2713</span><button data-ubr-undo="1" onclick="ubrUndo(\''+uid+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u21A9 Undo</button>';
+    else h+='<button data-ubr-donebtn="1" onclick="ubrDone(\''+uid+'\')" style="min-height:36px;padding:6px 14px;border-radius:10px;border:none;background:#5b21b6;color:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u2713 Done for today</button>';
+    h+='</div>'; }
+  else if(x.done) h+='<div data-ubr-done="1" style="margin-top:6px;font-size:13px;font-weight:800;color:#15803d">Done for today \u2713</div>';
+  return h+'</div>';
+}
+// the part, for one screen: where = "sched" | "agenda" | "kc"; kid = only that kid's units ("" = all). Kids' Corner gets no buttons.
+function ubrHTML(where,kid){
+  try{
+    const R=(typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[]; const k=(kid&&R.indexOf(kid)>=0)?kid:"";
+    const xs=ubrToShow(k); if(!xs.length) return "";
+    const mom=where!=="kc"&&typeof momHere==="function"&&momHere();
+    return '<div data-ubr="'+esc(where)+'" style="margin:12px auto;width:100%;box-sizing:border-box;max-width:560px;text-align:left;background:#faf5ff;border:1.5px solid #c4b5fd;border-radius:14px;padding:10px 14px 8px;font-family:\'DM Sans\',sans-serif">'+
+      '<div style="font-size:12px;font-weight:800;color:#5b21b6;text-transform:uppercase;letter-spacing:.6px;padding-bottom:6px">\u{1F3D6} Still going this break</div>'+xs.map(function(x){ return ubrUnitHTML(x,mom); }).join("")+'</div>';
+  }catch(e){ return ""; }
+}
+// ── Mom's taps ──
+function ubrActTap(uid,kid,key){ if(!(typeof momHere==="function"&&momHere())||typeof unitActivityDone!=="function") return false; if(!ubrNext(uid,ubrBreakDay())) return false; unitActivityDone(uid,kid,key); return true; }
+function ubrDone(uid){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  const x=ubrNext(uid,ubrBreakDay()); if(!x||x.done) return false;   // once a day
+  const mk={d:ubrBreakDay(),from:famDoneN(x.at.id,x.at.key)};
+  famProgBump(x.at.id,x.at.key,1);   // the place moves on one sitting — the writer Mom's card tick uses
+  x.u.breakDone=mk; if(ubrLive()) db.ref("unitStudies/"+uid+"/breakDone").set(mk);
+  if(typeof renderAll==="function") renderAll();
+  return true;
+}
+function ubrUndo(uid){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  const x=ubrNext(uid,ubrBreakDay()); if(!x||!x.done) return false;   // only today's tap
+  famProgBump(x.at.id,x.at.key,-1);
+  delete x.u.breakDone; if(ubrLive()) db.ref("unitStudies/"+uid+"/breakDone").set(null);
+  if(typeof renderAll==="function") renderAll();
+  return true;
+}
+// ── the switch (the unit's page, Mom only, an in-order Family Time unit) ──
+function ubrSwHtml(u){
+  if(!u||!u.id||!(typeof momHere==="function"&&momHere())||!ubrItem(u.id)) return "";
+  const on=ubrOn(u);
+  return '<div data-ubrsw="1" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px">'+
+    '<span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">\u{1F3D6} Keep going on breaks'+(on?'':' <span style="font-weight:800;color:#b45309">\u00B7 off</span>')+
+    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen with no set time. Tap \u2713 Done for today there to move on one day.</div></span>'+
+    '<button onclick="ubrToggle(\''+ubrJ(u.id)+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(on?'\u2713 On':'\u25CB Off')+'</button></div>';
+}
+function ubrToggle(uid){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  const u=utUnits()[uid]; if(!u||!ubrItem(uid)) return false;
+  const next=!ubrOn(u); if(next) u.breakRun=true; else delete u.breakRun;
+  if(ubrLive()) db.ref("unitStudies/"+uid+"/breakRun").set(next?true:null);   // ONE targeted set; off = the leaf removed
+  else if(typeof gwShowToast==="function") gwShowToast("\u{1F3D6} Keep going on breaks "+(next?"on":"off")+" (dry run \u2014 nothing saved)");
+  if(typeof renderAll==="function") renderAll();
+  return true;
+}
+// UNITBREAK_END
 // UNITGATHER_START — 🧾 one gatherer for a unit's things (PLAN_unit_sheet_2026-11-19.md §4.0, §8.2 slice 2 lean). Her ask 2026-11-19:
 // "could you go into deep planning of how we could make the sheet that goes with the units more impressive that collects all the
 // things etc?"; a beta mom's answer 2026-11-20: Mom's sheet = "Supplies to gather, Books to get, Pages to print", the week before;
@@ -58778,6 +58921,7 @@ function renderUnitDetail(u){
       h+='</div>';
     }
     if(typeof uwSwHtml==="function") h+=uwSwHtml(u);   // UNITWEEKSW: 📅 This week list switch, under 📓 Include in notebooks
+    if(typeof ubrSwHtml==="function") h+=ubrSwHtml(u);   // UNITBREAK: 🏖 Keep going on breaks (an in-order Family Time unit)
     if(typeof unitMixPicsHtml==="function") h+=unitMixPicsHtml(u);   // UNITMULTIPIC: 🎲 Multiple pictures switch
     h+=_unitPicsBtnHtml(u);   // UNIT_PICS: 🖼 Find pictures (Wikipedia, in this browser)
     if(typeof laIrrHtml==="function") h+=laIrrHtml(u,esc);   // LAIRR: ＋ Add Irregulars (Language Arts unit only; units step 9, 2026-10-26)
