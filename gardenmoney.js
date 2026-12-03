@@ -357,6 +357,7 @@ function formHTML() {
       f.files.map((x, i) => '<div class="gdm-th">' + (x.pdf ? '<div class="gdm-pdf">📄 PDF</div>' : '<img alt="" src="' + esc(x.url) + '">') + '<button aria-label="Take this photo off" onclick="gdmDrop(' + i + ')">✕</button></div>').join("") +
       (f.files.length < RC_MAX ? '<label class="gdm-add"><input type="file" accept="image/*,application/pdf,.pdf" multiple onchange="gdmPick(this)" style="display:none">' + (f.adding ? '⏳' : '＋ 📸') + '</label>' : '') + '</div></div>';
     h += k ? '<div class="gdm-f gdm-wide"><button class="gdm-btn main"' + (f.busy || !f.files.length ? ' disabled' : '') + ' onclick="gdmRead()">' + (f.busy ? '⏳ Reading…' : '✨ Read it') + '</button></div>'
+      : call("dry", false) ? '<div class="gdm-sub gdm-wide gdm-warn">Trying it out (dry run): nothing is read or saved here — type the lines in below to see how it works.</div>'
       : '<div class="gdm-sub gdm-wide gdm-warn">No Claude key on this device, so it can\'t read the receipt — type the lines in below.</div>';
     if (f.files.length) h += '<label class="gdm-tick gdm-wide"><input type="checkbox"' + (f.keep ? ' checked' : '') + ' onchange="gdmKeep(this.checked)"> Keep the photos with this receipt (handy for returns)</label>';
   } else if (f.had) {
@@ -442,7 +443,7 @@ async function gdmPick(input) {
   f.adding = false; if (ui.form === f) redraw();
 }
 async function gdmRead() {
-  const f = F(); if (!f || !can() || f.busy) return;
+  const f = F(); if (!f || !can() || f.busy || call("dry", false)) return;   // a dry run never calls the reader
   const fn = fetchFn(); if (!fn) { f.msg = "Reading isn't available on this device — type it in below."; redraw(); return; }
   f.busy = true; f.msg = ""; redraw();
   try { f.msg = await read(f, key(), fn); } catch (e) { f.msg = String((e && e.message) || e); }

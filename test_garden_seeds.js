@@ -350,7 +350,7 @@ console.log("\n# tabs, names, words");
 {
   const S = ready({});
   const tabs = S.html().match(/class="gdn-tab[^"]*" onclick="gdnSec\(&#39;(\w+)&#39;\)"/g) || S.html().match(/gdnSec\('(\w+)'\)">[^<]+<\/button>/g);
-  ok("the tab order: This week · Crops · 🫘 Seeds · (🥕 Harvest, GARDENHARVESTPAGE 2026-12-03) · ⚙ My garden", /📅 This week<\/button><button[^>]*>🌱 Crops<\/button><button[^>]*>🫘 Seeds<\/button><button[^>]*>🥕 Harvest<\/button><button[^>]*>⚙ My garden<\/button>/.test(S.html()));
+  ok("the tab order: This week · Crops · 🫘 Seeds · (🥕 Harvest, GARDENHARVESTPAGE 2026-12-03) · (💰 Money, GARDENMONEYHOOK 2026-12-03) · ⚙ My garden", /📅 This week<\/button><button[^>]*>🌱 Crops<\/button><button[^>]*>🫘 Seeds<\/button><button[^>]*>🥕 Harvest<\/button><button[^>]*>💰 Money<\/button><button[^>]*>⚙ My garden<\/button>/.test(S.html()));
   ok("every new window name starts with gdn and every new class with gdn-", /Object\.assign\(window,\{[\s\S]*gdnSeedAdd,gdnSeedEdit[\s\S]*gdnSeedOther,/.test(SRC) && !/class="(?!gdn-)[a-z]/.test(S.html().replace(/<nav\/>/, "")));
   ok("the Seeds code is a marked block, GARDENSEEDS_START … GARDENSEEDS_END, with her words and the date", SRC.indexOf("// GARDENSEEDS_START") > 0 && SRC.indexOf("// GARDENSEEDS_END") > SRC.indexOf("// GARDENSEEDS_START") && /GARDENSEEDS_START[^\n]*2026-12-02/.test(SRC) && /i do freeze my seeds/.test(SRC));
   ok("index.html is untouched by this tab: it never names the seed records", !/garden\/seed/.test(INDEX) && !/gdnSeed/.test(INDEX));
