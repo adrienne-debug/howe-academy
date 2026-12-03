@@ -979,27 +979,36 @@ MFP_QUICKLOOK, NSROUTE and ROUTESEE. What the hub changed by hand while joining:
 
 ## NB_SCORECARD
 
-`// NB_SCORECARD_START` in `notebooks.js` (Mom 2026-12-02, "Yes, move them", to: "Shall I move the boys' test scores out of the
-shared notebook code?"). The 6th-grade builder's Weekly Review and the 4th-grade builder's Mission Briefing and second parent
-page printed two real children's standardized-test results from tables typed into `notebooks.js` — a file every family's app
-loads. The tables are gone; the builders print what the family's own data holds.
+`// NB_SCORECARD_START` in `notebooks.js` and `// NBSCORECTX_START` in `index.html` (Mom 2026-12-02: "Yes, move them", to:
+"Shall I move the boys' test scores out of the shared notebook code?"; then, the same day, "i think just link their test data
+thats in another place in the app"). The 6th-grade builder's Weekly Review and the 4th-grade builder's Mission Briefing and second
+parent page printed two real children's standardized-test results from tables typed into `notebooks.js` — a file every family's
+app loads. The tables are gone; the builders print a card built from the family's own test reports.
 
-- **Where:** `notebookSettings/<kid>/scoreCard` (the kid's own notebook settings, already loaded on every device of that
-  family). `haNbContext` in `index.html` hands it over as `ctx.scoreCard`; nothing in the app writes it and there is no screen
-  for it yet (it is saved by hand, with Mom's approval).
-- **Shape** (one shape for both builders; every value is a string, printed as text):
-  `{ test_date: "Month YYYY", iowa: [{ subject, ge, npr, flag }…], cogat: { verbal, quantitative, nonverbal }, focus: [{ head, note, tone }…] }`
-  - `iowa` — the table rows in print order. `ge` as printed after "GE" (keep "x.0" as a string), `npr` as printed ("NNth"),
-    `flag` one of `focus` `growing` `building` `strong` `elite` (the 6th-grade badge words; the 4th grade prints it in capitals).
-  - `cogat` — the 6th-grade Weekly Review's CogAT line (optional; no `cogat` → no CogAT line).
-  - `focus` — the 4th-grade parent page's "🎯 Iowa Focus Areas" cards: `head` (the card's title line), `note` (its text),
-    `tone` `red` or `blue` (optional; no `focus` → no cards, the Running Record moves up).
-  - Lists may come back from the database as `{"0":…,"1":…}`; the reader takes both.
-- **No card** (another family, or before it is saved): the score block is left off — 6th grade: last week's stats fill the
-  green box alone (the sections below move up); 4th grade: the "Notes & doodles" box takes the table's place, nothing else moves;
-  parent page: the Running Record moves up. Nothing is made up. An empty or junk card prints exactly as no card.
-- **Why not `plans/<kid>/scores`** (the Scores strip's home for full reports): the notebook prints a chosen test with Mom's own
-  flags, order and coaching notes, which that home does not hold, and the 6th-grade page is labelled "Iowa baseline" (one chosen
-  test), not "latest". A later step could build the card from a chosen report there; asked of Mom in the hand-over.
-- Test: `test_scores_out_of_code.js` (rebuilds the old file with made-up numbers; byte for byte with the card; only the score
-  block without it; no typed-in table left in any shipped file; page fit in Chrome).
+- **Source:** `plans/<kid>/scores/<YYYY-MM>` (and `<YYYY-MM>-cogat`) — the reports the 📊 Test scores strip in Mom HQ ▸
+  Curriculum shows (`SCORES_START`, `scList`), already loaded into `roadmapData` on every device. `haNbContext` passes
+  `scoreCard: nbScoreCardCtx(kid)`. Read only: no write, no new setting, no editor. A report added there reaches the notebook.
+- **Pick:** Iowa = the latest report (by key) that has `tests`; CogAT = the latest that has `batteries`. Neither → `null`.
+- **Card** (the shape `nbScoreCard` reads; every value text):
+  `{ test_date: "Nov 2026", iowa: [{ key, subject, ge, npr, flag }…], cogat: { verbal, quantitative, nonverbal } | null, focus: [{ head, note, tone }…] }`
+  - `iowa` — the eight single-subject tests only (reading, written_expression, conventions, vocabulary, mathematics,
+    computation, social_studies, science; no totals or composites), each one the report has with a percentile, lowest
+    percentile first (ties in that order). `subject` = the label the pages printed (Written Expr., Social Studies…), `ge` as
+    stored ("—" when missing), `npr` as an ordinal ("3rd", "11th", "22nd").
+  - `flag` by rule, no hand labels: the lowest row `focus`; then ≥ 90 `elite`, ≥ 70 `strong`, ≥ 40 `building`, else `growing`.
+    The 4th-grade page has no colour of its own for `building`; it wears the `growing` badge (text BUILDING).
+  - `cogat` — the three battery percentiles as ordinals ("" for one the report lacks); `null` without a CogAT report.
+  - `focus` — cards from the report only (the app never writes coaching text): the three lowest Iowa rows (red, red, blue)
+    and, with a CogAT report, its lowest of verbal / quantitative / nonverbal (blue), in the order row 1, row 2, CogAT, row 3.
+    Head `CONVENTIONS · NNth %ile · GE N.N` (no GE part when missing) / `COGAT VERBAL · NNth %ile`. Note = that subject's
+    strands from `domains` below the national average (`diff < 0`), weakest first, at most three, as `Spelling NN% ·
+    Capitalization NN%` (names by `scStrandLabel`, `language_*` folded in by `SC_ALIAS`), else "No strand below the national
+    average." — or an empty note when the report has no skill areas for that subject; the CogAT card's note is `SAS <sas> · stanine <n>` (whichever the report has).
+- **Pages:** the 6th-grade Weekly Review prints five rows, picked by `key` in its builder (conventions, reading, computation,
+  mathematics, vocabulary), plus the CogAT line; the 4th-grade Mission Briefing prints all eight rows and its parent page the
+  focus cards. The `focus` flag is the lowest of all eight, so the 6th-grade five can show no "#1 focus" badge.
+- **No report** (another family, or a kid without one): the score block is left off — 6th grade: last week's stats fill the
+  green box alone (the sections below move up); 4th grade: the "Notes & doodles" box takes the table's place, nothing else
+  moves; parent page: the Running Record moves up. Nothing is made up.
+- Test: `test_scores_out_of_code.js` (made-up reports only: the card rules; byte for byte with a card as the old file; only the
+  score block without one; no typed-in table left in any shipped file; page fit in Chrome).
