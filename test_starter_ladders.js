@@ -53,7 +53,7 @@ ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const cutOut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b); return s.slice(0, i) + s.slice(j + b.length); };
 const BASE_NB = cutOut(SRC, "  // STARTER_LADDERS_START", "  // STARTER_LADDERS_END\n").split("\n").filter((l) => !/\/\/ STARTER_LADDERS/.test(l)).join("\n");
 const BASE_IX = cutOut(IX, "// STARTER_LADDERS_START", "// STARTER_LADDERS_END\n").split("\n").filter((l) => !/\/\/ 📓 STARTER_LADDERS/.test(l)).join("\n");
-ok("the baselines hold nothing of the feature", !/STARTER_LADDERS|slWeek|slPush|slFinish|LR3_LOOKS\.gn|nbLadStarter/.test(BASE_NB + BASE_IX));
+ok("the baselines hold nothing of the feature (STARTERTIDY's typeof-guarded nbLadStarter calls elsewhere aside)", !/STARTER_LADDERS|slWeek|slPush|slFinish|LR3_LOOKS\.gn|nbLadStarter/.test((BASE_NB + BASE_IX).split('typeof nbLadStarter==="function"&&nbLadStarter(').join("")));
 ok("the baselines are the trees with exactly the block + the marked lines out", BASE_NB.length === SRC.length - nbBlk.length - "  // STARTER_LADDERS_END\n".length - mkN.reduce((a, l) => a + l.length + 1, 0) &&
   BASE_IX.length === IX.length - ixBlk.length - "// STARTER_LADDERS_END\n".length - mkI.reduce((a, l) => a + l.length + 1, 0));
 const HOOK = "_internal: {";

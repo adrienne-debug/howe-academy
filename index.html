@@ -51613,6 +51613,7 @@ function nbLevelGrade(kid){
 }
 function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
 function nbKidLabel(kid,label){ const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;
+  if(/ \(starter notebook\)$/.test(label)&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return label.replace(/\(starter notebook\)$/,"("+lv.short+" · starter notebook)");   // STARTERTIDY: a starter kid's chip names the grade the notebook follows, as the others' do (it had none — study 2026-12-02)
   return label.replace(/\((Pre-K|K|\d{1,2}(?:st|nd|rd|th))(?= )/,"("+lv.short); }
 function nbSetGradeOverride(kid,v){ if(!momHere()) return;
   const key=nbLvKey(v); if(key&&NB_LEVEL_CHOICES.indexOf(key)<0) return; if(!key&&String(v==null?"":v).trim()) return;
@@ -61012,7 +61013,7 @@ function renderNotebook(el){
         '</div>'+
       '</div>';
   } else {
-    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from his drills — no personal info needed.</div>';
+    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&typeof nbLadStarter==="function"&&nbLadStarter(sel))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid)
   }
   // Lincoln-only: generate his reading story in-app via Claude. The key comes from
   // config/anthropic_key (mastAIKey) like every other AI feature in the app, falling back
@@ -61278,7 +61279,7 @@ function renderNotebook(el){
         '<span style="margin-left:auto">'+_nbMomLockHtml()+'</span>'+
       '</div>'+
       '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px">Pick a kid, then tap 🖨 Print — it makes a letter-size PDF that prints from any browser, iPad or iPhone.</div>'+   // QA_BATCH1 (10/4): was the old Cmd/Ctrl+P instructions
-      (typeof notebookTipHtml==="function"?notebookTipHtml():"")+   // 💡 FIRST_TIPS
+      (typeof notebookTipHtml==="function"?notebookTipHtml(sel):"")+   // 💡 FIRST_TIPS · STARTERTIDY: the kid, so a starter kid's tip is true for the starter
       wkPickHtml+
       '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'+chips+'</div>'+
       (HA_IS_HOWE?'<button onclick="haNbCombinedParent()" style="width:100%;padding:11px;border-radius:11px;border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:16px">📚 Combined Parent Guide — all 4 kids in one packet</button>':'')+   // QA_BATCH1 (10/4): Howe only — it builds the four Howe kids' guides
@@ -84510,7 +84511,15 @@ function schedTipHtml(kid){
     "Some cards open what you need: the <b>Drills</b> card has “\u{1F4C2} Open drills”, a notebook card is the printed page for that day.",
     "When the list is done, afternoon chores come next."]);
 }
-function notebookTipHtml(){
+function notebookTipHtml(kid){
+  // STARTERTIDY: a kid on the starter notebook (no notebook of their own) — only what it prints today: unit pages, Spelling, the two
+  // ladder pages when they're on; no "one page a day", cover or "follow the drills" (study 2026-12-02). Everyone else: as before.
+  if(kid&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return firstTipBox("notebook","How notebooks work",[
+    cap(kid)+"’s starter notebook prints only the pages that are turned on: a unit’s pages, the <b>\u{1F4DD} Spelling</b> page, and the <b>\u{1F4D6} Read and answer</b> and <b>\u{1F522} Number thinking</b> pages when those ladders are switched on (the <b>\u{1F4DA} Ladders</b> card). With nothing on, it prints one page that says so.",
+    "Tap <b>\u{1F5A8} Print notebook</b>. It makes a PDF; on an iPad it lands in <b>Files</b> — open it, tap <b>Share → Print</b>.",
+    "<b>\u{1F5A8} Print parent guide</b> is for you: a page naming this week’s pages, plus the answers to the ladder pages when they print.",
+    "Print before Monday.",
+    "<b>\u{1F441} Look first</b> is just a quick peek on screen (printing from it only works in Chrome)."]);
   return firstTipBox("notebook","How notebooks work",[
     "Each kid gets a printed notebook for the week — one page a day, plus a cover and a few extra pages.",
     "Tap <b>\u{1F5A8} Print notebook</b>. It makes a PDF; on an iPad it lands in <b>Files</b> — open it, tap <b>Share → Print</b>.",
