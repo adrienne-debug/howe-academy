@@ -19,6 +19,7 @@
 // visit (no service worker yet) and a browser without one bounce exactly as before.
 (function(){if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return;try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)return;}catch(e){}var s=document.documentElement.outerHTML;var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;}h=Math.abs(h).toString(36);var u=new URL(location.href);if(u.searchParams.get('_h')!==h){try{if(sessionStorage.getItem('ha_h_tried')){return;}sessionStorage.setItem('ha_h_tried','1');}catch(e){}u.searchParams.set('_h',h);location.replace(u.href);}})();
 </script>
+<script>/*GUESTSCREEN*/try{var g="ha_guest"+location.pathname.replace(/index\.html$/,"");if(/[?&]kiosk=guest(&|$)/.test(location.search))localStorage.setItem(g,"1");if(localStorage.getItem(g)){window.HA_GUEST=g;document.write("<style id=ha-guest-css>body>:not(#ha-guest){display:none!important}<\/style>")}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet"/>
@@ -8381,6 +8382,7 @@ const HQ_SCREENS=[
   ["\u{1F9ED}","General tablet","kiosk=general","Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
+  ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
   ["\u{1F3E0}","The whole app","","Normal device — everything"]
 ];
 function hqLinksCard(){
@@ -10103,6 +10105,13 @@ function helperGiveBtnsHTML(){
 }
 // HELPERGIVE_END
 // ── HELPERS_END ──
+// FULLHOUSE_START — 🏠 Full-house board: a guest-filled house's reminders (asked 2026-12-03: "Remembering who needed what";
+//   go 2026-12-04). fullhouse.js (lazy) holds it. Read only for the room at ?kiosk=house; Mom edits from her HQ door.
+HA_LAZY_FILES.fullhouse="fullhouse.js";
+function fhKiosk(){ try{ return /[?&]kiosk=house/.test(location.search)||HA_LS.getItem("ha_kiosk")==="house"; }catch(e){ return false; } }
+function fhGo(f,a){ haLazyLoad("fullhouse").then(function(){ window[f](a); },function(){ if(typeof gwShowToast==="function") gwShowToast("Couldn\u2019t open that"); }); }
+function fhDoor(){ return momHere()?_hqGroup("\u{1F3E0}","Full house",[_hqRowFn("fhGo('fhSheet')","\u{1F3E0}","Full-house board","Rules, today\u2019s plan, whose turn, things to do")]):""; }
+// FULLHOUSE_END
 function renderMomHQ(el,ah){
   if(!el){el=document.getElementById("content");if(!el)return;}
   let h=(ah||'')+'<div class="rules-wrap">';
@@ -10145,6 +10154,7 @@ function renderMomHQ(el,ah){
     _hqRow("report","📋","Weekly Report","The Mom digest — wins, flags, triage")
   ]);
   h+=hqLinksCard();
+  if(typeof fhDoor==="function") h+=fhDoor();   // FULLHOUSE: Mom's door
   h+='</div>';
   el.innerHTML=h;
 }
@@ -10653,6 +10663,7 @@ function renderScheduleBreakCard(brk){
     '<div style="font-size:15px;color:var(--muted);max-width:300px;margin-bottom:'+(resumeTxt?"20px":"0")+'">'+sub+'</div>'+
     ((typeof holCardHTML==="function")?holCardHTML():"")+   // HOLHOME: Mom's "Pick your holiday list" when no row is on it yet
     ((typeof actHTML==="function")?actHTML("sched",kid):"")+   // ACTTIME: 🎯 Activity time + Mom's 🙋 I need 20 minutes, on a break day at home
+    ((typeof nstBackHTML==="function")?nstBackHTML():"")+   // 🎄 HOLTODAY: ↩ Back to school today (Mom; only a day this tap made)
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
@@ -11344,6 +11355,7 @@ function renderSchedule(el){
     '<div><div class="day-name">'+(DAY_LBL[day]||day)+(momHere()?'<button class="bo-btn" onclick="openBoDialog(\''+day+'\')">+ Blockout</button>':'')+
     (momHere()?'<button class="bo-btn" onclick="schedDayOffToggleOpen()">😷 Kid Off</button>':'')+
     (typeof hhCleanDayBtnHTML==="function"?hhCleanDayBtnHTML(day):'')+   // 🧽 CLEANINGDAY
+    (typeof nstBtnHTML==="function"?nstBtnHTML(day):'')+   // 🎄 HOLTODAY: No school today (Mom, today, a school day)
     (typeof dtBtnHTML==="function"?dtBtnHTML(day):'')+   // ⏰ DAYTIMES: this day's start / finish / lunch
     (momHere()?'<button class="bo-btn" onclick="schedRegenerateNow()">🔄 Regenerate</button>':'')+
     (function(){ try{ if(!momHere()||typeof coopTimedOn!=="function"||typeof calDateForWeekDay!=="function") return ''; const _ds=calDateForWeekDay(day); const _co=_ds?coopTimedOn(_ds):[]; if(!_co.length) return ''; const _on=coopMomDay(_ds);
@@ -11367,6 +11379,7 @@ function renderSchedule(el){
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=hrKidButtonHTML(kid); }catch(e){} }   // 🙋 NEEDMOM: the kid's own page (hidden when Mom is here)
   if(day===_todayDay&&momHere()&&!momSchedView){ try{ const _hr=hrMomCardHTML((kid!=="all"&&kid!=="mom")?kid:null); if(_hr) h+='<div style="margin:0 0 10px">'+_hr+'</div>'; }catch(e){} }   // 🙋 NEEDMOM: who asked for Mom → ✓ Helped
   if(momHere()&&schedDayOffOpen) h+=schedRenderDayOffPicker(day);
+  if(day===_todayDay&&typeof nstSheetHTML==="function") h+=nstSheetHTML();   // 🎄 HOLTODAY: its sheet, where Kid Off's picker opens
   if(momHere()){ try{ if(typeof relayLineHTML==="function") h+=relayLineHTML(day); }catch(e){} }   // 🔁 RELAY: what the last re-lay moved · Undo
   if(momHere()){ try{ if(typeof twsHTML==="function") h+=twsHTML(); }catch(e){} }   // 📅 THISWEEK: the week's settings, editable while it runs
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof ckHPreHTML==="function"){ try{ h+=ckHPreHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
@@ -14253,6 +14266,7 @@ function renderDadsDay(el){
   h+=_ss('helper','🙋 Helping');   // STICKYSTACK
   try{ h+=helperDadCardHTML(); }catch(e){} h+=_ss('sched','🗓 Schedule');   // 🙋 "I'm here — ready to help with school"   // STICKYSTACK: the next marker rides this line (test_dads_day_helper reads the two lines together)
   try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today
+  if(typeof actHTML==="function") h+=actHTML("dad","dad");   // ACTTIME2: 🎯 Activity time with Dad, under his schedule
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
   try{ if(_kioskD()&&typeof ckBtnHTML==="function") h+=ckBtnHTML(); }catch(e){}   // 🧽 CLEANBTN: his door, with his code in (step 8)
   try{ if(typeof ckHPreHTML==="function"){ const _p=ckHPreHTML("dad"); if(_p) h+='<div style="margin:10px 12px 0">'+_p+'</div>'; } }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
@@ -15982,6 +15996,50 @@ function hhCleanHomeHTML(iso,dn){
 }
 // The cleaning-days list (hhCleanDaysEditorHTML) moved to the ONECAL block as calCleaningSectionHTML (2026-10-23): same rows, same hhCleanDayToggle.
 // CLEANINGDAY_END
+// 🎄 HOLTODAY_START — 🎄 No school today, one tap (another family's mom 2026-12-03, a week of guests: "Let me decide each morning with
+//   one tap"; Adrienne's "do all 5" 2026-12-04). Mom, today, a school day: the Schedule's day banner (the sheet opens where 😷 Kid Off's
+//   picker does) and Mom's Day ▸ 🧽 Cleaning. Name · Lists · Stars (the break form's picks; the last choices = one family leaf,
+//   household/meta/holToday) → ONE calendar/holidays/<id> record for today, exactly what calSave saves for those picks (same fields and
+//   order, id, mirror, re-lay) + holToday:true, so every break rule applies and nothing new reads it. ↩ Back to school today removes
+//   only a marked record of today, as the calendar's Remove does. Never on a break or cleaning day, a co-op day, a day with no week on
+//   the board, or a weekend with no school cards. Writes only when db && !_dryRun().
+let nstOpen=false;
+const NST_L=[["all","Everything"],["short","A short holiday list"],["ampm","Morning and bedtime only"],["none","Nothing"]], NST_S=[["earn","Kids can earn, nothing is taken away"],["normal","Same as a normal day"]],
+  NST_B='padding:6px 12px;border-radius:8px;border:1.5px solid #15803d;background:#fff;color:#15803d;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit';
+function nstIso(){ const t=_todayStr(); return /^\d{4}-\d{2}-\d{2}$/.test(t||"")?t:""; }
+function nstW(){ return typeof db!=="undefined"&&!!db&&!_dryRun(); }
+function nstHas(a,v){ return a.some(function(x){ return x[0]===v; }); }
+function nstMine(){ const H=(calendarData||{}).holidays||{}, d=nstIso(), o=[]; for(const id in H){ const v=H[id]; if(d&&v&&v.holToday===true&&calNormDate(v.start||v.date)===d) o.push(id); } return o; }
+function nstCan(){ try{ const d=nstIso(); if(!momHere()||!d||(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD)||(typeof areaOn==="function"&&!areaOn("school"))||schoolOffToday()||coopsOnDate(d).length) return false;
+  const w=new Date(d+"T12:00:00").getDay(); return (w>0&&w<6)||getActiveTasks().some(function(t){ return t&&!String(t.id).endsWith("_c")&&effectiveDay(t)===_todayDay; }); }catch(e){ return false; } }
+function nstBack(){ try{ return momHere()&&nstMine().length>0; }catch(e){ return false; } }
+function nstPick(){ const m=((((typeof householdData!=="undefined"&&householdData)||{}).meta)||{}).holToday||{}; return {name:String(m.name||"").trim().slice(0,60)||"Day off",lists:nstHas(NST_L,m.lists)?m.lists:"all",stars:nstHas(NST_S,m.stars)?m.stars:"earn"}; }
+// the break form's record for these picks: holFormSync's pause, calLaundryFollow's 🧺, holFormRead's two leaves
+function nstEntry(n,l,s,d){ const p=({ampm:"chores",none:"all"})[l]||"school", e={name:n,start:d,end:d,pause:p,createdAt:new Date().toISOString()}; e.laundry=p==="school"?"on":"off"; if(l==="short"&&p==="school") e.lists="short"; if(s==="earn") e.stars="earn"; e.holToday=true; return e; }
+function nstToggle(){ if(momHere()){ nstOpen=!nstOpen; renderAll(); } }
+function nstBtnHTML(d){ return d===_todayDay&&nstCan()?'<button class="bo-btn" onclick="nstToggle()">🎄 No school today</button>':""; }
+function nstBackHTML(m){ return nstBack()?'<button onclick="nstBackGo()" style="'+NST_B+(m||';margin:0 0 14px')+'">↩ Back to school today</button>':""; }
+function nstSheetHTML(){ if(!nstOpen||!nstCan()) return ""; const p=nstPick(), sel=function(id,a,c){ return '<select id="'+id+'">'+a.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===c?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select>'; };
+  return '<div style="margin:8px 12px 0;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px"><div class="gcal-form-row"><label>Name</label><input type="text" id="nst-name" maxlength="60" value="'+esc(p.name)+'"></div>'
+    +'<div class="gcal-form-row"><label>Lists</label>'+sel("nst-lists",NST_L,p.lists)+'</div><div class="gcal-form-row"><label>Stars</label>'+sel("nst-stars",NST_S,p.stars)+'</div>'
+    +'<div style="font-size:11px;color:var(--muted)">No school for anyone today, as on any holiday. Lessons not done move into the rest of the week at 8 PM.</div>'
+    +'<div class="gcal-form-btns"><button class="gcal-save" onclick="nstStart()">Start the day off</button><button class="gcal-cancel" onclick="nstToggle()">Cancel</button></div></div>'; }
+function nstHomeHTML(){ const b=nstBack(); if(!b&&!nstCan()) return "";
+  return '<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(43,122,120,0.10)"><span style="flex:1;font-size:12px;font-weight:800;color:#166534">🎄 '+(b?'No school today — '+esc(calendarData.holidays[nstMine()[0]].name):'School today?')+'</span>'
+    +(b?nstBackHTML(";"):'<button onclick="nstToggle()" style="'+NST_B+'">🎄 No school today</button>')+'</div>'+(b?"":nstSheetHTML()); }
+function nstStart(){ if(!nstCan()) return null; const g=function(i){ const e=document.getElementById(i); return e?e.value:null; }, p=nstPick(), d=nstIso();
+  const n=String(g("nst-name")==null?p.name:g("nst-name")).trim().slice(0,60)||"Day off", l=g("nst-lists")||p.lists, s=g("nst-stars")||p.stars;
+  nstOpen=false; if(!nstHas(NST_L,l)||!nstHas(NST_S,s)||!nstW()){ renderAll(); return null; }
+  const e=nstEntry(n,l,s,d), id=calGenId(n), P="calendar/holidays/"+id, k={name:n,lists:l,stars:s};
+  db.ref(P).set(e); db.ref("household/meta/holToday").set(k);
+  calendarData.holidays=calendarData.holidays||{}; calendarData.holidays[id]=e; try{ householdData.meta=Object.assign({},householdData.meta,{holToday:k}); }catch(x){}
+  if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar("🗓 "+n,P,null,d,d);
+  renderAll(); return id; }
+function nstBackGo(){ if(!momHere()||!nstW()) return null; const ids=nstMine();
+  ids.forEach(function(id){ const w=calendarData.holidays[id]; db.ref("calendar/holidays/"+id).remove(); delete calendarData.holidays[id];
+    if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar("🗓 "+(w.name||"Holiday")+" removed","calendar/holidays/"+id,w,w.start,w.end); });
+  nstOpen=false; renderAll(); return ids; }
+// HOLTODAY_END
 // OPENPM_START — 🔓 Mom's "open afternoons" switch (her ask 2026-11-20: "when we don't have a school day that I want their
 // afternoon chores, a quick switch … on the mom's day above their names … okay, open their afternoons. So that way everybody can
 // see their afternoons really fast. Maybe per kid and maybe an all kid thing too." Her picks 2026-11-21: today only, it opens
@@ -21552,6 +21610,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
   h+='<div style="padding:4px 14px 8px">';
   const _opm=bank&&dadCtl===undefined&&_kToday&&typeof openPmAllHTML==="function";   // 🔓 OPENPM: Mom's Day, today only
   if(_opm) h+=openPmAllHTML();
+  if(bank&&dadCtl===undefined&&typeof guestBtnHTML==="function") h+=guestBtnHTML();   // 🧸 GUESTSCREEN
   // 🧒 KIDBAR: phone — name + notes on the first line, every fraction + light on the line under it.
   if(bank) h+='<style>@media (max-width:600px){.kt-sp{display:none}.kt-pills{flex:1 1 100%}}</style>';
   const _ktSig=(typeof ktPaceSig==="function")?ktPaceSig():null;   // KIDSTODAYCACHE: one fingerprint for the whole card
@@ -22083,6 +22142,7 @@ function renderMomsDay(el){
   // 🙋 HELPERGIVE "Give Grandma more today" moved to Mom's Day ▸ 🗓 Schedule (her design 2026-10-08) — it's a Mom tool.
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
   try{ h+=hhCleanHomeHTML(iso,today); }catch(e){}   // 🧽 CLEANINGDAY: Go clean / Cleaning day switches, Mom's own panel
+  try{ if(typeof nstHomeHTML==="function") h+=nstHomeHTML(); }catch(e){}   // 🎄 HOLTODAY: No school today · Back to school today
   try{ if(typeof ckHPreHTML==="function") h+=ckHPreHTML("mom"); }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
   try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour's list
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
@@ -47562,6 +47622,9 @@ function calRenderMonthPreview(opts){
   // The dinner planned for a day, as the cell shows it. Status is the ONE thing a past day
   // can owe: planned, passed, never marked eaten or skipped → "owed" dot.
   const dinnerOf=_calDinnerOf;
+  // 🎂 PEOPLEDATES3 (her yes 2026-12-04): 🎂/💍/⭐ on the day number — asked of gifts.js ONLY if it's already here (never loads it),
+  // only on Mom's Schedule Month; gifts.js answers {} unless Mom is here and the gift list is in. Worked out each time, never saved.
+  const _pdm=(!kidMode&&typeof tab!=='undefined'&&tab==='moms-plan'&&typeof mpSubView!=='undefined'&&mpSubView==='cal'&&typeof momHere==='function'&&momHere()&&typeof gfPdCalMarks==='function')?(gfPdCalMarks(year,month+1)||{}):{};
   let h='<div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:20px">';
   // Named, because the Lesson Map's printable per-kid calendar sits right below this one and two
   // bare "July 2026" headers in a row look like the same thing twice.
@@ -47634,7 +47697,7 @@ function calRenderMonthPreview(opts){
     const MAXL=who?5:(L.school?6:4), shown=items.slice(0,MAXL), more=items.length-shown.length;   // 📚 room for the kids' lesson lines
     const tip=items.map(x=>x.t+(x.c.indexOf("owed")>=0?" (not marked)":x.c.indexOf("ate")>=0?" (eaten)":x.c.indexOf("skip")>=0?" (didn't happen)":"")).join(" · ");
     h+='<div class="'+cls+'" onclick="calDayClick(\''+iso+'\')" title="'+esc(tip||"Tap for the day")+'">'+
-       '<span class="gmd-num">'+d+'</span>'+
+       '<span class="gmd-num">'+d+(_pdm[iso]?'<span style="font-size:9px;margin-left:2px" title="'+esc(_pdm[iso].t)+'">'+_pdm[iso].m+'</span>':'')+'</span>'+   // 🎂 PEOPLEDATES3
        shown.map(x=>'<span class="gmd-line '+x.c+'"'+(x.col?' style="color:'+x.col+'"':'')+'>'+(x.h||esc(x.t))+'</span>').join("")+
        (more>0?'<span class="gmd-more">+'+more+' more</span>':'')+
        '</div>';
@@ -48285,6 +48348,11 @@ function kcDrawRowHtml(kid){
 }
 // KCDRAW_END
 // ⇢ draw.js: KCDRAWPAGE
+// GUESTSCREEN_START — 🧸 guest screen (2026-12-03); all of it in guest.js
+HA_LAZY_FILES.guest="guest.js";
+function guestGo(f){ haLazyLoad("guest").then(function(){ window[f](); },function(){ if(window.HA_GUEST) document.body.innerHTML='<h1 id="ha-guest" onclick="location.reload()">\u21BB</h1>'; }); }
+function guestBtnHTML(){ return momHere()&&typeof _openPmBtn==="function"?'<div>'+_openPmBtn("guestGo('guestTurnOn')","\u{1F9F8} Guest screen",false,true)+'</div>':""; }
+// GUESTSCREEN_END
 // ⭐ What today is worth — her ask: "you completed this chore area, how many points they have,
 // and how many they will get if they finish". Lists pay fixed stars (steps + list bonus + day
 // bonus), so those are counted. School pays SPINS, not a number — so school shows progress
@@ -55171,6 +55239,21 @@ function unitToggleWeekList(unitId){
 //   the lesson map's past days are untouched, and after the break the unit carries on from its new place on its normal days.
 //   Kids see the day and the activity names — no new buttons. Nothing here lays a card or writes a week; smapIsOff, uftOnDay,
 //   famKidIn, the evening sweep, the week projection / Week page and plan dates are untouched. Every save: Mom only, db && !_dryRun().
+// UNITBREAK2_START — step 2 (her words 2026-12-02: "the option of a set time"): one leaf unitStudies/<id>/breakAt (minutes); a label and an order only
+function ubrAt(u){ const m=u&&u.breakAt; return typeof m==="number"&&m>=0&&m<1440?m|0:null; }
+function ubrWhen(u){ const m=ubrAt(u); return m==null?"no set time":fromMin(m); }
+function ubrAtHtml(u){
+  const m=ubrAt(u), f='ubrSetAt(\''+ubrJ(u.id)+'\',', b=function(on,t,v){ return '<button onclick="'+f+v+')" style="padding:5px 11px;border-radius:999px;font-weight:700'+(on?';border-color:#86efac':'')+'">'+(on?'✓ ':'')+t+'</button>'; };
+  return '<div data-ubrat="1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:700">On break days: '+b(m==null,'No set time','null')+b(m!=null,'At a time',m==null?540:m)+(m==null?'':'<input type="time" value="'+String(m/60|0).padStart(2,"0")+':'+String(m%60).padStart(2,"0")+'" onchange="'+f+'this.value)">')+'</div>';
+}
+function ubrSetAt(uid,v){
+  const u=utUnits()[uid], p=/^(\d\d):(\d\d)$/.exec(v), m=v===null?null:p?p[1]*60+ +p[2]:typeof v==="number"?v|0:-1;
+  if(!(typeof momHere==="function"&&momHere())||!ubrOn(u)||!ubrItem(uid)||m!=null&&!(m>=0&&m<1440)) return false;
+  if(m==null) delete u.breakAt; else u.breakAt=m;
+  if(ubrLive()) db.ref("unitStudies/"+uid+"/breakAt").set(m);   // ONE targeted set; null = removed
+  if(typeof renderAll==="function") renderAll(); return true;
+}
+// UNITBREAK2_END
 function ubrOn(u){ return !!(u&&u.breakRun===true); }
 function ubrJ(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
 function ubrLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
@@ -55212,12 +55295,12 @@ function ubrToShow(kid){
   const ds=ubrBreakDay(); if(!ds) return []; const us=utUnits(), out=[];
   Object.keys(us).forEach(function(uid){ const u=us[uid]; if(!ubrOn(u)) return; let x=null; try{ x=ubrNext(uid,ds); }catch(e){ x=null; } if(!x) return;
     if(kid&&famItemKids(x.at.b,x.at.it).indexOf(kid)<0) return; out.push(x); });
-  return out;
+  return out.sort(function(a,b){ const p=ubrAt(a.u), q=ubrAt(b.u); return (p==null?1e4:p)-(q==null?1e4:q); });   // UNITBREAK2: timed first (a stable sort)
 }
 function ubrUnitHTML(x,mom){
   const u=x.u, d=x.d, E=esc, uid=ubrJ(x.uid); let h='<div data-ubr-unit="'+E(x.uid)+'" style="padding:10px 0 4px;border-top:1px solid #e9d5ff">';
   h+='<div style="font-size:16px;font-weight:800;color:#1f2937">'+(u.emoji?'<span class="memoji">'+E(u.emoji)+'</span> ':'')+E(u.title||x.at.it.name||"Unit")+'</div>';
-  h+='<div style="font-size:13px;font-weight:700;color:#5b21b6;margin-top:2px">'+(d&&d.n?'Day '+d.n+(d.t?' \u2014 '+E(d.t):''):E(x.label))+' <span style="font-weight:600;color:var(--muted)">\u00B7 '+x.n+' of '+x.total+' \u00B7 no set time</span></div>';
+  h+='<div style="font-size:13px;font-weight:700;color:#5b21b6;margin-top:2px">'+(d&&d.n?'Day '+d.n+(d.t?' \u2014 '+E(d.t):''):E(x.label))+' <span style="font-weight:600;color:var(--muted)">\u00B7 '+x.n+' of '+x.total+' \u00B7 '+ubrWhen(u)+'</span></div>';   // UNITBREAK2
   if(d){
     const acts=(typeof dcActivities==="function")?dcActivities({day:Object.assign({uid:x.uid},d),u:u}):[];
     const kids=(typeof dcActKids==="function")?dcActKids(u):[], log=u.activityLog||{};
@@ -55277,8 +55360,8 @@ function ubrSwHtml(u){
   const on=ubrOn(u);
   return '<div data-ubrsw="1" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px">'+
     '<span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">\u{1F3D6} Keep going on breaks'+(on?'':' <span style="font-weight:800;color:#b45309">\u00B7 off</span>')+
-    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen with no set time. Tap \u2713 Done for today there to move on one day.</div></span>'+
-    '<button onclick="ubrToggle(\''+ubrJ(u.id)+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(on?'\u2713 On':'\u25CB Off')+'</button></div>';
+    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen '+(ubrAt(u)==null?'with ':'at ')+ubrWhen(u)+'. Tap \u2713 Done for today there to move on one day.</div></span>'+   // UNITBREAK2
+    '<button onclick="ubrToggle(\''+ubrJ(u.id)+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(on?'\u2713 On':'\u25CB Off')+'</button></div>'+(on?ubrAtHtml(u):'');   // UNITBREAK2
 }
 function ubrToggle(uid){
   if(!(typeof momHere==="function"&&momHere())) return false;
@@ -79411,10 +79494,10 @@ function ckSpentPlan(tasks,ctx){
       let g=null; const s=ctx.sessionOf(t.who,sid), st=ctx.stateOf(t.who,sid)||{f:{},day:{}};
       let why=null, cards=[];
       if(!s) why="ended";
-      else if(s.kind==="checkup"){ cards=ctx.cardsOf(s)||[]; if(cards.length&&ckPlan(cards,s,st).complete) why="done"; }   // no cards (unit not in) is never "done"
+      else if(s.kind==="checkup"){ cards=ctx.cardsOf(s)||[]; if((cards.length&&ckPlan(cards,s,st).complete)||(s.whole&&st.fin)) why="done"; }   // no cards (unit not in) is never "done" · 🩺 CKWEND: a whole one Mom ended (fin) is, answered or not
       if(why){
         const lbl=s?String(s.name||"").replace(/^\s*check-?\s*up\s*:?\s*/i,""):String(sub.display||t.subjectKey).replace(/\s*check-?\s*up\s*/ig," ");
-        g={kid:t.who,sid:sid,why:why,label:lbl.trim()||"The",removed:[],score:ckSpentScore(st,cards),today:!!((st.day||{})[ctx.todayKey])};
+        g={kid:t.who,sid:sid,why:why,label:lbl.trim()||"The",removed:[],score:ckSpentScore(st,cards),today:!!((st.day||{})[ctx.todayKey]),early:!!(st.fin&&st.fin.early)};   // 🩺 CKWEND
         order.push(gk);
       }
       groups[gk]=g;
@@ -79431,7 +79514,7 @@ function ckSpentText(g,kidName){
   const sc=g.score||{total:0}, nums=sc.total?(sc.right+" of "+sc.total+" right"+(sc.slow?" ("+sc.slow+" took a moment)":"")):"";
   const miss=(sc.missed&&sc.missed.length)?" · missed "+sc.missed.length+": "+sc.missed.slice(0,12).join(", ")+(sc.missed.length>12?" +"+(sc.missed.length-12)+" more":""):"";
   const head=g.label+" check-up came off "+kidName+"’s schedule — ";
-  if(g.why==="done") return head+"done"+(sc.last?" "+ckSpentDate(sc.last):"")+(nums?": "+nums:"")+miss;
+  if(g.why==="done") return head+(g.early?"ended early":"done")+(sc.last?" "+ckSpentDate(sc.last):"")+(nums?": "+nums:"")+miss;   // 🩺 CKWEND
   return head+"ended by Mom"+(nums?": "+nums+" so far":"")+miss;
 }
 function ckSpentHeal(){
@@ -79621,10 +79704,11 @@ function ckwStart(kid,u){
   return iu;
 }
 // The last answer: mark it finished (the hold lifts) and run the normal start for the cards still to learn.
-function ckwFinish(kid,s,st){
+function ckwFinish(kid,s,st,early){   // CKWHOLE2: early = Mom ended it from the unit page (the same fin leaf, early:true)
   if(!s||!s.whole||!st||st.fin) return null;
   const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[s.unit]:null;
   st.fin={day:ckDayKey(),at:Date.now()};
+  if(early) st.fin.early=true;   // CKWHOLE2
   const iu=u?ckwStart(kid,u):{};
   if(ckwLive()){
     db.ref("mastery/"+kid+"_checkup/"+s.sid+"/fin").set(st.fin);
@@ -79683,7 +79767,7 @@ function ckwResults(kid,s){
     const r=a&&a.r;
     if(r==="c"){ D.knew.push(String(c.name)); knew++; } else if(r==="s"){ D.slow.push(String(c.name)); slow++; } else if(r==="m"){ D.learn.push(String(c.name)); learn++; } else { D.left++; left++; }
   });
-  return {decks,knew,slow,learn,left,asked:knew+slow+learn,total:knew+slow+learn+left,fin:!!st.fin};
+  return {decks,knew,slow,learn,left,asked:knew+slow+learn,total:knew+slow+learn+left,fin:!!st.fin,early:!!(st.fin&&st.fin.early)};   // CKWHOLE2: early
 }
 function ckwProgressText(p,cards){ const n=(cards||[]).length, asked=n-p.queue.length; return asked+" of "+n+" cards asked · "+p.practice+" to learn"; }
 // A long front shrinks so it fits a phone-width check-up box (about 300px) — the longest word on one line, a sentence wraps.
@@ -79703,7 +79787,7 @@ function ckwResultsHtml(kid,s,esc){
   const linked=Object.keys((((typeof currData!=="undefined"&&currData||{}).subjects||{})[kid])||{}).some(k=>((currData.subjects[kid]||{})[k]||{}).study===s.sid);
   const days=Math.ceil(R.left/Math.max(1,s.perDay||CK_DEFAULTS.perDay));
   let h='<div style="margin-top:8px;border:1.5px solid #99f6e4;border-radius:11px;padding:9px 11px;background:#f0fdfa;font-size:11px;color:#134e4a">';
-  h+='<div style="font-size:12px;font-weight:800">\u{1FA7A} '+esc(nm)+' · '+(R.left?('Check-up: '+R.asked+' of '+R.total+' cards asked · about '+days+' day'+(days===1?'':'s')+' left'):'Check-up complete ✓')+'</div>';
+  h+='<div style="font-size:12px;font-weight:800">\u{1FA7A} '+esc(nm)+' · '+(R.left?('Check-up: '+R.asked+' of '+R.total+' cards asked · about '+days+' day'+(days===1?'':'s')+' left'):(R.early?'Check-up ended early ✓':'Check-up complete ✓'))+'</div>';   // CKWHOLE2: ended early
   if(R.left&&!linked) h+='<div style="font-size:10.5px;color:#b45309;margin-top:2px">Put it on the schedule: + Add Subject → Daily → Study session \u{1FA7A} → Mom required.</div>';
   const list=(lbl,key,n,col)=>{
     let x='<div style="margin-top:6px"><div style="font-size:11px;font-weight:800;color:'+col+'">'+lbl+' · '+n+'</div>';
@@ -79711,9 +79795,43 @@ function ckwResultsHtml(kid,s,esc){
     return x+'</div>';
   };
   h+=list("✓ Knew it","knew",R.knew,"#15803d")+list("〰 Took a moment","slow",R.slow,"#b45309")+list("✗ To learn","learn",R.learn,"#b91c1c");
-  if(R.learn) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">'+(R.fin?'The cards to learn start a few at a time, like any unit card.':'The cards to learn wait in the list; they start a few at a time when the check-up is done.')+'</div>';
+  if(R.learn&&!R.early) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">'+(R.fin?'The cards to learn start a few at a time, like any unit card.':'The cards to learn wait in the list; they start a few at a time when the check-up is done.')+'</div>';   // CKWHOLE2: &&!R.early
+  if(R.early) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">The cards to learn and the cards not asked start a few at a time, like any unit card.</div>';   // CKWHOLE2
+  h+=ckwEndHtml(kid,s,R,esc);   // CKWHOLE2: ⏹ End the check-up here (Mom, a running one)
   return h+'</div>';
 }
+// CKWHOLE2_START — ⏹ End a running whole-unit check-up from its results box (Mom, not Dad's link; approved 2026-12-04). Before: only Mom HQ
+// ▸ Delete. Asks on the page; Yes = the last answer's finish: ckwFinish (fin leaf, early:true; hold lifts; ckwStart begins the first ✗ /
+// never-asked cards) + mastery/<kid> indexes, then ckSpentHeal (week/tasks ids, …/off, one minAlerts note "ended early"; CKWEND lines).
+// The record stays, so answers keep their results: "Check-up ended early ✓". Nothing in dry run.
+let ckwEndAsk=null;   // {kid,sid} — the open "End …?" ask
+function ckwEndMom(){ return typeof momHere==="function"&&momHere()&&!(typeof _kioskD==="function"&&_kioskD()); }
+function ckwEndHtml(kid,s,R,esc){
+  if(!s||!s.whole||!R||R.fin||!ckwEndMom()) return "";
+  esc=esc||ckEsc; const J=v=>esc(String(v)).replace(/'/g,"\\'"), a="'"+J(kid)+"','"+J(s.sid)+"'", nm=(typeof cap==="function")?cap(kid):kid;
+  const B='padding:5px 11px;border-radius:9px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+  if(!(ckwEndAsk&&ckwEndAsk.kid===kid&&ckwEndAsk.sid===s.sid)) return '<div style="margin-top:8px"><button onclick="ckwEndOpen('+a+')" style="'+B+'border:1.5px solid #cbd5e1;background:#fff;color:#475569">⏹ End the check-up here</button></div>';
+  return '<div style="margin-top:8px;border:1.5px solid #fcd34d;border-radius:10px;padding:8px 10px;background:#fffbeb;color:#78350f"><div style="font-size:12px;font-weight:800">End '+esc(nm)+'’s check-up?</div>'
+    +'<div style="font-size:11px;margin-top:2px">Cards already answered keep their result. Cards not asked yet go to '+esc(nm)+'’s list and start a few at a time like any unit card.</div>'
+    +'<div style="display:flex;gap:8px;margin-top:7px"><button onclick="ckwEndGo('+a+')" style="'+B+'border:none;background:#b45309;color:#fff">Yes, end it</button><button onclick="ckwEndClose()" style="'+B+'border:1.5px solid #cbd5e1;background:#fff;color:#475569">Keep going</button></div></div>';
+}
+function ckwEndOpen(kid,sid){ if(!ckwEndMom()) return; ckwEndAsk={kid:kid,sid:sid}; ckwRe(); }
+function ckwEndClose(){ ckwEndAsk=null; ckwRe(); }
+// End it: the same finish as the last answer. Returns the started cards {index: item}, or null (not Mom / not a running whole one).
+function ckwEnd(kid,sid){
+  if(!ckwEndMom()) return null;
+  const s=(mstSessions(kid)||[]).find(x=>x&&x.sid===sid&&x.kind==="checkup"&&x.whole); if(!s) return null;
+  const all=masteryData[kid+"_checkup"]||(masteryData[kid+"_checkup"]={}), st=all[sid]||(all[sid]={f:{},day:{}}); if(st.fin) return null;
+  const iu=ckwFinish(kid,s,st,true);
+  if(typeof ckSpentHeal==="function") ckSpentHeal();   // 🩺 CKSPENT: as ckTap does on the last answer — its week cards come off
+  return iu;
+}
+function ckwEndGo(kid,sid){
+  ckwEndAsk=null; const iu=ckwEnd(kid,sid);
+  if(iu&&typeof gwShowToast==="function"){ const n=Object.keys(iu).length; gwShowToast("\u{1FA7A} Check-up ended"+(n?" — "+n+" card"+(n===1?"":"s")+" started":"")); }
+  ckwRe();
+}
+// CKWHOLE2_END
 // The unit page (Mom): under the Start buttons of a unit without stages — each kid's check-up, or the button to start one.
 let ckwForm=null;   // {unitId,kid,perDay}
 function ckwOpen(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; ckwForm={unitId:unitId,kid:kid,perDay:CK_DEFAULTS.perDay,off:{}}; ckwRe(); }   // 🗂 UNITDECKPICK: off = the decks she unticks
@@ -100373,6 +100491,7 @@ function gwCommit(){
 // ── INIT ── runs LAST, after every declaration above exists (2026-09-30; it used to sit at ~45700, before
 // `let mathSprints…` and the RETR_* tables — see the note left there). Nothing between the old spot and here
 // runs at top level (functions, literals, one class), so this changes only WHEN boot runs, not what it does.
+if(window.HA_GUEST){ guestGo("guestStart"); haLazyBoot=boot=paintBuildFp=fxClassRestore=initFb=renderAll=bbWatch=bbAudioUnlock=function(){}; _kiosk=_kioskR=_kioskD=_kioskK=haHome=haCvReturnRestore=function(){ return false; }; }   // 🧸 GUESTSCREEN: none of the boot block runs
 haLazyBoot();   // 🪶 LAZYSPLIT: the Envirothon site / demo (env.js + classes.js before the first paint) or a class link (preload) — never on Howe/DeWalt/Burris
 try{ _cdT.js1=performance.now(); }catch(e){}   // ⏱ CDBOOTS: top-level setup done
 boot();
@@ -100381,6 +100500,7 @@ if(_kioskR()){ tab="schedule"; kid="all"; document.body.classList.add("kioskr");
 if(_kioskD()){ tab="moms-plan"; mpSubView="dad"; document.body.classList.add("kioskd"); }
 if(_kioskK()){ tab="kids"; document.body.classList.add("kioskd"); }
 if(typeof haHome==="function"&&haHome()){ tab="moms-plan"; document.body.classList.add("hh-home"); try{ const mb=document.getElementById("md-back"); if(mb) mb.textContent="\u2190 \u{1F3E1} "+haDay(); }catch(e){} }   // 🏡 HHHOME: a household opens on My Day, with no top tab bar
+if(typeof fhKiosk==="function"&&fhKiosk()) fhGo("fhBoard",1);   // FULLHOUSE: the board
 paintBuildFp();
 fxClassRestore();   // a reload mid-class comes back to the class screen, not a blank day
 if(haCvReturnRestore()){ try{ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab||(tab==="supplies"&&b.dataset.tab==="schedule"))); }catch(e){} }   // ↩ back where the update found us

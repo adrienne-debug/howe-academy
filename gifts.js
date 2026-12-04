@@ -1801,7 +1801,7 @@ function pdDates(p){const D=(p&&p.dates)||{};return Object.keys(D).filter(id=>D[
 function pdParse(s){const m=/^(?:(\d{4})-|--)?(\d{1,2})-(\d{1,2})$/.exec(String(s||"").trim());return m?{y:m[1]||"",m:String(+m[2]),d:String(+m[3])}:{y:"",m:"",d:""};}
 function pdForm(p,f){   // the person form's extra fields (ticks + dates), from their record
   f.bdayGets=pdGets(p&&p.bdayGets);
-  f.dates=pdDates(p).map(x=>Object.assign({id:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",gets:pdGets(x.gets)},pdParse(x.date)));
+  f.dates=pdDates(p).map(x=>Object.assign({id:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",gets:pdGets(x.gets)},pdParse(x.date),pd3Row(x)));   // PEOPLEDATES3: + how often (Nth weekday / once)
   f.datesWas=f.dates.map(x=>x.id);return f;
 }
 function pdLeap(y){return y%4===0&&(y%100!==0||y%400===0);}
@@ -1819,14 +1819,14 @@ function pdChanges(f,old){   // → {"<path under the person>": value | null} �
   const ticks=(p,a,b)=>PD_GETS.forEach(t=>{const on=!!a[t[0]];if(on!==!!b[t[0]])up[p+t[0]]=on?true:null;});
   ticks("bdayGets/",f.bdayGets,ob);
   for(let i=0;i<(f.dates||[]).length;i++){const x=f.dates[i];
-    const r=pdDateStr(x);if(r.err){toast(r.err);return null;}
+    const r=pd3Str(x);if(r.err){toast(r.err);return null;}   // PEOPLEDATES3: every year, Nth weekday or once
     const kind=x.kind==="other"?"other":"anniversary",label=kind==="other"?String(x.label||"").trim().slice(0,60):"",gets=pdGets(x.gets);
     const o=x.id&&OD[x.id]&&typeof OD[x.id]==="object"?OD[x.id]:null;
-    if(!o){const rec={kind,date:r.date,ts:Date.now()};if(label)rec.label=label;if(Object.keys(gets).length)rec.gets=gets;up["dates/"+uid()+i]=rec;continue;}
+    if(!o){const rec=Object.assign({kind},pd3Rec(r),{ts:Date.now()});if(label)rec.label=label;if(Object.keys(gets).length)rec.gets=gets;up["dates/"+uid()+i]=rec;continue;}   // PEOPLEDATES3: date | when+nth | when+date
     kept[x.id]=1;const p="dates/"+x.id+"/";
     if(o.kind!==kind)up[p+"kind"]=kind;
     if((o.label||"")!==label)up[p+"label"]=label||null;
-    if(o.date!==r.date)up[p+"date"]=r.date;
+    pd3Up(up,p,o,r);   // PEOPLEDATES3: date / when / nth — only the leaves that changed
     ticks(p+"gets/",gets,pdGets(o.gets));
   }
   (f.datesWas||[]).forEach(id=>{if(!kept[id]&&OD[id])up["dates/"+id]=null;});   // only dates this form showed (one added elsewhere meanwhile stays)
@@ -1842,7 +1842,7 @@ function pdApply(rec,up){   // the same slash paths onto this device's copy (emp
 function pdOf(p,start){   // one person's dates, each the next one on or after `start` (so a list from the 1st runs 12 months)
   const out=[];
   if(p.birthday){const nb=nextBday(p.birthday,start);if(nb)out.push({p,kind:"birthday",iso:nb.iso,age:nb.age,gets:pdGets(p.bdayGets)});}
-  pdDates(p).forEach(x=>{const nb=nextBday(x.date,start);if(nb)out.push({p,did:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",iso:nb.iso,gets:pdGets(x.gets)});});
+  pdDates(p).forEach(x=>{const nb=pd3Next(x,start);if(nb)out.push({p,did:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",iso:nb.iso,gets:pdGets(x.gets)});});   // PEOPLEDATES3: pd3Next — a floating or one-time date too
   return out;
 }
 function pdStart(from){return String(from||today()).slice(0,7)+"-01";}
@@ -1858,6 +1858,7 @@ function datesView(from){   // 🎂 the list: by month from this month for 12 mo
   const inCat=p=>!pdCat||(p.group||"other")===pdCat;
   let h=intro("Birthdays, anniversaries and other days, month by month. 🎁 present · ✉️ card · 💬 text · 📞 call — tap a name to change them.");
   const prL=prLines(t).filter(r=>inCat(person(r.pid)||{}));h+=prCard(prL);   // PEOPLEREMIND: ⏰ what's due, at the top (the category chip filters it too)
+  h+=pd3Card(t);   // PEOPLEDATES3: 🗓 next month's cards and presents, from the 25th
   h+='<div class="gf-grps">'+[{id:"",name:"Everyone"}].concat(used).map(g=>'<button class="gf-grp'+(pdCat===g.id?" on":"")+'" onclick="gfPdCat(\''+esc(g.id)+'\')">'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</button>').join("")+'</div>';
   const E=[],none=[];P.filter(inCat).forEach(p=>{const L=pdOf(p,s);if(L.length)L.forEach(e=>E.push(e));else none.push(p);});
   E.sort((a,b)=>a.iso.localeCompare(b.iso)||String(a.p.name).localeCompare(String(b.p.name)));
@@ -1883,9 +1884,7 @@ function pdSheet(){   // inside the person form (personSheet): the birthday's ti
     h+='<div class="pd-ed"><div class="pd-edr"><select onchange="gfPdSet('+i+',\'kind\',this.value,1)">'+PD_KINDS.map(k=>'<option value="'+k[0]+'"'+(x.kind===k[0]?" selected":"")+'>'+k[1]+' '+k[2]+'</option>').join("")+'</select>'+
       (x.kind==="other"?'<input value="'+esc(x.label)+'" placeholder="What is it?" oninput="gfPdSet('+i+',\'label\',this.value)">':'')+
       '<button class="gf-tool gf-mini" title="Take this date off" onclick="gfPdDel('+i+')">✕</button></div>'+
-      '<div class="pd-edr"><select onchange="gfPdSet('+i+',\'m\',this.value)"><option value="">Month</option>'+PD_MONTHS.map((n,j)=>'<option value="'+(j+1)+'"'+(+x.m===j+1?" selected":"")+'>'+n+'</option>').join("")+'</select>'+
-      '<select onchange="gfPdSet('+i+',\'d\',this.value)"><option value="">Day</option>'+Array.from({length:31},(_,j)=>'<option value="'+(j+1)+'"'+(+x.d===j+1?" selected":"")+'>'+(j+1)+'</option>').join("")+'</select>'+
-      '<input inputmode="numeric" maxlength="4" placeholder="Year (if known)" value="'+esc(x.y)+'" oninput="gfPdSet('+i+',\'y\',this.value)"></div>'+pdTicks(i,x.gets)+'</div>';
+      pd3DateRow(i,x)+pdTicks(i,x.gets)+'</div>';   // PEOPLEDATES3: how often + the day (step 1's month / day / year row for an every-year date)
   });
   return h+'<button class="gf-tool" style="align-self:flex-start;margin-top:6px" onclick="gfPdAdd()">＋ Add a date</button></div>';
 }
@@ -1967,10 +1966,10 @@ function prLines(t,hour){   // → [{pid,key,year,what,iso,by,late,text}] showin
     const name=String(p.name||"").trim();if(!name)return;
     const ship=prShipOf(p),mailed=ship!=="hand";
     const D=[];if(p.birthday)D.push({key:"bday",kind:"birthday",date:p.birthday,gets:pdGets(p.bdayGets)});
-    pdDates(p).forEach(x=>D.push({key:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",date:x.date,gets:pdGets(x.gets)}));
+    pdDates(p).forEach(x=>D.push({key:x.id,kind:x.kind==="other"?"other":"anniversary",label:x.label||"",date:x.date,when:x.when,nth:x.nth,gets:pdGets(x.gets)}));   // PEOPLEDATES3: + when, nth
     D.forEach(e=>{
       const g=e.gets;if(!Object.keys(g).length)return;
-      const nb=nextBday(e.date,from);if(!nb)return;
+      const nb=pd3Next(e,from);if(!nb)return;   // PEOPLEDATES3: a floating or one-time date too
       const iso=nb.iso,late=iso<t,done=prDoneOf(p.id,e.key,nb.year),what=prWhat(e),mailBy=prMailBy(iso,S.mail[ship]);
       const day=what+" "+(late?"was "+remDate(iso):remWhen(t,iso)),belated=" · belated — still send?";
       const add=(w,start,by,text)=>{if(done[w]||t<start)return;out.push({pid:p.id,key:e.key,year:nb.year,what:w,iso,by,late,text});};
@@ -2057,6 +2056,141 @@ const PR_CSS=`
 Object.assign(window,{giftNowLines:prNowLines,gfRemGo:prGo,gfPrTick,gfPrUndo,gfPrTimes});
 window._prTest={lines:prLines,holidays:prHolidays,holiday:prHoliday,mailBy:prMailBy,settings:prSet,ship:prShipOf,card:prCard,undo:()=>prUndo,resetUndo:()=>{prUndo=[];},css:PR_CSS,DEF:PR_DEF};
 // PEOPLEREMIND_END
+// PEOPLEDATES3_START — 🎂 People & dates, step 3 (her ask 2026-12-02: "a master birthday list … reminders … anniversaries and any
+// other important date type things that are important for making sure you shop"; her "also do all next steps" 2026-12-04). Three things:
+//   1. 🗓 Month batch — from the 25th, ONE line for next month on the 🎂 list and in 🔴 NOW: "January has 5 dates: 3 cards, 2 presents".
+//      🛒 Add cards and stamps puts one line per card that month needs (+ ONE "Stamps" line if any card is mailed) on the Shopping List
+//      through index.html's own grocery writer grCreate, each with a back-link (src "🎂 People & dates", ref {pd:"<YYYY-MM>/<pid>_<key>"}).
+//      A second tap adds only cards that weren't added yet (Stamps once a month). ✓ Done ends the line for that month (↩ Undo as step 2).
+//      Never a present's name or an idea — counts, kinds of day and (on the Shopping List) "Birthday card for <Name>".
+//   2. Floating and one-time dates on a person's other dates: "every year on the Nth <weekday> of <month>" (quick picks Mother's Day,
+//      Father's Day, Thanksgiving) and "just once on <date>". The list, the reminders and the calendar work each one out; a one-time
+//      date is gone once it has passed (the reminders keep it the usual 7 belated days).
+//   3. 🎂 / 💍 / ⭐ on Mom's Day ▸ 🗓 Schedule ▸ Month — window.gfPdCalMarks(year, month) answers the marks for that month, worked out
+//      every time from the people (never saved as calendar events). index.html asks only if this file is ALREADY on the page (no load,
+//      no listener) and only from Mom's Schedule Month; this answers {} unless Mom is here, gifts/ is in, and it isn't Dad's link, the
+//      TV, the School Room or Kids' Corner.
+// Data (targeted, only when db && !dry):
+//   gifts/people/<pid>/dates/<did>.when = "nth" | "once"   (absent = every year on .date, as in step 1)
+//   gifts/people/<pid>/dates/<did>.nth  = "MM-N-W"         month, which one (1–4, 5 = the last), weekday (0 = Sunday); no .date
+//                                                          "once": .date is "YYYY-MM-DD" (a year is needed). Saved in the person's ONE update.
+//   gifts/monthBatch/<YYYY-MM>/{cards/<pid>_<key>, stamps} = the Shopping List item's id — what's been added; ONE update a tap
+//   gifts/remDone/_month/<MM>/<YYYY>/batch = when she ticked ✓ Done (one leaf; ↩ Undo removes it — the step-2 tick path)
+// Shopping List writes are grCreate's own (kitchen/grocery/items/<id>, one set each) and are skipped in dry-run.
+const PD3_FROM=25;   // the day of the month the batch line starts
+const PD3_NTH=[["1","1st"],["2","2nd"],["3","3rd"],["4","4th"],["5","Last"]];
+const PD3_WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const PD3_PICKS=[["Mother's Day","05-2-0"],["Father's Day","06-3-0"],["Thanksgiving","11-4-4"]];
+const PD3_WHEN=[["year","Every year on this day"],["nth","Every year on a set weekday (like the 2nd Sunday of May)"],["once","Just once"]];
+function pd3Nth(s){const m=/^(\d{2})-([1-5])-([0-6])$/.exec(String(s||""));if(!m||+m[1]<1||+m[1]>12)return null;return {m:+m[1],n:+m[2],wd:+m[3]};}
+function pd3On(y,q){return q.n===5?prLast(y,q.m,q.wd):prNth(y,q.m,q.wd,q.n);}
+function pd3Next(x,from){   // a date (or a birthday entry) → its next time on or after `from` — every year, Nth weekday, or once
+  from=from||today();
+  if(x&&x.when==="nth"){const q=pd3Nth(x.nth);if(!q)return null;let y=+from.slice(0,4),iso=pd3On(y,q);if(iso<from)iso=pd3On(++y,q);return {iso,year:y,age:null,days:dayDiff(from,iso)};}
+  if(x&&x.when==="once"){const d=String(x.date||"");return isIso(d)&&d>=from?{iso:d,year:+d.slice(0,4),age:null,days:dayDiff(from,d)}:null;}
+  return nextBday(x&&x.date,from);
+}
+function pd3Row(x){   // a saved date → the form row's extra fields ({} for an every-year date, so its row is step 1's)
+  if(x&&x.when==="nth"){const q=pd3Nth(x.nth)||{};return {when:"nth",m:q.m?String(q.m):"",n:q.n?String(q.n):"",wd:q.wd!=null?String(q.wd):"",d:"",y:""};}
+  return x&&x.when==="once"?{when:"once"}:{};
+}
+function pd3Str(x){   // a form row → {date} (every year, step 1) | {when:"nth",nth} | {when:"once",date} | {err}
+  if(x.when==="nth"){const m=+x.m,n=+x.n,wd=x.wd===""||x.wd==null?-1:+x.wd;
+    if(!(m>=1&&m<=12)||!(n>=1&&n<=5)||!(wd>=0&&wd<=6))return {err:"Pick which one, the day and the month for each date"};
+    return {when:"nth",nth:pad2(m)+"-"+n+"-"+wd};}
+  const r=pdDateStr(x);if(r.err||x.when!=="once")return r;
+  return r.date.charAt(0)==="-"?{err:"A one-time date needs its year"}:{when:"once",date:r.date};
+}
+function pd3Rec(r){return r.when==="nth"?{when:"nth",nth:r.nth}:r.when==="once"?{when:"once",date:r.date}:{date:r.date};}
+function pd3Up(up,p,o,r){const w=pd3Rec(r);["date","when","nth"].forEach(k=>{if((o[k]||"")!==(w[k]||""))up[p+k]=w[k]||null;});}   // only the leaves that changed
+function pd3DateRow(i,x){   // the person form: how often, then the day
+  const w=x.when==="nth"||x.when==="once"?x.when:"year",sel=(k,opts,cur,first)=>'<select onchange="gfPd3Set('+i+',\''+k+'\',this.value)">'+(first?'<option value="">'+first+'</option>':'')+opts.map(o=>'<option value="'+o[0]+'"'+(String(cur)===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>';
+  let h='<div class="pd-edr">'+sel("when",PD3_WHEN,w)+'</div>';
+  if(w==="nth")return h+'<div class="pd-edr">'+sel("n",PD3_NTH,x.n,"Which")+sel("wd",PD3_WD.map((n,j)=>[String(j),n]),x.wd,"Day")+'<span class="pd3-of">of</span>'+sel("m",PD_MONTHS.map((n,j)=>[String(j+1),n]),x.m,"Month")+'</div>'+
+    '<div class="gf-picks">'+PD3_PICKS.map((p,j)=>'<button class="gf-pick'+(x.label===p[0]&&pad2(+x.m)+"-"+x.n+"-"+x.wd===p[1]?" on":"")+'" onclick="gfPd3Pick('+i+','+j+')">'+esc(p[0])+'</button>').join("")+'</div>';
+  return h+'<div class="pd-edr">'+sel("m",PD_MONTHS.map((n,j)=>[String(j+1),n]),+x.m||"","Month")+sel("d",Array.from({length:31},(_,j)=>[String(j+1),String(j+1)]),+x.d||"","Day")+
+    '<input inputmode="numeric" maxlength="4" placeholder="'+(w==="once"?"Year":"Year (if known)")+'" value="'+esc(x.y)+'" oninput="gfPdSet('+i+',\'y\',this.value)"></div>';
+}
+function gfPd3Set(i,k,v){const f=pdF(),x=f&&f.dates[+i];if(!x||["when","n","wd","m","d"].indexOf(k)<0)return;x[k]=String(v==null?"":v);if(k==="when"&&x[k]==="year")delete x.when;gfDraw();}
+function gfPd3Pick(i,j){const f=pdF(),x=f&&f.dates[+i],p=PD3_PICKS[+j],q=p&&pd3Nth(p[1]);if(!x||!q)return;
+  if(!String(x.label||"").trim()||PD3_PICKS.some(o=>o[0]===x.label))x.label=p[0];
+  Object.assign(x,{kind:"other",when:"nth",m:String(q.m),n:String(q.n),wd:String(q.wd),d:"",y:""});gfDraw();}
+// ── 🗓 the month batch ──
+function pd3Next1(t){let y=+t.slice(0,4),m=+t.slice(5,7)+1;if(m>12){m=1;y++;}return {y,m,ym:y+"-"+pad2(m)};}
+function pd3Batch(t){   // → null, or next month's {ym, text, n, cards, presents, mailed, todo:[cards not yet added], stampsTodo, added}
+  t=isIso(t)?t:today();if(+t.slice(8)<PD3_FROM)return null;
+  const M=pd3Next1(t);if((prDoneOf("_month",pad2(M.m),M.y)||{}).batch)return null;
+  const E=[];people().forEach(p=>{if(!String(p.name||"").trim())return;pdOf(p,M.ym+"-01").forEach(e=>{if(e.iso.slice(0,7)===M.ym)E.push(e);});});
+  const cards=E.filter(e=>e.gets.card),presents=E.filter(e=>e.gets.present).length;
+  if(!cards.length&&!presents)return null;
+  const rec=(gfData.monthBatch||{})[M.ym]||{},had=rec.cards||{};
+  const C=cards.map(e=>{const nm=String(e.p.name).trim(),k=e.p.id+"_"+(e.did||"bday"),w=prWhat(e);
+    return {k,pid:e.p.id,iso:e.iso,mailed:prShipOf(e.p)!=="hand",item:w.charAt(0).toUpperCase()+w.slice(1)+" card for "+nm};}).sort((a,b)=>a.iso.localeCompare(b.iso)||a.item.localeCompare(b.item));
+  const mailed=C.filter(c=>c.mailed).length,todo=C.filter(c=>!had[c.k]);
+  const text="🗓 "+PD_MONTHS[M.m-1]+" has "+plural(E.length,"date")+": "+[C.length?plural(C.length,"card"):"",presents?plural(presents,"present"):""].filter(Boolean).join(", ");
+  return {ym:M.ym,y:M.y,m:M.m,text,n:E.length,cards:C,presents,mailed,todo,stampsTodo:mailed>0&&!rec.stamps,stampsAdded:!!rec.stamps,added:C.length-todo.length};
+}
+function pd3Card(t){   // the 🎂 list, at the top: the batch line, its 🛒 and ✓ Done
+  const b=pd3Batch(t);if(!b)return "";
+  if(typeof document!=="undefined"&&document.getElementById&&!document.getElementById("pd3-style")){try{const s=document.createElement("style");s.id="pd3-style";s.textContent=PD3_CSS;document.head.appendChild(s);}catch(e){}}
+  const add=b.todo.length||b.stampsTodo?(b.added?"🛒 Add "+(b.todo.length?plural(b.todo.length,"more card"):"stamps"):b.mailed?"🛒 Add cards and stamps":"🛒 Add cards"):"";
+  return '<div class="gf-card pr-rem pd3-bat"><div class="gf-bd"><div class="pr-row"><span class="pr-tx">'+esc(b.text)+
+    (b.added?'<span class="gf-pc">'+plural(b.added,"card")+(b.stampsAdded?" and stamps":"")+' on the Shopping List</span>':'')+'</span>'+
+    (add?'<button class="gf-tool pd3-add" onclick="gfPd3Add()">'+add+'</button>':'')+
+    '<button class="gf-pick pr-tick" onclick="gfPd3Done()">✓ Done</button></div></div></div>';
+}
+function gfPd3Add(){   // one line per card not added yet (+ Stamps once) → the Shopping List; what went on → gifts/monthBatch/<ym>, ONE update
+  const b=pd3Batch(today());if(!b)return gfDraw();
+  if(!b.todo.length&&!b.stampsTodo){toast("Already on the Shopping List");return gfDraw();}
+  if(dry()){toast("Dry run — nothing added");return;}
+  if(typeof grCreate!=="function"||typeof grData==="undefined"||!grData||!grData.items){toast("The Shopping List isn't ready — open it once, then try again");return;}
+  const src={k:"pd",lbl:"🎂 People & dates"},up={};
+  b.todo.forEach(c=>{const id=grCreate({name:c.item,ref:{pd:b.ym+"/"+c.k}},src,null);if(id)up["cards/"+c.k]=id;});
+  if(b.stampsTodo){const id=grCreate({name:"Stamps",qty:b.mailed,ref:{pd:b.ym+"/stamps"}},src,null);if(id)up.stamps=id;}
+  if(!Object.keys(up).length)return gfDraw();
+  const mb=node("monthBatch");mb[b.ym]=pdApply(Object.assign({},mb[b.ym]||{}),up);write("gifts/monthBatch/"+b.ym,up,"update");
+  const nc=Object.keys(up).filter(k=>k!=="stamps").length;
+  toast("🛒 Added "+[nc?plural(nc,"card"):"",up.stamps?"stamps":""].filter(Boolean).join(" and ")+" to the Shopping List");gfDraw();
+}
+function gfPd3Done(){   // ✓ Done for next month: ONE leaf on the step-2 tick path (↩ Undo there removes it)
+  const b=pd3Batch(today());if(!b)return gfDraw();
+  const path="_month/"+pad2(b.m)+"/"+b.y+"/batch",ts=Date.now();
+  pdApply(node("remDone"),{[path]:ts});write("gifts/remDone/"+path,ts,"set");
+  prUndo.push({pid:"_month",key:pad2(b.m),year:b.y,what:"batch",text:b.text});gfDraw();
+}
+if(typeof PR_DONE!=="undefined")PR_DONE.batch="✓ Done";   // ↩ Undo's words for it
+// 🔴 NOW: everything that was there, then the batch line (Mom only, never Dad's TV, nothing until gifts/ is in)
+const pd3NowBase=window.giftNowLines;
+function pd3Now(){
+  const L=pd3NowBase();
+  try{if(typeof momHere!=="function"||!momHere())return L;if(typeof _kioskD==="function"&&_kioskD())return L;}catch(e){return L;}
+  if(!gfLoaded)return L;const b=pd3Batch(today());
+  return b?L.concat([{kind:"people",text:b.text,n:1,view:"dates",occ:""}]):L;
+}
+// ── 🎂 the Month calendar's marks (read-only; nothing stored) ──
+const PD3_MARK={birthday:"🎂",anniversary:"💍",other:"⭐"};
+function pd3Marks(y,m){   // → {"YYYY-MM-DD": {m:"🎂💍", t:"🎂 <Name> · 💍 <Name>"}} for month m (1–12) of year y
+  y=+y;m=+m;if(!(y>=1900&&y<=2200)||!(m>=1&&m<=12))return {};
+  const ym=y+"-"+pad2(m),out={};
+  people().forEach(p=>{const nm=String(p.name||"").trim();if(!nm)return;pdOf(p,ym+"-01").forEach(e=>{if(e.iso.slice(0,7)!==ym)return;
+    const o=out[e.iso]=out[e.iso]||{m:"",t:[]},mk=PD3_MARK[e.kind]||"⭐";if(o.m.indexOf(mk)<0)o.m+=mk;o.t.push(mk+" "+nm+(e.kind==="other"&&e.label?" — "+e.label:""));});});
+  Object.keys(out).forEach(k=>{out[k].t=out[k].t.join(" · ");});
+  return out;
+}
+function gfPdCalMarks(y,m){   // index.html's Month view asks this ONLY if gifts.js is already here — {} for anyone but Mom, before gifts/ is in, on a kiosk
+  try{if(typeof momHere!=="function"||!momHere())return {};
+    if([typeof _kioskD==="function"&&_kioskD(),typeof _kiosk==="function"&&_kiosk(),typeof _kioskR==="function"&&_kioskR(),typeof _kioskK==="function"&&_kioskK()].some(Boolean))return {};}catch(e){return {};}
+  if(!gfOn||!gfLoaded)return {};
+  return pd3Marks(y,m);
+}
+const PD3_CSS=`
+.pd3-bat .pr-row{flex-wrap:wrap}
+.pd3-add{flex:none;white-space:nowrap}
+.pd3-of{flex:none;font-size:12px;font-weight:700;color:var(--muted)}
+`;
+Object.assign(window,{giftNowLines:pd3Now,gfPd3Set,gfPd3Pick,gfPd3Add,gfPd3Done,gfPdCalMarks});
+window._pd3Test={next:pd3Next,nth:pd3Nth,str:pd3Str,row:pd3Row,batch:pd3Batch,card:pd3Card,marks:pd3Marks,calMarks:gfPdCalMarks,dateRow:pd3DateRow,css:PD3_CSS,PICKS:PD3_PICKS};
+// PEOPLEDATES3_END
 
 function gfDraw(){
   if(!gfRoot)return;

@@ -39,7 +39,8 @@ const PAIRS = [   // [as it is with the feature, as it is without] — every tag
   ["  try{if(!(el&&el.querySelector&&el.querySelector(\"#gf-page\")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit\n", ""],
 ];
 const count = (s, x) => s.split(x).length - 1;
-let CONTROL = SRC.replace(BLOCK, "");
+const SRC3 = require("./test_people_dates3.js").strip3(SRC);   // PEOPLEDATES3 is built on this step: it comes out with it (its own pairs, each found once)
+let CONTROL = SRC3.replace(SRC3.slice(SRC3.indexOf("// PEOPLEREMIND_START"), SRC3.indexOf("\n", SRC3.indexOf("// PEOPLEREMIND_END")) + 1), "");
 const pairCounts = PAIRS.map(p => count(SRC, p[0]));
 PAIRS.forEach(p => { CONTROL = CONTROL.replace(p[0], p[1]); });
 
