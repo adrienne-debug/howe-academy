@@ -466,6 +466,7 @@ function act(name, ds) {
     case "size": return sizeSel(+ds.dw || 0, +ds.dh || 0);
     case "off": return takeOff();
     case "turn": return turnSel();
+    case "picture": if (can()) call("picture", null); return;
     default: ui.msg = was;
   }
   redraw();
@@ -481,7 +482,8 @@ function gridBox(kind, W, H, inner, ro) {
   const bs = pct(minor, W) + " " + pct(minor, H) + "," + pct(minor, W) + " " + pct(minor, H) + "," + pct(major, W) + " " + pct(major, H) + "," + pct(major, W) + " " + pct(major, H);
   const wide = Math.round(ui.zoom * 100) + "%", px = kind === "bed" ? Math.round(W * BED_PX * ui.zoom) + "px," : "";   // a bed's squares stay hand-sized
   const fit = "calc(" + CAP + " * " + Math.round(W / H * ui.zoom * 1000) / 1000 + ")";   // GARDENMAPFIRST: as wide as fits CAP tall (zoom ×)
-  return '<div class="gdmp-scroll"><div class="gdmp-box" style="width:min(' + wide + "," + px + fit + ')"><div class="gdmp-ar" style="padding-bottom:' + pct(H, W) + '">' +
+  const under = kind === "yard" ? call("under", "", W, H) : "";   // GARDENMAPPHOTO: her picture under the grid lines, or nothing
+  return '<div class="gdmp-scroll"><div class="gdmp-box" style="width:min(' + wide + "," + px + fit + ')"><div class="gdmp-ar" style="padding-bottom:' + pct(H, W) + '">' + (under ? '<div class="gdmp-under">' + under + "</div>" : "") +
     '<div class="gdmp-grid ' + kind + (ro ? " ro" : "") + '" data-grid="' + kind + '" data-gw="' + W + '" data-gh="' + H + '" style="background-size:' + bs + '">' + inner + "</div></div></div></div>" +
     '<div class="gdmp-note">North is at the top. ' + (minor === 1 ? "Each square is 1 foot" : "Each small square is " + minor + " feet") + "; darker lines every " + major + " feet.</div>";
 }
@@ -527,6 +529,7 @@ function yardHTML(d, Y, ro, W8, pan) {
   marks.forEach(k => { const m = d.marks[k]; W = Math.max(W, m.x + (m.w || 1) + 10); H = Math.max(H, m.y + (m.l || 1) + 10); });
   // the yard grows to 10 ft past the farthest thing on it; ↘ More room adds 20 ft east and south at a time (the hub's check
   // 2026-12-03: "a real yard must fit"), on this screen only — nothing is stored, up to 1000 ft
+  const um = call("underMin", null); if (um) { W = Math.max(W, +um.w || 0); H = Math.max(H, +um.h || 0); }   // GARDENMAPPHOTO: the picture's yard shows whole
   W = Math.min(Math.ceil(W) + ui.room, LIM.yard + 1); H = Math.min(Math.ceil(H) + ui.room, LIM.yard + 1);
   let inner = "";
   marks.forEach(k => { const m = d.marks[k], M = MARKS.find(x => x.k === m.kind);
@@ -539,7 +542,8 @@ function yardHTML(d, Y, ro, W8, pan) {
   const off = L.filter(s => !onYard(s) && !s.hid), none = !spacesFor(d, Y, ty).length;
   let h = none ? '<div class="gdmp-panel">You haven\'t added any spaces yet. Add your beds, rows and pots under ⚙ My garden ▸ 🧺 Spaces, then come back to place them.<div class="gdmp-btns">' + btn("← Back to 🧺 Spaces", "spaces") + "</div></div>" : "";
   if (!ro && off.length) h += '<div class="gdmp-h">Not on the map yet</div><div class="gdmp-tray">' + off.map(s => chip("space", s.sid, spaceName(s), "tray", "tray-space")).join("") + "</div>";
-  if (!ro) h += '<div class="gdmp-h">Add a marker</div><div class="gdmp-tray">' + MARKS.map(M => chip("mark", M.k, M.em + " " + M.t, "addmark", "tray-mark")).join("") + "</div>";
+  if (!ro) h += '<div class="gdmp-h">Add a marker</div><div class="gdmp-tray">' + MARKS.map(M => chip("mark", M.k, M.em + " " + M.t, "addmark", "tray-mark")).join("") +
+    (page && typeof page.picture === "function" ? btn("🖼 Start from a picture", "picture") : "") + "</div>";   // GARDENMAPPHOTO: above the grid, with the markers
   h += pan + (ro ? "" : howHTML(d, off.length ? "one of your spaces" : none ? "a marker" : ""));
   h += gridBox("yard", W, H, inner, ro) + '<div class="gdmp-btns"><span class="gdmp-note">This yard is ' + W + " × " + H + " ft. It grows as you place things.</span> " + btn("↘ More room", "room", "", "20 more feet east and south") + "</div>";
   const nos = L.filter(s => !sized(s) && growing(s) && !(kindOf(s) || {}).many);
@@ -739,7 +743,7 @@ const CSS = `
 .gdmp-scroll{overflow:auto;max-height:${CAP};border:1.5px solid #cbd5e1;border-radius:10px;background:#fbfdf8}
 .gdmp-box{margin:0 auto}.gdmp-ar{position:relative;height:0}
 .gdmp-grid{position:absolute;left:0;top:0;right:0;bottom:0;cursor:crosshair;background-image:linear-gradient(to right,#e2ead9 1px,transparent 1px),linear-gradient(to bottom,#e2ead9 1px,transparent 1px),linear-gradient(to right,#b9c9ad 1px,transparent 1px),linear-gradient(to bottom,#b9c9ad 1px,transparent 1px)}
-.gdmp-grid.ro{cursor:default}
+.gdmp-grid.ro{cursor:default}.gdmp-under{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none}
 .gdmp-grid.bed{background-color:#f6efe2;box-shadow:inset 0 0 0 2px #a16207}
 .gdmp-it{position:absolute;box-sizing:border-box;margin:0;border:2px solid #4d7c0f;background:rgba(190,242,100,.6);border-radius:4px;padding:1px 3px;font:700 11px/1.15 'DM Sans',sans-serif;color:#1a2e05;overflow:hidden;text-align:left;display:flex;align-items:flex-start;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .gdmp-it span{overflow:hidden;overflow-wrap:anywhere}

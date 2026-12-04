@@ -120,7 +120,7 @@
 (function(){
 "use strict";
 const NODES=["place","picks","dates","plantings","snooze"];
-const GD_OK=/^garden\/(place|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall))|steps\/[a-z0-9-]+\/ms-[a-z0-9]+|stepoff\/[a-z0-9-]+\/[a-z0-9-]+|stepwhen\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+\/own\/[a-z0-9-]+|stepdone\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4}|spaces\/s-[a-z0-9]{4,24}|plantings\/[A-Za-z0-9_-]+\/space|log\/l-[a-z0-9]{4,24}|harvest\/h-[a-z0-9]{4,24}|harvest\/h-[a-z0-9]{4,24}\/pantry|money\/prices\/[a-z0-9-]+|money\/receipts\/r-[a-z0-9]{4,24}|money\/budget\/\d{4}|plantings\/[A-Za-z0-9_-]+\/cells|perms\/pm-[a-z0-9]{4,24}|marks\/mk-[a-z0-9]{4,24}|jobs\/[A-Za-z0-9_-]{4,40}(\/mk)?)$/;
+const GD_OK=/^garden\/(place|mapbg|picks\/[a-z0-9-]+|dates\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+|plantings\/[A-Za-z0-9_-]+\/did\/(up|potted|harden|out|thinned|first|done)|snooze\/[a-z0-9-]+\/[a-z0-9-]+|seeds\/[A-Za-z0-9_-]+|seeds\/[A-Za-z0-9_-]+\/(left|test)|seedplaces\/[A-Za-z0-9_-]+|seedneed\/[a-z0-9-]+|mycrops\/my-[a-z0-9]+|mycrops\/my-[a-z0-9]+\/(name|mark|base|weeks|days|daysfrom|space|life|note|hid|win-(indoors|seed|plant|gh)-(spring|fall))|steps\/[a-z0-9-]+\/ms-[a-z0-9]+|stepoff\/[a-z0-9-]+\/[a-z0-9-]+|stepwhen\/[a-z0-9-]+\/[a-z0-9-]+|plantings\/[A-Za-z0-9_-]+\/own\/[a-z0-9-]+|stepdone\/[a-z0-9-]+\/[a-z0-9-]+\/\d{4}|spaces\/s-[a-z0-9]{4,24}|plantings\/[A-Za-z0-9_-]+\/space|log\/l-[a-z0-9]{4,24}|harvest\/h-[a-z0-9]{4,24}|harvest\/h-[a-z0-9]{4,24}\/pantry|money\/prices\/[a-z0-9-]+|money\/receipts\/r-[a-z0-9]{4,24}|money\/budget\/\d{4}|plantings\/[A-Za-z0-9_-]+\/cells|perms\/pm-[a-z0-9]{4,24}|marks\/mk-[a-z0-9]{4,24}|jobs\/[A-Za-z0-9_-]{4,40}(\/mk)?)$/;
 const SEEDN=["seeds","seedplaces","seedneed"];   // GARDENSEEDS: read only when the page is open (never for the NOW line)
 const MY_RE=/^my-[a-z0-9]{4,24}$/;   // GARDENOWN: her own crops' ids — never a pack id (no pack id starts "my-"; a test pins it)
 const GD_MOM=/^garden\/(place|picks|dates|money\/budget)(\/|$)/;   // setting up the plan is Mom's (and 💰 the garden budget, GARDENMONEYHOOK); ✓ Started and 💤 are Mom's or Dad's
@@ -140,7 +140,8 @@ const FILES={
   money:{f:"gardenmoney.js",ok:()=>!!window.HA_GARDEN_MONEY},   // GARDENMONEYHOOK: only for 💰 Money and the Budget ▸ Overview card (never wake())
   map:{f:"gardenmap.js",ok:()=>!!window.HA_GARDEN_MAP},   // GARDENMAPPAGE: only once 🗺 Open the map is tapped (never wake())
   jobs:{f:"gardenjobs.js",ok:()=>!!window.HA_GARDEN_JOBS},   // GARDENJOBSHOOK: only for 📅 This week with picks, Mom or Dad (never wake())
-  seedphoto:{f:"gardenseedphoto.js",ok:()=>!!window.HA_GARDEN_SEEDPHOTO}   // GARDENSEEDPHOTO: only once 📷 / 🧾 is tapped on 🫘 Seeds (never wake())
+  seedphoto:{f:"gardenseedphoto.js",ok:()=>!!window.HA_GARDEN_SEEDPHOTO},   // GARDENSEEDPHOTO: only once 📷 / 🧾 is tapped on 🫘 Seeds (never wake())
+  mapphoto:{f:"gardenmapphoto.js",ok:()=>!!window.HA_GARDEN_MAPPHOTO}   // GARDENMAPPHOTOHOOK: only once 🖼 is tapped, or the map opens with a kept picture (never wake())
 };
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const PLACES=[["indoors","💡","Start indoors under lights"],["seed","🌱","Seed in the ground"],["plant","🪴","Plant out"],["gh","🏠","Greenhouse"],
@@ -211,7 +212,8 @@ function put(path,val){
   if(a[1]==="harvest"&&!hvPutOk(a,val))return false;   // GARDENHARVESTPAGE: Mom or Dad, a sane picking
   if(a[1]==="money"&&!(a[2]==="prices"?hvPutOk(a,val):moneyPutOk(a,val)))return false;
   if(a[1]==="jobs"&&!jbPutOk(path,val))return false;   // GARDENJOBSHOOK: gardenjobs.js's own check (it sends a job and its copy in one update itself)   // money/prices → 🥕 Harvest's check; money/receipts + money/budget → 💰 Money's (GARDENMONEYHOOK)
-  if(a.length===2)gd.place=val===null?null:clone(val);
+  if(a[1]==="mapbg"&&!mphPutOk(a,val))return false;   // GARDENMAPPHOTOHOOK: Mom or Dad, gardenmapphoto.js's check
+  if(a.length===2)gd[a[1]]=val===null?null:clone(val);   // GARDENPUT2 (the hub 2026-12-03): a two-part path is its own node (garden/place → gd.place; never another node into place)
   else{let c=gd[a[1]];if(!c||typeof c!=="object")c=gd[a[1]]={};for(let i=2;i<a.length-1;i++){if(!c[a[i]]||typeof c[a[i]]!=="object")c[a[i]]={};c=c[a[i]];}
     const k=a[a.length-1];if(val===null)delete c[k];else c[k]=clone(val);}   // this device sees it now; the listener confirms
   if(live()){const r=db.ref(path);if(val===null)r.remove();else r.set(val);}
@@ -591,7 +593,7 @@ function body(){
   let h='<div class="gdn-title">🌱 Garden</div>'+tabs();
   const C=core();
   if(!C||!allSeen()){   // GARDENOWN: allSeen waits for garden/mycrops only when an own crop is picked
-    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&k!=="wx"&&k!=="wxpage"&&k!=="work"&&k!=="workpage"&&k!=="harvest"&&k!=="money"&&k!=="map"&&k!=="jobs"&&k!=="seedphoto"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
+    if(Object.keys(FILES).some(k=>k!=="extra"&&k!=="flow"&&k!=="care"&&k!=="spaces"&&k!=="wx"&&k!=="wxpage"&&k!=="work"&&k!=="workpage"&&k!=="harvest"&&k!=="money"&&k!=="map"&&k!=="jobs"&&k!=="seedphoto"&&k!=="mapphoto"&&fst[k]==="fail"))return h+'<div class="gdn-empty">Couldn\'t load the garden lists — check the internet.<br><button class="gdn-btn" onclick="gdnRetry()">Try again</button></div>';
     return h+'<div class="gdn-empty">Opening the garden…</div>';
   }
   if(undo)h+='<div class="gdn-undo">'+esc(undo.text)+' <button class="gdn-btn sm" onclick="gdnUndoIt()">↩ Undo</button></div>';
@@ -2433,10 +2435,11 @@ function mnPatchCard(){try{const el=document.getElementById("bud-garden"),b=el&&
 let mapOpen=false;
 const MAP_N=["perms","marks"], mapFn={};
 function MAP(){return FILES.map.ok()?window.HA_GARDEN_MAP:null;}
-function mapBusy(){try{const M=MAP();return !!(mapOpen&&M&&M.busy());}catch(e){return false;}}
+function mapBusy(){try{const M=MAP();return !!(mapOpen&&M&&M.busy())||mphBusy();}catch(e){return false;}}
 function mapPutOk(a,val){const M=MAP(),C=core();return !!M&&M.putOk(a,val,{can:can(),spaces:gd.spaces||{},plantings:gd.plantings||{},perms:gd.perms||{},marks:gd.marks||{},year:thisYear(),
   crop:id=>{const f=C&&findCrop(C,id);return f?f.crop:null;}});}
 function mapListen(){   // only while the map is open; mapShut lets go
+  mphListen();
   MAP_N.forEach(k=>{
     if(mapFn[k])return;
     if(typeof db==="undefined"||!db){seen[k]=true;return;}
@@ -2446,13 +2449,14 @@ function mapListen(){   // only while the map is open; mapShut lets go
 }
 function mapShut(){
   if(mapOpen){try{const M=MAP();if(M)M.reset();}catch(e){}}
-  mapOpen=false;
+  mapOpen=false;mphShut();
   MAP_N.forEach(k=>{const f=mapFn[k];if(!f)return;delete mapFn[k];seen[k]=false;try{db.ref("garden/"+k).off("value",f);}catch(e){}});
 }
 function mapCrops(C){const X=xv(C);return C.B.crops.concat(X?X.crops:[],seen.mycrops?myPack(C).crops:[]);}
 function mapPage(C){return {root:()=>root,data:()=>({spaces:gd.spaces||{},plantings:gd.plantings||{},perms:gd.perms||{},marks:gd.marks||{}}),
   year:thisYear,can,crop:id=>{const f=findCrop(C,id);return f?f.crop:null;},crops:()=>mapCrops(C),badge:(s,src)=>badge(C,s,src),srcName:c=>srcName(C,c),
-  write:put,undo:u=>{undo=u||null;},redraw:draw,back:gdnMapBack,id:p=>sid(p),now:()=>Date.now()};}
+  write:put,undo:u=>{undo=u||null;},redraw:draw,back:gdnMapBack,id:p=>sid(p),now:()=>Date.now(),
+  picture:gdnMapPic,under:(W,H)=>{const X=mphOn();return X?X.underlayHTML(W,H):"";},underMin:()=>{const X=mphOn();return X?X.yardMin():null;}};}   // GARDENMAPPHOTOHOOK
 function mapGoHTML(){
   if(!can())return "";
   return '<div class="gdn-mapgo"><button class="gdn-btn main" onclick="gdnMapOpen()">🗺 Open the map</button>'
@@ -2465,11 +2469,66 @@ function mapHTML(C){
   if(fst.map==="fail"||fst.spaces==="fail")return '<div class="gdn-sub">Couldn\'t load the map. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>'+back;
   const M=MAP();
   if(!M||!SPC()||!seen.spaces||!seen.plantings||!MAP_N.every(k=>seen[k])||!(FILES.extra.ok()||fst.extra==="fail"))return '<div class="gdn-sub">Opening the map…</div>'+back;
-  M.bind(mapPage(C));return M.html();
+  M.bind(mapPage(C));
+  const X=mphDraw(C);if(X&&X.isOpen())return X.html();   // GARDENMAPPHOTOHOOK: 🖼 Start from a picture, in the map's place
+  return (mphWant&&fst.mapphoto==="fail"?'<div class="gdn-msg">Couldn\'t load the picture tool. <button class="gdn-btn sm" onclick="gdnRetry()">Try again</button></div>':"")+M.html();
 }
 function gdnMapOpen(){if(!can())return;spcForm=null;spcMsg="";undo=null;msg="";mapOpen=true;mapListen();draw();}
 function gdnMapBack(){mapShut();sec="mine";remember();draw();}
 // GARDENMAPPAGE_END
+// GARDENMAPPHOTOHOOK_START — 🖼 Start from a picture (her words 2026-12-03: "Would it also be possible to upload a picture of GIS
+// and AI maps out the yard for the people?"; the hub's decisions 2026-12-03: both pieces ship, ✨ only once the scale is set, its
+// limits line stays; the button sits ABOVE the grid with the markers; no "estimate" field — "Bed from picture 1" is the hint).
+// gardenmapphoto.js (HA_GARDEN_MAPPHOTO) does the picture, the scale, the lining up and the suggestions itself; this block is the
+// page's side: loading it ONLY when 🖼 is tapped, or when the map opens and garden/mapbg has a kept picture (to draw it under the
+// grid) — never wake(), never the 🔴 NOW line, never a kid's device; reading garden/mapbg only while the map is open (letting go
+// when it closes); its write check; and a third narrow photo door for gardenPhotos/<mp-…>.
+//   Writes (Mom or Dad, not in GD_MOM; kids and other links nothing; ?dryrun=1 nothing): garden/mapbg through put() (the file's
+//   putOk) · gardenPhotos/<mp-…> through putMapPhoto() only (the file's photoOk) — a refusal from the database is seen (onFail)
+//   and said plainly; the scale stays saved without the picture · an accepted suggestion: one garden/spaces or garden/marks
+//   record through put(), checked by gardenspaces.js / gardenmap.js as any other.
+const GD_MPHOTO=/^gardenPhotos\/mp-[a-z0-9]{4,24}$/;
+let mphWant=false, mphFn=null;
+function MPH(){return FILES.mapphoto.ok()?window.HA_GARDEN_MAPPHOTO:null;}
+function mphOn(){return mapOpen&&can()?MPH():null;}
+function mphBusy(){try{const X=mphOn();return !!(X&&X.busy());}catch(e){return false;}}
+function mphPutOk(a,val){const X=MPH();return !!X&&X.putOk(a,val,{can:can(),mapbg:gd.mapbg||null});}
+function putMapPhoto(id,urls,onFail){   // the third, narrow door: gardenPhotos/<mp-…> only
+  const X=MPH(),p="gardenPhotos/"+id;
+  if(!can()||!X||!GD_MPHOTO.test(p)||!X.photoOk(id,urls))return false;
+  if(live()){const r=db.ref(p);let pr;try{pr=urls===null?r.remove():r.set(urls);}catch(e){pr=Promise.reject(e);}
+    if(urls!==null&&typeof onFail==="function"&&pr&&typeof pr.then==="function")pr.then(null,e=>{try{onFail(e);}catch(x){}});}
+  return true;
+}
+function readMapPhoto(id){
+  const p="gardenPhotos/"+id;
+  if(!can()||!GD_MPHOTO.test(p)||typeof db==="undefined"||!db)return Promise.reject(new Error("offline"));
+  try{return Promise.resolve(db.ref(p).once("value")).then(s=>s&&typeof s.val==="function"?s.val():null);}catch(e){return Promise.reject(e);}
+}
+function mphListen(){   // garden/mapbg: only while the map is open (null stays null)
+  if(mphFn||!can())return;
+  if(typeof db==="undefined"||!db){seen.mapbg=true;return;}
+  mphFn=s=>{const v=s.val();gd.mapbg=(v&&typeof v==="object")?v:null;seen.mapbg=true;changed();};
+  try{db.ref("garden/mapbg").on("value",mphFn);}catch(e){seen.mapbg=true;}
+}
+function mphShut(){
+  try{const X=MPH();if(X)X.reset();}catch(e){}
+  mphWant=false;
+  const f=mphFn;if(!f)return;mphFn=null;seen.mapbg=false;try{db.ref("garden/mapbg").off("value",f);}catch(e){}
+}
+function mphPage(C){return {root:()=>root,can,dry,data:()=>({spaces:gd.spaces||{},marks:gd.marks||{},mapbg:gd.mapbg||null}),
+  write:put,putPhoto:putMapPhoto,readPhoto:readMapPhoto,id:p=>sid(p),now:()=>Date.now(),redraw:draw,back:draw,
+  key:()=>{if(dry())return "";try{return (typeof kitCapKey==="function"&&kitCapKey())||"";}catch(e){return "";}}};}   // a dry run never reads a picture
+function mphDraw(C){   // each draw of the open map: load the file only when wanted, then hand it the page
+  const b=gd.mapbg,kept=!!(b&&typeof b==="object"&&typeof b.photo==="string");
+  if(!can()||!(mphWant||kept||FILES.mapphoto.ok()))return null;
+  need("mapphoto");const X=MPH();if(!X)return null;
+  X.bind(mphPage(C));
+  if(mphWant){mphWant=false;X.open();}else X.prime();
+  return X;
+}
+function gdnMapPic(){if(!can()||!mapOpen)return;mphWant=true;draw();}
+// GARDENMAPPHOTOHOOK_END
 // GARDENJOBSHOOK_START — 📤 a garden job for someone (PLAN §1 "Jobs for people", "Family calendar", §4.1, §4.11, §4.13; plan step 7;
 // her "do all of them" 2026-12-03; NOTES_garden_jobs_design.md, the hub's yes 2026-12-03: the garden/jobs node · a calendar date's
 // title is seen by everyone who sees the family calendar, said next to the button · Dad's list by a tap, never by itself · a refused
@@ -2648,6 +2707,7 @@ window._gdTest={data:()=>gd,setData:d=>{gd=Object.assign({place:null,picks:{},da
   spcForm:()=>spcForm,spcMsg:()=>spcMsg,wkMsg:()=>wkMsg,wkFold:()=>Object.assign({},wkFold),wkCtx:()=>{const C=core();return C?wkCtx(C):null;},wkOn,wxCtx:()=>{const C=core();return C?wxCtx(C,hasPicks()?weekNow():null):null;},
   hvForm:()=>hvForm,hvMsg:()=>hvMsg,hvOffer:()=>hvOffer,hvPrice:()=>hvPrice,hvCtx:()=>{const C=core();return C?hvCtx(C):null;},TABS,
   mapOpen:()=>mapOpen,mapPage:()=>{const C=core();return C?mapPage(C):null;},
+  MPHOTO:GD_MPHOTO,putMapPhoto,readMapPhoto,mphWant:()=>mphWant,mphPage:()=>{const C=core();return C?mphPage(C):null;},
   jbOn:()=>jbOn,jbIsDone,jbMark,jbCtx,
   MNP,PHOTO:GD_PHOTO,putPhoto,readPhotos,mnWait:()=>mnWait,mnCrops,mnSpaces,hvSpent,
   SPP,spAsk:()=>spAsk,spWait:()=>spWait,spCrops:()=>{const C=core();return C?spCrops(C):[];},

@@ -250,6 +250,24 @@ st.data.spaces["s-bed2"].x = 999; st.data.spaces["s-bed2"].y = 999;
 ok("…never past 1000 ft", J(gw()) === J([1000, 1000]));
 M.reset(); M.bind({ data: () => st.data, year: () => 2026, can: () => true, crop, crops: () => [] });
 ok("…and the extra room is forgotten when the map closes", M.state().room === 0);
+// GARDENMAPPHOTO (the hub 2026-12-03): the page may hand the map 🖼 picture(), under(W, H) and underMin(); with none of them the
+// map is exactly as before; with them: the button sits in the Add a marker row above the grid, her picture in its own layer under it
+{
+  st = fakePage(); const plain = M.html();
+  ok("no picture() / under() / underMin() on the page: no 🖼 button, no picture layer", !/Start from a picture/.test(plain) && !/gdmp-under/.test(plain));
+  let asked = 0, sz = [];
+  const pg2 = { data: () => st.data, year: () => 2026, can: () => true, crop, crops: () => [], write: () => true, redraw() {}, back() {}, id: p => p + "t", now: () => T,
+    picture: () => { asked++; }, under: (W, H) => { sz.push([W, H]); return '<img class="test-under">'; }, underMin: () => ({ w: 300, h: 250 }) };
+  M.reset(); M.bind(pg2); const h2 = M.html();
+  ok("with them: 🖼 Start from a picture in the Add a marker row, before the grid; the picture layer before the grid lines", h2.indexOf("🖼 Start from a picture") > h2.indexOf("Add a marker") && h2.indexOf("🖼 Start from a picture") < h2.indexOf('class="gdmp-grid') && /<div class="gdmp-under"><img class="test-under"><\/div><div class="gdmp-grid yard/.test(h2));
+  ok("…the yard grows to the picture's size (300 × 250 ft) and under() is asked with that size", /This yard is 300 × 250 ft/.test(h2) && J(sz[sz.length - 1]) === J([300, 250]));
+  M.act("picture");
+  ok("…tapping 🖼 asks the page once; the layer never takes a tap (pointer-events:none)", asked === 1 && /\.gdmp-under\{[^}]*pointer-events:none/.test(RAW) && /\.gdmp-under\{[^}]*overflow:hidden/.test(RAW));
+  M.act("view", { v: "bed" }); M.act("open", { sid: "s-bed1" });
+  ok("…a bed's square-foot grid never gets the picture", !/gdmp-under/.test(M.html()));
+  st.can = false; M.reset(); M.bind(Object.assign({}, pg2, { can: () => false })); M.act("picture");
+  ok("…not Mom or Dad: no 🖼 button, and the act asks nothing", !/Start from a picture/.test(M.html()) && asked === 1);
+}
 // the map's words for a planting's squares are gardenspaces.js's own (one copy, the same as the Spaces card)
 st = fakePage(); M.act("open", { sid: "s-bed1" });
 ok("the map's \"2 × 2 ft — up to about 1 fit\" is gardenspaces.squaresWords, word for word", M.html().indexOf(SP.squaresWords(st.data.spaces["s-bed1"], st.data.plantings.p1.cells, SP.spacingOf(crop("tomato")))) >= 0 && /2 × 2 ft — up to about 1 fit/.test(M.html()) && !/function plantWords[^}]*fitShort/.test(RAW));

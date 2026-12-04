@@ -162,6 +162,17 @@ console.log("\n# put(): one record per call, only garden/'s own records; Mom set
   R.dry = true;
   ok("?dryrun=1: put() answers yes, writes nothing, and this device still sees it", R.T.put("garden/picks/kale", { on: true }) === true && R.writes.length === 0 && R.T.data().picks.kale.on === true);
 }
+// GARDENPUT2 (the hub 2026-12-03): put()'s copy of a two-part path goes into ITS OWN node — before, any two-part path landed in gd.place
+{
+  const P = ready({ place: { pack: "nc-central", has: { shelf: true } }, picks: { kale: { on: true } } });
+  ok("put('garden/place', …): this device's copy of place follows, and only place", P.T.put("garden/place", { pack: "nc-central", has: { frame: true } }) && P.T.data().place.has.frame === true && !P.T.data().place.has.shelf && P.T.data().picks.kale.on === true);
+  ok("…put('garden/place', null) empties place to null (as the listener does)", P.T.put("garden/place", null) && P.T.data().place === null);
+  const GOK2 = new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1)), body = SRC.match(/const GD_OK=\/\^garden\\\/\((.*)\)\$\/;/)[1], alts = [];
+  { let d = 0, cur = ""; for (const ch of body) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "|" && !d) { alts.push(cur); cur = ""; } else cur += ch; } alts.push(cur); }   // top-level choices only
+  const two = alts.filter(x => !/\\\//.test(x));
+  ok("…no other node relied on the old way: the two-part paths put() takes are garden/place and (GARDENMAPPHOTOHOOK) garden/mapbg", two.join() === "place,mapbg" && GOK2.test("garden/place") && GOK2.test("garden/mapbg") && !GOK2.test("garden/picks") && !GOK2.test("garden/spaces"), two);
+  ok("…and the line itself names the node from the path (gd[a[1]]), never gd.place for every two-part path", /if\(a\.length===2\)gd\[a\[1\]\]=val===null\?null:clone\(val\);/.test(SRC) && !/if\(a\.length===2\)gd\.place=/.test(SRC));
+}
 
 console.log("\n# every setup draws, and they differ where they should");
 {
@@ -877,13 +888,13 @@ console.log("\n# 🗺 the map on the page (GARDENMAPPAGE 2026-12-03): a button o
   ok("⚙ My garden ▸ 🧺 Spaces has the 🗺 Open the map button (not a tab)", /onclick="gdnMapOpen\(\)">🗺 Open the map/.test(M.html()) && !M.T.TABS.some(t => /map/i.test(t[0] + t[1])));
   const n0 = M.listens.length;
   M.ctx.gdnMapOpen();
-  ok("tapping it: two listeners (garden/perms, garden/marks), gardenmap.js asked for once, 'Opening the map…'", M.listens.length === n0 + 2 && mlis().sort().join() === "garden/marks,garden/perms" && map() === 1 && /Opening the map/.test(M.html()), M.listens.slice(n0));
+  ok("tapping it: three listeners (garden/perms, garden/marks, and — GARDENMAPPHOTOHOOK — garden/mapbg), gardenmap.js asked for once, 'Opening the map…'", M.listens.length === n0 + 3 && mlis().sort().join() === "garden/marks,garden/perms" && M.listens.slice(n0).indexOf("garden/mapbg") >= 0 && map() === 1 && /Opening the map/.test(M.html()), M.listens.slice(n0));
   M.load(); M.serve("perms", null); M.serve("marks", null);
   ok("…then the map draws, with a way back", /🗺 Garden map/.test(M.html()) && M.T.mapOpen() === true);
   M.ctx.gdnMapBack();
   ok("← Back: on ⚙ My garden again, the map closed", M.T.mapOpen() === false && M.T.sec() === "mine" && /🗺 Open the map/.test(M.html()));
   const N = boot(); N.ctx.gardenNowLines(); N.serve("picks", { tomato: { on: true } }); N.load(); N.serveAll({ picks: { tomato: { on: true } } }); N.ctx.gardenNowLines(); N.load();
-  ok("the 🔴 NOW line never loads gardenmap.js or reads perms or marks", N.files().indexOf("gardenmap.js") < 0 && N.listens.every(p => !/^garden\/(perms|marks)$/.test(p)));
+  ok("the 🔴 NOW line never loads gardenmap.js or gardenmapphoto.js, and never reads perms, marks or mapbg", N.files().indexOf("gardenmap.js") < 0 && N.files().indexOf("gardenmapphoto.js") < 0 && N.listens.every(p => !/^garden\/(perms|marks|mapbg)$/.test(p)));
 }
 {
   const RE = new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1));
