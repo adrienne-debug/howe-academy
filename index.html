@@ -19,6 +19,7 @@
 // visit (no service worker yet) and a browser without one bounce exactly as before.
 (function(){if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return;try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)return;}catch(e){}var s=document.documentElement.outerHTML;var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;}h=Math.abs(h).toString(36);var u=new URL(location.href);if(u.searchParams.get('_h')!==h){try{if(sessionStorage.getItem('ha_h_tried')){return;}sessionStorage.setItem('ha_h_tried','1');}catch(e){}u.searchParams.set('_h',h);location.replace(u.href);}})();
 </script>
+<script>/*GUESTSCREEN*/try{var g="ha_guest"+location.pathname.replace(/index\.html$/,"");if(/[?&]kiosk=guest(&|$)/.test(location.search))localStorage.setItem(g,"1");if(localStorage.getItem(g)){window.HA_GUEST=g;document.write("<style id=ha-guest-css>body>:not(#ha-guest){display:none!important}<\/style>")}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet"/>
@@ -8381,6 +8382,7 @@ const HQ_SCREENS=[
   ["\u{1F9ED}","General tablet","kiosk=general","Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
+  ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
   ["\u{1F3E0}","The whole app","","Normal device — everything"]
 ];
 function hqLinksCard(){
@@ -21552,6 +21554,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
   h+='<div style="padding:4px 14px 8px">';
   const _opm=bank&&dadCtl===undefined&&_kToday&&typeof openPmAllHTML==="function";   // 🔓 OPENPM: Mom's Day, today only
   if(_opm) h+=openPmAllHTML();
+  if(bank&&dadCtl===undefined&&typeof guestBtnHTML==="function") h+=guestBtnHTML();   // 🧸 GUESTSCREEN
   // 🧒 KIDBAR: phone — name + notes on the first line, every fraction + light on the line under it.
   if(bank) h+='<style>@media (max-width:600px){.kt-sp{display:none}.kt-pills{flex:1 1 100%}}</style>';
   const _ktSig=(typeof ktPaceSig==="function")?ktPaceSig():null;   // KIDSTODAYCACHE: one fingerprint for the whole card
@@ -48285,6 +48288,11 @@ function kcDrawRowHtml(kid){
 }
 // KCDRAW_END
 // ⇢ draw.js: KCDRAWPAGE
+// GUESTSCREEN_START — 🧸 guest screen (2026-12-03); all of it in guest.js
+HA_LAZY_FILES.guest="guest.js";
+function guestGo(f){ haLazyLoad("guest").then(function(){ window[f](); },function(){ if(window.HA_GUEST) document.body.innerHTML='<h1 id="ha-guest" onclick="location.reload()">\u21BB</h1>'; }); }
+function guestBtnHTML(){ return momHere()&&typeof _openPmBtn==="function"?'<div>'+_openPmBtn("guestGo('guestTurnOn')","\u{1F9F8} Guest screen",false,true)+'</div>':""; }
+// GUESTSCREEN_END
 // ⭐ What today is worth — her ask: "you completed this chore area, how many points they have,
 // and how many they will get if they finish". Lists pay fixed stars (steps + list bonus + day
 // bonus), so those are counted. School pays SPINS, not a number — so school shows progress
@@ -100373,6 +100381,7 @@ function gwCommit(){
 // ── INIT ── runs LAST, after every declaration above exists (2026-09-30; it used to sit at ~45700, before
 // `let mathSprints…` and the RETR_* tables — see the note left there). Nothing between the old spot and here
 // runs at top level (functions, literals, one class), so this changes only WHEN boot runs, not what it does.
+if(window.HA_GUEST) guestGo("guestStart"); else {   // 🧸 GUESTSCREEN
 haLazyBoot();   // 🪶 LAZYSPLIT: the Envirothon site / demo (env.js + classes.js before the first paint) or a class link (preload) — never on Howe/DeWalt/Burris
 try{ _cdT.js1=performance.now(); }catch(e){}   // ⏱ CDBOOTS: top-level setup done
 boot();
@@ -100390,6 +100399,7 @@ initFb();
 try{ renderAll(); }catch(e){ console.error("[HA] boot paint failed",e); try{ dbg("boot paint failed: "+((e&&e.message)||e)); }catch(_e){} }
 setInterval(bbWatch,1000);   // 🔔 every device watches every brain break
 document.addEventListener("pointerdown",bbAudioUnlock,true);   // 🔔 a tap unlocks sound on this device
+}   // 🧸 GUESTSCREEN
 </script>
 </body>
 </html>
