@@ -406,6 +406,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   const WAS = [
   "",
   "\"act_favs\"",
+  "\"actTime/\"+iso",   // ACTTIME 2026-12-04: 🎯 Activity time — one .once read of actTime/<day> when a screen draws that day (outside the curriculum)
   // (the walk-back's two archive/ removes moved into archWrite — ARCHCORE slice 3, 2026-11-22: same write + the smaller copy)
   "\"calendar/coopMomDays/\"+ds",
   "\"calendar/coops/\"+id",

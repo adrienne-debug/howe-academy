@@ -10652,6 +10652,7 @@ function renderScheduleBreakCard(brk){
     '<div style="font-size:13px;font-weight:800;color:#1a6b5a;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px">'+scope+'</div>'+
     '<div style="font-size:15px;color:var(--muted);max-width:300px;margin-bottom:'+(resumeTxt?"20px":"0")+'">'+sub+'</div>'+
     ((typeof holCardHTML==="function")?holCardHTML():"")+   // HOLHOME: Mom's "Pick your holiday list" when no row is on it yet
+    ((typeof actHTML==="function")?actHTML("sched",kid):"")+   // ACTTIME: 🎯 Activity time + Mom's 🙋 I need 20 minutes, on a break day at home
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
@@ -11492,6 +11493,7 @@ function renderSchedule(el){
   if(kid==="mom"){
     h+=momAgendaHtml(tasks);
     if(_hLane&&_hLane.lanes.length) h+=helperLaneHTML(_hLane.lanes);   // 🙋 HELPERLANE: …for their own lane under it
+    if(typeof actHTML==="function") h+=actHTML("agenda","mom",calDateForWeekDay(day));   // ACTTIME: 🎯 Activity time, after the day's cards (and the helpers' lanes)
   } else if(kid==="all"){
     // No whole-view gate here: allAgendaHtml locks each kid's column on its own.
     h+=allAgendaHtml(tasks);
@@ -22108,6 +22110,7 @@ function renderMomsDay(el){
   if(_arK){   // 🧩 AREAS
   h+=_ss('kids','🧒 Kids');   // STICKYSTACK
   try{ h+=mdCardKidsToday(today,isSchoolDay,true); }catch(e){ h+=mdCardStarBank(true); h+=mdCardKidsToday(today,isSchoolDay); }   // 🧒 KIDBAR (folds ⭐ Star Bank into 🧒 Kids today)
+  if(typeof actNeedBtn==="function") h+=actNeedBtn();   // ACTTIME: 🙋 I need 20 minutes (Mom)
   h+=_ss('checklog','🧾 Check-offs');   // STICKYSTACK
   try{ h+=mdCardCheckLog(); }catch(e){}   // 🧾 Today's check-offs · −100
   }   // 🧩 AREAS
@@ -28774,6 +28777,7 @@ function mpSchBody(){
     +(isT?'':'<button onclick="mpSchDaySet(\''+mdTodayName()+'\')" style="border:none;background:none;color:#2B7A78;font-size:11px;font-weight:800;cursor:pointer;padding:0">\u21A9 back to today</button>')+'</div>'
     +arrow(1,'\u203A',i<DAYS_ALL.length-1)+'</div>';
   let ag=''; try{ ag=mpSchAgendaHTML(who,d); }catch(e){ ag='<div style="padding:20px;text-align:center;color:var(--muted)">Couldn\u2019t draw this day.</div>'; }
+  if(typeof actHTML==="function") ag+=actHTML("agenda",who,isT?"":calDateForWeekDay(d));   // ACTTIME: 🎯 Activity time, after the day's cards
   h+='<div style="padding:8px 8px 0">'+ag+'</div>';
   return h;
 }
@@ -48354,6 +48358,7 @@ function kcTodayHTML(k){
   let h=(typeof tgKidHTML==="function")?tgKidHTML(k):"";   // 🤝 Together — invites, live session, rating
   h+=kcPointsHTML(k);
   h+=kcSchoolHTML(k);
+  if(typeof actHTML==="function") h+=actHTML("kc",k);   // ACTTIME: 🎯 Activity time, after the school cards / the break part
   try{ h+=grKidBoxHTML(k); }catch(e){}   // 🛒 ask Mom to buy something (her pick of kids)
   try{ h+='<div style="padding:0 12px">'+calDaySheetHTML(iso,{breaks:true,coops:true,events:true,meals:true},_calDinnerOf,k,{noWork:true,noClose:true,flat:true,title:"Also today"})+'</div>'; }catch(e){}
   return h;
@@ -55285,6 +55290,22 @@ function ubrToggle(uid){
   return true;
 }
 // UNITBREAK_END
+// ACTTIME_START — 🎯 Activity time (her words 2026-12-02: "start scheduling activities … for particular kids … independent time";
+//   another family's mom 2026-12-03: "On breaks and holidays, not school days", "I like the I need 20 min button too!", "A few stars").
+//   actTime/<iso>/<id> {kid, act?, t, kinds?, mins, at?, by, ts}: read only when a screen draws that day (one .once, again after a
+//   minute — no listener); acttime.js (lazy) draws and saves. Drawing only: never a school card, never in the week or the lay.
+HA_LAZY_FILES.acttime="acttime.js";
+const _actC={};
+function actDay(iso){ const c=_actC[iso]||(_actC[iso]={v:null,at:0}); if(!c.p&&Date.now()-c.at>6e4&&typeof db!=="undefined"&&db){ c.p=1;
+  db.ref("actTime/"+iso).once("value").then(function(s){ const v=s.val()||null, ch=JSON.stringify(v)!==JSON.stringify(c.v); c.p=0; c.at=Date.now();
+    if(ch){ c.v=v; (v?haLazyLoad("acttime"):Promise.resolve()).then(function(){ if(typeof renderAll==="function") renderAll(); },function(){}); } },function(){ c.p=0; c.at=Date.now(); }); }
+  return c.v; }
+function actGo(f,a,b){ haLazyLoad("acttime").then(function(){ window[f](a,b); },function(){ if(typeof gwShowToast==="function") gwShowToast("Couldn’t open that — try again"); }); }
+// 2 = a break day at home (UNITBREAK's own test), 1 = a school day, 0 = neither (pause all, a trip day, cleaning, no week)
+function actOk(){ return (typeof ubrBreakDay==="function"&&ubrBreakDay())?2:((typeof schoolOffToday==="function"&&schoolOffToday())?0:1); }
+function actNeedBtn(){ return momHere()&&actOk()?'<div style="text-align:center;margin:8px 12px"><button data-act-need="1" onclick="actGo(\'actNeedSheet\')" style="min-height:40px;padding:8px 16px;border-radius:12px;border:1.5px solid #5eead4;background:#f0fdfa;color:#0f766e;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F64B} I need 20 minutes</button></div>':""; }
+function actHTML(where,who,iso){ try{ iso=iso||calToday(); const v=actDay(iso); return ((v&&typeof actPartHTML==="function")?actPartHTML(where,who,iso,v):"")+(where==="sched"&&actOk()===2?actNeedBtn():""); }catch(e){ return ""; } }
+// ACTTIME_END
 // UNITGATHER_START — 🧾 one gatherer for a unit's things (PLAN_unit_sheet_2026-11-19.md §4.0, §8.2 slice 2 lean). Her ask 2026-11-19:
 // "could you go into deep planning of how we could make the sheet that goes with the units more impressive that collects all the
 // things etc?"; a beta mom's answer 2026-11-20: Mom's sheet = "Supplies to gather, Books to get, Pages to print", the week before;
