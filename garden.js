@@ -211,7 +211,7 @@ function put(path,val){
   if(a[1]==="harvest"&&!hvPutOk(a,val))return false;   // GARDENHARVESTPAGE: Mom or Dad, a sane picking
   if(a[1]==="money"&&!(a[2]==="prices"?hvPutOk(a,val):moneyPutOk(a,val)))return false;
   if(a[1]==="jobs"&&!jbPutOk(path,val))return false;   // GARDENJOBSHOOK: gardenjobs.js's own check (it sends a job and its copy in one update itself)   // money/prices → 🥕 Harvest's check; money/receipts + money/budget → 💰 Money's (GARDENMONEYHOOK)
-  if(a.length===2)gd.place=val===null?null:clone(val);
+  if(a.length===2)gd[a[1]]=val===null?null:clone(val);   // GARDENPUT2 (the hub 2026-12-03): a two-part path is its own node (garden/place → gd.place; never another node into place)
   else{let c=gd[a[1]];if(!c||typeof c!=="object")c=gd[a[1]]={};for(let i=2;i<a.length-1;i++){if(!c[a[i]]||typeof c[a[i]]!=="object")c[a[i]]={};c=c[a[i]];}
     const k=a[a.length-1];if(val===null)delete c[k];else c[k]=clone(val);}   // this device sees it now; the listener confirms
   if(live()){const r=db.ref(path);if(val===null)r.remove();else r.set(val);}

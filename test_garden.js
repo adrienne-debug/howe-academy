@@ -162,6 +162,17 @@ console.log("\n# put(): one record per call, only garden/'s own records; Mom set
   R.dry = true;
   ok("?dryrun=1: put() answers yes, writes nothing, and this device still sees it", R.T.put("garden/picks/kale", { on: true }) === true && R.writes.length === 0 && R.T.data().picks.kale.on === true);
 }
+// GARDENPUT2 (the hub 2026-12-03): put()'s copy of a two-part path goes into ITS OWN node — before, any two-part path landed in gd.place
+{
+  const P = ready({ place: { pack: "nc-central", has: { shelf: true } }, picks: { kale: { on: true } } });
+  ok("put('garden/place', …): this device's copy of place follows, and only place", P.T.put("garden/place", { pack: "nc-central", has: { frame: true } }) && P.T.data().place.has.frame === true && !P.T.data().place.has.shelf && P.T.data().picks.kale.on === true);
+  ok("…put('garden/place', null) empties place to null (as the listener does)", P.T.put("garden/place", null) && P.T.data().place === null);
+  const GOK2 = new RegExp(SRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1)), body = SRC.match(/const GD_OK=\/\^garden\\\/\((.*)\)\$\/;/)[1], alts = [];
+  { let d = 0, cur = ""; for (const ch of body) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "|" && !d) { alts.push(cur); cur = ""; } else cur += ch; } alts.push(cur); }   // top-level choices only
+  const two = alts.filter(x => !/\\\//.test(x));
+  ok("…no other node relied on the old way: the only two-part path put() takes is garden/place", two.join() === "place" && GOK2.test("garden/place") && !GOK2.test("garden/picks") && !GOK2.test("garden/spaces"), two);
+  ok("…and the line itself names the node from the path (gd[a[1]]), never gd.place for every two-part path", /if\(a\.length===2\)gd\[a\[1\]\]=val===null\?null:clone\(val\);/.test(SRC) && !/if\(a\.length===2\)gd\.place=/.test(SRC));
+}
 
 console.log("\n# every setup draws, and they differ where they should");
 {
