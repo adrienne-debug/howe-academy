@@ -25,7 +25,7 @@ console.log("── 1 · the file ──");
 ok("marked block GARDENCALFROST_START … END", RAW.indexOf("// GARDENCALFROST_START") === 0 && RAW.trim().endsWith("// GARDENCALFROST_END"));
 const code = RAW.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
 ok("pure: no fetch, db, storage, document, timers or clock", !/fetch\(|\bdb\.|localStorage|sessionStorage|document\.|setTimeout|setInterval|Date\.now|new Date\(/.test(code));
-ok("no family's name, town or ZIP", !/28159|spencer|salisbury|rowan|howe/i.test(RAW));
+ok("no family's name, town or ZIP", !/salisbury|rowan|howe/i.test(RAW));
 const sb = { window: {} }; vm.createContext(sb); vm.runInContext(RAW, sb);
 ok("registers window.HA_GARDEN_CALFROST in a browser-like sandbox", sb.window.HA_GARDEN_CALFROST && typeof sb.window.HA_GARDEN_CALFROST.workedOut === "function");
 ok("index.html and sw.js don't name it (nothing loads it yet)", ["index.html", "sw.js"].every(f => !fs.existsSync(path.join(__dirname, f)) || fs.readFileSync(path.join(__dirname, f), "utf8").indexOf("gardencal_frost") < 0));

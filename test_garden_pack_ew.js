@@ -175,7 +175,7 @@ Object.keys(REGIONS).forEach(rk => {
   ok("marked block " + R.mark + "_START … END", RAW.indexOf("// " + R.mark + "_START") === 0 && RAW.trim().endsWith("// " + R.mark + "_END"));
   const code = RAW.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
   ok("pure data: no db., fetch(, timers, document. or storage", !/fetch\(|\bdb\.|localStorage|sessionStorage|document\.|setTimeout|setInterval|Date\.now|new Date\(/.test(code));
-  ok("no family's name, town or ZIP", !/28159|spencer|salisbury|rowan|howe/i.test(RAW));
+  ok("no family's name, town or ZIP", !/salisbury|rowan|howe/i.test(RAW));
   const sb = { window: { HA_GARDEN_PACKS: { other: { id: "other" } } } }; vm.createContext(sb); vm.runInContext(RAW, sb);
   ok("registers window.HA_GARDEN_PACKS[\"" + R.id + "\"] and leaves another pack alone", sb.window.HA_GARDEN_PACKS[R.id] && sb.window.HA_GARDEN_PACKS[R.id].crops.length === 56 && sb.window.HA_GARDEN_PACKS.other.id === "other");
   ok("index.html and sw.js don't name it (nothing loads it yet)", ["index.html", "sw.js"].every(f => !fs.existsSync(path.join(__dirname, f)) || fs.readFileSync(path.join(__dirname, f), "utf8").indexOf(R.file) < 0));

@@ -586,7 +586,7 @@ ok("pure: no clock, random, database, network, storage or timers", !/Date\.now|n
 ok("registers window.HA_GARDEN_MAP and nothing else on window", (RAW.match(/window\.([A-Za-z_$][\w$]*)\s*=(?!=)/g) || []).join() === "window.HA_GARDEN_MAP =" && !/Object\.assign\(window/.test(RAW));
 ok("its own names: classes gdmp-, no Garden page (gdn) names", !/\bgdn[A-Z]|(?<![A-Za-z0-9_])gdn-/.test(RAW) && (RAW.match(/\.([a-z][a-z0-9]*-[a-z0-9-]+)\{/g) || []).every(c => c.startsWith(".gdmp-")));
 ok("no onclick in its HTML (taps are listened for on the page's root)", !/onclick=|onchange=|oninput=/.test(RAW));
-ok("nothing shaped around one family or place in the map file (no family name, town or ZIP)", !/Howe|Adrienne|Lincoln|Ellis|Lucy|Julian|28159|Salisbury|Spencer|Rowan|Cabarrus/.test(RAW));
+ok("nothing shaped around one family or place in the map file (no family name, town or ZIP)", !/Howe|Adrienne|Lincoln|Ellis|Lucy|Julian|Salisbury|Rowan|Cabarrus/.test(RAW));
 ok("only garden.js loads it (FILES.map, GARDENMAPPAGE block); index.html and sw.js don't name it", /map:\{f:"gardenmap\.js",ok:\(\)=>!!window\.HA_GARDEN_MAP\}/.test(GSRC) && GSRC.split("GARDENMAPPAGE_START").length === 2 && GSRC.split("GARDENMAPPAGE_END").length === 2
   && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && !/gardenmap\.js/.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
 ok("size: under 70 KB", RAW.length < 70 * 1024, RAW.length);

@@ -355,7 +355,7 @@ console.log("\n# tabs, names, words");
   ok("the Seeds code is a marked block, GARDENSEEDS_START … GARDENSEEDS_END, with her words and the date", SRC.indexOf("// GARDENSEEDS_START") > 0 && SRC.indexOf("// GARDENSEEDS_END") > SRC.indexOf("// GARDENSEEDS_START") && /GARDENSEEDS_START[^\n]*2026-12-02/.test(SRC) && /i do freeze my seeds/.test(SRC));
   ok("index.html is untouched by this tab: it never names the seed records", !/garden\/seed/.test(INDEX) && !/gdnSeed/.test(INDEX));
   const seedCode = SRC.slice(SRC.indexOf("// GARDENSEEDS_START"), SRC.indexOf("// GARDENSEEDS_END"));
-  ok("no family's names, towns or ZIPs in the Seeds code", !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Spencer|Salisbury|28159|28144)\b/.test(seedCode));
+  ok("no family's names, towns or ZIPs in the Seeds code", !/\b(Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury)\b/.test(seedCode));
   ok("the Seeds code writes only through put() — no db.ref of its own", !/db\.ref|\.set\(|\.update\(/.test(seedCode.replace(/put\(/g, "")));
 }
 

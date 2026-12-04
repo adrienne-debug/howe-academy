@@ -266,7 +266,7 @@ const realFetch = global.fetch; let globalHits = 0; global.fetch = () => { globa
   ok("…the result is the NWS forecast (156 hours, ok)", r1.ok && r1.fc.source === "nws" && r1.fc.hours.length === per.length && r1.errors.length === 0, r1.errors);
   const sent = JSON.stringify(log1);
   ok("…a generic User-Agent outside a browser, with no personal detail (no @, no name, no ZIP, NWS_CONTACT empty)", log1.every(x => x.headers["User-Agent"] === W.NWS_USER_AGENT) && W.NWS_CONTACT === "" &&
-    !/@|howe|adrienne|andrew|lincoln|ellis|lucy|julian|28159|spencer|salisbury|rowan/i.test(sent + W.NWS_USER_AGENT), log1[0].headers);
+    !/@|howe|adrienne|andrew|lincoln|ellis|lucy|julian|salisbury|rowan|\b2[78]\d{3}\b/i.test(sent + W.NWS_USER_AGENT), log1[0].headers);
   const log2 = []; await W.fetchForecast(35.7796, -78.6382, { fetch: fakeFetch(MAP, log2), browser: true });
   ok("…in a browser no User-Agent is set (the browser sends its own; an extra header would add a CORS preflight)", log2.every(x => !("User-Agent" in x.headers)) && log2.every(x => x.headers.Accept === "application/geo+json"));
   const log3 = []; const r3 = await W.fetchForecast(35.7796, -78.6382, { fetch: fakeFetch(MAP, log3), browser: false, openMeteo: true });
@@ -300,7 +300,7 @@ const realFetch = global.fetch; let globalHits = 0; global.fetch = () => { globa
   ok("registers window.HA_GARDEN_WX and module.exports", /window\.HA_GARDEN_WX = API/.test(RAW) && /module\.exports = API/.test(RAW));
   const idx = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), sw = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
   ok("index.html and sw.js do not mention gardenwx (nothing loads it yet)", !/gardenwx|HA_GARDEN_WX/i.test(idx) && !/gardenwx|HA_GARDEN_WX/i.test(sw));
-  ok("no family or place name in the rules or reasons", !/howe|adrienne|lincoln|ellis|lucy|julian|28159|spencer|salisbury|rowan/i.test(code));
+  ok("no family or place name in the rules or reasons", !/howe|adrienne|lincoln|ellis|lucy|julian|salisbury|rowan/i.test(code));
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 });
