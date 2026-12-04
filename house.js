@@ -625,7 +625,7 @@ function hcCardHTML(){
   const sec=function(n,l){ return '<div style="margin-top:16px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:#2B7A78">'+n+' · '+l+'</div>'; };
   const lbl=function(l,x){ return x?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+x+'</div>':''; };
   let h='<div class="ce-sheet open" onclick="if(event.target===this)hcClose()"><div class="ce-sheet-box hc-box" onscroll="hcScr=this.scrollTop">';
-  h+='<div style="display:flex;align-items:center;gap:8px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">'+(add?'＋ Add a chore':esc((j.emoji||'☐')+' '+j.label))+'</div>'+(!add&&j.status==="retired"?_hhChip('Retired','#f3f4f6','#64748b'):'')+'<button onclick="hcClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button></div>';
+  h+='<div style="display:flex;align-items:center;gap:8px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">'+(add?'＋ Add a chore':esc((j.emoji||'☐')+' '+j.label))+'</div>'+(!add&&j.status==="retired"?_hhChip('Retired','#f3f4f6','#64748b'):'')/*DONEON_UI*/+((add||typeof hdoBtn!=="function")?'':hdoBtn(id))/*DONEON_UI_*/+'<button onclick="hcClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button></div>';
   h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl(id,"emoji")+hcCtl(id,"label")+hcCtl(id,"pts")+'</div>'+hcCtl(id,"emojis");
   h+=lbl('Room',hcCtl(id,"room"))+lbl(add?'Area — this decides the gate':'Area',hcCtl(id,"area"))+lbl('Level',hcCtl(id,"level"))+((!add&&typeof hgLvNote==="function")?hgLvNote(id):'');   // HOUSEGRABLV_UI
   h+=sec(2,'When')+lbl('How often',hcCtl(id,"when"))+lbl('Days',hcCtl(id,"days"))+lbl('',hcCtl(id,"every"));
@@ -724,6 +724,13 @@ function hpRun(){
   const run=HouseEng.run(table,t,29,people,ov); _hpMemo={sig:sig,run:run}; return run;
 }
 // HOUSEPEOPLE_END
+// DONEON_UI_START — ✓ Done… on the Household page's chore rows (index.html DONEON; her words 2026-12-04: "Could we add a check button to all
+// of the chores wherever they are? And if it's clicked, it can say, when was it done?"; "Yes, build both"). hpRow is the row of 🔴 Now (a room,
+// 🏠 Whole house's "Didn't fit"), 👤 By person's Today (the plan, waiting, didn't fit, health and animals, the preview, covered, moved off),
+// 📅 Schedule's opened day and tomorrow's look; the chore card has it by its title. A done row has none. Drawing only: the gate, the
+// pop-up and the write are index.html's (doneOnBtn → ktDoneOk). An older index.html without DONEON draws every page as before.
+function hdoBtn(id,done){ if(done===true||!id) return ""; try{ return (typeof doneOnBtn==="function")?doneOnBtn("job",id):""; }catch(e){ return ""; } }
+// DONEON_UI_END
 // HOUSEPERSON_START — 👤 By person (DESIGN §3.4; §12 asks it to show 🌅 Send to next morning carries). One chip per person; for the
 // picked one: Today (their health and animal rows as they are on their lists NOW, anything 🌅 carried to their morning, and the house
 // chores the preview plan WOULD give them, minutes against the limit), the next seven days as bars with what moved off them, their
@@ -734,7 +741,7 @@ function hpPick(w){ hpSel=w; hhRender(); }
 const HP_CARD='background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden';
 const HP_HEAD='padding:6px 12px 2px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560';
 function hpDay(iso){ return ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][_hhDow(iso)]+" "+(+iso.slice(5,7))+"/"+(+iso.slice(8)); }
-function hpRow(id,emoji,label,extra,done){ const J=hhJobs(), tap=id&&J[id]&&(typeof momHere!=="function"||momHere()); return '<div'+(tap?' onclick="hcOpen(\''+id+'\')"':'')+' style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px;font-weight:600'+(tap?';cursor:pointer':'')+(done?';color:#6b6560;text-decoration:line-through':'')+'"><span>'+(done===undefined?'':done?'✅':'☐')+'</span><span>'+(emoji||'')+'</span><span style="flex:1">'+esc(label)+'</span>'+(extra||'')+'</div>'; }
+function hpRow(id,emoji,label,extra,done){ const J=hhJobs(), tap=id&&J[id]&&(typeof momHere!=="function"||momHere()); return '<div'+(tap?' onclick="hcOpen(\''+id+'\')"':'')+' style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px;font-weight:600'+(tap?';cursor:pointer':'')+(done?';color:#6b6560;text-decoration:line-through':'')+'"><span>'+(done===undefined?'':done?'✅':'☐')+'</span><span>'+(emoji||'')+'</span><span style="flex:1">'+esc(label)+'</span>'+(extra||'')/*DONEON_UI*/+(typeof hdoBtn==="function"?hdoBtn(id,done):'')/*DONEON_UI_*/+'</div>'; }
 function hpBar(used,lim){ const pct=lim>0?Math.min(100,Math.round(100*used/lim)):(used>0?100:0); return '<div style="flex:1;height:8px;border-radius:4px;background:#eef2f0;overflow:hidden"><div style="height:8px;width:'+pct+'%;background:'+(used>lim?'#dc2626':pct>=90?'#d97706':'#2B7A78')+'"></div></div>'; }
 // The routine rows (health, animals) on this person's lists today, from the lists themselves (hhTodayHTML's way).
 function hpRoutineNow(who){
