@@ -95,7 +95,7 @@ console.log("\n── one lens, two doors ──");
   ok("tapping a day opens/closes its sheet", (() => { const w = world(); w.call("calDayClick('2026-08-12')"); const a = w.call("calDaySel"); w.call("calDayClick('2026-08-12')"); return a === "2026-08-12" && w.call("calDaySel") === null; })());
   const mp = slice("_calPageBody"), mom = slice("mpSchBody"), onecal = src.slice(src.indexOf("// ONECAL_START"), src.indexOf("// ONECAL_END"));
   ok("Dad's Calendar renders calRenderMonthPreview (family, or one kid's lens)", /calRenderMonthPreview\(who\?\{who:who\}:undefined\)/.test(mp));
-  ok("Mom's Day ▸ Month renders the same function (ONECAL: it is THE calendar now; the Admin page is gone)", /calRenderMonthPreview\(kidWho\?\{who:kidWho\}:undefined\)/.test(mom) && src.indexOf("function renderCalendarView(") < 0);
+  ok("Mom's Day ▸ Month renders the same function (ONECAL: it is THE calendar now; the Admin page is gone)", /calRenderMonthPreview\(kidWho\?\{who:kidWho,pdMarks:1\}:\{pdMarks:1\}\)/.test(mom) && src.indexOf("function renderCalendarView(") < 0);   // PEOPLEDATES3 (2026-12-04): + pdMarks, Mom's 🎂 marks (test_people_dates3.js)
   ok("the event form is the existing one, drawn through the one form slot", /onecalTopFormHTML\(\)/.test(mp) && /onecalTopFormHTML\(\)/.test(mom) && /if\(calAddMode==="event"\) h\+=calRenderEventForm\(\);/.test(onecal));
   ok("the sheet's eaten button is the kitchen's own function", /onclick="kitMarkEaten\(/.test(slice("calDaySheetHTML")));
   ok("the subnav has the Calendar entry", /btn\('cal','🗓 Schedule'\)/.test(slice("mpSubnav")));
