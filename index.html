@@ -47571,6 +47571,9 @@ function calRenderMonthPreview(opts){
   // The dinner planned for a day, as the cell shows it. Status is the ONE thing a past day
   // can owe: planned, passed, never marked eaten or skipped → "owed" dot.
   const dinnerOf=_calDinnerOf;
+  // 🎂 PEOPLEDATES3 (her yes 2026-12-04): 🎂/💍/⭐ on the day number — asked of gifts.js ONLY if it's already here (never loads it),
+  // only on Mom's Schedule Month; gifts.js answers {} unless Mom is here and the gift list is in. Worked out each time, never saved.
+  const _pdm=(!kidMode&&typeof tab!=='undefined'&&tab==='moms-plan'&&typeof mpSubView!=='undefined'&&mpSubView==='cal'&&typeof momHere==='function'&&momHere()&&typeof gfPdCalMarks==='function')?(gfPdCalMarks(year,month+1)||{}):{};
   let h='<div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:20px">';
   // Named, because the Lesson Map's printable per-kid calendar sits right below this one and two
   // bare "July 2026" headers in a row look like the same thing twice.
@@ -47643,7 +47646,7 @@ function calRenderMonthPreview(opts){
     const MAXL=who?5:(L.school?6:4), shown=items.slice(0,MAXL), more=items.length-shown.length;   // 📚 room for the kids' lesson lines
     const tip=items.map(x=>x.t+(x.c.indexOf("owed")>=0?" (not marked)":x.c.indexOf("ate")>=0?" (eaten)":x.c.indexOf("skip")>=0?" (didn't happen)":"")).join(" · ");
     h+='<div class="'+cls+'" onclick="calDayClick(\''+iso+'\')" title="'+esc(tip||"Tap for the day")+'">'+
-       '<span class="gmd-num">'+d+'</span>'+
+       '<span class="gmd-num">'+d+(_pdm[iso]?'<span style="font-size:9px;margin-left:2px" title="'+esc(_pdm[iso].t)+'">'+_pdm[iso].m+'</span>':'')+'</span>'+   // 🎂 PEOPLEDATES3
        shown.map(x=>'<span class="gmd-line '+x.c+'"'+(x.col?' style="color:'+x.col+'"':'')+'>'+(x.h||esc(x.t))+'</span>').join("")+
        (more>0?'<span class="gmd-more">+'+more+' more</span>':'')+
        '</div>';
