@@ -57708,7 +57708,7 @@ function _ustApply(u,kid,stageN,knows,subject,mapId){
   st.cat_modes=st.cat_modes||{}; st.cat_intro_max=st.cat_intro_max||{}; st.definitions=st.definitions||{};
   const startItems=items.length, startBank=bank.length;
   const decks={}; (u.decks||[]).forEach(d=>{ if(d&&cards.some(c=>c._dk===d.key)) decks[d.key]=d; });
-  const modes={},intro={}; Object.keys(decks).forEach(k=>{ st.cat_modes[k]=modes[k]=decks[k].mode||"flash"; st.cat_intro_max[k]=intro[k]=decks[k].introCap||3; });
+  const modes={},intro={}; Object.keys(decks).forEach(k=>{ st.cat_modes[k]=modes[k]=decks[k].mode||"flash"; if(st.cat_intro_max[k]==null) st.cat_intro_max[k]=intro[k]=decks[k].introCap||3; });   // INTROKEEP (her "Yes, fix it" 2026-12-03): the kid's own "new cards at a time" stays; only a deck with none gets the default
   const howto={main:{},kid:{}};   // STARTER_HOWTO: only decks with no note yet
   Object.keys(decks).forEach(k=>{ const t=(typeof STARTER_HOWTO!=="undefined")&&STARTER_HOWTO[k]; if(!t) return;
     st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{};
@@ -57748,7 +57748,7 @@ function _ustApply(u,kid,stageN,knows,subject,mapId){
       const wk=!u.cardLessons&&(_ustFamNum(c)||0)>=wFrom;   // 📘 AAS: known cards start bi-weekly
       items.push(Object.assign(base,{status:"active",placed:true,tier:wk?"weekly":"bi_weekly",tally_dots:5,next_due:((typeof mastGetPrintNum==="function")?mastGetPrintNum(kid):1)+1+(wk?(nW++%7):(nB++%14))}));
       haveItem.add(pk(dk,c.name));
-    } else if(started[dk]<(d.introCap||3)&&(upto==null||ch==null||ch<=upto)){
+    } else if(started[dk]<st.cat_intro_max[dk]&&(upto==null||ch==null||ch<=upto)){   // INTROKEEP: = mastIntroMaxFor(dk) — learning cards started up to the kid's number
       items.push(Object.assign(base,{status:"introduction",tier:"daily",tally_dots:0}));
       haveItem.add(pk(dk,c.name)); started[dk]++;
     }
