@@ -103,7 +103,7 @@ console.log("Who can save");
 console.log("Wiring");
 { const sync=fn("hhSyncKids"), sweep=sync.slice(sync.lastIndexOf("Object.keys(jobs).forEach"));
   ok("the retire sweep skips a held row", /hhLevelOut\(j\)&&!j\.hold&&!seen\[id\]/.test(sweep), sweep.slice(0,200));
-  ok("the list builder still leaves a held row off the list", /hhLevelOut\(j\)&&!j\.hold;/.test(fn("hhKidJobIds")));
+  ok("the list builder still leaves a held row off the list", /hhLevelOut\(j\)&&!j\.hold;/.test(require(require("path").join(__dirname, "test_fixtures", "chore_pause_out.js")).out(fn("hhKidJobIds"))));   // CHOREPAUSE (2026-12-04) keeps a PAUSED row, hidden in place (test_chore_pause.js); any other held row is still left off
   ok("＋ Add a chore still puts a one-time job in the pile", /if\(kind==="once"\) job\.hold=true;/.test(fn("hhAddSave")));
   ok("every write in the save is one targeted update under household/", (sync.match(/db\.ref\(/g)||[]).length===1&&/db\.ref\(\)\.update\(upd\)/.test(sync)&&!/upd\["(?!household\/)/.test(sync));
   ok("no 🔀", src.indexOf("🔀")<0);

@@ -36,7 +36,8 @@ const once = (src, what, from, to, label) => { const n = typeof from === "string
   if (n !== 1) throw new Error("test_chore_daily: the app before cannot be built — " + label + " found " + n + "× in " + what + " (must be exactly once)"); return src.replace(from, () => to); };
 const C6 = require(path.join(__dirname, "test_fixtures", "carve_c6.js"));   // C6 (test_chore_zero_daily.js) shares C5's walk: its app before goes too
 const L6 = require(path.join(__dirname, "test_fixtures", "ledger_l6_out.js"));   // L6 (↩ Do it again) sits on these lines: taken out first
-const BASE_IDX = (() => { let s = C6.idx(L6.idx(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));
+const CPX = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js"));   // CHOREPAUSE (2026-12-04) calls into the row start-date stamps: taken out first (its own test checks it)
+const BASE_IDX = (() => { let s = C6.idx(L6.idx(CPX.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))));
   const R = (a, b, l) => { s = once(s, "index.html", a, b, l); };
   R(/^\/\/ CHOREDAILY_START[^\n]*\n[\s\S]*?^\/\/ CHOREDAILY_END\n/m, "", "the CHOREDAILY block");
   R('\n    const _bd=(now&&_b0>0&&typeof rtDailyPay==="function"&&day===_todayDay&&rtDailyRow(_st0))?rtDailyPay(slot,kid,i,_st0):_bf;   // CHOREDAILY: a daily missed 2+ days in a row', "", "toggleRtStep");

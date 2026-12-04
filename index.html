@@ -15643,8 +15643,8 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 // HH_LEVEL_GATE (the plan's rule, her yes 2026-10-09): a house row (pickup / cleaning) goes on a list only when its level is at
 // or below the current Cleaning level; health and animal rows always go. Moving up or down is her tap on 🪜 Levels.
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
-function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||cpIs(j))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
-function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CPAUSE*/cpStep(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*/; }); }); }); return out; }
+function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||(typeof chpIs==="function"&&chpIs(j)))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
+function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CPAUSE*/(typeof chpStep==="function"?chpStep:function(j,st){ return st; })(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*/; }); }); }); return out; }
 function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
@@ -15667,7 +15667,7 @@ function hhSyncKids(){
         upd["household/jobs/"+id]=job; jobs[id]=job; Object.defineProperty(st,"_hh",{value:id,enumerable:false,writable:true});
       } else {
         const j=jobs[id];
-        /*CPAUSE*/if(cpIs(j)){ seen[id]=1; return; }   // ⏸ CHOREPAUSE: the editor holds a paused row hidden in place; its own cadence and place stay as they are/*CPAUSE_*/
+        /*CPAUSE*/if(typeof chpIs==="function"&&chpIs(j)){ seen[id]=1; return; }   // ⏸ CHOREPAUSE: the editor holds a paused row hidden in place; its own cadence and place stay as they are/*CPAUSE_*/
         const _dw=(typeof rtDailyOn==="function")?rtDailyOn(j)+"|"+j.who+"|"+j.slot:"";   // CHOREDAILY: was it this kid's daily on this list?
         HH_STEP_KEYS.forEach(function(k){ const nv=(f[k]===undefined)?null:f[k], ov=(j[k]===undefined||j[k]===""||j[k]===null)?null:j[k]; if(JSON.stringify(nv)!==JSON.stringify(ov)){ upd["household/jobs/"+id+"/"+k]=nv; if(nv===null) delete j[k]; else j[k]=nv; } });
         if(j.who!==kid){ upd["household/jobs/"+id+"/who"]=kid; j.who=kid; } if(j.slot!==slot){ upd["household/jobs/"+id+"/slot"]=slot; j.slot=slot; }
@@ -16462,7 +16462,7 @@ function hhInterval(j){ const cad=hhPlanCad(j); if(j&&j.cycW) return 28; if(!cad
 function hhNeed(j){
   const iv=hhInterval(j); if(!iv) return null; const st=hhStats(j); const today=_hhDayNum(_hhIsoLocal(Date.now()));
   let last=st.last; if(j.lastDone&&/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone)&&(!last||j.lastDone>last)) last=j.lastDone;   // 🧽 HH_CLEANPLAN: done on a cleaning day, maybe by someone else
-  /*CPAUSE*/if(typeof cpNeedLast==="function") last=cpNeedLast(j,last);/*CPAUSE_*/
+  /*CPAUSE*/if(typeof chpNeedLast==="function") last=chpNeedLast(j,last);/*CPAUSE_*/
   if(!last) return {pct:Infinity,days:null,interval:iv,last:null,never:true,label:"never in 8 wk"};
   const days=today-_hhDayNum(last), pct=Math.round(100*days/iv);
   return {pct:pct,days:days,interval:iv,last:last,never:false,label:pct+"% · "+days+" d / "+iv};
@@ -16829,16 +16829,16 @@ const HouseEng=(function(){
     return L?Object.assign({},ov,{lastDone:L}):ov; }/*BRKSTAND_*/
   /*CPAUSE*/ // ⏸ CHOREPAUSE (index.html): a resumed chore is not handed out before its resumeOn, and until it is really done again its clock
   // (the last-done the due rule and the score read) is the later of its last-done and resumeLast. No resume fields: exactly as before.
-  function cpWait(j,s){ return !!(j&&isIso(j.resumeOn)&&s<j.resumeOn); }
-  function cpLast(j,l){ return (j&&!j.hold&&isIso(j.resumeLast)&&!(isIso(l)&&l>=j.resumeLast))?j.resumeLast:l; }/*CPAUSE_*/
+  function chpWait(j,s){ return !!(j&&isIso(j.resumeOn)&&s<j.resumeOn); }
+  function chpLast(j,l){ return (j&&!j.hold&&isIso(j.resumeLast)&&!(isIso(l)&&l>=j.resumeLast))?j.resumeLast:l; }/*CPAUSE_*/
   const RANK={daily:1,set:2,every:3};
   function day(table,s,people,ov){
     ov=ov||{};/*BRKSTAND*/ ov=restOv(table,s,ov);/*BRKSTAND_*/ const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, skip=ov.skip||{}, off=ov.off||{}, n=dnum(s);
     const M=(ov.missed&&isIso(ov.missed.from)&&s>=ov.missed.from)?ov.missed:null, Mw=function(id,k){ return (k==="daily"||!M.wait)?0:Math.max(0,+M.wait[id]||0); }, Mk=function(id,k){ return k!=="daily"&&!!(M.keep&&M.keep[id]); };   // MISSEDPLAN (📌 is never on a daily: tomorrow has its own)
     /*BRKSTAND*/ const RZ=Array.isArray(ov.rest)?ov.rest.find(function(r){ return r&&s>=r.s&&s<=r.e; }):null; if(RZ){ const z={}; Object.keys(people).forEach(function(w){ z[w]=0; }); const r0={iso:s,plan:{},list:{},over:[],carryOut:[],missed:[],limit:z,used:Object.assign({},z),rest:RZ.name||"break"}; if(M){ r0.wait=[]; r0.covered=[]; } return r0; }/*BRKSTAND_*/
-    const lastOf=function(id){ return /*CPAUSE*/cpLast(jobs[id],/*CPAUSE_*/last[id]!==undefined?last[id]:(jobs[id]&&jobs[id].lastDone)/*CPAUSE*/)/*CPAUSE_*/; };
+    const lastOf=function(id){ return /*CPAUSE*/chpLast(jobs[id],/*CPAUSE_*/last[id]!==undefined?last[id]:(jobs[id]&&jobs[id].lastDone)/*CPAUSE*/)/*CPAUSE_*/; };
     const due={}, cands=[], routine=[], cov={};   // COVERED: the turns done just before their day
-    const consider=function(id,turn,cad){ const j=jobs[id]; if(due[id]||skip[id]||never(j,people)/*CPAUSE*/||cpWait(j,s)/*CPAUSE_*/) return; if(isHouse(j)&&!levelOut(j,people)) return;
+    const consider=function(id,turn,cad){ const j=jobs[id]; if(due[id]||skip[id]||never(j,people)/*CPAUSE*/||chpWait(j,s)/*CPAUSE_*/) return; if(isHouse(j)&&!levelOut(j,people)) return;
       let jj=j; if(M&&M.roll&&M.roll[id]&&cad===j.cad){ cad=M.roll[id]+"d"; jj={from:j.from,to:j.to}; }   // MISSEDPLAN: 🔄 a rolling chore on the card
       const d=M&&isHouse(j)?dueOf(jj,cad,s,lastOf(id),ov.on,{W:Mw(id,"every"),keep:Mk(id,"every")}):dueOf(j,cad,s,lastOf(id),ov.on); if(!d) return; due[id]=1;
       const cv=covOf(ov,s,id,j,d); if(cv){ cov[id]={id:id,turn:turn,done:cv,k:d.k}; return; }   // COVERED (slice F): done within its window before its day
@@ -17334,30 +17334,30 @@ function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND
 //    not built yet, else tomorrow); resumeLast = the clock the plan and the need meter read until it is really done again (lastDone is
 //    never written): an every-N chore keeps the days it had left (due in 3 when paused = due 3 days after Resume), one already overdue
 //    is due the day after Resume; a set-day or daily chore comes back on its next day as an ordinary turn (late 0, not first by the
-//    score). A kid's daily or set-day row also starts again on resumeOn (from, as CHOREDAILY / LATE_FROM stamp a row that joins a
+//    score). A kid's daily or set-day row also starts again on resumeOn (from, the start date any row gets when it joins a
 //    list), so no paused day reads as a miss on the kids' own lists.
 //  • A ☑️ Once job's hold is not a pause (cad "once", no pausedAt): the pile works exactly as before.
-function cpIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
-function cpIs(j){ return !!j&&j.hold===true&&cpIso(j.pausedAt)&&j.cad!=="once"&&j.layer!=="project"; }
-function cpCan(j){ const c=(j&&j.cad)||"daily"; return !!j&&!j.hold&&j.status!=="retired"&&!j.free&&!j.rot&&j.who!=="grab"&&j.layer!=="project"&&c!=="once"&&c!=="asneeded"&&c!=="none"; }
-function cpOk(){ return typeof ktDoneOk==="function"&&ktDoneOk(); }
-function cpStep(j,st){ if(cpIs(j)) st.cad="none"; return st; }   // hhDeriveKids: hidden in place
-function cpNeedLast(j,last){ return (j&&!j.hold&&cpIso(j.resumeLast)&&!(cpIso(last)&&last>=j.resumeLast))?j.resumeLast:last; }   // as HouseEng's cpLast
-function cpDay(iso){ return cpIso(iso)?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(new Date(iso+"T12:00:00Z").getUTCDay()+6)%7]+" "+(+iso.slice(5,7))+"/"+(+iso.slice(8)):""; }
+function chpIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
+function chpIs(j){ return !!j&&j.hold===true&&chpIso(j.pausedAt)&&j.cad!=="once"&&j.layer!=="project"; }
+function chpCan(j){ const c=(j&&j.cad)||"daily"; return !!j&&!j.hold&&j.status!=="retired"&&!j.free&&!j.rot&&j.who!=="grab"&&j.layer!=="project"&&c!=="once"&&c!=="asneeded"&&c!=="none"; }
+function chpOk(){ return typeof ktDoneOk==="function"&&ktDoneOk(); }
+function chpStep(j,st){ if(chpIs(j)) st.cad="none"; return st; }   // hhDeriveKids: hidden in place
+function chpNeedLast(j,last){ return (j&&!j.hold&&chpIso(j.resumeLast)&&!(chpIso(last)&&last>=j.resumeLast))?j.resumeLast:last; }   // as HouseEng's chpLast
+function chpDay(iso){ return chpIso(iso)?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(new Date(iso+"T12:00:00Z").getUTCDay()+6)%7]+" "+(+iso.slice(5,7))+"/"+(+iso.slice(8)):""; }
 // What Resume stores, worked out with the engine's own due rule. t = today; built = today's plan is stored; on = the plan's switch-on
 // date; mis = the missed-chores mode (a 🔄 rolling chore counts every 7 days, as hdMissedOv). → {on, last ("" = nothing to store), next}
-function cpBack(j,t,built,on,mis){ const E=HouseEng, T=E.dnum(t), R=built?T+1:T, P=cpIso(j.pausedAt)?Math.min(E.dnum(j.pausedAt),T):T, iso=E.isoOf;
-  const cad=j.cad||"daily", a=cpIso(j.lastDone)?j.lastDone:"", b=cpIso(j.lastSkip)?j.lastSkip:"", l=a>b?a:b, o={on:iso(R),last:"",next:""};
+function chpBack(j,t,built,on,mis){ const E=HouseEng, T=E.dnum(t), R=built?T+1:T, P=chpIso(j.pausedAt)?Math.min(E.dnum(j.pausedAt),T):T, iso=E.isoOf;
+  const cad=j.cad||"daily", a=chpIso(j.lastDone)?j.lastDone:"", b=chpIso(j.lastSkip)?j.lastSkip:"", l=a>b?a:b, o={on:iso(R),last:"",next:""};
   const roll=!!mis&&j.clock==="roll"&&/^(wk:\d|sat|sun)$/.test(cad), N=roll?7*(j.cycW?Math.max(1,parseInt(j.cycN,10)||4):1):/^\d+d$/.test(cad)?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0;
   const k=Object.assign({},j); delete k.hold; const c2=roll?N+"d":cad, first=function(last){ for(let d=R;d<R+400;d++) if(E.dueOf(roll?{from:j.from,to:j.to}:k,c2,iso(d),last,on)) return iso(d); return ""; };
   const Pe=l?Math.max(P,E.dnum(l)):P;   // the clock stops at the pause (or at a done marked while paused)
-  if(N){ const b0=l?E.dnum(l)+N:(cpIso(on)?E.dnum(on)+N:null); if(b0===null) return o; o.last=iso(T+Math.max(1,b0-Pe)-N); o.next=first(o.last); return o; }
+  if(N){ const b0=l?E.dnum(l)+N:(chpIso(on)?E.dnum(on)+N:null); if(b0===null) return o; o.last=iso(T+Math.max(1,b0-Pe)-N); o.next=first(o.last); return o; }
   if(cad==="asneeded"||cad==="none"||cad==="once") return o;
   const f=first(""); if(!f) return o; const F=E.dnum(f), u=Object.assign({},k); delete u.from; delete u.to; let g=cad==="daily"?1:0;
   for(let d=F-1;!g&&d>F-400;d--) if(E.dueOf(u,cad,iso(d),"",on)) g=F-d;
   o.last=iso(Math.max(l?E.dnum(l)+(T-Pe):-1e9,F-(g||7))); o.next=f; return o; }
-function cpTell(msg){ if(typeof mwToast==="function") try{ mwToast(msg); }catch(e){} }
-function cpPause(id){ if(!cpOk()) return null; const J=hhJobs(), j=J[id]; if(!cpCan(j)) return null;
+function chpTell(msg){ if(typeof mwToast==="function") try{ mwToast(msg); }catch(e){} }
+function chpPause(id){ if(!chpOk()) return null; const J=hhJobs(), j=J[id]; if(!chpCan(j)) return null;
   const t=_todayStr(), by=(typeof ktDoneBy==="function")?ktDoneBy():"mom", P="household/jobs/"+id+"/", upd={}, r=(typeof hdLive==="function")?hdLive(t):null;
   const fresh=!!(r&&r.built&&r.built.sig&&typeof hdSig==="function"&&r.built.sig===hdSig());   // nothing else waiting on "Re-lay today too / Keep today"
   j.hold=true; j.pausedAt=t; j.pausedBy=by; delete j.resumeOn; delete j.resumeLast;
@@ -17365,14 +17365,14 @@ function cpPause(id){ if(!cpOk()) return null; const J=hhJobs(), j=J[id]; if(!cp
   if(r&&!(typeof hdDone==="function"&&hdDone(t,id))) ["plan","wait","over"].forEach(function(k){ if(!(r[k]&&r[k][id])||(k==="over"&&r.grabs&&r.grabs[id])) return; r[k]=Object.assign({},r[k]); delete r[k][id]; upd["houseDay/"+t+"/"+k+"/"+id]=null; });
   if(typeof _hdM!=="undefined") _hdM={}; householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd);
   if(fresh&&typeof hdMom==="function"&&hdMom()&&typeof hdRelay==="function") hdRelay(t);   // the freed minutes: the next chores in line
-  cpTell("⏸ "+(j.label||"Chore")+" is paused. It is off every list until you resume it."); return upd; }
-function cpResume(id){ if(!cpOk()) return null; const j=hhJobs()[id]; if(!cpIs(j)) return null;
-  const t=_todayStr(), e=(householdData.meta&&householdData.meta.engine)||{}, built=!!(typeof hdLive==="function"&&hdLive(t)), P="household/jobs/"+id+"/", upd={};
-  const b=cpBack(j,t,built,cpIso(e.on)?e.on:t,typeof hdMissedOn==="function"&&hdMissedOn(t));
+  chpTell("⏸ "+(j.label||"Chore")+" is paused. It is off every list until you resume it."); return upd; }
+function chpResume(id){ if(!chpOk()) return null; const j=hhJobs()[id]; if(!chpIs(j)) return null;
+  const t=_todayStr(), built=!!(typeof hdLive==="function"&&hdLive(t)), P="household/jobs/"+id+"/", upd={};
+  const b=chpBack(j,t,built,(typeof hdOv==="function"&&hdOv(t).on)||t,typeof hdMissedOn==="function"&&hdMissedOn(t));
   ["hold","pausedAt","pausedBy"].forEach(function(k){ upd[P+k]=null; delete j[k]; }); upd[P+"resumeOn"]=b.on; j.resumeOn=b.on; upd[P+"resumeLast"]=b.last||null; if(b.last) j.resumeLast=b.last; else delete j.resumeLast;
-  if(hhIsKid(j.who)&&/^(daily|wk:|sat$|sun$)/.test(j.cad||"daily")&&!(cpIso(j.from)&&j.from>=b.on)){ upd[P+"from"]=b.on; j.from=b.on; }   // CHOREDAILY / LATE_FROM: it joins the list again
+  if(hhIsKid(j.who)&&/^(daily|wk:|sat$|sun$)/.test(j.cad||"daily")&&!(chpIso(j.from)&&j.from>=b.on)){ upd[P+"from"]=b.on; j.from=b.on; }   // it joins the list again: its start date
   householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd);
-  cpTell("▶ "+(j.label||"Chore")+" is back."+(b.next?" Next turn "+cpDay(b.next)+".":"")); return upd; }
+  chpTell("▶ "+(j.label||"Chore")+" is back."+(b.next?" Next turn "+chpDay(b.next)+".":"")); return upd; }
 // CHOREPAUSE_END
 // HOUSEOVER_START — 🙌 ×2 a house chore the day's plan could give to nobody goes to THAT DAY's Up for Grabs at double stars, only
 // for the kids who can do it; not grabbed → first in line tomorrow (Household by room, step 6b of DESIGN_household_rooms_2026-11-15

@@ -52,8 +52,8 @@ const nA = s => count(s, "/*CPAUSE*/"), nZ = s => count(s, "/*CPAUSE_*/");
 ok("index.html: one CHOREPAUSE block, right after HOUSEDAY_END; every /*CPAUSE*/ closed (10)", count(SRC, "// CHOREPAUSE_START") === 1 && count(SRC, "// CHOREPAUSE_END") === 1 && SRC.indexOf("// HOUSEDAY_END\n// CHOREPAUSE_START") >= 0 && nA(SRC) === nZ(SRC) && nA(SRC) === 10, [nA(SRC), nZ(SRC)]);
 ok("house.js: one CHOREPAUSE_UI block, after BREAKSTAND_UI_END; every /*CPAUSE*/ closed (8)", count(HJS, "// CHOREPAUSE_UI_START") === 1 && count(HJS, "// CHOREPAUSE_UI_END") === 1 && HJS.indexOf("// BREAKSTAND_UI_END\n// CHOREPAUSE_UI_START") >= 0 && nA(HJS) === nZ(HJS) && nA(HJS) === 8, [nA(HJS), nZ(HJS)]);
 ok("her words and the date are in both blocks", [SRC, HJS].every(s => /CHOREPAUSE(_UI)?_START[^\n]*2026-12-04/.test(s)) && SRC.indexOf("So things like\n// Bokashi tea, I could pause") >= 0);
-ok("taken out, nothing of it is left (index.html)", !/CPAUSE|CHOREPAUSE|cpWait|cpLast|cpIs\(|cpStep|cpNeedLast|cpPause|cpResume|resumeLast|pausedBy/.test(B_SRC));
-ok("taken out, nothing of it is left (house.js)", !/CPAUSE|CHOREPAUSE|cpTag|cpRoomChip|cpTopHTML|cpBtnHTML|cpPersonHTML|cpTap|cpNeedLast|cpIs\(/.test(B_HJS));
+ok("taken out, nothing of it is left (index.html)", !/CPAUSE|CHOREPAUSE|chpWait|chpLast|chpIs\(|chpStep|chpNeedLast|chpPause|chpResume|resumeLast|pausedBy/.test(B_SRC));
+ok("taken out, nothing of it is left (house.js)", !/CPAUSE|CHOREPAUSE|chpTag|chpRoomChip|chpTopHTML|chpBtnHTML|chpPersonHTML|chpTap|chpNeedLast|chpIs\(/.test(B_HJS));
 { let G = null; try { const cp = require("child_process"), mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
     G = { idx: cp.execSync("git show " + mb + ":index.html", { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(), hjs: cp.execSync("git show " + mb + ":house.js", { cwd: __dirname, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(), mb }; } catch (e) { G = null; }
   // This check only means something BEFORE the merge: once CHOREPAUSE is on main the merge base holds it, and the baseline is this
@@ -65,12 +65,12 @@ ok("taken out, nothing of it is left (house.js)", !/CPAUSE|CHOREPAUSE|cpTag|cpRo
   const code = s => s.replace(/\/\/[^\n]*/g, "");
   ok("the block writes through db only behind _hhWrite(), with ref().update (targeted; no set, no whole node)", count(code(blk), "db.ref().update(upd)") === 2 && count(code(blk), "if(_hhWrite()) db.ref().update(upd)") === 2 && !/\.set\(|\.remove\(|HA_LS|localStorage|setTimeout|setInterval/.test(code(blk)) && !/\bdb\b/.test(code(ui)));
   const eng = SRC.slice(SRC.indexOf("// HOUSEENG_START"), SRC.indexOf("// HOUSEENG_END")), pieces = (eng.match(/\/\*CPAUSE\*\/(?:(?!\/\*CPAUSE)[\s\S])*?\/\*CPAUSE_\*\//g) || []).join("\n");
-  ok("the engine's pieces are pure: they read only what is passed in (no householdData, no clock, no db)", /function cpWait\(j,s\)\{ return !!\(j&&isIso\(j\.resumeOn\)&&s<j\.resumeOn\); \}/.test(eng) && /function cpLast\(j,l\)\{/.test(eng) && !/householdData|_todayStr|Date|db\b|hhJobs/.test(code(pieces)));
+  ok("the engine's pieces are pure: they read only what is passed in (no householdData, no clock, no db)", /function chpWait\(j,s\)\{ return !!\(j&&isIso\(j\.resumeOn\)&&s<j\.resumeOn\); \}/.test(eng) && /function chpLast\(j,l\)\{/.test(eng) && !/householdData|_todayStr|Date|db\b|hhJobs/.test(code(pieces)));
   ok("the engine: 4 marked pieces (helpers, lastOf, consider)", (eng.match(/\/\*CPAUSE\*\//g) || []).length === 4);
-  const outside = HJS.split("\n").filter(l => ui.indexOf(l) < 0 && /\bcp[A-Z]\w*\(/.test(l));
-  ok("house.js: every call into CHOREPAUSE outside its block is typeof-guarded", outside.length === 8 && outside.every(l => (l.match(/\bcp[A-Z]\w*\(/g) || []).every(c => l.indexOf('typeof ' + c.slice(0, -1) + '==="function"') >= 0)), outside.map(l => l.trim().slice(0, 120)));
-  const uiCalls = (code(ui).match(/\b(cpIs|cpOk|cpCan|cpDay|cpPause|cpResume)\(/g) || []);
-  ok("house.js's block asks cpOn() / typeof before each index.html helper", /function cpOn\(\)\{ return typeof cpIs==="function"&&typeof cpOk==="function"; \}/.test(ui) && uiCalls.length > 5 && /typeof cpCan==="function"&&cpCan\(/.test(ui) && /typeof cpDay==="function"&&cpDay\(/.test(ui) && /typeof cpPause==="function"\?cpPause\(/.test(ui) && /typeof cpResume==="function"\?cpResume\(/.test(ui));
+  const outside = HJS.split("\n").filter(l => ui.indexOf(l) < 0 && /\bchp[A-Z]\w*\(/.test(l));
+  ok("house.js: every call into CHOREPAUSE outside its block is typeof-guarded", outside.length === 8 && outside.every(l => (l.match(/\bchp[A-Z]\w*\(/g) || []).every(c => l.indexOf('typeof ' + c.slice(0, -1) + '==="function"') >= 0)), outside.map(l => l.trim().slice(0, 120)));
+  const uiCalls = (code(ui).match(/\b(chpIs|chpOk|chpCan|chpDay|chpPause|chpResume)\(/g) || []);
+  ok("house.js's block asks chpOn() / typeof before each index.html helper", /function chpOn\(\)\{ return typeof chpIs==="function"&&typeof chpOk==="function"; \}/.test(ui) && uiCalls.length > 5 && /typeof chpCan==="function"&&chpCan\(/.test(ui) && /typeof chpDay==="function"&&chpDay\(/.test(ui) && /typeof chpPause==="function"\?chpPause\(/.test(ui) && /typeof chpResume==="function"\?chpResume\(/.test(ui));
   const words = code(blk + "\n" + ui).match(/"[^"\n]*"|'[^'\n]*'/g).join(" ");
   ok("no 🔀 anywhere in index.html; no em dash in the new code's words", SRC.indexOf("\u{1F500}") < 0 && !/—/.test(words)); }
 
@@ -140,7 +140,7 @@ async function world(o) {
   W.job = id => JSON.parse(J(db.get("household/jobs/" + id) || null));
   W.toast = () => W.R('(function(){ var e=document.getElementById("mwToast")||document.querySelector(".mw-toast"); return e?String(e.textContent||""):""; })()');
   W.tap = async (id, on) => { const m = db.log.length; let t = ""; const orig = W.R("typeof mwToast"); W.R('window.__cpT=[]; window.__mw0=window.__mw0||mwToast; mwToast=function(s){ window.__cpT.push(String(s)); };');
-    const r = JSON.parse(W.R("JSON.stringify(cpTap(" + J(id) + "," + (on ? 1 : 0) + "))") || "null"); await sched.run(clock.now + 5000);
+    const r = JSON.parse(W.R("JSON.stringify(chpTap(" + J(id) + "," + (on ? 1 : 0) + "))") || "null"); await sched.run(clock.now + 5000);
     t = JSON.parse(W.R("JSON.stringify(window.__cpT)")).join(" | "); W.R("mwToast=window.__mw0;"); void orig; return { r, log: db.log.slice(m), toast: t }; };
   return W;
 }
@@ -164,7 +164,7 @@ const card = (W, id) => W.R('(function(){ hcId=' + J(id) + '; var h=hcCardHTML()
 (async function () {
   const T0 = Date.now();
   // ── the engine, alone ──
-  console.log("engine: cpWait / cpLast");
+  console.log("engine: chpWait / chpLast");
   { const W0 = await world({ name: "eng" }); const T = W0.db.get("household/jobs"), P = JSON.parse(W0.R("JSON.stringify(hdPeople())")), ov0 = JSON.parse(W0.R("JSON.stringify(hdOv(_todayStr()))"));
     const ov = Object.assign({}, ov0, { carry: [], lastDone: {} }), ovm = Object.assign({}, ov); delete ovm.missed;
     ok("no resume fields: 60 days identical to the app before (missed-chores mode)", J(E.run({ jobs: T }, "2027-01-04", 60, P, ov)) === J(E0.run({ jobs: T }, "2027-01-04", 60, P, ov)));
@@ -187,24 +187,24 @@ const card = (W, id) => W.R('(function(){ hcId=' + J(id) + '; var h=hcCardHTML()
     ok("Mom: the card has \"⏸ Pause\"", card(W, "c_b_tea").indexOf("⏸ Pause</button>") >= 0, card(W, "c_b_tea").slice(-600));
     W.R("haMomOff()");
     const m0 = W.db.log.length;
-    ok("a kid's device (Mom off): cpPause returns nothing, writes nothing, the job stays as it was", W.R("cpPause('c_b_tea')") === null && W.R("cpResume('c_b_tea')") === null && W.db.log.length === m0 && !W.job("c_b_tea").hold);
-    ok("…the By person list and the buttons are empty (a viewer sees none)", W.R("cpBtnHTML('c_b_tea')") === "" && W.R("cpPersonHTML('kid_b')") === "");
+    ok("a kid's device (Mom off): chpPause returns nothing, writes nothing, the job stays as it was", W.R("chpPause('c_b_tea')") === null && W.R("chpResume('c_b_tea')") === null && W.db.log.length === m0 && !W.job("c_b_tea").hold);
+    ok("…the By person list and the buttons are empty (a viewer sees none)", W.R("chpBtnHTML('c_b_tea')") === "" && W.R("chpPersonHTML('kid_b')") === "");
     W.R('HA_LS.setItem("ha_kiosk","dad"); dadUnlocked=false;');
-    ok("Dad's link without his code: nothing, nothing written", W.R("cpPause('c_b_tea')") === null && W.db.log.length === m0 && W.R("cpBtnHTML('c_b_tea')") === "");
+    ok("Dad's link without his code: nothing, nothing written", W.R("chpPause('c_b_tea')") === null && W.db.log.length === m0 && W.R("chpBtnHTML('c_b_tea')") === "");
     W.R("dadUnlocked=true;");
-    ok("Dad's link with his code: the button is there", W.R("cpBtnHTML('c_b_tea')").indexOf("⏸ Pause") >= 0);
+    ok("Dad's link with his code: the button is there", W.R("chpBtnHTML('c_b_tea')").indexOf("⏸ Pause") >= 0);
     const t = await W.tap("c_b_tea", 1), keys = t.log.map(e => e.keys || [e.path]);
     ok("Dad's tap: ONE targeted update (hold, pausedAt, pausedBy \"dad\", resumeOn / resumeLast cleared; today's plan row off)", t.log.length === 1 && t.log[0].op === "update" && !t.log[0].whole && J(keys[0].filter(k => k.indexOf("household/") === 0).sort()) === J(["household/jobs/c_b_tea/hold", "household/jobs/c_b_tea/pausedAt", "household/jobs/c_b_tea/pausedBy", "household/jobs/c_b_tea/resumeLast", "household/jobs/c_b_tea/resumeOn"]) && W.job("c_b_tea").pausedBy === "dad" && W.job("c_b_tea").hold === true && W.job("c_b_tea").pausedAt === FROM, t.log);
     ok("…Dad does not re-lay (Mom-only); Mom is asked \"Re-lay today too / Keep today\" when she is back", (W.R('HA_LS.removeItem("ha_kiosk"); haMomOn();'), W.R("hdAsking(_todayStr())") === true));
     ok("the toast: \"⏸ Pour the compost tea is paused. It is off every list until you resume it.\"", t.toast === "⏸ Pour the compost tea is paused. It is off every list until you resume it.", t.toast);
     W.R("haMomOff()"); const m1 = W.db.log.length;
-    ok("a kid's device cannot resume it", W.R("cpResume('c_b_tea')") === null && W.db.log.length === m1 && W.job("c_b_tea").hold === true);
-    ok("…and sees no ⏸ Paused list and no ▶ Resume (the card's banner shows the words only)", W.R("cpPersonHTML('kid_b')") === "" && W.R("cpTopHTML('c_b_tea')").indexOf("Paused since") >= 0 && W.R("cpTopHTML('c_b_tea')").indexOf("▶ Resume") < 0);
-    ok("Mom sees the list and ▶ Resume", (W.R("haMomOn()"), W.R("cpPersonHTML('kid_b')").indexOf("⏸ Paused (1)") >= 0 && W.R("cpTopHTML('c_b_tea')").indexOf("▶ Resume") >= 0) && (W.R("haMomOff()"), true));
+    ok("a kid's device cannot resume it", W.R("chpResume('c_b_tea')") === null && W.db.log.length === m1 && W.job("c_b_tea").hold === true);
+    ok("…and sees no ⏸ Paused list and no ▶ Resume (the card's banner shows the words only)", W.R("chpPersonHTML('kid_b')") === "" && W.R("chpTopHTML('c_b_tea')").indexOf("Paused since") >= 0 && W.R("chpTopHTML('c_b_tea')").indexOf("▶ Resume") < 0);
+    ok("Mom sees the list and ▶ Resume", (W.R("haMomOn()"), W.R("chpPersonHTML('kid_b')").indexOf("⏸ Paused (1)") >= 0 && W.R("chpTopHTML('c_b_tea')").indexOf("▶ Resume") >= 0) && (W.R("haMomOff()"), true));
     W.R("haMomOn()");
     const t2 = await W.tap("c_b_tea", 0);
     ok("Mom's Resume: ONE update (hold, pausedAt, pausedBy removed; resumeOn, resumeLast, from)", t2.log.length === 1 && t2.log[0].op === "update" && J(t2.log[0].keys.slice().sort()) === J(["household/jobs/c_b_tea/from", "household/jobs/c_b_tea/hold", "household/jobs/c_b_tea/pausedAt", "household/jobs/c_b_tea/pausedBy", "household/jobs/c_b_tea/resumeLast", "household/jobs/c_b_tea/resumeOn"]) && !("hold" in W.job("c_b_tea")) && !("pausedAt" in W.job("c_b_tea")), t2.log);
-    ok("not pausable: ☑️ once (held or not), as-needed, a rotation's row, a held chore, a retired one (no button, the tap does nothing)", ["o_shed", "o_rake", "c_b_lizard", "p_a_pick"].every(id => W.R("cpBtnHTML(" + J(id) + ")") === "" && W.R("cpPause(" + J(id) + ")") === null) && (W.R("hhJobs().c_a_vac.status='retired'"), W.R("cpPause('c_a_vac')") === null) && (W.R("hhJobs().c_a_vac.status='active'"), true));
+    ok("not pausable: ☑️ once (held or not), as-needed, a rotation's row, a held chore, a retired one (no button, the tap does nothing)", ["o_shed", "o_rake", "c_b_lizard", "p_a_pick"].every(id => W.R("chpBtnHTML(" + J(id) + ")") === "" && W.R("chpPause(" + J(id) + ")") === null) && (W.R("hhJobs().c_a_vac.status='retired'"), W.R("chpPause('c_a_vac')") === null) && (W.R("hhJobs().c_a_vac.status='active'"), true));
     ok("pausing twice does nothing the second time", (await W.tap("c_c_beds", 1)).log.length >= 1 && (await W.tap("c_c_beds", 1)).log.length === 0); }
 
   // ── b–e: the main replay ──
@@ -326,22 +326,22 @@ const card = (W, id) => W.R('(function(){ hcId=' + J(id) + '; var h=hcCardHTML()
   { const W = await world({ name: "once" }); await W.at(FROM, 9, 0);
     const c = card(W, "o_shed");
     ok("a held once-job: no \"Paused since\", no ▶ Resume, no ⏸ Pause on its card", c.length > 200 && c.indexOf("Paused since") < 0 && c.indexOf("▶ Resume") < 0 && c.indexOf("⏸ Pause") < 0);
-    ok("…not in Dad's By person \"⏸ Paused\" list; not tagged on any page", W.R("cpPersonHTML('dad')") === "" && W.R("cpTag('o_shed')") === "" && W.R("cpIs(hhJobs().o_shed)") === false);
-    ok("…cpPause / cpResume leave it alone", W.R("cpPause('o_shed')") === null && W.R("cpResume('o_shed')") === null && W.job("o_shed").hold === true && !("pausedAt" in W.job("o_shed")));
+    ok("…not in Dad's By person \"⏸ Paused\" list; not tagged on any page", W.R("chpPersonHTML('dad')") === "" && W.R("chpTag('o_shed')") === "" && W.R("chpIs(hhJobs().o_shed)") === false);
+    ok("…chpPause / chpResume leave it alone", W.R("chpPause('o_shed')") === null && W.R("chpResume('o_shed')") === null && W.job("o_shed").hold === true && !("pausedAt" in W.job("o_shed")));
     const W0 = await world({ name: "once before", base: true }); await W0.at(FROM, 9, 0);
     ok("its card is byte-identical to the app before's", card(W0, "o_shed") === c);
     W.R("hhEditSet('o_shed','cad','3d')"); await W.sched.run(W.clock.now + 2000);
     ok("a cadence change from once still clears its hold (hhEditSet, as before)", !("hold" in W.job("o_shed")) && W.job("o_shed").cad === "3d", W.job("o_shed")); }
 
   console.log("h. a cadence change while paused keeps it paused");
-  { ok("Tue+Fri → Tue+Thu on 01-13: the hold, pausedAt and pausedBy stay; cpIs still true", EV.cadJob.cad === "wk:1,3" && EV.cadJob.hold === true && EV.cadJob.pausedAt === "2027-01-12" && EV.cadJob.pausedBy === "mom", EV.cadJob);
+  { ok("Tue+Fri → Tue+Thu on 01-13: the hold, pausedAt and pausedBy stay; chpIs still true", EV.cadJob.cad === "wk:1,3" && EV.cadJob.hold === true && EV.cadJob.pausedAt === "2027-01-12" && EV.cadJob.pausedBy === "mom", EV.cadJob);
     ok("…and back to Tue+Fri: still paused (nothing of it on 01-14 or 01-15)", EV.cadJob2.cad === "wk:1,4" && EV.cadJob2.hold === true && W_none(P, "c_b_tea", ["2027-01-14", "2027-01-15"]), EV.cadJob2); }
 
   console.log("i. 👤 By person and the room pages");
   { ok("the card while paused: \"⏸ Paused since Tue 1/12\" with \"▶ Resume\", no \"⏸ Pause\"", EV.pageCard.indexOf("⏸ Paused since Tue 1/12") >= 0 && EV.pageCard.indexOf("Off every list. Nothing counts as missed while it is paused.") >= 0 && EV.pageCard.indexOf("▶ Resume</button>") >= 0 && EV.pageCard.indexOf("⏸ Pause</button>") < 0, EV.pageCard.slice(0, 300));
     ok("before the pause the card had \"⏸ Pause\"", EV.card12.indexOf("⏸ Pause</button>") >= 0 && EV.card12.indexOf("Paused since") < 0);
-    ok("👤 By person, kid_b (Mom): \"⏸ Paused (1)\", the tea, \"since Tue 1/12\", \"▶ Resume\"", EV.pagePerson.indexOf("⏸ Paused (1)") >= 0 && EV.pagePerson.indexOf("since Tue 1/12") >= 0 && EV.pagePerson.indexOf("cpTap('c_b_tea',0)") >= 0 && EV.pagePerson.indexOf("off every list until you resume it") >= 0, EV.pagePerson.slice(0, 200));
-    ok("👤 By person with Mom off: no Paused list, no Resume", EV.personKid.indexOf("⏸ Paused (") < 0 && EV.personKid.indexOf("cpTap(") < 0);
+    ok("👤 By person, kid_b (Mom): \"⏸ Paused (1)\", the tea, \"since Tue 1/12\", \"▶ Resume\"", EV.pagePerson.indexOf("⏸ Paused (1)") >= 0 && EV.pagePerson.indexOf("since Tue 1/12") >= 0 && EV.pagePerson.indexOf("chpTap('c_b_tea',0)") >= 0 && EV.pagePerson.indexOf("off every list until you resume it") >= 0, EV.pagePerson.slice(0, 200));
+    ok("👤 By person with Mom off: no Paused list, no Resume", EV.personKid.indexOf("⏸ Paused (") < 0 && EV.personKid.indexOf("chpTap(") < 0);
     ok("the room pages' grids tag each of the 4 paused chores grey \"⏸ Paused\" once (column titles)", count(EV.pageGrid, "⏸ Paused</span></th>") === 4, count(EV.pageGrid, "⏸ Paused</span>"));
     ok("⚙ Rules tags it grey \"⏸ Paused\"", EV.pageRules.indexOf("⏸ Paused</span>") >= 0, EV.pageRules.length);
     ok("🏠 Whole house: \"⏸ n paused\" on the rooms' lines, 4 in all (the tea, Dust, the beds, the toys)", (EV.rooms.match(/⏸ \d+ paused/g) || []).reduce((a, x) => a + parseInt(x.slice(2), 10), 0) === 4, (EV.rooms.match(/⏸ \d+ paused/g) || []));
@@ -371,7 +371,7 @@ const card = (W, id) => W.R('(function(){ hcId=' + J(id) + '; var h=hcCardHTML()
     ok("the click-off log's misses, the bank and the job table identical", J(N.rlog(["miss", "zero", "amz"])) === J(O.rlog(["miss", "zero", "amz"])) && J(N.bank().map(b => [b.kid, b.id, b.amount])) === J(O.bank().map(b => [b.kid, b.id, b.amount])) && J(N.db.get("household/jobs")) === J(O.db.get("household/jobs")));
     const pd = at.map(d => [d, pages.now[d].filter((h, i) => h !== pages.before[d][i]).map(h => h.split("\n")[0])]).filter(x => x[1].length);
     ok("every Household tab (" + (TABS.length + 3) + " views, plan on and preview) on 4 days byte-identical, Mom on (the ⏸ Pause button is on the card only)", pd.length === 0 && at.every(d => pages.now[d].length === 2 * (TABS.length + 3) && pages.now[d].every(h => h.indexOf(" ERROR ") < 0 && h.length > 100)), pd);
-    ok("the chore card itself differs only by the ⏸ Pause button", (function () { const a = card(N, "c_b_tea"), b = card(O, "c_b_tea"), btn = N.R("cpBtnHTML('c_b_tea')"); return btn.indexOf("⏸ Pause") >= 0 && a !== b && a.replace(btn, "") === b; })()); }
+    ok("the chore card itself differs only by the ⏸ Pause button", (function () { const a = card(N, "c_b_tea"), b = card(O, "c_b_tea"), btn = N.R("chpBtnHTML('c_b_tea')"); return btn.indexOf("⏸ Pause") >= 0 && a !== b && a.replace(btn, "") === b; })()); }
 
   // ── l. an older page ──
   console.log("l. an older page (index.html without CHOREPAUSE) + this house.js: every Household tab draws, as the app before draws it");
