@@ -54,7 +54,8 @@ ok("every change of holiday_home_changes.json is in index.html exactly once", CH
 function strip(src) { for (let i = CH.length - 1; i >= 0; i--) { const [w, before, now] = CH[i]; if (count(src, now) !== 1) throw new Error("change " + w + " not found once"); src = src.split(now).join(before); } return src; }
 const CONTROL = strip(SRC);
 const HAS = /HOLHOME|HOLLIST|\bhol(?!Lines\b)[A-Z]\w*\b|_holM|"hol"|\.hol\b|cal-add-where|cal-add-lists|cal-add-stars|holiday list/;
-ok("the control lacks the feature: no HOLHOME mark, no hol… name, no row field, no new form pick — and this tree has them", !HAS.test(CONTROL) && HAS.test(SRC) && CONTROL.length < SRC.length, (HAS.exec(CONTROL) || [])[0]);
+const noHT = s => s.replace(/\/\/ 🎄 HOLTODAY_START[\s\S]*?\/\/ HOLTODAY_END\n/, "");   // 🎄 HOLTODAY (2026-12-04) builds on these picks; its own block is left out of this one question (test_holiday_today.js)
+ok("the control lacks the feature: no HOLHOME mark, no hol… name, no row field, no new form pick — and this tree has them", !HAS.test(noHT(CONTROL)) && HAS.test(SRC) && CONTROL.length < SRC.length, (HAS.exec(CONTROL) || [])[0]);
 ok("the control differs from this tree by those eleven pieces only (put back, it is this tree again)", CH.reduce((s, c) => { if (count(s, c[1]) < 1) throw new Error("before of " + c[0] + " missing"); return s; }, CONTROL).length === CONTROL.length && SRC.length - CONTROL.length === CH.reduce((n, c) => n + c[2].length - c[1].length, 0));
 const BLK = SRC.slice(SRC.indexOf("// 🎄 HOLHOME_START"), SRC.indexOf("// HOLHOME_END\n"));
 { const code = BLK.replace(/\/\/[^\n]*/g, ""), outside = CH.filter(c => c[0] !== "block").map(c => c[2].replace(c[1], "") || c[2]).join("\n");

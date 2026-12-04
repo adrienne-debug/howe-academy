@@ -10661,6 +10661,7 @@ function renderScheduleBreakCard(brk){
     '<div style="font-size:15px;color:var(--muted);max-width:300px;margin-bottom:'+(resumeTxt?"20px":"0")+'">'+sub+'</div>'+
     ((typeof holCardHTML==="function")?holCardHTML():"")+   // HOLHOME: Mom's "Pick your holiday list" when no row is on it yet
     ((typeof actHTML==="function")?actHTML("sched",kid):"")+   // ACTTIME: 🎯 Activity time + Mom's 🙋 I need 20 minutes, on a break day at home
+    ((typeof nstBackHTML==="function")?nstBackHTML():"")+   // 🎄 HOLTODAY: ↩ Back to school today (Mom; only a day this tap made)
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
@@ -11352,6 +11353,7 @@ function renderSchedule(el){
     '<div><div class="day-name">'+(DAY_LBL[day]||day)+(momHere()?'<button class="bo-btn" onclick="openBoDialog(\''+day+'\')">+ Blockout</button>':'')+
     (momHere()?'<button class="bo-btn" onclick="schedDayOffToggleOpen()">😷 Kid Off</button>':'')+
     (typeof hhCleanDayBtnHTML==="function"?hhCleanDayBtnHTML(day):'')+   // 🧽 CLEANINGDAY
+    (typeof nstBtnHTML==="function"?nstBtnHTML(day):'')+   // 🎄 HOLTODAY: No school today (Mom, today, a school day)
     (typeof dtBtnHTML==="function"?dtBtnHTML(day):'')+   // ⏰ DAYTIMES: this day's start / finish / lunch
     (momHere()?'<button class="bo-btn" onclick="schedRegenerateNow()">🔄 Regenerate</button>':'')+
     (function(){ try{ if(!momHere()||typeof coopTimedOn!=="function"||typeof calDateForWeekDay!=="function") return ''; const _ds=calDateForWeekDay(day); const _co=_ds?coopTimedOn(_ds):[]; if(!_co.length) return ''; const _on=coopMomDay(_ds);
@@ -11375,6 +11377,7 @@ function renderSchedule(el){
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=hrKidButtonHTML(kid); }catch(e){} }   // 🙋 NEEDMOM: the kid's own page (hidden when Mom is here)
   if(day===_todayDay&&momHere()&&!momSchedView){ try{ const _hr=hrMomCardHTML((kid!=="all"&&kid!=="mom")?kid:null); if(_hr) h+='<div style="margin:0 0 10px">'+_hr+'</div>'; }catch(e){} }   // 🙋 NEEDMOM: who asked for Mom → ✓ Helped
   if(momHere()&&schedDayOffOpen) h+=schedRenderDayOffPicker(day);
+  if(day===_todayDay&&typeof nstSheetHTML==="function") h+=nstSheetHTML();   // 🎄 HOLTODAY: its sheet, where Kid Off's picker opens
   if(momHere()){ try{ if(typeof relayLineHTML==="function") h+=relayLineHTML(day); }catch(e){} }   // 🔁 RELAY: what the last re-lay moved · Undo
   if(momHere()){ try{ if(typeof twsHTML==="function") h+=twsHTML(); }catch(e){} }   // 📅 THISWEEK: the week's settings, editable while it runs
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof ckHPreHTML==="function"){ try{ h+=ckHPreHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
@@ -15991,6 +15994,50 @@ function hhCleanHomeHTML(iso,dn){
 }
 // The cleaning-days list (hhCleanDaysEditorHTML) moved to the ONECAL block as calCleaningSectionHTML (2026-10-23): same rows, same hhCleanDayToggle.
 // CLEANINGDAY_END
+// 🎄 HOLTODAY_START — 🎄 No school today, one tap (another family's mom 2026-12-03, a week of guests: "Let me decide each morning with
+//   one tap"; Adrienne's "do all 5" 2026-12-04). Mom, today, a school day: the Schedule's day banner (the sheet opens where 😷 Kid Off's
+//   picker does) and Mom's Day ▸ 🧽 Cleaning. Name · Lists · Stars (the break form's picks; the last choices = one family leaf,
+//   household/meta/holToday) → ONE calendar/holidays/<id> record for today, exactly what calSave saves for those picks (same fields and
+//   order, id, mirror, re-lay) + holToday:true, so every break rule applies and nothing new reads it. ↩ Back to school today removes
+//   only a marked record of today, as the calendar's Remove does. Never on a break or cleaning day, a co-op day, a day with no week on
+//   the board, or a weekend with no school cards. Writes only when db && !_dryRun().
+let nstOpen=false;
+const NST_L=[["all","Everything"],["short","A short holiday list"],["ampm","Morning and bedtime only"],["none","Nothing"]], NST_S=[["earn","Kids can earn, nothing is taken away"],["normal","Same as a normal day"]],
+  NST_B='padding:6px 12px;border-radius:8px;border:1.5px solid #15803d;background:#fff;color:#15803d;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit';
+function nstIso(){ const t=_todayStr(); return /^\d{4}-\d{2}-\d{2}$/.test(t||"")?t:""; }
+function nstW(){ return typeof db!=="undefined"&&!!db&&!_dryRun(); }
+function nstHas(a,v){ return a.some(function(x){ return x[0]===v; }); }
+function nstMine(){ const H=(calendarData||{}).holidays||{}, d=nstIso(), o=[]; for(const id in H){ const v=H[id]; if(d&&v&&v.holToday===true&&calNormDate(v.start||v.date)===d) o.push(id); } return o; }
+function nstCan(){ try{ const d=nstIso(); if(!momHere()||!d||(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD)||(typeof areaOn==="function"&&!areaOn("school"))||schoolOffToday()||coopsOnDate(d).length) return false;
+  const w=new Date(d+"T12:00:00").getDay(); return (w>0&&w<6)||getActiveTasks().some(function(t){ return t&&!String(t.id).endsWith("_c")&&effectiveDay(t)===_todayDay; }); }catch(e){ return false; } }
+function nstBack(){ try{ return momHere()&&nstMine().length>0; }catch(e){ return false; } }
+function nstPick(){ const m=((((typeof householdData!=="undefined"&&householdData)||{}).meta)||{}).holToday||{}; return {name:String(m.name||"").trim().slice(0,60)||"Day off",lists:nstHas(NST_L,m.lists)?m.lists:"all",stars:nstHas(NST_S,m.stars)?m.stars:"earn"}; }
+// the break form's record for these picks: holFormSync's pause, calLaundryFollow's 🧺, holFormRead's two leaves
+function nstEntry(n,l,s,d){ const p=({ampm:"chores",none:"all"})[l]||"school", e={name:n,start:d,end:d,pause:p,createdAt:new Date().toISOString()}; e.laundry=p==="school"?"on":"off"; if(l==="short"&&p==="school") e.lists="short"; if(s==="earn") e.stars="earn"; e.holToday=true; return e; }
+function nstToggle(){ if(momHere()){ nstOpen=!nstOpen; renderAll(); } }
+function nstBtnHTML(d){ return d===_todayDay&&nstCan()?'<button class="bo-btn" onclick="nstToggle()">🎄 No school today</button>':""; }
+function nstBackHTML(m){ return nstBack()?'<button onclick="nstBackGo()" style="'+NST_B+(m||';margin:0 0 14px')+'">↩ Back to school today</button>':""; }
+function nstSheetHTML(){ if(!nstOpen||!nstCan()) return ""; const p=nstPick(), sel=function(id,a,c){ return '<select id="'+id+'">'+a.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===c?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select>'; };
+  return '<div style="margin:8px 12px 0;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px"><div class="gcal-form-row"><label>Name</label><input type="text" id="nst-name" maxlength="60" value="'+esc(p.name)+'"></div>'
+    +'<div class="gcal-form-row"><label>Lists</label>'+sel("nst-lists",NST_L,p.lists)+'</div><div class="gcal-form-row"><label>Stars</label>'+sel("nst-stars",NST_S,p.stars)+'</div>'
+    +'<div style="font-size:11px;color:var(--muted)">No school for anyone today, as on any holiday. Lessons not done move into the rest of the week at 8 PM.</div>'
+    +'<div class="gcal-form-btns"><button class="gcal-save" onclick="nstStart()">Start the day off</button><button class="gcal-cancel" onclick="nstToggle()">Cancel</button></div></div>'; }
+function nstHomeHTML(){ const b=nstBack(); if(!b&&!nstCan()) return "";
+  return '<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(43,122,120,0.10)"><span style="flex:1;font-size:12px;font-weight:800;color:#166534">🎄 '+(b?'No school today — '+esc(calendarData.holidays[nstMine()[0]].name):'School today?')+'</span>'
+    +(b?nstBackHTML(";"):'<button onclick="nstToggle()" style="'+NST_B+'">🎄 No school today</button>')+'</div>'+(b?"":nstSheetHTML()); }
+function nstStart(){ if(!nstCan()) return null; const g=function(i){ const e=document.getElementById(i); return e?e.value:null; }, p=nstPick(), d=nstIso();
+  const n=String(g("nst-name")==null?p.name:g("nst-name")).trim().slice(0,60)||"Day off", l=g("nst-lists")||p.lists, s=g("nst-stars")||p.stars;
+  nstOpen=false; if(!nstHas(NST_L,l)||!nstHas(NST_S,s)||!nstW()){ renderAll(); return null; }
+  const e=nstEntry(n,l,s,d), id=calGenId(n), P="calendar/holidays/"+id, k={name:n,lists:l,stars:s};
+  db.ref(P).set(e); db.ref("household/meta/holToday").set(k);
+  calendarData.holidays=calendarData.holidays||{}; calendarData.holidays[id]=e; try{ householdData.meta=Object.assign({},householdData.meta,{holToday:k}); }catch(x){}
+  if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar("🗓 "+n,P,null,d,d);
+  renderAll(); return id; }
+function nstBackGo(){ if(!momHere()||!nstW()) return null; const ids=nstMine();
+  ids.forEach(function(id){ const w=calendarData.holidays[id]; db.ref("calendar/holidays/"+id).remove(); delete calendarData.holidays[id];
+    if(typeof _rlwAfterCalendar==="function") _rlwAfterCalendar("🗓 "+(w.name||"Holiday")+" removed","calendar/holidays/"+id,w,w.start,w.end); });
+  nstOpen=false; renderAll(); return ids; }
+// HOLTODAY_END
 // OPENPM_START — 🔓 Mom's "open afternoons" switch (her ask 2026-11-20: "when we don't have a school day that I want their
 // afternoon chores, a quick switch … on the mom's day above their names … okay, open their afternoons. So that way everybody can
 // see their afternoons really fast. Maybe per kid and maybe an all kid thing too." Her picks 2026-11-21: today only, it opens
@@ -22092,6 +22139,7 @@ function renderMomsDay(el){
   // 🙋 HELPERGIVE "Give Grandma more today" moved to Mom's Day ▸ 🗓 Schedule (her design 2026-10-08) — it's a Mom tool.
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
   try{ h+=hhCleanHomeHTML(iso,today); }catch(e){}   // 🧽 CLEANINGDAY: Go clean / Cleaning day switches, Mom's own panel
+  try{ if(typeof nstHomeHTML==="function") h+=nstHomeHTML(); }catch(e){}   // 🎄 HOLTODAY: No school today · Back to school today
   try{ if(typeof ckHPreHTML==="function") h+=ckHPreHTML("mom"); }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
   try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour's list
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
