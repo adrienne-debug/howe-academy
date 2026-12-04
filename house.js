@@ -1094,7 +1094,7 @@ function rtdTick(id){
 let hwKey="", hwF=null, hwWk=0, hwDay="", hwGrid={};
 const HW_BACK=8, HW_RUN=29, HW_BOX=6, HW_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 // The page's own setting: a room page → that room; 👤 By person → that person; 🏠 Whole house → Everything; 🧺 Laundry → Laundry (slice C).
-function hwHome(){ if(hhView==="laundry") return {key:"l",f:{k:"laundry"}}; if(hhView==="person") return {key:"p|"+hpSel,f:{k:"who",id:hpSel}};
+function hwHome(){/*LMGR*/ if(typeof lmOn==="function"&&lmOn()) return {key:"lm",f:{k:"laundry"}};/*LMGR_*/ if(hhView==="laundry") return {key:"l",f:{k:"laundry"}}; if(hhView==="person") return {key:"p|"+hpSel,f:{k:"who",id:hpSel}};
   if(hhView==="rooms"&&hhRmSel&&hhRmSel!=="__none") return {key:"r|"+hhRmSel,f:{k:"room",id:hhRmSel}}; return {key:"h|"+hhView+"|"+hhRmSel,f:{k:"all"}}; }
 // Another room, person or page → back to that page's own setting, this week, no day open.
 function hwFilter(){ const p=hwHome(); if(p.key!==hwKey||!hwF){ hwKey=p.key; hwF=p.f; hwWk=0; hwDay=""; } return hwF; }

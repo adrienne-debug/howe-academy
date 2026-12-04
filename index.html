@@ -1468,7 +1468,8 @@ body.kioskr #kiosk-kids::-webkit-scrollbar{display:none}
 .ce-sheet.open{opacity:1}
 .ce-sheet-box{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:20px 16px 28px;max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform 0.25s ease-out}
 .ce-sheet.open .ce-sheet-box{transform:translateY(0)}
-.ce-sheet-title{font-family:'Fraunces',serif;font-weight:700;font-size:18px;margin-bottom:14px}
+/*LMGR*/div:has(>.lm-btn){flex-wrap:wrap}   /* 🧺 LAUNDRYMGR: a narrow column puts the Laundry manager button under 🤒, not off the edge */
+/*LMGR_*/.ce-sheet-title{font-family:'Fraunces',serif;font-weight:700;font-size:18px;margin-bottom:14px}
 .ce-sheet-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);margin:14px 0 6px}
 .ce-sheet-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .ce-sheet-row label{font-size:12px;font-weight:600;width:100px;flex-shrink:0}
@@ -5643,7 +5644,7 @@ function initFb() {
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
       else if(tab==="schedule"&&kid==="mom") renderAllSoon();   // MOMSCHED_LAUNDRY
     });
-    db.ref("laundryLine").on("value",s=>{ if(typeof laundryLineOnValue==="function") laundryLineOnValue(s.val()); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🧺 LAUNDRYLINE
+    db.ref("laundryLine").on("value",s=>{ if(typeof laundryLineOnValue==="function") laundryLineOnValue(s.val()); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); }/*LMGR*/ else if(typeof lmOn==="function"&&lmOn()&&typeof lmPaint==="function") lmPaint();/*LMGR_*/ });   // 🧺 LAUNDRYLINE
     db.ref("laundryAway").on("value",s=>{ if(typeof luAwayOnValue==="function") luAwayOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // ↩︎ LAUNDRYUNDO: 🧺 Put away today, every device
     db.ref("household").on("value",s=>{ householdOnValue(s.val()||{}); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🏡 HOUSEHOLD
     db.ref("momChores").on("value",s=>{
@@ -14311,7 +14312,7 @@ function renderMomsPlan(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("moms-plan")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const _mcPop=document.getElementById('mc-pop'), _mcTop=_mcPop?_mcPop.scrollTop:0;   // ✎ Edit pop-up keeps its place
   try{ renderMomsPlanView(el); } finally {
-    const _mcNew=document.getElementById('mc-pop'); if(_mcNew&&_mcTop) _mcNew.scrollTop=_mcTop;
+    const _mcNew=document.getElementById('mc-pop'); if(_mcNew&&_mcTop) _mcNew.scrollTop=_mcTop;/*LMGR*/ try{ if(typeof lmPaint==="function") lmPaint(); }catch(e){}/*LMGR_*/
   }
 }
 // MOMSWITCH (2026-11-02): the door opens whenever the Mom switch is on; typing the code here turns the switch on. The per-visit
@@ -18001,7 +18002,7 @@ function llUnlog(lid,l,any){ if(l&&l.wet&&l.jumpDay&&(l.stage==="bin"||l.stage==
   llStore(); llWrite(u); try{ llSyncKidRows(); }catch(x){} }
 // The line chips under Start a load (Mom's and Dad's 🏡 My day): today's line loads not started yet, one tap each. Only once she has set the line up.
 function llStripHTML(by){ if(!laundryLine||!Object.keys(laundryLine).length) return ""; const r=llProjectNow(1)[0], it=llAll(), t=llToday(), left=r.loads.filter(function(id){ return r.started.indexOf(id)<0&&r.waited.indexOf(id)<0; });
-  const top=llWetAskHTML(by)+llBedAskHTML()+'<div style="display:flex;justify-content:flex-end;margin-top:6px">'+llMomSickBtn()+'</div>'+llCoverAskHTML()+((typeof llTdTodayHTML==="function")?llTdTodayHTML(by==="dad"?"dad":"mom"):'');   // 👤 step 5 · 📝 her laundry to-dos
+  const top=llWetAskHTML(by)+llBedAskHTML()+'<div style="display:flex;justify-content:flex-end;margin-top:6px">'+llMomSickBtn()/*LMGR*/+((typeof lmBtnHTML==="function")?lmBtnHTML(true):'')/*LMGR_*/+'</div>'+llCoverAskHTML()+((typeof llTdTodayHTML==="function")?llTdTodayHTML(by==="dad"?"dad":"mom"):'');   // 👤 step 5 · 📝 her laundry to-dos
   if(!left.length) return top; return top+'<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="font-size:11px;color:var(--muted);font-weight:700">Today\'s line:</span>'
     +left.map(function(id){ return '<button onclick="llStart(\''+id+'\''+(by==="dad"?',\'dad\'':'')+')" style="padding:5px 9px;border-radius:9px;border:1.5px solid #2563eb;background:#eff6ff;color:#1d4ed8;font-size:11.5px;font-weight:700;cursor:pointer">🫧 '+esc(it[id].emoji||'🧺')+' '+esc(llLabelFull(id))+(function(){ const w=llWho(id,t); return w.covered||w.who!==id?' · '+esc(llName(w.who)):''; })()+'</button>'
       +'<button onclick="llMarkDone(\''+id+'\''+(by==="dad"?',\'dad\'':'')+')" title="Already washed and put away — mark it done" style="padding:5px 7px;border-radius:9px;border:1.5px solid #16a34a;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800;cursor:pointer">✓</button>'; }).join('')+'</div>'; }   // ✓ DONE
@@ -18056,7 +18057,7 @@ function llLoadStage(id,iso){ const e=llDayLog(iso)[id]; if(!e){ const o=(typeof
 // 🧺 LL_MYDAY (her ask 2026-10-21: "move that up to be merged into the bottom of my day … for both Mom and for Dad"): by = "dad" (default, Dad's
 // card as before) or "mom" — the taps log as that parent. bare = drawn inside 🏡 My day's Laundry section (no card chrome of its own).
 function llDadCardHTML(by,bare){ if(!laundryLine||!Object.keys(laundryLine).length) return ""; const t=llToday(), r=llProjectNow(1)[0], A=llAll(); by=by==="mom"?"mom":"dad";
-  let h=(bare?'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">':'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;padding:10px 12px">')+'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:13px;font-weight:800;flex:1">🧺 The laundry line</span>'+llMomSickBtn()+'</div>'+llWetAskHTML(by)+llBedAskHTML()+llCoverAskHTML();
+  let h=(bare?'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">':'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;padding:10px 12px">')+'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:13px;font-weight:800;flex:1">🧺 The laundry line</span>'+llMomSickBtn()/*LMGR*/+((typeof lmBtnHTML==="function")?lmBtnHTML():'')/*LMGR_*/+'</div>'+llWetAskHTML(by)+llBedAskHTML()+llCoverAskHTML();
   h+='<div style="display:flex;align-items:center;gap:6px;margin:8px 0 3px"><span style="font-size:11.5px;font-weight:800;flex:1">Today</span>'+(bare?'':llTdBtn())+'</div>'+(bare?'':llTdFormHTML()+llTdTodayHTML(by));   // 📝 LLTODO_LIST: in 🏡 My day (bare) the to-dos are the 🧺 card's checklist just above — not drawn twice
   h+=(r.loads.length||r.jumps.length)?r.jumps.map(function(j){ return '<div style="font-size:12px;padding:3px 0;color:#1d4ed8">💦 '+esc(String(j.label))+' <span style="color:#6b6560">· jump-in</span></div>'; }).join('')+r.loads.map(function(id){ const w=llWho(id,t), st=llLoadStage(id,t), wtd=r.waited.indexOf(id)>=0, mv=r.moved.indexOf(id)>=0;
       return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px'+(wtd||mv?';opacity:.55':'')+'"><span>'+esc(A[id].emoji||'🧺')+'</span><span style="flex:1;font-weight:700">'+esc(llLabelFull(id))+' <span style="font-weight:400;color:#6b6560">· '+(wtd?'⏸ waits a day':mv?'→ tomorrow':st?'👤 '+esc(llName(((laundryLine.log[t]||{})[id]||{}).by||w.who)):w.need?'❓ who?':'👤 '+esc(llName(w.who)))+(st?' · '+st:'')+'</span></span>'
@@ -18557,6 +18558,49 @@ function hhLaundryHTML(){
   return h;
 }
 // HH_LAUNDRY_END
+// LAUNDRYMGR_START — 🧺 Laundry manager (her words 2026-12-04: "I'm also catching myself going to the household laundry page and needing
+// the laundry schedule to see and the laundry line area to adjust things. Could we do a pop-up that mirrors those two on mom and dad, and
+// it's called like laundry manager?" … "I think that button could be beside Mom's sick today. And then in that spot on Dad's."; her "Yes,
+// build both" the same day). A 🧺 Laundry manager button right beside 🤒 Mom's sick today (llDadCardHTML's header = 🧺 The laundry line in
+// Mom's and Dad's 🏡 My day, and llStripHTML's row; the same people who see 🤒 there) opens a pop-up with, in order, 📅 the laundry schedule
+// (hwLaundryCardHTML with its chips; llWeekCardHTML without it) and 🧺 the laundry line's settings (llCardHTML(true)): the SAME calls
+// Household ▸ Laundry makes (hhLaundryHTML), so the two always match. Every tap inside is that card's own function and writes what it writes
+// on Household; the page behind redraws as it always did (hhRender / renderAll → renderMomsPlan) and renderMomsPlan then redraws the open
+// pop-up in place (lmPaint), keeping its scroll and any typed text. While it is open the schedule's chips have the pop-up's own home, 🧺
+// Laundry (house.js hwHome), fresh on each open. house.js not here yet: "Loading…", the lazy load of house.js, then the cards; if it cannot load,
+// the line card and one plain line. The look is the app's bottom sheet (.ce-sheet, like a chore's card on Household), wider on a tablet.
+// A chore tapped on the schedule's Everything / Room / Person chips opens its card over the pop-up, as on Household. ✕ or a tap outside
+// closes it and writes nothing. Dad sees exactly what those cards show him on Household (their own momHere / _kioskD gates).
+let lmIsOpen=false, lmLoad="", lmScr=0, lmDrawn=false, lmHc0="";   // open? · "" | "wait" (house.js loading) | "fail" · the sheet's scroll · on screen · a chore card left open on Household
+function lmOn(){ return lmIsOpen; }
+function lmBtnHTML(strip){ return '<button onclick="lmOpen()" style="padding:4px 9px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;margin-left:'+(strip?'6px':'auto')+'" class="lm-btn">🧺 Laundry manager</button>'; }
+function lmFresh(){ try{ if(typeof hwKey!=="undefined") hwKey=""; }catch(e){} }   // the schedule's chips start on 🧺 Laundry, this week (as hwToLaundry does)
+function lmOpen(){ lmIsOpen=true; lmScr=0; lmLoad=""; lmFresh(); lmHc0=(typeof hcId!=="undefined"&&hcId)||"";
+  if(typeof haLazyReady==="function"&&!haLazyReady("house")&&typeof haLazyLoad==="function"){ lmLoad="wait"; lmPaint(); let p=null;
+    try{ p=haLazyLoad("house"); }catch(e){ p=null; }
+    if(!p||typeof p.then!=="function"){ lmLoad="fail"; lmPaint(); return; }
+    p.then(function(){ if(lmLoad!=="wait") return; lmLoad=""; lmFresh(); lmPaint(); },function(){ if(lmLoad!=="wait") return; lmLoad="fail"; lmPaint(); }); return; }
+  lmPaint(); }
+function lmClose(){ lmIsOpen=false; lmLoad=""; lmPaint(); }
+function lmHTML(){
+  let h='<div class="ce-sheet open" onclick="if(event.target===this)lmClose()"><div class="ce-sheet-box lm-box" onscroll="lmScr=this.scrollTop" style="max-width:640px;background:var(--bg);padding:16px 12px 24px">'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">🧺 Laundry manager</div><button onclick="lmClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button></div>';
+  if(lmLoad==="wait") return h+'<div style="font-size:13px;color:var(--muted);padding:6px 2px 10px">Loading…</div></div></div>';
+  if(lmLoad==="fail") h+='<div style="font-size:12.5px;color:var(--muted);padding:2px 2px 10px">The laundry schedule could not load. Close this and try again.</div>';
+  else try{ if(typeof llWeekCardHTML==="function"&&typeof laundryLine!=="undefined"){ if(typeof hwLaundryCardHTML==="function") h+=hwLaundryCardHTML(); else h+=llWeekCardHTML(); } }catch(e){}   // 📅 = hhLaundryHTML's line
+  try{ h+=llCardHTML(true); }catch(e){}   // 🧺 = hhLaundryHTML's line
+  h+='</div></div>';
+  try{ const c=(typeof hcId!=="undefined"&&hcId)||""; if(c!==lmHc0) lmHc0=""; if(c&&!lmHc0&&typeof hcCardHTML==="function") h+=hcCardHTML(); }catch(e){}   // a chore tapped in here: its card, over the pop-up (not one left open on Household)
+  return h; }
+function lmPaint(){ if(typeof document==="undefined"||(!lmIsOpen&&!lmDrawn)) return; let o=document.getElementById("lm-pop");
+  if(!lmIsOpen){ lmDrawn=false; if(o){ o.innerHTML=""; if(typeof o.remove==="function") o.remove(); } return; }
+  if(!o){ o=document.createElement("div"); o.id="lm-pop"; document.body.appendChild(o); }
+  const vals={}, act=document.activeElement, fid=(act&&act.id&&typeof o.contains==="function"&&o.contains(act))?act.id:"";   // typed text + focus: outside #content, so _preserveUI does not keep them
+  try{ (o.querySelectorAll?o.querySelectorAll("input[id],textarea[id]"):[]).forEach(function(e){ if(e.type!=="file") vals[e.id]=e.value; }); }catch(e){}
+  o.innerHTML=lmHTML(); lmDrawn=true;
+  try{ Object.keys(vals).forEach(function(id){ const e=document.getElementById(id); if(e&&e.value===""&&vals[id]!=="") e.value=vals[id]; }); if(fid){ const e=document.getElementById(fid); if(e&&e.focus) e.focus({preventScroll:true}); } }catch(e){}
+  try{ const b=o.querySelector?o.querySelector(".lm-box"):null; if(b) b.scrollTop=lmScr; if(typeof hcKeep==="function") hcKeep(o); }catch(e){} }
+// LAUNDRYMGR_END
 // MYDAY_WIDGETS_START — her ask 2026-10-21: "could we actually make them moveable where whoever is using the app can drag and drop and move them
 // to different spots like widgets" · "this will be for dad too right" — yes. The five pieces of 🏡 My day (chores, ongoing, to-do, shopping,
 // laundry) are widgets: hold the ⋮⋮ grip by a header, a line shows where it lands, let go. The order is saved PER PERSON — Mom's follows Mom to
