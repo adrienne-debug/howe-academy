@@ -83,6 +83,48 @@ function tripTravAdd(label,slot){
   tripTravRender(); return id;
 }
 // TRIPTRAV_END
+// HOLLIST_START — 🎄 Holiday list (index.html HOLHOME; another family's mom 2026-12-03: "A short holiday list I pick once and reuse";
+//   Adrienne's "Yes, both" 2026-12-03). Opened from the break form ("🎄 Pick the holiday list", shown while Lists = A short holiday
+//   list) and from the break card's "🎄 Pick your holiday list". Mom only. Each kid's own rows from the household table (household/jobs,
+//   Take over on), the rows the 🧳 What travels? sheet lists, without the trip-only ones, each with ONE switch: 🎄 On the holiday list.
+//   A tap writes that one row: household/jobs/<id>/hol = true | removed (missing = off). Set once; read on every break whose Lists
+//   pick is "A short holiday list" (holRowOff). Every write: db && !_dryRun() (_hhWrite). Nothing is guessed and nothing is saved by
+//   opening the sheet. A family on the old lists (Take over off) is told the switch needs the household table.
+let holListKid="";
+function _hlOk(){ return typeof momHere!=="function"||momHere(); }
+function _hlKids(){ return (typeof SL_KIDS!=="undefined")?SL_KIDS:ROSTER; }
+function _hlRows(kid){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; return _hhIsKidJob(j)&&j.who===kid&&SL_SLOTS.indexOf(j.slot)>=0&&j.status!=="retired"&&!j.hold&&j.trav!=="only"; })
+  .sort(function(a,b){ const x=J[a], y=J[b]; return (SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
+function holListOpen(kid){ if(!_hlOk()) return; const K=_hlKids(); holListKid=K.indexOf(kid)>=0?kid:(K.indexOf(holListKid)>=0?holListKid:K[0]); holListRender(); }
+function holListClose(){ holListKid=""; const o=document.getElementById("hol-list-ov"); if(o) o.remove(); }
+function holListRender(){
+  if(!holListKid||!_hlOk()) return; let o=document.getElementById("hol-list-ov");
+  if(!o){ o=document.createElement("div"); o.id="hol-list-ov"; o.style.cssText="position:fixed;inset:0;z-index:8500;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto"; o.onclick=function(e){ if(e.target===o) holListClose(); }; document.body.appendChild(o); }
+  const K=_hlKids(), J=hhJobs(), on=typeof hhTakeoverOn==="function"&&hhTakeoverOn(), ids=on?_hlRows(holListKid):[], G="#15803d";
+  const nm=function(k){ return (typeof SL_KLBL!=="undefined"&&SL_KLBL[k])||cap(k); };
+  let h='<div style="background:var(--bg,#fff);border-radius:16px;max-width:560px;width:100%;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)">'
+    +'<div style="display:flex;align-items:center;gap:8px;padding:2px 4px 8px"><div style="font-size:18px;font-weight:800;flex:1">\u{1F384} Holiday list</div><button onclick="holListClose()" style="border:none;background:none;font-size:20px;cursor:pointer">✕</button></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 8px">'+K.map(function(k){ return '<button onclick="holListOpen(\''+k+'\')" style="padding:6px 10px;border-radius:999px;font-weight:800;cursor:pointer;font-family:inherit;border:1.5px solid '+G+';'+(k===holListKid?'background:'+G+';color:#fff':'background:#fff;color:'+G)+'">'+esc(nm(k))+'</button>'; }).join("")+'</div>'
+    +'<div style="font-size:12px;color:var(--muted,#6b7280);padding:0 4px 8px">On a break set to “A short holiday list”, a list shows only the rows switched on here. Pick once — every holiday uses it.</div>';
+  if(!on) h+='<div style="padding:10px 4px;font-weight:700">This switch works on the Household table. Turn on “Take over” on the Household page first.</div>';
+  else if(!ids.length) h+='<div style="padding:10px 4px;color:var(--muted,#6b7280)">No rows on '+esc(nm(holListKid))+'’s lists.</div>';
+  let slot=null, n=0;
+  ids.forEach(function(id){ const j=J[id], sel=j.hol===true; if(sel) n++;
+    if(j.slot!==slot){ slot=j.slot; h+='<div style="font-size:12px;font-weight:800;color:'+G+';padding:8px 4px 2px">'+esc(SL_SLBL[slot]||slot)+'</div>'; }
+    h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 4px;border-top:1px solid #f1f5f9"><div style="flex:1;min-width:140px;font-weight:600">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div>'
+      +'<button onclick="holListSet(\''+id+'\','+(sel?'false':'true')+')" style="padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;'
+      +(sel?'background:'+G+';color:#fff;border:1.5px solid '+G:'background:#fff;color:#374151;border:1.5px solid #d1d5db')+'">'+(sel?'\u{1F384} On the holiday list ✓':'Add to the holiday list')+'</button></div>'; });
+  if(on&&ids.length) h+='<div style="font-size:12px;color:var(--muted,#6b7280);padding:8px 4px 2px;border-top:1px solid #e5e7eb">'+(n?n+(n===1?' row':' rows')+' on '+esc(nm(holListKid))+'’s holiday list.':'Nothing on '+esc(nm(holListKid))+'’s holiday list yet: on a short-list day their lists are empty.')+'</div>';
+  o.innerHTML=h+'</div>';
+}
+// One tap = one row: household/jobs/<id>/hol. on → true · off → removed (missing = not on the list).
+function holListSet(id,on){
+  if(!_hlOk()) return false; const j=hhJobs()[id]; if(!j||!_hhIsKidJob(j)) return false; on=on===true;
+  if(on) j.hol=true; else delete j.hol;
+  householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/hol").set(on?true:null);
+  holListRender(); return true;
+}
+// HOLLIST_END
 // HH_ROTATE_START — 🔁 rotations on the Household tab (her "go" 2026-10-11, after "the rotation [isn't there]"). The rotation
 // itself is the old one, untouched: steps in the same slot sharing a rot tag, one per kid, take turns (rtApplyRot); a kid's
 // free:true step is a placeholder turn; config/rotationPeriod/<tag> is the cycle. This block only makes and edits those rows

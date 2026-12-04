@@ -2910,6 +2910,7 @@ function _lsOff(slot,kid,iso){
   const C=(typeof calendarData!=="undefined"&&calendarData)||{}, o=((C.kidOverrides||{})[kid]||{})[iso]; let p="";
   [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date); if(!p&&s&&iso>=s&&iso<=e) p=v.pause||"school"; }); });
   if(p==="all"||(p==="chores"&&slot!=="morning"&&slot!=="evening")) return "hid";
+  if(typeof holDay==="function"&&(holDay(iso)||{}).free) return "kid";   // HOLHOME: nothing is taken away — a tick counts, an unticked row is excused
   return (o&&o.school===false)?"kid":"";
 }
 // One day of one list: 1 = every due row ticked on its day · 0 = passed over · -1 = a row missed (today: not finished yet).
@@ -3039,6 +3040,7 @@ function _rtBeforeFrom(st,dayName,prevWeek){
 // under LAST week — living-room week, when they were never due — and the open list blocked her chores from counting done.
 // rtLateDays looked back by weekday only; this asks stepCycleOk about the real date of the day it would call missed.
 function _rtOffCycle(st,dayName,prevWeek){
+  if(st&&typeof holOffCycle==="function"&&holOffCycle(st,dayName,prevWeek)) return true;   // HOLHOME: it was off the 🎄 holiday list that day
   if(!st||!(st.cycW||st.trav)||typeof stepCycleOk!=="function") return false;   // TRIPMODE
   let iso=(typeof routineDateISO==="function")?routineDateISO(dayName):null; if(!iso) return false;
   if(prevWeek){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()-7); iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -3521,7 +3523,7 @@ let SITTER_NAME=window.HA_FAMILY?(window.HA_FAMILY.sitterName||""):"Maggie";
 // start). Howe: everything on. Any other family starts on Schedule + Mom's Day + Kids' Corner + Admin, and Mom
 // turns the rest on in Settings ▸ Pages as the family is ready. Kiosk links (?kiosk=…) ignore this.
 const PAGE_KEYS=["notebook","mastery","units","play","moms-plan","kids","purchases","workbooks","eic","helpers"];   // purchases / workbooks / eic = Mom HQ rows, not top tabs
-const PAGE_LABEL={notebook:"Notebook",mastery:"Mastery",units:"Units",play:"School Room","moms-plan":"Mom's Day",kids:"Kids' Corner",purchases:"Purchases & ESA",workbooks:"Workbooks",eic:"Editor in Chief",helpers:"Helpers"};
+const PAGE_LABEL={notebook:"Notebook",mastery:"Mastery",units:"Units",play:HA_IS_HOWE?"School Room":"Activities","moms-plan":"Mom's Day",kids:"Kids' Corner",purchases:"Purchases & ESA",workbooks:"Workbooks",eic:"Editor in Chief",helpers:"Helpers"};   // PLANYFAM: another family's School Room is "Activities" (play.js)
 // HHHOME_START — 🏡 a household's one page is "My Day" (her words 2026-11-24: "the mom's day, but it wouldn't be called mom's day for her.
 // Maybe my day"; "instead of this being called Howe Academy, this would be Howe Household"; her "Yes, start step 3" 2026-11-24 —
 // slice 3 of DESIGN_household_edition_2026-11-24.md §5.3). For a household (a family file with kind household) only — every call site is marked 🏡 HHHOME:
@@ -6317,7 +6319,7 @@ function _renderAllInner(){
   try{ if(momSchedView&&tab==="schedule"&&!momHereReal()){ momDayIn=false; msvExit(); tab="moms-plan"; mpSubView="cal"; document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab==="moms-plan")); ["sched-subtabs","day-tabs","kid-filter","week-strip","msv-bar"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display="none"; }); } }catch(e){}
   const stb=document.getElementById("sitter-tab-btn"); if(stb){ if(SITTER_NAME){stb.textContent=SITTER_NAME;stb.style.display="";} else {stb.style.display="none";} }
   try{ momSwitchPaint(); }catch(e){}   // MOMSWITCH: the header switch shows the device's real Mom state on every paint
-  PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b) b.style.display=pageOn(k)?"":"none"; });   // 🧩 pages that are off leave the tab bar
+  PAGE_KEYS.forEach(k=>{ const b=document.querySelector('.nav-tab[data-tab="'+k+'"]'); if(b){ b.style.display=pageOn(k)?"":"none"; if(k==="play"&&!HA_IS_HOWE) b.textContent=PAGE_LABEL.play; } });   // 🧩 pages that are off leave the tab bar · PLANYFAM: "Activities"
   try{ if(typeof tfBar==="function") tfBar(); }catch(e){}   // 🧳 TRIPFACE
   try{ document.body.classList.toggle("kc-study",typeof kcStudyOn==="function"&&kcStudyOn()); }catch(e){}   // 🧒📚 KC_MASTERY: no app menus over a kid's study
   try{ document.body.classList.toggle("kk-kc",_kioskR()&&tab==="kids"); }catch(e){}   // KCUNIFORM: the General tablet shows #content only while a kid's Kids' Corner is open
@@ -8829,14 +8831,36 @@ function wsAns(w,i){ return ((w&&w.answers)||{})[i]||{}; }
 // ☑ "Check all that apply" (her ask 2026-10-03: "check which kid applies instead of asking multiple times per kid").
 // q.multi:true → checkboxes; the answer is still ONE string ("Taylor, Makenzie", in option order) so the families
 // dashboard and every reader of answers/<i>/pick keep working unchanged. Unchecking the last box clears the answer.
-function wsMultiList(pick){ return String(pick||"").split(", ").filter(Boolean); }
+// WSMULTICOMMA_START — an option whose own words hold commas (a family mom's answer 2026-12-03: "I have all of this stuff but it
+// won't let me select them all"). The answer stays ONE string joined by ", " in option order, so every reader of answers/<i>/pick
+// (the families dashboard too) is unchanged. Splitting it on ", " cut "Crayons, markers, paper" into pieces that match no option,
+// so its box never showed ticked and the next tick dropped it. Now the string is read against the question's OWN options: whole
+// option texts at ", " boundaries — fewest left-over pieces first, then fewest options (the longest option wins a tie), each
+// option once. Pieces that match no option (an option re-worded after she answered) stay in the saved string untouched until she
+// next ticks or unticks that question; wsMultiToggle then saves only real options, as it always has.
+function wsMultiList(pick,opts){ if(!Array.isArray(opts)) return String(pick||"").split(", ").filter(Boolean); return wsMultiRead(opts,pick).on; }
+function wsMultiRead(opts,pick){
+  const s=String(pick||""); if(!s) return {on:[],rest:[]};
+  const P=s.split(", "), n=P.length, O=(opts||[]).filter(o=>o!=null&&String(o)!=="").map(o=>[o,String(o).split(", ")]);
+  const B=[]; B[n]={l:0,c:0,o:null,k:1};   // B[p] = best reading of pieces p…end: l left-over pieces, c options, o the option at p
+  for(let p=n-1;p>=0;p--){
+    let b={l:B[p+1].l+(P[p]?1:0),c:B[p+1].c,o:null,k:1};   // piece p matches no option
+    O.forEach(([o,w])=>{ const k=w.length, r=B[p+k]; if(!r||w.some((x,j)=>P[p+j]!==x)) return;
+      if(r.l<b.l||(r.l===b.l&&(r.c+1<b.c||(r.c+1===b.c&&(b.o==null||k>b.k))))) b={l:r.l,c:r.c+1,o:o,k:k}; });
+    B[p]=b;
+  }
+  const hit=[], rest=[];
+  for(let p=0;p<n;p+=B[p].k){ if(B[p].o!=null) hit.push(B[p].o); else if(P[p]) rest.push(P[p]); }
+  return {on:(opts||[]).filter(o=>hit.indexOf(o)>=0), rest:rest};
+}
+// WSMULTICOMMA_END
 // WSMULTIWORDS (her report via Sara 2026-10-24, units worksheet Q3–5: "it won't let me pick others"): the question SAID "pick all
 // that apply" / "rank your top two" but was sent without multi:true, so it drew radio buttons. A question whose own words ask for
 // several picks is treated as multi too — the stored answer is the same one string, so nothing that reads answers changes.
 // multi:false on a question still forces a single pick.
 function wsIsMulti(q){ if(!q) return false; if(q.multi===true) return true; if(q.multi===false) return false;
   return Array.isArray(q.options)&&q.options.length>1&&/\b(all that apply|pick all|check all|choose all|select all|any that apply|top (two|2|three|3)|more than one)\b/i.test(String(q.q||"")); }
-function wsMultiToggle(opts,pick,o){ const cur=wsMultiList(pick), has=cur.indexOf(o)>=0;
+function wsMultiToggle(opts,pick,o){ const cur=wsMultiList(pick,opts), has=cur.indexOf(o)>=0;   // WSMULTICOMMA: read against the options
   return opts.filter(x=>has?(x!==o&&cur.indexOf(x)>=0):(x===o||cur.indexOf(x)>=0)).join(", "); }
 function wsSentList(){
   return Object.entries(wsData||{})
@@ -8936,7 +8960,7 @@ function wsRender(id){
       '<div style="font-size:13.5px;font-weight:700;color:#0f172a;line-height:1.4;margin-bottom:'+(q.hint?'2':'8')+'px">'+(i+1)+'. '+esc(q.q)+(wsIsMulti(q)?' <span style="font-weight:600;color:#64748b;font-size:12px">(check all that apply)</span>':'')+'</div>'+
       (q.hint?'<div style="font-size:12px;color:#64748b;line-height:1.4;margin-bottom:8px">'+esc(q.hint)+'</div>':'');
     opts.forEach((o,k)=>{
-      const on=wsIsMulti(q)?wsMultiList(a.pick).indexOf(o)>=0:a.pick===o;
+      const on=wsIsMulti(q)?wsMultiList(a.pick,opts).indexOf(o)>=0:a.pick===o;   // WSMULTICOMMA: read against this question's options
       h+='<div onclick="wsPick(\''+esc(id)+'\','+i+','+k+')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:5px;border-radius:9px;border:1.5px solid '+(on?'#16a34a':'#e2e8f0')+';background:'+(on?'#dcfce7':'#f8fafc')+'">'+
         '<span style="width:16px;height:16px;border-radius:'+(wsIsMulti(q)?'4px':'50%')+';border:2px solid '+(on?'#16a34a':'#94a3b8')+';background:'+(on?'#16a34a':'#fff')+';flex:none"></span>'+
         '<span style="font-size:13px;color:#0f172a">'+esc(o)+'</span></div>';
@@ -10106,7 +10130,7 @@ function renderMomHQ(el,ah){
     ((typeof areaOn!=="function")||areaOn("dad"))?_hqRow("dadsday","👨","Dad's Day","His own checklist plus bills, laundry, dinner and the kids"):"",   // 🧩 AREAS
     _hqB?"":_hqRow("grabs","🙌","Up for Grabs","Stock the grab list kids can claim"),
     _hqB?"":_hqRow("chores","🕵️","Click-off Log","Every check mark, who and when — its own tab on Chores & Stars"),
-    pageOn("play")?_hqRow("play","🧸","School Room","Bins, stations, labels (Mom mode inside)"):""
+    pageOn("play")?_hqRow("play",HA_IS_HOWE?"🧸":"🎯",PAGE_LABEL.play,HA_IS_HOWE?"Bins, stations, labels (Mom mode inside)":"Ideas to play — tick what you have (Mom)"):""   // PLANYFAM
   ]);
   h+=_hqB?'':_hqGroup("⭐","Stars & Rewards",[   // MPGROUPS: School ▸ Wins
     _hqRow("wins","🌟","Wins · Star Bank · Store","Claims, give/dock, withdrawals, forfeited, store editor — tap ✓ Mom on the kid bar for Mom tools")
@@ -10244,6 +10268,85 @@ const BRK_EMPTY=Object.freeze({built:Object.freeze({ok:1,brk:1}),plan:Object.fre
 // day, the day's plan is an empty one, so its house rows stay hidden and none are added.
 function brkStandR(iso){ try{ if(!iso||typeof hdOn!=="function"||!hdOn()) return null; return brkPaused(iso)?BRK_EMPTY:null; }catch(x){ return null; } }
 // BREAKSTAND_END
+// 🎄 HOLHOME_START — a holiday at home (Adrienne 2026-12-02: "The vacation planner, I think, also needs a part where it could be asked,
+//   is this a holiday vacation at home? … the kids are still going to be at home and would need to do their chores, or maybe things in
+//   a condensed list of that"; another family's mom 2026-12-03: chores = "A short holiday list I pick once and reuse" · stars = "Kids
+//   can earn, but nothing is taken away"; her "Yes, both" 2026-12-03). Two new leaves on a break record that is not a trip
+//   (calendar/holidays|vacations/<id>); a record with neither reads exactly as before:
+//     lists:"short" (its pause stays "school") — on its days a list row shows only with its 🎄 switch, household/jobs/<id>/hol = true
+//       (set once on the 🎄 Holiday list sheet, house.js HOLLIST; a laundry-line row follows the break's own 🧺 pick). A row that is
+//       off is a row that does not travel: not shown, not due, never late or missed. A list left with nothing is not drawn, and the
+//       house plan builds no day (hdEnsure), so a house chore shows only when it is on the list.
+//     stars:"earn" — a tick pays as on any day and nothing is taken: from the break's first day to the morning after its last,
+//       nothing is late, falls, drops, costs a star, files "— not done", breaks a 🔥 or loses tech.
+//   Both go through the trip's own four doors, widened at the foot of this block, so a trip and a holiday at home cannot drift:
+//   tripRowOff · tripAny (which rows show), tripAway (an empty list is not drawn), tripFrom (the clean start every rule that costs
+//   already reads). Reads only: the form's picks ride calSave's one record write (holFormRead). Two breaks on one day: either one's
+//   pick holds that day. A trip day keeps the trip's rules.
+let _holM={};
+function holList(){ const C=(typeof calendarData!=="undefined"&&calendarData)||{}, V=[], ok=function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x||""); }; let k="";
+  [C.holidays,C.vacations].forEach(function(c,ci){ for(const id in (c||{})){ const v=c[id]; if(v&&v.pause!=="trip"&&(v.lists==="short"||v.stars==="earn")){ V.push([v,ci]); k+=id+"|"+v.start+v.date+v.end+v.pause+v.lists+v.stars+"|"+(v.name||"")+"|"; } } });
+  if(_holM.k===k) return _holM.o; const o=[];
+  V.forEach(function(x){ const v=x[0], s=calNormDate(v.start||v.date), e=calNormDate(v.end||v.start||v.date); if(ok(s)) o.push({s:s,e:ok(e)&&e>s?e:s,short:v.lists==="short"&&(v.pause||"school")==="school",free:v.stars==="earn",name:v.name||(x[1]?"Vacation":"Holiday")}); });
+  _holM={k:k,o:o,d:{}}; return o; }
+// that day's picks — {short, free} — or null (no break with a pick: every family that never chose)
+function holDay(iso){ const L=holList(); if(!iso||!L.length) return null; const M=_holM.d; if(iso in M) return M[iso]; let sh=false, fr=false;
+  L.forEach(function(b){ if(iso>=b.s&&iso<=b.e){ sh=sh||b.short; fr=fr||b.free; } }); return M[iso]=(sh||fr)?{short:sh,free:fr}:null; }
+function holShortOn(iso){ const d=holDay(iso); return !!d&&d.short&&!(typeof tripDay==="function"&&tripDay(iso)); }
+function holRowOff(st,iso){ return !!st&&st.hol!==true&&!st.line&&holShortOn(iso); }
+// a past day of this week (prev: of last week), dated from today's clock: a break day has no date in the week's own map
+function holOffCycle(st,dn,prev){ if(!holList().length||typeof _todayDay!=="string") return false; const a=DAYS_ALL.indexOf(dn), b=DAYS_ALL.indexOf(_todayDay);
+  return a>=0&&b>=0&&holRowOff(st,_amIsoAdd(_amToday(),_rtPos(a)-_rtPos(b)-(prev?7:0))); }
+// the morning after the last "nothing is taken away" break that has begun ("" = none)
+function holFrom(){ const t=_amToday(); let f=""; holList().forEach(function(b){ const x=_amIsoAdd(b.e,1); if(b.free&&b.s<=t&&x>f) f=x; }); return f; }
+function holListN(){ let n=0; try{ const J=hhJobs(); for(const id in J){ const j=J[id]; if(j&&j.hol===true&&j.status!=="retired"&&ROSTER.indexOf(j.who)>=0) n++; } }catch(e){} return n; }
+// Mom's line on the break card: today is a short-list day and no row is on the list yet (the kids see nothing owed)
+function holCardHTML(){ if(!momHere()||!holShortOn(_amToday())||holListN()) return "";
+  return '<button onclick="holListGo()" style="margin:0 0 8px;padding:9px 14px;border-radius:12px;border:2px dashed #15803d;background:#fff;color:#15803d;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">🎄 Pick your holiday list</button>'
+    +'<div style="font-size:12px;color:var(--muted);max-width:300px;margin:0 0 18px">No rows are on it yet, so the kids’ lists are empty today.</div>'; }
+function holListGo(){ if(momHere()) haLazyLoad("house").then(function(){ typeof holListOpen==="function"&&holListOpen(); }).catch(Boolean); }   // the sheet's door (house.js)
+// The break form: Where will you be? · Lists · Stars. They drive the old Pauses pick (now a hidden row, still what calSave reads).
+function holFormHTML(x){ const p=(x&&x.pause)||"school", trip=p==="trip", li=(x&&x.lists==="short"&&p==="school")?"short":p==="chores"?"ampm":p==="all"?"none":"all", st=x?(x.stars==="earn"?"earn":"normal"):"earn";
+  const op=function(a,cur){ return a.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'; }).join(""); };
+  return '<div class="gcal-form-row"><label>Where will you be?</label><select id="cal-add-where" onchange="holFormSync()">'+op([["home","🏠 At home"],["trip","🧳 Away on a trip"]],trip?"trip":"home")+'</select></div>'
+    +'<div class="gcal-form-row" id="cal-hol"'+(trip?' style="display:none"':'')+'><label>Lists</label><select id="cal-add-lists" onchange="holFormSync()">'+op([["all","Everything"],["short","A short holiday list"],["ampm","Morning and bedtime only"],["none","Nothing"]],li)+'</select>'
+    +'<button type="button" id="cal-hol-pick" onclick="holListGo()"'+(li==="short"?'':' style="display:none"')+'>🎄 Pick the holiday list</button>'
+    +'<label>Stars</label><select id="cal-add-stars">'+op([["earn","Kids can earn, nothing is taken away"],["normal","Same as a normal day"]],st)+'</select></div>'
+    +'<div class="gcal-form-row" style="display:none">'; }
+function holFormSync(){ const g=function(i){ return document.getElementById(i); }, w=g("cal-add-where"), l=g("cal-add-lists"), p=g("cal-add-pause"), r=g("cal-hol"), b=g("cal-hol-pick"); if(!w||!l||!p) return;
+  const trip=w.value==="trip"; p.value=trip?"trip":({ampm:"chores",none:"all"}[l.value]||"school");
+  if(r) r.style.display=trip?"none":""; if(b) b.style.display=(!trip&&l.value==="short")?"":"none"; if(typeof calLaundryFollow==="function") calLaundryFollow(); }
+// calSave builds the whole record afresh: the two picks join it here (Mom only). No pick on this screen, or not Mom: what was saved stays.
+function holFormRead(e,type){ const l=document.getElementById("cal-add-lists"), s=document.getElementById("cal-add-stars"); if(!e||e.pause==="trip") return;
+  if(!l||!s||!momHere()){ const was=calEditId?((type==="holiday"?calendarData.holidays:calendarData.vacations)||{})[calEditId]:null;
+    if(was&&was.lists==="short"&&e.pause==="school") e.lists="short"; if(was&&was.stars==="earn") e.stars="earn"; return; }
+  if(l.value==="short"&&e.pause==="school") e.lists="short"; if(s.value==="earn") e.stars="earn"; }
+// The trip's own doors, widened: each keeps the trip's answer and adds the holiday's.
+if(typeof tripFrom==="function"&&typeof tripRowOff==="function"&&typeof tripAny==="function"&&typeof tripAway==="function"){
+  const F=tripFrom, R=tripRowOff, Y=tripAny, A=tripAway;
+  tripFrom=function(){ const a=F(), b=holFrom(); return a>b?a:b; };
+  tripRowOff=function(st,iso){ return R(st,iso)||holRowOff(st,iso); };
+  tripAny=function(st){ return Y(st)||holList().length>0; };
+  tripAway=function(dn){ return A(dn)||holShortOn(routineDateISO(dn)); };
+}
+/*BRKSTAND*/// ⏸ BREAKSTAND's own doors, widened the same way (the hub's review 2026-12-03: "make the short-list day behave like BREAKSTAND's day
+//   for the readers and the look-ahead … one rule, not two"): a short-list day is a day the house plan stands down, as on a chores break.
+//   brkStandR — with no plan stored for the day, its plan is an empty one (HOL_EMPTY), so no house row the plan hands out is on anyone's
+//   list, kids and grown-ups alike; the one difference from a chores day: a house chore ON the holiday list stays its owner's own row
+//   (hdRtSteps and hdCleanRows read HOL_EMPTY's built.hol). brkRuns — its days join the runs, so a turn carried from before is not
+//   carried past it (brkHdOv) and an every-N chore whose turn fell in it counts that turn as done (HOUSEENG restOv): the first day after
+//   is an ordinary day. The look-ahead (house.js hpOv → hpRun) gets the same days, shown "<name> (🎄 holiday list only)". A plan stored
+//   for the day before the break was saved stays, as BREAKSTAND keeps a built day; its kids' rows off the list are still hidden (above).
+const HOL_EMPTY=Object.freeze({built:Object.freeze({ok:1,brk:1,hol:1}),plan:Object.freeze({}),over:Object.freeze({})});
+if(typeof brkStandR==="function"&&typeof brkRuns==="function"&&typeof _brkAdd==="function"){
+  const SR=brkStandR, RU=brkRuns;
+  brkStandR=function(iso){ const a=SR(iso); if(a) return a; try{ return (iso&&typeof hdOn==="function"&&hdOn()&&holShortOn(iso))?HOL_EMPTY:null; }catch(x){ return null; } };
+  brkRuns=function(){ const R=RU(), H={}; holList().forEach(function(b){ if(b.short) for(let d=b.s,i=0;d<=b.e&&i<400;d=_brkAdd(d,1),i++) if(!(d in H)&&holShortOn(d)) H[d]=b.name+" (🎄 holiday list only)"; });
+    if(!Object.keys(H).length) return R; R.forEach(function(r){ for(let d=r.s,i=0;d<=r.e&&i<400;d=_brkAdd(d,1),i++) H[d]=r.name; });
+    const out=[]; Object.keys(H).sort().forEach(function(d){ const l=out[out.length-1]; if(l&&_brkAdd(l.e,1)===d) l.e=d; else out.push({s:d,e:d,name:H[d]}); }); return out; };
+}/*BRKSTAND_*/
+// ⇢ house.js: HOLLIST
+// HOLHOME_END
 // 📅 BOARDWK_START — "is the week on the board this week?" (DESIGN_break_week_2026-11-24 §3 Option 4 Rule A; her "Yes, build it"
 //   2026-11-24). A week the plan does not cover (a full break week, a two-week break, every week after the plan ends) builds no
 //   week, so the board keeps LAST school week and every record filed by week + day name is last week's (a forfeited Tuesday pool
@@ -10548,6 +10651,7 @@ function renderScheduleBreakCard(brk){
     '<div style="font-family:\'Fraunces\',serif;font-size:27px;font-weight:700;color:var(--text);margin-bottom:4px">'+esc(nm)+'</div>'+
     '<div style="font-size:13px;font-weight:800;color:#1a6b5a;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px">'+scope+'</div>'+
     '<div style="font-size:15px;color:var(--muted);max-width:300px;margin-bottom:'+(resumeTxt?"20px":"0")+'">'+sub+'</div>'+
+    ((typeof holCardHTML==="function")?holCardHTML():"")+   // HOLHOME: Mom's "Pick your holiday list" when no row is on it yet
     (resumeTxt?'<div style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:999px;padding:9px 18px">'+
       '<span style="font-size:14px">\u{1F4C5}</span>'+
       '<span style="font-size:13px;font-weight:700;color:#166534">'+resumeTxt+'</span></div>':'')+
@@ -15531,6 +15635,7 @@ let _hhWasOn=false;
 function hhTakeoverOn(){ return !!(householdData&&householdData.meta&&householdData.meta.takeover)||(typeof hhAutoTake==="function"&&hhAutoTake()); }   // 🧹 HHDEADENDS D1: a household starts on (memory only)
 const HH_STEP_KEYS=["emoji","label","pts","cad","time","from","to","rot","zone","laundry","meal","free","cycW","cycN","cycStart","since","trav"];   // TRIPMODE
 function _hhPickStep(st){ const o={}; HH_STEP_KEYS.forEach(function(k){ const v=st&&st[k]; if(v!==undefined&&v!==null&&v!=="") o[k]=v; }); if(o.pts===undefined) o.pts=0; else o.pts=parseInt(o.pts,10)||0; if(!o.cad) o.cad="daily"; return o; }
+if(HH_STEP_KEYS.indexOf("hol")<0) HH_STEP_KEYS.push("hol");   // HOLHOME: 🎄 on the holiday list is a row field, kept the way the row's other switches are
 function _hhIsKidJob(j){ return j&&ROSTER.indexOf(j.who)>=0&&(!j.src||j.src.kind==="routine"||j.src.kind==="new"); }
 function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_hh",{value:id,enumerable:false,writable:true}); return o; }
 // HH_LEVEL_GATE (the plan's rule, her yes 2026-10-09): a house row (pickup / cleaning) goes on a list only when its level is at
@@ -16929,6 +17034,7 @@ function hdEnsure(){
   if(!hdOn()||!_hdHeard||!_hdWrite()||!Object.keys(hhJobs()).length) return; const t=_todayStr();
   if(typeof tripDay==="function"&&(tripDay(t)||{}).mode==="away") return;   // TRIPMODE
   if(typeof brkPaused==="function"&&brkPaused(t)) return;   // ⏸ BREAKSTAND: a chores-paused day, as a trip's away day
+  if(typeof holShortOn==="function"&&holShortOn(t)) return;   // HOLHOME: a short-list day has no house plan (a house chore shows only when it is on the list)
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -17017,7 +17123,7 @@ function hdRtSteps(slot,kid,steps,dn){ try{
   if(!hdOn()) return steps; dn=dn||day; const iso=hdIsoOf(dn), r=hdLive(iso)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(iso):null)/*BRKSTAND_*/; if(!r) return steps;
   const key=slot+"|"+kid+"|"+dn, m=_hdM[key], J=hhJobs(); if(m&&m.s===steps&&m.r===r&&m.J===J&&m.h===hdSbSig(r,kid,iso)) return m.v;
   const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[];
-  const out=steps.map(function(st,i){ const rw=raw[i], j=rw&&rw._hh&&J[rw._hh]; return (st&&j&&hdManaged(j))?Object.assign({},st,{cad:"none",hdHidden:true}):st; });
+  const out=steps.map(function(st,i){ const rw=raw[i], j=rw&&rw._hh&&J[rw._hh]; return (st&&j&&hdManaged(j)&&!(r.built&&r.built.hol&&j.hol===true))?Object.assign({},st,{cad:"none",hdHidden:true}):st; });   // HOLHOME: a house chore on the holiday list stays its owner's row
   const idx={}; Object.keys(r.plan||{}).filter(function(id){ const p=r.plan[id]; return p&&p.who===kid&&J[id]&&hdSlotOf(J[id])===slot&&!hdSbHid(p,id,iso); })
     .sort(function(a,b){ return ((r.plan[a].order||0)-(r.plan[b].order||0))||(a<b?-1:1); }).forEach(function(id){ idx[out.length]=id; out.push(hdStep(id,r.plan[id],iso)); });
   _hdIdx[key]={iso:iso,r:r,idx:idx}; _hdM[key]={s:steps,r:r,J:J,v:out,h:hdSbSig(r,kid,iso)}; return out;
@@ -17196,7 +17302,7 @@ function hdUnlist(slot,kid,id,iso){ const k=hdOwnerKey(id,iso), s=k&&slState[k],
   slSaveChanged(wk,_slB); renderSkylight(); return true; }
 // 🏡 The House card on a kid's day and Mom's / Dad's house blocks (hhCleanRows) read the day's plan (§7 "reads the day's plan"): the
 // person's plan rows with that day's done marks, in room walking order; the rows the engine hands out leave as they leave the lists.
-function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(hdIsoOf(dn)):null)/*BRKSTAND_*/; if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job); });
+function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(hdIsoOf(dn)):null)/*BRKSTAND_*/; if(!r) return out; const J=hhJobs(), o=out.filter(function(x){ return !hdManaged(x.job)||!!(r.built&&r.built.hol&&x.job.hol===true); });   // HOLHOME: …and in its room list
   if(hhIsKid(who)) SL_SLOTS.forEach(function(slot){ (rtStepsFor(slot,who,false,dn)||[]).forEach(function(st,i){ if(!st||!st.house||!J[st.house]) return; if(rtWaved(slot,who,dn,i)) return;
       o.push({id:st.house,job:J[st.house],label:st.label,emoji:st.emoji||"",pts:st.pts||0,mins:(r.plan[st.house]||{}).mins||hhMinutesOf(J[st.house]),done:slot==="morning"?mStepDoneOn(who,dn,i):rtDoneOn(slot,who,dn,i),late:false,on:slot==="morning"?"toggleMorningStep('"+who+"',"+i+")":"toggleRtStep('"+slot+"','"+who+"',"+i+")"}); }); });
   else { const list=(who==="dad")?dcAll():mcAll(), doneOn=(who==="dad")?dcDoneOn:mcDoneOn; Object.keys(list).forEach(function(k){ const c=list[k], j=c&&c.hd&&J[c.hd]; if(!j) return;
@@ -46601,7 +46707,7 @@ function utsKidHTML(kid,isMom){
   if(!others.length) h+=card('<div style="font-size:12px;color:var(--muted)">In every unit this family has.</div>');
   others.forEach(u=>{ const staged=(typeof _unitStagedEnrollPending==="function")&&_unitStagedEnrollPending(u);
     let inner='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+(u.emoji||"\u{1F4D8}")+'</span><span onclick="openUnit(\''+utsJ(u.id)+'\')" style="flex:1;min-width:0;font-size:13px;font-weight:800;color:#1f2937;cursor:pointer;overflow-wrap:anywhere">'+utsEsc(u.title||u.id)+'</span>';
-    if(isMom) inner+='<button onclick="'+(staged?'openUnit(\''+utsJ(u.id)+'\');unitStageFormOpen(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')':'unitEnroll(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')')+'" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">+ '+utsEsc(utsCap(kid))+'</button>';
+    if(isMom) inner+='<button onclick="'+(staged?'openUnit(\''+utsJ(u.id)+'\');unitStageFormOpen(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')':'unitEnroll(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')')+'" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">+ '+utsEsc(utsCap(kid))+'</button>';   // 🗂 UNITDECKPICK
     inner+='</div>'; h+=card(inner); });
   return h;
 }
@@ -48570,7 +48676,7 @@ function calRenderAddForm(type){
     '<div class="gcal-form-row"><label>Name</label><input type="text" id="cal-add-name" placeholder="e.g. '+(type==="holiday"?"Thanksgiving":"Beach Trip")+'" value="'+(existing?existing.name:"")+'"></div>'+
     '<div class="gcal-form-row"><label>Start</label><input type="date" id="cal-add-start" value="'+(existing?existing.start:calPrefillDate||"")+'"><label>End</label><input type="date" id="cal-add-end" value="'+(existing?existing.end||existing.start:calPrefillDate||"")+'"></div>'+   // ONECAL: a day tapped on the month is start AND end
     // What actually pauses — school always stops; Mom decides how much of daily life stops with it.
-    '<div class="gcal-form-row"><label>Pauses</label><select id="cal-add-pause" onchange="calLaundryFollow()">'+
+    ((typeof holFormHTML==="function")?holFormHTML(existing):'<div class="gcal-form-row">')+'<label>Pauses</label><select id="cal-add-pause" onchange="calLaundryFollow()">'+   // HOLHOME: Where will you be? · Lists · Stars drive this pick, now a hidden row
       ["school","chores","all","trip"].map(function(p){ return '<option value="'+p+'"'+(((existing&&existing.pause)||"school")===p?" selected":"")+'>'+BREAK_PAUSE_LBL[p]+'</option>'; }).join("")+
     '</select></div>'+((typeof tripFormHTML==="function")?tripFormHTML(existing):'')+   // TRIPMODE
     // 🧺 BREAK_LAUNDRY (her ask 2026-10-16: "some breaks laundry will happen") — keeps going / pauses, per break
@@ -48620,6 +48726,7 @@ function calSave(type){
   const entry={name:name.trim(), start, end:end||start, pause, createdAt:new Date().toISOString()};
   if(lsel==="on"||lsel==="off") entry.laundry=lsel;   // 🧺 BREAK_LAUNDRY
   if(pause==="trip"&&typeof tripFormRead==="function") tripFormRead(entry);   // TRIPMODE
+  if(typeof holFormRead==="function") holFormRead(entry,type);   // HOLHOME: lists / stars ride this one record write
   if(calEditId){
     const prev=type==="holiday"?(calendarData.holidays||{})[calEditId]:(calendarData.vacations||{})[calEditId];
     if(prev&&prev.createdAt) entry.createdAt=prev.createdAt;
@@ -56176,7 +56283,7 @@ function _wrDecks(){
 // definitions map and reset the deck's mode — the boys already have cards in this deck. So for THIS unit only: no
 // + kid buttons, and every stock enroll path (staged form, check-up start, move-up, plain enroll, _ustApply) returns.
 const WR_ENROLL_NOTE="Word Roots hooks up to each kid\u2019s cards through its own step, not the usual + button.";
-function _wrEnrollLocked(u){ return !!(u&&(u.id==="word_roots"||u.starter==="word_roots")); }
+function _wrEnrollLocked(u,kid){ return !!(u&&(u.id==="word_roots"||u.starter==="word_roots"))&&(kid==null||typeof wrHeld!=="function"||wrHeld(u,kid)); }   // 🏛 WRANYFAM: per kid
 // WORDROOTS_END
 // WRATTACH_START — 🏛 Word Roots step 3: hook up Ellis (her ask 2026-10-24: "Yes, start Word Roots step 3 (attach
 // Ellis) on a branch. Show me the plan in the dry run before anything writes."). Attach = put the kid in the unit WITHOUT the
@@ -56184,13 +56291,12 @@ function _wrEnrollLocked(u){ return !!(u&&(u.id==="word_roots"||u.starter==="wor
 // ?dryrun=1, and the plan is rebuilt at "Yes" and must match what she saw. Gate after:"done" (wrGateDone).
 // An unstamped subject fails the gate OPEN — every root would start at once — so the plan refuses it.
 // Never written: mastery/ellis (cards), cat_modes, notebookSettings, any other kid. More: NOTES_app_blocks.md § WRATTACH.
-const WR_ATTACH_KIDS=["ellis","lincoln"];   // step 4 (her decisions 10/24): Lincoln works the Beginning book from Lesson 1
+// step 4 (her decisions 10/24): the second kid works the Beginning book from Lesson 1. 🏛 WRANYFAM: who hooks up = wrHeld (data), no name list
 // Lincoln's built-in roots line spells prefixes without the dash ("uni", "log/logy"), so the unit's "uni-" would show next
 // to it. Once he's hooked up, that built-in line stops counting for him (mastFullBank) and his roots are the unit's
 // spellings, appended as bank entries — design §4.3. Until then nothing changes for him. Ellis's names already match.
-const WR_RETIRE_BUILTIN=["lincoln"];
-function wrBuiltInRetired(kid,deck){ if(deck!==WR_DECK||WR_RETIRE_BUILTIN.indexOf(kid)<0) return false;
-  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).word_roots; return !!(u&&(u.enrolled||{})[kid]); }
+function wrBuiltInRetired(kid,deck){ if(deck!==WR_DECK) return false;   // 🏛 WRANYFAM: retired when hooked up AND the built-in line spells a root differently
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).word_roots; return !!(u&&(u.enrolled||{})[kid])&&_wrRespells(kid,u); }
 // Same root, different spelling (design §4.3): lowercase, no "-", split on "/" and ",", plus the card's aka.
 function _wrKeys(s){ return String(s).toLowerCase().split(/[\/,]/).map(x=>x.replace(/-/g,"").trim()).filter(Boolean); }
 function _wrMatch(name,cards){ const ks=new Set(_wrKeys(name)); const hit=cards.filter(c=>[c.name].concat(c.aka||[]).some(a=>_wrKeys(a).some(k=>ks.has(k))));
@@ -56209,7 +56315,7 @@ function _wrSubject(kid){
 function wrPlanAttach(kid,ts){
   const P={kid,ok:false,why:"",writes:[],ts:ts||Date.now()};
   const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, u=us.word_roots;
-  if(WR_ATTACH_KIDS.indexOf(kid)<0){ P.why=cap(kid)+" hooks up in a later step."; return P; }
+  if(!wrHeld(u,kid)){ P.why=cap(kid)+" has no Greek & Latin Roots of their own to keep — start with the + "+cap(kid)+" button instead."; return P; }   // 🏛 WRANYFAM
   if(!u||!Array.isArray(u.decks)){ P.why="Add the Word Roots unit first (Units → Starter units → Add to our family)."; return P; }
   if((u.enrolled||{})[kid]||(u.kidStage||{})[kid]){ P.why=cap(kid)+" is already hooked up."; return P; }
   const sj=_wrSubject(kid); if(!sj.sk){ P.why=sj.many?cap(kid)+" has more than one Word Roots subject — nothing was changed.":cap(kid)+" has no Word Roots subject in his curriculum."; return P; }
@@ -56227,7 +56333,7 @@ function wrPlanAttach(kid,ts){
   const saved=idxs.filter(i=>cust[i]&&cust[i].cat===WR_DECK).map(i=>({i,e:cust[i]}));
   const st=masteryData[kid+"_settings"]||{}, defs=st.definitions||{};
   const builtIn=(((typeof MAST_BANK_MAP!=="undefined")&&MAST_BANK_MAP[kid])||{})[WR_DECK]||[];
-  const retire=WR_RETIRE_BUILTIN.indexOf(kid)>=0, bmap={};   // Lincoln: his built-in spelling → the unit card
+  const retire=_wrRespellsIn(builtIn,cards), bmap={};   // 🏛 WRANYFAM: a built-in line spelled differently → the unit card
   if(retire) builtIn.forEach(n=>{ const c=_wrMatch(n,cards); if(c) bmap[n]=c.name; });
   const isBuiltIn=n=>retire?Object.keys(bmap).some(b=>bmap[b]===n):builtIn.indexOf(n)>=0;
   const vocab=n=>(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS[String(n).toLowerCase()])||"";
@@ -56358,6 +56464,28 @@ function wrHookedHtml(u,kid,ks,esc){
   return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:800;color:#1f2937;min-width:64px">'+esc(cap(kid))+'</span><span style="font-size:11.5px;color:#15803d;font-weight:700">✓ Hooked up</span><span style="font-size:10.5px;color:var(--muted);font-weight:700">roots open as he checks off each Word Roots lesson'+(P!=null?' (through Lesson '+P+')':'')+'</span></div>';
 }
 // WRATTACH_END
+// WRANYFAM_START — 🏛 Word Roots for any family (2026-12-03: another family's mom picked "Word roots, prefixes and suffixes" for
+// her 7th grader; Adrienne's OK that day: "go ahead open multiple subsessions and use her answers to customize"). The enroll lock
+// is now PER KID and read from data, never a list of names. A kid is held to the hook-up (WRATTACH) when the unit already says so
+// (kidStage.via "wr_attach", saved by wrApplyAttach) or a built-in roots line is in the code for them, or — not started yet — they
+// already have Greek & Latin Roots of their own (a card or a bank entry): the stock enroll would reset that deck's card style and
+// intro cap and seed cards beside theirs. Every other kid starts like any staged starter unit: "+ Kid" → a stage, "already knows", or 🩺 check-up
+// first; no book plan. A built-in line that spells a root differently from the unit (design §4.3) is what retires that line once
+// the kid is hooked up (wrBuiltInRetired). Reads only — nothing in this block writes.
+function _wrBuiltIn(kid){ const m=(typeof MAST_BANK_MAP!=="undefined"&&MAST_BANK_MAP)||{};
+  const b=(Object.prototype.hasOwnProperty.call(m,kid)&&m[kid])?m[kid][WR_DECK]:null; return Array.isArray(b)?b:[]; }
+function _wrHasRoots(kid){ if(_wrBuiltIn(kid).length) return true;
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{}, rows=x=>Array.isArray(x)?x:((x&&typeof x==="object")?Object.values(x):[]);
+  return rows(md[kid]).some(i=>i&&i.subject===WR_DECK)||rows(md[kid+"_custom_items"]).some(e=>e&&e.cat===WR_DECK); }
+function wrHeld(u,kid){ const ks=((u&&u.kidStage)||{})[kid];
+  return ks?(ks.via==="wr_attach"||_wrBuiltIn(kid).length>0):_wrHasRoots(kid); }
+function _wrRespellsIn(builtIn,cards){ return (builtIn||[]).some(n=>{ const c=_wrMatch(n,cards); return !!(c&&c.name!==n); }); }
+const _wrRespellMemo=new WeakMap();   // deck's cards → {kid: bool} (mastFullBank asks often)
+function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=>x&&x.key===WR_DECK):null, cards=(d&&Array.isArray(d.cards))?d.cards:null, b=_wrBuiltIn(kid);
+  if(!cards||!b.length) return false;
+  let m=_wrRespellMemo.get(cards); if(!m){ m=Object.create(null); _wrRespellMemo.set(cards,m); }
+  if(!(kid in m)) m[kid]=_wrRespellsIn(b,cards); return m[kid]; }
+// WRANYFAM_END
 // UNITATTACH_START — 🔗 Hook up a kid to a unit she already has cards for (her ask 2026-10-25: "The order is good.
 // Start step 1: Lucy on the Math Fluency path …"). WRATTACH made general: the stock paths (_ustApply / unitEnroll) overwrite
 // cat_modes / cat_intro_max / definitions — not safe for a kid whose cards already exist. UA_ATTACH = one row per step (Lucy,
@@ -57211,6 +57339,30 @@ function geoxSide(u,ks,next,kid){
   return _ustStagesWithCards(u).find(s=>s.openFrom!=null&&cur>=Number(s.openFrom)&&s.n>cur&&!(next&&next.n===s.n)&&!_geoxGiven(u,kid,s.n))||null;
 }
 // GEOEXTRA_END
+// LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
+// another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
+// owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
+// "Language Arts". It keeps the SAME id, language_arts:
+//  · a family that already has unitStudies/language_arts (the owner's) never sees it under 📚 Starter units — that list leaves out an
+//    id the family has — and ＋ Add is create-only (starterUnitAdd's transaction), so her record, her kids and her edits are never
+//    written, re-added or shown twice;
+//  · her record has no `starter` field, so ＋ Add the new stages (STARTERUP) never looks at it;
+//  · LAIRR (＋ Irregulars) was written for any family's language_arts record (create-only, no kid names) — another family gets it too;
+//    LAGROW needs her First Language Lessons 4 book unit, so its row is hidden on a built-in copy (laGrowHtml) — hers shows as now.
+// The cards live in la_unit.js (lazy, like us.js): only ＋ Add fetches it. Before that the record is a shell (count only, never written).
+// Writes: none of its own — ＋ Add's.
+const LA_STARTER_ID="language_arts";   // = LA_UNIT_ID, which is declared further down (test_la_starter.js pins them equal)
+function laStarterRecord(fam){
+  const w=(typeof window!=="undefined")?window:null, L=(w&&w.HoweLAUnit&&Array.isArray(w.HoweLAUnit.decks))?w.HoweLAUnit:null;
+  const rec={id:LA_STARTER_ID,starter:LA_STARTER_ID,starterVer:1,title:"Language Arts",emoji:"\u270F\uFE0F",nbInsert:false,
+    desc:"Grammar, capitalization & punctuation rules — an example sentence on the front, the rule to recite on the back."};
+  if(!L){ if(fam) return null; rec._shell=true; rec.decks=[]; rec.cardCount=107; return rec; }   // STARTERUP: no copy yet → never "nothing to add"
+  rec.decks=L.decks.map(d=>({key:d.key,mode:d.mode,introCap:d.introCap,cards:d.cards.map(c=>({name:c.name,def:c.def,order:c.order}))}));
+  return rec;
+}
+STARTER_UNITS[LA_STARTER_ID]=laStarterRecord; STARTER_LAZY[LA_STARTER_ID]="la_unit";
+if(typeof HA_LAZY_FILES!=="undefined") HA_LAZY_FILES.la_unit="la_unit.js";   // registered here, not in HA_LAZY_FILES's line, so the whole feature is this block
+// LASTARTER_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
@@ -57699,7 +57851,7 @@ function _ustBookCh(mapId,c){ const m=UNIT_BOOK_MAPS[mapId]; if(!m||m.stage!==c.
 function _ustSlug(name){ return String(name).replace(/\+/g,"p").replace(/-/g,"m").replace(/×/g,"x").replace(/÷/g,"d").replace(/[^a-z0-9]/gi,"_"); }
 // Seed ONE stage into a kid's mastery data (in memory). Returns what to write: new item / bank indices.
 function _ustApply(u,kid,stageN,knows,subject,mapId){
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return null;   // 🏛 WORDROOTS: attaches through its own step
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;   // 🏛 WORDROOTS: attaches through its own step (WRANYFAM: per kid)
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;   // 🔗 UNITATTACH: this kid attaches through the hook-up
   const sd=_ustStageDef(u,stageN)||{}; const cards=_ustCards(u,stageN); if(!cards.length) return null;
   let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
@@ -57780,7 +57932,7 @@ function _ustDone(unitId,kid,rec){
 }
 let unitStageForm=null;   // {unitId,kid,stage,knows,subject,map} — the open "+ Kid" form
 function unitStageFormOpen(unitId,kid){ if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return;
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return;   // 🔗 UNITATTACH
   const s=_ustStagesWithCards(u)[0]; unitStageForm={unitId,kid,stage:s?s.n:null,knows:"",subject:"",map:"",how:"knows",perDay:10,untested:"spot"};
   const el=document.getElementById("content"); if(el) renderUnits(el); }
@@ -57791,7 +57943,7 @@ function unitStageFormClose(){ unitStageForm=null; const el=document.getElementB
 function unitStageEnroll(){
   if(!momHere()||!unitStageForm) return; const f=unitStageForm; const u=unitStudies[f.unitId];
   if(!u||(u.enrolled||{})[f.kid]||!_ustCards(u,f.stage).length) return;
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,f.kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   const _sub=_ustUsesBook(u,f.stage)?(f.subject||""):"";   // UNITBOOK: a book picked for a stage that can't use one isn't saved
   const w=_ustApply(u,f.kid,f.stage,f.knows,_sub,_sub?f.map:""); if(!w) return;
   const rec={stage:f.stage,knows:f.knows||"",subject:_sub,map:(w.gate?f.map:"")||"",ts:Date.now()};
@@ -57816,7 +57968,7 @@ function unitStageStatus(u,kid){
 function unitStageMoveUp(unitId,kid,book,toN){
   if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return; const st=unitStageStatus(u,kid); if(!st) return;
   const tgt=(toN!=null)?((st.side&&st.side.n===Number(toN))?st.side:null):st.next; if(!tgt) return;   // 🗽 GEOEXTRA: toN = the early side stage
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(book===undefined&&_umbAsks(u,u.kidStage[kid])){ unitMoveForm={unitId,kid,subject:u.kidStage[kid].subject}; const el=document.getElementById("content"); if(el) renderUnits(el); return; }   // UNITMOVEBOOK: "Which book?" first
   // UNITS_CALM (10/4): an early tap asks first — the white button looked tappable and started letter sounds early
   if(tgt!==st.next&&typeof confirm==="function"){ const _cur=(_ustStageDef(u,st.stage)||{}).label||("Stage "+st.stage);   // 🗽 GEOEXTRA: early, on purpose — its own question
@@ -57911,11 +58063,11 @@ function _unitStageRowsHtml(u,roster){
   const subjName=(kid,sk)=>{ const s=(((currData||{}).subjects||{})[kid]||{})[sk]; return (s&&s.display)||sk; };
   let h='';
   const _wrLock=typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u);   // 🏛 WORDROOTS: no stock enroll
-  if(_wrLock) h+='<div style="font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.45;padding-bottom:6px">'+esc(WR_ENROLL_NOTE)+'</div>';
+  if(_wrLock&&roster.some(k=>_wrEnrollLocked(u,k))) h+='<div style="font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.45;padding-bottom:6px">'+esc(WR_ENROLL_NOTE)+'</div>';   // 🏛 WRANYFAM
   roster.forEach(k=>{
     h+='<div style="padding:8px 0;border-top:1px solid #f3f1ee">';
-    const ks=((u.kidStage||{})[k])||null;
-    if(ks&&_wrLock){ h+=wrHookedHtml(u,k,ks,esc); }   // 🏛 WRATTACH: no stock stage tools on this unit
+    const ks=((u.kidStage||{})[k])||null, _wrK=_wrLock&&_wrEnrollLocked(u,k);   // 🏛 WRANYFAM: this kid held to the hook-up?
+    if(ks&&_wrK){ h+=wrHookedHtml(u,k,ks,esc); }   // 🏛 WRATTACH: no stock stage tools on this unit
     else if(ks){ const st=unitStageStatus(u,k)||{}; const sd=_ustStageDef(u,ks.stage)||{};
       h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:800;color:#1f2937;min-width:64px">'+esc(cap(k))+'</span>';
       h+='<span style="font-size:11.5px;color:#374151;font-weight:700">Stage '+ks.stage+' · '+esc(sd.label||"")+'</span>';
@@ -57963,10 +58115,8 @@ function _unitStageRowsHtml(u,roster){
       h+='<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin:7px 0">'+(ki>=0?'Through the '+esc(f.knows)+' go straight to review. ':'')+(nxt?'Starts learning the '+esc(nxt)+'.':'Everything in this stage is review.')+'</div>';
       h+='<div style="display:flex;gap:6px"><button onclick="unitStageEnroll()" style="'+btn("#2d6a4f","#fff","#2d6a4f")+'">Start '+esc(cap(k))+'</button><button onclick="unitStageFormClose()" style="'+btn("#fff","var(--muted)","var(--border)")+'">Cancel</button></div>';
       }
-    } else if(_wrLock&&typeof WR_ATTACH_KIDS!=="undefined"&&WR_ATTACH_KIDS.indexOf(k)>=0){
-      h+=wrAttachHtml(u,k,esc,btn);   // 🏛 WRATTACH: Hook up Ellis → the plan → Yes
-    } else if(_wrLock){
-      h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><span style="font-size:11px;color:var(--muted)">not hooked up yet</span></div>';
+    } else if(_wrK){   // 🏛 WRANYFAM
+      h+=wrAttachHtml(u,k,esc,btn);   // 🏛 WRATTACH: Hook up <Kid> → the plan → Yes
     } else {
       h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(cap(k))+'</span><button onclick="unitStageFormOpen(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">+ '+esc(cap(k))+'</button></div>';
     }
@@ -58993,9 +59143,10 @@ function renderUnitDetail(u){
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
     if(_unitStagedEnrollPending(u)) h+=_unitStageRowsHtml(u,roster);
     else roster.forEach(k=>{ const on=!!((u.enrolled||{})[k]);
-      h+='<button onclick="unitEnroll(\''+u.id+'\',\''+k+'\')" '+(on?'disabled':'')+' style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });
+      h+='<button onclick="unitEnroll(\''+u.id+'\',\''+k+'\',1)" '+(on?'disabled':'')+' style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#1f2937')+';font-size:12px;font-weight:700;cursor:'+(on?'default':'pointer')+';font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'+ ')+cap(k)+'</button>'; });   // 🗂 UNITDECKPICK
     h+='</div><div id="unit-enroll-msg" style="font-size:11px;color:#15803d;font-weight:700;margin-top:8px"></div>';
     if(!_unitStagedEnrollPending(u)&&typeof ckwRowsHtml==="function") h+=ckwRowsHtml(u,roster,esc);   // 🩺 CKWHOLE: 🩺 Check-up first (every card once) · each kid's results
+    if(!_unitStagedEnrollPending(u)&&typeof udpRowsHtml==="function") h+=udpRowsHtml(u,roster,esc);   // 🗂 UNITDECKPICK: + Kid's deck ticks · ＋ a deck left out earlier
     // Notebook-insert switch: whether this unit's pages ride along in enrolled kids' printed
     // notebooks. Default ON; flip OFF to shelve a unit (e.g. work-in-progress) without unenrolling.
     { const nbOn=(u.nbInsert!==false);
@@ -59167,18 +59318,19 @@ function renderUnitDetail(u){
   return h;
 }
 // Enroll: seed the unit's decks into a kid's mastery bank + start the intro cap; targeted appends (no clobber)
-function unitEnroll(unitId,kid){
+function unitEnroll(unitId,kid,ask){   // 🗂 UNITDECKPICK: ask = Mom's + Kid tap
   if(!momHere()) return; // U7: enrolling seeds drill decks — Mom-only
   const u=unitStudies[unitId]; if(!u||(u.enrolled||{})[kid]) return;
   if(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u)) return;  // staged units enroll per kid (STARTER_UNITS)
   if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
   if(typeof ubUnchecked==="function"&&ubUnchecked(u).length){ alert("Some cards in this unit are still unchecked — tick, fix or drop each one first."); return; }   // UNITBUILD
+  if(ask&&typeof udpAsk==="function"&&udpAsk(u,kid)) return;   // 🗂 UNITDECKPICK: the deck ticks are open — their Start calls back without ask
   let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
   let bank=masteryData[kid+"_custom_items"]; if(!Array.isArray(bank)) bank=masteryData[kid+"_custom_items"]=[];
   const settings=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
   settings.cat_modes=settings.cat_modes||{}; settings.cat_intro_max=settings.cat_intro_max||{}; settings.definitions=settings.definitions||{};
   const startItems=items.length, startBank=bank.length;
-  (u.decks||[]).forEach(d=>{
+  (typeof udpKeep==="function"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).forEach(d=>{   // 🗂 UNITDECKPICK: a deck left out for this kid gets nothing
     settings.cat_modes[d.key]=d.mode||"flip";
     if(d.introCap) settings.cat_intro_max[d.key]=d.introCap;
     if(d.gate&&d.gate.subject){ settings.cat_gate=settings.cat_gate||{}; settings.cat_gate[d.key]={subject:d.gate.subject}; }
@@ -59205,7 +59357,7 @@ function unitEnroll(unitId,kid){
     const bu={}; for(let i=startBank;i<bank.length;i++) bu[i]=bank[i]; if(Object.keys(bu).length) db.ref("mastery/"+kid+"_custom_items").update(bu);
     db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(settings.cat_modes):settings.cat_modes));
     db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(settings.cat_intro_max):settings.cat_intro_max));
-    if(settings.cat_gate&&(u.decks||[]).some(d=>d&&d.gate&&d.gate.subject)){ const _gu={}; (u.decks||[]).forEach(d=>{ if(d&&d.gate&&d.gate.subject) _gu[d.key]={subject:d.gate.subject}; }); db.ref("mastery/"+kid+"_settings/cat_gate").update((typeof haKeys==="function"?haKeys(_gu):_gu)); }
+    if(settings.cat_gate&&(typeof udpKeep==="function"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).some(d=>d&&d.gate&&d.gate.subject)){ const _gu={}; (typeof udpKeep==="function"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).forEach(d=>{ if(d&&d.gate&&d.gate.subject) _gu[d.key]={subject:d.gate.subject}; }); db.ref("mastery/"+kid+"_settings/cat_gate").update((typeof haKeys==="function"?haKeys(_gu):_gu)); }   // 🗂 UNITDECKPICK
     db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(settings.definitions):settings.definitions));
     db.ref("unitStudies/"+unitId+"/enrolled/"+kid).set(true);
   }
@@ -59214,6 +59366,100 @@ function unitEnroll(unitId,kid){
   const m=document.getElementById("unit-enroll-msg"); if(m) m.textContent=cap(kid)+" enrolled — the deck is in their Drills & Notebook now.";
   const el=document.getElementById("content"); if(el) renderUnits(el);
 }
+// UNITDECKPICK_START — 🗂 Mom picks which decks a kid gets, in a unit WITHOUT stages (the hub's ask 2026-12-03, from another family's
+// answers that day: each of her two girls gets only some of the Language Arts decks). + Kid on the unit page (unitEnroll(…,1)) and
+// 🩺 Check-up first show the decks, all ticked — ticked as is = exactly today's start. An unticked deck is saved for
+// that kid only: unitStudies/<unit>/deckOff/<kid>/<deck> = true (no leaf at all when every deck is ticked; an old leaf now ticked is
+// cleared). It never enters that kid's list, modes, backs or gates (udpKeep, read by unitEnroll and the check-up's enrolment, start,
+// cards and hold), so it is never started, asked, held or handed out later. "Left out for <Kid>: ＋ <deck>" adds it back: ▶ Start it
+// (its first few cards start) or 🩺 Check-up first (only with no check-up record for the unit); not while a check-up still asks.
+// One-deck and staged units never see a pick. Writes are targeted, and only when db && !_dryRun().
+function udpKey(dk){ return typeof haKey==="function"?haKey(dk):String(dk); }
+function udpLive(){ return typeof db!=="undefined"&&!!db&&!(typeof _dryRun==="function"&&_dryRun()); }
+function udpRe(){ try{ const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }catch(e){} }
+function udpU(id){ return (typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[id]:null; }
+function udpDeckList(u){ return (Array.isArray(u&&u.decks)?u.decks:Object.values((u&&u.decks)||{})).filter(d=>d&&d.key!=null&&d.key!==""); }
+function udpCards(d){ return (Array.isArray(d.cards)?d.cards:Object.values(d.cards||{})).filter(c=>c&&c.name!=null&&String(c.name)!==""); }
+function udpOff(u,kid){ const m=(u&&u.deckOff&&kid!=null)?u.deckOff[kid]:null, out=new Set(); if(m&&typeof m==="object") udpDeckList(u).forEach(d=>{ if(m[udpKey(d.key)]) out.add(d.key); }); return out; }
+// The decks a kid gets, from the caller's own list — the SAME list back when nothing is left out.
+function udpKeep(u,kid,list){ const off=udpOff(u,kid); return off.size?list.filter(d=>!(d&&off.has(d.key))):list; }
+function udpCount(u,off){ return udpDeckList(u).filter(d=>!(off&&off[d.key])).reduce((n,d)=>n+udpCards(d).length,0); }
+// One kid's pick → {leaf:true} per deck left out, {leaf:null} for an old leaf now ticked; nothing to change → no write.
+function udpSave(unitId,kid,off){
+  const u=udpU(unitId); if(!u||kid==null) return null;
+  const had=(u.deckOff&&u.deckOff[kid])||{}, m={};
+  udpDeckList(u).forEach(d=>{ const k=udpKey(d.key); if(off&&off[d.key]){ if(!had[k]) m[k]=true; } else if(had[k]) m[k]=null; });
+  if(!Object.keys(m).length) return m;
+  const cur=Object.assign({},had); Object.keys(m).forEach(k=>{ if(m[k]) cur[k]=true; else delete cur[k]; });
+  if(!u.deckOff||typeof u.deckOff!=="object") u.deckOff={};
+  if(Object.keys(cur).length) u.deckOff[kid]=cur; else delete u.deckOff[kid];
+  if(udpLive()) db.ref("unitStudies/"+unitId+"/deckOff/"+kid).update(m);
+  return m;
+}
+// unitEnroll's / ckwCreate's own refusals: then nothing is saved and they say why, as before.
+function udpWouldStart(u,kid,ck){ return !!u&&!(u.enrolled||{})[kid]&&!(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u))
+  &&!(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u))&&!(typeof ubUnchecked==="function"&&ubUnchecked(u).length)&&!(ck&&typeof ckwSessionFor==="function"&&ckwSessionFor(kid,u.id)); }
+function udpB(bg,fg,bd){ return 'padding:6px 12px;border-radius:9px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'; }
+const UDP_BOX='margin-top:8px;border:1.5px solid var(--border);border-radius:11px;padding:9px 11px;background:#faf8f5;font-size:11px;color:#374151';
+function udpJ(esc){ return v=>esc(String(v)).replace(/'/g,"\\'"); }
+// The ticks (the + Kid form and the check-up form); fn = the toggle's name.
+function udpPickHtml(u,off,fn,esc){ const J=udpJ(esc);
+  return '<div style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px">'+udpDeckList(u).map(d=>{ const on=!(off&&off[d.key]);
+    return '<label style="display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:'+(on?'#1f2937':'#9ca3af')+';cursor:pointer"><input type="checkbox"'+(on?' checked':'')+' onchange="'+fn+'(\''+J(d.key)+'\')">'+esc(d.key)+' <span style="font-weight:600;color:var(--muted)">· '+udpCards(d).length+'</span></label>'; }).join('')+'</div>'; }
+let udpForm=null, udpAddForm=null;   // {unitId,kid,off} · {unitId,kid,deck}
+// Mom's + Kid tap (unitEnroll(…,1)) on a unit with 2+ decks: open the ticks on the unit's page. true = asked.
+function udpAsk(u,kid){ if(udpDeckList(u).length<2) return false; udpForm={unitId:u.id,kid:kid,off:{}}; udpAddForm=null;
+  if(typeof unitOpenId!=="undefined"&&unitOpenId!==u.id&&typeof openUnit==="function") openUnit(u.id); else udpRe(); return true; }
+function udpTog(o,dk){ if(o[dk]) delete o[dk]; else o[dk]=true; udpRe(); }
+function udpToggle(dk){ if(udpForm) udpTog(udpForm.off,dk); }
+function udpCkToggle(dk){ if(typeof ckwForm!=="undefined"&&ckwForm) udpTog(ckwForm.off||(ckwForm.off={}),dk); }
+function udpClose(){ udpForm=null; udpRe(); }
+function udpGo(){ const F=udpForm, u=F&&udpU(F.unitId); if(!u||!udpCount(u,F.off)) return;
+  udpForm=null; if(udpWouldStart(u,F.kid,false)) udpSave(F.unitId,F.kid,F.off); unitEnroll(F.unitId,F.kid); }
+// Run by ckwGo before ckwCreate: false = don't start (no deck ticked).
+function udpCkSave(F){ const u=udpU(F.unitId); if(!u||(u.enrolled||{})[F.kid]) return true; if(!udpCount(u,F.off)) return false;
+  if(udpWouldStart(u,F.kid,true)) udpSave(F.unitId,F.kid,F.off); return true; }
+function udpCk(kid,unitId){ const s=(typeof ckwSessionFor==="function")?ckwSessionFor(kid,unitId):null;
+  return {s:s,running:!!(s&&!(((masteryData[kid+"_checkup"]||{})[s.sid]||{}).fin))}; }
+function udpAddOpen(unitId,kid,dk){ if(!(typeof momHere==="function"&&momHere())) return; udpAddForm={unitId:unitId,kid:kid,deck:dk}; udpForm=null; udpRe(); }
+function udpAddClose(){ udpAddForm=null; udpRe(); }
+// ＋ a left-out deck: how "start" | "checkup". Returns the cards it started ({index:item}), or null when refused.
+function udpAdd(how){
+  const F=udpAddForm, u=F&&udpU(F.unitId); if(!u||!(typeof momHere==="function"&&momHere())||!((u.enrolled||{})[F.kid])||!udpOff(u,F.kid).has(F.deck)) return null;
+  const C=udpCk(F.kid,F.unitId), d=udpDeckList(u).find(x=>x.key===F.deck); if(!d||C.running||(how==="checkup"&&C.s)) return null;
+  udpAddForm=null;
+  const k=udpKey(F.deck), cur=Object.assign({},u.deckOff[F.kid]); delete cur[k];
+  if(Object.keys(cur).length) u.deckOff[F.kid]=cur; else delete u.deckOff[F.kid];
+  if(udpLive()) db.ref("unitStudies/"+F.unitId+"/deckOff/"+F.kid+"/"+k).remove();
+  const uv=Object.assign({},u,{decks:[d]}); let iu={};   // just this deck, the way the unit puts every deck in a kid's list
+  if(typeof ckwEnroll==="function") ckwEnroll(uv,F.kid);
+  if(how==="start"&&typeof ckwStart==="function"){ iu=ckwStart(F.kid,uv); if(udpLive()&&Object.keys(iu).length) db.ref("mastery/"+F.kid).update(iu); }
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  if(how==="checkup"&&typeof ckwOpen==="function") ckwOpen(F.unitId,F.kid); else udpRe();
+  return iu;
+}
+// The unit page (Mom), after the check-up rows: the + Kid form, then each started kid's left-out decks.
+function udpRowsHtml(u,roster,esc){
+  if(!u||!(typeof momHere==="function"&&momHere())||(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u))) return "";
+  const J=udpJ(esc), nmOf=k=>(typeof cap==="function")?cap(k):k, F=udpForm, A=udpAddForm; let h='';
+  if(F&&F.unitId===u.id&&!((u.enrolled||{})[F.kid])){ const nm=esc(nmOf(F.kid)), n=udpCount(u,F.off);
+    h+='<div style="'+UDP_BOX+'"><div style="font-size:12px;font-weight:800;color:#1f2937">Start '+nm+' — which decks?</div><div style="font-weight:600;color:var(--muted);margin-top:2px">Untick a deck '+nm+' shouldn’t get. It stays out of '+nm+'’s cards; you can add it later here.</div>'
+      +udpPickHtml(u,F.off,"udpToggle",esc)+'<div style="display:flex;gap:8px;margin-top:6px"><button onclick="udpGo()" '+(n?'':'disabled ')+'style="'+udpB("#2d6a4f","#fff","#2d6a4f")+'">Start '+nm+' · '+n+' cards</button><button onclick="udpClose()" style="'+udpB("#fff","var(--muted)","var(--border)")+'">Cancel</button></div></div>'; }
+  (roster||[]).forEach(k=>{
+    const off=((u.enrolled||{})[k])?udpOff(u,k):new Set(); if(!off.size) return;
+    const nm=esc(nmOf(k)), C=udpCk(k,u.id);
+    h+='<div style="margin-top:8px;font-size:11px;color:#374151;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>Left out for '+nm+':</b>';
+    if(C.running){ h+=[...off].map(esc).join(', ')+' <span style="color:var(--muted)">— add one when the check-up is done</span></div>'; return; }
+    h+=[...off].map(dk=>'<button onclick="udpAddOpen(\''+J(u.id)+'\',\''+J(k)+'\',\''+J(dk)+'\')" style="'+udpB("#fff","#1f2937","var(--border)")+';font-size:11px;padding:4px 9px">＋ '+esc(dk)+'</button>').join('')+'</div>';
+    if(!(A&&A.unitId===u.id&&A.kid===k&&off.has(A.deck))) return;
+    const d=udpDeckList(u).find(x=>x.key===A.deck);
+    h+='<div style="'+UDP_BOX+'"><div style="font-size:12px;font-weight:800;color:#1f2937">＋ '+esc(A.deck)+' for '+nm+' · '+(d?udpCards(d).length:0)+' cards</div><div style="font-weight:600;color:var(--muted);margin-top:2px">▶ Start it: the first few cards start now, the rest a few at a time.'+(C.s?'':' 🩺 Check-up first: you ask '+nm+' every card not started yet, once.')+'</div>'
+      +'<div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap"><button onclick="udpAdd(\'start\')" style="'+udpB("#2d6a4f","#fff","#2d6a4f")+'">▶ Start it</button>'+(C.s?'':'<button onclick="udpAdd(\'checkup\')" style="'+udpB("#f0fdfa","#0f766e","#99f6e4")+'">🩺 Check-up first</button>')
+      +'<button onclick="udpAddClose()" style="'+udpB("#fff","var(--muted)","var(--border)")+'">Cancel</button></div></div>';
+  });
+  return h;
+}
+// UNITDECKPICK_END
 // Per-deck flip style (shared): "desc" (name+pic → description) or "name" (pic → name).
 function unitSetFlipFace(unitId,deckKey,mode){
   if(!momHere()) return;
@@ -79085,7 +79331,7 @@ function unitStageCheckup(){
   if(!(typeof momHere==="function"&&momHere())||!unitStageForm) return;
   const f=unitStageForm, u=unitStudies[f.unitId], kid=f.kid;
   if(!u||(u.enrolled||{})[kid]) return;
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u)) return;   // 🏛 WORDROOTS
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(typeof uaLocked==="function"&&uaLocked(u,kid)) return;   // 🔗 UNITATTACH
   const cards=_ustCards(u,f.stage); if(!cards.length) return;
   const sd=_ustStageDef(u,f.stage)||{};
@@ -79246,12 +79492,12 @@ function ckwSkipSet(session){
 }
 // Every card of every deck, in card order, each with its deck as its family (the group and the header). Skips ckSkip. Once it is
 // finished (fin), only the cards it asked — a card Mom adds to the unit later starts the normal way, it doesn't reopen the check-up.
-function ckwCards(session){
+function ckwCards(session,kid){   // 🗂 UNITDECKPICK: kid (or the session's ckKid) → only the decks that kid gets
   const u=(typeof unitStudies!=="undefined"&&unitStudies&&session)?unitStudies[session.unit]:null; if(!u) return [];
   const skip=ckwSkipSet(session), out=[];
   const st=(session.ckKid!=null&&session.sid!=null)?ckState(session.ckKid,session.sid):null, fin=!!(st&&st.fin);
   const asked=c=>!!((((st.f||{})[ckSlug(c.family)])||{}).a||{})[ckSlug(c.name)];
-  (Array.isArray(u.decks)?u.decks:Object.values(u.decks||{})).forEach(d=>{
+  (t=>typeof udpKeep==="function"?udpKeep(u,kid!=null?kid:session.ckKid,t):t)(Array.isArray(u.decks)?u.decks:Object.values(u.decks||{})).forEach(d=>{   // 🗂 UNITDECKPICK
     if(!d||d.key==null||d.key==="") return;
     (Array.isArray(d.cards)?d.cards:Object.values(d.cards||{})).filter(c=>c&&c.name!=null&&String(c.name)!=="").slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>{
       if(skip.has(String(d.key)+"\n"+String(c.name))) return;
@@ -79266,7 +79512,7 @@ function ckwCards(session){
 function ckwHaveSkip(kid,u){
   let items=(typeof masteryData!=="undefined"&&masteryData)?masteryData[kid]:null; if(!Array.isArray(items)) items=items?Object.values(items):[];
   const have=new Set(items.filter(i=>i&&i.subject!=null).map(i=>String(i.subject)+"\n"+String(i.prompt))), out=[];
-  ckwCards({unit:u.id}).forEach(c=>{ if(have.has(String(c._dk)+"\n"+String(c.name))) out.push({d:c._dk,n:c.name}); });
+  ckwCards({unit:u.id},kid).forEach(c=>{ if(have.has(String(c._dk)+"\n"+String(c.name))) out.push({d:c._dk,n:c.name}); });   // 🗂 UNITDECKPICK
   return out;
 }
 // ✗ in a whole-unit check-up: no card, no practice — the card waits in the kid's list (the bank) for the unit's normal start.
@@ -79287,7 +79533,7 @@ function ckwHeld(kid,cat){
     const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, st=masteryData[kid+"_checkup"]||{};
     return Object.keys(raw).some(sid=>{ const r=raw[sid]; if(!r||r.kind!=="checkup"||!r.whole) return false;
       const u=us[r.unit]; if(!u) return false;
-      if(!(Array.isArray(u.decks)?u.decks:Object.values(u.decks||{})).some(d=>d&&d.key===cat)) return false;
+      if(!(t=>typeof udpKeep==="function"?udpKeep(u,kid,t):t)(Array.isArray(u.decks)?u.decks:Object.values(u.decks||{})).some(d=>d&&d.key===cat)) return false;   // 🗂 UNITDECKPICK: a deck left out for this kid is not held
       return !((st[sid]||{}).fin); });
   }catch(e){ return false; }
 }
@@ -79299,7 +79545,7 @@ function ckwEnroll(u,kid){
   const settings=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
   settings.cat_modes=settings.cat_modes||{}; settings.cat_intro_max=settings.cat_intro_max||{}; settings.definitions=settings.definitions||{};
   const startBank=bank.length, modes={}, intro={}, gates={}, defs={};
-  (u.decks||[]).forEach(d=>{
+  (typeof udpKeep==="function"?udpKeep(u,kid,u.decks||[]):(u.decks||[])).forEach(d=>{   // 🗂 UNITDECKPICK
     if(!d) return;
     settings.cat_modes[d.key]=modes[d.key]=d.mode||"flip";
     if(d.introCap) settings.cat_intro_max[d.key]=intro[d.key]=d.introCap;
@@ -79338,7 +79584,7 @@ function ckwMakeCard(kid,dk,c,items){
 function ckwStart(kid,u){
   let items=masteryData[kid]; if(!Array.isArray(items)) items=masteryData[kid]=(items?Object.values(items):[]);
   const startItems=items.length, iu={};
-  ((u&&u.decks)||[]).forEach(d=>{
+  (typeof udpKeep==="function"?udpKeep(u,kid,(u&&u.decks)||[]):((u&&u.decks)||[])).forEach(d=>{   // 🗂 UNITDECKPICK
     if(!d) return;
     const _gUpto=(d.gate&&d.gate.subject&&typeof mastGateChapter==="function")?mastGateChapter(kid,d.gate.subject):((typeof psGateUpto==="function")?psGateUpto(kid,d.key):null);
     const haveItem=new Set(items.filter(i=>i&&i.subject===d.key).map(i=>i.prompt));
@@ -79397,7 +79643,7 @@ function ckwCreate(unitId,kid,perDay){
   const rec={name:"Check-up: "+(u.title||u.id||"the unit"),emoji:"\u{1FA7A}",kind:"checkup",who:"mom",unit:unitId,whole:true,missTo:"bank",
     untested:"all",perDay:(+perDay||CK_DEFAULTS.perDay),quick:CK_DEFAULTS.quick};
   if(skip.length) rec.ckSkip=skip;
-  if(!ckwCards(rec).length){ if(typeof gwShowToast==="function") gwShowToast("Every card in this unit is already started"); return null; }
+  if(!ckwCards(rec,kid).length){ if(typeof gwShowToast==="function") gwShowToast("Every card in this unit is already started"); return null; }   // 🗂 UNITDECKPICK
   const base=ckwSidBase(unitId), old=(masteryData[kid+"_checkup"]||{}), raw=masteryData[kid+"_sessions"]||{};
   let sid=base, n=2; while(old[sid]||raw[sid]) sid=base+"_"+(n++);   // an earlier one's answers stay where they are
   if(!masteryData[kid+"_sessions"]||Array.isArray(masteryData[kid+"_sessions"])) masteryData[kid+"_sessions"]=Object.assign({},masteryData[kid+"_sessions"]||{});
@@ -79410,7 +79656,7 @@ function ckwCreate(unitId,kid,perDay){
 // What she knew, from the check-up's answers: per deck, the cards she knew, the ones that took a moment, the ones to learn.
 function ckwResults(kid,s){
   const st=ckState(kid,s.sid), decks=[], at={}; let knew=0, slow=0, learn=0, left=0;
-  ckwCards(s).forEach(c=>{
+  ckwCards(s,kid).forEach(c=>{   // 🗂 UNITDECKPICK
     const k=c._dk; if(at[k]==null){ at[k]=decks.length; decks.push({deck:k,knew:[],slow:[],learn:[],left:0}); } const D=decks[at[k]];
     const a=((((st.f||{})[ckSlug(c.family)])||{}).a||{})[ckSlug(c.name)];
     const r=a&&a.r;
@@ -79449,11 +79695,12 @@ function ckwResultsHtml(kid,s,esc){
 }
 // The unit page (Mom): under the Start buttons of a unit without stages — each kid's check-up, or the button to start one.
 let ckwForm=null;   // {unitId,kid,perDay}
-function ckwOpen(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; ckwForm={unitId:unitId,kid:kid,perDay:CK_DEFAULTS.perDay}; ckwRe(); }
+function ckwOpen(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; ckwForm={unitId:unitId,kid:kid,perDay:CK_DEFAULTS.perDay,off:{}}; ckwRe(); }   // 🗂 UNITDECKPICK: off = the decks she unticks
 function ckwSet(v){ if(ckwForm) ckwForm.perDay=+v||CK_DEFAULTS.perDay; ckwRe(); }
 function ckwClose(){ ckwForm=null; ckwRe(); }
 function ckwGo(){
-  if(!ckwForm) return; const F=ckwForm, sid=ckwCreate(F.unitId,F.kid,F.perDay); if(!sid) return;
+  if(!ckwForm) return; const F=ckwForm; if(typeof udpCkSave==="function"&&!udpCkSave(F)) return;   // 🗂 UNITDECKPICK: her pick is saved first, so the check-up and the enrolment read it
+  const sid=ckwCreate(F.unitId,F.kid,F.perDay); if(!sid) return;
   const s=ckwSessionFor(F.kid,F.unitId), n=s?ckwCards(s).length:0;
   if(typeof gwShowToast==="function") gwShowToast("\u{1FA7A} "+(s?s.name:"Check-up")+" — "+n+" cards, up to "+F.perDay+" a day");
   ckwForm=null; ckwRe();
@@ -79467,15 +79714,16 @@ function ckwRowsHtml(u,roster,esc){
     const s=ckwSessionFor(k,u.id), nm=(typeof cap==="function")?cap(k):k;
     if(s){ h+=ckwResultsHtml(k,s,esc); return; }
     const enrolled=!!((u.enrolled||{})[k]);
-    const n=enrolled?ckwCards({unit:u.id,ckSkip:ckwHaveSkip(k,u)}).length:ckwCards({unit:u.id}).length;
+    const n=enrolled?ckwCards({unit:u.id,ckSkip:ckwHaveSkip(k,u)},k).length:ckwCards({unit:u.id},k).length;   // 🗂 UNITDECKPICK
     if(!n) return;
     if(ckwForm&&ckwForm.unitId===u.id&&ckwForm.kid===k){
-      const sel='font-size:11px;padding:3px 6px;border-radius:7px;border:1px solid #cbd5e1;background:#fff', per=+ckwForm.perDay||CK_DEFAULTS.perDay;
+      const sel='font-size:11px;padding:3px 6px;border-radius:7px;border:1px solid #cbd5e1;background:#fff', per=+ckwForm.perDay||CK_DEFAULTS.perDay, nn=(enrolled||typeof udpCount!=="function")?n:udpCount(u,ckwForm.off);   // 🗂 UNITDECKPICK: nn = the ticked decks' cards
       h+='<div style="margin-top:8px;border:1.5px solid #99f6e4;border-radius:11px;padding:9px 11px;background:#f0fdfa;font-size:11px;color:#134e4a;font-weight:700">';
       h+='<div style="font-size:12px;font-weight:800;margin-bottom:6px">\u{1FA7A} Check-up for '+esc(nm)+' — '+(enrolled?'every card not started yet, once':'every card once')+'</div>';
-      h+='<div>Checks a day <select style="'+sel+'" onchange="ckwSet(this.value)">'+[5,10,15,20].map(x=>'<option value="'+x+'"'+(x===per?' selected':'')+'>'+x+'</option>').join('')+'</select> · '+n+' cards · about '+Math.ceil(n/per)+' day'+(Math.ceil(n/per)===1?'':'s')+'</div>';
+      if(!enrolled&&typeof udpPickHtml==="function"&&udpDeckList(u).length>1) h+=udpPickHtml(u,ckwForm.off,"udpCkToggle",esc);   // 🗂 UNITDECKPICK: which decks she gets
+      h+='<div>Checks a day <select style="'+sel+'" onchange="ckwSet(this.value)">'+[5,10,15,20].map(x=>'<option value="'+x+'"'+(x===per?' selected':'')+'>'+x+'</option>').join('')+'</select> · '+nn+' cards · about '+Math.ceil(nn/per)+' day'+(Math.ceil(nn/per)===1?'':'s')+'</div>';   // 🗂 UNITDECKPICK
       h+='<div style="font-weight:600;color:#475569;margin-top:4px">You ask each card and tap ✓ Got it, 〰 Took a moment or ✗ Missed. Missed cards wait in '+esc(nm)+'’s list and start a few at a time when the check-up is done.</div>';
-      h+='<div style="display:flex;gap:8px;margin-top:8px"><button onclick="ckwGo()" style="padding:6px 12px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer">Start check-up</button><button onclick="ckwClose()" style="padding:6px 12px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-size:12px;font-weight:700;cursor:pointer">Cancel</button></div></div>';
+      h+='<div style="display:flex;gap:8px;margin-top:8px"><button onclick="ckwGo()" '+(nn?'':'disabled ')+'style="padding:6px 12px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer">Start check-up</button><button onclick="ckwClose()" style="padding:6px 12px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-size:12px;font-weight:700;cursor:pointer">Cancel</button></div></div>';   // 🗂 UNITDECKPICK
       return;
     }
     btns+='<button onclick="ckwOpen(\''+J(u.id)+'\',\''+J(k)+'\')" style="padding:6px 11px;border-radius:10px;border:1.5px solid #99f6e4;background:#f0fdfa;color:#0f766e;font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'
@@ -92327,6 +92575,7 @@ function techToggle(kid,d,dad){   // 👨 DADMYDAY: dad=1 only from Dad's Day ki
 function techLost(kid,d){
   if(techTaken(kid,d)) return true;                    // 📱 TECHSWITCH: Mom's call wins, rule on or off
   if(typeof tripDay==="function"&&tripDay(routineDateISO(d))) return false;   // TRIPMODE
+  if(typeof holDay==="function"&&(holDay(routineDateISO(d))||{}).free) return false;   // HOLHOME: nothing is taken away on these days
   if(!routineRules.loseTechEnabled) return false;      // flag only when the rule is ON
   // Scope: Mom decides whether the deadline applies on weekends and on breaks. Both default ON,
   // so turning the feature on doesn't quietly change behaviour for anyone.
@@ -94780,7 +95029,7 @@ function laGrowApply(plan){
   return true;
 }
 function laGrowHtml(u,esc){   // the Mom panel row on the Language Arts unit only
-  if(!u||u.id!==LA_UNIT_ID||!(typeof momHere==="function"&&momHere())) return "";
+  if(!u||u.id!==LA_UNIT_ID||u.starter||!(typeof momHere==="function"&&momHere())) return "";   // ✏️ LASTARTER: a built-in copy has no book unit to grow from
   esc=esc||(v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"));
   const btn=(bg,fg,bd)=>'padding:7px 14px;border-radius:10px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif';
   const small=(bg,fg,bd)=>'padding:2px 8px;border-radius:8px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif';

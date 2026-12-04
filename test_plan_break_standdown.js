@@ -7,7 +7,7 @@
  * The WHOLE app runs in the vm sandbox (test_fixtures/demo_week_sandbox.js) on a made-up family (kid_a … kid_d, Mom, Dad) with a household
  * table (Take over on, the plan ON, roomy limits so every chore fits), the plan's weeks moved to January 2027 so the missed-chores rules
  * are in force. A made-up 10-day break "Snow Week": Tue 2027-01-19 → Thu 01-28; the day before is Mon 01-18, the first day after Fri 01-29.
- * "The app before" = this tree with BREAKSTAND taken out (test_fixtures/plan_break_standdown_out.js), which is origin/main byte for byte.
+ * "The app before" = this tree with BREAKSTAND taken out (test_fixtures/plan_break_standdown_out.js) — before the merge that was origin/main byte for byte.
  *   0. the marks: one block per file, every piece marked or typeof-guarded; taken out = the app before (and = origin/main when git has it).
  *   a. pause "chores": no plan built or stored on any break day, nothing of the plan's on any list (kids, Mom, Dad; the Morning list's
  *      house chore too; health and animal rows stay), with "👪 Grown-ups take a turn" off and on.
@@ -49,13 +49,17 @@ process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
 // ── 0. the marks ──
 console.log("0. the marks");
 const nA = s => count(s, "/*BRKSTAND*/"), nZ = s => count(s, "/*BRKSTAND_*/");
-ok("index.html: one BREAKSTAND block, after TRIPMODE_END; every /*BRKSTAND*/ closed", count(SRC, "// ⏸ BREAKSTAND_START") === 1 && count(SRC, "// BREAKSTAND_END") === 1 && SRC.indexOf("// TRIPMODE_END") < SRC.indexOf("// ⏸ BREAKSTAND_START") && nA(SRC) === nZ(SRC) && nA(SRC) === 7, [nA(SRC), nZ(SRC)]);
+ok("index.html: one BREAKSTAND block, after TRIPMODE_END; every /*BRKSTAND*/ closed", count(SRC, "// ⏸ BREAKSTAND_START") === 1 && count(SRC, "// BREAKSTAND_END") === 1 && SRC.indexOf("// TRIPMODE_END") < SRC.indexOf("// ⏸ BREAKSTAND_START") && nA(SRC) === nZ(SRC) && nA(SRC) === 8, [nA(SRC), nZ(SRC)]);   // 7 + 1: 🎄 HOLHOME's widening of brkStandR / brkRuns (a short-list day stands the plan down too) goes with BREAKSTAND
 ok("house.js: one BREAKSTAND_UI block; every /*BRKSTAND*/ closed", count(HJS, "// BREAKSTAND_UI_START") === 1 && count(HJS, "// BREAKSTAND_UI_END") === 1 && nA(HJS) === nZ(HJS) && nA(HJS) === 10, [nA(HJS), nZ(HJS)]);
 ok("taken out, nothing of it is left (index.html)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|brkHdOv|restOv|BRK_EMPTY/.test(B_SRC));
 ok("taken out, nothing of it is left (house.js)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|hbrk/.test(B_HJS));
 { let G = null; try { const cp = require("child_process"), mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
     G = { idx: cp.execSync("git show " + mb + ":index.html", { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(), hjs: cp.execSync("git show " + mb + ":house.js", { cwd: __dirname, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(), mb }; } catch (e) { G = null; }
-  if (G && !process.env.BS_INDEX && !process.env.BS_HOUSE) { ok("index.html taken out = origin/main (merge base " + G.mb.slice(0, 8) + ") byte for byte", B_SRC === G.idx); ok("house.js taken out = origin/main byte for byte", B_HJS === G.hjs); }
+  // Hub fix 2026-12-03 (her "Yes, fix it"): this check only means something BEFORE the merge. Once BREAKSTAND is on main, the merge
+  // base holds BREAKSTAND itself, so "taken out = origin/main" can never be true again and failed on main for good. The test's
+  // real baseline is this tree with BREAKSTAND taken out (B_SRC / B_HJS above); this git check now runs only while main lacks it.
+  if (G && /BREAKSTAND_START/.test(G.idx)) console.log("  (BREAKSTAND is already on main: the before-the-merge byte check is skipped; the baseline is this tree minus BREAKSTAND)");
+  else if (G && !process.env.BS_INDEX && !process.env.BS_HOUSE) { ok("index.html taken out = origin/main (merge base " + G.mb.slice(0, 8) + ") byte for byte", B_SRC === G.idx); ok("house.js taken out = origin/main byte for byte", B_HJS === G.hjs); }
   else console.log("  (no git here, or a copy under test: the byte-for-byte check against origin/main is skipped)"); }
 { const blk = SRC.slice(SRC.indexOf("// ⏸ BREAKSTAND_START"), SRC.indexOf("// BREAKSTAND_END"));
   ok("the block writes nothing (no db, no storage, no timer)", !/\bdb\b|HA_LS|localStorage|setTimeout|setInterval|\.set\(|\.update\(/.test(blk.replace(/\/\/[^\n]*/g, "")));
