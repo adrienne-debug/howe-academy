@@ -86,13 +86,13 @@ function isoParse(iso) {
 function isoDay(iso) { const p = isoParse(iso); return p ? dayOf(p.y, p.m, p.d) : NaN; }
 function dayIso(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
 
-// ── the place: plan §3.1, NOAA 1991–2020 normals, Salisbury NC station (about 2.5 miles from 28159) ──
+// ── the place: plan §3.1, NOAA 1991–2020 normals, one central NC station ──
 //   lastFreeze  middle last 32 °F in spring · lastFrost middle last 36 °F · frostFree Rowan Extension's "frost-free date"
 //   safe        play-it-safe for tender plants (Rowan Extension: tomatoes "hold off until May 1"; NOAA 1-in-10 late freeze Apr 27)
 //   firstFrost  middle first 36 °F in fall · firstFreeze middle first 32 °F
 const PROFILES = {
   "nc-central": { lastFreeze:"04-06", lastFrost:"04-18", frostFree:"04-15", safe:"05-01", firstFrost:"10-22", firstFreeze:"10-30",
-                  lat:35.69, safeMode:false, src:"NOAA 1991–2020 normals, Salisbury NC (plan §3.1)" }
+                  lat:35.69, safeMode:false, src:"NOAA 1991–2020 normals, a central NC station (plan §3.1)" }
 };
 const MD_FIELDS = ["lastFreeze", "lastFrost", "frostFree", "safe", "firstFrost", "firstFreeze"];
 // profileDefault(pack, own?) → the place record for the pack's home area; `own` (the family's garden/place values) wins

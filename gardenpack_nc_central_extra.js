@@ -1,6 +1,6 @@
 // GARDENPACK_NC_CENTRAL_EXTRA_START — 🌱 Garden: the food crops for the NC Piedmont that are NOT one of NC State's 56
 // calendar rows, as data (PLAN_garden_2026-12-01.md §4.3). Her words 2026-12-01: "all the different food crops that could be
-// grown in this area" (ZIP 28159, Spencer / Salisbury, Rowan County), perennials included — with honest labels on how sure
+// grown in this area" (the central NC Piedmont), perennials included — with honest labels on how sure
 // each date is; the app must never present a guess as NC State's date. Nothing in this file is NC State's planting calendar:
 // that is gardenpack_nc_central.js (the 56 verified rows). Nothing loads this file yet; a later step reads
 // window.HA_GARDEN_PACKS["nc-central-extra"], and test_garden_pack_extra.js require()s it.

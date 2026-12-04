@@ -1,5 +1,5 @@
 // GARDENCARE_NC_CENTRAL_START — 🌱 Garden: the care-and-pest calendar for the central NC Piedmont (PLAN_garden_2026-12-01.md
-// §4.8 last paragraph, §5 step 11), as data. Her words 2026-12-01: a Garden area for ZIP 28159 with "all the categories of
+// §4.8 last paragraph, §5 step 11), as data. Her words 2026-12-01: a Garden area for the central NC Piedmont with "all the categories of
 // what someone who has a garden would" do — pest watch, side-dressing, watering, the fruit calendar, soil test timing — with
 // honest labels on how sure each item is (an arrival date read on an NC State page is not the same as a rule of thumb).
 // Nothing loads this file yet: a later step reads window.HA_GARDEN_CARE["nc-central"]; test_garden_care.js require()s it.

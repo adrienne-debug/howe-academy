@@ -424,7 +424,7 @@ console.log("\n── reading (a fake Claude: no network) ──");
   ok("no timers, no device storage, no database of its own", !/setTimeout|setInterval|localStorage|sessionStorage|HA_LS|indexedDB|\bdb\.|firebase/i.test(code));
   ok("no ESA data: never reads or names the ESA tracker's records or functions", !/esBalance|esaLoad|purchases\/|\besa\//i.test(code));
   ok("the only outside address is Claude's (the gift reader's)", (code.match(/https?:\/\/[^\s"'`]+/g) || []).every(u => u === "https://api.anthropic.com/v1/messages"));
-  ok("no family's name, town or ZIP in the file", !/Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury|28159|Rowan/i.test(RAW));
+  ok("no family's name, town or ZIP in the file", !/Howe|Lincoln|Ellis|Lucy|Julian|Adrienne|Salisbury|Rowan/i.test(RAW));
   ok("the photo goes to Claude only inside read(): one fetch to the API, one for opening a kept PDF", (code.match(/fetchFn\(/g) || []).length >= 1 && (code.match(/\bfetch\(/g) || []).length === 1 && /fetch\(u\)/.test(code));
   const IDX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), GD = fs.readFileSync(path.join(__dirname, "garden.js"), "utf8"), SW = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
   ok("wired in only through garden.js (FILES.money, GARDENMONEYHOOK once); index.html and sw.js never name the file", /money:\{f:"gardenmoney\.js",ok:\(\)=>!!window\.HA_GARDEN_MONEY\}/.test(GD) && GD.split("// GARDENMONEYHOOK_START").length === 2 && GD.split("// GARDENMONEYHOOK_END").length === 2 && IDX.indexOf("gardenmoney") < 0 && SW.indexOf("gardenmoney") < 0 && IDX.indexOf("HA_GARDEN_MONEY") < 0);

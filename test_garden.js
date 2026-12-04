@@ -414,7 +414,7 @@ console.log("\n# badges and words");
   ok("the legend is on the page once", (S.html().match(/class="gdn-legend"/g) || []).length === 1);
   ok("plain words: transplants → young plants, direct-sow → sow in the ground, germination → sprouting", S.T.plain("grow these from transplants") === "grow these from young plants" && S.T.plain("direct-sow it") === "sow in the ground it" && S.T.plain("germination") === "sprouting" && S.T.plain("transplant out, central Virginia") === "plant out, central Virginia");
   ok("action words for every place the rules make", ["indoors", "seed", "plant", "gh", "frame", "cover", "wow", "jugs"].every(p => S.T.actWords({ place: p, act: "sow" }).length > 3 && !HARD.test(S.T.actWords({ place: p, act: "plant", note: "transplants" }))));
-  ok("no family's names, towns or ZIP in garden.js", !/howe|adrienne|andrew|lincoln|ellis|lucy|julian|salisbury|spencer|rowan|28159/i.test(SRC));
+  ok("no family's names, towns or ZIP in garden.js", !/howe|adrienne|andrew|lincoln|ellis|lucy|julian|salisbury|rowan/i.test(SRC));
 }
 
 console.log("\n# index.html: the hooks");

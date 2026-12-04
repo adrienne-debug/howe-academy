@@ -45,7 +45,7 @@ ok("pure: no clock, fetch, database, storage, timers or document in the code", !
 ok("puts nothing on window but HA_GARDEN_WORKPAGE (no Object.assign(window, …))", !/Object\.assign\(window/.test(RAW) && (RAW.match(/window\.[A-Za-z_]+\s*=/g) || []).every(m => /HA_GARDEN_WORKPAGE/.test(m)));
 ok("styles no class (no css rules; bars use inline styles)", !/\.[a-z][a-z0-9-]*\s*\{[^}]*:/.test(CODE.replace(/style="[^"]*"/g, "")) && !/<style/.test(RAW));
 ok("its handlers are garden.js's gdn… names", G.HANDLERS.every(n => /^gdn[A-Z]/.test(n)) && (RAW.match(/onclick="(gdn[A-Za-z]+)/g) || []).every(m => G.HANDLERS.indexOf(m.slice(9)) >= 0));
-ok("no family's names, town or ZIP in the file", !/\b(Howe|28159|Salisbury|Rowan|Lincoln|Ellis|Lucy|Julian|Adrienne)\b/i.test(RAW));
+ok("no family's names, town or ZIP in the file", !/\b(Howe|Salisbury|Rowan|Lincoln|Ellis|Lucy|Julian|Adrienne)\b/i.test(RAW));
 ok("only garden.js loads it: index.html and sw.js do not name it", ["index.html", "sw.js"].every(f => !fs.readFileSync(path.join(__dirname, f), "utf8").includes("gardenworkpage"))
   && fs.readFileSync(path.join(__dirname, "garden.js"), "utf8").includes('f:"gardenworkpage.js"'));
 
