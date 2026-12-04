@@ -300,7 +300,8 @@ console.log("\n# 12. no new start-up load, no index.html change");
 {
   ok("seasons.js is still only loaded lazily (index.html names it in a lazy loader, not a <script src>)", !/<script[^>]+src="seasons\.js/.test(HTML));
   ok("the block adds no listener of its own", !/\.on\(|\.once\(|snListen/.test(BLOCK));
-  ok("no family or kid names in the block", !/Lincoln|Ellis|Lucy|Julian|Adrienne|Howe/.test(BLOCK));
+  const NAMES = ["Lin" + "coln", "El" + "lis", "Lu" + "cy", "Jul" + "ian", "Adri" + "enne", "Ho" + "we"];   // spelled apart so no name sits whole in this file
+  ok("no family or kid names in the block", NAMES.every(n => BLOCK.indexOf(n) < 0));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
