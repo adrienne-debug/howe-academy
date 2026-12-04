@@ -36,7 +36,7 @@ const BLOCK=(function(){ try{ return UB2.block(SRC); }catch(e){ return ""; } })(
 const CH=(function(){ try{ return UB2.changes(SRC); }catch(e){ return []; } })();
 ok("the UNITBREAK2 sub-block is in index.html once, inside UNITBREAK, citing her words and 2026-12-02",BLOCK.length>800&&count(RAW,"// UNITBREAK2_START")===1&&count(RAW,"// UNITBREAK2_END")===1
   &&BLOCK.split("\n")[0].indexOf("2026-12-02")>0&&BLOCK.indexOf("set time")>0&&RAW.indexOf("// UNITBREAK_START")<RAW.indexOf("// UNITBREAK2_START")&&RAW.indexOf("// UNITBREAK2_END")<RAW.indexOf("// UNITBREAK_END"));
-ok("every piece is in index.html exactly once ("+CH.length+")",CH.length===4&&CH.every(c=>count(RAW,c[2])===1));
+ok("every piece is in index.html exactly once ("+CH.length+")",CH.length===5&&CH.every(c=>count(RAW,c[2])===1));
 const BASE=UB2.out(SRC);
 ok("the control really lacks the feature: no UNITBREAK2, no breakAt, no ubrAt / ubrWhen / ubrAtHtml / ubrSetAt, and the file is shorter",
   BASE.indexOf("UNITBREAK2")<0&&BASE.indexOf("breakAt")<0&&!/\bubr(At|When|AtHtml|SetAt)\b/.test(BASE)&&BASE.length<SRC.length);
@@ -120,6 +120,7 @@ const tasksSig=W=>W.R('JSON.stringify((weekData&&weekData.tasks||[]).map(functio
   { const h=H0=swOf(N,"u_harvest");
     ok("switch on, no time yet: “On break days:” with “✓ No set time” chosen and “At a time”, no time box",h.indexOf('data-ubrat="1"')>0&&h.indexOf("On break days: ")>0&&/✓ No set time<\/button>/.test(h)&&/>At a time<\/button>/.test(h)&&h.indexOf('type="time"')<0,h);
     ok("…“At a time” starts at 9:00 in the morning (540), “No set time” sends null",h.indexOf("ubrSetAt('u_harvest',540)")>0&&h.indexOf("ubrSetAt('u_harvest',null)")>0);
+    ok("…no time: the switch's note still says “with no set time”",h.indexOf("shows on the break screen with no set time. Tap")>0);
     ok("…the switch itself is the control's, the picker added after it",h.indexOf(swOf(C,"u_harvest"))===0&&h.length>swOf(C,"u_harvest").length);
     ok("balanced tags",tagsBalanced(h)); }
   N.R('delete unitStudies.u_harvest.breakRun'); C.R('delete unitStudies.u_harvest.breakRun');
@@ -138,6 +139,7 @@ const tasksSig=W=>W.R('JSON.stringify((weekData&&weekData.tasks||[]).map(functio
   { const r=await N.writes('ubrSetAt("u_harvest",540)');
     ok("Mom, live, “At a time”: ONE targeted set of unitStudies/u_harvest/breakAt = 540",r.v===true&&JSON.stringify(r.w)==='["set unitStudies/u_harvest/breakAt"]'&&N.db.get("unitStudies/u_harvest/breakAt")===540,r);
     const h=swOf(N,"u_harvest");
+    ok("…the switch's note says the time: “shows on the break screen at 9:00 AM.” (no “no set time”)",h.indexOf("shows on the break screen at 9:00 AM. Tap")>0&&h.indexOf("no set time.")<0,h);
     ok("…the picker now shows “✓ At a time” and a time box at 09:00",/✓ At a time<\/button>/.test(h)&&/>No set time<\/button>/.test(h)&&h.indexOf('<input type="time" value="09:00" onchange="ubrSetAt(\'u_harvest\',this.value)">')>0,h);
     const r2=await N.writes('ubrSetAt("u_harvest","14:30")');
     ok("the time box (“14:30”) saves minutes: 870, one set",r2.v===true&&JSON.stringify(r2.w)==='["set unitStudies/u_harvest/breakAt"]'&&N.db.get("unitStudies/u_harvest/breakAt")===870&&swOf(N,"u_harvest").indexOf('value="14:30"')>0,r2);

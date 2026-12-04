@@ -55292,7 +55292,7 @@ function ubrSwHtml(u){
   const on=ubrOn(u);
   return '<div data-ubrsw="1" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px">'+
     '<span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">\u{1F3D6} Keep going on breaks'+(on?'':' <span style="font-weight:800;color:#b45309">\u00B7 off</span>')+
-    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen with no set time. Tap \u2713 Done for today there to move on one day.</div></span>'+
+    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen '+(ubrAt(u)==null?'with ':'at ')+ubrWhen(u)+'. Tap \u2713 Done for today there to move on one day.</div></span>'+   // UNITBREAK2
     '<button onclick="ubrToggle(\''+ubrJ(u.id)+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(on?'\u2713 On':'\u25CB Off')+'</button></div>'+(on?ubrAtHtml(u):'');   // UNITBREAK2
 }
 function ubrToggle(uid){
