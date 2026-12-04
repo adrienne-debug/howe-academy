@@ -242,15 +242,24 @@ function placed(data) {
   Object.keys(S).forEach(id => { const s = S[id]; if (!s || s.hid || !Number.isInteger(s.x) || !Number.isInteger(s.y) || !(+s.w > 0 && +s.l > 0)) return;
     out.push(s.turn === true ? { id, name: s.name, x: s.x, y: s.y, w: +s.l, l: +s.w } : { id, name: s.name, x: s.x, y: s.y, w: +s.w, l: +s.l }); });
   Object.keys(M).forEach(id => { const m = M[id]; if (!m || !Number.isInteger(m.x) || !Number.isInteger(m.y)) return;
-    out.push({ id, name: m.name || (MK_WORDS[m.kind] || "A marker").replace(/^\S+ /, ""), x: m.x, y: m.y, w: m.w || 1, l: m.l || 1, mk: true }); });
+    out.push({ id, name: m.name || (MK_WORDS[m.kind] || "A marker").replace(/^\S+ /, ""), x: m.x, y: m.y, w: m.w || 1, l: m.l || 1, mk: true, kind: m.kind, sized: +m.w > 0 && +m.l > 0 }); });
   return out;
 }
-// sameAs(g, bg, data, skip) → the name of something already on the map that covers at least half of the suggestion (or it of that), else ""
+// sameAs(g, bg, data, skip) → the name of THE SAME SORT of thing already on the map that mostly overlaps the suggestion, else "".
+// The hub 2026-12-03, after a lawn said "This looks like Bed from picture 1": a bed or row plot only against a space; a tree, house
+// or shed only against a marker of its own kinds; a driveway or lawn never (nothing of theirs is saved). And only when most of the
+// smaller one lies inside the other (SAME_IN) AND they are of a similar size (SAME_SIZE) — a big area merely holding a small bed is
+// not the same thing. A marker placed with one tap has no size of its own: it counts when its spot is inside the suggestion.
+const SAME_IN = 0.6, SAME_SIZE = 0.4;
 function sameAs(g, bg, data, skip) {
-  const F = pxToFt(bg, { x: g.x, y: g.y }), W = g.w * bg.ftPerPx, L = g.h * bg.ftPerPx;
-  const hit = placed(data).find(r => { if (r.id === skip) return false;
+  const K = g && SUG[g.k]; if (!K || !K.save || !bg) return "";
+  const F = pxToFt(bg, { x: g.x, y: g.y }), W = g.w * bg.ftPerPx, L = g.h * bg.ftPerPx, A = W * L;
+  const hit = placed(data).find(r => {
+    if (r.id === skip || (K.save === "space" ? r.mk : !(r.mk && K.mks.indexOf(r.kind) >= 0))) return false;
+    if (r.mk && !r.sized) return r.x + 0.5 >= F.x && r.x + 0.5 <= F.x + W && r.y + 0.5 >= F.y && r.y + 0.5 <= F.y + L;
     const ix = Math.max(0, Math.min(F.x + W, r.x + r.w) - Math.max(F.x, r.x)), iy = Math.max(0, Math.min(F.y + L, r.y + r.l) - Math.max(F.y, r.y));
-    return ix * iy >= 0.5 * Math.min(W * L, r.w * r.l); });
+    const a = r.w * r.l, small = Math.min(A, a), big = Math.max(A, a);
+    return big > 0 && ix * iy >= SAME_IN * small && small >= SAME_SIZE * big; });
   return hit ? hit.name : "";
 }
 function nameFor(k, sugs, spaces) {   // "Bed from picture 1", the next number no space or other suggestion already has

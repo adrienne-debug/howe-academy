@@ -262,8 +262,31 @@ ok("Dad (can() on his own link) saves the same way", G.saveBg() && K.writes.leng
   K = findPage({ spaces: { "s-abcd1": { name: "Bed from picture 1", kind: "bed", order: 0, ts: TS } } });
   await G.find();
   ok("…a bed is numbered on when \"Bed from picture 1\" is already a space's name", G._test.ui().sugs[0].name === "Bed from picture 2");
-  ok("a suggestion sitting on something already on the map says so (without blocking it)", (() => { const S0 = { "s-abcd2": { name: "Old bed", kind: "bed", w: 8, l: 4, x: 20, y: 10, order: 0, ts: TS } };
-    return G.sameAs({ x: 100, y: 50, w: 40, h: 20 }, bgF, { spaces: S0 }) === "Old bed" && G.sameAs({ x: 0, y: 300, w: 40, h: 20 }, bgF, { spaces: S0 }) === "" && G.sameAs({ x: 100, y: 50, w: 40, h: 20 }, bgF, { spaces: {}, marks: { "mk-abcd1": { kind: "tree", x: 21, y: 11, w: 6, l: 3, ts: TS } } }) === "Shade tree"; })());
+  {   // GARDENSAMEAS (the hub 2026-12-03): "already on your map" only for the same sort of thing that mostly overlaps it, of a similar size
+    const S0 = { "s-abcd2": { name: "Old bed", kind: "bed", w: 8, l: 4, x: 20, y: 10, order: 0, ts: TS } }, TREE6 = { "mk-abcd1": { kind: "tree", x: 21, y: 11, w: 6, l: 3, ts: TS } };
+    const sa = (g, d) => G.sameAs(g, bgF, Object.assign({ spaces: {}, marks: {} }, d));
+    ok("a bed suggestion on top of a bed already there (8 × 4 ft on 8 × 4 ft) says so (without blocking it)", sa({ k: "bed", x: 100, y: 50, w: 40, h: 20 }, { spaces: S0 }) === "Old bed");
+    ok("…a row plot on the same spot too (a bed and a row plot are both spaces)", sa({ k: "rows", x: 100, y: 50, w: 40, h: 20 }, { spaces: S0 }) === "Old bed");
+    ok("…a bed somewhere else: nothing said", sa({ k: "bed", x: 0, y: 300, w: 40, h: 20 }, { spaces: S0 }) === "");
+    ok("a LAWN covering the whole picture, the bed inside it: nothing said (a lawn is not a bed, and nothing of it is saved)", sa({ k: "lawn", x: 0, y: 0, w: 300, h: 400 }, { spaces: S0 }) === "" && sa({ k: "driveway", x: 100, y: 50, w: 40, h: 20 }, { spaces: S0 }) === "");
+    ok("a big row plot (60 × 40 ft) merely holding the small bed: nothing said (not a similar size)", sa({ k: "rows", x: 0, y: 0, w: 300, h: 200 }, { spaces: S0 }) === "");
+    ok("…but a bed only a little bigger than the one there (10 × 5 on 8 × 4) still says so", sa({ k: "bed", x: 95, y: 45, w: 50, h: 25 }, { spaces: S0 }) === "Old bed");
+    ok("a bed suggestion over a TREE marker: nothing said (a bed is not a tree)", sa({ k: "bed", x: 100, y: 50, w: 40, h: 20 }, { marks: TREE6 }) === "");
+    ok("a tree suggestion over a sized tree marker: says so", sa({ k: "tree", x: 100, y: 50, w: 40, h: 20 }, { marks: TREE6 }) === "Shade tree");
+    ok("…over a tree marker placed with one tap (no size of its own), its spot inside the suggestion: says so", sa({ k: "tree", x: 100, y: 50, w: 40, h: 20 }, { marks: { "mk-abcd3": { kind: "walnut", x: 22, y: 12, ts: TS } } }) === "Black walnut tree");
+    ok("…a tree over a HOUSE marker, or a house over a tree marker: nothing said", sa({ k: "tree", x: 100, y: 50, w: 40, h: 20 }, { marks: { "mk-abcd4": { kind: "house", x: 20, y: 10, w: 8, l: 4, ts: TS } } }) === "" && sa({ k: "house", x: 100, y: 50, w: 40, h: 20 }, { marks: TREE6 }) === "");
+    ok("…a shed over a house marker says so (a shed is a house marker)", sa({ k: "shed", x: 100, y: 50, w: 40, h: 20 }, { marks: { "mk-abcd4": { kind: "house", x: 20, y: 10, w: 8, l: 4, ts: TS, name: "Shed" } } }) === "Shed");
+    // on the screen: accept a bed, then a lawn over it says nothing, a second bed on top of it does, and a tree over a placed tree does
+    const ANS2 = { things: [{ kind: "garden bed", x: 100, y: 50, w: 40, h: 20, sure: "high" }, { kind: "garden bed", x: 102, y: 52, w: 38, h: 18, sure: "medium" },
+      { kind: "lawn", x: 0, y: 0, w: 300, h: 200, sure: "low" }, { kind: "tree", x: 10, y: 300, w: 50, h: 50, sure: "high" }] };
+    const K2 = findPage({ marks: { "mk-tree9": { kind: "tree", x: 2, y: 60, w: 10, l: 10, ts: TS } } }); K2.pg.fetch = fakeFetch(ANS2); await G.find();
+    ok("…on the screen: Accept the first bed (one write)", G.accept(0) && K2.writes.length === 1 && K2.writes[0][1].name === "Bed from picture 1");
+    const card = n => (G.html().match(new RegExp('data-phcard="' + n + '"[\\s\\S]*?(?=data-phcard="|$)')) || [""])[0];
+    ok("…the LAWN over it: no “already on your map” (and still shown only, not saved)", !/already on your map/.test(card(2)) && /Shown only, not saved/.test(card(2)), card(2).slice(0, 300));
+    ok("…the second bed on top of it: “This looks like Bed from picture 1, already on your map”", /This looks like Bed from picture 1, already on your map/.test(card(1)), card(1).slice(0, 300));
+    ok("…the tree over the tree already placed: “This looks like Shade tree, already on your map”", /This looks like Shade tree, already on your map/.test(card(3)), card(3).slice(0, 300));
+    K = findPage({ spaces: { "s-abcd1": { name: "Bed from picture 1", kind: "bed", order: 0, ts: TS } } }); await G.find();
+  }
   ok("…and its order comes after the spaces already there", G.accept(0) && K.writes[0][1].order === 1);
   K = findPage({ dry: true });
   ok("dry run: no ✨ button, the reader is never called, Accept writes nothing", !/data-ph="find"/.test(G.html()) && /isn't sent to Claude/.test(G.html()) && (await G.find()) === false && calls.length === 0 &&
