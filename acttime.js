@@ -120,7 +120,8 @@ function actDone(iso,id){
 // ── ↩ Undo (Mom): the stars back through the lists' own undo, then the record's done/bid cleared ──
 function actUndo(iso,id){
   if(!actMom()) return false;
-  const r=actRec(iso,id); if(!r||!r.done) return false;
+  const r=actRec(iso,id), M0=r&&!r.done?actMate(iso,r):null; if(M0&&M0.r.done) return actUndo(iso,M0.id);   // ACTTIME2: only the partner is done — undo that one
+  if(!r||!r.done) return false;
   if(actLive()){
     if(r.bid){ try{ if(!(typeof cuUnpay==="function"&&cuUnpay(r.kid,r.bid,"\u{1F3AF} "+actTitle(r)))&&typeof bankDirectRemove==="function") bankDirectRemove(r.kid,r.bid); }catch(e){} }
     if(r.logKey) db.ref("play/plPlays/"+r.logKey).remove();   // ACTTIME2: the plays-log line Done added
@@ -332,16 +333,21 @@ function actPickSave(aid){
 //   undoes both. 🎲 Pick sets both picks. With Mom / With Dad: Mom's agenda lists every kid's plans (step 1); Dad's Day gets the part
 //   under 🗓 My schedule today, with only his "with Dad" plans (index.html: one ACTTIME2 line).
 //   EDIT / DELETE (Mom only, from the part on her agenda; never after Done — ↩ Undo first): ✏️ Edit opens the plan sheet filled in
-//   (one kid; changing the day moves the record; together ↔ not together adds or removes the other kid's record) and saves with ONE
-//   multi-path update of record paths under actTime; 🗑 Delete removes the record (and its partner) with ONE update of nulls.
+//   (one kid; changing the day moves the record; together ↔ not together adds or removes the other kid's record). Hub review
+//   2026-12-04: this device's copy can be a minute old, so ✓ Save changes and 🗑 Delete first read the record and its partner fresh
+//   (one .once each, no listener) and refuse "Undo it first" if either is done; Save then writes ONLY the leaves Mom changed (never
+//   done / bid / logKey) in ONE multi-path update under actTime (a new day: the record moves whole); Delete = ONE update of nulls.
+//   A pair whose partner alone is done shows as that partner's row (its ✓ and ↩ Undo), and ↩ Undo on either record finds it.
 //   UNDO TAKES THE PLAYS-LOG LINE BACK: Done keeps the push key on the record (logKey); Undo removes play/plPlays/<logKey>. A record
 //   done before this change has no logKey: its Undo is step 1's, unchanged. Every save behind actLive() (db && !_dryRun()).
 function actMate(iso,r){ const w=r&&r.with; if(!w||w.k!=="kid"||!w.id) return null; const m=actRec(iso,w.id); return (m&&m.kid===w.kid)?{id:w.id,r:m}:null; }
 function actWith(L,where,kid){
   if(where==="dad") L=L.filter(function(r){ return r.with&&r.with.k==="dad"; });
   if(kid) return L;
-  const seen={};
-  return L.filter(function(r){ const w=r.with; if(w&&w.k==="kid"&&w.id&&seen[w.id]) return false; seen[r.id]=1; return true; });
+  // a pair is one row: the done record when only one of them is (so its ✓ and ↩ Undo show — hub review 2026-12-04), else the first
+  const by={}, seen={}; L.forEach(function(r){ by[r.id]=r; });
+  return L.filter(function(r){ const w=r.with, m=w&&w.k==="kid"&&w.id?by[w.id]:null; if(!m) return true;
+    const keep=(!!r.done!==!!m.done)?!!r.done:!seen[w.id]; seen[r.id]=1; return keep; });
 }
 const ACT_WITH=[["own","On their own"],["kid","\u{1F46B} With a brother or sister"],["mom","\u{1F469} With Mom"],["dad","\u{1F468} With Dad"],["guest","\u{1F91D} With a visitor"]];
 function actWithName(w){ return w.k==="kid"?actKidName(w.kid):(w.k==="mom"?"Mom":(w.k==="dad"?"Dad":(w.n||"a visitor"))); }
@@ -381,24 +387,59 @@ function actNewId(ts,i){ return "a"+ts.toString(36)+i+Math.floor(Math.random()*1
 // an edit, or a brother and sister together → ONE multi-path update of record paths under actTime (ids written, [] when refused)
 function actPlanSave2(P,kids,base){
   if(!actMom()) return [];
-  const E=P.ed, ts=Date.now(), k=kids[0], up={};
-  const old=E?actRec(E.iso,E.id):null, oldM=old?actMate(E.iso,old):null;
-  if(E&&(!old||old.done||(oldM&&oldM.r.done))){ actToast("It’s done — ↩ Undo it first"); return []; }
-  const opid=oldM?oldM.id:((old&&old.with&&old.with.k==="kid"&&old.with.id)||null);   // the partner's record, before this edit
-  const id=E?E.id:actNewId(ts,0), pid=P.w==="kid"?((oldM&&oldM.r.kid===P.mate)?oldM.id:actNewId(ts,1)):null;
-  const same=!!(old&&old.pick&&((old.act&&old.act===base.act)||(old.kinds&&base.kinds&&old.kinds.join()===base.kinds.join())));
-  const mk=function(kid,w){ const r=Object.assign({kid:kid},base,{by:(old&&old.by)||"mom",ts:(old&&old.ts)||ts}); if(w) r.with=w; if(same) r.pick={act:old.pick.act,t:old.pick.t}; return r; };
-  if(pid){ up[P.iso+"/"+id]=mk(k,{k:"kid",kid:P.mate,id:pid}); up[P.iso+"/"+pid]=mk(P.mate,{k:"kid",kid:k,id:id}); }
-  else up[P.iso+"/"+id]=mk(k,null);
-  if(E&&E.iso!==P.iso) up[E.iso+"/"+id]=null;
-  if(opid&&(opid!==pid||E.iso!==P.iso)) up[E.iso+"/"+opid]=null;
-  Object.keys(up).forEach(function(p){ const a=p.split("/"); actPut(a[0],a[1],up[p]); });
-  if(actLive()) db.ref("actTime").update(up);
-  else actToast((E?"✏️ Saved":"\u{1F4C5} Planned")+" (dry run — nothing saved)");
+  if(P.ed) return actEditSave(P,kids[0],base);
+  const ts=Date.now(), k=kids[0], up={}, id=actNewId(ts,0), pid=actNewId(ts,1);
+  const mk=function(kid,w){ return Object.assign({kid:kid},base,{by:"mom",ts:ts,with:w}); };
+  up[P.iso+"/"+id]=mk(k,{k:"kid",kid:P.mate,id:pid}); up[P.iso+"/"+pid]=mk(P.mate,{k:"kid",kid:k,id:id});
+  Object.keys(up).forEach(function(p){ const a=p.split("/"); actPut(a[0],a[1],JSON.parse(JSON.stringify(up[p]))); });
+  if(actLive()) db.ref("actTime").update(up); else actToast("\u{1F4C5} Planned (dry run \u2014 nothing saved)");
   actClose(); actP=null;
-  if(actLive()) actToast(E?"✏️ Saved — "+actDayLbl(P.iso):"\u{1F4C5} Planned for "+actKidName(k)+" & "+actKidName(P.mate)+" — "+actDayLbl(P.iso));
+  if(actLive()) actToast("\u{1F4C5} Planned for "+actKidName(k)+" & "+actKidName(P.mate)+" \u2014 "+actDayLbl(P.iso));
   actPaint();
-  return pid?[id,pid]:[id];
+  return [id,pid];
+}
+// the record and its partner read fresh (one .once each, no listener) — this device's copy can be a minute old (hub review
+//   2026-12-04: a kid's ✓ Done on another device inside that minute). The fresh values go into the day's copy, so a Done shows.
+function actFresh(iso,id){
+  const one=function(x){ if(!x) return Promise.resolve(null);
+    if(typeof db==="undefined"||!db) return Promise.resolve(actRec(iso,x)?JSON.parse(JSON.stringify(actRec(iso,x))):null);
+    return db.ref("actTime/"+iso+"/"+x).once("value").then(function(sn){ const v=(sn&&sn.val&&sn.val())||null; actPut(iso,x,v?JSON.parse(JSON.stringify(v)):null); return v; }); };
+  return one(id).then(function(r){ const pid=(r&&r.with&&r.with.k==="kid"&&r.with.id)||null; return one(pid).then(function(m){ return {r:r,m:m,pid:pid}; }); });
+}
+const ACT_FIELDS=["kid","act","t","kinds","mins","at","with"];   // what Mom's sheet sets — never done, bid, logKey (a kid's Done)
+// ✓ Save changes: refused when either record is done; the same day → only the leaves that changed; another day → the record moves
+//   (written whole at the new day, null at the old). ONE multi-path update under actTime.
+function actEditSave(P,k,base){
+  const E=P.ed, ts=Date.now();
+  return actFresh(E.iso,E.id).then(function(f){
+    if(!actMom()) return [];
+    const old=f.r, om=f.m, opid=f.pid;
+    if(!old){ actToast("That plan is gone"); actClose(); actP=null; actPaint(); return []; }
+    if(old.done||(om&&om.done)){ actToast("It\u2019s done \u2014 \u21A9 Undo it first"); actClose(); actP=null; actPaint(); return []; }
+    const id=E.id, moved=E.iso!==P.iso, pid=P.w==="kid"?((om&&om.kid===P.mate)?opid:actNewId(ts,1)):null;
+    const same=!!(old.pick&&((old.act&&old.act===base.act)||(old.kinds&&base.kinds&&old.kinds.join()===base.kinds.join())));
+    const nf=function(kid,w){ const r=Object.assign({kid:kid},base); delete r.with; if(w) r.with=w; return r; };
+    const whole=function(n,o){ const r=Object.assign({},n,{by:(o&&o.by)||old.by||"mom",ts:(o&&o.ts)||old.ts||ts}); if(same) r.pick={act:old.pick.act,t:old.pick.t}; return r; };
+    const up={};
+    const put=function(rid,n,o){   // o = the record as it is now (null: a new record)
+      if(moved||!o){ up[P.iso+"/"+rid]=whole(n,o); return; }
+      ACT_FIELDS.forEach(function(x){ const a=n.hasOwnProperty(x)?n[x]:null, b=o.hasOwnProperty(x)?o[x]:null; if(JSON.stringify(a)!==JSON.stringify(b)) up[P.iso+"/"+rid+"/"+x]=a; });
+      if(o.pick&&!same) up[P.iso+"/"+rid+"/pick"]=null;
+    };
+    put(id,nf(k,pid?{k:"kid",kid:P.mate,id:pid}:(base.with||null)),old);
+    if(pid) put(pid,nf(P.mate,{k:"kid",kid:k,id:id}),pid===opid?om:null);
+    if(moved) up[E.iso+"/"+id]=null;
+    if(opid&&(opid!==pid||moved)) up[E.iso+"/"+opid]=null;
+    const keys=Object.keys(up);
+    keys.forEach(function(p){ const a=p.split("/"), v=up[p]==null?null:JSON.parse(JSON.stringify(up[p]));
+      if(a.length===2) actPut(a[0],a[1],v); else { const r=actRec(a[0],a[1]); if(r){ if(v==null) delete r[a[2]]; else r[a[2]]=v; } } });
+    if(keys.length&&actLive()) db.ref("actTime").update(up);
+    else if(keys.length) actToast("\u270F\uFE0F Saved (dry run \u2014 nothing saved)");
+    actClose(); actP=null;
+    if(actLive()) actToast(keys.length?"\u270F\uFE0F Saved \u2014 "+actDayLbl(P.iso):"Nothing changed");
+    actPaint();
+    return pid?[id,pid]:[id];
+  });
 }
 
 // ── ✏️ Edit (Mom): the plan sheet, filled in ──
@@ -427,13 +468,17 @@ function actDelAsk(iso,id){
 }
 function actDel(iso,id){
   if(!actMom()) return false;
-  const r=actRec(iso,id); if(!r) return false;
-  const M=actMate(iso,r); if(r.done||(M&&M.r.done)){ actToast("It’s done — ↩ Undo it first"); return false; }
-  const up={}; up[id]=null; if(r.with&&r.with.k==="kid"&&r.with.id) up[r.with.id]=null;
-  if(actLive()) db.ref("actTime/"+iso).update(up); else actToast("\u{1F5D1} Deleted (dry run — nothing saved)");
-  Object.keys(up).forEach(function(x){ actPut(iso,x,null); });
-  if(actRun&&actRun.iso===iso&&up.hasOwnProperty(actRun.id)) actStop();
-  actClose(); actPaint(); return true;
+  if(!actRec(iso,id)) return false;
+  return actFresh(iso,id).then(function(f){   // read fresh first: a kid's Done on another device must not be deleted with its stars paid
+    if(!actMom()) return false;
+    const r=f.r; if(!r){ actClose(); actPaint(); return false; }
+    if(r.done||(f.m&&f.m.done)){ actToast("It\u2019s done \u2014 \u21A9 Undo it first"); actClose(); actPaint(); return false; }
+    const up={}; up[id]=null; if(f.pid) up[f.pid]=null;
+    if(actLive()) db.ref("actTime/"+iso).update(up); else actToast("\u{1F5D1} Deleted (dry run \u2014 nothing saved)");
+    Object.keys(up).forEach(function(x){ actPut(iso,x,null); });
+    if(actRun&&actRun.iso===iso&&up.hasOwnProperty(actRun.id)) actStop();
+    actClose(); actPaint(); return true;
+  });
 }
 
 // ── Done's plays-log line (its key kept on the record) and the brother's or sister's Done / Undo / Pick ──

@@ -45,6 +45,8 @@ const ACT_PAIRS=[
    "    actLog(P,r,ts);   // ACTTIME2: the School Room's plays log, its push key kept on the record (logKey) so ↩ Undo can take the line back\n    actMateDone(iso,r,ts,n);   // ACTTIME2: the brother or sister is done too, paid once on their own record\n    r.done=ts;"],
   ["    db.ref(\"actTime/\"+iso+\"/\"+id).update({done:null,bid:null});\n",
    "    if(r.logKey) db.ref(\"play/plPlays/\"+r.logKey).remove();   // ACTTIME2: the plays-log line Done added\n    db.ref(\"actTime/\"+iso+\"/\"+id).update(r.logKey?{done:null,bid:null,logKey:null}:{done:null,bid:null});   // ACTTIME2: + logKey (a step-1 Done has none: the same update as before)\n"],
+  ["  const r=actRec(iso,id); if(!r||!r.done) return false;\n",
+   "  const r=actRec(iso,id), M0=r&&!r.done?actMate(iso,r):null; if(M0&&M0.r.done) return actUndo(iso,M0.id);   // ACTTIME2: only the partner is done — undo that one\n  if(!r||!r.done) return false;\n"],
   ["  delete r.done; delete r.bid; actPaint(); return true;\n",
    "  actMateUndo(iso,r);   // ACTTIME2: the brother or sister's Done undone too\n  delete r.done; delete r.bid; delete r.logKey; actPaint(); return true;   // ACTTIME2: + logKey\n"],
   ["    if(kid&&actKids().some(function(k){ return k.id===kid; })) actP.kids[kid]=1;\n",
@@ -86,9 +88,9 @@ ok("play.js is untouched by step 2",PLAY.indexOf("ACTTIME2")<0);
   ok("no week, scheduler, sweep or projection name in step 2",!/weekData|mlQueueLay|packDay|packAround|mlEveningSweep|wkProj|REPROJ|relayWeek/.test(all.replace(/\/\/[^\n]*/g,""))); }
 { const code=BLOCK.split("\n").filter(l=>!/^\s*\/\//.test(l)).join("\n");
   const w=code.match(/db\.ref\([^)]*\)\.(set|update|remove|transaction|push)\(/g)||[];
-  ok("the block's saves: edit/sibling one update · delete one update · log push + key · partner done tx, bid, log remove, undo update, pick (9 sites)",w.length===9,w);
+  ok("the block's saves: together-plan update · edit update · delete update · log push + key · partner done tx, bid, log remove, undo update, pick (10 sites)",w.length===10,w);
   ok("…each behind actLive(): three one-liners, the partner's Done after its dry-run return, its Undo inside if(actLive()){, the log only from live paths",
-    count(code,"if(actLive()) db.ref(")===3&&/function actMateDone[^]*?if\(!actLive\(\)\)\{ if\(!m\.done\) m\.done=ts; return true; \}[^]*?db\.ref\(P\+"\/done"\)\.transaction/.test(code)&&/function actMateUndo[^]*?if\(actLive\(\)\)\{\n[^]*?db\.ref\("actTime\/"\+iso\+"\/"\+M\.id\)\.update/.test(code)&&count(ACT,"actLog(P,")===3); }   // its definition + Done's call + the partner's
+    count(code,"if(actLive()) db.ref(")===3&&code.indexOf('if(keys.length&&actLive()) db.ref("actTime").update(up);')>0&&/function actMateDone[^]*?if\(!actLive\(\)\)\{ if\(!m\.done\) m\.done=ts; return true; \}[^]*?db\.ref\(P\+"\/done"\)\.transaction/.test(code)&&/function actMateUndo[^]*?if\(actLive\(\)\)\{\n[^]*?db\.ref\("actTime\/"\+iso\+"\/"\+M\.id\)\.update/.test(code)&&count(ACT,"actLog(P,")===3); }   // its definition + Done's call + the partner's
 const GROW=Buffer.byteLength(SRC)-Buffer.byteLength(BASE), AGROW=Buffer.byteLength(ACT)-Buffer.byteLength(ACT_BASE);
 console.log("  (index.html +"+GROW+" bytes; acttime.js +"+AGROW+" bytes → "+Buffer.byteLength(ACT)+")");
 ok("index.html grows under 200 bytes; the rest is in the lazy acttime.js",GROW>0&&GROW<200,GROW);
@@ -116,7 +118,7 @@ async function world(o){
   W.at=async(iso,h,m)=>{ clock.now=hm(iso,h,m); await flush(2000); };
   W.R('__HARNESS_NO_RENDER=true; tab="kids"; var __toasts=[]; gwShowToast=function(s){ __toasts.push(String(s)); };');
   W.writes=async expr=>{ const m=W.db.log.length; const v=W.R(expr); await flush(3000); return {v:v,w:W.db.log.slice(m).map(l=>l.op+" "+l.path),L:W.db.log.slice(m)}; };
-  W.writesP=async expr=>{ const m=W.db.log.length; W.R('var __pv=undefined; Promise.resolve('+expr+').then(function(v){ __pv=v; });'); await flush(1500); await flush(1500); return {v:W.R("__pv"),w:W.db.log.slice(m).map(l=>l.op+" "+l.path)}; };
+  W.writesP=async expr=>{ const m=W.db.log.length; W.R('var __pv=undefined; Promise.resolve('+expr+').then(function(v){ __pv=v; });'); await flush(1500); await flush(1500); return {v:W.R("__pv"),w:W.db.log.slice(m).map(l=>l.op+" "+l.path),L:W.db.log.slice(m)}; };
   W.toast=()=>W.R('__toasts[__toasts.length-1]');
   return W;
 }
@@ -306,42 +308,82 @@ const T="2026-11-10";
 
   // ── 7 · ✏️ Edit (Mom) ──
   console.log("7 · ✏️ Edit (Mom only)");
+  const leafOnly=(L,ids)=>L.every(l=>l.keys.every(k=>{ const a=k.split("/"); return a.length===3&&ids.indexOf(a[1])>=0&&["kid","act","t","kinds","mins","at","with","pick"].indexOf(a[2])>=0; }));
   { const r0=await N.writesP('(function(){ haMomOff(); var x=actEdit("'+T+'","'+OWN+'"); haMomOn(); return x; })()');
     ok("not Mom: refused, no sheet",r0.v===false&&r0.w.length===0);
     N.R('actClose()'); const r=await N.writesP('actEdit("'+T+'","'+MOM+'")'); const sh=sheet(N);
-    ok("Mom: the plan sheet filled in — \u201c✏️ Edit the plan\u201d, the idea, Kid A, 20 min, 2:00 PM, With Mom, \u201c✓ Save changes\u201d",r.v===true&&r.w.length===0&&sh.indexOf("\u270F\uFE0F Edit the plan")>0&&/data-actp-one="1"[^>]*background:#0f766e/.test(sh)&&/data-actp-kid="kid_a"[^>]*background:#0f766e/.test(sh)&&/data-actp-mins="20"[^>]*background:#0f766e/.test(sh)&&sh.indexOf('<option value="840" selected>')>0&&/data-actp-with="mom"[^>]*background:#0f766e/.test(sh)&&sh.indexOf("\u2713 Save changes")>0&&sh.indexOf("Plan it</button>")<0,sh.slice(0,400));
+    ok("Mom: the plan sheet filled in — “✏️ Edit the plan”, the idea, Kid A, 20 min, 2:00 PM, With Mom, “✓ Save changes”",r.v===true&&r.w.length===0&&sh.indexOf("✏️ Edit the plan")>0&&/data-actp-one="1"[^>]*background:#0f766e/.test(sh)&&/data-actp-kid="kid_a"[^>]*background:#0f766e/.test(sh)&&/data-actp-mins="20"[^>]*background:#0f766e/.test(sh)&&sh.indexOf('<option value="840" selected>')>0&&/data-actp-with="mom"[^>]*background:#0f766e/.test(sh)&&sh.indexOf("✓ Save changes")>0&&sh.indexOf("Plan it</button>")<0,sh.slice(0,400));
     N.R('actPlanKid("kid_b")'); ok("an edit is one kid's plan: tapping Kid B moves it to Kid B",N.R('JSON.stringify(actP.kids)')==='{"kid_b":1}'); N.R('actPlanKid("kid_a")');
-    N.R('actP.mins=45; actWithSet("dad"); actPlanDay("2026-11-12")');
-    const before=N.db.get("actTime/"+T+"/"+MOM);
-    const s=await N.writes('actPlanSave()'), rec=N.db.get("actTime/2026-11-12/"+MOM);
-    ok("✓ Save changes: ONE update — the record moved to Thu 11/12 (null at 11/10), 45 min, with Dad, same id / ts / by",s.w.length===1&&s.w[0]==="update actTime"&&s.L[0].keys.slice().sort().join()===["2026-11-10/"+MOM,"2026-11-12/"+MOM].join()&&N.db.get("actTime/"+T+"/"+MOM)===null&&rec.mins===45&&JSON.stringify(rec.with)==='{"k":"dad"}'&&rec.ts===before.ts&&rec.by==="mom"&&rec.at===840&&rec.act===before.act,[s.w,rec]);
+    N.R('actP.mins=45; actWithSet("dad")');
+    const s0=await N.writesP('actPlanSave()');
+    ok("✓ Save changes, the same day: ONE update of only the leaves that changed (mins, with) — never the whole record, never done / bid / logKey",s0.w.length===1&&s0.w[0]==="update actTime"&&s0.L[0].keys.slice().sort().join()===[T+"/"+MOM+"/mins",T+"/"+MOM+"/with"].join()&&N.db.get("actTime/"+T+"/"+MOM+"/mins")===45&&JSON.stringify(N.db.get("actTime/"+T+"/"+MOM+"/with"))==='{"k":"dad"}',s0.L);
+    await N.writesP('actEdit("'+T+'","'+MOM+'")'); const s1=await N.writesP('actPlanSave()');
+    ok("…nothing changed: nothing written (“Nothing changed”)",s1.w.length===0&&N.toast()==="Nothing changed");
+    await N.writesP('actEdit("'+T+'","'+MOM+'")'); N.R('actPlanDay("2026-11-12")');
+    const before=JSON.parse(JSON.stringify(N.db.get("actTime/"+T+"/"+MOM)));
+    const s=await N.writesP('actPlanSave()'), rec=N.db.get("actTime/2026-11-12/"+MOM);
+    ok("another day: ONE update — the record moved whole to Thu 11/12 (null at 11/10), same id / ts / by / plan",s.w.length===1&&s.w[0]==="update actTime"&&s.L[0].keys.slice().sort().join()===["2026-11-10/"+MOM,"2026-11-12/"+MOM].join()&&N.db.get("actTime/"+T+"/"+MOM)===null&&rec.mins===45&&JSON.stringify(rec.with)==='{"k":"dad"}'&&rec.ts===before.ts&&rec.by==="mom"&&rec.at===840&&rec.act===before.act,[s.w,rec]);
     ok("…the sheet closes; today's agenda no longer lists it",N.R('document.getElementById("act-sheet").style.display')==="none"&&probe(N,true).mpMom.indexOf(MOM)<0); }
   { await N.writesP('actEdit("'+T+'","'+PA+'")');
     ok("editing a together plan: With a brother or sister, Kid B picked",N.R('JSON.stringify([actP.w,actP.mate,actP.kids])')==='["kid","kid_b",{"kid_a":1}]');
-    N.R('actWithSet("own")'); const s=await N.writes('actPlanSave()');
-    ok("…→ On their own: ONE update — Kid A's record rewritten without with, Kid B's record removed",s.w.length===1&&s.L[0].keys.slice().sort().join()===[T+"/"+PA,T+"/"+PB].sort().join()&&N.db.get("actTime/"+T+"/"+PB)===null&&!N.db.get("actTime/"+T+"/"+PA+"/with")&&N.db.get("actTime/"+T+"/"+PA+"/kid")==="kid_a",s.L);
-    await N.writesP('actEdit("'+T+'","'+PA+'")'); N.R('actWithSet("kid"); actMateSet("kid_c")'); const s2=await N.writes('actPlanSave()'), ids=JSON.parse(JSON.stringify(s2.v));
+    N.R('actWithSet("own")'); const s=await N.writesP('actPlanSave()');
+    ok("…→ On their own: ONE update — Kid A's with leaf cleared, Kid B's record removed",s.w.length===1&&s.L[0].keys.slice().sort().join()===[T+"/"+PA+"/with",T+"/"+PB].sort().join()&&N.db.get("actTime/"+T+"/"+PB)===null&&!N.db.get("actTime/"+T+"/"+PA+"/with")&&N.db.get("actTime/"+T+"/"+PA+"/kid")==="kid_a",s.L);
+    await N.writesP('actEdit("'+T+'","'+PA+'")'); N.R('actWithSet("kid"); actMateSet("kid_c")'); const s2=await N.writesP('actPlanSave()'), ids=JSON.parse(JSON.stringify(s2.v));
     const a=N.db.get("actTime/"+T+"/"+PA), c=N.db.get("actTime/"+T+"/"+ids[1]);
-    ok("…→ with Kid C: ONE update adds Kid C's linked record (same plan)",s2.w.length===1&&ids[0]===PA&&ids.length===2&&c.kid==="kid_c"&&JSON.stringify(c.with)===JSON.stringify({k:"kid",kid:"kid_a",id:PA})&&JSON.stringify(a.with)===JSON.stringify({k:"kid",kid:"kid_c",id:ids[1]})&&c.t===a.t&&c.ts===a.ts,[a,c]);
+    ok("…→ with Kid C: ONE update — Kid A's with leaf + Kid C's new linked record (same plan)",s2.w.length===1&&s2.L[0].keys.slice().sort().join()===[T+"/"+PA+"/with",T+"/"+ids[1]].sort().join()&&ids[0]===PA&&ids.length===2&&c.kid==="kid_c"&&JSON.stringify(c.with)===JSON.stringify({k:"kid",kid:"kid_a",id:PA})&&JSON.stringify(a.with)===JSON.stringify({k:"kid",kid:"kid_c",id:ids[1]})&&c.t===a.t&&c.ts===a.ts,[a,c,s2.L]);
     global.PC=ids[1]; }
-  { await N.writesP('actEdit("'+T+'","'+ANYP[0]+'")'); N.R('actP.mins=30'); const s=await N.writes('actPlanSave()');
-    ok("editing only the length of a picked together plan keeps both kids' pick",s.w.length===1&&N.db.get("actTime/"+T+"/"+ANYP[0]+"/pick")&&N.db.get("actTime/"+T+"/"+ANYP[1]+"/pick")&&N.db.get("actTime/"+T+"/"+ANYP[1]+"/mins")===30); }
+  { await N.writesP('actEdit("'+T+'","'+ANYP[0]+'")'); N.R('actP.mins=30'); const s=await N.writesP('actPlanSave()');
+    ok("editing only the length of a picked together plan: the two mins leaves, both picks kept",s.w.length===1&&leafOnly(s.L,ANYP)&&s.L[0].keys.length===2&&N.db.get("actTime/"+T+"/"+ANYP[0]+"/pick")&&N.db.get("actTime/"+T+"/"+ANYP[1]+"/pick")&&N.db.get("actTime/"+T+"/"+ANYP[1]+"/mins")===30,s.L); }
   { await N.writesP('actEdit("'+T+'","s3")'); const sh=sheet(N);
-    ok("editing a 🙋 \u201cnow\u201d plan (11:01 AM) keeps its own time on the list, selected",sh.indexOf('<option value="661" selected>11:01 AM</option>')>0); N.R('actClose()'); }
+    ok("editing a 🙋 “now” plan (11:01 AM) keeps its own time on the list, selected",sh.indexOf('<option value="661" selected>11:01 AM</option>')>0); N.R('actClose()'); }
   { await N.writes('actDone("'+T+'","'+OWN+'")'); const r=await N.writesP('actEdit("'+T+'","'+OWN+'")');
-    ok("after ✓ Done: Edit is refused (\u201cIt\u2019s done — ↩ Undo it first\u201d)",r.v===false&&r.w.length===0&&N.toast()==="It\u2019s done \u2014 \u21A9 Undo it first"); }
+    ok("after ✓ Done: Edit is refused (“It’s done — ↩ Undo it first”)",r.v===false&&r.w.length===0&&N.toast()==="It’s done — ↩ Undo it first"); }
+
+  // ── 7b · hub review 2026-12-04: a kid's ✓ Done on ANOTHER device inside this device's minute-old copy ──
+  console.log("7b · Done on another device, then Mom's Edit / Delete (this device's copy is a minute old)");
+  const otherDone=(id,extra)=>N.db.api("dev_b").ref("actTime/"+T+"/"+id).update(Object.assign({done:hm(T,12,0)},extra||{}));
+  const stale=()=>N.R('_actC["'+T+'"].v=JSON.parse(JSON.stringify(_actC["'+T+'"].v))');   // this device's own copy (the sandbox shares saved objects)
+  { const LN=N.db.listeners.length; await N.writesP('actPlanSheet("'+AID+'","kid_d")'); N.R('actWithSet("mom")'); const R1=JSON.parse(JSON.stringify(N.R('actPlanSave()')))[0];
+    stale(); otherDone(R1,{bid:"bdOther",logKey:"-POther"}); await N.flush(1000);
+    ok("(set-up) the database says done + paid; this device's copy still says not done",!!N.db.get("actTime/"+T+"/"+R1+"/done")&&N.R('!actRec("'+T+'","'+R1+'").done'));
+    const o=await N.writesP('actEdit("'+T+'","'+R1+'")'); N.R('actP.mins=60');
+    ok("the sheet still opens from the old copy…",o.v===true&&sheet(N).indexOf("Edit the plan")>0);
+    const s=await N.writesP('actPlanSave()');
+    ok("…✓ Save changes reads the record fresh and refuses (“It’s done — ↩ Undo it first”): nothing written",JSON.stringify(s.v)==="[]"&&s.w.length===0&&N.toast()==="It’s done — ↩ Undo it first");
+    const rec=N.db.get("actTime/"+T+"/"+R1);
+    ok("…done / bid / logKey untouched, the stars' record intact; the fresh read shows Done ✓ with ↩ Undo on Mom's agenda",rec.done&&rec.bid==="bdOther"&&rec.logKey==="-POther"&&rec.mins===20&&N.R('!!actRec("'+T+'","'+R1+'").done')&&(function(){ const m=partOf(probe(N,true).mpMom), i=m.indexOf('data-act-row="'+R1+'"'), j=m.indexOf('data-act-row="',i+5), seg=m.slice(i,j>0?j:m.length); return i>0&&seg.indexOf('data-act-undo="1"')>0&&seg.indexOf("data-act-ed")<0; })());
+    const R2=JSON.parse(JSON.stringify((await N.writesP('(function(){ actPlanSheet("'+AID+'","kid_d"); return 1; })()'),N.R('actPlanSave()'))))[0];
+    stale(); otherDone(R2); await N.flush(1000);
+    ok("(set-up) a second plan, done on the other device, not here",N.R('!actRec("'+T+'","'+R2+'").done'));
+    const d=await N.writesP('actDel("'+T+'","'+R2+'")');
+    ok("🗑 Delete reads fresh and refuses: nothing written, the record stays",d.v===false&&d.w.length===0&&!!N.db.get("actTime/"+T+"/"+R2+"/done")&&N.toast()==="It’s done — ↩ Undo it first");
+    await N.writesP('actPlanSheet("'+AID+'","kid_c")'); N.R('actWithSet("kid"); actMateSet("kid_d")'); const P2=JSON.parse(JSON.stringify(N.R('actPlanSave()')));
+    stale(); otherDone(P2[1]); await N.flush(1000);
+    await N.writesP('actEdit("'+T+'","'+P2[0]+'")'); N.R('actP.mins=10'); const e=await N.writesP('actPlanSave()'), x=await N.writesP('actDel("'+T+'","'+P2[0]+'")');
+    ok("a together plan whose PARTNER was done elsewhere: Edit and Delete of the other kid's record both refuse, nothing written",JSON.stringify(e.v)==="[]"&&e.w.length===0&&x.v===false&&x.w.length===0&&N.db.get("actTime/"+T+"/"+P2[0]+"/mins")===20);
+    ok("the fresh reads are .once only: no listener added",N.db.listeners.length===LN,[LN,N.db.listeners.length]);
+    global.P2=P2; global.R1=R1; }
+
+  // ── 7c · hub review 2026-12-04: only the partner is done (e.g. ✓ on a device still on step 1) ──
+  console.log("7c · a pair where only the partner is done");
+  { const m=partOf(probe(N,true).mpMom), seg=id=>{ const i=m.indexOf('data-act-row="'+id+'"'), j=m.indexOf('data-act-row="',i+5); return i<0?"":m.slice(i,j>0?j:m.length); };
+    ok("Mom's agenda: the pair is ONE row — the done partner's — with Done ✓ and ↩ Undo, no Edit/Delete",seg(P2[0])===""&&seg(P2[1]).indexOf("Done ✓")>0&&seg(P2[1]).indexOf('data-act-undo="1"')>0&&seg(P2[1]).indexOf("data-act-ed")<0&&seg(P2[1]).indexOf("\u{1F46B} with Kid C")>0,seg(P2[1]).slice(0,500));
+    const u=await N.writes('actUndo("'+T+'","'+P2[0]+'")');
+    ok("↩ Undo on the not-done record finds the done partner and undoes it (one update, nothing else)",u.v===true&&JSON.stringify(u.w)==='["update actTime/'+T+'/'+P2[1]+'"]'&&N.db.get("actTime/"+T+"/"+P2[1]+"/done")===null&&N.db.get("actTime/"+T+"/"+P2[0]+"/done")===null);
+    const m2=partOf(probe(N,true).mpMom);
+    ok("…the row is back to the first record, with ✏️ Edit · 🗑 Delete",m2.indexOf('data-act-row="'+P2[0]+'"')>0&&m2.indexOf('data-act-row="'+P2[1]+'"')<0&&(function(){ const i=m2.indexOf('data-act-row="'+P2[0]+'"'), j=m2.indexOf('data-act-row="',i+5); return m2.slice(i,j>0?j:m2.length).indexOf('data-act-edit="1"')>0; })()); }
 
   // ── 8 · 🗑 Delete (Mom) ──
   console.log("8 · 🗑 Delete (Mom only; not after Done)");
-  { const r0=await N.writes('(function(){ haMomOff(); var x=[actDelAsk("'+T+'","'+GUEST+'"),actDel("'+T+'","'+GUEST+'")]; haMomOn(); return JSON.stringify(x); })()');
+  { const r0=await N.writesP('(function(){ haMomOff(); var x=[actDelAsk("'+T+'","'+GUEST+'"),actDel("'+T+'","'+GUEST+'")]; haMomOn(); return JSON.stringify(x); })()');
     ok("not Mom: refused, nothing written",r0.v==="[false,false]"&&r0.w.length===0);
-    const d=await N.writes('JSON.stringify([actDelAsk("'+T+'","'+OWN+'"),actDel("'+T+'","'+OWN+'")])');
-    ok("a done plan: refused, nothing written",d.v==="[false,false]"&&d.w.length===0&&N.db.get("actTime/"+T+"/"+OWN));
+    const d0=await N.writes('actDelAsk("'+T+'","'+OWN+'")'), d=await N.writesP('actDel("'+T+'","'+OWN+'")');
+    ok("a done plan: refused, nothing written",d0.v===false&&d.v===false&&d0.w.length===0&&d.w.length===0&&N.db.get("actTime/"+T+"/"+OWN));
     await N.writes('actUndo("'+T+'","'+OWN+'")');
-    ok("…after ↩ Undo the sheet asks \u201c🗑 Delete this plan?\u201d",N.R('actDelAsk("'+T+'","'+OWN+'")')===true&&sheet(N).indexOf("\u{1F5D1} Delete this plan?")>0&&sheet(N).indexOf('data-actd-yes="1"')>0);
-    const x=await N.writes('actDel("'+T+'","'+OWN+'")');
+    ok("…after ↩ Undo the sheet asks “🗑 Delete this plan?”",N.R('actDelAsk("'+T+'","'+OWN+'")')===true&&sheet(N).indexOf("\u{1F5D1} Delete this plan?")>0&&sheet(N).indexOf('data-actd-yes="1"')>0);
+    const x=await N.writesP('actDel("'+T+'","'+OWN+'")');
     ok("…🗑 Delete: ONE update of a null at the record (actTime/<day>, key = its id)",x.v===true&&JSON.stringify(x.w)==='["update actTime/'+T+'"]'&&x.L[0].keys.join()===OWN&&N.db.get("actTime/"+T+"/"+OWN)===null&&probe(N,true).mpMom.indexOf(OWN)<0);
-    const y=await N.writes('actDel("'+T+'","'+PC+'")');
+    const y=await N.writesP('actDel("'+T+'","'+PC+'")');
     ok("a together plan: ONE update removes both kids' records",y.w.length===1&&y.L[0].keys.slice().sort().join()===[PA,PC].sort().join()&&N.db.get("actTime/"+T+"/"+PA)===null&&N.db.get("actTime/"+T+"/"+PC)===null); }
 
   // ── 9 · nothing in dry-run ──
