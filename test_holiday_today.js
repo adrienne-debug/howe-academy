@@ -54,12 +54,13 @@ ok("the control differs from this tree by those five pieces only (put back, it i
     && /function nstW\(\)\{ return typeof db!=="undefined"&&!!db&&!_dryRun\(\); \}/.test(code) && /function nstStart\(\)\{[^]*?!nstW\(\)\)\{ renderAll\(\); return null; \}[^]*?db\.ref\(P\)/.test(code) && /function nstBackGo\(\)\{ if\(!momHere\(\)\|\|!nstW\(\)\) return null;/.test(code)
     && !/\.update\(|\.transaction\(|HA_LS|localStorage|setTimeout|setInterval/.test(code));
   ok("no regex lookbehind, no optional chaining / ??, no 🔀; no kid or family name in the change", !/\(\?<[=!]|\?\.[a-zA-Z_(\[]|\?\?/.test(code + tagged) && SRC.indexOf("\u{1F500}") < 0 && !/lincoln|ellis|lucy|julian|adrienne|howe/i.test(BLOCK.replace(/Adrienne's "do all 5"/, "") + tagged)); }
-{ const code0 = BLOCK.replace(/\/\/[^\n]*/g, ""), names = [], re = /(?:^|\n)(?:function|let|const) ([A-Za-z_$][\w$]*)|\b(NST_[A-Z])=/g; let mm; while ((mm = re.exec(code0))) if (names.indexOf(mm[1] || mm[2]) < 0) names.push(mm[1] || mm[2]);
-  const others = fs.readdirSync(__dirname).filter(f => /\.js$/.test(f) && !/^test_/.test(f)).map(f => [f, fs.readFileSync(path.join(__dirname, f), "utf8")]), rest = SRC.slice(0, B0) + SRC.slice(B0 + BLOCK.length);
-  const clash = names.filter(n => others.some(o => new RegExp("\\b" + n.replace(/\$/g, "\\$") + "\\b").test(o[1])) || new RegExp("\\b" + n + "\\b").test(CHANGES.slice(1).reduce((s, c) => s.split(c[2]).join(c[1]), rest)));
-  ok("the block's " + names.length + " top-level names (" + names.join(", ") + ") are named nowhere else — not in index.html outside it, not in any lazy file (house.js shares the page's global scope)", names.length >= 15 && names.indexOf("nstOpen") >= 0 && names.indexOf("NST_L") >= 0 && !clash.length, clash); }
 const CONTROL_PATH = path.join(os.tmpdir(), "holiday_today_control_" + process.pid + ".html");
 fs.writeFileSync(CONTROL_PATH, CONTROL);
+{ const code0 = BLOCK.replace(/\/\/[^\n]*/g, ""), names = [], re = /(?:^|\n)(?:function|let|const) ([A-Za-z_$][\w$]*)|\b(NST_[A-Z])=/g; let mm; while ((mm = re.exec(code0))) if (names.indexOf(mm[1] || mm[2]) < 0) names.push(mm[1] || mm[2]);
+  // the app's own files only: the lazy .js files index.html names (never a test or a scratch copy of one lying beside it)
+  const others = fs.readdirSync(__dirname).filter(f => /\.js$/.test(f) && !/test/i.test(f) && SRC.indexOf(f) >= 0).map(f => [f, fs.readFileSync(path.join(__dirname, f), "utf8")]);
+  const clash = names.filter(n => { const re = new RegExp("\\b" + n + "\\b"); return re.test(CONTROL) || others.some(o => re.test(o[1])); });
+  ok("the block's " + names.length + " top-level names (" + names.join(", ") + ") are named nowhere else — not in the control (this tree without the feature), not in any lazy file index.html loads (house.js … share the page's global scope): " + others.length + " files", others.length >= 5 && others.some(o => o[0] === "house.js") && names.length >= 15 && names.indexOf("nstOpen") >= 0 && names.indexOf("NST_L") >= 0 && !clash.length, clash); }
 
 // ── the world (test_holiday_home.js's family, no break of its own) ──
 function tree(o) {
