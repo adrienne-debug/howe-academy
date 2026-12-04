@@ -79411,10 +79411,10 @@ function ckSpentPlan(tasks,ctx){
       let g=null; const s=ctx.sessionOf(t.who,sid), st=ctx.stateOf(t.who,sid)||{f:{},day:{}};
       let why=null, cards=[];
       if(!s) why="ended";
-      else if(s.kind==="checkup"){ cards=ctx.cardsOf(s)||[]; if(cards.length&&ckPlan(cards,s,st).complete) why="done"; }   // no cards (unit not in) is never "done"
+      else if(s.kind==="checkup"){ cards=ctx.cardsOf(s)||[]; if((cards.length&&ckPlan(cards,s,st).complete)||(s.whole&&st.fin)) why="done"; }   // no cards (unit not in) is never "done" · 🩺 CKWEND: a whole one Mom ended (fin) is, answered or not
       if(why){
         const lbl=s?String(s.name||"").replace(/^\s*check-?\s*up\s*:?\s*/i,""):String(sub.display||t.subjectKey).replace(/\s*check-?\s*up\s*/ig," ");
-        g={kid:t.who,sid:sid,why:why,label:lbl.trim()||"The",removed:[],score:ckSpentScore(st,cards),today:!!((st.day||{})[ctx.todayKey])};
+        g={kid:t.who,sid:sid,why:why,label:lbl.trim()||"The",removed:[],score:ckSpentScore(st,cards),today:!!((st.day||{})[ctx.todayKey]),early:!!(st.fin&&st.fin.early)};   // 🩺 CKWEND
         order.push(gk);
       }
       groups[gk]=g;
@@ -79431,7 +79431,7 @@ function ckSpentText(g,kidName){
   const sc=g.score||{total:0}, nums=sc.total?(sc.right+" of "+sc.total+" right"+(sc.slow?" ("+sc.slow+" took a moment)":"")):"";
   const miss=(sc.missed&&sc.missed.length)?" · missed "+sc.missed.length+": "+sc.missed.slice(0,12).join(", ")+(sc.missed.length>12?" +"+(sc.missed.length-12)+" more":""):"";
   const head=g.label+" check-up came off "+kidName+"’s schedule — ";
-  if(g.why==="done") return head+"done"+(sc.last?" "+ckSpentDate(sc.last):"")+(nums?": "+nums:"")+miss;
+  if(g.why==="done") return head+(g.early?"ended early":"done")+(sc.last?" "+ckSpentDate(sc.last):"")+(nums?": "+nums:"")+miss;   // 🩺 CKWEND
   return head+"ended by Mom"+(nums?": "+nums+" so far":"")+miss;
 }
 function ckSpentHeal(){
@@ -79717,12 +79717,10 @@ function ckwResultsHtml(kid,s,esc){
   h+=ckwEndHtml(kid,s,R,esc);   // CKWHOLE2: ⏹ End the check-up here (Mom, a running one)
   return h+'</div>';
 }
-// CKWHOLE2_START — ⏹ End a whole-unit check-up early, from its results box on the unit page (approved 2026-12-04, "also do all next steps").
-// Before this the only way was Mom HQ ▸ the kid's study sessions ▸ the 🩺 row ▸ Delete, which threw the results away. One tap asks on
-// the page (no dialog); Yes finishes it as the last answer does (ckwFinish → the fin leaf, early:true; the hold lifts; the unit's normal
-// start begins the ✗ and never-asked cards a few at a time), then the CKSPENT heal as ckTap runs. The session record stays, so the
-// answered cards keep their results and the box says "Check-up ended early ✓". Mom only (not Dad's link, not a kid); a running whole
-// check-up only. Writes only the fin leaf and the started cards' indexes, and nothing in dry run (ckwLive).
+// CKWHOLE2_START — ⏹ End a running whole-unit check-up from its results box (Mom, not Dad's link; approved 2026-12-04). Before: only Mom HQ
+// ▸ Delete. Asks on the page; Yes = the last answer's finish: ckwFinish (fin leaf, early:true; hold lifts; ckwStart begins the first ✗ /
+// never-asked cards) + mastery/<kid> indexes, then ckSpentHeal (week/tasks ids, …/off, one minAlerts note "ended early"; CKWEND lines).
+// The record stays, so answers keep their results: "Check-up ended early ✓". Nothing in dry run.
 let ckwEndAsk=null;   // {kid,sid} — the open "End …?" ask
 function ckwEndMom(){ return typeof momHere==="function"&&momHere()&&!(typeof _kioskD==="function"&&_kioskD()); }
 function ckwEndHtml(kid,s,R,esc){

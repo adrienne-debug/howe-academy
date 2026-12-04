@@ -6,7 +6,8 @@
 //   · Yes → the fin leaf (early:true), the hold lifts, ckwStart (the unit's normal start) begins the first few ✗ / never-asked cards
 //   · answered cards keep their results · the box says "Check-up ended early ✓" · nothing written in dry run
 //   · a finished whole check-up and a staged check-up: identical to the control
-// HOUSE RULE: the control is THIS tree with the change taken out — the CKWHOLE2 block removed and every line tagged CKWHOLE2 undone
+// HOUSE RULE: the control is THIS tree with the change taken out — the CKWHOLE2 block removed and every line tagged CKWHOLE2 or CKWEND
+// (its three CKSPENT lines; a "CKWHOLE" tag there would be taken for a CKWHOLE line by test_checkup_whole_unit's own control) undone
 // (a changed line from the literal before/after pairs below, each found exactly once; an added line dropped). Never another commit.
 //   run: node test_checkup_end.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -15,7 +16,11 @@ const UNDO = [   // [the line's text now, the text it had before]
   ["function ckwFinish(kid,s,st,early){", "function ckwFinish(kid,s,st){"],
   ["fin:!!st.fin,early:!!(st.fin&&st.fin.early)};", "fin:!!st.fin};"],
   ["(R.early?'Check-up ended early ✓':'Check-up complete ✓'))", "'Check-up complete ✓')"],
-  ["if(R.learn&&!R.early) h+=", "if(R.learn) h+="]
+  ["if(R.learn&&!R.early) h+=", "if(R.learn) h+="],
+  ['if((cards.length&&ckPlan(cards,s,st).complete)||(s.whole&&st.fin)) why="done"; }   // no cards (unit not in) is never "done" · 🩺 CKWEND: a whole one Mom ended (fin) is, answered or not',
+   'if(cards.length&&ckPlan(cards,s,st).complete) why="done"; }   // no cards (unit not in) is never "done"'],
+  [",early:!!(st.fin&&st.fin.early)};   // 🩺 CKWEND", "};"],
+  ['return head+(g.early?"ended early":"done")+', 'return head+"done"+']
 ];
 function withoutCkwhole2(src) {
   const a = src.indexOf("// CKWHOLE2_START"), END = "// CKWHOLE2_END\n", b = src.indexOf(END);
@@ -23,9 +28,9 @@ function withoutCkwhole2(src) {
   UNDO.forEach(p => { if (src.split(p[0]).length !== 2) throw new Error("not exactly once: " + p[0]); });
   const out = [], undone = [], dropped = [];
   (src.slice(0, a) + src.slice(b + END.length)).split("\n").forEach(l => {
-    if (l.indexOf("CKWHOLE2") < 0) { out.push(l); return; }
+    if (l.indexOf("CKWHOLE2") < 0 && l.indexOf("CKWEND") < 0) { out.push(l); return; }
     const u = UNDO.find(x => l.indexOf(x[0]) >= 0);
-    if (u) { out.push(l.replace(u[0], u[1]).replace(/   \/\/ CKWHOLE2.*$/, "")); undone.push(u[1]); } else dropped.push(l.trim().slice(0, 50));
+    if (u) { out.push(l.replace(u[0], u[1]).replace(/   \/\/ (🩺 )?(CKWHOLE2|CKWEND).*$/, "")); undone.push(u[1]); } else dropped.push(l.trim().slice(0, 50));
   });
   return { src: out.join("\n"), undone, dropped };
 }
@@ -119,8 +124,8 @@ const ASKTXT = "Cards already answered keep their result. Cards not asked yet go
 function midway(src, o) { const w = world(src, o); startWhole(w, "pip"); w.ans = answer(w, ["c", "s", "m"]); noRun(w); w.writes.length = 0; return w; }
 
 console.log("── 0 · the control: this tree with CKWHOLE2 taken out ──");
-ok("the control: 4 changed lines undone, 3 added lines dropped, the block removed", CTRL.undone.length === 4 && CTRL.dropped.length === 3 && new Set(CTRL.undone).size === 4, { undone: CTRL.undone, dropped: CTRL.dropped });
-ok("the control lacks it (no CKWHOLE2, no ckwEnd…, no early, no ⏹ button)", !/CKWHOLE2|ckwEnd|R\.early|fin\.early|ended early|End the check-up here/.test(CTRL.src));
+ok("the control: 7 changed lines undone, 3 added lines dropped, the block removed", CTRL.undone.length === 7 && CTRL.dropped.length === 3 && new Set(CTRL.undone).size === 7, { undone: CTRL.undone, dropped: CTRL.dropped });
+ok("the control lacks it (no CKWHOLE2, no ckwEnd…, no early, no ⏹ button)", !/CKWHOLE2|CKWEND|ckwEnd|R\.early|fin\.early|g\.early|ended early|End the check-up here/.test(CTRL.src));
 ok("the control still has the whole check-up (CKWHOLE)", /CKWHOLE_START/.test(CTRL.src) && /function ckwFinish\(kid,s,st\)\{/.test(CTRL.src));
 
 console.log("\n── 1 · the button: Mom only, a running whole check-up only ──");
@@ -186,6 +191,8 @@ console.log("\n── 3 · Yes, end it: the hold lifts, the unit's normal start 
   ok("written: the started cards only, by index (targeted)", up.length === 1 && up[0][0] === "update" && J(Object.keys(JSON.parse(up[0][2])).map(Number)) === J(started.map((_, i) => n0 + i)));
   ok("its week card comes off as on the last answer (CKSPENT: the one task id, an “off” marker, one note to Mom)",
     w.writes.some(x => x[0] === "update" && x[1] === "week1/tasks" && x[2] === J({ t_ck1: null })) && w.writes.some(x => x[1] === "mastery/pip_checkup/" + sid + "/off") && w.writes.some(x => /^week1\/minAlerts\/ckoff_/.test(x[1])));
+  const note = w.writes.find(x => /^week1\/minAlerts\/ckoff_/.test(x[1]));
+  ok("Mom's note says “ended early”, not “done”", note && /check-up came off pip’s schedule — ended early Dec 2: 2 of 3 right \(1 took a moment\) · missed 1: /.test(JSON.parse(note[2]).text) && !/— done/.test(JSON.parse(note[2]).text), note && JSON.parse(note[2]).text);
   ok("nothing else written (no session removed, no whole node, no answers rewritten)", w.writes.every(x => ["mastery/pip_checkup/" + sid + "/fin", "mastery/pip", "week1/tasks", "mastery/pip_checkup/" + sid + "/off"].indexOf(x[1]) >= 0 || /^week1\/minAlerts\/ckoff_/.test(x[1])), w.writes.map(x => x[0] + " " + x[1]));
   // answered cards keep their results
   ok("answered cards keep their cards exactly", JSON.parse(before).every((it, i) => J(w.M.pip[i]) === J(it)));
@@ -215,6 +222,15 @@ console.log("\n── 4 · not Mom / not a whole check-up / no answers yet ─�
   const iu = z.ctx.ckwEnd("pip", z.sid);
   ok("ended before any answer: fin written, the first few of every deck start", iu && Object.keys(iu).length === 10 && z.writes.filter(x => /\/fin$/.test(x[1])).length === 1 && z.ctx.ckState("pip", z.sid).fin.early === true);
   ok("…and the box says ended early, nothing to list", /Check-up ended early ✓/.test(rows(z)) && /✓ Knew it · 0/.test(rows(z)));
+  const run0 = src => { const v = world(src, { task: true }); startWhole(v, "pip"); v.writes.length = 0;
+    if (typeof v.ctx.ckwEnd === "function") v.ctx.ckwEnd("pip", v.sid);
+    else { const st = {}; v.M.pip_checkup = { [v.sid]: st }; v.ctx.ckwFinish("pip", v.sess(), st); v.ctx.ckSpentHeal(); }   // the control: the same finish by hand
+    return v; };
+  const e0 = run0(SRC), c0 = run0(CTRL.src);
+  const n0 = e0.writes.find(x => /^week1\/minAlerts\/ckoff_/.test(x[1]));
+  ok("ended before any answer WITH a week card: the 🩺 week card comes off (one targeted update)", e0.writes.some(x => x[0] === "update" && x[1] === "week1/tasks" && x[2] === J({ t_ck1: null })) && !e0.ctx.weekData.tasks.length, e0.writes.map(x => x[1]));
+  ok("…with its “off” marker and one note to Mom: “ended early”", e0.writes.some(x => x[1] === "mastery/pip_checkup/" + e0.sid + "/off" && JSON.parse(x[2]).why === "done") && n0 && / — ended early$/.test(JSON.parse(n0[2]).text), n0 && JSON.parse(n0[2]).text);
+  ok("control: the same finish with no answers left the week card on (the bug)", c0.ctx.weekData.tasks.length === 1 && !c0.writes.some(x => /week1/.test(x[1])), c0.writes.map(x => x[1]));
 }
 
 console.log("\n── 5 · dry run: nothing written ──");
@@ -238,6 +254,7 @@ console.log("\n── 6 · a finished whole check-up: identical to the control �
   ok("finished: the same cards, list, answers and fin (no early) as the control", a.items === b.items && a.bank === b.bank && a.st === b.st && !/early/.test(a.st));
   ok("finished: the same writes as the control", a.writes === b.writes);
   ok("finished: the same toasts and hold as the control", a.toasts === b.toasts && a.held === b.held);
+  ok("finished: Mom's note still says “done”", /check-up came off pip’s schedule — done Dec \d+: /.test(a.writes) && !/ended early/.test(a.writes));
 }
 
 console.log("\n── 7 · staged check-ups: identical to the control ──");
