@@ -445,6 +445,7 @@ function viewsHTML(s){
   const need=S.filter(L=>{const x=supState(L);return x==="need"||x==="was";}).length,open=T.filter(L=>!tdDone(L)).length,late=T.filter(L=>tdState(L)==="late").length;
   const nf=lines(s.id,"food").filter(L=>!parked(L)).length;
   const V=[["ideas","💡 Ideas",""],["sup","🧺 Supplies",need?need+" to get":""],["food","🍿 Food",nf?nf+"":""],["todo","✅ To-dos",open?open+" open"+(late?" · "+late+" overdue":""):""]].concat(isOut(s)?[["cost","💵 Cost",outTab(s)]]:[]);if(snView==="cost"&&!isOut(s))snView="ideas";   // OUTING: an outing's 💵 Cost
+  if(isVisit(s))V.push(["guests","👪 Guests",gsTab(s)]);else if(snView==="guests")snView="ideas";   // GUESTSTAY: a visit's 👪 Guests
   return '<div class="sn-views">'+V.map(v=>'<button class="sn-v'+(snView===v[0]?" on":"")+(v[0]==="todo"&&late?" late":"")+'" onclick="snViewSet(\''+v[0]+'\')">'+v[1]+(v[2]?'<small>'+v[2]+'</small>':"")+'</button>').join("")+'</div>';
 }
 // 🧺 Supplies: each idea's lines, soonest day first, then "Not scheduled yet", then the ones for the whole season.
@@ -536,7 +537,7 @@ function draw(){
   else{
     const S=seasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
-    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):(s.closed?"":addHTML())+listHTML(s)));}
+    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):(s.closed?"":addHTML())+listHTML(s)));}
   }
   snRoot.innerHTML=h+'</div>'+sheetHTML();
   if(snFocus){snFocus=false;try{const e=document.getElementById("sn-new");if(e&&e.focus)e.focus();}catch(e){}}
@@ -670,7 +671,7 @@ function lineSheet(){
 }
 function sheetHTML(){
   if(!snEdit)return "";
-  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
+  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
   return '<div id="sn-sheet" onclick="if(event.target.id===\'sn-sheet\')snCancel()"><div class="sn-sh"><button class="sn-x" onclick="snCancel()">✕</button>'+inner+'</div></div>';
 }
 
@@ -712,14 +713,14 @@ function snDelSeason(){
   if(!snEdit||snEdit.type!=="season"||!snEdit.id)return;
   if(ideasOf(snEdit.id).length){snEdit.msg="It still has ideas on it. Move it to 📜 Past instead.";draw();return;}
   if(!snEdit.ask){snEdit.ask=true;draw();return;}
-  const up={};up["seasons/list/"+snEdit.id]=null;if((snData.extra||{})[snEdit.id])up["seasons/extra/"+snEdit.id]=null;apply(up);snEdit=null;snSid=null;draw();
+  const up={};up["seasons/list/"+snEdit.id]=null;if((snData.extra||{})[snEdit.id])up["seasons/extra/"+snEdit.id]=null;gsDelUp(snEdit.id,up);/* GUESTSTAY */apply(up);snEdit=null;snSid=null;draw();
 }
 function snKids(){   // slice 3: ONE field — is this season open to the kids? (off until she taps)
   const s=season(curSid());if(!s||s.closed||!kidPageOk())return;const up={};up["seasons/list/"+s.id+"/kids"]=s.kids?null:true;apply(up);
   toast(s.kids?"🧒 Closed to the kids":"🧒 The kids can see it now — never the surprises");draw();
 }
 function snPick(sid){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}snFilter="all";snAsk=null;draw();}
-function snViewSet(v){snView=(v==="sup"||v==="todo"||v==="food"||v==="cost"/* OUTING */)?v:"ideas";snAsk=null;draw();}
+function snViewSet(v){snView=(v==="sup"||v==="todo"||v==="food"||v==="cost"/* OUTING */)?v:"ideas";if(v==="guests")snView=v;/* GUESTSTAY */snAsk=null;draw();}
 function snPastToggle(){snPast=!snPast;draw();}
 function snFilterSet(f){snFilter=SN_FILTERS.some(x=>x[0]===f)?f:"all";draw();}
 function snForToggle(w){if(snFor[w])delete snFor[w];else snFor[w]=true;const e=(typeof document!=="undefined")?document.getElementById("sn-new"):null,v=e?e.value:"";draw();
@@ -1612,9 +1613,283 @@ const OUT_CSS=`
 Object.assign(window,{snOutRow,snOutLine,snOutSave,snOutDel,snOutPaid,snOutMode,snOutFlag,snOutPlace,snOutCover,snOutReshare,snOutReset,snOutPartOpen,snOutPart,snOutOffer});
 window._snOutTest={isOut,outRec,outRows,outLines,outCalc,outDate,outParent,outOffer,outKidsOf,outHead,costViewHTML,outCardHTML,outApply,cents,money,OK:OUT_OK,COVER:OUT_COVER};
 // OUTING_END
+// GUESTSTAY_START — 🏡 a "Visit" plan with 👪 Guests: who comes and when they arrive and leave (on the family calendar), a reset list
+// for after they leave, and jobs to hand to a kid or a guest. Why (another family's mom, 2026-12-03): guests every day Dec 24 – Jan 2
+// (in-laws two days, then a brother-in-law's family of 4 plus in-laws for days only, then her own family one day). Of the guest ideas she
+// picked: "When each guest arrives and leaves (on the calendar)", "A reset list for after they leave", "Jobs I can hand to a kid or a
+// guest" (NOT a per-room get-ready list, NOT who sleeps where). Approved by Mom (the app's owner) 2026-12-04: "do all 5".
+// WHY A NEW KIND: a visit is its own plan, with its own first and last day, so a plan with no guests (a holiday, a summer list, an
+// outing…) looks and works exactly as before. A visit keeps everything a plan has (ideas, supplies, food, to-dos) plus 👪 Guests.
+// MOM ONLY (this page already is; every write here also checks momHere). THE APP NEVER NAMES A GUEST: every name is what Mom typed.
+// Data:
+//   seasons/extra/<sid>/visit/who/<gid>   {name, ad:<adults 0–99>, kd:<kids 0–99>, note?, stay?:true, reset?:true, ev:{a:<event id>, l:<event id>}, ts}
+//        The same row as the outing plan's who/<wid> {name, ad, kd, note, ts}, plus stay (sleeps over), reset (the reset list goes on
+//        Mom's list the day they leave) and the two calendar event ids. THE ROW KEEPS ONLY THE EVENT IDS: arriving and leaving day and
+//        time are the calendar events' own date/time (the planner's rule — the calendar is the one truth), so moving the event in the
+//        calendar moves the guest.
+//   calendar/events/<id>   the calendar's OWN record {title:"<name> arrive" | "<name> leave", date, time, who:"family", emoji:"🚗"|"👋",
+//        addedBy:"mom"} — written through the planner's apply() (the same 📅 door, so evHoldRelay sees it). Never mins/hold: an arrival
+//        never moves school. Editing a guest changes only the leaves that differ; removing a guest removes both events.
+//   seasons/extra/_guests/reset/<rid>     {t, ts}   THE reset list — kept once, used by every visit ("_guests" is never a plan id:
+//        slug() never makes a leading "_").
+//   seasons/extra/<sid>/todo/tg<YYYYMMDD>_<rid>  an ordinary whole-plan to-do {t, who:"mom", due:<leaving day>, gsDay, gsItem, list}
+//        + its copy on Mom's own list, momday/<leaving day>/todos/sn<id> (the planner's own copy shape) — one per reset line per
+//        leaving day still to come. Ordinary to-dos, so the existing rows, ticks, 🔴 NOW and the existing to-do pop-up all work; handing
+//        one to a kid there (Who + ⭐) sends it to that kid's jobs through the existing seasonJobs sync, and its copy leaves Mom's list.
+//   seasons/extra/<sid>/todo/<tid>        a job for a kid: an ordinary to-do {t, who:<kid>, due, stars?, gsJob:true} — the existing
+//        seasonJobs path sends it and pays its ⭐ on the tick (once, through bankDirect).
+//   seasons/extra/<sid>/visit/job/<jid>   a job for a guest {t, d, g:<gid>, ev:<event id>, done?, ts} — shows on the visit and as ONE
+//        calendar event that day ("<job> — <name>", 🙋). Never seasonJobs, never stars, never app access.
+// Every write is a targeted leaf (or one new record) through gsApply() → apply(): SN_OK already admits every path, and GS_OK narrows
+// it to exactly the leaves above. Nothing new loads and no listener is added: it rides the planner's own "seasons" listener.
+// HEAD COUNT for other pages (e.g. a menu for the crowd): window._snGuest.heads(sid, day) — the guests there that day, from this list.
+SN_KINDS.push(["visit","🏡","Visit — guests"]);
+const GS_RESET="_guests", GS_MAX=99;
+const GS_OK=/^(seasons\/extra\/[^\/]+\/visit\/(who\/[^\/]+(\/(name|ad|kd|note|stay|reset|ev\/(a|l)))?|job\/[^\/]+(\/(t|d|g|done|ev))?)|seasons\/extra\/_guests\/reset\/[^\/]+|seasons\/extra\/[^\/]+\/todo\/[^\/]+(\/(t|list))?|calendar\/events\/[^\/]+(\/(title|date|time|emoji))?|momday\/\d{4}-\d{2}-\d{2}\/todos\/sn[^\/]+(\/text)?)$/;
+function isVisit(s){return !!s&&s.kind==="visit";}
+function gsMom(){return !(typeof momHere==="function"&&!momHere());}
+function gsB(sid){return "seasons/extra/"+sid+"/visit/";}
+function gsRec(sid){const o=((snData.extra||{})[sid]||{}).visit;return (o&&typeof o==="object")?o:{};}
+function gsObjs(o){o=o||{};return Object.keys(o).filter(id=>o[id]&&typeof o[id]==="object").map(id=>Object.assign({id},o[id])).sort((a,b)=>(a.ts||0)-(b.ts||0)||String(a.id).localeCompare(String(b.id)));}
+function gsInt(v){const n=Math.floor(+v);return (isFinite(n)&&n>0)?Math.min(n,GS_MAX):0;}
+function gsIntOk(v){const t=String(v==null?"":v).trim();if(t==="")return 0;if(!/^\d{1,2}$/.test(t))return null;return +t;}
+function gsN(n,w,ws){return n+" "+(n===1?w:(ws||w+"s"));}
+function gsEvAt(id){const e=id&&evs()[id];return (e&&typeof e==="object"&&isIso(e.date))?{d:e.date,time:e.time||""}:null;}
+function gsRows(sid){return gsObjs(gsRec(sid).who).map(r=>{const ev=(r.ev&&typeof r.ev==="object")?r.ev:{};
+  return {id:r.id,name:String(r.name||""),ad:gsInt(r.ad),kd:gsInt(r.kd),note:String(r.note||""),stay:!!r.stay,reset:!!r.reset,ev:{a:ev.a||"",l:ev.l||""},a:gsEvAt(ev.a),l:gsEvAt(ev.l),ts:r.ts||0};});}
+function gsLast(r){return r.l?r.l.d:(r.a?r.a.d:"");}   // the day they leave (no leaving event → the arriving day)
+function gsHeads(sid,iso){const R=gsRows(sid).filter(r=>r.a&&r.a.d<=iso&&iso<=gsLast(r));
+  return {ad:R.reduce((n,r)=>n+r.ad,0),kd:R.reduce((n,r)=>n+r.kd,0),n:R.reduce((n,r)=>n+r.ad+r.kd,0),rows:R};}
+// The head count the crowd menu asks for by this name (agreed with that block 2026-12-04): everyone here on that day = the family
+// (the roster + Mom + Dad) + the guests there that day. null when the plan is not a visit or no guest has a day yet — then the menu
+// falls back to its own number.
+function snGuestHeads(sid,iso){const s=season(sid);if(!isVisit(s)||!isIso(iso)||!gsRows(sid).some(r=>r.a))return null;return people().length+gsHeads(sid,iso).n;}
+function gsBusiest(sid){const R=gsRows(sid).filter(r=>r.a);if(!R.length)return null;
+  let d=R.map(r=>r.a.d).sort()[0],best=null,i=0;const end=R.map(gsLast).sort().pop();
+  while(d<=end&&i++<120){const H=gsHeads(sid,d);if(!best||H.n>best.n)best={d,n:H.n};d=addDays(d,1);}return best;}
+function gsJobs(sid){return gsObjs(gsRec(sid).job);}
+function gsResetItems(){return gsObjs((((snData.extra||{})[GS_RESET]||{}).reset)).filter(x=>String(x.t||"").trim());}
+function gsVisits(){return seasons().filter(isVisit);}
+function gsCur(){const s=season(curSid());return isVisit(s)?s:null;}
+function gsApply(up){
+  if(!gsMom())return false;const P=Object.keys(up);
+  if(!P.length||P.some(p=>!GS_OK.test(p))){try{console.warn("seasons: visit refused a write",P);}catch(e){}return false;}
+  return apply(up);
+}
+// ── the calendar events ──
+function gsEvent(name,stay,k,d,time){const n=String(name||"").slice(0,40);
+  return {title:(k==="a"?n+" arrive"+(stay?" (staying over)":""):n+" leave").slice(0,60),date:d,time:String(time||"").slice(0,12),who:"family",emoji:k==="a"?"🚗":"👋",addedBy:"mom"};}
+function gsJobEvent(t,name,d){return {title:(String(t||"").slice(0,40)+" — "+String(name||"").slice(0,18)).slice(0,60),date:d,time:"",who:"family",emoji:"🙋",addedBy:"mom"};}
+function gsNewEv(d,up){let id;do id=newEvId(d);while(up["calendar/events/"+id]||evs()[id]);return id;}
+// ── 🧹 the reset list on each leaving day ──
+function gsTid(d,iid){return "tg"+d.replace(/-/g,"")+"_"+iid;}
+function gsResetLines(sid){return lines(sid,"todo").filter(L=>!L.iid&&isIso(L.r.gsDay));}
+function gsMd(d,id){return "momday/"+d+"/todos/sn"+id;}   // the ONE place this block names Mom's day: the planner's own sn-copy
+function gsMine(sid,txt){return mineText({sid,it:null,r:{t:txt}});}
+function gsCopy(sid,id,txt){return {text:gsMine(sid,txt),done:false,ts:Date.now(),src:"season",sn:sid+"/-/"+id};}
+// Make one visit's reset to-dos match: every reset line on every leaving day still to come (of a guest with 🧹 on). Adds what is missing
+// (with Mom's copy on that day), takes off what is no longer wanted (and its unticked copy), keeps words in step, and takes the copy
+// off Mom's list when a line was handed to someone else. A ticked one, or one whose day went by, is never touched. Moving a guest's
+// leaving day carries a hand-off (who + ⭐) to the new day. over = {gid: {reset, last} | null} — a guest being saved or removed in the
+// same update; items = the reset list being saved. If a guest's calendar event is missing (deleted in the calendar, or not loaded),
+// nothing is taken off for a day it might still need.
+function gsResetUp(sid,up,over,items){
+  const s=season(sid);if(!s||s.closed||!isVisit(s))return up;
+  over=over||{};const t=today(),X="seasons/extra/"+sid+"/todo/",I=items||gsResetItems(),R=gsRows(sid),byI={},want={},carry={},have={},free={},W={};
+  const unsure=R.some(r=>r.reset&&!(r.id in over)&&((r.ev.a&&!r.a)||(r.ev.l&&!r.l)));
+  R.forEach(r=>{if(r.id in over){if(gsLast(r))free[gsLast(r)]=true;return;}const d=gsLast(r);if(r.reset&&isIso(d)&&d>=t)W[d]=true;});
+  Object.keys(over).forEach(g=>{const o=over[g];if(o&&o.reset&&isIso(o.last)&&o.last>=t)W[o.last]=true;});
+  I.forEach(x=>{byI[x.id]=x;});
+  Object.keys(W).forEach(d=>I.forEach(x=>{want[gsTid(d,x.id)]={d,x};}));
+  gsResetLines(sid).forEach(L=>{have[L.id]=true;
+    const r=L.r,c=tdCopy(L),cp=gsMd(r.list,L.id),w=want[L.id],mom=(r.who||"mom")==="mom";
+    if(r.gsDay<t||tdDone(L))return;
+    if(!w){
+      if(byI[r.gsItem]&&unsure&&!free[r.gsDay])return;
+      up[X+L.id]=null;if(c&&!c.done)up[cp]=null;
+      if(!mom&&r.gsItem&&!carry[r.gsItem])carry[r.gsItem]={who:r.who,stars:r.stars,ahead:r.ahead};
+      return;}
+    const txt=String(w.x.t||"").trim().slice(0,120);
+    if(r.t!==txt)up[X+L.id+"/t"]=txt;
+    if(!mom&&c&&!c.done){up[cp]=null;up[X+L.id+"/list"]=null;}   // handed to a kid (or Dad): off Mom's own list
+    else if(mom&&c&&!c.done&&c.text!==gsMine(sid,txt))up[cp+"/text"]=gsMine(sid,txt);
+    else if(mom&&!c&&!isIso(r.list)){up[gsMd(w.d,L.id)]=gsCopy(sid,L.id,txt);up[X+L.id+"/list"]=w.d;}   // handed back to Mom (a copy she ✕'d is not sent again)
+  });
+  Object.keys(want).forEach(id=>{if(have[id])return;
+    const w=want[id],txt=String(w.x.t||"").trim().slice(0,120),cy=carry[w.x.id],rec={t:txt,who:"mom",due:w.d,gsDay:w.d,gsItem:w.x.id};
+    if(cy&&cy.who&&people().some(p=>p.id===cy.who)){rec.who=cy.who;if(+cy.stars>0)rec.stars=cy.stars;if(+cy.ahead>0)rec.ahead=cy.ahead;}
+    else{rec.list=w.d;up[gsMd(w.d,id)]=gsCopy(sid,id,txt);}
+    up[X+id]=rec;});
+  return up;
+}
+// The Guests view also tidies by itself (Mom's device, live, the calendar loaded) — e.g. a line she handed to a kid in the to-do pop-up.
+let gsT=null;
+function gsSoon(){if(gsT||!snLoaded||!live())return;try{gsT=setTimeout(()=>{gsT=null;try{gsSyncAll();}catch(e){}},90);}catch(e){gsT=null;}}
+function gsSyncAll(){
+  if(!snLoaded||!live()||!gsMom())return 0;try{if(typeof _kioskD==="function"&&_kioskD())return 0;}catch(e){return 0;}
+  const c0=cal();if(!c0.events||typeof c0.events!=="object")return 0;
+  const up={};gsVisits().forEach(s=>gsResetUp(s.id,up));if(!Object.keys(up).length)return 0;
+  gsApply(up);return Object.keys(up).length;
+}
+// Deleting a whole visit plan: its guests' events, its guest jobs' events and the unticked copies on Mom's list go with it.
+function gsDelUp(sid,up){
+  const s=season(sid);if(!isVisit(s))return up;const E=evs(),C="calendar/events/";
+  gsRows(sid).forEach(r=>{["a","l"].forEach(k=>{if(r.ev[k]&&E[r.ev[k]])up[C+r.ev[k]]=null;});});
+  gsJobs(sid).forEach(j=>{if(j.ev&&E[j.ev])up[C+j.ev]=null;});
+  gsResetLines(sid).forEach(L=>{const c=tdCopy(L);if(c&&!c.done)up[gsMd(L.r.list,L.id)]=null;});
+  return up;
+}
+// ── drawing ──
+function gsTab(s){const R=gsRows(s.id),n=R.reduce((a,r)=>a+r.ad+r.kd,0);return R.length?gsN(n,"person","people"):"";}
+function gsWhen(r){
+  const w=x=>fmtDay(x.d)+(x.time?" · "+x.time:"");
+  if(!r.a)return "⚠ not on the calendar — tap to set the days";
+  return "arrive "+w(r.a)+(r.l?" → leave "+w(r.l):"");
+}
+function gsName(sid,g){const r=gsRows(sid).find(x=>x.id===g);return r?r.name:"";}
+function gsViewHTML(s){
+  const sid=s.id,R=gsRows(sid),t=today();gsSoon();
+  let h='<div class="sn-sub">Who’s coming and when. Each arriving and leaving goes on the family calendar.</div>';
+  // 👪 the guests
+  h+='<div class="sn-gh2">👪 Guests</div><div class="sn-grp">';
+  R.forEach(r=>{h+='<div class="sn-ln"><button class="sn-lt" onclick="snGsRow(\''+esc(r.id)+'\')">'+esc(r.name)+'<small>'+gsN(r.ad,"adult")+(r.kd?" · "+gsN(r.kd,"kid"):"")+' · '+esc(gsWhen(r))
+    +(r.stay?" · 🛏 staying over":" · days only")+(r.reset?" · 🧹 reset after":"")+(r.note?" · 📝":"")+'</small></button></div>';});
+  if(!R.length)h+='<div class="sn-empty">No guests yet.</div>';
+  const B=gsBusiest(sid);
+  h+='<div class="sn-acts"><button class="sn-tool" onclick="snGsRow(\'\')">＋ Add a household or person</button>'+(B&&B.n?'<span class="sn-pl">Most here at once: '+gsN(B.n,"person","people")+' · '+fmtDay(B.d)+'</span>':"")+'</div></div>';
+  // 🧹 the reset list
+  const I=gsResetItems(),RL=gsResetLines(sid),days={};RL.forEach(L=>{(days[L.r.gsDay]=days[L.r.gsDay]||[]).push(L);});
+  h+='<div class="sn-gh2">🧹 Reset after they leave</div><div class="sn-grp"><div class="sn-line">'+(I.length?"Your reset list: "+I.map(x=>esc(x.t)).join(" · "):"No reset list yet. Make it once and every visit uses it.")+'</div>'
+    +'<div class="sn-acts"><button class="sn-tool" onclick="snGsReset()">✏️ '+(I.length?"Change the reset list":"Make the reset list")+'</button></div>';
+  Object.keys(days).sort().forEach(d=>{const who=R.filter(r=>r.reset&&gsLast(r)===d).map(r=>esc(r.name));
+    h+='<div class="sn-gsh">'+(d<t?"Was ":"")+fmtDay(d)+(who.length?" — after "+who.join(", ")+" leave":"")+'</div>'+RL.filter(L=>L.r.gsDay===d).sort((a,b)=>gsOrd(I,a)-gsOrd(I,b)).map(L=>todoRow(L,false)).join("");});
+  if(RL.length)h+='<div class="sn-sub">On the day they leave, these are on your own to-do list. Tap one to hand it to a kid as a job (⭐ if you like).</div>';
+  h+='</div>';
+  // 🙋 jobs to hand out
+  const KJ=lines(sid,"todo").filter(L=>!L.iid&&L.r.gsJob),GJ=gsJobs(sid);
+  h+='<div class="sn-gh2">🙋 Jobs to hand out</div><div class="sn-grp">'+todoSort(KJ).map(x=>todoRow(x.L,false)).join("");
+  GJ.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).forEach(j=>{const n=gsName(sid,j.g);
+    h+='<div class="sn-ln'+(j.done?" dim":"")+'"><button class="sn-tick'+(j.done?" on":"")+'" onclick="snGsJobTick(\''+esc(j.id)+'\')">'+(j.done?"☑":"☐")+'</button>'
+      +'<button class="sn-lt" onclick="snGsJob(\''+esc(j.id)+'\')">'+esc(j.t||"")+'<small>'+(n?esc(n):"(guest removed)")+' · '+fmtDay(j.d)+' · guest</small></button></div>';});
+  if(!KJ.length&&!GJ.length)h+='<div class="sn-empty">No jobs yet.</div>';
+  h+='<div class="sn-acts"><button class="sn-tool" onclick="snGsJob(\'\')">＋ Add a job</button></div>'
+    +'<div class="sn-sub">A kid’s job goes to their jobs in Kids’ Corner, with ⭐ if you set them. A guest’s job shows here and on the calendar that day. Guests never get stars.</div></div>';
+  return h;
+}
+function gsOrd(I,L){const i=I.findIndex(x=>x.id===L.r.gsItem);return i<0?999:i;}
+function gsSheetOf(t){return t==="gsw"||t==="gsr"||t==="gsj";}
+function gsCheck(k,label){return '<label class="sn-check"><input type="checkbox"'+(snEdit.form[k]?" checked":"")+' onchange="snSet(\''+k+'\',this.checked)"> '+label+'</label>';}
+function gsSheet(){
+  const e=snEdit,f=e.form,isNew=!e.id;let h,del="";
+  if(e.type==="gsr")return '<div class="sn-h2">🧹 The reset list</div><div class="sn-sub">One thing per line. Make it once; every visit uses it. On the day guests leave, it goes on your own to-do list.</div>'
+    +'<label class="sn-fl wide"><span>After guests leave</span><textarea rows="7" oninput="snSet(\'txt\',this.value)" placeholder="Strip the beds&#10;Run the towels&#10;Vacuum the guest room">'+esc(f.txt)+'</textarea></label>'
+    +'<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snGsResetSave()">Save</button><button class="sn-tool" onclick="snCancel()">Cancel</button></div>'+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+  if(e.type==="gsw"){
+    h='<div class="sn-h2">👪 '+(isNew?"Add a household or person":"A guest")+'</div><div class="sn-form">'+field("name","Name","Who’s coming","","wide")+field("ad","Adults","2","number")+field("kd","Kids","0","number")
+      +field("aD","Arriving","","date")+field("aT","Arriving time (optional)","3:00 PM")+field("lD","Leaving","","date")+field("lT","Leaving time (optional)","")+'</div>'
+      +gsCheck("stay","🛏 Staying overnight")+gsCheck("reset","🧹 Put the reset list on my list the day they leave")
+      +'<label class="sn-fl wide"><span>Note (only you see it)</span><textarea rows="2" oninput="snSet(\'note\',this.value)">'+esc(f.note)+'</textarea></label>'
+      +'<div class="sn-sub">Arriving and leaving go on the family calendar, so everyone can see them.</div>';
+    if(!isNew)del='<button class="sn-tool sn-del" onclick="snGsDel()">'+(e.ask?"Tap again to remove":"Remove")+'</button>';
+    return h+'<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snGsSave()">'+(isNew?"Add":"Save")+'</button><button class="sn-tool" onclick="snCancel()">Cancel</button>'+del+'</div>'+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+  }
+  const R=gsRows(e.sid),K=(!e.id&&kidPageOk())?roster():[],kid=isKidId(f.to)&&K.length?who(f.to):null;
+  h='<div class="sn-h2">🙋 '+(isNew?"A job to hand out":"A guest’s job")+'</div><div class="sn-form">'+field("t","What","Set the table","","wide")+field("d","Day","","date")+'</div>'
+    +'<div class="sn-lab">Who does it</div><div class="sn-chips">'
+    +K.map(k=>'<button class="sn-pchip'+(f.to===k.id?" on":"")+'" style="--c:'+esc(k.color||"#64748b")+'" onclick="snGsTo(\''+esc(k.id)+'\')">'+esc(k.name)+'</button>').join("")
+    +R.map(r=>'<button class="sn-pchip'+(f.to==="g:"+r.id?" on":"")+'" style="--c:#7c3aed" onclick="snGsTo(\'g:'+esc(r.id)+'\')">'+esc(r.name)+'</button>').join("")+'</div>'
+    +(!K.length&&!R.length?'<div class="sn-sub">Add a guest first.</div>':"");
+  if(kid)h+='<div class="sn-form">'+field("stars","⭐ for doing it (optional)","0","number")+'</div><div class="sn-sub">'+esc(kid.name)+' sees it in Kids’ Corner ▸ ✨ Our plans ▸ Your jobs on that day and ticks it there. Stars pay on the tick, the same way a chore pays.</div>';
+  else if(String(f.to).indexOf("g:")===0)h+='<div class="sn-sub">A guest’s job shows on this visit and on the calendar that day. No stars, nothing to log in to.</div>';
+  if(!isNew)del='<button class="sn-tool sn-del" onclick="snGsJobDel()">'+(e.ask?"Tap again to delete":"Delete")+'</button>';
+  return h+'<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snGsJobSave()">'+(isNew?"Add":"Save")+'</button><button class="sn-tool" onclick="snCancel()">Cancel</button>'+del+'</div>'+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+// ── her taps ──
+function snGsRow(gid){
+  const s=gsCur();if(!s||!gsMom())return;const r=gid?gsRows(s.id).find(x=>x.id===gid):null;if(gid&&!r)return;
+  snEdit={type:"gsw",sid:s.id,id:gid||null,form:{name:r?r.name:"",ad:r?String(r.ad):"2",kd:r?String(r.kd):"0",aD:r&&r.a?r.a.d:(isIso(s.start)?s.start:""),aT:r&&r.a?r.a.time:"",
+    lD:r&&r.l?r.l.d:(r?"":(isIso(s.end)?s.end:"")),lT:r&&r.l?r.l.time:"",stay:r?r.stay:false,reset:r?r.reset:true,note:r?r.note:""}};draw();
+}
+function snGsSave(){
+  const e=snEdit;if(!e||e.type!=="gsw"||!gsMom())return false;const f=e.form,sid=e.sid;if(!season(sid)){snEdit=null;draw();return false;}
+  const name=String(f.name||"").trim().slice(0,40);if(!name){e.msg="Type a name first.";draw();return false;}
+  const ad=gsIntOk(f.ad),kd=gsIntOk(f.kd);if(ad==null||kd==null){e.msg="Adults and kids are whole numbers, 0 or more.";draw();return false;}
+  if(!isIso(f.aD)){e.msg="Pick the day they arrive.";draw();return false;}
+  const aD=f.aD,lD=isIso(f.lD)?f.lD:aD;if(lD<aD){e.msg="They leave before they arrive — check the two days.";draw();return false;}
+  const aT=String(f.aT||"").trim().slice(0,12),lT=String(f.lT||"").trim().slice(0,12),stay=!!f.stay,reset=!!f.reset,note=String(f.note||"").trim().slice(0,120);
+  const up={},E=evs(),C="calendar/events/",want={a:gsEvent(name,stay,"a",aD,aT),l:gsEvent(name,stay,"l",lD,lT)};let gid=e.id;
+  if(!gid){
+    gid=rid("g");const a=gsNewEv(aD,up);up[C+a]=want.a;const l=gsNewEv(lD,up);up[C+l]=want.l;
+    const rec={name,ad,kd,ev:{a,l},ts:Date.now()};if(stay)rec.stay=true;if(reset)rec.reset=true;if(note)rec.note=note;up[gsB(sid)+"who/"+gid]=rec;
+  }else{
+    const r=gsRows(sid).find(x=>x.id===gid);if(!r){snEdit=null;draw();return false;}const b=gsB(sid)+"who/"+gid+"/";
+    if(name!==r.name)up[b+"name"]=name;if(ad!==r.ad)up[b+"ad"]=ad;if(kd!==r.kd)up[b+"kd"]=kd;if(note!==r.note)up[b+"note"]=note||null;
+    if(stay!==r.stay)up[b+"stay"]=stay?true:null;if(reset!==r.reset)up[b+"reset"]=reset?true:null;
+    ["a","l"].forEach(k=>{const id=r.ev[k],x=id&&E[id];
+      if(x&&typeof x==="object")["title","date","time","emoji"].forEach(q=>{if(String(x[q]||"")!==want[k][q])up[C+id+"/"+q]=want[k][q];});
+      else{const nid=gsNewEv(k==="a"?aD:lD,up);up[C+nid]=want[k];up[b+"ev/"+k]=nid;}});   // its event was deleted in the calendar: a new one
+    if(name!==r.name)gsJobs(sid).forEach(j=>{if(j.g===gid&&j.ev&&E[j.ev])up[C+j.ev+"/title"]=gsJobEvent(j.t,name,j.d).title;});   // their jobs' calendar titles follow
+  }
+  const over={};over[gid]={reset,last:lD};gsResetUp(sid,up,over);
+  if(Object.keys(up).length)gsApply(up);snEdit=null;toast("👪 "+name+" — on the calendar");draw();return true;
+}
+function snGsDel(){
+  const e=snEdit;if(!e||e.type!=="gsw"||!e.id||!gsMom())return;if(!e.ask){e.ask=true;draw();return;}
+  const sid=e.sid,r=gsRows(sid).find(x=>x.id===e.id);if(!r){snEdit=null;draw();return;}const up={},E=evs(),over={};
+  ["a","l"].forEach(k=>{if(r.ev[k]&&E[r.ev[k]])up["calendar/events/"+r.ev[k]]=null;});
+  gsJobs(sid).forEach(j=>{if(j.g===r.id&&!j.done){up[gsB(sid)+"job/"+j.id]=null;if(j.ev&&E[j.ev])up["calendar/events/"+j.ev]=null;}});   // a job they already did stays
+  up[gsB(sid)+"who/"+r.id]=null;over[r.id]=null;gsResetUp(sid,up,over);gsApply(up);snEdit=null;toast("Removed "+r.name);draw();
+}
+function snGsReset(){if(!gsCur()||!gsMom())return;snEdit={type:"gsr",sid:curSid(),form:{txt:gsResetItems().map(x=>x.t).join("\n")}};draw();}
+function snGsResetSave(){
+  const e=snEdit;if(!e||e.type!=="gsr"||!gsMom())return false;
+  const T=String(e.form.txt||"").split(/\n/).map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,30),old=gsResetItems(),B="seasons/extra/"+GS_RESET+"/reset/",up={},keep={},seen={},items=[];let ts=Date.now();
+  T.forEach(w=>{const k=w.toLowerCase();if(seen[k])return;seen[k]=true;const o=old.find(x=>!keep[x.id]&&String(x.t).trim().toLowerCase()===k);
+    if(o){keep[o.id]=true;items.push({id:o.id,t:o.t});}else{const id=rid("r");up[B+id]={t:w,ts:ts++};items.push({id,t:w});}});
+  old.forEach(x=>{if(!keep[x.id])up[B+x.id]=null;});
+  gsVisits().forEach(s=>gsResetUp(s.id,up,null,items));
+  if(Object.keys(up).length)gsApply(up);snEdit=null;toast("🧹 Reset list saved");draw();return true;
+}
+function gsDefDay(s){const t=today();return (isIso(s.start)&&s.start>t)?s.start:t;}
+function snGsJob(jid){
+  const s=gsCur();if(!s||!gsMom())return;const j=jid?gsJobs(s.id).find(x=>x.id===jid):null;if(jid&&!j)return;
+  snEdit={type:"gsj",sid:s.id,id:jid||null,form:{t:j?j.t||"":"",d:j?j.d||"":gsDefDay(s),to:j?"g:"+j.g:"",stars:""}};draw();
+}
+function snGsTo(v){if(!snEdit||snEdit.type!=="gsj")return;v=String(v||"");if(snEdit.id&&v.indexOf("g:")!==0)return;snEdit.form.to=v;snEdit.msg="";draw();}
+function snGsJobSave(){
+  const e=snEdit;if(!e||e.type!=="gsj"||!gsMom())return false;const f=e.form,sid=e.sid;
+  const t=String(f.t||"").trim().slice(0,80);if(!t){e.msg="Say what the job is.";draw();return false;}
+  if(!isIso(f.d)){e.msg="Pick the day.";draw();return false;}
+  const to=String(f.to||""),g=to.indexOf("g:")===0?to.slice(2):"",gr=g?gsRows(sid).find(r=>r.id===g):null,kid=(!g&&!e.id&&kidPageOk()&&isKidId(to))?to:"";
+  if(!gr&&!kid){e.msg="Pick who does it.";draw();return false;}
+  const up={},C="calendar/events/",E=evs();
+  if(kid){const rec={t,who:kid,due:f.d,gsJob:true},st=jobStars({stars:f.stars});if(st)rec.stars=st;up["seasons/extra/"+sid+"/todo/"+rid("t")]=rec;}   // an ordinary to-do: the seasonJobs sync sends it
+  else if(!e.id){const jid=rid("j"),ev=gsNewEv(f.d,up);up[C+ev]=gsJobEvent(t,gr.name,f.d);up[gsB(sid)+"job/"+jid]={t,d:f.d,g:gr.id,ev,ts:Date.now()};}
+  else{const j=gsJobs(sid).find(x=>x.id===e.id);if(!j){snEdit=null;draw();return false;}const b=gsB(sid)+"job/"+j.id+"/",want=gsJobEvent(t,gr.name,f.d),x=j.ev&&E[j.ev];
+    if(t!==j.t)up[b+"t"]=t;if(f.d!==j.d)up[b+"d"]=f.d;if(gr.id!==j.g)up[b+"g"]=gr.id;
+    if(x&&typeof x==="object")["title","date"].forEach(q=>{if(String(x[q]||"")!==want[q])up[C+j.ev+"/"+q]=want[q];});
+    else{const ev=gsNewEv(f.d,up);up[C+ev]=want;up[b+"ev"]=ev;}}
+  if(Object.keys(up).length)gsApply(up);snEdit=null;toast("🙋 "+t+" → "+(kid?who(kid).name:gr.name));draw();return true;
+}
+function snGsJobDel(){
+  const e=snEdit;if(!e||e.type!=="gsj"||!e.id||!gsMom())return;if(!e.ask){e.ask=true;draw();return;}
+  const j=gsJobs(e.sid).find(x=>x.id===e.id),up={};if(!j){snEdit=null;draw();return;}
+  up[gsB(e.sid)+"job/"+j.id]=null;if(j.ev&&evs()[j.ev])up["calendar/events/"+j.ev]=null;gsApply(up);snEdit=null;draw();
+}
+function snGsJobTick(jid){   // her note that a guest did it — never stars, never the bank
+  const s=gsCur();if(!s||!gsMom())return;const j=gsJobs(s.id).find(x=>x.id===jid);if(!j)return;
+  const up={};up[gsB(s.id)+"job/"+jid+"/done"]=j.done?null:today();gsApply(up);draw();
+}
+const GS_CSS=`
+.sn-gsh{font-size:12px;font-weight:800;color:#0f766e;margin:10px 0 2px}
+`;
+Object.assign(window,{snGsRow,snGsSave,snGsDel,snGsReset,snGsResetSave,snGsJob,snGsTo,snGsJobSave,snGsJobDel,snGsJobTick});
+window._snGuest={visits:gsVisits,rows:gsRows,heads:gsHeads,total:snGuestHeads};   // the ONE place another page reads a visit's guests and head count from
+window._snGsTest={isVisit,gsRows,gsHeads,gsBusiest,gsJobs,gsResetItems,gsResetLines,gsResetUp,gsSyncAll,gsDelUp,gsViewHTML,gsApply,gsTab,OK:GS_OK,RESET:GS_RESET};
+// GUESTSTAY_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
-  if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */document.head.appendChild(s);}
+  if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */document.head.appendChild(s);}
   snRoot=el;snAh=ah||"";snListen();draw();
 };
 Object.assign(window,{snMeal,snNewSeason,snKind,snEditSeason,snDelSeason,snPick,snPastToggle,snFilterSet,snForToggle,snQuickAdd,snOpenIdea,snSet,snWant,snStar,snSize,snHide,snSave,snCancel,snDelIdea,
