@@ -15999,7 +15999,7 @@ function nstIso(){ const t=_todayStr(); return /^\d{4}-\d{2}-\d{2}$/.test(t||"")
 function nstW(){ return typeof db!=="undefined"&&!!db&&!_dryRun(); }
 function nstHas(a,v){ return a.some(function(x){ return x[0]===v; }); }
 function nstMine(){ const H=(calendarData||{}).holidays||{}, d=nstIso(), o=[]; for(const id in H){ const v=H[id]; if(d&&v&&v.holToday===true&&calNormDate(v.start||v.date)===d) o.push(id); } return o; }
-function nstCan(){ try{ const d=nstIso(); if(!momHere()||!d||typeof holFormHTML!=="function"||(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD)||(typeof areaOn==="function"&&!areaOn("school"))||schoolOffToday()||coopsOnDate(d).length) return false;
+function nstCan(){ try{ const d=nstIso(); if(!momHere()||!d||(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD)||(typeof areaOn==="function"&&!areaOn("school"))||schoolOffToday()||coopsOnDate(d).length) return false;
   const w=new Date(d+"T12:00:00").getDay(); return (w>0&&w<6)||getActiveTasks().some(function(t){ return t&&!String(t.id).endsWith("_c")&&effectiveDay(t)===_todayDay; }); }catch(e){ return false; } }
 function nstBack(){ try{ return momHere()&&nstMine().length>0; }catch(e){ return false; } }
 function nstPick(){ const m=((((typeof householdData!=="undefined"&&householdData)||{}).meta)||{}).holToday||{}; return {name:String(m.name||"").trim().slice(0,60)||"Day off",lists:nstHas(NST_L,m.lists)?m.lists:"all",stars:nstHas(NST_S,m.stars)?m.stars:"earn"}; }
