@@ -25,7 +25,11 @@ const fs=require("fs"), path=require("path"), os=require("os");
 const S=require(path.join(__dirname,"test_fixtures","demo_week_sandbox.js"));
 const FX=JSON.parse(fs.readFileSync(path.join(__dirname,"test_fixtures","living_demo_family.json"),"utf8"));
 const INDEX=path.join(__dirname,"index.html");
-const SRC=fs.readFileSync(INDEX,"utf8").replace(/^[^\n]*\/\/ UNITBREAK: [^\n]*\n/gm,"");   // 🏖 UNITBREAK's hooks are whole tagged lines (a unit still going this break): dropped before the pinned text is matched
+// 🎯 ACTTIME (2026-12-04, Activity time): its block and its whole tagged lines are taken out first, and this tree's world runs that
+// copy (test_activity_time.js covers it — its break-day part asks this feature's ubrBreakDay).
+function noAct(s){ const i=s.indexOf("// ACTTIME_START"), j=s.indexOf("// ACTTIME_END\n"); if(i<0||j<i||s.indexOf("// ACTTIME_START",i+1)>=0) throw new Error("ACTTIME block not found once");
+  return (s.slice(0,i)+s.slice(j+"// ACTTIME_END\n".length)).replace(/^[^\n]*\/\/ ACTTIME: [^\n]*\n/gm,""); }
+const SRC=noAct(fs.readFileSync(INDEX,"utf8")).replace(/^[^\n]*\/\/ UNITBREAK: [^\n]*\n/gm,"");   // 🏖 UNITBREAK's hooks are whole tagged lines (a unit still going this break): dropped before the pinned text is matched
 const T0=Date.now();
 
 let pass=0, fail=0;
@@ -101,6 +105,8 @@ ok("the Schedule tab's own break card is untouched",/const _brk=scheduleBreakTod
 ok("Kids' Corner's KC_BREAK line asks the same rule since BWNOWEEK (its own test pins it)",count(SRC,'if(typeof schoolOffToday==="function"&&schoolOffToday()) return [];   // \u{1F3D6} KC_BREAK')===1&&count(BASE,'if(typeof scheduleBreakToday==="function"&&scheduleBreakToday()) return [];   // \u{1F3D6} KC_BREAK')===1);
 const BASE_PATH=path.join(os.tmpdir(),"brk_today_base_"+process.pid+".html");
 fs.writeFileSync(BASE_PATH,BASE);
+const NOW_PATH=path.join(os.tmpdir(),"brk_today_now_"+process.pid+".html");   // 🎯 ACTTIME: this tree without it (UNITBREAK's lines stay, as before)
+fs.writeFileSync(NOW_PATH,noAct(fs.readFileSync(INDEX,"utf8")));
 
 // ── a world: the demo family, week 1 (Mon 2026-11-09 … Fri 11-13) built on Sunday ──
 const KIDS=["kid_a","kid_b","kid_c","kid_d"];
@@ -111,7 +117,7 @@ async function world(o){
   const db=S.makeDb(d,clock,sched);
   const flush=async ms=>{ await sched.run(clock.now+(ms==null?30000:ms)); };
   let seed=12345; const M=Object.create(Math); M.random=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
-  const A=S.bootDevice({name:o.name,dev:"dev_a",db,clock,sched,family:FX.family,indexPath:o.base?BASE_PATH:INDEX,globals:{Math:M}});
+  const A=S.bootDevice({name:o.name,dev:"dev_a",db,clock,sched,family:FX.family,indexPath:o.base?BASE_PATH:NOW_PATH,globals:{Math:M}});
   A.momOn(); await flush(500);
   A.fn("dayRollCheck")(); await flush(90000);
   const W={A,db,clock,flush,R:e=>A.run(e),wk:()=>db.get("ha_active_wk")||A.get("WK"),
@@ -332,9 +338,9 @@ async function runWriter(W,expr){ const m=W.db.log.length; const v=W.R(expr); aw
     ok("…the weeks really had cards, and the writers really wrote",nCards>2000&&nWrites>50,[nCards,nWrites]);
   }
 
-  try{ fs.unlinkSync(BASE_PATH); }catch(e){}
+  try{ fs.unlinkSync(BASE_PATH); fs.unlinkSync(NOW_PATH); }catch(e){}
   console.log("\n"+pass+" passed, "+fail+" failed  ("+Math.round((Date.now()-T0)/1000)+" s)");
   if(fail) process.exit(1);
-})().catch(e=>{ try{ fs.unlinkSync(BASE_PATH); }catch(x){} console.log("CRASH "+(e&&e.stack||e)); process.exit(1); });
+})().catch(e=>{ try{ fs.unlinkSync(BASE_PATH); fs.unlinkSync(NOW_PATH); }catch(x){} console.log("CRASH "+(e&&e.stack||e)); process.exit(1); });
 function cnt(h){ return (String(h).match(/class="task-cb/g)||[]).length; }
 function firstDiff(a,b){ let i=0; while(i<a.length&&a[i]===b[i]) i++; return {at:i,a:a.slice(Math.max(0,i-120),i+160),b:b.slice(Math.max(0,i-120),i+160)}; }

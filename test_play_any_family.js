@@ -16,7 +16,19 @@
  */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "play.js"), "utf8");
+// 🎯 ACTTIME (2026-12-04, Activity time): its play.js block and four tagged lines are taken out first, from literal before/after pairs
+// (test_activity_time.js covers them); one check below runs the whole file against that and finds Howe's School Room unchanged.
+const FULL = fs.readFileSync(path.join(__dirname, "play.js"), "utf8");
+const ACT_PAIRS = [
+  ["</button></div>'+plActPlanBtn(x.id)+'</div>';}).join(\"\");   // ACTTIME: 📅 Plan it (Mom)\n", "</button></div></div>';}).join(\"\");\n"],
+  ["  h+=plActPlanBtn(x.id,plWizKid);   // ACTTIME: 📅 Plan it (Mom)\n", ""],
+  ["'</div>'+plActPlanBtn(x.id)+'</div>';}   // ACTTIME: 📅 Plan it (Mom)\n", "'</div></div>';}\n"],
+  ["    plActPlanBtn(x.id,plNfWizKid)+'<button class=\"retbtn\"", "    '<button class=\"retbtn\""],
+  ["onclick=\"plWizGo()\">🎲 Show me another</button>');}   // ACTTIME: 📅 Plan it (Mom)\n", "onclick=\"plWizGo()\">🎲 Show me another</button>');}\n"],
+];
+const SRC = (function () { const c = (s, a) => s.split(a).length - 1; let s = FULL; const i = s.indexOf("// ACTTIME_START"), j = s.indexOf("// ACTTIME_END\n");
+  if (c(s, "// ACTTIME_START") !== 1 || j < i) throw new Error("ACTTIME block not found once"); s = s.slice(0, i) + s.slice(j + "// ACTTIME_END\n".length);
+  ACT_PAIRS.forEach(([now, was]) => { if (c(s, now) !== 1) throw new Error("ACTTIME line not found once: " + now.slice(0, 60)); s = s.replace(now, () => was); }); return s; })();
 const IDX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const FAULT = !!process.env.PLANYFAM_FAULT;
 let pass = 0, fail = 0;
@@ -122,6 +134,9 @@ const MADEUP = [{ id: "wren", name: "Wren", color: "#1e3a5f", schoolAge: true },
   ok(nm + ": same database writes as the control", A.writes === C.writes);
   ok(nm + ": nothing threw", !A.out.some(s => /^THROW/.test(s)), A.out.filter(s => /^THROW/.test(s)));
 });
+{ const o = { howe: true, db: true, roster: MADEUP, kids: ["wren", "arlo"] }, A = ownerRun(FULL, o), C = ownerRun(SRC, o);   // 🎯 ACTTIME: the whole file
+  ok("🎯 ACTTIME in: Howe's School Room draws the same in all " + OWNER_STEPS.length + " steps and writes the same (📅 Plan it is Mom's only)", JSON.stringify(A.out) === JSON.stringify(C.out) && A.writes === C.writes && !A.out.some(s => /^THROW/.test(s)));
+  ok("🎯 ACTTIME taken out: no trace of it is left in the file these checks run on", !/ACTTIME|plActPlanBtn|plActApi/.test(SRC) && /plActApi/.test(FULL)); }
 { const B = boot(SRC, { howe: true }); B.run('renderPlay(document.getElementById("content"))'); const t = B.doc.text();
   ok("Howe still sees the Toys/Books tabs, Stations, Bins and the 👩 button", /🧸 Toys/.test(t) && /🎪 Stations/.test(t) && /🧺 Bins/.test(t) && /plSetMode\('mom'\)/.test(t) && !/🧰 What we have/.test(t)); }
 
