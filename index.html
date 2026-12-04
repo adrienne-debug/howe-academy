@@ -55183,6 +55183,21 @@ function unitToggleWeekList(unitId){
 //   the lesson map's past days are untouched, and after the break the unit carries on from its new place on its normal days.
 //   Kids see the day and the activity names — no new buttons. Nothing here lays a card or writes a week; smapIsOff, uftOnDay,
 //   famKidIn, the evening sweep, the week projection / Week page and plan dates are untouched. Every save: Mom only, db && !_dryRun().
+// UNITBREAK2_START — step 2 (her words 2026-12-02: "the option of a set time"): one leaf unitStudies/<id>/breakAt (minutes); a label and an order only
+function ubrAt(u){ const m=u&&u.breakAt; return typeof m==="number"&&m>=0&&m<1440?m|0:null; }
+function ubrWhen(u){ const m=ubrAt(u); return m==null?"no set time":fromMin(m); }
+function ubrAtHtml(u){
+  const m=ubrAt(u), f='ubrSetAt(\''+ubrJ(u.id)+'\',', b=function(on,t,v){ return '<button onclick="'+f+v+')" style="padding:5px 11px;border-radius:999px;font-weight:700'+(on?';border-color:#86efac':'')+'">'+(on?'✓ ':'')+t+'</button>'; };
+  return '<div data-ubrat="1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:700">On break days: '+b(m==null,'No set time','null')+b(m!=null,'At a time',m==null?540:m)+(m==null?'':'<input type="time" value="'+String(m/60|0).padStart(2,"0")+':'+String(m%60).padStart(2,"0")+'" onchange="'+f+'this.value)">')+'</div>';
+}
+function ubrSetAt(uid,v){
+  const u=utUnits()[uid], p=/^(\d\d):(\d\d)$/.exec(v), m=v===null?null:p?p[1]*60+ +p[2]:typeof v==="number"?v|0:-1;
+  if(!(typeof momHere==="function"&&momHere())||!ubrOn(u)||!ubrItem(uid)||m!=null&&!(m>=0&&m<1440)) return false;
+  if(m==null) delete u.breakAt; else u.breakAt=m;
+  if(ubrLive()) db.ref("unitStudies/"+uid+"/breakAt").set(m);   // ONE targeted set; null = removed
+  if(typeof renderAll==="function") renderAll(); return true;
+}
+// UNITBREAK2_END
 function ubrOn(u){ return !!(u&&u.breakRun===true); }
 function ubrJ(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
 function ubrLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
@@ -55224,12 +55239,12 @@ function ubrToShow(kid){
   const ds=ubrBreakDay(); if(!ds) return []; const us=utUnits(), out=[];
   Object.keys(us).forEach(function(uid){ const u=us[uid]; if(!ubrOn(u)) return; let x=null; try{ x=ubrNext(uid,ds); }catch(e){ x=null; } if(!x) return;
     if(kid&&famItemKids(x.at.b,x.at.it).indexOf(kid)<0) return; out.push(x); });
-  return out;
+  return out.sort(function(a,b){ const p=ubrAt(a.u), q=ubrAt(b.u); return (p==null?1e4:p)-(q==null?1e4:q); });   // UNITBREAK2: timed first (a stable sort)
 }
 function ubrUnitHTML(x,mom){
   const u=x.u, d=x.d, E=esc, uid=ubrJ(x.uid); let h='<div data-ubr-unit="'+E(x.uid)+'" style="padding:10px 0 4px;border-top:1px solid #e9d5ff">';
   h+='<div style="font-size:16px;font-weight:800;color:#1f2937">'+(u.emoji?'<span class="memoji">'+E(u.emoji)+'</span> ':'')+E(u.title||x.at.it.name||"Unit")+'</div>';
-  h+='<div style="font-size:13px;font-weight:700;color:#5b21b6;margin-top:2px">'+(d&&d.n?'Day '+d.n+(d.t?' \u2014 '+E(d.t):''):E(x.label))+' <span style="font-weight:600;color:var(--muted)">\u00B7 '+x.n+' of '+x.total+' \u00B7 no set time</span></div>';
+  h+='<div style="font-size:13px;font-weight:700;color:#5b21b6;margin-top:2px">'+(d&&d.n?'Day '+d.n+(d.t?' \u2014 '+E(d.t):''):E(x.label))+' <span style="font-weight:600;color:var(--muted)">\u00B7 '+x.n+' of '+x.total+' \u00B7 '+ubrWhen(u)+'</span></div>';   // UNITBREAK2
   if(d){
     const acts=(typeof dcActivities==="function")?dcActivities({day:Object.assign({uid:x.uid},d),u:u}):[];
     const kids=(typeof dcActKids==="function")?dcActKids(u):[], log=u.activityLog||{};
@@ -55289,8 +55304,8 @@ function ubrSwHtml(u){
   const on=ubrOn(u);
   return '<div data-ubrsw="1" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px">'+
     '<span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">\u{1F3D6} Keep going on breaks'+(on?'':' <span style="font-weight:800;color:#b45309">\u00B7 off</span>')+
-    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen with no set time. Tap \u2713 Done for today there to move on one day.</div></span>'+
-    '<button onclick="ubrToggle(\''+ubrJ(u.id)+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(on?'\u2713 On':'\u25CB Off')+'</button></div>';
+    '<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">On a school break at home, this unit\u2019s next day shows on the break screen '+(ubrAt(u)==null?'with ':'at ')+ubrWhen(u)+'. Tap \u2713 Done for today there to move on one day.</div></span>'+   // UNITBREAK2
+    '<button onclick="ubrToggle(\''+ubrJ(u.id)+'\')" style="padding:7px 14px;border-radius:10px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#b45309')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+(on?'\u2713 On':'\u25CB Off')+'</button></div>'+(on?ubrAtHtml(u):'');   // UNITBREAK2
 }
 function ubrToggle(uid){
   if(!(typeof momHere==="function"&&momHere())) return false;
