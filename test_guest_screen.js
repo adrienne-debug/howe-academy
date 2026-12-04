@@ -38,9 +38,7 @@ const PAIRS = [   // [before, after] — each "after" must be in this tree exact
   ['  ["\\u{1F9D2}","Kids\' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],\n',
    '  ["\\u{1F9D2}","Kids\' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],\n  ["\\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN\n'],
   ['  if(_opm) h+=openPmAllHTML();\n', '  if(_opm) h+=openPmAllHTML();\n  if(bank&&dadCtl===undefined&&typeof guestBtnHTML==="function") h+=guestBtnHTML();   // 🧸 GUESTSCREEN\n'],
-  ['haLazyBoot();   // 🪶 LAZYSPLIT', 'if(window.HA_GUEST) guestGo("guestStart"); else {   // 🧸 GUESTSCREEN\nhaLazyBoot();   // 🪶 LAZYSPLIT'],
-  ['document.addEventListener("pointerdown",bbAudioUnlock,true);   // 🔔 a tap unlocks sound on this device\n</script>',
-   'document.addEventListener("pointerdown",bbAudioUnlock,true);   // 🔔 a tap unlocks sound on this device\n}   // 🧸 GUESTSCREEN\n</script>'],
+  ['haLazyBoot();   // 🪶 LAZYSPLIT', 'if(window.HA_GUEST){ guestGo("guestStart"); haLazyBoot=boot=paintBuildFp=fxClassRestore=initFb=renderAll=bbWatch=bbAudioUnlock=function(){}; _kiosk=_kioskR=_kioskD=_kioskK=haHome=haCvReturnRestore=function(){ return false; }; }   // 🧸 GUESTSCREEN: none of the boot block runs\nhaLazyBoot();   // 🪶 LAZYSPLIT'],
 ];
 const bA = RAW.indexOf("// GUESTSCREEN_START"), bB = RAW.indexOf("// GUESTSCREEN_END");
 const BLOCK = (bA > 0 && bB > bA) ? RAW.slice(bA, RAW.indexOf("\n", bB) + 1) : "";
@@ -58,7 +56,7 @@ ok("the control really lacks the feature (no GUESTSCREEN, HA_GUEST, kiosk=guest,
   !/GUESTSCREEN|HA_GUEST|kiosk=guest|guestGo|guestBtnHTML|ha_guest/.test(CONTROL) && CONTROL.length < RAW.length);
 const GROW = Buffer.byteLength(RAW) - Buffer.byteLength(CONTROL);
 console.log("  (index.html grows " + GROW + " bytes; guest.js " + Buffer.byteLength(GJS) + " bytes)");
-ok("index.html grows a little (the bulk is in guest.js)", GROW > 0 && GROW < 1200, GROW);
+ok("index.html grows a little (the bulk is in guest.js)", GROW > 0 && GROW < 1400, GROW);
 ok("guest.js is a lazy file: registered by the block, kept offline by sw.js, sets _haLazy_guest last",
   /HA_LAZY_FILES\.guest="guest\.js";/.test(BLOCK) && (m => !!m && eval(m[1]).test("/fam/guest.js") && !eval(m[1]).test("/fam/xguest.js"))(/const lazyM = req\.method === 'GET' && (\/[^\n]*?\/)\.exec\(/.exec(SW)) && GJS.endsWith('if(typeof window!=="undefined") window._haLazy_guest=true;   // haLazyReady("guest")\n'));
 try { new vm.Script(GJS); ok("guest.js parses", true); } catch (e) { ok("guest.js parses", false, e.message); }

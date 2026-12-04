@@ -100381,7 +100381,7 @@ function gwCommit(){
 // ── INIT ── runs LAST, after every declaration above exists (2026-09-30; it used to sit at ~45700, before
 // `let mathSprints…` and the RETR_* tables — see the note left there). Nothing between the old spot and here
 // runs at top level (functions, literals, one class), so this changes only WHEN boot runs, not what it does.
-if(window.HA_GUEST) guestGo("guestStart"); else {   // 🧸 GUESTSCREEN
+if(window.HA_GUEST){ guestGo("guestStart"); haLazyBoot=boot=paintBuildFp=fxClassRestore=initFb=renderAll=bbWatch=bbAudioUnlock=function(){}; _kiosk=_kioskR=_kioskD=_kioskK=haHome=haCvReturnRestore=function(){ return false; }; }   // 🧸 GUESTSCREEN: none of the boot block runs
 haLazyBoot();   // 🪶 LAZYSPLIT: the Envirothon site / demo (env.js + classes.js before the first paint) or a class link (preload) — never on Howe/DeWalt/Burris
 try{ _cdT.js1=performance.now(); }catch(e){}   // ⏱ CDBOOTS: top-level setup done
 boot();
@@ -100399,7 +100399,6 @@ initFb();
 try{ renderAll(); }catch(e){ console.error("[HA] boot paint failed",e); try{ dbg("boot paint failed: "+((e&&e.message)||e)); }catch(_e){} }
 setInterval(bbWatch,1000);   // 🔔 every device watches every brain break
 document.addEventListener("pointerdown",bbAudioUnlock,true);   // 🔔 a tap unlocks sound on this device
-}   // 🧸 GUESTSCREEN
 </script>
 </body>
 </html>
