@@ -1106,6 +1106,7 @@ function plWizGo(){if(plNF()){plNfWizGo();return;}   // PLANYFAM
   if(c){h+='<div style="display:flex;gap:12px;align-items:center;margin:6px 0 10px">'+(plPhoto(c)?'<img src="'+plPhoto(c)+'" style="width:96px;height:96px;object-fit:cover;border-radius:12px">':'')+'<div><b style="font-size:14px">'+plBinName(c)+'</b><div style="font-size:12.5px;margin-top:4px">📍 '+plLocDesc(c.loc)+'</div></div></div>';
     h+='<button class="retbtn" style="background:'+PL_KC[plWizKid]+'" onclick="plConfirmPlay(\''+x.id+'\',\''+plWizKid+'\',\''+c.id+'\')">✅ Yes! Check it out to '+PL_KN[plWizKid]+'</button>';}
   else h+='<button class="retbtn" style="background:'+PL_KC[plWizKid]+'" onclick="plConfirmPlay(\''+x.id+'\',\''+plWizKid+'\',null)">▶️ Let\'s do it!</button>';
+  h+=plActPlanBtn(x.id,plWizKid);   // ACTTIME: 📅 Plan it (Mom)
   h+='<button class="retbtn" style="background:#111827;margin-top:8px" onclick="plWizGo()">🎲 Show me another</button>';
   h+='<button class="cancel" onclick="plCloseSheet()">never mind</button>';
   document.getElementById("pl-shbody").innerHTML=h;document.getElementById("pl-sheet").classList.add("open");}
@@ -1269,7 +1270,7 @@ function plRender(){
       '<div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">'+x.t+'</b><span style="flex:none;font-size:11px"><span style="color:#e07b2a;font-weight:900;letter-spacing:1px">'+plDots(x.lvl)+'</span> <span style="color:var(--muted);font-size:10px">'+x.age+'</span></span></div>'+
       '<div style="font-size:12.5px;color:var(--muted);margin:3px 0 8px">'+x.d+'</div>'+
       '<div style="display:flex;align-items:center;gap:8px">'+(b?'<span style="font-size:11px;color:var(--muted)">🧺 '+b.id+' · '+b.loc+'</span>':'<span style="font-size:11px;color:var(--muted)">no bin needed</span>')+
-      '<button style="margin-left:auto;border:none;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:800;background:#111827;color:#fff;cursor:pointer;font-family:\'DM Sans\',sans-serif" onclick="plActSheet(\''+x.id+'\')">▶️ Play this</button></div></div>';}).join("");
+      '<button style="margin-left:auto;border:none;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:800;background:#111827;color:#fff;cursor:pointer;font-family:\'DM Sans\',sans-serif" onclick="plActSheet(\''+x.id+'\')">▶️ Play this</button></div>'+plActPlanBtn(x.id)+'</div>';}).join("");   // ACTTIME: 📅 Plan it (Mom)
     if(items.length>80)cards+='<div style="text-align:center;font-size:11px;color:var(--muted);margin-bottom:12px">Showing 80 of '+items.length+' — search to narrow</div>';
     document.getElementById("pl-intents").style.display="block";
     document.getElementById("pl-intents").style.gridTemplateColumns="1fr";
@@ -1591,7 +1592,7 @@ function plNfStartHTML(){return '<div style="margin:16px 12px;padding:16px;backg
 function plNfCardHTML(x){return '<div style="background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 12px 8px">'+
   '<div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">'+plEsc(x.t)+'</b><span style="flex:none;font-size:11px"><span style="color:#e07b2a;font-weight:900;letter-spacing:1px">'+plDots(x.lvl)+'</span> <span style="color:var(--muted);font-size:10px">'+plEsc(x.age)+'</span></span></div>'+
   '<div style="font-size:12.5px;color:var(--muted);margin:3px 0 4px">'+plEsc(plNfDesc(x))+'</div>'+
-  '<div style="font-size:11px;color:var(--muted)">'+plEsc(plCatLbl(x.cat))+' · uses: '+plNeeds(x).map(function(k){return plEsc(plKindLbl(k).toLowerCase());}).join(", ")+'</div></div>';}
+  '<div style="font-size:11px;color:var(--muted)">'+plEsc(plCatLbl(x.cat))+' · uses: '+plNeeds(x).map(function(k){return plEsc(plKindLbl(k).toLowerCase());}).join(", ")+'</div>'+plActPlanBtn(x.id)+'</div>';}   // ACTTIME: 📅 Plan it (Mom)
 function plNfList(){const q=String(plNfSearch||"").toLowerCase(),r=plNfKid?plNfRange(plNfKid):null;
   return plNfShown().filter(function(x){return (!plNfCat||x.cat==plNfCat)&&(plNfLvl?x.lvl==plNfLvl:(r?(x.lvl>=r[0]&&x.lvl<=r[1]):true))&&(!q||(x.t+" "+plNfDesc(x)).toLowerCase().indexOf(q)>=0);});}
 function plNfListHTML(){const L=plNfList();
@@ -1633,10 +1634,26 @@ function plNfWizGo(){const pool=plNfShown().filter(function(x){return x.lvl==plN
   const x=pool[Math.floor(Math.random()*pool.length)];plNfWizLast=x.id;
   plNfSheet('<h2>'+plEsc(x.t)+'</h2><div class="shloc">'+plEsc(plCatLbl(x.cat))+' · <span style="color:#e07b2a;font-weight:900">'+plDots(x.lvl)+'</span> · for <span class="badge" style="background:'+(PL_KC[plNfWizKid]||"#64748b")+'">'+plEsc(PL_KN[plNfWizKid]||"")+'</span></div>'+
     '<div style="font-size:14px;margin:8px 0 10px">'+plEsc(plNfDesc(x))+'</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">Uses: '+plNeeds(x).map(function(k){return plEsc(plKindLbl(k).toLowerCase());}).join(", ")+'</div>'+
-    '<button class="retbtn" style="background:#111827" onclick="plWizGo()">🎲 Show me another</button>');}
+    plActPlanBtn(x.id,plNfWizKid)+'<button class="retbtn" style="background:#111827" onclick="plWizGo()">🎲 Show me another</button>');}   // ACTTIME: 📅 Plan it (Mom)
 window.plNfGo=plNfGo;window.plHaveSet=plHaveSet;window.plNfFind=plNfFind;window.plNfRender=plNfRender;
 window.plAnyFam={on:plHaveOn,list:plNfList,needs:plNeeds,owner:plOwnerWords,clean:plNfClean,pool:plNfPool,shown:plNfShown,desc:plNfDesc,card:plNfCardHTML,range:plNfRange,kinds:PLANYFAM_KINDS,bins:PLANYFAM_BINS,cats:PLANYFAM_CATS,words:PLANYFAM_WORDS};   // for test_play_any_family.js
 // PLANYFAM_END
+// ACTTIME_START (play.js) — 🎯 Activity time's door into the ideas (acttime.js holds the rest). Her words 2026-12-02: "be able to
+//   start scheduling activities … for particular kids to be done. And it would be like independent time"; another family's mom
+//   2026-12-03: "I like the I need 20 min button too!". 📅 Plan it sits on an idea's card and on the picker's result (Mom only).
+//   window.plActApi = the ideas a kid can do, by this page's own rules: another family → plNfPool and the kinds ticked (play/have);
+//   the owner → her catalog (plKidOk, no combos, a bin that is not checked out). Draws and reads only; nothing here writes.
+function plActPlanBtn(aid,kid){return (plMomAuthed()||(typeof momHere==="function"&&!!momHere()))?'<button data-actp-open="1" style="'+_plB+'background:#0f766e;color:#fff;margin-top:6px" onclick="plCloseSheet();actGo(\'actPlanSheet\',\''+aid+'\''+(kid?',\''+kid+'\'':'')+')">📅 Plan it</button>':"";}
+function plActOne(x){return Object.assign({},x,{d:plNF()?plNfDesc(x):x.d});}
+function plActIdeas(o){o=o||{};const kinds=(Array.isArray(o.kinds)&&o.kinds.length)?o.kinds:null;let L;
+  if(plNF()){const have=o.have||plHave||{};L=plNfPool().filter(function(x){return plNeeds(x).every(function(k){return have[k]===true;});});}
+  else{const out=o.out||plState||{};L=PL_ACTS.filter(function(x){if(x.combo||!plKidOk(x,o.kid))return false;if(x.bin){const b=plBinForAct(x);if(!b||out[b.id])return false;}return true;});}
+  return L.filter(function(x){return !kinds||kinds.indexOf(x.cat)>=0;}).map(plActOne);}
+window.plActApi={nf:plNF,ideas:plActIdeas,btn:plActPlanBtn,moods:function(){return PL_INTENTS;},moodOk:plMoodOk,
+  find:function(aid){const x=PL_ACTS.find(function(a){return a.id==aid;});return x?plActOne(x):null;},
+  range:function(k){return plNF()?plNfRange(k):(PL_KLVL[k]||null);},
+  cats:function(){const L=plActIdeas({});return PL_ACAT.filter(function(c){return L.some(function(x){return x.cat==c.id;});}).map(function(c){return {id:c.id,label:plNF()?plCatLbl(c.id):c.label};});}};
+// ACTTIME_END
 window.renderPlay=function(c){
   if(plNF()){plNfShow(c);return;}   // PLANYFAM: another family's page is "Activities"
   plInit();

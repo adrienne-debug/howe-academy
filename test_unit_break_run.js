@@ -16,7 +16,11 @@ const fs=require("fs"), path=require("path"), os=require("os");
 const S=require(path.join(__dirname,"test_fixtures","demo_week_sandbox.js"));
 const FX=JSON.parse(fs.readFileSync(path.join(__dirname,"test_fixtures","living_demo_family.json"),"utf8"));
 const INDEX=path.join(__dirname,"index.html");
-const SRC=fs.readFileSync(INDEX,"utf8");
+// 🎯 ACTTIME (2026-12-04, Activity time): its block and its whole tagged lines are taken out first, and this tree's world runs that
+// copy (test_activity_time.js covers it — its break-day part asks this feature's ubrBreakDay).
+function noAct(s){ const i=s.indexOf("// ACTTIME_START"), j=s.indexOf("// ACTTIME_END\n"); if(i<0||j<i||s.indexOf("// ACTTIME_START",i+1)>=0) throw new Error("ACTTIME block not found once");
+  return (s.slice(0,i)+s.slice(j+"// ACTTIME_END\n".length)).replace(/^[^\n]*\/\/ ACTTIME: [^\n]*\n/gm,""); }
+const SRC=noAct(fs.readFileSync(INDEX,"utf8"));
 
 let pass=0, fail=0;
 function ok(n,c,x){ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+(typeof x==="string"?x:JSON.stringify(x)).slice(0,900)+")":"")); } }
@@ -60,6 +64,8 @@ ok("every hook is one whole line tagged \"// UNITBREAK:\" (other features' byte-
   ok("no week, scheduler, sweep or projection code is touched: the block's code calls none of their writers",code.length>4000&&!/relayWeek|weekData|WK\+|mlEveningSweep|wkProj|WKPROJ|WKVIEW|uftWrite|famWrite|famProgSet|smapIsOff|uftOnDay\(|famKidIn/.test(code)); }
 const BASE_PATH=path.join(os.tmpdir(),"unit_break_base_"+process.pid+".html");
 fs.writeFileSync(BASE_PATH,BASE);
+const NOW_PATH=path.join(os.tmpdir(),"unit_break_now_"+process.pid+".html");   // 🎯 ACTTIME: this tree without it
+fs.writeFileSync(NOW_PATH,SRC);
 
 // ── the made-up family's unit ──
 const UID="u_harvest";
@@ -94,7 +100,7 @@ async function world(o){
   const db=S.makeDb(fixture(CAL),clock,sched);
   const flush=async ms=>{ await sched.run(clock.now+(ms==null?30000:ms)); };
   let seed=4242; const M=Object.create(Math); M.random=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
-  const A=S.bootDevice({name:o.name,dev:"dev_a",db,clock,sched,family:FX.family,indexPath:o.base?BASE_PATH:INDEX,globals:{Math:M}});
+  const A=S.bootDevice({name:o.name,dev:"dev_a",db,clock,sched,family:FX.family,indexPath:o.base?BASE_PATH:NOW_PATH,globals:{Math:M}});
   A.momOn(); await flush(500);
   A.fn("dayRollCheck")(); await flush(90000);
   const W={A,db,clock,flush,R:e=>A.run(e),wk:()=>db.get("ha_active_wk")||A.get("WK")};
@@ -305,7 +311,7 @@ const setSwitch=(W,on)=>W.R('(function(){ var u=unitStudies["'+UID+'"]; if('+on+
     ok("40 tries (every place, every pause, a break today): nothing at all",bad.length===0,bad);
     N.R('delete calendarData.holidays.hx'); }
 
-  try{ fs.unlinkSync(BASE_PATH); }catch(e){}
+  try{ fs.unlinkSync(BASE_PATH); fs.unlinkSync(NOW_PATH); }catch(e){}
   console.log("\n"+pass+" passed, "+fail+" failed");
   process.exit(fail?1:0);
-})().catch(e=>{ console.error(e); try{ fs.unlinkSync(BASE_PATH); }catch(x){} process.exit(1); });
+})().catch(e=>{ console.error(e); try{ fs.unlinkSync(BASE_PATH); fs.unlinkSync(NOW_PATH); }catch(x){} process.exit(1); });
