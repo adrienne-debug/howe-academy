@@ -41,9 +41,7 @@ const PAIRS = [   // [as it is with the feature, as it is without] — every tag
    "      const nb=nextBday(e.date,from);if(!nb)return;\n"]
 ];
 const HPAIRS = [   // index.html
-  ["    h+=calRenderMonthPreview(kidWho?{who:kidWho,pdMarks:1}:{pdMarks:1});   // 🎂 PEOPLEDATES3: Mom's Month only\n",
-   "    h+=calRenderMonthPreview(kidWho?{who:kidWho}:undefined);\n"],
-  ["  const dinnerOf=_calDinnerOf;\n  // 🎂 PEOPLEDATES3 (her yes 2026-12-04): 🎂/💍/⭐ on the day number — asked of gifts.js ONLY if it's already here (never loads it),\n  // only on Mom's Schedule Month; gifts.js answers {} unless Mom is here and the gift list is in. Worked out each time, never saved.\n  const _pdm=(opts&&opts.pdMarks&&!kidMode&&typeof momHere==='function'&&momHere()&&typeof window.gfPdCalMarks==='function')?(window.gfPdCalMarks(year,month+1)||{}):{};\n",
+  ["  const dinnerOf=_calDinnerOf;\n  // 🎂 PEOPLEDATES3 (her yes 2026-12-04): 🎂/💍/⭐ on the day number — asked of gifts.js ONLY if it's already here (never loads it),\n  // only on Mom's Schedule Month; gifts.js answers {} unless Mom is here and the gift list is in. Worked out each time, never saved.\n  const _pdm=(!kidMode&&typeof tab!=='undefined'&&tab==='moms-plan'&&typeof mpSubView!=='undefined'&&mpSubView==='cal'&&typeof momHere==='function'&&momHere()&&typeof gfPdCalMarks==='function')?(gfPdCalMarks(year,month+1)||{}):{};\n",
    "  const dinnerOf=_calDinnerOf;\n"],
   ["       '<span class=\"gmd-num\">'+d+(_pdm[iso]?'<span style=\"font-size:9px;margin-left:2px\" title=\"'+esc(_pdm[iso].t)+'\">'+_pdm[iso].m+'</span>':'')+'</span>'+   // 🎂 PEOPLEDATES3\n",
    "       '<span class=\"gmd-num\">'+d+'</span>'+\n"],
@@ -109,7 +107,7 @@ console.log("\n# the block + the control (this tree, the feature taken out)");
   ok("every gifts.js line that says PEOPLEDATES3 is in the block or a pair", SRC.split("\n").filter(l => l.indexOf("PEOPLEDATES3") >= 0).every(l => BLOCK.indexOf(l) >= 0 || PAIRS.some(p => p[0].indexOf(l) >= 0 || l.indexOf(p[0].replace(/\n$/, "")) >= 0)));
   ok("every index.html line that says PEOPLEDATES3 is in a pair", HTML.split("\n").filter(l => l.indexOf("PEOPLEDATES3") >= 0).every(l => HPAIRS.some(p => p[0].indexOf(l) >= 0)));
   ok("the control has no PEOPLEDATES3 left and no pd3 / gfPd3 / gfPdCalMarks", !!CONTROL && CONTROL.indexOf("PEOPLEDATES3") < 0 && !/\bpd3|gfPd3|gfPdCalMarks/.test(CONTROL));
-  ok("the control index.html has none either", !!CHTML && CHTML.indexOf("PEOPLEDATES3") < 0 && CHTML.indexOf("gfPdCalMarks") < 0 && CHTML.indexOf("pdMarks") < 0);
+  ok("the control index.html has none either", !!CHTML && CHTML.indexOf("PEOPLEDATES3") < 0 && CHTML.indexOf("gfPdCalMarks") < 0);
   ok("the control runs (and has steps 1 and 2)", !!(C && C.T && C.P && C.T.pd));
   ok("the control has no step 3: no marks, no batch, no test hook", !!C && typeof C.ctx.gfPdCalMarks !== "function" && !C.ctx._pd3Test && typeof C.ctx.gfPd3Add !== "function");
   const blk = (s, n) => { const i = s.indexOf("// " + n + "_START"), j = s.indexOf("// " + n + "_END"); return i >= 0 && j > i ? s.slice(i, j) : null; };
@@ -348,31 +346,35 @@ console.log("\n# 🎂 marks on the Month calendar (index.html side)");
   function cal(html, o) {
     const calls = { marks: 0, load: 0 };
     const ctx = { esc: escH, calKidLens: () => !!o.kid, calToday: () => "2027-01-10", calLayerOn: () => false, CAL_LAYERS: [], calendarData: {}, _calDinnerOf: () => null, calDaySel: null, calPreviewMonth: "2027-01",
-      calEventsOn: () => [], calBreaksOn: () => [], ROSTER: ["kidA"], KID_NAME: {}, KID_COLOR: {}, cap: s => s, _calLessonsFor: () => [], _calChoresFor: () => [], momHere: () => !!o.mom, giftsLoad: () => { calls.load++; }, console };
+      calEventsOn: () => [], calBreaksOn: () => [], ROSTER: ["kidA"], tab: o.tab || "moms-plan", mpSubView: o.sub || "cal", KID_NAME: {}, KID_COLOR: {}, cap: s => s, _calLessonsFor: () => [], _calChoresFor: () => [], momHere: () => !!o.mom, giftsLoad: () => { calls.load++; }, console };
     ctx.window = ctx;
     if (o.marks) ctx.gfPdCalMarks = (y, m) => { calls.marks++; return y === 2027 && m === 1 ? { "2027-01-09": { m: "🎂", t: "🎂 Rowan" }, "2027-01-20": { m: "🎂💍", t: "🎂 Gran Ada · 💍 Gran Ada" } } : {}; };
     vm.createContext(ctx); vm.runInContext(fnSrc(html, "calRenderMonthPreview"), ctx);
     return { html: ctx.calRenderMonthPreview(o.opts), calls };
   }
   const mk = '<span class="gmd-num">9<span style="font-size:9px;margin-left:2px" title="🎂 Rowan">🎂</span></span>';
-  const mom = cal(HTML, { mom: 1, marks: 1, opts: { pdMarks: 1 } });
-  ok("Mom's Schedule Month, gifts.js in: 🎂 on the 9th, 🎂💍 on the 20th (asked once for the month)", mom.html.indexOf(mk) > 0 && /title="🎂 Gran Ada · 💍 Gran Ada">🎂💍<\/span>/.test(mom.html) && mom.calls.marks === 1, mom.calls);
+  const mom = cal(HTML, { mom: 1, marks: 1 });
+  ok("Mom's Schedule Month (moms-plan / cal), gifts.js in: 🎂 on the 9th, 🎂💍 on the 20th (asked once for the month)", mom.html.indexOf(mk) > 0 && /title="🎂 Gran Ada · 💍 Gran Ada">🎂💍<\/span>/.test(mom.html) && mom.calls.marks === 1, mom.calls);
   const strip = h => h.replace(/<span style="font-size:9px;margin-left:2px" title="[^"]*">[^<]*<\/span>/g, "");
-  const ctl = CHTML ? cal(CHTML, { mom: 1, marks: 1, opts: { pdMarks: 1 } }) : null;
+  const ctl = CHTML ? cal(CHTML, { mom: 1, marks: 1 }) : null;
   ok("…the rest of the calendar is exactly the control's", !!ctl && strip(mom.html) === ctl.html && ctl.calls.marks === 0);
-  const noOpt = cal(HTML, { mom: 1, marks: 1 }), kidOpt = cal(HTML, { mom: 1, marks: 1, opts: { who: "kidA" } });
-  ok("without pdMarks (Dad's Calendar, Kids' Corner, any other caller): no marks, never asked", noOpt.calls.marks === 0 && kidOpt.calls.marks === 0 && !/font-size:9px;margin-left:2px/.test(noOpt.html + kidOpt.html));
-  ok("…and those are exactly the control's", !!CHTML && noOpt.html === cal(CHTML, { mom: 1, marks: 1 }).html && kidOpt.html === cal(CHTML, { mom: 1, marks: 1, opts: { who: "kidA" } }).html);
-  const notMom = cal(HTML, { mom: 0, marks: 1, opts: { pdMarks: 1 } });
+  const kidLensMom = cal(HTML, { mom: 1, marks: 1, opts: { who: "kidA" } });
+  ok("Mom's Schedule Month in one kid's lens (Mom's eyes): marks too", kidLensMom.calls.marks === 1 && kidLensMom.html.indexOf(mk) > 0);
+  const dadCal = cal(HTML, { mom: 1, marks: 1, sub: "dadcal" }), corner = cal(HTML, { mom: 1, marks: 1, tab: "kids", opts: { who: "kidA" } }), other = cal(HTML, { mom: 1, marks: 1, sub: "plan" });
+  ok("Dad's Calendar page, Kids' Corner, any other page: no marks, never asked", dadCal.calls.marks === 0 && corner.calls.marks === 0 && other.calls.marks === 0 && !/font-size:9px;margin-left:2px/.test(dadCal.html + corner.html + other.html));
+  ok("…and those are exactly the control's", !!CHTML && dadCal.html === cal(CHTML, { mom: 1, marks: 1, sub: "dadcal" }).html && corner.html === cal(CHTML, { mom: 1, marks: 1, tab: "kids", opts: { who: "kidA" } }).html);
+  const notMom = cal(HTML, { mom: 0, marks: 1 });
   ok("not Mom: never asked, no marks", notMom.calls.marks === 0 && notMom.html.indexOf("🎂") < 0);
-  const kid = cal(HTML, { mom: 1, marks: 1, kid: 1, opts: { who: "kidA", pdMarks: 1 } });
+  const kid = cal(HTML, { mom: 1, marks: 1, kid: 1, opts: { who: "kidA" } });
   ok("a kid's lens: never asked, no marks", kid.calls.marks === 0 && kid.html.indexOf("font-size:9px;margin-left:2px") < 0);
-  const noGifts = cal(HTML, { mom: 1, marks: 0, opts: { pdMarks: 1 } });
+  const noGifts = cal(HTML, { mom: 1, marks: 0 });
   ok("gifts.js not on the page: no marks, nothing loaded", noGifts.calls.load === 0 && noGifts.html.indexOf("font-size:9px;margin-left:2px") < 0 && strip(mom.html) === noGifts.html);
   const fnBody = fnSrc(HTML, "calRenderMonthPreview");
   ok("the Month view never loads gifts.js or reads gifts/", fnBody.length > 0 && fnBody.indexOf("giftsLoad") < 0 && fnBody.indexOf("gifts/") < 0 && fnBody.indexOf("db.ref") < 0);
-  ok("only Mom's Day ▸ Schedule ▸ Month passes pdMarks", count(HTML, "pdMarks:1") === 2 && fnSrc(HTML, "mpSchBody").indexOf("{who:kidWho,pdMarks:1}:{pdMarks:1}") > 0 &&
-    fnSrc(HTML, "_calPageBody").indexOf("pdMarks") < 0 && /calRenderMonthPreview\(\{who:k,little:kcLittle\(k\)\}\)/.test(HTML));
+  ok("the gate is Mom's Day ▸ Schedule (moms-plan / cal) — the callers are unchanged", /tab==='moms-plan'&&typeof mpSubView!=='undefined'&&mpSubView==='cal'/.test(fnBody) &&
+    fnSrc(HTML, "mpSchBody").indexOf("h+=calRenderMonthPreview(kidWho?{who:kidWho}:undefined);") > 0 && fnSrc(HTML, "_calPageBody").indexOf("calRenderMonthPreview(who?{who:who}:undefined)") > 0 && /calRenderMonthPreview\(\{who:k,little:kcLittle\(k\)\}\)/.test(HTML));
+  ok("Mom's Schedule is mpSubView 'cal' and Dad's calendar is 'dadcal' (so the gate means what it says)", /if\(mpSubView==='cal'\)\{/.test(HTML) && /if\(mpSubView==='dadcal'\)\{ return renderDadCalendar\(el\); \}/.test(HTML) && /h\+=mpSchBody\(\);/.test(fnSrc(HTML, "renderMPCalendar")));
+  ok("the gate reads no bare window (an old test world has none)", fnBody.indexOf("window.") < 0);
   ok("index.html never reads gifts/ (no listener, no monthBatch, no remDone)", !/db\.ref\(["']gifts/.test(HTML) && HTML.indexOf("monthBatch") < 0 && HTML.indexOf("remDone") < 0);
   ok("gfPdCalMarks appears only inside calRenderMonthPreview", count(HTML, "gfPdCalMarks") === count(fnBody, "gfPdCalMarks") && count(fnBody, "gfPdCalMarks") === 2);
 }

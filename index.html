@@ -28763,7 +28763,7 @@ function mpSchBody(){
     const kidWho=(ROSTER.indexOf(who)>=0)?who:null;
     h+='<div style="padding:12px 12px 0">';
     if(typeof onecalTopFormHTML==="function") h+=onecalTopFormHTML();   // ONECAL: whichever form is open (event / holiday / vacation / kid off / co-op), started from the day sheet
-    h+=calRenderMonthPreview(kidWho?{who:kidWho,pdMarks:1}:{pdMarks:1});   // 🎂 PEOPLEDATES3: Mom's Month only
+    h+=calRenderMonthPreview(kidWho?{who:kidWho}:undefined);
     if(typeof onecalListsHTML==="function") h+=onecalListsHTML(kidWho);   // ONECAL: the six lists, folded shut (Mom lens)
     h+='</div>';
     return h;
@@ -47564,7 +47564,7 @@ function calRenderMonthPreview(opts){
   const dinnerOf=_calDinnerOf;
   // 🎂 PEOPLEDATES3 (her yes 2026-12-04): 🎂/💍/⭐ on the day number — asked of gifts.js ONLY if it's already here (never loads it),
   // only on Mom's Schedule Month; gifts.js answers {} unless Mom is here and the gift list is in. Worked out each time, never saved.
-  const _pdm=(opts&&opts.pdMarks&&!kidMode&&typeof momHere==='function'&&momHere()&&typeof window.gfPdCalMarks==='function')?(window.gfPdCalMarks(year,month+1)||{}):{};
+  const _pdm=(!kidMode&&typeof tab!=='undefined'&&tab==='moms-plan'&&typeof mpSubView!=='undefined'&&mpSubView==='cal'&&typeof momHere==='function'&&momHere()&&typeof gfPdCalMarks==='function')?(gfPdCalMarks(year,month+1)||{}):{};
   let h='<div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:20px">';
   // Named, because the Lesson Map's printable per-kid calendar sits right below this one and two
   // bare "July 2026" headers in a row look like the same thing twice.
