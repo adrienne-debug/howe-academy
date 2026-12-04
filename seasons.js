@@ -1488,7 +1488,7 @@ function costViewHTML(s){
     h+='<div class="sn-ln"><button class="sn-lt" onclick="snOutLine(\''+esc(c.id)+'\')">'+esc(c.t||"")+'<small>'+(e?"estimate "+money(e):"no estimate yet")+(r!=null?" · really "+money(r):"")+'</small></button><b class="sn-amt">'+money(e||0)+'</b></div>';});
   if(!C.length)h+='<div class="sn-empty">Nothing yet.</div>';
   const S=OUT_STARTERS.filter(t=>!have[t.toLowerCase()]);
-  h+='<div class="sn-acts"><button class="sn-tool" onclick="snOutLine(\'\')">＋ Add a cost</button>'+S.map(t=>'<button class="sn-f" onclick="snOutLine(\'\',\''+t+'\')">＋ '+t+'</button>').join("")+'</div>'
+  h+='<div class="sn-acts"><button class="sn-tool" onclick="snOutLine(\'\')">＋ Add a cost</button>'+S.map(t=>'<button class="sn-f" onclick="snOutLine(\'\',\''+t+'\')">＋ '+t+'</button>').join("")+outRcptBtn()/* OUTRCPT */+'</div>'
     +(C.length?'<div class="sn-line">Estimated total <b>'+money(K.estC)+'</b>'+(K.realN?' · really '+money(K.realC)+(K.realN<C.length?" (counting "+plural(C.length-K.realN,"line")+" at the estimate)":""):"")+'</div>':"")+'</div>';
   // ➗ the split
   h+='<div class="sn-gh2">➗ The split</div><div class="sn-grp"><div class="sn-chips"><button class="sn-f'+(house?"":" on")+'" onclick="snOutMode(\'adult\')">Evenly per adult</button><button class="sn-f'+(house?" on":"")+'" onclick="snOutMode(\'house\')">Evenly per household</button></div>';
@@ -1536,9 +1536,10 @@ function outCardHTML(s){
   if(K.kids&&!house)h+='<div class="pc-foot">Kids come free.</div>';
   return h+'</div>';
 }
-function outSheetOf(t){return t==="outw"||t==="outc"||t==="outp";}
+function outSheetOf(t){return t==="outw"||t==="outc"||t==="outp"||t==="outr"/* OUTRCPT */;}
 function outSheet(){
   const e=snEdit,isNew=!e.id;let h;
+  if(e.type==="outr")return outRcptSheet();   // OUTRCPT: the receipt sheet
   if(e.type==="outp"){const s=season(e.sid),P=s?outParent(s):null;
     h='<div class="sn-h2">🔗 Part of…</div><div class="sn-sub">Show this outing inside a bigger plan too. It stays its own plan; removing either one leaves the other.</div><div class="sn-chips">'
       +(s?outBigs(s):[]).map(x=>'<button class="sn-f'+(P&&P.id===x.id?" on":"")+'" onclick="snOutPart(\''+esc(x.id)+'\')">'+esc((x.emoji||"🎉")+" "+(x.name||""))+'</button>').join("")
@@ -1591,6 +1592,110 @@ function snOutPartOpen(){const s=outCur();if(!s||!outMom())return;snEdit={type:"
 function snOutPart(p){const s=outCur();if(!s||!snEdit||snEdit.type!=="outp")return;p=p||"";if(p&&!outBigs(s).some(x=>x.id===p))return;snEdit=null;
   const up={};if((outRec(s.id).partOf||"")!==p)up[outB(s.id)+"partOf"]=p||null;if(p)up[outB(s.id)+"asked/"+p]=true;outApply(up);draw();}
 function snOutOffer(p,yes){const s=outCur();if(!s)return;const off=outOffer(s);if(!off||off.id!==p)return;const up={};up[outB(s.id)+"asked/"+p]=true;if(yes)up[outB(s.id)+"partOf"]=p;outApply(up);draw();}
+// OUTRCPT_START — 📸 Read a receipt on an outing's 💵 Cost tab (her ask 2026-12-03 "What I really spent (receipts)"; approved
+// 2026-12-04 "also do all next steps"). The app's own receipt reader path: the family Claude key (kitCapKey), the grocery reader's
+// kitCapAsk(…, {raw, withStop}) and its grRcptJson (the first complete {…}). Mom only. The photo is NEVER kept: it is shrunk on this
+// device, sent straight to Claude, and dropped — the sheet holds only what was read (store, date, total, lines). Nothing is written
+// by the read. The sheet lets her match each read line to one of her cost lines (or "＋ New line", or skip it), or put the whole
+// total on one line; "Save" is the one write, through outApply(): only cost/<cid>/real leaves (what was there + what she matched)
+// and whole new cost/<cid> records {t, est:0, real, ts}. OUT_OK already admits both — it is unchanged. No key / a failed read →
+// she is told plainly and types the real amounts as before. The key is never put in the sheet, a write, a toast or a log.
+const OUT_RCPT_MAXF=4,OUT_RCPT_PDF=4*1024*1024,OUT_RCPT_LINES=40;
+const OUT_RCPT_PROMPT='Read this receipt (photos of ONE paper receipt from top to bottom, a screenshot, or a PDF). Reply with ONLY strict JSON, no prose:\n'
+  +'{"store":"the store or place name, a few words, or null","date":"YYYY-MM-DD as printed, or null","total":number or null,"lines":[{"t":"the item, a few words as printed","amt":number}]}\n'
+  +'total = the final amount paid: after discounts, with tax. lines = each item bought, amt = what was paid for that line after any discount (the line total). '
+  +'Skip tax, subtotal, total, payment and change lines. Never invent lines or numbers; null when no total shows.';
+function outRcptKey(){try{return (typeof kitCapAsk==="function"&&typeof kitCapKey==="function"&&kitCapKey())?true:false;}catch(e){return false;}}   // only yes/no — the key itself stays inside kitCapAsk
+function outRcptNoKeyMsg(){return "Reading a receipt needs the family Claude key (Settings ▸ ✨ AI key). Type each line’s real amount instead.";}
+function outRcptBtn(){
+  if(!outMom())return "";
+  if(!outRcptKey())return '<button class="sn-f" onclick="snOutRcptNoKey()">📸 Read a receipt</button>';
+  return '<label class="sn-f" style="cursor:pointer">📸 Read a receipt<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="snOutRcptPick(this)"></label>';
+}
+// Claude's answer → {store, date, totC, lines:[{t, c, to}]} (cents), or null when nothing readable came back. When the lines add up
+// to less than the total, the rest (tax, fees) is one more line she can match too.
+function outRcptParse(txt){
+  const j=(typeof grRcptJson==="function")?grRcptJson(txt):null;if(j==null)return null;let d;try{d=JSON.parse(j);}catch(e){return null;}if(!d||typeof d!=="object")return null;
+  const store=String(d.store==null?"":d.store).trim(),date=String(d.date==null?"":d.date).trim(),totC=(d.total==null||d.total==="")?null:cents(d.total);
+  const L=(Array.isArray(d.lines)?d.lines:[]).map(x=>(x&&typeof x==="object")?{t:String(x.t==null?"":x.t).trim().slice(0,60),c:cents(x.amt),to:""}:null).filter(x=>x&&x.t&&x.c>0).slice(0,OUT_RCPT_LINES);
+  const sum=L.reduce((n,x)=>n+x.c,0);if(L.length&&totC!=null&&totC>sum)L.push({t:"Tax and other charges",c:totC-sum,to:""});
+  if(!L.length&&!(totC>0))return null;
+  return {store:(store&&store.toLowerCase()!=="null")?store.slice(0,60):"",date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:"",totC:totC>0?totC:sum,lines:L};
+}
+function outRcptShrink(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{try{const r=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",0.78));}catch(e){rej(e);}};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Couldn’t open that photo."));};img.src=url;});}
+function outRcptUrl(file){return new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result||""));rd.onerror=()=>rej(new Error("Couldn’t open that file."));rd.readAsDataURL(file);});}
+async function outRcptContent(files){   // the photos / PDF as Claude content — lives only for this one read
+  const out=[],imgs=files.filter(f=>!(/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"")));
+  for(const f of files){const pdf=imgs.indexOf(f)<0;
+    if(pdf&&f.size>OUT_RCPT_PDF)throw new Error("That PDF is too big — a screenshot works too.");
+    const m=/^data:([^;,]+);base64,(.*)$/.exec(pdf?await outRcptUrl(f):await outRcptShrink(f));if(!m)throw new Error("Couldn’t open that file.");
+    if(pdf)out.push({type:"document",source:{type:"base64",media_type:"application/pdf",data:m[2]}});
+    else{if(imgs.length>1)out.push({type:"text",text:"Photo "+(imgs.indexOf(f)+1)+" of "+imgs.length});out.push({type:"image",source:{type:"base64",media_type:m[1],data:m[2]}});}}
+  out.push({type:"text",text:OUT_RCPT_PROMPT});return out;
+}
+let outRcptN=0;
+function snOutRcptNoKey(){const s=outCur();if(!s||!outMom())return;snEdit={type:"outr",sid:s.id,msg:outRcptNoKeyMsg()};draw();}
+async function snOutRcptPick(input){
+  const files=[].slice.call((input&&input.files)||[]).slice(0,OUT_RCPT_MAXF);try{input.value="";}catch(e){}
+  const s=outCur();if(!s||!outMom()||!files.length)return false;
+  if(!outRcptKey()){snEdit={type:"outr",sid:s.id,msg:outRcptNoKeyMsg()};draw();return false;}
+  const n=++outRcptN;snEdit={type:"outr",sid:s.id,busy:true,n};draw();
+  let r=null,msg="";
+  try{
+    const ans=await kitCapAsk(await outRcptContent(files),null,{raw:true,withStop:true,maxTokens:4000});
+    const txt=(ans&&typeof ans==="object")?ans.text:ans,stop=(ans&&typeof ans==="object")?ans.stop:null;
+    if(stop==="max_tokens")throw new Error("That receipt came back incomplete — try again, or type the amounts.");
+    r=outRcptParse(txt);if(!r)throw new Error("Couldn’t find a total or any lines on that.");
+  }catch(e){msg=String(e&&e.message||e)+" Type each line’s real amount instead.";r=null;}
+  if(!snEdit||snEdit.type!=="outr"||snEdit.n!==n)return false;   // she closed the sheet, or picked another photo, while it read
+  snEdit=r?{type:"outr",sid:s.id,n,r,all:!r.lines.length,allTo:(outLines(s.id)[0]||{id:"+new"}).id}:{type:"outr",sid:s.id,n,msg};draw();
+  return !!r;
+}
+function outRcptR(){return (snEdit&&snEdit.type==="outr"&&snEdit.r)?snEdit.r:null;}
+function snOutRcptTo(i,v){const r=outRcptR();if(!r||!r.lines[i])return;r.lines[i].to=String(v||"");snEdit.msg="";draw();}
+function snOutRcptAmt(i,v){const r=outRcptR();if(!r||!r.lines[i])return;const c=cents(v);if(c>0){r.lines[i].c=c;snEdit.msg="";}else snEdit.msg="An amount is a number, like 12 or 12.50.";draw();}
+function snOutRcptMode(all){if(!outRcptR())return;snEdit.all=!!all;snEdit.msg="";draw();}
+function snOutRcptAllTo(v){if(!outRcptR())return;snEdit.allTo=String(v||"");snEdit.msg="";draw();}
+function snOutRcptTotal(v){const r=outRcptR();if(!r)return;const c=cents(v);if(c>0){r.totC=c;snEdit.msg="";}else snEdit.msg="The total is a number, like 48 or 48.20.";draw();}
+// What "Save" would write, worked out from the sheet: {add:{cid:cents}, news:[{t, c}]}. A line she no longer has is left out.
+function outRcptPlan(e){
+  const r=e.r,C=outRec(e.sid).cost||{},add={},news=[],put=(to,t,c)=>{if(!(c>0))return;if(to==="+new")news.push({t,c});else if(to&&C[to]&&typeof C[to]==="object")add[to]=(add[to]||0)+c;};
+  if(e.all)put(e.allTo,r.store||"Receipt",r.totC);else r.lines.forEach(x=>put(x.to,x.t,x.c));
+  return {add,news};
+}
+function outRcptOpts(sid,v,skip){
+  return (skip?'<option value=""'+(v?"":" selected")+'>Skip</option>':"")+outLines(sid).map(c=>'<option value="'+esc(c.id)+'"'+(v===c.id?" selected":"")+'>'+esc(c.t||"")+'</option>').join("")
+    +'<option value="+new"'+(v==="+new"?" selected":"")+'>＋ New line</option>';
+}
+function outRcptSheet(){
+  const e=snEdit,r=e.r;let h='<div class="sn-h2">📸 Read a receipt</div>';
+  if(e.busy)return h+'<div class="sn-line">📸 Reading the receipt…</div><div class="sn-acts sn-foot"><button class="sn-tool" onclick="snCancel()">Cancel</button></div>';
+  if(!r)return h+'<div class="sn-msg">'+esc(e.msg||"")+'</div><div class="sn-acts sn-foot"><button class="sn-tool" onclick="snCancel()">Close</button></div>';
+  h+='<div class="sn-sub">🧾 '+esc([r.store,r.date?fmtShort(r.date):"","total "+money(r.totC)].filter(Boolean).join(" · "))+'. The photo isn’t kept. Nothing is saved until you tap Save.</div>'
+    +'<div class="sn-chips"><button class="sn-f'+(e.all?"":" on")+'" onclick="snOutRcptMode(0)"'+(r.lines.length?"":" disabled")+'>Line by line</button><button class="sn-f'+(e.all?" on":"")+'" onclick="snOutRcptMode(1)">The whole total to one line</button></div>';
+  const sel='style="max-width:46%;font:inherit;padding:4px"',inp='type="number" min="0" step="0.01" style="width:84px;font:inherit;padding:4px"';
+  if(e.all||!r.lines.length)h+='<div class="sn-ln" style="flex-wrap:wrap;gap:6px"><span class="sn-lt">Total</span><input '+inp+' value="'+esc(String(r.totC/100))+'" onchange="snOutRcptTotal(this.value)"><select '+sel+' onchange="snOutRcptAllTo(this.value)">'+outRcptOpts(e.sid,e.allTo,false)+'</select></div>';
+  else r.lines.forEach((x,i)=>{h+='<div class="sn-ln" style="flex-wrap:wrap;gap:6px"><span class="sn-lt">'+esc(x.t)+'</span><input '+inp+' value="'+esc(String(x.c/100))+'" onchange="snOutRcptAmt('+i+',this.value)"><select '+sel+' onchange="snOutRcptTo('+i+',this.value)">'+outRcptOpts(e.sid,x.to,true)+'</select></div>';});
+  const P=outRcptPlan(e),C=outRec(e.sid).cost||{},bits=[];
+  Object.keys(P.add).forEach(id=>{const was=cents(C[id].real);bits.push(esc(C[id].t||"")+': really '+(was!=null?money(was)+' + '+money(P.add[id])+' = ':'')+'<b>'+money((was||0)+P.add[id])+'</b>');});
+  P.news.forEach(x=>bits.push('＋ new line “'+esc(x.t)+'”: really <b>'+money(x.c)+'</b>'));
+  h+='<div class="sn-gh2">What Save writes</div>'+(bits.length?bits.map(b=>'<div class="sn-line">'+b+'</div>').join(""):'<div class="sn-sub">Pick a cost line for an amount.</div>');
+  return h+'<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snOutRcptSave()"'+(bits.length?"":" disabled")+'>Save</button><button class="sn-tool" onclick="snCancel()">Cancel</button></div>'
+    +(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+function snOutRcptSave(){
+  const e=snEdit;if(!e||e.type!=="outr"||!e.r||!outMom())return false;
+  const P=outRcptPlan(e),C=outRec(e.sid).cost||{},b=outB(e.sid)+"cost/",up={},now=Date.now();
+  Object.keys(P.add).forEach(id=>{up[b+id+"/real"]=((cents(C[id].real)||0)+P.add[id])/100;});
+  P.news.forEach((x,i)=>{up[b+rid("c")]={t:x.t,est:0,real:x.c/100,ts:now+i};});
+  if(!Object.keys(up).length){e.msg="Pick a cost line for an amount first.";draw();return false;}
+  outApply(up);snEdit=null;toast("🧾 Saved what you really spent");draw();return true;
+}
+Object.assign(window,{snOutRcptNoKey,snOutRcptPick,snOutRcptTo,snOutRcptAmt,snOutRcptMode,snOutRcptAllTo,snOutRcptTotal,snOutRcptSave});
+window._snOutRcptTest={outRcptParse,outRcptPlan,outRcptBtn,outRcptSheet,PROMPT:OUT_RCPT_PROMPT};
+// OUTRCPT_END
 const OUT_CSS=`
 .sn-outs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .sn-amt{flex:none;font-size:13.5px}
