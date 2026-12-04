@@ -10103,6 +10103,13 @@ function helperGiveBtnsHTML(){
 }
 // HELPERGIVE_END
 // ── HELPERS_END ──
+// FULLHOUSE_START — 🏠 Full-house board: a guest-filled house's reminders (asked 2026-12-03: "Remembering who needed what";
+//   go 2026-12-04). fullhouse.js (lazy) holds it. Read only for the room at ?kiosk=house; Mom edits from her HQ door.
+HA_LAZY_FILES.fullhouse="fullhouse.js";
+function fhKiosk(){ try{ return /[?&]kiosk=house/.test(location.search)||HA_LS.getItem("ha_kiosk")==="house"; }catch(e){ return false; } }
+function fhGo(f,a){ haLazyLoad("fullhouse").then(function(){ window[f](a); },function(){ if(typeof gwShowToast==="function") gwShowToast("Couldn\u2019t open that"); }); }
+function fhDoor(){ return momHere()?_hqGroup("\u{1F3E0}","Full house",[_hqRowFn("fhGo('fhSheet')","\u{1F3E0}","Full-house board","Rules, today\u2019s plan, whose turn, things to do")]):""; }
+// FULLHOUSE_END
 function renderMomHQ(el,ah){
   if(!el){el=document.getElementById("content");if(!el)return;}
   let h=(ah||'')+'<div class="rules-wrap">';
@@ -10145,6 +10152,7 @@ function renderMomHQ(el,ah){
     _hqRow("report","📋","Weekly Report","The Mom digest — wins, flags, triage")
   ]);
   h+=hqLinksCard();
+  if(typeof fhDoor==="function") h+=fhDoor();   // FULLHOUSE: Mom's door
   h+='</div>';
   el.innerHTML=h;
 }
@@ -100381,6 +100389,7 @@ if(_kioskR()){ tab="schedule"; kid="all"; document.body.classList.add("kioskr");
 if(_kioskD()){ tab="moms-plan"; mpSubView="dad"; document.body.classList.add("kioskd"); }
 if(_kioskK()){ tab="kids"; document.body.classList.add("kioskd"); }
 if(typeof haHome==="function"&&haHome()){ tab="moms-plan"; document.body.classList.add("hh-home"); try{ const mb=document.getElementById("md-back"); if(mb) mb.textContent="\u2190 \u{1F3E1} "+haDay(); }catch(e){} }   // 🏡 HHHOME: a household opens on My Day, with no top tab bar
+if(typeof fhKiosk==="function"&&fhKiosk()) fhGo("fhBoard",1);   // FULLHOUSE: the board
 paintBuildFp();
 fxClassRestore();   // a reload mid-class comes back to the class screen, not a blank day
 if(haCvReturnRestore()){ try{ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab||(tab==="supplies"&&b.dataset.tab==="schedule"))); }catch(e){} }   // ↩ back where the update found us
