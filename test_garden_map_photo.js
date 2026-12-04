@@ -230,7 +230,7 @@ ok("Dad (can() on his own link) saves the same way", G.saveBg() && K.writes.leng
   ok("…with its size in feet from the scale, marked about … (worked out from the picture)", /about 8 × 4 ft \(worked out from the picture\)/.test(H2) && /about 20 ft east and 10 ft south/.test(H2));
   ok("…how sure Claude is, in plain words", /Claude: looks clear/.test(H2) && /Claude: fairly sure/.test(H2) && /Claude: not sure/.test(H2));
   ok("…beds get a name she can change: Bed from picture 1, Rows from picture 1", U2.sugs[0].name === "Bed from picture 1" && U2.sugs[1].name === "Rows from picture 1" && /value="Bed from picture 1"/.test(H2));
-  ok("…a driveway is shown only, with no Accept", /Shown only — the map has no marker for a driveway/.test(H2) && !/data-ph="accept" data-i="4"/.test(H2));
+  ok("…a driveway is shown only, with no Accept", /Shown only, not saved — the map has no marker for a driveway/.test(H2) && !/data-ph="accept" data-i="4"/.test(H2));
   ok("Dismiss writes nothing and takes it off the picture", G.act("dismiss", { i: "4" }) === undefined && U2.sugs[4].st === "gone" && K.writes.length === 0 && (G.html().match(/class="gph-sg /g) || []).length === 5);
   ok("nothing on the map yet: no \"already on your map\" hint", !/already on your map/.test(H2));
   ok("Accept a garden bed → exactly ONE write: a space record", G.accept(0) && K.writes.length === 1 && /^garden\/spaces\/s-[a-z0-9]{4,24}$/.test(K.writes[0][0]));
@@ -273,6 +273,121 @@ ok("Dad (can() on his own link) saves the same way", G.saveBg() && K.writes.leng
   K = findPage();
   await G.find();
   ok("Dad (can() on his own link): find and Accept the same way", calls.length === 1 && G.accept(0) && K.writes.length === 1);
+
+  // ── the page: garden.js's GARDENMAPPHOTOHOOK, in a sandbox (a stub db that records writes, listens, let-gos and reads; a stub
+  // document that records <script>s; a fake fetch). Made-up family, made-up data, a made-up key. ──
+  console.log("\n── the page: garden.js's GARDENMAPPHOTOHOOK ──");
+  const vm = require("vm"), GSRC = fs.readFileSync(path.join(__dirname, "garden.js"), "utf8"), GM = fs.readFileSync(path.join(__dirname, "gardenmap.js"), "utf8");
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  function boot(o) {
+    o = o || {};
+    const S = { writes: [], listens: [], offs: [], reads: [], fns: {}, scripts: [], calls: [], photos: o.photos || {}, refuse: false, mom: o.mom !== false, kiosk: !!o.kiosk, dry: !!o.dry };
+    const nodes = {}, el = id => ({ id, tagName: "DIV", innerHTML: "", value: "", checked: false, style: {}, focus() {}, appendChild() {}, contains() { return false; }, addEventListener() {}, removeEventListener() {} });
+    const document = { getElementById: id => nodes[id] || (nodes[id] = el(id)), createElement: t => { const e = el(t); e.tag = t; return e; },
+      head: { appendChild: e => { if (e.tag === "script") S.scripts.push(e); } }, activeElement: null };
+    const db = { ref(p) { return { set(v) { S.writes.push({ op: "set", path: p, val: JSON.parse(J(v)) }); return S.refuse && /^gardenPhotos\//.test(p) ? Promise.reject(new Error("PERMISSION_DENIED")) : Promise.resolve(); },
+      update() { S.writes.push({ op: "update", path: p }); return Promise.resolve(); }, remove() { S.writes.push({ op: "remove", path: p }); return Promise.resolve(); },
+      on(ev, fn) { S.listens.push(p); S.fns[p] = fn; }, off(ev, fn) { S.offs.push(p); if (S.fns[p] === fn) delete S.fns[p]; },
+      once() { S.reads.push(p); const id = p.split("/")[1]; return Promise.resolve({ val: () => (S.photos[id] ? JSON.parse(J(S.photos[id])) : null) }); } }; } };
+    const ctx = { console: { log() {}, warn() {} }, Date, Math, JSON, Promise, document, db, _todayStr: () => "2026-12-03", _dryRun: () => S.dry, momHere: () => S.mom, _kioskD: () => S.kiosk,
+      gwShowToast() {}, giftNowRepaint() {}, HA_LS: { getItem: () => null, setItem() {} }, kitCapKey: () => "test-key-made-up",
+      fetch: (url, init) => { S.calls.push({ url, init }); return Promise.resolve({ ok: true, json: () => Promise.resolve({ content: [{ type: "text", text: J(ANSWER) }] }), text: () => Promise.resolve("") }); },
+      tab: "moms-plan", mpSubView: "garden", location: { hostname: "localhost" } };
+    ctx.window = ctx; vm.createContext(ctx);
+    vm.runInContext(GSRC, ctx, { filename: "garden.js" });
+    S.ctx = ctx; S.T = ctx._gdTest; S.root = el("content");
+    S.load = () => { for (let k = 0; k < 5; k++) S.scripts.filter(e => !e.done).forEach(e => { e.done = true; const f = e.src.split("?")[0]; vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f }); if (e.onload) e.onload(); }); };
+    S.files = () => S.scripts.map(e => e.src.split("?")[0]);
+    S.html = () => S.root.innerHTML;
+    S.feed = (k, v) => { const f = S.fns["garden/" + k]; if (f) f({ val: () => (v === undefined ? null : JSON.parse(J(v))) }); };
+    S.M = () => ctx.HA_GARDEN_MAP; S.X = () => ctx.HA_GARDEN_MAPPHOTO;
+    S.ready = () => {   // the page open on ⚙ My garden, then 🗺 Open the map, everything in
+      ctx.renderGarden(S.root, "<nav/>", o.role); S.load(); ["place", "picks", "dates", "plantings", "snooze"].forEach(k => S.feed(k, null)); S.load();
+      S.T.setData({ place: { pack: "nc-central" }, spaces: { "s-bed1aa": { name: "Bed 1", kind: "bed", w: 4, l: 8, x: 2, y: 2, order: 0, ts: TS } } }); S.T.reset(); ctx.gdnSec("mine"); S.load();
+      ctx.gdnMapOpen(); S.load(); S.feed("perms", null); S.feed("marks", null); S.load(); return S;
+    };
+    return S;
+  }
+  const GOK = new RegExp(GSRC.match(/const GD_OK=(\/.*\/);/)[1].slice(1, -1)), GMOM = new RegExp(GSRC.match(/const GD_MOM=(\/.*\/);/)[1].slice(1, -1));
+  ok("GD_OK takes garden/mapbg and nothing under it; GD_MOM leaves it out (Dad keeps the map too)", GOK.test("garden/mapbg") && !GOK.test("garden/mapbg/photo") && !GOK.test("garden/mapbgx") && !GMOM.test("garden/mapbg"));
+  {
+    const S = boot().ready(), Bg = { ftPerPx: 0.2, x0: 40, y0: 30, w: 400, h: 300, ts: TS };
+    ok("the map opens with no picture: gardenmapphoto.js NOT loaded, garden/mapbg listened to once", S.files().indexOf("gardenmapphoto.js") < 0 && S.listens.filter(p => p === "garden/mapbg").length === 1 && /data-gm="root"/.test(S.html()));
+    const H = S.html(), iB = H.indexOf("🖼 Start from a picture"), iT = H.indexOf("Add a marker"), iG = H.indexOf('class="gdmp-grid');
+    ok("…🖼 Start from a picture is in the Add a marker row, ABOVE the grid (GARDENMAPFIRST's order)", iB > iT && iB < iG && H.slice(iT, iB).split("</div>").length === 2 && !/gdmp-under/.test(H));
+    S.feed("mapbg", Bg); S.load();
+    ok("a saved scale with NO kept picture: still not loaded (nothing to draw)", S.files().indexOf("gardenmapphoto.js") < 0 && S.T.data().mapbg.ftPerPx === 0.2);
+    S.M().act("picture"); S.load();
+    ok("tapping 🖼: the file loads once and the picture view takes the map's place (the Garden's tabs stay)", S.files().filter(f => f === "gardenmapphoto.js").length === 1 && /data-gph="root"/.test(S.html()) && /🖼 Start from a picture/.test(S.html()) && /gdn-tabs/.test(S.html()) && !/data-gm="root"/.test(S.html()));
+    ok("…it picked up the saved scale", S.X()._test.ui().f === 0.2 && S.X()._test.ui().x0 === 40);
+    S.X().act("back");
+    ok("← Back to the map: the map again, the file still loaded (not twice)", /data-gm="root"/.test(S.html()) && !/data-gph="root"/.test(S.html()) && S.files().filter(f => f === "gardenmapphoto.js").length === 1);
+    // a picture on screen, saved with Keep through the page's doors
+    S.writes.length = 0; const place0 = J(S.T.data().place);
+    S.X().open(); S.X()._test.set({ pic: { url: PIC, turned: PIC, w: 400, h: 300, turn: 0, id: "" }, f: 0.2, x0: 40, y0: 30, step: "line", keep: true });
+    ok("Save with Keep: TWO writes, one record each — the picture at gardenPhotos/mp-…, then garden/mapbg pointing at it", S.X().saveBg() && S.writes.length === 2 && S.writes[0].op === "set" && /^gardenPhotos\/mp-[a-z0-9]{4,24}$/.test(S.writes[0].path) && J(S.writes[0].val) === J([PIC])
+      && S.writes[1].path === "garden/mapbg" && S.writes[1].val.photo === S.writes[0].path.split("/")[1] && S.writes[1].val.ftPerPx === 0.2, S.writes);
+    ok("…this device's place is untouched (GARDENPUT2) and its mapbg is the new record", J(S.T.data().place) === place0 && S.T.data().mapbg.photo === S.writes[1].val.photo);
+    S.X().act("back"); const H2 = S.html();
+    ok("back on the map: the picture is under the yard grid (its own layer, before the grid lines)", /<div class="gdmp-under"><img class="gph-under"/.test(H2) && H2.indexOf("gdmp-under") < H2.indexOf('class="gdmp-grid'));
+    ok("…the yard grew to show the picture east and south of the corner ((400 − 40) × 0.2 = 72 ft, (300 − 30) × 0.2 = 54 ft; it was 40 × 30)", /This yard is 72 × 54 ft/.test(H2), (H2.match(/This yard is [^.]*/) || [""])[0]);
+    // ✨ Find through the page: the family's key, one call; Accept → one space record through put()
+    S.writes.length = 0; S.X().open(); S.X()._test.set({ pic: { url: PIC, turned: PIC, w: 300, h: 400, turn: 0, id: "" }, f: 0.2, x0: 0, y0: 0, step: "find" }); await S.X().find();
+    ok("✨ Find: ONE call to Claude's messages address with the family's key (kitCapKey), and nothing written", S.calls.length === 1 && S.calls[0].url === "https://api.anthropic.com/v1/messages" && S.calls[0].init.headers["x-api-key"] === "test-key-made-up" && S.writes.length === 0);
+    const bi = S.X()._test.ui().sugs.findIndex(g => g.k === "bed");
+    ok("…Accept a bed: ONE write, garden/spaces/s-…, 'Bed from picture 1', gardenspaces.js's check passes it", S.X().accept(bi) && S.writes.length === 1 && /^garden\/spaces\/s-[a-z0-9]{4,24}$/.test(S.writes[0].path) && S.writes[0].val.name === "Bed from picture 1" && SP.recOk(S.writes[0].val), S.writes);
+    const ti = S.X()._test.ui().sugs.findIndex(g => g.k === "tree"); S.writes.length = 0;
+    ok("…Accept a tree: ONE write, garden/marks/mk-…, the map's marker check passes it", S.X().accept(ti) && S.writes.length === 1 && /^garden\/marks\/mk-[a-z0-9]{4,24}$/.test(S.writes[0].path) && MAP.markOk(S.writes[0].val), S.writes);
+    const di = S.X()._test.ui().sugs.findIndex(g => g.k === "driveway"); S.writes.length = 0;
+    ok("…a driveway: shown only, not saved", /Shown only, not saved/.test(S.X().html()) && !S.X().accept(di) && S.writes.length === 0);
+    ok("put() refuses a bad mapbg (no scale), and a picture at a receipt's id through the map's door", S.T.put("garden/mapbg", { x0: 0, y0: 0, w: 400, h: 300, ts: TS }) === false && S.T.putMapPhoto("r-abc123", [PIC]) === false && S.T.putMapPhoto("mp-abc123", ["https://example.com/x.jpg"]) === false && S.writes.length === 0);
+    // leaving the map lets go
+    S.ctx.gdnMapBack();
+    ok("← Back to My garden: garden/mapbg let go, the picture view closed and forgotten", S.offs.indexOf("garden/mapbg") >= 0 && !S.fns["garden/mapbg"] && S.X().isOpen() === false && !S.X()._test.ui().pic);
+  }
+  {
+    const S = boot({ photos: { "mp-kept01": [PIC] } }).ready();
+    S.feed("mapbg", { ftPerPx: 0.2, x0: 40, y0: 30, w: 400, h: 300, photo: "mp-kept01", ts: TS }); S.load(); await tick();
+    ok("the map opens and garden/mapbg has a KEPT picture: the file loads once (to draw it), the picture is read once", S.files().filter(f => f === "gardenmapphoto.js").length === 1 && J(S.reads) === J(["gardenPhotos/mp-kept01"]));
+    ok("…and it is under the yard grid, with the map (not the picture view) on screen", /<div class="gdmp-under"><img class="gph-under"/.test(S.html()) && /data-gm="root"/.test(S.html()) && !/data-gph="root"/.test(S.html()));
+    S.T.draw(); S.T.draw(); await tick();
+    ok("…redrawing never reads it again", S.reads.length === 1);
+  }
+  {
+    const S = boot().ready(); S.feed("mapbg", null); S.M().act("picture"); S.load(); S.refuse = true; S.writes.length = 0;
+    S.X()._test.set({ pic: { url: PIC, turned: PIC, w: 400, h: 300, turn: 0, id: "" }, f: 0.2, x0: 0, y0: 0, step: "line", keep: true });
+    const saved = S.X().saveBg(); await tick();
+    const last = S.writes[S.writes.length - 1];
+    ok("the database refuses the picture (its rules): seen and said plainly — “Couldn't keep the picture — try again”", saved && /Couldn&#39;t keep the picture — try again/.test(S.html()) && S.X()._test.ui().keep === false);
+    ok("…the scale stays saved without it: garden/mapbg written again with no photo (one record)", S.writes.length === 3 && last.path === "garden/mapbg" && !("photo" in last.val) && last.val.ftPerPx === 0.2 && !("photo" in S.T.data().mapbg), S.writes);
+    S.X().act("back");
+    ok("…and the map still works, the picture still under it on this device", /data-gm="root"/.test(S.html()) && /gdmp-under/.test(S.html()));
+  }
+  {
+    const S = boot({ mom: false, kiosk: true, role: "dad" }).ready(); S.M().act("picture"); S.load(); S.writes.length = 0;
+    S.X()._test.set({ pic: { url: PIC, turned: PIC, w: 400, h: 300, turn: 0, id: "" }, f: 0.2, x0: 0, y0: 0, step: "line", keep: false });
+    ok("Dad's own link: 🖼 opens, and Save writes garden/mapbg (one record, no picture kept)", /data-gph="root"/.test(S.html()) && S.X().saveBg() && S.writes.length === 1 && S.writes[0].path === "garden/mapbg" && !("photo" in S.writes[0].val));
+  }
+  {
+    const S = boot({ dry: true }).ready(); S.M().act("picture"); S.load(); S.writes.length = 0;
+    S.X()._test.set({ pic: { url: PIC, turned: PIC, w: 400, h: 300, turn: 0, id: "" }, f: 0.2, x0: 0, y0: 0, step: "line", keep: true });
+    S.X().saveBg(); await S.X().find();
+    ok("dry run: Save writes nothing, the reader is never called, no ✨ button", S.writes.length === 0 && S.calls.length === 0 && !/data-ph="find"/.test(S.X().html()));
+    ok("…and the doors themselves write nothing (put says yes for the screen; the photo door too)", S.T.put("garden/mapbg", { ftPerPx: 0.2, x0: 0, y0: 0, w: 400, h: 300, ts: TS }) === true && S.T.putMapPhoto("mp-abc123", [PIC]) === true && S.writes.length === 0);
+  }
+  {
+    const S = boot({ mom: false, kiosk: false }); S.ctx.renderGarden(S.root, "<nav/>"); S.load(); S.ctx.gdnMapOpen(); S.load();
+    ok("a kid's device: no map, gardenmapphoto.js never loaded, garden/mapbg never read", /Mom and Dad only/.test(S.html()) && S.files().indexOf("gardenmapphoto.js") < 0 && S.listens.indexOf("garden/mapbg") < 0);
+    ok("…and every door refuses (mapbg, the picture, reading it)", S.T.put("garden/mapbg", { ftPerPx: 0.2, x0: 0, y0: 0, w: 400, h: 300, ts: TS }) === false && S.T.putMapPhoto("mp-abc123", [PIC]) === false && S.writes.length === 0
+      && await S.T.readMapPhoto("mp-abc123").then(() => false, () => true));
+  }
+  {
+    const S = boot(); S.T.setData({ picks: { tomato: { on: true } } }); S.ctx.gardenNowLines(); S.load(); S.ctx.gardenNowLines();
+    ok("the 🔴 NOW line never loads gardenmapphoto.js and never reads garden/mapbg or a map picture", S.files().indexOf("gardenmapphoto.js") < 0 && S.listens.indexOf("garden/mapbg") < 0 && S.reads.length === 0);
+  }
+  ok("garden.js: loaded only through FILES.mapphoto, one GARDENMAPPHOTOHOOK block; busy() asks the picture view too", /mapphoto:\{f:"gardenmapphoto\.js",ok:\(\)=>!!window\.HA_GARDEN_MAPPHOTO\}/.test(GSRC) && GSRC.split("GARDENMAPPHOTOHOOK_START").length === 2 && GSRC.split("GARDENMAPPHOTOHOOK_END").length === 2 && /M\.busy\(\)\)\|\|mphBusy\(\)/.test(GSRC));
+  ok("…its fail screen doesn't wait on it; index.html and sw.js don't name it", /k!=="mapphoto"&&fst\[k\]==="fail"/.test(GSRC) && !/gardenmapphoto/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && !/gardenmapphoto/.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
+  ok("gardenmap.js asks the page for the button and the picture and never names this file", /page\.picture/.test(GM) && /call\("under", "", W, H\)/.test(GM) && /call\("underMin", null\)/.test(GM) && !/MAPPHOTO|gardenmapphoto|gph-/.test(GM.replace(/\/\/[^\n]*/g, "")));
 
   console.log("\n── purity and names ──");
   ok("the only outside address is Claude's messages address", J(RAW.match(/https?:\/\/[^\s"'`]+/g)) === J(["https://api.anthropic.com/v1/messages"]));

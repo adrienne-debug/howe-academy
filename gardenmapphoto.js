@@ -37,9 +37,9 @@
 // GEOMETRY (pure, tested directly): a point on the turned picture (px) ⇄ yard feet: X = (x − x0) × ftPerPx, Y = (y − y0) × ftPerPx.
 // The scale is the same whichever way the picture is turned (a distance doesn't change when the picture turns).
 //
-// HOW garden.js USES IT (not hooked yet — see the patch plan in the report): HA_GARDEN_MAPPHOTO.bind(page) on each draw while the
+// HOW garden.js USES IT (its GARDENMAPPHOTOHOOK block, 2026-12-03): HA_GARDEN_MAPPHOTO.bind(page) on each draw while the
 // map is open, then html() for the picture view and underlayHTML(W, H) inside the yard grid. page = {root(), can(), dry(),
-// data() → {spaces, marks, mapbg}, write(path, val) → bool (its put), putPhoto(id, urls|null) → bool, readPhoto(id) → Promise,
+// data() → {spaces, marks, mapbg}, write(path, val) → bool (its put), putPhoto(id, urls|null, onFail?) → bool (onFail: the database refused it later), readPhoto(id) → Promise,
 // id(prefix), now(), redraw(), back(), key() → the family's Claude key ("" in a dry run), fetch? (tests inject a fake)}. Taps and drags: listeners on page.root() while bound; unbind() takes them off (the map's
 // close). Names: classes gph-, data-ph… attributes, nothing on window but HA_GARDEN_MAPPHOTO. Node: require(); browser: window.
 (function () {
@@ -366,7 +366,7 @@ function saveBg() {
   let id = "";
   if (keep) {
     id = old && old.photo && p.id === old.photo ? old.photo : String(call("id", "", "mp-") || "");
-    if (id !== (old && old.photo) && !(photoOk(id, [p.url]) && call("putPhoto", false, id, [p.url]))) { say("The picture didn't save. Try again, or untick Keep."); return false; }
+    if (id !== (old && old.photo) && !(photoOk(id, [p.url]) && call("putPhoto", false, id, [p.url], () => photoRefused(id)))) { say("Couldn't keep the picture — try again, or untick Keep."); return false; }
   }
   const rec = bgRec({ f: ui.f, x0: ui.x0, y0: ui.y0, w: p.w, h: p.h, turn: p.turn, photo: id, ts: now() });
   if (!rec || !call("write", false, PATH, rec)) { if (id && id !== (old && old.photo)) call("putPhoto", false, id, null); say("That didn't save. Try again."); return false; }
@@ -374,6 +374,14 @@ function saveBg() {
   p.id = id; ui.step = "find";
   say(keep ? "✓ Saved. The picture now sits under the yard grid." : "✓ Saved the scale. The picture wasn't kept — it stays on this device until you leave the map.", true);
   return true;
+}
+// photoRefused(id): the database said no to keeping the picture, after Save (the hub 2026-12-03: "a refused write is seen and said
+// plainly … and the map still works with the scale alone"): the record loses its photo (one write), the scale stays
+function photoRefused(id) {
+  const b = saved();
+  if (b && b.photo === id && can() && !isDry()) { const r = clone(b); delete r.photo; call("write", false, PATH, r); }
+  if (ui.pic && ui.pic.id === id) ui.pic.id = "";
+  ui.keep = false; say("Couldn't keep the picture — try again. The scale is still saved."); redraw();
 }
 function removeBg() {
   const old = saved(); if (!can() || !old) return false;
@@ -567,7 +575,7 @@ function cardHTML(g, i, bg) {
   if (g.st === "added") return h + '<div class="gph-sm gph-okt">✓ On the map' + (g.name ? " as " + esc(g.name) : "") + ".</div></div>";
   const twin = sameAs(g, bg, D());
   if (twin) h += '<div class="gph-sm gph-warnt">This looks like ' + esc(twin) + ", already on your map. Dismiss it unless it is a different one.</div>";
-  if (!K.save) return h + '<div class="gph-sm">Shown only — the map has no marker for a ' + esc(K.t.toLowerCase()) + ".</div>" + '<div class="gph-row">' + btn("✕ Dismiss", "dismiss", d, "sm") + "</div></div>";
+  if (!K.save) return h + '<div class="gph-sm">Shown only, not saved — the map has no marker for a ' + esc(K.t.toLowerCase()) + ".</div>" + '<div class="gph-row">' + btn("✕ Dismiss", "dismiss", d, "sm") + "</div></div>";
   if (K.save === "space") {
     const SP = SPX(), kinds = SP ? SP.KINDS.filter(x => x.grow && !x.indoor && !x.many) : [];
     h += '<div class="gph-row"><label class="gph-f">Name <input class="gph-in wide" maxlength="40" data-phf="nm"' + d + ' value="' + esc(g.name) + '"></label>' +
