@@ -58,7 +58,8 @@ function MAPX() {   // gardenmap.js (markOk, MARKS) — its marker check, never 
 
 const PATH = "garden/mapbg";
 const MP_RE = /^mp-[a-z0-9]{4,24}$/;
-const LIM = { px: 4096, minPx: 16, fMin: 0.001, fMax: 50, feet: 2000, tap: 10, photo: 600000, long: 1536, area: 1150000, yard: 999 };
+const LIM = { px: 4096, minPx: 16, fMin: 0.001, fMax: 50, feet: 2000, tap: 10, photo: 600000, long: 1536, area: 1150000, yard: 999,
+  pdfLong: 2000, pdfArea: 4000000, pdfScale: 6, pdfPages: 30 };   // GARDENMAPPDF: a page is drawn about 2000 px long (at most 4 MP), then shrunk like any picture
 const BG_KEYS = ["photo", "ftPerPx", "x0", "y0", "turn", "w", "h", "ts"];
 const LIMITS = "Good to know: a picture can be old, trees hide what is under them, small beds may be missed, and lines from a county map are not a survey.";
 const SID_RE = /^s-[a-z0-9]{4,24}$/, MK_RE = /^mk-[a-z0-9]{4,24}$/, SUG_MAX = 40;
@@ -273,7 +274,7 @@ function nameFor(k, sugs, spaces) {   // "Bed from picture 1", the next number n
 // ── the page and what is open ──
 let page = null, rootEl = null, ptr = null;
 const fresh = () => ({ open: false, step: "pick", pic: null, pts: [], feet: "", f: 0, x0: 0, y0: 0, keep: false, north: false, msg: "", ok: "", busy: "", undo: null, loadId: "",
-  sugs: [], fix: -1, hi: -1, reading: false, found: false });
+  sugs: [], fix: -1, hi: -1, reading: false, found: false, pdf: null, seq: 0 });
 let ui = fresh();
 const call = (k, d, ...a) => { try { return page && typeof page[k] === "function" ? page[k](...a) : d; } catch (e) { return d; } };
 const can = () => !!call("can", false);
@@ -318,7 +319,7 @@ function prime() {
     });
   }).catch(() => { if (ui.loadId === id) ui.loadId = ""; if (ui.open) { say("The kept picture couldn't be read just now — check the internet and try again."); redraw(); } });
 }
-function reset() { unbind(); ui = fresh(); page = null; }
+function reset() { unbind(); pdfFree(); ui = fresh(); page = null; }
 
 // ── pictures on this device (browser only: a canvas) ──
 function canvasOf(img, w, h, turn) {
@@ -338,20 +339,85 @@ function shrinkFile(file) {
     return out;
   }, e => { URL.revokeObjectURL(src); throw e; });
 }
+// usePic(p): a picture on this device (from a photo or a drawn PDF page) — the same size as a saved, un-kept scale brings it back
+async function usePic(p) {
+  if (p.w < LIM.minPx || p.h < LIM.minPx) throw new Error("small");
+  const b = saved(), same = !!b && !b.photo && b.w === p.w && b.h === p.h;
+  ui.pic = { url: p.url, turned: p.url, w: p.w, h: p.h, turn: 0, id: "" }; ui.pts = []; ui.feet = ""; ui.sugs = []; ui.fix = -1; ui.hi = -1; ui.found = false;
+  if (same) { ui.pic.turn = b.turn || 0; ui.pic.turned = await turnUrl(p.url, ui.pic.turn); ui.f = b.ftPerPx; ui.x0 = b.x0; ui.y0 = b.y0; ui.step = "find"; say("✓ This looks like the picture the scale was set on, so the scale is back.", true); }
+  else { ui.f = 0; ui.x0 = 0; ui.y0 = 0; ui.step = "scale"; }
+  if (p.url.length > LIM.photo) ui.keep = false;
+}
+const isPdf = f => /pdf/i.test(f.type || "") || /\.pdf$/i.test(f.name || "");
 async function pickFile(file) {
   if (!can() || !file) return;
-  if (!/^image\//.test(file.type || "") || /pdf/i.test(file.type || "")) { say("That isn't a picture. A PDF? Take a screenshot of it and choose that."); redraw(); return; }
+  if (isPdf(file)) return pickPdf(file);
+  if (!/^image\//.test(file.type || "")) { say("That isn't a picture or a PDF. Choose a picture of the yard, or a PDF of the county map page."); redraw(); return; }
+  const seq = ++ui.seq; pdfFree();
   ui.busy = "Opening the picture…"; say(""); redraw();
+  try { const p = await shrinkFile(file); if (seq !== ui.seq) return; await usePic(p); }
+  catch (e) { if (seq === ui.seq) say("That picture couldn't be opened — try a different one."); }
+  if (seq === ui.seq) { ui.busy = ""; redraw(); }
+}
+// GARDENMAPPDF_START — her words 2026-12-04: "could we make where a pdf works as well?" (a county map page or a plat saved as a PDF).
+// The app's own PDF reader (index.html's nbLoadPdfJs(): pdf.js 3.11.174 and its worker, the notebooks' and workbooks' copy) is
+// asked for ONLY when she picks a PDF — never for a picture, never otherwise; this file brings no pdf.js of its own. Page 1 is drawn
+// on a canvas in the browser (about 2000 px on its long side, at most 4 MP so a phone keeps its memory), on white, then shrunk
+// exactly like a picture (long side ≤ 1536 px, ≤ 1.15 MP): that drawn page IS the picture from then on — the scale, the lining
+// up, "Keep this picture" (the drawn page is what is kept) and ✨ Find (the drawn page goes to the reader, never the PDF, so its
+// pixels are the ones she tapped). More than one page: page buttons on the scale step. Nothing new is saved; the PDF itself
+// stays in this device's memory only while the picture view is open. Locked, broken, or no reader: one plain sentence.
+const PDF_FAIL = "Couldn't open that PDF — try a screenshot of it instead.";
+function pdfLib() {
+  try { if (typeof nbLoadPdfJs === "function") return Promise.resolve(nbLoadPdfJs()); } catch (e) { return Promise.reject(e); }
+  return Promise.reject(new Error("no PDF reader here"));
+}
+function pdfFree() { const P = ui.pdf; ui.pdf = null; try { if (P && P.doc && typeof P.doc.destroy === "function") P.doc.destroy(); } catch (e) {} }
+function readBytes(file) { return typeof file.arrayBuffer === "function" ? file.arrayBuffer() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsArrayBuffer(file); }); }
+function pdfScale(w, h) { return Math.min(LIM.pdfLong / Math.max(w, h), Math.sqrt(LIM.pdfArea / (w * h)), LIM.pdfScale); }
+function pdfCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+// drawPage(doc, n) → {url, w, h}: page n drawn, then shrunk like any picture
+async function drawPage(doc, n) {
+  const pg = await doc.getPage(n), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: pdfScale(v1.width, v1.height) });
+  const c = pdfCanvas(Math.max(1, Math.floor(vp.width)), Math.max(1, Math.floor(vp.height))), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);   // a PDF page has no background: white, not black, in a JPEG
+  await pg.render({ canvasContext: g, viewport: vp }).promise;
+  try { if (typeof pg.cleanup === "function") pg.cleanup(); } catch (e) {}
+  const go = (long, area, qq) => { const S = fitSize(c.width, c.height, long, area); return { url: canvasOf(c, S.w, S.h, 0).toDataURL("image/jpeg", qq), w: S.w, h: S.h }; };
+  let out = go(LIM.long, LIM.area, 0.85); if (out.url.length > 560000) out = go(1280, 900000, 0.7);
+  return out;
+}
+async function pickPdf(file) {
+  const seq = ++ui.seq; pdfFree();
+  ui.busy = "Opening the PDF…"; say(""); redraw();
   try {
-    const p = await shrinkFile(file); if (p.w < LIM.minPx || p.h < LIM.minPx) throw new Error("small");
-    const b = saved(), same = !!b && !b.photo && b.w === p.w && b.h === p.h;   // the same picture again: its saved scale comes back
-    ui.pic = { url: p.url, turned: p.url, w: p.w, h: p.h, turn: 0, id: "" }; ui.pts = []; ui.feet = ""; ui.sugs = []; ui.fix = -1; ui.hi = -1; ui.found = false;
-    if (same) { ui.pic.turn = b.turn || 0; ui.pic.turned = await turnUrl(p.url, ui.pic.turn); ui.f = b.ftPerPx; ui.x0 = b.x0; ui.y0 = b.y0; ui.step = "find"; say("✓ This looks like the picture the scale was set on, so the scale is back.", true); }
-    else { ui.f = 0; ui.x0 = 0; ui.y0 = 0; ui.step = "scale"; }
-    if (p.url.length > LIM.photo) ui.keep = false;
-  } catch (e) { say("That picture couldn't be opened — try a different one."); }
+    const lib = await pdfLib(); if (seq !== ui.seq) return;
+    const doc = await lib.getDocument({ data: new Uint8Array(await readBytes(file)) }).promise;
+    if (seq !== ui.seq) { try { doc.destroy(); } catch (e) {} return; }
+    const n = Math.max(1, +doc.numPages || 1);
+    ui.pdf = { doc, n, at: 1 };
+    await usePic(await drawPage(doc, 1));
+    if (seq !== ui.seq) return;
+  } catch (e) { if (seq !== ui.seq) return; pdfFree(); say(PDF_FAIL); }
   ui.busy = ""; redraw();
 }
+async function pdfPage(n) {   // a page button: draw that page instead; the two points start over
+  const P = ui.pdf; n = Math.round(+n);
+  if (!can() || !P || !(n >= 1 && n <= Math.min(P.n, LIM.pdfPages)) || n === P.at || ui.busy) return;
+  const seq = ++ui.seq;
+  ui.busy = "Opening page " + n + "…"; say(""); redraw();
+  try { const p = await drawPage(P.doc, n); if (seq !== ui.seq) return; P.at = n; await usePic(p); }
+  catch (e) { if (seq !== ui.seq) return; say("Couldn't open page " + n + " of that PDF — try another page, or a screenshot of it."); }
+  ui.busy = ""; redraw();
+}
+function pagesHTML() {   // "This PDF has 3 pages — the one with the map: [1] [2] [3]" on the scale step
+  const P = ui.pdf; if (!P || P.n < 2) return "";
+  const m = Math.min(P.n, LIM.pdfPages);
+  let h = '<div class="gph-row gph-pages"><span class="gph-sm">This PDF has ' + P.n + " pages. Tap the page with the map:</span>";
+  for (let i = 1; i <= m; i++) h += '<button type="button" class="gph-btn sm' + (i === P.at ? " on" : "") + '" data-ph="pdfpg" data-n="' + i + '"' + (i === P.at ? ' aria-pressed="true"' : "") + ' aria-label="Page ' + i + '">' + i + "</button>";
+  return h + (P.n > m ? '<span class="gph-sm">Only the first ' + m + " pages can be picked here.</span>" : "") + "</div>";
+}
+// GARDENMAPPDF_END
 async function turnPic() {
   const p = ui.pic; if (!p || ui.busy) return;
   ui.busy = "Turning…"; redraw();
@@ -529,13 +595,13 @@ function stepBody() {
     if (b && !b.photo) h += '<div class="gph-note">A scale is saved (1 foot ≈ ' + n1(1 / b.ftPerPx) + " pixels), but the picture wasn't kept. Choose the same picture again and the scale comes back.</div>";
     if (b && b.photo && ui.loadId) h += '<div class="gph-note">⏳ Reading the kept picture…</div>';
     h += '<div class="gph-sub">Choose a picture of your yard seen from above: a screenshot of your county\'s map page, an aerial view, or a drawing of your lot. Take the screenshot yourself — the app doesn\'t look anything up.</div>' +
-      '<label class="gph-btn main gph-file">' + (ui.busy ? "⏳ " + esc(ui.busy) : "📷 Choose a picture") + '<input type="file" accept="image/*" data-phf="file"></label>' +
-      '<div class="gph-sm">A PDF? Take a screenshot of it and choose that.</div>';
+      '<label class="gph-btn main gph-file">' + (ui.busy ? "⏳ " + esc(ui.busy) : "📷 Choose a picture or PDF") + '<input type="file" accept="image/*,application/pdf,.pdf" data-phf="file"></label>' +
+      '<div class="gph-sm">A county map page or a plat saved as a PDF works too: its page is drawn here as a picture.</div>';
     return h;
   }
   if (ui.step === "scale") {
     h += '<div class="gph-sub"><b>Tap both ends of something whose length you know</b> — a wall of the house, a fence, or a property line with its length printed on the county page. Then type the feet between them.</div>';
-    h += boxHTML();
+    h += pagesHTML() + (ui.busy ? '<div class="gph-note">⏳ ' + esc(ui.busy) + "</div>" : "") + boxHTML();
     h += '<div class="gph-row"><span class="gph-sm">' + (ui.pts.length === 0 ? "Tap the first end (A)." : ui.pts.length === 1 ? "Now tap the other end (B)." : "A and B are set — drag either one to fix it, or tap again to start over.") + "</span></div>";
     h += '<div class="gph-row"><label class="gph-f">Feet from A to B <input class="gph-in" inputmode="decimal" maxlength="7" data-phf="feet" value="' + esc(ui.feet) + '" placeholder="e.g. 40"></label>' + btn("Set the scale", "scale", "", "main") + "</div>";
     h += '<div class="gph-row">' + btn("↻ Turn a quarter", "turn") + '<label class="gph-chk"><input type="checkbox" data-phf="north"' + (ui.north ? " checked" : "") + "> North is at the top of this picture</label></div>";
@@ -634,6 +700,7 @@ function act(a, ds) {
   else if (a === "undo") undoIt();
   else if (a === "nudge") nudge(+ds.dx || 0, +ds.dy || 0);
   else if (a === "go" && ui.pic && (ds.s === "scale" || (ds.s === "line" && ui.f))) { ui.step = ds.s; say(""); }
+  else if (a === "pdfpg") { pdfPage(ds.n); return; }
   else if (a === "accept") accept(i);
   else if (a === "dismiss") dismiss(i);
   else if (a === "fix") { ui.fix = ds.off ? -1 : i; ui.hi = ui.fix; }
@@ -700,7 +767,7 @@ const CSS = `
 .gph-sub{font-size:13px;color:#334155}.gph-sm{font-size:12px;color:#64748b}
 .gph-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .gph-btn{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:20px;padding:6px 12px;min-height:36px;font:800 13px 'DM Sans',sans-serif;cursor:pointer}
-.gph-btn.main{background:#2B7A78;border-color:#2B7A78;color:#fff}.gph-btn.sm{min-height:28px;padding:3px 10px;font-size:12px}.gph-btn:disabled{opacity:.45;cursor:default}
+.gph-btn.main,.gph-btn.on{background:#2B7A78;border-color:#2B7A78;color:#fff}.gph-btn.sm{min-height:28px;padding:3px 10px;font-size:12px}.gph-btn:disabled{opacity:.45;cursor:default}
 .gph-file{display:inline-flex;align-items:center;align-self:flex-start}.gph-file input{display:none}
 .gph-f{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#475569}
 .gph-in{border:1.5px solid #cbd5e1;border-radius:9px;padding:6px 8px;min-height:36px;font:600 14px 'DM Sans',sans-serif;background:#fff;color:#1e293b;width:7em;box-sizing:border-box}

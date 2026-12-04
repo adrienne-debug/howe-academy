@@ -115,7 +115,7 @@ G.reset();
 let K = mkPage(); G.bind(K.pg);
 ok("open: no saved picture → step ① Picture, with the chooser and the limits once", G.open() && G._test.ui().step === "pick" && /Choose a picture/.test(G.html()) && G.html().split("Good to know").length === 2);
 ok("…the limits in plain words: old pictures, trees hide, small beds, not a survey", /can be old/.test(G.LIMITS) && /trees hide/.test(G.LIMITS) && /small beds may be missed/.test(G.LIMITS) && /not a survey/.test(G.LIMITS));
-ok("…only a picture she chooses: an image chooser, a PDF gets the screenshot hint", /accept="image\/\*"/.test(G.html()) && /A PDF\? Take a screenshot/.test(G.html()));
+ok("…a picture or a PDF she chooses: the chooser takes both (GARDENMAPPDF), no screenshot hint any more", /accept="image\/\*,application\/pdf,\.pdf"/.test(G.html()) && /Choose a picture or PDF/.test(G.html()) && /saved as a PDF works too/.test(G.html()) && !/Take a screenshot/.test(G.html()));
 withPic();
 ok("② Scale: the picture with the tap-two-ends words, the feet box, Turn and North", (h => /Tap both ends/.test(h) && /data-phf="feet"/.test(h) && /Turn a quarter/.test(h) && /North is at the top/.test(h))(G.html()));
 G.tapAt({ x: 100, y: 100 }); G.tapAt({ x: 300, y: 100 });
@@ -411,6 +411,82 @@ ok("Dad (can() on his own link) saves the same way", G.saveBg() && K.writes.leng
   ok("garden.js: loaded only through FILES.mapphoto, one GARDENMAPPHOTOHOOK block; busy() asks the picture view too", /mapphoto:\{f:"gardenmapphoto\.js",ok:\(\)=>!!window\.HA_GARDEN_MAPPHOTO\}/.test(GSRC) && GSRC.split("GARDENMAPPHOTOHOOK_START").length === 2 && GSRC.split("GARDENMAPPHOTOHOOK_END").length === 2 && /M\.busy\(\)\)\|\|mphBusy\(\)/.test(GSRC));
   ok("…its fail screen doesn't wait on it; index.html and sw.js don't name it", /k!=="mapphoto"&&fst\[k\]==="fail"/.test(GSRC) && !/gardenmapphoto/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && !/gardenmapphoto/.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
   ok("gardenmap.js asks the page for the button and the picture and never names this file", /page\.picture/.test(GM) && /call\("under", "", W, H\)/.test(GM) && /call\("underMin", null\)/.test(GM) && !/MAPPHOTO|gardenmapphoto|gph-/.test(GM.replace(/\/\/[^\n]*/g, "")));
+
+  // ── GARDENMAPPDF: a PDF (her words 2026-12-04: "could we make where a pdf works as well?"). A fake pdf.js behind a stand-in
+  // nbLoadPdfJs (the app's own loader in index.html), a fake canvas and a fake Image — no real PDF reader, no network. ──
+  console.log("\n── 📄 a PDF: the app's own PDF reader, only when she picks a PDF ──");
+  {
+    const tick = () => new Promise(r => setTimeout(r, 5));
+    let loads = 0, destroyed = 0, rendered = [];
+    const canvas = () => { const c = { width: 0, height: 0, mark: "" }; c.getContext = () => ({ canvas: c, fillRect() {}, translate() {}, rotate() {}, drawImage(src) { c.mark = src.mark || c.mark; }, set fillStyle(v) {} });
+      c.toDataURL = () => "data:image/jpeg;base64,PAGE" + (c.mark || "X") + "W" + c.width + "H" + c.height + "AAAA"; return c; };
+    global.document = { createElement: t => (t === "canvas" ? canvas() : {}) };
+    global.Image = class { set src(v) { this.naturalWidth = 800; this.naturalHeight = 600; this.mark = "IMG"; setTimeout(() => this.onload && this.onload(), 0); } };
+    const LIB = { getDocument({ data }) {
+      const n = data[0];
+      if (n === 0) return { promise: Promise.reject(Object.assign(new Error("Invalid PDF structure"), { name: "InvalidPDFException" })) };
+      if (n === 255) return { promise: Promise.reject(Object.assign(new Error("No password given"), { name: "PasswordException" })) };
+      return { promise: Promise.resolve({ numPages: n, destroy() { destroyed++; }, getPage: k => Promise.resolve({
+        getViewport: ({ scale }) => ({ width: 612 * scale, height: 792 * scale }),
+        render: ({ canvasContext }) => ({ promise: Promise.resolve().then(() => { rendered.push(k); canvasContext.canvas.mark = "P" + k; }) }), cleanup() {} }) }) };
+    } };
+    global.nbLoadPdfJs = () => { loads++; return Promise.resolve(LIB); };
+    const pdfFile = n => ({ name: "made-up-plat.pdf", type: "application/pdf", arrayBuffer: () => Promise.resolve(Uint8Array.from([n]).buffer) });
+    const pdfPage = (o) => { G.reset(); const k = mkPage(o); k.pg.key = () => "test-key-made-up"; k.pg.fetch = fakeFetch({ things: [{ kind: "garden bed", x: 100, y: 100, w: 40, h: 80, sure: "high" }] }); G.bind(k.pg); G.open(); calls = []; return k; };
+
+    let P = pdfPage();
+    await G._test.pickFile(new Blob(["made-up"], { type: "image/png" })); await tick();
+    ok("a picture (not a PDF): opens as before, and the PDF reader is NEVER asked for", loads === 0 && G._test.ui().step === "scale" && /PAGEIMG/.test(G._test.ui().pic.url));
+
+    P = pdfPage(); const going = G._test.pickFile(pdfFile(1));
+    ok("a PDF: “Opening the PDF…” while it is drawn", /Opening the PDF…/.test(G.html()) && G._test.ui().busy === "Opening the PDF…");
+    await going; await tick(); const u1 = G._test.ui();
+    ok("…the app's own PDF reader is asked for once (nbLoadPdfJs), page 1 drawn", loads === 1 && J(rendered) === J([1]));
+    ok("a ONE-page PDF goes straight to ② Scale, with no page buttons", u1.step === "scale" && /Tap both ends/.test(G.html()) && !/data-ph="pdfpg"/.test(G.html()) && !/pages\. Tap the page/.test(G.html()));
+    ok("…the drawn page is the picture, shrunk like any picture by the same fitSize (a letter page is drawn 1545 × 1999, then 943 × 1220: long side ≤ 1536 px, about 1.15 MP at most)", /^data:image\/jpeg;base64,PAGEP1W/.test(u1.pic.url) && J({ w: u1.pic.w, h: u1.pic.h }) === J(G.fitSize(1545, 1999)) && Math.max(u1.pic.w, u1.pic.h) <= 1536 && u1.pic.w * u1.pic.h <= 1150000 + 2000 && u1.pic.h > 1100 && u1.pic.w < u1.pic.h, [u1.pic.w, u1.pic.h]);
+    ok("…drawn about 2000 px long first (at most 4 MP) — never bigger, so a phone keeps its memory", G.LIM.pdfLong === 2000 && G.LIM.pdfArea === 4000000);
+    ok("…nothing written by opening it", P.writes.length === 0 && P.pw.length === 0);
+
+    P = pdfPage(); rendered = []; await G._test.pickFile(pdfFile(3)); await tick();
+    const H3 = G.html();
+    ok("a THREE-page PDF: page 1 drawn, and “This PDF has 3 pages. Tap the page with the map: 1 · 2 · 3” on ② Scale", G._test.ui().step === "scale" && /This PDF has 3 pages\. Tap the page with the map:/.test(H3)
+      && (H3.match(/data-ph="pdfpg"/g) || []).length === 3 && /class="gph-btn sm on" data-ph="pdfpg" data-n="1"/.test(H3) && J(rendered) === J([1]));
+    G._test.set({ pts: [{ x: 10, y: 10 }] });
+    G.act("pdfpg", { n: "2" }); await tick(); await tick();
+    const u2 = G._test.ui();
+    ok("…tap page 2: that page is drawn and becomes the picture, the two points start over, page 2 is marked", J(rendered) === J([1, 2]) && /PAGEP2W/.test(u2.pic.url) && u2.pts.length === 0 && u2.pdf.at === 2 && /class="gph-btn sm on" data-ph="pdfpg" data-n="2"/.test(G.html()));
+    ok("…a page that isn't there does nothing", (G.act("pdfpg", { n: "9" }), J(rendered) === J([1, 2])));
+    G._test.set({ f: 0.2, x0: 0, y0: 0, step: "line", keep: true });
+    ok("…then everything goes on as for a picture: Save with Keep keeps the DRAWN PAGE (one picture, then the record)", G.saveBg() && P.pw.length === 1 && P.pw[0][1][0] === u2.pic.url && /PAGEP2/.test(P.pw[0][1][0]) && P.writes.length === 1 && P.writes[0][0] === "garden/mapbg");
+    await G.find();
+    const body = calls.length ? JSON.parse(calls[0].init.body) : null;
+    ok("…✨ Find sends the DRAWN PAGE (never the PDF), at its own pixel size, so the boxes match what she tapped", calls.length === 1 && body.messages[0].content[0].source.media_type === "image/jpeg" && body.messages[0].content[0].source.data === u2.pic.turned.split(",")[1]
+      && new RegExp("It is " + u2.pic.w + " pixels wide and " + u2.pic.h + " pixels tall").test(body.messages[0].content[1].text) && !/pdf/i.test(body.messages[0].content[0].source.media_type));
+    const d0 = destroyed; G.reset();
+    ok("…leaving lets the PDF go from memory (nothing of it is saved)", destroyed === d0 + 1);
+
+    for (const [what, n] of [["a broken PDF", 0], ["a locked PDF", 255]]) {
+      P = pdfPage(); await G._test.pickFile(pdfFile(n)); await tick();
+      ok(what + ": “Couldn't open that PDF — try a screenshot of it instead.”, nothing written, the picture step still there", /Couldn&#39;t open that PDF — try a screenshot of it instead\./.test(G.html()) && !G._test.ui().pic && G._test.ui().step === "pick" && /data-phf="file"/.test(G.html()) && !G._test.ui().busy && P.writes.length === 0 && P.pw.length === 0);
+    }
+    const keepLoader = global.nbLoadPdfJs; global.nbLoadPdfJs = () => Promise.reject(new Error("could not load the PDF reader (offline?)"));
+    P = pdfPage(); await G._test.pickFile(pdfFile(1)); await tick();
+    ok("the PDF reader doesn't load (offline): the same plain sentence, nothing written", /Couldn&#39;t open that PDF/.test(G.html()) && !G._test.ui().pic && P.writes.length === 0);
+    delete global.nbLoadPdfJs;
+    P = pdfPage(); await G._test.pickFile(pdfFile(1)); await tick();
+    ok("…and where there is no PDF reader at all: the same sentence", /Couldn&#39;t open that PDF/.test(G.html()) && !G._test.ui().pic);
+    global.nbLoadPdfJs = keepLoader;
+
+    loads = 0; P = pdfPage({ can: false }); await G._test.pickFile(pdfFile(1)); await tick();
+    ok("a kid's device: a PDF does nothing — the reader is never asked for, nothing drawn", loads === 0 && !G._test.ui().pic && P.writes.length === 0);
+    P = pdfPage({ dry: true }); await G._test.pickFile(pdfFile(1)); await tick(); G._test.set({ f: 0.2, step: "line", keep: true });
+    ok("dry run: the PDF opens on this device, but Save writes nothing and the reader is never called", !!G._test.ui().pic && !G.saveBg() && (await G.find()) === false && calls.length === 0 && P.writes.length === 0 && P.pw.length === 0);
+    P = pdfPage(); await G._test.pickFile(pdfFile(3)); await tick(); const d1 = destroyed;
+    await G._test.pickFile(new Blob(["made-up"], { type: "image/png" })); await tick();
+    ok("choosing a picture after a PDF lets the PDF go and drops its page buttons", destroyed === d1 + 1 && !G._test.ui().pdf && !/data-ph="pdfpg"/.test(G.html()));
+    ok("the file asks only for the app's own loader: no pdf.js address, no second copy of the reader", /typeof nbLoadPdfJs === "function"/.test(RAW) && !/pdf\.min\.js|pdf\.worker|cdnjs|pdfjs-dist/i.test(RAW) && RAW.split("GARDENMAPPDF_START").length === 2);
+    G.reset(); delete global.document; delete global.Image; delete global.nbLoadPdfJs;
+  }
 
   console.log("\n── purity and names ──");
   ok("the only outside address is Claude's messages address", J(RAW.match(/https?:\/\/[^\s"'`]+/g)) === J(["https://api.anthropic.com/v1/messages"]));
