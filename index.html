@@ -14253,6 +14253,7 @@ function renderDadsDay(el){
   h+=_ss('helper','🙋 Helping');   // STICKYSTACK
   try{ h+=helperDadCardHTML(); }catch(e){} h+=_ss('sched','🗓 Schedule');   // 🙋 "I'm here — ready to help with school"   // STICKYSTACK: the next marker rides this line (test_dads_day_helper reads the two lines together)
   try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today
+  if(typeof actHTML==="function") h+=actHTML("dad","dad");   // ACTTIME2: 🎯 Activity time with Dad, under his schedule
   h+=_ss('clean','🧽 Cleaning');   // STICKYSTACK
   try{ if(_kioskD()&&typeof ckBtnHTML==="function") h+=ckBtnHTML(); }catch(e){}   // 🧽 CLEANBTN: his door, with his code in (step 8)
   try{ if(typeof ckHPreHTML==="function"){ const _p=ckHPreHTML("dad"); if(_p) h+='<div style="margin:10px 12px 0">'+_p+'</div>'; } }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour

@@ -45,6 +45,9 @@ const CHANGES=[
    "    if(_hLane&&_hLane.lanes.length) h+=helperLaneHTML(_hLane.lanes);   // 🙋 HELPERLANE: …for their own lane under it\n    if(typeof actHTML===\"function\") h+=actHTML(\"agenda\",\"mom\",calDateForWeekDay(day));   // ACTTIME: 🎯 Activity time, after the day's cards (and the helpers' lanes)\n"],
   ["mom's day button","  try{ h+=mdCardKidsToday(today,isSchoolDay,true); }catch(e){ h+=mdCardStarBank(true); h+=mdCardKidsToday(today,isSchoolDay); }   // 🧒 KIDBAR (folds ⭐ Star Bank into 🧒 Kids today)\n",
    "  try{ h+=mdCardKidsToday(today,isSchoolDay,true); }catch(e){ h+=mdCardStarBank(true); h+=mdCardKidsToday(today,isSchoolDay); }   // 🧒 KIDBAR (folds ⭐ Star Bank into 🧒 Kids today)\n  if(typeof actNeedBtn===\"function\") h+=actNeedBtn();   // ACTTIME: 🙋 I need 20 minutes (Mom)\n"],
+  // ACTTIME2 (step 2, 2026-12-04): Dad's Day draws his "with Dad" plans under his schedule (test_activity_together.js covers it)
+  ["dad's day","  try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today\n",
+   "  try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today\n  if(typeof actHTML===\"function\") h+=actHTML(\"dad\",\"dad\");   // ACTTIME2: 🎯 Activity time with Dad, under his schedule\n"],
 ];
 function strip(src){
   for(let i=CHANGES.length-1;i>=0;i--){ const [w,o,n]=CHANGES[i]; if(count(src,n)!==1) throw new Error("change "+w+" not found once"); src=src.split(n).join(o); }
@@ -71,8 +74,8 @@ ok("every change is in index.html exactly once ("+CHANGES.length+")",CHANGES.eve
 const BASE=strip(SRC);
 ok("the control really lacks the feature: no ACTTIME, no act* hook, no actTime path, and the file is shorter",BASE.indexOf("ACTTIME")<0&&!/\bact(HTML|NeedBtn|Day|Go|Ok)\(/.test(BASE)&&BASE.indexOf("actTime")<0&&BASE.indexOf("acttime")<0&&BASE.length<SRC.length);
 ok("…and every old line is back exactly once",CHANGES.every(c=>count(BASE,c[1])===1));
-ok("every hook is one whole line tagged \"// ACTTIME:\"",CHANGES.slice(1).every(c=>{ const a=c[1].split("\n"), b=c[2].split("\n"), add=b.filter(l=>a.indexOf(l)<0); return add.length===1&&/\/\/ ACTTIME: /.test(add[0]); }));
-{ const hooks=CHANGES.slice(1).map(c=>c[2].split("\n").filter(l=>/\/\/ ACTTIME: /.test(l)).join("\n")).join("\n");
+ok("every hook is one whole line tagged \"// ACTTIME:\" (or \"// ACTTIME2:\", step 2)",CHANGES.slice(1).every(c=>{ const a=c[1].split("\n"), b=c[2].split("\n"), add=b.filter(l=>a.indexOf(l)<0); return add.length===1&&/\/\/ ACTTIME2?: /.test(add[0]); }));
+{ const hooks=CHANGES.slice(1).map(c=>c[2].split("\n").filter(l=>/\/\/ ACTTIME2?: /.test(l)).join("\n")).join("\n");
   ok("the hooks write nothing (no db, storage, set/update/remove)",!/\bdb\b|HA_LS|\.set\(|\.update\(|\.remove\(|\.transaction\(/.test(hooks)); }
 const GROW=Buffer.byteLength(SRC)-Buffer.byteLength(BASE);
 console.log("  (index.html grows "+GROW+" bytes; acttime.js "+Buffer.byteLength(ACT)+" bytes; play.js +"+(Buffer.byteLength(PLAY)-Buffer.byteLength(PLAY_BASE))+" bytes)");
@@ -85,8 +88,9 @@ ok("acttime.js is a lazy file: named in HA_LAZY_FILES by the block, kept offline
   ok("no listener anywhere in the feature: no .on( / .off(; the block reads with .once only",!/\.on\(|\.off\(/.test(all)&&/\.once\("value"\)/.test(BLOCK)); }
 { const code=ACT.split("\n").filter(l=>!/^\s*\/\//.test(l)).join("\n");
   const w=code.match(/db\.ref\([^)]*\)\.(set|update|remove|transaction|push)\(/g)||[];
-  ok("acttime.js's saves: plan set · pick set · done transaction · bid set · plays push · undo update · stars set (7 sites)",w.length===7&&code.indexOf('db.ref("actTime/"+iso+"/"+id).set(r)')>0&&code.indexOf('db.ref(P+"/done").transaction(')>0&&code.indexOf('db.ref("play/plPlays").push(')>0&&code.indexOf('db.ref("household/meta/actStars").set(n)')>0,w);
-  ok("…each behind actLive() (db && !_dryRun()): every write line is under an actLive() test",count(code,"if(actLive()) db.ref(")===3&&/if\(!actLive\(\)\)\{ r\.done=ts;[^\n]*return true; \}/.test(code)&&/if\(actLive\(\)\)\{\n\s*if\(r\.bid\)/.test(code)&&/function actLive\(\)\{ return !!\(typeof db!=="undefined"&&db\)&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(code));
+  // ACTTIME2 (step 2): + plays-log key set, log-line remove, the partner's done/bid/log/undo/pick, edit's and delete's one update each
+  ok("acttime.js's saves: plan set · pick set · done transaction · bid set · plays push · undo update · stars set (7 step-1 sites) + step 2's 9",w.length===16&&code.indexOf('db.ref("actTime/"+iso+"/"+id).set(r)')>0&&code.indexOf('db.ref(P+"/done").transaction(')>0&&code.indexOf('db.ref("play/plPlays").push(')>0&&code.indexOf('db.ref("household/meta/actStars").set(n)')>0,w);
+  ok("…each behind actLive() (db && !_dryRun()): every write line is under an actLive() test (3 step-1 one-liners + 3 of step 2's)",count(code,"if(actLive()) db.ref(")===6&&/if\(!actLive\(\)\)\{ r\.done=ts;[^\n]*return true; \}/.test(code)&&/if\(actLive\(\)\)\{\n\s*if\(r\.bid\)/.test(code)&&/function actLive\(\)\{ return !!\(typeof db!=="undefined"&&db\)&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(code));
   ok("no week, scheduler, sweep or projection code is touched: none of their names in the feature",!/weekData|mlQueueLay|packDay|packAround|_mlQueueLayCore|mlEveningSweep|wkProj|REPROJ|famProgBump|relayWeek/.test(code+BLOCK.replace(/\/\/[^\n]*/g,""))); }
 { const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"acttime_base_")); fs.writeFileSync(path.join(tmp,"index.html"),BASE);
   const a=P.measure(__dirname).bootListeners, b=P.measure(tmp).bootListeners;
@@ -257,7 +261,7 @@ const putRec=(Ws,iso,id,r)=>Ws.forEach(W=>{ W.db.api("dev_seed").ref("actTime/"+
   const bankSum=k=>{ const a=N.db.get("bank/"+k+"/adjustments")||{}; return Object.keys(a).filter(i=>/\u{1F3AF}/u.test(a[i].note||"")).reduce((s,i)=>s+(a[i].amount||0),0); };
   { const id=PLAN[0], s0=bankSum("kid_a");
     const r=await N.writes('actDone("2026-11-10","'+id+'")');
-    ok("Done: a transaction on the done leaf, the stars (bankDirect), the bid leaf, one plays-log push — in that order",r.v===true&&r.w.length===4&&r.w[0]==="tx actTime/2026-11-10/"+id+"/done"&&/^set bank\/kid_a\/adjustments\/bd/.test(r.w[1])&&r.w[2]==="set actTime/2026-11-10/"+id+"/bid"&&r.w[3]==="push play/plPlays",r);
+    ok("Done: a transaction on the done leaf, the stars (bankDirect), the bid leaf, one plays-log push, its key (ACTTIME2) — in that order",r.v===true&&r.w.length===5&&r.w[0]==="tx actTime/2026-11-10/"+id+"/done"&&/^set bank\/kid_a\/adjustments\/bd/.test(r.w[1])&&r.w[2]==="set actTime/2026-11-10/"+id+"/bid"&&r.w[3]==="push play/plPlays"&&r.w[4]==="set actTime/2026-11-10/"+id+"/logKey",r);
     const rec=N.db.get("actTime/2026-11-10/"+id), adj=N.db.get("bank/kid_a/adjustments/"+rec.bid);
     ok("…+3 ⭐ (the setting) as earned stars, its note naming the activity",bankSum("kid_a")-s0===3&&adj.amount===3&&adj.src==="earn"&&adj.note==="\u{1F3AF} "+rec.t,adj);
     const plays=N.db.get("play/plPlays")||{}, pk=Object.keys(plays), pl=plays[pk[pk.length-1]];
@@ -273,13 +277,13 @@ const putRec=(Ws,iso,id,r)=>Ws.forEach(W=>{ W.db.api("dev_seed").ref("actTime/"+
     const u0=await N.writes('(function(){ haMomOff(); var x=actUndo("2026-11-10","'+id+'"); haMomOn(); return x; })()');
     ok("not Mom: no undo, nothing written",u0.v===false&&u0.w.length===0);
     const u=await N.writes('actUndo("2026-11-10","'+id+'")');
-    ok("Mom's ↩ Undo: the stars back through the lists' own undo (cuUnpay: −3 \u201c↩︎ Mom undid: …\u201d) + ONE update clearing done/bid",u.v===true&&u.w.length===2&&/^set bank\/kid_a\/adjustments\/bd/.test(u.w[0])&&u.w[1]==="update actTime/2026-11-10/"+id&&bankSum("kid_a")===s0&&N.db.get("actTime/2026-11-10/"+id+"/done")===null&&N.db.get("actTime/2026-11-10/"+id+"/bid")===null,u);
+    ok("Mom's ↩ Undo: the stars back through the lists' own undo (cuUnpay: −3 \u201c↩︎ Mom undid: …\u201d) + the plays-log line removed (ACTTIME2) + ONE update clearing done/bid/logKey",u.v===true&&u.w.length===3&&/^set bank\/kid_a\/adjustments\/bd/.test(u.w[0])&&/^remove play\/plPlays\/-P/.test(u.w[1])&&u.w[2]==="update actTime/2026-11-10/"+id&&N.db.get("actTime/2026-11-10/"+id+"/logKey")===null&&bankSum("kid_a")===s0&&N.db.get("actTime/2026-11-10/"+id+"/done")===null&&N.db.get("actTime/2026-11-10/"+id+"/bid")===null,u);
     ok("…the kid can do it again (Start / Done back)",count(partOf(N.R("kcTodayHTML('kid_a')")),'data-act-start="1"')===2);
     N.R('HA_LS.setItem("ha_dryrun","1")'); const d=await N.writes('actDone("2026-11-10","'+PLAN[1]+'")'); N.R('HA_LS.removeItem("ha_dryrun")');
     ok("dry run: Done is shown in memory, nothing written, nothing paid",d.v===true&&d.w.length===0&&N.R('!!actRec("2026-11-10","'+PLAN[1]+'").done')&&!(N.db.get("bank/kid_b/adjustments")||{}).x);
     N.R('delete actRec("2026-11-10","'+PLAN[1]+'").done'); }
   { N.R('householdData.meta.actStars=0'); const s0=bankSum("kid_b"); const r=await N.writes('actDone("2026-11-10","'+PLAN[1]+'")');
-    ok("stars set to 0: Done is recorded and logged, no stars",r.w.length===2&&r.w[0]==="tx actTime/2026-11-10/"+PLAN[1]+"/done"&&r.w[1]==="push play/plPlays"&&bankSum("kid_b")===s0,r);
+    ok("stars set to 0: Done is recorded and logged (+ its key, ACTTIME2), no stars",r.w.length===3&&r.w[0]==="tx actTime/2026-11-10/"+PLAN[1]+"/done"&&r.w[1]==="push play/plPlays"&&r.w[2]==="set actTime/2026-11-10/"+PLAN[1]+"/logKey"&&bankSum("kid_b")===s0,r);
     N.R('householdData.meta.actStars=5'); }
 
   // ── 8 · 🎲 the kid picks an idea, limited to Mom's kinds and what the family has ──
@@ -300,7 +304,7 @@ const putRec=(Ws,iso,id,r)=>Ws.forEach(W=>{ W.db.api("dev_seed").ref("actTime/"+
     const p=partOf(N.R("kcTodayHTML('kid_a')"));
     ok("…Kids' Corner now shows the picked idea's name, and no more 🎲 Pick",p.indexOf(N.db.get("actTime/2026-11-10/"+ANY+"/pick").t)>0&&p.indexOf('data-act-pick="1"')<0);
     const d=await N.writes('actDone("2026-11-10","'+ANY+'")'); const plays=N.db.get("play/plPlays"), pk=Object.keys(plays), pl=plays[pk[pk.length-1]];
-    ok("…and Done logs the picked idea",d.w.length===4&&pl.act===xid); }
+    ok("…and Done logs the picked idea",d.w.length===5&&pl.act===xid); }
 
   // ── 9 · 🙋 I need 20 minutes ──
   console.log("9 · 🙋 I need 20 minutes (Mom only)");
@@ -350,7 +354,7 @@ const putRec=(Ws,iso,id,r)=>Ws.forEach(W=>{ W.db.api("dev_seed").ref("actTime/"+
     const k=probe(N,false);
     ok("a kid's device: the part on the break card, no 🙋 button",has(k.sched)&&!hasNeed(k.sched)&&!hasNeed(k.momsDay));
     const s0=bankSum("kid_a"), r=await N.writes('actDone("2026-11-11","bA")');
-    ok("Done on a break day pays the same way",r.w.length===4&&bankSum("kid_a")-s0===5); }
+    ok("Done on a break day pays the same way",r.w.length===5&&bankSum("kid_a")-s0===5); }
 
   // ── 12 · pause "all" and a trip's away day: nothing ──
   for(const [iso,what] of [["2026-11-12","Thu 11/12, pause \"all\""],["2026-11-13","Fri 11/13, a trip's away day"]]){
