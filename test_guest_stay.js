@@ -26,7 +26,7 @@ const PAIRS = [   // [as it is in the feature, as it was before]
   ['snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:snEdit.type==="menu"?', 'snEdit.type==="season"?seasonSheet():snEdit.type==="menu"?'],
   ['?v:"ideas";if(v==="guests")snView=v;/* GUESTSTAY */snAsk=null;draw();}', '?v:"ideas";snAsk=null;draw();}'],
   ['s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */', 's.textContent=SN_CSS+OUT_CSS;/* OUTING */'],
-  ['up["seasons/extra/"+snEdit.id]=null;gsDelUp(snEdit.id,up);/* GUESTSTAY */apply(up);', 'up["seasons/extra/"+snEdit.id]=null;apply(up);'],
+  ['up["seasons/extra/"+snEdit.id]=null;if(gsDelUp(snEdit.id,up)===false)return;/* GUESTSTAY */apply(up);', 'up["seasons/extra/"+snEdit.id]=null;apply(up);'],
 ];
 const count = (s, x) => s.split(x).length - 1;
 const A0 = SRC.indexOf("// GUESTSTAY_START"), A1 = SRC.indexOf("// GUESTSTAY_END");
@@ -152,13 +152,53 @@ console.log("\n# 2. a guest row: targeted leaves, and its arriving / leaving eve
   ok("no arriving day → says so", o.writes.length === 0 && /Pick the day they arrive\./.test(o.html()));
   o.W.snSet("aD", "2026-12-28"); o.W.snGsSave();
   const x = o.up(), xr = Object.keys(x).find(p => /\/who\/[^\/]+$/.test(p) && x[p] && x[p].name === "X");
-  ok("no leaving day → it leaves the day it arrives (one day, still two events)", !!xr && o.cal().events[x[xr].ev.l].date === "2026-12-28" && o.cal().events[x[xr].ev.a].date === "2026-12-28");
+  ok("no leaving day → ONE event, the arrival; no leave event at all (hub review 2026-12-04)", !!xr && JSON.stringify(Object.keys(x[xr].ev)) === JSON.stringify(["a"]) && Object.keys(x).filter(p => p.indexOf("calendar/events/") === 0).length === 1 && o.cal().events[x[xr].ev.a].date === "2026-12-28", Object.keys(x));
+  const xid = xr.slice((VB + "who/").length);
+  ok("…the row reads just its arrival, and they count as leaving that day", /X<small>1 adult · arrive Mon Dec 28 · days only/.test(o.open("vis", "guests")) && o.W._snGuest.heads("vis", "2026-12-28").n === 1 && o.W._snGuest.heads("vis", "2026-12-29").n === 0);
+  o.W.snGsRow(xid); o.W.snSet("lD", "2026-12-30"); o.clear(); o.W.snGsSave();
+  const xl = o.up()[VB + "who/" + xid + "/ev/l"];
+  ok("giving them a leaving day later → a leave event appears then (ev/l leaf + the event)", !!xl && o.cal().events[xl].date === "2026-12-30" && o.cal().events[xl].title === "X leave" && o.paths().length === 2, o.paths());
+  o.W.snGsRow(xid); o.W.snSet("lD", ""); o.clear(); o.W.snGsSave();
+  ok("clearing the leaving day again → that leave event goes, and the row's ev/l leaf with it", JSON.stringify(o.paths().sort()) === JSON.stringify(["calendar/events/" + xl, VB + "who/" + xid + "/ev/l"].sort()) && o.up()["calendar/events/" + xl] === null && !o.cal().events[xl], o.paths());
+  ok("…and the arrival stays", !!o.cal().events[x[xr].ev.a]);
   // remove
   o.W.snGsRow(gid); o.clear(); o.W.snGsDel();
   ok("Remove asks once first", o.writes.length === 0 && /Tap again to remove/.test(o.html()));
   o.W.snGsDel();
   ok("…then the row and both its events go, in ONE update", o.writes.length === 1 && JSON.stringify(o.paths().sort()) === JSON.stringify([VB + "who/" + gid, "calendar/events/" + row.ev.a, "calendar/events/" + nl].sort()) && Object.values(o.up()).every(v => v === null), o.paths());
   ok("…and the removed events went through the door too", o.relay.length === 2);
+}
+
+console.log("\n# 2b. the calendar not loaded yet — no doubles, nothing left behind (hub review 2026-12-04)");
+{
+  const o = F; o.set(DATA(), {}); o.open("vis", "guests");
+  const g = addGuest(o, { name: "Family Nine", ad: "2", aD: "2026-12-24", lD: "2026-12-26" });
+  o.W.snGsJob(""); o.W.snSet("t", "Bring ice"); o.W.snSet("d", "2026-12-25"); o.W.snGsTo("g:" + g); o.W.snGsJobSave();
+  const row = o.G.gsRows("vis")[0], j = o.G.gsJobs("vis")[0], EV0 = JSON.parse(JSON.stringify(o.cal().events));
+  o.cal().events = undefined;   // the app started from its cached copy: holidays etc., but no events until the live calendar comes in
+  ok("before the calendar loads, her guest's days can't be seen yet", o.G.gsRows("vis")[0].a === null);
+  o.W.snGsRow(g); o.W.snSet("kd", "3"); o.clear(); o.W.snGsSave();
+  ok("editing a guest then → NOTHING is written (no new arrive/leave events = no doubles), and she is told why", o.writes.length === 0 && /calendar is still loading/.test(o.toasts.join()) && !!o.T.edit() && o.T.edit().type === "gsw");
+  o.W.snCancel(); o.W.snGsRow(g); o.W.snGsDel(); o.clear(); o.W.snGsDel();
+  ok("removing a guest then → nothing written (their events are not left behind); the row is still there", o.writes.length === 0 && o.G.gsRows("vis").length === 1);
+  o.W.snCancel(); o.W.snGsRow(""); o.W.snSet("name", "Family Two"); o.W.snSet("aD", "2026-12-25"); o.clear(); o.W.snGsSave();
+  ok("adding a guest then → waits too (this page never starts a calendar of its own before the real one is in)", o.writes.length === 0 && o.cal().events === undefined);
+  o.W.snCancel(); o.W.snGsJob(j.id); o.W.snSet("d", "2026-12-26"); o.clear(); o.W.snGsJobSave();
+  ok("changing a guest's job then → nothing written", o.writes.length === 0);
+  o.W.snCancel(); o.W.snGsJob(j.id); o.W.snGsJobDel(); o.clear(); o.W.snGsJobDel();
+  ok("deleting a guest's job then → nothing written", o.writes.length === 0 && o.G.gsJobs("vis").length === 1);
+  o.W.snCancel(); o.W.snGsJob(""); o.W.snSet("t", "Set the table"); o.W.snSet("d", "2026-12-24"); o.W.snGsTo("ava"); o.clear(); o.W.snGsJobSave();
+  ok("a kid's job writes no calendar, so it saves as usual", o.paths().length === 1 && o.paths()[0].indexOf(VT) === 0);
+  o.W.snEditSeason(); o.W.snDelSeason(); o.clear(); o.W.snDelSeason();
+  ok("deleting the whole visit then → nothing deleted (its events would be left behind), and she is told why", o.writes.length === 0 && !!o.T.season("vis") && /calendar is still loading/.test(o.toasts.join()));
+  o.W.snCancel(); o.clear(); o.G.gsSyncAll();
+  ok("the tidy-up waits too", o.writes.length === 0);
+  o.cal().events = EV0;   // the live calendar comes in
+  o.W.snGsRow(g); o.W.snSet("kd", "3"); o.clear(); o.W.snGsSave();
+  ok("once it is in, the same edit writes only the changed leaf — the same two events, no new ones", JSON.stringify(o.paths()) === JSON.stringify([VB + "who/" + g + "/kd"]) && Object.keys(o.cal().events).length === Object.keys(EV0).length, o.paths());
+  o.W.snGsRow(g); o.W.snGsDel(); o.clear(); o.W.snGsDel();
+  ok("…and removing takes both its events and the job's event", o.up()["calendar/events/" + row.ev.a] === null && o.up()["calendar/events/" + row.ev.l] === null && o.up()["calendar/events/" + j.ev] === null);
+  ok("a plan that is not a visit deletes as before while the calendar loads", (() => { o.set({ list: { xmas: XMAS() }, ideas: {} }, {}); o.cal().events = undefined; o.open("xmas"); o.W.snEditSeason(); o.W.snDelSeason(); o.clear(); o.W.snDelSeason(); const p = o.paths(); o.cal().events = {}; return JSON.stringify(p) === JSON.stringify(["seasons/list/xmas"]); })());
 }
 
 console.log("\n# 3. the reset list: kept once, reused, and on Mom's own list each leaving day");

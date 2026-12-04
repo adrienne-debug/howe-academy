@@ -713,7 +713,7 @@ function snDelSeason(){
   if(!snEdit||snEdit.type!=="season"||!snEdit.id)return;
   if(ideasOf(snEdit.id).length){snEdit.msg="It still has ideas on it. Move it to 📜 Past instead.";draw();return;}
   if(!snEdit.ask){snEdit.ask=true;draw();return;}
-  const up={};up["seasons/list/"+snEdit.id]=null;if((snData.extra||{})[snEdit.id])up["seasons/extra/"+snEdit.id]=null;gsDelUp(snEdit.id,up);/* GUESTSTAY */apply(up);snEdit=null;snSid=null;draw();
+  const up={};up["seasons/list/"+snEdit.id]=null;if((snData.extra||{})[snEdit.id])up["seasons/extra/"+snEdit.id]=null;if(gsDelUp(snEdit.id,up)===false)return;/* GUESTSTAY */apply(up);snEdit=null;snSid=null;draw();
 }
 function snKids(){   // slice 3: ONE field — is this season open to the kids? (off until she taps)
   const s=season(curSid());if(!s||s.closed||!kidPageOk())return;const up={};up["seasons/list/"+s.id+"/kids"]=s.kids?null:true;apply(up);
@@ -1723,17 +1723,22 @@ function gsResetUp(sid,up,over,items){
   return up;
 }
 // The Guests view also tidies by itself (Mom's device, live, the calendar loaded) — e.g. a line she handed to a kid in the to-do pop-up.
+// Is the LIVE calendar in? Its own listener always sets calendarData.events; the copy cached for a fast start never has it. Until it's
+// in, a guest's events can't be seen, so any tap that writes the calendar waits (else an edit would make doubles and a removal leave
+// the old ones behind) — hub review 2026-12-04.
+function gsCalOk(){const c=cal();return !!c.events&&typeof c.events==="object";}
+function gsCalWait(){if(gsCalOk())return false;toast("One moment — the calendar is still loading. Try again in a few seconds.");return true;}
 let gsT=null;
 function gsSoon(){if(gsT||!snLoaded||!live())return;try{gsT=setTimeout(()=>{gsT=null;try{gsSyncAll();}catch(e){}},90);}catch(e){gsT=null;}}
 function gsSyncAll(){
   if(!snLoaded||!live()||!gsMom())return 0;try{if(typeof _kioskD==="function"&&_kioskD())return 0;}catch(e){return 0;}
-  const c0=cal();if(!c0.events||typeof c0.events!=="object")return 0;
+  if(!gsCalOk())return 0;
   const up={};gsVisits().forEach(s=>gsResetUp(s.id,up));if(!Object.keys(up).length)return 0;
   gsApply(up);return Object.keys(up).length;
 }
 // Deleting a whole visit plan: its guests' events, its guest jobs' events and the unticked copies on Mom's list go with it.
-function gsDelUp(sid,up){
-  const s=season(sid);if(!isVisit(s))return up;const E=evs(),C="calendar/events/";
+function gsDelUp(sid,up){   // false = not now (the calendar is still loading): nothing is deleted
+  const s=season(sid);if(!isVisit(s))return up;if(gsCalWait())return false;const E=evs(),C="calendar/events/";
   gsRows(sid).forEach(r=>{["a","l"].forEach(k=>{if(r.ev[k]&&E[r.ev[k]])up[C+r.ev[k]]=null;});});
   gsJobs(sid).forEach(j=>{if(j.ev&&E[j.ev])up[C+j.ev]=null;});
   gsResetLines(sid).forEach(L=>{const c=tdCopy(L);if(c&&!c.done)up[gsMd(L.r.list,L.id)]=null;});
@@ -1815,17 +1820,19 @@ function snGsSave(){
   const name=String(f.name||"").trim().slice(0,40);if(!name){e.msg="Type a name first.";draw();return false;}
   const ad=gsIntOk(f.ad),kd=gsIntOk(f.kd);if(ad==null||kd==null){e.msg="Adults and kids are whole numbers, 0 or more.";draw();return false;}
   if(!isIso(f.aD)){e.msg="Pick the day they arrive.";draw();return false;}
-  const aD=f.aD,lD=isIso(f.lD)?f.lD:aD;if(lD<aD){e.msg="They leave before they arrive — check the two days.";draw();return false;}
+  const aD=f.aD,lD0=isIso(f.lD)?f.lD:"",lD=lD0||aD;if(lD<aD){e.msg="They leave before they arrive — check the two days.";draw();return false;}
   const aT=String(f.aT||"").trim().slice(0,12),lT=String(f.lT||"").trim().slice(0,12),stay=!!f.stay,reset=!!f.reset,note=String(f.note||"").trim().slice(0,120);
+  if(gsCalWait())return false;
   const up={},E=evs(),C="calendar/events/",want={a:gsEvent(name,stay,"a",aD,aT),l:gsEvent(name,stay,"l",lD,lT)};let gid=e.id;
   if(!gid){
-    gid=rid("g");const a=gsNewEv(aD,up);up[C+a]=want.a;const l=gsNewEv(lD,up);up[C+l]=want.l;
-    const rec={name,ad,kd,ev:{a,l},ts:Date.now()};if(stay)rec.stay=true;if(reset)rec.reset=true;if(note)rec.note=note;up[gsB(sid)+"who/"+gid]=rec;
+    gid=rid("g");const a=gsNewEv(aD,up);up[C+a]=want.a;const ev={a};if(lD0){const l=gsNewEv(lD,up);up[C+l]=want.l;ev.l=l;}   // no leaving day → no leave event (they leave the day they come)
+    const rec={name,ad,kd,ev,ts:Date.now()};if(stay)rec.stay=true;if(reset)rec.reset=true;if(note)rec.note=note;up[gsB(sid)+"who/"+gid]=rec;
   }else{
     const r=gsRows(sid).find(x=>x.id===gid);if(!r){snEdit=null;draw();return false;}const b=gsB(sid)+"who/"+gid+"/";
     if(name!==r.name)up[b+"name"]=name;if(ad!==r.ad)up[b+"ad"]=ad;if(kd!==r.kd)up[b+"kd"]=kd;if(note!==r.note)up[b+"note"]=note||null;
     if(stay!==r.stay)up[b+"stay"]=stay?true:null;if(reset!==r.reset)up[b+"reset"]=reset?true:null;
     ["a","l"].forEach(k=>{const id=r.ev[k],x=id&&E[id];
+      if(k==="l"&&!lD0){if(id){if(x)up[C+id]=null;up[b+"ev/l"]=null;}return;}   // leaving day cleared → its event goes
       if(x&&typeof x==="object")["title","date","time","emoji"].forEach(q=>{if(String(x[q]||"")!==want[k][q])up[C+id+"/"+q]=want[k][q];});
       else{const nid=gsNewEv(k==="a"?aD:lD,up);up[C+nid]=want[k];up[b+"ev/"+k]=nid;}});   // its event was deleted in the calendar: a new one
     if(name!==r.name)gsJobs(sid).forEach(j=>{if(j.g===gid&&j.ev&&E[j.ev])up[C+j.ev+"/title"]=gsJobEvent(j.t,name,j.d).title;});   // their jobs' calendar titles follow
@@ -1835,7 +1842,7 @@ function snGsSave(){
 }
 function snGsDel(){
   const e=snEdit;if(!e||e.type!=="gsw"||!e.id||!gsMom())return;if(!e.ask){e.ask=true;draw();return;}
-  const sid=e.sid,r=gsRows(sid).find(x=>x.id===e.id);if(!r){snEdit=null;draw();return;}const up={},E=evs(),over={};
+  const sid=e.sid,r=gsRows(sid).find(x=>x.id===e.id);if(!r){snEdit=null;draw();return;}if(gsCalWait())return;const up={},E=evs(),over={};
   ["a","l"].forEach(k=>{if(r.ev[k]&&E[r.ev[k]])up["calendar/events/"+r.ev[k]]=null;});
   gsJobs(sid).forEach(j=>{if(j.g===r.id&&!j.done){up[gsB(sid)+"job/"+j.id]=null;if(j.ev&&E[j.ev])up["calendar/events/"+j.ev]=null;}});   // a job they already did stays
   up[gsB(sid)+"who/"+r.id]=null;over[r.id]=null;gsResetUp(sid,up,over);gsApply(up);snEdit=null;toast("Removed "+r.name);draw();
@@ -1862,6 +1869,7 @@ function snGsJobSave(){
   if(!isIso(f.d)){e.msg="Pick the day.";draw();return false;}
   const to=String(f.to||""),g=to.indexOf("g:")===0?to.slice(2):"",gr=g?gsRows(sid).find(r=>r.id===g):null,kid=(!g&&!e.id&&kidPageOk()&&isKidId(to))?to:"";
   if(!gr&&!kid){e.msg="Pick who does it.";draw();return false;}
+  if(gr&&gsCalWait())return false;   // a guest's job writes a calendar event
   const up={},C="calendar/events/",E=evs();
   if(kid){const rec={t,who:kid,due:f.d,gsJob:true},st=jobStars({stars:f.stars});if(st)rec.stars=st;up["seasons/extra/"+sid+"/todo/"+rid("t")]=rec;}   // an ordinary to-do: the seasonJobs sync sends it
   else if(!e.id){const jid=rid("j"),ev=gsNewEv(f.d,up);up[C+ev]=gsJobEvent(t,gr.name,f.d);up[gsB(sid)+"job/"+jid]={t,d:f.d,g:gr.id,ev,ts:Date.now()};}
@@ -1873,7 +1881,7 @@ function snGsJobSave(){
 }
 function snGsJobDel(){
   const e=snEdit;if(!e||e.type!=="gsj"||!e.id||!gsMom())return;if(!e.ask){e.ask=true;draw();return;}
-  const j=gsJobs(e.sid).find(x=>x.id===e.id),up={};if(!j){snEdit=null;draw();return;}
+  const j=gsJobs(e.sid).find(x=>x.id===e.id),up={};if(!j){snEdit=null;draw();return;}if(gsCalWait())return;
   up[gsB(e.sid)+"job/"+j.id]=null;if(j.ev&&evs()[j.ev])up["calendar/events/"+j.ev]=null;gsApply(up);snEdit=null;draw();
 }
 function snGsJobTick(jid){   // her note that a guest did it — never stars, never the bank
