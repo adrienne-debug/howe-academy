@@ -79621,10 +79621,11 @@ function ckwStart(kid,u){
   return iu;
 }
 // The last answer: mark it finished (the hold lifts) and run the normal start for the cards still to learn.
-function ckwFinish(kid,s,st){
+function ckwFinish(kid,s,st,early){   // CKWHOLE2: early = Mom ended it from the unit page (the same fin leaf, early:true)
   if(!s||!s.whole||!st||st.fin) return null;
   const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[s.unit]:null;
   st.fin={day:ckDayKey(),at:Date.now()};
+  if(early) st.fin.early=true;   // CKWHOLE2
   const iu=u?ckwStart(kid,u):{};
   if(ckwLive()){
     db.ref("mastery/"+kid+"_checkup/"+s.sid+"/fin").set(st.fin);
@@ -79683,7 +79684,7 @@ function ckwResults(kid,s){
     const r=a&&a.r;
     if(r==="c"){ D.knew.push(String(c.name)); knew++; } else if(r==="s"){ D.slow.push(String(c.name)); slow++; } else if(r==="m"){ D.learn.push(String(c.name)); learn++; } else { D.left++; left++; }
   });
-  return {decks,knew,slow,learn,left,asked:knew+slow+learn,total:knew+slow+learn+left,fin:!!st.fin};
+  return {decks,knew,slow,learn,left,asked:knew+slow+learn,total:knew+slow+learn+left,fin:!!st.fin,early:!!(st.fin&&st.fin.early)};   // CKWHOLE2: early
 }
 function ckwProgressText(p,cards){ const n=(cards||[]).length, asked=n-p.queue.length; return asked+" of "+n+" cards asked · "+p.practice+" to learn"; }
 // A long front shrinks so it fits a phone-width check-up box (about 300px) — the longest word on one line, a sentence wraps.
@@ -79703,7 +79704,7 @@ function ckwResultsHtml(kid,s,esc){
   const linked=Object.keys((((typeof currData!=="undefined"&&currData||{}).subjects||{})[kid])||{}).some(k=>((currData.subjects[kid]||{})[k]||{}).study===s.sid);
   const days=Math.ceil(R.left/Math.max(1,s.perDay||CK_DEFAULTS.perDay));
   let h='<div style="margin-top:8px;border:1.5px solid #99f6e4;border-radius:11px;padding:9px 11px;background:#f0fdfa;font-size:11px;color:#134e4a">';
-  h+='<div style="font-size:12px;font-weight:800">\u{1FA7A} '+esc(nm)+' · '+(R.left?('Check-up: '+R.asked+' of '+R.total+' cards asked · about '+days+' day'+(days===1?'':'s')+' left'):'Check-up complete ✓')+'</div>';
+  h+='<div style="font-size:12px;font-weight:800">\u{1FA7A} '+esc(nm)+' · '+(R.left?('Check-up: '+R.asked+' of '+R.total+' cards asked · about '+days+' day'+(days===1?'':'s')+' left'):(R.early?'Check-up ended early ✓':'Check-up complete ✓'))+'</div>';   // CKWHOLE2: ended early
   if(R.left&&!linked) h+='<div style="font-size:10.5px;color:#b45309;margin-top:2px">Put it on the schedule: + Add Subject → Daily → Study session \u{1FA7A} → Mom required.</div>';
   const list=(lbl,key,n,col)=>{
     let x='<div style="margin-top:6px"><div style="font-size:11px;font-weight:800;color:'+col+'">'+lbl+' · '+n+'</div>';
@@ -79711,9 +79712,45 @@ function ckwResultsHtml(kid,s,esc){
     return x+'</div>';
   };
   h+=list("✓ Knew it","knew",R.knew,"#15803d")+list("〰 Took a moment","slow",R.slow,"#b45309")+list("✗ To learn","learn",R.learn,"#b91c1c");
-  if(R.learn) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">'+(R.fin?'The cards to learn start a few at a time, like any unit card.':'The cards to learn wait in the list; they start a few at a time when the check-up is done.')+'</div>';
+  if(R.learn&&!R.early) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">'+(R.fin?'The cards to learn start a few at a time, like any unit card.':'The cards to learn wait in the list; they start a few at a time when the check-up is done.')+'</div>';   // CKWHOLE2: &&!R.early
+  if(R.early) h+='<div style="font-size:10.5px;color:#475569;margin-top:4px">The cards to learn and the cards not asked start a few at a time, like any unit card.</div>';   // CKWHOLE2
+  h+=ckwEndHtml(kid,s,R,esc);   // CKWHOLE2: ⏹ End the check-up here (Mom, a running one)
   return h+'</div>';
 }
+// CKWHOLE2_START — ⏹ End a whole-unit check-up early, from its results box on the unit page (approved 2026-12-04, "also do all next steps").
+// Before this the only way was Mom HQ ▸ the kid's study sessions ▸ the 🩺 row ▸ Delete, which threw the results away. One tap asks on
+// the page (no dialog); Yes finishes it as the last answer does (ckwFinish → the fin leaf, early:true; the hold lifts; the unit's normal
+// start begins the ✗ and never-asked cards a few at a time), then the CKSPENT heal as ckTap runs. The session record stays, so the
+// answered cards keep their results and the box says "Check-up ended early ✓". Mom only (not Dad's link, not a kid); a running whole
+// check-up only. Writes only the fin leaf and the started cards' indexes, and nothing in dry run (ckwLive).
+let ckwEndAsk=null;   // {kid,sid} — the open "End …?" ask
+function ckwEndMom(){ return typeof momHere==="function"&&momHere()&&!(typeof _kioskD==="function"&&_kioskD()); }
+function ckwEndHtml(kid,s,R,esc){
+  if(!s||!s.whole||!R||R.fin||!ckwEndMom()) return "";
+  esc=esc||ckEsc; const J=v=>esc(String(v)).replace(/'/g,"\\'"), a="'"+J(kid)+"','"+J(s.sid)+"'", nm=(typeof cap==="function")?cap(kid):kid;
+  const B='padding:5px 11px;border-radius:9px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+  if(!(ckwEndAsk&&ckwEndAsk.kid===kid&&ckwEndAsk.sid===s.sid)) return '<div style="margin-top:8px"><button onclick="ckwEndOpen('+a+')" style="'+B+'border:1.5px solid #cbd5e1;background:#fff;color:#475569">⏹ End the check-up here</button></div>';
+  return '<div style="margin-top:8px;border:1.5px solid #fcd34d;border-radius:10px;padding:8px 10px;background:#fffbeb;color:#78350f"><div style="font-size:12px;font-weight:800">End '+esc(nm)+'’s check-up?</div>'
+    +'<div style="font-size:11px;margin-top:2px">Cards already answered keep their result. Cards not asked yet go to '+esc(nm)+'’s list and start a few at a time like any unit card.</div>'
+    +'<div style="display:flex;gap:8px;margin-top:7px"><button onclick="ckwEndGo('+a+')" style="'+B+'border:none;background:#b45309;color:#fff">Yes, end it</button><button onclick="ckwEndClose()" style="'+B+'border:1.5px solid #cbd5e1;background:#fff;color:#475569">Keep going</button></div></div>';
+}
+function ckwEndOpen(kid,sid){ if(!ckwEndMom()) return; ckwEndAsk={kid:kid,sid:sid}; ckwRe(); }
+function ckwEndClose(){ ckwEndAsk=null; ckwRe(); }
+// End it: the same finish as the last answer. Returns the started cards {index: item}, or null (not Mom / not a running whole one).
+function ckwEnd(kid,sid){
+  if(!ckwEndMom()) return null;
+  const s=(mstSessions(kid)||[]).find(x=>x&&x.sid===sid&&x.kind==="checkup"&&x.whole); if(!s) return null;
+  const all=masteryData[kid+"_checkup"]||(masteryData[kid+"_checkup"]={}), st=all[sid]||(all[sid]={f:{},day:{}}); if(st.fin) return null;
+  const iu=ckwFinish(kid,s,st,true);
+  if(typeof ckSpentHeal==="function") ckSpentHeal();   // 🩺 CKSPENT: as ckTap does on the last answer — its week cards come off
+  return iu;
+}
+function ckwEndGo(kid,sid){
+  ckwEndAsk=null; const iu=ckwEnd(kid,sid);
+  if(iu&&typeof gwShowToast==="function"){ const n=Object.keys(iu).length; gwShowToast("\u{1FA7A} Check-up ended"+(n?" — "+n+" card"+(n===1?"":"s")+" started":"")); }
+  ckwRe();
+}
+// CKWHOLE2_END
 // The unit page (Mom): under the Start buttons of a unit without stages — each kid's check-up, or the button to start one.
 let ckwForm=null;   // {unitId,kid,perDay}
 function ckwOpen(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) return; ckwForm={unitId:unitId,kid:kid,perDay:CK_DEFAULTS.perDay,off:{}}; ckwRe(); }   // 🗂 UNITDECKPICK: off = the decks she unticks
