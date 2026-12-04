@@ -446,6 +446,7 @@ function viewsHTML(s){
   const nf=lines(s.id,"food").filter(L=>!parked(L)).length;
   const V=[["ideas","💡 Ideas",""],["sup","🧺 Supplies",need?need+" to get":""],["food","🍿 Food",nf?nf+"":""],["todo","✅ To-dos",open?open+" open"+(late?" · "+late+" overdue":""):""]].concat(isOut(s)?[["cost","💵 Cost",outTab(s)]]:[]);if(snView==="cost"&&!isOut(s))snView="ideas";   // OUTING: an outing's 💵 Cost
   if(isVisit(s))V.push(["guests","👪 Guests",gsTab(s)]);else if(snView==="guests")snView="ideas";   // GUESTSTAY: a visit's 👪 Guests
+  crTab(s,V);   // CROWD: a plan with a start and an end date gets 🍽 Menu
   return '<div class="sn-views">'+V.map(v=>'<button class="sn-v'+(snView===v[0]?" on":"")+(v[0]==="todo"&&late?" late":"")+'" onclick="snViewSet(\''+v[0]+'\')">'+v[1]+(v[2]?'<small>'+v[2]+'</small>':"")+'</button>').join("")+'</div>';
 }
 // 🧺 Supplies: each idea's lines, soonest day first, then "Not scheduled yet", then the ones for the whole season.
@@ -537,7 +538,7 @@ function draw(){
   else{
     const S=seasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
-    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):(s.closed?"":addHTML())+listHTML(s)));}
+    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?"":addHTML())+listHTML(s)));}
   }
   snRoot.innerHTML=h+'</div>'+sheetHTML();
   if(snFocus){snFocus=false;try{const e=document.getElementById("sn-new");if(e&&e.focus)e.focus();}catch(e){}}
@@ -671,7 +672,7 @@ function lineSheet(){
 }
 function sheetHTML(){
   if(!snEdit)return "";
-  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
+  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:crowdSheetOf(snEdit.type)?crowdSheet()/* CROWD */:snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
   return '<div id="sn-sheet" onclick="if(event.target.id===\'sn-sheet\')snCancel()"><div class="sn-sh"><button class="sn-x" onclick="snCancel()">✕</button>'+inner+'</div></div>';
 }
 
@@ -720,7 +721,7 @@ function snKids(){   // slice 3: ONE field — is this season open to the kids? 
   toast(s.kids?"🧒 Closed to the kids":"🧒 The kids can see it now — never the surprises");draw();
 }
 function snPick(sid){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}snFilter="all";snAsk=null;draw();}
-function snViewSet(v){snView=(v==="sup"||v==="todo"||v==="food"||v==="cost"/* OUTING */)?v:"ideas";if(v==="guests")snView=v;/* GUESTSTAY */snAsk=null;draw();}
+function snViewSet(v){if(v==="guests"){snView=v;snAsk=null;draw();return;}/* GUESTSTAY */snView=(v==="sup"||v==="todo"||v==="food"||v==="cost"/* OUTING */)?v:"ideas";if(v==="crowd")snView="crowd";/* CROWD */snAsk=null;draw();}
 function snPastToggle(){snPast=!snPast;draw();}
 function snFilterSet(f){snFilter=SN_FILTERS.some(x=>x[0]===f)?f:"all";draw();}
 function snForToggle(w){if(snFor[w])delete snFor[w];else snFor[w]=true;const e=(typeof document!=="undefined")?document.getElementById("sn-new"):null,v=e?e.value:"";draw();
@@ -1642,7 +1643,7 @@ window._snOutTest={isOut,outRec,outRows,outLines,outCalc,outDate,outParent,outOf
 //        calendar event that day ("<job> — <name>", 🙋). Never seasonJobs, never stars, never app access.
 // Every write is a targeted leaf (or one new record) through gsApply() → apply(): SN_OK already admits every path, and GS_OK narrows
 // it to exactly the leaves above. Nothing new loads and no listener is added: it rides the planner's own "seasons" listener.
-// HEAD COUNT for other pages (e.g. a menu for the crowd): window._snGuest.heads(sid, day) — the guests there that day, from this list.
+// HEAD COUNT for other pages (e.g. the 🍽 Menu for a visit): window._snGuest.heads(sid, day) — the guests there that day, from this list.
 SN_KINDS.push(["visit","🏡","Visit — guests"]);
 const GS_RESET="_guests", GS_MAX=99;
 const GS_OK=/^(seasons\/extra\/[^\/]+\/visit\/(who\/[^\/]+(\/(name|ad|kd|note|stay|reset|ev\/(a|l)))?|job\/[^\/]+(\/(t|d|g|done|ev))?)|seasons\/extra\/_guests\/reset\/[^\/]+|seasons\/extra\/[^\/]+\/todo\/[^\/]+(\/(t|list))?|calendar\/events\/[^\/]+(\/(title|date|time|emoji))?|momday\/\d{4}-\d{2}-\d{2}\/todos\/sn[^\/]+(\/text)?)$/;
@@ -1660,7 +1661,7 @@ function gsRows(sid){return gsObjs(gsRec(sid).who).map(r=>{const ev=(r.ev&&typeo
 function gsLast(r){return r.l?r.l.d:(r.a?r.a.d:"");}   // the day they leave (no leaving event → the arriving day)
 function gsHeads(sid,iso){const R=gsRows(sid).filter(r=>r.a&&r.a.d<=iso&&iso<=gsLast(r));
   return {ad:R.reduce((n,r)=>n+r.ad,0),kd:R.reduce((n,r)=>n+r.kd,0),n:R.reduce((n,r)=>n+r.ad+r.kd,0),rows:R};}
-// The head count the crowd menu asks for by this name (agreed with that block 2026-12-04): everyone here on that day = the family
+// The head count the 🍽 Menu block asks for by this name (agreed with that block 2026-12-04): everyone here on that day = the family
 // (the roster + Mom + Dad) + the guests there that day. null when the plan is not a visit or no guest has a day yet — then the menu
 // falls back to its own number.
 function snGuestHeads(sid,iso){const s=season(sid);if(!isVisit(s)||!isIso(iso)||!gsRows(sid).some(r=>r.a))return null;return people().length+gsHeads(sid,iso).n;}
@@ -1895,6 +1896,393 @@ Object.assign(window,{snGsRow,snGsSave,snGsDel,snGsReset,snGsResetSave,snGsJob,s
 window._snGuest={visits:gsVisits,rows:gsRows,heads:gsHeads,total:snGuestHeads};   // the ONE place another page reads a visit's guests and head count from
 window._snGsTest={isVisit,gsRows,gsHeads,gsBusiest,gsJobs,gsResetItems,gsResetLines,gsResetUp,gsSyncAll,gsDelUp,gsViewHTML,gsApply,gsTab,OK:GS_OK,RESET:GS_RESET};
 // GUESTSTAY_END
+// CROWD_START — 🍽 Feeding a crowd: a menu for every day of a plan with dates, a shopping list sized for the people, a cook-ahead
+// plan and who is bringing what. Another family's mom fed 10, then 12, then 15 people over Thanksgiving and has guests every day
+// Dec 24 – Jan 2 ("I plan all activities and meals"). Her picks 2026-12-03: "A menu for the whole visit (not just the big meal)",
+// "A shopping list sized for the number of people", "A cook-ahead plan (what to make days before)", "A timeline for the big day",
+// "Who is bringing what". Not picked: allergies, a leftovers plan. Approved by Mom (the app's owner) 2026-12-04: "do all 5".
+// WHERE: a plan with a start AND an end date gets a 🍽 Menu tab (one row per day × breakfast / lunch / dinner, snack if she turns it
+// on). A plan with no dates looks exactly as before. Opening the tab writes nothing. MOM ONLY (this page is; every write checks too).
+// Data — ALL under the plan's own whole-plan node, seasons/extra/<sid>/crowd, which the kids' page (seasonkid.js) never reads:
+//   day/<iso>/<t>      {mid?, txt, ts, ahead?, who?|whoTxt?, kit?}   t = b|l|d|s. mid = a Kitchen recipe (txt keeps its name);
+//                      no mid = a typed meal. ahead = "YYYY-MM-DD" the day to make it (on or before its day, ≤30 days).
+//                      who = a household person id, or whoTxt = a guest's name (≤40) — never both: who brings or makes it.
+//                      kit = true only AFTER the Kitchen's meal plan really holds this meal (checked by reading it back).
+//   day/<iso>/n        her head count for that day (1–99)
+//   day/<iso>/nokit    true = this day's meals stay OFF the Kitchen meal plan (absent = they go on — her default yes)
+//   serves/<mid>       her answer "one batch feeds N" for a recipe whose Makes line gives no serving count (1–200)
+//   sent/<k>           {name, q:{<unit|"_">:<amount>}, none?, gid?, off?, ts}  what this menu already put on the Shopping List
+//                      (k = the ingredient's grocery key, made safe for a path); off = she left it off (kept so it isn't offered
+//                      again unless more is needed); gid = the list row it went to.
+//   snack              true = show a snack row on every day
+// Every write is a targeted leaf or one new record through crApply() → apply(): SN_OK already admits seasons/extra/<sid>/…, and
+// CR_OK narrows it to exactly the leaves above. Nothing new loads: it rides the planner's own "seasons" listener.
+// THE KITCHEN IS WRITTEN ONLY THROUGH ITS OWN FUNCTIONS (nothing under kitchen/ is in SN_OK or CR_OK):
+//   the meal plan → kitRotDaySet(day, slot, {mid}|{txt}) (the same targeted writer 🍽 Put on the Menu uses). A spot that already holds
+//     something else is NEVER quietly replaced: the meal's pop-up asks (replace · leave the meal plan as it is). Days that went by are
+//     never written. ✕ Clear asks whether to take it off the meal plan too.
+//   the Shopping List → grCreate (a new row, with a back-link ref {cr:"<sid>/<k>"} and src {k:"season", lbl}) or, for a row already
+//     on the list, grMergeQty + grPut (the same merge the Kitchen's own "Add to the list" does).
+// HEAD COUNT per day: her typed number · else snGuestHeads(sid, iso) if the GUESTS STAYING block defines it · else an outing's
+//   who's coming (adults + kids) · else blank, and the shopping list asks her. Never a guess.
+// SERVING COUNT of a recipe: read from its Makes line (kitchen/meals/<mid>/yield): a bare number ("6"), or the number RIGHT NEXT TO
+//   a serving word — "serves 12" · "feeds 8" · "servings: 6" · "12 servings" · "8 people" · "10 portions" ("Serves 6–8" → 6;
+//   "1 9x13 pan (serves 12)" → 12, never the 1; "Makes 24 cookies (12 servings)" → 12, never the 24). Anything else ("1 gallon",
+//   "36 balls", "Makes 24 cookies", empty) is NOT read: the shopping list asks "one batch feeds how many?" and keeps her answer at
+//   serves/<mid>. (Hub review 2026-12-04: the first number in the line was the wrong one.)
+// SCALING: each recipe line (parsed by the Kitchen's own grIngParse) × that day's people ÷ the recipe's serving count, added up
+//   across the visit per ingredient and unit, THEN rounded up: whole things (cans, bags, cloves, a plain count like "3 eggs") to the
+//   next whole one, measures (cups, lb, tsp…) to the next quarter. A line with no amount ("salt") stays without one. Days that went
+//   by are left out. Typed meals and recipes with no ingredients are named, never guessed.
+// ONCE: 🛒 compares what is needed now with sent/: a new ingredient is offered whole; one that needs MORE is offered only the extra;
+//   one that needs less is only said ("the list isn't changed" — the app never takes a list row off by itself); the rest are counted
+//   as already sent. A second tap with nothing changed adds nothing.
+// COOK AHEAD = every slot with an ahead day, plus a Big meal dish made ahead (its how:"ahead" + days, bigmeal.js), by day.
+// WHO'S BRINGING = every slot with who/whoTxt, plus a Big meal dish someone brings (how:"bring"), by person. The big day's own
+//   timeline is the Big meal page: a day with a Big meal idea links to it (snMeal) — nothing is rebuilt here.
+const CR_MEALS=[["b","🌅","Breakfast"],["l","☀️","Lunch"],["d","🍽","Dinner"],["s","🍎","Snack"]];
+const CR_DAYS_MAX=62, CR_HEADS_MAX=99, CR_SERVES_MAX=200, CR_AHEAD_MAX=30;
+const CR_OK=/^seasons\/extra\/[^\/]+\/crowd\/(day\/\d{4}-\d{2}-\d{2}\/(n|nokit|[blds](\/(mid|txt|ahead|who|whoTxt|kit))?)|serves\/[^\/]+|sent\/[^\/]+|snack)$/;
+const CR_WHOLE=/^(cans?|jars?|packages?|pkgs?|pkg|packets?|bags?|box|boxes|bottles?|cartons?|containers?|cloves?|bunch|bunches|heads?|stalks?|sprigs?|slices?|sticks?|pinch|pinches|dash|dashes|handfuls?|pieces?|fillets?|breasts?|thighs?|links?|loaf|loaves|dozen|whole|g|grams?|ml|milliliters?)$/i;
+let crView="menu", crOld=false;
+function crMom(){return !(typeof momHere==="function"&&!momHere());}
+function crB(sid){return "seasons/extra/"+sid+"/crowd/";}
+function crRec(sid){const o=((snData.extra||{})[sid]||{}).crowd;return (o&&typeof o==="object")?o:{};}
+function crApply(up){
+  if(!crMom())return false;const P=Object.keys(up);
+  if(!P.length||P.some(p=>!CR_OK.test(p))){try{console.warn("seasons: menu refused a write",P);}catch(e){}return false;}
+  return apply(up);
+}
+function crDays(s){if(!s||!isIso(s.start)||!isIso(s.end)||s.end<s.start)return [];const o=[];let d=s.start;while(d<=s.end&&o.length<CR_DAYS_MAX){o.push(d);d=addDays(d,1);}return o;}
+function crLong(s){return !!s&&crDays(s).length===CR_DAYS_MAX&&addDays(s.start,CR_DAYS_MAX-1)<s.end;}
+function crDay(sid,d){const D=(crRec(sid).day||{})[d];return (D&&typeof D==="object")?D:{};}
+function crSlotOf(D,t){const r=D&&D[t];return (r&&typeof r==="object"&&(r.mid||String(r.txt||"").trim()))?r:null;}
+function crSlot(sid,d,t){return crSlotOf(crDay(sid,d),t);}
+function crInt(v,max){const t=String(v==null?"":v).trim();if(!/^\d{1,3}$/.test(t))return 0;const n=+t;return (n>=1&&n<=(max||CR_HEADS_MAX))?n:0;}
+function crRecipe(r){const R=recipes();return (r&&r.mid&&R[r.mid])||null;}
+function crName(r){const m=crRecipe(r);return String((m&&m.name)||(r&&r.txt)||"").slice(0,80);}
+function crVal(r){return crRecipe(r)?{mid:r.mid}:{txt:String((r&&r.txt)||"").slice(0,80)};}   // what the Kitchen's meal plan gets
+function crSnack(sid){const R=crRec(sid);if(R.snack)return true;const D=R.day||{};return Object.keys(D).some(d=>crSlotOf(D[d],"s"));}
+function crMeals(sid){return CR_MEALS.filter(x=>x[0]!=="s"||crSnack(sid));}
+function crMealName(t){const m=CR_MEALS.find(x=>x[0]===t);return m?m[2].toLowerCase():"";}
+function crAll(s){const out=[];crDays(s).forEach(d=>{const D=crDay(s.id,d);CR_MEALS.forEach(x=>{const r=crSlotOf(D,x[0]);if(r)out.push({d,t:x[0],r});});});return out;}
+function crWhoOk(w){return !!w&&people().some(p=>p.id===w);}
+function crWhoName(r){return r.who&&crWhoOk(r.who)?who(r.who).name:String(r.whoTxt||"").trim().slice(0,40);}
+// ── how many are eating ──
+function crHeads(s,d){
+  const n=crInt(crDay(s.id,d).n);if(n)return {n,from:"you"};
+  try{if(typeof snGuestHeads==="function"){const g=crInt(snGuestHeads(s.id,d));if(g)return {n:g,from:"guests"};}}catch(e){}   // GUESTS STAYING, when it is there
+  try{if(typeof isOut==="function"&&isOut(s)){const K=outCalc(s.id),t=K.adults+K.kids;if(t>0)return {n:Math.min(t,CR_HEADS_MAX),from:"who"};}}catch(e){}
+  return null;
+}
+// ── how many one batch feeds ──
+function crYield(m){
+  const y=String((m&&m.yield)||"").toLowerCase().trim();if(!y)return 0;
+  const a=/^(\d{1,3})$/.exec(y);if(a)return crInt(a[1],CR_SERVES_MAX);
+  const b=/\b(?:serves|feeds|servings?)\s*:?\s*(\d{1,3})\b/.exec(y)||/\b(\d{1,3})\s*(?:(?:-|–|to)\s*\d{1,3}\s*)?(?:servings?|people|persons?|portions?)\b/.exec(y);
+  return b?crInt(b[1],CR_SERVES_MAX):0;
+}
+function crServes(sid,mid){const m=recipes()[mid];if(!m)return null;const y=crYield(m);if(y)return {n:y,from:"recipe"};const n=crInt((crRec(sid).serves||{})[mid],CR_SERVES_MAX);return n?{n,from:"you"}:null;}
+function crMidOk(mid){return typeof mid==="string"&&/^[^.#$\[\]\/]{1,80}$/.test(mid);}
+// ── the shopping list: what the menu needs, scaled and added up ──
+// A unit, made safe for a path, singular and plural folded together ("cups" → "cup", "boxes" → "box", "loaves" → "loaf") so
+// "1 cup + 2 cups" adds up to 3 cup. (Hub review 2026-12-04.) The parser's own T/t reading is left as it is.
+const CR_PLURAL={loaves:"loaf",boxes:"box",bunches:"bunch",pinches:"pinch",dashes:"dash",inches:"inch"};
+function crUnit(u){let k=String(u||"").toLowerCase().replace(/[.#$\[\]\/\s]/g,"");if(CR_PLURAL[k])k=CR_PLURAL[k];else if(k.length>2&&/s$/.test(k)&&!/ss$/.test(k))k=k.slice(0,-1);return k||"_";}
+function crPl(n,w){return n+" "+w+(n===1?"":"s");}
+function crPeople(n){return n+(n===1?" person":" people");}
+function crR2(x){return Math.round(x*100)/100;}
+function crRound(q,u){return (u==="_"||CR_WHOLE.test(u))?Math.ceil(q-1e-9):Math.ceil(q*4-1e-9)/4;}
+function crKeyId(k){return String(k||"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"x";}
+function crLines(txt){return String(txt||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]);}   // as grIngRows splits them
+function crNeed(s){
+  const t=today(),out={by:{},order:[],askN:[],askS:[],words:[],noIng:[],used:[]};
+  if(typeof grIngParse!=="function"||typeof grKey!=="function"){out.nokit=true;return out;}
+  crAll(s).filter(x=>x.d>=t).forEach(x=>{
+    const m=crRecipe(x.r),lbl=crName(x.r)+" ("+DOW[dOf(x.d).getUTCDay()]+")";
+    if(!m){out.words.push(lbl);return;}
+    if(!String(m.ing||"").trim()){out.noIng.push(lbl);return;}
+    const h=crHeads(s,x.d),sv=crServes(s.id,x.r.mid);
+    if(!h){if(out.askN.indexOf(x.d)<0)out.askN.push(x.d);return;}
+    if(!sv){if(out.askS.indexOf(x.r.mid)<0)out.askS.push(x.r.mid);return;}
+    const f=h.n/sv.n;out.used.push({lbl,d:x.d,t:x.t,n:h.n,feeds:sv.n,f});
+    crLines(m.ing).forEach(line=>{let p=null;try{p=grIngParse(line);}catch(e){}if(!p||!p.name)return;const k=grKey(p.name);if(!k)return;
+      if(!out.by[k]){out.by[k]={k,name:p.name,q:{},none:false,meals:[]};out.order.push(k);}
+      const g=out.by[k];if(g.meals.indexOf(lbl)<0)g.meals.push(lbl);
+      if(p.qty>0){const u=crUnit(p.unit);g.q[u]=(g.q[u]||0)+p.qty*f;}else g.none=true;});
+  });
+  out.order.forEach(k=>{const g=out.by[k];Object.keys(g.q).forEach(u=>{g.q[u]=crRound(g.q[u],u);});});
+  return out;
+}
+function crQtyTxt(q,plus){return Object.keys(q||{}).map(u=>(plus?"+":"")+crR2(q[u])+(u==="_"?"":" "+u)).join(" · ");}
+function crWhy(name,gid){
+  let dup=null;try{dup=typeof grFindDup==="function"?grFindDup(name):null;}catch(e){}
+  if(dup&&!(dup.kind==="item"&&dup.id===gid))return "on the list"+(dup.kind==="item"&&typeof grQtyTxt==="function"&&grQtyTxt(dup.it)?" ("+grQtyTxt(dup.it)+")":"");
+  let have="";try{have=typeof grHaveIt==="function"?grHaveIt(name)||"":"";}catch(e){}if(have)return have;
+  try{if(typeof grIsBasic==="function"&&grIsBasic(name))return "🧂 basic";}catch(e){}
+  return "";
+}
+// What a tap would do now: new / more (only the extra) / off (she left it off before; more is needed now) / less (said, never taken off).
+function crDiff(s){
+  const N=crNeed(s),S=crRec(s.id).sent||{},rows=[];let same=0;
+  N.order.forEach(k=>{const n=N.by[k],was=S[crKeyId(k)],W=(was&&was.q&&typeof was.q==="object")?was.q:{},add={},less=[];
+    Object.keys(n.q).forEach(u=>{const d=crR2(n.q[u]-(+W[u]||0));if(d>0)add[u]=d;else if(d<0)less.push(u);});
+    Object.keys(W).forEach(u=>{if(!(u in n.q)&&+W[u]>0)less.push(u);});
+    if(!was){const why=crWhy(n.name,"");rows.push({k,n,was:null,add,st:"new",why,on:!why});return;}
+    if(Object.keys(add).length){rows.push({k,n,was,add,st:was.off?"off":"more",why:was.off?"you left it off before":"",on:!was.off});return;}
+    if(less.length&&!was.off){rows.push({k,n,was,add:{},st:"less",on:false});return;}
+    same++;});
+  return {N,rows,same};
+}
+// ── cook ahead and who's bringing ──
+function crBigDishes(s){const out=[];ideasOf(s.id).filter(it=>!it.skip&&it.meal&&typeof it.meal==="object").forEach(it=>{const day=ideaDay(it);ideaLines(it,"food").forEach(L=>out.push({it,day,r:L.r,id:L.id}));});return out;}
+function crAhead(s){
+  const out=[];crAll(s).forEach(x=>{const a=x.r.ahead;if(isIso(a)&&a<=x.d)out.push({on:a,d:x.d,t:x.t,name:crName(x.r)});});
+  crBigDishes(s).forEach(x=>{const n=Math.floor(+x.r.days);if(x.r.how==="ahead"&&x.day&&n>=1&&n<=14)out.push({on:addDays(x.day,-n),d:x.day,t:"",name:String(x.r.name||""),big:x.it});});
+  const ord={b:0,l:1,d:2,s:3,"":4};
+  return out.sort((a,b)=>a.on.localeCompare(b.on)||a.d.localeCompare(b.d)||ord[a.t]-ord[b.t]||String(a.name).localeCompare(String(b.name)));
+}
+function crBring(s){
+  const by={},order=[],add=(nm,x)=>{const k=nm.toLowerCase();if(!by[k]){by[k]={name:nm,items:[]};order.push(k);}by[k].items.push(x);};
+  crAll(s).forEach(x=>{const nm=crWhoName(x.r);if(nm)add(nm,{name:crName(x.r),d:x.d,t:x.t});});
+  crBigDishes(s).forEach(x=>{if(x.r.how!=="bring")return;const nm=x.r.who&&crWhoOk(x.r.who)?who(x.r.who).name:String(x.r.whoTxt||"").trim().slice(0,40);add(nm,{name:String(x.r.name||""),d:x.day,t:"",big:x.it});});
+  return order.map(k=>by[k]).sort((a,b)=>(!a.name)-(!b.name)||a.name.localeCompare(b.name));
+}
+function crGuests(s){const m={};crAll(s).forEach(x=>{const n=String(x.r.whoTxt||"").trim();if(n&&!m[n.toLowerCase()])m[n.toLowerCase()]=n;});
+  crBigDishes(s).forEach(x=>{const n=String(x.r.whoTxt||"").trim();if(n&&!m[n.toLowerCase()])m[n.toLowerCase()]=n;});return Object.keys(m).sort().map(k=>m[k]);}
+function crBigs(s,d){return ideasOf(s.id).filter(it=>!it.skip&&it.meal&&typeof it.meal==="object"&&whens(it).some(w=>w.d===d));}
+// ── the Kitchen's meal plan ──
+function crKitOn(sid,d){return !crDay(sid,d).nokit;}
+function crKitNow(d,t){const rec=kRec(d);return {cur:slotVal(rec,t),name:slotName(rec,t),sides:t==="d"?sidesOf(d).length:0};}
+function crPut(d,t,v){   // the Kitchen's own writer; true only when the meal plan really holds it after
+  if(typeof kitRotDaySet!=="function"){nokit();return false;}
+  try{kitRotDaySet(d,t,v);}catch(e){nokit();return false;}
+  return menuAt(d,t,false,v);
+}
+// ── drawing ──
+function crTab(s,V){if(crDays(s).length){const n=crAll(s).length;V.push(["crowd","🍽 Menu",n?n+" meal"+(n===1?"":"s"):""]);}else if(snView==="crowd")snView="ideas";}
+function crStyle(){try{if(typeof document!=="undefined"&&document.createElement&&!document.getElementById("cr-style")){const e=document.createElement("style");e.id="cr-style";e.textContent=CR_CSS;document.head.appendChild(e);}}catch(e){}}
+function crSlotRow(s,d,x){
+  const r=crSlot(s.id,d,x[0]),a="'"+d+"','"+x[0]+"'";
+  if(!r)return '<button class="cr-slot empty" onclick="snCrowdOpen('+a+')"><span>'+x[1]+" "+x[2]+'</span><i>＋ add</i></button>';
+  const bits=[];if(r.mid)bits.push(crRecipe(r)?"📖 recipe":"📖 recipe gone — words now");
+  if(isIso(r.ahead))bits.push("🥣 make "+(r.ahead===d?"that day":fmtShort(r.ahead)));
+  const w=crWhoName(r);if(w)bits.push("🚗 "+esc(w));
+  if(r.kit&&menuAt(d,x[0],false,crVal(r)))bits.push("📅 on the meal plan");else if(crKitOn(s.id,d)&&d>=today())bits.push("not on the meal plan");
+  return '<button class="cr-slot" onclick="snCrowdOpen('+a+')"><span>'+x[1]+" "+x[2]+'</span><b>'+esc(crName(r))+'</b>'+(bits.length?'<small>'+bits.join(" · ")+'</small>':"")+'</button>';
+}
+function crDayHTML(s,d){
+  const h=crHeads(s,d),D=crDay(s.id,d),kit=!D.nokit,B=crBigs(s,d),past=d<today();
+  let o='<div class="sn-grp cr-day'+(past?" past":"")+'"><div class="cr-dh"><b>'+fmtDay(d)+(d===today()?" · today":"")+'</b>'
+    +'<label class="cr-n">👥 <input type="number" inputmode="numeric" min="1" max="99" value="'+(D.n?esc(crInt(D.n)||""):"")+'" placeholder="'+(h?h.n:"?")+'" onchange="snCrowdN(\''+d+'\',this.value)"> people'
+    +(h&&h.from!=="you"?' <small>'+(h.from==="who"?"from who’s coming":"from who’s staying")+'</small>':"")+'</label>'
+    +(past?"":'<button class="sn-tool cr-kit'+(kit?" on":"")+'" onclick="snCrowdKit(\''+d+'\')">'+(kit?"📅 Goes on the meal plan":"Stays off the meal plan")+'</button>')+'</div>';
+  if(B.length)o+='<div class="cr-big">'+B.map(it=>'<button class="sn-tool" onclick="snMeal(\''+esc(it.id)+'\')">⏱ '+esc((it.emoji?it.emoji+" ":"")+(it.t||""))+' — the big meal’s timeline</button>').join("")+'</div>';
+  return o+crMeals(s.id).map(x=>crSlotRow(s,d,x)).join("")+'</div>';
+}
+function crowdViewHTML(s){
+  crStyle();
+  const A=crAhead(s),W=crBring(s),nb=W.reduce((n,g)=>n+g.items.length,0);
+  let h='<div class="sn-sub">A menu for every day of '+esc(s.name||"it")+'. Pick a recipe from the Kitchen or type the meal. Nothing goes to the Shopping List until you tap 🛒.</div>'
+    +'<div class="cr-tabs">'+[["menu","🍽 Menu",""],["ahead","🥣 Cook ahead",A.length?A.length+"":""],["bring","🚗 Who’s bringing",nb?nb+"":""]].map(v=>'<button class="sn-f'+(crView===v[0]?" on":"")+'" onclick="snCrowdView(\''+v[0]+'\')">'+v[1]+(v[2]?" "+v[2]:"")+'</button>').join("")
+    +'<button class="sn-go" onclick="snCrowdShop()">🛒 Make the shopping list</button></div>';
+  if(crView==="ahead"){
+    if(!A.length)return h+'<div class="sn-empty">Nothing to make ahead yet. Open a meal on the menu and pick a day under 🥣 Make it ahead.</div>';
+    let last="";A.forEach(x=>{if(x.on!==last){h+=(last?'</div>':"")+'<div class="sn-gh2'+(x.on<today()?" late":"")+'">'+(x.on<s.start?"Before the visit — ":"During the visit — ")+fmtDay(x.on)+(x.on===today()?" · today":"")+'</div><div class="sn-grp">';last=x.on;}
+      const n=x.t?(crHeads(s,x.d)||{}).n:0;
+      h+='<div class="sn-ln"><span class="sn-lt">🥣 '+esc(x.name)+'<small>for '+fmtDay(x.d)+(x.t?", "+crMealName(x.t):"")+(n?" · "+crPeople(n):"")+(x.big?" · "+esc(x.big.t||"")+" (big meal)":"")+'</small></span></div>';});
+    return h+'</div>';
+  }
+  if(crView==="bring"){
+    if(!W.length)return h+'<div class="sn-empty">Nobody is bringing anything yet. Open a meal on the menu and pick who brings or makes it.</div>';
+    W.forEach(g=>{h+='<div class="sn-gh2">'+esc(g.name||"Nobody yet")+'</div><div class="sn-grp">'+g.items.map(x=>'<div class="sn-ln"><span class="sn-lt">'+esc(x.name)+'<small>'+(x.d?fmtDay(x.d):"no day yet")+(x.t?", "+crMealName(x.t):"")+(x.big?" · "+esc(x.big.t||"")+" (big meal)":"")+'</small></span></div>').join("")+'</div>';});
+    return h;
+  }
+  const D=crDays(s),t=today(),old=D.filter(d=>d<t).length;
+  if(old&&!crOld)h+='<div class="sn-acts"><button class="sn-tool" onclick="snCrowdOld()">Show '+crPl(old,"earlier day")+'</button></div>';
+  D.filter(d=>crOld||d>=t).forEach(d=>{h+=crDayHTML(s,d);});
+  if(crLong(s))h+='<div class="sn-sub">Showing the first '+CR_DAYS_MAX+' days.</div>';
+  h+='<div class="sn-acts"><button class="sn-tool" onclick="snCrowdSnack()">'+(crRec(s.id).snack?"No snack row":"＋ A snack row too")+'</button></div>';
+  return h;
+}
+// ── the pop-ups: one meal · the shopping list ──
+function crowdSheetOf(t){return t==="crw"||t==="crs";}
+function crowdSheet(){return snEdit.type==="crs"?crShopSheet():crSlotSheet();}
+function crSlotSheet(){
+  const e=snEdit,f=e.form,s=season(e.sid),foot='<button class="sn-tool" onclick="snCancel()">Cancel</button>';
+  if(!s)return '<div class="sn-sub">That plan is gone.</div>'+foot;
+  const old=crSlot(s.id,e.d,e.t),R=recipes(),ids=Object.keys(R).filter(k=>R[k]&&R[k].name).sort((a,b)=>String(R[a].name).localeCompare(String(R[b].name))),h0=crHeads(s,e.d),m=CR_MEALS.find(x=>x[0]===e.t);
+  let h='<div class="sn-h2">'+m[1]+" "+fmtDay(e.d)+" · "+m[2]+'</div><div class="sn-sub">'+(h0?"For "+crPeople(h0.n)+".":"How many are eating? Type it on the day’s row.")+'</div>';
+  if(ids.length)h+='<div class="sn-form"><label class="sn-fl wide"><span>A recipe from the Kitchen</span><select onchange="snCrowdMid(this.value)"><option value="">— no recipe, just words —</option>'
+    +ids.map(k=>'<option value="'+esc(k)+'"'+(f.mid===k?" selected":"")+'>'+esc((R[k].emoji?R[k].emoji+" ":"")+R[k].name)+'</option>').join("")+'</select></label></div>';
+  h+='<div class="sn-form">'+field("txt",ids.length?"…or type the meal":"The meal",f.mid?"":"Tacos","","wide")+'</div>';
+  if(f.mid&&!R[f.mid])h+='<div class="sn-sub">📖 Its recipe was taken out of the Kitchen, so it is just words now.</div>';
+  h+='<div class="sn-lab">🥣 Make it ahead <small>— optional</small></div><div class="sn-chips">'+[[0,"Cooked that day"],[1,"1 day before"],[2,"2 days before"],[3,"3 days before"]].map(x=>{const v=x[0]?addDays(e.d,-x[0]):"";return '<button class="sn-f'+(String(f.ahead||"")===v?" on":"")+'" onclick="snCrowdAhead('+x[0]+')">'+x[1]+'</button>';}).join("")+'</div>'
+    +'<div class="sn-form">'+field("ahead","…or the day to make it","","date")+'</div>';
+  const G=crGuests(s);
+  h+='<div class="sn-lab">🚗 Who brings or makes it <small>— optional</small></div><div class="sn-chips">'+people().map(p=>'<button class="sn-f'+(f.who===p.id&&!String(f.whoTxt||"").trim()?" on":"")+'" onclick="snCrowdWho(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")
+    +G.map(g=>'<button class="sn-f'+(String(f.whoTxt||"").trim().toLowerCase()===g.toLowerCase()?" on":"")+'" onclick="snCrowdGuest(\''+esc(g.replace(/\\/g,"\\\\").replace(/'/g,"\\'"))+'\')">'+esc(g)+'</button>').join("")+'</div>'
+    +'<div class="sn-form">'+field("whoTxt","…or a guest’s name","Grandma","","wide")+'</div>';
+  // the Kitchen's meal plan: say what is there; ask before replacing anything that isn't this meal
+  const v=crFormVal(f),K=crKitNow(e.d,e.t),kitOk=crKitOn(s.id,e.d)&&e.d>=today(),ours=!!(old&&old.kit&&menuAt(e.d,e.t,false,crVal(old)));
+  const same=!!(v&&menuAt(e.d,e.t,false,v)),busy=kitOk&&!same&&((!!K.name&&!ours)||K.sides>0);
+  let acts='<button class="sn-tool sn-save" onclick="snCrowdSave(\'put\')">Save</button>';
+  if(!kitOk)h+='<div class="sn-sub">'+(e.d<today()?"This day went by, so the meal plan isn’t changed.":"This day stays off the Kitchen meal plan (the day’s 📅 button).")+'</div>';
+  else if(busy){h+='<div class="sn-ask"><span>The meal plan already has '+esc(K.name||"a dinner")+(K.sides?" + "+crPl(K.sides,"side"):"")+' for this '+crMealName(e.t)+'. What should happen?</span></div>';
+    acts='<button class="sn-tool sn-save" onclick="snCrowdSave(\'replace\')">Save, and replace it on the meal plan'+(K.sides?" (its sides come off too)":"")+'</button><button class="sn-tool" onclick="snCrowdSave(\'leave\')">Save, leave the meal plan</button>';}
+  else h+='<div class="sn-sub">📅 It goes on the Kitchen meal plan too, so it shows everywhere the menu does.</div>';
+  h+='<div class="sn-acts sn-foot">'+acts+foot;
+  if(old)h+=(old.kit&&menuAt(e.d,e.t,false,crVal(old))&&e.d>=today()?'<button class="sn-tool sn-del" onclick="snCrowdClear(1)">✕ Clear, and take it off the meal plan</button><button class="sn-tool sn-del" onclick="snCrowdClear(0)">✕ Clear here only</button>'
+    :'<button class="sn-tool sn-del" onclick="snCrowdClear(0)">✕ Clear</button>');
+  return h+'</div>'+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+function crFormVal(f){const R=recipes(),mid=f.mid&&R[f.mid]?f.mid:"",txt=String(f.txt||"").trim().slice(0,80);return mid?{mid}:(txt?{txt}:null);}
+function crShopSheet(){
+  const e=snEdit,s=season(e.sid),foot='<button class="sn-tool" onclick="snCancel()">Cancel</button>';
+  if(!s)return '<div class="sn-sub">That plan is gone.</div>'+foot;
+  const X=crDiff(s),N=X.N,R=recipes();e.tick=e.tick||{};
+  let h='<div class="sn-h2">🛒 Shopping list — '+esc(s.name||"")+'</div>'
+    +'<div class="sn-sub">Each recipe is sized for the people eating that day, then everything is added up. A recipe’s serving count comes from its “Makes” line (like “6 servings” or “Serves 8”); when it doesn’t say, you’re asked here. Days that went by are left out.</div>';
+  if(N.nokit)return h+'<div class="sn-empty">The Kitchen isn’t ready — try again in a moment.</div>'+'<div class="sn-acts sn-foot">'+foot+'</div>';
+  const waits=N.askN.length+N.askS.length;
+  N.askN.forEach(d=>{h+='<div class="sn-ask"><span>How many are eating on '+fmtDay(d)+'?</span><input class="cr-in" type="number" inputmode="numeric" min="1" max="99" placeholder="people" onchange="snCrowdN(\''+d+'\',this.value)"></div>';});
+  N.askS.forEach(mid=>{const m=R[mid]||{};h+='<div class="sn-ask"><span>One batch of <b>'+esc(m.name||"")+'</b> feeds how many? Its recipe '+(String(m.yield||"").trim()?"says “"+esc(String(m.yield).slice(0,60))+"”, which isn’t a number of people.":"doesn’t say.")+'</span><input class="cr-in" type="number" inputmode="numeric" min="1" max="200" placeholder="people" onchange="snCrowdServes(\''+esc(mid)+'\',this.value)"></div>';});
+  if(waits)h+='<div class="sn-msg">Meals waiting on an answer above are left out until you answer.</div>';
+  if(N.used.length)h+='<div class="sn-lab">How much of each recipe</div>'+N.used.map(u=>'<div class="cr-use">'+esc(u.lbl)+' — '+u.n+' eating, feeds '+u.feeds+' → ×'+crR2(u.f)+'</div>').join("");
+  const live=X.rows.filter(r=>r.st!=="less");
+  if(live.length)h+='<div class="sn-lab">To add</div>';
+  live.forEach(r=>{const on=r.k in e.tick?!!e.tick[r.k]:r.on,amt=r.st==="new"?crQtyTxt(r.n.q):crQtyTxt(r.add,true);
+    h+='<div class="sn-ln wrap"><button class="sn-tick'+(on?" on":"")+'" onclick="snCrowdTick(\''+esc(r.k)+'\')">'+(on?"☑":"☐")+'</button><span class="sn-lt">'+esc(r.n.name)+(amt?' <b class="cr-q">'+esc(amt)+'</b>':"")+(r.st==="more"?' <span class="sn-chip">more now</span>':"")+(r.why?' <span class="sn-chip">'+esc(r.why)+'</span>':"")+'<small>'+esc(r.n.meals.join(", "))+'</small></span></div>';});
+  X.rows.filter(r=>r.st==="less").forEach(r=>{h+='<div class="sn-ln"><span class="sn-lt">'+esc(r.n.name)+' <span class="sn-chip">needs less now</span><small>Sent '+esc(crQtyTxt(r.was.q)||"some")+', now '+esc(crQtyTxt(r.n.q)||"none")+'. The list isn’t changed — take some off yourself if you want.</small></span></div>';});
+  if(X.same)h+='<div class="sn-sub">'+crPl(X.same,"thing")+' from this menu '+(X.same===1?"is":"are")+' already on the list and haven’t changed.</div>';
+  if(N.words.length)h+='<div class="sn-sub">Typed meals (no recipe): '+esc(N.words.join(", "))+'. Add what to buy for them as 🧺 supplies.</div>';
+  if(N.noIng.length)h+='<div class="sn-sub">Recipes with no ingredients yet: '+esc(N.noIng.join(", "))+'. Add them in 🍽 Meals ▸ 📚 Meal library.</div>';
+  if(!live.length&&!waits)h+='<div class="sn-empty">'+(X.same?"Nothing new to add.":"No recipes on the menu from today on.")+'</div>';
+  h+='<div class="sn-sub">If you also tap 🛒 Shop for this week in 🍽 Meals, it offers these meals again at the recipe’s own size — untick them there.</div>';
+  const n=live.filter(r=>r.k in e.tick?!!e.tick[r.k]:r.on).length;
+  return h+'<div class="sn-acts sn-foot">'+(live.length?'<button class="sn-go" onclick="snCrowdShopGo()">'+(n?"🛒 Add "+n+" to the Shopping List":"Leave them all off")+'</button>':"")+foot+'</div>'+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+// ── taps ──
+function crCur(){const s=season(curSid());return (s&&crDays(s).length)?s:null;}
+function snCrowdView(v){crView=(v==="ahead"||v==="bring")?v:"menu";draw();}
+function snCrowdOld(){crOld=!crOld;draw();}
+function snCrowdOpen(d,t){const s=crCur();if(!s||!crMom()||crDays(s).indexOf(d)<0||!CR_MEALS.some(x=>x[0]===t))return;const r=crSlot(s.id,d,t)||{};
+  snEdit={type:"crw",sid:s.id,d,t,form:{mid:r.mid||"",txt:r.mid?"":String(r.txt||""),ahead:isIso(r.ahead)?r.ahead:"",who:r.who||"",whoTxt:r.who?"":String(r.whoTxt||"")}};draw();}
+function snCrowdMid(v){const e=snEdit;if(!e||e.type!=="crw")return;const R=recipes();e.form.mid=R[v]?v:"";if(R[v])e.form.txt="";e.msg="";draw();}
+function snCrowdAhead(n){const e=snEdit;if(!e||e.type!=="crw")return;n=Math.floor(+n);e.form.ahead=(n>=1&&n<=3)?addDays(e.d,-n):"";e.msg="";draw();}
+function snCrowdWho(id){const e=snEdit;if(!e||e.type!=="crw"||!crWhoOk(id))return;const f=e.form;f.who=(f.who===id&&!String(f.whoTxt||"").trim())?"":id;f.whoTxt="";draw();}
+function snCrowdGuest(n){const e=snEdit;if(!e||e.type!=="crw")return;const f=e.form,v=String(n||"").slice(0,40);f.whoTxt=String(f.whoTxt||"").trim().toLowerCase()===v.toLowerCase()?"":v;f.who="";draw();}
+// how: put (the spot is free, or already this meal) · replace (she chose to) · leave (keep the meal plan as it is)
+function snCrowdSave(how){
+  const e=snEdit;if(!e||e.type!=="crw"||!crMom())return false;const s=season(e.sid);if(!s||crDays(s).indexOf(e.d)<0)return false;
+  const f=e.form,R=recipes(),old=crSlot(s.id,e.d,e.t),d=e.d,t=e.t;
+  const mid=f.mid&&(R[f.mid]||(old&&old.mid===f.mid))?String(f.mid):"",txt=mid?String((R[mid]&&R[mid].name)||(old&&old.txt)||"").slice(0,80):String(f.txt||"").trim().slice(0,80);
+  if(!mid&&!txt){e.msg="Pick a recipe or type the meal.";draw();return false;}
+  const ahead=String(f.ahead||"").trim();
+  if(ahead&&(!isIso(ahead)||ahead>d||daysTo(ahead,d)>CR_AHEAD_MAX)){e.msg="The day to make it is on or before "+fmtDay(d)+" (up to "+CR_AHEAD_MAX+" days before).";draw();return false;}
+  const whoTxt=String(f.whoTxt||"").trim().slice(0,40),wh=whoTxt?"":(crWhoOk(f.who)?f.who:"");
+  const want={mid:mid||null,txt:txt||null,ahead:ahead||null,who:wh||null,whoTxt:whoTxt||null};
+  const vNew=mid&&R[mid]?{mid}:{txt},vOld=old?crVal(old):null,changed=!old||JSON.stringify(vOld)!==JSON.stringify(vNew);
+  let kit=!!(old&&old.kit&&!changed&&menuAt(d,t,false,vNew));
+  if(crKitOn(s.id,d)&&d>=today()&&!dry()&&!kit){
+    if(menuAt(d,t,false,vNew))kit=true;
+    else{const K=crKitNow(d,t),ours=!!(old&&old.kit&&vOld&&menuAt(d,t,false,vOld)),busy=(!!K.name&&!ours)||K.sides>0;
+      if(busy&&how==="put"){e.msg="The meal plan has something there now. Pick one of the choices.";draw();return false;}
+      if(!busy||how==="replace")kit=crPut(d,t,vNew);}
+  }
+  const b=crB(s.id)+"day/"+d+"/"+t,up={};
+  if(!old){const rec={ts:Date.now()};Object.keys(want).forEach(k=>{if(want[k]!=null)rec[k]=want[k];});if(kit)rec.kit=true;up[b]=rec;}
+  else{Object.keys(want).forEach(k=>{const w=old[k]==null?null:old[k];if(w!==want[k])up[b+"/"+k]=want[k];});if(!!old.kit!==kit)up[b+"/kit"]=kit?true:null;}
+  if(Object.keys(up).length)crApply(up);
+  if(kit&&!(old&&old.kit&&!changed))toast("📅 "+txt+" → the meal plan, "+fmtDay(d)+", "+crMealName(t));
+  snEdit=null;draw();return true;
+}
+function snCrowdClear(off){
+  const e=snEdit;if(!e||e.type!=="crw"||!crMom())return;const s=season(e.sid),old=s&&crSlot(s.id,e.d,e.t);if(!old)return;
+  if(off&&old.kit&&e.d>=today()&&!dry()){const v=crVal(old);if(menuAt(e.d,e.t,false,v)){if(typeof kitRotDaySet!=="function"){nokit();return;}try{kitRotDaySet(e.d,e.t,null);}catch(x){nokit();return;}
+    if(menuAt(e.d,e.t,false,v)){e.msg="The meal plan didn’t change.";draw();return;}}}
+  else if(old.kit&&menuAt(e.d,e.t,false,crVal(old)))toast("It’s still on the meal plan. Change it in 🍽 Meals if you want it off.");
+  const up={};up[crB(s.id)+"day/"+e.d+"/"+e.t]=null;crApply(up);snEdit=null;draw();
+}
+function snCrowdN(d,v){
+  const s=crCur();if(!s||!crMom()||crDays(s).indexOf(d)<0)return;const t=String(v==null?"":v).trim(),n=crInt(t);
+  if(t&&!n){toast("Type how many people, 1 to "+CR_HEADS_MAX);draw();return;}
+  const was=crInt(crDay(s.id,d).n)||null;if(was===(n||null))return;
+  const up={};up[crB(s.id)+"day/"+d+"/n"]=n||null;crApply(up);draw();
+}
+function snCrowdServes(mid,v){
+  const s=crCur();if(!s||!crMom()||!crMidOk(mid)||!recipes()[mid])return;const n=crInt(v,CR_SERVES_MAX);
+  if(!n){toast("Type how many people one batch feeds, 1 to "+CR_SERVES_MAX);draw();return;}
+  const up={};up[crB(s.id)+"serves/"+mid]=n;crApply(up);draw();
+}
+function snCrowdSnack(){const s=crCur();if(!s)return;const up={};up[crB(s.id)+"snack"]=crRec(s.id).snack?null:true;crApply(up);draw();}
+// The day's 📅 switch. On: the day's meals that fit go on now (a spot holding something else is left — open that meal to choose).
+// Off: nothing is taken off the meal plan by itself.
+function snCrowdKit(d){
+  const s=crCur();if(!s||!crMom()||crDays(s).indexOf(d)<0||d<today())return;const on=crKitOn(s.id,d),up={};
+  up[crB(s.id)+"day/"+d+"/nokit"]=on?true:null;
+  if(on){if(crMeals(s.id).some(x=>{const r=crSlot(s.id,d,x[0]);return r&&r.kit;}))toast("Meals already on the meal plan stay there. Change them in 🍽 Meals if you want them off.");}
+  else if(!dry()){let held=0,put=0;crMeals(s.id).forEach(x=>{const r=crSlot(s.id,d,x[0]);if(!r)return;const v=crVal(r),b=crB(s.id)+"day/"+d+"/"+x[0]+"/kit";
+    if(menuAt(d,x[0],false,v)){if(!r.kit)up[b]=true;return;}
+    const K=crKitNow(d,x[0]);if(K.name||K.sides){held++;if(r.kit)up[b]=null;return;}
+    if(crPut(d,x[0],v)){up[b]=true;put++;}});
+    if(put||held)toast((put?"📅 "+crPl(put,"meal")+" on the meal plan":"")+(put&&held?" · ":"")+(held?crPl(held,"spot")+" already had something — open the meal to choose":""));}
+  crApply(up);draw();
+}
+function snCrowdShop(){const s=crCur();if(!s||!crMom())return;snEdit={type:"crs",sid:s.id,tick:{}};draw();}
+function snCrowdTick(k){const e=snEdit;if(!e||e.type!=="crs")return;const s=season(e.sid);if(!s)return;const r=crDiff(s).rows.find(x=>x.k===k&&x.st!=="less");if(!r)return;
+  e.tick[k]=!(k in e.tick?!!e.tick[k]:r.on);draw();}
+// Add: a row this menu put on the list before (still there) gets only the extra, merged (grMergeQty + grPut); a ticked row the
+// list already has by name is merged into that row, as the Kitchen's own "Add to the list" does; anything else is a new row
+// (grCreate, back-link ref.cr). Every offered row is then remembered in sent/ — added, or left off — so the next tap offers only changes.
+function snCrowdShopGo(){
+  const e=snEdit;if(!e||e.type!=="crs"||!crMom())return false;const s=season(e.sid);if(!s||!canShop())return false;
+  if(typeof grPut!=="function"||typeof grMergeQty!=="function"){toast("The Shopping List isn’t ready — try again in a moment");return false;}
+  const X=crDiff(s),G=grItems(),up={},lbl=((s.emoji||"🎉")+" "+(s.name||"")).trim()+" · menu",src={k:"season",lbl};let added=0,merged=0,left=0;
+  X.rows.filter(r=>r.st!=="less").forEach(r=>{
+    const id=crKeyId(r.k),on=r.k in e.tick?!!e.tick[r.k]:r.on,W=(r.was&&r.was.q)||{},q=Object.assign({},W);Object.keys(r.add).forEach(u=>{q[u]=crR2((+q[u]||0)+r.add[u]);});
+    const rec={name:r.n.name,q,ts:Date.now()};if(r.n.none)rec.none=true;if(r.was&&r.was.gid)rec.gid=r.was.gid;
+    if(!on){rec.off=true;Object.keys(r.n.q).forEach(u=>{if(!(+q[u]>=r.n.q[u]))q[u]=r.n.q[u];});left++;up[crB(s.id)+"sent/"+id]=rec;return;}
+    const units=Object.keys(r.add);let gid=(r.was&&r.was.gid&&G[r.was.gid])?r.was.gid:"";
+    if(!gid){let dup=null;try{dup=grFindDup(r.n.name);}catch(x){}if(dup&&dup.kind==="item"&&G[dup.id])gid=dup.id;}
+    try{
+      if(gid){let it=clone(G[gid]);units.forEach(u=>{it=grMergeQty(it,{qty:r.add[u],unit:u==="_"?"":u});});
+        const ss=Array.isArray(it.src)?it.src.slice():[];if(!ss.some(x=>x&&x.k==="season"&&x.lbl===lbl))ss.push(src);it.src=ss;if(it.done){delete it.done;delete it.doneTs;}
+        grPut(gid,it);merged++;}
+      else{const p={name:r.n.name,ref:{cr:s.id+"/"+id}};if(units.length){p.qty=r.add[units[0]];if(units[0]!=="_")p.unit=units[0];}
+        gid=grCreate(p,src,null)||"";if(!gid)return;
+        if(units.length>1){let it=clone(grItems()[gid]);units.slice(1).forEach(u=>{it=grMergeQty(it,{qty:r.add[u],unit:u==="_"?"":u});});grPut(gid,it);}
+        added++;}
+    }catch(x){return;}
+    rec.gid=gid;delete rec.off;up[crB(s.id)+"sent/"+id]=rec;
+  });
+  if(Object.keys(up).length)crApply(up);
+  toast("🛒 "+(added||merged?added+" added"+(merged?" · "+merged+" added to rows already on the list":""):"Nothing added")+(left?" · "+left+" left off":""));
+  snEdit=null;draw();return true;
+}
+const CR_CSS=`
+.cr-tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.cr-tabs .sn-go{margin-left:auto}
+.cr-dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:2px 0 6px}
+.cr-dh>b{flex:1 1 140px;font-size:14px}
+.cr-n{font-size:12.5px;font-weight:700;color:#475569;display:flex;align-items:center;gap:4px}
+.cr-n input,.cr-in{width:58px;padding:5px 6px;border:1.5px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
+.cr-n small{font-weight:600;color:#64748b}
+.cr-kit{font-size:11.5px}.cr-kit.on{border-color:#2B7A78;color:#0f766e}
+.cr-big{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.cr-slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;width:100%;text-align:left;background:none;border:none;border-top:1px solid #f1f5f9;padding:7px 2px;font:inherit;cursor:pointer;color:inherit}
+.cr-slot>span{flex:0 0 96px;font-size:12px;font-weight:800;color:#64748b}
+.cr-slot>b{flex:1 1 140px;font-size:14px}
+.cr-slot>small{flex:1 0 100%;padding-left:104px;font-size:11.5px;font-weight:700;color:#0f766e}
+.cr-slot.empty i{font-style:normal;font-size:12.5px;font-weight:700;color:#94a3b8}
+.cr-day.past{opacity:.7}
+.cr-use{font-size:12px;color:#475569;padding:2px 0}
+.cr-q{color:#3A7D44}
+@media (max-width:480px){.cr-slot>small{padding-left:0}.cr-tabs .sn-go{margin-left:0}}
+`;
+Object.assign(window,{snCrowdView,snCrowdOld,snCrowdOpen,snCrowdMid,snCrowdAhead,snCrowdWho,snCrowdGuest,snCrowdSave,snCrowdClear,snCrowdN,snCrowdServes,snCrowdSnack,snCrowdKit,snCrowdShop,snCrowdTick,snCrowdShopGo});
+window._snCrowdTest={crDays,crHeads,crYield,crUnit,crServes,crNeed,crDiff,crAhead,crBring,crRound,crKeyId,crowdViewHTML,crTab,OK:CR_OK,view:()=>crView};
+// CROWD_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
   if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */document.head.appendChild(s);}

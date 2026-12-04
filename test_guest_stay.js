@@ -23,8 +23,8 @@ const PAIRS = [   // [as it is in the feature, as it was before]
   ['if(snView==="cost"&&!isOut(s))snView="ideas";   // OUTING: an outing\'s 💵 Cost\n  if(isVisit(s))V.push(["guests","👪 Guests",gsTab(s)]);else if(snView==="guests")snView="ideas";   // GUESTSTAY: a visit\'s 👪 Guests\n',
    'if(snView==="cost"&&!isOut(s))snView="ideas";   // OUTING: an outing\'s 💵 Cost\n'],
   ['snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?', 'snView==="sup"?supViewHTML(s):snView==="food"?'],
-  ['snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:snEdit.type==="menu"?', 'snEdit.type==="season"?seasonSheet():snEdit.type==="menu"?'],
-  ['?v:"ideas";if(v==="guests")snView=v;/* GUESTSTAY */snAsk=null;draw();}', '?v:"ideas";snAsk=null;draw();}'],
+  ['seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:', 'seasonSheet():'],
+  ['function snViewSet(v){if(v==="guests"){snView=v;snAsk=null;draw();return;}/* GUESTSTAY */snView=(', 'function snViewSet(v){snView=('],
   ['s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */', 's.textContent=SN_CSS+OUT_CSS;/* OUTING */'],
   ['up["seasons/extra/"+snEdit.id]=null;if(gsDelUp(snEdit.id,up)===false)return;/* GUESTSTAY */apply(up);', 'up["seasons/extra/"+snEdit.id]=null;apply(up);'],
 ];
