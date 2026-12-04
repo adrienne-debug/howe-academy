@@ -19,6 +19,7 @@ const INDEX=path.join(__dirname,"index.html");
 const SRC=fs.readFileSync(INDEX,"utf8");
 const FH=fs.readFileSync(path.join(__dirname,"fullhouse.js"),"utf8");
 const PLAY=fs.readFileSync(path.join(__dirname,"play.js"),"utf8");
+const SW=fs.readFileSync(path.join(__dirname,"sw.js"),"utf8");
 
 let pass=0, fail=0;
 function ok(n,c,x){ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+(typeof x==="string"?x:JSON.stringify(x)).slice(0,900)+")":"")); } }
@@ -54,7 +55,7 @@ ok("every hook is one whole line tagged \"// FULLHOUSE:\" and guarded with typeo
 const GROW=Buffer.byteLength(SRC)-Buffer.byteLength(BASE);
 console.log("  (index.html grows "+GROW+" bytes; fullhouse.js "+Buffer.byteLength(FH)+" bytes)");
 ok("index.html grows under 1.1 KB (the bulk is in fullhouse.js, loaded only when needed)",GROW>0&&GROW<1126,GROW);
-ok("fullhouse.js is named in HA_LAZY_FILES by the block",/HA_LAZY_FILES\.fullhouse="fullhouse\.js";/.test(BLOCK));
+ok("fullhouse.js is named in HA_LAZY_FILES by the block, and sw.js keeps an offline copy (a ?kiosk=house tablet works offline)",/HA_LAZY_FILES\.fullhouse="fullhouse\.js";/.test(BLOCK)&&(function(){ const m=/const lazyM = req\.method === 'GET' && (\/[^\n]*\/)\.exec\(new URL\(req\.url\)\.pathname\);/.exec(SW), r=m&&new Function("return "+m[1])(); return !!r&&r.test("/howe-academy/fullhouse.js")&&!r.test("/howe-academy/xfullhouse.js"); })());
 { const all=[BLOCK,FH].join("\n"), code=all.replace(/\/\/[^\n]*/g,"");
   ok("no regex lookbehind anywhere in the feature",!/\(\?<[=!]/.test(all));
   ok("no syntax newer than the file uses (no ?. / ?? / class fields / arrow functions)",!/\?\.[A-Za-z_$(\[]|\?\?|=>/.test(code));
