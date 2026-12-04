@@ -40,8 +40,9 @@ const CHANGES=[
    "  h+=kcSchoolHTML(k);\n  if(typeof actHTML===\"function\") h+=actHTML(\"kc\",k);   // ACTTIME: 🎯 Activity time, after the school cards / the break part\n  try{ h+=grKidBoxHTML(k); }"],
   ["mom's day agenda","  let ag=''; try{ ag=mpSchAgendaHTML(who,d); }catch(e){ ag='<div style=\"padding:20px;text-align:center;color:var(--muted)\">Couldn\\u2019t draw this day.</div>'; }\n",
    "  let ag=''; try{ ag=mpSchAgendaHTML(who,d); }catch(e){ ag='<div style=\"padding:20px;text-align:center;color:var(--muted)\">Couldn\\u2019t draw this day.</div>'; }\n  if(typeof actHTML===\"function\") ag+=actHTML(\"agenda\",who,isT?\"\":calDateForWeekDay(d));   // ACTTIME: 🎯 Activity time, after the day's cards\n"],
-  ["schedule mom view","    h+=momAgendaHtml(tasks);\n",
-   "    h+=momAgendaHtml(tasks);\n    if(typeof actHTML===\"function\") h+=actHTML(\"agenda\",\"mom\",calDateForWeekDay(day));   // ACTTIME: 🎯 Activity time, after the day's cards\n"],
+  // hub 2026-12-04: the line sits below the helpers' lanes (test_helper_lane pins momAgendaHtml → helperLaneHTML as neighbours)
+  ["schedule mom view","    if(_hLane&&_hLane.lanes.length) h+=helperLaneHTML(_hLane.lanes);   // 🙋 HELPERLANE: …for their own lane under it\n",
+   "    if(_hLane&&_hLane.lanes.length) h+=helperLaneHTML(_hLane.lanes);   // 🙋 HELPERLANE: …for their own lane under it\n    if(typeof actHTML===\"function\") h+=actHTML(\"agenda\",\"mom\",calDateForWeekDay(day));   // ACTTIME: 🎯 Activity time, after the day's cards (and the helpers' lanes)\n"],
   ["mom's day button","  try{ h+=mdCardKidsToday(today,isSchoolDay,true); }catch(e){ h+=mdCardStarBank(true); h+=mdCardKidsToday(today,isSchoolDay); }   // 🧒 KIDBAR (folds ⭐ Star Bank into 🧒 Kids today)\n",
    "  try{ h+=mdCardKidsToday(today,isSchoolDay,true); }catch(e){ h+=mdCardStarBank(true); h+=mdCardKidsToday(today,isSchoolDay); }   // 🧒 KIDBAR (folds ⭐ Star Bank into 🧒 Kids today)\n  if(typeof actNeedBtn===\"function\") h+=actNeedBtn();   // ACTTIME: 🙋 I need 20 minutes (Mom)\n"],
 ];

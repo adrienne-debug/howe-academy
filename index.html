@@ -11492,8 +11492,8 @@ function renderSchedule(el){
   if(_hLane&&_hLane.lanes.length) tasks=_hLane.mine;   // (the 👩 Mom view only — nothing below reads tasks on it)
   if(kid==="mom"){
     h+=momAgendaHtml(tasks);
-    if(typeof actHTML==="function") h+=actHTML("agenda","mom",calDateForWeekDay(day));   // ACTTIME: 🎯 Activity time, after the day's cards
     if(_hLane&&_hLane.lanes.length) h+=helperLaneHTML(_hLane.lanes);   // 🙋 HELPERLANE: …for their own lane under it
+    if(typeof actHTML==="function") h+=actHTML("agenda","mom",calDateForWeekDay(day));   // ACTTIME: 🎯 Activity time, after the day's cards (and the helpers' lanes)
   } else if(kid==="all"){
     // No whole-view gate here: allAgendaHtml locks each kid's column on its own.
     h+=allAgendaHtml(tasks);
