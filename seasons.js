@@ -1642,9 +1642,11 @@ window._snOutTest={isOut,outRec,outRows,outLines,outCalc,outDate,outParent,outOf
 //     on the list, grMergeQty + grPut (the same merge the Kitchen's own "Add to the list" does).
 // HEAD COUNT per day: her typed number · else snGuestHeads(sid, iso) if the GUESTS STAYING block defines it · else an outing's
 //   who's coming (adults + kids) · else blank, and the shopping list asks her. Never a guess.
-// SERVING COUNT of a recipe: read from its Makes line (kitchen/meals/<mid>/yield): a bare number ("6"), or the first number in a line
-//   that says serving / serves / people / person / portion / feeds ("Serves 6–8" → 6). Anything else ("1 gallon", "36 balls", empty)
-//   is NOT read: the shopping list asks "one batch feeds how many?" and keeps her answer at serves/<mid>.
+// SERVING COUNT of a recipe: read from its Makes line (kitchen/meals/<mid>/yield): a bare number ("6"), or the number RIGHT NEXT TO
+//   a serving word — "serves 12" · "feeds 8" · "servings: 6" · "12 servings" · "8 people" · "10 portions" ("Serves 6–8" → 6;
+//   "1 9x13 pan (serves 12)" → 12, never the 1; "Makes 24 cookies (12 servings)" → 12, never the 24). Anything else ("1 gallon",
+//   "36 balls", "Makes 24 cookies", empty) is NOT read: the shopping list asks "one batch feeds how many?" and keeps her answer at
+//   serves/<mid>. (Hub review 2026-12-04: the first number in the line was the wrong one.)
 // SCALING: each recipe line (parsed by the Kitchen's own grIngParse) × that day's people ÷ the recipe's serving count, added up
 //   across the visit per ingredient and unit, THEN rounded up: whole things (cans, bags, cloves, a plain count like "3 eggs") to the
 //   next whole one, measures (cups, lb, tsp…) to the next quarter. A line with no amount ("salt") stays without one. Days that went
@@ -1694,13 +1696,16 @@ function crHeads(s,d){
 function crYield(m){
   const y=String((m&&m.yield)||"").toLowerCase().trim();if(!y)return 0;
   const a=/^(\d{1,3})$/.exec(y);if(a)return crInt(a[1],CR_SERVES_MAX);
-  if(!/serv|people|person|portion|feeds/.test(y))return 0;
-  const b=/(\d{1,3})/.exec(y);return b?crInt(b[1],CR_SERVES_MAX):0;
+  const b=/\b(?:serves|feeds|servings?)\s*:?\s*(\d{1,3})\b/.exec(y)||/\b(\d{1,3})\s*(?:(?:-|–|to)\s*\d{1,3}\s*)?(?:servings?|people|persons?|portions?)\b/.exec(y);
+  return b?crInt(b[1],CR_SERVES_MAX):0;
 }
 function crServes(sid,mid){const m=recipes()[mid];if(!m)return null;const y=crYield(m);if(y)return {n:y,from:"recipe"};const n=crInt((crRec(sid).serves||{})[mid],CR_SERVES_MAX);return n?{n,from:"you"}:null;}
 function crMidOk(mid){return typeof mid==="string"&&/^[^.#$\[\]\/]{1,80}$/.test(mid);}
 // ── the shopping list: what the menu needs, scaled and added up ──
-function crUnit(u){const k=String(u||"").toLowerCase().replace(/[.#$\[\]\/\s]/g,"");return k||"_";}
+// A unit, made safe for a path, singular and plural folded together ("cups" → "cup", "boxes" → "box", "loaves" → "loaf") so
+// "1 cup + 2 cups" adds up to 3 cup. (Hub review 2026-12-04.) The parser's own T/t reading is left as it is.
+const CR_PLURAL={loaves:"loaf",boxes:"box",bunches:"bunch",pinches:"pinch",dashes:"dash",inches:"inch"};
+function crUnit(u){let k=String(u||"").toLowerCase().replace(/[.#$\[\]\/\s]/g,"");if(CR_PLURAL[k])k=CR_PLURAL[k];else if(k.length>2&&/s$/.test(k)&&!/ss$/.test(k))k=k.slice(0,-1);return k||"_";}
 function crPl(n,w){return n+" "+w+(n===1?"":"s");}
 function crPeople(n){return n+(n===1?" person":" people");}
 function crR2(x){return Math.round(x*100)/100;}
@@ -1993,7 +1998,7 @@ const CR_CSS=`
 @media (max-width:480px){.cr-slot>small{padding-left:0}.cr-tabs .sn-go{margin-left:0}}
 `;
 Object.assign(window,{snCrowdView,snCrowdOld,snCrowdOpen,snCrowdMid,snCrowdAhead,snCrowdWho,snCrowdGuest,snCrowdSave,snCrowdClear,snCrowdN,snCrowdServes,snCrowdSnack,snCrowdKit,snCrowdShop,snCrowdTick,snCrowdShopGo});
-window._snCrowdTest={crDays,crHeads,crYield,crServes,crNeed,crDiff,crAhead,crBring,crRound,crKeyId,crowdViewHTML,crTab,OK:CR_OK,view:()=>crView};
+window._snCrowdTest={crDays,crHeads,crYield,crUnit,crServes,crNeed,crDiff,crAhead,crBring,crRound,crKeyId,crowdViewHTML,crTab,OK:CR_OK,view:()=>crView};
 // CROWD_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom

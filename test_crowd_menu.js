@@ -216,7 +216,11 @@ console.log("\n# 5. scaling: whole things, fractions, a recipe with no serving c
   const o = F;
   const y = n => o.X.crYield({ yield: n });
   ok("serving counts read: “6” → 6 · “Serves 6-8” → 6 · “8 servings” → 8 · “Feeds 12” → 12 · “Makes 10 portions” → 10", y("6") === 6 && y("Serves 6-8") === 6 && y("8 servings") === 8 && y("Feeds 12") === 12 && y("Makes 10 portions") === 10);
-  ok("…NOT read (asked instead): “1 gallon” · “36 balls” · “2 loaves” · empty", y("1 gallon") === 0 && y("36 balls") === 0 && y("2 loaves") === 0 && y("") === 0 && y(null) === 0);
+  ok("…NOT read (asked instead): “1 gallon” · “36 balls” · “2 loaves” · “Makes 24 cookies” · empty", y("1 gallon") === 0 && y("36 balls") === 0 && y("2 loaves") === 0 && y("Makes 24 cookies") === 0 && y("") === 0 && y(null) === 0);
+  ok("the number NEXT TO the serving word, never the first one: “1 9x13 pan (serves 12)” → 12 · “Makes 24 cookies (12 servings)” → 12", y("1 9x13 pan (serves 12)") === 12 && y("Makes 24 cookies (12 servings)") === 12);
+  ok("…“Serves 6” → 6 · “Makes 4 servings” → 4 · “Servings: 6” → 6 · “6 to 8 servings” → 6 · “8 people” → 8", y("Serves 6") === 6 && y("Makes 4 servings") === 4 && y("Servings: 6") === 6 && y("6 to 8 servings") === 6 && y("8 people") === 8);
+  ok("singular and plural units add up together: cup/cups, can/cans, box/boxes, loaf/loaves, lb/lbs — a short unit and “ss” are left alone",
+    ["cup", "cups", "Cups"].every(u => o.X.crUnit(u) === "cup") && o.X.crUnit("cans") === "can" && o.X.crUnit("boxes") === "box" && o.X.crUnit("loaves") === "loaf" && o.X.crUnit("lbs") === "lb" && o.X.crUnit("oz") === "oz" && o.X.crUnit("t") === "t" && o.X.crUnit("glass") === "glass" && o.X.crUnit("") === "_");
   ok("rounding: a count or a can goes UP to a whole one; a measure UP to the next quarter", o.X.crRound(7.5, "_") === 8 && o.X.crRound(2.1, "can") === 3 && o.X.crRound(3, "cans") === 3 && o.X.crRound(1.25, "cup") === 1.25 && o.X.crRound(1.26, "cup") === 1.5 && o.X.crRound(8.3333, "lb") === 8.5);
   o.set(DATA({ day: { "2026-12-23": { n: 15, d: { mid: "chili", txt: "Chili", ts: 1 } }, "2026-12-26": { n: 10, d: { mid: "chili", txt: "Chili", ts: 2 } } } }));
   const N = o.X.crNeed(o.T.season("visit")), g = k => N.by[k];
@@ -225,11 +229,14 @@ console.log("\n# 5. scaling: whole things, fractions, a recipe with no serving c
   ok("beans: 1 can × 4.17 → 5 cans (whole)", JSON.stringify(g("kidney bean").q) === JSON.stringify({ can: 5 }), g("kidney bean"));
   ok("eggs: 3 × 4.17 = 12.5 → 13 (a plain count is whole)", JSON.stringify(g("egg").q) === JSON.stringify({ _: 13 }), g("egg"));
   ok("a fraction: ½ cup sour cream × 4.17 = 2.08 → 2.25 cup", JSON.stringify(g("sour cream").q) === JSON.stringify({ cup: 2.25 }), g("sour cream"));
+  o.set(DATA({ day: { "2026-12-24": { n: 4, d: { mid: "dip", txt: "Dip", ts: 1 } } } }), {}, { meals: Object.assign(MEALS(), { dip: { name: "Dip", yield: "Serves 4", ing: "1 cup sour cream\n2 cups sour cream" } }) });
+  ok("“1 cup + 2 cups” of the same thing is ONE amount: 3 cup", JSON.stringify(o.X.crNeed(o.T.season("visit")).by["sour cream"].q) === JSON.stringify({ cup: 3 }));
+  o.set(DATA({ day: { "2026-12-23": { n: 15, d: { mid: "chili", txt: "Chili", ts: 1 } }, "2026-12-26": { n: 10, d: { mid: "chili", txt: "Chili", ts: 2 } } } }));
   ok("salt (no amount) stays without one", g("salt") && JSON.stringify(g("salt").q) === "{}" && g("salt").none === true);
   ok("each line says which meals asked for it", JSON.stringify(g("ground beef").meals) === JSON.stringify(["Chili (Wed)", "Chili (Sat)"]));
   o.set(DATA({ day: { "2026-12-24": { n: 16, b: { mid: "pancakes", txt: "Pancakes", ts: 1 } } } }));
   const P = o.X.crNeed(o.T.season("visit"));
-  ok("“2 eggs + 1 1/2 cups milk” is two lines (as the Kitchen splits them); 16 ÷ 8 = ×2 → 4 eggs, 3 cups milk, 4 cups flour", JSON.stringify(P.by["egg"].q) === JSON.stringify({ _: 4 }) && JSON.stringify(P.by["milk"].q) === JSON.stringify({ cups: 3 }) && JSON.stringify(P.by["flour"].q) === JSON.stringify({ cups: 4 }));
+  ok("“2 eggs + 1 1/2 cups milk” is two lines (as the Kitchen splits them); 16 ÷ 8 = ×2 → 4 eggs, 3 cups milk, 4 cups flour", JSON.stringify(P.by["egg"].q) === JSON.stringify({ _: 4 }) && JSON.stringify(P.by["milk"].q) === JSON.stringify({ cup: 3 }) && JSON.stringify(P.by["flour"].q) === JSON.stringify({ cup: 4 }));
   o.set(DATA({ day: { "2026-12-24": { n: 12, d: { mid: "punch", txt: "Holiday punch", ts: 1 } }, "2026-12-25": { d: { mid: "chili", txt: "Chili", ts: 2 } }, "2026-12-26": { n: 9, d: { txt: "Takeout", ts: 3 }, l: { mid: "toast", txt: "Toast", ts: 4 } } } }));
   o.open("visit", "crowd"); o.W.snCrowdShop(); const h = o.html(), N2 = o.X.crNeed(o.T.season("visit"));
   ok("a recipe whose Makes line isn't people (“1 gallon”) is NOT guessed: the sheet asks “feeds how many?”", JSON.stringify(N2.askS) === JSON.stringify(["punch"]) && /One batch of <b>Holiday punch<\/b> feeds how many\? Its recipe says “1 gallon”/.test(h) && !N2.by["ginger ale"]);
@@ -239,7 +246,7 @@ console.log("\n# 5. scaling: whole things, fractions, a recipe with no serving c
   o.W.snCrowdServes("punch", "24");
   ok("answering writes ONE leaf: crowd/serves/<recipe> = 24", JSON.stringify(o.paths()) === JSON.stringify([CB + "serves/punch"]) && o.up()[CB + "serves/punch"] === 24);
   const N3 = o.X.crNeed(o.T.season("visit"));
-  ok("…then 12 ÷ 24 = ×0.5: 2 bottles → 1 bottle, 1 can → 1 can (never below a whole one)", JSON.stringify(N3.by["ginger ale"].q) === JSON.stringify({ bottles: 1 }) && JSON.stringify(N3.by["pineapple juice"].q) === JSON.stringify({ can: 1 }), N3.by);
+  ok("…then 12 ÷ 24 = ×0.5: 2 bottles → 1 bottle, 1 can → 1 can (never below a whole one)", JSON.stringify(N3.by["ginger ale"].q) === JSON.stringify({ bottle: 1 }) && JSON.stringify(N3.by["pineapple juice"].q) === JSON.stringify({ can: 1 }), N3.by);
   o.reset(); o.W.snCrowdServes("punch", "0"); ok("a bad answer writes nothing", o.writes.length === 0);
   o.W.snCrowdN("2026-12-25", "9"); ok("answering the day's count (the same leaf as the day row) brings Chili in", o.X.crNeed(o.T.season("visit")).askN.length === 0 && !!o.X.crNeed(o.T.season("visit")).by["ground beef"]);
   o.W.snCancel();
