@@ -20,7 +20,8 @@ const INDEX=path.join(__dirname,"index.html");
 // copy (test_activity_time.js covers it — its break-day part asks this feature's ubrBreakDay).
 function noAct(s){ const i=s.indexOf("// ACTTIME_START"), j=s.indexOf("// ACTTIME_END\n"); if(i<0||j<i||s.indexOf("// ACTTIME_START",i+1)>=0) throw new Error("ACTTIME block not found once");
   return (s.slice(0,i)+s.slice(j+"// ACTTIME_END\n".length)).replace(/^[^\n]*\/\/ ACTTIME: [^\n]*\n/gm,""); }
-const SRC=noAct(fs.readFileSync(INDEX,"utf8"));
+// 🏖 UNITBREAK2 (2026-12-04, step 2: a break-day time) is taken out too, so step 1 is read as it was (test_unit_break_time.js covers it).
+const SRC=require(path.join(__dirname,"test_fixtures","unit_break2_out.js")).out(noAct(fs.readFileSync(INDEX,"utf8")));
 
 let pass=0, fail=0;
 function ok(n,c,x){ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+(typeof x==="string"?x:JSON.stringify(x)).slice(0,900)+")":"")); } }
