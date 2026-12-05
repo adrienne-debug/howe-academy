@@ -57,7 +57,9 @@ if (require.main !== module) return;
 const { stripSwitch } = require("./test_drill_switch.js");   // DRILLSWITCH (slice 7): its door / strip / paper-drill lines and its block are taken out on both sides (test_drill_switch.js pins them)
 const src = stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // DRILLSWITCH
 const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js")).out;   // BREAKSTAND
-const CPX = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js")).out;   // CHOREPAUSE
+const CPX0 = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js")).out;   // CHOREPAUSE
+const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;   // WELLPRIV (Health slice 9, 2026-12-05): a newer slice, taken out on both sides (test_wellness_private.js checks it)
+const CPX = s => CPX0(WPO(s));   // WELLPRIV
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } }
 function fnIn(S, name) { const i = S.indexOf("function " + name + "("); if (i < 0) throw new Error("not found " + name); let d = 0; for (let k = S.indexOf("{", i); k < S.length; k++) { if (S[k] === "{") d++; else if (S[k] === "}") { d--; if (!d) return S.slice(i, k + 1); } } throw new Error("unbalanced " + name); }
