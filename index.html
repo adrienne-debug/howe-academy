@@ -50934,7 +50934,8 @@ function cascadeIntraWeek(sweepTodayElapsed){
     const dStr=_cascDate(dn);
     const offHere=t=>!!(dStr&&smapIsKidOff(t.who,dStr)); // holiday/vacation/kid-off → wait for a later day
     let tryHere=pool.filter(t=>!offHere(t)&&_prefIdx(t)<=di); // wait for the assigned day; overflow chains forward
-    if(dn===today&&!_todayOpen) tryHere=tryHere.filter(t=>_fromToday.has(t));   // DAYGOAL: mid-day, only today's own cards re-lay here
+    const _goalWait=new Set();   // SWEEPPAST (her yes 2026-12-05): a card DAYGOAL keeps off today stays in the pool — it used to drop out here, keeping a gone day
+    if(dn===today&&!_todayOpen) tryHere=tryHere.filter(t=>_fromToday.has(t)||(_goalWait.add(t),false));   // DAYGOAL: mid-day, only today's own cards re-lay here
     if(!tryHere.length) continue;
     // ── Per-subject catch-up cap (config-gated) ── a subject can't exceed its per-day
     // ceiling on this receiving day; the excess waits for a later day (stays in pool via
@@ -51039,7 +51040,7 @@ function cascadeIntraWeek(sweepTodayElapsed){
     // Keep overflow + off-here tasks AND tasks still waiting for a later assigned day AND
     // cap-deferred tasks (over this day's per-subject ceiling) — don't drop a task just
     // because it wasn't tried/placed on this day yet.
-    pool=pool.filter(t=>overflowSet.has(t)||offHere(t)||_prefIdx(t)>di||_capDeferred.has(t));
+    pool=pool.filter(t=>overflowSet.has(t)||offHere(t)||_prefIdx(t)>di||_capDeferred.has(t)||_goalWait.has(t));
   }
 
   // Safety net: anything still unplaced stacks at the end of the LAST remaining day the kid
