@@ -93,7 +93,7 @@ function placeChecks(r, ids) { const bad = []; const items = {}; r.items.forEach
       async T => { const r = await run({ mode: "on", dadFit: "mixed", index: T }); return r.out.some(x => x.html !== on.out.find(y => y.at === x.at).html) || r.out.some((x, i) => placeChecks(x, Object.keys(EXPECT)).length); }],
     ["Z2 a plan row's time of day dropped (everything ANY TIME)", "if(MC_SLOTS[j.slot]) c.slot=j.slot; o[key]=c;", "o[key]=c;",
       async T => { const r = await run({ mode: "on", index: T }); return r.out.some(x => placeChecks(x, Object.keys(EXPECT)).length); }],
-    ["Z3 a grown-up turn left off his list", "return r.plan[id].who===who&&jobs[id]; }).sort(function(a,b){ return (r.plan[a].order||0)", "return r.plan[id].who===who&&r.plan[id].why!==\"deep\"&&jobs[id]; }).sort(function(a,b){ return (r.plan[a].order||0)",
+    ["Z3 a grown-up turn left off his list", "return r.plan[id].who===who&&jobs[id]/*CAREGRID*/&&!r.plan[id].own/*CAREGRID_*/; }).sort(function(a,b){ return (r.plan[a].order||0)", "return r.plan[id].who===who&&r.plan[id].why!==\"deep\"&&jobs[id]/*CAREGRID*/&&!r.plan[id].own/*CAREGRID_*/; }).sort(function(a,b){ return (r.plan[a].order||0)",
       async T => { const r = await run({ mode: "on", index: T }); return r.out.some(x => placeChecks(x, Object.keys(EXPECT)).length); }],
   ];
   for (const [name, a, b, caught] of PL) { const n = SRC.split(a).length - 1; if (n !== 1) { ok("(" + name + ": its text occurs once in index.html)", false, n); continue; }

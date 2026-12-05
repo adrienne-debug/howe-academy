@@ -153,7 +153,7 @@ const checksA = (Af) => { const R = [];
   R.push(["history", strip(Af.run("hoHistHTML('a_dust')")).indexOf("Last checked off 12/17 by " + Af.run("hhWhoName('kid_b')")) >= 0]);
   return R; };
 const FAULTS = [
-  ["the grid's guess read instead of the stored day (\"instead of working it out again\")", "if(!hoStoredOn(X)||!hdManaged(j)||j.clock===\"roll\") return undefined;", "return undefined;"],
+  ["the grid's guess read instead of the stored day (\"instead of working it out again\")", "if(!hoStoredOn(X)||!hdManaged(j)/*CAREGRID*/&&!(typeof cgIs===\"function\"&&cgIs(j))/*CAREGRID_*/||j.clock===\"roll\") return undefined;", "return undefined;"],
   ["fit nobody counted as a drop against the owner (\"never a mark or a deduction against a kid\")", "if(m.nobody) return mk({m:\"nobody\",who:\"\"});", "if(m.nobody) return mk({m:\"drop\",who:own});"],
   ["who did it read from the owner, not the done record (\"who had it, who did it\")", "t.at=n; t.by=d.who||\"\";", "t.at=n; t.by=(hhJobs()[id]||{}).who||\"\";"],
   ["a late turn counted on the day it was done, not its own day (the turn's `since`)", "if(d){ const t=at((p||o||{}).since);", "if(d){ const t=at(iso);"],

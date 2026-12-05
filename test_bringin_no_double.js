@@ -41,7 +41,7 @@ function stripIndex(s) {
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "bnd-"));
 const SRC = fs.readFileSync(INDEX, "utf8");
 let BI = "";
-try { BI = process.env.BND_BEFORE_SRC ? fs.readFileSync(process.env.BND_BEFORE_SRC, "utf8") : stripIndex(SRC); } catch (e) { ok(false, "stripIndex runs", String(e)); }
+try { BI = process.env.BND_BEFORE_SRC ? fs.readFileSync(process.env.BND_BEFORE_SRC, "utf8") : stripIndex(require(path.join(__dirname, "test_fixtures", "care_grid_out.js")).out(SRC)); } catch (e) { ok(false, "stripIndex runs", String(e)); }   // CAREGRID (2026-12-05) copies the HHNODOUBLE tag into its own row: taken out first
 ok(!!BI && !/HHNODOUBLE|hhNdTag|c\._hh\|\|\("[md]c_"/.test(BI), "the app before: no trace of this fix left");
 const INDEX_BEFORE = path.join(TMP, "index.html"); fs.writeFileSync(INDEX_BEFORE, BI || SRC);
 
@@ -234,7 +234,7 @@ async function longRunning(B) {
   }
 
   // ═══ 9. Only the marked lines changed ════════════════════════════════════════════════════════════════════════════
-  ok(SRC.split("// HHNODOUBLE_START").length === 2 && (SRC.match(/\/\* HHNODOUBLE \*\//g) || []).length === 4 && SRC.length - BI.length < 1200, "the fix is one marked block and four marked lines", SRC.length - BI.length);
+  ok(SRC.split("// HHNODOUBLE_START").length === 2 && (SRC.match(/\/\* HHNODOUBLE \*\//g) || []).length === 4 && require(path.join(__dirname, "test_fixtures", "care_grid_out.js")).out(SRC).length - BI.length < 1200, "the fix is one marked block and four marked lines", SRC.length - BI.length);   // CAREGRID (2026-12-05) taken out of the size too
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
   console.log((fail ? "FAIL" : "PASS") + " test_bringin_no_double: " + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
