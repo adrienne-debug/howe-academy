@@ -17392,7 +17392,7 @@ function hdCleanRows(who,iso,dn,out){ try{ const r=hdLive(hdIsoOf(dn))/*BRKSTAND
 //  • ▶ Resume = ONE update: hold, pausedAt, pausedBy removed; resumeOn = the first day it may be handed out (today when today's plan is
 //    not built yet, else tomorrow); resumeLast = the clock the plan and the need meter read until it is really done again (lastDone is
 //    never written): an every-N chore keeps the days it had left (due in 3 when paused = due 3 days after Resume), one already overdue
-//    is due the day after Resume; a set-day or daily chore comes back on its next day as an ordinary turn (late 0, not first by the
+//    is due the day after Resume, one marked ✓ Done… while paused is due N days after that done (or the day after Resume, if later); a set-day or daily chore comes back on its next day as an ordinary turn (late 0, not first by the
 //    score). A kid's daily or set-day row also starts again on resumeOn (from, the start date any row gets when it joins a
 //    list), so no paused day reads as a miss on the kids' own lists.
 //  • A ☑️ Once job's hold is not a pause (cad "once", no pausedAt): the pile works exactly as before.
@@ -17409,12 +17409,16 @@ function chpBack(j,t,built,on,mis){ const E=HouseEng, T=E.dnum(t), R=built?T+1:T
   const cad=j.cad||"daily", a=chpIso(j.lastDone)?j.lastDone:"", b=chpIso(j.lastSkip)?j.lastSkip:"", l=a>b?a:b, o={on:iso(R),last:"",next:""};
   const roll=!!mis&&j.clock==="roll"&&/^(wk:\d|sat|sun)$/.test(cad), N=roll?7*(j.cycW?Math.max(1,parseInt(j.cycN,10)||4):1):/^\d+d$/.test(cad)?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0;
   const k=Object.assign({},j); delete k.hold; const c2=roll?N+"d":cad, first=function(last){ for(let d=R;d<R+400;d++) if(E.dueOf(roll?{from:j.from,to:j.to}:k,c2,iso(d),last,on)) return iso(d); return ""; };
-  const Pe=l?Math.max(P,E.dnum(l)):P;   // the clock stops at the pause (or at a done marked while paused)
-  if(N){ const b0=l?E.dnum(l)+N:(chpIso(on)?E.dnum(on)+N:null); if(b0===null) return o; o.last=iso(T+Math.max(1,b0-Pe)-N); o.next=first(o.last); return o; }
+  // The clock stops at the pause. A ✓ Done… marked while paused (a day after the pause began: it writes lastDone) restarts it from
+  // that day: the plan then reads the later of that day and resumeLast, so it is due N days after that done, or the day after Resume
+  // when that has passed (never late); a set-day or daily chore takes its next day, as ✓ Done…'s own rules leave it.
+  const dp=!!l&&E.dnum(l)>P, mx=function(a){ return dp&&l>a?l:a; };
+  if(N){ if(dp){ o.last=iso(T+1-N); o.next=first(mx(o.last)); return o; }
+    const b0=l?E.dnum(l)+N:(chpIso(on)?E.dnum(on)+N:null); if(b0===null) return o; o.last=iso(T+Math.max(1,b0-P)-N); o.next=first(o.last); return o; }
   if(cad==="asneeded"||cad==="none"||cad==="once") return o;
   const f=first(""); if(!f) return o; const F=E.dnum(f), u=Object.assign({},k); delete u.from; delete u.to; let g=cad==="daily"?1:0;
   for(let d=F-1;!g&&d>F-400;d--) if(E.dueOf(u,cad,iso(d),"",on)) g=F-d;
-  o.last=iso(Math.max(l?E.dnum(l)+(T-Pe):-1e9,F-(g||7))); o.next=f; return o; }
+  o.last=iso(Math.max(l&&!dp?E.dnum(l)+(T-P):-1e9,F-(g||7))); o.next=dp?(first(mx(o.last))||f):f; return o; }
 function chpTell(msg){ if(typeof mwToast==="function") try{ mwToast(msg); }catch(e){} }
 function chpPause(id){ if(!chpOk()) return null; const J=hhJobs(), j=J[id]; if(!chpCan(j)) return null;
   const t=_todayStr(), by=(typeof ktDoneBy==="function")?ktDoneBy():"mom", P="household/jobs/"+id+"/", upd={}, r=(typeof hdLive==="function")?hdLive(t):null;
@@ -17802,6 +17806,7 @@ function doneOnListRow(id,j,t,by,map,sl){ try{ const w=j.who;
     if((w==="dad"?ddDueToday:mcDueToday)(_todayDay).indexOf(key)<0) return; map[(w==="dad"?"dadday/":"momday/")+t+"/chores/"+key]=Date.now(); } }catch(e){} }
 // What changed, in plain words.
 function doneOnNext(id,iso,t,offToday){ const j=hhJobs()[id]||{}, cad=j.cad||"daily", N=/^\d+d$/.test(cad)?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0;
+  /*CPAUSE*/if(typeof chpIs==="function"&&chpIs(j)) return "Marked done "+doneOnMD(iso)+". Still paused.";   // ⏸ CHOREPAUSE: the done is kept, the pause stays (▶ Resume counts from it)/*CPAUSE_*/
   if(N){ const nx=doneOnAdd(iso,N); return nx<=t?"Due again now":"Next: "+doneOnMD(nx); }
   if(cad==="daily") return (iso===t||offToday)?"Done for today":"Still due today";
   if(cad==="sat"||cad==="sun"||cad.indexOf("wk:")===0){ let d=null; const s=offToday?doneOnAdd(t,1):t;

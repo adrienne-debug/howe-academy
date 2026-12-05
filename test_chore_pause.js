@@ -49,7 +49,7 @@ process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
 // ── 0. the marks ──
 console.log("0. the marks");
 const nA = s => count(s, "/*CPAUSE*/"), nZ = s => count(s, "/*CPAUSE_*/");
-ok("index.html: one CHOREPAUSE block, right after HOUSEDAY_END; every /*CPAUSE*/ closed (10)", count(SRC, "// CHOREPAUSE_START") === 1 && count(SRC, "// CHOREPAUSE_END") === 1 && SRC.indexOf("// HOUSEDAY_END\n// CHOREPAUSE_START") >= 0 && nA(SRC) === nZ(SRC) && nA(SRC) === 10, [nA(SRC), nZ(SRC)]);
+ok("index.html: one CHOREPAUSE block, right after HOUSEDAY_END; every /*CPAUSE*/ closed (11: one in ✓ Done…'s next-step words)", count(SRC, "// CHOREPAUSE_START") === 1 && count(SRC, "// CHOREPAUSE_END") === 1 && SRC.indexOf("// HOUSEDAY_END\n// CHOREPAUSE_START") >= 0 && nA(SRC) === nZ(SRC) && nA(SRC) === 11, [nA(SRC), nZ(SRC)]);
 ok("house.js: one CHOREPAUSE_UI block, after BREAKSTAND_UI_END; every /*CPAUSE*/ closed (8)", count(HJS, "// CHOREPAUSE_UI_START") === 1 && count(HJS, "// CHOREPAUSE_UI_END") === 1 && HJS.indexOf("// BREAKSTAND_UI_END\n// CHOREPAUSE_UI_START") >= 0 && nA(HJS) === nZ(HJS) && nA(HJS) === 8, [nA(HJS), nZ(HJS)]);
 ok("her words and the date are in both blocks", [SRC, HJS].every(s => /CHOREPAUSE(_UI)?_START[^\n]*2026-12-04/.test(s)) && SRC.indexOf("So things like\n// Bokashi tea, I could pause") >= 0);
 ok("taken out, nothing of it is left (index.html)", !/CPAUSE|CHOREPAUSE|chpWait|chpLast|chpIs\(|chpStep|chpNeedLast|chpPause|chpResume|resumeLast|pausedBy/.test(B_SRC));
@@ -383,6 +383,58 @@ const card = (W, id) => W.R('(function(){ hcId=' + J(id) + '; var h=hcCardHTML()
     ok("no tab throws or shows the Refresh note (" + all.length + " draws on 2 days, plan on and preview, two cards)", all.every(h => h.indexOf(" ERROR ") < 0 && h.indexOf("This part of Household could not open.") < 0 && h.length > 100), all.filter(h => h.indexOf(" ERROR ") >= 0 || h.indexOf("This part of Household could not open.") >= 0).map(h => h.slice(0, 200)));
     ok("…byte-identical to the app before's own house.js on that page (a chore paused by a newer device included)", Object.keys(p.old).every(d => J(p.old[d]) === J(p.main[d])), Object.keys(p.old).map(d => p.old[d].filter((h, i) => h !== p.main[d][i]).map(h => h.split("\n")[0])));
     ok("…on that older page a paused chore reads as held (never handed out)", OLD.has(FROM, "c_b_tea").length === 0 && OLD.has("2027-01-12", "c_b_tea").length === 0); }
+
+  // ── m. ✓ Done… (DONEON) meets ⏸ Pause ──
+  console.log("m. ✓ Done… on a paused chore: it shows, the done is kept, the pause stays, ▶ Resume counts from it");
+  { const paths = (W, m) => W.db.log.slice(m).reduce((a, e) => a.concat(e.op === "update" ? e.keys.map(k => (e.path ? e.path + "/" + k : k)) : [e.path]), []).filter(p => /^(household|houseDay|momday|dadday|routine|bank)|(^|\/)sl(\/|$)/.test(p)).sort();
+    const done = async (W, id, iso) => { W.R('tab="moms-plan";'); const m = W.db.log.length; const r = JSON.parse(W.R("JSON.stringify(doneOnSave('job'," + J(id) + "," + J(iso) + "))") || "null"); await W.sched.run(W.clock.now + 3000); return { r, paths: paths(W, m) }; };
+    const mRun = async (tea) => { const W = await world({ name: tea ? "m paused" : "m twin" }), EV = {};
+      for (const d of days(FROM, "2027-01-26")) { await W.at(d, 7, 0);
+        if (d === FROM) { await W.at(d, 9, 0); ["c_b_win", "c_c_dust", "m_oven"].concat(tea ? ["c_b_tea"] : []).forEach(id => W.R("chpPause(" + J(id) + ")")); await W.sched.run(W.clock.now + 3000); }
+        if (d === "2027-01-12") { await W.at(d, 10, 0); W.R('tab="moms-plan";'); EV.card = card(W, "c_b_win"); EV.has = W.R("doneOnHas('job','c_b_win')"); EV.dust = await done(W, "c_c_dust", d); EV.dustJob = W.job("c_c_dust"); }
+        if (d === "2027-01-13") { await W.at(d, 10, 0); EV.oven = await done(W, "m_oven", d); EV.ovenJob = W.job("m_oven"); }
+        if (d === "2027-01-14") { await W.at(d, 10, 0); EV.win = await done(W, "c_b_win", d); EV.winJob = W.job("c_b_win"); EV.lists14 = W.onLists(); }
+        if (d === "2027-01-15") { await W.at(d, 10, 0); EV.rWin = await W.tap("c_b_win", 0); }
+        if (d === "2027-01-18") { await W.at(d, 10, 0); EV.tea = await done(W, "c_b_tea", d); if (tea) EV.rTea = await W.tap("c_b_tea", 0); }
+        if (d === "2027-01-20") { await W.at(d, 10, 0); EV.rDust = await W.tap("c_c_dust", 0); EV.rOven = await W.tap("m_oven", 0); }
+        await W.at(d, 20, 30); await W.tickAll(); }
+      W.EV = EV; return W; };
+    const M = await mRun(true), T = await mRun(false), EV = M.EV, row = (W, id, a, b) => days(a, b).filter(d => W.plan(d)[id]).map(d => [d, W.plan(d)[id].who, W.plan(d)[id].late]);
+    ok("a paused chore's card (Mom) still has \"✓ Done…\", beside \"▶ Resume\"", EV.has === true && EV.card.indexOf("✓ Done…</button>") >= 0 && EV.card.indexOf("▶ Resume</button>") >= 0, EV.card.slice(0, 300));
+    ok("✓ Done… on the paused windows (Thu 1/14): it writes lastDone and lastBy only, nothing on the day's plan or a list", J(EV.win.paths) === J(["household/jobs/c_b_win/lastBy", "household/jobs/c_b_win/lastDone"]), EV.win.paths);
+    ok("…it says \"Marked done Thu 1/14. Still paused.\"", EV.win.r && EV.win.r.ok === true && EV.win.r.msg === "Marked done Thu 1/14. Still paused.", EV.win.r);
+    ok("…the pause stays (hold, pausedAt, pausedBy), lastDone = 1/14", EV.winJob.hold === true && EV.winJob.pausedAt === "2027-01-11" && EV.winJob.pausedBy === "mom" && EV.winJob.lastDone === "2027-01-14" && EV.winJob.lastBy === "mom", EV.winJob);
+    ok("…and it is still on no list that day", !EV.lists14.kids.concat(EV.lists14.grown, EV.lists14.keep).some(x => x.indexOf("Wipe the windows") >= 0), EV.lists14);
+    ok("✓ Done… today on a paused kid chore (Dust, 1/12): its hidden row is not ticked (lastDone, lastBy only)", J(EV.dust.paths) === J(["household/jobs/c_c_dust/lastBy", "household/jobs/c_c_dust/lastDone"]) && EV.dustJob.hold === true, EV.dust.paths);
+    ok("✓ Done… today on a paused Mom chore (the oven, 1/13): nothing on Mom's list, the pause stays", J(EV.oven.paths) === J(["household/jobs/m_oven/lastBy", "household/jobs/m_oven/lastDone"]) && EV.ovenJob.hold === true, EV.oven.paths);
+    ok("▶ Resume of the windows on Fri 1/15 (3 days, done 1/14 while paused): \"Next turn Sun 1/17\", 3 days after that done", EV.rWin.toast.indexOf("Next turn Sun 1/17") >= 0, EV.rWin.toast);
+    ok("…built: not on Sat 1/16; on Sun 1/17, 0 days late", M.has("2027-01-16", "c_b_win").length === 0 && M.plan("2027-01-17").c_b_win && M.plan("2027-01-17").c_b_win.late === 0, [M.has("2027-01-16", "c_b_win"), M.plan("2027-01-17").c_b_win]);
+    ok("▶ Resume of Dust on Wed 1/20 (3 days, done 1/12 while paused, long past): next turn Thu 1/21, 0 days late, none on 1/20", EV.rDust.toast.indexOf("Next turn Thu 1/21") >= 0 && M.has("2027-01-20", "c_c_dust").length === 0 && M.plan("2027-01-21").c_c_dust && M.plan("2027-01-21").c_c_dust.late === 0, [EV.rDust.toast, M.plan("2027-01-21").c_c_dust]);
+    ok("▶ Resume of the oven on Wed 1/20 (14 days, done 1/13 while paused): \"Next turn Wed 1/27\", 14 days after that done", EV.rOven.toast.indexOf("Next turn Wed 1/27") >= 0, EV.rOven.toast);
+    const a = row(M, "c_b_tea", "2027-01-19", "2027-01-26"), b = row(T, "c_b_tea", "2027-01-19", "2027-01-26");
+    ok("the tea (Tue + Fri), paused, marked done Mon 1/18, resumed: its turns from 1/19 are the turns of the same tea never paused and done 1/18", a.length >= 2 && J(a) === J(b), { paused: a, never: b });
+    ok("…the resumed tea's turns are never late", a.every(x => x[2] === 0), a);
+    const O = await world({ name: "m plan off", off: true }); await O.at("2027-01-13", 9, 0); O.R('tab="moms-plan";'); O.R("chpPause('m_oven')"); O.R("chpPause('c_b_win')"); await O.sched.run(O.clock.now + 3000);
+    const oo = await done(O, "m_oven", "2027-01-13"), ow = await done(O, "c_b_win", "2027-01-13"), ol = O.onLists(), om = O.R("JSON.stringify(mcDoneOn(_todayStr(),'oven'))");
+    const oc = JSON.parse(O.R("JSON.stringify((function(){ var c=mcAll().oven; return {has:!!c, hd:!!(c&&c.hd), due:mcDueToday(_todayDay).indexOf('oven')>=0, cad:c&&c.cad}; })())"));
+    ok("plan off, both overdue on 1/13: ✓ Done… today on the paused oven and the paused windows writes lastDone and lastBy only (no list ticked, no pay)", J(oo.paths) === J(["household/jobs/m_oven/lastBy", "household/jobs/m_oven/lastDone"]) && J(ow.paths) === J(["household/jobs/c_b_win/lastBy", "household/jobs/c_b_win/lastDone"]) && om === "false", [oo.paths, ow.paths, om]);
+    ok("…plan off, the paused oven is on none of Mom's own rows (nothing for ✓ Done… to tick there)", oc.has === false && oc.due === false, oc);
+    ok("…both stay paused and off the lists", O.job("m_oven").hold === true && O.job("c_b_win").hold === true && !ol.kids.concat(ol.grown, ol.keep).some(x => /Wipe the windows|Clean the oven/.test(x)), ol);
+    ok("…the tea's own done on 1/18 was kept through the Resume (lastDone 1/18 on the job, not rewritten)", (function () { const j = M.job("c_b_tea"); return j.lastDone >= "2027-01-18" && !j.hold; })(), M.job("c_b_tea"));
+
+    // ── n. the 🧺 Laundry manager pop-up ──
+    console.log("n. the 🧺 Laundry manager pop-up with a paused chore, and a chore card opened inside it");
+    await M.at("2027-01-26", 10, 0); M.R('tab="moms-plan"; hcId="";'); M.R("chpPause('c_a_fold')"); await M.sched.run(M.clock.now + 3000);
+    const pop = () => M.R('(function(){ var o=document.getElementById("lm-pop"); return o?String(o.innerHTML):""; })()');
+    let err = ""; try { M.R("lmOpen()"); await M.sched.run(M.clock.now + 3000); M.R("lmPaint()"); } catch (e) { err = String(e && e.message || e); }
+    const p0 = pop(); let direct = ""; try { direct = M.R("String((typeof hwLaundryCardHTML==='function'?hwLaundryCardHTML():llWeekCardHTML()).length>0&&llCardHTML(true).length>0)"); } catch (e) { direct = "THREW " + String(e && e.message || e); }
+    ok("it opens and draws with a chore paused (no error, the laundry week and the line are there)", !err && M.R("lmIsOpen") === true && p0.indexOf("🧺 Laundry manager") >= 0 && p0.indexOf("could not load") < 0 && p0.length > 1500 && direct === "true", [err, direct, p0.length]);
+    ok("…it offers no ⏸ Pause of its own", p0.indexOf("chpTap(") < 0 && p0.indexOf("⏸ Pause</button>") < 0);
+    M.R('hcId="c_a_fold"; lmPaint();'); const p1 = pop();
+    ok("a paused chore's card opened inside it shows the pause banner, \"▶ Resume\" and \"✓ Done…\"", p1.indexOf("⏸ Paused since Tue 1/26") >= 0 && p1.indexOf("▶ Resume</button>") >= 0 && p1.indexOf("✓ Done…</button>") >= 0, p1.length);
+    const rf = await M.tap("c_a_fold", 0); M.R("lmPaint()"); const p2 = pop();
+    ok("▶ Resume from there: the pop-up stays open and the card now has \"⏸ Pause\"", M.R("lmIsOpen") === true && !M.job("c_a_fold").hold && p2.indexOf("⏸ Pause</button>") >= 0 && p2.indexOf("🧺 Laundry manager") >= 0, [rf.toast, p2.length]);
+    M.R('hcId=""; lmClose();'); ok("…and it closes", M.R("lmIsOpen") === false && pop() === ""); }
 
   console.log("\n" + pass + " passed, " + fail + " failed  (" + Math.round((Date.now() - T0) / 1000) + " s)");
   process.exit(fail ? 1 : 0);
