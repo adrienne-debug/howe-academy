@@ -349,7 +349,7 @@ function hhEditSet(id,field,val){
   else if(field==="slot"){ if(kid){ if(SL_SLOTS.indexOf(val)<0) return null; if(val!==j.slot){ upd[P+"order"]=_hhNextOrder(j.who,val,id); j.order=upd[P+"order"]; } } else { if(!HH_MC_SLOTS.some(function(c){ return c[0]===val; })) return null; } }
   else if(field==="cad"){ val=String(val||""); if(!(val==="daily"||val==="2w"||val==="28d"||val==="42d"||val==="asneeded"||val==="once"||val==="none"||/^wk:[0-6](,[0-6])*$/.test(val)||/^[1-9]\d?d$/.test(val))) return null;
     if(/^wk:|^once$/.test(val)&&!/^wk:|^once$/.test(j.cad||"")&&!j.from){ upd[P+"from"]=_hhIsoLocal(Date.now()); j.from=upd[P+"from"]; }   // LATE_FROM: begins today
-    if(val!=="once"&&j.hold){ upd[P+"hold"]=null; delete j.hold; } }
+    if(val!=="once"&&j.hold/*CPAUSE*/&&!(typeof chpIs==="function"&&chpIs(j))/*CPAUSE_*/){ upd[P+"hold"]=null; delete j.hold; } }
   else if(field==="from"){ val=String(val||""); if(val&&!/^\d{4}-\d{2}-\d{2}$/.test(val)) return null; }
   else return null;
   if(val===""){ upd[P+field]=null; delete j[field]; } else { upd[P+field]=val; j[field]=val; }
@@ -408,6 +408,7 @@ function hfNeed(id,j){ if(!_hfD||id===undefined) return hhNeed(j); return hfMemo
 function _hfNeedOf(id,j){
   const iv=hhInterval(j); if(!iv) return null; const st=hfStats(id,j); const today=_hhDayNum(_hhIsoLocal(Date.now()));
   let last=st.last; if(j.lastDone&&/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone)&&(!last||j.lastDone>last)) last=j.lastDone;
+  /*CPAUSE*/if(typeof chpNeedLast==="function") last=chpNeedLast(j,last);/*CPAUSE_*/
   if(!last) return {pct:Infinity,days:null,interval:iv,last:null,never:true,label:"never in 8 wk"};
   const days=today-_hhDayNum(last), pct=Math.round(100*days/iv);
   return {pct:pct,days:days,interval:iv,last:last,never:false,label:pct+"% · "+days+" d / "+iv};
@@ -470,7 +471,7 @@ function hhRoomGridHTML(rid,ids){
   lanes.forEach(function(L){ h+='<th onclick="hhRmLaneToggle(\''+rid+'|'+L.k+'\')"'+(open(L)?' colspan="'+L.ids.length+'"':'')+' style="'+th+';background:#f8fafc;border-left:1px solid #e5e7eb">'+esc(L.name)+' · '+L.ids.length+' '+(open(L)?'▾':'▸')+'</th>'; });
   h+='</tr>';
   if(anyOpen){ h+='<tr><th style="'+th+';cursor:default"></th>'; lanes.forEach(function(L){ if(!open(L)){ h+='<th style="'+th+';border-left:1px solid #e5e7eb;cursor:default"></th>'; return; }
-      L.ids.forEach(function(id,i){ const j=J[id]; h+='<th'+(mom?' onclick="hcOpen(\''+id+'\')"':'')+' style="'+th+';font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis'+(i?'':';border-left:1px solid #e5e7eb')+(hhEditId===id?';background:#e6f4f3':'')+'" title="'+esc(j.label)+'">'+esc((j.emoji||'☐')+' '+j.label)+'</th>'; }); }); h+='</tr>'; }
+      L.ids.forEach(function(id,i){ const j=J[id]; h+='<th'+(mom?' onclick="hcOpen(\''+id+'\')"':'')+' style="'+th+';font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis'+(i?'':';border-left:1px solid #e5e7eb')+(hhEditId===id?';background:#e6f4f3':'')+'" title="'+esc(j.label)+'">'+esc((j.emoji||'☐')+' '+j.label)/*CPAUSE*/+((typeof chpTag==="function")?chpTag(id):'')/*CPAUSE_*/+'</th>'; }); }); h+='</tr>'; }
   const fut=(typeof hhRoomFuture==="function")?hhRoomFuture():null;   // HH_PEOPLE: the plan preview's next 4 weeks (house.js), or null
   for(let n=t-(hhRmLong?56:14);n<=t+(fut?fut.length-1:0);n++){ const iso=_hhIsoOf(n), now=iso===today, cell=function(id){ return n>t?(fut[n-t][id]||null):hhRmCell(id,iso,today,S,rc); };
     h+='<tr style="'+(now?'background:#e6f4f3':n>t?'background:#fbfdff':'')+'"><td style="padding:4px 6px;font-weight:800;white-space:nowrap;border-bottom:1px solid #f1f5f4;color:'+(now?'#2B7A78':'#6b6560')+'">'+DL[_hhDow(iso)]+' '+(+iso.slice(5,7))+'/'+(+iso.slice(8))+'</td>';
@@ -487,7 +488,7 @@ function hhRmHouseHTML(byRoom){
   hhHouseOrder(byRoom).forEach(function(x){ const s=x.s, none=x.id==="__none", r=none?null:hhRoomList().find(function(y){ return y[0]===x.id; }), col=s.pct===null?'#cbd5e1':s.pct>=80?'#16a34a':s.pct>=50?'#d97706':'#dc2626';
     h+='<div onclick="hhRmGo(\''+x.id+'\')" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid #eef2f0;cursor:pointer;font-size:12.5px"><span>'+(none?'❔':hhRoomEmoji(x.id))+'</span><span style="flex:0 0 38%;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(none?'No room':r[1])+'</span>'
       +'<div style="flex:1;height:8px;border-radius:4px;background:#eef2f0;overflow:hidden"><div style="height:8px;width:'+(s.pct||0)+'%;background:'+col+'"></div></div><span style="width:34px;text-align:right;font-size:11px;font-weight:800">'+(s.pct===null?'–':s.pct+'%')+'</span>'
-      +(typeof hqDoneChip==="function"?hqDoneChip(byRoom[x.id]||[]):(s.late?_hhChip(s.late+' late','#fee2e2','#991b1b'):''))+_hhChip(s.mins+' min/wk','#f3f4f6','#475569')+'</div>'; });
+      +(typeof hqDoneChip==="function"?hqDoneChip(byRoom[x.id]||[]):(s.late?_hhChip(s.late+' late','#fee2e2','#991b1b'):''))/*CPAUSE*/+((typeof chpRoomChip==="function")?chpRoomChip(byRoom[x.id]||[]):'')/*CPAUSE_*/+_hhChip(s.mins+' min/wk','#f3f4f6','#475569')+'</div>'; });
   return h+'</div>';
 }
 function hhRmEditHTML(){
@@ -626,6 +627,7 @@ function hcCardHTML(){
   const lbl=function(l,x){ return x?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+x+'</div>':''; };
   let h='<div class="ce-sheet open" onclick="if(event.target===this)hcClose()"><div class="ce-sheet-box hc-box" onscroll="hcScr=this.scrollTop">';
   h+='<div style="display:flex;align-items:center;gap:8px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">'+(add?'＋ Add a chore':esc((j.emoji||'☐')+' '+j.label))+'</div>'+(!add&&j.status==="retired"?_hhChip('Retired','#f3f4f6','#64748b'):'')/*DONEON_UI*/+((add||typeof hdoBtn!=="function")?'':hdoBtn(id))/*DONEON_UI_*/+'<button onclick="hcClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button></div>';
+  /*CPAUSE*/if(!add&&typeof chpTopHTML==="function") h+=chpTopHTML(id);/*CPAUSE_*/
   h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl(id,"emoji")+hcCtl(id,"label")+hcCtl(id,"pts")+'</div>'+hcCtl(id,"emojis");
   h+=lbl('Room',hcCtl(id,"room"))+lbl(add?'Area — this decides the gate':'Area',hcCtl(id,"area"))+lbl('Level',hcCtl(id,"level"))+((!add&&typeof hgLvNote==="function")?hgLvNote(id):'');   // HOUSEGRABLV_UI
   h+=sec(2,'When')+lbl('How often',hcCtl(id,"when"))+lbl('Days',hcCtl(id,"days"))+lbl('',hcCtl(id,"every"));
@@ -646,6 +648,7 @@ function hcCardHTML(){
   if(add) h+='<span style="flex:1;font-size:11px;color:var(--muted)">One row in the table; on the list right away under Take over.</span>'+_hhBtn("hcClose()",'Cancel',false,'#94a3b8')+_hhBtn("hcAddSave()",'Save',true,'#2B7A78');
   else if(j.status==="retired") h+=_hhBtn("hhSet('"+id+"','verdict','keep')",'↩ Bring back',false,'#2B7A78')+_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c');
   else h+=(j.who!=="grab"?hhGiveBtn(id):'')+_hhBtn("ktCleanToggle('"+id+"')",j.cleanDay?'🧽 Off the cleaning day ('+esc(j.cleanDay.slice(5))+')':'🧽 Send to the next cleaning day',!!j.cleanDay,'#16a34a')+_hhBtn("hhSet('"+id+"','verdict','retire')",'🚫 Retire',false,'#64748b');
+  /*CPAUSE*/if(!add&&j.status!=="retired"&&typeof chpBtnHTML==="function") h+=chpBtnHTML(id);/*CPAUSE_*/
   return h+'</div></div></div>';
 }
 // 🔍 Checks: what this room's chores say, each line opening the card. Read only. (Checks that need the engine — limits, turns — are step 3.)
@@ -662,7 +665,7 @@ function hcRulesHTML(rid,ids){ const J=hhJobs(), th='padding:4px 6px;font-size:1
   const rows=ids.slice().sort(function(a,b){ return (HH_LANES.findIndex(function(L){ return L[0]===hhLaneOf(J[a]); })-HH_LANES.findIndex(function(L){ return L[0]===hhLaneOf(J[b]); }))||((J[a].order||0)-(J[b].order||0))||String(J[a].label).localeCompare(String(J[b].label)); });
   let h='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);overflow:auto;margin-bottom:10px"><table style="border-collapse:collapse;min-width:100%;font-size:11px"><tr>'+['Chore','How often','If missed','Minutes','Who can','Turns','Time of day','Level','Room'].map(function(x){ return '<th style="'+th+'">'+x+'</th>'; }).join('')+'</tr>';
   rows.forEach(function(id,n){ const j=J[id], td='<td style="padding:4px 6px;border-bottom:1px solid #f1f5f4;vertical-align:top">', up=n&&J[rows[n-1]].who!=="grab"&&j.who!=="grab";
-    h+='<tr>'+td+'<span onclick="hcOpen(\''+id+'\')" style="cursor:pointer;font-weight:800;white-space:nowrap">'+esc((j.emoji||'☐')+' '+j.label)+'</span><div style="font-size:10px;color:var(--muted)">'+esc(hhWhoName(j.who))+'</div></td>'
+    h+='<tr>'+td+'<span onclick="hcOpen(\''+id+'\')" style="cursor:pointer;font-weight:800;white-space:nowrap">'+esc((j.emoji||'☐')+' '+j.label)+'</span><div style="font-size:10px;color:var(--muted)">'+esc(hhWhoName(j.who))/*CPAUSE*/+((typeof chpTag==="function")?chpTag(id):'')/*CPAUSE_*/+'</div></td>'
       +td+hcCtl(id,"when",1)+'<div style="margin-top:2px">'+hcCtl(id,"days",1)+'</div></td>'+td+(typeof cdrCell==="function"?cdrCell(id):'')+'</td>'+td+hcCtl(id,"minutes",1)+'</td>'
       +td+'<span style="white-space:nowrap">'+hcCtl(id,"can",1)+(up?' '+_hcChip(false,'↑ same',"hcCanSame('"+id+"','"+rows[n-1]+"')",1).replace('<button','<button title="Same people as the row above"'):'')+'</span></td>'
       +td+hcCtl(id,"turns",1)+'<div style="margin-top:2px">'+hcCtl(id,"deep",1)+'</div></td>'
@@ -819,6 +822,7 @@ function hpPersonHTML(){
   }
   h+='<div style="height:6px"></div></div>';
   h+=(typeof htdPersonHTML==="function")?htdPersonHTML(who):'';   // HOUSETODO: 📝 their one-time jobs, under Today
+  /*CPAUSE*/h+=(typeof chpPersonHTML==="function")?chpPersonHTML(who):'';/*CPAUSE_*/
   // The next seven days
   if(run){ h+='<div style="'+HP_CARD+'"><div style="padding:9px 12px;font-size:14px;font-weight:800">📆 This week <span style="font-size:11px;font-weight:600;color:var(--muted)">today and the 6 days after · house minutes vs limit · preview</span></div>';
     run.slice(0,7).forEach(function(p){ /*BRKSTAND*/if(p.rest&&typeof hbrkWeekRow==="function"){ h+=hbrkWeekRow(p,today); return; }/*BRKSTAND_*/ const mv=hpMovedOff(p,who), cnt={}; mv.forEach(function(m){ cnt[m.to]=(cnt[m.to]||0)+1; });
@@ -899,6 +903,26 @@ function hbrkLine(txt){ return '<div style="padding:3px 12px 6px;font-size:12px;
 function hbrkBox(iso){ const b=hbrkOf(iso); return b?'<div title="'+esc(b.name)+'" style="text-align:center;font-size:10px;font-weight:700;color:#64748b;padding:3px 2px 0">⏸ Chores paused</div>':''; }
 function hbrkWeekRow(p,today){ return '<div style="display:flex;align-items:center;gap:8px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12px"><span style="width:62px;font-weight:800;color:'+(p.iso===today?'#2B7A78':'#475569')+'">'+hpDay(p.iso)+'</span><span style="flex:1;font-weight:700;color:var(--muted)">⏸ Chores paused · '+esc(p.rest)+'</span></div>'; }
 // BREAKSTAND_UI_END
+// CHOREPAUSE_UI_START — ⏸ Pause / ▶ Resume on the Household pages (index.html CHOREPAUSE; her words 2026-12-04: "a pause button on
+// chores … when it's turned back on, it would pick up from when it started"; her "Yes, build it"). The chore card: "⏸ Pause" with its
+// actions; a paused chore's card says "⏸ Paused since Tue 12/1" with "▶ Resume". 👤 By person: the picked person's "⏸ Paused (n)",
+// each with "▶ Resume", so nothing paused is forgotten. Room pages (the grid's chore titles) and ⚙ Rules: a grey "⏸ Paused" on the
+// chore's own row; 🏠 Whole house: "⏸ n paused" on the room's line. The taps and the By person list: Mom, or Dad on his own link with
+// his code (chpOk); kids and viewers never see them. Each helper asks typeof first, so an older index.html without CHOREPAUSE draws
+// every page as before.
+function chpOn(){ return typeof chpIs==="function"&&typeof chpOk==="function"; }
+function chpTag(id){ const j=hhJobs()[id]; return (chpOn()&&chpIs(j))?' <span style="font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap">⏸ Paused</span>':''; }
+function chpRoomChip(ids){ if(!chpOn()) return ''; const J=hhJobs(), n=ids.filter(function(id){ return chpIs(J[id]); }).length; return n?_hhChip('⏸ '+n+' paused','#f1f5f9','#64748b'):''; }
+function chpSince(j){ return (typeof chpDay==="function"&&chpDay(j.pausedAt))||String(j.pausedAt||""); }
+function chpTopHTML(id){ const j=hhJobs()[id]; if(!chpOn()||!chpIs(j)) return '';
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-radius:10px;background:#f1f5f9;color:#475569;font-size:12.5px;font-weight:800"><span style="flex:1">⏸ Paused since '+esc(chpSince(j))+'<span style="display:block;font-size:11px;font-weight:600;color:var(--muted)">Off every list. Nothing counts as missed while it is paused.</span></span>'+(chpOk()?_hhBtn("chpTap('"+id+"',0)",'▶ Resume',true,'#2B7A78'):'')+'</div>'; }
+function chpBtnHTML(id){ const j=hhJobs()[id]; return (chpOn()&&chpOk()&&typeof chpCan==="function"&&chpCan(j))?_hhBtn("chpTap('"+id+"',1)",'⏸ Pause',false,'#64748b'):''; }
+function chpPersonHTML(who){ if(!chpOn()||!chpOk()) return ''; const J=hhJobs(), ids=Object.keys(J).filter(function(id){ return J[id]&&J[id].who===who&&chpIs(J[id]); }).sort(function(a,b){ return String(J[a].pausedAt).localeCompare(String(J[b].pausedAt))||String(J[a].label||"").localeCompare(String(J[b].label||""))||(a<b?-1:1); });
+  if(!ids.length) return '';
+  return '<div style="'+HP_CARD+'"><div style="padding:9px 12px;font-size:14px;font-weight:800">⏸ Paused ('+ids.length+') <span style="font-size:11px;font-weight:600;color:var(--muted)">off every list until you resume it</span></div>'
+    +ids.map(function(id){ const j=J[id]; return hpRow(id,j.emoji,j.label,_hhChip('since '+esc(chpSince(j)),'#f1f5f9','#64748b')+'<span onclick="event.stopPropagation()">'+_hhBtn("chpTap('"+id+"',0)",'▶ Resume',false,'#2B7A78')+'</span>'); }).join('')+'<div style="height:6px"></div></div>'; }
+function chpTap(id,on){ const r=on?(typeof chpPause==="function"?chpPause(id):null):(typeof chpResume==="function"?chpResume(id):null); if(typeof renderAll==="function") renderAll(); else hhRender(); return r; }
+// CHOREPAUSE_UI_END
 // ROOMNOW_START — 🔴 Now at the top of a room page (DESIGN_now_todo_schedule_2026-11-17 §2, slice A; her words 2026-11-17: "I like
 // with the laundry system how I have the laundry active area and the laundry to do, and then it also has the laundry schedule … if
 // those could be incorporated into all the rooms", and "Yes, build A"). What is live in this room today: every chore in it that is

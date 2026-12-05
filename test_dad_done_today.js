@@ -37,7 +37,8 @@ const HJS = (s => /^\/\/ DONEON_UI_START/m.test(s) ? DOA.outHouse(s) : s)(fs.rea
 
 // ── the app before: DADDONE taken out (each piece exactly once) ──
 const R = (s, a, b, l) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error("test_dad_done_today: the app before cannot be built — " + l + " found " + n + "×"); return s.replace(a, () => b); };
-const BASE_IDX = (() => { let s = doaOut(fs.readFileSync(process.env.DDT_BEFORE_SRC || IDX, "utf8"));
+const CPX = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js"));   // CHOREPAUSE (2026-12-04) uses DADDONE's gate (ktDoneOk / ktDoneBy): taken out first (its own test checks it)
+const BASE_IDX = (() => { let s = CPX.out(doaOut(fs.readFileSync(process.env.DDT_BEFORE_SRC || IDX, "utf8")));
   const re = /^\/\/ DADDONE_START[^\n]*\n[\s\S]*?^\/\/ DADDONE_END\n/m;
   if ((s.match(new RegExp(re.source, "gm")) || []).length !== 1) throw new Error("test_dad_done_today: the app before cannot be built — the DADDONE block");
   s = s.replace(re, "");
