@@ -17,7 +17,7 @@
  */
 const fs = require("fs");
 const path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const src = fs.readFileSync(process.env.HA_SRC || path.join(__dirname, "index.html"), "utf8");
 
 function slice(name) {
   const sig = "function " + name + "(";
@@ -136,7 +136,7 @@ console.log("🎯 synthetic, Thursday 9:30 AM (before school) — Monday's lefto
 console.log("wiring");
 ok("DAYGOAL block present", src.indexOf("// DAYGOAL_START") > 0 && src.indexOf("// DAYGOAL_END") > src.indexOf("// DAYGOAL_START"));
 ok("subject-spread skips today mid-day for arrivals", /if\(dn===today&&!_todayOpen&&!_fromToday\.has\(t\)\) return false;/.test(src));
-ok("receiving-day loop keeps only today's own cards mid-day", /if\(dn===today&&!_todayOpen\) tryHere=tryHere\.filter\(t=>_fromToday\.has\(t\)\);/.test(src));
+ok("receiving-day loop keeps only today's own cards mid-day", /if\(dn===today&&!_todayOpen\) tryHere=tryHere\.filter\(t=>_fromToday\.has\(t\)(\|\|\(_goalWait\.add\(t\),false\))?\);/.test(src));   // SWEEPPAST (2026-12-05): the cards it holds off today wait in the pool (test_sweep_no_past_day.js)
 ok("today's own pooled cards are tagged", /if\(idx===todayIdx\) _fromToday\.add\(t\);/.test(src));
 
 function toMinT(s) { const m = /(\d+):(\d+)\s*([AP]M)/.exec(s || ""); if (!m) return 0; return (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2]; }

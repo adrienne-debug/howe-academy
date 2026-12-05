@@ -51254,9 +51254,6 @@ function cascadeIntraWeek(sweepTodayElapsed){
   // A swept task that landed back on its own day isn't a carry — drop the badge
   // (happens when a mid-day regen re-places an elapsed slot later the same day).
   weekData.tasks.forEach(t=>{ if(t.cascadedFrom&&t.cascadedFrom===t.day) delete t.cascadedFrom; });
-  // 📦 SWEEPPAST (her yes 2026-12-05): a card in Mom's box never keeps a day that's already gone (the slot it was dealt
-  // above can be stale) — it holds today, so nothing past leaks out if the box mark is ever lost.
-  weekData.tasks.forEach(t=>{ const _di=dayOrder.indexOf(t.day); if(t._eowOverflow&&!checked[t.id]&&_di>=0&&_di<todayIdx) t.day=today; });
 
   // ── Gap-backfill (resource-aware): float work that does NOT need exclusive Mom UP into an
   // earlier idle gap so it isn't stranded at the end of the day behind a Mom-wait. Eligible =

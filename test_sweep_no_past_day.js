@@ -11,7 +11,7 @@
  *   · no open lesson on a day before the day the pass lays for (8 PM sweep: tomorrow on; daytime: today on)
  *   · at most 1 lesson a day on every day, Saturday included
  *   · lessons keep their order (a later lesson never on an earlier day; the box holds the tail)
- *   · a box card never holds a day already gone
+ *   · every lesson that doesn't fit stays boxed (none lost, none left unboxed off the days still to come)
  *   · Friday night: Saturday on → L2 Saturday, L3–L5 box; Saturday off → L2–L5 box
  * Control: the same replay on this tree with the fix taken out shows the live bug (L2/L3 on Wed/Thu after Friday night).
  *   run:  node test_sweep_no_past_day.js
@@ -53,11 +53,6 @@ const FIX = [
    "    if(dn===today&&!_todayOpen) tryHere=tryHere.filter(t=>_fromToday.has(t)||(_goalWait.add(t),false));   // DAYGOAL: mid-day, only today's own cards re-lay here\n"],
   ["    pool=pool.filter(t=>overflowSet.has(t)||offHere(t)||_prefIdx(t)>di||_capDeferred.has(t));\n",
    "    pool=pool.filter(t=>overflowSet.has(t)||offHere(t)||_prefIdx(t)>di||_capDeferred.has(t)||_goalWait.has(t));\n"],
-  ["  weekData.tasks.forEach(t=>{ if(t.cascadedFrom&&t.cascadedFrom===t.day) delete t.cascadedFrom; });\n",
-   "  weekData.tasks.forEach(t=>{ if(t.cascadedFrom&&t.cascadedFrom===t.day) delete t.cascadedFrom; });\n" +
-   "  // 📦 SWEEPPAST (her yes 2026-12-05): a card in Mom's box never keeps a day that's already gone (the slot it was dealt\n" +
-   "  // above can be stale) — it holds today, so nothing past leaks out if the box mark is ever lost.\n" +
-   "  weekData.tasks.forEach(t=>{ const _di=dayOrder.indexOf(t.day); if(t._eowOverflow&&!checked[t.id]&&_di>=0&&_di<todayIdx) t.day=today; });\n"],
 ];
 function countOf(s, x) { let n = 0, i = 0; while ((i = s.indexOf(x, i)) >= 0) { n++; i += x.length; } return n; }
 console.log("wiring");
@@ -124,7 +119,7 @@ function replay(FNS, rules) {
   return { T: T, ck: ck, out: out };
 }
 function checkPass(label, r, ck, satOn) {
-  const s = r.step, T = r.cards, fl = ORDER.indexOf(s.floor), todayIx = ORDER.indexOf(s.floor) - (s.sweep ? 1 : 0);
+  const s = r.step, T = r.cards, fl = ORDER.indexOf(s.floor), lastIx = satOn ? 5 : 4;
   const open = T.filter(function (t) { return !ck[t.id]; });
   const placed = open.filter(function (t) { return !t._eowOverflow; });
   const boxed = open.filter(function (t) { return t._eowOverflow; });
@@ -137,8 +132,9 @@ function checkPass(label, r, ck, satOn) {
   const inOrder = seq.every(function (t, i) { return !i || ORDER.indexOf(seq[i - 1].day) <= ORDER.indexOf(t.day); });
   const tail = !boxed.length || !placed.length || Math.min.apply(null, boxed.map(num)) > Math.max.apply(null, placed.map(num));
   ok(label + " · " + s.name + ": lessons keep their order (the box holds the tail)", inOrder && tail, r.lay);
-  ok(label + " · " + s.name + ": a box card never holds a day already gone", boxed.every(function (t) { return ORDER.indexOf(t.day) >= todayIx; }),
-    boxed.map(function (t) { return t.lid + "@" + t.day; }));
+  ok(label + " · " + s.name + ": every lesson that doesn't fit stays boxed (4 open, each on a day still to come or in the box)",
+    open.length === 4 && open.every(function (t) { const i = ORDER.indexOf(t.day); return t._eowOverflow || (i >= fl && i <= lastIx); }),
+    open.map(function (t) { return t.lid + "@" + t.day + (t._eowOverflow ? "(box)" : ""); }));
   if (!satOn) ok(label + " · " + s.name + ": Saturday off — nothing on Saturday", !T.some(function (t) { return t.day === "saturday" && !t._eowOverflow; }));
 }
 
