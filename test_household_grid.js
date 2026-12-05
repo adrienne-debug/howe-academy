@@ -115,7 +115,7 @@ console.log("Pickers (her report: a tap moved the row out of the card)");
   ok("Review area/floor and Levels use pickers too; no cycle buttons left in the views", !/onclick="hhCycle\(/.test(src.slice(src.indexOf("function hhRowHTML"),src.indexOf("// HOUSEHOLD_GRID_END")))&&!/onclick="hhRoomCycle\(/.test(src)&&!/onclick="hhLevelCycle\(/.test(src)&&/hhPickToggle\('"\+id\+"','area'\)/.test(src)&&/hhPickToggle\('"\+id\+"','level'\)/.test(src));
 }
 console.log("Wiring");
-{ ok("seven chips on the tab", /chip\('week','📆 Week'\)\+chip\('area','🗂 Area'\)\+chip\('room','🚪 Room'\)\+chip\('levels','🪜 Levels'\)/.test(src));
+{ ok("the grid's chips on the tab (HSCHED 2026-12-05: 📆 Week is now 📅 Schedule ▸ Week)", /chip\('area','🗂 Area'\)\+chip\('room','🚪 Room'\)\+chip\('levels','🪜 Levels'\)/.test(src) && src.indexOf("chip('today','📅 Schedule',hschOn(),'hschChip()')") >= 0 && /b\('week','Week'\)/.test(src));
   ok("hhSet accepts the plan fields", /\["area","floor","verdict","note","status","minutes","room","level","planCad"(,"can")?\]/.test(src));
   ok("no 🔀 in index.html", src.indexOf("🔀")<0); }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
