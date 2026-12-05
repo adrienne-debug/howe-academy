@@ -300,7 +300,7 @@ else {
   const strip = h => h.replace(/<button class="sn-tool" onclick="snMeal\('[^']*'\)">⏱ (Cooking timeline|Timeline)<\/button>/g, "");
   const data = SEASON(IDEAS(undefined, foodMap([dish("Rolls", "", null, "", { mid: "m_rolls" }), dish("Popcorn")]))); delete data.ideas.xmas.b1.meal; const N = world(), O = world({ sn: OLD_SN, noBm: true });
   [N, O].forEach(x => x.set(data, { xmas: { s1: { t: "Secret", by: "mom", hide: "hint", ts: 9, food: { f: { name: "Cake", ts: 1 } } } } }, EV()));
-  const pageOf = (x, f) => { f(x); x.T.draw(); return x.root.innerHTML; };
+  const pageOf = (x, f) => { f(x); x.T.draw(); return x.root.innerHTML.replace(/<button class="sn-v[^"]*" onclick="snViewSet\('crowd'\)">🍽 Menu(<small>[^<]*<\/small>)?<\/button>/g, ""); };   // CROWD (2026-12-04): a dated plan's new 🍽 Menu tab is not part of this comparison (test_crowd_menu.js covers it)
   ok("💡 Ideas list: identical", pageOf(N, () => {}) === pageOf(O, () => {}));
   ok("🍿 Food view: identical once the ⏱ Timeline buttons are taken out", strip(pageOf(N, x => x.W.snViewSet("food"))) === strip(pageOf(O, x => x.W.snViewSet("food"))) && /⏱ Timeline/.test(pageOf(N, () => {})));
   ok("the idea pop-up: identical once ⏱ Cooking timeline is taken out — and the button sits right after ＋ Add food", strip(pageOf(N, x => { x.W.snViewSet("ideas"); x.W.snOpenIdea("t1"); })) === strip(pageOf(O, x => { x.W.snViewSet("ideas"); x.W.snOpenIdea("t1"); }))

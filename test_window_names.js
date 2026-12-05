@@ -70,6 +70,7 @@ const SETS_OK = {
   HA_GARDEN_PACKS: "the crop packs share one registry: each does window.HA_GARDEN_PACKS = window.HA_GARDEN_PACKS || {}",
   HoweUSPics: "us_pics_1.js and us_pics_2.js are two halves of one picture set",
   _plMomOk: "library.js and play.js set the same Mom check (as on main 2026-12-01)",
+  _plLoading: "acttime.js and fullhouse.js each fetch play.js the way index.html's Play tab does, and set its own \"play.js is coming\" flag so the tab never fetches it twice (FULLHOUSE 2026-12-04)",
   onload: "the browser's own window.onload, not an app name",
 };
 // Old overlaps found by this test's first run on main (2026-12-01). Not this fix's to change; no NEW one may join them.

@@ -71,7 +71,8 @@ const L6 = require(path.join(__dirname, "test_fixtures", "ledger_l6_out.js"));
 const TM = require(path.join(__dirname, "test_fixtures", "trip_mode_out.js"));   // TRIPMODE (trip slice 7) touches hdOv's carry: taken out first   // L6 (↩ Do it again) sits on hdToggle's pay line: taken out first
 const GUC = require(path.join(__dirname, "test_fixtures", "grownup_cycle_out.js"));   // GROWNUPCYCLE (2026-12-03) sits on E's sort and hdOv: taken out first
 const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js"));   // BREAKSTAND (2026-12-03) sits on hdOv, E's day() and hpOv: taken out first (its own test checks it)
-const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dirname, file), "utf8"); s = GUC.out(BSO.out(s)); if (file === "house.js") s = CG.hjs(s); s = file === "index.html" ? L6.idx(TM.idx(s)) : file === "house.js" ? L6.hjs(s) : s;
+const DOA = require(path.join(__dirname, "test_fixtures", "done_on_a_date_out.js"));   // DONEON (✓ Done…, 2026-12-04) reads E's hdMissedOn: taken out first (its own test checks it)
+const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dirname, file), "utf8"); s = file === "index.html" ? DOA.outIndex(s) : file === "house.js" ? DOA.outHouse(s) : s; s = GUC.out(BSO.out(s)); if (file === "house.js") s = CG.hjs(s); s = file === "index.html" ? L6.idx(TM.idx(s)) : file === "house.js" ? L6.hjs(s) : s;
   const fb = file === "house.js" ? COVF.HJS_BLOCKS : COVF.IDX_BLOCKS.concat(["HDDONEEND"]) /* the done-no-drop fix sits on E: its guards go with MISSEDDAY */, fp = file === "house.js" ? COVF.HJS_PAIRS : COVF.IDX_PAIRS;
   blocks = fb.concat(blocks); pairs = fp.filter(x => x[2] !== "inE").map(x => [x[0], x[1]]).concat(pairs);
   blocks.forEach(b => { const re = new RegExp("^ *// " + b + "_START[^\\n]*\\n[\\s\\S]*?^ *// " + b + "_END\\n", "m"), n = (s.match(new RegExp(re.source, "gm")) || []).length;
@@ -522,7 +523,7 @@ for (const mode of ["preview", "off"]) {
       for (const [kid, label] of [["kid_a", "Dishes"], ["kid_b", "Sink"], ["kid_c", "Toys"], ["kid_a", n % 3 ? "Vacuum" : "Dust"], ["kid_b", n % 2 ? "Feed the cat" : "Mop"]]) { for (const slot of ["chores", "afternoon"]) { const i = S.A.run("(function(){ const d0=day; day=_todayDay; try{ return (rtStepsFor(" + J(slot) + "," + J(kid) + ",false,day)||[]).findIndex(function(x){ return x&&x.label===" + J(label) + "&&x.cad!=='none'&&cadDueOn(x.cad||'daily',day); }); } finally{ day=d0; } })()"); if (i >= 0 && (n + label.length) % 4) { S.A.run("(function(){ day=_todayDay; _rtMomTick=true; try{ toggleRtStep(" + J(slot) + "," + J(kid) + "," + i + "); } finally{ _rtMomTick=false; } })()"); break; } } }
       await S.w.flush(); await go(S.w, n, 18); sn.push(await SNAP(S, n)); await S.w.flush(); }
     Object.keys(sn[0].o).forEach(k => { if (sn[0].o[k] !== sn[1].o[k]) bad.push(isoN(n) + " " + k); });
-    Object.keys(sn[0].pv).forEach(k => { if (sn[0].pv[k] !== sn[1].pv[k]) pvd.push(isoN(n) + " " + k); });
+    Object.keys(sn[0].pv).forEach(k => { if (DOA.noBtn(sn[0].pv[k]) !== DOA.noBtn(sn[1].pv[k])) pvd.push(isoN(n) + " " + k); });
     if (mode === "preview" && n === 0) pvDiff.d0 = { n: sn[0].pv, o: sn[1].pv }; }
   ok(mode + " · every kid's four lists (Mom's device and a kid's), Mom's and Dad's lists, with their check marks: the app before's, 14 days", !bad.some(x => / (lists|kid)$/.test(x)), bad.filter(x => / (lists|kid)$/.test(x)).slice(0, 3));
   ok(mode + " · every 🧒 Kids today pop-up (4 kids × 5) and Kids' Corner: the app before's", !bad.some(x => / (pop_|kc)/.test(x)), bad.filter(x => / (pop_|kc)/.test(x)).slice(0, 3));

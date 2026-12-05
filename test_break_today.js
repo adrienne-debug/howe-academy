@@ -95,7 +95,8 @@ function strip(src){
 console.log("the change is where it should be");
 ok("every BRKTODAY change is in index.html exactly once ("+CHANGES.length+")",CHANGES.every(c=>count(SRC,c[2])===1));
 const BASE=strip(SRC);
-ok("stripped, no BRKTODAY is left and the file is shorter",BASE.indexOf("BRKTODAY")<0&&BASE.indexOf("schoolOffToday")<0&&BASE.length<SRC.length);
+const noHT=s=>s.replace(/\/\/ 🎄 HOLTODAY_START[\s\S]*?\/\/ HOLTODAY_END\n/,"");   // 🎄 HOLTODAY (2026-12-04) asks this one rule (schoolOffToday) for "is today already a break"; its block is left out of this one question (test_holiday_today.js)
+ok("stripped, no BRKTODAY is left and the file is shorter",BASE.indexOf("BRKTODAY")<0&&noHT(BASE).indexOf("schoolOffToday")<0&&BASE.length<SRC.length);
 ok("…and every old line is back exactly once",CHANGES.every(c=>count(BASE,c[1])===1));
 ok("ONE rule: schoolOffToday() is scheduleBreakToday() (the Schedule tab's own test) — or, since BWNOWEEK, a week the board doesn't hold — defined once",count(SRC,"function schoolOffToday(){ try{ return !!scheduleBreakToday()||(typeof boardWeekIsThisWeek===\"function\"&&!boardWeekIsThisWeek()); }catch(e){ return false; } }")===1&&count(SRC,"function schoolOffToday(")===1);
 ok("every guard asks schoolOffToday() (no second way to decide)",CHANGES.filter(c=>c[0]!=="helper").every(c=>c[2].indexOf('schoolOffToday()')>0&&c[2].replace(c[1],"").indexOf("scheduleBreakToday")<0));
