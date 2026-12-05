@@ -28,11 +28,16 @@ const fs = require("fs"), path = require("path"), os = require("os");
 const W = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 900) + ")" : "")); } };
 const J = x => JSON.stringify(x), clone = x => x == null ? x : JSON.parse(J(x));
-const IDX = process.env.DDT_INDEX || path.join(__dirname, "index.html"), HJS = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
+// DONEON (✓ Done…, 2026-12-04) replaces the two ✓ Done today buttons this file checks, on the same gate: it is taken out of the tree
+// first (its own test, test_done_on_a_date.js, checks it), so this file keeps checking DADDONE as it was built.
+const DOA = require(path.join(__dirname, "test_fixtures", "done_on_a_date_out.js")), doaOut = s => /^\/\/ DONEON_START/m.test(s) ? DOA.outIndex(s) : s;
+const IDX = (() => { const f = path.join(os.tmpdir(), "ddt_doa_" + process.pid + ".html"); fs.writeFileSync(f, doaOut(fs.readFileSync(process.env.DDT_INDEX || path.join(__dirname, "index.html"), "utf8")));
+  process.on("exit", () => { try { fs.unlinkSync(f); } catch (e) {} }); return f; })();
+const HJS = (s => /^\/\/ DONEON_UI_START/m.test(s) ? DOA.outHouse(s) : s)(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
 
 // ── the app before: DADDONE taken out (each piece exactly once) ──
 const R = (s, a, b, l) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error("test_dad_done_today: the app before cannot be built — " + l + " found " + n + "×"); return s.replace(a, () => b); };
-const BASE_IDX = (() => { let s = fs.readFileSync(process.env.DDT_BEFORE_SRC || IDX, "utf8");
+const BASE_IDX = (() => { let s = doaOut(fs.readFileSync(process.env.DDT_BEFORE_SRC || IDX, "utf8"));
   const re = /^\/\/ DADDONE_START[^\n]*\n[\s\S]*?^\/\/ DADDONE_END\n/m;
   if ((s.match(new RegExp(re.source, "gm")) || []).length !== 1) throw new Error("test_dad_done_today: the app before cannot be built — the DADDONE block");
   s = s.replace(re, "");

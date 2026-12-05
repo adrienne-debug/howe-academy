@@ -28,6 +28,7 @@ if (!BASE) { try { const b = cp.execSync("git show 9cd01552:index.html", { cwd: 
 console.log("(main: " + (BASE || "none — git show failed; the checks against main are skipped") + ")");
 const J = o => JSON.stringify(o), KIDS = ["kid_a", "kid_b", "kid_c", "kid_d"], SLOTS = ["morning", "afternoon", "chores", "evening"];
 const unLS = s => String(s).replace(/ <span class=\\*"ls-fire\\*"[^>]*>🔥 \d+<\/span>/g, "").replace(/<div class=\\*"ls-four\\*"[^>]*>.*?<\/div>/g, "");   // LISTSTREAK (P2): the 🔥 streak's own markup, left out of the comparisons with older copies (test_list_streak.js checks it)
+const nb = h => typeof h === "string" ? require("./test_fixtures/done_on_a_date_out.js").noBtn(h) : h;   // DONEON (2026-12-04): the ✓ Done… buttons are not main's (test_done_on_a_date.js checks them)
 const ED = /<span onclick="event\.stopPropagation\(\);hcGo\('([^']*)'\)" title="Edit this chore" style="[^"]*">✎<\/span>/g;
 const strip = h => h.replace(ED, ""), ids = h => [...h.matchAll(ED)].map(m => m[1]);
 const dOf = n => new Date(2026, 10, 16 + n), go = (w, n, h, mi) => { const d = dOf(n); return w.at(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, mi || 0); };
@@ -159,7 +160,7 @@ if (BASE) {
   console.log("\n── C · every existing tap on these places is main's ──");
   for (const kind of ["plan", "lists"]) {
     const N = await mk(kind, IDX), O = await mk(kind, BASE), a = await dev(N, "mom", "A"), b = await dev(O, "mom", "A");
-    const pn = places(a), po = places(b), fn = flat(pn), fo = flat(po);
+    const pn = places(a), po = places(b), fn = flat(pn).map(nb), fo = flat(po);
     ok(kind + " · Mom's view with the ✎ taken out = main's, every place byte for byte (" + fn.length + " drawings)", J(fn.map(strip)) === J(fo), fn.map(strip).findIndex((h, i) => h !== fo[i]));
     ok(kind + " · …the same handlers in the same order, apart from hcGo", J(fn.map(h => handlers(h).filter(x => !/hcGo\(/.test(x)))) === J(fo.map(handlers)));
     const inside = fn.reduce((a2, h) => a2.concat(edInsideTap(h)), []);
@@ -174,7 +175,7 @@ if (BASE) {
     ok(kind + " · each of the " + H.length + " taps (" + kinds.join(", ").slice(0, 160) + ") writes what main writes and leaves the same database (" + wrote + " writes)", same && wrote > 10, firstBad);
     ok(kind + " · …those taps include the check-offs, Mom's and Dad's ticks and the grabs", ["mcToggle", "dcToggle", "mdKidTick", "gbInstant", "gbClaim"].every(k => kinds.indexOf(k) >= 0) && (kind !== "plan" || kinds.indexOf("hdGrabDone") >= 0), kinds);
     a.run("ldsrOn=function(){ return false; };laundryNeedsYou=function(){ return false; };1");   // LAUNDRY_MYDAY3 (her words 2026-11-21: "So those buttons, I would love them to be on mom and dad's day"): a tap above starts a load, and My day's 🫧 Machines now now draws Household's stage row, 🔴 light and hold key on purpose — set aside here, the rest must still be main's
-    ok(kind + " · after all of them, Mom's view with the ✎ taken out is still main's (My day's laundry stage buttons aside — LAUNDRY_MYDAY3)", J(flat(places(a)).map(strip).map(h => typeof h === "string" ? h.replace(/data-lho="jbnc"/g, 'data-lho="bnc"') : h)) === J(flat(places(b))));
+    ok(kind + " · after all of them, Mom's view with the ✎ taken out is still main's (My day's laundry stage buttons aside — LAUNDRY_MYDAY3)", J(flat(places(a)).map(nb).map(strip).map(h => typeof h === "string" ? h.replace(/data-lho="jbnc"/g, 'data-lho="bnc"') : h)) === J(flat(places(b))));
   }
 }
 
@@ -206,7 +207,7 @@ if (BASE) {
   }
   console.log("\n── F · Take over off, the old pool, no table: no ✎, main's ──");
   for (const kind of ["off", "old", "none"]) {
-    const N = await mk(kind, IDX), O = await mk(kind, BASE), a = await dev(N, "mom"), b = await dev(O, "mom"), pn = places(a), fn = flat(pn), fo = flat(places(b));
+    const N = await mk(kind, IDX), O = await mk(kind, BASE), a = await dev(N, "mom"), b = await dev(O, "mom"), pn = places(a), fn = flat(pn).map(nb), fo = flat(places(b));
     const exp = kind === "old" ? "only on rows of the table (Mom's, Dad's, the kids' lists, ×2), none on the old pool's cards" : "no ✎ at all";
     if (kind === "old") ok("old · the old Up for Grabs pool (switch off): no ✎ on its cards; the rest as with the switch on", pn.grabs.every(h => h.split('<div class="grab-card').slice(1).filter(c => c.indexOf('style="border:2px solid #f59e0b"') < 0).every(c => ids(c).length === 0)) && J(fn.map(strip)) === J(fo), exp);
     else ok(kind + " · " + (kind === "off" ? "Take over off" : "a family with no table") + ": " + exp + ", every place = main's", J(fn) === J(fo) && fn.join("").indexOf("hcGo(") < 0, fn.findIndex((h, i) => h !== fo[i]));
