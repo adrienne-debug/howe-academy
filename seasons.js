@@ -392,7 +392,7 @@ function itemHTML(it){
   const st=state(it),W=whens(it),id=esc(it.id),wants=keys(it.want);
   let b="";
   if(st==="todo")b='<button class="sn-go" onclick="snSched(\''+id+'\')">📅 Schedule</button>';
-  else if(st==="sched")b='<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ Did it</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W.filter(w=>w.d>=today())[0].id)+'\')">↪ Move</button>';
+  else if(st==="sched")b='<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ Did it</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W.filter(w=>w.d>=today())[0].id)+'\')">↪ Move</button>'+tmBtn(it.id,W.filter(w=>w.d>=today())[0].id);   // SEASONTIME: ⏰ Time for the next day ahead
   else if(st==="past")b='<button class="sn-go" onclick="snDid(\''+id+'\')">✓ Yes</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W[W.length-1].id)+'\')">↪ Move</button><button class="sn-tool" onclick="snSkip(\''+id+'\')">🌙</button>';
   else if(st==="skip")b='<button class="sn-tool" onclick="snUnskip(\''+id+'\')">↩ Bring back</button>';
   return '<div class="sn-item'+(st==="skip"||st==="done"?" dim":"")+'"><button class="sn-ib" onclick="snOpenIdea(\''+id+'\')">'
@@ -573,7 +573,7 @@ function ideaSheet(){
     const st=state(it),W=whens(it),id=esc(it.id);
     h+='<div class="sn-lab">When</div>';
     if(!W.length)h+='<div class="sn-sub">'+(st==="skip"?"🌙 Not this year.":"Not scheduled yet.")+'</div>';
-    W.forEach(w=>{h+='<div class="sn-when"><span>'+(w.k==="on"?"🤐 ":"📅 ")+whenTxt(w)+'</span><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(w.id)+'\')">↪ Move</button><button class="sn-tool" onclick="snUnsched(\''+id+'\',\''+esc(w.id)+'\')">✕ Take off</button></div>';});
+    W.forEach(w=>{h+='<div class="sn-when"><span>'+(w.k==="on"?"🤐 ":"📅 ")+whenTxt(w)+'</span><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(w.id)+'\')">↪ Move</button>'+tmBtn(it.id,w.id)/* SEASONTIME */+'<button class="sn-tool" onclick="snUnsched(\''+id+'\',\''+esc(w.id)+'\')">✕ Take off</button></div>';});
     if(W.length>1)h+='<div class="sn-acts"><button class="sn-tool sn-del" onclick="snUnschedAll(\''+id+'\')">'+(snEdit.askOff?"Tap again to take all "+W.length+" off":"✕ Take all "+W.length+" days off")+'</button></div>';   // SEASONREPEAT
     h+='<div class="sn-acts">'+(st==="skip"?"":'<button class="sn-go" onclick="snSched(\''+id+'\')">'+(W.length?"＋ Another day":"📅 Schedule")+'</button>')
       +(st==="done"?'<button class="sn-tool" onclick="snUndid(\''+id+'\')">↩ Not done after all</button>':(st==="skip"?"":'<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ We did it</button>'))
@@ -604,7 +604,7 @@ function schedSheet(){
   let h='<div class="sn-h2">'+(mv?"↪ Move":"📅 Schedule")+' — '+esc(it.t)+'</div>';
   h+='<div class="sn-sub">'+(mv?"Now on "+whenTxt(mv)+". ":"")+(h0==="hint"?"✨ The family calendar will only say “"+SN_HINT_TITLE+"”."
     :(h0==="none"?"🤐 Nothing goes on the family calendar. Only you see the day, here.":((!mv&&e.mode&&e.mode!=="one")?"Each day goes on the family calendar for everyone.":"Tap a day. It goes on the family calendar for everyone.")))+'</div>';
-  h+='<div class="sn-form">'+field("time","Time (optional)","2:00 PM")+holdRows(e,h0);
+  h+='<div class="sn-form">'+field("time",(mv||e.mode==="week")?"Time (optional)":TM_FIRST/* SEASONTIME */,"2:00 PM")+holdRows(e,h0);
   if(h0!=="none")h+='<label class="sn-fl"><span>For</span><select onchange="snSet(\'who\',this.value)"><option value="family"'+(e.form.who==="family"?" selected":"")+'>The whole family</option>'
     +roster().map(k=>'<option value="'+esc(k.id)+'"'+(e.form.who===k.id?" selected":"")+'>'+esc(k.name)+'</option>').join("")+'</select></label>';
   h+='</div>';
@@ -672,7 +672,7 @@ function lineSheet(){
 }
 function sheetHTML(){
   if(!snEdit)return "";
-  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:crowdSheetOf(snEdit.type)?crowdSheet()/* CROWD */:snEdit.type==="menu"?menuSheet():(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
+  const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:crowdSheetOf(snEdit.type)?crowdSheet()/* CROWD */:snEdit.type==="menu"?menuSheet():snEdit.type==="sntime"?tmSheet()/* SEASONTIME */:(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
   return '<div id="sn-sheet" onclick="if(event.target.id===\'sn-sheet\')snCancel()"><div class="sn-sh"><button class="sn-x" onclick="snCancel()">✕</button>'+inner+'</div></div>';
 }
 
@@ -839,7 +839,7 @@ function holdRows(e,h){
     +'<div class="sn-sub sn-holdwhy'+(e.holdWhy?" no":"")+'">'+SN_HOLD_WHY+'</div>';
 }
 function snHold(el){   // as evHoldTick: ticking it without a readable start + end un-ticks it, and the line under it turns red
-  const e=snEdit;if(!e||e.type!=="sched"||!el)return;
+  const e=snEdit;if(!e||(e.type!=="sched"&&e.type!=="sntime"/* SEASONTIME */)||!el)return;
   if(!el.checked){e.form.hold=false;return;}
   if(holdLen(e)!=null){e.form.hold=true;if(e.holdWhy){e.holdWhy=false;draw();}return;}
   el.checked=false;e.form.hold=false;e.holdWhy=true;draw();
@@ -900,7 +900,7 @@ function snPickDay(d){
   else if(mv){const o={d};if(time)o.time=time;up[b+"/on/"+mv.id]=o;}
   else nightPaths(it,h,b,d,time,forWho,up,hb);
   if(it.skip)up[b+"/skip"]=null;
-  apply(up);snEdit=null;toast((h==="none"?"🤐 ":"📅 ")+(it.t||"Idea")+" → "+fmtDay(d));draw();
+  apply(up);snEdit=null;toast((h==="none"?"🤐 ":"📅 ")+(it.t||"Idea")+" → "+fmtDay(d)+(time?"":TM_LATER/* SEASONTIME */));draw();
 }
 function offPaths(it,b,only,up){   // take an idea's day(s) off: the event goes, and the idea's link to it
   whens(it).forEach(w=>{if(only&&w.id!==only)return;if(w.k==="ev"){up["calendar/events/"+w.id]=null;up[b+"/ev/"+w.id]=null;}else up[b+"/on/"+w.id]=null;});
@@ -922,6 +922,45 @@ function snSkip(iid){   // 🌙 Not this year: parked without guilt — and off 
   const b=base(sid,iid,hideOf(it)),up=offPaths(it,b,null,{});up[b+"/skip"]=true;apply(up);snEdit=null;toast("🌙 Not this year");stillOn(ideaLines(it,"food"));draw();
 }
 function snUnskip(iid){const sid=curSid();if(!flush(iid))return;const it=idea(sid,iid);if(!it)return;const up={};up[base(sid,iid,hideOf(it))+"/skip"]=null;apply(up);snEdit=null;draw();}
+
+// SEASONTIME_START — ⏰ a time on a day already scheduled (approved by Mom, the app's owner, 2026-12-04 "Yes, build it"). Another
+// family's mom put an idea on a day and "can not figure out how to put in a time": the 📅 pop-up's time box only counts when it is
+// typed BEFORE the day is tapped. So: (1) ⏰ Time beside ↪ Move on every scheduled day (the idea's When rows, and on the card for the
+// next day ahead) opens a small pop-up — Time, plus the Ends box and "⏰ Hold this time" (holdRows / holdBits, Mom's lens only, never
+// for a 🤐) — and Save changes ONLY that day's time (and mins / hold): calendar/events/<id>/time (+ mins / hold set or removed, never
+// false/0, the ↪ Move path's shape) or, for a 🤐 date, …/on/<id>/time. Never its date, never its who. Empty = no time.
+// (2) the 📅 pop-up says to type the time first; a day saved with no time says ⏰ Time is there for later. (3) the row already shows
+// the time (whenTxt: "📅 Tue Dec 15 · 11:30 AM") — the card and the When rows both use it.
+// Every write goes through apply() (SN_OK already admits both paths; nothing new), so ?dryrun=1 writes nothing. Mom only.
+const TM_FIRST="⏰ Time (optional): type it first, then tap the day", TM_LATER=" · add a time any time with ⏰ Time";
+function tmMom(){return !(typeof momHere==="function"&&!momHere());}
+function tmBtn(iid,wid){return tmMom()?'<button class="sn-tool" onclick="snTime(\''+esc(iid)+'\',\''+esc(wid)+'\')">⏰ Time</button>':"";}
+function tmWhen(e){const it=idea(e.sid,e.id);return it?whens(it).find(w=>w.id===e.when)||null:null;}
+function snTime(iid,wid){
+  if(!tmMom())return false;const sid=curSid();if(!flush(iid))return false;const it=idea(sid,iid);if(!it)return false;
+  const w=whens(it).find(x=>x.id===wid);if(!w)return false;const r=w.k==="ev"?evs()[w.id]:null;
+  snEdit={type:"sntime",sid,id:iid,when:w.id,form:{time:w.time||"",end:holdEndOf(r),hold:!!(r&&holdOk()&&evHeld(r))}};draw();return true;
+}
+function tmSheet(){
+  const e=snEdit,it=idea(e.sid,e.id),w=tmWhen(e),foot='<button class="sn-tool" onclick="snCancel()">Cancel</button></div>';
+  if(!it||!w)return '<div class="sn-sub">That day is gone.</div><div class="sn-acts sn-foot">'+foot;
+  let h='<div class="sn-h2">⏰ Time — '+esc(it.t)+'</div><div class="sn-sub">'+(w.k==="on"?"🤐 ":"📅 ")+fmtDay(w.d)+'. Only the time changes — the day stays. Leave it empty for no time.</div>';
+  h+='<div class="sn-form">'+field("time","Time","2:00 PM")+holdRows(e,hideOf(it))+'</div>';
+  h+='<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snTimeSave()">Save</button>'+foot;
+  return h+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+function snTimeSave(){
+  const e=snEdit;if(!e||e.type!=="sntime"||!tmMom())return false;
+  const it=idea(e.sid,e.id),w=tmWhen(e);if(!it||!w){snEdit=null;draw();return false;}
+  const h=hideOf(it),time=schedTime(e),up={};
+  if(w.k==="ev"){const hb=holdBits(e,h);if(hb===null){holdNo(e);return false;}   // ⏰ ticked but no readable length: say why, save nothing
+    const p="calendar/events/"+w.id+"/";up[p+"time"]=time;
+    if(holdOk()){up[p+"mins"]=hb.mins||null;up[p+"hold"]=hb.hold?true:null;}}   // as ↪ Move: the new length/switch, or cleared
+  else up[base(e.sid,e.id,h)+"/on/"+w.id+"/time"]=time||null;
+  apply(up);snEdit=null;toast("⏰ "+(it.t||"Idea")+" · "+fmtDay(w.d)+(time?" · "+time:" · no time"));draw();return true;
+}
+Object.assign(window,{snTime,snTimeSave});
+// SEASONTIME_END
 
 // ── slice 2: supplies · to-dos · book by ─────────────────────────────────────
 function atHome(){try{return typeof tab!=="undefined"&&tab==="moms-plan"&&!(typeof momSchedView!=="undefined"&&momSchedView)&&(typeof mpSubView==="undefined"||!mpSubView||mpSubView==="plan");}catch(e){return false;}}
