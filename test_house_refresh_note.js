@@ -96,8 +96,10 @@ function tap(B, v) { try { B.A.run(SETV); B.A.run("hhGo(" + JSON.stringify(v) + 
 const NOTE = "This part of Household could not open.";
 const WORDS = "Your app may be out of date. Tap Refresh. If you still see this after a refresh, something here is broken.";
 const isNote = h => h.indexOf(NOTE) >= 0 && h.indexOf(WORDS) >= 0 && h.indexOf('onclick="hrReload()"') >= 0 && h.indexOf("Refresh</button>") >= 0;
-const hasChips = h => h.indexOf("hhGo('rooms')") >= 0 && h.indexOf("hhGo('person')") >= 0 && h.indexOf("hhGo('today')") >= 0 && h.indexOf("📅 Today</button></div>") >= 0;
-const head = h => h.slice(0, h.indexOf("📅 Today</button></div>"));
+// HSCHED (2026-12-05): 📅 Today and 📆 Week are one 📅 Schedule chip (hschChip()) at the row's end; an older page still draws 📅 Today
+const rowEnd = h => { const i = h.indexOf("📅 Schedule</button></div>"); return i >= 0 ? i : h.indexOf("📅 Today</button></div>"); };
+const hasChips = h => h.indexOf("hhGo('rooms')") >= 0 && h.indexOf("hhGo('person')") >= 0 && (h.indexOf('onclick="hschChip()"') >= 0 || h.indexOf("hhGo('today')") >= 0) && rowEnd(h) >= 0;
+const head = h => h.slice(0, rowEnd(h));
 const errs = B => B.A.logs.filter(l => /^error .*Household tab could not draw/.test(l));
 const dbgs = B => B.db.debug.filter(d => /Household tab could not draw/.test(String(d.msg || "")));
 // a non-Mom viewer who reaches Household: Dad's own link (?kiosk=dad), Mom mode off (on Mom's Day without it, the code lock shows)
