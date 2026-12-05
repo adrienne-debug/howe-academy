@@ -25,7 +25,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), cp = requi
 const FAULTS = [
   ["the folds drawn on every room", "h", 'function krRoomHTML(rid){ if(rid!=="kitchen"||', 'function krRoomHTML(rid){ if('],
   ["the old way in lands on 🏠 Whole house", "h", 'hhRmSel=krHas()?"kitchen":"";', 'hhRmSel="";'],
-  ["renderHousehold forgets the old way in", "i", '/*KITCHENROOM*/if(hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*/', ''],
+  ["renderHousehold forgets the old way in", "i", ' /*KITCHENROOM*/if(typeof hhView!=="undefined"&&hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*/', ''],
   ["Today lets anyone tick a kid's row", "h", "+'<div onclick=\"'+(mom||!hhIsKid(r.who)?r.on:'')+'\"", "+'<div onclick=\"'+(r.on)+'\""],
   ["By kind lists the room grid's rows, not the chip's", "h", "function krKindsHTML(){ const J=hhJobs(), ids=ktRows(),", "function krKindsHTML(){ const J=hhJobs(), ids=(hhRoomChores().kitchen||[]),"],
   ["Pull in shown when not Mom", "h", '+(mom?_hhBtn("ktPullOpen=!ktPullOpen;hhRender()"', '+(true?_hhBtn("ktPullOpen=!ktPullOpen;hhRender()"'],
@@ -247,7 +247,7 @@ for (const mode of ["preview", "off", "on"]) {
 
 console.log("\n── E · the source ──");
 ok("house.js: one KITCHENROOM block with her words and date; one marked line on the room page", HJS.split("// KITCHENROOM_START").length === 2 && HJS.split("// KITCHENROOM_END").length === 2 && /2026-12-05/.test(HJS.slice(HJS.indexOf("// KITCHENROOM_START"), HJS.indexOf("// KITCHENROOM_START") + 600)) && /definitely a duplication/.test(HJS) && HJS.split("/*KITCHENROOM*/if(!none&&typeof krRoomHTML===\"function\")").length === 2);
-ok("index.html: hhKitchenHTML is gone (so its chip is not drawn); one marker line; one marked redirect, typeof-guarded", !/function hhKitchenHTML\(/.test(IDX_SRC) && IDX_SRC.split("// KITCHENROOM: hhKitchenHTML").length === 2 && IDX_SRC.split('/*KITCHENROOM*/if(hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*/').length === 2);
+ok("index.html: hhKitchenHTML is gone (so its chip is not drawn); one marker line; one marked redirect, typeof-guarded", !/function hhKitchenHTML\(/.test(IDX_SRC) && IDX_SRC.split("// KITCHENROOM: hhKitchenHTML").length === 2 && IDX_SRC.split('/*KITCHENROOM*/if(typeof hhView!=="undefined"&&hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*/').length === 2);
 ok("the chip's own functions stay in index.html (the chore card, 🔍 Checks, ✓ Done… and Dad's card use them)", ["ktRows", "ktTodayRows", "ktRowHTML", "ktActsHTML", "ktCleanToggle", "ktRetire", "ktPullDismiss", "ktOverlaps", "ktAskSettingHTML", "ktSecToggle"].every(f => new RegExp("function " + f + "\\(").test(IDX_SRC)));
 const words = ["☑️ Tick off today · ", "🍳 By kind · ", "➕ Pull in · "];
 ok("the new words on screen: short, plain, no em dash", words.every(w => HJS.indexOf("'" + w) >= 0 && !/—/.test(w)));

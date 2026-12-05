@@ -2,7 +2,7 @@
  * test_fixtures/kitchen_room_out.js — KITCHENROOM (Household's 🍳 Kitchen chip folded into 🗺 Rooms ▸ Kitchen; her words 2026-12-05,
  * "It feels like it's definitely a duplication.", then "Yes, build both") taken out of this tree, for a test that rebuilds "the app
  * before" from the tree itself. index.html: the one marker line where hhKitchenHTML stood gets the function back (its text below, as
- * it was), and the renderHousehold line marked /*KITCHENROOM*​/…/*KITCHENROOM_*​/ goes. house.js: the KITCHENROOM block and the
+ * it was), and the piece of renderHousehold's HOUSESLIM line marked /*KITCHENROOM*​/…/*KITCHENROOM_*​/ (and its note) goes. house.js: the KITCHENROOM block and the
  * one marked line in hhRoomsPageHTML go. test_kitchen_room.js checks the result is the tree the branch grew from, byte for byte.
  *   const KR=require("./test_fixtures/kitchen_room_out.js"); KR.out(indexOrHouseSrc)
  */
@@ -14,6 +14,8 @@ function out(s) {
   return s
     .replace(MARKLINE, () => HHKITCHEN)
     .replace(/^\/\/ KITCHENROOM_START[\s\S]*?^\/\/ KITCHENROOM_END\n/gm, "")
-    .replace(/^[ \t]*\/\*KITCHENROOM\*\/(?:(?!\/\*KITCHENROOM)[\s\S])*?\/\*KITCHENROOM_\*\/[^\n]*\n/gm, "");
+    .replace(/^[ \t]*\/\*KITCHENROOM\*\/(?:(?!\/\*KITCHENROOM)[\s\S])*?\/\*KITCHENROOM_\*\/[^\n]*\n/gm, "")   // a whole marked line (house.js)
+    .replace(/ \/\*KITCHENROOM\*\/(?:(?!\/\*KITCHENROOM)[\s\S])*?\/\*KITCHENROOM_\*\//g, "")   // a marked piece inside a line (renderHousehold's HOUSESLIM line)
+    .replace(" · 🍳 KITCHENROOM: the old Kitchen chip's way in lands on 🗺 Rooms ▸ Kitchen\n", "\n");
 }
 module.exports = { out, outIndex: out, outHouse: out, HHKITCHEN };
