@@ -19,12 +19,14 @@ const FX=JSON.parse(require("fs").readFileSync(path.join(__dirname,"living_demo_
 // connection diary's boot entry (connDiary/…/boots/…/lsKB, the device's storage size, rounded to a KB) then lands on another whole KB
 // in some byte-for-byte database comparisons against older trees. test_wellness_private.js checks WELLPRIV itself.
 const _wpCopies={};
-function wpFree(p){ const fs=require("fs"); if(_wpCopies[p]) return _wpCopies[p];
+function wpFree(p){ const fs=require("fs");
   let src; try{ src=fs.readFileSync(p,"utf8"); }catch(e){ return p; }
-  if(src.indexOf("// WELLPRIV_START")<0) return (_wpCopies[p]=p);
-  const t=path.join(require("os").tmpdir(),"house_world_wpfree_"+process.pid+"_"+Object.keys(_wpCopies).length+".html");
+  if(src.indexOf("// WELLPRIV_START")<0) return p;
+  const key=require("crypto").createHash("sha1").update(src).digest("hex");   // by content: a test may rewrite one path with another copy (a planted fault)
+  if(_wpCopies[key]) return _wpCopies[key];
+  const t=path.join(require("os").tmpdir(),"house_world_wpfree_"+process.pid+"_"+key.slice(0,12)+".html");
   fs.writeFileSync(t,require(path.join(__dirname,"wellpriv_out.js")).out(src)); process.on("exit",function(){ try{ fs.unlinkSync(t); }catch(e){} });
-  return (_wpCopies[p]=t); }
+  return (_wpCopies[key]=t); }
 const K=o=>Object.assign({src:{kind:"routine"},status:"active",area:"cleaning",verdict:"",note:"",level:1},o);
 // The table. Mon 11/16 is day 0 of the replay; wk: 0 = Monday.
 function jobs(){ return {
