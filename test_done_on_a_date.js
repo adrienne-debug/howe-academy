@@ -35,9 +35,9 @@ const B_IDX = (() => { const t = path.join(fs.mkdtempSync(path.join(os.tmpdir(),
 
 console.log("0. the marks");
 ok("one DONEON block in index.html, one DONEON_UI block in house.js", SRC.split("// DONEON_START").length === 2 && SRC.split("// DONEON_END").length === 2 && HJS.split("// DONEON_UI_START").length === 2 && HJS.split("// DONEON_UI_END").length === 2);
-ok("every marked insertion is closed (index.html 6, house.js 2)", (SRC.match(/\/\*DONEON\*\//g) || []).length === 6 && (SRC.match(/\/\*DONEON_\*\//g) || []).length === 6 && (HJS.match(/\/\*DONEON_UI\*\//g) || []).length === 2 && (HJS.match(/\/\*DONEON_UI_\*\//g) || []).length === 2);
+ok("every marked insertion is closed (index.html 5, house.js 2 + the 🔴 Today row's 1, moved there by KITCHENROOM 2026-12-05)", (SRC.match(/\/\*DONEON\*\//g) || []).length === 5 && (SRC.match(/\/\*DONEON_\*\//g) || []).length === 5 && (HJS.match(/\/\*DONEON_UI\*\//g) || []).length === 2 && (HJS.match(/\/\*DONEON_UI_\*\//g) || []).length === 2 && (HJS.match(/\/\*DONEON\*\//g) || []).length === 1 && (HJS.match(/\/\*DONEON_\*\//g) || []).length === 1);
 ok("the block cites her words and the date", /DONEON_START[^\n]*2026-12-04/.test(SRC) && /when was it done\?/.test(SRC.slice(SRC.indexOf("// DONEON_START"), SRC.indexOf("// DONEON_END"))));
-ok("house.js calls index.html only behind a typeof guard", /\(typeof doneOnBtn==="function"\)\?doneOnBtn\("job",id\)/.test(HJS) && !/[^"]doneOn[A-Z]\w*\(/.test(HJS.replace(/\(typeof doneOnBtn==="function"\)\?doneOnBtn\("job",id\)/g, "").replace(/\/\/[^\n]*/g, "")));
+ok("house.js calls index.html only behind a typeof guard", /\(typeof doneOnBtn==="function"\)\?doneOnBtn\("job",id\)/.test(HJS) && !/[^"]doneOn[A-Z]\w*\(/.test(HJS.replace(/\(typeof doneOnBtn==="function"\)\?doneOnBtn\("job",id\)/g, "").replace(/\(!r\.done&&typeof doneOnBtn==="function"\?doneOnBtn\("job",r\.id\)/g, "").replace(/\/\/[^\n]*/g, "")));
 ok("taken out, nothing of it is left; the old ✓ Done today buttons are back", !/DONEON|doneOn[A-Z]|hdoBtn/.test(B_SRC + B_HJS) && /_hhBtn\("ktDoneToday\('"\+id\+"'\)",'✓ Done today'/.test(B_SRC) && /_hhBtn\("ktDoneToday\('"\+r\.id\+"'\)",'✓ Done today'/.test(B_SRC));
 if (process.env.DOA_BEFORE_SRC) ok("index.html taken out = DOA_BEFORE_SRC taken out, byte for byte", OUT.outIndex(SRC) === B_SRC);
 if (process.env.DOA_BEFORE_HJS) ok("house.js taken out = DOA_BEFORE_HJS taken out, byte for byte", OUT.outHouse(HJS) === B_HJS);
@@ -100,8 +100,8 @@ console.log("\nJ. every place draws it for Mom, Dad's for Dad, none for a kid");
     "👤 By person · Today (health and animals)": ["(hpSel='kid_c',hpPersonHTML())", "job", "a_fish"],
     "📅 Schedule · the opened day": ["(hhView='rooms',hhRmSel='',hwFilter(),hwPick('all'),hwDay=" + J(t0) + ",hwCardHTML())", "job", "k_dsh"],
     "the chore card": ["(hcId='k_mop',hcCardHTML())", "job", "k_mop"],
-    "🍳 Kitchen · a section row": ["hhKitchenHTML()", "job", "k_oven"],
-    "🍳 Kitchen · 🔴 Today": ["hhKitchenHTML()", "job", "k_dsh"],
+    "🗺 Rooms ▸ Kitchen · 🍳 By kind (the old 🍳 Kitchen chip's sections, KITCHENROOM)": ["(krOpen={today:true,kinds:true},krRoomHTML('kitchen'))", "job", "k_oven"],
+    "🗺 Rooms ▸ Kitchen · ☑️ Tick off today (the old chip's 🔴 Today)": ["(krOpen={today:true,kinds:true},krRoomHTML('kitchen'))", "job", "k_dsh"],
     "🧺 laundry card · every few weeks": ["llCardHTML(true)", "llx", "x_mat"],
     "🧺 laundry card · a line item": ["llCardHTML(true)", "lli", "tw"]
   };
@@ -201,7 +201,8 @@ console.log("\nF. refused, or nothing to do");
 }
 
 console.log("\nI. the Kitchen's and Dad's card's old \"✓ Done today\"");
-{ const k = html(A, "hhKitchenHTML()"); Dd.run("dadUnlocked=true;1"); const c = html(Dd, "ktDadCardHTML()"); Dd.run("dadUnlocked=false;1");
+{ const k = html(A, "(krOpen={today:true,kinds:true},krRoomHTML('kitchen'))");   // KITCHENROOM (2026-12-05): the chip's rows now sit on 🗺 Rooms ▸ Kitchen
+  Dd.run("dadUnlocked=true;1"); const c = html(Dd, "ktDadCardHTML()"); Dd.run("dadUnlocked=false;1");
   ok("not on the Kitchen tab, not on Dad's card: ✓ Done… in their place", !/ktDoneToday|✓ Done today/.test(k + c) && has(k, "job", "k_oven") && has(c, "job", "k_oven"));
   const m = w.mark(); const r = save(A, "job", "k_oven", t0); await w.flush(); const wr = writes(w, m), jo = job(w, "k_oven");
   ok("Mom's ✓ Done… today on the Oven: ktDoneToday's write — update household/jobs/k_oven {lastDone today, lastBy mom}", J(wr) === J(['update household/jobs/k_oven ["lastDone","lastBy"]']) && jo.lastDone === t0 && jo.lastBy === "mom" && r.msg === "Next: Mon 1/18", [wr, jo, r]);
@@ -276,7 +277,7 @@ console.log("\nC. before 12/07 (the missed-chores rules start): never covered");
 console.log("\nK. no tap: the app before, byte for byte (the button aside)");
 const Nn = await mkW(IDX, HJS), O = await mkW(B_IDX, B_HJS);
 const VIEWS = [["rooms", ""], ["rooms", "kitchen"], ["rooms", "bath"], ["person", "kid_a"], ["person", "mom"], ["person", "dad"], ["kitchen", ""], ["laundry", ""], ["once", ""], ["review", ""], ["rot", ""]];
-const pages = (S, dad) => { const o = {}; for (const [v, x] of VIEWS) { S.A.run("hhView=" + J(v) + ";" + (v === "rooms" ? "hhRmSel=" + J(x) + ";" : v === "person" ? "hpSel=" + J(x) + ";" : "") + "hwDay='';1"); o[v + "|" + x] = page(S.A, "renderHousehold"); }
+const pages = (S, dad) => { const o = {}; for (const [v, x] of VIEWS) { S.A.run("if(typeof krOpen!=='undefined') krOpen=" + (v === "kitchen" ? "{today:true,kinds:true}" : "{}") + ";hhView=" + J(v) + ";" + (v === "rooms" ? "hhRmSel=" + J(x) + ";" : v === "person" ? "hpSel=" + J(x) + ";" : "") + "hwDay='';1"); o[v + "|" + x] = page(S.A, "renderHousehold"); }
   o.momsDay = page(S.A, "renderMomsPlan"); o.llCard = html(S.A, "llCardHTML(true)"); S.Dd.run("dadUnlocked=" + (dad ? "true" : "false") + ";1"); o.dadsDay = page(S.Dd, "renderDadsDay"); o.kid = page(S.B, "renderMomsPlan"); return o; };
 let pagesSame = true, pagesMsg = "", kidSame = true, threw = "";
 for (let n = 0; n < 60; n++) {

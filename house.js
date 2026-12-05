@@ -527,6 +527,7 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
   if(none) h+='<div style="font-size:11px;color:var(--muted);margin:-4px 2px 8px">These chores are filed under a room that is no longer on your list. Open ✎ Edit to give each one a room.</div>';
   if(!none&&typeof rnNowHTML==="function"&&typeof rtdHTML==="function") h+=rnNowHTML(hhRmSel)+rtdHTML(hhRmSel);   // ROOMNOW · ROOMTODO: 🔴 Now and 📝 To do, a single room only
   if(mom&&typeof hcRoomToolsHTML==="function") h+=hcRoomToolsHTML(hhRmSel,ids);   // HH_CARD: 🔍 Checks · ⚙ Rules
+  /*KITCHENROOM*/if(!none&&typeof krRoomHTML==="function") h+=krRoomHTML(hhRmSel);/*KITCHENROOM_*/   // 🍳 the old Kitchen chip's folds, on the Kitchen room only
   if(!ids.length) return h+'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">No chores in this room yet. Give a chore this room in its ✎ Edit.</div>';
   return h+(typeof hwRoomHTML==="function"?hwRoomHTML(hhRmSel,ids):hhRoomGridHTML(hhRmSel,ids))+((!none&&typeof hoCardHTML==="function")?hoCardHTML():'')+(typeof hhRoomsTailHTML==="function"?hhRoomsTailHTML():'');   // HOUSEWEEK: 📅 the week, then the big grid folded
 }
@@ -1110,6 +1111,50 @@ function rtdTick(id){
   if(typeof renderAll==="function") renderAll(); else hhRender(); return upd;
 }
 // ROOMTODO_END
+// KITCHENROOM_START — 🍳 Household's Kitchen chip folds into 🗺 Rooms ▸ Kitchen (her words 2026-12-05: "So all of the kitchen stuff, I
+// know it has its own tab, but then it also has its own room area. Put its tab for kitchen, maybe go and all be compiled into rooms as
+// well. It feels like it's definitely a duplication."; then "Yes, build both"). One home per control: what only the old chip had now sits
+// on the Kitchen room's own page (after 🔴 Now · 📝 To do · 🔍 Checks · ⚙ Rules), as three folds, shut until tapped:
+//   ☑️ Tick off today: the chip's 🔴 Today rows (ktTodayRows: a rotating kid's row is filed by what it says today) with the row's own
+//      list tick (mcToggle / dcToggle / mdKidTick), 👤, ✎ Edit, 🚫 Retire and ✓ Done… — the same row HTML the chip drew;
+//   🍳 By kind: the kitchen-question day chips (ktAskSettingHTML, Mom) and the chip's sections (KT_SECTIONS, ktRowHTML), every row of ktRows();
+//   ➕ Pull in (Mom): the chip's list of rows filed elsewhere whose words say kitchen, → Kitchen, ✕ Dismiss, Dismiss the rest, Dismissed.
+// The chip's "⚠️ Might be the same job twice" card is not drawn: 🔍 Checks on this page already lists the same pairs (ktOverlaps) and
+// opens the card, whose 🚫 Retire is the same write. Rows are picked as the chip picked them (hhRoomOf(j)==="kitchen", any area), so a
+// row the room grid puts under ❔ No room (a room id no longer on the list, words that say kitchen) still shows here. Every tap is the
+// chip's own function in index.html: the same writes. Drawing and folding write nothing (krOpen and ktPullOpen are memory only).
+// The old ways in (hhGo('kitchen'), hhView "kitchen") land here: renderHousehold calls krLand (index.html, marked KITCHENROOM).
+// Typeof-guarded: an older index.html (its chip still there) gets the folds too; one without the chip's functions gets nothing.
+let krOpen={};   // "today" | "kinds": open folds
+function krHas(){ try{ return hhRoomList().some(function(r){ return r[0]==="kitchen"; }); }catch(e){ return false; } }
+function krLand(){ hhView="rooms"; hhRmSel=krHas()?"kitchen":""; hhRmEditing=false; hhEditId=""; }   // hhRmGo's own setting, without its redraw
+function krFold(k){ krOpen[k]=!krOpen[k]; hhRender(); }
+function _krCard(inner){ return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden">'+inner+'</div>'; }
+function krTodayHTML(T){ const mom=(typeof momHere==="function")?momHere():false;
+  return _krCard((T.length?T.map(function(r){ return '<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid #eef2f0;font-size:12.5px'+(r.done?';opacity:.6':'')+'">'
+        +'<div onclick="'+(mom||!hhIsKid(r.who)?r.on:'')+'" style="cursor:pointer;width:20px;height:20px;border-radius:6px;border:1.5px solid '+(r.done?'#16a34a':'#94a3b8')+';background:'+(r.done?'#16a34a':'#fff')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0">'+(r.done?'✓':'')+'</div>'
+        +'<span>'+esc(r.emoji)+'</span><span style="flex:1;font-weight:700;'+(r.done?'text-decoration:line-through':'')+'">'+esc(r.label)+(r.late?' <span style="color:#b45309;font-weight:800;font-size:10.5px">late</span>':'')+'</span>'+_hhChip(esc(hhWhoName(r.who)),'#f3f4f6','#475569')+_hhChip(esc(r.slot||'any'),'#f8fafc','#94a3b8')
+        +(mom?_hhBtn("hhGiveToggle('"+r.id+"')",'👤','','#475569')+ktActsHTML(r.id):'')/*DONEON*/+(!r.done&&typeof doneOnBtn==="function"?doneOnBtn("job",r.id):'')/*DONEON_*/+'</div>'+(hhGive===r.id&&typeof hhGiveHTML==="function"?'<div style="padding:0 12px 8px">'+hhGiveHTML(r.id)+'</div>':'')+(mom&&typeof hhEditHTML==="function"&&hhEditHTML(r.id)?'<div style="padding:0 12px 8px">'+hhEditHTML(r.id)+'</div>':''); }   /* KT_EDITALL */).join(''):'<div style="padding:4px 12px 10px;font-size:12px;color:var(--muted)">Nothing due in the kitchen today.</div>')); }
+function krKindsHTML(){ const J=hhJobs(), ids=ktRows(), card=_krCard; let h=(typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'';
+  KT_SECTIONS.forEach(function(S){ const mine=ids.filter(function(id){ return ktSection(J[id])===S[0]; }); if(!mine.length&&S[0]!=="reset"&&S[0]!=="weekly") return;
+    if(S[0]==="appl"||S[0]==="food"||S[0]==="deep") mine.sort(function(a,b){ return hhNeedPct(J[b])-hhNeedPct(J[a]); }); else mine.sort(function(a,b){ return (String(J[a].who).localeCompare(String(J[b].who)))||((J[a].order||0)-(J[b].order||0)); });
+    const open=ktOpen[S[0]]!==false;
+    h+=card('<div onclick="ktSecToggle(\''+S[0]+'\')" style="display:flex;align-items:center;gap:6px;padding:9px 12px;cursor:pointer"><span style="font-size:13px;font-weight:800;flex:1">'+S[1]+' <span style="font-weight:600;color:var(--muted);font-size:11px">· '+mine.length+'</span></span><span style="font-size:11px;color:var(--muted)">'+(open?'▾':'▸')+'</span></div>'
+      +(open?'<div style="padding:0 12px 6px;font-size:11px;color:var(--muted)">'+S[2]+'</div>'+(mine.length?mine.map(function(id){ return ktRowHTML(id,J[id]); }).join(''):'<div style="padding:4px 12px 10px;font-size:12px;color:var(--muted)">Nothing here yet.</div>'):'')); });
+  return h; }
+function krPullHTML(){ const J=hhJobs(), pc=ktPullCandidates(); return _krCard((pc.length?'<div style="padding:0 12px 6px;font-size:11px;color:var(--muted)">Rows filed in another room whose words say kitchen. One tap moves the row here — it is the same row, not a copy.</div>'+pc.map(function(id){ const j=J[id], r=hhRoomList().find(function(x){ return x[0]===hhRoomOf(j); }); return '<div style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-top:1px solid #eef2f0;font-size:12.5px"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1;font-weight:700">'+esc(j.label)+'</span>'+_hhChip(esc(hhWhoName(j.who)),'#f3f4f6','#475569')+_hhChip(esc(r?r[1]:'—'),'#f8fafc','#94a3b8')+_hhBtn("hhSet('"+id+"','room','kitchen')",'→ Kitchen',false,'#2B7A78')+_hhBtn("ktPullDismiss('"+id+"')",'✕ Dismiss',false,'#64748b')+'</div>'; }).join('')
+      +'<div style="padding:6px 12px 10px;display:flex;justify-content:flex-end">'+_hhBtn("ktPullDismissRest()",'✕ Dismiss the rest',false,'#64748b')+'</div>'   // KT_PULLDISMISS
+      :'<div style="padding:4px 12px 10px;font-size:12px;color:var(--muted)">Nothing filed elsewhere looks like kitchen.</div>')
+      +(function(){ const ds=ktPullDismissed(); if(!ds.length) return ''; let x='<div onclick="ktPullDisOpen=!ktPullDisOpen;hhRender()" style="padding:6px 12px;border-top:1px solid #eef2f0;font-size:11.5px;color:var(--muted);cursor:pointer">Dismissed · '+ds.length+' '+(ktPullDisOpen?'▾':'▸')+'</div>';
+          if(ktPullDisOpen) x+=ds.map(function(id){ const j=J[id]; return '<div style="display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--muted)"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1">'+esc(j.label)+'</span>'+_hhBtn("ktPullUndismiss('"+id+"')",'↩ Suggest again',false,'#2B7A78')+'</div>'; }).join('');
+          return x; })()); }
+function krRoomHTML(rid){ if(rid!=="kitchen"||typeof ktRows!=="function"||typeof ktTodayRows!=="function"||typeof ktRowHTML!=="function"||typeof ktPullCandidates!=="function"||typeof KT_SECTIONS==="undefined") return "";
+  const mom=(typeof momHere==="function")?momHere():false, T=ktTodayRows(), dn=T.filter(function(r){ return r.done; }).length, n=ktRows().length, pc=mom?ktPullCandidates():[], to=!!krOpen.today, ko=!!krOpen.kinds, po=mom&&!!ktPullOpen;
+  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-2px 2px 8px">'+_hhBtn("krFold('today')",'☑️ Tick off today · '+dn+'/'+T.length+' '+(to?'▾':'▸'),to,'#16a34a')+_hhBtn("krFold('kinds')",'🍳 By kind · '+n+' '+(ko?'▾':'▸'),ko,'#ea580c')
+    +(mom?_hhBtn("ktPullOpen=!ktPullOpen;hhRender()",'➕ Pull in · '+pc.length+' '+(po?'▾':'▸'),po,'#2B7A78'):'')+'</div>';
+  if(to) h+=krTodayHTML(T); if(ko) h+=krKindsHTML(); if(po) h+=krPullHTML();
+  return h; }
+// KITCHENROOM_END
 // HOUSEWEEK_START — 📅 Schedule: ONE week card with a filter, on every room page, 🏠 Whole house and 👤 By person
 // (DESIGN_now_todo_schedule_2026-11-17 §2 "Schedule", §3 and §5 row B; her "Yes, start B" 2026-11-17, with her picks: one schedule
 // drawn by one piece of code, each page opens it set to itself; keep the room's big grid, folded shut under the week, decide later).
