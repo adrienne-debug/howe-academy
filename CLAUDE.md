@@ -45,6 +45,12 @@ Lucy, Julian; Adrienne = Mom runs it). Read this whole file before touching anyt
 - Points are wages: `bankDirect(kid, pts, note)` banks instantly; spins are the only pool.
 - Don't use the 🔀 emoji anywhere in `index.html` (a test asserts it's absent).
 - Plain, kid-safe UI text; the app never supplies what a child must produce (answers, spelling).
+- **A tap never jumps a list back to the top** (her report 2026-12-05, the 📒 Ledger; "this happens a lot"). Any list, pop-up or
+  sheet that redraws after a tap must keep its scroll place, unless the tap goes to a different view (another kid, day, week,
+  page). The page itself is kept by `_preserveUI` (through `renderAll`). A box with `overflow:auto` / `overflow-y:auto` /
+  `overflow:scroll` that is removed and re-inserted, or has its `innerHTML` replaced, must redraw through
+  `keepScroll(sel, drawFn)` (index.html `KEEPSCROLL`) on a same-view redraw. `test_scroll_keep.js` fails on any new redraw like
+  that without `keepScroll`/`scrollTop`; don't silence it by adding to its allowlist — fix the redraw.
 
 ## Scheduling rules that shape the code (don't break these)
 
