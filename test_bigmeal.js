@@ -14,12 +14,12 @@
  *   run:  node test_bigmeal.js
  */
 "use strict";
-const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process");
+const fs = require("fs"), path = require("path"), vm = require("vm");
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } }
 const SN = fs.readFileSync(path.join(__dirname, process.env.SN_SRC || "seasons.js"), "utf8");
 const BM = fs.readFileSync(path.join(__dirname, process.env.BM_SRC || "bigmeal.js"), "utf8");
-const OLD_SN = (() => { try { return cp.execSync("git show origin/main:seasons.js", { cwd: __dirname, maxBuffer: 16 << 20, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch (e) { return null; } })();
+const OLD_SN = SN;   // the control: THIS tree's seasons.js with bigmeal.js NOT loaded (house rule: never read another branch — was origin/main, which broke on any unrelated seasons.js change, e.g. SEASONTIME's ⏰ Time button)
 
 // ── a made-up family: two kids, one season, a few ideas; the planner and the meal page in ONE vm world ──
 function world(opt) {
@@ -295,7 +295,7 @@ console.log("\n# the files");
 }
 
 console.log("\n# an idea with no meal looks exactly as before (apart from the ⏱ buttons)");
-if (!OLD_SN) console.log("  skip — origin/main:seasons.js not readable here");
+if (!OLD_SN) console.log("  skip — seasons.js not readable here");
 else {
   const strip = h => h.replace(/<button class="sn-tool" onclick="snMeal\('[^']*'\)">⏱ (Cooking timeline|Timeline)<\/button>/g, "");
   const data = SEASON(IDEAS(undefined, foodMap([dish("Rolls", "", null, "", { mid: "m_rolls" }), dish("Popcorn")]))); delete data.ideas.xmas.b1.meal; const N = world(), O = world({ sn: OLD_SN, noBm: true });
