@@ -56783,7 +56783,7 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
   letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} } };
-function uaSpec(u,kid){ if(!u) return null; const t=UA_ATTACH[u.id]||UA_ATTACH[u.starter]; return (t&&t[kid])||(typeof geoAdoptSpec==="function"?geoAdoptSpec(u,kid):null)||(typeof usAdoptSpec==="function"?usAdoptSpec(u,kid):null); }   // 🏛🌐 GEOADOPT · 📜 USHIST: data-driven rows, no kid named
+function uaSpec(u,kid){ if(!u) return null; const t=(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)&&(UA_ATTACH[u.id]||UA_ATTACH[u.starter]); return (t&&t[kid])||(typeof geoAdoptSpec==="function"?geoAdoptSpec(u,kid):null)||(typeof usAdoptSpec==="function"?usAdoptSpec(u,kid):null); }   // 🏛🌐 GEOADOPT · 📜 USHIST: data-driven rows, no kid named · UAHOWE: UA_ATTACH = the Howe kids' rows, read only in the Howe family (her "Yes, fix it" 2026-12-03)
 function uaHooked(u,kid){ return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); }
 function uaLocked(u,kid){ return !!(uaSpec(u,kid)&&!uaHooked(u,kid)); }
 function uaPlanAttach(unitId,kid,ts,opts){
