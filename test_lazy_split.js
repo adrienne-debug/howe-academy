@@ -110,7 +110,7 @@ for (const [file, cfg] of Object.entries(SPLITS)) {
   const bootA = rawL.findIndex(l => /^\/\/ ── INIT ── runs LAST/.test(l));
   const bootUse = []; for (let i = bootA; i < mainB; i++) for (const n of names) if (n.length > 3 && new RegExp("(^|[^\\w$.])" + n + "(?![\\w$])").test(cmL[i])) bootUse.push((i + 1) + " " + n);
   ok("the boot block reads nothing from " + file, bootA > 0 && bootUse.length === 0, bootUse);
-  ok("HA_LAZY_FILES names " + file, new RegExp('HA_LAZY_FILES=\\{[^}]*\\b' + cfg.name + ':"' + file.replace(".", "\\.") + '"').test(raw));
+  ok("HA_LAZY_FILES names " + file, new RegExp('HA_LAZY_FILES=\\{[^}]*\\b' + cfg.name + ':"' + file.replace(".", "\\.") + '"').test(raw) || raw.indexOf('\nHA_LAZY_FILES.' + cfg.name + '="' + file + '";') >= 0);   // or added by its own door block (HEALTHDOOR, like ACTTIME)
   ok("haLazyReady knows its sentinel (the one-page builds hold the code already)", raw.indexOf('if(name==="' + cfg.name + '") return typeof ' + cfg.sentinel + '==="function";') > 0);
   // sw.js
   const sw = fs.readFileSync(path.join(DIR, "sw.js"), "utf8");

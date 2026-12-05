@@ -39,8 +39,9 @@ console.log("0. the marks");
 const DOOR = SRC.slice(SRC.indexOf("// HEALTHDOOR_START"), SRC.indexOf("// HEALTHDOOR_END"));
 const PAGE = HJS.slice(HJS.indexOf("// HEALTHPAGE_START"), HJS.indexOf("// HEALTHPAGE_END"));
 const code = s => s.replace(/\/\/[^\n]*/g, "");
+ok("the door names health.js, its area and its not-a-Today-page in its own block (like ACTTIME): no list line was edited", /\nHA_LAZY_FILES\.health="health\.js";/.test(DOOR) && /\nAREA_VIEWS\.health=\["health"\];/.test(DOOR) && /\nSS_OTHER_VIEWS\.push\("health"\);/.test(DOOR) && /\|fullhouse\|health\|acttime\|numcheck\)\\\.js\$\//.test(fs.readFileSync(path.join(__dirname, "sw.js"), "utf8")));
 ok("index.html: one HEALTHDOOR block, right after MPGROUPS_END; health.js's marker inside it", count(SRC, "// HEALTHDOOR_START") === 1 && count(SRC, "// HEALTHDOOR_END") === 1 && SRC.indexOf("// MPGROUPS_END\n// HEALTHDOOR_START") > 0 && DOOR.indexOf("\n// ⇢ health.js: HEALTHPAGE\n") > 0);
-ok("index.html: 8 /*HPG*/ insertions, each closed", count(SRC, "/*HPG*/") === 8 && count(SRC, "/*HPG_*/") === 8, [count(SRC, "/*HPG*/"), count(SRC, "/*HPG_*/")]);
+ok("index.html: 4 /*HPG*/ insertions, each closed", count(SRC, "/*HPG*/") === 4 && count(SRC, "/*HPG_*/") === 4, [count(SRC, "/*HPG*/"), count(SRC, "/*HPG_*/")]);
 ok("health.js: one HEALTHPAGE block, ends with its ready flag", count(HJS, "// HEALTHPAGE_START") === 1 && count(HJS, "// HEALTHPAGE_END") === 1 && HJS.endsWith('if(typeof window!=="undefined") window._haLazy_health=true;\n'));
 ok("her words and the date are in both blocks", [DOOR, PAGE].every(s => /2026-12-05/.test(s) && /2026-11-17/.test(s)) && /they can stay stored where they are currently/.test(PAGE.replace(/\n\/\/ /g, " ")) && /need\s*(\/\/ )?to move to the health tab/.test(DOOR.replace(/\n\/\/ /g, " ")));
 const B = HPO.out(SRC);
@@ -52,7 +53,7 @@ ok("taken out, nothing of it is left", !/HPG|hpg[A-Z]|HEALTHDOOR|health\.js|rend
 { const lines = SRC.split("\n").filter(l => l.indexOf("/*HPG*/") >= 0);
   const names = ["renderMPHealth", "hpgRowHTML", "hpgRender"];
   ok("every insertion that calls into the new code is typeof-guarded on its line", lines.every(l => names.every(n => l.indexOf(n + "(") < 0 || l.indexOf('typeof ' + n + '==="function"') >= 0)), lines.map(l => l.trim().slice(0, 100))); }
-ok("the door and the page write nothing (no db, no set / update / remove / push / transaction, no HA_LS, no timers)", [code(DOOR), code(PAGE)].every(s => !/\bdb\b|\.set\(|\.update\(|\.remove\(|\.push\(|\.transaction\(|HA_LS|localStorage|setTimeout|setInterval|_hhWrite/.test(s)));
+ok("the door and the page write nothing (no db, no set / update / remove / push / transaction, no HA_LS, no timers)", [code(DOOR).replace('SS_OTHER_VIEWS.push("health");', ""), code(PAGE)].every(s => !/\bdb\b|\.set\(|\.update\(|\.remove\(|\.push\(|\.transaction\(|HA_LS|localStorage|setTimeout|setInterval|_hhWrite/.test(s)));
 ok("health.js calls the later slices only behind typeof", ["medCardHTML", "healthPersonCardsHTML", "healthTodoHTML", "healthScheduleHTML", "healthAnimalsHTML"].every(n => { const uses = code(PAGE).split(n + "(").length - 1; return uses === 0 && PAGE.indexOf('typeof ' + n + '==="function"?' + n + ':null') > 0 && !new RegExp("^function " + n + "\\(", "m").test(HJS); }));
 { const words = code(DOOR + "\n" + PAGE).match(/'[^'\n]*'|"[^"\n]*"/g).join(" ");
   ok("no em dash in the new on-screen words; no 🔀 in index.html", !/—/.test(words) && SRC.indexOf("\u{1F500}") < 0); }
@@ -147,7 +148,7 @@ const strip = h => h.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
   ok("…on Weigh-In the ⚖️ chip is the lit one", /background:#DEF2F1[^>]*>⚖️ Weigh-In/.test(between(weighNow, '<div id="mp-health-row"', "</div>")));
   W.R(SETV + 'mpSubView="plan"; hpgWho="kid_b";'); W.R("hpgGo('kid_c')");
   ok("hpgGo picks the person and opens Health; a name not in the family falls back to 📋 Today", W.R("mpSubView") === "health" && W.R("hpgWho") === "kid_c" && (W.R("hpgGo('nobody')"), W.R("hpgWho")) === "today");
-  ok("the Health page is not a Home Base page (no jump row)", (W.R('mpSubView="health"'), W.R("ssJumpOn()")) === false && SRC.indexOf('/*HPG*/ /* ❤️ HEALTHDOOR: the Health page is not a Today page */ SS_OTHER_VIEWS.push("health");/*HPG_*/') > 0);
+  ok("the Health page is not a Home Base page (no jump row)", (W.R('mpSubView="health"'), W.R("ssJumpOn()")) === false && DOOR.indexOf('\nSS_OTHER_VIEWS.push("health");') > 0);
 
   // ── 4. 📋 Today (Fri 11/20) ──
   console.log("4. 📋 Today");

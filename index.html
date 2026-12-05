@@ -3569,7 +3569,7 @@ const AREA_KEYS=["household","chores","kitchen","school","budget","health","dad"
 const AREA_LABEL={household:"Household",chores:"Chores & Stars",kitchen:"Kitchen",school:"School",budget:"Budget",health:"Health",dad:"Dad's Day",seasons:"Seasons & Events",trips:"Trips",garden:"Garden"};
 const AREA_OFF_HOUSEHOLD=["school","chores","dad"], AREA_OFF_NOT_HOWE=["garden"];
 const AREA_VIEWS={house:["household"],chores:["household","chores"],meals:["kitchen"],grocery:["kitchen"],prep:["kitchen"],curr:["school"],hist:["school"],wins:["school"],scor:["school"],mhq:["school"],gen:["school"],
-  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],/*HPG*/health:["health"],/*HPG_*/dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"],garden:["garden"],dadgarden:["dad","garden"]};   // Mom's Day page → the area(s) that must be on
+  budget:["budget"],gifts:["budget"],esa:["budget"],weigh:["health"],dad:["dad"],dadcal:["dad"],dadall:["dad"],dadmast:["dad"],dadgifts:["dad"],seasons:["seasons"],trips:["trips"],dadtrips:["dad","trips"],garden:["garden"],dadgarden:["dad","garden"]};   // Mom's Day page → the area(s) that must be on
 function areaHome(){ return (typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD; }
 function areaDefaults(d){ if(areaHome()) d.kids=false; return d; }   // the top-tab starting values: a household starts with Kids' Corner off too
 function areaOn(k){ if(AREA_KEYS.indexOf(k)<0) return true; if(typeof tfArea==="function"&&tfArea(k)) return false; const v=PAGES[k]; return (v===true||v===false)?v:!(areaHome()&&AREA_OFF_HOUSEHOLD.indexOf(k)>=0)&&!(AREA_OFF_NOT_HOWE.indexOf(k)>=0&&!HA_IS_HOWE); }   // set from the dashboard, else its starting value
@@ -6169,7 +6169,6 @@ function navStackSync(){
 // Navigation + display only: no scheduler, no kid data.
 let ssOrderData=null; try{ ssOrderData=JSON.parse(HA_LS.getItem('ha_day_order')||"null"); }catch(e){}
 const SS_OTHER_VIEWS=["prep","house","weigh","grocery","meals","cal","dadcal","dadall","dadmast","dadgifts","curr","sset","hist","wins","scor","mhq","chores","hq","gen","seasons","trips","dadtrips","garden","dadgarden","budget","esa","gifts"];   // 🎉 SEASONS: + Schedule ▸ Seasons & Events (listed ahead of the Budget three)   // SCHOOLPAGES: + the School pages · MPGROUPS: + Chores & Stars, HQ, Generate Week · BUDGETTAB: + Budget ▸ Overview / ESA (purch gone)   // every Mom's Day sub-view that is NOT a Today page (renderMomsPlanView's routes)
-/*HPG*/ /* ❤️ HEALTHDOOR: the Health page is not a Today page */ SS_OTHER_VIEWS.push("health");/*HPG_*/
 let _ssIds={}, _ssD=null;
 var _navStackRO, _navStackSeen;   // var: navStackWire (above) sets the observer before this line runs
 function ssJumpOn(){ try{ return tab==="moms-plan"&&!momSchedView&&SS_OTHER_VIEWS.indexOf(mpSubView)<0; }catch(e){ return false; } }   // Mom's Day ▸ Today (plan / null) or ▸ Dad's Day ('dad')
@@ -8753,7 +8752,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",raceboard:"raceboard.js",draw:"draw.js"/*HPG*/,health:"health.js"/*HPG_*/};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",raceboard:"raceboard.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -29463,7 +29462,7 @@ function mpSubnav(active){
   const sch=(typeof MP_SCHOOL!=="undefined")&&MP_SCHOOL.indexOf(active)>=0;     // SCHOOLTAB: on Notebooks / Mastery / Units / Curriculum the 🎓 School tab is
   const tbtn=(on,click,lbl)=>`<button onclick="${click}" style="flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:none;border-radius:9px;cursor:pointer;color:${on?'#fff':'#9ca3af'};background:${on?'#2B7A78':'transparent'};transition:all .2s">${lbl}</button>`;
   const kbtn=tbtn(kit,"mpGoto(mpKitchenLast())",'🍳 Kitchen'), sbtn=tbtn(sch,"mpSchoolOpen(mpSchoolLast())",'🎓 School');
-  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh'/*HPG*/||active==='health'/*HPG_*/);   // MPGROUPS: each top tab with a sub-row
+  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh');   // MPGROUPS: each top tab with a sub-row
   const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,/*HPG*/(typeof renderMPHealth==="function")?"mpGoto('health')":/*HPG_*/"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
   const bud=(typeof MP_BUDGET!=="undefined")?MP_BUDGET.indexOf(active)>=0:active==='gifts';   // BUDGETTAB: on Overview / Gifts / ESA the 💰 Budget tab is the lit one
   const gbtn=tbtn(bud,(typeof mpBudgetLast==="function")?"mpGoto(mpBudgetLast())":"mpGoto('gifts')",'💰 Budget');   // GIFTS (her ask 2026-11-20: "a new tab in Mom's Day called budget") · BUDGETTAB: reopens the last Budget page
@@ -29568,7 +29567,7 @@ function mpGroupRow(active){
   const chip=(on,click,lbl)=>`<button onclick="${click}" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:1.5px solid ${on?'#2B7A78':'transparent'};border-radius:20px;cursor:pointer;color:${on?'#1f5e5c':'#6b7280'};background:${on?'#DEF2F1':'transparent'}">${lbl}</button>`;
   if(active==='plan'||active==='hq'||active==='gen'||active==='sset') return `<div id="mp-home-row" class="mp-sub">${chip(active==='plan',"mpGoto('plan')",'🏡 Today')}${chip(active==='hq'||active==='gen',"mpGoto('hq')",'🗺 HQ')}${chip(active==='sset',"mpGoto('sset')",'⚙️ Settings')}</div>`;   // 🧩 AREAS: ⚙️ Settings' home, every family
   if(active==='house'||active==='chores') return `<div id="mp-house-row" class="mp-sub">${chip(active==='house',"mpGoto('house')",'🧹 Household')}${((typeof areaOn!=="function")||areaOn('chores'))?chip(active==='chores',"mpGoto('chores')",'⭐ Chores & Stars'):''}</div>`;
-  /*HPG*/ /* ❤️ HEALTHDOOR: 📋 Today · a chip per person · ⚖️ Weigh-In */ if((active==='weigh'||active==='health')&&typeof hpgRowHTML==="function") return hpgRowHTML(active,chip);/*HPG_*/
+  /*HPG*/ /* ❤️ HEALTHDOOR: 📋 Today · a chip per person · ⚖️ Weigh-In */ if(active==='weigh'&&typeof hpgRowHTML==="function") return hpgRowHTML(active,chip);/*HPG_*/
   if(active==='weigh') return `<div id="mp-health-row" class="mp-sub">${chip(true,"mpGoto('weigh')",'⚖️ Weigh-In')}</div>`;
   return '';
 }
@@ -29585,10 +29584,14 @@ function renderMPGroupPage(el){
 // can stay stored where they are currently". This block is only the door: the sub-row (📋 Today · each kid · Mom · Dad · ⚖️ Weigh-In),
 // the route and the loader. The page itself is health.js (HEALTHPAGE, below its marker), fetched the first time Health opens.
 // It saves nothing and removes nothing: health rows stay in household/jobs and on every checklist exactly as now. Mom only.
+HA_LAZY_FILES.health="health.js";   // LAZYSPLIT: health.js, fetched the first time Health opens (haLazyReady knows hpgRender)
+AREA_VIEWS.health=["health"];       // 🧩 AREAS: switched off with ❤️ Health, like Weigh-In
+SS_OTHER_VIEWS.push("health");      // not a Today page: no jump row
 var hpgWho="today";   // the Health page showing: "today", a kid's key, "mom" or "dad" (this device's memory only, never saved)
 function hpgPeople(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.slice():[]).concat(["mom","dad"]); }
 function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(w); }
-function hpgRowHTML(active,chip){
+function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
+  if(hpgShowing()) active='health';
   const on=w=>active==='health'&&hpgWho===w;
   return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')+'</div>';
 }
@@ -29597,7 +29600,7 @@ function hpgShowing(){ try{ return tab==="moms-plan"&&mpSubView==="health"&&!mom
 const HPG_WAIT="the Health page";
 function renderMPHealth(el){
   if(hpgPeople().indexOf(hpgWho)<0) hpgWho="today";
-  const top=mwBanner('Daily health for each person')+mpSubnav('health');
+  const top=mwBanner('Daily health for each person')+mpSubnav('weigh');   // ❤️ Health lit; hpgRowHTML lights this page's chip
   const msg=t=>'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>';
   if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+msg('🔒 Mom only.'); return; }
   if(typeof hpgRender==="function"){ hpgRender(el,top); return; }
