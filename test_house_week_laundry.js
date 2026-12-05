@@ -55,7 +55,8 @@ const chipsRow = c => '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bo
 const LLBTN = /^(llStart|llMarkDone|llUndone)\(/;
 
 console.log("\n── index.html: one line, and the source of everything else ──");
-{ ok("the hook line is in index.html exactly once, and is the only place hwLaundryCardHTML is named there", count(RAW, NEW) === 1 && count(RAW, "hwLaundryCardHTML") === 2 && count(MAIN, "hwLaundryCardHTML") === 0);
+const noLM = s => { const i = s.indexOf("// LAUNDRYMGR_START"), j = s.indexOf("// LAUNDRYMGR_END"); return i < 0 ? s : s.slice(0, i) + s.slice(j); };
+{ ok("the hook line is in index.html exactly once, and is the only place hwLaundryCardHTML is named there", count(RAW, NEW) === 1 && count(noLM(RAW), "hwLaundryCardHTML") === 2 && count(noLM(MAIN), "hwLaundryCardHTML") === 0);   // 🧺 LAUNDRYMGR's pop-up makes the very same call (test_laundry_manager.js)
   ok("the hook adds " + (Buffer.byteLength(NEW) - Buffer.byteLength(OLD)) + " bytes to index.html (under 600)", Buffer.byteLength(RAW) - Buffer.byteLength(MAIN) === Buffer.byteLength(NEW) - Buffer.byteLength(OLD) && Buffer.byteLength(NEW) - Buffer.byteLength(OLD) < 600);
   ok("the hook keeps today's text: h+=llWeekCardHTML() is still the fallback in hhLaundryHTML", /h\+=llWeekCardHTML\(\)/.test(NEW) && LAU(RAW).indexOf(NEW) > LAU(RAW).indexOf("function hhLaundryHTML("));
   const B = HJS.slice(HJS.indexOf("// HOUSEWEEK_LAUNDRY_START"), HJS.indexOf("// HOUSEWEEK_LAUNDRY_END"));
