@@ -14372,6 +14372,7 @@ function renderMomsPlanView(el){
   if(mpSubView==='prep'){ return renderMPPrep(el); }
   if(mpSubView==='house'){ return renderHousehold(el); }   // 🏡 HOUSEHOLD
   if(mpSubView==='weigh'){ return renderMPWeigh(el); }
+  /*MEDS*/if(mpSubView==='meds'&&typeof renderMPMeds==="function"){ return renderMPMeds(el); }   // 💊 MEDS: ❤️ Health ▸ 💊 Medicines (meds.js, lazy)/*MEDS_*/
   if(mpSubView==='gifts'){ return renderMPGifts(el); }   // 🎁 GIFTS: Mom's Day ▸ 💰 Budget (gifts.js, lazy)
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
   if(mpSubView==='esa'){ return renderMPEsa(el); }         // 💰 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases (esa.js, lazy)
@@ -29460,7 +29461,7 @@ function mpSubnav(active){
   const sch=(typeof MP_SCHOOL!=="undefined")&&MP_SCHOOL.indexOf(active)>=0;     // SCHOOLTAB: on Notebooks / Mastery / Units / Curriculum the 🎓 School tab is
   const tbtn=(on,click,lbl)=>`<button onclick="${click}" style="flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:none;border-radius:9px;cursor:pointer;color:${on?'#fff':'#9ca3af'};background:${on?'#2B7A78':'transparent'};transition:all .2s">${lbl}</button>`;
   const kbtn=tbtn(kit,"mpGoto(mpKitchenLast())",'🍳 Kitchen'), sbtn=tbtn(sch,"mpSchoolOpen(mpSchoolLast())",'🎓 School');
-  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh');   // MPGROUPS: each top tab with a sub-row
+  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh'/*MEDS*/||active==='meds'/*MEDS_*/);   // MPGROUPS: each top tab with a sub-row
   const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
   const bud=(typeof MP_BUDGET!=="undefined")?MP_BUDGET.indexOf(active)>=0:active==='gifts';   // BUDGETTAB: on Overview / Gifts / ESA the 💰 Budget tab is the lit one
   const gbtn=tbtn(bud,(typeof mpBudgetLast==="function")?"mpGoto(mpBudgetLast())":"mpGoto('gifts')",'💰 Budget');   // GIFTS (her ask 2026-11-20: "a new tab in Mom's Day called budget") · BUDGETTAB: reopens the last Budget page
@@ -29565,6 +29566,7 @@ function mpGroupRow(active){
   const chip=(on,click,lbl)=>`<button onclick="${click}" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:1.5px solid ${on?'#2B7A78':'transparent'};border-radius:20px;cursor:pointer;color:${on?'#1f5e5c':'#6b7280'};background:${on?'#DEF2F1':'transparent'}">${lbl}</button>`;
   if(active==='plan'||active==='hq'||active==='gen'||active==='sset') return `<div id="mp-home-row" class="mp-sub">${chip(active==='plan',"mpGoto('plan')",'🏡 Today')}${chip(active==='hq'||active==='gen',"mpGoto('hq')",'🗺 HQ')}${chip(active==='sset',"mpGoto('sset')",'⚙️ Settings')}</div>`;   // 🧩 AREAS: ⚙️ Settings' home, every family
   if(active==='house'||active==='chores') return `<div id="mp-house-row" class="mp-sub">${chip(active==='house',"mpGoto('house')",'🧹 Household')}${((typeof areaOn!=="function")||areaOn('chores'))?chip(active==='chores',"mpGoto('chores')",'⭐ Chores & Stars'):''}</div>`;
+  /*MEDS*/if((active==='weigh'||active==='meds')&&typeof medRowChips==="function") return medRowChips(active,chip);   // 💊 MEDS: ⚖️ Weigh-In · 💊 Medicines/*MEDS_*/
   if(active==='weigh') return `<div id="mp-health-row" class="mp-sub">${chip(true,"mpGoto('weigh')",'⚖️ Weigh-In')}</div>`;
   return '';
 }
@@ -29575,6 +29577,24 @@ function renderMPGroupPage(el){
   renderMomHQ(el,mwBanner(((typeof areaOn!=="function")||areaOn("school"))?'Alerts, Generate Week, links and doors':'Alerts, links and doors')+mpSubnav('hq'));
 }
 // MPGROUPS_END
+// MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
+//   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps
+//   Taken for a kid = her choice per medicine (a parent only, unless "this kid can tap it" is on); "every N hours" counts from when
+//   the last one was really taken. The app keeps only what a parent types: it never suggests a medicine, an amount or a time.
+//   Everything lives in meds.js (lazy): entering, the times table, Taken, the record, and medCardHTML(person), the one entry each
+//   person's Health page calls. This block only names the file, gives ❤️ Health its 💊 Medicines chip and page (behind Mom's Day's
+//   own door, momGateOpen), and adds no listener: wellness/meds and wellness/medLog are read only after meds.js loads.
+HA_LAZY_FILES.meds="meds.js";
+AREA_VIEWS.meds=["health"];   // 🧩 AREAS: the page goes with the ❤️ Health area, like ⚖️ Weigh-In
+function medRowChips(active,chip){ return `<div id="mp-health-row" class="mp-sub">${chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')}${chip(active==='meds',"mpGoto('meds')",'💊 Medicines')}</div>`; }
+function renderMPMeds(el){
+  if(typeof medPage==="function"){ medPage(el); return; }
+  const top=mwBanner('Medicines you type in, and when they were taken')+mpSubnav('meds');
+  el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Opening…</div>';
+  haLazyLoad("meds").then(function(){ if(tab==="moms-plan"&&mpSubView==="meds"){ const c=document.getElementById("content"); if(c) renderMomsPlan(c); } },
+    function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
+}
+// MEDS_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
