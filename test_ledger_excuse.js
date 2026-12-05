@@ -36,7 +36,8 @@ const IDX = process.env.LGX_INDEX || path.join(__dirname, "index.html"), HJS = f
 // ── the app before: this tree, L3 taken out ──
 const once = (src, what, from, to, label) => { const n = typeof from === "string" ? src.split(from).length - 1 : (src.match(from) || []).length;
   if (n !== 1) throw new Error("test_ledger_excuse: the app before cannot be built — " + label + " found " + n + "× in " + what + " (must be exactly once)"); return src.replace(from, () => to); };
-const noXLog = s => once(s, "index.html", /else delete routineLog\[kid\]\[w\]; if\(typeof _hhLogCache!=="undefined"\) _hhLogCache=null; \}\);   \/\/ LEDGERXLOG[^\n]*/, "else delete routineLog[kid][w]; });", "the routineLog listener's LEDGERXLOG line");
+const RLR = require(path.join(__dirname, "test_fixtures", "rl_redraw_out.js")).out;   // RLREDRAW (2026-12-05): the listener's redraw call taken out first (no-op on a tree without it)
+const noXLog = s => once(RLR(s), "index.html", /else delete routineLog\[kid\]\[w\]; if\(typeof _hhLogCache!=="undefined"\) _hhLogCache=null; \}\);   \/\/ LEDGERXLOG[^\n]*/, "else delete routineLog[kid][w]; });", "the routineLog listener's LEDGERXLOG line");
 const C6 = require(path.join(__dirname, "test_fixtures", "carve_c6.js"));   // C6 (test_chore_zero_daily.js) is built on this: its app before goes too
 const BASE_IDX = (() => { let s = noXLog(C6.idx(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));
   s = once(s, "index.html", /^ {2}const wk0=arguments\[4\], st0=arguments\[5\];[^\n]*LEDGERX[^\n]*\n/m, "", "rtWave's two extra arguments");
