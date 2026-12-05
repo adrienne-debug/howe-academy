@@ -397,10 +397,11 @@ console.log("\n# the idea rows, deleting, and a whole session inside the guard")
 
 console.log("\n# seasons.js itself");
 {
-  const code = SRC.replace(/^\s*\/\/.*$/gm, "");
+  const C0 = SRC.indexOf("// CROWD_START"), C1 = SRC.indexOf("// CROWD_END");   // CROWD (2026-12-04): the visit menu's own Shopping List adds are pinned in test_crowd_menu.js
+  const code = (C0 >= 0 && C1 > C0 ? SRC.slice(0, C0) + SRC.slice(C1) : SRC).replace(/^\s*\/\/.*$/gm, "");
   ok("still only three listeners (seasonJobs: SEASONJOBS step B), the once-read of Dad's list, and ONE update door", (code.match(/db\.ref\(/g) || []).length === 5 && /db\.ref\("dadday"\)\.once\(/.test(code));
   ok("the Kitchen is only reached through its own grCreate / grPut — this file never writes kitchen/ itself", !/["'`]kitchen\//.test(code) && (code.match(/grCreate\(/g) || []).length === 1 && (code.match(/grPut\(/g) || []).length === 1);
-  ok("the only path it builds on Mom's day is todos/sn<id>", (code.match(/"momday\//g) || []).length === 2 && (code.match(/"momday\/"\+[A-Za-z.]+\+"\/todos\/sn"/g) || []).length === 2 && !/dadday\/(?!"\+)/.test(code));   // SEASONJOBS step A: Dad's day only through the sn-record rule (test_seasons_4.js)
+  ok("the only path it builds on Mom's day is todos/sn<id>", (code.match(/"momday\//g) || []).length === 3 && (code.match(/"momday\/"\+[A-Za-z.]+\+"\/todos\/sn"/g) || []).length === 3 /* GUESTSTAY (2026-12-04): +1, gsMd() — the reset list's copy on Mom's day, the same todos/sn<id> record */ && !/dadday\/(?!"\+)/.test(code));   // SEASONJOBS step A: Dad's day only through the sn-record rule (test_seasons_4.js)
   ok("no family's names, no Santa, no 🔀", !/lincoln|ellis|\blucy\b|julian|howe|dewalt|burris|polar|disney|santa/i.test(SRC) && SRC.indexOf("\u{1F500}") < 0);
   ok("it never names the calendar nodes that change school, or the school's own data", !/calendar\/(holidays|vacations|kidOverrides|coops|coopMomDays|cleaningDays)|config\/rules|familyBlocks|curriculum\/|\/tasks|\/checked/.test(code));
   ok("no confirm()/alert()/prompt() pop-ups", !/\b(confirm|alert|prompt)\(/.test(code));

@@ -111,7 +111,7 @@ async function replay(mode, index) {
   for (let n = 0; n < 5; n++) { const dn = DN[new Date(2026, 10, 16 + n).getDay()], at = h => w.at(2026, 11, 16 + n, h, 0);
     const shot = () => { const L = W.lists(B, { days: [dn] }), M = W.lists(A, { days: [dn] }), Dd = W.lists(D, { days: [dn] });
       A.run("mcManage=true"); const card = A.run("momChoresCardHTML(_todayStr(),'" + dn + "')"); A.run("mcManage=false");
-      shots.push(J([L, M, Dd]) + card + D.run("ddPopHTML(_todayStr(),_todayDay)") + A.run("momDayStripHTML(_todayStr(),'" + dn + "','mom')") + D.run("momDayStripHTML(_todayStr(),'" + dn + "','dad')")); };
+      shots.push((index ? (x => x) : require("./test_fixtures/done_on_a_date_out.js").noBtn)(J([L, M, Dd]) + card + D.run("ddPopHTML(_todayStr(),_todayDay)") + A.run("momDayStripHTML(_todayStr(),'" + dn + "','mom')") + D.run("momDayStripHTML(_todayStr(),'" + dn + "','dad')"))); };   // DONEON (2026-12-04): today's ✓ Done… buttons are not in 3b3c128e
     await at(8); A.run("tab='moms-plan'; hhRender(); mcManage=true; hhRender()"); D.run("tab='moms-plan'; ddManage=true; hhRender()");
     const m = w.mark(); const [mid, mk] = MT[n]; if (q(A, "!!mcAll()['" + mid + "']")) A.run("mcCadToggleDay('" + mid + "'," + mk + ")"); await w.flush();
     const [did, dk] = DT[n], pop = D.run("ddPopHTML(_todayStr(),_todayDay)"), mm = new RegExp("onclick=\"(dcSetCad\\('" + esc(did) + "',cadChipNext\\('[^']*','" + dk + "'\\)\\))\"").exec(pop); if (mm) D.run(mm[1]); await w.flush();

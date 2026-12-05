@@ -27,7 +27,8 @@ const carve = (s, blocks, pairs, file) => { blocks.forEach(b => { const re = new
   pairs.forEach(([a, b], i) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error("test_house_covered: the app before F cannot be built — piece " + (i + 1) + " of " + file + " found " + n + "×"); s = s.replace(a, () => b); });
   if (/covOf|covCarry|hdCover|hdCovered|hpCovHTML|COVERED/.test(s)) throw new Error("test_house_covered: the app before F's " + file + " still mentions slice F");
   return s; };
-const BASE_SRC = carve(SRC, COVF.IDX_BLOCKS, COVF.IDX_PAIRS, "index.html"), BASE_HJS = carve(require(path.join(__dirname, "test_fixtures", "carve_g.js")).hjs(HJS), COVF.HJS_BLOCKS, COVF.HJS_PAIRS, "house.js");   // slice G reads F's hdCoverN: it goes too
+const DOA = require(path.join(__dirname, "test_fixtures", "done_on_a_date_out.js"));   // DONEON (✓ Done…, 2026-12-04) reads F's hdCoverN: taken out first (its own test checks it)
+const BASE_SRC = carve(DOA.outIndex(SRC), COVF.IDX_BLOCKS, COVF.IDX_PAIRS, "index.html"), BASE_HJS = carve(require(path.join(__dirname, "test_fixtures", "carve_g.js")).hjs(DOA.outHouse(HJS)), COVF.HJS_BLOCKS, COVF.HJS_PAIRS, "house.js");   // slice G reads F's hdCoverN: it goes too
 const BASE_IDX = path.join(os.tmpdir(), "covered_before_" + process.pid + ".html"); fs.writeFileSync(BASE_IDX, BASE_SRC);
 console.log("(the app before F: this tree with COVERED / COVEREDDAY / COVEREDSEEN taken out = slice E's tip)");
 const block = (s, name) => { const a = s.indexOf("// " + name + "_START"), b = s.indexOf("// " + name + "_END"); if (a < 0 || b < a) throw new Error("missing " + name); return s.slice(a, s.indexOf("\n", b)); };
@@ -229,7 +230,7 @@ for (const mode of ["off", "preview"]) {
       const pv = { person: ["kid_a", "kid_b", "kid_c"].map(k => S.A.run("(function(){ hpSel=" + J(k) + "; return hpPersonHTML(); })()")).join("\n"), tomorrow: S.A.run("hhRoomsTailHTML()"), future: S.A.run("JSON.stringify(hhRoomFuture())") };
       sn.push({ o, pv }); }
     Object.keys(sn[0].o).forEach(k => { if (sn[0].o[k] !== sn[1].o[k]) bad.push(isoN(n) + " " + k); });
-    Object.keys(sn[0].pv).forEach(k => { if (sn[0].pv[k] !== sn[1].pv[k]) pvd.push(isoN(n) + " " + k); }); }
+    Object.keys(sn[0].pv).forEach(k => { if (DOA.noBtn(sn[0].pv[k]) !== DOA.noBtn(sn[1].pv[k])) pvd.push(isoN(n) + " " + k); }); }
   ok(mode + " · every kid's four lists (Mom's device and a kid's) with their check marks, 35 days = the app before F", !bad.some(x => / (lists|kid)$/.test(x)), bad.slice(0, 3));
   ok(mode + " · every bank, every 🧒 Kids today pop-up, the 📒 Ledger and Kids' Corner = the app before F", !bad.length, bad.slice(0, 3));
   ok(mode + " · every write in 35 days, in order (" + N.w.since(m0).length + "), and the whole database = the app before F", J(N.w.since(m0).map(e => e.op + " " + e.path)) === J(O.w.since(m1).map(e => e.op + " " + e.path)) && J(root(N.w)) === J(root(O.w)));
