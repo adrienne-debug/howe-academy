@@ -1409,7 +1409,7 @@ function ltCardHTML(id){ if(!ltOk(id)) return ""; const T=ltTurns(id).slice(-LT_
   return '<div onclick="ltGo(\''+id+'\')" title="Open the 📒 Ledger on this chore" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:700;cursor:pointer">📒 Last turns: '
     +T.map(function(t){ return '<span title="'+esc(lgDate(t.D.iso))+'">'+t.m+'</span>'; }).join(' ')+' <span style="color:#2B7A78;font-weight:800">›</span></div>'; }
 // The tap: the card closes, the ledger opens on the chore's kid, showing that chore (no line, no jump)
-function ltGo(id){ if(!ltOk(id)||!ltTurns(id).length) return; const kid=hhJobs()[id].who; if(typeof hcClose==="function") hcClose(); lgKid=kid; lgOff=0; lgWeek=null; ltSel=id; lgDraw(); }
+function ltGo(id){ if(!ltOk(id)||!ltTurns(id).length) return; const kid=hhJobs()[id].who; if(typeof hcClose==="function") hcClose(); lgKid=kid; lgOff=0; lgWeek=null; ltSel=id; lgAt=""; lgDraw(); }   // 📜 KEEPSCROLL: a chore opened = the top
 // "Show everything ›": the ordinary ledger on that kid, today
 function ltAll(){ ltSel=""; lgOff=0; lgWeek=false; lgDraw(); }
 // The pop-up's top (the dimmed screen, 📒 Ledger, ⚙, ✕, the ⚙ panel / ⏸ banner) is the ledger's OWN, never a copy: lgHTML drawn once
@@ -2130,10 +2130,17 @@ function lgHTML(){
   h+=lgWeek?lgWeekHTML(kid):lgDayHTML(kid,lgOff);
   if(typeof lgDadTip==="function") h+=lgDadTip();   // DADGATE: a locked Dad's one line
   return h+'</div></div>'; }
-function lgDraw(){ lgClose(); document.body.insertAdjacentHTML("beforeend",lgHTML()); }
+// 📜 KEEPSCROLL (her report 2026-12-05: "on the ledger, when you click, it jumps back to the top"): a tap that redraws the SAME view
+// (same kid, day or week, same chore) keeps the box's scroll place; another kid, day, week or chore, or a fresh open (lgShow), starts
+// at the top. lgAt = the view the open pop-up shows ("" = start at the top).
+let lgAt="";
+function lgViewKey(){ return lgKid+"|"+lgOff+"|"+lgWeek; }   // the one-chore view (lgWeek null) starts fresh in ltGo
+function lgDraw(){ const k=lgViewKey(), same=k===lgAt&&!!document.getElementById("lg-pop"); lgAt=k;
+  const draw=function(){ lgClose(); document.body.insertAdjacentHTML("beforeend",lgHTML()); };
+  if(same&&typeof keepScroll==="function") keepScroll("#lg-pop>div",draw); else draw(); }
 function lgClose(){ const o=document.getElementById("lg-pop"); if(o) o.remove(); }
 // Open: on today, on the kid looked at last (the first kid the first time). Mom mode or Dad's own link only.
-function lgShow(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return; if(SL_KIDS.indexOf(lgKid)<0) lgKid=SL_KIDS[0]; lgOff=0; lgWeek=false; lgDraw(); }
+function lgShow(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return; if(SL_KIDS.indexOf(lgKid)<0) lgKid=SL_KIDS[0]; lgOff=0; lgWeek=false; lgAt=""; lgDraw(); }
 function lgGo(kid,k,w){ if(kid&&SL_KIDS.indexOf(kid)>=0) lgKid=kid; if(k!=null) lgOff=Math.max(lgMin(),Math.min(0,k)); if(w!=null) lgWeek=!!w; lgDraw(); }
 // LEDGERVIEW_END
 // LEDGERGB_START — ⭐ Give stars back on a 📒 Ledger row (DESIGN_chore_ledger_2026-11-21 §3, slice L2; her "go" 2026-11-21). Her words
