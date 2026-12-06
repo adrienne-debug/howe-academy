@@ -2152,7 +2152,7 @@ function rlWindowAttach(wk){
   _rlWin.refs.forEach(r=>{ try{ r.off(); }catch(e){} }); _rlWin.refs=[]; _rlWin.key=key;
   kids.forEach(kid=>wks.forEach(w=>{
     const r=db.ref("routineLog/"+kid+"/"+w);
-    r.on("value",s=>{ const v=s.val(); routineLog[kid]=routineLog[kid]||{}; if(v) routineLog[kid][w]=v; else delete routineLog[kid][w]; if(typeof _hhLogCache!=="undefined") _hhLogCache=null; });   // LEDGERXLOG: a line swapped for another keeps the count
+    r.on("value",s=>{ const v=s.val(); routineLog[kid]=routineLog[kid]||{}; if(v) routineLog[kid][w]=v; else delete routineLog[kid][w]; if(typeof _hhLogCache!=="undefined") _hhLogCache=null; if(typeof renderAllSoon==="function") renderAllSoon(); });   // LEDGERXLOG: a line swapped for another keeps the count · RLREDRAW: a check-off from another device shows here (one redraw per burst)
     _rlWin.refs.push(r);
   }));
 }
@@ -6273,6 +6273,21 @@ function _preserveUI(fn){
   if(sameView) window.scrollTo(sx,sy);
   _uiLastSig=sig;
 }
+// KEEPSCROLL_START — 📜 a redraw keeps its scroll place (her report 2026-12-05: "on the ledger, when you click, it jumps back to the
+// top", and her ask: "something you could put as a reminder throughout everything to make sure that that is checked and fixed anytime
+// these lists and stuff are added"). _preserveUI keeps the PAGE's place through renderAll; a pop-up or sheet that removes its box and
+// draws a new one (or replaces a scrolling box's innerHTML) starts the new box at the top on every tap. keepScroll(sel, drawFn): read
+// the scrollTop of the box `sel` (and the page's place), draw, put both back. Use it for a redraw of the SAME view only — a tap that
+// goes to another view (another kid, day, week, page) draws plainly and starts at the top. No listener, no timer. The rule lives in
+// CLAUDE.md; test_scroll_keep.js flags any new redraw of a scrolling box without it.
+function keepScroll(sel,drawFn){
+  const q=function(){ try{ return (typeof document!=="undefined"&&document.querySelector)?document.querySelector(sel):null; }catch(e){ return null; } };
+  const w=(typeof window!=="undefined")?window:null, wx=w?(w.pageXOffset||0):0, wy=w?(w.pageYOffset||0):0, b=q(), t=b?(b.scrollTop||0):0;
+  drawFn();
+  const n=q(); if(n&&t) n.scrollTop=t;
+  if(w&&w.scrollTo&&((w.pageXOffset||0)!==wx||(w.pageYOffset||0)!==wy)){ try{ w.scrollTo(wx,wy); }catch(e){} }
+}
+// KEEPSCROLL_END
 // RENDERSOON_START — 🖼 data-triggered redraws combined, taps still instant (her yes 2026-10-24: "build the redraw-combining
 // step (data-triggered redraws combined, my taps still instant)"). The boot diary (CDBOOTS) showed the LG StanbyME spending
 // 15–18 s of every start-up in 30–44 full renderAll redraws and her iPad ~45 — one per Firebase feed, as each first snapshot
@@ -50908,7 +50923,8 @@ function cascadeIntraWeek(sweepTodayElapsed){
     const dStr=_cascDate(dn);
     const offHere=t=>!!(dStr&&smapIsKidOff(t.who,dStr)); // holiday/vacation/kid-off → wait for a later day
     let tryHere=pool.filter(t=>!offHere(t)&&_prefIdx(t)<=di); // wait for the assigned day; overflow chains forward
-    if(dn===today&&!_todayOpen) tryHere=tryHere.filter(t=>_fromToday.has(t));   // DAYGOAL: mid-day, only today's own cards re-lay here
+    const _goalWait=new Set();   // SWEEPPAST (her yes 2026-12-05): a card DAYGOAL keeps off today stays in the pool — it used to drop out here, keeping a gone day
+    if(dn===today&&!_todayOpen) tryHere=tryHere.filter(t=>_fromToday.has(t)||(_goalWait.add(t),false));   // DAYGOAL: mid-day, only today's own cards re-lay here
     if(!tryHere.length) continue;
     // ── Per-subject catch-up cap (config-gated) ── a subject can't exceed its per-day
     // ceiling on this receiving day; the excess waits for a later day (stays in pool via
@@ -51013,7 +51029,7 @@ function cascadeIntraWeek(sweepTodayElapsed){
     // Keep overflow + off-here tasks AND tasks still waiting for a later assigned day AND
     // cap-deferred tasks (over this day's per-subject ceiling) — don't drop a task just
     // because it wasn't tried/placed on this day yet.
-    pool=pool.filter(t=>overflowSet.has(t)||offHere(t)||_prefIdx(t)>di||_capDeferred.has(t));
+    pool=pool.filter(t=>overflowSet.has(t)||offHere(t)||_prefIdx(t)>di||_capDeferred.has(t)||_goalWait.has(t));
   }
 
   // Safety net: anything still unplaced stacks at the end of the LAST remaining day the kid
