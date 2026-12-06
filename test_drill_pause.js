@@ -59,6 +59,7 @@ const src = stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf
 const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js")).out;   // BREAKSTAND
 const CPX = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js")).out;   // CHOREPAUSE
 const HSO = require(path.join(__dirname, "test_fixtures", "house_schedule_out.js")).out;   // HSCHED (2026-12-05): taken out on both sides too
+const KRO = require(path.join(__dirname, "test_fixtures", "kitchen_room_out.js")).out;   // KITCHENROOM
 const KSO = require(path.join(__dirname, "test_fixtures", "keep_scroll_out.js")).out;   // KEEPSCROLL
 const RLR = require(path.join(__dirname, "test_fixtures", "rl_redraw_out.js")).out;   // RLREDRAW
 let pass = 0, fail = 0;
@@ -96,7 +97,7 @@ const BLOCK = sliceIn(src, "// DRILLPAUSE_START", "// DRILLPAUSE_END"), SHEET = 
   ok("the sheet writes only through drPlanWrite (no db of its own), Mom only, and never a dialog", !/db\.ref|\.set\(|\.update\(/.test(scode) && (scode.match(/drPlanWrite\(/g) || []).length === 1 && /_drMom\(\)/.test(scode) && !/confirm\(|alert\(|prompt\(/.test(scode + code));
   ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
   ok("stripped: no trace left", !/DRILLPAUSE|retrPausedOn|retrPauseOf|drPause|pausedKinds|drPlanMirrorLeaf|_dpKinds|_dpLeaf/.test(stripPause(src)));
-  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(KSO(RLR(HSO(BSO(CPX(src)))))) === KSO(RLR(HSO(BSO(CPX(BASE))))));   // BREAKSTAND (2026-12-03), CHOREPAUSE (2026-12-04), HSCHED, KEEPSCROLL, RLREDRAW (2026-12-05) taken out on both sides: newer slices (their own tests check them)
+  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(RLR(KSO(KRO(HSO(BSO(CPX(src))))))) === RLR(KSO(KRO(HSO(BSO(CPX(BASE)))))));   // BREAKSTAND (2026-12-03) CHOREPAUSE (2026-12-04), HSCHED, KITCHENROOM, KEEPSCROLL and RLREDRAW (2026-12-05) taken out on both sides: newer slices (their own tests check them)
   if (MAIN) {
     const S0 = stripPause(src);
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"], ["// SCHOOLEND_START", "// SCHOOLEND_END"],

@@ -54,10 +54,10 @@ console.log("── Review: 🗑 Delete for good ──");
   const n=mk({say:false}); n.hhDeleteForGood("old"); ok("saying no deletes nothing", !!n.J.old&&n.writes.length===0);
   ok("not in Mom mode → nothing", (()=>{ const m=mk({mom:false}); m.hhDeleteForGood("old"); return !!m.J.old&&m.writes.length===0; })()); }
 console.log("── wiring ──");
-const KT=src.slice(src.indexOf("// KITCHEN_TAB_START"),src.indexOf("// KITCHEN_TAB_END"));
+const KT=src.slice(src.indexOf("// KITCHEN_TAB_START"),src.indexOf("// KITCHEN_TAB_END"))+src.slice(src.indexOf("// KITCHENROOM_START"),src.indexOf("// KITCHENROOM_END"));   // KITCHENROOM (2026-12-05): the chip's rows are drawn on 🗺 Rooms ▸ Kitchen (house.js)
 ok("🔴 Today rows get ✎ + 🚫 and the editor opens under the row", /'👤','','#475569'\)\+ktActsHTML\(r\.id\)/.test(KT)&&/hhEditHTML\(r\.id\)\?'<div style="padding:0 12px 8px">'\+hhEditHTML\(r\.id\)/.test(KT));
 ok("section rows get 🚫 Retire beside ✎ Edit", /hhEditBtn\(id\):''\)\+_hhBtn\("ktRetire\('"\+id\+"'\)",'🚫 Retire'/.test(KT));
-ok("same-job-twice rows get ✎ + 🚫 on both", /first:<\/span>'\+ktActsHTML\(o\[0\]\)/.test(KT)&&/second:<\/span>'\+ktActsHTML\(o\[1\]\)/.test(KT));
+ok("same-job-twice: both rows are in the Kitchen room's 🔍 Checks, each opening its card with ✎ and 🚫 Retire (KITCHENROOM: the chip's ⚠️ card is not drawn twice)", /if\(typeof ktOverlaps==="function"\) ktOverlaps\(ids\)\.forEach\(function\(o\)\{ line\("twice",'Might be the same chore twice: '\+J\[o\[1\]\]\.label,o\[0\]\); line\("twice",'Might be the same chore twice: '\+J\[o\[0\]\]\.label,o\[1\]\); \}\);/.test(src)&&/_hhBtn\("hhSet\('"\+id\+"','verdict','retire'\)",'🚫 Retire'/.test(fnIn("hcCardHTML"))&&!/>⚠️ Might be the same job twice </.test(KT));
 ok("Pull in rows get ✕ Dismiss, the list ends in ✕ Dismiss the rest, and a Dismissed fold follows", /ktPullDismiss\('"\+id\+"'\)",'✕ Dismiss'/.test(KT)&&/ktPullDismissRest\(\)",'✕ Dismiss the rest'/.test(KT)&&/Dismissed · '\+ds\.length/.test(KT)&&/↩ Suggest again/.test(KT));
 ok("Review rows get 🗑 Delete for good (Mom only)", /hhDeleteForGood\('"\+id\+"'\)",'🗑 Delete for good'/.test(fnIn("hhRowHTML")));
 ok("the kitchen-question chips say what they are", /🍳 Ask about the every-few-weeks kitchen jobs on:/.test(src)&&/when you tick your 🌙 Kitchen close-down/.test(src));

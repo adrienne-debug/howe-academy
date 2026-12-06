@@ -84,7 +84,7 @@ async function scenario(index, family, tree, o) {
   B = await boot(index, family, tree, o); out.seed = await B.step("mcSeedSlot('morning')"); out.seeds = B.js("MC_SEEDS"); out.errs += B.sched.errors.length;
   B = await boot(index, family, tree, o);
   out.pages = ["kitchen", "person", "levels", "habits", "week", "rooms"].map(v => { try { return B.page('tab="moms-plan"; momDayIn=true; mpSubView="house"; hhView="' + v + '";', 'renderMomsPlan(document.getElementById("content"))').length; } catch (e) { return "THREW " + e.message; } });
-  out.kitchen = B.page('tab="moms-plan"; momDayIn=true; mpSubView="house"; hhView="kitchen";', 'renderMomsPlan(document.getElementById("content"))');
+  out.kitchen = B.page('tab="moms-plan"; momDayIn=true; mpSubView="house"; hhView="kitchen"; if(typeof krOpen!=="undefined") krOpen={kinds:true};', 'renderMomsPlan(document.getElementById("content"))');   // KITCHENROOM (2026-12-05): the old chip's way in lands on Rooms ▸ Kitchen; the hint sits in its 🍳 By kind
   out.mcDefault = B.js("MC_DEFAULT");
   out.errs += B.sched.errors.length;
   return out;
@@ -126,7 +126,8 @@ const KEYS = ["list", "due", "home", "dad", "today", "edit", "add", "listAfterAd
   ok(N.seed.writes.length === 0 && !(JSON.parse(N.seed.tree).momChores), "✨ basics, called anyway, writes nothing for her (no Howe 8, no starters, no _seeded)", N.seed.writes);
   // the other readers of her list draw with an empty list
   ok(N.pages.every(n => typeof n === "number" && n > 100), "Household ▸ Kitchen / By person / Levels / Habits / Week / Rooms draw with an empty Mom list", N.pages);
-  ok(/when you tick your 🌙 Kitchen close-down/.test(N.kitchen), "(not changed here) the Kitchen tab hint still names a \"Kitchen close-down\" — reported, known #1k in test_new_family_clean.js");
+  // KITCHENROOM (2026-12-05): the hint now sits on 🗺 Rooms ▸ Kitchen ▸ 🍳 By kind; this family has no chores yet, so the old way in lands on 🗺 Rooms' "Bring in" note
+  ok(/when you tick your 🌙 Kitchen close-down/.test(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) && (/when you tick your 🌙 Kitchen close-down/.test(N.kitchen) || (/Bring in every chore on 📋 Review first\./.test(N.kitchen) && !/krFold\('kinds'\)/.test(N.kitchen))), "(not changed here) the Kitchen hint still names a \"Kitchen close-down\" — reported, known #1k in test_new_family_clean.js (shown on Rooms ▸ Kitchen ▸ By kind; this family has no chores yet, so 🗺 Rooms asks to bring them in)");
   ok(N.dad === N0.dad && /Nothing of yours due today\. 🎉/.test(N.dad), "Dad's Day (his own My day, empty) draws exactly as before — the new line is Mom's only", (N.dad.match(/Ongoing.{0,80}/) || [""])[0]);
   ok(N.errs === 0, "no timer threw for the new family", N.errs);
   const dN = same(N, N0, ["pages", "kitchen", "edit", "today"]);
