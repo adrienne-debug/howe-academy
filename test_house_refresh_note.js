@@ -140,7 +140,7 @@ const TABS = ["rooms", "person", "review", "habits", "week", "area", "room", "le
   // ═══ 3. a throw in each of several tabs, and in the doors above the body ═════════════════════════════════════════════════
   {
     const B = await boot(OAK, OAKT, P.now);
-    const STUB = { rooms: "hhRoomsPageHTML", person: "hpPersonHTML", review: "hhReviewHTML", habits: "hhHabitsHTML", week: "hhWeekHTML", area: "hhAreaHTML", room: "hhRoomHTML", levels: "hhLevelsHTML", laundry: "hhLaundryHTML", kitchen: "hhKitchenHTML", once: "hhOnceHTML", proj: "hhProjectsHTML", today: "hhTodayHTML" };
+    const STUB = { rooms: "hhRoomsPageHTML", person: "hpPersonHTML", review: "hhReviewHTML", habits: "hhHabitsHTML", week: "hhWeekHTML", area: "hhAreaHTML", room: "hhRoomHTML", levels: "hhLevelsHTML", laundry: "hhLaundryHTML", kitchen: "krRoomHTML" /* KITCHENROOM (2026-12-05): the old chip's way in draws 🗺 Rooms ▸ Kitchen and its folds */, once: "hhOnceHTML", proj: "hhProjectsHTML", today: "hhTodayHTML" };
     Object.keys(STUB).forEach(v => {
       const f = STUB[v];
       const prev = v === "today" ? "review" : "today"; const before = draw(B, prev);
@@ -156,8 +156,8 @@ const TABS = ["rooms", "person", "review", "habits", "week", "area", "room", "le
       ok(t.threw === null && isNote(t.html) && hasChips(t.html), "a throw in " + f + ": the note", [t.threw, t.html.slice(-200)]);
     });
     // a throw in Settings / Kitchen question chips (ktAskSettingHTML, part of the body) too
-    B.A.run("var __hrOrig=ktAskSettingHTML; ktAskSettingHTML=function(){ throw new Error('planted kt'); };");
-    const k = tap(B, "kitchen"); B.A.run("ktAskSettingHTML=__hrOrig;");
+    B.A.run("var __hrOrig=ktAskSettingHTML; ktAskSettingHTML=function(){ throw new Error('planted kt'); }; krOpen={kinds:true};");   // KITCHENROOM: the chips sit in Rooms ▸ Kitchen ▸ 🍳 By kind
+    const k = tap(B, "kitchen"); B.A.run("ktAskSettingHTML=__hrOrig; krOpen={};");
     ok(k.threw === null && isNote(k.html), "a throw in the Kitchen tab's question chips: the note");
   }
 
