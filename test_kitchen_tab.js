@@ -58,7 +58,7 @@ console.log("── which page the Kitchen tab opens ──");
   const w2=world({broken:true}); w2.api.mpGoto("grocery");
   ok("a full / blocked localStorage never breaks the tap (Menu by default)", w2.api.sub()==="grocery"&&w2.api.mpKitchenLast()==="meals");
 }
-ok("mpGoto still starts the same way (the chores pointer and MDSMOOTH tests read it) and notes the page under a typeof guard", /^function mpGoto\(v\)\{ mpSubView=v; if\(typeof mpKitchenNote==="function"\) mpKitchenNote\(v\);/.test(fn("mpGoto"))&&/if\(mdSmoothCalNow\(v\)\)\{ msvEnter\(\);/.test(fn("mpGoto")));
+ok("mpGoto still starts the same way (the chores pointer and MDSMOOTH tests read it) and notes the page under a typeof guard", /^function mpGoto\(v\)\{ mpSubView=v; if\(typeof mpKitchenNote==="function"\) mpKitchenNote\(v\);/.test(fn("mpGoto").replace(/\/\*HSCHED\*\/(?:(?!\/\*HSCHED)[\s\S])*?\/\*HSCHED_\*\/ ?/g,""))/* HSCHED 2026-12-05: its Day reset is read past */&&/if\(mdSmoothCalNow\(v\)\)\{ msvEnter\(\);/.test(fn("mpGoto")));
 
 console.log("── nothing else moved ──");
 ok("the three pages still route on their old names (renderMomsPlanView unchanged)", /if\(mpSubView==='prep'\)\{ return renderMPPrep\(el\); \}/.test(fn("renderMomsPlanView"))&&/if\(mpSubView==='grocery'\)\{ return renderGrocery\(el\); \}/.test(fn("renderMomsPlanView"))&&/if\(mpSubView==='meals'\)\{ return renderKitchen\(el\); \}/.test(fn("renderMomsPlanView")));

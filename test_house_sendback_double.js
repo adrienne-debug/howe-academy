@@ -30,7 +30,7 @@ const HAS = SRC.indexOf("// HDSBDOUBLE_START") >= 0;
 const carve = (s, pieces) => { const re = /^\/\/ HDSBDOUBLE_START[^\n]*\n[\s\S]*?^\/\/ HDSBDOUBLE_END\n/m; if ((s.match(new RegExp(re.source, "gm")) || []).length !== 1) throw new Error("test_house_sendback_double: the HDSBDOUBLE block is not found once");
   s = s.replace(re, ""); pieces.forEach(([a, b], i) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error("test_house_sendback_double: piece " + (i + 1) + " found " + n + "×"); s = s.replace(a, () => b); });
   if (/hdSbHid|hdSbSig|HDSBDOUBLE/.test(s)) throw new Error("test_house_sendback_double: the app before still mentions the fix"); return s; };
-const BASE_IDX = HAS ? path.join(os.tmpdir(), "sbdouble_before_" + process.pid + ".html") : IDX; if (HAS) fs.writeFileSync(BASE_IDX, carve(SRC, PIECES));
+const BASE_IDX = HAS ? path.join(os.tmpdir(), "sbdouble_before_" + process.pid + ".html") : IDX; if (HAS) fs.writeFileSync(BASE_IDX, carve(require(path.join(__dirname, "test_fixtures", "care_grid_out.js")).out(SRC), PIECES));   // CAREGRID (2026-12-05) sits on the same filter: taken out first
 console.log(HAS ? "(the app before the fix: this tree with HDSBDOUBLE taken out)" : "(no HDSBDOUBLE block in this tree: it IS the app before — the B–D checks must fail)");
 
 const dOf = n => new Date(2026, 11, 7 + n), isoN = n => { const d = dOf(n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };

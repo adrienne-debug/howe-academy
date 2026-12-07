@@ -527,6 +527,7 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
   if(none) h+='<div style="font-size:11px;color:var(--muted);margin:-4px 2px 8px">These chores are filed under a room that is no longer on your list. Open ✎ Edit to give each one a room.</div>';
   if(!none&&typeof rnNowHTML==="function"&&typeof rtdHTML==="function") h+=rnNowHTML(hhRmSel)+rtdHTML(hhRmSel);   // ROOMNOW · ROOMTODO: 🔴 Now and 📝 To do, a single room only
   if(mom&&typeof hcRoomToolsHTML==="function") h+=hcRoomToolsHTML(hhRmSel,ids);   // HH_CARD: 🔍 Checks · ⚙ Rules
+  /*KITCHENROOM*/if(!none&&typeof krRoomHTML==="function") h+=krRoomHTML(hhRmSel);/*KITCHENROOM_*/   // 🍳 the old Kitchen chip's folds, on the Kitchen room only
   if(!ids.length) return h+'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">No chores in this room yet. Give a chore this room in its ✎ Edit.</div>';
   return h+(typeof hwRoomHTML==="function"?hwRoomHTML(hhRmSel,ids):hhRoomGridHTML(hhRmSel,ids))+((!none&&typeof hoCardHTML==="function")?hoCardHTML():'')+(typeof hhRoomsTailHTML==="function"?hhRoomsTailHTML():'');   // HOUSEWEEK: 📅 the week, then the big grid folded
 }
@@ -944,7 +945,7 @@ function _rnRows(rid){
   const here=function(id){ return !!J[id]&&hhRoomOn(J[id])===rid; };
   if(r){ Object.keys(r.plan||{}).filter(here).forEach(function(id){ const x=r.plan[id]; rows.push({id:id,who:x.who,done:hdDone(t0,id),late:x.late||0,skip:!!(r.skip&&r.skip[id])}); });
     Object.keys(r.over||{}).filter(here).forEach(function(id){ const d=(typeof hdDoneRec==="function")?hdDoneRec(t0,id):null; if(d&&d.grab){ rows.push({id:id,who:d.who,done:true,late:0,grab:1}); return; } over.push({id:id,turn:r.over[id].turn,mins:r.over[id].mins}); }); }   // 🙌 HOUSEOVER
-  (hhRoomChores()[rid]||[]).forEach(function(id){ const j=J[id]; if(r&&hdManaged(j)) return;   // the plan's own: only as the stored day has it
+  (hhRoomChores()[rid]||[]).forEach(function(id){ const j=J[id]; if(r&&hdManaged(j)/*CAREGRID*/||r&&typeof cgDayRow==="function"&&cgDayRow(j,r)/*CAREGRID_*/) return;   // the plan's own: only as the stored day has it
     const c=hhRmCell(id,t0,t0,S,rc); if(c) rows.push({id:id,who:c.who,done:!!c.done,late:c.done?0:rnLate(j,t,id)}); });
   const L=function(x){ return x.late<0?1e4:x.late; };
   rows.sort(function(a,b){ return (L(b)-L(a))||(SL_SLOTS.indexOf(J[a.id].slot)-SL_SLOTS.indexOf(J[b.id].slot))||String(J[a.id].label).localeCompare(String(J[b.id].label))||(a.id<b.id?-1:1); });
@@ -996,7 +997,7 @@ function _hqWaits(){ const J=hhJobs(), out={}, raw={}, disp={}; let dn="";
   try{ dn=_todayDay; }catch(e){ return out; } if(!dn||typeof mdLateDays!=="function"||typeof rtIsMulti!=="function"||typeof rtWaitNote!=="function") return out;
   const live=(typeof hdLive==="function")?hdLive(hpToday()):null;
   Object.keys(J).forEach(function(id){ const j=J[id], k=j&&j.who, sl=j&&j.slot;
-    if(!j||j.status==="retired"||j.free||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))) return;
+    if(!j||j.status==="retired"||j.free||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))/*CAREGRID*/||(live&&typeof cgDayRow==="function"&&cgDayRow(j,live))/*CAREGRID_*/) return;
     const key=sl+"|"+k; if(!raw[key]){ raw[key]=rtStepsFor(sl,k,true)||[]; disp[key]=rtStepsFor(sl,k,false,dn)||[]; }
     const i=raw[key].findIndex(function(st){ return st&&st._hh===id; }), st=i<0?null:disp[key][i];
     if(!st||st.cad==="none"||(typeof rtWaved==="function"&&rtWaved(sl,k,dn,i))) return;
@@ -1012,7 +1013,7 @@ function hqWaitNote(w){ const st=w.st, n=w.n; if(hq3(st)) return hqRed(n);
   return {txt:rtWaitNote(n,st)+(f!==p?" · pays "+f+" of "+p+" ⭐":""),s:n+"d"}; }
 function hqPlanNote(j,n,iso){ if(!(n>0)) return null; if(hq3(j)) return hqRed(n); return {txt:"from "+RN_DAY[_hhDow(_hhIsoOf(_hhDayNum(iso)-n))].slice(0,3)+" · day "+n,s:n+"d"}; }
 function hqRowNote(x,j,R){ if(!x||x.done||!j) return null;
-  if(R&&R.plan&&typeof hdManaged==="function"&&hdManaged(j)) return hqPlanNote(j,x.late,R.iso);   // the plan's own row: its own count
+  if(R&&R.plan&&typeof hdManaged==="function"&&hdManaged(j)/*CAREGRID*/||R&&R.plan&&typeof cgDayRow==="function"&&cgDayRow(j,hdLive(R.iso))/*CAREGRID_*/) return hqPlanNote(j,x.late,R.iso);   // the plan's own row: its own count
   if(!x.late||hhLaneOf(j)==="daily") return null;
   if(x.late<0) return {txt:"no tick in 8 weeks"};
   const n=hfNeed(x.id,j); return n&&!n.never?{txt:"last done "+n.days+" days ago"}:null; }
@@ -1110,6 +1111,50 @@ function rtdTick(id){
   if(typeof renderAll==="function") renderAll(); else hhRender(); return upd;
 }
 // ROOMTODO_END
+// KITCHENROOM_START — 🍳 Household's Kitchen chip folds into 🗺 Rooms ▸ Kitchen (her words 2026-12-05: "So all of the kitchen stuff, I
+// know it has its own tab, but then it also has its own room area. Put its tab for kitchen, maybe go and all be compiled into rooms as
+// well. It feels like it's definitely a duplication."; then "Yes, build both"). One home per control: what only the old chip had now sits
+// on the Kitchen room's own page (after 🔴 Now · 📝 To do · 🔍 Checks · ⚙ Rules), as three folds, shut until tapped:
+//   ☑️ Tick off today: the chip's 🔴 Today rows (ktTodayRows: a rotating kid's row is filed by what it says today) with the row's own
+//      list tick (mcToggle / dcToggle / mdKidTick), 👤, ✎ Edit, 🚫 Retire and ✓ Done… — the same row HTML the chip drew;
+//   🍳 By kind: the kitchen-question day chips (ktAskSettingHTML, Mom) and the chip's sections (KT_SECTIONS, ktRowHTML), every row of ktRows();
+//   ➕ Pull in (Mom): the chip's list of rows filed elsewhere whose words say kitchen, → Kitchen, ✕ Dismiss, Dismiss the rest, Dismissed.
+// The chip's "⚠️ Might be the same job twice" card is not drawn: 🔍 Checks on this page already lists the same pairs (ktOverlaps) and
+// opens the card, whose 🚫 Retire is the same write. Rows are picked as the chip picked them (hhRoomOf(j)==="kitchen", any area), so a
+// row the room grid puts under ❔ No room (a room id no longer on the list, words that say kitchen) still shows here. Every tap is the
+// chip's own function in index.html: the same writes. Drawing and folding write nothing (krOpen and ktPullOpen are memory only).
+// The old ways in (hhGo('kitchen'), hhView "kitchen") land here: renderHousehold calls krLand (index.html, marked KITCHENROOM).
+// Typeof-guarded: an older index.html (its chip still there) gets the folds too; one without the chip's functions gets nothing.
+let krOpen={};   // "today" | "kinds": open folds
+function krHas(){ try{ return hhRoomList().some(function(r){ return r[0]==="kitchen"; }); }catch(e){ return false; } }
+function krLand(){ hhView="rooms"; hhRmSel=krHas()?"kitchen":""; hhRmEditing=false; hhEditId=""; }   // hhRmGo's own setting, without its redraw
+function krFold(k){ krOpen[k]=!krOpen[k]; hhRender(); }
+function _krCard(inner){ return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden">'+inner+'</div>'; }
+function krTodayHTML(T){ const mom=(typeof momHere==="function")?momHere():false;
+  return _krCard((T.length?T.map(function(r){ return '<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid #eef2f0;font-size:12.5px'+(r.done?';opacity:.6':'')+'">'
+        +'<div onclick="'+(mom||!hhIsKid(r.who)?r.on:'')+'" style="cursor:pointer;width:20px;height:20px;border-radius:6px;border:1.5px solid '+(r.done?'#16a34a':'#94a3b8')+';background:'+(r.done?'#16a34a':'#fff')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0">'+(r.done?'✓':'')+'</div>'
+        +'<span>'+esc(r.emoji)+'</span><span style="flex:1;font-weight:700;'+(r.done?'text-decoration:line-through':'')+'">'+esc(r.label)+(r.late?' <span style="color:#b45309;font-weight:800;font-size:10.5px">late</span>':'')+'</span>'+_hhChip(esc(hhWhoName(r.who)),'#f3f4f6','#475569')+_hhChip(esc(r.slot||'any'),'#f8fafc','#94a3b8')
+        +(mom?_hhBtn("hhGiveToggle('"+r.id+"')",'👤','','#475569')+ktActsHTML(r.id):'')/*DONEON*/+(!r.done&&typeof doneOnBtn==="function"?doneOnBtn("job",r.id):'')/*DONEON_*/+'</div>'+(hhGive===r.id&&typeof hhGiveHTML==="function"?'<div style="padding:0 12px 8px">'+hhGiveHTML(r.id)+'</div>':'')+(mom&&typeof hhEditHTML==="function"&&hhEditHTML(r.id)?'<div style="padding:0 12px 8px">'+hhEditHTML(r.id)+'</div>':''); }   /* KT_EDITALL */).join(''):'<div style="padding:4px 12px 10px;font-size:12px;color:var(--muted)">Nothing due in the kitchen today.</div>')); }
+function krKindsHTML(){ const J=hhJobs(), ids=ktRows(), card=_krCard; let h=(typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'';
+  KT_SECTIONS.forEach(function(S){ const mine=ids.filter(function(id){ return ktSection(J[id])===S[0]; }); if(!mine.length&&S[0]!=="reset"&&S[0]!=="weekly") return;
+    if(S[0]==="appl"||S[0]==="food"||S[0]==="deep") mine.sort(function(a,b){ return hhNeedPct(J[b])-hhNeedPct(J[a]); }); else mine.sort(function(a,b){ return (String(J[a].who).localeCompare(String(J[b].who)))||((J[a].order||0)-(J[b].order||0)); });
+    const open=ktOpen[S[0]]!==false;
+    h+=card('<div onclick="ktSecToggle(\''+S[0]+'\')" style="display:flex;align-items:center;gap:6px;padding:9px 12px;cursor:pointer"><span style="font-size:13px;font-weight:800;flex:1">'+S[1]+' <span style="font-weight:600;color:var(--muted);font-size:11px">· '+mine.length+'</span></span><span style="font-size:11px;color:var(--muted)">'+(open?'▾':'▸')+'</span></div>'
+      +(open?'<div style="padding:0 12px 6px;font-size:11px;color:var(--muted)">'+S[2]+'</div>'+(mine.length?mine.map(function(id){ return ktRowHTML(id,J[id]); }).join(''):'<div style="padding:4px 12px 10px;font-size:12px;color:var(--muted)">Nothing here yet.</div>'):'')); });
+  return h; }
+function krPullHTML(){ const J=hhJobs(), pc=ktPullCandidates(); return _krCard((pc.length?'<div style="padding:0 12px 6px;font-size:11px;color:var(--muted)">Rows filed in another room whose words say kitchen. One tap moves the row here — it is the same row, not a copy.</div>'+pc.map(function(id){ const j=J[id], r=hhRoomList().find(function(x){ return x[0]===hhRoomOf(j); }); return '<div style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-top:1px solid #eef2f0;font-size:12.5px"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1;font-weight:700">'+esc(j.label)+'</span>'+_hhChip(esc(hhWhoName(j.who)),'#f3f4f6','#475569')+_hhChip(esc(r?r[1]:'—'),'#f8fafc','#94a3b8')+_hhBtn("hhSet('"+id+"','room','kitchen')",'→ Kitchen',false,'#2B7A78')+_hhBtn("ktPullDismiss('"+id+"')",'✕ Dismiss',false,'#64748b')+'</div>'; }).join('')
+      +'<div style="padding:6px 12px 10px;display:flex;justify-content:flex-end">'+_hhBtn("ktPullDismissRest()",'✕ Dismiss the rest',false,'#64748b')+'</div>'   // KT_PULLDISMISS
+      :'<div style="padding:4px 12px 10px;font-size:12px;color:var(--muted)">Nothing filed elsewhere looks like kitchen.</div>')
+      +(function(){ const ds=ktPullDismissed(); if(!ds.length) return ''; let x='<div onclick="ktPullDisOpen=!ktPullDisOpen;hhRender()" style="padding:6px 12px;border-top:1px solid #eef2f0;font-size:11.5px;color:var(--muted);cursor:pointer">Dismissed · '+ds.length+' '+(ktPullDisOpen?'▾':'▸')+'</div>';
+          if(ktPullDisOpen) x+=ds.map(function(id){ const j=J[id]; return '<div style="display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--muted)"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1">'+esc(j.label)+'</span>'+_hhBtn("ktPullUndismiss('"+id+"')",'↩ Suggest again',false,'#2B7A78')+'</div>'; }).join('');
+          return x; })()); }
+function krRoomHTML(rid){ if(rid!=="kitchen"||typeof ktRows!=="function"||typeof ktTodayRows!=="function"||typeof ktRowHTML!=="function"||typeof ktPullCandidates!=="function"||typeof KT_SECTIONS==="undefined") return "";
+  const mom=(typeof momHere==="function")?momHere():false, T=ktTodayRows(), dn=T.filter(function(r){ return r.done; }).length, n=ktRows().length, pc=mom?ktPullCandidates():[], to=!!krOpen.today, ko=!!krOpen.kinds, po=mom&&!!ktPullOpen;
+  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-2px 2px 8px">'+_hhBtn("krFold('today')",'☑️ Tick off today · '+dn+'/'+T.length+' '+(to?'▾':'▸'),to,'#16a34a')+_hhBtn("krFold('kinds')",'🍳 By kind · '+n+' '+(ko?'▾':'▸'),ko,'#ea580c')
+    +(mom?_hhBtn("ktPullOpen=!ktPullOpen;hhRender()",'➕ Pull in · '+pc.length+' '+(po?'▾':'▸'),po,'#2B7A78'):'')+'</div>';
+  if(to) h+=krTodayHTML(T); if(ko) h+=krKindsHTML(); if(po) h+=krPullHTML();
+  return h; }
+// KITCHENROOM_END
 // HOUSEWEEK_START — 📅 Schedule: ONE week card with a filter, on every room page, 🏠 Whole house and 👤 By person
 // (DESIGN_now_todo_schedule_2026-11-17 §2 "Schedule", §3 and §5 row B; her "Yes, start B" 2026-11-17, with her picks: one schedule
 // drawn by one piece of code, each page opens it set to itself; keep the room's big grid, folded shut under the week, decide later).
@@ -1351,7 +1396,7 @@ function hoTurns(id,X){ X.ht=X.ht||{}; if(X.ht[id]) return X.ht[id]; const T={},
   return X.ht[id]={T:T,has:has}; }
 // One due day n (next due day nx) of chore id: undefined = not the plan's to say (the grid decides) · null = no mark yet (inside its wait)
 // · a mark, with pl:1.
-function hoStored(id,j,n,nx,X){ if(!hoStoredOn(X)||!hdManaged(j)||j.clock==="roll") return undefined; const H=hoTurns(id,X); if(!H.has[n]) return undefined;
+function hoStored(id,j,n,nx,X){ if(!hoStoredOn(X)||!hdManaged(j)/*CAREGRID*/&&!(typeof cgIs==="function"&&cgIs(j))/*CAREGRID_*/||j.clock==="roll") return undefined; const H=hoTurns(id,X); if(!H.has[n]/*CAREGRID*/||!hdManaged(j)&&!((hdLive(_hhIsoOf(n))||{}).built||{}).cg/*CAREGRID_*/) return undefined;
   const t=H.T[n], own=j.who, mk=function(o){ return Object.assign({n:n,pl:1},o); };
   if(!t) return hoEarly(id,j,n,X)||mk({m:"skip",who:own,np:1});   // the plan gave it to nobody that day: covered (F), or waved, a day off, above the level
   const who=t.who||(t.miss&&t.miss.who)||"";
@@ -1409,7 +1454,7 @@ function ltCardHTML(id){ if(!ltOk(id)) return ""; const T=ltTurns(id).slice(-LT_
   return '<div onclick="ltGo(\''+id+'\')" title="Open the 📒 Ledger on this chore" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:700;cursor:pointer">📒 Last turns: '
     +T.map(function(t){ return '<span title="'+esc(lgDate(t.D.iso))+'">'+t.m+'</span>'; }).join(' ')+' <span style="color:#2B7A78;font-weight:800">›</span></div>'; }
 // The tap: the card closes, the ledger opens on the chore's kid, showing that chore (no line, no jump)
-function ltGo(id){ if(!ltOk(id)||!ltTurns(id).length) return; const kid=hhJobs()[id].who; if(typeof hcClose==="function") hcClose(); lgKid=kid; lgOff=0; lgWeek=null; ltSel=id; lgDraw(); }
+function ltGo(id){ if(!ltOk(id)||!ltTurns(id).length) return; const kid=hhJobs()[id].who; if(typeof hcClose==="function") hcClose(); lgKid=kid; lgOff=0; lgWeek=null; ltSel=id; lgAt=""; lgDraw(); }   // 📜 KEEPSCROLL: a chore opened = the top
 // "Show everything ›": the ordinary ledger on that kid, today
 function ltAll(){ ltSel=""; lgOff=0; lgWeek=false; lgDraw(); }
 // The pop-up's top (the dimmed screen, 📒 Ledger, ⚙, ✕, the ⚙ panel / ⏸ banner) is the ledger's OWN, never a copy: lgHTML drawn once
@@ -2130,10 +2175,17 @@ function lgHTML(){
   h+=lgWeek?lgWeekHTML(kid):lgDayHTML(kid,lgOff);
   if(typeof lgDadTip==="function") h+=lgDadTip();   // DADGATE: a locked Dad's one line
   return h+'</div></div>'; }
-function lgDraw(){ lgClose(); document.body.insertAdjacentHTML("beforeend",lgHTML()); }
+// 📜 KEEPSCROLL (her report 2026-12-05: "on the ledger, when you click, it jumps back to the top"): a tap that redraws the SAME view
+// (same kid, day or week, same chore) keeps the box's scroll place; another kid, day, week or chore, or a fresh open (lgShow), starts
+// at the top. lgAt = the view the open pop-up shows ("" = start at the top).
+let lgAt="";
+function lgViewKey(){ return lgKid+"|"+lgOff+"|"+lgWeek; }   // the one-chore view (lgWeek null) starts fresh in ltGo
+function lgDraw(){ const k=lgViewKey(), same=k===lgAt&&!!document.getElementById("lg-pop"); lgAt=k;
+  const draw=function(){ lgClose(); document.body.insertAdjacentHTML("beforeend",lgHTML()); };
+  if(same&&typeof keepScroll==="function") keepScroll("#lg-pop>div",draw); else draw(); }
 function lgClose(){ const o=document.getElementById("lg-pop"); if(o) o.remove(); }
 // Open: on today, on the kid looked at last (the first kid the first time). Mom mode or Dad's own link only.
-function lgShow(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return; if(SL_KIDS.indexOf(lgKid)<0) lgKid=SL_KIDS[0]; lgOff=0; lgWeek=false; lgDraw(); }
+function lgShow(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return; if(SL_KIDS.indexOf(lgKid)<0) lgKid=SL_KIDS[0]; lgOff=0; lgWeek=false; lgAt=""; lgDraw(); }
 function lgGo(kid,k,w){ if(kid&&SL_KIDS.indexOf(kid)>=0) lgKid=kid; if(k!=null) lgOff=Math.max(lgMin(),Math.min(0,k)); if(w!=null) lgWeek=!!w; lgDraw(); }
 // LEDGERVIEW_END
 // LEDGERGB_START — ⭐ Give stars back on a 📒 Ledger row (DESIGN_chore_ledger_2026-11-21 §3, slice L2; her "go" 2026-11-21). Her words
@@ -2708,7 +2760,7 @@ function hpSwitchOff(){
   const rec={mode:"off",on:hpIsIso(e.on)?e.on:hpToday()}; householdData.meta=Object.assign({},householdData.meta,{engine:rec}); householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/meta/engine").set(rec); hhRender(); return rec;
 }
-function hpGiveSel(t,id,cur){ const can=HouseEng.canOf(hhJobs()[id]||{},hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(hhJobs()[id],hdPeople()):[])/*GUC_*/; return '<select onchange="hdGive(\''+t+'\',\''+id+'\',this.value);hhRender()" style="padding:2px 4px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif"><option value="">→ Give to…</option>'+can.filter(function(w){ return w!==cur; }).map(function(w){ return '<option value="'+w+'">'+esc(hhWhoName(w))+'</option>'; }).join('')+'</select>'; }
+function hpGiveSel(t,id,cur){ /*CAREGRID*/if(typeof cgOwnOn==="function"&&cgOwnOn(t,id)) return "";/*CAREGRID_*/const can=HouseEng.canOf(hhJobs()[id]||{},hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(hhJobs()[id],hdPeople()):[])/*GUC_*/; return '<select onchange="hdGive(\''+t+'\',\''+id+'\',this.value);hhRender()" style="padding:2px 4px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif"><option value="">→ Give to…</option>'+can.filter(function(w){ return w!==cur; }).map(function(w){ return '<option value="'+w+'">'+esc(hhWhoName(w))+'</option>'; }).join('')+'</select>'; }
 function hpOnHTML(who){
   const mom=(typeof momHere!=="function")||momHere(), mode=hhEngineMode(), t=hpToday();
   if(mode!=="on") return mom?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f0fdf4;border:1.5px dashed #86efac;border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:#166534"><span style="flex:1">When you are ready, the plan can run everyone’s house chores for real: one plan each morning, within the limits below.</span>'+_hhBtn("hpSwitchOn()",'🚪 Switch the plan on',true,'#16a34a')+'</div>':'';
@@ -2719,10 +2771,10 @@ function hpOnHTML(who){
   if(!r) return h+'<div style="padding:8px 12px 10px;font-size:12px;color:var(--muted)">'+(bad?'':'Today’s plan is being made — the lists show the old chores until it is ready.')+'</div></div>';
   if(mom&&typeof hdAsking==="function"&&hdAsking(t)) h+='<div style="padding:8px 12px;border-top:1px solid #eef2f0;background:#fffbeb"><div style="font-size:12px;font-weight:800;margin-bottom:5px">A chore, a limit or a list changed since today was laid.</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+_hhBtn("hdRelay('"+t+"');hhRender()",'Re-lay today too',true,'#2563eb')+_hhBtn("hdKeep('"+t+"');hhRender()",'Keep today, start tomorrow',false,'#475569')+'</div></div>';
   const ids=Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&J[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); });
-  const used=ids.reduce(function(a,id){ return a+(r.plan[id].mins||0); },0), lim=(typeof hdLimitOn==="function")?hdLimitOn(who,t):0;
+  const used=ids.reduce(function(a,id){ return a+(/*CAREGRID*/r.plan[id].own?0:/*CAREGRID_*/r.plan[id].mins||0); },0), lim=(typeof hdLimitOn==="function")?hdLimitOn(who,t):0;
   h+='<div style="display:flex;gap:8px;align-items:center;padding:6px 12px 4px;font-size:11px;color:var(--muted)">'+hpBar(used,lim)+'<span>'+used+' / '+lim+' min</span></div>';
   h+=ids.length?ids.map(function(id){ const x=r.plan[id], j=J[id], sk=!!(r.skip&&r.skip[id]), dn=hdDone(t,id);
-    return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,t)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+(sk?_hhChip('skipped','#f3f4f6','#6b7280'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')
+    return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,t)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+(sk?_hhChip('skipped','#f3f4f6','#6b7280'):'')+/*CAREGRID*/(x.own?_hhChip('Only theirs','#f3f4f6','#475569'):/*CAREGRID_*/_hhChip(x.mins+' min','#f3f4f6','#475569')/*CAREGRID*/)/*CAREGRID_*/
       +(mom&&!dn?'<span onclick="event.stopPropagation()" style="display:flex;gap:4px">'+hpGiveSel(t,id,who)+_hhBtn("hdSkipToggle('"+t+"','"+id+"','"+who+"');hhRender()",sk?'Put back':'✕ Skip',false,'#94a3b8')+'</span>':''),dn); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
   h+=(typeof hpCovHTML==="function")?hpCovHTML(who,(typeof hdCovered==="function")?hdCovered(t):[]):'';   // COVERED (slice F): done early, so today's turn is skipped
   const over=Object.keys(r.over||{}).filter(function(id){ return J[id]; });
@@ -2733,7 +2785,7 @@ function hpOnHTML(who){
 }
 // The doors only Mom taps here (DESIGN §4.3), on HOUSEDAY's stored day (index.html).
 // → Give to… a chore on today's plan (or one that fit nobody) — only to someone ticked on its card. One plan path (+ the over path).
-function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hhJobs()[id]; if(!r||!j||hdDone(iso,id)) return null;
+function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hhJobs()[id]; if(!r||!j||hdDone(iso,id)/*CAREGRID*/||(r.plan&&r.plan[id]&&r.plan[id].own)/*CAREGRID_*/) return null;
   if(HouseEng.canOf(j,hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(j,hdPeople()):[])/*GUC_*/.indexOf(who)<0) return null; const p=(r.plan||{})[id], o=(r.over||{})[id]; if(!p&&!o) return null;
   const mx=Object.keys(r.plan||{}).filter(function(x){ return r.plan[x].who===who; }).reduce(function(a,x){ return Math.max(a,(r.plan[x].order||0)+1); },0);
   const rec=p?Object.assign({},p,{who:who,order:mx,why:"given"}):{who:who,mins:o.mins,order:mx,why:"given",late:o.late||0,k:o.k,since:o.since}; const from=p?(p.from||p.who):o.turn; if(from&&from!==who) rec.from=from; else delete rec.from; delete rec.sk;   // MISSEDDAY: given away pays the new person in full
@@ -2746,7 +2798,7 @@ function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hh
 function hdRelay(iso){ if(!hdMom()) return null; const r=hdLive(iso); if(!r) return null; const P=hdPeople(), done={}, upd={}, B="houseDay/"+iso+"/";
   Object.keys(r.plan||{}).forEach(function(id){ if(hdDone(iso,id)) done[id]=r.plan[id]; });
   const G=r.grabs||{}, kept={}; Object.keys(r.over||{}).forEach(function(id){ const g=G[id]; if(g&&(g.by||g.done||hdDone(iso,id))) kept[id]=1; });   // 🙌 HOUSEOVER
-  const ov=hdOv(iso,Object.assign({},done,kept)), u={}; Object.keys(done).forEach(function(id){ u[done[id].who]=(u[done[id].who]||0)+(done[id].mins||0); });
+  const ov=hdOv(iso,Object.assign({},done,kept)), u={}; Object.keys(done).forEach(function(id){ u[done[id].who]=(u[done[id].who]||0)+(/*CAREGRID*/done[id].own?0:/*CAREGRID_*/done[id].mins||0); });
   Object.keys(P).forEach(function(w){ P[w]=Object.assign({},P[w],{school:Math.max(0,P[w].school-(u[w]||0)),weekend:Math.max(0,P[w].weekend-(u[w]||0))}); });
   const p=HouseEng.day({jobs:hhJobs()},iso,P,ov), s=hdShape(p), plan=Object.assign({},done), base={}; Object.keys(kept).forEach(function(id){ s.over[id]=r.over[id]; }); Object.keys(done).forEach(function(id){ base[done[id].who]=Math.max(base[done[id].who]||0,(done[id].order||0)+1); });
   Object.keys(s.plan).forEach(function(id){ const x=s.plan[id]; x.order=(x.order||0)+(base[x.who]||0); plan[id]=x; });
@@ -2757,6 +2809,7 @@ function hdRelay(iso){ if(!hdMom()) return null; const r=hdLive(iso); if(!r) ret
   Object.keys(Object.assign({},r.over,s.over)).forEach(function(id){ if(!back[id]&&JSON.stringify((r.over||{})[id]||null)!==JSON.stringify(s.over[id]||null)) upd[B+"over/"+id]=s.over[id]||null; });
   if(s.wait) Object.keys(Object.assign({},r.wait,s.wait)).forEach(function(id){ if(JSON.stringify((r.wait||{})[id]||null)!==JSON.stringify(s.wait[id]||null)) upd[B+"wait/"+id]=s.wait[id]||null; });   // MISSEDDAY
   Object.keys(back).forEach(function(id){ delete plan[id]; s.over[id]=r.over[id]; });
+  /*CAREGRID*/if(typeof cgBuiltOn==="function"&&cgBuiltOn(iso)&&!(r.built&&r.built.cg)){ upd[B+"built/cg"]=1; r.built=Object.assign({},r.built,{cg:1}); }/*CAREGRID_*/
   upd[B+"built/sig"]=hdSig(); upd[B+"keep"]=null; r.plan=plan; r.over=s.over; if(s.wait) r.wait=s.wait; r.built=Object.assign({},r.built,{sig:upd[B+"built/sig"]}); delete r.keep;
   _hdM={}; try{ hhMaterialize(); }catch(e){} if(_hdWrite()) db.ref().update(upd);
   put.forEach(function(id){ hdGrabPut(iso,id,want[id]); });
