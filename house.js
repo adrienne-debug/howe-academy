@@ -945,7 +945,7 @@ function _rnRows(rid){
   const here=function(id){ return !!J[id]&&hhRoomOn(J[id])===rid; };
   if(r){ Object.keys(r.plan||{}).filter(here).forEach(function(id){ const x=r.plan[id]; rows.push({id:id,who:x.who,done:hdDone(t0,id),late:x.late||0,skip:!!(r.skip&&r.skip[id])}); });
     Object.keys(r.over||{}).filter(here).forEach(function(id){ const d=(typeof hdDoneRec==="function")?hdDoneRec(t0,id):null; if(d&&d.grab){ rows.push({id:id,who:d.who,done:true,late:0,grab:1}); return; } over.push({id:id,turn:r.over[id].turn,mins:r.over[id].mins}); }); }   // 🙌 HOUSEOVER
-  (hhRoomChores()[rid]||[]).forEach(function(id){ const j=J[id]; if(r&&hdManaged(j)) return;   // the plan's own: only as the stored day has it
+  (hhRoomChores()[rid]||[]).forEach(function(id){ const j=J[id]; if(r&&hdManaged(j)/*CAREGRID*/||r&&typeof cgDayRow==="function"&&cgDayRow(j,r)/*CAREGRID_*/) return;   // the plan's own: only as the stored day has it
     const c=hhRmCell(id,t0,t0,S,rc); if(c) rows.push({id:id,who:c.who,done:!!c.done,late:c.done?0:rnLate(j,t,id)}); });
   const L=function(x){ return x.late<0?1e4:x.late; };
   rows.sort(function(a,b){ return (L(b)-L(a))||(SL_SLOTS.indexOf(J[a.id].slot)-SL_SLOTS.indexOf(J[b.id].slot))||String(J[a.id].label).localeCompare(String(J[b.id].label))||(a.id<b.id?-1:1); });
@@ -997,7 +997,7 @@ function _hqWaits(){ const J=hhJobs(), out={}, raw={}, disp={}; let dn="";
   try{ dn=_todayDay; }catch(e){ return out; } if(!dn||typeof mdLateDays!=="function"||typeof rtIsMulti!=="function"||typeof rtWaitNote!=="function") return out;
   const live=(typeof hdLive==="function")?hdLive(hpToday()):null;
   Object.keys(J).forEach(function(id){ const j=J[id], k=j&&j.who, sl=j&&j.slot;
-    if(!j||j.status==="retired"||j.free||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))) return;
+    if(!j||j.status==="retired"||j.free||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))/*CAREGRID*/||(live&&typeof cgDayRow==="function"&&cgDayRow(j,live))/*CAREGRID_*/) return;
     const key=sl+"|"+k; if(!raw[key]){ raw[key]=rtStepsFor(sl,k,true)||[]; disp[key]=rtStepsFor(sl,k,false,dn)||[]; }
     const i=raw[key].findIndex(function(st){ return st&&st._hh===id; }), st=i<0?null:disp[key][i];
     if(!st||st.cad==="none"||(typeof rtWaved==="function"&&rtWaved(sl,k,dn,i))) return;
@@ -1013,7 +1013,7 @@ function hqWaitNote(w){ const st=w.st, n=w.n; if(hq3(st)) return hqRed(n);
   return {txt:rtWaitNote(n,st)+(f!==p?" · pays "+f+" of "+p+" ⭐":""),s:n+"d"}; }
 function hqPlanNote(j,n,iso){ if(!(n>0)) return null; if(hq3(j)) return hqRed(n); return {txt:"from "+RN_DAY[_hhDow(_hhIsoOf(_hhDayNum(iso)-n))].slice(0,3)+" · day "+n,s:n+"d"}; }
 function hqRowNote(x,j,R){ if(!x||x.done||!j) return null;
-  if(R&&R.plan&&typeof hdManaged==="function"&&hdManaged(j)) return hqPlanNote(j,x.late,R.iso);   // the plan's own row: its own count
+  if(R&&R.plan&&typeof hdManaged==="function"&&hdManaged(j)/*CAREGRID*/||R&&R.plan&&typeof cgDayRow==="function"&&cgDayRow(j,hdLive(R.iso))/*CAREGRID_*/) return hqPlanNote(j,x.late,R.iso);   // the plan's own row: its own count
   if(!x.late||hhLaneOf(j)==="daily") return null;
   if(x.late<0) return {txt:"no tick in 8 weeks"};
   const n=hfNeed(x.id,j); return n&&!n.never?{txt:"last done "+n.days+" days ago"}:null; }
@@ -1396,7 +1396,7 @@ function hoTurns(id,X){ X.ht=X.ht||{}; if(X.ht[id]) return X.ht[id]; const T={},
   return X.ht[id]={T:T,has:has}; }
 // One due day n (next due day nx) of chore id: undefined = not the plan's to say (the grid decides) · null = no mark yet (inside its wait)
 // · a mark, with pl:1.
-function hoStored(id,j,n,nx,X){ if(!hoStoredOn(X)||!hdManaged(j)||j.clock==="roll") return undefined; const H=hoTurns(id,X); if(!H.has[n]) return undefined;
+function hoStored(id,j,n,nx,X){ if(!hoStoredOn(X)||!hdManaged(j)/*CAREGRID*/&&!(typeof cgIs==="function"&&cgIs(j))/*CAREGRID_*/||j.clock==="roll") return undefined; const H=hoTurns(id,X); if(!H.has[n]/*CAREGRID*/||!hdManaged(j)&&!((hdLive(_hhIsoOf(n))||{}).built||{}).cg/*CAREGRID_*/) return undefined;
   const t=H.T[n], own=j.who, mk=function(o){ return Object.assign({n:n,pl:1},o); };
   if(!t) return hoEarly(id,j,n,X)||mk({m:"skip",who:own,np:1});   // the plan gave it to nobody that day: covered (F), or waved, a day off, above the level
   const who=t.who||(t.miss&&t.miss.who)||"";
@@ -2760,7 +2760,7 @@ function hpSwitchOff(){
   const rec={mode:"off",on:hpIsIso(e.on)?e.on:hpToday()}; householdData.meta=Object.assign({},householdData.meta,{engine:rec}); householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/meta/engine").set(rec); hhRender(); return rec;
 }
-function hpGiveSel(t,id,cur){ const can=HouseEng.canOf(hhJobs()[id]||{},hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(hhJobs()[id],hdPeople()):[])/*GUC_*/; return '<select onchange="hdGive(\''+t+'\',\''+id+'\',this.value);hhRender()" style="padding:2px 4px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif"><option value="">→ Give to…</option>'+can.filter(function(w){ return w!==cur; }).map(function(w){ return '<option value="'+w+'">'+esc(hhWhoName(w))+'</option>'; }).join('')+'</select>'; }
+function hpGiveSel(t,id,cur){ /*CAREGRID*/if(typeof cgOwnOn==="function"&&cgOwnOn(t,id)) return "";/*CAREGRID_*/const can=HouseEng.canOf(hhJobs()[id]||{},hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(hhJobs()[id],hdPeople()):[])/*GUC_*/; return '<select onchange="hdGive(\''+t+'\',\''+id+'\',this.value);hhRender()" style="padding:2px 4px;border:1.5px solid #e5e7eb;border-radius:7px;font-size:11px;font-family:\'DM Sans\',sans-serif"><option value="">→ Give to…</option>'+can.filter(function(w){ return w!==cur; }).map(function(w){ return '<option value="'+w+'">'+esc(hhWhoName(w))+'</option>'; }).join('')+'</select>'; }
 function hpOnHTML(who){
   const mom=(typeof momHere!=="function")||momHere(), mode=hhEngineMode(), t=hpToday();
   if(mode!=="on") return mom?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f0fdf4;border:1.5px dashed #86efac;border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:#166534"><span style="flex:1">When you are ready, the plan can run everyone’s house chores for real: one plan each morning, within the limits below.</span>'+_hhBtn("hpSwitchOn()",'🚪 Switch the plan on',true,'#16a34a')+'</div>':'';
@@ -2771,10 +2771,10 @@ function hpOnHTML(who){
   if(!r) return h+'<div style="padding:8px 12px 10px;font-size:12px;color:var(--muted)">'+(bad?'':'Today’s plan is being made — the lists show the old chores until it is ready.')+'</div></div>';
   if(mom&&typeof hdAsking==="function"&&hdAsking(t)) h+='<div style="padding:8px 12px;border-top:1px solid #eef2f0;background:#fffbeb"><div style="font-size:12px;font-weight:800;margin-bottom:5px">A chore, a limit or a list changed since today was laid.</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+_hhBtn("hdRelay('"+t+"');hhRender()",'Re-lay today too',true,'#2563eb')+_hhBtn("hdKeep('"+t+"');hhRender()",'Keep today, start tomorrow',false,'#475569')+'</div></div>';
   const ids=Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&J[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); });
-  const used=ids.reduce(function(a,id){ return a+(r.plan[id].mins||0); },0), lim=(typeof hdLimitOn==="function")?hdLimitOn(who,t):0;
+  const used=ids.reduce(function(a,id){ return a+(/*CAREGRID*/r.plan[id].own?0:/*CAREGRID_*/r.plan[id].mins||0); },0), lim=(typeof hdLimitOn==="function")?hdLimitOn(who,t):0;
   h+='<div style="display:flex;gap:8px;align-items:center;padding:6px 12px 4px;font-size:11px;color:var(--muted)">'+hpBar(used,lim)+'<span>'+used+' / '+lim+' min</span></div>';
   h+=ids.length?ids.map(function(id){ const x=r.plan[id], j=J[id], sk=!!(r.skip&&r.skip[id]), dn=hdDone(t,id);
-    return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,t)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+(sk?_hhChip('skipped','#f3f4f6','#6b7280'):'')+_hhChip(x.mins+' min','#f3f4f6','#475569')
+    return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,t)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+(sk?_hhChip('skipped','#f3f4f6','#6b7280'):'')+/*CAREGRID*/(x.own?_hhChip('Only theirs','#f3f4f6','#475569'):/*CAREGRID_*/_hhChip(x.mins+' min','#f3f4f6','#475569')/*CAREGRID*/)/*CAREGRID_*/
       +(mom&&!dn?'<span onclick="event.stopPropagation()" style="display:flex;gap:4px">'+hpGiveSel(t,id,who)+_hhBtn("hdSkipToggle('"+t+"','"+id+"','"+who+"');hhRender()",sk?'Put back':'✕ Skip',false,'#94a3b8')+'</span>':''),dn); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
   h+=(typeof hpCovHTML==="function")?hpCovHTML(who,(typeof hdCovered==="function")?hdCovered(t):[]):'';   // COVERED (slice F): done early, so today's turn is skipped
   const over=Object.keys(r.over||{}).filter(function(id){ return J[id]; });
@@ -2785,7 +2785,7 @@ function hpOnHTML(who){
 }
 // The doors only Mom taps here (DESIGN §4.3), on HOUSEDAY's stored day (index.html).
 // → Give to… a chore on today's plan (or one that fit nobody) — only to someone ticked on its card. One plan path (+ the over path).
-function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hhJobs()[id]; if(!r||!j||hdDone(iso,id)) return null;
+function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hhJobs()[id]; if(!r||!j||hdDone(iso,id)/*CAREGRID*/||(r.plan&&r.plan[id]&&r.plan[id].own)/*CAREGRID_*/) return null;
   if(HouseEng.canOf(j,hdPeople())/*GUC*/.concat((typeof hdGuMore==="function")?hdGuMore(j,hdPeople()):[])/*GUC_*/.indexOf(who)<0) return null; const p=(r.plan||{})[id], o=(r.over||{})[id]; if(!p&&!o) return null;
   const mx=Object.keys(r.plan||{}).filter(function(x){ return r.plan[x].who===who; }).reduce(function(a,x){ return Math.max(a,(r.plan[x].order||0)+1); },0);
   const rec=p?Object.assign({},p,{who:who,order:mx,why:"given"}):{who:who,mins:o.mins,order:mx,why:"given",late:o.late||0,k:o.k,since:o.since}; const from=p?(p.from||p.who):o.turn; if(from&&from!==who) rec.from=from; else delete rec.from; delete rec.sk;   // MISSEDDAY: given away pays the new person in full
@@ -2798,7 +2798,7 @@ function hdGive(iso,id,who){ if(!hdMom()) return null; const r=hdLive(iso), j=hh
 function hdRelay(iso){ if(!hdMom()) return null; const r=hdLive(iso); if(!r) return null; const P=hdPeople(), done={}, upd={}, B="houseDay/"+iso+"/";
   Object.keys(r.plan||{}).forEach(function(id){ if(hdDone(iso,id)) done[id]=r.plan[id]; });
   const G=r.grabs||{}, kept={}; Object.keys(r.over||{}).forEach(function(id){ const g=G[id]; if(g&&(g.by||g.done||hdDone(iso,id))) kept[id]=1; });   // 🙌 HOUSEOVER
-  const ov=hdOv(iso,Object.assign({},done,kept)), u={}; Object.keys(done).forEach(function(id){ u[done[id].who]=(u[done[id].who]||0)+(done[id].mins||0); });
+  const ov=hdOv(iso,Object.assign({},done,kept)), u={}; Object.keys(done).forEach(function(id){ u[done[id].who]=(u[done[id].who]||0)+(/*CAREGRID*/done[id].own?0:/*CAREGRID_*/done[id].mins||0); });
   Object.keys(P).forEach(function(w){ P[w]=Object.assign({},P[w],{school:Math.max(0,P[w].school-(u[w]||0)),weekend:Math.max(0,P[w].weekend-(u[w]||0))}); });
   const p=HouseEng.day({jobs:hhJobs()},iso,P,ov), s=hdShape(p), plan=Object.assign({},done), base={}; Object.keys(kept).forEach(function(id){ s.over[id]=r.over[id]; }); Object.keys(done).forEach(function(id){ base[done[id].who]=Math.max(base[done[id].who]||0,(done[id].order||0)+1); });
   Object.keys(s.plan).forEach(function(id){ const x=s.plan[id]; x.order=(x.order||0)+(base[x.who]||0); plan[id]=x; });
@@ -2809,6 +2809,7 @@ function hdRelay(iso){ if(!hdMom()) return null; const r=hdLive(iso); if(!r) ret
   Object.keys(Object.assign({},r.over,s.over)).forEach(function(id){ if(!back[id]&&JSON.stringify((r.over||{})[id]||null)!==JSON.stringify(s.over[id]||null)) upd[B+"over/"+id]=s.over[id]||null; });
   if(s.wait) Object.keys(Object.assign({},r.wait,s.wait)).forEach(function(id){ if(JSON.stringify((r.wait||{})[id]||null)!==JSON.stringify(s.wait[id]||null)) upd[B+"wait/"+id]=s.wait[id]||null; });   // MISSEDDAY
   Object.keys(back).forEach(function(id){ delete plan[id]; s.over[id]=r.over[id]; });
+  /*CAREGRID*/if(typeof cgBuiltOn==="function"&&cgBuiltOn(iso)&&!(r.built&&r.built.cg)){ upd[B+"built/cg"]=1; r.built=Object.assign({},r.built,{cg:1}); }/*CAREGRID_*/
   upd[B+"built/sig"]=hdSig(); upd[B+"keep"]=null; r.plan=plan; r.over=s.over; if(s.wait) r.wait=s.wait; r.built=Object.assign({},r.built,{sig:upd[B+"built/sig"]}); delete r.keep;
   _hdM={}; try{ hhMaterialize(); }catch(e){} if(_hdWrite()) db.ref().update(upd);
   put.forEach(function(id){ hdGrabPut(iso,id,want[id]); });

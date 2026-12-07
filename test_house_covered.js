@@ -28,7 +28,8 @@ const carve = (s, blocks, pairs, file) => { blocks.forEach(b => { const re = new
   if (/covOf|covCarry|hdCover|hdCovered|hpCovHTML|COVERED/.test(s)) throw new Error("test_house_covered: the app before F's " + file + " still mentions slice F");
   return s; };
 const DOA = require(path.join(__dirname, "test_fixtures", "done_on_a_date_out.js"));   // DONEON (✓ Done…, 2026-12-04) reads F's hdCoverN: taken out first (its own test checks it)
-const BASE_SRC = carve(DOA.outIndex(SRC), COVF.IDX_BLOCKS, COVF.IDX_PAIRS, "index.html"), BASE_HJS = carve(require(path.join(__dirname, "test_fixtures", "carve_g.js")).hjs(DOA.outHouse(HJS)), COVF.HJS_BLOCKS, COVF.HJS_PAIRS, "house.js");   // slice G reads F's hdCoverN: it goes too
+const CGX = require(path.join(__dirname, "test_fixtures", "care_grid_out.js")).out;   // CAREGRID (2026-12-05) sits on F's covOf and reads hdCoverN: taken out first (its own test checks it)
+const BASE_SRC = carve(DOA.outIndex(CGX(SRC)), COVF.IDX_BLOCKS, COVF.IDX_PAIRS, "index.html"), BASE_HJS = carve(require(path.join(__dirname, "test_fixtures", "carve_g.js")).hjs(DOA.outHouse(CGX(HJS))), COVF.HJS_BLOCKS, COVF.HJS_PAIRS, "house.js");   // slice G reads F's hdCoverN: it goes too
 const BASE_IDX = path.join(os.tmpdir(), "covered_before_" + process.pid + ".html"); fs.writeFileSync(BASE_IDX, BASE_SRC);
 console.log("(the app before F: this tree with COVERED / COVEREDDAY / COVEREDSEEN taken out = slice E's tip)");
 const block = (s, name) => { const a = s.indexOf("// " + name + "_START"), b = s.indexOf("// " + name + "_END"); if (a < 0 || b < a) throw new Error("missing " + name); return s.slice(a, s.indexOf("\n", b)); };
