@@ -20,6 +20,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), cp = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const P = require(path.join(__dirname, "perf_budget_measure.js"));
 const MO = require(path.join(__dirname, "test_fixtures", "meds_out.js"));
+const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;   // WELLPRIV (2026-12-05): its comment names wellness/meds; taken out before the no-trace check
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "living_demo_family.json"), "utf8"));
 const INDEX = path.join(__dirname, "index.html");
 const SRC = fs.readFileSync(INDEX, "utf8");
@@ -53,7 +54,7 @@ function staticChecks(T, mjs, idx, sw) {
   T.ok("meds.js carries its own MEDS block citing her answers, and ends with its ready flag",
     MB.length > 4000 && /2026-11-18/.test(MB) && MB.indexOf("You choose per medicine") > 0 && MB.indexOf("this kid can tap it") > 0 && /window\._haLazy_meds=true;[^\n]*\n$/.test(mjs));
   const stripped = MO.out(idx);
-  T.ok("taken out (meds_out.js), the tree has no trace: no MEDS, no med* hook, no meds path", !/\bMEDS\b|\/\*MEDS/.test(stripped) && !/\bmed(RowChips|CardHTML|Page)\b|renderMPMeds|wellness\/med|"meds"|'meds'/.test(stripped));
+  T.ok("taken out (meds_out.js), the tree has no trace: no MEDS, no med* hook, no meds path", !/\bMEDS\b|\/\*MEDS/.test(WPO(stripped)) && !/\bmed(RowChips|CardHTML|Page)\b|renderMPMeds|wellness\/med|"meds"|'meds'/.test(WPO(stripped)));
   if (BASE_IDX) {
     T.ok("…and is the merge base's index.html byte for byte", stripped === BASE_IDX);
     T.ok("…and sw.js taken out is the merge base's sw.js byte for byte", MO.outSw(sw) === BASE_SW);
