@@ -57902,7 +57902,7 @@ function envEnrollHold(u,st,cards,hold,modes,intro,defs){
   st.cat_hold=st.cat_hold||{}; st.cat_modes=st.cat_modes||{}; st.cat_intro_max=st.cat_intro_max||{}; st.definitions=st.definitions||{};
   (u.decks||[]).forEach(d=>{ if(!d||!d.key) return;
     st.cat_hold[d.key]=true; hold[d.key]=true;
-    st.cat_modes[d.key]=modes[d.key]=d.mode||"flash"; st.cat_intro_max[d.key]=intro[d.key]=d.introCap||3; });
+    st.cat_modes[d.key]=modes[d.key]=d.mode||"flash"; if(st.cat_intro_max[d.key]==null) st.cat_intro_max[d.key]=intro[d.key]=d.introCap||3; });   // INTROKEEP (ENVUNIT) (her "Yes, fix it" 2026-12-07): the kid's own "new cards at a time" stays; only a deck with none gets the default
   if(typeof mastDefKeyOk==="function"&&typeof mastDefKey==="function") (cards||[]).forEach(c=>{
     if(!c||c.def==null||mastDefKeyOk(c.name)) return;
     const k=mastDefKey(c.name); st.definitions[k]=String(c.def); defs[k]=String(c.def); });
