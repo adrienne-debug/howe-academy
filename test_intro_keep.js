@@ -24,7 +24,7 @@ const IDX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 // ── 0 · wiring ──
 console.log("── 0 · wiring ──");
 const MARK = "// INTROKEEP";
-const LINES = IDX.split("\n").filter(l => l.indexOf(MARK) >= 0);
+const LINES = IDX.split("\n").filter(l => l.indexOf(MARK) >= 0 && l.indexOf(MARK + " (ENVUNIT)") < 0);   // envEnrollHold's own INTROKEEP line: test_env_intro_keep.js
 const fA = IDX.indexOf("function _ustApply("), fB = IDX.indexOf("\n}\n", fA), FN = IDX.slice(fA, fB);
 ok("two marked lines, each once, both inside _ustApply", LINES.length === 2 && LINES.every(l => IDX.split(l).length === 2 && FN.indexOf(l) >= 0), LINES.map(l => l.slice(0, 100)));
 const OLD1 = '  const modes={},intro={}; Object.keys(decks).forEach(k=>{ st.cat_modes[k]=modes[k]=decks[k].mode||"flash"; st.cat_intro_max[k]=intro[k]=decks[k].introCap||3; });';
@@ -32,7 +32,7 @@ const OLD2 = '    } else if(started[dk]<(d.introCap||3)&&(upto==null||ch==null||
 const strip = l => l.replace(/   \/\/ INTROKEEP.*$/, "").replace("if(st.cat_intro_max[k]==null) ", "").replace("started[dk]<st.cat_intro_max[dk]&&", "started[dk]<(d.introCap||3)&&");
 let BI = IDX; LINES.forEach(l => { BI = BI.replace(l, strip(l)); });
 ok("baseline = this tree with the two lines put back exactly as they were, nothing of the change left",
-  BI.indexOf(OLD1 + "\n") >= 0 && BI.indexOf(OLD2 + "\n") >= 0 && BI.indexOf("INTROKEEP") < 0 && BI.length === IDX.length - LINES.reduce((n, l) => n + l.length - strip(l).length, 0));
+  BI.indexOf(OLD1 + "\n") >= 0 && BI.indexOf(OLD2 + "\n") >= 0 && BI.replace(/.*\/\/ INTROKEEP \(ENVUNIT\).*/, "").indexOf("INTROKEEP") < 0 && BI.length === IDX.length - LINES.reduce((n, l) => n + l.length - strip(l).length, 0));
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 ok("no kid or family name in the lines or this test", !NAMES.test(LINES.join("\n")) && !NAMES.test(fs.readFileSync(__filename, "utf8").replace(/const NAMES = [^\n]*\n/, "")));
 ok("_ustWrite and ROUTEBUILD untouched by this change (no INTROKEEP mark there)", IDX.slice(IDX.indexOf("function _ustWrite("), IDX.indexOf("function _ustDone(")).indexOf(MARK) < 0
