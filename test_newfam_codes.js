@@ -153,6 +153,7 @@ const DOORS = [
   { n: "School Room (play.js plMomPinTry)", mode: "check", run: 'window._plMomOk=false; plMomPinTry(V)', open: 'window._plMomOk===true' },
   { n: "Library (library.js lbPinTry)", mode: "check", run: 'window._plMomOk=false; window._lbPinThen=null; lbPinTry(V)', open: 'window._plMomOk===true' },
   { n: "Envirothon class (classes.js cpdrPinOk)", mode: "check", run: '__k=cpdrPinOk(V)?1:0', open: '__k===1' },
+  { n: "Her Weigh-In on Dad's link (wpLockTry)", mode: "check", run: '_wpOpen=false; wpLockTry({value:V,focus:function(){}},true)', open: '_wpOpen===true' },   // WELLPRIV (Health slice 9, 2026-12-05): her code only, this page load
   { n: "Dad's 🔒 Star controls (dadPinTry)", mode: "dad", dad: true, dadOnly: true, run: 'dadUnlocked=false; document.getElementById("dad-pin-input").value=V; dadPinTry()', open: 'dadUnlocked===true' },
   { n: "Dad's gifts (giftDadTry)", mode: "check", dad: true, dadOnly: true, run: 'giftDadIn=false; HA_LS.removeItem("ha_gd_try"); document.getElementById("gd-pin").value=V; giftDadTry()', open: 'giftDadIn===true' },
 ];
@@ -164,7 +165,7 @@ ok("A6 the door list is every door in the app: each pinOk / dadPinOk caller in i
       const m = k >= 0 ? t.split("\n")[k].match(/function ([A-Za-z_$0-9]+)\(/) : null; callers.add(m ? m[1] : file + ":" + i); } });
     scan(src, "index.html"); ["play.js", "library.js", "classes.js"].forEach(f => scan(fs.readFileSync(path.join(__dirname, f), "utf8"), f));
     ["_nfMark", "nfAfterOpen", "nfAskSave"].forEach(x => callers.delete(x));
-    const listed = ["checkMomPin", "checkAdminPin", "momGateTry", "mastAdminCheckPin", "openBoDialog", "kitPinCheck", "checkPtsPin", "checkAttPin", "storePinCheck", "mastListEditCheck", "kcLogCode", "gameJudgeCode", "plMomPinTry", "lbPinTry", "cpdrPinOk", "dadPinTry", "giftDadTry"];
+    const listed = ["checkMomPin", "checkAdminPin", "momGateTry", "mastAdminCheckPin", "openBoDialog", "kitPinCheck", "checkPtsPin", "checkAttPin", "storePinCheck", "mastListEditCheck", "kcLogCode", "gameJudgeCode", "plMomPinTry", "lbPinTry", "cpdrPinOk", "dadPinTry", "giftDadTry", "wpLockTry"];   // WELLPRIV: wpLockTry
     const miss = [...callers].filter(c => listed.indexOf(c) < 0);
     if (miss.length) console.log("    (not on the list: " + miss.join(", ") + ")");
     return miss.length === 0 && listed.every(c => callers.has(c));

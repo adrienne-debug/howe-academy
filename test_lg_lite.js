@@ -98,7 +98,10 @@ ok("…in the right places (after the Envirothon and household doors, after the 
 const beforeHtml = lines.filter((l, i) => sites.indexOf(i) < 0).join("\n").replace(block, "\n");
 ok("the app before: block and all 21 lines taken out, nothing else", beforeHtml.indexOf("LGLITE") < 0 && beforeHtml.length === html.length - block.length + 1 - sites.reduce((a, i) => a + lines[i].length + 1, 0));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "lglite-"));
-const BEFORE = path.join(TMP, "index_before.html"); fs.writeFileSync(BEFORE, beforeHtml);
+const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;   // WELLPRIV (Health slice 9, 2026-12-05): its gate on the wellness feeds is taken out on both
+// sides of the booted comparisons, so this test still measures the light mode alone (test_wellness_private.js checks WELLPRIV)
+const BEFORE = path.join(TMP, "index_before.html"); fs.writeFileSync(BEFORE, WPO(beforeHtml));
+const BOOT = path.join(TMP, "index_boot.html"); fs.writeFileSync(BOOT, WPO(html));   // WELLPRIV
 
 // Chrome 108 (the TV): nothing newer in what this change added
 const added = block + "\n" + sites.map(i => lines[i]).join("\n");
@@ -185,14 +188,14 @@ const writesOf = d => d.db.log.map(w => w.op + " " + w.path.replace(/^connDiary\
   ];
   let beforeLG = null, afterLG = null;
   for (const c of OFF) {
-    const b = await bootOne(BEFORE, c.o), a = await bootOne(INDEX, c.o);
+    const b = await bootOne(BEFORE, c.o), a = await bootOne(BOOT, c.o);   // WELLPRIV: BOOT = this tree without WELLPRIV
     ok(c.name + ": light mode is off", a.A.run("lgLite()") === false);
     ok(c.name + ": " + a.attached.length + " attaches, identical to the app before", a.attached.length > 50 && JSON.stringify(a.attached) === JSON.stringify(b.attached), diffSeq(b.attached, a.attached));
     ok(c.name + ": the same database writes as the app before (" + writesOf(b).length + ")", JSON.stringify(writesOf(a)) === JSON.stringify(writesOf(b)), diffSeq(writesOf(b), writesOf(a)));
   }
 
   console.log("\n── light mode ON (the LG's browser, Howe) ──");
-  const b = await bootOne(BEFORE, { ua: LG_UA }), a = await bootOne(INDEX, { ua: LG_UA });
+  const b = await bootOne(BEFORE, { ua: LG_UA }), a = await bootOne(BOOT, { ua: LG_UA });   // WELLPRIV
   beforeLG = b; afterLG = a;
   ok("light mode is on", a.A.run("lgLite()") === true);
   const want = b.attached.filter(s => SKIP.indexOf(pathOf(s)) < 0);
