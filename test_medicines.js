@@ -1,6 +1,7 @@
 /*
  * 💊 MEDS — Medicines, slice 6 of PLAN_health_category_2026-11-17.md: enter, the times table, Taken, the record (index.html's MEDS
- * block + three tagged insertions, meds.js (lazy), sw.js's offline list). Her answers 2026-11-18: who taps Taken for a kid is her
+ * block + five tagged insertions, meds.js (lazy), sw.js's offline list), fitted to slice 1's Health page (HEALTHDOOR + health.js,
+ * merged 2026-12-05): one Health row with 💊 after ⚖️ Weigh-In, and the 💊 card in a person's Health page. Her answers 2026-11-18: who taps Taken for a kid is her
  * choice per medicine (a parent only unless she switches the kid on); "every N hours" counts from when the last one was really taken.
  * The safety rule: the app keeps only what a parent types; it never suggests a medicine, an amount or a time; a kid never adds or
  * changes one.
@@ -24,6 +25,7 @@ const INDEX = path.join(__dirname, "index.html");
 const SRC = fs.readFileSync(INDEX, "utf8");
 const MEDS = fs.readFileSync(path.join(__dirname, "meds.js"), "utf8");
 const SW = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
+const HJS = fs.readFileSync(path.join(__dirname, "health.js"), "utf8");   // slice 1's Health page (lazy), run into the sandbox as the app would fetch it
 const SELF = fs.readFileSync(__filename, "utf8");
 const count = (s, x) => s.split(x).length - 1;
 const hm = (iso, h, m) => { const d = new Date(iso + "T12:00:00"); d.setHours(h, m, 0, 0); return d.getTime(); };
@@ -57,13 +59,13 @@ function staticChecks(T, mjs, idx, sw) {
     T.ok("…and sw.js taken out is the merge base's sw.js byte for byte", MO.outSw(sw) === BASE_SW);
   }
   const grow = Buffer.byteLength(idx) - Buffer.byteLength(stripped);
-  T.ok("index.html grows under 3 KB (" + grow + " bytes; the rest is in meds.js, loaded only when a parent opens it)", grow > 0 && grow < 3072, grow);
+  T.ok("index.html grows under 4 KB (" + grow + " bytes; the rest is in meds.js, loaded only when a parent opens it)", grow > 0 && grow < 4096, grow);
   // the three insertions: whole tagged pieces that write nothing
   const ins = idx.match(/\/\*MEDS\*\/(?:(?!\/\*MEDS)[\s\S])*?\/\*MEDS_\*\//g) || [];
-  T.ok("three tagged insertions in index.html (the Health tab lit, the chip row, the page), writing nothing",
-    ins.length === 3 && ins.every(x => !/\bdb\b|HA_LS|\.set\(|\.update\(|\.remove\(|\.push\(/.test(x)) && ins.every(x => /typeof (medRowChips|renderMPMeds)==="function"|active==='meds'/.test(x)));
+  T.ok("five tagged insertions in index.html (the Health tab lit, the Medicines row, the page, 💊 on slice 1's row, meds.js for a person's page), writing nothing",
+    ins.length === 5 && ins.every(x => !/\bdb\b|HA_LS|\.set\(|\.update\(|\.remove\(|\.push\(/.test(x)) && ins.every(x => /typeof (medRowHTML|renderMPMeds|medChipHTML|medEnsure)==="function"|active==='meds'/.test(x)), ins.length);
   T.ok("the block names the lazy file, files the page under the ❤️ Health area, and adds no listener and no write",
-    /HA_LAZY_FILES\.meds="meds\.js";/.test(BLOCK) && /AREA_VIEWS\.meds=\["health"\];/.test(BLOCK) && !/\.on\(|\.once\(|\.set\(|\.update\(|\.remove\(|\bdb\./.test(codeOnly(BLOCK)));
+    /HA_LAZY_FILES\.meds="meds\.js";/.test(BLOCK) && /AREA_VIEWS\.meds=\["health"\];/.test(BLOCK) && /SS_OTHER_VIEWS\.push\("meds"\);/.test(BLOCK) && !/\.on\(|\.once\(|\.set\(|\.update\(|\.remove\(|\bdb\./.test(codeOnly(BLOCK)));
   // meds.js's saves
   const code = codeOnly(mjs);
   const sites = code.match(/db\.ref\([^;]*?\)\.(set|update|remove|transaction|push)\(/g) || [];
@@ -127,8 +129,14 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
 
   // ── 1 · the way in: ❤️ Health ▸ 💊 Medicines, behind Mom's Day's own door ──
   { const row = A.run("mpGroupRow('weigh')"), rowM = A.run("mpGroupRow('meds')"), nav = A.run("mpSubnav('meds')");
-    T.ok("Health's sub-row: ⚖️ Weigh-In · 💊 Medicines (Weigh-In lit on its page, Medicines on its own)",
-      count(row, "mpGoto('meds')") === 1 && count(row, "mpGoto('weigh')") === 1 && row.indexOf("💊 Medicines") > 0 && /border:1\.5px solid #2B7A78[^>]*>⚖️ Weigh-In/.test(row) && /border:1\.5px solid #2B7A78[^>]*>💊 Medicines/.test(rowM) && !/border:1\.5px solid #2B7A78[^>]*>⚖️ Weigh-In/.test(rowM));
+    const lbl = h => (h.match(/>([^<>]+)<\/button>/g) || []).map(x => x.slice(1, -9));
+    const lit = h => (h.match(/border:1\.5px solid #2B7A78[^>]*>([^<>]+)<\/button>/g) || []).map(x => x.replace(/^[^>]*>/, "").slice(0, -9));
+    T.ok("ONE Health row (slice 1's): 📋 Today · each kid · Mom · Dad · ⚖️ Weigh-In · 💊 Medicines, Weigh-In lit on its page",
+      count(row, 'id="mp-health-row"') === 1 && J(lbl(row)) === J(["📋 Today", "Kid A", "Kid B", "Kid C", "Kid D", "Mom", "Dad", "⚖️ Weigh-In", "💊 Medicines"]) && J(lit(row)) === J(["⚖️ Weigh-In"]) && count(row, "mpGoto('meds')") === 1, [lbl(row), lit(row)]);
+    T.ok("the Medicines page draws that same row once, 💊 lit; its people chips pick whose medicines (medPick), 📋 Today and ⚖️ Weigh-In go where they always go",
+      count(rowM, 'id="mp-health-row"') === 1 && J(lbl(rowM)) === J(lbl(row)) && J(lit(rowM)) === J(["💊 Medicines"]) && ["kid_a", "kid_b", "kid_c", "kid_d", "mom", "dad"].every(w => rowM.indexOf("medPick('" + w + "')") > 0) && rowM.indexOf("hpgGo('today')") > 0 && count(rowM, "hpgGo(") === 1 && rowM.indexOf("mpGoto('weigh')") > 0, [lbl(rowM), lit(rowM)]);
+    T.ok("on a person's Health page the row shows 💊 too, not lit", (() => { const h = A.run('(function(){ tab="moms-plan"; mpSubView="health"; hpgWho="kid_b"; var r=mpGroupRow("weigh"); tab="kids"; mpSubView="plan"; hpgWho="today"; return r; })()'); return J(lbl(h)) === J(lbl(row)) && J(lit(h)) === J(["Kid B"]); })());
+    T.ok("no jump row on the Medicines page (it is not a Today page)", A.run('(function(){ tab="moms-plan"; mpSubView="meds"; var r=ssJumpOn(); tab="kids"; mpSubView="plan"; return r; })()') === false);
     T.ok("on the Medicines page the ❤️ Health tab is the lit one", /background:#2B7A78[^>]*>❤️ Health/.test(nav) && nav.indexOf("💊 Medicines") > 0);
     T.ok("the page goes with the ❤️ Health area", A.run('JSON.stringify(AREA_VIEWS.meds)') === '["health"]');
     const el = '(function(){ var el={innerHTML:""}; tab="moms-plan"; mpSubView="meds"; renderMomsPlanView(el); tab="kids"; return el.innerHTML; })()';
@@ -142,8 +150,10 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
   T.ok("(set-up) meds.js ran on every device", [A, K, K2, Dd].every(X => X.run('typeof medCardHTML==="function"&&window._haLazy_meds===true')));
   T.ok("loading meds.js starts reading wellness/meds and wellness/medLog on that device (two listeners each), nothing more", W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).length === 8 && W.db.listeners.filter(l => l.path === "wellness/meds").length === 4);
   { const page = A.run('(function(){ var el={innerHTML:""}; tab="moms-plan"; mpSubView="meds"; renderMomsPlanView(el); tab="kids"; return el.innerHTML; })()');
-    T.ok("Mom: the page has a chip per person (Mom, Dad, each kid) and the person's 💊 card with ＋ Add a medicine",
-      ["mom", "dad", "kid_a", "kid_b", "kid_c", "kid_d"].every(p => page.indexOf('data-med-who="' + p + '"') > 0) && page.indexOf('data-med-card="mom"') > 0 && page.indexOf('data-med-add="mom"') > 0 && page.indexOf("It never suggests a medicine, an amount or a time.") > 0); }
+    T.ok("Mom: the page is the Health row (no second row of people) and one person's 💊 card with ＋ Add a medicine (the first person in the row)",
+      count(page, 'id="mp-health-row"') === 1 && page.indexOf("data-med-who") < 0 && page.indexOf('data-med-card="kid_a"') > 0 && page.indexOf('data-med-add="kid_a"') > 0 && /border:1\.5px solid #2B7A78[^>]*>Kid A<\/button>/.test(page) && page.indexOf("It never suggests a medicine, an amount or a time.") > 0);
+    A.run("medPick('mom')"); const pm = A.run('(function(){ var el={innerHTML:""}; tab="moms-plan"; mpSubView="meds"; renderMomsPlanView(el); tab="kids"; return el.innerHTML; })()');
+    T.ok("…tapping Mom in the row shows Mom's card, Mom's chip lit", pm.indexOf('data-med-card="mom"') > 0 && /border:1\.5px solid #2B7A78[^>]*>Mom<\/button>/.test(pm)); }
   const L0 = W.db.listeners.length;
   A.run("medCardHTML('kid_a')"); A.run("medCardHTML('kid_b')"); await W.flush(500);
   T.ok("drawing again adds no listener (medListen runs once per device)", W.db.listeners.length === L0);
@@ -285,6 +295,34 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
     T.ok("every write in this run (" + all.length + ") was a targeted path under wellness/meds/<id> or wellness/medLog/<id>/<key>", all.length >= 12 && bad.length === 0, bad);
     T.ok("nothing else in the database changed", outside(W) === OUT0); }
 
+  // ── 11 · a person's Health page (slice 1, health.js): the 💊 card in its first slot ──
+  { const H = await world(idxPath); const B = H.dev("mom2", "dev_mom2"), O = H.dev("other", "dev_other");
+    B.momOn(); O.momOn(); await H.flush(3000);
+    B.run(HJS); B.run('householdData.meta=householdData.meta||{}; householdData.meta.takeover=1;');   // health.js arrives; Take over on, as the page needs
+    // the sandbox has no <script> loader: haLazyLoad("meds") is answered by running meds.js a moment later, as the browser would
+    B.set("__MEDSRC", mjs); B.run('var __asked=[]; haLazyLoad=(function(orig){ return function(n){ __asked.push(n); if(n!=="meds") return orig(n); return new Promise(function(res){ setTimeout(function(){ (0,eval)(__MEDSRC); res(true); },50); }); }; })(haLazyLoad);');
+    const page = () => B.run('document.getElementById("content").innerHTML');
+    const slot = h => { const i = h.indexOf('<div id="hpg-cards"'); return i < 0 ? null : h.slice(i, h.indexOf("</div>", i) + 6); };
+    B.run('(function(){ tab="moms-plan"; mpSubView="health"; hpgWho="today"; momSchedView=false; renderMomsPlan(document.getElementById("content")); })()'); await H.flush(2000);   // 📋 Today first: the chore history (the dots) comes in
+    B.run('renderMomsPlan(document.getElementById("content"))'); await H.flush(500);
+    T.ok("(set-up) 📋 Today drew and did not ask for meds.js", page().indexOf("Today’s health items for everyone") > 0 && J(B.run("__asked")) === "[]");
+    B.run('(function(){ hpgWho="kid_b"; renderMomsPlan(document.getElementById("content")); })()');
+    const h0 = page();
+    T.ok("meds.js not here yet: the person's page draws, its 💊 slot is empty, nothing throws, and meds.js is asked for once",
+      typeof B.run('typeof medCardHTML') === "string" && B.run('typeof medCardHTML') === "undefined" && h0.indexOf("✅ Daily health") > 0 && slot(h0) === '<div id="hpg-cards" data-who="kid_b"></div>' && J(B.run("__asked")) === J(["meds"]), [slot(h0), B.run("__asked")]);
+    await H.flush(2000);
+    const h1 = page();
+    T.ok("…meds.js lands: the page draws again by itself (healthPageRedraw), with Kid B's 💊 card under ✅ Daily health", B.run('typeof medCardHTML') === "function" && (slot(h1) || "").indexOf('data-med-card="kid_b"') > 0 && h1.indexOf("No medicines for Kid B.") > 0 && h1.indexOf('data-med-add="kid_b"') > 0, slot(h1));
+    O.run(mjs); await H.flush(1000);
+    O.run('medAdd("kid_b"); medFSet("what","Placeholder G"); medFSet("how","needed"); medFSet("long","open"); medSave()'); await H.flush(2000);
+    T.ok("a medicine added on another device shows on the open Health page (new data draws it again)", page().indexOf("Placeholder G") > 0 && page().indexOf('data-med-card="kid_b"') > 0);
+    B.run('(function(){ hpgWho="today"; renderMomsPlan(document.getElementById("content")); })()');
+    T.ok("📋 Today has no 💊 card (people's pages only)", page().indexOf("data-med-card") < 0 && page().indexOf("📋 Today") > 0);
+    B.run('tab="kids"; mpSubView="plan"; renderMomsPlan(document.getElementById("content"));'); const before = page(); const n0 = B.run("__asked.length");
+    O.run('medAdd("kid_b"); medFSet("what","Placeholder H"); medFSet("how","needed"); medFSet("long","open"); medSave()'); await H.flush(2000);
+    T.ok("…and when no medicine page is showing, new data draws nothing over the page she is on", page() === before && B.run("__asked.length") === n0);
+  }
+
   // ── 10 · the control: nothing else on screen changes ──
   if (full && controlPath) {
     const C = await world(controlPath); const CA = C.dev("mom", "dev_mom"), N = await world(idxPath), NA = N.dev("mom", "dev_mom");
@@ -325,7 +363,12 @@ const FAULTS = [
   ["the record hides a stopped medicine's doses", "m", "const ids=Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===person; });\n  const all=[];", "const ids=Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===person&&!m.stopped; });\n  const all=[];"],
   ["a course takes ticks after its last day", "m", "  if(!medOnDay(m,iso)) return false;   // before its first day", "  // before its first day"],
   ["a set time can be ticked twice", "m", "if(medTakenAt(id,iso,slot)){ medToast(\"Already ticked.\"); return false; }", ""],
-  ["the 💊 Medicines chip is missing from Health's row", "i", "${chip(active==='meds',\"mpGoto('meds')\",'💊 Medicines')}", ""],
+  ["the 💊 Medicines chip is missing from Health's row", "i", "function medChipHTML(active,chip){ return chip(active==='meds',\"mpGoto('meds')\",'💊 Medicines'); }", "function medChipHTML(active,chip){ return ''; }"],
+  ["the Medicines page draws slice 1's row as is (its people chips leave for the Health page)", "i", "+hpgPeople().map(w=>chip(w===who,\"if(typeof medPick==='function')medPick('\"+w+\"')\",", "+hpgPeople().map(w=>chip(w===who,\"hpgGo('\"+w+\"')\","],
+  ["the Medicines page gets Home Base's jump row", "i", "SS_OTHER_VIEWS.push(\"meds\");  // not a Today page: no jump row\n", ""],
+  ["a person's Health page never fetches meds.js", "i", "function medEnsure(){ if(typeof medCardHTML!==\"function\"&&typeof haLazyLoad===\"function\") haLazyLoad(\"meds\")", "function medEnsure(){ if(false) haLazyLoad(\"meds\")"],
+  ["the Health page is not drawn again when meds.js lands", "i", ".then(function(){ if(typeof healthPageRedraw===\"function\") healthPageRedraw(); },function(){}); }", ".then(function(){},function(){}); }"],
+  ["new medicine data does not redraw a person's Health page", "m", "  if(typeof hpgShowing===\"function\"&&hpgShowing()&&typeof healthPageRedraw===\"function\") healthPageRedraw();\n", ""],
   ["the Medicines page skips Mom's Day's door", "i", "  if(!momGateOpen()){ el.innerHTML=momGateHTML();", "  if(mpSubView!=='meds'&&!momGateOpen()){ el.innerHTML=momGateHTML();"],
   ["editing moves the start day", "m", "const old=F.id?medOf(F.id):null, start=(old&&old.start)||medToday();", "const old=F.id?medOf(F.id):null, start=medToday();"],
 ];

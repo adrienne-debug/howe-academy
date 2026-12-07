@@ -128,6 +128,7 @@ const ALLOWED_FN=["cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog en
   "skJobsN",   // 🧹 SEASONJOBS (2026-11-21): a kid's planner-job count arriving for the ✨ Our plans button (seasonJobs/<kid>, read once) — never a tap
   "csmOnValue",   // 🧭 CURRSIMPLE (slice 6, 2026-11-23): the family's Simple / Everything switch arriving (config/ui/curriculum/view listener) — never a tap
   "currOnValue",   // 📚 CURRLIVE (2026-11-08): the curriculum arriving (first load, or another device's edit) — the listener's one helper
+  "rlWindowAttach",   // 🔁 RLREDRAW (2026-12-05): a check-off arriving from another device (routineLog/<kid>/<wk> listener) — never a tap
   "lwAttachSl",   // 📅 LISTWK (break week slice 2, 2026-11-24): the sl feed arriving — moved here from attachWeekListeners, never a tap
   "attachWeekListeners","initFb","_loadPrevSl","mmAttachWeek","momBlocksListen","peekLoad","lrListen","rbLogListen","wsOnValue","hrOnValue","helpersOnValue","helperDaysOnValue","helperGiveOnValue","famProgOnValue","msgOnValue","pagesApply","envmRelease","envtFinalAttach","envsReadShared","envsHomeReadHowe","envcSub","envClsKidLoad"];   // 🌿 ENVMIRROR / ENVSITE: listener-attach helpers whose arrivals combine; the teacher's release listener (data arrived)
 const stray=[]; { let cur=null; html.split("\n").forEach((l,i)=>{ const m=l.match(/^(?:async\s+)?function\s+([\w$]+)/); if(m) cur=m[1];

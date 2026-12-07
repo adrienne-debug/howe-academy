@@ -200,7 +200,7 @@ const postKeys = W => Object.keys(W.html).filter(t => t.slice(0, 10) >= W.sh.end
     const sa = await SCHOOL.streaksSettled("kid_a");
     ok("kid_a's 🔥 streaks broke (every list back near 0)", sa.every(n => n <= 1), sa);
     if (shape === "tue") {
-      ok("cdrop_ lines: the dog's turn (due before the trip) and the cage's last turn dropped, −2 each", b.some(x => /^cdrop_.*kid_b/.test(x.id) && x.amount === -2 && /Brush the dog/.test(x.note)) && b.some(x => /^cdrop_.*kid_a/.test(x.id) && x.amount === -2 && /Clean the cage/.test(x.note)), b.filter(x => PEN.test(x.id)).map(x => x.id + " " + x.note));
+      ok("drop lines: the dog's turn (due before the trip) and the cage's last turn dropped, −2 each (CAREGRID 2026-12-05: weekly animal rows are on the plan, so the plan's hdrop_)", b.some(x => /^hdrop_.*kid_b/.test(x.id) && x.amount === -2 && /Brush the dog/.test(x.note)) && b.some(x => /^hdrop_.*kid_a/.test(x.id) && x.amount === -2 && /Clean the cage/.test(x.note)), b.filter(x => PEN.test(x.id)).map(x => x.id + " " + x.note));
       ok("czero_ lines: 0 ⭐ dailies missed 2+ days in a row cost 1 ⭐ a morning", b.filter(x => /^czero_/.test(x.id) && x.amount === -1).length >= 4);
       ok("hdrop_ line: the porch turn the plan carried and dropped, −2", b.some(x => /^hdrop_.*kid_b_c_b_porch/.test(x.id) && x.amount === -2), b.filter(x => /^hdrop_/.test(x.id)).map(x => x.id));
       ok("\"— not done\" and zero lines in routineLog", sm.some(m => m.act === "miss") && sm.some(m => m.act === "zero"));

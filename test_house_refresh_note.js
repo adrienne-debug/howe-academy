@@ -96,8 +96,10 @@ function tap(B, v) { try { B.A.run(SETV); B.A.run("hhGo(" + JSON.stringify(v) + 
 const NOTE = "This part of Household could not open.";
 const WORDS = "Your app may be out of date. Tap Refresh. If you still see this after a refresh, something here is broken.";
 const isNote = h => h.indexOf(NOTE) >= 0 && h.indexOf(WORDS) >= 0 && h.indexOf('onclick="hrReload()"') >= 0 && h.indexOf("Refresh</button>") >= 0;
-const hasChips = h => h.indexOf("hhGo('rooms')") >= 0 && h.indexOf("hhGo('person')") >= 0 && h.indexOf("hhGo('today')") >= 0 && h.indexOf("📅 Today</button></div>") >= 0;
-const head = h => h.slice(0, h.indexOf("📅 Today</button></div>"));
+// HSCHED (2026-12-05): 📅 Today and 📆 Week are one 📅 Schedule chip (hschChip()) at the row's end; an older page still draws 📅 Today
+const rowEnd = h => { const i = h.indexOf("📅 Schedule</button></div>"); return i >= 0 ? i : h.indexOf("📅 Today</button></div>"); };
+const hasChips = h => h.indexOf("hhGo('rooms')") >= 0 && h.indexOf("hhGo('person')") >= 0 && (h.indexOf('onclick="hschChip()"') >= 0 || h.indexOf("hhGo('today')") >= 0) && rowEnd(h) >= 0;
+const head = h => h.slice(0, rowEnd(h));
 const errs = B => B.A.logs.filter(l => /^error .*Household tab could not draw/.test(l));
 const dbgs = B => B.db.debug.filter(d => /Household tab could not draw/.test(String(d.msg || "")));
 // a non-Mom viewer who reaches Household: Dad's own link (?kiosk=dad), Mom mode off (on Mom's Day without it, the code lock shows)
@@ -138,7 +140,7 @@ const TABS = ["rooms", "person", "review", "habits", "week", "area", "room", "le
   // ═══ 3. a throw in each of several tabs, and in the doors above the body ═════════════════════════════════════════════════
   {
     const B = await boot(OAK, OAKT, P.now);
-    const STUB = { rooms: "hhRoomsPageHTML", person: "hpPersonHTML", review: "hhReviewHTML", habits: "hhHabitsHTML", week: "hhWeekHTML", area: "hhAreaHTML", room: "hhRoomHTML", levels: "hhLevelsHTML", laundry: "hhLaundryHTML", kitchen: "hhKitchenHTML", once: "hhOnceHTML", proj: "hhProjectsHTML", today: "hhTodayHTML" };
+    const STUB = { rooms: "hhRoomsPageHTML", person: "hpPersonHTML", review: "hhReviewHTML", habits: "hhHabitsHTML", week: "hhWeekHTML", area: "hhAreaHTML", room: "hhRoomHTML", levels: "hhLevelsHTML", laundry: "hhLaundryHTML", kitchen: "krRoomHTML" /* KITCHENROOM (2026-12-05): the old chip's way in draws 🗺 Rooms ▸ Kitchen and its folds */, once: "hhOnceHTML", proj: "hhProjectsHTML", today: "hhTodayHTML" };
     Object.keys(STUB).forEach(v => {
       const f = STUB[v];
       const prev = v === "today" ? "review" : "today"; const before = draw(B, prev);
@@ -154,8 +156,8 @@ const TABS = ["rooms", "person", "review", "habits", "week", "area", "room", "le
       ok(t.threw === null && isNote(t.html) && hasChips(t.html), "a throw in " + f + ": the note", [t.threw, t.html.slice(-200)]);
     });
     // a throw in Settings / Kitchen question chips (ktAskSettingHTML, part of the body) too
-    B.A.run("var __hrOrig=ktAskSettingHTML; ktAskSettingHTML=function(){ throw new Error('planted kt'); };");
-    const k = tap(B, "kitchen"); B.A.run("ktAskSettingHTML=__hrOrig;");
+    B.A.run("var __hrOrig=ktAskSettingHTML; ktAskSettingHTML=function(){ throw new Error('planted kt'); }; krOpen={kinds:true};");   // KITCHENROOM: the chips sit in Rooms ▸ Kitchen ▸ 🍳 By kind
+    const k = tap(B, "kitchen"); B.A.run("ktAskSettingHTML=__hrOrig; krOpen={};");
     ok(k.threw === null && isNote(k.html), "a throw in the Kitchen tab's question chips: the note");
   }
 

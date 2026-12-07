@@ -28,7 +28,9 @@ function medParent(){ return (typeof momHere==="function"&&!!momHere())||(typeof
 function medParentId(){ return (typeof momHere==="function"&&momHere())?"mom":"dad"; }
 function medKids(){ return (typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.filter(function(k){ return k&&k!=="mom"&&k!=="dad"; }):[]; }
 function medIsKid(p){ return medKids().indexOf(p)>=0; }
-function medPeople(){ return ["mom"].concat((typeof areaOn!=="function"||areaOn("dad"))?["dad"]:[]).concat(medKids()); }
+// the same people, in the same order, as the Health page's row (slice 1: each kid, Mom, Dad)
+function medPeople(){ return (typeof hpgPeople==="function")?hpgPeople():medKids().concat(["mom","dad"]); }
+function medCountOf(p){ return Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===p&&!m.stopped; }).length; }
 function medName(p){ return (typeof hhWhoName==="function")?hhWhoName(p):(p==="mom"?"Mom":p==="dad"?"Dad":String(p)); }
 // who may tap Taken on THIS device: a parent always; the kid only on their own page and only where the parent switched it on
 function medActor(m){
@@ -42,7 +44,11 @@ function medListen(){
   db.ref("wellness/meds").on("value",function(s){ medData.meds=s.val()||{}; medRepaint(); });
   db.ref("wellness/medLog").on("value",function(s){ medData.log=s.val()||{}; medRepaint(); });
 }
-function medRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof renderMomsPlan==="function"){ const c=document.getElementById("content"); if(c) renderMomsPlan(c); } }catch(e){} }
+// redraws only a page that shows medicines: ❤️ Health ▸ 💊 Medicines, or a person's Health page (slice 1's healthPageRedraw)
+function medRepaint(){ try{
+  if(typeof medShowing==="function"&&medShowing()&&typeof renderMomsPlan==="function"){ const c=document.getElementById("content"); if(c) renderMomsPlan(c); return; }
+  if(typeof hpgShowing==="function"&&hpgShowing()&&typeof healthPageRedraw==="function") healthPageRedraw();
+}catch(e){} }
 function medToast(s){ if(typeof gwShowToast==="function") gwShowToast(s); }
 function medKey(p){ return p+Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36); }
 // ── time ──
@@ -301,20 +307,18 @@ function medCardHTML(person){
     return h+'</div>';
   }catch(e){ return ""; }
 }
-// Mom's Day ▸ ❤️ Health ▸ 💊 Medicines (until slice 1's person pages call medCardHTML themselves)
+// Mom's Day ▸ ❤️ Health ▸ 💊 Medicines: one person's 💊 card. Whose is picked on the Health row itself (index.html medRowHTML: the
+// people chips there call medPick on this page), so the page draws no second row of people.
 function medPage(el){
   medListen();
+  const P=medPeople(); if(P.indexOf(medWho)<0){ medWho=P.find(function(p){ return medCountOf(p)>0; })||P[0]; }
   const head=mwBanner('Medicines you type in, and when they were taken')+mpSubnav('meds');
-  if(!medParent()){ el.innerHTML=head+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">🔒 For a parent.</div>'; return; }
-  const P=medPeople(); if(P.indexOf(medWho)<0){ medWho=P.find(function(p){ return Object.keys(medData.meds||{}).some(function(id){ const m=medOf(id); return m&&m.who===p&&!m.stopped; }); })||P[0]; }
-  const n=function(p){ return Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===p&&!m.stopped; }).length; };
-  const chips='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+P.map(function(p){ const on=p===medWho, c=n(p);
-    return '<button data-med-who="'+esc(p)+'" onclick="medPick(\''+esc(p)+'\')" style="padding:6px 12px;border-radius:20px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:1.5px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:'+(on?'#1f5e5c':'#4b5563')+'">'+esc(medName(p))+(c?' · '+c:'')+'</button>'; }).join("")+'</div>';
-  el.innerHTML='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+head+chips
+  if(!medParent()){ el.innerHTML=head+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">\ud83d\udd12 For a parent.</div>'; return; }
+  el.innerHTML='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+head
     +'<div style="padding:10px 12px 0">'+medCardHTML(medWho)+'</div>'
     +'<div style="font-size:11.5px;color:var(--muted);padding:10px 16px 0;text-align:center">The app keeps only what you type. It never suggests a medicine, an amount or a time.</div></div>';
 }
 medListen();   // the file loads only when a page asks for it: start reading the two lists now (once per device)
-Object.assign(window,{medTake,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage});
+Object.assign(window,{medTake,medCountOf,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage});
 // MEDS_END
 if(typeof window!=="undefined") window._haLazy_meds=true;   // haLazyReady("meds")

@@ -73,7 +73,7 @@ async function mkW(index) {
 // every write since a mark, as "op path keys" (reads and listeners left out)
 const writes = (w, m) => w.since(m).filter(e => !/^(get|once|on|off|read)/.test(String(e.op || ""))).map(e => e.op + " " + e.path + " " + J(e.keys || ""));
 const page = (d, f) => { d.run("globalThis.__el={innerHTML:'',style:{},appendChild(){},querySelector(){ return null; },querySelectorAll(){ return []; }};1"); try { d.run(f + "(__el);1"); } catch (e) { return "threw " + e.message; } return d.run("__el.innerHTML"); };
-const kitchen = d => d.run("(function(){ try{ return hhKitchenHTML(); }catch(e){ return 'threw '+e.message; } })()");
+const kitchen = d => d.run("(function(){ try{ return typeof hhKitchenHTML==='function'?hhKitchenHTML():(krOpen={today:true,kinds:true},krRoomHTML('kitchen')); }catch(e){ return 'threw '+e.message; } })()");   // KITCHENROOM (2026-12-05): the chip's rows now sit on 🗺 Rooms ▸ Kitchen
 const housePg = d => { d.run("hhView='kitchen';1"); return page(d, "renderHousehold"); };
 const job = (w, id) => clone(w.get("household/jobs/" + id));
 const onList = (d, kid, id) => d.run("(function(){ const d0=day; day=_todayDay; try{ return (rtStepsFor('chores'," + J(kid) + ",false,day)||[]).some(function(x){ return x&&x.house===" + J(id) + "&&x.cad!=='none'; }); } finally{ day=d0; } })()");
@@ -115,8 +115,8 @@ ok("(setup) Tue 12/08 7:00: the Mop waits on Kid A's list, the Fridge fit nobody
 ok("Mom's ✓ Done today writes household/jobs/<id> {lastDone, lastBy} only — Monday once, Tuesday twice — as the app before", J(N.monW) === J(O.monW) && J(N.tueW) === J(O.tueW) && J(N.tueW) === J(["update household/jobs/k_mop [\"lastDone\",\"lastBy\"]", "update household/jobs/k_frg [\"lastDone\",\"lastBy\"]"]), [N.monW, N.tueW, O.tueW]);
 ok("…with the values the app before wrote: lastDone 2026-12-08, lastBy \"mom\"", J(job(N.S.w, "k_frg")) === J(job(O.S.w, "k_frg")) && job(N.S.w, "k_frg").lastBy === "mom" && job(N.S.w, "k_frg").lastDone === "2026-12-08", [job(N.S.w, "k_frg"), job(O.S.w, "k_frg")]);
 ok("her toasts: the app before's (\"✓ … — done today\")", N.toast === O.toast && /✓ Mop the kitchen floor — done today/.test(N.toast), [N.toast, O.toast]);
-ok("her 🍳 Kitchen tab (hhKitchenHTML) with the ✓ Done today buttons: byte for byte the app before's", N.kitA === O.kitA && /ktDoneToday\('k_frg'\)/.test(N.kitA) && !/^threw/.test(N.kitA), [N.kitA.length, O.kitA.length]);
-ok("her Household page on 🍳 Kitchen (renderHousehold): byte for byte the app before's", N.pageA === O.pageA && N.pageA.length > 1000, [N.pageA.length, O.pageA.length]);
+ok("her kitchen rows (🗺 Rooms ▸ Kitchen's folds, once the 🍳 Kitchen chip) with the ✓ Done today buttons: byte for byte the app before's", N.kitA === O.kitA && /ktDoneToday\('k_frg'\)/.test(N.kitA) && !/^threw/.test(N.kitA), [N.kitA.length, O.kitA.length]);
+ok("her Household page from the old 🍳 Kitchen way in (renderHousehold): byte for byte the app before's", N.pageA === O.pageA && N.pageA.length > 1000, [N.pageA.length, O.pageA.length]);
 ok("everything afterwards (the database to Mon 12/14, the 📒 Ledger, the kid's row and pay): the app before's", J(N.db) === J(O.db) && J(N.led) === J(O.led) && N.rowAfter === O.rowAfter && N.paid === O.paid, firstDiff(N.db, O.db));
 
 console.log("\n── B · Dad's link with his code: the gate opens, the tap writes his ✓ ──");
