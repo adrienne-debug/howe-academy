@@ -11,7 +11,8 @@ function outIndex(s) {
   s = R(s, `/*DONEON*/+(can&&typeof doneOnBtn==="function"?doneOnBtn("job",r.id):'')/*DONEON_*/+'</div>'; });`,
     `+(can?_hhBtn("ktDoneToday('"+r.id+"')",'✓ Done today',false,'#2563eb'):'')+'</div>'; });`, "ktDadCardHTML");
   const n = (s.match(/\/\*DONEON\*\//g) || []).length, z = (s.match(/\/\*DONEON_\*\//g) || []).length;
-  if (n !== 4 || z !== 4) throw new Error("done_on_a_date_out: index.html marks " + n + "/" + z + " (4 expected)");
+  const want = /^\/\/ KITCHENROOM: hhKitchenHTML /m.test(s) ? 3 : 4;   // KITCHENROOM (2026-12-05): the chip's 🔴 Today row, with its mark, moved to house.js
+  if (n !== want || z !== want) throw new Error("done_on_a_date_out: index.html marks " + n + "/" + z + " (" + want + " expected)");
   s = s.replace(/\/\*DONEON\*\/[\s\S]*?\/\*DONEON_\*\//g, "");
   if (/DONEON|doneOn[A-Z]|\bdoQ\b/.test(s)) throw new Error("done_on_a_date_out: something of DONEON is left in index.html");
   return s;
@@ -23,6 +24,9 @@ function outHouse(s) {
   const n = (s.match(/\/\*DONEON_UI\*\//g) || []).length, z = (s.match(/\/\*DONEON_UI_\*\//g) || []).length;
   if (n !== 2 || z !== 2) throw new Error("done_on_a_date_out: house.js marks " + n + "/" + z + " (2 expected)");
   s = s.replace(/\/\*DONEON_UI\*\/[\s\S]*?\/\*DONEON_UI_\*\//g, "");
+  const k = (s.match(/\/\*DONEON\*\//g) || []).length, kz = (s.match(/\/\*DONEON_\*\//g) || []).length, kw = /^\/\/ KITCHENROOM_START/m.test(s) ? 1 : 0;   // KITCHENROOM: the 🔴 Today row's mark, moved from index.html
+  if (k !== kw || kz !== kw) throw new Error("done_on_a_date_out: house.js KITCHENROOM marks " + k + "/" + kz + " (" + kw + " expected)");
+  s = s.replace(/\/\*DONEON\*\/[\s\S]*?\/\*DONEON_\*\//g, "");
   if (/DONEON|doneOn[A-Z]|hdoBtn/.test(s)) throw new Error("done_on_a_date_out: something of DONEON is left in house.js");
   return s;
 }

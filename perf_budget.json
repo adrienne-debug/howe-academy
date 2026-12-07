@@ -1,10 +1,10 @@
 {
   "_readme": "Baseline for test_perf_budget.js (PLAN_lg_performance_2026-11-08.md, Part 1). To accept growth on purpose run `node perf_budget_measure.js --reason \"<one line: why>\"` — it rewrites these numbers and adds a history line. Line numbers are where each interval was when measured; the key is what matches.",
-  "measuredOn": "2026-12-04",
-  "commit": "6118097c",
+  "measuredOn": "2026-12-06",
+  "commit": "c67e856c",
   "indexHtml": {
-    "bytes": 8825622,
-    "gzipBytes": 2697886,
+    "bytes": 8856615,
+    "gzipBytes": 2708985,
     "slackBytes": 61440
   },
   "lazyFiles": {
@@ -161,8 +161,8 @@
       "gzipBytes": 5545
     },
     "house.js": {
-      "bytes": 549935,
-      "gzipBytes": 163941
+      "bytes": 563967,
+      "gzipBytes": 168212
     },
     "la_unit.js": {
       "bytes": 16485,
@@ -193,8 +193,8 @@
       "gzipBytes": 9886
     },
     "seasons.js": {
-      "bytes": 237199,
-      "gzipBytes": 77475
+      "bytes": 240997,
+      "gzipBytes": 78508
     },
     "sw.js": {
       "bytes": 6061,
@@ -263,147 +263,147 @@
   "shortIntervals": [
     {
       "file": "index.html",
-      "line": 1727,
+      "line": 1728,
       "periodMs": 20000,
       "purpose": "FAMCFG_GUARD 'Loading your family…' screen retries every 20 s — only when family-config.js failed to load (no boot)",
       "key": "index.html||function(){if(navigator.onLine!==false)a|20000"
     },
     {
       "file": "index.html",
-      "line": 5228,
+      "line": 5229,
       "periodMs": 20000,
       "purpose": "codeVersion reload-when-idle retry — only while a new deploy is waiting for the device to be idle",
       "key": "index.html|_haCvTimer|function(){haCvReloadWhenIdle(_haCvPendi|20000"
     },
     {
       "file": "index.html",
-      "line": 5286,
+      "line": 5287,
       "periodMs": 20000,
       "purpose": "new-week reload-when-idle retry — only while a week change is waiting for the device to be idle",
       "key": "index.html|_haWkTimer|function(){haWkReloadWhenIdle(_haWkPendi|20000"
     },
     {
       "file": "index.html",
-      "line": 6218,
+      "line": 6219,
       "periodMs": 30,
       "purpose": "School-schedule drag auto-scroll near the top/bottom edge — only while a finger is dragging",
       "key": "index.html|_ssD.timer|function(){constd=_ssD;if(!d)return;cons|30"
     },
     {
       "file": "index.html",
-      "line": 6709,
+      "line": 6725,
       "periodMs": 15000,
       "purpose": "kiosk-routines idle check (back to 'all' after no touch) — only on a kiosk-routines device",
       "key": "index.html||function(){if(!_kioskR()||(kid===\"all\"&&|15000"
     },
     {
       "file": "index.html",
-      "line": 7638,
+      "line": 7654,
       "periodMs": 26,
       "purpose": "celebration points count-up animation — a second or two, then cleared",
       "key": "index.html|_celebPtsTimer|()=>{shown=Math.min(target,shown+step);p|26"
     },
     {
       "file": "index.html",
-      "line": 13383,
+      "line": 13399,
       "periodMs": 2200,
       "purpose": "brain-break alarm repeat tone — only while a finished brain break is ringing (stops after 60 s)",
       "key": "index.html|bbAlarmInt|function(){if(Date.now()-bbAlarmT0>60000|2200"
     },
     {
       "file": "index.html",
-      "line": 13444,
+      "line": 13460,
       "periodMs": 500,
       "purpose": "brain-break countdown display — only while a brain break is running",
       "key": "index.html|bbTimerInt|()=>{constel=document.getElementById(\"bb|500"
     },
     {
       "file": "index.html",
-      "line": 19535,
+      "line": 19790,
       "periodMs": 30000,
       "purpose": "🍳 kitchen prep countdown text tick — ALWAYS ON from boot (30 s), cheap: text only",
       "key": "index.html||kitPrepCdTick|30000"
     },
     {
       "file": "index.html",
-      "line": 32196,
+      "line": 32451,
       "periodMs": 150,
       "purpose": "roadmap book chip waits for library.js to load (150 ms × 60 max), then clears",
       "key": "index.html|t|function(){n++;constT=window._lbTest;if(|150"
     },
     {
       "file": "index.html",
-      "line": 57760,
+      "line": 58016,
       "periodMs": 1000,
       "purpose": "Envirothon test clock — only while a station test is open",
       "key": "index.html|envtTick|envtTimer|1000"
     },
     {
       "file": "index.html",
-      "line": 61613,
+      "line": 61869,
       "periodMs": 100,
       "purpose": "Envirothon flashcard timer (100 ms) — only while a flashcard is shown",
       "key": "index.html|envFlash.timer|envFlashTick|100"
     },
     {
       "file": "index.html",
-      "line": 72575,
+      "line": 72831,
       "periodMs": 250,
       "purpose": "TTS voice-list wait (some webOS builds never fire voiceschanged) — clears when voices load",
       "key": "index.html|iv|function(){if(_ttsVoicesLoaded())run();}|250"
     },
     {
       "file": "index.html",
-      "line": 73170,
+      "line": 73426,
       "periodMs": 100,
       "purpose": "Match game clock — only while a round is running",
       "key": "index.html|window._matchTick|()=>{if(!matchState||matchState.endTs||m|100"
     },
     {
       "file": "index.html",
-      "line": 74550,
+      "line": 74806,
       "periodMs": 100,
       "purpose": "Match game clock restarted after a gate closes — only while a round is running",
       "key": "index.html|window._matchTick|()=>{if(!matchState||matchState.endTs||m|100"
     },
     {
       "file": "index.html",
-      "line": 79279,
+      "line": 79535,
       "periodMs": 500,
       "purpose": "check-in (ck) session timer display — clears itself when the card is gone",
       "key": "index.html|ckTimerIv|()=>{constel=document.getElementById(\"ck|500"
     },
     {
       "file": "index.html",
-      "line": 81751,
+      "line": 82007,
       "periodMs": 40,
       "purpose": "ABC Train levels 3–5: edge-scroll of the track/page while a car is being dragged (started on pointerdown, cleared on drop/cancel; idle otherwise)",
       "key": "index.html|edge|()=>{if(!moved)return;try{if(tr){constb=|40"
     },
     {
       "file": "index.html",
-      "line": 94571,
+      "line": 94827,
       "periodMs": 200,
       "purpose": "Math Sprint 60 s run timer (200 ms) — only while a sprint runs",
       "key": "index.html|msTimer|()=>{msTimerLeft=msLeftSec();if(msTimerL|200"
     },
     {
       "file": "index.html",
-      "line": 95897,
+      "line": 96153,
       "periodMs": 250,
       "purpose": "Mental-math says tick (250 ms) — only while a run is going",
       "key": "index.html|msaysTick|msaysOnTick|250"
     },
     {
       "file": "index.html",
-      "line": 96253,
+      "line": 96509,
       "periodMs": 1000,
       "purpose": "worksheet sprint live timer — only while a sprint sheet is timing",
       "key": "index.html|st.timerId|()=>{st.remaining--;sprintLivePaint(shee|1000"
     },
     {
       "file": "index.html",
-      "line": 100511,
+      "line": 100767,
       "periodMs": 1000,
       "purpose": "🔔 bbWatch — ALWAYS ON from boot, every 1 s on every device: watches every brain break (biggest battery cost of the list)",
       "key": "index.html||bbWatch|1000"
@@ -936,6 +936,24 @@
       "commit": "6118097c",
       "indexBytes": 8825622,
       "reason": "Holiday-wave bundle 12/04 (full-house board, crowd menu, guests staying, guest screen, no school today, activity together, people & dates 3, unit break time, check-up end, outing receipts) — her 11/24 rule: make bigger now, trim after"
+    },
+    {
+      "date": "2026-12-05",
+      "commit": "10e130ca",
+      "indexBytes": 8860148,
+      "reason": "ledger scroll keep + guard"
+    },
+    {
+      "date": "2026-12-05",
+      "commit": "b6eeb45e",
+      "indexBytes": 8863093,
+      "reason": "12/05 bundle: Saturday sweep fix, LG check-off redraw, ledger keeps its place + scroll-jump guard (her rule: make bigger now, trim after)"
+    },
+    {
+      "date": "2026-12-06",
+      "commit": "c67e856c",
+      "indexBytes": 8856615,
+      "reason": "12/05 bundle on top of #664: Saturday sweep fix, LG check-off redraw, ledger keeps its place + scroll-jump guard (her rule: make bigger now, trim after)"
     }
   ]
 }

@@ -190,7 +190,7 @@ function reach(raw) {
 }
 { const R = reach(RAW);
   ok("every function in index.html that reaches a house.js name is reached only from renderHousehold (or only from house.js's own code)", R.bad.length === 0, R.bad.slice(0, 6));
-  ok("…the walk saw the Household page's own drawing (hhRowHTML, hhGiveHTML, hhKitchenHTML, hhAddHTML, renderHousehold)", ["hhRowHTML", "hhGiveHTML", "hhKitchenHTML", "hhAddHTML", "renderHousehold"].every(n => R.seen.has(n)), [...R.seen.keys()]);
+  ok("…the walk saw the Household page's own drawing (hhRowHTML, hhGiveHTML, ktRowHTML, hhAddHTML, renderHousehold)", ["hhRowHTML", "hhGiveHTML", "ktRowHTML" /* KITCHENROOM (2026-12-05): hhKitchenHTML is gone; its rows (ktRowHTML) are drawn on Rooms ▸ Kitchen */, "hhAddHTML", "renderHousehold"].every(n => R.seen.has(n)), [...R.seen.keys()]);
   ok("…and nothing a kid, Dad or a kiosk runs is in it (rtStepsFor, hhMaterialize, hhSyncKids, rtCfgSave, hhPlanBuild, hhPlanCheck, hhHouseCardHTML, momSchedHouse, gbList)",
     ["rtStepsFor", "hhMaterialize", "hhSyncKids", "rtCfgSave", "hhPlanBuild", "hhPlanCheck", "hhHouseCardHTML", "momSchedHouse", "gbList", "householdOnValue", "hhDerivePerson"].every(n => !R.seen.has(n)));
   // mutation: a planted call from Chores & Stars' save into a moved function must be caught

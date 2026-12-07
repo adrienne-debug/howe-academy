@@ -41,7 +41,7 @@ const ok = (c, m) => { if (c) { pass++; if (VERBOSE) console.log("  ✓ " + m); 
 // Off the list: #2 Howe's rooms in every picker and copied on her first room (slice 3, NFROOMS — test_newfam_home.js).
 const AB = v => "After Bring in · Household ▸ " + v, AT = v => "After Take over · " + v;
 const KNOWN = [
-  { item: "1k", what: "Kitchen tab hint names Howe's chore: \"when you tick your 🌙 Kitchen close-down\" (fixed wording, shown with no such chore)", cat: "momChore", pages: ["Household ▸ kitchen"], near: /when you tick your/ },
+  { item: "1k", what: "Kitchen tab hint names Howe's chore: \"when you tick your 🌙 Kitchen close-down\" (fixed wording, shown with no such chore)", cat: "momChore", pages: ["Household ▸ Rooms ▸ Kitchen ▸ 🍳 By kind"], near: /when you tick your/ },   // KITCHENROOM (2026-12-05): the old chip's hint now sits in Rooms ▸ Kitchen ▸ 🍳 By kind
 ];
 
 // ── boot ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -92,6 +92,7 @@ async function pagesOf(B, kids) {
   ["cal", "chores", "hq", "gen", "meals", "grocery", "prep", "weigh", "budget", "gifts", "seasons", "esa", "dad", "dadall", "dadcal", "curr", "sset", "hist", "mhq"].forEach(v => P.push(draw(B, "Mom's Day ▸ " + v, MOM(v), RENDER)));
   ["grabs", "store", "points", "rooms", "log"].forEach(t => P.push(draw(B, "Chores & Stars ▸ " + t, MOM("chores") + ' cpTab="' + t + '";', RENDER)));
   ["rooms", "person", "review", "habits", "week", "area", "room", "levels", "rot", "laundry", "kitchen", "once", "proj", "today"].forEach(v => P.push(draw(B, "Household ▸ " + v, HH(v), RENDER)));
+  P.push(draw(B, "Household ▸ Rooms ▸ Kitchen ▸ 🍳 By kind", HH("rooms") + ' if(typeof krOpen!=="undefined") krOpen={kinds:true};', "(typeof krKindsHTML==='function'?krKindsHTML():'')"));   // KITCHENROOM: what the old 🍳 Kitchen chip showed above its sections (this family has no Kitchen room yet, so it is drawn directly)
   P.push(draw(B, "Household ▸ Edit rooms", HH("rooms") + ' if(typeof hhRmEdit!=="undefined") hhRmEdit=true;', RENDER));
   P.push(draw(B, "Household ▸ + Add a chore", HH("review") + ' if(typeof hhAddOpen!=="undefined") hhAddOpen=true;', RENDER));
   P.push(draw(B, "By person", HH("person"), "hpPersonHTML()"));
