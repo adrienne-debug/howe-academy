@@ -3963,7 +3963,7 @@ var _momSusp=null;
 function _momSuspend(){ if(_momSusp) return; _momSusp={m:momModeActive,p:momPinUnlocked,a:adminPinUnlocked,x:mastAdminPinOk}; momModeActive=false; momPinUnlocked=false; adminPinUnlocked=false; mastAdminPinOk=false; }
 function _momResume(){ if(!_momSusp) return; const o=_momSusp; _momSusp=null; momModeActive=o.m; momPinUnlocked=o.p; adminPinUnlocked=o.a; mastAdminPinOk=o.x; }
 function momHereReal(){ return _momSusp?!!(_momSusp.m||_momSusp.a):(momModeActive||adminPinUnlocked); }   // background jobs: the device's real Mom state
-function haMomOn(){ _momSusp=null; momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; try{ HA_LS.setItem('ha_mom_on','1'); }catch(e){} if(typeof nfAfterOpen==="function") nfAfterOpen("mom"); }   // NFCODE: the built-in just opened Mom mode → her own PIN card
+function haMomOn(){ _momSusp=null; momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; try{ HA_LS.setItem('ha_mom_on','1'); }catch(e){} if(typeof wpStart==="function") wpStart(); if(typeof nfAfterOpen==="function") nfAfterOpen("mom"); }   // NFCODE: the built-in just opened Mom mode → her own PIN card
 function haMomOff(){ _momSusp=null; momModeActive=false; momPinUnlocked=false; adminPinUnlocked=false; mastAdminPinOk=false; try{ HA_LS.setItem('ha_mom_on','0'); }catch(e){} }
 try{ if(HA_LS.getItem('ha_mom_on')==="1"){ momModeActive=true; momPinUnlocked=true; adminPinUnlocked=true; mastAdminPinOk=true; } }catch(e){}
 // MOMSWITCH_START — the one Mom switch, beside Live in the header (her ask 2026-11-02: "a little switch at the top beside live —
@@ -4408,6 +4408,55 @@ function lgLiteGate(){
 }
 try{ lgLite(); }catch(e){}
 // LGLITE_END
+// WELLPRIV_START — Health slice 9: private pages load on parents' devices only (PLAN_health_category_2026-11-17.md §1 and slice 9;
+// her answers 2026-11-18, "Decided so far" row 5: her Weigh-In is "Yours only", "Your weight, period and symptom pages open only on
+// your own device or with your code. Today Dad's device can open them"; and Dad's blood pressure stays his). Before this, all seven
+// wellness feeds were downloaded to EVERY signed-in device at start, the kids' tablets too, and kept in that device's storage:
+// hidden, not locked. Now:
+//   · her six feeds (weighins, cycle, periods, bp, symptoms, symptomBank) start only where Mom mode is really on (momHereReal: her own
+//     device, or any device where her code turned the Mom switch on), or on Dad's link after her code is typed on her Weigh-In there;
+//   · Dad's blood pressure (bpDad) starts there too, and on Dad's link (_kioskD), where his 🫀 card reads it;
+//   · anywhere else (a kid's tablet, Kids' Corner, a routines link) none of them is read, and the copies an older version saved in this
+//     device's storage are deleted when the page loads, so nothing is left behind;
+//   · Mom's code typed later (haMomOn) starts them at once; each feed is started once per page load (wpFeedSkip).
+// The feed code itself is unchanged: it stays in initFb, wrapped in one function that is run here (wpBoot) at the same moment as before.
+// This is "not downloaded", not "locked": the database rules still let any signed-in device read wellness/. Leaves wellness/meds and
+// wellness/medLog alone (Health slice 6). Device storage only; nothing new is written to the database.
+var WP_HER=["wellness/weighins","wellness/cycle","wellness/periods","wellness/bp","wellness/symptoms","wellness/symptomBank"];
+var WP_DAD=["wellness/bpDad"];
+var WP_LS={"wellness/weighins":"wellness_weighins","wellness/cycle":"wellness_cycle","wellness/periods":"wellness_periods","wellness/bp":"wellness_bp",
+  "wellness/symptoms":"wellness_symptoms","wellness/symptomBank":"wellness_symbank","wellness/bpDad":"wellness_bp_dad"};
+var _wpOpen=false;   // her code typed on her Weigh-In on Dad's link: open for this page load only (memory, never saved)
+var _wpOn={};        // feed → started on this page load
+var _wpFeeds=null;   // initFb's wellness feeds, kept so Mom's code can start them later
+function wpHerOk(){ try{ return (typeof momHereReal==="function"&&momHereReal())||_wpOpen===true; }catch(e){ return false; } }
+function wpDadOk(){ try{ return wpHerOk()||(typeof _kioskD==="function"&&_kioskD()); }catch(e){ return false; } }
+function wpOk(p){ return WP_DAD.indexOf(p)>=0?wpDadOk():(WP_HER.indexOf(p)>=0?wpHerOk():true); }
+function wpFeedSkip(p){ if(!wpOk(p)||_wpOn[p]) return true; _wpOn[p]=1; return false; }
+function wpBoot(feeds){ _wpFeeds=feeds; try{ feeds(); }catch(e){ try{ console.error("[HA] wellness feeds",e); }catch(_e){} } }
+function wpStart(){ if(typeof _wpFeeds==="function"&&typeof db!=="undefined"&&db) wpBoot(_wpFeeds); }
+// her Weigh-In page: on Dad's link it opens only with her code (pinOk), for this page load. Everywhere else the Mom door already asked.
+function wpHerPage(){ return !(typeof _kioskD==="function"&&_kioskD())||wpHerOk(); }
+function wpLockHTML(err){
+  return '<div style="font-family:\'DM Sans\',sans-serif;min-height:60vh;display:flex;align-items:center;justify-content:center;padding:24px">'
+    +'<div style="background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:24px 22px;max-width:320px;width:100%;text-align:center">'
+    +'<div style="font-size:38px">\u{1F512}</div>'
+    +'<div style="font-family:\'Fraunces\',serif;font-size:21px;font-weight:700;margin:6px 0 2px">⚖️ Weigh-In</div>'
+    +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">This page is Mom’s. Type her code to open it here.</div>'
+    +'<input id="wp-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" onkeydown="if(event.key===\'Enter\')wpLockTry(this,true)" style="width:140px;text-align:center;font-size:22px;letter-spacing:6px;padding:8px;border:2px solid #2B7A78;border-radius:12px;font-family:\'DM Sans\',sans-serif">'
+    +'<div id="wp-err" style="color:#b91c1c;font-size:12px;font-weight:700;min-height:16px;margin-top:8px">'+(err?esc(err):'')+'</div>'
+    +'<button onclick="wpLockTry(document.getElementById(\'wp-pin\'),true)" style="margin-top:6px;border:none;background:#2B7A78;color:#fff;border-radius:10px;padding:9px 22px;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Open</button>'
+    +'<div><button onclick="mpGoto(\'dad\')" style="margin-top:10px;border:1.5px solid var(--border);background:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">← Dad’s Day</button></div>'
+    +'</div></div>';
+}
+function wpLockTry(inp,final){
+  const v=String((inp&&inp.value)||"");
+  if(v.length>=4&&typeof pinOk==="function"&&pinOk(v)){ _wpOpen=true; wpStart(); const el=document.getElementById("content"); if(el&&typeof renderMomsPlan==="function") renderMomsPlan(el); return; }
+  if(final){ const e=document.getElementById("wp-err"); if(e) e.textContent="That code didn’t match"; if(inp){ inp.value=""; inp.focus(); } }
+}
+// page load: a device that may not read a feed keeps no copy of it
+try{ Object.keys(WP_LS).forEach(function(p){ if(!wpOk(p)) HA_LS.removeItem(WP_LS[p]); }); }catch(e){}
+// WELLPRIV_END
 
 // ── SCHEDULER WRITE LOCK ─────────────────────────────────────────────────────
 // Only ONE device plays scheduler at a time. A device claims /regen_lock (atomic
@@ -5573,48 +5622,58 @@ function initFb() {
       try{HA_LS.setItem('momday_data',JSON.stringify(momdayData));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    const _wpF=function(){   // WELLPRIV: the seven wellness feeds, unchanged; wpBoot runs them now and again when Mom's code is typed
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/weighins")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/weighins")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/weighins").on("value",s=>{
       const v=s.val(); if(v) wellnessWeighins=Object.values(v);
       try{HA_LS.setItem('wellness_weighins',JSON.stringify(wellnessWeighins));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/cycle")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/cycle")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/cycle").on("value",s=>{
       if(s.val()) wellnessCycle=Object.assign(wellnessCycle,s.val());
       try{HA_LS.setItem('wellness_cycle',JSON.stringify(wellnessCycle));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/periods")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/periods")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/periods").on("value",s=>{
       const v=s.val(); if(v) wellnessPeriods=Object.values(v);
       try{HA_LS.setItem('wellness_periods',JSON.stringify(wellnessPeriods));}catch(e){}
       if(tab==="moms-plan"&&mpSubView==="weigh"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/bpDad")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/bpDad")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/bpDad").on("value",s=>{
       wellnessBPDad=s.val()||{};
       try{HA_LS.setItem('wellness_bp_dad',JSON.stringify(wellnessBPDad));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/bp")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/bp")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/bp").on("value",s=>{
       if(s.val()) wellnessBP=s.val();
       try{HA_LS.setItem('wellness_bp',JSON.stringify(wellnessBP));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/symptoms")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/symptoms")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/symptoms").on("value",s=>{
       if(s.val()) wellnessSymptoms=s.val();
       try{HA_LS.setItem('wellness_symptoms',JSON.stringify(wellnessSymptoms));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    if(typeof wpFeedSkip==="function"&&wpFeedSkip("wellness/symptomBank")){} else   // WELLPRIV: only where it is needed
     if(!(typeof lgSkip==="function"&&lgSkip("wellness/symptomBank")))   // LGLITE: not loaded on the LG (only Mom's Day ▸ Wellness reads it)
     db.ref("wellness/symptomBank").on("value",s=>{
       if(s.val()) wellnessSymBank=s.val();
       try{HA_LS.setItem('wellness_symbank',JSON.stringify(wellnessSymBank));}catch(e){}
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
     });
+    };   // WELLPRIV
+    if(typeof wpBoot==="function") wpBoot(_wpF); else _wpF();   // WELLPRIV
     db.ref("dadChores").on("value",s=>{
       hhLive.dadChores=s.val()||{}; const v=hhTakeoverOn()?hhDerivePerson("dad"):hhLive.dadChores;   // 🏡 HOUSEHOLD_TAKEOVER
       Object.keys(dadChoresData).forEach(k=>{ delete dadChoresData[k]; });
@@ -14387,6 +14446,7 @@ function renderMomsPlanView(el){
   if(typeof tfView==="function"&&tfView(el)) return;   // 🧳 TRIPFACE: the trip screen
   if(mpSubView==='prep'){ return renderMPPrep(el); }
   if(mpSubView==='house'){ return renderHousehold(el); }   // 🏡 HOUSEHOLD
+  if(mpSubView==='weigh'&&typeof wpHerPage==="function"&&!wpHerPage()){ el.innerHTML=wpLockHTML(); return; }   // WELLPRIV: on Dad's link her Weigh-In asks for her code
   if(mpSubView==='weigh'){ return renderMPWeigh(el); }
   /*HPG*/ /* ❤️ HEALTHDOOR: Health ▸ 📋 Today and a page per person */ if(mpSubView==='health'&&typeof renderMPHealth==="function"){ return renderMPHealth(el); }/*HPG_*/
   if(mpSubView==='gifts'){ return renderMPGifts(el); }   // 🎁 GIFTS: Mom's Day ▸ 💰 Budget (gifts.js, lazy)

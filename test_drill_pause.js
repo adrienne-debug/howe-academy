@@ -57,7 +57,9 @@ if (require.main !== module) return;
 const { stripSwitch } = require("./test_drill_switch.js");   // DRILLSWITCH (slice 7): its door / strip / paper-drill lines and its block are taken out on both sides (test_drill_switch.js pins them)
 const src = stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // DRILLSWITCH
 const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js")).out;   // BREAKSTAND
-const CPX = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js")).out;   // CHOREPAUSE
+const CPX0 = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js")).out;   // CHOREPAUSE
+const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;   // WELLPRIV (Health slice 9, 2026-12-05): a newer slice, taken out on both sides (test_wellness_private.js checks it)
+const CPX = s => CPX0(WPO(s));   // WELLPRIV
 const HPO = require(path.join(__dirname, "test_fixtures", "health_page_out.js")).out;   // HEALTHPAGE (2026-12-05)
 const CGX = require(path.join(__dirname, "test_fixtures", "care_grid_out.js")).out;   // CAREGRID
 const HSO = require(path.join(__dirname, "test_fixtures", "house_schedule_out.js")).out;   // HSCHED (2026-12-05): taken out on both sides too
