@@ -6,8 +6,11 @@
  * made it again — no test, no record. Now (Test First only) the card stays until the test is checked / claimed / graded /
  * "Didn't have time", and a gone one comes back: after its lesson (lesson day today or later) or on the first Mom day
  * left this week (lesson day past), today from now. Practice Week is byte-for-byte what it was.
+ * STNEXTLESSON (her rule 2026-12-08, "the tests stay till taken but will show up in any line up before the next lesson"):
+ * such a test sits right before the kid's next card of the same subject this week, and follows it; never locks it.
+ * STNOTESTNOTE (her ask 2026-12-08): Mom's note on a lesson day with no spelling test (no word list in the app).
  * Runs the REAL SPELLTEST block (+ AAS data, ckResultTier). The control is THIS tree minus the feature (the STKEEPGRADED
- * edits reverted in memory), never another checkout.
+ * + STNEXTLESSON edits reverted in memory), never another checkout.
  *   run:  node test_st_keep_until_graded.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -17,15 +20,18 @@ function slice(name) { const i = src.indexOf("function " + name + "("); if (i < 
   let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } }
 const CODE = cut("// AAS_START", "// AAS_END") + "\n" + slice("ckResultTier") + "\n" + cut("// SPELLTEST_START", "// SPELLTEST_END");
 
-// ── the control: this tree minus STKEEPGRADED (each edit reverted; each must match exactly once) ──
+// ── the control: this tree minus STKEEPGRADED + STNEXTLESSON (each edit reverted; each must match exactly once) ──
 const REVERT = [
   ["if(dup||!w||(kept(w.L.id)&&!stKeepTest(w,o))){", "if(dup||!w||kept(w.L.id)){"],
   ["let T=tasks.find(x=>x&&x.stTest&&x.id===id), fresh=false, toDay=null;", "let T=tasks.find(x=>x&&x.stTest&&x.id===id), fresh=false, toDay=null, keepT=false;"],
   ["const keepT=kept(L.id)&&stKeepTest(w,o);", ""],
+  ["const nx=(keepT&&!kept(id))?stNextLesson(tasks,o,L):null;", "const nx=null;"],
+  ["if(!kept(T.id)&&!nx&&T.stBefore) delete T.stBefore;", ""],
   ["if(!T){ if(kept(L.id)&&!keepT) return;", "if(!T){ if(kept(L.id)) return;"],
-  ["if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)){ if(!keepT) return;\n          toDay=stNextMomDay(tasks,o,L.who); if(!toDay) return; }", "if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)) return;"],
-  ["if(kept(T.id)||(kept(L.id)&&!fresh)) return;", "if(kept(T.id)||kept(L.id)) return;"],
-  ["const day=toDay||(o.dayOf&&o.dayOf(L))||L.day,", "const day=(o.dayOf&&o.dayOf(L))||L.day,"],
+  ["if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)){ if(!keepT) return;\n          if(!nx){ toDay=stNextMomDay(tasks,o,L.who); if(!toDay) return; } }", "if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)) return;"],
+  ["if(kept(T.id)||(kept(L.id)&&!fresh&&!nx)) return;", "if(kept(T.id)||kept(L.id)) return;"],
+  ["const day=nx?((o.dayOf&&o.dayOf(nx))||nx.day):(toDay||(o.dayOf&&o.dayOf(L))||L.day),", "const day=(o.dayOf&&o.dayOf(L))||L.day,"],
+  ["if(nx){   // 📝 STNEXTLESSON", "if(false){   //"],
   ["if(after&&toDay){", "if(false){"],
 ];
 let CONTROL = CODE;
@@ -58,9 +64,9 @@ const lesson = (id, day, time, title) => ({ id, who: KID, day, time, dur: 30, mo
   subjectKey: "all_about_spelling_1", title: "📄 All About Spelling 1 — " + (title || "L19 NG") });
 const momCard = (id, day, time) => ({ id, who: KID, day, time, dur: 30, mom: "required", subjectKey: "singapore", title: "📄 Singapore — 3" });
 const kidCard = (id, day, time) => ({ id, who: KID, day, time, dur: 20, mom: "none", subjectKey: "math", title: "📄 Math — x" });
-const testCard = (lessonId, day, time) => ({ id: KID + "_st_L1-19", who: KID, day, time, dur: 10, mom: "required", device: "paper",
-  subjectKey: "spelltest", stTest: true, stAfter: true, stFor: lessonId, stKey: "L1-19", stLevel: 1, stLesson: 19, origSubjectKey: "all_about_spelling_1",
-  title: "📝 Spelling test: Lesson 19" });
+const testCard = (lessonId, day, time, n) => ({ id: KID + "_st_L1-" + (n || 19), who: KID, day, time, dur: 10, mom: "required", device: "paper",
+  subjectKey: "spelltest", stTest: true, stAfter: true, stFor: lessonId, stKey: "L1-" + (n || 19), stLevel: 1, stLesson: n || 19, origSubjectKey: "all_about_spelling_1",
+  title: "📝 Spelling test: Lesson " + (n || 19) });
 // "today" is Wednesday of this week: Monday and Tuesday are behind us. Optional "now" (minutes) for today.
 const PAST = { monday: 1, tuesday: 1 };
 const appGuards = w => ({ given: (k, key) => { const x = w.ctx.stRecs(k)[key]; return !!(x && (x.state === "graded" || x.state === "learning")); },
@@ -231,6 +237,90 @@ console.log("\n── STHEAL: the real app context brings the gone card back wit
   ok("the done lesson is still Monday 11:00", T.find(x => x.id === "L").day === "monday" && T.find(x => x.id === "L").time === "11:00 AM");
   w.writes.length = 0; w.ctx.stHeal();
   ok("a second heal writes nothing (idempotent)", !w.writes.length, w.writes);
+}
+
+console.log("\n── STNEXTLESSON: a test not taken waits right before the next lesson (her rule 2026-12-08) ──");
+{
+  const T21 = KID + "_st_L1-21";
+  const at = (x, id) => x.tasks.find(t => t.id === id);
+  // (f) Lesson 21 done Monday, test never taken, Lesson 22 on Wednesday
+  let x = both({ tasks: [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), lesson("L22", "wednesday", "11:00 AM", "L22 Plurals")], path: "first", checked: { L21: 1 } });
+  let t = at(x.n, T21);
+  ok("(f) the gone test comes back on Wednesday, right before Lesson 22 (10:50), not on its own", t && t.day === "wednesday" && t.time === "10:50 AM" && t.stBefore === "L22", t);
+  ok("(f) …just before Lesson 22 in the week's list too; Lesson 22 keeps 11:00, Lesson 21 keeps Monday", x.n.tasks.indexOf(t) === x.n.tasks.findIndex(q => q.id === "L22") - 1 && at(x.n, "L22").time === "11:00 AM" && at(x.n, "L21").day === "monday");
+  ok("(f) (the control made none)", !at(x.c, T21));
+  const w = x.n.w, L22 = at(x.n, "L22");
+  ok("(f) Lesson 22 is NOT locked behind it (placement only)", w.ctx.stLessonLock(L22) === null && w.ctx.stTapGate(L22) === false && !/🔒/.test(w.ctx.stCardRow(L22, false)));
+  ok("(f) Mom's block pairs it IN FRONT of Lesson 22", w.ctx.stPairOrder([L22, t]).map(q => q.id).join() === T21 + ",L22");
+  let again = w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w));
+  ok("(f) a second pass changes nothing", !again.added.length && !again.removed.length && !again.moved.length, again);
+  // (g) a re-lay moves Lesson 22 to Thursday → the test follows, still in front
+  L22.day = "thursday"; L22.time = "3:00 PM";
+  again = w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w));
+  ok("(g) Lesson 22 moved to Thursday 3:00 → the test follows it (Thursday 2:50), still in front", t.day === "thursday" && t.time === "2:50 PM" && again.moved.indexOf(T21) >= 0 && w.ctx.weekData.tasks.indexOf(t) === w.ctx.weekData.tasks.indexOf(L22) - 1, t);
+  L22.time = "9:00 AM";
+  w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w));
+  ok("(g) Lesson 22 at the day's start (no room before it) → the test takes its slot, the lesson follows (9:00 / 9:10)", t.time === "9:00 AM" && L22.time === "9:10 AM", [t.time, L22.time]);
+  w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w, { dayOf: q => q.id === "L22" ? "friday" : q.day }));
+  ok("(g) Mom pushes Lesson 22 to Friday → the test goes with it", t.day === "friday" && t.stBefore === "L22", t);
+}
+{
+  const T21 = KID + "_st_L1-21";
+  const x = both({ tasks: [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), testCard("L21", "monday", "11:30 AM", 21), lesson("L22", "wednesday", "11:00 AM", "L22 Plurals")], path: "first", checked: { L21: 1 } });
+  const t = x.n.tasks.find(q => q.id === T21);
+  ok("an existing test card left on Monday moves to just before Lesson 22", t.day === "wednesday" && t.time === "10:50 AM" && t.stBefore === "L22", t);
+}
+{
+  const T21 = KID + "_st_L1-21";
+  const x = both({ tasks: [lesson("L21", "wednesday", "10:00 AM", "L21 Suffixes"), lesson("L22", "thursday", "11:00 AM", "L22 Plurals")], path: "first", checked: { L21: 1 } });
+  const t = x.n.tasks.find(q => q.id === T21);
+  ok("ticked today with Lesson 22 tomorrow → it waits before Lesson 22 (Thursday 10:50), not after Lesson 21", t && t.day === "thursday" && t.time === "10:50 AM", t);
+}
+{
+  const T21 = KID + "_st_L1-21";
+  const x = both({ tasks: [lesson("L21", "wednesday", "10:00 AM", "L21 Suffixes"), lesson("L22", "thursday", "11:00 AM", "L22 Plurals")], path: "first" });
+  const t = x.n.tasks.find(q => q.id === T21);
+  ok("Lesson 21 still open → its test sits right after it (STAFTER), no next-lesson pairing, same as before", t && t.day === "wednesday" && t.time === "10:30 AM" && !t.stBefore && same(x.n, x.c), t);
+}
+{
+  const T21 = KID + "_st_L1-21", T22 = KID + "_st_L1-22";
+  const x = both({ tasks: [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), lesson("L22", "wednesday", "11:00 AM", "L22 Plurals")], path: "first", checked: { L21: 1 } });
+  ok("Lesson 22's own test still sits after it: test 21, Lesson 22, test 22", x.n.tasks.map(q => q.id).slice(1).join() === [T21, "L22", T22].join(), x.n.tasks.map(q => q.id));
+  const w = x.n.w;
+  ok("…and Mom's block reads the same way", w.ctx.stPairOrder([x.n.tasks.find(q => q.id === "L22"), x.n.tasks.find(q => q.id === T22), x.n.tasks.find(q => q.id === T21)]).map(q => q.id).join() === [T21, "L22", T22].join());
+}
+{
+  const T21 = KID + "_st_L1-21";
+  const x = both({ tasks: [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), lesson("L22", "tuesday", "11:00 AM", "L22 Plurals"), momCard("S", "wednesday", "10:00 AM")], path: "first", checked: { L21: 1 } }, { nowMin: d => d === "wednesday" ? toMin("10:02 AM") : null });
+  const t = x.n.tasks.find(q => q.id === T21);
+  ok("the next lesson's day is behind us → the earlier rule (today, first free from now)", t && t.day === "wednesday" && t.time === "10:30 AM" && !t.stBefore, t);
+}
+// (h) graded → no card moved
+for (const st of ["graded", "learning"]) {
+  const recs = { "L1-21": { state: st, level: 1, lesson: 21, words: [] } };
+  const base = () => [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), testCard("L21", "monday", "11:30 AM", 21), lesson("L22", "wednesday", "11:00 AM", "L22 Plurals")];
+  const a = both({ tasks: base(), path: "first", checked: { L21: 1, [KID + "_st_L1-21"]: 1 }, recs });
+  const t = a.n.tasks.find(q => q.id === KID + "_st_L1-21");
+  ok("(h) " + st + ", card checked → it stays on Monday 11:30, not moved before Lesson 22", t && t.day === "monday" && t.time === "11:30 AM" && !t.stBefore && same(a.n, a.c), t);
+  const b = both({ tasks: base(), path: "first", checked: { L21: 1 }, recs });
+  ok("(h) " + st + ", card unchecked → it goes as before (nothing moved in front of Lesson 22)", !b.n.tasks.some(q => q.id === KID + "_st_L1-21") && same(b.n, b.c));
+}
+{
+  const x = both({ tasks: [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), lesson("L22", "wednesday", "11:00 AM", "L22 Plurals")], checked: { L21: 1 } });
+  ok("Practice Week with a next lesson: same as the tree minus the feature", same(x.n, x.c));
+}
+{
+  // heal: an existing card moving before the next lesson writes day + time + stBefore as paths only
+  const now = new Date(), M = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const dt = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return M[d.getMonth()] + " " + d.getDate(); };
+  const w = world({ tasks: [lesson("L21", "monday", "11:00 AM", "L21 Suffixes"), testCard("L21", "monday", "11:30 AM", 21), lesson("L22", "wednesday", "11:00 AM", "L22 Plurals")], path: "first", checked: { L21: 1, [KID + "_st_L1-22"]: 1 } });
+  Object.assign(w.ctx, { WK: "week9", sv: () => {}, dbg: () => {}, lastTasksWrite: 0, _haUnitsReady: true, fbTasksLoaded: true, fbCheckedLoaded: true, _haMastReady: true, momMoves: {},
+    _todayDay: "wednesday", DAY_DT: { monday: dt(-2), tuesday: dt(-1), wednesday: dt(0), thursday: dt(1), friday: dt(2) } });
+  w.ctx.stHeal();
+  const U = w.writes.filter(q => q[0] === "update").map(q => q[2]), u = U[0] || {}, id = KID + "_st_L1-21";
+  ok("heal: one targeted update — the test's day, time and stBefore paths", U.length === 1 && u[id + "/day"] === "wednesday" && u[id + "/time"] === "10:50 AM" && u[id + "/stBefore"] === "L22" && !w.writes.some(q => q[0] === "set"), u);
+  w.writes.length = 0; w.ctx.stHeal();
+  ok("heal: a second pass writes nothing", !w.writes.length, w.writes);
 }
 
 console.log("\n── STNOTESTNOTE: Mom's note on a lesson day with no spelling test (her ask 2026-12-08) ──");
