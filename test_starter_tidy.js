@@ -173,7 +173,9 @@ const setWeek = (W) => W.run('nbWeekOverride={wk:"week15",dates:' + J(DATES) + '
     const h = tabOf(NOW, "sam"), hb = tabOf(BEF, "sam"), chips = chipsOf(h), chipsB = chipsOf(hb);
     const want = KIDS.map((k) => k.id[0].toUpperCase() + k.id.slice(1) + " (" + k.w + " · starter notebook)");
     ok("the chips: " + want.join(" | ") + " (were “… (starter notebook)” with no grade)", want.every((w) => chips.indexOf(w) >= 0) && KIDS.every((k) => chipsB.indexOf(k.id[0].toUpperCase() + k.id.slice(1) + " (starter notebook)") >= 0), [chips, chipsB]);
-    ok("Zed (no grade set) keeps “Zed (starter notebook)”; Pip (Pre-K look) keeps its label", chips.indexOf("Zed (starter notebook)") >= 0 && chips.indexOf("Pip (starter notebook)") >= 0);
+    // NBWORDING (2026-12-07): Pip (a Pre-K look, family grade K) prints the Pre-K notebook, so its chip says so the way a Pre-K notebook kid's does — was "Pip (starter notebook)"
+    const pkEm = NB.notebookOptions("x", { notebookTheme: PK }).looks.find((l) => l.key === PK).label.split(" ")[0];
+    ok("Zed (no grade set) keeps “Zed (starter notebook)”; Pip (Pre-K look) reads “Pip (K " + pkEm + ")”", chips.indexOf("Zed (starter notebook)") >= 0 && chips.indexOf("Pip (K " + pkEm + ")") >= 0, chips);
     ok("the built-in kids' chips = before", BUILT.every((k) => chips.filter((c) => c.toLowerCase().indexOf(k) === 0).join() === chipsB.filter((c) => c.toLowerCase().indexOf(k) === 0).join()));
     for (const k of KIDS) {
       const t = tabOf(NOW, k.id), fam = (/follows the Family grade \(([^)]*)\)/.exec(t) || [])[1], card = (/<div style="font-size:15px;font-weight:800;color:#1f2937;margin-bottom:10px">([^<]*)</.exec(t) || [])[1];

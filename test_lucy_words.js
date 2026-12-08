@@ -63,7 +63,7 @@ if (process.argv.includes("--hashes")) { console.log(JSON.stringify(snap)); proc
 // these fixtures hold none, so it is left off. With the card in ctx the old pages come back byte for byte (proved there with made-up numbers).
 // kid9/withSightWords (the starter) refreshed ON PURPOSE 2026-12-02 (STARTERTIDY, test_starter_tidy.js): the starter prints the week's number
 // ("Week 15"), not its key ("Week week15"); with the STARTERTIDY lines cut out of notebooks.js 477f4e9017a4f89d comes back.
-const BEFORE = {"lucy/plain":"af77007c75d1b458","lucy/emptyMastery":"af77007c75d1b458","lucy/otherDecks":"af77007c75d1b458","lucy/cursorNoDeck":"af77007c75d1b458","lucy/deckButOff":"af77007c75d1b458","lucy/loe":"36d587741a627cef","lucy/nineCards":"bd3fdff7318ec50f","lucy/withSpelling":"0e61fdac2fa0584b",
+const BEFORE = {"lucy/plain":"af77007c75d1b458","lucy/emptyMastery":"af77007c75d1b458","lucy/otherDecks":"af77007c75d1b458","lucy/cursorNoDeck":"af77007c75d1b458","lucy/deckButOff":"af77007c75d1b458","lucy/loe":"36d587741a627cef","lucy/nineCards":"bd3fdff7318ec50f","lucy/withSpelling":"8912c96a88f3a9bb",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
   "julian/withSightWords":"a95efdab2c2b9505","caleb/withSightWords":"9a2aeaf66de2772f","ellis/withSightWords":"8c152d5db0e1729a","lincoln/withSightWords":"3f075a768501f1d9","kid9/withSightWords":"94645b9d8e88098e","shark/withSightWords":"519f23ac953b43b0"};
 
 console.log("(a) no deck / My Words off → byte-identical to main");

@@ -4104,8 +4104,8 @@
   }
   function mpPage(weekNum, weekDates, w, P, ctx) {
     return '<div class="page-label">Math Play — Week ' + weekNum + '</div>\n<div class="page">\n' +
-      juHeader(P.eyebrow, "Math Play", "one a day · draw · color · count", "Week " + weekNum, weekDates, "🎲 Make it!") +
-      '\n<div class="body mp-body">\n  <div class="mp-how">🎲 One a day. A grown-up or the 🔊 reads it. Draw or color right in the box.</div>\n' +
+      juHeader(P.eyebrow, "Math Play", "one a day · draw · color · write · mark", "Week " + weekNum, weekDates, "🎲 Make it!") +   // NBWORDING: the asks also write and place numbers (was "draw · color · count")
+      '\n<div class="body mp-body">\n  <div class="mp-how">🎲 One a day. A grown-up or the 🔊 reads it. Do it right in the box.</div>\n' +   // NBWORDING: fits every ask (was "Draw or color right in the box.")
       '  <div class="mp-asks">\n' + w.asks.map(function (a, i) { return mpAskHtml(a, i + 1, ctx); }).join("\n") + '\n  </div>\n</div>\n' +
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
@@ -6210,6 +6210,9 @@ ${extraStrip || ""}
     var sp = ctx && ctx.spelling; if (!sp || !((sp.sections && sp.sections.length) || (sp.practice && sp.practice.length))) return [];
     var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
     var T = theme || UNIT_INSERT_THEMES.lincoln, GD = T.GD, GM = T.GM, GL = T.GL, GP = T.GP, GOLD = T.GOLD;
+    // NBWORDING: the app hands the week's KEY ("week15"); print its NUMBER by the starter notebook's rule (digits, else 1) — the built-in
+    // notebooks' Spelling page said "Week week15" (review 2026-12-07, Mom's "Yes, fix them")
+    var wkN = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
     var line = '<div style="border-bottom:1.5px solid ' + GL + ';height:17px"></div>';
     var sec = '';
     var anyWords = (sp.sections || []).some(function (s) { return (s.words || []).length && !s.review; });
@@ -6237,11 +6240,11 @@ ${extraStrip || ""}
       }).join('') + '</div></div>' : '';
     var hdr = '<div style="background:' + GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
       '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">📝 ' + esc(sp.title || "Spelling") + '</div>' +
-      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + GOLD + '">Week ' + esc(ctx.weekNum || "") + '</div></div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + GOLD + '">Week ' + esc(wkN) + '</div></div>' +   // NBWORDING
       '<div style="height:5px;flex-shrink:0;background:' + GM + '"></div>';
     var intro = anyWords ? '<div style="font-size:11.5px;color:#4b5563;margin-bottom:8px">Write each word three times on its lines. Say the sounds as you write.</div>' : '';
     if (anyReview) intro += '<div style="font-size:11.5px;color:#4b5563;margin-bottom:8px">Review days: read each word, cover it, then spell it out loud.</div>';   // ST_REVIEW
-    return ['<div class="page-label">Spelling — Week ' + esc(ctx.weekNum || "") + '</div>\n<div class="page">\n' + hdr +
+    return ['<div class="page-label">Spelling — Week ' + esc(wkN) + '</div>\n<div class="page">\n' + hdr +   // NBWORDING
       '<div style="padding:14px 40px;flex:1;display:flex;flex-direction:column;overflow:hidden">' + intro + sec + prH + '</div>\n</div>'];
   }
   // SPELLPAGE_END
