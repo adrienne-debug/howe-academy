@@ -267,7 +267,7 @@ const HH_MARK = "hhGo('laundry')";             // Household's own sub-nav
     myDay(B); const mk = B.mark(); run(B, "lmOpen()");
     const p0 = pop(B);
     ok(run(B, "lmIsOpen") && p0.indexOf("🧺 Laundry manager</div>") >= 0 && p0.indexOf("Loading…") >= 0 && p0.indexOf("🧺 The laundry line") < 0 && p0.indexOf("📅") < 0, outcome + ": the pop-up opens at once with Loading…");
-    ok(JSON.stringify(run(B, "__lmAsked")) === '["house"]', outcome + ": and asks for house.js (haLazyLoad(\"house\"))");
+    ok(JSON.stringify(run(B, '__lmAsked.filter(function(n){ return n!=="meds"; })')) === '["house"]', outcome + ": and asks for house.js (haLazyLoad(\"house\"))");   // 💊 MEDREMIND (2026-12-07): a Mom device's first paint also asks for meds.js (the reminders); set aside here
     if (outcome === "loads") {
       vm.runInContext(HSRC, B.A.ctx, { filename: "house.js" }); run(B, "__lmLoad.res(true)"); await B.sched.run(B.clock.now + 200);
       const p = pop(B), H = await boot(); hhLaundry(H); const ref = run(H, CARDS);

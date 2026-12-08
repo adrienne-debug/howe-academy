@@ -19,7 +19,8 @@
 //   SAVES (each behind medLive() = db && !_dryRun(); targeted paths only, never the whole wellness node or the whole list):
 //     add = ONE set of wellness/meds/<new id> · edit = ONE update of that medicine's own fields · stop / start again = ONE leaf ·
 //     Taken = ONE set of wellness/medLog/<id>/<new key> · undo = ONE remove of that entry · fix the time = ONE update of that entry.
-//   NOT HERE (slice 7): reminders, the ding, the 🔴 Now row, "after another medicine", a course ending on its own.
+//   Slice 7 (MEDREMIND, below and in index.html): reminders, the ding, the 🔴 Now row, "after another medicine", a course ending on
+//   its own. Its lines inside this block end /*MEDREMIND*/.
 //   NOT HERE (slice 9): keeping this data off the kids' devices. Reading starts only when this file loads (a parent opened it).
 var medData={meds:{},log:{}}, medOn=false, medWho=null, medF=null, medFold={};
 function medLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
@@ -30,7 +31,7 @@ function medKids(){ return (typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?
 function medIsKid(p){ return medKids().indexOf(p)>=0; }
 // the same people, in the same order, as the Health page's row (slice 1: each kid, Mom, Dad)
 function medPeople(){ return (typeof hpgPeople==="function")?hpgPeople():medKids().concat(["mom","dad"]); }
-function medCountOf(p){ return Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===p&&!m.stopped; }).length; }
+function medCountOf(p){ return Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===p&&!m.stopped&&!medDone(m); }).length; }   /*MEDREMIND: a finished course no longer counts*/
 function medName(p){ return (typeof hhWhoName==="function")?hhWhoName(p):(p==="mom"?"Mom":p==="dad"?"Dad":String(p)); }
 // who may tap Taken on THIS device: a parent always; the kid only on their own page and only where the parent switched it on
 function medActor(m){
@@ -46,6 +47,7 @@ function medListen(){
 }
 // redraws only a page that shows medicines: ❤️ Health ▸ 💊 Medicines, or a person's Health page (slice 1's healthPageRedraw)
 function medRepaint(){ try{
+  if(typeof medRemind==="function") medRemind();   /*MEDREMIND: the Now row, the list line, the ding and the next due timer*/
   if(typeof medShowing==="function"&&medShowing()&&typeof renderMomsPlan==="function"){ const c=document.getElementById("content"); if(c) renderMomsPlan(c); return; }
   if(typeof hpgShowing==="function"&&hpgShowing()&&typeof healthPageRedraw==="function") healthPageRedraw();
 }catch(e){} }
@@ -73,6 +75,7 @@ function medOnDay(m,iso){ return !!m&&!m.stopped&&(!m.start||iso>=m.start)&&(!m.
 function medNextDue(id){
   const m=medOf(id); if(!m||m.stopped) return null;
   if(m.how==="every"){ const h=+m.every, last=medLast(id); return (h>0&&last)?last.at+h*3600000:null; }
+  if(m.how==="after") return medAfterDue(id,m);   /*MEDREMIND*/
   if(m.how==="times"){
     const T=medTimes(m), t0=medToday();
     for(let d=0;d<2;d++){ const iso=medAddDays(t0,d); if(!medOnDay(m,iso)) continue; for(let i=0;i<T.length;i++){ if(!medTakenAt(id,iso,T[i])) return medAt(iso,T[i]); } }
@@ -92,8 +95,8 @@ function medTake(id,slot){
   } else slot=null;
   const last=medLast(id); if(last&&now-last.at<60000&&(last.slot||null)===slot){ medToast("Already recorded just now."); return false; }
   // an early tap asks first: the parent's own time, read back (her plan §5). Nothing is ever suggested.
-  const due=slot?medAt(iso,slot):(m.how==="every"?medNextDue(id):null);
-  if(due&&now<due&&typeof confirm==="function"&&!confirm("Earlier than the time you set. Record anyway?")) return false;
+  const due=slot?medAt(iso,slot):((m.how==="every"||m.how==="after")?medNextDue(id):null);   /*MEDREMIND*/
+  if(((due&&now<due)||(m.how==="after"&&!due))&&typeof confirm==="function"&&!confirm("Earlier than the time you set. Record anyway?")) return false;   /*MEDREMIND: "after" asks too, before its time or while it still waits*/
   const key=medKey("t"), rec={at:now,by:by,ts:now}; if(slot) rec.slot=slot;
   (medData.log[id]=medData.log[id]||{})[key]=rec;
   if(medLive()) db.ref("wellness/medLog/"+id+"/"+key).set(rec);
@@ -117,17 +120,18 @@ function medFixTime(id,key,hhmm){
   medRepaint(); return true;
 }
 // ── enter and change (a parent only) ──
-function medBlank(who){ return {id:null,who:who,what:"",how:"",every:"",times:[""],long:"",days:"",end:"",note:"",kidTap:false,err:""}; }
+function medBlank(who){ return {id:null,who:who,what:"",how:"",every:"",gap:"",after:"",times:[""],long:"",days:"",end:"",note:"",kidTap:false,err:""}; }   /*MEDREMIND*/
 function medAdd(who){ if(!medParent()) return false; if(medPeople().indexOf(who)<0) return false; medF=medBlank(who); medRepaint(); return true; }
 function medEdit(id){
   if(!medParent()) return false; const m=medOf(id); if(!m) return false;
-  medF={id:id,who:m.who,what:m.what||"",how:m.how||"",every:m.every!=null?String(m.every):"",times:medTimes(m).length?medTimes(m):[""],
+  medF={id:id,who:m.who,what:m.what||"",how:m.how||"",every:m.every!=null?String(m.every):"",gap:m.gap!=null?String(m.gap):"",after:m.after||"",   /*MEDREMIND*/
+    times:medTimes(m).length?medTimes(m):[""],   /*MEDREMIND*/
     long:m.long||"",days:m.days!=null?String(m.days):"",end:m.long==="date"&&m.end?m.end:"",note:m.note||"",kidTap:m.kidTap===true,err:""};
   medRepaint(); return true;
 }
 // redraws only when a part of the form appears or goes (the time list, the date box): typing never loses its place
 function medFSet(k,v){ if(!medF||!medParent()) return; const was=medF[k];
-  if(k==="kidTap") medF.kidTap=!!v; else if(["what","how","every","long","days","end","note"].indexOf(k)>=0) medF[k]=String(v==null?"":v);
+  if(k==="kidTap") medF.kidTap=!!v; else if(["what","how","every","gap","after","long","days","end","note"].indexOf(k)>=0) medF[k]=String(v==null?"":v);   /*MEDREMIND*/
   if((k==="how"&&(was==="times")!==(medF.how==="times"))||(k==="long"&&(was==="date")!==(medF.long==="date"))) medRepaint(); }
 function medRadio(el){ try{ const r=el.parentNode.querySelector('input[type=radio]'); if(r) r.checked=true; }catch(e){} }
 function medFTime(i,v){ if(medF&&medParent()&&i>=0&&i<medF.times.length) medF.times[i]=String(v||""); }
@@ -138,9 +142,11 @@ function medSave(){
   if(!medF||!medParent()) return false;
   const F=medF, err=function(s){ F.err=s; medRepaint(); return false; };
   const what=String(F.what||"").trim(); if(!what) return err("Type what it is.");
-  if(["every","times","needed"].indexOf(F.how)<0) return err("Pick when.");
+  if(["every","times","after","needed"].indexOf(F.how)<0) return err("Pick when.");   /*MEDREMIND*/
   let every=null, times=null;
   if(F.how==="every"){ every=parseFloat(F.every); if(!(every>0&&every<=720)||!/^\s*\d+(\.\d+)?\s*$/.test(F.every)) return err("Type the hours."); }
+  let gap=null, after=null;   /*MEDREMIND: N hours after another medicine on this person's list*/
+  if(F.how==="after"){ gap=parseFloat(F.gap); if(!(gap>0&&gap<=720)||!/^\s*\d+(\.\d+)?\s*$/.test(F.gap)) return err("Type the hours."); if(medAfterChoices(F).indexOf(F.after)<0) return err("Pick the other medicine."); after=F.after; }   /*MEDREMIND*/
   if(F.how==="times"){ times=F.times.filter(function(t){ return String(t||"").trim(); }); if(!times.length) return err("Add a time."); if(!times.every(medOkTime)) return err("Check the times."); times=times.filter(function(t,i){ return times.indexOf(t)===i; }).sort(); }
   if(["days","date","open"].indexOf(F.long)<0) return err("Pick for how long.");
   const old=F.id?medOf(F.id):null, start=(old&&old.start)||medToday();
@@ -148,7 +154,7 @@ function medSave(){
   if(F.long==="days"){ days=parseInt(F.days,10); if(!(days>=1&&days<=3650)||!/^\s*\d+\s*$/.test(F.days)) return err("Type the days."); end=medAddDays(start,days-1); }
   if(F.long==="date"){ if(!/^\d{4}-\d{2}-\d{2}$/.test(F.end)) return err("Pick the last day."); if(F.end<start) return err("The last day is before the start."); end=F.end; }
   const note=String(F.note||"").trim(), kidTap=medIsKid(F.who)&&F.kidTap===true;
-  const fields={what:what,how:F.how,every:every,times:times,long:F.long,days:days,end:end,note:note||null,kidTap:kidTap||null};
+  const fields={what:what,how:F.how,every:every,gap:gap,after:after,times:times,long:F.long,days:days,end:end,note:note||null,kidTap:kidTap||null};   /*MEDREMIND*/
   if(F.id){
     if(!old) return err("That medicine is gone.");
     fields.edited=Date.now();
@@ -185,6 +191,7 @@ const MED_GO="border:none;background:#2B7A78;color:#fff;border-radius:10px;paddi
 const MED_SM="border:1px solid #d1d5db;background:#fff;color:#4b5563;border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif";
 function medWhen(m){
   if(m.how==="every") return "Every "+esc(String(m.every))+" "+(+m.every===1?"hour":"hours");
+  if(m.how==="after"){ const o=medOf(m.after); return esc(String(m.gap))+" "+(+m.gap===1?"hour":"hours")+" after "+(o?esc(o.what):"another medicine"); }   /*MEDREMIND*/
   if(m.how==="times") return "At "+medTimes(m).map(function(t){ return medClock(medAt(medToday(),t)); }).join(", ");
   return "Only when needed";
 }
@@ -218,9 +225,9 @@ function medTableHTML(id,P){
   }
   h+=today.map(function(e){ return medTick(id,e,P); }).join("");
   if(!medOnDay(m,iso)) return h+'<div style="font-size:12.5px;color:var(--muted);padding:4px 0">'+(m.start&&iso<m.start?'Starts '+medDay(m.start)+'.':'Last day was '+medDay(m.end)+'.')+'</div>';
-  if(m.how==="every"){
-    const due=medNextDue(id);
-    const line=due?('Next: due '+(medIso(due)===iso?'':medDay(medIso(due))+' ')+medClock(due)):'Not taken yet. The first Taken starts the count.';
+  if(m.how==="every"||m.how==="after"){   /*MEDREMIND: "after" waits for the other one, then counts from when it was really taken*/
+    const due=medNextDue(id), o=medOf(m.after);   /*MEDREMIND*/
+    const line=due?('Next: due '+(medIso(due)===iso?'':medDay(medIso(due))+' ')+medClock(due)):(m.how==="after"?'Waits until '+(o?esc(o.what):'the other medicine')+' is taken.':'Not taken yet. The first Taken starts the count.');   /*MEDREMIND*/
     h+='<div data-med-next="1" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;font-size:13px"><span style="color:#b45309;font-weight:800">'+line+'</span>'+(can?medTakeBtn(id):'')+'</div>';
   } else {
     h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;font-size:13px">'+(today.length?'':'<span style="color:var(--muted)">None today.</span>')+(can?medTakeBtn(id):'')+'</div>';
@@ -254,7 +261,8 @@ function medFormHTML(){
     h+='<div style="padding-left:26px">'+F.times.map(function(t,i){ return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><input data-medf="time" type="time" value="'+esc(t)+'" onchange="medFTime('+i+',this.value)" style="'+inp+'">'+(F.times.length>1?'<button style="'+MED_SM+'" onclick="medFTimeDel('+i+')">✕</button>':'')+'</div>'; }).join("")
       +'<button style="'+MED_SM+'" onclick="medFTimeAdd()">＋ Another time</button></div>';
   }
-  h+=rad("how","needed","Only when needed")
+  h+=medAfterRadio(rad,inp)   /*MEDREMIND: the plan's order: every · at these times · after another · only when needed*/
+    +rad("how","needed","Only when needed")   /*MEDREMIND*/
     +lab('For how long')
     +rad("long","days",'<input data-medf="days" type="text" inputmode="numeric" size="4" value="'+esc(F.days)+'" oninput="medFSet(\'days\',this.value)" onfocus="medFSet(\'long\',\'days\');medRadio(this)" style="'+inp+';width:56px"> days, starting '+(F.id&&medOf(F.id)&&medOf(F.id).start?medDay(medOf(F.id).start):'today'))
     +rad("long","date",'Until a date'+(F.long==="date"?' <input data-medf="end" type="date" value="'+esc(F.end)+'" onchange="medFSet(\'end\',this.value)" style="'+inp+'">':''))
@@ -291,7 +299,7 @@ function medCardHTML(person){
     const P=medParent();
     const ids=Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id); return m&&m.who===person; })
       .sort(function(a,b){ return (medOf(a).ts||0)-(medOf(b).ts||0); });
-    const live=ids.filter(function(id){ return !medOf(id).stopped; }), stopped=ids.filter(function(id){ return !!medOf(id).stopped; });
+    const live=ids.filter(function(id){ return !medOf(id).stopped&&!medDone(medOf(id)); }), stopped=ids.filter(function(id){ return !!medOf(id).stopped; });   /*MEDREMIND: past its last day = Finished*/
     if(!P){ const mine=live.filter(function(id){ return medActor(medOf(id))===person; }); if(!mine.length) return "";
       return '<div data-med-card="'+esc(person)+'" style="background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)"><div style="font-size:15px;font-weight:800">💊 Medicines</div>'+mine.map(function(id){ return medItemHTML(id,false); }).join("")+'</div>'; }
     let h='<div data-med-card="'+esc(person)+'" style="background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)">'
@@ -303,6 +311,7 @@ function medCardHTML(person){
     if(stopped.length){ const open=!!medFold["stop_"+person];
       h+='<div style="margin-top:10px"><button style="'+MED_SM+'" onclick="medFoldT(\'stop_'+esc(person)+'\')">'+(open?'▾':'▸')+' Stopped ('+stopped.length+')</button>'
         +(open?stopped.map(function(id){ const m=medOf(id); return '<div data-med-stopped="'+id+'" style="font-size:12.5px;padding:6px 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-weight:700">'+esc(m.what)+'</span><span style="color:var(--muted)">stopped '+medDay(medIso(m.stopped))+'</span><button style="'+MED_SM+'" onclick="medRestart(\''+id+'\')">↩ Start again</button></div>'; }).join(""):'')+'</div>'; }
+    h+=medFinishedHTML(ids);   /*MEDREMIND*/
     h+=medRecordHTML(person);
     return h+'</div>';
   }catch(e){ return ""; }
@@ -318,7 +327,99 @@ function medPage(el){
     +'<div style="padding:10px 12px 0">'+medCardHTML(medWho)+'</div>'
     +'<div style="font-size:11.5px;color:var(--muted);padding:10px 16px 0;text-align:center">The app keeps only what you type. It never suggests a medicine, an amount or a time.</div></div>';
 }
+// MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md: reminders, "after another medicine", a course that ends itself
+//   (her "start those other 9", 2026-12-05; plan §5 and the slice 7 row: "The 🔴 Now row, the ding, the line on the list page" ·
+//   saves "nothing new"). Her answers 2026-11-18 hold: "every N hours" counts from when the last one was really taken, and a kid
+//   taps Taken only where she switched it on for that medicine (medActor, slice 6). Nothing here writes: a reminder is read from
+//   wellness/meds and wellness/medLog, which load only where they did before (a parent's device: index.html's MEDREMIND loads this
+//   file where Mom mode is really on, as her private pages do; never a kid's tablet, a kiosk, Dad's link at start-up or the TV).
+//   · "after another": {how:"after", after:<the other medicine's id, same person>, gap:<hours>} on the medicine itself. It waits
+//     ("Waits until … is taken.") and gets its time when the other one is ticked: due = when the other was really taken + gap.
+//     Ticked since then = waiting again. Her plan's words: it "gets its time when the antibiotic is ticked".
+//   · a course ends itself: past its last day (end) it is Finished. Worked out from the dates on every device, never saved, so
+//     there is nothing to move and nothing to undo; Edit moves the dates, as before. Its record stays in 📜 Record.
+//   · due = medNextDue at or before now, on a day the course runs. Shown as 🔴 Now rows on Home Base (medNowHTML), one line on the
+//     kid's list page (medLineHTML), and Home Base's alert list (medAlertList → HBALERT: the red number and the ding, which plays
+//     only where Mom mode is really on: hbDingHere). One timer per device waits for the next due time (no repeating interval).
+function medDone(m){ return !!(m&&!m.stopped&&m.end&&medToday()>m.end); }
+// following "after" links from id reaches target? (so two medicines can never wait for each other)
+function medAfterHits(id,target){ for(let i=0;i<50&&id;i++){ if(id===target) return true; const m=medOf(id); id=(m&&m.how==="after")?m.after:null; } return false; }
+// what a medicine may wait for: another medicine on the same person's list, running, not waiting (in a chain) for this one
+function medAfterChoices(F){
+  const old=F.id?medOf(F.id):null;
+  return Object.keys(medData.meds||{}).filter(function(id){ const m=medOf(id);
+    if(!m||m.who!==F.who||id===F.id) return false;
+    if(F.id&&medAfterHits(id,F.id)) return false;
+    return (!m.stopped&&!medDone(m))||(old&&old.after===id); });
+}
+function medAfterDue(id,m){
+  const g=+m.gap, o=medLast(m.after), mine=medLast(id);
+  if(!(g>0)||!o) return null;   // the other one not taken yet: it waits
+  if(mine&&mine.at>=o.at) return null;   // already taken for that one: waits for the next
+  return o.at+g*3600000;
+}
+function medAfterRadio(rad,inp){
+  const F=medF, ch=medAfterChoices(F);
+  // the other medicine is picked from this person's own list, as she typed it (never a list the app supplies)
+  return rad("how","after",'<input data-medf="gap" type="text" inputmode="decimal" size="4" value="'+esc(F.gap)+'" oninput="medFSet(\'gap\',this.value)" onfocus="medFSet(\'how\',\'after\');medRadio(this)" style="'+inp+';width:56px"> hours after another medicine on this list')
+    +('<div data-medf="after" style="padding-left:26px">'+(ch.length?ch.map(function(id){ return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:2px 0;cursor:pointer"><input type="radio" name="medf-after" value="'+esc(id)+'"'+(F.after===id?' checked':'')+' onchange="medFSet(\'after\',\''+esc(id)+'\');medFSet(\'how\',\'after\');medRadio(this.closest(\'[data-medf=after]\').previousElementSibling.querySelector(\'input\'))">'+esc(medOf(id).what)+'</label>'; }).join("")
+      :'<div style="font-size:12px;color:var(--muted)">Add the other medicine first.</div>')+'</div>');
+}
+function medFinishedHTML(ids){
+  const done=ids.filter(function(id){ return medDone(medOf(id)); }); if(!done.length) return "";
+  const who=medOf(done[0]).who, open=!!medFold["done_"+who];
+  return '<div style="margin-top:10px"><button style="'+MED_SM+'" onclick="medFoldT(\'done_'+esc(who)+'\')">'+(open?'▾':'▸')+' Finished ('+done.length+')</button>'
+    +(open?done.map(function(id){ const m=medOf(id); return '<div data-med-done="'+id+'" style="font-size:12.5px;padding:6px 2px"><span style="font-weight:700">'+esc(m.what)+'</span> <span style="color:var(--muted)">· last day '+medDay(m.end)+'</span></div>'; }).join(""):'')+'</div>';
+}
+// every dose due right now, oldest first: [{id, who, due, slot}]. "Only when needed" is never due.
+function medDueList(now){
+  now=now||Date.now(); const iso=medIso(now), out=[];
+  Object.keys(medData.meds||{}).forEach(function(id){ const m=medOf(id);
+    if(!m||m.how==="needed"||!medOnDay(m,iso)) return;
+    const d=medNextDue(id); if(d!=null&&d<=now) out.push({id:id,who:m.who,due:d,slot:m.how==="times"?medHHMM(d):null}); });
+  return out.sort(function(a,b){ return a.due-b.due; });
+}
+function medDueWords(d){ return 'due '+(medIso(d.due)===medToday()?'':medDay(medIso(d.due))+' ')+medClock(d.due); }
+// Home Base's alert list: one key per dose (a new dose = a new ding; a reload never dings it again)
+function medAlertList(){ return medDueList().map(function(d){ return {key:d.id+"@"+d.due,label:"💊 "+medName(d.who)+": "+medOf(d.id).what+", "+medDueWords(d)}; }); }
+function medDueRow(d,named){
+  const m=medOf(d.id), can=!!medActor(m);
+  return '<div data-med-due="'+d.id+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff7ed;border-left:3px solid #c2410c;border-radius:8px;margin-bottom:6px">'
+    +'<span style="flex:1;min-width:140px;font-size:13px;font-weight:700;word-break:break-word">'+(named?esc(medName(d.who))+' · ':'')+esc(m.what)+'</span>'
+    +'<span style="font-size:11px;font-weight:800;color:#c2410c;white-space:nowrap">'+medDueWords(d)+'</span>'+(can?medTakeBtn(d.id,d.slot):'')+'</div>';
+}
+// 🔴 Now on Home Base (Mom's own page): every dose due, by person
+function medNowHTML(){
+  if(!medParent()) return {n:0,html:""};
+  const L=medDueList(); if(!L.length) return {n:0,html:""};
+  return {n:L.length,html:'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">💊 Medicine time</div>'+L.map(function(d){ return medDueRow(d,true); }).join("")};
+}
+// the line at the top of a kid's list page. A parent sees the medicine and ✓ Taken; the kid sees their own medicine and ✓ Taken only
+// where Mom switched that on; anything else is one line with no name: "💊 Medicine time. See Mom."
+function medLineHTML(kid){
+  const L=medDueList().filter(function(d){ return d.who===kid; }); if(!L.length) return "";
+  const P=medParent(), mine=L.filter(function(d){ return P||medActor(medOf(d.id))===kid; }), rest=L.length-mine.length;
+  return '<div data-med-line="'+esc(kid)+'" style="margin:0 0 10px">'+mine.map(function(d){ return medDueRow(d,false); }).join("")
+    +(rest?'<div style="padding:8px 11px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:13px;font-weight:800;color:#9a3412">💊 Medicine time. See Mom.</div>':'')+'</div>';
+}
+// one timer per device, set for the next time a dose comes due (6 hours at most, then it looks again)
+var medRemT=null;
+function medRemindArm(){
+  if(medRemT){ try{ clearTimeout(medRemT); }catch(e){} medRemT=null; }
+  const now=Date.now(); let next=null;
+  Object.keys(medData.meds||{}).forEach(function(id){ const m=medOf(id); if(!m||m.stopped||m.how==="needed") return; const d=medNextDue(id); if(d!=null&&d>now&&(next==null||d<next)) next=d; });
+  if(next==null) return;
+  try{ medRemT=setTimeout(function(){ medRemT=null; medRepaint(); },Math.min(next-now+1000,6*3600000)); }catch(e){ medRemT=null; }
+}
+// after any change (new data, a tap, the timer): the badge and the ding look again, and a page that shows due medicines redraws
+function medRemind(){
+  medRemindArm();
+  try{ if(typeof hbAlertsSoon==="function") hbAlertsSoon(); }catch(e){}
+  try{ if(!(typeof medShowing==="function"&&medShowing())&&!(typeof hpgShowing==="function"&&hpgShowing())
+    &&(tab==="schedule"||(typeof giftHomeBase==="function"&&giftHomeBase()))&&typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}
+}
+// MEDREMIND_END
 medListen();   // the file loads only when a page asks for it: start reading the two lists now (once per device)
-Object.assign(window,{medTake,medCountOf,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage});
+Object.assign(window,{medDueList,medNowHTML,medLineHTML,medAlertList,medTake,medCountOf,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage});   /*MEDREMIND*/
 // MEDS_END
 if(typeof window!=="undefined") window._haLazy_meds=true;   // haLazyReady("meds")
