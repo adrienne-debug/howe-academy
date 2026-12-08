@@ -101,7 +101,8 @@ console.log("── (4) not changed; nothing written ──");
   ok("no db / storage in the block", !/db\.ref|HA_LS|\.set\(|\.update\(/.test(ONE));
   if (base) {
     ok("MSTALERT + SREVIEW (what's flagged, what's counted, the HQ 🚩 box) are byte-for-byte main's", cut("// MSTALERT_START", "// SREVIEW_END", base).replace(/[^\n]*MIXMISSING: cards waiting[^\n]*\n/g, "").replace(/,mixmissing:"⚠️"\};   \/\/ ⚠️ MIXMISSING/, "};") === CODE.replace(/[^\n]*MIXMISSING: cards waiting[^\n]*\n/g, "").replace(/,mixmissing:"⚠️"\};   \/\/ ⚠️ MIXMISSING/, "};"));   // ⚠️ MIXMISSING (2026-11-21) adds a ⚠️ row kind on purpose
-    ok("the Home Base badge list (hbAlertItems) is byte-for-byte main's", sliceFn("hbAlertItems", base) === sliceFn("hbAlertItems"));
+    const unMR = x => String(x).replace(/\n[^\n]*\/\/ 💊 MEDREMIND[^\n]*/g, "");   // 💊 MEDREMIND (2026-12-07): one tagged line in hbAlertItems and one in 🔴 Now (a dose due), normalized away on both sides; test_med_remind.js covers it
+    ok("the Home Base badge list (hbAlertItems) is byte-for-byte main's", unMR(sliceFn("hbAlertItems", base)) === unMR(sliceFn("hbAlertItems")));
     ok("⏱ MINMINUTES Now rows (mmAlertsNowHTML) are main's", sliceFn("mmAlertsNowHTML", base) === sliceFn("mmAlertsNowHTML"));
     const brk = x => String(x).replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "").replace(/\n[^\n]*\/\/ 📅 BWNOWEEK[^\n]*/g, "");   // 📅 BWNOWEEK (2026-11-24): the sweep's and the day start's one tagged line each — normalized away the same way (test_break_week_1.js covers them)   // 🏖 BRKTODAY (2026-11-24): mlRemaining's one tagged break-day line — normalized away on both sides (test_break_today.js covers it)
     // 🙋 HLPBUSY (2026-12-02): a kid with a helper is out of Mom's lineup — MOMLOOP's tagged lines and its two lay blocks put back to
@@ -120,7 +121,7 @@ console.log("── (4) not changed; nothing written ──");
       .replace(/\n[^\n]*\/\/ 🙋 HLPBUSY[^\n]*/g, "");
     ["REPROJ", "MOMLOOP", "DAYSTART", "SCHOOLEND"].forEach(k => ok("schedule block " + k + " is byte-for-byte main's", unbusy(brk(cut("// " + k + "_START", "// " + k + "_END", base))) === unbusy(brk(cut("// " + k + "_START", "// " + k + "_END")))));
     const nfmorn = x => String(x).replace(/!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k,today\);( \}catch\(e\)\{ return false; \} \}\):\[\];)   \/\/ NFMORN:[^\n]*/g, "!morningComplete(k,today);$1");   // 🌅 NFMORN (2026-11-30, new-family slice 6a): 🔴 Now's morning line asks nlMorn — put back to the old call; test_newfam_morning_alarm.js covers it
-    const unact = x => String(x).replace(/\n[^\n]*\/\/ ACTTIME: [^\n]*/g, "").replace(/\n[^\n]*\/\/ 🎄 HOLTODAY: [^\n]*/g, "");   // 🎄 HOLTODAY (2026-12-04): Mom's Day's 🎄 No school today row — one tagged line, normalized away on both sides; test_holiday_today.js covers it
+    const unact = x => unMR(x).replace(/\n[^\n]*\/\/ ACTTIME: [^\n]*/g, "").replace(/\n[^\n]*\/\/ 🎄 HOLTODAY: [^\n]*/g, "");   // 🎄 HOLTODAY (2026-12-04): Mom's Day's 🎄 No school today row — one tagged line, normalized away on both sides; test_holiday_today.js covers it
     // 🎯 ACTTIME (2026-12-04): Mom's Day's 🙋 I need 20 minutes — one tagged line, normalized away on both sides; test_activity_time.js covers it
     const mdB = unact(nfmorn(sliceFn("renderMomsDay", base))), mdN = unact(nfmorn(sliceFn("renderMomsDay")));
     const unhhw = x => String(x).replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "").replace(/(LEVELREADY: a person's meter says move up) · 🏡 HHWORDS[^\n]*/, "$1");   // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — gate + tag normalized away on both sides

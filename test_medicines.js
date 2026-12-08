@@ -26,7 +26,7 @@ const INDEX = path.join(__dirname, "index.html");
 const SRC = fs.readFileSync(INDEX, "utf8");
 const MEDS = fs.readFileSync(path.join(__dirname, "meds.js"), "utf8");
 const SW = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
-const HJS = fs.readFileSync(path.join(__dirname, "health.js"), "utf8");   // slice 1's Health page (lazy), run into the sandbox as the app would fetch it
+const HJS = require(path.join(__dirname, "test_fixtures", "health_todo_out.js")).out(fs.readFileSync(path.join(__dirname, "health.js"), "utf8"));   // slice 1's Health page (lazy), run into the sandbox as the app would fetch it · HEALTHTODO (slice 2b, 2026-12-07): a newer slice's 📝📅 cards share the slot row; taken out (test_health_todo.js checks them)
 const SELF = fs.readFileSync(__filename, "utf8");
 const count = (s, x) => s.split(x).length - 1;
 const hm = (iso, h, m) => { const d = new Date(iso + "T12:00:00"); d.setHours(h, m, 0, 0); return d.getTime(); };
@@ -60,7 +60,7 @@ function staticChecks(T, mjs, idx, sw) {
     T.ok("…and sw.js taken out is the merge base's sw.js byte for byte", MO.outSw(sw) === BASE_SW);
   }
   const grow = Buffer.byteLength(idx) - Buffer.byteLength(stripped);
-  T.ok("index.html grows under 4 KB (" + grow + " bytes; the rest is in meds.js, loaded only when a parent opens it)", grow > 0 && grow < 4096, grow);
+  T.ok("index.html grows under 4 KB for Medicines, plus under 3 KB for their reminders (MEDREMIND, slice 7) (" + grow + " bytes; the rest is in meds.js, loaded only on a parent's device)", grow > 0 && grow < 4096 + 3072, grow);
   // the three insertions: whole tagged pieces that write nothing
   const ins = idx.match(/\/\*MEDS\*\/(?:(?!\/\*MEDS)[\s\S])*?\/\*MEDS_\*\//g) || [];
   T.ok("five tagged insertions in index.html (the Health tab lit, the Medicines row, the page, 💊 on slice 1's row, meds.js for a person's page), writing nothing",
@@ -80,7 +80,7 @@ function staticChecks(T, mjs, idx, sw) {
   const ons = code.match(/\.on\(/g) || [];
   T.ok("two listeners, both in medListen, once per page: wellness/meds and wellness/medLog", ons.length === 2 && /function medListen\(\)\{\s*if\(medOn\|\|[^\n]*\n\s*db\.ref\("wellness\/meds"\)\.on\("value"[^\n]*\n\s*db\.ref\("wellness\/medLog"\)\.on\("value"/.test(code));
   // the safety rule, in the text
-  T.ok("every box starts empty: medBlank has no value but the person", /function medBlank\(who\)\{ return \{id:null,who:who,what:"",how:"",every:"",times:\[""\],long:"",days:"",end:"",note:"",kidTap:false,err:""\}; \}/.test(mjs));
+  T.ok("every box starts empty: medBlank has no value but the person", /function medBlank\(who\)\{ return \{id:null,who:who,what:"",how:"",every:"",gap:"",after:"",times:\[""\],long:"",days:"",end:"",note:"",kidTap:false,err:""\}; \}/.test(mjs));
   T.ok("no example anywhere: no placeholder text, no pick-lists (<select>/<option>), no number lists in meds.js",
     !/placeholder/i.test(code) && !/<select|<option|datalist/i.test(code) && !/\[\s*\d+(\.\d+)?\s*(,\s*\d+(\.\d+)?\s*)+\]/.test(code));
   const DOSE = /\d\s*(mg|mcg|ml|tablets?|pills?|capsules?|drops?|puffs?|units?|tsp|tbsp|teaspoons?|cc)\b/i;
@@ -170,8 +170,8 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
   // ── 3 · entering: every box starts empty; the parent's words only ──
   A.run('medAdd("kid_b")');
   { const f = A.run("medFormHTML()");
-    T.ok("the form starts empty: no value typed in, no box ticked, no example", A.run('JSON.stringify(medF)') === J({ id: null, who: "kid_b", what: "", how: "", every: "", times: [""], long: "", days: "", end: "", note: "", kidTap: false, err: "" }) &&
-      !/ checked/.test(f) && !/placeholder/i.test(f) && !/value="[^"]+"/.test(f.replace(/value="(every|times|needed|days|date|open)"/g, "")));
+    T.ok("the form starts empty: no value typed in, no box ticked, no example", A.run('JSON.stringify(medF)') === J({ id: null, who: "kid_b", what: "", how: "", every: "", gap: "", after: "", times: [""], long: "", days: "", end: "", note: "", kidTap: false, err: "" }) &&
+      !/ checked/.test(f) && !/placeholder/i.test(f) && !/value="[^"]+"/.test(f.replace(/name="medf-after" value="m[a-z0-9]+"/g, "").replace(/value="(every|times|after|needed|days|date|open)"/g, "")));   // MEDREMIND: + "after", and the list's own medicines
     T.ok("for a kid it has the switch \"can tap Taken\", off; the words say a parent taps otherwise", f.indexOf('data-medf="kidTap"') > 0 && f.indexOf("Kid B can tap Taken") > 0 && f.indexOf("Off: only a parent taps Taken.") > 0);
     A.run("medFCancel(); medAdd('mom')");
     T.ok("for Mom (a grown-up) there is no kid switch", A.run("medFormHTML()").indexOf('data-medf="kidTap"') < 0);
@@ -268,9 +268,9 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
   A.run(`medEdit("${IC}"); medFSet("note","Placeholder note"); medSave()`); await W.flush(1000);
   T.ok("a change two days later keeps the course's own days: still Nov 10 to Nov 11", medsOf(W)[IC].start === D1 && medsOf(W)[IC].end === D2 && medsOf(W)[IC].note === "Placeholder note");
   { const m = W.mark();
-    T.ok("after its last day an only-when-needed course takes no Taken either, and says when its last day was", A.run(`medTake("${IF}")`) === false && W.since(m).length === 0 && A.run("medCardHTML('kid_c')").indexOf("Last day was Tue, Nov 10.") > 0 && A.run("medCardHTML('kid_c')").indexOf(`data-med-take="${IF}"`) < 0); }
+    T.ok("after its last day an only-when-needed course takes no Taken either, and has moved to Finished (MEDREMIND, slice 7)", A.run(`medTake("${IF}")`) === false && W.since(m).length === 0 && A.run("medCardHTML('kid_c')").indexOf("Finished (1)") > 0 && A.run("medCardHTML('kid_c')").indexOf(`data-med="${IF}"`) < 0 && A.run("medCardHTML('kid_c')").indexOf(`data-med-take="${IF}"`) < 0); }
   { const m = W.mark(); const r = A.run(`medTake("${IC}","07:30")`);
-    T.ok("after its last day a course takes no more ticks, and its card says so", r === false && W.since(m).length === 0 && A.run("medCardHTML('kid_a')").indexOf("No set times today.") > 0 && A.run("medCardHTML('kid_a')").indexOf("Last day was Wed, Nov 11") > 0); }
+    T.ok("after its last day a course takes no more ticks, and has moved to Finished (MEDREMIND, slice 7)", r === false && W.since(m).length === 0 && A.run("medCardHTML('kid_a')").indexOf("Finished (1)") > 0 && A.run("medCardHTML('kid_a')").indexOf(`data-med="${IC}"`) < 0); }
 
   // ── 8 · the record; stop and start again ──
   { A.run("medFold={}; medFoldT('rec_kid_b')"); const rec = A.run("medCardHTML('kid_b')");
@@ -357,7 +357,7 @@ const FAULTS = [
   ["Taken saves outside wellness/", "m", "if(medLive()) db.ref(\"wellness/medLog/\"+id+\"/\"+key).set(rec);", "if(medLive()) db.ref(\"medLog/\"+id+\"/\"+key).set(rec);"],
   ["dry run still saves", "m", "&&!(typeof _dryRun===\"function\"&&_dryRun()); }", "; }"],
   ["a kid can undo", "m", "function medUndo(id,key){\n  if(!medParent()) return false;", "function medUndo(id,key){"],
-  ["an early tap does not ask", "m", "if(due&&now<due&&typeof confirm===\"function\"&&!confirm(", "if(false&&!confirm("],
+  ["an early tap does not ask", "m", "if(((due&&now<due)||(m.how===\"after\"&&!due))&&typeof confirm===\"function\"&&!confirm(", "if(false&&!confirm("],
   ["an example number in the hours box", "m", "inputmode=\"decimal\" size=\"4\" value=\"'+esc(F.every)+'\"", "inputmode=\"decimal\" size=\"4\" placeholder=\"4\" value=\"'+esc(F.every)+'\""],
   ["an em dash on screen", "m", "Not taken yet. The first Taken starts the count.", "Not taken yet — the first Taken starts the count."],
   ["Stop wipes the record", "m", "if(medLive()) db.ref(\"wellness/meds/\"+id+\"/stopped\").set(m.stopped);", "if(medLive()){ db.ref(\"wellness/meds/\"+id+\"/stopped\").set(m.stopped); db.ref(\"wellness/medLog/\"+id).remove(); }"],
