@@ -514,6 +514,7 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
   const chip=function(r){ return pill(hhRmSel===r[0],hhRoomEmoji(r[0])+' '+esc(r[1])+' <span style="opacity:.7;font-weight:600">'+byRoom[r[0]].length+'</span>',"hhRmGo('"+r[0]+"')",'#0e7490'); };
   const isOpen=function(g,i){ return hhRmFold[g]===undefined?i===0:!!hhRmFold[g]; };
   let h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">';
+  h=(typeof nfrCardHTML==="function"?nfrCardHTML():'')+h;   // NFRAMP: 🌱 Getting started, at the top of 🗺 Rooms
   G.forEach(function(g,i){ const o=isOpen(g[0],i); h+=pill(o,hhGroupEmoji(g[0])+' '+esc(g[1])+' '+(o?'▾':'▸'),"hhRmFoldToggle('"+g[0]+"',"+o+")",'#475569'); });
   L.filter(function(r){ return gids.indexOf(r[2])<0; }).forEach(function(r){ h+=chip(r); });   // rooms in no group sit in the top row
   if(byRoom.__none.length) h+=pill(hhRmSel==="__none",'❔ No room <span style="opacity:.7;font-weight:600">'+byRoom.__none.length+'</span>',"hhRmGo('__none')",'#b45309');
@@ -3718,15 +3719,16 @@ function nfSave(){ if(!hsOn()||!nfOpen||nfScr!=="limits"||!Array.isArray(nfDraft
   const S=hhSetupRec()||{}; if(S.step!=="done"&&!_hsPast(["limits","done"],S.step,"done",wgBeyond(S.step)&&S.step!=="limits")) u["household/meta/setup/step"]="done";   // a later step (none yet) is past it too
   if(Object.keys(u).length) _hsApply(u); nfScr="done"; nfDraft=null; hhRender(); return u; }
 // Look first: Done, the lists stay where they are; a card keeps the Turn on button
-function nfLookFirst(){ if(!hsOn()||!nfOpen||nfScr!=="done") return null; const u={"household/meta/setup/doneAt":Date.now()}; _hsApply(u); nfScr="look"; hhRender(); return u; }
+function nfLookFirst(){ if(!hsOn()||!nfOpen||nfScr!=="done") return null; const u=Object.assign((typeof nfrUpd==="function")?nfrUpd():{},{"household/meta/setup/doneAt":Date.now()});   /* NFRAMP: 🌱 Start light's dates ride in the same update */ _hsApply(u); nfScr="look"; hhRender(); return u; }
 // everything on? Take over (saved, or a household's own) and the plan
 function nfAllOn(){ return (typeof hhTakeoverOn==="function"&&hhTakeoverOn())&&(typeof hpEngine==="function"&&hpEngine().mode==="on"); }
 function nfGate(){ return (typeof hsMom==="function"&&hsMom())&&typeof hhRoomsOwn==="function"&&hhRoomsOwn(); }
 // Turn it on: Bring in → Take over → the plan; anything short of all three on → Take over back off, nothing written for Done
 function nfTurnOn(){ if(!nfGate()) return null; const fromDone=nfOpen&&nfScr==="done"; if(!fromDone&&!((hhSetupRec()||{}).doneAt)) return null;
+  const ramp=(fromDone&&typeof nfrUpd==="function")?nfrUpd():{}, back=(typeof nfrBack==="function")?nfrBack(ramp):{}, unramp=function(){ if(Object.keys(back).length) _hsApply(back); }; if(Object.keys(ramp).length) _hsApply(ramp);   /* NFRAMP: 🌱 Start light's dates first (today's plan is made with them); put back if nothing comes on */
   const n=(!hhTakeoverOn()&&typeof hhImport==="function")?(hhImport()||0):0, tk=hhTakeoverOn();
-  if(!tk&&!hhTakeover(true)){ nfMsg="Nothing was turned on: the lists could not come from the table yet."; hhRender(); return null; }
-  const undo=function(why){ if(!tk&&householdData.meta&&householdData.meta.takeover) hhTakeover(false); nfMsg=why||"Nothing was turned on."; hhRender(); return null; };
+  if(!tk&&!hhTakeover(true)){ unramp(); nfMsg="Nothing was turned on: the lists could not come from the table yet."; hhRender(); return null; }
+  const undo=function(why){ unramp(); if(!tk&&householdData.meta&&householdData.meta.takeover) hhTakeover(false); nfMsg=why||"Nothing was turned on."; hhRender(); return null; };
   const finish=function(){ const u={}; if(!(hhSetupRec()||{}).doneAt) u["household/meta/setup/doneAt"]=Date.now(); if(Object.keys(u).length) _hsApply(u); nfMsg=""; nfScr="on"; nfIn=n; if(fromDone) nfOpen=true; hhRender(); return true; };
   if(hpEngine().mode==="on") return finish();
   const r=hpSwitchOn(); if(r===null||r===undefined) return undo("Nothing was turned on. Your lists stay where they were.");
@@ -3762,6 +3764,7 @@ function nfScreenHTML(){ const kid=wcKids().length>0, wd=nfWeekday(); let tag="�
   else if(nfScr==="done"){ const c=nfCount(), o=nfOlder(); tag="🏁 Done"; top="Your house is set up";
     body='<div style="font-size:14px;color:#334155;line-height:1.55">'+c.rooms+' chore'+(c.rooms===1?'':'s')+' in '+c.roomN+' room'+(c.roomN===1?'':'s')+(kid?', '+c.care+' self-care step'+(c.care===1?'':'s'):'')+', '+c.pets+' pet chore'+(c.pets===1?'':'s')+', '+c.own+' job'+(c.own===1?'':'s')+' of your own.</div>'
       +'<div style="font-size:13px;color:#475569;margin-top:8px"><b>Turn it on</b>: everyone’s lists come from what you set up, and each day’s plan keeps to their minutes'+(o?'. The '+o+' chore'+(o===1?'':'s')+' already on your older lists come in first':'')+'. You can turn it off any time.<br><b>Look first</b>: nothing changes yet; a card on this page keeps the Turn on button.</div>'
+      +(typeof nfrDoneHTML==="function"?nfrDoneHTML():'')   /* NFRAMP: 🌱 Start light */
       +'<div style="font-size:12.5px;color:#334155;background:#f1f5f4;border-radius:10px;padding:8px 10px;margin-top:8px">'+NF_STARS+'</div>'
       +(nfMsg?'<div style="font-size:12.5px;color:#92400e;margin-top:8px">'+esc(nfMsg)+'</div>':''); }
   else if(nfScr==="on"){ tag="🏁 Done"; top="✅ It’s on";
@@ -3773,6 +3776,64 @@ function nfScreenHTML(){ const kid=wcKids().length>0, wd=nfWeekday(); let tag="�
     :'<span style="flex:1"></span>'+_hsBig("nfClose()",'Done',true))+'</div>';
   return '<div style="max-width:560px">'+_hsCard('<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+tag+'</div><div style="font-size:18px;font-weight:800;margin:4px 0 8px">'+top+'</div>'+body+bar)+'</div>'; }
 // NFDONE_END
+// NFRAMP_START — 🌱 Start light (R1) and 🌱 Getting started (R2) — PLAN_household_tabs_2026-12-05 §3b and §6 rows R1/R2; her answer
+// 2026-12-08 to Q2: "Retire, add Start light". A new family's starter chores (the walkthrough's wt_* rows) start in three steps by their
+// own Starts date (`from`), which the kids' lists, the plan's hand-out and the plan's rows for Mom and Dad already respect — no gate:
+//    now     every-day chores, self-care and pets (a pet has to eat on day one)
+//    step 2  weekly and set-day chores: the first Monday at least two weeks out
+//    step 3  every 2 weeks or longer: two weeks after step 2
+//  As-needed and one-time jobs are never touched; laundry, meals, projects, held rows and Up for Grabs rows are left as they are.
+//  • R1, on the walkthrough's Done screen, on by default: the three counts with their dates. Offered only while no chore has
+//    been on anyone's list: no Take over saved, the plan never on, nothing brought in, no older lists, no tick in the chore history, and
+//    not a household whose lists come from the table by themselves. Look first / Turn it on write only
+//    household/jobs/<id>/from (Look first: in its one update; Turn it on: first, so today's plan is made with the dates, and put back
+//    as they were if it does not come on). Off = everything starts now (a date an earlier pass left ahead goes back to today).
+//  • R2, a card at the top of 🗺 Rooms (Mom only) while a starter's date is ahead: the next step and its date, last week's on-time %
+//    (the room pages' record, the 7 days before today), [Start them now] (from = today) · [A week later] (from + 7) — only that step's
+//    rows' from, only on her tap. Gone after the last date. Howe and the families on the built-in rooms have no starters: nothing shows.
+let nfrOff=false;
+const NFR_WORD=["","every day, self-care, pets","weekly chores","every few weeks"];
+function nfrStep(id,j){ if(!j||String(id).indexOf("wt_")!==0||j.status==="retired"||j.hold||j.laundry||j.meal||j.layer==="project"||j.who==="grab") return 0;
+  const c=j.cad||"daily", m=/^(\d+)d$/.exec(c); if(c==="asneeded"||c==="none"||c==="once"||(typeof hhLaneOf==="function"&&hhLaneOf(j)==="once")) return 0;
+  if(/^wt_(care|pets)_/.test(id)||c==="daily"||(m&&+m[1]<=1)) return 1;
+  if(/^wk:/.test(c)||c==="sat"||c==="sun"||(m&&+m[1]<14)) return 2;
+  return (c==="2w"||m)?3:0; }
+function nfrDates(t){ const n=_hhDayNum(t)+14, d2=n+(7-_hhDow(_hhIsoOf(n)))%7; return [t,_hhIsoOf(d2),_hhIsoOf(d2+14)]; }   // the first Monday ≥ two weeks out, then two weeks on
+function nfrPlan(t){ const J=hhJobs(), o={d:nfrDates(t),n:[0,0,0,0],ids:[[],[],[],[]]}; Object.keys(J).forEach(function(id){ const s=nfrStep(id,J[id]); if(s){ o.n[s]++; o.ids[s].push(id); } }); return o; }
+function nfrDay(iso){ const d=new Date(iso+"T12:00:00"); return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" "+d.getDate(); }
+function _nfrGate(){ return typeof hsMom==="function"&&hsMom()&&typeof hhRoomsOwn==="function"&&hhRoomsOwn(); }
+// has any chore been on a list? then Start light is never offered
+function nfrOnList(){ const H=householdData||{}, M=H.meta||{}; let live=0, ticks=0; try{ live=hhLiveRows().length; }catch(e){} try{ ticks=(hhLogState()||{}).n||0; }catch(e){}
+  return !!((typeof hhTakeoverOn==="function"&&hhTakeoverOn())||M.imported||(M.engine&&typeof M.engine==="object"&&Object.keys(M.engine).length)||live||ticks); }   // Take over: saved, or a household's own
+function nfrOffer(){ if(typeof nfOpen==="undefined"||!nfOpen||nfScr!=="done"||!_nfrGate()||nfrOnList()) return false; const P=nfrPlan(_hhIsoLocal(Date.now())); return P.n[2]+P.n[3]>0; }
+function nfrToggle(){ nfrOff=!nfrOff; hhRender(); }
+// the from writes Done makes (targeted; nothing if not offered): on → step 2 and 3 rows to their dates; off → a date ahead → today
+function nfrUpd(){ const u={}; if(!nfrOffer()) return u; const t=_hhIsoLocal(Date.now()), P=nfrPlan(t), J=hhJobs();
+  [2,3].forEach(function(s){ P.ids[s].forEach(function(id){ const f=J[id].from||"", want=nfrOff?(f>t?t:""):P.d[s-1]; if(want&&f!==want) u["household/jobs/"+id+"/from"]=want; }); }); return u; }
+function nfrBack(u){ const J=hhJobs(), b={}; Object.keys(u||{}).forEach(function(k){ const id=k.split("/")[2]; b[k]=(J[id]&&J[id].from)||null; }); return b; }
+function nfrDoneHTML(){ if(!nfrOffer()) return ''; const P=nfrPlan(_hhIsoLocal(Date.now()));
+  const row=function(when,n,w){ return n?'<div style="display:flex;gap:8px;font-size:13px;color:#334155;padding:1px 0"><span style="min-width:96px;font-weight:700">'+when+'</span><span>'+n+' chore'+(n===1?'':'s')+' · '+w+'</span></div>':''; };
+  return '<div style="border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:8px 10px;margin-top:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:14px;font-weight:800">🌱 Start light</span><span style="flex:1"></span>'+_hhBtn("nfrToggle()",nfrOff?'Off':'On ✓',!nfrOff)+'</div>'
+    +(nfrOff?'<div style="font-size:12.5px;color:#475569">Off: every chore starts now.</div>'
+      :row('Now',P.n[1],NFR_WORD[1])+row(nfrDay(P.d[1]),P.n[2],NFR_WORD[2])+row(nfrDay(P.d[2]),P.n[3],NFR_WORD[3])+'<div style="font-size:12px;color:#475569;margin-top:4px">The rest start on their dates by themselves. A card on 🗺 Rooms lets you start them sooner or a week later.</div>')+'</div>'; }
+// ── R2: 🌱 Getting started on 🗺 Rooms ──
+function nfrAhead(){ const t=_hhIsoLocal(Date.now()), J=hhJobs(), g={}; Object.keys(J).forEach(function(id){ const j=J[id]; if(nfrStep(id,j)&&j.from&&j.from>t) (g[j.from]=g[j.from]||[]).push(id); });
+  return Object.keys(g).sort().map(function(d){ return {d:d,ids:g[d].sort()}; }); }
+function nfrWhat(g){ const J=hhJobs(), s=g.ids.map(function(id){ return nfrStep(id,J[id]); }), n=g.ids.length, all=function(x){ return s.every(function(y){ return y===x; }); };
+  return n+' '+(all(2)?'weekly chore':all(3)?'every-few-weeks chore':'chore')+(n===1?'':'s'); }
+// last week's on-time %: the room pages' own record (done on its day, not late) over the 7 days before today; null = nothing was due
+function nfrLastWeek(){ try{ const S=hhLogState(), J=hhJobs(), end=_hhDayNum(_hhIsoLocal(Date.now()))-1; let due=0, ok=0;
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||j.hold||j.free||(typeof hhLaneOf==="function"&&hhLaneOf(j)==="once")) return; for(let n=end-6;n<=end;n++){ const c=_hhDayCheck(j,n,S); if(c){ due++; if(c.done&&!c.late) ok++; } } });
+  return due?Math.round(100*ok/due):null; }catch(e){ return null; } }
+function nfrCardHTML(){ try{ if(!_nfrGate()||!((hhSetupRec()||{}).doneAt)) return ''; const A=nfrAhead(); if(!A.length) return ''; const p=nfrLastWeek();
+  return '<div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin-bottom:8px"><div style="font-size:14px;font-weight:800">🌱 Getting started · next: '+nfrWhat(A[0])+' start '+nfrDay(A[0].d)+'</div>'
+    +(A[1]?'<div style="font-size:12px;color:#475569;margin-top:2px">Then '+nfrWhat(A[1])+' on '+nfrDay(A[1].d)+'.</div>':'')
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="font-size:12.5px;color:#334155">Last week: '+(p===null?'nothing was due yet':p+'% done on time')+'</span><span style="flex:1"></span>'+_hhBtn("nfrNow()",'Start them now',true)+_hhBtn("nfrLater()",'A week later',false)+'</div></div>'; }catch(e){ return ''; } }
+function nfrMove(days){ if(!_nfrGate()||!((hhSetupRec()||{}).doneAt)) return null; const A=nfrAhead(); if(!A.length) return null;
+  const to=days?_hhIsoOf(_hhDayNum(A[0].d)+days):_hhIsoLocal(Date.now()), u={}; A[0].ids.forEach(function(id){ u["household/jobs/"+id+"/from"]=to; }); _hsApply(u); hhRender(); return u; }
+function nfrNow(){ return nfrMove(0); }
+function nfrLater(){ return nfrMove(7); }
+// NFRAMP_END
 // SGROOM_START — ＋ Suggest chores for this room (her "Yes, own piece" 2026-11-30: "a Mom-only button on a room's page in 🗺 Rooms …
 // opens the same tick-box screen the walkthrough uses for that one room; nothing is added unless she ticks it"). For every family that
 // is past the walkthrough or never had one — Howe, a home on the built-in rooms, a family that finished — never while the walkthrough
