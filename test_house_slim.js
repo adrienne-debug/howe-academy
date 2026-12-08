@@ -201,8 +201,19 @@ function reach(raw) {
   for (let i = a + 1; i < b; i++) for (const n of HNAMES) { const l = cmL[i]; if (l.indexOf(n) < 0 || !mention(l, n)) continue;
     if (!new RegExp("typeof\\s+(window\\.)?" + n.replace(/\$/g, "\\$") + "(?![\\w$])|window\\." + n.replace(/\$/g, "\\$") + "(?![\\w$])").test(l)) bare.push((i + 1) + " " + n); }
   ok("every mention of a house.js name in index.html is typeof-guarded on its line", bare.length === 0, bare.slice(0, 8));
-  const others = []; OTHER.forEach(f => { const t = P.scanJs(fs.readFileSync(path.join(DIR, f), "utf8")).cm; MOVED.forEach(n => { if (mention(t, n)) others.push(f + " " + n); }); });
+  // 📝 HEALTHTODO (Health slice 2b, 2026-12-07): a person’s Health page shows the room To do’s own rows and the rooms’ week card’s own
+  // days, so health.js’s HEALTHTODO block names house.js functions. It is the one exception, and only that block: it loads house.js itself
+  // (httHouse → haLazyLoad("house")) and both its cards draw “⏳ Loading…” until it lands (test_health_todo.js §2 runs that). The rest of
+  // health.js, and every other .js file, may name none.
+  const HTD_RE = /^\/\/ HEALTHTODO_START[\s\S]*?^\/\/ HEALTHTODO_END\n/m;
+  const othersOf = files => { const out = []; Object.keys(files).forEach(f => { const t = P.scanJs(f === "health.js" ? files[f].replace(HTD_RE, "") : files[f]).cm; MOVED.forEach(n => { if (mention(t, n)) out.push(f + " " + n); }); }); return out; };
+  const FILES = {}; OTHER.forEach(f => { FILES[f] = fs.readFileSync(path.join(DIR, f), "utf8"); });
+  const others = othersOf(FILES);
   ok("no other .js file (" + OTHER.length + " of them) mentions a moved name", others.length === 0, others);
+  { const hb = ((FILES["health.js"] || "").match(HTD_RE) || [""])[0], waits = n => { const i = hb.indexOf("function " + n + "("); return i >= 0 && /^[^\n]*\n[^\n]*if\(!httHouse\(\)\) return httWait\(/.test(hb.slice(i)); };
+    ok("…the one exception, health.js’s HEALTHTODO block, loads house.js itself and both its cards wait for it (healthTodoHTML, healthScheduleHTML)", /haLazyLoad\("house"\)/.test(hb) && waits("healthTodoHTML") && waits("healthScheduleHTML"));
+    const planted = Object.assign({}, FILES, { "health.js": FILES["health.js"].replace("// HEALTHPAGE_END", "function hpgPlanted(){ return hwOrder({},{}); }\n// HEALTHPAGE_END") });
+    ok("…and a house.js name planted in health.js outside that block is caught", planted["health.js"] !== FILES["health.js"] && othersOf(planted).indexOf("health.js hwOrder") >= 0); }
   const eng = P.scanJs(blockOf(RAW, "HOUSEENG", "HOUSEENG")).cm, engUse = MOVED.filter(n => mention(eng, n));
   ok("HOUSEENG (step 4 moves it into the page) reads none of the moved names", eng.length > 1000 && engUse.length === 0, engUse);
 }
