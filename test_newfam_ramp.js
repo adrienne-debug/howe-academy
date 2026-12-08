@@ -178,6 +178,9 @@ const labelsOf = (B, ids) => ids.map(id => jobs(B)[id].label);
   TK.A.run("_rtMomTick=true; toggleRtStep('morning','ivy'," + row + "); _rtMomTick=false;"); TK.A.run("hhTakeover(false)"); await TK.flush();
   ok(row >= 0 && TK.j("hhLogState().n") > 0 && !TK.db.get("household/meta/takeover") && !TK.db.get("household/meta/engine"), "(set-up: Take over on for a moment, Ivy ticks Get dressed, Take over off)");
   await noOffer(TK, "a chore was ticked on a kid's list (Take over now off, the plan never on)");
+  const TS = await boot(LARCH); await walkAll(TS); TS.A.run("hhTakeover(true)"); await TS.flush();
+  ok(!!TS.db.get("household/meta/takeover") && !TS.db.get("household/meta/engine") && TS.j("hhLogState().n") === 0, "(set-up: Take over saved by her own switch, the plan never on, nothing ticked)");
+  await noOffer(TS, "Take over on (the kids' lists come from the table), nothing ticked yet");
   const FI = await boot(FINCH); await walkAll(FI, { floors: ["main"], rooms: [["kitchen", "bath"]], beds: null, pets: [], own: [["mom", "Pay the bills"]] });
   ok(FI.j("hhTakeoverOn()") === true && FI.A.run("nfScr") === "done" && !/🌱 Start light/.test(page(FI)), "a household whose lists come from the table by themselves (Take over on from the start): not offered");
 
