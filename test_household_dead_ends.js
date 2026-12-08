@@ -113,9 +113,9 @@ const CHANGE = [
   [
   "D9",
   "index.html",
-  "D9 Household: no Rotations chip in a household",
-  "(typeof hhRotationsHTML===\"function\"&&!((typeof HA_HOUSEHOLD!==\"undefined\")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')",
-  "(typeof hhRotationsHTML===\"function\"?chip('rot','🔁 Rotations'):'')"
+  "D9 Household: no 🔁 Turns chip in a household (HHTABS 2026-12-08: the row is hhtRowHTML, Rotations renamed)",
+  "const turns=typeof hhRotationsHTML===\"function\"&&!((typeof HA_HOUSEHOLD!==\"undefined\")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: turns are kid-only */, g=",
+  "const turns=typeof hhRotationsHTML===\"function\", g="
   ],
   [
   "D11",
@@ -212,43 +212,29 @@ const CHANGE = [
   "D1",
   "index.html",
   "D1 empty state Habits",
-  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1",
-  "color:var(--muted)\">Bring in every chore on 📋 Review first — Habits reads the same table.</div>';"
+  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 All chores first — Habits reads the same table.'):'Bring in every chore on 📋 All chores first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "color:var(--muted)\">Bring in every chore on 📋 All chores first — Habits reads the same table.</div>';"
   ],
   [
   "D1",
   "index.html",
   "D1 empty state Week",
-  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first — the week reads the same table.'):'Bring in every chore on 📋 Review first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1",
-  "color:var(--muted)\">Bring in every chore on 📋 Review first — the week reads the same table.</div>';"
-  ],
-  [
-  "D1",
-  "index.html",
-  "D1 empty state hhAreaHTML",
-  "function hhAreaHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
-  "function hhAreaHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
-  ],
-  [
-  "D1",
-  "index.html",
-  "D1 empty state hhRoomHTML",
-  "function hhRoomHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
-  "function hhRoomHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 All chores first — the week reads the same table.'):'Bring in every chore on 📋 All chores first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "color:var(--muted)\">Bring in every chore on 📋 All chores first — the week reads the same table.</div>';"
   ],
   [
   "D1",
   "index.html",
   "D1 empty state hhLevelsHTML",
-  "function hhLevelsHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
-  "function hhLevelsHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  "function hhLevelsHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 All chores first.'):'Bring in every chore on 📋 All chores first.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "function hhLevelsHTML(){\n  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style=\"background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)\">Bring in every chore on 📋 All chores first.</div>';"
   ],
   [
   "D1",
   "house.js",
   "D1 empty state Rooms",
-  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1",
-  "color:var(--muted)\">Bring in every chore on 📋 Review first.</div>';"
+  "color:var(--muted)\">'+(typeof hhFirstNote===\"function\"?hhFirstNote('Bring in every chore on 📋 All chores first.'):'Bring in every chore on 📋 All chores first.')+'</div>';   // 🧹 HHDEADENDS D1",
+  "color:var(--muted)\">Bring in every chore on 📋 All chores first.</div>';"
   ],
   [
   "PHONE",
@@ -367,7 +353,7 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
     ok("D8 no 😷 Kid off / school on and no 🏫 Co-op date (both were there)", !/Kid off \/ school on|Co-op date/.test(s) && /Kid off \/ school on/.test(w) && /Co-op date/.test(w));
     ok("D8 Family event, Holiday, Vacation and Cleaning day are still offered", /Family event/.test(s) && /Holiday/.test(s) && /Vacation/.test(s) && /Cleaning day/.test(s)); }
   console.log(" D9 — Rotations");
-  ok("D9 no 🔁 Rotations chip in a household (it was there)", !/hhGo\('rot'\)/.test(hh.page("house")) && /hhGo\('rot'\)/.test(was.page("house")));
+  ok("D9 no 🔁 Turns chip in a household (it was there; HHTABS: on ⋯ More's line, open on 📋 All chores)", !/hhGo\('rot'\)/.test(hh.chip("review")) && /hhGo\('rot'\)/.test(was.chip("review")));
   console.log(" D11 — Gifts");
   await grow(hh); await grow(was);
   { const p = hh.gview("people"), q = was.gview("people");
@@ -394,7 +380,7 @@ const text = h => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^
     ok("D1 nothing was written by opening any of it", a.db.log.every(w => /^(connDiary|settings\/codeVersion|_debug)/.test(w.path)), a.writes()); }
   { const a = await world(HH, {});
     CHIPS.filter(c => ["habits", "week", "area", "room", "levels", "rooms"].indexOf(c) >= 0).forEach(c => {
-      const t = text(a.chip(c)); ok("D1 empty " + c + ": “tap ＋ Add a chore”, not “Bring in every chore on 📋 Review first”", /Nothing here yet — tap ＋ Add a chore above to start your list\./.test(t) && !/Review first/.test(t)); });
+      const t = text(a.chip(c)); ok("D1 empty " + c + ": “tap ＋ Add a chore”, not “Bring in every chore on 📋 All chores first”", /Nothing here yet — tap ＋ Add a chore above to start your list\./.test(t) && !/Review first/.test(t)); });
     const r = text(a.chip("review"));
     ok("D1 empty 📋 Review: ＋ Add a chore, no 📥 Bring in, no “the kids’ four lists”", /Tap ＋ Add a chore above/.test(r) && !/Bring in|four lists/.test(r));
     a.run("_mcDb('mom','dust1',null,{label:'Dust',cad:'daily',slot:''})"); await a.sched.run(a.clock.now + 2000);

@@ -39,8 +39,7 @@ function stripIndex(s) {
   s = swap(s, "const seed=!hhRoomsStored(), own=hhRoomsFresh(); let upd={};", "const seed=!hhRoomsStored(); let upd={};");
   s = swap(s, "householdData.floors=own?(householdData.floors||{}):{};", "householdData.floors={};");
   s = swap(s, "hhRoomGuessIn(j,R)", "hhGuessRoom(j)");
-  s = swap(s, "margin-bottom:8px\">'+hhRoomViewNote()+'</div>'", "margin-bottom:8px\">Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.</div>'");
-  s = swap(s, "color:#2B7A78\">'+hhRoomViewFloor(r[2])+'</div>'", "color:#2B7A78\">'+(r[2]===\"up\"?\"⬆️ Upstairs\":r[2]===\"down\"?\"⬇️ Downstairs\":\"—\")+'</div>'");
+  // HHTABS (2026-12-08): the 🚪 Room page (and its hhRoomViewNote / hhRoomViewFloor) is gone, so there is nothing of it to put back
   s = s.split("\n").filter(l => l.indexOf("// NFHOME") < 0 && l.indexOf("/* NFHOME */") < 0 && l !== "// ⇢ house.js: NFHOME").join("\n");   // the one-line hooks of slice 7 + its test_src marker
   return s;
 }
@@ -103,7 +102,6 @@ function roomPages(B, ids, rooms) {
   B.A.run("hhRmEditing=false; hcId='';");
   P["By person"] = draw(B, HH("person"), "hpPersonHTML()");
   (rooms || []).forEach(r => { const h = draw(B, HH("rooms") + ' hhRmEditing=false; hhRmSel="' + r + '";'), g = B.A.run('typeof sgBtnHTML==="function"?sgBtnHTML():""'); P["🗺 Rooms ▸ " + r] = g ? h.split(g).join("") : h; });   // SGROOM: ＋ Suggest chores is the one new thing on a room page (test_suggest_room_chores pins it)
-  (rooms || []).forEach(r => P["🚪 Room view ▸ " + r] = draw(B, HH("room") + ' hhOpenRoom="' + r + '";'));
   ids.forEach(id => P["chore card ▸ " + id] = draw(B, HH("rooms") + ' hhRmSel=""; hcOpen("' + id + '");'));
   B.A.run("hcId=''; hhRmSel='';");
   const w = B.A.run('hhView="rooms"; hhRmEditing=false; typeof whDoorHTML==="function"?((whDoorHTML()||{}).html||""):""'); if (w) Object.keys(P).forEach(k => { P[k] = P[k].split(w).join(""); });   // WALKLIST: 🚶 Walk the house is the one new thing on 🗺 Rooms (test_walk_house_list pins it)
@@ -148,7 +146,7 @@ const sansTs = jobs => { const o = JSON.parse(JSON.stringify(jobs)); return o; }
     // a chore with no room of its own whose words say kitchen (how Bring in / Mom's list leave a row): guessed only into her rooms
     F.A.run('householdData.jobs.x_k={label:"Wipe the kitchen counters",who:"mom",cad:"daily",area:"cleaning",status:"active",src:{kind:"new"},ts:Date.now()}; householdOnValue(householdData);');
     ok(F.A.run('hhRoomOf(hhJobs().x_k)') === "any", "a guessed room that is not hers lands in \"Not a room\" (was: the built-in kitchen)", F.A.run('hhRoomOf(hhJobs().x_k)'));
-    ok(howeIn(textOf(draw(F, HH("room") + ' hhOpenRoom="any";'))).length === 0 && !/🚪 kitchen\b/.test(textOf(draw(F, HH("review")))), "…and no raw built-in room id shows for it");
+    ok(howeIn(textOf(draw(F, HH("rooms") + ' hhRmSel="any";'))).length === 0 && !/🚪 kitchen\b/.test(textOf(draw(F, HH("review")))), "…and no raw built-in room id shows for it");
     F.A.run('delete householdData.jobs.x_k; householdOnValue(householdData);');
     // her first room of her own (🚪 Edit rooms ▸ + Add room)
     m = F.mark();
@@ -293,7 +291,7 @@ const sansTs = jobs => { const o = JSON.parse(JSON.stringify(jobs)); return o; }
     ok(/Craft room/.test(textOf(P["🗺 Rooms ▸ own"])) && /Tidy the craft table/.test(textOf(P["🗺 Rooms ▸ own"])), "🗺 Rooms ▸ Craft room shows its chore");
     ok(/Hall bath/.test(textOf(P["🗺 Rooms ▸ bath"])) && /Scrub the sink/.test(textOf(P["🗺 Rooms ▸ bath"])), "🗺 Rooms ▸ Hall bath shows its chore");
     ok(/Kitchen/.test(textOf(P["Household ▸ rooms"])) && /⬇️ Downstairs/.test(textOf(P["Household ▸ rooms"])) && /⬆️ Upstairs/.test(textOf(P["Household ▸ rooms"])), "🗺 Rooms: her floors and rooms across the top");
-    ok(/Rooms in the order of your list/.test(textOf(P["🚪 Room view ▸ kitchen"])) && !/front door/.test(textOf(P["🚪 Room view ▸ kitchen"])), "🚪 Room view: her list's order, not the Howe walking order");
+    ok(!/front door/.test(textOf(P["Household ▸ rooms"])), "🗺 Rooms: no Howe walking order (HHTABS 2026-12-08: the 🚪 Room page that said it is gone)");
     ok(/Craft room/.test(textOf(P["By person"])) && /Hall bath/.test(textOf(P["By person"])), "👤 By person: the 🚪 Room ▾ filter lists her rooms");
     ok(JSON.stringify(W.j("ktRows()")) === JSON.stringify(ids.filter(id => J[id].room === "kitchen")), "🍳 Kitchen tab finds the chore in her kitchen (room id \"kitchen\")");
     ok(W.A.run('hhRoomOf({label:"Wipe the kitchen table",area:"cleaning",who:"mom"})') === "kitchen" && W.A.run('hhRoomOf({label:"Make the bunk beds",area:"cleaning",who:"nora"})') === "any", "a chore with no room: \"kitchen\" words land in her kitchen; a guess that is not hers lands in Not a room");

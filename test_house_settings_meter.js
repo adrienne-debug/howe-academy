@@ -75,10 +75,10 @@ console.log("3. The need meter");
   ok("as needed has no meter", c.hhNeed(J[SUNNY])===null&&c.hhNeedPct(J[SUNNY])===-1);
   ok("intervals: Mon+Thu → 4 days, Sat → 7, every 28 days → 28, a 4-week cycle → 28", c.hhInterval({cad:"wk:0,3"})===4&&c.hhInterval({cad:"sat"})===7&&c.hhInterval({cad:"28d"})===28&&c.hhInterval({cad:"wk:5",cycW:1})===28);
   ok("chips: red for never / 200%+, amber for 100%+, green under", /#fee2e2/.test(c.hhNeedChip(J[DUST]))&&/#fef3c7/.test(c.hhNeedChip(J[VAC]))&&/⏳ 143% · 10 d \/ 7/.test(c.hhNeedChip(J[VAC]))&&/⏳ never in 8 wk/.test(c.hhNeedChip(J[DUST])));
-  const el={}; c.hhToggleWho("lincoln"); c.renderHousehold(el); const order=h=>[VAC,WIPE,DUST].map(id=>h.indexOf("hhPickToggle('"+id+"','area')")).join(",");
+  /* HHTABS (2026-12-08): Household opens on 🗺 Rooms; the sort is on 📋 All chores */ const el={}; c.hhGo("review"); c.hhToggleWho("lincoln"); c.renderHousehold(el); const order=h=>[VAC,WIPE,DUST].map(id=>h.indexOf("hhPickToggle('"+id+"','area')")).join(",");
   const o1=order(el.innerHTML); c.hhSortToggle(); c.renderHousehold(el); const o2=order(el.innerHTML);
   const pos=o2.split(",").map(Number); ok("the sort chip: list order by default; most behind first puts Dust, then Vacuum, then Wipe", /list order/.test(el.innerHTML)&&pos[2]<pos[0]&&pos[0]<pos[1]&&o1!==o2, [o1,o2]);
-  c.hhGo("room"); c.get('hhOpenRoom=hhRoomOf(hhJobs()["'+DUST+'"])'); c.renderHousehold(el); ok("the Room view sorts the same way and shows the chips", /⏳ never in 8 wk/.test(el.innerHTML)&&/hhSortToggle/.test(el.innerHTML));
+  c.hhGo("levels"); c.renderHousehold(el); ok("the sort chip is on 📋 All chores only (HHTABS 2026-12-08: the 🚪 Room page went; most behind first is 🏠 Whole house)", !/hhSortToggle/.test(el.innerHTML));
 }
 ok("no 🔀", src.indexOf("🔀")<0);
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

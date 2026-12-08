@@ -29,7 +29,7 @@ console.log("── ✎ + 🚫 on a kitchen row ──");
   ok("the row's buttons: ✎ Edit and 🚫 Retire", /<edit k_close>/.test(h)&&/ktRetire\('k_close'\)">🚫 Retire/.test(h));
   ok("not in Mom mode → no buttons", mk({mom:false}).ktActsHTML("k_close")==="");
   c.ktRetire("k_close");
-  ok("Retire asks first, naming the row and owner, and says where it goes", /Retire "Kitchen close-down \(counters \+ stove\)" \(Mom\)\?/.test(c.confirms[0])&&/Household ▸ 📋 Review/.test(c.confirms[0]));
+  ok("Retire asks first, naming the row and owner, and says where it goes", /Retire "Kitchen close-down \(counters \+ stove\)" \(Mom\)\?/.test(c.confirms[0])&&/Household ▸ ⋯ More ▸ 📋 All chores/.test(c.confirms[0]));   // HHTABS 2026-12-08: 📋 Review renamed 📋 All chores, under ⋯ More
   ok("…then the existing verdict write retires it", c.J.k_close.status==="retired"&&c.writes.some(w=>w[1]==="household/jobs/k_close/verdict"&&w[2]==="retire"));
   const n=mk({say:false}); n.ktRetire("k_close"); ok("saying no changes nothing", n.J.k_close.status==="active"&&n.writes.length===0); }
 console.log("── Pull in: ✕ Dismiss ──");

@@ -88,7 +88,7 @@ console.log("── the framed pages ──");
   ok("Mastery keeps its own frame line (KC_PLAY) — it passes 'mastery', which lights School now", /mdFrameOn\("mastery"\)\)\?\(mwBanner\([^)]*\)\+mpSubnav\('mastery'\)\):''/.test(fn("_renderMasteryInner")));
 }
 console.log("── nothing else moved ──");
-ok("mpGoto still starts the same way", /^function mpGoto\(v\)\{ mpSubView=v; if\(typeof mpKitchenNote==="function"\) mpKitchenNote\(v\);/.test(fn("mpGoto").replace(/\/\*HSCHED\*\/(?:(?!\/\*HSCHED)[\s\S])*?\/\*HSCHED_\*\/ ?/g,"")));   // HSCHED 2026-12-05: its Day reset (a new open of Household) is read past
+ok("mpGoto still starts the same way", /^function mpGoto\(v\)\{ mpSubView=v; if\(typeof mpKitchenNote==="function"\) mpKitchenNote\(v\);/.test(fn("mpGoto").replace(/\/\*(?:HSCHED|HHTABS)\*\/(?:(?!\/\*(?:HSCHED|HHTABS))[\s\S])*?\/\*(?:HSCHED|HHTABS)_\*\/ ?/g,"")));   // HSCHED 2026-12-05 / HHTABS 2026-12-08: their resets on a new open of Household are read past
 ok("no new Mom's Day sub-view was invented (SS_OTHER_VIEWS unchanged in meaning)", !/mpSubView==='school'|mpSubView="school"|mpSubView==='notebook'/.test(src));
 ok("the top nav's own Notebook / Mastery / Units tabs are untouched", /<button class="nav-tab" onclick="showTab\('notebook'\)" data-tab="notebook">Notebook<\/button>/.test(src)&&/<button class="nav-tab" onclick="showTab\('units'\)" data-tab="units">Units<\/button>/.test(src));
 ok("the blocks write nothing to Firebase", !/db\.|\.ref\(/.test(block)&&!/db\.|\.ref\(/.test(fn("mpSubnav")));

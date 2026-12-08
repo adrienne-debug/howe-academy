@@ -46,7 +46,8 @@ ok("boardStatPop is still called (Kids today pop-ups)", (src.match(/boardStatPop
 console.log("\n── comments brought up to date ──");
 ok("grabs pay through bankDirect, and the comment says so", /bankDirect\(kid, _paid/.test(fn("_gbEarn")) && /straight to the Star Bank \(bankDirect, no day-claim gate\)/.test(src) && !/SAME pipeline as routine chores: addKidPoints/.test(src));
 ok("a step moved to Morning keeps its stars, and the comment says so", !/a step moved there loses its stars/.test(src) && /moved there keeps its stars and schedule/.test(src));
-ok("hhView's comment lists every view the chip row has", /let hhView="review";\s+\/\/ "review" \| "habits" \| "week" \| "area" \| "room" \| "levels" \| "rot" \| "laundry" \| "kitchen" \| "once" \| "proj" \| "today"/.test(src));
+// HHTABS 2026-12-08: Household opens on 🗺 Rooms; the row is Rooms · Schedule · By person · Laundry · ⋯ More (All chores · Projects · Turns · Levels)
+ok("hhView's comment lists every view the chip row has", /let hhView="rooms";\s+\/\/ HHTABS: Household opens on 🗺 Rooms · "rooms" \| "today" \| "week" \| "person" \| "laundry" \| ⋯ More: "review" \| "proj" \| "rot" \| "levels"/.test(src));
 
 console.log("\n── the app's main script still compiles ──");
 {

@@ -210,7 +210,7 @@ for (const [name, o] of MODES) {
   ok(name + ": By person = before (Today · This week · Schedule · Settings · Habits), with 📝 To do under 📅 Today", at > 0 && ap.slice(0, at) + ap.slice(at + pc.length) === bp && ap.slice(0, at).indexOf("📅 Today") > 0 && ap.slice(at + pc.length).indexOf("📈 Habits") > 0);
   for (const rid of ["kitchen", "living", "__none"]) ok(name + ": the " + rid + " page is byte-for-byte as before", without(c, () => roomPage(c, rid)) === roomPage(c, rid));
   c.get('hhView="laundry"'); const lw = c.hwLaundryCardHTML();
-  ok(name + ": the ☑️ pile under ⋯ More and the Laundry page's schedule card are as before", without(c, () => c.hhOnceHTML()) === c.hhOnceHTML() && /☑️ The pile/.test(c.hhOnceHTML()) && without(c, () => c.hwLaundryCardHTML()) === lw && /This week/.test(lw) && !/📝 To do|🔴 Now/.test(lw), lw.slice(0, 200));
+  ok(name + ": the Laundry page's schedule card is as before (HHTABS 2026-12-08: the ☑️ pile page is gone)", without(c, () => c.hwLaundryCardHTML()) === lw && /This week/.test(lw) && !/📝 To do|🔴 Now/.test(lw), lw.slice(0, 200));
   ok(name + ": drawing every page wrote nothing", c.writes.length === 0, c.writes);
 }
 

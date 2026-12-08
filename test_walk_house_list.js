@@ -101,7 +101,7 @@ const CAD_OK = c => /^(daily|2w|28d|42d|asneeded)$/.test(c) || /^wk:[0-6](,[0-6]
     ok(textOf(roomPage(O, "")).indexOf(BTN) >= 0 && textOf(roomPage(O, "kitchen")).indexOf(BTN) >= 0, "the button is on 🏠 Whole house and on a room's page in 🗺 Rooms (Mom)");
     const p = roomPage(O, "kitchen"); ok(p.indexOf(BTN) < p.indexOf("+ Add a chore") && p.indexOf("+ Add a chore") - p.indexOf(BTN) < 400, "it sits right above + Add a chore / ＋ Suggest chores");
     ok(textOf(draw(O, MOMV("house") + ' hhView="rooms"; hhRmSel="kitchen"; hhRmEditing=true;')).indexOf(BTN) < 0, "not while 🚪 Edit rooms is open");
-    ok(["review", "person", "week", "area"].every(v => textOf(draw(O, MOMV("house") + ' hhView="' + v + '"; hhRmEditing=false;')).indexOf(BTN) < 0), "only in 🗺 Rooms (not 📋 Review, 👤 By person, 📆 Week, 🗂 Area)");
+    ok(["review", "person", "week"].every(v => textOf(draw(O, MOMV("house") + ' hhView="' + v + '"; hhRmEditing=false;')).indexOf(BTN) < 0), "only in 🗺 Rooms (not 📋 All chores, 👤 By person, 📆 Week)");   // HHTABS 2026-12-08: 📋 Review renamed 📋 All chores; the 🗂 Area page went (its old way in lands on 🗺 Rooms)
     O.A.run("haMomOff()"); const np = roomPage(O, ""); O.A.run('hhView="rooms"; whOpenNow()');
     ok(textOf(np).indexOf(BTN) < 0 && O.A.run("whOpen") === false, "Mom mode off: no button, and whOpenNow does nothing");
     OB.A.run("haMomOff()"); ok(roomPage(OB, "") === np && roomPage(OB, "kitchen") === roomPage(O, "kitchen"), "Mom mode off: Whole house and a room page are byte-identical to before");
