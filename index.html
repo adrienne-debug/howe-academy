@@ -29721,7 +29721,7 @@ function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(
 function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
   if(hpgShowing()) active='health';
   const on=w=>active==='health'&&hpgWho===w;
-  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
+  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+/*HPARENTS*/((typeof hpWeighChip==="function"&&!hpWeighChip(active))?'':/*HPARENTS_*/chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*HPARENTS*/)/*HPARENTS_*//*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
 }
 function hpgGo(w){ hpgWho=(hpgPeople().indexOf(w)>=0)?w:"today"; mpGoto('health'); }
 function hpgShowing(){ try{ return tab==="moms-plan"&&mpSubView==="health"&&!momSchedView; }catch(e){ return false; } }
@@ -29762,7 +29762,7 @@ function medRowHTML(chip){
   const who=(typeof medWho!=="undefined")?medWho:null, n=w=>(typeof medCountOf==="function")?medCountOf(w):0;
   return '<div id="mp-health-row" class="mp-sub">'+chip(false,"hpgGo('today')",'📋 Today')
     +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')
-    +chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')+medChipHTML('meds',chip)+'</div>';
+    +/*HPARENTS*/((typeof hpWeighChip==="function"&&!hpWeighChip('meds'))?'':/*HPARENTS_*/chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')/*HPARENTS*/)/*HPARENTS_*/+medChipHTML('meds',chip)+'</div>';
 }
 // A person's Health page calls medCardHTML(who) (health.js, typeof-guarded): fetch meds.js the first time one opens, then draw it again
 function medEnsure(){ if(typeof medCardHTML!=="function"&&typeof haLazyLoad==="function") haLazyLoad("meds").then(function(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); },function(){}); }
@@ -29774,6 +29774,26 @@ function renderMPMeds(el){
     function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
 }
 // MEDS_END
+// HEALTHPARENTS_START — ❤️ Health slice 5, "Mom's and Dad's pages" (PLAN_health_category_2026-11-17.md §4 and slice 5; her "start
+// those other 9", 2026-12-05). The plan, §4: Mom's page holds "⚖️ Weigh-In · 🩸 Period · 🫀 Blood pressure · 🌡 Symptoms. Today's one
+// long page becomes folding cards in the same order, with the same data and the same saves" (drawn open here, not folded: a question
+// for her); Dad's holds "🫀 Blood pressure (the card from Dad's Day, which stays there too)". Her answers 2026-11-18 ("Decided so far" row 5): her Weigh-In is "Yours only"; Dad's own weight
+// page comes later (not built here).
+//   · The cards: health.js HPCARDS (below its marker), in slice 1's slot healthPersonCardsHTML(who). Mom's are renderMPWeigh's own
+//     cards (renderMPWeigh("cards"), one tagged line there), so the numbers and every save are the Weigh-In page's. Dad's is his
+//     Dad's Day card, mdCardBPDad(), which stays on Dad's Day too.
+//   · The ⚖️ Weigh-In chip leaves the Health row where her page shows those cards: Mom here (WELLPRIV's wpHerOk) and Take over on (the
+//     person pages need it). Anywhere else the row is as before: Dad's link keeps the chip and WELLPRIV's lock behind it, and a
+//     family with Take over off keeps the chip. The Weigh-In page itself stays (Home Base's "Full view →" opens it), its chip lit.
+//   · Saves nothing new. Reads no wellness feed: the cards draw what this device already holds (WELLPRIV decides what that is).
+function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the Health row
+  try{
+    if(active==='weigh'&&!(typeof hpgShowing==="function"&&hpgShowing())) return true;   // on the Weigh-In page itself: lit, as before
+    return !((typeof momHere==="function"&&momHere())&&(typeof wpHerOk!=="function"||wpHerOk())&&(typeof hhTakeoverOn==="function"&&hhTakeoverOn()));
+  }catch(e){ return true; }
+}
+// ⇢ health.js: HPCARDS
+// HEALTHPARENTS_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
@@ -30340,6 +30360,7 @@ function renderMPWeigh(el){
     <div class="note" style="margin-top:9px">Comparisons line up the <b>same cycle day, 4 weeks apart</b> — so a premenstrual bump isn't mistaken for fat. Truest read is <b>follicular (days ~7–12)</b>.</div>
   </div></details>`;
 
+  /*HPARENTS*/if(el==="cards") return '<div class="mwv" style="display:flex;flex-direction:column;gap:11px;margin-bottom:10px"><style>'+MW_CSS+'</style>'+currentCard+(mwCycleShown()?periodCard:'')+comparisonCard+trendCard+logCard+bpCard+symCard+historyCard+(mwCycleShown()?cycleCard:'')+'</div>';   // ❤️ HEALTHPARENTS: the same cards, same order, for Mom's Health page/*HPARENTS_*/
   el.innerHTML=`<div class="mwv" style="font-family:'DM Sans',sans-serif;padding-bottom:28px">
     <style>${MW_CSS}</style>
     ${mwBanner(own?'Weekly weigh-in · read against your cycle':'Weekly weigh-in')}
