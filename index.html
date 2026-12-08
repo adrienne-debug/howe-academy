@@ -29848,7 +29848,8 @@ function mrLineHTML(k){ return mrOn()?medLineHTML(k):""; }
 // her rule 11/17 "Yes, every area": a page per animal with Now · To do · Schedule. This block is only the door: the 🐾 Animals chip
 // on the Health row (once the family has an animal or an animal chore), the page's route (mpSubView 'animals'), 📋 Today's 🐾 slot,
 // and a to-do's tag. The pages are house.js (ANIMALS), fetched when they open. The rows stay in household/jobs and on every list
-// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag).
+// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag),
+// household/jobs/<id>/animals/<aid> (each animal past the first; her ask 2026-12-08 "you can pick more than one animal").
 AREA_VIEWS.animals=["health"];      // 🧩 AREAS: goes with ❤️ Health
 SS_OTHER_VIEWS.push("animals");     // not a Today page: no jump row
 var anWho="";   // the Animals page showing: "" = the list, else an animal's id (this device's memory only)

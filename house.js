@@ -1324,6 +1324,12 @@ function hwLaundryCardHTML(){ try{ if(hwFilter().k!=="laundry") return hwCardHTM
 //     chores stay, their tag no longer points anywhere, so they show under "Not tagged yet").
 //   · The tag: household/jobs/<id>/animal = an animal's id. Written ONLY when she taps an animal on a row. The app's guess (the
 //     animal's name in the chore's words, else its kind, when exactly one animal fits) is drawn dashed and never saved by itself.
+//   · Several animals (her ask 2026-12-08: "can we make it where an animal chore you can pick more than one animal because like water
+//     dogs would be more than one"): household/jobs/<id>/animals/<aid> = true for each one past the first. A row's animals = its
+//     `animal` plus the keys of its `animals` (anTagsOf), so every tag saved before reads exactly as it did and nothing is moved.
+//     ＋ Another animal opens the row; each chip then adds or takes off one animal (anTagFlip: one targeted path). The chore is still
+//     one row on one person's list: it only shows on each of its animals' pages. Remove takes the animal out of these maps too.
+//   · 🐸 (her ask 2026-12-08: "also can we add a frog emoji please"): frogs, toads and tadpoles, before the 🐾 catch-all.
 //   · An animal's page: 🔴 Now = today's care for it and who has it (the rooms' 🔴 Now rows, rnRows: the lists, or today's plan);
 //     📝 To do = the room card's To do (its rows, its Send to… / ⏸ / ✓ writes) with the animal in place of the room, ＋ To-do saving
 //     one one-time job through hhAddSave as a room's does, with area animals and the tag in that same write (ANIMALSDOOR's line in
@@ -1336,12 +1342,16 @@ function hwLaundryCardHTML(){ try{ if(hwFilter().k!=="laundry") return hwCardHTM
 let anAddOpen=false, anEditId="", anDelId="", anRetag="", anForm={name:"",emoji:"🐾"}, anTdOpen={}, anWkAid="", anWk=0, anDay="", _anAll=false;
 const AN_KINDS=[["🐕","dogs?|pupp(?:y|ies)"],["🐈","cats?|kittens?|litter"],["🐇","rabbits?|bunn(?:y|ies)|hay|hutch"],["🐹","hamsters?|guinea pigs?|gerbils?|mice|mouse|rats?"],
   ["🐟","fish|aquarium"],["🦎","lizards?|geckos?|reptiles?|crickets?|snakes?|turtles?|tortoises?"],["🐦","birds?|parakeets?|budgies?"],["🐔","chickens?|hens?|coop|eggs?"],
-  ["🐴","horses?|pon(?:y|ies)"],["🐐","goats?"],["🐄","cows?|calf|calves"],["🐾",""]];
+  ["🐴","horses?|pon(?:y|ies)"],["🐐","goats?"],["🐄","cows?|calf|calves"],["🐸","frogs?|toads?|tadpoles?"],["🐾",""]];
 function anOn(){ try{ return typeof renderMPAnimals==="function"&&typeof anCare==="function"&&(typeof areaOn!=="function"||areaOn("health"))&&typeof hhTakeoverOn==="function"&&hhTakeoverOn(); }catch(e){ return false; } }
 function anGone(j){ return !_anAll&&typeof anCare==="function"&&anCare(j)&&anOn(); }   // left out of the Household pages
 function anWithAll(fn){ const was=_anAll; _anAll=true; try{ return fn(); } finally{ _anAll=was; } }   // the Household readers, animal rows included
 function anMom(){ return typeof momHere==="function"&&momHere(); }
-function anTagOf(j){ return (j&&j.animal&&anTagOk(j.animal))?String(j.animal):""; }
+// A row's animals, in list order: its `animal` and every key of its `animals` map that is still on the list. anTagOf = the first ("" = none).
+function anTagsOf(j){ if(!j) return []; const s={}, M=j.animals; if(j.animal) s[String(j.animal)]=1; if(M&&typeof M==="object") Object.keys(M).forEach(function(k){ if(M[k]) s[k]=1; });
+  return anIds().filter(function(aid){ return s[aid]; }); }
+function anTagOf(j){ return anTagsOf(j)[0]||""; }
+function anHas(j,aid){ return !!j&&!!aid&&(String(j.animal||"")===aid||!!(j.animals&&typeof j.animals==="object"&&j.animals[aid]))&&anTagOk(aid); }
 function anName(aid){ const a=anList()[aid]; return a?(a.emoji||"🐾")+" "+a.name:""; }
 function anRx(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 // The guess for a row (never saved): her animal's name in the words; else its kind's words; only when exactly one animal fits.
@@ -1354,11 +1364,11 @@ function anGuess(j){ const l=" "+String((j&&j.label)||"").toLowerCase()+" ", A=a
 function anRows(){ const J=hhJobs(), A=anIds(), P=HH_WHO;
   return Object.keys(J).filter(function(id){ return anCare(J[id]); }).sort(function(a,b){ const x=J[a], y=J[b], ta=anTagOf(x), tb=anTagOf(y);
     return ((ta?A.indexOf(ta):-1)-(tb?A.indexOf(tb):-1))||(P.indexOf(x.who)-P.indexOf(y.who))||(SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
-function anOf(aid){ const J=hhJobs(); return anRows().filter(function(id){ return anTagOf(J[id])===aid&&hhLaneOf(J[id])!=="once"; }); }
+function anOf(aid){ const J=hhJobs(); return anRows().filter(function(id){ return anHas(J[id],aid)&&hhLaneOf(J[id])!=="once"; }); }
 // Today, from the rooms' own 🔴 Now rows (the lists, or today's stored plan), animal rows included: {id: {who, done, late, over}}
 function anToday(){ return anWithAll(function(){ return hwToday({k:"animal"}); }); }
 function anNow(aid,T){ const J=hhJobs(), L=function(c){ return c.late<0?1e4:(c.late||0); };
-  return Object.keys(T).filter(function(id){ return J[id]&&anCare(J[id])&&hhLaneOf(J[id])!=="once"&&anTagOf(J[id])===aid; })
+  return Object.keys(T).filter(function(id){ return J[id]&&anCare(J[id])&&hhLaneOf(J[id])!=="once"&&anHas(J[id],aid); })
     .sort(function(a,b){ return (+!!T[a].done-+!!T[b].done)||(L(T[b])-L(T[a]))||(SL_SLOTS.indexOf(J[a].slot)-SL_SLOTS.indexOf(J[b].slot))||((J[a].order||0)-(J[b].order||0))||(a<b?-1:1); }); }
 function anDoneChip(ids,T){ return ids.length?'<span style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap">'+ids.filter(function(id){ return T[id].done; }).length+' of '+ids.length+' done</span>':''; }
 function anTap(id){ if(typeof hcGoOk==="function"&&hcGoOk(id)) hcGo(id); }
@@ -1397,18 +1407,19 @@ function anListHTML(){ const mom=anMom(), ids=anIds(), J=hhJobs(), T=anToday(); 
   if(mom) inner+=anAddOpen?anFormHTML(''):'<div style="padding:8px 0 2px">'+_hhBtn("anAddToggle()",'＋ Add an animal',false,'#A0622D')+'</div>';
   let h=anCard('🐾 Your animals',inner);
   const rows=anRows().filter(function(id){ return hhLaneOf(J[id])!=="once"||!anTagOf(J[id]); });
-  let t='<div style="font-size:11.5px;color:var(--muted);padding:6px 0 2px">'+(ids.length?'Tap the animal each chore is for. A dashed one is a guess from the words: nothing is saved until you tap.':'Add your animals first, then tag each chore here.')+'</div>';
+  let t='<div style="font-size:11.5px;color:var(--muted);padding:6px 0 2px">'+(ids.length?'Tap the animal each chore is for; ＋ Another animal when it is for more than one. A dashed one is a guess from the words: nothing is saved until you tap.':'Add your animals first, then tag each chore here.')+'</div>';
   const loose=rows.filter(function(id){ return !anTagOf(J[id]); }), tagged=rows.filter(function(id){ return !!anTagOf(J[id]); });
   if(loose.length) t+='<div style="'+HP_HEAD+';padding-left:0">Not tagged yet · '+loose.length+'</div>'+loose.map(function(id){ return anTagRow(id,mom,ids); }).join('');
   if(tagged.length) t+='<div style="'+HP_HEAD+';padding-left:0">Tagged · '+tagged.length+'</div>'+tagged.map(function(id){ return anTagRow(id,mom,ids); }).join('');
   if(!rows.length) t+=anMuted('No animal chores. A chore is one when its Area is 🐾 Animals (in 🧹 Household’s chore card).');
   return h+anCard('🏷 Which animal is it for?',t); }
-// One chore with its tag: untagged → every animal (the guess dashed); tagged → its animal, tap to change.
-function anTagRow(id,mom,ids){ const j=hhJobs()[id], cur=anTagOf(j), g=cur?"":anGuess(j), open=!cur||anRetag===id;
-  const chip=function(aid,txt,on,dashed){ return mom?'<button onclick="anTag(\''+id+'\',\''+aid+'\')" style="padding:3px 8px;border-radius:14px;border:1.5px '+(dashed?'dashed':'solid')+' '+(on||dashed?'#A0622D':'#e5e7eb')+';background:'+(on?'#A0622D':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+txt+'</button>':(on?_hhChip(txt,'#fdf2e9','#A0622D'):''); };
+// One chore with its tag: untagged → every animal (the guess dashed), a tap tags it to that one; tagged → its animals, a tap (or
+// ＋ Another animal) opens every chip, each tap then adds or takes off one animal; ✕ No animal clears them all.
+function anTagRow(id,mom,ids){ const j=hhJobs()[id], cur=anTagsOf(j), g=cur.length?"":anGuess(j), open=!cur.length||anRetag===id;
+  const chip=function(aid,txt,on,dashed,fn){ return mom?'<button onclick="'+fn+'(\''+id+'\',\''+aid+'\')" style="padding:3px 8px;border-radius:14px;border:1.5px '+(dashed?'dashed':'solid')+' '+(on||dashed?'#A0622D':'#e5e7eb')+';background:'+(on?'#A0622D':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+txt+'</button>':(on?_hhChip(txt,'#fdf2e9','#A0622D'):''); };
   let tags='';
-  if(cur&&!open) tags=mom?'<button onclick="anRetagOpen(\''+id+'\')" title="Change" style="padding:3px 8px;border-radius:14px;border:1.5px solid #A0622D;background:#A0622D;color:#fff;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+esc(anName(cur))+'</button>':_hhChip(esc(anName(cur)),'#fdf2e9','#A0622D');
-  else if(ids.length) tags=ids.map(function(aid){ return chip(aid,esc(anName(aid))+(aid===g?'?':''),aid===cur,aid===g); }).join('')+(cur&&mom?chip('','✕ No animal',false,false)+_hhBtn("anRetagOpen('')",'Keep',false,'#64748b'):'');
+  if(cur.length&&!open) tags=mom?'<button onclick="anRetagOpen(\''+id+'\')" title="Change" style="padding:3px 8px;border-radius:14px;border:1.5px solid #A0622D;background:#A0622D;color:#fff;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+cur.map(function(aid){ return esc(anName(aid)); }).join(' · ')+'</button>'+_hhBtn("anRetagOpen('"+id+"')",'＋ Another animal',false,'#A0622D'):cur.map(function(aid){ return _hhChip(esc(anName(aid)),'#fdf2e9','#A0622D'); }).join('');
+  else if(ids.length) tags=ids.map(function(aid){ return chip(aid,esc(anName(aid))+(aid===g?'?':''),cur.indexOf(aid)>=0,aid===g,cur.length?'anTagFlip':'anTag'); }).join('')+(cur.length&&mom?chip('','✕ No animal',false,false,'anTag')+_hhBtn("anRetagOpen('')",'Done',false,'#64748b'):'');
   const tap=anTapAttr(id);
   return '<div style="padding:6px 0;border-bottom:1px solid #f3f4f6"><div'+tap+' style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600'+(tap?';cursor:pointer':'')+'"><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px">'+esc(j.label||'')+'</span><span style="font-size:11.5px;font-weight:800;color:'+hhRmCol(j.who)+';white-space:nowrap">'+esc(hhWhoName(j.who))+'</span>'+_hhChip(esc(cadLabel(hhPlanCad(j))),'#f3f4f6','#475569')+'</div>'
     +(tags?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin:5px 0 0 24px">'+tags+'</div>':'')+'</div>'; }
@@ -1417,7 +1428,7 @@ function anAnimalHTML(aid){ const T=anToday(), n=anNow(aid,T), a=anList()[aid];
   let h=anCard('🔴 Now · '+esc(anName(aid))+anDoneChip(n,T),n.length?n.map(function(id){ return anNowRow(id,T[id]); }).join(''):anMuted('Nothing for '+esc(a.name)+' today.'+(anOf(aid).length?'':' Tag its chores on 🐾 All animals.')));
   return h+anTodoHTML(aid)+anSchedHTML(aid); }
 function anTdIds(aid){ const J=hhJobs(), t=_hhIsoLocal(Date.now()), grp=function(j){ return (j.hold||j.status==="retired")?0:1; };
-  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&j.area==="animals"&&anTagOf(j)===aid&&(j.status!=="retired"||rtdTicked(j,t)); })
+  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&j.area==="animals"&&anHas(j,aid)&&(j.status!=="retired"||rtdTicked(j,t)); })
     .sort(function(a,b){ const A=J[a], B=J[b]; return (grp(A)-grp(B))||String(A.from||"").localeCompare(String(B.from||""))||((A.ts||0)-(B.ts||0))||(a<b?-1:1); }); }
 function anTodoHTML(aid){ const J=hhJobs(), mom=anMom(), t=_hhIsoLocal(Date.now()), ids=anTdIds(aid), inp='padding:5px 7px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box';
   let h='<div style="'+HP_CARD+'"><div style="display:flex;gap:8px;align-items:center;padding:9px 12px"><span style="font-size:14px;font-weight:800;flex:1">📝 To do <span style="font-size:11px;font-weight:600;color:var(--muted)">one-time things for '+esc(anList()[aid].name)+'</span></span>'+(mom?_hhBtn("anTdToggle('"+aid+"')",anTdOpen[aid]?'Cancel':'＋ To-do',false,'#7c3aed'):'')+'</div>';
@@ -1430,7 +1441,7 @@ function anWkSet(aid){ if(anWkAid!==aid){ anWkAid=aid; anWk=0; anDay=""; } const
 function anWeek(d){ if(!anWkAid) return; anWkSet(anWkAid); const b=hwBounds(); anWk=Math.max(b[0],Math.min(b[1],anWk+d)); anDay=""; if(typeof renderAll==="function") renderAll(); }
 function anDayTap(iso){ anDay=(anDay===iso)?"":String(iso); if(typeof renderAll==="function") renderAll(); }
 function anSchedData(aid){ const J=hhJobs();
-  return anWithAll(function(){ return hwWeekData({k:"animal",id:aid},anWk); }).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&anCare(J[id])&&anTagOf(J[id])===aid) c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
+  return anWithAll(function(){ return hwWeekData({k:"animal",id:aid},anWk); }).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&anCare(J[id])&&anHas(J[id],aid)) c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
 function anSchedHTML(aid){ anWkSet(aid); const mode=hhEngineMode(), J=hhJobs(), t=hpToday(), b=hwBounds(), D=anSchedData(aid), days=D.map(function(d){ return d.iso; });
   const nb=function(d,txt,dis){ return '<button onclick="anWeek('+d+')"'+(dis?' disabled':'')+' style="padding:1px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:800;cursor:pointer;'+(dis?'opacity:.3':'')+'">'+txt+'</button>'; };
   const tap=function(id){ return (typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="event.stopPropagation();anTap(\''+id+'\')"':''; };
@@ -1479,17 +1490,34 @@ function anEditSave(aid,name,emoji){ if(!anMom()||!anTagOk(aid)) return null; co
   const upd={}, P="household/animals/"+aid+"/"; if(name!==a.name){ upd[P+"name"]=name; a.name=name; } if(AN_KINDS.some(function(k){ return k[0]===emoji; })&&emoji!==a.emoji){ upd[P+"emoji"]=emoji; a.emoji=emoji; }
   if(Object.keys(upd).length){ householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); }
   anEditId=""; anRedraw(); return upd; }
-// Remove (after "Remove?"): household/animals/<id> only. Its chores keep their rows; their tag now points nowhere (they show as not tagged).
-function anRemove(aid){ if(!anMom()||!anTagOk(aid)||anDelId!==aid) return null;
-  delete householdData.animals[aid]; householdOnValue(householdData); if(_hhWrite()) db.ref("household/animals/"+aid).remove();
+// Remove (after "Remove?"): household/animals/<id>. Its chores keep their rows; a row's `animal` that was this one now points nowhere
+// (it shows as not tagged, as before). A row that has it among several (household/jobs/<id>/animals/<aid>) loses it there, in the same
+// one multi-path update (2026-12-08); with none of those, the one remove as before.
+function anRemove(aid){ if(!anMom()||!anTagOk(aid)||anDelId!==aid) return null; const J=hhJobs(), upd={};
+  Object.keys(J).forEach(function(id){ const M=J[id]&&J[id].animals; if(M&&typeof M==="object"&&M[aid]!==undefined){ upd["household/jobs/"+id+"/animals/"+aid]=null; delete M[aid]; if(!Object.keys(M).length) delete J[id].animals; } });
+  delete householdData.animals[aid]; householdOnValue(householdData);
+  if(Object.keys(upd).length){ upd["household/animals/"+aid]=null; if(_hhWrite()) db.ref().update(upd); } else if(_hhWrite()) db.ref("household/animals/"+aid).remove();
   anDelId=""; anEditId=""; if(anWho===aid) anWho=""; anRedraw(); return aid; }
 // The tag: household/jobs/<id>/animal = an animal's id ("" = no animal → null). Only an animal chore; nothing when it is already so.
+// This row is for that one animal only, so a row with several also loses its household/jobs/<id>/animals (one multi-path update).
 function anTag(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!anCare(j)) return null; aid=aid?String(aid):"";
-  if(aid&&!anTagOk(aid)) return null; const was=j.animal===undefined?"":String(j.animal); anRetag="";
-  if(was===aid){ anRedraw(); return null; }
-  if(aid) j.animal=aid; else delete j.animal; householdOnValue(householdData);
-  if(_hhWrite()) db.ref("household/jobs/"+id+"/animal").set(aid||null);
-  anRedraw(); return {["household/jobs/"+id+"/animal"]:aid||null}; }
+  if(aid&&!anTagOk(aid)) return null; const was=j.animal===undefined?"":String(j.animal), many=j.animals!==undefined, P="household/jobs/"+id+"/"; anRetag="";
+  if(was===aid&&!many){ anRedraw(); return null; }
+  const upd={}; if(was!==aid) upd[P+"animal"]=aid||null; if(many) upd[P+"animals"]=null;
+  if(aid) j.animal=aid; else delete j.animal; delete j.animals; householdOnValue(householdData);
+  if(many){ if(_hhWrite()) db.ref().update(upd); } else if(_hhWrite()) db.ref("household/jobs/"+id+"/animal").set(aid||null);
+  anRedraw(); return upd; }
+// One chip on an open row (2026-12-08, several animals): adds this animal (the row's first → household/jobs/<id>/animal, as a tag
+// always was; one more → household/jobs/<id>/animals/<aid> = true) or takes it off (whichever of the two holds it → null). The row
+// stays open for the next chip. One targeted update; nothing on any list moves (the tag is only which animal pages show it).
+function anTagFlip(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!anCare(j)) return null; aid=aid?String(aid):"";
+  if(!anTagOk(aid)) return null; const P="household/jobs/"+id+"/", upd={}, M=(j.animals&&typeof j.animals==="object")?j.animals:null;
+  if(anHas(j,aid)){ if(String(j.animal||"")===aid){ upd[P+"animal"]=null; delete j.animal; } if(M&&M[aid]!==undefined){ upd[P+"animals/"+aid]=null; delete M[aid]; if(!Object.keys(M).length) delete j.animals; } }
+  else if(!anTagsOf(j).length){ upd[P+"animal"]=aid; j.animal=aid; }
+  else { upd[P+"animals/"+aid]=true; j.animals=M||{}; j.animals[aid]=true; }
+  anRetag=id; householdOnValue(householdData);
+  if(_hhWrite()) db.ref().update(upd);
+  anRedraw(); return upd; }
 // ＋ To-do: a room's ＋ To-do with this animal in place of the room: one one-time job for Mom, waiting in the pile, anyone can do it,
 // no stars, area animals, tagged to this animal; hhAddSave makes and writes it (one set). The Add form's own draft is put back.
 function anTdSave(aid,label,emoji){
