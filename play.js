@@ -831,7 +831,7 @@ function plBinNewId(name){
   let n=1;const has=function(id){return PL_CATALOG.some(function(c){return c.id===id;});};while(has(pre+"-"+n))n++;return pre+"-"+n;
 }
 function plBinAddHtml(){
-  if(!plCatalogLive)return '<div style="padding:0 14px 8px;font-size:11px;color:var(--muted)">➕ New bin unlocks once the catalog is in the database (seeded once by Claude).</div>';
+  if(!plCatalogLive)return plCatalogSeedHtml();
   if(!plBinDraft)return '<div style="padding:0 14px 8px">'+plChip("➕ New bin",false,"#111827","plBinDraft={name:'',cat:'build',loc:''};plRender()")+'</div>';
   const d=plBinDraft;const inp='style="font:inherit;font-size:12.5px;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;background:#fff"';
   return '<div style="margin:0 14px 10px;padding:8px 10px;border:1.5px dashed #94a3b8;border-radius:10px;background:#f8fafc;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
@@ -859,6 +859,40 @@ function plBinRetire(id){
   if(plFB)db.ref('play/catalog/'+id+'/retired').set(true);
   plRender();
 }
+// CATALOGSEED_START — the one-time move of the built-in bin table into play/catalog (2026-12-08). The catalog code
+// above has waited for this node since 2026-09-14 ("seeded once by Claude") but a cloud session may never write the
+// live database (CLAUDE.md rule 1), so the seed is Mom's own tap in 👩 Mom ▸ 🧭 Room setup. The records are the
+// built-in table as-is (nulls left out — Firebase can't store them — photo kept as "", order = its place in the table),
+// so plCatalogApply turns them back into the same list in the same order: the room looks the same; ➕ New bin and
+// 🗑 retire turn on. Safe twice: it reads play/catalog first and writes nothing if anything is there. One multi-path
+// update of play/catalog/<id> children (never a set() of the node); ?dryrun=1 writes nothing.
+let plCatalogSeeding=false;
+function plCatalogSeedRecs(){
+  const out={}, day=new Date().toISOString().slice(0,10);
+  PL_CATALOG_BUILTIN.forEach(function(c,n){const r=JSON.parse(JSON.stringify(c));
+    Object.keys(r).forEach(function(k){if(r[k]===null)delete r[k];});
+    if(!r.photo)r.photo="";r.order=n+1;r.added=day;delete r.id;out[c.id]=r;});
+  return out;
+}
+function plCatalogSeedHtml(){
+  const msg='<div style="padding:0 14px 8px;font-size:11px;color:var(--muted)">➕ New bin unlocks once the catalog is in the database.';
+  if(!plMomAuthed())return msg+'</div>';
+  return msg+' One tap copies the '+PL_CATALOG_BUILTIN.length+' bins there — the room looks the same afterward.<div style="margin-top:6px">'+
+    plChip(plCatalogSeeding?"Saving…":"\u{1F4E6} Put the bins in the database",false,"#111827","plCatalogSeed()")+'</div></div>';
+}
+function plCatalogSeed(){
+  if(!plMomAuthed()||plCatalogLive||plCatalogSeeding)return;
+  if(!plFB||(typeof _dryRun==="function"&&_dryRun())){alert("Dry run — nothing was written.");return;}
+  if(!confirm("Copy the "+PL_CATALOG_BUILTIN.length+" bins into the database? The room looks the same; ➕ New bin and 🗑 retire turn on."))return;
+  plCatalogSeeding=true;plRender();
+  const done=function(m){plCatalogSeeding=false;if(m)alert(m);plRender();};
+  db.ref("play/catalog").once("value").then(function(s){
+    if(s.exists())return done("The bins are already in the database — nothing was written.");
+    return db.ref("play/catalog").update(plCatalogSeedRecs()).then(function(){done();});
+  }).catch(function(e){done("Couldn't save the bins: "+((e&&e.message)||e));});
+}
+window.plCatalogSeed=plCatalogSeed;
+// CATALOGSEED_END
 window.plBinAdd=plBinAdd;window.plBinRetire=plBinRetire;
 Object.defineProperty(window,"plBinDraft",{get:function(){return plBinDraft;},set:function(v){plBinDraft=v;}});
 // CATALOG_END
