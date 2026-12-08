@@ -102,9 +102,10 @@ const onLists = (L, label) => { const o = {}; Object.keys(L).forEach(k => { if (
   ok("…a tag pointing at no animal still reads as none", W.R('anTagsOf({animal:"an_gone"}).length===0&&anTagOf({animal:"an_gone"})===""&&anHas({animal:"an_gone"},"an_gone")===false') === true);
   if (W0) {
     const pages = Wx => [AN.rex, AN.max, AN.mochi, AN.bub].map(aid => animalsPage(Wx, aid)).concat([draw(Wx, "health", 'hpgWho="today";')]);
-    const P1 = pages(W), P0 = pages(W0);
+    const noChore = h => h.replace(/<div style="padding:8px 0 2px"><button onclick="anChoreAdd\(''\)"[^>]*>＋ Chore<\/button><\/div>/g, "").replace(/<button onclick="anChoreAdd\('[a-z_]*'\)"[^>]*>＋ Chore<\/button>/g, "");   // test_animal_chore_add.js's buttons (2026-12-08)
+    const P1 = pages(W).map(noChore), P0 = pages(W0);
     ok("each animal's page (Now · To do · Schedule) and 📋 Today's 🐾 slot: byte for byte main's house.js (merge base " + MB.slice(0, 8) + ")", P1.every((h, i) => h === P0[i]), P1.map((h, i) => h === P0[i]));
-    const L1 = animalsPage(W, ""), L0 = animalsPage(W0, "");
+    const L1 = noChore(animalsPage(W, "")), L0 = animalsPage(W0, "");
     ok("…the tag card: the same rows and chips, only the hint line and each tagged row's ＋ Another animal are new", L1.replace(/; ＋ Another animal when it is for more than one\./, ".").replace(/<button onclick="anRetagOpen\('[a-z_]+'\)" style="[^"]*">＋ Another animal<\/button>/g, "") === L0, strip(L1).slice(0, 300));
   } else console.log("  (main's house.js already has this, or no git here: the byte-for-byte page check is skipped)");
   const rex0 = animalsPage(W, AN.rex);
