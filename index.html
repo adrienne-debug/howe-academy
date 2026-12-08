@@ -11453,6 +11453,7 @@ function renderSchedule(el){
   // Stage 2: the kid's own "Mom's ready for you" banner — their page only, today only.
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=mlBannerHTML(kid); }catch(e){} }
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=hrKidButtonHTML(kid); }catch(e){} }   // 🙋 NEEDMOM: the kid's own page (hidden when Mom is here)
+  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof mrLineHTML==="function"){ try{ h+=mrLineHTML(kid); }catch(e){} }   // 💊 MEDREMIND: the medicine line (not a checklist row)
   if(day===_todayDay&&momHere()&&!momSchedView){ try{ const _hr=hrMomCardHTML((kid!=="all"&&kid!=="mom")?kid:null); if(_hr) h+='<div style="margin:0 0 10px">'+_hr+'</div>'; }catch(e){} }   // 🙋 NEEDMOM: who asked for Mom → ✓ Helped
   if(momHere()&&schedDayOffOpen) h+=schedRenderDayOffPicker(day);
   if(day===_todayDay&&typeof nstSheetHTML==="function") h+=nstSheetHTML();   // 🎄 HOLTODAY: its sheet, where Kid Off's picker opens
@@ -22205,6 +22206,7 @@ function hbAlertItems(){
     const byId={}; (src||[]).forEach(t=>{ if(t&&t.id) byId[t.id]=t; });
     hbClaimedWaiting().forEach(id=>{ const t=byId[id]||{}; add("check",id+"@"+claimed[id],(t.who?nm(t.who)+" — ":"")+(t.title||"a card"),"hb-now"); });
   }catch(e){}
+  try{ if(typeof mrAlerts==="function") mrAlerts().forEach(a=>add("med",a.key,a.label,"hb-now")); }catch(e){}   // 💊 MEDREMIND: a dose due (dings like a person waiting)
   // 🔴 close-out — the yes/no rows in 🔴 Now, study flags, spelling tests to grade
   kids.forEach(k=>{
     try{ rlBooks(k).forEach(b=>{ if(b&&b.finishClaim&&b.status!=="done") add("close","book_"+k+"_"+b.id,nm(k)+" finished "+(b.title||"a book")); }); }catch(e){}
@@ -22451,6 +22453,7 @@ function renderMomsDay(el){
     const _dp=kitDuePrepHTML();
     nowN+=_dp.n; h+=_dp.html;
   }catch(e){}
+  try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
   try{ const _lr=lrNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // LESSONRES: 🧺 check out / order by — due within two days → ✓ Got it
@@ -29774,6 +29777,25 @@ function renderMPMeds(el){
     function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
 }
 // MEDS_END
+// MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
+//   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
+//   in 🔴 Now on Home Base, the red number, and the ding on a device in Mom mode" · "A line at the top of that person's list page".
+//   The working out lives in meds.js (medDueList and the rest of its MEDREMIND); this is only the doors. Saves nothing.
+//   Where the medicine record loads: only where Mom mode is really on (momHereReal, the switch WELLPRIV reads for her private
+//   pages), never a kiosk, a kid's or General tablet, Dad's link (hbNotMomDevice) or the LG TV. Anywhere else these three doors
+//   answer nothing and fetch nothing, exactly as before; Dad's link still opens 💊 Medicines through Mom's Day's door, as in slice 6.
+//   The ding plays only where hbDingHere() says (Mom mode really on, not a kiosk or Dad's link), like every other ding.
+HB_DING_KINDS.med=1;
+HB_LIST_GROUPS.splice(1,0,["med","💊 Medicine time"]);
+var _mrAsked=false;
+function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&!(typeof lgLite==="function"&&lgLite()); }catch(e){ return false; } }
+function mrOn(){ if(typeof medDueList==="function") return true;
+  if(!_mrAsked&&mrHere()){ _mrAsked=true; haLazyLoad("meds").then(function(){ renderAllSoon(); },function(){ _mrAsked=false; }); }
+  return false; }
+function mrAlerts(){ return mrOn()?medAlertList():[]; }
+function mrNowHTML(){ return mrOn()?medNowHTML():{n:0,html:""}; }
+function mrLineHTML(k){ return mrOn()?medLineHTML(k):""; }
+// MEDREMIND_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
