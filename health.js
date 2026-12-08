@@ -28,7 +28,8 @@ function hpgRender(el,top){
   let body='';
   try{ body=(typeof hhTakeoverOn==="function"&&hhTakeoverOn())?(hpgWho==="today"?hpgTodayHTML():hpgPersonHTML(hpgWho)):hpgCard('','#2B7A78','<div style="font-size:13px;color:var(--muted);padding:8px 0">Health items show here once your chores are set up in 🧹 Household.</div>'); }
   catch(e){ body=hpgCard('','#b91c1c','<div style="font-size:13px;color:var(--muted);padding:8px 0">This page could not be drawn. Tap ❤️ Health to try again.</div>'); try{ console.error("[HA] Health page",e); }catch(_e){} }
-  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>';
+  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'/*HADJ*/+((typeof hadjCardHTML==="function")?hadjCardHTML():'')/*HADJ_*/;
+  /*HADJ*/if(typeof hadjKeep==="function") hadjKeep(el);/*HADJ_*/
 }
 // One person's health items: [{id, job, slot, due, done}] in time-of-day order, then the item's own order. due/done are today's.
 function hpgItems(who){
@@ -55,7 +56,7 @@ function hpgCard(title,col,inner,click){
 }
 function hpgSlotHead(who,sl){ return '<div style="padding:7px 0 2px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560">'+esc((typeof hhSlotName==="function")?hhSlotName(who,sl):sl)+'</div>'; }
 function hpgTapAttr(id){ return (typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="hpgTap(\''+id+'\')" title="Open this item" role="button"':''; }   // hcGoOk refuses an id with a quote or a space
-function hpgTap(id){ if(typeof hcGoOk==="function"&&hcGoOk(id)&&typeof hcGo==="function") hcGo(id); }
+function hpgTap(id){ /*HADJ*/if(typeof hadjOpen==="function"){ hadjOpen(id); return; }/*HADJ_*/if(typeof hcGoOk==="function"&&hcGoOk(id)&&typeof hcGo==="function") hcGo(id); }
 function hpgMark(it){ return it.done?'✅':(it.due?'☐':'<span style="font-size:10.5px;font-weight:700;color:#94a3b8;white-space:nowrap">Not today</span>'); }
 function hpgDone(items){ const due=items.filter(x=>x.due); return due.length?'<span style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted)">'+due.filter(x=>x.done).length+' of '+due.length+' done</span>':''; }
 // 📋 Today: everyone's health items due today, by person and time of day. The 🐾 Animals slot sits under the people.
@@ -72,7 +73,7 @@ function hpgPersonHTML(who){
   const items=hpgItems(who); let inner='', last=null;
   if(items.length) inner+='<div style="font-size:11px;color:var(--muted);padding:6px 0 2px">28 dots = the last 4 weeks, oldest first, up to yesterday. 🔥 = days in a row.'+(items.some(it=>hpgTapAttr(it.id))?' Tap an item to change it.':'')+'</div>';
   items.forEach(it=>{ if(it.slot!==last){ last=it.slot; inner+=hpgSlotHead(who,it.slot); } inner+=hpgLine(it,true); });
-  let h=hpgCard('✅ Daily health'+hpgDone(items),hpgCol(who),inner||'<div style="font-size:12px;color:var(--muted);padding:6px 0">No health items yet.</div>');
+  let h=hpgCard('✅ Daily health'+hpgDone(items),hpgCol(who),/*HADJ*/(/*HADJ_*/inner||'<div style="font-size:12px;color:var(--muted);padding:6px 0">No health items yet.</div>'/*HADJ*/)+((typeof hadjAddBtn==="function")?hadjAddBtn(who):'')/*HADJ_*/);
   h+='<div id="hpg-cards" data-who="'+esc(who)+'">'   // 💊 slice 6 · slice 5 · 📝📅 slice 2b mount here
     +hpgSlot("medCardHTML",typeof medCardHTML==="function"?medCardHTML:null,who)
     +hpgSlot("healthPersonCardsHTML",typeof healthPersonCardsHTML==="function"?healthPersonCardsHTML:null,who)
@@ -90,8 +91,105 @@ function hpgLine(it,full){
   else if(full) right=_hhChip(esc(cadLabel(j.cad)),'#f3f4f6','#475569');
   const tap=hpgTapAttr(it.id);
   return '<div'+tap+' style="padding:6px 0;border-bottom:1px solid #f3f4f6;'+(tap?'cursor:pointer':'')+'"><div style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;'+(it.done?'color:#6b6560':'')+'">'
-    +'<span style="min-width:17px;text-align:center">'+hpgMark(it)+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px;'+(it.done?'text-decoration:line-through':'')+'">'+esc(j.label||'')+'</span>'+right+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'+dots+'</div>';
+    +'<span style="min-width:17px;text-align:center">'+hpgMark(it)+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px;'+(it.done?'text-decoration:line-through':'')+'">'+esc(j.label||'')+'</span>'/*HADJ*/+((full&&typeof hadjTag==="function")?hadjTag(it.id):'')/*HADJ_*/+right+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'+dots+'</div>';
 }
 // HEALTHPAGE_END
+// HEALTHADJ_START — ❤️ Adjust on Health: the health card per item and ＋ Add health item (slice 2 of PLAN_health_category_2026-11-17.md;
+// her "start those other 9" 2026-12-05). Her ask 2026-11-17: "so that the health things can be adjusted individually as well"; her answer:
+// "I think they can stay stored where they are currently" (decided 1: Health is the place that shows and edits them). Plan §2's table:
+//   · name, emoji · who (→ Give to…) · copy to another person · time of day · which days · stars (kids) · starts on, ends on
+//     · ⏸ pause, and pause until a date · retire, bring back. Plus ＋ Add health item on a person's page, the person filled in.
+// The SAME fields, to the SAME place, through the SAME calls as the chore card (house.js HH_CARD): every control is hcCtl's own, so a tap
+// writes exactly what that control writes on Household (hhEditSet / hhEditCadMode_set / hhEditDay / hhGiveTo / hhSet / hcList, the Add
+// form's hhAdd* + hhAddSave, CHOREPAUSE's ⏸ Pause / ▶ Resume). house.js is fetched the first time a card opens (haLazyLoad, as
+// Household does). New here:
+//   · Mom's and Dad's end date (hadjTo): one targeted write, household/jobs/<id>/to (their start date is the chore card's Starts control;
+//     index.html HADJDOOR makes both act on their lists).
+//   · ⏸ Pause until a date (hadjPauseTil): the item's start date, one targeted write (household/jobs/<id>/from). Off the list until then,
+//     in its place (a kid's ticks are kept by place, so no other row's tick moves); nothing is late before it. ▶ Back today = today.
+//   · Copy to (hadjCopyTo): the Add card, filled in from this item for the other person; Save writes ONE new row, as ＋ Add does (an
+//     "every N days" item gets its own N with a second write, hhEditSet, since the Add form has no N).
+//   · A kid's 28 dots are found by the item's name and its list (plan §2): the card says so before a change to either.
+// Mom only (momHere), Take over on. Nothing at boot, no listener, no timer; drawing writes nothing.
+var hadjId="", hadjScr=0, hadjCad="";   // the open card ("__add" = the Add draft, hhAdd) · its scroll · a copied cadence the Add form has no chip for
+function hadjOk(){ return typeof momHere==="function"&&momHere()&&typeof hhTakeoverOn==="function"&&hhTakeoverOn(); }
+function hadjHouse(){ if(typeof hcCtl==="function") return true;   // house.js: the chore card's controls
+  if(typeof haLazyLoad==="function") haLazyLoad("house").then(function(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); },function(){ hadjId="__fail"; if(typeof healthPageRedraw==="function") healthPageRedraw(); });
+  return false; }
+function hadjRedraw(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); }
+function hadjOpen(id){ if(!hadjOk()) return; const j=hhJobs()[id]; if(!j||j.area!=="health") return; hadjId=id; hadjScr=0; hadjCad=""; if(typeof hhGive!=="undefined") hhGive=""; hadjHouse(); hadjRedraw(); }
+function hadjClose(){ hadjId=""; hadjCad=""; if(typeof hhGive!=="undefined") hhGive=""; hadjRedraw(); }
+function hadjKeep(el){ if(hadjId&&el&&el.querySelector){ const b=el.querySelector(".hadj-box"); if(b) b.scrollTop=hadjScr; } }
+// The Add draft for one person: a daily health item, ☀️ morning for a kid, any time for Mom or Dad.
+function hadjDraft(who,o){ o=o||{}; hhAdd.who=who; hhAdd.label=o.label||""; hhAdd.emoji=o.emoji||""; hhAdd.pts=o.pts?String(o.pts):""; hhAdd.slot=o.slot!==undefined?o.slot:(hhIsKid(who)?"morning":"");
+  hhAdd.cad=o.cad||"daily"; hhAdd.area="health"; hhAdd.kind="chore"; hhAdd.level=0; hhAdd.can={}; hhAdd.room="any"; delete hhAdd.trav; }
+function hadjAdd(who){ if(!hadjOk()||hpgPeople().indexOf(who)<0) return; hadjDraft(who); hadjId="__add"; hadjScr=0; hadjCad=""; hadjHouse(); hadjRedraw(); }
+function hadjAddBtn(who){ return hadjOk()?'<div style="padding:8px 0 2px">'+_hhBtn("hadjAdd('"+who+"')",'＋ Add health item',true,'#2B7A78')+'</div>':''; }
+// Copy to another person: kid slots and Mom's / Dad's slots meet as Give to… maps them (hhGiveTo), the other way round for a kid.
+var HADJ_TO_KID={morning:"morning",afternoon:"afternoon",night:"evening","":"morning"}, HADJ_TO_ADULT={morning:"morning",afternoon:"afternoon",evening:"night",chores:""};
+function hadjCopyTo(id,who){ if(!hadjOk()) return; const j=hhJobs()[id]; if(!j||hpgPeople().indexOf(who)<0||who===j.who) return;
+  const kid=hhIsKid(who), was=hhIsKid(j.who), slot=kid?(was?j.slot:HADJ_TO_KID[j.slot||""]||"morning"):(was?(HADJ_TO_ADULT[j.slot]||""):(j.slot||"")), cad=j.cad||"daily";
+  const addOk=(HH_ADD_CADS.some(function(c){ return c[0]===cad; })||/^wk:[0-6](,[0-6])*$/.test(cad));
+  hadjDraft(who,{label:j.label,emoji:j.emoji,pts:(kid&&was)?j.pts:0,slot:slot,cad:addOk?cad:"daily"}); hadjCad=addOk?"":cad; hadjId="__add"; hadjScr=0; hadjHouse(); hadjRedraw(); }
+function hadjSave(){ if(!hadjOk()||hadjId!=="__add") return null; const cad=hadjCad, id=hhAddSave(); if(!id) return null;
+  if(cad&&typeof hhEditSet==="function") hhEditSet(id,"cad",cad);   // a copied "every N days": the Add form has no N, the card's own setter gives it its N
+  hadjId=""; hadjCad=""; hadjRedraw(); return id; }
+// Mom's and Dad's end date: one path. "" clears it. Not before the start date.
+function hadjTo(id,v){ if(!hadjOk()) return null; const j=hhJobs()[id]; if(!j||j.area!=="health"||hhIsKid(j.who)||j.who==="grab") return null; v=String(v||"");
+  if(v&&(!hadjIso(v)||(hadjIso(j.from)&&v<j.from))) return null; const upd={}; upd["household/jobs/"+id+"/to"]=v||null; if(v) j.to=v; else delete j.to;
+  householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); hadjRedraw(); return upd; }
+// ⏸ Pause until a date = the start date (the day it comes back; after today). ▶ Back today = today.
+function hadjPauseTil(id,v){ if(!hadjOk()||typeof hhEditSet!=="function") return null; const j=hhJobs()[id]; v=String(v||"");
+  if(!j||j.area!=="health"||j.status==="retired"||(typeof chpIs==="function"&&chpIs(j))||!hadjIso(v)||v<=_todayStr()||(hadjIso(j.to)&&v>j.to)) return null;
+  const r=hhEditSet(id,"from",v); if(r&&typeof mwToast==="function") try{ mwToast("⏸ "+(j.label||"It")+" is off the list until "+hadjDay(v)+"."); }catch(e){} return r; }
+function hadjBack(id){ if(!hadjOk()||typeof hhEditSet!=="function") return null; const j=hhJobs()[id]; if(!j||!hadjIso(j.from)||j.from<=_todayStr()) return null; return hhEditSet(id,"from",_todayStr()); }
+function hadjDay(iso){ return (typeof chpDay==="function"&&chpDay(iso))||iso; }
+function hadjTil(j){ return !!j&&hadjIso(j.from)&&j.from>_todayStr()?j.from:""; }   // off the list until this day
+// On a person's page: ⏸ on a paused item's line.
+function hadjTag(id){ const j=hhJobs()[id]; if(!j) return ''; const til=hadjTil(j);
+  return (typeof chpIs==="function"&&chpIs(j))?_hhChip('⏸ Paused','#f3f4f6','#64748b'):til?_hhChip('⏸ until '+esc(hadjDay(til)),'#f3f4f6','#64748b'):''; }
+// The card: a sheet over the Health page, like the chore card over Household.
+function hadjCardHTML(){
+  if(!hadjId||!hadjOk()) return ''; const add=hadjId==="__add", J=hhJobs();
+  const wrap=function(inner){ return '<div class="ce-sheet open" onclick="if(event.target===this)hadjClose()"><div class="ce-sheet-box hadj-box" onscroll="hadjScr=this.scrollTop">'+inner+'</div></div>'; };
+  const x='<button onclick="hadjClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button>';
+  const head=function(t,extra){ return '<div style="display:flex;align-items:center;gap:8px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">'+t+'</div>'+(extra||'')+x+'</div>'; };
+  if(hadjId==="__fail") return wrap(head('❤️ Health item')+'<div style="font-size:13px;color:var(--muted);padding:16px 0">Couldn’t load the card. Check the internet and tap the item again.</div>');
+  if(!add&&!J[hadjId]){ hadjId=""; return ''; }
+  if(typeof hcCtl!=="function") return wrap(head('❤️ Health item')+'<div style="font-size:13px;color:var(--muted);padding:16px 0">⏳ Loading the card…</div>');
+  const id=add?"":hadjId, j=add?hhAdd:J[id], kid=hhIsKid(j.who);
+  const sec=function(n,l){ return '<div style="margin-top:16px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:#2B7A78">'+n+' · '+l+'</div>'; };
+  const lbl=function(l,v){ return v?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+v+'</div>':''; };
+  const note=function(t){ return '<div style="font-size:11px;color:var(--muted);margin-top:6px">'+t+'</div>'; };
+  const dots=kid?note('A kid’s 28 dots go by the item’s name and its time of day. A new name or time of day starts them over.'):'';
+  let h;
+  if(add){
+    const md=/^wk:/.test(hhAdd.cad||"")?"days":(HC_ADDWHEN.some(function(m){ return m[0]===hhAdd.cad; })?hhAdd.cad:"daily");
+    h=head('＋ Add health item')+'<div style="font-size:12px;color:var(--muted);margin-top:4px">For <b>'+esc(hhWhoName(j.who))+'</b>. It goes on their list in its time of day.</div>';
+    h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl("","emoji")+hcCtl("","label")+hcCtl("","pts")+'</div>'+hcCtl("","emojis");
+    h+=sec(2,'When')+lbl('Time of day',hcCtl("","slot"))+lbl('How often',(hadjCad?_hcChip(true,esc(cadLabel(hadjCad)),""):'')+HC_ADDWHEN.map(function(m){ return _hcChip(!hadjCad&&md===m[0],m[1],"hadjCad='';hhAddCadMode('"+m[0]+"')"); }).join(''))+(hadjCad?'':lbl('Days',hcCtl("","days")));
+    h+=sec(3,'Save')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><span style="flex:1;font-size:11px;color:var(--muted)">One new health item. On the list right away.</span>'+_hhBtn("hadjClose()",'Cancel',false,'#94a3b8')+_hhBtn("hadjSave()",'Save',true,'#2B7A78')+'</div>';
+    return wrap(h);
+  }
+  const q="'"+id+"'", paused=typeof chpIs==="function"&&chpIs(j), til=hadjTil(j), retired=j.status==="retired";
+  h=head(esc((j.emoji||'☐')+' '+(j.label||'')),retired?_hhChip('Retired','#f3f4f6','#64748b'):'');
+  if(typeof chpTopHTML==="function") h+=chpTopHTML(id);   // ⏸ CHOREPAUSE: paused since, ▶ Resume
+  if(til&&!paused) h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:8px 10px;background:#f1f5f9;border-radius:9px;font-size:12.5px;font-weight:700;color:#475569"><span style="flex:1">⏸ Off the list until '+esc(hadjDay(til))+'. Nothing counts as missed before then.</span>'+_hhBtn("hadjBack("+q+")",'▶ Back today',false,'#2B7A78')+'</div>';
+  h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl(id,"emoji")+hcCtl(id,"label")+hcCtl(id,"pts")+'</div>'+hcCtl(id,"emojis")+dots;
+  h+=sec(2,'When')+lbl('Time of day',hcCtl(id,"slot"))+lbl('How often',hcCtl(id,"when"))+lbl('Days',hcCtl(id,"days"))+lbl('',hcCtl(id,"every"));
+  h+=lbl('Starts',hcCtl(id,"from"))+lbl('Ends',kid?hcCtl(id,"to"):(j.who==="mom"||j.who==="dad")?_hcIn("hadjTo("+q+",this.value)",j.to,"date"):'');
+  if(kid&&!(typeof hcAt==="function"&&hcAt(id))) h+=note('The end date can be set while the item is on '+esc(hhWhoName(j.who))+'’s list.');
+  h+=sec(3,'Who')+lbl('Usually',hcCtl(id,"who"))+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'');
+  const others=hpgPeople().filter(function(w){ return w!==j.who; });
+  if(!retired) h+=lbl('Copy to',others.map(function(w){ return _hcChip(false,'⧉ '+esc(hhWhoName(w)),"hadjCopyTo("+q+",'"+w+"')"); }).join(''))+note('A copy is a new item for that person, with its own check marks.');
+  if(!retired&&!paused){ const tm=new Date(Date.now()+864e5), tmIso=tm.getFullYear()+"-"+String(tm.getMonth()+1).padStart(2,"0")+"-"+String(tm.getDate()).padStart(2,"0");
+    h+=sec(4,'Pause')+lbl('',(typeof chpBtnHTML==="function"?chpBtnHTML(id):'')+'<span style="font-size:11.5px;color:var(--muted)">until you resume it, or until</span>'+_hcIn("hadjPauseTil("+q+",this.value)",til,"date","",' min="'+tmIso+'"'+(hadjIso(j.to)?' max="'+esc(j.to)+'"':'')))
+      +note('A paused item keeps its place on the list. Nothing counts as missed while it is paused.'); }
+  h+=sec(retired||paused?4:5,'Actions')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+    +(retired?_hhBtn("hhSet("+q+",'verdict','keep')",'↩ Bring back',false,'#2B7A78'):_hhBtn("hhSet("+q+",'verdict','retire')",'🚫 Retire',false,'#64748b'))
+    +'<span style="flex:1"></span>'+_hhBtn("hadjId='';hcGo("+q+")",'🧹 Full chore card',false,'#475569')+'</div>';
+  return wrap(h);
+}
+// HEALTHADJ_END
 // ── end of health.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_health=true;

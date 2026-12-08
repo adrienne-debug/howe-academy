@@ -26,9 +26,11 @@ const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const HPO = require(path.join(__dirname, "test_fixtures", "health_page_out.js"));
 const MEDSO = require(path.join(__dirname, "test_fixtures", "meds_out.js")).out;   // MEDS (💊 Medicines, slice 6, 2026-12-05): a newer slice, taken out
 // first (test_medicines.js checks its 💊 chip on this row and its card in this page's first slot); this test checks slice 1 as built
-const INDEX0 = process.env.HPG_INDEX || path.join(__dirname, "index.html"), SRC = MEDSO(fs.readFileSync(INDEX0, "utf8"));
+const HAO = require(path.join(__dirname, "test_fixtures", "health_adjust_out.js"));   // HEALTHADJ (❤️ Adjust on Health, slice 2, 2026-12-07): a newer slice, taken
+// out of index.html and health.js (test_health_adjust.js checks it: a tap now opens the Health card); this test checks slice 1 as built
+const INDEX0 = process.env.HPG_INDEX || path.join(__dirname, "index.html"), SRC = HAO.out(MEDSO(fs.readFileSync(INDEX0, "utf8")));
 const INDEX = path.join(os.tmpdir(), "health_page_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC);   // MEDS: the tree minus MEDS
-const HJS = fs.readFileSync(process.env.HPG_HEALTH || path.join(__dirname, "health.js"), "utf8");
+const HJS = HAO.outHealth(fs.readFileSync(process.env.HPG_HEALTH || path.join(__dirname, "health.js"), "utf8"));   // HEALTHADJ taken out (above)
 const HOUSE = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
