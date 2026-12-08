@@ -40,8 +40,8 @@ const strip = h => h.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
 // ── 0. the marks ──
 console.log("0. the marks");
 const BLOCK = HJS.slice(HJS.indexOf("// HEALTHTODO_START"), HJS.indexOf("// HEALTHTODO_END"));
-ok("health.js: one HEALTHTODO block, after HEALTHPAGE, before the ready flag", count(HJS, "// HEALTHTODO_START") === 1 && count(HJS, "// HEALTHTODO_END") === 1 && HJS.indexOf("// HEALTHPAGE_END\n// HEALTHTODO_START") > 0 && HJS.endsWith('if(typeof window!=="undefined") window._haLazy_health=true;\n'));
-ok("index.html: its marker line inside HEALTHDOOR, right after HEALTHPAGE's", count(RAW, "\n// ⇢ health.js: HEALTHTODO\n") === 1 && RAW.indexOf("// ⇢ health.js: HEALTHPAGE\n// ⇢ health.js: HEALTHTODO\n// HEALTHDOOR_END") > 0);
+ok("health.js: one HEALTHTODO block, after HEALTHPAGE or another Health block, before the ready flag", count(HJS, "// HEALTHTODO_START") === 1 && count(HJS, "// HEALTHTODO_END") === 1 && /\n\/\/ HEALTH[A-Z]+_END\n\/\/ HEALTHTODO_START/.test(HJS) && HJS.endsWith('if(typeof window!=="undefined") window._haLazy_health=true;\n'));
+ok("index.html: its marker line inside HEALTHDOOR, right after HEALTHPAGE's or another Health block's", count(RAW, "\n// ⇢ health.js: HEALTHTODO\n") === 1 && /\/\/ ⇢ health\.js: HEALTH[A-Z]+\n\/\/ ⇢ health\.js: HEALTHTODO\n\/\/ HEALTHDOOR_END/.test(RAW));
 ok("one /*HTD*/ piece in index.html (in hhAddSave) and one in health.js (in hpgItems), each closed", count(RAW, "/*HTD*/") === 1 && count(RAW, "/*HTD_*/") === 1 && count(HJS, "/*HTD*/") === 1 && count(HJS, "/*HTD_*/") === 1
   && /function hhAddSave\(\)\{[\s\S]*?\/\*HTD\*\/[\s\S]*?\nfunction hhAddHTML/.test(RAW) && /function hpgItems\([\s\S]*?\/\*HTD\*\/&&!j\.hfor\/\*HTD_\*\//.test(HJS));
 ok("her words and the dates are in the block", /Yes, every area/.test(BLOCK) && /2026-11-17/.test(BLOCK) && /2026-12-05/.test(BLOCK) && /they can stay stored where they are currently/.test(BLOCK.replace(/\n\/\/ /g, " ")));
@@ -49,7 +49,7 @@ ok("her words and the dates are in the block", /Yes, every area/.test(BLOCK) && 
   const show = f => cp.execSync("git show " + mb + ":" + f, { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString();
   if (!mb || process.env.HTD_INDEX || process.env.HTD_HEALTH) console.log("  (no git here, or a copy under test: the byte-for-byte check is skipped)");
   else if (/HEALTHTODO_START/.test(show("health.js"))) console.log("  (HEALTHTODO is already on main: the byte check is skipped; the baseline is this tree minus HEALTHTODO)");
-  else ok("taken out, index.html and health.js are the tree they grew from (merge base " + mb.slice(0, 8) + ") byte for byte", HTO.out(RAW) === show("index.html") && HJS0 === show("health.js")); }
+  else ok("taken out, index.html and health.js are the tree they grew from (merge base " + mb.slice(0, 8) + ") byte for byte", require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).out(RAW) === show("index.html") && require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).outHealth(HJS) === show("health.js")   /* the Health wave bundle (2026-12-08) */); }
 ok("taken out, nothing of it is left", !/HTD|htt[A-Z]|hts[A-Z]|hfor|HEALTHTODO/.test(HTO.out(RAW) + HTO.out(HJS)));
 ok("the block writes nothing itself (no db, no set / update / remove / transaction, no HA_LS, no timers): only the room card's saves",
   !/\bdb\b|\.set\(|\.update\(|\.remove\(|\.transaction\(|HA_LS|localStorage|setTimeout|setInterval|_hhWrite/.test(code(BLOCK)) && /hhAddSave\(\)/.test(BLOCK) && /rtdRowHTML\(/.test(BLOCK));
@@ -131,10 +131,10 @@ const PEOPLE = ["kid_a", "kid_b", "kid_c", "kid_d", "mom", "dad"];
   ok("seven days, today (Fri) outlined and called Today", count(sA, "onclick=\"htsDayTap('") === 7 && /htsDayTap\('2026-11-20'\)" style="border:1.5px solid #2B7A78[\s\S]*?>Today</.test(sA));
   ok("only kid_a's ❤️ Health items: no animal, no house chore, nobody else's", !/Feed the fish|Make your bed|Unload|Vacuum|Scoop|Pickup|Fold|vitamin|Morning tea|Stretch/.test(sA) && /Floss/.test(sA));
   const cells = JSON.parse(W.R('JSON.stringify(htsData("kid_a").map(function(d){ return d.cells&&Object.keys(d.cells).sort(); }))'));
-  const want = JSON.parse(W.R('JSON.stringify(hwWeekData({k:"who",id:"kid_a"},0).map(function(d){ return d.cells&&Object.keys(d.cells).filter(function(id){ return hhJobs()[id].area==="health"; }).sort(); }))'));
+  const want = JSON.parse(W.R('JSON.stringify(((typeof hlvWithAll==="function")?hlvWithAll:function(f){ return f(); })(function(){ return hwWeekData({k:"who",id:"kid_a"},0); }).map(function(d){ return d.cells&&Object.keys(d.cells).filter(function(id){ return hhJobs()[id].area==="health"; }).sort(); }))'));
   ok("each day = the week card's own day for kid_a (hwWeekData), its health items", J(cells) === J(want) && cells[0].indexOf("h_a_teeth") >= 0 && cells[0].indexOf("h_a_floss") >= 0, [cells, want]);
   const days = JSON.parse(W.R('JSON.stringify(htsData("kid_a").map(function(d){ return d.cells&&Object.keys(d.cells).sort().map(function(k){ return k+":"+!!d.cells[k].done; }); }))'));
-  const wantDone = JSON.parse(W.R('JSON.stringify(hwWeekData({k:"who",id:"kid_a"},0).map(function(d){ return d.cells&&Object.keys(d.cells).filter(function(id){ return hhJobs()[id].area==="health"; }).sort().map(function(k){ return k+":"+!!d.cells[k].done; }); }))'));
+  const wantDone = JSON.parse(W.R('JSON.stringify(((typeof hlvWithAll==="function")?hlvWithAll:function(f){ return f(); })(function(){ return hwWeekData({k:"who",id:"kid_a"},0); }).map(function(d){ return d.cells&&Object.keys(d.cells).filter(function(id){ return hhJobs()[id].area==="health"; }).sort().map(function(k){ return k+":"+!!d.cells[k].done; }); }))'));
   ok("the marks are the week card's: Brush teeth ✓ Mon Tue Thu Fri, not Wed; Floss on Mon Wed Fri; Sat and Sun from the plan", J(days) === J(wantDone) && J(days.map(d => d && d.indexOf("h_a_teeth:true") >= 0)) === J([true, true, false, true, true, false, false]) && J(days.map(d => d && d.some(x => /^h_a_floss/.test(x)))) === J([true, false, true, false, true, false, false]), [days, wantDone]);
   ok("days ahead are the plan preview, said so", /🔭 plan preview \(dashed\)/.test(sA));
   ok("the dailies fold into one line (\"1 daily\"), Floss on its own line, as on the week card", /1 daily ✓/.test(sA) && /title="Floss"/.test(sA));

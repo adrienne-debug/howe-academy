@@ -196,7 +196,8 @@ function httSave(who,label,emoji){
 // 📅 Schedule: the week card's days for this person, ❤️ Health items only. A new person = this week, no day open.
 function htsSet(who){ if(htsWho!==who){ htsWho=who; htsWk=0; htsDay=""; } const b=hwBounds(); htsWk=Math.max(b[0],Math.min(b[1],htsWk)); }
 function htsData(who){ const J=hhJobs();
-  return hwWeekData({k:"who",id:who},htsWk).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&J[id].area==="health") c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
+  return ((typeof hlvWithAll==="function")?hlvWithAll:function(f){ return f(); })(function(){ return hwWeekData({k:"who",id:who},htsWk); }).map(   // ❤️ slice 4 hides health rows from the Household readers; this card reads them with health in (bundle 2026-12-08)
+    function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&J[id].area==="health") c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
 function htsWeek(d){ if(!htsWho) return; htsSet(htsWho); const b=hwBounds(); htsWk=Math.max(b[0],Math.min(b[1],htsWk+d)); htsDay=""; if(typeof renderAll==="function") renderAll(); }
 function htsDayTap(iso){ htsDay=(htsDay===iso)?"":String(iso); if(typeof renderAll==="function") renderAll(); }
 function healthScheduleHTML(who){

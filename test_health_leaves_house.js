@@ -32,7 +32,12 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
 const J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1;
 const BASE_PATH = path.join(os.tmpdir(), "health_leaves_base_" + process.pid + ".html");
-fs.writeFileSync(BASE_PATH, HLO.out(SRC));
+// The Health wave bundle (2026-12-08): 🐾 Animals (slice 8) also takes rows off these pages. This test checks slice 4 as built, so its
+// worlds run on the tree minus ANIMALS (test_health_wave.js checks the two together).
+const ANO = require(path.join(__dirname, "test_fixtures", "animals_out.js"));
+const AS_PATH = path.join(os.tmpdir(), "health_leaves_as_" + process.pid + ".html"), HOUSE_AS = ANO.outHouse(HOUSE);
+fs.writeFileSync(AS_PATH, ANO.out(SRC)); process.on("exit", () => { try { fs.unlinkSync(AS_PATH); } catch (e) { } });
+fs.writeFileSync(BASE_PATH, HLO.out(ANO.out(SRC)));
 process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
 
 // ── 0. the marks ──
@@ -40,7 +45,7 @@ console.log("0. the marks");
 const BLK = HOUSE.slice(HOUSE.indexOf("// HEALTHLEAVES_START"), HOUSE.indexOf("// HEALTHLEAVES_END"));
 const code = s => s.replace(/\/\/[^\n]*/g, "");
 ok("house.js: one HEALTHLEAVES block, right after HOUSEQUIET_END (inside the HOUSEPEOPLE..HOUSESWITCH run, so its marker covers it)", count(HOUSE, "// HEALTHLEAVES_START") === 1 && count(HOUSE, "// HEALTHLEAVES_END") === 1 && HOUSE.indexOf("// HOUSEQUIET_END\n// HEALTHLEAVES_START") > 0 && HOUSE.indexOf("// HOUSEPEOPLE_START") < HOUSE.indexOf("// HEALTHLEAVES_START") && HOUSE.indexOf("// HEALTHLEAVES_END") < HOUSE.indexOf("// HOUSESWITCH_END") && SRC.indexOf("// ⇢ house.js: HOUSEPEOPLE..HOUSESWITCH") > 0);
-ok("insertions: house.js 8 (four on By person's Today line), index.html 2, each closed", count(HOUSE, "/*HLV*/") === 8 && count(HOUSE, "/*HLV_*/") === 8 && count(SRC, "/*HLV*/") === 2 && count(SRC, "/*HLV_*/") === 2, [count(HOUSE, "/*HLV*/"), count(HOUSE, "/*HLV_*/"), count(SRC, "/*HLV*/"), count(SRC, "/*HLV_*/")]);
+ok("insertions: house.js 9 (five on By person's Today line: the bundle of 2026-12-08 wraps 🐾 Animals' filter inside it), index.html 2, each closed", count(HOUSE, "/*HLV*/") === 9 && count(HOUSE, "/*HLV_*/") === 9 && count(SRC, "/*HLV*/") === 2 && count(SRC, "/*HLV_*/") === 2, [count(HOUSE, "/*HLV*/"), count(HOUSE, "/*HLV_*/"), count(SRC, "/*HLV*/"), count(SRC, "/*HLV_*/")]);
 { const lines = (HOUSE + "\n" + SRC).split("\n").filter(l => l.indexOf("/*HLV*/") >= 0), names = ["hlvGone", "hlvRoomLine", "hlvKeep", "hlvPersonLine", "hlvAreaOk", "hlvHabitsLine"];
   ok("every insertion that calls into the block is typeof-guarded on its line", lines.every(l => names.every(n => l.indexOf(n + "(") < 0 || l.indexOf('typeof ' + n + '==="function"') >= 0 || l.indexOf('typeof ' + n + '!=="function"') >= 0)) && lines.some(l => /typeof hlvHead==="function"\)\?hlvHead:String/.test(l)), lines.map(l => l.trim().slice(0, 100))); }
 ok("her words and the dates are in the block", /2026-12-05/.test(BLK) && /2026-11-17/.test(BLK) && /they need to move to the health tab/.test(BLK.replace(/\n\/\/ /g, " ")) && /they can stay stored where they are currently/.test(BLK.replace(/\n\/\/ /g, " ")));
@@ -49,7 +54,7 @@ ok("the block never names an animal area (slice 8's) or another area to drop", !
 ok("taken out, nothing of it is left; no 🔀 in index.html", !/HLV|hlv[A-Z]|HEALTHLEAVES/.test(HLO.out(HOUSE) + HLO.out(SRC)) && SRC.indexOf("\u{1F500}") < 0);
 { let G = null; try { const mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); const show = f => cp.execSync("git show " + mb + ":" + f, { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(); G = { idx: show("index.html"), house: show("house.js"), mb }; } catch (e) { G = null; }
   if (G && /HEALTHLEAVES_START/.test(G.house)) console.log("  (HEALTHLEAVES is already on main: the before-the-merge byte check is skipped; the baseline is this tree minus HEALTHLEAVES)");
-  else if (G && !process.env.HLV_INDEX && !process.env.HLV_HOUSE) ok("taken out = the tree it grew from (merge base " + G.mb.slice(0, 8) + "), house.js and index.html byte for byte", HLO.out(SRC) === G.idx && HLO.out(HOUSE) === G.house);
+  else if (G && !process.env.HLV_INDEX && !process.env.HLV_HOUSE) ok("taken out = the tree it grew from (merge base " + G.mb.slice(0, 8) + "), house.js and index.html byte for byte", require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).out(SRC) === G.idx && require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).outHouse(HOUSE) === G.house   /* the Health wave bundle (2026-12-08) */);
   else console.log("  (no git here, or a copy under test: the byte-for-byte check is skipped)"); }
 
 // ── the world ──
@@ -110,7 +115,7 @@ function page(W, view) { const c = W.A.ctx.document.getElementById("content"); c
 
 (async function () {
   const T0 = Date.now();
-  const W = await build(INDEX, HOUSE), W0 = await build(BASE_PATH, HOUSE0);
+  const W = await build(AS_PATH, HOUSE_AS), W0 = await build(BASE_PATH, HLO.out(HOUSE_AS));
 
   // ── 1. the lists ──
   console.log("1. the lists, the app before and this one");
@@ -181,7 +186,8 @@ function page(W, view) { const c = W.A.ctx.document.getElementById("content"); c
   { const c = W.A.ctx.document.getElementById("content"), d = who => { c.innerHTML = ""; W.R('tab="moms-plan"; momDayIn=true; momSchedView=false; mpSubView="health"; hpgWho="' + who + '"; renderMomsPlan(document.getElementById("content"))'); return String(c.innerHTML); };
     ok("❤️ Health ▸ kid_a: Brush teeth ✅ and Floss; Mom: Morning tea and Fill the pill box; Dad: Stretch; kid_c: Drink a water", /✅[\s\S]*Brush teeth/.test(d("kid_a")) && has(d("kid_a"), "Floss") && has(d("mom"), "Morning tea") && has(d("mom"), "Fill the pill box") && has(d("dad"), "Stretch") && has(d("kid_c"), "Drink a water"));
     ok("…📋 Today: everyone's due items there", ["Brush teeth", "Take your vitamin", "Morning tea", "Stretch", "Drink a water"].every(l => has(d("today"), l)));
-    ok("…a tap on a Health row still opens its chore card (hcGo), on Rooms", (W.R("hpgTap('h_a_teeth')"), W.R("hcId")) === "h_a_teeth" && W.R("hhView") === "rooms"); W.R('hcId=""; hcGoId="";');
+    if (W.R("typeof hadjOpen") === "function") { ok("…a tap on a Health row still opens its card: the Health card (❤️ slice 2, in the same bundle 2026-12-08)", (W.R("hpgTap('h_a_teeth')"), W.R("hadjId")) === "h_a_teeth"); W.R("hadjClose()"); }
+    else { ok("…a tap on a Health row still opens its chore card (hcGo), on Rooms", (W.R("hpgTap('h_a_teeth')"), W.R("hcId")) === "h_a_teeth" && W.R("hhView") === "rooms"); W.R('hcId=""; hcGoId="";'); }
     ok("the line's tap opens that person's Health page", (W.R("hpgGo('kid_b')"), W.R("mpSubView") === "health" && W.R("hpgWho") === "kid_b")); }
 
   // ── 6. only while Health can show them ──

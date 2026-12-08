@@ -91,7 +91,7 @@ function staticChecks(T, mjs, idx) {
   const grow = Buffer.byteLength(idx) - Buffer.byteLength(outIdx(idx));
   T.ok("index.html grows under 3 KB (" + grow + " bytes; the plan's estimate was 3 to 5 KB): the rest is in meds.js", grow > 0 && grow < 3072, grow);
   if (BASE_IDX && BASE_IDX.indexOf("// MEDREMIND_START") < 0)
-    T.ok("taken out, index.html is the merge base's byte for byte", outIdx(idx) === BASE_IDX);
+    T.ok("taken out, index.html is the merge base's byte for byte", require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).out(idx) === BASE_IDX   /* the Health wave bundle (2026-12-08) */);
   return grow;
 }
 

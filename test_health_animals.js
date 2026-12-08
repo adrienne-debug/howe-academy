@@ -29,14 +29,20 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
 const J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1, code = s => s.replace(/\/\/[^\n]*/g, "");
 const BASE = path.join(os.tmpdir(), "health_animals_base_" + process.pid + ".html");
-fs.writeFileSync(BASE, AO.out(SRC)); const HOUSE0 = AO.outHouse(HOUSE);
+// The Health wave bundle (2026-12-08): ❤️ slice 4 (health rows leave Household) and slice 5 (the ⚖️ chip leaves the Health row for
+// Mom) change the same pages. This test checks slice 8 as built, so its worlds run on the tree minus those two (test_health_wave.js
+// checks them together).
+const HLO = require(path.join(__dirname, "test_fixtures", "health_leaves_out.js")).out, HPAO = require(path.join(__dirname, "test_fixtures", "health_parents_out.js"));
+const AS_PATH = path.join(os.tmpdir(), "health_animals_as_" + process.pid + ".html"), HOUSE_AS = HLO(HOUSE);
+fs.writeFileSync(AS_PATH, HLO(HPAO.out(SRC))); process.on("exit", () => { try { fs.unlinkSync(AS_PATH); } catch (e) { } });
+fs.writeFileSync(BASE, AO.out(HLO(HPAO.out(SRC)))); const HOUSE0 = AO.outHouse(HOUSE_AS);
 process.on("exit", () => { try { fs.unlinkSync(BASE); } catch (e) { } });
 
 // ── 0. the marks ──
 console.log("0. the marks");
 const DOOR = SRC.slice(SRC.indexOf("// ANIMALSDOOR_START"), SRC.indexOf("// ANIMALSDOOR_END"));
 const BLK = HOUSE.slice(HOUSE.indexOf("// ANIMALS_START"), HOUSE.indexOf("// ANIMALS_END"));
-ok("index.html: one ANIMALSDOOR block, right after MEDS_END", count(SRC, "// ANIMALSDOOR_START") === 1 && count(SRC, "// ANIMALSDOOR_END") === 1 && SRC.indexOf("// MEDS_END\n// ANIMALSDOOR_START") > 0);
+ok("index.html: one ANIMALSDOOR block, right after MEDS_END", count(SRC, "// ANIMALSDOOR_START") === 1 && count(SRC, "// ANIMALSDOOR_END") === 1 && /\/\/ (MEDS|MEDREMIND|HEALTHPARENTS)_END\n\/\/ ANIMALSDOOR_START/.test(SRC));
 ok("house.js: one ANIMALS block, right after HOUSEWEEK_LAUNDRY_END (inside the HOUSEPEOPLE..HOUSESWITCH marker)", count(HOUSE, "// ANIMALS_START") === 1 && count(HOUSE, "// ANIMALS_END") === 1 && HOUSE.indexOf("// HOUSEWEEK_LAUNDRY_END\n// ANIMALS_START") > 0 && HOUSE.indexOf("// ANIMALS_END") < HOUSE.indexOf("// HOUSESWITCH_END"));
 ok("insertions: 7 in index.html, 9 in house.js, each closed", count(SRC, "/*ANIM*/") === 7 && count(SRC, "/*ANIM_*/") === 7 && count(HOUSE, "/*ANIM*/") === 9 && count(HOUSE, "/*ANIM_*/") === 9, [count(SRC, "/*ANIM*/"), count(HOUSE, "/*ANIM*/")]);
 ok("her words and the dates are in both blocks", [DOOR, BLK].every(s => /2026-12-05/.test(s) && /animals inside health/.test(s) && /Yes, every area/.test(s)));
@@ -45,7 +51,7 @@ ok("her words and the dates are in both blocks", [DOOR, BLK].every(s => /2026-12
   ok("every insertion that calls into the new code is typeof-guarded", pieces.length === 16 && pieces.every(p => names.every(n => p.indexOf(n + "(") < 0 || p.indexOf('typeof ' + n + '==="function"') >= 0)), pieces.filter(p => !names.every(n => p.indexOf(n + "(") < 0 || p.indexOf('typeof ' + n + '==="function"') >= 0))); }
 { let G = null; try { const mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); const sh = f => cp.execSync("git show " + mb + ":" + f, { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(); G = { idx: sh("index.html"), house: sh("house.js"), mb }; } catch (e) { G = null; }
   if (G && /ANIMALSDOOR_START/.test(G.idx)) console.log("  (ANIMALS is already on main: the byte check is skipped; the baseline is this tree minus ANIMALS)");
-  else if (G && !process.env.AN_INDEX && !process.env.AN_HOUSE) ok("taken out = the tree it grew from (merge base " + G.mb.slice(0, 8) + "), index.html and house.js byte for byte", AO.out(SRC) === G.idx && HOUSE0 === G.house);
+  else if (G && !process.env.AN_INDEX && !process.env.AN_HOUSE) ok("taken out = the tree it grew from (merge base " + G.mb.slice(0, 8) + "), index.html and house.js byte for byte", require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).out(SRC) === G.idx && require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).outHouse(HOUSE) === G.house   /* the Health wave bundle (2026-12-08) */);
   else console.log("  (no git here, or a copy under test: the byte-for-byte check is skipped)"); }
 ok("taken out, nothing of it is left", !/ANIM|\ban[A-Z][a-zA-Z]*\(|household\/animals/.test(AO.out(SRC).slice(SRC.indexOf("// MEDS_END") - 5000, SRC.indexOf("// MEDS_END") + 200)) && !/ANIMALS_START|anGone|anLeftLine/.test(HOUSE0));
 ok("the door writes nothing (no db, no set / update / remove, no HA_LS, no timers)", !/\bdb\b|\.set\(|\.update\(|\.remove\(|\.transaction\(|HA_LS|localStorage|setTimeout|setInterval|_hhWrite/.test(code(DOOR).replace('SS_OTHER_VIEWS.push("animals");', "")));
@@ -98,7 +104,7 @@ const LABELS = /Feed the fish|Scoop the litter|Fill the dog|Clean Pip|Brush the 
 
 (async function () {
   const T0 = Date.now();
-  const W = await build(INDEX, HOUSE), W0 = await build(BASE, HOUSE0);
+  const W = await build(AS_PATH, HOUSE_AS), W0 = await build(BASE, HOUSE0);
 
   // ── 1. the lists ──
   console.log("1. the lists");

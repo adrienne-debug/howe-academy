@@ -208,12 +208,12 @@ async function baseline() {
   const cardsBlk = HJS.slice(HJS.indexOf("// HPCARDS_START"), HJS.indexOf("// HPCARDS_END"));
   const code = s => s.replace(/\/\/[^\n]*/g, "");
   ok("A1 index.html: one HEALTHPARENTS block, right after MEDS_END, holding health.js's HPCARDS marker", count(SRC, "// HEALTHPARENTS_START") === 1 && count(SRC, "// HEALTHPARENTS_END") === 1 && SRC.indexOf("// MEDS_END\n// HEALTHPARENTS_START") > 0 && blk.indexOf("\n// ⇢ health.js: HPCARDS\n") > 0);
-  ok("A2 health.js: one HPCARDS block, after HEALTHPAGE_END; the file still ends with its ready flag", count(HJS, "// HPCARDS_START") === 1 && count(HJS, "// HPCARDS_END") === 1 && HJS.indexOf("// HEALTHPAGE_END\n// HPCARDS_START") > 0 && HJS.endsWith('if(typeof window!=="undefined") window._haLazy_health=true;\n'));
+  ok("A2 health.js: one HPCARDS block, after HEALTHPAGE_END; the file still ends with its ready flag", count(HJS, "// HPCARDS_START") === 1 && count(HJS, "// HPCARDS_END") === 1 && /\n\/\/ HEALTH[A-Z]+_END\n\/\/ HPCARDS_START/.test(HJS) && HJS.endsWith('if(typeof window!=="undefined") window._haLazy_health=true;\n'));
   ok("A3 index.html: 3 /*HPARENTS*/ insertions (5 tags open, 5 closed): renderMPWeigh's cards line, the chip in hpgRowHTML and in medRowHTML", count(SRC, "/*HPARENTS*/") === 5 && count(SRC, "/*HPARENTS_*/") === 5 && SRC.split("\n").filter(l => l.indexOf("/*HPARENTS*/") >= 0).length === 3, [count(SRC, "/*HPARENTS*/"), count(SRC, "/*HPARENTS_*/")]);
   ok("A4 her words and the dates are in the block", /2026-12-05/.test(blk) && /2026-11-18/.test(blk) && /Yours only/.test(blk) && /which stays there too/.test(blk));
   { let G = null; try { G = { idx: cp.execSync("git show origin/main:index.html", { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(), hjs: cp.execSync("git show origin/main:health.js", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString() }; } catch (e) { G = null; }
     if (G && /HEALTHPARENTS_START/.test(G.idx)) console.log("  (HEALTHPARENTS is already on main: the byte-for-byte check is skipped)");
-    else if (G) ok("A5 taken out, index.html and health.js = main, byte for byte", HPAO.out(SRC) === G.idx && HJS0 === G.hjs);
+    else if (G) ok("A5 taken out, index.html and health.js = main, byte for byte", require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).out(SRC) === G.idx && require(path.join(__dirname, "test_fixtures", "health_wave_out.js")).outHealth(HJS) === G.hjs   /* the Health wave bundle (2026-12-08) */);
     else console.log("  (no git here: the byte-for-byte check is skipped)"); }
   ok("A6 taken out, nothing of it is left", !/HPARENTS|hpWeighChip|healthPersonCardsHTML\(who\)\{|HPCARDS/.test(HPAO.out(SRC) + HJS0));
   const mine = code(blk) + "\n" + code(cardsBlk) + "\n" + SRC.split("\n").filter(l => l.indexOf("/*HPARENTS*/") >= 0).join("\n");
