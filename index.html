@@ -80390,11 +80390,34 @@ function stCap(s){ s=String(s||""); return s.charAt(0).toUpperCase()+s.slice(1);
 // ── the card's row ──
 // STTESTCARD (2026-10-08): the test is its OWN card now (see STTESTCARD below). The test card carries Mom's button
 // (the same labels the lesson card used to show); the lesson card only says it is waiting for the test.
+// STNOTESTNOTE_START — 📝 a note on lesson days that have no spelling test (her ask 2026-12-08, "a note on days that don't
+// have spelling tests"). A lesson-day card of the kid's AAS subject whose test lesson has no word list in the unit gets no
+// test card (stTarget → null; e.g. AAS 4 Lessons 11, 13, 22, 25, 30, 34, 36 have 0 words in the unit), so Mom saw nothing
+// and couldn't tell a test that was never coming from one that went missing. Now Mom's view of that lesson card says so, in
+// the same small line as "🔒 After the spelling test". Mom only (momHere — the same privacy as the test button), never on
+// a done card; no new card, no DB write, no schedule change. Only when the unit has word lists for that level at all (a
+// unit without the spelling deck shows nothing), and never "Lesson 0" (Practice Week's Lesson 1 has no lesson before it).
+function stNoTestNote(L){
+  try{
+    if(!L||!L.who||L.stTest||String(L.id||"").endsWith("_c")||L._eowOverflow) return "";
+    if(!(typeof momHere==="function"&&momHere())) return "";
+    const en=stEnroll(L.who); if(!en||L.subjectKey!==en.ks.subject) return "";
+    const txt=String(L.title||"").split(" — ").pop(); if(!stIsLessonDay(txt)) return "";
+    const p=stParseLesson(txt); if(!p||stTarget(en.u,en.ks,txt)) return "";
+    const first=stPath(en.ks)==="first", level=p.level||en.ks.stage||1, n=first?p.lesson:p.lesson-1;
+    if(n<1) return "";
+    const d=(en.u.decks||[]).find(x=>x&&x.key===ST_DECK); if(!d||!(d.cards||[]).some(c=>c&&c.stage===level)) return "";
+    const msg=first?"📝 No spelling test for Lesson "+n+": no word list in the app":"📝 No spelling test today: Lesson "+n+" has no word list in the app";
+    return '<div style="margin-top:5px;font-size:11px;font-weight:700;color:#9a3412">'+stEsc(msg)+'</div>';
+  }catch(e){ return ""; }
+}
+// STNOTESTNOTE_END
 function stCardRow(t,done){
   try{
     if(!t||!t.who) return "";
     if(!t.stTest){
-      if(done||!stLessonLock(t)) return "";
+      if(done) return "";
+      if(!stLessonLock(t)) return stNoTestNote(t);   // 📝 STNOTESTNOTE: no test this lesson day → Mom's note
       return '<div style="margin-top:5px;font-size:11px;font-weight:700;color:#9a3412">🔒 After the spelling test</div>';
     }
     if(!(typeof momHere==="function"&&momHere())) return "";

@@ -43,7 +43,7 @@ function world(o) {
   const writes = [];
   const ctx = { console, JSON, Object, Array, String, Number, Math, Set, Map, RegExp, Date, parseInt, isNaN,
     document: { body: { appendChild: () => {} }, getElementById: () => null, createElement: () => ({ style: {}, remove() {} }) },
-    momHere: () => true, _dryRun: () => false, masteryData: { [KID]: [], [KID + "_spelltests"]: o.recs || {} },
+    momHere: () => o.mom !== false, _dryRun: () => false, masteryData: { [KID]: [], [KID + "_spelltests"]: o.recs || {} },
     db: { ref: p => ({ set: v => writes.push(["set", p, v]), update: v => writes.push(["update", p, v]) }) },
     HA_LS: { setItem: () => {} }, gwShowToast: () => {}, renderAll: () => {}, renderUnits: () => {},
     checked: o.checked || {}, claimed: o.claimed || {}, toMin, fromMin, helperHolds: () => null,
@@ -231,6 +231,31 @@ console.log("\n── STHEAL: the real app context brings the gone card back wit
   ok("the done lesson is still Monday 11:00", T.find(x => x.id === "L").day === "monday" && T.find(x => x.id === "L").time === "11:00 AM");
   w.writes.length = 0; w.ctx.stHeal();
   ok("a second heal writes nothing (idempotent)", !w.writes.length, w.writes);
+}
+
+console.log("\n── STNOTESTNOTE: Mom's note on a lesson day with no spelling test (her ask 2026-12-08) ──");
+{
+  const note = (path, title, o) => { o = o || {}; const L = lesson("L", "wednesday", "11:00 AM", title);
+    const w = world({ tasks: [L], path, mom: o.mom, checked: o.checked }); if (o.sync) w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w));
+    return { html: w.ctx.stCardRow(w.ctx.weekData.tasks.find(t => t.id === "L"), !!o.done), w }; };
+  const STYLE = '<div style="margin-top:5px;font-size:11px;font-weight:700;color:#9a3412">';
+  let x = note("first", "L5 Writing Phonograms");
+  ok("Test First, Lesson 5 has no word list → Mom sees the note", x.html === STYLE + "📝 No spelling test for Lesson 5: no word list in the app</div>", x.html);
+  x = note(undefined, "L7 Vowel Sounds");
+  ok("Practice Week, Lesson 7 (Lesson 6 has no word list) → Mom sees the Practice Week note", x.html === STYLE + "📝 No spelling test today: Lesson 6 has no word list in the app</div>", x.html);
+  ok("…same small-text style as the 🔒 After the spelling test line", /🔒 After the spelling test/.test(slice("stCardRow")) && slice("stCardRow").indexOf(STYLE.slice(0, -1).replace("<div ", "")) > 0);
+  ok("kid view (not Mom) → no note", note("first", "L5 Writing Phonograms", { mom: false }).html === "" && note(undefined, "L7 Vowel Sounds", { mom: false }).html === "");
+  ok("a checked (done) lesson card → no note", note("first", "L5 Writing Phonograms", { done: true }).html === "");
+  x = note("first", "L19 NG", { sync: true });
+  ok("a lesson that HAS a test (Test First L19) → no note", x.html === "" && x.w.ctx.weekData.tasks.some(t => t.stTest));
+  x = note(undefined, "L19 NG", { sync: true });
+  ok("Practice Week with a test (locked behind it) → the 🔒 line, not the note", /🔒 After the spelling test/.test(x.html) && !/No spelling test/.test(x.html));
+  ok("Practice Week Lesson 1 (no lesson before it) → no note (never 'Lesson 0')", note(undefined, "L1 Phonograms").html === "");
+  ok("a practice day (day 2 of 5) → no note", note("first", "L5 Writing Phonograms · day 2 of 5").html === "");
+  x = note("first", "L5 Writing Phonograms", { sync: true });
+  ok("the note makes no card and no write", !x.w.ctx.weekData.tasks.some(t => t.stTest) && !x.w.writes.length);
+  const blk = cut("// STNOTESTNOTE_START", "// STNOTESTNOTE_END");
+  ok("the note's code writes nothing and makes no card (no db / sv / tasks.push)", !/db\.|sv\(|\.push\(|\.set\(|\.update\(/.test(blk) && /momHere\(\)/.test(blk));
 }
 
 console.log("\n── wiring ──");
