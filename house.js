@@ -3757,7 +3757,7 @@ function nfScreenHTML(){ const kid=wcKids().length>0, wd=nfWeekday(); let tag="�
 //  As-needed and one-time jobs are never touched; laundry, meals, projects, held rows and Up for Grabs rows are left as they are.
 //  • R1, on the walkthrough's Done screen, on by default: the three counts with their dates. Offered only while no chore has
 //    been on anyone's list: no Take over saved, the plan never on, nothing brought in, no older lists, no tick in the chore history, and
-//    not a household whose lists come from the table by themselves (hhAutoTake). Look first / Turn it on write only
+//    not a household whose lists come from the table by themselves. Look first / Turn it on write only
 //    household/jobs/<id>/from (Look first: in its one update; Turn it on: first, so today's plan is made with the dates, and put back
 //    as they were if it does not come on). Off = everything starts now (a date an earlier pass left ahead goes back to today).
 //  • R2, a card at the top of 🗺 Rooms (Mom only) while a starter's date is ahead: the next step and its date, last week's on-time %
@@ -3776,7 +3776,7 @@ function nfrDay(iso){ const d=new Date(iso+"T12:00:00"); return ["Sun","Mon","Tu
 function _nfrGate(){ return typeof hsMom==="function"&&hsMom()&&typeof hhRoomsOwn==="function"&&hhRoomsOwn(); }
 // has any chore been on a list? then Start light is never offered
 function nfrOnList(){ const H=householdData||{}, M=H.meta||{}; let live=0, ticks=0; try{ live=hhLiveRows().length; }catch(e){} try{ ticks=(hhLogState()||{}).n||0; }catch(e){}
-  return !!(M.takeover||M.imported||(M.engine&&typeof M.engine==="object"&&Object.keys(M.engine).length)||(typeof hhAutoTake==="function"&&hhAutoTake())||live||ticks); }
+  return !!((typeof hhTakeoverOn==="function"&&hhTakeoverOn())||M.imported||(M.engine&&typeof M.engine==="object"&&Object.keys(M.engine).length)||live||ticks); }   // Take over: saved, or a household's own
 function nfrOffer(){ if(typeof nfOpen==="undefined"||!nfOpen||nfScr!=="done"||!_nfrGate()||nfrOnList()) return false; const P=nfrPlan(_hhIsoLocal(Date.now())); return P.n[2]+P.n[3]>0; }
 function nfrToggle(){ nfrOff=!nfrOff; hhRender(); }
 // the from writes Done makes (targeted; nothing if not offered): on → step 2 and 3 rows to their dates; off → a date ahead → today
