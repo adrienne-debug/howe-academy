@@ -326,5 +326,29 @@ function hadjCardHTML(){
   return wrap(h);
 }
 // HEALTHADJ_END
+// HPCARDS_START — ❤️ Health slice 5: Mom's and Dad's own cards on their Health pages (index.html HEALTHPARENTS holds the rest and her
+// words, 2026-11-17 plan §4 and her answers 2026-11-18). Slice 1's slot healthPersonCardsHTML(who) calls this; '' for a kid.
+//   · "mom": the ⚖️ Weigh-In page's own cards (renderMPWeigh("cards")): latest weight, 🩸 period log, the comparison, the trend, ➕ log
+//     this week, 🫀 blood pressure, 🌡 symptoms, history, ⚙️ cycle settings, in that order, with the same ids, so every save is the
+//     Weigh-In page's (each one redraws through renderMomsPlan, which brings her back to this page).
+//   · "dad": his 🫀 card from Dad's Day (mdCardBPDad), the same card and save (ddSaveBP).
+// Reads no wellness feed and writes nothing: it draws what this device already holds, and only where WELLPRIV lets that device hold it
+// (wpHerOk for hers, wpDadOk for his). The one thing it starts is the Weigh-In page's own after-draw step, the cycle-day line under
+// ➕ Log This Week (mwUpdateDayBadge), on the next tick, once the page is in.
+function healthPersonCardsHTML(who){
+  if(who==="mom"){
+    if(typeof wpHerOk==="function"&&!wpHerOk()) return '';
+    if(typeof renderMPWeigh!=="function") return '';
+    const h=String(renderMPWeigh("cards")||'');
+    if(h&&typeof mwUpdateDayBadge==="function") Promise.resolve().then(function(){ try{ mwUpdateDayBadge(); }catch(e){} });
+    return h;
+  }
+  if(who==="dad"){
+    if(typeof wpDadOk==="function"&&!wpDadOk()) return '';
+    return (typeof mdCardBPDad==="function")?'<div style="margin-bottom:10px">'+mdCardBPDad()+'</div>':'';
+  }
+  return '';
+}
+// HPCARDS_END
 // ── end of health.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_health=true;
