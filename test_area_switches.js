@@ -21,6 +21,7 @@ const SB = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js")
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "living_demo_family.json"), "utf8"));
 const INDEX = path.join(__dirname, "index.html");
 const src = fs.readFileSync(INDEX, "utf8");
+const MEDSO = require(path.join(__dirname, "test_fixtures", "meds_out.js")).out;   // MEDS (💊 Medicines, 2026-12-05): a later slice's tagged pieces, taken out before this slice's lines are put back
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
@@ -103,7 +104,7 @@ ok("the block cites her ask, her pick, the date and the design", /turn off those
 ok("the block writes nothing and asks nothing (no db, no dialog)", !/db\.ref|\.set\(|\.update\(|alert\(|confirm\(|prompt\(/.test(BLOCK.replace(/^\s*\/\/.*$/gm, "")));
 ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
 let BEFORE = "";   // HEALTHPAGE (2026-12-05): its door (HEALTHDOOR, which adds to AREA_VIEWS) is taken out first, a newer slice with its own test
-try { BEFORE = stripAreas(require("./test_fixtures/health_page_out.js").out(src)); } catch (e) { ok("stripAreas runs (" + SLICE.length + " places)", false, String(e)); }
+try { BEFORE = stripAreas(require("./test_fixtures/health_page_out.js").out(MEDSO(src))); } catch (e) { ok("stripAreas runs (" + SLICE.length + " places)", false, String(e)); }   // MEDS: taken out too (test_medicines.js checks it)
 const TRACE = /AREAS_START|🧩 AREAS|function areaOn|function areaViewOn|areaDefaults|\bAREA_(KEYS|LABEL|OFF_HOUSEHOLD|VIEWS)\b|_arS|_arK|_ao\(|mpGoto\('sset'\)/;   // (a later slice — 🏡 HHHOME — asks areaOn("school") in two lines of its own, behind a typeof guard)
 ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE), (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "areas-"));
@@ -115,7 +116,7 @@ const AT = new Date("2026-11-24T14:00:00").getTime();   // a Tuesday afternoon
 const FB = { apiKey: "x", authDomain: "x.local", databaseURL: "https://x.local", projectId: "x" };
 const HH = { familyId: "hh_check", familyName: "Check Family", kind: "household", roster: [], firebase: FB };
 const LAZY = ["house.js", "seasons.js", "gifts.js", "bigmeal.js"];
-const VIEWS = ["plan", "hq", "gen", "cal", "house", "chores", "meals", "grocery", "prep", "budget", "gifts", "esa", "seasons", "weigh", "curr", "sset", "hist", "wins", "scor", "mhq", "dad", "dadcal", "dadall"];
+const VIEWS = ["plan", "hq", "gen", "cal", "house", "chores", "meals", "grocery", "prep", "budget", "gifts", "esa", "seasons", "weigh", "meds", "curr",   /* MEDS: ❤️ Health ▸ 💊 Medicines */ "sset", "hist", "wins", "scor", "mhq", "dad", "dadcal", "dadall"];
 async function world(family, tree, o) {
   o = o || {};
   const clock = SB.makeClock(AT); clock.boot = clock.now; const sched = SB.makeScheduler(clock);
@@ -164,7 +165,7 @@ const SETCHIP = /<button onclick="mpGoto\('sset'\)"[^>]*>⚙️ Settings<\/butto
   // checks both); read back to the old tab and row here so this test still compares only the area switches.
   const hpgN = h => h.replace(/onclick="mpGoto\('health'\)"/g, "onclick=\"mpGoto('weigh')\"").replace(/<div id="mp-health-row"[\s\S]*?<\/div>/, '<div id="mp-health-row"></div>');
   VIEWS.forEach(v => { now[v] = hpgN(demo.page(v)); old[v] = hpgN(was.page(v)); });
-  const same = VIEWS.filter(v => ["plan", "hq", "gen", "sset"].indexOf(v) < 0);
+  const same = VIEWS.filter(v => ["plan", "hq", "gen", "sset", "meds"].indexOf(v) < 0);   // MEDS: 💊 Medicines is a later slice's new page (its chip sits in the Health row, read back above)
   const diff = same.filter(v => now[v] !== old[v]);
   ok("all switches on: " + same.length + " Mom's Day pages are byte for byte the pages before", diff.length === 0, diff);
   ["plan", "hq", "gen"].forEach(v => ok("Home Base ▸ " + v + ": the page before + ONE ⚙️ Settings chip on its row, nothing else", SETCHIP.test(now[v]) && now[v].replace(SETCHIP, "") === old[v] && (now[v].match(/⚙️ Settings<\/button>/g) || []).length === 1));

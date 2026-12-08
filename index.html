@@ -14448,6 +14448,7 @@ function renderMomsPlanView(el){
   if(mpSubView==='house'){ return renderHousehold(el); }   // 🏡 HOUSEHOLD
   if(mpSubView==='weigh'&&typeof wpHerPage==="function"&&!wpHerPage()){ el.innerHTML=wpLockHTML(); return; }   // WELLPRIV: on Dad's link her Weigh-In asks for her code
   if(mpSubView==='weigh'){ return renderMPWeigh(el); }
+  /*MEDS*/if(mpSubView==='meds'&&typeof renderMPMeds==="function"){ return renderMPMeds(el); }   // 💊 MEDS: ❤️ Health ▸ 💊 Medicines (meds.js, lazy)/*MEDS_*/
   /*HPG*/ /* ❤️ HEALTHDOOR: Health ▸ 📋 Today and a page per person */ if(mpSubView==='health'&&typeof renderMPHealth==="function"){ return renderMPHealth(el); }/*HPG_*/
   if(mpSubView==='gifts'){ return renderMPGifts(el); }   // 🎁 GIFTS: Mom's Day ▸ 💰 Budget (gifts.js, lazy)
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
@@ -29588,7 +29589,7 @@ function mpSubnav(active){
   const sch=(typeof MP_SCHOOL!=="undefined")&&MP_SCHOOL.indexOf(active)>=0;     // SCHOOLTAB: on Notebooks / Mastery / Units / Curriculum the 🎓 School tab is
   const tbtn=(on,click,lbl)=>`<button onclick="${click}" style="flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:none;border-radius:9px;cursor:pointer;color:${on?'#fff':'#9ca3af'};background:${on?'#2B7A78':'transparent'};transition:all .2s">${lbl}</button>`;
   const kbtn=tbtn(kit,"mpGoto(mpKitchenLast())",'🍳 Kitchen'), sbtn=tbtn(sch,"mpSchoolOpen(mpSchoolLast())",'🎓 School');
-  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh');   // MPGROUPS: each top tab with a sub-row
+  const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh'/*MEDS*/||active==='meds'/*MEDS_*/);   // MPGROUPS: each top tab with a sub-row
   const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,/*HPG*/(typeof renderMPHealth==="function")?"mpGoto('health')":/*HPG_*/"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
   const bud=(typeof MP_BUDGET!=="undefined")?MP_BUDGET.indexOf(active)>=0:active==='gifts';   // BUDGETTAB: on Overview / Gifts / ESA the 💰 Budget tab is the lit one
   const gbtn=tbtn(bud,(typeof mpBudgetLast==="function")?"mpGoto(mpBudgetLast())":"mpGoto('gifts')",'💰 Budget');   // GIFTS (her ask 2026-11-20: "a new tab in Mom's Day called budget") · BUDGETTAB: reopens the last Budget page
@@ -29693,6 +29694,7 @@ function mpGroupRow(active){
   const chip=(on,click,lbl)=>`<button onclick="${click}" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:1.5px solid ${on?'#2B7A78':'transparent'};border-radius:20px;cursor:pointer;color:${on?'#1f5e5c':'#6b7280'};background:${on?'#DEF2F1':'transparent'}">${lbl}</button>`;
   if(active==='plan'||active==='hq'||active==='gen'||active==='sset') return `<div id="mp-home-row" class="mp-sub">${chip(active==='plan',"mpGoto('plan')",'🏡 Today')}${chip(active==='hq'||active==='gen',"mpGoto('hq')",'🗺 HQ')}${chip(active==='sset',"mpGoto('sset')",'⚙️ Settings')}</div>`;   // 🧩 AREAS: ⚙️ Settings' home, every family
   if(active==='house'||active==='chores') return `<div id="mp-house-row" class="mp-sub">${chip(active==='house',"mpGoto('house')",'🧹 Household')}${((typeof areaOn!=="function")||areaOn('chores'))?chip(active==='chores',"mpGoto('chores')",'⭐ Chores & Stars'):''}</div>`;
+  /*MEDS*/if(active==='meds'&&typeof medRowHTML==="function") return medRowHTML(chip);   // 💊 MEDS: the one Health row, 💊 lit; its people chips pick whose medicines/*MEDS_*/
   /*HPG*/ /* ❤️ HEALTHDOOR: 📋 Today · a chip per person · ⚖️ Weigh-In */ if(active==='weigh'&&typeof hpgRowHTML==="function") return hpgRowHTML(active,chip);/*HPG_*/
   if(active==='weigh') return `<div id="mp-health-row" class="mp-sub">${chip(true,"mpGoto('weigh')",'⚖️ Weigh-In')}</div>`;
   return '';
@@ -29719,7 +29721,7 @@ function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(
 function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
   if(hpgShowing()) active='health';
   const on=w=>active==='health'&&hpgWho===w;
-  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')+'</div>';
+  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
 }
 function hpgGo(w){ hpgWho=(hpgPeople().indexOf(w)>=0)?w:"today"; mpGoto('health'); }
 function hpgShowing(){ try{ return tab==="moms-plan"&&mpSubView==="health"&&!momSchedView; }catch(e){ return false; } }
@@ -29729,6 +29731,7 @@ function renderMPHealth(el){
   const top=mwBanner('Daily health for each person')+mpSubnav('weigh');   // ❤️ Health lit; hpgRowHTML lights this page's chip
   const msg=t=>'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>';
   if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+msg('🔒 Mom only.'); return; }
+  /*MEDS*/if(hpgWho!=="today"&&typeof medEnsure==="function") medEnsure();   // 💊 MEDS: a person's page has the 💊 card (meds.js, lazy)/*MEDS_*/
   if(typeof hpgRender==="function"){ hpgRender(el,top); return; }
   el.innerHTML=top+rlLoadingHTML(HPG_WAIT);
   const still=()=>{ const c=document.getElementById("content"); return hpgShowing()&&c&&String(c.innerHTML||"").indexOf(HPG_WAIT)>=0?c:null; };   // never drawn over a page she has left
@@ -29739,6 +29742,38 @@ function renderMPHealth(el){
 function healthPageRedraw(){ const c=(typeof document!=="undefined")?document.getElementById("content"):null; if(c&&hpgShowing()&&!String(c.innerHTML||"").includes(HPG_WAIT)) renderMPHealth(c); }
 // ⇢ health.js: HEALTHPAGE
 // HEALTHDOOR_END
+// MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
+//   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps
+//   Taken for a kid = her choice per medicine (a parent only, unless "this kid can tap it" is on); "every N hours" counts from when
+//   the last one was really taken. The app keeps only what a parent types: it never suggests a medicine, an amount or a time.
+//   Everything lives in meds.js (lazy): entering, the times table, Taken, the record, and medCardHTML(person), the one entry each
+//   person's Health page calls. This block only names the file, gives ❤️ Health its 💊 Medicines chip and page (behind Mom's Day's
+//   own door, momGateOpen), fetches meds.js for a person's Health page, and adds no listener: wellness/meds and wellness/medLog
+//   are read only after meds.js loads.
+HA_LAZY_FILES.meds="meds.js";
+AREA_VIEWS.meds=["health"];   // 🧩 AREAS: the page goes with the ❤️ Health area, like ⚖️ Weigh-In
+SS_OTHER_VIEWS.push("meds");  // not a Today page: no jump row
+// Fitted to slice 1 (HEALTHDOOR, merged 2026-12-05): ONE Health row. Slice 1's row (📋 Today · each kid · Mom · Dad · ⚖️ Weigh-In)
+// gains 💊 Medicines after Weigh-In (medChipHTML, tagged in hpgRowHTML). On the Medicines page the same row is drawn by medRowHTML,
+// 💊 lit, and its people chips pick whose medicines show (medPick), so the page has no second row of people.
+function medShowing(){ try{ return tab==="moms-plan"&&mpSubView==="meds"&&!momSchedView; }catch(e){ return false; } }
+function medChipHTML(active,chip){ return chip(active==='meds',"mpGoto('meds')",'💊 Medicines'); }
+function medRowHTML(chip){
+  const who=(typeof medWho!=="undefined")?medWho:null, n=w=>(typeof medCountOf==="function")?medCountOf(w):0;
+  return '<div id="mp-health-row" class="mp-sub">'+chip(false,"hpgGo('today')",'📋 Today')
+    +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')
+    +chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')+medChipHTML('meds',chip)+'</div>';
+}
+// A person's Health page calls medCardHTML(who) (health.js, typeof-guarded): fetch meds.js the first time one opens, then draw it again
+function medEnsure(){ if(typeof medCardHTML!=="function"&&typeof haLazyLoad==="function") haLazyLoad("meds").then(function(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); },function(){}); }
+function renderMPMeds(el){
+  if(typeof medPage==="function"){ medPage(el); return; }
+  const top=mwBanner('Medicines you type in, and when they were taken')+mpSubnav('meds');
+  el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Opening…</div>';
+  haLazyLoad("meds").then(function(){ if(tab==="moms-plan"&&mpSubView==="meds"){ const c=document.getElementById("content"); if(c) renderMomsPlan(c); } },
+    function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
+}
+// MEDS_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)

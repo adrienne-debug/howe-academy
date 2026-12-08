@@ -24,7 +24,10 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm"), cp = require("child_process");
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const HPO = require(path.join(__dirname, "test_fixtures", "health_page_out.js"));
-const INDEX = process.env.HPG_INDEX || path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
+const MEDSO = require(path.join(__dirname, "test_fixtures", "meds_out.js")).out;   // MEDS (💊 Medicines, slice 6, 2026-12-05): a newer slice, taken out
+// first (test_medicines.js checks its 💊 chip on this row and its card in this page's first slot); this test checks slice 1 as built
+const INDEX0 = process.env.HPG_INDEX || path.join(__dirname, "index.html"), SRC = MEDSO(fs.readFileSync(INDEX0, "utf8"));
+const INDEX = path.join(os.tmpdir(), "health_page_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC);   // MEDS: the tree minus MEDS
 const HJS = fs.readFileSync(process.env.HPG_HEALTH || path.join(__dirname, "health.js"), "utf8");
 const HOUSE = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
 let pass = 0, fail = 0;
@@ -32,7 +35,7 @@ function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fa
 const J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1;
 const BASE_PATH = path.join(os.tmpdir(), "health_page_base_" + process.pid + ".html");
 fs.writeFileSync(BASE_PATH, HPO.out(SRC));
-process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
+process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } try { fs.unlinkSync(INDEX); } catch (e) { } });
 
 // ── 0. the marks ──
 console.log("0. the marks");
