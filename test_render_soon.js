@@ -129,6 +129,7 @@ const ALLOWED_FN=["cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog en
   "csmOnValue",   // 🧭 CURRSIMPLE (slice 6, 2026-11-23): the family's Simple / Everything switch arriving (config/ui/curriculum/view listener) — never a tap
   "currOnValue",   // 📚 CURRLIVE (2026-11-08): the curriculum arriving (first load, or another device's edit) — the listener's one helper
   "rlWindowAttach",   // 🔁 RLREDRAW (2026-12-05): a check-off arriving from another device (routineLog/<kid>/<wk> listener) — never a tap
+  "mrOn",   // 💊 MEDREMIND (2026-12-07): meds.js arriving on a Mom-mode device for the medicine reminders (a file landing, never a tap)
   "lwAttachSl",   // 📅 LISTWK (break week slice 2, 2026-11-24): the sl feed arriving — moved here from attachWeekListeners, never a tap
   "attachWeekListeners","initFb","_loadPrevSl","mmAttachWeek","momBlocksListen","peekLoad","lrListen","rbLogListen","wsOnValue","hrOnValue","helpersOnValue","helperDaysOnValue","helperGiveOnValue","famProgOnValue","msgOnValue","pagesApply","envmRelease","envtFinalAttach","envsReadShared","envsHomeReadHowe","envcSub","envClsKidLoad"];   // 🌿 ENVMIRROR / ENVSITE: listener-attach helpers whose arrivals combine; the teacher's release listener (data arrived)
 const stray=[]; { let cur=null; html.split("\n").forEach((l,i)=>{ const m=l.match(/^(?:async\s+)?function\s+([\w$]+)/); if(m) cur=m[1];
