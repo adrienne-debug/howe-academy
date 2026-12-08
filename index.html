@@ -15933,6 +15933,7 @@ function hhAddSave(){
   if(kind==="project") job.layer="project";   // HH_PROJECTS
   if(kind==="once") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it
   if(hhAdd.trav==="only"&&kid) job.trav="only";   // TRIPMODE
+  /*HTD*/if(kind==="once"&&hhAdd.hfor&&typeof hpgPeople==="function"&&hpgPeople().indexOf(hhAdd.hfor)>=0) job.hfor=hhAdd.hfor;   // HEALTHTODO: a health to-do is filed to its person (health.js httSave)/*HTD_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
@@ -29743,6 +29744,7 @@ function renderMPHealth(el){
 function healthPageRedraw(){ const c=(typeof document!=="undefined")?document.getElementById("content"):null; if(c&&hpgShowing()&&!String(c.innerHTML||"").includes(HPG_WAIT)) renderMPHealth(c); }
 // ⇢ health.js: HEALTHPAGE
 // ⇢ health.js: HEALTHLOOK
+// ⇢ health.js: HEALTHTODO
 // HEALTHDOOR_END
 // HADJDOOR_START — ❤️ Adjust on Health (slice 2 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05). Her ask
 // 2026-11-17: "so that the health things can be adjusted individually as well"; her answer the same day: "I think they can stay stored
