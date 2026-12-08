@@ -52602,7 +52602,13 @@ function nbLevelGrade(kid){
   return {key:key, from:from, label:nbLvLabel(key), short:nbLvShort(key), band:nbLvBand(key)};
 }
 function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
-function nbKidLabel(kid,label){ const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;
+// NBWORDING: a kid with no notebook of their own who has a Pre-K look prints the Pre-K notebook, not the starter one — the label says
+// so the way a Pre-K notebook kid's does, "(Pre-K <the look's emoji>)" (was "(starter notebook)"; review 2026-12-07, Mom's "Yes, fix them")
+function nbPkKidLabel(kid,label){ if(typeof label!=="string"||!/ \(starter notebook\)$/.test(label)) return label;
+  const o=(typeof nbLookOpts==="function")?nbLookOpts(kid):null; if(!o||!o.prek) return label;
+  const lk=(o.looks||[]).find(x=>x&&x.key===o.current), em=lk?String(lk.label||"").split(" ")[0]:"";
+  return label.replace(/\(starter notebook\)$/,"(Pre-K"+(em?" "+em:"")+")"); }
+function nbKidLabel(kid,label){ label=nbPkKidLabel(kid,label); const lv=nbLevelGrade(kid); if(!lv||lv.from==="before"||typeof label!=="string") return label;   // NBWORDING
   if(/ \(starter notebook\)$/.test(label)&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) return label.replace(/\(starter notebook\)$/,"("+lv.short+" · starter notebook)");   // STARTERTIDY: a starter kid's chip names the grade the notebook follows, as the others' do (it had none — study 2026-12-02)
   return label.replace(/\((Pre-K|K|\d{1,2}(?:st|nd|rd|th))(?= )/,"("+lv.short); }
 function nbSetGradeOverride(kid,v){ if(!momHere()) return;

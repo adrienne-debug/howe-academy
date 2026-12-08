@@ -44,9 +44,9 @@ const FIXTURES = (items) => ({
 // daily pages (the closing card's gaps, two row classes, one name size rule); with that block cut out the hashes above it come back exactly.
 const BEFORE = {
   "julian/empty": "401ad528008c582e", "julian/mastery": "5cfec9cfa05965ee", "julian/cursors": "57ac860cbb14a7f4", "julian/extras": "d5b173f656d20e2f",
-  "julian/spelling": "09e0191768bfc894", "julian/fourDay": "d356dc463315f992", "julian/picks": "b116f2a172a32127",
+  "julian/spelling": "4ce058cb551b9406", "julian/fourDay": "d356dc463315f992", "julian/picks": "b116f2a172a32127",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
   "caleb/empty": "a39cc77da9202673", "caleb/mastery": "1bc809037dc890bf", "caleb/cursors": "48342c205d9fc7a2", "caleb/extras": "c8049c4f54882e14",
-  "caleb/spelling": "3f6ee7ed5ba65944", "caleb/fourDay": "1a81d6d263ec9234", "caleb/picks": "c81c259b5970fd3a"
+  "caleb/spelling": "ee6ff3701d7a7a9b", "caleb/fourDay": "1a81d6d263ec9234", "caleb/picks": "c81c259b5970fd3a"   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
 };
 // caleb/picks refreshed ON PURPOSE 2026-11-08 (🚜 CBPLAN, test_construction_planner.js): Mom's planner number pick now joins the
 // construction notebook's week list (JU_NUMPICK, as Julian's) — the Tuesday number reads 6, not 15. It used to equal caleb/mastery.
