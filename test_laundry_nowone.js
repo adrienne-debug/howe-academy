@@ -80,7 +80,7 @@ console.log("── (4) Household ▸ Laundry ──");
   ok("…right before its name", /class="laundry-light"[^>]*><\/span><span style="font-size:13px;font-weight:700">Towels</.test(H));
   const M=T.run("mdCardLaundry(true)");
   ok("Home Base / Mom's Day card: no lights, order unchanged (oldest first)", !/laundry-light/.test(M)&&M.indexOf("Swim towels")<M.indexOf(">Towels<"), M.indexOf("Swim towels")+" "+M.indexOf(">Towels<"));
-  ok("the 🧺 Laundry chip gets a 🔴 when a step is waiting", src.indexOf("chip('laundry','🧺 Laundry'+((typeof laundryNowCount===\"function\"&&laundryNowCount())?' 🔴':''))")>0);
+  ok("the 🧺 Laundry chip gets a 🔴 when a step is waiting", src.indexOf("chip('laundry','🧺 Laundry'+((typeof laundryNowCount===\"function\"&&laundryNowCount())?' 🔴':''),undefined,g('laundry'))")>0);   // HHTABS 2026-12-08: the chip now taps through hhtGo (g)
   ok("laundryNowCount = laundryNudgeList's length", T.run("laundryNowCount()")===3&&mk({b:LOADS().b}).run("laundryNowCount()")===0); }
 
 console.log("── (5) not changed; nothing written ──");

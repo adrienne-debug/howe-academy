@@ -123,10 +123,10 @@ console.log("📈 Habits: daily items, 28 dots, streaks");
   const hb=c.hhHabit(J.rt_morning_julian_brush_teeth);
   ok("Julian's teeth: 28 dots, last two green, streak 2, best 2, 2/28", hb.dots.length===28&&hb.dots[27]===true&&hb.dots[26]===true&&hb.dots[25]===false&&hb.cur===2&&hb.best===2&&hb.done4===2, hb);
   const pk=c.hhHabit(J.rt_afternoon_lucy_pickup_kitchen); ok("pickup kitchen: one green dot (the right room), streak 0", pk.done4===1&&pk.cur===0, pk);
-  const el={}; c.hhGo("habits"); c.renderHousehold(el);
+  const el={innerHTML:c.hhHabitsHTML()};   // HHTABS (2026-12-08): the family-wide page is gone; 👤 By person ▸ Habits draws these cards
   ok("Habits view: people with area headers, dots and 🔥 chips; weekly items left out; no grabs", /Julian<\/div>/.test(el.innerHTML)&&/🧼 Health/.test(el.innerHTML)&&/🔥 2 days/.test(el.innerHTML)&&!/Take sheets off beds/.test(el.innerHTML)&&!/baseboards/.test(el.innerHTML)&&(el.innerHTML.match(/width:9px/g)||[]).length>=28*5);
   ok("Mom's daily Kitchen close-down is a habit row (stamps)", /Kitchen close-down/.test(el.innerHTML));
-  const e=mk(); const el2={}; e.hhGo("habits"); e.renderHousehold(el2); ok("empty table → pointer to Review", /Bring in every chore on 📋 Review first/.test(el2.innerHTML));
+  const e=mk(); const el2={innerHTML:e.hhHabitsHTML("julian")}; ok("empty table → pointer to 📋 All chores (By person ▸ Habits)", /Bring in every chore on 📋 All chores first/.test(el2.innerHTML));
 }
 console.log("Views and wiring");
 { const c=mk(); const el={}; c.renderHousehold(el);

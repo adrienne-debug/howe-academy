@@ -56,7 +56,9 @@ function mk(o){
 }
 console.log("Habits: areas fold, time of day labels");
 ok("block present once", src.indexOf("// HH_HABITS_FOLD")>0&&src.indexOf("// HH_HABITS_FOLD",src.indexOf("// HH_HABITS_FOLD")+5)<0);
-{ const c=mk(); const el={}; c.hhImport(); c.hhGo("habits"); c.renderHousehold(el); const h=el.innerHTML;
+// HHTABS (2026-12-08, her "Yes, drop it"): the family-wide 📈 Habits page is gone; 👤 By person ▸ Habits draws hhHabitsHTML(who), the same
+// cards and folds. Here the folds are drawn by hhHabitsHTML() itself (everyone, as before), standing in for the page.
+{ const c=mk(); const el={}; c.hhImport(); c.renderHousehold=function(e){ e.innerHTML=c.hhHabitsHTML(); }; c.renderHousehold(el); const h=el.innerHTML;
   ok("people cards still there, every area folded: fold lines with count · rate, no dots, no rows", /Julian<\/div>/.test(h)&&/Lucy<\/div>/.test(h)&&/hhPersonToggle\('habits','julian','health'\)/.test(h)&&/🧼 Health<\/span><span[^>]*>1 · \d+%/.test(h)&&/hhPersonToggle\('habits','lucy','pickup'\)/.test(h)&&!/width:9px/.test(h)&&!/Brush Teeth/.test(h)&&!/Let Chloe out/.test(h), h.slice(h.indexOf("Julian"),h.indexOf("Julian")+500));
   ok("weekly items and grabs still left out", !/Take sheets off beds/.test(h)&&!/baseboards/.test(h)&&!/shower/.test(h));
   ok("Mom's daily Kitchen close-down sits under a folded area for her", /hhPersonToggle\('habits','mom','cleaning'\)/.test(h)&&!/Kitchen close-down/.test(h));

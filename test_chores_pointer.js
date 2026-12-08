@@ -14,6 +14,6 @@ ok("the editor still works and saves there", /Edits here still work and are save
 const page=fn("renderChorePlan");
 ok("shown only under Take over, before the tabs", /if\(typeof hhTakeoverOn==="function"&&hhTakeoverOn\(\)\) h\+=cpHouseholdPointerHTML\(\);/.test(page)&&page.indexOf("cpHouseholdPointerHTML()")<page.indexOf("_cpTabsHTML()"));
 ok("the old one-line banner is gone", src.indexOf("Edits here are saved there.")<0);
-ok("mpGoto opens Mom's Day on that sub-view", /function mpGoto\(v\)\{ mpSubView=v;/.test(src.replace(/\/\*HSCHED\*\/(?:(?!\/\*HSCHED)[\s\S])*?\/\*HSCHED_\*\/ ?/g,"")));   // HSCHED 2026-12-05: its Day reset (a new open of Household) is read past
+ok("mpGoto opens Mom's Day on that sub-view", /function mpGoto\(v\)\{ mpSubView=v;/.test(src.replace(/\/\*(?:HSCHED|HHTABS)\*\/(?:(?!\/\*(?:HSCHED|HHTABS))[\s\S])*?\/\*(?:HSCHED|HHTABS)_\*\/ ?/g,"")));   // HSCHED 2026-12-05 / HHTABS 2026-12-08: their resets on a new open of Household are read past
 ok("no 🔀", src.indexOf("🔀")<0);
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

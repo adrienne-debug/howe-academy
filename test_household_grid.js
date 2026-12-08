@@ -78,7 +78,7 @@ console.log("Plan fields: minutes, moved weekday, room, level — targeted write
   c.writes.length=0; c.hhMoveDay(LUCY_MON,0); ok("moving back to its own day clears planCad", c.writes[0][2]==="");
   c.writes.length=0; c.hhMoveDay(LUCY_PK,3); ok("a daily job cannot be moved", c.writes.length===0);
   c.writes.length=0; c.hhSet(LUCY_MON,"minutes",999); c.hhSet(LUCY_MON,"level",7); c.hhSet(LUCY_MON,"planCad","wk:9"); ok("bad values rejected", c.writes.length===0);
-  c.writes.length=0; c.hhRoomCycle(LUCY_MON); ok("room cycles from the guess (ours → bathup) with one set", c.writes.length===1&&c.writes[0][1].endsWith("/room")&&c.writes[0][2]==="bathup", c.writes);
+  c.writes.length=0; c.hhPickSet(LUCY_MON,"room","bathup"); ok("room set from the guess (ours → bathup) with one set (HHTABS: the old cycle went with 🚪 Room)", c.writes.length===1&&c.writes[0][1].endsWith("/room")&&c.writes[0][2]==="bathup", c.writes);
   c.writes.length=0; c.hhLevelCycle(LUCY_MON); ok("level 1 → 2", c.writes[0][1].endsWith("/level")&&c.writes[0][2]===2);
   const d=mk({noMom:true}); d.hhMinutesCycle(LUCY_MON); d.hhLevelSet(2); ok("not Mom → nothing", d.writes.length===0);
   const e=mk({dry:true}); e.hhMinutesCycle(LUCY_MON); ok("dry run → nothing", e.writes.length===0);
@@ -89,10 +89,9 @@ console.log("🚪 Room guesses and 🗂 Area layers");
   ok("sheets → Mom and Dad's room; stairs → stairs; vacuum kitchen → kitchen; dust dining → kitchen; pickup school room → school", c.hhRoomOf(J[LUCY_MON])==="ours"&&c.hhRoomOf(J[LINC_TUE])==="stairs"&&c.hhRoomOf(J["rt_chores_lincoln_vacuum_kitchen"])==="kitchen"&&c.hhRoomOf(J[LUCY_WED])==="kitchen"&&c.hhRoomOf(J["rt_afternoon_lincoln_pickup_school_room"])==="school");
   ok("health / animals → not a room", c.hhRoomOf(J["rt_morning_julian_brush_teeth"])==="any"&&c.hhRoomOf(J["rt_afternoon_lucy_let_chloe_out"])==="any");
   ok("layers: chores-slot weekly = main; Mom's wk = weekly; sheets wash = laundry; grab = grab; daily = daily", c.hhLayerOf(J[LUCY_MON])==="main"&&c.hhLayerOf(J["mc_mc_sheets"])==="laundry"&&c.hhLayerOf(J["gb_spray_and_wipe_down_baseboards"])==="grab"&&c.hhLayerOf(J[LUCY_PK])==="daily");
-  const el={}; c.hhGo("room"); c.renderHousehold(el);
-  ok("rooms in order, floors labelled, a room with no weekly owner is flagged", el.innerHTML.indexOf("Living room")<el.innerHTML.indexOf("Boys")&&/⬆️ Upstairs/.test(el.innerHTML)&&/no weekly job owns this room/.test(el.innerHTML));
-  c.hhGo("area"); vm.runInContext("hhOpenArea='cleaning'",c); c.renderHousehold(el);
-  ok("area view: four cards; inside Cleaning, a heading per person and, within each, a folded time-of-day group (HH_PERSONFOLD / HH_SLOTFOLD)", /🧽 Cleaning/.test(el.innerHTML)&&/hhPersonToggle\('area','cleaning','lincoln'\)/.test(el.innerHTML)&&/hhPersonToggle\('area','cleaning','lincoln\|chores'\)/.test(el.innerHTML)&&/Chores<\/span>/.test(el.innerHTML), (el.innerHTML.match(/hhPersonToggle\('area','cleaning','[a-z|]+'\)/g)||[]).slice(0,8));
+  // HHTABS (2026-12-08, her "Yes, that row"): the 🚪 Room and 🗂 Area pages are gone. "No weekly job owns this room" is the room's
+  // 🔍 Checks, the grouping is the chore card's Area; test_house_tabs_more.js checks both. The room order stays the data's:
+  ok("rooms in order (Living room before Boys' room), upstairs after downstairs", (()=>{ const a=JSON.parse(vm.runInContext("JSON.stringify(hhRoomList().map(function(r){ return r[0]+'|'+r[2]; }))",c)); return a.findIndex(x=>/^living/.test(x))<a.findIndex(x=>/^boys/.test(x))&&a.findIndex(x=>/\|up$/.test(x))>a.findIndex(x=>/\|down$/.test(x)); })());
 }
 console.log("🪜 Levels: the ready meter from the last three full weeks");
 { const c=mk(); ok("current level defaults to 1", c.hhLevelCur()===1);
@@ -107,15 +106,14 @@ console.log("🪜 Levels: the ready meter from the last three full weeks");
   ok("levels view: current level, ready line, week chips, L1/L2/L3 groups", /Cleaning is at Level 2/.test(el.innerHTML)&&/Ready for the next level\?/.test(el.innerHTML)&&/Level 3 · 0 jobs · not on yet/.test(el.innerHTML)&&/🪜 L1/.test(el.innerHTML));
 }
 console.log("Pickers (her report: a tap moved the row out of the card)");
-{ const c=mk(); const el={}; c.hhGo("room"); vm.runInContext("hhOpenRoom='ours'",c); c.renderHousehold(el);
-  ok("room button opens a picker, no write", (()=>{ c.writes.length=0; c.hhPickToggle(LUCY_MON,"room"); c.renderHousehold(el); return c.writes.length===0&&/hhPickSet\('rt_chores_lucy_take_sheets_off_beds','room','living'\)/.test(el.innerHTML)&&/⬆️ Playroom/.test(el.innerHTML); })());
-  ok("the row is still in its card while the picker is open", /Take sheets off beds/.test(el.innerHTML));
-  ok("picking writes once and closes", (()=>{ c.writes.length=0; c.hhPickSet(LUCY_MON,"room","living"); c.renderHousehold(el); return c.writes.length===1&&c.writes[0][1].endsWith("/room")&&c.writes[0][2]==="living"&&!/hhPickSet\(/.test(el.innerHTML); })());
-  ok("✕ closes without a write", (()=>{ c.hhPickToggle(LUCY_MON,"room"); c.writes.length=0; c.hhPickToggle(LUCY_MON,"room"); c.renderHousehold(el); return c.writes.length===0&&!/hhPickSet\(/.test(el.innerHTML); })());
+{ const c=mk(); const pk=()=>c.hhPickHTML(LUCY_MON,"room");   // HHTABS: the 🚪 Room page is gone; the picker itself is drawn here
+  ok("room button opens a picker, no write", (()=>{ c.writes.length=0; c.hhPickToggle(LUCY_MON,"room"); return c.writes.length===0&&/hhPickSet\('rt_chores_lucy_take_sheets_off_beds','room','living'\)/.test(pk())&&/⬆️ Playroom/.test(pk()); })());
+  ok("picking writes once and closes", (()=>{ c.writes.length=0; c.hhPickSet(LUCY_MON,"room","living"); return c.writes.length===1&&c.writes[0][1].endsWith("/room")&&c.writes[0][2]==="living"&&vm.runInContext("hhPick",c)===""; })());
+  ok("✕ closes without a write", (()=>{ c.hhPickToggle(LUCY_MON,"room"); c.writes.length=0; c.hhPickToggle(LUCY_MON,"room"); return c.writes.length===0&&vm.runInContext("hhPick",c)===""; })());
   ok("Review area/floor and Levels use pickers too; no cycle buttons left in the views", !/onclick="hhCycle\(/.test(src.slice(src.indexOf("function hhRowHTML"),src.indexOf("// HOUSEHOLD_GRID_END")))&&!/onclick="hhRoomCycle\(/.test(src)&&!/onclick="hhLevelCycle\(/.test(src)&&/hhPickToggle\('"\+id\+"','area'\)/.test(src)&&/hhPickToggle\('"\+id\+"','level'\)/.test(src));
 }
 console.log("Wiring");
-{ ok("the grid's chips on the tab (HSCHED 2026-12-05: 📆 Week is now 📅 Schedule ▸ Week)", /chip\('area','🗂 Area'\)\+chip\('room','🚪 Room'\)\+chip\('levels','🪜 Levels'\)/.test(src) && src.indexOf("chip('today','📅 Schedule',hschOn(),'hschChip()')") >= 0 && /b\('week','Week'\)/.test(src));
+{ ok("the grid's chips on the tab (HSCHED 2026-12-05: 📆 Week is 📅 Schedule ▸ Week; HHTABS 2026-12-08: 🗂 Area and 🚪 Room gone, 🪜 Levels behind ⋯ More)", src.indexOf("chip('levels','🪜 Levels')") >= 0 && !/chip\('(area|room)'/.test(src) && src.indexOf("chip('today','📅 Schedule',hschOn(),'hhtSched()')") >= 0 && /b\('week','Week'\)/.test(src));
   ok("hhSet accepts the plan fields", /\["area","floor","verdict","note","status","minutes","room","level","planCad"(,"can")?\]/.test(src));
   ok("no 🔀 in index.html", src.indexOf("🔀")<0); }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

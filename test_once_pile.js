@@ -42,8 +42,10 @@ function mk(o){
 console.log("1. The pile");
 { const c=mk(); const J=c.hhJobs();
   ok("a new once-job is in the pile: hold, off Lincoln's list and off Mom's strip", J[c.SUIT].hold===true&&J[c.PROT].hold===true&&!c.rtStepsFor("chores","lincoln",true).some(s=>s.label==="Put up the suitcases")&&!c.mcAll()[c.PROT]);
-  c.hhGo("once"); const el={}; c.renderHousehold(el); const h=el.innerHTML;
-  ok("the ☑️ Once chip and the pile by room: both jobs under Mom and Dad's room, owner, minutes, stars, Send to buttons (owner first, then who can)", /hhGo\('once'\)/.test(h)&&/☑️ The pile/.test(h)&&/2 waiting · 25 min/.test(h)&&/🚪 Mom and Dad.s room/.test(h)&&new RegExp("hhOnceSend\\('"+c.SUIT+"','lincoln'\\)").test(h)&&new RegExp("hhOnceSend\\('"+c.SUIT+"','ellis'\\)").test(h)&&!new RegExp("hhOnceSend\\('"+c.SUIT+"','lucy'\\)").test(h)&&/15 ⭐/.test(h));
+  // HHTABS (2026-12-08, her "Yes, that row"): the ☑️ Once page is gone; each room's 📝 To do and 🏠 Whole house ▸ 📝 To do draw the same
+  // Send to… (_hhOnceSendBtns) and ⏸ Back to the pile (test_house_tabs_more.js, test_house_room_todo.js). The buttons themselves:
+  const h=c._hhOnceSendBtns(c.SUIT,J[c.SUIT]);
+  ok("Send to buttons (owner first, then who can); no ☑️ Once chip or page", !/chip\('once'/.test(src)&&!/function hhOnceHTML\(/.test(src)&&/Send to/.test(h)&&h.indexOf("hhOnceSend('"+c.SUIT+"','lincoln')")>=0&&h.indexOf("hhOnceSend('"+c.SUIT+"','lincoln')")<h.indexOf("hhOnceSend('"+c.SUIT+"','ellis')")&&!new RegExp("hhOnceSend\\('"+c.SUIT+"','lucy'\\)").test(h));
   ok("the Projects view no longer lists once-jobs", (()=>{ c.hhGo("proj"); const e2={}; c.renderHousehold(e2); return !/suitcases/.test(e2.innerHTML); })());
 }
 console.log("2. Send to…");
@@ -53,8 +55,7 @@ console.log("2. Send to…");
   const w2=c.hhOnceSend(c.SUIT,"ellis"); ok("to Ellis (he can): the row is given to him and goes on his list", w2==="ellis"&&c.hhJobs()[c.SUIT].who==="ellis"&&c.rtStepsFor("chores","ellis",true).some(s=>s.label==="Put up the suitcases")&&!c.rtStepsFor("chores","lincoln",true).some(s=>s.label==="Put up the suitcases"));
   ok("to someone who can't → nothing", c.hhOnceSend(c.SUIT,"julian")===null);
   c.hhOnceSend(c.PROT,"mom"); ok("Mom's own: on her strip", !!c.mcAll()[c.PROT]);
-  c.hhGo("once"); const el={}; c.renderHousehold(el); ok("the view: 'On a list' with ⏸ Back to the pile", /📋 On a list/.test(el.innerHTML)&&new RegExp("hhOnceHold\\('"+c.SUIT+"'\\)").test(el.innerHTML));
-  const k=mk({noMom:true}); ok("a kid's device: no buttons, no writes", !/hhOnceSend\(/.test((k.hhGo("once"),(()=>{ const e={}; k.renderHousehold(e); return e.innerHTML; })()))&&k.hhOnceSend(k.SUIT,"lincoln")===null&&k.hhOnceHold(k.SUIT)===null&&k.writes.length===0);
+  const k=mk({noMom:true}); ok("a kid's device: no writes (HHTABS: the buttons are on the room To do, Mom only)", k.hhOnceSend(k.SUIT,"lincoln")===null&&k.hhOnceHold(k.SUIT)===null&&k.writes.length===0);
 }
 console.log("3. A cleaning day pulls from the pile");
 { const c=mk({clean:true}); const b=c.hhPlanBuild(TODAY,{});
