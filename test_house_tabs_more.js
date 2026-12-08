@@ -31,10 +31,16 @@ function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fa
 const J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1;
 const code = s => s.replace(/(^|[^:\\'"])\/\/[^\n]*/g, "$1");   // comments out (a "//" inside a URL string stays)
 
-// the app before: the merge base, while HHTABS is not on main yet
+// the app before: the merge base, while HHTABS is not on main yet (in a bundle, the tree HHTABS was merged onto)
 const BASE = (function () { const run = c => cp.execSync(c, { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString();
   try { if (/\/\/ HHTABS_START/.test(run("git show origin/main:index.html"))) return { skip: "HHTABS is on main already" };
-    const mb = run("git merge-base HEAD origin/main").trim(); return { mb, idx: run("git show " + mb + ":index.html"), hjs: run("git show " + mb + ":house.js") }; }
+    let mb = run("git merge-base HEAD origin/main").trim();
+    // a bundle branch (2026-12-08): HHTABS joined last, as a merge, on top of other pieces not on main yet; "the app before" is then
+    // that merge's first parent (every other piece in, HHTABS not), found as the oldest first-parent commit that has HHTABS_START.
+    const fp = run("git rev-list --first-parent HEAD ^" + mb).trim().split("\n").filter(Boolean).reverse();
+    const first = fp.find(c => /\/\/ HHTABS_START/.test(run("git show " + c + ":index.html")));
+    if (first) { const par = run("git rev-list --parents -n 1 " + first).trim().split(" "); if (par.length > 2) mb = par[1]; }
+    return { mb, idx: run("git show " + mb + ":index.html"), hjs: run("git show " + mb + ":house.js") }; }
   catch (e) { return { skip: "no git or no origin/main here" }; } })();
 const BASE_PATH = path.join(os.tmpdir(), "house_tabs_base_" + process.pid + ".html");
 if (BASE.idx) { fs.writeFileSync(BASE_PATH, BASE.idx); process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } }); }
