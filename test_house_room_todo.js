@@ -47,7 +47,7 @@ console.log("\n── the rows: this room's part of the one-time pile ──");
   const e = mk({ jobs: { k_counter: JOBS().k_counter } });
   ok("an empty room says so in plain words", /Nothing waiting here\./.test(e.rtdHTML("kitchen")));
   roomPage(c, "kitchen"); roomPage(c, "bathdown"); ok("drawing wrote nothing", c.writes.length === 0, c.writes);
-  ok("the full ☑️ pile under ⋯ More is drawn as before (it is not this code)", c.hhOnceHTML() === mk({ jobs: JOBS() }).hhOnceHTML() && /☑️ The pile/.test(c.hhOnceHTML()));
+  ok("the ☑️ pile page is gone (HHTABS 2026-12-08, her \"Yes, that row\"): the room's 📝 To do is a one-time job's home", typeof c.hhOnceHTML === "undefined");
 }
 
 console.log("\n── ＋ To-do: the one save ＋ Add chore ▸ One time uses ──");
@@ -84,7 +84,7 @@ console.log("\n── ✓ I did it myself, and back ──");
   ok("no stars to anyone, no Click-off line", c.bank.length === 0 && c.rlog.length === 0, [c.bank, c.rlog]);
   const h = c.rtdHTML("kitchen");
   ok("it stays on the room's To do, ticked and crossed out, “done today”, no Send to…", c.rtdIds("kitchen").includes("o_shelf") && /title="Not done after all"/.test(h) && /text-decoration:line-through">Fix the shelf/.test(h) && /done today/.test(h) && !handlers(h).some(x => /hhOnceSend\('o_shelf'/.test(x)));
-  ok("the ☑️ pile under ⋯ More lists it under ✓ Done, like any finished one", /✓ Done/.test(c.hhOnceHTML()) && c.hhOnceHTML().indexOf("Fix the shelf") > c.hhOnceHTML().indexOf("✓ Done"));
+  ok("📋 All chores shows it as a finished row, like any finished one (HHTABS 2026-12-08: the ☑️ pile page is gone)", c.hhJobs().o_shelf.status === "retired" && /line-through">Fix the shelf/.test(c.hhRowHTML("o_shelf", c.hhJobs().o_shelf)));
   c.writes.length = 0; const back = c.rtdTick("o_shelf");
   ok("a second tap: one update putting status back, done and doneSelf gone", c.writes.length === 1 && J(canon(back)) === J(canon({ "household/jobs/o_shelf/status": "active", "household/jobs/o_shelf/done": null, "household/jobs/o_shelf/doneSelf": null })), back);
   ok("…the record is byte-for-byte what it was before the tick", J(c.hhJobs().o_shelf) === before, [J(c.hhJobs().o_shelf), before]);
@@ -105,7 +105,7 @@ console.log("\n── who and when ──");
   ok("a repeating chore can't be ticked", s.rtdTick("k_counter") === null && s.writes.length === 0);
   // ticked yesterday: the day has ended — gone from the room, and no longer un-tickable here
   const y = mk({ jobs: Object.assign(JOBS(), { o_y: K({ label: "Yesterday's", who: "mom", slot: "", cad: "once", hold: true, room: "kitchen", status: "retired", done: ago(1), doneSelf: { on: ago(1), was: { status: "active" } }, src: { kind: "momChore", id: "o_y" } }) }) });
-  ok("ticked yesterday: gone from the room's To do (the day has ended), still under ✓ Done", !y.rtdIds("kitchen").includes("o_y") && /Yesterday's/.test(y.hhOnceHTML()));
+  ok("ticked yesterday: gone from the room's To do (the day has ended), still a finished row on 📋 All chores", !y.rtdIds("kitchen").includes("o_y") && /line-through">Yesterday's/.test(y.hhRowHTML("o_y", y.hhJobs().o_y)));
   ok("…and a tap does nothing", y.rtdTick("o_y") === null && y.writes.length === 0);
 }
 

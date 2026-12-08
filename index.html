@@ -11438,7 +11438,8 @@ function renderSchedule(el){
     (function(){ try{ if(!momHere()||typeof coopTimedOn!=="function"||typeof calDateForWeekDay!=="function") return ''; const _ds=calDateForWeekDay(day); const _co=_ds?coopTimedOn(_ds):[]; if(!_co.length) return ''; const _on=coopMomDay(_ds);
       return '<button class="bo-btn" onclick="coopToggleMomDay(\''+_ds+'\')" title="'+esc(_co.map(c=>c.name).join(", "))+' — '+(_on?'Mom is available today: Mom-required lessons land here. Tap to go back to the co-op rule.':'Co-op rule: no Mom-required lessons today. Tap if Mom is available after all.')+'" style="'+(_on?'background:#ecfdf5;color:#065f46;border-color:#6ee7b7':'')+'">'+(_on?'👩 Mom\'s here today ✓':'🏫 Co-op · tap if Mom\'s available')+'</button>'; }catch(e){ return ''; } })()+
     (momHere()&&day===_todayDay?'<button class="bo-btn" onclick="mlSweepEarly()" title="Move today\'s unfinished cards into the rest of the week now instead of at 8 PM">'+((typeof _mlSweepArmed!=="undefined"&&_mlSweepArmed)?'⏩ Tap again to push':'⏩ Push leftovers')+'</button>':'')+
-    (momHere()&&kid!=="all"&&kid!=="mom"?'<button class="bo-btn" onclick="toggleHideCarryover(\''+kid+'\')">'+(_carryHiddenKid?'👁 Show':'🙈 Hide')+' Carryover</button>':'')+'</div>'+
+    (momHere()&&kid!=="all"&&kid!=="mom"?'<button class="bo-btn" onclick="toggleHideCarryover(\''+kid+'\')">'+(_carryHiddenKid?'👁 Show':'🙈 Hide')+' Carryover</button>':'')+
+    (typeof nlhBtnHTML==="function"?nlhBtnHTML(day,kid):'')+'</div>'+   // ➕ NEXTLESSONHERE (Mom, today or later this week)
     '<div class="day-date">'+_dayDate(day)+(_haNoWeekYet()?"":" · "+(weekData.week||WK).replace("week","Week "))+'</div>'+
     '<div class="day-window">'+win+'</div></div>'+
     '<div class="day-pct-badge">'+pct+'%</div></div>'+
@@ -15063,7 +15064,7 @@ function mdMine(who){
 // household/jobs/<id>/<field> per tap. Nothing in config/*, momChores, dadChores, week*/, routineLog or bank is touched.
 let householdData={};            // household/{jobs:{id:{…}}, meta:{imported,importedN}}
 try{ householdData=JSON.parse(HA_LS.getItem('ha_household')||"{}")||{}; }catch(e){}
-let hhView="review";             // "review" | "habits" | "week" | "area" | "room" | "levels" | "rot" | "laundry" | "kitchen" | "once" | "proj" | "today" | "rooms" (HH_ROOMPAGE)
+let hhView="rooms";              // HHTABS: Household opens on 🗺 Rooms · "rooms" | "today" | "week" | "person" | "laundry" | ⋯ More: "review" | "proj" | "rot" | "levels" (HH_ROOMPAGE)
 let hhOpenWho="";                // Review: which person's group is expanded ("" = all collapsed to counts)
 function householdOnValue(v){ householdData=v||{}; if(typeof gbMemoReset==="function") gbMemoReset(); try{ HA_LS.setItem('ha_household',JSON.stringify(householdData)); }catch(e){} if(typeof hhMaterialize==="function") hhMaterialize(); try{ if(typeof hdAttach==="function") hdAttach(); }catch(e){} }   // 🏡 HOUSEHOLD_TAKEOVER · 🚪 HOUSEDAY: listen once the switch reads on
 function _hhWrite(){ return typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()); }
@@ -15320,7 +15321,7 @@ function hhHabitRowHTML(job){
 }
 function hhHabitsHTML(only){   // HH_PEOPLE: only = one person (👤 By person ▸ Habits); none = everyone, as before
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
-  if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
+  if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 All chores first — Habits reads the same table.'):'Bring in every chore on 📋 All chores first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Every daily item. 28 dots = the last 4 weeks, oldest → yesterday, a gap after each week. 🔥 = days in a row ending yesterday.</div>';
   /*HLV*/if(typeof hlvHabitsLine==="function") h+=hlvHabitsLine(only);/*HLV_*/   // ❤️ HEALTHLEAVES (house.js): health dailies are on the Health tab
   /*ANIM*/if(typeof anLeftLine==="function") h+=anLeftLine(only?{who:only}:{});   // 🐾 ANIMALS (house.js): animal dailies are on ❤️ Health ▸ 🐾 Animals/*ANIM_*/
@@ -15411,21 +15412,50 @@ function hschToggleHTML(){ if(!hschOn()) return ""; hschPick=hhView;   // whatev
   const b=function(v,lbl){ const on=hhView===v; return '<button onclick="hschSet(\''+v+'\')" style="padding:5px 16px;border-radius:15px;border:none;background:'+(on?'#fff':'transparent')+';color:'+(on?'#2B7A78':'#475569')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'+(on?';box-shadow:0 1px 3px rgba(0,0,0,0.12)':'')+'">'+lbl+'</button>'; };
   return '<div style="margin-bottom:10px"><div style="display:inline-flex;gap:2px;background:#e2e8f0;border-radius:18px;padding:3px">'+b('today','Day')+b('week','Week')+'</div></div>'; }
 // HSCHED_END
+// HHTABS_START — one Household row with ⋯ More (PLAN_household_tabs_2026-12-05 §4, steps 1–7; her answers 2026-12-08: Q1 "Yes,
+// that row", Q3 "Always Rooms", Q4 "Yes, rename both", Q5 "Yes, drop it"; her words 12/05: "There's also two Rooms tab[s]… make this
+// more uniform and make sense"). The row: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More. ⋯ More opens a second small line:
+// 📋 All chores (was 📋 Review) · 🧰 Projects · 🔁 Turns (was 🔁 Rotations; still kid-only, so hidden for the household-only edition) ·
+// 🪜 Levels (works exactly as before). Those views keep their hhView names ("review" / "proj" / "rot" / "levels"), so every way in that
+// names one (the chore card's 🔁 Turns, 🏡 Look first) lands on it with the line open and ⋯ More lit. 🚪 Room, 🗂 Area, the family-wide
+// 📈 Habits and ☑️ Once left the row, their pages with them; each control has its home: room picker → the chore card ▸ Room; "no weekly
+// job owns this room" → that room's 🔍 Checks; most behind first → 🏠 Whole house; Area's row controls → the chore card and All chores;
+// Habits → 👤 By person ▸ Habits; Send to… / ⏸ Back to the pile → each room's 📝 To do and 🏠 Whole house ▸ 📝 To do; finished once-jobs
+// → All chores (retired rows). An old view name lands on 🗺 Rooms. Household opens on 🗺 Rooms: a page load, and a new open from another
+// Mom's Day page (mpGoto, as 📅 Schedule's Day). A tap only changes the view; nothing here writes (no storage, no database).
+const HHT_MORE=["review","proj","rot","levels"], HHT_GONE=["room","area","habits","once"];
+let hhtMore=false;   // ⋯ More's line open on a view of the main row (this page load only)
+function hhtMoreOn(){ return typeof hhView!=="undefined"&&HHT_MORE.indexOf(hhView)>=0; }
+function hhtGo(v){ hhtMore=false; hhGo(v); }   // a chip on the main row folds the line
+function hhtSched(){ hhtMore=false; hschChip(); }
+function hhtMoreTap(){ if(hhtMoreOn()) return; hhtMore=!hhtMore; hhRender(); }   // on a ⋯ More view the line stays open
+function hhtFresh(){ hhView="rooms"; hhtMore=false; }   // a new open of Household
+function hhtLand(){ if(HHT_GONE.indexOf(hhView)>=0) hhView="rooms"; }
+function hhtRowHTML(chip){   // chip = renderHousehold's own chip(v, label, lit, onclick)
+  const turns=typeof hhRotationsHTML==="function"&&!((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: turns are kid-only */, g=function(v){ return "hhtGo('"+v+"')"; };
+  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms',undefined,g('rooms')):'')
+    +chip('today','📅 Schedule',hschOn(),'hhtSched()')+(typeof hhPersonDoor==="function"?chip('person','👤 By person',undefined,g('person')):'')
+    +(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':''),undefined,g('laundry')):'')
+    +chip('more','⋯ More',hhtMoreOn(),'hhtMoreTap()')+'</div>';
+  if(hhtMore||hhtMoreOn()) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 12px 0;padding:6px 8px;background:#f1f5f9;border-radius:16px">'
+    +chip('review','📋 All chores')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+(turns?chip('rot','🔁 Turns'):'')+chip('levels','🪜 Levels')+'</div>';
+  return h; }
+// HHTABS_END
 function renderHousehold(el){
-  if(!hhSlimReady(el)) return; /*KITCHENROOM*/if(typeof hhView!=="undefined"&&hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*/   // 🪶 HOUSESLIM: this page's own code lives in house.js — the first time, "Loading…" and draw when it lands · 🍳 KITCHENROOM: the old Kitchen chip's way in lands on 🗺 Rooms ▸ Kitchen
+  if(!hhSlimReady(el)) return; /*KITCHENROOM*/if(typeof hhView!=="undefined"&&hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*//*HHTABS*/if(typeof hhtLand==="function") hhtLand();/*HHTABS_*/   // 🪶 HOUSESLIM: this page's own code lives in house.js — the first time, "Loading…" and draw when it lands · 🍳 KITCHENROOM: the old Kitchen chip's way in lands on 🗺 Rooms ▸ Kitchen
   try{ if(typeof hhOnceSweep==="function") hhOnceSweep(); }catch(e){}   // ☑️ HH_PROJECTS: a checked once-job retires with its date
   if(typeof hcGoId!=="undefined"&&hcGoId){ const g=hcGoId; hcGoId=""; if(typeof hcOpen==="function"&&typeof hcId!=="undefined"){ if(typeof hhRmSel!=="undefined"&&typeof hhRoomOn==="function") hhRmSel=hhRoomOn(hhJobs()[g])||"__none"; hcOpen(g); if(hcId===g) return; } }   // HCGO: a ✎ from outside — the card, drawn by hcOpen
   if(typeof rlHistReady==="function"&&!rlHistReady()){ if(el) el.innerHTML=rlLoadingHTML("chore history"); return; }   // RLWIN: the numbers need every week (the sweep above waits for it on its own)
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">'+mwBanner('Every chore in one place')+mpSubnav('house');
   const chip=function(v,lbl/*HSCHED*/,on,go/*HSCHED_*/){ /*HSCHED*/if(on===undefined) on=hhView===v;/*HSCHED_*/ return /*HSCHED*/'<button onclick="'+(go||'hhGo(\''+v+'\')')+'" style="padding:7px 12px;border-radius:20px;border:1.5px solid '/*HSCHED|'<button onclick="hhGo(\''+v+'\')" style="padding:7px 12px;border-radius:20px;border:1.5px solid '*/+(/*HSCHED*/on/*HSCHED|hhView===v*/?'#2B7A78':'#cbd5e1')+';background:'+(/*HSCHED*/on/*HSCHED|hhView===v*/?'#2B7A78':'#fff')+';color:'+(/*HSCHED*/on/*HSCHED|hhView===v*/?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms'):'')+(typeof hhPersonDoor==="function"?chip('person','👤 By person'):'')+chip('review','📋 Review')+chip('habits','📈 Habits')/*HSCHED|+chip('week','📆 Week')*/+chip('area','🗂 Area')+chip('room','🚪 Room')+chip('levels','🪜 Levels')+(typeof hhRotationsHTML==="function"&&!((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')+(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':'')):'')+(typeof hhKitchenHTML==="function"?chip('kitchen','🍳 Kitchen'):'')+(typeof hhOnceHTML==="function"?chip('once','☑️ Once'):'')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+/*HSCHED*/chip('today','📅 Schedule',hschOn(),'hschChip()')/*HSCHED|chip('today','📅 Today')*/+'</div>';   // 🧹 HOUSEHOLD_GRID chips · HH_ROTATE
+  h+=hhtRowHTML(chip);   // 🧹 HHTABS: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More (was HOUSEHOLD_GRID's 14 chips · HH_ROTATE)
   const hrHead=h; try{   // HOUSEREFRESH: if the tab below cannot be drawn, a note + Refresh in its place (the chips stay)
   if(typeof hsDoorHTML==="function"){ const hs=hsDoorHTML(); if(hs&&hs.full){ el.innerHTML=h+hs.html+'</div>'; return; } if(hs) h+=hs.html; }   // NFHOME — 🏡 the home step's one door (house.js): a card on top, or the open screen in place of the page
   if(typeof whDoorHTML==="function"){ const w=whDoorHTML(); if(w&&w.full){ el.innerHTML=h+w.html+'</div>'; return; } if(w) h+=w.html; }   // WALKLIST: 🚶 Walk the house (house.js) — its button on 🗺 Rooms, or its open screen in place of the page
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
   if(typeof ckBtnHTML==="function") h+=ckBtnHTML();   // 🧽 CLEANBTN: the one new door (step 8)
-  if((hhView==='review'||hhView==='room')&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER
-  const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='habits')?hhHabitsHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='area'&&typeof hhAreaHTML==="function")?hhAreaHTML():(hhView==='room'&&typeof hhRoomHTML==="function")?hhRoomHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='once'&&typeof hhOnceHTML==="function")?hhOnceHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
+  if(hhView==='review'&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER (HHTABS: 🚪 Room gone)
+  const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
   h+='<div style="padding:10px 12px 24px">'+/*HSCHED*/(typeof hschToggleHTML==="function"?hschToggleHTML():'')+/*HSCHED_*/((hhView==='kitchen'&&typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'')+body+'</div></div>';   // 🍳 KITCHEN_ASK: the question-day chips sit above the Kitchen tab
   el.innerHTML=h+(typeof hcCardHTML==="function"?hcCardHTML():"");   // HH_CARD: the chore card, only while open
   if(typeof hcKeep==="function") hcKeep(el);
@@ -15494,10 +15524,6 @@ function hhRoomsOwn(){ if(hhIsHoweRooms()) return false; if(hhSetupRec()) return
   return !hhRoomsLegacy(); }   // or none saved and no chore from before
 function hhRoomsFresh(){ return hhRoomsOwn()&&!hhRoomsStored(); }   // hers, and none made yet
 function hhRoomGuessIn(j,R){ const g=hhGuessRoom(j); return (!hhRoomsOwn()||R.some(function(r){ return r[0]===g; }))?g:"any"; }   // a guess lands only in one of HER rooms
-// 🚪 Room view: the Howe walking order ("Downstairs left → right from the front door") and fixed Upstairs / Downstairs headings, for
-// her own rooms the order of her list and her floors' own names
-function hhRoomViewNote(){ return hhRoomsOwn()?'Rooms in the order of your list. A chore’s room is a guess from its words until you pick one.':'Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.'; }
-function hhRoomViewFloor(g){ if(!hhRoomsOwn()) return g==="up"?"⬆️ Upstairs":g==="down"?"⬇️ Downstairs":"—"; const f=hhRoomGroups().find(function(x){ return x[0]===g; }); return f?hhGroupEmoji(g)+" "+f[1]:"—"; }
 // NFROOMS_END
 function hhRoomsStored(){ const r=householdData&&householdData.rooms; return !!(r&&typeof r==="object"&&Object.keys(r).length); }
 function _hhByOrder(o){ return function(a,b){ return ((+o[a].order||0)-(+o[b].order||0))||(a<b?-1:1); }; }
@@ -15548,7 +15574,6 @@ function hhGroupRemove(id){ const g=hhRoomGroups().find(function(x){ return x[0]
   if(typeof confirm==="function"&&!confirm('Remove the group "'+g[1]+'"?\n\nIts rooms stay, under No group.')) return null; return hhRoomEdit("floors/"+id,null); }
 // HH_ROOMDATA_END
 let hhGridSel="";                // Week: "who|iso" of the open cell
-let hhOpenArea="", hhOpenRoom=""; // Area / Room: which card is expanded
 let hhOpenPerson={};              // HH_PERSONFOLD (her ask 2026-10-11): "<view>|<card>|<who>" → open; everyone starts folded so a person is easy to pick
 function hhPersonKey(view,card,who){ return view+"|"+card+"|"+who; }
 function hhPersonOpen(view,card,who){ return !!hhOpenPerson[hhPersonKey(view,card,who)]; }
@@ -15559,7 +15584,6 @@ function hhSlotName(who,sl){ if(ROSTER.indexOf(who)>=0) return (typeof SL_SLBL!=
 function hhSlotHeadHTML(view,card,who,sl,n,mins){ const open=hhPersonOpen(view,card,who+"|"+sl); return '<div onclick="hhPersonToggle(\''+view+'\',\''+card+'\',\''+who+'|'+sl+'\')" style="display:flex;align-items:center;gap:8px;padding:6px 12px 6px 22px;cursor:pointer;border-top:1px solid #eef2f0"><span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560">'+esc(hhSlotName(who,sl))+'</span><span style="font-size:11px;color:var(--muted)">'+n+' · '+mins+' min</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(open?'▾':'▸')+'</span></div>'; }
 function hhRowsBySlotHTML(view,card,who,ids,rowFn){ const jobs=hhJobs(); let h=''; const slots=hhSlotsFor(who); const grp={}; ids.forEach(function(id){ const sl=jobs[id].slot||""; (grp[slots.indexOf(sl)>=0?sl:slots[0]]=grp[slots.indexOf(sl)>=0?sl:slots[0]]||[]).push(id); });
   slots.forEach(function(sl){ const g=grp[sl]; if(!g||!g.length) return; if(who!=="grab"){ h+=hhSlotHeadHTML(view,card,who,sl,g.length,g.reduce(function(t,id){ return t+hhMinutesOf(jobs[id]); },0)); if(!hhPersonOpen(view,card,who+"|"+sl)) return; } g.forEach(function(id){ h+=rowFn(id); }); }); return h; }
-function hhPersonHeadHTML(view,card,who,n,mins){ const open=hhPersonOpen(view,card,who); return '<div onclick="hhPersonToggle(\''+view+'\',\''+card+'\',\''+who+'\')" style="display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;border-top:2px solid #e6f4f3"><span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+esc(hhWhoName(who))+'</span><span style="font-size:11px;color:var(--muted)">'+n+' · '+mins+' min</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(open?'▾':'▸')+'</span></div>'; }
 function hhMinutesOf(j){ const m=parseInt(j&&j.minutes,10); return (m>0)?m:(HH_MIN_DEFAULT[j&&j.area]||10); }
 function hhLevelOf(j){ const l=parseInt(j&&j.level,10); return (l>=1&&l<=3)?l:1; }
 function hhPlanCad(j){ return (j&&j.planCad)||(j&&j.cad)||"daily"; }
@@ -15634,7 +15658,7 @@ function hhGridPick(who,iso){ hhGridSel=(hhGridSel===who+"|"+iso)?"":who+"|"+iso
 function hhMinutesCycle(id){ const j=hhJobs()[id]; if(!j) return; const steps=[2,3,5,10,15,20,30,45,60]; const cur=hhMinutesOf(j); let i=steps.indexOf(cur); if(i<0){ i=0; while(i<steps.length&&steps[i]<cur) i++; i--; } hhSet(id,"minutes",steps[(i+1)%steps.length]); }
 function hhMoveDay(id,d){ const j=hhJobs()[id]; if(!j) return; const cad=hhPlanCad(j); if(!/^wk:[0-6]$/.test(cad)) return; hhSet(id,"planCad",(d===""||("wk:"+d)===(j.cad||""))?"":"wk:"+d); }
 function hhWeekHTML(){
-  const jobs=hhJobs(); if(!Object.keys(jobs).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — the week reads the same table.'):'Bring in every chore on 📋 Review first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
+  const jobs=hhJobs(); if(!Object.keys(jobs).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 All chores first — the week reads the same table.'):'Bring in every chore on 📋 All chores first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   const days=hhWeekDays(), DL=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], today=_hhIsoLocal(Date.now());
   let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">This week. Each cell: jobs · house minutes (pickup + cleaning) against the budget, amber = over; the small grey number is the health + animal routine. Tap a cell to see and move its jobs. Minutes are a plan guess by area until you set them.</div>';
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);overflow:auto"><table style="border-collapse:collapse;width:100%;min-width:420px;font-size:11px">';
@@ -15657,35 +15681,6 @@ function hhWeekHTML(){
     h+='</div>'; }
   return h;
 }
-// ── Area ──
-function hhAreaHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
-  let h='';
-  Object.keys(HH_AREAS).forEach(function(a){ const A=HH_AREAS[a]; const mine=ids.filter(function(id){ return (jobs[id].area||"cleaning")===a&&jobs[id].status!=="retired"; });
-    h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div onclick="hhOpenArea=(hhOpenArea===\''+a+'\')?\'\':\''+a+'\';hhRender()" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer"><span style="font-size:14px;font-weight:800">'+A[0]+' '+A[1]+'</span><span style="font-size:11px;color:var(--muted)">'+mine.length+' jobs</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(hhOpenArea===a?'▾':'▸')+'</span></div>';
-    if(hhOpenArea===a){ HH_WHO.forEach(function(w){ const pm=mine.filter(function(id){ return jobs[id].who===w; }); if(!pm.length) return;   // HH_EDITOR: a subsection per person
-        h+=hhPersonHeadHTML("area",a,w,pm.length,pm.reduce(function(t,id){ return t+hhMinutesOf(jobs[id]); },0)); if(!hhPersonOpen("area",a,w)) return;   // HH_PERSONFOLD
-        h+=hhRowsBySlotHTML("area",a,w,pm.sort(function(x,y){ return (jobs[x].order||0)-(jobs[y].order||0); }),function(id){ return hhRowHTML(id,jobs[id]); }); }); } /* HH_SLOTFOLD: by time of day, each folded */
-    h+='</div>'; });
-  return h;
-}
-// ── Room ──
-function hhRoomCycle(id){ const j=hhJobs()[id]; if(!j) return; const ids=hhRoomList().map(function(r){ return r[0]; }); hhSet(id,"room",ids[(ids.indexOf(hhRoomOf(j))+1)%ids.length]); }
-function hhRoomHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
-  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">'+hhRoomViewNote()+'</div>'; let lastFloor="";
-  hhRoomList().forEach(function(r){ const rid=r[0]; const mine=ids.filter(function(id){ return jobs[id].status!=="retired"&&hhRoomOf(jobs[id])===rid; });
-    if(r[2]!==lastFloor){ lastFloor=r[2]; h+='<div style="padding:4px 2px 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+hhRoomViewFloor(r[2])+'</div>'; }
-    const weeklyOwned=mine.some(function(id){ return /^(wk:|sat|sun)/.test(hhPlanCad(jobs[id])); });
-    h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div onclick="hhOpenRoom=(hhOpenRoom===\''+rid+'\')?\'\':\''+rid+'\';hhRender()" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer"><span style="font-size:14px;font-weight:800">'+esc(r[1])+'</span><span style="font-size:11px;color:var(--muted)">'+mine.length+' jobs</span>'+((rid!=="any"&&!weeklyOwned)?_hhChip('no weekly job owns this room','#fee2e2','#991b1b'):'')+'<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(hhOpenRoom===rid?'▾':'▸')+'</span></div>';
-    if(hhOpenRoom===rid){ if(typeof hhSortNeed!=="undefined"&&hhSortNeed&&typeof hhNeedPct==="function") mine.sort(function(x,y){ return hhNeedPct(jobs[y])-hhNeedPct(jobs[x]); }); else mine.sort(function(x,y){ const sx=hhSlotsFor(jobs[x].who), sy=hhSlotsFor(jobs[y].who); return HH_WHO.indexOf(jobs[x].who)-HH_WHO.indexOf(jobs[y].who)||(Math.max(0,sx.indexOf(jobs[x].slot||""))-Math.max(0,sy.indexOf(jobs[y].slot||"")))||((jobs[x].order||0)-(jobs[y].order||0)); }); /* HH_SLOTFOLD */ let _rw=null, _lastSlot=null; mine.forEach(function(id){ const j=jobs[id];
-        if(!(typeof hhSortNeed!=="undefined"&&hhSortNeed)&&j.who!==_rw){ _rw=j.who; const _mn=mine.filter(function(x){ return jobs[x].who===_rw; }); h+=hhPersonHeadHTML("room",rid,_rw,_mn.length,_mn.reduce(function(a,x){ return a+hhMinutesOf(jobs[x]); },0)); }   // HH_EDITOR: by person · HH_PERSONFOLD
-        if(!(typeof hhSortNeed!=="undefined"&&hhSortNeed)&&!hhPersonOpen("room",rid,j.who)) return;
-        if(!(typeof hhSortNeed!=="undefined"&&hhSortNeed)){ const _sl=hhSlotsFor(j.who), _s=(_sl.indexOf(j.slot||"")>=0?(j.slot||""):_sl[0]); if(j.who!=="grab"&&_lastSlot!==j.who+"|"+_s){ _lastSlot=j.who+"|"+_s; const _g=mine.filter(function(x){ return jobs[x].who===j.who&&((_sl.indexOf(jobs[x].slot||"")>=0?(jobs[x].slot||""):_sl[0])===_s); }); h+=hhSlotHeadHTML("room",rid,j.who,_s,_g.length,_g.reduce(function(a,x){ return a+hhMinutesOf(jobs[x]); },0)); } if(j.who!=="grab"&&!hhPersonOpen("room",rid,j.who+"|"+_s)) return; }   // HH_SLOTFOLD
-        h+='<div style="padding:7px 12px;border-top:1px solid #eef2f0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700"><span>'+(j.emoji||'☐')+'</span><span style="flex:1;min-width:100px">'+esc(j.label)+'</span>'+_hhChip(esc(hhWhoName(j.who)),'#f3f4f6','#475569')+_hhChip(esc(cadLabel(hhPlanCad(j))),'#f3f4f6','#475569')+(typeof hhNeedChip==="function"?hhNeedChip(j):'')+_hhBtn("hhPickToggle('"+id+"','room')",'🚪 '+esc(hhRoomName(hhRoomOf(j))),false,'#2B7A78')+(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+'</div>'+hhPickHTML(id,"room")+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'')+'</div>'; }); }   // HH_ADDGIVE · HH_EDITOR
-    h+='</div>'; });
-  return h;
-}
 // ── Levels ──
 function hhLevelSet(v){ if(typeof momHere==="function"&&!momHere()) return; v=parseInt(v,10); if(!(v>=1&&v<=3)) return; const _dw=(typeof rtDailyOnIds==="function")?rtDailyOnIds():null; householdData.levels=householdData.levels||{}; householdData.levels.cleaning=Object.assign({},householdData.levels.cleaning,{current:v,at:Date.now()}); if(_dw) rtDailyStampNew(_dw); householdOnValue(householdData); if(_hhWrite()) db.ref("household/levels/cleaning/current").set(v); if(typeof renderAll==="function") renderAll(); else hhRender(); }   // HH_LEVEL_GATE: lists follow the level
 // HH_LEVEL_PERSON: v = 1..3 pins that person; v = 0 clears it (follow the family dial). One targeted write.
@@ -15703,7 +15698,7 @@ function hhReady(level,who){
   return {weeks:weeks,ready:weeks.length===3&&weeks.every(function(x){ return x.due>0&&x.rate>=.8; }),rows:rows.length};
 }
 function hhLevelsHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
+  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 All chores first.'):'Bring in every chore on 📋 All chores first.')+'</div>';   // 🧹 HHDEADENDS D1
   const cur=hhLevelCur(), R=hhReady(cur); let h='';
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:12px;margin-bottom:10px">'
     +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:800">🪜 Cleaning is at Level '+cur+'</span><span style="flex:1"></span>'+_hhBtn("hhLevelSet("+(cur-1)+")",'▾ down',false,'#64748b')+_hhBtn("hhLevelSet("+(cur+1)+")",'▴ up',cur<3,'#2B7A78')+'</div>'
@@ -17687,6 +17682,7 @@ function hdGrabSwept(iso,ids,P){ const J=hhJobs(); (ids||[]).forEach(function(id
 // ⇢ house.js: NFSTARS
 // ⇢ house.js: NFGROWN
 // ⇢ house.js: NFDONE
+// ⇢ house.js: NFRAMP
 // ⇢ house.js: SGROOM
 // ⇢ house.js: WALKLIST
 // KITCHEN_TAB_START — 🍳 Kitchen (her ask 2026-10-20: "a focused kitchen tab like the laundry but then id like it seperated in sections
@@ -17745,7 +17741,7 @@ function ktOverlaps(ids){ const J=hhJobs(), K=function(l){ return String(l||"").
 // the Review is where a row is deleted for good). Every kitchen row — 🔴 Today, every section, ⚠️ same job twice — gets ✎ Edit and
 // 🚫 Retire (asks first). Retire is the existing verdict write (hhSet → household/jobs/<id>/verdict + status), nothing new.
 function ktRetire(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return;
-  if(typeof confirm==="function"&&!confirm('Retire "'+(j.label||"this job")+'" ('+hhWhoName(j.who)+')?\n\nIt leaves every list. It stays greyed out in Household ▸ 📋 Review, where you can bring it back or delete it for good.')) return;
+  if(typeof confirm==="function"&&!confirm('Retire "'+(j.label||"this job")+'" ('+hhWhoName(j.who)+')?\n\nIt leaves every list. It stays greyed out in Household ▸ ⋯ More ▸ 📋 All chores, where you can bring it back or delete it for good.')) return;
   hhSet(id,"verdict","retire"); if(typeof hhEditId!=="undefined"&&hhEditId===id) hhEditId=null; if(typeof mwToast==="function") mwToast('🚫 Retired: '+j.label); hhRender(); }
 function ktActsHTML(id){ if(typeof momHere==="function"&&!momHere()) return ""; return (typeof hhEditBtn==="function"?hhEditBtn(id):'')+_hhBtn("ktRetire('"+id+"')",'🚫 Retire',false,'#64748b'); }
 // KT_PULLDISMISS (her ask 2026-10-25: "once I have all the things I want to pull in, I would like to say dismiss, and then those things
@@ -29848,7 +29844,8 @@ function mrLineHTML(k){ return mrOn()?medLineHTML(k):""; }
 // her rule 11/17 "Yes, every area": a page per animal with Now · To do · Schedule. This block is only the door: the 🐾 Animals chip
 // on the Health row (once the family has an animal or an animal chore), the page's route (mpSubView 'animals'), 📋 Today's 🐾 slot,
 // and a to-do's tag. The pages are house.js (ANIMALS), fetched when they open. The rows stay in household/jobs and on every list
-// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag).
+// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag),
+// household/jobs/<id>/animals/<aid> (each animal past the first; her ask 2026-12-08 "you can pick more than one animal").
 AREA_VIEWS.animals=["health"];      // 🧩 AREAS: goes with ❤️ Health
 SS_OTHER_VIEWS.push("animals");     // not a Today page: no jump row
 var anWho="";   // the Animals page showing: "" = the list, else an animal's id (this device's memory only)
@@ -29968,7 +29965,7 @@ function renderMPBudget(el){
   el.innerHTML=top+h;
 }
 // BUDGETTAB_END
-function mpGoto(v){ /*HSCHED*/if(v==='house'&&mpSubView!=='house'&&typeof hschFresh==='function') hschFresh();/*HSCHED_*/ mpSubView=v; if(typeof mpKitchenNote==="function") mpKitchenNote(v);   // KITCHENTAB: the Kitchen tab reopens this page next time
+function mpGoto(v){ /*HHTABS*/if(v==='house'&&mpSubView!=='house'&&typeof hhtFresh==='function') hhtFresh();/*HHTABS_*/ /*HSCHED*/if(v==='house'&&mpSubView!=='house'&&typeof hschFresh==='function') hschFresh();/*HSCHED_*/ mpSubView=v; if(typeof mpKitchenNote==="function") mpKitchenNote(v);   // KITCHENTAB: the Kitchen tab reopens this page next time
   if(typeof mpBudgetNote==="function") mpBudgetNote(v);   // BUDGETTAB: …and the 💰 Budget tab its own
   if(mdSmoothCalNow(v)){ msvEnter(); try{window.scrollTo(0,0);}catch(e){} return; }   // MDSMOOTH: ▸ Schedule (Today) opens the Schedule view in this same tick
   if(momSchedView||tab!=="moms-plan"){ showTab("moms-plan"); try{window.scrollTo(0,0);}catch(e){} return; }   // 👩 MSV: leave the Schedule view
@@ -70928,6 +70925,127 @@ function _mvtRelayLine(d,tasks,mvt,subjName){
   return s;
 }
 // MVTRELAY_END
+// NEXTLESSONHERE_START — ➕ Next lesson here (Mom only; her ask via the hub 2026-12-08, and her rule the same day: "not necessarily
+// having it at a time but in the line up is what we need so it can all relay by the rules too but the option of setting a time is
+// fine"). A kid's past-day lesson was unchecked by mistake and the cascade dropped that kid's next two lessons out of the week (a
+// subject with set lesson days, one a day); no control could lay them back and hand-editing the live week is not allowed. Now, on a
+// kid's day in the Schedule — today or a later day of THIS week, Mom's view only — the day banner has ➕ Next lesson here. It lists
+// that kid's plan-backed subjects whose next undone lesson is not already on this week's cards (mpNextLesson: skips done and dealt
+// lessons), each row naming the lesson ("All About Spelling 4: Lesson 22"). A tap adds that lesson to the day's LINEUP as a normal
+// unchecked lesson card — built the way mpCandidates builds a master pull, without its bonus flags (no masterPull / gotAhead, so the
+// cascade never dissolves it) — then the week re-lays by the normal rules through the one re-lay door (relayWeek "curriculum", that
+// kid + subject), exactly as after a curriculum edit. Its first spot: the subject's usual time (its card's time this week) when
+// that is free that day, else the first free 5-minute slot in the kid's school window (after the Morning Notebook, around lunch);
+// the re-lay and every later sweep treat it like any lesson card. Its id is the plan's own (<kid>_<planId>_<lid>), so a build that
+// deals the same lesson makes no second card; checked, the lesson is done and the plan goes on after it; left undone, it is owed.
+// It never VANISHES: the card carries momAdded:true, and the lesson re-stamp (seqFillNormalize) keeps a momAdded card holding its
+// lesson where the 📌 lesson-day rule would otherwise take that slot off the week. ⏰ in the row: add it, then the card's own
+// existing Set-a-time sheet (fdtOpen) opens — a time set there behaves like any card's set time.
+// Write: the one new card, targeted (week<N>/tasks/<id>.set — never the whole node); ?dryrun=1 writes nothing.
+// A spelling (AAS) lesson card gets its test from stSyncWeek like any lesson card. Test: test_next_lesson_here.js.
+// today or a later day of the plan week on the board, an individual kid who has school that day
+function nlhDayOk(dn,kid){
+  if(!dn||!kid||kid==="all"||kid==="mom") return false;
+  if(typeof weekData==="undefined"||!weekData||!Array.isArray(weekData.tasks)) return false;
+  const iso=fdtIsoOf(dn); if(!iso||iso<stTodayIso()) return false;
+  return !fdtKidOff(kid,iso);
+}
+// [{sk, nx (mpNextLesson), name}] — every plan-backed subject of the kid with a next lesson not done and not on this week's cards
+function nlhOffers(kid){
+  const out=[];
+  try{
+    const subs=(((typeof currData!=="undefined"&&currData)||{}).subjects||{})[kid]||{};
+    Object.keys(subs).forEach(function(sk){ try{
+      const s=subs[sk]; if(!s||s.paused) return;
+      if(!(typeof planBacked==="function"&&planBacked(kid,sk))) return;
+      if(typeof fxIsClass==="function"&&fxIsClass(s)) return;   // a class keeps its own time
+      const nx=mpNextLesson(kid,sk); if(!nx) return;
+      out.push({sk:sk,nx:nx,name:(s.display||sk)+": "+(nx.text||nx.lid)});
+    }catch(e){} });
+  }catch(e){}
+  return out.sort(function(a,b){ return a.name.localeCompare(b.name); });
+}
+// the day's school window for the kid: {s, e, lunch:{s,e}, iso} (⏰ DAYTIMES and the date's own lunch)
+function nlhWin(kid,dn){
+  const sd=(((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay)||{}, ov=(sd.overrides||{})[dn]||{}, iso=fdtIsoOf(dn);
+  const vs=ov.start||sd.defaultStart||"10:00 AM", ve=ov.end||sd.defaultEnd||"4:15 PM";
+  return {s:toMin((typeof dtS==="function")?dtS(dn,vs,iso):vs),e:toMin((typeof dtE==="function")?dtE(dn,ve,iso):ve),
+    lunch:(typeof stLunchWin==="function")?stLunchWin(kid,iso,dn):null,iso:iso};
+}
+// its first spot in the lineup (minutes): the usual time when free, else the first free slot; a full day → after the kid's last card
+function nlhSlot(kid,dn,dur,usual){
+  const W=nlhWin(kid,dn), busy=[]; let from=W.s;
+  (weekData.tasks||[]).forEach(function(x){
+    if(!x||x.who!==kid||String(x.id||"").endsWith("_c")||x._eowOverflow||x._dayDrop) return;
+    if(((typeof effectiveDay==="function")?effectiveDay(x):x.day)!==dn) return;
+    if(x.subjectKey==="closing_nb"||/closing notebook/i.test(x.title||"")) return;   // Closing stays last: the re-lay slides it after
+    const a=toMin(x.time); if(a==null||isNaN(a)) return; const b=a+(+x.dur||20);
+    busy.push([a,b]);
+    if(x.subjectKey==="morning_nb"||/morning notebook/i.test(x.title||"")) from=Math.max(from,b);   // the Morning Notebook comes first
+  });
+  if(W.lunch&&W.lunch.e>W.lunch.s) busy.push([W.lunch.s,W.lunch.e]);
+  if(W.iso===stTodayIso()) from=Math.max(from,(typeof _mlNowMin==="function")?_mlNowMin():stNowMin());
+  const free=function(a){ if(a<from||a+dur>W.e) return false; return !busy.some(function(b){ return a<b[1]&&a+dur>b[0]; }); };
+  const u=usual?toMin(usual):null; if(u!=null&&!isNaN(u)&&free(u)) return u;
+  for(let a=Math.ceil(from/5)*5;a+dur<=W.e;a+=5) if(free(a)) return a;
+  let last=from; busy.forEach(function(b){ if(b[1]>last) last=b[1]; }); return last;
+}
+// add the subject's next lesson to that day → the card, or null (refused). One targeted write, then the normal re-lay.
+function nlhPlace(kid,dn,sk){
+  if(typeof momHereCards!=="function"||!momHereCards()||!nlhDayOk(dn,kid)) return null;
+  const x=nlhOffers(kid).filter(function(o){ return o.sk===sk; })[0]; if(!x) return null;
+  const nx=x.nx, tpl=nx.tpl, s=currData.subjects[kid][sk];
+  if(weekData.tasks.some(function(t){ return t&&t.id===nx.id; })) return null;   // never twice
+  const c={id:nx.id,who:kid,day:dn,time:"",dur:(+s.minutes)||(tpl&&tpl.dur)||20,mom:s.mom||(tpl&&tpl.mom)||"none",subjectKey:sk,title:nx.title,lid:nx.lid,
+    device:(tpl&&tpl.device)||s.device||"",detail:(tpl&&tpl.detail)||"",momAdded:true};
+  if(typeof lessonDayStamp==="function") lessonDayStamp(c,s);   // 👩 Mom on set days
+  c.time=fromMin(nlhSlot(kid,dn,c.dur||20,tpl&&tpl.time));
+  weekData.tasks.push(c);
+  sv(WK+"_tasks",weekData.tasks); lastTasksWrite=Date.now();
+  if(db&&!_dryRun()) db.ref(WK+"/tasks/"+c.id).set(c);   // one new card, targeted — never the whole node
+  dbg("➕ next lesson here: "+kid+" "+sk+" "+c.lid+" → "+dn+" "+c.time);
+  if(typeof relayWeek==="function") relayWeek("curriculum",{label:"➕ "+cap(kid)+" — "+x.name+" added to "+cap(dn),subjects:[{kid:kid,sk:sk}]});   // the day re-lays by the rules
+  return c;
+}
+// ── the button (day banner) and the list ──
+function nlhBtnHTML(dn,kid){
+  if(typeof momHereCards!=="function"||!momHereCards()||!nlhDayOk(dn,kid)) return "";
+  return '<button class="bo-btn" onclick="nlhOpen(\''+stJ(kid)+'\',\''+stJ(dn)+'\')" title="Add a subject\'s next lesson to this day">➕ Next lesson here</button>';
+}
+let nlhState=null;   // {kid, dn}
+function nlhOpen(kid,dn){ if(typeof momHereCards!=="function"||!momHereCards()||!nlhDayOk(dn,kid)) return; nlhState={kid:kid,dn:dn}; nlhRender(); }
+function nlhClose(){ nlhState=null; const o=document.getElementById("nlh-ov"); if(o) o.remove(); }
+function nlhRender(){
+  const st=nlhState; if(!st) return;
+  const L=nlhOffers(st.kid);
+  let h='<div style="background:#fff;border-radius:18px;max-width:460px;width:100%;padding:18px 18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:\'DM Sans\',sans-serif">'+
+    '<div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:800">➕ Next lesson — '+esc(cap(st.kid))+', '+esc(cap(st.dn))+'</div>'+
+    '<div style="font-size:12px;color:var(--muted);margin:2px 0 10px">Tap one to add it to this day\'s lineup. ⏰ adds it and lets you set a time.</div>'+
+    '<div id="nlh-list" style="max-height:55vh;overflow-y:auto">';
+  if(!L.length) h+='<div style="font-size:13px;color:var(--muted);padding:10px 0">No next lesson to add — every subject\'s next lesson is already on this week.</div>';
+  L.forEach(function(o){
+    h+='<div style="display:flex;gap:6px;margin-bottom:6px">'+
+      '<button onclick="nlhPick(\''+stJ(o.sk)+'\')" style="flex:1;min-width:0;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #c7d2fe;background:#eef2ff;color:#1e1b4b;font-weight:700;font-size:14px;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+esc(o.name)+'</button>'+
+      '<button onclick="nlhPick(\''+stJ(o.sk)+'\',1)" title="Add it and set a time" style="flex-shrink:0;padding:10px 12px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;font-size:14px;cursor:pointer">&#9200;</button></div>';
+  });
+  h+='</div><div style="text-align:right;margin-top:8px"><button onclick="nlhClose()" style="padding:9px 13px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;font-size:13px">Close</button></div></div>';
+  keepScroll("#nlh-list",function(){
+    let o=document.getElementById("nlh-ov");
+    if(!o){ o=document.createElement("div"); o.id="nlh-ov"; o.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"; o.onclick=function(e){ if(e.target===o) nlhClose(); }; document.body.appendChild(o); }
+    o.innerHTML=h;
+  });
+}
+// a row tap: add it; with ⏰, the card's own Set-a-time sheet opens on it
+function nlhPick(sk,withTime){
+  const st=nlhState; if(!st) return;
+  const c=nlhPlace(st.kid,st.dn,sk);
+  if(!c){ if(typeof gwShowToast==="function") gwShowToast("Schedule just changed — try again."); nlhRender(); return; }
+  nlhClose();
+  if(typeof renderAll==="function") renderAll();
+  if(withTime&&typeof fdtOpen==="function"){ fdtOpen(c.id); return; }
+  if(typeof gwShowToast==="function") gwShowToast("➕ "+cap(c.who)+" — "+(c.title||"")+" added to "+cap(c.day)+" — the day re-lays in a moment");
+}
+// NEXTLESSONHERE_END
 
 // ── SCHEDULE OVERRIDES: manual Lesson Map edits (per date, per kid) ──────────
 function schedOv(dateStr,kid){ return ((scheduleOverrides||{})[dateStr]||{})[kid]||null; }
@@ -80494,11 +80612,34 @@ function stCap(s){ s=String(s||""); return s.charAt(0).toUpperCase()+s.slice(1);
 // ── the card's row ──
 // STTESTCARD (2026-10-08): the test is its OWN card now (see STTESTCARD below). The test card carries Mom's button
 // (the same labels the lesson card used to show); the lesson card only says it is waiting for the test.
+// STNOTESTNOTE_START — 📝 a note on lesson days that have no spelling test (her ask 2026-12-08, "a note on days that don't
+// have spelling tests"). A lesson-day card of the kid's AAS subject whose test lesson has no word list in the unit gets no
+// test card (stTarget → null; e.g. AAS 4 Lessons 11, 13, 22, 25, 30, 34, 36 have 0 words in the unit), so Mom saw nothing
+// and couldn't tell a test that was never coming from one that went missing. Now Mom's view of that lesson card says so, in
+// the same small line as "🔒 After the spelling test". Mom only (momHere — the same privacy as the test button), never on
+// a done card; no new card, no DB write, no schedule change. Only when the unit has word lists for that level at all (a
+// unit without the spelling deck shows nothing), and never "Lesson 0" (Practice Week's Lesson 1 has no lesson before it).
+function stNoTestNote(L){
+  try{
+    if(!L||!L.who||L.stTest||String(L.id||"").endsWith("_c")||L._eowOverflow) return "";
+    if(!(typeof momHere==="function"&&momHere())) return "";
+    const en=stEnroll(L.who); if(!en||L.subjectKey!==en.ks.subject) return "";
+    const txt=String(L.title||"").split(" — ").pop(); if(!stIsLessonDay(txt)) return "";
+    const p=stParseLesson(txt); if(!p||stTarget(en.u,en.ks,txt)) return "";
+    const first=stPath(en.ks)==="first", level=p.level||en.ks.stage||1, n=first?p.lesson:p.lesson-1;
+    if(n<1) return "";
+    const d=(en.u.decks||[]).find(x=>x&&x.key===ST_DECK); if(!d||!(d.cards||[]).some(c=>c&&c.stage===level)) return "";
+    const msg=first?"📝 No spelling test for Lesson "+n+": no word list in the app":"📝 No spelling test today: Lesson "+n+" has no word list in the app";
+    return '<div style="margin-top:5px;font-size:11px;font-weight:700;color:#9a3412">'+stEsc(msg)+'</div>';
+  }catch(e){ return ""; }
+}
+// STNOTESTNOTE_END
 function stCardRow(t,done){
   try{
     if(!t||!t.who) return "";
     if(!t.stTest){
-      if(done||!stLessonLock(t)) return "";
+      if(done) return "";
+      if(!stLessonLock(t)) return stNoTestNote(t);   // 📝 STNOTESTNOTE: no test this lesson day → Mom's note
       return '<div style="margin-top:5px;font-size:11px;font-weight:700;color:#9a3412">🔒 After the spelling test</div>';
     }
     if(!(typeof momHere==="function"&&momHere())) return "";
@@ -80822,7 +80963,8 @@ function stRightPickHtml(u,kid,ks){
 // The card is a real stored card (like 🔁 Review with Mom: subjectKey "spelltest", no lid, so no book's pace or order
 // moves): id <kid>_st_L<level>-<lesson>, stTest:true, stFor = the lesson card's id. stSyncWeek keeps it in step with
 // its lesson on every week write (safeWriteTasks, Regenerate) — added, moved with the lesson, or removed when the
-// lesson no longer has a test. A checked test card is never moved or removed. Works for every family (any kid with an
+// lesson no longer has a test. A checked test card is never moved or removed. (📝 STKEEPGRADED: a Test First test is
+// never removed because its lesson is done — it stays until it's given, and comes back if it went.) Works for every family (any kid with an
 // AAS kidStage).
 const ST_TEST_KEY="spelltest", ST_TEST_DUR=10;
 function stTestId(kid,key){ return kid+"_st_"+key; }
@@ -80855,16 +80997,59 @@ function stLessonLock(L,tasks){
 function stPairOrder(list){
   try{
     if(!Array.isArray(list)||list.length<2) return list;
-    const ids=new Set(list.map(x=>x&&x.id)), paired=list.filter(x=>x&&x.stTest&&ids.has(x.stFor));
+    const ids=new Set(list.map(x=>x&&x.id));
+    const nb=T=>!!(T.stBefore&&ids.has(T.stBefore)), at=T=>nb(T)?T.stBefore:T.stFor, front=T=>nb(T)||!T.stAfter;   // 📝 STNEXTLESSON: a taken-later Test First test pairs in FRONT of the next lesson (stBefore)
+    const paired=list.filter(x=>x&&x.stTest&&ids.has(at(x)));
     if(!paired.length) return list;
     const out=[];
-    list.forEach(x=>{ if(paired.indexOf(x)>=0) return; paired.forEach(T=>{ if(T.stFor===x.id&&!T.stAfter) out.push(T); }); out.push(x); paired.forEach(T=>{ if(T.stFor===x.id&&T.stAfter) out.push(T); }); });
+    list.forEach(x=>{ if(paired.indexOf(x)>=0) return; paired.forEach(T=>{ if(at(T)===x.id&&front(T)) out.push(T); }); out.push(x); paired.forEach(T=>{ if(at(T)===x.id&&!front(T)) out.push(T); }); });
     return out;
   }catch(e){ return list; }
 }
+// STKEEPGRADED_START — 📝 a Test First lesson's test stays until it's graded (her rule 2026-12-08, "Yes, fix it": a lesson's
+// test stays until it's graded; the deleted one comes back). Test First (STAFTER) puts the test right AFTER its lesson, so
+// Mom ticks the lesson first and gives the test next — and the next sync (stHeal on another device, a Regenerate, the
+// 8 PM sweep) took the not-yet-given test card away because its lesson was done, and nothing made it again (the add path
+// and STPASTGUARD both refused). Live 2026-12-08: a Test First kid's Lesson 21 ticked Mon 11:46 AM, its test card gone by
+// the next sync, no test record. Now, Test First ONLY:
+//   · a done (checked / claimed) lesson keeps its test card until the test itself is done — the card checked or claimed,
+//     or its record graded / "Didn't have time" (o.given: graded or learning; a paper test waiting to be graded is NOT
+//     given, so it keeps its Grade card — STPAPERCARD);
+//   · a test card already gone comes back: right after its lesson when the lesson's day is today or later; when that day
+//     is behind us, on the first day left this week (today first) that the kid has a Mom lesson, in the first free 10
+//     minutes from the day's start (today: from now). Only this week's cards count; no day left this week → no card.
+//   · the done lesson never moves — only the test card is laid (once; after that it stays put like any card of done work).
+// Practice Week is untouched: its test comes before the lesson and locks it, and a done lesson's test still goes.
+const ST_DAYS=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
+function stKeepTest(w,o){ return !!(w&&stPath(w.ks)==="first"&&!(o&&o.given&&o.given(w.L.who,w.tg.key))); }
+// the first day left this week (by o.past, today first) on which `kid` has a Mom-required card of their own → day, else null
+function stNextMomDay(tasks,o,kid){
+  if(!o||!o.past) return null;
+  for(const d of ST_DAYS){ if(o.past(d)) continue;
+    if(tasks.some(x=>x&&!x.stTest&&x.who===kid&&x.mom==="required"&&((o.dayOf&&o.dayOf(x))||x.day)===d&&
+      !String(x.id||"").endsWith("_c")&&!x._eowOverflow&&!x._dayDrop&&!x._offDay&&!(o.dismissed&&o.dismissed(x)))) return d; }
+  return null;
+}
+// STNEXTLESSON (her rule 2026-12-08: "the tests stay till taken but will show up in any line up before the next lesson"):
+// a Test First test not taken yet whose lesson is done sits RIGHT BEFORE the kid's next card of the same subject this week
+// (not done / claimed / skipped, on a day not behind us; the earliest by day then time), wherever that card is laid — it
+// follows it through every re-lay, sweep or Regenerate, paired in front of it (T.stBefore → stPairOrder), placed like a
+// Practice Week test (the 10 minutes before it, else its slot — it follows, 🧱 STNOSTACK). It never LOCKS that lesson
+// (stLessonLock still reads stFor / stAfter only). No such card this week → the rule above (after its lesson / today).
+function stNextLesson(tasks,o,L){
+  const ck=o.checked||{}, cl=o.claimed||{}, tm=o.toMin; let best=null, bk=null;
+  tasks.forEach(x=>{ if(!x||x===L||x.stTest||x.who!==L.who||x.subjectKey!==L.subjectKey) return;
+    if(ck[x.id]||cl[x.id]||String(x.id||"").endsWith("_c")||x._eowOverflow||x._dayDrop||x._offDay||(o.dismissed&&o.dismissed(x))) return;
+    const d=(o.dayOf&&o.dayOf(x))||x.day, di=ST_DAYS.indexOf(d); if(di<0||(o.past&&o.past(d))) return;
+    const a=tm(x.time), k=di*1440+((a==null||isNaN(a))?1439:a);
+    if(bk==null||k<bk){ best=x; bk=k; } });
+  return best;
+}
+// STKEEPGRADED_END
 // Keep the week's test cards in step with their lessons. Mutates `tasks` in place (the caller writes the week).
 // o = {checked, claimed, toMin, fromMin, win(day)→{start,lunchStart,lunchEnd}|null, helperWin(day,kid)→{s,e}|null,
-//      dayOf(L)→day (Mom's push), dismissed(L)→bool}. → {added:[id], removed:[id], moved:[id]}
+//      dayOf(L)→day (Mom's push), dismissed(L)→bool, past(day)→bool, given/paper(kid,key)→bool,
+//      nowMin(day)→minutes now when day is today, else null}. → {added:[id], removed:[id], moved:[id]}
 function stSyncWeek(tasks,o){
   const out={added:[],removed:[],moved:[]};
   try{
@@ -80881,20 +81066,23 @@ function stSyncWeek(tasks,o){
       const w=want[T.id], dup=seen[T.id]; seen[T.id]=true;
       if(kept(T.id)) continue;
       if(!dup&&!w&&!stEnroll(T.who)) continue;
-      if(dup||!w||kept(w.L.id)){ tasks.splice(i,1); out.removed.push(T.id); } }
+      if(dup||!w||(kept(w.L.id)&&!stKeepTest(w,o))){ tasks.splice(i,1); out.removed.push(T.id); } }   // 📝 STKEEPGRADED: a Test First test outlives its done lesson until it's given
     Object.keys(want).forEach(id=>{
       const w=want[id], L=w.L, tg=w.tg;
-      let T=tasks.find(x=>x&&x.stTest&&x.id===id);
-      if(!T){ if(kept(L.id)) return;   // the lesson is already done — no test card after the fact
+      let T=tasks.find(x=>x&&x.stTest&&x.id===id), fresh=false, toDay=null;
+      const keepT=kept(L.id)&&stKeepTest(w,o);   // 📝 STKEEPGRADED: Test First, the lesson is done, its test not given yet
+      const nx=(keepT&&!kept(id))?stNextLesson(tasks,o,L):null;   // 📝 STNEXTLESSON: …then it waits right before the next lesson
+      if(!T){ if(kept(L.id)&&!keepT) return;   // the lesson is already done — no test card after the fact (Practice Week, or the test was given)
         // STPASTGUARD (2026-10-08): never a NEW test card for a lesson day before today, or for a test already FINISHED
         // (graded or "Didn't have time") — e.g. tests Mom gave from the lesson card before this card existed.
         // STPAPERCARD (her rule 2026-10-14, "i need that to never disappear"): a test on paper and not yet graded
         // (printed ahead, or 📄 Paper — grade later) still gets its card — live 2026-10-13 DeWalt: Andrew's L19 test was
         // marked paper at 9:26 PM, the week was regenerated at 11 PM and his lesson moved to Wednesday, and the card
         // never came back, so he had no test. Its instruction reads Grade (her "unless grade is instruction").
-        if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)) return;
+        if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)){ if(!keepT) return;
+          if(!nx){ toDay=stNextMomDay(tasks,o,L.who); if(!toDay) return; } }   // 📝 STKEEPGRADED: the done lesson's day is behind us → today, or the next Mom day this week
         if(o.given&&o.given(L.who,tg.key)) return;
-        T={id:id,who:L.who,mom:"required",device:"paper",subjectKey:ST_TEST_KEY,stTest:true}; tasks.push(T); out.added.push(id); }
+        T={id:id,who:L.who,mom:"required",device:"paper",subjectKey:ST_TEST_KEY,stTest:true}; tasks.push(T); out.added.push(id); fresh=true; }
       const onPaper=!!(o.paper&&o.paper(L.who,tg.key));   // STPAPERCARD
       // STAFTER (her rule 2026-10-28, DeWalt switching to Test First: "the lesson is taught and then before its over then its
       // tested"): a Test First test checks THIS lesson's words, so it sits right AFTER its lesson and never locks it. Before
@@ -80904,8 +81092,9 @@ function stSyncWeek(tasks,o){
       T.title=(onPaper?"📝 Grade the spelling test: Lesson ":"📝 Spelling test: Lesson ")+tg.lesson; T.dur=dur;
       T.detail="All About Spelling · Level "+tg.level+" · Lesson "+tg.lesson+" · "+tg.words.length+" words — "+(onPaper?"given on paper: a grown-up marks each word from the sheet":"a grown-up reads each word, you write it");
       T.stFor=L.id; T.stKey=tg.key; T.stLevel=tg.level; T.stLesson=tg.lesson; T.origSubjectKey=L.subjectKey;
-      if(kept(T.id)||kept(L.id)) return;   // done work never moves
-      const day=(o.dayOf&&o.dayOf(L))||L.day, before={d:T.day,t:T.time,l:L.time};
+      if(!kept(T.id)&&!nx&&T.stBefore) delete T.stBefore;   // 📝 STNEXTLESSON: no next lesson to wait for (or its own lesson is open again)
+      if(kept(T.id)||(kept(L.id)&&!fresh&&!nx)) return;   // done work never moves (📝 STKEEPGRADED: a test card just made back for a done lesson is laid once — only its own time; the lesson stays put)
+      const day=nx?((o.dayOf&&o.dayOf(nx))||nx.day):(toDay||(o.dayOf&&o.dayOf(L))||L.day), before={d:T.day,t:T.time,l:L.time,n:nx&&nx.time,b:T.stBefore};
       T.day=day;
       // where can a 10-minute card go for this kid that day?
       const W=(o.win&&o.win(day))||null, busy=[];
@@ -80914,7 +81103,16 @@ function stSyncWeek(tasks,o){
       if(W&&W.lunchEnd>W.lunchStart) busy.push([W.lunchStart,W.lunchEnd,null]);
       const free=(s,skip)=>!busy.some(b=>b[2]!==skip&&s<b[1]&&s+dur>b[0]);
       const Lt=tm(L.time); let placed=false;
-      if(after){   // STAFTER: the first free 10 minutes once the lesson ends (no helper window — the test follows the teaching)
+      if(nx){   // 📝 STNEXTLESSON: the 10 minutes before the next lesson; no room → its slot, the lesson follows (and the cards after it make room)
+        const Nt=tm(nx.time), s=Nt-dur, start=W?W.start:0;
+        if(s>=start&&free(s)) T.time=fm(s);
+        else { T.time=nx.time; nx.time=fm(Nt+dur); stSlideDown(nx,busy,o,day,Nt); }
+        T.stBefore=nx.id; placed=true;
+      } else if(after&&toDay){   // 📝 STKEEPGRADED: its lesson's day is past → the first free 10 minutes of the new day, from its start (today: from now)
+        const nm=o.nowMin?o.nowMin(day):null; let b=W?W.start:0; if(nm!=null&&nm>b) b=Math.ceil(nm/5)*5;
+        let s=b; for(let k=0;k<144&&!free(s);k++) s+=5;
+        T.time=fm(Math.min(free(s)?s:b,1430)); placed=true;   // never past 11:50 PM (a late-night heal)
+      } else if(after){   // STAFTER: the first free 10 minutes once the lesson ends (no helper window — the test follows the teaching)
         const Le=Lt+(+L.dur||20); let s=Le;
         for(let k=0;k<48&&!free(s);k++) s+=5;
         T.time=fm(free(s)?s:Le); placed=true;
@@ -80933,8 +81131,8 @@ function stSyncWeek(tasks,o){
         else { T.time=L.time; L.time=fm(Lt+dur); stSlideDown(L,busy,o,day,Lt); }   // no room before it → the test takes the lesson's slot, the lesson follows (🧱 STNOSTACK: and the cards after it make room)
       }
       // the pair sits together in the week's list too: the test right before its lesson (STAFTER: right after it)
-      const ti=tasks.indexOf(T); tasks.splice(ti,1); tasks.splice(tasks.indexOf(L)+(after?1:0),0,T);
-      if(before.d!==T.day||before.t!==T.time||before.l!==L.time) out.moved.push(id);
+      const ti=tasks.indexOf(T); tasks.splice(ti,1); if(nx) tasks.splice(tasks.indexOf(nx),0,T); else tasks.splice(tasks.indexOf(L)+(after?1:0),0,T);   // 📝 STNEXTLESSON: in the list too, right before the next lesson
+      if(before.d!==T.day||before.t!==T.time||before.l!==L.time||(nx&&before.n!==nx.time)||before.b!==T.stBefore) out.moved.push(id);
     });
   }catch(e){}
   return out;
@@ -80987,7 +81185,8 @@ function stSyncCtx(extra){
     paper:(kid,key)=>{ const r=stRecs(kid)[key]; return !!(r&&r.state==="pending"); },
     // 🧱 STNOSTACK: cards the slide never moves — a set-time class / held card (the school-end guard's own test), and one already started today
     isFixed:t=>{ try{ return (typeof seGuardCtx==="function")&&!!seGuardCtx().isClass(t); }catch(e){ return false; } },
-    started:(day,t)=>{ try{ if(typeof _todayDay==="undefined"||day!==_todayDay) return false; const n=new Date(), a=toMin(t.time); return a!=null&&a<=n.getHours()*60+n.getMinutes(); }catch(e){ return false; } }
+    started:(day,t)=>{ try{ if(typeof _todayDay==="undefined"||day!==_todayDay) return false; const n=new Date(), a=toMin(t.time); return a!=null&&a<=n.getHours()*60+n.getMinutes(); }catch(e){ return false; } },
+    nowMin:day=>{ try{ if(typeof _todayDay==="undefined"||day!==_todayDay) return null; const n=new Date(); return n.getHours()*60+n.getMinutes(); }catch(e){ return null; } }   // 📝 STKEEPGRADED: a test made back for a past lesson is laid on today from now
   },extra||{});
 }
 // A tap on a test card or a locked lesson card (tapTask) → true when handled here.
@@ -81034,14 +81233,15 @@ function stHeal(){
     if(typeof fbTasksLoaded!=="undefined"&&!fbTasksLoaded) return;   // audit 2026-10-14: never heal the CACHED week (the checked list can land first) — stale times would be written back
     if(typeof DAY_DT!=="object"||!DAY_DT||!Object.keys(DAY_DT).length) return;   // audit 2026-10-14: the past-day guard reads the week's dates; without them a past lesson could get a card
     const tasks=(weekData&&weekData.tasks)||[]; if(!tasks.length) return;
-    const snap={}; tasks.forEach(t=>{ if(t&&t.id) snap[t.id]=t.day+"|"+t.time; });
+    const snap={}, snapB={}; tasks.forEach(t=>{ if(t&&t.id){ snap[t.id]=t.day+"|"+t.time; if(t.stTest) snapB[t.id]=t.stBefore||null; } });   // 📝 STNEXTLESSON: + the test's next-lesson pairing
     const r=stSyncWeek(tasks,stSyncCtx());
     if(!r.added.length&&!r.removed.length&&!r.moved.length) return;
     const upd={}, ids=new Set(tasks.map(t=>t&&t.id));
     r.added.forEach(id=>{ const T=tasks.find(t=>t&&t.id===id); if(T) upd[id]=T; });
     r.removed.forEach(id=>{ if(!ids.has(id)) upd[id]=null; });
     tasks.forEach(t=>{ if(!t||!t.id||upd[t.id]!==undefined) return; const was=snap[t.id]; if(was==null) return;
-      if(was!==t.day+"|"+t.time){ upd[t.id+"/day"]=t.day; upd[t.id+"/time"]=t.time; } });
+      if(was!==t.day+"|"+t.time){ upd[t.id+"/day"]=t.day; upd[t.id+"/time"]=t.time; }
+      if(t.stTest&&t.id in snapB&&snapB[t.id]!==(t.stBefore||null)) upd[t.id+"/stBefore"]=t.stBefore||null; });   // 📝 STNEXTLESSON
     if(!Object.keys(upd).length) return;
     sv(WK+"_tasks",tasks); lastTasksWrite=Date.now();
     db.ref(WK+"/tasks").update(upd);
@@ -100277,8 +100477,13 @@ function seqFillNormalize(tasks,reason){
         return ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][new Date(+m[1],+m[2]-1,+m[3]).getDay()]===_dn; })(_pin.since);
       _pin.isMissed=function(t){ if(checked&&checked[t.id]) return false; if(typeof claimed!=="undefined"&&claimed&&claimed[t.id]) return false;
         const iso=isoOf(t); return !!(iso&&todayISO&&iso<todayISO); }; }
-    const res=seqFillSlots({kid:kid,sk:sk,planId:subj.planId||"",lessonIds:ids,lessonSeq:subj.lessonSeq||[],
+    let res=seqFillSlots({kid:kid,sk:sk,planId:subj.planId||"",lessonIds:ids,lessonSeq:subj.lessonSeq||[],
       done:taken,cards:groups[key],isLocked:locked,toMin:(typeof toMin==="function")?toMin:null,pin:_pin});
+    // ➕ NEXTLESSONHERE: a lesson Mom added (momAdded) never vanishes — where the 📌 rule has nothing for its slot, the pass
+    // runs again with that card holding its own lesson (a fixed point), instead of taking it off the week
+    try{ if(_pin&&res&&res.drop&&res.drop.length){ const _keep={}; res.drop.forEach(function(d){ const c=groups[key].find(function(x){ return x.id===d.id; }); if(c&&c.momAdded) _keep[c.id]=1; });
+      if(Object.keys(_keep).length) res=seqFillSlots({kid:kid,sk:sk,planId:subj.planId||"",lessonIds:ids,lessonSeq:subj.lessonSeq||[],
+        done:taken,cards:groups[key],isLocked:function(t){ return locked(t)||!!_keep[t.id]; },toMin:(typeof toMin==="function")?toMin:null,pin:_pin}); } }catch(eNL){}
     // ⚠ SEQWARN (her yes 2026-10-09, out-of-sequence step 1): name the exact cards whenever the order check fails — not
     // only when a slot was re-stamped — so the next flag says which two lessons, on which days. Logged once per page load
     // per subject + pair (this pass runs on every load). Read-only: it writes nothing but the _debug line.

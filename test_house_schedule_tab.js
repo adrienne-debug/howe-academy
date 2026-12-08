@@ -42,13 +42,13 @@ process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
 console.log("0. the marks");
 const blk = SRC.slice(SRC.indexOf("// HSCHED_START"), SRC.indexOf("// HSCHED_END"));
 const hh = SRC.slice(SRC.indexOf("// HOUSEHOLD_START"), SRC.indexOf("// HOUSEHOLD_END"));
-ok("one HSCHED block, inside HOUSEHOLD, right after HCGO_END and right before renderHousehold", count(SRC, "// HSCHED_START") === 1 && count(SRC, "// HSCHED_END") === 1 && SRC.indexOf("// HCGO_END\n// HSCHED_START") >= 0 && SRC.indexOf("// HSCHED_END\nfunction renderHousehold(el){") >= 0 && hh.indexOf("// HSCHED_START") >= 0);
+ok("one HSCHED block, inside HOUSEHOLD, right after HCGO_END and right before renderHousehold (HHTABS's block sits between since 2026-12-08)", count(SRC, "// HSCHED_START") === 1 && count(SRC, "// HSCHED_END") === 1 && SRC.indexOf("// HCGO_END\n// HSCHED_START") >= 0 && (SRC.indexOf("// HSCHED_END\nfunction renderHousehold(el){") >= 0 || (SRC.indexOf("// HSCHED_END\n// HHTABS_START") >= 0 && SRC.indexOf("// HHTABS_END\nfunction renderHousehold(el){") >= 0)) && hh.indexOf("// HSCHED_START") >= 0);
 ok("her words and the date are in the block", /HSCHED_START[^\n]*/.test(blk) && blk.indexOf("2026-12-05") >= 0 && blk.indexOf("actually make that a schedule tab and then have week and day view.") >= 0 && blk.replace(/\n\/\/ /g, " ").indexOf("I also feel like week should after be after today in the lineup. That would make more sense on the tabs.") >= 0);
 { const opens = count(SRC, "/*HSCHED*/"), closes = count(SRC, "/*HSCHED_*/"), swaps = (SRC.match(/\/\*HSCHED\|/g) || []).length;
-  ok("the marked pieces: 9 opened; 4 insertions closed by /*HSCHED_*/, 5 swaps closed by /*HSCHED|old*/, plus 1 removal (/*HSCHED|old*/ alone)", opens === 9 && closes === 4 && swaps === 6, [opens, closes, swaps]);
+  ok("the marked pieces: 8 opened; 4 insertions closed by /*HSCHED_*/, 4 swaps closed by /*HSCHED|old*/ (the chip row's swap and removal went with HHTABS, 2026-12-08)", opens === 8 && closes === 4 && swaps === 4, [opens, closes, swaps]);
   const outside = SRC.split("\n").filter(l => blk.indexOf(l) < 0 && /HSCHED/.test(l) && l !== "// HSCHED_END");
-  ok("the marked pieces sit in renderHousehold (chip helper, chip row, page area) and mpGoto only", outside.length === 4 && outside.every(l => /const chip=function|chip\('rooms'|h\+='<div style="padding:10px 12px 24px">'|function mpGoto\(v\)/.test(l)), outside.map(l => l.trim().slice(0, 80))); }
-ok("taken out, nothing of it is left", !/HSCHED|hsch[A-Z]/.test(B_SRC));
+  ok("the marked pieces sit in renderHousehold (chip helper, page area) and mpGoto only (the row is HHTABS's hhtRowHTML now)", outside.length === 3 && outside.every(l => /const chip=function|h\+='<div style="padding:10px 12px 24px">'|function mpGoto\(v\)/.test(l)), outside.map(l => l.trim().slice(0, 80))); }
+ok("taken out, nothing of it is left (but HHTABS's hhtSched, whose chip the app before here does not draw)", !/HSCHED|hsch[A-Z]/.test(B_SRC.replace(/\/\/ HHTABS_START[\s\S]*?\/\/ HHTABS_END/, "")));
 { let G = null; try { const mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
     G = { idx: cp.execSync("git show " + mb + ":index.html", { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(), hjs: cp.execSync("git show " + mb + ":house.js", { cwd: __dirname, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(), mb }; } catch (e) { G = null; }
   // only meaningful BEFORE the merge: once HSCHED is on main, the baseline is this tree minus HSCHED (as test_chore_pause does)
@@ -87,6 +87,7 @@ const bare = h => { const r = rowOf(h); return (r ? h.replace(r, "«ROW»") : h)
 const unq = s => String(s || "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const tap = (d, js) => { d.run(unq(js)); return page(d); };   // a tap: its onclick, with whatever is on screen left there
 const view = d => d.run("hhView");
+const schTap = h => (chipsOf(h).find(c => c.label === "📅 Schedule") || {}).tap;   // the 📅 Schedule chip's tap (HHTABS: second on the row)
 
 (async function () {
   const T0 = Date.now();
@@ -99,14 +100,16 @@ const view = d => d.run("hhView");
   console.log("1. the chip row");
   { const a = chipsOf(draw(A, "review")), b = chipsOf(draw(B, "review"));
     const want = b.filter(c => c.label !== "📆 Week").map(c => c.label === "📅 Today" ? "📅 Schedule" : c.label);
-    ok("the app before's chips, 📆 Week gone, 📅 Today → 📅 Schedule in its place (" + a.map(c => c.label).join(" · ") + ")", J(a.map(c => c.label)) === J(want) && b.some(c => c.label === "📆 Week") && b[b.length - 1].label === "📅 Today", [a.map(c => c.label), want]);
-    ok("📅 Schedule is last, after 🧰 Projects (where 📅 Today was); no 📆 Week, no 📅 Today", a[a.length - 1].label === "📅 Schedule" && a[a.length - 2].label === "🧰 Projects" && !a.some(c => c.label === "📆 Week" || c.label === "📅 Today"));
-    ok("its tap is hschChip(); every other chip's tap is the app before's hhGo", a[a.length - 1].tap === "hschChip()" && J(a.slice(0, -1).map(c => c.tap)) === J(b.filter(c => c.label !== "📆 Week" && c.label !== "📅 Today").map(c => c.tap)));
-    const rb = rowOf(draw(B, "review")), ra = rowOf(draw(A, "review"));
-    const btn = (r, lbl) => (r.match(new RegExp("<button[^>]*>" + lbl + "<\\/button>")) || [""])[0];
-    ok("every other chip draws the same bytes as before (unlit, and lit on its own tab)", b.filter(c => c.label !== "📆 Week" && c.label !== "📅 Today").every(c => btn(ra, c.label) === btn(rb, c.label)) && TABS.filter(v => v !== "today" && v !== "week").every(v => { const x = chipsOf(draw(A, v)).filter(c => c.lit), y = chipsOf(draw(B, v)).filter(c => c.lit); return J(x) === J(y) && x.length === 1; }));
-    ok("📅 Schedule draws like the app before's 📅 Today chip but for its label and tap (unlit)", btn(ra, "📅 Schedule").replace("hschChip()", "hhGo('today')").replace("📅 Schedule", "📅 Today") === btn(rb, "📅 Today"));
-    ok("lit on Day and on Week, like 📅 Today on its page", J(chipsOf(draw(A, "today")).filter(c => c.lit).map(c => c.label)) === J(["📅 Schedule"]) && J(chipsOf(draw(A, "week")).filter(c => c.lit).map(c => c.label)) === J(["📅 Schedule"]) && btn(rowOf(draw(A, "today")), "📅 Schedule").replace("hschChip()", "hhGo('today')").replace("📅 Schedule", "📅 Today") === btn(rowOf(draw(B, "today")), "📅 Today")); }
+    const ti = b.findIndex(c => c.label === "📅 Today");
+    ok("the app before's chips, 📆 Week gone, 📅 Today → 📅 Schedule in its place (" + a.map(c => c.label).join(" · ") + ")", J(a.map(c => c.label)) === J(want) && ti >= 0 && b[ti + 1] && b[ti + 1].label === "📆 Week", [a.map(c => c.label), want]);
+    ok("📅 Schedule is second, after 🗺 Rooms (HHTABS's row, where 📅 Today was); no 📆 Week, no 📅 Today", a[1].label === "📅 Schedule" && a[0].label === "🗺 Rooms" && !a.some(c => c.label === "📆 Week" || c.label === "📅 Today"));
+    // HHTABS (2026-12-08): the row's taps are hhtRowHTML's; the app before here (no HSCHED, so no chip helper tap of its own) draws hhGo
+    ok("its tap is hhtSched() (HHTABS: shuts ⋯ More, then hschChip()); every other chip keeps HHTABS's own tap", a[1].tap === "hhtSched()" && J(a.filter((c, i) => i !== 1).map(c => c.tap)) === J(["hhtGo('rooms')", "hhtGo('person')", "hhtGo('laundry')", "hhtMoreTap()"]));
+    const rb = rowOf(draw(B, "rooms")), ra = rowOf(draw(A, "rooms"));   // HHTABS: on 📋 All chores ⋯ More is lit here and not in the app before
+    const btn = (r, lbl) => ((r.match(new RegExp("<button[^>]*>" + lbl + "<\\/button>")) || [""])[0]).replace(/onclick="[^"]*"/, 'onclick=""');   // the tap aside (HHTABS's, above)
+    ok("every other chip draws the same bytes as before (unlit, and lit on its own tab)", b.filter(c => c.label !== "📆 Week" && c.label !== "📅 Today").every(c => btn(ra, c.label) === btn(rb, c.label)) && TABS.filter(v => v !== "today" && v !== "week" && ["review", "levels", "rot", "proj"].indexOf(v) < 0).every(v => { const x = chipsOf(draw(A, v)).filter(c => c.lit), y = chipsOf(draw(B, v)).filter(c => c.lit); return J(x.map(c => c.label)) === J(y.map(c => c.label)) && x.length === 1; }));   // the ⋯ More pages light ⋯ More: HHTABS's own test (test_house_tabs_more.js)
+    ok("📅 Schedule draws like the app before's 📅 Today chip but for its label and tap (unlit)", btn(ra, "📅 Schedule").replace("hhtSched()", "hhGo('today')").replace("📅 Schedule", "📅 Today") === btn(rb, "📅 Today"));
+    ok("lit on Day and on Week, like 📅 Today on its page", J(chipsOf(draw(A, "today")).filter(c => c.lit).map(c => c.label)) === J(["📅 Schedule"]) && J(chipsOf(draw(A, "week")).filter(c => c.lit).map(c => c.label)) === J(["📅 Schedule"]) && btn(rowOf(draw(A, "today")), "📅 Schedule").replace("hhtSched()", "hhGo('today')").replace("📅 Schedule", "📅 Today") === btn(rowOf(draw(B, "today")), "📅 Today")); }
 
   // ── 2. Day and Week are the app before's pages ──
   console.log("2. Day = 📅 Today, Week = 📆 Week, byte for byte");
@@ -130,7 +133,7 @@ const view = d => d.run("hhView");
     draw(A, "review"); h = tap(A, "hhGo('week')"); ok("hhGo('week') → Schedule ▸ Week, the 📆 Week page", lands(h, "Week") && bare(h) === bare(draw(B, "week")));
     h = draw(A, "week"); ok("hhView set to \"week\" by other code, then a draw → Schedule ▸ Week", lands(h, "Week"));
     h = draw(A, "today"); ok("hhView set to \"today\" by other code → Schedule ▸ Day", lands(h, "Day"));
-    draw(A, "review"); A.run("hschPick='today';"); h = tap(A, chipsOf(page(A)).pop().tap); ok("the 📅 Schedule chip, first time → Day", lands(h, "Day") && view(A) === "today");
+    draw(A, "review"); A.run("hschPick='today';"); h = tap(A, schTap(page(A))); ok("the 📅 Schedule chip, first time → Day", lands(h, "Day") && view(A) === "today");
     h = tap(A, togBtns(h)[1].tap); ok("toggle ▸ Week → the Week page", lands(h, "Week") && view(A) === "week" && bare(h) === bare(draw(B, "week")));
     draw(A, "week"); h = tap(A, togBtns(page(A))[0].tap); ok("toggle ▸ Day → the Day page", lands(h, "Day") && view(A) === "today" && bare(h) === bare(draw(B, "today")));
     draw(A, "today"); h = tap(A, togBtns(page(A))[0].tap); ok("toggle ▸ Day while on Day: stays on Day", lands(h, "Day"));
@@ -140,25 +143,26 @@ const view = d => d.run("hhView");
   // ── 5. memory ──
   console.log("5. the pick: this page load only; a new open of Household starts on Day");
   { draw(A, "today"); tap(A, "hschSet('week')"); tap(A, "hhGo('rooms')");
-    let h = tap(A, chipsOf(page(A)).pop().tap); ok("Week → 🗺 Rooms → 📅 Schedule = Week again", view(A) === "week" && togBtns(h)[1].lit);
-    tap(A, "hschSet('today')"); tap(A, "hhGo('levels')"); h = tap(A, chipsOf(page(A)).pop().tap); ok("Day → 🪜 Levels → 📅 Schedule = Day", view(A) === "today" && togBtns(h)[0].lit);
-    tap(A, "hhGo('week')"); tap(A, "hhGo('review')"); h = tap(A, chipsOf(page(A)).pop().tap); ok("a way in that names Week (hhGo) is remembered too", view(A) === "week");
+    let h = tap(A, schTap(page(A))); ok("Week → 🗺 Rooms → 📅 Schedule = Week again", view(A) === "week" && togBtns(h)[1].lit);
+    tap(A, "hschSet('today')"); tap(A, "hhGo('levels')"); h = tap(A, schTap(page(A))); ok("Day → 🪜 Levels → 📅 Schedule = Day", view(A) === "today" && togBtns(h)[0].lit);
+    tap(A, "hhGo('week')"); tap(A, "hhGo('review')"); h = tap(A, schTap(page(A))); ok("a way in that names Week (hhGo) is remembered too", view(A) === "week");
     // a new open: from another Mom's Day page by mpGoto (the 🧹 Household button)
     tap(A, "hschSet('week')"); A.run('mpGoto("plan")'); ok("(left for 🏡 Home Base)", A.run("mpSubView") === "plan");
-    A.run('mpGoto("house")'); h = page(A); ok("back by 🧹 Household → Schedule ▸ Day (a new open)", view(A) === "today" && togBtns(h)[0].lit && bare(h) === bare(draw(B, "today")));
+    A.run('mpGoto("house")'); ok("back by 🧹 Household → 🗺 Rooms (HHTABS, her \"Always Rooms\" 2026-12-08)…", view(A) === "rooms");
+    h = tap(A, schTap(page(A))); ok("…and 📅 Schedule then starts on Day (a new open)", view(A) === "today" && togBtns(h)[0].lit && bare(h) === bare(draw(B, "today")));
     tap(A, "hschSet('week')"); tap(A, "hhGo('rooms')"); A.run('mpGoto("plan")'); A.run('mpGoto("house")');
     ok("left on 🗺 Rooms with Week picked: opens on 🗺 Rooms (as before)…", view(A) === "rooms");
-    h = tap(A, chipsOf(page(A)).pop().tap); ok("…and 📅 Schedule then starts on Day", view(A) === "today" && togBtns(h)[0].lit);
+    h = tap(A, schTap(page(A))); ok("…and 📅 Schedule then starts on Day", view(A) === "today" && togBtns(h)[0].lit);
     tap(A, "hschSet('week')"); A.run('mpGoto("house")'); ok("🧹 Household tapped while already on Household: the pick stays (Week)", view(A) === "week" && togBtns(page(A))[1].lit);
-    ok("the app before: mpGoto('house') keeps whatever view was open (nothing to compare beyond Day)", (() => { draw(B, "week"); B.run('mpGoto("plan")'); B.run('mpGoto("house")'); return view(B) === "week"; })());
-    ok("Household's first view on a new page load is unchanged (📋 Review), and the pick starts on Day", (() => { const w0 = JSON.parse(A.run("JSON.stringify([typeof hschPick, hschPick])")); const fresh = SRC.match(/let hhView="([a-z]+)"/); return fresh && fresh[1] === "review" && /let hschPick="today";/.test(SRC) && w0[0] === "string"; })()); }
+    ok("the app before (HHTABS there too): a new open lands on 🗺 Rooms", (() => { draw(B, "week"); B.run('mpGoto("plan")'); B.run('mpGoto("house")'); return view(B) === "rooms"; })());
+    ok("Household's first view on a new page load is 🗺 Rooms (HHTABS), and the pick starts on Day", (() => { const w0 = JSON.parse(A.run("JSON.stringify([typeof hschPick, hschPick])")); const fresh = SRC.match(/let hhView="([a-z]+)"/); return fresh && fresh[1] === "rooms" && /let hschPick="today";/.test(SRC) && w0[0] === "string"; })()); }
 
   // ── 6. nothing written ──
   console.log("6. nothing written on an open, a toggle or a chip tap");
   { const ls = []; for (const d of [A]) { const spy = o => { if (!o || !o.setItem) return; const s0 = o.setItem.bind(o), r0 = o.removeItem.bind(o); o.setItem = (k, v) => { ls.push(["set", String(k)]); return s0(k, v); }; o.removeItem = k => { ls.push(["rm", String(k)]); return r0(k); }; };
       spy(d.ctx.localStorage); spy(d.ctx.sessionStorage); try { const H = d.run("typeof HA_LS!=='undefined'?HA_LS:null"); if (H && H !== d.ctx.localStorage) spy(H); } catch (e) { } }
     draw(A, "review"); await w.flush(2000); const m = w.mark(); ls.length = 0;
-    tap(A, chipsOf(page(A)).pop().tap); tap(A, "hschSet('week')"); tap(A, "hschSet('today')"); tap(A, "hhGo('rooms')"); tap(A, chipsOf(page(A)).pop().tap);
+    tap(A, schTap(page(A))); tap(A, "hschSet('week')"); tap(A, "hschSet('today')"); tap(A, "hhGo('rooms')"); tap(A, schTap(page(A)));
     A.run('mpGoto("plan")'); A.run('mpGoto("house")'); tap(A, "hhGo('week')"); draw(A, "week"); draw(A, "today");
     await w.flush(5000);
     ok("no database write", w.since(m).length === 0, w.since(m).slice(0, 5));
@@ -219,7 +223,7 @@ const view = d => d.run("hhView");
     const mk = async (ix, nm) => { const d = S.bootDevice({ name: nm, dev: "dev_" + nm, db, clock, sched, family: FAM, indexPath: ix }); await sched.run(clock.now + 3000); d.momOn(); await sched.run(clock.now + 3000); vm.runInContext(HJS, d.ctx, { filename: "house.js" }); try { d.run("rlHistReady()"); } catch (e) { } await sched.run(clock.now + 3000); d.run("mwToast=function(){};"); return d; };
     const a = await mk(INDEX, "hfA"), b = await mk(BASE_PATH, "hfB");
     const ca = chipsOf(draw(a, "review")), cb = chipsOf(draw(b, "review"));
-    ok("the same chip rule (" + ca.map(c => c.label).join(" · ") + ")", J(ca.map(c => c.label)) === J(cb.filter(c => c.label !== "📆 Week").map(c => c.label === "📅 Today" ? "📅 Schedule" : c.label)) && ca[ca.length - 1].label === "📅 Schedule");
+    ok("the same chip rule (" + ca.map(c => c.label).join(" · ") + ")", J(ca.map(c => c.label)) === J(cb.filter(c => c.label !== "📆 Week").map(c => c.label === "📅 Today" ? "📅 Schedule" : c.label)) && ca[1].label === "📅 Schedule");
     const diff = TABS.filter(v => { const x = draw(a, v), y = draw(b, v); return (v === "today" || v === "week") ? bare(x) !== bare(y) || toggleOf(x).length !== 1 : x.replace(rowOf(x), "") !== y.replace(rowOf(y), ""); });
     ok("every tab byte for byte (Day and Week toggle aside)", diff.length === 0, diff); }
 

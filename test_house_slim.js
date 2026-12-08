@@ -159,7 +159,7 @@ const topNames = js => { const out = new Set(), cm = P.scanJs(js).cm;
 const HNAMES = [...topNames(HJS)].filter(n => n.length >= 3);
 const blockOf = (js, a, b) => js.slice(js.indexOf("// " + a + "_START"), js.indexOf("// " + b + "_END"));
 const STEP3 = topNames(blockOf(HJS, "HOUSEPEOPLE", "HOUSEPREVIEW"))   /* HOUSEENG moved into index.html (step 4) */, MOVED = HNAMES.filter(n => !STEP3.has(n));
-ok("house.js declares the moved blocks' names (" + MOVED.length + " of them, read from the file itself)", MOVED.length >= 90 && ["hcCardHTML", "hhRoomsPageHTML", "hhRotationsHTML", "hhProjectsHTML", "hhOnceHTML", "hhEditHTML", "hhOnceSweep"].every(n => MOVED.includes(n)), MOVED.length);
+ok("house.js declares the moved blocks' names (" + MOVED.length + " of them, read from the file itself)", MOVED.length >= 90 && ["hcCardHTML", "hhRoomsPageHTML", "hhRotationsHTML", "hhProjectsHTML", "hhOnceSend", "hhEditHTML", "hhOnceSweep"].every(n => MOVED.includes(n)), MOVED.length);   // HHTABS (2026-12-08): hhOnceHTML went with the ☑️ Once page
 ok("…and the ones the plan and the lists need stayed in index.html (hhIsOnce, hhIsProject, hhProjLog, hhOnceHeld)", ["hhIsOnce", "hhIsProject", "hhProjLog", "hhOnceHeld"].every(n => !HNAMES.includes(n) && new RegExp("^function " + n + "\\(", "m").test(RAW)));
 // units: every top-level declaration of index.html's main script and of the other .js files
 function unitsOf(raw, file, mainOnly) {

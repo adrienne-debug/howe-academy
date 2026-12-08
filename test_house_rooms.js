@@ -95,16 +95,15 @@ console.log("1. Nothing stored: the room list, hhRoomOf and the old views come o
   ok("hhRoomName for every id + an unknown one", CODE_IDS.concat(["zz"]).every(id=>c.hhRoomName(id)===b.hhRoomName(id)));
   const same=(name,expr,prep)=>{ [c,b].forEach(x=>{ if(prep) x.get(prep); }); const A=c.get(expr), B=b.get(expr); ok(name+" HTML identical ("+A.length+" chars)", A===B&&A.length>0, A===B?"":[A.slice(0,200),B.slice(0,200)]); };
   const openAll='Object.keys(hhJobs()).forEach(function(id){ const j=hhJobs()[id]; ["room|"+hhRoomOf(j),"area|"+(j.area||"cleaning")].forEach(function(k){ hhOpenPerson[k+"|"+j.who]=true; const sl=hhSlotsFor(j.who); hhOpenPerson[k+"|"+j.who+"|"+(sl.indexOf(j.slot||"")>=0?(j.slot||""):sl[0])]=true; }); });';
-  same("🗂 Area view (kitchen open)","hhAreaHTML()",openAll+'hhOpenArea="cleaning";');
-  CODE_IDS.forEach(r=>same("🚪 Room view, "+r+" open","hhRoomHTML()",openAll+'hhOpenRoom="'+r+'";'));
-  same("🚪 Room view with ⏳ sort","hhRoomHTML()",'hhSortNeed=true;hhOpenRoom="kitchen";');
-  same("☑️ Once pile","hhOnceHTML()",'hhSortNeed=false;');
+  // HHTABS (2026-12-08, her "Yes, that row"): the 🗂 Area, 🚪 Room and ☑️ Once pages are gone (their controls: the chore card, 🔍 Checks,
+  // 🏠 Whole house, each room's 📝 To do, 📋 All chores; test_house_tabs_more.js). All chores' rows still read hhRoomOf, checked here:
+  same("📋 All chores rows (every person open)","hhReviewHTML()",openAll.replace('"room|"+hhRoomOf(j),"area|"+(j.area||"cleaning")','"review|"+j.who')+'hhSortNeed=false;hhOpenWho="";');
   same("＋ Add a chore form (Room picker)","hhAddHTML()",'hhAddOpen=true;');
   same("row Room picker","hhPickHTML(\"w_days\",\"room\")",'hhPick="w_days|room";');
   same("✎ Edit Room chips","hhEditHTML(\"o_lost\")",'hhEditId="o_lost";');
   same("cleaning panel rows by room (Mom)","JSON.stringify(hhCleanRows(\"ava\",\""+TODAY+"\",_todayDay).map(function(r){ return r.id; }))","");
   ok("＋ Add saves room \"any\" when none is picked, same floor as before", (()=>{ c.get('hhAdd.room="nowhere";hhAdd.label="Wash the van";'); b.get('hhAdd.room="nowhere";hhAdd.label="Wash the van";'); const a=c.hhAddSave(), z=b.hhAddSave(); const A=c.hhJobs()[a], B=b.hhJobs()[z]; return A.room==="any"&&B.room==="any"&&A.floor===B.floor; })());
-  ok("the one new chip is the only change to the chip row", (()=>{ const el1={}, el2={}; c.renderHousehold(el1); b.renderHousehold(el2); return el1.innerHTML.replace(/<button onclick="hhGo\('rooms'\)"[^>]*>🗺 Rooms<\/button>/,"")===el2.innerHTML&&/hhGo\('rooms'\)/.test(el1.innerHTML); })());
+  ok("the one new chip is the only change to the chip row", (()=>{ const el1={}, el2={}; c.get('hhView="review"'); b.get('hhView="review"'); c.renderHousehold(el1); b.renderHousehold(el2); return el1.innerHTML.replace(/<button onclick="hhtGo\('rooms'\)"[^>]*>🗺 Rooms<\/button>/,"")===el2.innerHTML&&/hhtGo\('rooms'\)/.test(el1.innerHTML); })());   // HHTABS: the row's taps are hhtGo
   ok("nothing was written by any of that but the two adds", c.writes.filter(w=>!/^household\/jobs\/hh/.test(w[1])).length===0&&b.writes.filter(w=>!/^household\/jobs\/hh/.test(w[1])).length===0, c.writes); }
 
 console.log("2. The first edit seeds the list in ONE multi-path update with today's ids");
@@ -223,7 +222,7 @@ console.log("8. 🏠 Whole house");
   const el={}; c.get('hhView="rooms"; hhRmSel="";'); c.renderHousehold(el); const H=el.innerHTML;
   ok("the page opens on Whole house: a row per room with a bar, late count and min/wk; tap opens the room", /🏠 Whole house/.test(H)&&/hhRmGo\('kitchen'\)/.test(H)&&/\d+ late/.test(H)&&/min\/wk/.test(H));
   ok("top row: Downstairs open (its rooms), Upstairs folded, No room, Whole house, Edit rooms (Mom)", /⬇️ Downstairs ▾/.test(H)&&/⬆️ Upstairs ▸/.test(H)&&/hhRmGo\('living'\)/.test(H)&&!/hhRmGo\('boys'\)" style/.test(H.slice(0,H.indexOf("🏠 Whole house")))&&/❔ No room/.test(H)&&/🚪 Edit rooms/.test(H));
-  ok("no buttons for what is not built (By person, More, Checks, Rules) — 🧽 Cleaning… is built (step 8, test_clean_button.js): once", !/By person|⋯ More|🔍 Checks|⚙ Rules/.test(H)&&H.split("Cleaning…").length===2);
+  ok("no buttons for what is not built (By person, More, Checks, Rules) — 🧽 Cleaning… is built (step 8, test_clean_button.js): once", !/By person|⋯ More|🔍 Checks|⚙ Rules/.test(H.slice(H.indexOf("</div>")))&&H.split("Cleaning…").length===2);   // HHTABS: ⋯ More is on the chip row (its first div) now
   c.hhRmFoldToggle("up",false); c.renderHousehold(el); ok("Upstairs unfolds to its rooms", /⬆️ Upstairs ▾/.test(el.innerHTML)&&/hhRmGo\('boys'\)/.test(el.innerHTML));
   c.hhRmEditToggle(); c.renderHousehold(el); const E=el.innerHTML;
   ok("🚪 Edit rooms: every room with emoji, name, group, ▲ ▼ 🗑; groups with name ▲ ▼ 🗑; + Add room / group", CODE_IDS.every(id=>E.indexOf("hhRoomSet('"+id+"','name',this.value)")>0&&E.indexOf("hhRoomRemove('"+id+"')")>0)&&/hhGroupSet\('down','name'/.test(E)&&/\+ Add room/.test(E)&&/\+ Add group/.test(E)&&/No group/.test(E));
@@ -232,7 +231,7 @@ console.log("8. 🏠 Whole house");
 console.log("9. Wiring and weight");
 { ok("no 🔀 anywhere in index.html", src.indexOf("🔀")<0);
   ok("every reader of the room list goes through hhRoomList() (HH_ROOMS only in its definition, the accessor, the seed and hhRoomOf's fallback)", (src.match(/HH_ROOMS\b/g)||[]).length===(src.slice(src.indexOf("// HH_ROOMDATA_START"),src.indexOf("// HH_ROOMDATA_END")).match(/HH_ROOMS\b/g)||[]).length+2);
-  ok("one new chip beside the old ones; every old chip still there", /chip\('rooms','🗺 Rooms'\)/.test(src)&&["review','📋 Review","habits','📈 Habits","week','📆 Week","area','🗂 Area","room','🚪 Room'","levels','🪜 Levels","today','📅 Today"].every(s=>src.indexOf("chip('"+s)>0));
+  ok("the 🗺 Rooms chip on the row, first (HHTABS 2026-12-08: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More)", /chip\('rooms','🗺 Rooms'/.test(src)&&["today','📅 Schedule","more','⋯ More","review','📋 All chores","proj','🧰 Projects","rot','🔁 Turns","levels','🪜 Levels"].every(s=>src.indexOf("chip('"+s)>0)&&src.indexOf("chip('rooms','🗺 Rooms'")<src.indexOf("chip('today','📅 Schedule'"));
   ok("the new view only runs when its chip is open (no boot code, no listener)", (()=>{ const s=src.slice(src.indexOf("// HH_ROOMPAGE_START"),src.indexOf("// HH_ROOMPAGE_END")); return !/addEventListener|setInterval|setTimeout|\.on\(/.test(s); })()); }
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

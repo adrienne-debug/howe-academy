@@ -70,6 +70,7 @@ async function boot(family, o) {
   await sched.run(clock.now + 3000);
   vm.runInContext(fs.readFileSync(o.before ? HOUSE_BEFORE : HOUSE, "utf8"), A.ctx, { filename: "house.js" });
   try { A.run("rlHistReady()"); } catch (e) {}
+  A.run('if(typeof nfrOff!=="undefined") nfrOff=true;');   // 🌱 Start light (NFRAMP) off here: this test checks Done's own writes; test_newfam_ramp.js checks Start light on
   A.run("window.confirm=function(){ return !window.__no; }; window.__bk=[]; (function(){ var b=bankDirect; bankDirect=function(k,p,n,h){ window.__bk.push([k,p,n]); return b(k,p,n,h); }; })();");
   await sched.run(clock.now + 3000);
   const B = { A, db, clock, sched, flush: ms => sched.run(clock.now + (ms || 1500)), j: e => JSON.parse(A.run("JSON.stringify(" + e + ")")) };

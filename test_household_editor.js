@@ -59,21 +59,13 @@ console.log("2. On screen");
   c.hhEditToggle(MOM); const em=c.hhEditHTML(MOM); ok("Mom's editor: her four slots, no stars box", /'slot','night'/.test(em)&&!/title="stars"/.test(em));
   const k=mk({noMom:true}); ok("a kid's device: no ✎, no editor", k.hhEditBtn(VAC)===""&&!/hcOpen/.test(k.hhRowHTML(VAC,k.hhJobs()[VAC])));
 }
-console.log("3. Area and Room by person");
-{ const c=mk(); const el={}; c.hhGo("area"); c.get('hhOpenArea="cleaning"'); c.renderHousehold(el); let h=el.innerHTML;
-  ok("the Cleaning card has a heading per person with count and minutes, Lincoln before Lucy — folded by default, no rows showing", /hhPersonToggle\('area','cleaning','lincoln'\)/.test(h)&&/Lincoln<\/span><span[^>]*>2 · \d+ min/.test(h)&&h.indexOf("Lincoln<")<h.indexOf("Lucy<")&&!/hhEditToggle\('/.test(h)&&!/One main chore a day/.test(h));
-  c.hhPersonToggle("area","cleaning","lincoln"); c.renderHousehold(el); h=el.innerHTML;
-  ok("tap Lincoln: his time-of-day headings (Chores · 2), each folded, no rows yet; Lucy's stay folded", /hhPersonToggle\('area','cleaning','lincoln\|chores'\)/.test(h)&&/Chores<\/span><span[^>]*>2 · \d+ min/.test(h)&&!/hhEditToggle\('/.test(h)&&!/'lucy\|chores'/.test(h));
-  c.hhPersonToggle("area","cleaning","lincoln|chores"); c.renderHousehold(el); h=el.innerHTML;
+console.log("3. 📋 All chores by person (HHTABS 2026-12-08: the 🗂 Area and 🚪 Room pages are gone; test_house_tabs_more.js)");
+{ const c=mk(); const el={}; c.hhGo("review"); c.get('hhOpenWho="lincoln"'); c.renderHousehold(el); let h=el.innerHTML;
+  ok("Lincoln open: his time-of-day headings (Chores · 2), each folded, no rows yet", /hhPersonToggle\('review','lincoln','lincoln\|chores'\)/.test(h)&&/Chores<\/span><span[^>]*>2 · \d+ min/.test(h)&&!/hcOpen\('rt_chores_lincoln_vacuum_kitchen'\)/.test(h));
+  c.hhPersonToggle("review","lincoln","lincoln|chores"); c.renderHousehold(el); h=el.innerHTML;
   ok("tap Chores: his two chores rows open with ✎", /hcOpen\('rt_chores_lincoln_vacuum_kitchen'\)/.test(h)&&/hcOpen\('rt_chores_lincoln_wipe_table'\)/.test(h)&&!/hcOpen\('rt_chores_lucy_dust_dining_area'\)/.test(h));
-  c.get('hhOpenArea="pickup"'); c.hhPersonToggle("area","pickup","lincoln"); c.renderHousehold(el); ok("Pickup card: Lincoln's Afternoon group, folded", /hhPersonToggle\('area','pickup','lincoln\|afternoon'\)/.test(el.innerHTML)&&!/hhEditToggle\('rt_afternoon_lincoln_pickup_school_room'\)/.test(el.innerHTML));
-  c.get('hhOpenArea="cleaning"'); c.hhPersonToggle("area","cleaning","mom"); c.renderHousehold(el); ok("Mom open: her Night group, named from her strip's slots", /hhPersonToggle\('area','cleaning','mom\|night'\)/.test(el.innerHTML)&&/Night<\/span>/.test(el.innerHTML));
-  const RV=c.get('hhRoomOf(hhJobs()["'+VAC+'"])'), RD=c.get('hhRoomOf(hhJobs()["rt_chores_lucy_dust_dining_area"])');
-  c.hhGo("room"); c.get('hhOpenRoom="'+RV+'"'); c.renderHousehold(el); let r=el.innerHTML; ok("the Room card: a folded heading per person, no rows", new RegExp("hhPersonToggle\\('room','"+RV+"','lincoln'\\)").test(r)&&!/hhEditToggle\('/.test(r));
-  c.hhPersonToggle("room",RV,"lincoln"); c.renderHousehold(el); r=el.innerHTML; ok("tap Lincoln in that room: his Chores heading, folded", new RegExp("hhPersonToggle\\('room','"+RV+"','lincoln\\|chores'\\)").test(r)&&!/hhEditToggle\('rt_chores_lincoln_vacuum_kitchen'\)/.test(r));
-  c.hhPersonToggle("room",RV,"lincoln|chores"); c.renderHousehold(el); r=el.innerHTML; ok("tap Chores: his row with ✎", /hcOpen\('rt_chores_lincoln_vacuum_kitchen'\)/.test(r));
-  c.get('hhOpenRoom="'+RD+'"'); c.renderHousehold(el); r=el.innerHTML; ok("another room: Lucy folded there until tapped twice (person, then Chores)", !/hcOpen\('rt_chores_lucy_dust_dining_area'\)/.test(r)&&(c.hhPersonToggle("room",RD,"lucy"),c.hhPersonToggle("room",RD,"lucy|chores"),c.renderHousehold(el),/hcOpen\('rt_chores_lucy_dust_dining_area'\)/.test(el.innerHTML)));
-  c.get('hhOpenRoom="'+RV+'"'); c.hhSortToggle(); c.renderHousehold(el); ok("sorted most-behind-first: no headings at all, every row shows", !/hhPersonToggle\(/.test(el.innerHTML)&&/hcOpen\('rt_chores_lincoln_vacuum_kitchen'\)/.test(el.innerHTML));
+  c.get('hhOpenWho="mom"'); c.renderHousehold(el); ok("Mom open: her Night group, named from her strip's slots", /hhPersonToggle\('review','mom','mom\|night'\)/.test(el.innerHTML)&&/Night<\/span>/.test(el.innerHTML));
+  c.get('hhOpenWho="lincoln"'); c.hhSortToggle(); c.renderHousehold(el); ok("sorted most-behind-first: no time-of-day headings, every row shows", !/hhPersonToggle\(/.test(el.innerHTML)&&/hcOpen\('rt_chores_lincoln_vacuum_kitchen'\)/.test(el.innerHTML));
 }
 ok("no 🔀", src.indexOf("🔀")<0);
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
