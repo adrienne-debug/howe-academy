@@ -11437,7 +11437,8 @@ function renderSchedule(el){
     (function(){ try{ if(!momHere()||typeof coopTimedOn!=="function"||typeof calDateForWeekDay!=="function") return ''; const _ds=calDateForWeekDay(day); const _co=_ds?coopTimedOn(_ds):[]; if(!_co.length) return ''; const _on=coopMomDay(_ds);
       return '<button class="bo-btn" onclick="coopToggleMomDay(\''+_ds+'\')" title="'+esc(_co.map(c=>c.name).join(", "))+' — '+(_on?'Mom is available today: Mom-required lessons land here. Tap to go back to the co-op rule.':'Co-op rule: no Mom-required lessons today. Tap if Mom is available after all.')+'" style="'+(_on?'background:#ecfdf5;color:#065f46;border-color:#6ee7b7':'')+'">'+(_on?'👩 Mom\'s here today ✓':'🏫 Co-op · tap if Mom\'s available')+'</button>'; }catch(e){ return ''; } })()+
     (momHere()&&day===_todayDay?'<button class="bo-btn" onclick="mlSweepEarly()" title="Move today\'s unfinished cards into the rest of the week now instead of at 8 PM">'+((typeof _mlSweepArmed!=="undefined"&&_mlSweepArmed)?'⏩ Tap again to push':'⏩ Push leftovers')+'</button>':'')+
-    (momHere()&&kid!=="all"&&kid!=="mom"?'<button class="bo-btn" onclick="toggleHideCarryover(\''+kid+'\')">'+(_carryHiddenKid?'👁 Show':'🙈 Hide')+' Carryover</button>':'')+'</div>'+
+    (momHere()&&kid!=="all"&&kid!=="mom"?'<button class="bo-btn" onclick="toggleHideCarryover(\''+kid+'\')">'+(_carryHiddenKid?'👁 Show':'🙈 Hide')+' Carryover</button>':'')+
+    (typeof nlhBtnHTML==="function"?nlhBtnHTML(day,kid):'')+'</div>'+   // ➕ NEXTLESSONHERE (Mom, today or later this week)
     '<div class="day-date">'+_dayDate(day)+(_haNoWeekYet()?"":" · "+(weekData.week||WK).replace("week","Week "))+'</div>'+
     '<div class="day-window">'+win+'</div></div>'+
     '<div class="day-pct-badge">'+pct+'%</div></div>'+
@@ -70824,6 +70825,127 @@ function _mvtRelayLine(d,tasks,mvt,subjName){
   return s;
 }
 // MVTRELAY_END
+// NEXTLESSONHERE_START — ➕ Next lesson here (Mom only; her ask via the hub 2026-12-08, and her rule the same day: "not necessarily
+// having it at a time but in the line up is what we need so it can all relay by the rules too but the option of setting a time is
+// fine"). A kid's past-day lesson was unchecked by mistake and the cascade dropped that kid's next two lessons out of the week (a
+// subject with set lesson days, one a day); no control could lay them back and hand-editing the live week is not allowed. Now, on a
+// kid's day in the Schedule — today or a later day of THIS week, Mom's view only — the day banner has ➕ Next lesson here. It lists
+// that kid's plan-backed subjects whose next undone lesson is not already on this week's cards (mpNextLesson: skips done and dealt
+// lessons), each row naming the lesson ("All About Spelling 4: Lesson 22"). A tap adds that lesson to the day's LINEUP as a normal
+// unchecked lesson card — built the way mpCandidates builds a master pull, without its bonus flags (no masterPull / gotAhead, so the
+// cascade never dissolves it) — then the week re-lays by the normal rules through the one re-lay door (relayWeek "curriculum", that
+// kid + subject), exactly as after a curriculum edit. Its first spot: the subject's usual time (its card's time this week) when
+// that is free that day, else the first free 5-minute slot in the kid's school window (after the Morning Notebook, around lunch);
+// the re-lay and every later sweep treat it like any lesson card. Its id is the plan's own (<kid>_<planId>_<lid>), so a build that
+// deals the same lesson makes no second card; checked, the lesson is done and the plan goes on after it; left undone, it is owed.
+// It never VANISHES: the card carries momAdded:true, and the lesson re-stamp (seqFillNormalize) keeps a momAdded card holding its
+// lesson where the 📌 lesson-day rule would otherwise take that slot off the week. ⏰ in the row: add it, then the card's own
+// existing Set-a-time sheet (fdtOpen) opens — a time set there behaves like any card's set time.
+// Write: the one new card, targeted (week<N>/tasks/<id>.set — never the whole node); ?dryrun=1 writes nothing.
+// A spelling (AAS) lesson card gets its test from stSyncWeek like any lesson card. Test: test_next_lesson_here.js.
+// today or a later day of the plan week on the board, an individual kid who has school that day
+function nlhDayOk(dn,kid){
+  if(!dn||!kid||kid==="all"||kid==="mom") return false;
+  if(typeof weekData==="undefined"||!weekData||!Array.isArray(weekData.tasks)) return false;
+  const iso=fdtIsoOf(dn); if(!iso||iso<stTodayIso()) return false;
+  return !fdtKidOff(kid,iso);
+}
+// [{sk, nx (mpNextLesson), name}] — every plan-backed subject of the kid with a next lesson not done and not on this week's cards
+function nlhOffers(kid){
+  const out=[];
+  try{
+    const subs=(((typeof currData!=="undefined"&&currData)||{}).subjects||{})[kid]||{};
+    Object.keys(subs).forEach(function(sk){ try{
+      const s=subs[sk]; if(!s||s.paused) return;
+      if(!(typeof planBacked==="function"&&planBacked(kid,sk))) return;
+      if(typeof fxIsClass==="function"&&fxIsClass(s)) return;   // a class keeps its own time
+      const nx=mpNextLesson(kid,sk); if(!nx) return;
+      out.push({sk:sk,nx:nx,name:(s.display||sk)+": "+(nx.text||nx.lid)});
+    }catch(e){} });
+  }catch(e){}
+  return out.sort(function(a,b){ return a.name.localeCompare(b.name); });
+}
+// the day's school window for the kid: {s, e, lunch:{s,e}, iso} (⏰ DAYTIMES and the date's own lunch)
+function nlhWin(kid,dn){
+  const sd=(((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay)||{}, ov=(sd.overrides||{})[dn]||{}, iso=fdtIsoOf(dn);
+  const vs=ov.start||sd.defaultStart||"10:00 AM", ve=ov.end||sd.defaultEnd||"4:15 PM";
+  return {s:toMin((typeof dtS==="function")?dtS(dn,vs,iso):vs),e:toMin((typeof dtE==="function")?dtE(dn,ve,iso):ve),
+    lunch:(typeof stLunchWin==="function")?stLunchWin(kid,iso,dn):null,iso:iso};
+}
+// its first spot in the lineup (minutes): the usual time when free, else the first free slot; a full day → after the kid's last card
+function nlhSlot(kid,dn,dur,usual){
+  const W=nlhWin(kid,dn), busy=[]; let from=W.s;
+  (weekData.tasks||[]).forEach(function(x){
+    if(!x||x.who!==kid||String(x.id||"").endsWith("_c")||x._eowOverflow||x._dayDrop) return;
+    if(((typeof effectiveDay==="function")?effectiveDay(x):x.day)!==dn) return;
+    if(x.subjectKey==="closing_nb"||/closing notebook/i.test(x.title||"")) return;   // Closing stays last: the re-lay slides it after
+    const a=toMin(x.time); if(a==null||isNaN(a)) return; const b=a+(+x.dur||20);
+    busy.push([a,b]);
+    if(x.subjectKey==="morning_nb"||/morning notebook/i.test(x.title||"")) from=Math.max(from,b);   // the Morning Notebook comes first
+  });
+  if(W.lunch&&W.lunch.e>W.lunch.s) busy.push([W.lunch.s,W.lunch.e]);
+  if(W.iso===stTodayIso()) from=Math.max(from,(typeof _mlNowMin==="function")?_mlNowMin():stNowMin());
+  const free=function(a){ if(a<from||a+dur>W.e) return false; return !busy.some(function(b){ return a<b[1]&&a+dur>b[0]; }); };
+  const u=usual?toMin(usual):null; if(u!=null&&!isNaN(u)&&free(u)) return u;
+  for(let a=Math.ceil(from/5)*5;a+dur<=W.e;a+=5) if(free(a)) return a;
+  let last=from; busy.forEach(function(b){ if(b[1]>last) last=b[1]; }); return last;
+}
+// add the subject's next lesson to that day → the card, or null (refused). One targeted write, then the normal re-lay.
+function nlhPlace(kid,dn,sk){
+  if(typeof momHereCards!=="function"||!momHereCards()||!nlhDayOk(dn,kid)) return null;
+  const x=nlhOffers(kid).filter(function(o){ return o.sk===sk; })[0]; if(!x) return null;
+  const nx=x.nx, tpl=nx.tpl, s=currData.subjects[kid][sk];
+  if(weekData.tasks.some(function(t){ return t&&t.id===nx.id; })) return null;   // never twice
+  const c={id:nx.id,who:kid,day:dn,time:"",dur:(+s.minutes)||(tpl&&tpl.dur)||20,mom:s.mom||(tpl&&tpl.mom)||"none",subjectKey:sk,title:nx.title,lid:nx.lid,
+    device:(tpl&&tpl.device)||s.device||"",detail:(tpl&&tpl.detail)||"",momAdded:true};
+  if(typeof lessonDayStamp==="function") lessonDayStamp(c,s);   // 👩 Mom on set days
+  c.time=fromMin(nlhSlot(kid,dn,c.dur||20,tpl&&tpl.time));
+  weekData.tasks.push(c);
+  sv(WK+"_tasks",weekData.tasks); lastTasksWrite=Date.now();
+  if(db&&!_dryRun()) db.ref(WK+"/tasks/"+c.id).set(c);   // one new card, targeted — never the whole node
+  dbg("➕ next lesson here: "+kid+" "+sk+" "+c.lid+" → "+dn+" "+c.time);
+  if(typeof relayWeek==="function") relayWeek("curriculum",{label:"➕ "+cap(kid)+" — "+x.name+" added to "+cap(dn),subjects:[{kid:kid,sk:sk}]});   // the day re-lays by the rules
+  return c;
+}
+// ── the button (day banner) and the list ──
+function nlhBtnHTML(dn,kid){
+  if(typeof momHereCards!=="function"||!momHereCards()||!nlhDayOk(dn,kid)) return "";
+  return '<button class="bo-btn" onclick="nlhOpen(\''+stJ(kid)+'\',\''+stJ(dn)+'\')" title="Add a subject\'s next lesson to this day">➕ Next lesson here</button>';
+}
+let nlhState=null;   // {kid, dn}
+function nlhOpen(kid,dn){ if(typeof momHereCards!=="function"||!momHereCards()||!nlhDayOk(dn,kid)) return; nlhState={kid:kid,dn:dn}; nlhRender(); }
+function nlhClose(){ nlhState=null; const o=document.getElementById("nlh-ov"); if(o) o.remove(); }
+function nlhRender(){
+  const st=nlhState; if(!st) return;
+  const L=nlhOffers(st.kid);
+  let h='<div style="background:#fff;border-radius:18px;max-width:460px;width:100%;padding:18px 18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:\'DM Sans\',sans-serif">'+
+    '<div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:800">➕ Next lesson — '+esc(cap(st.kid))+', '+esc(cap(st.dn))+'</div>'+
+    '<div style="font-size:12px;color:var(--muted);margin:2px 0 10px">Tap one to add it to this day\'s lineup. ⏰ adds it and lets you set a time.</div>'+
+    '<div id="nlh-list" style="max-height:55vh;overflow-y:auto">';
+  if(!L.length) h+='<div style="font-size:13px;color:var(--muted);padding:10px 0">No next lesson to add — every subject\'s next lesson is already on this week.</div>';
+  L.forEach(function(o){
+    h+='<div style="display:flex;gap:6px;margin-bottom:6px">'+
+      '<button onclick="nlhPick(\''+stJ(o.sk)+'\')" style="flex:1;min-width:0;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #c7d2fe;background:#eef2ff;color:#1e1b4b;font-weight:700;font-size:14px;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+esc(o.name)+'</button>'+
+      '<button onclick="nlhPick(\''+stJ(o.sk)+'\',1)" title="Add it and set a time" style="flex-shrink:0;padding:10px 12px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;font-size:14px;cursor:pointer">&#9200;</button></div>';
+  });
+  h+='</div><div style="text-align:right;margin-top:8px"><button onclick="nlhClose()" style="padding:9px 13px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;font-size:13px">Close</button></div></div>';
+  keepScroll("#nlh-list",function(){
+    let o=document.getElementById("nlh-ov");
+    if(!o){ o=document.createElement("div"); o.id="nlh-ov"; o.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"; o.onclick=function(e){ if(e.target===o) nlhClose(); }; document.body.appendChild(o); }
+    o.innerHTML=h;
+  });
+}
+// a row tap: add it; with ⏰, the card's own Set-a-time sheet opens on it
+function nlhPick(sk,withTime){
+  const st=nlhState; if(!st) return;
+  const c=nlhPlace(st.kid,st.dn,sk);
+  if(!c){ if(typeof gwShowToast==="function") gwShowToast("Schedule just changed — try again."); nlhRender(); return; }
+  nlhClose();
+  if(typeof renderAll==="function") renderAll();
+  if(withTime&&typeof fdtOpen==="function"){ fdtOpen(c.id); return; }
+  if(typeof gwShowToast==="function") gwShowToast("➕ "+cap(c.who)+" — "+(c.title||"")+" added to "+cap(c.day)+" — the day re-lays in a moment");
+}
+// NEXTLESSONHERE_END
 
 // ── SCHEDULE OVERRIDES: manual Lesson Map edits (per date, per kid) ──────────
 function schedOv(dateStr,kid){ return ((scheduleOverrides||{})[dateStr]||{})[kid]||null; }
@@ -100173,8 +100295,13 @@ function seqFillNormalize(tasks,reason){
         return ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][new Date(+m[1],+m[2]-1,+m[3]).getDay()]===_dn; })(_pin.since);
       _pin.isMissed=function(t){ if(checked&&checked[t.id]) return false; if(typeof claimed!=="undefined"&&claimed&&claimed[t.id]) return false;
         const iso=isoOf(t); return !!(iso&&todayISO&&iso<todayISO); }; }
-    const res=seqFillSlots({kid:kid,sk:sk,planId:subj.planId||"",lessonIds:ids,lessonSeq:subj.lessonSeq||[],
+    let res=seqFillSlots({kid:kid,sk:sk,planId:subj.planId||"",lessonIds:ids,lessonSeq:subj.lessonSeq||[],
       done:taken,cards:groups[key],isLocked:locked,toMin:(typeof toMin==="function")?toMin:null,pin:_pin});
+    // ➕ NEXTLESSONHERE: a lesson Mom added (momAdded) never vanishes — where the 📌 rule has nothing for its slot, the pass
+    // runs again with that card holding its own lesson (a fixed point), instead of taking it off the week
+    try{ if(_pin&&res&&res.drop&&res.drop.length){ const _keep={}; res.drop.forEach(function(d){ const c=groups[key].find(function(x){ return x.id===d.id; }); if(c&&c.momAdded) _keep[c.id]=1; });
+      if(Object.keys(_keep).length) res=seqFillSlots({kid:kid,sk:sk,planId:subj.planId||"",lessonIds:ids,lessonSeq:subj.lessonSeq||[],
+        done:taken,cards:groups[key],isLocked:function(t){ return locked(t)||!!_keep[t.id]; },toMin:(typeof toMin==="function")?toMin:null,pin:_pin}); } }catch(eNL){}
     // ⚠ SEQWARN (her yes 2026-10-09, out-of-sequence step 1): name the exact cards whenever the order check fails — not
     // only when a slot was re-stamped — so the next flag says which two lessons, on which days. Logged once per page load
     // per subject + pair (this pass runs on every load). Read-only: it writes nothing but the _debug line.
