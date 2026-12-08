@@ -27,8 +27,10 @@ const fs = require("fs"), path = require("path"), os = require("os");
 const W = require(path.join(__dirname, "test_fixtures", "house_world.js")), OUT = require(path.join(__dirname, "test_fixtures", "done_on_a_date_out.js"));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 900) + ")" : "")); } };
 const J = x => JSON.stringify(x), clone = x => x == null ? x : JSON.parse(J(x));
-const IDX = process.env.DOA_INDEX || path.join(__dirname, "index.html"), SRC = fs.readFileSync(IDX, "utf8");
-const HJS = fs.readFileSync(process.env.DOA_HOUSE || path.join(__dirname, "house.js"), "utf8");
+const AO = require(path.join(__dirname, "test_fixtures", "animals_out.js"));   // 🐾 Animals (ANIMALS, 2026-12-07) moves the animal rows off the Household pages; taken out here, as test_health_animals.js checks it
+const SRC = AO.out(fs.readFileSync(process.env.DOA_INDEX || path.join(__dirname, "index.html"), "utf8"));
+const IDX = (() => { const t = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "doa-")), "index.html"); fs.writeFileSync(t, SRC); return t; })();
+const HJS = AO.outHouse(fs.readFileSync(process.env.DOA_HOUSE || path.join(__dirname, "house.js"), "utf8"));
 const B_SRC = process.env.DOA_BEFORE_SRC ? OUT.outIndex(fs.readFileSync(process.env.DOA_BEFORE_SRC, "utf8")) : OUT.outIndex(SRC);
 const B_HJS = process.env.DOA_BEFORE_HJS ? OUT.outHouse(fs.readFileSync(process.env.DOA_BEFORE_HJS, "utf8")) : OUT.outHouse(HJS);
 const B_IDX = (() => { const t = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "doa-")), "index.html"); fs.writeFileSync(t, B_SRC); return t; })();
