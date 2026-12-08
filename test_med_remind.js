@@ -4,10 +4,10 @@
  * it saves "nothing new". Her answers 2026-11-18: "every N hours" counts from when the last one was really taken; a kid taps
  * Taken only where she switched that on for that medicine.
  *
- * The WHOLE app runs in the vm sandbox (test_fixtures/demo_week_sandbox.js) on the made-up family (kid_a … kid_d), with seven
+ * The WHOLE app runs in the vm sandbox (test_fixtures/demo_week_sandbox.js) on the made-up family (kid_a … kid_d), with eight
  * devices on ONE in-memory database: Mom's (the Mom switch on), a kid's own tablet (kcKid, no Mom switch), Dad's link
- * (?kiosk=dad), the LG TV (light mode, Mom switch on), a General tablet (kiosk, Mom switch on), and a Mom device in a family
- * with ❤️ Health switched off. The sandbox has no <script>
+ * (?kiosk=dad), the LG TV (light mode, Mom switch on), a General tablet (kiosk, Mom switch on), a Mom device in a family
+ * with ❤️ Health switched off, and a plain device (no Mom switch, no kid picked). The sandbox has no <script>
  * loader, so each device's haLazyLoad("meds") is answered by running meds.js a moment later, as the browser would, and every
  * ask is recorded: that is how the test sees which devices ever fetch the medicine record. Every medicine is a made-up
  * placeholder ("Placeholder A") with made-up hours; no real medicine, amount or family name appears.
@@ -123,14 +123,15 @@ async function scenario(T, mjs, idxPath) {
   A.momOn(); K.run('haMomOff(); kcKid="kid_b"'); Dd.run('haMomOff(); HA_LS.setItem("ha_kiosk","dad")');
   TV.momOn(); TV.run('_lgLiteOn=true'); G.momOn(); G.run('HA_LS.setItem("ha_kiosk","general")');
   const HO = W.dev("mom-noh", "dev_mom_noh"); HO.momOn();   // a family with ❤️ Health switched off
-  const OTHERS = [["a kid's tablet", K], ["Dad's link", Dd], ["the LG TV (Mom switch on)", TV], ["a General tablet (Mom switch on)", G], ["a Mom device with ❤️ Health switched off", HO]];
+  const PL = W.dev("plain", "dev_plain"); PL.run('haMomOff()');   // a plain device: no Mom switch, no kiosk, no kid picked
+  const OTHERS = [["a kid's tablet", K], ["Dad's link", Dd], ["the LG TV (Mom switch on)", TV], ["a General tablet (Mom switch on)", G], ["a Mom device with ❤️ Health switched off", HO], ["a plain device (no Mom switch, no kid)", PL]];
   await W.flush(3000);
   HO.run('PAGES=Object.assign({},PAGES,{health:false})');
   T.ok("(set-up) Mom's device is in Mom mode; the kid's is not; Dad's link, the TV and the General tablet are what they say",
     A.run("momHereReal()&&!hbNotMomDevice()") && K.run("!momHereReal()&&kcKid==='kid_b'") && Dd.run("_kioskD()") && TV.run("lgLite()&&momHereReal()") && G.run("_kioskR()&&momHereReal()") && HO.run('momHereReal()&&!areaOn("health")'));
 
   // ── 1 · where the medicine record loads ──
-  [A, K, Dd, TV, G, HO].forEach(X => X.run(PAINT)); await W.flush(500); [A, K, Dd, TV, G, HO].forEach(X => X.run(PAINT)); await W.flush(500);
+  [A, K, Dd, TV, G, HO, PL].forEach(X => X.run(PAINT)); await W.flush(500); [A, K, Dd, TV, G, HO, PL].forEach(X => X.run(PAINT)); await W.flush(500);
   T.ok("Mom's device: the first paint asks for meds.js once, and it lands (medDueList is there)", J(A.run("__asked")) === J(["meds"]) && A.run('typeof medDueList') === "function");
   OTHERS.forEach(([n, X]) => T.ok(n + ": never asks for meds.js, has no medicine code, and answers nothing", J(X.run("__asked")) === "[]" && X.run('typeof medDueList') === "undefined" && X.run('mrLineHTML("kid_b")') === "" && X.run("mrNowHTML().n") === 0 && X.run('mrAlerts().length') === 0, X.run("__asked")));
   T.ok("…and no device but Mom's reads wellness/meds or wellness/medLog", W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).every(l => l.dev === "dev_mom") && W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).length === 2);
@@ -242,6 +243,13 @@ async function scenario(T, mjs, idxPath) {
   await W.at(D3, 19, 31); await W.flush(1000); Dd.run(PAINT); Dd.run("hbAlertsTick()");
   T.ok("Dad's link with the medicines open: a dose is due there too, but it never dings", Dd.run("medDueList().length") > 0 && Dd.run("__ding") === 0);
 
+  // ── the hub's ask (2026-12-07): medicine data stays on parents' devices. After the whole run, the kid's tablet (until meds.js was
+  //    forced onto it in 6), the TV, the General tablet, the Health-off Mom device and the plain device never read wellness/meds or medLog
+  [K, TV, G, HO, PL].forEach(X => X.run(PAINT));
+  T.ok("after the whole run: the TV, the General tablet, the Health-off Mom device and the plain device never read wellness/meds or wellness/medLog, nor asked for meds.js",
+    ["dev_tv", "dev_gen", "dev_mom_noh", "dev_plain"].every(d => !W.db.listeners.some(l => l.dev === d && /^wellness(\/med|$)|^$/.test(l.path))) && [TV, G, HO, PL].every(X => J(X.run("__asked")) === "[]"));
+  T.ok("…and the kid's tablet read none until meds.js was forced onto it for the check in 6 (its only two readers start there)", W.db.listeners.filter(l => l.dev === "dev_kid" && /^wellness\/med/.test(l.path)).length === 2 && J(K.run("__asked")) === "[]");
+
   // ── 8 · what was saved ──
   const all = W.db.log.filter(l => /^wellness\/med/.test(l.path)), bad = all.filter(l => !TARGET.test(l.path) || l.whole);
   T.ok("every save in this run (" + all.length + ") was one of slice 6's targeted paths", all.length >= 10 && bad.length === 0, bad);
@@ -278,7 +286,7 @@ const FAULTS0 = [
 const FAULTS = process.env.NOFAULTS ? [] : FAULTS0;   // NOFAULTS=1: the main run only (while writing)
 
 (async () => {
-  console.log("the change is where it should be, and the made-up family's seven devices");
+  console.log("the change is where it should be, and the made-up family's eight devices");
   const T = checker(false);
   const grow = await runAll(T, MEDS, SRC);
   console.log("\nplanted faults (" + FAULTS.length + "), each must be caught");
