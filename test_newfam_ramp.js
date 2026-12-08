@@ -268,6 +268,22 @@ const labelsOf = (B, ids) => ids.map(id => jobs(B)[id].label);
   for (const [nm, B] of [["Howe", H], ["a family on the built-in rooms", ON]]) { m = B.mark(); const r = [B.A.run("nfrNow()"), B.A.run("nfrLater()")]; B.A.run("nfOpen=true; nfScr='done';"); const u = B.j("nfrUpd()"); B.A.run("nfOpen=false; nfScr='';"); await B.flush();
     ok(r.every(x => x === null) && !Object.keys(u).length && hhW(B.since(m)).length === 0, nm + ": forced, the buttons and Start light write nothing"); }
 
+  // mid-walkthrough: her own rooms, starters with a date ahead, but Done not reached (no doneAt) — no card, the buttons write nothing
+  const MWt = JSON.parse(JSON.stringify(tree0)); E[2].forEach(id => { MWt.household.jobs[id].from = D2; }); delete (MWt.household.meta.setup || {}).doneAt;
+  const MW = await boot(LARCH, { tree: MWt }); m = MW.mark(); const mwr = [MW.A.run("nfrNow()"), MW.A.run("nfrLater()")]; await MW.flush();
+  ok(MW.j("hhRoomsOwn()") === true && !MW.db.get("household/meta/setup/doneAt") && MW.j("nfrAhead().length") === 1 && MW.j("nfrCardHTML()") === "" && !/Getting started/.test(rooms(MW))
+    && mwr.every(x => x === null) && hhW(MW.since(m)).length === 0 && E[2].every(id => MW.db.get("household/jobs/" + id + "/from") === D2),
+    "mid-walkthrough (her own rooms, " + E[2].length + " starters dated Dec 28, no doneAt): no card on 🗺 Rooms, and Start them now / A week later write nothing", [MW.j("nfrCardHTML()").slice(0, 80), hhW(MW.since(m)).map(keysOf)]);
+  // the built-in rooms (Howe) with walkthrough rows dated ahead AND doneAt: no card, no Done line, nothing written
+  const BIt = { household: { jobs: {}, meta: { setup: { v: 1, step: "done", doneAt: START - 864e5 } } } };
+  E[2].slice(0, 3).concat(E[3].slice(0, 1)).forEach(id => { BIt.household.jobs[id] = Object.assign({}, J0[id], { from: E[3].indexOf(id) >= 0 ? D3 : D2 }); });
+  const BIR = await boot(undefined, { tree: JSON.parse(JSON.stringify(BIt)) }); m = BIR.mark();
+  BIR.A.run("nfOpen=true; nfScr='done';"); const bDone = BIR.A.run("nfrDoneHTML()"), bUpd = BIR.j("nfrUpd()"); BIR.A.run("nfOpen=false; nfScr='';");
+  const bMv = [BIR.A.run("nfrNow()"), BIR.A.run("nfrLater()"), BIR.A.run("nfrMove(7)")]; await BIR.flush();
+  ok(BIR.j("hhRoomsOwn()") === false && !!BIR.db.get("household/meta/setup/doneAt") && BIR.j("nfrAhead().length") === 2 && BIR.j("nfrCardHTML()") === "" && !/Getting started/.test(rooms(BIR))
+    && bDone === "" && !Object.keys(bUpd).length && bMv.every(x => x === null) && hhW(BIR.since(m)).length === 0,
+    "the built-in rooms (Howe) with walkthrough rows dated ahead and doneAt set: no card, no 🌱 line on Done, nfrUpd and nfrMove write nothing", [BIR.j("nfrCardHTML()").slice(0, 80), bDone.slice(0, 60), bUpd, hhW(BIR.since(m)).map(keysOf)]);
+
   // ── 7. ?dryrun=1 writes nothing ─────────────────────────────────────────────────────────────────────────────────────
   console.log("7. Dry run");
   const Y = await boot(LARCH, { dry: true }); await walkAll(Y); m = Y.mark(); Y.A.run("nfLookFirst()"); await Y.flush();
