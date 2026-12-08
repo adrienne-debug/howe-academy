@@ -64,7 +64,8 @@ const J = x => JSON.stringify(x), clone = x => x == null ? x : JSON.parse(J(x));
 // HHTABS (one Household row with ⋯ More, 2026-12-08) rebuilt the chip row after this; this test checks KITCHENROOM as built, so its
 // worlds run on the tree minus HHTABS (test_house_tabs_more.js checks the new row and that 🗺 Rooms ▸ Kitchen is still the way in).
 const HHT = require(path.join(__dirname, "test_fixtures", "house_tabs_out.js"));
-const CLEAN_IDX = HHT.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), CLEAN_HJS = HHT.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+const NFR = require(path.join(__dirname, "test_fixtures", "newfam_ramp_out.js"));   // NFRAMP (🌱 Start light, one bundle with HHTABS 2026-12-08): taken out too
+const CLEAN_IDX = NFR.out(HHT.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))), CLEAN_HJS = NFR.outHouse(HHT.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));
 let IDX_SRC = process.env.KR_INDEX ? fs.readFileSync(process.env.KR_INDEX, "utf8") : CLEAN_IDX, HJS = process.env.KR_HOUSE ? fs.readFileSync(process.env.KR_HOUSE, "utf8") : CLEAN_HJS;
 if (process.env.KR_FAULT) { const f = FAULTS[+process.env.KR_FAULT - 1]; const s = f[1] === "i" ? IDX_SRC : HJS;
   if (s.split(f[2]).length !== 2) { console.log("FAULT_NOT_PLANTED " + f[0]); process.exit(2); }
