@@ -104,7 +104,7 @@ ok("the block cites her ask, her pick, the date and the design", /turn off those
 ok("the block writes nothing and asks nothing (no db, no dialog)", !/db\.ref|\.set\(|\.update\(|alert\(|confirm\(|prompt\(/.test(BLOCK.replace(/^\s*\/\/.*$/gm, "")));
 ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
 let BEFORE = "";   // HEALTHPAGE (2026-12-05): its door (HEALTHDOOR, which adds to AREA_VIEWS) is taken out first, a newer slice with its own test
-try { BEFORE = stripAreas(require("./test_fixtures/health_page_out.js").out(MEDSO(src))); } catch (e) { ok("stripAreas runs (" + SLICE.length + " places)", false, String(e)); }   // MEDS: taken out too (test_medicines.js checks it)
+try { BEFORE = stripAreas(require("./test_fixtures/health_page_out.js").out(MEDSO(require("./test_fixtures/animals_out.js").out(src)))); }   /* 🐾 ANIMALS (Health slice 8, 2026-12-05): taken out first too (test_health_animals.js checks it) */ catch (e) { ok("stripAreas runs (" + SLICE.length + " places)", false, String(e)); }   // MEDS: taken out too (test_medicines.js checks it)
 const TRACE = /AREAS_START|🧩 AREAS|function areaOn|function areaViewOn|areaDefaults|\bAREA_(KEYS|LABEL|OFF_HOUSEHOLD|VIEWS)\b|_arS|_arK|_ao\(|mpGoto\('sset'\)/;   // (a later slice — 🏡 HHHOME — asks areaOn("school") in two lines of its own, behind a typeof guard)
 ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE), (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "areas-"));

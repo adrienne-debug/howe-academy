@@ -22,9 +22,13 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const CGO = require(path.join(__dirname, "test_fixtures", "care_grid_out.js"));
-const INDEX = process.env.CG_INDEX || path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
-const HJS = fs.readFileSync(process.env.CG_HOUSE || path.join(__dirname, "house.js"), "utf8");
-const B_SRC = CGO.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), B_HJS = CGO.out(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+// 🐾 ANIMALS (Health slice 8, 2026-12-05): a newer slice, taken out of every copy here. With it in, the animal care rows leave the
+// Household pages (their 📅 Schedule included) for ❤️ Health ▸ 🐾 Animals; test_health_animals.js checks that side.
+const ANO = require(path.join(__dirname, "test_fixtures", "animals_out.js"));
+const INDEX0 = process.env.CG_INDEX || path.join(__dirname, "index.html"), SRC = ANO.out(fs.readFileSync(INDEX0, "utf8"));
+const INDEX = path.join(os.tmpdir(), "care_grid_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC); process.on("exit", () => { try { fs.unlinkSync(INDEX); } catch (e) { } });
+const HJS = ANO.outHouse(fs.readFileSync(process.env.CG_HOUSE || path.join(__dirname, "house.js"), "utf8"));
+const B_SRC = CGO.out(ANO.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))), B_HJS = CGO.out(ANO.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));
 const FX = HW.FX;
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }

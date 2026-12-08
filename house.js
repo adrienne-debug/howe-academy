@@ -429,7 +429,7 @@ function hhTimesAWeek(j){ const cad=hhPlanCad(j); if(hhLaneOf(j)==="once"||cad==
 function hhRoomOn(j){ const L=hhRoomList(), has=function(r){ return L.some(function(x){ return x[0]===r; }); }; if(j&&j.room&&!has(j.room)) return ""; const r=hhRoomOf(j); return has(r)?r:""; }
 function hhRoomChores(){ if(!_hfD) return _hhRoomChores(); const M=hfMemo("rooms",_hhRoomChores), out={}; Object.keys(M).forEach(function(k){ out[k]=M[k].slice(); }); return out; }   // HOUSEFAST
 function _hhRoomChores(){ const J=hhJobs(), out={__none:[]}; hhRoomList().forEach(function(r){ out[r[0]]=[]; });
-  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||j.free) return; out[hhRoomOn(j)||"__none"].push(id); }); return out; }
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||j.free/*ANIM*/||(typeof anGone==="function"&&anGone(j))/*ANIM_*/) return; out[hhRoomOn(j)||"__none"].push(id); }); return out; }
 function hhRoomStats(ids){ const J=hhJobs(), t=_hhDayNum(_hhIsoLocal(Date.now())); let due=0, ok=0, late=0, mins=0;
   ids.forEach(function(id){ const j=J[id], st=hfStats(id,j); due+=st.due8; ok+=st.done8-st.late8; mins+=hhMinutesOf(j)*hhTimesAWeek(j);
     if(hhLaneOf(j)!=="once"&&!j.hold){ const n=hfNeed(id,j); if(n&&(n.never?!(j.from&&t-_hhDayNum(j.from)<=n.interval):n.pct>100)) late++; } });   // late = past its interval (the need meter)
@@ -525,6 +525,7 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
   const none=hhRmSel==="__none", r=none?null:L.find(function(x){ return x[0]===hhRmSel; }), ids=byRoom[hhRmSel]||[], s=hhRoomStats(ids);
   h+='<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 2px 8px"><span style="font-size:16px;font-weight:800">'+(none?'❔ No room':hhRoomEmoji(r[0])+' '+esc(r[1]))+'</span><span style="font-size:12px;color:var(--muted);font-weight:700">'+s.n+' chore'+(s.n===1?'':'s')+' · '+s.mins+' min a week'+(typeof hqHeadTail==="function"?hqHeadTail(ids,s):' · on time '+(s.pct===null?'–':s.pct+'%'))+'</span></div>';   // HOUSEQUIET: % done
   if(none) h+='<div style="font-size:11px;color:var(--muted);margin:-4px 2px 8px">These chores are filed under a room that is no longer on your list. Open ✎ Edit to give each one a room.</div>';
+  /*ANIM*/if(typeof anLeftLine==="function") h+=anLeftLine({rid:hhRmSel});   // 🐾 ANIMALS: where this room's animal chores went/*ANIM_*/
   if(!none&&typeof rnNowHTML==="function"&&typeof rtdHTML==="function") h+=rnNowHTML(hhRmSel)+rtdHTML(hhRmSel);   // ROOMNOW · ROOMTODO: 🔴 Now and 📝 To do, a single room only
   if(mom&&typeof hcRoomToolsHTML==="function") h+=hcRoomToolsHTML(hhRmSel,ids);   // HH_CARD: 🔍 Checks · ⚙ Rules
   /*KITCHENROOM*/if(!none&&typeof krRoomHTML==="function") h+=krRoomHTML(hhRmSel);/*KITCHENROOM_*/   // 🍳 the old Kitchen chip's folds, on the Kitchen room only
@@ -811,7 +812,7 @@ function hpPersonHTML(){
   // Today
   h+='<div style="'+HP_CARD+'"><div style="padding:9px 12px;border-left:4px solid '+hhRmCol(who)+';font-size:14px;font-weight:800">📅 Today · '+esc(hhWhoName(who))+(d0?' <span style="font-size:11.5px;font-weight:700;color:var(--muted)">house '+d0.used[who]+' of '+d0.limit[who]+' min</span>':'')+'</div>';
   if(hhIsKid(who)&&typeof lsFourHTML==='function') h+=lsFourHTML(who,'padding:2px 12px 4px');   // 🔥 LISTSTREAK (P2): the four streaks, as in the Kids today pop-up
-  const R=hpRoutineNow(who); h+='<div style="'+HP_HEAD+'">🧼 Health and 🐾 animals — on their lists now</div>'+(R.length?R.map(function(r){ return hpRow(r.id,r.emoji,r.label,'',!!r.done); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">Nothing due today.</div>');
+  const R=hpRoutineNow(who)/*ANIM*/.filter(function(r){ return !(typeof anGone==="function"&&anGone(hhJobs()[r.id])); })/*ANIM_*/; h+='<div style="'+HP_HEAD+'">🧼 Health and 🐾 animals — on their lists now</div>'/*ANIM*/.replace('🧼 Health and 🐾 animals',(typeof anOn==="function"&&anOn())?'🧼 Health':'🧼 Health and 🐾 animals')/*ANIM_*/+(R.length?R.map(function(r){ return hpRow(r.id,r.emoji,r.label,'',!!r.done); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">Nothing due today.</div>')/*ANIM*/+((typeof anLeftLine==="function")?anLeftLine({who:who}).replace('margin:0 2px 8px;padding:7px 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(43,122,120,0.10)','padding:6px 12px;border-top:1px solid #f3f4f6'):'')/*ANIM_*/;
   if(hhIsKid(who)&&typeof amList==="function"){ const C=amList(who).filter(function(c){ return !c.done&&c.dueIso<=today; });
     if(C.length) h+='<div style="'+HP_HEAD+'">🌅 Sent to the morning list</div>'+C.map(function(c){ return hpRow("",c.emoji,c.label,_hhChip('from '+hpDay(c.fromIso)+((typeof amPay==="function"&&amPay(who,c,today)!==c.pts)?' · '+c.pts+' → '+amPay(who,c,today)+' ⭐':''),'#fef3c7','#92400e')); }).join(''); }   // CHOREAMWHY (C4): an ignored one shows what it pays
   h+=(typeof hqPersonWaitHTML==="function")?hqPersonWaitHTML(who):'';   // HOUSEQUIET: still on their list from an earlier day, with Mom's note
@@ -942,7 +943,7 @@ function rnLate(j,t,id){ if(hhLaneOf(j)==="once"||j.hold) return 0; const n=hfNe
 function rnRows(rid){ if(!_hfD) return _rnRows(rid); const R=hfMemo("rn|"+rid,function(){ return _rnRows(rid); }); return {iso:R.iso,plan:R.plan,rows:R.rows.slice(),over:R.over.slice()}; }   // HOUSEFAST
 function _rnRows(rid){
   const J=hhJobs(), t0=_hhIsoLocal(Date.now()), t=_hhDayNum(t0), r=(typeof hdLive==="function")?hdLive(t0)/*BRKSTAND*/||(typeof brkStandR==="function"?brkStandR(t0):null)/*BRKSTAND_*/:null, S=hhLogState(), rc={}, rows=[], over=[];
-  const here=function(id){ return !!J[id]&&hhRoomOn(J[id])===rid; };
+  const here=function(id){ return !!J[id]&&hhRoomOn(J[id])===rid/*ANIM*/&&!(typeof anGone==="function"&&anGone(J[id]))/*ANIM_*/; };
   if(r){ Object.keys(r.plan||{}).filter(here).forEach(function(id){ const x=r.plan[id]; rows.push({id:id,who:x.who,done:hdDone(t0,id),late:x.late||0,skip:!!(r.skip&&r.skip[id])}); });
     Object.keys(r.over||{}).filter(here).forEach(function(id){ const d=(typeof hdDoneRec==="function")?hdDoneRec(t0,id):null; if(d&&d.grab){ rows.push({id:id,who:d.who,done:true,late:0,grab:1}); return; } over.push({id:id,turn:r.over[id].turn,mins:r.over[id].mins}); }); }   // 🙌 HOUSEOVER
   (hhRoomChores()[rid]||[]).forEach(function(id){ const j=J[id]; if(r&&hdManaged(j)/*CAREGRID*/||r&&typeof cgDayRow==="function"&&cgDayRow(j,r)/*CAREGRID_*/) return;   // the plan's own: only as the stored day has it
@@ -953,7 +954,7 @@ function _rnRows(rid){
 }
 // The next chore due in this room after today, from the engine's run: {iso, id, who, n (days from today)} or null.
 function rnNext(rid){ let run=null; try{ run=hpRun(); }catch(e){ return null; } const J=hhJobs();
-  for(let i=1;i<(run||[]).length;i++){ const p=run[i], ids=Object.keys(p.plan||{}).filter(function(id){ return J[id]&&hhRoomOn(J[id])===rid; }).sort(function(a,b){ return ((p.plan[a].order||0)-(p.plan[b].order||0))||(a<b?-1:1); });
+  for(let i=1;i<(run||[]).length;i++){ const p=run[i], ids=Object.keys(p.plan||{}).filter(function(id){ return J[id]&&hhRoomOn(J[id])===rid/*ANIM*/&&!(typeof anGone==="function"&&anGone(J[id]))/*ANIM_*/; }).sort(function(a,b){ return ((p.plan[a].order||0)-(p.plan[b].order||0))||(a<b?-1:1); });
     if(ids.length) return {iso:p.iso,id:ids[0],who:p.plan[ids[0]].who,n:i}; }
   return null; }
 function rnNowHTML(rid){
@@ -997,7 +998,7 @@ function _hqWaits(){ const J=hhJobs(), out={}, raw={}, disp={}; let dn="";
   try{ dn=_todayDay; }catch(e){ return out; } if(!dn||typeof mdLateDays!=="function"||typeof rtIsMulti!=="function"||typeof rtWaitNote!=="function") return out;
   const live=(typeof hdLive==="function")?hdLive(hpToday()):null;
   Object.keys(J).forEach(function(id){ const j=J[id], k=j&&j.who, sl=j&&j.slot;
-    if(!j||j.status==="retired"||j.free||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))/*CAREGRID*/||(live&&typeof cgDayRow==="function"&&cgDayRow(j,live))/*CAREGRID_*/) return;
+    if(!j||j.status==="retired"||j.free/*ANIM*/||(typeof anGone==="function"&&anGone(j))/*ANIM_*/||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))/*CAREGRID*/||(live&&typeof cgDayRow==="function"&&cgDayRow(j,live))/*CAREGRID_*/) return;
     const key=sl+"|"+k; if(!raw[key]){ raw[key]=rtStepsFor(sl,k,true)||[]; disp[key]=rtStepsFor(sl,k,false,dn)||[]; }
     const i=raw[key].findIndex(function(st){ return st&&st._hh===id; }), st=i<0?null:disp[key][i];
     if(!st||st.cad==="none"||(typeof rtWaved==="function"&&rtWaved(sl,k,dn,i))) return;
@@ -1069,7 +1070,7 @@ function hqHeadTail(ids,s){ const d=hqDone(ids); return (d.pct===null?'':' · '+
 let rtdOpen={};
 function rtdTicked(j,t){ return !!(j&&j.status==="retired"&&j.doneSelf&&j.doneSelf.on===t); }
 function rtdIds(rid){ const J=hhJobs(), t=_hhIsoLocal(Date.now()), grp=function(j){ return (j.hold||j.status==="retired")?0:1; };
-  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&hhRoomOn(j)===rid&&(j.status!=="retired"||rtdTicked(j,t)); })
+  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&hhRoomOn(j)===rid/*ANIM*/&&!(typeof anGone==="function"&&anGone(j))/*ANIM_*/&&(j.status!=="retired"||rtdTicked(j,t)); })
     .sort(function(a,b){ const A=J[a], B=J[b]; return (grp(A)-grp(B))||String(A.from||"").localeCompare(String(B.from||""))||((A.ts||0)-(B.ts||0))||(a<b?-1:1); }); }
 function rtdFrom(iso,t){ if(!hpIsIso(iso)||iso>=t) return ''; const n=_hhDayNum(t)-_hhDayNum(iso); return ' · <span style="color:#b45309">from '+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][_hhDow(iso)]+(n>6?' '+(+iso.slice(5,7))+'/'+(+iso.slice(8)):'')+'</span>'; }
 function rtdToggleForm(rid){ if(typeof momHere==="function"&&!momHere()) return; rtdOpen[rid]=!rtdOpen[rid]; hhRender(); }
@@ -1276,6 +1277,199 @@ function hwLaundryCardHTML(){ try{ if(hwFilter().k!=="laundry") return hwCardHTM
   try{ r='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">'+hwChips(hwF)+'</div>'; }catch(e){ r=''; }
   return (i<13||!r)?c:c.slice(0,i)+r+c.slice(i); }
 // HOUSEWEEK_LAUNDRY_END
+// ANIMALS_START — 🐾 Animals inside ❤️ Health: the list of her animals, a tag on each animal chore, a page per animal with 🔴 Now ·
+// 📝 To do · 📅 Schedule, and the animal chores leave the Household pages (slice 8 of PLAN_health_category_2026-11-17.md §3 and §4b;
+// her "start those other 9" 2026-12-05). Her question 11/17: "Should animals be its own tab, or should animals go into health and it's
+// just the health of the animals?"; her answer 11/18: "animals inside health"; her rule 11/17 "Yes, every area". Her answer 11/17 on
+// storage: "they can stay stored where they are currently". So an animal chore stays in household/jobs and on every list exactly as
+// now (same rows, order, stars, check marks); it is only shown here instead of on the Household pages. index.html ANIMALSDOOR is the door.
+//   · Your animals: name + emoji, in household/animals/<id> {name, emoji, order, ts}. ＋ Add, ✎ rename, Remove (asked twice; its
+//     chores stay, their tag no longer points anywhere, so they show under "Not tagged yet").
+//   · The tag: household/jobs/<id>/animal = an animal's id. Written ONLY when she taps an animal on a row. The app's guess (the
+//     animal's name in the chore's words, else its kind, when exactly one animal fits) is drawn dashed and never saved by itself.
+//   · An animal's page: 🔴 Now = today's care for it and who has it (the rooms' 🔴 Now rows, rnRows: the lists, or today's plan);
+//     📝 To do = the room card's To do (its rows, its Send to… / ⏸ / ✓ writes) with the animal in place of the room, ＋ To-do saving
+//     one one-time job through hhAddSave as a room's does, with area animals and the tag in that same write (ANIMALSDOOR's line in
+//     hhAddSave); 📅 Schedule = the rooms' week card's own days (hwWeekData) set to this animal. A view: no write on a draw.
+//   · Household: while ❤️ Health can show them (the door is here, the Health area on, Take over on), animal chores are left out of
+//     🗺 Rooms (each room, 📦 Not a room, 🏠 Whole house, the Schedule and How often cards, 🔴 Now, 📝 To do), 👤 By person ▸ Today,
+//     📈 Habits and the rows still waiting on a kid's list; one line where they were: "🐾 Animal care is on ❤️ Health ▸ 🐾 Animals →".
+//     📋 Review, 🗂 Area and the ☑️ pile keep every row. The plan engine is not touched (it never hands them out).
+// Every write: Mom only, through _hhWrite() (?dryrun=1 writes nothing), one targeted path or one multi-path update.
+let anAddOpen=false, anEditId="", anDelId="", anRetag="", anForm={name:"",emoji:"🐾"}, anTdOpen={}, anWkAid="", anWk=0, anDay="", _anAll=false;
+const AN_KINDS=[["🐕","dogs?|pupp(?:y|ies)"],["🐈","cats?|kittens?|litter"],["🐇","rabbits?|bunn(?:y|ies)|hay|hutch"],["🐹","hamsters?|guinea pigs?|gerbils?|mice|mouse|rats?"],
+  ["🐟","fish|aquarium"],["🦎","lizards?|geckos?|reptiles?|crickets?|snakes?|turtles?|tortoises?"],["🐦","birds?|parakeets?|budgies?"],["🐔","chickens?|hens?|coop|eggs?"],
+  ["🐴","horses?|pon(?:y|ies)"],["🐐","goats?"],["🐄","cows?|calf|calves"],["🐾",""]];
+function anOn(){ try{ return typeof renderMPAnimals==="function"&&typeof anCare==="function"&&(typeof areaOn!=="function"||areaOn("health"))&&typeof hhTakeoverOn==="function"&&hhTakeoverOn(); }catch(e){ return false; } }
+function anGone(j){ return !_anAll&&typeof anCare==="function"&&anCare(j)&&anOn(); }   // left out of the Household pages
+function anWithAll(fn){ const was=_anAll; _anAll=true; try{ return fn(); } finally{ _anAll=was; } }   // the Household readers, animal rows included
+function anMom(){ return typeof momHere==="function"&&momHere(); }
+function anTagOf(j){ return (j&&j.animal&&anTagOk(j.animal))?String(j.animal):""; }
+function anName(aid){ const a=anList()[aid]; return a?(a.emoji||"🐾")+" "+a.name:""; }
+function anRx(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+// The guess for a row (never saved): her animal's name in the words; else its kind's words; only when exactly one animal fits.
+function anGuess(j){ const l=" "+String((j&&j.label)||"").toLowerCase()+" ", A=anList(), ids=anIds();
+  const byName=ids.filter(function(id){ const n=String(A[id].name||"").trim().toLowerCase(); return n&&new RegExp("[^a-z0-9]"+anRx(n)+"(?:'s)?[^a-z0-9]").test(l); });
+  if(byName.length) return byName.length===1?byName[0]:"";
+  const byKind=ids.filter(function(id){ const k=AN_KINDS.find(function(x){ return x[0]===A[id].emoji; }); return !!(k&&k[1]&&new RegExp("[^a-z]("+k[1]+")[^a-z]").test(l)); });
+  return byKind.length===1?byKind[0]:""; }
+// Every animal chore (not retired), in list order: by tag, then person, then time of day, then the row's own order.
+function anRows(){ const J=hhJobs(), A=anIds(), P=HH_WHO;
+  return Object.keys(J).filter(function(id){ return anCare(J[id]); }).sort(function(a,b){ const x=J[a], y=J[b], ta=anTagOf(x), tb=anTagOf(y);
+    return ((ta?A.indexOf(ta):-1)-(tb?A.indexOf(tb):-1))||(P.indexOf(x.who)-P.indexOf(y.who))||(SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
+function anOf(aid){ const J=hhJobs(); return anRows().filter(function(id){ return anTagOf(J[id])===aid&&hhLaneOf(J[id])!=="once"; }); }
+// Today, from the rooms' own 🔴 Now rows (the lists, or today's stored plan), animal rows included: {id: {who, done, late, over}}
+function anToday(){ return anWithAll(function(){ return hwToday({k:"animal"}); }); }
+function anNow(aid,T){ const J=hhJobs(), L=function(c){ return c.late<0?1e4:(c.late||0); };
+  return Object.keys(T).filter(function(id){ return J[id]&&anCare(J[id])&&hhLaneOf(J[id])!=="once"&&anTagOf(J[id])===aid; })
+    .sort(function(a,b){ return (+!!T[a].done-+!!T[b].done)||(L(T[b])-L(T[a]))||(SL_SLOTS.indexOf(J[a].slot)-SL_SLOTS.indexOf(J[b].slot))||((J[a].order||0)-(J[b].order||0))||(a<b?-1:1); }); }
+function anDoneChip(ids,T){ return ids.length?'<span style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap">'+ids.filter(function(id){ return T[id].done; }).length+' of '+ids.length+' done</span>':''; }
+function anTap(id){ if(typeof hcGoOk==="function"&&hcGoOk(id)) hcGo(id); }
+function anTapAttr(id){ return (typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="anTap(\''+id+'\')" role="button"':''; }
+function anCard(title,inner,click){ return '<div style="'+HP_CARD+'">'+(title?'<div'+(click?' onclick="'+click+'" role="button"':'')+' style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-left:4px solid #A0622D;font-size:14px;font-weight:800'+(click?';cursor:pointer':'')+'">'+title+'</div>':'')+'<div style="padding:0 12px 8px">'+inner+'</div></div>'; }
+function anMuted(t){ return '<div style="font-size:12px;color:var(--muted);padding:6px 0">'+t+'</div>'; }
+// One row of 🔴 Now: ☐/✅, the chore, who has it today, late.
+function anNowRow(id,c){ const j=hhJobs()[id], tap=anTapAttr(id), who=c.over?'didn’t fit anyone':hhWhoName(c.who);
+  return '<div'+tap+' style="display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:13px;font-weight:600'+(tap?';cursor:pointer':'')+(c.done?';color:#6b6560':'')+'"><span style="min-width:17px;text-align:center">'+(c.done?'✅':'☐')+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px'+(c.done?';text-decoration:line-through':'')+'">'+esc(j.label||'')+'</span>'
+    +(c.late&&!c.done?_hhChip(c.late<0?'late':c.late+(c.late===1?' day late':' days late'),'#fee2e2','#b91c1c'):'')+'<span style="font-size:11.5px;font-weight:800;color:'+(c.over?'#b45309':hhRmCol(c.who))+';white-space:nowrap">'+esc(who)+'</span>'+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'; }
+// 📋 Today's slot: each animal's care today, done or not; a tap opens its page.
+function anTodayHTML(){ const T=anToday(), J=hhJobs(), ids=anIds(); let h='';
+  ids.forEach(function(aid){ const n=anNow(aid,T); h+=anCard(esc(anName(aid))+anDoneChip(n,T),n.length?n.map(function(id){ return anNowRow(id,T[id]); }).join(''):anMuted('Nothing for '+esc(anList()[aid].name)+' today.'),"anGo('"+aid+"')"); });
+  const loose=anRows().filter(function(id){ return !anTagOf(J[id]); }).length;
+  if(loose||!ids.length) h+='<div onclick="anGo(\'\')" role="button" style="margin:0 2px 8px;padding:7px 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(43,122,120,0.10);font-size:12.5px;font-weight:700;color:#A0622D;cursor:pointer">🐾 '+(ids.length?loose+(loose===1?' animal chore is':' animal chores are')+' not tagged to an animal yet →':'Add your animals to see their care here →')+'</div>';
+  return h; }
+// The page: the list (anWho "") or one animal.
+function anRender(el,top){ let body='';
+  try{ if(!(typeof hhTakeoverOn==="function"&&hhTakeoverOn())) body=anCard('',anMuted('Animal care shows here once your chores are set up in 🧹 Household.'));
+    else { if(anWho&&!anTagOk(anWho)) anWho=""; body=anStripHTML()+(anWho?anAnimalHTML(anWho):anListHTML()); } }
+  catch(e){ body=anCard('',anMuted('This page could not be drawn. Tap 🐾 Animals to try again.')); try{ console.error("[HA] Animals page",e); }catch(_e){} }
+  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'; }
+function anStripHTML(){ const ids=anIds(); if(!ids.length) return '';
+  const pill=function(on,txt,click){ return '<button onclick="'+click+'" style="flex:0 0 auto;white-space:nowrap;padding:5px 11px;border-radius:20px;border:1.5px solid '+(on?'#A0622D':'#e5e7eb')+';background:'+(on?'#A0622D':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>'; };
+  return '<div style="display:flex;gap:5px;overflow-x:auto;padding:0 0 8px">'+pill(!anWho,'All animals',"anGo('')")+ids.map(function(aid){ return pill(anWho===aid,esc(anName(aid)),"anGo('"+aid+"')"); }).join('')+'</div>'; }
+// ── the list page: your animals, then which animal each chore is for ──
+function anFormHTML(aid){ const inp='padding:6px 8px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box';
+  return '<div style="padding:8px 0;border-bottom:1px solid #f3f4f6"><div style="display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px">'+AN_KINDS.map(function(k){ const on=k[0]===anForm.emoji; return '<button onclick="anFormEmoji(\''+k[0]+'\')" style="width:34px;height:32px;border-radius:8px;border:1.5px solid '+(on?'#A0622D':'#e5e7eb')+';background:'+(on?'#fdf2e9':'#fff')+';font-size:18px;padding:0;cursor:pointer">'+k[0]+'</button>'; }).join('')+'</div>'
+    +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="an-name" value="'+esc(anForm.name)+'" placeholder="Name" maxlength="40" oninput="anForm.name=this.value" style="'+inp+';flex:1;min-width:120px">'
+    +(aid?_hhBtn("anEditSave('"+aid+"')",'Save',true,'#A0622D')+_hhBtn("anEditOpen('')",'Cancel',false,'#94a3b8'):_hhBtn("anAddSave()",'Save',true,'#A0622D')+_hhBtn("anAddToggle()",'Cancel',false,'#94a3b8'))+'</div>'
+    +(aid?'<div style="margin-top:6px">'+(anDelId===aid?'<span style="font-size:12px;color:#b91c1c;font-weight:700">Remove '+esc(anList()[aid].name)+'? Its chores stay; they lose this tag.</span> '+_hhBtn("anRemove('"+aid+"')",'Yes, remove',true,'#b91c1c')+_hhBtn("anRemoveAsk('')",'Keep',false,'#64748b'):_hhBtn("anRemoveAsk('"+aid+"')",'Remove',false,'#b91c1c'))+'</div>':'')+'</div>'; }
+function anListHTML(){ const mom=anMom(), ids=anIds(), J=hhJobs(), T=anToday(); let inner='';
+  ids.forEach(function(aid){ if(mom&&anEditId===aid){ inner+=anFormHTML(aid); return; } const all=anOf(aid), n=anNow(aid,T);
+    inner+='<div style="display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #f3f4f6"><span onclick="anGo(\''+aid+'\')" role="button" style="flex:1;cursor:pointer;font-size:13.5px;font-weight:800">'+esc(anName(aid))+' <span style="font-size:11.5px;font-weight:600;color:var(--muted)">'+all.length+(all.length===1?' chore':' chores')+(n.length?' · today '+n.filter(function(id){ return T[id].done; }).length+' of '+n.length+' done':'')+'</span></span>'+(mom?_hhBtn("anEditOpen('"+aid+"')",'✎',false,'#64748b'):'')+'</div>'; });
+  if(!ids.length) inner+=anMuted('No animals yet. Add each one (a flock or a tank can be one).');
+  if(mom) inner+=anAddOpen?anFormHTML(''):'<div style="padding:8px 0 2px">'+_hhBtn("anAddToggle()",'＋ Add an animal',false,'#A0622D')+'</div>';
+  let h=anCard('🐾 Your animals',inner);
+  const rows=anRows().filter(function(id){ return hhLaneOf(J[id])!=="once"||!anTagOf(J[id]); });
+  let t='<div style="font-size:11.5px;color:var(--muted);padding:6px 0 2px">'+(ids.length?'Tap the animal each chore is for. A dashed one is a guess from the words: nothing is saved until you tap.':'Add your animals first, then tag each chore here.')+'</div>';
+  const loose=rows.filter(function(id){ return !anTagOf(J[id]); }), tagged=rows.filter(function(id){ return !!anTagOf(J[id]); });
+  if(loose.length) t+='<div style="'+HP_HEAD+';padding-left:0">Not tagged yet · '+loose.length+'</div>'+loose.map(function(id){ return anTagRow(id,mom,ids); }).join('');
+  if(tagged.length) t+='<div style="'+HP_HEAD+';padding-left:0">Tagged · '+tagged.length+'</div>'+tagged.map(function(id){ return anTagRow(id,mom,ids); }).join('');
+  if(!rows.length) t+=anMuted('No animal chores. A chore is one when its Area is 🐾 Animals (in 🧹 Household’s chore card).');
+  return h+anCard('🏷 Which animal is it for?',t); }
+// One chore with its tag: untagged → every animal (the guess dashed); tagged → its animal, tap to change.
+function anTagRow(id,mom,ids){ const j=hhJobs()[id], cur=anTagOf(j), g=cur?"":anGuess(j), open=!cur||anRetag===id;
+  const chip=function(aid,txt,on,dashed){ return mom?'<button onclick="anTag(\''+id+'\',\''+aid+'\')" style="padding:3px 8px;border-radius:14px;border:1.5px '+(dashed?'dashed':'solid')+' '+(on||dashed?'#A0622D':'#e5e7eb')+';background:'+(on?'#A0622D':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+txt+'</button>':(on?_hhChip(txt,'#fdf2e9','#A0622D'):''); };
+  let tags='';
+  if(cur&&!open) tags=mom?'<button onclick="anRetagOpen(\''+id+'\')" title="Change" style="padding:3px 8px;border-radius:14px;border:1.5px solid #A0622D;background:#A0622D;color:#fff;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+esc(anName(cur))+'</button>':_hhChip(esc(anName(cur)),'#fdf2e9','#A0622D');
+  else if(ids.length) tags=ids.map(function(aid){ return chip(aid,esc(anName(aid))+(aid===g?'?':''),aid===cur,aid===g); }).join('')+(cur&&mom?chip('','✕ No animal',false,false)+_hhBtn("anRetagOpen('')",'Keep',false,'#64748b'):'');
+  const tap=anTapAttr(id);
+  return '<div style="padding:6px 0;border-bottom:1px solid #f3f4f6"><div'+tap+' style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600'+(tap?';cursor:pointer':'')+'"><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px">'+esc(j.label||'')+'</span><span style="font-size:11.5px;font-weight:800;color:'+hhRmCol(j.who)+';white-space:nowrap">'+esc(hhWhoName(j.who))+'</span>'+_hhChip(esc(cadLabel(hhPlanCad(j))),'#f3f4f6','#475569')+'</div>'
+    +(tags?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin:5px 0 0 24px">'+tags+'</div>':'')+'</div>'; }
+// ── one animal's page: 🔴 Now · 📝 To do · 📅 Schedule ──
+function anAnimalHTML(aid){ const T=anToday(), n=anNow(aid,T), a=anList()[aid];
+  let h=anCard('🔴 Now · '+esc(anName(aid))+anDoneChip(n,T),n.length?n.map(function(id){ return anNowRow(id,T[id]); }).join(''):anMuted('Nothing for '+esc(a.name)+' today.'+(anOf(aid).length?'':' Tag its chores on 🐾 All animals.')));
+  return h+anTodoHTML(aid)+anSchedHTML(aid); }
+function anTdIds(aid){ const J=hhJobs(), t=_hhIsoLocal(Date.now()), grp=function(j){ return (j.hold||j.status==="retired")?0:1; };
+  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&j.area==="animals"&&anTagOf(j)===aid&&(j.status!=="retired"||rtdTicked(j,t)); })
+    .sort(function(a,b){ const A=J[a], B=J[b]; return (grp(A)-grp(B))||String(A.from||"").localeCompare(String(B.from||""))||((A.ts||0)-(B.ts||0))||(a<b?-1:1); }); }
+function anTodoHTML(aid){ const J=hhJobs(), mom=anMom(), t=_hhIsoLocal(Date.now()), ids=anTdIds(aid), inp='padding:5px 7px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box';
+  let h='<div style="'+HP_CARD+'"><div style="display:flex;gap:8px;align-items:center;padding:9px 12px"><span style="font-size:14px;font-weight:800;flex:1">📝 To do <span style="font-size:11px;font-weight:600;color:var(--muted)">one-time things for '+esc(anList()[aid].name)+'</span></span>'+(mom?_hhBtn("anTdToggle('"+aid+"')",anTdOpen[aid]?'Cancel':'＋ To-do',false,'#7c3aed'):'')+'</div>';
+  if(mom&&anTdOpen[aid]) h+='<div style="display:flex;gap:5px;align-items:center;padding:0 12px 8px"><input id="an-td-emoji" placeholder="📝" style="'+inp+';width:44px;text-align:center"><input id="an-td-label" placeholder="What needs doing?" style="'+inp+';flex:1;min-width:120px">'+_hhBtn("anTdSave('"+aid+"')",'Save',true,'#7c3aed')+'</div>';
+  if(!ids.length) return h+'<div style="padding:0 12px 9px;font-size:12px;color:var(--muted)">Nothing waiting here.</div></div>';
+  ids.forEach(function(id){ h+=rtdRowHTML(id,J[id],mom,t).replace(/onclick="hcOpen\(/g,'onclick="anTap('); });   // the room card's own row; its words open the chore card from here
+  return h+'<div style="height:4px"></div></div>'; }
+// 📅 Schedule: the week card's days, set to this animal. ‹ › and a tap on a day as on a room's card; a chore opens its card.
+function anWkSet(aid){ if(anWkAid!==aid){ anWkAid=aid; anWk=0; anDay=""; } const b=hwBounds(); anWk=Math.max(b[0],Math.min(b[1],anWk)); }
+function anWeek(d){ if(!anWkAid) return; anWkSet(anWkAid); const b=hwBounds(); anWk=Math.max(b[0],Math.min(b[1],anWk+d)); anDay=""; if(typeof renderAll==="function") renderAll(); }
+function anDayTap(iso){ anDay=(anDay===iso)?"":String(iso); if(typeof renderAll==="function") renderAll(); }
+function anSchedData(aid){ const J=hhJobs();
+  return anWithAll(function(){ return hwWeekData({k:"animal",id:aid},anWk); }).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&anCare(J[id])&&anTagOf(J[id])===aid) c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
+function anSchedHTML(aid){ anWkSet(aid); const mode=hhEngineMode(), J=hhJobs(), t=hpToday(), b=hwBounds(), D=anSchedData(aid), days=D.map(function(d){ return d.iso; });
+  const nb=function(d,txt,dis){ return '<button onclick="anWeek('+d+')"'+(dis?' disabled':'')+' style="padding:1px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:800;cursor:pointer;'+(dis?'opacity:.3':'')+'">'+txt+'</button>'; };
+  const tap=function(id){ return (typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="event.stopPropagation();anTap(\''+id+'\')"':''; };
+  let h='<div style="'+HP_CARD+'"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 12px 4px"><span style="font-size:14px;font-weight:800;flex:1">📅 Schedule <span style="font-size:11px;font-weight:600;color:var(--muted)">'+esc(anList()[aid].name)+'’s care</span></span>'
+    +nb(-1,'‹',anWk<=b[0])+'<span style="font-size:11.5px;font-weight:800;white-space:nowrap">'+hwWeekLbl(days[0],days[6])+'</span>'+nb(1,'›',anWk>=b[1])+'</div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:4px 8px 0">';
+  D.forEach(function(d,i){ const iso=d.iso, now=iso===t, ids=d.cells?hwOrder(J,d.cells):[], dly=ids.filter(function(id){ return hhLaneOf(J[id])==="daily"; }), rest=ids.filter(function(id){ return hhLaneOf(J[id])!=="daily"; }), nd=dly.filter(function(id){ return d.cells[id].done; }).length;
+    const lines=rest.map(function(id){ const j=J[id], tp=tap(id); return '<div'+tp+' title="'+esc(j.label)+'" style="display:flex;gap:2px;align-items:baseline;font-size:10px;line-height:1.25;padding:1px 2px;min-width:0'+(tp?';cursor:pointer':'')+'"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">'+esc(j.label)+'</span>'+hwSq(d.cells[id],mode,false,id,iso)+'</div>'; });
+    h+='<div onclick="anDayTap(\''+iso+'\')" style="border:1.5px solid '+(anDay===iso?'#0e7490':now?'#2B7A78':'#eef2f0')+';border-radius:8px;padding:4px 2px;min-height:64px;min-width:0;cursor:pointer;background:'+(iso<t?'#f8fafc':now?'#f0fdfa':'#fff')+'">'
+      +'<div style="text-align:center;font-size:10px;color:'+(now?'#2B7A78':'#6b6560')+';font-weight:'+(now?'800':'600')+'">'+(now?'Today':["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i])+'<div style="font-weight:400">'+(+iso.slice(5,7))+'/'+(+iso.slice(8))+'</div></div>'
+      +lines.slice(0,HW_BOX).join('')+(lines.length>HW_BOX?'<div style="font-size:10px;color:var(--muted);padding:1px 2px">+'+(lines.length-HW_BOX)+' more</div>':'')
+      +(dly.length?'<div style="font-size:10px;font-weight:800;padding:2px 2px 0;color:'+(nd===dly.length&&iso<=t?'#16a34a':'#475569')+'">'+dly.length+' daily'+(nd===dly.length&&iso<=t?' ✓':nd?' · '+nd+' ✓':'')+'</div>':'')
+      +(!d.cells?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">'+(mode==="off"?'—':'past the plan')+'</div>':(!lines.length&&!dly.length)?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">—</div>':'')+'</div>'; });
+  h+='</div><div style="padding:6px 12px 8px;font-size:11px;color:var(--muted)">'+(days[0]<t?'Past days are the record: ✓ = done; pale = theirs that day and not checked. ':'')+(days[0]<=t&&days[6]>=t?'Today is from the lists as they are now. ':'')
+    +(days[6]>t?(mode==="off"?'The plan is off, so days after today are not worked out.':'Days after today show what the plan lays; daily care shows from today back.'):'')+'</div>';
+  const di=days.indexOf(anDay);
+  if(anDay&&di>=0){ const d=D[di], ids=d.cells?hwOrder(J,d.cells):[];
+    h+='<div style="border-top:1.5px solid #e6f4f3"><div style="'+HP_HEAD+';padding-top:8px">'+(d.iso===t?'Today · ':'')+esc(hpDay(d.iso))+' · '+esc(anList()[aid].name)+'</div>'
+      +ids.map(function(id){ const c=d.cells[id], j=J[id], tp=tap(id); return '<div'+tp+' style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px;font-weight:600'+(tp?';cursor:pointer':'')+(d.iso<=t&&c.done?';color:#6b6560;text-decoration:line-through':'')+'"><span>'+(d.iso<=t?(c.done?'✅':'☐'):'')+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1">'+esc(j.label)+'</span>'+hwSq(c,mode,true,id,d.iso)+'</div>'; }).join('');
+    if(!d.cells) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">'+(mode==="off"?'The plan is off, so this day is not worked out.':'This day is past the plan’s 4 weeks: not worked out yet.')+'</div>';
+    else if(!ids.length) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">Nothing on this day.</div>';
+    h+='<div style="height:6px"></div></div>'; }
+  return h+'</div>'; }
+// ── the taps that only move the page (memory only) ──
+function anRedraw(){ if(typeof renderAll==="function") renderAll(); }
+function anAddToggle(){ if(!anMom()) return; anAddOpen=!anAddOpen; anEditId=""; anDelId=""; anForm={name:"",emoji:"🐾"}; anRedraw(); }
+function anEditOpen(aid){ if(!anMom()) return; anEditId=anTagOk(aid)?aid:""; anDelId=""; anAddOpen=false; const a=anList()[anEditId]; anForm={name:a?a.name:"",emoji:a?(a.emoji||"🐾"):"🐾"}; anRedraw(); }
+function anFormEmoji(e){ if(AN_KINDS.some(function(k){ return k[0]===e; })){ const el=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("an-name"):null; if(el&&el.value!==undefined) anForm.name=String(el.value||""); anForm.emoji=e; } anRedraw(); }
+function anRemoveAsk(aid){ if(!anMom()) return; anDelId=anTagOk(aid)?aid:""; anRedraw(); }
+function anRetagOpen(id){ if(!anMom()) return; anRetag=(id&&hhJobs()[id])?id:""; anRedraw(); }
+function anTdToggle(aid){ if(!anMom()||!anTagOk(aid)) return; anTdOpen[aid]=!anTdOpen[aid]; anRedraw(); }
+function anFormName(name){ if(name!==undefined) return String(name); const el=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("an-name"):null; return (el&&el.value!==undefined)?String(el.value||""):String(anForm.name||""); }
+// ── the writes, each only on her tap ──
+// ＋ Add an animal: household/animals/<new id> (one set). Returns the id.
+function anAddSave(name,emoji){ if(!anMom()) return null; name=anFormName(name).trim().slice(0,40); emoji=(emoji!==undefined)?emoji:anForm.emoji;
+  if(!name){ hpTell("Give the animal a name first"); return null; }
+  const A=anList(); if(anIds().some(function(k){ return String(A[k].name).toLowerCase()===name.toLowerCase(); })){ hpTell(name+" is on the list already"); return null; }
+  const now=Date.now(), id="an"+now.toString(36)+Math.random().toString(36).slice(2,6), rec={name:name,emoji:AN_KINDS.some(function(k){ return k[0]===emoji; })?emoji:"🐾",order:anIds().reduce(function(m,k){ return Math.max(m,+A[k].order||0); },0)+1,ts:now};
+  householdData.animals=householdData.animals||{}; householdData.animals[id]=rec; householdOnValue(householdData);
+  if(_hhWrite()) db.ref("household/animals/"+id).set(rec);
+  anAddOpen=false; anForm={name:"",emoji:"🐾"}; anRedraw(); return id; }
+// ✎ Save: only the fields that changed, household/animals/<id>/{name,emoji} (one update). Returns the update.
+function anEditSave(aid,name,emoji){ if(!anMom()||!anTagOk(aid)) return null; const a=anList()[aid]; name=anFormName(name).trim().slice(0,40); emoji=(emoji!==undefined)?emoji:anForm.emoji;
+  if(!name){ hpTell("Give the animal a name first"); return null; }
+  const A=anList(); if(anIds().some(function(k){ return k!==aid&&String(A[k].name).toLowerCase()===name.toLowerCase(); })){ hpTell(name+" is on the list already"); return null; }
+  const upd={}, P="household/animals/"+aid+"/"; if(name!==a.name){ upd[P+"name"]=name; a.name=name; } if(AN_KINDS.some(function(k){ return k[0]===emoji; })&&emoji!==a.emoji){ upd[P+"emoji"]=emoji; a.emoji=emoji; }
+  if(Object.keys(upd).length){ householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); }
+  anEditId=""; anRedraw(); return upd; }
+// Remove (after "Remove?"): household/animals/<id> only. Its chores keep their rows; their tag now points nowhere (they show as not tagged).
+function anRemove(aid){ if(!anMom()||!anTagOk(aid)||anDelId!==aid) return null;
+  delete householdData.animals[aid]; householdOnValue(householdData); if(_hhWrite()) db.ref("household/animals/"+aid).remove();
+  anDelId=""; anEditId=""; if(anWho===aid) anWho=""; anRedraw(); return aid; }
+// The tag: household/jobs/<id>/animal = an animal's id ("" = no animal → null). Only an animal chore; nothing when it is already so.
+function anTag(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!anCare(j)) return null; aid=aid?String(aid):"";
+  if(aid&&!anTagOk(aid)) return null; const was=j.animal===undefined?"":String(j.animal); anRetag="";
+  if(was===aid){ anRedraw(); return null; }
+  if(aid) j.animal=aid; else delete j.animal; householdOnValue(householdData);
+  if(_hhWrite()) db.ref("household/jobs/"+id+"/animal").set(aid||null);
+  anRedraw(); return {["household/jobs/"+id+"/animal"]:aid||null}; }
+// ＋ To-do: a room's ＋ To-do with this animal in place of the room: one one-time job for Mom, waiting in the pile, anyone can do it,
+// no stars, area animals, tagged to this animal; hhAddSave makes and writes it (one set). The Add form's own draft is put back.
+function anTdSave(aid,label,emoji){
+  if(!anMom()||!anTagOk(aid)||typeof hhAddSave!=="function") return null;
+  const el=function(id){ return (typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; }, val=function(id){ const e=el(id); return (e&&e.value!==undefined)?String(e.value||""):""; };
+  if(label===undefined) label=val("an-td-label"); if(emoji===undefined) emoji=val("an-td-emoji");
+  if(!String(label||"").trim()){ hpTell("Write the to-do first"); return null; }
+  if(el("hh-add-label")){ hpTell("Close the chore card first"); return null; }   // hhAddSave reads the open card's fields before its draft
+  const keep=JSON.parse(JSON.stringify(hhAdd)), keepOpen=hhAddOpen, can={}; hpWho().forEach(function(w){ if(w!=="mom") can[w]=true; });
+  Object.assign(hhAdd,{label:String(label),emoji:String(emoji||""),pts:"",who:"mom",slot:"",kind:"once",room:"",level:0,area:"animals",can:can,animal:aid});
+  let id=null; try{ id=hhAddSave(); } finally { Object.keys(hhAdd).forEach(function(k){ delete hhAdd[k]; }); Object.assign(hhAdd,keep); hhAddOpen=keepOpen; }
+  if(id){ anTdOpen[aid]=false; anRedraw(); } return id; }
+// ── Household: one line where the animal chores were (a room, a person, everyone) ──
+function anLeftLine(f){ if(!anOn()) return ''; const J=hhJobs(); f=f||{};
+  const n=Object.keys(J).filter(function(id){ const j=J[id]; if(!j||j.free||!anGone(j)) return false; return f.rid!==undefined?(hhRoomOn(j)||"__none")===f.rid:f.who!==undefined?j.who===f.who:true; }).length;
+  return n?'<div onclick="anGo(\'\')" role="button" style="margin:0 2px 8px;padding:7px 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(43,122,120,0.10);font-size:12.5px;font-weight:700;color:#A0622D;cursor:pointer">🐾 Animal care is on ❤️ Health ▸ 🐾 Animals →</div>':''; }
+// ANIMALS_END
 // HOWOFTEN_START — 📊 How often: her record of how often each chore really gets done (DESIGN_missed_chores_2026-11-19 §7 and §10 row
 // A; her words 2026-11-19: "There needs to be a record of like how often things are being completed for the mom. But I mean, the idea
 // isn't to have every single thing completed"; her "Yes, start it" 2026-11-19). ONE card with the 📅 Schedule card's chips (Everything ·

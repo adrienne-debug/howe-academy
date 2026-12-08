@@ -14450,6 +14450,7 @@ function renderMomsPlanView(el){
   if(mpSubView==='weigh'){ return renderMPWeigh(el); }
   /*MEDS*/if(mpSubView==='meds'&&typeof renderMPMeds==="function"){ return renderMPMeds(el); }   // 💊 MEDS: ❤️ Health ▸ 💊 Medicines (meds.js, lazy)/*MEDS_*/
   /*HPG*/ /* ❤️ HEALTHDOOR: Health ▸ 📋 Today and a page per person */ if(mpSubView==='health'&&typeof renderMPHealth==="function"){ return renderMPHealth(el); }/*HPG_*/
+  /*ANIM*/if(mpSubView==='animals'&&typeof renderMPAnimals==="function"){ return renderMPAnimals(el); }   // 🐾 ANIMALSDOOR: ❤️ Health ▸ 🐾 Animals (house.js, lazy)/*ANIM_*/
   if(mpSubView==='gifts'){ return renderMPGifts(el); }   // 🎁 GIFTS: Mom's Day ▸ 💰 Budget (gifts.js, lazy)
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
   if(mpSubView==='esa'){ return renderMPEsa(el); }         // 💰 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases (esa.js, lazy)
@@ -15319,8 +15320,9 @@ function hhHabitsHTML(only){   // HH_PEOPLE: only = one person (👤 By person �
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
   if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Every daily item. 28 dots = the last 4 weeks, oldest → yesterday, a gap after each week. 🔥 = days in a row ending yesterday.</div>';
+  /*ANIM*/if(typeof anLeftLine==="function") h+=anLeftLine(only?{who:only}:{});   // 🐾 ANIMALS (house.js): animal dailies are on ❤️ Health ▸ 🐾 Animals/*ANIM_*/
   HH_WHO.forEach(function(w){ if(only&&w!==only) return;
-    const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily"); }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
+    const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily")/*ANIM*/&&!(typeof anGone==="function"&&anGone(j))/*ANIM_*/; }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
     if(!mine.length||w==="grab") return;
     const col=(typeof KID_COLOR!=="undefined"&&KID_COLOR[w])||(w==="mom"?"#6B4C93":"#2C5F8A");
     h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div style="padding:9px 12px;border-left:4px solid '+col+';font-size:14px;font-weight:800">'+hhWhoName(w)+'</div>';
@@ -15932,6 +15934,7 @@ function hhAddSave(){
   if(kind==="project") job.layer="project";   // HH_PROJECTS
   if(kind==="once") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it
   if(hhAdd.trav==="only"&&kid) job.trav="only";   // TRIPMODE
+  /*ANIM*/if(hhAdd.animal&&typeof anTagOk==="function"&&anTagOk(hhAdd.animal)) job.animal=String(hhAdd.animal);   // 🐾 ANIMALSDOOR: a to-do from an animal's page is filed to it/*ANIM_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
@@ -29720,8 +29723,9 @@ function hpgPeople(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER
 function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(w); }
 function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
   if(hpgShowing()) active='health';
+  /*ANIM*/if(typeof anShowing==="function"&&anShowing()) active='animals';   // 🐾 ANIMALSDOOR: the Animals page draws this row too/*ANIM_*/
   const on=w=>active==='health'&&hpgWho===w;
-  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
+  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')/*ANIM*/+((typeof anChipHTML==="function")?anChipHTML(active,chip):'')/*ANIM_*/+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
 }
 function hpgGo(w){ hpgWho=(hpgPeople().indexOf(w)>=0)?w:"today"; mpGoto('health'); }
 function hpgShowing(){ try{ return tab==="moms-plan"&&mpSubView==="health"&&!momSchedView; }catch(e){ return false; } }
@@ -29761,7 +29765,7 @@ function medChipHTML(active,chip){ return chip(active==='meds',"mpGoto('meds')",
 function medRowHTML(chip){
   const who=(typeof medWho!=="undefined")?medWho:null, n=w=>(typeof medCountOf==="function")?medCountOf(w):0;
   return '<div id="mp-health-row" class="mp-sub">'+chip(false,"hpgGo('today')",'📋 Today')
-    +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')
+    +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')/*ANIM*/+((typeof anChipHTML==="function")?anChipHTML('meds',chip):'')/*ANIM_*/
     +chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')+medChipHTML('meds',chip)+'</div>';
 }
 // A person's Health page calls medCardHTML(who) (health.js, typeof-guarded): fetch meds.js the first time one opens, then draw it again
@@ -29774,6 +29778,35 @@ function renderMPMeds(el){
     function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
 }
 // MEDS_END
+// ANIMALSDOOR_START — 🐾 Animals inside ❤️ Health (slice 8 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05).
+// Her question 11/17: "Should animals be its own tab, or should animals go into health"; her answer 11/18: "animals inside health";
+// her rule 11/17 "Yes, every area": a page per animal with Now · To do · Schedule. This block is only the door: the 🐾 Animals chip
+// on the Health row (once the family has an animal or an animal chore), the page's route (mpSubView 'animals'), 📋 Today's 🐾 slot,
+// and a to-do's tag. The pages are house.js (ANIMALS), fetched when they open. The rows stay in household/jobs and on every list
+// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag).
+AREA_VIEWS.animals=["health"];      // 🧩 AREAS: goes with ❤️ Health
+SS_OTHER_VIEWS.push("animals");     // not a Today page: no jump row
+var anWho="";   // the Animals page showing: "" = the list, else an animal's id (this device's memory only)
+function anList(){ const A=(typeof householdData!=="undefined")&&householdData&&householdData.animals; return (A&&typeof A==="object")?A:{}; }
+function anIds(){ const A=anList(); return Object.keys(A).filter(function(k){ return A[k]&&typeof A[k]==="object"&&A[k].name; }).sort(function(a,b){ return ((+A[a].order||0)-(+A[b].order||0))||((+A[a].ts||0)-(+A[b].ts||0))||(a<b?-1:1); }); }
+function anCare(j){ return !!j&&j.area==="animals"&&j.status!=="retired"; }
+function anAny(){ if(anIds().length) return true; const J=hhJobs(); return Object.keys(J).some(function(id){ return anCare(J[id]); }); }
+function anShowing(){ try{ return tab==="moms-plan"&&mpSubView==="animals"&&!momSchedView; }catch(e){ return false; } }
+function anChipHTML(active,chip){ return anAny()?chip(active==='animals',"anGo('')",'🐾 Animals'):''; }
+function anGo(id){ anWho=(id&&anIds().indexOf(String(id))>=0)?String(id):""; mpGoto('animals'); }
+function anTagOk(aid){ return !!aid&&anIds().indexOf(String(aid))>=0; }
+const AN_WAIT="the Animals page"; var anFail=false;
+function anHouse(){ if(typeof haLazyReady==="function"&&haLazyReady("house")) return true;   // the pages are house.js's
+  if(typeof haLazyLoad==="function") haLazyLoad("house").then(function(){ anFail=false; if(typeof healthPageRedraw==="function") healthPageRedraw(); if(anShowing()){ const c=document.getElementById("content"); if(c&&String(c.innerHTML||"").indexOf(AN_WAIT)>=0) renderMPAnimals(c); } },function(){ anFail=true; if(typeof healthPageRedraw==="function") healthPageRedraw(); if(anShowing()){ const c=document.getElementById("content"); if(c&&String(c.innerHTML||"").indexOf(AN_WAIT)>=0) c.innerHTML=mwBanner('Your animals and their care')+mpSubnav('weigh')+'<div style="padding:40px;text-align:center;color:var(--muted)">Couldn’t load the Animals page. Check the internet and tap 🐾 Animals again.</div>'; } });
+  return false; }
+function healthAnimalsHTML(){ if(!anAny()) return ''; if(anHouse()&&typeof anTodayHTML==="function") return anTodayHTML(); return '<div style="font-size:12px;color:var(--muted);padding:8px 2px">'+(anFail?'Couldn’t load 🐾 Animals. Check the internet and tap ❤️ Health again.':'⏳ Loading 🐾 Animals…')+'</div>'; }   // 📋 Today's slot (health.js)
+function renderMPAnimals(el){
+  const top=mwBanner('Your animals and their care')+mpSubnav('weigh');   // ❤️ Health lit; hpgRowHTML lights 🐾
+  if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">🔒 Mom only.</div>'; return; }
+  if(anHouse()&&typeof anRender==="function"){ anRender(el,top); return; }
+  el.innerHTML=top+rlLoadingHTML(AN_WAIT);
+}
+// ANIMALSDOOR_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
