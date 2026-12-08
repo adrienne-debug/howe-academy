@@ -95,6 +95,57 @@ function hpgLine(it,full){
     +'<span style="min-width:17px;text-align:center">'+hpgMark(it)+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px;'+(it.done?'text-decoration:line-through':'')+'">'+esc(j.label||'')+'</span>'/*HADJ*/+((full&&typeof hadjTag==="function")?hadjTag(it.id):'')/*HADJ_*/+right+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'+dots+'</div>';
 }
 // HEALTHPAGE_END
+// HEALTHLOOK_START — 🔍 Look at these (slice 3 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05). The plan
+// (§2, "The rows that look mis-filed"): some health rows read like house work ("words like wipe, sponge, towels, table"). They were
+// filed by the word guess, hhGuessArea, which counts "coffee", "clothes", "bottle" and "bath" as health words, so "wipe down the coffee
+// table" became a health item. Her rule for the switch: "Nothing moves until you tap."
+//   · Which rows: a RULE, never a list of names (the code is public and runs in every family's app). A row is listed when it is
+//     filed under health (area "health", not retired) AND its name holds a house-work word (HLK_WORDS, whole words only) AND it has
+//     not been filed "Not a room" (room "any" stored: that is what Keep in Health saves, so a kept row leaves the list for good).
+//   · 📋 Today shows the card (only when a row is listed): each row with Keep in Health · → Household. → Household opens her rooms;
+//     the room she taps is the move. Up for Grabs rows are listed too (they have no person page).
+//   · What a tap saves, and nothing else: household/jobs/<id>/area and household/jobs/<id>/room, one targeted multi-path update.
+//       Keep in Health      area "health",   room "any" (Not a room: health is never in a room)
+//       → Household, a room area "cleaning", room <the room she picked>
+//     Mom only (momHere), through _hhWrite (db and not ?dryrun=1). Opening the page, or opening the room picker, saves nothing.
+//   · A row moved to Household is a house chore from then on, the same as one she changes on its Household card: the Cleaning level
+//     and (with the plan on) the plan engine decide its day. No checklist is rebuilt here; householdOnValue does that, as hhSet does.
+var HLK_WORDS=/\b(?:wip(?:e|es|ed|ing)|sponges?|towels?|tables?|counters?|dish(?:es)?|dishwasher|sweep|vacuum|mop|scrub|trash)\b/i;
+var hlkOpen="";   // the row whose room picker is open (this device's memory only, never saved)
+function hlkOk(s){ return /^[A-Za-z0-9_-]+$/.test(String(s||"")); }   // an id put inside onclick: letters, digits, _ and - only
+function hlkRows(){
+  const J=(typeof hhJobs==="function")?hhJobs():{}, order=(typeof HH_WHO!=="undefined")?HH_WHO:[];
+  const pos=w=>{ const i=order.indexOf(w); return i<0?order.length:i; };
+  return Object.keys(J).filter(id=>{ const j=J[id]; return j&&j.area==="health"&&j.status!=="retired"&&j.room!=="any"&&HLK_WORDS.test(String(j.label||"")); })
+    .sort((a,b)=>(pos(J[a].who)-pos(J[b].who))||String(J[a].label||"").localeCompare(String(J[b].label||""))||(a<b?-1:1));
+}
+function hlkCardHTML(){
+  const ids=hlkRows(); if(!ids.length) return '';
+  const J=hhJobs(), rooms=(typeof hhRoomList==="function")?hhRoomList():[];
+  let inner='<div style="font-size:12px;color:var(--muted);padding:6px 0 2px">These health items read like house work. Keep each one in Health, or move it to Household and pick its room. Nothing changes until you tap.</div>';
+  ids.forEach(id=>{ const j=J[id], safe=hlkOk(id), rm=(j.room&&j.room!=="any"&&typeof hhRoomName==="function")?hhRoomName(j.room):'';
+    inner+='<div style="padding:7px 0;border-bottom:1px solid #f3f4f6"><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:600">'
+      +'<span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:110px">'+esc(j.label||'')+'<span style="font-size:11px;font-weight:700;color:var(--muted)"> · '+esc(hpgName(j.who))+(rm?' · '+esc(rm):'')+'</span></span>'
+      +(safe?_hhBtn("hlkKeep('"+id+"')",'Keep in Health',false,'#2B7A78')+_hhBtn("hlkHouse('"+id+"')",'→ Household',hlkOpen===id,'#b45309'):'')+'</div>';
+    if(safe&&hlkOpen===id){ inner+='<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px;padding:6px 8px;background:#f8fafc;border-radius:9px"><span style="font-size:11px;font-weight:800;color:#475569">Which room?</span>';
+      rooms.forEach(r=>{ if(hlkOk(r[0])) inner+=_hhBtn("hlkRoom('"+id+"','"+r[0]+"')",esc(r[1]),false,'#334155'); });
+      inner+=_hhBtn("hlkHouse('"+id+"')",'✕',false,'#94a3b8')+'</div>'; }
+    inner+='</div>'; });
+  return hpgCard('🔍 Look at these','#b45309',inner);
+}
+function hlkHouse(id){ hlkOpen=(hlkOpen===id)?"":String(id||""); if(typeof healthPageRedraw==="function") healthPageRedraw(); }   // opens or closes the room picker: saves nothing
+function hlkKeep(id){ hlkSave(id,"health","any"); }
+function hlkRoom(id,room){ hlkSave(id,"cleaning",room); }
+function hlkSave(id,area,room){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const j=hhJobs()[id]; if(!hlkOk(id)||!j||hlkRows().indexOf(id)<0||!HH_AREAS[area]) return;   // only a row on the list (the rule, read again now)
+  if(!hhRoomList().some(r=>r[0]===room)) return;                                             // one of her rooms (or Not a room)
+  j.area=area; j.room=room; hlkOpen="";
+  householdOnValue(householdData);                                                           // the lists rebuild, as after hhSet
+  if(_hhWrite()){ const u={}; u["household/jobs/"+id+"/area"]=area; u["household/jobs/"+id+"/room"]=room; db.ref().update(u); }
+  if(typeof healthPageRedraw==="function") healthPageRedraw();
+}
+// HEALTHLOOK_END
 // HEALTHADJ_START — ❤️ Adjust on Health: the health card per item and ＋ Add health item (slice 2 of PLAN_health_category_2026-11-17.md;
 // her "start those other 9" 2026-12-05). Her ask 2026-11-17: "so that the health things can be adjusted individually as well"; her answer:
 // "I think they can stay stored where they are currently" (decided 1: Health is the place that shows and edits them). Plan §2's table:
@@ -192,56 +243,5 @@ function hadjCardHTML(){
   return wrap(h);
 }
 // HEALTHADJ_END
-// HEALTHLOOK_START — 🔍 Look at these (slice 3 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05). The plan
-// (§2, "The rows that look mis-filed"): some health rows read like house work ("words like wipe, sponge, towels, table"). They were
-// filed by the word guess, hhGuessArea, which counts "coffee", "clothes", "bottle" and "bath" as health words, so "wipe down the coffee
-// table" became a health item. Her rule for the switch: "Nothing moves until you tap."
-//   · Which rows: a RULE, never a list of names (the code is public and runs in every family's app). A row is listed when it is
-//     filed under health (area "health", not retired) AND its name holds a house-work word (HLK_WORDS, whole words only) AND it has
-//     not been filed "Not a room" (room "any" stored: that is what Keep in Health saves, so a kept row leaves the list for good).
-//   · 📋 Today shows the card (only when a row is listed): each row with Keep in Health · → Household. → Household opens her rooms;
-//     the room she taps is the move. Up for Grabs rows are listed too (they have no person page).
-//   · What a tap saves, and nothing else: household/jobs/<id>/area and household/jobs/<id>/room, one targeted multi-path update.
-//       Keep in Health      area "health",   room "any" (Not a room: health is never in a room)
-//       → Household, a room area "cleaning", room <the room she picked>
-//     Mom only (momHere), through _hhWrite (db and not ?dryrun=1). Opening the page, or opening the room picker, saves nothing.
-//   · A row moved to Household is a house chore from then on, the same as one she changes on its Household card: the Cleaning level
-//     and (with the plan on) the plan engine decide its day. No checklist is rebuilt here; householdOnValue does that, as hhSet does.
-var HLK_WORDS=/\b(?:wip(?:e|es|ed|ing)|sponges?|towels?|tables?|counters?|dish(?:es)?|dishwasher|sweep|vacuum|mop|scrub|trash)\b/i;
-var hlkOpen="";   // the row whose room picker is open (this device's memory only, never saved)
-function hlkOk(s){ return /^[A-Za-z0-9_-]+$/.test(String(s||"")); }   // an id put inside onclick: letters, digits, _ and - only
-function hlkRows(){
-  const J=(typeof hhJobs==="function")?hhJobs():{}, order=(typeof HH_WHO!=="undefined")?HH_WHO:[];
-  const pos=w=>{ const i=order.indexOf(w); return i<0?order.length:i; };
-  return Object.keys(J).filter(id=>{ const j=J[id]; return j&&j.area==="health"&&j.status!=="retired"&&j.room!=="any"&&HLK_WORDS.test(String(j.label||"")); })
-    .sort((a,b)=>(pos(J[a].who)-pos(J[b].who))||String(J[a].label||"").localeCompare(String(J[b].label||""))||(a<b?-1:1));
-}
-function hlkCardHTML(){
-  const ids=hlkRows(); if(!ids.length) return '';
-  const J=hhJobs(), rooms=(typeof hhRoomList==="function")?hhRoomList():[];
-  let inner='<div style="font-size:12px;color:var(--muted);padding:6px 0 2px">These health items read like house work. Keep each one in Health, or move it to Household and pick its room. Nothing changes until you tap.</div>';
-  ids.forEach(id=>{ const j=J[id], safe=hlkOk(id), rm=(j.room&&j.room!=="any"&&typeof hhRoomName==="function")?hhRoomName(j.room):'';
-    inner+='<div style="padding:7px 0;border-bottom:1px solid #f3f4f6"><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:600">'
-      +'<span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:110px">'+esc(j.label||'')+'<span style="font-size:11px;font-weight:700;color:var(--muted)"> · '+esc(hpgName(j.who))+(rm?' · '+esc(rm):'')+'</span></span>'
-      +(safe?_hhBtn("hlkKeep('"+id+"')",'Keep in Health',false,'#2B7A78')+_hhBtn("hlkHouse('"+id+"')",'→ Household',hlkOpen===id,'#b45309'):'')+'</div>';
-    if(safe&&hlkOpen===id){ inner+='<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px;padding:6px 8px;background:#f8fafc;border-radius:9px"><span style="font-size:11px;font-weight:800;color:#475569">Which room?</span>';
-      rooms.forEach(r=>{ if(hlkOk(r[0])) inner+=_hhBtn("hlkRoom('"+id+"','"+r[0]+"')",esc(r[1]),false,'#334155'); });
-      inner+=_hhBtn("hlkHouse('"+id+"')",'✕',false,'#94a3b8')+'</div>'; }
-    inner+='</div>'; });
-  return hpgCard('🔍 Look at these','#b45309',inner);
-}
-function hlkHouse(id){ hlkOpen=(hlkOpen===id)?"":String(id||""); if(typeof healthPageRedraw==="function") healthPageRedraw(); }   // opens or closes the room picker: saves nothing
-function hlkKeep(id){ hlkSave(id,"health","any"); }
-function hlkRoom(id,room){ hlkSave(id,"cleaning",room); }
-function hlkSave(id,area,room){
-  if(!(typeof momHere==="function"&&momHere())) return;
-  const j=hhJobs()[id]; if(!hlkOk(id)||!j||hlkRows().indexOf(id)<0||!HH_AREAS[area]) return;   // only a row on the list (the rule, read again now)
-  if(!hhRoomList().some(r=>r[0]===room)) return;                                             // one of her rooms (or Not a room)
-  j.area=area; j.room=room; hlkOpen="";
-  householdOnValue(householdData);                                                           // the lists rebuild, as after hhSet
-  if(_hhWrite()){ const u={}; u["household/jobs/"+id+"/area"]=area; u["household/jobs/"+id+"/room"]=room; db.ref().update(u); }
-  if(typeof healthPageRedraw==="function") healthPageRedraw();
-}
-// HEALTHLOOK_END
 // ── end of health.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_health=true;
