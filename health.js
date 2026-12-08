@@ -34,7 +34,7 @@ function hpgRender(el,top){
 function hpgItems(who){
   const J=(typeof hhJobs==="function")?hhJobs():{}, dn=(typeof _todayDay!=="undefined")?_todayDay:"monday", iso=_todayStr();
   const kid=(typeof ROSTER!=="undefined")&&ROSTER.indexOf(who)>=0, slots=(typeof hhSlotsFor==="function")?hhSlotsFor(who):[""];
-  const ids=Object.keys(J).filter(id=>{ const j=J[id]; return j&&j.who===who&&j.area==="health"&&j.status!=="retired"; });
+  const ids=Object.keys(J).filter(id=>{ const j=J[id]; return j&&j.who===who&&j.area==="health"&&j.status!=="retired"/*HTD*/&&!j.hfor/*HTD_*/; });   /* HEALTHTODO: a to-do is on 📝 To do, not here */
   const today={};   // id → {due, done}, from the list the person sees today
   if(kid){ SL_SLOTS.forEach(slot=>{ const raw=rtStepsFor(slot,who,true)||[], d=rtStepsFor(slot,who,false,dn)||[];
       raw.forEach((rw,i)=>{ const id=rw&&rw._hh, st=d[i]; if(!id||!J[id]||today[id]||!st) return;
@@ -93,5 +93,88 @@ function hpgLine(it,full){
     +'<span style="min-width:17px;text-align:center">'+hpgMark(it)+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px;'+(it.done?'text-decoration:line-through':'')+'">'+esc(j.label||'')+'</span>'+right+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'+dots+'</div>';
 }
 // HEALTHPAGE_END
+// HEALTHTODO_START — 📝 To do and 📅 Schedule on a person's Health page (slice 2b of PLAN_health_category_2026-11-17.md §4b; her rule
+// 2026-11-17 "Yes, every area": each person's Health page gets the same Now · To do · Schedule as Laundry and the rooms; her "start
+// those other 9" 2026-12-05). Drawn in slice 1's two slots, healthTodoHTML(who) and healthScheduleHTML(who). Her answer 2026-11-17:
+// "I think they can stay stored where they are currently", so nothing new is stored anywhere new:
+//   · 📝 To do = the room card's To do (ROOMTODO, house.js) with a person in place of the room. Its rows are one-time jobs in
+//     household/jobs filed to this person (hfor = who); each row is drawn by the room card's own rtdRowHTML ("from Tue", Send to…,
+//     ✓ I did it myself, a sent one quietly with ⏸ Back to the pile), so its taps are the room card's own writes (hhOnceSend,
+//     hhOnceHold, rtdTick). Only a tap on the words differs: it opens the chore card through hpgTap (hcGo), as Daily health does.
+//     ＋ To-do saves through the ONE add save, hhAddSave, exactly as the room card's ＋ To-do does (rtdSave: a one-time job for Mom,
+//     waiting in the pile, anyone can do it, no stars), with ❤️ Health as its area and hfor = this person in place of the room. The
+//     Add form's own draft is put back as it was. A parent adds it: the Health page is Mom's only.
+//   · 📅 Schedule = the rooms' week card's own days (HOUSEWEEK hwWeekData: past days from the grid's squares, today from the lists,
+//     days ahead from the plan), set to this person and to ❤️ Health items only. No chips (it is always this person's health); ‹ › and
+//     a tap on a day open the same things; a tap on an item opens its chore card (hpgTap). A VIEW: nothing on it writes.
+// house.js (the room card's and the week card's code) is fetched here if it is not in yet; the page draws again when it lands.
+let httOpen={}, httFail=false, htsWho="", htsWk=0, htsDay="";
+function httHouse(){ if(typeof haLazyReady==="function"&&haLazyReady("house")) return true;
+  if(typeof haLazyLoad==="function") haLazyLoad("house").then(function(){ httFail=false; if(typeof healthPageRedraw==="function") healthPageRedraw(); },function(){ httFail=true; if(typeof healthPageRedraw==="function") healthPageRedraw(); });
+  return false; }
+function httWait(title,who){ return hpgCard(title,hpgCol(who),'<div style="font-size:12px;color:var(--muted);padding:6px 0">'+(httFail?'Couldn’t load this card. Check the internet and tap ❤️ Health again.':'⏳ Loading…')+'</div>'); }
+function httMom(){ return typeof momHere==="function"&&momHere(); }
+// This person's to-dos: one-time jobs filed to them, not finished (or ticked ✓ today), waiting ones first, then by day, as a room's.
+function httIds(who){ const J=hhJobs(), t=_hhIsoLocal(Date.now()), grp=function(j){ return (j.hold||j.status==="retired")?0:1; };
+  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&j.hfor===who&&(j.status!=="retired"||rtdTicked(j,t)); })
+    .sort(function(a,b){ const A=J[a], B=J[b]; return (grp(A)-grp(B))||String(A.from||"").localeCompare(String(B.from||""))||((A.ts||0)-(B.ts||0))||(a<b?-1:1); }); }
+function healthTodoHTML(who){
+  if(hpgPeople().indexOf(who)<0) return ''; if(!httHouse()) return httWait('📝 To do',who);
+  const J=hhJobs(), mom=httMom(), t=_hhIsoLocal(Date.now()), ids=httIds(who), inp='padding:5px 7px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box';
+  let h='<div id="htt-card" style="'+HP_CARD+'"><div style="display:flex;gap:8px;align-items:center;padding:9px 12px"><span style="font-size:14px;font-weight:800;flex:1">📝 To do <span style="font-size:11px;font-weight:600;color:var(--muted)">one-time health things for '+esc(hpgName(who))+'</span></span>'+(mom?_hhBtn("httToggle('"+who+"')",httOpen[who]?'Cancel':'＋ To-do',false,'#7c3aed'):'')+'</div>';
+  if(mom&&httOpen[who]) h+='<div style="display:flex;gap:5px;align-items:center;padding:0 12px 8px"><input id="htt-emoji" placeholder="📝" style="'+inp+';width:44px;text-align:center"><input id="htt-label" placeholder="What needs doing?" style="'+inp+';flex:1;min-width:120px">'+_hhBtn("httSave('"+who+"')",'Save',true,'#7c3aed')+'</div>';
+  if(!ids.length) return h+'<div style="padding:0 12px 9px;font-size:12px;color:var(--muted)">Nothing waiting here.</div></div>';
+  ids.forEach(function(id){ h+=rtdRowHTML(id,J[id],mom,t).replace(/onclick="hcOpen\(/g,'onclick="hpgTap('); });   // the room card's own row; its words open the chore card from Health
+  return h+'<div style="height:4px"></div></div>';
+}
+function httToggle(who){ if(!httMom()||hpgPeople().indexOf(who)<0) return; httOpen[who]=!httOpen[who]; if(typeof renderAll==="function") renderAll(); }
+// ＋ To-do ▸ Save: the room card's rtdSave with ❤️ Health and this person in place of the room. Returns the new id (null = nothing saved).
+function httSave(who,label,emoji){
+  if(!httMom()||hpgPeople().indexOf(who)<0||typeof hhAddSave!=="function") return null;
+  const el=function(id){ return (typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; }, val=function(id){ const e=el(id); return (e&&e.value!==undefined)?String(e.value||""):""; };
+  if(label===undefined) label=val("htt-label"); if(emoji===undefined) emoji=val("htt-emoji");
+  if(!String(label||"").trim()){ hpTell("Write the to-do first"); return null; }
+  if(el("hh-add-label")){ hpTell("Close the chore card first"); return null; }   // hhAddSave reads the open card's fields before its draft
+  const keep=JSON.parse(JSON.stringify(hhAdd)), keepOpen=hhAddOpen, can={}; hpWho().forEach(function(w){ if(w!=="mom") can[w]=true; });
+  Object.assign(hhAdd,{label:String(label),emoji:String(emoji||""),pts:"",who:"mom",slot:"",kind:"once",room:"",level:0,area:"health",can:can,hfor:who});
+  let id=null; try{ id=hhAddSave(); } finally { Object.keys(hhAdd).forEach(function(k){ delete hhAdd[k]; }); Object.assign(hhAdd,keep); hhAddOpen=keepOpen; }
+  if(id){ httOpen[who]=false; if(typeof renderAll==="function") renderAll(); } return id;
+}
+// 📅 Schedule: the week card's days for this person, ❤️ Health items only. A new person = this week, no day open.
+function htsSet(who){ if(htsWho!==who){ htsWho=who; htsWk=0; htsDay=""; } const b=hwBounds(); htsWk=Math.max(b[0],Math.min(b[1],htsWk)); }
+function htsData(who){ const J=hhJobs();
+  return hwWeekData({k:"who",id:who},htsWk).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&J[id].area==="health") c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
+function htsWeek(d){ if(!htsWho) return; htsSet(htsWho); const b=hwBounds(); htsWk=Math.max(b[0],Math.min(b[1],htsWk+d)); htsDay=""; if(typeof renderAll==="function") renderAll(); }
+function htsDayTap(iso){ htsDay=(htsDay===iso)?"":String(iso); if(typeof renderAll==="function") renderAll(); }
+function healthScheduleHTML(who){
+  if(hpgPeople().indexOf(who)<0) return ''; if(!httHouse()) return httWait('📅 Schedule',who);
+  htsSet(who); const mode=hhEngineMode(), mom=httMom(), J=hhJobs(), t=hpToday(), b=hwBounds(), D=htsData(who), days=D.map(function(d){ return d.iso; });
+  const nb=function(d,txt,dis){ return '<button onclick="htsWeek('+d+')"'+(dis?' disabled':'')+' style="padding:1px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:800;cursor:pointer;'+(dis?'opacity:.3':'')+'">'+txt+'</button>'; };
+  const tap=function(id){ return (mom&&typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="event.stopPropagation();hpgTap(\''+id+'\')"':''; };
+  let h='<div id="hts-card" style="'+HP_CARD+'"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 12px 4px"><span style="font-size:14px;font-weight:800;flex:1">📅 Schedule <span style="font-size:11px;font-weight:600;color:var(--muted)">'+esc(hpgName(who))+'’s health items</span></span>'
+    +nb(-1,'‹',htsWk<=b[0])+'<span style="font-size:11.5px;font-weight:800;white-space:nowrap">'+hwWeekLbl(days[0],days[6])+'</span>'+nb(1,'›',htsWk>=b[1])+'</div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:4px 8px 0">';
+  D.forEach(function(d,i){ const iso=d.iso, now=iso===t, past=iso<t, ids=d.cells?hwOrder(J,d.cells):[], dly=ids.filter(function(id){ return hhLaneOf(J[id])==="daily"; }), rest=ids.filter(function(id){ return hhLaneOf(J[id])!=="daily"; });
+    const lines=rest.map(function(id){ const j=J[id], tp=tap(id); return '<div'+tp+' title="'+esc(j.label)+'" style="display:flex;gap:2px;align-items:baseline;font-size:10px;line-height:1.25;padding:1px 2px;min-width:0'+(tp?';cursor:pointer':'')+'"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">'+esc(j.label)+'</span>'+hwSq(d.cells[id],mode,false,id,iso)+'</div>'; });
+    const nd=dly.filter(function(id){ return d.cells[id].done; }).length;
+    h+='<div onclick="htsDayTap(\''+iso+'\')" style="border:1.5px solid '+(htsDay===iso?'#0e7490':now?'#2B7A78':'#eef2f0')+';border-radius:8px;padding:4px 2px;min-height:64px;min-width:0;cursor:pointer;background:'+(past?'#f8fafc':now?'#f0fdfa':'#fff')+'">'
+      +'<div style="text-align:center;font-size:10px;color:'+(now?'#2B7A78':'#6b6560')+';font-weight:'+(now?'800':'600')+'">'+(now?'Today':["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i])+'<div style="font-weight:400">'+(+iso.slice(5,7))+'/'+(+iso.slice(8))+'</div></div>'
+      +lines.slice(0,HW_BOX).join('')+(lines.length>HW_BOX?'<div style="font-size:10px;color:var(--muted);padding:1px 2px">+'+(lines.length-HW_BOX)+' more</div>':'')
+      +(dly.length?'<div style="font-size:10px;font-weight:800;padding:2px 2px 0;color:'+(nd===dly.length&&iso<=t?'#16a34a':'#475569')+'">'+dly.length+' daily'+(nd===dly.length&&iso<=t?' ✓':nd?' · '+nd+' ✓':'')+'</div>':'')
+      +(!d.cells?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">'+(mode==="off"?'—':'past the plan')+'</div>':(!lines.length&&!dly.length)?'<div style="text-align:center;font-size:10px;color:#9ca3af;padding-top:4px">—</div>':'')+'</div>'; });
+  h+='</div>';
+  const fut=days[6]>t, td=days[0]<=t&&days[6]>=t;
+  h+='<div style="padding:6px 12px 8px;font-size:11px;color:var(--muted)">'+(days[0]<t?'Past days are the record: ✓ = done; pale = theirs that day and not checked. ':'')+(td?'Today is from the lists as they are now. ':'')
+    +(fut?(mode==="off"?'The plan is off, so days after today are not worked out.':mode==="preview"?'Days after today are the 🔭 plan preview (dashed): who the plan WOULD give each item. Nobody’s list changes.':'Days after today are the plan as it would lay them now; each day’s own plan is made that morning.'):'')+'</div>';
+  const di=days.indexOf(htsDay);
+  if(htsDay&&di>=0){ const d=D[di], ids=d.cells?hwOrder(J,d.cells):[];
+    h+='<div style="border-top:1.5px solid #e6f4f3"><div style="'+HP_HEAD+';padding-top:8px">'+(d.iso===t?'Today · ':'')+esc(hpDay(d.iso))+' · '+esc(hpgName(who))+'’s health items</div>';
+    h+=ids.map(function(id){ const c=d.cells[id], j=J[id], tp=tap(id); return '<div'+tp+' style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px;font-weight:600'+(tp?';cursor:pointer':'')+(d.iso<=t&&c.done?';color:#6b6560;text-decoration:line-through':'')+'"><span>'+(d.iso<=t?(c.done?'✅':'☐'):'')+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1">'+esc(j.label)+'</span>'+(c.skip?_hhChip('skipped','#f3f4f6','#6b7280'):'')+hwSq(c,mode,true,id,d.iso)+'</div>'; }).join('');
+    if(!d.cells) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">'+(mode==="off"?'The plan is off, so this day is not worked out.':'This day is past the plan’s 4 weeks: not worked out yet.')+'</div>';
+    else if(!ids.length) h+='<div style="padding:3px 12px 8px;font-size:12px;color:var(--muted)">Nothing on this day.</div>';
+    h+='<div style="height:6px"></div></div>'; }
+  return h+'</div>';
+}
+// HEALTHTODO_END
 // ── end of health.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_health=true;

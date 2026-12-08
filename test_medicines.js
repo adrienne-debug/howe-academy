@@ -26,7 +26,7 @@ const INDEX = path.join(__dirname, "index.html");
 const SRC = fs.readFileSync(INDEX, "utf8");
 const MEDS = fs.readFileSync(path.join(__dirname, "meds.js"), "utf8");
 const SW = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
-const HJS = fs.readFileSync(path.join(__dirname, "health.js"), "utf8");   // slice 1's Health page (lazy), run into the sandbox as the app would fetch it
+const HJS = require(path.join(__dirname, "test_fixtures", "health_todo_out.js")).out(fs.readFileSync(path.join(__dirname, "health.js"), "utf8"));   // slice 1's Health page (lazy), run into the sandbox as the app would fetch it · HEALTHTODO (slice 2b, 2026-12-07): a newer slice's 📝📅 cards share the slot row; taken out (test_health_todo.js checks them)
 const SELF = fs.readFileSync(__filename, "utf8");
 const count = (s, x) => s.split(x).length - 1;
 const hm = (iso, h, m) => { const d = new Date(iso + "T12:00:00"); d.setHours(h, m, 0, 0); return d.getTime(); };

@@ -15931,6 +15931,7 @@ function hhAddSave(){
   if(typeof rtDailyJoin==="function"&&rtDailyJoin(job)) job.from=rtDailyJoin(job);              // CHOREDAILY: a new daily starts today
   if(kind==="project") job.layer="project";   // HH_PROJECTS
   if(kind==="once") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it
+  /*HTD*/if(kind==="once"&&hhAdd.hfor&&typeof hpgPeople==="function"&&hpgPeople().indexOf(hhAdd.hfor)>=0) job.hfor=hhAdd.hfor;   // HEALTHTODO: a health to-do is filed to its person (health.js htdSave)/*HTD_*/
   if(hhAdd.trav==="only"&&kid) job.trav="only";   // TRIPMODE
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
@@ -29741,6 +29742,7 @@ function renderMPHealth(el){
 // Health page again if it is the one showing. Safe to call any time.
 function healthPageRedraw(){ const c=(typeof document!=="undefined")?document.getElementById("content"):null; if(c&&hpgShowing()&&!String(c.innerHTML||"").includes(HPG_WAIT)) renderMPHealth(c); }
 // ⇢ health.js: HEALTHPAGE
+// ⇢ health.js: HEALTHTODO
 // HEALTHDOOR_END
 // MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
 //   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps
