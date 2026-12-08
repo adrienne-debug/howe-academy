@@ -201,7 +201,12 @@ function reach(raw) {
   for (let i = a + 1; i < b; i++) for (const n of HNAMES) { const l = cmL[i]; if (l.indexOf(n) < 0 || !mention(l, n)) continue;
     if (!new RegExp("typeof\\s+(window\\.)?" + n.replace(/\$/g, "\\$") + "(?![\\w$])|window\\." + n.replace(/\$/g, "\\$") + "(?![\\w$])").test(l)) bare.push((i + 1) + " " + n); }
   ok("every mention of a house.js name in index.html is typeof-guarded on its line", bare.length === 0, bare.slice(0, 8));
-  const others = []; OTHER.forEach(f => { const t = P.scanJs(fs.readFileSync(path.join(DIR, f), "utf8")).cm; MOVED.forEach(n => { if (mention(t, n)) others.push(f + " " + n); }); });
+  // ❤️ HEALTHADJ (Health slice 2, 2026-12-07): the Health card is built from the chore card's own controls, so health.js's HEALTHADJ block
+  // names house.js functions. It fetches house.js first (haLazyLoad("house")) and calls none of them before it is here (typeof hcCtl).
+  // The rest of health.js, and every other file, still names none of them.
+  const HAJS = fs.readFileSync(path.join(DIR, "health.js"), "utf8"), HADJB = HAJS.slice(HAJS.indexOf("// HEALTHADJ_START"), HAJS.indexOf("// HEALTHADJ_END"));
+  ok("health.js's HEALTHADJ fetches house.js before it uses the chore card's controls", /haLazyLoad\("house"\)/.test(HADJB) && /if\(typeof hcCtl!=="function"\) return wrap\(/.test(HADJB));
+  const others = []; OTHER.forEach(f => { const t = P.scanJs(f === "health.js" ? HAJS.replace(HADJB, "") : fs.readFileSync(path.join(DIR, f), "utf8")).cm; MOVED.forEach(n => { if (mention(t, n)) others.push(f + " " + n); }); });
   ok("no other .js file (" + OTHER.length + " of them) mentions a moved name", others.length === 0, others);
   const eng = P.scanJs(blockOf(RAW, "HOUSEENG", "HOUSEENG")).cm, engUse = MOVED.filter(n => mention(eng, n));
   ok("HOUSEENG (step 4 moves it into the page) reads none of the moved names", eng.length > 1000 && engUse.length === 0, engUse);

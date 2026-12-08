@@ -3644,10 +3644,10 @@ function dayRollCheck(){
   try{ if(typeof lwCheck==="function") lwCheck(); }catch(e){}   // 📅 LISTWK: the list week moved (a day roll, a calendar or plan change) → its listener follows
   const now=todayDay();
   if(now===_dayRollSeen) return false;
+  /*HADJ*/try{ if(typeof hadjRoll==="function") hadjRoll(); }catch(e){}   // ❤️ HADJDOOR: a Mom or Dad health item with a start or end date: their lists are built again for the new day/*HADJ_*/
   const wasOnToday=(day===_dayRollSeen);
   _dayRollSeen=now;
   if(wasOnToday) day=now;
-  /*HADJ*/try{ if(typeof hadjRoll==="function") hadjRoll(); }catch(e){}   // ❤️ HADJDOOR: a Mom or Dad health item with a start or end date: their lists are built again for the new day/*HADJ_*/
   try{ if(typeof momBlocksListen==="function") momBlocksListen(); }catch(e){}   // MOMBLOCKS_DAYROLL: Mom's blocks are per day — listen to the new day's path
   if(typeof renderAll==="function") renderAll();
   try{ if(typeof reMorningAll==="function") reMorningAll(); }catch(e){}   // 🧠 REVIEWENGINE: a device left open past midnight levels the new school day
@@ -15755,7 +15755,7 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
 function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||(typeof chpIs==="function"&&chpIs(j)))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
 function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CPAUSE*/(typeof chpStep==="function"?chpStep:function(j,st){ return st; })(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*/; }); }); }); return out; }
-function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold/*HADJ*/&&!(typeof hadjOff==="function"&&hadjOff(j))/*HADJ_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
+function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return /*HADJ*/!(typeof hadjOff==="function"&&hadjOff(j))&&/*HADJ_*/j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
   if(hhTakeoverOn()){ _hhWasOn=true; routineCfg2=hhDeriveKids(); morningRoutineCfg={}; _hhRefill(momChoresData,hhDerivePerson("mom")); _hhRefill(dadChoresData,hhDerivePerson("dad")); }
@@ -29752,7 +29752,7 @@ function healthPageRedraw(){ const c=(typeof document!=="undefined")?document.ge
 //    hadjOff: a Mom or Dad row with area "health" is off her (his) list on a day before its `from` or after its `to`. Their check marks
 //    are kept by item, never by place, so no other row's tick moves. A kid's row already obeys `from` / `to` (stepWindowOk, in place).
 //  • "Pause until a date" is that start date: the item is off the list, in its place, until the day it comes back (nothing is late
-//    before it, LATE_FROM). The open-ended ⏸ Pause is the chore card's own (CHOREPAUSE).
+//    before it, LATE_FROM). The open-ended ⏸ Pause is the chore card's own.
 //  • hadjRoll: at a new day, Mom's and Dad's lists are built again, only when one of their health items has a date (their lists are
 //    built when the table changes; a date that arrives overnight would otherwise wait for the next change).
 // Other families, other rows: a row that is not a Mom or Dad health item, or has no dates, is exactly as before.
