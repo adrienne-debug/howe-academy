@@ -4,9 +4,10 @@
  * it saves "nothing new". Her answers 2026-11-18: "every N hours" counts from when the last one was really taken; a kid taps
  * Taken only where she switched that on for that medicine.
  *
- * The WHOLE app runs in the vm sandbox (test_fixtures/demo_week_sandbox.js) on the made-up family (kid_a … kid_d), with six
+ * The WHOLE app runs in the vm sandbox (test_fixtures/demo_week_sandbox.js) on the made-up family (kid_a … kid_d), with seven
  * devices on ONE in-memory database: Mom's (the Mom switch on), a kid's own tablet (kcKid, no Mom switch), Dad's link
- * (?kiosk=dad), the LG TV (light mode, Mom switch on), a General tablet (kiosk, Mom switch on). The sandbox has no <script>
+ * (?kiosk=dad), the LG TV (light mode, Mom switch on), a General tablet (kiosk, Mom switch on), and a Mom device in a family
+ * with ❤️ Health switched off. The sandbox has no <script>
  * loader, so each device's haLazyLoad("meds") is answered by running meds.js a moment later, as the browser would, and every
  * ask is recorded: that is how the test sees which devices ever fetch the medicine record. Every medicine is a made-up
  * placeholder ("Placeholder A") with made-up hours; no real medicine, amount or family name appears.
@@ -47,7 +48,7 @@ try { const mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname
 
 // The words this slice may put on screen (string literals in its code, tags and styles taken off). A reviewed list: anything
 // else, a medicine's name above all, fails. Her own words for a medicine come from the database, never from the code.
-const WORDS = ("add after all another anyway count day days done due earlier end every finished first function gap hb hour hours how is " +
+const WORDS = ("add after all another anyway count day days done due earlier end every finished first function gap hb health hour hours how is " +
   "kidtap last list long med medicine meds mom needed not note now on only other pick record schedule see set starts taken than the this " +
   "time times type until waits what when yet you").split(" ");
 function screenWords(code) {
@@ -68,8 +69,8 @@ function staticChecks(T, mjs, idx) {
     H.length === 3 && H.every(l => /typeof mr(Alerts|NowHTML|LineHTML)==="function"/.test(l)) && H.every(l => !/\bdb\b|HA_LS|\.set\(|\.update\(|\.remove\(/.test(l)), H.length);
   T.ok("the index.html block reads nothing and writes nothing (no db, no listener, no device storage): it only fetches meds.js",
     !/\bdb\b|\.on\(|\.once\(|\.set\(|\.update\(|\.remove\(|HA_LS|localStorage/.test(codeOnly(B)) && /haLazyLoad\("meds"\)/.test(B));
-  T.ok("the record loads only where Mom mode is really on: not a kiosk or Dad's link (hbNotMomDevice), not the LG TV",
-    /function mrHere\(\)\{ try\{ return !hbNotMomDevice\(\)&&momHereReal\(\)&&!\(typeof lgLite==="function"&&lgLite\(\)\); \}catch\(e\)\{ return false; \} \}/.test(B));
+  T.ok("the record loads only where Mom mode is really on: not a kiosk or Dad's link (hbNotMomDevice), not the LG TV, and only with ❤️ Health on",
+    /function mrHere\(\)\{ try\{ return !hbNotMomDevice\(\)&&momHereReal\(\)&&!\(typeof lgLite==="function"&&lgLite\(\)\)&&areaOn\("health"\); \}catch\(e\)\{ return false; \} \}/.test(B));
   const code = codeOnly(mjs);
   const sites = code.match(/db\.ref\([^;]*?\)\.(set|update|remove|transaction|push)\(/g) || [];
   T.ok("saves nothing new: meds.js still saves at slice 6's 7 places, and the MEDREMIND code has no db at all",
@@ -121,13 +122,15 @@ async function scenario(T, mjs, idxPath) {
   const A = W.dev("mom", "dev_mom"), K = W.dev("kid", "dev_kid"), Dd = W.dev("dad", "dev_dad"), TV = W.dev("tv", "dev_tv"), G = W.dev("gen", "dev_gen");
   A.momOn(); K.run('haMomOff(); kcKid="kid_b"'); Dd.run('haMomOff(); HA_LS.setItem("ha_kiosk","dad")');
   TV.momOn(); TV.run('_lgLiteOn=true'); G.momOn(); G.run('HA_LS.setItem("ha_kiosk","general")');
-  const OTHERS = [["a kid's tablet", K], ["Dad's link", Dd], ["the LG TV (Mom switch on)", TV], ["a General tablet (Mom switch on)", G]];
+  const HO = W.dev("mom-noh", "dev_mom_noh"); HO.momOn();   // a family with ❤️ Health switched off
+  const OTHERS = [["a kid's tablet", K], ["Dad's link", Dd], ["the LG TV (Mom switch on)", TV], ["a General tablet (Mom switch on)", G], ["a Mom device with ❤️ Health switched off", HO]];
   await W.flush(3000);
+  HO.run('PAGES=Object.assign({},PAGES,{health:false})');
   T.ok("(set-up) Mom's device is in Mom mode; the kid's is not; Dad's link, the TV and the General tablet are what they say",
-    A.run("momHereReal()&&!hbNotMomDevice()") && K.run("!momHereReal()&&kcKid==='kid_b'") && Dd.run("_kioskD()") && TV.run("lgLite()&&momHereReal()") && G.run("_kioskR()&&momHereReal()"));
+    A.run("momHereReal()&&!hbNotMomDevice()") && K.run("!momHereReal()&&kcKid==='kid_b'") && Dd.run("_kioskD()") && TV.run("lgLite()&&momHereReal()") && G.run("_kioskR()&&momHereReal()") && HO.run('momHereReal()&&!areaOn("health")'));
 
   // ── 1 · where the medicine record loads ──
-  [A, K, Dd, TV, G].forEach(X => X.run(PAINT)); await W.flush(500); [A, K, Dd, TV, G].forEach(X => X.run(PAINT)); await W.flush(500);
+  [A, K, Dd, TV, G, HO].forEach(X => X.run(PAINT)); await W.flush(500); [A, K, Dd, TV, G, HO].forEach(X => X.run(PAINT)); await W.flush(500);
   T.ok("Mom's device: the first paint asks for meds.js once, and it lands (medDueList is there)", J(A.run("__asked")) === J(["meds"]) && A.run('typeof medDueList') === "function");
   OTHERS.forEach(([n, X]) => T.ok(n + ": never asks for meds.js, has no medicine code, and answers nothing", J(X.run("__asked")) === "[]" && X.run('typeof medDueList') === "undefined" && X.run('mrLineHTML("kid_b")') === "" && X.run("mrNowHTML().n") === 0 && X.run('mrAlerts().length') === 0, X.run("__asked")));
   T.ok("…and no device but Mom's reads wellness/meds or wellness/medLog", W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).every(l => l.dev === "dev_mom") && W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).length === 2);
@@ -260,7 +263,8 @@ const FAULTS0 = [
   ["an \"after\" medicine counts from its own last dose", "m", "  return o.at+g*3600000;", "  return (mine?mine.at:o.at)+g*3600000;"],
   ["a set time is due an hour early", "m", "if(d!=null&&d<=now) out.push(", "if(d!=null&&d<=now+3600000) out.push("],
   ["the record loads on any device", "i", "function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&", "function mrHere(){ try{ return true||"],
-  ["the record loads on the LG TV", "i", "&&!(typeof lgLite===\"function\"&&lgLite()); }catch(e){ return false; } }", "; }catch(e){ return false; } }"],
+  ["the record loads on the LG TV", "i", "&&!(typeof lgLite===\"function\"&&lgLite())&&areaOn", "&&areaOn"],
+  ["the record loads with ❤️ Health switched off", "i", "&&areaOn(\"health\"); }catch(e){ return false; } }", "; }catch(e){ return false; } }"],
   ["a course never ends itself", "m", "function medDone(m){ return !!(m&&!m.stopped&&m.end&&medToday()>m.end); }", "function medDone(m){ return false; }"],
   ["a dose never dings", "i", "HB_DING_KINDS.med=1;", ""],
   ["no timer: a dose waits for some other repaint", "m", "  if(next==null) return;\n  try{ medRemT=", "  return;\n  try{ medRemT="],
@@ -274,7 +278,7 @@ const FAULTS0 = [
 const FAULTS = process.env.NOFAULTS ? [] : FAULTS0;   // NOFAULTS=1: the main run only (while writing)
 
 (async () => {
-  console.log("the change is where it should be, and the made-up family's six devices");
+  console.log("the change is where it should be, and the made-up family's seven devices");
   const T = checker(false);
   const grow = await runAll(T, MEDS, SRC);
   console.log("\nplanted faults (" + FAULTS.length + "), each must be caught");

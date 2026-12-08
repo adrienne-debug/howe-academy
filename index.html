@@ -29781,14 +29781,14 @@ function renderMPMeds(el){
 //   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
 //   in 🔴 Now on Home Base, the red number, and the ding on a device in Mom mode" · "A line at the top of that person's list page".
 //   The working out lives in meds.js (medDueList and the rest of its MEDREMIND); this is only the doors. Saves nothing.
-//   Where the medicine record loads: only where Mom mode is really on (momHereReal, the switch WELLPRIV reads for her private
-//   pages), never a kiosk, a kid's or General tablet, Dad's link (hbNotMomDevice) or the LG TV. Anywhere else these three doors
+//   Where the medicine record loads: only where Mom mode is really on (momHereReal, the same switch that keeps her private
+//   pages on her devices), never a kiosk, a kid's or General tablet, Dad's link (hbNotMomDevice) or the LG TV, and only with ❤️ Health on. Anywhere else these three doors
 //   answer nothing and fetch nothing, exactly as before; Dad's link still opens 💊 Medicines through Mom's Day's door, as in slice 6.
 //   The ding plays only where hbDingHere() says (Mom mode really on, not a kiosk or Dad's link), like every other ding.
 HB_DING_KINDS.med=1;
 HB_LIST_GROUPS.splice(1,0,["med","💊 Medicine time"]);
 var _mrAsked=false;
-function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&!(typeof lgLite==="function"&&lgLite()); }catch(e){ return false; } }
+function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&!(typeof lgLite==="function"&&lgLite())&&areaOn("health"); }catch(e){ return false; } }
 function mrOn(){ if(typeof medDueList==="function") return true;
   if(!_mrAsked&&mrHere()){ _mrAsked=true; haLazyLoad("meds").then(function(){ renderAllSoon(); },function(){ _mrAsked=false; }); }
   return false; }
