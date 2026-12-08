@@ -3644,6 +3644,7 @@ function dayRollCheck(){
   try{ if(typeof lwCheck==="function") lwCheck(); }catch(e){}   // 📅 LISTWK: the list week moved (a day roll, a calendar or plan change) → its listener follows
   const now=todayDay();
   if(now===_dayRollSeen) return false;
+  /*HADJ*/try{ if(typeof hadjRoll==="function") hadjRoll(); }catch(e){}   // ❤️ HADJDOOR: a Mom or Dad health item with a start or end date: their lists are built again for the new day/*HADJ_*/
   const wasOnToday=(day===_dayRollSeen);
   _dayRollSeen=now;
   if(wasOnToday) day=now;
@@ -11453,6 +11454,7 @@ function renderSchedule(el){
   // Stage 2: the kid's own "Mom's ready for you" banner — their page only, today only.
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=mlBannerHTML(kid); }catch(e){} }
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=hrKidButtonHTML(kid); }catch(e){} }   // 🙋 NEEDMOM: the kid's own page (hidden when Mom is here)
+  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof mrLineHTML==="function"){ try{ h+=mrLineHTML(kid); }catch(e){} }   // 💊 MEDREMIND: the medicine line (not a checklist row)
   if(day===_todayDay&&momHere()&&!momSchedView){ try{ const _hr=hrMomCardHTML((kid!=="all"&&kid!=="mom")?kid:null); if(_hr) h+='<div style="margin:0 0 10px">'+_hr+'</div>'; }catch(e){} }   // 🙋 NEEDMOM: who asked for Mom → ✓ Helped
   if(momHere()&&schedDayOffOpen) h+=schedRenderDayOffPicker(day);
   if(day===_todayDay&&typeof nstSheetHTML==="function") h+=nstSheetHTML();   // 🎄 HOLTODAY: its sheet, where Kid Off's picker opens
@@ -14450,6 +14452,7 @@ function renderMomsPlanView(el){
   if(mpSubView==='weigh'){ return renderMPWeigh(el); }
   /*MEDS*/if(mpSubView==='meds'&&typeof renderMPMeds==="function"){ return renderMPMeds(el); }   // 💊 MEDS: ❤️ Health ▸ 💊 Medicines (meds.js, lazy)/*MEDS_*/
   /*HPG*/ /* ❤️ HEALTHDOOR: Health ▸ 📋 Today and a page per person */ if(mpSubView==='health'&&typeof renderMPHealth==="function"){ return renderMPHealth(el); }/*HPG_*/
+  /*ANIM*/if(mpSubView==='animals'&&typeof renderMPAnimals==="function"){ return renderMPAnimals(el); }   // 🐾 ANIMALSDOOR: ❤️ Health ▸ 🐾 Animals (house.js, lazy)/*ANIM_*/
   if(mpSubView==='gifts'){ return renderMPGifts(el); }   // 🎁 GIFTS: Mom's Day ▸ 💰 Budget (gifts.js, lazy)
   if(mpSubView==='budget'){ return renderMPBudget(el); }   // 📊 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ Overview
   if(mpSubView==='esa'){ return renderMPEsa(el); }         // 💰 BUDGETTAB: Mom's Day ▸ 💰 Budget ▸ ESA & purchases (esa.js, lazy)
@@ -15319,8 +15322,10 @@ function hhHabitsHTML(only){   // HH_PEOPLE: only = one person (👤 By person �
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
   if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Every daily item. 28 dots = the last 4 weeks, oldest → yesterday, a gap after each week. 🔥 = days in a row ending yesterday.</div>';
+  /*HLV*/if(typeof hlvHabitsLine==="function") h+=hlvHabitsLine(only);/*HLV_*/   // ❤️ HEALTHLEAVES (house.js): health dailies are on the Health tab
+  /*ANIM*/if(typeof anLeftLine==="function") h+=anLeftLine(only?{who:only}:{});   // 🐾 ANIMALS (house.js): animal dailies are on ❤️ Health ▸ 🐾 Animals/*ANIM_*/
   HH_WHO.forEach(function(w){ if(only&&w!==only) return;
-    const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily"); }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
+    const mine=ids.filter(function(id){ const j=jobs[id]; return j.who===w&&j.status!=="retired"&&(!j.cad||j.cad==="daily")/*HLV*/&&!(typeof hlvGone==="function"&&hlvGone(j))/*HLV_*//*ANIM*/&&!(typeof anGone==="function"&&anGone(j))/*ANIM_*/; }).sort(function(a,b){ const A=jobs[a],B=jobs[b]; return (Object.keys(HH_AREAS).indexOf(A.area)-Object.keys(HH_AREAS).indexOf(B.area))||(SL_SLOTS.indexOf(A.slot)-SL_SLOTS.indexOf(B.slot))||((A.order||0)-(B.order||0)); });
     if(!mine.length||w==="grab") return;
     const col=(typeof KID_COLOR!=="undefined"&&KID_COLOR[w])||(w==="mom"?"#6B4C93":"#2C5F8A");
     h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div style="padding:9px 12px;border-left:4px solid '+col+';font-size:14px;font-weight:800">'+hhWhoName(w)+'</div>';
@@ -15754,7 +15759,7 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
 function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||(typeof chpIs==="function"&&chpIs(j)))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
 function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CPAUSE*/(typeof chpStep==="function"?chpStep:function(j,st){ return st; })(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*/; }); }); }); return out; }
-function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
+function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return /*HADJ*/!(typeof hadjOff==="function"&&hadjOff(j))&&/*HADJ_*/j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
   if(hhTakeoverOn()){ _hhWasOn=true; routineCfg2=hhDeriveKids(); morningRoutineCfg={}; _hhRefill(momChoresData,hhDerivePerson("mom")); _hhRefill(dadChoresData,hhDerivePerson("dad")); }
@@ -15932,6 +15937,8 @@ function hhAddSave(){
   if(kind==="project") job.layer="project";   // HH_PROJECTS
   if(kind==="once") job.hold=true;             // HH_ONCEPILE: in the pile until she sends it
   if(hhAdd.trav==="only"&&kid) job.trav="only";   // TRIPMODE
+  /*HTD*/if(kind==="once"&&hhAdd.hfor&&typeof hpgPeople==="function"&&hpgPeople().indexOf(hhAdd.hfor)>=0) job.hfor=hhAdd.hfor;   // HEALTHTODO: a health to-do is filed to its person (health.js httSave)/*HTD_*/
+  /*ANIM*/if(hhAdd.animal&&typeof anTagOk==="function"&&anTagOk(hhAdd.animal)) job.animal=String(hhAdd.animal);   // 🐾 ANIMALSDOOR: a to-do from an animal's page is filed to it/*ANIM_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
@@ -22205,6 +22212,7 @@ function hbAlertItems(){
     const byId={}; (src||[]).forEach(t=>{ if(t&&t.id) byId[t.id]=t; });
     hbClaimedWaiting().forEach(id=>{ const t=byId[id]||{}; add("check",id+"@"+claimed[id],(t.who?nm(t.who)+" — ":"")+(t.title||"a card"),"hb-now"); });
   }catch(e){}
+  try{ if(typeof mrAlerts==="function") mrAlerts().forEach(a=>add("med",a.key,a.label,"hb-now")); }catch(e){}   // 💊 MEDREMIND: a dose due (dings like a person waiting)
   // 🔴 close-out — the yes/no rows in 🔴 Now, study flags, spelling tests to grade
   kids.forEach(k=>{
     try{ rlBooks(k).forEach(b=>{ if(b&&b.finishClaim&&b.status!=="done") add("close","book_"+k+"_"+b.id,nm(k)+" finished "+(b.title||"a book")); }); }catch(e){}
@@ -22451,6 +22459,7 @@ function renderMomsDay(el){
     const _dp=kitDuePrepHTML();
     nowN+=_dp.n; h+=_dp.html;
   }catch(e){}
+  try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
   try{ const _lr=lrNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // LESSONRES: 🧺 check out / order by — due within two days → ✓ Got it
@@ -29720,8 +29729,9 @@ function hpgPeople(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER
 function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(w); }
 function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
   if(hpgShowing()) active='health';
+  /*ANIM*/if(typeof anShowing==="function"&&anShowing()) active='animals';   // 🐾 ANIMALSDOOR: the Animals page draws this row too/*ANIM_*/
   const on=w=>active==='health'&&hpgWho===w;
-  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')+chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
+  return '<div id="mp-health-row" class="mp-sub">'+chip(on('today'),"hpgGo('today')",'📋 Today')+hpgPeople().map(w=>chip(on(w),"hpgGo('"+w+"')",esc(hpgName(w)))).join('')/*ANIM*/+((typeof anChipHTML==="function")?anChipHTML(active,chip):'')/*ANIM_*/+/*HPARENTS*/((typeof hpWeighChip==="function"&&!hpWeighChip(active))?'':/*HPARENTS_*/chip(active==='weigh',"mpGoto('weigh')",'⚖️ Weigh-In')/*HPARENTS*/)/*HPARENTS_*//*MEDS*/+((typeof medChipHTML==="function")?medChipHTML(active,chip):'')/*MEDS_*/+'</div>';
 }
 function hpgGo(w){ hpgWho=(hpgPeople().indexOf(w)>=0)?w:"today"; mpGoto('health'); }
 function hpgShowing(){ try{ return tab==="moms-plan"&&mpSubView==="health"&&!momSchedView; }catch(e){ return false; } }
@@ -29741,7 +29751,27 @@ function renderMPHealth(el){
 // Health page again if it is the one showing. Safe to call any time.
 function healthPageRedraw(){ const c=(typeof document!=="undefined")?document.getElementById("content"):null; if(c&&hpgShowing()&&!String(c.innerHTML||"").includes(HPG_WAIT)) renderMPHealth(c); }
 // ⇢ health.js: HEALTHPAGE
+// ⇢ health.js: HEALTHLOOK
+// ⇢ health.js: HEALTHTODO
 // HEALTHDOOR_END
+// HADJDOOR_START — ❤️ Adjust on Health (slice 2 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05). Her ask
+// 2026-11-17: "so that the health things can be adjusted individually as well"; her answer the same day: "I think they can stay stored
+// where they are currently". The Health card itself is health.js (HEALTHADJ, below its marker): it edits a health item with the chore
+// card's own controls, so it saves the same fields to the same place (household/jobs/<id>). What is new needs a reader on every device,
+// so it lives here:
+//  • Mom's and Dad's health items get a start and an end date (plan §2: "For your list and Dad's, start, end and pause are new code").
+//    hadjOff: a Mom or Dad row with area "health" is off her (his) list on a day before its `from` or after its `to`. Their check marks
+//    are kept by item, never by place, so no other row's tick moves. A kid's row already obeys `from` / `to` (stepWindowOk, in place).
+//  • "Pause until a date" is that start date: the item is off the list, in its place, until the day it comes back (nothing is late
+//    before it, LATE_FROM). The open-ended ⏸ Pause is the chore card's own.
+//  • hadjRoll: at a new day, Mom's and Dad's lists are built again, only when one of their health items has a date (their lists are
+//    built when the table changes; a date that arrives overnight would otherwise wait for the next change).
+// Other families, other rows: a row that is not a Mom or Dad health item, or has no dates, is exactly as before.
+// ⇢ health.js: HEALTHADJ
+function hadjIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
+function hadjOff(j){ if(!j||j.area!=="health"||(j.who!=="mom"&&j.who!=="dad")) return false; const t=_todayStr(); return (hadjIso(j.from)&&t<j.from)||(hadjIso(j.to)&&t>j.to); }
+function hadjRoll(){ const J=hhJobs(); if(Object.keys(J).some(function(id){ const j=J[id]; return j&&j.area==="health"&&(j.who==="mom"||j.who==="dad")&&(hadjIso(j.from)||hadjIso(j.to)); })&&typeof hhMaterialize==="function") hhMaterialize(); }
+// HADJDOOR_END
 // MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
 //   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps
 //   Taken for a kid = her choice per medicine (a parent only, unless "this kid can tap it" is on); "every N hours" counts from when
@@ -29761,8 +29791,8 @@ function medChipHTML(active,chip){ return chip(active==='meds',"mpGoto('meds')",
 function medRowHTML(chip){
   const who=(typeof medWho!=="undefined")?medWho:null, n=w=>(typeof medCountOf==="function")?medCountOf(w):0;
   return '<div id="mp-health-row" class="mp-sub">'+chip(false,"hpgGo('today')",'📋 Today')
-    +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')
-    +chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')+medChipHTML('meds',chip)+'</div>';
+    +hpgPeople().map(w=>chip(w===who,"if(typeof medPick==='function')medPick('"+w+"')",esc(hpgName(w))+(n(w)?' \u00b7 '+n(w):''))).join('')/*ANIM*/+((typeof anChipHTML==="function")?anChipHTML('meds',chip):'')/*ANIM_*/
+    +/*HPARENTS*/((typeof hpWeighChip==="function"&&!hpWeighChip('meds'))?'':/*HPARENTS_*/chip(false,"mpGoto('weigh')",'⚖️ Weigh-In')/*HPARENTS*/)/*HPARENTS_*/+medChipHTML('meds',chip)+'</div>';
 }
 // A person's Health page calls medCardHTML(who) (health.js, typeof-guarded): fetch meds.js the first time one opens, then draw it again
 function medEnsure(){ if(typeof medCardHTML!=="function"&&typeof haLazyLoad==="function") haLazyLoad("meds").then(function(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); },function(){}); }
@@ -29774,6 +29804,74 @@ function renderMPMeds(el){
     function(){ if(tab==="moms-plan"&&mpSubView==="meds") el.innerHTML=top+'<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13px">Couldn’t open that. Try again.</div>'; });
 }
 // MEDS_END
+// HEALTHPARENTS_START — ❤️ Health slice 5, "Mom's and Dad's pages" (PLAN_health_category_2026-11-17.md §4 and slice 5; her "start
+// those other 9", 2026-12-05). The plan, §4: Mom's page holds "⚖️ Weigh-In · 🩸 Period · 🫀 Blood pressure · 🌡 Symptoms. Today's one
+// long page becomes folding cards in the same order, with the same data and the same saves" (drawn open here, not folded: a question
+// for her); Dad's holds "🫀 Blood pressure (the card from Dad's Day, which stays there too)". Her answers 2026-11-18 ("Decided so far" row 5): her Weigh-In is "Yours only"; Dad's own weight
+// page comes later (not built here).
+//   · The cards: health.js HPCARDS (below its marker), in slice 1's slot healthPersonCardsHTML(who). Mom's are renderMPWeigh's own
+//     cards (renderMPWeigh("cards"), one tagged line there), so the numbers and every save are the Weigh-In page's. Dad's is his
+//     Dad's Day card, mdCardBPDad(), which stays on Dad's Day too.
+//   · The ⚖️ Weigh-In chip leaves the Health row where her page shows those cards: Mom here (WELLPRIV's wpHerOk) and Take over on (the
+//     person pages need it). Anywhere else the row is as before: Dad's link keeps the chip and WELLPRIV's lock behind it, and a
+//     family with Take over off keeps the chip. The Weigh-In page itself stays (Home Base's "Full view →" opens it), its chip lit.
+//   · Saves nothing new. Reads no wellness feed: the cards draw what this device already holds (WELLPRIV decides what that is).
+function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the Health row
+  try{
+    if(active==='weigh'&&!(typeof hpgShowing==="function"&&hpgShowing())) return true;   // on the Weigh-In page itself: lit, as before
+    return !((typeof momHere==="function"&&momHere())&&(typeof wpHerOk!=="function"||wpHerOk())&&(typeof hhTakeoverOn==="function"&&hhTakeoverOn()));
+  }catch(e){ return true; }
+}
+// ⇢ health.js: HPCARDS
+// HEALTHPARENTS_END
+// MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
+//   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
+//   in 🔴 Now on Home Base, the red number, and the ding on a device in Mom mode" · "A line at the top of that person's list page".
+//   The working out lives in meds.js (medDueList and the rest of its MEDREMIND); this is only the doors. Saves nothing.
+//   Where the medicine record loads: only where Mom mode is really on (momHereReal, the same switch that keeps her private
+//   pages on her devices), never a kiosk, a kid's or General tablet, Dad's link (hbNotMomDevice) or the LG TV, and only with ❤️ Health on. Anywhere else these three doors
+//   answer nothing and fetch nothing, exactly as before; Dad's link still opens 💊 Medicines through Mom's Day's door, as in slice 6.
+//   The ding plays only where hbDingHere() says (Mom mode really on, not a kiosk or Dad's link), like every other ding.
+HB_DING_KINDS.med=1;
+HB_LIST_GROUPS.splice(1,0,["med","💊 Medicine time"]);
+var _mrAsked=false;
+function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&!(typeof lgLite==="function"&&lgLite())&&areaOn("health"); }catch(e){ return false; } }
+function mrOn(){ if(typeof medDueList==="function") return true;
+  if(!_mrAsked&&mrHere()){ _mrAsked=true; haLazyLoad("meds").then(function(){ renderAllSoon(); },function(){ _mrAsked=false; }); }
+  return false; }
+function mrAlerts(){ return mrOn()?medAlertList():[]; }
+function mrNowHTML(){ return mrOn()?medNowHTML():{n:0,html:""}; }
+function mrLineHTML(k){ return mrOn()?medLineHTML(k):""; }
+// MEDREMIND_END
+// ANIMALSDOOR_START — 🐾 Animals inside ❤️ Health (slice 8 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05).
+// Her question 11/17: "Should animals be its own tab, or should animals go into health"; her answer 11/18: "animals inside health";
+// her rule 11/17 "Yes, every area": a page per animal with Now · To do · Schedule. This block is only the door: the 🐾 Animals chip
+// on the Health row (once the family has an animal or an animal chore), the page's route (mpSubView 'animals'), 📋 Today's 🐾 slot,
+// and a to-do's tag. The pages are house.js (ANIMALS), fetched when they open. The rows stay in household/jobs and on every list
+// exactly as now. Saves, only on her tap (house.js): household/animals/<id> (her list), household/jobs/<id>/animal (a row's tag).
+AREA_VIEWS.animals=["health"];      // 🧩 AREAS: goes with ❤️ Health
+SS_OTHER_VIEWS.push("animals");     // not a Today page: no jump row
+var anWho="";   // the Animals page showing: "" = the list, else an animal's id (this device's memory only)
+function anList(){ const A=(typeof householdData!=="undefined")&&householdData&&householdData.animals; return (A&&typeof A==="object")?A:{}; }
+function anIds(){ const A=anList(); return Object.keys(A).filter(function(k){ return A[k]&&typeof A[k]==="object"&&A[k].name; }).sort(function(a,b){ return ((+A[a].order||0)-(+A[b].order||0))||((+A[a].ts||0)-(+A[b].ts||0))||(a<b?-1:1); }); }
+function anCare(j){ return !!j&&j.area==="animals"&&j.status!=="retired"; }
+function anAny(){ if(anIds().length) return true; const J=hhJobs(); return Object.keys(J).some(function(id){ return anCare(J[id]); }); }
+function anShowing(){ try{ return tab==="moms-plan"&&mpSubView==="animals"&&!momSchedView; }catch(e){ return false; } }
+function anChipHTML(active,chip){ return anAny()?chip(active==='animals',"anGo('')",'🐾 Animals'):''; }
+function anGo(id){ anWho=(id&&anIds().indexOf(String(id))>=0)?String(id):""; mpGoto('animals'); }
+function anTagOk(aid){ return !!aid&&anIds().indexOf(String(aid))>=0; }
+const AN_WAIT="the Animals page"; var anFail=false;
+function anHouse(){ if(typeof haLazyReady==="function"&&haLazyReady("house")) return true;   // the pages are house.js's
+  if(typeof haLazyLoad==="function") haLazyLoad("house").then(function(){ anFail=false; if(typeof healthPageRedraw==="function") healthPageRedraw(); if(anShowing()){ const c=document.getElementById("content"); if(c&&String(c.innerHTML||"").indexOf(AN_WAIT)>=0) renderMPAnimals(c); } },function(){ anFail=true; if(typeof healthPageRedraw==="function") healthPageRedraw(); if(anShowing()){ const c=document.getElementById("content"); if(c&&String(c.innerHTML||"").indexOf(AN_WAIT)>=0) c.innerHTML=mwBanner('Your animals and their care')+mpSubnav('weigh')+'<div style="padding:40px;text-align:center;color:var(--muted)">Couldn’t load the Animals page. Check the internet and tap 🐾 Animals again.</div>'; } });
+  return false; }
+function healthAnimalsHTML(){ if(!anAny()) return ''; if(anHouse()&&typeof anTodayHTML==="function") return anTodayHTML(); return '<div style="font-size:12px;color:var(--muted);padding:8px 2px">'+(anFail?'Couldn’t load 🐾 Animals. Check the internet and tap ❤️ Health again.':'⏳ Loading 🐾 Animals…')+'</div>'; }   // 📋 Today's slot (health.js)
+function renderMPAnimals(el){
+  const top=mwBanner('Your animals and their care')+mpSubnav('weigh');   // ❤️ Health lit; hpgRowHTML lights 🐾
+  if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">🔒 Mom only.</div>'; return; }
+  if(anHouse()&&typeof anRender==="function"){ anRender(el,top); return; }
+  el.innerHTML=top+rlLoadingHTML(AN_WAIT);
+}
+// ANIMALSDOOR_END
 // BUDGETTAB_START — 💰 Budget gets a sub-row of its own, like Kitchen and School: 📊 Overview · 🎁 Gifts · 💰 ESA & purchases
 // (her ask 2026-11-20: "this is also where the ESA grant and stuff … a new tab in Mom's Day called budget"; her pick "Budget only" —
 // the ESA page moves in and Mom HQ loses its row. Slices 4 + 8 of PLAN_gift_tracker_budget_2026-11-20.md.)
@@ -30340,6 +30438,7 @@ function renderMPWeigh(el){
     <div class="note" style="margin-top:9px">Comparisons line up the <b>same cycle day, 4 weeks apart</b> — so a premenstrual bump isn't mistaken for fat. Truest read is <b>follicular (days ~7–12)</b>.</div>
   </div></details>`;
 
+  /*HPARENTS*/if(el==="cards") return '<div class="mwv" style="display:flex;flex-direction:column;gap:11px;margin-bottom:10px"><style>'+MW_CSS+'</style>'+currentCard+(mwCycleShown()?periodCard:'')+comparisonCard+trendCard+logCard+bpCard+symCard+historyCard+(mwCycleShown()?cycleCard:'')+'</div>';   // ❤️ HEALTHPARENTS: the same cards, same order, for Mom's Health page/*HPARENTS_*/
   el.innerHTML=`<div class="mwv" style="font-family:'DM Sans',sans-serif;padding-bottom:28px">
     <style>${MW_CSS}</style>
     ${mwBanner(own?'Weekly weigh-in · read against your cycle':'Weekly weigh-in')}

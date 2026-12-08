@@ -180,7 +180,7 @@ function reach(raw) {
   const all = U.concat(H); const names = new Set(HNAMES);
   const seen = new Map(), q = [], bad = [];
   U.forEach(u => { if (names.has(u.name) || LOADER.has(u.name)) return; const hit = HNAMES.find(n => mention(u.text, n)); if (hit) { seen.set(u.name, hit); q.push(u); } });
-  while (q.length) { const u = q.shift(); if (u.name === "renderHousehold" || u.name === "ledgerOpen" || u.name === "flagUndo" || u.name === "tripTravGo" || u.name === "holListGo" || u.name === "nfDoneAgainGo" || u.name === "lmOpen" || u.name === "lmPaint") continue;   /* 🧺 LAUNDRYMGR: the Laundry manager pop-up, opened only by its button's tap (lmOpen); lmPaint draws only while it is open (test_laundry_manager.js) */   /* 🎄 HOLHOME: the break form's and the break card's "Pick the holiday list" tap (Mom) */   /* 🏁 NFDONESET: Settings ▸ ✎ Go through set-up again, a tap (Mom) */   /* 🧳 TRIPMODE: the break form's "What travels?" tap (Mom) */   // 📒 LEDGER (L1): the ledger's own door, a tap (Mom mode / Dad's link) · L5 FLAGONE: the 🚩 "undo" on the Click-off Log and 🧾, a tap (Mom / Dad's code)
+  while (q.length) { const u = q.shift(); if (u.name === "renderHousehold" || u.name === "ledgerOpen" || u.name === "flagUndo" || u.name === "tripTravGo" || u.name === "holListGo" || u.name === "nfDoneAgainGo" || u.name === "lmOpen" || u.name === "lmPaint" || u.name === "renderMPAnimals" || u.name === "healthAnimalsHTML") continue;   /* 🐾 ANIMALSDOOR (Health slice 8, 2026-12-05): ❤️ Health ▸ 🐾 Animals is a house.js page (Mom only), and 📋 Today's 🐾 slot draws from it only once house.js is in (anHouse); test_health_animals.js */   /* 🧺 LAUNDRYMGR: the Laundry manager pop-up, opened only by its button's tap (lmOpen); lmPaint draws only while it is open (test_laundry_manager.js) */   /* 🎄 HOLHOME: the break form's and the break card's "Pick the holiday list" tap (Mom) */   /* 🏁 NFDONESET: Settings ▸ ✎ Go through set-up again, a tap (Mom) */   /* 🧳 TRIPMODE: the break form's "What travels?" tap (Mom) */   // 📒 LEDGER (L1): the ledger's own door, a tap (Mom mode / Dad's link) · L5 FLAGONE: the 🚩 "undo" on the Click-off Log and 🧾, a tap (Mom / Dad's code)
     if (u.name.startsWith("<")) { bad.push(u.name + " ← " + seen.get(u.name)); continue; }
     const by = all.filter(v => v !== u && !names.has(v.name) && v.file === "index.html" && mention(v.text, u.name));
     const byHouse = H.some(v => mention(v.text, u.name));
@@ -201,8 +201,25 @@ function reach(raw) {
   for (let i = a + 1; i < b; i++) for (const n of HNAMES) { const l = cmL[i]; if (l.indexOf(n) < 0 || !mention(l, n)) continue;
     if (!new RegExp("typeof\\s+(window\\.)?" + n.replace(/\$/g, "\\$") + "(?![\\w$])|window\\." + n.replace(/\$/g, "\\$") + "(?![\\w$])").test(l)) bare.push((i + 1) + " " + n); }
   ok("every mention of a house.js name in index.html is typeof-guarded on its line", bare.length === 0, bare.slice(0, 8));
-  const others = []; OTHER.forEach(f => { const t = P.scanJs(fs.readFileSync(path.join(DIR, f), "utf8")).cm; MOVED.forEach(n => { if (mention(t, n)) others.push(f + " " + n); }); });
+  // ❤️ HEALTHADJ (Health slice 2, 2026-12-07): the Health card is built from the chore card's own controls, so health.js's HEALTHADJ block
+  // names house.js functions. It fetches house.js first (haLazyLoad("house")) and calls none of them before it is here (typeof hcCtl).
+  // The rest of health.js, and every other file, still names none of them.
+  const HAJS = fs.readFileSync(path.join(DIR, "health.js"), "utf8"), HADJB = HAJS.slice(HAJS.indexOf("// HEALTHADJ_START"), HAJS.indexOf("// HEALTHADJ_END"));
+  ok("health.js's HEALTHADJ fetches house.js before it uses the chore card's controls", /haLazyLoad\("house"\)/.test(HADJB) && /if\(typeof hcCtl!=="function"\) return wrap\(/.test(HADJB));
+  // 📝 HEALTHTODO (Health slice 2b, 2026-12-07): a person’s Health page shows the room To do’s own rows and the rooms’ week card’s own
+  // days, so health.js’s HEALTHTODO block names house.js functions. It is the one exception, and only that block: it loads house.js itself
+  // (httHouse → haLazyLoad("house")) and both its cards draw “⏳ Loading…” until it lands (test_health_todo.js §2 runs that). The rest of
+  // health.js, and every other .js file, may name none.
+  const HADJ_RE = /^\/\/ HEALTHADJ_START[\s\S]*?^\/\/ HEALTHADJ_END\n/m;   // HEALTHADJ (slice 2): its own exception, checked above
+  const HTD_RE = /^\/\/ HEALTHTODO_START[\s\S]*?^\/\/ HEALTHTODO_END\n/m;
+  const othersOf = files => { const out = []; Object.keys(files).forEach(f => { const t = P.scanJs(f === "health.js" ? files[f].replace(HTD_RE, "").replace(HADJ_RE, "") : files[f]).cm; MOVED.forEach(n => { if (mention(t, n)) out.push(f + " " + n); }); }); return out; };
+  const FILES = {}; OTHER.forEach(f => { FILES[f] = fs.readFileSync(path.join(DIR, f), "utf8"); });
+  const others = othersOf(FILES);
   ok("no other .js file (" + OTHER.length + " of them) mentions a moved name", others.length === 0, others);
+  { const hb = ((FILES["health.js"] || "").match(HTD_RE) || [""])[0], waits = n => { const i = hb.indexOf("function " + n + "("); return i >= 0 && /^[^\n]*\n[^\n]*if\(!httHouse\(\)\) return httWait\(/.test(hb.slice(i)); };
+    ok("…the one exception, health.js’s HEALTHTODO block, loads house.js itself and both its cards wait for it (healthTodoHTML, healthScheduleHTML)", /haLazyLoad\("house"\)/.test(hb) && waits("healthTodoHTML") && waits("healthScheduleHTML"));
+    const planted = Object.assign({}, FILES, { "health.js": FILES["health.js"].replace("// HEALTHPAGE_END", "function hpgPlanted(){ return hwOrder({},{}); }\n// HEALTHPAGE_END") });
+    ok("…and a house.js name planted in health.js outside that block is caught", planted["health.js"] !== FILES["health.js"] && othersOf(planted).indexOf("health.js hwOrder") >= 0); }
   const eng = P.scanJs(blockOf(RAW, "HOUSEENG", "HOUSEENG")).cm, engUse = MOVED.filter(n => mention(eng, n));
   ok("HOUSEENG (step 4 moves it into the page) reads none of the moved names", eng.length > 1000 && engUse.length === 0, engUse);
 }

@@ -88,7 +88,8 @@ console.log("── (5) not changed; nothing written ──");
   ok("no Firebase write from any of it", T.writes.length===0, T.writes);
   let base=""; try{ base=cp.execSync("git show origin/main:index.html",{cwd:__dirname,encoding:"utf8",maxBuffer:1<<28}); }catch(e){}
   if(base){ ok("Mom's schedule laundry (MOMSCHED_LAUNDRY) is byte-for-byte main's", cut("// MOMSCHED_LAUNDRY_START","// MOMSCHED_LAUNDRY_END",base)===MS);
-    ok("the Home Base badge list (hbAlertItems) is byte-for-byte main's", slice("hbAlertItems")===(()=>{ const i=base.indexOf("function hbAlertItems("); let d=0; for(let k=base.indexOf("{",i);k<base.length;k++){ if(base[k]==="{")d++; else if(base[k]==="}"){ d--; if(d===0) return base.slice(i,k+1);} } })());
+    const unMR=s=>String(s).replace(/\n[^\n]*\/\/ 💊 MEDREMIND[^\n]*/g,"");   // 💊 MEDREMIND (2026-12-07): one tagged line in hbAlertItems (a dose due), normalized away on both sides; test_med_remind.js covers it
+    ok("the Home Base badge list (hbAlertItems) is byte-for-byte main's", unMR(slice("hbAlertItems"))===unMR((()=>{ const i=base.indexOf("function hbAlertItems("); let d=0; for(let k=base.indexOf("{",i);k<base.length;k++){ if(base[k]==="{")d++; else if(base[k]==="}"){ d--; if(d===0) return base.slice(i,k+1);} } })()));
     ok("laundryNudgeList / laundryNudgeKind (which loads, which clocks) are main's", slice("laundryNudgeList")===cut("function laundryNudgeList(","function laundryNudgeRowHTML(",base).trim()&&base.includes(slice("laundryNudgeKind"))); }
   else console.log("  (skip — no origin/main to compare)");
 }

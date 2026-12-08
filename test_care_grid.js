@@ -22,9 +22,13 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const CGO = require(path.join(__dirname, "test_fixtures", "care_grid_out.js"));
-const INDEX = process.env.CG_INDEX || path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
-const HJS = fs.readFileSync(process.env.CG_HOUSE || path.join(__dirname, "house.js"), "utf8");
-const B_SRC = CGO.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), B_HJS = CGO.out(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+// 🐾 ANIMALS (Health slice 8, 2026-12-05): a newer slice, taken out of every copy here. With it in, the animal care rows leave the
+// Household pages (their 📅 Schedule included) for ❤️ Health ▸ 🐾 Animals; test_health_animals.js checks that side.
+const ANO = require(path.join(__dirname, "test_fixtures", "animals_out.js"));
+const INDEX0 = process.env.CG_INDEX || path.join(__dirname, "index.html"), SRC = ANO.out(fs.readFileSync(INDEX0, "utf8"));
+const INDEX = path.join(os.tmpdir(), "care_grid_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC); process.on("exit", () => { try { fs.unlinkSync(INDEX); } catch (e) { } });
+const HJS = ANO.outHouse(fs.readFileSync(process.env.CG_HOUSE || path.join(__dirname, "house.js"), "utf8"));
+const B_SRC = CGO.out(ANO.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))), B_HJS = CGO.out(ANO.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));
 const FX = HW.FX;
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
@@ -289,7 +293,8 @@ async function replay(o, from, to, each) {
   const hp = JSON.parse(W.R("JSON.stringify(hpRun().slice(0,7).map(function(p){ var o={}; Object.keys(p.plan).forEach(function(id){ if(p.plan[id].own) o[id]=p.plan[id].who; }); return [p.iso,o]; }))"));
   ok("🔭 / 📅 the look-ahead lays the care rows with their owners (showers Mon / Wed, cage Tue, crickets every 3 days)", hp.some(x => x[1].h_b_shower === "kid_b") && hp.some(x => x[1].an_b_cage === "kid_b") && hp.some(x => x[1].an_c_crick === "kid_c") && hp.every(x => Object.keys(x[1]).every(id => x[1][id] === W.job(id).who)), hp);
   const wk = W.R("(function(){ try{ var d=hwWeekData({k:'who',id:'kid_b'},1); return JSON.stringify(d.map(function(x){ return [x.iso,Object.keys(x.cells||{})]; })); }catch(e){ return String(e); } })()");
-  ok("📅 Schedule next week (kid_b): the cage on Tue, the shower Mon / Wed / Fri", /"2026-12-22",\[[^\]]*"an_b_cage"/.test(wk) && /"2026-12-21",\[[^\]]*"h_b_shower"/.test(wk), wk.slice(0, 400));
+  const hlv = W.R('typeof hlvOn==="function"&&hlvOn()') === true;   // ❤️ HEALTHLEAVES (Health slice 4, 2026-12-07): a health row is not drawn on Household's 📅 Schedule; ❤️ Health shows it
+  ok("📅 Schedule next week (kid_b): the cage on Tue, the shower Mon / Wed / Fri" + (hlv ? " (the shower is a health row: on ❤️ Health now, not here)" : ""), /"2026-12-22",\[[^\]]*"an_b_cage"/.test(wk) && (hlv ? !/"h_b_shower"/.test(wk) : /"2026-12-21",\[[^\]]*"h_b_shower"/.test(wk)), wk.slice(0, 400));
 
   // ── a trip and a break: the old rows, as before ──
   const ho = JSON.parse(W.R("(function(){ var X={t:_hhDayNum(_todayStr())}, j=hhJobs().an_b_cage; return JSON.stringify([hoStored('an_b_cage',j,_hhDayNum('2026-12-08'),null,X),hoStored('an_b_cage',j,_hhDayNum('2026-12-15'),null,X)||null,hoStored('an_b_cage',j,_hhDayNum('2026-12-01'),null,X)===undefined,hoStored('h_b_shower',hhJobs().h_b_shower,_hhDayNum('2026-12-04'),null,X)===undefined]); })()"));

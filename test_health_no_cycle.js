@@ -21,7 +21,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const SB = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "living_demo_family.json"), "utf8"));
 const INDEX = path.join(__dirname, "index.html");
-const src = fs.readFileSync(INDEX, "utf8");
+const src = require(path.join(__dirname, "test_fixtures", "health_parents_out.js")).out(fs.readFileSync(INDEX, "utf8"));   // HEALTHPARENTS (Health slice 5, 2026-12-05): a newer slice, taken out (its cards line reads mwCycleShown; test_health_parents.js checks it)
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {

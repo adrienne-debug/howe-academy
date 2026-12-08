@@ -67,6 +67,7 @@ const KRO = require(path.join(__dirname, "test_fixtures", "kitchen_room_out.js")
 const KSO = require(path.join(__dirname, "test_fixtures", "keep_scroll_out.js")).out;   // KEEPSCROLL
 const RLR = require(path.join(__dirname, "test_fixtures", "rl_redraw_out.js")).out;   // RLREDRAW
 const MEDSO = require(path.join(__dirname, "test_fixtures", "meds_out.js")).out;   // MEDS (💊 Medicines, 2026-12-05)
+const HWAVE = require(path.join(__dirname, "test_fixtures", "health_wave_out.js"));   // the Health wave (slices 2, 2b, 4, 5, 7, 8; one bundle 2026-12-08): taken out on both sides
 const NBWO = require(path.join(__dirname, "test_fixtures", "nbwording_out.js")).out;   // NBWORDING (2026-12-07): a newer slice, taken out on both sides too
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } }
@@ -103,7 +104,7 @@ const BLOCK = sliceIn(src, "// DRILLPAUSE_START", "// DRILLPAUSE_END"), SHEET = 
   ok("the sheet writes only through drPlanWrite (no db of its own), Mom only, and never a dialog", !/db\.ref|\.set\(|\.update\(/.test(scode) && (scode.match(/drPlanWrite\(/g) || []).length === 1 && /_drMom\(\)/.test(scode) && !/confirm\(|alert\(|prompt\(/.test(scode + code));
   ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
   ok("stripped: no trace left", !/DRILLPAUSE|retrPausedOn|retrPauseOf|drPause|pausedKinds|drPlanMirrorLeaf|_dpKinds|_dpLeaf/.test(stripPause(src)));
-  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", NBWO(stripPause(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(src))))))))))) === NBWO(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(BASE)))))))))));   // BREAKSTAND (2026-12-03) CHOREPAUSE (2026-12-04), HSCHED, KITCHENROOM, KEEPSCROLL, RLREDRAW, CAREGRID, HEALTHPAGE and MEDS (2026-12-05) taken out on both sides: newer slices (their own tests check them)
+  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", NBWO(stripPause(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(HWAVE.out(src)))))))))))) === NBWO(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(HWAVE.out(BASE))))))))))));   // BREAKSTAND (2026-12-03) CHOREPAUSE (2026-12-04), HSCHED, KITCHENROOM, KEEPSCROLL, RLREDRAW, CAREGRID, HEALTHPAGE and MEDS (2026-12-05), the Health wave (2026-12-08) and NBWORDING (2026-12-07) taken out on both sides
   if (MAIN) {
     const S0 = stripPause(src);
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"], ["// SCHOOLEND_START", "// SCHOOLEND_END"],

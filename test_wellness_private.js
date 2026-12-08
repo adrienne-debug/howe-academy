@@ -25,6 +25,7 @@
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;
+const HPAO = require(path.join(__dirname, "test_fixtures", "health_parents_out.js")).out;   // HEALTHPARENTS (Health slice 5, 2026-12-05): a newer slice that names WELLPRIV in its comments, taken out before the no-trace checks
 const FX = require(path.join(__dirname, "test_fixtures", "living_demo_family.json"));
 const INDEX = path.join(__dirname, "index.html");
 const SRC = fs.readFileSync(INDEX, "utf8");
@@ -183,8 +184,8 @@ async function checks(idx, B) {
   ok("no 🔀 anywhere in index.html", SRC.indexOf("\u{1F500}") < 0);
   let BASE = ""; try { const mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); BASE = cp.execSync("git show " + mb + ":index.html", { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { BASE = ""; }
   if (BASE && BASE.indexOf("WELLPRIV") < 0) ok("taken out (test_fixtures/wellpriv_out.js) = the tree the branch grew from, byte for byte", WPO(SRC) === BASE);
-  else if (BASE) ok("merged: taken out, nothing of WELLPRIV is left", !/WELLPRIV|wpFeedSkip|wpStart|wpHerPage|_wpF\b/.test(WPO(SRC)));
-  ok("taken out: no trace left", !/WELLPRIV|wpFeedSkip|wpStart|wpHerPage|wpLock|_wpF\b/.test(WPO(SRC)));
+  else if (BASE) ok("merged: taken out, nothing of WELLPRIV is left", !/WELLPRIV|wpFeedSkip|wpStart|wpHerPage|_wpF\b/.test(WPO(HPAO(SRC))));
+  ok("taken out: no trace left", !/WELLPRIV|wpFeedSkip|wpStart|wpHerPage|wpLock|_wpF\b/.test(WPO(HPAO(SRC))));
 
   // the app before, once
   console.log("\n── the app before (WELLPRIV taken out): each device's reads and pages ──");

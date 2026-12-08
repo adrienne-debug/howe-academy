@@ -158,7 +158,7 @@ async function replay(mode, L, days, index, hjs) {
   for (let n = 0; n < days; n++) { const d = new Date(2026, 10, 16 + n), dn = DN[d.getDay()], at = (h) => S.w.at(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, 0);
     await at(7); shots.push(J(W.lists(S.B, { days: [dn] })));
     await at(16); for (const k of ["kid_a", "kid_b", "kid_c"]) { S.B.run("(function(){ const st=rtStepsFor('chores','" + k + "',false,'" + dn + "')||[]; const i=st.findIndex(function(s){ return s&&s.house; }); if(i>=0) toggleRtStep('chores','" + k + "',i); })()"); await S.w.flush(); }
-    await at(18); shots.push((index ? (x => x) : require("./test_fixtures/done_on_a_date_out.js").noBtn)(J(W.lists(S.B, { days: [dn] })) + S.A.run("try{ hhRender(); }catch(e){} ['kid_a','kid_b','kid_c','mom'].map(function(w){ hpSel=w; return hpPersonHTML().replace(typeof hoCardHTML==='function'?hoCardHTML():'',''); }).join('')"))); }   // DONEON (2026-12-04): today's ✓ Done… buttons are not in 3d275fac
+    await at(18); shots.push((index ? (x => x) : require("./test_fixtures/done_on_a_date_out.js").noBtn)(J(W.lists(S.B, { days: [dn] })) + S.A.run("if(typeof hlvOn==='function') hlvOn=function(){ return false; }; try{ hhRender(); }catch(e){} ['kid_a','kid_b','kid_c','mom'].map(function(w){ hpSel=w; return hpPersonHTML().replace(typeof hoCardHTML==='function'?hoCardHTML():'',''); }).join('')"))); }   // DONEON (2026-12-04): today's ✓ Done… buttons are not in 3d275fac · HEALTHLEAVES (2026-12-07): not in 3d275fac either; its gate off here (hlvOn), which test_health_leaves_house.js checks is byte for byte the app before
   const H = J(S.w.get("houseDay") || {});
   return { shots, writes: writes(S.w, 0).join("\n"), tree: J(S.w.db.tree.root), moved: H.split('"why":"moved"').length - 1, done: H.split('"done":{').length - 1 }; }
 
@@ -192,7 +192,7 @@ if (HAVE_BASE) { const S = await mkApp("on", winHH("on", {}), BASE, BHJS); await
 
 // HOUSEQUIET (slice B of the missed-chores design, 2026-11-23) changes on purpose what the Household pages draw (test_house_quiet.js);
 // every caller asks typeof first, so this comparison with the app before runs on house.js with that block cut out.
-const noQ = s0 => ["HOUSEQUIET", "HOUSEMIXSET", "GROWNUPCYCLE_UI"].reduce((s, k) => { const i = s.indexOf("// " + k + "_START"); return i < 0 ? s : s.slice(0, i) + s.slice(s.indexOf("\n", s.indexOf("// " + k + "_END")) + 1); }, s0);   // + HOUSEMIXSET (step 7 slice 2): Mom's "Mixed in" line on 👤 By person   // + GROWNUPCYCLE_UI (2026-12-03): the 👪 Grown-ups take a turn card on 👤 By person
+const noQ = s0 => ["HOUSEQUIET", "HOUSEMIXSET", "GROWNUPCYCLE_UI", "ANIMALS"].reduce((s, k) => { const i = s.indexOf("// " + k + "_START"); return i < 0 ? s : s.slice(0, i) + s.slice(s.indexOf("\n", s.indexOf("// " + k + "_END")) + 1); }, s0);   // + HOUSEMIXSET (step 7 slice 2): Mom's "Mixed in" line on 👤 By person   // + GROWNUPCYCLE_UI (2026-12-03): the 👪 Grown-ups take a turn card on 👤 By person   // + ANIMALS (Health slice 8, 2026-12-05): the animal rows leave 👤 By person for ❤️ Health ▸ 🐾 Animals (test_health_animals.js)
 console.log("\n── 4 · the whole app, everyone at one level, chores at mixed levels: = " + WAS + " ──");
 if (HAVE_BASE) for (const mode of ["off", "preview", "on"]) for (const L of [1, 2, 3]) {
   if (mode !== "on" && L === 3) continue;   // off / preview never read the plan for lists; levels 1 and 2 cover them
