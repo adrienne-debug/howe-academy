@@ -112,7 +112,7 @@ const ids = h => (h.match(/\sid="([^"]+)"/g) || []).map(x => x.slice(5, -1));
 // the two cards, as Household ▸ Laundry draws them (the very lines of hhLaundryHTML)
 const CARDS = 'var __c=""; try{ if(typeof llWeekCardHTML==="function"&&typeof laundryLine!=="undefined"){ if(typeof hwLaundryCardHTML==="function") __c+=hwLaundryCardHTML(); else __c+=llWeekCardHTML(); } }catch(e){} try{ __c+=llCardHTML(true); }catch(e){} __c';
 const MYDAY_MARK = "data-mdw=\"laundry\"";   // My day's Laundry widget (Mom's Day / Dad's Day)
-const HH_MARK = "hhGo('laundry')";             // Household's own sub-nav
+const HH_MARK = "hhtGo('laundry')";            // Household's own sub-nav (HHTABS 2026-12-08: the row taps through hhtGo)
 
 (async () => {
   // ═══ a. where the button shows, and where it does not ═════════════════════════════════════════════════════════════════

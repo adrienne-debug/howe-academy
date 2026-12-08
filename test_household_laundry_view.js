@@ -34,7 +34,7 @@ console.log("1. Which rows are laundry");
 }
 console.log("2. The view");
 { const c=mk({machines:{l1:{label:"Towels",stage:"dryer",ts:1}}}); c.hhGo("laundry"); const el={}; c.renderHousehold(el); const h=el.innerHTML;
-  ok("the 🧺 Laundry chip and the machines card: Towels in the dryer since 9:05", /hhGo\('laundry'\)/.test(h)&&/🌀 Towels <span[^>]*>· dryer · since 9:05 AM/.test(h));
+  ok("the 🧺 Laundry chip and the machines card: Towels in the dryer since 9:05", /hhtGo\('laundry'\)/.test(h)&&/🌀 Towels <span[^>]*>· dryer · since 9:05 AM/.test(h));
   const k=mk({noMom:true}); k.hhGo("laundry"); const e2={}; k.renderHousehold(e2); ok("a kid's device: the readout, no edit or send buttons", /🧺 In the machines/.test(e2.innerHTML)&&!/hhEditToggle\(/.test(e2.innerHTML)&&!/hhOnceSend\(/.test(e2.innerHTML));
   ok("her 2026-10-18 'erase all three': no chore grid, no chore-row every few weeks, no once pile on the laundry tab", !/hhLaundryCellPick\(/.test(h)&&!/Wash the shower mats|Wash the boys' curtains/.test(h)&&!/☑️ Once ·/.test(h)&&!/The same rows as everywhere else/.test(h));
   ok("nothing written by any of it", c.writes.length===0&&k.writes.length===0);

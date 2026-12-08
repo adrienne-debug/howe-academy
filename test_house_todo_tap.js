@@ -36,9 +36,8 @@ const person = (c, who) => { c.get('hhView="person"; hpSel=' + J(who)); return c
 const PLACES = {
   "a room's 📝 To do": c => c.rtdHTML("kitchen") + c.rtdHTML("bathdown") + c.rtdHTML("living") + c.rtdHTML("entry") + c.rtdHTML(""),
   "🏠 Whole house 📝 To do": c => c.htdHTML(),
-  "👤 By person 📝 To do": c => PEOPLE.map(w => c.htdPersonHTML(w)).join(""),
-  "☑️ the pile under ⋯ More": c => c.hhOnceHTML()
-};
+  "👤 By person 📝 To do": c => PEOPLE.map(w => c.htdPersonHTML(w)).join("")
+};   // HHTABS (2026-12-08, her "Yes, that row"): the ☑️ pile page is gone; its rows are these, its ✓ Done rows are on 📋 All chores
 // Each tapped span: [id, the span's text]. A tapped span is <span onclick="hcOpen('<id>')" style="cursor:pointer…">…</span> (nested spans inside).
 const taps = h => { const out = [], re = /<span onclick="hcOpen\('([^']*)'\)" style="cursor:pointer[^"]*">/g; let m;
   while ((m = re.exec(h))) { let d = 1, k = re.lastIndex; const t = /<(\/?)span\b[^>]*>/g; t.lastIndex = k; let x; while (d && (x = t.exec(h))) { d += x[1] ? -1 : 1; if (!d) out.push([m[1], h.slice(k, x.index)]); } }
@@ -71,12 +70,12 @@ for (const [name, draw] of Object.entries(PLACES)) {
   ok("By person: a sent row (on Cal's list) and a waiting row (Cal can do) both have it", T.includes("o_sent") && T.includes("o_lost"), T); }
 { const c = mkT(), h = c.rtdHTML("kitchen"), T = taps(h).map(x => x[0]);
   ok("a room's To do: waiting, sent rows have it", T.includes("o_drawer") && T.includes("o_shelf") && T.includes("o_sent"), T); }
-{ const c = mkT(), h = c.hhOnceHTML(), i = h.indexOf("✓ Done");
-  ok("the pile: the ✓ Done (retired) row has it too", i > 0 && taps(h.slice(i)).some(x => x[0] === "o_gone")); }
+{ const c = mkT(), h = c.hhRowHTML("o_gone", c.hhJobs().o_gone);
+  ok("a ✓ Done (retired) one-time job: its 📋 All chores row (HHTABS) opens its card with ✎", c.hhJobs().o_gone.status === "retired" && /hcOpen\('o_gone'\)/.test(h) && /line-through/.test(h)); }
 
 console.log("\n── the tap opens that job's card and writes nothing ──");
 const VIEWS = { "a room's 📝 To do": ['hhView="rooms"; hhRmSel="kitchen";', c => c.rtdHTML("kitchen")], "🏠 Whole house 📝 To do": ['hhView="rooms"; hhRmSel="";', c => c.htdHTML()],
-  "👤 By person 📝 To do": ['hhView="person"; hpSel="ben";', c => c.htdPersonHTML("ben")], "☑️ the pile under ⋯ More": ['hhView="once";', c => c.hhOnceHTML()] };
+  "👤 By person 📝 To do": ['hhView="person"; hpSel="ben";', c => c.htdPersonHTML("ben")] };
 for (const [name, [view, draw]] of Object.entries(VIEWS)) for (const mode of ["", "ticked", "dry"]) {
   const mkc = () => mode === "ticked" ? ticked() : mkT({ dry: mode === "dry" });
   const c0 = mkc(), list = [...new Set(handlers(draw(c0)).filter(x => /^hcOpen/.test(x)))]; let good = list.length > 0; const bad = [];
@@ -109,16 +108,16 @@ console.log("\n── an edit on the card shows in all four places ──");
 { const c = mkT(); c.hcOpen("o_shelf"); const lab = handlers(c.hcCardHTML()).find(t => t === "hhEditField('o_shelf','label',this)");
   runIn(c, lab, "Fix the tall shelf");
   ok("the card's name field writes only the name (one update)", J(c.writes) === J([["update", "", { "household/jobs/o_shelf/label": "Fix the tall shelf" }]]), c.writes);
-  const all = [c.rtdHTML("kitchen"), c.htdHTML(), c.htdPersonHTML("ben"), c.hhOnceHTML()];
-  ok("…and the new name is on the room To do, Whole house, By person (Ben) and the pile; the old one nowhere", all.every(h => taps(h).some(x => x[0] === "o_shelf" && x[1].indexOf("Fix the tall shelf") === 0)) && all.every(h => !/>Fix the shelf</.test(h) && !/>Fix the shelf<span/.test(h)), all.map(h => taps(h).filter(x => x[0] === "o_shelf").map(x => x[1].slice(0, 25))));
+  const all = [c.rtdHTML("kitchen"), c.htdHTML(), c.htdPersonHTML("ben")];
+  ok("…and the new name is on the room To do, Whole house and By person (Ben); the old one nowhere", all.every(h => taps(h).some(x => x[0] === "o_shelf" && x[1].indexOf("Fix the tall shelf") === 0)) && all.every(h => !/>Fix the shelf</.test(h) && !/>Fix the shelf<span/.test(h)), all.map(h => taps(h).filter(x => x[0] === "o_shelf").map(x => x[1].slice(0, 25))));
   const e = handlers(c.hcCardHTML()).find(t => t === "hhEditSet('o_sent','emoji','🧹')") || "hhEditSet('o_sent','emoji','🧹')"; c.hcOpen("o_sent"); c.writes.length = 0;
   c.get(handlers(c.hcCardHTML()).find(t => t === "hhEditSet('o_sent','emoji','🧹')"));
-  const all2 = [c.rtdHTML("kitchen"), c.htdHTML(), c.htdPersonHTML("cal"), c.hhOnceHTML()];
-  ok("an emoji picked on the card (a sent job) shows on all four", c.writes.length === 1 && all2.every(h => taps(h).some(x => x[0] === "o_sent" && x[1] === "🧹")), [e, c.writes]); }
+  const all2 = [c.rtdHTML("kitchen"), c.htdHTML(), c.htdPersonHTML("cal")];
+  ok("an emoji picked on the card (a sent job) shows on all three", c.writes.length === 1 && all2.every(h => taps(h).some(x => x[0] === "o_sent" && x[1] === "🧹")), [e, c.writes]); }
 
 console.log("\n── apart from the tap, every row and page is as before ──");
 const pages = c => { const x = h => h.replace(c.hoCardHTML ? c.hoCardHTML() : "", ""), o = { "kitchen page": x(roomPage(c, "kitchen")), "living page": x(roomPage(c, "living")), "❔ No room page": roomPage(c, "__none"), "🏠 Whole house": x(roomPage(c, "")) };
-  PEOPLE.forEach(w => { o["👤 " + w] = x(person(c, w)); }); o["☑️ pile"] = c.hhOnceHTML(); return o; };
+  PEOPLE.forEach(w => { o["👤 " + w] = x(person(c, w)); }); return o; };
 const STATES = [["as is", () => mkT()], ["ticked today", () => ticked()], ["after Send to Ada", () => { const c = mkT(); c.hhOnceSend("o_drawer", "ada"); c.writes.length = 0; return c; }]];
 for (const [sname, make] of STATES) {
   const c = make(), A = pages(c), keep = c.hoTap; c.hoTap = (id, mom, css) => keep(id, false, css); const B = pages(c); c.hoTap = keep;

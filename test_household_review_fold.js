@@ -69,7 +69,8 @@ ok("block present once", src.indexOf("// HH_REVIEW_SLOTFOLD")>0&&src.indexOf("//
   c.hhToggleWho("mom"); c.renderHousehold(el);
   ok("Mom's open group folds by her strip (Any time / Morning / Afternoon / Night), not the kids' slots", /hhPersonToggle\('review','mom','mom\|/.test(el.innerHTML)&&!/hhPersonToggle\('review','mom','mom\|chores'\)/.test(el.innerHTML)&&!/Wash the sheets/.test(el.innerHTML));
   ok("Up for Grabs has no time of day: rows show straight away when opened", (function(){ c.hhToggleWho("grab"); c.renderHousehold(el); return !/hhPersonToggle\('review','grab'/.test(el.innerHTML); })());
-  ok("other views unchanged (Area/Room folds keep their own keys)", /hhPersonOpen\("area",a,w\)/.test(src)&&/hhSlotHeadHTML\("room",rid/.test(src));
+  // HHTABS 2026-12-08: the 🗂 Area and 🚪 Room pages went (their rooms/folds live on 🗺 Rooms and 📋 All chores); the per-person Habits fold keeps its own key
+ok("other views unchanged (Habits folds keep their own keys; the Area/Room pages are gone)", /hhPersonOpen\("habits",w,ak\)/.test(src)&&!/hhPersonOpen\("area",a,w\)/.test(src)&&!/hhSlotHeadHTML\("room",rid/.test(src));
 }
 { const c=mk(); const el={}; c.hhImport(); c.hhToggleWho("lucy"); vm.runInContext("hhSortNeed=true",c); c.renderHousehold(el);
   ok("sort by most behind → flat list, every row shown, no folds", /Take sheets off beds/.test(el.innerHTML)&&/Let Chloe out/.test(el.innerHTML)&&!/hhPersonToggle\('review'/.test(el.innerHTML)); }

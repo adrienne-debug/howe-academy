@@ -153,8 +153,10 @@ function page(W, view) { const c = W.A.ctx.document.getElementById("content"); c
   ok("…kid_d has no health item: no line", !has(P.person_kid_d, LINE));
   ok("…📈 Habits: the line under its intro; the app before had none anywhere", has(P.habits, LINE) && !Object.keys(P0).some(k => has(P0[k], LINE)));
   ok("the page before (minus the line, the health rows and their counts) is otherwise the same words: Habits", strip(P.habits).replace("|" + LINE, "") === strip(W0.R('hhView="habits"; (function(){ var J=hhJobs(), keep={}; Object.keys(J).forEach(function(id){ if(J[id].area==="health"&&J[id].who!=="grab"){ keep[id]=J[id]; delete J[id]; } }); var h=hhHabitsHTML(); Object.keys(keep).forEach(function(id){ J[id]=keep[id]; }); return h; })()')), [strip(P.habits).slice(0, 300)]);
-  for (const v of ["rooms", "person", "habits", "review", "area", "today"]) { const h = page(W, v); ok("the whole Household page draws on " + v + " (chips and page, not the Refresh note)", /📋 Review/.test(h) && h.indexOf(W.R("hrNoteHTML()")) < 0 && h.length > 3000, strip(h).slice(-300)); }
-  ok("📋 Review and 🗂 Area keep every row (the back room): Brush teeth under Kid A, Morning tea under Mom; 🗂 Area's 🧼 Health 9 jobs, as before", (W.R('hhOpenWho="kid_a"'), has(page(W, "review"), "Brush teeth")) && (W.R('hhOpenWho="mom"'), has(page(W, "review"), "Morning tea")) && (W.R('hhOpenWho=""'), strip(page(W, "area")).indexOf("|🧼 Health|9 jobs|") > 0) && strip(page(W, "area")) === strip(page(W0, "area")));
+  // HHTABS 2026-12-08: the row ends on ⋯ More (📋 Review is 📋 All chores behind it); "habits" and "area" now land on 🗺 Rooms
+  for (const v of ["rooms", "person", "habits", "review", "area", "today"]) { const h = page(W, v); ok("the whole Household page draws on " + v + " (chips and page, not the Refresh note)", /⋯ More/.test(h) && h.indexOf(W.R("hrNoteHTML()")) < 0 && h.length > 3000, strip(h).slice(-300)); }
+  // HHTABS 2026-12-08: the 🗂 Area page went (Q5/§4); 📋 All chores is the back room that keeps every row
+  ok("📋 All chores keeps every row (the back room): Brush teeth under Kid A, Morning tea under Mom; the old 🗂 Area way in lands on 🗺 Rooms", (W.R('hhOpenWho="kid_a"'), has(page(W, "review"), "Brush teeth")) && (W.R('hhOpenWho="mom"'), has(page(W, "review"), "Morning tea")) && (W.R('hhOpenWho=""'), page(W, "area"), W.R("hhView") === "rooms"));
 
   // ── 3. 📅 Schedule ──
   console.log("3. 📅 Schedule");

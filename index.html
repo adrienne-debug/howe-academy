@@ -15063,7 +15063,7 @@ function mdMine(who){
 // household/jobs/<id>/<field> per tap. Nothing in config/*, momChores, dadChores, week*/, routineLog or bank is touched.
 let householdData={};            // household/{jobs:{id:{…}}, meta:{imported,importedN}}
 try{ householdData=JSON.parse(HA_LS.getItem('ha_household')||"{}")||{}; }catch(e){}
-let hhView="review";             // "review" | "habits" | "week" | "area" | "room" | "levels" | "rot" | "laundry" | "kitchen" | "once" | "proj" | "today" | "rooms" (HH_ROOMPAGE)
+let hhView="rooms";              // HHTABS: Household opens on 🗺 Rooms · "rooms" | "today" | "week" | "person" | "laundry" | ⋯ More: "review" | "proj" | "rot" | "levels" (HH_ROOMPAGE)
 let hhOpenWho="";                // Review: which person's group is expanded ("" = all collapsed to counts)
 function householdOnValue(v){ householdData=v||{}; if(typeof gbMemoReset==="function") gbMemoReset(); try{ HA_LS.setItem('ha_household',JSON.stringify(householdData)); }catch(e){} if(typeof hhMaterialize==="function") hhMaterialize(); try{ if(typeof hdAttach==="function") hdAttach(); }catch(e){} }   // 🏡 HOUSEHOLD_TAKEOVER · 🚪 HOUSEDAY: listen once the switch reads on
 function _hhWrite(){ return typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()); }
@@ -15320,7 +15320,7 @@ function hhHabitRowHTML(job){
 }
 function hhHabitsHTML(only){   // HH_PEOPLE: only = one person (👤 By person ▸ Habits); none = everyone, as before
   const jobs=hhJobs(), ids=Object.keys(jobs); let h='';
-  if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — Habits reads the same table.'):'Bring in every chore on 📋 Review first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
+  if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 All chores first — Habits reads the same table.'):'Bring in every chore on 📋 All chores first — Habits reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Every daily item. 28 dots = the last 4 weeks, oldest → yesterday, a gap after each week. 🔥 = days in a row ending yesterday.</div>';
   /*HLV*/if(typeof hlvHabitsLine==="function") h+=hlvHabitsLine(only);/*HLV_*/   // ❤️ HEALTHLEAVES (house.js): health dailies are on the Health tab
   /*ANIM*/if(typeof anLeftLine==="function") h+=anLeftLine(only?{who:only}:{});   // 🐾 ANIMALS (house.js): animal dailies are on ❤️ Health ▸ 🐾 Animals/*ANIM_*/
@@ -15411,21 +15411,50 @@ function hschToggleHTML(){ if(!hschOn()) return ""; hschPick=hhView;   // whatev
   const b=function(v,lbl){ const on=hhView===v; return '<button onclick="hschSet(\''+v+'\')" style="padding:5px 16px;border-radius:15px;border:none;background:'+(on?'#fff':'transparent')+';color:'+(on?'#2B7A78':'#475569')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'+(on?';box-shadow:0 1px 3px rgba(0,0,0,0.12)':'')+'">'+lbl+'</button>'; };
   return '<div style="margin-bottom:10px"><div style="display:inline-flex;gap:2px;background:#e2e8f0;border-radius:18px;padding:3px">'+b('today','Day')+b('week','Week')+'</div></div>'; }
 // HSCHED_END
+// HHTABS_START — one Household row with ⋯ More (PLAN_household_tabs_2026-12-05 §4, steps 1–7; her answers 2026-12-08: Q1 "Yes,
+// that row", Q3 "Always Rooms", Q4 "Yes, rename both", Q5 "Yes, drop it"; her words 12/05: "There's also two Rooms tab[s]… make this
+// more uniform and make sense"). The row: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More. ⋯ More opens a second small line:
+// 📋 All chores (was 📋 Review) · 🧰 Projects · 🔁 Turns (was 🔁 Rotations; still kid-only, so hidden for the household-only edition) ·
+// 🪜 Levels (works exactly as before). Those views keep their hhView names ("review" / "proj" / "rot" / "levels"), so every way in that
+// names one (the chore card's 🔁 Turns, 🏡 Look first) lands on it with the line open and ⋯ More lit. 🚪 Room, 🗂 Area, the family-wide
+// 📈 Habits and ☑️ Once left the row, their pages with them; each control has its home: room picker → the chore card ▸ Room; "no weekly
+// job owns this room" → that room's 🔍 Checks; most behind first → 🏠 Whole house; Area's row controls → the chore card and All chores;
+// Habits → 👤 By person ▸ Habits; Send to… / ⏸ Back to the pile → each room's 📝 To do and 🏠 Whole house ▸ 📝 To do; finished once-jobs
+// → All chores (retired rows). An old view name lands on 🗺 Rooms. Household opens on 🗺 Rooms: a page load, and a new open from another
+// Mom's Day page (mpGoto, as 📅 Schedule's Day). A tap only changes the view; nothing here writes (no storage, no database).
+const HHT_MORE=["review","proj","rot","levels"], HHT_GONE=["room","area","habits","once"];
+let hhtMore=false;   // ⋯ More's line open on a view of the main row (this page load only)
+function hhtMoreOn(){ return typeof hhView!=="undefined"&&HHT_MORE.indexOf(hhView)>=0; }
+function hhtGo(v){ hhtMore=false; hhGo(v); }   // a chip on the main row folds the line
+function hhtSched(){ hhtMore=false; hschChip(); }
+function hhtMoreTap(){ if(hhtMoreOn()) return; hhtMore=!hhtMore; hhRender(); }   // on a ⋯ More view the line stays open
+function hhtFresh(){ hhView="rooms"; hhtMore=false; }   // a new open of Household
+function hhtLand(){ if(HHT_GONE.indexOf(hhView)>=0) hhView="rooms"; }
+function hhtRowHTML(chip){   // chip = renderHousehold's own chip(v, label, lit, onclick)
+  const turns=typeof hhRotationsHTML==="function"&&!((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: turns are kid-only */, g=function(v){ return "hhtGo('"+v+"')"; };
+  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms',undefined,g('rooms')):'')
+    +chip('today','📅 Schedule',hschOn(),'hhtSched()')+(typeof hhPersonDoor==="function"?chip('person','👤 By person',undefined,g('person')):'')
+    +(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':''),undefined,g('laundry')):'')
+    +chip('more','⋯ More',hhtMoreOn(),'hhtMoreTap()')+'</div>';
+  if(hhtMore||hhtMoreOn()) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 12px 0;padding:6px 8px;background:#f1f5f9;border-radius:16px">'
+    +chip('review','📋 All chores')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+(turns?chip('rot','🔁 Turns'):'')+chip('levels','🪜 Levels')+'</div>';
+  return h; }
+// HHTABS_END
 function renderHousehold(el){
-  if(!hhSlimReady(el)) return; /*KITCHENROOM*/if(typeof hhView!=="undefined"&&hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*/   // 🪶 HOUSESLIM: this page's own code lives in house.js — the first time, "Loading…" and draw when it lands · 🍳 KITCHENROOM: the old Kitchen chip's way in lands on 🗺 Rooms ▸ Kitchen
+  if(!hhSlimReady(el)) return; /*KITCHENROOM*/if(typeof hhView!=="undefined"&&hhView==="kitchen"){ if(typeof krLand==="function") krLand(); else hhView="rooms"; }/*KITCHENROOM_*//*HHTABS*/if(typeof hhtLand==="function") hhtLand();/*HHTABS_*/   // 🪶 HOUSESLIM: this page's own code lives in house.js — the first time, "Loading…" and draw when it lands · 🍳 KITCHENROOM: the old Kitchen chip's way in lands on 🗺 Rooms ▸ Kitchen
   try{ if(typeof hhOnceSweep==="function") hhOnceSweep(); }catch(e){}   // ☑️ HH_PROJECTS: a checked once-job retires with its date
   if(typeof hcGoId!=="undefined"&&hcGoId){ const g=hcGoId; hcGoId=""; if(typeof hcOpen==="function"&&typeof hcId!=="undefined"){ if(typeof hhRmSel!=="undefined"&&typeof hhRoomOn==="function") hhRmSel=hhRoomOn(hhJobs()[g])||"__none"; hcOpen(g); if(hcId===g) return; } }   // HCGO: a ✎ from outside — the card, drawn by hcOpen
   if(typeof rlHistReady==="function"&&!rlHistReady()){ if(el) el.innerHTML=rlLoadingHTML("chore history"); return; }   // RLWIN: the numbers need every week (the sweep above waits for it on its own)
   let h='<div style="font-family:\'DM Sans\',sans-serif;padding-bottom:20px">'+mwBanner('Every chore in one place')+mpSubnav('house');
   const chip=function(v,lbl/*HSCHED*/,on,go/*HSCHED_*/){ /*HSCHED*/if(on===undefined) on=hhView===v;/*HSCHED_*/ return /*HSCHED*/'<button onclick="'+(go||'hhGo(\''+v+'\')')+'" style="padding:7px 12px;border-radius:20px;border:1.5px solid '/*HSCHED|'<button onclick="hhGo(\''+v+'\')" style="padding:7px 12px;border-radius:20px;border:1.5px solid '*/+(/*HSCHED*/on/*HSCHED|hhView===v*/?'#2B7A78':'#cbd5e1')+';background:'+(/*HSCHED*/on/*HSCHED|hhView===v*/?'#2B7A78':'#fff')+';color:'+(/*HSCHED*/on/*HSCHED|hhView===v*/?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0">'+(typeof hhRoomsPageHTML==="function"?chip('rooms','🗺 Rooms'):'')+(typeof hhPersonDoor==="function"?chip('person','👤 By person'):'')+chip('review','📋 Review')+chip('habits','📈 Habits')/*HSCHED|+chip('week','📆 Week')*/+chip('area','🗂 Area')+chip('room','🚪 Room')+chip('levels','🪜 Levels')+(typeof hhRotationsHTML==="function"&&!((typeof HA_HOUSEHOLD!=="undefined")&&HA_HOUSEHOLD)/* 🧹 HHDEADENDS D9: rotations are kid-only */?chip('rot','🔁 Rotations'):'')+(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':'')):'')+(typeof hhKitchenHTML==="function"?chip('kitchen','🍳 Kitchen'):'')+(typeof hhOnceHTML==="function"?chip('once','☑️ Once'):'')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+/*HSCHED*/chip('today','📅 Schedule',hschOn(),'hschChip()')/*HSCHED|chip('today','📅 Today')*/+'</div>';   // 🧹 HOUSEHOLD_GRID chips · HH_ROTATE
+  h+=hhtRowHTML(chip);   // 🧹 HHTABS: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More (was HOUSEHOLD_GRID's 14 chips · HH_ROTATE)
   const hrHead=h; try{   // HOUSEREFRESH: if the tab below cannot be drawn, a note + Refresh in its place (the chips stay)
   if(typeof hsDoorHTML==="function"){ const hs=hsDoorHTML(); if(hs&&hs.full){ el.innerHTML=h+hs.html+'</div>'; return; } if(hs) h+=hs.html; }   // NFHOME — 🏡 the home step's one door (house.js): a card on top, or the open screen in place of the page
   if(typeof whDoorHTML==="function"){ const w=whDoorHTML(); if(w&&w.full){ el.innerHTML=h+w.html+'</div>'; return; } if(w) h+=w.html; }   // WALKLIST: 🚶 Walk the house (house.js) — its button on 🗺 Rooms, or its open screen in place of the page
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
   if(typeof ckBtnHTML==="function") h+=ckBtnHTML();   // 🧽 CLEANBTN: the one new door (step 8)
-  if((hhView==='review'||hhView==='room')&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER
-  const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='habits')?hhHabitsHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='area'&&typeof hhAreaHTML==="function")?hhAreaHTML():(hhView==='room'&&typeof hhRoomHTML==="function")?hhRoomHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='once'&&typeof hhOnceHTML==="function")?hhOnceHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
+  if(hhView==='review'&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER (HHTABS: 🚪 Room gone)
+  const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
   h+='<div style="padding:10px 12px 24px">'+/*HSCHED*/(typeof hschToggleHTML==="function"?hschToggleHTML():'')+/*HSCHED_*/((hhView==='kitchen'&&typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'')+body+'</div></div>';   // 🍳 KITCHEN_ASK: the question-day chips sit above the Kitchen tab
   el.innerHTML=h+(typeof hcCardHTML==="function"?hcCardHTML():"");   // HH_CARD: the chore card, only while open
   if(typeof hcKeep==="function") hcKeep(el);
@@ -15494,10 +15523,6 @@ function hhRoomsOwn(){ if(hhIsHoweRooms()) return false; if(hhSetupRec()) return
   return !hhRoomsLegacy(); }   // or none saved and no chore from before
 function hhRoomsFresh(){ return hhRoomsOwn()&&!hhRoomsStored(); }   // hers, and none made yet
 function hhRoomGuessIn(j,R){ const g=hhGuessRoom(j); return (!hhRoomsOwn()||R.some(function(r){ return r[0]===g; }))?g:"any"; }   // a guess lands only in one of HER rooms
-// 🚪 Room view: the Howe walking order ("Downstairs left → right from the front door") and fixed Upstairs / Downstairs headings, for
-// her own rooms the order of her list and her floors' own names
-function hhRoomViewNote(){ return hhRoomsOwn()?'Rooms in the order of your list. A chore’s room is a guess from its words until you pick one.':'Downstairs left → right from the front door, then upstairs. A room’s room is a guess from the words until you tap it.'; }
-function hhRoomViewFloor(g){ if(!hhRoomsOwn()) return g==="up"?"⬆️ Upstairs":g==="down"?"⬇️ Downstairs":"—"; const f=hhRoomGroups().find(function(x){ return x[0]===g; }); return f?hhGroupEmoji(g)+" "+f[1]:"—"; }
 // NFROOMS_END
 function hhRoomsStored(){ const r=householdData&&householdData.rooms; return !!(r&&typeof r==="object"&&Object.keys(r).length); }
 function _hhByOrder(o){ return function(a,b){ return ((+o[a].order||0)-(+o[b].order||0))||(a<b?-1:1); }; }
@@ -15548,7 +15573,6 @@ function hhGroupRemove(id){ const g=hhRoomGroups().find(function(x){ return x[0]
   if(typeof confirm==="function"&&!confirm('Remove the group "'+g[1]+'"?\n\nIts rooms stay, under No group.')) return null; return hhRoomEdit("floors/"+id,null); }
 // HH_ROOMDATA_END
 let hhGridSel="";                // Week: "who|iso" of the open cell
-let hhOpenArea="", hhOpenRoom=""; // Area / Room: which card is expanded
 let hhOpenPerson={};              // HH_PERSONFOLD (her ask 2026-10-11): "<view>|<card>|<who>" → open; everyone starts folded so a person is easy to pick
 function hhPersonKey(view,card,who){ return view+"|"+card+"|"+who; }
 function hhPersonOpen(view,card,who){ return !!hhOpenPerson[hhPersonKey(view,card,who)]; }
@@ -15559,7 +15583,6 @@ function hhSlotName(who,sl){ if(ROSTER.indexOf(who)>=0) return (typeof SL_SLBL!=
 function hhSlotHeadHTML(view,card,who,sl,n,mins){ const open=hhPersonOpen(view,card,who+"|"+sl); return '<div onclick="hhPersonToggle(\''+view+'\',\''+card+'\',\''+who+'|'+sl+'\')" style="display:flex;align-items:center;gap:8px;padding:6px 12px 6px 22px;cursor:pointer;border-top:1px solid #eef2f0"><span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560">'+esc(hhSlotName(who,sl))+'</span><span style="font-size:11px;color:var(--muted)">'+n+' · '+mins+' min</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(open?'▾':'▸')+'</span></div>'; }
 function hhRowsBySlotHTML(view,card,who,ids,rowFn){ const jobs=hhJobs(); let h=''; const slots=hhSlotsFor(who); const grp={}; ids.forEach(function(id){ const sl=jobs[id].slot||""; (grp[slots.indexOf(sl)>=0?sl:slots[0]]=grp[slots.indexOf(sl)>=0?sl:slots[0]]||[]).push(id); });
   slots.forEach(function(sl){ const g=grp[sl]; if(!g||!g.length) return; if(who!=="grab"){ h+=hhSlotHeadHTML(view,card,who,sl,g.length,g.reduce(function(t,id){ return t+hhMinutesOf(jobs[id]); },0)); if(!hhPersonOpen(view,card,who+"|"+sl)) return; } g.forEach(function(id){ h+=rowFn(id); }); }); return h; }
-function hhPersonHeadHTML(view,card,who,n,mins){ const open=hhPersonOpen(view,card,who); return '<div onclick="hhPersonToggle(\''+view+'\',\''+card+'\',\''+who+'\')" style="display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;border-top:2px solid #e6f4f3"><span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+esc(hhWhoName(who))+'</span><span style="font-size:11px;color:var(--muted)">'+n+' · '+mins+' min</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(open?'▾':'▸')+'</span></div>'; }
 function hhMinutesOf(j){ const m=parseInt(j&&j.minutes,10); return (m>0)?m:(HH_MIN_DEFAULT[j&&j.area]||10); }
 function hhLevelOf(j){ const l=parseInt(j&&j.level,10); return (l>=1&&l<=3)?l:1; }
 function hhPlanCad(j){ return (j&&j.planCad)||(j&&j.cad)||"daily"; }
@@ -15634,7 +15657,7 @@ function hhGridPick(who,iso){ hhGridSel=(hhGridSel===who+"|"+iso)?"":who+"|"+iso
 function hhMinutesCycle(id){ const j=hhJobs()[id]; if(!j) return; const steps=[2,3,5,10,15,20,30,45,60]; const cur=hhMinutesOf(j); let i=steps.indexOf(cur); if(i<0){ i=0; while(i<steps.length&&steps[i]<cur) i++; i--; } hhSet(id,"minutes",steps[(i+1)%steps.length]); }
 function hhMoveDay(id,d){ const j=hhJobs()[id]; if(!j) return; const cad=hhPlanCad(j); if(!/^wk:[0-6]$/.test(cad)) return; hhSet(id,"planCad",(d===""||("wk:"+d)===(j.cad||""))?"":"wk:"+d); }
 function hhWeekHTML(){
-  const jobs=hhJobs(); if(!Object.keys(jobs).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first — the week reads the same table.'):'Bring in every chore on 📋 Review first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
+  const jobs=hhJobs(); if(!Object.keys(jobs).length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 All chores first — the week reads the same table.'):'Bring in every chore on 📋 All chores first — the week reads the same table.')+'</div>';   // 🧹 HHDEADENDS D1
   const days=hhWeekDays(), DL=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], today=_hhIsoLocal(Date.now());
   let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">This week. Each cell: jobs · house minutes (pickup + cleaning) against the budget, amber = over; the small grey number is the health + animal routine. Tap a cell to see and move its jobs. Minutes are a plan guess by area until you set them.</div>';
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);overflow:auto"><table style="border-collapse:collapse;width:100%;min-width:420px;font-size:11px">';
@@ -15657,35 +15680,6 @@ function hhWeekHTML(){
     h+='</div>'; }
   return h;
 }
-// ── Area ──
-function hhAreaHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
-  let h='';
-  Object.keys(HH_AREAS).forEach(function(a){ const A=HH_AREAS[a]; const mine=ids.filter(function(id){ return (jobs[id].area||"cleaning")===a&&jobs[id].status!=="retired"; });
-    h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div onclick="hhOpenArea=(hhOpenArea===\''+a+'\')?\'\':\''+a+'\';hhRender()" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer"><span style="font-size:14px;font-weight:800">'+A[0]+' '+A[1]+'</span><span style="font-size:11px;color:var(--muted)">'+mine.length+' jobs</span><span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(hhOpenArea===a?'▾':'▸')+'</span></div>';
-    if(hhOpenArea===a){ HH_WHO.forEach(function(w){ const pm=mine.filter(function(id){ return jobs[id].who===w; }); if(!pm.length) return;   // HH_EDITOR: a subsection per person
-        h+=hhPersonHeadHTML("area",a,w,pm.length,pm.reduce(function(t,id){ return t+hhMinutesOf(jobs[id]); },0)); if(!hhPersonOpen("area",a,w)) return;   // HH_PERSONFOLD
-        h+=hhRowsBySlotHTML("area",a,w,pm.sort(function(x,y){ return (jobs[x].order||0)-(jobs[y].order||0); }),function(id){ return hhRowHTML(id,jobs[id]); }); }); } /* HH_SLOTFOLD: by time of day, each folded */
-    h+='</div>'; });
-  return h;
-}
-// ── Room ──
-function hhRoomCycle(id){ const j=hhJobs()[id]; if(!j) return; const ids=hhRoomList().map(function(r){ return r[0]; }); hhSet(id,"room",ids[(ids.indexOf(hhRoomOf(j))+1)%ids.length]); }
-function hhRoomHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
-  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">'+hhRoomViewNote()+'</div>'; let lastFloor="";
-  hhRoomList().forEach(function(r){ const rid=r[0]; const mine=ids.filter(function(id){ return jobs[id].status!=="retired"&&hhRoomOf(jobs[id])===rid; });
-    if(r[2]!==lastFloor){ lastFloor=r[2]; h+='<div style="padding:4px 2px 6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#2B7A78">'+hhRoomViewFloor(r[2])+'</div>'; }
-    const weeklyOwned=mine.some(function(id){ return /^(wk:|sat|sun)/.test(hhPlanCad(jobs[id])); });
-    h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div onclick="hhOpenRoom=(hhOpenRoom===\''+rid+'\')?\'\':\''+rid+'\';hhRender()" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer"><span style="font-size:14px;font-weight:800">'+esc(r[1])+'</span><span style="font-size:11px;color:var(--muted)">'+mine.length+' jobs</span>'+((rid!=="any"&&!weeklyOwned)?_hhChip('no weekly job owns this room','#fee2e2','#991b1b'):'')+'<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">'+(hhOpenRoom===rid?'▾':'▸')+'</span></div>';
-    if(hhOpenRoom===rid){ if(typeof hhSortNeed!=="undefined"&&hhSortNeed&&typeof hhNeedPct==="function") mine.sort(function(x,y){ return hhNeedPct(jobs[y])-hhNeedPct(jobs[x]); }); else mine.sort(function(x,y){ const sx=hhSlotsFor(jobs[x].who), sy=hhSlotsFor(jobs[y].who); return HH_WHO.indexOf(jobs[x].who)-HH_WHO.indexOf(jobs[y].who)||(Math.max(0,sx.indexOf(jobs[x].slot||""))-Math.max(0,sy.indexOf(jobs[y].slot||"")))||((jobs[x].order||0)-(jobs[y].order||0)); }); /* HH_SLOTFOLD */ let _rw=null, _lastSlot=null; mine.forEach(function(id){ const j=jobs[id];
-        if(!(typeof hhSortNeed!=="undefined"&&hhSortNeed)&&j.who!==_rw){ _rw=j.who; const _mn=mine.filter(function(x){ return jobs[x].who===_rw; }); h+=hhPersonHeadHTML("room",rid,_rw,_mn.length,_mn.reduce(function(a,x){ return a+hhMinutesOf(jobs[x]); },0)); }   // HH_EDITOR: by person · HH_PERSONFOLD
-        if(!(typeof hhSortNeed!=="undefined"&&hhSortNeed)&&!hhPersonOpen("room",rid,j.who)) return;
-        if(!(typeof hhSortNeed!=="undefined"&&hhSortNeed)){ const _sl=hhSlotsFor(j.who), _s=(_sl.indexOf(j.slot||"")>=0?(j.slot||""):_sl[0]); if(j.who!=="grab"&&_lastSlot!==j.who+"|"+_s){ _lastSlot=j.who+"|"+_s; const _g=mine.filter(function(x){ return jobs[x].who===j.who&&((_sl.indexOf(jobs[x].slot||"")>=0?(jobs[x].slot||""):_sl[0])===_s); }); h+=hhSlotHeadHTML("room",rid,j.who,_s,_g.length,_g.reduce(function(a,x){ return a+hhMinutesOf(jobs[x]); },0)); } if(j.who!=="grab"&&!hhPersonOpen("room",rid,j.who+"|"+_s)) return; }   // HH_SLOTFOLD
-        h+='<div style="padding:7px 12px;border-top:1px solid #eef2f0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700"><span>'+(j.emoji||'☐')+'</span><span style="flex:1;min-width:100px">'+esc(j.label)+'</span>'+_hhChip(esc(hhWhoName(j.who)),'#f3f4f6','#475569')+_hhChip(esc(cadLabel(hhPlanCad(j))),'#f3f4f6','#475569')+(typeof hhNeedChip==="function"?hhNeedChip(j):'')+_hhBtn("hhPickToggle('"+id+"','room')",'🚪 '+esc(hhRoomName(hhRoomOf(j))),false,'#2B7A78')+(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+'</div>'+hhPickHTML(id,"room")+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'')+'</div>'; }); }   // HH_ADDGIVE · HH_EDITOR
-    h+='</div>'; });
-  return h;
-}
 // ── Levels ──
 function hhLevelSet(v){ if(typeof momHere==="function"&&!momHere()) return; v=parseInt(v,10); if(!(v>=1&&v<=3)) return; const _dw=(typeof rtDailyOnIds==="function")?rtDailyOnIds():null; householdData.levels=householdData.levels||{}; householdData.levels.cleaning=Object.assign({},householdData.levels.cleaning,{current:v,at:Date.now()}); if(_dw) rtDailyStampNew(_dw); householdOnValue(householdData); if(_hhWrite()) db.ref("household/levels/cleaning/current").set(v); if(typeof renderAll==="function") renderAll(); else hhRender(); }   // HH_LEVEL_GATE: lists follow the level
 // HH_LEVEL_PERSON: v = 1..3 pins that person; v = 0 clears it (follow the family dial). One targeted write.
@@ -15703,7 +15697,7 @@ function hhReady(level,who){
   return {weeks:weeks,ready:weeks.length===3&&weeks.every(function(x){ return x.due>0&&x.rate>=.8; }),rows:rows.length};
 }
 function hhLevelsHTML(){
-  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 Review first.'):'Bring in every chore on 📋 Review first.')+'</div>';   // 🧹 HHDEADENDS D1
+  const jobs=hhJobs(), ids=Object.keys(jobs); if(!ids.length) return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:10px 12px;font-size:12px;color:var(--muted)">'+(typeof hhFirstNote==="function"?hhFirstNote('Bring in every chore on 📋 All chores first.'):'Bring in every chore on 📋 All chores first.')+'</div>';   // 🧹 HHDEADENDS D1
   const cur=hhLevelCur(), R=hhReady(cur); let h='';
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);padding:12px;margin-bottom:10px">'
     +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:14px;font-weight:800">🪜 Cleaning is at Level '+cur+'</span><span style="flex:1"></span>'+_hhBtn("hhLevelSet("+(cur-1)+")",'▾ down',false,'#64748b')+_hhBtn("hhLevelSet("+(cur+1)+")",'▴ up',cur<3,'#2B7A78')+'</div>'
@@ -17745,7 +17739,7 @@ function ktOverlaps(ids){ const J=hhJobs(), K=function(l){ return String(l||"").
 // the Review is where a row is deleted for good). Every kitchen row — 🔴 Today, every section, ⚠️ same job twice — gets ✎ Edit and
 // 🚫 Retire (asks first). Retire is the existing verdict write (hhSet → household/jobs/<id>/verdict + status), nothing new.
 function ktRetire(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return;
-  if(typeof confirm==="function"&&!confirm('Retire "'+(j.label||"this job")+'" ('+hhWhoName(j.who)+')?\n\nIt leaves every list. It stays greyed out in Household ▸ 📋 Review, where you can bring it back or delete it for good.')) return;
+  if(typeof confirm==="function"&&!confirm('Retire "'+(j.label||"this job")+'" ('+hhWhoName(j.who)+')?\n\nIt leaves every list. It stays greyed out in Household ▸ ⋯ More ▸ 📋 All chores, where you can bring it back or delete it for good.')) return;
   hhSet(id,"verdict","retire"); if(typeof hhEditId!=="undefined"&&hhEditId===id) hhEditId=null; if(typeof mwToast==="function") mwToast('🚫 Retired: '+j.label); hhRender(); }
 function ktActsHTML(id){ if(typeof momHere==="function"&&!momHere()) return ""; return (typeof hhEditBtn==="function"?hhEditBtn(id):'')+_hhBtn("ktRetire('"+id+"')",'🚫 Retire',false,'#64748b'); }
 // KT_PULLDISMISS (her ask 2026-10-25: "once I have all the things I want to pull in, I would like to say dismiss, and then those things
@@ -29968,7 +29962,7 @@ function renderMPBudget(el){
   el.innerHTML=top+h;
 }
 // BUDGETTAB_END
-function mpGoto(v){ /*HSCHED*/if(v==='house'&&mpSubView!=='house'&&typeof hschFresh==='function') hschFresh();/*HSCHED_*/ mpSubView=v; if(typeof mpKitchenNote==="function") mpKitchenNote(v);   // KITCHENTAB: the Kitchen tab reopens this page next time
+function mpGoto(v){ /*HHTABS*/if(v==='house'&&mpSubView!=='house'&&typeof hhtFresh==='function') hhtFresh();/*HHTABS_*/ /*HSCHED*/if(v==='house'&&mpSubView!=='house'&&typeof hschFresh==='function') hschFresh();/*HSCHED_*/ mpSubView=v; if(typeof mpKitchenNote==="function") mpKitchenNote(v);   // KITCHENTAB: the Kitchen tab reopens this page next time
   if(typeof mpBudgetNote==="function") mpBudgetNote(v);   // BUDGETTAB: …and the 💰 Budget tab its own
   if(mdSmoothCalNow(v)){ msvEnter(); try{window.scrollTo(0,0);}catch(e){} return; }   // MDSMOOTH: ▸ Schedule (Today) opens the Schedule view in this same tick
   if(momSchedView||tab!=="moms-plan"){ showTab("moms-plan"); try{window.scrollTo(0,0);}catch(e){} return; }   // 👩 MSV: leave the Schedule view
