@@ -55,7 +55,7 @@ function staticChecks(T, mjs, idx, sw) {
     MB.length > 4000 && /2026-11-18/.test(MB) && MB.indexOf("You choose per medicine") > 0 && MB.indexOf("this kid can tap it") > 0 && /window\._haLazy_meds=true;[^\n]*\n$/.test(mjs));
   const stripped = MO.out(idx);
   T.ok("taken out (meds_out.js), the tree has no trace: no MEDS, no med* hook, no meds path", !/\bMEDS\b|\/\*MEDS/.test(WPO(stripped)) && !/\bmed(RowChips|CardHTML|Page)\b|renderMPMeds|wellness\/med|"meds"|'meds'/.test(WPO(stripped)));
-  if (BASE_IDX) {
+  if (BASE_IDX && BASE_IDX.indexOf("// MEDS_START") < 0) {   // only while MEDS is a branch: once merged (#670, 2026-12-07) the merge base holds MEDS itself, as test_med_remind.js does for MEDREMIND
     T.ok("…and is the merge base's index.html byte for byte", stripped === BASE_IDX);
     T.ok("…and sw.js taken out is the merge base's sw.js byte for byte", MO.outSw(sw) === BASE_SW);
   }
