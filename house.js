@@ -429,7 +429,7 @@ function hhTimesAWeek(j){ const cad=hhPlanCad(j); if(hhLaneOf(j)==="once"||cad==
 function hhRoomOn(j){ const L=hhRoomList(), has=function(r){ return L.some(function(x){ return x[0]===r; }); }; if(j&&j.room&&!has(j.room)) return ""; const r=hhRoomOf(j); return has(r)?r:""; }
 function hhRoomChores(){ if(!_hfD) return _hhRoomChores(); const M=hfMemo("rooms",_hhRoomChores), out={}; Object.keys(M).forEach(function(k){ out[k]=M[k].slice(); }); return out; }   // HOUSEFAST
 function _hhRoomChores(){ const J=hhJobs(), out={__none:[]}; hhRoomList().forEach(function(r){ out[r[0]]=[]; });
-  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||j.free) return; out[hhRoomOn(j)||"__none"].push(id); }); return out; }
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!j||j.status==="retired"||j.free/*HLV*/||(typeof hlvGone==="function"&&hlvGone(j))/*HLV_*/) return; out[hhRoomOn(j)||"__none"].push(id); }); return out; }
 function hhRoomStats(ids){ const J=hhJobs(), t=_hhDayNum(_hhIsoLocal(Date.now())); let due=0, ok=0, late=0, mins=0;
   ids.forEach(function(id){ const j=J[id], st=hfStats(id,j); due+=st.due8; ok+=st.done8-st.late8; mins+=hhMinutesOf(j)*hhTimesAWeek(j);
     if(hhLaneOf(j)!=="once"&&!j.hold){ const n=hfNeed(id,j); if(n&&(n.never?!(j.from&&t-_hhDayNum(j.from)<=n.interval):n.pct>100)) late++; } });   // late = past its interval (the need meter)
@@ -525,6 +525,7 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
   const none=hhRmSel==="__none", r=none?null:L.find(function(x){ return x[0]===hhRmSel; }), ids=byRoom[hhRmSel]||[], s=hhRoomStats(ids);
   h+='<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 2px 8px"><span style="font-size:16px;font-weight:800">'+(none?'❔ No room':hhRoomEmoji(r[0])+' '+esc(r[1]))+'</span><span style="font-size:12px;color:var(--muted);font-weight:700">'+s.n+' chore'+(s.n===1?'':'s')+' · '+s.mins+' min a week'+(typeof hqHeadTail==="function"?hqHeadTail(ids,s):' · on time '+(s.pct===null?'–':s.pct+'%'))+'</span></div>';   // HOUSEQUIET: % done
   if(none) h+='<div style="font-size:11px;color:var(--muted);margin:-4px 2px 8px">These chores are filed under a room that is no longer on your list. Open ✎ Edit to give each one a room.</div>';
+  /*HLV*/if(typeof hlvRoomLine==="function") h+=hlvRoomLine(hhRmSel);/*HLV_*/   // ❤️ HEALTHLEAVES: where this room's health rows went
   if(!none&&typeof rnNowHTML==="function"&&typeof rtdHTML==="function") h+=rnNowHTML(hhRmSel)+rtdHTML(hhRmSel);   // ROOMNOW · ROOMTODO: 🔴 Now and 📝 To do, a single room only
   if(mom&&typeof hcRoomToolsHTML==="function") h+=hcRoomToolsHTML(hhRmSel,ids);   // HH_CARD: 🔍 Checks · ⚙ Rules
   /*KITCHENROOM*/if(!none&&typeof krRoomHTML==="function") h+=krRoomHTML(hhRmSel);/*KITCHENROOM_*/   // 🍳 the old Kitchen chip's folds, on the Kitchen room only
@@ -584,7 +585,7 @@ function hcCtl(id,f,t){
     case "emojis": return '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">'+HH_EMOJI.map(function(e){ return '<button onclick="'+E("emoji","'"+e+"'")+'" style="width:30px;height:28px;border-radius:7px;border:1.5px solid '+(e===j.emoji?'#2B7A78':'#e5e7eb')+';background:'+(e===j.emoji?'#e6f4f3':'#fff')+';font-size:16px;padding:0;cursor:pointer">'+e+'</button>'; }).join('')+'</div>';
     case "pts": if(add?!(kid||j.who==="grab"):!(kid||j.who==="grab")) return ""; return add?'<input type="number" class="ce-sheet-input" id="hh-add-pts" value="'+esc(j.pts)+'" placeholder="⭐" min="0" onchange="hhAddField(\'pts\',this)" style="flex:none;width:64px">':_hcIn("hhEditField("+q+",'pts',this)",j.pts||0,"number","64px",' min="0" max="500" title="stars"');
     case "room": { const cur=add?j.room:hhRoomOf(j); return t?sel(rooms,cur,"room"):chips(rooms,cur,"room")+(typeof hsRoomHint==="function"?hsRoomHint():""); }
-    case "area": { const o=Object.keys(HH_AREAS).map(function(k){ return [k,HH_AREAS[k][0]+" "+HH_AREAS[k][1]]; }); return add?chips([["","Guess ("+HH_AREAS[hhGuessArea(j.label,j.slot,"")][1]+")"]].concat(o),j.area,"area"):chips(o,j.area||"cleaning","area"); }
+    case "area": { const o=Object.keys(HH_AREAS)/*HLV*/.filter(function(k){ return typeof hlvAreaOk!=="function"||hlvAreaOk(k,j); })/*HLV_*/.map(function(k){ return [k,HH_AREAS[k][0]+" "+HH_AREAS[k][1]]; }); return add?chips([["","Guess ("+HH_AREAS[hhGuessArea(j.label,j.slot,"")][1]+")"]].concat(o),j.area,"area"):chips(o,j.area||"cleaning","area"); }
     case "level": { if(add) return chips([[0,"Now (Level "+hhLevelCurFor(j.who)+")"],[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]],j.level,"level"); const o=[[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]]; return t?sel(o,hhLevelOf(j),"level"):chips(o,hhLevelOf(j),"level"); }
     case "slot": { const o=hcSlots(j); if(!o.length) return ""; const cur=j.slot||""; return t?sel(o,cur,"slot"):chips(o,cur,"slot"); }
     case "when": { const gb=j.who==="grab"&&(typeof hgOn==="function"&&hgOn()), gbOk=function(x){ return !gb||["daily","days","wk","2w"].indexOf(x[0])>=0; };   // HOUSEGRABS_UI: only what the kids' Up for Grabs understands
@@ -811,7 +812,7 @@ function hpPersonHTML(){
   // Today
   h+='<div style="'+HP_CARD+'"><div style="padding:9px 12px;border-left:4px solid '+hhRmCol(who)+';font-size:14px;font-weight:800">📅 Today · '+esc(hhWhoName(who))+(d0?' <span style="font-size:11.5px;font-weight:700;color:var(--muted)">house '+d0.used[who]+' of '+d0.limit[who]+' min</span>':'')+'</div>';
   if(hhIsKid(who)&&typeof lsFourHTML==='function') h+=lsFourHTML(who,'padding:2px 12px 4px');   // 🔥 LISTSTREAK (P2): the four streaks, as in the Kids today pop-up
-  const R=hpRoutineNow(who); h+='<div style="'+HP_HEAD+'">🧼 Health and 🐾 animals — on their lists now</div>'+(R.length?R.map(function(r){ return hpRow(r.id,r.emoji,r.label,'',!!r.done); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">Nothing due today.</div>');
+  const R=/*HLV*/(typeof hlvKeep==="function")?hlvKeep(hpRoutineNow(who)):/*HLV_*/hpRoutineNow(who); h+=/*HLV*/((typeof hlvHead==="function")?hlvHead:String)(/*HLV_*/'<div style="'+HP_HEAD+'">🧼 Health and 🐾 animals — on their lists now</div>'/*HLV*/)/*HLV_*/+(R.length?R.map(function(r){ return hpRow(r.id,r.emoji,r.label,'',!!r.done); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">Nothing due today.</div>')/*HLV*/+((typeof hlvPersonLine==="function")?hlvPersonLine(who):'')/*HLV_*/;
   if(hhIsKid(who)&&typeof amList==="function"){ const C=amList(who).filter(function(c){ return !c.done&&c.dueIso<=today; });
     if(C.length) h+='<div style="'+HP_HEAD+'">🌅 Sent to the morning list</div>'+C.map(function(c){ return hpRow("",c.emoji,c.label,_hhChip('from '+hpDay(c.fromIso)+((typeof amPay==="function"&&amPay(who,c,today)!==c.pts)?' · '+c.pts+' → '+amPay(who,c,today)+' ⭐':''),'#fef3c7','#92400e')); }).join(''); }   // CHOREAMWHY (C4): an ignored one shows what it pays
   h+=(typeof hqPersonWaitHTML==="function")?hqPersonWaitHTML(who):'';   // HOUSEQUIET: still on their list from an earlier day, with Mom's note
@@ -997,7 +998,7 @@ function _hqWaits(){ const J=hhJobs(), out={}, raw={}, disp={}; let dn="";
   try{ dn=_todayDay; }catch(e){ return out; } if(!dn||typeof mdLateDays!=="function"||typeof rtIsMulti!=="function"||typeof rtWaitNote!=="function") return out;
   const live=(typeof hdLive==="function")?hdLive(hpToday()):null;
   Object.keys(J).forEach(function(id){ const j=J[id], k=j&&j.who, sl=j&&j.slot;
-    if(!j||j.status==="retired"||j.free||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))/*CAREGRID*/||(live&&typeof cgDayRow==="function"&&cgDayRow(j,live))/*CAREGRID_*/) return;
+    if(!j||j.status==="retired"||j.free/*HLV*/||(typeof hlvGone==="function"&&hlvGone(j))/*HLV_*/||!hhIsKid(k)||!rtIsMulti(sl)||!hhLevelOut(j)||(live&&typeof hdManaged==="function"&&hdManaged(j))/*CAREGRID*/||(live&&typeof cgDayRow==="function"&&cgDayRow(j,live))/*CAREGRID_*/) return;
     const key=sl+"|"+k; if(!raw[key]){ raw[key]=rtStepsFor(sl,k,true)||[]; disp[key]=rtStepsFor(sl,k,false,dn)||[]; }
     const i=raw[key].findIndex(function(st){ return st&&st._hh===id; }), st=i<0?null:disp[key][i];
     if(!st||st.cad==="none"||(typeof rtWaved==="function"&&rtWaved(sl,k,dn,i))) return;
@@ -1056,6 +1057,40 @@ function hqDone(ids){ const J=hhJobs(); let due=0, done=0, up=0;
 function hqDoneChip(ids){ const d=hqDone(ids); return d.pct===null?'':_hhChip(d.pct+'% done','#f3f4f6','#1f2937'); }
 function hqHeadTail(ids,s){ const d=hqDone(ids); return (d.pct===null?'':' · '+d.pct+'% done')+' · on time '+(s.pct===null?'–':s.pct+'%')+(d.up?' · '+d.up+' above the Cleaning level, not on a list yet':''); }
 // HOUSEQUIET_END
+// HEALTHLEAVES_START — ❤️ Health leaves the Household pages (slice 4 of PLAN_health_category_2026-11-17.md, §2 "What leaves the
+// Household pages"; her "start those other 9" 2026-12-05). Her ask 2026-11-17: "I think they need to be out of household and they
+// need to move to the health tab"; her answer the same day: "I think they can stay stored where they are currently". So nothing
+// moves and nothing is saved: a health row stays in household/jobs and on every checklist exactly as now (same rows, same order,
+// same check marks, same stars); it only stops being DRAWN on these Household pages, and ❤️ Health (health.js) shows it:
+//   · 🗺 Rooms: each room's chip count and page (📦 Not a room above all: its 🔴 Now, 🔍 Checks, ⚙ Rules and big grid), 🏠 Whole
+//     house, and the 📅 Schedule and 📊 How often cards: one filter on the chores by room (hhRoomChores) and one on the rows still on
+//     a kid's list from an earlier day (hqWaits). So the Schedule card's "N daily" no longer counts them.
+//   · 👤 By person ▸ Today: the "on their lists now" block keeps the 🐾 animals only.
+//   · 📈 Habits (the chip and 👤 By person ▸ Habits): house and animal dailies only.
+//   · the chore card's Area: no 🧼 Health chip on a house chore, so one can't be filed there by mistake. A health chore's own card
+//     still shows it, lit (that card is what ❤️ Health opens).
+// Where they were, one line: "❤️ Health items are on the Health tab →" (to that person's Health page, or 📋 Today).
+// Which rows: area "health" whose person has a ❤️ Health page (a kid, Mom or Dad: hpgPeople). Up for Grabs health rows stay where
+// they are (Health has no page for them yet; 🔍 Look at these, slice 3, sorts them). Only while ❤️ Health can show them: the Health
+// area on and Take over on (hpgRender's own test); otherwise every page is exactly as before. 📋 Review and 🗂 Area keep every row
+// (the back room). 🐾 Animals are not touched here (slice 8). Reads only: no db, no writes.
+function hlvOn(){ try{ return typeof renderMPHealth==="function"&&typeof hpgPeople==="function"&&typeof hpgGo==="function"&&(typeof areaOn!=="function"||areaOn("health"))&&typeof hhTakeoverOn==="function"&&hhTakeoverOn(); }catch(e){ return false; } }
+function hlvGone(j){ return !!(j&&j.area==="health"&&j.status!=="retired"&&hlvOn()&&hpgPeople().indexOf(j.who)>=0); }
+// The health rows that left one place: a room's page (rid, "__none" = No room), a person, or everyone (no argument).
+function hlvLeft(f){ const J=hhJobs(); return Object.keys(J).filter(function(id){ const j=J[id]; if(!j||j.free||!hlvGone(j)) return false;
+  return !f?true:f.rid!==undefined?(hhRoomOn(j)||"__none")===f.rid:j.who===f.who; }).length; }
+// The one line, where something left: to that person's Health page, else 📋 Today. inCard = a row inside a card.
+function hlvLine(who,inCard){ const w=(typeof hpgPeople==="function"&&hpgPeople().indexOf(who)>=0)?who:"today";
+  return '<div onclick="hpgGo(\''+w+'\')" role="button" style="'+(inCard?'padding:6px 12px;border-top:1px solid #f3f4f6':'margin:0 2px 8px;padding:7px 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(43,122,120,0.10)')+';font-size:12.5px;font-weight:700;color:#9d174d;cursor:pointer">❤️ Health items are on the Health tab →</div>'; }
+function hlvRoomLine(rid){ return hlvLeft({rid:rid})?hlvLine("today"):''; }
+function hlvPersonLine(who){ return hlvLeft({who:who})?hlvLine(who,true):''; }
+function hlvHabitsLine(only){ return (only?hlvLeft({who:only}):hlvLeft())?hlvLine(only||"today"):''; }
+// 👤 By person ▸ Today: the heading over the rows that stay ("🐾 Animals — on their lists now"), and the rows themselves.
+function hlvHead(s){ return hlvOn()?String(s).replace('🧼 Health and 🐾 animals','🐾 Animals'):s; }
+function hlvKeep(R){ const J=hhJobs(); return R.filter(function(r){ return !hlvGone(r.id&&J[r.id]); }); }
+// The chore card's Area chips: 🧼 Health only on a chore that is a health one already.
+function hlvAreaOk(k,j){ return k!=="health"||!hlvOn()||!!(j&&j.area==="health"); }
+// HEALTHLEAVES_END
 // ROOMTODO_START — 📝 To do on a room page (DESIGN_now_todo_schedule_2026-11-17 §2, slice A; her "Yes, build A" 2026-11-17 with the
 // hub's picks: "laundry to do" = the 📝 checklist; a room's To do is that room's part of the ☑️ One-time pile, with a quick ＋ To-do and
 // a ✓ "I did it myself"). Rows: this room's one-time chores (hhIsOnce, the room it shows under on this page), not retired. Waiting
