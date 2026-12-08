@@ -59,6 +59,7 @@ const MEDSO = require(path.join(__dirname, "test_fixtures", "meds_out.js")).out;
 const WPO = require(path.join(__dirname, "test_fixtures", "wellpriv_out.js")).out;
 const HTO = require(path.join(__dirname, "test_fixtures", "health_todo_out.js")).out;   // HEALTHTODO (Health slice 2b, 2026-12-07): a newer slice, taken out on both sides too   // WELLPRIV (2026-12-05): a newer slice, taken out on both sides too
 const HPAO = require(path.join(__dirname, "test_fixtures", "health_parents_out.js")).out;   // HEALTHPARENTS (Health slice 5, 2026-12-05): taken out on both sides too
+const HLO = require(path.join(__dirname, "test_fixtures", "health_leaves_out.js")).out;   // HEALTHLEAVES (Health slice 4, 2026-12-07): a newer slice, taken out on both sides too
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 900) + ")" : "")); } };
 const J = x => JSON.stringify(x), clone = x => x == null ? x : JSON.parse(J(x));
 
@@ -132,7 +133,7 @@ console.log("── E0 · the app before: this tree with KITCHENROOM taken out �
 { let mb = ""; try { mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch (e) {}
   const show = f => { try { return cp.execSync("git show " + mb + ":" + f, { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { return null; } };
   const BI = mb ? show("index.html") : null, BH = mb ? show("house.js") : null;
-  if (BI && BH) ok("stripped index.html and house.js == the tree the branch grew from (" + mb.slice(0, 8) + "), byte for byte", MEDSO(WPO(HPO(CGX(HAO(HTO(HPAO(B_IDX_SRC))))))) === MEDSO(WPO(HPO(CGX(HAO(HTO(HPAO(KR.out(BI)))))))) && CGX(B_HJS) === CGX(KR.out(BH)), [CGX(B_IDX_SRC).length, CGX(KR.out(BI)).length, CGX(B_HJS).length, CGX(KR.out(BH)).length]);
+  if (BI && BH) ok("stripped index.html and house.js == the tree the branch grew from (" + mb.slice(0, 8) + "), byte for byte", HLO(MEDSO(WPO(HPO(CGX(HAO(HTO(HPAO(B_IDX_SRC)))))))) === HLO(MEDSO(WPO(HPO(CGX(HAO(HTO(HPAO(KR.out(BI))))))))) && HLO(CGX(B_HJS)) === HLO(CGX(KR.out(BH))), [CGX(B_IDX_SRC).length, CGX(KR.out(BI)).length, CGX(B_HJS).length, CGX(KR.out(BH)).length]);
   else console.log("  (merge base not readable here, compare skipped)");
   ok("stripped: no KITCHENROOM left; the old chip's page (hhKitchenHTML) is back in index.html", !/KITCHENROOM|krRoomHTML|krLand/.test(B_IDX_SRC + B_HJS) && /function hhKitchenHTML\(\)\{/.test(B_IDX_SRC)); }
 
@@ -182,7 +183,8 @@ ok("➕ Pull in = the chip's list, → Kitchen, ✕ Dismiss, Dismiss the rest an
 const ids = J(N.A.run("ktRows()")), tIds = N.A.run("JSON.stringify(ktTodayRows().map(r=>r.id))");
 ok("the rows: the same ktRows() and Today rows as the app before", ids === J(O.A.run("ktRows()")) && tIds === O.A.run("JSON.stringify(ktTodayRows().map(r=>r.id))"), [ids, tIds]);
 ok("every one of them is on Rooms ▸ Kitchen (By kind: each row's 🚫 Retire; Today: each row's tick)", JSON.parse(ids).every(id => NK.indexOf("ktRetire('" + id + "')") >= 0) && N.A.run("ktTodayRows().every(r=>__el.innerHTML.indexOf(r.on)>=0)"), JSON.parse(ids).filter(id => NK.indexOf("ktRetire('" + id + "')") < 0));
-ok("…the health-filed kitchen row is there (By kind and Today) and on 🔴 Now", /Wipe the kitchen table after lunch/.test(NK) && N.A.run("ktTodayRows().some(r=>r.id==='k_hp')") && N.A.run("rnRows('kitchen').rows.some(r=>r.id==='k_hp')"));
+{ const hlv = N.A.run('typeof hlvGone==="function"&&hlvGone(hhJobs().k_hp)') === true;   // ❤️ HEALTHLEAVES (Health slice 4, 2026-12-07): a health row is not drawn on a room's 🔴 Now; ❤️ Health shows it
+  ok("…the health-filed kitchen row is there (By kind and Today) and on 🔴 Now" + (hlv ? " (🔴 Now: no, it is a health row, on ❤️ Health now)" : ""), /Wipe the kitchen table after lunch/.test(NK) && N.A.run("ktTodayRows().some(r=>r.id==='k_hp')") && N.A.run("rnRows('kitchen').rows.some(r=>r.id==='k_hp')") === !hlv); }
 ok("…the Dad row and the Mom rows are there with their own list ticks", N.A.run("ktTodayRows().some(r=>r.id==='k_stove'&&/^dcToggle/.test(r.on))") && N.A.run("ktTodayRows().some(r=>r.id==='k_close'&&/^mcToggle/.test(r.on))") && /dcToggle\('stove'\)/.test(NK));
 ok("…the row whose saved room is gone (the room grid files it under ❔ No room) is still in By kind and Today", N.A.run("hhRoomChores().__none.indexOf('k_stale')>=0&&hhRoomChores().kitchen.indexOf('k_stale')<0") && NK.indexOf("ktRetire('k_stale')") >= 0 && N.A.run("ktTodayRows().some(r=>r.id==='k_stale')"));
 ok("…a retired kitchen row shows on neither", NK.indexOf("ktRetire('k_ret')") < 0 && OK0.indexOf("ktRetire('k_ret')") < 0);
