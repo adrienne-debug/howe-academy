@@ -1,0 +1,248 @@
+/*
+ * Node tests — 📝 STKEEPGRADED: a Test First lesson's test stays until it's graded (her rule 2026-12-08, "Yes, fix it":
+ * a lesson's test stays until it's graded; the deleted one comes back).
+ * Live 2026-12-08: a Test First kid's Lesson 21 was ticked Mon 11:46 AM; the next sync (stHeal / Regenerate / sweep)
+ * removed its not-yet-given test card (stSyncWeek's "lesson done → test goes"), and the add path + STPASTGUARD never
+ * made it again — no test, no record. Now (Test First only) the card stays until the test is checked / claimed / graded /
+ * "Didn't have time", and a gone one comes back: after its lesson (lesson day today or later) or on the first Mom day
+ * left this week (lesson day past), today from now. Practice Week is byte-for-byte what it was.
+ * Runs the REAL SPELLTEST block (+ AAS data, ckResultTier). The control is THIS tree minus the feature (the STKEEPGRADED
+ * edits reverted in memory), never another checkout.
+ *   run:  node test_st_keep_until_graded.js
+ */
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("markers " + a); return src.slice(i, j); };
+function slice(name) { const i = src.indexOf("function " + name + "("); if (i < 0) throw new Error("missing " + name);
+  let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } }
+const CODE = cut("// AAS_START", "// AAS_END") + "\n" + slice("ckResultTier") + "\n" + cut("// SPELLTEST_START", "// SPELLTEST_END");
+
+// ── the control: this tree minus STKEEPGRADED (each edit reverted; each must match exactly once) ──
+const REVERT = [
+  ["if(dup||!w||(kept(w.L.id)&&!stKeepTest(w,o))){", "if(dup||!w||kept(w.L.id)){"],
+  ["let T=tasks.find(x=>x&&x.stTest&&x.id===id), fresh=false, toDay=null;", "let T=tasks.find(x=>x&&x.stTest&&x.id===id), fresh=false, toDay=null, keepT=false;"],
+  ["const keepT=kept(L.id)&&stKeepTest(w,o);", ""],
+  ["if(!T){ if(kept(L.id)&&!keepT) return;", "if(!T){ if(kept(L.id)) return;"],
+  ["if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)){ if(!keepT) return;\n          toDay=stNextMomDay(tasks,o,L.who); if(!toDay) return; }", "if(o.past&&o.past((o.dayOf&&o.dayOf(L))||L.day)) return;"],
+  ["if(kept(T.id)||(kept(L.id)&&!fresh)) return;", "if(kept(T.id)||kept(L.id)) return;"],
+  ["const day=toDay||(o.dayOf&&o.dayOf(L))||L.day,", "const day=(o.dayOf&&o.dayOf(L))||L.day,"],
+  ["if(after&&toDay){", "if(false){"],
+];
+let CONTROL = CODE;
+REVERT.forEach(([a, b]) => { const n = CONTROL.split(a).length - 1; if (n !== 1) throw new Error("control edit matched " + n + "×: " + a); CONTROL = CONTROL.replace(a, () => b); });
+
+const toMin = s => { const m = String(s || "").match(/(\d+):(\d+)\s*(AM|PM)/i); if (!m) return null; let h = +m[1]; if (m[3].toUpperCase() === "PM" && h !== 12) h += 12; if (m[3].toUpperCase() === "AM" && h === 12) h = 0; return h * 60 + +m[2]; };
+const fromMin = m => { let h = Math.floor(m / 60), mn = m % 60; const ap = h >= 12 ? "PM" : "AM"; if (h === 0) h = 12; else if (h > 12) h -= 12; return h + ":" + String(mn).padStart(2, "0") + " " + ap; };
+
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x) : "")); } };
+
+const KID = "k1";
+function world(o) {
+  o = o || {};
+  const writes = [];
+  const ctx = { console, JSON, Object, Array, String, Number, Math, Set, Map, RegExp, Date, parseInt, isNaN,
+    document: { body: { appendChild: () => {} }, getElementById: () => null, createElement: () => ({ style: {}, remove() {} }) },
+    momHere: () => true, _dryRun: () => false, masteryData: { [KID]: [], [KID + "_spelltests"]: o.recs || {} },
+    db: { ref: p => ({ set: v => writes.push(["set", p, v]), update: v => writes.push(["update", p, v]) }) },
+    HA_LS: { setItem: () => {} }, gwShowToast: () => {}, renderAll: () => {}, renderUnits: () => {},
+    checked: o.checked || {}, claimed: o.claimed || {}, toMin, fromMin, helperHolds: () => null,
+    weekData: { tasks: JSON.parse(JSON.stringify(o.tasks || [])) } };
+  vm.createContext(ctx);
+  vm.runInContext(o.control ? CONTROL : CODE, ctx);
+  ctx.unitStudies = { all_about_spelling: { id: "all_about_spelling", cardLessons: true, decks: ctx._aasDecks(),
+    kidStage: { [KID]: { stage: 1, subject: "all_about_spelling_1", path: o.path } } } };
+  return { ctx, writes };
+}
+const lesson = (id, day, time, title) => ({ id, who: KID, day, time, dur: 30, mom: "required",
+  subjectKey: "all_about_spelling_1", title: "📄 All About Spelling 1 — " + (title || "L19 NG") });
+const momCard = (id, day, time) => ({ id, who: KID, day, time, dur: 30, mom: "required", subjectKey: "singapore", title: "📄 Singapore — 3" });
+const kidCard = (id, day, time) => ({ id, who: KID, day, time, dur: 20, mom: "none", subjectKey: "math", title: "📄 Math — x" });
+const testCard = (lessonId, day, time) => ({ id: KID + "_st_L1-19", who: KID, day, time, dur: 10, mom: "required", device: "paper",
+  subjectKey: "spelltest", stTest: true, stAfter: true, stFor: lessonId, stKey: "L1-19", stLevel: 1, stLesson: 19, origSubjectKey: "all_about_spelling_1",
+  title: "📝 Spelling test: Lesson 19" });
+// "today" is Wednesday of this week: Monday and Tuesday are behind us. Optional "now" (minutes) for today.
+const PAST = { monday: 1, tuesday: 1 };
+const appGuards = w => ({ given: (k, key) => { const x = w.ctx.stRecs(k)[key]; return !!(x && (x.state === "graded" || x.state === "learning")); },
+  paper: (k, key) => { const x = w.ctx.stRecs(k)[key]; return !!(x && x.state === "pending"); } });
+const sctx = (w, extra) => Object.assign({ checked: w.ctx.checked, claimed: w.ctx.claimed, toMin, fromMin,
+  win: () => ({ start: toMin("9:00 AM"), lunchStart: toMin("1:00 PM"), lunchEnd: toMin("2:00 PM") }),
+  past: d => !!PAST[d] }, appGuards(w), extra || {});
+// one sync in the feature tree and the same one in the control → {n, c} each {r, tasks}
+function both(o, extra) {
+  const run = control => { const w = world(Object.assign({}, o, { control })), T = w.ctx.weekData.tasks;
+    const r = w.ctx.stSyncWeek(T, sctx(w, extra)); return { r, tasks: T, w }; };
+  return { n: run(false), c: run(true) };
+}
+const card = x => x.tasks.find(t => t.stTest);
+const same = (a, b) => JSON.stringify([a.r, a.tasks]) === JSON.stringify([b.r, b.tasks]);
+
+console.log("── the control is this tree minus the feature ──");
+{
+  const x = both({ tasks: [lesson("L", "wednesday", "11:00 AM")], path: "first" });
+  ok("an untouched Test First week lays the same in both (only the done-lesson rules differ)", same(x.n, x.c) && card(x.n) && card(x.n).time === "11:30 AM", card(x.n));
+}
+
+console.log("\n── (a) Test First: the lesson is ticked, the test not given → the card stays ──");
+{
+  const L = lesson("L", "wednesday", "11:00 AM"), t0 = testCard("L", "wednesday", "11:30 AM");
+  const x = both({ tasks: [L, t0], path: "first", checked: { L: "11:46 AM Dec 8" } });
+  ok("the test card is still there, same day and time", card(x.n) && card(x.n).day === "wednesday" && card(x.n).time === "11:30 AM" && !x.n.r.removed.length, x.n.r);
+  ok("…the lesson didn't move", x.n.tasks.find(t => t.id === "L").time === "11:00 AM");
+  ok("(the control removed it — the live bug)", !card(x.c) && x.c.r.removed[0] === KID + "_st_L1-19", x.c.r);
+  const w = x.n.w, again = w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w));
+  ok("a second pass changes nothing", !again.added.length && !again.removed.length && !again.moved.length, again);
+}
+{
+  const L = lesson("L", "wednesday", "11:00 AM"), t0 = testCard("L", "wednesday", "11:30 AM");
+  const x = both({ tasks: [L, t0], path: "first", claimed: { L: 1 } });
+  ok("a claimed lesson keeps its test card too", card(x.n) && !card(x.c));
+}
+{
+  const L = lesson("L", "monday", "11:00 AM"), t0 = testCard("L", "monday", "11:30 AM");
+  const x = both({ tasks: [L, t0, momCard("S", "wednesday", "10:00 AM")], path: "first", checked: { L: "11:46 AM Dec 7" } });
+  ok("a lesson ticked on a past day keeps its existing test card where it is (never moved)", card(x.n) && card(x.n).day === "monday" && card(x.n).time === "11:30 AM" && !x.n.r.moved.length, card(x.n));
+}
+{
+  const L = lesson("L", "wednesday", "11:00 AM"), t0 = Object.assign(testCard("L", "wednesday", "11:30 AM"), { title: "📝 Grade the spelling test: Lesson 19" });
+  const x = both({ tasks: [L, t0], path: "first", checked: { L: "11:46 AM Dec 8" }, recs: { "L1-19": { state: "pending", level: 1, lesson: 19, words: [] } } });
+  ok("on paper, waiting to be graded (pending) → the Grade card stays", card(x.n) && /Grade the spelling test/.test(card(x.n).title) && !card(x.c));
+}
+
+console.log("\n── (b) Test First: the card is already gone → it comes back ──");
+{
+  const L = lesson("L", "monday", "11:00 AM"), S = momCard("S", "wednesday", "10:00 AM");
+  const x = both({ tasks: [L, S], path: "first", checked: { L: "11:46 AM Dec 7" } }, { nowMin: d => d === "wednesday" ? toMin("10:02 AM") : null });
+  const t = card(x.n), Ln = x.n.tasks.find(q => q.id === "L");
+  ok("Monday's ticked lesson → its test comes back on TODAY (Wednesday)", x.n.r.added[0] === KID + "_st_L1-19" && t && t.day === "wednesday", t);
+  ok("…in the first free 10 minutes from now (Singapore 10:00–10:30 is taken → 10:30)", t && t.time === "10:30 AM", t && t.time);
+  ok("…for THIS lesson, after-marked, Mom gives it", t && t.stLesson === 19 && t.stAfter === true && t.stFor === "L" && t.mom === "required" && t.title === "📝 Spelling test: Lesson 19");
+  ok("the done lesson never moves (still Monday 11:00)", Ln.day === "monday" && Ln.time === "11:00 AM");
+  ok("(the control made no card — the live bug)", !card(x.c) && !x.c.r.added.length, x.c.r);
+  const w = x.n.w, again = w.ctx.stSyncWeek(w.ctx.weekData.tasks, sctx(w, { nowMin: () => toMin("3:00 PM") }));
+  ok("a later pass (later in the day) leaves it where it is", !again.added.length && !again.removed.length && !again.moved.length && card(x.n).time === "10:30 AM", again);
+}
+{
+  const L = lesson("L", "monday", "11:00 AM"), S = momCard("S", "wednesday", "10:00 AM");
+  const x = both({ tasks: [L, S], path: "first", checked: { L: 1 } }, { nowMin: d => d === "wednesday" ? toMin("12:57 PM") : null });
+  ok("now is just before lunch → after lunch (2:00 PM)", card(x.n) && card(x.n).day === "wednesday" && card(x.n).time === "2:00 PM", card(x.n));
+}
+{
+  const L = lesson("L", "tuesday", "11:00 AM"), K = kidCard("K", "wednesday", "10:00 AM"), S = momCard("S", "thursday", "9:00 AM");
+  const x = both({ tasks: [L, K, S], path: "first", checked: { L: 1 } }, { nowMin: d => d === "wednesday" ? toMin("10:00 AM") : null });
+  ok("no Mom lesson today (a co-op-style day) → the next Mom day this week (Thursday), first free 10 minutes (9:30)", card(x.n) && card(x.n).day === "thursday" && card(x.n).time === "9:30 AM", card(x.n));
+}
+{
+  const L = lesson("L", "monday", "11:00 AM"), S = momCard("S", "tuesday", "10:00 AM");
+  const x = both({ tasks: [L, S], path: "first", checked: { L: 1 } });
+  ok("no Mom day left this week → no card (never reaches past the week)", !card(x.n) && !x.n.r.added.length, x.n.r);
+}
+{
+  const L = lesson("L", "wednesday", "11:00 AM");
+  const x = both({ tasks: [L], path: "first", checked: { L: 1 } });
+  ok("ticked today and gone → back right after its lesson (11:30), the lesson stays", card(x.n) && card(x.n).day === "wednesday" && card(x.n).time === "11:30 AM" && x.n.tasks.find(q => q.id === "L").time === "11:00 AM", card(x.n));
+  ok("…sitting right after its lesson in the week's list", x.n.tasks.indexOf(card(x.n)) === x.n.tasks.findIndex(q => q.id === "L") + 1);
+}
+{
+  const L = lesson("L", "thursday", "10:00 AM");
+  const x = both({ tasks: [L], path: "first", checked: { L: 1 } });
+  ok("ticked early (Thursday's lesson) and gone → back after it on Thursday (10:30)", card(x.n) && card(x.n).day === "thursday" && card(x.n).time === "10:30 AM", card(x.n));
+}
+{
+  const L = lesson("L", "monday", "11:00 AM"), S = momCard("S", "wednesday", "10:00 AM");
+  const x = both({ tasks: [L, S], path: "first", checked: { L: 1 }, recs: { "L1-19": { state: "pending", level: 1, lesson: 19, words: [] } } });
+  ok("given on paper, not graded, card gone → it comes back as a Grade card (STPAPERCARD)", card(x.n) && card(x.n).title === "📝 Grade the spelling test: Lesson 19" && card(x.n).day === "wednesday");
+}
+{
+  const L = lesson("L", "monday", "11:00 AM"), S = momCard("S", "wednesday", "10:00 AM");
+  const x = both({ tasks: [L, S], path: "first", checked: { L: 1 } }, { dismissed: t => t.id === "S" });
+  ok("a Mom card that's skipped / dropped doesn't make a Mom day", !card(x.n));
+}
+{
+  const L = lesson("L", "monday", "11:00 AM");
+  const x = both({ tasks: [L], path: "first" });
+  ok("an UNticked lesson on a past day still gets no new card (STPASTGUARD as before)", !card(x.n) && same(x.n, x.c));
+}
+
+console.log("\n── (c) graded → no card made, a checked card is kept ──");
+for (const st of ["graded", "learning"]) {
+  const recs = { "L1-19": { state: st, level: 1, lesson: 19, words: [] } };
+  const a = both({ tasks: [lesson("L", "monday", "11:00 AM"), momCard("S", "wednesday", "10:00 AM")], path: "first", checked: { L: 1 }, recs });
+  ok(st + ": lesson ticked on a past day, card gone → no card", !card(a.n) && same(a.n, a.c));
+  const b = both({ tasks: [lesson("L", "wednesday", "11:00 AM")], path: "first", checked: { L: 1 }, recs });
+  ok(st + ": lesson ticked today, card gone → no card", !card(b.n) && same(b.n, b.c));
+  const c = both({ tasks: [lesson("L", "wednesday", "11:00 AM"), testCard("L", "wednesday", "11:30 AM")], path: "first", checked: { L: 1 }, recs });
+  ok(st + ": an unchecked card left over with its lesson ticked → it goes, as before", !card(c.n) && same(c.n, c.c));
+}
+{
+  const recs = { "L1-19": { state: "graded", level: 1, lesson: 19, words: [] } };
+  const x = both({ tasks: [lesson("L", "wednesday", "11:00 AM"), testCard("L", "wednesday", "11:30 AM")], path: "first", checked: { L: 1, [KID + "_st_L1-19"]: 1 }, recs });
+  ok("a checked test card (graded) is kept, never moved", card(x.n) && card(x.n).time === "11:30 AM" && !x.n.r.removed.length && !x.n.r.moved.length && same(x.n, x.c));
+}
+
+console.log("\n── (d) Practice Week: exactly as before in every case ──");
+{
+  const S = momCard("S", "wednesday", "10:00 AM");
+  const cases = [
+    ["untouched lesson today", { tasks: [lesson("L", "wednesday", "11:00 AM")] }],
+    ["lesson ticked, its test card still there", { tasks: [lesson("L", "wednesday", "11:00 AM"), Object.assign(testCard("L", "wednesday", "10:50 AM"), { id: KID + "_st_L1-18", stKey: "L1-18", stLesson: 18, stAfter: undefined })], checked: { L: 1 } }],
+    ["lesson ticked today, card gone", { tasks: [lesson("L", "wednesday", "11:00 AM")], checked: { L: 1 } }],
+    ["lesson ticked on a past day, card gone", { tasks: [lesson("L", "monday", "11:00 AM"), S], checked: { L: 1 } }],
+    ["lesson claimed, card gone", { tasks: [lesson("L", "monday", "11:00 AM"), S], claimed: { L: 1 } }],
+    ["paper pending, lesson ticked, card gone", { tasks: [lesson("L", "monday", "11:00 AM"), S], checked: { L: 1 }, recs: { "L1-18": { state: "pending", level: 1, lesson: 18, words: [] } } }],
+    ["graded, lesson ticked", { tasks: [lesson("L", "wednesday", "11:00 AM")], checked: { L: 1 }, recs: { "L1-18": { state: "graded", level: 1, lesson: 18, words: [] } } }],
+    ["untouched lesson on a past day", { tasks: [lesson("L", "monday", "11:00 AM"), S] }],
+  ];
+  for (const [name, o] of cases) {
+    const x = both(Object.assign({}, o, { path: undefined }), { nowMin: d => d === "wednesday" ? toMin("10:02 AM") : null });
+    ok("Practice Week — " + name + ": same cards, same result as the tree minus the feature", same(x.n, x.c), [x.n.r, x.c.r]);
+  }
+  const x = both({ tasks: [lesson("L", "wednesday", "11:00 AM")], checked: { L: 1 } });
+  ok("…and a ticked Practice Week lesson still gets no test after the fact", !card(x.n));
+}
+
+console.log("\n── (e) only this week's cards count ──");
+{
+  const old = { monday: 1, tuesday: 1, wednesday: 1, thursday: 1, friday: 1, saturday: 1, sunday: 1 };
+  const x = both({ tasks: [lesson("L", "monday", "11:00 AM"), momCard("S", "friday", "10:00 AM")], path: "first", checked: { L: 1 } }, { past: d => !!old[d] });
+  ok("an old week (every day behind us) → no card, nothing changed", !card(x.n) && same(x.n, x.c), x.n.r);
+  const Lc = Object.assign(lesson("L_c", "wednesday", "11:00 AM"), { id: "L_c" });
+  const y = both({ tasks: [Lc, momCard("S", "wednesday", "10:00 AM")], path: "first", checked: { L_c: 1 } });
+  ok("a carried-over mirror of another week's lesson (…_c) never gets a test card", !card(y.n) && same(y.n, y.c));
+  const Lo = Object.assign(lesson("L", "wednesday", "11:00 AM"), { _eowOverflow: true });
+  const z = both({ tasks: [Lo], path: "first", checked: { L: 1 } });
+  ok("an end-of-week overflow copy never gets one either", !card(z.n) && same(z.n, z.c));
+}
+
+console.log("\n── STHEAL: the real app context brings the gone card back with ONE targeted write ──");
+{
+  const now = new Date(), M = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const dt = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return M[d.getMonth()] + " " + d.getDate(); };
+  const w = world({ tasks: [lesson("L", "monday", "11:00 AM"), momCard("S", "wednesday", "8:00 AM")], path: "first", checked: { L: "11:46 AM" } });
+  const T = w.ctx.weekData.tasks;
+  Object.assign(w.ctx, { WK: "week9", sv: () => {}, dbg: () => {}, lastTasksWrite: 0, _haUnitsReady: true, fbTasksLoaded: true, fbCheckedLoaded: true, _haMastReady: true, momMoves: {},
+    _todayDay: "wednesday", DAY_DT: { monday: dt(-2), tuesday: dt(-1), wednesday: dt(0), thursday: dt(1), friday: dt(2) } });
+  const nm = now.getHours() * 60 + now.getMinutes();
+  w.ctx.stHeal();
+  const U = w.writes.filter(x => x[0] === "update" && x[1] === "week9/tasks").map(x => x[2]), u = U[0] || {}, t = u[KID + "_st_L1-19"];
+  let b = Math.max(toMin("10:00 AM"), Math.ceil(nm / 5) * 5); if (b > toMin("12:55 PM") && b < toMin("2:00 PM")) b = toMin("2:00 PM");
+  ok("one targeted update, carrying only the new card (no whole-node set, the lesson untouched)", U.length === 1 && t && Object.keys(u).length === 1 && !w.writes.some(x => x[0] === "set"), w.writes.map(x => x[0] + " " + x[1] + " " + Object.keys(x[2] || {})));
+  ok("the card lands on today (stSyncCtx's own past + now)", t && t.day === "wednesday" && t.time === fromMin(Math.min(b, 1430)), t && [t.day, t.time, fromMin(b)]);
+  ok("the done lesson is still Monday 11:00", T.find(x => x.id === "L").day === "monday" && T.find(x => x.id === "L").time === "11:00 AM");
+  w.writes.length = 0; w.ctx.stHeal();
+  ok("a second heal writes nothing (idempotent)", !w.writes.length, w.writes);
+}
+
+console.log("\n── wiring ──");
+{
+  const sc = slice("stSyncCtx");
+  ok("stSyncCtx gives nowMin (today only) and still the given rule = graded or learning (pending is not given)", /nowMin:day=>\{[^\n]*_todayDay/.test(sc) && /given:\(kid,key\)=>\{[^\n]*r\.state==="graded"\|\|r\.state==="learning"\)\)/.test(sc));
+  const blk = cut("// STKEEPGRADED_START", "// STKEEPGRADED_END");
+  ok("the keep rule is Test First only", /stPath\(w\.ks\)==="first"/.test(blk));
+  ok("no new listener, no new DB path in the block", !/\.on\(|db\.ref|addEventListener/.test(blk));
+  const sw = slice("stSyncWeek");
+  ok("old-iPad syntax in stSyncWeek + the block (no ?. ?? .at( replaceAll)", !/\?\.|\?\?|\.at\(|replaceAll/.test(sw + blk));
+}
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
