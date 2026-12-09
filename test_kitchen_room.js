@@ -135,7 +135,7 @@ console.log("── E0 · the app before: this tree with KITCHENROOM taken out �
 { let mb = ""; try { mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch (e) {}
   const show = f => { try { return cp.execSync("git show " + mb + ":" + f, { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { return null; } };
   const BI = mb ? show("index.html") : null, BH = mb ? show("house.js") : null;
-  if (BI && BH) ok("stripped index.html and house.js == the tree the branch grew from (" + mb.slice(0, 8) + "), byte for byte", HWAVE.out(MEDSO(WPO(HPO(CGX(B_IDX_SRC))))) === HWAVE.out(MEDSO(WPO(HPO(CGX(KR.out(BI)))))) && HWAVE.outHouse(CGX(PTO(B_HJS))) === HWAVE.outHouse(CGX(KR.out(BH))), [CGX(B_IDX_SRC).length, CGX(KR.out(BI)).length, CGX(B_HJS).length, CGX(KR.out(BH)).length]);
+  if (BI && BH) ok("stripped index.html and house.js == the tree the branch grew from (" + mb.slice(0, 8) + "), byte for byte", HWAVE.out(MEDSO(WPO(HPO(CGX(require(path.join(__dirname, "test_fixtures", "shower_late_out.js")).out(B_IDX_SRC)))))) === HWAVE.out(MEDSO(WPO(HPO(CGX(KR.out(BI)))))) && HWAVE.outHouse(CGX(PTO(B_HJS))) === HWAVE.outHouse(CGX(KR.out(BH))), [CGX(B_IDX_SRC).length, CGX(KR.out(BI)).length, CGX(B_HJS).length, CGX(KR.out(BH)).length]);
   else console.log("  (merge base not readable here, compare skipped)");
   ok("stripped: no KITCHENROOM left; the old chip's page (hhKitchenHTML) is back in index.html", !/KITCHENROOM|krRoomHTML|krLand/.test(B_IDX_SRC + B_HJS) && /function hhKitchenHTML\(\)\{/.test(B_IDX_SRC)); }
 

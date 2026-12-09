@@ -10987,6 +10987,7 @@ function renderMomBoard(el){
     var tc=_boardTaskCounts(kid,day); var schedUnl=mDone||isPreK(kid);   /* PREKFLAG */
     var af=slotCounts("afternoon",kid), ch=slotCounts("chores",kid), ev=slotCounts("evening",kid);
     var shower=!!(findDue("afternoon",kid,/shower/i)||findDue("evening",kid,/shower/i));
+    var shLate=shower?0:((typeof showerLate==="function")?showerLate(kid,day):0);   // SHOWERLATE: a missed shower carried onto today
     var pA=findDue("afternoon",kid,/pickup|pick up/i), pE=findDue("evening",kid,/pickup|pick up/i);
     var chores=[]; var cs=rtStepsFor("chores",kid); for(var ci=0;ci<cs.length;ci++){ if(cadDueOn(cs[ci].cad||"daily",day)) chores.push((cs[ci].emoji?cs[ci].emoji+" ":"")+cs[ci].label); }
     var pts=earnedDayTotal(kid,day);
@@ -11001,7 +11002,7 @@ function renderMomBoard(el){
     h+=pill("⭐ "+pts, false, "color:#b45309;background:#fef3c7;border-color:#fde68a", "boardStatPop(\'"+kid+"\',\'stars\')");
     if(lost) h+=pill("🚫 No tech", false, "color:#b91c1c;background:#fef2f2;border-color:#fca5a5");
     h+='</div></div><div class="brow2">';
-    h+='<div class="bitem"><span class="blab">🚿 Shower</span> '+(shower?"<b>Yes</b>":'<span style="color:var(--muted)">no</span>')+'</div>';
+    h+='<div class="bitem"><span class="blab">🚿 Shower</span> '+(shower?"<b>Yes</b>":shLate>0?'<b>Yes</b><span class="rt-late">'+shLate+' day'+(shLate>1?'s':'')+' late</span>':'<span style="color:var(--muted)">no</span>')+'</div>';
     h+='<div class="bitem"><span class="blab">🧺 Afternoon</span> <b>'+(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></div>';
     h+='<div class="bitem"><span class="blab">🧺 Evening</span> <b>'+(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></div>';
     h+='<div class="bitem" style="flex:1 1 100%"><span class="blab">🧹 Chores</span> '+(chores.length?chores.join(" · "):'<span style="color:var(--muted)">none due</span>')+'</div>';
@@ -14573,6 +14574,27 @@ function mdLateDays(slot,kid,dn,i,st){
   const _pd=day; try{ day=dn; return rtLateDays(slot,kid,i)||0; } finally { day=_pd; }   // rtLateDays reads the steps through the global `day`
 }
 // KIDSLATE_END
+// SHOWERLATE_START — Andrew's report 2026-12-09: "I don't think Julian took a shower yesterday and it's not showing up that he
+// needs one today." A missed shower does carry (3+ a week: it waits until its next day, "N days late", CHOREWAIT), and Kids' Corner
+// shows it; but the 🚿 line on 🧒 Kids today and on the 🗂 Board asked only cadDueOn, so on a day between his shower days it read
+// "no" while the late shower sat on his list. showerLate(kid,dn) = the most days late of a shower step carried onto dn (afternoon or
+// evening), 0 if none. Read-only, same reading as KIDSLATE (only on the real today; a step waved today does not count).
+function showerLate(kid,dn){
+  if(typeof mdLateDays!=="function"||typeof rtStepsFor!=="function") return 0;
+  let n=0;
+  ["afternoon","evening"].forEach(function(slot){
+    let steps=[]; const _pd=day; try{ day=dn; steps=rtStepsFor(slot,kid)||[]; }catch(e){ steps=[]; } finally { day=_pd; }
+    for(let i=0;i<steps.length;i++){
+      const st=steps[i]; if(!st||!/shower/i.test(String(st.label||""))) continue;
+      if(typeof rtWaved==="function"&&rtWaved(slot,kid,dn,i)) continue;
+      const l=mdLateDays(slot,kid,dn,i,st)||0; if(l>n) n=l;
+    }
+  });
+  return n;
+}
+// The word after 🚿: "yes" when due today, "yes · N days late" when carried, else "no".
+function showerLateTag(n){ return n>0?" \u00b7 "+n+" day"+(n>1?"s":"")+" late":""; }
+// SHOWERLATE_END
 // One kid's routine-slot counts for TODAY (same math as the Board's, but
 // pinned to the real date rather than the global `day` the Board uses).
 function mdSlotCounts(slot,kid,today){
@@ -22033,7 +22055,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
   SL_KIDS.forEach(kid=>{
     const col=SL_KCOL[kid]||"#666";
     let mT=0,mD=0,mDone=false,af={due:0,done:0},ch={due:0,done:0},ev={due:0,done:0},pts=0;   // KIDROWS2: no school-card count (the 📅 pill is gone)
-    let shower=false,pA=null,pE=null,chores=[],lost=false,lt={},bal=0;
+    let shower=false,shLate=0,pA=null,pE=null,chores=[],lost=false,lt={},bal=0;
     try{
       // 🌅 her report 2026-09-23: count only the steps due THAT day — the same list the kid sees. Counting every
       // step put Tuesday/Friday cricket jobs and as-needed rows on Ellis's Wednesday (7 of 10, never complete).
@@ -22050,6 +22072,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
       try{
         day=_kd;
         shower=!!(findDue("afternoon",kid,/shower/i)||findDue("evening",kid,/shower/i));
+        if(!shower&&typeof showerLate==="function") shLate=showerLate(kid,_kd);   // SHOWERLATE: a missed shower carried onto today
         pA=findDue("afternoon",kid,/pickup|pick up/i); pE=findDue("evening",kid,/pickup|pick up/i);
         const cs=rtStepsFor("chores",kid); const _mdNote=(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD());   // CHOREWAIT: the notes are Mom's (and Dad's own link)
         for(let ci=0;ci<cs.length;ci++){ const _ln=(typeof rtWaved==="function"&&rtWaved("chores",kid,_kd,ci))?0:((typeof mdLateDays==="function")?mdLateDays("chores",kid,_kd,ci,cs[ci]):0);   // KIDSLATE: a late one rides along, marked
@@ -22091,7 +22114,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     // 🧒 KIDBAR: on a wide screen the ⭐ + − [5] + sit beside this line; on a phone they wrap underneath.
     if(bank) h+='<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 14px"><div style="flex:1 1 300px;min-width:0">';
     h+='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:11px;color:#6b6560">'
-      +'<span>🚿 '+(shower?'<b style="color:#0e7490">yes</b>':'no')+'</span>'
+      +'<span>🚿 '+((shower||shLate>0)?'<b style="color:#0e7490">yes'+((typeof showerLateTag==="function")?showerLateTag(shLate):'')+'</b>':'no')+'</span>'
       +'<span>🧺 aft <b>'+esc(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'<span>🧺 eve <b>'+esc(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'</div>';
