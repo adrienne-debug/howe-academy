@@ -450,6 +450,14 @@ body.dc-board{background:#0f172a}
 .bfp{font-size:9px;letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace;opacity:.6;margin-left:3px}
 body.kioskr #kiosk-kids{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:97}
 body.kioskr #kiosk-kids::-webkit-scrollbar{display:none}
+/* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold, .kc-big .sl-slot-name), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. */
+body.kioskr #sl-grid{max-width:640px;margin:0 auto;padding:14px 12px 10px}
+body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:124px repeat(4,1fr)}
+body.kioskr .sl-header{margin-bottom:6px}
+body.kioskr .sl-header div{font-size:19px;font-weight:700;text-transform:none;letter-spacing:0}
+body.kioskr .sl-row{min-height:46px;margin-bottom:2px}
+body.kioskr .sl-label{font-size:19px;font-weight:700;color:var(--text)}
+/* KKALLBIG_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
 .day-banner-inner{display:flex;justify-content:space-between;align-items:flex-start}
