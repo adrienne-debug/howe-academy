@@ -68,7 +68,7 @@ const KSO = require(path.join(__dirname, "test_fixtures", "keep_scroll_out.js"))
 const RLR = require(path.join(__dirname, "test_fixtures", "rl_redraw_out.js")).out;   // RLREDRAW
 const MEDSO = require(path.join(__dirname, "test_fixtures", "meds_out.js")).out;   // MEDS (💊 Medicines, 2026-12-05)
 const HHT0 = require(path.join(__dirname, "test_fixtures", "house_tabs_out.js")).out;   // HHTABS (one Household row with ⋯ More, 2026-12-08)
-const HHT = s => require(path.join(__dirname, "test_fixtures", "shower_late_out.js")).out(require(path.join(__dirname, "test_fixtures", "newfam_ramp_out.js")).out(HHT0(s)));   // SHOWERLATE (🚿 late shower on Kids today, 2026-12-09) taken out with it   // …and NFRAMP (🌱 Start light, same bundle 2026-12-08) taken out with it
+const HHT = s => require(path.join(__dirname, "test_fixtures", "kk_quick_out.js")).out(require(path.join(__dirname, "test_fixtures", "shower_late_out.js")).out(require(path.join(__dirname, "test_fixtures", "newfam_ramp_out.js")).out(HHT0(s))));   // SHOWERLATE (🚿 late shower on Kids today, 2026-12-09) taken out with it   // …and NFRAMP (🌱 Start light, same bundle 2026-12-08) taken out with it   // …and KKQUICK + KKALLBIG (the General Console's quick lists, 2026-12-09) taken out with it
 const HWAVE = require(path.join(__dirname, "test_fixtures", "health_wave_out.js"));   // the Health wave (slices 2, 2b, 4, 5, 7, 8; one bundle 2026-12-08): taken out on both sides
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } }
