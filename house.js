@@ -535,7 +535,7 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
 let hcId="", hcScr=0, hcRm={};   // open card ("__add" = the Add draft) · its scroll · "<room>|rules" / "<room>|checks" unfolded
 function hcMom(){ return typeof momHere!=="function"||momHere(); }
 function hcOpen(id){ if(!hcMom()||!hhJobs()[id]) return; hcId=id; hcScr=0; hhGive=""; hhPick=""; hhRender(); }
-function hcAdd(room){ if(!hcMom()) return; if(room&&hhRoomList().some(function(r){ return r[0]===room; })) hhAdd.room=room; hcId="__add"; hcScr=0; hhGive=""; hhRender(); }
+function hcAdd(room){ if(!hcMom()) return; /*ANIM*/delete hhAdd.animal; /*ANIM_*/if(room&&hhRoomList().some(function(r){ return r[0]===room; })) hhAdd.room=room; hcId="__add"; hcScr=0; hhGive=""; hhRender(); }
 function hcClose(){ hcId=""; hhGive=""; hhRender(); }
 function hcAddSave(){ const id=(hhAdd.who==="grab"&&typeof hgAddSave==="function")?hgAddSave():hhAddSave(); if(id){ hcId=""; hhRender(); } return id; }
 function hcKeep(el){ if(hcId&&el&&el.querySelector){ const b=el.querySelector(".hc-box"); if(b) b.scrollTop=hcScr; } }
@@ -1318,6 +1318,13 @@ function hwLaundryCardHTML(){ try{ if(hwFilter().k!=="laundry") return hwCardHTM
 //     ＋ Another animal opens the row; each chip then adds or takes off one animal (anTagFlip: one targeted path). The chore is still
 //     one row on one person's list: it only shows on each of its animals' pages. Remove takes the animal out of these maps too.
 //   · 🐸 (her ask 2026-12-08: "also can we add a frog emoji please"): frogs, toads and tadpoles, before the 🐾 catch-all.
+//   · ＋ Chore (his ask 2026-12-08: "there isn't a way to add new animal chores that I can find here"; and "if there's a cricket, that
+//     would be cool for the crickets, for an emoji for that"): an animal's 📅 Schedule card and the 🏷 card on All animals each have
+//     ＋ Chore. It opens Household's own ＋ Add a chore card (hcCardHTML) over this page, with Area 🐾 Animals and, on an animal's
+//     page, that animal already picked; she sets who, how often and when there. Its Save is Household's (hcAddSave → hhAddSave): one
+//     set of the new row household/jobs/<id>, tagged in that same write (ANIMALSDOOR's line in hhAddSave). anHc = the card is this
+//     page's; when it closes the draft's animal is taken off, and Household's own ＋ Add (hcAdd) never carries one.
+//     🦗 crickets get their own emoji (they were in 🦎's words).
 //   · An animal's page: 🔴 Now = today's care for it and who has it (the rooms' 🔴 Now rows, rnRows: the lists, or today's plan);
 //     📝 To do = the room card's To do (its rows, its Send to… / ⏸ / ✓ writes) with the animal in place of the room, ＋ To-do saving
 //     one one-time job through hhAddSave as a room's does, with area animals and the tag in that same write (ANIMALSDOOR's line in
@@ -1327,9 +1334,9 @@ function hwLaundryCardHTML(){ try{ if(hwFilter().k!=="laundry") return hwCardHTM
 //     📈 Habits and the rows still waiting on a kid's list; one line where they were: "🐾 Animal care is on ❤️ Health ▸ 🐾 Animals →".
 //     📋 Review, 🗂 Area and the ☑️ pile keep every row. The plan engine is not touched (it never hands them out).
 // Every write: Mom only, through _hhWrite() (?dryrun=1 writes nothing), one targeted path or one multi-path update.
-let anAddOpen=false, anEditId="", anDelId="", anRetag="", anForm={name:"",emoji:"🐾"}, anTdOpen={}, anWkAid="", anWk=0, anDay="", _anAll=false;
+let anHc=false, anAddOpen=false, anEditId="", anDelId="", anRetag="", anForm={name:"",emoji:"🐾"}, anTdOpen={}, anWkAid="", anWk=0, anDay="", _anAll=false;
 const AN_KINDS=[["🐕","dogs?|pupp(?:y|ies)"],["🐈","cats?|kittens?|litter"],["🐇","rabbits?|bunn(?:y|ies)|hay|hutch"],["🐹","hamsters?|guinea pigs?|gerbils?|mice|mouse|rats?"],
-  ["🐟","fish|aquarium"],["🦎","lizards?|geckos?|reptiles?|crickets?|snakes?|turtles?|tortoises?"],["🐦","birds?|parakeets?|budgies?"],["🐔","chickens?|hens?|coop|eggs?"],
+  ["🐟","fish|aquarium"],["🦎","lizards?|geckos?|reptiles?|snakes?|turtles?|tortoises?"],["🦗","crickets?"],["🐦","birds?|parakeets?|budgies?"],["🐔","chickens?|hens?|coop|eggs?"],
   ["🐴","horses?|pon(?:y|ies)"],["🐐","goats?"],["🐄","cows?|calf|calves"],["🐸","frogs?|toads?|tadpoles?"],["🐾",""]];
 function anOn(){ try{ return typeof renderMPAnimals==="function"&&typeof anCare==="function"&&(typeof areaOn!=="function"||areaOn("health"))&&typeof hhTakeoverOn==="function"&&hhTakeoverOn(); }catch(e){ return false; } }
 function anGone(j){ return !_anAll&&typeof anCare==="function"&&anCare(j)&&anOn(); }   // left out of the Household pages
@@ -1378,7 +1385,9 @@ function anRender(el,top){ let body='';
   try{ if(!(typeof hhTakeoverOn==="function"&&hhTakeoverOn())) body=anCard('',anMuted('Animal care shows here once your chores are set up in 🧹 Household.'));
     else { if(anWho&&!anTagOk(anWho)) anWho=""; body=anStripHTML()+(anWho?anAnimalHTML(anWho):anListHTML()); } }
   catch(e){ body=anCard('',anMuted('This page could not be drawn. Tap 🐾 Animals to try again.')); try{ console.error("[HA] Animals page",e); }catch(_e){} }
-  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'; }
+  let card=''; if(anHc){ if(typeof hcId!=="undefined"&&hcId==="__add"&&typeof hcCardHTML==="function"){ try{ card=hcCardHTML(); }catch(e){ card=''; } } else anChoreDone(); }   // ＋ Chore: the card, only while open from here
+  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'+card;
+  if(card&&typeof hcKeep==="function") hcKeep(el); }
 function anStripHTML(){ const ids=anIds(); if(!ids.length) return '';
   const pill=function(on,txt,click){ return '<button onclick="'+click+'" style="flex:0 0 auto;white-space:nowrap;padding:5px 11px;border-radius:20px;border:1.5px solid '+(on?'#A0622D':'#e5e7eb')+';background:'+(on?'#A0622D':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>'; };
   return '<div style="display:flex;gap:5px;overflow-x:auto;padding:0 0 8px">'+pill(!anWho,'All animals',"anGo('')")+ids.map(function(aid){ return pill(anWho===aid,esc(anName(aid)),"anGo('"+aid+"')"); }).join('')+'</div>'; }
@@ -1399,7 +1408,8 @@ function anListHTML(){ const mom=anMom(), ids=anIds(), J=hhJobs(), T=anToday(); 
   const loose=rows.filter(function(id){ return !anTagOf(J[id]); }), tagged=rows.filter(function(id){ return !!anTagOf(J[id]); });
   if(loose.length) t+='<div style="'+HP_HEAD+';padding-left:0">Not tagged yet · '+loose.length+'</div>'+loose.map(function(id){ return anTagRow(id,mom,ids); }).join('');
   if(tagged.length) t+='<div style="'+HP_HEAD+';padding-left:0">Tagged · '+tagged.length+'</div>'+tagged.map(function(id){ return anTagRow(id,mom,ids); }).join('');
-  if(!rows.length) t+=anMuted('No animal chores. A chore is one when its Area is 🐾 Animals (in 🧹 Household’s chore card).');
+  if(!rows.length) t+=anMuted('No animal chores yet. Add one with ＋ Chore.');
+  if(mom) t+='<div style="padding:8px 0 2px">'+_hhBtn("anChoreAdd('')",'＋ Chore',false,'#A0622D')+'</div>';
   return h+anCard('🏷 Which animal is it for?',t); }
 // One chore with its tag: untagged → every animal (the guess dashed), a tap tags it to that one; tagged → its animals, a tap (or
 // ＋ Another animal) opens every chip, each tap then adds or takes off one animal; ✕ No animal clears them all.
@@ -1434,7 +1444,7 @@ function anSchedHTML(aid){ anWkSet(aid); const mode=hhEngineMode(), J=hhJobs(), 
   const nb=function(d,txt,dis){ return '<button onclick="anWeek('+d+')"'+(dis?' disabled':'')+' style="padding:1px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:800;cursor:pointer;'+(dis?'opacity:.3':'')+'">'+txt+'</button>'; };
   const tap=function(id){ return (typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="event.stopPropagation();anTap(\''+id+'\')"':''; };
   let h='<div style="'+HP_CARD+'"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 12px 4px"><span style="font-size:14px;font-weight:800;flex:1">📅 Schedule <span style="font-size:11px;font-weight:600;color:var(--muted)">'+esc(anList()[aid].name)+'’s care</span></span>'
-    +nb(-1,'‹',anWk<=b[0])+'<span style="font-size:11.5px;font-weight:800;white-space:nowrap">'+hwWeekLbl(days[0],days[6])+'</span>'+nb(1,'›',anWk>=b[1])+'</div>';
+    +(anMom()?_hhBtn("anChoreAdd('"+aid+"')",'＋ Chore',false,'#A0622D'):'')+nb(-1,'‹',anWk<=b[0])+'<span style="font-size:11.5px;font-weight:800;white-space:nowrap">'+hwWeekLbl(days[0],days[6])+'</span>'+nb(1,'›',anWk>=b[1])+'</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:4px 8px 0">';
   D.forEach(function(d,i){ const iso=d.iso, now=iso===t, ids=d.cells?hwOrder(J,d.cells):[], dly=ids.filter(function(id){ return hhLaneOf(J[id])==="daily"; }), rest=ids.filter(function(id){ return hhLaneOf(J[id])!=="daily"; }), nd=dly.filter(function(id){ return d.cells[id].done; }).length;
     const lines=rest.map(function(id){ const j=J[id], tp=tap(id); return '<div'+tp+' title="'+esc(j.label)+'" style="display:flex;gap:2px;align-items:baseline;font-size:10px;line-height:1.25;padding:1px 2px;min-width:0'+(tp?';cursor:pointer':'')+'"><span>'+esc(j.emoji||'☐')+'</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">'+esc(j.label)+'</span>'+hwSq(d.cells[id],mode,false,id,iso)+'</div>'; });
@@ -1462,6 +1472,14 @@ function anRemoveAsk(aid){ if(!anMom()) return; anDelId=anTagOk(aid)?aid:""; anR
 function anRetagOpen(id){ if(!anMom()) return; anRetag=(id&&hhJobs()[id])?id:""; anRedraw(); }
 function anTdToggle(aid){ if(!anMom()||!anTagOk(aid)) return; anTdOpen[aid]=!anTdOpen[aid]; anRedraw(); }
 function anFormName(name){ if(name!==undefined) return String(name); const el=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("an-name"):null; return (el&&el.value!==undefined)?String(el.value||""):String(anForm.name||""); }
+// ＋ Chore: Household's ＋ Add a chore card, over this page, set to 🐾 Animals (and this animal, on its page). Nothing is saved here:
+// the card's own Save writes the row. A fresh draft: what a Household draft had typed is cleared, so the chore starts blank.
+function anChoreAdd(aid){ if(!anMom()||typeof hcAdd!=="function"||typeof hhAdd==="undefined") return; aid=anTagOk(aid)?String(aid):"";
+  hcAdd(); if(hcId!=="__add") return;
+  Object.assign(hhAdd,{label:"",emoji:"",pts:"",area:"animals",kind:"chore",room:"",can:{}}); if(aid) hhAdd.animal=aid; else delete hhAdd.animal;
+  anHc=true; anRedraw(); }
+// The card was closed or saved: it is no longer this page's, and the draft forgets the animal and the 🐾 area (Household's next ＋ Add starts plain).
+function anChoreDone(){ anHc=false; if(typeof hhAdd==="undefined") return; delete hhAdd.animal; if(hhAdd.area==="animals") hhAdd.area=""; }
 // ── the writes, each only on her tap ──
 // ＋ Add an animal: household/animals/<new id> (one set). Returns the id.
 function anAddSave(name,emoji){ if(!anMom()) return null; name=anFormName(name).trim().slice(0,40); emoji=(emoji!==undefined)?emoji:anForm.emoji;
