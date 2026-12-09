@@ -2361,11 +2361,15 @@
   var CB_LOWER_DEFAULT = "c,o,s,v,w,t,a,d,g,u,i,e,l,k,y,j,p,r,n,m,h,b,f,q,x,z".split(",");
   var CB_NUMBERS_DEFAULT = ["11", "12", "13", "14", "15", "16", "17", "18", "19", "20"];
   var CB_SHAPES_DEFAULT = ["Circle", "Square", "Triangle", "Rectangle"];
-  // The Shapes Path's stages (index.html SP_STAGES, same order) — the notebook runs ahead through his current stage.
-  var CB_SHAPE_STAGES = [
-    ["Circle", "Square", "Triangle", "Rectangle"],
-    ["Hexagon", "Oval", "Diamond", "Star", "Heart", "Pentagon", "Octagon", "Trapezoid", "Semicircle", "Parallelogram", "Kite", "Crescent", "Cross", "Arrow", "Heptagon", "Nonagon", "Decagon"],
-    ["Cube", "Sphere", "Cone", "Cylinder", "Pyramid"]];
+  // SHAPESONE_START — the Shapes Path's stages come from the app's ONE list, index.html SP_STAGES (her "Yes, fix it", 2026-12-09:
+  // a stage Mom changes in the app reaches the notebook). SP_STAGES is a top-level const of the page's classic script, so this
+  // classic script sees it by name (not as window.SP_STAGES). Each stage = its families' names, in order. No app list (notebooks.js
+  // loaded alone) = no stages: the ⭐ run-ahead lists only the drilled shapes.
+  function cbShapeStages() {
+    if (typeof SP_STAGES === "undefined" || !Array.isArray(SP_STAGES)) return [];
+    return SP_STAGES.map(function (st) { var a = []; ((st && st.fams) || []).forEach(function (f) { a = a.concat((f && f[1]) || []); }); return a; });
+  }
+  // SHAPESONE_END
   var CB_COLORS_DEFAULT = ["Red", "Blue", "Yellow", "Green", "Orange", "Purple", "Brown", "Black"];
 
   // Lowercase formation, own words in the HWT vocabulary (magic c, little line, start at the top).
@@ -2597,9 +2601,9 @@
     if (lv.nbShapesAhead) {
       if (!has("shapes")) cur.shapes = CB_SHAPES_DEFAULT.slice();
       else {
-        var stg = 0;
-        cur.shapes.forEach(function (nm) { CB_SHAPE_STAGES.forEach(function (st, si) { if (st.indexOf(nm) >= 0 && si > stg) stg = si; }); });
-        for (var si2 = 0; si2 <= stg; si2++) CB_SHAPE_STAGES[si2].forEach(function (nm) { if (cur.shapes.indexOf(nm) < 0) cur.shapes.push(nm); });
+        var stg = 0, stages = cbShapeStages();   // SHAPESONE: the app's SP_STAGES
+        cur.shapes.forEach(function (nm) { stages.forEach(function (st, si) { if (st.indexOf(nm) >= 0 && si > stg) stg = si; }); });
+        for (var si2 = 0; si2 <= stg && si2 < stages.length; si2++) stages[si2].forEach(function (nm) { if (cur.shapes.indexOf(nm) < 0) cur.shapes.push(nm); });
         cur.shapesLearning = items.filter(function (it) { return subj(it) === "shapes" && it.status === "introduction"; }).map(function (it) { return String(it.prompt || "").trim(); }).filter(function (nm) { return cur.shapes.indexOf(nm) >= 0; });
       }
       if (!has("colors")) cur.colors = CB_COLORS_DEFAULT.map(function (c) { return [c, JU_COLOR_HEX[c.toLowerCase()] || "#6b7280"]; });
