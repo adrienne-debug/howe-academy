@@ -631,6 +631,7 @@ function hcCardHTML(){
   if(!add&&j.rot&&!(typeof htOf==="function"&&htOf(id))){ const g=hhRotGroup(j.slot,j.rot).map(function(x){ return hhWhoName(x.kid); }), per=(HH_ROT_PERIODS.find(function(p){ return p[0]===hhRotPeriodOf(j.rot); })||[0,"daily"])[1];
     h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px">🔁 Takes turns'+(g.length>1?' with '+esc(g.filter(function(n){ return n!==hhWhoName(j.who); }).join(', ')):'')+' · '+esc(String(per).toLowerCase())+'<span style="flex:1"></span>'+(typeof htConvBtnId==="function"?htConvBtnId(id):'')+_hhBtn("hcId='';hhGo('rot')",'🔁 Turns',false,'#c2410c')+'</div>'; }
   if(!add&&typeof htWhoHTML==="function") h+=htWhoHTML(id);   // HOUSETURNS_UI: takes turns · the grown-up turn
+  /*HLINKS*/if(!add&&typeof hlCardHTML==="function") h+=hlCardHTML(id);/*HLINKS_*/   // 🔗 HLINKS_UI: what it is linked with
   if(!add) h+=sec(4,'How long')+lbl('Minutes',hcCtl(id,"minutes"));
   if(!add){ const st=hhStats(j); let last=st.last, by=j.who==="grab"?"":j.who; if(j.lastDone&&/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone)&&(!last||j.lastDone>last)){ last=j.lastDone; by=j.lastBy||""; }
     h+=sec(5,'History')+'<div style="font-size:12.5px;font-weight:700;margin-top:8px">'+(last?'Last done '+(+last.slice(5,7))+'/'+(+last.slice(8))+(by?' by '+esc(hhWhoName(by)):''):'Not done in the last 8 weeks')+'</div>'
@@ -2187,6 +2188,64 @@ function htSheetHTML(){
   h+='<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:14px">'+_hhBtn("htClose()",'Cancel',false,'#94a3b8')+(p.ok?_hhBtn("htConvert('"+htSheet.id+"')",'✨ Switch',true,'#7c3aed'):'')+'</div>';
   return h+'</div></div>'; }
 // HOUSETURNS_UI_END
+// HLINKS_UI_START — 🔗 Linked: ⋯ More ▸ 🔗 Linked, and the chore card's "🔗 Linked" line (step 1 of 3 of her plan "Linked chores on the
+// cleaning grid", her "Yes, start PR 1" 2026-12-08; her words: "maybe there needs to be a section that shows the linked up things, kind of
+// like we have the turns things"). One card per link: the lead on top, each follower under it with its person, Same day / After, and the
+// next date the plan gives each chore in the next 4 weeks (hpRun, the same look-ahead as 📅 Schedule), with "not lined up yet" where a
+// follower's date is not the lead's (step 2 makes the plan line them up). ＋ New link picks a lead, a follower and the kind. Mom only:
+// the taps call index.html HLINKS (one multi-path update each, through _hhWrite()); a viewer sees the cards without the controls.
+// Nothing here writes on its own, and nothing runs on load or on a draw.
+let hlForm={lead:"",f:"",kind:"same"};   // ＋ New link, this page load only
+const HL_DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function hlOn(){ return typeof hlLive==="function"&&typeof hlOf==="function"; }
+function hlDay(iso){ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||""))) return ""; const d=new Date(iso+"T12:00:00"); return HL_DOW[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate(); }
+// The next date the plan gives a chore, today included: {iso, who} or null (not in the next 4 weeks, or the plan cannot be worked out).
+function hlNextOf(id,run){ for(let i=0;i<(run||[]).length;i++){ const p=run[i], x=p&&p.plan&&p.plan[id]; if(x) return {iso:p.iso,who:x.who||""}; } return null; }
+function hlRun(){ try{ return (typeof hpRun==="function")?hpRun():[]; }catch(e){ return []; } }
+function hlName(id){ const j=hhJobs()[id]; return j?((j.emoji||'☐')+' '+j.label):id; }
+// The chores that can join, by person, for a <select>: [[id, "Person · chore"]] (an id already in a link is left out).
+function hlChoices(skip){ const J=hhJobs(), order=HH_WHO.filter(function(w){ return w!=="grab"; });
+  return Object.keys(J).filter(function(id){ return id!==skip&&hlCanJoin(id); }).sort(function(a,b){ return (order.indexOf(J[a].who)-order.indexOf(J[b].who))||String(J[a].label).localeCompare(String(J[b].label))||(a<b?-1:1); })
+    .map(function(id){ return [id,hhWhoName(J[id].who)+' · '+hlName(id)]; }); }
+function hlPick(f,v){ if(f==="kind"&&!HL_KINDS[v]) return; hlForm[f]=String(v||""); if(f==="lead"&&hlForm.f===hlForm.lead) hlForm.f=""; hhRender(); }
+function hlSaveNew(){ const r=hlNew(hlForm.lead,hlForm.f,hlForm.kind); if(r){ hlForm={lead:"",f:"",kind:"same"}; hhRender(); } return r; }
+function hlTap(what,lid,fid,kind){ const r=what==="add"?hlAdd(lid,fid,kind):what==="kind"?hlKind(lid,fid,kind):what==="drop"?hlDrop(lid,fid):what==="unlink"?hlUnlink(lid):null; if(r) hhRender(); return r; }
+function hlFromCard(id){ hlForm={lead:hlCanJoin(id)?id:"",f:"",kind:"same"}; hcId=""; hhGo("links"); }
+function _hlSel(on,opts,cur,first){ return '<select onchange="'+on+'" style="padding:5px 6px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12px;font-family:\'DM Sans\',sans-serif;max-width:100%">'+(first?'<option value="">'+esc(first)+'</option>':'')+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; }
+const HL_BOX='background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden';
+function hlRowHTML(id,role,next,leadNext,lid,mom){ const j=hhJobs()[id], lead=role==="lead";
+  const date=next?hlDay(next.iso)+(next.who&&next.who!==j.who?' ('+esc(hhWhoName(next.who))+')':''):'not in the next 4 weeks';
+  const off=!lead&&(next?next.iso:"")!==(leadNext?leadNext.iso:"");
+  let h='<div style="padding:7px 12px;border-top:1px solid #eef2f0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px'+(lead?'':';padding-left:26px')+'">'
+    +'<span onclick="'+(mom?"hcOpen('"+id+"')":'')+'" style="font-weight:800;'+(mom?'cursor:pointer':'')+'">'+esc(hlName(id))+'</span><span style="color:var(--muted)">'+esc(hhWhoName(j.who))+'</span>'
+    +(lead?_hhChip('leads','#ecfdf5','#047857'):_hhChip(HL_KINDS[role],role==="after"?'#fef3c7':'#eff6ff',role==="after"?'#92400e':'#1d4ed8'))
+    +'<span style="flex:1"></span><span style="font-size:11.5px;color:var(--muted)">next: '+date+'</span>'+(off?_hhChip('not lined up yet','#fee2e2','#991b1b'):'');
+  if(mom&&!lead) h+=_hhBtn("hlTap('kind','"+lid+"','"+id+"','"+(role==="after"?"same":"after")+"')",role==="after"?'Make it Same day':'Make it After',false,'#475569')+_hhBtn("hlTap('drop','"+lid+"','"+id+"')",'✕ Take out',false,'#b91c1c');
+  return h+'</div>'; }
+function hlPageHTML(){
+  const mom=hcMom(), A=hlOn()?hlLive():{}, ids=Object.keys(A).sort(function(a,b){ return String(hlName(A[a].lead)).localeCompare(String(hlName(A[b].lead)))||(a<b?-1:1); }), run=ids.length?hlRun():[];
+  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Chores that go together, even when different people do them. <b>Same day</b>: they land on the lead chore\'s day. <b>After</b>: the same day, once the lead chore is done. For now this list keeps your links and shows each chore\'s next day; the plan starts lining them up in the next update.</div>';
+  if(!ids.length) h+='<div style="'+HL_BOX+';padding:10px 12px;font-size:12px;color:var(--muted)">No linked chores yet.</div>';
+  ids.forEach(function(lid){ const L=A[lid], ln=hlNextOf(L.lead,run), F=hlFollow(L);
+    h+='<div style="'+HL_BOX+'"><div style="padding:9px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800">🔗 '+esc(hlName(L.lead))+'</span>'+_hhChip(F.length+1+' chores','#f3f4f6','#475569')+'<span style="flex:1"></span>'+(mom?_hhBtn("hlTap('unlink','"+lid+"')",'Unlink all',false,'#64748b'):'')+'</div>';
+    h+=hlRowHTML(L.lead,"lead",ln,ln,lid,mom); F.forEach(function(fid){ h+=hlRowHTML(fid,L.f[fid],hlNextOf(fid,run),ln,lid,mom); });
+    if(mom){ const ch=hlChoices(L.lead); if(ch.length) h+='<div style="padding:7px 12px;border-top:1px solid #eef2f0;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:10.5px;font-weight:800;color:#6b6560">＋ Add:</span>'
+      +_hlSel("if(this.value)hlTap('add','"+lid+"',this.value,'same')",ch,"","a chore (Same day)")+_hlSel("if(this.value)hlTap('add','"+lid+"',this.value,'after')",ch,"","a chore (After)")+'</div>'; }
+    h+='</div>'; });
+  if(mom){ const ch=hlChoices(""), fch=hlChoices(hlForm.lead), ready=!!(hlForm.lead&&hlForm.f&&hlForm.lead!==hlForm.f&&hlCanJoin(hlForm.lead)&&hlCanJoin(hlForm.f));
+    h+='<div style="'+HL_BOX+';padding:10px 12px"><div style="font-size:13px;font-weight:800;margin-bottom:6px">＋ New link</div>'
+      +'<div class="ce-sheet-lbl" style="margin:6px 0 4px">Lead chore (its day leads)</div>'+_hlSel("hlPick('lead',this.value)",ch,hlForm.lead,"Pick a chore")
+      +'<div class="ce-sheet-lbl" style="margin:8px 0 4px">Goes with</div>'+_hlSel("hlPick('f',this.value)",fch,hlForm.f,"Pick a chore")
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+Object.keys(HL_KINDS).map(function(k){ return _hhBtn("hlPick('kind','"+k+"')",HL_KINDS[k],hlForm.kind===k,'#2B7A78'); }).join('')+'</div>'
+      +'<div style="display:flex;gap:6px;align-items:center;margin-top:10px"><span style="flex:1;font-size:11px;color:var(--muted)">'+(ch.length<2?'Every chore that can be linked is already in a link.':'One link per chore. Add more chores to it once it is made.')+'</span>'+_hhBtn(ready?"hlSaveNew()":"",'Save',ready,ready?'#2B7A78':'#94a3b8')+'</div></div>'; }
+  return h; }
+// The chore card's line (section 3, Who): what it is linked with, and the way to 🔗 Linked; an unlinked chore that can join gets "Link it".
+function hlCardHTML(id){ if(!hlOn()||!hhJobs()[id]) return ""; const o=hlOf(id);
+  if(!o){ return hlCanJoin(id)?'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px">🔗 Not linked<span style="flex:1"></span>'+_hhBtn("hlFromCard('"+id+"')",'🔗 Link it with…',false,'#2B7A78')+'</div>':''; }
+  const L=hlLive()[o.lid], others=[L.lead].concat(hlFollow(L)).filter(function(x){ return x!==id; }).map(function(x){ return hlName(x)+' ('+hhWhoName(hhJobs()[x].who)+(x===L.lead?', leads':'')+')'; });
+  const what=o.role==="lead"?'Leads':o.role==="after"?'After':'Same day as';
+  return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px">🔗 '+what+' '+esc(others.join(', '))+'<span style="flex:1"></span>'+_hhBtn("hcId='';hhGo('links')",'🔗 Linked',false,'#2B7A78')+'</div>'; }
+// HLINKS_UI_END
 // HOUSEGRABS_UI_START — 🙌 Up for Grabs kept in the chore table (Household by room, step 6a of DESIGN_household_rooms_2026-11-15 §2.3
 // problem 7, §4.7, §13; her "Yes, start 6a" 2026-11-18). Mom only. ✨ The switch is her tap on a screen that first shows, side by side,
 // the kids' Up for Grabs now and after (every chore, its stars with any zone bonus, its days, its order, and each kid's own list today)

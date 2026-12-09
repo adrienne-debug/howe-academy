@@ -8,7 +8,7 @@
  * "The app before" = index.html + house.js at the merge base with origin/main (before HHTABS lands there); once HHTABS is on main
  * the before-and-after comparisons are skipped (as test_house_schedule_tab skips its merge-base check).
  *   0. the marks: one block in HOUSEHOLD; its pieces; nothing writes or stores; the removed pages are gone and nothing calls them.
- *   1. the row: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More; ⋯ More's line: 📋 All chores · 🧰 Projects · 🔁 Turns · 🪜 Levels.
+ *   1. the row: 🗺 Rooms · 📅 Schedule · 👤 By person · 🧺 Laundry · ⋯ More; ⋯ More's line: 📋 All chores · 🧰 Projects · 🔁 Turns · 🔗 Linked (HLINKS, 2026-12-08) · 🪜 Levels.
  *   2. Household opens on 🗺 Rooms: a page load and every new open from another Mom's Day page.
  *   3. 🚪 Room, 🗂 Area, 📈 Habits and ☑️ Once are gone from the row; an old view name lands on 🗺 Rooms.
  *   4. every control of a removed page has its home (the chore card, 🔍 Checks, 🏠 Whole house, 📋 All chores, By person ▸ Habits,
@@ -100,7 +100,7 @@ const unq = s => String(s || "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").
 const tap = (d, js) => { d.run(unq(js)); return page(d); };
 const view = d => d.run("hhView");
 const taps = h => (h.match(/onclick="[^"]*"/g) || []).map(s => unq(s.slice(9, -1)));
-const MAIN = ["🗺 Rooms", "📅 Schedule", "👤 By person", "🧺 Laundry", "⋯ More"], MORE = ["📋 All chores", "🧰 Projects", "🔁 Turns", "🪜 Levels"];
+const MAIN = ["🗺 Rooms", "📅 Schedule", "👤 By person", "🧺 Laundry", "⋯ More"], MORE = ["📋 All chores", "🧰 Projects", "🔁 Turns", "🔗 Linked", "🪜 Levels"];   // 🔗 Linked: HLINKS (2026-12-08)
 const OLD = ["🚪 Room", "🗂 Area", "📈 Habits", "☑️ Once", "📋 Review", "🔁 Rotations", "🍳 Kitchen", "📆 Week", "📅 Today"];
 const KEPT = ["rooms", "today", "week", "person", "laundry", "review", "proj", "rot", "levels"];
 const RESET = 'hhOpenPerson={}; hhOpenWho=""; hpSel="kid_a"; hcRm={}; hhtMore=false; hhSortNeed=false; hhEditId=""; hhPick="";';   // the same folds on both devices
@@ -122,13 +122,13 @@ const OPEN_ALL = 'hhOpenPerson=new Proxy({},{get:function(){ return true; },set:
     h = tap(A, "hhtMoreTap()"); const mo = moreOf(h);
     ok("⋯ More opens a second line: " + MORE.join(" · ") + " (" + labels(mo).join(" · ") + ")", J(labels(mo)) === J(MORE) && view(A) === "rooms", labels(mo));
     ok("the line sits right under the row", h.indexOf(divOf(h, ROW0) + MORE0) >= 0);
-    ok("its taps: hhGo('review'), hhGo('proj'), hhGo('rot'), hhGo('levels')", J(mo.map(c => c.tap)) === J(["hhGo('review')", "hhGo('proj')", "hhGo('rot')", "hhGo('levels')"]));
+    ok("its taps: hhGo('review'), hhGo('proj'), hhGo('rot'), hhGo('links'), hhGo('levels')", J(mo.map(c => c.tap)) === J(["hhGo('review')", "hhGo('proj')", "hhGo('rot')", "hhGo('links')", "hhGo('levels')"]));
     ok("opening the line changes no view: 🗺 Rooms still lit, ⋯ More not lit, the page the same", J(lit(h)) === J(["🗺 Rooms"]) && strip(h) === strip(draw(A, "rooms", "hhtMore=true;")));
     draw(A, "rooms", "hhtMore=true;"); h = tap(A, "hhtMoreTap()"); ok("⋯ More again shuts the line", moreOf(h).length === 0 && view(A) === "rooms");
     tap(A, "hhtMoreTap()"); h = tap(A, moreOf(page(A))[0].tap);
-    ok("⋯ More ▸ 📋 All chores: that page, the line open, ⋯ More and 📋 All chores lit", view(A) === "review" && moreOf(h).length === 4 && J(lit(h)) === J(["⋯ More", "📋 All chores"]));
-    HW && ["review", "proj", "rot", "levels"].forEach((v, i) => { const x = draw(A, v); ok("on " + MORE[i] + ": the line open, ⋯ More and " + MORE[i] + " lit (nothing else)", J(labels(moreOf(x))) === J(MORE) && J(lit(x)) === J(["⋯ More", MORE[i]]), lit(x)); });
-    draw(A, "levels"); h = tap(A, "hhtMoreTap()"); ok("⋯ More tapped on a ⋯ More page: nothing changes (the line stays open)", view(A) === "levels" && moreOf(h).length === 4);
+    ok("⋯ More ▸ 📋 All chores: that page, the line open, ⋯ More and 📋 All chores lit", view(A) === "review" && moreOf(h).length === 5 && J(lit(h)) === J(["⋯ More", "📋 All chores"]));
+    HW && ["review", "proj", "rot", "links", "levels"].forEach((v, i) => { const x = draw(A, v); ok("on " + MORE[i] + ": the line open, ⋯ More and " + MORE[i] + " lit (nothing else)", J(labels(moreOf(x))) === J(MORE) && J(lit(x)) === J(["⋯ More", MORE[i]]), lit(x)); });
+    draw(A, "levels"); h = tap(A, "hhtMoreTap()"); ok("⋯ More tapped on a ⋯ More page: nothing changes (the line stays open)", view(A) === "levels" && moreOf(h).length === 5);
     h = tap(A, "hhtGo('rooms')"); ok("from a ⋯ More page, 🗺 Rooms shuts the line", view(A) === "rooms" && moreOf(h).length === 0);
     draw(A, "rooms"); tap(A, "hhtMoreTap()"); h = tap(A, "hhtGo('person')"); ok("a main chip with the line open goes there and shuts it", view(A) === "person" && moreOf(h).length === 0);
     draw(A, "rooms"); tap(A, "hhtMoreTap()"); h = tap(A, "hhtSched()"); ok("📅 Schedule with the line open: Schedule, line shut", (view(A) === "today" || view(A) === "week") && moreOf(h).length === 0);
@@ -159,8 +159,8 @@ const OPEN_ALL = 'hhOpenPerson=new Proxy({},{get:function(){ return true; },set:
 
   // ── 3. the four chips are gone ──
   console.log("3. 🚪 Room, 🗂 Area, 📈 Habits, ☑️ Once: gone");
-  { const bad = KEPT.filter(v => { const x = draw(A, v, "hhtMore=true;"), l = labels(allOf(x)); return l.some(s => OLD.indexOf(s) >= 0) || l.length !== 9; });
-    ok("no old chip on any page, with ⋯ More open (" + KEPT.length + " pages, 9 chips each)", bad.length === 0, bad);
+  { const bad = KEPT.filter(v => { const x = draw(A, v, "hhtMore=true;"), l = labels(allOf(x)); return l.some(s => OLD.indexOf(s) >= 0) || l.length !== 10; });
+    ok("no old chip on any page, with ⋯ More open (" + KEPT.length + " pages, 10 chips each)", bad.length === 0, bad);
     withB("the app before had them", () => { const l = labels(mainOf(draw(B, "review"))); ok("the app before had them (" + l.join(" · ") + ")", ["🚪 Room", "🗂 Area", "📈 Habits", "☑️ Once"].every(s => l.indexOf(s) >= 0)); });
     const home = strip(draw(A, "rooms"));
     ["room", "area", "habits", "once"].forEach(v => { const x = draw(A, v); ok("hhView \"" + v + "\" set by older code → 🗺 Rooms", view(A) === "rooms" && strip(x) === home && J(lit(x)) === J(["🗺 Rooms"])); });
@@ -260,7 +260,7 @@ const OPEN_ALL = 'hhOpenPerson=new Proxy({},{get:function(){ return true; },set:
     const db = S.makeDb(JSON.parse(J(tree)), clock, sched);
     const mk = async (ix, hj, nm) => { const d = S.bootDevice({ name: nm, dev: "dev_" + nm, db, clock, sched, family: FAM, indexPath: ix }); await sched.run(clock.now + 3000); d.momOn(); await sched.run(clock.now + 3000); vm.runInContext(hj, d.ctx, { filename: "house.js" }); try { d.run("rlHistReady()"); } catch (e) { } await sched.run(clock.now + 3000); d.run("mwToast=function(){};"); return d; };
     const a = await mk(INDEX, HJS, "hfA"), h = draw(a, "review"), all = labels(allOf(h));
-    ok("the same row and ⋯ More, without 🔁 Turns (" + all.join(" · ") + ")", J(labels(mainOf(h))) === J(MAIN) && J(labels(moreOf(h))) === J(["📋 All chores", "🧰 Projects", "🪜 Levels"]));
+    ok("the same row and ⋯ More, without 🔁 Turns (" + all.join(" · ") + ")", J(labels(mainOf(h))) === J(MAIN) && J(labels(moreOf(h))) === J(["📋 All chores", "🧰 Projects", "🔗 Linked", "🪜 Levels"]));
     ok("it opens on 🗺 Rooms too", (a.run('mpSubView="plan"; mpGoto("house")'), a.run("hhView")) === "rooms");
     if (BASE.idx) { const b = await mk(BASE_PATH, BASE.hjs, "hfB");
       const diff = KEPT.filter(v => v !== "rot").filter(v => strip(draw(a, v)) !== strip(draw(b, v)));

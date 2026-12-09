@@ -15423,7 +15423,7 @@ function hschToggleHTML(){ if(!hschOn()) return ""; hschPick=hhView;   // whatev
 // Habits → 👤 By person ▸ Habits; Send to… / ⏸ Back to the pile → each room's 📝 To do and 🏠 Whole house ▸ 📝 To do; finished once-jobs
 // → All chores (retired rows). An old view name lands on 🗺 Rooms. Household opens on 🗺 Rooms: a page load, and a new open from another
 // Mom's Day page (mpGoto, as 📅 Schedule's Day). A tap only changes the view; nothing here writes (no storage, no database).
-const HHT_MORE=["review","proj","rot","levels"], HHT_GONE=["room","area","habits","once"];
+const HHT_MORE=["review","proj","rot","levels"/*HLINKS*/,"links"/*HLINKS_*/], HHT_GONE=["room","area","habits","once"];
 let hhtMore=false;   // ⋯ More's line open on a view of the main row (this page load only)
 function hhtMoreOn(){ return typeof hhView!=="undefined"&&HHT_MORE.indexOf(hhView)>=0; }
 function hhtGo(v){ hhtMore=false; hhGo(v); }   // a chip on the main row folds the line
@@ -15438,7 +15438,7 @@ function hhtRowHTML(chip){   // chip = renderHousehold's own chip(v, label, lit,
     +(typeof hhLaundryHTML==="function"?chip('laundry','🧺 Laundry'+((typeof laundryNowCount==="function"&&laundryNowCount())?' 🔴':''),undefined,g('laundry')):'')
     +chip('more','⋯ More',hhtMoreOn(),'hhtMoreTap()')+'</div>';
   if(hhtMore||hhtMoreOn()) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 12px 0;padding:6px 8px;background:#f1f5f9;border-radius:16px">'
-    +chip('review','📋 All chores')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+(turns?chip('rot','🔁 Turns'):'')+chip('levels','🪜 Levels')+'</div>';
+    +chip('review','📋 All chores')+(typeof hhProjectsHTML==="function"?chip('proj','🧰 Projects'):'')+(turns?chip('rot','🔁 Turns'):'')/*HLINKS*/+(typeof hlPageHTML==="function"?chip('links','🔗 Linked'):'')/*HLINKS_*/+chip('levels','🪜 Levels')+'</div>';
   return h; }
 // HHTABS_END
 function renderHousehold(el){
@@ -15455,7 +15455,7 @@ function renderHousehold(el){
   if(typeof hhAddHTML==="function") h+=hhAddHTML();   // HH_ADDGIVE: + Add a chore
   if(typeof ckBtnHTML==="function") h+=ckBtnHTML();   // 🧽 CLEANBTN: the one new door (step 8)
   if(hhView==='review'&&typeof hhSortChipHTML==="function") h+=hhSortChipHTML();   // HH_SETTINGS_METER (HHTABS: 🚪 Room gone)
-  const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
+  const body=(hhView==='rooms'&&typeof hhRoomsPageHTML==="function")?hhRoomsPageHTML():(hhView==='person'&&typeof hhPersonDoor==="function")?hhPersonDoor():(hhView==='today')?hhTodayHTML():(hhView==='week'&&typeof hhWeekHTML==="function")?hhWeekHTML():(hhView==='levels'&&typeof hhLevelsHTML==="function")?hhLevelsHTML():(hhView==='rot'&&typeof hhRotationsHTML==="function")?hhRotationsHTML():/*HLINKS*/(hhView==='links'&&typeof hlPageHTML==="function")?hlPageHTML():/*HLINKS_*/(hhView==='proj'&&typeof hhProjectsHTML==="function")?hhProjectsHTML():(hhView==='laundry'&&typeof hhLaundryHTML==="function")?hhLaundryHTML():(hhView==='kitchen'&&typeof hhKitchenHTML==="function")?hhKitchenHTML():hhReviewHTML();
   h+='<div style="padding:10px 12px 24px">'+/*HSCHED*/(typeof hschToggleHTML==="function"?hschToggleHTML():'')+/*HSCHED_*/((hhView==='kitchen'&&typeof ktAskSettingHTML==="function")?ktAskSettingHTML():'')+body+'</div></div>';   // 🍳 KITCHEN_ASK: the question-day chips sit above the Kitchen tab
   el.innerHTML=h+(typeof hcCardHTML==="function"?hcCardHTML():"");   // HH_CARD: the chore card, only while open
   if(typeof hcKeep==="function") hcKeep(el);
@@ -17132,6 +17132,40 @@ function rtTurnsRows(slot,kid,dayName){
     return o; }};
 }
 // HOUSETURNS_END
+// HLINKS_START — 🔗 linked chores, step 1 of 3: links as data, and Mom's taps that make, change and remove them (her words 2026-12-08:
+// "some things should be coordinated for the cleaning grid, kind of like we have with school, where we have things that are sticky … some
+// of these things would be sticky, but different people would do it. So it would be an action that had to be done after someone else done
+// their action, or they would be done the same day"; "like today on my list for ongoing, I have fridge clean out, Lincoln hauls"; "spot
+// clean the couch and swap the seat covers"; "maybe there needs to be a section that shows the linked up things, kind of like we have the
+// turns things"; her "Yes, start PR 1" 2026-12-08 on the plan "Linked chores on the cleaning grid").
+// household/links/<lid> = {lead:<job id>, f:{<job id>:"same"|"after"}, made:"<iso>"}; lid = "lk_" + the lead's id. One link per chore:
+// a chore is the lead of one link or a follower in one, never both, never two. A lead or follower is a real chore: in the table, not
+// retired, not Up for Grabs, not a one-time job or a project. Mom only (momHere). Every tap is ONE multi-path update through _hhWrite()
+// (so ?dryrun=1 writes nothing); nothing else in household/ is touched, and no chore row changes. The last follower taken out removes
+// the link. This step only stores and shows links (house.js HLINKS_UI: ⋯ More ▸ 🔗 Linked, and the chore card's line): the plan, the
+// lists and the timelines do not read household/links yet — "same day" on the grid is step 2, "after" waits are step 3.
+const HL_KINDS={same:"Same day",after:"After"};
+function hlAll(){ const L=householdData&&householdData.links; return (L&&typeof L==="object")?L:{}; }
+function hlFollow(L){ const f=L&&L.f, J=hhJobs(); return (f&&typeof f==="object")?Object.keys(f).filter(function(id){ return !!HL_KINDS[f[id]]&&!!J[id]; }).sort():[]; }   // a follower deleted from the table is not counted
+function hlLive(){ const A=hlAll(), J=hhJobs(), out={}; Object.keys(A).forEach(function(lid){ const L=A[lid]; if(L&&typeof L==="object"&&L.lead&&J[L.lead]&&hlFollow(L).length) out[lid]=L; }); return out; }
+// Where a chore stands: {lid, role:"lead"|"same"|"after"} or null. A link whose lead left the table is not counted.
+function hlOf(id){ const A=hlLive(); let r=null; Object.keys(A).sort().forEach(function(lid){ if(r) return; const L=A[lid]; if(L.lead===id) r={lid:lid,role:"lead"}; else if(L.f&&HL_KINDS[L.f[id]]) r={lid:lid,role:L.f[id]}; }); return r; }
+function hlFits(id){ const j=hhJobs()[id]; return !!j&&j.status!=="retired"&&!!j.who&&j.who!=="grab"&&!(typeof hhIsOnce==="function"&&hhIsOnce(j))&&!(typeof hhIsProject==="function"&&hhIsProject(j)); }
+function hlCanJoin(id){ return hlFits(id)&&!hlOf(id); }
+function hlOk(){ return typeof momHere!=="function"||momHere(); }
+function _hlSave(upd){ const A=householdData.links=Object.assign({},hlAll());
+  Object.keys(upd).forEach(function(p){ const q=p.split("/").slice(2), v=upd[p];   // household/links/<lid>[/f/<id>]
+    if(q.length===1){ if(v===null) delete A[q[0]]; else A[q[0]]=JSON.parse(JSON.stringify(v)); }
+    else if(A[q[0]]){ const L=A[q[0]]=Object.assign({},A[q[0]]), f=L.f=Object.assign({},L.f); if(v===null) delete f[q[2]]; else f[q[2]]=v; } });
+  householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); return true; }
+// ＋ New link: a lead and its first follower. Returns the link id, or null (not Mom, a chore that cannot join, the same chore twice).
+function hlNew(lead,fid,kind){ if(!hlOk()||!HL_KINDS[kind]||!lead||lead===fid||!hlCanJoin(lead)||!hlCanJoin(fid)) return null;
+  const lid="lk_"+lead, f={}; f[fid]=kind; const upd={}; upd["household/links/"+lid]={lead:lead,f:f,made:_hhIsoLocal(Date.now())}; _hlSave(upd); return lid; }
+function hlAdd(lid,fid,kind){ const L=hlLive()[lid]; if(!hlOk()||!L||!HL_KINDS[kind]||fid===L.lead||!hlCanJoin(fid)) return null; const upd={}; upd["household/links/"+lid+"/f/"+fid]=kind; return _hlSave(upd); }
+function hlKind(lid,fid,kind){ const L=hlLive()[lid]; if(!hlOk()||!L||!HL_KINDS[kind]||!L.f||!HL_KINDS[L.f[fid]]||L.f[fid]===kind) return null; const upd={}; upd["household/links/"+lid+"/f/"+fid]=kind; return _hlSave(upd); }
+function hlDrop(lid,fid){ const L=hlLive()[lid]; if(!hlOk()||!L||!L.f||!HL_KINDS[L.f[fid]]) return null; const upd={}; if(hlFollow(L).length<2) upd["household/links/"+lid]=null; else upd["household/links/"+lid+"/f/"+fid]=null; return _hlSave(upd); }
+function hlUnlink(lid){ if(!hlOk()||!hlAll()[lid]) return null; const upd={}; upd["household/links/"+lid]=null; return _hlSave(upd); }
+// HLINKS_END
 // HOUSEDAY_START — 🚪 the plan switched ON (Household by room, step 4 of DESIGN_household_rooms_2026-11-15 §4.3–4.5, §5, §6, §12; her
 // yes to "Switch on" 2026-11-17). Only when household/meta/engine.mode is "on" AND Take over is on (the lists come from the table):
 // with "off" or "preview" not one line below runs past its first test, so every list and every write is as it was.
