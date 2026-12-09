@@ -6632,12 +6632,28 @@ function kkSel(k){
   else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their Kids' Corner
   if(_kioskR()){
     if(typeof dcState!=="undefined") dcState=null;   // 📺 a name closes the big Today's card, as a tab tap does (it shows on this tablet now, under the name row)
-    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top
+    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kkQuickKid=k; kcPick(k); return; }   // kcPick paints and scrolls to the top · KKQUICK: a name opens their list first
     if(tab!=="schedule"){ showTab("schedule"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints
   }
   renderAll(); window.scrollTo({top:0});
 }
 // KCUNIFORM_END
+// KKQUICK_START — a name on the General tablet opens the kid's lists first (Andrew's ask 2026-12-09: "when we click the name of the
+// kid … the My List view to be what you see … all that stuff at the top is gone … Maybe have the star number line that's there and
+// 2 of 4 lists done … And then if they clicked my school cards, that would take them to their corner view and it would have their
+// typical corner look."). On the General tablet only, a name tap now shows just the ✅ My Lists page — the ⭐ / "N of M lists done"
+// strip, today's lists, and 📖 My school cards — with no Corner header, kid buttons, trophies, Today | My Lists | Month toggle or
+// tiles. 📖 My school cards (kcCalSet 'today') clears the flag, so the kid lands on their full Kids' Corner on Today. All stays the
+// grid of circles; a day off (no lists) opens the full Corner as before. The flag is page state only — never saved, nothing written;
+// the ticks are the lists' own (kcChoresHTML). The full app's Kids' Corner tab and the ?kiosk=corner link are untouched.
+var kkQuickKid=null;   // the kid whose quick list is showing on the General tablet (var: kcCalSet reads it from the KC_LISTS block)
+function kkQuickOn(k){
+  try{ return _kioskR()&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!(typeof kcPlay!=="undefined"&&kcPlay)&&activeSlots().length>0; }catch(e){ return false; }
+}
+function kkQuickHTML(k){
+  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k)+'</div>';
+}
+// KKQUICK_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
@@ -8455,7 +8471,7 @@ function hqCopy(url,btnId){
 }
 const HQ_SCREENS=[
   ["\u{1F9F8}","School room tablet","kiosk=play","Toy checkout console — stations and bins only"],
-  ["\u{1F9ED}","General tablet","kiosk=general","Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08
+  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 📖 My school cards for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
   ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
@@ -14784,7 +14800,7 @@ function ddPopHTML(iso,dn){
     +'<button onclick="ddToggleManage()" style="margin-left:auto;border:none;background:rgba(255,255,255,0.45);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">✓ Done editing</button></div>'
     +'<div style="padding:8px 14px 12px">';
   if(!ids.length){
-    h+='<div style="font-size:12.5px;color:var(--muted);padding:6px 0 10px">Nothing here yet — add the things you actually do under 🧹 Ongoing. They\'ll show on the General tablet too.</div>';
+    h+='<div style="font-size:12.5px;color:var(--muted);padding:6px 0 10px">Nothing here yet — add the things you actually do under 🧹 Ongoing. They\'ll show on the General Console too.</div>';
   }
   ddSlotGroups().forEach(function(sl){
     const gids=ids.filter(function(id){ return mcSlotOf(all[id])===sl; });
@@ -48560,6 +48576,7 @@ function kcCalGet(k){
 function kcCalSet(v,k){
   if(v==="drills"||v==="games"){ kcPlayOpen(v,k||kcKid||"","corner"); return; }   // 📚🎮 KC_PLAY
   if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose();
+  if(typeof kkQuickKid!=="undefined") kkQuickKid=null;   // KKQUICK: 📖 My school cards (or any mode tap) leaves the tablet's quick list for the full Corner
   k=k||kcKid||""; v=(KC_MODES.indexOf(v)>=0)?v:"today";
   const m=_kcModeMap(); if(k) m[k]=v;
   try{ HA_LS.setItem("ha_kc_mode",JSON.stringify(m)); }catch(e){}
@@ -49137,6 +49154,7 @@ function _kcTint(hex,amt){
 function renderKidsCorner(el){
   _kcLoadKid();
   if(typeof kcStudyKid!=="undefined"&&kcStudyKid){ if(kcStudyOn()){ el.innerHTML=kcStudyHTML(kcKid); return; } kcStudyKid=null; }   // 🧒📚 KC_MASTERY
+  if(typeof kkQuickOn==="function"&&kkQuickOn(kcKid)){ el.innerHTML=kkQuickHTML(kcKid); return; }   // KKQUICK: the General tablet's name tap — just their lists
   let h='<div class="'+(kcLittle(kcKid)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">';
   if(!kcKid){
     h+='<div style="background:linear-gradient(135deg,#2B7A78,#3AAFA9);color:#fff;padding:18px 14px 14px;position:relative;overflow:hidden">'

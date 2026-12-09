@@ -89,7 +89,7 @@ console.log("One body for Kids' Corner and the General tablet");
   c.kcCalSet("today","lucy"); c.calls.length=0; ok("mode today → kcTodayHTML", c.kcModeBodyHTML("lucy")==="TODAY"&&c.calls.some(x=>x[0]==="today"));
   c.kcCalSet("month","lucy"); c.calls.length=0; ok("mode month → the month preview, little flag passed", /MONTH/.test(c.kcModeBodyHTML("lucy"))&&c.calls.some(x=>x[0]==="month"&&x[1]==="lucy"&&x[2]===false));
   ok("renderKidsCorner draws the toggle then kcModeBodyHTML", /h\+=kcCalToggleHTML\(k\);\s*\n(\s*if\(typeof wlTileHTML==="function"\) h\+=wlTileHTML\(k\);[^\n]*\n)?\s*h\+=kcModeBodyHTML\(k\);/.test(src));   // 🎁 WISHES: the wish-list button may sit between
-  ok("KCUNIFORM (2026-11-30): the General tablet has no My Day copy of the toggle and body — a name opens the Corner page itself (kkSel → kcPick; test_kc_uniform.js)", !/kcCalToggleHTML\(kid\)|kcModeBodyHTML\(kid\)/.test(src)&&/tab="kids"; try\{ day=_todayDay; \}catch\(e\)\{\} kcPick\(k\); return; \}/.test(src));
+  ok("KCUNIFORM (2026-11-30): the General tablet has no My Day copy of the toggle and body — a name opens the Corner page itself (kkSel → kcPick; test_kc_uniform.js)", !/kcCalToggleHTML\(kid\)|kcModeBodyHTML\(kid\)/.test(src)&&/tab="kids"; try\{ day=_todayDay; \}catch\(e\)\{\} kkQuickKid=k; kcPick\(k\); return; \}/.test(src));
   ok("no caller is left on the old no-kid kcCalGet()", !/kcCalGet\(\)/.test(src.replace(block,"")));
   ok("the Kids' Corner header has a line for the lists mode", /\(kcCalGet\(k\)==="lists"\)\?'Your lists for today/.test(src));
 }

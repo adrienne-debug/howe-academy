@@ -154,11 +154,11 @@ function snapshot(d) {
     console.log("row 3. HQ: 🏡 HQ, only The whole app under Screens & links, no What's New; ✉ Send to Adrienne stays");
     const hq = H["week:hq"];
     ok("the title reads 🏡 HQ, not 🏡 Mom HQ", />🏡 HQ<\/div>/.test(hq) && !/Mom HQ/.test(hq));
-    ok("Screens & links: only The whole app — no School room tablet, General tablet, Dad's phone or Kids' Corner row", /Screens &amp; links|Screens & links/.test(hq) && /The whole app/.test(hq) && !/School room tablet|General tablet|Dad's phone|Kids' Corner|kiosk=/.test(H.links + hq), (text(H.links).match(/General tablet|Dad's phone|Kids' Corner|kiosk=\w+/g) || []));
+    ok("Screens & links: only The whole app — no School room tablet, General tablet, Dad's phone or Kids' Corner row", /Screens &amp; links|Screens & links/.test(hq) && /The whole app/.test(hq) && !/School room tablet|General tablet|General Console|Dad's phone|Kids' Corner|kiosk=/.test(H.links + hq), (text(H.links).match(/General tablet|Dad's phone|Kids' Corner|kiosk=\w+/g) || []));
     ok("the printed star code line is gone", !/Star code/.test(H.links + hq));
     ok("no ✨ What's New row (HQ, and Home Base's From Adrienne card)", H.wn === "" && !/wnTap\(\)/.test(hq) && !/wnTap\(\)/.test(H["week:plan"]));
     ok("✉ Send to Adrienne stays", /msgGate\(msgCompose\)/.test(hq), (text(hq).match(/[^|]{0,30}Adrienne[^|]{0,30}/) || [""])[0]);
-    ok("the demo family still has 🏡 Mom HQ, every link row and the star code line, and What's New", /🏡 Mom HQ/.test(A["week:hq"]) && /General tablet/.test(A.links) && /Dad's phone/.test(A.links) && /Star code/.test(A.links) && A.wn !== "");
+    ok("the demo family still has 🏡 Mom HQ, every link row and the star code line, and What's New", /🏡 Mom HQ/.test(A["week:hq"]) && /General Console/.test(A.links) && /Dad's phone/.test(A.links) && /Star code/.test(A.links) && A.wn !== "");
   }
 
   if (ROWS.has(4)) {
