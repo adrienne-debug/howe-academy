@@ -24,6 +24,10 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("
 let BASE = process.env.BASE_HTML;
 if (!BASE) { try { const t = path.join(os.tmpdir(), "house_turns_base_" + process.pid + ".html"); fs.writeFileSync(t, cp.execSync("git show origin/main:index.html", { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] })); BASE = t; } catch (e) { BASE = null; } }
 console.log("(base: " + (BASE || "none — git show failed; part A is skipped") + ")");
+// PICKFREE (🧺 room pickups skip the limit, 2026-12-09) taken out of both sides of part A (its own test, test_pick_free.js, checks it)
+const PFO = require(path.join(__dirname, "test_fixtures", "pick_free_out.js")), NOPF = path.join(os.tmpdir(), "house_turns_nopf_" + process.pid + ".html");
+fs.writeFileSync(NOPF, PFO.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));
+if (BASE) { const t = path.join(os.tmpdir(), "house_turns_base_nopf_" + process.pid + ".html"); fs.writeFileSync(t, PFO.out(fs.readFileSync(BASE, "utf8"))); BASE = t; }
 const J = o => JSON.stringify(o), clone = o => JSON.parse(J(o));
 const K = o => Object.assign({ src: { kind: "routine" }, status: "active", area: "cleaning", verdict: "", note: "", level: 1 }, o);
 const ROTS = () => ({
@@ -67,7 +71,7 @@ if (BASE) for (const mode of ["off", "preview", "on"]) {
       await go(w, n, 16, 40); tickRot(B, "afternoon", "kid_a", "pick3"); tickRot(B, "afternoon", "kid_c", "pick3"); tickRot(B, "chores", "kid_a", "bins"); tick(B, "chores", "kid_a", "Unload the dishwasher"); await w.flush();
       snaps.push(listsDay(B, n)); }
     return { snaps, writes: w.since(0).filter(l => !/\/grabs\//.test(l.path)).map(l => l.op + " " + l.path + " " + (l.keys || []).filter(k => !/\/grabs\//.test(k)).join(",")).join("\n"), tree: JSON.stringify(w.db.tree.root, (k, v) => /^\d{4}-\d\d-\d\d$/.test(k) && v && v.built ? Object.assign({}, v, { grabs: undefined }) : v), built:   /* step 6b: ON with chores that fit nobody also stores their ×2 offers (houseDay/<iso>/grabs) — everything else = main */ Object.keys(w.db.tree.root.houseDay || {}).length }; };
-  const N = await replay(undefined), O = await replay(BASE);
+  const N = await replay(NOPF), O = await replay(BASE);
   const bad = N.snaps.map((s, i) => s === O.snaps[i] ? null : isoN(i)).filter(Boolean);
   ok(mode + " · every kid's four lists, Mom's and Dad's, with their check marks: main's on all 60 days", bad.length === 0, bad.slice(0, 3));
   ok(mode + " · every write in 60 days is main's, in order (" + N.writes.split("\n").length + " writes)", N.writes === O.writes, (() => { const x = N.writes.split("\n"), y = O.writes.split("\n"); const i = x.findIndex((l, j) => l !== y[j]); return [i, x[i], y[i]]; })());
