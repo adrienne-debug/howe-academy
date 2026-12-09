@@ -17008,17 +17008,13 @@ const HouseEng=(function(){
   // (the last-done the due rule and the score read) is the later of its last-done and resumeLast. No resume fields: exactly as before.
   function chpWait(j,s){ return !!(j&&isIso(j.resumeOn)&&s<j.resumeOn); }
   function chpLast(j,l){ return (j&&!j.hold&&isIso(j.resumeLast)&&!(isIso(l)&&l>=j.resumeLast))?j.resumeLast:l; }/*CPAUSE_*/
-  /*HLGRID*/ // 🔗 HLGRID, linked chores step 2 (her plan "Linked chores on the cleaning grid", her "yes" 2026-12-09 to "make the grid put linked chores on the
-  // same day"): ov.links = household/links ({lid:{lead, f:{id:"same"|"after"}, made}}). A link holds from the day AFTER it was made. A
-  // follower is not due by its own days any more: it lands on its lead's day, for its own person, whenever the plan puts the lead on a list
-  // (so it carries with the lead and never lands without it), unless it was done since the lead's turn began. It lands with no limit and
-  // is never moved (her rule: "a follower doesn't fall off alone"). Only house chores the plan hands out can link (linkable); anything else
-  // keeps its own days. No links: not one line of this runs, so every day is exactly as before.
+  /*HLGRID*/ // 🔗 HLGRID, linked chores step 2 (her "yes" 2026-12-09; see test_house_links_grid.js): ov.links = household/links. From the day
+  // after a link is made a follower lands on its lead's day, for its own person, no minutes taken, never moved. No links: none of this runs.
   function linkable(j){ return !!j&&typeof j==="object"&&isHouse(j)&&!j.meal&&!j.laundry&&!j.rot&&!j.free&&!j.hold&&j.status!=="retired"&&j.who!=="grab"&&j.layer!=="project"&&["once","asneeded","none"].indexOf(j.cad||"daily")<0; }
   function linksOn(ov,s,jobs){ const L=ov&&ov.links, F={}; if(!L||typeof L!=="object") return F;
     Object.keys(L).sort().forEach(function(lid){ const x=L[lid]; if(!x||typeof x!=="object"||!x.lead||(isIso(x.made)&&x.made>=s)||!linkable(jobs[x.lead])) return;
       Object.keys((x.f&&typeof x.f==="object")?x.f:{}).sort().forEach(function(id){ if(id!==x.lead&&!F[id]&&(x.f[id]==="same"||x.f[id]==="after")&&linkable(jobs[id])) F[id]=x.lead; }); });
-    Object.keys(F).forEach(function(id){ if(F[F[id]]) delete F[id]; });   // a lead that is itself a follower somewhere: its own followers keep their days
+    Object.keys(F).forEach(function(id){ if(F[F[id]]) delete F[id]; });
     return F; }/*HLGRID_*/
   const RANK={daily:1,set:2,every:3};
   function day(table,s,people,ov){
@@ -17114,11 +17110,11 @@ const HouseEng=(function(){
       left[who]-=c.mins; if(M){ asg.push({c:c,who:who,why:why}); return; } const o={who:who,mins:c.mins,why:why,late:c.late,k:c.k,house:true}; if(who!==c.turn) o.from=c.turn; put(c.id,o); });
     if(M) asg.sort(function(a,b){ return (RANK[a.c.k]-RANK[b.c.k])||(ord(a.c.id)-ord(b.c.id))||(a.c.id<b.c.id?-1:1); }).forEach(function(x){ const c=x.c, o={who:x.who,mins:c.mins,why:x.why,late:c.late,k:c.k,house:true}; if(x.who!==c.turn) o.from=c.turn; if(c.sk) o.sk=c.sk; put(c.id,o); });
     /*CAREGRID*/OWN.forEach(function(c){ const w=jobs[c.id].who; if(off[w]){ wait.push({id:c.id,who:w,turn:w,mins:c.mins,k:c.k,late:c.late,sk:c.sk||0}); carryOut.push({id:c.id,turn:w,k:c.k,since:c.since,by:w,sk:c.sk||0}); return; } const o={who:w,mins:c.mins,why:c.late>0?"carried":"turn",late:c.late,k:c.k,house:true,own:1}; if(c.sk) o.sk=c.sk; put(c.id,o); });/*CAREGRID_*/
-    /*HLGRID*/Object.keys(LK).sort().forEach(function(id){ const p=plan[LK[id]], j=jobs[id], w=j&&j.who;   // 🔗 each follower on its lead's day
-      if(!p||plan[id]||due[id]||skip[id]||R.members[id]||never(j,people)||chpWait(j,s)||!levelOut(j,people)||off[w]||(j.from&&s<j.from)||(j.to&&s>j.to)) return;
-      const l=lastOf(id); if(isIso(l)&&l>=isoOf(n-(p.late||0))) return;   // done since the lead's turn began
+    /*HLGRID*/Object.keys(LK).sort().forEach(function(id){ const p=plan[LK[id]], j=jobs[id], w=j&&j.who;
+      if(!p||plan[id]||due[id]||skip[id]||R.members[id]||never(j,people)||(isIso(j.resumeOn)&&s<j.resumeOn)||!levelOut(j,people)||off[w]||(j.from&&s<j.from)||(j.to&&s>j.to)) return;
+      const l=lastOf(id); if(isIso(l)&&l>=isoOf(n-(p.late||0))) return;
       put(id,{who:w,mins:minsOf(j,ov.minDefault),why:"linked",late:p.late||0,k:p.k,house:true,link:LK[id]}); });
-    LC.forEach(function(c){ const id=c.id, j=jobs[id], w=j&&j.who; if(plan[id]) return;   // 🔗 a follower not done on its lead's day (the lead was): it waits its own wait with its person, then drops
+    LC.forEach(function(c){ const id=c.id, j=jobs[id], w=j&&j.who; if(plan[id]) return;   // not done on its lead's day: it waits its wait, then drops
       if(skip[id]||never(j,people)||!levelOut(j,people)) return; const late=n-dnum(c.since), l=lastOf(id); if(isIso(l)&&l>=c.since) return;
       if(!(M.keep&&M.keep[id])&&late>Math.max(0,+(M.wait&&M.wait[id])||0)){ missed.push({id:id,since:c.since,why:"wait",turn:w,by:c.by||w,sk:+c.sk||0,k:c.k}); return; }
       if(off[w]){ carryOut.push({id:id,turn:w,k:c.k,since:c.since,by:w,sk:+c.sk||0}); return; }
@@ -17210,8 +17206,8 @@ function hlKind(lid,fid,kind){ const L=hlLive()[lid]; if(!hlOk()||!L||!HL_KINDS[
 function hlDrop(lid,fid){ const L=hlLive()[lid]; if(!hlOk()||!L||!L.f||!HL_KINDS[L.f[fid]]) return null; const upd={}; if(hlFollow(L).length<2) upd["household/links/"+lid]=null; else upd["household/links/"+lid+"/f/"+fid]=null; return _hlSave(upd); }
 function hlUnlink(lid){ if(!hlOk()||!hlAll()[lid]) return null; const upd={}; upd["household/links/"+lid]=null; return _hlSave(upd); }
 // HLINKS_END
-// HLGRID_START — 🔗 linked chores, step 2 (her "yes" 2026-12-09 to "make the grid put linked chores on the same day"): the links the plan reads (HouseEng ov.links, from hdOv and the preview's hpOv); null when there are none,
-// so the plan's input is exactly as before.
+// HLGRID_START — 🔗 linked chores, step 2 (her "yes" 2026-12-09, "make the grid put linked chores on the same day"): the links the
+// plan reads (hdOv, hpOv → HouseEng ov.links); null when there are none.
 function hlEngOv(){ const A=hlLive(), o={}; Object.keys(A).forEach(function(lid){ const L=A[lid], f={}; hlFollow(L).forEach(function(id){ f[id]=L.f[id]; }); o[lid]={lead:L.lead,f:f,made:/^\d{4}-\d{2}-\d{2}$/.test(L.made||"")?L.made:""}; }); return Object.keys(o).length?o:null; }
 // HLGRID_END
 // HOUSEDAY_START — 🚪 the plan switched ON (Household by room, step 4 of DESIGN_household_rooms_2026-11-15 §4.3–4.5, §5, §6, §12; her
@@ -17263,8 +17259,8 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   const am={}; ((typeof amCarry!=="undefined"&&amCarry)?Object.keys(amCarry):[]).forEach(function(k){ const m=amCarry[k]||{}; Object.keys(m).forEach(function(c){ const it=m[c]; if(it&&it.house&&!it.done&&it.dueIso<=iso){ am[it.house]=1; if(/^\d+d$|^2w$/.test((J[it.house]||{}).cad||"")) skip[it.house]=1; } }); });   // 🌅 on a morning list: never carried; an every-N one is not due again until it is done
   ROSTER.forEach(function(k){ if(hdKidOff(k,iso)) off[k]=1; });
   const e=(householdData.meta&&householdData.meta.engine)||{}, M=hdMissedOn(iso);   // MISSEDDAY
-  const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*/
-  if(M) o.missed=hdMissedOv();/*HLGRID*/ if(typeof hlEngOv==="function"){ const lk=hlEngOv(); if(lk) o.links=lk; }/*HLGRID_*//*BRKSTAND*/ if(typeof brkHdOv==="function") brkHdOv(o,iso);/*BRKSTAND_*/ return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
+  const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*//*HLGRID*/ if(typeof hlEngOv==="function"){ const lk=hlEngOv(); if(lk) o.links=lk; }/*HLGRID_*/
+  if(M) o.missed=hdMissedOv();/*BRKSTAND*/ if(typeof brkHdOv==="function") brkHdOv(o,iso);/*BRKSTAND_*/ return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
 function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from;/*CAREGRID*/if(x.own) o.own=1;/*CAREGRID_*//*HLGRID*/if(x.link) o.link=x.link;/*HLGRID_*/ plan[id]=o; });
   p.over.forEach(function(o){ over[o.id]={turn:o.turn,mins:o.mins,k:o.k,late:o.late||0,since:hdAdd(p.iso,-(o.late||0))}; });
