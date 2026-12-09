@@ -46,7 +46,7 @@ function cutNb(s) {
 function cutIx(s) {
   const L = s.split("\n"), i = L.findIndex((l) => /^  if\(\/ \\\(starter notebook\\\)\$\/\.test\(label\)/.test(l) && /STARTERTIDY/.test(l));
   if (i < 0) throw new Error("chip line not found"); L.splice(i, 1); s = L.join("\n");
-  const d0 = "'’s pages come straight from '+((meta.generic&&typeof nbLadStarter===\"function\"&&nbLadStarter(sel))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY";
+  const d0 = "'’s pages come straight from '+((meta.generic&&((typeof nbLadStarter===\"function\"&&nbLadStarter(sel))||!!(typeof nbLookOpts===\"function\"&&(nbLookOpts(sel)||{}).prek)))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY";
   const k = s.indexOf(d0); if (k < 0 || !once(s, d0)) throw new Error("drills line not found once");
   s = s.slice(0, k) + "'’s pages come straight from his drills — no personal info needed.</div>';" + s.slice(s.indexOf("\n", k));
   const c0 = '(typeof notebookTipHtml==="function"?notebookTipHtml(sel):"")+   // 💡 FIRST_TIPS · STARTERTIDY', c = s.indexOf(c0);
@@ -155,7 +155,9 @@ const setWeek = (W) => W.run('nbWeekOverride={wk:"week15",dates:' + J(DATES) + '
     const label = seen ? " (tip already seen)" : "";
     // built-in kids and the Pre-K-look kid: the whole tab byte for byte — except the chip row also holds the starter kids' chips
     const chipBack = (h) => { KIDS.forEach((x) => { h = h.split("(" + x.w + " · starter notebook)").join("(starter notebook)"); }); return h; };
-    const diff = BUILT.concat(["pip"]).filter((k) => { const n = tabOf(NOW, k), b = tabOf(BEF, k); return chipBack(n) !== b; });
+    // NBWORDING2 (2026-12-07): the Pre-K-look kid's drills line reads “their drills” too (was “his drills”) — put back, and it must have changed
+    const pkBack = (k, h) => k !== "pip" ? h : h.split("Pip’s pages come straight from their drills").join("Pip’s pages come straight from his drills");
+    const diff = BUILT.concat(["pip"]).filter((k) => { const n = tabOf(NOW, k), b = tabOf(BEF, k); return chipBack(pkBack(k, n)) !== b || (k === "pip" && pkBack(k, n) === n); });
     ok("the built-in kids (" + BUILT.length + ") and the Pre-K-look kid: the whole Notebook tab byte for byte, but for the starter kids' chips in the chip row" + label, !diff.length, diff);
     // the starter kids: before with only the three new words put back
     const tipS = (k) => NOW.run("notebookTipHtml(" + J(k) + ")"), tipH = NOW.run("notebookTipHtml()");

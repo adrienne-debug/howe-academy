@@ -21,7 +21,7 @@ const rep1 = (s, a, b) => { if (!once(s, a)) throw new Error("not found once: " 
 
 // ── (a) the marks ──
 console.log("(a) the marks");
-const tN = SRC.split("\n").filter((l) => /NBWORDING/.test(l)), tI = IX.split("\n").filter((l) => /NBWORDING/.test(l));
+const tN = SRC.split("\n").filter((l) => /NBWORDING(?!2)/.test(l)), tI = IX.split("\n").filter((l) => /NBWORDING(?!2)/.test(l));   // NBWORDING2 (the follow-up) has its own test
 ok("notebooks.js: 5 NBWORDING lines (Spelling: note + 2 prints; Math play: header + how-to)", tN.length === 5, tN.length);
 ok("index.html: 2 NBWORDING lines (the label's note + nbKidLabel's first line)", tI.length === 2, tI.length);
 ok("no kid or family name on an NBWORDING line", !NAMES.test(tN.concat(tI).join("\n")));
@@ -47,7 +47,7 @@ function cutIx(s) {
 }
 const BASE_NB = cutNb(SRC), BASE_IX = cutIx(IX);
 ok("test_fixtures/nbwording_out.js (the merge-base checks' stripper) gives the same baseline, and leaves a tree without NBWORDING alone", (() => { const o = require(path.join(__dirname, "test_fixtures", "nbwording_out.js")).out; return o(IX) === BASE_IX && o(BASE_IX) === BASE_IX; })());
-ok("the baselines hold nothing of NBWORDING", !/NBWORDING|nbPkKidLabel/.test(BASE_NB + BASE_IX) && !/esc\(wkN\)/.test(BASE_NB));
+ok("the baselines hold nothing of NBWORDING", !/NBWORDING(?!2)|nbPkKidLabel/.test(BASE_NB + BASE_IX) && !/esc\(wkN\)/.test(BASE_NB));
 ok("…and differ from the trees by the changed lines only (notebooks.js 3 in, index.html 6 in)",
   SRC.split("\n").length - BASE_NB.split("\n").length === 3 && IX.split("\n").length - BASE_IX.split("\n").length === 6);
 

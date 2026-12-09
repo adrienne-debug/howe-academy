@@ -62584,7 +62584,7 @@ function renderNotebook(el){
         '</div>'+
       '</div>';
   } else {
-    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&typeof nbLadStarter==="function"&&nbLadStarter(sel))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid)
+    formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&((typeof nbLadStarter==="function"&&nbLadStarter(sel))||!!(typeof nbLookOpts==="function"&&(nbLookOpts(sel)||{}).prek)))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid) · NBWORDING2: so is a Pre-K-look kid's with no notebook of their own (was "his"; review 2026-12-07, Mom's "Yes, fix them")
   }
   // Lincoln-only: generate his reading story in-app via Claude. The key comes from
   // config/anthropic_key (mastAIKey) like every other AI feature in the app, falling back
