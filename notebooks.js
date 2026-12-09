@@ -4125,7 +4125,7 @@
       juHeader(T.eyebrow, "Math Play — what a right one looks like", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
       '\n<div class="body mp-body">\n' +
       '  <div class="p-banner"><strong>One a day.</strong> Read the day’s ask aloud (or your child taps its 🔊 on the tablet), then let them do it on their own. Nothing on the page is filled in, ' +
-      'and there is more than one right drawing: look for the amount, not neatness. If it is off, count it together and let your child fix it, rather than doing it for them.</div>\n' +
+      'and there is more than one right way to show it: look for the amount or the number, not neatness. If it is off, count it together and let your child fix it, rather than doing it for them.</div>\n' +   // NBWORDING2: fits every ask — some write or mark a number (was "more than one right drawing: look for the amount")
       '  <div class="p-sec">\n    <div class="p-sec-h">What a right one looks like · ' + mpWhere(w) + '</div>\n    <div class="p-sec-b">\n' + rows + '\n    </div>\n  </div>\n' +
       '  <div style="flex-shrink:0;font-size:10.5px;color:var(--muted);line-height:1.45;">The numbers come from ' + MP_ESC(w.title || "the Math Fluency Path") + ' (change the stage on the unit). Turn the page off on the Notebook tab: 🎲 Math play page.</div>\n' +
       '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
