@@ -1916,13 +1916,100 @@ function htdPersonHTML(who){
   const row=function(id,quiet,btn){ const j=J[id]; return '<div style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:'+(quiet?'12px;color:#6b6560':'12.5px')+'"><span'+hoTap(id,mom)+'>'+(j.emoji||'☑️')+'</span><span'+hoTap(id,mom,'flex:1'+(quiet?'':';font-weight:700'))+'>'+esc(j.label)
     +'<span style="font-weight:400;color:#6b6560"> · '+esc(htRoomLabel(hhRoomOn(j)))+'</span>'+(quiet?'':'<span style="font-weight:400;color:#6b6560">'+rtdFrom(j.from,t)+'</span>')+'</span>'+(mom?btn:'')+'</div>'; };
   let h='<div style="'+HP_CARD+'"><div style="padding:9px 12px;font-size:14px;font-weight:800">📝 To do <span style="font-size:11px;font-weight:600;color:var(--muted)">one-time jobs for '+nm+'</span></div>';
-  if(!P.sent.length&&!P.can.length) return h+'<div style="padding:0 12px 9px;font-size:12px;color:var(--muted)">Nothing on '+nm+'’s list, and nothing waiting that '+nm+' can do.</div></div>';
+  /*PTD*/const X=(typeof ptdHTML==="function")?ptdHTML(who):'';   /* PERSONTODO: their to-dos from the other plans, under these */
+  /*PTD_*/if(!P.sent.length&&!P.can.length) return h+'<div style="padding:0 12px 9px;font-size:12px;color:var(--muted)">Nothing on '+nm+'’s list, and nothing waiting that '+nm+' can do.</div>'/*PTD*/+(X?X+'<div style="height:4px"></div>':'')/*PTD_*/+'</div>';
   if(P.sent.length) h+='<div style="'+HP_HEAD+'">On '+nm+'’s list now ('+P.sent.length+')</div>'+P.sent.map(function(id){ return row(id,true,_hhBtn("hhOnceHold('"+id+"')",'⏸ Back to the pile',false,'#64748b')); }).join('');
   if(P.can.length){ const ids=(P.can.length>HT_PFOLD&&!htdMore[k])?P.can.slice(0,HT_PFOLD):P.can;
     h+='<div style="'+HP_HEAD+(P.sent.length?';border-top:1px solid #eef2f0;padding-top:7px':'')+'">Waiting — '+nm+' can do ('+P.can.length+')</div>'+ids.map(function(id){ return row(id,false,_hhBtn("hhOnceSend('"+id+"','"+who+"')",'Give to '+nm,false,'#2B7A78')); }).join('')+_htdFoldHTML(k,P.can.length,HT_PFOLD); }
-  return h+'<div style="height:4px"></div></div>';
+  return h/*PTD*/+X/*PTD_*/+'<div style="height:4px"></div></div>';
 }
 // HOUSETODO_END
+// PERSONTODO_START — 📝 To do on 👤 By person also lists the person's to-dos from the other plans (her report 2026-12-08: "the to-do
+// list in like the holidays as well doesn't show up in the to-dos with the people, even though it does list the person"; her pick
+// the same day, "Yes, show them on By person"). Under the Household one-time jobs, "From other plans": every open to-do that names
+// this person in 🎉 Seasons & Events (seasons/ideas/<sid>/<iid>/todo, seasons/extra/<sid>/todo), 🧳 Trips (trips/jobs/<tid>),
+// 🌱 Garden (garden/jobs, to = this person) and 🧺 Laundry (laundryLine/todo, who = this person; "both" = Mom and Dad) — with or
+// without a day, late ones first. A to-do with no day is listed too (nothing else ever shows it to anyone).
+// Open = not ticked here and not ticked on any copy (Mom's or Dad's own list, a kid's season or garden job). Left out: a closed
+// season or trip, a 🌙 parked or ✓ done idea, "family" to-dos, a settled garden job. 🤫 Surprises live in seasonSecret/, which this
+// never reads, so a surprise's to-do never shows here.
+// A VIEW, Mom only: ONE set of reads (.once, no listener), again at most every 2 minutes while the card is drawn; then one
+// renderAll. Nothing is written, nothing is stored, the rows have no buttons (each is ticked where it lives). Before the reads land,
+// or with nothing to list, the card is exactly as before. Each plan's own rule is copied here (the season's "N days before" its
+// first day, the trip's due day = tripjobs.js tripJobDue — test_person_todo.js checks the two agree).
+let ptdData=null, ptdAt=0;
+const PTD_AGAIN=120000;
+function ptdMom(){ return typeof momHere==="function"&&momHere(); }
+function ptdAdd(iso,n){ return new Date((_hhDayNum(iso)+n)*864e5).toISOString().slice(0,10); }
+function ptdObj(v){ return (v&&typeof v==="object")?v:{}; }
+function ptdFetch(){
+  if(typeof db==="undefined"||!db||!ptdMom()) return; ptdAt=Date.now();
+  const get=function(p){ try{ return Promise.resolve(db.ref(p).once("value")).then(function(s){ return ptdObj(s&&s.val&&s.val()); },function(){ return {}; }); }catch(e){ return Promise.resolve({}); } };
+  Promise.all([get("seasons/list"),get("seasonJobs"),get("trips/list"),get("garden/jobs"),get("gardenJobs")]).then(function(A){
+    const D={sList:A[0],sJobs:A[1],tList:A[2],gJobs:A[3],gKid:A[4],ideas:{},extra:{},tJobs:{}}, R=[];
+    Object.keys(D.sList).forEach(function(sid){ const s=D.sList[sid]; if(!s||typeof s!=="object"||s.closed) return;
+      R.push(get("seasons/ideas/"+sid).then(function(v){ D.ideas[sid]=v; }),get("seasons/extra/"+sid+"/todo").then(function(v){ D.extra[sid]=v; })); });
+    Object.keys(D.tList).forEach(function(tid){ const t=D.tList[tid]; if(!t||typeof t!=="object"||t.closed) return;
+      R.push(get("trips/jobs/"+tid).then(function(v){ D.tJobs[tid]=v; })); });
+    return Promise.all(R).then(function(){ ptdData=D; if(typeof hhView!=="undefined"&&hhView==="person"&&typeof renderAll==="function") renderAll(); });
+  }).catch(function(){});
+}
+// A copy on Mom's or Dad's own day list ticked? (the seasons sn / trips tp / garden gd copies)
+function ptdCopyDone(data,iso,key){ const d=hpIsIso(iso)&&data&&data[iso]; const c=d&&d.todos&&d.todos[key]; return !!(c&&c.done); }
+// 🎉 a season to-do's day: its own date, or N days before its idea's FIRST day on the calendar (seasons.js tdDue)
+function ptdSnDue(r,it){ if(hpIsIso(r.due)) return r.due; if(!it||r.before==null||!(+r.before>=0)) return "";
+  const E=ptdObj(typeof calendarData!=="undefined"&&calendarData&&calendarData.events), W=Object.keys(ptdObj(it.ev)).map(function(id){ return E[id]&&E[id].date; }).filter(hpIsIso).sort();
+  return W.length?ptdAdd(W[0],-Math.floor(+r.before)):""; }
+// 🧳 a trip job's day (the same rule as tripjobs.js tripJobDue): from the trip's break on the calendar
+function ptdTripDays(t){ const V=ptdObj(typeof calendarData!=="undefined"&&calendarData&&calendarData.vacations)[t&&t.vac]; if(!V||!hpIsIso(V.start)) return {start:null,end:null,home:null};
+  const end=hpIsIso(V.end)?V.end:V.start; return {start:V.start,end:end,home:hpIsIso(V.home)?V.home:end}; }
+function ptdTripDue(r,d){ d=d||{}; const s=d.start; if(!r||typeof r!=="object"||!hpIsIso(s)) return "";
+  const n=function(v){ const k=Math.floor(+v); return k>0?Math.min(k,90):0; }, h=hpIsIso(d.home)?d.home:(hpIsIso(d.end)?d.end:"");
+  if(r.kind==="door") return s; if(r.kind==="home") return h?ptdAdd(h,n(r.days)):"";
+  if(r.kind==="trip"){ const x=ptdAdd(s,n(r.days)); return h&&h>=s&&x>h?h:x; }
+  return ptdAdd(s,-n(r.days)); }
+// Every open to-do for this person: [{src, emoji, t, from, due}], late first, then by day, no day last.
+function ptdRows(who){
+  const D=ptdData, out=[]; if(!D||!who) return out;
+  const md=(typeof momdayData!=="undefined")?momdayData:{}, dd=(typeof daddayData!=="undefined")?daddayData:{};
+  const txt=function(v){ return String(v||"").trim(); };
+  Object.keys(D.sList).forEach(function(sid){ const s=D.sList[sid]; if(!s||typeof s!=="object"||s.closed) return;
+    const from=((s.emoji||"🎉")+" "+(s.name||"")).trim(), ideas=ptdObj(D.ideas[sid]);
+    const add=function(id,r,it){ if(!r||typeof r!=="object"||r.who!==who||!txt(r.t)||r.done) return;
+      if(ptdCopyDone(md,r.list,"sn"+id)||ptdCopyDone(dd,r.dadOn,"sn"+id)) return;
+      const j=r.jobFor&&ptdObj(D.sJobs[r.jobFor])[id]; if(j&&j.done) return;
+      out.push({src:"season",emoji:"🎉",t:txt(r.t),from:it?((it.emoji?it.emoji+" ":"")+txt(it.t)+" · "+from):from,due:ptdSnDue(r,it)}); };
+    const X=ptdObj(D.extra[sid]); Object.keys(X).forEach(function(id){ add(id,X[id],null); });
+    Object.keys(ideas).forEach(function(iid){ const it=ideas[iid]; if(!it||typeof it!=="object"||it.skip||it.did) return;
+      const T=ptdObj(it.todo); Object.keys(T).forEach(function(id){ add(id,T[id],it); }); }); });
+  Object.keys(D.tList).forEach(function(tid){ const t=D.tList[tid]; if(!t||typeof t!=="object"||t.closed) return;
+    const days=ptdTripDays(t), J=ptdObj(D.tJobs[tid]), from=((t.emoji||"🧳")+" "+(t.name||"Trip")).trim();
+    Object.keys(J).forEach(function(id){ const r=J[id]; if(!r||typeof r!=="object"||r.who!==who||!txt(r.t)||r.done) return; const due=ptdTripDue(r,days);
+      if(ptdCopyDone(md,r.list,"tp"+id)||ptdCopyDone(dd,r.dadOn||due,"tp"+id)) return;
+      out.push({src:"trip",emoji:"🧳",t:txt(r.t),from:from,due:due}); }); });
+  Object.keys(D.gJobs).forEach(function(jid){ const g=D.gJobs[jid]; if(!g||typeof g!=="object"||g.to!==who||g.mk||!txt(g.t)) return;
+    if(ptdCopyDone(md,g.day,"gd"+jid)||ptdCopyDone(dd,g.day,"gd"+jid)) return; const k=ptdObj(D.gKid[who])[jid]; if(k&&k.done) return;
+    out.push({src:"garden",emoji:"🌱",t:txt(g.t),from:"🌱 Garden",due:hpIsIso(g.day)?g.day:""}); });
+  if(typeof llTodos==="function"){ const L=llTodos(); Object.keys(L).forEach(function(id){ const x=L[id], w=x.who||"both";
+    if(x.done||!(w===who||(w==="both"&&(who==="mom"||who==="dad")))) return;
+    out.push({src:"laundry",emoji:x.emoji||"🧺",t:txt(x.text),from:"🧺 Laundry",due:hpIsIso(x.day)?x.day:""}); }); }
+  const t=_hhIsoLocal(Date.now()), rank=function(r){ return !r.due?2:r.due<t?0:1; };
+  return out.sort(function(a,b){ return (rank(a)-rank(b))||String(a.due).localeCompare(String(b.due))||a.t.localeCompare(b.t); });
+}
+function ptdWhen(due,t){ const md=function(iso){ return (+iso.slice(5,7))+'/'+(+iso.slice(8)); }, wd=function(iso){ return ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][_hhDow(iso)]; };
+  if(!due) return '<span style="color:#6b6560">no day yet</span>';
+  if(due<t) return '<span style="color:#b45309">was due '+wd(due)+' '+md(due)+'</span>';
+  if(due===t) return '<span style="color:#1d4ed8">today</span>';
+  return '<span style="color:#6b6560">'+wd(due)+' '+md(due)+'</span>'; }
+// The part of the 📝 To do card; "" while the reads are out, with nothing to list, or not Mom.
+function ptdHTML(who){
+  if(!ptdMom()) return ''; if(Date.now()-ptdAt>PTD_AGAIN||!ptdAt) ptdFetch();
+  const R=ptdRows(who); if(!R.length) return '';
+  const t=_hhIsoLocal(Date.now()), k="o|"+who, show=(R.length>HT_PFOLD&&!htdMore[k])?R.slice(0,HT_PFOLD):R;
+  return '<div style="'+HP_HEAD+';border-top:1px solid #eef2f0;padding-top:7px">From other plans ('+R.length+') <span style="text-transform:none;font-weight:600;letter-spacing:0">· tick them where they live</span></div>'
+    +show.map(function(r){ return '<div style="display:flex;align-items:center;gap:7px;padding:5px 12px;border-top:1px solid #f3f4f6;font-size:12.5px"><span>'+esc(r.emoji)+'</span><span style="flex:1;font-weight:700">'+esc(r.t)
+      +'<span style="font-weight:400;color:#6b6560"> · '+esc(r.from)+' · </span>'+ptdWhen(r.due,t)+'</span></div>'; }).join('')+_htdFoldHTML(k,R.length,HT_PFOLD); }
+// PERSONTODO_END
 // HOUSETURNS_UI_START — 🔁 turns and the grown-up turn on the chore card and in a room's ⚙ Rules table, and the screen that switches
 // an old rotation over (Household by room, step 5 of DESIGN_household_rooms_2026-11-15 §3.3 "Who", §3.2 Rules "takes turns · grown-up
 // every Nth", §4.2, §5; her "Yes, start step 5" 2026-11-18). Mom only. Every card or Rules tap writes ONE path through _hhWrite() (so
