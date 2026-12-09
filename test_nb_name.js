@@ -8,6 +8,7 @@
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const SP_STAGES = new Function(html.slice(html.indexOf("const SP_STAGES=["), html.indexOf("function _spDecks()")) + "; return SP_STAGES;")();   // SHAPESONE: the app's Shapes Path list, seen by name as in the page
 global.window = {};
 eval(src);
 const NB = window.HoweNotebooks;

@@ -45,6 +45,7 @@ const vis = new Function(src.slice(vs, ve) + "\n" + src.slice(ps, pe) + "\nretur
 ok("drill: every shape draws a real picture (none fall back to its first letter)", names.every(n => vis(n, 60) !== n.charAt(0)));
 // … and in the notebook
 global.window = {};
+const SP_STAGES = w.SP_STAGES;   // SHAPESONE: the app's Shapes Path list, seen by name as in the page
 eval(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const NB = window.HoweNotebooks;
 ok("notebook: every shape has a drawing (no 'NO DRAWING' box)", names.every(n => !/NO DRAWING/.test(NB.juSvgShape(n))));
