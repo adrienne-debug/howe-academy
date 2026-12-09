@@ -19,6 +19,8 @@ function back(s, hunks, what) {
   }
   return s;
 }
-function out(s) { return s.indexOf("// HHTABS_START") < 0 ? s : back(s, INDEX, "index.html"); }
-function outHouse(s) { return s.indexOf("HHTABS") < 0 ? s : back(s, HOUSE, "house.js"); }
+// 🔗 HLINKS (2026-12-08) sits on HHTABS' row (its ⋯ More chip and view): a tree with it has it taken out first (test_fixtures/links_out.js).
+const HL = require("./links_out.js");
+function out(s) { return s.indexOf("// HHTABS_START") < 0 ? s : back(HL.out(s), INDEX, "index.html"); }
+function outHouse(s) { return s.indexOf("HHTABS") < 0 ? s : back(HL.outHouse(s), HOUSE, "house.js"); }
 module.exports = { out, outIndex: out, outHouse };
