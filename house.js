@@ -709,7 +709,7 @@ function hpEngineSet(on){
 // Cleaning level (hhLevelCurFor), the rotation order and cycles (SL_KIDS, SL_SLOTS, config/rotationPeriod) and the switch-on date.
 const HP_MON="2026-11-16", HP_SAT="2026-11-21";   // hhBudget only asks which day of the week: any Monday, any Saturday
 function hpPeople(){ const P={}; hpWho().forEach(function(w){ P[w]={school:hhBudget(w,HP_MON),weekend:hhBudget(w,HP_SAT),level:hhLevelCurFor(w),fit:hpFitOf(w)}; }); return P; }
-function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined/*GUC*/,gu:(typeof hhGuOv==="function"&&hhGuOv())||undefined/*GUC_*//*BRKSTAND*/,rest:(typeof brkRunsOv==="function"&&brkRunsOv())||undefined/*BRKSTAND_*/}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
+function hpOv(){ return {rotations:(typeof hhTurnsAll==="function"&&hhTurnsAll())||{},kids:(typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:hpIsIso(hpEngine().on)?hpEngine().on:hpToday(),minDefault:HH_MIN_DEFAULT,missed:(typeof hdMissedOv==="function")?hdMissedOv():undefined/*GUC*/,gu:(typeof hhGuOv==="function"&&hhGuOv())||undefined/*GUC_*//*BRKSTAND*/,rest:(typeof brkRunsOv==="function"&&brkRunsOv())||undefined/*BRKSTAND_*//*HLGRID*/,links:(typeof hlEngOv==="function"&&hlEngOv())||undefined/*HLGRID_*/}; }   // MISSEDPLAN (slice E): the waits, 📌 and 🔄 the plan would use
 // Today and the next 4 weeks (§4.3: "for the next 4 weeks the names respect the limits"), worked out when drawn and kept until the
 // table, a limit, a level, a cycle or the date changes.
 let _hpMemo=null;
@@ -2219,12 +2219,15 @@ function hlRowHTML(id,role,next,leadNext,lid,mom){ const j=hhJobs()[id], lead=ro
   let h='<div style="padding:7px 12px;border-top:1px solid #eef2f0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px'+(lead?'':';padding-left:26px')+'">'
     +'<span onclick="'+(mom?"hcOpen('"+id+"')":'')+'" style="font-weight:800;'+(mom?'cursor:pointer':'')+'">'+esc(hlName(id))+'</span><span style="color:var(--muted)">'+esc(hhWhoName(j.who))+'</span>'
     +(lead?_hhChip('leads','#ecfdf5','#047857'):_hhChip(HL_KINDS[role],role==="after"?'#fef3c7':'#eff6ff',role==="after"?'#92400e':'#1d4ed8'))
-    +'<span style="flex:1"></span><span style="font-size:11.5px;color:var(--muted)">next: '+date+'</span>'+(off?_hhChip('not lined up yet','#fee2e2','#991b1b'):'');
+    +'<span style="flex:1"></span><span style="font-size:11.5px;color:var(--muted)">next: '+date+'</span>'+(/*HLGRID*/hlOwnDays(id,lid)?_hhChip('keeps its own days','#f3f4f6','#475569'):/*HLGRID_*/off?_hhChip('not lined up yet','#fee2e2','#991b1b'):'');
   if(mom&&!lead) h+=_hhBtn("hlTap('kind','"+lid+"','"+id+"','"+(role==="after"?"same":"after")+"')",role==="after"?'Make it Same day':'Make it After',false,'#475569')+_hhBtn("hlTap('drop','"+lid+"','"+id+"')",'✕ Take out',false,'#b91c1c');
   return h+'</div>'; }
+/*HLGRID*/// A chore the plan cannot line up (HouseEng.linkable: only house chores the plan hands out; not a turn, a laundry or after-meal job, a
+// health or animal chore), or one whose lead is such a chore: its row says "keeps its own days".
+function hlOwnDays(id,lid){ if(typeof HouseEng==="undefined"||typeof HouseEng.linkable!=="function") return false; const J=hhJobs(), L=hlLive()[lid]; if(!L) return false; return !HouseEng.linkable(J[id])||!HouseEng.linkable(J[L.lead]); }/*HLGRID_*/
 function hlPageHTML(){
   const mom=hcMom(), A=hlOn()?hlLive():{}, ids=Object.keys(A).sort(function(a,b){ return String(hlName(A[a].lead)).localeCompare(String(hlName(A[b].lead)))||(a<b?-1:1); }), run=ids.length?hlRun():[];
-  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Chores that go together, even when different people do them. <b>Same day</b>: they land on the lead chore\'s day. <b>After</b>: the same day, once the lead chore is done. For now this list keeps your links and shows each chore\'s next day; the plan starts lining them up in the next update.</div>';
+  let h='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Chores that go together, even when different people do them. <b>Same day</b>: they land on the lead chore\'s day. <b>After</b>: the same day, once the lead chore is done. /*HLGRID*/The plan puts each one on its lead chore\'s day, starting the day after you link them./*HLGRID_*/</div>';
   if(!ids.length) h+='<div style="'+HL_BOX+';padding:10px 12px;font-size:12px;color:var(--muted)">No linked chores yet.</div>';
   ids.forEach(function(lid){ const L=A[lid], ln=hlNextOf(L.lead,run), F=hlFollow(L);
     h+='<div style="'+HL_BOX+'"><div style="padding:9px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800">🔗 '+esc(hlName(L.lead))+'</span>'+_hhChip(F.length+1+' chores','#f3f4f6','#475569')+'<span style="flex:1"></span>'+(mom?_hhBtn("hlTap('unlink','"+lid+"')",'Unlink all',false,'#64748b'):'')+'</div>';

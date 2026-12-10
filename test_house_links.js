@@ -21,15 +21,18 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const HL = require(path.join(__dirname, "test_fixtures", "links_out.js"));
-const SRC = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), HJS = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
+// 🔗 HLGRID (step 2, 2026-12-09: the plan lines linked chores up) is a newer step, taken out of every copy here; test_house_links_grid.js checks it.
+const HG = require(path.join(__dirname, "test_fixtures", "links_grid_out.js"));
+const SRC = HG.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), HJS = HG.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+const NOW_PATH = path.join(os.tmpdir(), "house_links_now_" + process.pid + ".html");
 const B_SRC = HL.out(SRC), B_HJS = HL.outHouse(HJS);
 const FX = HW.FX;
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
 const J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1;
 const BASE_PATH = path.join(os.tmpdir(), "house_links_base_" + process.pid + ".html");
-fs.writeFileSync(BASE_PATH, B_SRC);
-process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
+fs.writeFileSync(BASE_PATH, B_SRC); fs.writeFileSync(NOW_PATH, SRC);
+process.on("exit", () => { [BASE_PATH, NOW_PATH].forEach(f => { try { fs.unlinkSync(f); } catch (e) { } }); });
 
 // ── 0. the marks ──
 console.log("0. the marks");
@@ -72,7 +75,7 @@ async function world(o) {
   const clock = S.makeClock(new Date(2026, 11, 7, 7, 0, 30).getTime()); clock.boot = clock.now; const sched = S.makeScheduler(clock);
   const db = HW.archBlind(HW.guarded(S.makeDb(tree(o), clock, sched)));
   let seed = 20261208; const M = Object.create(Math); M.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const A = S.bootDevice({ name: "A", dev: "devA", db, clock, sched, family: FX.family, indexPath: o.base ? BASE_PATH : path.join(__dirname, "index.html"), globals: { Math: M } });
+  const A = S.bootDevice({ name: "A", dev: "devA", db, clock, sched, family: FX.family, indexPath: o.base ? BASE_PATH : NOW_PATH, globals: { Math: M } });
   A.momOn(); await sched.run(clock.now + 60000); A.fn("dayRollCheck")(); await sched.run(clock.now + 180000);
   vm.runInContext(o.base && !o.newHouse ? B_HJS : HJS, A.ctx, { filename: "house.js" });
   try { A.run("rlHistReady()"); } catch (e) { } await sched.run(clock.now + 5000);
