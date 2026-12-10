@@ -471,6 +471,17 @@ body.dc-board{background:#0f172a}
 .bfp{font-size:9px;letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace;opacity:.6;margin-left:3px}
 body.kioskr #kiosk-kids{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:97}
 body.kioskr #kiosk-kids::-webkit-scrollbar{display:none}
+/* KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10, once the polished grid was live: "this one has all the names still along the top. I would like the names to be clickable in the grid, and then … when you clicked each name … the small little buttons to then switch to other people"; earlier the same night: "quick buttons maybe with the color and letter … i like how right now a person can switch to their view fast and also if idle for a bit it goes back to the initial screen"). On the All screen the row of names is hidden (body.kkq-all) — a kid's badge and name in the grid open their lists, and Mom and Dad have two small badges in the grid's corner. On a person's page the same row of buttons (same taps, kkSel) is drawn as small round badges: the person's colour and first letter, the name under it, the one showing ringed, a home badge for everyone. Looks and one tap target only; the 2-minute return to the first screen is untouched. Also his two notes on the live look the same night: the console's panel and name row sit on the app's soft off-white (--bg), not stark white ("a little bit darker than white. I do like that. The stark white … I'm not exactly in love of"), so the white card stands out; and the top bar shows the app's name without the family line. */
+body.kioskr.kkq-all #kiosk-kids{display:none}
+body.kioskr #skylight-panel{background:var(--bg);border-bottom:none}
+body.kioskr #kiosk-kids{justify-content:center;gap:14px;padding:6px 12px 5px;background:var(--bg);border-bottom:none}
+body.kioskr .kk-btn[data-kkq]{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;min-height:0;padding:3px 4px 0;border:none!important;border-radius:0;background:transparent!important;color:var(--kc)!important;font-size:13px;font-weight:700;overflow:visible}
+body.kioskr .kk-btn[data-kkq]::before{content:attr(data-kkq);display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--kc);color:#fff;font-size:18px;font-weight:700}
+body.kioskr .kk-btn[data-kkq].active::before{outline:3px solid var(--kc);outline-offset:3px}
+body.kioskr #sl-grid .kkq-tap{cursor:pointer}
+body.kioskr #sl-grid .kkq-pm{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 5px;cursor:pointer;color:var(--kc);font-size:12px;font-weight:700;line-height:1.1;vertical-align:bottom}
+body.kioskr #sl-grid .kkq-pb{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--kc);color:#fff;font-size:15px;font-weight:700}
+/* KKNAV_END */
 /* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. KKALLFILL (his follow-up the same day, once it was live: "all screen needs to be bigger to take up more of the screen"): the whole grid now grows with the console's width — the words 19px on a small screen up to 36px on a big one, the rows taller, the grid up to 1100px wide — and the circles grow with it (30px up to 72px, the tick too), sized from the screen's width and height together so the four rows fill a wide console without spreading out on a tall one, on the console only; a narrow screen gets exactly the sizes above. */
 body.kioskr #sl-grid{max-width:1100px;margin:0 auto;padding:14px 12px 10px}
 body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:clamp(124px,18vw,230px) repeat(4,1fr)}
@@ -6139,7 +6150,7 @@ function kkPolishTick(){
 function kkPolishBrand(){
   let nm="", fam="";
   try{ const t=document.querySelector&&document.querySelector("#app-header .header-title"); if(t) nm=t.innerHTML; }catch(e){}
-  try{ const f=document.getElementById("hdr-family"); if(f&&f.textContent) fam=esc(f.textContent); }catch(e){}
+  // KKNAV (his word 2026-12-10, seeing it live: "I think I actually like it without that"): no "The … Family" line under the name here
   return [nm,fam];
 }
 function kkPolishTopHTML(d,now){
@@ -6193,9 +6204,9 @@ function renderSkylight(){
   if(kid==="all"){
     gridEl.style.display="block"; indEl.style.display="none";
     const kp=(typeof kkPolishOn==="function"&&kkPolishOn()), kpNow=kp?kkPolishNow():"";   // KKPOLISH: the General Console's dressed grid
-    let h2=(kp?kkPolishTopHTML(null,kpNow)+'<div class="kkp-card">':'')+'<div class="sl-header"><div></div>';
+    let h2=(kp?kkPolishTopHTML(null,kpNow)+'<div class="kkp-card">':'')+'<div class="sl-header"><div>'+(kp&&typeof kkNavCornerHTML==="function"?kkNavCornerHTML():'')+'</div>';   // KKNAV: Mom's and Dad's badges in the corner
     SL_KIDS.forEach(k2=>{
-      h2+='<div style="color:'+SL_KCOL[k2]+'">'+(kp?kkPolishNameHTML(k2):SL_KLBL[k2])+'</div>';
+      h2+='<div style="color:'+SL_KCOL[k2]+'"'+(kp?' class="kkq-tap" onclick="kkSel(\''+k2+'\')"':'')+'>'+(kp?kkPolishNameHTML(k2):SL_KLBL[k2])+'</div>';   // KKNAV: on the console a name opens that kid's lists
     });
     h2+='</div>';
     activeSlots().forEach(slot=>{
@@ -6751,15 +6762,30 @@ function kkLane(who){
     ? {all:dcAll, doneOn:dcDoneOn, toggle:dcToggle, title:"\uD83D\uDC68 Dad's chores", color:"#2C5F8A"}
     : {all:mcAll, doneOn:mcDoneOn, toggle:mcToggle, title:"\uD83E\uDDF9 My chores",     color:"#b5394a"};
 }
+// KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10: "I would like the names to be clickable in the grid, and
+// then … when you clicked each name … the small little buttons to then switch to other people"). kkNavAttr ends a name button's style
+// with its colour (--kc) and adds its badge letter (data-kkq) — the CSS draws the round badge from those two; the button, its words and
+// its tap are as they were. kkNavAll says when the All grid is up, so the row of names can hide there (body.kkq-all); on a day off
+// (no lists, no grid) the row stays, as do the kids' names. kkNavCornerHTML is Mom's and Dad's two small badges for the grid's corner,
+// the same kkSel taps their buttons in the row make. Nothing is saved; the idle return (kkArm) is untouched.
+function kkNavAttr(label,col){ return ';--kc:'+col+'" data-kkq="'+esc(Array.from(String(label||""))[0]||""); }
+function kkNavAll(){ try{ return _kioskR()&&!kkWho&&kid==="all"&&tab==="schedule"&&activeSlots().length>0; }catch(e){ return false; } }
+function kkNavCornerHTML(){
+  return [["mom","Mom","#b5394a"],["dad","Dad","#2C5F8A"]].map(function(p){
+    return '<span class="kkq-pm" onclick="kkSel(\''+p[0]+'\')" style="--kc:'+p[2]+'"><span class="kkq-pb">'+p[1].charAt(0)+'</span>'+p[1]+'</span>';
+  }).join("");
+}
+// KKNAV_END
 function renderKioskKids(){
   if(!_kioskR()) return;
   const el=document.getElementById("kiosk-kids"); if(!el) return;
+  try{ document.body.classList[kkNavAll()?"add":"remove"]("kkq-all"); }catch(e){}   // KKNAV: the All grid carries its own names
   // Mom marked this break "everything off" — renderSkylight() hides the lists, so say so
   // rather than leaving a blank tablet on the wall.
   const btn=function(k){
     const on=(!kkWho&&k===((tab==="kids"&&kcKid)?kcKid:kid)), col=(k==="all")?"var(--header)":(SL_KCOL[k]||"#666");   // KCUNIFORM: on a kid's page the lit name is the Corner's kid (its own kid buttons switch too)
     return '<button class="kk-btn'+(on?" active":"")+'" onclick="kkSel(\''+k+'\')" style="'+
-      (on?"background:"+col+";border-color:"+col+";color:#fff":"color:"+col)+'">'+
+      (on?"background:"+col+";border-color:"+col+";color:#fff":"color:"+col)+kkNavAttr(k==="all"?"\u{1F3E0}":(SL_KLBL[k]||cap(k)),col)+'">'+
       (k==="all"?"All":(SL_KLBL[k]||cap(k)))+'</button>';
   };
   // KCUNIFORM (G10, her "Fix all" 2026-11-30): on a day off the line used to REPLACE the names, so no kid could open their Kids' Corner
@@ -6772,9 +6798,9 @@ function renderKioskKids(){
   }
   el.innerHTML=["all",...ROSTER].map(btn).join("")+
   '<button class="kk-btn'+(kkWho==="mom"?" active":"")+'" onclick="kkSel(\'mom\')" style="'+
-    (kkWho==="mom"?"background:#b5394a;border-color:#b5394a;color:#fff":"color:#b5394a")+'">Mom</button>'+
+    (kkWho==="mom"?"background:#b5394a;border-color:#b5394a;color:#fff":"color:#b5394a")+kkNavAttr("Mom","#b5394a")+'">Mom</button>'+
   '<button class="kk-btn'+(kkWho==="dad"?" active":"")+'" onclick="kkSel(\'dad\')" style="'+
-    (kkWho==="dad"?"background:#2C5F8A;border-color:#2C5F8A;color:#fff":"color:#2C5F8A")+'">Dad</button>';
+    (kkWho==="dad"?"background:#2C5F8A;border-color:#2C5F8A;color:#fff":"color:#2C5F8A")+kkNavAttr("Dad","#2C5F8A")+'">Dad</button>';
 }
 // 🧹 Mom's lane — her own chores (momChores defs + momday/{iso}/chores stamps), grouped
 // by slot exactly like the Mom's Day card, filtered to what's actually due today.

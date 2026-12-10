@@ -62,7 +62,7 @@ const lit=h=>(h.match(/<div class="sl-row kkp-now" data-kkp="(\w+)"/g)||[]).map(
 const txt=(h,id)=>{ const m=new RegExp('id="'+id+'">([^<]*)<').exec(h); return m?m[1]:null; };
 w=world({console:true,done,Date:at(9)}); w.renderSkylight(); g=w.els["sl-grid"].innerHTML;
 ok("the top bar opens with the greeting by the clock and the date",g.indexOf('<div class="kkp-top"><div><div class="kkp-big" id="kkp-hello">Good morning</div><div class="kkp-sub" id="kkp-date">Thursday, December 10</div></div>')===0,g.slice(0,200));
-ok("the middle is the app's name exactly as the page's own header shows it, with the family line",g.indexOf('<div class="kkp-brand"><div class="kkp-big">Howe <span>Academy</span></div><div class="kkp-sub">The Test Family</div></div>')>0,g.slice(100,400));
+ok("the middle is the app's name exactly as the page's own header shows it — and no family line, even when the header has one (his word 2026-12-10)",g.indexOf('<div class="kkp-brand"><div class="kkp-big">Howe <span>Academy</span></div><div class="kkp-sub"></div></div>')>0&&g.indexOf("The Test Family")<0,g.slice(100,400));
 ok("the right is the time, with the NOW list named under it",g.indexOf('<div class="kkp-time"><div class="kkp-big" id="kkp-clock">9:05 AM</div><div class="kkp-sub" id="kkp-nowlbl">Morning lists</div></div></div>')>0,g.slice(200,700));
 const topRule=(rules.find(x=>x[0]==="body.kioskr #sl-grid .kkp-top")||["",""])[1];
 ok("all three use the same lettering (the one .kkp-big rule, the one .kkp-sub rule) inside one boxed bar, centred on one line",g.split('class="kkp-big"').length===4&&g.split('class="kkp-sub"').length===4&&rules.filter(r=>/\.kkp-big$/.test(r[0])).length===1&&rules.filter(r=>/\.kkp-sub$/.test(r[0])).length===1&&/background:var\(--header\);color:#fff;border-radius:18px/.test(topRule)&&/grid-template-columns:1fr auto 1fr;align-items:center/.test(topRule),topRule);
@@ -77,8 +77,9 @@ const tagRule=(rules.find(x=>x[0]==="body.kioskr #sl-grid .kkp-tag")||["",""])[1
 ok("the NOW tag shows on the lit row only (hidden by its rule, shown under .kkp-now)",/display:none/.test(tagRule)&&tagOn==="display:block",[tagRule,tagOn]);
 ok("9 AM: Morning is the one lit row",JSON.stringify(lit(g))==='["morning"]',lit(g));
 ok("a done circle is filled with the kid's colour, a white tick; no tinted ones",g.indexOf("background:#2563eb;border-color:#2563eb;color:#fff")>0&&g.indexOf("#2563eb22")<0);
-ok("the header and the rows still have a blank corner + four cells each (the grid's columns hold)",(g.match(/<div class="sl-cell">/g)||[]).length===16&&g.indexOf('<div class="sl-header"><div></div>')>0);
-ok("inside the names row the dressing is spans, not divs (the row's own text rule is for its divs)",!/<div/.test(g.slice(g.indexOf('<div class="sl-header"><div></div>')+35,g.indexOf('<div class="sl-row')).replace(/<div style="color:#[0-9a-f]{6}">/g,"")));
+const hdr=g.slice(g.indexOf('<div class="sl-header">')+23,g.indexOf('<div class="sl-row'));
+ok("the header and the rows still have a corner + four cells each (the grid's columns hold)",(g.match(/<div class="sl-cell">/g)||[]).length===16&&(hdr.match(/<div/g)||[]).length===5&&hdr.indexOf("<div>")===0,hdr.slice(0,200));
+ok("inside the names row the dressing is spans, not divs (the row's own text rule is for its divs)",!/<div/.test(hdr.replace(/^<div>/,"").replace(/<div style="color:#[0-9a-f]{6}"[^>]*>/g,"")));
 
 // the timer: in place, text and one class only
 {
