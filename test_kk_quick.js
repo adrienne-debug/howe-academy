@@ -38,7 +38,7 @@ ok("one KKQUICK block",A>0&&B>A&&count(SRC,"// KKQUICK_START")===1);
 const block=SRC.slice(A,B).replace(/\/\/[^\n]*/g,"");
 ok("it writes nothing (no db, no storage)",!/\bdb\b|HA_LS|localStorage|\.set\(|\.update\(|\.remove\(|\.push\(|\.transaction\(/.test(block));
 ok("only on the General Console, only on the kids tab, only for the kid whose name was tapped, never with Study / Games open, never on a day off",/_kioskR\(\)&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!\(typeof kcPlay!=="undefined"&&kcPlay\)&&activeSlots\(\)\.length>0/.test(block));
-ok("the page is the existing My Lists page (kcListsHTML), not a copy",/kcListsHTML\(k\)/.test(block)&&!/kcChoresHTML|rtSlotHTML|mrIndividualHTML/.test(block));
+ok("the page is the existing My Lists page (kcListsHTML), not a copy",/kcListsHTML\(k\)\.split\(/.test(block)&&!/kcChoresHTML|rtSlotHTML|mrIndividualHTML/.test(block));
 ok("a console name sets the flag; any mode tap (📖 My school cards) clears it",/kkQuickKid=k; kcPick\(k\); return;/.test(SRC)&&/if\(typeof kkQuickKid!=="undefined"\) kkQuickKid=null;/.test(SRC));
 ok("renderKidsCorner draws it right after the Study check",/kcStudyKid=null; \}[^\n]*\n  if\(typeof kkQuickOn==="function"&&kkQuickOn\(kcKid\)\)\{ el\.innerHTML=kkQuickHTML\(kcKid\); return; \}/.test(SRC));
 ok("no \u{1F500} anywhere in index.html",SRC.indexOf("\u{1F500}")<0);
@@ -79,11 +79,12 @@ async function open(link,o){
   await T.run('kkTouch(); kkSel("'+KID+'")');
   await F.run('kcPick("'+KID+'"); kcCalSet("lists","'+KID+'")');
   const q=T.html("content"), fl=F.html("content");
-  const lists=T.D.run('kcListsHTML("'+KID+'")'), fLists=F.D.run('kcListsHTML("'+KID+'")');
+  const CARDS="\u{1F4D6} My school cards \u203A", CORNER="\u{1F9D2} My corner \u203A";   // KKCORNER (2026-12-09): the console's way out reads My corner
+  const fLists=F.D.run('kcListsHTML("'+KID+'")'), lists=T.D.run('kcListsHTML("'+KID+'")').split(CARDS).join(CORNER);
   ok("tab \"kids\", that kid, the flag set, the page in #content (body.kk-kc)",T.D.get("tab")==="kids"&&T.D.get("kcKid")===KID&&T.D.get("kkQuickKid")===KID&&T.D.run('document.body.classList.contains("kk-kc")')===true);
   ok("the page is the My Lists page and nothing else",q.length>2000&&q.indexOf(lists)>0&&q.replace(lists,"").replace(/<[^>]+>/g,"").trim()==="",firstDiff(q,lists));
-  ok("…the very lists the full app's ✅ My Lists draws, character for character",lists===fLists&&fl.indexOf(fLists)>0,firstDiff(fLists,lists));
-  ok("the ⭐ strip, \"N of M lists done\" and 📖 My school cards are there",/⭐ \d+/.test(text(q))&&/\d+ of \d+ lists done/.test(text(q))&&q.indexOf("\u{1F4D6} My school cards")>0&&/kcCalSet\('today','kid_a'\)/.test(q));
+  ok("…the very lists the full app's ✅ My Lists draws, character for character but the one label",lists===fLists.split(CARDS).join(CORNER)&&fLists.split(CARDS).length===2&&fl.indexOf(fLists)>0,firstDiff(fLists,lists));
+  ok("the ⭐ strip, \"N of M lists done\" and the way out are there — it reads 🧒 My corner here, 📖 My school cards on the full app",/⭐ \d+/.test(text(q))&&/\d+ of \d+ lists done/.test(text(q))&&q.indexOf(CORNER)>0&&q.indexOf("My school cards")<0&&fl.indexOf(CARDS)>0&&fl.indexOf("My corner")<0&&/kcCalSet\('today','kid_a'\)/.test(q));
   ok("no Corner header, kid buttons, trophies, toggle, Study / Games or wish list",q.indexOf("’s Corner")<0&&q.indexOf("kcCalSet('month'")<0&&q.indexOf("kcCalSet('lists'")<0&&q.indexOf("kcPlayOpen(")<0&&q.indexOf("wlOpen(")<0&&q.indexOf("tsToggle(")<0&&q.indexOf("kcPick(")<0&&fl.indexOf("’s Corner")>0&&fl.indexOf("kcPlayOpen(")>0,text(q).slice(0,300));
   { const row=T.html("kiosk-kids");
     ok("the console's own name row stays on top, that name lit",text(row)==="All | Kid A | Kid B | Kid C | Kid D | Mom | Dad"&&/class="kk-btn active" onclick="kkSel\('kid_a'\)"/.test(row)&&count(row,"kk-btn active")===1,row.slice(0,300)); }
@@ -106,7 +107,7 @@ async function open(link,o){
   await T.run('kkTouch(); kkSel("all")');
   ok("All: the grid, tab schedule",T.D.get("tab")==="schedule"&&T.D.get("kid")==="all"&&/class="kk-btn active" onclick="kkSel\('all'\)"/.test(T.html("kiosk-kids")));
   await T.run('kkTouch(); kkSel("'+KID2+'")');
-  ok("another name: that kid's lists",T.D.get("kcKid")===KID2&&T.D.get("kkQuickKid")===KID2&&T.html("content").indexOf(T.D.run('kcListsHTML("'+KID2+'")'))>0&&T.html("content").indexOf("’s Corner")<0);
+  ok("another name: that kid's lists",T.D.get("kcKid")===KID2&&T.D.get("kkQuickKid")===KID2&&T.html("content").indexOf(T.D.run('kcListsHTML("'+KID2+'")').split(CARDS).join(CORNER))>0&&T.html("content").indexOf("’s Corner")<0);
   await T.run('kkTouch(); kkSel("mom")');
   ok("Mom's lane leaves the kid page",T.D.get("tab")==="schedule"&&T.D.get("kkWho")==="mom");
 

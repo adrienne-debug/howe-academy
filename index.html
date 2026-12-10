@@ -450,13 +450,14 @@ body.dc-board{background:#0f172a}
 .bfp{font-size:9px;letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace;opacity:.6;margin-left:3px}
 body.kioskr #kiosk-kids{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:97}
 body.kioskr #kiosk-kids::-webkit-scrollbar{display:none}
-/* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. */
-body.kioskr #sl-grid{max-width:640px;margin:0 auto;padding:14px 12px 10px}
-body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:124px repeat(4,1fr)}
+/* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. KKALLFILL (his follow-up the same day, once it was live: "all screen needs to be bigger to take up more of the screen"): the whole grid now grows with the console's width — the words 19px on a small screen up to 36px on a big one, the rows taller, the grid up to 1100px wide — and the circles grow with it (30px up to 72px, the tick too), sized from the screen's width and height together so the four rows fill a wide console without spreading out on a tall one, on the console only; a narrow screen gets exactly the sizes above. */
+body.kioskr #sl-grid{max-width:1100px;margin:0 auto;padding:14px 12px 10px}
+body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:clamp(124px,18vw,230px) repeat(4,1fr)}
 body.kioskr .sl-header{margin-bottom:6px}
-body.kioskr .sl-header div{font-size:19px;font-weight:700;text-transform:none;letter-spacing:0}
-body.kioskr .sl-row{min-height:46px;margin-bottom:2px}
-body.kioskr .sl-label{font-size:19px;font-weight:700;color:var(--text)}
+body.kioskr .sl-header div{font-size:clamp(19px,min(2.8vw,4.6vh),36px);font-weight:700;text-transform:none;letter-spacing:0}
+body.kioskr .sl-row{min-height:clamp(46px,min(11vw,18vh),140px);margin-bottom:2px}
+body.kioskr .sl-label{font-size:clamp(19px,min(2.8vw,4.6vh),36px);font-weight:700;color:var(--text)}
+body.kioskr #sl-grid .sl-dot{width:clamp(30px,min(5.6vw,9vh),72px);height:clamp(30px,min(5.6vw,9vh),72px);font-size:clamp(13px,min(2.6vw,4.2vh),32px)}
 /* KKALLBIG_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
@@ -6659,7 +6660,7 @@ function kkQuickOn(k){
   try{ return _kioskR()&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!(typeof kcPlay!=="undefined"&&kcPlay)&&activeSlots().length>0; }catch(e){ return false; }
 }
 function kkQuickHTML(k){
-  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k)+'</div>';
+  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k).split('\u{1F4D6} My school cards \u203A').join('\u{1F9D2} My corner \u203A')+'</div>';   // KKCORNER (his ask 2026-12-09, once it was live: "instead of it saying my school cards it should say my corner"): on the console's quick lists the way out reads 🧒 My corner — the same button, the same tap; the full app's ✅ My Lists keeps 📖 My school cards
 }
 // KKQUICK_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
@@ -6697,6 +6698,12 @@ function renderKioskKids(){
 // by slot exactly like the Mom's Day card, filtered to what's actually due today.
 // VIEW + CHECK ONLY on purpose: no add, no delete, no cadence editing. This is a shared
 // wall tablet, so nothing here should be able to reshape her list by accident.
+// KKLANEBIG_START — Mom's and Dad's lanes on the General Console, the kids' size (Andrew's ask 2026-12-09: "on the general console can
+// we make moms and dads the same font size as kids"). Sizes only, in renderKioskPerson (drawn on the console alone): a chore's words
+// 19px bold and its box 38px with a 20px tick, the row's padding and gap 14px — what ✅ My Lists gives a kid's row (.kc-big) — and
+// "N of M done today" 15px bold like the kids' "N of M lists done"; the Morning / Afternoon … headings 15px. Same rows, same taps
+// (kkPersonToggle), nothing written that was not written before.
+// KKLANEBIG_END
 function renderKioskPerson(){
   const el=document.getElementById("kiosk-mom"); if(!el) return;
   if(!_kioskR()||!kkWho){ el.style.display="none"; return; }
@@ -6711,25 +6718,25 @@ function renderKioskPerson(){
     .sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
   const doneN=due.filter(function(id){ return lane.doneOn(iso,id); }).length;
   let h='<div style="padding:14px 14px 4px"><div style="font-size:18px;font-weight:800;color:'+lane.color+'">'+lane.title+'</div>'+
-    '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+doneN+' of '+due.length+' done today</div></div>';
+    '<div style="font-size:15px;font-weight:800;color:#374151;margin-top:2px">'+doneN+' of '+due.length+' done today</div></div>';
   if(!due.length){
-    h+='<div style="padding:16px;font-size:15px;font-weight:700;color:var(--muted)">Nothing on your list today \uD83C\uDF89</div>';
+    h+='<div style="padding:16px;font-size:19px;font-weight:700;color:var(--muted)">Nothing on your list today \uD83C\uDF89</div>';
     el.innerHTML=h; return;
   }
   MC_SLOT_ORDER.concat([""]).forEach(function(sl){
     const ids=due.filter(function(id){ return mcSlotOf(all[id])===sl; });
     if(!ids.length) return;
     const meta=MC_SLOTS[sl];
-    h+='<div style="padding:12px 14px 2px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em">'+
+    h+='<div style="padding:12px 14px 2px;font-size:15px;font-weight:800;color:var(--muted);letter-spacing:.04em">'+
       (meta?(meta.ic+" "+meta.nm.toUpperCase()):"ONGOING")+'</div><div style="padding:0 14px">';
     ids.forEach(function(id){
       const dn2=lane.doneOn(iso,id);
-      h+='<div onclick="kkPersonToggle(\''+id+'\')" style="display:flex;align-items:center;gap:11px;padding:13px 14px;margin:6px 0;border:1.5px solid '+
+      h+='<div onclick="kkPersonToggle(\''+id+'\')" style="display:flex;align-items:center;gap:14px;padding:14px;margin:6px 0;border:1.5px solid '+
         (dn2?"#86efac":"var(--border)")+';border-radius:12px;background:'+(dn2?"#f0fdf4":"var(--card)")+';cursor:pointer">'+
-        '<div style="width:25px;height:25px;flex:0 0 auto;border-radius:7px;border:2px solid '+(dn2?"#15803d":"var(--border)")+
-        ';background:'+(dn2?"#15803d":"transparent")+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800">'+
+        '<div style="width:38px;height:38px;flex:0 0 auto;border-radius:9px;border:2px solid '+(dn2?"#15803d":"var(--border)")+
+        ';background:'+(dn2?"#15803d":"transparent")+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">'+
         (dn2?"\u2713":"")+'</div>'+
-        '<div style="font-size:15px;font-weight:700;'+(dn2?"text-decoration:line-through;opacity:.5":"")+'">'+esc((all[id]||{}).label||"")+'</div></div>';
+        '<div style="font-size:19px;font-weight:700;'+(dn2?"text-decoration:line-through;opacity:.5":"")+'">'+esc((all[id]||{}).label||"")+'</div></div>';
     });
     h+='</div>';
   });
@@ -8479,7 +8486,7 @@ function hqCopy(url,btnId){
 }
 const HQ_SCREENS=[
   ["\u{1F9F8}","School room tablet","kiosk=play","Toy checkout console — stations and bins only"],
-  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 📖 My school cards for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
+  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 🧒 My corner for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
   ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
