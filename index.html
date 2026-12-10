@@ -486,6 +486,14 @@ body.kioskr #sl-grid .kkq-pb{display:flex;align-items:center;justify-content:cen
 body.kioskr #sl-grid .kkp-card.kkm-on .sl-header,body.kioskr #sl-grid .kkp-card.kkm-on .sl-row{grid-template-columns:clamp(112px,16vw,210px) repeat(var(--kkm-n),1fr)}
 body.kioskr #sl-grid .kkm-none{color:#cfcac2;font-size:22px;font-weight:700}
 /* KKPAR_END */
+/* KKTODAY_START — the 📌 Today row under the General Console's All grid (Andrew's ask 2026-12-10: "the quick needs a shower, which room is in rotation, like on the mom's home base kids today … where they're doing trash, and maybe even like a little laundry thing. That would be a quick note for mom to look at on this view"; he picked "Both, notes and Mom and Dad"). One quiet row under the lists: under each person, small tags in their colour — 🚿 shower, 🧺 pickup room, 🗑️ trash, 🧽 table, 🤝 buddy, 👕 laundry — and a finished one fades with a tick. With the row on, the list rows sit a little closer so it all fits a Fire tablet. Looks only, console only. */
+body.kioskr #sl-grid .kkp-card.kkt-on .sl-row{min-height:clamp(44px,min(8vw,11vh),104px)}
+body.kioskr #sl-grid .kkp-card .sl-row.kkt-row{min-height:0;align-items:start;margin-top:6px;padding-top:8px;padding-bottom:4px;border-top:1px solid var(--border);border-radius:0}
+body.kioskr #sl-grid .kkp-card .kkt-row .sl-label{color:var(--muted);padding-top:2px}
+body.kioskr #sl-grid .kkt-cell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:0 2px;cursor:pointer}
+body.kioskr #sl-grid .kkt-tag{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:99px;padding:3px 9px;font-size:clamp(11px,min(1.2vw,2vh),15px);font-weight:600;line-height:1.25}
+body.kioskr #sl-grid .kkt-tag.kkt-done{background:transparent!important;color:#a39e97!important;text-decoration:line-through}
+/* KKTODAY_END */
 /* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. KKALLFILL (his follow-up the same day, once it was live: "all screen needs to be bigger to take up more of the screen"): the whole grid now grows with the console's width — the words 19px on a small screen up to 36px on a big one, the rows taller, the grid up to 1100px wide — and the circles grow with it (30px up to 72px, the tick too), sized from the screen's width and height together so the four rows fill a wide console without spreading out on a tall one, on the console only; a narrow screen gets exactly the sizes above. */
 body.kioskr #sl-grid{max-width:1100px;margin:0 auto;padding:14px 12px 10px}
 body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:clamp(124px,18vw,230px) repeat(4,1fr)}
@@ -6224,6 +6232,10 @@ function renderSkylight(){
       if(kpar) h2+=kkParCellsHTML(slot,kpar);
       h2+='</div>';
     });
+    if(kp&&typeof kkTodayOn==="function"&&kkTodayOn()){   // KKTODAY: the 📌 Today row — one column per person the grid shows
+      const tr=kkTodayRowHTML(SL_KIDS.map(k2=>[k2,SL_KCOL[k2]||"#666"]).concat(kpar?KKPAR_WHO.map(p=>[p[0],p[2]]):[]));
+      if(tr) h2=h2.replace('<div class="kkp-card','<div class="kkp-card kkt-on')+tr;
+    }
     gridEl.innerHTML=h2+(kp?'</div>':'');
 
   } else {
@@ -6821,6 +6833,67 @@ function kkParCellsHTML(slot,days){
   }).join("");
 }
 // KKPAR_END
+// KKTODAY_START — the 📌 Today row under the General Console's All grid (Andrew's ask 2026-12-10: "the quick needs a shower, which
+// room is in rotation, like on the mom's home base kids today … where they're doing trash, and maybe even like a little laundry thing.
+// That would be a quick note for mom to look at on this view"). kkTodayTags(who) is one person's notes for today, each {t, done}:
+//   🚿 Shower  — a kid's Afternoon / Evening step named shower that is due today (Kids today's own rule), or a late one carried over
+//   🧺 <room>  — each Afternoon / Evening "Pickup …" step due today, the room's name as Kids today shows it
+//   🗑️ / 🧽 / 🤝 — today's all-day duties from duty.js (trash down / up, the kitchen table, a buddy turn), kids and Mom / Dad alike
+//   👕 Laundry — a load the laundry line lays on today that this person does (their own reads "Laundry"; another reads its name)
+// done: the step is ticked (rtDoneOn) / the duty is marked (dutyRec) / the load has started (llDayLog). Every source is asked only if
+// it is loaded, and a source that throws is left out. Reads only — nothing is saved; a tap on a person's notes opens their page (kkSel).
+function kkTodayOn(){ try{ return _kioskR()&&day===_todayDay; }catch(e){ return false; } }
+function kkTodayTags(who){
+  const out=[], isKid=(typeof ROSTER!=="undefined"&&ROSTER.indexOf(who)>=0), dn=_todayDay;
+  if(isKid){
+    try{
+      let sh=null; const rooms=[];
+      ["afternoon","evening"].forEach(function(slot){
+        const steps=rtStepsFor(slot,who,false,dn)||[];
+        for(let i=0;i<steps.length;i++){
+          const st=steps[i], lb=String((st&&st.label)||"");
+          if(!st||!cadDueOn(st.cad||"daily",dn)) continue;
+          if(typeof rtWaved==="function"&&rtWaved(slot,who,dn,i)) continue;
+          const dnn=!!rtDoneOn(slot,who,dn,i);
+          if(/shower/i.test(lb)) sh={done:(sh?sh.done:true)&&dnn};
+          else if(/pickup|pick up/i.test(lb)) rooms.push({t:"\u{1F9FA} "+lb.replace(/pick ?up/i,"").trim(),done:dnn});
+        }
+      });
+      if(!sh&&typeof showerLate==="function"&&showerLate(who,dn)>0) sh={done:false};
+      if(sh) out.push({t:"\u{1F6BF} Shower",done:sh.done});
+      rooms.forEach(function(r){ out.push(r); });
+    }catch(e){}
+  }
+  try{
+    if(typeof dutyRows==="function"&&typeof dutyRec==="function"){
+      const iso=_todayStr(); if(typeof dutyAttach==="function") dutyAttach();
+      dutyRows(who,iso).forEach(function(r){
+        out.push({t:(r.role==="buddy"?"\u{1F91D}":r.emoji)+" "+(/^trash/.test(r.id)?"Trash "+r.short:"Table"),done:!!dutyRec(iso,r.id,who)});
+      });
+    }
+  }catch(e){}
+  try{
+    if(typeof llProjectNow==="function"&&typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length){
+      const iso=llToday(), A=llAll(), L=llDayLog(iso)||{};
+      (llProjectNow(1)[0].loads||[]).forEach(function(id){
+        const w=llWho(id,iso).who;
+        if(w!==who&&!(w==="both"&&(who==="mom"||who==="dad"))) return;
+        out.push({t:"\u{1F455} "+(id===who?"Laundry":llShort(A[id])),done:!!L[id]});
+      });
+    }
+  }catch(e){}
+  return out;
+}
+function kkTodayRowHTML(people){
+  const cells=people.map(function(p){ return {p:p,tags:kkTodayTags(p[0])}; });
+  if(!cells.some(function(c){ return c.tags.length; })) return "";
+  return '<div class="sl-row kkt-row"><div class="sl-label"><span class="kkp-em">\u{1F4CC}</span><span>Today</span></div>'+cells.map(function(c){
+    return '<div class="kkt-cell" onclick="kkSel(\''+c.p[0]+'\')">'+c.tags.map(function(t){
+      return '<span class="kkt-tag'+(t.done?' kkt-done':'')+'" style="background:'+c.p[1]+'1f;color:'+c.p[1]+'">'+esc(t.t)+(t.done?' \u2713':'')+'</span>';
+    }).join("")+'</div>';
+  }).join("")+'</div>';
+}
+// KKTODAY_END
 function renderKioskKids(){
   if(!_kioskR()) return;
   const el=document.getElementById("kiosk-kids"); if(!el) return;
