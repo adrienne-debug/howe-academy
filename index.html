@@ -482,6 +482,10 @@ body.kioskr #sl-grid .kkq-tap{cursor:pointer}
 body.kioskr #sl-grid .kkq-pm{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:0 5px;cursor:pointer;color:var(--kc);font-size:12px;font-weight:700;line-height:1.1;vertical-align:bottom}
 body.kioskr #sl-grid .kkq-pb{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--kc);color:#fff;font-size:15px;font-weight:700}
 /* KKNAV_END */
+/* KKPAR_START — Mom and Dad on the General Console's All grid (Andrew's asks 2026-12-10: "is mom and dad going to be on there?" … "I know that we still have to add mom and dad"; he picked "Both, notes and Mom and Dad"). Two more columns after the kids, in Mom's and Dad's own colours: the same badge, name and progress line, and a circle per row that fills when every chore of theirs in that part of the day is done; a small dash where they have none. The grid makes room for the two columns (--kkm-n). Looks only, console only. */
+body.kioskr #sl-grid .kkp-card.kkm-on .sl-header,body.kioskr #sl-grid .kkp-card.kkm-on .sl-row{grid-template-columns:clamp(112px,16vw,210px) repeat(var(--kkm-n),1fr)}
+body.kioskr #sl-grid .kkm-none{color:#cfcac2;font-size:22px;font-weight:700}
+/* KKPAR_END */
 /* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. KKALLFILL (his follow-up the same day, once it was live: "all screen needs to be bigger to take up more of the screen"): the whole grid now grows with the console's width — the words 19px on a small screen up to 36px on a big one, the rows taller, the grid up to 1100px wide — and the circles grow with it (30px up to 72px, the tick too), sized from the screen's width and height together so the four rows fill a wide console without spreading out on a tall one, on the console only; a narrow screen gets exactly the sizes above. */
 body.kioskr #sl-grid{max-width:1100px;margin:0 auto;padding:14px 12px 10px}
 body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:clamp(124px,18vw,230px) repeat(4,1fr)}
@@ -6204,10 +6208,12 @@ function renderSkylight(){
   if(kid==="all"){
     gridEl.style.display="block"; indEl.style.display="none";
     const kp=(typeof kkPolishOn==="function"&&kkPolishOn()), kpNow=kp?kkPolishNow():"";   // KKPOLISH: the General Console's dressed grid
-    let h2=(kp?kkPolishTopHTML(null,kpNow)+'<div class="kkp-card">':'')+'<div class="sl-header"><div>'+(kp&&typeof kkNavCornerHTML==="function"?kkNavCornerHTML():'')+'</div>';   // KKNAV: Mom's and Dad's badges in the corner
+    const kpar=(kp&&typeof kkParOn==="function"&&kkParOn())?{mom:kkParDay("mom"),dad:kkParDay("dad")}:null;   // KKPAR: Mom and Dad as two more columns
+    let h2=(kp?kkPolishTopHTML(null,kpNow)+'<div class="kkp-card'+(kpar?' kkm-on" style="--kkm-n:'+(SL_KIDS.length+2):'')+'">':'')+'<div class="sl-header"><div>'+(kp&&!kpar&&typeof kkNavCornerHTML==="function"?kkNavCornerHTML():'')+'</div>';   // KKNAV: Mom's and Dad's badges in the corner
     SL_KIDS.forEach(k2=>{
       h2+='<div style="color:'+SL_KCOL[k2]+'"'+(kp?' class="kkq-tap" onclick="kkSel(\''+k2+'\')"':'')+'>'+(kp?kkPolishNameHTML(k2):SL_KLBL[k2])+'</div>';   // KKNAV: on the console a name opens that kid's lists
     });
+    if(kpar) h2+=kkParHeadHTML(kpar);
     h2+='</div>';
     activeSlots().forEach(slot=>{
       const pulse=slot==="morning"&&mornAlert&&mornUndone;
@@ -6215,6 +6221,7 @@ function renderSkylight(){
       SL_KIDS.forEach(k2=>{
         h2+='<div class="sl-cell">'+slDotHTML(k2,slCellState(slot,k2),pulse,kp)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day · KKPOLISH: a done circle is filled on the console
       });
+      if(kpar) h2+=kkParCellsHTML(slot,kpar);
       h2+='</div>';
     });
     gridEl.innerHTML=h2+(kp?'</div>':'');
@@ -6776,6 +6783,44 @@ function kkNavCornerHTML(){
   }).join("");
 }
 // KKNAV_END
+// KKPAR_START — Mom and Dad on the General Console's All grid (Andrew's asks 2026-12-10: "is mom and dad going to be on there?" …
+// "I know that we still have to add mom and dad"; he picked "Both, notes and Mom and Dad"). Two more columns after the kids. A parent's
+// chores are grouped Morning / Afternoon / Night / (no time = ongoing) on their own lane (renderKioskPerson); on the kids' grid those
+// sit in the Morning, Afternoon, Evening and Chores rows. kkParDay counts today's due chores (cadDueOn, the lane's own rule) per row;
+// a row's circle is filled when every one of them is done, empty while any is left, and a dash when there are none. The line under the
+// name is chores done of chores due today — the lane's own "N of M done today". The badge and name open the lane (kkSel), the circles
+// are not taps, as the kids' are not. Reads only: the lane's own all() / doneOn(); nothing is saved.
+const KKPAR_WHO=[["mom","Mom","#b5394a"],["dad","Dad","#2C5F8A"]];
+const KKPAR_ROW={morning:"morning",afternoon:"afternoon",night:"evening","":"chores"};
+function kkParOn(){ try{ return _kioskR()&&typeof kkLane==="function"; }catch(e){ return false; } }
+function kkParDay(who){
+  const out={due:0,done:0,by:{}};
+  try{
+    const lane=kkLane(who), all=lane.all()||{}, iso=_todayStr(), dn=mdTodayName();
+    Object.keys(all).forEach(function(id){
+      if(!cadDueOn((all[id]||{}).cad,dn)) return;
+      const row=KKPAR_ROW[mcSlotOf(all[id])], b=out.by[row]||(out.by[row]={due:0,done:0});
+      b.due++; out.due++; if(lane.doneOn(iso,id)){ b.done++; out.done++; }
+    });
+  }catch(e){}
+  return out;
+}
+function kkParHeadHTML(days){
+  return KKPAR_WHO.map(function(p){
+    const d=days[p[0]], pct=d.due?Math.round(d.done/d.due*100):0;
+    return '<div style="color:'+p[2]+'" class="kkq-tap" onclick="kkSel(\''+p[0]+'\')"><span class="kkp-av" style="background:'+p[2]+'">'+p[1].charAt(0)+'</span><span class="kkp-nm">'+p[1]+'</span>'+
+      '<span class="kkp-bar"><i style="width:'+pct+'%;background:'+p[2]+'"></i></span></div>';
+  }).join("");
+}
+function kkParCellsHTML(slot,days){
+  return KKPAR_WHO.map(function(p){
+    const b=days[p[0]].by[slot];
+    if(!b||!b.due) return '<div class="sl-cell"><span class="kkm-none">\u2013</span></div>';
+    const dn=b.done>=b.due;
+    return '<div class="sl-cell"><div class="sl-dot'+(dn?' done':'')+'" style="'+(dn?'background:'+p[2]+';border-color:'+p[2]+';color:#fff':'cursor:default')+'" title="'+b.done+' of '+b.due+'">'+(dn?"\u2713":"")+'</div></div>';
+  }).join("");
+}
+// KKPAR_END
 function renderKioskKids(){
   if(!_kioskR()) return;
   const el=document.getElementById("kiosk-kids"); if(!el) return;
