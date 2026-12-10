@@ -285,6 +285,47 @@ body.hh-home #admin-btn{display:none!important}
 .kc-big .mr-pts{font-size:14px;padding:4px 10px}
 .kc-big .cadtag{display:none}
 .kc-big .rt-late{font-size:12px}
+/* KKLIST_START — the General Console's My List page, dressed to match the All grid (Andrew's pick 2026-12-10, the "my-list-polished" and "quick-buttons" mock-ups: one list at a time, with Morning / Afternoon / Chores / Evening buttons at the bottom plus My corner; a progress bar under the name; each job a row with its picture, its words and a big round check; done jobs faded and crossed out below the ones still to do; a calm "Morning done" card). On the console only (body.kioskr .kkl). Looks only — the rows are the lists' own rows (the markup is kkList* in the script), restyled here: no animation, no shadow, no blur, so a cheap Fire tablet draws it fast; the buttons stay at the bottom of the screen with room left under them. #kkl-top is the navy bar kept above the round name buttons on a person's page (his word the same night: "I like that the header was still up there with the good morning and the Howe Academy and the time"): the All grid's own bar, with its own looks repeated here for this spot. */
+body.kioskr #kkl-top{max-width:1100px;margin:0 auto;padding:14px 12px 0}
+body.kioskr #kkl-top:empty{display:none}
+body.kioskr #kkl-top .kkp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--header);color:#fff;border-radius:18px;padding:10px 20px}
+body.kioskr #kkl-top .kkp-big{font-family:'Fraunces',serif;font-size:clamp(19px,min(2.4vw,3.8vh),30px);font-weight:700;line-height:1.15;white-space:nowrap}
+body.kioskr #kkl-top .kkp-sub{font-size:clamp(12px,min(1.4vw,2.2vh),17px);font-weight:500;color:#c7d2fe;line-height:1.2;min-height:1.2em;white-space:nowrap}
+body.kioskr #kkl-top .kkp-brand{text-align:center}
+body.kioskr #kkl-top .kkp-brand span{color:#a5b4fc}
+body.kioskr #kkl-top .kkp-time{text-align:right}
+body.kioskr .kkl{max-width:900px;margin:0 auto;padding:14px 16px 0;font-family:'DM Sans',sans-serif}
+body.kioskr .kkl-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:0 2px}
+body.kioskr .kkl-name{font-family:'Fraunces',serif;font-weight:700;line-height:1.1;font-size:clamp(28px,min(4vw,6.4vh),44px);color:var(--kkl-col)}
+body.kioskr .kkl-sum{font-size:clamp(16px,min(2vw,3.2vh),22px);font-weight:600;color:#57534e}
+body.kioskr .kkl-bar{height:12px;border-radius:99px;background:#eeebe5;overflow:hidden;margin:10px 0 14px}
+body.kioskr .kkl-bar i{display:block;height:100%;border-radius:99px;background:var(--kkl-col)}
+body.kioskr .kkl-card{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:18px 16px;margin:0 0 12px;text-align:center}
+body.kioskr .kkl-card b{display:block;font-family:'Fraunces',serif;font-weight:700;font-size:clamp(22px,min(2.8vw,4.6vh),32px);color:var(--kkl-col)}
+body.kioskr .kkl-card span{display:block;margin-top:4px;font-size:clamp(15px,min(1.8vw,2.9vh),19px);font-weight:600;color:#57534e}
+body.kioskr .kkl-card button{margin-top:12px;padding:12px 22px;border-radius:14px;border:0;background:var(--kkl-col);color:#fff;font-family:inherit;font-size:clamp(16px,min(1.9vw,3vh),20px);font-weight:700;cursor:pointer}
+body.kioskr .kkl-wrap>div{padding:0!important}
+body.kioskr .kkl-steps>.sl-check-row{background:none;border:0;padding:0 4px;margin:0 0 8px;pointer-events:none;cursor:default;gap:0}
+body.kioskr .kkl-steps>.sl-check-row>.sl-checkbox,body.kioskr .kkl-steps>.sl-check-row>div:nth-child(3),body.kioskr .kkl-steps>.sl-check-row .sl-slot-name>span:first-child{display:none}
+body.kioskr .kkl-steps>.sl-check-row .sl-slot-name{font-size:clamp(16px,min(1.9vw,3vh),20px);font-weight:700;color:#57534e}
+body.kioskr .kkl-steps>.sl-check-row .sl-slot-name::before{content:var(--kkl-emo);margin-right:8px}
+body.kioskr .kkl-steps>.sl-check-row .sl-slot-sub{font-size:14px;margin-top:2px}
+body.kioskr .kkl .mr-steps{margin:0 0 8px;gap:10px}
+body.kioskr .kkl .mr-step{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:10px 14px 10px 16px;gap:12px;min-height:clamp(60px,min(7vw,11vh),84px)}
+body.kioskr .kkl .mr-step .sl-slot-name{flex:1;font-size:clamp(19px,min(2.3vw,3.7vh),26px);font-weight:700;line-height:1.25}
+body.kioskr .kkl .mr-step .sl-checkbox{order:3;width:clamp(42px,min(4.8vw,7.6vh),58px)!important;height:clamp(42px,min(4.8vw,7.6vh),58px)!important;font-size:clamp(20px,min(2.4vw,3.8vh),28px)!important;border-radius:50%;border:2.5px solid #d6d3d1;background:#fff}
+body.kioskr .kkl .mr-step .sl-checkbox.done{background:var(--kkl-col);border-color:var(--kkl-col);color:#fff}
+body.kioskr .kkl .mr-step .mr-pts{order:2}
+body.kioskr .kkl-pic{display:inline-block;font-size:1.4em;line-height:1;vertical-align:-.12em;margin-right:12px}
+body.kioskr .kkl .mr-step.done{order:2;background:none;border-color:transparent}
+body.kioskr .kkl .mr-step.done .sl-slot-name{color:#a8a29e;text-decoration:line-through}
+body.kioskr .kkl .mr-step.done .mr-pts{opacity:.55}
+body.kioskr .kkl-hasdone .mr-steps::after{content:"Done";order:1;margin:6px 4px -2px;font-size:clamp(15px,min(1.7vw,2.7vh),18px);font-weight:700;color:#78716c}
+body.kioskr .kkl-tabs{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+body.kioskr .kkl-tab{flex:1 1 0;min-width:120px;padding:14px 8px;border-radius:14px;border:0;background:#efede8;color:#57534e;font-family:inherit;font-size:clamp(15px,min(1.8vw,2.9vh),20px);font-weight:700;white-space:nowrap;cursor:pointer}
+body.kioskr .kkl-tab.on{background:var(--kkl-col);color:#fff}
+body.kioskr .kkl-tab.kkl-corner{background:var(--header);color:#fff}
+/* KKLIST_END */
 .kc-quick{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:10px 6px!important;font-size:12px!important}
 .kc-quick-e{font-size:30px;line-height:1}
 @media (max-width:640px){.kc-little .gcal-month-day.lay{min-height:64px} .kc-little .gcal-month-day.lay .gmd-line{width:11px;height:11px}}
@@ -1654,6 +1695,7 @@ html.env-site-boot body:not(.env-site){background:#0f2e1f}
 <div id="kid-filter"></div>
 <div id="mom-pin-bar" style="display:none;background:#fff;border-bottom:1px solid var(--border);padding:10px 16px;text-align:center"></div>
 
+<div id="kkl-top"></div><!-- KKLIST: the navy bar on a person's page (General Console) -->
 <div id="kiosk-kids"></div>
 <div id="kiosk-tabs"></div>
 <div id="kiosk-view"></div>
@@ -6776,9 +6818,98 @@ function kkQuickOn(k){
   try{ return _kioskR()&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!(typeof kcPlay!=="undefined"&&kcPlay)&&activeSlots().length>0; }catch(e){ return false; }
 }
 function kkQuickHTML(k){
+  if(typeof kkListHTML==="function"){ try{ const p=kkListHTML(k); if(p) return p; }catch(e){} }   // KKLIST (his pick 2026-12-10): the dressed page, one list at a time; the plain page below is what it falls back to
   return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k).split('\u{1F4D6} My school cards \u203A').join('\u{1F9D2} My corner \u203A')+'</div>';   // KKCORNER (his ask 2026-12-09, once it was live: "instead of it saying my school cards it should say my corner"): on the console's quick lists the way out reads 🧒 My corner — the same button, the same tap; the full app's ✅ My Lists keeps 📖 My school cards
 }
 // KKQUICK_END
+// KKLIST_START — the General Console's My List page, dressed to match the All grid (Andrew's pick 2026-12-10, the "my-list-polished"
+// and "quick-buttons" mock-ups: "one list at a time with Morning / Afternoon / Chores / Evening buttons at the bottom plus My
+// corner; a progress bar under the name; items as rows with a picture, label and a big round check; done items faded with
+// strike-through below the ones still to do; a calm Morning done card"). On the General Console only (kkQuickHTML asks for it): the
+// kid's name, ⭐ and "2 of 4 done this morning" over a bar in their colour, then ONE of today's lists — the one for this time of day
+// (kkPolishNow) until a button at the bottom picks another — then the buttons, each with how many jobs are left (✓ once done), and
+// 🧒 My corner (the same kcCalSet 'today' tap as before). The rows are not a copy: every list is still drawn by the lists' own
+// mrIndividualHTML / rtSlotHTML, all of today's as the page drew them before, so a tap is the same tick and saves the same thing
+// (toggleMorningStep / toggleRtStep / toggleSlot / amToggle); the shown list is drawn open, and its header is a plain title here (one
+// list at a time has nothing to fold). Everything around the lists is the lists' own page too (kcChoresHTML, cut at its lists): the
+// cleaning-day panels stay on top and 🧹 Ongoing sits under Chores (under every list on a day with no Chores list). A picked list holds while the page is in use and falls back to the clock's list after KK_IDLE_MS, the
+// console's own idle time. Looks and page state only — nothing is saved, no storage, no timer; the full app's ✅ My Lists, the
+// ?kiosk=corner link and the All grid are untouched. The dressing is the KKLIST style block (body.kioskr .kkl).
+var kkListPick=null;   // {kid,slot,at} — the list a button picked (page state, never saved)
+function kkListSlot(k,slots){
+  const p=kkListPick, t=Date.now();
+  if(p&&p.kid===k&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; return p.slot; }
+  kkListPick=null;
+  const now=(typeof kkPolishNow==="function")?kkPolishNow():"";
+  return slots.indexOf(now)>=0?now:slots[0];
+}
+function kkListSet(slot){ kkListPick={kid:kcKid,slot:slot,at:Date.now()}; if(typeof kkTouch==="function") kkTouch(); renderAll(); }
+// One list's own rows. open: drawn unfolded whatever its fold is — the fold itself (mrOpen / rtOpen) is put back as it was.
+function kkListSlotHTML(k,slot,open){
+  if(slot==="morning"&&typeof mrIndividualHTML==="function"){
+    const had=Object.prototype.hasOwnProperty.call(mrOpen,k), was=mrOpen[k];
+    if(open) mrOpen[k]=true;
+    try{ return mrIndividualHTML(k); } finally { if(open){ if(had) mrOpen[k]=was; else delete mrOpen[k]; } }
+  }
+  const key=rtOpenKey(slot,k), had=Object.prototype.hasOwnProperty.call(rtOpen,key), was=rtOpen[key];
+  if(open) rtOpen[key]=true;
+  try{ return rtSlotHTML(slot,k); } finally { if(open){ if(had) rtOpen[key]=was; else delete rtOpen[key]; } }
+}
+// What a list's own header says: jobs done of jobs due. A list with no steps is one tick; "Nothing due today" is 0 of 0.
+function kkListStat(html){
+  const m=/font-weight:700">(\d+)\/(\d+)<\/span>/.exec(html);
+  if(m) return {dn:+m[1],tot:+m[2]};
+  if(!html||html.indexOf("Nothing due today")>=0) return {dn:0,tot:0};
+  return {dn:html.indexOf('<div class="sl-check-row done"')>=0?1:0,tot:1};
+}
+function kkListHTML(k){
+  try{ day=_todayDay; }catch(e){}
+  const slots=activeSlots(); if(!slots.length) return "";
+  const col=KID_COLOR[k]||"#2B7A78", cur=kkListSlot(k,slots), bal=(typeof bankBalance==="function")?bankBalance(k):0;
+  const full=kcChoresHTML(k), html={}, st={}, done={};   // the lists' own page: its panels on top, every list, the all-day jobs under them
+  slots.forEach(function(s){
+    html[s]=kkListSlotHTML(k,s,false); st[s]=kkListStat(html[s]);
+    try{ done[s]=(s==="morning")?morningComplete(k,_todayDay):rtSlotDone(k,s,_todayDay); }catch(e){ done[s]=false; }
+  });
+  const all=slots.map(function(s){ return html[s]; }).join(""), at=all?full.indexOf(all):-1;
+  if(at<0||full.slice(-6)!=="</div>") return "";   // not the page this was written for: kkQuickHTML draws the plain one
+  const pre=full.slice(0,at), post=full.slice(at+all.length,-6);   // what that page draws before its lists, and after them
+  const isSteps=/onclick="toggle(?:Mr|Rt)Open\(/.test(html[cur]);
+  if(isSteps&&html[cur].indexOf('<div class="mr-steps"')<0) html[cur]=kkListSlotHTML(k,cur,true);   // folded: drawn open here
+  const c=st[cur], curDone=c.tot>0?c.dn===c.tot:!!done[cur];
+  const sum=c.tot>0?(c.dn+' of '+c.tot+(cur==="chores"?' chores done':' done this '+cur)):'Nothing due';
+  let h='<div class="kkl'+(kcLittle(k)?' kc-little':'')+'" style="--kkl-col:'+col+';--kkl-emo:\''+(KKP_EMO[cur]||"")+'\'">';
+  h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">⭐ '+bal+' · '+sum+'</span></div>';
+  h+='<div class="kkl-bar"><i style="width:'+(c.tot?Math.round(c.dn/c.tot*100):(curDone?100:0))+'%"></i></div>';
+  if(curDone&&c.tot>0){
+    const next=slots.filter(function(s){ return s!==cur&&!done[s]&&!(st[s].tot>0&&st[s].dn===st[s].tot); })[0];
+    h+='<div class="kkl-card"><b>'+(KKP_EMO[cur]||"")+' '+SL_SLBL[cur]+' done</b>'+
+      (next?'<button onclick="kkListSet(\''+next+'\')">Next: '+(KKP_EMO[next]||"")+' '+SL_SLBL[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
+  }
+  h+='<div class="kc-big kkl-wrap">'+pre;   // the lists' own wrapper (a tap on a row repaints) and whatever it puts on top — the cleaning-day panels
+  h+='<div class="kkl-list'+(isSteps?' kkl-steps':'')+((isSteps&&!curDone&&html[cur].indexOf('class="mr-step done')>=0)?' kkl-hasdone':'')+'">'+
+    html[cur].replace(/(<div class="sl-slot-name"(?: style="flex:1")?>)([\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /gu,'$1<span class="kkl-pic">$2</span>')+'</div>';
+  if(cur==="chores"||slots.indexOf("chores")<0) h+=post;   // what it puts under the lists (🧹 Ongoing, the all-day jobs) goes with Chores
+  h+='</div></div><div class="kkl-tabs">';
+  slots.forEach(function(s){
+    const left=st[s].tot-st[s].dn, fin=st[s].tot>0?left===0:!!done[s];
+    h+='<button class="kkl-tab'+(s===cur?' on':'')+'" onclick="kkListSet(\''+s+'\')">'+(KKP_EMO[s]||"")+' '+SL_SLBL[s]+(fin?' ✓':(left>0?' · '+left:''))+'</button>';
+  });
+  return h+'<button class="kkl-tab kkl-corner" onclick="kcCalSet(\'today\',\''+k+'\')">\u{1F9D2} My corner</button></div></div>';
+}
+// The navy bar stays on a person's page (his word 2026-12-10, on the quick-buttons mock-up: "I like that the header was still up there
+// with the good morning and the Howe Academy and the time … that's what I want it to look like"). The All grid's own bar
+// (kkPolishTopHTML — its timer keeps the clock right by id) is drawn in #kkl-top, above the round name buttons, while a kid's list
+// page or Mom's / Dad's lane is up; on All (the grid carries its own), a kid's full Corner and a day off it is empty.
+function kkListTopDraw(){
+  try{
+    const el=document.getElementById("kkl-top"); if(!el) return;
+    const on=_kioskR()&&activeSlots().length>0&&typeof kkPolishTopHTML==="function"&&(!!kkWho||kkQuickOn(kcKid));
+    const h=on?kkPolishTopHTML(null,kkPolishNow()):"";
+    if(el._kklH!==h){ el._kklH=h; el.innerHTML=h; }
+  }catch(e){}
+}
+// KKLIST_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
@@ -6901,6 +7032,7 @@ function kkTodayRowHTML(people){
 function renderKioskKids(){
   if(!_kioskR()) return;
   const el=document.getElementById("kiosk-kids"); if(!el) return;
+  if(typeof kkListTopDraw==="function") kkListTopDraw();   // KKLIST: the navy bar stays above the round buttons on a person's page
   try{ document.body.classList[kkNavAll()?"add":"remove"]("kkq-all"); }catch(e){}   // KKNAV: the All grid carries its own names
   // Mom marked this break "everything off" — renderSkylight() hides the lists, so say so
   // rather than leaving a blank tablet on the wall.
