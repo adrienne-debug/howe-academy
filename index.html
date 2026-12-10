@@ -6921,12 +6921,31 @@ function kkListTopDraw(){
 // other areas, it would imply that that's where I would want it to open at"). On the console's All grid only, a kid's circle (which
 // did nothing when tapped) picks that list (kkListPick, the same page memory a button at the bottom of the page sets) and then does
 // the name's own tap (kkSel). The name still opens the list for the time of day. It never ticks anything: the circle shows, the page
-// is where a job is ticked. Mom's and Dad's circles are as they were. Nothing is saved.
+// is where a job is ticked. Nothing is saved. (Mom's and Dad's circles: KKOPENPAR, below.)
 function kkOpenAttr(k,slot){ return ' kko-tap" onclick="kkOpenList(\''+k+'\',\''+slot+'\')'; }
 function kkOpenList(k,slot){
-  try{ if(!_kioskR()||ROSTER.indexOf(k)<0) return; }catch(e){ return; }
+  try{ if(!_kioskR()) return; if(k==="mom"||k==="dad"){ kkSel(k); kkOpenParGo(k,slot); return; } if(ROSTER.indexOf(k)<0) return; }catch(e){ return; }
   kkListPick={kid:k,slot:slot,at:Date.now()};
   kkSel(k);
+}
+// KKOPENPAR (his report 2026-12-10, minutes after the kids' circles went live: "it works on kids but not mom and dad"): Mom's and Dad's
+// circles in the grid open their page too. Their page shows all of today's lists one under the other (renderKioskPerson), so the tap
+// opens it (the name's own tap, kkSel) and then brings that list's heading to the top of the screen, under the name buttons. The
+// heading is found by its place: the page draws Morning, Afternoon, Night, then Ongoing, skipping a list with nothing due — the same
+// order and the same counts the grid's own columns show (kkParDay). A scroll only: nothing is ticked, nothing is saved.
+function kkOpenParAt(who,slot){
+  const by=kkParDay(who).by||{}; let n=0;
+  const rows=MC_SLOT_ORDER.concat([""]).map(function(sl){ return KKPAR_ROW[sl]; });
+  for(let i=0;i<rows.length;i++){ const b=by[rows[i]]; if(!b||!b.due) continue; if(rows[i]===slot) return n; n++; }
+  return -1;
+}
+function kkOpenParGo(who,slot){
+  try{
+    const at=kkOpenParAt(who,slot), el=document.getElementById("kiosk-mom"); if(at<0||!el||!el.children) return;
+    const hd=el.children[1+2*at]; if(!hd||!hd.getBoundingClientRect) return;
+    const bar=document.getElementById("kiosk-kids"), off=(bar&&bar.offsetHeight)||0;
+    window.scrollTo({top:Math.max(0,Math.round(hd.getBoundingClientRect().top+(window.pageYOffset||0)-off-6))});
+  }catch(e){}
 }
 // KKOPEN_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
@@ -6983,7 +7002,7 @@ function kkParCellsHTML(slot,days){
     const b=days[p[0]].by[slot];
     if(!b||!b.due) return '<div class="sl-cell"><span class="kkm-none">\u2013</span></div>';
     const dn=b.done>=b.due;
-    return '<div class="sl-cell"><div class="sl-dot'+(dn?' done':'')+'" style="'+(dn?'background:'+p[2]+';border-color:'+p[2]+';color:#fff':'cursor:default')+'" title="'+b.done+' of '+b.due+'">'+(dn?"\u2713":"")+'</div></div>';
+    return '<div class="sl-cell'+(typeof kkOpenAttr==="function"?kkOpenAttr(p[0],slot):'')+'"><div class="sl-dot'+(dn?' done':'')+'" style="'+(dn?'background:'+p[2]+';border-color:'+p[2]+';color:#fff':'cursor:default')+'" title="'+b.done+' of '+b.due+'">'+(dn?"\u2713":"")+'</div></div>';
   }).join("");
 }
 // KKPAR_END
