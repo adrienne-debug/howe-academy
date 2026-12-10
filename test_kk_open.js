@@ -102,9 +102,8 @@ async function open(link,o){
   for(const pc of pcells){ const m=/kkOpenList\('(mom|dad)','([a-z]+)'\)/.exec(pc), who=m[1], slot=m[2];
     await T.run('kkTouch(); kkSel("all")');
     const w=await T.run('kkTouch(); kkOpenList("'+who+'","'+slot+'")'), page=T.html("kiosk-mom");
-    const heads=(page.match(/letter-spacing:\.04em">[^<]*</g)||[]).map(x=>x.replace(/^[^>]*>/,"").replace(/<$/,"").replace(/^\S+ /,""));
-    const at=T.D.run('kkOpenParAt("'+who+'","'+slot+'")'), want={morning:"MORNING",afternoon:"AFTERNOON",evening:"NIGHT",chores:"ONGOING"}[slot];
-    ok(who+" · "+slot+": their page opens, nothing written, and the place found is that list's heading ("+want+")",w.length===0&&T.D.get("kkWho")===who&&T.D.get("tab")==="schedule"&&at>=0&&heads[at]===want,[w,at,heads]); }
+    const mc={morning:"morning",afternoon:"afternoon",evening:"night",chores:""}[slot];
+    ok(who+" · "+slot+": their page opens on that list (KKLANE), nothing written",w.length===0&&T.D.get("kkWho")===who&&T.D.get("tab")==="schedule"&&page.indexOf('<button class="kkl-tab on" onclick="kkLaneSet(\''+mc+'\')">')>0&&T.D.run('kkOpenParAt("'+who+'","'+slot+'")')>=0,[w,page.slice(-400)]); }
   ok("a list with nothing due has no place (no scroll)",T.D.run('(function(){ var by=kkParDay("mom").by, r=["morning","afternoon","evening","chores"].filter(function(x){ return !by[x]||!by[x].due; })[0]; return r?kkOpenParAt("mom",r):-1; })()')===-1);
   ok("the scroll goes to the heading by its place on the page, under the name buttons; it ticks and saves nothing",/const hd=el\.children\[1\+2\*at\];/.test(SRC)&&/window\.scrollTo\(\{top:Math\.max\(0,/.test(SRC)&&!/toggle|\bdb\b/.test(SRC.slice(SRC.indexOf("function kkOpenParAt"),SRC.indexOf("// KKOPEN_END"))));
   await T.run('kkTouch(); kkSel("all")');
