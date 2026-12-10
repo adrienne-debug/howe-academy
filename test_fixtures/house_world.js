@@ -18,14 +18,17 @@ const FX=JSON.parse(require("fs").readFileSync(path.join(__dirname,"living_demo_
 // every comparison. It only gates the wellness feeds, but a device that no longer keeps her copies stores a few bytes less, and the
 // connection diary's boot entry (connDiary/…/boots/…/lsKB, the device's storage size, rounded to a KB) then lands on another whole KB
 // in some byte-for-byte database comparisons against older trees. test_wellness_private.js checks WELLPRIV itself.
+// PICKFREE (🧺 room pickups skip the chore-minute limit, 2026-12-09) is taken out the same way (pick_free_out.js), on both sides: this
+// made-up family's days were laid out with its room pickups using minutes ("Scrub the tub fit nobody", the ×2 offers), and the older
+// tests that replay them check their own features. test_pick_free.js checks PICKFREE itself.
 const _wpCopies={};
 function wpFree(p){ const fs=require("fs");
   let src; try{ src=fs.readFileSync(p,"utf8"); }catch(e){ return p; }
-  if(src.indexOf("// WELLPRIV_START")<0) return p;
+  if(src.indexOf("// WELLPRIV_START")<0&&src.indexOf("// PICKFREE_START")<0) return p;
   const key=require("crypto").createHash("sha1").update(src).digest("hex");   // by content: a test may rewrite one path with another copy (a planted fault)
   if(_wpCopies[key]) return _wpCopies[key];
   const t=path.join(require("os").tmpdir(),"house_world_wpfree_"+process.pid+"_"+key.slice(0,12)+".html");
-  fs.writeFileSync(t,require(path.join(__dirname,"wellpriv_out.js")).out(src)); process.on("exit",function(){ try{ fs.unlinkSync(t); }catch(e){} });
+  fs.writeFileSync(t,require(path.join(__dirname,"pick_free_out.js")).out(require(path.join(__dirname,"wellpriv_out.js")).out(src))); process.on("exit",function(){ try{ fs.unlinkSync(t); }catch(e){} });
   return (_wpCopies[key]=t); }
 const K=o=>Object.assign({src:{kind:"routine"},status:"active",area:"cleaning",verdict:"",note:"",level:1},o);
 // The table. Mon 11/16 is day 0 of the replay; wk: 0 = Monday.

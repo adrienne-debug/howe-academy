@@ -20,11 +20,13 @@
  *   run: node test_house_turns.js
  */
 "use strict";
-const path = require("path"), cp = require("child_process");
+const fs = require("fs"), path = require("path"), cp = require("child_process");
 const V = require(path.join(__dirname, "test_fixtures", "house_vm.js")), K = V.K, handlers = V.handlers;
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 600) + ")" : "")); } };
 const J = o => JSON.stringify(o), clone = o => JSON.parse(J(o));
 let MAIN = null; try { MAIN = cp.execSync("git show origin/main:index.html", { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch (e) { MAIN = null; }
+const PFO = require(path.join(__dirname, "test_fixtures", "pick_free_out.js"));   // PICKFREE (🧺 room pickups skip the limit, 2026-12-09) taken out of both sides: its own test (test_pick_free.js) checks it
+if (MAIN) MAIN = PFO.out(MAIN); const SRC_NOPF = PFO.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 console.log("(base: " + (MAIN ? "origin/main index.html" : "none — git show failed; the main-vs-branch checks are skipped") + ")");
 const SLOTS = ["morning", "afternoon", "chores", "evening"], KIDS = ["ada", "ben", "cal"], TAGS = ["bins", "tank", "pick3"];
 function table() { return {
@@ -46,7 +48,7 @@ function table() { return {
   w_fridge: K({ label: "Wipe the fridge", emoji: "🧊", who: "mom", slot: "", cad: "daily", area: "cleaning", room: "kitchen", src: { kind: "momChore", id: "fridge" }, order: 0, minutes: 10 }),
 }; }
 const PER = p => ({ bins: p, tank: p, pick3: p, pick2: p });
-const mk = o => { o = o || {}; const c = V.mk(Object.assign({ jobs: table() }, o)); if (o.per) c.get("rotationPeriod=" + J(o.per)); c.writes.length = 0; return c; };
+const mk = o => { o = o || {}; const c = V.mk(Object.assign({ jobs: table(), src: SRC_NOPF }, o)); if (o.per) c.get("rotationPeriod=" + J(o.per)); c.writes.length = 0; return c; };
 const mkMain = o => MAIN ? mk(Object.assign({ src: MAIN, house: false }, o)) : null;
 const at = (c, n) => { c._rtRotDayNum = () => n; };   // the list day (rtApplyRot reads _rtRotDayNum)
 const rows = (c, n) => { at(c, n); const out = {}; SLOTS.forEach(s => KIDS.forEach(k => { const st = (c.routineCfg2[s] || {})[k]; if (st) out[s + "/" + k] = c.rtApplyRot(s, k, st, "x"); })); return J(out); };

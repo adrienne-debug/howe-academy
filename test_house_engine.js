@@ -97,11 +97,12 @@ const D1=E.day(TABLE,START,PEOPLE,OV); ok("day() alone = the run's first day", J
 // ── 8 weeks: nothing lost, nothing twice, nobody over ──────────────────────────────────────────────────────────────────────
 console.log("\n── 8 weeks on the made-up table ──");
 const isH=id=>["pickup","cleaning"].includes(J[id].area);
+const roomPick=j=>j.area==="pickup"&&(j.slot==="afternoon"||j.slot==="evening")&&/pick ?up/i.test(j.label||"");   // PICKFREE (2026-12-09): room pickups use no minutes (test_pick_free.js)
 let twice=[], overLim=[], badRow=[], usedOff=[], lostDS=[], carryBad=[], routineBad=[], everyBad=[], neverOut=[];
 const rotMembers=new Set(ROT);
 RUN.forEach((p,i)=>{
   const seen={}; Object.keys(p.plan).concat(p.over.map(o=>o.id)).forEach(id=>{ seen[id]=(seen[id]||0)+1; if(seen[id]>1) twice.push(p.iso+" "+id); });
-  Object.keys(p.limit).forEach(w=>{ const m=Object.keys(p.plan).filter(id=>p.plan[id].who===w&&p.plan[id].house).reduce((a,id)=>a+p.plan[id].mins,0); if(m>p.limit[w]) overLim.push(p.iso+" "+w+" "+m+">"+p.limit[w]); if(m!==p.used[w]) usedOff.push(p.iso+" "+w); });
+  Object.keys(p.limit).forEach(w=>{ const m=Object.keys(p.plan).filter(id=>p.plan[id].who===w&&p.plan[id].house&&!roomPick(J[id])).reduce((a,id)=>a+p.plan[id].mins,0); if(m>p.limit[w]) overLim.push(p.iso+" "+w+" "+m+">"+p.limit[w]); if(m!==p.used[w]) usedOff.push(p.iso+" "+w); });
   Object.keys(p.plan).concat(p.over.map(o=>o.id)).forEach(id=>{ if(NEVER.includes(id)||PILE.includes(id)) neverOut.push(p.iso+" "+id); });
   // independent due check for every daily and on-its-days row that does not rotate: due → on the plan or in the overflow
   H.filter(id=>!rotMembers.has(id)).forEach(id=>{ const j=J[id]; if(j.level>LEVEL[j.who]||j.hold) return; const c=j.cad, d=dowOf(p.iso);

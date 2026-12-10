@@ -16905,6 +16905,14 @@ const HouseEng=(function(){
   const levelOf=function(j){ const l=parseInt(j&&j.level,10); return (l>=1&&l<=3)?l:1; };         // hhLevelOf
   const levelOut=function(j,people){ const p=people[j.who]; return !isHouse(j)||levelOf(j)<=((p&&p.level)||1); };   // hhLevelOut
   const levelFor=function(j,w,people){ const p=people[w]; return !isHouse(j)||levelOf(j)<=((p&&p.level)||1); };   // HOUSEMOVELV: w's own level
+  // PICKFREE_START — 🧺 room pickups skip the chore-minute limit (Andrew's ask 2026-12-09: "The afternoon, for some reason, no longer is
+  // filling in with what the kids should be picking up. Is it because it's making them bypass on their time of allotted chores? Because
+  // maybe that doesn't need to be part of that."). Live: with the plan on, the afternoon "downstairs" pickups counted against each kid's
+  // minutes, ran out of room and landed in "Didn't fit anyone today", so Mom's Day ▸ Kids today showed "🧺 aft —". A room pickup (area
+  // Pickup, on the Afternoon or Evening list, "Pickup …"/"Pick up …") now goes to whoever's turn it is — the rotation's kid, or the one
+  // who skipped it — uses no minutes and never overflows, as health and animal rows already do. A kid off that day (limit 0) is as before.
+  const roomPick=function(j){ return !!j&&j.area==="pickup"&&(j.slot==="afternoon"||j.slot==="evening")&&/pick ?up/i.test(j.label||""); };
+  // PICKFREE_END
   const minsOf=function(j,def){ const m=parseInt(j&&j.minutes,10); return (m>0)?m:((def&&def[j&&j.area])||10); };   // hhMinutesOf
   const limitOf=function(people,who,s){ const p=people[who]; if(!p) return 0; const v=dowOf(s)>=5?p.weekend:p.school; return (typeof v==="number"&&v>=0)?v:0; };
   // hhCanOf: the owner first, then who else can, each a real person, once.
@@ -17075,6 +17083,7 @@ const HouseEng=(function(){
       due[c.id]=1; cands.push({id:c.id,turn:people[c.turn]?c.turn:j.who,mins:minsOf(j,ov.minDefault),k:c.k,late:n-dnum(c.since),carried:true,since:c.since}); });
     if(M) covCarry(cov,cands,missed,Mk);   // COVERED
     /*CAREGRID*/const OWN=[]; for(let i=cands.length-1;i>=0;i--) if(cands[i].own) OWN.unshift(cands.splice(i,1)[0]);/*CAREGRID_*/
+    /*PICKFREE*/const PF=[]; for(let i=cands.length-1;i>=0;i--){ const c=cands[i], w=(M&&c.by)?c.by:c.turn; if(roomPick(jobs[c.id])&&people[w]&&!off[w]&&levelFor(jobs[c.id],w,people)) PF.unshift(cands.splice(i,1)[0]); }/*PICKFREE_*/
     const ord=function(id){ return (jobs[id]&&+jobs[id].order)||0; };/*GUC*/
     // GROWNUPCYCLE: which of today's chores a grown-up could take (a kid's turn, not a skipped one staying with its person, a grown-up with
     // the level and a limit today that fits it); only those get the kidRun tie-break, so with none of them the order and the day are as before.
@@ -17132,6 +17141,7 @@ const HouseEng=(function(){
         if(M) carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since,sk:c.sk||0}); else if(c.k!=="every") carryOut.push({id:c.id,turn:c.turn,k:c.k,since:c.since||s});
         return; }
       left[who]-=c.mins; if(M){ asg.push({c:c,who:who,why:why}); return; } const o={who:who,mins:c.mins,why:why,late:c.late,k:c.k,house:true}; if(who!==c.turn) o.from=c.turn; put(c.id,o); });
+    /*PICKFREE*/PF.sort(function(a,b){ return (RANK[a.k]-RANK[b.k])||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }).forEach(function(c){ const who=(M&&c.by)?c.by:c.turn, why=c.carried||(M&&c.late>0)?"carried":c.deep?"deep":"turn"; if(M){ asg.push({c:c,who:who,why:why}); return; } const o={who:who,mins:c.mins,why:why,late:c.late,k:c.k,house:true}; put(c.id,o); });/*PICKFREE_*/
     if(M) asg.sort(function(a,b){ return (RANK[a.c.k]-RANK[b.c.k])||(ord(a.c.id)-ord(b.c.id))||(a.c.id<b.c.id?-1:1); }).forEach(function(x){ const c=x.c, o={who:x.who,mins:c.mins,why:x.why,late:c.late,k:c.k,house:true}; if(x.who!==c.turn) o.from=c.turn; if(c.sk) o.sk=c.sk; put(c.id,o); });
     /*CAREGRID*/OWN.forEach(function(c){ const w=jobs[c.id].who; if(off[w]){ wait.push({id:c.id,who:w,turn:w,mins:c.mins,k:c.k,late:c.late,sk:c.sk||0}); carryOut.push({id:c.id,turn:w,k:c.k,since:c.since,by:w,sk:c.sk||0}); return; } const o={who:w,mins:c.mins,why:c.late>0?"carried":"turn",late:c.late,k:c.k,house:true,own:1}; if(c.sk) o.sk=c.sk; put(c.id,o); });/*CAREGRID_*/
     /*HLGRID*/Object.keys(LK).sort().forEach(function(id){ const p=plan[LK[id]], j=jobs[id], w=j&&j.who;

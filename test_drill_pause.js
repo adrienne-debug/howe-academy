@@ -54,6 +54,7 @@ function stripPause(s) {
 module.exports = { stripPause };
 if (require.main !== module) return;
 
+const PFO = require("./test_fixtures/pick_free_out.js").out;   // PICKFREE (🧺 room pickups skip the limit, 2026-12-09): taken out on both sides
 const { stripSwitch } = require("./test_drill_switch.js");   // DRILLSWITCH (slice 7): its door / strip / paper-drill lines and its block are taken out on both sides (test_drill_switch.js pins them)
 const src = stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // DRILLSWITCH
 const BSO = require(path.join(__dirname, "test_fixtures", "plan_break_standdown_out.js")).out;   // BREAKSTAND
@@ -105,7 +106,7 @@ const BLOCK = sliceIn(src, "// DRILLPAUSE_START", "// DRILLPAUSE_END"), SHEET = 
   ok("the sheet writes only through drPlanWrite (no db of its own), Mom only, and never a dialog", !/db\.ref|\.set\(|\.update\(/.test(scode) && (scode.match(/drPlanWrite\(/g) || []).length === 1 && /_drMom\(\)/.test(scode) && !/confirm\(|alert\(|prompt\(/.test(scode + code));
   ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
   ok("stripped: no trace left", !/DRILLPAUSE|retrPausedOn|retrPauseOf|drPause|pausedKinds|drPlanMirrorLeaf|_dpKinds|_dpLeaf/.test(stripPause(src)));
-  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(HWAVE.out(HHT(src)))))))))))) === MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(HWAVE.out(HHT(BASE))))))))))));   // BREAKSTAND (2026-12-03) CHOREPAUSE (2026-12-04), HSCHED, KITCHENROOM, KEEPSCROLL, RLREDRAW, CAREGRID, HEALTHPAGE and MEDS (2026-12-05), the Health wave and HHTABS (2026-12-08) taken out on both sides
+  if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(PFO(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(HWAVE.out(HHT(src))))))))))))) === PFO(MEDSO(RLR(KSO(KRO(HSO(BSO(CPX(CGX(HPO(HWAVE.out(HHT(BASE)))))))))))));   // PICKFREE (2026-12-09) too   // BREAKSTAND (2026-12-03) CHOREPAUSE (2026-12-04), HSCHED, KITCHENROOM, KEEPSCROLL, RLREDRAW, CAREGRID, HEALTHPAGE and MEDS (2026-12-05), the Health wave and HHTABS (2026-12-08) taken out on both sides
   if (MAIN) {
     const S0 = stripPause(src);
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"], ["// SCHOOLEND_START", "// SCHOOLEND_END"],
