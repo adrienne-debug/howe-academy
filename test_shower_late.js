@@ -48,7 +48,12 @@ ok("…and says yes + showerLateTag", /\(shower\|\|shLate>0\)\?'<b style="color:
 ok("SHOWERLATE writes nothing", !/\.set\(|\.update\(|\.remove\(|db\./.test(SL));
 { const cp=require("child_process"); let mb=""; try{ mb=cp.execSync("git merge-base HEAD origin/main",{cwd:__dirname,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim(); }catch(e){}
   const OUT=require(path.join(__dirname,"test_fixtures","shower_late_out.js")).out;
-  ok("taken out again (test_fixtures/shower_late_out.js): no trace left", !/SHOWERLATE|showerLate|shLate/.test(OUT(src)));
+  // KKTODAY (the General Console's Today row, 2026-12-10) came after SHOWERLATE and asks showerLate() behind a typeof guard; it is not
+  // part of SHOWERLATE, so its own block is set aside before looking for a trace.
+  const KT0=src.indexOf("// KKTODAY_START"), KT1=src.indexOf("// KKTODAY_END");
+  const noKT=(KT0>=0&&KT1>KT0)?src.slice(0,KT0)+src.slice(KT1):src;
+  ok("taken out again (test_fixtures/shower_late_out.js): no trace left", !/SHOWERLATE|showerLate|shLate/.test(OUT(noKT)));
+  ok("…and the console's Today row only asks showerLate behind a typeof guard", KT0<0||/typeof showerLate==="function"&&showerLate\(who,dn\)>0/.test(src.slice(KT0,KT1)));
   if(mb){ let B=""; try{ B=cp.execSync("git show "+mb+":index.html",{cwd:__dirname,encoding:"utf8",maxBuffer:1<<28,stdio:["ignore","pipe","ignore"]}); }catch(e){}
     if(B&&B.indexOf("// SHOWERLATE_START")<0) ok("taken out == the tree the branch grew from, byte for byte", OUT(src)===B); } }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
