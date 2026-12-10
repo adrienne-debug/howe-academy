@@ -553,6 +553,97 @@ body.kioskr .sl-row{min-height:clamp(46px,min(11vw,18vh),140px);margin-bottom:2p
 body.kioskr .sl-label{font-size:clamp(19px,min(2.8vw,4.6vh),36px);font-weight:700;color:var(--text)}
 body.kioskr #sl-grid .sl-dot{width:clamp(30px,min(5.6vw,9vh),72px);height:clamp(30px,min(5.6vw,9vh),72px);font-size:clamp(13px,min(2.6vw,4.2vh),32px)}
 /* KKALLBIG_END */
+/* KKLOOK_START — seven looks for the General Console, one picked on each tablet (Andrew's asks 2026-12-10: "what if i wanted the console to look more appropriate for a highschool kids family … come up with a couple designs", then "could you make a few more kid friendly ones as well", "could we make all of these looks interchangeable and be able to adjust the screen to whichever view?" — on the card he chose "Each tablet picks its own look" — and "also keep the one we have too so 7 looks"). Classic is the look that is live today and has no rule here, so a tablet nobody touches draws exactly as before. The other six are colours, lettering and corners laid over the same screen — the All grid, a kid's list page and Mom's / Dad's page: Midnight (dark), Planner (paper and ruled lines), Slate (grey, one colour for everyone), Sunny (cream, round), Playroom (a soft column per person), Sticker chart (stars for ticks). The script puts body.kklk + body.kklook-<name> on only while one of those three screens is up, so Kids' Corner, Points and Store keep their own look. Looks only: no markup of the screen is changed, and no animation, transition, shadow, blur or gradient, so a cheap Fire tablet draws it fast. The lettering is what the app already loads (DM Sans, Fraunces, Nunito, Quicksand). */
+#kklook-btn{display:none}
+body.kioskr.kkq-all #kklook-btn{display:block;position:fixed;left:10px;bottom:8px;z-index:90;padding:8px 14px;border-radius:99px;border:1.5px solid var(--border);background:#fff;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#kklook-sheet{display:none}
+body.kioskr #kklook-sheet.on{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;align-items:center;justify-content:center;padding:16px;background:rgba(17,24,39,.55)}
+body.kioskr #kklook-sheet .kklook-box{width:100%;max-width:760px;background:#fff;color:#1a1a1a;border-radius:20px;padding:18px;font-family:'DM Sans',sans-serif}
+body.kioskr #kklook-sheet .kklook-ttl{font-family:'Fraunces',serif;font-size:24px;font-weight:700;margin:0 4px 2px}
+body.kioskr #kklook-sheet .kklook-sub{font-size:15px;color:#6b6560;margin:0 4px 12px}
+body.kioskr #kklook-sheet .kklook-opts{display:flex;flex-wrap:wrap;gap:10px}
+body.kioskr #kklook-sheet .kklook-opt{flex:1 1 150px;display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:2px solid #e8e4de;background:#fff;color:#1a1a1a;font-family:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.kioskr #kklook-sheet .kklook-opt.on{border-color:#111827}
+body.kioskr #kklook-sheet .kklook-sw{flex:0 0 auto;width:40px;height:40px;border-radius:10px;border:1.5px solid #d6d3d1;overflow:hidden;display:flex;flex-direction:column}
+body.kioskr #kklook-sheet .kklook-sw i{display:block;flex:1}
+body.kioskr #kklook-sheet .kklook-sw i:first-child{flex:0 0 13px}
+body.kioskr #kklook-sheet .kklook-x{display:block;margin:14px auto 0;padding:12px 26px;border-radius:14px;border:0;background:#efede8;color:#57534e;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+body.kioskr.kklook-midnight{--lk-bg:#0e1116;--lk-surf:#161a22;--lk-line:#262c38;--lk-ink:#eceef2;--lk-mute:#9aa2b1;--lk-bar:#161a22;--lk-barline:#262c38;--lk-barink:#eceef2;--lk-barsub:#9aa2b1;--lk-logo:#a5b4fc;--lk-now:#1d2330;--lk-accent:#8fb8ff;--lk-empty:#3f4859;--lk-dot:transparent;--lk-track:#2a3140;--lk-tab:#161a22;--lk-corner:#262c38;--lk-cornerink:#eceef2;--lk-r:18px;--lk-head:'DM Sans',sans-serif;--lk-body:'DM Sans',sans-serif}
+body.kioskr.kklook-planner{--lk-bg:#f5f2ec;--lk-surf:transparent;--lk-line:#dcd6ca;--lk-ink:#1d1c1a;--lk-mute:#6f6a62;--lk-bar:#1d1c1a;--lk-barline:#1d1c1a;--lk-barink:#f5f2ec;--lk-barsub:#c9c3b8;--lk-logo:#a5b4fc;--lk-now:#ece6d8;--lk-accent:#1d1c1a;--lk-empty:#bdb6a8;--lk-dot:transparent;--lk-track:#e2dccf;--lk-tab:#fbfaf6;--lk-corner:#1d1c1a;--lk-cornerink:#f5f2ec;--lk-r:4px;--lk-head:'Fraunces',serif;--lk-body:'DM Sans',sans-serif}
+body.kioskr.kklook-slate{--lk-bg:#f1f3f6;--lk-surf:#fff;--lk-line:#e2e6ec;--lk-ink:#111827;--lk-mute:#6b7280;--lk-bar:#fff;--lk-barline:#e2e6ec;--lk-barink:#111827;--lk-barsub:#6b7280;--lk-logo:#4f46e5;--lk-now:#eef0ff;--lk-accent:#4f46e5;--lk-empty:#cbd2dc;--lk-dot:#fff;--lk-track:#e5e8ee;--lk-tab:#fff;--lk-corner:#111827;--lk-cornerink:#fff;--lk-r:14px;--lk-head:'DM Sans',sans-serif;--lk-body:'DM Sans',sans-serif}
+body.kioskr.kklook-sunny{--lk-bg:#fff8ea;--lk-surf:#fff;--lk-line:#f1e4c8;--lk-ink:#2b2440;--lk-mute:#7d748c;--lk-bar:#1e2a4a;--lk-barline:#1e2a4a;--lk-barink:#fff;--lk-barsub:#c7d2fe;--lk-logo:#ffd166;--lk-now:#ffefbf;--lk-accent:#a86a00;--lk-empty:#e3d8c0;--lk-dot:#fff;--lk-track:#f1e7d0;--lk-tab:#fff;--lk-corner:#1e2a4a;--lk-cornerink:#fff;--lk-r:26px;--lk-head:'Nunito',sans-serif;--lk-body:'Nunito',sans-serif}
+body.kioskr.kklook-playroom{--lk-bg:#f4f7ff;--lk-surf:#fff;--lk-line:#e4e9f7;--lk-ink:#27304a;--lk-mute:#6c7693;--lk-bar:#5b5bd6;--lk-barline:#5b5bd6;--lk-barink:#fff;--lk-barsub:#e0e0ff;--lk-logo:#ffe08a;--lk-now:transparent;--lk-accent:#a86a00;--lk-empty:transparent;--lk-dot:#fff;--lk-track:#fff;--lk-tab:#fff;--lk-corner:#5b5bd6;--lk-cornerink:#fff;--lk-r:26px;--lk-head:'Quicksand',sans-serif;--lk-body:'Quicksand',sans-serif}
+body.kioskr.kklook-stars{--lk-bg:#e8f4ff;--lk-surf:#fff;--lk-line:#d5e6f7;--lk-ink:#17325c;--lk-mute:#5f7696;--lk-bar:#17325c;--lk-barline:#17325c;--lk-barink:#fff;--lk-barsub:#c7d9f2;--lk-logo:#ffd166;--lk-now:#fff3c4;--lk-accent:#a86a00;--lk-empty:#c3d5ea;--lk-dot:#fff;--lk-track:#dfeaf6;--lk-tab:#fff;--lk-corner:#17325c;--lk-cornerink:#fff;--lk-r:22px;--lk-head:'Nunito',sans-serif;--lk-body:'Nunito',sans-serif}
+body.kioskr.kklk,body.kioskr.kklk #skylight-panel,body.kioskr.kklk #kiosk-kids,body.kioskr.kklk #kiosk-mom,body.kioskr.kklk .kkl-tabs{background:var(--lk-bg)}
+body.kioskr.kklk #sl-grid .kkp-top,body.kioskr.kklk #kkl-top .kkp-top{background:var(--lk-bar);color:var(--lk-barink);border:1px solid var(--lk-barline);border-radius:var(--lk-r)}
+body.kioskr.kklk #sl-grid .kkp-big,body.kioskr.kklk #kkl-top .kkp-big{font-family:var(--lk-head)}
+body.kioskr.kklk #sl-grid .kkp-brand .kkp-big,body.kioskr.kklk #kkl-top .kkp-brand .kkp-big{font-family:'Fraunces',serif}
+body.kioskr.kklk #sl-grid .kkp-sub,body.kioskr.kklk #kkl-top .kkp-sub{font-family:var(--lk-body);color:var(--lk-barsub)}
+body.kioskr.kklk #sl-grid .kkp-brand span,body.kioskr.kklk #kkl-top .kkp-brand span{color:var(--lk-logo)}
+body.kioskr.kklk #sl-grid .kkp-card{background:var(--lk-surf);border-color:var(--lk-line);border-radius:var(--lk-r)}
+body.kioskr.kklk #sl-grid .sl-header div,body.kioskr.kklk #sl-grid .sl-label{font-family:var(--lk-head)}
+body.kioskr.kklk #sl-grid .sl-label{color:var(--lk-ink)}
+body.kioskr.kklk #sl-grid .kkp-card .sl-row.kkp-now{background:var(--lk-now)}
+body.kioskr.kklk #sl-grid .kkp-tag{color:var(--lk-accent)}
+body.kioskr.kklk #sl-grid .kkp-bar,body.kioskr.kklk .kkl-bar{background:var(--lk-track)}
+body.kioskr.kklk #sl-grid .kkp-card .sl-dot:not(.done){background:var(--lk-dot);border-color:var(--lk-empty)}
+body.kioskr.kklk #sl-grid .kkm-none{color:var(--lk-empty)}
+body.kioskr.kklk #sl-grid .kkp-card .sl-row.kkt-row{border-top-color:var(--lk-line)}
+body.kioskr.kklk #sl-grid .kkp-card .kkt-row .sl-label{color:var(--lk-mute)}
+body.kioskr.kklk #sl-grid .kkt-tag{font-family:var(--lk-body)}
+body.kioskr.kklk .kk-btn[data-kkq]{font-family:var(--lk-body)}
+body.kioskr.kklk .kkl{font-family:var(--lk-body);color:var(--lk-ink)}
+body.kioskr.kklk .kkl-name,body.kioskr.kklk .kkl-card b{font-family:var(--lk-head)}
+body.kioskr.kklk .kkl-sum,body.kioskr.kklk .kkl-card span,body.kioskr.kklk .kkl-steps>.sl-check-row .sl-slot-name,body.kioskr.kklk .kkl-hasdone .mr-steps::after{color:var(--lk-mute)}
+body.kioskr.kklk .kkl-card{background:var(--lk-surf);border-color:var(--lk-line);border-radius:var(--lk-r)}
+body.kioskr.kklk .kkl .mr-step:not(.done){background:var(--lk-surf);border-color:var(--lk-line)}
+body.kioskr.kklk .kkl .mr-step{border-radius:var(--lk-r)}
+body.kioskr.kklk .kkl .mr-step:not(.done) .sl-slot-name{color:var(--lk-ink)}
+body.kioskr.kklk .kkl .mr-step .sl-checkbox:not(.done){background:var(--lk-dot);border-color:var(--lk-empty)}
+body.kioskr.kklk .kkl-tab{border-radius:var(--lk-r)}
+body.kioskr.kklk .kkl-tab:not(.on):not(.kkl-corner){background:var(--lk-tab);color:var(--lk-mute)}
+body.kioskr.kklk .kkl-tab.kkl-corner{background:var(--lk-corner);color:var(--lk-cornerink)}
+body.kioskr.kklook-midnight #sl-grid .kkp-em,body.kioskr.kklook-planner #sl-grid .kkp-em,body.kioskr.kklook-slate #sl-grid .kkp-em,body.kioskr.kklook-midnight .kkl-pic,body.kioskr.kklook-planner .kkl-pic,body.kioskr.kklook-slate .kkl-pic{display:none}
+body.kioskr.kklook-midnight .kkl-steps>.sl-check-row .sl-slot-name::before,body.kioskr.kklook-planner .kkl-steps>.sl-check-row .sl-slot-name::before,body.kioskr.kklook-slate .kkl-steps>.sl-check-row .sl-slot-name::before{content:none}
+body.kioskr.kklook-midnight .kkl .mr-pts,body.kioskr.kklook-planner .kkl .mr-pts,body.kioskr.kklook-slate .kkl .mr-pts{background:transparent;color:var(--lk-mute)}
+body.kioskr.kklook-midnight #sl-grid .kkp-nm,body.kioskr.kklook-midnight .kkl-name,body.kioskr.kklook-midnight .kkl-card b,body.kioskr.kklook-slate #sl-grid .kkp-nm,body.kioskr.kklook-slate .kkl-name{color:var(--lk-ink)}
+body.kioskr.kklook-midnight .kk-btn[data-kkq]{color:var(--lk-ink)!important}
+body.kioskr.kklook-midnight #sl-grid .kkp-av,body.kioskr.kklook-midnight .kk-btn[data-kkq]::before,body.kioskr.kklook-midnight #sl-grid .kkp-card .sl-dot.done,body.kioskr.kklook-midnight .kkl .mr-step .sl-checkbox.done,body.kioskr.kklook-midnight .kkl-tab.on,body.kioskr.kklook-midnight .kkl-card button{border:2px solid rgba(255,255,255,.4)!important}
+body.kioskr.kklook-midnight #sl-grid .kkt-tag:not(.kkt-done){background:#262c38!important;color:#eceef2!important}
+body.kioskr.kklook-midnight .kkl-tab:not(.on),body.kioskr.kklook-slate .kkl-tab:not(.on),body.kioskr.kklook-slate .kkl .mr-step:not(.done),body.kioskr.kklook-slate .kkl-card{border:1px solid var(--lk-line)}
+body.kioskr.kklook-planner #sl-grid .kkp-card{border-width:0;padding-left:0;padding-right:0}
+body.kioskr.kklook-planner #sl-grid .kkp-card .sl-row{border-radius:0;border-top:1px solid var(--lk-line)}
+body.kioskr.kklook-planner #sl-grid .kkp-card .sl-row.kkp-now{border-top-color:transparent}
+body.kioskr.kklook-planner .kkl .mr-step{border-width:0 0 1px;border-radius:0;background:transparent}
+body.kioskr.kklook-planner .kkl .mr-steps{gap:0}
+body.kioskr.kklook-planner .kkl-tab:not(.on){border:1px solid var(--lk-line)}
+body.kioskr.kklook-slate #sl-grid .kkp-av,body.kioskr.kklook-slate .kk-btn[data-kkq]::before{background:#e8ebf1!important;color:#374151!important}
+body.kioskr.kklook-slate .kk-btn[data-kkq]{color:#374151!important}
+body.kioskr.kklook-slate .kk-btn[data-kkq].active::before{outline-color:#4f46e5}
+body.kioskr.kklook-slate #sl-grid .kkp-card .sl-dot.done,body.kioskr.kklook-slate #sl-grid .kkp-bar i,body.kioskr.kklook-slate .kkl-bar i,body.kioskr.kklook-slate .kkl .mr-step .sl-checkbox.done,body.kioskr.kklook-slate .kkl-tab.on,body.kioskr.kklook-slate .kkl-card button{background:#4f46e5!important;border-color:#4f46e5!important}
+body.kioskr.kklook-slate .kkl-card b{color:#4f46e5}
+body.kioskr.kklook-slate #sl-grid .kkt-tag:not(.kkt-done){background:#eef0ff!important;color:#4f46e5!important}
+body.kioskr.kklook-sunny #sl-grid .kkp-card .sl-dot,body.kioskr.kklook-sunny .kkl .mr-step .sl-checkbox{border-width:4px}
+body.kioskr.kklook-sunny .kkl-tab:not(.on),body.kioskr.kklook-stars .kkl-tab:not(.on){border:1.5px solid var(--lk-line)}
+body.kioskr.kklook-playroom #sl-grid .kkp-card{background:transparent;border-color:transparent;padding:0}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-header{margin:0;padding:0 8px}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-row{margin:0;border-radius:0;align-items:stretch}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-row.kkt-row{margin:0;padding-top:0;padding-bottom:0;border-top-width:0}
+body.kioskr.kklook-playroom #sl-grid .sl-header>div+div,body.kioskr.kklook-playroom #sl-grid .sl-row>div+div{position:relative;z-index:0;margin:0 5px;padding-top:8px;padding-bottom:8px}
+body.kioskr.kklook-playroom #sl-grid .sl-header>div+div::after,body.kioskr.kklook-playroom #sl-grid .sl-row>div+div::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:currentColor;opacity:.15}
+body.kioskr.kklook-playroom #sl-grid .sl-header>div+div::after{border-radius:22px 22px 0 0}
+body.kioskr.kklook-playroom #sl-grid .sl-row:last-child>div+div::after{border-radius:0 0 22px 22px}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .sl-label{align-self:center;gap:6px;background:#fff;border-radius:18px;padding:8px;margin-right:6px;border:3px solid #fff;font-size:clamp(15px,min(2.2vw,3.6vh),28px);overflow:hidden}
+body.kioskr.kklook-playroom #sl-grid .kkp-em{font-size:1em}
+body.kioskr.kklook-playroom #sl-grid .kkp-card .kkp-now .sl-label{border-color:#ffd166}
+body.kioskr.kklook-playroom .kkl .mr-step:not(.done){border-color:transparent}
+body.kioskr.kklook-playroom .kkl .mr-step .sl-checkbox:not(.done){background:#e9edfa}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox{font-size:0!important}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot:not(.done),body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox:not(.done){border-style:dashed}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot::before,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox::before{content:"\2605";line-height:1;color:var(--lk-empty);font-size:clamp(16px,min(3vw,4.8vh),38px)}
+body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox::before{font-size:clamp(22px,min(2.6vw,4.2vh),32px)}
+body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot.done::before,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox.done::before{color:#fff}
+/* KKLOOK_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
 .day-banner-inner{display:flex;justify-content:space-between;align-items:flex-start}
@@ -6995,6 +7086,89 @@ function kkLaneHTML(who){
   return h+'</div></div>';
 }
 // KKLANE_END
+// KKLOOK_START — seven looks for the General Console, one picked on each tablet (Andrew's asks 2026-12-10: "could we make all of these
+// looks interchangeable and be able to adjust the screen to whichever view?" — on the card he chose "Each tablet picks its own look" —
+// and "also keep the one we have too so 7 looks"). The looks themselves are the KKLOOK style block; this is the switch. A small
+// "Look" button sits in the corner of the All screen; it opens a box with the seven names, and a tap on one changes this tablet at
+// once and closes the box. The pick is kept on THIS tablet only (HA_LS "ha_kk_look" — nothing goes to the database, so one tablet can
+// be Midnight while another is Playroom). Classic, the look that is live today, is the start and adds no class at all. The class is on
+// the body only while the console's own screens are up — the All grid (body.kkq-all) or a person's list page (the navy bar in
+// #kkl-top) — so Kids' Corner, Points and Store keep their own look; kkLookApply is told by a watcher when either of those changes,
+// and nothing in the console's own drawing is touched. Playroom's soft columns need each circle's square to know its person's colour:
+// kkLookLanes copies it down from the name at the top of the column (a style on the square, no redraw). The box closes itself after a
+// minute, and when the screen leaves All.
+const KKLOOKS=[["","Classic","#111827","#f8f7f4"],["midnight","Midnight","#161a22","#0e1116"],["planner","Planner","#1d1c1a","#f5f2ec"],["slate","Slate","#ffffff","#e2e6ec"],["sunny","Sunny","#1e2a4a","#fff1c9"],["playroom","Playroom","#5b5bd6","#dbe8ff"],["stars","Sticker chart","#17325c","#cfe6ff"]];
+let kkLookT=null;
+function kkLookGet(){ try{ const v=HA_LS.getItem("ha_kk_look")||""; return KKLOOKS.some(function(l){ return l[0]===v; })?v:""; }catch(e){ return ""; } }
+function kkLookSet(v){
+  v=String(v||""); if(!KKLOOKS.some(function(l){ return l[0]===v; })) return;
+  try{ if(v) HA_LS.setItem("ha_kk_look",v); else HA_LS.removeItem("ha_kk_look"); }catch(e){}
+  try{ if(typeof kkTouch==="function") kkTouch(); }catch(e){}
+  kkLookClose(); kkLookApply();
+}
+// Which look the screen showing right now wears: the tablet's pick on the All grid and a person's list page, none anywhere else.
+function kkLookWant(){
+  try{
+    const b=document.body, top=document.getElementById("kkl-top");
+    if(!b||!b.classList.contains("kioskr")) return "";
+    return (b.classList.contains("kkq-all")||!!(top&&top.innerHTML))?kkLookGet():"";
+  }catch(e){ return ""; }
+}
+function kkLookApply(){
+  try{
+    const b=document.body; if(!b) return;
+    const want=kkLookWant(), set=function(c,on){ if(b.classList.contains(c)!==on) b.classList[on?"add":"remove"](c); };
+    KKLOOKS.forEach(function(l){ if(l[0]) set("kklook-"+l[0],l[0]===want); });
+    set("kklk",!!want);
+    if(want==="playroom") kkLookLanes();
+    if(!b.classList.contains("kkq-all")) kkLookClose();
+  }catch(e){}
+}
+function kkLookLanes(){
+  try{
+    const g=document.getElementById("sl-grid"), head=g&&g.querySelector(".sl-header"); if(!head) return;
+    const cols=[].map.call(head.children,function(c){ return c.style.color||""; }), rows=g.querySelectorAll(".sl-row");
+    for(let r=0;r<rows.length;r++){ const ch=rows[r].children; for(let i=1;i<ch.length;i++){ if(cols[i]&&ch[i].style.color!==cols[i]) ch[i].style.color=cols[i]; } }
+  }catch(e){}
+}
+function kkLookSheetHTML(){
+  const cur=kkLookGet();
+  return '<div class="kklook-box"><div class="kklook-ttl">Pick a look</div><div class="kklook-sub">This changes this tablet only.</div><div class="kklook-opts">'+
+    KKLOOKS.map(function(l){ return '<button class="kklook-opt'+(l[0]===cur?' on':'')+'" onclick="kkLookSet(\''+l[0]+'\')"><span class="kklook-sw"><i style="background:'+l[2]+'"></i><i style="background:'+l[3]+'"></i></span>'+l[1]+(l[0]===cur?' ✓':'')+'</button>'; }).join("")+
+    '</div><button class="kklook-x" onclick="kkLookClose()">Close</button></div>';
+}
+function kkLookOpen(){
+  try{
+    const el=document.getElementById("kklook-sheet"); if(!el) return;
+    if(typeof kkTouch==="function") kkTouch();
+    el.innerHTML=kkLookSheetHTML(); el.className="on";
+    if(kkLookT) clearTimeout(kkLookT);
+    kkLookT=setTimeout(kkLookClose,60000);
+  }catch(e){}
+}
+function kkLookClose(){
+  try{
+    if(kkLookT){ clearTimeout(kkLookT); kkLookT=null; }
+    const el=document.getElementById("kklook-sheet"); if(el&&el.className){ el.className=""; el.innerHTML=""; }
+  }catch(e){}
+}
+// Once, when the page loads on the General Console: the button, the box, and the watcher that calls kkLookApply when the All grid is
+// redrawn, when a person's bar comes or goes, or when the body's own classes change.
+function kkLookBoot(){
+  try{
+    if(!_kioskR()||typeof MutationObserver!=="function"||document.getElementById("kklook-btn")) return;
+    const btn=document.createElement("button"); btn.id="kklook-btn"; btn.textContent="\u{1F3A8} Look"; btn.onclick=kkLookOpen;
+    const sh=document.createElement("div"); sh.id="kklook-sheet"; sh.onclick=function(ev){ if(ev&&ev.target===sh) kkLookClose(); };
+    document.body.appendChild(btn); document.body.appendChild(sh);
+    const mo=new MutationObserver(kkLookApply), top=document.getElementById("kkl-top"), g=document.getElementById("sl-grid");
+    mo.observe(document.body,{attributes:true,attributeFilter:["class"]});
+    if(top) mo.observe(top,{childList:true});
+    if(g) mo.observe(g,{childList:true});
+    kkLookApply();
+  }catch(e){}
+}
+kkLookBoot();
+// KKLOOK_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
