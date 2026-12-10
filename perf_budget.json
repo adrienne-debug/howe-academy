@@ -1,256 +1,268 @@
 {
   "_readme": "Baseline for test_perf_budget.js (PLAN_lg_performance_2026-11-08.md, Part 1). To accept growth on purpose run `node perf_budget_measure.js --reason \"<one line: why>\"` — it rewrites these numbers and adds a history line. Line numbers are where each interval was when measured; the key is what matches.",
-  "measuredOn": "2026-12-06",
-  "commit": "c67e856c",
+  "measuredOn": "2026-12-10",
+  "commit": "7dc4d8f",
   "indexHtml": {
-    "bytes": 8856615,
-    "gzipBytes": 2708985,
+    "bytes": 8923925,
+    "gzipBytes": 2743871,
     "slackBytes": 61440
   },
   "lazyFiles": {
     "acttime.js": {
       "bytes": 43451,
-      "gzipBytes": 13639
+      "gzipBytes": 13699
     },
     "bigmeal.js": {
       "bytes": 54132,
-      "gzipBytes": 18415
+      "gzipBytes": 18607
     },
     "bookset.js": {
       "bytes": 52675,
-      "gzipBytes": 17670
+      "gzipBytes": 17753
     },
     "classes.js": {
       "bytes": 1405184,
-      "gzipBytes": 437943
+      "gzipBytes": 440184
     },
     "draw.js": {
       "bytes": 69203,
-      "gzipBytes": 22480
+      "gzipBytes": 22594
+    },
+    "duty.js": {
+      "bytes": 9951,
+      "gzipBytes": 3928
     },
     "eic.js": {
       "bytes": 69600,
-      "gzipBytes": 21059
+      "gzipBytes": 21153
     },
     "env.js": {
       "bytes": 233951,
-      "gzipBytes": 72459
+      "gzipBytes": 72694
     },
     "envirothon.js": {
       "bytes": 1472715,
-      "gzipBytes": 223062
+      "gzipBytes": 220891
     },
     "esa.js": {
       "bytes": 22439,
-      "gzipBytes": 7832
+      "gzipBytes": 7905
     },
     "family-config.js": {
       "bytes": 2395,
-      "gzipBytes": 1211
+      "gzipBytes": 1216
     },
     "fullhouse.js": {
       "bytes": 21306,
-      "gzipBytes": 7506
+      "gzipBytes": 7547
     },
     "games.js": {
       "bytes": 462535,
-      "gzipBytes": 122825
+      "gzipBytes": 123185
     },
     "garden.js": {
       "bytes": 238237,
-      "gzipBytes": 77865
+      "gzipBytes": 78333
     },
     "gardencal_frost.js": {
       "bytes": 19086,
-      "gzipBytes": 6989
+      "gzipBytes": 7013
     },
     "gardencare_nc_central.js": {
       "bytes": 54921,
-      "gzipBytes": 16425
+      "gzipBytes": 16438
     },
     "gardenflow.js": {
       "bytes": 45984,
-      "gzipBytes": 14701
+      "gzipBytes": 14748
     },
     "gardengh.js": {
       "bytes": 55716,
-      "gzipBytes": 18231
+      "gzipBytes": 18312
     },
     "gardenharvest.js": {
       "bytes": 32323,
-      "gzipBytes": 10571
+      "gzipBytes": 10591
     },
     "gardenjobs.js": {
       "bytes": 34231,
-      "gzipBytes": 12274
+      "gzipBytes": 12387
     },
     "gardenkid.js": {
       "bytes": 15892,
-      "gzipBytes": 6336
+      "gzipBytes": 6415
     },
     "gardenmap.js": {
       "bytes": 70274,
-      "gzipBytes": 22437
+      "gzipBytes": 22531
     },
     "gardenmapphoto.js": {
       "bytes": 68263,
-      "gzipBytes": 22946
+      "gzipBytes": 23004
     },
     "gardenmoney.js": {
       "bytes": 57964,
-      "gzipBytes": 19328
+      "gzipBytes": 19429
     },
     "gardenpack_nc_central.js": {
       "bytes": 68600,
-      "gzipBytes": 13154
+      "gzipBytes": 13141
     },
     "gardenpack_nc_central_extra.js": {
       "bytes": 99031,
-      "gzipBytes": 25061
+      "gzipBytes": 25012
     },
     "gardenpack_nc_east.js": {
       "bytes": 25815,
-      "gzipBytes": 6017
+      "gzipBytes": 6015
     },
     "gardenpack_nc_west.js": {
       "bytes": 24984,
-      "gzipBytes": 5718
+      "gzipBytes": 5713
     },
     "gardenseedphoto.js": {
       "bytes": 34199,
-      "gzipBytes": 12195
+      "gzipBytes": 12258
     },
     "gardenspaces.js": {
       "bytes": 32982,
-      "gzipBytes": 11754
+      "gzipBytes": 11810
     },
     "gardenstart.js": {
       "bytes": 26118,
-      "gzipBytes": 9814
+      "gzipBytes": 9829
     },
     "gardenwork.js": {
       "bytes": 84993,
-      "gzipBytes": 26169
+      "gzipBytes": 26316
     },
     "gardenworkpage.js": {
       "bytes": 27628,
-      "gzipBytes": 10480
+      "gzipBytes": 10525
     },
     "gardenwx.js": {
       "bytes": 74530,
-      "gzipBytes": 23780
+      "gzipBytes": 23877
     },
     "gardenwxpage.js": {
       "bytes": 60368,
-      "gzipBytes": 19159
+      "gzipBytes": 19216
     },
     "geo.js": {
       "bytes": 543212,
-      "gzipBytes": 186057
+      "gzipBytes": 185769
     },
     "geoflags.js": {
       "bytes": 446428,
-      "gzipBytes": 233074
+      "gzipBytes": 231111
     },
     "gifts.js": {
       "bytes": 246243,
-      "gzipBytes": 81081
+      "gzipBytes": 81574
     },
     "guest.js": {
       "bytes": 13898,
-      "gzipBytes": 5545
+      "gzipBytes": 5566
+    },
+    "health.js": {
+      "bytes": 43687,
+      "gzipBytes": 15053
     },
     "house.js": {
-      "bytes": 563967,
-      "gzipBytes": 168212
+      "bytes": 630784,
+      "gzipBytes": 190260
     },
     "la_unit.js": {
       "bytes": 16485,
-      "gzipBytes": 5106
+      "gzipBytes": 5060
     },
     "library.js": {
       "bytes": 89155,
-      "gzipBytes": 27388
+      "gzipBytes": 27579
+    },
+    "meds.js": {
+      "bytes": 38624,
+      "gzipBytes": 11925
     },
     "notebooks.js": {
-      "bytes": 1104458,
-      "gzipBytes": 325563
+      "bytes": 1105093,
+      "gzipBytes": 327052
     },
     "numcheck.js": {
       "bytes": 10429,
-      "gzipBytes": 4272
+      "gzipBytes": 4293
     },
     "play.js": {
-      "bytes": 372166,
-      "gzipBytes": 108444
+      "bytes": 374524,
+      "gzipBytes": 109396
     },
     "raceboard.js": {
       "bytes": 11971,
-      "gzipBytes": 4821
+      "gzipBytes": 4853
     },
     "seasonkid.js": {
       "bytes": 28702,
-      "gzipBytes": 9886
+      "gzipBytes": 9966
     },
     "seasons.js": {
       "bytes": 240997,
-      "gzipBytes": 78508
+      "gzipBytes": 79141
     },
     "sw.js": {
-      "bytes": 6061,
-      "gzipBytes": 2644
+      "bytes": 6204,
+      "gzipBytes": 2711
     },
     "trim_measure.js": {
       "bytes": 5748,
-      "gzipBytes": 2414
+      "gzipBytes": 2430
     },
     "tripbook.js": {
       "bytes": 25374,
-      "gzipBytes": 9103
+      "gzipBytes": 9184
     },
     "tripdrive.js": {
       "bytes": 100980,
-      "gzipBytes": 33856
+      "gzipBytes": 34104
     },
     "tripface.js": {
       "bytes": 19167,
-      "gzipBytes": 7509
+      "gzipBytes": 7585
     },
     "tripjobs.js": {
       "bytes": 45802,
-      "gzipBytes": 15701
+      "gzipBytes": 15821
     },
     "tripkid.js": {
       "bytes": 35661,
-      "gzipBytes": 12874
+      "gzipBytes": 12963
     },
     "tripmoney.js": {
       "bytes": 73989,
-      "gzipBytes": 23127
+      "gzipBytes": 23231
     },
     "trippack.js": {
       "bytes": 38211,
-      "gzipBytes": 12802
+      "gzipBytes": 12848
     },
     "trips.js": {
       "bytes": 65004,
-      "gzipBytes": 21375
+      "gzipBytes": 21564
     },
     "us.js": {
       "bytes": 179619,
-      "gzipBytes": 45178
+      "gzipBytes": 45223
     },
     "us_pics_1.js": {
       "bytes": 394620,
-      "gzipBytes": 290237
+      "gzipBytes": 288526
     },
     "us_pics_2.js": {
       "bytes": 750832,
-      "gzipBytes": 552811
+      "gzipBytes": 549570
     },
     "wishes.js": {
       "bytes": 14600,
-      "gzipBytes": 5525
+      "gzipBytes": 5568
     }
   },
   "bootListeners": {
@@ -263,147 +275,147 @@
   "shortIntervals": [
     {
       "file": "index.html",
-      "line": 1728,
+      "line": 1736,
       "periodMs": 20000,
       "purpose": "FAMCFG_GUARD 'Loading your family…' screen retries every 20 s — only when family-config.js failed to load (no boot)",
       "key": "index.html||function(){if(navigator.onLine!==false)a|20000"
     },
     {
       "file": "index.html",
-      "line": 5229,
+      "line": 5287,
       "periodMs": 20000,
       "purpose": "codeVersion reload-when-idle retry — only while a new deploy is waiting for the device to be idle",
       "key": "index.html|_haCvTimer|function(){haCvReloadWhenIdle(_haCvPendi|20000"
     },
     {
       "file": "index.html",
-      "line": 5287,
+      "line": 5345,
       "periodMs": 20000,
       "purpose": "new-week reload-when-idle retry — only while a week change is waiting for the device to be idle",
       "key": "index.html|_haWkTimer|function(){haWkReloadWhenIdle(_haWkPendi|20000"
     },
     {
       "file": "index.html",
-      "line": 6219,
+      "line": 6287,
       "periodMs": 30,
       "purpose": "School-schedule drag auto-scroll near the top/bottom edge — only while a finger is dragging",
       "key": "index.html|_ssD.timer|function(){constd=_ssD;if(!d)return;cons|30"
     },
     {
       "file": "index.html",
-      "line": 6725,
+      "line": 6809,
       "periodMs": 15000,
       "purpose": "kiosk-routines idle check (back to 'all' after no touch) — only on a kiosk-routines device",
       "key": "index.html||function(){if(!_kioskR()||(kid===\"all\"&&|15000"
     },
     {
       "file": "index.html",
-      "line": 7654,
+      "line": 7738,
       "periodMs": 26,
       "purpose": "celebration points count-up animation — a second or two, then cleared",
       "key": "index.html|_celebPtsTimer|()=>{shown=Math.min(target,shown+step);p|26"
     },
     {
       "file": "index.html",
-      "line": 13399,
+      "line": 13487,
       "periodMs": 2200,
       "purpose": "brain-break alarm repeat tone — only while a finished brain break is ringing (stops after 60 s)",
       "key": "index.html|bbAlarmInt|function(){if(Date.now()-bbAlarmT0>60000|2200"
     },
     {
       "file": "index.html",
-      "line": 13460,
+      "line": 13548,
       "periodMs": 500,
       "purpose": "brain-break countdown display — only while a brain break is running",
       "key": "index.html|bbTimerInt|()=>{constel=document.getElementById(\"bb|500"
     },
     {
       "file": "index.html",
-      "line": 19790,
+      "line": 20030,
       "periodMs": 30000,
       "purpose": "🍳 kitchen prep countdown text tick — ALWAYS ON from boot (30 s), cheap: text only",
       "key": "index.html||kitPrepCdTick|30000"
     },
     {
       "file": "index.html",
-      "line": 32451,
+      "line": 32863,
       "periodMs": 150,
       "purpose": "roadmap book chip waits for library.js to load (150 ms × 60 max), then clears",
       "key": "index.html|t|function(){n++;constT=window._lbTest;if(|150"
     },
     {
       "file": "index.html",
-      "line": 58016,
+      "line": 58437,
       "periodMs": 1000,
       "purpose": "Envirothon test clock — only while a station test is open",
       "key": "index.html|envtTick|envtTimer|1000"
     },
     {
       "file": "index.html",
-      "line": 61869,
+      "line": 62290,
       "periodMs": 100,
       "purpose": "Envirothon flashcard timer (100 ms) — only while a flashcard is shown",
       "key": "index.html|envFlash.timer|envFlashTick|100"
     },
     {
       "file": "index.html",
-      "line": 72831,
+      "line": 73373,
       "periodMs": 250,
       "purpose": "TTS voice-list wait (some webOS builds never fire voiceschanged) — clears when voices load",
       "key": "index.html|iv|function(){if(_ttsVoicesLoaded())run();}|250"
     },
     {
       "file": "index.html",
-      "line": 73426,
+      "line": 73968,
       "periodMs": 100,
       "purpose": "Match game clock — only while a round is running",
       "key": "index.html|window._matchTick|()=>{if(!matchState||matchState.endTs||m|100"
     },
     {
       "file": "index.html",
-      "line": 74806,
+      "line": 75348,
       "periodMs": 100,
       "purpose": "Match game clock restarted after a gate closes — only while a round is running",
       "key": "index.html|window._matchTick|()=>{if(!matchState||matchState.endTs||m|100"
     },
     {
       "file": "index.html",
-      "line": 79535,
+      "line": 80077,
       "periodMs": 500,
       "purpose": "check-in (ck) session timer display — clears itself when the card is gone",
       "key": "index.html|ckTimerIv|()=>{constel=document.getElementById(\"ck|500"
     },
     {
       "file": "index.html",
-      "line": 82007,
+      "line": 82631,
       "periodMs": 40,
       "purpose": "ABC Train levels 3–5: edge-scroll of the track/page while a car is being dragged (started on pointerdown, cleared on drop/cancel; idle otherwise)",
       "key": "index.html|edge|()=>{if(!moved)return;try{if(tr){constb=|40"
     },
     {
       "file": "index.html",
-      "line": 94827,
+      "line": 95451,
       "periodMs": 200,
       "purpose": "Math Sprint 60 s run timer (200 ms) — only while a sprint runs",
       "key": "index.html|msTimer|()=>{msTimerLeft=msLeftSec();if(msTimerL|200"
     },
     {
       "file": "index.html",
-      "line": 96153,
+      "line": 96777,
       "periodMs": 250,
       "purpose": "Mental-math says tick (250 ms) — only while a run is going",
       "key": "index.html|msaysTick|msaysOnTick|250"
     },
     {
       "file": "index.html",
-      "line": 96509,
+      "line": 97133,
       "periodMs": 1000,
       "purpose": "worksheet sprint live timer — only while a sprint sheet is timing",
       "key": "index.html|st.timerId|()=>{st.remaining--;sprintLivePaint(shee|1000"
     },
     {
       "file": "index.html",
-      "line": 100767,
+      "line": 101396,
       "periodMs": 1000,
       "purpose": "🔔 bbWatch — ALWAYS ON from boot, every 1 s on every device: watches every brain break (biggest battery cost of the list)",
       "key": "index.html||bbWatch|1000"
@@ -452,7 +464,7 @@
     },
     {
       "file": "notebooks.js",
-      "line": 10595,
+      "line": 10598,
       "periodMs": 5000,
       "purpose": "print window watcher (5 s) — revokes the blob URL once the print window closes",
       "key": "notebooks.js|poll|function(){if(w.closed){clearInterval(po|5000"
@@ -954,6 +966,12 @@
       "commit": "c67e856c",
       "indexBytes": 8856615,
       "reason": "12/05 bundle on top of #664: Saturday sweep fix, LG check-off redraw, ledger keeps its place + scroll-jump guard (her rule: make bigger now, trim after)"
+    },
+    {
+      "date": "2026-12-10",
+      "commit": "7dc4d8f",
+      "indexBytes": 8923925,
+      "reason": "Andrew's OK 2026-12-10: main was already 63 KB over after the 12-09 merges (General Console, linked chores step 2, room pickups); plus the DUTY door for the kids' Ongoing list (duty.js is lazy)"
     }
   ]
 }

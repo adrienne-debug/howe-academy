@@ -19189,6 +19189,7 @@ function momDayStripHTML(iso,today,who){
   h+=colHd('🧹','Ongoing',loose.length?'<span style="margin-left:auto;color:#A0622D">'+looseDone+'/'+loose.length+'</span>':'','ongoing');
   h+=loose.length?loose.map(id=>_mcRow(id,list[id],iso,P.dad?P:undefined,CH)).join('')
     :'<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">'+((!P.dad&&typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE&&!Object.keys(list).length)?'Nothing here yet — add the things you actually do.':'Nothing of yours due today. 🎉')+'</div>';   // MCNEWFAM: her list is empty
+  /*DUTY*/if(typeof dutyParentHTML==="function"){ try{ h+=dutyParentHTML(P.dad?"dad":"mom",iso); }catch(e){} }/*DUTY_*/
   h+=P.addRow();
   h+='\u0001';
 
@@ -22173,6 +22174,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
       +'<span>🚿 '+((shower||shLate>0)?'<b style="color:#0e7490">yes'+((typeof showerLateTag==="function")?showerLateTag(shLate):'')+'</b>':'no')+'</span>'
       +'<span>🧺 aft <b>'+esc(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'<span>🧺 eve <b>'+esc(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></span>'
+      /*DUTY*/+((typeof dutyKtHTML==="function"&&typeof amIso==="function")?dutyKtHTML(kid,amIso(_kd)):'')/*DUTY_*/
       +'</div>';
     if(chores.length) h+='<div style="margin-top:3px;font-size:11px;color:#6b6560">🧹 '+esc(chores.join(" · "))+'</div>';
     if(bank&&dadCtl===undefined&&typeof tsMomLineHTML==="function"){ try{ h+=tsMomLineHTML(kid); }catch(e){} }   // TROPHYSHELF: one line of current streaks (Mom's Day only)
@@ -29881,6 +29883,13 @@ function hadjIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
 function hadjOff(j){ if(!j||j.area!=="health"||(j.who!=="mom"&&j.who!=="dad")) return false; const t=_todayStr(); return (hadjIso(j.from)&&t<j.from)||(hadjIso(j.to)&&t>j.to); }
 function hadjRoll(){ const J=hhJobs(); if(Object.keys(J).some(function(id){ const j=J[id]; return j&&j.area==="health"&&(j.who==="mom"||j.who==="dad")&&(hadjIso(j.from)||hadjIso(j.to)); })&&typeof hhMaterialize==="function") hhMaterialize(); }
 // HADJDOOR_END
+// DUTY_START — 🧹 ongoing duties for the kids: 🗑️ trash, upstairs and downstairs (Andrew's ask 2026-12-09: "who has trash duty that day …
+//   upstairs and a downstairs … they need to have a new ongoing list"; his "go"). Everything lives in duty.js (lazy, Howe only): the
+//   5-day turns, the kids' 🧹 Ongoing list, the Kids today line, Mom's and Dad's turn, the tick and its stars. This block only names
+//   the file and fetches it once the page has started; the three places that show it ask with typeof (marked DUTY).
+HA_LAZY_FILES.duty="duty.js";
+try{ if(typeof window!=="undefined"&&typeof document!=="undefined"&&(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)) setTimeout(function(){ try{ haLazyLoad("duty").then(function(){ if(typeof renderAll==="function") renderAll(); },function(){}); }catch(e){} },1500); }catch(e){}
+// DUTY_END
 // MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
 //   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps
 //   Taken for a kid = her choice per medicine (a parent only, unless "this kid can tap it" is on); "every N hours" counts from when
@@ -49155,6 +49164,7 @@ function kcChoresHTML(k){
       if(slot==="morning"&&typeof mrIndividualHTML==="function"){ h+=mrIndividualHTML(k); return; }
       h+=rtSlotHTML(slot,k);
     });
+    /*DUTY*/if(typeof dutyKidHTML==="function"){ try{ h+=dutyKidHTML(k); }catch(e){} }/*DUTY_*/
     return h+'</div>';
   }catch(e){ return '<div style="padding:20px;color:var(--muted)">Couldn\u2019t load your lists \u2014 try again</div>'; }
 }
