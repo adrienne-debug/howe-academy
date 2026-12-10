@@ -6924,7 +6924,7 @@ function kkListTopDraw(){
 // is where a job is ticked. Nothing is saved. (Mom's and Dad's circles: KKOPENPAR, below.)
 function kkOpenAttr(k,slot){ return ' kko-tap" onclick="kkOpenList(\''+k+'\',\''+slot+'\')'; }
 function kkOpenList(k,slot){
-  try{ if(!_kioskR()) return; if(k==="mom"||k==="dad"){ kkSel(k); kkOpenParGo(k,slot); return; } if(ROSTER.indexOf(k)<0) return; }catch(e){ return; }
+  try{ if(!_kioskR()) return; if(k==="mom"||k==="dad"){ if(typeof kkLanePickRow==="function") kkLanePickRow(k,slot);   /* KKLANE: their page opens on that list */ kkSel(k); kkOpenParGo(k,slot); return; } if(ROSTER.indexOf(k)<0) return; }catch(e){ return; }
   kkListPick={kid:k,slot:slot,at:Date.now()};
   kkSel(k);
 }
@@ -6948,6 +6948,53 @@ function kkOpenParGo(who,slot){
   }catch(e){}
 }
 // KKOPEN_END
+// KKLANE_START — Mom's and Dad's page on the General Console, in the kids' look (Andrew's word 2026-12-10, once the kids' page was
+// live: "I don't like how Mom and Dad expand off the page and are wider than the kids. I would like it to have the same look, so it
+// would be uniform"). renderKioskPerson asks for this first. The same page the kids have (the KKLIST dressing, body.kioskr .kkl —
+// the same width, lettering, rows and round checks): the name and "1 of 2 done this morning" over a bar in their colour, ONE of
+// today's lists — Morning / Afternoon / Night by the clock, or the first one not finished — with the done jobs faded under the ones
+// still to do, a calm "Morning done" card, and a button at the bottom for each list that has something due today (Ongoing = the
+// chores with no time of day), each with how many are left. The jobs are the same ones the page listed before (the lane's own all /
+// doneOn, due today, in the order they were added) and a tap is the same tick (kkPersonToggle → mcToggle / dcToggle), so what is
+// saved is what was saved before. A circle in the All grid (KKOPEN) opens the page on that list. The picked list is page memory
+// only and falls back to the clock's list after KK_IDLE_MS, like the kids'. View + check only, as the lane always was: no add, no
+// delete. Nothing new is saved, no storage, no timer.
+var kkLanePick=null;   // {who,slot,at} — the list a button or a grid circle picked (page state, never saved)
+const KKLANE_EMO={morning:"\u2600\uFE0F",afternoon:"\u{1F324}\uFE0F",night:"\u{1F319}","":"\u{1F9F9}"}, KKLANE_NM={morning:"Morning",afternoon:"Afternoon",night:"Night","":"Ongoing"};
+function kkLaneSet(slot){ kkLanePick={who:kkWho,slot:slot,at:Date.now()}; if(typeof kkTouch==="function") kkTouch(); renderAll(); }
+function kkLanePickRow(who,row){ const sl=Object.keys(KKPAR_ROW).filter(function(s){ return KKPAR_ROW[s]===row; })[0]; if(sl!==undefined) kkLanePick={who:who,slot:sl,at:Date.now()}; }
+function kkLaneHTML(who){
+  const lane=kkLane(who), iso=_todayStr(), dn=mdTodayName(), all=lane.all()||{};
+  const due=Object.keys(all).filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); }).sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
+  const nm=(who==="dad")?"Dad":"Mom";
+  let h='<div class="kkl" style="--kkl-col:'+lane.color+';--kkl-emo:\'';
+  const head=function(sum,pct){ return '<div class="kkl-head"><span class="kkl-name">'+nm+'</span><span class="kkl-sum">'+sum+'</span></div><div class="kkl-bar"><i style="width:'+pct+'%"></i></div>'; };
+  if(!due.length) return h+'\'">'+head("Nothing due today",0)+'<div class="kkl-card"><b>Nothing on your list today \u{1F389}</b></div></div>';
+  const slots=MC_SLOT_ORDER.concat([""]).filter(function(sl){ return due.some(function(id){ return mcSlotOf(all[id])===sl; }); });
+  const ids={}, dnN={};
+  slots.forEach(function(sl){ ids[sl]=due.filter(function(id){ return mcSlotOf(all[id])===sl; }); dnN[sl]=ids[sl].filter(function(id){ return lane.doneOn(iso,id); }).length; });
+  const fin=function(sl){ return dnN[sl]===ids[sl].length; };
+  let cur; const p=kkLanePick, t=Date.now();
+  if(p&&p.who===who&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; cur=p.slot; }
+  else { kkLanePick=null; const hr=new Date().getHours(), now=hr<12?"morning":(hr<18?"afternoon":"night"); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
+  const tot=ids[cur].length, dnC=dnN[cur];
+  h+=KKLANE_EMO[cur]+'\'">'+head(dnC+' of '+tot+(cur===""?' ongoing done':cur==="night"?' done tonight':' done this '+cur),Math.round(dnC/tot*100));
+  if(fin(cur)){
+    const next=slots.filter(function(sl){ return sl!==cur&&!fin(sl); })[0];
+    h+='<div class="kkl-card"><b>'+KKLANE_EMO[cur]+' '+KKLANE_NM[cur]+' done</b>'+(next!==undefined?'<button onclick="kkLaneSet(\''+next+'\')">Next: '+KKLANE_EMO[next]+' '+KKLANE_NM[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
+  }
+  h+='<div class="kkl-list kkl-steps'+((dnC>0&&!fin(cur))?' kkl-hasdone':'')+'"><div class="sl-check-row"><div class="sl-checkbox"></div><div style="flex:1"><div class="sl-slot-name">'+KKLANE_NM[cur]+'</div></div></div><div class="mr-steps">';
+  ids[cur].forEach(function(id){
+    const d=lane.doneOn(iso,id);
+    h+='<div class="mr-step'+(d?" done":"")+'" onclick="kkPersonToggle(\''+id+'\')"><div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
+      esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div></div>';
+  });
+  h+='</div></div><div class="kkl-tabs">';
+  slots.forEach(function(sl){ const left=ids[sl].length-dnN[sl];
+    h+='<button class="kkl-tab'+(sl===cur?' on':'')+'" onclick="kkLaneSet(\''+sl+'\')">'+KKLANE_EMO[sl]+' '+KKLANE_NM[sl]+(left>0?' \u00b7 '+left:' \u2713')+'</button>'; });
+  return h+'</div></div>';
+}
+// KKLANE_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
@@ -7112,6 +7159,7 @@ function renderKioskPerson(){
   // this runs after it, so it gets the last word.
   const panel=document.getElementById("skylight-panel"); if(panel) panel.style.display="none";
   el.style.display="block";
+  if(typeof kkLaneHTML==="function"){ let p=""; try{ p=kkLaneHTML(kkWho); }catch(e){ p=""; } if(p){ el.innerHTML=p; return; } }   // KKLANE (his word 2026-12-10): Mom's and Dad's page in the kids' look; the plain page below is what it falls back to
   const iso=_todayStr(), dn=mdTodayName(), all=lane.all();
   const due=Object.keys(all)
     .filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); })
