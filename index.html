@@ -2646,7 +2646,7 @@ function mealCfg(){
 function mealOf(slot,st){ return (st&&st.meal&&MEAL_SLOT[st.meal]===slot)?st.meal:""; }
 function mealHour(meal){ const c=mealCfg(); return meal==="lunch"?c.lunchHour:meal==="supper"?c.supperHour:null; }
 function mealOpen(meal,d){ const h=mealHour(meal); return h==null||d!==_todayDay||new Date().getHours()>=h; }
-function rtStepAvail(slot,kid,d,st){ if(st&&st.house/*CAREGRID*/&&!st.hdOwn/*CAREGRID_*/&&typeof hdLocked==="function"&&hdLocked(slot,kid,d)) return false;   /* 🚪 HOUSEDAY: school first */ const m=mealOf(slot,st); return m?mealOpen(m,d):rtAvailable(slot,kid,d); }
+function rtStepAvail(slot,kid,d,st){ /*HLWAIT*/if(st&&st.house&&typeof hlWaitOn==="function"&&hlWaitOn(st.house,st.hdIso)) return false;/*HLWAIT_*/if(st&&st.house/*CAREGRID*/&&!st.hdOwn/*CAREGRID_*/&&typeof hdLocked==="function"&&hdLocked(slot,kid,d)) return false;   /* 🚪 HOUSEDAY: school first */ const m=mealOf(slot,st); return m?mealOpen(m,d):rtAvailable(slot,kid,d); }
 function mealHeadHTML(meal,d){
   const h=mealHour(meal), open=mealOpen(meal,d);
   return '<div style="font-size:11.5px;font-weight:800;color:#9a3412;margin:6px 0 0;padding-top:6px;border-top:1.5px dashed #fed7aa">'+
@@ -2706,6 +2706,7 @@ function rtIsOpen(slot,kid,allDone){ const v=rtOpen[rtOpenKey(slot,kid)]; return
 function toggleRtOpen(slot,kid,nowOpen){ rtOpen[rtOpenKey(slot,kid)]=!nowOpen; renderSkylight(); }
 function toggleRtStep(slot,kid,i){
   if(!(typeof _rtMomTick!=="undefined"&&_rtMomTick)&&!((typeof rtStepAvail==="function")?rtStepAvail(slot,kid,day,rtStepsFor(slot,kid)[i]):rtAvailable(slot,kid,day))){   // KIDTICK: Mom's tap passes the lock
+    /*HLWAIT*/if(typeof hlWaitToast==="function"&&hlWaitToast(rtStepsFor(slot,kid)[i])) return;/*HLWAIT_*/
     const _ml=(typeof mealOf==="function")?mealOf(slot,rtStepsFor(slot,kid)[i]):"";
     if(_ml&&typeof gwShowToast==="function"){ gwShowToast("After "+mealCfg()[_ml]+" opens at "+rtFmtHour(mealHour(_ml))); return; }
     if(typeof gwShowToast==="function"){
@@ -3507,7 +3508,7 @@ function rtSlotHTML(slot,kid){
       const cadTag=cad!=="daily"?' <span class="cadtag">'+cadLabel(cad)+'</span>':'';
       const _wl=stepWindowLabel(st), winTag=_wl?' <span class="cadtag" style="color:#0e7490;border-color:#a5f3fc">\u{1F4C5} '+_wl+'</span>':'';
       const timeTag=st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'';
-      const rotTag=st.rot?' <span class="cadtag" style="color:#c2410c;border-color:#fed7aa">🔄 rotates</span>':'';
+      const rotTag=(st.rot?' <span class="cadtag" style="color:#c2410c;border-color:#fed7aa">🔄 rotates</span>':'')/*HLWAIT*/+(typeof hlWaitTag==="function"?hlWaitTag(st,sd):'')/*HLWAIT_*/;
       const amTag=(!sd&&typeof amGet==="function"&&amGet(kid,slot,i,amIso(day)))?' <span class="cadtag" style="color:#b45309;border-color:#fde68a">🌅 on your next morning list</span>':'', _ag=!sd&&typeof agFind==="function"&&agFind(kid,slot,i,st);   // SENDAM · ↩ AGAIN
       h+='<div class="mr-step'+(sd?" done":"")+(_lateTag?" is-late":"")+'"'+(_ed?' onclick="toggleRtStep(\''+slot+'\',\''+kid+'\','+i+')"':'')+(_ok?'':' style="opacity:.5"')+'>'+
          '<div class="sl-checkbox'+(sd?" done":"")+'" style="width:20px;height:20px;font-size:12px">'+(sd?"✓":"")+'</div>'+
@@ -17244,6 +17245,26 @@ function hlUnlink(lid){ if(!hlOk()||!hlAll()[lid]) return null; const upd={}; up
 // plan reads (hdOv, hpOv → HouseEng ov.links); null when there are none.
 function hlEngOv(){ const A=hlLive(), o={}; Object.keys(A).forEach(function(lid){ const L=A[lid], f={}; hlFollow(L).forEach(function(id){ f[id]=L.f[id]; }); o[lid]={lead:L.lead,f:f,made:/^\d{4}-\d{2}-\d{2}$/.test(L.made||"")?L.made:""}; }); return Object.keys(o).length?o:null; }
 // HLGRID_END
+// HLWAIT_START — 🔗 linked chores, step 3 of 3: an "After" chore waits for its lead (her words 2026-12-08: "it would be an action that had
+// to be done after someone else done their action"; "Lincoln hauls" after Mom's fridge clean out; her "yes" 2026-12-09 to starting it).
+// On the day's stored plan, a follower linked "After" whose lead is on the plan too and not yet done (or ✕ skipped) WAITS: on the kid's
+// list it is greyed with "🔗 after Mom: …" and a kid's tap says who it waits for (Mom's own tap passes, as with every lock). Once the lead
+// is ticked it opens by itself on every device, and a small note shows: on that kid's own page "… Your turn: …", on Mom's "…'s turn: …".
+// A follower whose lead is not on today's plan (the lead was done on its day, the follower carried) never waits. Reads only: nothing here
+// writes, and with no "After" link not one list changes.
+function hlWaitOn(id,iso){ try{ const r=hdLive(iso), p=r&&r.plan&&r.plan[id]; if(!p||!p.link||!r.plan[p.link]) return ""; const o=hlOf(id);
+  if(!o||o.role!=="after"||hlLive()[o.lid].lead!==p.link||hdDoneRec(iso,id)||hdDoneRec(iso,p.link)||(r.skip&&r.skip[p.link])) return ""; return p.link; }catch(e){ return ""; } }
+function hlWaitWho(id,iso){ const l=hlWaitOn(id,iso), j=l&&hhJobs()[l]; return j?hhWhoName(hdLive(iso).plan[l].who)+": "+j.label:""; }
+function hlWaitTag(st,done){ const w=(!done&&st&&st.house)?hlWaitWho(st.house,st.hdIso):""; return w?' <span class="cadtag" style="color:#92400e;border-color:#fde68a">🔗 after '+esc(w)+'</span>':''; }
+function hlWaitToast(st){ const w=(st&&st.house)?hlWaitWho(st.house,st.hdIso):""; if(!w) return false; if(typeof gwShowToast==="function") gwShowToast("This one waits for "+w+" 🔗"); return true; }
+let _hlRdy=null;   // {t, ids}: the "After" chores whose lead is done and that are still open, as of the last look (this page load only)
+function hlNudge(){ try{ const t=_todayStr(), r=hdLive(t); if(!r) return; const J=hhJobs(), R={};
+  Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id], o=p&&p.link&&J[id]&&J[p.link]&&hlOf(id); if(o&&o.role==="after"&&!hdDoneRec(t,id)&&hdDoneRec(t,p.link)) R[id]=p; });
+  const was=_hlRdy; _hlRdy={t:t,ids:R}; if(!was||was.t!==t||typeof gwShowToast!=="function") return;
+  Object.keys(R).forEach(function(id){ if(was.ids[id]) return; const p=R[id], d=hdDoneRec(t,p.link)||{}, mine=typeof kcKid!=="undefined"&&kcKid===p.who;
+    if(mine) gwShowToast(hhWhoName(d.who||J[p.link].who)+" finished "+J[p.link].label+". Your turn: "+J[id].label+" 🔗");
+    else if(typeof momHere==="function"&&momHere()) gwShowToast("🔗 "+hhWhoName(p.who)+"’s turn: "+J[id].label); }); }catch(e){} }
+// HLWAIT_END
 // HOUSEDAY_START — 🚪 the plan switched ON (Household by room, step 4 of DESIGN_household_rooms_2026-11-15 §4.3–4.5, §5, §6, §12; her
 // yes to "Switch on" 2026-11-17). Only when household/meta/engine.mode is "on" AND Take over is on (the lists come from the table):
 // with "off" or "preview" not one line below runs past its first test, so every list and every write is as it was.
@@ -17390,7 +17411,7 @@ function hdCovered(iso){ try{ if(!hdOn()||!hdMissedOn(iso)||!hdLive(iso)) return
 // Listen to today and the last 14 days (§5). Attached the first time the switch reads "on" on this device — never before.
 function hdAttach(){
   if(typeof db==="undefined"||!db||_hdDb===db||!hdOn()) return; _hdDb=db; const cut=hdAdd(_todayStr(),-14);
-  try{ db.ref("houseDay").orderByKey().startAt(cut).on("value",function(s){ houseDayData=s.val()||{}; _hdHeard=true; _hdM={}; try{ hhMaterialize(); }catch(e){} hdEnsure(); if(typeof renderAllSoon==="function") renderAllSoon(); },function(err){ hdRefused(_todayStr(),err); }); }catch(e){ hdRefused(_todayStr(),e); }
+  try{ db.ref("houseDay").orderByKey().startAt(cut).on("value",function(s){ houseDayData=s.val()||{}; _hdHeard=true; _hdM={}; try{ hhMaterialize(); }catch(e){} hdEnsure();/*HLWAIT*/ if(typeof hlNudge==="function") hlNudge();/*HLWAIT_*/ if(typeof renderAllSoon==="function") renderAllSoon(); },function(err){ hdRefused(_todayStr(),err); }); }catch(e){ hdRefused(_todayStr(),e); }
 }
 function hdTick(){ if(!hdOn()) return; hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
 try{ if(typeof setInterval==="function") setInterval(function(){ try{ hdTick(); }catch(e){} },60000); }catch(e){}
@@ -17439,6 +17460,7 @@ function hdLocked(slot,kid,d){ if(slot!=="chores"||!hdOn()||!hhIsKid(kid)||hdFit
 function hdToggle(slot,kid,i,st){
   if(!(typeof _rtMomTick!=="undefined"&&_rtMomTick)&&hdLocked(slot,kid,day)/*CAREGRID*/&&!st.hdOwn/*CAREGRID_*/){ if(typeof gwShowToast==="function") gwShowToast("House chores open when school work is done, or at "+rtFmtHour(rtAfternoonHour())+" 📚"); return; }
   const iso=st.hdIso, id=st.house, r=hdLive(iso), j=hhJobs()[id]; if(!r||!j) return;
+  /*HLWAIT*/if(!(typeof _rtMomTick!=="undefined"&&_rtMomTick)&&typeof hlWaitToast==="function"&&hlWaitToast(st)) return;/*HLWAIT_*/
   const d0=hdDoneRec(iso,id); if(d0&&d0.src==="list"){ if(!hdUnlist(slot,kid,id,iso)&&typeof gwShowToast==="function") gwShowToast("That one was checked off on Mom’s or Dad’s own list"); return; }
   const now=!d0, wk=activeWk(), _slB=slBefore(), P="houseDay/"+iso+"/done/"+id, b0=st.pts||0, label=st.label||j.label||"Chore", upd={};
   const b1=(now&&typeof rtFallPay==="function")?rtFallPay(st,st.hdLate||0,kid):b0;   // MISSEDDAY: a skipped turn pays 20% less a day
