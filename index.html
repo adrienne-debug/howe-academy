@@ -29888,7 +29888,7 @@ function hadjRoll(){ const J=hhJobs(); if(Object.keys(J).some(function(id){ cons
 //   5-day turns, the kids' 🧹 Ongoing list, the Kids today line, Mom's and Dad's turn, the tick and its stars. This block only names
 //   the file and fetches it once the page has started; the three places that show it ask with typeof (marked DUTY).
 HA_LAZY_FILES.duty="duty.js";
-try{ if(typeof window!=="undefined"&&typeof document!=="undefined"&&(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)) setTimeout(function(){ try{ haLazyLoad("duty").then(function(){ if(typeof renderAllSoon==="function") renderAllSoon(); },function(){}); }catch(e){} },1500); }catch(e){}
+try{ if(typeof window!=="undefined"&&typeof document!=="undefined"&&(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)) setTimeout(function(){ try{ haLazyLoad("duty").then(function(){ if(typeof renderAll==="function") renderAll(); },function(){}); }catch(e){} },1500); }catch(e){}
 // DUTY_END
 // MEDS_START — 💊 Medicines, slice 6 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05). Her words
 //   2026-11-17: "I would love for there to be an option per person to like add medicine reminders". Her answers 2026-11-18: who taps

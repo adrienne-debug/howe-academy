@@ -30,7 +30,7 @@ function mk(o) { o = o || {};
   const ctx = { console, Date, Math, JSON, Object, String, Number, Array,
     ROSTER: o.roster || ["lincoln", "ellis", "lucy", "julian"], HA_IS_HOWE: o.howe === undefined ? true : o.howe,
     _todayStr: () => w.today, nowTs: () => "3:05 PM", _dryRun: () => w.dry, esc: s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"),
-    renderAllSoon: () => { w.draws++; },
+    renderAllSoon: () => { w.soon = (w.soon || 0) + 1; }, renderAll: () => { w.draws++; },
     bankDirect: (kid, pts, note) => { const id = "bd" + (w.bank.length + 1); w.bank.push({ id, kid, pts, note }); return id; },
     bankDirectRemove: (kid, id) => { w.taken.push({ kid, id }); },
     db: o.noDb ? null : { ref: p => ({ set: v => { w.writes.push(["set", p, JSON.parse(JSON.stringify(v))]); }, remove: () => { w.writes.push(["remove", p]); }, update: v => { w.writes.push(["update", p, v]); },
@@ -108,7 +108,7 @@ console.log("\n── E · the door in index.html ──");
   const kc = SRC.slice(SRC.indexOf("function kcChoresHTML("), SRC.indexOf("function _kcLoadKid(")), kt = SRC.slice(SRC.indexOf("function mdCardKidsToday("), SRC.indexOf("function mdCardWin("));
   ok("the Ongoing list is under the kid's other lists; the trash line is right after 🧺 eve", kc.indexOf("dutyKidHTML") > kc.indexOf("rtSlotHTML(slot,k)") && kt.indexOf("dutyKtHTML") > kt.indexOf("🧺 eve") && kt.indexOf("dutyKtHTML") < kt.indexOf("if(chores.length)"));
   ok("duty.js ends with its ready flag (haLazyReady reads it)", DJS.endsWith('if(typeof window!=="undefined") window._haLazy_duty=true;\n'));
-  ok("sw.js keeps duty.js for offline, like the other lazy files", /\|numcheck\|duty\)\\\.js\$/.test(SW));
+  ok("sw.js keeps duty.js for offline, like the other lazy files", /\/\\\/\(duty\|classes\|/.test(SW));
   try { new vm.Script(DJS); ok("duty.js parses", true); } catch (e) { ok("duty.js parses", false, e.message); }
   ok("every database write in duty.js is behind db && !_dryRun()", cnt(DJS, "db.ref(path)") === 2 && /const live=\(typeof db!=="undefined"&&db&&!\(typeof _dryRun==="function"&&_dryRun\(\)\)\)/.test(DJS) && /if\(live\)\{ if\(was\.bid/.test(DJS) && /if\(live\) db\.ref\(path\)\.set\(rec\)/.test(DJS));
   let par = null, parSw = null; try { const g = f => cp.execSync("git show HEAD:" + f, { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).toString(); par = g("index.html"); parSw = g("sw.js"); } catch (e) { }

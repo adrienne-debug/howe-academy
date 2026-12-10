@@ -12,5 +12,5 @@ function out(s) {
     .replace(/^\/\/ DUTY_START[\s\S]*?^\/\/ DUTY_END\n/gm, "")
     .replace(/^[ \t]*\/\*DUTY\*\/[^\n]*\/\*DUTY_\*\/\n/gm, "");
 }
-function outSw(s) { return s.replace("|health|acttime|numcheck|duty)", "|health|acttime|numcheck)"); }
+function outSw(s) { return s.replace("/\\/(duty|classes|games|", "/\\/(classes|games|"); }
 module.exports = { out, outSw };
