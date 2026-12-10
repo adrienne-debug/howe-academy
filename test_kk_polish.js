@@ -1,0 +1,88 @@
+/*
+ * 🧭 KKPOLISH — the General Console's All grid, dressed like a finished product (Andrew's ask 2026-12-10: "decide how we could make
+ * this console mode simple like it is but look more ideal for the product"; of three mock-ups he picked "A: Polished grid").
+ * On the console only: a greeting + date, the grid on a white card, a badge and a progress line by each kid's name, a picture by each
+ * list name, the list for this time of day lit with NOW, done circles filled. Looks only: same rows, same circles, nothing saved,
+ * and the grid everywhere else (the full app's Schedule, Mom's Day) draws exactly as before.
+ *   run: node test_kk_polish.js
+ */
+"use strict";
+const fs=require("fs"), path=require("path"), vm=require("vm");
+const src=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+let pass=0, fail=0; const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+JSON.stringify(x).slice(0,400)+")":"")); } };
+
+// ── the CSS block ──
+const A=src.indexOf("/* KKPOLISH_START"), B=src.indexOf("/* KKPOLISH_END */");
+ok("the CSS block is marked, once, in the page's stylesheet",A>0&&B>A&&src.split("/* KKPOLISH_START").length===2&&A<src.indexOf("</style>",A)&&src.lastIndexOf("<script",A)<src.lastIndexOf("<style",A));
+const css=src.slice(src.indexOf("*/",A)+2,B);
+const rules=css.split("}").map(r=>r.trim()).filter(Boolean).map(r=>{ const i=r.indexOf("{"); return [r.slice(0,i).trim(),r.slice(i+1).trim()]; });
+ok("every rule is for the console's grid only (each selector starts with body.kioskr #sl-grid)",rules.length>=10&&rules.every(r=>r[0].split(",").every(s=>/^body\.kioskr #sl-grid /.test(s.trim()))),rules.map(r=>r[0]));
+ok("cheap for a slow tablet: no animation, transition, shadow, blur, gradient or image",!/animation|transition|box-shadow|filter|gradient|url\(/.test(css));
+ok("the circles keep their size (no width/height on .sl-dot here)",!rules.some(r=>/\.sl-dot/.test(r[0])&&/width|height|font-size/.test(r[1])));
+ok("the grid everywhere else is as it was",src.indexOf(".sl-dot{width:30px;height:30px;border-radius:50%;")>0&&src.indexOf(".sl-header{display:grid;grid-template-columns:70px repeat(4,1fr);margin-bottom:4px}")>0);
+
+// ── the script block, run with a small stand-in family ──
+const J=src.indexOf("// KKPOLISH_START"), K=src.indexOf("// KKPOLISH_END");
+ok("the script block is marked, once",J>0&&K>J&&src.split("// KKPOLISH_START").length===2);
+const blk=src.slice(J,K);
+ok("it reads only: no database, no storage, no save",!/\bdb\b|\.set\(|\.update\(|\.remove\(|localStorage|HA_LS\.setItem|slSave/.test(blk.replace(/^\/\/.*$/gm,"")));
+const R0=src.indexOf("function renderSkylight(){"), R1=src.indexOf("// ── TAB ROUTING", R0);
+const D0=src.indexOf("function slDotHTML("), D1=src.indexOf("// KIDBAR_END", D0);
+ok("found renderSkylight and slDotHTML",R0>0&&R1>R0&&D0>0&&D1>D0);
+function world(o){
+  const els={}; const el=id=>els[id]||(els[id]={style:{},className:"",textContent:"",innerHTML:""});
+  const done=o.done||{};
+  const w={ console, Date:o.Date||Date, document:{getElementById:el},
+    SL_KIDS:["kid_a","kid_b","kid_c","kid_d"], SL_KLBL:{kid_a:"Ann",kid_b:"Bo",kid_c:"Cy",kid_d:"Di"},
+    SL_KCOL:{kid_a:"#2563eb",kid_b:"#16a34a",kid_c:"#db2777",kid_d:"#ea580c"},
+    SL_SLBL:{morning:"Morning",afternoon:"Afternoon",chores:"Chores",evening:"Evening"},
+    kid:"all", momModeActive:false, tab:"schedule", schedShowAdmin:false, schedShowHistory:false, schedShowPace:false, schedShowBoard:false, schedShowPeek:false,
+    day:o.day||"thu", _todayDay:"thu",
+    activeSlots:()=>o.slots||["morning","afternoon","chores","evening"],
+    slCellState:(s,k)=>({done:!!done[s+"/"+k],ts:"9:00 AM"}), getSlot:(k,s)=>({done:!!done[s+"/"+k],ts:""}), morningComplete:(k)=>!!done["morning/"+k],
+    esc:s=>String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),
+    _kioskR:()=>!!o.console, els };
+  vm.createContext(w);
+  vm.runInContext(blk+"\n"+src.slice(D0,D1)+"\n"+src.slice(R0,R1),w);
+  return w;
+}
+const at=h=>{ const RD=Date; return class extends RD{ constructor(...a){ if(a.length) super(...a); else super(2026,11,10,h,5,0); } }; };   // Thursday, December 10, 2026
+const done={"morning/kid_a":1,"chores/kid_a":1,"morning/kid_b":1,"afternoon/kid_b":1,"chores/kid_b":1,"evening/kid_b":1};
+
+// the full app: exactly the old grid
+let w=world({console:false,done,Date:at(9)}); w.renderSkylight(); let g=w.els["sl-grid"].innerHTML;
+ok("the full app's grid has none of the dressing",g.indexOf("kkp-")<0&&g.indexOf("Good ")<0&&g.indexOf("NOW")<0,g.slice(0,200));
+ok("the full app's grid is the old markup: plain names, plain list names, tinted done circles",
+  g.indexOf('<div class="sl-header"><div></div><div style="color:#2563eb">Ann</div>')===0&&g.indexOf('<div class="sl-row"><div class="sl-label">Morning</div>')>0&&g.indexOf("background:#2563eb22;border-color:#2563eb;color:#2563eb")>0,g.slice(0,300));
+const dots=h=>(h.match(/class="sl-dot /g)||[]).length, ticks=h=>(h.match(/>✓<\/div>/g)||[]).length;
+const plain=g;
+
+// the console, 9 AM
+w=world({console:true,done,Date:at(9)}); w.renderSkylight(); g=w.els["sl-grid"].innerHTML;
+ok("the console greets by the clock and shows the date",g.indexOf('<div class="kkp-hello">Good morning</div><div class="kkp-date">Thursday, December 10</div>')>0,g.slice(0,200));
+ok("the grid sits on one card that opens and closes",g.split('<div class="kkp-card">').length===2&&/<\/div><\/div>$/.test(g));
+ok("the same circles: as many, and as many ticked, as the full app draws",dots(g)===16&&dots(g)===dots(plain)&&ticks(g)===6&&ticks(g)===ticks(plain),[dots(g),ticks(g)]);
+ok("each kid has a badge with their first letter in their colour, and their name",["Ann","Bo","Cy","Di"].every((n,i)=>g.indexOf('<span class="kkp-av" style="background:'+["#2563eb","#16a34a","#db2777","#ea580c"][i]+'">'+n[0]+'</span><span class="kkp-nm">'+n+'</span>')>0));
+const bars=(g.match(/<span class="kkp-bar"><i style="width:(\d+)%/g)||[]).map(x=>+/(\d+)%/.exec(x)[1]);
+ok("the line under a name is lists done of today's lists (2 of 4, 4 of 4, none, none)",JSON.stringify(bars)==="[50,100,0,0]",bars);
+ok("each list name has its picture",["\u{1F305}","☀️","\u{1F9F9}","\u{1F319}"].every((e,i)=>g.indexOf('<span class="kkp-em">'+e+'</span><span>'+(i===0?'<span class="kkp-tag">NOW</span>':'')+["Morning","Afternoon","Chores","Evening"][i]+'</span>')>0));
+ok("9 AM: Morning is the one lit row",g.split("kkp-now").length===2&&g.indexOf('<div class="sl-row kkp-now"><div class="sl-label"><span class="kkp-em">\u{1F305}')>0);
+ok("a done circle is filled with the kid's colour, a white tick; no tinted ones",g.indexOf("background:#2563eb;border-color:#2563eb;color:#fff")>0&&g.indexOf("#2563eb22")<0);
+ok("the header and the rows still have a blank corner + four cells each (the grid's columns hold)",(g.match(/<div class="sl-cell">/g)||[]).length===16&&g.indexOf('<div class="sl-header"><div></div>')>0);
+ok("inside the names row the dressing is spans, not divs (the row's own text rule is for its divs)",!/<div/.test(g.slice(g.indexOf('<div class="sl-header"><div></div>')+35,g.indexOf('<div class="sl-row')).replace(/<div style="color:#[0-9a-f]{6}">/g,"")));
+
+// other times of day
+w=world({console:true,done,Date:at(13)}); w.renderSkylight(); g=w.els["sl-grid"].innerHTML;
+ok("1 PM: Good afternoon, Afternoon lit",g.indexOf("Good afternoon")>0&&g.indexOf('<div class="sl-row kkp-now"><div class="sl-label"><span class="kkp-em">☀️')>0&&g.split("kkp-now").length===2);
+w=world({console:true,done,Date:at(19)}); w.renderSkylight(); g=w.els["sl-grid"].innerHTML;
+ok("7 PM: Good evening, Evening lit",g.indexOf("Good evening")>0&&g.indexOf('<div class="sl-row kkp-now"><div class="sl-label"><span class="kkp-em">\u{1F319}')>0&&g.split("kkp-now").length===2);
+w=world({console:true,done,Date:at(9),slots:["afternoon","chores"]}); w.renderSkylight(); g=w.els["sl-grid"].innerHTML;
+ok("a day with no Morning list: no row is lit, the lines count only today's lists",g.indexOf("kkp-now")<0&&g.indexOf("NOW")<0&&(g.match(/class="sl-row/g)||[]).length===2&&g.indexOf('width:50%;background:#2563eb')>0);
+w=world({console:true,done,Date:at(9),day:"wed"}); w.renderSkylight(); g=w.els["sl-grid"].innerHTML;
+ok("another day than today: no row is lit",g.indexOf("kkp-now")<0);
+w=world({console:true,done,Date:at(9),slots:[]}); w.renderSkylight();
+ok("a day with every list off: the panel hides as before",w.els["skylight-panel"].style.display==="none");
+
+ok("no \u{1F500} anywhere in index.html",src.indexOf("\u{1F500}")<0);
+console.log("\n"+pass+" passed, "+fail+" failed");
+process.exit(fail?1:0);

@@ -432,6 +432,23 @@ body.kioskr #kiosk-tabs{display:flex;gap:6px;padding:8px 12px;background:#fff;bo
 .kk-tab.active{background:var(--header);border-color:var(--header);color:#fff}
 body.kioskr #kiosk-view{padding:12px}
 body.kioskr #kiosk-view .store-card,body.kioskr #kiosk-view .bank-card{margin:0 auto;max-width:640px}
+/* KKPOLISH_START — the General Console's All grid, dressed like a finished product (Andrew's ask 2026-12-10: "decide how we could make this console mode simple like it is but look more ideal for the product"; of three mock-ups he picked "A: Polished grid"). The same grid and the same circles, on the console only (body.kioskr): a greeting and the date on top, the grid on a white rounded card, each kid's name under a round badge in their colour with a thin line that fills as their lists get done, a little picture by each list name, and the list for this time of day lit with a NOW tag. A done circle is filled with the kid's colour. Looks only — the rows, the taps and what is saved are as they were; the markup is kkPolish* in the script. */
+body.kioskr #sl-grid .kkp-top{padding:2px 6px 12px}
+body.kioskr #sl-grid .kkp-hello{font-family:'Fraunces',serif;font-size:clamp(24px,min(3.2vw,5vh),38px);font-weight:700;line-height:1.15}
+body.kioskr #sl-grid .kkp-date{font-size:clamp(14px,min(1.7vw,2.7vh),20px);font-weight:500;color:var(--muted)}
+body.kioskr #sl-grid .kkp-card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:12px 10px 10px}
+body.kioskr #sl-grid .kkp-card .sl-header{margin-bottom:8px;padding:0 8px}
+body.kioskr #sl-grid .kkp-card .sl-row{padding:0 8px;border-radius:14px;min-height:clamp(46px,min(9vw,13.5vh),120px)}
+body.kioskr #sl-grid .kkp-card .sl-row.kkp-now{background:#fdf6e7}
+body.kioskr #sl-grid .kkp-av{display:flex;align-items:center;justify-content:center;margin:0 auto 4px;width:clamp(32px,min(4.4vw,7vh),56px);height:clamp(32px,min(4.4vw,7vh),56px);border-radius:50%;color:#fff;font-size:clamp(15px,min(2vw,3.2vh),25px);font-weight:700}
+body.kioskr #sl-grid .kkp-nm{display:block}
+body.kioskr #sl-grid .kkp-bar{display:block;margin:6px auto 0;width:70%;max-width:120px;height:7px;border-radius:99px;background:#eeebe5;overflow:hidden}
+body.kioskr #sl-grid .kkp-bar i{display:block;height:100%;border-radius:99px}
+body.kioskr #sl-grid .kkp-card .sl-label{display:flex;align-items:center;gap:10px}
+body.kioskr #sl-grid .kkp-em{font-size:1.25em;line-height:1}
+body.kioskr #sl-grid .kkp-tag{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;color:#b7791f;line-height:1.1}
+body.kioskr #sl-grid .kkp-card .sl-dot{background:#fff}
+/* KKPOLISH_END */
 .kk-confirm{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:400;display:flex;align-items:center;justify-content:center;padding:18px}
 .kk-confirm-box{background:#fff;border-radius:18px;padding:22px 20px;width:100%;max-width:420px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .kk-confirm-title{font-family:'Fraunces',serif;font-size:24px;font-weight:700;margin-bottom:6px}
@@ -6079,6 +6096,38 @@ function toggleSlot(who,slot){
   if(tab==="schedule"){ const c=document.getElementById("content"); if(c) renderSchedule(c); }
 }
 
+// KKPOLISH_START — the General Console's All grid, dressed like a finished product (Andrew's ask 2026-12-10: "decide how we could
+// make this console mode simple like it is but look more ideal for the product"; he picked the "A: Polished grid" mock-up). On the
+// General Console only (_kioskR), renderSkylight's All grid asks these for its extra dressing: a greeting and the date, a round
+// badge + a progress line by each kid's name (lists done of today's lists — the same slCellState the circles show), a picture by each
+// list name, and which list is NOW by the clock (Morning before noon, Afternoon until 6 PM, then Evening; only on today, only if that
+// list is on today). Reads only — nothing is saved, no tap is added or changed; the full app's grid and Mom's Day draw as before.
+const KKP_EMO={morning:"\u{1F305}",afternoon:"\u2600\uFE0F",chores:"\u{1F9F9}",evening:"\u{1F319}"};
+function kkPolishOn(){ try{ return _kioskR(); }catch(e){ return false; } }
+function kkPolishNow(d){
+  try{
+    if(day!==_todayDay) return "";
+    const h=(d||new Date()).getHours(), s=h<12?"morning":(h<18?"afternoon":"evening");
+    return activeSlots().indexOf(s)>=0?s:"";
+  }catch(e){ return ""; }
+}
+function kkPolishTopHTML(d){
+  d=d||new Date(); const h=d.getHours();
+  let ds=""; try{ ds=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); }catch(e){}
+  return '<div class="kkp-top"><div class="kkp-hello">Good '+(h<12?"morning":(h<18?"afternoon":"evening"))+'</div><div class="kkp-date">'+ds+'</div></div>';
+}
+function kkPolishNameHTML(k2){
+  const col=SL_KCOL[k2]||"#666", nm=String(SL_KLBL[k2]||k2), sl=activeSlots();
+  let dn=0; sl.forEach(s=>{ try{ if(slCellState(s,k2).done) dn++; }catch(e){} });
+  const pct=sl.length?Math.round(dn/sl.length*100):0;
+  return '<span class="kkp-av" style="background:'+col+'">'+esc(nm.charAt(0).toUpperCase())+'</span><span class="kkp-nm">'+nm+'</span>'+
+    '<span class="kkp-bar"><i style="width:'+pct+'%;background:'+col+'"></i></span>';
+}
+function kkPolishLabelHTML(slot,now){
+  return '<span class="kkp-em">'+(KKP_EMO[slot]||"")+'</span><span>'+(now?'<span class="kkp-tag">NOW</span>':'')+SL_SLBL[slot]+'</span>';
+}
+// KKPOLISH_END
+
 function renderSkylight(){
   const panel=document.getElementById("skylight-panel");
   const alertEl=document.getElementById("sl-alert");
@@ -6110,20 +6159,21 @@ function renderSkylight(){
   // ALL VIEW
   if(kid==="all"){
     gridEl.style.display="block"; indEl.style.display="none";
-    let h2='<div class="sl-header"><div></div>';
+    const kp=(typeof kkPolishOn==="function"&&kkPolishOn()), kpNow=kp?kkPolishNow():"";   // KKPOLISH: the General Console's dressed grid
+    let h2=(kp?kkPolishTopHTML()+'<div class="kkp-card">':'')+'<div class="sl-header"><div></div>';
     SL_KIDS.forEach(k2=>{
-      h2+='<div style="color:'+SL_KCOL[k2]+'">'+SL_KLBL[k2]+'</div>';
+      h2+='<div style="color:'+SL_KCOL[k2]+'">'+(kp?kkPolishNameHTML(k2):SL_KLBL[k2])+'</div>';
     });
     h2+='</div>';
     activeSlots().forEach(slot=>{
       const pulse=slot==="morning"&&mornAlert&&mornUndone;
-      h2+='<div class="sl-row"><div class="sl-label">'+SL_SLBL[slot]+'</div>';
+      h2+='<div class="sl-row'+(kp&&slot===kpNow?' kkp-now':'')+'"><div class="sl-label">'+(kp?kkPolishLabelHTML(slot,slot===kpNow):SL_SLBL[slot])+'</div>';
       SL_KIDS.forEach(k2=>{
-        h2+='<div class="sl-cell">'+slDotHTML(k2,slCellState(slot,k2),pulse)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day
+        h2+='<div class="sl-cell">'+slDotHTML(k2,slCellState(slot,k2),pulse,kp)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day · KKPOLISH: a done circle is filled on the console
       });
       h2+='</div>';
     });
-    gridEl.innerHTML=h2;
+    gridEl.innerHTML=h2+(kp?'</div>':'');
 
   } else {
     // INDIVIDUAL VIEW
@@ -21378,11 +21428,11 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
 // The All tab's light state for one kid + slot on the global `day` (moved verbatim out of renderSkylight).
 function slCellState(slot,k2){ return slot==="morning"?{done:morningComplete(k2,day),ts:getSlot(k2,"morning").ts}:(rtIsMulti(slot)?{done:rtComplete(slot,k2,day),ts:getSlot(k2,slot).ts}:getSlot(k2,slot)); }
 // The All tab's light (moved verbatim out of renderSkylight).
-function slDotHTML(k2,s,pulse){
+function slDotHTML(k2,s,pulse,solid){   // KKPOLISH: solid (the General Console's All grid only) fills a done circle with the kid's colour, a white tick
   const cls=s.done?"done":(pulse?"alert":"");
-  const bg=s.done?SL_KCOL[k2]+"22":"";
+  const bg=s.done?(solid?SL_KCOL[k2]:SL_KCOL[k2]+"22"):"";
   const bc=s.done?SL_KCOL[k2]:"";
-  return '<div class="sl-dot '+cls+'" style="'+(s.done?'background:'+bg+';border-color:'+bc+';color:'+SL_KCOL[k2]:'')+(s.done?'':';cursor:default')+'" title="'+(s.done?s.ts:'Not checked')+'">'+( s.done?"✓":"")+'</div>';
+  return '<div class="sl-dot '+cls+'" style="'+(s.done?'background:'+bg+';border-color:'+bc+';color:'+(solid?'#fff':SL_KCOL[k2]):'')+(s.done?'':';cursor:default')+'" title="'+(s.done?s.ts:'Not checked')+'">'+( s.done?"✓":"")+'</div>';
 }
 // KIDBAR_END
 
