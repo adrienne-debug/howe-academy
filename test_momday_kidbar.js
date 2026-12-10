@@ -138,7 +138,7 @@ console.log("\n── wiring ──");
 {
   const md = slice("renderMomsDay");
   ok("Mom's Day renders Kids-today in bank mode in place of the separate Star Bank card", /mdCardKidsToday\(today,isSchoolDay,true\)/.test(md) && md.indexOf("mdCardStarBank(true);\n  h+=mdCardKidsToday") < 0);
-  ok("the All tab still draws its lights with the shared helpers", /slDotHTML\(k2,slCellState\(slot,k2\),pulse\)/.test(slice("renderSkylight")));
+  ok("the All tab still draws its lights with the shared helpers", /slDotHTML\(k2,slCellState\(slot,k2\),pulse(,kp)?\)/.test(slice("renderSkylight")));   // KKPOLISH (2026-12-10): the General Console passes a 4th "filled" flag; same helpers
   ok("no kid names hard-coded in the KIDBAR block", !/lincoln|ellis|lucy|julian|taylor|caleb|zuri|david/i.test(src.slice(src.indexOf("// KIDBAR_START"), src.indexOf("// KIDBAR_END"))));
 }
 
