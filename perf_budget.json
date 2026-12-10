@@ -1,10 +1,10 @@
 {
   "_readme": "Baseline for test_perf_budget.js (PLAN_lg_performance_2026-11-08.md, Part 1). To accept growth on purpose run `node perf_budget_measure.js --reason \"<one line: why>\"` — it rewrites these numbers and adds a history line. Line numbers are where each interval was when measured; the key is what matches.",
   "measuredOn": "2026-12-10",
-  "commit": "7dc4d8f",
+  "commit": "2f8f7cf",
   "indexHtml": {
-    "bytes": 8923925,
-    "gzipBytes": 2743871,
+    "bytes": 8950968,
+    "gzipBytes": 2753181,
     "slackBytes": 61440
   },
   "lazyFiles": {
@@ -29,8 +29,8 @@
       "gzipBytes": 22594
     },
     "duty.js": {
-      "bytes": 9951,
-      "gzipBytes": 3928
+      "bytes": 12047,
+      "gzipBytes": 4684
     },
     "eic.js": {
       "bytes": 69600,
@@ -169,8 +169,8 @@
       "gzipBytes": 15053
     },
     "house.js": {
-      "bytes": 630784,
-      "gzipBytes": 190260
+      "bytes": 631538,
+      "gzipBytes": 190609
     },
     "la_unit.js": {
       "bytes": 16485,
@@ -275,147 +275,154 @@
   "shortIntervals": [
     {
       "file": "index.html",
-      "line": 1736,
+      "line": 1781,
       "periodMs": 20000,
       "purpose": "FAMCFG_GUARD 'Loading your family…' screen retries every 20 s — only when family-config.js failed to load (no boot)",
       "key": "index.html||function(){if(navigator.onLine!==false)a|20000"
     },
     {
       "file": "index.html",
-      "line": 5287,
+      "line": 5333,
       "periodMs": 20000,
       "purpose": "codeVersion reload-when-idle retry — only while a new deploy is waiting for the device to be idle",
       "key": "index.html|_haCvTimer|function(){haCvReloadWhenIdle(_haCvPendi|20000"
     },
     {
       "file": "index.html",
-      "line": 5345,
+      "line": 5391,
       "periodMs": 20000,
       "purpose": "new-week reload-when-idle retry — only while a week change is waiting for the device to be idle",
       "key": "index.html|_haWkTimer|function(){haWkReloadWhenIdle(_haWkPendi|20000"
     },
     {
       "file": "index.html",
-      "line": 6287,
+      "line": 6170,
+      "periodMs": 15000,
+      "purpose": "KKPOLISH General Console clock, greeting and NOW row, every 15 s — starts only once the console (?kiosk=general) draws its top bar; text and one class only",
+      "key": "index.html|kkPolishTimer|kkPolishTick|15000"
+    },
+    {
+      "file": "index.html",
+      "line": 6400,
       "periodMs": 30,
       "purpose": "School-schedule drag auto-scroll near the top/bottom edge — only while a finger is dragging",
       "key": "index.html|_ssD.timer|function(){constd=_ssD;if(!d)return;cons|30"
     },
     {
       "file": "index.html",
-      "line": 6809,
+      "line": 7042,
       "periodMs": 15000,
       "purpose": "kiosk-routines idle check (back to 'all' after no touch) — only on a kiosk-routines device",
       "key": "index.html||function(){if(!_kioskR()||(kid===\"all\"&&|15000"
     },
     {
       "file": "index.html",
-      "line": 7738,
+      "line": 7971,
       "periodMs": 26,
       "purpose": "celebration points count-up animation — a second or two, then cleared",
       "key": "index.html|_celebPtsTimer|()=>{shown=Math.min(target,shown+step);p|26"
     },
     {
       "file": "index.html",
-      "line": 13487,
+      "line": 13720,
       "periodMs": 2200,
       "purpose": "brain-break alarm repeat tone — only while a finished brain break is ringing (stops after 60 s)",
       "key": "index.html|bbAlarmInt|function(){if(Date.now()-bbAlarmT0>60000|2200"
     },
     {
       "file": "index.html",
-      "line": 13548,
+      "line": 13781,
       "periodMs": 500,
       "purpose": "brain-break countdown display — only while a brain break is running",
       "key": "index.html|bbTimerInt|()=>{constel=document.getElementById(\"bb|500"
     },
     {
       "file": "index.html",
-      "line": 20030,
+      "line": 20284,
       "periodMs": 30000,
       "purpose": "🍳 kitchen prep countdown text tick — ALWAYS ON from boot (30 s), cheap: text only",
       "key": "index.html||kitPrepCdTick|30000"
     },
     {
       "file": "index.html",
-      "line": 32863,
+      "line": 33117,
       "periodMs": 150,
       "purpose": "roadmap book chip waits for library.js to load (150 ms × 60 max), then clears",
       "key": "index.html|t|function(){n++;constT=window._lbTest;if(|150"
     },
     {
       "file": "index.html",
-      "line": 58437,
+      "line": 58691,
       "periodMs": 1000,
       "purpose": "Envirothon test clock — only while a station test is open",
       "key": "index.html|envtTick|envtTimer|1000"
     },
     {
       "file": "index.html",
-      "line": 62290,
+      "line": 62544,
       "periodMs": 100,
       "purpose": "Envirothon flashcard timer (100 ms) — only while a flashcard is shown",
       "key": "index.html|envFlash.timer|envFlashTick|100"
     },
     {
       "file": "index.html",
-      "line": 73373,
+      "line": 73627,
       "periodMs": 250,
       "purpose": "TTS voice-list wait (some webOS builds never fire voiceschanged) — clears when voices load",
       "key": "index.html|iv|function(){if(_ttsVoicesLoaded())run();}|250"
     },
     {
       "file": "index.html",
-      "line": 73968,
+      "line": 74222,
       "periodMs": 100,
       "purpose": "Match game clock — only while a round is running",
       "key": "index.html|window._matchTick|()=>{if(!matchState||matchState.endTs||m|100"
     },
     {
       "file": "index.html",
-      "line": 75348,
+      "line": 75602,
       "periodMs": 100,
       "purpose": "Match game clock restarted after a gate closes — only while a round is running",
       "key": "index.html|window._matchTick|()=>{if(!matchState||matchState.endTs||m|100"
     },
     {
       "file": "index.html",
-      "line": 80077,
+      "line": 80331,
       "periodMs": 500,
       "purpose": "check-in (ck) session timer display — clears itself when the card is gone",
       "key": "index.html|ckTimerIv|()=>{constel=document.getElementById(\"ck|500"
     },
     {
       "file": "index.html",
-      "line": 82631,
+      "line": 82885,
       "periodMs": 40,
       "purpose": "ABC Train levels 3–5: edge-scroll of the track/page while a car is being dragged (started on pointerdown, cleared on drop/cancel; idle otherwise)",
       "key": "index.html|edge|()=>{if(!moved)return;try{if(tr){constb=|40"
     },
     {
       "file": "index.html",
-      "line": 95451,
+      "line": 95705,
       "periodMs": 200,
       "purpose": "Math Sprint 60 s run timer (200 ms) — only while a sprint runs",
       "key": "index.html|msTimer|()=>{msTimerLeft=msLeftSec();if(msTimerL|200"
     },
     {
       "file": "index.html",
-      "line": 96777,
+      "line": 97031,
       "periodMs": 250,
       "purpose": "Mental-math says tick (250 ms) — only while a run is going",
       "key": "index.html|msaysTick|msaysOnTick|250"
     },
     {
       "file": "index.html",
-      "line": 97133,
+      "line": 97387,
       "periodMs": 1000,
       "purpose": "worksheet sprint live timer — only while a sprint sheet is timing",
       "key": "index.html|st.timerId|()=>{st.remaining--;sprintLivePaint(shee|1000"
     },
     {
       "file": "index.html",
-      "line": 101396,
+      "line": 101650,
       "periodMs": 1000,
       "purpose": "🔔 bbWatch — ALWAYS ON from boot, every 1 s on every device: watches every brain break (biggest battery cost of the list)",
       "key": "index.html||bbWatch|1000"
@@ -972,6 +979,12 @@
       "commit": "7dc4d8f",
       "indexBytes": 8923925,
       "reason": "Andrew's OK 2026-12-10: main was already 63 KB over after the 12-09 merges (General Console, linked chores step 2, room pickups); plus the DUTY door for the kids' Ongoing list (duty.js is lazy)"
+    },
+    {
+      "date": "2026-12-10",
+      "commit": "2f8f7cf",
+      "indexBytes": 8950968,
+      "reason": "The General Console's clock (KKPOLISH, PR 692) ticks every 15 s; it starts only on the console (?kiosk=general), a plugged-in shared tablet, never on a phone. Accepted 2026-12-10."
     }
   ]
 }
