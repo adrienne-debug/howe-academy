@@ -326,6 +326,11 @@ body.kioskr .kkl-tab{flex:1 1 0;min-width:120px;padding:14px 8px;border-radius:1
 body.kioskr .kkl-tab.on{background:var(--kkl-col);color:#fff}
 body.kioskr .kkl-tab.kkl-corner{background:var(--header);color:#fff}
 /* KKLIST_END */
+/* KKOPEN_START — a circle in the General Console's All grid opens that kid's page on that list (Andrew's ask 2026-12-10: "if I click the afternoon circle for Lincoln, that when it opens up Lincoln's chores, it shows his afternoon version, so that way it could save an extra click"). The circle's square shows it can be tapped and gives the quiet press the names have (KKPRESS: no blue flash, a small dip while the finger is down). Console only. */
+body.kioskr #sl-grid .kko-tap,body.kioskr #sl-grid .kko-tap .sl-dot{cursor:pointer!important}
+body.kioskr #sl-grid .kko-tap{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transition:transform .12s ease,opacity .12s ease}
+body.kioskr #sl-grid .kko-tap:active{transform:scale(.94);opacity:.65}
+/* KKOPEN_END */
 .kc-quick{display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:10px 6px!important;font-size:12px!important}
 .kc-quick-e{font-size:30px;line-height:1}
 @media (max-width:640px){.kc-little .gcal-month-day.lay{min-height:64px} .kc-little .gcal-month-day.lay .gmd-line{width:11px;height:11px}}
@@ -6273,7 +6278,7 @@ function renderSkylight(){
       const pulse=slot==="morning"&&mornAlert&&mornUndone;
       h2+='<div class="sl-row'+(kp&&slot===kpNow?' kkp-now':'')+'"'+(kp?' data-kkp="'+slot+'"':'')+'><div class="sl-label">'+(kp?kkPolishLabelHTML(slot):SL_SLBL[slot])+'</div>';
       SL_KIDS.forEach(k2=>{
-        h2+='<div class="sl-cell">'+slDotHTML(k2,slCellState(slot,k2),pulse,kp)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day · KKPOLISH: a done circle is filled on the console
+        h2+='<div class="sl-cell'+((kp&&typeof kkOpenAttr==="function")?kkOpenAttr(k2,slot):'')+'">'+slDotHTML(k2,slCellState(slot,k2),pulse,kp)+'</div>';   // 🧒 KIDBAR: shared with Mom's Day · KKPOLISH: a done circle is filled on the console · KKOPEN: on the console a circle opens that kid's page on that list
       });
       if(kpar) h2+=kkParCellsHTML(slot,kpar);
       h2+='</div>';
@@ -6910,6 +6915,20 @@ function kkListTopDraw(){
   }catch(e){}
 }
 // KKLIST_END
+// KKOPEN_START — a circle in the General Console's All grid opens that kid's page on that list (Andrew's ask 2026-12-10: "if I click
+// the afternoon circle for Lincoln, that when it opens up Lincoln's chores, it shows his afternoon version, so that way it could save
+// an extra click instead of me clicking his name … Obviously his name, it would open to where it is actively, but if I clicked those
+// other areas, it would imply that that's where I would want it to open at"). On the console's All grid only, a kid's circle (which
+// did nothing when tapped) picks that list (kkListPick, the same page memory a button at the bottom of the page sets) and then does
+// the name's own tap (kkSel). The name still opens the list for the time of day. It never ticks anything: the circle shows, the page
+// is where a job is ticked. Mom's and Dad's circles are as they were. Nothing is saved.
+function kkOpenAttr(k,slot){ return ' kko-tap" onclick="kkOpenList(\''+k+'\',\''+slot+'\')'; }
+function kkOpenList(k,slot){
+  try{ if(!_kioskR()||ROSTER.indexOf(k)<0) return; }catch(e){ return; }
+  kkListPick={kid:k,slot:slot,at:Date.now()};
+  kkSel(k);
+}
+// KKOPEN_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
