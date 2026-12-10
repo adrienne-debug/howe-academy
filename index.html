@@ -6660,7 +6660,7 @@ function kkQuickOn(k){
   try{ return _kioskR()&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!(typeof kcPlay!=="undefined"&&kcPlay)&&activeSlots().length>0; }catch(e){ return false; }
 }
 function kkQuickHTML(k){
-  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k)+'</div>';
+  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k).split('\u{1F4D6} My school cards \u203A').join('\u{1F9D2} My corner \u203A')+'</div>';   // KKCORNER (his ask 2026-12-09, once it was live: "instead of it saying my school cards it should say my corner"): on the console's quick lists the way out reads 🧒 My corner — the same button, the same tap; the full app's ✅ My Lists keeps 📖 My school cards
 }
 // KKQUICK_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
@@ -8486,7 +8486,7 @@ function hqCopy(url,btnId){
 }
 const HQ_SCREENS=[
   ["\u{1F9F8}","School room tablet","kiosk=play","Toy checkout console — stations and bins only"],
-  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 📖 My school cards for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
+  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 🧒 My corner for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
   ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
