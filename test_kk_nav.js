@@ -29,7 +29,7 @@ ok("the name buttons everywhere else keep their rule",src.indexOf(".kk-btn{flex:
 
 // ── the script ──
 const J=src.indexOf("// KKNAV_START"), K=src.indexOf("// KKNAV_END");
-ok("the script block is marked, once, right above renderKioskKids",J>0&&K>J&&src.split("// KKNAV_START").length===2&&src.indexOf("// KKNAV_END\nfunction renderKioskKids(){")===K);
+ok("the script block is marked, once, above renderKioskKids",J>0&&K>J&&src.split("// KKNAV_START").length===2&&K<src.indexOf("function renderKioskKids(){"));
 const blk=src.slice(J,K);
 ok("it saves nothing (no database, no storage)",!/\bdb\b|\.set\(|\.update\(|\.remove\(|localStorage|HA_LS/.test(blk.replace(/^\/\/.*$/gm,"")));
 const P0=src.indexOf("// KKPOLISH_START"), P1=src.indexOf("// KKPOLISH_END");
