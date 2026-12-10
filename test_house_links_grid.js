@@ -22,7 +22,10 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const HG = require(path.join(__dirname, "test_fixtures", "links_grid_out.js"));
-const INDEX = path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8"), HJS = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
+// 🔗 HLWAIT (step 3, 2026-12-09: an "After" chore waits for its lead) is a newer step, taken out of every copy here; test_house_links_wait.js checks it.
+const HWT = require(path.join(__dirname, "test_fixtures", "links_wait_out.js"));
+const INDEX = path.join(os.tmpdir(), "links_grid_now_" + process.pid + ".html"), SRC = HWT.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), HJS = HWT.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+fs.writeFileSync(INDEX, SRC); process.on("exit", () => { try { fs.unlinkSync(INDEX); } catch (e) { } });
 const B_SRC = HG.out(SRC), B_HJS = HG.outHouse(HJS);
 const FX = HW.FX;
 let pass = 0, fail = 0;
