@@ -168,7 +168,7 @@ async function open(link,o){
     for(const W of [X,Y]){ W.paint(); }
     ok(label+": (the boot paint is not the Corner; no database yet)",X.D.run("tab")!=="kids"&&X.tile()===null&&!X.db(),X.D.run("tab"));
     for(const W of [X,Y]){ W.clock.now+=20000; await W.signIn(); await W.live(3000);
-      W.D.run('__HARNESS_NO_RENDER=false; try{ '+(link==="tablet"?'kkTouch(); kkSel("'+KA+'")':'haMomOff(); showTab("kids"); kcPick("'+KA+'")')+' }finally{ __HARNESS_NO_RENDER=true; }');
+      W.D.run('__HARNESS_NO_RENDER=false; try{ '+(link==="tablet"?'kkTouch(); kkSel("'+KA+'"); kcCalSet("today","'+KA+'")':'haMomOff(); showTab("kids"); kcPick("'+KA+'")')+' }finally{ __HARNESS_NO_RENDER=true; }');
       await W.live(3000); }
     ok(label+": 🧹 1 job at once (both trees)",X.jobs()===1&&Y.jobs()===1,[X.tile(),Y.tile()]);
     ok(label+": the same page and the same reads as before",X.content()===Y.content()&&JSON.stringify(X.reads)===JSON.stringify(Y.reads),[X.reads.length,Y.reads.length]);

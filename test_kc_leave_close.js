@@ -101,7 +101,7 @@ async function open(link,o){
   R.paint=()=>D.run('__HARNESS_NO_RENDER=false; try{ renderAll(); }finally{ __HARNESS_NO_RENDER=true; }');
   R.settle=async()=>{ R.paint(); await flush(3000); R.paint(); };
   R.tap=async t=>{ D.run('__HARNESS_NO_RENDER=false; try{ showTab("'+t+'"); }finally{ __HARNESS_NO_RENDER=true; }'); await flush(3000); R.paint(); };
-  R.pick=async k=>{ D.run(link==="tablet"?'kkTouch(); kkSel("'+k+'")':'kcPick("'+k+'")'); await R.settle(); };
+  R.pick=async k=>{ D.run(link==="tablet"?'kkTouch(); kkSel("'+k+'"); kcCalSet("today","'+k+'")':'kcPick("'+k+'")'); await R.settle(); };
   R.content=()=>D.run('document.getElementById("content").innerHTML');
   R.calls=()=>D.run('__calls.slice()');
   R.reset=()=>D.run('__calls.length=0;');

@@ -98,7 +98,7 @@ async function open(link,o){
   const R={link,D,db,clock,sched,flush};
   R.paint=()=>D.run('__HARNESS_NO_RENDER=false; try{ renderAll(); }finally{ __HARNESS_NO_RENDER=true; }');
   R.settle=async()=>{ R.paint(); await flush(3000); R.paint(); };
-  R.pick=async k=>{ D.run('__HARNESS_NO_RENDER=false; try{ '+(link==="tablet"?'kkTouch(); kkSel("'+k+'")':'kcPick("'+k+'")')+' }finally{ __HARNESS_NO_RENDER=true; }'); await flush(3000); R.paint(); };
+  R.pick=async k=>{ D.run('__HARNESS_NO_RENDER=false; try{ '+(link==="tablet"?'kkTouch(); kkSel("'+k+'"); kcCalSet("today","'+k+'")':'kcPick("'+k+'")')+' }finally{ __HARNESS_NO_RENDER=true; }'); await flush(3000); R.paint(); };
   R.toggle=async k=>{ D.run('__HARNESS_NO_RENDER=false; try{ tsToggle("'+k+'"); }finally{ __HARNESS_NO_RENDER=true; }'); await flush(3000); R.paint(); };
   R.content=()=>D.run('document.getElementById("content").innerHTML');
   R.calls=()=>D.run('__calls.slice()');
