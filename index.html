@@ -450,6 +450,14 @@ body.dc-board{background:#0f172a}
 .bfp{font-size:9px;letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace;opacity:.6;margin-left:3px}
 body.kioskr #kiosk-kids{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:97}
 body.kioskr #kiosk-kids::-webkit-scrollbar{display:none}
+/* KKALLBIG_START — the General Console's All grid, easier to read (Andrew's ask 2026-12-09: "the all screen, it feels like everything is really spaced out and the writing is really small. I like the size of the little circles with the checks in them, but … the names of each kid and the names of like morning, afternoon, chores, and evening are a little small. Maybe they should be the same size as the My List text."). On the console only (body.kioskr): the kids' names and the list names are the My Lists text size (19px bold), in plain case; the grid is held to 640px in the middle so the circles sit closer together. The circles (.sl-dot, 30px) are untouched, and so is the grid everywhere else (the full app's Schedule, Mom's Day). Looks only — no markup, no script. */
+body.kioskr #sl-grid{max-width:640px;margin:0 auto;padding:14px 12px 10px}
+body.kioskr .sl-header,body.kioskr .sl-row{grid-template-columns:124px repeat(4,1fr)}
+body.kioskr .sl-header{margin-bottom:6px}
+body.kioskr .sl-header div{font-size:19px;font-weight:700;text-transform:none;letter-spacing:0}
+body.kioskr .sl-row{min-height:46px;margin-bottom:2px}
+body.kioskr .sl-label{font-size:19px;font-weight:700;color:var(--text)}
+/* KKALLBIG_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
 .day-banner-inner{display:flex;justify-content:space-between;align-items:flex-start}
@@ -6632,12 +6640,28 @@ function kkSel(k){
   else { kkWho=null; kid=k; if(_kioskR()) kkTab=(k==="all")?"routines":"myday"; }   // All = the grid of everyone's lists; a name = their Kids' Corner
   if(_kioskR()){
     if(typeof dcState!=="undefined") dcState=null;   // 📺 a name closes the big Today's card, as a tab tap does (it shows on this tablet now, under the name row)
-    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kcPick(k); return; }   // kcPick paints and scrolls to the top
+    if(!kkWho&&k!=="all"&&ROSTER.indexOf(k)>=0){ tab="kids"; try{ day=_todayDay; }catch(e){} kkQuickKid=k; kcPick(k); return; }   // kcPick paints and scrolls to the top · KKQUICK: a name opens their list first
     if(tab!=="schedule"){ showTab("schedule"); window.scrollTo({top:0}); return; }   // off a kid's page: showTab paints
   }
   renderAll(); window.scrollTo({top:0});
 }
 // KCUNIFORM_END
+// KKQUICK_START — a name on the General tablet opens the kid's lists first (Andrew's ask 2026-12-09: "when we click the name of the
+// kid … the My List view to be what you see … all that stuff at the top is gone … Maybe have the star number line that's there and
+// 2 of 4 lists done … And then if they clicked my school cards, that would take them to their corner view and it would have their
+// typical corner look."). On the General tablet only, a name tap now shows just the ✅ My Lists page — the ⭐ / "N of M lists done"
+// strip, today's lists, and 📖 My school cards — with no Corner header, kid buttons, trophies, Today | My Lists | Month toggle or
+// tiles. 📖 My school cards (kcCalSet 'today') clears the flag, so the kid lands on their full Kids' Corner on Today. All stays the
+// grid of circles; a day off (no lists) opens the full Corner as before. The flag is page state only — never saved, nothing written;
+// the ticks are the lists' own (kcChoresHTML). The full app's Kids' Corner tab and the ?kiosk=corner link are untouched.
+var kkQuickKid=null;   // the kid whose quick list is showing on the General tablet (var: kcCalSet reads it from the KC_LISTS block)
+function kkQuickOn(k){
+  try{ return _kioskR()&&typeof tab!=="undefined"&&tab==="kids"&&!!k&&kkQuickKid===k&&!(typeof kcPlay!=="undefined"&&kcPlay)&&activeSlots().length>0; }catch(e){ return false; }
+}
+function kkQuickHTML(k){
+  return '<div class="'+(kcLittle(k)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">'+kcListsHTML(k)+'</div>';
+}
+// KKQUICK_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
@@ -8455,7 +8479,7 @@ function hqCopy(url,btnId){
 }
 const HQ_SCREENS=[
   ["\u{1F9F8}","School room tablet","kiosk=play","Toy checkout console — stations and bins only"],
-  ["\u{1F9ED}","General tablet","kiosk=general","Everyone’s lists; tap your name for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08
+  ["\u{1F9ED}","General Console","kiosk=general","Everyone’s lists; tap your name for your lists, then 📖 My school cards for your Kids’ Corner; plus Mom and Dad chore lanes"],   // KCUNIFORM (G15): it said "Routines · Points · Store", the tablet of 2026-08 · KKQUICK (2026-12-09): renamed General Console, a name opens the lists first
   ["\u{1F468}","Dad's phone","kiosk=dad","Only Dad's Day."],   // star code appended live from DAD_PIN in hqLinksCard
   ["\u{1F9D2}","Kids' Corner","kiosk=corner","Only the Corner — pick your name, your calendar, add your own things"],
   ["\u{1F9F8}","Guest screen","kiosk=guest","Only Draw and a few games"],   // 🧸 GUESTSCREEN
@@ -10987,6 +11011,7 @@ function renderMomBoard(el){
     var tc=_boardTaskCounts(kid,day); var schedUnl=mDone||isPreK(kid);   /* PREKFLAG */
     var af=slotCounts("afternoon",kid), ch=slotCounts("chores",kid), ev=slotCounts("evening",kid);
     var shower=!!(findDue("afternoon",kid,/shower/i)||findDue("evening",kid,/shower/i));
+    var shLate=shower?0:((typeof showerLate==="function")?showerLate(kid,day):0);   // SHOWERLATE: a missed shower carried onto today
     var pA=findDue("afternoon",kid,/pickup|pick up/i), pE=findDue("evening",kid,/pickup|pick up/i);
     var chores=[]; var cs=rtStepsFor("chores",kid); for(var ci=0;ci<cs.length;ci++){ if(cadDueOn(cs[ci].cad||"daily",day)) chores.push((cs[ci].emoji?cs[ci].emoji+" ":"")+cs[ci].label); }
     var pts=earnedDayTotal(kid,day);
@@ -11001,7 +11026,7 @@ function renderMomBoard(el){
     h+=pill("⭐ "+pts, false, "color:#b45309;background:#fef3c7;border-color:#fde68a", "boardStatPop(\'"+kid+"\',\'stars\')");
     if(lost) h+=pill("🚫 No tech", false, "color:#b91c1c;background:#fef2f2;border-color:#fca5a5");
     h+='</div></div><div class="brow2">';
-    h+='<div class="bitem"><span class="blab">🚿 Shower</span> '+(shower?"<b>Yes</b>":'<span style="color:var(--muted)">no</span>')+'</div>';
+    h+='<div class="bitem"><span class="blab">🚿 Shower</span> '+(shower?"<b>Yes</b>":shLate>0?'<b>Yes</b><span class="rt-late">'+shLate+' day'+(shLate>1?'s':'')+' late</span>':'<span style="color:var(--muted)">no</span>')+'</div>';
     h+='<div class="bitem"><span class="blab">🧺 Afternoon</span> <b>'+(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></div>';
     h+='<div class="bitem"><span class="blab">🧺 Evening</span> <b>'+(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></div>';
     h+='<div class="bitem" style="flex:1 1 100%"><span class="blab">🧹 Chores</span> '+(chores.length?chores.join(" · "):'<span style="color:var(--muted)">none due</span>')+'</div>';
@@ -14573,6 +14598,27 @@ function mdLateDays(slot,kid,dn,i,st){
   const _pd=day; try{ day=dn; return rtLateDays(slot,kid,i)||0; } finally { day=_pd; }   // rtLateDays reads the steps through the global `day`
 }
 // KIDSLATE_END
+// SHOWERLATE_START — Andrew's report 2026-12-09: "I don't think Julian took a shower yesterday and it's not showing up that he
+// needs one today." A missed shower does carry (3+ a week: it waits until its next day, "N days late", CHOREWAIT), and Kids' Corner
+// shows it; but the 🚿 line on 🧒 Kids today and on the 🗂 Board asked only cadDueOn, so on a day between his shower days it read
+// "no" while the late shower sat on his list. showerLate(kid,dn) = the most days late of a shower step carried onto dn (afternoon or
+// evening), 0 if none. Read-only, same reading as KIDSLATE (only on the real today; a step waved today does not count).
+function showerLate(kid,dn){
+  if(typeof mdLateDays!=="function"||typeof rtStepsFor!=="function") return 0;
+  let n=0;
+  ["afternoon","evening"].forEach(function(slot){
+    let steps=[]; const _pd=day; try{ day=dn; steps=rtStepsFor(slot,kid)||[]; }catch(e){ steps=[]; } finally { day=_pd; }
+    for(let i=0;i<steps.length;i++){
+      const st=steps[i]; if(!st||!/shower/i.test(String(st.label||""))) continue;
+      if(typeof rtWaved==="function"&&rtWaved(slot,kid,dn,i)) continue;
+      const l=mdLateDays(slot,kid,dn,i,st)||0; if(l>n) n=l;
+    }
+  });
+  return n;
+}
+// The word after 🚿: "yes" when due today, "yes · N days late" when carried, else "no".
+function showerLateTag(n){ return n>0?" \u00b7 "+n+" day"+(n>1?"s":"")+" late":""; }
+// SHOWERLATE_END
 // One kid's routine-slot counts for TODAY (same math as the Board's, but
 // pinned to the real date rather than the global `day` the Board uses).
 function mdSlotCounts(slot,kid,today){
@@ -14762,7 +14808,7 @@ function ddPopHTML(iso,dn){
     +'<button onclick="ddToggleManage()" style="margin-left:auto;border:none;background:rgba(255,255,255,0.45);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">✓ Done editing</button></div>'
     +'<div style="padding:8px 14px 12px">';
   if(!ids.length){
-    h+='<div style="font-size:12.5px;color:var(--muted);padding:6px 0 10px">Nothing here yet — add the things you actually do under 🧹 Ongoing. They\'ll show on the General tablet too.</div>';
+    h+='<div style="font-size:12.5px;color:var(--muted);padding:6px 0 10px">Nothing here yet — add the things you actually do under 🧹 Ongoing. They\'ll show on the General Console too.</div>';
   }
   ddSlotGroups().forEach(function(sl){
     const gids=ids.filter(function(id){ return mcSlotOf(all[id])===sl; });
@@ -16994,15 +17040,24 @@ const HouseEng=(function(){
   // (the last-done the due rule and the score read) is the later of its last-done and resumeLast. No resume fields: exactly as before.
   function chpWait(j,s){ return !!(j&&isIso(j.resumeOn)&&s<j.resumeOn); }
   function chpLast(j,l){ return (j&&!j.hold&&isIso(j.resumeLast)&&!(isIso(l)&&l>=j.resumeLast))?j.resumeLast:l; }/*CPAUSE_*/
+  /*HLGRID*/ // 🔗 HLGRID, linked chores step 2 (her "yes" 2026-12-09; see test_house_links_grid.js): ov.links = household/links. From the day
+  // after a link is made a follower lands on its lead's day, for its own person, no minutes taken, never moved. No links: none of this runs.
+  function linkable(j){ return !!j&&typeof j==="object"&&isHouse(j)&&!j.meal&&!j.laundry&&!j.rot&&!j.free&&!j.hold&&j.status!=="retired"&&j.who!=="grab"&&j.layer!=="project"&&["once","asneeded","none"].indexOf(j.cad||"daily")<0; }
+  function linksOn(ov,s,jobs){ const L=ov&&ov.links, F={}; if(!L||typeof L!=="object") return F;
+    Object.keys(L).sort().forEach(function(lid){ const x=L[lid]; if(!x||typeof x!=="object"||!x.lead||(isIso(x.made)&&x.made>=s)||!linkable(jobs[x.lead])) return;
+      Object.keys((x.f&&typeof x.f==="object")?x.f:{}).sort().forEach(function(id){ if(id!==x.lead&&!F[id]&&(x.f[id]==="same"||x.f[id]==="after")&&linkable(jobs[id])) F[id]=x.lead; }); });
+    Object.keys(F).forEach(function(id){ if(F[F[id]]) delete F[id]; });
+    return F; }/*HLGRID_*/
   const RANK={daily:1,set:2,every:3};
   function day(table,s,people,ov){
     ov=ov||{};/*BRKSTAND*/ ov=restOv(table,s,ov);/*BRKSTAND_*/ const jobs=(table&&table.jobs)||{}, last=ov.lastDone||{}, skip=ov.skip||{}, off=ov.off||{}, n=dnum(s);
+    /*HLGRID*/const LK=linksOn(ov,s,jobs), LC=[];/*HLGRID_*/
     const M=(ov.missed&&isIso(ov.missed.from)&&s>=ov.missed.from)?ov.missed:null, Mw=function(id,k){ return (k==="daily"||!M.wait)?0:Math.max(0,+M.wait[id]||0); }, Mk=function(id,k){ return k!=="daily"&&!!(M.keep&&M.keep[id]); };   // MISSEDPLAN (📌 is never on a daily: tomorrow has its own)
     /*BRKSTAND*/ const RZ=Array.isArray(ov.rest)?ov.rest.find(function(r){ return r&&s>=r.s&&s<=r.e; }):null; if(RZ){ const z={}; Object.keys(people).forEach(function(w){ z[w]=0; }); const r0={iso:s,plan:{},list:{},over:[],carryOut:[],missed:[],limit:z,used:Object.assign({},z),rest:RZ.name||"break"}; if(M){ r0.wait=[]; r0.covered=[]; } return r0; }/*BRKSTAND_*/
     /*CAREGRID*/const CG=function(id){ return !!(M&&M.care&&M.care[id]); }, cgSd=function(id,l){ return (!isIso(l)&&CG(id)&&M.seed&&isIso(M.seed[id]))?M.seed[id]:l; };/*CAREGRID_*/
     const lastOf=function(id){ return /*CPAUSE*/chpLast(jobs[id],/*CPAUSE_*//*CAREGRID*/cgSd(id,/*CAREGRID_*/last[id]!==undefined?last[id]:(jobs[id]&&jobs[id].lastDone)/*CAREGRID*/)/*CAREGRID_*//*CPAUSE*/)/*CPAUSE_*/; };
     const due={}, cands=[], routine=[], cov={};   // COVERED: the turns done just before their day
-    const consider=function(id,turn,cad){ const j=jobs[id]; if(due[id]||skip[id]||never(j,people)/*CPAUSE*/||chpWait(j,s)/*CPAUSE_*/) return; if(isHouse(j)&&!levelOut(j,people)) return;
+    const consider=function(id,turn,cad){ const j=jobs[id]; /*HLGRID*/if(LK[id]&&!R.members[id]) return;/*HLGRID_*/if(due[id]||skip[id]||never(j,people)/*CPAUSE*/||chpWait(j,s)/*CPAUSE_*/) return; if(isHouse(j)&&!levelOut(j,people)) return;
       let jj=j; if(M&&M.roll&&M.roll[id]&&cad===j.cad){ cad=M.roll[id]+"d"; jj={from:j.from,to:j.to}; }   // MISSEDPLAN: 🔄 a rolling chore on the card
       const d=M&&isHouse(j)/*CAREGRID*/||CG(id)/*CAREGRID_*/?dueOf(jj,cad,s,lastOf(id),ov.on,{W:Mw(id,"every"),keep:Mk(id,"every")}):dueOf(j,cad,s,lastOf(id),ov.on); if(!d) return; due[id]=1;
       const cv=covOf(ov,s,id,j,d); if(cv){ cov[id]={id:id,turn:turn,done:cv,k:d.k}; return; }   // COVERED (slice F): done within its window before its day
@@ -17016,7 +17071,7 @@ const HouseEng=(function(){
     // Yesterday's overflow: first in line, unless its own next day has come (then it is a miss, as on the lists today).
     const missed=[];
     if(M){ const byId={}; cands.forEach(function(c){ byId[c.id]=c; });   // MISSEDPLAN: a turn not done waits its wait, then drops (missed)
-      (Array.isArray(ov.carry)?ov.carry:[]).forEach(function(c){ const j=jobs[c.id], x={turn:c.turn,by:c.by||"",sk:+c.sk||0,k:c.k}, cur=byId[c.id];
+      (Array.isArray(ov.carry)?ov.carry:[]).forEach(function(c){ /*HLGRID*/if(LK[c.id]&&!R.members[c.id]){ LC.push(c); return; }/*HLGRID_*/const j=jobs[c.id], x={turn:c.turn,by:c.by||"",sk:+c.sk||0,k:c.k}, cur=byId[c.id];
         const drop=function(why){ missed.push(Object.assign({id:c.id,since:c.since,why:why},x)); };
         if(never(j,people)||!isHouse(j)/*CAREGRID*/&&!CG(c.id)/*CAREGRID_*/||skip[c.id]) return drop("no longer handed out");
         if(cur){ if(cur.since!==c.since&&!(Mk(c.id,cur.k)&&cur.k!=="every")) return drop("its next day came");   // 📌 on its days: the old turn goes on
@@ -17089,6 +17144,15 @@ const HouseEng=(function(){
     /*PICKFREE*/PF.sort(function(a,b){ return (RANK[a.k]-RANK[b.k])||(ord(a.id)-ord(b.id))||(a.id<b.id?-1:1); }).forEach(function(c){ const who=(M&&c.by)?c.by:c.turn, why=c.carried||(M&&c.late>0)?"carried":c.deep?"deep":"turn"; if(M){ asg.push({c:c,who:who,why:why}); return; } const o={who:who,mins:c.mins,why:why,late:c.late,k:c.k,house:true}; put(c.id,o); });/*PICKFREE_*/
     if(M) asg.sort(function(a,b){ return (RANK[a.c.k]-RANK[b.c.k])||(ord(a.c.id)-ord(b.c.id))||(a.c.id<b.c.id?-1:1); }).forEach(function(x){ const c=x.c, o={who:x.who,mins:c.mins,why:x.why,late:c.late,k:c.k,house:true}; if(x.who!==c.turn) o.from=c.turn; if(c.sk) o.sk=c.sk; put(c.id,o); });
     /*CAREGRID*/OWN.forEach(function(c){ const w=jobs[c.id].who; if(off[w]){ wait.push({id:c.id,who:w,turn:w,mins:c.mins,k:c.k,late:c.late,sk:c.sk||0}); carryOut.push({id:c.id,turn:w,k:c.k,since:c.since,by:w,sk:c.sk||0}); return; } const o={who:w,mins:c.mins,why:c.late>0?"carried":"turn",late:c.late,k:c.k,house:true,own:1}; if(c.sk) o.sk=c.sk; put(c.id,o); });/*CAREGRID_*/
+    /*HLGRID*/Object.keys(LK).sort().forEach(function(id){ const p=plan[LK[id]], j=jobs[id], w=j&&j.who;
+      if(!p||plan[id]||due[id]||skip[id]||R.members[id]||never(j,people)||(isIso(j.resumeOn)&&s<j.resumeOn)||!levelOut(j,people)||off[w]||(j.from&&s<j.from)||(j.to&&s>j.to)) return;
+      const l=lastOf(id); if(isIso(l)&&l>=isoOf(n-(p.late||0))) return;
+      put(id,{who:w,mins:minsOf(j,ov.minDefault),why:"linked",late:p.late||0,k:p.k,house:true,link:LK[id]}); });
+    LC.forEach(function(c){ const id=c.id, j=jobs[id], w=j&&j.who; if(plan[id]) return;   // not done on its lead's day: it waits its wait, then drops
+      if(skip[id]||never(j,people)||!levelOut(j,people)) return; const late=n-dnum(c.since), l=lastOf(id); if(isIso(l)&&l>=c.since) return;
+      if(!(M.keep&&M.keep[id])&&late>Math.max(0,+(M.wait&&M.wait[id])||0)){ missed.push({id:id,since:c.since,why:"wait",turn:w,by:c.by||w,sk:+c.sk||0,k:c.k}); return; }
+      if(off[w]){ carryOut.push({id:id,turn:w,k:c.k,since:c.since,by:w,sk:+c.sk||0}); return; }
+      const o={who:w,mins:minsOf(j,ov.minDefault),why:"carried",late:late,k:c.k,house:true,link:LK[id]}; if(c.sk) o.sk=+c.sk; put(id,o); });/*HLGRID_*/
     const used={}; Object.keys(limit).forEach(function(w){ used[w]=limit[w]-left[w]; });
     const r={iso:s,plan:plan,list:list,over:over,carryOut:carryOut,missed:missed,limit:limit,used:used}; if(M) r.wait=wait; if(M) r.covered=Object.keys(cov).sort().map(function(id){ return cov[id]; }); return r;   // COVERED
   }
@@ -17102,7 +17166,7 @@ const HouseEng=(function(){
       Object.keys(p.plan).forEach(function(id){ last[id]=s; const x=p.plan[id], c=cnt[id]||(cnt[id]=countOf(jobs,id,null)); c.doneN++; if(kids.indexOf(x.who)>=0) c.kidRun++; else { c.kidRun=0; c.deepBy=x.who; } }); carry=p.carryOut; out.push(p); }
     return out;
   }
-  return {day:day,run:run,dueOf:dueOf,rotHolders:rotHolders,canOf:canOf,dnum:dnum,isoOf:isoOf,verOf:verOf,seatsOf:seatsOf,hop:hopP,cardTurn:cardTurn,listOf:listOf};
+  return {day:day,run:run,dueOf:dueOf,/*HLGRID*/linkable:linkable,/*HLGRID_*/rotHolders:rotHolders,canOf:canOf,dnum:dnum,isoOf:isoOf,verOf:verOf,seatsOf:seatsOf,hop:hopP,cardTurn:cardTurn,listOf:listOf};
 })();
 // HOUSEENG_END
 // GROWNUPCYCLE_START — 👪 kid chores that don't fit go to a grown-up, cycled (her ask 2026-12-03, "Yes, build it"; the engine's GUC parts).
@@ -17176,6 +17240,10 @@ function hlKind(lid,fid,kind){ const L=hlLive()[lid]; if(!hlOk()||!L||!HL_KINDS[
 function hlDrop(lid,fid){ const L=hlLive()[lid]; if(!hlOk()||!L||!L.f||!HL_KINDS[L.f[fid]]) return null; const upd={}; if(hlFollow(L).length<2) upd["household/links/"+lid]=null; else upd["household/links/"+lid+"/f/"+fid]=null; return _hlSave(upd); }
 function hlUnlink(lid){ if(!hlOk()||!hlAll()[lid]) return null; const upd={}; upd["household/links/"+lid]=null; return _hlSave(upd); }
 // HLINKS_END
+// HLGRID_START — 🔗 linked chores, step 2 (her "yes" 2026-12-09, "make the grid put linked chores on the same day"): the links the
+// plan reads (hdOv, hpOv → HouseEng ov.links); null when there are none.
+function hlEngOv(){ const A=hlLive(), o={}; Object.keys(A).forEach(function(lid){ const L=A[lid], f={}; hlFollow(L).forEach(function(id){ f[id]=L.f[id]; }); o[lid]={lead:L.lead,f:f,made:/^\d{4}-\d{2}-\d{2}$/.test(L.made||"")?L.made:""}; }); return Object.keys(o).length?o:null; }
+// HLGRID_END
 // HOUSEDAY_START — 🚪 the plan switched ON (Household by room, step 4 of DESIGN_household_rooms_2026-11-15 §4.3–4.5, §5, §6, §12; her
 // yes to "Switch on" 2026-11-17). Only when household/meta/engine.mode is "on" AND Take over is on (the lists come from the table):
 // with "off" or "preview" not one line below runs past its first test, so every list and every write is as it was.
@@ -17225,10 +17293,10 @@ function hdOv(iso,extraSkip){ const J=hhJobs(), r=houseDayData[iso]||{}, skip={}
   const am={}; ((typeof amCarry!=="undefined"&&amCarry)?Object.keys(amCarry):[]).forEach(function(k){ const m=amCarry[k]||{}; Object.keys(m).forEach(function(c){ const it=m[c]; if(it&&it.house&&!it.done&&it.dueIso<=iso){ am[it.house]=1; if(/^\d+d$|^2w$/.test((J[it.house]||{}).cad||"")) skip[it.house]=1; } }); });   // 🌅 on a morning list: never carried; an every-N one is not due again until it is done
   ROSTER.forEach(function(k){ if(hdKidOff(k,iso)) off[k]=1; });
   const e=(householdData.meta&&householdData.meta.engine)||{}, M=hdMissedOn(iso);   // MISSEDDAY
-  const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*/
+  const o={rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:Object.assign({},(typeof rotationPeriod!=="undefined"&&rotationPeriod)||{}),on:/^\d{4}-\d{2}-\d{2}$/.test(e.on||"")?e.on:iso,minDefault:HH_MIN_DEFAULT,lastDone:last,carry:hdCarryFrom(hdAdd(iso,-1),Object.assign({},skip,am),M),skip:skip,off:off};/*GUC*/ const gu=(typeof hhGuOv==="function")?hhGuOv():null; if(gu) o.gu=gu;/*GUC_*//*HLGRID*/ if(typeof hlEngOv==="function"){ const lk=hlEngOv(); if(lk) o.links=lk; }/*HLGRID_*/
   if(M) o.missed=hdMissedOv();/*BRKSTAND*/ if(typeof brkHdOv==="function") brkHdOv(o,iso);/*BRKSTAND_*/ return (typeof tripHdOv==="function")?tripHdOv(o,iso):o; }   // TRIPMODE
 // One day's plan → the stored shape (house rows only; health and animals stay on their own lists, untouched).
-function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from;/*CAREGRID*/if(x.own) o.own=1;/*CAREGRID_*/ plan[id]=o; });
+function hdShape(p){ const plan={}, over={}; Object.keys(p.plan).forEach(function(id){ const x=p.plan[id]; if(!x.house) return; const o={who:x.who,mins:x.mins,order:x.order,why:x.why,late:x.late||0,k:x.k,since:hdAdd(p.iso,-(x.late||0))}; if(x.from) o.from=x.from;/*CAREGRID*/if(x.own) o.own=1;/*CAREGRID_*//*HLGRID*/if(x.link) o.link=x.link;/*HLGRID_*/ plan[id]=o; });
   p.over.forEach(function(o){ over[o.id]={turn:o.turn,mins:o.mins,k:o.k,late:o.late||0,since:hdAdd(p.iso,-(o.late||0))}; });
   if(!p.wait) return {plan:plan,over:over}; const wait={}; Object.keys(plan).forEach(function(id){ if(p.plan[id].sk) plan[id].sk=p.plan[id].sk; });   // MISSEDDAY: the days skipped; who waits with no room
   p.wait.forEach(function(w){ const o={who:w.who,mins:w.mins,k:w.k,late:w.late||0,since:hdAdd(p.iso,-(w.late||0)),sk:w.sk||0}; if(w.turn&&w.turn!==w.who) o.turn=w.turn; wait[w.id]=o; }); return {plan:plan,over:over,wait:wait}; }
@@ -22043,7 +22111,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
   SL_KIDS.forEach(kid=>{
     const col=SL_KCOL[kid]||"#666";
     let mT=0,mD=0,mDone=false,af={due:0,done:0},ch={due:0,done:0},ev={due:0,done:0},pts=0;   // KIDROWS2: no school-card count (the 📅 pill is gone)
-    let shower=false,pA=null,pE=null,chores=[],lost=false,lt={},bal=0;
+    let shower=false,shLate=0,pA=null,pE=null,chores=[],lost=false,lt={},bal=0;
     try{
       // 🌅 her report 2026-09-23: count only the steps due THAT day — the same list the kid sees. Counting every
       // step put Tuesday/Friday cricket jobs and as-needed rows on Ellis's Wednesday (7 of 10, never complete).
@@ -22060,6 +22128,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
       try{
         day=_kd;
         shower=!!(findDue("afternoon",kid,/shower/i)||findDue("evening",kid,/shower/i));
+        if(!shower&&typeof showerLate==="function") shLate=showerLate(kid,_kd);   // SHOWERLATE: a missed shower carried onto today
         pA=findDue("afternoon",kid,/pickup|pick up/i); pE=findDue("evening",kid,/pickup|pick up/i);
         const cs=rtStepsFor("chores",kid); const _mdNote=(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD());   // CHOREWAIT: the notes are Mom's (and Dad's own link)
         for(let ci=0;ci<cs.length;ci++){ const _ln=(typeof rtWaved==="function"&&rtWaved("chores",kid,_kd,ci))?0:((typeof mdLateDays==="function")?mdLateDays("chores",kid,_kd,ci,cs[ci]):0);   // KIDSLATE: a late one rides along, marked
@@ -22101,7 +22170,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     // 🧒 KIDBAR: on a wide screen the ⭐ + − [5] + sit beside this line; on a phone they wrap underneath.
     if(bank) h+='<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 14px"><div style="flex:1 1 300px;min-width:0">';
     h+='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:11px;color:#6b6560">'
-      +'<span>🚿 '+(shower?'<b style="color:#0e7490">yes</b>':'no')+'</span>'
+      +'<span>🚿 '+((shower||shLate>0)?'<b style="color:#0e7490">yes'+((typeof showerLateTag==="function")?showerLateTag(shLate):'')+'</b>':'no')+'</span>'
       +'<span>🧺 aft <b>'+esc(pA?pA.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'<span>🧺 eve <b>'+esc(pE?pE.replace(/pickup/i,"").trim():"—")+'</b></span>'
       +'</div>';
@@ -48547,6 +48616,7 @@ function kcCalGet(k){
 function kcCalSet(v,k){
   if(v==="drills"||v==="games"){ kcPlayOpen(v,k||kcKid||"","corner"); return; }   // 📚🎮 KC_PLAY
   if(typeof kcPlay!=="undefined"&&kcPlay) kcPlayClose();
+  if(typeof kkQuickKid!=="undefined") kkQuickKid=null;   // KKQUICK: 📖 My school cards (or any mode tap) leaves the tablet's quick list for the full Corner
   k=k||kcKid||""; v=(KC_MODES.indexOf(v)>=0)?v:"today";
   const m=_kcModeMap(); if(k) m[k]=v;
   try{ HA_LS.setItem("ha_kc_mode",JSON.stringify(m)); }catch(e){}
@@ -49124,6 +49194,7 @@ function _kcTint(hex,amt){
 function renderKidsCorner(el){
   _kcLoadKid();
   if(typeof kcStudyKid!=="undefined"&&kcStudyKid){ if(kcStudyOn()){ el.innerHTML=kcStudyHTML(kcKid); return; } kcStudyKid=null; }   // 🧒📚 KC_MASTERY
+  if(typeof kkQuickOn==="function"&&kkQuickOn(kcKid)){ el.innerHTML=kkQuickHTML(kcKid); return; }   // KKQUICK: the General tablet's name tap — just their lists
   let h='<div class="'+(kcLittle(kcKid)?'kc-little':'')+'" style="font-family:\'DM Sans\',sans-serif;padding-bottom:28px">';
   if(!kcKid){
     h+='<div style="background:linear-gradient(135deg,#2B7A78,#3AAFA9);color:#fff;padding:18px 14px 14px;position:relative;overflow:hidden">'
