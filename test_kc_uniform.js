@@ -304,7 +304,7 @@ const whyTap=(a,b)=>a.err!==b.err?"error: "+a.err+" / "+b.err:JSON.stringify(a.s
   // ── 9. the words on Screens & links (G15) ──
   console.log("Screens & links");
   { F.D.run("haMomOn()"); const h=text(F.D.run("hqLinksCard()")), o=(OF.D.run("haMomOn()"),text(OF.D.run("hqLinksCard()"))); F.D.run("haMomOff()"); OF.D.run("haMomOff()");
-    const NEW="Everyone\u2019s lists; tap your name for your lists, then \u{1F4D6} My school cards for your Kids\u2019 Corner; plus Mom and Dad chore lanes", OLD="Kids: Routines \u00b7 Points \u00b7 Store (Skylight-style, pick your name); plus Mom and Dad chore lanes";
+    const NEW="Everyone\u2019s lists; tap your name for your lists, then \u{1F9D2} My corner for your Kids\u2019 Corner; plus Mom and Dad chore lanes", OLD="Kids: Routines \u00b7 Points \u00b7 Store (Skylight-style, pick your name); plus Mom and Dad chore lanes";
     ok("the General Console's line says what it is now (KKQUICK 2026-12-09: renamed, a name opens the lists first)",h.indexOf("General Console | "+NEW)>0&&h.indexOf("Routines \u00b7 Points \u00b7 Store")<0,h.slice(0,500));
     ok("nothing else on the card changed (the same card with that one line put back)",h.split("General Console | "+NEW).join("General tablet | "+OLD)===o&&o.indexOf(OLD)>0);
   }

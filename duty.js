@@ -23,8 +23,22 @@ const DUTY_ANCHOR="2026-12-10";   // day 1 of the first cycle
 const DUTY_CYCLE=[{down:"lincoln",up:"lucy"},{down:"ellis",up:"lincoln"},{down:"lincoln",up:"ellis"},{down:"ellis",up:"lucy"},{down:"@parent",up:"lucy"}];
 const DUTY_DEFS=[
   {id:"trash_down",emoji:"🗑️",label:"Downstairs trash",short:"down",seat:"down",pts:20,sub:"All day: empty the downstairs trash when it is full"},
-  {id:"trash_up",emoji:"🗑️",label:"Upstairs trash",short:"up",seat:"up",pts:15,buddy:"julian",bpts:5,sub:"All day: empty the upstairs trash when it is full"}
+  {id:"trash_up",emoji:"🗑️",label:"Upstairs trash",short:"up",seat:"up",pts:15,buddy:"julian",bpts:5,sub:"All day: empty the upstairs trash when it is full"},
+  /*DUTYTABLE*/{id:"table",emoji:"🧽",label:"Kitchen table",short:"table",seat:"@kitchen",pts:10,buddy:"julian",bpts:5,sub:"All day: spray and wipe the kitchen table so it stays clean"}/*DUTYTABLE_*/
 ];
+// DUTYTABLE_START — 🧽 the kitchen table goes with the kitchen pickup. Andrew's words 2026-12-09: "Another ongoing task could be cleaning,
+//   spraying off the table, the kitchen table. And that would mean that they are making sure that that table is clean. I think that
+//   should be linked to whoever is picking up the kitchen that day." · Julian: "a buddy for wiping table for whoever is supposed to be
+//   kitchen cleaning" · stars his "decide what is fair": 10, buddy 5 · "go". Whoever has "Pickup kitchen" on their Afternoon (or Evening)
+//   list that day, as the list really shows it (the room rotation, a switched wheel, the house plan), has the table all day. Read-only:
+//   it asks the lists, so it follows them. A day outside the week on screen, or a day nobody has the kitchen, has no table duty.
+function dutyTableWho(iso){ try{ if(typeof rtStepsFor!=="function"||typeof amIso!=="function"||typeof cadDueOn!=="function") return "";
+    const D=(typeof DAYS_ALL!=="undefined"&&DAYS_ALL)||[], dn=D.filter(function(d){ return amIso(d)===iso; })[0]; if(!dn) return "";
+    const K=((typeof SL_KIDS!=="undefined"&&SL_KIDS)||ROSTER||[]), S=["afternoon","evening"];
+    for(let a=0;a<S.length;a++) for(let b=0;b<K.length;b++){ const st=rtStepsFor(S[a],K[b],false,dn)||[];
+      if(st.some(function(x){ return x&&!x.hdHidden&&x.cad!=="none"&&x.cad!=="asneeded"&&/pick ?up/i.test(x.label||"")&&/kitchen/i.test(x.label||"")&&cadDueOn(x.cad||"daily",dn); })) return K[b]; }
+  }catch(e){} return ""; }
+// DUTYTABLE_END
 let dutyData={}, _dutyDb=null;
 function dutyOn(){ try{ if(typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE) return false; const R=(typeof ROSTER!=="undefined"&&ROSTER)||[]; return ["lincoln","ellis","lucy","julian"].every(function(k){ return R.indexOf(k)>=0; }); }catch(e){ return false; } }
 function dutyNum(iso){ const p=String(iso).split("-").map(Number); return Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5); }
@@ -32,7 +46,7 @@ function dutyIsIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
 function dutyName(w){ return w==="mom"?"Mom":w==="dad"?"Dad":(String(w||"").charAt(0).toUpperCase()+String(w||"").slice(1)); }
 // The day's duties: [{id, emoji, label, short, sub, who, pts, buddy, bpts}] — who is a kid, "mom" or "dad".
 function dutyDay(iso){ if(!dutyIsIso(iso)) return []; const n=dutyNum(iso)-dutyNum(DUTY_ANCHOR), L=DUTY_CYCLE.length, i=((n%L)+L)%L, round=Math.floor(n/L), c=DUTY_CYCLE[i];
-  return DUTY_DEFS.map(function(d){ let who=c[d.seat]; if(who==="@parent") who=(((round%2)+2)%2===0)?"mom":"dad"; return {id:d.id,emoji:d.emoji,label:d.label,short:d.short,sub:d.sub,who:who,pts:d.pts,buddy:(d.buddy&&d.buddy!==who)?d.buddy:"",bpts:d.bpts||0}; }); }
+  return DUTY_DEFS.map(function(d){ let who=c[d.seat]; if(who==="@parent") who=(((round%2)+2)%2===0)?"mom":"dad"; /*DUTYTABLE*/if(d.seat==="@kitchen") who=dutyTableWho(iso);/*DUTYTABLE_*/ return {id:d.id,emoji:d.emoji,label:d.label,short:d.short,sub:d.sub,who:who,pts:d.pts,buddy:(d.buddy&&d.buddy!==who)?d.buddy:"",bpts:d.bpts||0}; }).filter(function(d){ return !!d.who; }); }
 // One person's rows that day: the duty they lead, and the one they are the buddy on.
 function dutyRows(who,iso){ if(!dutyOn()) return []; const out=[]; dutyDay(iso).forEach(function(d){
     if(d.who===who) out.push({id:d.id,emoji:d.emoji,label:d.label,short:d.short,sub:d.sub,role:"lead",mate:d.buddy,pts:(who==="mom"||who==="dad")?0:d.pts});
@@ -68,10 +82,11 @@ function dutyKidHTML(kid,iso){ if(!dutyOn()) return ''; dutyAttach(); iso=iso||d
     +(rows.length?'<span style="margin-left:auto;font-size:12px;font-weight:800;color:#6b7280">'+done+'/'+rows.length+'</span>':'')+'</div>';
   h+=rows.length?rows.map(function(r){ return dutyRowHTML(kid,iso,r); }).join(''):'<div style="font-size:12.5px;color:var(--muted);padding:2px 2px 6px">No all-day job today.</div>';
   return h+'</div>'; }
-// Mom's Day ▸ 🧒 Kids today: "🗑️ down" / "🗑️ up" / "🗑️ none", a ✓ once ticked; Julian's reads "🗑️ up 🤝 Lucy".
-function dutyKtHTML(kid,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); const rows=dutyRows(kid,iso);
-  const t=rows.length?rows.map(function(r){ return '<b>'+r.short+'</b>'+(r.role==="buddy"?' 🤝 '+dutyEsc(dutyName(r.mate)):'')+(dutyRec(iso,r.id,kid)?' <span style="color:#16a34a;font-weight:800">✓</span>':''); }).join(' · '):'<b>none</b>';
-  return '<span>🗑️ '+t+'</span>'; }
+// Mom's Day ▸ 🧒 Kids today: "🗑️ down" / "🗑️ up" / "🗑️ none", a ✓ once ticked; Julian's reads "🗑️ up 🤝 Lucy". DUTYTABLE: "🧽 table" for whoever has it.
+function dutyKtHTML(kid,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); const all=dutyRows(kid,iso), one=function(r){ return '<b>'+r.short+'</b>'+(r.role==="buddy"?' 🤝 '+dutyEsc(dutyName(r.mate)):'')+(dutyRec(iso,r.id,kid)?' <span style="color:#16a34a;font-weight:800">✓</span>':''); };
+  const rows=all.filter(function(r){ return r.id!=="table"; }), tb=all.filter(function(r){ return r.id==="table"; });
+  const t=rows.length?rows.map(one).join(' · '):'<b>none</b>';
+  return '<span>🗑️ '+t+'</span>'+/*DUTYTABLE*/(tb.length?'<span>🧽 '+one(tb[0])+'</span>':'')/*DUTYTABLE_*/; }
 // Mom's / Dad's 🏡 My day ▸ 🧹 Ongoing: their day-5 turn.
 function dutyParentHTML(who,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); return dutyRows(who,iso).map(function(r){ return dutyRowHTML(who,iso,r); }).join(''); }
 // DUTY_END
