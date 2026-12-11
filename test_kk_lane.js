@@ -87,7 +87,7 @@ async function open(link,o){
       ok("a tick writes one targeted "+(who==="mom"?"momday":"dad")+" path — the lane's own toggle",wt.length===1&&/^set /.test(wt[0])&&wt[0].indexOf("/chores/"+m[1])>0,wt);
       ok("…the row is done, the count moved",q.indexOf('<div class="mr-step done" onclick="kkPersonToggle(\''+m[1]+'\')"><div class="sl-checkbox done">')>0&&sum(q)!==before,[before,sum(q)]);
       const n=taps(q).length;
-      if(n===1) ok("…the only job on that list: the calm card",/<div class="kkl-card"><b>[^<]* done<\/b>/.test(q)&&/ ✓<\/button>/.test(tabs(q).filter(b=>/kkl-tab on/.test(b))[0]),q.slice(0,600));
+      if(n===1) ok("…the only job on that list: the calm card",/<div class="kkl-card[^>]*><b>[^<]* done<\/b>/.test(q)&&/ ✓<\/button>/.test(tabs(q).filter(b=>/kkl-tab on/.test(b))[0]),q.slice(0,600));
       else ok("…the Done group is on",q.indexOf("kkl-hasdone")>0);
       const wb=await T.run("kkPersonToggle('"+m[1]+"')");
       ok("the same tap again takes it back (a remove)",wb.length===1&&/^remove /.test(wb[0]),wb); }

@@ -148,7 +148,7 @@ async function open(link,o){
   ok("(Morning not finished: no card)",q.indexOf("kkl-card")<0);
   for(let i=0;i<12;i++){ const m=/<div class="mr-step" onclick="(toggleMorningStep\([^"]*\))"/.exec(T.html("content")); if(!m) break; await T.run(m[1]); }
   q=T.html("content");
-  ok("every Morning job ticked: the calm card, the bar full, the button reads ✓",/<div class="kkl-card"><b>\S+ Morning done<\/b>/.test(q)&&bar(q)===100&&/Morning ✓/.test(tabs(q)[0])&&T.D.run('morningComplete("'+KID+'",_todayDay)')===true,[sum(q),tabs(q)]);
+  ok("every Morning job ticked: the calm card, the bar full, the button reads ✓",/<div class="kkl-card[^>]*><b>\S+ Morning done<\/b>/.test(q)&&bar(q)===100&&/Morning ✓/.test(tabs(q)[0])&&T.D.run('morningComplete("'+KID+'",_todayDay)')===true,[sum(q),tabs(q)]);
   ok("…the card offers the next list that is not done, and the done rows are still there to un-tick",/<button onclick="kkListSet\('(afternoon|chores|evening)'\)">Next: /.test(q)&&ticks(q).length>0&&q.indexOf("kkl-hasdone")<0,text(q).slice(0,300));
   { const m=/<button onclick="(kkListSet\('[a-z]+'\))">Next: /.exec(q); await T.run(m[1]); const q2=T.html("content");
     ok("Next opens that list",new RegExp('kkl-tab on" onclick="'+m[1].replace(/[()']/g,"\\$&")).test(q2)); }
