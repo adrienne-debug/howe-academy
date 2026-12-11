@@ -644,6 +644,14 @@ body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot::before,body.kioskr.kklook-s
 body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox::before{font-size:clamp(22px,min(2.6vw,4.2vh),32px)}
 body.kioskr.kklook-stars #sl-grid .kkp-card .sl-dot.done::before,body.kioskr.kklook-stars .kkl .mr-step .sl-checkbox.done::before{color:#fff}
 /* KKLOOK_END */
+/* KKDONE_START — the General Console's "Morning done" card opens and shuts the finished list (Andrew's ask 2026-12-11: "it says morning chores are done, and it no longer shows what the chores are done. I like how that looks, but I would like to click the morning chores done and be able to see which chores are done, so that way I can double check that they got them done" … "It's when you click the morning circle for her"). Shut, a finished list is the card alone; open, the card is small and the finished jobs sit right under it, each with its check and the time it was ticked. Console only, on every look. No animation, no shadow. */
+body.kioskr .kkl-card.kkd{cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.kioskr .kkl-card.kkd:active{opacity:.65}
+body.kioskr .kkl-card.kkd-on{padding:10px 16px}
+body.kioskr .kkl-card.kkd-on button{display:none}
+body.kioskr .kkl-list.kkd-shut>.sl-check-row,body.kioskr .kkl-list.kkd-shut .mr-step.done{display:none}
+body.kioskr .kkl .mr-step .kkd-at{order:2;flex:0 0 auto;font-size:clamp(14px,min(1.6vw,2.6vh),18px);font-weight:600;color:#a8a29e;white-space:nowrap}
+/* KKDONE_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
 .day-banner-inner{display:flex;justify-content:space-between;align-items:flex-start}
@@ -6973,18 +6981,19 @@ function kkListHTML(k){
   const isSteps=/onclick="toggle(?:Mr|Rt)Open\(/.test(html[cur]);
   if(isSteps&&html[cur].indexOf('<div class="mr-steps"')<0) html[cur]=kkListSlotHTML(k,cur,true);   // folded: drawn open here
   const c=st[cur], curDone=c.tot>0?c.dn===c.tot:!!done[cur];
+  const kdOn=typeof kkDoneCard==="function"&&isSteps&&curDone&&c.tot>0&&html[cur].indexOf('class="mr-step done')>=0, kdOpen=kdOn&&kkDoneIs(k,cur);   // KKDONE
   const sum=c.tot>0?(c.dn+' of '+c.tot+(cur==="chores"?' chores done':' done this '+cur)):'Nothing due';
   let h='<div class="kkl'+(kcLittle(k)?' kc-little':'')+'" style="--kkl-col:'+col+';--kkl-emo:\''+(KKP_EMO[cur]||"")+'\'">';
   h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">⭐ '+bal+' · '+sum+'</span></div>';
   h+='<div class="kkl-bar"><i style="width:'+(c.tot?Math.round(c.dn/c.tot*100):(curDone?100:0))+'%"></i></div>';
   if(curDone&&c.tot>0){
     const next=slots.filter(function(s){ return s!==cur&&!done[s]&&!(st[s].tot>0&&st[s].dn===st[s].tot); })[0];
-    h+='<div class="kkl-card"><b>'+(KKP_EMO[cur]||"")+' '+SL_SLBL[cur]+' done</b>'+
+    h+=(kdOn?kkDoneCard(k,cur,kdOpen):'<div class="kkl-card">')+'<b>'+(KKP_EMO[cur]||"")+' '+SL_SLBL[cur]+' done</b>'+(kdOn?kkDoneHint(kdOpen):'')+   // KKDONE: the card opens and shuts the finished list
       (next?'<button onclick="kkListSet(\''+next+'\')">Next: '+(KKP_EMO[next]||"")+' '+SL_SLBL[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
   }
   h+='<div class="kc-big kkl-wrap">'+pre;   // the lists' own wrapper (a tap on a row repaints) and whatever it puts on top — the cleaning-day panels
-  h+='<div class="kkl-list'+(isSteps?' kkl-steps':'')+((isSteps&&!curDone&&html[cur].indexOf('class="mr-step done')>=0)?' kkl-hasdone':'')+'">'+
-    html[cur].replace(/(<div class="sl-slot-name"(?: style="flex:1")?>)([\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /gu,'$1<span class="kkl-pic">$2</span>')+'</div>';
+  h+='<div class="kkl-list'+(isSteps?' kkl-steps':'')+((isSteps&&!curDone&&html[cur].indexOf('class="mr-step done')>=0)?' kkl-hasdone':'')+((kdOn&&!kdOpen)?' kkd-shut':'')+'">'+
+    (kdOpen?kkDoneTimes(k,html[cur]):html[cur]).replace(/(<div class="sl-slot-name"(?: style="flex:1")?>)([\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /gu,'$1<span class="kkl-pic">$2</span>')+'</div>';
   if(cur==="chores"||slots.indexOf("chores")<0) h+=post;   // what it puts under the lists (🧹 Ongoing, the all-day jobs) goes with Chores
   h+='</div></div><div class="kkl-tabs">';
   slots.forEach(function(s){
@@ -7069,15 +7078,16 @@ function kkLaneHTML(who){
   if(p&&p.who===who&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; cur=p.slot; }
   else { kkLanePick=null; const hr=new Date().getHours(), now=hr<12?"morning":(hr<18?"afternoon":"night"); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
   const tot=ids[cur].length, dnC=dnN[cur];
+  const kdOn=typeof kkDoneCard==="function"&&fin(cur), kdOpen=kdOn&&kkDoneIs(who,cur);   // KKDONE
   h+=KKLANE_EMO[cur]+'\'">'+head(dnC+' of '+tot+(cur===""?' ongoing done':cur==="night"?' done tonight':' done this '+cur),Math.round(dnC/tot*100));
   if(fin(cur)){
     const next=slots.filter(function(sl){ return sl!==cur&&!fin(sl); })[0];
-    h+='<div class="kkl-card"><b>'+KKLANE_EMO[cur]+' '+KKLANE_NM[cur]+' done</b>'+(next!==undefined?'<button onclick="kkLaneSet(\''+next+'\')">Next: '+KKLANE_EMO[next]+' '+KKLANE_NM[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
+    h+=(kdOn?kkDoneCard(who,cur,kdOpen):'<div class="kkl-card">')+'<b>'+KKLANE_EMO[cur]+' '+KKLANE_NM[cur]+' done</b>'+(kdOn?kkDoneHint(kdOpen):'')+(next!==undefined?'<button onclick="kkLaneSet(\''+next+'\')">Next: '+KKLANE_EMO[next]+' '+KKLANE_NM[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
   }
-  h+='<div class="kkl-list kkl-steps'+((dnC>0&&!fin(cur))?' kkl-hasdone':'')+'"><div class="sl-check-row"><div class="sl-checkbox"></div><div style="flex:1"><div class="sl-slot-name">'+KKLANE_NM[cur]+'</div></div></div><div class="mr-steps">';
+  h+='<div class="kkl-list kkl-steps'+((dnC>0&&!fin(cur))?' kkl-hasdone':'')+((kdOn&&!kdOpen)?' kkd-shut':'')+'"><div class="sl-check-row"><div class="sl-checkbox"></div><div style="flex:1"><div class="sl-slot-name">'+KKLANE_NM[cur]+'</div></div></div><div class="mr-steps">';
   ids[cur].forEach(function(id){
     const d=lane.doneOn(iso,id);
-    h+='<div class="mr-step'+(d?" done":"")+'" onclick="kkPersonToggle(\''+id+'\')"><div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
+    h+='<div class="mr-step'+(d?" done":"")+'" onclick="kkPersonToggle(\''+id+'\')">'+((d&&kdOpen)?kkDoneAtHTML(kkDoneParAt(who,iso,id)):'')+'<div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
       esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div></div>';
   });
   h+='</div></div><div class="kkl-tabs">';
@@ -7169,6 +7179,60 @@ function kkLookBoot(){
 }
 kkLookBoot();
 // KKLOOK_END
+// KKDONE_START — the General Console's "Morning done" card opens and shuts the finished list (Andrew's ask 2026-12-11: "it says morning
+// chores are done, and it no longer shows what the chores are done. I like how that looks, but I would like to click the morning chores
+// done and be able to see which chores are done, so that way I can double check that they got them done" … "It's when you click the
+// morning circle for her"). Before, the finished jobs were drawn under the card, greyed, where a small tablet's screen had already
+// ended. Now a finished list (a kid's, Mom's or Dad's — any of today's lists) is the calm card alone, with "Tap to see what was done";
+// a tap on the card shows the finished jobs right under it, each with its check and the time it was ticked, and brings the card to the
+// top of the screen so they can be seen; a tap again shuts it. The rows are the list's own rows, so a tap on one still takes its tick
+// back, exactly as before. A row that is not finished (an "as needed" one) is never hidden. Open / shut is page memory only: it
+// falls shut after KK_IDLE_MS like the picked list. The time is read from what the tick already saved (the row's own stamp, the
+// plan's done record, Mom's / Dad's chore stamp). Nothing is saved, no storage, no timer.
+var kkDoneOpen=null;   // {who,slot,at} — the finished list a tap on its card opened (page state, never saved)
+function kkDoneIs(who,slot){ const p=kkDoneOpen; return !!(p&&p.who===who&&p.slot===slot&&Date.now()-p.at<KK_IDLE_MS); }
+function kkDoneTap(who,slot){
+  const on=!kkDoneIs(who,slot);
+  kkDoneOpen=on?{who:who,slot:slot,at:Date.now()}:null;
+  if(typeof kkTouch==="function") kkTouch();
+  renderAll();
+  if(on) kkDoneShow();
+}
+// Opened: the card goes to the top of the screen, under the name buttons, so the finished jobs under it are on the screen.
+function kkDoneShow(){
+  try{
+    const el=document.querySelector(".kkl-card.kkd"); if(!el||!el.getBoundingClientRect) return;
+    const bar=document.getElementById("kiosk-kids"), off=(bar&&bar.offsetHeight)||0;
+    window.scrollTo({top:Math.max(0,Math.round(el.getBoundingClientRect().top+(window.pageYOffset||0)-off-6))});
+  }catch(e){}
+}
+function kkDoneCard(who,slot,open){ return '<div class="kkl-card kkd'+(open?' kkd-on':'')+'" onclick="if(!event.target.closest(\'button\')) kkDoneTap(\''+who+'\',\''+slot+'\')">'; }
+function kkDoneHint(open){ return '<span class="kkd-hint">'+(open?'Tap to hide the list \u25B4':'Tap to see what was done \u25BE')+'</span>'; }
+// "08:12 AM Dec 11" (a tick's own stamp) or a clock number → "8:12 AM"; a stamp from another day keeps its day.
+function kkDoneClock(ts){
+  try{
+    if(typeof ts==="number"&&ts>1e11) return new Date(ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+    const m=/^0?(\d{1,2}:\d{2}\s?[AP]M)(?:\s+(.+))?$/.exec(String(ts||"").trim()); if(!m) return "";
+    const today=new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"});
+    return m[1]+((m[2]&&m[2]!==today)?" "+m[2]:"");
+  }catch(e){ return ""; }
+}
+function kkDoneAtHTML(t){ return t?'<span class="kkd-at">'+esc(t)+'</span>':''; }
+function kkDoneKidAt(k,slot,i){
+  try{
+    const hd=(typeof hdAt==="function")?hdAt(slot,k,_todayDay,i):null;
+    if(hd){ const r=hdDoneRec(hd.iso,hd.id); return kkDoneClock((r&&r.ts)||""); }   // a plan row: the plan's own done record
+    const s=slState[activeWk()+"_"+_todayDay+"_"+k+"_"+(slot==="morning"?"m":RT_ABBR[slot])+"step"+i];
+    return (s&&s.done)?kkDoneClock(s.ts):"";
+  }catch(e){ return ""; }
+}
+function kkDoneParAt(who,iso,id){ try{ return kkDoneClock(((((who==="dad"?daddayData:momdayData)[iso]||{}).chores)||{})[id]); }catch(e){ return ""; } }
+// A kid's finished rows, each with its time: the row's own tap says which job it is.
+function kkDoneTimes(k,html){
+  return String(html).replace(/<div class="mr-step done(?: is-late)?" onclick="toggle(?:MorningStep\('[^']*',(\d+)\)|RtStep\('([a-z]+)','[^']*',(\d+)\))"[^>]*>/g,function(row,mi,slot,ri){
+    return row+kkDoneAtHTML(slot?kkDoneKidAt(k,slot,+ri):kkDoneKidAt(k,"morning",+mi)); });
+}
+// KKDONE_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
