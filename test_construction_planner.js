@@ -13,7 +13,8 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto"), vm
 const NB_FILE = process.env.NB_FILE || path.join(__dirname, "notebooks.js");
 const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-function loadNb(file) { const w = {}; const sb = { window: w, console, navigator: { userAgent: "" } }; vm.createContext(sb); vm.runInContext(fs.readFileSync(file, "utf8"), sb); return w.HoweNotebooks; }
+const SP_SRC = (() => { const h = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"); return h.slice(h.indexOf("const SP_STAGES=["), h.indexOf("function _spDecks()")); })();   // SHAPESONE: the app's Shapes Path list
+function loadNb(file) { const w = {}; const sb = { window: w, console, navigator: { userAgent: "" } }; vm.createContext(sb); vm.runInContext(SP_SRC, sb); vm.runInContext(fs.readFileSync(file, "utf8"), sb); return w.HoweNotebooks; }
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)) : "")); } }
 const H = (o) => crypto.createHash("sha256").update(JSON.stringify(o)).digest("hex").slice(0, 16);

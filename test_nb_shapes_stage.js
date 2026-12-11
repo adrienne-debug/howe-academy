@@ -46,10 +46,8 @@ ok(!/<button[^>]*nbSetLevel|nbFollowSet|role="switch"|type="checkbox"/.test(wire
 // the hand copy in notebooks.js vs the app's SP_STAGES, name by name
 const spSrc = HTML.slice(HTML.indexOf("const SP_STAGES=["), HTML.indexOf("function _spDecks()"));
 const SP_STAGES = new Function(spSrc + "; return SP_STAGES;")();
-const cbSrc = SRC.slice(SRC.indexOf("  var CB_SHAPE_STAGES = ["), SRC.indexOf("  var CB_COLORS_DEFAULT"));
-const CB_SHAPE_STAGES = new Function(cbSrc + "; return CB_SHAPE_STAGES;")();
 const SPN = SP_STAGES.map((st) => [].concat(...st.fams.map((f) => f[1])));
-ok(J(SPN) === J(CB_SHAPE_STAGES), "CB_SHAPE_STAGES (the notebook's hand copy) matches SP_STAGES name by name, stage by stage (" + SPN.map((a) => a.length).join(" + ") + " shapes)", { sp: SPN, cb: CB_SHAPE_STAGES });
+ok(!/CB_SHAPE_STAGES/.test(SRC) && /function cbShapeStages\(\)/.test(SRC), "no hand copy in notebooks.js: the ⭐ run-ahead reads SP_STAGES itself (SHAPESONE; " + SPN.map((a) => a.length).join(" + ") + " shapes)");   // SHAPESONE 2026-12-09: was the hand copy vs SP_STAGES
 
 // ── 2. the app side ─────────────────────────────────────────────────────────────────────────────────────────────────
 console.log("\n2. The app side: ctx.shapeStage and the Notebook tab line");
@@ -102,7 +100,7 @@ const cpU = JSON.parse(J(U)); cpU.id = "u_family_copy"; const Wc = world({ maste
 ok(Wc.nbShapeStageCtx("sam") && Wc.nbShapeStageCtx("sam").unitId === "u_family_copy", "a family's own copy of the starter (another id) is found, and the tap goes to it");
 
 // ── 3. not on the path / switch off: byte for byte ──────────────────────────────────────────────────────────────────
-function load(src) { const c = { window: {}, console }; vm.createContext(c); vm.runInContext(src, c); return c.window.HoweNotebooks; }
+function load(src) { const c = { window: {}, console }; vm.createContext(c); vm.runInContext(spSrc, c); vm.runInContext(src, c); return c.window.HoweNotebooks; }   // SHAPESONE: the app's list first, as in the page
 const NEW = load(SRC), OLD = load(BASE);
 const GEN = NEW.GENERATORS, kids = Object.keys(GEN);
 const preK = kids.find((k) => GEN[k].prek && GEN[k].prek.ownPlanner), kinder = kids.find((k) => GEN[k].prek && !GEN[k].prek.ownPlanner);
