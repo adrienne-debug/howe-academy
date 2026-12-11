@@ -55413,6 +55413,7 @@ function nbtShowPage(){
   try{ HA_LS.setItem(v.key,String(v.page)); }catch(e){}
   nbtAnsFollow(); nbtShowAns();
   nbtAcDraw();   // NBT_AUTOCHK: this page's circles
+  if(typeof nbtFocusOn==="function"&&nbtFocusOn()) nbtFocusFit();   // 🔍 NBTFOCUS: the new page's sections
   nbtBarRender();
 }
 // the key pane follows the kid's page: a Daily Grams page → the Daily Grams key; anything else → the daily answer keys page
@@ -55434,6 +55435,7 @@ async function nbtGoDay(day){   // the day strip: that day's first page (its pag
   v.day=day; v.noDay=false; v.page=first; v.strokes=[]; v.dirty=false; nbtPaint(); nbtShowPage(); nbtLoadInk();
 }
 function nbtFitAll(){
+  if(typeof nbtFocusOn==="function"&&nbtFocusOn()){ nbtFocusFit(); nbtTodayFitCheck(); return; }   // 🔍 NBTFOCUS: Close up lays the stage out itself
   const st=document.getElementById("nbt-stage"), hold=document.getElementById("nbt-hold"), fr=document.getElementById("nbt-doc"); if(!st||!hold||!fr) return;
   const ah=document.getElementById("nbt-ans-hold"), af=document.getElementById("nbt-ans");
   const w=Math.max(200,st.clientWidth-20);
@@ -55465,6 +55467,7 @@ function nbtGrade(){
 }
 function nbtBarRender(){
   const bar=document.getElementById("nbt-bar"); if(!bar||!nbtView) return; const v=nbtView;
+  const fo=(typeof nbtFocusOn==="function")&&nbtFocusOn();   // 🔍 NBTFOCUS
   const btn=(lbl,fn,on,sm)=>'<button onclick="'+fn+'" style="padding:'+(sm?'5px 8px':'7px 11px')+';border-radius:9px;border:1.5px solid '+(on?"#1d4ed8":"#cbd5e1")+';background:'+(on?"#dbeafe":"#fff")+';font-size:'+(sm?'12px':'13px')+';font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
   // the day strip: the days the pages name, in order, + Any; the lit one is the page on screen
   const pd=v.days[v.page-1]||"", have=NBT_DAYS.filter(d=>v.days.indexOf(d)>=0||nbtTodayHas(v,d)), anyN=v.days.filter(d=>d==="any").length;   // NBT_TODAY: + days only a ticked page names
@@ -55481,10 +55484,11 @@ function nbtBarRender(){
     '<span style="padding:3px 9px;border-radius:999px;background:'+((typeof SL_KCOL!=="undefined"&&SL_KCOL[v.kid])||"#64748b")+';color:#fff;font-size:11px;font-weight:800">'+((typeof SL_KLBL!=="undefined"&&SL_KLBL[v.kid])||v.kid)+'</span>'+
     strip+
     btn(nbtTodayOpen(v)?"📋 Today ▾":"📋 Today ▸","nbtTodayToggle()",nbtTodayOpen(v),true)+   // NBT_TODAY: the list folds with one button
+    (typeof nbtFocusBtn==="function"?nbtFocusBtn(v,btn):"")+   // 🔍 NBTFOCUS: Close up / Whole page
     '<span style="flex:1"></span>'+
-    btn("◀","nbtGo(-1)")+
-    '<span style="font-size:12px;font-weight:700;color:#475569;min-width:64px;text-align:center">'+where+'</span>'+
-    btn("▶","nbtGo(1)")+
+    btn("◀",fo?"nbtFocusGo(-1)":"nbtGo(-1)")+   // 🔍 NBTFOCUS: in Close up the arrows step through the sections
+    '<span style="font-size:12px;font-weight:700;color:#475569;min-width:64px;text-align:center">'+(fo?nbtFocusWhere(v):"")+where+'</span>'+
+    btn("▶",fo?"nbtFocusGo(1)":"nbtGo(1)")+
     (v.ans?('<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:9px;background:#ecfdf5;border:1px solid #a7f3d0"><span style="font-size:11px;font-weight:800;color:#065f46">Key</span>'+btn("◀","nbtGoAns(-1)",false,true)+'<span style="font-size:12px;font-weight:700;color:#065f46">'+v.ansPage+' / '+(v.ansN||"…")+'</span>'+btn("▶","nbtGoAns(1)",false,true)+'</span>'):"")+
     (nbtCanGrade(v)?btn("✅ Grade","nbtGrade()"):"")+
     (v.ink?(
@@ -55521,7 +55525,8 @@ async function nbtLoadInk(){
 function nbtFitCanvas(){
   const hold=document.getElementById("nbt-hold"), cv=document.getElementById("nbt-ink"); if(!hold||!cv) return false;
   const r=hold.getBoundingClientRect(); if(r.width<2||r.height<2) return false;
-  const dpr=Math.min(window.devicePixelRatio||1,2.5);
+  let dpr=Math.min(window.devicePixelRatio||1,2.5);
+  if(r.width*r.height*dpr*dpr>8e6) dpr=Math.sqrt(8e6/(r.width*r.height));   // 🔍 NBTFOCUS: a blown-up page keeps the ink canvas under 8 M pixels (a cheap tablet's limit)
   const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
   if(cv.width===w&&cv.height===h) return true;
   cv.width=w; cv.height=h; return true;
@@ -55780,7 +55785,7 @@ function nbtTodayRender(){
   const v=nbtView, el=document.getElementById("nbt-today"), body=document.getElementById("nbt-body"); if(!v||!el||!body) return;
   const wide=(window.innerWidth||0)>=NBT_TODAY_WIDE; v._tdWide=wide;
   body.style.flexDirection=wide?"row":"column";
-  if(!(nbtTodayOpen(v)&&v.ready&&(v.meta||[]).length)){ el.style.display="none"; el.innerHTML=""; return; }
+  if(!(nbtTodayOpen(v)&&v.ready&&(v.meta||[]).length)||(typeof nbtFocusOn==="function"&&nbtFocusOn())){ el.style.display="none"; el.innerHTML=""; return; }   // 🔍 NBTFOCUS: put away in Close up
   el.style.cssText="display:block;flex:none;background:#fff;box-sizing:border-box;font-family:'DM Sans',sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch;"+
     (wide?"width:214px;border-right:1px solid #e2e8f0;padding:10px 8px":"max-height:24vh;border-bottom:1px solid #e2e8f0;padding:8px 10px");
   const e=x=>String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -55970,9 +55975,157 @@ function nbtSegHtml(kid){
   if(!momHere()) return "";
   const mode=nbtMode(kid);
   const seg=(m,txt)=>'<button onclick="nbtSetMode(\''+kid+'\',\''+m+'\')" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(mode===m?'#1d4ed8':'var(--border)')+';background:'+(mode===m?'#dbeafe':'#fff')+';color:'+(mode===m?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>';
-  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet");
+  return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"");   // 🔍 NBTFOCUS
 }
 // NBTABLET_END
+// NBTFOCUS_START — 🔍 Close up: the notebook page one section at a time, big, on the tablet (Andrew's ask 2026-12-11, relayed from
+// Melanie: "on 3D's tablet, especially his writing on his notebook is too small … I like how it looks. But maybe if it's on tablet
+// mode, it's able to get each section to be like zoomed in … and then it moves on to the next one in order"; he picked "Bigger
+// writing for 3D first" the same day). The page is NOT redrawn or reflowed — it keeps its look. Close up only makes the page holder
+// bigger (up to 3.2× the page's real size) and scrolls the stage to one section: the page's own blocks (cards, labelled boxes, a row
+// of side-by-side cards split into its cards), found from the page as it is drawn, in page order; neighbours that show as big
+// together share a stop, and a page of many little boxes stays at about 8 stops (a month calendar is one). A section that only
+// fits small is shown in slices, top to bottom. On an upright tablet a half-width card comes out about twice the whole-page size;
+// a full-width line stays page-width (nothing is ever cut off at the sides). ◀ ▶ step through the sections, then on to the next page (◀ from
+// the first section goes to the previous page's last). 📄 Whole page goes back. Writing is already kept in page units (nbtPt), so
+// strokes land in the same place at any size; the 🔊 buttons and the write-first cover are in percent of the holder, so they follow.
+// While Close up is on, the Today list and the answer-key pane are put away and the stage does not scroll by hand.
+// Per kid: notebookSettings/<kid>/nbFocus = true opens the notebook in Close up on a kid's device (Mom's own device, with the answer
+// key beside the page, always opens on the whole page). Missing = off → nothing changes for anyone. The only write is that one
+// field, Mom only, never under ?dryrun=1. Nothing a notebook prints or sends changes.
+const NBTF_KMAX=3.2;   // the most a section is blown up: page px → screen px
+const NBTF_MOST=8;   // stops a page aims to stay within
+function nbtFocusPref(kid){ try{ return !!((((notebookSettings||{})[kid])||{}).nbFocus); }catch(e){ return false; } }
+function nbtFocusSetPref(kid,on){
+  if(!momHere()) return;
+  on=!!on;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbFocus=true; else delete notebookSettings[kid].nbFocus;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/nbFocus").set(on?true:null); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) _preserveUI(()=>renderNotebook(el)); }   // same view: keeps its place
+}
+// the Customize card's switch, beside Printed / On the tablet (a tablet kid only)
+function nbtFocusSegHtml(kid){
+  if(!momHere()) return "";
+  const on=nbtFocusPref(kid);
+  return '<button onclick="nbtFocusSetPref(\''+kid+'\','+(on?'false':'true')+')" title="Opens the tablet notebook one section at a time, big — the page looks the same" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(on?'#1d4ed8':'var(--border)')+';background:'+(on?'#dbeafe':'#fff')+';color:'+(on?'#1e3a8a':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'✓ ':'')+'🔍 Big writing (close up)</button>';
+}
+// is Close up on in the open viewer? The kid's setting decides the first time it is asked (not with the answer-key pane)
+function nbtFocusOn(){
+  const v=nbtView; if(!v||!v.ready) return false;
+  if(v.focus==null) v.focus=(!v.ans&&nbtFocusPref(v.kid));
+  return !!v.focus;
+}
+// the page's sections in page px {x,y,w,h}, page order. Pure over the drawn page; [] when the page isn't on screen.
+function nbtFocusBlocks(pg){
+  try{
+    if(!pg||!pg.getBoundingClientRect) return [];
+    const P=pg.getBoundingClientRect(); if(!(P.width>50&&P.height>50)) return [];
+    const win=(pg.ownerDocument&&pg.ownerDocument.defaultView)||null;
+    const pos=el=>{ try{ return win?win.getComputedStyle(el).position:""; }catch(e){ return ""; } };
+    const kidsOf=el=>{ const a=[]; Array.prototype.forEach.call(el.children||[],c=>{ const t=c.tagName; if(t==="STYLE"||t==="SCRIPT"||t==="BR"||t==="LINK") return;
+      const r=c.getBoundingClientRect(); if(r.width<8||r.height<8) return;
+      const ab=pos(c); if((ab==="absolute"||ab==="fixed")&&r.width*r.height>P.width*P.height*0.3) return;   // a background picture, not a section
+      a.push({el:c,r:r}); }); return a; };
+    const out=[];
+    const walk=(el,r,depth)=>{
+      const ks=kidsOf(el), top=el===pg;
+      if(depth<8&&ks.length&&(top||r.height>P.height*0.1)){ ks.forEach(k=>walk(k.el,k.r,depth+1)); return; }   // down to pieces; nbtFocusSteps joins them back
+      out.push({x:r.left-P.left,y:r.top-P.top,w:r.width,h:r.height});
+    };
+    walk(pg,P,0);
+    const W=P.width, H=P.height;
+    let bs=out.map(b=>{ const x=Math.max(0,b.x), y=Math.max(0,b.y), x2=Math.min(W,b.x+b.w), y2=Math.min(H,b.y+b.h); return {x:x,y:y,w:x2-x,h:y2-y}; }).filter(b=>b.w>8&&b.h>8);
+    // a sliver (a heading, a line of text) joins the neighbour it sits over or under most — before it, or after it
+    const join=(a,b)=>{ const x=Math.min(a.x,b.x), y=Math.min(a.y,b.y); return {x:x,y:y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}; };
+    const lap=(a,b)=>b?Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))/Math.max(a.w,b.w):-1;
+    const small=b=>b.h<H*0.08;
+    for(let i=0;i<bs.length;i++){ if(bs.length<2) break; if(!small(bs[i])) continue;
+      const nx=lap(bs[i],bs[i+1]), pv=lap(bs[i],bs[i-1]), nb=nx>=pv?bs[i+1]:bs[i-1];
+      if(nb&&join(bs[i],nb).w>nb.w*1.3&&(bs[i].y<H*0.06||bs[i].y+bs[i].h>H*0.94)){ bs.splice(i,1); i--; continue; }   // a page's own header or footer line: not a stop of its own, and it must not widen a card
+      if(nx>=pv){ bs[i+1]=join(bs[i],bs[i+1]); bs.splice(i,1); i--; } else { bs[i-1]=join(bs[i-1],bs[i]); bs.splice(i,1); i-=2; if(i<-1) i=-1; } }
+    if(bs.length<2) bs=[0,1,2].map(i=>({x:0,y:Math.round(H*i/3),w:W,h:Math.round(H/3)}));   // a page with no blocks: top, middle, bottom
+    return bs.map(b=>({x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.w),h:Math.round(b.h)}));
+  }catch(e){ return []; }
+}
+// the stops for a stage of sw × sh screen px. Each section is shown as big as the screen allows (never smaller than the
+// whole-page size, never more than NBTF_KMAX), so a half-width card comes out about twice the whole-page size on an upright
+// tablet. Neighbours share one stop when together they show (nearly) as big, or still big (BIG: 2 screen px a page px; the
+// header's thin full-width rows are one stop, not five; a grid of little boxes is a few stops, not thirty).
+// A section that only fits the screen small is shown in slices at its width's size, top to bottom, overlapping a little. Pure.
+function nbtFocusSteps(blocks,sw,sh){
+  // a page of many little boxes (a month calendar) would be a long walk: ask less of each stop until the page is NBTF_MOST stops or fewer
+  let st=null; for(const f of [1,0.85,0.7,0.55,0.4,0]){ st=nbtFocusStepsAt(blocks,sw,sh,f); if(st.length<=NBTF_MOST) break; }
+  return st;
+}
+function nbtFocusStepsAt(blocks,sw,sh,f){
+  const fitK=Math.min(Math.max(200,sw-20)/816,1.6), PAD=10, OV=30, st=[];
+  const kRaw=g=>Math.min(sw/(g.w+2*PAD),sh/(g.h+2*PAD),NBTF_KMAX), kOf=g=>Math.max(fitK,kRaw(g));
+  const kW=g=>Math.max(fitK,Math.min(sw/(g.w+2*PAD),NBTF_KMAX));
+  const BIG=Math.max(fitK,f*Math.min(NBTF_KMAX,Math.max(1.3*fitK,2)));   // "big": 2 screen px per page px (about twice the whole page on an upright tablet)
+  const grp=[];
+  (blocks||[]).forEach(b=>{ const g=grp[grp.length-1];
+    if(g){ const x=Math.min(g.x,b.x), y=Math.min(g.y,b.y), u={x:x,y:y,w:Math.max(g.x+g.w,b.x+b.w)-x,h:Math.max(g.y+g.h,b.y+b.h)-y}; if(kRaw(u)>=Math.min(0.9*Math.max(kRaw(g),kRaw(b)),BIG)){ grp[grp.length-1]=u; return; } }
+    grp.push({x:b.x,y:b.y,w:b.w,h:b.h}); });
+  grp.forEach(b0=>{
+    const b={x:Math.max(0,b0.x-PAD),y:Math.max(0,b0.y-PAD)}; b.w=Math.min(816,b0.x+b0.w+PAD)-b.x; b.h=Math.min(1056,b0.y+b0.h+PAD)-b.y;
+    const k=kOf(b0), k2=kW(b0);
+    if((b.h*k<=sh+1&&k>=0.85*Math.min(k2,BIG))||sh<80){ st.push({x:b.x,y:b.y,w:b.w,h:b.h,k:k}); return; }
+    const vh=sh/k2, n=Math.ceil((b.h-OV)/(vh-OV));   // too tall: slices at the width's size
+    for(let i=0;i<n;i++){ const y=Math.max(b.y,Math.min(b.y+i*(vh-OV),b.y+b.h-vh)); st.push({x:b.x,y:y,w:b.w,h:Math.min(vh,b.h),k:k2,slice:true}); }
+  });
+  if(!st.length) st.push({x:0,y:0,w:816,h:1056,k:fitK});
+  return st;
+}
+// lay the stage out for the current stop: holder size, page scale, ink canvas, scroll
+function nbtFocusFit(){
+  const v=nbtView, st=document.getElementById("nbt-stage"), hold=document.getElementById("nbt-hold"), fr=document.getElementById("nbt-doc"); if(!v||!st||!hold||!fr) return;
+  st.style.overflow="hidden"; st.style.justifyContent="flex-start"; st.style.padding="0";
+  const ah=document.getElementById("nbt-ans-hold"); if(ah) ah.style.display="none";
+  const sw=st.clientWidth, sh=st.clientHeight;
+  const sig=v.page+"|"+sw+"|"+sh;
+  if(v._fSig!==sig){
+    const pg=fr.contentDocument?nbtPages(fr.contentDocument)[v.page-1]:null;
+    const turned=v._fPage!==v.page;
+    v._fSteps=nbtFocusSteps(nbtFocusBlocks(pg&&pg.classList.contains("nbt-on")?pg:null),sw,sh);
+    if(turned){ v.fStep=v._fLast?v._fSteps.length-1:0; v._fLast=false; v._fPage=v.page; }
+    v._fSig=sig;
+  }
+  const S=v._fSteps||[]; v.fStep=Math.max(0,Math.min(S.length-1,v.fStep||0));
+  const s=S[v.fStep]; if(!s) return;
+  const k=s.k;
+  hold.style.width=Math.round(816*k)+"px"; hold.style.height=Math.round(1056*k)+"px";
+  fr.style.transform="scale("+k+")";
+  if(nbtFitCanvas()) nbtPaint();
+  const cx=(s.x+s.w/2)*k-sw/2, cy=s.slice?(s.y*k):((s.y+s.h/2)*k-sh/2);
+  st.scrollLeft=Math.max(0,Math.round(cx)); st.scrollTop=Math.max(0,Math.round(cy));
+}
+// put the stage back the way the whole-page view draws it
+function nbtFocusUnset(){
+  const st=document.getElementById("nbt-stage"); if(st){ st.style.overflow="auto"; st.style.justifyContent="center"; st.style.padding="10px"; st.scrollLeft=0; st.scrollTop=0; }
+  const ah=document.getElementById("nbt-ans-hold"); if(ah) ah.style.display="";
+}
+function nbtFocusToggle(){
+  const v=nbtView; if(!v||!v.ready) return;
+  v.focus=!nbtFocusOn(); v._fSig=null; v._fPage=null; v._fLast=false;
+  if(!v.focus) nbtFocusUnset();
+  nbtFitAll(); nbtBarRender();
+}
+// ◀ ▶ in Close up: the next section on this page, else the next page (its first section; going back, its last)
+async function nbtFocusGo(d){
+  const v=nbtView; if(!v||!v.ready) return;
+  const S=v._fSteps||[], n=(v.fStep||0)+d;
+  if(n>=0&&n<S.length){ v.fStep=n; nbtFocusFit(); nbtBarRender(); return; }
+  const to=v.page+d; if(to<1||to>(v.n||1)) return;
+  v._fLast=d<0;
+  await nbtGo(d);   // saves the page first; nbtShowPage lays the new page out
+  v._fLast=false;
+}
+// the bar: the toggle, and where you are on the page
+function nbtFocusBtn(v,btn){ return btn(nbtFocusOn()?"📄 Whole page":"🔍 Close up","nbtFocusToggle()",nbtFocusOn(),true); }
+function nbtFocusWhere(v){ const S=v._fSteps||[]; return S.length>1?("Part "+((v.fStep||0)+1)+" of "+S.length+" · "):""; }
+// NBTFOCUS_END
 
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
