@@ -143,7 +143,7 @@ const SITES = [
   ['var cfg = nbLvWith(LINCOLN_CONFIG, ctx), student = cfg.student;   // NBLEVEL: cfg.grade = ctx.grade\'s word, else "6th Grade"', "var cfg = LINCOLN_CONFIG, student = cfg.student;"],
   ["var T = nbLvWith(LN_EXTRA.enrich.theme_lincoln, ctx);   // NBLEVEL", "var T = LN_EXTRA.enrich.theme_lincoln;"],
   ["var T = nbLvWith(ELLIS_DATA.theme, ctx);   // NBLEVEL", "var T = ELLIS_DATA.theme;"],
-  ['"Howe Academy · " + lvG("4th Grade") + " · Samuel Ellis Howe"', '"Howe Academy · 4th Grade · Samuel Ellis Howe"'],
+  ['"Howe Academy · " + lvG("4th Grade") + " · " + elWho("Samuel Ellis Howe")', '"Howe Academy · 4th Grade · " + elWho("Samuel Ellis Howe")'],   // NBTYPE 2026-12-11: the name is the child's (elWho)
   ['"Year", "2026", lvG("4th Grade").toUpperCase())}', '"Year", "2026", "4TH GRADE")}'],
   ["\n    _nbLvCtx = ctx;   // NBLEVEL: the grade word the page builders print (lvG)", "", 2],
   ['"Howe Academy · " + lvG("1st Grade") + " · Weekly Review"', '"Howe Academy · 1st Grade · Weekly Review"'],

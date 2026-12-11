@@ -53443,7 +53443,7 @@ function nbLevelGrade(kid){
 function nbLevelCtx(kid){ const lv=nbLevelGrade(kid); return {grade:(lv&&lv.from!=="before")?lv.label:undefined, gradeBand:lv?lv.band:undefined}; }
 // NBWORDING: a kid with no notebook of their own who has a Pre-K look prints the Pre-K notebook, not the starter one — the label says
 // so the way a Pre-K notebook kid's does, "(Pre-K <the look's emoji>)" (was "(starter notebook)"; review 2026-12-07, Mom's "Yes, fix them")
-function nbPkKidLabel(kid,label){ if(typeof label!=="string"||!/ \(starter notebook\)$/.test(label)) return label;
+function nbPkKidLabel(kid,label){ if(typeof label!=="string"||!/ \(starter notebook\)$/.test(label)) return label; if(typeof nbTypeOf==="function"&&nbTypeOf(kid)) return nbTypeKidLabel(kid,label);   // 📓 NBTYPE_WIRE: a child on a shared notebook — its name, not "starter"
   const o=(typeof nbLookOpts==="function")?nbLookOpts(kid):null; if(!o||!o.prek) return label;
   const lk=(o.looks||[]).find(x=>x&&x.key===o.current), em=lk?String(lk.label||"").split(" ")[0]:"";
   return label.replace(/\(starter notebook\)$/,"(Pre-K"+(em?" "+em:"")+")"); }
@@ -63673,6 +63673,46 @@ function nbNeedsCardHtml(kid){
   '</div>';
 }
 // NBNEEDS_END
+// NBTYPE_WIRE_START — 📓 which notebook a child with none of their own gets (her yes 2026-12-11, step 2 "Un-name the notebooks" of
+// the notebook master plan; first for the DeWalts' Makenzie, 4th grade). Mom only, on the 🎛 Customize card under Grade: 📓 Starter
+// (the default) or a shared notebook (notebooks.js NB_TYPES — today 🤖 4th grade, built from the 4th-grade notebook with the
+// child's name, tasks and pages). Saved as ONE targeted field, notebookSettings/<kid>/notebookType (removed for Starter), db &&
+// !_dryRun() only. notebooks.js asks window.haNbTypeOf(kid) whenever it decides which notebook a kid gets; a child with a notebook
+// of their own is never offered a choice (notebookTypes(kid) is []), and nothing changes for anyone until Mom picks.
+function nbTypeOf(kid){
+  try{ const N=window.HoweNotebooks, t=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).notebookType;
+    if(typeof t!=="string"||!t||!N||typeof N.notebookTypes!=="function") return "";
+    return N.notebookTypes(kid).some(c=>c.key===t)?t:""; }catch(e){ return ""; }
+}
+window.haNbTypeOf=nbTypeOf;
+function nbSetType(kid,key){ if(!momHere()) return;
+  const N=window.HoweNotebooks, ch=(N&&typeof N.notebookTypes==="function")?N.notebookTypes(kid):[];
+  key=String(key||""); if(!ch.some(c=>c.key===key)) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(key) notebookSettings[kid].notebookType=key; else delete notebookSettings[kid].notebookType;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/notebookType"); if(key) r.set(key); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Notebook:" row on the Customize card — "" for a child with a notebook of their own, or when Mom isn't here.
+function nbTypeRowHtml(kid){
+  if(!momHere()) return "";
+  const N=window.HoweNotebooks, ch=(N&&typeof N.notebookTypes==="function")?N.notebookTypes(kid):[]; if(ch.length<2) return "";
+  const cur=nbTypeOf(kid);
+  const pills=ch.map(c=>{ const on=c.key===cur;
+    return '<button onclick="nbSetType(\''+kid+'\',\''+c.key+'\')" title="'+(on?'This notebook is on':'Tap to use this notebook from the next one you print')+'" style="min-height:36px;padding:6px 11px;border-radius:20px;border:1.5px solid '+(on?'#ea580c':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#9a3412':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+esc(c.label)+'</button>'; }).join("");
+  return '<div id="nbtype-row" style="display:flex;gap:8px;margin-top:10px"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937;padding-top:6px">Notebook:</span><div style="flex:1;min-width:0">'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">'+pills+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(cur?'The full notebook with this child’s name, tasks and pages. It changes the next notebook you print — nothing already printed changes.':'Starter holds unit, Spelling and ladder pages only. Pick a full notebook to add daily pages.')+'</div></div></div>';
+}
+// a child on a shared notebook: their chip and heading name it — "(🤖 4th grade notebook)" in place of "(starter notebook)"
+function nbTypeKidLabel(kid,label){
+  if(typeof label!=="string"||!/ \(starter notebook\)$/.test(label)) return label;
+  const t=nbTypeOf(kid); if(!t) return label;
+  const N=window.HoweNotebooks, c=((N&&N.notebookTypes)?N.notebookTypes(kid):[]).find(x=>x.key===t);
+  const w=c?String(c.label):""; return w?label.replace(/\(starter notebook\)$/,"("+w+" notebook)"):label;   // "(🤖 4th grade notebook)": the picture first, so NBLEVEL's grade swap leaves the notebook's own name alone
+}
+// NBTYPE_WIRE_END
 // NB_CUSTOM_START — 🎛 one "Customize this notebook" card per kid (PLAN_notebook_looks_2026-11-23 §14, step 4; her answer
 // 2026-11-24, question 12: "Yes, one card"). It MOVES controls only — each keeps its render function, handler, path and block.
 // Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM.
@@ -63732,6 +63772,7 @@ function nbCustomCardHtml(kid,p){
   let h='<div id="nbcustom-card" style="margin-top:14px;background:#fff;border:2px solid #fed7aa;border-radius:14px;padding:12px 14px">'+
     '<div style="font-size:13px;font-weight:800;color:#9a3412;margin-bottom:8px">🎛 Customize this notebook <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
     nbLevelCardHtml(kid)+   // 📏 NBLEVEL: Grade
+    ((typeof nbTypeRowHtml==="function")?nbTypeRowHtml(kid):"")+   // 📓 NBTYPE_WIRE: Notebook (a child with none of their own)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
@@ -63858,6 +63899,7 @@ function renderNotebook(el){
       '</div>';
   } else {
     formHtml='<div style="margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.45">'+cap(sel)+'’s pages come straight from '+((meta.generic&&((typeof nbLadStarter==="function"&&nbLadStarter(sel))||!!(typeof nbLookOpts==="function"&&(nbLookOpts(sel)||{}).prek)))?'their':'his')+' drills — no personal info needed.</div>';   // STARTERTIDY: a starter kid's pronouns aren't known — "their" (was "his" for every kid) · NBWORDING2: so is a Pre-K-look kid's with no notebook of their own (was "his"; review 2026-12-07, Mom's "Yes, fix them")
+    if(meta.generic&&typeof nbTypeOf==="function"&&nbTypeOf(sel)) formHtml=formHtml.replace("’s pages come straight from his drills","’s pages come straight from their drills");   // 📓 NBTYPE_WIRE: a child on a shared notebook too
   }
   // Lincoln-only: generate his reading story in-app via Claude. The key comes from
   // config/anthropic_key (mastAIKey) like every other AI feature in the app, falling back
