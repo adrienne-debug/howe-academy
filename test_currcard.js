@@ -588,6 +588,8 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"notebookSettings/\"+kid+\"/followDrills\"",   // NB_FOLLOWDRILL_WIRE 2026-11-30: 🔗 Follow the drills — ONE targeted set(true/false) per tap on the Notebook tab's level card (Mom only, ?dryrun=1 inert; outside the curriculum)
   "\"notebookSettings/\"+kid+\"/looksAllowed/\"+key",   // NB_LOOKPICK 2026-11-24: Mom's tick list on the Notebook tab — ONE targeted set(true)/remove() per tick (Mom only; outside the curriculum)
   "\"notebookSettings/\"+to+\"/\"+c.p",   // NB_CUSTOM_COPY 2026-11-24: "Same as another kid…" — ONE targeted set/remove per listed change under notebookSettings/<kid>/ after Mom taps Copy (never the whole node; outside the curriculum)
+  "\"notebookSettings/\"+kid+\"/nbBook\"",   // NBTBOOK 2026-12-11: the tablet notebook's day bookmark — ONE transaction (moves a day once the day is done) or ONE targeted update (Mom's Back / Ahead a day); never under ?dryrun=1; outside the curriculum
+  "\"notebookSettings/\"+kid+\"/tablet/\"+wk",   // NBTAUTO 2026-12-11: ONE once-read of a week's tablet marker before the automatic build (not a write; outside the curriculum)
   "uxPdfPath(uid,dayId,file.name)",
   "pth=uapPdfPath(uid,key,file.name)",   // UACTPRINT (2026-11-22): 🖨 a Printable activity's PDF → Storage pictures/units/<id>/activities/<key>/ (Mom only)
   "k",   // WBLINK 2026-11-24: workbookPlace/<kid>/<bookId> = {p,ts} — ONE targeted set when a reading book's page changes or it closes, one once-read when a card opens it (outside the curriculum)

@@ -55272,13 +55272,14 @@ function nbtPersistCursors(kid,out){
   try{ if(typeof nbLadReadPersist==="function") nbLadReadPersist(kid,out); }catch(e){}   // 📖 NBLADREAD: the reading ladder's place
 }
 let _nbtSendBusy=false;
+let _nbtSendQuiet=false;   // NBTAUTO: set only around the automatic build (nbtAutoBuild) — toasts instead of alerts
 async function nbtSend(kid){
   if(!momHere()) return;
-  const say=m=>{ if(typeof gwShowToast==="function") gwShowToast(m); };
+  const say=m=>{ if(typeof gwShowToast==="function") gwShowToast(m); }, quiet=_nbtSendQuiet;   // NBTAUTO: read before the first await
   if(_nbtSendBusy){ say("A notebook is already being sent — one moment."); return; }
   if(!db||_dryRun()){ say("Not connected — the tablet copy can't be saved right now."); return; }
-  let lib; try{ lib=await haLoadNotebooksLib(); }catch(e){ alert("Couldn't load the notebook builder ("+e.message+")."); return; }
-  _nbtSendBusy=true;
+  _nbtSendBusy=true;   // NBTAUTO: taken before the first await, so two builds can never run at once
+  let lib; try{ lib=await haLoadNotebooksLib(); }catch(e){ _nbtSendBusy=false; if(quiet) return; alert("Couldn't load the notebook builder ("+e.message+")."); return; }
   try{ await nbDgPrefetch(kid); }catch(e){}
   const lrMsg=(typeof nbLadReadReady==="function")?await nbLadReadReady(kid):"";   // 📖 NBLADREAD: the reading passages first
   try{
@@ -55288,21 +55289,22 @@ async function nbtSend(kid){
     ctx.nbPageTags=true;   // NBT_TODAY: every page says its day(s) and a short name (data-nb-day / data-nb-name) — the tablet copy only, paper is untouched
     const out=lib.generate(kid,ctx);
     if(typeof nbLadReadNote==="function") nbLadReadNote(out,lrMsg);   // 📖 NBLADREAD
-    if(out&&out.warnings&&out.warnings.length) alert("⚠ "+cap(kid)+"'s notebook:\n\n"+out.warnings.join("\n\n"));
+    if(out&&out.warnings&&out.warnings.length){ if(quiet) say("⚠ "+cap(kid)+"'s notebook has a note — open the Notebook tab and send it again to see it."); else alert("⚠ "+cap(kid)+"'s notebook:\n\n"+out.warnings.join("\n\n")); }   // NBTAUTO: the quiet build never pops an alert
     nbtPersistCursors(kid,out);
     const student=(out&&out.student)||""; if(!student) throw new Error("the builder made no pages");
     const parent=(out&&out.parent)||student;
     const pages=nbtPageCount(student), ts=Date.now();
     const upd={};
     upd["notebookDocs/"+kid+"/"+wk]={student:student,parent:parent,ts:ts,pages:pages};
-    upd["notebookSettings/"+kid+"/tablet/"+wk]={ts:ts,pages:pages};
-    // older than last week → the marker, the copy and its writing go (this week + last week stay)
-    const marks=(((notebookSettings||{})[kid])||{}).tablet||{};
-    Object.keys(marks).forEach(k=>{ const n=parseInt(String(k).replace(/\D/g,""),10); if(n&&n<wn-1){ upd["notebookDocs/"+kid+"/"+k]=null; upd["notebookSettings/"+kid+"/tablet/"+k]=null; upd["notebookWork/"+kid+"/"+k]=null; } });
+    upd["notebookSettings/"+kid+"/tablet/"+wk]={ts:ts,pages:pages,days:nbtDaysOfHtml(student)};   // NBTBOOK: + the weekdays that have pages, for the day bookmark
+    // older than last week → the marker, the copy and its writing go (this week + last week stay, and so does every week from the
+    // one a kid's NBTBOOK bookmark is still on — a kid who fell behind keeps those weeks' pages and writing)
+    const marks=(((notebookSettings||{})[kid])||{}).tablet||{}, keepN=nbtWkN(nbtBmKeepWk(kid));   // every week from the bookmark's on
+    Object.keys(marks).forEach(k=>{ const n=parseInt(String(k).replace(/\D/g,""),10); if(n&&n<wn-1&&!(keepN&&n>=keepN)){ upd["notebookDocs/"+kid+"/"+k]=null; upd["notebookSettings/"+kid+"/tablet/"+k]=null; upd["notebookWork/"+kid+"/"+k]=null; } });
     await db.ref().update(upd);   // one multi-path update: these exact paths, nothing else
     say("✓ "+cap(kid)+"'s notebook is on the tablet — "+pages+" pages.");
     if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
-  }catch(e){ alert("Couldn't send the notebook to the tablet: "+(e&&e.message||e)); console.error(e); }
+  }catch(e){ if(quiet) say("Couldn't get "+cap(kid)+"'s notebook ready — Notebook tab → Send to tablet."); else alert("Couldn't send the notebook to the tablet: "+(e&&e.message||e)); console.error(e); }
   finally{ _nbtSendBusy=false; }
 }
 // ── the viewer ──
@@ -55943,8 +55945,9 @@ function nbtCardRows(t){
     if(!t||!/Morning Notebook|Closing Notebook/i.test(t.title||"")) return "";
     if(nbtMode(t.who)!=="tablet") return "";
     const chip=(fn,txt,title,col,bg,bd)=>'<div style="margin-top:5px"><span onclick="event.stopPropagation();'+fn+'" title="'+title+'" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:'+col+';cursor:pointer;background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:2px 9px;font-family:\'DM Sans\',sans-serif">'+txt+'</span></div>';
-    if(!nbtBuilt(t.who,WK)) return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} This week’s notebook isn’t on the tablet yet — Notebook tab → Send to tablet</div>':"";
     const day=String(t.day||"").toLowerCase().replace(/[^a-z]/g,"");   // the card's day → the notebook opens on that day's page (NBT_MOMVIEW)
+    if(typeof nbtBmCardRows==="function"&&nbtBmIsToday(t)) return nbtBmCardRows(t,day,chip);   // 📍 NBTBOOK: today's card opens the kid's next unfinished notebook day
+    if(!nbtBuilt(t.who,WK)){ if(momHere()&&typeof nbtAutoSoon==="function") nbtAutoSoon(t.who); return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} This week’s notebook isn’t on the tablet yet — Notebook tab → Send to tablet</div>':""; }   // NBTAUTO: any card can start this week's build
     return chip("nbtOpen('"+t.who+"',WK,{day:'"+day+"'})","\u{1F4D3} Open notebook →",(momHereCards()?"This week’s notebook on this day’s page — on your device the answer key sits beside it, with ✅ Grade":"This week’s notebook on this day’s page — write on it with the pencil"),"#1d4ed8","#eff6ff","#bfdbfe");   // one door for everyone; Mom's device adds the key pane inside nbtOpen
   }catch(e){ return ""; }
 }
@@ -55953,14 +55956,16 @@ function nbtTabHtml(kid,wkLabel){
   if(!momHere()) return "";
   const mode=nbtMode(kid), wk=nbTargetWk(), b=nbtBuilt(kid,wk);
   if(mode!=="tablet") return "";   // 🎛 NB_CUSTOM: Printed / On the tablet is chosen on the Customize card's top line (nbtSegHtml); this card is the tablet's Send
+  if(!b&&wk===WK&&typeof nbtAutoSoon==="function") nbtAutoSoon(kid);   // 📱 NBTAUTO: no copy this week yet → this (Mom's) device builds it
   const link=(txt)=>'<button onclick="nbtOpen(\''+kid+'\',\''+wk+'\')" style="border:none;background:none;padding:0 2px;color:#1e3a8a;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">'+txt+'</button>';
   let h='<div style="margin-top:14px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:12px 14px">'+
     '<div style="font-size:12px;font-weight:800;color:#1e3a8a">\u{1F4F1} On the tablet <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#bfdbfe;color:#1e3a8a;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
     '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Printed = as today. On the tablet = the Morning and Closing Notebook cards open that day’s page of the notebook, to write on with the pencil — tapping a letter on a question checks it on the spot (one tap, final; it lands on the ✅ Grade sheet); on your device the answer key sits beside it. \u{1F5A8} Print still works either way.</div>';
   h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">'+
     '<button onclick="nbtSend(\''+kid+'\')" title="Builds '+wkLabel+' the same way Print does and puts it on the tablet" style="padding:9px 14px;border-radius:10px;border:none;background:#1d4ed8;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4F1} Send '+wkLabel+' to the tablet</button>'+
-    (b?'<span style="font-size:11px;color:#166534;font-weight:700">✓ On the tablet — '+b.pages+' pages, sent '+nbtWhen(b.ts)+'</span>':'<span style="font-size:11px;color:#b45309;font-weight:700">Not sent yet — the cards show nothing until it is.</span>')+
+    (b?'<span style="font-size:11px;color:#166534;font-weight:700">✓ On the tablet — '+b.pages+' pages, sent '+nbtWhen(b.ts)+'</span>':'<span style="font-size:11px;color:#b45309;font-weight:700">Not built yet — this device builds it by itself once the week’s schedule is here, or tap Send.</span>')+   // NBTAUTO
     '</div>'+
+    ((typeof nbtBmTabHtml==="function")?nbtBmTabHtml(kid):"")+   // 📍 NBTBOOK: the notebook day + Mom's move back / ahead
     (b?'<div style="margin-top:8px;font-size:11.5px;color:var(--muted)">\u{1F441} '+link("Open the notebook")+' — today’s page, the answer key beside it, ✅ Grade <span style="opacity:.8">(sending again replaces this week’s copy; writing stays with its page number)</span></div>':'');
   h+='</div>';
   return h;
@@ -55973,6 +55978,282 @@ function nbtSegHtml(kid){
   return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet");
 }
 // NBTABLET_END
+// NBTAUTO_START — 📱 the tablet's weekly notebook builds by itself (Andrew's ask 2026-12-11: "it would not need to be, I guess,
+// brought in each week"; plan doc "Notebooks: print by days, tablet day-by-day" step 3). On MOM's device only, the first time a
+// tablet kid's card or Notebook tab is drawn in a week that has no tablet copy yet, the app does what 📱 Send does — the same
+// nbtSend, the same pages, the same cursors moved once — quietly (toasts, no alerts). Never on a kid's device, never under
+// ?dryrun=1, never while Mom has the Notebook tab on another week (nbWeekOverride), and only once the week is really here (its
+// dates and this kid's cards) — a build from a half-loaded week would freeze an empty notebook. Before building it reads the
+// marker fresh from the database, so a cached copy of notebookSettings can never make it build over a copy that exists (and a
+// kid's writing on it). Once a week per kid per device; Mom's 📱 Send still rebuilds on purpose.
+const _nbtAutoTried={};
+function nbtAutoReady(kid){
+  try{
+    if(!DAY_DT||!Object.keys(DAY_DT).length) return false;
+    const ts=(weekData&&weekData.tasks)||[];
+    return ts.some(t=>t&&t.who===kid&&!String(t.id||"").endsWith("_c"));
+  }catch(e){ return false; }
+}
+async function nbtAutoBuild(kid){
+  if(!momHere()||!db||_dryRun()) return;
+  if(nbtMode(kid)!=="tablet"||nbWeekOverride) return;
+  const wk=WK, key=kid+"|"+wk;
+  if(_nbtAutoTried[key]||nbtBuilt(kid,wk)||_nbtSendBusy) return;
+  if(!nbtAutoReady(kid)) return;   // not marked tried: a later draw tries again once the week has loaded
+  _nbtAutoTried[key]=1;
+  try{ const m=(await db.ref("notebookSettings/"+kid+"/tablet/"+wk).once("value")).val(); if(m&&m.ts) return; }catch(e){ _nbtAutoTried[key]=0; return; }   // a failed read: try again on a later draw
+  if(WK!==wk||nbWeekOverride||_nbtSendBusy){ _nbtAutoTried[key]=0; return; }
+  _nbtSendQuiet=true; let run;
+  try{ run=nbtSend(kid); }finally{ _nbtSendQuiet=false; }   // nbtSend reads the flag before its first await; a Send tapped meanwhile is never quiet
+  await run;
+}
+const _nbtAutoBuildT={};
+function nbtAutoSoon(kid){ if(_nbtAutoBuildT[kid]) return; _nbtAutoBuildT[kid]=setTimeout(()=>{ _nbtAutoBuildT[kid]=0; nbtAutoBuild(kid); },300); }
+// NBTAUTO_END
+// NBTBOOK_START — 📍 the tablet notebook moves on one day at a time, only when that day is really done (Andrew's ask 2026-12-11:
+// "only when accessed on the schedule and opened and done would it, and so checked off that day and actually done that day, it
+// move on to the next day in the schedule"; plan doc step 4). One small bookmark per kid at notebookSettings/<kid>/nbBook =
+// {wk, day, opened:{d,wk,day}, moved, from:{wk,day}}:
+//   • TODAY's Morning / Closing Notebook card opens the bookmark's week and day — the kid's next unfinished notebook day — not
+//     the calendar day. No bookmark yet = this week, the card's day (exactly as before), and the first open from a card sets it.
+//   • Opening from the card writes opened = today's date + the week/day opened (opening from the Notebook tab writes nothing).
+//   • The bookmark moves to the next notebook day (the weekdays the week's copy has pages for, kept in the copy's marker as
+//     days; after the week's last one, the first day of the next week) only when, on the same date, it was opened from the
+//     card AND every one of the kid's notebook cards for today is checked. Once a day at most (moved = today), in a database
+//     transaction, so two devices can't move it twice. Afterwards today's card reopens the pages just finished.
+//   • A sick day moves nothing: tomorrow's card opens the same pages. Mom's Notebook tab shows the notebook day, how many
+//     notebook days behind it is, and ◀ Back a day / Ahead a day ▶.
+// Writes: only the nbBook paths above, targeted, never under ?dryrun=1. The week's copy itself is not changed.
+const NBT_BM_WEEKDAYS=["monday","tuesday","wednesday","thursday","friday"];
+function nbtBmToday(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function nbtWkN(wk){ return parseInt(String(wk||"").replace(/\D/g,""),10)||0; }
+function nbtBm(kid){ try{ const b=((((notebookSettings||{})[kid])||{}).nbBook)||null; return (b&&b.wk)?b:null; }catch(e){ return null; } }
+function nbtBmKeepWk(kid){ const b=nbtBm(kid); return b?String(b.wk):""; }
+// the weekdays a week's tablet copy has pages for (from its marker); a copy built before NBTBOOK → Monday–Friday
+function nbtMarkDays(kid,wk){ const m=nbtBuilt(kid,wk), d=m&&m.days; const a=Array.isArray(d)?d:(d&&typeof d==="object"?Object.values(d):[]); const ok=a.filter(x=>NBT_DAYS.indexOf(x)>=0); return ok.length?ok:NBT_BM_WEEKDAYS.slice(); }
+// the same list from a copy's html, when the copy is built (nbtSend → the marker)
+function nbtDaysOfHtml(html){
+  try{ const doc=new DOMParser().parseFromString(html||"","text/html"); const meta=nbtTodayMeta(doc,nbtPageDays(doc)), seen={};
+    meta.forEach(m=>(m.days||[]).forEach(d=>{ seen[d]=1; })); return NBT_DAYS.filter(d=>seen[d]); }catch(e){ return []; }
+}
+// ── pure steps (a test runs these) ──
+function nbtBmResolve(pos,daysOf){ const ds=daysOf(pos.wk); return {wk:pos.wk,day:(pos.day==="first"||!pos.day)?(ds[0]||"monday"):pos.day}; }
+function nbtBmNext(pos,daysOf){
+  const p=nbtBmResolve(pos,daysOf), ds=daysOf(p.wk), i=ds.indexOf(p.day);
+  if(i>=0&&i<ds.length-1) return {wk:p.wk,day:ds[i+1]};
+  if(i<0){ const later=ds.filter(x=>NBT_DAYS.indexOf(x)>NBT_DAYS.indexOf(p.day)); if(later.length) return {wk:p.wk,day:later[0]}; }
+  return {wk:"week"+(nbtWkN(p.wk)+1),day:"first"};
+}
+function nbtBmPrev(pos,daysOf){
+  const p=nbtBmResolve(pos,daysOf), ds=daysOf(p.wk), i=ds.indexOf(p.day);
+  if(i>0) return {wk:p.wk,day:ds[i-1]};
+  if(i<0){ const earlier=ds.filter(x=>NBT_DAYS.indexOf(x)<NBT_DAYS.indexOf(p.day)); if(earlier.length) return {wk:p.wk,day:earlier[earlier.length-1]}; }
+  const n=nbtWkN(p.wk)-1; if(n<1) return null;
+  const pw="week"+n, pd=daysOf(pw); return {wk:pw,day:pd[pd.length-1]||"friday"};
+}
+function nbtBmCmp(a,b){ return (nbtWkN(a.wk)-nbtWkN(b.wk))||(NBT_DAYS.indexOf(a.day)-NBT_DAYS.indexOf(b.day)); }
+// notebook days from the bookmark (counted) up to today (not counted); 0 when on today or ahead
+function nbtBmGap(pos,now,daysOf){
+  let p=nbtBmResolve(pos,daysOf), n=0, g=0;
+  while(nbtBmCmp(p,now)<0&&g++<60){ n++; p=nbtBmResolve(nbtBmNext(p,daysOf),daysOf); }
+  return n;
+}
+// the day's notebook cards, all checked? (cards that fell off the day and aren't checked don't count — as rtSchoolworkDone)
+function nbtBmDoneOf(tasks,chk,today,effDay){
+  const ts=(tasks||[]).filter(t=>t&&!String(t.id||"").endsWith("_c")&&/Morning Notebook|Closing Notebook/i.test(t.title||"")&&effDay(t)===today&&!((t._offDay||t._dayDrop)&&!chk[t.id]));
+  return ts.length>0&&ts.every(t=>!!chk[t.id]);
+}
+// may the bookmark move now? (bm as stored, today's date, the day's cards done) → the next position, or null
+function nbtBmShouldMove(bm,today,done,daysOf){
+  if(!bm||!bm.wk||!done||bm.moved===today) return null;
+  const o=bm.opened; if(!o||o.d!==today) return null;
+  const cur=nbtBmResolve({wk:bm.wk,day:bm.day||"first"},daysOf);
+  if(o.wk!==cur.wk||o.day!==cur.day) return null;   // what was opened today is the bookmark's day (Mom didn't move it since)
+  return nbtBmNext(cur,daysOf);
+}
+// ── the app side ──
+function nbtBmIsToday(t){ try{ return typeof effectiveDay==="function"&&typeof _todayDay==="string"&&effectiveDay(t)===_todayDay; }catch(e){ return false; } }
+// where today's card opens: {wk, day, done} — done = today's day already finished (the card reopens those pages)
+function nbtBmWhere(kid,cardDay){
+  const bm=nbtBm(kid), today=nbtBmToday(), dof=w=>nbtMarkDays(kid,w);
+  if(bm){
+    if(bm.moved===today&&bm.from&&bm.from.wk) return {wk:String(bm.from.wk),day:bm.from.day||"monday",done:true};
+    return Object.assign(nbtBmResolve({wk:String(bm.wk),day:bm.day||"first"},dof),{done:false});
+  }
+  return {wk:WK,day:NBT_DAYS.indexOf(cardDay)>=0?cardDay:nbtTodayDay(),done:false};
+}
+function nbtBmMirror(kid,patch){ try{ if(!notebookSettings[kid]) notebookSettings[kid]={}; notebookSettings[kid].nbBook=Object.assign({},notebookSettings[kid].nbBook||{},patch); }catch(e){} }
+function nbtBmDayDone(kid){ try{ return nbtBmDoneOf(getActiveTasks().filter(t=>t&&t.who===kid),checked||{},_todayDay,effectiveDay); }catch(e){ return false; } }
+const _nbtBmBusy={};
+function nbtBmTry(kid){
+  try{
+    if(!db||_dryRun()||_nbtBmBusy[kid]||nbtMode(kid)!=="tablet") return;
+    const today=nbtBmToday(), dof=w=>nbtMarkDays(kid,w), bm=nbtBm(kid);
+    const nx=nbtBmShouldMove(bm,today,nbtBmDayDone(kid),dof); if(!nx) return;
+    _nbtBmBusy[kid]=1;
+    db.ref("notebookSettings/"+kid+"/nbBook").transaction(cur=>{
+      const n2=nbtBmShouldMove(cur,today,true,dof); if(!n2) return;   // undefined = leave it (moved already, or changed)
+      const c=nbtBmResolve({wk:String(cur.wk),day:cur.day||"first"},dof);
+      return Object.assign({},cur,{wk:n2.wk,day:n2.day,moved:today,from:{wk:c.wk,day:c.day}});
+    },()=>{ _nbtBmBusy[kid]=0; if(typeof renderAll==="function") try{ renderAll(); }catch(e){} },false);
+  }catch(e){ _nbtBmBusy[kid]=0; }
+}
+const _nbtBmT={};
+function nbtBmSoon(kid){ if(_nbtBmT[kid]) return; _nbtBmT[kid]=setTimeout(()=>{ _nbtBmT[kid]=0; nbtBmTry(kid); },60); }
+function nbtBmLabel(w){ return cap(w.day)+(w.wk!==WK?" · "+String(w.wk).replace("week","Week "):""); }
+// today's card (called from nbtCardRows): the chip opens the bookmark's day
+function nbtBmCardRows(t,cardDay,chip){
+  const kid=t.who, w=nbtBmWhere(kid,cardDay);
+  nbtBmSoon(kid);   // a check-off redraws the card → the bookmark gets its chance to move
+  if(momHere()&&!nbtBuilt(kid,WK)) nbtAutoSoon(kid);   // NBTAUTO: this week's copy, whatever week the bookmark is on
+  if(!nbtBuilt(kid,w.wk)){
+    if(w.wk===WK){ return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} Getting this week’s notebook ready… (if it doesn’t come: Notebook tab → Send to tablet)</div>':""; }
+    if(nbtWkN(w.wk)>nbtWkN(WK)) return '<div style="margin-top:5px;font-size:11px;color:#166534;font-weight:700">\u{1F4D3} All caught up — the next notebook week starts with the next school week</div>';
+    return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4D3} '+String(w.wk).replace("week","Week ")+'’s notebook isn’t on the tablet — Notebook tab → move the notebook day</div>':"";
+  }
+  const same=(w.wk===WK&&w.day===cardDay&&!w.done);
+  const txt="\u{1F4D3} Open notebook →"+(w.done?" ✓ "+cap(w.day)+" done":(same?"":" "+nbtBmLabel(w)));
+  const tip=w.done?"Today’s notebook pages are done — the next ones open tomorrow":"The next notebook day to finish"+(momHereCards()?" — the answer key sits beside it on your device":" — write on it with the pencil");
+  return chip("nbtCardOpen('"+kid+"','"+cardDay+"')",txt,tip,"#1d4ed8","#eff6ff","#bfdbfe");
+}
+// the card's door: open the bookmark's day and note that it was opened from the card today
+function nbtCardOpen(kid,cardDay){
+  const w=nbtBmWhere(kid,cardDay), bm=nbtBm(kid), today=nbtBmToday();
+  if(!w.done&&db&&!_dryRun()){
+    try{
+      const P="notebookSettings/"+kid+"/nbBook/", u={}, patch={opened:{d:today,wk:w.wk,day:w.day}};
+      if(!bm||String(bm.wk)!==w.wk||(bm.day||"first")!==w.day){ patch.wk=w.wk; patch.day=w.day; }   // first open, or "first" made a real day
+      Object.keys(patch).forEach(k=>{ u[P+k]=patch[k]; });
+      db.ref().update(u); nbtBmMirror(kid,patch);
+    }catch(e){}
+  }
+  nbtOpen(kid,w.wk,{day:w.day});
+  setTimeout(()=>nbtBmTry(kid),400);   // opened after the cards were already checked → it can move now
+}
+// Mom: ◀ Back a day / Ahead a day ▶
+function nbtBmMove(kid,dir){
+  if(!momHere()||!db||_dryRun()) return;
+  const dof=w=>nbtMarkDays(kid,w), bm=nbtBm(kid);
+  const cur=bm?{wk:String(bm.wk),day:bm.day||"first"}:{wk:WK,day:nbtTodayDay()};
+  const nx=dir>0?nbtBmNext(cur,dof):nbtBmPrev(cur,dof); if(!nx) return;
+  const patch={wk:nx.wk,day:nx.day,from:null};
+  try{ db.ref("notebookSettings/"+kid+"/nbBook").update(patch); nbtBmMirror(kid,patch); }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+function nbtBmTabHtml(kid){
+  if(!momHere()) return "";
+  const dof=w=>nbtMarkDays(kid,w), bm=nbtBm(kid);
+  const pos=bm?nbtBmResolve({wk:String(bm.wk),day:bm.day||"first"},dof):{wk:WK,day:nbtTodayDay()};
+  const gap=bm?nbtBmGap(pos,{wk:WK,day:nbtTodayDay()},dof):0;
+  const b=(dir,txt)=>'<button onclick="nbtBmMove(\''+kid+'\','+dir+')" style="padding:5px 10px;border-radius:9px;border:1.5px solid #bfdbfe;background:#fff;color:#1e3a8a;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>';
+  return '<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1e3a8a">'+
+    '<span><b>\u{1F4CD} Notebook day:</b> '+cap(pos.day)+' · '+String(pos.wk).replace("week","Week ")+(gap?' <span style="color:#b45309;font-weight:700">('+gap+' notebook day'+(gap===1?'':'s')+' behind)</span>':'')+'</span>'+
+    b(-1,"◀ Back a day")+b(1,"Ahead a day ▶")+
+    '<div style="flex-basis:100%;font-size:10.5px;color:var(--muted);line-height:1.4">Today’s Morning Notebook card opens this day. It moves to the next day only when the notebook was opened from the card and the day’s notebook cards are checked off, the same day.</div>'+
+  '</div>';
+}
+// NBTBOOK_END
+// NBPRINTDAYS_START — 🖨 Print days… (Andrew's ask 2026-12-11: "if people are printing it, that they could print the days and
+// stuff that they want, and it will follow their school days that are in the calendar"; plan doc step 5). On the Notebook tab,
+// beside 🖨 Print: a sheet lists the kid's school days in the week on screen (this week, or the parked next week from the week
+// picker) — a day the week has a date for, not Sunday, not the kid's day off on the calendar (holidays, vacations, sick days,
+// full-day co-op: smapIsKidOff), Saturday only when the kid has cards that day. Mom ticks days; "Whole-week pages" (cover,
+// overview, any-day pages) is ticked when the week's first school day is. Print builds the week exactly as 🖨 Print does (the
+// same cursors move, once a week — printing Mon–Wed now and Thu–Fri later moves nothing more) with the page tags the tablet
+// copy uses, keeps only the pages of the ticked days, and makes the same letter-size PDF. Writes: nothing but the cursors every
+// print already saves (and not those under ?dryrun=1). The notebook builder is untouched.
+let nbPdSel=null;   // {kid, wk, days:{monday:true…}, week:true}
+// a week's date label ("Dec 14", "December 14") → "2026-12-14", the year nearest today (a week planned ahead in December, or a
+// week that runs over New Year, lands in the right year); "" when it isn't a date
+function nbPdIso(label,now){
+  now=now||new Date(); const L=String(label||"").trim(); if(/^\d{4}-\d{2}-\d{2}$/.test(L)) return L;
+  const m=L.match(/([A-Za-z]{3,})\.?\s+(\d{1,2})\b/); if(!m) return "";   // "Dec 14", "December 14", "Mon, Dec 14" — never a guess from other text
+  const t=new Date(m[1]+" "+m[2]+", "+now.getFullYear()); if(isNaN(t.getTime())||t.getDate()!==+m[2]) return "";
+  const half=182*864e5; if(t-now>half) t.setFullYear(t.getFullYear()-1); else if(now-t>half) t.setFullYear(t.getFullYear()+1);
+  return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+}
+function nbPdSchoolDays(kid,now){
+  const ov=nbWeekOverride, dates=Object.assign({},(ov?ov.dates:DAY_DT)||{}), tasks=((ov?ov.tasks:(weekData&&weekData.tasks))||[]);
+  const satCards=tasks.some(t=>t&&t.who===kid&&String(t.day||"").toLowerCase()==="saturday");
+  if(!dates.saturday&&dates.friday&&satCards){   // Saturday is often missing from a week's dates even with school (as _pushDateStr): Friday + 1
+    const f=nbPdIso(dates.friday,now); if(f){ const d=new Date(f+"T12:00:00"); d.setDate(d.getDate()+1); dates.saturday=d.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+  }
+  return NBT_DAYS.filter(d=>{
+    const lb=dates[d]; if(!lb||d==="sunday") return false;
+    const iso=nbPdIso(lb,now); if(!iso) return false;
+    try{ if(typeof smapIsKidOff==="function"&&smapIsKidOff(kid,iso)) return false; }catch(e){}
+    if(d==="saturday") return satCards;
+    return true;
+  }).map(d=>({day:d,label:dates[d]}));
+}
+// which pages to keep: meta = nbtTodayMeta's list ({days:[…]} per page) → 0-based indexes
+function nbPdKeep(meta,days,week){
+  const out=[]; (meta||[]).forEach((m,i)=>{ const ds=m.days||[]; if(ds.some(d=>days.indexOf(d)>=0)||(week&&ds.indexOf("week")>=0)) out.push(i); }); return out;
+}
+// the builder's whole document with only those pages (and their labels) left
+function nbPdFilterHtml(html,days,week){
+  const doc=new DOMParser().parseFromString(html||"","text/html"), pages=nbtPages(doc);
+  const keep=nbPdKeep(nbtTodayMeta(doc,nbtPageDays(doc)),days,week);
+  pages.forEach((p,i)=>{ if(keep.indexOf(i)>=0) return; const lb=p.previousElementSibling; if(lb&&lb.classList&&lb.classList.contains("page-label")) lb.remove(); p.remove(); });
+  // the prong margin alternates front / back by a page's place in the print (notebooks.js BINDPDF); with pages taken out the
+  // places change, so the sides are counted again — a front is still a front sheet when printed two-sided
+  nbtPages(doc).forEach((p,i)=>{ if(!p.classList.contains("pg-front")&&!p.classList.contains("pg-back")) return; p.classList.remove("pg-front","pg-back"); p.classList.add(i%2?"pg-back":"pg-front"); });
+  return {html:"<!DOCTYPE html>\n"+doc.documentElement.outerHTML,pages:keep.length};
+}
+function nbPdOpen(kid){
+  const sd=nbPdSchoolDays(kid), wk=nbTargetWk(), live=!nbWeekOverride, td=nbtTodayDay();
+  const days={}; sd.forEach(x=>{ days[x.day]=!live||NBT_DAYS.indexOf(x.day)>=NBT_DAYS.indexOf(td); });   // this week: the rest of it; next week: all of it
+  nbPdSel={kid:kid,wk:wk,days:days,week:!!(sd[0]&&days[sd[0].day])};
+  nbPdDraw();
+}
+function nbPdTick(day){ if(!nbPdSel) return; if(day==="__week") nbPdSel.week=!nbPdSel.week; else nbPdSel.days[day]=!nbPdSel.days[day]; nbPdDraw(); }
+function nbPdAll(on){ if(!nbPdSel) return; Object.keys(nbPdSel.days).forEach(d=>{ nbPdSel.days[d]=!!on; }); nbPdSel.week=!!on; nbPdDraw(); }
+function nbPdClose(){ nbPdSel=null; const o=document.getElementById("nbpd-ov"); if(o) o.remove(); }
+function nbPdDraw(){
+  const S=nbPdSel; if(!S) return;
+  let ov=document.getElementById("nbpd-ov");
+  if(!ov){ ov=document.createElement("div"); ov.id="nbpd-ov"; ov.style.cssText="position:fixed;inset:0;z-index:10040;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"; ov.onclick=e=>{ if(e.target===ov) nbPdClose(); }; document.body.appendChild(ov); }
+  const sd=nbPdSchoolDays(S.kid), F="font-family:'DM Sans',sans-serif";
+  const row=(id,on,txt,sub)=>'<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1.5px solid '+(on?'#fdba74':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';border-radius:10px;cursor:pointer;margin-bottom:6px"><input type="checkbox" '+(on?'checked':'')+' onchange="nbPdTick(\''+id+'\')" style="width:18px;height:18px"><span style="font-size:13px;font-weight:700;color:#1f2937">'+txt+'</span><span style="margin-left:auto;font-size:11px;color:var(--muted)">'+(sub||'')+'</span></label>';
+  const n=Object.keys(S.days).filter(d=>S.days[d]).length;
+  keepScroll("#nbpd-box",()=>{ ov.innerHTML='<div id="nbpd-box" style="background:#fff;border-radius:16px;max-width:400px;width:100%;max-height:90vh;overflow:auto;padding:16px 16px 14px;'+F+'">'+
+    '<div style="font-size:16px;font-weight:800;color:#1f2937">\u{1F5A8} Print days — '+esc(cap(S.kid))+'</div>'+
+    '<div style="font-size:11.5px;color:var(--muted);margin:3px 0 10px">'+String(S.wk).replace("week","Week ")+' · school days from the calendar (days off are left out)</div>'+
+    (sd.length?sd.map(x=>row(x.day,!!S.days[x.day],cap(x.day),esc(x.label))).join(""):'<div style="font-size:12.5px;color:#b45309;font-weight:700;margin-bottom:8px">No school days this week on the calendar.</div>')+
+    row("__week",!!S.week,"Whole-week pages","cover, overview, any-day")+
+    '<div style="display:flex;gap:6px;margin:4px 0 10px"><button onclick="nbPdAll(true)" style="border:none;background:none;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;'+F+'">All</button><button onclick="nbPdAll(false)" style="border:none;background:none;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;'+F+'">None</button></div>'+
+    '<div style="display:flex;gap:8px">'+
+      '<button onclick="nbPdClose()" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;'+F+'">Cancel</button>'+
+      '<button onclick="nbPdPrint()" '+((n||S.week)?'':'disabled')+' style="flex:2;padding:10px;border-radius:10px;border:none;background:'+((n||S.week)?'#ea580c':'#fdba74')+';color:#fff;font-size:13px;font-weight:800;cursor:pointer;'+F+'">\u{1F5A8} Print '+(n?n+' day'+(n===1?'':'s'):'')+(S.week?(n?' + week pages':'week pages'):'')+'</button>'+
+    '</div></div>'; });   // a tick never jumps the sheet back to the top (KEEPSCROLL)
+}
+let _nbPdBusy=false;
+async function nbPdPrint(){
+  const S=nbPdSel; if(!S||_nbPdBusy) return;
+  const say=m=>{ if(typeof gwShowToast==="function") gwShowToast(m); };
+  const kid=S.kid, days=Object.keys(S.days).filter(d=>S.days[d]), week=!!S.week;
+  if(S.wk!==nbTargetWk()){ say("The week changed — open Print days again."); nbPdClose(); return; }
+  let lib; try{ lib=await haLoadNotebooksLib(); }catch(e){ alert("Couldn't load the notebook builder ("+e.message+")."); return; }
+  if(!lib.toPdf){ alert("PDF builder needs the latest notebook builder — reload the page and try again."); return; }
+  _nbPdBusy=true; nbPdClose();
+  try{ await nbDgPrefetch(kid); }catch(e){}
+  const lrMsg=(typeof nbLadReadReady==="function")?await nbLadReadReady(kid):"";   // the reading ladder's passages first, as every build
+  try{
+    const ctx=haNbContext(kid); ctx.nbPageTags=true;   // the tablet's page tags (data-nb-day / data-nb-name / data-nb-say attributes only) — how a page's day is known
+    const out=lib.generate(kid,ctx);
+    if(typeof nbLadReadNote==="function") nbLadReadNote(out,lrMsg);
+    if(out&&out.warnings&&out.warnings.length) alert("⚠ "+cap(kid)+"'s notebook:\n\n"+out.warnings.join("\n\n"));
+    if(db&&!_dryRun()) nbtPersistCursors(kid,out);   // the same cursors 🖨 Print saves (same-week reprints write the same values)
+    const f=nbPdFilterHtml((out&&out.student)||"",days,week);
+    if(!f.pages){ say("No notebook pages for those days."); return; }
+    const fname=kid+"_"+S.wk+"_"+(days.length?days.map(d=>NBT_DAY3[d]).join("-"):"week")+".pdf";
+    say("📄 Building "+cap(kid)+"'s pages…");
+    const r=await lib.toPdf(f.html,fname,{onProgress:(d,t)=>{ if(d===1||d%4===0||d===t) say("📄 "+cap(kid)+": page "+d+" of "+t); }});
+    say("✓ "+cap(kid)+"'s PDF ready ("+r.pages+" pages) — check your Downloads.");
+  }catch(e){ alert("Print days failed: "+(e&&e.message||e)); console.error(e); }
+  finally{ _nbPdBusy=false; }
+}
+// NBPRINTDAYS_END
 
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
@@ -63702,6 +63983,7 @@ function renderNotebook(el){
           '<button onclick="haNbPdf(\''+sel+'\',\'student\')" title="Makes a letter-size PDF — prints right from any browser, iPad or iPhone" style="flex:1;padding:10px;border-radius:10px;border:none;background:#ea580c;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">🖨 Print notebook</button>'+
           '<button onclick="haNbPdf(\''+sel+'\',\'parent\')" title="The parent guide as a letter-size PDF" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid #ea580c;background:#fff7ed;color:#9a3412;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">🖨 Print parent guide</button>'+
         '</div>'+
+        ((typeof nbPdOpen==="function")?'<button onclick="nbPdOpen(\''+sel+'\')" title="Pick school days from the calendar and print only those days’ pages" style="width:100%;margin-top:7px;padding:8px;border-radius:10px;border:1.5px dashed #fdba74;background:#fff;color:#9a3412;font-size:12.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">🖨 Print days… <span style="font-weight:600;opacity:.8">pick school days</span></button>':'')+   // 🖨 NBPRINTDAYS
         '<div style="margin-top:7px;font-size:11.5px;color:var(--muted)">👁 Look first: '+
           '<button onclick="haNbOpen(\''+sel+'\',\'student\')" style="border:none;background:none;padding:0 2px;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">notebook</button> · '+
           '<button onclick="haNbOpen(\''+sel+'\',\'parent\')" style="border:none;background:none;padding:0 2px;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">parent guide</button>'+
