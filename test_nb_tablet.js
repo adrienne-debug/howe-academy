@@ -27,9 +27,9 @@ ok(/async function nbtSend\(kid\)\{\s*if\(!momHere\(\)\) return;/.test(blk), "nb
 ok(/if\(!db\|\|_dryRun\(\)\)\{[^}]*return; \}/.test(blk.slice(blk.indexOf("async function nbtSend"))), "nbtSend: inert without db / under ?dryrun=1");
 ok(blk.indexOf("ctx.bindingMargin=false") > 0, "nbtSend: no prong margin on the tablet copy");
 ok(blk.indexOf('upd["notebookDocs/"+kid+"/"+wk]={student:student,parent:parent,ts:ts,pages:pages}') > 0, "nbtSend: the week's copy at notebookDocs/<kid>/<week>");
-ok(blk.indexOf('upd["notebookSettings/"+kid+"/tablet/"+wk]={ts:ts,pages:pages}') > 0, "nbtSend: the small marker at notebookSettings/<kid>/tablet/<week>");
+ok(blk.indexOf('upd["notebookSettings/"+kid+"/tablet/"+wk]={ts:ts,pages:pages,days:nbtDaysOfHtml(student)}') > 0, "nbtSend: the small marker at notebookSettings/<kid>/tablet/<week> (+ the weekdays with pages, NBTBOOK 2026-12-11)");
 ok(blk.indexOf("await db.ref().update(upd)") > 0, "nbtSend: one multi-path update");
-ok(/if\(n&&n<wn-1\)\{[^}]*notebookDocs[^}]*notebookSettings[^}]*notebookWork[^}]*\}/.test(blk), "nbtSend: copies older than last week go (copy, marker, writing)");
+ok(/if\(n&&n<wn-1&&!\(keepN&&n>=keepN\)\)\{[^}]*notebookDocs[^}]*notebookSettings[^}]*notebookWork[^}]*\}/.test(blk), "nbtSend: copies older than last week go (copy, marker, writing) — except every week from the one a kid's NBTBOOK bookmark is on");
 ok(blk.indexOf("nbtPersistCursors(kid,out)") > 0 && /nbDgPersistCursor\(kid,out\)[\s\S]*nbWbPersistCursor\(kid,out\)[\s\S]*nbCqPersistCursor\(kid,out\)[\s\S]*nbQbPersistCursor\(kid,out\)[\s\S]*nbCvPersistCursor\(kid,out\)/.test(blk), "nbtSend: the same cursors move on as with a print");
 
 // the answers never reach a kid's device — one door, the key pane only where wbMomEyes()
@@ -68,7 +68,7 @@ ok(src.indexOf('else if(tab==="schedule"&&typeof renderAllSoon==="function") ren
 const cr = blk.slice(blk.indexOf("function nbtCardRows("), blk.indexOf("function nbtTabHtml("));
 ok(/Morning Notebook\|Closing Notebook/.test(cr), "cards: Morning and Closing Notebook only");
 ok(/if\(nbtMode\(t\.who\)!=="tablet"\) return "";/.test(cr), "cards: nothing for a Printed kid");
-ok(/if\(!nbtBuilt\(t\.who,WK\)\) return momHereCards\(\)\?/.test(cr), "cards: nothing for the kid until this week's copy is sent (Mom sees a hint)");
+ok(/if\(!nbtBuilt\(t\.who,WK\)\)\{ if\(momHere\(\)&&typeof nbtAutoSoon==="function"\) nbtAutoSoon\(t\.who\); return momHereCards\(\)\?/.test(cr), "cards: nothing for the kid until this week's copy is sent (Mom sees a hint; NBTAUTO 2026-12-11: her device starts the build)");
 ok(cr.indexOf("nbtOpen('\"+t.who+\"',WK,{day:'\"+day+\"'})") > 0 && /const day=String\(t\.day\|\|""\)\.toLowerCase\(\)\.replace\(\/\[\^a-z\]\/g,""\);/.test(cr), "cards: one chip, opens the notebook on the card's day");
 ok(cr.indexOf("'parent'") < 0 && cr.indexOf("Answer pages") < 0, "cards: no separate answer-pages chip (the key pane is inside the one door)");
 ok(/MINMINUTES\n    nbtRows\+/.test(src), "card renderer: the rows end the card’s row chain");

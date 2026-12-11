@@ -119,7 +119,8 @@ const blk = src.slice(bs, be), code = blk.replace(/\/\/[^\n]*/g, "");   // code 
 ok(bs > src.indexOf("// NBT_AUTOCHK_END") && be > bs && be < te && src.split("// NBT_TODAY_START").length === 2 && src.split("// NBT_TODAY_END").length === 2, "one NBT_TODAY block, inside NBTABLET, after NBT_AUTOCHK");
 try { new Function(src.slice(tb, te)); ok(true, "NBTABLET parses"); } catch (e) { ok(false, "NBTABLET parses: " + e.message); }
 ok(!KIDNAMES.test(blk) && blk.indexOf("\u{1F500}") < 0, "no kid names, no 🔀");
-ok(src.split("nbPageTags").length === 2 && /ctx\.bindingMargin=false;   \/\/ no prongs on a tablet\n    ctx\.nbPageTags=true;/.test(src), "only the tablet send asks for the attributes (Print / Look / PDF don't)");
+ok(src.split("nbPageTags").length === 3 && /ctx\.bindingMargin=false;   \/\/ no prongs on a tablet\n    ctx\.nbPageTags=true;/.test(src) && src.slice(src.indexOf("// NBPRINTDAYS_START"), src.indexOf("// NBPRINTDAYS_END")).indexOf("ctx.nbPageTags=true;") > 0,
+  "only the tablet send asks for the attributes (Print / Look / PDF don't) — and 🖨 Print days (NBPRINTDAYS 2026-12-11), which reads them to pick the days' pages");
 // reads only — no write, no card tick
 ok(!/\.(set|update|remove|transaction)\(/.test(code) && !/db\.ref\([^;]*\.push\(/.test(code), "the block writes nothing to the database");
 ok((blk.match(/db\.ref\(/g) || []).length === 1 && blk.indexOf('db.ref(nbtInkPath(v.kid,v.wk,p)+"/s/0").once("value")') > 0, "one read: the first stroke of a listed page (not the whole page)");

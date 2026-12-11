@@ -41,7 +41,8 @@ const nbSites = (NBS.slice(0, nb0) + NBS.slice(nb1)).split("\n").filter((l) => /
 ok(nbSites.length === 1 && nbSites[0].indexOf('if (lnum) parts.push(nbTag(ctx, nbSayTag(ctx, lntLuPage(wn, weekDates, lnum), lnum), "week", "Number thinking"));') === 4 && /\/\/ NBLADNUM: /.test(nbSites[0]),
   "notebooks.js: one marked call site — the 1st-grade notebook's Number Thinking page only (still the number pages' own marked line)");
 ok(/function nbSayTag\(ctx, html, w\) \{\s*if \(!ctx \|\| !ctx\.nbPageTags \|\|/.test(nbBlk), "the words are added only to the tablet copy (ctx.nbPageTags — Print, Look and the PDF never set it)");
-ok(IX.split("nbPageTags").length === 2, "…and only the tablet send sets that flag");
+ok(IX.split("nbPageTags").length === 3 && /ctx\.nbPageTags=true;   \/\/ NBT_TODAY/.test(IX) && /const ctx=haNbContext\(kid\); ctx\.nbPageTags=true;   \/\/ the tablet's page tags \(data-nb-day \/ data-nb-name \/ data-nb-say attributes only\)/.test(IX.slice(IX.indexOf("// NBPRINTDAYS_START"), IX.indexOf("// NBPRINTDAYS_END"))),
+  "…and only the tablet send sets that flag, plus 🖨 Print days (NBPRINTDAYS 2026-12-11), which needs the page days — on paper the words are an invisible attribute (test_nb_print_days: the printed document is 🖨 Print's, attributes aside)");
 
 // ═════════════ load the library: now, and the tree without this change ═════════════
 const HOOK = "_internal: {";
