@@ -82,6 +82,20 @@
     return out;
   }
   // NBLEVEL_END
+  // NBTYPE_START (names) — the 4th-grade notebook built for a child other than Ellis (her yes 2026-12-11, step 2 of the notebook
+  // master plan "Un-name the notebooks": the DeWalts' Makenzie). generateEllis sets _elKid first thing, like its grade word:
+  // null = Ellis's own notebook, every word as before; { id, name } = the child it is built for (ctx.nbKid, set by generate).
+  var _elKid = null;
+  function elKidOf(ctx) {
+    var id = ctx && typeof ctx.nbKid === "string" ? ctx.nbKid : "";
+    if (!id || id === "ellis") return null;
+    var nm = String((ctx.kidName || ctx.nbKidName || cap(id)) || "").trim() || cap(id);
+    return { id: id, name: nm };
+  }
+  function elKidId() { return _elKid ? _elKid.id : "ellis"; }
+  // the words Ellis's own notebook prints (own), or the child's name (+ tail, e.g. "’s") — always plain-text escaped
+  function elWho(own, tail) { return _elKid ? String(_elKid.name).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + (tail || "") : own; }
+  // NBTYPE_END (names)
 
   /* ── Calendar-time helpers (days / months / seasons / weather) ── */
   var DOW_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -1578,13 +1592,13 @@
     return html.slice(0, end + 1) + note + html.slice(end + 1);
   }
   // For the app: does this kid's notebook have anything that follows the drills (Pre-K notebook, or the sight words)?
-  function nbFollowsDrills(kid, opt) { var g = GENERATORS[kid]; return !!(pkSpec(kid, opt || {}) || (g && g.build === generateLucy)); }
+  function nbFollowsDrills(kid, opt) { var g = nbGen(kid, opt); return !!(pkSpec(kid, opt || {}) || (g && g.build === generateLucy)); }
   // For the app: this week's lines for a kid without a planner card (the sight words). [] = nothing to say.
   function nbFollowNotes(kid, ctx) {
     ctx = ctx || {};
     try {
       if (pkSpec(kid, ctx)) { var pl = pkPlanFor(kid, ctx) || (GENERATORS[kid] && GENERATORS[kid].prek && GENERATORS[kid].prek.ownPlanner ? juPlanPreview(ctx) : null); return (pl && pl.followNotes) || []; }
-      var g = GENERATORS[kid];
+      var g = nbGen(kid, ctx);
       if (g && g.build === generateLucy) {
         var dates = (ctx.weekData && ctx.weekData.dates) || {};
         var n = ["monday", "tuesday", "wednesday", "thursday", "friday"].filter(function (d) { return dates.hasOwnProperty(d); }).length;
@@ -2790,7 +2804,7 @@
   // any look — its own look is the original, word for word; a kid with no notebook of their own gets a Pre-K notebook once
   // the data names a look; a kid with an older-grade notebook never gets a Pre-K look (none is offered).
   function pkSpec(kid, ctx) {
-    var g = GENERATORS[kid], thk = nbThemeKey(ctx);
+    var g = nbGen(kid, ctx), thk = nbThemeKey(ctx);
     if (g && g.prek) { var key = thk || g.prek.native; return { key: key, T: key === g.prek.native ? g.prek.theme : null, L: pkLevel(ctx, g.prek.level) }; }
     if (!g && thk) return { key: thk, T: null, L: pkLevel(ctx, PK_LEVEL_DEFAULT) };
     return null;
@@ -2799,7 +2813,7 @@
   // opt = { isPreK, notebookTheme, nbLevel } — the app's view of the kid. A look a notebook can't wear is never offered.
   function notebookOptions(kid, opt) {
     opt = opt || {};
-    var g = GENERATORS[kid], sp = pkSpec(kid, opt);
+    var g = nbGen(kid, opt), sp = pkSpec(kid, opt);
     var prekLooks = Object.keys(NB_THEMES).map(function (k) { return { key: k, label: NB_THEMES[k].chip }; });
     var looks = (g && g.prek) ? prekLooks
       : g ? (g.looks || []).slice()
@@ -2807,7 +2821,7 @@
     return {
       looks: looks, current: sp ? sp.key : (g && g.lookOf) ? g.lookOf(opt) : ((looks[0] || {}).key || ""),   // LU_LOOKA: a notebook with colour sets says which is on
       prek: !!sp, levels: sp ? PK_LEVELS.map(function (d) { return Object.assign({ on: !!sp.L[d.key] }, d); }) : null,
-      extraPages: EXTRA_PAGE_CATALOG[kid] || (sp ? PREK_EXTRA_PAGES : [])
+      extraPages: EXTRA_PAGE_CATALOG[kid] || (g && g.typeOf && EXTRA_PAGE_CATALOG[g.typeOf]) || (sp ? PREK_EXTRA_PAGES : [])   // NBTYPE: a shared notebook's pages
     };
   }
   // PREKLEVEL_END
@@ -2842,7 +2856,7 @@
   // one — except where the planner lives in the app already (prek.ownPlanner: the dinosaur notebook's juPlanPreview card).
   var PK_PLAN_SUBS = ["letters", "numbers", "shapes", "colors"];
   function pkPlanSubs(T, ctx) { return pkCountPic(T, ctx).counts === "picture" ? PK_PLAN_SUBS : PK_PLAN_SUBS.concat(["animals"]); }   // NB_COUNTPIC
-  function pkHasPlan(kid, opt) { var g = GENERATORS[kid], sp = pkSpec(kid, opt || {}); return !!sp && !(g && g.prek && g.prek.ownPlanner); }
+  function pkHasPlan(kid, opt) { var g = nbGen(kid, opt), sp = pkSpec(kid, opt || {}); return !!sp && !(g && g.prek && g.prek.ownPlanner); }
   function pkPlanFor(kid, ctx) {
     if (!pkHasPlan(kid, ctx)) return null;
     var sp = pkSpec(kid, ctx || {}), c = Object.assign({}, ctx || {}, { planOnly: true });
@@ -2910,7 +2924,7 @@
       var name = { letters: sp.L.nbLowercase ? "Lowercase" : "Letters", numbers: "Numbers", shapes: "Shapes", colors: "Colors", animals: "Animals" };
       return { readsCap: true, decks: pkPlanSubs(T, opt).map(function (s) { return { deck: name[s], how: "comes back 🔁 on a daily page", cap: true }; }) };
     }
-    var g = GENERATORS[kid];
+    var g = nbGen(kid, opt);
     if (g && g.build === generateLucy) {
       var mw = (opt.extraPages || {}).myWords;
       if (mw && mw.on === false) return { readsCap: false, decks: [], off: "My Words is off" };
@@ -3879,7 +3893,7 @@
   // or one set for the kid) builds a Pre-K / K notebook; a built-in notebook prints them when it is the 1st-grade one.
   function lntPrints(kid, opt) {
     if (pkSpec(kid, opt || {})) return true;
-    var g = GENERATORS[kid];
+    var g = nbGen(kid, opt);
     return !!(g && g.build === generateLucy);
   }
   // NBLADNUM_END
@@ -6324,7 +6338,8 @@ ${extraStrip || ""}
     // LN_LOOKA_END
     // EL_LOOKA_START — a notebook with its own token painter paints its unit colours itself (lookUnitTheme) in the kid's look.
     // (The same line as the 6th-grade look's just above, on purpose: each look's block stands alone, so either can be cut without the other breaking.)
-    if (GENERATORS[kid] && GENERATORS[kid].lookUnitTheme) return GENERATORS[kid].lookUnitTheme(look);
+    // NBTYPE: asked through nbGen, so a child on the 4th-grade notebook (no entry of their own) gets its unit colours in their look too
+    var elg = nbGen(kid, look); if (elg && elg.lookUnitTheme) return elg.lookUnitTheme(look);
     // EL_LOOKA_END
     // LU_LOOKA_START — a notebook with colour sets keeps its unit colours as palette tokens: painted in the kid's look
     if (GENERATORS[kid] && GENERATORS[kid].lookPalette && UNIT_INSERT_THEMES[kid]) return luPaintObj(UNIT_INSERT_THEMES[kid], GENERATORS[kid].lookPalette(look));
@@ -7650,7 +7665,7 @@ ${extraStrip || ""}
   function ellGetAnsText(choices, letter) { var f = (choices || []).filter(function (ch) { return ch[0] === letter; })[0]; return f ? f[1] : ""; }
 
   function ellSchedule(weekData) {
-    var tasks = (weekData.tasks || []).filter(function (t) { return t.who === "ellis"; });
+    var tasks = (weekData.tasks || []).filter(function (t) { return t.who === elKidId(); });   // NBTYPE: the child whose notebook it is
     var dm = weekData.dates || {};
     var order = [], byDay = {};
     tasks.forEach(function (t) { var d = t.day || "unknown"; if (!byDay[d]) { byDay[d] = []; order.push(d); } byDay[d].push(t); });
@@ -7680,7 +7695,7 @@ ${extraStrip || ""}
   }
   function ellSummaryStats(summary, weekNum) {
     if (!summary || !Object.keys(summary).length) {
-      return '<div style="font-size:8.5px;color:{{el:fff@0.35}};font-style:italic;padding:6px 0;">Last week\'s check-offs will appear here automatically once Ellis completes tasks in the app.</div>';
+      return '<div style="font-size:8.5px;color:{{el:fff@0.35}};font-style:italic;padding:6px 0;">Last week\'s check-offs will appear here automatically once ' + elWho("Ellis") + ' completes tasks in the app.</div>';   // NBTYPE: the child's name
     }
     var done = summary.tasks_done != null ? summary.tasks_done : "?", total = summary.tasks_total != null ? summary.tasks_total : "?";
     var pct = summary.pct != null ? summary.pct : "?", days = summary.days_done != null ? summary.days_done : "?", carry = summary.carried_over != null ? summary.carried_over : 0;
@@ -7719,7 +7734,7 @@ ${extraStrip || ""}
   function ellFooter(left, right) { right = right || "Autobots Roll Out 🤖"; return '<div class="page-footer">\n  <span class="footer-text">' + left + '</span>\n  <span class="footer-text">' + right + '</span>\n</div>'; }
   function ellDivider() { return '<div style="width:1px;background:linear-gradient(to bottom,var(--tf-red),var(--tf-silver),var(--tf-red));opacity:0.25;flex-shrink:0;"></div>'; }
   function ellShell(body) {
-    return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>Ellis Howe Notebook</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">\n' + ELLIS_CSS + '\n</head>\n<body>\n' + body + '\n</body>\n</html>';
+    return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>' + elWho("Ellis Howe", "’s") + ' Notebook</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">\n' + ELLIS_CSS + '\n</head>\n<body>\n' + body + '\n</body>\n</html>';
   }
 
   function enPageNotes(t) {
@@ -7819,7 +7834,7 @@ ${ellFooter("Howe Academy · Training Simulation · Week " + weekNum + " · Chal
     var schedStyled = sched.replace('<div class="sched-grid">', '<div class="sched-grid" style="grid-template-columns:repeat(' + nDays + ',1fr);">');
     return `<!-- PAGE 1: MISSION BRIEFING (Weekly) -->
 <div class="page">
-${ellHeader("Howe Academy · " + lvG("4th Grade") + " · Samuel Ellis Howe", "MISSION", "BRIEFING", "Week", ellPad2(weekNum), weekDates)}
+${ellHeader("Howe Academy · " + lvG("4th Grade") + " · " + elWho("Samuel Ellis Howe"), "MISSION", "BRIEFING", "Week", ellPad2(weekNum), weekDates)}
 
   <div class="page-body" style="flex-direction:row;gap:14px;">
 
@@ -8268,6 +8283,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
   function generateEllis(ctx) {
     ctx = ctx || {};
     _nbLvCtx = ctx;   // NBLEVEL: the grade word the page builders print (lvG)
+    _elKid = elKidOf(ctx);   // NBTYPE: null = Ellis's own notebook, word for word; else the child it is built for
     _usNb = usNbOf(ctx);   // USNB
     var weekData = ctx.weekData || {};
     if (Array.isArray(weekData)) weekData = weekData[0] || {};
@@ -8276,14 +8292,15 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     var wn = parseInt(weekNum, 10) || 1;
     var datesMap = weekData.dates || {};
     var orderedDays = nbCalendarDays(datesMap);   // NBDAYORDER: calendar order from the week's real start day
-    var ellisTasks = (weekData.tasks || []).filter(function (t) { return t.who === "ellis"; });
+    var ellisTasks = (weekData.tasks || []).filter(function (t) { return t.who === elKidId(); });   // NBTYPE: the child's own tasks
     var year = new Date().getFullYear();
     var dateVals = orderedDays.map(function (d) { return datesMap[d]; });
     var weekDates = ctx.weekDates || (dateVals.length ? (dateVals[0] + "–" + dateVals[dateVals.length - 1] + ", " + year) : ("Week " + wn));
     var prevWeek = wn - 1;
-    var paceRows = (ctx.pace && ctx.pace.length) ? ctx.pace.map(function (p) { return [p.subject, p.pct, p.status]; }) : ELLIS_DATA.pace_priority.map(function (k) { return [ELLIS_DATA.pace_map[k] || k, 38, "on"]; });
+    var paceRows = (ctx.pace && ctx.pace.length) ? ctx.pace.map(function (p) { return [p.subject, p.pct, p.status]; }) : _elKid ? [] : ELLIS_DATA.pace_priority.map(function (k) { return [ELLIS_DATA.pace_map[k] || k, 38, "on"]; });
     var summary = ctx.prevSummary || {};
     var T = nbLvWith(ELLIS_DATA.theme, ctx);   // NBLEVEL
+    if (_elKid) T = Object.assign({}, T, { name: _elKid.name });   // NBTYPE: the All About Me header names the child
 
     var pages = [];
     var day0 = orderedDays[0] || "monday";   // NBT_TODAY: the week's briefing and the first brain break go with the first school day
@@ -9892,8 +9909,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // opt = the app's view of the kid: { notebookTheme, nbLevel } (a Pre-K look builds a Pre-K notebook — not this one).
   function nbLadReadPages(kid, opt) {
     opt = opt || {};
-    if (!pkSpec(kid, opt) && !GENERATORS[kid]) return { reading: true, number: true, starter: true };   // STARTER_LADDERS: the starter notebook (generateGeneric) prints both
-    var g = pkSpec(kid, opt) ? null : GENERATORS[kid];
+    if (!pkSpec(kid, opt) && !nbGen(kid, opt)) return { reading: true, number: true, starter: true };   // STARTER_LADDERS: the starter notebook (generateGeneric) prints both
+    var g = pkSpec(kid, opt) ? null : nbGen(kid, opt);
     if (lr3Prints(g)) return { reading: true, number: false };   // NBLADREAD3: the 4th- and 6th-grade notebooks print it too
     return { reading: !!(g && g.build === generateLucy), number: lntPrints(kid, opt) };   // NBLADNUM: number questions print in the Pre-K / K and 1st-grade notebooks
   }
@@ -10321,6 +10338,32 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     g.lookPalette = function (opt) { return luLookPalette(luLookKey(opt)); };
   });
   // LU_LOOKA_END
+  // NBTYPE_START — 📓 a notebook that isn't tied to one child (her yes 2026-12-11, step 2 "Un-name the notebooks" of the notebook
+  // master plan; first for the DeWalts' Makenzie, 4th grade). Mom picks it on the Notebook tab (notebookSettings/<kid>/notebookType,
+  // index.html NBTYPE_WIRE) for a child with no notebook of their own. NB_TYPES names each shared notebook and the built-in one it
+  // is made from; nbGen(kid, o) is the one lookup every "which notebook?" question asks: the kid's own entry first (Ellis, Lucy … —
+  // never changed by a pick), else the picked type (o.notebookType, or the app's window.haNbTypeOf(kid)), else none (the starter).
+  // A shared entry is the source entry (its build, looks, colours) plus typeOf: generate passes ctx.nbKid so the pages are the
+  // child's: their name, their tasks, their extra pages; Ellis's own notebook is built byte for byte as before.
+  var NB_TYPES = { g4: { label: "🤖 4th grade", from: "ellis" } };
+  function nbTypeKey(kid, o) {
+    if (Object.prototype.hasOwnProperty.call(GENERATORS, kid)) return "";
+    var t = (o && typeof o.notebookType === "string") ? o.notebookType : "";
+    if (!t) { try { if (typeof window !== "undefined" && typeof window.haNbTypeOf === "function") t = window.haNbTypeOf(kid) || ""; } catch (e) { t = ""; } }
+    return (typeof t === "string" && Object.prototype.hasOwnProperty.call(NB_TYPES, t)) ? t : "";
+  }
+  function nbGen(kid, o) {
+    if (Object.prototype.hasOwnProperty.call(GENERATORS, kid)) return GENERATORS[kid];
+    var t = nbTypeKey(kid, o); if (!t) return undefined;
+    var from = NB_TYPES[t].from;
+    return Object.assign({}, GENERATORS[from], { typeOf: from, type: t });
+  }
+  // For the Notebook tab: the notebooks a child with none of their own can be given ([] for a child who has their own).
+  function nbTypeChoices(kid) {
+    if (Object.prototype.hasOwnProperty.call(GENERATORS, kid)) return [];
+    return [{ key: "", label: "📓 Starter" }].concat(Object.keys(NB_TYPES).map(function (k) { return { key: k, label: NB_TYPES[k].label }; }));
+  }
+  // NBTYPE_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
@@ -10392,7 +10435,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // the kid's notebook exactly as before. Older notebooks are untouched.
     var sp = pkSpec(kid, ctx);
     var g = sp ? { build: function (c) { return generatePreK(c, sp.T || NB_THEMES[sp.key].theme(c, sp.L), sp.L, kid); } }
-      : (GENERATORS[kid] || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one
+      : (nbGen(kid, ctx) || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked
+    if (!sp && g.typeOf) ctx = Object.assign({}, ctx, { nbKid: kid });   // NBTYPE: a shared notebook is told whose it is
     var juLike = !!sp;
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     var out = g.build(ctx);
@@ -10771,6 +10815,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     GENERATORS: GENERATORS,
     extraPageCatalog: EXTRA_PAGE_CATALOG,
     themes: NB_THEMES,                  // PREKTHEME: notebook looks any kid can be given (Family record notebookTheme)
+    notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
     prekLevels: PK_LEVELS,
     generate: generate,
