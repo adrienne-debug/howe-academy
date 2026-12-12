@@ -178,7 +178,18 @@
   }
 
   // Build "June 15–19, 2026" (or "June 29 – July 3, 2026") from the dates map.
-  function weekDatesRange(dates, year) {
+  // NBNEWYEAR_START — the week that crosses New Year (audit bug 6, 2026-12-11: the Dec 28 week printed "December 28 –
+  // January 1, 2026", and the same week printed in January would have said 2027, because the year came from today's clock).
+  // The dates map holds no year ("December 28"), so each end of the week takes the year that puts it nearest to today
+  // (the same ±6-month rule monthGridInfo uses), and a week whose last day is in an earlier month than its first day
+  // ends in the next year: "December 28, 2026 – January 1, 2027". year, when a caller gives it, is the year of the
+  // week's FIRST day (the tests pass 2026); now is only for tests (default: the clock).
+  function nbYearNear(mi, dnum, now) {
+    now = now || new Date(); var yr = now.getFullYear(), d0 = new Date(yr, mi, dnum || 1);
+    if (d0 - now > 183 * 86400000) yr--; else if (now - d0 > 183 * 86400000) yr++;
+    return yr;
+  }
+  function weekDatesRange(dates, year, now) {
     dates = dates || {};
     var order = ["monday", "tuesday", "wednesday", "thursday", "friday"];
     var active = nbCalendarDays(dates, order.filter(function (d) { return dates[d]; }));   // NBDAYORDER: first = the real start day
@@ -187,9 +198,15 @@
     var last = String(dates[active[active.length - 1]]);
     var fParts = first.split(/\s+/), lParts = last.split(/\s+/);
     var fMonth = fParts[0] || "", lMonth = lParts[0] || "", lDay = lParts[1] || "";
-    if (fMonth && fMonth === lMonth) return first + "–" + lDay + ", " + year;
-    return first + " – " + last + ", " + year;
+    var fmi = (monthIndex(monthFromDate(first)) || 0) - 1, lmi = (monthIndex(monthFromDate(last)) || 0) - 1;
+    var fDay = parseInt((first.match(/\d+/) || ["0"])[0], 10);
+    var fy = parseInt(year, 10) || (fmi >= 0 ? nbYearNear(fmi, fDay, now) : (now || new Date()).getFullYear());
+    var ly = (fmi >= 0 && lmi >= 0 && lmi < fmi) ? fy + 1 : fy;   // Dec … Jan: the week ends in the new year
+    if (fMonth && fMonth === lMonth) return first + "–" + lDay + ", " + fy;
+    if (ly !== fy) return first + ", " + fy + " – " + last + ", " + ly;
+    return first + " – " + last + ", " + fy;
   }
+  // NBNEWYEAR_END
 
   // Month-grid facts for the week being printed (both kids' "This Month" pages).
   // dates = weekData.dates ({monday:"August 17",…}); year = "2026" or "" (falls back to
@@ -10824,6 +10841,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     toPdf: toPdf,
     juSvgShape: juSvgShape,
     weekDatesRange: weekDatesRange,
+    nbYearNear: nbYearNear,
     letterStrokes: JU_LETTER_STROKES,   // HWT-style capital formation scripts — the drill Trace overlay shows them
     lowerStrokes: CB_LOWER_STROKES,     // QA_BATCH1 (10/4): lowercase scripts (Caleb's notebook) — the Trace overlay uses them for a–z
     juPlanPreview: juPlanPreview,       // Julian's week planner: engine picks + struggled-with flags
