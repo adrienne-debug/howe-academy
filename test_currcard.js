@@ -574,6 +574,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "base+\"_p\"+p+\".jpg\"",   // UACTPAGES (2026-11-22): a 🖨 Printable's page pictures beside its PDF in Storage (Mom only, at upload)
   "lrPath(kid,sk,key,part)",
   "nbtInkPath(v.kid,v.wk,pg)",
+  "\"notebookWork/\"+kid+\"/\"+wk",   // NBTKEEPPAGE 2026-12-12: sending a week again reads its writing ONCE to move it with its pages (a read; outside the curriculum)
   "nbtInkPath(v.kid,v.wk,p)+\"/s\"",   // NBT_TODAY 2026-11-23: the tablet Today list's ✓ — ONE once-read of a listed page's first stroke (limitToFirst(1) since NBTINKSAFE 2026-12-12: strokes have their own keys; not a write; outside the curriculum)
   "nk",
   "p",

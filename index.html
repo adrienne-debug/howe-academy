@@ -55300,6 +55300,7 @@ async function nbtSend(kid){
     // one a kid's NBTBOOK bookmark is still on — a kid who fell behind keeps those weeks' pages and writing)
     const marks=(((notebookSettings||{})[kid])||{}).tablet||{}, keepN=nbtWkN(nbtBmKeepWk(kid));   // every week from the bookmark's on
     Object.keys(marks).forEach(k=>{ const n=parseInt(String(k).replace(/\D/g,""),10); if(n&&n<wn-1&&!(keepN&&n>=keepN)){ upd["notebookDocs/"+kid+"/"+k]=null; upd["notebookSettings/"+kid+"/tablet/"+k]=null; upd["notebookWork/"+kid+"/"+k]=null; } });
+    if(!(await nbtKeepPages(kid,wk,student,upd))) throw new Error("couldn't read the writing on the copy the tablet has now, so nothing was changed — try again when the Wi-Fi is back");   // NBTKEEPPAGE: sending again moves the writing with its page
     await db.ref().update(upd);   // one multi-path update: these exact paths, nothing else
     say("✓ "+cap(kid)+"'s notebook is on the tablet — "+pages+" pages.");
     if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
@@ -55516,6 +55517,7 @@ async function nbtGo(d){
 }
 async function nbtLoadInk(){
   const v=nbtView; if(!v||!v.ink) return; const pg=v.page;
+  if(nbtKeepStale(v)) return;   // NBTKEEPPAGE: Mom sent the week again — open the new copy (the writing moved with its pages)
   nbtInkBack(v,pg); v.dirty=false;   // NBTINKSAFE: this page's writing from earlier in this open shows at once (no Wi-Fi needed)
   nbtFitCanvas(); nbtPaint();
   try{ if(db){ const s=await db.ref(nbtInkPath(v.kid,v.wk,pg)).once("value"); const d=s.val();
@@ -55641,7 +55643,7 @@ function nbtInkDiff(v){
 function nbtSave(quiet){
   const v=nbtView; if(!v||!v.ink) return Promise.resolve();
   if(!db||_dryRun()){ v.dirty=false; nbtBarRender(); return Promise.resolve(); }
-  const pg=v.page, path=nbtInkPath(v.kid,v.wk,pg), tdHas=v.strokes.length>0;   // NBT_TODAY: the ✓ belongs to the page this save is for
+  const pg=nbtKeepPage(v), path=nbtInkPath(v.kid,v.wk,pg), tdHas=v.strokes.length>0;   // NBT_TODAY: the ✓ belongs to the page this save is for
   const upd=nbtInkDiff(v), was=Object.assign({},v.onSrv||{});
   v.dirty=!!v._live; nbtTodayInked(v,pg,tdHas);
   if(!upd){ if(nbtView===v) nbtBarRender(); return Promise.resolve(); }
@@ -55650,10 +55652,71 @@ function nbtSave(quiet){
   let p=null; try{ p=db.ref(path).update(upd); }catch(e){ p=Promise.reject(e); }   // only this device's strokes, one page, one update
   try{ if(typeof obNote==="function") Object.keys(upd).forEach(k=>{ if(k==="ts") return; const w0=was[k.slice(2)]; obNote(path+"/"+k,upd[k]?"set":"remove",upd[k],upd[k]?null:(w0||null),p); }); }catch(e){}   // 📮 survives a reload while offline
   v._wait=(v._wait||0)+1; if(nbtView===v) nbtBarRender();
+  if(v._stale) setTimeout(()=>nbtKeepStale(v),0);   // NBTKEEPPAGE: saved where its page is now — then the new copy opens
   return Promise.resolve(p).then(()=>{ v._wait--; if(nbtView===v) nbtBarRender(); },
     e=>{ v._wait--; if(nbtView===v) nbtBarRender(); if(!quiet&&typeof gwShowToast==="function") gwShowToast("Couldn't save that page yet — it's kept on this tablet."); else if(typeof dbg==="function") dbg("nbt save failed: "+((e&&e.message)||e)); });
 }
 // NBTINKSAFE_END
+// NBTKEEPPAGE_START — 📱 sending the week again keeps the writing on its own page (Phase 0 of the notebook plan, audit bug 4,
+// 2026-12-11). Writing is filed by page number; a rebuilt week can have a page more or fewer (a unit added, Daily Grams switched),
+// and the writing then showed on a different page (the Notebook tab only warned that writing keeps its page number).
+// Now each page has a name — its day tag, its short name and its label (the text printed before it), counted when the same
+// name comes twice — and a send for a week that already has a copy reads the old copy and its writing once, then moves each
+// page's writing to the page with the same name in the new copy, in the same one multi-path update (a page that kept its
+// number is not touched). Writing whose page is gone is kept aside at notebookWork/<kid>/<week>/kept_<old page> (never shown,
+// never deleted until the week's copy goes). The marker carries the new copy's page names (sigs), so a tablet that still has
+// the old copy open saves to the page's new number and then opens the new copy.
+function nbtDocSigs(doc){
+  const pages=nbtPages(doc), tagged=pages.some(p=>p.getAttribute&&p.getAttribute("data-nb-day")), seen={};
+  return pages.map(p=>{ const t=(tagged?((p.getAttribute("data-nb-day")||"").trim()+"|"+(p.getAttribute("data-nb-name")||"").trim()+"|"):"")+nbtPageLabel(p).replace(/\s+/g," ").trim();
+    seen[t]=(seen[t]||0)+1; return t+"#"+seen[t]; });
+}
+function nbtPageSigs(html){ try{ return nbtDocSigs(new DOMParser().parseFromString(html||"","text/html")); }catch(e){ return []; } }
+// old page number → new page number (0 = no such page now). Pure — a test runs it.
+function nbtPageMap(oldSigs,newSigs){ const at={}, m={}; (newSigs||[]).forEach((g,i)=>{ at[g]=i+1; }); (oldSigs||[]).forEach((g,i)=>{ m[i+1]=at[g]||0; }); return m; }
+// the writing's moves as multi-path entries: {path: page record | null}; pages that kept their number are left alone. Pure.
+function nbtWorkMoves(kid,wk,work,map){
+  const out={}, base="notebookWork/"+kid+"/"+wk+"/", into={};
+  const pages=Object.keys(work||{}).filter(k=>/^\d+$/.test(k)&&work[k]).map(Number);
+  pages.forEach(o=>{ const t=map[o]||0; if(t===o) return; if(t){ out[base+t]=work[o]; into[t]=1; } else out[base+"kept_"+o]=work[o]; });
+  pages.forEach(o=>{ if((map[o]||0)!==o&&!into[o]) out[base+o]=null; });
+  return out;
+}
+// in nbtSend: a week that already has a copy → its writing goes with its pages. false = couldn't read (nothing is sent).
+async function nbtKeepPages(kid,wk,student,upd){
+  const mk="notebookSettings/"+kid+"/tablet/"+wk, sigs=nbtPageSigs(student);
+  if(upd[mk]) upd[mk].sigs=sigs;
+  if(!nbtBuilt(kid,wk)) return true;   // the week's first copy: no writing to move
+  try{
+    const r=await Promise.all([db.ref("notebookDocs/"+kid+"/"+wk+"/student").once("value"),db.ref("notebookWork/"+kid+"/"+wk).once("value")]);
+    const old=r[0].val(), work=r[1].val();
+    if(typeof old!=="string"||!old||!work) return true;
+    Object.assign(upd,nbtWorkMoves(kid,wk,work,nbtPageMap(nbtPageSigs(old),sigs)));
+    return true;
+  }catch(e){ return false; }
+}
+// the page this view's writing saves to: its own number, or — when Mom has sent the week again since it opened — its new one
+function nbtKeepPage(v){
+  try{
+    if(v.docTs===undefined){ v.docTs=(nbtBuilt(v.kid,v.wk)||{}).ts||0; const fr=document.getElementById("nbt-doc"); v.sigs=(fr&&fr.contentDocument)?nbtDocSigs(fr.contentDocument):null; }
+    const m=nbtBuilt(v.kid,v.wk);
+    if(!m||!v.docTs||m.ts===v.docTs||!Array.isArray(m.sigs)||!v.sigs) return v.page;
+    v._stale=true; const i=m.sigs.indexOf(v.sigs[v.page-1]);
+    v._newPage=i>=0?i+1:0;
+    return i>=0?i+1:"kept_"+v.page;
+  }catch(e){ return v.page; }
+}
+// a newer copy is out: open it (after any unsaved writing has gone to its page). true = it is reopening.
+function nbtKeepStale(v){
+  if(!v||nbtView!==v) return false;
+  nbtKeepPage(v); if(!v._stale) return false;
+  if(v.dirty) return false;   // the save that follows comes back here
+  try{ if(v._newPage) HA_LS.setItem(v.key,String(v._newPage)); }catch(e){}
+  if(typeof gwShowToast==="function") gwShowToast("📓 This week's notebook was just updated — opening the new copy.");
+  const kid=v.kid, wk=v.wk, day=v.day; nbtClose(); nbtOpen(kid,wk,{day:day});
+  return true;
+}
+// NBTKEEPPAGE_END
 // NBTPENCOLOR_START — 🖍 colour pens on the notebook (a beta mom's report, relayed by her 2026-12-01: "It says color the circle a
 // certain color. Well, it did not allow for different colors for the pen. So that's going to be pretty important."). On a kid's
 // device: big colour dots beside ✏️ (the coloring app's little-kid colours, so both look alike, + gray for the deck's Gray; no
@@ -56014,7 +56077,7 @@ function nbtTabHtml(kid,wkLabel){
     (b?'<span style="font-size:11px;color:#166534;font-weight:700">✓ On the tablet — '+b.pages+' pages, sent '+nbtWhen(b.ts)+'</span>':'<span style="font-size:11px;color:#b45309;font-weight:700">Not built yet — this device builds it by itself once the week’s schedule is here, or tap Send.</span>')+   // NBTAUTO
     '</div>'+
     ((typeof nbtBmTabHtml==="function")?nbtBmTabHtml(kid):"")+   // 📍 NBTBOOK: the notebook day + Mom's move back / ahead
-    (b?'<div style="margin-top:8px;font-size:11.5px;color:var(--muted)">\u{1F441} '+link("Open the notebook")+' — today’s page, the answer key beside it, ✅ Grade <span style="opacity:.8">(sending again replaces this week’s copy; writing stays with its page number)</span></div>':'');
+    (b?'<div style="margin-top:8px;font-size:11.5px;color:var(--muted)">\u{1F441} '+link("Open the notebook")+' — today’s page, the answer key beside it, ✅ Grade <span style="opacity:.8">(sending again replaces this week’s copy; the writing moves with its page)</span></div>':'');
   h+='</div>';
   return h;
 }
