@@ -5654,6 +5654,7 @@ function initFb() {
       const isLocal=location.hostname==='localhost'||location.hostname==='127.0.0.1';
       if(on && !isLocal) db.ref("settings/codeVersion").set(CODE_VERSION);
       if(on) setTimeout(function(){ try{ obReplay(); }catch(e){} },4000);   // 📮 offline taps from an earlier page load land now
+      if(on) setTimeout(function(){ try{ if(typeof nbtObReplay==="function") nbtObReplay(); }catch(e){} },4500);   // 📱 NBTINKSAFE: notebook writing from an earlier page load, too
     });
 
     // Auto-reload when a different code version is deployed by another device
@@ -41240,8 +41241,7 @@ function haNbContext(kid){
   const tgtWk=nbTargetWk(), tgtN=nbTargetWkNum(), ov=nbWeekOverride;
   let dates={}; try{ dates=Object.assign({},ov?(ov.dates||{}):DAY_DT); }catch(e){}
   let tasks=[]; try{ tasks=((ov?ov.tasks:weekData.tasks)||[]).filter(t=>!String(t.id||"").endsWith("_c")); }catch(e){}
-  const year=new Date().getFullYear();
-  const weekDates=(window.HoweNotebooks&&window.HoweNotebooks.weekDatesRange)?window.HoweNotebooks.weekDatesRange(dates,year):"";
+  const weekDates=(window.HoweNotebooks&&window.HoweNotebooks.weekDatesRange)?window.HoweNotebooks.weekDatesRange(dates):"";   // NBNEWYEAR: no clock year — each end of the week takes the year nearest today (Dec 28 – Jan 1 prints 2026 – 2027)
   let mastery={}; try{ if(typeof masteryFromApp==="function") mastery=masteryFromApp(); }catch(e){}
   // Private "All About Me" info (if entered in the Notebook tab). Lucy's address is a list of lines.
   let personal=null;
@@ -55301,6 +55301,7 @@ async function nbtSend(kid){
     // one a kid's NBTBOOK bookmark is still on — a kid who fell behind keeps those weeks' pages and writing)
     const marks=(((notebookSettings||{})[kid])||{}).tablet||{}, keepN=nbtWkN(nbtBmKeepWk(kid));   // every week from the bookmark's on
     Object.keys(marks).forEach(k=>{ const n=parseInt(String(k).replace(/\D/g,""),10); if(n&&n<wn-1&&!(keepN&&n>=keepN)){ upd["notebookDocs/"+kid+"/"+k]=null; upd["notebookSettings/"+kid+"/tablet/"+k]=null; upd["notebookWork/"+kid+"/"+k]=null; } });
+    if(!(await nbtKeepPages(kid,wk,student,upd))) throw new Error("couldn't read the writing on the copy the tablet has now, so nothing was changed — try again when the Wi-Fi is back");   // NBTKEEPPAGE: sending again moves the writing with its page
     await db.ref().update(upd);   // one multi-path update: these exact paths, nothing else
     say("✓ "+cap(kid)+"'s notebook is on the tablet — "+pages+" pages.");
     if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
@@ -55342,6 +55343,7 @@ function nbtOpen(kid,wk,opts){
   opts=(opts&&typeof opts==="object")?opts:{};   // {day:"monday"} from a card; nothing from the Notebook tab (today's day)
   wk=wk||WK;
   if(!db){ alert("Not connected — the notebook can't be opened right now."); return; }
+  try{ nbtObReplay(); }catch(e){}   // NBTINKSAFE: writing kept on this tablet from an earlier page load goes up first
   const mom=wbMomEyes();   // Mom's device: the kid's page AND the answer key pane. A kid's device: the kid copy only — the parent copy is never read there.
   if(typeof gwShowToast==="function") gwShowToast("📓 Opening the notebook…");
   const reads=[db.ref("notebookDocs/"+kid+"/"+wk+"/student").once("value")];
@@ -55433,7 +55435,7 @@ function nbtShowAns(){
 function nbtGoAns(d){ const v=nbtView; if(!v||!v.ans||!v.ansReady) return; const n=v.ansPage+d; if(n<1||n>(v.ansN||1)) return; v.ansPage=n; nbtShowAns(); nbtBarRender(); }
 async function nbtGoDay(day){   // the day strip: that day's first page (its pages in order from there)
   const v=nbtView; if(!v||!v.ready) return; const first=(v.days.indexOf(day)+1)||nbtTodayFirst(v,day); if(!first) return;   // NBT_TODAY: or the first page on that day's list
-  if(v.dirty) await nbtSave(); if(nbtView!==v) return;
+  if(v.dirty) nbtSave(); nbtInkLeave(v);   // NBTINKSAFE: the save is handed to Firebase (and the notebook's 📮 outbox) — never waited on
   v.day=day; v.noDay=false; v.page=first; v.strokes=[]; v.dirty=false; nbtPaint(); nbtShowPage(); nbtLoadInk();
 }
 function nbtFitAll(){
@@ -55457,7 +55459,8 @@ function nbtWatchFit(){
 function nbtClose(){
   clearTimeout(_nbtAutoT); _nbtAutoT=null;
   const go=()=>{ try{ if(_nbtRO) _nbtRO.disconnect(); }catch(e){} _nbtRO=null; const ov=document.getElementById("nbt-view"); if(ov) ov.remove(); nbtView=null; };
-  if(nbtView&&nbtView.dirty){ nbtSave().then(go).catch(go); } else go();
+  if(nbtView&&nbtView.dirty) nbtSave();   // NBTINKSAFE: queued and noted in the notebook's 📮 outbox — the ✕ never waits for Wi-Fi
+  go();
 }
 // ✅ Grade: the printed notebook's right/wrong sheet for the day on the page (Mom's device, the kids who have the sheet)
 function nbtCanGrade(v){ return !!(v&&v.ans&&typeof nbChkOpen==="function"&&typeof NB_WB_KIDS!=="undefined"&&NB_WB_KIDS[v.kid]&&wbMomEyes()); }
@@ -55499,7 +55502,7 @@ function nbtBarRender(){
       btn("↩︎ Undo","nbtUndo()")+
       btn("🧽 Clear","nbtClear()")+
       btn(v.penOnly?"✍️ Pencil only":"👆 Finger too","nbtTogglePen()",v.penOnly)+
-      btn(v.dirty?"💾 Save":"✓ Saved","nbtSave()",v.dirty)
+      btn(v.dirty?"💾 Save":(v._wait>0?"☁️ Saving…":"✓ Saved"),"nbtSave()",v.dirty)   // NBTINKSAFE: ☁️ = kept on this tablet, on its way to the server
     ):"");
   try{ const cv=document.getElementById("nbt-ink"); if(cv) cv.style.touchAction=v.penOnly?"pan-x pan-y":"none"; }catch(e){}   // 👆 as the workbooks: pencil-only lets a finger scroll
   nbtWfTick(v);   // ✍️ NBLADTAB_WF: a write-first check page stays covered until its front is written
@@ -55511,16 +55514,17 @@ function nbtTogglePen(){ if(!nbtView) return; nbtView.penOnly=!nbtView.penOnly; 
 async function nbtGo(d){
   const v=nbtView; if(!v||!v.ready) return;
   const n=v.page+d; if(n<1||n>(v.n||1)) return;
-  if(v.dirty) await nbtSave();
-  if(nbtView!==v) return;
+  if(v.dirty) nbtSave(); nbtInkLeave(v);   // NBTINKSAFE: a page turn never waits for the server
   v.page=n; v.strokes=[]; v.dirty=false; nbtPaint(); nbtShowPage(); nbtLoadInk();
 }
 async function nbtLoadInk(){
   const v=nbtView; if(!v||!v.ink) return; const pg=v.page;
-  v.strokes=[]; v.dirty=false;
+  if(nbtKeepStale(v)) return;   // NBTKEEPPAGE: Mom sent the week again — open the new copy (the writing moved with its pages)
+  nbtInkBack(v,pg); v.dirty=false;   // NBTINKSAFE: this page's writing from earlier in this open shows at once (no Wi-Fi needed)
+  nbtFitCanvas(); nbtPaint();
   try{ if(db){ const s=await db.ref(nbtInkPath(v.kid,v.wk,pg)).once("value"); const d=s.val();
     if(nbtView!==v||v.page!==pg) return;
-    if(d&&d.s) v.strokes=(Array.isArray(d.s)?d.s:Object.values(d.s)).map(k=>({c:k.c,w:k.w,p:Array.isArray(k.p)?k.p:Object.values(k.p||{})}));
+    nbtInkMerge(v,nbtInkRead(d));   // NBTINKSAFE: the saved strokes + anything written here since that isn't saved yet
     nbtTodayInked(v,pg,v.strokes.length>0); } }catch(e){}   // NBT_TODAY: this page's ✓ from what was just read
   nbtFitCanvas(); nbtPaint(); nbtBarRender();
 }
@@ -55600,17 +55604,138 @@ function nbtAutoSaveSoon(){
     if(v._live){ nbtAutoSaveSoon(); return; }
     nbtSave(true); },3000);
 }
-async function nbtSave(quiet){
-  const v=nbtView; if(!v||!v.ink) return;
-  if(!db||_dryRun()){ v.dirty=false; nbtBarRender(); return; }
-  const rev=v._rev||0, tdPg=v.page, tdHas=v.strokes.length>0;   // NBT_TODAY: the ✓ belongs to the page this save is for
-  try{
-    await db.ref(nbtInkPath(v.kid,v.wk,v.page)).set({v:1,s:v.strokes,ts:Date.now()});   // one page, one path
-    if((v._rev||0)===rev) v.dirty=false;
-    nbtTodayInked(v,tdPg,tdHas);   // NBT_TODAY
-    if(nbtView===v) nbtBarRender();
-  }catch(e){ if(!quiet) alert("Couldn't save that page: "+(e.message||e)); else if(typeof dbg==="function") dbg("nbt autosave failed: "+(e.message||e)); }
+// NBTINKSAFE_START — 📱 the tablet never loses or overwrites writing (Phase 0 of the notebook plan, audit bugs 2 and 3, 2026-12-11).
+// Bug 2: a page turn, a day button and ✕ all waited for the save to reach the server; with Wi-Fi down the buttons seemed dead,
+// and the taps all fired together when it came back. Bug 3: each save replaced the whole page's writing with this device's
+// copy, so Mom's red marks and the child's tablet on the same page erased each other (last save wins).
+// Now each stroke has its own key under the page — notebookWork/<kid>/<week>/<page>/s/<id> — and a save writes ONLY the strokes
+// this device added or took away since its last save (one multi-path update on the page; ts stamped). Another device's strokes
+// are never touched. The save is handed to Firebase and never waited on: Firebase keeps it while offline and sends it when
+// Wi-Fi returns, and each stroke is also noted on the tablet (localStorage ha_nbt_outbox, the notebook's own 📮 outbox, so a
+// page of writing never crowds out the chore/claim outbox's 400 notes) and forgotten when the server has it; whatever is left
+// from an earlier page load (a reload while offline) is sent again when the device is back online or a notebook opens —
+// a stroke is the same stroke every time, so sending it twice changes nothing. The bar says ☁️ Saving… until the server has it. Pages saved before this (s = a list) read the same: a stroke's key is its
+// list number. A stroke's id lives beside it (v.inkIds), so the stroke itself keeps its {c,w,p} shape.
+function nbtStrokeId(){ return "k"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function nbtInkIdOf(v,st){ v.inkIds=v.inkIds||new WeakMap(); let id=v.inkIds.get(st); if(!id){ id=nbtStrokeId(); v.inkIds.set(st,id); } return id; }
+// a page record → [{id, stroke}] — old pages (a list) and new ones (one key per stroke) alike
+function nbtInkRead(d){
+  const s=d&&d.s, out=[]; if(!s||typeof s!=="object") return out;
+  Object.keys(s).forEach(id=>{ const k=s[id]; if(!k||typeof k!=="object") return;
+    out.push({id:String(id),st:{c:k.c,w:k.w,p:Array.isArray(k.p)?k.p:Object.values(k.p||{})}}); });
+  return out;
 }
+// what the server holds for the page on screen, id → stroke (v.onSrv) — what the next save compares against
+function nbtInkMerge(v,rows){
+  const mine=(v.strokes||[]).filter(st=>st!==v._live&&!(v.onSrv&&v.onSrv[nbtInkIdOf(v,st)]));   // written here and not sent yet
+  const live=v._live&&v.strokes.indexOf(v._live)>=0?[v._live]:[];
+  v.onSrv={}; const got=rows.map(r=>{ v.inkIds=v.inkIds||new WeakMap(); v.inkIds.set(r.st,r.id); v.onSrv[r.id]=r.st; return r.st; });
+  v.strokes=got.concat(mine,live);
+  if(mine.length) nbtMarkDirty(v);
+}
+// leaving a page: keep what it shows for this open, so coming back shows it at once even with no Wi-Fi
+function nbtInkLeave(v){ if(!v) return; v.pageInk=v.pageInk||{}; v.pageInk[v.page]={strokes:(v.strokes||[]).slice(),onSrv:Object.assign({},v.onSrv||{})}; }
+function nbtInkBack(v,pg){ const k=(v.pageInk||{})[pg]; v.strokes=k?k.strokes.slice():[]; v.onSrv=k?Object.assign({},k.onSrv):{}; }
+// the page's changes since the last save: {"s/<id>": stroke | null} — null when nothing changed
+function nbtInkDiff(v){
+  const upd={}, now={}; let n=0; v.onSrv=v.onSrv||{};
+  (v.strokes||[]).forEach(st=>{ if(st===v._live) return; const id=nbtInkIdOf(v,st); now[id]=1;
+    if(!v.onSrv[id]){ const o={p:st.p||[]}; if(st.c!=null) o.c=st.c; if(st.w!=null) o.w=st.w; upd["s/"+id]=o; n++; } });   // Firebase refuses undefined
+  Object.keys(v.onSrv).forEach(id=>{ if(!now[id]){ upd["s/"+id]=null; n++; } });
+  return n?upd:null;
+}
+const NBT_OB="ha_nbt_outbox";
+function nbtObLoad(){ try{ const o=JSON.parse(HA_LS.getItem(NBT_OB)||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
+function nbtObSave(o){ try{ if(Object.keys(o).length) HA_LS.setItem(NBT_OB,JSON.stringify(o)); else HA_LS.removeItem(NBT_OB); }catch(e){} }
+function nbtObNote(path,upd){ const o=nbtObLoad(), e=o[path]=o[path]||{}; Object.keys(upd).forEach(k=>{ if(k!=="ts") e[k]=upd[k]; }); nbtObSave(o); }
+function nbtObDone(path,upd){ const o=nbtObLoad(), e=o[path]; if(!e) return;
+  Object.keys(upd).forEach(k=>{ if((k in e)&&JSON.stringify(e[k])===JSON.stringify(upd[k])) delete e[k]; });
+  if(!Object.keys(e).length) delete o[path]; nbtObSave(o); }
+let _nbtObBusy=false;
+function nbtObReplay(){
+  if(_nbtObBusy||typeof db==="undefined"||!db||_dryRun()) return;
+  const o=nbtObLoad(), ps=Object.keys(o); if(!ps.length) return;
+  _nbtObBusy=true; let left=ps.length;
+  ps.forEach(p=>{ const u=Object.assign({},o[p]); u.ts=Date.now(); let pr; try{ pr=db.ref(p).update(u); }catch(e){ pr=Promise.reject(e); }
+    Promise.resolve(pr).then(()=>nbtObDone(p,u),()=>{}).then(()=>{ if(--left===0) _nbtObBusy=false; }); });
+}
+function nbtSave(quiet){
+  const v=nbtView; if(!v||!v.ink) return Promise.resolve();
+  if(!db||_dryRun()){ v.dirty=false; nbtBarRender(); return Promise.resolve(); }
+  const pg=nbtKeepPage(v), path=nbtInkPath(v.kid,v.wk,pg), tdHas=v.strokes.length>0;   // NBT_TODAY: the ✓ belongs to the page this save is for
+  const upd=nbtInkDiff(v);
+  v.dirty=!!v._live; nbtTodayInked(v,pg,tdHas);
+  if(!upd){ if(nbtView===v) nbtBarRender(); return Promise.resolve(); }
+  Object.keys(upd).forEach(k=>{ const id=k.slice(2); if(upd[k]) v.onSrv[id]=upd[k]; else delete v.onSrv[id]; });
+  upd.ts=Date.now();
+  let p=null; try{ p=db.ref(path).update(upd); }catch(e){ p=Promise.reject(e); }   // only this device's strokes, one page, one update
+  nbtObNote(path,upd);   // 📮 the notebook's own outbox: survives a reload while offline
+  v._wait=(v._wait||0)+1; if(nbtView===v) nbtBarRender();
+  if(v._stale) setTimeout(()=>nbtKeepStale(v),0);   // NBTKEEPPAGE: saved where its page is now — then the new copy opens
+  return Promise.resolve(p).then(()=>{ nbtObDone(path,upd); v._wait--; if(nbtView===v) nbtBarRender(); },
+    e=>{ v._wait--; if(nbtView===v) nbtBarRender(); if(!quiet&&typeof gwShowToast==="function") gwShowToast("Couldn't save that page yet — it's kept on this tablet."); else if(typeof dbg==="function") dbg("nbt save failed: "+((e&&e.message)||e)); });
+}
+// NBTINKSAFE_END
+// NBTKEEPPAGE_START — 📱 sending the week again keeps the writing on its own page (Phase 0 of the notebook plan, audit bug 4,
+// 2026-12-11). Writing is filed by page number; a rebuilt week can have a page more or fewer (a unit added, Daily Grams switched),
+// and the writing then showed on a different page (the Notebook tab only warned that writing keeps its page number).
+// Now each page has a name — its day tag, its short name and its label (the text printed before it), counted when the same
+// name comes twice — and a send for a week that already has a copy reads the old copy and its writing once, then moves each
+// page's writing to the page with the same name in the new copy, in the same one multi-path update (a page that kept its
+// number is not touched). Writing whose page is gone is kept aside at notebookWork/<kid>/<week>/kept_<old page> (never shown,
+// never deleted until the week's copy goes). The marker carries the new copy's page names (sigs), so a tablet that still has
+// the old copy open saves to the page's new number and then opens the new copy.
+function nbtDocSigs(doc){
+  const pages=nbtPages(doc), tagged=pages.some(p=>p.getAttribute&&p.getAttribute("data-nb-day")), seen={};
+  return pages.map(p=>{ const t=(tagged?((p.getAttribute("data-nb-day")||"").trim()+"|"+(p.getAttribute("data-nb-name")||"").trim()+"|"):"")+nbtPageLabel(p).replace(/\s+/g," ").trim();
+    seen[t]=(seen[t]||0)+1; return t+"#"+seen[t]; });
+}
+function nbtPageSigs(html){ try{ return nbtDocSigs(new DOMParser().parseFromString(html||"","text/html")); }catch(e){ return []; } }
+// old page number → new page number (0 = no such page now). Pure — a test runs it.
+function nbtPageMap(oldSigs,newSigs){ const at={}, m={}; (newSigs||[]).forEach((g,i)=>{ at[g]=i+1; }); (oldSigs||[]).forEach((g,i)=>{ m[i+1]=at[g]||0; }); return m; }
+// the writing's moves as multi-path entries: {path: page record | null}; pages that kept their number are left alone. Pure.
+function nbtWorkMoves(kid,wk,work,map){
+  const out={}, base="notebookWork/"+kid+"/"+wk+"/", into={};
+  const pages=Object.keys(work||{}).filter(k=>/^\d+$/.test(k)&&work[k]).map(Number);
+  pages.forEach(o=>{ const t=map[o]||0; if(t===o) return; if(t){ out[base+t]=work[o]; into[t]=1; } else out[base+"kept_"+o]=work[o]; });
+  pages.forEach(o=>{ if((map[o]||0)!==o&&!into[o]) out[base+o]=null; });
+  return out;
+}
+// in nbtSend: a week that already has a copy → its writing goes with its pages. false = couldn't read (nothing is sent).
+async function nbtKeepPages(kid,wk,student,upd){
+  const mk="notebookSettings/"+kid+"/tablet/"+wk, sigs=nbtPageSigs(student);
+  if(upd[mk]) upd[mk].sigs=sigs;
+  if(!nbtBuilt(kid,wk)) return true;   // the week's first copy: no writing to move
+  try{
+    const r=await Promise.all([db.ref("notebookDocs/"+kid+"/"+wk+"/student").once("value"),db.ref("notebookWork/"+kid+"/"+wk).once("value")]);
+    const old=r[0].val(), work=r[1].val();
+    if(typeof old!=="string"||!old||!work) return true;
+    Object.assign(upd,nbtWorkMoves(kid,wk,work,nbtPageMap(nbtPageSigs(old),sigs)));
+    return true;
+  }catch(e){ return false; }
+}
+// the page this view's writing saves to: its own number, or — when Mom has sent the week again since it opened — its new one
+function nbtKeepPage(v){
+  try{
+    if(v.docTs===undefined){ v.docTs=(nbtBuilt(v.kid,v.wk)||{}).ts||0; const fr=document.getElementById("nbt-doc"); v.sigs=(fr&&fr.contentDocument)?nbtDocSigs(fr.contentDocument):null; }
+    const m=nbtBuilt(v.kid,v.wk);
+    if(!m||!v.docTs||m.ts===v.docTs||!Array.isArray(m.sigs)||!v.sigs) return v.page;
+    v._stale=true; const i=m.sigs.indexOf(v.sigs[v.page-1]);
+    v._newPage=i>=0?i+1:0;
+    return i>=0?i+1:"kept_"+v.page;
+  }catch(e){ return v.page; }
+}
+// a newer copy is out: open it (after any unsaved writing has gone to its page). true = it is reopening.
+function nbtKeepStale(v){
+  if(!v||nbtView!==v) return false;
+  nbtKeepPage(v); if(!v._stale) return false;
+  if(v.dirty) return false;   // the save that follows comes back here
+  try{ if(v._newPage) HA_LS.setItem(v.key,String(v._newPage)); }catch(e){}
+  if(typeof gwShowToast==="function") gwShowToast("📓 This week's notebook was just updated — opening the new copy.");
+  const kid=v.kid, wk=v.wk, day=v.day; nbtClose(); nbtOpen(kid,wk,{day:day});
+  return true;
+}
+// NBTKEEPPAGE_END
 // NBTPENCOLOR_START — 🖍 colour pens on the notebook (a beta mom's report, relayed by her 2026-12-01: "It says color the circle a
 // certain color. Well, it did not allow for different colors for the pen. So that's going to be pretty important."). On a kid's
 // device: big colour dots beside ✏️ (the coloring app's little-kid colours, so both look alike, + gray for the deck's Gray; no
@@ -55771,7 +55896,7 @@ function nbtTodayInked(v,p,has){ if(!v) return; v.inked=v.inked||{}; v.inked[p]=
 function nbtTodayPeek(v,pages){
   if(!v||typeof db==="undefined"||!db) return; v.inked=v.inked||{}; v._tdAsk=v._tdAsk||{};
   pages.forEach(p=>{ if((p in v.inked)||v._tdAsk[p]) return; v._tdAsk[p]=1;
-    db.ref(nbtInkPath(v.kid,v.wk,p)+"/s/0").once("value").then(s=>{ if(nbtView!==v) return; if(!(p in v.inked)) v.inked[p]=s.val()!=null; nbtTodayRender(); }).catch(()=>{ delete v._tdAsk[p]; });
+    db.ref(nbtInkPath(v.kid,v.wk,p)+"/s").limitToFirst(1).once("value").then(s=>{ if(nbtView!==v) return; if(!(p in v.inked)) v.inked[p]=s.val()!=null; nbtTodayRender(); }).catch(()=>{ delete v._tdAsk[p]; });   // NBTINKSAFE: strokes have their own keys now — any one stroke means writing
   });
 }
 // open / folded: this device's last choice, else open (on a narrow screen the strip only pushes the page down, never shrinks it)
@@ -55971,7 +56096,7 @@ function nbtTabHtml(kid,wkLabel){
     (b?'<span style="font-size:11px;color:#166534;font-weight:700">✓ On the tablet — '+b.pages+' pages, sent '+nbtWhen(b.ts)+'</span>':'<span style="font-size:11px;color:#b45309;font-weight:700">Not built yet — this device builds it by itself once the week’s schedule is here, or tap Send.</span>')+   // NBTAUTO
     '</div>'+
     ((typeof nbtBmTabHtml==="function")?nbtBmTabHtml(kid):"")+   // 📍 NBTBOOK: the notebook day + Mom's move back / ahead
-    (b?'<div style="margin-top:8px;font-size:11.5px;color:var(--muted)">\u{1F441} '+link("Open the notebook")+' — today’s page, the answer key beside it, ✅ Grade <span style="opacity:.8">(sending again replaces this week’s copy; writing stays with its page number)</span></div>':'');
+    (b?'<div style="margin-top:8px;font-size:11.5px;color:var(--muted)">\u{1F441} '+link("Open the notebook")+' — today’s page, the answer key beside it, ✅ Grade <span style="opacity:.8">(sending again replaces this week’s copy; the writing moves with its page)</span></div>':'');
   h+='</div>';
   return h;
 }
