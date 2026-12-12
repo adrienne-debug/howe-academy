@@ -10,7 +10,10 @@
 // Page overflow (8.5×11in, clipped silently) for the longer words is measured in a real browser — see the branch's report.
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const nbSrc = rd("notebooks.js"), src = rd("index.html");
+// NBLIB (2026-12-11) is a later block built on this one (the page-library notebook; its own test is test_nblib.js, which proves every
+// other notebook byte for byte): it is cut from the file here too, so this slice is tested alone.
+const cutLib = (s) => { const a = s.indexOf("  // NBLIB_START"), b = s.indexOf("  // NBLIB_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLIB_END\n".length); return s.split("\n").filter((l) => !/📚 NBLIB/.test(l)).join("\n"); };
+const nbSrc = cutLib(rd("notebooks.js")), src = rd("index.html");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 
