@@ -113,7 +113,7 @@ ok("a 4th-grade look picked for the child paints their notebook", NB.notebookOpt
 ok("the type wins over a Pre-K look left in the data", /MISSION/.test(build(NB, NEW, ctxFor(NEW, { notebookType: "g4", notebookTheme: "shark" })).s) && !NB.notebookOptions(NEW, { notebookType: "g4", notebookTheme: "shark" }).prek);
 ok("the ladders: what the 4th-grade notebook prints (not the starter's)", JSON.stringify(NB.ladderPages(NEW, { notebookType: "g4" })) === JSON.stringify(NB.ladderPages(G4, {})) && NB.ladderPages(NEW, {}).starter === true);
 ok("the unit pages take the 4th-grade colours", JSON.stringify(NB.unitPageTheme(NEW, { notebookType: "g4" })) === JSON.stringify(NB.unitPageTheme(G4, {})) && JSON.stringify(NB.unitPageTheme(NEW, {})) !== JSON.stringify(NB.unitPageTheme(G4, {})));
-ok("choices: Starter + 4th grade for a child with none; nothing for a built-in child", JSON.stringify(NB.notebookTypes(NEW).map((x) => x.key)) === '["","g4"]' && own.every((k) => NB.notebookTypes(k).length === 0));
+ok("choices: Starter + 4th grade (then the 📚 page-library notebooks, NBLIB) for a child with none; nothing for a built-in child", JSON.stringify(NB.notebookTypes(NEW).map((x) => x.key).filter((k) => !/^lib/.test(k))) === '["","g4"]' && own.every((k) => NB.notebookTypes(k).length === 0));
 ok("an unknown type or none = the starter", build(NB, NEW, ctxFor(NEW, { notebookType: "g9" })).s === starter.s);
 ok("a type picked for a built-in child changes nothing", build(NB, G4, ctxFor(G4, { notebookType: "g4" })).s === z4own.s);
 // the app's answer (window.haNbTypeOf) is what the notebook asks when the context says nothing
