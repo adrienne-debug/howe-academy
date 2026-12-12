@@ -123,7 +123,7 @@ ok(src.split("nbPageTags").length === 3 && /ctx\.bindingMargin=false;   \/\/ no 
   "only the tablet send asks for the attributes (Print / Look / PDF don't) — and 🖨 Print days (NBPRINTDAYS 2026-12-11), which reads them to pick the days' pages");
 // reads only — no write, no card tick
 ok(!/\.(set|update|remove|transaction)\(/.test(code) && !/db\.ref\([^;]*\.push\(/.test(code), "the block writes nothing to the database");
-ok((blk.match(/db\.ref\(/g) || []).length === 1 && blk.indexOf('db.ref(nbtInkPath(v.kid,v.wk,p)+"/s/0").once("value")') > 0, "one read: the first stroke of a listed page (not the whole page)");
+ok((blk.match(/db\.ref\(/g) || []).length === 1 && blk.indexOf('db.ref(nbtInkPath(v.kid,v.wk,p)+"/s").limitToFirst(1).once("value")') > 0, "one read: the first stroke of a listed page (not the whole page; NBTINKSAFE: strokes have their own keys)");
 ok(!/checked|toggleCheck|markDone|completeTask|bankDirect|renderAll/.test(blk), "never ticks or touches the Notebook card (Mom's default)");
 ok(/try\{ HA_LS\.setItem\("ha_nbt_today"/.test(blk), "the fold choice is this device's only (local)");
 // call sites
@@ -132,8 +132,8 @@ ok(src.indexOf("const first=(v.days.indexOf(day)+1)||nbtTodayFirst(v,day); if(!f
 ok(src.indexOf('have=NBT_DAYS.filter(d=>v.days.indexOf(d)>=0||nbtTodayHas(v,d))') > 0, "…and shows in the strip");
 ok(src.indexOf('btn(nbtTodayOpen(v)?"📋 Today ▾":"📋 Today ▸","nbtTodayToggle()",nbtTodayOpen(v),true)+') > 0, "one button folds the list");
 ok(src.indexOf("  nbtTodayRender();   // NBT_TODAY: the list follows every bar repaint") > 0, "the list repaints with the bar (page, day, ink)");
-ok(src.indexOf("nbtTodayInked(v,pg,v.strokes.length>0); } }catch(e){}") > 0 && src.indexOf("nbtTodayInked(v,tdPg,tdHas);") > 0, "✓ follows the page's own ink read and each save (the page the save was for)");
-ok(src.indexOf("db.ref(nbtInkPath(v.kid,v.wk,v.page)).set({v:1,s:v.strokes,ts:Date.now()})") > 0 && src.indexOf('function nbtInkPath(kid,wk,page){ return "notebookWork/"+kid+"/"+wk+"/"+page; }') > 0, "ink storage unchanged (by page number)");
+ok(src.indexOf("nbtTodayInked(v,pg,v.strokes.length>0); } }catch(e){}") > 0 && src.indexOf("nbtTodayInked(v,pg,tdHas);") > 0, "✓ follows the page's own ink read and each save (the page the save was for)");
+ok(src.indexOf("p=db.ref(path).update(upd);") > 0 && src.indexOf('function nbtInkPath(kid,wk,page){ return "notebookWork/"+kid+"/"+wk+"/"+page; }') > 0, "ink storage unchanged (by page number)");
 // layout: never over the page, never inside the page holder
 const sh = src.slice(src.indexOf("function nbtShow("), src.indexOf("function nbtPrepDoc("));
 const iBody = sh.indexOf('id="nbt-body"'), iToday = sh.indexOf('id="nbt-today"'), iStage = sh.indexOf('id="nbt-stage"'), iHold = sh.indexOf('id="nbt-hold"'), iInk = sh.indexOf('<canvas id="nbt-ink"');
@@ -164,7 +164,7 @@ const els = { "nbt-today": elem(), "nbt-body": elem() };
 const store = {}, reads = [];
 const G = { console, window: { innerWidth: 1200 }, document: { getElementById: id => els[id] || null }, HA_LS: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
   cap: s => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1), wbMomEyes: () => false, notebookSettings: {}, nbtView: null, nbtGo: async () => {}, nbtBarRender: () => {},
-  db: { ref: p => ({ once: () => { reads.push(p); return Promise.resolve({ val: () => (/\/(3|5)\/s\/0$/.test(p) ? { c: "#00f" } : null) }); } }) } };
+  db: { ref: p => ({ limitToFirst: () => ({ once: () => { reads.push(p); return Promise.resolve({ val: () => (/\/(3|5)\/s$/.test(p) ? { k1: { c: "#00f" } } : null) }); } }) }) } };
 vm.createContext(G); vm.runInContext(pieces.replace(/\bconst (NBT_DAYS|NBT_DAY3|NBT_TODAY_WIDE)=/g, "var $1=").replace("let nbtView", "var nbtView") + "\nthis.R={nbtTodayMeta,nbtTodayList,nbtTodayDone,nbtTodayIsInked,nbtTodayInked,nbtPageDays,nbtTodayRender,nbtTodayToggle,nbtTodayOpen,nbtTodayFirst,nbtTodayHas,nbtTodayLabelName,nbtPt,nbtAcHit};", G);
 const R = G.R;
 const metaOf = html => { const doc = fakeDoc(html); return R.nbtTodayMeta(doc, R.nbtPageDays(doc)); };
@@ -214,7 +214,7 @@ ok(R.nbtTodayLabelName("Unit Study — Snakes (1/2)") === "Snakes" && R.nbtToday
   ok(els["nbt-body"].style.flexDirection === "row" && /width:214px/.test(els["nbt-today"].style.cssText), "wide screen: the list sits beside the page");
   ok(/Today · Friday|Friday/.test(h) && h.indexOf("Any time this week") > 0 && h.indexOf("🐍 Snakes") > 0, "the list shows the day's header, the unit, and the any-time group");
   ok(fri.mine.every(p => h.indexOf("nbtTodayGo(" + p + ")") > 0), "one tap per row goes to that page");
-  ok(reads.length > 0 && reads.every(p => /^notebookWork\/kid1\/week12\/\d+\/s\/0$/.test(p)) && new Set(reads).size === reads.length, "✓ comes from one-stroke reads, each page asked once");
+  ok(reads.length > 0 && reads.every(p => /^notebookWork\/kid1\/week12\/\d+\/s$/.test(p)) && new Set(reads).size === reads.length, "✓ comes from one-stroke reads, each page asked once");
   const inkedRows = Object.keys(v.inked).filter(p => v.inked[p]).map(Number);
   ok(inkedRows.join() === [3, 5].filter(p => fri.mine.concat(fri.week).indexOf(p) >= 0).join(), "pages with saved writing are ✓", inkedRows.join());
   ok(h.indexOf("All done") < 0, "not every Friday page written → no 'All done'");

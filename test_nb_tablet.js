@@ -78,9 +78,9 @@ ok(/const nbtRows=\(!readOnly&&typeof nbtCardRows==="function"\)\?\(nbtCardRows\
 ok(blk.indexOf('sandbox="allow-same-origin"') > 0 && blk.indexOf("pointer-events:none") > 0, "viewer: the page sits in a same-origin, script-free iframe under the ink");
 ok(blk.indexOf("width:816px;height:1056px") > 0 && blk.indexOf('fr.style.transform="scale("+k+")"') > 0, "viewer: pages laid out at 8.5×11 and scaled whole");
 ok(blk.indexOf(".page:not(.nbt-on){display:none!important}") > 0, "viewer: one page shown at a time");
-ok(blk.indexOf('"notebookWork/"+kid+"/"+wk+"/"+page') > 0 && blk.indexOf("db.ref(nbtInkPath(v.kid,v.wk,v.page)).set({v:1,s:v.strokes,ts:Date.now()})") > 0, "viewer: writing saves one page, one path");
-ok(/function nbtSave\(quiet\)\{[\s\S]*?if\(!db\|\|_dryRun\(\)\)\{ v\.dirty=false; nbtBarRender\(\); return; \}/.test(blk), "viewer: ink save inert under ?dryrun=1");
-ok(/async function nbtSave\(quiet\)\{\s*const v=nbtView; if\(!v\|\|!v\.ink\) return;/.test(blk), "viewer: the answer pages never save ink");
+ok(blk.indexOf('"notebookWork/"+kid+"/"+wk+"/"+page') > 0 && blk.indexOf("p=db.ref(path).update(upd);") > 0 && blk.indexOf("const pg=v.page, path=nbtInkPath(v.kid,v.wk,pg)") > 0, "viewer: writing saves one page, one update (NBTINKSAFE: only this device's strokes)");
+ok(/function nbtSave\(quiet\)\{[\s\S]*?if\(!db\|\|_dryRun\(\)\)\{ v\.dirty=false; nbtBarRender\(\); return Promise\.resolve\(\); \}/.test(blk), "viewer: ink save inert under ?dryrun=1");
+ok(/function nbtSave\(quiet\)\{\s*const v=nbtView; if\(!v\|\|!v\.ink\) return Promise\.resolve\(\);/.test(blk), "viewer: the answer pages never save ink");
 ok(blk.indexOf('(ink?\'<canvas id="nbt-ink"') > 0, "viewer: the canvas is on the kid's page");
 ok(blk.indexOf("momHere())?WB_MOMPEN:WB_PEN") > 0, "viewer: Mom writes in red, kids in blue");
 ok(blk.indexOf("nbtView.penOnly&&e.pointerType!==\"pen\"") > 0, "viewer: pencil-only lets a palm or finger scroll");
