@@ -5654,6 +5654,7 @@ function initFb() {
       const isLocal=location.hostname==='localhost'||location.hostname==='127.0.0.1';
       if(on && !isLocal) db.ref("settings/codeVersion").set(CODE_VERSION);
       if(on) setTimeout(function(){ try{ obReplay(); }catch(e){} },4000);   // 📮 offline taps from an earlier page load land now
+      if(on) setTimeout(function(){ try{ if(typeof nbtObReplay==="function") nbtObReplay(); }catch(e){} },4500);   // 📱 NBTINKSAFE: notebook writing from an earlier page load, too
     });
 
     // Auto-reload when a different code version is deployed by another device
@@ -55342,6 +55343,7 @@ function nbtOpen(kid,wk,opts){
   opts=(opts&&typeof opts==="object")?opts:{};   // {day:"monday"} from a card; nothing from the Notebook tab (today's day)
   wk=wk||WK;
   if(!db){ alert("Not connected — the notebook can't be opened right now."); return; }
+  try{ nbtObReplay(); }catch(e){}   // NBTINKSAFE: writing kept on this tablet from an earlier page load goes up first
   const mom=wbMomEyes();   // Mom's device: the kid's page AND the answer key pane. A kid's device: the kid copy only — the parent copy is never read there.
   if(typeof gwShowToast==="function") gwShowToast("📓 Opening the notebook…");
   const reads=[db.ref("notebookDocs/"+kid+"/"+wk+"/student").once("value")];
@@ -55433,7 +55435,7 @@ function nbtShowAns(){
 function nbtGoAns(d){ const v=nbtView; if(!v||!v.ans||!v.ansReady) return; const n=v.ansPage+d; if(n<1||n>(v.ansN||1)) return; v.ansPage=n; nbtShowAns(); nbtBarRender(); }
 async function nbtGoDay(day){   // the day strip: that day's first page (its pages in order from there)
   const v=nbtView; if(!v||!v.ready) return; const first=(v.days.indexOf(day)+1)||nbtTodayFirst(v,day); if(!first) return;   // NBT_TODAY: or the first page on that day's list
-  if(v.dirty) nbtSave(); nbtInkLeave(v);   // NBTINKSAFE: the save is handed to Firebase (and the 📮 outbox) — never waited on
+  if(v.dirty) nbtSave(); nbtInkLeave(v);   // NBTINKSAFE: the save is handed to Firebase (and the notebook's 📮 outbox) — never waited on
   v.day=day; v.noDay=false; v.page=first; v.strokes=[]; v.dirty=false; nbtPaint(); nbtShowPage(); nbtLoadInk();
 }
 function nbtFitAll(){
@@ -55457,7 +55459,7 @@ function nbtWatchFit(){
 function nbtClose(){
   clearTimeout(_nbtAutoT); _nbtAutoT=null;
   const go=()=>{ try{ if(_nbtRO) _nbtRO.disconnect(); }catch(e){} _nbtRO=null; const ov=document.getElementById("nbt-view"); if(ov) ov.remove(); nbtView=null; };
-  if(nbtView&&nbtView.dirty) nbtSave();   // NBTINKSAFE: queued and noted in the 📮 outbox — the ✕ never waits for Wi-Fi
+  if(nbtView&&nbtView.dirty) nbtSave();   // NBTINKSAFE: queued and noted in the notebook's 📮 outbox — the ✕ never waits for Wi-Fi
   go();
 }
 // ✅ Grade: the printed notebook's right/wrong sheet for the day on the page (Mom's device, the kids who have the sheet)
@@ -55609,8 +55611,10 @@ function nbtAutoSaveSoon(){
 // Now each stroke has its own key under the page — notebookWork/<kid>/<week>/<page>/s/<id> — and a save writes ONLY the strokes
 // this device added or took away since its last save (one multi-path update on the page; ts stamped). Another device's strokes
 // are never touched. The save is handed to Firebase and never waited on: Firebase keeps it while offline and sends it when
-// Wi-Fi returns, and each stroke is also noted in the 📮 outbox (OUTBOX) so a reload while offline can't throw it away. The
-// bar says ☁️ Saving… until the server has it. Pages saved before this (s = a list) read the same: a stroke's key is its
+// Wi-Fi returns, and each stroke is also noted on the tablet (localStorage ha_nbt_outbox, the notebook's own 📮 outbox, so a
+// page of writing never crowds out the chore/claim outbox's 400 notes) and forgotten when the server has it; whatever is left
+// from an earlier page load (a reload while offline) is sent again when the device is back online or a notebook opens —
+// a stroke is the same stroke every time, so sending it twice changes nothing. The bar says ☁️ Saving… until the server has it. Pages saved before this (s = a list) read the same: a stroke's key is its
 // list number. A stroke's id lives beside it (v.inkIds), so the stroke itself keeps its {c,w,p} shape.
 function nbtStrokeId(){ return "k"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function nbtInkIdOf(v,st){ v.inkIds=v.inkIds||new WeakMap(); let id=v.inkIds.get(st); if(!id){ id=nbtStrokeId(); v.inkIds.set(st,id); } return id; }
@@ -55640,20 +55644,35 @@ function nbtInkDiff(v){
   Object.keys(v.onSrv).forEach(id=>{ if(!now[id]){ upd["s/"+id]=null; n++; } });
   return n?upd:null;
 }
+const NBT_OB="ha_nbt_outbox";
+function nbtObLoad(){ try{ const o=JSON.parse(HA_LS.getItem(NBT_OB)||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
+function nbtObSave(o){ try{ if(Object.keys(o).length) HA_LS.setItem(NBT_OB,JSON.stringify(o)); else HA_LS.removeItem(NBT_OB); }catch(e){} }
+function nbtObNote(path,upd){ const o=nbtObLoad(), e=o[path]=o[path]||{}; Object.keys(upd).forEach(k=>{ if(k!=="ts") e[k]=upd[k]; }); nbtObSave(o); }
+function nbtObDone(path,upd){ const o=nbtObLoad(), e=o[path]; if(!e) return;
+  Object.keys(upd).forEach(k=>{ if((k in e)&&JSON.stringify(e[k])===JSON.stringify(upd[k])) delete e[k]; });
+  if(!Object.keys(e).length) delete o[path]; nbtObSave(o); }
+let _nbtObBusy=false;
+function nbtObReplay(){
+  if(_nbtObBusy||typeof db==="undefined"||!db||_dryRun()) return;
+  const o=nbtObLoad(), ps=Object.keys(o); if(!ps.length) return;
+  _nbtObBusy=true; let left=ps.length;
+  ps.forEach(p=>{ const u=Object.assign({},o[p]); u.ts=Date.now(); let pr; try{ pr=db.ref(p).update(u); }catch(e){ pr=Promise.reject(e); }
+    Promise.resolve(pr).then(()=>nbtObDone(p,u),()=>{}).then(()=>{ if(--left===0) _nbtObBusy=false; }); });
+}
 function nbtSave(quiet){
   const v=nbtView; if(!v||!v.ink) return Promise.resolve();
   if(!db||_dryRun()){ v.dirty=false; nbtBarRender(); return Promise.resolve(); }
   const pg=nbtKeepPage(v), path=nbtInkPath(v.kid,v.wk,pg), tdHas=v.strokes.length>0;   // NBT_TODAY: the ✓ belongs to the page this save is for
-  const upd=nbtInkDiff(v), was=Object.assign({},v.onSrv||{});
+  const upd=nbtInkDiff(v);
   v.dirty=!!v._live; nbtTodayInked(v,pg,tdHas);
   if(!upd){ if(nbtView===v) nbtBarRender(); return Promise.resolve(); }
   Object.keys(upd).forEach(k=>{ const id=k.slice(2); if(upd[k]) v.onSrv[id]=upd[k]; else delete v.onSrv[id]; });
   upd.ts=Date.now();
   let p=null; try{ p=db.ref(path).update(upd); }catch(e){ p=Promise.reject(e); }   // only this device's strokes, one page, one update
-  try{ if(typeof obNote==="function") Object.keys(upd).forEach(k=>{ if(k==="ts") return; const w0=was[k.slice(2)]; obNote(path+"/"+k,upd[k]?"set":"remove",upd[k],upd[k]?null:(w0||null),p); }); }catch(e){}   // 📮 survives a reload while offline
+  nbtObNote(path,upd);   // 📮 the notebook's own outbox: survives a reload while offline
   v._wait=(v._wait||0)+1; if(nbtView===v) nbtBarRender();
   if(v._stale) setTimeout(()=>nbtKeepStale(v),0);   // NBTKEEPPAGE: saved where its page is now — then the new copy opens
-  return Promise.resolve(p).then(()=>{ v._wait--; if(nbtView===v) nbtBarRender(); },
+  return Promise.resolve(p).then(()=>{ nbtObDone(path,upd); v._wait--; if(nbtView===v) nbtBarRender(); },
     e=>{ v._wait--; if(nbtView===v) nbtBarRender(); if(!quiet&&typeof gwShowToast==="function") gwShowToast("Couldn't save that page yet — it's kept on this tablet."); else if(typeof dbg==="function") dbg("nbt save failed: "+((e&&e.message)||e)); });
 }
 // NBTINKSAFE_END

@@ -16,7 +16,8 @@ const kblk = src.slice(ks, ke), blk = src.slice(bs, be);
 ok(kblk.indexOf("2026-12-11") > 0 && /bugs 2 and 3/.test(kblk), "the block cites the audit bugs and the date");
 ok(!/\b(lincoln|ellis|lucy|julian|caleb|taylor|makenzie|andrew|adrienne|howe)\b/i.test(kblk), "no family or kid names in the block");
 ok(src.indexOf("\u{1F500}") < 0, "no 🔀");
-ok(!/db\.ref\([^)]*\)\.set\(/.test(kblk) && (kblk.match(/db\.ref\(/g) || []).length === 1 && kblk.indexOf("db.ref(path).update(upd)") > 0, "the save is one targeted update on the page — never a set of the whole page");
+ok(!/db\.ref\([^)]*\)\.set\(/.test(kblk) && (kblk.match(/db\.ref\(/g) || []).length === 2 && kblk.indexOf("db.ref(path).update(upd)") > 0 && kblk.indexOf("pr=db.ref(p).update(u)") > 0, "the save (and the outbox's resend) is one targeted update on the page — never a set of the whole page");
+ok(src.indexOf("if(typeof nbtObReplay===\"function\") nbtObReplay();") > src.indexOf("obReplay(); }catch(e){} },4000);") && blk.indexOf("try{ nbtObReplay(); }catch(e){}") > 0, "the tablet's outbox is sent again when the device comes back online and when a notebook opens");
 ok(!/await nbtSave\(/.test(blk) && !/nbtSave\(\)\.then\(go\)/.test(blk), "no page turn, day button or ✕ waits on a save");
 
 // ── a fake Firebase: a tree, multi-path updates, and an offline switch (writes apply locally at once, ack later; reads wait) ──
@@ -57,7 +58,7 @@ function makeWorld(S, opts) {
   vm.createContext(c);
   const WB = src.slice(src.indexOf('const WB_PEN="'), src.indexOf("\n", src.indexOf('const WB_PEN="')));
   vm.runInContext(WB + "\nfunction _dryRun(){ return /[?&]dryrun=1/.test(location.search); }\n" + blk +
-    "\nthis.__ = {get v(){return nbtView;}, set v(x){nbtView=x;}, nbtSave, nbtUndo, nbtClear, nbtEraseAt, nbtLoadInk, nbtGo, nbtGoDay, nbtClose, nbtBarRender };", c);
+    "\nthis.__ = {get v(){return nbtView;}, set v(x){nbtView=x;}, nbtSave, nbtUndo, nbtClear, nbtEraseAt, nbtLoadInk, nbtGo, nbtGoDay, nbtClose, nbtBarRender, nbtObReplay };", c);
   const api = c.__; api.notes = notes; api.ls = ls;
   api.open = function (page) {
     api.v = { kid: "kidA", wk: "week1", page: page || 1, n: 4, days: ["monday", "monday", "tuesday", "tuesday"], day: "monday", noDay: false, strokes: [], dirty: false, tool: "pen",
@@ -91,7 +92,9 @@ const A = [[0.2, 0.2], [0.25, 0.22]], B = [[0.6, 0.6], [0.62, 0.64]], C = [[0.8,
     const turn = K.nbtGo(1);   // ▶ with no Wi-Fi
     ok(K.v.page === 2, "▶ turns the page at once — nothing waits for the server");
     ok(S.writes.length === 1 && S.writes[0][0] === "update" && S.writes[0][1] === "notebookWork/kidA/week1/1", "page 1's writing went to Firebase as one update (queued while offline)");
-    ok(K.notes.filter(n => n.op === "set" && /^notebookWork\/kidA\/week1\/1\/s\/k/.test(n.p)).length === 2, "both strokes noted in the 📮 outbox (a reload offline can't lose them)");
+    const ob = () => JSON.parse(K.ls.ha_nbt_outbox || "{}");
+    ok(Object.keys(ob()["notebookWork/kidA/week1/1"] || {}).filter(k => /^s\/k/.test(k)).length === 2, "both strokes kept in the notebook's own 📮 outbox on the tablet (a reload offline can't lose them)");
+    ok(K.notes.length === 0, "the chore/claim outbox is not used (a page of writing never crowds out its notes)");
     ok(/☁️ Saving…/.test(K.bar()) || K.v._wait > 0, "the bar says ☁️ Saving… until the server has it");
     K.nbtGo(1); K.nbtGo(-1); K.nbtGo(-1);
     ok(K.v.page === 1, "several taps offline each move one page, in order (none piled up for later)");
@@ -100,6 +103,20 @@ const A = [[0.2, 0.2], [0.25, 0.22]], B = [[0.6, 0.6], [0.62, 0.64]], C = [[0.8,
     ok(S.writes.length === 2 && Object.keys(S.writes[1][2]).filter(k => k.indexOf("s/") === 0).length === 1, "✕ offline: closes at once; only the new stroke is sent");
     S.goOnline(); await tick(); await tick();
     ok(strokesAt(S, 1).length === 3, "Wi-Fi back: all three strokes are on the server");
+    ok(!K.ls.ha_nbt_outbox, "…and the tablet's outbox is empty again");
+
+    // a reload while offline: Firebase's queue is gone, the outbox is not
+    console.log("a reload while offline");
+    S = makeServer(); K = makeWorld(S); await K.open(1); S.online = false;
+    K.draw(A); K.draw(B); K.nbtSave(true);
+    const kept = K.ls.ha_nbt_outbox;
+    S.waiting.length = 0; S.tree = {}; S.online = true;   // the page reloads: the queued write is thrown away, the server never got it
+    const K2 = makeWorld(S); K2.ls.ha_nbt_outbox = kept;
+    ok(strokesAt(S, 1).length === 0, "the server never got the two strokes");
+    K2.nbtObReplay(); await tick(); await tick();
+    ok(strokesAt(S, 1).length === 2 && !K2.ls.ha_nbt_outbox, "back online after the reload: both strokes are sent from the tablet's outbox, and it empties");
+    const n0 = S.writes.length; K2.nbtObReplay(); await tick();
+    ok(S.writes.length === n0, "nothing left → nothing sent");
 
     // a page never opened before, opened offline: the kid writes; the saved writing arrives later and nothing is lost
     console.log("a page opened offline");
@@ -129,7 +146,7 @@ const A = [[0.2, 0.2], [0.25, 0.22]], B = [[0.6, 0.6], [0.62, 0.64]], C = [[0.8,
     ok(on.length === 1 && on[0].c !== "#dc2626", "Mom's Clear takes off what her screen showed — the child's stroke she hadn't seen stays");
     const last = S.writes[S.writes.length - 1];
     ok(last[0] === "update" && Object.keys(last[2]).every(k => k === "ts" || /^s\/k[0-9a-z]+$/.test(k)), "every save names single strokes (s/<id>) and ts — never the whole page");
-    ok(K.notes.some(n => n.op === "remove" && n.w && n.w.p), "an erase is noted in the 📮 outbox with the stroke it removes (replayed only if the server still has it)");
+    ok(!K.ls.ha_nbt_outbox && !M.ls.ha_nbt_outbox, "every save landed → both tablets' outboxes are empty");
 
     // ── pages saved before this change (s = a list) ──
     console.log("pages saved before");
@@ -144,7 +161,7 @@ const A = [[0.2, 0.2], [0.25, 0.22]], B = [[0.6, 0.6], [0.62, 0.64]], C = [[0.8,
 
     // ── dry run ──
     S = makeServer(); const D = makeWorld(S, { dry: true }); await D.open(1); D.draw(A); await D.nbtSave(true);
-    ok(S.writes.length === 0 && D.notes.length === 0 && D.v.dirty === false, "?dryrun=1: nothing written, nothing noted");
+    ok(S.writes.length === 0 && !D.ls.ha_nbt_outbox && D.v.dirty === false, "?dryrun=1: nothing written, nothing kept");
   } catch (e) { ok(false, "crashed: " + (e && e.stack || e)); }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
