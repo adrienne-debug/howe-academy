@@ -3001,8 +3001,8 @@
   function ladTrack(kind, data, o) {   // NT_SHARED46: o = { shared: true } → the file's own 4th / 6th rungs, not the bank rungs
     if (LADDER_KINDS.indexOf(kind) < 0 || !data || typeof data !== "object" || !data.levels || typeof data.levels !== "object") return null;
     var levels = data.levels, order = [], lv = {};
-    if (kind === "number") {
-      var banks = (data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
+    if (kind !== "reading") {   // 🧠 NBREASON: every kind but reading is one item per question (number, reasoning)
+      var banks = (kind === "number" && data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
       var shared = !!(o && o.shared);   // NT_SHARED46
       (Array.isArray(data.order) ? data.order : Object.keys(levels)).forEach(function (k) {
         var L = levels[k];
@@ -10812,6 +10812,236 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var i = html.indexOf("</head>");
     return i >= 0 ? html.slice(0, i) + SAFARI_PRINT_FIT + html.slice(i) : html;
   }
+  // NBREASON_START — 🧠 "Thinking puzzles": the CogAT-style reasoning ladder (Andrew 2026-12-13: "I want the COGAT type questions
+  // to be one long string that could be different levels that a kid could enroll in"; the notebook master plan's phase 5 "optional
+  // CogAT module", 1st grade and up). The content is ladders/reasoning.json (written by ladders/gen_reasoning.js, checked blind by
+  // ladders/check_reasoning.js): Level 1 (≈1st grade) → Level 8 (≈8th grade), 90 puzzles a level in three stages, word / number /
+  // picture puzzles taking turns. It is the third NBLADDER kind, "reasoning": the same engine, the same place per kid
+  // (notebookSettings/<kid>/ladders/reasoning = { on, lv, cur }), the same Ladders card. Off for everyone until Mom switches it on.
+  //  • When it is on, ANY notebook (a kid's own, a shared type, a library one, the starter, a Pre-K one) gets ONE page a week at the
+  //    end of the child's copy — six puzzles, two of each kind — and its answers on a page at the end of the parent copy (rsAppend,
+  //    called once from generate()). The page never shows or hints the answer. On the tablet it is an any-time page of the week.
+  //  • The pictures are drawn here from each puzzle's recipe (rsFig): shape, colour, size, how many, which way it turns, a shape
+  //    inside. Plain black, white, grey and stripes, so they print the same on any printer.
+  //  • 🖨 Print placement works for it too: three short parts (the level below, the picked level, the level above).
+  LADDER_KINDS.push("reasoning");
+  LADDER_PER_WEEK.reasoning = 6;   // one page a week: two word, two number, two picture puzzles
+  LADDER_GRADE_LEVEL.reasoning = { "1": "g1", "2": "g2", "3": "g3", "4": "g4", "5": "g5", "6": "g6", "7": "g7", "8": "g8" };
+  var RS_GROWN = { g1: 1, g2: 1 };   // Levels 1–2: a grown-up reads each puzzle aloud (its "Read aloud" line prints under it)
+  var RS_BAT = { V: "Words", Q: "Numbers", N: "Pictures" };
+  var RS_FILL = { w: "#ffffff", b: "#111827", g: "#9ca3af" };
+  var _rsPat = 0;
+  function rsEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function rsN(x) { return String(Math.round(x * 100) / 100); }
+  function rsPts(cx, cy, list) { return list.map(function (p) { return rsN(cx + p[0]) + "," + rsN(cy + p[1]); }).join(" "); }
+  function rsPoly(n, r, start, inner) {   // a regular polygon (or a star when inner is given), points relative to the centre
+    var out = [], k = inner ? n * 2 : n;
+    for (var i = 0; i < k; i++) { var a = (start + i * 360 / k) * Math.PI / 180, rr = inner && i % 2 ? r * inner : r; out.push([rr * Math.cos(a), rr * Math.sin(a)]); }
+    return out;
+  }
+  // One shape's markup at (cx, cy), radius r, turned rot degrees (0 = pointing up), filled with paint.
+  function rsShape(s, cx, cy, r, rot, paint, sw) {
+    var a = ' fill="' + paint + '" stroke="#111827" stroke-width="' + rsN(sw) + '" stroke-linejoin="round"', t = rot ? ' transform="rotate(' + rot + ' ' + rsN(cx) + ' ' + rsN(cy) + ')"' : "", el;
+    switch (s) {
+      case "circle": el = '<circle cx="' + rsN(cx) + '" cy="' + rsN(cy) + '" r="' + rsN(r) + '"' + a + '/>'; break;
+      case "square": el = '<rect x="' + rsN(cx - r * 0.8) + '" y="' + rsN(cy - r * 0.8) + '" width="' + rsN(r * 1.6) + '" height="' + rsN(r * 1.6) + '"' + a + t + '/>'; break;
+      case "triangle": el = '<polygon points="' + rsPts(cx, cy + r * 0.15, rsPoly(3, r * 1.05, -90)) + '"' + a + t + '/>'; break;
+      case "diamond": el = '<polygon points="' + rsPts(cx, cy, [[0, -r], [r * 0.8, 0], [0, r], [-r * 0.8, 0]]) + '"' + a + t + '/>'; break;
+      case "star": el = '<polygon points="' + rsPts(cx, cy + r * 0.08, rsPoly(5, r * 1.05, -90, 0.45)) + '"' + a + t + '/>'; break;
+      case "hexagon": el = '<polygon points="' + rsPts(cx, cy, rsPoly(6, r * 0.95, 0)) + '"' + a + t + '/>'; break;
+      case "cross": { var w = r * 0.34; el = '<polygon points="' + rsPts(cx, cy, [[-w, -r], [w, -r], [w, -w], [r, -w], [r, w], [w, w], [w, r], [-w, r], [-w, w], [-r, w], [-r, -w], [-w, -w]]) + '"' + a + t + '/>'; break; }
+      case "arrow": el = '<polygon points="' + rsPts(cx, cy, [[0, -r], [r * 0.62, -r * 0.12], [r * 0.22, -r * 0.12], [r * 0.22, r], [-r * 0.22, r], [-r * 0.22, -r * 0.12], [-r * 0.62, -r * 0.12]]) + '"' + a + t + '/>'; break;
+      case "half": el = '<g' + t + '><circle cx="' + rsN(cx) + '" cy="' + rsN(cy) + '" r="' + rsN(r) + '" fill="#fff" stroke="#111827" stroke-width="' + rsN(sw) + '"/>' +
+        '<path d="M' + rsN(cx) + ',' + rsN(cy - r) + ' A' + rsN(r) + ',' + rsN(r) + ' 0 0 0 ' + rsN(cx) + ',' + rsN(cy + r) + ' Z" fill="#111827"/></g>'; break;
+      default: el = '<circle cx="' + rsN(cx) + '" cy="' + rsN(cy) + '" r="' + rsN(r) + '"' + a + '/>';
+    }
+    return el;
+  }
+  var RS_SPOTS = { 1: [[0, 0]], 2: [[-0.5, 0], [0.5, 0]], 3: [[0, -0.48], [-0.5, 0.42], [0.5, 0.42]], 4: [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]],
+    5: [[-0.55, -0.5], [0.55, -0.5], [0, 0], [-0.55, 0.5], [0.55, 0.5]], 6: [[-0.62, -0.45], [0, -0.45], [0.62, -0.45], [-0.62, 0.45], [0, 0.45], [0.62, 0.45]] };
+  // A figure recipe { s, f, z, n, r, i? } → an <svg> box `px` wide. Bad recipes draw an empty box (never a crash).
+  function rsFig(f, px) {
+    px = px || 56;
+    var S = 100, defs = "", body = "", sw = 3.2;
+    var paint = function (fill) {
+      if (fill === "s") { var id = "rsp" + (++_rsPat); defs += '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff"/><rect width="3.4" height="8" fill="#111827"/></pattern>'; return "url(#" + id + ")"; }
+      return RS_FILL[fill] || "#fff";
+    };
+    if (f && typeof f === "object") {
+      var n = Math.max(1, Math.min(6, parseInt(f.n, 10) || 1)), z = Math.max(1, Math.min(3, parseInt(f.z, 10) || 2));
+      var r = n === 1 ? [0, 22, 31, 40][z] : n <= 2 ? 17 : n <= 4 ? 15 : 12, spots = RS_SPOTS[n];
+      var span = n === 1 ? 0 : n <= 4 ? 46 : 52;
+      spots.forEach(function (p) {
+        var cx = 50 + p[0] * span, cy = 50 + p[1] * span;
+        body += rsShape(f.s, cx, cy, r, parseInt(f.r, 10) || 0, paint(f.f), sw);
+        if (f.i && typeof f.i === "object") body += rsShape(f.i.s, cx, cy, r * 0.46, 0, paint(f.i.f), sw * 0.8);
+      });
+    }
+    return '<svg class="rs-fig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + px + '" height="' + px + '">' + (defs ? "<defs>" + defs + "</defs>" : "") + body + '</svg>';
+  }
+  function rsQBox(px) { return '<span class="rs-q" style="width:' + px + 'px;height:' + px + 'px">?</span>'; }
+  // The puzzle's picture part (N): a grid with a "?" box, a row ending in "?", or a set of three.
+  function rsFigBody(it, px) {
+    var F = it.fig || {}, cell = function (f) { return f ? '<span class="rs-cell">' + rsFig(f, px) + '</span>' : '<span class="rs-cell rs-gap">' + rsQBox(px) + '</span>'; };
+    if (Array.isArray(F.grid)) return '<div class="rs-grid" style="grid-template-columns:repeat(' + F.grid.length + ',auto)">' + F.grid.map(function (row) { return row.map(cell).join(""); }).join("") + '</div>';
+    if (Array.isArray(F.row)) return '<div class="rs-row">' + F.row.map(function (f, i) { return (i ? '<span class="rs-then">›</span>' : '') + cell(f); }).join("") + '</div>';
+    if (Array.isArray(F.set)) return '<div class="rs-row rs-set">' + F.set.map(cell).join("") + '</div>';
+    return "";
+  }
+  // The puzzle's words / numbers part (V, Q). Number pairs become little boxes; a two-line puzzle prints a line each.
+  function rsTextBody(it) {
+    var t = String(it.text || "");
+    if (it.type === "NA") return '<div class="rs-pairs">' + t.split(/\]\s+\[/).map(function (p) { return '<span class="rs-pair">' + rsEsc(p.replace(/^\[|\]$/g, "")) + '</span>'; }).join("") + '</div>';
+    if (it.type === "NP") return '<div class="rs-num">' + t.split(" / ").map(function (l) { return '<div>' + rsEsc(l) + '</div>'; }).join("") + '</div>';
+    if (it.type === "NS") return '<div class="rs-num rs-series">' + rsEsc(t) + '</div>';
+    if (it.type === "VC" || it.type === "VO") return '<div class="rs-words">' + rsEsc(t) + '</div>';
+    return '<div class="rs-sent">' + rsEsc(t) + '</div>';
+  }
+  function rsChoices(it, px) {
+    var L = "ABCDE", pics = it.bat === "N";
+    return '<div class="rs-cs' + (pics ? " rs-cs-pic" : "") + '">' + (it.c || []).map(function (c, i) {
+      return '<span class="rs-c"><span class="rs-l">' + L.charAt(i) + '</span>' + (pics ? rsFig(c, px) : rsEsc(c)) + '</span>';
+    }).join("") + '</div>';
+  }
+  // One puzzle card. num = its number on the page.
+  function rsCard(x, num) {
+    var it = x.item || x, pics = it.bat === "N", grid3 = pics && it.fig && Array.isArray(it.fig.grid) && it.fig.grid.length === 3;
+    var px = pics ? (grid3 ? 40 : (it.fig && it.fig.row && it.fig.row.length > 5 ? 44 : 52)) : 0, cpx = grid3 ? 46 : 52;
+    var showText = it.type !== "VO";   // "Which one does not belong?" — the words are the choices themselves
+    return '<div class="rs-card"><div class="rs-top"><span class="rs-n">' + num + '</span><span class="rs-kind">' + RS_BAT[it.bat] + '</span><span class="rs-ask">' + rsEsc(it.ask) + '</span></div>' +
+      (pics ? rsFigBody(it, px) : (showText ? rsTextBody(it) : "")) + rsChoices(it, cpx) +
+      (it.say && RS_GROWN[it.lv] ? '<div class="rs-say">Read aloud: ' + rsEsc(String(it.say).charAt(0).toUpperCase() + String(it.say).slice(1)) + '</div>' : '') + '</div>';
+  }
+  var RS_CSS = "\n  /* NBREASON — Thinking puzzles */\n" +
+    "  .page[data-rs] { display:flex !important; flex-direction:column; padding:0.42in 0.5in 0.34in !important; background:#fff; font-family:'DM Sans',system-ui,sans-serif; color:#1f2937; }\n" +
+    "  .rs-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:2.5px solid #1f2937; padding-bottom:6px; margin-bottom:6px; }\n" +
+    "  .rs-title { font-family:'Fraunces',Georgia,serif; font-size:25px; font-weight:700; line-height:1.1; }\n" +
+    "  .rs-sub { font-size:11.5px; font-weight:700; color:#4b5563; text-align:right; line-height:1.35; }\n" +
+    "  .rs-how { font-size:11.5px; line-height:1.4; color:#374151; background:#f3f4f6; border-radius:8px; padding:5px 10px; margin-bottom:8px; }\n" +
+    "  .rs-grown { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; background:#fef3c7; color:#92400e; border:1.5px solid #fcd34d; border-radius:20px; padding:1px 9px; margin-left:8px; vertical-align:middle; }\n" +
+    "  .rs-cards { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,1fr); gap:9px; min-height:0; }\n" +
+    "  .rs-card { border:1.6px solid #d1d5db; border-radius:11px; padding:7px 10px; display:flex; flex-direction:column; gap:5px; overflow:hidden; break-inside:avoid; }\n" +
+    "  .rs-top { display:flex; align-items:baseline; gap:7px; }\n" +
+    "  .rs-n { flex-shrink:0; width:22px; height:22px; line-height:22px; border-radius:50%; background:#1f2937; color:#fff; text-align:center; font-size:12px; font-weight:800; }\n" +
+    "  .rs-kind { font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#6b7280; }\n" +
+    "  .rs-ask { font-size:12.5px; font-weight:700; line-height:1.3; }\n" +
+    "  .rs-sent { font-size:14px; font-weight:600; line-height:1.4; }\n" +
+    "  .rs-words { font-size:16px; font-weight:700; text-align:center; letter-spacing:.01em; }\n" +
+    "  .rs-num { font-family:'DM Mono',ui-monospace,monospace; font-size:17px; font-weight:500; text-align:center; white-space:pre-wrap; line-height:1.45; }\n" +
+    "  .rs-pairs { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }\n" +
+    "  .rs-pair { font-family:'DM Mono',ui-monospace,monospace; font-size:15px; border:1.5px solid #9ca3af; border-radius:7px; padding:2px 8px; white-space:nowrap; }\n" +
+    "  .rs-grid { display:grid; gap:0; margin:0 auto; border:1.6px solid #374151; }\n" +
+    "  .rs-grid .rs-cell { border:1px solid #9ca3af; padding:3px; display:flex; align-items:center; justify-content:center; }\n" +
+    "  .rs-row { display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:nowrap; }\n" +
+    "  .rs-row .rs-cell { border:1.3px solid #9ca3af; border-radius:6px; padding:2px; display:flex; }\n" +
+    "  .rs-set { gap:10px; }\n" +
+    "  .rs-then { color:#9ca3af; font-size:16px; font-weight:800; }\n" +
+    "  .rs-q { display:flex; align-items:center; justify-content:center; font-family:'Fraunces',Georgia,serif; font-size:24px; font-weight:700; color:#6b7280; background:#f9fafb; }\n" +
+    "  .rs-cs { display:flex; flex-wrap:wrap; gap:5px 16px; margin-top:4px; }\n" +
+    "  .rs-cs-pic { gap:4px 8px; justify-content:center; }\n" +
+    "  .rs-c { font-size:15px; font-weight:600; display:inline-flex; align-items:center; }\n" +
+    "  .rs-cs-pic .rs-c { flex-direction:column; gap:1px; }\n" +
+    "  .rs-l { display:inline-block; width:19px; height:19px; line-height:16px; border:1.5px solid #6b7280; border-radius:50%; text-align:center; font-size:10.5px; font-weight:800; margin-right:5px; flex-shrink:0; }\n" +
+    "  .rs-cs-pic .rs-l { margin:0; order:2; }\n" +
+    "  .rs-say { font-size:10.5px; font-style:italic; color:#92400e; line-height:1.3; margin-top:auto; }\n" +
+    "  .rs-foot { display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:8.5px; letter-spacing:.08em; color:#6b7280; border-top:1.5px solid #e5e7eb; padding-top:5px; margin-top:7px; }\n" +
+    "  .rs-key { font-size:12px; line-height:1.42; margin:0 0 6px; }\n" +
+    "  .rs-key b { display:inline-block; min-width:30px; }\n" +
+    "  .rs-why { color:#4b5563; }\n" +
+    "  .rs-banner { font-size:12.5px; font-weight:800; color:#991b1b; background:#fef2f2; border:2px solid #fca5a5; border-radius:8px; padding:6px 11px; margin-bottom:10px; }\n" +
+    "  .rs-part { font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#6b7280; margin:10px 0 4px; }\n";
+  function rsSpan(w) {   // "Level 3 · 1st grade, puzzles 7–12 of 90" (one level) or the two levels a week crosses
+    var a = w.items[0], b = w.items[w.items.length - 1];
+    return a.lv === b.lv ? a.label + ", puzzles " + a.num + "–" + b.num + " of " + a.of : a.label + " " + a.num + "–" + a.of + " and " + b.label + " 1–" + b.num;
+  }
+  function rsAnsWord(it) {
+    var i = "ABCDE".indexOf(String(it.ans || "")), c = (it.c || [])[i];
+    return it.bat === "N" ? "the picture" : (c == null ? "" : String(c));
+  }
+  function rsHowText(grown) {
+    return grown ? "A grown-up reads each puzzle aloud (the “Read aloud” line). Your child circles the letter of the answer — for pictures, circle the picture."
+      : "Look carefully, think it through, and circle the letter of the best answer. There is one right answer for each puzzle.";
+  }
+  // The child's page for this week: { kidName, wn, dates } and the engine's week w (ladderNext).
+  function rsPage(o, w) {
+    var grown = w.items.some(function (x) { return RS_GROWN[x.lv]; });
+    return '<div class="page-label">Thinking puzzles — Week ' + rsEsc(o.wn) + '</div>\n<div class="page" data-rs="1">\n' +
+      '<div class="rs-head"><div class="rs-title">🧠 Thinking puzzles' + (grown ? '<span class="rs-grown">with a grown-up</span>' : '') + '</div>' +
+      '<div class="rs-sub">' + rsEsc(o.kidName || "") + '<br>Week ' + rsEsc(o.wn) + (o.dates ? ' · ' + rsEsc(o.dates) : '') + '</div></div>\n' +
+      '<div class="rs-how">' + rsHowText(grown) + '</div>\n' +
+      '<div class="rs-cards">' + w.items.map(function (x, i) { return rsCard(x, i + 1); }).join("") + '</div>\n' +
+      '<div class="rs-foot"><span>THINKING PUZZLES</span><span>' + rsEsc(w.items[0].label) + '</span></div>\n</div>';
+  }
+  function rsKeyRows(items, start) {
+    return items.map(function (x, i) {
+      var it = x.item || x, w = rsAnsWord(it);
+      return '<p class="rs-key"><b>' + (start + i) + '. ' + rsEsc(it.ans) + '</b>' + (it.bat === "N" ? "" : rsEsc(w) + ' — ') + '<span class="rs-why">' + rsEsc(it.rule || "") + '</span></p>';
+    }).join("");
+  }
+  function rsKeyPage(o, w) {
+    var tail = w.end ? "These are the last puzzles on the ladder — Level 8 is finished." : "Next week picks up right after these puzzles.";
+    return '<div class="page-label">Teaching Companion — Thinking puzzles · answers</div>\n<div class="page" data-rs="1">\n' +
+      '<div class="rs-head"><div class="rs-title">Thinking puzzles — answers</div><div class="rs-sub">' + rsEsc(o.kidName || "") + '<br>Week ' + rsEsc(o.wn) + '</div></div>\n' +
+      '<div class="rs-banner">For the grown-up — not for the child.</div>\n' +
+      '<div class="rs-how"><b>How to use this page —</b> ' + rsHowText(w.items.some(function (x) { return RS_GROWN[x.lv]; })) +
+      ' Check it together afterward. If an answer is off, talk through the puzzle together and let your child find the answer again, rather than giving it.</div>\n' +
+      '<div class="rs-part">' + rsEsc(rsSpan(w)) + '</div>' + rsKeyRows(w.items, 1) +
+      '<p class="rs-key" style="margin-top:12px;color:#4b5563">From the 🧠 Thinking puzzles ladder on the Notebook tab (the Ladders card): the level is set there. ' + tail + '</p>\n' +
+      '<div style="flex:1"></div><div class="rs-foot"><span>TEACHING COMPANION · NOT FOR THE CHILD</span><span>Week ' + rsEsc(o.wn) + '</span></div>\n</div>';
+  }
+  function rsInsert(html, page) {
+    if (typeof html !== "string" || !html) return html;
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + RS_CSS + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
+  }
+  // generate() hands every notebook's built pages here. ctx.ladders.reasoning = { on, ready, next } (index.html nbLadderCtx).
+  // Off, not loaded, or nothing left on the ladder → the notebook exactly as built.
+  function rsAppend(ctx, out) {
+    var L = ctx && ctx.ladders && ctx.ladders.reasoning, w = L && L.on && L.next;
+    if (!out || typeof out.student !== "string" || !w || !Array.isArray(w.items) || !w.items.length) return out;
+    var o = { kidName: (ctx.kidName || ctx.nbKidName || ""), wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "" };
+    var res = Object.assign({}, out, { student: rsInsert(out.student, nbTag(ctx, rsPage(o, w), "week", "🧠 Thinking puzzles")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = rsInsert(out.parent, rsKeyPage(o, w));
+    if (w.cursor) res.reasoningLadderCursor = w.cursor;   // the app saves it (…/ladders/reasoning/cur) after a Mom print, PDF or tablet send
+    return res;
+  }
+  // 🖨 Placement: three parts of six puzzles (two of each kind, from each level's middle stage) — the level below, the picked level,
+  // the level above — on their own pages, then one answer page with how to choose. Writes nothing.
+  function rsPlacementDoc(data, opts) {
+    opts = opts || {};
+    var track = ladTrack("reasoning", data), pr = track ? ladderPlacementPair(track, opts.lv) : null;
+    if (!pr) return "";
+    var lvs = (pr.levels || [pr.lo, pr.hi]).filter(Boolean), kid = opts.kidName || "";
+    var parts = lvs.map(function (k) {
+      var its = track.levels[k].items, mid = its.filter(function (it) { return it.st === 2; }), pickB = function (b) { return mid.filter(function (it) { return it.bat === b; }).slice(0, 2); };
+      var six = []; for (var i = 0; i < 2; i++) ["V", "Q", "N"].forEach(function (b) { if (pickB(b)[i]) six.push(pickB(b)[i]); });
+      return { lv: k, label: track.levels[k].label, qs: six };
+    });
+    var pages = parts.map(function (p, pi) {
+      var grown = !!RS_GROWN[p.lv];
+      return '<div class="page" data-rs="1"><div class="rs-head"><div class="rs-title">🧠 Puzzle check — Part ' + (pi + 1) + (grown ? '<span class="rs-grown">with a grown-up</span>' : '') + '</div>' +
+        '<div class="rs-sub">' + rsEsc(kid) + '<br>Name ________ Date ______</div></div>' +
+        '<div class="rs-how">' + rsHowText(grown) + ' Stop when it stops being fun — that tells you something too.</div>' +
+        '<div class="rs-cards">' + p.qs.map(function (it, i) { return rsCard(it, pi * 6 + i + 1); }).join("") + '</div>' +
+        '<div class="rs-foot"><span>PUZZLE CHECK · PART ' + (pi + 1) + '</span><span>' + rsEsc(p.label) + '</span></div></div>';
+    });
+    var rules = (typeof ladRuleLines === "function") ? ladRuleLines(track, pr, "Part") : [];
+    var key = '<div class="page" data-rs="1"><div class="rs-head"><div class="rs-title">Puzzle check — for the grown-up</div><div class="rs-sub">' + rsEsc(kid) + '</div></div>' +
+      '<div class="rs-banner">For the grown-up — not for the child. Answers are on this page only.</div>' +
+      '<div class="rs-part">How to choose</div>' + rules.map(function (s) { return '<p class="rs-key">' + rsEsc(s) + '</p>'; }).join("") +
+      parts.map(function (p, pi) { return '<div class="rs-part">Part ' + (pi + 1) + ' — ' + rsEsc(p.label) + '</div>' + rsKeyRows(p.qs, pi * 6 + 1); }).join("") +
+      '<p class="rs-key" style="margin-top:10px;color:#4b5563">This check doesn’t change anything in the app. Afterwards, pick the level on the Notebook tab, in the Ladders card.</p></div>';
+    var doc = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>' + rsEsc("Puzzle check" + (kid ? " — " + kid : "")) + '</title>\n' +
+      '<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@400;500;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">\n' +
+      '<style>\n' + LADDER_CSS + RS_CSS + '</style>\n</head>\n<body>\n' + pages.concat([key]).join("\n") + '\n</body>\n</html>';
+    return emojiToImages(applySafariPrintFit(doc));
+  }
+  var _rsPlaceBase = NB_LADDERS.placementDoc;
+  NB_LADDERS.placementDoc = function (kind, data, opts) { return kind === "reasoning" ? rsPlacementDoc(data, opts) : _rsPlaceBase(kind, data, opts); };
+  NB_LADDERS.reasoning = { fig: rsFig, card: rsCard, page: rsPage, keyPage: rsKeyPage, append: rsAppend, css: RS_CSS };
+  // NBREASON_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
@@ -10822,6 +11052,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var juLike = !!sp;
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     var out = g.build(ctx);
+    out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
