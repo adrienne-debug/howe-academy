@@ -10581,7 +10581,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // without changing the 1st-grade notebook): the 1st–2nd band's own pages, in the library look. They share the data with the
   // 1st-grade notebook's pages (monthGridInfo / monthGridHtml, SEASONS, the sight-word week luWordsWeek, the Spelling page) — only
   // the drawing is the library's, so that notebook's pages are untouched, byte for byte.
-  // the month grid's classes are lbm- (2026-12-13): library.js already styles .lb-grid for the curriculum library, and one class
+  // the month grid's classes are lbm- (2026-12-13): library.js already styles the lb- grid class for the curriculum library, and one class
   // styled by two files is what test_window_names (4) forbids
   var LB_CSS_YOUNG = "  .lbm-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; flex:1; min-height:0; }\n" +
     "  .lbm-grid.with-rows { grid-template-columns:56px repeat(7,1fr); }\n" +
