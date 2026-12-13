@@ -84,11 +84,11 @@ const allForms = new Set([].concat(...Object.values(W.NS_SURFACE_FORMS)));
 const cards = []; SP.decks.forEach(d => d.cards.forEach(c => cards.push([d.key, c])));
 const tag = ([dk, c]) => W.nsCardTags("shapes", dk, c);
 const untagged = cards.filter(e => { const t = tag(e); return !t || !W.NS_STRANDS[t.strand] || !t.forms.length; });
-ok("all " + cards.length + " cards of the path have a known strand and at least one form", cards.length === 26 && !untagged.length, untagged.map(e => e[1].family + " · " + e[1].name));
+ok("all " + cards.length + " cards of the path have a known strand and at least one form", cards.length === 46 && !untagged.length, untagged.map(e => e[1].family + " · " + e[1].name));
 const by = s => cards.filter(e => tag(e).strand === s).map(e => e[1].name);
-ok("flat: the 4 basic shapes + 14 more flat shapes (18)", by("flat").length === 18 && ["Circle", "Square", "Triangle", "Rectangle", "Hexagon", "Oval", "Star", "Heart", "Arrow"].every(n => by("flat").includes(n)), by("flat"));
+ok("flat: the 4 basic shapes + 14 more flat shapes + 18 of stages 4–5 (SHAPESUP 2026-12-13: parts, lines, angles) (36)", by("flat").length === 36 && ["Circle", "Square", "Triangle", "Rectangle", "Hexagon", "Oval", "Star", "Heart", "Arrow"].every(n => by("flat").includes(n)), by("flat"));
 ok("sides: the count-the-sides family (Heptagon, Nonagon, Decagon)", JSON.stringify(by("sides")) === JSON.stringify(["Heptagon", "Nonagon", "Decagon"]), by("sides"));
-ok("solid: the solid stage (Cube, Sphere, Cone, Cylinder, Pyramid)", JSON.stringify(by("solid")) === JSON.stringify(["Cube", "Sphere", "Cone", "Cylinder", "Pyramid"]), by("solid"));
+ok("solid: the solid stage (Cube, Sphere, Cone, Cylinder, Pyramid) + stage 4's Prisms family (SHAPESUP)", JSON.stringify(by("solid")) === JSON.stringify(["Cube", "Sphere", "Cone", "Cylinder", "Pyramid", "Rectangular prism", "Triangular prism"]), by("solid"));
 ok("every card can be drilled (its forms include the drill's: say)", cards.every(e => tag(e).forms.includes("say")));
 ok("every form belongs to a surface", cards.every(e => tag(e).forms.every(f => allForms.has(f))));
 ok("the rule reads the family, never the card's name (a renamed card keeps its family's strand)", W.nsCardTags("shapes", "Shapes", { family: "Basic 4", name: "Anything" }).strand === "flat");
@@ -106,8 +106,9 @@ ok("no kid on the path → null for every kid; nsCardsFor → [] on every surfac
   ["drill", "notebook", "games", "sprint"].every(s => W.nsCardsFor("kida", "shapes", s).length === 0));
 { const G3 = G0(), W3 = world(SU(src), G3);
   ok("a family without the Shapes Path → nsAreaUnit null, nsKidArea null", W3.nsAreaUnit("shapes") === null && W3.nsKidArea("kida", "shapes") === null); }
-const EXP = { 1: [4, 4, ["flat"], ["flat"], "Basic shapes"], 2: [17, 21, ["flat", "sides"], ["flat", "sides"], "More flat shapes"], 3: [5, 26, ["solid"], ["flat", "sides", "solid"], "Solid shapes"] };
-for (let n = 1; n <= 3; n++) {
+const EXP = { 1: [4, 4, ["flat"], ["flat"], "Basic shapes"], 2: [17, 21, ["flat", "sides"], ["flat", "sides"], "More flat shapes"], 3: [5, 26, ["solid"], ["flat", "sides", "solid"], "Solid shapes"],
+  4: [7, 33, ["flat", "solid"], ["flat", "sides", "solid"], "Shape parts"], 5: [13, 46, ["flat"], ["flat", "sides", "solid"], "Lines & angles"] };   // SHAPESUP (2026-12-13)
+for (let n = 1; n <= 5; n++) {
   SP.enrolled = { kida: true }; SP.kidStage = { kida: { stage: n, subject: "", knows: "", map: "", ts: 1, via: "test" } };
   const K = W.nsKidArea("kida", "shapes"), real = W._ustCards(SP, n), e = EXP[n];
   ok("stage " + n + " (" + e[4] + "): now = the stage's " + e[0] + " cards in the path's order; strands now " + JSON.stringify(e[2]),
@@ -119,7 +120,7 @@ for (let n = 1; n <= 3; n++) {
   ok("stage " + n + ": the other kid still gets null", W.nsKidArea("kidb", "shapes") === null);
 }
 { const K = W.nsKidArea("kida", "shapes");
-  ok("last stage (everything held): all 26 path cards, each with its strand and forms", K.held.length === 26 && K.held.every(c => c.strand && c.forms.length) &&
+  ok("last stage (everything held): all 46 path cards, each with its strand and forms", K.held.length === 46 && K.held.every(c => c.strand && c.forms.length) &&
     JSON.stringify(K.held.map(c => c.name)) === JSON.stringify(cards.map(e => e[1].name))); }
 
 console.log("\n── nsCardsFor: each surface its own forms ──");

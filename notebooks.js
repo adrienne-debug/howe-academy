@@ -872,6 +872,58 @@
   // JU_UNKNOWN_SHAPES so the app can warn Mom before anything is printed.
   var JU_POLY_SIDES = { triangle: 3, pentagon: 5, hexagon: 6, heptagon: 7, septagon: 7, octagon: 8, nonagon: 9, decagon: 10, dodecagon: 12 };
   var JU_UNKNOWN_SHAPES = {};
+  // SHAPESUP_START — 🔷 the Shapes Path past solid shapes: the drawings for its stage 4 (Shape parts) and stage 5 (Lines & angles).
+  // Andrew's ask 2026-12-13 ("could be expanded upon from the preschool, kindergarten math lane … like with the shapes") and his pick
+  // the same day, "Both, one PR each". The same geometry as index.html SP_GEO (the drill's picture), drawn here in the notebook's
+  // trace style: outlines take the page's dashed stroke; arrowheads, dots, marks and the highlighted side are solid so they read.
+  // juSvgShape asks juGeoShape first for these names only; every other shape draws exactly as before. More: NOTES_notebook_hub_blocks.md § SHAPESUP.
+  var JU_GEO = {
+    "Side": [["pg", "14,14 66,14 66,66 14,66", 1], ["hl", "66,14 66,66"]],
+    "Corner": [["pg", "14,14 66,14 66,66 14,66", 1], ["dot", 66, 14]],
+    "Halves": [["pg", "8,20 72,20 72,60 8,60", 1], ["ln", "40,20 40,60"]],
+    "Thirds": [["pg", "6,20 74,20 74,60 6,60", 1], ["ln", "28.7,20 28.7,60"], ["ln", "51.3,20 51.3,60"]],
+    "Fourths": [["ci", 40, 40, 32, 1], ["ln", "40,8 40,72"], ["ln", "8,40 72,40"]],
+    "Rectangular prism": [["pg", "6,32 52,32 52,66 6,66", 1], ["pg", "52,32 72,18 72,52 52,66", 2], ["pg", "6,32 26,18 72,18 52,32", 3]],
+    "Triangular prism": [["pg", "6,64 22,36 38,64", 1], ["pg", "22,36 58,16 74,44 38,64", 2]],
+    "Line": [["ln", "12,40 68,40"], ["ar", 72, 40, 0], ["ar", 8, 40, 180]],
+    "Line segment": [["ln", "12,40 68,40"], ["dot", 12, 40], ["dot", 68, 40]],
+    "Ray": [["ln", "12,40 68,40"], ["dot", 12, 40], ["ar", 72, 40, 0]],
+    "Parallel lines": [["ln", "12,26 68,26"], ["ar", 72, 26, 0], ["ar", 8, 26, 180], ["ln", "12,54 68,54"], ["ar", 72, 54, 0], ["ar", 8, 54, 180]],
+    "Perpendicular lines": [["ln", "12,50 68,50"], ["ar", 72, 50, 0], ["ar", 8, 50, 180], ["ln", "40,12 40,68"], ["ar", 40, 8, -90], ["ar", 40, 72, 90], ["mk", "40,42 48,42 48,50"]],
+    "Right angle": [["ln", "14,66 70,66"], ["ln", "14,66 14,10"], ["mk", "14,56 24,56 24,66"], ["dot", 14, 66]],
+    "Acute angle": [["ln", "10,66 72,66"], ["ln", "10,66 52,14"], ["arc", "M28 66 A18 18 0 0 0 21.3 52"], ["dot", 10, 66]],
+    "Obtuse angle": [["ln", "44,66 74,66"], ["ln", "44,66 8,22"], ["arc", "M60 66 A16 16 0 0 0 33.9 53.6"], ["dot", 44, 66]],
+    "Right triangle": [["pg", "14,66 70,66 14,12", 1], ["mk", "14,56 24,56 24,66"]],
+    "Equilateral triangle": [["pg", "40,10 72,65.4 8,65.4", 1], ["mk", "51.7,40.2 60.3,35.2"], ["mk", "40,60.4 40,70.4"], ["mk", "19.7,35.2 28.3,40.2"]],
+    "Isosceles triangle": [["pg", "40,8 62,70 18,70", 1], ["mk", "46.3,40.7 55.7,37.3"], ["mk", "24.3,37.3 33.7,40.7"]],
+    "Scalene triangle": [["pg", "8,66 72,66 26,14", 1]],
+    "Line of symmetry": [["pa", "M40 68 C8 46 12 20 30 20 C38 20 40 28 40 28 C40 28 42 20 50 20 C68 20 72 46 40 68 Z", 1], ["sym", "40,6 40,76"]]
+  };
+  var JU_GEO_KEY = {}; Object.keys(JU_GEO).forEach(function (k) { JU_GEO_KEY[k.toLowerCase()] = k; });
+  function juGeoArrow(x, y, deg) {   // an arrowhead whose tip is (x, y), pointing along deg
+    var r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), bx = x - 10 * c, by = y - 10 * s, f = function (v) { return Math.round(v * 10) / 10; };
+    return f(x) + "," + f(y) + " " + f(bx - 5.5 * s) + "," + f(by + 5.5 * c) + " " + f(bx + 5.5 * s) + "," + f(by - 5.5 * c);
+  }
+  function juGeoShape(s, A, stroke) {   // s = juSvgShape's lower-case name; null when it is not one of these
+    var key = JU_GEO_KEY[s]; if (!key) return null;
+    var thin = ' fill="none" stroke="' + stroke + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
+    var solid = ' fill="' + stroke + '" stroke="' + stroke + '" stroke-width="1.5" stroke-linejoin="round"/>';
+    return JU_GEO[key].map(function (p) {
+      var t = p[0];
+      if (t === "pg") return '<polygon points="' + p[1] + '"' + A;
+      if (t === "ci") return '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + p[3] + '"' + A;
+      if (t === "pa") return '<path d="' + p[1] + '"' + A;
+      if (t === "ln") return '<polyline points="' + p[1] + '" fill="none"' + A.replace(/^ fill="[^"]*"/, "");
+      if (t === "hl") return '<polyline points="' + p[1] + '" fill="none" stroke="' + stroke + '" stroke-width="7" stroke-linecap="round"/>';
+      if (t === "dot") return '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="4"' + solid;
+      if (t === "ar") return '<polygon points="' + juGeoArrow(p[1], p[2], p[3]) + '"' + solid;
+      if (t === "mk") return '<polyline points="' + p[1] + '"' + thin;
+      if (t === "arc") return '<path d="' + p[1] + '"' + thin;
+      if (t === "sym") return '<polyline points="' + p[1] + '" fill="none" stroke="' + stroke + '" stroke-width="2.2" stroke-dasharray="2 5" stroke-linecap="round"/>';
+      return "";
+    }).join("");
+  }
+  // SHAPESUP_END
   function juRegularPolygon(n, r, cx, cy, rot) {
     var pts = []; for (var i = 0; i < n; i++) { var a = (rot + 360 * i / n) * Math.PI / 180; pts.push((cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1)); }
     return pts.join(" ");
@@ -884,7 +936,9 @@
     var sw = 3, s = String(shape || "").trim().toLowerCase().replace(/[\s_-]+/g, " "), body;
     var A = ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round" stroke-linecap="round"' + dash + '/>';
     var polyRot = { triangle: -90, pentagon: -90, hexagon: 0, heptagon: -90, septagon: -90, octagon: 22.5, nonagon: -90, decagon: 0, dodecagon: 0 };
-    if (s === "circle" || s === "round") body = '<circle cx="40" cy="40" r="33"' + A;
+    var geo = juGeoShape(s, A, stroke);   // SHAPESUP: stages 4 and 5 of the Shapes Path (parts, lines, angles); null for every other name
+    if (geo) body = geo;
+    else if (s === "circle" || s === "round") body = '<circle cx="40" cy="40" r="33"' + A;
     else if (s === "square") body = '<rect x="9" y="9" width="62" height="62" rx="7"' + A;
     else if (s === "rectangle" || s === "oblong") body = '<rect x="5" y="19" width="70" height="42" rx="6"' + A;
     else if (JU_POLY_SIDES[s]) body = '<polygon points="' + juRegularPolygon(JU_POLY_SIDES[s], 33, 40, 40, polyRot[s] != null ? polyRot[s] : -90) + '"' + A;

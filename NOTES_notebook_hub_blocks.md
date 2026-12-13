@@ -1254,3 +1254,15 @@ Test `test_nb_skill.js`; the older ladder / library tests take it out first with
   with them off (against origin/main in `test_nb_skill`).
 - **Next:** slice 2 a 5th-grade rung (new words and questions), slice 3 a 3rd-grade rung below and 7th–8th above; then the
   placement check for these two.
+
+## SHAPESUP
+
+(New block, 2026-12-13.) The notebook half of index.html SHAPESUP (NOTES_app_blocks.md § SHAPESUP): the drawings for the Shapes
+Path's stage 4 (Shape parts) and stage 5 (Lines & angles). Test `test_shapes_up.js`.
+
+- **notebooks.js** (`// SHAPESUP_START`, right after `JU_UNKNOWN_SHAPES`): `JU_GEO` (the same parts as index.html `SP_GEO`),
+  `juGeoArrow`, `juGeoShape(s, A, stroke)`. One marked line at the top of `juSvgShape` asks it first; null for every other
+  name, so every old shape draws byte for byte.
+- Trace style: outlines take the page's own attributes (dashed unless `dashed:false`); arrowheads, dots, the right-angle and
+  equal-side marks, the angle arcs and the highlighted side are solid, so a line reads as a line and a ray as a ray.
+- The ⭐ run-ahead (SHAPESONE) needs nothing new: it reads SP_STAGES and stops at the kid's highest drilled stage.

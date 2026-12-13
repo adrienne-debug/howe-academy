@@ -1989,3 +1989,24 @@ In `STARTER_UNITS` › `UNIT_STAGES`, above `const UNB_MOVE_SETS=["stage","knows
 //    Each is still right at the next stage, so every field the move doesn't set now rides along. knows resets as before (it
 //    names a family of the OLD stage), and map is decided as before (a book map belongs to one stage).
 ```
+
+## SHAPESUP
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "did we figure out if the math could be expanded upon from the preschool,
+kindergarten math lane … like with the shapes"; his pick the same day, "Both, one PR each" (Math play up first, PR #714; Shapes here).
+Test `test_shapes_up.js`; fixture `test_fixtures/shapes_up_out.js` (innermost in test_drill_pause.js).
+
+- **SP_STAGES** gets two stages after Solid shapes: 4 **Shape parts** (1st–2nd: Sides & corners = Side, Corner; Equal parts =
+  Halves, Thirds, Fourths; Prisms = Rectangular prism, Triangular prism) and 5 **Lines & angles** (3rd–4th: Lines = Line, Line
+  segment, Ray; Line pairs = Parallel lines, Perpendicular lines; Angles = Right, Acute, Obtuse angle; Triangle kinds = Right,
+  Equilateral, Isosceles, Scalene triangle; Symmetry = Line of symmetry). 20 names, two at a time like the rest.
+- **The block** (between `mastShapeVis` and `SHAPE_SIDES_START`, so every test slice of the drill picture carries it): `SP_GEO`,
+  each name's picture on the 80 × 80 grid as a list of parts (pg polygon, ci circle, pa path, ln line, hl highlighted side, dot,
+  ar arrowhead, mk mark, arc, sym dashed symmetry line), and `spGeoVis(name, px)`. One hook line at the end of `mastShapeVis`.
+  notebooks.js `JU_GEO` holds the same numbers (the test checks they match).
+- **NSSHAPES** `strandOf`: the Prisms family is solid; everything else new is flat (no new strand, so games / sprints read them
+  with the flat forms).
+- **starterVer 1 → 2** and a longer `desc`: a family's copy is offered ＋ Add the new stages (STARTERUP), only on Mom's tap.
+  Until then nothing changes for any kid; a kid at stage 3 runs ahead only through stage 3.
+- Not done: no tap-each-side drill for the triangle kinds (`MAST_SHAPE_SIDES` unchanged); "Diamond" stays the stage-2 name
+  (no separate Rhombus card, same picture).

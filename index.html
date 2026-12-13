@@ -57972,7 +57972,12 @@ const SP_STAGES=[
     ["Pentagon & octagon",["Pentagon","Octagon"]],["Trapezoid & semicircle",["Trapezoid","Semicircle"]],
     ["Parallelogram & kite",["Parallelogram","Kite"]],["Crescent, cross & arrow",["Crescent","Cross","Arrow"]],   // Julian's other shapes (her yes 10/4)
     ["Count the sides: 7, 9, 10",["Heptagon","Nonagon","Decagon"]]]},   // her ask 10/4: Julian's count-the-sides shapes belong here too
-  {n:3,label:"Solid shapes",fams:[["Cube & sphere",["Cube","Sphere"]],["Cone & cylinder",["Cone","Cylinder"]],["Pyramid",["Pyramid"]]]}];
+  {n:3,label:"Solid shapes",fams:[["Cube & sphere",["Cube","Sphere"]],["Cone & cylinder",["Cone","Cylinder"]],["Pyramid",["Pyramid"]]]},
+  {n:4,label:"Shape parts",fams:[["Sides & corners",["Side","Corner"]],["Equal parts",["Halves","Thirds","Fourths"]],   // SHAPESUP (2026-12-13): 1st–2nd
+    ["Prisms",["Rectangular prism","Triangular prism"]]]},
+  {n:5,label:"Lines & angles",fams:[["Lines",["Line","Line segment","Ray"]],["Line pairs",["Parallel lines","Perpendicular lines"]],   // SHAPESUP: 3rd–4th
+    ["Angles",["Right angle","Acute angle","Obtuse angle"]],["Triangle kinds",["Right triangle","Equilateral triangle","Isosceles triangle","Scalene triangle"]],
+    ["Symmetry",["Line of symmetry"]]]}];
 function _spDecks(){ const cards=[]; let o=0;
   SP_STAGES.forEach(st=>st.fams.forEach(([fam,names])=>names.forEach(nm=>cards.push({name:nm,family:fam,stage:st.n,order:++o}))));
   return [{ key:"Shapes", mode:"flash", introCap:2, groupBy:"family", cards }]; }
@@ -58763,9 +58768,9 @@ const STARTER_UNITS={
     desc:"Big letters, then little letters, then their sounds — names and recognition first, sounds once most little letters are known. Little letters come in handwriting order (easy shapes first, b and d weeks apart) and show in the handwriting font.",
     stages:[{n:1,label:"Big letters",weeklyFrom:0},{n:2,label:"Little letters",weeklyFrom:0,readyAt:20},{n:3,label:"Letter sounds",weeklyFrom:0}],
     decks:_lpDecks() }),
-  shapes_path:()=>({ id:"shapes_path", starter:"shapes_path", starterVer:1,
+  shapes_path:()=>({ id:"shapes_path", starter:"shapes_path", starterVer:2,   // SHAPESUP: 2 = stages 4 and 5 (＋ Add the new stages)
     title:"Shapes Path", emoji:"\u{1F537}", nbInsert:false,   // drills; the notebook's Shape of the Day reads this deck
-    desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill.",
+    desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill. Then shape parts (sides, corners, equal parts, prisms) and lines & angles (rays, parallel and perpendicular lines, angles, triangle kinds, symmetry) for the grades after.",   // SHAPESUP
     stages:SP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_spDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -60413,7 +60418,7 @@ NS_AREAS.shapes={ unit:"shapes_path", label:"Shapes",
   strandOf:(dk,fam)=>{ if(dk!=="Shapes") return null; fam=String(fam||"");
     const st=SP_STAGES.find(s=>s.fams.some(f=>f[0]===fam)); if(!st) return null;
     if(/^Count the sides\b/.test(fam)) return "sides";
-    return st.label==="Solid shapes"?"solid":"flat"; } };
+    return (st.label==="Solid shapes"||fam==="Prisms")?"solid":"flat"; } };   // SHAPESUP: the stage 4 prisms are solids too
 // NSSHAPES_END
 // NSSOURCE_END
 // NUMCHECKBTN_START — 🧮 "Where is this child?" — the door to the printable five-minute number check (slice 1, print half, of
@@ -79734,8 +79739,57 @@ function mastShapeVis(name,px){
     Pyramid:_pg("40,8 72,66 8,66","#fcd34d","#b45309")+'<line x1="40" y1="8" x2="40" y2="66" stroke="#b45309" stroke-width="'+Math.max(0.8,px*0.02).toFixed(2)+'"/>'
   }[name];
   if(more) return _svg(more);
+  if(typeof spGeoVis==="function"){ const g=spGeoVis(name,px); if(g) return g; }   // SHAPESUP: the Shapes Path's stage 4 and 5 pictures
   return name.charAt(0);
 }
+// SHAPESUP_START — 🔷 the Shapes Path past solid shapes (Andrew's ask 2026-12-13: "could be expanded upon from the preschool,
+// kindergarten math lane … like with the shapes"; his pick the same day, "Both, one PR each"). Stage 4 Shape parts (1st–2nd:
+// sides and corners, equal parts, prisms) and stage 5 Lines & angles (3rd–4th: lines, rays, parallel / perpendicular, angles,
+// triangle kinds, symmetry). SP_GEO is each new name's picture on an 80 × 80 grid, drawn by spGeoVis for the drill (mastShapeVis)
+// and, with the same numbers, by notebooks.js juGeoShape. A family's copy gets the stages only through ＋ Add the new stages
+// (STARTERUP, Mom's tap; starterVer 2). More: NOTES_app_blocks.md § SHAPESUP.
+const SP_GEO={
+  "Side": [["pg", "14,14 66,14 66,66 14,66", 1], ["hl", "66,14 66,66"]],
+  "Corner": [["pg", "14,14 66,14 66,66 14,66", 1], ["dot", 66, 14]],
+  "Halves": [["pg", "8,20 72,20 72,60 8,60", 1], ["ln", "40,20 40,60"]],
+  "Thirds": [["pg", "6,20 74,20 74,60 6,60", 1], ["ln", "28.7,20 28.7,60"], ["ln", "51.3,20 51.3,60"]],
+  "Fourths": [["ci", 40, 40, 32, 1], ["ln", "40,8 40,72"], ["ln", "8,40 72,40"]],
+  "Rectangular prism": [["pg", "6,32 52,32 52,66 6,66", 1], ["pg", "52,32 72,18 72,52 52,66", 2], ["pg", "6,32 26,18 72,18 52,32", 3]],
+  "Triangular prism": [["pg", "6,64 22,36 38,64", 1], ["pg", "22,36 58,16 74,44 38,64", 2]],
+  "Line": [["ln", "12,40 68,40"], ["ar", 72, 40, 0], ["ar", 8, 40, 180]],
+  "Line segment": [["ln", "12,40 68,40"], ["dot", 12, 40], ["dot", 68, 40]],
+  "Ray": [["ln", "12,40 68,40"], ["dot", 12, 40], ["ar", 72, 40, 0]],
+  "Parallel lines": [["ln", "12,26 68,26"], ["ar", 72, 26, 0], ["ar", 8, 26, 180], ["ln", "12,54 68,54"], ["ar", 72, 54, 0], ["ar", 8, 54, 180]],
+  "Perpendicular lines": [["ln", "12,50 68,50"], ["ar", 72, 50, 0], ["ar", 8, 50, 180], ["ln", "40,12 40,68"], ["ar", 40, 8, -90], ["ar", 40, 72, 90], ["mk", "40,42 48,42 48,50"]],
+  "Right angle": [["ln", "14,66 70,66"], ["ln", "14,66 14,10"], ["mk", "14,56 24,56 24,66"], ["dot", 14, 66]],
+  "Acute angle": [["ln", "10,66 72,66"], ["ln", "10,66 52,14"], ["arc", "M28 66 A18 18 0 0 0 21.3 52"], ["dot", 10, 66]],
+  "Obtuse angle": [["ln", "44,66 74,66"], ["ln", "44,66 8,22"], ["arc", "M60 66 A16 16 0 0 0 33.9 53.6"], ["dot", 44, 66]],
+  "Right triangle": [["pg", "14,66 70,66 14,12", 1], ["mk", "14,56 24,56 24,66"]],
+  "Equilateral triangle": [["pg", "40,10 72,65.4 8,65.4", 1], ["mk", "51.7,40.2 60.3,35.2"], ["mk", "40,60.4 40,70.4"], ["mk", "19.7,35.2 28.3,40.2"]],
+  "Isosceles triangle": [["pg", "40,8 62,70 18,70", 1], ["mk", "46.3,40.7 55.7,37.3"], ["mk", "24.3,37.3 33.7,40.7"]],
+  "Scalene triangle": [["pg", "8,66 72,66 26,14", 1]],
+  "Line of symmetry": [["pa", "M40 68 C8 46 12 20 30 20 C38 20 40 28 40 28 C40 28 42 20 50 20 C68 20 72 46 40 68 Z", 1], ["sym", "40,6 40,76"]]
+};
+function _spGeoArrow(x,y,deg){ const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r),bx=x-10*c,by=y-10*s,f=v=>Math.round(v*10)/10;
+  return f(x)+","+f(y)+" "+f(bx-5.5*s)+","+f(by+5.5*c)+" "+f(bx+5.5*s)+","+f(by-5.5*c); }
+// The drill's picture of a stage 4 / 5 shape, px wide; null for any other name.
+function spGeoVis(name,px){
+  const g=SP_GEO[name]; if(!g) return null;
+  const sw=Math.max(1,px*0.045).toFixed(2), th=Math.max(0.8,px*0.025).toFixed(2), ink="#4338ca", fills=["","#a5b4fc","#818cf8","#c7d2fe"];
+  const body=g.map(p=>{ const t=p[0];
+    if(t==="pg") return '<polygon points="'+p[1]+'" fill="'+fills[p[2]]+'" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+    if(t==="ci") return '<circle cx="'+p[1]+'" cy="'+p[2]+'" r="'+p[3]+'" fill="'+fills[p[4]]+'" stroke="'+ink+'" stroke-width="'+sw+'"/>';
+    if(t==="pa") return '<path d="'+p[1]+'" fill="'+fills[p[2]]+'" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+    if(t==="ln") return '<polyline points="'+p[1]+'" fill="none" stroke="'+ink+'" stroke-width="'+sw+'" stroke-linecap="round"/>';
+    if(t==="hl") return '<polyline points="'+p[1]+'" fill="none" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/>';
+    if(t==="dot") return '<circle cx="'+p[1]+'" cy="'+p[2]+'" r="4.5" fill="#ef4444" stroke="'+ink+'" stroke-width="'+th+'"/>';
+    if(t==="ar") return '<polygon points="'+_spGeoArrow(p[1],p[2],p[3])+'" fill="'+ink+'" stroke="'+ink+'" stroke-width="'+th+'" stroke-linejoin="round"/>';
+    if(t==="mk"||t==="arc") return '<'+(t==="mk"?'polyline points':'path d')+'="'+p[1]+'" fill="none" stroke="'+ink+'" stroke-width="'+th+'" stroke-linecap="round"/>';
+    if(t==="sym") return '<polyline points="'+p[1]+'" fill="none" stroke="#ef4444" stroke-width="'+sw+'" stroke-dasharray="3 4" stroke-linecap="round"/>';
+    return ""; }).join("");
+  return '<svg width="'+px+'" height="'+px+'" viewBox="0 0 80 80" style="vertical-align:middle;display:inline-block">'+body+'</svg>';
+}
+// SHAPESUP_END
 // SHAPE_SIDES_START — Julian's polygon drill: tap each side to count the sides (2026-09-27).
 // The lesson is one-to-one correspondence on a shape's EDGES: touch each side once, the big
 // number above the shape counts up (1, 2, 3…), touch a lit side again and it counts back down.
