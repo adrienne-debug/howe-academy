@@ -33,7 +33,7 @@ const slice = (S, a, b) => { const i = S.indexOf(a), j = S.indexOf(b, i + 1); if
 // ── (a) ─────────────────────────────────────────────────────────────────────────────────────────
 console.log("(a) the marks");
 ok("one NBSKILL block in notebooks.js, right before NBLIB", SRC.split("// NBSKILL_START").length === 2 && SRC.split("// NBSKILL_END").length === 2 && SRC.indexOf("  // NBSKILL_END\n  // NBLIB_START") > 0);
-ok("one NBSKILL_WIRE block in index.html, right after NT_SHARED46", IX.split("// NBSKILL_WIRE_START").length === 2 && IX.split("// NBSKILL_WIRE_END").length === 2 && IX.indexOf("// NT_SHARED46_END\n// NBSKILL_WIRE_START") > 0);
+ok("one NBSKILL_WIRE block in index.html, right after NT_SHARED46 (and NBREASON, which landed first)", IX.split("// NBSKILL_WIRE_START").length === 2 && IX.split("// NBSKILL_WIRE_END").length === 2 && (IX.indexOf("// NT_SHARED46_END\n// NBSKILL_WIRE_START") > 0 || (IX.indexOf("// NT_SHARED46_END\n// NBREASON_START") > 0 && IX.indexOf("// NBREASON_END\n// NBSKILL_WIRE_START") > 0)));
 const BLK = slice(SRC, "  // NBSKILL_START", "  // NBSKILL_END"), WIRE = slice(IX, "// NBSKILL_WIRE_START", "// NBSKILL_WIRE_END");
 ok("both blocks cite Andrew's words and the date", /enroll in for their notebooks/.test(BLK) && /2026-12-13/.test(BLK) && /enroll in for their notebooks/.test(WIRE) && /2026-12-13/.test(WIRE));
 ok("no kid or family name in either block's code", !NAMES.test(code(BLK)) && !NAMES.test(code(WIRE)), (code(BLK) + code(WIRE)).match(NAMES));
@@ -163,10 +163,10 @@ console.log("(f) the app's side, in a sandbox");
   };
   const A = mk({ settings: {} });
   ok("the app knows the two new kinds and their files", A.api.NBLADDER_KINDS.indexOf("words") >= 0 && A.api.NBLADDER_KINDS.indexOf("language") >= 0 && A.api.NBLADDER_FILES.words === "ladders/word_of_day.json" && A.api.NBLADDER_FILES.language === "ladders/language.json");
-  ok("card rows: reading + number for every kid; words + language only where they print", J(A.api.nbLadderKindsFor("lincoln")) === J(["reading", "number"]) && J(A.api.nbLadderKindsFor("ben")) === J(["reading", "number"]) &&
-    J(A.api.nbLadderKindsFor("sam")) === J(["reading", "number", "words", "language"]));
+  ok("card rows: reading + number (+ 🧠 puzzles) for every kid; words + language only where they print", J(A.api.nbLadderKindsFor("lincoln")) === J(["reading", "number", "reasoning"]) && J(A.api.nbLadderKindsFor("ben")) === J(["reading", "number", "reasoning"]) &&
+    J(A.api.nbLadderKindsFor("sam")) === J(["reading", "number", "reasoning", "words", "language"]));
   const card = A.api.nbLadderCardHtml("sam"), cardL = A.api.nbLadderCardHtml("lincoln");
-  ok("the card's summary names all four for a 3rd–4th kid, and just the two for Lincoln (as before)", /Reading: off · Number: off · Words: off · Language: off/.test(card) && /Reading: off · Number: off<\/span>/.test(cardL));
+  ok("the card's summary names all five for a 3rd–4th kid, and just the three for Lincoln (as before)", /Reading: off · Number: off · Puzzles: off · Words: off · Language: off/.test(card) && /Reading: off · Number: off · Puzzles: off<\/span>/.test(cardL));
   A.api._nbLadData.words = WJ; A.api._nbLadData.language = GJ;
   const row = A.api.nbLadderRowHtml("sam", "words");
   ok("the words row: its name, the level picker with 4th and 6th, no placement button, the note on where it prints", /📖 Word of the day/.test(row) && /value="g4"/.test(row) && /value="g6"/.test(row) && !/Print placement/.test(row) && /Daily skills page/.test(row), row.slice(0, 300));
