@@ -444,10 +444,22 @@ function comingView(o){
   if(rest.length)h+=listCard("📦 On the way",rest.length+"",rest);
   return h;
 }
+// SHOPLEFT (her ask 2026-12-13: "when a person has been added and there is nothing yet as their status, they also need to go into the
+// shop list and say that nothing has been added … so that would be a quick, what do I have left?"): 🛍 Shop opens with everyone who has
+// nothing yet for this holiday (same "nothing yet" as People: no live present of Mom's and none from others), then the ideas by store.
+// A birthday only asks about its birthday person. Tap a name → their page to add one. Display only.
+function nothingYet(o){
+  const star=occStar(o),P=star?people().filter(p=>p.id===star):people();
+  return P.filter(p=>!personTot(o.id,p.id).count&&!othersFor(o.id,p.id).length);
+}
 function shopView(o){
-  const L=items(o.id).filter(it=>it.status==="idea");
-  let h=intro("Ideas still to buy, by store — the planned $ add up per store.");
-  if(!L.length)return h+'<div class="gf-card"><div class="gf-empty">Nothing left to buy. 🎉</div></div>';
+  const L=items(o.id).filter(it=>it.status==="idea"),NY=nothingYet(o);
+  let h=intro("What's left: people with nothing yet, then ideas still to buy by store — the planned $ add up per store.");
+  if(NY.length){const G={};groups().forEach(g=>{G[g.id]=g;});
+    h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#b45309">👤 Nothing yet</span><span class="gf-gsum">'+NY.length+' '+(NY.length===1?'person':'people')+'</span></div><div class="gf-bd">'+
+      NY.map(p=>{const g=G[p.group||"other"];return '<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
+        '<span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">nothing added yet'+(g?' · '+esc((g.emoji||"")+" "+g.name):'')+'</span></span><span class="gf-amt">＋</span></button>';}).join("")+'</div></div>';}
+  if(!L.length)return h+'<div class="gf-card"><div class="gf-empty">'+(NY.length?'No ideas waiting to be bought.':'Nothing left to buy. 🎉')+'</div></div>';
   groupBy(L,it=>it.store,"🏬 No store yet").forEach(g=>{const sum=g.items.reduce((a,it)=>a+(num(it.plan)||0),0);h+=listCard((g.key?"🏬 ":"")+esc(g.label),sum?"plan "+money(sum):"",g.items);});
   return h;
 }
