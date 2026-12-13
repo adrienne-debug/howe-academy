@@ -3001,8 +3001,8 @@
   function ladTrack(kind, data, o) {   // NT_SHARED46: o = { shared: true } → the file's own 4th / 6th rungs, not the bank rungs
     if (LADDER_KINDS.indexOf(kind) < 0 || !data || typeof data !== "object" || !data.levels || typeof data.levels !== "object") return null;
     var levels = data.levels, order = [], lv = {};
-    if (kind === "number") {
-      var banks = (data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
+    if (kind !== "reading") {   // 🧠 NBREASON: every kind but reading is one item per question (number, reasoning)
+      var banks = (kind === "number" && data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
       var shared = !!(o && o.shared);   // NT_SHARED46
       (Array.isArray(data.order) ? data.order : Object.keys(levels)).forEach(function (k) {
         var L = levels[k];
@@ -4475,6 +4475,149 @@
         size: "l", shows: path };
     } });
   // NB_MP_PATH_END
+  // NB_MP_UP_START — ⬆️ the Math play page climbs past stage 5: + − (stage 6), × ÷ (stage 7) and fractions (stage 8). Andrew's ask
+  // 2026-12-13: "did we figure out if the math could be expanded upon from the preschool, kindergarten math lane … like with the shapes".
+  // Eight ask kinds through mpAddKind, from the kid's own Math Fluency Path cards (facts / fractions strands); a kid below the stage
+  // gets none, so stages 1–5 print byte for byte. Nothing the child must produce is printed (no sum, no fact, no shading).
+  // More: NOTES_notebook_hub_blocks.md § NB_MP_UP.
+  if (typeof mpAddKind === "function") (function () {
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    // a number sentence: numbers and signs printed, null = an empty write-in box → [svg, width]
+    function eq(tok, C, h, bw) {
+      h = h || 46; bw = bw || 52; var x = 4, s = "";
+      tok.forEach(function (t) {
+        if (t === null) { s += box(x, 2, bw, h - 4, C); x += bw + 8; return; }
+        var w = String(t).length * 15 + 10; s += txt(x + w / 2, h / 2 + 9, t, 26, C); x += w + 4;
+      });
+      return [svg(x, h, s), x];
+    }
+    // ── + − (stage 6): "3+4" / "9-4" in a "+ − · n family" → { x, op, y, r } (the drill's plain "-" shown as "−")
+    function fact(c) {
+      var m = /^(\d+)([+-])(\d+)$/.exec(String((c && c.name) || "").trim());
+      if (!m || !/^\+ − · \d+ family$/.test(String((c && c.family) || ""))) return null;
+      var x = +m[1], y = +m[3], plus = m[2] === "+";
+      return { x: x, op: plus ? "+" : "−", y: y, r: plus ? x + y : x - y };
+    }
+    // 1 · Hop it: a 0–10 or 0–20 line, every number labelled; the child draws the hops and circles where they land
+    mpAddKind({ id: "hop", tag: "🐸 Hop it", form: "place", strands: ["facts"], stages: [6, 99],
+      value: function (c) { var f = fact(c); return (f && f.x >= 1 && f.y >= 1 && f.r >= 1 && Math.max(f.x, f.r) <= 20) ? { x: f.x, op: f.op, y: f.y } : null; },
+      build: function (v, info, rnd, C) {
+        var plus = v.op === "+", r = plus ? v.x + v.y : v.x - v.y, top = Math.max(v.x, r) <= 10 ? 10 : 20, L = 560, p = 24, step = L / top, y0 = 34, s = "", shows = [];
+        s += '<line x1="' + p + '" y1="' + y0 + '" x2="' + (p + L) + '" y2="' + y0 + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>';
+        for (var i = 0; i <= top; i++) {
+          var x = p + i * step;
+          s += '<line x1="' + x + '" y1="' + (y0 - 8) + '" x2="' + x + '" y2="' + (y0 + 8) + '" style="stroke:' + C.dark + ';stroke-width:2"/>' + txt(x, y0 + 28, i, top > 10 ? 14 : 17, C);
+          if (i) shows.push(i);
+        }
+        var words = plus ? "Hop " + v.y + " more" : "Hop back " + v.y;
+        return { ask: 'Start at <b class="mp-num">' + v.x + '</b>. ' + (plus ? 'Hop <b class="mp-num">' + v.y + '</b> more.' : 'Hop back <b class="mp-num">' + v.y + '</b>.') + ' Circle where you land.',
+          say: "Start at " + v.x + ". " + words + ". Circle where you land.",
+          work: '<div class="mp-art">' + svg(L + 2 * p, 68, s) + '</div>',
+          guide: v.x + " " + v.op + " " + v.y + " = " + r + ": " + v.y + " hop" + (v.y > 1 ? "s" : "") + (plus ? "" : " back") + " from " + v.x + ", landing on " + r + ". Did the first hop leave " + v.x + " (not count " + v.x + " as a hop)?",
+          size: "m", shows: shows };
+      } });
+    // 2 · Fact family: the three numbers on a triangle; the child writes the facts (four, or two for a double)
+    mpAddKind({ id: "family", tag: "🔺 Fact family", form: "make", strands: ["facts"], stages: [6, 99],
+      value: function (c) {
+        var f = fact(c); if (!f) return null;
+        var a = f.op === "+" ? f.x : f.y, b = f.op === "+" ? f.y : f.r, n = f.op === "+" ? f.r : f.x;
+        return (a >= 1 && b >= 1) ? { a: Math.min(a, b), b: Math.max(a, b), n: n } : null;
+      },
+      build: function (v, info, rnd, C) {
+        var dbl = v.a === v.b, tri = '<polygon points="70,8 8,112 132,112" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2.6;stroke-linejoin:round"/>' +
+          txt(70, 52, v.n, 26, C) + txt(34, 102, v.a, 22, C) + txt(106, 102, v.b, 22, C);
+        var row = function (op) { return eq([null, op, null, "=", null], C, 44, 40); }, rows = dbl ? ["+", "−"] : ["+", "+", "−", "−"], w = row("+")[1], s = "";
+        rows.forEach(function (op, i) { var R = row(op), col = dbl ? 0 : i % 2, ln = dbl ? i : Math.floor(i / 2);
+          s += '<g transform="translate(' + (col * (w + 14)) + ',' + (ln * 54) + ')">' + R[0].replace(/^<svg[^>]*>|<\/svg>$/g, "") + '</g>'; });
+        var all = dbl ? [v.a + " + " + v.a + " = " + v.n, v.n + " − " + v.a + " = " + v.a] : [v.a + " + " + v.b + " = " + v.n, v.b + " + " + v.a + " = " + v.n, v.n + " − " + v.a + " = " + v.b, v.n + " − " + v.b + " = " + v.a];
+        return { ask: 'Write the fact family for <b class="mp-num">' + v.a + '</b>' + (dbl ? '' : ', <b class="mp-num">' + v.b + '</b>') + ' and <b class="mp-num">' + v.n + '</b>.',
+          say: "Write the fact family for " + v.a + (dbl ? "" : ", " + v.b) + " and " + v.n + ".",
+          work: '<div class="mp-art mp-pair">' + svg(140, 120, tri) + svg((dbl ? 1 : 2) * w + (dbl ? 0 : 14), 98, s) + '</div>',
+          guide: all.join(", ") + (dbl ? " (a double has two facts)" : ", in any order") + ". Did each take-away start from " + v.n + ", the biggest number?",
+          size: "l", shows: [v.a, v.b, v.n] };
+      } });
+    // 3 · Draw it: the fact as a picture (to 10), then the answer in the box
+    mpAddKind({ id: "draw", tag: "🎨 Draw it", form: "explain", strands: ["facts"], stages: [6, 99],
+      value: function (c) { var f = fact(c); return (f && f.x >= 1 && f.y >= 1 && f.r >= 1 && Math.max(f.x, f.r) <= 10) ? { x: f.x, op: f.op, y: f.y } : null; },
+      build: function (v, info, rnd, C) {
+        var plus = v.op === "+", r = plus ? v.x + v.y : v.x - v.y, E = eq([v.x, v.op, v.y, "=", null], C);
+        return { ask: plus ? 'Draw a picture of <b class="mp-num">' + v.x + ' + ' + v.y + '</b>. Write the answer.' : 'Draw <b class="mp-num">' + v.x + '</b> things. Cross out <b class="mp-num">' + v.y + '</b>. How many are left?',
+          say: plus ? "Draw a picture of " + v.x + " plus " + v.y + ". Write the answer." : "Draw " + v.x + " things. Cross out " + v.y + ". How many are left? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + svg(340, 112, box(3, 3, 334, 106, C, true)) + E[0] + '</div>',
+          guide: v.x + " " + v.op + " " + v.y + " = " + r + ". " + (plus ? "Any picture is right: " + v.x + " of something and " + v.y + " more, then " + r + " in the box." : v.x + " drawn, " + v.y + " crossed out, " + r + " in the box. Did they count the ones left, not the ones crossed out?"),
+          size: "l", shows: [v.x, v.y] };
+      } });
+    // ── × ÷ (stage 7): "3×4" / "12÷3" in a "× ÷ · ts" family → { a, op, b }
+    function times(c) {
+      var m = /^(\d+)([×÷])(\d+)$/.exec(String((c && c.name) || "").trim());
+      return (m && /^× ÷ · /.test(String((c && c.family) || ""))) ? { a: +m[1], op: m[2], b: +m[3] } : null;
+    }
+    // 4 · Rows of dots (an array): small tables only, so it fits a box
+    mpAddKind({ id: "array", tag: "⬛ Rows", form: "make", strands: ["facts"], stages: [7, 99],
+      value: function (c) { var t = times(c); return (t && t.op === "×" && t.a >= 2 && t.a <= 5 && t.b >= 2 && t.b <= 6) ? { r: t.a, c: t.b } : null; },
+      build: function (v, info, rnd, C) {
+        var E = eq([v.r, "×", v.c, "=", null], C);
+        return { ask: 'Draw <b class="mp-num">' + v.r + '</b> rows of <b class="mp-num">' + v.c + '</b> dots. How many in all?',
+          say: "Draw " + v.r + " rows of " + v.c + " dots. How many in all? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + svg(300, 112, box(3, 3, 294, 106, C, true)) + E[0] + '</div>',
+          guide: v.r + " rows with " + v.c + " in each: " + (v.r * v.c) + " in all (" + v.r + " × " + v.c + " = " + (v.r * v.c) + "). Straight, even rows are the point; counting by " + v.c + "s checks it.",
+          size: "l", shows: [v.r, v.c] };
+      } });
+    // 5 · Share it: empty plates; the child deals the dots out the same on each
+    mpAddKind({ id: "share", tag: "🍪 Share it", form: "show", strands: ["facts"], stages: [7, 99],
+      value: function (c) { var t = times(c), q = t && t.b ? t.a / t.b : 0; return (t && t.op === "÷" && t.b >= 2 && t.b <= 4 && q >= 2 && q <= 5) ? { p: t.a, t: t.b } : null; },
+      build: function (v, info, rnd, C) {
+        var s = "", E = eq([v.p, "÷", v.t, "=", null], C), q = v.p / v.t;
+        for (var i = 0; i < v.t; i++) s += '<circle cx="' + (44 + i * 92) + '" cy="44" r="40" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/><circle cx="' + (44 + i * 92) + '" cy="44" r="31" style="fill:none;stroke:' + C.light + ';stroke-width:1.6"/>';
+        return { ask: 'Share <b class="mp-num">' + v.p + '</b> dots on <b class="mp-num">' + v.t + '</b> plates, the same on each.',
+          say: "Share " + v.p + " dots on " + v.t + " plates, the same on each. How many on each plate? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + svg(v.t * 92, 88, s) + E[0] + '</div>',
+          guide: q + " on each plate (" + v.p + " ÷ " + v.t + " = " + q + "). Dealing one dot to each plate in turn is a great way; every plate the same.",
+          size: "m", shows: [v.p, v.t] };
+      } });
+    // 6 · Count by: the first two numbers of a table printed, the child writes the next six
+    var BY = [2, 3, 4, 5, 10];
+    mpAddKind({ id: "skip", tag: "🦘 Count by", form: "place", strands: ["facts"], stages: [7, 99],
+      value: function (c) { var t = times(c); return (t && t.op === "×" && BY.indexOf(t.a) >= 0 && String(c.family) === "× ÷ · " + t.a + "s") ? t.a : null; },
+      build: function (t, info, rnd, C) {
+        var s = "", all = [];
+        for (var i = 0; i < 8; i++) { all.push(t * (i + 1)); s += box(3 + i * 70, 3, 60, 48, C) + (i < 2 ? txt(33 + i * 70, 37, t * (i + 1), 24, C) : ""); }
+        return { ask: 'Count by <b class="mp-num">' + t + '</b>s. Fill in the boxes.', say: "Count by " + t + "s. Fill in the boxes.",
+          work: '<div class="mp-art">' + svg(566, 54, s) + '</div>',
+          guide: all.join(", ") + ". Saying them out loud while writing helps.",
+          size: "s", shows: [t, 2 * t] };
+      } });
+    // ── fractions (stage 8): the card "¾ as decimal" → { f: "¾", n: 3, d: 4 } (one card per fraction, so one ask each)
+    var FR = { "½": [1, 2], "¼": [1, 4], "¾": [3, 4], "⅕": [1, 5], "⅖": [2, 5], "⅗": [3, 5], "⅘": [4, 5], "⅒": [1, 10], "³⁄₁₀": [3, 10], "⁷⁄₁₀": [7, 10], "⁹⁄₁₀": [9, 10],
+      "⅛": [1, 8], "⅜": [3, 8], "⅝": [5, 8], "⅞": [7, 8], "⅓": [1, 3], "⅔": [2, 3], "⅙": [1, 6], "⅚": [5, 6] };
+    var DEN = { 2: ["half", "halves"], 3: ["third", "thirds"], 4: ["fourth", "fourths"], 5: ["fifth", "fifths"], 6: ["sixth", "sixths"], 8: ["eighth", "eighths"], 10: ["tenth", "tenths"] };
+    function frac(c) { var m = /^(.+) as decimal$/.exec(String((c && c.name) || "").trim()), f = m && FR[m[1]]; return f ? { f: m[1], n: f[0], d: f[1] } : null; }
+    function frWords(v) { return MP_WORDS[v.n] + " " + DEN[v.d][v.n === 1 ? 0 : 1]; }
+    // 7 · Shade it: a bar cut in equal parts, none shaded
+    mpAddKind({ id: "fshade", tag: "🍕 Shade it", form: "show", strands: ["fractions"], stages: [8, 99], value: frac,
+      build: function (v, info, rnd, C) {
+        var W = 480, s = box(3, 3, W, 50, C);
+        for (var i = 1; i < v.d; i++) s += '<line x1="' + (3 + i * W / v.d) + '" y1="3" x2="' + (3 + i * W / v.d) + '" y2="53" style="stroke:' + C.dark + ';stroke-width:2"/>';
+        return { ask: 'Shade <b class="mp-num">' + v.f + '</b> of the bar.', say: "Shade " + frWords(v) + " of the bar.",
+          work: '<div class="mp-art">' + svg(W + 6, 56, s) + '</div>',
+          guide: v.n + " of the " + v.d + " parts shaded, any " + v.n + ". Did they shade whole parts?",
+          size: "s", shows: [] };
+      } });
+    // 8 · Mark it: a 0-to-1 line cut in equal parts, only 0 and 1 labelled
+    mpAddKind({ id: "fline", tag: "📏 Mark it", form: "place", strands: ["fractions"], stages: [8, 99], value: frac,
+      build: function (v, info, rnd, C) {
+        var L = 500, p = 20, y0 = 22, s = '<line x1="' + p + '" y1="' + y0 + '" x2="' + (p + L) + '" y2="' + y0 + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>';
+        for (var i = 0; i <= v.d; i++) s += '<line x1="' + (p + i * L / v.d) + '" y1="' + (y0 - (i % v.d ? 8 : 12)) + '" x2="' + (p + i * L / v.d) + '" y2="' + (y0 + (i % v.d ? 8 : 12)) + '" style="stroke:' + C.dark + ';stroke-width:' + (i % v.d ? 2 : 3) + '"/>';
+        s += txt(p, 58, 0, 18, C) + txt(p + L, 58, 1, 18, C);
+        return { ask: 'Mark <b class="mp-num">' + v.f + '</b> on the line.', say: "Mark " + frWords(v) + " on the line.",
+          work: '<div class="mp-art">' + svg(L + 2 * p, 62, s) + '</div>',
+          guide: "On mark " + v.n + " of the " + v.d + " parts, counting from 0" + (v.n * 2 === v.d ? " (the middle)" : v.n * 2 < v.d ? ", before the middle" : ", past the middle") + ".",
+          size: "s", shows: [] };
+      } });
+  })();
+  // NB_MP_UP_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -10810,6 +10953,236 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var i = html.indexOf("</head>");
     return i >= 0 ? html.slice(0, i) + SAFARI_PRINT_FIT + html.slice(i) : html;
   }
+  // NBREASON_START — 🧠 "Thinking puzzles": the CogAT-style reasoning ladder (Andrew 2026-12-13: "I want the COGAT type questions
+  // to be one long string that could be different levels that a kid could enroll in"; the notebook master plan's phase 5 "optional
+  // CogAT module", 1st grade and up). The content is ladders/reasoning.json (written by ladders/gen_reasoning.js, checked blind by
+  // ladders/check_reasoning.js): Level 1 (≈1st grade) → Level 8 (≈8th grade), 90 puzzles a level in three stages, word / number /
+  // picture puzzles taking turns. It is the third NBLADDER kind, "reasoning": the same engine, the same place per kid
+  // (notebookSettings/<kid>/ladders/reasoning = { on, lv, cur }), the same Ladders card. Off for everyone until Mom switches it on.
+  //  • When it is on, ANY notebook (a kid's own, a shared type, a library one, the starter, a Pre-K one) gets ONE page a week at the
+  //    end of the child's copy — six puzzles, two of each kind — and its answers on a page at the end of the parent copy (rsAppend,
+  //    called once from generate()). The page never shows or hints the answer. On the tablet it is an any-time page of the week.
+  //  • The pictures are drawn here from each puzzle's recipe (rsFig): shape, colour, size, how many, which way it turns, a shape
+  //    inside. Plain black, white, grey and stripes, so they print the same on any printer.
+  //  • 🖨 Print placement works for it too: three short parts (the level below, the picked level, the level above).
+  LADDER_KINDS.push("reasoning");
+  LADDER_PER_WEEK.reasoning = 6;   // one page a week: two word, two number, two picture puzzles
+  LADDER_GRADE_LEVEL.reasoning = { "1": "g1", "2": "g2", "3": "g3", "4": "g4", "5": "g5", "6": "g6", "7": "g7", "8": "g8" };
+  var RS_GROWN = { g1: 1, g2: 1 };   // Levels 1–2: a grown-up reads each puzzle aloud (its "Read aloud" line prints under it)
+  var RS_BAT = { V: "Words", Q: "Numbers", N: "Pictures" };
+  var RS_FILL = { w: "#ffffff", b: "#111827", g: "#9ca3af" };
+  var _rsPat = 0;
+  function rsEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function rsN(x) { return String(Math.round(x * 100) / 100); }
+  function rsPts(cx, cy, list) { return list.map(function (p) { return rsN(cx + p[0]) + "," + rsN(cy + p[1]); }).join(" "); }
+  function rsPoly(n, r, start, inner) {   // a regular polygon (or a star when inner is given), points relative to the centre
+    var out = [], k = inner ? n * 2 : n;
+    for (var i = 0; i < k; i++) { var a = (start + i * 360 / k) * Math.PI / 180, rr = inner && i % 2 ? r * inner : r; out.push([rr * Math.cos(a), rr * Math.sin(a)]); }
+    return out;
+  }
+  // One shape's markup at (cx, cy), radius r, turned rot degrees (0 = pointing up), filled with paint.
+  function rsShape(s, cx, cy, r, rot, paint, sw) {
+    var a = ' fill="' + paint + '" stroke="#111827" stroke-width="' + rsN(sw) + '" stroke-linejoin="round"', t = rot ? ' transform="rotate(' + rot + ' ' + rsN(cx) + ' ' + rsN(cy) + ')"' : "", el;
+    switch (s) {
+      case "circle": el = '<circle cx="' + rsN(cx) + '" cy="' + rsN(cy) + '" r="' + rsN(r) + '"' + a + '/>'; break;
+      case "square": el = '<rect x="' + rsN(cx - r * 0.8) + '" y="' + rsN(cy - r * 0.8) + '" width="' + rsN(r * 1.6) + '" height="' + rsN(r * 1.6) + '"' + a + t + '/>'; break;
+      case "triangle": el = '<polygon points="' + rsPts(cx, cy + r * 0.15, rsPoly(3, r * 1.05, -90)) + '"' + a + t + '/>'; break;
+      case "diamond": el = '<polygon points="' + rsPts(cx, cy, [[0, -r], [r * 0.8, 0], [0, r], [-r * 0.8, 0]]) + '"' + a + t + '/>'; break;
+      case "star": el = '<polygon points="' + rsPts(cx, cy + r * 0.08, rsPoly(5, r * 1.05, -90, 0.45)) + '"' + a + t + '/>'; break;
+      case "hexagon": el = '<polygon points="' + rsPts(cx, cy, rsPoly(6, r * 0.95, 0)) + '"' + a + t + '/>'; break;
+      case "cross": { var w = r * 0.34; el = '<polygon points="' + rsPts(cx, cy, [[-w, -r], [w, -r], [w, -w], [r, -w], [r, w], [w, w], [w, r], [-w, r], [-w, w], [-r, w], [-r, -w], [-w, -w]]) + '"' + a + t + '/>'; break; }
+      case "arrow": el = '<polygon points="' + rsPts(cx, cy, [[0, -r], [r * 0.62, -r * 0.12], [r * 0.22, -r * 0.12], [r * 0.22, r], [-r * 0.22, r], [-r * 0.22, -r * 0.12], [-r * 0.62, -r * 0.12]]) + '"' + a + t + '/>'; break;
+      case "half": el = '<g' + t + '><circle cx="' + rsN(cx) + '" cy="' + rsN(cy) + '" r="' + rsN(r) + '" fill="#fff" stroke="#111827" stroke-width="' + rsN(sw) + '"/>' +
+        '<path d="M' + rsN(cx) + ',' + rsN(cy - r) + ' A' + rsN(r) + ',' + rsN(r) + ' 0 0 0 ' + rsN(cx) + ',' + rsN(cy + r) + ' Z" fill="#111827"/></g>'; break;
+      default: el = '<circle cx="' + rsN(cx) + '" cy="' + rsN(cy) + '" r="' + rsN(r) + '"' + a + '/>';
+    }
+    return el;
+  }
+  var RS_SPOTS = { 1: [[0, 0]], 2: [[-0.5, 0], [0.5, 0]], 3: [[0, -0.48], [-0.5, 0.42], [0.5, 0.42]], 4: [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]],
+    5: [[-0.55, -0.5], [0.55, -0.5], [0, 0], [-0.55, 0.5], [0.55, 0.5]], 6: [[-0.62, -0.45], [0, -0.45], [0.62, -0.45], [-0.62, 0.45], [0, 0.45], [0.62, 0.45]] };
+  // A figure recipe { s, f, z, n, r, i? } → an <svg> box `px` wide. Bad recipes draw an empty box (never a crash).
+  function rsFig(f, px) {
+    px = px || 56;
+    var S = 100, defs = "", body = "", sw = 3.2;
+    var paint = function (fill) {
+      if (fill === "s") { var id = "rsp" + (++_rsPat); defs += '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff"/><rect width="3.4" height="8" fill="#111827"/></pattern>'; return "url(#" + id + ")"; }
+      return RS_FILL[fill] || "#fff";
+    };
+    if (f && typeof f === "object") {
+      var n = Math.max(1, Math.min(6, parseInt(f.n, 10) || 1)), z = Math.max(1, Math.min(3, parseInt(f.z, 10) || 2));
+      var r = n === 1 ? [0, 22, 31, 40][z] : n <= 2 ? 17 : n <= 4 ? 15 : 12, spots = RS_SPOTS[n];
+      var span = n === 1 ? 0 : n <= 4 ? 46 : 52;
+      spots.forEach(function (p) {
+        var cx = 50 + p[0] * span, cy = 50 + p[1] * span;
+        body += rsShape(f.s, cx, cy, r, parseInt(f.r, 10) || 0, paint(f.f), sw);
+        if (f.i && typeof f.i === "object") body += rsShape(f.i.s, cx, cy, r * 0.46, 0, paint(f.i.f), sw * 0.8);
+      });
+    }
+    return '<svg class="rs-fig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + px + '" height="' + px + '">' + (defs ? "<defs>" + defs + "</defs>" : "") + body + '</svg>';
+  }
+  function rsQBox(px) { return '<span class="rs-q" style="width:' + px + 'px;height:' + px + 'px">?</span>'; }
+  // The puzzle's picture part (N): a grid with a "?" box, a row ending in "?", or a set of three.
+  function rsFigBody(it, px) {
+    var F = it.fig || {}, cell = function (f) { return f ? '<span class="rs-cell">' + rsFig(f, px) + '</span>' : '<span class="rs-cell rs-gap">' + rsQBox(px) + '</span>'; };
+    if (Array.isArray(F.grid)) return '<div class="rs-grid" style="grid-template-columns:repeat(' + F.grid.length + ',auto)">' + F.grid.map(function (row) { return row.map(cell).join(""); }).join("") + '</div>';
+    if (Array.isArray(F.row)) return '<div class="rs-row">' + F.row.map(function (f, i) { return (i ? '<span class="rs-then">›</span>' : '') + cell(f); }).join("") + '</div>';
+    if (Array.isArray(F.set)) return '<div class="rs-row rs-set">' + F.set.map(cell).join("") + '</div>';
+    return "";
+  }
+  // The puzzle's words / numbers part (V, Q). Number pairs become little boxes; a two-line puzzle prints a line each.
+  function rsTextBody(it) {
+    var t = String(it.text || "");
+    if (it.type === "NA") return '<div class="rs-pairs">' + t.split(/\]\s+\[/).map(function (p) { return '<span class="rs-pair">' + rsEsc(p.replace(/^\[|\]$/g, "")) + '</span>'; }).join("") + '</div>';
+    if (it.type === "NP") return '<div class="rs-num">' + t.split(" / ").map(function (l) { return '<div>' + rsEsc(l) + '</div>'; }).join("") + '</div>';
+    if (it.type === "NS") return '<div class="rs-num rs-series">' + rsEsc(t) + '</div>';
+    if (it.type === "VC" || it.type === "VO") return '<div class="rs-words">' + rsEsc(t) + '</div>';
+    return '<div class="rs-sent">' + rsEsc(t) + '</div>';
+  }
+  function rsChoices(it, px) {
+    var L = "ABCDE", pics = it.bat === "N";
+    return '<div class="rs-cs' + (pics ? " rs-cs-pic" : "") + '">' + (it.c || []).map(function (c, i) {
+      return '<span class="rs-c"><span class="rs-l">' + L.charAt(i) + '</span>' + (pics ? rsFig(c, px) : rsEsc(c)) + '</span>';
+    }).join("") + '</div>';
+  }
+  // One puzzle card. num = its number on the page.
+  function rsCard(x, num) {
+    var it = x.item || x, pics = it.bat === "N", grid3 = pics && it.fig && Array.isArray(it.fig.grid) && it.fig.grid.length === 3;
+    var px = pics ? (grid3 ? 40 : (it.fig && it.fig.row && it.fig.row.length > 5 ? 44 : 52)) : 0, cpx = grid3 ? 46 : 52;
+    var showText = it.type !== "VO";   // "Which one does not belong?" — the words are the choices themselves
+    return '<div class="rs-card"><div class="rs-top"><span class="rs-n">' + num + '</span><span class="rs-kind">' + RS_BAT[it.bat] + '</span><span class="rs-ask">' + rsEsc(it.ask) + '</span></div>' +
+      (pics ? rsFigBody(it, px) : (showText ? rsTextBody(it) : "")) + rsChoices(it, cpx) +
+      (it.say && RS_GROWN[it.lv] ? '<div class="rs-say">Read aloud: ' + rsEsc(String(it.say).charAt(0).toUpperCase() + String(it.say).slice(1)) + '</div>' : '') + '</div>';
+  }
+  var RS_CSS = "\n  /* NBREASON — Thinking puzzles */\n" +
+    "  .page[data-rs] { display:flex !important; flex-direction:column; padding:0.42in 0.5in 0.34in !important; background:#fff; font-family:'DM Sans',system-ui,sans-serif; color:#1f2937; }\n" +
+    "  .rs-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:2.5px solid #1f2937; padding-bottom:6px; margin-bottom:6px; }\n" +
+    "  .rs-title { font-family:'Fraunces',Georgia,serif; font-size:25px; font-weight:700; line-height:1.1; }\n" +
+    "  .rs-sub { font-size:11.5px; font-weight:700; color:#4b5563; text-align:right; line-height:1.35; }\n" +
+    "  .rs-how { font-size:11.5px; line-height:1.4; color:#374151; background:#f3f4f6; border-radius:8px; padding:5px 10px; margin-bottom:8px; }\n" +
+    "  .rs-grown { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; background:#fef3c7; color:#92400e; border:1.5px solid #fcd34d; border-radius:20px; padding:1px 9px; margin-left:8px; vertical-align:middle; }\n" +
+    "  .rs-cards { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,1fr); gap:9px; min-height:0; }\n" +
+    "  .rs-card { border:1.6px solid #d1d5db; border-radius:11px; padding:7px 10px; display:flex; flex-direction:column; gap:5px; overflow:hidden; break-inside:avoid; }\n" +
+    "  .rs-top { display:flex; align-items:baseline; gap:7px; }\n" +
+    "  .rs-n { flex-shrink:0; width:22px; height:22px; line-height:22px; border-radius:50%; background:#1f2937; color:#fff; text-align:center; font-size:12px; font-weight:800; }\n" +
+    "  .rs-kind { font-size:9.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#6b7280; }\n" +
+    "  .rs-ask { font-size:12.5px; font-weight:700; line-height:1.3; }\n" +
+    "  .rs-sent { font-size:14px; font-weight:600; line-height:1.4; }\n" +
+    "  .rs-words { font-size:16px; font-weight:700; text-align:center; letter-spacing:.01em; }\n" +
+    "  .rs-num { font-family:'DM Mono',ui-monospace,monospace; font-size:17px; font-weight:500; text-align:center; white-space:pre-wrap; line-height:1.45; }\n" +
+    "  .rs-pairs { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }\n" +
+    "  .rs-pair { font-family:'DM Mono',ui-monospace,monospace; font-size:15px; border:1.5px solid #9ca3af; border-radius:7px; padding:2px 8px; white-space:nowrap; }\n" +
+    "  .rs-grid { display:grid; gap:0; margin:0 auto; border:1.6px solid #374151; }\n" +
+    "  .rs-grid .rs-cell { border:1px solid #9ca3af; padding:3px; display:flex; align-items:center; justify-content:center; }\n" +
+    "  .rs-row { display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:nowrap; }\n" +
+    "  .rs-row .rs-cell { border:1.3px solid #9ca3af; border-radius:6px; padding:2px; display:flex; }\n" +
+    "  .rs-set { gap:10px; }\n" +
+    "  .rs-then { color:#9ca3af; font-size:16px; font-weight:800; }\n" +
+    "  .rs-q { display:flex; align-items:center; justify-content:center; font-family:'Fraunces',Georgia,serif; font-size:24px; font-weight:700; color:#6b7280; background:#f9fafb; }\n" +
+    "  .rs-cs { display:flex; flex-wrap:wrap; gap:5px 16px; margin-top:4px; }\n" +
+    "  .rs-cs-pic { gap:4px 8px; justify-content:center; }\n" +
+    "  .rs-c { font-size:15px; font-weight:600; display:inline-flex; align-items:center; }\n" +
+    "  .rs-cs-pic .rs-c { flex-direction:column; gap:1px; }\n" +
+    "  .rs-l { display:inline-block; width:19px; height:19px; line-height:16px; border:1.5px solid #6b7280; border-radius:50%; text-align:center; font-size:10.5px; font-weight:800; margin-right:5px; flex-shrink:0; }\n" +
+    "  .rs-cs-pic .rs-l { margin:0; order:2; }\n" +
+    "  .rs-say { font-size:10.5px; font-style:italic; color:#92400e; line-height:1.3; margin-top:auto; }\n" +
+    "  .rs-foot { display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:8.5px; letter-spacing:.08em; color:#6b7280; border-top:1.5px solid #e5e7eb; padding-top:5px; margin-top:7px; }\n" +
+    "  .rs-key { font-size:12px; line-height:1.42; margin:0 0 6px; }\n" +
+    "  .rs-key b { display:inline-block; min-width:30px; }\n" +
+    "  .rs-why { color:#4b5563; }\n" +
+    "  .rs-banner { font-size:12.5px; font-weight:800; color:#991b1b; background:#fef2f2; border:2px solid #fca5a5; border-radius:8px; padding:6px 11px; margin-bottom:10px; }\n" +
+    "  .rs-part { font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#6b7280; margin:10px 0 4px; }\n";
+  function rsSpan(w) {   // "Level 3 · 1st grade, puzzles 7–12 of 90" (one level) or the two levels a week crosses
+    var a = w.items[0], b = w.items[w.items.length - 1];
+    return a.lv === b.lv ? a.label + ", puzzles " + a.num + "–" + b.num + " of " + a.of : a.label + " " + a.num + "–" + a.of + " and " + b.label + " 1–" + b.num;
+  }
+  function rsAnsWord(it) {
+    var i = "ABCDE".indexOf(String(it.ans || "")), c = (it.c || [])[i];
+    return it.bat === "N" ? "the picture" : (c == null ? "" : String(c));
+  }
+  function rsHowText(grown) {
+    return grown ? "A grown-up reads each puzzle aloud (the “Read aloud” line). Your child circles the letter of the answer — for pictures, circle the picture."
+      : "Look carefully, think it through, and circle the letter of the best answer. There is one right answer for each puzzle.";
+  }
+  // The child's page for this week: { kidName, wn, dates } and the engine's week w (ladderNext).
+  function rsPage(o, w) {
+    var grown = w.items.some(function (x) { return RS_GROWN[x.lv]; });
+    return '<div class="page-label">Thinking puzzles — Week ' + rsEsc(o.wn) + '</div>\n<div class="page" data-rs="1">\n' +
+      '<div class="rs-head"><div class="rs-title">🧠 Thinking puzzles' + (grown ? '<span class="rs-grown">with a grown-up</span>' : '') + '</div>' +
+      '<div class="rs-sub">' + rsEsc(o.kidName || "") + '<br>Week ' + rsEsc(o.wn) + (o.dates ? ' · ' + rsEsc(o.dates) : '') + '</div></div>\n' +
+      '<div class="rs-how">' + rsHowText(grown) + '</div>\n' +
+      '<div class="rs-cards">' + w.items.map(function (x, i) { return rsCard(x, i + 1); }).join("") + '</div>\n' +
+      '<div class="rs-foot"><span>THINKING PUZZLES</span><span>' + rsEsc(w.items[0].label) + '</span></div>\n</div>';
+  }
+  function rsKeyRows(items, start) {
+    return items.map(function (x, i) {
+      var it = x.item || x, w = rsAnsWord(it);
+      return '<p class="rs-key"><b>' + (start + i) + '. ' + rsEsc(it.ans) + '</b>' + (it.bat === "N" ? "" : rsEsc(w) + ' — ') + '<span class="rs-why">' + rsEsc(it.rule || "") + '</span></p>';
+    }).join("");
+  }
+  function rsKeyPage(o, w) {
+    var tail = w.end ? "These are the last puzzles on the ladder — Level 8 is finished." : "Next week picks up right after these puzzles.";
+    return '<div class="page-label">Teaching Companion — Thinking puzzles · answers</div>\n<div class="page" data-rs="1">\n' +
+      '<div class="rs-head"><div class="rs-title">Thinking puzzles — answers</div><div class="rs-sub">' + rsEsc(o.kidName || "") + '<br>Week ' + rsEsc(o.wn) + '</div></div>\n' +
+      '<div class="rs-banner">For the grown-up — not for the child.</div>\n' +
+      '<div class="rs-how"><b>How to use this page —</b> ' + rsHowText(w.items.some(function (x) { return RS_GROWN[x.lv]; })) +
+      ' Check it together afterward. If an answer is off, talk through the puzzle together and let your child find the answer again, rather than giving it.</div>\n' +
+      '<div class="rs-part">' + rsEsc(rsSpan(w)) + '</div>' + rsKeyRows(w.items, 1) +
+      '<p class="rs-key" style="margin-top:12px;color:#4b5563">From the 🧠 Thinking puzzles ladder on the Notebook tab (the Ladders card): the level is set there. ' + tail + '</p>\n' +
+      '<div style="flex:1"></div><div class="rs-foot"><span>TEACHING COMPANION · NOT FOR THE CHILD</span><span>Week ' + rsEsc(o.wn) + '</span></div>\n</div>';
+  }
+  function rsInsert(html, page) {
+    if (typeof html !== "string" || !html) return html;
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + RS_CSS + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
+  }
+  // generate() hands every notebook's built pages here. ctx.ladders.reasoning = { on, ready, next } (index.html nbLadderCtx).
+  // Off, not loaded, or nothing left on the ladder → the notebook exactly as built.
+  function rsAppend(ctx, out) {
+    var L = ctx && ctx.ladders && ctx.ladders.reasoning, w = L && L.on && L.next;
+    if (!out || typeof out.student !== "string" || !w || !Array.isArray(w.items) || !w.items.length) return out;
+    var o = { kidName: (ctx.kidName || ctx.nbKidName || ""), wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "" };
+    var res = Object.assign({}, out, { student: rsInsert(out.student, nbTag(ctx, rsPage(o, w), "week", "🧠 Thinking puzzles")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = rsInsert(out.parent, rsKeyPage(o, w));
+    if (w.cursor) res.reasoningLadderCursor = w.cursor;   // the app saves it (…/ladders/reasoning/cur) after a Mom print, PDF or tablet send
+    return res;
+  }
+  // 🖨 Placement: three parts of six puzzles (two of each kind, from each level's middle stage) — the level below, the picked level,
+  // the level above — on their own pages, then one answer page with how to choose. Writes nothing.
+  function rsPlacementDoc(data, opts) {
+    opts = opts || {};
+    var track = ladTrack("reasoning", data), pr = track ? ladderPlacementPair(track, opts.lv) : null;
+    if (!pr) return "";
+    var lvs = (pr.levels || [pr.lo, pr.hi]).filter(Boolean), kid = opts.kidName || "";
+    var parts = lvs.map(function (k) {
+      var its = track.levels[k].items, mid = its.filter(function (it) { return it.st === 2; }), pickB = function (b) { return mid.filter(function (it) { return it.bat === b; }).slice(0, 2); };
+      var six = []; for (var i = 0; i < 2; i++) ["V", "Q", "N"].forEach(function (b) { if (pickB(b)[i]) six.push(pickB(b)[i]); });
+      return { lv: k, label: track.levels[k].label, qs: six };
+    });
+    var pages = parts.map(function (p, pi) {
+      var grown = !!RS_GROWN[p.lv];
+      return '<div class="page" data-rs="1"><div class="rs-head"><div class="rs-title">🧠 Puzzle check — Part ' + (pi + 1) + (grown ? '<span class="rs-grown">with a grown-up</span>' : '') + '</div>' +
+        '<div class="rs-sub">' + rsEsc(kid) + '<br>Name ________ Date ______</div></div>' +
+        '<div class="rs-how">' + rsHowText(grown) + ' Stop when it stops being fun — that tells you something too.</div>' +
+        '<div class="rs-cards">' + p.qs.map(function (it, i) { return rsCard(it, pi * 6 + i + 1); }).join("") + '</div>' +
+        '<div class="rs-foot"><span>PUZZLE CHECK · PART ' + (pi + 1) + '</span><span>' + rsEsc(p.label) + '</span></div></div>';
+    });
+    var rules = (typeof ladRuleLines === "function") ? ladRuleLines(track, pr, "Part") : [];
+    var key = '<div class="page" data-rs="1"><div class="rs-head"><div class="rs-title">Puzzle check — for the grown-up</div><div class="rs-sub">' + rsEsc(kid) + '</div></div>' +
+      '<div class="rs-banner">For the grown-up — not for the child. Answers are on this page only.</div>' +
+      '<div class="rs-part">How to choose</div>' + rules.map(function (s) { return '<p class="rs-key">' + rsEsc(s) + '</p>'; }).join("") +
+      parts.map(function (p, pi) { return '<div class="rs-part">Part ' + (pi + 1) + ' — ' + rsEsc(p.label) + '</div>' + rsKeyRows(p.qs, pi * 6 + 1); }).join("") +
+      '<p class="rs-key" style="margin-top:10px;color:#4b5563">This check doesn’t change anything in the app. Afterwards, pick the level on the Notebook tab, in the Ladders card.</p></div>';
+    var doc = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>' + rsEsc("Puzzle check" + (kid ? " — " + kid : "")) + '</title>\n' +
+      '<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@400;500;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">\n' +
+      '<style>\n' + LADDER_CSS + RS_CSS + '</style>\n</head>\n<body>\n' + pages.concat([key]).join("\n") + '\n</body>\n</html>';
+    return emojiToImages(applySafariPrintFit(doc));
+  }
+  var _rsPlaceBase = NB_LADDERS.placementDoc;
+  NB_LADDERS.placementDoc = function (kind, data, opts) { return kind === "reasoning" ? rsPlacementDoc(data, opts) : _rsPlaceBase(kind, data, opts); };
+  NB_LADDERS.reasoning = { fig: rsFig, card: rsCard, page: rsPage, keyPage: rsKeyPage, append: rsAppend, css: RS_CSS };
+  // NBREASON_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
@@ -10820,6 +11193,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var juLike = !!sp;
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     var out = g.build(ctx);
+    out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
