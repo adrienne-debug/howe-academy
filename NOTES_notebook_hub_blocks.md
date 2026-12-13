@@ -1200,3 +1200,15 @@ piece on a track **starts by itself** when the one before is ready (never on a d
   a stage below it never started is back (known); above, not yet. Level = the highest stage started or known; an extra doesn't
   raise it. Any surprise → null → today's answer.
 - **Back to the typical path** removes `…/route` (one targeted remove). Every card stays; ➡ goes on by number from the row's stage.
+
+## SHAPESUP
+
+(New block, 2026-12-13.) The notebook half of index.html SHAPESUP (NOTES_app_blocks.md § SHAPESUP): the drawings for the Shapes
+Path's stage 4 (Shape parts) and stage 5 (Lines & angles). Test `test_shapes_up.js`.
+
+- **notebooks.js** (`// SHAPESUP_START`, right after `JU_UNKNOWN_SHAPES`): `JU_GEO` (the same parts as index.html `SP_GEO`),
+  `juGeoArrow`, `juGeoShape(s, A, stroke)`. One marked line at the top of `juSvgShape` asks it first; null for every other
+  name, so every old shape draws byte for byte.
+- Trace style: outlines take the page's own attributes (dashed unless `dashed:false`); arrowheads, dots, the right-angle and
+  equal-side marks, the angle arcs and the highlighted side are solid, so a line reads as a line and a ray as a ray.
+- The ⭐ run-ahead (SHAPESONE) needs nothing new: it reads SP_STAGES and stops at the kid's highest drilled stage.

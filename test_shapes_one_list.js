@@ -33,7 +33,7 @@ ok(once(HTML, SP_A) && /\nconst SP_STAGES=\[/.test(HTML), "index.html: SP_STAGES
 const spSrc = HTML.slice(HTML.indexOf(SP_A), HTML.indexOf(SP_B));
 const SP = new Function(spSrc + "; return SP_STAGES;")();
 const SPN = SP.map((st) => [].concat(...st.fams.map((f) => f[1])));
-ok(SPN.length === 3 && SPN.every((a) => a.length), "SP_STAGES has 3 stages of names (" + SPN.map((a) => a.length).join(" + ") + ")");
+ok(SPN.length === 5 && SPN.every((a) => a.length), "SP_STAGES has 5 stages of names (SHAPESUP 2026-12-13: + Shape parts, Lines & angles) (" + SPN.map((a) => a.length).join(" + ") + ")");
 
 // the baseline = this notebooks.js with the change put back: the hand copy (as the app's list) and the two old lines
 const OLD_DECL = "  // The Shapes Path's stages (index.html SP_STAGES, same order) — the notebook runs ahead through his current stage.\n" +
@@ -102,7 +102,8 @@ ok(!diff.length, "6 deck states (stages 1–3) × 4 notebooks × paper / tablet 
 // and the run-ahead really is on in those builds (so the comparison means something)
 const lvOn = { nbShapesAhead: true };
 const runAhead = Object.keys(STAGES).map((st) => NEW._internal.pkCurriculum(other.concat(STAGES[st]), lvOn).shapes.length);
-ok(J(runAhead) === J([4, 4, 4 + FLAT2.length, 4 + FLAT2.length, SPN.flat().length, SPN.flat().length]), "the run-ahead lists stage 1 → 4 shapes, stage 2 → 4 + " + FLAT2.length + ", stage 3 → all " + SPN.flat().length, runAhead);
+const S13 = SPN.slice(0, 3).flat().length;   // SHAPESUP (2026-12-13): stages 4–5 exist, but a stage-3 kid runs ahead only through stage 3
+ok(J(runAhead) === J([4, 4, 4 + FLAT2.length, 4 + FLAT2.length, S13, S13]), "the run-ahead lists stage 1 → 4 shapes, stage 2 → 4 + " + FLAT2.length + ", stage 3 → stages 1–3 (" + S13 + "), never stage 4 or 5", runAhead);
 ok(J(NEW._internal.cbCurriculum(other.concat(STAGES["stage 2 (hexagon, oval learning)"]))) === J(OLD._internal.cbCurriculum(other.concat(STAGES["stage 2 (hexagon, oval learning)"]))), "cbCurriculum (the Kindergarten curriculum) is the same object as before");
 
 // ── 4. one source ───────────────────────────────────────────────────────────────────────────────────────────────────

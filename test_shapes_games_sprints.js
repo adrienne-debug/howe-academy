@@ -200,7 +200,8 @@ ok("Shapes-Path-only kid with number cards: the number cards are untouched (ever
 ok("the pack cards (40, 21) follow the number rule for the both-paths kid exactly as for the number-only kid", GKEY.every(g => /\bP40\b/.test(L.both.cards[READ(g)]) === /\bP40\b/.test(L.num.cards[READ(g)])));
 
 console.log("\n── sprints: every shape skill comes in the speed form, so nothing leaves a sprint ──");
-ok("there are Shapes cards in the sprints to look at (drill pool and unit rounds)", cnt(LS.sh3.pool.Shapes) === 26 && LS.sh3.rounds.shapes_path.length === 12, [cnt(LS.sh3.pool.Shapes), (LS.sh3.rounds.shapes_path || []).length]);
+// SHAPESUP (2026-12-13): the Shapes Path has 5 stages (46 cards, 19 families → 20 unit rounds; the whole-unit round keeps 10 non-flat: + the 2 prisms)
+ok("there are Shapes cards in the sprints to look at (drill pool and unit rounds)", cnt(LS.sh3.pool.Shapes) === 26 && LS.sh3.rounds.shapes_path.length === 20, [cnt(LS.sh3.pool.Shapes), (LS.sh3.rounds.shapes_path || []).length]);
 ok("every kid (Shapes only, number only, both, neither): the drill pool, 🗣 Mom says, both sprint pages, every unit's speed rounds and the 🔮 estimates are the baseline's, byte for byte",
   Object.keys(KIDS).every(k => JSON.stringify(LS[k]) === JSON.stringify(BS[k])), Object.keys(KIDS).filter(k => JSON.stringify(LS[k]) !== JSON.stringify(BS[k])));
 ok("the sprint readers give the SAME array back for a Shapes kid", vm.runInContext("(()=>{ const a=masteryData.sh3, r=unitSprintRounds, u=unitStudies.shapes_path; const rs=[{label:'All Shapes',cards:u.decks[0].cards,whole:true}];" +
@@ -213,13 +214,13 @@ ok("the rule IS live for a Shapes kid's sprints (if flat shapes lost the speed f
     "  const offKid=nsSprintItems('off',masteryData.off)===masteryData.off;" +
     "  return {mixedOut, emptyKept:fo===flatOnly, rounds:ro.map(x=>x.label+':'+x.cards.length), offKid}; }" +
     " finally{ NS_STRAND_FORMS.flat=keep; _nsgMap=null; } })()", NEW.dev.ctx);
-  return JSON.stringify(r.mixedOut.slice().sort()) === JSON.stringify(["Cone", "Cube", "Cylinder", "Decagon", "Heptagon", "Nonagon", "Pyramid", "Sphere"]) && r.emptyKept && r.rounds.join() === "All Shapes:8" && r.offKid; })());
+  return JSON.stringify(r.mixedOut.slice().sort()) === JSON.stringify(["Cone", "Cube", "Cylinder", "Decagon", "Heptagon", "Nonagon", "Pyramid", "Sphere"]) && r.emptyKept && r.rounds.join() === "All Shapes:10" && r.offKid; })());
 
 console.log("\n── the rule itself ──");
 const FORMS = NEW.dev.get("NS_GAME_FORMS"), SURF = NEW.dev.get("NS_SURFACE_FORMS");
 ok("no game is answered in the drill's own form (say), so no game repeats the drill's task for shapes either", Object.keys(FORMS).every(g => FORMS[g].indexOf("say") < 0) && SURF.drill.join() === "say");
-ok("the shapes map holds the 26 Shapes Path cards and nothing else; the number map is unchanged by it", vm.runInContext("(()=>{ _nsgMap=null; const s=_nsgForms(nsAreaUnit('shapes'),'shapes'), n=_nsgForms(nsAreaUnit('number'),'number'), n0=_nsgForms(nsAreaUnit('number'));" +
-  " return Object.keys(s).length===26 && Object.keys(s).every(k=>k.indexOf('Shapes\\u0001')===0) && n===n0 && !Object.keys(n).some(k=>k.indexOf('Shapes\\u0001')===0); })()", NEW.dev.ctx));
+ok("the shapes map holds the 46 Shapes Path cards and nothing else; the number map is unchanged by it", vm.runInContext("(()=>{ _nsgMap=null; const s=_nsgForms(nsAreaUnit('shapes'),'shapes'), n=_nsgForms(nsAreaUnit('number'),'number'), n0=_nsgForms(nsAreaUnit('number'));" +
+  " return Object.keys(s).length===46 && Object.keys(s).every(k=>k.indexOf('Shapes\\u0001')===0) && n===n0 && !Object.keys(n).some(k=>k.indexOf('Shapes\\u0001')===0); })()", NEW.dev.ctx));
 ok("nothing was written (no Firebase write; the cards are unchanged)", NEW.db.log.length === writes0 &&
   JSON.stringify(NEW.dev.get("masteryData").both.map(x => x.id + x.status + x.tier)) === JSON.stringify(mixed().map(x => x.id + x.status + x.tier)));
 try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
