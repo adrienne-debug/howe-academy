@@ -10955,7 +10955,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // NBREASON_START — 🧠 "Thinking puzzles": the CogAT-style reasoning ladder (Andrew 2026-12-13: "I want the COGAT type questions
   // to be one long string that could be different levels that a kid could enroll in"; the notebook master plan's phase 5 "optional
-  // CogAT module", 1st grade and up). The content is ladders/reasoning.json (written by ladders/gen_reasoning.js, checked blind by
+  // CogAT module", first grade and up). The content is ladders/reasoning.json (written by ladders/gen_reasoning.js, checked blind by
   // ladders/check_reasoning.js): Level 1 (≈1st grade) → Level 8 (≈8th grade), 90 puzzles a level in three stages, word / number /
   // picture puzzles taking turns. It is the third NBLADDER kind, "reasoning": the same engine, the same place per kid
   // (notebookSettings/<kid>/ladders/reasoning = { on, lv, cur }), the same Ladders card. Off for everyone until Mom switches it on.
