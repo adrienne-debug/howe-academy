@@ -53557,7 +53557,7 @@ function nbLadderSetLevel(kid,kind,lv){
 }
 function nbLadderToggle(kid,open){ _nbLadOpen[kid]=!!open; if(open) nbLadderKindsFor(kid).forEach(nbLadderWant); }
 // NBSKILL: the kinds this kid's card shows — reading and number always (as before); a newer kind only where the kid's notebook prints it
-function nbLadderKindsFor(kid){ return NBLADDER_KINDS.filter(k=>k==="reading"||k==="number"||(typeof nbSkillShows==="function"&&nbSkillShows(kid,k))); }
+function nbLadderKindsFor(kid){ return NBLADDER_KINDS.filter(k=>typeof NBSKILL_KINDS==="undefined"||NBSKILL_KINDS.indexOf(k)<0||nbSkillShows(kid,k)); }   // only the Daily skills rows hide where they don't print; every other kind always shows
 // "Up next: passage 4 of 30 in 1st grade." — plain words for where the child is.
 function nbLadderWhereText(kid,kind,t,st){
   const L=nbLadderLib(), u=NBLADDER_UNIT[kind];
