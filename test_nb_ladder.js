@@ -12,7 +12,8 @@
 //  · page fit: every placement sheet measured in Google Chrome headless when it is on this machine (else SKIPPED, said plainly).
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const nbSrc = rd("notebooks.js"), src = rd("index.html");
+const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
+const nbSrc = SKO.nb(rd("notebooks.js")), src = SKO.ix(rd("index.html"));
 const NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };

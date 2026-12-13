@@ -1200,3 +1200,34 @@ piece on a track **starts by itself** when the one before is ready (never on a d
   a stage below it never started is back (known); above, not yet. Level = the highest stage started or known; an extra doesn't
   raise it. Any surprise → null → today's answer.
 - **Back to the typical path** removes `…/route` (one targeted remove). Every card stays; ➡ goes on by number from the row's stage.
+
+## NBSKILL
+
+(New block, 2026-12-13.) Andrew: "combine what we have for Ellis and Lincoln, fill in the spaces if there's any spaces in between,
+expand up or down, so that way it can become a unit that a person could enroll in for their notebooks". Slice 1 of three.
+Test `test_nb_skill.js`; the older ladder / library tests take it out first with `test_fixtures/nb_skill_out.js`.
+
+- **Content:** two new ladder files made by `tools/gen_skill_ladders.js` (`--check` = are they current?):
+  - `ladders/word_of_day.json` — 📖 Word of the day: g4 = the 125 words of `ellis_word_bank.json`, g6 = the 125 of
+    `lincoln_word_bank.json`. Word, part of speech, meaning, synonyms, root and family as in the bank; the example is the
+    bank's plain sentence (`ex2`), never `ex1` (Transformers / snakes). 26 words are in both rungs (review on purpose).
+  - `ladders/language.json` — ✏️ spelling (SP), capital letters (CP, 4th) and usage (US, 6th), Iowa format: g4 = Ellis's 125,
+    g6 = Lincoln's 125, copied as they are (words, choices, answer letter, rule, hint).
+  - Unlike `NT_SHARED46` (new number questions, nothing copied), these rungs ARE the boys' banks: that is the ask.
+  - The CogAT box is not here: the "reasoning" ladder (its own thread) owns CogAT.
+- **notebooks.js:** block `NBSKILL` right before `NBLIB` registers kinds `words` / `language` into `LADDER_KINDS`,
+  `LADDER_PER_WEEK` (5) and `LADDER_GRADE_LEVEL` (3rd–5th → g4, 6th–8th → g6), and draws the Daily skills page + the parent
+  answers page. Marked lines elsewhere: `ladTrack` (every kind but reading is an item list; `it.text || it.pic`),
+  `ladderPlacementPages` (no placement for these two: `SK_NOPLACE`), `generateLibrary` (the page after each day's own pages,
+  the guide line, the answers page, `out.skillCursors`), `LB_TYPES` (+ `lib34` 📚 3rd–4th, `lib56` 📚 5th–6th) and
+  `nbLadReadPages` (`words` / `language` true for a library notebook from 3-4 up).
+- **index.html:** block `NBSKILL_WIRE` right after `NT_SHARED46_END` adds the two files / names / units to the `NBLADDER_*`
+  tables, `nbSkillShows` (a row only where that kid's notebook prints it, or it is on), `nbSkillRowNote`, `nbSkillReady(All)`
+  (fetch before a build) and `nbSkillPersist` (each changed `cur`, one targeted field through `nbLadderWrite`). Small edits in
+  `NBLADDER` (`NBLADDER_SHORT`, `NBLADDER_NOPLACE`, `nbLadderShapeOk`, `nbLadderKindsFor`, the card's summary and rows, no
+  placement button) and `NBLADNUM` (`nbLadNumReady(All)` / `nbLadNumPersist` chain the skill ones — every build path already
+  calls them). Reading and number rows show for every kid exactly as before.
+- **Byte for byte:** every built-in notebook, the starter, 🤖 4th grade and 📚 1st–2nd, even with both ladders on; 📚 7th–8th
+  with them off (against origin/main in `test_nb_skill`).
+- **Next:** slice 2 a 5th-grade rung (new words and questions), slice 3 a 3rd-grade rung below and 7th–8th above; then the
+  placement check for these two.

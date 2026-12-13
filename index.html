@@ -53479,12 +53479,13 @@ function nbLevelCardHtml(kid){
 const NBLADDER_FILES={reading:"ladders/read_and_answer.json",number:"ladders/number_thinking.json"};
 const NBLADDER_KINDS=["reading","number"];
 const NBLADDER_NAMES={reading:"📖 Reading passages",number:"🔢 Number thinking"};
+const NBLADDER_SHORT={reading:"Reading",number:"Number"}, NBLADDER_NOPLACE={};   // 📖 ✏️ NBSKILL: the card's summary words, and the kinds with no placement check (NBSKILL_WIRE adds its two)
 const NBLADDER_UNIT={reading:"passage",number:"question"};
 const NBLADDER_PAGES_NOTE="Switching a ladder on doesn’t print anything in the notebook yet — those pages are still being built. For now it keeps the level and the child’s place ready.";
 const _nbLadData={}, _nbLadP={}, _nbLadFail={}, _nbLadOpen={};
 function nbLadderData(kind){ return _nbLadData[kind]||null; }
 function nbLadderLib(){ return (typeof window!=="undefined"&&window.HoweNotebooks&&window.HoweNotebooks.ladders)||null; }
-function nbLadderShapeOk(kind,j){ return !!(j&&typeof j==="object"&&!Array.isArray(j)&&j.levels&&typeof j.levels==="object"&&(kind==="number"||(j.passages&&typeof j.passages==="object"))); }
+function nbLadderShapeOk(kind,j){ return !!(j&&typeof j==="object"&&!Array.isArray(j)&&j.levels&&typeof j.levels==="object"&&(kind!=="reading"||(j.passages&&typeof j.passages==="object"))); }   // NBSKILL: every kind but reading is a list of items
 function nbLadderRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
 // One ladder's file, fetched once (fetchFn: tests hand in their own). Resolves with the data; a failure marks the ladder failed.
 function nbLadderLoad(kind,fetchFn){
@@ -53554,7 +53555,9 @@ function nbLadderSetLevel(kid,kind,lv){
   if(s.cur&&nbLadderLevelOf(kid,kind).lv!==was) nbLadderWrite(kid,kind,"cur",null);   // a new level starts at its first item
   nbLadderRepaint();
 }
-function nbLadderToggle(kid,open){ _nbLadOpen[kid]=!!open; if(open) NBLADDER_KINDS.forEach(nbLadderWant); }
+function nbLadderToggle(kid,open){ _nbLadOpen[kid]=!!open; if(open) nbLadderKindsFor(kid).forEach(nbLadderWant); }
+// NBSKILL: the kinds this kid's card shows — reading and number always (as before); a newer kind only where the kid's notebook prints it
+function nbLadderKindsFor(kid){ return NBLADDER_KINDS.filter(k=>k==="reading"||k==="number"||(typeof nbSkillShows==="function"&&nbSkillShows(kid,k))); }
 // "Up next: passage 4 of 30 in 1st grade." — plain words for where the child is.
 function nbLadderWhereText(kid,kind,t,st){
   const L=nbLadderLib(), u=NBLADDER_UNIT[kind];
@@ -53580,7 +53583,7 @@ function nbLadderRowHtml(kid,kind){
   const w=st.lv?L.where(t,st):null, atLv=w&&!w.stop?w.lv:st.lv, optHere=kind==="number"&&atLv&&t.levels[atLv]&&t.levels[atLv].items.some(it=>it.opt);
   const optHtml=optHere?'<label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937"><input type="checkbox"'+(st.opt?' checked':'')+' onchange="nbLadderSetOpt(\''+kid+'\',this.checked)"> Harder extra stage'+
     '<span style="font-weight:600;color:var(--muted)">— '+t.levels[atLv].items.filter(it=>it.opt).length+' more questions at the end of '+t.levels[atLv].label+', for a child who is ready. Off unless you switch it on.</span></label>':'';
-  const place=st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
+  const place=NBLADDER_NOPLACE[kind]?'':st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
       '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">A short check on paper, with a separate answer page for you. It changes nothing here.</span>'
     :'<span style="font-size:10.5px;color:var(--muted)">Pick a level to print a placement check.</span>';
   return '<div style="border-top:1px solid #e0e7ff;padding:9px 0">'+head+
@@ -53590,20 +53593,21 @@ function nbLadderRowHtml(kid,kind){
     '<div style="font-size:11.5px;color:#374151;margin-top:5px">'+nbLadderWhereText(kid,kind,t,st)+'</div>'+optHtml+
     ((kind==="reading"&&typeof nbLadReadDaysHtml==="function")?nbLadReadDaysHtml(kid):"")+   // 📖 NBLADREAD: the day ticks (a notebook that prints reading)
     ((kind==="reading"&&typeof nbLadReadWfHtml==="function")?nbLadReadWfHtml(kid):"")+   // ✍️ NBLADREAD3: write-first days (levels g3 and up)
-    '<div style="margin-top:7px">'+place+'</div></div>';
+    ((typeof nbSkillRowNote==="function")?nbSkillRowNote(kid,kind):"")+   // 📖 ✏️ NBSKILL: what this ladder prints
+    (place?'<div style="margin-top:7px">'+place+'</div>':'')+'</div>';
 }
 // The one home: this kid's section of the Notebook tab, Mom only, after the Notebook level card. Closed, it reads only the saved
 // switches (no file is fetched); opening it — or a ladder being on — fetches the content.
 function nbLadderCardHtml(kid){
   if(!momHere()) return "";
-  const on=NBLADDER_KINDS.map(k=>nbLadderSaved(kid,k).on===true), open=!!_nbLadOpen[kid];
-  if(open||on[0]||on[1]) NBLADDER_KINDS.forEach((k,i)=>{ if(open||on[i]) nbLadderWant(k); });
-  const sum=NBLADDER_KINDS.map((k,i)=>(k==="reading"?"Reading":"Number")+": "+(on[i]?"on":"off")).join(" · ");
+  const KS=nbLadderKindsFor(kid), on=KS.map(k=>nbLadderSaved(kid,k).on===true), open=!!_nbLadOpen[kid];   // NBSKILL: the kinds this kid's card shows
+  if(open||on.some(Boolean)) KS.forEach((k,i)=>{ if(open||on[i]) nbLadderWant(k); });
+  const sum=KS.map((k,i)=>(NBLADDER_SHORT[k]||k)+": "+(on[i]?"on":"off")).join(" · ");
   return '<details id="nbladder-card"'+(open?' open':'')+' ontoggle="nbLadderToggle(\''+kid+'\',this.open)" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<summary style="cursor:pointer;font-size:12px;font-weight:800;color:#3730a3">📚 Ladders <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#312e81;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span>'+
       '<span style="font-weight:600;color:var(--muted);margin-left:6px">'+sum+'</span></summary>'+
     '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Two step-by-step ladders for the notebook: a reading passage with questions, and number-thinking questions. Each starts at the level you pick and climbs from there.</div>'+
-    (nbLadderLib()?NBLADDER_KINDS.map(k=>nbLadderRowHtml(kid,k)).join(""):'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the ladders…</div>')+
+    (nbLadderLib()?KS.map(k=>nbLadderRowHtml(kid,k)).join(""):'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the ladders…</div>')+
     '<div style="font-size:11px;color:#4338ca;font-weight:700;line-height:1.45;margin-top:4px">'+((typeof nbLadReadNoteHtml==="function")?nbLadReadNoteHtml(kid):NBLADDER_PAGES_NOTE)+'</div>'+   // 📖 NBLADREAD: what prints, per notebook
   '</details>';
 }
@@ -53783,16 +53787,19 @@ function nbLadNumNoteHtml(kid){
 }
 // Before a Mom build: the number file is here when this kid's notebook will print it. → "" or the plain note for Mom.
 async function nbLadNumReady(kid){
-  if(nbLadderSaved(kid,"number").on!==true||!nbLadNumPrints(kid)) return "";
-  try{ await nbLadderLoad("number"); return ""; }catch(e){ return NBLADNUM_LOAD_FAIL; }
+  const sk=(typeof nbSkillReady==="function")?await nbSkillReady(kid):"";   // 📖 ✏️ NBSKILL: the Daily skills ladders too (their own note)
+  if(nbLadderSaved(kid,"number").on!==true||!nbLadNumPrints(kid)) return sk;
+  try{ await nbLadderLoad("number"); return sk; }catch(e){ return NBLADNUM_LOAD_FAIL+(sk?" "+sk:""); }
 }
 async function nbLadNumReadyAll(){   // the combined parent guide: any kid whose notebook prints number questions
+  const sk=(typeof nbSkillReadyAll==="function")?await nbSkillReadyAll():"";   // 📖 ✏️ NBSKILL
   const any=Object.keys(notebookSettings||{}).some(k=>nbLadderSaved(k,"number").on===true&&nbLadNumPrints(k));
-  if(!any) return "";
-  try{ await nbLadderLoad("number"); return ""; }catch(e){ return NBLADNUM_LOAD_FAIL; }
+  if(!any) return sk;
+  try{ await nbLadderLoad("number"); return sk; }catch(e){ return NBLADNUM_LOAD_FAIL+(sk?" "+sk:""); }
 }
 // After a Mom build: save where this week's questions landed (the number ladder's "cur"), only when it changed.
 function nbLadNumPersist(kid,out){
+  if(typeof nbSkillPersist==="function") nbSkillPersist(kid,out);   // 📖 ✏️ NBSKILL: the Daily skills ladders' places, same moment
   try{
     if(!out||!out.numberLadderCursor||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
     const oc=nbLadderSaved(kid,"number").cur||{}, nc=out.numberLadderCursor;
@@ -53848,6 +53855,58 @@ function nbLadStarterStop(lv){ const L=nbLadderLib(), g=((L&&L.word)?L.word(lv):
 // level picker, the placement check and the pages have no "question bank" dead end for them. More: NOTES_notebook_hub_blocks.md.
 function nbLadShared(kind,kid){ return kind==="number"&&kid!=null&&!nbLadderHasBank(kid); }
 // NT_SHARED46_END
+// NBSKILL_WIRE_START — 📖 ✏️ the Daily skills ladders, the app's side (Andrew 2026-12-13: "combine what we have for Ellis and
+// Lincoln … so that way it can become a unit that a person could enroll in for their notebooks"). notebooks.js NBSKILL holds the
+// two new ladder kinds — "words" (📖 Word of the day) and "language" (✏️ spelling, capitals, usage), the 4th-grade rung from Ellis's
+// banks and the 6th-grade rung from Lincoln's — and prints a Daily skills page in the 📚 library notebooks from 3rd–4th up. This
+// block registers the two with the Ladders card (NBLADDER): their files, names and summary words; a kid's card shows their rows only
+// when that kid's notebook prints them (or one is already on); no placement check yet. The place saves exactly as the other ladders'
+// do — notebookSettings/<kid>/ladders/<kind>/cur, ONE targeted field through nbLadderWrite, Mom only, only when it changed, never
+// under ?dryrun=1 — and each file is fetched only when a ladder is on (or the card is open). Ellis's and Lincoln's own notebooks and
+// banks are untouched. More: NOTES_notebook_hub_blocks.md § NBSKILL.
+const NBSKILL_KINDS=["words","language"];
+NBLADDER_FILES.words="ladders/word_of_day.json"; NBLADDER_FILES.language="ladders/language.json";
+NBLADDER_NAMES.words="📖 Word of the day"; NBLADDER_NAMES.language="✏️ Language — spelling, capitals, usage";
+NBLADDER_SHORT.words="Words"; NBLADDER_SHORT.language="Language";
+NBLADDER_UNIT.words="word"; NBLADDER_UNIT.language="question";
+NBSKILL_KINDS.forEach(k=>{ if(NBLADDER_KINDS.indexOf(k)<0) NBLADDER_KINDS.push(k); NBLADDER_NOPLACE[k]=true; });
+const NBSKILL_LOAD_FAIL="The Daily skills words or questions couldn’t load (check the internet), so the Daily skills pages aren’t in this build — everything else is as usual. Build it again once you’re online.";
+// Does this kid's notebook print this ladder? (notebooks.js decides: a 📚 library notebook from 3rd–4th up.)
+function nbSkillPrints(kid,kind){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.ladderPages!=="function") return false;
+    const r=N.ladderPages(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}); return !!(r&&r[kind]); }catch(e){ return false; }
+}
+function nbSkillShows(kid,kind){ return NBSKILL_KINDS.indexOf(kind)>=0&&(nbSkillPrints(kid,kind)||nbLadderSaved(kid,kind).on===true); }
+// The row's line under "Up next": where it prints, or why it doesn't.
+function nbSkillRowNote(kid,kind){
+  if(NBSKILL_KINDS.indexOf(kind)<0) return "";
+  const what=kind==="words"?"one word a school day, with its meaning and an example, and lines for the child’s own sentence":"one question a school day, in the test’s format";
+  const txt=nbSkillPrints(kid,kind)?(nbLadderSaved(kid,kind).on===true?"Prints":"When it’s on, it prints")+" on a Daily skills page after each daily page — "+what+" — with the answers on a page for you in the parent copy."
+    :"Doesn’t print in this notebook. It prints in the 📚 3rd–4th, 5th–6th and 7th–8th grade notebooks (Notebook, on the Customize card).";
+  return '<div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45">'+txt+'</div>';
+}
+// Before a Mom build: the files are here when this kid's notebook will print them. → "" or the plain note for Mom.
+async function nbSkillReady(kid){
+  const want=NBSKILL_KINDS.filter(k=>nbLadderSaved(kid,k).on===true&&nbSkillPrints(kid,k)); if(!want.length) return "";
+  try{ await Promise.all(want.map(k=>nbLadderLoad(k))); return ""; }catch(e){ return NBSKILL_LOAD_FAIL; }
+}
+async function nbSkillReadyAll(){   // the combined parent guide: any kid whose notebook prints one
+  const want=NBSKILL_KINDS.filter(k=>Object.keys(notebookSettings||{}).some(kid=>nbLadderSaved(kid,k).on===true&&nbSkillPrints(kid,k))); if(!want.length) return "";
+  try{ await Promise.all(want.map(k=>nbLadderLoad(k))); return ""; }catch(e){ return NBSKILL_LOAD_FAIL; }
+}
+// After a Mom build: save where each ladder's week landed (out.skillCursors = { words?, language? }), only when it changed.
+function nbSkillPersist(kid,out){
+  try{
+    if(!out||!out.skillCursors||typeof out.skillCursors!=="object"||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
+    NBSKILL_KINDS.forEach(k=>{
+      const nc=out.skillCursors[k]; if(!nc||typeof nc!=="object") return;
+      const oc=nbLadderSaved(kid,k).cur||{};
+      if(oc.week===nc.week&&oc.lv===nc.lv&&oc.from===nc.from&&oc.adv===nc.adv&&oc.opt===nc.opt) return;
+      nbLadderWrite(kid,k,"cur",nc);
+    });
+  }catch(e){}
+}
+// NBSKILL_WIRE_END
 // NB_COUNTPIC_START — what the Pre-K number card counts, per kid, for any look (looks study §4 row 4; her answer 2026-11-24:
 // "Make it a setting"). notebookSettings/<kid>/countPic = "animal" | "picture"; nothing saved = the look's own rule. The answer
 // lives in notebooks.js (pkCountPic). The counting picture is NOT chosen here — its one home is the kid's row in the unit with a

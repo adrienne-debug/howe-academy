@@ -1,0 +1,3325 @@
+{
+ "ladder": "Word of the day",
+ "version": 1,
+ "made": "2026-12-13",
+ "note": "Built by tools/gen_skill_ladders.js from the 4th-grade and 6th-grade daily banks beside the app (src = the bank item it came from). Do not edit by hand.",
+ "order": [
+  "g4",
+  "g6"
+ ],
+ "levels": {
+  "g4": {
+   "label": "4th grade",
+   "items": {
+    "g4w001": {
+     "o": 1,
+     "text": "portion",
+     "pos": "noun",
+     "def": "A portion is one part or share of something larger.",
+     "syn": "share, part, serving",
+     "ex": "I ate a big portion of spaghetti at dinner.",
+     "root": "Latin portio — a share",
+     "family": [
+      "proportion",
+      "proportional",
+      "apportion"
+     ],
+     "group": "How much",
+     "src": "w001"
+    },
+    "g4w002": {
+     "o": 2,
+     "text": "scarce",
+     "pos": "adjective",
+     "def": "If something is scarce, there is very little of it and it is hard to find.",
+     "syn": "rare, limited, scanty",
+     "ex": "Fresh water is scarce in the desert.",
+     "family": [
+      "scarcity",
+      "scarcely",
+      "scarcer"
+     ],
+     "group": "How much",
+     "src": "w002"
+    },
+    "g4w003": {
+     "o": 3,
+     "text": "numerous",
+     "pos": "adjective",
+     "def": "Numerous means many or very many.",
+     "syn": "many, countless, plentiful",
+     "ex": "The sky was full of numerous stars last night.",
+     "root": "Latin numerus — number",
+     "family": [
+      "number",
+      "numeral",
+      "numerical",
+      "innumerable"
+     ],
+     "group": "How much",
+     "src": "w003"
+    },
+    "g4w004": {
+     "o": 4,
+     "text": "sufficient",
+     "pos": "adjective",
+     "def": "Sufficient means as much as you need.",
+     "syn": "enough, adequate, ample",
+     "ex": "Is there sufficient paper for the whole class?",
+     "root": "Latin sufficere — sub (under) + facere (to make)",
+     "family": [
+      "suffice",
+      "sufficiency",
+      "sufficiently",
+      "insufficient"
+     ],
+     "group": "How much",
+     "src": "w004"
+    },
+    "g4w005": {
+     "o": 5,
+     "text": "supply",
+     "pos": "noun / verb",
+     "def": "A supply is an amount of something kept for later use, and to supply is to give someone what they need.",
+     "syn": "stock, store, provide",
+     "ex": "The school will supply pencils for the big test.",
+     "root": "Latin supplere — sub (up) + plere (to fill)",
+     "family": [
+      "supplier",
+      "supplies",
+      "supplement"
+     ],
+     "group": "How much",
+     "src": "w005"
+    },
+    "g4w006": {
+     "o": 6,
+     "text": "vast",
+     "pos": "adjective",
+     "def": "Vast means extremely large in size or amount.",
+     "syn": "huge, immense, boundless",
+     "ex": "The ocean looked vast from the top of the cliff.",
+     "root": "Latin vastus — empty, huge",
+     "family": [
+      "vastly",
+      "vastness",
+      "devastate"
+     ],
+     "group": "Size & degree",
+     "src": "w006"
+    },
+    "g4w007": {
+     "o": 7,
+     "text": "enormous",
+     "pos": "adjective",
+     "def": "Enormous means much bigger than normal.",
+     "syn": "huge, gigantic, immense",
+     "ex": "An enormous wave rolled onto the beach.",
+     "root": "Latin enormis — e (out of) + norma (rule)",
+     "family": [
+      "enormously",
+      "norm",
+      "normal"
+     ],
+     "group": "Size & degree",
+     "src": "w007"
+    },
+    "g4w008": {
+     "o": 8,
+     "text": "miniature",
+     "pos": "adjective / noun",
+     "def": "Miniature means very small, and a miniature is a tiny copy of something bigger.",
+     "syn": "tiny, small, compact",
+     "ex": "She keeps a miniature of the Eiffel Tower on her shelf.",
+     "root": "Italian miniatura — Latin miniare (to color with red lead)",
+     "family": [
+      "miniaturize",
+      "miniaturist",
+      "miniatures"
+     ],
+     "group": "Size & degree",
+     "src": "w008"
+    },
+    "g4w009": {
+     "o": 9,
+     "text": "enlarge",
+     "pos": "verb",
+     "def": "To enlarge something is to make it bigger.",
+     "syn": "expand, magnify, increase",
+     "ex": "We will enlarge the photo so everyone can see it.",
+     "root": "Old French en- (make) + large — Latin largus (abundant)",
+     "family": [
+      "large",
+      "enlargement",
+      "larger",
+      "largely"
+     ],
+     "group": "Size & degree",
+     "src": "w009"
+    },
+    "g4w010": {
+     "o": 10,
+     "text": "slight",
+     "pos": "adjective",
+     "def": "Slight means small in amount or not very serious.",
+     "syn": "small, minor, slim",
+     "ex": "There is a slight chance of rain this afternoon.",
+     "family": [
+      "slightly",
+      "slightness",
+      "slightest"
+     ],
+     "group": "Size & degree",
+     "src": "w010"
+    },
+    "g4w011": {
+     "o": 11,
+     "text": "swift",
+     "pos": "adjective",
+     "def": "Swift means moving or happening very fast.",
+     "syn": "fast, speedy, rapid",
+     "ex": "The swift runner won the race easily.",
+     "family": [
+      "swiftly",
+      "swiftness",
+      "swifter"
+     ],
+     "group": "Speed & time",
+     "src": "w011"
+    },
+    "g4w012": {
+     "o": 12,
+     "text": "gradually",
+     "pos": "adverb",
+     "def": "Gradually means little by little over a long time.",
+     "syn": "slowly, steadily, progressively",
+     "ex": "The ice gradually melted in the warm sun.",
+     "root": "Latin gradus — a step",
+     "family": [
+      "gradual",
+      "gradation",
+      "graduate",
+      "grade"
+     ],
+     "group": "Speed & time",
+     "src": "w012"
+    },
+    "g4w013": {
+     "o": 13,
+     "text": "hasty",
+     "pos": "adjective",
+     "def": "A hasty choice is one made too fast without careful thought.",
+     "syn": "rushed, hurried, rash",
+     "ex": "I made a hasty guess on the quiz and got it wrong.",
+     "family": [
+      "haste",
+      "hastily",
+      "hasten"
+     ],
+     "group": "Speed & time",
+     "src": "w013"
+    },
+    "g4w014": {
+     "o": 14,
+     "text": "frequent",
+     "pos": "adjective",
+     "def": "Frequent means happening often.",
+     "syn": "common, regular, repeated",
+     "ex": "Our dog makes frequent trips to the water bowl.",
+     "root": "Latin frequens — crowded, repeated",
+     "family": [
+      "frequency",
+      "frequently",
+      "infrequent"
+     ],
+     "group": "Speed & time",
+     "src": "w014"
+    },
+    "g4w015": {
+     "o": 15,
+     "text": "moment",
+     "pos": "noun",
+     "def": "A moment is a very short amount of time.",
+     "syn": "instant, second, flash",
+     "ex": "Wait just a moment while I tie my shoe.",
+     "root": "Latin momentum — movement",
+     "family": [
+      "momentary",
+      "momentarily",
+      "momentous",
+      "momentum"
+     ],
+     "group": "Speed & time",
+     "src": "w015"
+    },
+    "g4w016": {
+     "o": 16,
+     "text": "plead",
+     "pos": "verb",
+     "def": "To plead is to ask for something in a very serious or emotional way.",
+     "syn": "beg, implore, appeal",
+     "ex": "I had to plead with my mom for five more minutes at the park.",
+     "family": [
+      "plea",
+      "pleading",
+      "pleader",
+      "pleadingly"
+     ],
+     "group": "Ways of saying",
+     "src": "w016"
+    },
+    "g4w017": {
+     "o": 17,
+     "text": "coax",
+     "pos": "verb",
+     "def": "To coax is to gently and patiently get someone to do something.",
+     "syn": "urge, cajole, entice",
+     "ex": "She had to coax the kitten down from the tree with a treat.",
+     "family": [
+      "coaxing",
+      "coaxed",
+      "coaxingly"
+     ],
+     "group": "Ways of saying",
+     "src": "w017"
+    },
+    "g4w018": {
+     "o": 18,
+     "text": "murmur",
+     "pos": "verb / noun",
+     "def": "To murmur is to speak in a very low, soft voice, and a murmur is that quiet sound.",
+     "syn": "whisper, mumble, mutter",
+     "ex": "A murmur of excitement ran through the crowd.",
+     "root": "Latin murmur — a low humming sound",
+     "family": [
+      "murmurs",
+      "murmured",
+      "murmuring"
+     ],
+     "group": "Ways of saying",
+     "src": "w018"
+    },
+    "g4w019": {
+     "o": 19,
+     "text": "exclaim",
+     "pos": "verb",
+     "def": "To exclaim is to say something suddenly and loudly because you are surprised or excited.",
+     "syn": "shout, cry, yell",
+     "ex": "We all exclaim with joy when the fireworks begin.",
+     "root": "Latin exclamare — ex (out) + clamare (to cry out)",
+     "family": [
+      "exclamation",
+      "exclamatory",
+      "clamor",
+      "proclaim"
+     ],
+     "group": "Ways of saying",
+     "src": "w019"
+    },
+    "g4w020": {
+     "o": 20,
+     "text": "rumor",
+     "pos": "noun",
+     "def": "A rumor is a story that people pass along that may not be true.",
+     "syn": "gossip, hearsay, talk",
+     "ex": "There was a rumor at school that we would get a snow day.",
+     "root": "Latin rumor — noise, talk",
+     "family": [
+      "rumors",
+      "rumored",
+      "rumormonger"
+     ],
+     "group": "Ways of saying",
+     "src": "w020"
+    },
+    "g4w021": {
+     "o": 21,
+     "text": "ponder",
+     "pos": "verb",
+     "def": "To ponder is to think about something carefully for a long time.",
+     "syn": "consider, reflect, contemplate",
+     "ex": "I like to ponder what it would be like to live on the moon.",
+     "root": "Latin ponderare — pondus (weight)",
+     "family": [
+      "ponderous",
+      "ponderously",
+      "pondering"
+     ],
+     "group": "Thinking",
+     "src": "w021"
+    },
+    "g4w022": {
+     "o": 22,
+     "text": "analyze",
+     "pos": "verb",
+     "def": "To analyze is to study something closely by looking at each of its parts.",
+     "syn": "examine, study, investigate",
+     "ex": "Scientists analyze rocks to learn how old they are.",
+     "root": "Greek analysis — ana (up) + lyein (to loosen)",
+     "family": [
+      "analysis",
+      "analyst",
+      "analytical",
+      "analytic"
+     ],
+     "group": "Thinking",
+     "src": "w022"
+    },
+    "g4w023": {
+     "o": 23,
+     "text": "assume",
+     "pos": "verb",
+     "def": "To assume is to believe something is true without checking.",
+     "syn": "suppose, presume, guess",
+     "ex": "I assume the bus is late because of the snow.",
+     "root": "Latin assumere — ad (to) + sumere (to take)",
+     "family": [
+      "assumption",
+      "assumed",
+      "presume",
+      "consume"
+     ],
+     "group": "Thinking",
+     "src": "w023"
+    },
+    "g4w024": {
+     "o": 24,
+     "text": "curious",
+     "pos": "adjective",
+     "def": "If you are curious, you want to learn or know more about something.",
+     "syn": "inquisitive, interested, keen",
+     "ex": "The curious puppy sniffed every corner of the room.",
+     "root": "Latin curiosus — cura (care)",
+     "family": [
+      "curiosity",
+      "curiously",
+      "curator",
+      "cure"
+     ],
+     "group": "Thinking",
+     "src": "w024"
+    },
+    "g4w025": {
+     "o": 25,
+     "text": "notion",
+     "pos": "noun",
+     "def": "A notion is an idea or belief about something.",
+     "syn": "idea, concept, belief",
+     "ex": "She had a notion that the cat was hiding in the closet.",
+     "root": "Latin notio — noscere (to know)",
+     "family": [
+      "notional",
+      "notions",
+      "notice",
+      "notify"
+     ],
+     "group": "Thinking",
+     "src": "w025"
+    },
+    "g4w026": {
+     "o": 26,
+     "text": "valiant",
+     "pos": "adjective",
+     "def": "A valiant person is brave and determined even when things are hard.",
+     "syn": "brave, courageous, gallant",
+     "ex": "The valiant knight saved the village in the story.",
+     "root": "Latin valere — to be strong",
+     "family": [
+      "valor",
+      "valiantly",
+      "valiance",
+      "value"
+     ],
+     "group": "Courage & fear",
+     "src": "w026"
+    },
+    "g4w027": {
+     "o": 27,
+     "text": "timid",
+     "pos": "adjective",
+     "def": "A timid person is shy and easily scared.",
+     "syn": "shy, fearful, bashful",
+     "ex": "The timid rabbit ran back into its hole.",
+     "root": "Latin timidus — timere (to fear)",
+     "family": [
+      "timidity",
+      "timidly",
+      "timorous",
+      "intimidate"
+     ],
+     "group": "Courage & fear",
+     "src": "w027"
+    },
+    "g4w028": {
+     "o": 28,
+     "text": "hesitate",
+     "pos": "verb",
+     "def": "To hesitate is to pause before acting because you feel unsure.",
+     "syn": "pause, waver, falter",
+     "ex": "Do not hesitate to ask the teacher if you are confused.",
+     "root": "Latin haesitare — haerere (to stick)",
+     "family": [
+      "hesitation",
+      "hesitant",
+      "hesitantly",
+      "hesitancy"
+     ],
+     "group": "Courage & fear",
+     "src": "w028"
+    },
+    "g4w029": {
+     "o": 29,
+     "text": "tremble",
+     "pos": "verb",
+     "def": "To tremble is to shake a little because you are scared, cold, or excited.",
+     "syn": "shake, shiver, quiver",
+     "ex": "My hands tremble when I stand up to give a speech.",
+     "root": "Latin tremere — to shake",
+     "family": [
+      "tremor",
+      "tremulous",
+      "trembling",
+      "tremendous"
+     ],
+     "group": "Courage & fear",
+     "src": "w029"
+    },
+    "g4w030": {
+     "o": 30,
+     "text": "dread",
+     "pos": "verb / noun",
+     "def": "To dread something is to be very afraid of what will happen, and dread is that strong fear.",
+     "syn": "fear, terror, horror",
+     "ex": "She felt a sense of dread before walking onto the stage.",
+     "family": [
+      "dreaded",
+      "dreadful",
+      "dreadfully"
+     ],
+     "group": "Courage & fear",
+     "src": "w030"
+    },
+    "g4w031": {
+     "o": 31,
+     "text": "eager",
+     "pos": "adjective",
+     "def": "If you are eager, you want very much to do or get something.",
+     "syn": "keen, enthusiastic, excited",
+     "ex": "The eager students lined up to see the science show.",
+     "root": "Old French aigre — Latin acer (sharp)",
+     "family": [
+      "eagerly",
+      "eagerness",
+      "vinegar"
+     ],
+     "group": "Moods",
+     "src": "w031"
+    },
+    "g4w032": {
+     "o": 32,
+     "text": "weary",
+     "pos": "adjective",
+     "def": "Weary means very tired.",
+     "syn": "tired, exhausted, fatigued",
+     "ex": "The weary hikers sat down by the trail.",
+     "family": [
+      "weariness",
+      "wearily",
+      "wearisome"
+     ],
+     "group": "Moods",
+     "src": "w032"
+    },
+    "g4w033": {
+     "o": 33,
+     "text": "gloomy",
+     "pos": "adjective",
+     "def": "Gloomy means dark and sad, or feeling without hope.",
+     "syn": "dismal, glum, dreary",
+     "ex": "The gloomy weather kept us indoors all day.",
+     "family": [
+      "gloom",
+      "gloomily",
+      "gloominess"
+     ],
+     "group": "Moods",
+     "src": "w033"
+    },
+    "g4w034": {
+     "o": 34,
+     "text": "frantic",
+     "pos": "adjective",
+     "def": "A frantic person is so worried or rushed that they cannot stay calm.",
+     "syn": "frenzied, panicked, desperate",
+     "ex": "We made a frantic dash to catch the bus.",
+     "root": "Greek phrenitis — phren (mind)",
+     "family": [
+      "frantically",
+      "frenzy",
+      "frenetic",
+      "frenzied"
+     ],
+     "group": "Moods",
+     "src": "w034"
+    },
+    "g4w035": {
+     "o": 35,
+     "text": "delight",
+     "pos": "noun / verb",
+     "def": "Delight is great joy, and to delight someone is to please them very much.",
+     "syn": "joy, pleasure, glee",
+     "ex": "The magician will delight the children with a new trick.",
+     "root": "Latin delectare — to charm, please",
+     "family": [
+      "delightful",
+      "delighted",
+      "delightfully"
+     ],
+     "group": "Moods",
+     "src": "w035"
+    },
+    "g4w036": {
+     "o": 36,
+     "text": "humble",
+     "pos": "adjective",
+     "def": "A humble person does not brag or think they are better than others.",
+     "syn": "modest, unassuming, meek",
+     "ex": "The humble champion thanked her team before taking any credit.",
+     "root": "Latin humilis — humus (ground)",
+     "family": [
+      "humility",
+      "humbly",
+      "humiliate",
+      "humus"
+     ],
+     "group": "Good character",
+     "src": "w036"
+    },
+    "g4w037": {
+     "o": 37,
+     "text": "generosity",
+     "pos": "noun",
+     "def": "Generosity is the quality of giving freely to others.",
+     "syn": "kindness, charity, giving",
+     "ex": "Her generosity made the class food drive a big success.",
+     "root": "Latin generosus — of noble birth",
+     "family": [
+      "generous",
+      "generously",
+      "ungenerous"
+     ],
+     "group": "Good character",
+     "src": "w037"
+    },
+    "g4w038": {
+     "o": 38,
+     "text": "loyal",
+     "pos": "adjective",
+     "def": "A loyal friend stays faithful and supports you no matter what.",
+     "syn": "faithful, devoted, true",
+     "ex": "Our loyal dog waits by the door every afternoon.",
+     "root": "Old French loial — Latin legalis (of the law)",
+     "family": [
+      "loyalty",
+      "loyally",
+      "disloyal",
+      "legal"
+     ],
+     "group": "Good character",
+     "src": "w038"
+    },
+    "g4w039": {
+     "o": 39,
+     "text": "courteous",
+     "pos": "adjective",
+     "def": "A courteous person is polite and shows respect to others.",
+     "syn": "polite, respectful, civil",
+     "ex": "It is courteous to say thank you after a meal.",
+     "root": "Old French corteis — cort (royal court)",
+     "family": [
+      "courtesy",
+      "courteously",
+      "court",
+      "courtier"
+     ],
+     "group": "Good character",
+     "src": "w039"
+    },
+    "g4w040": {
+     "o": 40,
+     "text": "cooperate",
+     "pos": "verb",
+     "def": "To cooperate is to work together with others to reach a goal.",
+     "syn": "collaborate, unite",
+     "ex": "Our class must cooperate to finish the giant puzzle.",
+     "root": "Latin co- (together) + operari (to work)",
+     "family": [
+      "cooperation",
+      "cooperative",
+      "operate",
+      "operation"
+     ],
+     "group": "Good character",
+     "src": "w040"
+    },
+    "g4w041": {
+     "o": 41,
+     "text": "stubborn",
+     "pos": "adjective",
+     "def": "A stubborn person refuses to change their mind even when they should.",
+     "syn": "obstinate, headstrong, unyielding",
+     "ex": "The stubborn mule would not walk up the hill.",
+     "family": [
+      "stubbornly",
+      "stubbornness",
+      "stubbornest"
+     ],
+     "group": "Poor character",
+     "src": "w041"
+    },
+    "g4w042": {
+     "o": 42,
+     "text": "arrogant",
+     "pos": "adjective",
+     "def": "An arrogant person acts as if they are better or more important than everyone else.",
+     "syn": "conceited, haughty, vain",
+     "ex": "The arrogant player ignored the advice of his coach.",
+     "root": "Latin arrogare — ad (to) + rogare (to ask, claim)",
+     "family": [
+      "arrogance",
+      "arrogantly",
+      "arrogate"
+     ],
+     "group": "Poor character",
+     "src": "w042"
+    },
+    "g4w043": {
+     "o": 43,
+     "text": "greedy",
+     "pos": "adjective",
+     "def": "A greedy person wants much more than they need.",
+     "syn": "grasping, selfish, gluttonous",
+     "ex": "The greedy boy took all the cookies and left none for his sister.",
+     "family": [
+      "greed",
+      "greedily",
+      "greediness"
+     ],
+     "group": "Poor character",
+     "src": "w043"
+    },
+    "g4w044": {
+     "o": 44,
+     "text": "mischief",
+     "pos": "noun",
+     "def": "Mischief is playful behavior that causes trouble but not serious harm.",
+     "syn": "pranks, antics, naughtiness",
+     "ex": "The puppy got into mischief and chewed my sock.",
+     "root": "Old French meschief — mes- (badly) + chief (end)",
+     "family": [
+      "mischievous",
+      "mischievously",
+      "mischievousness"
+     ],
+     "group": "Poor character",
+     "src": "w044"
+    },
+    "g4w045": {
+     "o": 45,
+     "text": "boast",
+     "pos": "verb",
+     "def": "To boast is to brag by talking too proudly about what you have or can do.",
+     "syn": "brag, crow, flaunt",
+     "ex": "My cousin likes to boast about how many goals he scored.",
+     "family": [
+      "boaster",
+      "boastful",
+      "boastfully",
+      "boasting"
+     ],
+     "group": "Poor character",
+     "src": "w045"
+    },
+    "g4w046": {
+     "o": 46,
+     "text": "assist",
+     "pos": "verb",
+     "def": "To assist is to help someone do something.",
+     "syn": "help, aid, support",
+     "ex": "A teacher may assist you with a hard math problem.",
+     "root": "Latin assistere — ad (to) + sistere (to stand)",
+     "family": [
+      "assistant",
+      "assistance",
+      "assistive"
+     ],
+     "group": "Help & harm",
+     "src": "w046"
+    },
+    "g4w047": {
+     "o": 47,
+     "text": "benefit",
+     "pos": "noun / verb",
+     "def": "A benefit is something that helps you or gives you an advantage, and to benefit is to be helped by something.",
+     "syn": "advantage, gain, profit",
+     "ex": "Plants benefit from sunlight and water.",
+     "root": "Latin bene (well) + facere (to do)",
+     "family": [
+      "beneficial",
+      "beneficiary",
+      "benefactor"
+     ],
+     "group": "Help & harm",
+     "src": "w047"
+    },
+    "g4w048": {
+     "o": 48,
+     "text": "rescue",
+     "pos": "verb / noun",
+     "def": "To rescue is to save someone from danger, and a rescue is the act of saving.",
+     "syn": "save, free, deliver",
+     "ex": "The rescue of the lost hikers took all night.",
+     "family": [
+      "rescuer",
+      "rescued",
+      "rescuing"
+     ],
+     "group": "Help & harm",
+     "src": "w048"
+    },
+    "g4w049": {
+     "o": 49,
+     "text": "deprive",
+     "pos": "verb",
+     "def": "To deprive someone is to take away something they need or want.",
+     "syn": "strip, rob, deny",
+     "ex": "Staying up too late can deprive you of sleep.",
+     "root": "Latin privare — to take away",
+     "family": [
+      "deprivation",
+      "deprived",
+      "privation"
+     ],
+     "group": "Help & harm",
+     "src": "w049"
+    },
+    "g4w050": {
+     "o": 50,
+     "text": "hinder",
+     "pos": "verb",
+     "def": "To hinder is to get in the way and make something harder to do.",
+     "syn": "obstruct, hamper, block",
+     "ex": "Heavy backpacks can hinder a hiker on a steep trail.",
+     "root": "Old English hindrian — to hold back",
+     "family": [
+      "hindrance",
+      "hindered",
+      "hindering"
+     ],
+     "group": "Help & harm",
+     "src": "w050"
+    },
+    "g4w051": {
+     "o": 51,
+     "text": "alter",
+     "pos": "verb",
+     "def": "To alter something is to change it a little.",
+     "syn": "change, adjust, revise",
+     "ex": "My mom will alter my coat so the sleeves are shorter.",
+     "root": "Latin alterare — alter (other)",
+     "family": [
+      "alteration",
+      "altered",
+      "alternate",
+      "alternative"
+     ],
+     "group": "Change",
+     "src": "w051"
+    },
+    "g4w052": {
+     "o": 52,
+     "text": "adapt",
+     "pos": "verb",
+     "def": "To adapt is to change so you can fit a new situation.",
+     "syn": "adjust, acclimate",
+     "ex": "Polar bears adapt to freezing weather with thick fur.",
+     "root": "Latin adaptare — ad (to) + aptare (to fit)",
+     "family": [
+      "adaptation",
+      "adaptable",
+      "adapter",
+      "apt"
+     ],
+     "group": "Change",
+     "src": "w052"
+    },
+    "g4w053": {
+     "o": 53,
+     "text": "modify",
+     "pos": "verb",
+     "def": "To modify something is to change part of it to make it better or different.",
+     "syn": "alter, revise, adjust",
+     "ex": "We can modify the recipe by adding less sugar.",
+     "root": "Latin modificare — modus (measure) + facere (to make)",
+     "family": [
+      "modification",
+      "modifier",
+      "modified",
+      "mode"
+     ],
+     "group": "Change",
+     "src": "w053"
+    },
+    "g4w054": {
+     "o": 54,
+     "text": "substitute",
+     "pos": "noun / verb",
+     "def": "A substitute is a person or thing that takes the place of another, and to substitute is to put one thing in place of another.",
+     "syn": "replacement, stand-in, reserve",
+     "ex": "You can substitute honey for sugar in the recipe.",
+     "root": "Latin substituere — sub (in place of) + statuere (to set up)",
+     "family": [
+      "substitution",
+      "substituted",
+      "substitutes"
+     ],
+     "group": "Change",
+     "src": "w054"
+    },
+    "g4w055": {
+     "o": 55,
+     "text": "transition",
+     "pos": "noun",
+     "def": "A transition is a change from one state, place, or activity to another.",
+     "syn": "shift, change, passage",
+     "ex": "It took a while for me to make the transition to the new school.",
+     "root": "Latin transire — trans (across) + ire (to go)",
+     "family": [
+      "transit",
+      "transitional",
+      "transitory",
+      "transitive"
+     ],
+     "group": "Change",
+     "src": "w055"
+    },
+    "g4w056": {
+     "o": 56,
+     "text": "launch",
+     "pos": "verb / noun",
+     "def": "To launch is to send something off or start something new, and a launch is that start.",
+     "syn": "start, begin, send off",
+     "ex": "The launch of the rocket drew a huge crowd.",
+     "root": "Latin lanceare — lancea (a light spear)",
+     "family": [
+      "launcher",
+      "launching",
+      "launched",
+      "lance"
+     ],
+     "group": "Start & stop",
+     "src": "w056"
+    },
+    "g4w057": {
+     "o": 57,
+     "text": "halt",
+     "pos": "verb / noun",
+     "def": "To halt is to stop, and a halt is a stop.",
+     "syn": "stop, pause, end",
+     "ex": "The bus came to a sudden halt at the red light.",
+     "root": "German halten — to hold, to stop",
+     "family": [
+      "halted",
+      "halting",
+      "haltingly"
+     ],
+     "group": "Start & stop",
+     "src": "w057"
+    },
+    "g4w058": {
+     "o": 58,
+     "text": "resume",
+     "pos": "verb",
+     "def": "To resume is to begin again after a pause.",
+     "syn": "continue, restart, renew",
+     "ex": "Class will resume after the fire drill.",
+     "root": "Latin resumere — re (again) + sumere (to take up)",
+     "family": [
+      "resumption",
+      "resumed",
+      "resuming",
+      "consume"
+     ],
+     "group": "Start & stop",
+     "src": "w058"
+    },
+    "g4w059": {
+     "o": 59,
+     "text": "abruptly",
+     "pos": "adverb",
+     "def": "Abruptly means suddenly and without warning.",
+     "syn": "suddenly, sharply, unexpectedly",
+     "ex": "The music stopped abruptly when the power went out.",
+     "root": "Latin abruptus — ab (off) + rumpere (to break)",
+     "family": [
+      "abrupt",
+      "abruptness",
+      "rupture",
+      "erupt"
+     ],
+     "group": "Start & stop",
+     "src": "w059"
+    },
+    "g4w060": {
+     "o": 60,
+     "text": "abolish",
+     "pos": "verb",
+     "def": "To abolish something is to end it completely, often by an official rule.",
+     "syn": "end, eliminate, cancel",
+     "ex": "The town voted to abolish the old law against skateboarding.",
+     "root": "Latin abolere — to destroy",
+     "family": [
+      "abolition",
+      "abolitionist",
+      "abolishment"
+     ],
+     "group": "Start & stop",
+     "src": "w060"
+    },
+    "g4w061": {
+     "o": 61,
+     "text": "obvious",
+     "pos": "adjective",
+     "def": "Something obvious is easy to see or understand.",
+     "syn": "clear, plain, evident",
+     "ex": "The answer was obvious once I saw the picture.",
+     "root": "Latin obvius — ob (in the way of) + via (road)",
+     "family": [
+      "obviously",
+      "obviousness",
+      "obviate"
+     ],
+     "group": "Clear & unclear",
+     "src": "w061"
+    },
+    "g4w062": {
+     "o": 62,
+     "text": "vague",
+     "pos": "adjective",
+     "def": "Something vague is not clear or exact.",
+     "syn": "unclear, fuzzy, hazy",
+     "ex": "I have only a vague memory of that trip.",
+     "root": "Latin vagus — wandering",
+     "family": [
+      "vaguely",
+      "vagueness",
+      "vagabond",
+      "vagrant"
+     ],
+     "group": "Clear & unclear",
+     "src": "w062"
+    },
+    "g4w063": {
+     "o": 63,
+     "text": "apparent",
+     "pos": "adjective",
+     "def": "If something is apparent, it is clear and easy to see.",
+     "syn": "evident, plain, clear",
+     "ex": "It was apparent from the muddy floor that someone had come inside.",
+     "root": "Latin apparere — ad (to) + parere (to appear)",
+     "family": [
+      "apparently",
+      "appear",
+      "appearance",
+      "apparition"
+     ],
+     "group": "Clear & unclear",
+     "src": "w063"
+    },
+    "g4w064": {
+     "o": 64,
+     "text": "baffle",
+     "pos": "verb",
+     "def": "To baffle someone is to confuse them so much that they cannot figure something out.",
+     "syn": "puzzle, confuse, bewilder",
+     "ex": "The magician's trick will baffle the whole audience.",
+     "family": [
+      "baffled",
+      "baffling",
+      "bafflement"
+     ],
+     "group": "Clear & unclear",
+     "src": "w064"
+    },
+    "g4w065": {
+     "o": 65,
+     "text": "clarify",
+     "pos": "verb",
+     "def": "To clarify is to make something easier to understand.",
+     "syn": "explain, simplify, illuminate",
+     "ex": "Can you clarify what you mean by that word?",
+     "root": "Latin clarus — clear",
+     "family": [
+      "clarity",
+      "clarification",
+      "clear",
+      "clearly"
+     ],
+     "group": "Clear & unclear",
+     "src": "w065"
+    },
+    "g4w066": {
+     "o": 66,
+     "text": "antique",
+     "pos": "noun / adjective",
+     "def": "An antique is something very old that is valued because of its age.",
+     "syn": "vintage, ancient, old",
+     "ex": "My grandmother keeps an antique clock in her hall.",
+     "root": "Latin antiquus — ante (before)",
+     "family": [
+      "antiquity",
+      "antiquated",
+      "antiquarian",
+      "antiques"
+     ],
+     "group": "Old & new",
+     "src": "w066"
+    },
+    "g4w067": {
+     "o": 67,
+     "text": "ancestor",
+     "pos": "noun",
+     "def": "An ancestor is a family member who lived long ago, before you.",
+     "syn": "forefather, forebear, predecessor",
+     "ex": "My ancestor sailed across the ocean more than two hundred years ago.",
+     "root": "Latin antecessor — ante (before) + cedere (to go)",
+     "family": [
+      "ancestral",
+      "ancestry",
+      "ancestors",
+      "ancestress"
+     ],
+     "group": "Old & new",
+     "src": "w067"
+    },
+    "g4w068": {
+     "o": 68,
+     "text": "tradition",
+     "pos": "noun",
+     "def": "A tradition is a custom or belief passed down from older people to younger ones.",
+     "syn": "custom, ritual, practice",
+     "ex": "Our family has a tradition of baking pies on the first snow day.",
+     "root": "Latin traditio — tradere (to hand over)",
+     "family": [
+      "traditional",
+      "traditionally",
+      "traditions",
+      "traditionalist"
+     ],
+     "group": "Old & new",
+     "src": "w068"
+    },
+    "g4w069": {
+     "o": 69,
+     "text": "obsolete",
+     "pos": "adjective",
+     "def": "Something obsolete is no longer used because something newer has replaced it.",
+     "syn": "outdated, outmoded, archaic",
+     "ex": "Rotary phones are obsolete because almost everyone uses a cell phone.",
+     "root": "Latin obsoletus — worn out",
+     "family": [
+      "obsolescence",
+      "obsolescent",
+      "obsoleteness"
+     ],
+     "group": "Old & new",
+     "src": "w069"
+    },
+    "g4w070": {
+     "o": 70,
+     "text": "novice",
+     "pos": "noun",
+     "def": "A novice is a person who is just beginning to learn something.",
+     "syn": "beginner, rookie, learner",
+     "ex": "As a novice chess player, I lost my first ten games.",
+     "root": "Latin novicius — novus (new)",
+     "family": [
+      "novel",
+      "novelty",
+      "innovate",
+      "renovate"
+     ],
+     "group": "Old & new",
+     "src": "w070"
+    },
+    "g4w071": {
+     "o": 71,
+     "text": "deceive",
+     "pos": "verb",
+     "def": "To deceive is to make someone believe something that is not true.",
+     "syn": "trick, fool, mislead",
+     "ex": "Magicians use quick hands to deceive the audience.",
+     "root": "Latin decipere — de (away) + capere (to take)",
+     "family": [
+      "deception",
+      "deceptive",
+      "deceit",
+      "deceiver"
+     ],
+     "group": "Truth & tricks",
+     "src": "w071"
+    },
+    "g4w072": {
+     "o": 72,
+     "text": "disguise",
+     "pos": "verb / noun",
+     "def": "To disguise is to change how something looks to hide what it really is, and a disguise is what you use to do that.",
+     "syn": "conceal, mask, camouflage",
+     "ex": "She wore a pirate disguise to the party.",
+     "root": "Old French desguiser — des- (away) + guise (way of dressing)",
+     "family": [
+      "guise",
+      "disguised",
+      "disguises"
+     ],
+     "group": "Truth & tricks",
+     "src": "w072"
+    },
+    "g4w073": {
+     "o": 73,
+     "text": "authentic",
+     "pos": "adjective",
+     "def": "Something authentic is real and not a copy.",
+     "syn": "genuine, real, true",
+     "ex": "The museum has an authentic dinosaur bone.",
+     "root": "Greek authentikos — genuine",
+     "family": [
+      "authenticity",
+      "authenticate",
+      "authentically",
+      "authenticated"
+     ],
+     "group": "Truth & tricks",
+     "src": "w073"
+    },
+    "g4w074": {
+     "o": 74,
+     "text": "reveal",
+     "pos": "verb",
+     "def": "To reveal is to show something that was hidden or secret.",
+     "syn": "disclose, uncover, expose",
+     "ex": "The magician will reveal what is hidden under the cloth.",
+     "root": "Latin revelare — re- (opposite of) + velum (veil)",
+     "family": [
+      "revelation",
+      "revealing",
+      "revealed",
+      "veil"
+     ],
+     "group": "Truth & tricks",
+     "src": "w074"
+    },
+    "g4w075": {
+     "o": 75,
+     "text": "illusion",
+     "pos": "noun",
+     "def": "An illusion is something that looks real but is not.",
+     "syn": "mirage, delusion, fantasy",
+     "ex": "The pond in the desert was only an illusion caused by the heat.",
+     "root": "Latin illusio — illudere (to mock)",
+     "family": [
+      "illusionist",
+      "illusory",
+      "illusions",
+      "delude"
+     ],
+     "group": "Truth & tricks",
+     "src": "w075"
+    },
+    "g4w076": {
+     "o": 76,
+     "text": "compromise",
+     "pos": "noun / verb",
+     "def": "A compromise is an agreement where each side gives up something, and to compromise is to reach that kind of agreement.",
+     "syn": "agreement, settlement, deal",
+     "ex": "We had to compromise and let each person pick one movie.",
+     "root": "Latin compromissum — com- (together) + promittere (to promise)",
+     "family": [
+      "compromised",
+      "compromising",
+      "compromiser",
+      "promise"
+     ],
+     "group": "Agree & argue",
+     "src": "w076"
+    },
+    "g4w077": {
+     "o": 77,
+     "text": "dispute",
+     "pos": "noun / verb",
+     "def": "A dispute is a serious disagreement, and to dispute is to say that something is wrong.",
+     "syn": "argument, quarrel, disagreement",
+     "ex": "I will not dispute the score because the referee was right.",
+     "root": "Latin disputare — dis- (apart) + putare (to think)",
+     "family": [
+      "disputed",
+      "disputable",
+      "disputant",
+      "indisputable"
+     ],
+     "group": "Agree & argue",
+     "src": "w077"
+    },
+    "g4w078": {
+     "o": 78,
+     "text": "persuade",
+     "pos": "verb",
+     "def": "To persuade is to convince someone to do or believe something by giving good reasons.",
+     "syn": "convince, sway, urge",
+     "ex": "I will try to persuade my parents to adopt a dog.",
+     "root": "Latin persuadere — per- (thoroughly) + suadere (to urge)",
+     "family": [
+      "persuasion",
+      "persuasive",
+      "persuasively",
+      "dissuade"
+     ],
+     "group": "Agree & argue",
+     "src": "w078"
+    },
+    "g4w079": {
+     "o": 79,
+     "text": "oppose",
+     "pos": "verb",
+     "def": "To oppose is to be against something and try to stop it.",
+     "syn": "resist, challenge, protest",
+     "ex": "Many neighbors oppose the plan to cut down the old oak tree.",
+     "root": "Latin opponere — ob- (against) + ponere (to place)",
+     "family": [
+      "opposition",
+      "opponent",
+      "opposite",
+      "opposed"
+     ],
+     "group": "Agree & argue",
+     "src": "w079"
+    },
+    "g4w080": {
+     "o": 80,
+     "text": "unanimous",
+     "pos": "adjective",
+     "def": "If a group is unanimous, every single person agrees.",
+     "syn": "united, undivided, agreed",
+     "ex": "The class was unanimous in choosing a picnic for the party.",
+     "root": "Latin unanimus — unus (one) + animus (mind)",
+     "family": [
+      "unanimously",
+      "unanimity",
+      "animated"
+     ],
+     "group": "Agree & argue",
+     "src": "w080"
+    },
+    "g4w081": {
+     "o": 81,
+     "text": "feeble",
+     "pos": "adjective",
+     "def": "Feeble means very weak.",
+     "syn": "weak, frail, puny",
+     "ex": "The sick puppy gave a feeble bark.",
+     "root": "Latin flebilis — flere (to weep)",
+     "family": [
+      "feebly",
+      "feebleness",
+      "enfeeble"
+     ],
+     "group": "Strong & weak",
+     "src": "w081"
+    },
+    "g4w082": {
+     "o": 82,
+     "text": "flimsy",
+     "pos": "adjective",
+     "def": "Something flimsy is thin or weak and can break easily.",
+     "syn": "fragile, frail, shaky",
+     "ex": "My flimsy umbrella broke in the wind.",
+     "family": [
+      "flimsily",
+      "flimsiness",
+      "flimsier"
+     ],
+     "group": "Strong & weak",
+     "src": "w082"
+    },
+    "g4w083": {
+     "o": 83,
+     "text": "vulnerable",
+     "pos": "adjective",
+     "def": "If you are vulnerable, you can be easily hurt or harmed.",
+     "syn": "exposed, defenseless, unprotected",
+     "ex": "Baby birds are vulnerable to hungry cats.",
+     "root": "Latin vulnerare — vulnus (wound)",
+     "family": [
+      "vulnerability",
+      "vulnerably",
+      "invulnerable"
+     ],
+     "group": "Strong & weak",
+     "src": "w083"
+    },
+    "g4w084": {
+     "o": 84,
+     "text": "vigor",
+     "pos": "noun",
+     "def": "Vigor is strong energy and healthy strength.",
+     "syn": "energy, strength, vitality",
+     "ex": "The puppy played with so much vigor that she wore us all out.",
+     "root": "Latin vigor — vigere (to be lively)",
+     "family": [
+      "vigorous",
+      "vigorously",
+      "invigorate",
+      "invigorating"
+     ],
+     "group": "Strong & weak",
+     "src": "w084"
+    },
+    "g4w085": {
+     "o": 85,
+     "text": "endure",
+     "pos": "verb",
+     "def": "To endure is to keep going through something hard or to last for a long time.",
+     "syn": "withstand, bear, last",
+     "ex": "Strong stone walls can endure for hundreds of years.",
+     "root": "Latin indurare — in- + durus (hard)",
+     "family": [
+      "endurance",
+      "enduring",
+      "durable",
+      "duration"
+     ],
+     "group": "Strong & weak",
+     "src": "w085"
+    },
+    "g4w086": {
+     "o": 86,
+     "text": "terrain",
+     "pos": "noun",
+     "def": "Terrain is the shape and features of an area of land.",
+     "syn": "ground, landscape, land",
+     "ex": "Mountain bikes are built for rough terrain.",
+     "root": "Latin terra — earth",
+     "family": [
+      "territory",
+      "terrestrial",
+      "terrace",
+      "extraterrestrial"
+     ],
+     "group": "Land & place",
+     "src": "w086"
+    },
+    "g4w087": {
+     "o": 87,
+     "text": "remote",
+     "pos": "adjective",
+     "def": "A remote place is very far away from towns and people.",
+     "syn": "distant, isolated, faraway",
+     "ex": "We camped in a remote valley with no houses for miles.",
+     "root": "Latin remotus — removere (to move away)",
+     "family": [
+      "remotely",
+      "remoteness",
+      "remove",
+      "removal"
+     ],
+     "group": "Land & place",
+     "src": "w087"
+    },
+    "g4w088": {
+     "o": 88,
+     "text": "vacant",
+     "pos": "adjective",
+     "def": "A vacant place is empty and not being used.",
+     "syn": "empty, unoccupied, unused",
+     "ex": "We played soccer in the vacant lot behind the school.",
+     "root": "Latin vacare — to be empty",
+     "family": [
+      "vacancy",
+      "vacate",
+      "vacation",
+      "evacuate"
+     ],
+     "group": "Land & place",
+     "src": "w088"
+    },
+    "g4w089": {
+     "o": 89,
+     "text": "fertile",
+     "pos": "adjective",
+     "def": "Fertile land has rich soil where plants grow well.",
+     "syn": "fruitful, productive, rich",
+     "ex": "Farmers love the fertile soil near the river.",
+     "root": "Latin fertilis — ferre (to bear)",
+     "family": [
+      "fertility",
+      "fertilize",
+      "fertilizer",
+      "infertile"
+     ],
+     "group": "Land & place",
+     "src": "w089"
+    },
+    "g4w090": {
+     "o": 90,
+     "text": "inhabit",
+     "pos": "verb",
+     "def": "To inhabit a place is to live there.",
+     "syn": "occupy, dwell, populate",
+     "ex": "Penguins inhabit the cold lands of Antarctica.",
+     "root": "Latin inhabitare — in- (in) + habitare (to dwell)",
+     "family": [
+      "inhabitant",
+      "habitat",
+      "habitation",
+      "uninhabited"
+     ],
+     "group": "Land & place",
+     "src": "w090"
+    },
+    "g4w091": {
+     "o": 91,
+     "text": "ally",
+     "pos": "noun / verb",
+     "def": "An ally is a person or group who helps and supports you, and to ally is to join with others for a goal.",
+     "syn": "partner, friend, supporter",
+     "ex": "Small countries sometimes ally with each other to stay strong.",
+     "root": "Latin alligare — ad (to) + ligare (to bind)",
+     "family": [
+      "alliance",
+      "allied",
+      "allies"
+     ],
+     "group": "People",
+     "src": "w091"
+    },
+    "g4w092": {
+     "o": 92,
+     "text": "rival",
+     "pos": "noun",
+     "def": "A rival is a person or team that competes against you.",
+     "syn": "competitor, opponent, challenger",
+     "ex": "Our soccer team plays our biggest rival on Saturday.",
+     "root": "Latin rivalis — rivus (stream)",
+     "family": [
+      "rivalry",
+      "rivals",
+      "rivaled"
+     ],
+     "group": "People",
+     "src": "w092"
+    },
+    "g4w093": {
+     "o": 93,
+     "text": "companion",
+     "pos": "noun",
+     "def": "A companion is someone who spends time or travels with you.",
+     "syn": "friend, partner, comrade",
+     "ex": "My dog is my best companion on walks.",
+     "root": "Latin com- (with) + panis (bread)",
+     "family": [
+      "company",
+      "accompany",
+      "companionship"
+     ],
+     "group": "People",
+     "src": "w093"
+    },
+    "g4w094": {
+     "o": 94,
+     "text": "citizen",
+     "pos": "noun",
+     "def": "A citizen is a person who belongs to a country or city and has rights there.",
+     "syn": "resident, national, native",
+     "ex": "A good citizen follows the rules and helps the community.",
+     "root": "Old French citeien — Latin civitas (city)",
+     "family": [
+      "citizenship",
+      "citizenry",
+      "civic",
+      "civil"
+     ],
+     "group": "People",
+     "src": "w094"
+    },
+    "g4w095": {
+     "o": 95,
+     "text": "volunteer",
+     "pos": "noun / verb",
+     "def": "A volunteer is a person who offers to do a job without being forced or paid, and to volunteer is to make that offer.",
+     "syn": "helper, aide, supporter",
+     "ex": "Every volunteer at the shelter walked a dog today.",
+     "root": "Latin voluntarius — voluntas (free will)",
+     "family": [
+      "voluntary",
+      "voluntarily",
+      "volunteers",
+      "volition"
+     ],
+     "group": "People",
+     "src": "w095"
+    },
+    "g4w096": {
+     "o": 96,
+     "text": "attempt",
+     "pos": "verb / noun",
+     "def": "To attempt is to try to do something, and an attempt is a try.",
+     "syn": "try, endeavor, undertake",
+     "ex": "On my third attempt, I finally landed the jump.",
+     "root": "Latin attemptare — ad (to) + temptare (to try)",
+     "family": [
+      "attempted",
+      "attempting",
+      "tempt",
+      "temptation"
+     ],
+     "group": "Effort",
+     "src": "w096"
+    },
+    "g4w097": {
+     "o": 97,
+     "text": "persevere",
+     "pos": "verb",
+     "def": "To persevere is to keep trying even when something is hard.",
+     "syn": "persist, continue, carry on",
+     "ex": "If you persevere at practicing the piano, you will get better.",
+     "root": "Latin perseverare — per- (through) + severus (strict)",
+     "family": [
+      "perseverance",
+      "persevering",
+      "persevered"
+     ],
+     "group": "Effort",
+     "src": "w097"
+    },
+    "g4w098": {
+     "o": 98,
+     "text": "strive",
+     "pos": "verb",
+     "def": "To strive is to try very hard to do or get something.",
+     "syn": "struggle, endeavor, aim",
+     "ex": "I strive to read ten pages every night.",
+     "root": "Old French estriver — to quarrel, to struggle",
+     "family": [
+      "strife",
+      "striving",
+      "striven",
+      "strove"
+     ],
+     "group": "Effort",
+     "src": "w098"
+    },
+    "g4w099": {
+     "o": 99,
+     "text": "diligent",
+     "pos": "adjective",
+     "def": "A diligent person works carefully and steadily.",
+     "syn": "hardworking, industrious, careful",
+     "ex": "Our diligent class cleaned the whole room before recess.",
+     "root": "Latin diligere — dis- (apart) + legere (to choose)",
+     "family": [
+      "diligence",
+      "diligently",
+      "intelligent"
+     ],
+     "group": "Effort",
+     "src": "w099"
+    },
+    "g4w100": {
+     "o": 100,
+     "text": "hardship",
+     "pos": "noun",
+     "def": "A hardship is something that makes life very hard, like losing food or a home.",
+     "syn": "difficulty, adversity, misfortune",
+     "ex": "The family faced real hardship during the long winter.",
+     "root": "Old English heard (hard) + -scipe (state or condition)",
+     "family": [
+      "hard",
+      "harden",
+      "hardy",
+      "hardly"
+     ],
+     "group": "Effort",
+     "src": "w100"
+    },
+    "g4w101": {
+     "o": 101,
+     "text": "peril",
+     "pos": "noun",
+     "def": "Peril is great danger.",
+     "syn": "danger, hazard, risk",
+     "ex": "The hikers were in peril when the storm closed in.",
+     "root": "Latin periculum — a trial, a danger",
+     "family": [
+      "perilous",
+      "perilously",
+      "imperil"
+     ],
+     "group": "Danger & safety",
+     "src": "w101"
+    },
+    "g4w102": {
+     "o": 102,
+     "text": "vigilant",
+     "pos": "adjective",
+     "def": "A vigilant person is watching carefully for danger.",
+     "syn": "watchful, alert, wary",
+     "ex": "Lifeguards must stay vigilant at the pool.",
+     "root": "Latin vigilare — to stay awake",
+     "family": [
+      "vigilance",
+      "vigilantly",
+      "vigil",
+      "vigilante"
+     ],
+     "group": "Danger & safety",
+     "src": "w102"
+    },
+    "g4w103": {
+     "o": 103,
+     "text": "cautious",
+     "pos": "adjective",
+     "def": "A cautious person is careful to avoid danger or mistakes.",
+     "syn": "careful, wary, prudent",
+     "ex": "Be cautious when you cross the icy bridge.",
+     "root": "Latin cautio — cavere (to be on guard)",
+     "family": [
+      "caution",
+      "cautiously",
+      "precaution",
+      "cautionary"
+     ],
+     "group": "Danger & safety",
+     "src": "w103"
+    },
+    "g4w104": {
+     "o": 104,
+     "text": "survive",
+     "pos": "verb",
+     "def": "To survive is to stay alive through danger or hardship.",
+     "syn": "live, outlast, pull through",
+     "ex": "Cactus plants survive in the desert with very little water.",
+     "root": "Latin supervivere — super (over) + vivere (to live)",
+     "family": [
+      "survival",
+      "survivor",
+      "surviving"
+     ],
+     "group": "Danger & safety",
+     "src": "w104"
+    },
+    "g4w105": {
+     "o": 105,
+     "text": "evade",
+     "pos": "verb",
+     "def": "To evade is to avoid or escape from someone or something, often by clever moves.",
+     "syn": "avoid, dodge, escape",
+     "ex": "The rabbit ran in zigzags to evade the fox.",
+     "root": "Latin evadere — e- (out) + vadere (to go)",
+     "family": [
+      "evasion",
+      "evasive",
+      "evasively"
+     ],
+     "group": "Danger & safety",
+     "src": "w105"
+    },
+    "g4w106": {
+     "o": 106,
+     "text": "observe",
+     "pos": "verb",
+     "def": "To observe is to watch carefully and notice details.",
+     "syn": "watch, notice, study",
+     "ex": "We observe the clouds each morning to track the weather.",
+     "root": "Latin observare — ob- (toward) + servare (to watch, keep)",
+     "family": [
+      "observation",
+      "observer",
+      "observatory",
+      "observant"
+     ],
+     "group": "Looking",
+     "src": "w106"
+    },
+    "g4w107": {
+     "o": 107,
+     "text": "glimpse",
+     "pos": "noun / verb",
+     "def": "A glimpse is a quick look at something, and to glimpse is to see something for just a moment.",
+     "syn": "glance, peek, sight",
+     "ex": "We might glimpse a deer through the trees if we stay quiet.",
+     "family": [
+      "glimpsed",
+      "glimpses",
+      "glimpsing"
+     ],
+     "group": "Looking",
+     "src": "w107"
+    },
+    "g4w108": {
+     "o": 108,
+     "text": "inspect",
+     "pos": "verb",
+     "def": "To inspect is to look at something closely to check it.",
+     "syn": "examine, check, survey",
+     "ex": "The teacher will inspect our science projects before the fair.",
+     "root": "Latin inspicere — in- (into) + specere (to look)",
+     "family": [
+      "inspection",
+      "inspector",
+      "spectator",
+      "spectacle"
+     ],
+     "group": "Looking",
+     "src": "w108"
+    },
+    "g4w109": {
+     "o": 109,
+     "text": "scrutinize",
+     "pos": "verb",
+     "def": "To scrutinize is to look at something very closely and carefully to find small details.",
+     "syn": "examine, study, investigate",
+     "ex": "The judge will scrutinize each painting before choosing a winner.",
+     "root": "Latin scrutari — to search, to examine",
+     "family": [
+      "scrutiny",
+      "scrutinizing",
+      "scrutinized",
+      "inscrutable"
+     ],
+     "group": "Looking",
+     "src": "w109"
+    },
+    "g4w110": {
+     "o": 110,
+     "text": "visible",
+     "pos": "adjective",
+     "def": "Something visible can be seen.",
+     "syn": "noticeable, evident, plain",
+     "ex": "Stars are only visible at night when the sky is clear.",
+     "root": "Latin visibilis — videre (to see)",
+     "family": [
+      "visibility",
+      "visibly",
+      "invisible",
+      "vision"
+     ],
+     "group": "Looking",
+     "src": "w110"
+    },
+    "g4w111": {
+     "o": 111,
+     "text": "essential",
+     "pos": "adjective",
+     "def": "Something essential is absolutely needed.",
+     "syn": "necessary, crucial, key",
+     "ex": "Water is essential for all living things.",
+     "root": "Latin essentia — esse (to be)",
+     "family": [
+      "essence",
+      "essentially",
+      "essentials"
+     ],
+     "group": "Importance",
+     "src": "w111"
+    },
+    "g4w112": {
+     "o": 112,
+     "text": "vital",
+     "pos": "adjective",
+     "def": "Something vital is extremely important or necessary for life.",
+     "syn": "crucial, critical, key",
+     "ex": "Sleep is vital for a growing body.",
+     "root": "Latin vitalis — vita (life)",
+     "family": [
+      "vitality",
+      "vitally",
+      "vitamin",
+      "vitals"
+     ],
+     "group": "Importance",
+     "src": "w112"
+    },
+    "g4w113": {
+     "o": 113,
+     "text": "trivial",
+     "pos": "adjective",
+     "def": "Something trivial is small and not important.",
+     "syn": "unimportant, minor, petty",
+     "ex": "Do not argue over trivial things like who sits by the window.",
+     "root": "Latin trivialis — trivium (a place where three roads meet)",
+     "family": [
+      "triviality",
+      "trivia",
+      "trivially"
+     ],
+     "group": "Importance",
+     "src": "w113"
+    },
+    "g4w114": {
+     "o": 114,
+     "text": "priority",
+     "pos": "noun",
+     "def": "A priority is something more important than other things that needs to be done first.",
+     "syn": "precedence, urgency, concern",
+     "ex": "Finishing homework is my top priority before I play.",
+     "root": "Latin prior — earlier",
+     "family": [
+      "prior",
+      "prioritize",
+      "priorities"
+     ],
+     "group": "Importance",
+     "src": "w114"
+    },
+    "g4w115": {
+     "o": 115,
+     "text": "emphasize",
+     "pos": "verb",
+     "def": "To emphasize is to give something extra attention to show that it is important.",
+     "syn": "stress, highlight, accentuate",
+     "ex": "Our teacher will emphasize the main points before the quiz.",
+     "root": "Greek emphasis — emphainein (to show)",
+     "family": [
+      "emphasis",
+      "emphatic",
+      "emphatically",
+      "emphasized"
+     ],
+     "group": "Importance",
+     "src": "w115"
+    },
+    "g4w116": {
+     "o": 116,
+     "text": "typical",
+     "pos": "adjective",
+     "def": "Typical means usual or normal for its kind.",
+     "syn": "usual, normal, ordinary",
+     "ex": "A typical lunch at our school has a sandwich and fruit.",
+     "root": "Greek typos — a mark or pattern",
+     "family": [
+      "type",
+      "typically",
+      "atypical",
+      "typify"
+     ],
+     "group": "Common & unusual",
+     "src": "w116"
+    },
+    "g4w117": {
+     "o": 117,
+     "text": "peculiar",
+     "pos": "adjective",
+     "def": "Something peculiar is strange or unusual in an odd way.",
+     "syn": "strange, odd, unusual",
+     "ex": "The soup had a peculiar taste that nobody could name.",
+     "root": "Latin peculiaris — of one's own",
+     "family": [
+      "peculiarity",
+      "peculiarly",
+      "peculiarities"
+     ],
+     "group": "Common & unusual",
+     "src": "w117"
+    },
+    "g4w118": {
+     "o": 118,
+     "text": "routine",
+     "pos": "noun",
+     "def": "A routine is the usual way you do things every day.",
+     "syn": "habit, schedule, pattern",
+     "ex": "My bedtime routine is to brush my teeth, read, and turn out the light.",
+     "root": "French routine — route (a path, a way)",
+     "family": [
+      "route",
+      "routinely",
+      "routines"
+     ],
+     "group": "Common & unusual",
+     "src": "w118"
+    },
+    "g4w119": {
+     "o": 119,
+     "text": "extraordinary",
+     "pos": "adjective",
+     "def": "Extraordinary means far beyond what is normal, and amazing.",
+     "syn": "remarkable, amazing, exceptional",
+     "ex": "The gymnast's extraordinary leap amazed the crowd.",
+     "root": "Latin extraordinarius — extra (outside) + ordo (order)",
+     "family": [
+      "extraordinarily",
+      "ordinary",
+      "ordinarily",
+      "order"
+     ],
+     "group": "Common & unusual",
+     "src": "w119"
+    },
+    "g4w120": {
+     "o": 120,
+     "text": "rarely",
+     "pos": "adverb",
+     "def": "Rarely means not often.",
+     "syn": "seldom, infrequently",
+     "ex": "It rarely snows in our town, so every flake is exciting.",
+     "root": "Latin rarus — thin, scarce",
+     "family": [
+      "rare",
+      "rarity",
+      "rareness",
+      "rarefy"
+     ],
+     "group": "Common & unusual",
+     "src": "w120"
+    },
+    "g4w121": {
+     "o": 121,
+     "text": "patient",
+     "pos": "adjective / noun",
+     "def": "Patient means able to wait calmly, and a patient is also a person getting care from a doctor.",
+     "syn": "calm, tolerant, understanding",
+     "ex": "The nurse checked on the patient every hour.",
+     "root": "Latin patiens — pati (to suffer, to endure)",
+     "family": [
+      "patience",
+      "patiently",
+      "impatient",
+      "impatience"
+     ],
+     "group": "Two-meaning words",
+     "src": "w121"
+    },
+    "g4w122": {
+     "o": 122,
+     "text": "bark",
+     "pos": "noun / verb",
+     "def": "A bark is the loud sound a dog makes, and bark is also the rough outer layer of a tree.",
+     "syn": "yap, woof",
+     "ex": "The bark of the old oak tree felt rough under my hand.",
+     "family": [
+      "barked",
+      "barking",
+      "barker"
+     ],
+     "group": "Two-meaning words",
+     "src": "w122"
+    },
+    "g4w123": {
+     "o": 123,
+     "text": "fine",
+     "pos": "adjective / noun",
+     "def": "Fine can mean very good or very thin, and a fine is money you pay as a punishment.",
+     "syn": "excellent, splendid, superb",
+     "ex": "The driver had to pay a fine for going too fast.",
+     "root": "Old French fin — Latin finis (end)",
+     "family": [
+      "finish",
+      "final",
+      "finale",
+      "refine"
+     ],
+     "group": "Two-meaning words",
+     "src": "w123"
+    },
+    "g4w124": {
+     "o": 124,
+     "text": "sentence",
+     "pos": "noun / verb",
+     "def": "A sentence is a group of words that tells a complete thought, and it is also the punishment a judge gives to someone who broke the law.",
+     "syn": "statement, penalty, punishment",
+     "ex": "The judge gave the thief a light sentence.",
+     "root": "Latin sententia — sentire (to feel, to think)",
+     "family": [
+      "sentiment",
+      "sentimental",
+      "consent",
+      "assent"
+     ],
+     "group": "Two-meaning words",
+     "src": "w124"
+    },
+    "g4w125": {
+     "o": 125,
+     "text": "draft",
+     "pos": "noun / verb",
+     "def": "A draft is an early version of something you write, and it is also a stream of cold air in a room.",
+     "syn": "outline, sketch, version",
+     "ex": "A cold draft blew in under the door and made me shiver.",
+     "root": "Old English dragan — to draw, to drag",
+     "family": [
+      "drafted",
+      "draw",
+      "drag",
+      "draftsman"
+     ],
+     "group": "Two-meaning words",
+     "src": "w125"
+    }
+   }
+  },
+  "g6": {
+   "label": "6th grade",
+   "items": {
+    "g6w001": {
+     "o": 1,
+     "text": "copious",
+     "pos": "adjective",
+     "def": "Very large in amount; more than plenty.",
+     "syn": "abundant, plentiful",
+     "ex": "She took copious notes during the lecture.",
+     "group": "How much",
+     "src": "w001"
+    },
+    "g6w002": {
+     "o": 2,
+     "text": "sparse",
+     "pos": "adjective",
+     "def": "Thinly scattered; few and far apart.",
+     "syn": "scanty, thin",
+     "ex": "The old man's hair had grown sparse.",
+     "group": "How much",
+     "src": "w002"
+    },
+    "g6w003": {
+     "o": 3,
+     "text": "ample",
+     "pos": "adjective",
+     "def": "Enough, with some to spare.",
+     "syn": "plenty, sufficient",
+     "ex": "We had ample time to finish before dinner.",
+     "group": "How much",
+     "src": "w003"
+    },
+    "g6w004": {
+     "o": 4,
+     "text": "meager",
+     "pos": "adjective",
+     "def": "Very small in amount; barely enough.",
+     "syn": "skimpy, scant",
+     "ex": "He saved his meager allowance for three months to buy the book.",
+     "group": "How much",
+     "src": "w004"
+    },
+    "g6w005": {
+     "o": 5,
+     "text": "surplus",
+     "pos": "noun",
+     "def": "An amount left over beyond what is needed.",
+     "syn": "extra, excess",
+     "ex": "The bake sale ended with a surplus of cookies.",
+     "group": "How much",
+     "src": "w005"
+    },
+    "g6w006": {
+     "o": 6,
+     "text": "colossal",
+     "pos": "adjective",
+     "def": "Extremely huge.",
+     "syn": "gigantic, enormous",
+     "ex": "Building the bridge was a colossal project.",
+     "group": "Size & degree",
+     "src": "w006"
+    },
+    "g6w007": {
+     "o": 7,
+     "text": "minute",
+     "pos": "adjective (say: my-NOOT)",
+     "def": "Extremely small; tiny.",
+     "syn": "tiny, microscopic",
+     "ex": "She checked the map for even the most minute details.",
+     "group": "Size & degree",
+     "src": "w007"
+    },
+    "g6w008": {
+     "o": 8,
+     "text": "expansive",
+     "pos": "adjective",
+     "def": "Covering a wide area; broad.",
+     "syn": "wide, sweeping",
+     "ex": "The hotel room had an expansive view of the bay.",
+     "group": "Size & degree",
+     "src": "w008"
+    },
+    "g6w009": {
+     "o": 9,
+     "text": "negligible",
+     "pos": "adjective",
+     "def": "So small that it does not matter.",
+     "syn": "insignificant, tiny",
+     "ex": "The difference in price was negligible.",
+     "group": "Size & degree",
+     "src": "w009"
+    },
+    "g6w010": {
+     "o": 10,
+     "text": "substantial",
+     "pos": "adjective",
+     "def": "Large in amount, size, or importance.",
+     "syn": "considerable, sizable",
+     "ex": "He made a substantial improvement in his handwriting this year.",
+     "group": "Size & degree",
+     "src": "w010"
+    },
+    "g6w011": {
+     "o": 11,
+     "text": "brisk",
+     "pos": "adjective",
+     "def": "Quick and full of energy.",
+     "syn": "lively, quick",
+     "ex": "We took a brisk walk before breakfast.",
+     "group": "Speed",
+     "src": "w011"
+    },
+    "g6w012": {
+     "o": 12,
+     "text": "lethargic",
+     "pos": "adjective",
+     "def": "Very slow and lacking energy.",
+     "syn": "sluggish, drowsy",
+     "ex": "The heat made everyone feel lethargic.",
+     "group": "Speed",
+     "src": "w012"
+    },
+    "g6w013": {
+     "o": 13,
+     "text": "hasten",
+     "pos": "verb",
+     "def": "To hurry; to make something happen sooner.",
+     "syn": "hurry, rush",
+     "ex": "We hastened to finish our chores before the guests arrived.",
+     "group": "Speed",
+     "src": "w013"
+    },
+    "g6w014": {
+     "o": 14,
+     "text": "linger",
+     "pos": "verb",
+     "def": "To stay longer than needed; to be slow to leave.",
+     "syn": "stay, dawdle",
+     "ex": "The smell of popcorn lingered in the kitchen.",
+     "group": "Speed",
+     "src": "w014"
+    },
+    "g6w015": {
+     "o": 15,
+     "text": "abrupt",
+     "pos": "adjective",
+     "def": "Sudden and unexpected.",
+     "syn": "sudden, hasty",
+     "ex": "The bus came to an abrupt stop.",
+     "group": "Speed",
+     "src": "w015"
+    },
+    "g6w016": {
+     "o": 16,
+     "text": "assert",
+     "pos": "verb",
+     "def": "To state something firmly and with confidence.",
+     "syn": "declare, insist",
+     "ex": "She asserted that the answer in the book was wrong.",
+     "group": "Ways of saying",
+     "src": "w016"
+    },
+    "g6w017": {
+     "o": 17,
+     "text": "inquire",
+     "pos": "verb",
+     "def": "To ask for information.",
+     "syn": "ask, question",
+     "ex": "He called the library to inquire about its hours.",
+     "group": "Ways of saying",
+     "src": "w017"
+    },
+    "g6w018": {
+     "o": 18,
+     "text": "elaborate",
+     "pos": "verb (e-LAB-or-ate) / adjective (e-LAB-or-it)",
+     "def": "To explain with more detail; also, having many carefully made parts.",
+     "syn": "expand; detailed",
+     "ex": "They planned an elaborate surprise party.",
+     "group": "Ways of saying",
+     "src": "w018"
+    },
+    "g6w019": {
+     "o": 19,
+     "text": "retort",
+     "pos": "verb / noun",
+     "def": "To answer back quickly in a sharp or clever way.",
+     "syn": "snap back, counter",
+     "ex": "His quick retort made the whole table laugh.",
+     "group": "Ways of saying",
+     "src": "w019"
+    },
+    "g6w020": {
+     "o": 20,
+     "text": "proclaim",
+     "pos": "verb",
+     "def": "To announce something publicly and proudly.",
+     "syn": "announce, declare",
+     "ex": "The mayor proclaimed Saturday a town holiday.",
+     "group": "Ways of saying",
+     "src": "w020"
+    },
+    "g6w021": {
+     "o": 21,
+     "text": "contemplate",
+     "pos": "verb",
+     "def": "To think about something deeply and for a long time.",
+     "syn": "ponder, consider",
+     "ex": "She contemplated the painting in silence.",
+     "group": "Thinking",
+     "src": "w021"
+    },
+    "g6w022": {
+     "o": 22,
+     "text": "speculate",
+     "pos": "verb",
+     "def": "To guess about something without having all the facts.",
+     "syn": "guess, theorize",
+     "ex": "We can only speculate about who left the note.",
+     "group": "Thinking",
+     "src": "w022"
+    },
+    "g6w023": {
+     "o": 23,
+     "text": "infer",
+     "pos": "verb",
+     "def": "To figure something out from clues instead of being told.",
+     "syn": "deduce, gather",
+     "ex": "From her muddy boots, I inferred she had been in the garden.",
+     "group": "Thinking",
+     "src": "w023"
+    },
+    "g6w024": {
+     "o": 24,
+     "text": "deduce",
+     "pos": "verb",
+     "def": "To reach an answer by reasoning from the facts you have.",
+     "syn": "conclude, reason",
+     "ex": "The detective deduced that the thief was left-handed.",
+     "group": "Thinking",
+     "src": "w024"
+    },
+    "g6w025": {
+     "o": 25,
+     "text": "recollect",
+     "pos": "verb",
+     "def": "To remember something, often with effort.",
+     "syn": "recall, remember",
+     "ex": "I cannot recollect where we parked.",
+     "group": "Thinking",
+     "src": "w025"
+    },
+    "g6w026": {
+     "o": 26,
+     "text": "audacious",
+     "pos": "adjective",
+     "def": "Extremely bold and daring, even shocking.",
+     "syn": "daring, fearless",
+     "ex": "It was an audacious plan to cross the ocean in a rowboat.",
+     "group": "Courage & fear",
+     "src": "w026"
+    },
+    "g6w027": {
+     "o": 27,
+     "text": "apprehensive",
+     "pos": "adjective",
+     "def": "Worried that something bad may happen.",
+     "syn": "uneasy, nervous",
+     "ex": "He was apprehensive about his first day at the new co-op.",
+     "group": "Courage & fear",
+     "src": "w027"
+    },
+    "g6w028": {
+     "o": 28,
+     "text": "valiant",
+     "pos": "adjective",
+     "def": "Very brave, especially when things are hard.",
+     "syn": "courageous, heroic",
+     "ex": "The team lost, but it was a valiant try.",
+     "group": "Courage & fear",
+     "src": "w028"
+    },
+    "g6w029": {
+     "o": 29,
+     "text": "daunting",
+     "pos": "adjective",
+     "def": "Seeming so hard or frightening that it discourages you.",
+     "syn": "intimidating, overwhelming",
+     "ex": "The thousand-piece puzzle looked daunting at first.",
+     "group": "Courage & fear",
+     "src": "w029"
+    },
+    "g6w030": {
+     "o": 30,
+     "text": "reluctant",
+     "pos": "adjective",
+     "def": "Not willing; slow to do something because you don't want to.",
+     "syn": "unwilling, hesitant",
+     "ex": "He was reluctant to jump into the cold pool.",
+     "group": "Courage & fear",
+     "src": "w030"
+    },
+    "g6w031": {
+     "o": 31,
+     "text": "elated",
+     "pos": "adjective",
+     "def": "Extremely happy and excited.",
+     "syn": "overjoyed, thrilled",
+     "ex": "She was elated to win first place.",
+     "group": "Moods",
+     "src": "w031"
+    },
+    "g6w032": {
+     "o": 32,
+     "text": "serene",
+     "pos": "adjective",
+     "def": "Calm, peaceful, and untroubled.",
+     "syn": "calm, tranquil",
+     "ex": "The lake was serene at sunrise.",
+     "group": "Moods",
+     "src": "w032"
+    },
+    "g6w033": {
+     "o": 33,
+     "text": "melancholy",
+     "pos": "adjective / noun",
+     "def": "Sad in a quiet, thoughtful way; a quiet sadness.",
+     "syn": "sorrowful, gloomy",
+     "ex": "The slow song had a melancholy sound.",
+     "group": "Moods",
+     "src": "w033"
+    },
+    "g6w034": {
+     "o": 34,
+     "text": "agitated",
+     "pos": "adjective",
+     "def": "Upset, nervous, and unable to stay calm.",
+     "syn": "upset, disturbed",
+     "ex": "The delayed passengers grew agitated.",
+     "group": "Moods",
+     "src": "w034"
+    },
+    "g6w035": {
+     "o": 35,
+     "text": "irritable",
+     "pos": "adjective",
+     "def": "Easily annoyed.",
+     "syn": "grumpy, cranky",
+     "ex": "Skipping lunch makes me irritable.",
+     "group": "Moods",
+     "src": "w035"
+    },
+    "g6w036": {
+     "o": 36,
+     "text": "sincere",
+     "pos": "adjective",
+     "def": "Honest and real; not pretending.",
+     "syn": "genuine, heartfelt",
+     "ex": "His thank-you note was short but sincere.",
+     "group": "Good character",
+     "src": "w036"
+    },
+    "g6w037": {
+     "o": 37,
+     "text": "steadfast",
+     "pos": "adjective",
+     "def": "Firm and unchanging in loyalty or purpose.",
+     "syn": "loyal, unwavering",
+     "ex": "He remained a steadfast friend through hard times.",
+     "group": "Good character",
+     "src": "w037"
+    },
+    "g6w038": {
+     "o": 38,
+     "text": "benevolent",
+     "pos": "adjective",
+     "def": "Kind and eager to do good for others.",
+     "syn": "kind, charitable",
+     "ex": "The benevolent king lowered the taxes.",
+     "group": "Good character",
+     "src": "w038"
+    },
+    "g6w039": {
+     "o": 39,
+     "text": "humble",
+     "pos": "adjective",
+     "def": "Not bragging; not thinking you are better than others.",
+     "syn": "modest, unassuming",
+     "ex": "She was humble about winning and praised the other team.",
+     "group": "Good character",
+     "src": "w039"
+    },
+    "g6w040": {
+     "o": 40,
+     "text": "diligent",
+     "pos": "adjective",
+     "def": "Working hard and carefully.",
+     "syn": "hardworking, careful",
+     "ex": "Diligent practice made him a better pianist.",
+     "group": "Good character",
+     "src": "w040"
+    },
+    "g6w041": {
+     "o": 41,
+     "text": "arrogant",
+     "pos": "adjective",
+     "def": "Acting as if you are better or more important than others.",
+     "syn": "conceited, haughty",
+     "ex": "Nobody likes an arrogant winner.",
+     "group": "Poor character",
+     "src": "w041"
+    },
+    "g6w042": {
+     "o": 42,
+     "text": "obstinate",
+     "pos": "adjective",
+     "def": "Stubbornly refusing to change, no matter what.",
+     "syn": "stubborn, headstrong",
+     "ex": "He was too obstinate to admit his mistake.",
+     "group": "Poor character",
+     "src": "w042"
+    },
+    "g6w043": {
+     "o": 43,
+     "text": "deceitful",
+     "pos": "adjective",
+     "def": "Dishonest; tricking people by hiding the truth.",
+     "syn": "dishonest, sneaky",
+     "ex": "Copying someone's answers is deceitful.",
+     "group": "Poor character",
+     "src": "w043"
+    },
+    "g6w044": {
+     "o": 44,
+     "text": "miserly",
+     "pos": "adjective",
+     "def": "Hating to spend or share money; stingy.",
+     "syn": "stingy, tightfisted",
+     "ex": "The miserly man kept his fortune hidden under the floor.",
+     "group": "Poor character",
+     "src": "w044"
+    },
+    "g6w045": {
+     "o": 45,
+     "text": "indolent",
+     "pos": "adjective",
+     "def": "Lazy; avoiding work or effort.",
+     "syn": "lazy, idle",
+     "ex": "The indolent student left everything until the last minute.",
+     "group": "Poor character",
+     "src": "w045"
+    },
+    "g6w046": {
+     "o": 46,
+     "text": "bolster",
+     "pos": "verb",
+     "def": "To support or make stronger.",
+     "syn": "strengthen, support",
+     "ex": "A good breakfast will bolster your energy for the test.",
+     "group": "Help & harm",
+     "src": "w046"
+    },
+    "g6w047": {
+     "o": 47,
+     "text": "hinder",
+     "pos": "verb",
+     "def": "To make something harder to do; to slow down.",
+     "syn": "hamper, block",
+     "ex": "Heavy traffic hindered our trip to the airport.",
+     "group": "Help & harm",
+     "src": "w047"
+    },
+    "g6w048": {
+     "o": 48,
+     "text": "preserve",
+     "pos": "verb",
+     "def": "To keep safe from harm; to keep something the way it is.",
+     "syn": "protect, save",
+     "ex": "We preserve peaches in jars every summer.",
+     "group": "Help & harm",
+     "src": "w048"
+    },
+    "g6w049": {
+     "o": 49,
+     "text": "demolish",
+     "pos": "verb",
+     "def": "To destroy completely.",
+     "syn": "destroy, wreck",
+     "ex": "The hungry team demolished three pizzas.",
+     "group": "Help & harm",
+     "src": "w049"
+    },
+    "g6w050": {
+     "o": 50,
+     "text": "undermine",
+     "pos": "verb",
+     "def": "To weaken something slowly or secretly.",
+     "syn": "weaken, sabotage",
+     "ex": "Constant teasing can undermine a person's confidence.",
+     "group": "Help & harm",
+     "src": "w050"
+    },
+    "g6w051": {
+     "o": 51,
+     "text": "modify",
+     "pos": "verb",
+     "def": "To change something slightly, usually to improve it.",
+     "syn": "adjust, alter",
+     "ex": "We modified the recipe to make it dairy-free.",
+     "group": "Change",
+     "src": "w051"
+    },
+    "g6w052": {
+     "o": 52,
+     "text": "amplify",
+     "pos": "verb",
+     "def": "To make louder, larger, or stronger.",
+     "syn": "increase, magnify",
+     "ex": "The microphone amplified her voice.",
+     "group": "Change",
+     "src": "w052"
+    },
+    "g6w053": {
+     "o": 53,
+     "text": "dwindle",
+     "pos": "verb",
+     "def": "To slowly become smaller or fewer.",
+     "syn": "shrink, decrease",
+     "ex": "Our supply of firewood dwindled as the night went on.",
+     "group": "Change",
+     "src": "w053"
+    },
+    "g6w054": {
+     "o": 54,
+     "text": "evolve",
+     "pos": "verb",
+     "def": "To change and develop slowly over time.",
+     "syn": "develop, progress",
+     "ex": "His sketches evolved into a full comic book.",
+     "group": "Change",
+     "src": "w054"
+    },
+    "g6w055": {
+     "o": 55,
+     "text": "restore",
+     "pos": "verb",
+     "def": "To bring something back to the way it was.",
+     "syn": "repair, renew",
+     "ex": "He restored the rusty bike until it looked new.",
+     "group": "Change",
+     "src": "w055"
+    },
+    "g6w056": {
+     "o": 56,
+     "text": "commence",
+     "pos": "verb",
+     "def": "To begin.",
+     "syn": "begin, start",
+     "ex": "The ceremony will commence at noon.",
+     "group": "Start & stop",
+     "src": "w056"
+    },
+    "g6w057": {
+     "o": 57,
+     "text": "cease",
+     "pos": "verb",
+     "def": "To stop.",
+     "syn": "stop, end",
+     "ex": "The rain ceased just before the game.",
+     "group": "Start & stop",
+     "src": "w057"
+    },
+    "g6w058": {
+     "o": 58,
+     "text": "resume",
+     "pos": "verb",
+     "def": "To begin again after a pause.",
+     "syn": "continue, restart",
+     "ex": "Class will resume after lunch.",
+     "group": "Start & stop",
+     "src": "w058"
+    },
+    "g6w059": {
+     "o": 59,
+     "text": "suspend",
+     "pos": "verb",
+     "def": "To stop for a while; also, to hang from above.",
+     "syn": "pause; hang",
+     "ex": "The game was suspended because of lightning.",
+     "group": "Start & stop",
+     "src": "w059"
+    },
+    "g6w060": {
+     "o": 60,
+     "text": "persevere",
+     "pos": "verb",
+     "def": "To keep trying in spite of difficulty.",
+     "syn": "persist, endure",
+     "ex": "She persevered until she solved the last problem.",
+     "group": "Start & stop",
+     "src": "w060"
+    },
+    "g6w061": {
+     "o": 61,
+     "text": "evident",
+     "pos": "adjective",
+     "def": "Easy to see or understand; clear.",
+     "syn": "obvious, plain",
+     "ex": "Her relief was evident to everyone.",
+     "group": "Clear & unclear",
+     "src": "w061"
+    },
+    "g6w062": {
+     "o": 62,
+     "text": "vague",
+     "pos": "adjective",
+     "def": "Not clear or definite.",
+     "syn": "unclear, hazy",
+     "ex": "I have a vague memory of that vacation.",
+     "group": "Clear & unclear",
+     "src": "w062"
+    },
+    "g6w063": {
+     "o": 63,
+     "text": "precise",
+     "pos": "adjective",
+     "def": "Exact and accurate.",
+     "syn": "exact, accurate",
+     "ex": "Baking requires precise measurements.",
+     "group": "Clear & unclear",
+     "src": "w063"
+    },
+    "g6w064": {
+     "o": 64,
+     "text": "ambiguous",
+     "pos": "adjective",
+     "def": "Able to be understood in more than one way; unclear.",
+     "syn": "unclear, vague",
+     "ex": "His ambiguous answer left us wondering what he meant.",
+     "group": "Clear & unclear",
+     "src": "w064"
+    },
+    "g6w065": {
+     "o": 65,
+     "text": "obscure",
+     "pos": "adjective / verb",
+     "def": "Not well known or hard to see; also, to hide from view.",
+     "syn": "hidden, unknown",
+     "ex": "The answer was in an obscure old book.",
+     "group": "Clear & unclear",
+     "src": "w065"
+    },
+    "g6w066": {
+     "o": 66,
+     "text": "archaic",
+     "pos": "adjective",
+     "def": "Very old and no longer in common use.",
+     "syn": "outdated, ancient",
+     "ex": "\"Thou\" is an archaic word for \"you.\"",
+     "group": "Old & new",
+     "src": "w066"
+    },
+    "g6w067": {
+     "o": 67,
+     "text": "contemporary",
+     "pos": "adjective",
+     "def": "Belonging to the present time; also, living at the same time.",
+     "syn": "modern, current",
+     "ex": "The museum shows contemporary art.",
+     "group": "Old & new",
+     "src": "w067"
+    },
+    "g6w068": {
+     "o": 68,
+     "text": "innovative",
+     "pos": "adjective",
+     "def": "Using new ideas or methods.",
+     "syn": "inventive, original",
+     "ex": "The company is known for its innovative designs.",
+     "group": "Old & new",
+     "src": "w068"
+    },
+    "g6w069": {
+     "o": 69,
+     "text": "antique",
+     "pos": "noun / adjective",
+     "def": "An old and valuable object; old and valuable.",
+     "syn": "vintage, old-fashioned",
+     "ex": "Grandma's antique clock still keeps perfect time.",
+     "group": "Old & new",
+     "src": "w069"
+    },
+    "g6w070": {
+     "o": 70,
+     "text": "obsolete",
+     "pos": "adjective",
+     "def": "No longer used because something newer has replaced it.",
+     "syn": "outdated, out-of-date",
+     "ex": "Smartphones made many paper maps obsolete.",
+     "group": "Old & new",
+     "src": "w070"
+    },
+    "g6w071": {
+     "o": 71,
+     "text": "authentic",
+     "pos": "adjective",
+     "def": "Real and true; not a copy.",
+     "syn": "genuine, real",
+     "ex": "The restaurant serves authentic Mexican food.",
+     "group": "Truth & tricks",
+     "src": "w071"
+    },
+    "g6w072": {
+     "o": 72,
+     "text": "counterfeit",
+     "pos": "adjective / noun",
+     "def": "Made to look real in order to fool people; a fake.",
+     "syn": "fake, forged",
+     "ex": "The cashier spotted the counterfeit bill.",
+     "group": "Truth & tricks",
+     "src": "w072"
+    },
+    "g6w073": {
+     "o": 73,
+     "text": "deceive",
+     "pos": "verb",
+     "def": "To make someone believe something that is not true.",
+     "syn": "trick, fool",
+     "ex": "The magician deceived the audience with a hidden card.",
+     "group": "Truth & tricks",
+     "src": "w073"
+    },
+    "g6w074": {
+     "o": 74,
+     "text": "conceal",
+     "pos": "verb",
+     "def": "To hide; to keep secret.",
+     "syn": "hide, cover",
+     "ex": "She concealed the gift behind her back.",
+     "group": "Truth & tricks",
+     "src": "w074"
+    },
+    "g6w075": {
+     "o": 75,
+     "text": "divulge",
+     "pos": "verb",
+     "def": "To tell something that was secret.",
+     "syn": "reveal, disclose",
+     "ex": "He refused to divulge the surprise ending.",
+     "group": "Truth & tricks",
+     "src": "w075"
+    },
+    "g6w076": {
+     "o": 76,
+     "text": "consent",
+     "pos": "verb / noun",
+     "def": "To agree to something; permission.",
+     "syn": "agree, permit",
+     "ex": "You need a parent's consent for the field trip.",
+     "group": "Agree & argue",
+     "src": "w076"
+    },
+    "g6w077": {
+     "o": 77,
+     "text": "contradict",
+     "pos": "verb",
+     "def": "To say the opposite; to disagree with.",
+     "syn": "deny, dispute",
+     "ex": "The two witnesses contradicted each other.",
+     "group": "Agree & argue",
+     "src": "w077"
+    },
+    "g6w078": {
+     "o": 78,
+     "text": "dispute",
+     "pos": "noun / verb",
+     "def": "An argument or disagreement; to argue about something.",
+     "syn": "argument, quarrel",
+     "ex": "The umpire settled the dispute at home plate.",
+     "group": "Agree & argue",
+     "src": "w078"
+    },
+    "g6w079": {
+     "o": 79,
+     "text": "concede",
+     "pos": "verb",
+     "def": "To admit that something is true, often unwillingly; also, to give up.",
+     "syn": "admit, yield",
+     "ex": "She conceded the chess match after losing her queen.",
+     "group": "Agree & argue",
+     "src": "w079"
+    },
+    "g6w080": {
+     "o": 80,
+     "text": "compromise",
+     "pos": "noun / verb",
+     "def": "An agreement where each side gives up something.",
+     "syn": "deal, middle ground",
+     "ex": "We reached a compromise about whose turn it was.",
+     "group": "Agree & argue",
+     "src": "w080"
+    },
+    "g6w081": {
+     "o": 81,
+     "text": "robust",
+     "pos": "adjective",
+     "def": "Strong and healthy; sturdily built.",
+     "syn": "sturdy, hardy",
+     "ex": "The table is robust enough to stand on.",
+     "group": "Strong & weak",
+     "src": "w081"
+    },
+    "g6w082": {
+     "o": 82,
+     "text": "brittle",
+     "pos": "adjective",
+     "def": "Hard but easily broken or snapped.",
+     "syn": "breakable, fragile",
+     "ex": "The dry twigs were brittle and snapped underfoot.",
+     "group": "Strong & weak",
+     "src": "w082"
+    },
+    "g6w083": {
+     "o": 83,
+     "text": "feeble",
+     "pos": "adjective",
+     "def": "Very weak.",
+     "syn": "weak, frail",
+     "ex": "He gave a feeble excuse for being late.",
+     "group": "Strong & weak",
+     "src": "w083"
+    },
+    "g6w084": {
+     "o": 84,
+     "text": "rigid",
+     "pos": "adjective",
+     "def": "Stiff and not bending; also, very strict.",
+     "syn": "stiff, firm",
+     "ex": "The camp has rigid rules about bedtime.",
+     "group": "Strong & weak",
+     "src": "w084"
+    },
+    "g6w085": {
+     "o": 85,
+     "text": "resilient",
+     "pos": "adjective",
+     "def": "Able to recover quickly after difficulty.",
+     "syn": "tough, adaptable",
+     "ex": "Children are often more resilient than adults expect.",
+     "group": "Strong & weak",
+     "src": "w085"
+    },
+    "g6w086": {
+     "o": 86,
+     "text": "terrain",
+     "pos": "noun",
+     "def": "The surface features of an area of land.",
+     "syn": "landscape, ground",
+     "ex": "The rocky terrain slowed the hikers down.",
+     "group": "Land & place",
+     "src": "w086"
+    },
+    "g6w087": {
+     "o": 87,
+     "text": "perimeter",
+     "pos": "noun",
+     "def": "The outer edge or boundary of an area.",
+     "syn": "border, edge",
+     "ex": "A fence runs around the perimeter of the playground.",
+     "group": "Land & place",
+     "src": "w087"
+    },
+    "g6w088": {
+     "o": 88,
+     "text": "summit",
+     "pos": "noun",
+     "def": "The highest point of a mountain.",
+     "syn": "peak, top",
+     "ex": "We reached the summit just before sunset.",
+     "group": "Land & place",
+     "src": "w088"
+    },
+    "g6w089": {
+     "o": 89,
+     "text": "vicinity",
+     "pos": "noun",
+     "def": "The area nearby.",
+     "syn": "neighborhood, surroundings",
+     "ex": "There are three parks in the vicinity of our house.",
+     "group": "Land & place",
+     "src": "w089"
+    },
+    "g6w090": {
+     "o": 90,
+     "text": "frontier",
+     "pos": "noun",
+     "def": "The edge of settled land; the limit of what is known.",
+     "syn": "borderland, edge",
+     "ex": "The deep ocean is one of the last frontiers on Earth.",
+     "group": "Land & place",
+     "src": "w090"
+    },
+    "g6w091": {
+     "o": 91,
+     "text": "descendant",
+     "pos": "noun",
+     "def": "A person or animal that comes from an ancestor.",
+     "syn": "offspring, heir",
+     "ex": "She is a descendant of the town's founder.",
+     "group": "People",
+     "src": "w091"
+    },
+    "g6w092": {
+     "o": 92,
+     "text": "acquaintance",
+     "pos": "noun",
+     "def": "Someone you know a little, but who is not a close friend.",
+     "syn": "contact, associate",
+     "ex": "He is more of an acquaintance than a friend.",
+     "group": "People",
+     "src": "w092"
+    },
+    "g6w093": {
+     "o": 93,
+     "text": "adversary",
+     "pos": "noun",
+     "def": "An enemy or opponent.",
+     "syn": "opponent, foe",
+     "ex": "She shook hands with her adversary after the match.",
+     "group": "People",
+     "src": "w093"
+    },
+    "g6w094": {
+     "o": 94,
+     "text": "novice",
+     "pos": "noun",
+     "def": "A beginner.",
+     "syn": "beginner, newcomer",
+     "ex": "Even a novice can learn this card game quickly.",
+     "group": "People",
+     "src": "w094"
+    },
+    "g6w095": {
+     "o": 95,
+     "text": "spectator",
+     "pos": "noun",
+     "def": "A person who watches an event.",
+     "syn": "onlooker, viewer",
+     "ex": "The spectators cheered at the finish line.",
+     "group": "People",
+     "src": "w095"
+    },
+    "g6w096": {
+     "o": 96,
+     "text": "strive",
+     "pos": "verb",
+     "def": "To try very hard.",
+     "syn": "try hard, work",
+     "ex": "Always strive to do your best work.",
+     "group": "Effort",
+     "src": "w096"
+    },
+    "g6w097": {
+     "o": 97,
+     "text": "attain",
+     "pos": "verb",
+     "def": "To reach or achieve after effort.",
+     "syn": "achieve, reach",
+     "ex": "She attained her goal of reading forty books.",
+     "group": "Effort",
+     "src": "w097"
+    },
+    "g6w098": {
+     "o": 98,
+     "text": "endeavor",
+     "pos": "verb / noun",
+     "def": "To try hard; a serious effort.",
+     "syn": "attempt, strive",
+     "ex": "Learning German has been a rewarding endeavor.",
+     "group": "Effort",
+     "src": "w098"
+    },
+    "g6w099": {
+     "o": 99,
+     "text": "toil",
+     "pos": "verb / noun",
+     "def": "To work very hard for a long time; long, hard work.",
+     "syn": "labor, work",
+     "ex": "After hours of toil, the garden was finally planted.",
+     "group": "Effort",
+     "src": "w099"
+    },
+    "g6w100": {
+     "o": 100,
+     "text": "prevail",
+     "pos": "verb",
+     "def": "To win in the end; to prove stronger.",
+     "syn": "triumph, succeed",
+     "ex": "Common sense prevailed, and the trip was postponed.",
+     "group": "Effort",
+     "src": "w100"
+    },
+    "g6w101": {
+     "o": 101,
+     "text": "hazard",
+     "pos": "noun",
+     "def": "A danger or risk.",
+     "syn": "danger, risk",
+     "ex": "Toys on the stairs are a safety hazard.",
+     "group": "Danger & safety",
+     "src": "w101"
+    },
+    "g6w102": {
+     "o": 102,
+     "text": "peril",
+     "pos": "noun",
+     "def": "Great danger.",
+     "syn": "danger, jeopardy",
+     "ex": "The sailors faced great peril during the storm.",
+     "group": "Danger & safety",
+     "src": "w102"
+    },
+    "g6w103": {
+     "o": 103,
+     "text": "vigilant",
+     "pos": "adjective",
+     "def": "Watching carefully for danger.",
+     "syn": "watchful, alert",
+     "ex": "Lifeguards must remain vigilant all day.",
+     "group": "Danger & safety",
+     "src": "w103"
+    },
+    "g6w104": {
+     "o": 104,
+     "text": "fortify",
+     "pos": "verb",
+     "def": "To make stronger or safer against attack.",
+     "syn": "strengthen, reinforce",
+     "ex": "The soldiers fortified the walls of the castle.",
+     "group": "Danger & safety",
+     "src": "w104"
+    },
+    "g6w105": {
+     "o": 105,
+     "text": "vulnerable",
+     "pos": "adjective",
+     "def": "Easily hurt or attacked.",
+     "syn": "defenseless, unprotected",
+     "ex": "Without a coat, you are vulnerable to the cold.",
+     "group": "Danger & safety",
+     "src": "w105"
+    },
+    "g6w106": {
+     "o": 106,
+     "text": "glimpse",
+     "pos": "noun / verb",
+     "def": "A quick look at only part of something.",
+     "syn": "peek, brief look",
+     "ex": "I glimpsed the ocean between the buildings.",
+     "group": "Looking",
+     "src": "w106"
+    },
+    "g6w107": {
+     "o": 107,
+     "text": "glance",
+     "pos": "verb / noun",
+     "def": "To look quickly.",
+     "syn": "peek, quick look",
+     "ex": "He glanced at the clock and kept working.",
+     "group": "Looking",
+     "src": "w107"
+    },
+    "g6w108": {
+     "o": 108,
+     "text": "gaze",
+     "pos": "verb / noun",
+     "def": "To look steadily for a long time.",
+     "syn": "stare, look",
+     "ex": "We gazed at the stars from the backyard.",
+     "group": "Looking",
+     "src": "w108"
+    },
+    "g6w109": {
+     "o": 109,
+     "text": "scrutinize",
+     "pos": "verb",
+     "def": "To examine very carefully, looking at every detail.",
+     "syn": "inspect, study",
+     "ex": "The teacher scrutinized the essay for errors.",
+     "group": "Looking",
+     "src": "w109"
+    },
+    "g6w110": {
+     "o": 110,
+     "text": "survey",
+     "pos": "verb / noun",
+     "def": "To look over the whole of something; also, a broad study.",
+     "syn": "scan, review",
+     "ex": "We paused at the top to survey the valley.",
+     "group": "Looking",
+     "src": "w110"
+    },
+    "g6w111": {
+     "o": 111,
+     "text": "indispensable",
+     "pos": "adjective",
+     "def": "So necessary that you cannot do without it.",
+     "syn": "essential, vital",
+     "ex": "A good map is indispensable on a long hike.",
+     "group": "Importance",
+     "src": "w111"
+    },
+    "g6w112": {
+     "o": 112,
+     "text": "crucial",
+     "pos": "adjective",
+     "def": "Extremely important, especially to how something turns out.",
+     "syn": "critical, key",
+     "ex": "The last inning was crucial to the game.",
+     "group": "Importance",
+     "src": "w112"
+    },
+    "g6w113": {
+     "o": 113,
+     "text": "significant",
+     "pos": "adjective",
+     "def": "Important or large enough to notice.",
+     "syn": "important, meaningful",
+     "ex": "There was a significant change in the weather overnight.",
+     "group": "Importance",
+     "src": "w113"
+    },
+    "g6w114": {
+     "o": 114,
+     "text": "marginal",
+     "pos": "adjective",
+     "def": "Very small; of little importance.",
+     "syn": "slight, minor",
+     "ex": "The new rule had only a marginal effect.",
+     "group": "Importance",
+     "src": "w114"
+    },
+    "g6w115": {
+     "o": 115,
+     "text": "trivial",
+     "pos": "adjective",
+     "def": "Of very little importance.",
+     "syn": "unimportant, petty",
+     "ex": "Don't argue over trivial things.",
+     "group": "Importance",
+     "src": "w115"
+    },
+    "g6w116": {
+     "o": 116,
+     "text": "mundane",
+     "pos": "adjective",
+     "def": "Ordinary and dull; everyday.",
+     "syn": "routine, humdrum",
+     "ex": "Washing dishes is a mundane task.",
+     "group": "Common & unusual",
+     "src": "w116"
+    },
+    "g6w117": {
+     "o": 117,
+     "text": "conventional",
+     "pos": "adjective",
+     "def": "Following the usual, accepted way of doing things.",
+     "syn": "traditional, standard",
+     "ex": "She chose a conventional design for the invitation.",
+     "group": "Common & unusual",
+     "src": "w117"
+    },
+    "g6w118": {
+     "o": 118,
+     "text": "peculiar",
+     "pos": "adjective",
+     "def": "Strange or unusual.",
+     "syn": "odd, strange",
+     "ex": "There was a peculiar noise coming from the attic.",
+     "group": "Common & unusual",
+     "src": "w118"
+    },
+    "g6w119": {
+     "o": 119,
+     "text": "distinctive",
+     "pos": "adjective",
+     "def": "Having a special quality that makes it easy to recognize.",
+     "syn": "characteristic, unmistakable",
+     "ex": "The bakery has a distinctive smell of cinnamon.",
+     "group": "Common & unusual",
+     "src": "w119"
+    },
+    "g6w120": {
+     "o": 120,
+     "text": "exceptional",
+     "pos": "adjective",
+     "def": "Much better or more unusual than normal.",
+     "syn": "outstanding, extraordinary",
+     "ex": "Her exceptional memory amazed the class.",
+     "group": "Common & unusual",
+     "src": "w120"
+    },
+    "g6w121": {
+     "o": 121,
+     "text": "harbor",
+     "pos": "noun / verb",
+     "def": "A sheltered place for ships; also, to shelter, or to keep a feeling inside.",
+     "syn": "port; shelter",
+     "ex": "The boats returned to the harbor before the storm.",
+     "group": "Two-meaning words",
+     "src": "w121"
+    },
+    "g6w122": {
+     "o": 122,
+     "text": "grave",
+     "pos": "adjective / noun",
+     "def": "Very serious; also, a place where a body is buried.",
+     "syn": "serious; tomb",
+     "ex": "They placed flowers on the soldier's grave.",
+     "group": "Two-meaning words",
+     "src": "w122"
+    },
+    "g6w123": {
+     "o": 123,
+     "text": "conduct",
+     "pos": "noun (CON-duct) / verb (con-DUCT)",
+     "def": "The way a person behaves; also, to lead or carry out.",
+     "syn": "behavior; direct",
+     "ex": "His conduct at the ceremony was excellent.",
+     "group": "Two-meaning words",
+     "src": "w123"
+    },
+    "g6w124": {
+     "o": 124,
+     "text": "novel",
+     "pos": "noun / adjective",
+     "def": "A long made-up story in a book; also, new and unusual.",
+     "syn": "book; new, original",
+     "ex": "He read a whole novel on the car trip.",
+     "group": "Two-meaning words",
+     "src": "w124"
+    },
+    "g6w125": {
+     "o": 125,
+     "text": "contract",
+     "pos": "noun (CON-tract) / verb (con-TRACT)",
+     "def": "A written agreement; also, to shrink or tighten.",
+     "syn": "agreement; shrink",
+     "ex": "Both families signed the contract.",
+     "group": "Two-meaning words",
+     "src": "w125"
+    }
+   }
+  }
+ }
+}
