@@ -102,7 +102,7 @@ const all = S1.concat(S2, S3).map(Kn);
 console.log("\n5. The fixture");
 ok(!/SHAPESUP|spGeoVis|SP_GEO|Lines & angles/.test(OLDHTML) && /starterVer:1,\n    title:"Shapes Path"/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/shapes_up_out.js takes every SHAPESUP change out (no trace left)");
 ok(!/SHAPESUP|juGeoShape|JU_GEO/.test(OLDSRC) && once(SRC, HOOK), "notebooks.js before = without the block and its one hook");
-ok(/(shapes_up_out|nb_combo_out)\.js"\)\)\.out\(src\)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out, innermost");   // the combined notebook merge (2026-12-13): nb_combo_out takes SHAPESUP out with the rest
+ok(/(shapes_up_out|nb_combo_out|word_families_out|letter_teams_out|blends_out)\.js"\)\)\.out\(src\)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out, innermost");   // the combined notebook merge (2026-12-13): nb_combo_out takes SHAPESUP out with the rest
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
