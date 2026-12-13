@@ -10824,11 +10824,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var dates = G.dates || {}, tasks = G.tasks || [], weekDates = ctx.weekDates || "";
     var days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
     var cat = lbXpCatalog(band), T = lbT(), en = lbEnTheme(lbEsc(name), lbEsc(grade));
+    var wb = sbWriteBand(ctx, band);   // 📏 NBSUBLV: the writing level (Mom's pick, else the notebook's band)
     var byDay = {}; days.forEach(function (d) { byDay[d] = lbDayTasks(tasks, kid, d); });
     var built = function (key) { return LB_PAGES.some(function (p) { return p.key === key && lbHas(p.lib, band) && p.fits.indexOf(band) >= 0; }); };
     var xp = function (key) { return built(key) && cat.some(function (p) { return p.key === key; }) && xpOn(ctx, key); };
     var parts = [], guide = [], day0 = days[0] || "monday";
-    parts.push(nbTag(ctx, lbWeekPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, dates: dates, byDay: byDay }), day0, "My week"));
+    parts.push(nbTag(ctx, lbWeekPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, dates: dates, byDay: byDay }), day0, "My week"));
     guide.push(["🗓️", "My week — the week’s cards from the board, and a goal."]);
     var xpDone = [], en0 = function (h) { return String(h).split("Howe Academy · ").join(""); };   // the shared pages' school word: the library notebook is any family's
     var L = lbLv(band), young = !!L.young, month = days.length ? monthFromDate(dates[days[0]] || "") : "";
@@ -10850,7 +10851,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, days, dates), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
     days.forEach(function (day) {
       var strip = xpStrip(pagesForDay(ctx, kid, day, cat), T.GM, T.GP, LB_INK);
-      parts.push(nbTag(ctx, lbDailyPage({ band: band, name: name, grade: grade, wn: wn, day: day, date: dates[day], tasks: byDay[day], strip: strip, word: words && words.days[days.indexOf(day)] }), day, "Daily page"));
+      parts.push(nbTag(ctx, lbDailyPage({ band: wb, name: name, grade: grade, wn: wn, day: day, date: dates[day], tasks: byDay[day], strip: strip, word: words && words.days[days.indexOf(day)] }), day, "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[day];
       if (dgd) parts.push(nbTag(ctx, dgStudentPage("lib", dgd, wn, dgTitle), day, dgTitle));
       if (read) lr3Push(ctx, parts, read, day);
@@ -10861,8 +10862,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (num) { parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(wn, weekDates, num), num), "week", "Number thinking")); guide.push(["🔢", "Number thinking — " + num.items.length + " question" + (num.items.length === 1 ? "" : "s") + " (" + ladEsc(num.items[0].label) + "), answers at the back (the Ladders card)."]); }
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
-    parts.push(nbTag(ctx, lbEndPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates }), "last", "End of week"));
+    parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates }), "last", "End of week"));
     guide.push(["🏁", "End of week — looking back."]);
+    if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
     var parent = [lbGuidePage({ band: band, name: name, wn: wn, weekDates: weekDates, lines: guide })];
     var dgAns = dgAnswerPagesHtml("lib", dgPlan, wn, dgTitle); if (dgAns) parent.push(dgAns);
     if (num) parent.push(slNumKey(wn, weekDates, num));
@@ -10886,6 +10888,54 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     EXTRA_PAGE_CATALOG[t] = lbXpCatalog(LB_TYPES[t].band);
     if (typeof NB_TYPES === "object") NB_TYPES[t] = { label: LB_TYPES[t].label, lib: LB_TYPES[t].band };
   });
+  // NBSUBLV_START — 📏 a level per child, per subject (phase 4 of the notebook master plan, 2026-12-11: "Each subject has its own
+  // level. A child can be on 1st-grade reading and 3rd-grade math. The grade is only the starting guess." — "Comes from the unit's
+  // stage when there is one, from the grade when there is not, and Mom can override it"). Slice 1, for the 📚 library notebooks
+  // (Andrew 2026-12-13, "whats next"): three subjects, each with one level and where it comes from —
+  //  • ✏️ Writing — the daily, week and end-of-week pages' parts (line height, type size, the faces / stars / drawing box of the
+  //    youngest band: LB_LV). Until now it was the notebook's band; now Mom can pick another band for it alone
+  //    (notebookSettings/<kid>/subjectLevels/writing = "1-2" | "3-4" | "5-6" | "7-8", index.html NBSUBLV_WIRE), e.g. a 2nd grader
+  //    on the 1st–2nd pages who writes small enough for 3rd–4th lines, or a 7th grader who needs bigger lines. Which pages print
+  //    (the band's page list) does not change.
+  //  • 📖 Reading — the Read and answer ladder's level (the Ladders card; nothing new — it already is its own level).
+  //  • 🔢 Math — the Number thinking ladder's level (the Ladders card; the same).
+  // Nothing saved = the notebook's band, so every notebook prints byte for byte what it printed before (test_nb_sublv.js).
+  // Nothing here writes anything.
+  var SB_SUBJECTS = [
+    { key: "writing", emoji: "✏️", label: "Writing" },
+    { key: "reading", emoji: "📖", label: "Reading", ladder: "reading" },
+    { key: "math", emoji: "🔢", label: "Math", ladder: "number" }
+  ];
+  var SB_WRITE_BANDS = ["1-2", "3-4", "5-6", "7-8"];   // the bands LB_LV has parts for
+  // the band the writing parts are drawn at: Mom's pick when it is one of SB_WRITE_BANDS, else the notebook's band
+  function sbWriteBand(ctx, band) {
+    var o = ctx && ctx.subjectLevels, w = (o && typeof o === "object") ? o.writing : "";
+    return (typeof w === "string" && SB_WRITE_BANDS.indexOf(w) >= 0) ? w : band;
+  }
+  // a grade word (ctx.grade) → the grade key the ladders start from ("PreK", "K", "1" … "12"), or ""
+  function sbGradeKey(g) { var n = nbLvNum(g); return n === null ? "" : n === -1 ? "PreK" : n === 0 ? "K" : String(n); }
+  // [{ key, emoji, label, word, from }] for the Notebook tab and the parent guide. from: "mom" (Mom's pick), "notebook" (the
+  // notebook's band), "ladder" (the level Mom set on the Ladders card), "unit" (math on the 🧮 Math Fluency Path: its stage sets
+  // the level in the app), "grade" (a ladder that is on with no level saved: the grade's level),
+  // "off" (the ladder is off: no page for that subject this week).
+  function sbLevels(ctx, band) {
+    ctx = ctx || {};
+    return SB_SUBJECTS.map(function (s) {
+      var r = { key: s.key, emoji: s.emoji, label: s.label, word: "", from: "" };
+      if (!s.ladder) {
+        var wb = sbWriteBand(ctx, band);
+        r.band = wb; r.word = LB_BAND_WORD[wb] || wb; r.from = wb !== band ? "mom" : "notebook";
+        return r;
+      }
+      var st = ctx.ladders && ctx.ladders[s.ladder];
+      if (!st || st.on !== true) { r.word = "off"; r.from = "off"; return r; }
+      var lv = (typeof st.lv === "string" && st.lv) ? st.lv : ladderDefaultLevel(s.ladder, sbGradeKey(ctx.grade));
+      r.lv = lv || ""; r.word = lv ? ladWord(lv) : "no level yet";
+      r.from = st.lvFrom === "stage" ? "unit" : st.lvFrom === "grade" ? "grade" : (typeof st.lv === "string" && st.lv) ? "ladder" : "grade";
+      return r;
+    });
+  }
+  // NBSUBLV_END
   // NBLIB_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
@@ -11570,7 +11620,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     extraPageCatalog: EXTRA_PAGE_CATALOG,
     themes: NB_THEMES,                  // PREKTHEME: notebook looks any kid can be given (Family record notebookTheme)
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
-    pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES },   // 📚 NBLIB: the page library (data; the picker reads it later)
+    pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
     prekLevels: PK_LEVELS,
     generate: generate,

@@ -41316,7 +41316,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -63870,6 +63870,51 @@ function nbTypeKidLabel(kid,label){
   const w=c?String(c.label):""; return w?label.replace(/\(starter notebook\)$/,"("+w+" notebook)"):label;   // "(🤖 4th grade notebook)": the picture first, so NBLEVEL's grade swap leaves the notebook's own name alone
 }
 // NBTYPE_WIRE_END
+// NBSUBLV_WIRE_START — 📏 a level per child, per subject (phase 4 of the notebook master plan, 2026-12-11: "Each subject has its own
+// level … The grade is only the starting guess"; slice 1, Andrew 2026-12-13 "whats next"). Mom only, on the 🎛 Customize card under
+// Notebook:, for a child on a 📚 library notebook: ✏️ Writing (a band picked for the daily pages' lines and parts alone — the page list
+// stays the notebook's), 📖 Reading and 🔢 Math (read only: the Ladders card's levels, named here so the three sit together).
+// Saved as ONE targeted field, notebookSettings/<kid>/subjectLevels/writing (removed for "follows the notebook"), db && !_dryRun()
+// only. notebooks.js NBSUBLV reads ctx.subjectLevels; nothing saved = the notebook prints exactly as before.
+function nbLibBandOf(kid){
+  try{ const t=(typeof nbTypeOf==="function")?nbTypeOf(kid):"", N=window.HoweNotebooks, ty=N&&N.pageLibrary&&N.pageLibrary.types;
+    return (t&&ty&&ty[t])?String(ty[t].band||""):""; }catch(e){ return ""; }
+}
+function nbSubLvBands(){ const N=window.HoweNotebooks; return (N&&N.pageLibrary&&Array.isArray(N.pageLibrary.writeBands))?N.pageLibrary.writeBands:[]; }
+// what goes in ctx.subjectLevels: {writing} when Mom picked a band, else null
+function nbSubLvOf(kid){
+  const o=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).subjectLevels;
+  const w=(o&&typeof o==="object"&&typeof o.writing==="string")?o.writing:"";
+  return (w&&nbSubLvBands().indexOf(w)>=0)?{writing:w}:null;
+}
+function nbSetSubLv(kid,subj,v){ if(!momHere()||subj!=="writing") return;
+  v=String(v||""); if(v&&nbSubLvBands().indexOf(v)<0) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.subjectLevels||typeof ns.subjectLevels!=="object") ns.subjectLevels={};
+  if(v) ns.subjectLevels.writing=v; else { delete ns.subjectLevels.writing; if(!Object.keys(ns.subjectLevels).length) delete ns.subjectLevels; }
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/subjectLevels/writing"); if(v) r.set(v); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Levels by subject" rows — "" unless Mom is here and the child is on a 📚 library notebook.
+function nbSubLvCardHtml(kid){
+  if(!momHere()) return "";
+  const band=nbLibBandOf(kid), N=window.HoweNotebooks; if(!band||!N||!N.pageLibrary||typeof N.pageLibrary.subjectLevels!=="function") return "";
+  let rows=[]; try{ rows=N.pageLibrary.subjectLevels({grade:nbLevelCtx(kid).grade, subjectLevels:nbSubLvOf(kid), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null)},band)||[]; }catch(e){ rows=[]; }
+  if(!rows.length) return "";
+  const word=b=>({"1-2":"1st–2nd","3-4":"3rd–4th","5-6":"5th–6th","7-8":"7th–8th"})[b]||b;
+  const FROM={unit:"from the 🧮 Math Fluency Path",ladder:"set on the Ladders card",grade:"from the grade · change it on the Ladders card",off:"off · switch it on on the Ladders card"};
+  const line=r=>{
+    const lab='<span style="flex-shrink:0;width:86px;font-size:12px;font-weight:700;color:#1f2937">'+r.emoji+' '+esc(r.label)+'</span>';
+    if(r.key==="writing"){ const cur=r.from==="mom"?r.band:"";
+      const opts=[["","follows the notebook ("+word(band)+")"]].concat(nbSubLvBands().map(b=>[b,word(b)+" lines"])).map(o=>'<option value="'+o[0]+'"'+(o[0]===cur?" selected":"")+'>'+esc(o[1])+'</option>').join("");
+      return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">'+lab+'<select onchange="nbSetSubLv(\''+kid+'\',\'writing\',this.value)" title="The size of the lines and boxes on the daily, week and end-of-week pages. Which pages print does not change. It changes the next notebook you print — nothing already printed changes." style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;font-family:\'DM Sans\',sans-serif">'+opts+'</select></div>'; }
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">'+lab+'<span style="font-size:12px;color:#1f2937">'+(r.from==="off"?"":'<b>'+esc(r.word)+'</b> · ')+'<span style="color:var(--muted)">'+esc(FROM[r.from]||"")+'</span></span></div>';
+  };
+  return '<div id="nbsublv-row" style="margin-top:10px"><div style="font-size:12px;font-weight:800;color:#1f2937">Levels by subject:</div>'+rows.map(line).join("")+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Each subject can sit at its own level. The grade is only the starting guess.</div></div>';
+}
+// NBSUBLV_WIRE_END
 // NB_CUSTOM_START — 🎛 one "Customize this notebook" card per kid (PLAN_notebook_looks_2026-11-23 §14, step 4; her answer
 // 2026-11-24, question 12: "Yes, one card"). It MOVES controls only — each keeps its render function, handler, path and block.
 // Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM.
@@ -63930,6 +63975,7 @@ function nbCustomCardHtml(kid,p){
     '<div style="font-size:13px;font-weight:800;color:#9a3412;margin-bottom:8px">🎛 Customize this notebook <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
     nbLevelCardHtml(kid)+   // 📏 NBLEVEL: Grade
     ((typeof nbTypeRowHtml==="function")?nbTypeRowHtml(kid):"")+   // 📓 NBTYPE_WIRE: Notebook (a child with none of their own)
+    ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
