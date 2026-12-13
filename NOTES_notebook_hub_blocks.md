@@ -959,6 +959,29 @@ decks: … tens and ones …". Four Math play ask kinds through `mpAddKind` only
   "Did they say “thirty, forty, fifty” as they wrote? Watch that each car goes up a whole ten, not one (20, then 30).")
 - **test_nb_mathplay.js** (the engine's own test) now reads notebooks.js minus every later `NB_MP_<KIND>` block, so it keeps
   testing the engine and its "Make it" kinds; each later kind has its own test (this one: test_nb_mp_path.js).
+
+## NB_MP_UP
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "did we figure out if the math could be expanded upon from the preschool,
+kindergarten math lane … like with the shapes"; his pick the same day: "Both, one PR each" (Math play first, Shapes second).
+Test `test_nb_mp_up.js`.
+
+- **notebooks.js** (`// NB_MP_UP_START`, right after `NB_MP_PATH_END`): eight ask kinds through `mpAddKind` only. The engine,
+  its CSS and room rule are untouched; styles are inline.
+- **Stage 6, + − (strand facts):** 🐸 Hop it (`hop`, place: a 0–10 or 0–20 line, every number labelled; start, hop, circle
+  the landing), 🔺 Fact family (`family`, make: the three numbers on a triangle, empty boxes for the four facts, two for a
+  double; 3+4, 4+3, 7−3, 7−4 are one value so never twice), 🎨 Draw it (`draw`, explain: to 10; + draws the sum, − draws and
+  crosses out; answer box empty).
+- **Stage 7, × ÷ (strand facts):** ⬛ Rows (`array`, make: 2–5 rows of 2–6), 🍪 Share it (`share`, show: 2–4 empty plates,
+  2–5 on each), 🦘 Count by (`skip`, place: the 2s, 3s, 4s, 5s, 10s tables; first two boxes printed, six empty).
+- **Stage 8, fractions:** 🍕 Shade it (`fshade`, show: a bar in d equal parts) and 📏 Mark it (`fline`, place: a 0-to-1 line
+  in d parts, only 0 and 1 labelled), from the "X as decimal" card only (one card per fraction).
+- `shows`: the numbers the art prints, so a kid on a custom route without those numerals loses the ask (the engine's rule).
+  The fraction kinds print no whole numbers but 0 and 1, so `shows: []`.
+- Stages 1–5 and every school-age notebook print byte for byte (no facts or fractions card below stage 6).
+- Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). Opening Math play to the 📚 library notebooks
+  is a later slice.
+
 ## ROUTESEE
 
 (New block, 2026-12-02 — not a trimmed header.) **See what's running**, slice 1 of PLAN_custom_paths_2026-12-02.md §10
