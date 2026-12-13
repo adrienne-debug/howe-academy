@@ -128,7 +128,7 @@ for (const [kid, name, grade, band, lvR, lvN] of [["ben", "Ben", "2nd Grade", "1
       const off = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { [k]: { on: false } } })).student;
       ok(name + ": " + k + " prints in the library look, and not once switched off", S.indexOf(word) >= 0 && off.indexOf(word) < 0 && pages(off) === pages(S) - 1);
     }
-    ok(name + ": This Month marks this week's days on December's grid", /December 2026/.test(S) && (S.match(/lb-cell thisweek/g) || []).length === 5);
+    ok(name + ": This Month marks this week's days on December's grid", /December 2026/.test(S) && (S.match(/lbm-cell thisweek/g) || []).length === 5);
     ok(name + ": Months of the Year stars this month", /⭐<\/span><div[^>]*>December</.test(S));
     ok(name + ": no sight-words deck and My Words not switched on → no sight word, no My Words page, no place to save", !/Sight word of the day/.test(S) && !/My Words/.test(S) && o.wordCursor === undefined);
     const PI = { name: "Ben Example", address: "12 Oak Lane\nSpringfield", mom_phone: "555-0100", dad_phone: "" };

@@ -10882,16 +10882,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // without changing the 1st-grade notebook): the 1st–2nd band's own pages, in the library look. They share the data with the
   // 1st-grade notebook's pages (monthGridInfo / monthGridHtml, SEASONS, the sight-word week luWordsWeek, the Spelling page) — only
   // the drawing is the library's, so that notebook's pages are untouched, byte for byte.
-  var LB_CSS_YOUNG = "  .lb-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; flex:1; min-height:0; }\n" +
-    "  .lb-grid.with-rows { grid-template-columns:56px repeat(7,1fr); }\n" +
-    "  .lb-hd { text-align:center; font-family:'Fraunces',serif; font-weight:700; font-size:13px; color:#0f766e; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:7px; padding:3px 0; }\n" +
-    "  .lb-hd.wk { color:#475569; }\n" +
-    "  .lb-rowlab { display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:9px; font-weight:600; color:#475569; text-transform:uppercase; }\n" +
-    "  .lb-rowlab.now { color:#fff; background:#0f766e; border-radius:7px; }\n" +
-    "  .lb-cell { display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:20px; color:#1e293b; background:#fff; border:1.5px solid #cbd5e1; border-radius:8px; min-height:0; }\n" +
-    "  .lb-cell.wk { background:#f1f5f9; color:#64748b; }\n" +
-    "  .lb-cell.blank { border-style:dashed; border-color:#e2e8f0; background:transparent; }\n" +
-    "  .lb-cell.thisweek { background:#f0fdfa; border-color:#0f766e; color:#115e59; box-shadow:inset 0 0 0 2px #99f6e4; }\n" +
+  // the month grid's classes are lbm- (2026-12-13): library.js already styles the lb- grid class for the curriculum library, and one class
+  // styled by two files is what test_window_names (4) forbids
+  var LB_CSS_YOUNG = "  .lbm-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; flex:1; min-height:0; }\n" +
+    "  .lbm-grid.with-rows { grid-template-columns:56px repeat(7,1fr); }\n" +
+    "  .lbm-hd { text-align:center; font-family:'Fraunces',serif; font-weight:700; font-size:13px; color:#0f766e; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:7px; padding:3px 0; }\n" +
+    "  .lbm-hd.wk { color:#475569; }\n" +
+    "  .lbm-rowlab { display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:9px; font-weight:600; color:#475569; text-transform:uppercase; }\n" +
+    "  .lbm-rowlab.now { color:#fff; background:#0f766e; border-radius:7px; }\n" +
+    "  .lbm-cell { display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:20px; color:#1e293b; background:#fff; border:1.5px solid #cbd5e1; border-radius:8px; min-height:0; }\n" +
+    "  .lbm-cell.wk { background:#f1f5f9; color:#64748b; }\n" +
+    "  .lbm-cell.blank { border-style:dashed; border-color:#e2e8f0; background:transparent; }\n" +
+    "  .lbm-cell.thisweek { background:#f0fdfa; border-color:#0f766e; color:#115e59; box-shadow:inset 0 0 0 2px #99f6e4; }\n" +
     "  .lb-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.3; white-space:nowrap; overflow:hidden; color:#64748b; }\n";
   var LB_SEASON_COL = { Winter: ["#eff6ff", "#bfdbfe", "#1e40af"], Spring: ["#f0fdf4", "#bbf7d0", "#166534"], Summer: ["#fefce8", "#fde68a", "#854d0e"], Fall: ["#fff7ed", "#fed7aa", "#9a3412"] };
   function lbYear(weekDates) { var m = /\b(\d{4})\b/.exec(weekDates || ""); return m ? m[1] : ""; }
@@ -10905,7 +10907,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div style="font-family:\'Fraunces\',serif;font-size:24px;font-weight:700;color:' + T.GD + ';">' + (seas[1] || "") + " " + info.month + " " + info.year + '</div>' +
         '<div style="font-size:11px;font-weight:700;color:' + T.GM + ';">This week is the marked row · X off each day as it comes</div></div>') + '\n' +
       '<div style="display:flex;gap:8px;flex-shrink:0;">' + fact(info.daysIn, "days in " + info.month) + fact(info.rows, "weeks on the calendar") + fact("Week " + (info.thisRow + 1), "this week") + '</div>\n' +
-      monthGridHtml(info, "lb", { rowLabel: function (r) { return "Week " + (r + 1); } }) + '\n' +
+      monthGridHtml(info, "lbm", { rowLabel: function (r) { return "Week " + (r + 1); } }) + '\n' +
       lbCard(lbLabel("Calendar questions — look at the grid, then write") +
         q("The 1st of " + info.month + " is a" + lbBlank(110)) +
         q("Today is the" + lbBlank(50) + lbBlank(90) + "of " + info.month + ' <span style="color:' + LB_MUTED + ';font-weight:500;">(like: the 3rd Tuesday)</span>') +
