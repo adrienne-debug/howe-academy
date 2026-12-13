@@ -29,7 +29,7 @@ const B0 = SRC.indexOf("  // NBLIB_START"), B1 = SRC.indexOf("  // NBLIB_END\n")
 ok("one NBLIB block, right after the NBTYPE block", B0 === SRC.indexOf("  // NBTYPE_END\n") + "  // NBTYPE_END\n".length && B1 > B0 && SRC.indexOf("NBLIB_START", B0 + 20) < 0);
 const BLK = SRC.slice(B0, B1);
 const marked = (SRC.slice(0, B0) + SRC.slice(B1 + "  // NBLIB_END\n".length)).split("\n").filter((l) => /📚 NBLIB/.test(l));
-ok("three marked lines outside it: the notebook lookup, the Ladders card's answer, the public pageLibrary", marked.length === 3 &&
+ok("four marked lines outside it: the notebook lookup, the Ladders card's answer, the review decks (slice 2), the public pageLibrary", marked.length === 4 && /if \(g && g\.lib === "1-2"\) g = \{ build: generateLucy \};/.test(marked.join("\n")) &&
   /return nbLibGen\(t\);/.test(marked.join("\n")) && /if \(g && g\.lib\) return \{ reading: true, number: true \};/.test(marked.join("\n")) && /pageLibrary: \{/.test(marked.join("\n")), marked.length);
 ok("the block dates the plan and Andrew's call", /2026-12-11/.test(BLK) && /phase 3/.test(BLK));
 const BLKC = code(BLK).replace(/home: \[[^\]]*\]/g, "").split('"Howe Academy · "').join("");   // home: the notebooks a page is built inside today (their ids are the data); the school word the block takes OFF the shared pages
@@ -41,7 +41,7 @@ ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 // ── the baseline: this tree with NBLIB taken back out ─────────────────────────────────────────────────────────
 const BASE = (SRC.slice(0, B0) + SRC.slice(B1 + "  // NBLIB_END\n".length)).split("\n").filter((l) => !/📚 NBLIB/.test(l)).join("\n");
 ok("the baseline holds nothing of NBLIB", !/NBLIB|nbLibGen|generateLibrary|LB_PAGES|LB_TYPES|lbBandOf/.test(BASE));
-ok("the baseline is the tree with exactly the block and the three lines out", BASE.length === SRC.length - BLK.length - "  // NBLIB_END\n".length - marked.reduce((a, l) => a + l.length + 1, 0));
+ok("the baseline is the tree with exactly the block and the four lines out", BASE.length === SRC.length - BLK.length - "  // NBLIB_END\n".length - marked.reduce((a, l) => a + l.length + 1, 0));
 const HOOK = "_internal: {", T_HOOK = HOOK + " lnFullHtml: lnFullHtml, lr3AddCss: lr3AddCss,";
 const load = (s, types) => { const w = { haNbTypeOf: (k) => (types || {})[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
 const TYPES = { zara: "g4", ben: "lib12", sam: "lib78", amy: "lib12" };
@@ -93,7 +93,7 @@ ok("bandOf: Pre-K, K, 1st…8th, and nothing for a word it can't read",
   J(["Pre-K", "Kindergarten", "1st Grade", "2nd Grade", "3rd Grade", "4th", "5th Grade", "6th", "7th Grade", "8th Grade", "12th Grade", "", "Ninth"].map(LIB.bandOf)) === J(["pk", "k", "1-2", "1-2", "3-4", "3-4", "5-6", "5-6", "7-8", "7-8", "7-8", null, null]));
 ok("pagesFor(7–8): the daily page first; Wilderness suggested on; the Pre-K cover not there", (() => { const p = LIB.pagesFor("7-8"); return p[0].key === "daily" && p.find((x) => x.key === "wilderness").on && !p.find((x) => x.key === "cover"); })());
 ok("each library notebook's Extra pages = its band's switchable pages that are built and suggested on",
-  J(NB.notebookOptions("sam", {}).extraPages.map((p) => p.key)) === J(["allAboutMe", "moneyLife", "memoryCivics", "wilderness", "notes"]) && J(NB.notebookOptions("ben", {}).extraPages) === "[]");
+  J(NB.notebookOptions("sam", {}).extraPages.map((p) => p.key)) === J(["allAboutMe", "moneyLife", "memoryCivics", "wilderness", "notes"]) && J(NB.notebookOptions("ben", {}).extraPages.map((p) => p.key)) === J(["thisMonth", "months", "allAboutMe", "myWords"]));
 ok("each library notebook: one plain look; both ladders on the Ladders card", J(NB.notebookOptions("sam", {}).looks) === J([{ key: "", label: "📚 Plain" }]) && J(NB.ladderPages("sam", {})) === J({ reading: true, number: true }) && J(NB.ladderPages("ben", {})) === J({ reading: true, number: true }));
 
 // ── (d) a child on each library notebook ───────────────────────────────────────────────────────────────────
@@ -122,7 +122,29 @@ for (const [kid, name, grade, band, lvR, lvN] of [["ben", "Ben", "2nd Grade", "1
     ok(name + ": the shared pages carry no school name", S.indexOf("Howe Academy") < 0);
     const day = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { notes: { on: true, days: { wednesday: true } } } })).student;
     ok(name + ": a page put on a day is named on that day's page", (day.split("Wednesday — Daily page")[1] || "").split("Thursday — Daily page")[0].indexOf("📝 <b>Notes</b>") >= 0 && (day.split("Monday — Daily page")[1] || "").split("Tuesday — Daily page")[0].indexOf("📝 <b>Notes</b>") < 0);
-  } else ok(name + ": no extra pages for 1st–2nd yet (they live in another notebook until the next slice)", pages(S) === 7, pages(S));
+  } else {
+    for (const [k, word] of [["thisMonth", "Calendar questions"], ["months", "Months of the Year"], ["allAboutMe", "Learn these by heart"]]) {
+      const off = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { [k]: { on: false } } })).student;
+      ok(name + ": " + k + " prints in the library look, and not once switched off", S.indexOf(word) >= 0 && off.indexOf(word) < 0 && pages(off) === pages(S) - 1);
+    }
+    ok(name + ": This Month marks this week's days on December's grid", /December 2026/.test(S) && (S.match(/lb-cell thisweek/g) || []).length === 5);
+    ok(name + ": Months of the Year stars this month", /⭐<\/span><div[^>]*>December</.test(S));
+    ok(name + ": no sight-words deck and My Words not switched on → no sight word, no My Words page, no place to save", !/Sight word of the day/.test(S) && !/My Words/.test(S) && o.wordCursor === undefined);
+    const PI = { name: "Ben Example", address: "12 Oak Lane\nSpringfield", mom_phone: "555-0100", dad_phone: "" };
+    const ap = NB.generate(kid, ctxFor(kid, name, grade, { personal: PI })).student;
+    ok(name + ": All About Me shows the saved info to trace and write; a missing number is a line to fill in", ap.indexOf("Ben Example") >= 0 && ap.indexOf("Springfield") >= 0 && ap.indexOf("555-0100") >= 0 && /Ask a grown-up, then write it here/.test(ap) && /class="lb-trace"/.test(ap));
+    const MI = ["the", "and", "was", "said", "you", "they", "have"].map((p, i) => ({ id: "sw" + i, subject: "Sight Words", prompt: p, status: i < 2 ? "introduction" : "review", recentMiss: i === 3 ? 2 : 0 }))
+      .concat(["cat", "dog"].map((p, i) => ({ id: "sp" + i, subject: "Spelling", prompt: p, status: "introduction" })));
+    const sw = NB.generate(kid, ctxFor(kid, name, grade, { masteryItems: MI }));
+    ok(name + ": the Sight Words drill cards → a sight word on each daily page (🔁 the one giving trouble), a My Words page with the Spelling words, the place to save",
+      (sw.student.match(/Sight word of the day/g) || []).length === 5 && /🔁 practise again/.test(sw.student) && /My Words/.test(sw.student) && /cat/.test(sw.student) && sw.wordCursor && sw.wordCursor.week === 16 && sw.wordCursor.adv === 5);
+    ok(name + ": the parent guide lists the week's sight words", /Sight words, one a day: /.test(sw.parent));
+    const swOff = NB.generate(kid, ctxFor(kid, name, grade, { masteryItems: MI, extraPages: { myWords: { on: false } } }));
+    ok(name + ": My Words off → no sight word and no My Words page", !/Sight word of the day/.test(swOff.student) && !/My Words/.test(swOff.student) && swOff.wordCursor === undefined);
+    const dol = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { myWords: { on: true } } }));
+    ok(name + ": no deck but My Words switched on → the starter word list", (dol.student.match(/Sight word of the day/g) || []).length === 5 && /starter word list/.test(dol.parent));
+    ok(name + ": the needs card hears that this notebook brings Sight Words and Spelling back", J(NB.reviewDecks(kid, {}).decks.map((d) => d.deck)) === J(["Sight Words", "Spelling"]));
+  }
   // units and Spelling
   const u = NB.generate(kid, ctxFor(kid, name, grade, { units: [UNIT] })).student;
   ok(name + ": a unit's pages print, and Tuesday's page names it", pages(u) > pages(S) && (u.split("Tuesday — Daily page")[1] || "").split("Wednesday — Daily page")[0].indexOf("Rivers") >= 0);
@@ -178,7 +200,7 @@ console.log("(e) page fit (8.5×11in, nothing clipped) — headless Chrome");
   for (const [kid, name, grade, lvR, lvN] of [["ben", "Ben", "2nd Grade", "g2", "g2"], ["sam", "Samantha-Jane", "7th Grade", "g78", "g7"]]) {
     for (const [wk, titles] of [["light", TITLES], ["heavy", HEAVY]]) {
       const o = NB.generate(kid, ctxFor(kid, name, grade, { weekData: { dates: Object.assign({}, DATES), tasks: tasksFor(kid, titles) }, dailyGrams: DG, personal: { name: "A Long Full Name Here", address: "1234 Long Street Name, Some Town, ST 12345" },
-        units: [UNIT], ladders: { reading: lad("reading", { lv: lvR, wf: "both" }), number: lad("number", { lv: lvN }) } }));
+        units: [UNIT], extraPages: { myWords: { on: true } }, ladders: { reading: lad("reading", { lv: lvR, wf: "both" }), number: lad("number", { lv: lvN }) } }));
       for (const [part, html] of [["student", o.student], ["parent", o.parent]]) {
         const res = run(lab(html, name + " " + wk + " " + part), kid + wk + part);
         if (!res) { console.log("  page measurement — SKIPPED (Chrome would not run headless here)"); return; }
