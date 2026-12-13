@@ -1,0 +1,1127 @@
+{
+ "w001": {
+  "o": 1,
+  "word": "myriad",
+  "pos": "adjective",
+  "def": "Too many to count; a great number.",
+  "syn": "countless, numerous",
+  "ex2": "The night sky was filled with myriad stars.",
+  "theme": "How much"
+ },
+ "w002": {
+  "o": 2,
+  "word": "scant",
+  "pos": "adjective",
+  "def": "Barely enough, or less than enough.",
+  "syn": "meager, scarce",
+  "ex2": "The hikers had scant water left by noon.",
+  "theme": "How much"
+ },
+ "w003": {
+  "o": 3,
+  "word": "profuse",
+  "pos": "adjective",
+  "def": "Given or flowing in large amounts.",
+  "syn": "abundant, lavish",
+  "ex2": "He offered profuse thanks for the ride home.",
+  "theme": "How much"
+ },
+ "w004": {
+  "o": 4,
+  "word": "paltry",
+  "pos": "adjective",
+  "def": "So small that it hardly matters.",
+  "syn": "trifling, measly",
+  "ex2": "They offered a paltry five dollars for the bike.",
+  "theme": "How much"
+ },
+ "w005": {
+  "o": 5,
+  "word": "plethora",
+  "pos": "noun",
+  "def": "Far more of something than is needed.",
+  "syn": "excess, glut",
+  "ex2": "The store has a plethora of cereal choices.",
+  "theme": "How much"
+ },
+ "w006": {
+  "o": 6,
+  "word": "gargantuan",
+  "pos": "adjective",
+  "def": "Enormous; gigantic.",
+  "syn": "colossal, immense",
+  "ex2": "A gargantuan wave crashed over the pier.",
+  "theme": "Size & degree"
+ },
+ "w007": {
+  "o": 7,
+  "word": "diminutive",
+  "pos": "adjective",
+  "def": "Unusually small.",
+  "syn": "tiny, petite",
+  "ex2": "The diminutive puppy fit in a teacup.",
+  "theme": "Size & degree"
+ },
+ "w008": {
+  "o": 8,
+  "word": "infinitesimal",
+  "pos": "adjective",
+  "def": "So small it can hardly be measured.",
+  "syn": "microscopic, minuscule",
+  "ex2": "The chance of snow in July is infinitesimal.",
+  "theme": "Size & degree"
+ },
+ "w009": {
+  "o": 9,
+  "word": "magnitude",
+  "pos": "noun",
+  "def": "Great size or importance.",
+  "syn": "scale, extent",
+  "ex2": "No one grasped the magnitude of the problem at first.",
+  "theme": "Size & degree"
+ },
+ "w010": {
+  "o": 10,
+  "word": "considerable",
+  "pos": "adjective",
+  "def": "Large in size, amount or importance.",
+  "syn": "sizable, significant",
+  "ex2": "The repairs took a considerable amount of time.",
+  "theme": "Size & degree"
+ },
+ "w011": {
+  "o": 11,
+  "word": "expedite",
+  "pos": "verb",
+  "def": "To make something happen faster.",
+  "syn": "hurry, accelerate",
+  "ex2": "Paying extra will expedite the shipping.",
+  "theme": "Speed & time"
+ },
+ "w012": {
+  "o": 12,
+  "word": "protracted",
+  "pos": "adjective",
+  "def": "Lasting longer than expected or usual.",
+  "syn": "prolonged, drawn-out",
+  "ex2": "After a protracted debate, the club chose a name.",
+  "theme": "Speed & time"
+ },
+ "w013": {
+  "o": 13,
+  "word": "fleeting",
+  "pos": "adjective",
+  "def": "Lasting only a very short time.",
+  "syn": "brief, passing",
+  "ex2": "We caught a fleeting glimpse of the fox.",
+  "theme": "Speed & time"
+ },
+ "w014": {
+  "o": 14,
+  "word": "perpetual",
+  "pos": "adjective",
+  "def": "Never ending or changing; constant.",
+  "syn": "endless, continual",
+  "ex2": "The perpetual hum of the fridge kept me awake.",
+  "theme": "Speed & time"
+ },
+ "w015": {
+  "o": 15,
+  "word": "sporadic",
+  "pos": "adjective",
+  "def": "Happening now and then, not in a steady pattern.",
+  "syn": "occasional, irregular",
+  "ex2": "Sporadic showers fell throughout the day.",
+  "theme": "Speed & time"
+ },
+ "w016": {
+  "o": 16,
+  "word": "articulate",
+  "pos": "adjective",
+  "def": "Able to express ideas clearly in words.",
+  "syn": "eloquent, well-spoken",
+  "ex2": "The articulate student explained the problem to the class.",
+  "theme": "Ways of saying"
+ },
+ "w017": {
+  "o": 17,
+  "word": "insinuate",
+  "pos": "verb",
+  "def": "To hint at something unpleasant without saying it directly.",
+  "syn": "imply, suggest",
+  "ex2": "Are you trying to insinuate that I cheated?",
+  "theme": "Ways of saying"
+ },
+ "w018": {
+  "o": 18,
+  "word": "reiterate",
+  "pos": "verb",
+  "def": "To say something again for emphasis.",
+  "syn": "repeat, restate",
+  "ex2": "The coach will reiterate the rules before the match.",
+  "theme": "Ways of saying"
+ },
+ "w019": {
+  "o": 19,
+  "word": "rebuke",
+  "pos": "verb",
+  "def": "To speak sharply to someone because of what they did.",
+  "syn": "scold, reprimand",
+  "ex2": "The captain had to rebuke the crew for being late.",
+  "theme": "Ways of saying"
+ },
+ "w020": {
+  "o": 20,
+  "word": "convey",
+  "pos": "verb",
+  "def": "To make an idea or feeling known; also, to carry.",
+  "syn": "communicate, express",
+  "ex2": "Her drawing conveys how lonely the lighthouse keeper felt.",
+  "theme": "Ways of saying"
+ },
+ "w021": {
+  "o": 21,
+  "word": "deliberate",
+  "pos": "adjective",
+  "def": "Done on purpose after careful thought.",
+  "syn": "intentional, planned",
+  "ex2": "He made a deliberate choice to save his money.",
+  "theme": "Thinking"
+ },
+ "w022": {
+  "o": 22,
+  "word": "hypothesize",
+  "pos": "verb",
+  "def": "To suggest an explanation that can be tested.",
+  "syn": "theorize, propose",
+  "ex2": "Scientists hypothesize that the plant needs more light.",
+  "theme": "Thinking"
+ },
+ "w023": {
+  "o": 23,
+  "word": "perceive",
+  "pos": "verb",
+  "def": "To notice or understand something.",
+  "syn": "sense, recognize",
+  "ex2": "Some animals perceive colors we cannot see.",
+  "theme": "Thinking"
+ },
+ "w024": {
+  "o": 24,
+  "word": "presume",
+  "pos": "verb",
+  "def": "To suppose something is true without proof.",
+  "syn": "assume, suppose",
+  "ex2": "I presume you finished your homework already.",
+  "theme": "Thinking"
+ },
+ "w025": {
+  "o": 25,
+  "word": "ascertain",
+  "pos": "verb",
+  "def": "To find out for certain.",
+  "syn": "determine, verify",
+  "ex2": "The detective tried to ascertain who left the door open.",
+  "theme": "Thinking"
+ },
+ "w026": {
+  "o": 26,
+  "word": "intrepid",
+  "pos": "adjective",
+  "def": "Fearless and adventurous.",
+  "syn": "bold, dauntless",
+  "ex2": "The intrepid explorers crossed the frozen sea.",
+  "theme": "Courage & fear"
+ },
+ "w027": {
+  "o": 27,
+  "word": "timorous",
+  "pos": "adjective",
+  "def": "Showing fear and lack of confidence.",
+  "syn": "fearful, timid",
+  "ex2": "A timorous voice answered from behind the door.",
+  "theme": "Courage & fear"
+ },
+ "w028": {
+  "o": 28,
+  "word": "trepidation",
+  "pos": "noun",
+  "def": "A feeling of fear about something that may happen.",
+  "syn": "dread, apprehension",
+  "ex2": "She opened her report card with trepidation.",
+  "theme": "Courage & fear"
+ },
+ "w029": {
+  "o": 29,
+  "word": "undaunted",
+  "pos": "adjective",
+  "def": "Not discouraged by difficulty or danger.",
+  "syn": "unafraid, resolute",
+  "ex2": "Undaunted by the rain, the team kept practicing.",
+  "theme": "Courage & fear"
+ },
+ "w030": {
+  "o": 30,
+  "word": "foreboding",
+  "pos": "noun",
+  "def": "A feeling that something bad is going to happen.",
+  "syn": "dread, unease",
+  "ex2": "Dark clouds filled the campers with foreboding.",
+  "theme": "Courage & fear"
+ },
+ "w031": {
+  "o": 31,
+  "word": "jubilant",
+  "pos": "adjective",
+  "def": "Feeling or showing great joy.",
+  "syn": "overjoyed, triumphant",
+  "ex2": "The jubilant fans cheered as the team won.",
+  "theme": "Moods"
+ },
+ "w032": {
+  "o": 32,
+  "word": "despondent",
+  "pos": "adjective",
+  "def": "Without hope; very discouraged.",
+  "syn": "hopeless, downhearted",
+  "ex2": "He was despondent after losing his dog.",
+  "theme": "Moods"
+ },
+ "w033": {
+  "o": 33,
+  "word": "indignant",
+  "pos": "adjective",
+  "def": "Angry because something seems unfair.",
+  "syn": "offended, resentful",
+  "ex2": "She was indignant when she was blamed for the mess.",
+  "theme": "Moods"
+ },
+ "w034": {
+  "o": 34,
+  "word": "complacent",
+  "pos": "adjective",
+  "def": "Too pleased with yourself to see danger or the need to improve.",
+  "syn": "self-satisfied, smug",
+  "ex2": "The complacent champions lost to a weaker team.",
+  "theme": "Moods"
+ },
+ "w035": {
+  "o": 35,
+  "word": "wistful",
+  "pos": "adjective",
+  "def": "Quietly sad while wishing for something.",
+  "syn": "longing, nostalgic",
+  "ex2": "He gave a wistful look at the old photographs.",
+  "theme": "Moods"
+ },
+ "w036": {
+  "o": 36,
+  "word": "magnanimous",
+  "pos": "adjective",
+  "def": "Generous and forgiving, especially toward a rival.",
+  "syn": "generous, big-hearted",
+  "ex2": "The magnanimous winner praised her opponent.",
+  "theme": "Good character"
+ },
+ "w037": {
+  "o": 37,
+  "word": "conscientious",
+  "pos": "adjective",
+  "def": "Careful to do what is right and to do it well.",
+  "syn": "careful, dutiful",
+  "ex2": "A conscientious student checks every answer.",
+  "theme": "Good character"
+ },
+ "w038": {
+  "o": 38,
+  "word": "altruistic",
+  "pos": "adjective",
+  "def": "Caring about others more than yourself.",
+  "syn": "selfless, unselfish",
+  "ex2": "Her altruistic act helped a family she had never met.",
+  "theme": "Good character"
+ },
+ "w039": {
+  "o": 39,
+  "word": "gracious",
+  "pos": "adjective",
+  "def": "Kind, polite and generous.",
+  "syn": "courteous, warm",
+  "ex2": "Our gracious host made everyone feel at home.",
+  "theme": "Good character"
+ },
+ "w040": {
+  "o": 40,
+  "word": "prudent",
+  "pos": "adjective",
+  "def": "Careful and wise when making decisions.",
+  "syn": "sensible, wise",
+  "ex2": "It is prudent to save some money for emergencies.",
+  "theme": "Good character"
+ },
+ "w041": {
+  "o": 41,
+  "word": "belligerent",
+  "pos": "adjective",
+  "def": "Eager to fight or argue.",
+  "syn": "hostile, aggressive",
+  "ex2": "The belligerent player argued with every call.",
+  "theme": "Poor character"
+ },
+ "w042": {
+  "o": 42,
+  "word": "condescending",
+  "pos": "adjective",
+  "def": "Acting as if you are better or smarter than others.",
+  "syn": "patronizing, snobbish",
+  "ex2": "His condescending tone annoyed the younger kids.",
+  "theme": "Poor character"
+ },
+ "w043": {
+  "o": 43,
+  "word": "callous",
+  "pos": "adjective",
+  "def": "Not caring about other people's feelings.",
+  "syn": "heartless, unfeeling",
+  "ex2": "It was callous to laugh when she fell.",
+  "theme": "Poor character"
+ },
+ "w044": {
+  "o": 44,
+  "word": "vindictive",
+  "pos": "adjective",
+  "def": "Wanting to get revenge.",
+  "syn": "spiteful, vengeful",
+  "ex2": "The vindictive villain plotted against the town.",
+  "theme": "Poor character"
+ },
+ "w045": {
+  "o": 45,
+  "word": "pompous",
+  "pos": "adjective",
+  "def": "Acting more important than you are.",
+  "syn": "arrogant, self-important",
+  "ex2": "The pompous mayor gave a long speech about himself.",
+  "theme": "Poor character"
+ },
+ "w046": {
+  "o": 46,
+  "word": "alleviate",
+  "pos": "verb",
+  "def": "To make pain or a problem less severe.",
+  "syn": "ease, relieve",
+  "ex2": "Ice can alleviate the swelling.",
+  "theme": "Help & harm"
+ },
+ "w047": {
+  "o": 47,
+  "word": "exacerbate",
+  "pos": "verb",
+  "def": "To make a problem worse.",
+  "syn": "worsen, aggravate",
+  "ex2": "Scratching will only exacerbate the rash.",
+  "theme": "Help & harm"
+ },
+ "w048": {
+  "o": 48,
+  "word": "impede",
+  "pos": "verb",
+  "def": "To slow down or block progress.",
+  "syn": "hinder, obstruct",
+  "ex2": "Fallen trees impede the rescue trucks.",
+  "theme": "Help & harm"
+ },
+ "w049": {
+  "o": 49,
+  "word": "facilitate",
+  "pos": "verb",
+  "def": "To make something easier.",
+  "syn": "ease, assist",
+  "ex2": "A map will facilitate our trip through the city.",
+  "theme": "Help & harm"
+ },
+ "w050": {
+  "o": 50,
+  "word": "mitigate",
+  "pos": "verb",
+  "def": "To make something less harmful or serious.",
+  "syn": "lessen, soften",
+  "ex2": "Planting trees can mitigate flooding.",
+  "theme": "Help & harm"
+ },
+ "w051": {
+  "o": 51,
+  "word": "fluctuate",
+  "pos": "verb",
+  "def": "To rise and fall in an irregular way.",
+  "syn": "vary, swing",
+  "ex2": "Temperatures fluctuate a lot in the desert.",
+  "theme": "Change"
+ },
+ "w052": {
+  "o": 52,
+  "word": "metamorphosis",
+  "pos": "noun",
+  "def": "A complete change in form or nature.",
+  "syn": "transformation, change",
+  "ex2": "A caterpillar goes through metamorphosis to become a butterfly.",
+  "theme": "Change"
+ },
+ "w053": {
+  "o": 53,
+  "word": "augment",
+  "pos": "verb",
+  "def": "To make something larger or greater by adding to it.",
+  "syn": "increase, boost",
+  "ex2": "She took a summer job to augment her savings.",
+  "theme": "Change"
+ },
+ "w054": {
+  "o": 54,
+  "word": "diminish",
+  "pos": "verb",
+  "def": "To become or make smaller or less.",
+  "syn": "decrease, reduce",
+  "ex2": "The noise began to diminish as the parade moved on.",
+  "theme": "Change"
+ },
+ "w055": {
+  "o": 55,
+  "word": "overhaul",
+  "pos": "verb",
+  "def": "To examine and repair or improve something completely.",
+  "syn": "rebuild, renovate",
+  "ex2": "The mechanic will overhaul the old engine.",
+  "theme": "Change"
+ },
+ "w056": {
+  "o": 56,
+  "word": "instigate",
+  "pos": "verb",
+  "def": "To cause something to start, often something bad.",
+  "syn": "provoke, start",
+  "ex2": "Who instigated the food fight?",
+  "theme": "Start & stop"
+ },
+ "w057": {
+  "o": 57,
+  "word": "terminate",
+  "pos": "verb",
+  "def": "To bring to an end.",
+  "syn": "end, stop",
+  "ex2": "The company may terminate the contract.",
+  "theme": "Start & stop"
+ },
+ "w058": {
+  "o": 58,
+  "word": "culminate",
+  "pos": "verb",
+  "def": "To reach the highest point or final stage.",
+  "syn": "climax, peak",
+  "ex2": "The festival will culminate in fireworks.",
+  "theme": "Start & stop"
+ },
+ "w059": {
+  "o": 59,
+  "word": "adjourn",
+  "pos": "verb",
+  "def": "To end a meeting, often to continue it later.",
+  "syn": "recess, break off",
+  "ex2": "The judge decided to adjourn until Monday.",
+  "theme": "Start & stop"
+ },
+ "w060": {
+  "o": 60,
+  "word": "inaugurate",
+  "pos": "verb",
+  "def": "To begin something officially, with a ceremony.",
+  "syn": "launch, open",
+  "ex2": "The town will inaugurate the new bridge on Friday.",
+  "theme": "Start & stop"
+ },
+ "w061": {
+  "o": 61,
+  "word": "lucid",
+  "pos": "adjective",
+  "def": "Clear and easy to understand.",
+  "syn": "clear, coherent",
+  "ex2": "Her lucid directions got us there without a wrong turn.",
+  "theme": "Clear & unclear"
+ },
+ "w062": {
+  "o": 62,
+  "word": "cryptic",
+  "pos": "adjective",
+  "def": "Having a hidden or puzzling meaning.",
+  "syn": "mysterious, enigmatic",
+  "ex2": "The note had a cryptic message written in code.",
+  "theme": "Clear & unclear"
+ },
+ "w063": {
+  "o": 63,
+  "word": "explicit",
+  "pos": "adjective",
+  "def": "Stated clearly and in detail, leaving no doubt.",
+  "syn": "clear, direct",
+  "ex2": "The rules were explicit: no phones at the table.",
+  "theme": "Clear & unclear"
+ },
+ "w064": {
+  "o": 64,
+  "word": "convoluted",
+  "pos": "adjective",
+  "def": "So complicated that it is hard to follow.",
+  "syn": "complicated, tangled",
+  "ex2": "The movie's convoluted plot confused everyone.",
+  "theme": "Clear & unclear"
+ },
+ "w065": {
+  "o": 65,
+  "word": "elucidate",
+  "pos": "verb",
+  "def": "To make something clear by explaining it.",
+  "syn": "explain, clarify",
+  "ex2": "The teacher drew a diagram to elucidate the idea.",
+  "theme": "Clear & unclear"
+ },
+ "w066": {
+  "o": 66,
+  "word": "antiquated",
+  "pos": "adjective",
+  "def": "Old-fashioned and no longer suitable.",
+  "syn": "outdated, obsolete",
+  "ex2": "The library replaced its antiquated computers.",
+  "theme": "Old & new"
+ },
+ "w067": {
+  "o": 67,
+  "word": "novelty",
+  "pos": "noun",
+  "def": "The quality of being new and unusual; something new.",
+  "syn": "newness, originality",
+  "ex2": "The novelty of the new game wore off after a week.",
+  "theme": "Old & new"
+ },
+ "w068": {
+  "o": 68,
+  "word": "primitive",
+  "pos": "adjective",
+  "def": "Belonging to an early stage; simple and basic.",
+  "syn": "early, crude",
+  "ex2": "Early people used primitive tools made of stone.",
+  "theme": "Old & new"
+ },
+ "w069": {
+  "o": 69,
+  "word": "vintage",
+  "pos": "adjective",
+  "def": "Old and of high quality, from a past era.",
+  "syn": "classic, old-time",
+  "ex2": "He restores vintage cars in his garage.",
+  "theme": "Old & new"
+ },
+ "w070": {
+  "o": 70,
+  "word": "unprecedented",
+  "pos": "adjective",
+  "def": "Never done or known before.",
+  "syn": "unheard-of, new",
+  "ex2": "The town saw unprecedented snowfall that winter.",
+  "theme": "Old & new"
+ },
+ "w071": {
+  "o": 71,
+  "word": "veracity",
+  "pos": "noun",
+  "def": "Truthfulness; accuracy.",
+  "syn": "truth, accuracy",
+  "ex2": "Reporters checked the veracity of the story.",
+  "theme": "Truth & tricks"
+ },
+ "w072": {
+  "o": 72,
+  "word": "fabricate",
+  "pos": "verb",
+  "def": "To make up something false; also, to build.",
+  "syn": "invent, make up",
+  "ex2": "He tried to fabricate an excuse for being late.",
+  "theme": "Truth & tricks"
+ },
+ "w073": {
+  "o": 73,
+  "word": "duplicity",
+  "pos": "noun",
+  "def": "Dishonest behavior meant to trick someone.",
+  "syn": "deceit, trickery",
+  "ex2": "The spy's duplicity was finally discovered.",
+  "theme": "Truth & tricks"
+ },
+ "w074": {
+  "o": 74,
+  "word": "credible",
+  "pos": "adjective",
+  "def": "Able to be believed.",
+  "syn": "believable, plausible",
+  "ex2": "She gave a credible explanation for the noise.",
+  "theme": "Truth & tricks"
+ },
+ "w075": {
+  "o": 75,
+  "word": "facade",
+  "pos": "noun",
+  "def": "A false appearance; also, the front of a building.",
+  "syn": "front, mask",
+  "ex2": "His cheerful facade hid how nervous he was.",
+  "theme": "Truth & tricks"
+ },
+ "w076": {
+  "o": 76,
+  "word": "concur",
+  "pos": "verb",
+  "def": "To agree.",
+  "syn": "agree, accept",
+  "ex2": "The doctors concur that rest is the best treatment.",
+  "theme": "Agree & argue"
+ },
+ "w077": {
+  "o": 77,
+  "word": "dissent",
+  "pos": "noun",
+  "def": "Disagreement with an official or popular idea.",
+  "syn": "disagreement, objection",
+  "ex2": "There was some dissent among the members about the new rule.",
+  "theme": "Agree & argue"
+ },
+ "w078": {
+  "o": 78,
+  "word": "reconcile",
+  "pos": "verb",
+  "def": "To make friendly again after an argument.",
+  "syn": "reunite, make peace",
+  "ex2": "The two friends finally reconciled after their quarrel.",
+  "theme": "Agree & argue"
+ },
+ "w079": {
+  "o": 79,
+  "word": "contentious",
+  "pos": "adjective",
+  "def": "Causing or likely to cause arguments.",
+  "syn": "controversial, disputed",
+  "ex2": "The new parking rule was a contentious topic.",
+  "theme": "Agree & argue"
+ },
+ "w080": {
+  "o": 80,
+  "word": "rebut",
+  "pos": "verb",
+  "def": "To prove that a claim is false, or argue against it.",
+  "syn": "refute, counter",
+  "ex2": "The debater used facts to rebut each point.",
+  "theme": "Agree & argue"
+ },
+ "w081": {
+  "o": 81,
+  "word": "formidable",
+  "pos": "adjective",
+  "def": "Causing fear or respect because of great strength.",
+  "syn": "powerful, intimidating",
+  "ex2": "The champion was a formidable opponent.",
+  "theme": "Strong & weak"
+ },
+ "w082": {
+  "o": 82,
+  "word": "tenacious",
+  "pos": "adjective",
+  "def": "Holding on firmly; not giving up.",
+  "syn": "persistent, determined",
+  "ex2": "The tenacious climber reached the summit on her third try.",
+  "theme": "Strong & weak"
+ },
+ "w083": {
+  "o": 83,
+  "word": "impervious",
+  "pos": "adjective",
+  "def": "Not affected by something; not letting something through.",
+  "syn": "resistant, unaffected",
+  "ex2": "The jacket is impervious to rain.",
+  "theme": "Strong & weak"
+ },
+ "w084": {
+  "o": 84,
+  "word": "infirm",
+  "pos": "adjective",
+  "def": "Weak from age or illness.",
+  "syn": "frail, sickly",
+  "ex2": "Volunteers bring meals to infirm neighbors.",
+  "theme": "Strong & weak"
+ },
+ "w085": {
+  "o": 85,
+  "word": "potent",
+  "pos": "adjective",
+  "def": "Having great power or strength.",
+  "syn": "powerful, strong",
+  "ex2": "The medicine is potent, so take only one pill.",
+  "theme": "Strong & weak"
+ },
+ "w086": {
+  "o": 86,
+  "word": "topography",
+  "pos": "noun",
+  "def": "The shape and features of the land in an area.",
+  "syn": "terrain, landscape",
+  "ex2": "The map shows the topography of the mountains.",
+  "theme": "Land & place"
+ },
+ "w087": {
+  "o": 87,
+  "word": "arid",
+  "pos": "adjective",
+  "def": "Very dry, with little rain.",
+  "syn": "dry, parched",
+  "ex2": "Cactuses grow well in arid regions.",
+  "theme": "Land & place"
+ },
+ "w088": {
+  "o": 88,
+  "word": "panorama",
+  "pos": "noun",
+  "def": "A wide view of a large area.",
+  "syn": "vista, view",
+  "ex2": "The tower gave us a panorama of the whole city.",
+  "theme": "Land & place"
+ },
+ "w089": {
+  "o": 89,
+  "word": "secluded",
+  "pos": "adjective",
+  "def": "Hidden away from other people.",
+  "syn": "isolated, private",
+  "ex2": "They camped in a secluded valley.",
+  "theme": "Land & place"
+ },
+ "w090": {
+  "o": 90,
+  "word": "expanse",
+  "pos": "noun",
+  "def": "A wide, open area of land, sea or sky.",
+  "syn": "stretch, sweep",
+  "ex2": "An expanse of ice covered the lake.",
+  "theme": "Land & place"
+ },
+ "w091": {
+  "o": 91,
+  "word": "protagonist",
+  "pos": "noun",
+  "def": "The main character in a story.",
+  "syn": "hero, lead",
+  "ex2": "The protagonist of the novel is a young inventor.",
+  "theme": "People"
+ },
+ "w092": {
+  "o": 92,
+  "word": "mentor",
+  "pos": "noun",
+  "def": "A trusted person who guides someone with less experience.",
+  "syn": "adviser, coach",
+  "ex2": "Her piano teacher became her mentor.",
+  "theme": "People"
+ },
+ "w093": {
+  "o": 93,
+  "word": "benefactor",
+  "pos": "noun",
+  "def": "A person who gives money or help to others.",
+  "syn": "donor, supporter",
+  "ex2": "A generous benefactor paid for the new playground.",
+  "theme": "People"
+ },
+ "w094": {
+  "o": 94,
+  "word": "envoy",
+  "pos": "noun",
+  "def": "A messenger or representative sent on a mission.",
+  "syn": "ambassador, delegate",
+  "ex2": "The king sent an envoy to the neighboring land.",
+  "theme": "People"
+ },
+ "w095": {
+  "o": 95,
+  "word": "comrade",
+  "pos": "noun",
+  "def": "A close companion who shares your work or experiences.",
+  "syn": "companion, friend",
+  "ex2": "The soldiers wrote to their old comrades for years.",
+  "theme": "People"
+ },
+ "w096": {
+  "o": 96,
+  "word": "arduous",
+  "pos": "adjective",
+  "def": "Needing a lot of effort; very hard.",
+  "syn": "difficult, strenuous",
+  "ex2": "The arduous climb took six hours.",
+  "theme": "Effort"
+ },
+ "w097": {
+  "o": 97,
+  "word": "exert",
+  "pos": "verb",
+  "def": "To use strength or effort.",
+  "syn": "apply, use",
+  "ex2": "You have to exert a lot of force to open the old door.",
+  "theme": "Effort"
+ },
+ "w098": {
+  "o": 98,
+  "word": "feat",
+  "pos": "noun",
+  "def": "An achievement that takes great skill or strength.",
+  "syn": "accomplishment, achievement",
+  "ex2": "Climbing the tallest peak was an amazing feat.",
+  "theme": "Effort"
+ },
+ "w099": {
+  "o": 99,
+  "word": "laborious",
+  "pos": "adjective",
+  "def": "Taking much time and hard work.",
+  "syn": "tiring, painstaking",
+  "ex2": "Copying the book by hand was a laborious job.",
+  "theme": "Effort"
+ },
+ "w100": {
+  "o": 100,
+  "word": "persistent",
+  "pos": "adjective",
+  "def": "Continuing firmly in spite of problems.",
+  "syn": "determined, relentless",
+  "ex2": "The persistent puppy kept asking for treats.",
+  "theme": "Effort"
+ },
+ "w101": {
+  "o": 101,
+  "word": "precarious",
+  "pos": "adjective",
+  "def": "Not secure; likely to fall or fail.",
+  "syn": "unstable, risky",
+  "ex2": "The vase sat in a precarious spot on the edge of the shelf.",
+  "theme": "Danger & safety"
+ },
+ "w102": {
+  "o": 102,
+  "word": "imminent",
+  "pos": "adjective",
+  "def": "About to happen very soon.",
+  "syn": "approaching, near",
+  "ex2": "The dark sky warned of an imminent storm.",
+  "theme": "Danger & safety"
+ },
+ "w103": {
+  "o": 103,
+  "word": "jeopardize",
+  "pos": "verb",
+  "def": "To put something in danger.",
+  "syn": "endanger, risk",
+  "ex2": "Staying up late could jeopardize your performance tomorrow.",
+  "theme": "Danger & safety"
+ },
+ "w104": {
+  "o": 104,
+  "word": "safeguard",
+  "pos": "verb",
+  "def": "To protect from harm.",
+  "syn": "protect, shield",
+  "ex2": "Passwords safeguard your private information.",
+  "theme": "Danger & safety"
+ },
+ "w105": {
+  "o": 105,
+  "word": "hazardous",
+  "pos": "adjective",
+  "def": "Risky; dangerous.",
+  "syn": "dangerous, unsafe",
+  "ex2": "The icy roads were hazardous for drivers.",
+  "theme": "Danger & safety"
+ },
+ "w106": {
+  "o": 106,
+  "word": "peruse",
+  "pos": "verb",
+  "def": "To read or examine something carefully.",
+  "syn": "study, examine",
+  "ex2": "She perused the menu before ordering.",
+  "theme": "Looking"
+ },
+ "w107": {
+  "o": 107,
+  "word": "conspicuous",
+  "pos": "adjective",
+  "def": "Easy to notice; standing out.",
+  "syn": "noticeable, obvious",
+  "ex2": "His bright orange hat was conspicuous in the crowd.",
+  "theme": "Looking"
+ },
+ "w108": {
+  "o": 108,
+  "word": "inconspicuous",
+  "pos": "adjective",
+  "def": "Not easy to notice.",
+  "syn": "unnoticeable, hidden",
+  "ex2": "The spy tried to look inconspicuous in the busy station.",
+  "theme": "Looking"
+ },
+ "w109": {
+  "o": 109,
+  "word": "discern",
+  "pos": "verb",
+  "def": "To notice or tell apart something that is not obvious.",
+  "syn": "detect, distinguish",
+  "ex2": "It was hard to discern the path in the fog.",
+  "theme": "Looking"
+ },
+ "w110": {
+  "o": 110,
+  "word": "vantage",
+  "pos": "noun",
+  "def": "A place or position that gives a good view.",
+  "syn": "viewpoint, lookout",
+  "ex2": "From our vantage on the hill, we watched the race.",
+  "theme": "Looking"
+ },
+ "w111": {
+  "o": 111,
+  "word": "paramount",
+  "pos": "adjective",
+  "def": "More important than anything else.",
+  "syn": "supreme, foremost",
+  "ex2": "Safety is paramount on a field trip.",
+  "theme": "Importance"
+ },
+ "w112": {
+  "o": 112,
+  "word": "pivotal",
+  "pos": "adjective",
+  "def": "Very important because other things depend on it.",
+  "syn": "crucial, key",
+  "ex2": "The last goal was the pivotal moment of the game.",
+  "theme": "Importance"
+ },
+ "w113": {
+  "o": 113,
+  "word": "superfluous",
+  "pos": "adjective",
+  "def": "More than is needed; unnecessary.",
+  "syn": "extra, needless",
+  "ex2": "Cut the superfluous words from your essay.",
+  "theme": "Importance"
+ },
+ "w114": {
+  "o": 114,
+  "word": "inconsequential",
+  "pos": "adjective",
+  "def": "Not important.",
+  "syn": "trivial, minor",
+  "ex2": "The typo was inconsequential, so we left it.",
+  "theme": "Importance"
+ },
+ "w115": {
+  "o": 115,
+  "word": "salient",
+  "pos": "adjective",
+  "def": "Most noticeable or important.",
+  "syn": "main, prominent",
+  "ex2": "List the salient points of the article.",
+  "theme": "Importance"
+ },
+ "w116": {
+  "o": 116,
+  "word": "anomaly",
+  "pos": "noun",
+  "def": "Something that is different from what is normal or expected.",
+  "syn": "oddity, exception",
+  "ex2": "A warm day in January is an anomaly here.",
+  "theme": "Common & unusual"
+ },
+ "w117": {
+  "o": 117,
+  "word": "prevalent",
+  "pos": "adjective",
+  "def": "Common or widespread.",
+  "syn": "widespread, common",
+  "ex2": "Colds are prevalent in winter.",
+  "theme": "Common & unusual"
+ },
+ "w118": {
+  "o": 118,
+  "word": "eccentric",
+  "pos": "adjective",
+  "def": "Unusual in a way that is odd but often harmless.",
+  "syn": "quirky, odd",
+  "ex2": "The eccentric artist painted only with his fingers.",
+  "theme": "Common & unusual"
+ },
+ "w119": {
+  "o": 119,
+  "word": "ubiquitous",
+  "pos": "adjective",
+  "def": "Found everywhere.",
+  "syn": "everywhere, universal",
+  "ex2": "Smartphones have become ubiquitous.",
+  "theme": "Common & unusual"
+ },
+ "w120": {
+  "o": 120,
+  "word": "idiosyncrasy",
+  "pos": "noun",
+  "def": "An odd habit or way of behaving that belongs to one person.",
+  "syn": "quirk, peculiarity",
+  "ex2": "Eating cereal with a fork is his strangest idiosyncrasy.",
+  "theme": "Common & unusual"
+ },
+ "w121": {
+  "o": 121,
+  "word": "bluff",
+  "pos": "noun",
+  "def": "A steep cliff; also, a trick of pretending to be stronger or surer than you are.",
+  "syn": "cliff; pretense",
+  "ex2": "The cabin sits on a bluff above the river.",
+  "theme": "Two-meaning words"
+ },
+ "w122": {
+  "o": 122,
+  "word": "compound",
+  "pos": "noun",
+  "def": "A substance made of two or more elements; also, a fenced group of buildings.",
+  "syn": "mixture; enclosure",
+  "ex2": "Water is a compound of hydrogen and oxygen.",
+  "theme": "Two-meaning words"
+ },
+ "w123": {
+  "o": 123,
+  "word": "wound",
+  "pos": "noun",
+  "def": "An injury to the body; also, the past of wind (wound the string).",
+  "syn": "injury; coiled",
+  "ex2": "The nurse cleaned the wound on his knee.",
+  "theme": "Two-meaning words"
+ },
+ "w124": {
+  "o": 124,
+  "word": "console",
+  "pos": "verb",
+  "def": "To comfort someone who is sad; as a noun, a control panel.",
+  "syn": "comfort; control panel",
+  "ex2": "She tried to console her friend after the loss.",
+  "theme": "Two-meaning words"
+ },
+ "w125": {
+  "o": 125,
+  "word": "digest",
+  "pos": "verb",
+  "def": "To break down food in the body; also, to think over information.",
+  "syn": "absorb; take in",
+  "ex2": "It takes hours to digest a big meal.",
+  "theme": "Two-meaning words"
+ }
+}
