@@ -12,7 +12,8 @@
 //  · page fit: every placement sheet measured in Google Chrome headless when it is on this machine (else SKIPPED, said plainly).
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const nbSrc = rd("notebooks.js"), src = rd("index.html");
+const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
+const nbSrc = SKO.nb(rd("notebooks.js")), src = SKO.ix(rd("index.html"));
 const NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
@@ -34,7 +35,7 @@ ok("exported once: HoweNotebooks.ladders", nbSrc.split("ladders: NB_LADDERS,").l
 { // slice 2 (NBLADREAD): only the 1st-grade notebook reads ctx.ladders — the reading ladder, in its own block, called from generateLucy alone
   const r0 = nbSrc.indexOf("  // NBLADREAD_START"), r1 = nbSrc.indexOf("  // NBLADREAD_END\n"), t0 = nbSrc.indexOf("  // NBLADREAD3_START"), t1 = nbSrc.indexOf("  // NBLADREAD3_END\n"), m0 = nbSrc.indexOf("  // NBLADNUM_START"), m1 = nbSrc.indexOf("  // NBLADNUM_END\n");
   const z0 = nbSrc.indexOf("  // NBREASON_START"), z1 = nbSrc.indexOf("  // NBREASON_END\n");   // 🧠 NBREASON reads it too, in its own block, for every notebook (test_nb_reasoning.js)
-  const outside = code(nbSrc.slice(0, m0) + nbSrc.slice(m1, r0) + nbSrc.slice(r1, t0) + nbSrc.slice(t1, z0) + nbSrc.slice(z1));   // slice 3 (NBLADREAD3) and slice 4 (NBLADNUM) read it too, each in its own block — test_nb_ladread3.js, test_nb_ladnum.js
+  const outside = code((nbSrc.slice(0, m0) + nbSrc.slice(m1, r0) + nbSrc.slice(r1, t0) + nbSrc.slice(t1, z0) + nbSrc.slice(z1)).replace(/  \/\/ NBSUBLV_START[\s\S]*?  \/\/ NBSUBLV_END\n/, ""));   // NBSUBLV (2026-12-13): Levels by subject NAMES the ladders' levels (reads ctx.ladders.<kind>.on / lv / lvFrom, prints nothing) — test_nb_sublv.js   // slice 3 (NBLADREAD3) and slice 4 (NBLADNUM) read it too, each in its own block — test_nb_ladread3.js, test_nb_ladnum.js
   const g0 = nbSrc.indexOf("  function generateLucy(ctx) {"), gLucy = nbSrc.slice(g0, nbSrc.indexOf("\n  }\n", g0));
   ok("only the 1st-grade notebook reads ctx.ladders, and only its reading ladder (NBLADREAD)", r0 > 0 && r1 > r0 && !/ctx\.ladders|ctx\[["']ladders["']\]/.test(outside) &&
     (code(nbSrc.slice(r0, r1) + nbSrc.slice(t0, t1)).match(/ctx\.ladders[.\w]*/g) || []).every((m) => m === "ctx.ladders" || /^ctx\.ladders\.reading(\.(wf|on))?$/.test(m)) && t0 > r1 && t1 > t0 && m0 > 0 && m1 > m0 && m1 < r0 &&

@@ -15,7 +15,8 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html"), READ = JSON.parse(rd("ladders/read_and_answer.json")), NUM = JSON.parse(rd("ladders/number_thinking.json"));
+const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders (and 📚 3rd–4th / 5th–6th) taken out first
+const SRC = SKO.nb(rd("notebooks.js")), IX = SKO.ix(rd("index.html")), READ = JSON.parse(rd("ladders/read_and_answer.json")), NUM = JSON.parse(rd("ladders/number_thinking.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = (x) => JSON.stringify(x);
@@ -127,7 +128,7 @@ for (const [kid, name, grade, band, lvR, lvN] of [["ben", "Ben", "2nd Grade", "1
       const off = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { [k]: { on: false } } })).student;
       ok(name + ": " + k + " prints in the library look, and not once switched off", S.indexOf(word) >= 0 && off.indexOf(word) < 0 && pages(off) === pages(S) - 1);
     }
-    ok(name + ": This Month marks this week's days on December's grid", /December 2026/.test(S) && (S.match(/lb-cell thisweek/g) || []).length === 5);
+    ok(name + ": This Month marks this week's days on December's grid", /December 2026/.test(S) && (S.match(/lbm-cell thisweek/g) || []).length === 5);
     ok(name + ": Months of the Year stars this month", /⭐<\/span><div[^>]*>December</.test(S));
     ok(name + ": no sight-words deck and My Words not switched on → no sight word, no My Words page, no place to save", !/Sight word of the day/.test(S) && !/My Words/.test(S) && o.wordCursor === undefined);
     const PI = { name: "Ben Example", address: "12 Oak Lane\nSpringfield", mom_phone: "555-0100", dad_phone: "" };

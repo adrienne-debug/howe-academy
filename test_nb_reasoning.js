@@ -52,7 +52,7 @@ ok("every item is original or from the family's own banks (src names the bank)",
 
 console.log("(c) the engine");
 const HN = load(SRC), LAD = HN.ladders;
-ok("a third kind, 'reasoning', six a week", LAD.kinds.join(",") === "reading,number,reasoning" && LAD.perWeek.reasoning === 6 && LAD.perWeek.number === 5 && LAD.perWeek.reading === 2);
+ok("a third kind, 'reasoning', six a week", LAD.kinds.filter(k => k !== "words" && k !== "language").join(",") === "reading,number,reasoning" && LAD.perWeek.reasoning === 6 && LAD.perWeek.number === 5 && LAD.perWeek.reading === 2);
 ok("grade → level: 1st → Level 1 … 8th → Level 8; Pre-K / K / 9th → none", LAD.defaultLevel("reasoning", "1") === "g1" && LAD.defaultLevel("reasoning", "8") === "g8" && LAD.defaultLevel("reasoning", "K") === null && LAD.defaultLevel("reasoning", "PreK") === null && LAD.defaultLevel("reasoning", "9") === null);
 const T = LAD.track("reasoning", DATA);
 ok("8 levels × 90, labelled 'Level N · Nth grade'", T && T.order.length === 8 && T.order.every((k, i) => T.levels[k].items.length === 90 && T.levels[k].label === "Level " + (i + 1) + " · " + ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"][i] + " grade"));

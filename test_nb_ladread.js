@@ -16,7 +16,8 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), os = requi
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // slice 3 (NBLADREAD3, test_nb_ladread3.js) is cut out first: this test checks slice 2 as it stands on its own (SRC0); the
 // built notebook (NB) is the whole file, so every check below also holds with slice 3 in it.
-const SRC_ALL = rd("notebooks.js"), IX = rd("index.html");
+const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
+const SRC_ALL = SKO.nb(rd("notebooks.js")), IX = SKO.ix(rd("index.html"));
 const cut3 = (s) => { const a = s.indexOf("  // NBLADREAD3_START"), b = s.indexOf("  // NBLADREAD3_END\n\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLADREAD3_END\n\n".length); return s.split("\n").filter((l) => !/NBLADREAD3/.test(l)).join("\n"); };
 // STARTER_LADDERS (2026-12-02, a later block built on this one: the starter notebook prints the ladders — test_starter_ladders.js) is cut
 // from the baseline too, the same way.
