@@ -64036,7 +64036,14 @@ function renderNotebook(el){
     return '<button onclick="nbSelectKid(\''+x.k+'\')" style="padding:7px 13px;border-radius:20px;border:1.5px solid '+(on?'#ea580c':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#9a3412':'#1f2937')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">'+nbKidLabel(x.k,x.label)+'</button>';
   }).join("");
   let formHtml="";
-  if(meta.aam){
+  // NBAAMALL_START — 🙋 the personal-info form for every child whose notebook prints an All About Me page (2026-12-13): Lincoln,
+  // Ellis and Lucy as before, plus any child Mom has put on a shared notebook (notebooks.js NB_TYPES: 🤖 4th grade, 📚 7th–8th,
+  // and 📚 1st–2nd once its All About Me page lands) whose pages list All About Me, so their page prints filled in instead of
+  // blank. Same form and the same Save info as theirs (notebookPersonal); a 📓 Starter or Pre-K notebook has no All About Me page,
+  // so those kids keep the "no personal info needed" line.
+  const nbAamOn=!!(meta.aam||(meta.generic&&typeof nbTypeOf==="function"&&nbTypeOf(sel)&&typeof nbLookOpts==="function"&&((nbLookOpts(sel)||{}).extraPages||[]).some(p=>p&&p.key==="allAboutMe")));
+  // NBAAMALL_END
+  if(nbAamOn){
     const p=(notebookPersonal&&notebookPersonal[sel])||{};
     const fld=(lab,id,val,ph)=>'<label style="display:block;margin-bottom:8px"><span style="display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px">'+lab+'</span><input id="'+id+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif"></label>';
     formHtml=
