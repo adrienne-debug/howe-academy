@@ -488,6 +488,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"notebookSettings/\"+kid+\"/mathPlay\"",   // NB_MATHPLAY_WIRE (slice 6, 2026-12-01): 🎲 Math play page switch — Mom only, one targeted value
   "\"notebookSettings/\"+kid+\"/nbFocus\"",   // NBTFOCUS (Andrew's ask 2026-12-11): 🔍 Big writing (close up) on the tablet notebook — Mom only, one targeted true / null
   "\"notebookSettings/\"+kid+\"/notebookType\"",   // NBTYPE_WIRE (2026-12-11): 📓 which notebook a child with none of their own gets — Mom only, one targeted set / remove
+  "\"notebookSettings/\"+kid+\"/subjectLevels/writing\"",   // NBSUBLV_WIRE (2026-12-13): 📏 Levels by subject — the writing band Mom picks for a 📚 library notebook; Mom only, one targeted set / remove, ?dryrun=1 inert
   "\"notebookSettings/\"+kid+\"/nbLevel/\"+key",
   "\"notebookSettings/\"+kid+\"/nbMode\"",
   "\"notebookSettings/\"+kid+\"/notebookName\"",

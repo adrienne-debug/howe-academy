@@ -10773,7 +10773,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function sbGradeKey(g) { var n = nbLvNum(g); return n === null ? "" : n === -1 ? "PreK" : n === 0 ? "K" : String(n); }
   // [{ key, emoji, label, word, from }] for the Notebook tab and the parent guide. from: "mom" (Mom's pick), "notebook" (the
   // notebook's band), "ladder" (the level Mom set on the Ladders card), "unit" (math on the 🧮 Math Fluency Path: its stage sets
-  // the level, index.html NSLADLVL), "grade" (a ladder that is on with no level saved: the grade's level),
+  // the level in the app), "grade" (a ladder that is on with no level saved: the grade's level),
   // "off" (the ladder is off: no page for that subject this week).
   function sbLevels(ctx, band) {
     ctx = ctx || {};
