@@ -2010,3 +2010,15 @@ Test `test_shapes_up.js`; fixture `test_fixtures/shapes_up_out.js` (innermost in
   Until then nothing changes for any kid; a kid at stage 3 runs ahead only through stage 3.
 - Not done: no tap-each-side drill for the triangle kinds (`MAST_SHAPE_SIDES` unchanged); "Diamond" stays the stage-2 name
   (no separate Rhombus card, same picture).
+
+## SIGHTWORDS
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "i think syllable types is a hole and maybe even some sightwords?" Test
+`test_sight_words.js`; fixture `test_fixtures/sight_words_out.js` (innermost in test_drill_pause.js).
+
+- **sight_words_path** — its own starter path (👀 Sight Words Path, starterVer 1) on the app's existing **Sight Words** deck key
+  (flash, three at a time), so the ⚡ Sight-Word Dash game and the 1st-grade notebook's Sight Word of the Day read the cards.
+- **SW_STAGES** (after AAS_END): the Dolch lists (public, 1948) — Pre-primer 40, Primer 52, First grade 41, Second grade 46, Third
+  grade 41 = 220 — each in its own alphabetical order, five to a family. No backs.
+- Joining never duplicates a word the kid already holds in Sight Words (`_ustApply` matches deck + name), and a kid's own
+  cat_intro_max and Mom's How-to note are kept. Lucy's own Sight Words cards are untouched unless Mom puts her on the path.

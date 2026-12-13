@@ -57987,6 +57987,7 @@ function _spDecks(){ const cards=[]; let o=0;
 // stage that brings the deck, only if the deck has no note yet (Mom's own words are never replaced).
 const STARTER_HOWTO={
   "Numbers":{main:"Show the number; he says its name. For the teens, say it as ten and some more: \u201cten and four \u2014 fourteen.\u201d Quick and friendly; if he's stuck, say it together and move on.",kid:"What number is this?"},
+  "Sight Words":{main:"Show the word; they read it right away, without sounding it out. If they have to sound it out, read it together and move on \u2014 it comes back soon. Bonus: find it in a book.",kid:"Read this word fast!"},   // SIGHTWORDS
   "Counting":{main:"Touch each picture once and count out loud. The last number you say is how many. For 11\u201320, count the full ten-frame as \u201c10\u201d first, then keep going: 11, 12, 13\u2026 Then he says the number.",kid:"Touch each one and count out loud. How many?"},
   "Number Sense":{main:"Read the question out loud. He answers out loud, then flip to check. Fingers or the frame picture are fine \u2014 thinking it through is the point.",kid:"Listen, think, then say the answer!"},
   "Math Facts":{main:"Read the fact; he says the answer. Aim for about 3 seconds. If he has to count it out, it's still learning \u2014 that's okay, it will come back sooner.",kid:"Say the answer as fast as you can!"},
@@ -58052,6 +58053,23 @@ function _aasMultiLevel(kid,sk){
   return !!(s&&(s.lessonSeq||[]).some(t=>/^L\d+-\d+\b/.test(String(t||""))));
 }
 // AAS_END
+// SIGHTWORDS_START — 👀 Sight Words Path: the words a reader should know on sight, not sound out (the, said, was), for any kid.
+// Andrew's ask 2026-12-13: "i think syllable types is a hole and maybe even some sightwords?" The Dolch lists (public, 1948) by
+// level: Pre-primer 40, Primer 52, First grade 41, Second grade 46, Third grade 41 — 220 words, each list in its own (alphabetical)
+// order, five to a family, three new at a time. The deck is the app's "Sight Words" deck, so the ⚡ Sight-Word Dash game and the
+// 1st-grade notebook's Sight Word of the Day read these cards too. A kid who already has a word in that deck keeps their card (joining never
+// makes a second one), and a kid who has the deck already keeps its mode and settings unless Mom puts them on the path.
+// More: NOTES_app_blocks.md § SIGHTWORDS.
+const SW_STAGES=[
+  {n:1,label:"Pre-primer words",list:"a and away big blue can come down find for funny go help here I in is it jump little look make me my not one play red run said see the three to two up we where yellow you"},
+  {n:2,label:"Primer words",list:"all am are at ate be black brown but came did do eat four get good have he into like must new no now on our out please pretty ran ride saw say she so soon that there they this too under want was well went what white who will with yes"},
+  {n:3,label:"First grade words",list:"after again an any as ask by could every fly from give going had has her him his how just know let live may of old once open over put round some stop take thank them then think walk were when"},
+  {n:4,label:"Second grade words",list:"always around because been before best both buy call cold does don't fast first five found gave goes green its made many off or pull read right sing sit sleep tell their these those upon us use very wash which why wish work would write your"},
+  {n:5,label:"Third grade words",list:"about better bring carry clean cut done draw drink eight fall far full got grow hold hot hurt if keep kind laugh light long much myself never only own pick seven shall show six small start ten today together try warm"}];
+function _swDecks(){ const cards=[]; let o=0;
+  SW_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/5); cards.push({name:w,family:st.label.replace(/ words$/,"")+" "+(f+1)+": "+ws.slice(f*5,f*5+5).join(" "),stage:st.n,order:++o}); }); });
+  return [{ key:"Sight Words", mode:"flash", introCap:3, groupBy:"family", cards }]; }
+// SIGHTWORDS_END
 // INTEREST_UNITS_START — 🚜🐱 Interest units for the DeWalt kids (Andrew's ask 2026-10-14: "start making unit
 // studies for the dewalt kids' interests first …"). Each: ONE picture deck, a small words deck, claimable notebook projects;
 // plain enroll. One plain fact per card, no answers the kid must produce. 🚜 Construction Machines · 🐱 Cats: House & Wild ·
@@ -58780,6 +58798,11 @@ const STARTER_UNITS={
     desc:"All About Spelling, Levels 1–7 (Color Edition card boxes). Phonograms, spelling rules and sound-spelling cards open a few at a time as each lesson is reached. Word cards wait for the spelling test, a check-up or a problem word to put them on the ladder. Pick the kid’s AAS subject so every card opens at its lesson.",
     stages:[1,2,3,4,5,6,7].map(n=>({n,label:"Level "+n,weeklyFrom:0})),
     decks:_aasDecks() }),
+  sight_words_path:()=>({ id:"sight_words_path", starter:"sight_words_path", starterVer:1,   // 👀 SIGHTWORDS
+    title:"Sight Words Path", emoji:"\u{1F440}", nbInsert:false,
+    desc:"The 220 Dolch sight words — the ones to know on sight, not sound out (the, said, was) — Pre-primer, Primer, then First, Second and Third grade, three new at a time. Uses the app’s Sight Words deck, so the Sight-Word Dash game and the 1st-grade notebook’s Sight Word of the Day follow along.",
+    stages:SW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_swDecks() }),
   construction_machines:()=>({ id:"construction_machines", starter:"construction_machines", starterVer:1,   // 🚜 INTEREST_UNITS (Caleb)
     title:"Construction Machines", emoji:"\u{1F69C}",
     desc:"Diggers, pushers, lifters, haulers and road makers — what each big machine does, in kindergarten words. A words deck names the parts (bucket, boom, tracks). Notebook pages print each week: this week’s machines, a draw-it page, a build-it page.",
