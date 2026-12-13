@@ -25,7 +25,8 @@ const cutSL = (s) => { const a = s.indexOf("  // STARTER_LADDERS_START"), b = s.
 // NBLIB (2026-12-11) is a later block built on this one (the page-library notebook; its own test is test_nblib.js, which proves every
 // other notebook byte for byte): it is cut from the file here too, so this slice is tested alone.
 const cutLib = (s) => { const a = s.indexOf("  // NBLIB_START"), b = s.indexOf("  // NBLIB_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLIB_END\n".length); return s.split("\n").filter((l) => !/📚 NBLIB/.test(l)).join("\n"); };
-const SRC = cutLib(cutSL(rd("notebooks.js"))), IX = rd("index.html"), NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
+const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
+const SRC = cutLib(cutSL(SKO.nb(rd("notebooks.js")))), IX = SKO.ix(rd("index.html")), NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const clone = (o) => JSON.parse(JSON.stringify(o));

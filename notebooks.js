@@ -3001,7 +3001,7 @@
   function ladTrack(kind, data, o) {   // NT_SHARED46: o = { shared: true } → the file's own 4th / 6th rungs, not the bank rungs
     if (LADDER_KINDS.indexOf(kind) < 0 || !data || typeof data !== "object" || !data.levels || typeof data.levels !== "object") return null;
     var levels = data.levels, order = [], lv = {};
-    if (kind !== "reading") {   // 🧠 NBREASON: every kind but reading is one item per question (number, reasoning)
+    if (kind !== "reading") {   // 🧠 NBREASON: every kind but reading is one item per question (number, reasoning) · NBSKILL: words, language too
       var banks = (kind === "number" && data.haveElsewhere && typeof data.haveElsewhere === "object") ? data.haveElsewhere : {};
       var shared = !!(o && o.shared);   // NT_SHARED46
       (Array.isArray(data.order) ? data.order : Object.keys(levels)).forEach(function (k) {
@@ -3009,7 +3009,7 @@
         if (banks[k] && !shared) { lv[k] = { lv: k, label: ladWord(k), bank: true, items: [] }; order.push(k); }   // NT_SHARED46: a bank rung, as before, even now the file has it
         else if (L && typeof L === "object") {
           var its = Object.keys(L.items || {}).map(function (id) { return Object.assign({ id: id }, L.items[id]); })
-            .filter(function (it) { return it && it.text; }).sort(ladByO);
+            .filter(function (it) { return it && (it.text || it.pic); }).sort(ladByO);   // NBSKILL: + a picture-only item (the reasoning ladder's)
           lv[k] = { lv: k, label: L.label || ladWord(k), bank: false, items: its };
           order.push(k);
         } else if (banks[k]) {
@@ -3299,6 +3299,7 @@
   // The pages: { child:[page html], parent:[page html], pair } or null. opts = { lv (the suggested level), kidName }.
   function ladderPlacementPages(kind, data, opts) {
     opts = opts || {};
+    if (typeof SK_NOPLACE === "object" && SK_NOPLACE[kind]) return null;   // NBSKILL: the words / language ladders have no placement check yet
     var track = ladTrack(kind, data, opts.shared ? { shared: true } : null), pr = track ? ladderPlacementPair(track, opts.lv) : null;   // NT_SHARED46: opts.shared — a kid with no bank
     if (!pr) return null;
     var lvs = (pr.levels || [pr.lo, pr.hi]).filter(Boolean), kidName = opts.kidName || "", child = [], parent = [];
@@ -10072,7 +10073,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     opt = opt || {};
     if (!pkSpec(kid, opt) && !nbGen(kid, opt)) return { reading: true, number: true, starter: true };   // STARTER_LADDERS: the starter notebook (generateGeneric) prints both
     var g = pkSpec(kid, opt) ? null : nbGen(kid, opt);
-    if (g && g.lib) return { reading: true, number: true };   // 📚 NBLIB: a page-library notebook prints both (the starter's own pages)
+    if (g && g.lib) return { reading: true, number: true, words: skPrintsBand(g.lib), language: skPrintsBand(g.lib) };   // 📚 NBLIB: a page-library notebook prints both (the starter's own pages) · NBSKILL: + Daily skills from 3rd–4th up
     if (lr3Prints(g)) return { reading: true, number: false };   // NBLADREAD3: the 4th- and 6th-grade notebooks print it too
     return { reading: !!(g && g.build === generateLucy), number: lntPrints(kid, opt) };   // NBLADNUM: number questions print in the Pre-K / K and 1st-grade notebooks
   }
@@ -10527,6 +10528,109 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return [{ key: "", label: "📓 Starter" }].concat(Object.keys(NB_TYPES).map(function (k) { return { key: k, label: NB_TYPES[k].label }; }));
   }
   // NBTYPE_END
+  // NBSKILL_START — 📖 ✏️ Ellis's and Lincoln's daily boxes as two ladders any child can climb (Andrew 2026-12-13: "combine what
+  // we have for Ellis and Lincoln, fill in the spaces if there's any spaces in between, expand up or down, so that way it can become
+  // a unit that a person could enroll in for their notebooks"). Slice 1 of three: the 4th-grade rung is Ellis's 25-week banks, the
+  // 6th-grade rung Lincoln's (ladders/word_of_day.json and ladders/language.json, made by tools/gen_skill_ladders.js — the plain
+  // example sentence only, never the Transformers / snake one). Slice 2 adds a 5th-grade rung between them, slice 3 a 3rd-grade
+  // rung below and 7th–8th above. The CogAT box is the "reasoning" ladder's (its own thread), so it isn't here.
+  //  • Two more NBLADDER kinds, "words" (📖 Word of the day) and "language" (✏️ spelling, capital letters, usage), registered here so
+  //    the engine (ladTrack / ladderNext / ladderWhere) climbs them exactly like Number thinking: Mom turns one on and picks a level
+  //    on the Ladders card (notebookSettings/<kid>/ladders/<kind> = { on, lv, cur }, index.html NBSKILL_WIRE); one item a school day;
+  //    never wraps, never starts over; the place saves after a build.
+  //  • Where it prints: the 📚 library notebooks from 3rd–4th up (lib34, lib56, lib78) — a "Daily skills" page after each school
+  //    day's daily page, and the answers on a parent page. No built-in notebook prints them: Ellis and Lincoln keep their own boxes
+  //    and banks, byte for byte, and the starter and 1st–2nd notebooks print what they printed before.
+  //  • No placement check yet (SK_NOPLACE): the Ladders card hides its button for these two.
+  var SK_KINDS = ["words", "language"];
+  var SK_NOPLACE = { words: true, language: true };
+  var SK_LEVEL = { "3": "g4", "4": "g4", "5": "g4", "6": "g6", "7": "g6", "8": "g6" };   // the notebook grade → the rung it starts on (5th → 4th, 7th–8th → 6th until those rungs come)
+  SK_KINDS.forEach(function (k) {
+    if (LADDER_KINDS.indexOf(k) < 0) LADDER_KINDS.push(k);
+    LADDER_PER_WEEK[k] = 5;   // one a school day (lntDays cuts it to the week's school days)
+    LADDER_GRADE_LEVEL[k] = Object.assign({}, SK_LEVEL);
+  });
+  var SK_BANDS = { "3-4": 1, "5-6": 1, "7-8": 1 };
+  function skPrintsBand(band) { return !!SK_BANDS[band]; }
+  // This week's items for one kind: the ladder's own week, cut to the school days (the Number thinking rule, lntDays), checked.
+  function skWeek(ctx, kind, days) {
+    var r = ctx && ctx.ladders && ctx.ladders[kind];
+    if (!r || r.on !== true || !r.ready || !r.next || !Array.isArray(r.next.items) || !r.next.items.length) return null;
+    r = lntDays(r, days); if (!r) return null;
+    var good = r.next.items.every(function (x) {
+      var it = x && x.item; if (!it || !it.text) return false;
+      if (kind === "words") return !!it.def;
+      return Array.isArray(it.c) && it.c.length >= 2 && it.c.length <= 5 && "ABCDE".slice(0, it.c.length).indexOf(String(it.ans || "")) >= 0;
+    });
+    if (!good) return null;
+    return { kind: kind, items: r.next.items, cursor: r.next.cursor ? Object.assign({}, r.next.cursor) : null, end: !!r.next.end };
+  }
+  var SK_LANG = { SP: "✏️ Spelling — which word is spelled wrong?", CP: "🔠 Capital letters — which line has a mistake?", US: "✏️ Usage — which line has a mistake?" };
+  function skBold(text, word) {   // the example sentence, escaped, with the word (and its endings) in bold
+    var t = lbEsc(text), w = String(word || "").replace(/[^A-Za-z]/g, "");
+    if (!w) return t;
+    return t.replace(new RegExp("\\b(" + w.slice(0, Math.max(3, w.length - 1)) + "[a-z]*)", "i"), "<b>$1</b>");
+  }
+  function skWordBox(L, x) {
+    var it = x.item, T = lbT(), row = function (k, v) { return v ? '<div style="font-size:' + L.small + 'px;line-height:1.45;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">' + k + '</b> ' + v + '</div>' : ''; };
+    var fam = Array.isArray(it.family) && it.family.length ? it.family.map(lbEsc).join(", ") : "";
+    return lbCard(lbLabel("📖 Word of the day · " + lbEsc(x.label) + " · word " + x.num + " of " + x.of) +
+      '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px;"><div style="font-family:\'Fraunces\',serif;font-size:30px;font-weight:700;color:' + T.GD + ';line-height:1;">' + lbEsc(it.text) + '</div>' +
+        (it.pos ? '<div style="font-family:\'DM Mono\',monospace;font-size:10px;font-weight:600;color:' + T.GM + ';">' + lbEsc(it.pos) + '</div>' : '') + '</div>' +
+      row("Meaning:", lbEsc(it.def)) + row("Synonyms:", lbEsc(it.syn || "")) + row("Example:", it.ex ? '<i>' + skBold(it.ex, it.text) + '</i>' : "") +
+      row("Root:", lbEsc(it.root || "")) + row("Word family:", fam) +
+      '<div style="font-size:' + L.small + 'px;font-weight:700;color:' + T.GM + ';margin-top:8px;">✏️ Write your own sentence using “' + lbEsc(it.text) + '”:</div>' + lbLines(3, L.line), false) + "\n" +
+      lbCard('<div style="display:flex;gap:18px;font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';">' +
+        '<div style="flex:1;display:flex;align-items:flex-end;gap:6px;"><span style="flex-shrink:0;">The synonym I like best:</span><span style="flex:1;border-bottom:1.5px solid ' + T.GL + ';height:' + L.line + 'px;"></span></div>' +
+        '<div style="flex:1;display:flex;align-items:flex-end;gap:6px;"><span style="flex-shrink:0;">An opposite word:</span><span style="flex:1;border-bottom:1.5px solid ' + T.GL + ';height:' + L.line + 'px;"></span></div></div>' +
+        '<div style="font-size:' + L.small + 'px;font-weight:700;color:' + T.GM + ';margin-top:8px;">🎨 Draw it, or explain it in your own words:</div><div style="flex:1;min-height:60px;"></div>', true);
+  }
+  function skLangBox(L, x) {
+    var it = x.item, T = lbT(), sp = it.type === "SP", L5 = "ABCDE";
+    var ch = it.c.map(function (c, k) {
+      return '<div style="display:flex;align-items:center;gap:7px;font-size:' + L.text + 'px;color:' + LB_INK + ';padding:2px 0;"><span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;border:1.5px solid ' + T.GM + ';border-radius:50%;font-size:10px;font-weight:800;color:' + T.GD + ';">' + L5.charAt(k) + '</span><span>' + lbEsc(c) + '</span></div>';
+    }).join("");
+    var chk = (typeof LN_CV === "object" && LN_CV[it.type] && LN_CV[it.type].check) || "";
+    return lbCard(lbLabel((SK_LANG[it.type] || "✏️ Language") + " · " + lbEsc(x.label) + " · " + x.num + " of " + x.of) +
+      '<div style="font-size:' + L.text + 'px;font-weight:700;color:' + LB_INK + ';margin-bottom:4px;">' + lbEsc(it.text) + ' <span style="font-weight:500;color:' + LB_MUTED + ';">Circle the letter.</span></div>' +
+      '<div style="' + (sp ? 'display:flex;flex-wrap:wrap;gap:2px 20px;' : '') + '">' + ch + '</div>' +
+      (it.hint ? '<div style="font-size:' + L.small + 'px;font-weight:700;color:' + T.GOLDD + ';margin-top:4px;">💡 Rule to remember: ' + lbEsc(it.hint) + '</div>' : '') +
+      (chk ? '<div style="font-size:' + (L.small - 0.5) + 'px;color:' + LB_MUTED + ';margin-top:4px;">' + chk + '</div>' : '') +
+      '<div style="display:flex;align-items:flex-end;gap:8px;margin-top:6px;font-size:' + L.small + 'px;font-weight:700;color:' + T.GM + ';"><span style="flex-shrink:0;">Write it the right way:</span><span style="flex:1;border-bottom:1.5px solid ' + T.GL + ';height:' + L.line + 'px;"></span></div>');
+  }
+  // One school day's page: the word, then the language question (either alone when only one ladder is on).
+  function skDayPage(o) {
+    var L = lbLv(o.band), wd = cap(o.day), body = "";
+    if (o.word) body += skWordBox(L, o.word) + "\n";
+    if (o.lang) body += skLangBox(L, o.lang) + "\n";
+    if (!o.word) body += '<div style="flex:1;min-height:0;"></div>\n';
+    return lbPage(wd + " — Daily skills", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Daily skills", wd, lbEsc(o.date || ""), body, [lbEsc(o.name) + " · Daily skills", "Week " + o.wn]);
+  }
+  // The parent page: each day's word and the language answer with its rule.
+  function skKeyPage(o) {
+    var T = lbT(), rows = o.days.map(function (d) {
+      var w = o.byDay[d] && o.byDay[d].word, g = o.byDay[d] && o.byDay[d].lang; if (!w && !g) return "";
+      var ans = g ? g.item.ans + " — " + lbEsc(g.item.c["ABCDE".indexOf(g.item.ans)] || "") : "";
+      return '<div style="padding:5px 0;border-bottom:1px solid ' + T.GP + ';font-size:11.5px;line-height:1.45;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">' + cap(d) + '</b>' +
+        (w ? '<div>📖 <b>' + lbEsc(w.item.text) + '</b> — ' + lbEsc(w.item.def) + '</div>' : '') +
+        (g ? '<div>✏️ <b>' + ans + '</b>' + (g.item.rule ? ' · <span style="color:' + LB_MUTED + ';">' + lbEsc(g.item.rule) + '</span>' : '') + '</div>' : '') + '</div>';
+    }).join("");
+    return lbPage("Daily skills — answers — Week " + o.wn, "Parent guide · for the grown-up", "Daily skills — answers", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      lbCard(lbLabel("Check together. If an answer is off, read the rule together and let your child find the mistake again.") + rows) + '\n<div style="flex:1;min-height:0;"></div>\n',
+      ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // The week for generateLibrary: null when neither ladder prints, else { pages(day) → [html], parent, guide line, cursors }.
+  function skLibWeek(ctx, band, days) {
+    if (!skPrintsBand(band)) return null;
+    var w = skWeek(ctx, "words", days), g = skWeek(ctx, "language", days);
+    if (!w && !g) return null;
+    var byDay = {};
+    days.forEach(function (d, i) { byDay[d] = { word: w && w.items[i] || null, lang: g && g.items[i] || null }; });
+    var cur = {}; if (w && w.cursor) cur.words = w.cursor; if (g && g.cursor) cur.language = g.cursor;
+    var bits = []; if (w) bits.push("📖 Word of the day (" + lbEsc(w.items[0].label) + ")"); if (g) bits.push("✏️ Language (" + lbEsc(g.items[0].label) + ")");
+    return { byDay: byDay, cursors: cur, guide: "Daily skills — " + bits.join(" and ") + ", one a school day, answers at the back (the Ladders card)." };
+  }
+  // NBSKILL_END
   // NBLIB_START — 📚 the page library (phase 3 of the notebook master plan, 2026-12-11, "The page library": "Turn the daily page
   // into parts that come in levels … K, 2nd–3rd and 7th–8th become page lists, not new hand-built notebooks"; the picking design is
   // PLAN_notebook_page_library_2026-11-23.md §3). Andrew's call 2026-12-11: the DeWalts' Andrew (2nd) and Taylor (7th) do NOT borrow
@@ -10594,7 +10698,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return lbPagesFor(band).filter(function (p) { return p.xp && p.built && p.on; }).map(function (p) { return { key: p.key, label: p.label, emoji: p.emoji }; });
   }
   // The types offered on the Customize card, one per band (a later band is one more line).
-  var LB_TYPES = { lib12: { band: "1-2", label: "📚 1st–2nd grade" }, lib78: { band: "7-8", label: "📚 7th–8th grade" } };
+  var LB_TYPES = { lib12: { band: "1-2", label: "📚 1st–2nd grade" }, lib34: { band: "3-4", label: "📚 3rd–4th grade" }, lib56: { band: "5-6", label: "📚 5th–6th grade" }, lib78: { band: "7-8", label: "📚 7th–8th grade" } };   // NBSKILL (2026-12-13): + 3rd–4th and 5th–6th, the bands the Daily skills ladders start in
   // ── the levels: what changes from band to band on the library's own pages ──
   var LB_LV = {
     "1-2": { line: 34, text: 14, small: 11.5, taskText: 13, learn: 2, draw: true, young: true },
@@ -10849,15 +10953,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (sp.length) guide.push(["📝", "Spelling (Units ▸ All About Spelling)."]);
     var read = lr3Week(ctx, days, { k: "gn", wn: wn, dates: dates }), num = lntWeek(ctx, days);   // the two ladders on the same school days as the daily pages, in the starter's look
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, days, dates), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
+    var sk = skLibWeek(ctx, band, days);   // 📖 ✏️ NBSKILL: the Daily skills page (3rd–4th and up), or null
     days.forEach(function (day) {
       var strip = xpStrip(pagesForDay(ctx, kid, day, cat), T.GM, T.GP, LB_INK);
       parts.push(nbTag(ctx, lbDailyPage({ band: wb, name: name, grade: grade, wn: wn, day: day, date: dates[day], tasks: byDay[day], strip: strip, word: words && words.days[days.indexOf(day)] }), day, "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[day];
       if (dgd) parts.push(nbTag(ctx, dgStudentPage("lib", dgd, wn, dgTitle), day, dgTitle));
+      if (sk && (sk.byDay[day].word || sk.byDay[day].lang)) parts.push(nbTag(ctx, skDayPage({ band: band, name: name, grade: grade, wn: wn, day: day, date: dates[day], word: sk.byDay[day].word, lang: sk.byDay[day].lang }), day, "Daily skills"));   // NBSKILL
       if (read) lr3Push(ctx, parts, read, day);
     });
     guide.push(["☀️", "Daily pages: " + days.length + " (one per school day)."]);
     if (dgPlan && dgPlan.days.length) guide.push(["📝", lbEsc(dgTitle) + ": " + dgPlan.days.length + " page" + (dgPlan.days.length === 1 ? "" : "s") + ", answers at the back (the 📝 Daily Grams card)."]);
+    if (sk) guide.push(["🧠", sk.guide]);   // NBSKILL
     if (read) guide.push(["📖", "Read and answer — " + read.pages.map(function (pg) { return cap(pg.day); }).join(", ") + " (" + lrEsc(read.pages[0].x.label) + "), answers at the back (the Ladders card)."]);
     if (num) { parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(wn, weekDates, num), num), "week", "Number thinking")); guide.push(["🔢", "Number thinking — " + num.items.length + " question" + (num.items.length === 1 ? "" : "s") + " (" + ladEsc(num.items[0].label) + "), answers at the back (the Ladders card)."]); }
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
@@ -10868,11 +10975,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var parent = [lbGuidePage({ band: band, name: name, wn: wn, weekDates: weekDates, lines: guide })];
     var dgAns = dgAnswerPagesHtml("lib", dgPlan, wn, dgTitle); if (dgAns) parent.push(dgAns);
     if (num) parent.push(slNumKey(wn, weekDates, num));
+    if (sk) parent.push(skKeyPage({ wn: wn, weekDates: weekDates, days: days, byDay: sk.byDay }));   // NBSKILL
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "");
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
       parent: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Parent Guide — Week " + wn, parent.join("\n\n\n")), css) };
     if (read) lr3Finish(out, read, weekDates);   // its CSS, the answer page, the place to save
     if (num && num.cursor) out.numberLadderCursor = num.cursor;
+    if (sk && Object.keys(sk.cursors).length) out.skillCursors = sk.cursors;   // NBSKILL: { words?, language? } — the app saves each (index.html NBSKILL_WIRE)
     if (words && words.cursor) out.wordCursor = words.cursor;   // the app saves it (notebookSettings/<kid>/wordCursor) after a print, as for every notebook
     if (words && words.followNotes && words.followNotes.length) out.followNotes = words.followNotes;
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
