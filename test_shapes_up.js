@@ -8,7 +8,7 @@
 //      SVG well formed; the same geometry in both files; every old shape's drill and notebook picture unchanged
 //   3. byte for byte: the Pre-K-look and Kindergarten notebooks at shape stages 1–3 are the same as the tree with SHAPESUP taken out
 //   4. a stage 4 / 5 kid's notebook prints the new shapes with their drawings
-//   5. the fixture: test_fixtures/shapes_up_out.js takes SHAPESUP out of index.html (test_drill_pause uses it)
+//   5. the fixtures: shapes_up_out.js takes SHAPESUP out of index.html; one of test_drill_pause's fixtures takes it out too
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
@@ -102,7 +102,12 @@ const all = S1.concat(S2, S3).map(Kn);
 console.log("\n5. The fixture");
 ok(!/SHAPESUP|spGeoVis|SP_GEO|Lines & angles/.test(OLDHTML) && /starterVer:1,\n    title:"Shapes Path"/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/shapes_up_out.js takes every SHAPESUP change out (no trace left)");
 ok(!/SHAPESUP|juGeoShape|JU_GEO/.test(OLDSRC) && once(SRC, HOOK), "notebooks.js before = without the block and its one hook");
-ok(/(shapes_up_out|nb_combo_out)\.js"\)\)\.out\(src\)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out, innermost");   // the combined notebook merge (2026-12-13): nb_combo_out takes SHAPESUP out with the rest
+// test_drill_pause.js rebuilds "the app before" through a chain of fixtures. SHAPESUP must be taken out by one of them: its own
+// shapes_up_out.js, or a later fixture that took it in (nb_combo_out.js, the combined notebook merge of 2026-12-13). Where in the
+// chain does not matter (2026-12-13: NBTDATE's nb_datenow_out.js went innermost, which broke the old "innermost" check).
+const DP_FIX = [...fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8").matchAll(/"test_fixtures", "(\w+_out\.js)"/g)].map((m) => m[1]);
+ok(DP_FIX.some((f) => fs.existsSync(path.join(__dirname, "test_fixtures", f)) && /SHAPESUP/.test(fs.readFileSync(path.join(__dirname, "test_fixtures", f), "utf8"))),
+  "test_drill_pause.js takes SHAPESUP out through one of its fixtures", DP_FIX.slice(-4));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
