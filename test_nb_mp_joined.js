@@ -1,5 +1,6 @@
 // 🎲 The Math play page with EVERY ask kind together (hub join, 2026-12-02): the engine's four "Make it" kinds plus the later
-// kind blocks — NB_MP_LINE (number lines), NB_MP_BONDS (number bonds), NB_MP_TENS (tens and ones), NB_MP_PATH (Fill the path).
+// kind blocks — NB_MP_LINE (number lines), NB_MP_BONDS (number bonds), NB_MP_TENS (tens and ones), NB_MP_PATH (Fill the path),
+// NB_MP_UP (+ − × ÷ and fractions, stages 6–8, 2026-12-13).
 // Each kind has its own test on the engine + its own block; this one checks the page they SHARE, stages 1–8, with and without
 // the Numbers 21–100 pack, in every Pre-K look: one ask per school day, none twice, every kind reachable, and every page fits
 // the sheet (headless Google Chrome, 0 px over). The harness (the app's own wire over the starter path) is test_nb_mp_path.js's.
@@ -16,8 +17,8 @@ const SHE = /\b(he|she|him|her|his|hers)\b/i;
 function load(src) { const c = { window: {}, console }; vm.createContext(c); vm.runInContext(src.replace("  window.HoweNotebooks = {", "  window.__mp = { kinds: MP_KINDS };\n  window.HoweNotebooks = {"), c); return c.window; }
 const NEWW = load(SRC), NEW = NEWW.HoweNotebooks;
 console.log("\n1. The table");
-const IDS = NEWW.__mp.kinds.map((k) => k.id), LATER = ["line", "linepair", "bond", "bondpart", "bondcolor", "tbuild", "tread", "tenml", "tsame", "path"];
-ok(J(IDS.slice(0, 4)) === J(["dots", "color", "more", "less"]) && LATER.every((k) => IDS.indexOf(k) >= 4) && IDS.length === 14 && new Set(IDS).size === 14, "the engine's four kinds first, then the ten later kinds, each once (14)", IDS);
+const IDS = NEWW.__mp.kinds.map((k) => k.id), LATER = ["line", "linepair", "bond", "bondpart", "bondcolor", "tbuild", "tread", "tenml", "tsame", "path", "hop", "family", "draw", "array", "share", "skip", "fshade", "fline"];   // NB_MP_UP (2026-12-13): stages 6–8
+ok(J(IDS.slice(0, 4)) === J(["dots", "color", "more", "less"]) && LATER.every((k) => IDS.indexOf(k) >= 4) && IDS.length === 22 && new Set(IDS).size === 22, "the engine's four kinds first, then the 18 later kinds, each once (22)", IDS);
 ok(NEWW.__mp.kinds.every((k) => ["make", "show", "place", "explain"].indexOf(k.form) >= 0), "every kind is a notebook form (make / show / place / explain) — none is the drill's “say”");
 const fnSrc = (s, n) => { const i = s.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = s.indexOf("{", i); k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}") { d--; if (!d) return s.slice(i, k + 1); } } };
 const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible"].map((n) => fnSrc(HTML, n)).join("\n");
@@ -81,7 +82,7 @@ for (let st = 1; st <= 8; st++) [MPC[st], packAt(MPC[st])].forEach((M, pi) => KL
 })));
 Object.keys(perStage).forEach((k) => console.log("    stage " + k.replace("p", " + pack") + ": " + Object.keys(perStage[k]).sort().map((x) => x + " " + perStage[k][x]).join(" · ")));
 ok(!bad.length && built >= 1500, "every page has one ask per school day and no ask twice — " + built + " pages (stages 1–8, ± pack, four looks, 24 weeks, 5- and 3-day weeks)", bad.slice(0, 5));
-ok(IDS.every((k) => seen[k]), "every one of the 14 kinds lands on a page somewhere in those weeks", IDS.filter((k) => !seen[k]));
+ok(IDS.every((k) => seen[k]), "every one of the 22 kinds lands on a page somewhere in those weeks", IDS.filter((k) => !seen[k]));
 ok([5, 6].every((st) => ["bond", "bondpart", "bondcolor"].some((k) => perStage[st][k])) && ["tbuild", "tread", "tenml"].every((k) => perStage["4p"][k]) && perStage["1"].path && perStage["1"].line && perStage["4p"].line,
   "the kinds reach the stages they were built for (bonds at 5–6, tens and ones at 4, Fill the path and number lines from stage 1)");
 const tot = (o, ks) => ks.reduce((n, k) => n + (o[k] || 0), 0), BOND = ["bond", "bondpart", "bondcolor"], TENS = ["tbuild", "tread", "tenml", "tsame"];

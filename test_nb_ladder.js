@@ -34,7 +34,8 @@ ok("no he/his/him in the card's words", !/\b(he|his|him|she|her)\b/i.test((code(
 ok("exported once: HoweNotebooks.ladders", nbSrc.split("ladders: NB_LADDERS,").length === 2);
 { // slice 2 (NBLADREAD): only the 1st-grade notebook reads ctx.ladders — the reading ladder, in its own block, called from generateLucy alone
   const r0 = nbSrc.indexOf("  // NBLADREAD_START"), r1 = nbSrc.indexOf("  // NBLADREAD_END\n"), t0 = nbSrc.indexOf("  // NBLADREAD3_START"), t1 = nbSrc.indexOf("  // NBLADREAD3_END\n"), m0 = nbSrc.indexOf("  // NBLADNUM_START"), m1 = nbSrc.indexOf("  // NBLADNUM_END\n");
-  const outside = code(nbSrc.slice(0, m0) + nbSrc.slice(m1, r0) + nbSrc.slice(r1, t0) + nbSrc.slice(t1));   // slice 3 (NBLADREAD3) and slice 4 (NBLADNUM) read it too, each in its own block — test_nb_ladread3.js, test_nb_ladnum.js
+  const z0 = nbSrc.indexOf("  // NBREASON_START"), z1 = nbSrc.indexOf("  // NBREASON_END\n");   // 🧠 NBREASON reads it too, in its own block, for every notebook (test_nb_reasoning.js)
+  const outside = code(nbSrc.slice(0, m0) + nbSrc.slice(m1, r0) + nbSrc.slice(r1, t0) + nbSrc.slice(t1, z0) + nbSrc.slice(z1));   // slice 3 (NBLADREAD3) and slice 4 (NBLADNUM) read it too, each in its own block — test_nb_ladread3.js, test_nb_ladnum.js
   const g0 = nbSrc.indexOf("  function generateLucy(ctx) {"), gLucy = nbSrc.slice(g0, nbSrc.indexOf("\n  }\n", g0));
   ok("only the 1st-grade notebook reads ctx.ladders, and only its reading ladder (NBLADREAD)", r0 > 0 && r1 > r0 && !/ctx\.ladders|ctx\[["']ladders["']\]/.test(outside) &&
     (code(nbSrc.slice(r0, r1) + nbSrc.slice(t0, t1)).match(/ctx\.ladders[.\w]*/g) || []).every((m) => m === "ctx.ladders" || /^ctx\.ladders\.reading(\.(wf|on))?$/.test(m)) && t0 > r1 && t1 > t0 && m0 > 0 && m1 > m0 && m1 < r0 &&
@@ -177,14 +178,14 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
     ok("…and says plainly that switching on prints nothing yet", card.indexOf(c.NBLADDER_PAGES_NOTE) > 0 && /doesn’t print anything in the notebook yet/.test(c.NBLADDER_PAGES_NOTE));
     c.nbLadderToggle("a", true);
     await tick(); await tick();
-    ok("opening the card fetches both files, once each", c.fetched.length === 2 && c.fetched.some((u) => u === "ladders/number_thinking.json") && c.fetched.some((u) => u === "ladders/read_and_answer.json"));
+    ok("opening the card fetches each ladder's file, once each (🧠 NBREASON: three now)", c.fetched.length === 3 && c.fetched.some((u) => u === "ladders/number_thinking.json") && c.fetched.some((u) => u === "ladders/read_and_answer.json") && c.fetched.some((u) => u === "ladders/reasoning.json"));
     ok("…then redraws the tab", c.rendered >= 1);
     c.nbLadderCardHtml("a"); c.nbLadderToggle("a", true); await tick();
-    ok("kept in memory: no second fetch", c.fetched.length === 2);
+    ok("kept in memory: no second fetch", c.fetched.length === 3);
     const gh = sandbox({ host: "someone.github.io" }); await gh.nbLadderLoad("number");
     ok("cache-bust only on GitHub Pages", /^ladders\/number_thinking\.json\?v=\d+$/.test(gh.fetched[0]) && c.fetched.every((u) => u.indexOf("?") < 0));
     const open = c.nbLadderCardHtml("a");
-    ok("open card, grade 5, nothing saved: both rows, Off, following the notebook level", / open /.test(open) && /📖 Reading passages/.test(open) && /🔢 Number thinking/.test(open) && (open.match(/>Off</g) || []).length === 2 &&
+    ok("open card, grade 5, nothing saved: both rows, Off, following the notebook level", / open /.test(open) && /📖 Reading passages/.test(open) && /🔢 Number thinking/.test(open) && /🧠 Thinking puzzles/.test(open) && (open.match(/>Off</g) || []).length === 3 &&
       /Follow the notebook level \(5th grade\)/.test(open) && /Starts at passage 1 of 11 in 5th grade\./.test(open) && /Starts at question 1 of 60 in 5th grade\./.test(open));
     ok("number at 5th: the 'Harder extra stage' switch, off", /Harder extra stage/.test(open) && /12 more questions at the end of 5th grade/.test(open) && !/type="checkbox" checked/.test(open));
     ok("bank rungs listed, not selectable without a bank", /<option value="g4" disabled>4th grade \(the question bank\)<\/option>/.test(open) && /<option value="g6" disabled>6th grade \(the question bank\)<\/option>/.test(open));
@@ -227,7 +228,7 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
     c._nbLadOpen.d = true;
     c.nbLadderCardHtml("d"); await tick(); await tick();
     const h = c.nbLadderCardHtml("d");
-    ok("…the card says so, with Try again", (h.match(/couldn’t load — check the internet/g) || []).length === 2 && /nbLadderRetry\('reading'\)/.test(h));
+    ok("…the card says so, with Try again", (h.match(/couldn’t load — check the internet/g) || []).length === 3 && /nbLadderRetry\('reading'\)/.test(h));
     await tick();
     const nf = c.fetched.length; c.nbLadderRetry("reading"); await tick();
     ok("…Try again fetches once more (Mom only)", c.fetched.length === nf + 1);
@@ -337,7 +338,9 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
   console.log("── every built-in notebook = this tree minus NBLADDER ──");
   const exportLine = "    ladders: NB_LADDERS,                // 📚 NBLADDER: the two notebook ladders — engine + placement (the 1st-grade notebook prints reading)\n";
   ok("the export line is where the cut expects it", nbSrc.split(exportLine).length === 2);
-  const base = nbSrc.slice(0, n0) + nbSrc.slice(n1 + "  // NBLADDER_END\n".length).replace(exportLine, "");
+  const zr0 = nbSrc.indexOf("  // NBREASON_START"), zr1 = nbSrc.indexOf("  // NBREASON_END\n") + "  // NBREASON_END\n".length, zrLine = "    out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid\n";
+  ok("🧠 NBREASON (the third ladder kind, which hooks into the engine) is cut out with it", zr0 > n1 && zr1 > zr0 && nbSrc.split(zrLine).length === 2);
+  const base = (nbSrc.slice(0, n0) + nbSrc.slice(n1 + "  // NBLADDER_END\n".length, zr0) + nbSrc.slice(zr1)).replace(exportLine, "").replace(zrLine, "");
   ok("the baseline has no trace of NBLADDER", !/NBLADDER|NB_LADDERS|ladderNext|LADDER_/.test(base));
   const NB0 = load(base);
   const dates = { monday: "November 16", tuesday: "November 17", wednesday: "November 18", thursday: "November 19", friday: "November 20" };

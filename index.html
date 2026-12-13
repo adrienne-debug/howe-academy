@@ -53476,16 +53476,16 @@ function nbLevelCardHtml(kid){
 // NBLADDER holds the engine; this block loads the content (fetched once a session, only when needed — never at boot), keeps each
 // kid's place (notebookSettings/<kid>/ladders/<kind>: Mom only, one targeted field per write; a new level drops cur) and draws
 // the card. More: NOTES_notebook_hub_blocks.md § NBLADDER.
-const NBLADDER_FILES={reading:"ladders/read_and_answer.json",number:"ladders/number_thinking.json"};
-const NBLADDER_KINDS=["reading","number"];
-const NBLADDER_NAMES={reading:"📖 Reading passages",number:"🔢 Number thinking"};
-const NBLADDER_SHORT={reading:"Reading",number:"Number"}, NBLADDER_NOPLACE={};   // 📖 ✏️ NBSKILL: the card's summary words, and the kinds with no placement check (NBSKILL_WIRE adds its two)
-const NBLADDER_UNIT={reading:"passage",number:"question"};
+const NBLADDER_FILES={reading:"ladders/read_and_answer.json",number:"ladders/number_thinking.json",reasoning:"ladders/reasoning.json"};   // 🧠 NBREASON: + the Thinking puzzles ladder
+const NBLADDER_KINDS=["reading","number","reasoning"];
+const NBLADDER_NAMES={reading:"📖 Reading passages",number:"🔢 Number thinking",reasoning:"🧠 Thinking puzzles"};
+const NBLADDER_SHORT={reading:"Reading",number:"Number",reasoning:"Puzzles"}, NBLADDER_NOPLACE={};   // 📖 ✏️ NBSKILL: the card's summary words, and the kinds with no placement check (NBSKILL_WIRE adds its two)
+const NBLADDER_UNIT={reading:"passage",number:"question",reasoning:"puzzle"};
 const NBLADDER_PAGES_NOTE="Switching a ladder on doesn’t print anything in the notebook yet — those pages are still being built. For now it keeps the level and the child’s place ready.";
 const _nbLadData={}, _nbLadP={}, _nbLadFail={}, _nbLadOpen={};
 function nbLadderData(kind){ return _nbLadData[kind]||null; }
 function nbLadderLib(){ return (typeof window!=="undefined"&&window.HoweNotebooks&&window.HoweNotebooks.ladders)||null; }
-function nbLadderShapeOk(kind,j){ return !!(j&&typeof j==="object"&&!Array.isArray(j)&&j.levels&&typeof j.levels==="object"&&(kind!=="reading"||(j.passages&&typeof j.passages==="object"))); }   // NBSKILL: every kind but reading is a list of items
+function nbLadderShapeOk(kind,j){ return !!(j&&typeof j==="object"&&!Array.isArray(j)&&j.levels&&typeof j.levels==="object"&&(kind!=="reading"||(j.passages&&typeof j.passages==="object"))); }   // 🧠 NBREASON: every kind but reading is one item per question
 function nbLadderRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
 // One ladder's file, fetched once (fetchFn: tests hand in their own). Resolves with the data; a failure marks the ladder failed.
 function nbLadderLoad(kind,fetchFn){
@@ -53606,9 +53606,9 @@ function nbLadderCardHtml(kid){
   return '<details id="nbladder-card"'+(open?' open':'')+' ontoggle="nbLadderToggle(\''+kid+'\',this.open)" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<summary style="cursor:pointer;font-size:12px;font-weight:800;color:#3730a3">📚 Ladders <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#312e81;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span>'+
       '<span style="font-weight:600;color:var(--muted);margin-left:6px">'+sum+'</span></summary>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Two step-by-step ladders for the notebook: a reading passage with questions, and number-thinking questions. Each starts at the level you pick and climbs from there.</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Step-by-step ladders for the notebook: a reading passage with questions, number-thinking questions, and 🧠 thinking puzzles (word, number and picture reasoning). Each starts at the level you pick and climbs from there.</div>'+
     (nbLadderLib()?KS.map(k=>nbLadderRowHtml(kid,k)).join(""):'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the ladders…</div>')+
-    '<div style="font-size:11px;color:#4338ca;font-weight:700;line-height:1.45;margin-top:4px">'+((typeof nbLadReadNoteHtml==="function")?nbLadReadNoteHtml(kid):NBLADDER_PAGES_NOTE)+'</div>'+   // 📖 NBLADREAD: what prints, per notebook
+    '<div style="font-size:11px;color:#4338ca;font-weight:700;line-height:1.45;margin-top:4px">'+((typeof nbLadReadNoteHtml==="function")?nbLadReadNoteHtml(kid):NBLADDER_PAGES_NOTE)+((typeof nbReasonNoteHtml==="function")?nbReasonNoteHtml(kid):"")+'</div>'+   // 📖 NBLADREAD: what prints, per notebook · 🧠 NBREASON
   '</details>';
 }
 // 🖨 Print placement: the window opens inside the tap (Safari blocks a pop-up opened after a wait — as ucPrintWin), then gets the
@@ -53678,12 +53678,12 @@ function nbLadReadNoteHtml(kid){
 }
 // Before a Mom build: the reading file is here when this kid's notebook will print it. → "" or the plain note for Mom.
 async function nbLadReadReady(kid){
-  const nm=(typeof nbLadNumReady==="function")?await nbLadNumReady(kid):"";   // 🔢 NBLADNUM: the number questions too (their own note)
+  const nm=((typeof nbLadNumReady==="function")?await nbLadNumReady(kid):"")+((typeof nbReasonReady==="function")?await nbReasonReady(kid):"");   // 🔢 NBLADNUM: the number questions too (their own note) · 🧠 NBREASON: the puzzles
   if(nbLadderSaved(kid,"reading").on!==true||!nbLadReadPrints(kid)) return nm;
   try{ await nbLadderLoad("reading"); return nm; }catch(e){ return NBLADREAD_LOAD_FAIL+(nm?" "+nm:""); }
 }
 async function nbLadReadReadyAll(){   // the combined parent guide: any kid whose notebook prints reading
-  const nm=(typeof nbLadNumReadyAll==="function")?await nbLadNumReadyAll():"";   // 🔢 NBLADNUM
+  const nm=((typeof nbLadNumReadyAll==="function")?await nbLadNumReadyAll():"")+((typeof nbReasonReadyAll==="function")?await nbReasonReadyAll():"");   // 🔢 NBLADNUM · 🧠 NBREASON
   const any=Object.keys(notebookSettings||{}).some(k=>nbLadderSaved(k,"reading").on===true&&nbLadReadPrints(k));
   if(!any) return nm;
   try{ await nbLadderLoad("reading"); return nm; }catch(e){ return NBLADREAD_LOAD_FAIL+(nm?" "+nm:""); }
@@ -53692,6 +53692,7 @@ function nbLadReadNote(out,msg){ if(out&&msg) out.warnings=(out.warnings||[]).co
 // After a Mom build: save where this week's passages landed (the reading ladder's "cur"), only when it changed.
 function nbLadReadPersist(kid,out){
   if(typeof nbLadNumPersist==="function") nbLadNumPersist(kid,out);   // 🔢 NBLADNUM: the number ladder's place, same moment
+  if(typeof nbReasonPersist==="function") nbReasonPersist(kid,out);   // 🧠 NBREASON: the puzzles' place, same moment
   try{
     if(!out||!out.readingCursor||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
     const oc=nbLadderSaved(kid,"reading").cur||{}, nc=out.readingCursor;
@@ -53855,6 +53856,37 @@ function nbLadStarterStop(lv){ const L=nbLadderLib(), g=((L&&L.word)?L.word(lv):
 // level picker, the placement check and the pages have no "question bank" dead end for them. More: NOTES_notebook_hub_blocks.md.
 function nbLadShared(kind,kid){ return kind==="number"&&kid!=null&&!nbLadderHasBank(kid); }
 // NT_SHARED46_END
+// NBREASON_START — 🧠 the Thinking puzzles ladder in the app (Andrew 2026-12-13: "I want the COGAT type questions to be one long
+// string that could be different levels that a kid could enroll in"). notebooks.js NBREASON prints the page in ANY notebook and
+// registers the kind with the engine; the NBLADDER block lists it on the Ladders card (on/off, level, placement). This block only
+// makes sure the file is here before a Mom build and saves the place afterwards (the reasoning ladder's cur, written only
+// through nbLadderWrite — Mom only, one targeted field, nothing under ?dryrun=1). Off for every kid until Mom switches it on.
+const NBREASON_LOAD_FAIL="The Thinking puzzles couldn’t load (check the internet), so this notebook was made without the puzzle page.";
+async function nbReasonReady(kid){
+  if(nbLadderSaved(kid,"reasoning").on!==true) return "";
+  try{ await nbLadderLoad("reasoning"); return ""; }catch(e){ return NBREASON_LOAD_FAIL; }
+}
+async function nbReasonReadyAll(){   // the combined parent guide: any kid with the puzzles on
+  if(!Object.keys(notebookSettings||{}).some(k=>nbLadderSaved(k,"reasoning").on===true)) return "";
+  try{ await nbLadderLoad("reasoning"); return ""; }catch(e){ return NBREASON_LOAD_FAIL; }
+}
+function nbReasonPersist(kid,out){
+  try{
+    if(!out||!out.reasoningLadderCursor||!momHere()||typeof db==="undefined"||!db||_dryRun()) return;
+    const oc=nbLadderSaved(kid,"reasoning").cur||{}, nc=out.reasoningLadderCursor;
+    if(oc.week===nc.week&&oc.lv===nc.lv&&oc.from===nc.from&&oc.adv===nc.adv&&oc.opt===nc.opt) return;
+    nbLadderWrite(kid,"reasoning","cur",nc);
+  }catch(e){}
+}
+// The Ladders card's line for it: every notebook prints it, so the words only say what a week holds.
+function nbReasonNoteHtml(kid){
+  const st=nbLadderState(kid,"reasoning"), t=nbLadderTrack("reasoning",kid), L=nbLadderLib(), w=(st.lv&&t&&L)?L.where(t,st):null;
+  const txt=w&&w.end?"the last level is finished, so no puzzle page prints."
+    :(st.on?"prints":"when it’s on, it prints")+" one page a week at the end of the notebook — six puzzles, two each of words, numbers and pictures"+
+     (/^g[12]$/.test(String((w&&w.lv)||st.lv||""))?", done with a grown-up who reads each one aloud":"")+" — with the answers on a page for you in the parent copy.";
+  return '<div style="margin-top:3px">🧠 Thinking puzzles: '+txt+'</div>';
+}
+// NBREASON_END
 // NBSKILL_WIRE_START — 📖 ✏️ the Daily skills ladders, the app's side (Andrew 2026-12-13: "combine what we have for Ellis and
 // Lincoln … so that way it can become a unit that a person could enroll in for their notebooks"). notebooks.js NBSKILL holds the
 // two new ladder kinds — "words" (📖 Word of the day) and "language" (✏️ spelling, capitals, usage), the 4th-grade rung from Ellis's
