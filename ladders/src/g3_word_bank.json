@@ -1,0 +1,1127 @@
+{
+ "w001": {
+  "o": 1,
+  "word": "plenty",
+  "pos": "noun",
+  "def": "As much as you need, or more.",
+  "syn": "lots, enough",
+  "ex2": "We have plenty of crayons for everyone.",
+  "theme": "How much"
+ },
+ "w002": {
+  "o": 2,
+  "word": "several",
+  "pos": "adjective",
+  "def": "More than two, but not very many.",
+  "syn": "some, a few",
+  "ex2": "I read several books over the weekend.",
+  "theme": "How much"
+ },
+ "w003": {
+  "o": 3,
+  "word": "entire",
+  "pos": "adjective",
+  "def": "All of something, with nothing left out.",
+  "syn": "whole, complete",
+  "ex2": "The dog ate the entire sandwich.",
+  "theme": "How much"
+ },
+ "w004": {
+  "o": 4,
+  "word": "amount",
+  "pos": "noun",
+  "def": "How much there is of something.",
+  "syn": "quantity, total",
+  "ex2": "Add a small amount of water to the paint.",
+  "theme": "How much"
+ },
+ "w005": {
+  "o": 5,
+  "word": "empty",
+  "pos": "adjective",
+  "def": "Having nothing inside.",
+  "syn": "bare, hollow",
+  "ex2": "The cookie jar was empty by Friday.",
+  "theme": "How much"
+ },
+ "w006": {
+  "o": 6,
+  "word": "huge",
+  "pos": "adjective",
+  "def": "Very, very big.",
+  "syn": "giant, enormous",
+  "ex2": "A huge truck rumbled down our street.",
+  "theme": "Size & degree"
+ },
+ "w007": {
+  "o": 7,
+  "word": "tiny",
+  "pos": "adjective",
+  "def": "Very small.",
+  "syn": "little, wee",
+  "ex2": "A tiny ant carried a crumb across the table.",
+  "theme": "Size & degree"
+ },
+ "w008": {
+  "o": 8,
+  "word": "wide",
+  "pos": "adjective",
+  "def": "Far from one side to the other.",
+  "syn": "broad, roomy",
+  "ex2": "The river was too wide to throw a stone across.",
+  "theme": "Size & degree"
+ },
+ "w009": {
+  "o": 9,
+  "word": "narrow",
+  "pos": "adjective",
+  "def": "Not wide; close together from side to side.",
+  "syn": "thin, tight",
+  "ex2": "We walked single file down the narrow path.",
+  "theme": "Size & degree"
+ },
+ "w010": {
+  "o": 10,
+  "word": "average",
+  "pos": "adjective",
+  "def": "Not too big and not too small; in the middle.",
+  "syn": "normal, medium",
+  "ex2": "It was an average day, not too hot or too cold.",
+  "theme": "Size & degree"
+ },
+ "w011": {
+  "o": 11,
+  "word": "quick",
+  "pos": "adjective",
+  "def": "Fast; done in a short time.",
+  "syn": "fast, speedy",
+  "ex2": "Take a quick look at your work before you hand it in.",
+  "theme": "Speed & time"
+ },
+ "w012": {
+  "o": 12,
+  "word": "sudden",
+  "pos": "adjective",
+  "def": "Happening fast, when you don't expect it.",
+  "syn": "unexpected, quick",
+  "ex2": "A sudden noise made the cat jump.",
+  "theme": "Speed & time"
+ },
+ "w013": {
+  "o": 13,
+  "word": "early",
+  "pos": "adverb",
+  "def": "Before the usual time.",
+  "syn": "ahead of time, soon",
+  "ex2": "We left early so we would not miss the bus.",
+  "theme": "Speed & time"
+ },
+ "w014": {
+  "o": 14,
+  "word": "often",
+  "pos": "adverb",
+  "def": "Many times.",
+  "syn": "frequently, a lot",
+  "ex2": "We often play tag after lunch.",
+  "theme": "Speed & time"
+ },
+ "w015": {
+  "o": 15,
+  "word": "instant",
+  "pos": "noun",
+  "def": "A very short moment of time.",
+  "syn": "moment, second",
+  "ex2": "The lights went out for an instant.",
+  "theme": "Speed & time"
+ },
+ "w016": {
+  "o": 16,
+  "word": "whisper",
+  "pos": "verb",
+  "def": "To speak very softly.",
+  "syn": "murmur, mumble",
+  "ex2": "Please whisper in the library.",
+  "theme": "Ways of saying"
+ },
+ "w017": {
+  "o": 17,
+  "word": "shout",
+  "pos": "verb",
+  "def": "To say something very loudly.",
+  "syn": "yell, holler",
+  "ex2": "We had to shout across the windy field.",
+  "theme": "Ways of saying"
+ },
+ "w018": {
+  "o": 18,
+  "word": "explain",
+  "pos": "verb",
+  "def": "To tell how something works or why it happened.",
+  "syn": "tell, make clear",
+  "ex2": "Can you explain how you solved the puzzle?",
+  "theme": "Ways of saying"
+ },
+ "w019": {
+  "o": 19,
+  "word": "describe",
+  "pos": "verb",
+  "def": "To tell what something is like.",
+  "syn": "tell about, picture",
+  "ex2": "Describe your favorite animal in three sentences.",
+  "theme": "Ways of saying"
+ },
+ "w020": {
+  "o": 20,
+  "word": "grumble",
+  "pos": "verb",
+  "def": "To complain in a low, unhappy voice.",
+  "syn": "complain, gripe",
+  "ex2": "My brother will grumble when it is time for bed.",
+  "theme": "Ways of saying"
+ },
+ "w021": {
+  "o": 21,
+  "word": "wonder",
+  "pos": "verb",
+  "def": "To think about something you want to know.",
+  "syn": "ask yourself, be curious",
+  "ex2": "I wonder why the sky is blue.",
+  "theme": "Thinking"
+ },
+ "w022": {
+  "o": 22,
+  "word": "guess",
+  "pos": "verb",
+  "def": "To give an answer when you are not sure.",
+  "syn": "estimate, suppose",
+  "ex2": "Guess how many beans are in the jar.",
+  "theme": "Thinking"
+ },
+ "w023": {
+  "o": 23,
+  "word": "decide",
+  "pos": "verb",
+  "def": "To make up your mind.",
+  "syn": "choose, pick",
+  "ex2": "We need to decide which game to play.",
+  "theme": "Thinking"
+ },
+ "w024": {
+  "o": 24,
+  "word": "imagine",
+  "pos": "verb",
+  "def": "To make a picture of something in your mind.",
+  "syn": "picture, pretend",
+  "ex2": "Imagine you could fly like a bird.",
+  "theme": "Thinking"
+ },
+ "w025": {
+  "o": 25,
+  "word": "remember",
+  "pos": "verb",
+  "def": "To keep something in your mind, or bring it back.",
+  "syn": "recall, recollect",
+  "ex2": "Remember to bring your library book.",
+  "theme": "Thinking"
+ },
+ "w026": {
+  "o": 26,
+  "word": "brave",
+  "pos": "adjective",
+  "def": "Showing that you can face danger or fear.",
+  "syn": "bold, fearless",
+  "ex2": "The brave firefighter carried the kitten down the ladder.",
+  "theme": "Courage & fear"
+ },
+ "w027": {
+  "o": 27,
+  "word": "afraid",
+  "pos": "adjective",
+  "def": "Feeling fear.",
+  "syn": "scared, frightened",
+  "ex2": "My little sister is afraid of the dark.",
+  "theme": "Courage & fear"
+ },
+ "w028": {
+  "o": 28,
+  "word": "nervous",
+  "pos": "adjective",
+  "def": "Worried and a little scared.",
+  "syn": "jittery, uneasy",
+  "ex2": "I felt nervous before the spelling bee.",
+  "theme": "Courage & fear"
+ },
+ "w029": {
+  "o": 29,
+  "word": "shiver",
+  "pos": "verb",
+  "def": "To shake a little because you are cold or scared.",
+  "syn": "shake, quiver",
+  "ex2": "The wet puppy began to shiver.",
+  "theme": "Courage & fear"
+ },
+ "w030": {
+  "o": 30,
+  "word": "daring",
+  "pos": "adjective",
+  "def": "Willing to try something risky.",
+  "syn": "bold, adventurous",
+  "ex2": "The daring diver jumped from the high board.",
+  "theme": "Courage & fear"
+ },
+ "w031": {
+  "o": 31,
+  "word": "proud",
+  "pos": "adjective",
+  "def": "Feeling good about something you or someone else did.",
+  "syn": "pleased, satisfied",
+  "ex2": "I was proud of my clean room.",
+  "theme": "Moods"
+ },
+ "w032": {
+  "o": 32,
+  "word": "upset",
+  "pos": "adjective",
+  "def": "Unhappy or worried.",
+  "syn": "sad, troubled",
+  "ex2": "He was upset when his tower fell down.",
+  "theme": "Moods"
+ },
+ "w033": {
+  "o": 33,
+  "word": "calm",
+  "pos": "adjective",
+  "def": "Quiet and peaceful, not worried or excited.",
+  "syn": "peaceful, relaxed",
+  "ex2": "The lake was calm in the morning.",
+  "theme": "Moods"
+ },
+ "w034": {
+  "o": 34,
+  "word": "lonely",
+  "pos": "adjective",
+  "def": "Sad because you are alone.",
+  "syn": "alone, left out",
+  "ex2": "The new girl felt lonely on her first day.",
+  "theme": "Moods"
+ },
+ "w035": {
+  "o": 35,
+  "word": "excited",
+  "pos": "adjective",
+  "def": "Very happy and eager about something.",
+  "syn": "thrilled, eager",
+  "ex2": "We were excited about the trip to the zoo.",
+  "theme": "Moods"
+ },
+ "w036": {
+  "o": 36,
+  "word": "kind",
+  "pos": "adjective",
+  "def": "Nice and caring toward others.",
+  "syn": "caring, gentle",
+  "ex2": "It was kind of you to share your snack.",
+  "theme": "Good character"
+ },
+ "w037": {
+  "o": 37,
+  "word": "honest",
+  "pos": "adjective",
+  "def": "Telling the truth.",
+  "syn": "truthful, fair",
+  "ex2": "An honest player admits when the ball was out.",
+  "theme": "Good character"
+ },
+ "w038": {
+  "o": 38,
+  "word": "helpful",
+  "pos": "adjective",
+  "def": "Ready to help.",
+  "syn": "useful, caring",
+  "ex2": "A helpful neighbor carried our groceries.",
+  "theme": "Good character"
+ },
+ "w039": {
+  "o": 39,
+  "word": "fair",
+  "pos": "adjective",
+  "def": "Treating everyone the same way.",
+  "syn": "just, even",
+  "ex2": "It is fair to take turns on the swing.",
+  "theme": "Good character"
+ },
+ "w040": {
+  "o": 40,
+  "word": "polite",
+  "pos": "adjective",
+  "def": "Having good manners.",
+  "syn": "courteous, respectful",
+  "ex2": "A polite guest says please and thank you.",
+  "theme": "Good character"
+ },
+ "w041": {
+  "o": 41,
+  "word": "rude",
+  "pos": "adjective",
+  "def": "Not polite; having bad manners.",
+  "syn": "impolite, mean",
+  "ex2": "It is rude to talk with your mouth full.",
+  "theme": "Poor character"
+ },
+ "w042": {
+  "o": 42,
+  "word": "bossy",
+  "pos": "adjective",
+  "def": "Always telling other people what to do.",
+  "syn": "pushy, demanding",
+  "ex2": "Nobody wanted to play with the bossy kid.",
+  "theme": "Poor character"
+ },
+ "w043": {
+  "o": 43,
+  "word": "lazy",
+  "pos": "adjective",
+  "def": "Not wanting to work or do anything.",
+  "syn": "idle, slow",
+  "ex2": "The lazy cat slept all afternoon.",
+  "theme": "Poor character"
+ },
+ "w044": {
+  "o": 44,
+  "word": "sneaky",
+  "pos": "adjective",
+  "def": "Doing things in a secret, tricky way.",
+  "syn": "sly, tricky",
+  "ex2": "The sneaky raccoon took the trash bag.",
+  "theme": "Poor character"
+ },
+ "w045": {
+  "o": 45,
+  "word": "grumpy",
+  "pos": "adjective",
+  "def": "In a bad mood and easily annoyed.",
+  "syn": "cranky, crabby",
+  "ex2": "Dad is grumpy before his morning coffee.",
+  "theme": "Poor character"
+ },
+ "w046": {
+  "o": 46,
+  "word": "protect",
+  "pos": "verb",
+  "def": "To keep someone or something safe.",
+  "syn": "guard, defend",
+  "ex2": "A helmet will protect your head.",
+  "theme": "Help & harm"
+ },
+ "w047": {
+  "o": 47,
+  "word": "harm",
+  "pos": "verb",
+  "def": "To hurt someone or something.",
+  "syn": "hurt, injure",
+  "ex2": "Too much sun can harm your skin.",
+  "theme": "Help & harm"
+ },
+ "w048": {
+  "o": 48,
+  "word": "share",
+  "pos": "verb",
+  "def": "To let someone else have or use part of something.",
+  "syn": "divide, give",
+  "ex2": "Let's share the last orange.",
+  "theme": "Help & harm"
+ },
+ "w049": {
+  "o": 49,
+  "word": "repair",
+  "pos": "verb",
+  "def": "To fix something that is broken.",
+  "syn": "fix, mend",
+  "ex2": "Grandpa can repair the broken chair.",
+  "theme": "Help & harm"
+ },
+ "w050": {
+  "o": 50,
+  "word": "destroy",
+  "pos": "verb",
+  "def": "To ruin something completely.",
+  "syn": "wreck, ruin",
+  "ex2": "The storm could destroy the sandcastle.",
+  "theme": "Help & harm"
+ },
+ "w051": {
+  "o": 51,
+  "word": "switch",
+  "pos": "verb",
+  "def": "To change from one thing to another.",
+  "syn": "change, trade",
+  "ex2": "Let's switch seats so you can see better.",
+  "theme": "Change"
+ },
+ "w052": {
+  "o": 52,
+  "word": "replace",
+  "pos": "verb",
+  "def": "To put a new thing in place of an old one.",
+  "syn": "swap, substitute",
+  "ex2": "We need to replace the batteries in the remote.",
+  "theme": "Change"
+ },
+ "w053": {
+  "o": 53,
+  "word": "melt",
+  "pos": "verb",
+  "def": "To change from a solid to a liquid by heating.",
+  "syn": "thaw, soften",
+  "ex2": "The snowman will melt in the sun.",
+  "theme": "Change"
+ },
+ "w054": {
+  "o": 54,
+  "word": "improve",
+  "pos": "verb",
+  "def": "To make something better.",
+  "syn": "get better, fix up",
+  "ex2": "Practice will improve your reading.",
+  "theme": "Change"
+ },
+ "w055": {
+  "o": 55,
+  "word": "grow",
+  "pos": "verb",
+  "def": "To get bigger or older.",
+  "syn": "develop, sprout",
+  "ex2": "Seeds grow into plants.",
+  "theme": "Change"
+ },
+ "w056": {
+  "o": 56,
+  "word": "begin",
+  "pos": "verb",
+  "def": "To start.",
+  "syn": "start, open",
+  "ex2": "The movie will begin at seven.",
+  "theme": "Start & stop"
+ },
+ "w057": {
+  "o": 57,
+  "word": "finish",
+  "pos": "verb",
+  "def": "To come to the end of something.",
+  "syn": "end, complete",
+  "ex2": "Finish your dinner before dessert.",
+  "theme": "Start & stop"
+ },
+ "w058": {
+  "o": 58,
+  "word": "quit",
+  "pos": "verb",
+  "def": "To stop doing something.",
+  "syn": "stop, give up",
+  "ex2": "Never quit when something is hard.",
+  "theme": "Start & stop"
+ },
+ "w059": {
+  "o": 59,
+  "word": "continue",
+  "pos": "verb",
+  "def": "To keep going.",
+  "syn": "go on, carry on",
+  "ex2": "We will continue the story tomorrow.",
+  "theme": "Start & stop"
+ },
+ "w060": {
+  "o": 60,
+  "word": "delay",
+  "pos": "verb",
+  "def": "To make something happen later than planned.",
+  "syn": "postpone, hold up",
+  "ex2": "The snow will delay the school bus.",
+  "theme": "Start & stop"
+ },
+ "w061": {
+  "o": 61,
+  "word": "clear",
+  "pos": "adjective",
+  "def": "Easy to see through or to understand.",
+  "syn": "plain, see-through",
+  "ex2": "The directions were clear and easy to follow.",
+  "theme": "Clear & unclear"
+ },
+ "w062": {
+  "o": 62,
+  "word": "simple",
+  "pos": "adjective",
+  "def": "Easy; not hard to understand or do.",
+  "syn": "easy, plain",
+  "ex2": "The recipe has only three simple steps.",
+  "theme": "Clear & unclear"
+ },
+ "w063": {
+  "o": 63,
+  "word": "puzzle",
+  "pos": "noun",
+  "def": "A game or problem that makes you think hard.",
+  "syn": "riddle, mystery",
+  "ex2": "It took an hour to finish the jigsaw puzzle.",
+  "theme": "Clear & unclear"
+ },
+ "w064": {
+  "o": 64,
+  "word": "mystery",
+  "pos": "noun",
+  "def": "Something that is hard to explain or understand.",
+  "syn": "puzzle, secret",
+  "ex2": "Where my left sock went is a mystery.",
+  "theme": "Clear & unclear"
+ },
+ "w065": {
+  "o": 65,
+  "word": "hidden",
+  "pos": "adjective",
+  "def": "Kept out of sight.",
+  "syn": "secret, out of sight",
+  "ex2": "We found a hidden path behind the barn.",
+  "theme": "Clear & unclear"
+ },
+ "w066": {
+  "o": 66,
+  "word": "past",
+  "pos": "noun",
+  "def": "The time that has already happened.",
+  "syn": "before, history",
+  "ex2": "In the past, people wrote with feather pens.",
+  "theme": "Old & new"
+ },
+ "w067": {
+  "o": 67,
+  "word": "future",
+  "pos": "noun",
+  "def": "The time that has not happened yet.",
+  "syn": "later, tomorrow",
+  "ex2": "In the future, I want to be a vet.",
+  "theme": "Old & new"
+ },
+ "w068": {
+  "o": 68,
+  "word": "invent",
+  "pos": "verb",
+  "def": "To make something new that no one has made before.",
+  "syn": "create, design",
+  "ex2": "She wants to invent a robot that folds laundry.",
+  "theme": "Old & new"
+ },
+ "w069": {
+  "o": 69,
+  "word": "fresh",
+  "pos": "adjective",
+  "def": "Newly made, picked or cleaned.",
+  "syn": "new, crisp",
+  "ex2": "We bought fresh strawberries at the market.",
+  "theme": "Old & new"
+ },
+ "w070": {
+  "o": 70,
+  "word": "worn",
+  "pos": "adjective",
+  "def": "Damaged or thin from a lot of use.",
+  "syn": "used, frayed",
+  "ex2": "My worn sneakers have a hole in the toe.",
+  "theme": "Old & new"
+ },
+ "w071": {
+  "o": 71,
+  "word": "truth",
+  "pos": "noun",
+  "def": "What really happened; what is real.",
+  "syn": "fact, reality",
+  "ex2": "Always tell the truth.",
+  "theme": "Truth & tricks"
+ },
+ "w072": {
+  "o": 72,
+  "word": "trick",
+  "pos": "noun",
+  "def": "Something done to fool someone or to amaze them.",
+  "syn": "prank, stunt",
+  "ex2": "The magician did a card trick.",
+  "theme": "Truth & tricks"
+ },
+ "w073": {
+  "o": 73,
+  "word": "pretend",
+  "pos": "verb",
+  "def": "To act as if something is true when it is not.",
+  "syn": "make believe, act",
+  "ex2": "Let's pretend the floor is lava.",
+  "theme": "Truth & tricks"
+ },
+ "w074": {
+  "o": 74,
+  "word": "secret",
+  "pos": "noun",
+  "def": "Something you keep to yourself and do not tell.",
+  "syn": "mystery, private thing",
+  "ex2": "Can you keep a secret?",
+  "theme": "Truth & tricks"
+ },
+ "w075": {
+  "o": 75,
+  "word": "real",
+  "pos": "adjective",
+  "def": "True; not fake or made up.",
+  "syn": "actual, true",
+  "ex2": "Is that a real diamond or a toy one?",
+  "theme": "Truth & tricks"
+ },
+ "w076": {
+  "o": 76,
+  "word": "agree",
+  "pos": "verb",
+  "def": "To think the same way as someone else.",
+  "syn": "go along, accept",
+  "ex2": "We all agree that pizza is the best.",
+  "theme": "Agree & argue"
+ },
+ "w077": {
+  "o": 77,
+  "word": "argue",
+  "pos": "verb",
+  "def": "To disagree with someone in an angry way.",
+  "syn": "fight, quarrel",
+  "ex2": "My brothers argue about whose turn it is.",
+  "theme": "Agree & argue"
+ },
+ "w078": {
+  "o": 78,
+  "word": "promise",
+  "pos": "verb",
+  "def": "To say you will surely do something.",
+  "syn": "pledge, vow",
+  "ex2": "I promise to clean my room after lunch.",
+  "theme": "Agree & argue"
+ },
+ "w079": {
+  "o": 79,
+  "word": "refuse",
+  "pos": "verb",
+  "def": "To say no to something.",
+  "syn": "decline, reject",
+  "ex2": "The cat will refuse to take a bath.",
+  "theme": "Agree & argue"
+ },
+ "w080": {
+  "o": 80,
+  "word": "vote",
+  "pos": "verb",
+  "def": "To choose by raising your hand or marking a paper.",
+  "syn": "choose, elect",
+  "ex2": "The class will vote on a name for the fish.",
+  "theme": "Agree & argue"
+ },
+ "w081": {
+  "o": 81,
+  "word": "tough",
+  "pos": "adjective",
+  "def": "Strong and hard to break or hurt.",
+  "syn": "strong, rugged",
+  "ex2": "These boots are tough enough for mud and snow.",
+  "theme": "Strong & weak"
+ },
+ "w082": {
+  "o": 82,
+  "word": "weak",
+  "pos": "adjective",
+  "def": "Not strong.",
+  "syn": "feeble, frail",
+  "ex2": "The baby bird was too weak to fly.",
+  "theme": "Strong & weak"
+ },
+ "w083": {
+  "o": 83,
+  "word": "steady",
+  "pos": "adjective",
+  "def": "Firm and not shaking.",
+  "syn": "stable, firm",
+  "ex2": "Hold the ladder steady while I climb.",
+  "theme": "Strong & weak"
+ },
+ "w084": {
+  "o": 84,
+  "word": "solid",
+  "pos": "adjective",
+  "def": "Hard and firm all the way through.",
+  "syn": "firm, hard",
+  "ex2": "The pond froze solid in January.",
+  "theme": "Strong & weak"
+ },
+ "w085": {
+  "o": 85,
+  "word": "gentle",
+  "pos": "adjective",
+  "def": "Soft and careful, not rough.",
+  "syn": "soft, tender",
+  "ex2": "Be gentle when you pet the bunny.",
+  "theme": "Strong & weak"
+ },
+ "w086": {
+  "o": 86,
+  "word": "valley",
+  "pos": "noun",
+  "def": "Low land between hills or mountains.",
+  "syn": "dale, hollow",
+  "ex2": "A river runs through the green valley.",
+  "theme": "Land & place"
+ },
+ "w087": {
+  "o": 87,
+  "word": "coast",
+  "pos": "noun",
+  "def": "The land next to the ocean.",
+  "syn": "shore, seaside",
+  "ex2": "We drove along the coast to see the lighthouse.",
+  "theme": "Land & place"
+ },
+ "w088": {
+  "o": 88,
+  "word": "swamp",
+  "pos": "noun",
+  "def": "Soft, wet land where trees and plants grow in water.",
+  "syn": "marsh, bog",
+  "ex2": "Frogs and turtles live in the swamp.",
+  "theme": "Land & place"
+ },
+ "w089": {
+  "o": 89,
+  "word": "meadow",
+  "pos": "noun",
+  "def": "A field of grass and wildflowers.",
+  "syn": "field, pasture",
+  "ex2": "Cows were eating in the meadow.",
+  "theme": "Land & place"
+ },
+ "w090": {
+  "o": 90,
+  "word": "cliff",
+  "pos": "noun",
+  "def": "A high, steep wall of rock.",
+  "syn": "bluff, rock face",
+  "ex2": "Birds built nests on the side of the cliff.",
+  "theme": "Land & place"
+ },
+ "w091": {
+  "o": 91,
+  "word": "neighbor",
+  "pos": "noun",
+  "def": "A person who lives near you.",
+  "syn": "nearby friend, resident",
+  "ex2": "Our neighbor waters our plants when we travel.",
+  "theme": "People"
+ },
+ "w092": {
+  "o": 92,
+  "word": "stranger",
+  "pos": "noun",
+  "def": "A person you do not know.",
+  "syn": "newcomer, unknown person",
+  "ex2": "Never get in a car with a stranger.",
+  "theme": "People"
+ },
+ "w093": {
+  "o": 93,
+  "word": "crew",
+  "pos": "noun",
+  "def": "A group of people who work together.",
+  "syn": "team, staff",
+  "ex2": "The ship's crew raised the sails.",
+  "theme": "People"
+ },
+ "w094": {
+  "o": 94,
+  "word": "leader",
+  "pos": "noun",
+  "def": "A person who guides or is in charge of a group.",
+  "syn": "captain, head",
+  "ex2": "The leader of the hike carried the map.",
+  "theme": "People"
+ },
+ "w095": {
+  "o": 95,
+  "word": "audience",
+  "pos": "noun",
+  "def": "The people who watch or listen to a show.",
+  "syn": "crowd, viewers",
+  "ex2": "The audience clapped after the song.",
+  "theme": "People"
+ },
+ "w096": {
+  "o": 96,
+  "word": "practice",
+  "pos": "verb",
+  "def": "To do something again and again to get better.",
+  "syn": "rehearse, train",
+  "ex2": "I practice piano every day.",
+  "theme": "Effort"
+ },
+ "w097": {
+  "o": 97,
+  "word": "effort",
+  "pos": "noun",
+  "def": "The hard work you put into something.",
+  "syn": "work, try",
+  "ex2": "She put a lot of effort into her science project.",
+  "theme": "Effort"
+ },
+ "w098": {
+  "o": 98,
+  "word": "chore",
+  "pos": "noun",
+  "def": "A small job you do regularly at home.",
+  "syn": "task, job",
+  "ex2": "Feeding the dog is my chore.",
+  "theme": "Effort"
+ },
+ "w099": {
+  "o": 99,
+  "word": "goal",
+  "pos": "noun",
+  "def": "Something you want to do and work toward.",
+  "syn": "aim, target",
+  "ex2": "My goal is to read twenty books this year.",
+  "theme": "Effort"
+ },
+ "w100": {
+  "o": 100,
+  "word": "succeed",
+  "pos": "verb",
+  "def": "To do what you tried to do.",
+  "syn": "win, make it",
+  "ex2": "If you keep trying, you will succeed.",
+  "theme": "Effort"
+ },
+ "w101": {
+  "o": 101,
+  "word": "danger",
+  "pos": "noun",
+  "def": "Something that could hurt you.",
+  "syn": "risk, threat",
+  "ex2": "Thin ice is a danger to skaters.",
+  "theme": "Danger & safety"
+ },
+ "w102": {
+  "o": 102,
+  "word": "warn",
+  "pos": "verb",
+  "def": "To tell someone about danger before it happens.",
+  "syn": "alert, caution",
+  "ex2": "The sign warns people about the steep hill.",
+  "theme": "Danger & safety"
+ },
+ "w103": {
+  "o": 103,
+  "word": "escape",
+  "pos": "verb",
+  "def": "To get away from something.",
+  "syn": "get free, flee",
+  "ex2": "The hamster tried to escape from its cage.",
+  "theme": "Danger & safety"
+ },
+ "w104": {
+  "o": 104,
+  "word": "injury",
+  "pos": "noun",
+  "def": "Harm done to a body.",
+  "syn": "hurt, wound",
+  "ex2": "A sprained ankle is a common injury.",
+  "theme": "Danger & safety"
+ },
+ "w105": {
+  "o": 105,
+  "word": "emergency",
+  "pos": "noun",
+  "def": "A dangerous problem that needs help right away.",
+  "syn": "crisis, urgent trouble",
+  "ex2": "Call 911 in an emergency.",
+  "theme": "Danger & safety"
+ },
+ "w106": {
+  "o": 106,
+  "word": "spot",
+  "pos": "verb",
+  "def": "To see or find something.",
+  "syn": "notice, see",
+  "ex2": "Can you spot the deer in the trees?",
+  "theme": "Looking"
+ },
+ "w107": {
+  "o": 107,
+  "word": "peek",
+  "pos": "verb",
+  "def": "To take a quick, secret look.",
+  "syn": "peep, glance",
+  "ex2": "No peeking at your presents!",
+  "theme": "Looking"
+ },
+ "w108": {
+  "o": 108,
+  "word": "search",
+  "pos": "verb",
+  "def": "To look carefully for something.",
+  "syn": "hunt, look for",
+  "ex2": "We had to search the house for the keys.",
+  "theme": "Looking"
+ },
+ "w109": {
+  "o": 109,
+  "word": "discover",
+  "pos": "verb",
+  "def": "To find something for the first time.",
+  "syn": "find, uncover",
+  "ex2": "The children discover a bird's nest in the bush.",
+  "theme": "Looking"
+ },
+ "w110": {
+  "o": 110,
+  "word": "view",
+  "pos": "noun",
+  "def": "What you can see from a place.",
+  "syn": "scene, sight",
+  "ex2": "The view from the hilltop was beautiful.",
+  "theme": "Looking"
+ },
+ "w111": {
+  "o": 111,
+  "word": "important",
+  "pos": "adjective",
+  "def": "Mattering a lot.",
+  "syn": "big, serious",
+  "ex2": "It is important to wash your hands.",
+  "theme": "Importance"
+ },
+ "w112": {
+  "o": 112,
+  "word": "main",
+  "pos": "adjective",
+  "def": "The biggest or most important.",
+  "syn": "chief, central",
+  "ex2": "The main road goes through the middle of town.",
+  "theme": "Importance"
+ },
+ "w113": {
+  "o": 113,
+  "word": "extra",
+  "pos": "adjective",
+  "def": "More than what is usual or needed.",
+  "syn": "additional, spare",
+  "ex2": "Bring an extra pencil just in case.",
+  "theme": "Importance"
+ },
+ "w114": {
+  "o": 114,
+  "word": "special",
+  "pos": "adjective",
+  "def": "Different and better than usual.",
+  "syn": "unusual, important",
+  "ex2": "Grandma made a special cake for my birthday.",
+  "theme": "Importance"
+ },
+ "w115": {
+  "o": 115,
+  "word": "useless",
+  "pos": "adjective",
+  "def": "Not able to help or do its job.",
+  "syn": "worthless, no good",
+  "ex2": "A flashlight with no batteries is useless.",
+  "theme": "Importance"
+ },
+ "w116": {
+  "o": 116,
+  "word": "usual",
+  "pos": "adjective",
+  "def": "The way it most often is.",
+  "syn": "normal, regular",
+  "ex2": "We ate dinner at the usual time.",
+  "theme": "Common & unusual"
+ },
+ "w117": {
+  "o": 117,
+  "word": "strange",
+  "pos": "adjective",
+  "def": "Not like anything you know; odd.",
+  "syn": "weird, odd",
+  "ex2": "We heard a strange noise in the attic.",
+  "theme": "Common & unusual"
+ },
+ "w118": {
+  "o": 118,
+  "word": "normal",
+  "pos": "adjective",
+  "def": "The way things usually are.",
+  "syn": "usual, regular",
+  "ex2": "A normal temperature is about 98.6 degrees.",
+  "theme": "Common & unusual"
+ },
+ "w119": {
+  "o": 119,
+  "word": "odd",
+  "pos": "adjective",
+  "def": "Strange or unusual; also, a number like 1, 3 or 5.",
+  "syn": "weird, unusual",
+  "ex2": "It was odd to see snow in May.",
+  "theme": "Common & unusual"
+ },
+ "w120": {
+  "o": 120,
+  "word": "surprise",
+  "pos": "noun",
+  "def": "Something you did not expect.",
+  "syn": "shock, wonder",
+  "ex2": "The party was a big surprise.",
+  "theme": "Common & unusual"
+ },
+ "w121": {
+  "o": 121,
+  "word": "bat",
+  "pos": "noun",
+  "def": "A stick for hitting a ball; also, a flying animal that comes out at night.",
+  "syn": "club; flying animal",
+  "ex2": "He swung the bat and hit a home run.",
+  "theme": "Two-meaning words"
+ },
+ "w122": {
+  "o": 122,
+  "word": "light",
+  "pos": "noun",
+  "def": "What lets us see; also, not heavy.",
+  "syn": "brightness; not heavy",
+  "ex2": "Turn on the light so we can read.",
+  "theme": "Two-meaning words"
+ },
+ "w123": {
+  "o": 123,
+  "word": "fly",
+  "pos": "verb",
+  "def": "To move through the air; a fly is also a small insect.",
+  "syn": "soar; insect",
+  "ex2": "Birds fly south in the fall.",
+  "theme": "Two-meaning words"
+ },
+ "w124": {
+  "o": 124,
+  "word": "park",
+  "pos": "noun",
+  "def": "A green place to play; as a verb, to stop a car and leave it.",
+  "syn": "playground; stop a car",
+  "ex2": "We had a picnic at the park.",
+  "theme": "Two-meaning words"
+ },
+ "w125": {
+  "o": 125,
+  "word": "ring",
+  "pos": "noun",
+  "def": "A circle of metal worn on a finger; as a verb, to make a bell sound.",
+  "syn": "band; chime",
+  "ex2": "The bell will ring at three o'clock.",
+  "theme": "Two-meaning words"
+ }
+}
