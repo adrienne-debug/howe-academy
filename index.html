@@ -55499,6 +55499,7 @@ function nbtShow(kid,wk,html,ansHtml,opts){
   fr.onload=()=>{ const v=nbtView; if(v!==nbtView||!v) return;
     try{ nbtPrepDoc(fr.contentDocument); v.n=nbtPages(fr.contentDocument).length; v.days=nbtPageDays(fr.contentDocument); }catch(e){ v.n=0; v.days=[]; }
     v.meta=nbtTodayMeta(fr.contentDocument,v.days);   // NBT_TODAY: each page's day(s) + name (a week sent before NBT_TODAY: the label guess above)
+    if(opts.dateNow&&typeof nbtDateNow==="function") nbtDateNow(fr.contentDocument,v.meta,v.day);   // 📅 NBTDATE: opened from today's card → the day's pages show today's date
     v.page=Math.max(1,Math.min(v.n||1,v.page));
     // the card's day first: keep the remembered page when it is one of that day's pages, else the day's first page
     const first=v.days.indexOf(v.day)+1;
@@ -56370,7 +56371,7 @@ function nbtCardOpen(kid,cardDay){
       db.ref().update(u); nbtBmMirror(kid,patch);
     }catch(e){}
   }
-  nbtOpen(kid,w.wk,{day:w.day});
+  nbtOpen(kid,w.wk,{day:w.day,dateNow:true});   // 📅 NBTDATE: the pages show today's date
   setTimeout(()=>nbtBmTry(kid),400);   // opened after the cards were already checked → it can move now
 }
 // Mom: ◀ Back a day / Ahead a day ▶
@@ -56645,6 +56646,105 @@ async function nbtFocusGo(d){
 function nbtFocusBtn(v,btn){ return btn(nbtFocusOn()?"📄 Whole page":"🔍 Close up","nbtFocusToggle()",nbtFocusOn(),true); }
 function nbtFocusWhere(v){ const S=v._fSteps||[]; return S.length>1?("Part "+((v.fStep||0)+1)+" of "+S.length+" · "):""; }
 // NBTFOCUS_END
+
+// NBTDATE_START — 📅 the notebook page shows today's date while the lessons stay where the child left off (Andrew's ask
+// 2026-12-13: "I would like the date and everything to be correct with what date it is … the content not moving ahead and the
+// content not changing if they haven't done it. But the day would still adjust for the new day, and the content would be what
+// doesn't move. So that way, things are not bypassed that they haven't learned. And then that way, they're not also confused").
+// NBTBOOK keeps a child who hasn't finished on the same notebook day, so today's card can open an earlier day's pages — and those
+// printed that day's date ("Thursday · December 10" on a Monday). Now, when the notebook is opened from today's card, the dated
+// bits of the opened day's pages are re-dated to today, on the screen only:
+//   • the weekday (header, "Today is …", footer, Yesterday / Today / Tomorrow), the date ("December 10" → today's), the month,
+//     the season, the year, the traced date line, the lit day in the Sun–Sat strip, the little month/day tile, and the day's
+//     cheer badge ("Almost Friday!" → today's own, taken from today's weekday page in the same copy; hidden when there is none).
+//   • only pages of the opened day that print a date ("Month D"). A page that prints no date (brain breaks, puzzles, week pages)
+//     is left as built, and words inside a lesson are never touched: only a whole piece of text, or a whole piece between " · "
+//     / " — " / " | ", that IS a weekday, the date, the month, the season or the year.
+//   • the lessons, the week number and every other day's pages stay exactly as built. Nothing is written anywhere: the saved
+//     copy, the bookmark and the child's writing are untouched. Opening from Mom's Notebook tab shows the pages as built.
+const NBTD_DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];   // NBT_DAYS order
+const NBTD_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const NBTD_SEASON=["❄️ Winter","❄️ Winter","🌸 Spring","🌸 Spring","🌸 Spring","🌞 Summer","🌞 Summer","🌞 Summer","🍂 Fall","🍂 Fall","🍂 Fall","❄️ Winter"];   // as notebooks.js SEASON_BY_MONTH
+// ── pure steps (a test runs these) ──
+// the page's day + the date it printed ("December 10") + now → {off, from, to}; null when the date can't be read
+function nbtDnPlan(day,dateTxt,now){
+  const m=String(dateTxt||"").trim().match(/^([A-Z][a-z]+) (\d{1,2})$/), mi=m?NBTD_MON.indexOf(m[1]):-1, di=NBT_DAYS.indexOf(day);
+  if(mi<0||di<0||!(now instanceof Date)) return null;
+  const ty=now.getFullYear(); let by=ty, best=Infinity;
+  [ty-1,ty,ty+1].forEach(y=>{ const g=Math.abs(new Date(y,mi,+m[2])-now); if(g<best){ best=g; by=y; } });   // the year nearest today
+  const ti=(now.getDay()+6)%7;
+  return {off:(ti-di+7)%7,from:{dow:di,d:+m[2],m:mi,y:by},to:{dow:ti,d:now.getDate(),m:now.getMonth(),y:ty}};
+}
+function nbtDnSame(P){ return !!P&&P.off===0&&P.from.d===P.to.d&&P.from.m===P.to.m&&P.from.y===P.to.y; }
+function nbtDnCase(src,w){ return (src===src.toUpperCase()&&src!==src.toLowerCase())?w.toUpperCase():w; }
+// one whole piece of text → its re-dated self (or itself)
+function nbtDnSeg(s,P){
+  const t=s.trim(); if(!t) return s;
+  const at=s.indexOf(t), pre=s.slice(0,at), post=s.slice(at+t.length), low=t.toLowerCase(), f=P.from, o=P.to, fm=NBTD_MON[f.m].toLowerCase();
+  let r=null;
+  const wi=NBTD_DOW.findIndex(x=>x.toLowerCase()===low);
+  if(wi>=0) r=nbtDnCase(t,NBTD_DOW[(wi+P.off)%7]);   // Thursday → today; Yesterday's / Tomorrow's weekday move with it
+  else if(low===fm+" "+f.d) r=nbtDnCase(t,NBTD_MON[o.m]+" "+o.d);
+  else if(low===fm+" "+f.d+", "+f.y) r=nbtDnCase(t,NBTD_MON[o.m]+" "+o.d+", "+o.y);
+  else if(t===String(f.y)) r=String(o.y);
+  else if(low===fm||low==="of "+fm) r=t.slice(0,t.length-fm.length)+nbtDnCase(t.slice(t.length-fm.length),NBTD_MON[o.m]);   // "December", "of December"
+  else if(t===NBTD_SEASON[f.m]) r=NBTD_SEASON[o.m];
+  return r==null?s:pre+r+post;
+}
+// one text node's text → re-dated (the traced line "#D#e#c…" is read without its # marks and written back with them)
+function nbtDnText(s,P){
+  if(!P||typeof s!=="string"||!s.trim()) return s;
+  if(s.indexOf("#")>=0){
+    const dec=s.replace(/#/g,""); if(dec.replace(/[A-Za-z0-9]/g,"#$&")!==s) return s;   // not a traced line
+    const t=nbtDnText(dec,P); return t===dec?s:t.replace(/[A-Za-z0-9]/g,"#$&");
+  }
+  return s.split(/(\s[·—|]\s)/).map((seg,i)=>i%2?seg:nbtDnSeg(seg,P)).join("");
+}
+// ── the page side ──
+function nbtDnTexts(p){
+  const out=[], walk=n=>{ for(let c=n.firstChild;c;c=c.nextSibling){ if(c.nodeType===3) out.push(c); else if(c.nodeType===1&&!/^(STYLE|SCRIPT)$/.test(c.tagName)) walk(c); } };
+  walk(p); return out;
+}
+function nbtDnDateOf(texts){
+  for(const t of texts){ const s=String(t.nodeValue||"").trim(), m=s.match(/^([A-Z][a-z]+) \d{1,2}$/); if(m&&NBTD_MON.indexOf(m[1])>=0) return s; }
+  return "";
+}
+function nbtDnBadges(p){ return Array.prototype.slice.call(p.querySelectorAll('[class*="badge"]')).filter(b=>b.closest('[class*="header"]')&&!b.children.length&&!/\d/.test(b.textContent||"")); }
+// re-date the pages of `day` in a tablet copy that's open (doc), for now. Returns how many pages changed.
+function nbtDateNow(doc,meta,day,now){
+  let n=0;
+  try{
+    now=now||new Date();
+    const pages=nbtPages(doc), dayOf=i=>((meta&&meta[i]&&meta[i].days)||[]);
+    pages.forEach((p,i)=>{
+      if(dayOf(i).indexOf(day)<0) return;
+      const texts=nbtDnTexts(p), P=nbtDnPlan(day,nbtDnDateOf(texts),now);
+      if(!P||nbtDnSame(P)) return;   // no date on it, or it is today's page
+      if(P.off){   // the cheer badge: today's weekday page's own, in the same copy and the same kind of page
+        const td=NBT_DAYS[P.to.dow], nm=(meta[i]||{}).name, mine=nbtDnBadges(p);
+        let j=-1; pages.forEach((q,k)=>{ if(j<0&&k!==i&&dayOf(k).indexOf(td)>=0&&(meta[k]||{}).name===nm) j=k; });
+        const theirs=j>=0?nbtDnBadges(pages[j]):[];
+        mine.forEach((b,k)=>{ const o=theirs.filter(x=>x.className===b.className)[0]||theirs[k]; if(o) b.textContent=o.textContent; else b.style.visibility="hidden"; });
+      }
+      const fa=NBT_DAY3[NBT_DAYS[P.from.dow]], ta=NBT_DAY3[NBT_DAYS[P.to.dow]];
+      Array.prototype.slice.call(p.querySelectorAll(".on")).forEach(c=>{   // the Sun–Sat strip: the lit day moves to today
+        if(String(c.textContent||"").trim()!==fa||!c.parentNode) return;
+        const t=Array.prototype.slice.call(c.parentNode.children).filter(x=>String(x.textContent||"").trim()===ta)[0];
+        if(t&&t!==c){ c.classList.remove("on"); t.classList.add("on"); }
+      });
+      const fmA=NBTD_MON[P.from.m].slice(0,3), toA=NBTD_MON[P.to.m].slice(0,3);
+      Array.prototype.slice.call(p.querySelectorAll("*")).forEach(el=>{   // the little month / day tile
+        const nx=el.nextElementSibling;
+        if(el.children.length||!nx||nx.children.length) return;
+        if(String(el.textContent).trim()===fmA&&String(nx.textContent).trim()===String(P.from.d)){ el.textContent=toA; nx.textContent=String(P.to.d); }
+      });
+      texts.forEach(t=>{ const v=nbtDnText(t.nodeValue,P); if(v!==t.nodeValue) t.nodeValue=v; });
+      n++;
+    });
+  }catch(e){}
+  return n;
+}
+// NBTDATE_END
 
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
