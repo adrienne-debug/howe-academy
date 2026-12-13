@@ -48001,7 +48001,7 @@ function utsUnits(){ const us=(typeof unitStudies!=="undefined"&&unitStudies)||{
 function utsToday(){ return (typeof cbTodayISO==="function")?cbTodayISO():new Date().toISOString().slice(0,10); }
 function utsDecks(u){ return (Array.isArray(u&&u.decks)?u.decks:Object.values((u&&u.decks)||{})).filter(d=>d&&d.key); }
 function utsCards(d){ return Array.isArray(d&&d.cards)?d.cards.filter(Boolean):Object.values((d&&d.cards)||{}).filter(Boolean); }
-function utsSet(tab){ utsTab=tab; if(typeof unitOpenId!=="undefined") unitOpenId=null; const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }
+function utsSet(tab){ utsTab=tab; if(typeof nukFromUnits==="function") nukFromUnits(tab); if(typeof unitOpenId!=="undefined") unitOpenId=null; const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }
 function utsDow(iso){ try{ return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(iso+"T12:00:00").getDay()]; }catch(e){ return ""; } }
 // Ours · Starter · Book companions (a unit that follows a book: cardLessons, a deck gated on a subject, or kind "book").
 function utsGroup(u){ if(u.starter) return "starter"; if(u.cardLessons||u.kind==="book"||utsDecks(u).some(d=>d.gate&&d.gate.subject)) return "book"; return "ours"; }
@@ -48196,6 +48196,28 @@ function utsFamilyHTML(isMom){
   return h;
 }
 // UNITSTAB_END
+// NBUNITKID_START — one kid picked → only that kid on a unit's page, and 📓 Notebooks and 📚 Units share the pick (Andrew's ask
+//   2026-12-13: "the notebooks, when I look at them, it has all 4 kids, even if I have one kid clicked … if I have one kid clicked,
+//   it just has their data in the unit section so I can see exactly what they are working on and only their settings").
+//   · Units ▸ a kid's tab ▸ a unit opens with that kid only: the enroll button, 🩺 Check-up, deck ticks, 📌 Up next, 🏃 Sprints,
+//     🎨 Activities (📓 Notebook queue), 🗺️ Pacing plan, 📗 the unit book and the cards' progress dots. 📚 All units and 🏡 Family
+//     open a unit with every kid, as before; "Show all kids" on the page goes back to that view of the same unit.
+//   · Picking a kid on 📓 Notebooks picks that kid's tab on 📚 Units, and the other way round (📚 All units leaves Notebooks alone).
+//   Display + navigation only: no Firebase writes. No kid's name in code.
+function nukFocus(){ try{ const r=utsRoster(); return (typeof utsTab==="string"&&r.indexOf(utsTab)>=0)?utsTab:null; }catch(e){ return null; } }
+function nukShows(k){ const f=nukFocus(); return !f||k===f; }
+function nukRoster(all){ const f=nukFocus(); return f?(all||[]).filter(k=>k===f):(all||[]); }
+function nukBarHtml(esc){
+  const f=nukFocus(); if(!f) return "";
+  return '<div data-nuk-bar="1" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid var(--border);border-radius:10px;padding:7px 11px;margin:0 0 12px;font-size:12px;color:#374151">'+
+    '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+utsColor(f)+'"></span>'+
+    '<span style="flex:1;min-width:140px">Showing <b>'+esc(utsCap(f))+'</b> only</span>'+
+    '<button onclick="nukAllKids()" style="padding:5px 11px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Show all kids</button></div>';
+}
+function nukAllKids(){ utsTab="all"; const el=(typeof document!=="undefined")?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }
+function nukFromNb(k){ try{ if(utsRoster().indexOf(k)>=0) utsTab=k; }catch(e){} }
+function nukFromUnits(t){ try{ if(typeof NB_KIDS!=="undefined"&&Array.isArray(NB_KIDS)&&NB_KIDS.some(x=>x&&x.k===t)) nbSelectedKid=t; }catch(e){} }
+// NBUNITKID_END
 // UNITBUILD_START — ✚ Build a unit, Sara's shape ("One shape" §3 example A, §5; BRIEF_units_build_2026-10-27.md B1; her answer 2
 //   2026-10-26: "the first screen = Mom writes Day 1, Day 2 herself; the four-box spread is the other choice on the same screen").
 //   Sara's words: "a box for drill cards, a box for books, a box for video clips, a box for fun activities/field trips for in
@@ -53277,7 +53299,7 @@ const NB_ACT_CATS=[
   {cat:"maze",     label:"🌀 Maze",       hint:"back of Thursday"},
   {cat:"dolls",    label:"🎎 Paper dolls", hint:"doll + a new outfit weekly · blank backs to cut", doll:true}
 ];
-function nbSelectKid(kid){ nbSelectedKid=kid; renderNotebook(); }
+function nbSelectKid(kid){ nbSelectedKid=kid; if(typeof nukFromNb==="function") nukFromNb(kid); renderNotebook(); }   // NBUNITKID: 📚 Units follows
 // ── Notebook-tab Mom lock (mirrors the Units tab: same APP_PIN → adminPinUnlocked → renderAll) ──
 function _nbMomLockHtml(){ nbPinOpen=false; return ""; }   // MOMSWITCH (2026-11-02): the header's Mom switch is the one control — the tab's own 🔒 Mom button / PIN box is retired
 function nbPinLock(){ haMomOff(); nbPinOpen=false; renderAll(); }   // UNIMOM
@@ -59419,7 +59441,7 @@ function ukHasCards(u){ return ((u&&u.decks)||[]).some(d=>d&&d.cards&&(Array.isA
 function ukBookHtml(u,esc){
   if(!(typeof momHere==="function"&&momHere())||!u||!u.id) return "";
   const q=v=>String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"), id=q(u.id);
-  const kids=((typeof utsRoster==="function")?utsRoster():[]).filter(k=>(u.enrolled||{})[k]);
+  const kids=((typeof utsRoster==="function")?utsRoster():[]).filter(k=>(u.enrolled||{})[k]&&(typeof nukShows!=="function"||nukShows(k)!==false));   // NBUNITKID: a kid's tab → that kid's book only
   const btn='padding:7px 14px;border-radius:10px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap';
   const nm=k=>(typeof cap==="function")?cap(k):k;
   let h='<div data-ukbook="1" style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)">'+
@@ -61378,11 +61400,13 @@ function unitDelete(id){
 // UNITDEL_END
 function renderUnitDetail(u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-  const roster=(typeof ROSTER!=="undefined")?ROSTER:["lincoln","ellis","lucy","julian"];
+  const _rosterAll=(typeof ROSTER!=="undefined")?ROSTER:["lincoln","ellis","lucy","julian"];
+  const _nukR=(typeof nukRoster==="function")?nukRoster(_rosterAll):null, roster=Array.isArray(_nukR)?_nukR:_rosterAll;   // NBUNITKID: a kid's tab → that kid only
   let h='<div style="max-width:560px;margin:0 auto;padding:20px 18px;font-family:\'DM Sans\',sans-serif">';
   h+='<div style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding-bottom:10px"><button onclick="closeUnit()" style="border:none;background:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:0">← All units</button>'+_unitMomLockHtml()+'</div>';
   h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:26px">'+(u.emoji||"📘")+'</span><span style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700">'+esc(u.title)+'</span></div>';
   h+='<div style="font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 14px">'+esc(u.desc||"")+'</div>';
+  if(typeof nukBarHtml==="function") h+=nukBarHtml(esc);   // NBUNITKID: "Showing <kid> only · Show all kids"
   // U7: everything that EDITS (enroll, card editor, flip styles, queue/done, points) is Mom-only —
   // mom mode or the admin PIN (momHere), same gate as the rest of the app. Kids browse, read
   // bios, sprint, and CLAIM finished activities.
@@ -61549,7 +61573,7 @@ function renderUnitDetail(u){
       const vv=(u.visuals||{})[d.key+"_"+c.name];
       let thumb='<div style="width:46px;height:46px;border-radius:7px;border:1px solid var(--border);background:#faf7f2;display:flex;align-items:center;justify-content:center;font-size:22px">'+esc(u.emoji||"👑")+'</div>';  // no photo → the unit's own emoji
       { const _f=unitCardFace(u,d.key,c.name); if(_f) thumb=unitFaceHTML(_f,46,7,'1px solid var(--border)'); }   // UNITDRAWN: the same picture the kids' cards show
-      const _enr=Object.keys(u.enrolled||{}).filter(k=>(u.enrolled||{})[k]);
+      const _enr=Object.keys(u.enrolled||{}).filter(k=>(u.enrolled||{})[k]&&(typeof nukShows!=="function"||nukShows(k)!==false));   // NBUNITKID: that kid's dot only
       let _dots=''; _enr.forEach(k=>{ const st=unitCardStatus(k,d.key,c.name); _dots+='<span title="'+esc(cap(k))+': '+st.lbl+'" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+st.c+';margin:0 1px"></span>'; });
       const _tap=isMom?('unitEditCard(\''+u.id+'\',\''+esc(d.key)+'\','+(c.order||0)+')'):('showUnitCardBio(\''+u.id+'\',\''+esc(d.key)+'\','+(c.order||0)+')');
       // SP_SIDES_TAG (her report 2026-10-13, DeWalt Caleb: "the octagon and the hexagon didn't have count the sides on the
