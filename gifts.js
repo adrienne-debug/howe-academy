@@ -494,7 +494,7 @@ function nothingYet(o){
 }
 function shopView(o){
   const L=items(o.id).filter(it=>it.status==="idea"),NY=nothingYet(o);
-  let h=intro("What's left: people with nothing yet, people marked 🛒 still need more, then ideas still to buy by store — the planned $ add up per store.");
+  let h=intro("What's left: people with nothing yet, people marked 🛒 still need more, then ideas still to buy by store — the planned $ add up per store.")+leftDadRow(o);   // DADLEFT
   if(NY.length){const G={};groups().forEach(g=>{G[g.id]=g;});
     h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#b45309">👤 Nothing yet</span><span class="gf-gsum">'+NY.length+' '+(NY.length===1?'person':'people')+'</span></div><div class="gf-bd">'+
       NY.map(p=>{const g=G[p.group||"other"];return '<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
@@ -1373,13 +1373,43 @@ const OCC_TEST={nextBday,nudges,pastGifts,occStar,bdayName,pastLabel,othersOpen:
 //   · every change he makes is logged "Dad: …" in gifts/log.
 // Honest limit: the database has one lock per family, so once unlocked Dad's device downloads the whole gifts/ node — the app just
 // never shows him the rest. And the gift view is only as secret as Dad's code.
+// DADLEFT_START (her ask 2026-12-13: "i want it for everyone where he can see the everyone whats left list"): Mom's 🛍 Shop has
+// "👨 Dad sees this list" Off · 👀 On, per holiday (her 11/20 rule: Dad sees gifts only with Mom's permission). On = gifts/shareLeft/<oid>
+// = true (ONE set / remove) and that holiday shows on Dad's side even with no one shared; giftShare/<oid> follows (flagSync).
+// Dad's 🛍 What's left = the same list Mom sees for EVERYONE — 👤 nothing yet · 🛒 still need more · 💭 ideas by store — but never
+// anything for HIM (no row for Dad, no idea with Dad in it) and never an idea for no one. Look only: no buttons, no writes. A name
+// opens their page only when that person is also shared with him.
+function shareLeft(oid){return !!(oid&&(gfData.shareLeft||{})[oid]===true);}
+let gdLeft=false;
+function gfShareLeft(on){const oid=curOcc(),o=occ(oid);if(!o)return;on=!!on;if(shareLeft(oid)===on)return gfDraw();
+  const was=shareAny(oid),S=node("shareLeft");if(on)S[oid]=true;else delete S[oid];
+  write("gifts/shareLeft/"+oid,on?true:null,on?"set":"remove");flagSync(oid,was);log("👨 Dad "+(on?"sees":"no longer sees")+" 🛍 What's left for "+o.name);gfDraw();}
+function leftDadRow(o){const on=shareLeft(o.id);
+  return '<div class="gf-card"><div class="gf-dadg" style="padding:10px 14px"><span>👨 Dad sees this list (everyone, never his own)</span>'+
+    '<button class="gf-pick'+(on?'':' on')+'" onclick="gfShareLeft(false)">Off</button><button class="gf-pick'+(on?' on':'')+'" onclick="gfShareLeft(true)">👀 On</button></div></div>';}
+function dadLeftView(o){
+  const D=dadIds(),nd=p=>!D[p.id],I=it=>{const P=pidsOf(it);return P.length&&!P.some(x=>D[x]);};
+  const NY=nothingYet(o).filter(nd),M=moreList(o).filter(p=>nd(p)&&!NY.some(n=>n.id===p.id)),L=items(o.id).filter(it=>it.status==="idea"&&I(it));
+  const name=p=>shareMode(o.id,p.id)?'<button class="gf-prow" onclick="gdOpen(\''+esc(p.id)+'\')">':'<div class="gf-prow gd-ro">',end=p=>shareMode(o.id,p.id)?'</button>':'</div>';
+  let h='<button class="gf-tool" style="margin-bottom:8px" onclick="gdBack()">← Back</button>'+intro("🛍 What's left for "+esc(o.name)+" — everyone Mom is buying for. Look only.");
+  if(NY.length)h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#b45309">👤 Nothing yet</span><span class="gf-gsum">'+NY.length+'</span></div><div class="gf-bd">'+
+    NY.map(p=>{const m=moreOf(o.id,p.id);return name(p)+'<span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span><span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">nothing added yet'+(moreLeftTxt(m)?' · 🛒 '+moreLeftTxt(m):'')+'</span></span>'+end(p);}).join("")+'</div></div>';
+  if(M.length)h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#0f766e">🛒 Still need more</span><span class="gf-gsum">'+M.length+'</span></div><div class="gf-bd">'+
+    M.map(p=>{const m=moreOf(o.id,p.id),T=personTot(o.id,p.id);return name(p)+'<span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span><span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">'+T.count+' present'+(T.count===1?'':'s')+' so far</span></span><span class="gf-amt">'+(moreLeftTxt(m)||'🛒')+'</span>'+end(p);}).join("")+'</div></div>';
+  if(!L.length)return h+'<div class="gf-card"><div class="gf-empty">'+(NY.length||M.length?'No ideas waiting to be bought.':'Nothing left to buy. 🎉')+'</div></div>';
+  groupBy(L,it=>it.store,"🏬 No store yet").forEach(g=>{const sum=g.items.reduce((a,it)=>a+(num(it.plan)||0),0);
+    h+='<div class="gf-card"><div class="gf-ghd"><span>'+(g.key?"🏬 ":"")+esc(g.label)+'</span><span class="gf-gsum">'+(sum?"plan "+money(sum):"")+'</span></div><div class="gf-bd">'+
+      g.items.map(it=>'<div class="gf-item"><div class="gf-ib gd-ro"><div class="gf-it"><b>'+esc(it.name)+'</b></div><div class="gf-im">'+chip((pidsOf(it).length>1?"🤝 ":"👤 ")+names(pidsOf(it)),pidsOf(it).length>1?"#0e7490":"#334155")+'</div></div><div class="gf-ia"><div class="gf-amt">'+(num(it.plan)!=null?'<span style="color:#64748b">plan '+money(num(it.plan))+'</span>':'—')+'</div></div></div>').join("")+'</div></div>';});
+  return h;}
+function gdLeftGo(){gdLeft=true;gdPid=null;gdEdit=null;gdDraw();try{window.scrollTo(0,0);}catch(e){}}
+// DADLEFT_END
 const GD_MODES=[["","Off"],["look","👀 Look"],["edit","✏️ Edit"]];
 let gdRoot=null, gdAh="", gdOcc=null, gdPid=null, gdEdit=null;
 function dadIds(){const S=gfData.people||{},o={};Object.keys(S).forEach(id=>{if(S[id]&&S[id].isDad&&!S[id].gone&&!/^k_/.test(id))o[id]=1;});return o;}
 function shareRaw(oid,pid){const v=((gfData.share||{})[oid]||{})[pid];return v==="look"||v==="edit"?v:"";}
 function shareMode(oid,pid){if(!oid||!pid||dadIds()[pid])return "";return people().some(p=>p.id===pid)?shareRaw(oid,pid):"";}   // what Dad really gets: never Dad himself, never someone taken off the list
 function sharedPeople(oid){return people().filter(p=>shareMode(oid,p.id));}
-function shareAny(oid){return sharedPeople(oid).length>0;}
+function shareAny(oid){return sharedPeople(oid).length>0||shareLeft(oid);}   // DADLEFT: the What's left list counts as shared
 function modeWord(m){return m==="edit"?"edit":m==="look"?"look":"off";}
 function flagSync(oid,was){const now=shareAny(oid);if(now!==was)write("giftShare/"+oid,now?true:null,now?"set":"remove");}   // the no-names flag Dad's Day reads
 function setShare(oid,pid,mode){   // ONE targeted write for this person — false when nothing changed
@@ -1472,8 +1502,8 @@ function dadOccBar(){const O=dadOccs(),cur=dadCurOcc();if(O.length<2)return "";
   return '<div class="gf-occs">'+O.map(o=>'<button class="gf-occ'+(o.id===cur?" on":"")+'" onclick="gdPickOcc(\''+esc(o.id)+'\')">'+esc(o.name)+'</button>').join("")+'</div>';}
 function dadListView(o){
   const P=sharedPeople(o.id);
-  let h='<div class="gf-card"><div class="gf-hd"><span>'+esc(o.name)+'</span>'+(o.date&&!o.closed?'<span class="gf-days">'+daysTo(o.date)+'</span>':'')+'</div><div class="gf-bd"><div class="gf-line" style="color:#475569">Mom shared '+P.length+' '+(P.length===1?'person':'people')+' with you'+(o.closed?' — this one is over, so it\'s look only':'')+'. Everything else stays a surprise.</div></div></div>';
-  h+='<div class="gf-card"><div class="gf-bd">'+P.map(p=>{const T=dadTot(o.id,p.id),m=o.closed?"look":shareMode(o.id,p.id),FN=dadOthers(o.id,p.id).length,N=T.count+FN;   // GIFTTUNE: counts as a gift, never money
+  let h='<div class="gf-card"><div class="gf-hd"><span>'+esc(o.name)+'</span>'+(o.date&&!o.closed?'<span class="gf-days">'+daysTo(o.date)+'</span>':'')+'</div><div class="gf-bd"><div class="gf-line" style="color:#475569">'+(P.length||!shareLeft(o.id)?'Mom shared '+P.length+' '+(P.length===1?'person':'people')+' with you':'Mom shared the 🛍 What\'s left list with you')+(o.closed?' — this one is over, so it\'s look only':'')+'. Everything else stays a surprise.</div>'+(shareLeft(o.id)?'<div style="margin-top:8px"><button class="gf-tool gf-save" onclick="gdLeftGo()">🛍 What\'s left — everyone</button></div>':'')+'</div></div>';   // DADLEFT
+  if(P.length)h+='<div class="gf-card"><div class="gf-bd">'+P.map(p=>{const T=dadTot(o.id,p.id),m=o.closed?"look":shareMode(o.id,p.id),FN=dadOthers(o.id,p.id).length,N=T.count+FN;   // GIFTTUNE: counts as a gift, never money
     return '<button class="gf-prow" onclick="gdOpen(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
       '<span class="gf-pn">'+esc(p.name)+' '+dadModeChip(m)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(T.count?' · '+counts(T):'')+(FN?' · 🎁 '+FN+' from others':''):'nothing yet')+'</span>'+bar(T)+'</span>'+
       '<span class="gf-amt">'+money(T.paid)+(T.budget!=null?'<small> / '+money(T.budget)+'</small>':'')+'</span></button>';}).join("")+'</div></div>';
@@ -1527,14 +1557,15 @@ function gdDraw(){
   let body;
   if(!gfLoaded)body='<div class="gf-empty" style="padding:40px">Loading…</div>';
   else{const oid=dadCurOcc(),o=oid&&occ(oid);
-    body=o?dadOccBar()+(gdPid?dadPersonView(o,gdPid):dadListView(o)):'<div class="gf-card"><div class="gf-empty" style="padding:24px">Nothing is shared with you right now.</div></div>';
+    if(gdLeft&&!(o&&shareLeft(o.id)))gdLeft=false;   // DADLEFT: Mom turned it off while he was looking
+    body=o?dadOccBar()+(gdLeft?dadLeftView(o):gdPid?dadPersonView(o,gdPid):dadListView(o)):'<div class="gf-card"><div class="gf-empty" style="padding:24px">Nothing is shared with you right now.</div></div>';
     if(!o)gdEdit=null;}
   gdRoot.innerHTML=gdAh+'<div id="gd-page"><div class="gf-wrap"><div class="gf-title">🎁 Gifts <span class="gd-tag">shared with Dad</span></div>'+body+'</div></div>'+gdSheet();
 }
 function dadOnData(){if(gdRoot&&!gdEdit)gdDraw();}   // gifts/ changed (Mom shared or bought something) while he's looking
-function gdPickOcc(id){gdOcc=id;gdPid=null;gdEdit=null;gdDraw();}
-function gdOpen(pid){gdPid=pid;gdEdit=null;gdDraw();try{window.scrollTo(0,0);}catch(e){}}
-function gdBack(){gdPid=null;gdEdit=null;gdDraw();}
+function gdPickOcc(id){gdOcc=id;gdLeft=false;gdPid=null;gdEdit=null;gdDraw();}
+function gdOpen(pid){gdLeft=false;gdPid=pid;gdEdit=null;gdDraw();try{window.scrollTo(0,0);}catch(e){}}
+function gdBack(){gdLeft=false;gdPid=null;gdEdit=null;gdDraw();}
 function gdCancel(){gdEdit=null;gdDraw();}
 function gdSet(k,v){if(gdEdit)gdEdit.form[k]=v;}
 function gdSetDraw(k,v){if(!gdEdit)return;gdEdit.form[k]=v;let sh=null;try{sh=gdRoot&&gdRoot.querySelector&&gdRoot.querySelector("#gd-sheet .gf-sh");}catch(e){}
@@ -1571,7 +1602,7 @@ function gdSave(){
   gdEdit=null;gdDraw();
 }
 function gfDadLock(){   // index.html: he left the page, the screen slept, or 5 quiet minutes — forget it all on this device
-  gdRoot=null;gdEdit=null;gdPid=null;gdOcc=null;
+  gdRoot=null;gdEdit=null;gdPid=null;gdOcc=null;gdLeft=false;
   let mom=false;try{mom=typeof momHere==="function"&&momHere();}catch(e){}
   if(mom||!gfOn)return;   // Mom's own Gifts on this device keeps its listener
   try{if(typeof db!=="undefined"&&db){const r=db.ref("gifts");if(r&&typeof r.off==="function")r.off();}}catch(e){}
@@ -1594,8 +1625,8 @@ const DAD_CSS=`
 .gd-ro{cursor:default}
 .gd-pen{font-size:12px;opacity:.6}
 `;
-Object.assign(window,{gdFromTick,gfShareDad,gfShareGroup,gfDadIs,gfDadLock,gdPickOcc,gdOpen,gdBack,gdCancel,gdSet,gdSetDraw,gdEditItem,gdNew,gdSave});
-window._gfDadTest={shareMode,shareRaw,shareAny,sharedPeople,dadIds,dadOccs,dadItems,dadSees,dadCanEdit,dadTot,dadSeesLine,dadGroupRow,dadShareCard,edit:()=>gdEdit,pid:()=>gdPid,root:()=>gdRoot,on:()=>gfOn,loaded:()=>gfLoaded,draw:gdDraw};
+Object.assign(window,{gfShareLeft,gdLeftGo,gdFromTick,gfShareDad,gfShareGroup,gfDadIs,gfDadLock,gdPickOcc,gdOpen,gdBack,gdCancel,gdSet,gdSetDraw,gdEditItem,gdNew,gdSave});
+window._gfDadTest={shareLeft,dadLeftView,left:()=>gdLeft,shareMode,shareRaw,shareAny,sharedPeople,dadIds,dadOccs,dadItems,dadSees,dadCanEdit,dadTot,dadSeesLine,dadGroupRow,dadShareCard,edit:()=>gdEdit,pid:()=>gdPid,root:()=>gdRoot,on:()=>gfOn,loaded:()=>gfLoaded,draw:gdDraw};
 // GIFTS_DAD_END
 
 // GIFTS_REMIND_START — ⏰ Reminders, slice 5 (plan §3.6 "Reminders (inside Mom's Day only)" + §4 slice 5: "⏰ return windows (and
