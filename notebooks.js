@@ -10709,7 +10709,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   //  • No placement check yet (SK_NOPLACE): the Ladders card hides its button for these two.
   var SK_KINDS = ["words", "language"];
   var SK_NOPLACE = { words: true, language: true };
-  var SK_LEVEL = { "3": "g4", "4": "g4", "5": "g4", "6": "g6", "7": "g6", "8": "g6" };   // the notebook grade → the rung it starts on (5th → 4th, 7th–8th → 6th until those rungs come)
+  var SK_LEVEL = { "3": "g3", "4": "g4", "5": "g5", "6": "g6", "7": "g7", "8": "g7" };   // the notebook grade → the rung it starts on (every grade its own rung; 7th and 8th share the top one, slice 3)
   SK_KINDS.forEach(function (k) {
     if (LADDER_KINDS.indexOf(k) < 0) LADDER_KINDS.push(k);
     LADDER_PER_WEEK[k] = 5;   // one a school day (lntDays cuts it to the week's school days)

@@ -1267,6 +1267,17 @@ Path's stage 4 (Shape parts) and stage 5 (Lines & angles). Test `test_shapes_up.
   equal-side marks, the angle arcs and the highlighted side are solid, so a line reads as a line and a ray as a ray.
 - The ⭐ run-ahead (SHAPESONE) needs nothing new: it reads SP_STAGES and stops at the kid's highest drilled stage.
 
+### NBSKILL slice 2 — the 5th-grade rung (2026-12-13)
+Fills the gap between Ellis's 4th and Lincoln's 6th. New, written for this ladder: `ladders/src/g5_word_bank.json` (125 words,
+same 25 themes × 5 shape as the boys' banks, one plain example each) and `ladders/src/g5_conv_bank.json` (125 questions; each week
+Mon spelling, Tue usage, Wed spelling, Thu capitals, Fri usage). `tools/gen_skill_ladders.js` LEVELS gains g5 between g4 and g6;
+`SK_LEVEL["5"]` now starts a 5th-grade notebook on g5. Misspellings were checked against a dictionary so none is itself a real word.
+
+### NBSKILL slice 3 — 3rd grade below, 7th–8th above (2026-12-13)
+Two more new rungs, same shape: `ladders/src/g3_*` (125 words; language each week Mon spelling, Tue capitals, Wed spelling, Thu
+usage, Fri capitals) and `ladders/src/g7_*` (125 words; language Mon/Wed/Fri spelling, Tue/Thu usage — who/whom, affect/effect,
+fewer/less, lie/lay …). `SK_LEVEL` now starts every grade on its own rung; 7th and 8th share g7. The ladder runs g3 → g7 and stops.
+
 ## NB_READPLAY
 
 (New block, 2026-12-13.) Andrew's ask 2026-12-13 — the letters path past letter sounds (Logic of English letter teams) and a

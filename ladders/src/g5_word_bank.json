@@ -1,0 +1,1127 @@
+{
+ "w001": {
+  "o": 1,
+  "word": "abundant",
+  "pos": "adjective",
+  "def": "More than enough; a large amount of something.",
+  "syn": "plentiful, ample",
+  "ex2": "Apples were abundant in the orchard this fall.",
+  "theme": "How much"
+ },
+ "w002": {
+  "o": 2,
+  "word": "adequate",
+  "pos": "adjective",
+  "def": "Enough for what is needed, but not more.",
+  "syn": "enough, satisfactory",
+  "ex2": "We packed adequate water for a two-hour hike.",
+  "theme": "How much"
+ },
+ "w003": {
+  "o": 3,
+  "word": "excess",
+  "pos": "noun",
+  "def": "An amount that is more than is needed or allowed.",
+  "syn": "extra, surplus",
+  "ex2": "Pour off the excess oil before you serve the pasta.",
+  "theme": "How much"
+ },
+ "w004": {
+  "o": 4,
+  "word": "quantity",
+  "pos": "noun",
+  "def": "An amount or number of something.",
+  "syn": "amount, number",
+  "ex2": "The recipe calls for a small quantity of salt.",
+  "theme": "How much"
+ },
+ "w005": {
+  "o": 5,
+  "word": "bulk",
+  "pos": "noun",
+  "def": "The largest part of something, or a large amount of it.",
+  "syn": "most, mass",
+  "ex2": "The bulk of the work is done, so we can rest soon.",
+  "theme": "How much"
+ },
+ "w006": {
+  "o": 6,
+  "word": "immense",
+  "pos": "adjective",
+  "def": "Extremely large or great.",
+  "syn": "huge, vast",
+  "ex2": "An immense whale rose beside the boat.",
+  "theme": "Size & degree"
+ },
+ "w007": {
+  "o": 7,
+  "word": "compact",
+  "pos": "adjective",
+  "def": "Small and fitted closely together, taking up little space.",
+  "syn": "small, tight",
+  "ex2": "The tent folds into a compact bundle.",
+  "theme": "Size & degree"
+ },
+ "w008": {
+  "o": 8,
+  "word": "moderate",
+  "pos": "adjective",
+  "def": "Not too much and not too little; medium.",
+  "syn": "medium, average",
+  "ex2": "Bake the bread in a moderate oven.",
+  "theme": "Size & degree"
+ },
+ "w009": {
+  "o": 9,
+  "word": "extent",
+  "pos": "noun",
+  "def": "How large, long or far something reaches.",
+  "syn": "size, reach",
+  "ex2": "No one knew the full extent of the damage until morning.",
+  "theme": "Size & degree"
+ },
+ "w010": {
+  "o": 10,
+  "word": "massive",
+  "pos": "adjective",
+  "def": "Very large, heavy and solid.",
+  "syn": "huge, bulky",
+  "ex2": "Massive rocks blocked the mountain road.",
+  "theme": "Size & degree"
+ },
+ "w011": {
+  "o": 11,
+  "word": "rapid",
+  "pos": "adjective",
+  "def": "Happening very quickly.",
+  "syn": "fast, quick",
+  "ex2": "The river's rapid current carried the leaf away.",
+  "theme": "Speed & time"
+ },
+ "w012": {
+  "o": 12,
+  "word": "prompt",
+  "pos": "adjective",
+  "def": "Done quickly or right on time.",
+  "syn": "punctual, quick",
+  "ex2": "Thank you for your prompt reply to my letter.",
+  "theme": "Speed & time"
+ },
+ "w013": {
+  "o": 13,
+  "word": "sluggish",
+  "pos": "adjective",
+  "def": "Moving or working slowly, without energy.",
+  "syn": "slow, lazy",
+  "ex2": "The cold made the old car sluggish in the morning.",
+  "theme": "Speed & time"
+ },
+ "w014": {
+  "o": 14,
+  "word": "brief",
+  "pos": "adjective",
+  "def": "Lasting only a short time.",
+  "syn": "short, quick",
+  "ex2": "The coach gave a brief speech before the game.",
+  "theme": "Speed & time"
+ },
+ "w015": {
+  "o": 15,
+  "word": "occasional",
+  "pos": "adjective",
+  "def": "Happening once in a while, not often.",
+  "syn": "sometimes, infrequent",
+  "ex2": "We get an occasional snowstorm in March.",
+  "theme": "Speed & time"
+ },
+ "w016": {
+  "o": 16,
+  "word": "declare",
+  "pos": "verb",
+  "def": "To say something firmly and clearly so everyone knows.",
+  "syn": "announce, state",
+  "ex2": "The judge will declare the winner at noon.",
+  "theme": "Ways of saying"
+ },
+ "w017": {
+  "o": 17,
+  "word": "mutter",
+  "pos": "verb",
+  "def": "To speak quietly and unclearly, often when unhappy.",
+  "syn": "mumble, grumble",
+  "ex2": "He began to mutter when he saw the long line.",
+  "theme": "Ways of saying"
+ },
+ "w018": {
+  "o": 18,
+  "word": "remark",
+  "pos": "verb",
+  "def": "To say something about what you notice.",
+  "syn": "comment, mention",
+  "ex2": "Grandpa likes to remark on how tall we have grown.",
+  "theme": "Ways of saying"
+ },
+ "w019": {
+  "o": 19,
+  "word": "insist",
+  "pos": "verb",
+  "def": "To say firmly that something must happen or is true.",
+  "syn": "demand, urge",
+  "ex2": "My sister will insist on reading the last page herself.",
+  "theme": "Ways of saying"
+ },
+ "w020": {
+  "o": 20,
+  "word": "respond",
+  "pos": "verb",
+  "def": "To answer or react to something.",
+  "syn": "reply, answer",
+  "ex2": "Please respond to the invitation by Friday.",
+  "theme": "Ways of saying"
+ },
+ "w021": {
+  "o": 21,
+  "word": "consider",
+  "pos": "verb",
+  "def": "To think carefully about something before deciding.",
+  "syn": "think over, weigh",
+  "ex2": "Consider both choices before you pick one.",
+  "theme": "Thinking"
+ },
+ "w022": {
+  "o": 22,
+  "word": "predict",
+  "pos": "verb",
+  "def": "To say what you think will happen before it happens.",
+  "syn": "forecast, guess",
+  "ex2": "Can you predict how the story will end?",
+  "theme": "Thinking"
+ },
+ "w023": {
+  "o": 23,
+  "word": "conclude",
+  "pos": "verb",
+  "def": "To decide something after thinking about the facts.",
+  "syn": "decide, figure out",
+  "ex2": "From the muddy boots, I conclude that you went outside.",
+  "theme": "Thinking"
+ },
+ "w024": {
+  "o": 24,
+  "word": "reflect",
+  "pos": "verb",
+  "def": "To think quietly and carefully about something.",
+  "syn": "think about, consider",
+  "ex2": "Take a minute to reflect on what you learned today.",
+  "theme": "Thinking"
+ },
+ "w025": {
+  "o": 25,
+  "word": "theory",
+  "pos": "noun",
+  "def": "An idea that tries to explain why something happens.",
+  "syn": "idea, explanation",
+  "ex2": "Her theory is that the cat hides under the porch when it rains.",
+  "theme": "Thinking"
+ },
+ "w026": {
+  "o": 26,
+  "word": "bold",
+  "pos": "adjective",
+  "def": "Brave and willing to take risks.",
+  "syn": "daring, brave",
+  "ex2": "A bold climber reached the top first.",
+  "theme": "Courage & fear"
+ },
+ "w027": {
+  "o": 27,
+  "word": "anxious",
+  "pos": "adjective",
+  "def": "Worried and nervous about what might happen.",
+  "syn": "worried, uneasy",
+  "ex2": "I felt anxious before my first piano recital.",
+  "theme": "Courage & fear"
+ },
+ "w028": {
+  "o": 28,
+  "word": "cower",
+  "pos": "verb",
+  "def": "To bend down or back away because you are afraid.",
+  "syn": "cringe, shrink",
+  "ex2": "The puppy will cower whenever thunder booms.",
+  "theme": "Courage & fear"
+ },
+ "w029": {
+  "o": 29,
+  "word": "flinch",
+  "pos": "verb",
+  "def": "To make a quick movement back because of pain or fear.",
+  "syn": "wince, jerk",
+  "ex2": "He did not flinch when the nurse gave him the shot.",
+  "theme": "Courage & fear"
+ },
+ "w030": {
+  "o": 30,
+  "word": "confident",
+  "pos": "adjective",
+  "def": "Sure of yourself and what you can do.",
+  "syn": "sure, self-assured",
+  "ex2": "After practicing, she felt confident about the spelling test.",
+  "theme": "Courage & fear"
+ },
+ "w031": {
+  "o": 31,
+  "word": "content",
+  "pos": "adjective",
+  "def": "Happy and satisfied with what you have.",
+  "syn": "satisfied, pleased",
+  "ex2": "The baby was content after her nap.",
+  "theme": "Moods"
+ },
+ "w032": {
+  "o": 32,
+  "word": "furious",
+  "pos": "adjective",
+  "def": "Extremely angry.",
+  "syn": "enraged, livid",
+  "ex2": "The farmer was furious when the fence was knocked down.",
+  "theme": "Moods"
+ },
+ "w033": {
+  "o": 33,
+  "word": "grateful",
+  "pos": "adjective",
+  "def": "Feeling thankful for something.",
+  "syn": "thankful, appreciative",
+  "ex2": "We were grateful for the neighbor's help with the snow.",
+  "theme": "Moods"
+ },
+ "w034": {
+  "o": 34,
+  "word": "restless",
+  "pos": "adjective",
+  "def": "Unable to stay still or relax.",
+  "syn": "fidgety, uneasy",
+  "ex2": "The restless children wanted to go outside.",
+  "theme": "Moods"
+ },
+ "w035": {
+  "o": 35,
+  "word": "miserable",
+  "pos": "adjective",
+  "def": "Very unhappy or uncomfortable.",
+  "syn": "wretched, unhappy",
+  "ex2": "I felt miserable with a cold all weekend.",
+  "theme": "Moods"
+ },
+ "w036": {
+  "o": 36,
+  "word": "considerate",
+  "pos": "adjective",
+  "def": "Careful to think about other people's feelings and needs.",
+  "syn": "thoughtful, kind",
+  "ex2": "It was considerate of you to save me a seat.",
+  "theme": "Good character"
+ },
+ "w037": {
+  "o": 37,
+  "word": "dependable",
+  "pos": "adjective",
+  "def": "Able to be trusted to do what you promise.",
+  "syn": "reliable, trustworthy",
+  "ex2": "A dependable friend shows up when you need help.",
+  "theme": "Good character"
+ },
+ "w038": {
+  "o": 38,
+  "word": "modest",
+  "pos": "adjective",
+  "def": "Not bragging about yourself or what you can do.",
+  "syn": "humble, quiet",
+  "ex2": "He was modest about winning the science fair.",
+  "theme": "Good character"
+ },
+ "w039": {
+  "o": 39,
+  "word": "respectful",
+  "pos": "adjective",
+  "def": "Showing that you value other people and their things.",
+  "syn": "polite, courteous",
+  "ex2": "Be respectful when someone else is speaking.",
+  "theme": "Good character"
+ },
+ "w040": {
+  "o": 40,
+  "word": "tolerant",
+  "pos": "adjective",
+  "def": "Willing to accept people and ideas that are different from your own.",
+  "syn": "accepting, open-minded",
+  "ex2": "A tolerant team listens to every player's idea.",
+  "theme": "Good character"
+ },
+ "w041": {
+  "o": 41,
+  "word": "selfish",
+  "pos": "adjective",
+  "def": "Caring only about yourself and not about others.",
+  "syn": "greedy, self-centered",
+  "ex2": "It was selfish to eat the whole pizza alone.",
+  "theme": "Poor character"
+ },
+ "w042": {
+  "o": 42,
+  "word": "careless",
+  "pos": "adjective",
+  "def": "Not paying enough attention, so mistakes happen.",
+  "syn": "sloppy, thoughtless",
+  "ex2": "A careless mistake cost me one point on the quiz.",
+  "theme": "Poor character"
+ },
+ "w043": {
+  "o": 43,
+  "word": "envious",
+  "pos": "adjective",
+  "def": "Wanting what someone else has.",
+  "syn": "jealous, resentful",
+  "ex2": "She was envious of her friend's new bike.",
+  "theme": "Poor character"
+ },
+ "w044": {
+  "o": 44,
+  "word": "spiteful",
+  "pos": "adjective",
+  "def": "Wanting to hurt or upset someone on purpose.",
+  "syn": "mean, hurtful",
+  "ex2": "Knocking down his tower was a spiteful thing to do.",
+  "theme": "Poor character"
+ },
+ "w045": {
+  "o": 45,
+  "word": "reckless",
+  "pos": "adjective",
+  "def": "Not caring about danger or what might happen.",
+  "syn": "careless, rash",
+  "ex2": "Reckless riding on a bike can cause a crash.",
+  "theme": "Poor character"
+ },
+ "w046": {
+  "o": 46,
+  "word": "aid",
+  "pos": "verb",
+  "def": "To help someone or something.",
+  "syn": "help, assist",
+  "ex2": "Volunteers came to aid the families after the flood.",
+  "theme": "Help & harm"
+ },
+ "w047": {
+  "o": 47,
+  "word": "shelter",
+  "pos": "verb",
+  "def": "To protect someone from danger or bad weather.",
+  "syn": "protect, shield",
+  "ex2": "The barn will shelter the horses from the storm.",
+  "theme": "Help & harm"
+ },
+ "w048": {
+  "o": 48,
+  "word": "damage",
+  "pos": "verb",
+  "def": "To harm or break something.",
+  "syn": "harm, ruin",
+  "ex2": "Hail can damage the roof of a car.",
+  "theme": "Help & harm"
+ },
+ "w049": {
+  "o": 49,
+  "word": "interfere",
+  "pos": "verb",
+  "def": "To get in the way of something or someone.",
+  "syn": "meddle, obstruct",
+  "ex2": "Please do not interfere while the doctor is working.",
+  "theme": "Help & harm"
+ },
+ "w050": {
+  "o": 50,
+  "word": "neglect",
+  "pos": "verb",
+  "def": "To fail to take care of something.",
+  "syn": "ignore, overlook",
+  "ex2": "If you neglect the garden, the weeds will take over.",
+  "theme": "Help & harm"
+ },
+ "w051": {
+  "o": 51,
+  "word": "convert",
+  "pos": "verb",
+  "def": "To change something into a different form or use.",
+  "syn": "change, turn into",
+  "ex2": "We will convert the old shed into a playhouse.",
+  "theme": "Change"
+ },
+ "w052": {
+  "o": 52,
+  "word": "vary",
+  "pos": "verb",
+  "def": "To be different, or to change from one time to another.",
+  "syn": "differ, change",
+  "ex2": "The prices vary from store to store.",
+  "theme": "Change"
+ },
+ "w053": {
+  "o": 53,
+  "word": "adjust",
+  "pos": "verb",
+  "def": "To change something a little so it works or fits better.",
+  "syn": "adapt, fix",
+  "ex2": "Adjust the seat so your feet reach the pedals.",
+  "theme": "Change"
+ },
+ "w054": {
+  "o": 54,
+  "word": "revise",
+  "pos": "verb",
+  "def": "To change and improve something, especially writing.",
+  "syn": "edit, rewrite",
+  "ex2": "Revise your story before you hand it in.",
+  "theme": "Change"
+ },
+ "w055": {
+  "o": 55,
+  "word": "shift",
+  "pos": "verb",
+  "def": "To move or change from one place or position to another.",
+  "syn": "move, switch",
+  "ex2": "The wind began to shift toward the east.",
+  "theme": "Change"
+ },
+ "w056": {
+  "o": 56,
+  "word": "initiate",
+  "pos": "verb",
+  "def": "To start or begin something.",
+  "syn": "begin, launch",
+  "ex2": "The club will initiate a new recycling project.",
+  "theme": "Start & stop"
+ },
+ "w057": {
+  "o": 57,
+  "word": "pause",
+  "pos": "verb",
+  "def": "To stop for a short time before going on.",
+  "syn": "wait, break",
+  "ex2": "Pause the video so we can get a snack.",
+  "theme": "Start & stop"
+ },
+ "w058": {
+  "o": 58,
+  "word": "interrupt",
+  "pos": "verb",
+  "def": "To stop someone or something by breaking in.",
+  "syn": "cut in, disturb",
+  "ex2": "Please do not interrupt while your brother is talking.",
+  "theme": "Start & stop"
+ },
+ "w059": {
+  "o": 59,
+  "word": "complete",
+  "pos": "verb",
+  "def": "To finish something so nothing is left to do.",
+  "syn": "finish, end",
+  "ex2": "Complete the worksheet before lunch.",
+  "theme": "Start & stop"
+ },
+ "w060": {
+  "o": 60,
+  "word": "postpone",
+  "pos": "verb",
+  "def": "To move an event to a later time.",
+  "syn": "delay, put off",
+  "ex2": "Rain made us postpone the picnic until Sunday.",
+  "theme": "Start & stop"
+ },
+ "w061": {
+  "o": 61,
+  "word": "distinct",
+  "pos": "adjective",
+  "def": "Easy to see, hear or tell apart from others.",
+  "syn": "clear, separate",
+  "ex2": "Each bird had a distinct song.",
+  "theme": "Clear & unclear"
+ },
+ "w062": {
+  "o": 62,
+  "word": "confuse",
+  "pos": "verb",
+  "def": "To mix someone up so they do not understand.",
+  "syn": "puzzle, mix up",
+  "ex2": "The new rules may confuse the younger players.",
+  "theme": "Clear & unclear"
+ },
+ "w063": {
+  "o": 63,
+  "word": "transparent",
+  "pos": "adjective",
+  "def": "Clear enough that you can see through it.",
+  "syn": "clear, see-through",
+  "ex2": "Store the beads in a transparent jar so you can find them.",
+  "theme": "Clear & unclear"
+ },
+ "w064": {
+  "o": 64,
+  "word": "legible",
+  "pos": "adjective",
+  "def": "Written clearly enough to be read.",
+  "syn": "readable, clear",
+  "ex2": "Make your handwriting legible so your teacher can read it.",
+  "theme": "Clear & unclear"
+ },
+ "w065": {
+  "o": 65,
+  "word": "mystify",
+  "pos": "verb",
+  "def": "To puzzle someone completely.",
+  "syn": "baffle, puzzle",
+  "ex2": "The magician's trick will mystify the whole audience.",
+  "theme": "Clear & unclear"
+ },
+ "w066": {
+  "o": 66,
+  "word": "ancient",
+  "pos": "adjective",
+  "def": "From a very long time ago.",
+  "syn": "very old, early",
+  "ex2": "We read about the ancient city of Rome.",
+  "theme": "Old & new"
+ },
+ "w067": {
+  "o": 67,
+  "word": "modern",
+  "pos": "adjective",
+  "def": "Belonging to the present time or recent times.",
+  "syn": "current, new",
+  "ex2": "The modern library has computers and a maker space.",
+  "theme": "Old & new"
+ },
+ "w068": {
+  "o": 68,
+  "word": "outdated",
+  "pos": "adjective",
+  "def": "No longer useful or popular because something newer exists.",
+  "syn": "old-fashioned, out-of-date",
+  "ex2": "That map is outdated, so the new road is missing.",
+  "theme": "Old & new"
+ },
+ "w069": {
+  "o": 69,
+  "word": "original",
+  "pos": "adjective",
+  "def": "The first one, from which copies are made; also new and creative.",
+  "syn": "first, creative",
+  "ex2": "The museum keeps the original painting behind glass.",
+  "theme": "Old & new"
+ },
+ "w070": {
+  "o": 70,
+  "word": "heritage",
+  "pos": "noun",
+  "def": "Traditions, beliefs and things passed down from earlier generations.",
+  "syn": "tradition, legacy",
+  "ex2": "Our town celebrates its farming heritage every fall.",
+  "theme": "Old & new"
+ },
+ "w071": {
+  "o": 71,
+  "word": "genuine",
+  "pos": "adjective",
+  "def": "Real and true, not fake.",
+  "syn": "real, authentic",
+  "ex2": "The ring is made of genuine gold.",
+  "theme": "Truth & tricks"
+ },
+ "w072": {
+  "o": 72,
+  "word": "mislead",
+  "pos": "verb",
+  "def": "To make someone believe something that is not true.",
+  "syn": "trick, fool",
+  "ex2": "The sign could mislead drivers into the wrong lane.",
+  "theme": "Truth & tricks"
+ },
+ "w073": {
+  "o": 73,
+  "word": "exaggerate",
+  "pos": "verb",
+  "def": "To make something sound bigger or better than it really is.",
+  "syn": "overstate, stretch",
+  "ex2": "Fishermen sometimes exaggerate the size of their catch.",
+  "theme": "Truth & tricks"
+ },
+ "w074": {
+  "o": 74,
+  "word": "imitate",
+  "pos": "verb",
+  "def": "To copy the way someone or something acts or sounds.",
+  "syn": "copy, mimic",
+  "ex2": "A parrot can imitate the sound of a phone.",
+  "theme": "Truth & tricks"
+ },
+ "w075": {
+  "o": 75,
+  "word": "accurate",
+  "pos": "adjective",
+  "def": "Exactly correct, with no mistakes.",
+  "syn": "correct, exact",
+  "ex2": "Check that your measurements are accurate.",
+  "theme": "Truth & tricks"
+ },
+ "w076": {
+  "o": 76,
+  "word": "approve",
+  "pos": "verb",
+  "def": "To agree that something is good or allowed.",
+  "syn": "accept, allow",
+  "ex2": "Mom will approve the plan if we finish our chores.",
+  "theme": "Agree & argue"
+ },
+ "w077": {
+  "o": 77,
+  "word": "object",
+  "pos": "verb",
+  "def": "To say that you do not agree with something.",
+  "syn": "protest, disagree",
+  "ex2": "I object to staying inside on such a sunny day.",
+  "theme": "Agree & argue"
+ },
+ "w078": {
+  "o": 78,
+  "word": "debate",
+  "pos": "verb",
+  "def": "To discuss different sides of a question.",
+  "syn": "discuss, argue",
+  "ex2": "The class will debate whether recess should be longer.",
+  "theme": "Agree & argue"
+ },
+ "w079": {
+  "o": 79,
+  "word": "negotiate",
+  "pos": "verb",
+  "def": "To talk with others to reach an agreement.",
+  "syn": "bargain, work out",
+  "ex2": "The kids tried to negotiate a later bedtime.",
+  "theme": "Agree & argue"
+ },
+ "w080": {
+  "o": 80,
+  "word": "settle",
+  "pos": "verb",
+  "def": "To end an argument by agreeing.",
+  "syn": "resolve, decide",
+  "ex2": "Let's settle this by flipping a coin.",
+  "theme": "Agree & argue"
+ },
+ "w081": {
+  "o": 81,
+  "word": "sturdy",
+  "pos": "adjective",
+  "def": "Strong and well made, not easily broken.",
+  "syn": "strong, solid",
+  "ex2": "Build a sturdy bridge out of craft sticks.",
+  "theme": "Strong & weak"
+ },
+ "w082": {
+  "o": 82,
+  "word": "fragile",
+  "pos": "adjective",
+  "def": "Easily broken or damaged.",
+  "syn": "delicate, breakable",
+  "ex2": "Wrap the fragile dishes in newspaper.",
+  "theme": "Strong & weak"
+ },
+ "w083": {
+  "o": 83,
+  "word": "durable",
+  "pos": "adjective",
+  "def": "Able to last a long time without wearing out.",
+  "syn": "long-lasting, tough",
+  "ex2": "These durable boots will last through many winters.",
+  "theme": "Strong & weak"
+ },
+ "w084": {
+  "o": 84,
+  "word": "frail",
+  "pos": "adjective",
+  "def": "Weak and easily hurt, often because of age or illness.",
+  "syn": "weak, feeble",
+  "ex2": "The frail old dog moved slowly to his bed.",
+  "theme": "Strong & weak"
+ },
+ "w085": {
+  "o": 85,
+  "word": "mighty",
+  "pos": "adjective",
+  "def": "Very strong and powerful.",
+  "syn": "powerful, strong",
+  "ex2": "A mighty wind bent the tall trees.",
+  "theme": "Strong & weak"
+ },
+ "w086": {
+  "o": 86,
+  "word": "region",
+  "pos": "noun",
+  "def": "A large area of land.",
+  "syn": "area, zone",
+  "ex2": "The desert region gets very little rain.",
+  "theme": "Land & place"
+ },
+ "w087": {
+  "o": 87,
+  "word": "isolated",
+  "pos": "adjective",
+  "def": "Far away from other places or people.",
+  "syn": "remote, alone",
+  "ex2": "The lighthouse stood on an isolated island.",
+  "theme": "Land & place"
+ },
+ "w088": {
+  "o": 88,
+  "word": "landscape",
+  "pos": "noun",
+  "def": "Everything you can see in an area of land.",
+  "syn": "scenery, view",
+  "ex2": "The painting shows a landscape of hills and rivers.",
+  "theme": "Land & place"
+ },
+ "w089": {
+  "o": 89,
+  "word": "barren",
+  "pos": "adjective",
+  "def": "Too dry or poor for plants to grow.",
+  "syn": "bare, empty",
+  "ex2": "Nothing grew on the barren hillside.",
+  "theme": "Land & place"
+ },
+ "w090": {
+  "o": 90,
+  "word": "migrate",
+  "pos": "verb",
+  "def": "To move from one region to another, often with the seasons.",
+  "syn": "travel, move",
+  "ex2": "Many birds migrate south for the winter.",
+  "theme": "Land & place"
+ },
+ "w091": {
+  "o": 91,
+  "word": "resident",
+  "pos": "noun",
+  "def": "A person who lives in a certain place.",
+  "syn": "inhabitant, local",
+  "ex2": "Every resident of the street came to the block party.",
+  "theme": "People"
+ },
+ "w092": {
+  "o": 92,
+  "word": "guardian",
+  "pos": "noun",
+  "def": "A person who protects or takes care of someone.",
+  "syn": "protector, keeper",
+  "ex2": "A guardian must sign the permission slip.",
+  "theme": "People"
+ },
+ "w093": {
+  "o": 93,
+  "word": "opponent",
+  "pos": "noun",
+  "def": "A person or team you play or compete against.",
+  "syn": "rival, challenger",
+  "ex2": "She shook hands with her opponent after the match.",
+  "theme": "People"
+ },
+ "w094": {
+  "o": 94,
+  "word": "peer",
+  "pos": "noun",
+  "def": "Someone who is the same age or at the same level as you.",
+  "syn": "classmate, equal",
+  "ex2": "He asked a peer to check his math.",
+  "theme": "People"
+ },
+ "w095": {
+  "o": 95,
+  "word": "host",
+  "pos": "noun",
+  "def": "A person who invites guests and takes care of them.",
+  "syn": "entertainer, owner",
+  "ex2": "The host greeted us at the door.",
+  "theme": "People"
+ },
+ "w096": {
+  "o": 96,
+  "word": "accomplish",
+  "pos": "verb",
+  "def": "To finish something you worked hard to do.",
+  "syn": "achieve, complete",
+  "ex2": "You can accomplish a lot in one hour of focused work.",
+  "theme": "Effort"
+ },
+ "w097": {
+  "o": 97,
+  "word": "determined",
+  "pos": "adjective",
+  "def": "Having decided firmly to do something, no matter how hard.",
+  "syn": "resolved, set on",
+  "ex2": "The determined runner finished the race with a sore ankle.",
+  "theme": "Effort"
+ },
+ "w098": {
+  "o": 98,
+  "word": "struggle",
+  "pos": "verb",
+  "def": "To try very hard to do something difficult.",
+  "syn": "strain, wrestle",
+  "ex2": "I struggle to open this tight jar lid.",
+  "theme": "Effort"
+ },
+ "w099": {
+  "o": 99,
+  "word": "achieve",
+  "pos": "verb",
+  "def": "To reach a goal by working for it.",
+  "syn": "reach, attain",
+  "ex2": "Practice will help you achieve your goal.",
+  "theme": "Effort"
+ },
+ "w100": {
+  "o": 100,
+  "word": "labor",
+  "pos": "noun",
+  "def": "Hard work, especially work done with the body.",
+  "syn": "work, effort",
+  "ex2": "Building the stone wall took weeks of labor.",
+  "theme": "Effort"
+ },
+ "w101": {
+  "o": 101,
+  "word": "threat",
+  "pos": "noun",
+  "def": "Something that could cause harm or danger.",
+  "syn": "danger, risk",
+  "ex2": "Dry weather is a threat to the forest.",
+  "theme": "Danger & safety"
+ },
+ "w102": {
+  "o": 102,
+  "word": "secure",
+  "pos": "adjective",
+  "def": "Safe and protected, or firmly fixed in place.",
+  "syn": "safe, fastened",
+  "ex2": "Make sure the gate is secure so the dog stays in.",
+  "theme": "Danger & safety"
+ },
+ "w103": {
+  "o": 103,
+  "word": "alert",
+  "pos": "adjective",
+  "def": "Watching carefully and ready to act.",
+  "syn": "watchful, attentive",
+  "ex2": "The lifeguard stayed alert all afternoon.",
+  "theme": "Danger & safety"
+ },
+ "w104": {
+  "o": 104,
+  "word": "endanger",
+  "pos": "verb",
+  "def": "To put someone or something in danger.",
+  "syn": "threaten, risk",
+  "ex2": "Littering can endanger the animals in the park.",
+  "theme": "Danger & safety"
+ },
+ "w105": {
+  "o": 105,
+  "word": "precaution",
+  "pos": "noun",
+  "def": "Something you do ahead of time to stay safe.",
+  "syn": "safeguard, safety step",
+  "ex2": "Wearing a helmet is a smart precaution.",
+  "theme": "Danger & safety"
+ },
+ "w106": {
+  "o": 106,
+  "word": "examine",
+  "pos": "verb",
+  "def": "To look at something closely and carefully.",
+  "syn": "study, check",
+  "ex2": "The doctor will examine your sore throat.",
+  "theme": "Looking"
+ },
+ "w107": {
+  "o": 107,
+  "word": "notice",
+  "pos": "verb",
+  "def": "To see or become aware of something.",
+  "syn": "spot, observe",
+  "ex2": "Did you notice the new picture on the wall?",
+  "theme": "Looking"
+ },
+ "w108": {
+  "o": 108,
+  "word": "stare",
+  "pos": "verb",
+  "def": "To look at something for a long time without looking away.",
+  "syn": "gaze, gape",
+  "ex2": "It is rude to stare at people.",
+  "theme": "Looking"
+ },
+ "w109": {
+  "o": 109,
+  "word": "detect",
+  "pos": "verb",
+  "def": "To discover or notice something that is hard to see.",
+  "syn": "discover, sense",
+  "ex2": "Some dogs can detect smells we cannot.",
+  "theme": "Looking"
+ },
+ "w110": {
+  "o": 110,
+  "word": "overlook",
+  "pos": "verb",
+  "def": "To fail to notice something; also, to look down on from above.",
+  "syn": "miss, ignore",
+  "ex2": "Don't overlook the instructions on the back.",
+  "theme": "Looking"
+ },
+ "w111": {
+  "o": 111,
+  "word": "necessary",
+  "pos": "adjective",
+  "def": "Needed; must be done or had.",
+  "syn": "needed, required",
+  "ex2": "Sleep is necessary for a healthy body.",
+  "theme": "Importance"
+ },
+ "w112": {
+  "o": 112,
+  "word": "minor",
+  "pos": "adjective",
+  "def": "Small and not very important.",
+  "syn": "small, slight",
+  "ex2": "It was only a minor scratch.",
+  "theme": "Importance"
+ },
+ "w113": {
+  "o": 113,
+  "word": "urgent",
+  "pos": "adjective",
+  "def": "Needing attention right away.",
+  "syn": "pressing, important",
+  "ex2": "The doctor took an urgent phone call.",
+  "theme": "Importance"
+ },
+ "w114": {
+  "o": 114,
+  "word": "valuable",
+  "pos": "adjective",
+  "def": "Worth a lot of money, or very useful or important.",
+  "syn": "precious, useful",
+  "ex2": "Her advice was valuable to the whole team.",
+  "theme": "Importance"
+ },
+ "w115": {
+  "o": 115,
+  "word": "central",
+  "pos": "adjective",
+  "def": "In the middle, or most important.",
+  "syn": "main, key",
+  "ex2": "The central idea of the story is friendship.",
+  "theme": "Importance"
+ },
+ "w116": {
+  "o": 116,
+  "word": "ordinary",
+  "pos": "adjective",
+  "def": "Normal and usual, not special.",
+  "syn": "common, everyday",
+  "ex2": "It was an ordinary Tuesday until the power went out.",
+  "theme": "Common & unusual"
+ },
+ "w117": {
+  "o": 117,
+  "word": "unique",
+  "pos": "adjective",
+  "def": "Being the only one of its kind.",
+  "syn": "one-of-a-kind, special",
+  "ex2": "Every snowflake has a unique shape.",
+  "theme": "Common & unusual"
+ },
+ "w118": {
+  "o": 118,
+  "word": "uncommon",
+  "pos": "adjective",
+  "def": "Not happening or seen often.",
+  "syn": "rare, unusual",
+  "ex2": "Snow is uncommon in that warm state.",
+  "theme": "Common & unusual"
+ },
+ "w119": {
+  "o": 119,
+  "word": "bizarre",
+  "pos": "adjective",
+  "def": "Very strange or odd.",
+  "syn": "weird, odd",
+  "ex2": "The bizarre fish had a light on its head.",
+  "theme": "Common & unusual"
+ },
+ "w120": {
+  "o": 120,
+  "word": "customary",
+  "pos": "adjective",
+  "def": "Usual because it is the way things are normally done.",
+  "syn": "usual, traditional",
+  "ex2": "It is customary to shake hands when you meet someone.",
+  "theme": "Common & unusual"
+ },
+ "w121": {
+  "o": 121,
+  "word": "present",
+  "pos": "noun",
+  "def": "A gift; also, the time happening now.",
+  "syn": "gift; now",
+  "ex2": "I wrapped a present for my aunt's birthday.",
+  "theme": "Two-meaning words"
+ },
+ "w122": {
+  "o": 122,
+  "word": "record",
+  "pos": "noun",
+  "def": "The best ever done; also, a written account kept to remember something.",
+  "syn": "best mark; written account",
+  "ex2": "She set a record for the fastest mile at her school.",
+  "theme": "Two-meaning words"
+ },
+ "w123": {
+  "o": 123,
+  "word": "desert",
+  "pos": "noun",
+  "def": "A dry, sandy place with little rain; as a verb, to leave someone alone.",
+  "syn": "dry land; abandon",
+  "ex2": "Cactus plants can live in the desert.",
+  "theme": "Two-meaning words"
+ },
+ "w124": {
+  "o": 124,
+  "word": "current",
+  "pos": "noun",
+  "def": "A flow of water, air or electricity; as an adjective, happening now.",
+  "syn": "flow; present-day",
+  "ex2": "The current pulled the raft downstream.",
+  "theme": "Two-meaning words"
+ },
+ "w125": {
+  "o": 125,
+  "word": "scale",
+  "pos": "noun",
+  "def": "A machine for weighing; also, one of the small plates on a fish's skin.",
+  "syn": "balance; flake",
+  "ex2": "Put the flour on the scale before you add it.",
+  "theme": "Two-meaning words"
+ }
+}
