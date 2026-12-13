@@ -2942,6 +2942,7 @@
       return { readsCap: true, decks: pkPlanSubs(T, opt).map(function (s) { return { deck: name[s], how: "comes back 🔁 on a daily page", cap: true }; }) };
     }
     var g = nbGen(kid, opt);
+    if (g && g.lib === "1-2") g = { build: generateLucy };   // 📚 NBLIB: the 1st–2nd library notebook brings the same two decks back (sight word of the day, My Words)
     if (g && g.build === generateLucy) {
       var mw = (opt.extraPages || {}).myWords;
       if (mw && mw.on === false) return { readsCap: false, decks: [], off: "My Words is off" };
@@ -10418,10 +10419,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     { key: "cover",        label: "Cover",                emoji: "📘", fits: ["pk", "k"], on: ["pk", "k"], how: "week", home: ["julian", "caleb"] },
     { key: "abc",          label: "ABC Practice",         emoji: "🔤", fits: ["pk", "k"], on: ["pk", "k"], xp: true, how: "week", home: ["julian", "caleb"] },
     { key: "daysSeasons",  label: "Days & Seasons",       emoji: "🍂", fits: ["pk", "k", "1-2"], on: ["pk"], xp: true, how: "week", home: ["julian", "caleb"] },
-    { key: "thisMonth",    label: "This Month",           emoji: "🗒️", fits: ["pk", "k", "1-2"], on: ["pk", "k", "1-2"], xp: true, how: "week", home: ["julian", "caleb", "lucy"] },
-    { key: "months",       label: "Months of the Year",   emoji: "📅", fits: ["k", "1-2"], on: ["1-2"], xp: true, how: "week", home: ["lucy"] },
-    { key: "allAboutMe",   label: "All About Me",         emoji: "🙋", fits: ["k", "1-2", "3-4", "5-6", "7-8"], on: ["1-2", "3-4", "5-6", "7-8"], xp: true, lib: LB_BIG, how: "week", home: ["lucy"] },
-    { key: "myWords",      label: "My Words",             emoji: "🔤", fits: ["k", "1-2"], on: ["1-2"], xp: true, how: "week", home: ["lucy"] },
+    { key: "thisMonth",    label: "This Month",           emoji: "🗒️", fits: ["pk", "k", "1-2"], on: ["pk", "k", "1-2"], xp: true, lib: ["1-2"], how: "week", home: ["julian", "caleb", "lucy"] },
+    { key: "months",       label: "Months of the Year",   emoji: "📅", fits: ["k", "1-2"], on: ["1-2"], xp: true, lib: ["1-2"], how: "week", home: ["lucy"] },
+    { key: "allAboutMe",   label: "All About Me",         emoji: "🙋", fits: ["k", "1-2", "3-4", "5-6", "7-8"], on: ["1-2", "3-4", "5-6", "7-8"], xp: true, lib: LB_SCHOOL, how: "week", home: ["lucy"] },
+    { key: "myWords",      label: "My Words",             emoji: "🔤", fits: ["k", "1-2"], on: ["1-2"], xp: true, lib: ["1-2"], how: "week", home: ["lucy"] },
     { key: "moneyLife",    label: "Money & Life Skills",  emoji: "💰", fits: ["1-2", "3-4", "5-6", "7-8"], on: LB_BIG, xp: true, lib: LB_BIG, how: "week" },
     { key: "memoryCivics", label: "Memory & Civics",      emoji: "🇺🇸", fits: LB_BIG,   on: LB_BIG,    xp: true, lib: LB_BIG, how: "week" },
     { key: "wilderness",   label: "Wilderness Skills",    emoji: "🏕️", fits: LB_BIG,   on: ["5-6", "7-8"], xp: true, lib: ["5-6", "7-8"], how: "week" },
@@ -10536,7 +10537,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // ── the daily page: the parts, top to bottom ──
   function lbDailyPage(o) {
     var L = lbLv(o.band), wd = cap(o.day);
-    var body = lbMorning(L) + '\n' + (o.strip ? '<div style="flex-shrink:0;">' + o.strip + '</div>\n' : '') + lbCard(lbTaskList(L, o.tasks)) + '\n' + lbLearned(L) + '\n' + lbClose(L) + '\n';
+    var body = lbMorning(L) + '\n' + (o.strip ? '<div style="flex-shrink:0;">' + o.strip + '</div>\n' : '') + lbCard(lbTaskList(L, o.tasks)) + '\n' + (o.word ? lbSightWord(L, o.word) + '\n' : '') + lbLearned(L) + '\n' + lbClose(L) + '\n';
     return lbPage(wd + " — Daily page", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), wd, lbEsc(o.date || ""), "Week " + o.wn, body, [lbEsc(o.name) + " · " + wd, "Week " + o.wn]);
   }
   // ── the week overview: each school day's own cards, and a goal for the week ──
@@ -10576,6 +10577,100 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">This notebook is built from the 📚 page library for ' + lbEsc(LB_BAND_WORD[o.band] || o.band) + '. The daily pages list ' + lbEsc(o.name) + '’s own cards from the board; everything else comes from the settings named below.</div>\n' +
       lbCard(lbLabel("This week") + rows) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
   }
+  // ── slice 2 (2026-12-13, Andrew: "whats next"; the coordinator's ask: give 2nd grade the calendar, All About Me and My Words pages
+  // without changing the 1st-grade notebook): the 1st–2nd band's own pages, in the library look. They share the data with the
+  // 1st-grade notebook's pages (monthGridInfo / monthGridHtml, SEASONS, the sight-word week luWordsWeek, the Spelling page) — only
+  // the drawing is the library's, so that notebook's pages are untouched, byte for byte.
+  var LB_CSS_YOUNG = "  .lb-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; flex:1; min-height:0; }\n" +
+    "  .lb-grid.with-rows { grid-template-columns:56px repeat(7,1fr); }\n" +
+    "  .lb-hd { text-align:center; font-family:'Fraunces',serif; font-weight:700; font-size:13px; color:#0f766e; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:7px; padding:3px 0; }\n" +
+    "  .lb-hd.wk { color:#475569; }\n" +
+    "  .lb-rowlab { display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:9px; font-weight:600; color:#475569; text-transform:uppercase; }\n" +
+    "  .lb-rowlab.now { color:#fff; background:#0f766e; border-radius:7px; }\n" +
+    "  .lb-cell { display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:20px; color:#1e293b; background:#fff; border:1.5px solid #cbd5e1; border-radius:8px; min-height:0; }\n" +
+    "  .lb-cell.wk { background:#f1f5f9; color:#64748b; }\n" +
+    "  .lb-cell.blank { border-style:dashed; border-color:#e2e8f0; background:transparent; }\n" +
+    "  .lb-cell.thisweek { background:#f0fdfa; border-color:#0f766e; color:#115e59; box-shadow:inset 0 0 0 2px #99f6e4; }\n" +
+    "  .lb-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.3; white-space:nowrap; overflow:hidden; color:#64748b; }\n";
+  var LB_SEASON_COL = { Winter: ["#eff6ff", "#bfdbfe", "#1e40af"], Spring: ["#f0fdf4", "#bbf7d0", "#166534"], Summer: ["#fefce8", "#fde68a", "#854d0e"], Fall: ["#fff7ed", "#fed7aa", "#9a3412"] };
+  function lbYear(weekDates) { var m = /\b(\d{4})\b/.exec(weekDates || ""); return m ? m[1] : ""; }
+  function lbBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;border-bottom:2px solid ' + lbT().GM + ';height:20px;margin:0 6px;vertical-align:bottom;"></span>'; }
+  // 🗒️ This Month: the month's grid (this week's days marked), three facts, and calendar questions the child answers
+  function lbThisMonthPage(o) {
+    var info = monthGridInfo(o.dates, lbYear(o.weekDates)); if (!info) return "";
+    var L = lbLv(o.band), T = lbT(), seas = seasonOfMonth(info.month);
+    var fact = function (n, l) { return '<div style="flex:1;border:1.5px solid ' + T.GL + ';border-radius:10px;padding:5px 10px;text-align:center;background:' + T.GP + ';"><div style="font-family:\'Fraunces\',serif;font-size:24px;font-weight:700;color:' + T.GD + ';line-height:1;">' + n + '</div><div style="font-size:9px;font-weight:700;color:' + T.GM + ';text-transform:uppercase;letter-spacing:0.08em;margin-top:2px;">' + l + '</div></div>'; };
+    var q = function (h) { return '<div style="font-size:' + L.small + 'px;font-weight:600;color:' + LB_INK + ';padding:5px 0;border-bottom:1px solid ' + T.GP + ';">' + h + '</div>'; };
+    var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div style="font-family:\'Fraunces\',serif;font-size:24px;font-weight:700;color:' + T.GD + ';">' + (seas[1] || "") + " " + info.month + " " + info.year + '</div>' +
+        '<div style="font-size:11px;font-weight:700;color:' + T.GM + ';">This week is the marked row · X off each day as it comes</div></div>') + '\n' +
+      '<div style="display:flex;gap:8px;flex-shrink:0;">' + fact(info.daysIn, "days in " + info.month) + fact(info.rows, "weeks on the calendar") + fact("Week " + (info.thisRow + 1), "this week") + '</div>\n' +
+      monthGridHtml(info, "lb", { rowLabel: function (r) { return "Week " + (r + 1); } }) + '\n' +
+      lbCard(lbLabel("Calendar questions — look at the grid, then write") +
+        q("The 1st of " + info.month + " is a" + lbBlank(110)) +
+        q("Today is the" + lbBlank(50) + lbBlank(90) + "of " + info.month + ' <span style="color:' + LB_MUTED + ';font-weight:500;">(like: the 3rd Tuesday)</span>') +
+        q("How many Saturdays are in " + info.month + "?" + lbBlank(46) + " Sundays?" + lbBlank(46)) +
+        q("How many school days are left in " + info.month + " after today?" + lbBlank(46))) + '\n';
+    return lbPage("This Month — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "This Month", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · This Month", "Week " + o.wn]);
+  }
+  // 📅 Months of the Year: four seasons, three months each, this month starred
+  function lbMonthsPage(o) {
+    var cur = String(o.month || "").trim().toLowerCase();
+    var rows = SEASONS.map(function (s) {
+      var c = LB_SEASON_COL[s[0]] || ["#fff", "#cbd5e1", "#1e293b"];
+      var cards = s[2].map(function (m) {
+        var now = m.toLowerCase() === cur;
+        return '<div style="flex:1;position:relative;background:#fff;border:2px solid ' + c[1] + ';border-radius:11px;padding:7px 4px;text-align:center;display:flex;flex-direction:column;justify-content:center;' + (now ? 'box-shadow:inset 0 0 0 3px ' + lbT().GOLD + ';' : '') + '">' +
+          (now ? '<span style="position:absolute;top:2px;right:5px;font-size:12px;">⭐</span>' : '') +
+          '<div style="font-family:\'Fraunces\',serif;font-size:17px;font-weight:700;color:' + LB_INK + ';line-height:1.05;">' + m + '</div><div style="font-size:9px;font-weight:700;color:' + LB_MUTED + ';">month ' + (MONTHS.indexOf(m) + 1) + '</div></div>';
+      }).join("");
+      return '<div style="flex:1;min-height:0;display:flex;gap:9px;background:' + c[0] + ';border:2px solid ' + c[1] + ';border-radius:13px;padding:7px 11px;">' +
+        '<div style="min-width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><div style="font-size:32px;line-height:1;">' + s[1] + '</div><div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:700;color:' + c[2] + ';">' + s[0] + '</div></div>' +
+        '<div style="flex:1;display:flex;gap:8px;">' + cards + '</div></div>';
+    }).join("\n");
+    var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + lbLv(o.band).small + 'px;font-weight:700;color:' + LB_INK + ';"><span>🎵 Sing: “January, February, March, April…” &nbsp;⭐ = this month</span><span style="color:' + lbT().GM + ';">🎂 Circle your birthday month!</span></div>') + '\n' + rows + '\n';
+    return lbPage("Months of the Year — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Months of the Year", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Months of the Year", "Week " + o.wn]);
+  }
+  // 🙋 All About Me for the youngest band: name, address and the two phone numbers — shown (from the Notebook tab's personal info),
+  // traced and written; a blank line to fill in where nothing is saved.
+  function lbTraceRow(text, size) { return (FONTS_OK && text) ? '<div class="lb-trace" style="font-size:' + size + 'px;">' + lbEsc(dotted(text)) + '</div>' : ''; }
+  function lbAboutMeYoungPage(o) {
+    var p = o.personal || {}, T = lbT(), L = lbLv(o.band);
+    var str = function (v) { return String(v == null ? "" : v).trim(); };
+    var addr = (Array.isArray(p.address) ? p.address : str(p.address).split(/\s*\n\s*/)).map(str).filter(Boolean);
+    var box = function (label, vals, size, nWrite) {
+      var shown = vals.filter(Boolean);
+      var model = shown.length ? shown.map(function (v) { return '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:' + T.GD + ';line-height:1.2;">' + lbEsc(v) + '</div>'; }).join("")
+        : '<div style="font-size:10px;color:' + LB_MUTED + ';">Ask a grown-up, then write it here:</div>' + lbLines(1, L.line);
+      var trace = shown.map(function (v) { return lbTraceRow(v, size); }).join("");
+      return lbCard(lbLabel(label) + model + (trace ? '<div style="font-size:10px;font-weight:700;color:' + T.GM + ';margin-top:4px;">✏️ Trace it:</div>' + trace : '') +
+        '<div style="font-size:10px;font-weight:700;color:' + T.GM + ';margin-top:6px;">✏️ Now write it:</div>' + lbLines(nWrite, L.line), false);
+    };
+    var body = lbCard('<div style="font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';">💛 Learn these by heart — practise until you can say them with your eyes closed. <span style="color:' + T.GM + ';">🙈 Cover it and say it out loud.</span></div>') + '\n' +
+      box("🙋 My full name", [str(p.name)], 38, 1) + '\n' + box("🏠 Where I live — my address", addr, 32, 2) + '\n' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">' + box("📱 Mom’s phone number", [str(p.mom_phone)], 32, 1) + box("📱 Dad’s phone number", [str(p.dad_phone)], 32, 1) + '</div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n' +
+      '<div style="flex-shrink:0;background:#fef2f2;border:1.5px solid #fecaca;border-radius:10px;padding:8px 15px;font-size:' + L.small + 'px;color:' + LB_INK + ';">🚨 If there is an emergency, call <b style="color:#b91c1c;">911</b>. Only share these with grown-ups who keep you safe — a parent, a teacher, a police officer or a firefighter.</div>\n';
+    return lbPage("All About Me — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "All About Me", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Keep this private 🔒", "Week " + o.wn]);
+  }
+  // 🔤 part: the sight word of the day (the youngest band, while My Words is on and there are words): read it, trace it, write it
+  function lbSightWord(L, w) {
+    var T = lbT(), word = String(w.word), tag = w.lookback ? "⭐ look back" : w.review ? "🔁 practise again" : "";
+    return lbCard('<div style="display:flex;align-items:center;gap:16px;">' +
+      '<div style="flex-shrink:0;min-width:150px;">' + lbLabel("🔤 Sight word of the day") + '<div style="font-family:\'Fraunces\',serif;font-size:34px;font-weight:700;color:' + T.GD + ';line-height:1;">' + lbEsc(word) + '</div>' +
+        (tag ? '<div style="font-size:10px;font-weight:700;color:' + T.GOLDD + ';margin-top:3px;">' + tag + '</div>' : '') + '</div>' +
+      '<div style="flex:1;min-width:0;">' + (FONTS_OK ? '<div class="lb-trace" style="font-size:' + (word.length <= 6 ? 40 : 30) + 'px;">' + lbEsc(dotted(word)) + (word.length <= 6 ? '&nbsp;&nbsp;&nbsp;' + lbEsc(dotted(word)) : '') + '</div>' : '') +
+        '<div style="display:flex;align-items:flex-end;gap:8px;font-size:11px;font-weight:700;color:' + T.GM + ';"><span>Write it:</span><span style="flex:1;border-bottom:2px solid ' + T.GL + ';height:' + L.line + 'px;"></span></div>' +
+        '<div style="font-size:10px;font-weight:700;color:' + LB_MUTED + ';margin-top:4px;">📖 Read it to a grown-up ☐</div></div></div>');
+  }
+  // 🔤 My Words: this week's sight words and the Spelling words being learned, on the shared Spelling page — only in a week
+  // with no real Spelling page
+  function lbMyWordsPages(ctx, words, wn) {
+    if (!words || spellNbPages(ctx, lbT()).length) return [];
+    var list = [], seen = {};
+    words.days.forEach(function (d) { var k = String(d.word).toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(d.word); } });
+    return spellNbPages({ weekNum: wn, spelling: { title: "My Words", sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] } }, lbT())
+      .map(function (pg) { return pg.replace('<div class="page-label">Spelling — ', '<div class="page-label">My Words — '); });
+  }
   // The notebook. ctx is the app's context (haNbContext) plus nbKid (generate passes it for a picked type).
   function generateLibrary(ctx, band) {
     ctx = ctx || {};
@@ -10593,7 +10688,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     parts.push(nbTag(ctx, lbWeekPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, dates: dates, byDay: byDay }), day0, "My week"));
     guide.push(["🗓️", "My week — the week’s cards from the board, and a goal."]);
     var xpDone = [], en0 = function (h) { return String(h).split("Howe Academy · ").join(""); };   // the shared pages' school word: the library notebook is any family's
-    if (xp("allAboutMe")) { parts.push(nbTagXp(ctx, en0(enPageAllAboutMe(en, ctx.personal || null, wn)), "allAboutMe", "All About Me")); xpDone.push("All About Me"); }
+    var L = lbLv(band), young = !!L.young, month = days.length ? monthFromDate(dates[days[0]] || "") : "";
+    var words = (young && xp("myWords") && typeof luWordsWeek === "function") ? luWordsWeek(ctx, days.length) : null;   // the week's sight words (the drills' Sight Words cards, 🔁 the ones giving trouble), or null
+    if (xp("months")) { parts.push(nbTagXp(ctx, lbMonthsPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, month: month }), "months", "Months of the Year")); xpDone.push("Months of the Year"); }
+    if (xp("thisMonth")) { var tm = lbThisMonthPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, dates: dates }); if (tm) { parts.push(nbTagXp(ctx, tm, "thisMonth", "This Month")); xpDone.push("This Month"); } }
+    if (xp("allAboutMe")) { parts.push(nbTagXp(ctx, young ? lbAboutMeYoungPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, personal: ctx.personal }) : en0(enPageAllAboutMe(en, ctx.personal || null, wn)), "allAboutMe", "All About Me")); xpDone.push("All About Me"); }
     if (xp("moneyLife")) { parts.push(nbTagXp(ctx, en0(enPageMoneyLife(en, wn)), "moneyLife", "Money & Life Skills")); xpDone.push("Money & Life Skills"); }
     if (xp("wilderness")) { parts.push(nbTagXp(ctx, en0(enPageWilderness(en, wn)), "wilderness", "Wilderness Skills")); xpDone.push("Wilderness Skills"); }
     if (xp("memoryCivics")) { parts.push(nbTagXp(ctx, en0(enPageMemoryCivics(en, wn)), "memoryCivics", "Memory & Civics")); xpDone.push("Memory & Civics"); }
@@ -10608,7 +10707,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, days, dates), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
     days.forEach(function (day) {
       var strip = xpStrip(pagesForDay(ctx, kid, day, cat), T.GM, T.GP, LB_INK);
-      parts.push(nbTag(ctx, lbDailyPage({ band: band, name: name, grade: grade, wn: wn, day: day, date: dates[day], tasks: byDay[day], strip: strip }), day, "Daily page"));
+      parts.push(nbTag(ctx, lbDailyPage({ band: band, name: name, grade: grade, wn: wn, day: day, date: dates[day], tasks: byDay[day], strip: strip, word: words && words.days[days.indexOf(day)] }), day, "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[day];
       if (dgd) parts.push(nbTag(ctx, dgStudentPage("lib", dgd, wn, dgTitle), day, dgTitle));
       if (read) lr3Push(ctx, parts, read, day);
@@ -10617,16 +10716,20 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (dgPlan && dgPlan.days.length) guide.push(["📝", lbEsc(dgTitle) + ": " + dgPlan.days.length + " page" + (dgPlan.days.length === 1 ? "" : "s") + ", answers at the back (the 📝 Daily Grams card)."]);
     if (read) guide.push(["📖", "Read and answer — " + read.pages.map(function (pg) { return cap(pg.day); }).join(", ") + " (" + lrEsc(read.pages[0].x.label) + "), answers at the back (the Ladders card)."]);
     if (num) { parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(wn, weekDates, num), num), "week", "Number thinking")); guide.push(["🔢", "Number thinking — " + num.items.length + " question" + (num.items.length === 1 ? "" : "s") + " (" + ladEsc(num.items[0].label) + "), answers at the back (the Ladders card)."]); }
+    var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
+    if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     parts.push(nbTag(ctx, lbEndPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates }), "last", "End of week"));
     guide.push(["🏁", "End of week — looking back."]);
     var parent = [lbGuidePage({ band: band, name: name, wn: wn, weekDates: weekDates, lines: guide })];
     var dgAns = dgAnswerPagesHtml("lib", dgPlan, wn, dgTitle); if (dgAns) parent.push(dgAns);
     if (num) parent.push(slNumKey(wn, weekDates, num));
-    var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "");
+    var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "");
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
       parent: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Parent Guide — Week " + wn, parent.join("\n\n\n")), css) };
     if (read) lr3Finish(out, read, weekDates);   // its CSS, the answer page, the place to save
     if (num && num.cursor) out.numberLadderCursor = num.cursor;
+    if (words && words.cursor) out.wordCursor = words.cursor;   // the app saves it (notebookSettings/<kid>/wordCursor) after a print, as for every notebook
+    if (words && words.followNotes && words.followNotes.length) out.followNotes = words.followNotes;
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     return out;
   }
