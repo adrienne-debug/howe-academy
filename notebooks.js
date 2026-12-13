@@ -4475,6 +4475,149 @@
         size: "l", shows: path };
     } });
   // NB_MP_PATH_END
+  // NB_MP_UP_START — ⬆️ the Math play page climbs past stage 5: + − (stage 6), × ÷ (stage 7) and fractions (stage 8). Andrew's ask
+  // 2026-12-13: "did we figure out if the math could be expanded upon from the preschool, kindergarten math lane … like with the shapes".
+  // Eight ask kinds through mpAddKind, from the kid's own Math Fluency Path cards (facts / fractions strands); a kid below the stage
+  // gets none, so stages 1–5 print byte for byte. Nothing the child must produce is printed (no sum, no fact, no shading).
+  // More: NOTES_notebook_hub_blocks.md § NB_MP_UP.
+  if (typeof mpAddKind === "function") (function () {
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    // a number sentence: numbers and signs printed, null = an empty write-in box → [svg, width]
+    function eq(tok, C, h, bw) {
+      h = h || 46; bw = bw || 52; var x = 4, s = "";
+      tok.forEach(function (t) {
+        if (t === null) { s += box(x, 2, bw, h - 4, C); x += bw + 8; return; }
+        var w = String(t).length * 15 + 10; s += txt(x + w / 2, h / 2 + 9, t, 26, C); x += w + 4;
+      });
+      return [svg(x, h, s), x];
+    }
+    // ── + − (stage 6): "3+4" / "9-4" in a "+ − · n family" → { x, op, y, r } (the drill's plain "-" shown as "−")
+    function fact(c) {
+      var m = /^(\d+)([+-])(\d+)$/.exec(String((c && c.name) || "").trim());
+      if (!m || !/^\+ − · \d+ family$/.test(String((c && c.family) || ""))) return null;
+      var x = +m[1], y = +m[3], plus = m[2] === "+";
+      return { x: x, op: plus ? "+" : "−", y: y, r: plus ? x + y : x - y };
+    }
+    // 1 · Hop it: a 0–10 or 0–20 line, every number labelled; the child draws the hops and circles where they land
+    mpAddKind({ id: "hop", tag: "🐸 Hop it", form: "place", strands: ["facts"], stages: [6, 99],
+      value: function (c) { var f = fact(c); return (f && f.x >= 1 && f.y >= 1 && f.r >= 1 && Math.max(f.x, f.r) <= 20) ? { x: f.x, op: f.op, y: f.y } : null; },
+      build: function (v, info, rnd, C) {
+        var plus = v.op === "+", r = plus ? v.x + v.y : v.x - v.y, top = Math.max(v.x, r) <= 10 ? 10 : 20, L = 560, p = 24, step = L / top, y0 = 34, s = "", shows = [];
+        s += '<line x1="' + p + '" y1="' + y0 + '" x2="' + (p + L) + '" y2="' + y0 + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>';
+        for (var i = 0; i <= top; i++) {
+          var x = p + i * step;
+          s += '<line x1="' + x + '" y1="' + (y0 - 8) + '" x2="' + x + '" y2="' + (y0 + 8) + '" style="stroke:' + C.dark + ';stroke-width:2"/>' + txt(x, y0 + 28, i, top > 10 ? 14 : 17, C);
+          if (i) shows.push(i);
+        }
+        var words = plus ? "Hop " + v.y + " more" : "Hop back " + v.y;
+        return { ask: 'Start at <b class="mp-num">' + v.x + '</b>. ' + (plus ? 'Hop <b class="mp-num">' + v.y + '</b> more.' : 'Hop back <b class="mp-num">' + v.y + '</b>.') + ' Circle where you land.',
+          say: "Start at " + v.x + ". " + words + ". Circle where you land.",
+          work: '<div class="mp-art">' + svg(L + 2 * p, 68, s) + '</div>',
+          guide: v.x + " " + v.op + " " + v.y + " = " + r + ": " + v.y + " hop" + (v.y > 1 ? "s" : "") + (plus ? "" : " back") + " from " + v.x + ", landing on " + r + ". Did the first hop leave " + v.x + " (not count " + v.x + " as a hop)?",
+          size: "m", shows: shows };
+      } });
+    // 2 · Fact family: the three numbers on a triangle; the child writes the facts (four, or two for a double)
+    mpAddKind({ id: "family", tag: "🔺 Fact family", form: "make", strands: ["facts"], stages: [6, 99],
+      value: function (c) {
+        var f = fact(c); if (!f) return null;
+        var a = f.op === "+" ? f.x : f.y, b = f.op === "+" ? f.y : f.r, n = f.op === "+" ? f.r : f.x;
+        return (a >= 1 && b >= 1) ? { a: Math.min(a, b), b: Math.max(a, b), n: n } : null;
+      },
+      build: function (v, info, rnd, C) {
+        var dbl = v.a === v.b, tri = '<polygon points="70,8 8,112 132,112" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:2.6;stroke-linejoin:round"/>' +
+          txt(70, 52, v.n, 26, C) + txt(34, 102, v.a, 22, C) + txt(106, 102, v.b, 22, C);
+        var row = function (op) { return eq([null, op, null, "=", null], C, 44, 40); }, rows = dbl ? ["+", "−"] : ["+", "+", "−", "−"], w = row("+")[1], s = "";
+        rows.forEach(function (op, i) { var R = row(op), col = dbl ? 0 : i % 2, ln = dbl ? i : Math.floor(i / 2);
+          s += '<g transform="translate(' + (col * (w + 14)) + ',' + (ln * 54) + ')">' + R[0].replace(/^<svg[^>]*>|<\/svg>$/g, "") + '</g>'; });
+        var all = dbl ? [v.a + " + " + v.a + " = " + v.n, v.n + " − " + v.a + " = " + v.a] : [v.a + " + " + v.b + " = " + v.n, v.b + " + " + v.a + " = " + v.n, v.n + " − " + v.a + " = " + v.b, v.n + " − " + v.b + " = " + v.a];
+        return { ask: 'Write the fact family for <b class="mp-num">' + v.a + '</b>' + (dbl ? '' : ', <b class="mp-num">' + v.b + '</b>') + ' and <b class="mp-num">' + v.n + '</b>.',
+          say: "Write the fact family for " + v.a + (dbl ? "" : ", " + v.b) + " and " + v.n + ".",
+          work: '<div class="mp-art mp-pair">' + svg(140, 120, tri) + svg((dbl ? 1 : 2) * w + (dbl ? 0 : 14), 98, s) + '</div>',
+          guide: all.join(", ") + (dbl ? " (a double has two facts)" : ", in any order") + ". Did each take-away start from " + v.n + ", the biggest number?",
+          size: "l", shows: [v.a, v.b, v.n] };
+      } });
+    // 3 · Draw it: the fact as a picture (to 10), then the answer in the box
+    mpAddKind({ id: "draw", tag: "🎨 Draw it", form: "explain", strands: ["facts"], stages: [6, 99],
+      value: function (c) { var f = fact(c); return (f && f.x >= 1 && f.y >= 1 && f.r >= 1 && Math.max(f.x, f.r) <= 10) ? { x: f.x, op: f.op, y: f.y } : null; },
+      build: function (v, info, rnd, C) {
+        var plus = v.op === "+", r = plus ? v.x + v.y : v.x - v.y, E = eq([v.x, v.op, v.y, "=", null], C);
+        return { ask: plus ? 'Draw a picture of <b class="mp-num">' + v.x + ' + ' + v.y + '</b>. Write the answer.' : 'Draw <b class="mp-num">' + v.x + '</b> things. Cross out <b class="mp-num">' + v.y + '</b>. How many are left?',
+          say: plus ? "Draw a picture of " + v.x + " plus " + v.y + ". Write the answer." : "Draw " + v.x + " things. Cross out " + v.y + ". How many are left? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + svg(340, 112, box(3, 3, 334, 106, C, true)) + E[0] + '</div>',
+          guide: v.x + " " + v.op + " " + v.y + " = " + r + ". " + (plus ? "Any picture is right: " + v.x + " of something and " + v.y + " more, then " + r + " in the box." : v.x + " drawn, " + v.y + " crossed out, " + r + " in the box. Did they count the ones left, not the ones crossed out?"),
+          size: "l", shows: [v.x, v.y] };
+      } });
+    // ── × ÷ (stage 7): "3×4" / "12÷3" in a "× ÷ · ts" family → { a, op, b }
+    function times(c) {
+      var m = /^(\d+)([×÷])(\d+)$/.exec(String((c && c.name) || "").trim());
+      return (m && /^× ÷ · /.test(String((c && c.family) || ""))) ? { a: +m[1], op: m[2], b: +m[3] } : null;
+    }
+    // 4 · Rows of dots (an array): small tables only, so it fits a box
+    mpAddKind({ id: "array", tag: "⬛ Rows", form: "make", strands: ["facts"], stages: [7, 99],
+      value: function (c) { var t = times(c); return (t && t.op === "×" && t.a >= 2 && t.a <= 5 && t.b >= 2 && t.b <= 6) ? { r: t.a, c: t.b } : null; },
+      build: function (v, info, rnd, C) {
+        var E = eq([v.r, "×", v.c, "=", null], C);
+        return { ask: 'Draw <b class="mp-num">' + v.r + '</b> rows of <b class="mp-num">' + v.c + '</b> dots. How many in all?',
+          say: "Draw " + v.r + " rows of " + v.c + " dots. How many in all? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + svg(300, 112, box(3, 3, 294, 106, C, true)) + E[0] + '</div>',
+          guide: v.r + " rows with " + v.c + " in each: " + (v.r * v.c) + " in all (" + v.r + " × " + v.c + " = " + (v.r * v.c) + "). Straight, even rows are the point; counting by " + v.c + "s checks it.",
+          size: "l", shows: [v.r, v.c] };
+      } });
+    // 5 · Share it: empty plates; the child deals the dots out the same on each
+    mpAddKind({ id: "share", tag: "🍪 Share it", form: "show", strands: ["facts"], stages: [7, 99],
+      value: function (c) { var t = times(c), q = t && t.b ? t.a / t.b : 0; return (t && t.op === "÷" && t.b >= 2 && t.b <= 4 && q >= 2 && q <= 5) ? { p: t.a, t: t.b } : null; },
+      build: function (v, info, rnd, C) {
+        var s = "", E = eq([v.p, "÷", v.t, "=", null], C), q = v.p / v.t;
+        for (var i = 0; i < v.t; i++) s += '<circle cx="' + (44 + i * 92) + '" cy="44" r="40" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.6"/><circle cx="' + (44 + i * 92) + '" cy="44" r="31" style="fill:none;stroke:' + C.light + ';stroke-width:1.6"/>';
+        return { ask: 'Share <b class="mp-num">' + v.p + '</b> dots on <b class="mp-num">' + v.t + '</b> plates, the same on each.',
+          say: "Share " + v.p + " dots on " + v.t + " plates, the same on each. How many on each plate? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + svg(v.t * 92, 88, s) + E[0] + '</div>',
+          guide: q + " on each plate (" + v.p + " ÷ " + v.t + " = " + q + "). Dealing one dot to each plate in turn is a great way; every plate the same.",
+          size: "m", shows: [v.p, v.t] };
+      } });
+    // 6 · Count by: the first two numbers of a table printed, the child writes the next six
+    var BY = [2, 3, 4, 5, 10];
+    mpAddKind({ id: "skip", tag: "🦘 Count by", form: "place", strands: ["facts"], stages: [7, 99],
+      value: function (c) { var t = times(c); return (t && t.op === "×" && BY.indexOf(t.a) >= 0 && String(c.family) === "× ÷ · " + t.a + "s") ? t.a : null; },
+      build: function (t, info, rnd, C) {
+        var s = "", all = [];
+        for (var i = 0; i < 8; i++) { all.push(t * (i + 1)); s += box(3 + i * 70, 3, 60, 48, C) + (i < 2 ? txt(33 + i * 70, 37, t * (i + 1), 24, C) : ""); }
+        return { ask: 'Count by <b class="mp-num">' + t + '</b>s. Fill in the boxes.', say: "Count by " + t + "s. Fill in the boxes.",
+          work: '<div class="mp-art">' + svg(566, 54, s) + '</div>',
+          guide: all.join(", ") + ". Saying them out loud while writing helps.",
+          size: "s", shows: [t, 2 * t] };
+      } });
+    // ── fractions (stage 8): the card "¾ as decimal" → { f: "¾", n: 3, d: 4 } (one card per fraction, so one ask each)
+    var FR = { "½": [1, 2], "¼": [1, 4], "¾": [3, 4], "⅕": [1, 5], "⅖": [2, 5], "⅗": [3, 5], "⅘": [4, 5], "⅒": [1, 10], "³⁄₁₀": [3, 10], "⁷⁄₁₀": [7, 10], "⁹⁄₁₀": [9, 10],
+      "⅛": [1, 8], "⅜": [3, 8], "⅝": [5, 8], "⅞": [7, 8], "⅓": [1, 3], "⅔": [2, 3], "⅙": [1, 6], "⅚": [5, 6] };
+    var DEN = { 2: ["half", "halves"], 3: ["third", "thirds"], 4: ["fourth", "fourths"], 5: ["fifth", "fifths"], 6: ["sixth", "sixths"], 8: ["eighth", "eighths"], 10: ["tenth", "tenths"] };
+    function frac(c) { var m = /^(.+) as decimal$/.exec(String((c && c.name) || "").trim()), f = m && FR[m[1]]; return f ? { f: m[1], n: f[0], d: f[1] } : null; }
+    function frWords(v) { return MP_WORDS[v.n] + " " + DEN[v.d][v.n === 1 ? 0 : 1]; }
+    // 7 · Shade it: a bar cut in equal parts, none shaded
+    mpAddKind({ id: "fshade", tag: "🍕 Shade it", form: "show", strands: ["fractions"], stages: [8, 99], value: frac,
+      build: function (v, info, rnd, C) {
+        var W = 480, s = box(3, 3, W, 50, C);
+        for (var i = 1; i < v.d; i++) s += '<line x1="' + (3 + i * W / v.d) + '" y1="3" x2="' + (3 + i * W / v.d) + '" y2="53" style="stroke:' + C.dark + ';stroke-width:2"/>';
+        return { ask: 'Shade <b class="mp-num">' + v.f + '</b> of the bar.', say: "Shade " + frWords(v) + " of the bar.",
+          work: '<div class="mp-art">' + svg(W + 6, 56, s) + '</div>',
+          guide: v.n + " of the " + v.d + " parts shaded, any " + v.n + ". Did they shade whole parts?",
+          size: "s", shows: [] };
+      } });
+    // 8 · Mark it: a 0-to-1 line cut in equal parts, only 0 and 1 labelled
+    mpAddKind({ id: "fline", tag: "📏 Mark it", form: "place", strands: ["fractions"], stages: [8, 99], value: frac,
+      build: function (v, info, rnd, C) {
+        var L = 500, p = 20, y0 = 22, s = '<line x1="' + p + '" y1="' + y0 + '" x2="' + (p + L) + '" y2="' + y0 + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>';
+        for (var i = 0; i <= v.d; i++) s += '<line x1="' + (p + i * L / v.d) + '" y1="' + (y0 - (i % v.d ? 8 : 12)) + '" x2="' + (p + i * L / v.d) + '" y2="' + (y0 + (i % v.d ? 8 : 12)) + '" style="stroke:' + C.dark + ';stroke-width:' + (i % v.d ? 2 : 3) + '"/>';
+        s += txt(p, 58, 0, 18, C) + txt(p + L, 58, 1, 18, C);
+        return { ask: 'Mark <b class="mp-num">' + v.f + '</b> on the line.', say: "Mark " + frWords(v) + " on the line.",
+          work: '<div class="mp-art">' + svg(L + 2 * p, 62, s) + '</div>',
+          guide: "On mark " + v.n + " of the " + v.d + " parts, counting from 0" + (v.n * 2 === v.d ? " (the middle)" : v.n * 2 < v.d ? ", before the middle" : ", past the middle") + ".",
+          size: "s", shows: [] };
+      } });
+  })();
+  // NB_MP_UP_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
