@@ -2,13 +2,1270 @@
  "ladder": "Word of the day",
  "version": 1,
  "made": "2026-12-13",
- "note": "Built by tools/gen_skill_ladders.js from the 4th-grade and 6th-grade daily banks beside the app and the 5th-grade banks in ladders/src (src = the bank item it came from). Do not edit by hand.",
+ "note": "Built by tools/gen_skill_ladders.js from the 4th-grade and 6th-grade daily banks beside the app and the 3rd, 5th and 7th–8th-grade banks in ladders/src (src = the bank item it came from). Do not edit by hand.",
  "order": [
+  "g3",
   "g4",
   "g5",
-  "g6"
+  "g6",
+  "g7"
  ],
  "levels": {
+  "g3": {
+   "label": "3rd grade",
+   "items": {
+    "g3w001": {
+     "o": 1,
+     "text": "plenty",
+     "pos": "noun",
+     "def": "As much as you need, or more.",
+     "syn": "lots, enough",
+     "ex": "We have plenty of crayons for everyone.",
+     "group": "How much",
+     "src": "w001"
+    },
+    "g3w002": {
+     "o": 2,
+     "text": "several",
+     "pos": "adjective",
+     "def": "More than two, but not very many.",
+     "syn": "some, a few",
+     "ex": "I read several books over the weekend.",
+     "group": "How much",
+     "src": "w002"
+    },
+    "g3w003": {
+     "o": 3,
+     "text": "entire",
+     "pos": "adjective",
+     "def": "All of something, with nothing left out.",
+     "syn": "whole, complete",
+     "ex": "The dog ate the entire sandwich.",
+     "group": "How much",
+     "src": "w003"
+    },
+    "g3w004": {
+     "o": 4,
+     "text": "amount",
+     "pos": "noun",
+     "def": "How much there is of something.",
+     "syn": "quantity, total",
+     "ex": "Add a small amount of water to the paint.",
+     "group": "How much",
+     "src": "w004"
+    },
+    "g3w005": {
+     "o": 5,
+     "text": "empty",
+     "pos": "adjective",
+     "def": "Having nothing inside.",
+     "syn": "bare, hollow",
+     "ex": "The cookie jar was empty by Friday.",
+     "group": "How much",
+     "src": "w005"
+    },
+    "g3w006": {
+     "o": 6,
+     "text": "huge",
+     "pos": "adjective",
+     "def": "Very, very big.",
+     "syn": "giant, enormous",
+     "ex": "A huge truck rumbled down our street.",
+     "group": "Size & degree",
+     "src": "w006"
+    },
+    "g3w007": {
+     "o": 7,
+     "text": "tiny",
+     "pos": "adjective",
+     "def": "Very small.",
+     "syn": "little, wee",
+     "ex": "A tiny ant carried a crumb across the table.",
+     "group": "Size & degree",
+     "src": "w007"
+    },
+    "g3w008": {
+     "o": 8,
+     "text": "wide",
+     "pos": "adjective",
+     "def": "Far from one side to the other.",
+     "syn": "broad, roomy",
+     "ex": "The river was too wide to throw a stone across.",
+     "group": "Size & degree",
+     "src": "w008"
+    },
+    "g3w009": {
+     "o": 9,
+     "text": "narrow",
+     "pos": "adjective",
+     "def": "Not wide; close together from side to side.",
+     "syn": "thin, tight",
+     "ex": "We walked single file down the narrow path.",
+     "group": "Size & degree",
+     "src": "w009"
+    },
+    "g3w010": {
+     "o": 10,
+     "text": "average",
+     "pos": "adjective",
+     "def": "Not too big and not too small; in the middle.",
+     "syn": "normal, medium",
+     "ex": "It was an average day, not too hot or too cold.",
+     "group": "Size & degree",
+     "src": "w010"
+    },
+    "g3w011": {
+     "o": 11,
+     "text": "quick",
+     "pos": "adjective",
+     "def": "Fast; done in a short time.",
+     "syn": "fast, speedy",
+     "ex": "Take a quick look at your work before you hand it in.",
+     "group": "Speed & time",
+     "src": "w011"
+    },
+    "g3w012": {
+     "o": 12,
+     "text": "sudden",
+     "pos": "adjective",
+     "def": "Happening fast, when you don't expect it.",
+     "syn": "unexpected, quick",
+     "ex": "A sudden noise made the cat jump.",
+     "group": "Speed & time",
+     "src": "w012"
+    },
+    "g3w013": {
+     "o": 13,
+     "text": "early",
+     "pos": "adverb",
+     "def": "Before the usual time.",
+     "syn": "ahead of time, soon",
+     "ex": "We left early so we would not miss the bus.",
+     "group": "Speed & time",
+     "src": "w013"
+    },
+    "g3w014": {
+     "o": 14,
+     "text": "often",
+     "pos": "adverb",
+     "def": "Many times.",
+     "syn": "frequently, a lot",
+     "ex": "We often play tag after lunch.",
+     "group": "Speed & time",
+     "src": "w014"
+    },
+    "g3w015": {
+     "o": 15,
+     "text": "instant",
+     "pos": "noun",
+     "def": "A very short moment of time.",
+     "syn": "moment, second",
+     "ex": "The lights went out for an instant.",
+     "group": "Speed & time",
+     "src": "w015"
+    },
+    "g3w016": {
+     "o": 16,
+     "text": "whisper",
+     "pos": "verb",
+     "def": "To speak very softly.",
+     "syn": "murmur, mumble",
+     "ex": "Please whisper in the library.",
+     "group": "Ways of saying",
+     "src": "w016"
+    },
+    "g3w017": {
+     "o": 17,
+     "text": "shout",
+     "pos": "verb",
+     "def": "To say something very loudly.",
+     "syn": "yell, holler",
+     "ex": "We had to shout across the windy field.",
+     "group": "Ways of saying",
+     "src": "w017"
+    },
+    "g3w018": {
+     "o": 18,
+     "text": "explain",
+     "pos": "verb",
+     "def": "To tell how something works or why it happened.",
+     "syn": "tell, make clear",
+     "ex": "Can you explain how you solved the puzzle?",
+     "group": "Ways of saying",
+     "src": "w018"
+    },
+    "g3w019": {
+     "o": 19,
+     "text": "describe",
+     "pos": "verb",
+     "def": "To tell what something is like.",
+     "syn": "tell about, picture",
+     "ex": "Describe your favorite animal in three sentences.",
+     "group": "Ways of saying",
+     "src": "w019"
+    },
+    "g3w020": {
+     "o": 20,
+     "text": "grumble",
+     "pos": "verb",
+     "def": "To complain in a low, unhappy voice.",
+     "syn": "complain, gripe",
+     "ex": "My brother will grumble when it is time for bed.",
+     "group": "Ways of saying",
+     "src": "w020"
+    },
+    "g3w021": {
+     "o": 21,
+     "text": "wonder",
+     "pos": "verb",
+     "def": "To think about something you want to know.",
+     "syn": "ask yourself, be curious",
+     "ex": "I wonder why the sky is blue.",
+     "group": "Thinking",
+     "src": "w021"
+    },
+    "g3w022": {
+     "o": 22,
+     "text": "guess",
+     "pos": "verb",
+     "def": "To give an answer when you are not sure.",
+     "syn": "estimate, suppose",
+     "ex": "Guess how many beans are in the jar.",
+     "group": "Thinking",
+     "src": "w022"
+    },
+    "g3w023": {
+     "o": 23,
+     "text": "decide",
+     "pos": "verb",
+     "def": "To make up your mind.",
+     "syn": "choose, pick",
+     "ex": "We need to decide which game to play.",
+     "group": "Thinking",
+     "src": "w023"
+    },
+    "g3w024": {
+     "o": 24,
+     "text": "imagine",
+     "pos": "verb",
+     "def": "To make a picture of something in your mind.",
+     "syn": "picture, pretend",
+     "ex": "Imagine you could fly like a bird.",
+     "group": "Thinking",
+     "src": "w024"
+    },
+    "g3w025": {
+     "o": 25,
+     "text": "remember",
+     "pos": "verb",
+     "def": "To keep something in your mind, or bring it back.",
+     "syn": "recall, recollect",
+     "ex": "Remember to bring your library book.",
+     "group": "Thinking",
+     "src": "w025"
+    },
+    "g3w026": {
+     "o": 26,
+     "text": "brave",
+     "pos": "adjective",
+     "def": "Showing that you can face danger or fear.",
+     "syn": "bold, fearless",
+     "ex": "The brave firefighter carried the kitten down the ladder.",
+     "group": "Courage & fear",
+     "src": "w026"
+    },
+    "g3w027": {
+     "o": 27,
+     "text": "afraid",
+     "pos": "adjective",
+     "def": "Feeling fear.",
+     "syn": "scared, frightened",
+     "ex": "My little sister is afraid of the dark.",
+     "group": "Courage & fear",
+     "src": "w027"
+    },
+    "g3w028": {
+     "o": 28,
+     "text": "nervous",
+     "pos": "adjective",
+     "def": "Worried and a little scared.",
+     "syn": "jittery, uneasy",
+     "ex": "I felt nervous before the spelling bee.",
+     "group": "Courage & fear",
+     "src": "w028"
+    },
+    "g3w029": {
+     "o": 29,
+     "text": "shiver",
+     "pos": "verb",
+     "def": "To shake a little because you are cold or scared.",
+     "syn": "shake, quiver",
+     "ex": "The wet puppy began to shiver.",
+     "group": "Courage & fear",
+     "src": "w029"
+    },
+    "g3w030": {
+     "o": 30,
+     "text": "daring",
+     "pos": "adjective",
+     "def": "Willing to try something risky.",
+     "syn": "bold, adventurous",
+     "ex": "The daring diver jumped from the high board.",
+     "group": "Courage & fear",
+     "src": "w030"
+    },
+    "g3w031": {
+     "o": 31,
+     "text": "proud",
+     "pos": "adjective",
+     "def": "Feeling good about something you or someone else did.",
+     "syn": "pleased, satisfied",
+     "ex": "I was proud of my clean room.",
+     "group": "Moods",
+     "src": "w031"
+    },
+    "g3w032": {
+     "o": 32,
+     "text": "upset",
+     "pos": "adjective",
+     "def": "Unhappy or worried.",
+     "syn": "sad, troubled",
+     "ex": "He was upset when his tower fell down.",
+     "group": "Moods",
+     "src": "w032"
+    },
+    "g3w033": {
+     "o": 33,
+     "text": "calm",
+     "pos": "adjective",
+     "def": "Quiet and peaceful, not worried or excited.",
+     "syn": "peaceful, relaxed",
+     "ex": "The lake was calm in the morning.",
+     "group": "Moods",
+     "src": "w033"
+    },
+    "g3w034": {
+     "o": 34,
+     "text": "lonely",
+     "pos": "adjective",
+     "def": "Sad because you are alone.",
+     "syn": "alone, left out",
+     "ex": "The new girl felt lonely on her first day.",
+     "group": "Moods",
+     "src": "w034"
+    },
+    "g3w035": {
+     "o": 35,
+     "text": "excited",
+     "pos": "adjective",
+     "def": "Very happy and eager about something.",
+     "syn": "thrilled, eager",
+     "ex": "We were excited about the trip to the zoo.",
+     "group": "Moods",
+     "src": "w035"
+    },
+    "g3w036": {
+     "o": 36,
+     "text": "kind",
+     "pos": "adjective",
+     "def": "Nice and caring toward others.",
+     "syn": "caring, gentle",
+     "ex": "It was kind of you to share your snack.",
+     "group": "Good character",
+     "src": "w036"
+    },
+    "g3w037": {
+     "o": 37,
+     "text": "honest",
+     "pos": "adjective",
+     "def": "Telling the truth.",
+     "syn": "truthful, fair",
+     "ex": "An honest player admits when the ball was out.",
+     "group": "Good character",
+     "src": "w037"
+    },
+    "g3w038": {
+     "o": 38,
+     "text": "helpful",
+     "pos": "adjective",
+     "def": "Ready to help.",
+     "syn": "useful, caring",
+     "ex": "A helpful neighbor carried our groceries.",
+     "group": "Good character",
+     "src": "w038"
+    },
+    "g3w039": {
+     "o": 39,
+     "text": "fair",
+     "pos": "adjective",
+     "def": "Treating everyone the same way.",
+     "syn": "just, even",
+     "ex": "It is fair to take turns on the swing.",
+     "group": "Good character",
+     "src": "w039"
+    },
+    "g3w040": {
+     "o": 40,
+     "text": "polite",
+     "pos": "adjective",
+     "def": "Having good manners.",
+     "syn": "courteous, respectful",
+     "ex": "A polite guest says please and thank you.",
+     "group": "Good character",
+     "src": "w040"
+    },
+    "g3w041": {
+     "o": 41,
+     "text": "rude",
+     "pos": "adjective",
+     "def": "Not polite; having bad manners.",
+     "syn": "impolite, mean",
+     "ex": "It is rude to talk with your mouth full.",
+     "group": "Poor character",
+     "src": "w041"
+    },
+    "g3w042": {
+     "o": 42,
+     "text": "bossy",
+     "pos": "adjective",
+     "def": "Always telling other people what to do.",
+     "syn": "pushy, demanding",
+     "ex": "Nobody wanted to play with the bossy kid.",
+     "group": "Poor character",
+     "src": "w042"
+    },
+    "g3w043": {
+     "o": 43,
+     "text": "lazy",
+     "pos": "adjective",
+     "def": "Not wanting to work or do anything.",
+     "syn": "idle, slow",
+     "ex": "The lazy cat slept all afternoon.",
+     "group": "Poor character",
+     "src": "w043"
+    },
+    "g3w044": {
+     "o": 44,
+     "text": "sneaky",
+     "pos": "adjective",
+     "def": "Doing things in a secret, tricky way.",
+     "syn": "sly, tricky",
+     "ex": "The sneaky raccoon took the trash bag.",
+     "group": "Poor character",
+     "src": "w044"
+    },
+    "g3w045": {
+     "o": 45,
+     "text": "grumpy",
+     "pos": "adjective",
+     "def": "In a bad mood and easily annoyed.",
+     "syn": "cranky, crabby",
+     "ex": "Dad is grumpy before his morning coffee.",
+     "group": "Poor character",
+     "src": "w045"
+    },
+    "g3w046": {
+     "o": 46,
+     "text": "protect",
+     "pos": "verb",
+     "def": "To keep someone or something safe.",
+     "syn": "guard, defend",
+     "ex": "A helmet will protect your head.",
+     "group": "Help & harm",
+     "src": "w046"
+    },
+    "g3w047": {
+     "o": 47,
+     "text": "harm",
+     "pos": "verb",
+     "def": "To hurt someone or something.",
+     "syn": "hurt, injure",
+     "ex": "Too much sun can harm your skin.",
+     "group": "Help & harm",
+     "src": "w047"
+    },
+    "g3w048": {
+     "o": 48,
+     "text": "share",
+     "pos": "verb",
+     "def": "To let someone else have or use part of something.",
+     "syn": "divide, give",
+     "ex": "Let's share the last orange.",
+     "group": "Help & harm",
+     "src": "w048"
+    },
+    "g3w049": {
+     "o": 49,
+     "text": "repair",
+     "pos": "verb",
+     "def": "To fix something that is broken.",
+     "syn": "fix, mend",
+     "ex": "Grandpa can repair the broken chair.",
+     "group": "Help & harm",
+     "src": "w049"
+    },
+    "g3w050": {
+     "o": 50,
+     "text": "destroy",
+     "pos": "verb",
+     "def": "To ruin something completely.",
+     "syn": "wreck, ruin",
+     "ex": "The storm could destroy the sandcastle.",
+     "group": "Help & harm",
+     "src": "w050"
+    },
+    "g3w051": {
+     "o": 51,
+     "text": "switch",
+     "pos": "verb",
+     "def": "To change from one thing to another.",
+     "syn": "change, trade",
+     "ex": "Let's switch seats so you can see better.",
+     "group": "Change",
+     "src": "w051"
+    },
+    "g3w052": {
+     "o": 52,
+     "text": "replace",
+     "pos": "verb",
+     "def": "To put a new thing in place of an old one.",
+     "syn": "swap, substitute",
+     "ex": "We need to replace the batteries in the remote.",
+     "group": "Change",
+     "src": "w052"
+    },
+    "g3w053": {
+     "o": 53,
+     "text": "melt",
+     "pos": "verb",
+     "def": "To change from a solid to a liquid by heating.",
+     "syn": "thaw, soften",
+     "ex": "The snowman will melt in the sun.",
+     "group": "Change",
+     "src": "w053"
+    },
+    "g3w054": {
+     "o": 54,
+     "text": "improve",
+     "pos": "verb",
+     "def": "To make something better.",
+     "syn": "get better, fix up",
+     "ex": "Practice will improve your reading.",
+     "group": "Change",
+     "src": "w054"
+    },
+    "g3w055": {
+     "o": 55,
+     "text": "grow",
+     "pos": "verb",
+     "def": "To get bigger or older.",
+     "syn": "develop, sprout",
+     "ex": "Seeds grow into plants.",
+     "group": "Change",
+     "src": "w055"
+    },
+    "g3w056": {
+     "o": 56,
+     "text": "begin",
+     "pos": "verb",
+     "def": "To start.",
+     "syn": "start, open",
+     "ex": "The movie will begin at seven.",
+     "group": "Start & stop",
+     "src": "w056"
+    },
+    "g3w057": {
+     "o": 57,
+     "text": "finish",
+     "pos": "verb",
+     "def": "To come to the end of something.",
+     "syn": "end, complete",
+     "ex": "Finish your dinner before dessert.",
+     "group": "Start & stop",
+     "src": "w057"
+    },
+    "g3w058": {
+     "o": 58,
+     "text": "quit",
+     "pos": "verb",
+     "def": "To stop doing something.",
+     "syn": "stop, give up",
+     "ex": "Never quit when something is hard.",
+     "group": "Start & stop",
+     "src": "w058"
+    },
+    "g3w059": {
+     "o": 59,
+     "text": "continue",
+     "pos": "verb",
+     "def": "To keep going.",
+     "syn": "go on, carry on",
+     "ex": "We will continue the story tomorrow.",
+     "group": "Start & stop",
+     "src": "w059"
+    },
+    "g3w060": {
+     "o": 60,
+     "text": "delay",
+     "pos": "verb",
+     "def": "To make something happen later than planned.",
+     "syn": "postpone, hold up",
+     "ex": "The snow will delay the school bus.",
+     "group": "Start & stop",
+     "src": "w060"
+    },
+    "g3w061": {
+     "o": 61,
+     "text": "clear",
+     "pos": "adjective",
+     "def": "Easy to see through or to understand.",
+     "syn": "plain, see-through",
+     "ex": "The directions were clear and easy to follow.",
+     "group": "Clear & unclear",
+     "src": "w061"
+    },
+    "g3w062": {
+     "o": 62,
+     "text": "simple",
+     "pos": "adjective",
+     "def": "Easy; not hard to understand or do.",
+     "syn": "easy, plain",
+     "ex": "The recipe has only three simple steps.",
+     "group": "Clear & unclear",
+     "src": "w062"
+    },
+    "g3w063": {
+     "o": 63,
+     "text": "puzzle",
+     "pos": "noun",
+     "def": "A game or problem that makes you think hard.",
+     "syn": "riddle, mystery",
+     "ex": "It took an hour to finish the jigsaw puzzle.",
+     "group": "Clear & unclear",
+     "src": "w063"
+    },
+    "g3w064": {
+     "o": 64,
+     "text": "mystery",
+     "pos": "noun",
+     "def": "Something that is hard to explain or understand.",
+     "syn": "puzzle, secret",
+     "ex": "Where my left sock went is a mystery.",
+     "group": "Clear & unclear",
+     "src": "w064"
+    },
+    "g3w065": {
+     "o": 65,
+     "text": "hidden",
+     "pos": "adjective",
+     "def": "Kept out of sight.",
+     "syn": "secret, out of sight",
+     "ex": "We found a hidden path behind the barn.",
+     "group": "Clear & unclear",
+     "src": "w065"
+    },
+    "g3w066": {
+     "o": 66,
+     "text": "past",
+     "pos": "noun",
+     "def": "The time that has already happened.",
+     "syn": "before, history",
+     "ex": "In the past, people wrote with feather pens.",
+     "group": "Old & new",
+     "src": "w066"
+    },
+    "g3w067": {
+     "o": 67,
+     "text": "future",
+     "pos": "noun",
+     "def": "The time that has not happened yet.",
+     "syn": "later, tomorrow",
+     "ex": "In the future, I want to be a vet.",
+     "group": "Old & new",
+     "src": "w067"
+    },
+    "g3w068": {
+     "o": 68,
+     "text": "invent",
+     "pos": "verb",
+     "def": "To make something new that no one has made before.",
+     "syn": "create, design",
+     "ex": "She wants to invent a robot that folds laundry.",
+     "group": "Old & new",
+     "src": "w068"
+    },
+    "g3w069": {
+     "o": 69,
+     "text": "fresh",
+     "pos": "adjective",
+     "def": "Newly made, picked or cleaned.",
+     "syn": "new, crisp",
+     "ex": "We bought fresh strawberries at the market.",
+     "group": "Old & new",
+     "src": "w069"
+    },
+    "g3w070": {
+     "o": 70,
+     "text": "worn",
+     "pos": "adjective",
+     "def": "Damaged or thin from a lot of use.",
+     "syn": "used, frayed",
+     "ex": "My worn sneakers have a hole in the toe.",
+     "group": "Old & new",
+     "src": "w070"
+    },
+    "g3w071": {
+     "o": 71,
+     "text": "truth",
+     "pos": "noun",
+     "def": "What really happened; what is real.",
+     "syn": "fact, reality",
+     "ex": "Always tell the truth.",
+     "group": "Truth & tricks",
+     "src": "w071"
+    },
+    "g3w072": {
+     "o": 72,
+     "text": "trick",
+     "pos": "noun",
+     "def": "Something done to fool someone or to amaze them.",
+     "syn": "prank, stunt",
+     "ex": "The magician did a card trick.",
+     "group": "Truth & tricks",
+     "src": "w072"
+    },
+    "g3w073": {
+     "o": 73,
+     "text": "pretend",
+     "pos": "verb",
+     "def": "To act as if something is true when it is not.",
+     "syn": "make believe, act",
+     "ex": "Let's pretend the floor is lava.",
+     "group": "Truth & tricks",
+     "src": "w073"
+    },
+    "g3w074": {
+     "o": 74,
+     "text": "secret",
+     "pos": "noun",
+     "def": "Something you keep to yourself and do not tell.",
+     "syn": "mystery, private thing",
+     "ex": "Can you keep a secret?",
+     "group": "Truth & tricks",
+     "src": "w074"
+    },
+    "g3w075": {
+     "o": 75,
+     "text": "real",
+     "pos": "adjective",
+     "def": "True; not fake or made up.",
+     "syn": "actual, true",
+     "ex": "Is that a real diamond or a toy one?",
+     "group": "Truth & tricks",
+     "src": "w075"
+    },
+    "g3w076": {
+     "o": 76,
+     "text": "agree",
+     "pos": "verb",
+     "def": "To think the same way as someone else.",
+     "syn": "go along, accept",
+     "ex": "We all agree that pizza is the best.",
+     "group": "Agree & argue",
+     "src": "w076"
+    },
+    "g3w077": {
+     "o": 77,
+     "text": "argue",
+     "pos": "verb",
+     "def": "To disagree with someone in an angry way.",
+     "syn": "fight, quarrel",
+     "ex": "My brothers argue about whose turn it is.",
+     "group": "Agree & argue",
+     "src": "w077"
+    },
+    "g3w078": {
+     "o": 78,
+     "text": "promise",
+     "pos": "verb",
+     "def": "To say you will surely do something.",
+     "syn": "pledge, vow",
+     "ex": "I promise to clean my room after lunch.",
+     "group": "Agree & argue",
+     "src": "w078"
+    },
+    "g3w079": {
+     "o": 79,
+     "text": "refuse",
+     "pos": "verb",
+     "def": "To say no to something.",
+     "syn": "decline, reject",
+     "ex": "The cat will refuse to take a bath.",
+     "group": "Agree & argue",
+     "src": "w079"
+    },
+    "g3w080": {
+     "o": 80,
+     "text": "vote",
+     "pos": "verb",
+     "def": "To choose by raising your hand or marking a paper.",
+     "syn": "choose, elect",
+     "ex": "The class will vote on a name for the fish.",
+     "group": "Agree & argue",
+     "src": "w080"
+    },
+    "g3w081": {
+     "o": 81,
+     "text": "tough",
+     "pos": "adjective",
+     "def": "Strong and hard to break or hurt.",
+     "syn": "strong, rugged",
+     "ex": "These boots are tough enough for mud and snow.",
+     "group": "Strong & weak",
+     "src": "w081"
+    },
+    "g3w082": {
+     "o": 82,
+     "text": "weak",
+     "pos": "adjective",
+     "def": "Not strong.",
+     "syn": "feeble, frail",
+     "ex": "The baby bird was too weak to fly.",
+     "group": "Strong & weak",
+     "src": "w082"
+    },
+    "g3w083": {
+     "o": 83,
+     "text": "steady",
+     "pos": "adjective",
+     "def": "Firm and not shaking.",
+     "syn": "stable, firm",
+     "ex": "Hold the ladder steady while I climb.",
+     "group": "Strong & weak",
+     "src": "w083"
+    },
+    "g3w084": {
+     "o": 84,
+     "text": "solid",
+     "pos": "adjective",
+     "def": "Hard and firm all the way through.",
+     "syn": "firm, hard",
+     "ex": "The pond froze solid in January.",
+     "group": "Strong & weak",
+     "src": "w084"
+    },
+    "g3w085": {
+     "o": 85,
+     "text": "gentle",
+     "pos": "adjective",
+     "def": "Soft and careful, not rough.",
+     "syn": "soft, tender",
+     "ex": "Be gentle when you pet the bunny.",
+     "group": "Strong & weak",
+     "src": "w085"
+    },
+    "g3w086": {
+     "o": 86,
+     "text": "valley",
+     "pos": "noun",
+     "def": "Low land between hills or mountains.",
+     "syn": "dale, hollow",
+     "ex": "A river runs through the green valley.",
+     "group": "Land & place",
+     "src": "w086"
+    },
+    "g3w087": {
+     "o": 87,
+     "text": "coast",
+     "pos": "noun",
+     "def": "The land next to the ocean.",
+     "syn": "shore, seaside",
+     "ex": "We drove along the coast to see the lighthouse.",
+     "group": "Land & place",
+     "src": "w087"
+    },
+    "g3w088": {
+     "o": 88,
+     "text": "swamp",
+     "pos": "noun",
+     "def": "Soft, wet land where trees and plants grow in water.",
+     "syn": "marsh, bog",
+     "ex": "Frogs and turtles live in the swamp.",
+     "group": "Land & place",
+     "src": "w088"
+    },
+    "g3w089": {
+     "o": 89,
+     "text": "meadow",
+     "pos": "noun",
+     "def": "A field of grass and wildflowers.",
+     "syn": "field, pasture",
+     "ex": "Cows were eating in the meadow.",
+     "group": "Land & place",
+     "src": "w089"
+    },
+    "g3w090": {
+     "o": 90,
+     "text": "cliff",
+     "pos": "noun",
+     "def": "A high, steep wall of rock.",
+     "syn": "bluff, rock face",
+     "ex": "Birds built nests on the side of the cliff.",
+     "group": "Land & place",
+     "src": "w090"
+    },
+    "g3w091": {
+     "o": 91,
+     "text": "neighbor",
+     "pos": "noun",
+     "def": "A person who lives near you.",
+     "syn": "nearby friend, resident",
+     "ex": "Our neighbor waters our plants when we travel.",
+     "group": "People",
+     "src": "w091"
+    },
+    "g3w092": {
+     "o": 92,
+     "text": "stranger",
+     "pos": "noun",
+     "def": "A person you do not know.",
+     "syn": "newcomer, unknown person",
+     "ex": "Never get in a car with a stranger.",
+     "group": "People",
+     "src": "w092"
+    },
+    "g3w093": {
+     "o": 93,
+     "text": "crew",
+     "pos": "noun",
+     "def": "A group of people who work together.",
+     "syn": "team, staff",
+     "ex": "The ship's crew raised the sails.",
+     "group": "People",
+     "src": "w093"
+    },
+    "g3w094": {
+     "o": 94,
+     "text": "leader",
+     "pos": "noun",
+     "def": "A person who guides or is in charge of a group.",
+     "syn": "captain, head",
+     "ex": "The leader of the hike carried the map.",
+     "group": "People",
+     "src": "w094"
+    },
+    "g3w095": {
+     "o": 95,
+     "text": "audience",
+     "pos": "noun",
+     "def": "The people who watch or listen to a show.",
+     "syn": "crowd, viewers",
+     "ex": "The audience clapped after the song.",
+     "group": "People",
+     "src": "w095"
+    },
+    "g3w096": {
+     "o": 96,
+     "text": "practice",
+     "pos": "verb",
+     "def": "To do something again and again to get better.",
+     "syn": "rehearse, train",
+     "ex": "I practice piano every day.",
+     "group": "Effort",
+     "src": "w096"
+    },
+    "g3w097": {
+     "o": 97,
+     "text": "effort",
+     "pos": "noun",
+     "def": "The hard work you put into something.",
+     "syn": "work, try",
+     "ex": "She put a lot of effort into her science project.",
+     "group": "Effort",
+     "src": "w097"
+    },
+    "g3w098": {
+     "o": 98,
+     "text": "chore",
+     "pos": "noun",
+     "def": "A small job you do regularly at home.",
+     "syn": "task, job",
+     "ex": "Feeding the dog is my chore.",
+     "group": "Effort",
+     "src": "w098"
+    },
+    "g3w099": {
+     "o": 99,
+     "text": "goal",
+     "pos": "noun",
+     "def": "Something you want to do and work toward.",
+     "syn": "aim, target",
+     "ex": "My goal is to read twenty books this year.",
+     "group": "Effort",
+     "src": "w099"
+    },
+    "g3w100": {
+     "o": 100,
+     "text": "succeed",
+     "pos": "verb",
+     "def": "To do what you tried to do.",
+     "syn": "win, make it",
+     "ex": "If you keep trying, you will succeed.",
+     "group": "Effort",
+     "src": "w100"
+    },
+    "g3w101": {
+     "o": 101,
+     "text": "danger",
+     "pos": "noun",
+     "def": "Something that could hurt you.",
+     "syn": "risk, threat",
+     "ex": "Thin ice is a danger to skaters.",
+     "group": "Danger & safety",
+     "src": "w101"
+    },
+    "g3w102": {
+     "o": 102,
+     "text": "warn",
+     "pos": "verb",
+     "def": "To tell someone about danger before it happens.",
+     "syn": "alert, caution",
+     "ex": "The sign warns people about the steep hill.",
+     "group": "Danger & safety",
+     "src": "w102"
+    },
+    "g3w103": {
+     "o": 103,
+     "text": "escape",
+     "pos": "verb",
+     "def": "To get away from something.",
+     "syn": "get free, flee",
+     "ex": "The hamster tried to escape from its cage.",
+     "group": "Danger & safety",
+     "src": "w103"
+    },
+    "g3w104": {
+     "o": 104,
+     "text": "injury",
+     "pos": "noun",
+     "def": "Harm done to a body.",
+     "syn": "hurt, wound",
+     "ex": "A sprained ankle is a common injury.",
+     "group": "Danger & safety",
+     "src": "w104"
+    },
+    "g3w105": {
+     "o": 105,
+     "text": "emergency",
+     "pos": "noun",
+     "def": "A dangerous problem that needs help right away.",
+     "syn": "crisis, urgent trouble",
+     "ex": "Call 911 in an emergency.",
+     "group": "Danger & safety",
+     "src": "w105"
+    },
+    "g3w106": {
+     "o": 106,
+     "text": "spot",
+     "pos": "verb",
+     "def": "To see or find something.",
+     "syn": "notice, see",
+     "ex": "Can you spot the deer in the trees?",
+     "group": "Looking",
+     "src": "w106"
+    },
+    "g3w107": {
+     "o": 107,
+     "text": "peek",
+     "pos": "verb",
+     "def": "To take a quick, secret look.",
+     "syn": "peep, glance",
+     "ex": "No peeking at your presents!",
+     "group": "Looking",
+     "src": "w107"
+    },
+    "g3w108": {
+     "o": 108,
+     "text": "search",
+     "pos": "verb",
+     "def": "To look carefully for something.",
+     "syn": "hunt, look for",
+     "ex": "We had to search the house for the keys.",
+     "group": "Looking",
+     "src": "w108"
+    },
+    "g3w109": {
+     "o": 109,
+     "text": "discover",
+     "pos": "verb",
+     "def": "To find something for the first time.",
+     "syn": "find, uncover",
+     "ex": "The children discover a bird's nest in the bush.",
+     "group": "Looking",
+     "src": "w109"
+    },
+    "g3w110": {
+     "o": 110,
+     "text": "view",
+     "pos": "noun",
+     "def": "What you can see from a place.",
+     "syn": "scene, sight",
+     "ex": "The view from the hilltop was beautiful.",
+     "group": "Looking",
+     "src": "w110"
+    },
+    "g3w111": {
+     "o": 111,
+     "text": "important",
+     "pos": "adjective",
+     "def": "Mattering a lot.",
+     "syn": "big, serious",
+     "ex": "It is important to wash your hands.",
+     "group": "Importance",
+     "src": "w111"
+    },
+    "g3w112": {
+     "o": 112,
+     "text": "main",
+     "pos": "adjective",
+     "def": "The biggest or most important.",
+     "syn": "chief, central",
+     "ex": "The main road goes through the middle of town.",
+     "group": "Importance",
+     "src": "w112"
+    },
+    "g3w113": {
+     "o": 113,
+     "text": "extra",
+     "pos": "adjective",
+     "def": "More than what is usual or needed.",
+     "syn": "additional, spare",
+     "ex": "Bring an extra pencil just in case.",
+     "group": "Importance",
+     "src": "w113"
+    },
+    "g3w114": {
+     "o": 114,
+     "text": "special",
+     "pos": "adjective",
+     "def": "Different and better than usual.",
+     "syn": "unusual, important",
+     "ex": "Grandma made a special cake for my birthday.",
+     "group": "Importance",
+     "src": "w114"
+    },
+    "g3w115": {
+     "o": 115,
+     "text": "useless",
+     "pos": "adjective",
+     "def": "Not able to help or do its job.",
+     "syn": "worthless, no good",
+     "ex": "A flashlight with no batteries is useless.",
+     "group": "Importance",
+     "src": "w115"
+    },
+    "g3w116": {
+     "o": 116,
+     "text": "usual",
+     "pos": "adjective",
+     "def": "The way it most often is.",
+     "syn": "normal, regular",
+     "ex": "We ate dinner at the usual time.",
+     "group": "Common & unusual",
+     "src": "w116"
+    },
+    "g3w117": {
+     "o": 117,
+     "text": "strange",
+     "pos": "adjective",
+     "def": "Not like anything you know; odd.",
+     "syn": "weird, odd",
+     "ex": "We heard a strange noise in the attic.",
+     "group": "Common & unusual",
+     "src": "w117"
+    },
+    "g3w118": {
+     "o": 118,
+     "text": "normal",
+     "pos": "adjective",
+     "def": "The way things usually are.",
+     "syn": "usual, regular",
+     "ex": "A normal temperature is about 98.6 degrees.",
+     "group": "Common & unusual",
+     "src": "w118"
+    },
+    "g3w119": {
+     "o": 119,
+     "text": "odd",
+     "pos": "adjective",
+     "def": "Strange or unusual; also, a number like 1, 3 or 5.",
+     "syn": "weird, unusual",
+     "ex": "It was odd to see snow in May.",
+     "group": "Common & unusual",
+     "src": "w119"
+    },
+    "g3w120": {
+     "o": 120,
+     "text": "surprise",
+     "pos": "noun",
+     "def": "Something you did not expect.",
+     "syn": "shock, wonder",
+     "ex": "The party was a big surprise.",
+     "group": "Common & unusual",
+     "src": "w120"
+    },
+    "g3w121": {
+     "o": 121,
+     "text": "bat",
+     "pos": "noun",
+     "def": "A stick for hitting a ball; also, a flying animal that comes out at night.",
+     "syn": "club; flying animal",
+     "ex": "He swung the bat and hit a home run.",
+     "group": "Two-meaning words",
+     "src": "w121"
+    },
+    "g3w122": {
+     "o": 122,
+     "text": "light",
+     "pos": "noun",
+     "def": "What lets us see; also, not heavy.",
+     "syn": "brightness; not heavy",
+     "ex": "Turn on the light so we can read.",
+     "group": "Two-meaning words",
+     "src": "w122"
+    },
+    "g3w123": {
+     "o": 123,
+     "text": "fly",
+     "pos": "verb",
+     "def": "To move through the air; a fly is also a small insect.",
+     "syn": "soar; insect",
+     "ex": "Birds fly south in the fall.",
+     "group": "Two-meaning words",
+     "src": "w123"
+    },
+    "g3w124": {
+     "o": 124,
+     "text": "park",
+     "pos": "noun",
+     "def": "A green place to play; as a verb, to stop a car and leave it.",
+     "syn": "playground; stop a car",
+     "ex": "We had a picnic at the park.",
+     "group": "Two-meaning words",
+     "src": "w124"
+    },
+    "g3w125": {
+     "o": 125,
+     "text": "ring",
+     "pos": "noun",
+     "def": "A circle of metal worn on a finger; as a verb, to make a bell sound.",
+     "syn": "band; chime",
+     "ex": "The bell will ring at three o'clock.",
+     "group": "Two-meaning words",
+     "src": "w125"
+    }
+   }
+  },
   "g4": {
    "label": "4th grade",
    "items": {
@@ -4572,6 +5829,1261 @@
      "def": "A written agreement; also, to shrink or tighten.",
      "syn": "agreement; shrink",
      "ex": "Both families signed the contract.",
+     "group": "Two-meaning words",
+     "src": "w125"
+    }
+   }
+  },
+  "g7": {
+   "label": "7th–8th grade",
+   "items": {
+    "g7w001": {
+     "o": 1,
+     "text": "myriad",
+     "pos": "adjective",
+     "def": "Too many to count; a great number.",
+     "syn": "countless, numerous",
+     "ex": "The night sky was filled with myriad stars.",
+     "group": "How much",
+     "src": "w001"
+    },
+    "g7w002": {
+     "o": 2,
+     "text": "scant",
+     "pos": "adjective",
+     "def": "Barely enough, or less than enough.",
+     "syn": "meager, scarce",
+     "ex": "The hikers had scant water left by noon.",
+     "group": "How much",
+     "src": "w002"
+    },
+    "g7w003": {
+     "o": 3,
+     "text": "profuse",
+     "pos": "adjective",
+     "def": "Given or flowing in large amounts.",
+     "syn": "abundant, lavish",
+     "ex": "He offered profuse thanks for the ride home.",
+     "group": "How much",
+     "src": "w003"
+    },
+    "g7w004": {
+     "o": 4,
+     "text": "paltry",
+     "pos": "adjective",
+     "def": "So small that it hardly matters.",
+     "syn": "trifling, measly",
+     "ex": "They offered a paltry five dollars for the bike.",
+     "group": "How much",
+     "src": "w004"
+    },
+    "g7w005": {
+     "o": 5,
+     "text": "plethora",
+     "pos": "noun",
+     "def": "Far more of something than is needed.",
+     "syn": "excess, glut",
+     "ex": "The store has a plethora of cereal choices.",
+     "group": "How much",
+     "src": "w005"
+    },
+    "g7w006": {
+     "o": 6,
+     "text": "gargantuan",
+     "pos": "adjective",
+     "def": "Enormous; gigantic.",
+     "syn": "colossal, immense",
+     "ex": "A gargantuan wave crashed over the pier.",
+     "group": "Size & degree",
+     "src": "w006"
+    },
+    "g7w007": {
+     "o": 7,
+     "text": "diminutive",
+     "pos": "adjective",
+     "def": "Unusually small.",
+     "syn": "tiny, petite",
+     "ex": "The diminutive puppy fit in a teacup.",
+     "group": "Size & degree",
+     "src": "w007"
+    },
+    "g7w008": {
+     "o": 8,
+     "text": "infinitesimal",
+     "pos": "adjective",
+     "def": "So small it can hardly be measured.",
+     "syn": "microscopic, minuscule",
+     "ex": "The chance of snow in July is infinitesimal.",
+     "group": "Size & degree",
+     "src": "w008"
+    },
+    "g7w009": {
+     "o": 9,
+     "text": "magnitude",
+     "pos": "noun",
+     "def": "Great size or importance.",
+     "syn": "scale, extent",
+     "ex": "No one grasped the magnitude of the problem at first.",
+     "group": "Size & degree",
+     "src": "w009"
+    },
+    "g7w010": {
+     "o": 10,
+     "text": "considerable",
+     "pos": "adjective",
+     "def": "Large in size, amount or importance.",
+     "syn": "sizable, significant",
+     "ex": "The repairs took a considerable amount of time.",
+     "group": "Size & degree",
+     "src": "w010"
+    },
+    "g7w011": {
+     "o": 11,
+     "text": "expedite",
+     "pos": "verb",
+     "def": "To make something happen faster.",
+     "syn": "hurry, accelerate",
+     "ex": "Paying extra will expedite the shipping.",
+     "group": "Speed & time",
+     "src": "w011"
+    },
+    "g7w012": {
+     "o": 12,
+     "text": "protracted",
+     "pos": "adjective",
+     "def": "Lasting longer than expected or usual.",
+     "syn": "prolonged, drawn-out",
+     "ex": "After a protracted debate, the club chose a name.",
+     "group": "Speed & time",
+     "src": "w012"
+    },
+    "g7w013": {
+     "o": 13,
+     "text": "fleeting",
+     "pos": "adjective",
+     "def": "Lasting only a very short time.",
+     "syn": "brief, passing",
+     "ex": "We caught a fleeting glimpse of the fox.",
+     "group": "Speed & time",
+     "src": "w013"
+    },
+    "g7w014": {
+     "o": 14,
+     "text": "perpetual",
+     "pos": "adjective",
+     "def": "Never ending or changing; constant.",
+     "syn": "endless, continual",
+     "ex": "The perpetual hum of the fridge kept me awake.",
+     "group": "Speed & time",
+     "src": "w014"
+    },
+    "g7w015": {
+     "o": 15,
+     "text": "sporadic",
+     "pos": "adjective",
+     "def": "Happening now and then, not in a steady pattern.",
+     "syn": "occasional, irregular",
+     "ex": "Sporadic showers fell throughout the day.",
+     "group": "Speed & time",
+     "src": "w015"
+    },
+    "g7w016": {
+     "o": 16,
+     "text": "articulate",
+     "pos": "adjective",
+     "def": "Able to express ideas clearly in words.",
+     "syn": "eloquent, well-spoken",
+     "ex": "The articulate student explained the problem to the class.",
+     "group": "Ways of saying",
+     "src": "w016"
+    },
+    "g7w017": {
+     "o": 17,
+     "text": "insinuate",
+     "pos": "verb",
+     "def": "To hint at something unpleasant without saying it directly.",
+     "syn": "imply, suggest",
+     "ex": "Are you trying to insinuate that I cheated?",
+     "group": "Ways of saying",
+     "src": "w017"
+    },
+    "g7w018": {
+     "o": 18,
+     "text": "reiterate",
+     "pos": "verb",
+     "def": "To say something again for emphasis.",
+     "syn": "repeat, restate",
+     "ex": "The coach will reiterate the rules before the match.",
+     "group": "Ways of saying",
+     "src": "w018"
+    },
+    "g7w019": {
+     "o": 19,
+     "text": "rebuke",
+     "pos": "verb",
+     "def": "To speak sharply to someone because of what they did.",
+     "syn": "scold, reprimand",
+     "ex": "The captain had to rebuke the crew for being late.",
+     "group": "Ways of saying",
+     "src": "w019"
+    },
+    "g7w020": {
+     "o": 20,
+     "text": "convey",
+     "pos": "verb",
+     "def": "To make an idea or feeling known; also, to carry.",
+     "syn": "communicate, express",
+     "ex": "Her drawing conveys how lonely the lighthouse keeper felt.",
+     "group": "Ways of saying",
+     "src": "w020"
+    },
+    "g7w021": {
+     "o": 21,
+     "text": "deliberate",
+     "pos": "adjective",
+     "def": "Done on purpose after careful thought.",
+     "syn": "intentional, planned",
+     "ex": "He made a deliberate choice to save his money.",
+     "group": "Thinking",
+     "src": "w021"
+    },
+    "g7w022": {
+     "o": 22,
+     "text": "hypothesize",
+     "pos": "verb",
+     "def": "To suggest an explanation that can be tested.",
+     "syn": "theorize, propose",
+     "ex": "Scientists hypothesize that the plant needs more light.",
+     "group": "Thinking",
+     "src": "w022"
+    },
+    "g7w023": {
+     "o": 23,
+     "text": "perceive",
+     "pos": "verb",
+     "def": "To notice or understand something.",
+     "syn": "sense, recognize",
+     "ex": "Some animals perceive colors we cannot see.",
+     "group": "Thinking",
+     "src": "w023"
+    },
+    "g7w024": {
+     "o": 24,
+     "text": "presume",
+     "pos": "verb",
+     "def": "To suppose something is true without proof.",
+     "syn": "assume, suppose",
+     "ex": "I presume you finished your homework already.",
+     "group": "Thinking",
+     "src": "w024"
+    },
+    "g7w025": {
+     "o": 25,
+     "text": "ascertain",
+     "pos": "verb",
+     "def": "To find out for certain.",
+     "syn": "determine, verify",
+     "ex": "The detective tried to ascertain who left the door open.",
+     "group": "Thinking",
+     "src": "w025"
+    },
+    "g7w026": {
+     "o": 26,
+     "text": "intrepid",
+     "pos": "adjective",
+     "def": "Fearless and adventurous.",
+     "syn": "bold, dauntless",
+     "ex": "The intrepid explorers crossed the frozen sea.",
+     "group": "Courage & fear",
+     "src": "w026"
+    },
+    "g7w027": {
+     "o": 27,
+     "text": "timorous",
+     "pos": "adjective",
+     "def": "Showing fear and lack of confidence.",
+     "syn": "fearful, timid",
+     "ex": "A timorous voice answered from behind the door.",
+     "group": "Courage & fear",
+     "src": "w027"
+    },
+    "g7w028": {
+     "o": 28,
+     "text": "trepidation",
+     "pos": "noun",
+     "def": "A feeling of fear about something that may happen.",
+     "syn": "dread, apprehension",
+     "ex": "She opened her report card with trepidation.",
+     "group": "Courage & fear",
+     "src": "w028"
+    },
+    "g7w029": {
+     "o": 29,
+     "text": "undaunted",
+     "pos": "adjective",
+     "def": "Not discouraged by difficulty or danger.",
+     "syn": "unafraid, resolute",
+     "ex": "Undaunted by the rain, the team kept practicing.",
+     "group": "Courage & fear",
+     "src": "w029"
+    },
+    "g7w030": {
+     "o": 30,
+     "text": "foreboding",
+     "pos": "noun",
+     "def": "A feeling that something bad is going to happen.",
+     "syn": "dread, unease",
+     "ex": "Dark clouds filled the campers with foreboding.",
+     "group": "Courage & fear",
+     "src": "w030"
+    },
+    "g7w031": {
+     "o": 31,
+     "text": "jubilant",
+     "pos": "adjective",
+     "def": "Feeling or showing great joy.",
+     "syn": "overjoyed, triumphant",
+     "ex": "The jubilant fans cheered as the team won.",
+     "group": "Moods",
+     "src": "w031"
+    },
+    "g7w032": {
+     "o": 32,
+     "text": "despondent",
+     "pos": "adjective",
+     "def": "Without hope; very discouraged.",
+     "syn": "hopeless, downhearted",
+     "ex": "He was despondent after losing his dog.",
+     "group": "Moods",
+     "src": "w032"
+    },
+    "g7w033": {
+     "o": 33,
+     "text": "indignant",
+     "pos": "adjective",
+     "def": "Angry because something seems unfair.",
+     "syn": "offended, resentful",
+     "ex": "She was indignant when she was blamed for the mess.",
+     "group": "Moods",
+     "src": "w033"
+    },
+    "g7w034": {
+     "o": 34,
+     "text": "complacent",
+     "pos": "adjective",
+     "def": "Too pleased with yourself to see danger or the need to improve.",
+     "syn": "self-satisfied, smug",
+     "ex": "The complacent champions lost to a weaker team.",
+     "group": "Moods",
+     "src": "w034"
+    },
+    "g7w035": {
+     "o": 35,
+     "text": "wistful",
+     "pos": "adjective",
+     "def": "Quietly sad while wishing for something.",
+     "syn": "longing, nostalgic",
+     "ex": "He gave a wistful look at the old photographs.",
+     "group": "Moods",
+     "src": "w035"
+    },
+    "g7w036": {
+     "o": 36,
+     "text": "magnanimous",
+     "pos": "adjective",
+     "def": "Generous and forgiving, especially toward a rival.",
+     "syn": "generous, big-hearted",
+     "ex": "The magnanimous winner praised her opponent.",
+     "group": "Good character",
+     "src": "w036"
+    },
+    "g7w037": {
+     "o": 37,
+     "text": "conscientious",
+     "pos": "adjective",
+     "def": "Careful to do what is right and to do it well.",
+     "syn": "careful, dutiful",
+     "ex": "A conscientious student checks every answer.",
+     "group": "Good character",
+     "src": "w037"
+    },
+    "g7w038": {
+     "o": 38,
+     "text": "altruistic",
+     "pos": "adjective",
+     "def": "Caring about others more than yourself.",
+     "syn": "selfless, unselfish",
+     "ex": "Her altruistic act helped a family she had never met.",
+     "group": "Good character",
+     "src": "w038"
+    },
+    "g7w039": {
+     "o": 39,
+     "text": "gracious",
+     "pos": "adjective",
+     "def": "Kind, polite and generous.",
+     "syn": "courteous, warm",
+     "ex": "Our gracious host made everyone feel at home.",
+     "group": "Good character",
+     "src": "w039"
+    },
+    "g7w040": {
+     "o": 40,
+     "text": "prudent",
+     "pos": "adjective",
+     "def": "Careful and wise when making decisions.",
+     "syn": "sensible, wise",
+     "ex": "It is prudent to save some money for emergencies.",
+     "group": "Good character",
+     "src": "w040"
+    },
+    "g7w041": {
+     "o": 41,
+     "text": "belligerent",
+     "pos": "adjective",
+     "def": "Eager to fight or argue.",
+     "syn": "hostile, aggressive",
+     "ex": "The belligerent player argued with every call.",
+     "group": "Poor character",
+     "src": "w041"
+    },
+    "g7w042": {
+     "o": 42,
+     "text": "condescending",
+     "pos": "adjective",
+     "def": "Acting as if you are better or smarter than others.",
+     "syn": "patronizing, snobbish",
+     "ex": "His condescending tone annoyed the younger kids.",
+     "group": "Poor character",
+     "src": "w042"
+    },
+    "g7w043": {
+     "o": 43,
+     "text": "callous",
+     "pos": "adjective",
+     "def": "Not caring about other people's feelings.",
+     "syn": "heartless, unfeeling",
+     "ex": "It was callous to laugh when she fell.",
+     "group": "Poor character",
+     "src": "w043"
+    },
+    "g7w044": {
+     "o": 44,
+     "text": "vindictive",
+     "pos": "adjective",
+     "def": "Wanting to get revenge.",
+     "syn": "spiteful, vengeful",
+     "ex": "The vindictive villain plotted against the town.",
+     "group": "Poor character",
+     "src": "w044"
+    },
+    "g7w045": {
+     "o": 45,
+     "text": "pompous",
+     "pos": "adjective",
+     "def": "Acting more important than you are.",
+     "syn": "arrogant, self-important",
+     "ex": "The pompous mayor gave a long speech about himself.",
+     "group": "Poor character",
+     "src": "w045"
+    },
+    "g7w046": {
+     "o": 46,
+     "text": "alleviate",
+     "pos": "verb",
+     "def": "To make pain or a problem less severe.",
+     "syn": "ease, relieve",
+     "ex": "Ice can alleviate the swelling.",
+     "group": "Help & harm",
+     "src": "w046"
+    },
+    "g7w047": {
+     "o": 47,
+     "text": "exacerbate",
+     "pos": "verb",
+     "def": "To make a problem worse.",
+     "syn": "worsen, aggravate",
+     "ex": "Scratching will only exacerbate the rash.",
+     "group": "Help & harm",
+     "src": "w047"
+    },
+    "g7w048": {
+     "o": 48,
+     "text": "impede",
+     "pos": "verb",
+     "def": "To slow down or block progress.",
+     "syn": "hinder, obstruct",
+     "ex": "Fallen trees impede the rescue trucks.",
+     "group": "Help & harm",
+     "src": "w048"
+    },
+    "g7w049": {
+     "o": 49,
+     "text": "facilitate",
+     "pos": "verb",
+     "def": "To make something easier.",
+     "syn": "ease, assist",
+     "ex": "A map will facilitate our trip through the city.",
+     "group": "Help & harm",
+     "src": "w049"
+    },
+    "g7w050": {
+     "o": 50,
+     "text": "mitigate",
+     "pos": "verb",
+     "def": "To make something less harmful or serious.",
+     "syn": "lessen, soften",
+     "ex": "Planting trees can mitigate flooding.",
+     "group": "Help & harm",
+     "src": "w050"
+    },
+    "g7w051": {
+     "o": 51,
+     "text": "fluctuate",
+     "pos": "verb",
+     "def": "To rise and fall in an irregular way.",
+     "syn": "vary, swing",
+     "ex": "Temperatures fluctuate a lot in the desert.",
+     "group": "Change",
+     "src": "w051"
+    },
+    "g7w052": {
+     "o": 52,
+     "text": "metamorphosis",
+     "pos": "noun",
+     "def": "A complete change in form or nature.",
+     "syn": "transformation, change",
+     "ex": "A caterpillar goes through metamorphosis to become a butterfly.",
+     "group": "Change",
+     "src": "w052"
+    },
+    "g7w053": {
+     "o": 53,
+     "text": "augment",
+     "pos": "verb",
+     "def": "To make something larger or greater by adding to it.",
+     "syn": "increase, boost",
+     "ex": "She took a summer job to augment her savings.",
+     "group": "Change",
+     "src": "w053"
+    },
+    "g7w054": {
+     "o": 54,
+     "text": "diminish",
+     "pos": "verb",
+     "def": "To become or make smaller or less.",
+     "syn": "decrease, reduce",
+     "ex": "The noise began to diminish as the parade moved on.",
+     "group": "Change",
+     "src": "w054"
+    },
+    "g7w055": {
+     "o": 55,
+     "text": "overhaul",
+     "pos": "verb",
+     "def": "To examine and repair or improve something completely.",
+     "syn": "rebuild, renovate",
+     "ex": "The mechanic will overhaul the old engine.",
+     "group": "Change",
+     "src": "w055"
+    },
+    "g7w056": {
+     "o": 56,
+     "text": "instigate",
+     "pos": "verb",
+     "def": "To cause something to start, often something bad.",
+     "syn": "provoke, start",
+     "ex": "Who instigated the food fight?",
+     "group": "Start & stop",
+     "src": "w056"
+    },
+    "g7w057": {
+     "o": 57,
+     "text": "terminate",
+     "pos": "verb",
+     "def": "To bring to an end.",
+     "syn": "end, stop",
+     "ex": "The company may terminate the contract.",
+     "group": "Start & stop",
+     "src": "w057"
+    },
+    "g7w058": {
+     "o": 58,
+     "text": "culminate",
+     "pos": "verb",
+     "def": "To reach the highest point or final stage.",
+     "syn": "climax, peak",
+     "ex": "The festival will culminate in fireworks.",
+     "group": "Start & stop",
+     "src": "w058"
+    },
+    "g7w059": {
+     "o": 59,
+     "text": "adjourn",
+     "pos": "verb",
+     "def": "To end a meeting, often to continue it later.",
+     "syn": "recess, break off",
+     "ex": "The judge decided to adjourn until Monday.",
+     "group": "Start & stop",
+     "src": "w059"
+    },
+    "g7w060": {
+     "o": 60,
+     "text": "inaugurate",
+     "pos": "verb",
+     "def": "To begin something officially, with a ceremony.",
+     "syn": "launch, open",
+     "ex": "The town will inaugurate the new bridge on Friday.",
+     "group": "Start & stop",
+     "src": "w060"
+    },
+    "g7w061": {
+     "o": 61,
+     "text": "lucid",
+     "pos": "adjective",
+     "def": "Clear and easy to understand.",
+     "syn": "clear, coherent",
+     "ex": "Her lucid directions got us there without a wrong turn.",
+     "group": "Clear & unclear",
+     "src": "w061"
+    },
+    "g7w062": {
+     "o": 62,
+     "text": "cryptic",
+     "pos": "adjective",
+     "def": "Having a hidden or puzzling meaning.",
+     "syn": "mysterious, enigmatic",
+     "ex": "The note had a cryptic message written in code.",
+     "group": "Clear & unclear",
+     "src": "w062"
+    },
+    "g7w063": {
+     "o": 63,
+     "text": "explicit",
+     "pos": "adjective",
+     "def": "Stated clearly and in detail, leaving no doubt.",
+     "syn": "clear, direct",
+     "ex": "The rules were explicit: no phones at the table.",
+     "group": "Clear & unclear",
+     "src": "w063"
+    },
+    "g7w064": {
+     "o": 64,
+     "text": "convoluted",
+     "pos": "adjective",
+     "def": "So complicated that it is hard to follow.",
+     "syn": "complicated, tangled",
+     "ex": "The movie's convoluted plot confused everyone.",
+     "group": "Clear & unclear",
+     "src": "w064"
+    },
+    "g7w065": {
+     "o": 65,
+     "text": "elucidate",
+     "pos": "verb",
+     "def": "To make something clear by explaining it.",
+     "syn": "explain, clarify",
+     "ex": "The teacher drew a diagram to elucidate the idea.",
+     "group": "Clear & unclear",
+     "src": "w065"
+    },
+    "g7w066": {
+     "o": 66,
+     "text": "antiquated",
+     "pos": "adjective",
+     "def": "Old-fashioned and no longer suitable.",
+     "syn": "outdated, obsolete",
+     "ex": "The library replaced its antiquated computers.",
+     "group": "Old & new",
+     "src": "w066"
+    },
+    "g7w067": {
+     "o": 67,
+     "text": "novelty",
+     "pos": "noun",
+     "def": "The quality of being new and unusual; something new.",
+     "syn": "newness, originality",
+     "ex": "The novelty of the new game wore off after a week.",
+     "group": "Old & new",
+     "src": "w067"
+    },
+    "g7w068": {
+     "o": 68,
+     "text": "primitive",
+     "pos": "adjective",
+     "def": "Belonging to an early stage; simple and basic.",
+     "syn": "early, crude",
+     "ex": "Early people used primitive tools made of stone.",
+     "group": "Old & new",
+     "src": "w068"
+    },
+    "g7w069": {
+     "o": 69,
+     "text": "vintage",
+     "pos": "adjective",
+     "def": "Old and of high quality, from a past era.",
+     "syn": "classic, old-time",
+     "ex": "He restores vintage cars in his garage.",
+     "group": "Old & new",
+     "src": "w069"
+    },
+    "g7w070": {
+     "o": 70,
+     "text": "unprecedented",
+     "pos": "adjective",
+     "def": "Never done or known before.",
+     "syn": "unheard-of, new",
+     "ex": "The town saw unprecedented snowfall that winter.",
+     "group": "Old & new",
+     "src": "w070"
+    },
+    "g7w071": {
+     "o": 71,
+     "text": "veracity",
+     "pos": "noun",
+     "def": "Truthfulness; accuracy.",
+     "syn": "truth, accuracy",
+     "ex": "Reporters checked the veracity of the story.",
+     "group": "Truth & tricks",
+     "src": "w071"
+    },
+    "g7w072": {
+     "o": 72,
+     "text": "fabricate",
+     "pos": "verb",
+     "def": "To make up something false; also, to build.",
+     "syn": "invent, make up",
+     "ex": "He tried to fabricate an excuse for being late.",
+     "group": "Truth & tricks",
+     "src": "w072"
+    },
+    "g7w073": {
+     "o": 73,
+     "text": "duplicity",
+     "pos": "noun",
+     "def": "Dishonest behavior meant to trick someone.",
+     "syn": "deceit, trickery",
+     "ex": "The spy's duplicity was finally discovered.",
+     "group": "Truth & tricks",
+     "src": "w073"
+    },
+    "g7w074": {
+     "o": 74,
+     "text": "credible",
+     "pos": "adjective",
+     "def": "Able to be believed.",
+     "syn": "believable, plausible",
+     "ex": "She gave a credible explanation for the noise.",
+     "group": "Truth & tricks",
+     "src": "w074"
+    },
+    "g7w075": {
+     "o": 75,
+     "text": "facade",
+     "pos": "noun",
+     "def": "A false appearance; also, the front of a building.",
+     "syn": "front, mask",
+     "ex": "His cheerful facade hid how nervous he was.",
+     "group": "Truth & tricks",
+     "src": "w075"
+    },
+    "g7w076": {
+     "o": 76,
+     "text": "concur",
+     "pos": "verb",
+     "def": "To agree.",
+     "syn": "agree, accept",
+     "ex": "The doctors concur that rest is the best treatment.",
+     "group": "Agree & argue",
+     "src": "w076"
+    },
+    "g7w077": {
+     "o": 77,
+     "text": "dissent",
+     "pos": "noun",
+     "def": "Disagreement with an official or popular idea.",
+     "syn": "disagreement, objection",
+     "ex": "There was some dissent among the members about the new rule.",
+     "group": "Agree & argue",
+     "src": "w077"
+    },
+    "g7w078": {
+     "o": 78,
+     "text": "reconcile",
+     "pos": "verb",
+     "def": "To make friendly again after an argument.",
+     "syn": "reunite, make peace",
+     "ex": "The two friends finally reconciled after their quarrel.",
+     "group": "Agree & argue",
+     "src": "w078"
+    },
+    "g7w079": {
+     "o": 79,
+     "text": "contentious",
+     "pos": "adjective",
+     "def": "Causing or likely to cause arguments.",
+     "syn": "controversial, disputed",
+     "ex": "The new parking rule was a contentious topic.",
+     "group": "Agree & argue",
+     "src": "w079"
+    },
+    "g7w080": {
+     "o": 80,
+     "text": "rebut",
+     "pos": "verb",
+     "def": "To prove that a claim is false, or argue against it.",
+     "syn": "refute, counter",
+     "ex": "The debater used facts to rebut each point.",
+     "group": "Agree & argue",
+     "src": "w080"
+    },
+    "g7w081": {
+     "o": 81,
+     "text": "formidable",
+     "pos": "adjective",
+     "def": "Causing fear or respect because of great strength.",
+     "syn": "powerful, intimidating",
+     "ex": "The champion was a formidable opponent.",
+     "group": "Strong & weak",
+     "src": "w081"
+    },
+    "g7w082": {
+     "o": 82,
+     "text": "tenacious",
+     "pos": "adjective",
+     "def": "Holding on firmly; not giving up.",
+     "syn": "persistent, determined",
+     "ex": "The tenacious climber reached the summit on her third try.",
+     "group": "Strong & weak",
+     "src": "w082"
+    },
+    "g7w083": {
+     "o": 83,
+     "text": "impervious",
+     "pos": "adjective",
+     "def": "Not affected by something; not letting something through.",
+     "syn": "resistant, unaffected",
+     "ex": "The jacket is impervious to rain.",
+     "group": "Strong & weak",
+     "src": "w083"
+    },
+    "g7w084": {
+     "o": 84,
+     "text": "infirm",
+     "pos": "adjective",
+     "def": "Weak from age or illness.",
+     "syn": "frail, sickly",
+     "ex": "Volunteers bring meals to infirm neighbors.",
+     "group": "Strong & weak",
+     "src": "w084"
+    },
+    "g7w085": {
+     "o": 85,
+     "text": "potent",
+     "pos": "adjective",
+     "def": "Having great power or strength.",
+     "syn": "powerful, strong",
+     "ex": "The medicine is potent, so take only one pill.",
+     "group": "Strong & weak",
+     "src": "w085"
+    },
+    "g7w086": {
+     "o": 86,
+     "text": "topography",
+     "pos": "noun",
+     "def": "The shape and features of the land in an area.",
+     "syn": "terrain, landscape",
+     "ex": "The map shows the topography of the mountains.",
+     "group": "Land & place",
+     "src": "w086"
+    },
+    "g7w087": {
+     "o": 87,
+     "text": "arid",
+     "pos": "adjective",
+     "def": "Very dry, with little rain.",
+     "syn": "dry, parched",
+     "ex": "Cactuses grow well in arid regions.",
+     "group": "Land & place",
+     "src": "w087"
+    },
+    "g7w088": {
+     "o": 88,
+     "text": "panorama",
+     "pos": "noun",
+     "def": "A wide view of a large area.",
+     "syn": "vista, view",
+     "ex": "The tower gave us a panorama of the whole city.",
+     "group": "Land & place",
+     "src": "w088"
+    },
+    "g7w089": {
+     "o": 89,
+     "text": "secluded",
+     "pos": "adjective",
+     "def": "Hidden away from other people.",
+     "syn": "isolated, private",
+     "ex": "They camped in a secluded valley.",
+     "group": "Land & place",
+     "src": "w089"
+    },
+    "g7w090": {
+     "o": 90,
+     "text": "expanse",
+     "pos": "noun",
+     "def": "A wide, open area of land, sea or sky.",
+     "syn": "stretch, sweep",
+     "ex": "An expanse of ice covered the lake.",
+     "group": "Land & place",
+     "src": "w090"
+    },
+    "g7w091": {
+     "o": 91,
+     "text": "protagonist",
+     "pos": "noun",
+     "def": "The main character in a story.",
+     "syn": "hero, lead",
+     "ex": "The protagonist of the novel is a young inventor.",
+     "group": "People",
+     "src": "w091"
+    },
+    "g7w092": {
+     "o": 92,
+     "text": "mentor",
+     "pos": "noun",
+     "def": "A trusted person who guides someone with less experience.",
+     "syn": "adviser, coach",
+     "ex": "Her piano teacher became her mentor.",
+     "group": "People",
+     "src": "w092"
+    },
+    "g7w093": {
+     "o": 93,
+     "text": "benefactor",
+     "pos": "noun",
+     "def": "A person who gives money or help to others.",
+     "syn": "donor, supporter",
+     "ex": "A generous benefactor paid for the new playground.",
+     "group": "People",
+     "src": "w093"
+    },
+    "g7w094": {
+     "o": 94,
+     "text": "envoy",
+     "pos": "noun",
+     "def": "A messenger or representative sent on a mission.",
+     "syn": "ambassador, delegate",
+     "ex": "The king sent an envoy to the neighboring land.",
+     "group": "People",
+     "src": "w094"
+    },
+    "g7w095": {
+     "o": 95,
+     "text": "comrade",
+     "pos": "noun",
+     "def": "A close companion who shares your work or experiences.",
+     "syn": "companion, friend",
+     "ex": "The soldiers wrote to their old comrades for years.",
+     "group": "People",
+     "src": "w095"
+    },
+    "g7w096": {
+     "o": 96,
+     "text": "arduous",
+     "pos": "adjective",
+     "def": "Needing a lot of effort; very hard.",
+     "syn": "difficult, strenuous",
+     "ex": "The arduous climb took six hours.",
+     "group": "Effort",
+     "src": "w096"
+    },
+    "g7w097": {
+     "o": 97,
+     "text": "exert",
+     "pos": "verb",
+     "def": "To use strength or effort.",
+     "syn": "apply, use",
+     "ex": "You have to exert a lot of force to open the old door.",
+     "group": "Effort",
+     "src": "w097"
+    },
+    "g7w098": {
+     "o": 98,
+     "text": "feat",
+     "pos": "noun",
+     "def": "An achievement that takes great skill or strength.",
+     "syn": "accomplishment, achievement",
+     "ex": "Climbing the tallest peak was an amazing feat.",
+     "group": "Effort",
+     "src": "w098"
+    },
+    "g7w099": {
+     "o": 99,
+     "text": "laborious",
+     "pos": "adjective",
+     "def": "Taking much time and hard work.",
+     "syn": "tiring, painstaking",
+     "ex": "Copying the book by hand was a laborious job.",
+     "group": "Effort",
+     "src": "w099"
+    },
+    "g7w100": {
+     "o": 100,
+     "text": "persistent",
+     "pos": "adjective",
+     "def": "Continuing firmly in spite of problems.",
+     "syn": "determined, relentless",
+     "ex": "The persistent puppy kept asking for treats.",
+     "group": "Effort",
+     "src": "w100"
+    },
+    "g7w101": {
+     "o": 101,
+     "text": "precarious",
+     "pos": "adjective",
+     "def": "Not secure; likely to fall or fail.",
+     "syn": "unstable, risky",
+     "ex": "The vase sat in a precarious spot on the edge of the shelf.",
+     "group": "Danger & safety",
+     "src": "w101"
+    },
+    "g7w102": {
+     "o": 102,
+     "text": "imminent",
+     "pos": "adjective",
+     "def": "About to happen very soon.",
+     "syn": "approaching, near",
+     "ex": "The dark sky warned of an imminent storm.",
+     "group": "Danger & safety",
+     "src": "w102"
+    },
+    "g7w103": {
+     "o": 103,
+     "text": "jeopardize",
+     "pos": "verb",
+     "def": "To put something in danger.",
+     "syn": "endanger, risk",
+     "ex": "Staying up late could jeopardize your performance tomorrow.",
+     "group": "Danger & safety",
+     "src": "w103"
+    },
+    "g7w104": {
+     "o": 104,
+     "text": "safeguard",
+     "pos": "verb",
+     "def": "To protect from harm.",
+     "syn": "protect, shield",
+     "ex": "Passwords safeguard your private information.",
+     "group": "Danger & safety",
+     "src": "w104"
+    },
+    "g7w105": {
+     "o": 105,
+     "text": "hazardous",
+     "pos": "adjective",
+     "def": "Risky; dangerous.",
+     "syn": "dangerous, unsafe",
+     "ex": "The icy roads were hazardous for drivers.",
+     "group": "Danger & safety",
+     "src": "w105"
+    },
+    "g7w106": {
+     "o": 106,
+     "text": "peruse",
+     "pos": "verb",
+     "def": "To read or examine something carefully.",
+     "syn": "study, examine",
+     "ex": "She perused the menu before ordering.",
+     "group": "Looking",
+     "src": "w106"
+    },
+    "g7w107": {
+     "o": 107,
+     "text": "conspicuous",
+     "pos": "adjective",
+     "def": "Easy to notice; standing out.",
+     "syn": "noticeable, obvious",
+     "ex": "His bright orange hat was conspicuous in the crowd.",
+     "group": "Looking",
+     "src": "w107"
+    },
+    "g7w108": {
+     "o": 108,
+     "text": "inconspicuous",
+     "pos": "adjective",
+     "def": "Not easy to notice.",
+     "syn": "unnoticeable, hidden",
+     "ex": "The spy tried to look inconspicuous in the busy station.",
+     "group": "Looking",
+     "src": "w108"
+    },
+    "g7w109": {
+     "o": 109,
+     "text": "discern",
+     "pos": "verb",
+     "def": "To notice or tell apart something that is not obvious.",
+     "syn": "detect, distinguish",
+     "ex": "It was hard to discern the path in the fog.",
+     "group": "Looking",
+     "src": "w109"
+    },
+    "g7w110": {
+     "o": 110,
+     "text": "vantage",
+     "pos": "noun",
+     "def": "A place or position that gives a good view.",
+     "syn": "viewpoint, lookout",
+     "ex": "From our vantage on the hill, we watched the race.",
+     "group": "Looking",
+     "src": "w110"
+    },
+    "g7w111": {
+     "o": 111,
+     "text": "paramount",
+     "pos": "adjective",
+     "def": "More important than anything else.",
+     "syn": "supreme, foremost",
+     "ex": "Safety is paramount on a field trip.",
+     "group": "Importance",
+     "src": "w111"
+    },
+    "g7w112": {
+     "o": 112,
+     "text": "pivotal",
+     "pos": "adjective",
+     "def": "Very important because other things depend on it.",
+     "syn": "crucial, key",
+     "ex": "The last goal was the pivotal moment of the game.",
+     "group": "Importance",
+     "src": "w112"
+    },
+    "g7w113": {
+     "o": 113,
+     "text": "superfluous",
+     "pos": "adjective",
+     "def": "More than is needed; unnecessary.",
+     "syn": "extra, needless",
+     "ex": "Cut the superfluous words from your essay.",
+     "group": "Importance",
+     "src": "w113"
+    },
+    "g7w114": {
+     "o": 114,
+     "text": "inconsequential",
+     "pos": "adjective",
+     "def": "Not important.",
+     "syn": "trivial, minor",
+     "ex": "The typo was inconsequential, so we left it.",
+     "group": "Importance",
+     "src": "w114"
+    },
+    "g7w115": {
+     "o": 115,
+     "text": "salient",
+     "pos": "adjective",
+     "def": "Most noticeable or important.",
+     "syn": "main, prominent",
+     "ex": "List the salient points of the article.",
+     "group": "Importance",
+     "src": "w115"
+    },
+    "g7w116": {
+     "o": 116,
+     "text": "anomaly",
+     "pos": "noun",
+     "def": "Something that is different from what is normal or expected.",
+     "syn": "oddity, exception",
+     "ex": "A warm day in January is an anomaly here.",
+     "group": "Common & unusual",
+     "src": "w116"
+    },
+    "g7w117": {
+     "o": 117,
+     "text": "prevalent",
+     "pos": "adjective",
+     "def": "Common or widespread.",
+     "syn": "widespread, common",
+     "ex": "Colds are prevalent in winter.",
+     "group": "Common & unusual",
+     "src": "w117"
+    },
+    "g7w118": {
+     "o": 118,
+     "text": "eccentric",
+     "pos": "adjective",
+     "def": "Unusual in a way that is odd but often harmless.",
+     "syn": "quirky, odd",
+     "ex": "The eccentric artist painted only with his fingers.",
+     "group": "Common & unusual",
+     "src": "w118"
+    },
+    "g7w119": {
+     "o": 119,
+     "text": "ubiquitous",
+     "pos": "adjective",
+     "def": "Found everywhere.",
+     "syn": "everywhere, universal",
+     "ex": "Smartphones have become ubiquitous.",
+     "group": "Common & unusual",
+     "src": "w119"
+    },
+    "g7w120": {
+     "o": 120,
+     "text": "idiosyncrasy",
+     "pos": "noun",
+     "def": "An odd habit or way of behaving that belongs to one person.",
+     "syn": "quirk, peculiarity",
+     "ex": "Eating cereal with a fork is his strangest idiosyncrasy.",
+     "group": "Common & unusual",
+     "src": "w120"
+    },
+    "g7w121": {
+     "o": 121,
+     "text": "bluff",
+     "pos": "noun",
+     "def": "A steep cliff; also, a trick of pretending to be stronger or surer than you are.",
+     "syn": "cliff; pretense",
+     "ex": "The cabin sits on a bluff above the river.",
+     "group": "Two-meaning words",
+     "src": "w121"
+    },
+    "g7w122": {
+     "o": 122,
+     "text": "compound",
+     "pos": "noun",
+     "def": "A substance made of two or more elements; also, a fenced group of buildings.",
+     "syn": "mixture; enclosure",
+     "ex": "Water is a compound of hydrogen and oxygen.",
+     "group": "Two-meaning words",
+     "src": "w122"
+    },
+    "g7w123": {
+     "o": 123,
+     "text": "wound",
+     "pos": "noun",
+     "def": "An injury to the body; also, the past of wind (wound the string).",
+     "syn": "injury; coiled",
+     "ex": "The nurse cleaned the wound on his knee.",
+     "group": "Two-meaning words",
+     "src": "w123"
+    },
+    "g7w124": {
+     "o": 124,
+     "text": "console",
+     "pos": "verb",
+     "def": "To comfort someone who is sad; as a noun, a control panel.",
+     "syn": "comfort; control panel",
+     "ex": "She tried to console her friend after the loss.",
+     "group": "Two-meaning words",
+     "src": "w124"
+    },
+    "g7w125": {
+     "o": 125,
+     "text": "digest",
+     "pos": "verb",
+     "def": "To break down food in the body; also, to think over information.",
+     "syn": "absorb; take in",
+     "ex": "It takes hours to digest a big meal.",
      "group": "Two-meaning words",
      "src": "w125"
     }
