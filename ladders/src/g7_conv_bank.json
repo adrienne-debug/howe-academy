@@ -1,0 +1,1702 @@
+{
+ "c001": {
+  "o": 1,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "acommodate",
+   "calendar",
+   "cemetery",
+   "foreign",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "acommodate → accommodate · two c's and two m's"
+ },
+ "c002": {
+  "o": 2,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The coach asked",
+   "who we wanted",
+   "to lead the warm-up.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "whom we wanted — we wanted him, so whom"
+ },
+ "c003": {
+  "o": 3,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "receipt",
+   "existance",
+   "height",
+   "leisure",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "existance → existence · -ence, like exist-ence"
+ },
+ "c004": {
+  "o": 4,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "To who",
+   "should I send",
+   "the finished report?",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "To whom — after to, use whom"
+ },
+ "c005": {
+  "o": 5,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "privilege",
+   "schedule",
+   "maintainance",
+   "parallel",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "maintainance → maintenance · maintain drops its i: main-te-nance"
+ },
+ "c006": {
+  "o": 6,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "conscience",
+   "weird",
+   "thorough",
+   "embarass",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "embarass → embarrass · two r's and two s's"
+ },
+ "c007": {
+  "o": 7,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The new rule",
+   "will effect",
+   "everyone in the club.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "will affect — affect is the action, effect is the result"
+ },
+ "c008": {
+  "o": 8,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "noticeable",
+   "mischievous",
+   "occurrence",
+   "colleague",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c009": {
+  "o": 9,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The storm had",
+   "a big affect",
+   "on the harvest.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "a big effect — effect is the thing that happens"
+ },
+ "c010": {
+  "o": 10,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "millenium",
+   "restaurant",
+   "vacuum",
+   "twelfth",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "millenium → millennium · two l's and two n's"
+ },
+ "c011": {
+  "o": 11,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "jewelry",
+   "judgement",
+   "knowledge",
+   "lieutenant",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: judgment and judgement are both accepted; all four are right"
+ },
+ "c012": {
+  "o": 12,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "This line is for",
+   "customers with",
+   "less than ten items.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "fewer than ten items — fewer for things you can count"
+ },
+ "c013": {
+  "o": 13,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "harass",
+   "immediately",
+   "occassion",
+   "pastime",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "occassion → occasion · one s in the middle"
+ },
+ "c014": {
+  "o": 14,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "We had fewer",
+   "rain this spring",
+   "than last year.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "less rain — less for things you can't count"
+ },
+ "c015": {
+  "o": 15,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "rhyme",
+   "questionaire",
+   "referred",
+   "seize",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "questionaire → questionnaire · two n's"
+ },
+ "c016": {
+  "o": 16,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "sergeant",
+   "siege",
+   "supersede",
+   "threshhold",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "threshhold → threshold · only one h in the middle"
+ },
+ "c017": {
+  "o": 17,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "After lunch",
+   "I like to",
+   "lay on the couch.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "lie on the couch — lie means rest; lay means put something down"
+ },
+ "c018": {
+  "o": 18,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "tyranny",
+   "vengeance",
+   "withold",
+   "whether",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "withold → withhold · with + hold keeps both h's"
+ },
+ "c019": {
+  "o": 19,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Please lie",
+   "the folders",
+   "on my desk.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "Please lay — lay means put something down"
+ },
+ "c020": {
+  "o": 20,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "recomend",
+   "relevant",
+   "repetition",
+   "resistance",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "recomend → recommend · one c, two m's"
+ },
+ "c021": {
+  "o": 21,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "perseverence",
+   "publicly",
+   "ridiculous",
+   "playwright",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "perseverence → perseverance · -ance at the end"
+ },
+ "c022": {
+  "o": 22,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Each of the players",
+   "have their own",
+   "locker.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "has — each is one, so has"
+ },
+ "c023": {
+  "o": 23,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "foriegn",
+   "fluorescent",
+   "fourth",
+   "grammar",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "foriegn → foreign · e before i in foreign"
+ },
+ "c024": {
+  "o": 24,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Neither the coach",
+   "nor the players",
+   "was ready.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "were ready — with neither/nor, match the closer word (players)"
+ },
+ "c025": {
+  "o": 25,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "hygiene",
+   "independant",
+   "intelligence",
+   "humorous",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "independant → independent · -ent at the end"
+ },
+ "c026": {
+  "o": 26,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "criticize",
+   "disappoint",
+   "conscious",
+   "exagerate",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "exagerate → exaggerate · two g's"
+ },
+ "c027": {
+  "o": 27,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Between you and I,",
+   "the test",
+   "was easy.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "Between you and me — after between, use me"
+ },
+ "c028": {
+  "o": 28,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "possession",
+   "preferred",
+   "unnecessary",
+   "tyrany",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "tyrany → tyranny · two n's"
+ },
+ "c029": {
+  "o": 29,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Him and his sister",
+   "walked to the library",
+   "after school.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "He and his sister — he walked, so he"
+ },
+ "c030": {
+  "o": 30,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "apparant",
+   "argument",
+   "believe",
+   "beginning",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "apparant → apparent · -ent at the end"
+ },
+ "c031": {
+  "o": 31,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "definitely",
+   "desperate",
+   "dilemma",
+   "environment",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c032": {
+  "o": 32,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The team",
+   "celebrated",
+   "its first win.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — the team is one group, so its"
+ },
+ "c033": {
+  "o": 33,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "liaison",
+   "library",
+   "lisence",
+   "lightning",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "lisence → license · c then s: li-cense"
+ },
+ "c034": {
+  "o": 34,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "If I was",
+   "the captain,",
+   "I would change the plan.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "If I were — use were for a wish or something not true"
+ },
+ "c035": {
+  "o": 35,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "manuever",
+   "misspell",
+   "mysterious",
+   "necessary",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "manuever → maneuver · eu in the middle: ma-neu-ver"
+ },
+ "c036": {
+  "o": 36,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "temperature",
+   "tommorow",
+   "truly",
+   "surprise",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "tommorow → tomorrow · one m, two r's"
+ },
+ "c037": {
+  "o": 37,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "She plays",
+   "the piano",
+   "really good.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "really well — well tells how she plays"
+ },
+ "c038": {
+  "o": 38,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "committed",
+   "commitment",
+   "commission",
+   "comittee",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "comittee → committee · two m's, two t's, two e's"
+ },
+ "c039": {
+  "o": 39,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I feel",
+   "bad about",
+   "missing your game.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — feel bad describes how you feel"
+ },
+ "c040": {
+  "o": 40,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "achievement",
+   "acquire",
+   "aquaintance",
+   "address",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "aquaintance → acquaintance · acqu- like acquire"
+ },
+ "c041": {
+  "o": 41,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "camouflage",
+   "catagory",
+   "changeable",
+   "collectible",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "catagory → category · e in the middle: cat-e-go-ry"
+ },
+ "c042": {
+  "o": 42,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The dog wagged",
+   "it's tail",
+   "when we came home.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "its tail — its shows belonging; it's means it is"
+ },
+ "c043": {
+  "o": 43,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "conscientious",
+   "consensus",
+   "controversy",
+   "convenience",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c044": {
+  "o": 44,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Their going",
+   "to the museum",
+   "on Saturday.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "They're going — they're means they are"
+ },
+ "c045": {
+  "o": 45,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "desperate",
+   "dissapear",
+   "discipline",
+   "drunkenness",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "dissapear → disappear · dis + appear: one s, two p's"
+ },
+ "c046": {
+  "o": 46,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "ecstasy",
+   "eighth",
+   "equipment",
+   "existance",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "existance → existence · -ence at the end"
+ },
+ "c047": {
+  "o": 47,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The principal,",
+   "along with the teachers,",
+   "are coming to the play.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "is coming — along with doesn't change the subject (principal)"
+ },
+ "c048": {
+  "o": 48,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "fiery",
+   "familiar",
+   "Febuary",
+   "finally",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "Febuary → February · say the first r: Feb-ru-ary"
+ },
+ "c049": {
+  "o": 49,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "There's three",
+   "apples left",
+   "in the bowl.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "There are three — three apples, so are"
+ },
+ "c050": {
+  "o": 50,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "gauge",
+   "generally",
+   "goverment",
+   "guarantee",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "goverment → government · govern + ment"
+ },
+ "c051": {
+  "o": 51,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "harrass",
+   "height",
+   "heroes",
+   "hierarchy",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "harrass → harass · one r, two s's"
+ },
+ "c052": {
+  "o": 52,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I should of",
+   "brought my jacket",
+   "to the game.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "should have — never should of"
+ },
+ "c053": {
+  "o": 53,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "ignorance",
+   "illustrate",
+   "immitate",
+   "incidentally",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "immitate → imitate · one m"
+ },
+ "c054": {
+  "o": 54,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "We could have",
+   "gone earlier",
+   "if we had known.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake"
+ },
+ "c055": {
+  "o": 55,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "inoculate",
+   "intelligence",
+   "interrupt",
+   "irrelevent",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "irrelevent → irrelevant · -ant at the end"
+ },
+ "c056": {
+  "o": 56,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "kernel",
+   "knowledgable",
+   "laboratory",
+   "leisure",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "knowledgable → knowledgeable · keep the e: knowledge + able"
+ },
+ "c057": {
+  "o": 57,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The reason is",
+   "because the bus",
+   "was late.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "The reason is that — the reason is already says because"
+ },
+ "c058": {
+  "o": 58,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "mathematics",
+   "medieval",
+   "memento",
+   "millionaire",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c059": {
+  "o": 59,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Running down the hall,",
+   "my backpack",
+   "fell open.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "I felt my backpack fall open — the backpack wasn't running"
+ },
+ "c060": {
+  "o": 60,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "neighbor",
+   "neice",
+   "noticeable",
+   "nuisance",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "neice → niece · i before e"
+ },
+ "c061": {
+  "o": 61,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "occasionally",
+   "ommission",
+   "occurred",
+   "opportunity",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "ommission → omission · one m, two s's"
+ },
+ "c062": {
+  "o": 62,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Me and Jordan",
+   "are working",
+   "on the project together.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "Jordan and I — I am working, and name the other person first"
+ },
+ "c063": {
+  "o": 63,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "pamphlet",
+   "paralel",
+   "particular",
+   "pastime",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "paralel → parallel · two l's, then one"
+ },
+ "c064": {
+  "o": 64,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Anyone who finishes",
+   "early may",
+   "read their book quietly.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — their may stand for one person in everyday writing"
+ },
+ "c065": {
+  "o": 65,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "perceive",
+   "performance",
+   "persistant",
+   "personnel",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "persistant → persistent · -ent at the end"
+ },
+ "c066": {
+  "o": 66,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "pidgeon",
+   "phenomenon",
+   "physical",
+   "possession",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "pidgeon → pigeon · no d in pigeon"
+ },
+ "c067": {
+  "o": 67,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Who's turn",
+   "is it",
+   "to feed the fish?",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "Whose turn — whose shows belonging; who's means who is"
+ },
+ "c068": {
+  "o": 68,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "precede",
+   "presence",
+   "principal",
+   "priviledge",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "priviledge → privilege · no d in privilege"
+ },
+ "c069": {
+  "o": 69,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The book",
+   "was laying",
+   "on the floor all week.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "was lying — the book rests there, so lie (lying)"
+ },
+ "c070": {
+  "o": 70,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "proceedure",
+   "psychology",
+   "pursue",
+   "quarantine",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "proceedure → procedure · proceed loses an e in procedure"
+ },
+ "c071": {
+  "o": 71,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "receive",
+   "recognize",
+   "religious",
+   "refered",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "refered → referred · stress on -fer, so double the r"
+ },
+ "c072": {
+  "o": 72,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Yesterday I",
+   "laid down",
+   "for a short nap.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "lay down — the past of lie is lay"
+ },
+ "c073": {
+  "o": 73,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "remembrance",
+   "reminisce",
+   "repetition",
+   "resemblence",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "resemblence → resemblance · -ance at the end"
+ },
+ "c074": {
+  "o": 74,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The hen",
+   "has laid",
+   "three eggs today.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — the hen put the eggs down, so laid"
+ },
+ "c075": {
+  "o": 75,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "rhythm",
+   "ridiculous",
+   "sacrifice",
+   "safety",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c076": {
+  "o": 76,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "scissors",
+   "sentance",
+   "secretary",
+   "separate",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "sentance → sentence · -ence at the end"
+ },
+ "c077": {
+  "o": 77,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I could care less",
+   "about who wins",
+   "the trophy.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "couldn't care less — you can't care any less"
+ },
+ "c078": {
+  "o": 78,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "sincerely",
+   "souvenir",
+   "sophmore",
+   "specifically",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "sophmore → sophomore · say the middle o: soph-o-more"
+ },
+ "c079": {
+  "o": 79,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "We were all",
+   "surprised when",
+   "the principle walked in.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "the principal — the principal is the person in charge; a principle is a rule"
+ },
+ "c080": {
+  "o": 80,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "strength",
+   "subtle",
+   "succeed",
+   "suprise",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "suprise → surprise · sur- with an r"
+ },
+ "c081": {
+  "o": 81,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "tendancy",
+   "technique",
+   "temperament",
+   "theory",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "tendancy → tendency · -ency at the end"
+ },
+ "c082": {
+  "o": 82,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The data",
+   "from both experiments",
+   "shows the same thing.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — data can take is or shows in everyday writing"
+ },
+ "c083": {
+  "o": 83,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "tomato",
+   "tongue",
+   "tradgedy",
+   "truly",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "tradgedy → tragedy · no d in tragedy"
+ },
+ "c084": {
+  "o": 84,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Irregardless of the weather,",
+   "the game",
+   "will go on.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "Regardless — irregardless isn't standard"
+ },
+ "c085": {
+  "o": 85,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "unanimous",
+   "unforseen",
+   "usable",
+   "usually",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "unforseen → unforeseen · fore + seen"
+ },
+ "c086": {
+  "o": 86,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "vacuum",
+   "vegetable",
+   "vehicle",
+   "vicious",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c087": {
+  "o": 87,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The jury",
+   "has reached",
+   "its verdict.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake"
+ },
+ "c088": {
+  "o": 88,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "wierd",
+   "welfare",
+   "wherever",
+   "whistle",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "wierd → weird · e before i in weird"
+ },
+ "c089": {
+  "o": 89,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The dog",
+   "sat besides",
+   "its owner.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "sat beside — beside means next to; besides means also"
+ },
+ "c090": {
+  "o": 90,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "acceptible",
+   "accommodate",
+   "acquit",
+   "across",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "acceptible → acceptable · accept + able"
+ },
+ "c091": {
+  "o": 91,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "basically",
+   "beautiful",
+   "believe",
+   "beggining",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "beggining → beginning · one g, then double n"
+ },
+ "c092": {
+  "o": 92,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "We went further",
+   "down the trail",
+   "than ever before.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "farther — farther is for real distance"
+ },
+ "c093": {
+  "o": 93,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "calendar",
+   "cemetary",
+   "changeable",
+   "chief",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "cemetary → cemetery · three e's: cem-e-ter-y"
+ },
+ "c094": {
+  "o": 94,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Let's discuss",
+   "this further",
+   "tomorrow.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — further is for more of something, not miles"
+ },
+ "c095": {
+  "o": 95,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "colum",
+   "coming",
+   "commission",
+   "competition",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "colum → column · a silent n at the end"
+ },
+ "c096": {
+  "o": 96,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "deceive",
+   "definately",
+   "defendant",
+   "dependent",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "definately → definitely · finite is inside: de-fin-ite-ly"
+ },
+ "c097": {
+  "o": 97,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Its been",
+   "a long day",
+   "for everyone.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "It's been — it's means it has"
+ },
+ "c098": {
+  "o": 98,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "eligible",
+   "embarrassment",
+   "enviroment",
+   "especially",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "enviroment → environment · environ + ment"
+ },
+ "c099": {
+  "o": 99,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The prize",
+   "was split between",
+   "the three winners.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "split among — among for three or more"
+ },
+ "c100": {
+  "o": 100,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "familiar",
+   "fascinating",
+   "finaly",
+   "foreign",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "finaly → finally · final + ly"
+ },
+ "c101": {
+  "o": 101,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "glamorous",
+   "gorgeous",
+   "guidance",
+   "gratefull",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "gratefull → grateful · -ful has one l"
+ },
+ "c102": {
+  "o": 102,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Please bring",
+   "this note",
+   "to your teacher when you go.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "take this note — take is for carrying away from here"
+ },
+ "c103": {
+  "o": 103,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "hindrance",
+   "hoping",
+   "humorous",
+   "hypocrisy",
+   "(No mistake)"
+  ],
+  "ans": "E",
+  "rule": "No mistake: all four are spelled right"
+ },
+ "c104": {
+  "o": 104,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Can I",
+   "borrow you",
+   "a pencil?",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "lend you — you lend to someone; you borrow from them"
+ },
+ "c105": {
+  "o": 105,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "illegible",
+   "imaginary",
+   "immediatly",
+   "incredible",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "immediatly → immediately · keep the e: immediate + ly"
+ },
+ "c106": {
+  "o": 106,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "jealousy",
+   "journey",
+   "judgment",
+   "justifyable",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "justifyable → justifiable · change y to i before -able"
+ },
+ "c107": {
+  "o": 107,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The amount of people",
+   "at the concert",
+   "was huge.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "The number of people — number for things you can count"
+ },
+ "c108": {
+  "o": 108,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "laboratory",
+   "liesure",
+   "lightning",
+   "loneliness",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "liesure → leisure · ei in leisure"
+ },
+ "c109": {
+  "o": 109,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "A lot of students",
+   "signed up",
+   "for the trip.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — a lot is two words"
+ },
+ "c110": {
+  "o": 110,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "miniature",
+   "minuscule",
+   "mischievious",
+   "misspell",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "mischievious → mischievous · only three syllables: mis-chie-vous"
+ },
+ "c111": {
+  "o": 111,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "necessary",
+   "negotiate",
+   "nieghbor",
+   "ninety",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "nieghbor → neighbor · ei says long a, as in eight"
+ },
+ "c112": {
+  "o": 112,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I was suppose to",
+   "call you",
+   "after dinner.",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "supposed to — add the d"
+ },
+ "c113": {
+  "o": 113,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "obedience",
+   "obstacle",
+   "occurence",
+   "official",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "occurence → occurrence · two c's and two r's"
+ },
+ "c114": {
+  "o": 114,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "She did",
+   "real well",
+   "on her science test.",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "really well — really goes with well"
+ },
+ "c115": {
+  "o": 115,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "parliament",
+   "peculiar",
+   "permanant",
+   "persuade",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "permanant → permanent · -ent at the end"
+ },
+ "c116": {
+  "o": 116,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "questionnaire",
+   "quiet",
+   "quite",
+   "quizes",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "quizes → quizzes · double the z before -es"
+ },
+ "c117": {
+  "o": 117,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Whom do you think",
+   "will win",
+   "the election?",
+   "(No mistake)"
+  ],
+  "ans": "A",
+  "rule": "Who — who will win, so who"
+ },
+ "c118": {
+  "o": 118,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "receipt",
+   "reccommend",
+   "reference",
+   "regretted",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "reccommend → recommend · one c, two m's"
+ },
+ "c119": {
+  "o": 119,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "They gave the awards",
+   "to Kim and myself",
+   "at the assembly.",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "to Kim and me — use myself only after I did something to myself"
+ },
+ "c120": {
+  "o": 120,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "schedule",
+   "scissors",
+   "seperate",
+   "sergeant",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "seperate → separate · there is a rat in sep-a-rate"
+ },
+ "c121": {
+  "o": 121,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "thorough",
+   "though",
+   "threshold",
+   "thoughtfull",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "thoughtfull → thoughtful · -ful has one l"
+ },
+ "c122": {
+  "o": 122,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The movie was",
+   "so boring that",
+   "we almost fell asleep.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake"
+ },
+ "c123": {
+  "o": 123,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "weather",
+   "whether",
+   "wholy",
+   "wrestling",
+   "(No mistake)"
+  ],
+  "ans": "C",
+  "rule": "wholy → wholly · whole + ly keeps both l's"
+ },
+ "c124": {
+  "o": 124,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Everybody",
+   "brought their",
+   "lunch on the field trip.",
+   "(No mistake)"
+  ],
+  "ans": "D",
+  "rule": "No mistake — their can stand for everybody in everyday writing"
+ },
+ "c125": {
+  "o": 125,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "guarantee",
+   "gaurd",
+   "grammar",
+   "gymnasium",
+   "(No mistake)"
+  ],
+  "ans": "B",
+  "rule": "gaurd → guard · u before a in guard"
+ }
+}

@@ -42,7 +42,7 @@ const D = () => ({
 
 // the row (button) for one person, and its chips line
 const rowOf = (h, pid) => { const m = h.match(new RegExp('<button class="gf-prow" onclick="gfOpenPerson\\(\'' + pid + '\'\\)">([\\s\\S]*?)</button>')); return m ? m[1] : null; };
-const chipsOf = row => { const m = row && row.match(/<span class="gf-secs">([\s\S]*?)<\/span><\/span><span class="gf-amt">/); return m ? m[1] : null; };
+const chipsOf = row => { const m = row && row.match(/<span class="gf-secs">([\s\S]*?)<\/span><\/span>(?:<span class="gf-more[^"]*"[^>]*>[^<]*<\/span>)?<span class="gf-amt">/); return m ? m[1] : null; };   // BUYMORE 2026-12-13: the 🛒 box sits between
 const chipList = c => (c || "").split('<span class="gf-sc">').slice(1).map(x => x.replace(/<\/span>$/, "").replace(/<[^>]+>/g, ""));
 
 console.log("\n# chips per section, in order, right amounts");
