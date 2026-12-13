@@ -202,7 +202,7 @@ const OPENERS=[
     T.D.run(nb); T.D.run(wb); await T.settle(); await T.quiet(PAST_HOLD);
     X.D.run(nb); X.D.run('nbtClose()'); await X.flush(2000); X.D.run(wb); X.D.run('wbClose()'); await X.settle();
     const wt=T.writes(m1).sort(), wx=X.writes(m2).sort();
-    ok("the return saves the notebook page and the workbook page (unsaved ink kept)",wt.indexOf("set notebookWork/"+KID+"/week1/2")>=0&&wt.indexOf("set workbookWork/"+KID+"/bk1/3")>=0,wt);
+    ok("the return saves the notebook page and the workbook page (unsaved ink kept; the notebook page as one update of its new strokes, NBTINKSAFE 2026-12-12)",wt.indexOf("update notebookWork/"+KID+"/week1/2")>=0&&wt.indexOf("set workbookWork/"+KID+"/bk1/3")>=0,wt);
     ok("…the very writes the kid's own ✕ makes — nothing else",JSON.stringify(wt)===JSON.stringify(wx),{ret:wt,x:wx});
     m1=T.db.log.length;
     T.pick(KID); await T.settle();

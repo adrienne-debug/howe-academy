@@ -135,7 +135,7 @@ ok(Math.abs(st[0][2] - 0.004 * 816) < 1e-6 && Math.abs(st[3][2] - 0.032 * 816) <
 
 // loading a page keeps the crayon's colour (the loader maps {c,w,p})
 const ld = blk.slice(blk.indexOf("async function nbtLoadInk("), blk.indexOf("function nbtFitCanvas("));
-ok(/map\(k=>\(\{c:k\.c,w:k\.w,p:/.test(ld), "loader: c (with its alpha) and w come through as saved");
+ok(/st:\{c:k\.c,w:k\.w,p:/.test(blk.slice(blk.indexOf("function nbtInkRead("), blk.indexOf("function nbtInkMerge("))) && ld.indexOf("nbtInkMerge(v,nbtInkRead(d))") > 0, "loader: c (with its alpha) and w come through as saved");
 
 // Erase / Undo / Clear behave as before on a crayon stroke
 W.v.strokes = []; W.nbtTool("crayon"); W.draw(ZIG); W.nbtTool("pen"); W.draw([[0.7, 0.7], [0.72, 0.72]]);
@@ -147,8 +147,9 @@ W.draw(ZIG); W.nbtClear(); ok(W.v.strokes.length === 0, "Clear empties the page"
 (async () => {
   W.v.strokes = []; W.nbtTool("crayon"); W.draw(ZIG); W.writes.length = 0;
   await W.nbtSave(true);
-  ok(W.writes.length === 1 && W.writes[0][0] === "set" && W.writes[0][1] === "notebookWork/kidA/week1/1", "save: one set at notebookWork/<kid>/<week>/<page> — no new path");
-  ok(W.writes[0][2].s[0].c === "#fdd835b3" && Object.keys(W.writes[0][2]).sort().join() === "s,ts,v", "save: the stroke carries the see-through colour; the page record is {v,s,ts}");
+  ok(W.writes.length === 1 && W.writes[0][0] === "update" && W.writes[0][1] === "notebookWork/kidA/week1/1", "save: one update at notebookWork/<kid>/<week>/<page> — no new path");
+  const _sk = Object.keys(W.writes[0][2]).filter(k => k.indexOf("s/") === 0);
+  ok(_sk.length === 1 && W.writes[0][2][_sk[0]].c === "#fdd835b3" && Object.keys(W.writes[0][2]).length === 2 && "ts" in W.writes[0][2], "save: the stroke (its own key, NBTINKSAFE) carries the see-through colour; ts stamped");
   const D = makeWorld(blk, { dry: true }); D.open(); D.pen("#e53935"); D.draw(ZIG); D.writes.length = 0; await D.nbtSave(true);
   ok(D.writes.length === 0 && D.v.dirty === false, "?dryrun=1: nothing is written");
   ok(Object.keys(D.ls).every(k => k.indexOf("ha_nbt_col_") === 0 || k === "k"), "only the device's own pick key is stored");
