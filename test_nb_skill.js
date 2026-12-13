@@ -48,10 +48,10 @@ console.log("(b) the content");
 let genOk = true; try { cp.execFileSync(process.execPath, [path.join(__dirname, "tools", "gen_skill_ladders.js"), "--check"], { stdio: "pipe" }); } catch (e) { genOk = false; }
 ok("both files are exactly what tools/gen_skill_ladders.js makes", genOk);
 const bank = (f) => { const o = JSON.parse(rd(f)); return Object.keys(o).map((id) => Object.assign({ id: id }, o[id])).sort((a, b) => a.o - b.o); };
-const RUNGS = [["g4", "ellis"], ["g6", "lincoln"]];
-ok("order: 4th then 6th, for both", J(WJ.order) === J(["g4", "g6"]) && J(GJ.order) === J(["g4", "g6"]));
-RUNGS.forEach(([lv, who]) => {
-  const bw = bank(who + "_word_bank.json"), bc = bank(who + "_conv_bank.json");
+const RUNGS = [["g4", "ellis_word_bank.json", "ellis_conv_bank.json"], ["g5", "ladders/src/g5_word_bank.json", "ladders/src/g5_conv_bank.json"], ["g6", "lincoln_word_bank.json", "lincoln_conv_bank.json"]];
+ok("order: 4th, 5th, 6th, for both", J(WJ.order) === J(["g4", "g5", "g6"]) && J(GJ.order) === J(["g4", "g5", "g6"]));
+RUNGS.forEach(([lv, wf, cf]) => {
+  const bw = bank(wf), bc = bank(cf);
   const iw = Object.values(WJ.levels[lv].items).sort((a, b) => a.o - b.o), ic = Object.values(GJ.levels[lv].items).sort((a, b) => a.o - b.o);
   ok(lv + " words: all " + bw.length + ", in the bank's order, word / meaning / synonyms the same", iw.length === bw.length && iw.every((x, i) => x.text === bw[i].word && x.def === bw[i].def && x.syn === (bw[i].syn || "") && x.pos === (bw[i].pos || "")));
   ok(lv + " words: the example is the bank's plain one (ex2), never ex1", iw.every((x, i) => x.ex === (bw[i].ex2 || "") && x.ex !== bw[i].ex1));
@@ -70,14 +70,16 @@ const NB = load(SRC, TYPES), L = NB.ladders;
 const TW = L.track("words", WJ), TG = L.track("language", GJ);
 ok("kinds: reading, number, then words and language", J(L.kinds.slice(0, 4)) === J(["reading", "number", "words", "language"]));
 ok("one a school day (5 a week) for both", L.perWeek.words === 5 && L.perWeek.language === 5);
-ok("tracks: 4th (125) then 6th (125), no bank rung", ["words", "language"].every((k) => { const t = k === "words" ? TW : TG; return J(t.order) === J(["g4", "g6"]) && t.levels.g4.items.length === 125 && t.levels.g6.items.length === 125 && !t.levels.g4.bank && !t.levels.g6.bank; }));
-ok("grade → starting rung: 3rd–5th → 4th, 6th–8th → 6th, 1st/2nd/9th → none", ["3", "4", "5"].every((g) => L.defaultLevel("words", g) === "g4" && L.defaultLevel("language", g) === "g4") &&
+ok("tracks: 4th, 5th, 6th (125 each), no bank rung", ["words", "language"].every((k) => { const t = k === "words" ? TW : TG; return J(t.order) === J(["g4", "g5", "g6"]) && ["g4", "g5", "g6"].every((lv) => t.levels[lv].items.length === 125 && !t.levels[lv].bank); }));
+ok("grade → starting rung: 3rd–4th → 4th, 5th → 5th, 6th–8th → 6th, 1st/2nd/9th → none", ["3", "4"].every((g) => L.defaultLevel("words", g) === "g4" && L.defaultLevel("language", g) === "g4") && L.defaultLevel("words", "5") === "g5" && L.defaultLevel("language", "5") === "g5" &&
   ["6", "7", "8"].every((g) => L.defaultLevel("words", g) === "g6") && L.defaultLevel("words", "2") === null && L.defaultLevel("language", "9") === null);
 {
   const n1 = L.next(TW, { lv: "g4" }, 10, 5);
   ok("first week: words 1–5 of 4th, cursor {week 10, from 0, adv 5}", J(n1.items.map((x) => x.num)) === J([1, 2, 3, 4, 5]) && n1.cursor.week === 10 && n1.cursor.from === 0 && n1.cursor.adv === 5);
   const n2 = L.next(TW, { lv: "g4", cur: { week: 10, lv: "g4", from: 123, adv: 0 } }, 11, 5);
-  ok("the end of 4th carries straight into 6th (123–125, then 6th 1–2) — no wrap", J(n2.items.map((x) => x.lv + x.num)) === J(["g4124", "g4125", "g61", "g62", "g63"]) || J(n2.items.map((x) => x.lv + x.num)) === J(["g4123", "g4124", "g4125", "g61", "g62"]), n2.items.map((x) => x.lv + x.num));
+  ok("the end of 4th carries straight into 5th (124–125, then 5th 1–3) — no wrap", J(n2.items.map((x) => x.lv + x.num)) === J(["g4124", "g4125", "g51", "g52", "g53"]), n2.items.map((x) => x.lv + x.num));
+  const n2b = L.next(TG, { lv: "g5", cur: { week: 10, lv: "g5", from: 123, adv: 0 } }, 11, 5);
+  ok("…and the end of 5th into 6th", J(n2b.items.map((x) => x.lv + x.num)) === J(["g5124", "g5125", "g61", "g62", "g63"]), n2b.items.map((x) => x.lv + x.num));
   const n3 = L.next(TG, { lv: "g6", cur: { week: 30, lv: "g6", from: 122, adv: 3 } }, 31, 5);
   ok("past 6th: nothing more, end:true (never starts over)", n3.items.length === 0 && n3.end === true);
   ok("no placement check for either", L.placementDoc("words", WJ, { lv: "g4" }) === "" && L.placementDoc("language", GJ, { lv: "g6" }) === "");
@@ -169,7 +171,7 @@ console.log("(f) the app's side, in a sandbox");
   ok("the card's summary names all five for a 3rd–4th kid, and just the three for Lincoln (as before)", /Reading: off · Number: off · Puzzles: off · Words: off · Language: off/.test(card) && /Reading: off · Number: off · Puzzles: off<\/span>/.test(cardL));
   A.api._nbLadData.words = WJ; A.api._nbLadData.language = GJ;
   const row = A.api.nbLadderRowHtml("sam", "words");
-  ok("the words row: its name, the level picker with 4th and 6th, no placement button, the note on where it prints", /📖 Word of the day/.test(row) && /value="g4"/.test(row) && /value="g6"/.test(row) && !/Print placement/.test(row) && /Daily skills page/.test(row), row.slice(0, 300));
+  ok("the words row: its name, the level picker with 4th and 6th, no placement button, the note on where it prints", /📖 Word of the day/.test(row) && /value="g4"/.test(row) && /value="g5"/.test(row) && /value="g6"/.test(row) && !/Print placement/.test(row) && /Daily skills page/.test(row), row.slice(0, 300));
   ok("the number row still has its placement button", /Print placement/.test(A.api.nbLadderRowHtml("sam", "number")) || !A.api._nbLadData.number);
   const B = mk({ settings: { sam: { ladders: { words: { on: true, cur: { week: 15, lv: "g4", from: 0, adv: 5, opt: false } } } } } });
   B.api.nbSkillPersist("sam", { skillCursors: { words: { week: 16, lv: "g4", from: 5, adv: 5, opt: false }, language: { week: 16, lv: "g4", from: 0, adv: 5, opt: false } } });
@@ -203,7 +205,7 @@ function finishFit() {
   const longest = (t, lv, f) => t.levels[lv].items.reduce((a, x) => (f(x) > f(a) ? x : a));
   const wlen = (x) => (x.def + x.ex + x.syn + (x.root || "") + (x.family || []).join(" ")).length, glen = (x) => (x.text + x.c.join(" ") + (x.hint || "")).length;
   const docs = [];
-  ["g4", "g6"].forEach((lv) => {
+  ["g4", "g5", "g6"].forEach((lv) => {
     const w = longest(TW, lv, wlen), g = longest(TG, lv, glen);
     const st = { words: { lv: lv, cur: { week: 15, lv: lv, from: TW.levels[lv].items.indexOf(w), adv: 0 } }, language: { lv: lv, cur: { week: 15, lv: lv, from: TG.levels[lv].items.indexOf(g), adv: 0 } } };
     ["sam", "max"].forEach((kid) => { const o = NB.generate(kid, ctxFor(kid, { ladders: bothOn(16, st) })); docs.push([kid + " " + lv + " student", o.student], [kid + " " + lv + " parent", o.parent]); });

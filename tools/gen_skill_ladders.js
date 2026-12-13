@@ -3,6 +3,7 @@
  * tools/gen_skill_ladders.js — builds ladders/word_of_day.json and ladders/language.json (NBSKILL, 2026-12-13) from the two
  * boys' banks in the repo root, so any child can climb them:
  *   g4 = Ellis's banks  (ellis_word_bank.json, ellis_conv_bank.json — 4th grade, Iowa Level 10)
+ *   g5 = new for this ladder (ladders/src/g5_word_bank.json, ladders/src/g5_conv_bank.json — 5th grade, slice 2: the gap)
  *   g6 = Lincoln's banks (lincoln_word_bank.json, lincoln_conv_bank.json — 6th grade)
  * Andrew's ask 2026-12-13: "combine what we have for Ellis and Lincoln, fill in the spaces … expand up or down, so that way it can
  * become a unit that a person could enroll in for their notebooks". Later rungs (g5 between them, g3 below, g7–g8 above) are
@@ -20,6 +21,7 @@ const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
 const byO = o => Object.keys(o).map(id => Object.assign({ src: id }, o[id])).sort((a, b) => (a.o || 0) - (b.o || 0));
 const LEVELS = [
   { lv: "g4", label: "4th grade", words: "ellis_word_bank.json", conv: "ellis_conv_bank.json" },
+  { lv: "g5", label: "5th grade", words: "ladders/src/g5_word_bank.json", conv: "ladders/src/g5_conv_bank.json" },   // slice 2 (2026-12-13): new, written to sit between the two
   { lv: "g6", label: "6th grade", words: "lincoln_word_bank.json", conv: "lincoln_conv_bank.json" }
 ];
 const NAMES = /\b(Ellis|Lincoln|Lucy|Julian|Howe|energon|Autobots?|Bumblebee|Optimus|Cybertron|Ratchet|Megatron|Decepticons?)\b/i;
@@ -40,7 +42,7 @@ function convItem(c, i, lv) {
 }
 function build(kind) {
   const out = { ladder: kind === "words" ? "Word of the day" : "Language — spelling, capitals and usage",
-    version: 1, made: "2026-12-13", note: "Built by tools/gen_skill_ladders.js from the 4th-grade and 6th-grade daily banks beside the app (src = the bank item it came from). Do not edit by hand.",
+    version: 1, made: "2026-12-13", note: "Built by tools/gen_skill_ladders.js from the 4th-grade and 6th-grade daily banks beside the app and the 5th-grade banks in ladders/src (src = the bank item it came from). Do not edit by hand.",
     order: LEVELS.map(l => l.lv), levels: {} };
   LEVELS.forEach(lv => {
     const list = byO(read(kind === "words" ? lv.words : lv.conv)), items = {};
