@@ -80885,11 +80885,13 @@ function reReviewedOn(kid,pn){
   const L=(masteryData.studyLog&&masteryData.studyLog[kid])||{};
   return Object.keys(L).some(sid=>{ const S=L[sid]||{}; return Object.keys(S).some(d=>S[d]&&S[d].printNum===pn); });
 }
-// Pure plan: [{it, day}] for every scheduled review card, from `start`.
-function rePlan(kid,items,pn,start){
+// Pure plan: [{it, day}] for every scheduled review card, from `start`. `cap` (REVIEWCAP, below) = the kid's reviews a day;
+// absent or 0 → each deck + rung is planned on its own exactly as before.
+function rePlan(kid,items,pn,start,cap){
   const sched=reScheduled(items), last=evo2LastTested(kid), lt=new Map(), groups={};
   sched.forEach(it=>{ const iv=MAST_TIER_INT[it.tier]; lt.set(it,last[it.id]!=null?last[it.id]:(typeof it.next_due==="number"?it.next_due-iv:0));
     const k=(it.subject||"")+"\u0001"+it.tier; (groups[k]=groups[k]||[]).push(it); });
+  if(cap>0&&typeof rcPlan==="function") return rcPlan(kid,items,sched,lt,groups,start,cap);   // 🧮 REVIEWCAP
   const out=[], shares=[];
   Object.keys(groups).sort().forEach(k=>{
     const g=groups[k], iv=MAST_TIER_INT[g[0].tier], n=g.length, q=Math.ceil(RE_SHARE_PLUS*n/iv);
@@ -80910,7 +80912,7 @@ function reApply(kid,pn,start){
   if(!node) return {changed:0,cards:0,sent:false,start:start};
   const keyOf=new Map(), items=[];
   Object.keys(node).forEach(k=>{ const it=node[k]; if(it){ keyOf.set(it,k); items.push(it); } });
-  const P=rePlan(kid,items,pn,start), changes={}; let changed=0;
+  const P=rePlan(kid,items,pn,start,(typeof reCapFor==="function")?reCapFor(kid):0), changes={}; let changed=0;   // 🧮 REVIEWCAP
   P.plan.forEach(x=>{ if(x.it.next_due!==x.day){ x.it.next_due=x.day; changes[keyOf.get(x.it)+"/next_due"]=x.day; changed++; } });
   // EVENOUT_HONEST (her report 2026-10-21): nothing is claimed as saved in ?dryrun=1.
   const sent=!!(db&&changed&&!(typeof _dryRun==="function"&&_dryRun()));
@@ -80921,7 +80923,7 @@ function reApply(kid,pn,start){
     masteryData[sk].evened_at=ts;
     db.ref("mastery/"+sk+"/evened_at").set(ts);   // this key only — tells saved study sittings to rebuild
   }
-  return {changed:changed,cards:P.cards,sent:sent,start:P.start,shares:P.shares};
+  return {changed:changed,cards:P.cards,sent:sent,start:P.start,shares:P.shares,room:P.room,catchUp:P.catchUp};
 }
 // ── The morning run ──
 var _reLoaded={mastery:false,calendar:false,pace:false}, _reBusy={};
@@ -80953,6 +80955,92 @@ function reMorningKid(kid,today){
   return true;
 }
 // REVIEWENGINE_END
+// REVIEWCAP_START — 🧮 one "Reviews a day" number per kid (Andrew's ask 2026-12-14: "Ellis's is super huge, 108 … Lucy's is a
+// different mechanism … we need to figure out a uniform calculation"). The live cause: the morning re-deal (REVIEWENGINE) gives
+// every deck + rung its own share — ceil(1.25 × cards ÷ interval), so ≈ 60 % of a deck's every-other-day cards each day — and
+// Mom's drill never cuts a review, so a kid whose cards sat on low rungs through light school weeks got every share at once
+// (Ellis 108), while a study session's Daily Mix stops at its finish line (20) — two paths, one with a ceiling.
+// Now the re-deal fills each school day up to the kid's own number, across ALL decks and rungs, before it lays anything on a
+// later day — so Mom's drill and the study sessions draw from one capped day:
+//   • the number — his pick 2026-12-14: "From the Minutes-a-day dial". A kid whose 🎚 Minutes a day is set (MLDIAL, 📊 Scores):
+//     the dial's own split — minutes × 60 ÷ the kid's seconds a card, less the 30 % unknown room (rcFromDial, 5–150). No dial set:
+//     by grade (Pre-K 15 · K–2 25 · 3–4 35 · 5+ 45; no grade 35). Shown read-only under ⚖️ Even out (rcLineHtml); no new key is stored. Every-day ("Daily" rung) cards are reviewed every day
+//     outside the re-deal, so they take their seats first: the re-deal fills cap − those, never under a third of the cap.
+//   • the rules it keeps — rest gate (a card never before last tested + its rung's days), each deck + rung's own share as its
+//     ceiling, oldest-tested first inside a deck. Across decks: the card that has waited longest since it was ready goes first,
+//     ties taken one per deck in turn, so no deck starves. What doesn't fit rolls to the next school day, first in line there.
+//   • 🌿 Envirothon decks (envDrillDecks) sit outside the cap, as they sit outside the drill's caps (ENVDRILLFIRST, her 2026-10-27).
+//   • catch-up after a break — the cap holds; the backlog drains a day at a time. catchUp = school days until every card that is
+//     ready today has a day. Over RC_CATCHUP_DAYS the new-card budget (NEWBUDGET) treats the kid as heavy: flexible sessions take 1.
+// Writes: none of its own (no new setting). It changes only which next_due the engine writes (same ONE multi-path update, same leveled_on/evened_at).
+// No card's level, dots or history is touched, so nothing earned can be lost.
+const RC_BANDS=[[-1,15],[2,25],[4,35],[99,45]], RC_NO_GRADE=35, RC_MIN=5, RC_MAX=150, RC_CATCHUP_DAYS=3;
+function reCapDefault(kid){
+  const g=(typeof mldGrade==="function")?mldGrade(kid):null;
+  if(g==null||!isFinite(g)) return RC_NO_GRADE;
+  for(const b of RC_BANDS){ if(g<=b[0]) return b[1]; }
+  return RC_BANDS[RC_BANDS.length-1][1];
+}
+// PURE: the dial's minutes → reviews a day. The same split the dial already uses (MLDIAL): the day holds minutes × 60 ÷ seconds a
+// card showings; reviews may take all of it except the unknown room (MLD_UNKNOWN, 30 %) kept for learning and new cards.
+function rcFromDial(minutes,secsPerCard){
+  const spc=Math.max(3,Math.min(60,Number(secsPerCard)||((typeof MLD_SECS_DEF!=="undefined")?MLD_SECS_DEF:10)));
+  const C=Math.floor(Math.max(0,Number(minutes)||0)*60/spc), unk=Math.floor(C*((typeof MLD_UNKNOWN!=="undefined")?MLD_UNKNOWN:0.3));
+  return Math.max(RC_MIN,Math.min(RC_MAX,C-unk));
+}
+// The kid's number and where it came from: {cap, from:"dial"|"grade", minutes?, secsPerCard?}
+function reCapInfo(kid){
+  const s=((typeof masteryData!=="undefined"&&masteryData)||{})[kid+"_settings"]||{}, L=(s.load&&typeof s.load==="object")?s.load:{};
+  if(Number(L.budgetMin)>0){
+    let spc=null; try{ if(typeof mldKidState==="function") spc=mldKidState(kid).secsPerCard; }catch(e){ spc=null; }
+    const m=Math.floor(Number(L.budgetMin));
+    return {cap:rcFromDial(m,spc),from:"dial",minutes:m,secsPerCard:spc};
+  }
+  return {cap:reCapDefault(kid),from:"grade"};
+}
+function reCapFor(kid){ return reCapInfo(kid).cap; }
+// Mastery ▸ Settings ▸ Drill Rules, under Even out: the number, read-only, and how to change it.
+function rcLineHtml(kid){
+  if(!kid) return "";
+  const I=reCapInfo(kid), pn=(typeof mastGetPrintNum==="function")?mastGetPrintNum(kid):0, cu=reCatchUp(kid,pn);
+  const why=I.from==="dial"?("from "+(typeof cap==="function"?cap(kid):kid)+"’s Minutes a day ("+I.minutes+" min) on 📊 Scores"):"the grade default · set Minutes a day on 📊 Scores to change it";
+  return '<div class="mast-admin-row"><div><div class="mast-admin-label">\u{1F9EE} Reviews a day: '+I.cap+'</div><div class="mast-admin-desc">The most review cards one school day gets, across every deck and study session — '+esc(why)+'. The rest wait for the next day, longest-waiting first.'+(cu>0?' Catching up: about '+cu+' more school day'+(cu!==1?'s':'')+' of reviews waiting'+(cu>RC_CATCHUP_DAYS?' — new cards slow to 1 a day until then':'')+'.':'')+'</div></div></div>';
+}
+function rcPlan(kid,items,sched,lt,groups,start,cap){
+  const never=i=>typeof mastIsNeverDrill==="function"&&mastIsNeverDrill(i);
+  const daily=(items||[]).filter(i=>i&&(i.tier||"daily")==="daily"&&i.status==="active"&&!mastIsParked(i)&&!never(i)).length;
+  const room=Math.max(Math.ceil(cap/3),cap-daily);
+  let env=null; try{ env=(typeof envDrillDecks==="function")?envDrillDecks(kid):null; }catch(e){ env=null; }
+  const cmp=(a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0;
+  const G=Object.keys(groups).sort().map(k=>{ const g=groups[k], iv=MAST_TIER_INT[g[0].tier];
+    g.sort((a,b)=>(lt.get(a)-lt.get(b))||cmp(a,b));
+    return {k,g,iv,q:Math.ceil(RE_SHARE_PLUS*g.length/iv),i:0,free:!!(env&&env.has&&env.has(g[0].subject))}; });
+  const out=[], day=new Map(); let left=sched.length, t=start;
+  while(left>0){
+    const cand=[];
+    G.forEach(x=>{ let j=x.i, took=0; while(j<x.g.length&&took<x.q&&lt.get(x.g[j])+x.iv<=t){ cand.push({x,it:x.g[j],ready:lt.get(x.g[j])+x.iv,rank:took}); j++; took++; } });
+    if(!cand.length){   // nothing has rested yet → straight to the first day something has
+      let nx=Infinity; G.forEach(x=>{ if(x.i<x.g.length) nx=Math.min(nx,lt.get(x.g[x.i])+x.iv); });
+      t=Math.max(t+1,nx); continue;
+    }
+    const free=cand.filter(c=>c.x.free), capped=cand.filter(c=>!c.x.free)
+      .sort((a,b)=>(a.ready-b.ready)||(a.rank-b.rank)||(a.x.k<b.x.k?-1:a.x.k>b.x.k?1:0));
+    free.concat(capped.slice(0,room)).forEach(c=>{ out.push({it:c.it,day:t}); day.set(c.it,t); c.x.i++; left--; });
+    t++;
+  }
+  // catch-up: school days until every card already rested at `start` has a day (0 = today covers them)
+  let last=start; sched.forEach(it=>{ const iv=MAST_TIER_INT[it.tier]; if(lt.get(it)+iv<=start&&day.has(it)) last=Math.max(last,day.get(it)); });
+  const shares=G.map(x=>({deck:x.g[0].subject||"",tier:x.g[0].tier,cards:x.g.length,interval:x.iv,share:x.q,free:x.free}));
+  return {start:start,plan:out,cards:sched.length,shares:shares,cap:cap,room:room,catchUp:last-start};
+}
+// Days of reviews already waiting for a kid today (0 when the cap is off or nothing waits) — for the new-card budget and the card.
+function reCatchUp(kid,pn){
+  const cap=reCapFor(kid); if(!(cap>0)) return 0;
+  const node=(typeof masteryData!=="undefined"&&masteryData)?masteryData[kid]:null; if(!node) return 0;
+  const items=Object.keys(node).map(k=>node[k]).filter(Boolean);
+  try{ const P=rePlan(kid,items,pn,reReviewedOn(kid,pn)?pn+1:pn,cap); return P.catchUp||0; }catch(e){ return 0; }
+}
+// REVIEWCAP_END
 // NEWBUDGET_START — 🎯 New-card budget (her yes 2026-10-23, Lincoln: 195 reviews due after two weeks of adding ~15 new cards
 // a day with almost no reviews; she can't pause subjects, German stays at 5, Science and Social Studies follow his books, and
 // "couldn't Daily Study get how much is available after considering the other categories").
@@ -80993,7 +81081,8 @@ function nbPlan(kid,pn){
   const sess=(mstSessions(kid)||[]).filter(s=>NB_ROLES.indexOf(s.budgetRole)>=0&&(s.kind==="deck"||s.kind==="all"));
   if(!sess.length) return null;
   const load=nbLoad(kid,pn);
-  const level=load>NB_LOAD_HIGH?"heavy":(load>NB_LOAD_MID?"busy":"ok");
+  const catchUp=(typeof reCatchUp==="function")?reCatchUp(kid,pn):0;   // 🧮 REVIEWCAP: catching up after a break → heavy (flexible sessions take 1)
+  const level=(load>NB_LOAD_HIGH||catchUp>((typeof RC_CATCHUP_DAYS!=="undefined")?RC_CATCHUP_DAYS:3))?"heavy":(load>NB_LOAD_MID?"busy":"ok");
   const room=level==="busy"?Math.max(0,total-NB_MID_CUT):total;
   const by={}; let used=0;
   sess.filter(s=>s.budgetRole==="fixed").forEach(s=>{ const n=Math.max(0,Math.floor(s.newPerDay||0)); by[s.sid]={n,role:"fixed"}; used+=n; });
@@ -81013,7 +81102,7 @@ function nbPlan(kid,pn){
       by[s.sid]={n,role:"rest",max}; used+=n;
     });
   }
-  return {total,room,load,level,by,used};
+  return {total,room,load,level,by,used,catchUp};
 }
 // The share one session gets today, or null when the budget doesn't apply to it.
 function nbSessionToday(kid,session,pn){
@@ -89439,6 +89528,7 @@ function mastAdminRulesHtml(){
   h+='<div><div class="mast-admin-label">\u{2696}\u{FE0F} Even out review dates</div><div class="mast-admin-desc">The app does this by itself every school morning. Tap to do it now for '+cap(masteryKid)+': each deck’s cards on each rung get an even share a day, the ones tested longest ago first — never before a card has rested its full time.</div></div>';
   h+='<button onclick="mastRebalanceNow()" style="padding:6px 14px;border-radius:12px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">Even out</button>';
   h+='</div>';
+  if(typeof rcLineHtml==="function") h+=rcLineHtml(masteryKid);   // 🧮 REVIEWCAP: the day's review ceiling, read-only (set by the Minutes-a-day dial)
 
   // Per-category overrides — one consolidated control for all three knobs (daily cap,
   // intro dots, max-new). Each category row carries its three overrides inline and reuses
