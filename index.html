@@ -61881,7 +61881,7 @@ function renderUnitDetail(u){
     h+='<div style="font-size:13px;font-weight:800;color:#1f2937">'+esc(d.key)+' <span style="font-size:11px;color:var(--muted);font-weight:600">· '+((d.cards||[]).length)+' cards · '+(d.mode||"flip")+' · '+(d.introCap||5)+' at a time</span></div>';
     const _ff=d.flipFace||"desc";
     const _ffBtn=(mode,label)=>'<button onclick="unitSetFlipFace(\''+u.id+'\',\''+esc(d.key)+'\',\''+mode+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid '+(_ff===mode?"#2d6a4f":"var(--border)")+';background:'+(_ff===mode?"#f2faf5":"#fff")+';color:'+(_ff===mode?"#2d6a4f":"var(--muted)")+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>';
-    if(isMom) h+='<div style="display:flex;gap:6px;align-items:center;margin:7px 0 4px;flex-wrap:wrap"><span style="font-size:10px;color:var(--muted);font-weight:700">Flip drill:</span>'+_ffBtn("desc","📖 Name → facts")+_ffBtn("name","🖼️ Photo → name")+'<button onclick="unitBatchAdd(\''+u.id+'\',\''+esc(d.key).replace(/\'/g,"\\'")+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px dashed #2d6a4f;background:#f2faf5;color:#2d6a4f;font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\uFF0B Add cards</button></div>';
+    if(isMom) h+='<div style="display:flex;gap:6px;align-items:center;margin:7px 0 4px;flex-wrap:wrap"><span style="font-size:10px;color:var(--muted);font-weight:700">Flip drill:</span>'+(typeof geoCapFaceLocked==="function"&&geoCapFaceLocked(d.key)?'<span style="font-size:10px;color:var(--muted);font-weight:600">📖 State or country → capital (shapes are learned in their own deck)</span>':_ffBtn("desc","📖 Name → facts")+_ffBtn("name","🖼️ Photo → name"))+'<button onclick="unitBatchAdd(\''+u.id+'\',\''+esc(d.key).replace(/\'/g,"\\'")+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px dashed #2d6a4f;background:#f2faf5;color:#2d6a4f;font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\uFF0B Add cards</button></div>';
     h+='<div style="font-size:10.5px;color:var(--muted);margin:3px 0 9px">'+(isMom?'Tap a card to add a photo, edit its facts or bio — changes apply to every kid using this unit.':'Tap a card to read its story.')+'</div>';
     // Sections: a deck with groupBy (house / family / group / chapter) shows one titled block per
     // group, in card order; cards with no group value collect in "Other" at the end. No groupBy →
@@ -79302,12 +79302,24 @@ function mastLiveVisual(it,kid){
 function mastItemStampVisual(it){ return it?_mastVisNorm(it.imageUrl?{imageUrl:it.imageUrl}:it.emoji,"item"):null; }
 function mastLiveImg(it,kid){ const lv=mastLiveVisual(it,kid); return (lv&&lv.img)||""; }
 // UNITPIC_END
+// GEOCAPFACE_START — 🏛 A capitals deck always asks for the capital (Andrew's report 2026-12-14, Ellis's drill: "it says state
+//   capitals at the top, but all it has is the picture of the state, and then it has the name of the state on the back. So it
+//   actually doesn't have anything to do with the state capitals"). GEOADOPT gave every State Capitals card its state outline;
+//   with the deck's flip style on "🖼️ Photo → name" (the Units switch or the kid's own) the front became the outline alone and
+//   the back the state's name — the capital was never shown. Shape → name is State Shapes' job (Stage 4, "shape before name,
+//   name before capital"); the capitals decks (State Capitals, World Geography) read "Photo → name" as "Name → facts": the
+//   outline and the name on the front, the capital on the back. The outline is drawn with no capital dot, so it never gives
+//   the answer away. "Reversed" (capital → state, Admin → Restart reversed) still works. Writes: none.
+const GEOCAPFACE_DECKS={"State Capitals":1,"World Geography":1};
+function geoCapFaceLocked(subject){ return !!GEOCAPFACE_DECKS[String(subject||"")]; }
+function geoCapFace(subject,face){ return (face==="name"&&geoCapFaceLocked(subject))?"desc":face; }
+// GEOCAPFACE_END
 // Flip "face" mode for a deck: "desc" (name+pic front → description back, default)
 // or "name" (pic front → name back). Shared via the unit registry (deck.flipFace).
 function mastCatFace(subject){
   const s=masteryData[(masteryKid||"julian")+"_settings"]||{};
-  if(s.cat_face&&s.cat_face[subject]) return s.cat_face[subject];
-  if(typeof unitStudies!=="undefined"&&unitStudies){ for(const uid in unitStudies){ const ds=(unitStudies[uid]&&unitStudies[uid].decks)||[]; for(const d of ds){ if(d&&d.key===subject&&d.flipFace) return d.flipFace; } } }
+  if(s.cat_face&&s.cat_face[subject]) return geoCapFace(subject,s.cat_face[subject]);   // GEOCAPFACE
+  if(typeof unitStudies!=="undefined"&&unitStudies){ for(const uid in unitStudies){ const ds=(unitStudies[uid]&&unitStudies[uid].decks)||[]; for(const d of ds){ if(d&&d.key===subject&&d.flipFace) return geoCapFace(subject,d.flipFace); } } }   // GEOCAPFACE
   return "desc";
 }
 // Restart a flip deck, optionally REVERSED (definition on the front, word on the back —
@@ -88538,7 +88550,7 @@ function _mhqDeckSettings(kid,deck){
       h+='<button onclick="mastAdminCatMode(\''+esc+'\',\''+m[0]+'\')" style="height:34px;padding:0 12px;border-radius:999px;border:1.5px solid '+(mode===m[0]?"var(--header)":"var(--border)")+';background:'+(mode===m[0]?"var(--header)":"var(--card)")+';color:'+(mode===m[0]?"#fff":"var(--text)")+';font-size:12px;font-weight:700;cursor:pointer">'+m[1]+'</button>';
     });
     h+='</div></div>';
-    if(mode==="flip"&&typeof mastToggleCatFace==="function"){
+    if(mode==="flip"&&typeof mastToggleCatFace==="function"&&!(typeof geoCapFaceLocked==="function"&&geoCapFaceLocked(deck))){   // GEOCAPFACE
       const face=(typeof mastCatFace==="function")?mastCatFace(deck):"desc";
       h+='<div style="display:flex;align-items:center;gap:8px;padding:0 0 9px;flex-wrap:wrap">';
       h+='<div style="flex:1;min-width:130px"><div style="font-size:13px;font-weight:700">Which side first</div></div>';
@@ -89708,7 +89720,7 @@ function mastAdminBankCatHtml(cat,allNames,status,opts){
     h+='<option value="quiz"'+(_catCurMode==="quiz"?" selected":"")+'>\u{1F4DD} Quiz</option>';
     h+='<option value="spell"'+(_catCurMode==="spell"?" selected":"")+'>\u{1F50A} Spell</option>';
     h+='</select>';
-    if(_catCurMode==="flip"){
+    if(_catCurMode==="flip"&&!(typeof geoCapFaceLocked==="function"&&geoCapFaceLocked(cat))){   // GEOCAPFACE: a capitals deck has one flip style
       const _face=mastCatFace(cat);
       h+='<button onclick="mastToggleCatFace(\''+cat.replace(/'/g,"\\'")+'\')" title="'+cap(masteryKid)+'’s flip style — tap to switch" style="margin-left:4px;border:1.5px solid var(--border);background:#fff;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;color:#7c3aed;white-space:nowrap">'+(_face==="name"?"\u{1F5BC}\u{FE0F} Photo→name":"\u{1F4D6} Name→facts")+'</button>';
     }
