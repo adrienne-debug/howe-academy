@@ -2011,6 +2011,43 @@ Test `test_shapes_up.js`; fixture `test_fixtures/shapes_up_out.js` (innermost in
 - Not done: no tap-each-side drill for the triangle kinds (`MAST_SHAPE_SIDES` unchanged); "Diamond" stays the stage-2 name
   (no separate Rhombus card, same picture).
 
+## LETTERTEAMS
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "after the capital letters and the lowercase letters and the letter sounds, we
+would also need to do, if you could look on Logic of English and do their combo letters that make sounds." Test
+`test_letter_teams.js`; fixture `test_fixtures/letter_teams_out.js` (innermost in test_drill_pause.js).
+
+- **LT_STAGES** (inside LETTERS_PATH, after `LP_SOUNDS`): Logic of English's 50 multi-letter phonograms in the order their
+  Foundations scope & sequence first teaches them (lessons 12–120), as three stages after Letter sounds: 4 **Letter teams**
+  (qu … ng, lessons 12–60, 14), 5 **More letter teams** (ar … oo, 64–90, 14), 6 **Tricky letter teams** (kn … ci, 94–120, 22).
+  Families of 2–4 teams in that order; teams with the same sound (oi/oy, ai/ay, ir/ur) share a family. Each card's back lists
+  every sound LOE's phonogram chart gives the team, with OUR key words (only the order and the sound lists come from LOE).
+- Cards are named "sh sound" (deck **Letter Teams**, flip, two at a time) — never "sh", which is an All About Spelling
+  Phonograms card name; answers are kept by card name across decks.
+- `mastLetterVis` draws the team alone in the handwriting font (220 / 190 / 150 px for 2 / 3 / 4 letters) with "What sound does
+  it make?"; the drill hook passes Letter Teams. STARTER_HOWTO has its How-to.
+- **starterVer 1 → 2** and a longer `desc`: a family's copy is offered ＋ Add the new stages (STARTERUP) — the deck and stages
+  4–6, on Mom's tap only. A kid on stage 3 is untouched until Mom moves them up.
+- Not done here: the notebook doesn't print letter teams yet (a later slice).
+
+## WORDFAMILIES
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "a separate one that could run at the same time or separately. If you could
+look on Beyond the Page, I like their word families and do it in the order that their lessons do word families." Test
+`test_word_families.js`; fixture `test_fixtures/word_families_out.js` (innermost in test_drill_pause.js).
+
+- **word_families_path** — its own starter path (🏠 Word Families Path, starterVer 1), so a kid can be on it and the Letters Path
+  at once, or on it alone. One deck, **Word Families** (flash, two at a time), one card per family named "at family".
+- **WF_STAGES** (after SHAPES_PATH_END) follows Beyond the Page Age 5–7 Reading: stage 1 = Lessons 1–2 (-at -ap; -it -in -ig -ip,
+  from their free samples); stage 2 = short o, e, u (-ot -op -og, -et -en -ed, -ug -un -ut) — **our fill**: Lessons 3–4 aren't
+  public, swap in her manual's order if it differs; stage 3 = Lesson 5 (-am -an -ag; -ack -eck -ick -ock -uck); stage 4 = Lessons
+  12–13 (-ell -ill -all -uff; -ang -ing -ong -ung; -ank -ink -unk); stage 5 = semester 2 silent e (-ake … -ute); stage 6 = semester 2
+  vowel teams (-ain -ay, -eep -eat, -ight -oat, -ow -ew, -oil -oy, -out -own, -aw -ook). Each family lists its first sounds; the
+  words are ours.
+- `wfVis` draws the drill card: the ending big, then each word with the ending in colour, in the handwriting font. One hook line in
+  the drill's big card. No backs: the kid reads every word.
+- Not done here: the notebook doesn't print word families yet (a later slice).
+
 ## SYLLABLES
 
 (New block, 2026-12-13.) Andrew's pick 2026-12-13: "i think syllable types is a hole and maybe even some sightwords? but spelling
