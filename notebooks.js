@@ -2286,6 +2286,7 @@
     if (lnum) css += LNT_CSS_PK;   // NBLADNUM
     var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
     var rplay = rpWeek(ctx); if (rplay) css += RP_CSS;   // NB_READPLAY: the weekly Reading play page (a kid with Letter Teams or Word Families cards), else null → nothing new
+    var wwork = wwWeek(ctx); if (wwork) css += (rplay ? "" : RP_CSS) + WW_CSS;   // NB_WORDWORK: the weekly Word work page (Blends / Syllables / Sight Words cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -2302,6 +2303,7 @@
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
+    if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -4784,6 +4786,108 @@
     "  .rp-line { flex:1 1 auto; border-bottom:2.5px solid var(--ju-dark); height:34px; }\n" +
     "  .rp-chk { font-size:20px; color:var(--muted); }\n";
   // NB_READPLAY_END
+  // NB_WORDWORK_START — 🧩 the weekly "Word work" page (Pre-K / K engine): this week's blends, syllable words and sight words, from the
+  // kid's own drill cards. Andrew 2026-12-13 ("can u show me what the syllables page would look like in notebook" → yes: Syllables,
+  // Blends and Sight Words in the notebook too). Same rules as NB_READPLAY: the cards being learned first, else the newest known; a
+  // deck with no cards = its part is left out; no such cards at all = nothing here runs, every page byte for byte. The page never
+  // writes what the child must make: a blend's words show only the rest of the word ("__op"), a syllable word is never split for them,
+  // a sight word is traced, then hidden in a letter row to find. The lists are the app's own (BL_STAGES, SY_STAGES, SW_STAGES, read by
+  // name like SP_STAGES); without them a part is skipped. More: NOTES_notebook_hub_blocks.md § NB_WORDWORK.
+  function wwConst(name) {   // by name, never eval: a missing const is a ReferenceError typeof turns into "undefined"
+    try {
+      var v = name === "BL_STAGES" ? (typeof BL_STAGES !== "undefined" ? BL_STAGES : null) : name === "SY_STAGES" ? (typeof SY_STAGES !== "undefined" ? SY_STAGES : null) :
+        name === "SW_STAGES" ? (typeof SW_STAGES !== "undefined" ? SW_STAGES : null) : null;
+      return Array.isArray(v) ? v : null;
+    } catch (e) { return null; }
+  }
+  function wwBlend(name) {   // "st blend" / "-st ending" → {b, words, end}
+    var S = wwConst("BL_STAGES"); if (!S) return null;
+    for (var i = 0; i < S.length; i++) for (var j = 0; j < S[i].fams.length; j++) for (var k = 0; k < S[i].fams[j][1].length; k++) {
+      var b = S[i].fams[j][1][k][0], nm = S[i].end ? "-" + b + " ending" : b + " blend";
+      if (nm === name) return { b: b, words: String(S[i].fams[j][1][k][1]).split(" ").filter(Boolean).slice(0, 3), end: !!S[i].end };
+    }
+    return null;
+  }
+  function wwSyl(name) {     // "nap·kin" → {word:"napkin", parts:2}; a kind card ("Closed syllable") → {kind, words:[…its stage's words]}
+    var S = wwConst("SY_STAGES"); if (!S) return null;
+    for (var i = 0; i < S.length; i++) {
+      var words = []; S[i].fams.forEach(function (f) { f[1].forEach(function (c) { if (c[0].indexOf("·") > 0) words.push(c[0]); }); });
+      for (var j = 0; j < S[i].fams.length; j++) for (var k = 0; k < S[i].fams[j][1].length; k++) {
+        var c = S[i].fams[j][1][k]; if (c[0] !== name) continue;
+        if (name.indexOf("·") > 0) return { words: [name] };
+        return { kind: name, words: words.slice(0, 3) };
+      }
+    }
+    return null;
+  }
+  function wwHide(word, seed) {   // a row of letters with the word in it exactly once (lower case), the same each print
+    var L = "bcdfghjklmnprstvwz", w = String(word).toLowerCase(), n = Math.max(11 - w.length, 4), s = 7;
+    for (var i = 0; i < String(seed).length; i++) s = (s * 31 + String(seed).charCodeAt(i)) % 9973;
+    function r() { s = (s * 69069 + 1) % 2147483647; return s; }
+    for (var tries = 0; tries < 50; tries++) {
+      var out = []; for (var q = 0; q < n; q++) out.push(L.charAt(r() % L.length));
+      out.splice(r() % (n + 1), 0, w);
+      var row = out.join(""); if (row.indexOf(w) === row.lastIndexOf(w)) return row;
+    }
+    return w;
+  }
+  function wwWeek(ctx) {
+    var items = ctx && ctx.masteryItems; if (!Array.isArray(items) || !items.length) return null;
+    var blends = rpPick(items, "Blends", 2).pick.map(function (it) { var x = wwBlend(String(it.prompt).trim()); if (x) x.learning = it.status === "introduction"; return x; }).filter(Boolean);
+    var syl = []; rpPick(items, "Syllables", 3).pick.forEach(function (it) {
+      var x = wwSyl(String(it.prompt).trim()); if (!x) return;
+      if (x.kind && !syl.kind) syl.kind = x.kind;
+      x.words.forEach(function (w) { if (syl.indexOf(w) < 0 && syl.length < 3) syl.push(w); });
+    });
+    var swOk = !!wwConst("SW_STAGES");
+    var sight = swOk ? rpPick(items, "Sight Words", 3).pick.map(function (it) { return String(it.prompt).trim(); }).filter(function (w) { return /^[A-Za-z]+$/.test(w); }) : [];
+    if (!blends.length && !syl.length && !sight.length) return null;
+    return { blends: blends, syl: syl, sylKind: syl.kind || "", sight: sight };
+  }
+  function wwBlendHtml(x) {
+    var rows = x.words.map(function (w) {
+      var rest = x.end ? w.slice(0, w.length - x.b.length) : w.slice(x.b.length);
+      return '<div class="ww-row">' + (x.end ? '<span class="ww-rest nt-disp">' + RP_ESC(rest) + '</span><span class="ww-blank"></span>' : '<span class="ww-blank"></span><span class="ww-rest nt-disp">' + RP_ESC(rest) + '</span>') + '<span class="rp-chk">☐</span></div>';
+    }).join("");
+    return '    <div class="ww-card">\n      <div class="rp-team-top"><span class="rp-big ww-big nt-disp">' + RP_ESC(x.end ? "-" + x.b : x.b + "-") + '</span><div class="rp-lab">' + (x.learning ? "New blend · " : "") + 'say each sound, then blend them</div></div>\n' +
+      '      ' + juTrace([x.b, x.b].join("   "), 44, null, "2px") + '\n' +
+      '      <div class="rp-lab">✍️ Write <strong>' + RP_ESC(x.b) + '</strong> to finish each word, then read it</div>' + rows + '\n    </div>';
+  }
+  function wwSylHtml(w) {
+    var word = w.replace(/·/g, "");
+    return '    <div class="ww-syl"><div class="ww-sword nt-disp">' + RP_ESC(word) + '</div>' +
+      '<div class="ww-claps"><span class="rp-lab">Claps</span><span class="ww-dot">○</span><span class="ww-dot">○</span><span class="ww-dot">○</span></div>' +
+      '<div class="ww-parts"><span class="ww-part"></span><span class="ww-plus">+</span><span class="ww-part"></span></div></div>';
+  }
+  function wwSightHtml(w, i) {
+    return '    <div class="ww-sight"><div class="ww-sw nt-disp">' + RP_ESC(w) + '</div>' + juTrace(w, 40, null, "2px") +
+      '<div class="ww-line"></div><div class="rp-lab">🔍 Find it, circle it</div><div class="ww-hide">' + RP_ESC(wwHide(w, w + i)) + '</div></div>';
+  }
+  function wwPage(weekNum, weekDates, w, P) {
+    var h = '<div class="page-label">Word Work — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Word Work", "blend · clap · split · find", "Week " + weekNum, weekDates, "🧩 Build it!") + '\n<div class="body rp-body">\n';
+    if (w.blends.length) h += '  <div class="rp-sec"><div class="rp-h">🔗 Blends — two sounds you can still hear, side by side</div>\n  <div class="rp-teams">\n' + w.blends.map(wwBlendHtml).join("\n") + '\n  </div></div>\n';
+    if (w.syl.length) h += '  <div class="rp-sec"><div class="rp-h">👏 Syllables — clap the word, fill a dot for each clap, then write each part in a box</div>' +
+      (w.sylKind ? '<div class="rp-lab">This week: ' + RP_ESC(w.sylKind) + '</div>' : '') + '\n  <div class="rp-teams">\n' + w.syl.map(wwSylHtml).join("\n") + '\n  </div></div>\n';
+    if (w.sight.length) h += '  <div class="rp-sec"><div class="rp-h">👀 Sight words — read it, trace it, write it, find it</div>\n  <div class="rp-teams">\n' + w.sight.map(wwSightHtml).join("\n") + '\n  </div></div>\n';
+    return h + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var WW_CSS = "\n  /* NB_WORDWORK — Word work */\n" +
+    "  .ww-card, .ww-syl, .ww-sight { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:6px 10px; overflow:hidden; }\n" +
+    "  .ww-big { font-size:56px; white-space:nowrap; }\n" +
+    "  .ww-card .nt-trace, .ww-sight .nt-trace { white-space:nowrap; overflow:hidden; }\n" +
+    "  .ww-row { display:flex; align-items:flex-end; gap:4px; }\n" +
+    "  .ww-rest { font-size:34px; color:var(--ink); }\n" +
+    "  .ww-blank { flex:0 0 70px; border-bottom:2.5px solid var(--ju-dark); height:32px; }\n" +
+    "  .ww-sword, .ww-sw { font-size:40px; color:var(--ju-deep); text-align:center; }\n" +
+    "  .ww-claps { display:flex; align-items:center; justify-content:center; gap:8px; }\n" +
+    "  .ww-dot { font-size:26px; color:var(--ju-dark); }\n" +
+    "  .ww-parts { flex:1 1 auto; display:flex; align-items:flex-end; gap:6px; min-height:44px; }\n" +
+    "  .ww-part { flex:1 1 0; height:44px; border:2.5px solid var(--ju-dark); border-radius:8px; }\n" +
+    "  .ww-plus { font-size:22px; font-weight:800; color:var(--muted); }\n" +
+    "  .ww-line { min-height:30px; border-bottom:2.5px solid var(--ju-dark); }\n" +
+    "  .ww-hide { font-family:'NoTears','Nunito',sans-serif; font-size:24px; font-weight:700; letter-spacing:.14em; color:var(--ink); text-align:center; }\n";
+  // NB_WORDWORK_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)

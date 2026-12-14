@@ -1294,3 +1294,21 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
 - LT_STAGES / WF_STAGES are read by name (top-level consts of the page's classic script, like SP_STAGES in SHAPESONE). Without
   them (a test, a print file) a team with the kid's own back still prints; houses are skipped.
 - No switch yet (it shows whenever the cards exist); no Grown-Up Guide page.
+
+## NB_WORDWORK
+
+(New block, 2026-12-13.) Andrew 2026-12-13: "can u show me what the syllables page would look like in notebook", then the mockup and
+"keep building". Test `test_nb_wordwork.js`.
+
+- A weekly **Word Work** page in the Pre-K / K engine (generatePreK), last in the book, right after Reading play, for a kid with cards
+  in the **Blends** (index.html BLENDS), **Syllables** (SYLLABLES) or **Sight Words** (SIGHTWORDS) deck. No such cards → `wwWeek` is
+  null, nothing runs, every page byte for byte.
+- Blends: up to two being learned (else the newest known), the blend big ("st-" / "-mp"), traced twice, then three of its words with
+  the blend left as a line (__op, la__). The whole word is never printed.
+- Syllables: up to three two-syllable words, printed whole, never split; clap dots and two boxes for the child's parts. A kind card
+  ("Closed syllable") brings its stage's words and a "This week:" line.
+- Sight words: up to three being learned, read / trace / write, then hidden once in a row of consonants to circle. Words with an
+  apostrophe ("don't") stay drill-only.
+- BL_STAGES / SY_STAGES / SW_STAGES are read by name with typeof (no eval). Without them the part is skipped. It reuses Reading play's
+  helpers (rpPick, RP_ESC) and its CSS (added once, even with no Reading play page), so it sits after NB_READPLAY; test_nb_readplay
+  cuts this block first.

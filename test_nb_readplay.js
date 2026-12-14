@@ -7,7 +7,9 @@
 //      known teams as "say these too"; each family's house has the ending on the roof and the first sounds — never the words
 //   4. only one kind of card → only that half; a notebook with no app lists (no LT_STAGES / WF_STAGES) skips what it can't build
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// NB_WORDWORK (2026-12-13) builds on this block (rpPick, RP_ESC, RP_CSS): it is cut first, with its two hook lines, so this test sees the tree it was written for
+const SRC = (function (s) { const a = s.indexOf("  // NB_WORDWORK_START"), b = s.indexOf("  // NB_WORDWORK_END\n"); if (a < 0) return s;
+  return (s.slice(0, a) + s.slice(b + "  // NB_WORDWORK_END\n".length)).split("\n").filter((l) => !/\/\/ NB_WORDWORK: /.test(l)).join("\n"); })(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")), HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
