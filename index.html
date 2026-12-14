@@ -89678,11 +89678,247 @@ function mastAdminStuckHtml(){
       h+='<span style="font-size:11px;font-weight:800;color:#dc2626;white-space:nowrap">\u{2717} '+s.n+'\u{00D7}</span>';
       h+='</div>';
     });
+    h+=stpBtnHtml(masteryKid);   // 🎯 STUCKPLAN: Mom-only button → the research-driven practice plan
     h+='</div></div>';
   })();
 
   return h;
 }
+// STUCKPLAN_START — 🎯 a practice plan for a kid's stuck cards (Andrew's ask 2026-12-14: "a button … it can run like a well
+// thought research plan to help them learn those particular things more intensely … a research driven plan to help when things
+// are this stuck"). The 🩹 Stuck Cards report already finds the cards (lifetime ✗ ≥4, still low on the ladder); this turns that
+// list into a plan that steps up with the miss count, using what the learning research says works on stuck items:
+//   Level 1 (4–5 ✗) fix the card + short extra rounds on separate days, each ending on a right answer (successive relearning —
+//                    Rawson & Dunlosky); check for a look-alike twin (Anki's leech advice: interference).
+//   Level 2 (6–7 ✗) a method that fits the card: incremental rehearsal (one stuck card among ~8 known — Burns, MacQuarrie) for
+//                    facts and sight words; build→draw→numbers (CRA) for math; cover-copy-compare for spelling; a keyword
+//                    picture (Levin) for vocabulary, capitals and roots; explain/example/draw for concepts.
+//   Level 3 (8+ ✗)  stop drilling and diagnose: a 5-minute "I do, we do, you do" lesson, the skill it depends on, and set the
+//                    twin aside or rest the card for 1–2 weeks (Mom does that in Mastery; this only suggests it).
+// At most STP_MAX cards are planned at once (IR research: 3–5 unknowns); the rest wait. Read only: no database writes.
+// ✨ Hook ideas (his pick 2026-12-14, "plan button plus AI hook ideas"): one tap asks Claude with the family's key for a memory
+// hook, a worked example and the skill underneath each planned card. Mom's sheet and Mom's printed guide only; kept in memory
+// for this visit (stpHookCache), never saved. Only the cards' prompt, deck and answer are sent — no names.
+// The kid's printed page never shows what the child must produce (the app's rule) — spelling words are said by Mom, and
+// answers appear only on Mom's guide.
+const STP_MAX=5, STP_MIN_MISS=4;
+// Same rule as the 🩹 report (mastAdminStuckHtml): ✗ ≥4 in session history, tier below weekly, active or being introduced.
+function stpStuckList(items,sessions){
+  const miss={}; (sessions||[]).forEach(se=>{ ((se&&se.items)||[]).forEach(x=>{ if(x&&x.result==="m"&&x.id) miss[x.id]=(miss[x.id]||0)+1; }); });
+  const rank={daily:0,every_other_day:1,every_third_day:2,weekly:3,bi_weekly:4,monthly:5,learned:6,graduated:7};
+  return (items||[]).filter(i=>i&&miss[i.id]>=STP_MIN_MISS&&(rank[i.tier||"daily"]||0)<3&&(i.status==="active"||i.status==="introduction"))
+    .map(i=>({it:i,n:miss[i.id]})).sort((a,b)=>b.n-a.n);
+}
+function stpLevel(n){ return n>=8?3:n>=6?2:1; }
+// What kind of card it is, from its deck name → which method fits.
+function stpKind(it){
+  const s=String((it&&(it.subject||it.type))||"").toLowerCase();
+  if(/spell|aas|word work/.test(s)) return "spell";
+  if(/math|fact|times|multipl|addition|subtract|fraction/.test(s)) return "math";
+  if(/sight|letter|^numbers?$|counting|color|shape|phonics|blend|famil|syllable|sound/.test(s)) return "seesay";
+  if(/vocab|capital|geograph|root|measure|president|animal|dinosaur|country|countries|german|spanish|latin|french/.test(s)) return "link";
+  return "explain";
+}
+function stpLev(a,b){ a=String(a).toLowerCase(); b=String(b).toLowerCase(); if(Math.abs(a.length-b.length)>2) return 9;
+  const d=[]; for(let i=0;i<=a.length;i++){ d[i]=[i]; } for(let j=0;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length]; }
+// A look-alike in the same deck that it may be getting mixed up with: for facts, same operation sharing a number; for words, one
+// or two letters apart. Only cards still being learned count (a mastered twin isn't interfering).
+function stpTwin(it,items){
+  const p=String(it.prompt||""), k=stpKind(it), op=(p.match(/[×x÷+−\-]/)||[])[0], nums=p.match(/\d+/g)||[];
+  const cands=(items||[]).filter(o=>o&&o!==it&&o.id!==it.id&&o.subject===it.subject&&(o.status==="active"||o.status==="introduction"));
+  for(const o of cands){ const q=String(o.prompt||"");
+    if(k==="math"){ const op2=(q.match(/[×x÷+−\-]/)||[])[0], n2=q.match(/\d+/g)||[];
+      if(op&&op2===op&&nums.length===2&&n2.length===2){
+        const other=nums.filter(n=>n2.indexOf(n)<0), other2=n2.filter(n=>nums.indexOf(n)<0);
+        if(other.length===1&&other2.length===1&&Math.abs(+other[0]-+other2[0])===1) return q; } }
+    else if(p.length>=3&&q.length>=3&&((stpLev(p,q)<=2&&stpLev(p,q)<Math.max(p.length,q.length)/2)||(p.toLowerCase()!==q.toLowerCase()&&p.toLowerCase().split("").sort().join("")===q.toLowerCase().split("").sort().join("")))) return q;   // one or two letters apart, or the same letters (was/saw)
+  }
+  return "";
+}
+// The skill a math card leans on (Level 3's "find the gap") — never the answer itself.
+function stpPrereq(it){
+  const p=String(it.prompt||"");
+  if(/⅓|⅔|¼|¾|⅕|⅛|⅜|⅝|⅞|½/.test(p)) return "a fraction means top ÷ bottom; start from the benchmarks ½ = 0.5 and ¼ = 0.25";
+  if(/%/.test(p)) return "10% and 50% first (move the decimal, cut in half), then build the others from them";
+  if(/[²³⁴⁵]/.test(p)) return "a power is repeated multiplication — write the factors out";
+  if(/−/.test(p)||/-\d/.test(p)) return "the number line: walk it, right for adding, left for taking away";
+  let m=/(\d+)\s*÷\s*(\d+)/.exec(p); if(m) return "the matching times fact: "+m[2]+" × ? = "+m[1];
+  m=/(\d+)\s*[×x]\s*(\d+)/.exec(p); if(m){ const a=+m[1], b=+m[2], s=Math.min(a,b), l=Math.max(a,b); return "a fact next door: "+l+" × "+(s-1)+" (then add one more "+l+"), or the doubles"; }
+  m=/(\d+)\s*\+\s*(\d+)/.exec(p); if(m) return "counting on from the bigger number, and the pairs that make 10";
+  m=/(\d+)\s*[-−]\s*(\d+)/.exec(p); if(m) return "think addition: "+m[2]+" + ? = "+m[1];
+  return "";
+}
+// The hook and method per kind and level. Words only — kid-safe, plain.
+const STP_HOOK={
+  math:"Build it or draw it once (objects → a quick drawing → the numbers), and learn a way to get there from a fact they already know.",
+  seesay:"Trace it big while saying it, then find it in a book or around the house.",
+  spell:"Say each sound while writing it; circle the tricky part in a color.",
+  link:"Make a keyword picture: a sound-alike word drawn together with the meaning (silly is fine — silly sticks).",
+  explain:"Say it back in their own words, give one example, and draw it."
+};
+const STP_METHOD={
+  math:{name:"Incremental rehearsal + build it",steps:[
+    "Pick 8 facts they know cold. Show the stuck fact, then the stuck fact + 1 known, then + 2 known … until it has been answered alongside all 8.",
+    "A miss: give the answer, they say the whole fact back, and restart that round.",
+    "Once a week, build it with objects or an array drawing before the round."]},
+  seesay:{name:"Incremental rehearsal",steps:[
+    "Pick 8 cards they know cold. Show the stuck card, then stuck + 1 known, stuck + 2 known … until it has gone round with all 8.",
+    "A miss: say it, they say it back, restart that round. No more than 3 stuck cards in one sitting.",
+    "Trace it and say it once before the round."]},
+  spell:{name:"Cover, copy, compare",steps:[
+    "Mom says the word. They look at the real card with Mom, say the sounds, and mark the tricky part.",
+    "Cover it, write it from memory, uncover and check letter by letter. Fix any mistake by writing it again.",
+    "Three correct in a row, then one more try at the end of the day."]},
+  link:{name:"Keyword picture",steps:[
+    "Together, find a sound-alike keyword and draw one picture holding both the keyword and the meaning.",
+    "Quiz it two ways: card → answer, then answer → card.",
+    "They use it in a sentence about their own life."]},
+  explain:{name:"Explain it, example, picture",steps:[
+    "They explain it back in their own words (\"why is that true?\").",
+    "One example, and one thing that is NOT an example — the look-alike is a good one.",
+    "Draw it or act it out, then answer the card."]}
+};
+function stpPlanCard(e,items){
+  const it=e.it, n=e.n, lv=stpLevel(n), k=stpKind(it), tw=stpTwin(it,items), pre=k==="math"?stpPrereq(it):"";
+  const steps=[];
+  if(lv===1){
+    steps.push("Hook: "+STP_HOOK[k]);
+    steps.push("Three short extra rounds this week, on three different days, 2–3 minutes each. Stop on a right answer.");
+  } else if(lv===2){
+    steps.push(STP_METHOD[k].name+":"); STP_METHOD[k].steps.forEach(s=>steps.push(s));
+    steps.push("Do it on three different school days this week; each round ends on a right answer.");
+  } else {
+    steps.push("Stop drilling this one for now. Teach it for 5 minutes: you show one, you do one together, they do one alone.");
+    if(pre) steps.push("Check the skill it leans on: "+pre+".");
+    else steps.push("Check the skill it leans on: can they do the easier version, or explain what the card is asking?");
+    steps.push("Then "+STP_METHOD[k].name.toLowerCase()+" for a week (as at level 2).");
+    steps.push("Still missing after that? Rest the card for 1–2 weeks in Mastery and bring it back as a new card.");
+  }
+  if(tw) steps.push("Look-alike: \""+tw+"\". Practice this one alone first; once it is right two days running, practice the two side by side (\"which one is it?\").");
+  return {id:it.id,prompt:it.prompt,answer:it.answer||"",subject:it.subject||"",n:n,level:lv,kind:k,twin:tw,prereq:pre,steps:steps};
+}
+// The whole plan for one kid → {cards:[≤STP_MAX], waiting:[prompts]}. Pure: items + history in, plan out.
+function stpBuildPlan(items,sessions){
+  const list=stpStuckList(items,sessions);
+  return {cards:list.slice(0,STP_MAX).map(e=>stpPlanCard(e,items)),waiting:list.slice(STP_MAX).map(e=>({prompt:e.it.prompt,n:e.n}))};
+}
+function stpPlanFor(kid){
+  let its=masteryData[kid]||[]; if(!Array.isArray(its)) its=Object.values(its);
+  const h=(masteryData.history&&masteryData.history[kid])||{};
+  const P=stpBuildPlan(its,Array.isArray(h)?h:Object.values(h)), hk=stpHookCache[kid]||{};
+  P.cards.forEach(c=>{ if(hk[c.id]) c.hook=hk[c.id]; });
+  return P;
+}
+// ✨ Hook ideas — the prompt and the reader are pure so the test can check them; stpHooks does the one request.
+const stpHookCache={};
+function stpHookPrompt(cards){
+  return "A homeschool mom is helping her child with flash cards the child keeps missing. For EACH card give her:\n"+
+    "- hook: one memory hook a child can picture (a keyword picture, a rhyme, a pattern, or a way to build it from something they know). Short, kid-friendly, no scary or rude images.\n"+
+    "- example: one short worked example or teaching move she can show first (\"I do\"), in one or two sentences.\n"+
+    "- prereq: the earlier skill this card depends on, in a few words.\n"+
+    "These are for the mom's eyes; keep each under 35 words.\n\nCARDS:\n"+
+    cards.map(c=>c.id+" | deck: "+c.subject+" | card: "+c.prompt+(c.answer?" | answer: "+c.answer:"")).join("\n")+
+    '\n\nReturn ONLY strict JSON: {"cards":[{"id":"<id as given>","hook":"…","example":"…","prereq":"…"}]}';
+}
+function stpReadHooks(txt,cards){
+  const a=String(txt||"").indexOf("{"), z=String(txt||"").lastIndexOf("}"); if(a<0||z<=a) return {};
+  let j; try{ j=JSON.parse(txt.slice(a,z+1)); }catch(e){ return {}; }
+  const ids={}; (cards||[]).forEach(c=>{ ids[c.id]=1; }); const out={};
+  ((j&&j.cards)||[]).forEach(x=>{ if(x&&ids[x.id]) out[x.id]={hook:String(x.hook||"").slice(0,300),example:String(x.example||"").slice(0,300),prereq:String(x.prereq||"").slice(0,200)}; });
+  return out;
+}
+async function stpHooks(kid){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const msg=t=>{ const el=document.getElementById("stp-msg"); if(el) el.textContent=t; };
+  const key=(typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"?haGetKey():"");
+  if(!key){ msg("No AI key set — add one in Admin → Settings."); return; }
+  const P=stpPlanFor(kid); if(!P.cards.length) return;
+  msg("\u{2728} Asking Claude for hook ideas… (10–20 sec)");
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+      headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-5",max_tokens:1500,messages:[{role:"user",content:stpHookPrompt(P.cards)}]})});
+    if(!resp.ok){ const t=await resp.text(); throw new Error("Claude API "+resp.status+" — "+t.slice(0,140)); }
+    const data=await resp.json(); const txt=(data.content||[]).filter(x=>x&&x.type==="text").map(x=>x.text||"").join("");
+    const got=stpReadHooks(txt,P.cards); if(!Object.keys(got).length) throw new Error("No ideas came back — try again.");
+    stpHookCache[kid]=Object.assign(stpHookCache[kid]||{},got);
+    // Fill each card's slot in place — the sheet itself isn't redrawn, so it keeps its scroll place.
+    document.querySelectorAll("#stp-dlg .stp-hook").forEach(el=>{ const x=got[el.getAttribute("data-id")]; if(x) el.innerHTML=stpHookHtml(x); });
+    msg("\u{2713} Hook ideas added. Check them over — they're suggestions.");
+  }catch(e){ msg("\u{274C} "+(e.message||"couldn't get ideas")); }
+}
+const STP_LV_LBL={1:"Level 1 · fix the card",2:"Level 2 · a method for it",3:"Level 3 · stop and diagnose"};
+const STP_LV_COL={1:"#ca8a04",2:"#ea580c",3:"#dc2626"};
+function stpBtnHtml(kid){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  return '<button onclick="stpOpen(\''+kid+'\')" style="margin-top:8px;padding:7px 12px;border-radius:8px;border:1.5px solid #dc2626;background:#fef2f2;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F3AF} Make a practice plan</button>';
+}
+function stpCardHtml(c,mom){
+  let h='<div style="padding:10px 0;border-top:1px solid #f3f1ee">';
+  h+='<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px;flex:1">'+esc(c.prompt)+'</b>'+
+     '<span style="font-size:11px;font-weight:800;color:#dc2626;white-space:nowrap">\u{2717} '+c.n+'\u{00D7}</span></div>';
+  h+='<div style="font-size:11px;color:var(--muted,#6b7280);margin:2px 0 4px">'+esc(c.subject)+' \u{00B7} <span style="color:'+STP_LV_COL[c.level]+';font-weight:700">'+STP_LV_LBL[c.level]+'</span>'+
+     (mom&&c.answer?' \u{00B7} answer: '+esc(c.answer):'')+'</div>';
+  h+='<ul style="margin:0;padding-left:18px;font-size:12px;line-height:1.5">'+c.steps.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ul>';
+  if(mom) h+='<div class="stp-hook" data-id="'+esc(c.id)+'">'+stpHookHtml(c.hook)+'</div>';
+  return h+'</div>';
+}
+function stpHookHtml(x){
+  if(!x) return "";
+  const row=(ic,t)=>t?'<div style="font-size:12px;line-height:1.45;margin-top:3px">'+ic+' '+esc(t)+'</div>':"";
+  return '<div style="margin-top:6px;padding:7px 9px;border-radius:8px;background:#faf5ff;border:1px solid #e9d5ff">'+
+    row("\u{2728}",x.hook)+row("\u{1F4DD}",x.example)+row("\u{1F9F1}",x.prereq)+'</div>';
+}
+function stpOpen(kid){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const P=stpPlanFor(kid); let ov=document.getElementById("stp-dlg"); if(ov) ov.remove();
+  ov=document.createElement("div"); ov.id="stp-dlg"; ov.className="dlg-overlay"; ov.style.display="flex"; ov.style.zIndex="9999";
+  ov.onclick=ev=>{ if(ev.target===ov) stpClose(); };
+  let h='<div class="dlg-box" style="max-width:560px;margin:0 auto"><div class="dlg-title">\u{1F3AF} '+esc(cap(kid))+'’s stuck-card plan</div>';
+  if(!P.cards.length) h+='<div class="dlg-detail">No stuck cards right now.</div>';
+  else {
+    h+='<div class="dlg-detail" style="margin-bottom:4px">A few minutes a day, on top of the usual drill. Each card steps up with how often it has been missed. Every round ends on a right answer.</div>';
+    P.cards.forEach(c=>{ h+=stpCardHtml(c,true); });
+    if(P.waiting.length) h+='<div style="font-size:11px;color:var(--muted,#6b7280);padding-top:8px;border-top:1px solid #f3f1ee">Waiting until these are moving (no more than '+STP_MAX+' at once): '+P.waiting.map(w=>esc(w.prompt)+' ('+w.n+'\u{00D7})').join(", ")+'</div>';
+  }
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">'+
+     '<button onclick="stpClose()" style="flex:1;padding:12px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:none;background:#f3f4f6;color:#374151">Close</button>'+
+     (P.cards.length?'<button onclick="stpHooks(\''+kid+'\')" style="flex:1;padding:12px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:1.5px solid #7c3aed;background:#faf5ff;color:#7c3aed">\u{2728} Hook ideas</button>':'')+
+     (P.cards.length?'<button onclick="stpPrint(\''+kid+'\')" style="flex:1;padding:12px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:none;background:#dc2626;color:#fff">\u{1F5A8} Print plan + practice page</button>':'')+'</div>'+
+     '<div id="stp-msg" style="font-size:12px;color:#6b7280;margin-top:8px;min-height:16px"></div></div>';
+  ov.innerHTML=h; document.body.appendChild(ov);
+}
+function stpClose(){ const ov=document.getElementById("stp-dlg"); if(ov) ov.remove(); }
+// The kid's practice page: a line per card for them to produce — the answer is never printed. Spelling: Mom says the word.
+function stpKidLine(c){
+  if(c.kind==="spell") return {q:"Mom says a word. Write it, cover it, write it again:",lines:3};
+  if(c.kind==="math") return {q:c.prompt+" = ______   Draw it or show a way to get there:",lines:3};
+  if(c.kind==="seesay") return {q:"Read it, trace it, find it in a book: "+c.prompt,lines:1};
+  if(c.kind==="link") return {q:c.prompt+" — my keyword picture, and a sentence of my own:",lines:4};
+  return {q:c.prompt+" — in my own words, an example, and a drawing:",lines:4};
+}
+function stpPrintHtml(kid,P){
+  const css='body{font-family:Georgia,serif;color:#111;margin:28px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}'+
+    '.c{border-top:1px solid #ccc;padding:8px 0}.m{font-size:11px;color:#555}li{font-size:12.5px;line-height:1.45}.ln{border-bottom:1px solid #999;height:26px}'+
+    '.pg{page-break-before:always}';
+  let h='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(cap(kid))+' stuck-card plan</title><style>'+css+'</style></head><body>';
+  h+='<h1>'+esc(cap(kid))+'’s stuck-card plan — Mom’s guide</h1><div class="m">A few minutes a day on top of the usual drill. End every round on a right answer.</div>';
+  P.cards.forEach(c=>{ h+='<div class="c"><b>'+esc(c.prompt)+'</b> <span class="m">('+esc(c.subject)+' · missed '+c.n+'× · '+STP_LV_LBL[c.level]+(c.answer?' · answer: '+esc(c.answer):'')+')</span><ul>'+c.steps.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ul>'+
+    (c.hook?'<div class="m">'+[c.hook.hook&&'Hook: '+esc(c.hook.hook),c.hook.example&&'Show first: '+esc(c.hook.example),c.hook.prereq&&'Builds on: '+esc(c.hook.prereq)].filter(Boolean).join('<br>')+'</div>':'')+'</div>'; });
+  if(P.waiting.length) h+='<div class="m">Waiting: '+P.waiting.map(w=>esc(w.prompt)).join(", ")+'</div>';
+  h+='<div class="pg"></div><h1>'+esc(cap(kid))+'’s practice page</h1><div class="m">Name ____________   Date ____________</div>';
+  P.cards.forEach((c,ix)=>{ const L=stpKidLine(c); h+='<h2>'+(ix+1)+'. '+esc(L.q)+'</h2>'; for(let i=0;i<L.lines;i++) h+='<div class="ln"></div>'; });
+  return h+'</body></html>';
+}
+function stpPrint(kid){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const P=stpPlanFor(kid); if(!P.cards.length) return;
+  const w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; }
+  w.document.write(stpPrintHtml(kid,P)); w.document.close(); w.onload=()=>w.print();
+}
+// STUCKPLAN_END
 function mastAdminBankCatHtml(cat,allNames,status,opts){
   // One deck's row in the Mastery Database — the card grid and every action on it. Verbatim from
   // the loop in mastAdminBankHtml so the old page and the deck page show exactly the same thing.
