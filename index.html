@@ -58122,6 +58122,40 @@ function _lpEnsureFont(){
     const st=document.createElement("style"); st.id="ha-nt-font"; st.textContent=lib.fontFacesCss(); document.head.appendChild(st); } }).catch(()=>{});
 }
 // LETTERS_PATH_END
+// BLENDS_START — 🧱 Blends Path: two or three consonants side by side, each still saying its own sound (st, bl, str, -mp). The next
+// piece after word families (Andrew's ask 2026-12-13: "And then from there, what would be next? … let's build this up a little bit
+// more"), in Beyond the Page Age 5–7 Reading's lesson order: Lesson 8 blends with s, 9 with l, 10 with r, 11 ending blends, 14
+// three-letter beginning blends, 15 more ending blends. Its own path, so it runs with the Letters and Word Families Paths or alone.
+// One card per blend: "st blend" at the start of a word, "-st ending" at the end (st is both). The drill shows the blend and its
+// words, the blend in colour; the kid reads every word. The words are ours, short-vowel words a kid can sound out.
+// More: NOTES_app_blocks.md § BLENDS.
+const BL_STAGES=[
+  {n:1,label:"Blends with s",fams:[["sn sp st",[["sn","snap snip snug"],["sp","spin spot sped"],["st","stop step stem"]]],
+    ["sk sl sm",[["sk","skip skin skid"],["sl","slip slam sled"],["sm","smug smog smack"]]],["sw sc",[["sw","swim swam swat"],["sc","scab scat scan"]]]]},
+  {n:2,label:"Blends with l",fams:[["bl cl",[["bl","black blob bled"],["cl","clap clip clam"]]],["fl gl pl",[["fl","flag flip flat"],["gl","glad glum glob"],["pl","plan plum plug"]]]]},
+  {n:3,label:"Blends with r",fams:[["br cr dr",[["br","brag brim brick"],["cr","crab crib crop"],["dr","drum drip drop"]]],
+    ["fr gr",[["fr","frog fret frill"],["gr","grab grin grip"]]],["pr tr",[["pr","prop prep prod"],["tr","trap trip trot"]]]]},
+  {n:4,label:"Ending blends",end:true,fams:[["-st -sk -sp",[["st","best nest fast"],["sk","desk mask task"],["sp","wasp gasp crisp"]]],
+    ["-nd -nt -mp",[["nd","hand pond bend"],["nt","tent hunt mint"],["mp","lamp jump camp"]]]]},
+  {n:5,label:"Three-letter blends",fams:[["scr spl spr",[["scr","scrap scrub scram"],["spl","splat split splint"],["spr","sprig sprint sprang"]]],
+    ["str squ",[["str","strap strip strum"],["squ","squid squint squish"]]],["thr shr",[["thr","thrill throb thrift"],["shr","shrub shrimp shred"]]]]},
+  {n:6,label:"More ending blends",end:true,fams:[["-ft -lt -lp",[["ft","gift raft soft"],["lt","belt melt tilt"],["lp","help gulp yelp"]]],
+    ["-lf -lk",[["lf","elf self shelf"],["lk","milk silk bulk"]]],["-ct -pt -xt",[["ct","act fact duct"],["pt","kept wept slept"],["xt","next text"]]]]}];
+function blCardName(st,b){ return st.end?"-"+b+" ending":b+" blend"; }
+function _blDecks(){ const cards=[]; let o=0;
+  BL_STAGES.forEach(st=>st.fams.forEach(([fam,bs])=>bs.forEach(([b])=>cards.push({name:blCardName(st,b),family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Blends", mode:"flash", introCap:2, groupBy:"family", cards }]; }
+// [blend, [words], atEnd] for a card name, or null
+function blWords(name){ for(const st of BL_STAGES) for(const f of st.fams) for(const [b,ws] of f[1]) if(blCardName(st,b)===String(name||"")) return [b,ws.split(" "),!!st.end];
+  return null; }
+// The drill's big card: the blend big, then its words to read, the blend in colour where it sits.
+function blVis(prompt){ const w=blWords(prompt); if(!w) return null; const [b,ws,end]=w;
+  if(typeof _lpEnsureFont==="function") _lpEnsureFont();
+  const F="font-family:'NoTears','Nunito',sans-serif;font-weight:700;", C='<span style="color:#c2410c">'+b+'</span>';
+  return '<div style="text-align:center"><div style="'+F+'font-size:130px;line-height:1;color:#c2410c">'+(end?"-"+b:b+"-")+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;margin-top:14px">'+
+    ws.map(x=>'<span style="'+F+'font-size:52px;line-height:1.1;color:#1f2937">'+(end?x.slice(0,x.length-b.length)+C:C+x.slice(b.length))+'</span>').join("")+'</div></div>'; }
+// BLENDS_END
 // 🔷 SHAPES_PATH (her "okay go" on Caleb's step 3, 2026-10-04): K.G.2 order, 1 Basic → 2 More flat → 3 Solid shapes, deck key
 // "Shapes"; every name has a real drawing in mastShapeVis and juSvgShape. Two new shapes at a time.
 // More: NOTES_app_blocks.md § STARTER_UNITS · SP_STAGES.
@@ -58189,6 +58223,7 @@ const STARTER_HOWTO={
   "Math Facts":{main:"Read the fact; he says the answer. Aim for about 3 seconds. If he has to count it out, it's still learning \u2014 that's okay, it will come back sooner.",kid:"Say the answer as fast as you can!"},
   "Letters":{main:"Show the big letter; he says its name. Quick review \u2014 names only.",kid:"What letter is this?"},
   "Lowercase":{main:"Show the little letter; he says its name (\u201clittle a\u201d). Names only for now \u2014 sounds come later. Bonus: find it in a book or draw it in the air.",kid:"Say this little letter's name!"},
+  "Blends":{main:"Each letter in a blend still says its own sound \u2014 say them fast together: s-t, st. Then they read each word: the blend, then the rest \u2014 st, op, stop. Point to each word; help with the first sound only.",kid:"Say the blend, then read every word!"},   // BLENDS
   "Letter Sounds":{main:"He says the letter's SOUND, not its name, then flip to check the sound and picture word. Short vowels: /a/ apple, /e/ egg, /i/ insect, /o/ octopus, /u/ umbrella.",kid:"What sound does it make?"},
   "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
   "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
@@ -59004,6 +59039,11 @@ const STARTER_UNITS={
     decks:_wfDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
   us_path:fam=>usUnitRecord(fam),   // 🇺🇸 USPATH: with the paths; the cards come from us.js (a shell for the Add card until it loads; null for STARTERUP until then)
+  blends_path:()=>({ id:"blends_path", starter:"blends_path", starterVer:1,   // 🧱 BLENDS
+    title:"Blends Path", emoji:"\u{1F9F1}", nbInsert:false,
+    desc:"Blends — two or three consonants that keep their own sounds (st, bl, str, -mp) — in Beyond the Page’s reading order: blends with s, with l, with r, ending blends, three-letter blends, more ending blends. Its own path: it runs with the Letters and Word Families Paths or on its own. Each card shows the blend and its words; the kid reads every word.",
+    stages:BL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_blDecks() }),
   all_about_spelling:()=>({ id:"all_about_spelling", starter:"all_about_spelling", starterVer:1,   // 📘 AAS
     title:"All About Spelling", emoji:"\u{1F4D8}", nbInsert:false, cardLessons:true, famSort:true,
     desc:"All About Spelling, Levels 1–7 (Color Edition card boxes). Phonograms, spelling rules and sound-spelling cards open a few at a time as each lesson is reached. Word cards wait for the spelling test, a check-up or a problem word to put them on the ladder. Pick the kid’s AAS subject so every card opens at its lesson.",
@@ -90827,6 +90867,7 @@ function _renderMasteryInner(el){
     const cat=it.subject||"";
     if(!bigVis&&cat==="Colors"&&MAST_COLOR_MAP[it.prompt]) bigVis='<div style="width:240px;height:240px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:3px solid '+mastColorBorder(it.prompt)+'"></div>';
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes
+    if(!bigVis&&cat==="Blends"&&typeof blVis==="function") bigVis=blVis(it.prompt);   // 🧱 BLENDS: the blend and its words
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
