@@ -2048,6 +2048,32 @@ look on Beyond the Page, I like their word families and do it in the order that 
   the drill's big card. No backs: the kid reads every word.
 - Not done here: the notebook doesn't print word families yet (a later slice).
 
+## BLENDS
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13, after letter teams and word families: "And then from there, what would be next?
+I guess deep dive on, let's build this up a little bit more as well." Test `test_blends.js`; fixture `test_fixtures/blends_out.js`
+(innermost in test_drill_pause.js).
+
+- **blends_path** — its own starter path (🧱 Blends Path, starterVer 1): runs with the Letters and Word Families Paths or alone.
+  One deck, **Blends** (flash, two at a time). A start blend is "st blend", an ending blend "-st ending" (st is both).
+- **BL_STAGES** (after LETTERS_PATH_END) follows Beyond the Page Age 5–7 Reading: 1 Blends with s (Lesson 8), 2 with l (9),
+  3 with r (10), 4 Ending blends (11), 5 Three-letter blends (14: scr spl spr str squ thr shr), 6 More ending blends (15). Three
+  short-vowel words each, ours.
+- `blVis` draws the drill card: the blend big ("st-" / "-mp"), then each word with the blend coloured where it sits. One hook line.
+
+## SYLLABLES
+
+(New block, 2026-12-13.) Andrew's pick 2026-12-13: "i think syllable types is a hole and maybe even some sightwords? but spelling
+rules are covered?" (All About Spelling's 21 rule cards, Levels 1–4, already cover the rules). Test `test_syllables.js`; fixture
+`test_fixtures/syllables_out.js` (innermost in test_drill_pause.js).
+
+- **syllables_path** — its own starter path (✂️ Syllable Types Path, starterVer 1). One deck, **Syllables** (flip, two at a time).
+- **SY_STAGES** (just before `const STARTER_UNITS`) follows Beyond the Page Age 6–8 Reading, semester 2: 1 Closed & open (Lessons
+  2–3), 2 Bossy r (4), 3 Ending y (5), 4 Silent e (8), 5 Vowel teams (9), 6 Consonant-le (11). Each stage opens with its kind card
+  ("Closed syllable": the back says what makes it, with examples), then two-syllable words split with a dot ("nap·kin": the back
+  names each part's kind). The dot keeps word cards from ever sharing a name with a spelling deck's word. Words and wording ours.
+- No drill picture: the plain card text fits. No notebook page yet.
+
 ## SIGHTWORDS
 
 (New block, 2026-12-13.) Andrew's ask 2026-12-13: "i think syllable types is a hole and maybe even some sightwords?" Test
