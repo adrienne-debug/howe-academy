@@ -58218,6 +58218,7 @@ function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0
 const STARTER_HOWTO={
   "Numbers":{main:"Show the number; he says its name. For the teens, say it as ten and some more: \u201cten and four \u2014 fourteen.\u201d Quick and friendly; if he's stuck, say it together and move on.",kid:"What number is this?"},
   "Counting":{main:"Touch each picture once and count out loud. The last number you say is how many. For 11\u201320, count the full ten-frame as \u201c10\u201d first, then keep going: 11, 12, 13\u2026 Then he says the number.",kid:"Touch each one and count out loud. How many?"},
+  "Syllables":{main:"A kind card: they say what makes that kind of syllable, then flip to check. A word: they read it part by part (the dot splits it) and name each part's kind, then flip. Short vowel? Closed. Long at the end? Open.",kid:"Read each part. What kind of syllable is it?"},   // SYLLABLES
   "Number Sense":{main:"Read the question out loud. He answers out loud, then flip to check. Fingers or the frame picture are fine \u2014 thinking it through is the point.",kid:"Listen, think, then say the answer!"},
   "Math Facts":{main:"Read the fact; he says the answer. Aim for about 3 seconds. If he has to count it out, it's still learning \u2014 that's okay, it will come back sooner.",kid:"Say the answer as fast as you can!"},
   "Letters":{main:"Show the big letter; he says its name. Quick review \u2014 names only.",kid:"What letter is this?"},
@@ -58987,6 +58988,31 @@ function uaAttachHtml(u,kid,esc,btn){
   return h;
 }
 // UNITATTACH_END
+// SYLLABLES_START — ✂️ Syllable Types Path: the six kinds of syllable, so a reader can split a long word and know each part's
+// vowel sound. Andrew's pick 2026-12-13, after letter teams, word families and blends: "i think syllable types is a hole … but
+// spelling rules are covered?" (All About Spelling's rule cards already cover the rules). Beyond the Page Age 6–8 Reading's lesson
+// order: semester 2 Lesson 2 the six types, 3 open and closed, 4 r-controlled, 5 two-syllable words ending in y, 8 two-syllable
+// words with silent e, 9 vowel teams, 11 consonant + le. Each stage: one card for the kind (flip: what makes it, with examples),
+// then two-syllable words split with a dot ("nap·kin" — never a bare word, so no name clashes with a spelling deck) whose back
+// names each part's kind. The words and wording are ours. More: NOTES_app_blocks.md § SYLLABLES.
+const SY_STAGES=[
+  {n:1,label:"Closed & open",fams:[["Closed & open",[["Closed syllable","Ends with a consonant, so the vowel is closed in and says its SHORT sound: cat, sit, nap·kin."],["Open syllable","Ends with the vowel, so it is open and says its LONG sound: go, me, hi, ro·bot."]]],
+    ["Closed + closed",[["nap·kin","closed + closed: nap / kin — both short"],["pic·nic","closed + closed: pic / nic — both short"],["sun·set","closed + closed: sun / set — both short"]]],
+    ["Open + closed",[["ro·bot","open + closed: ro (long o) / bot (short o)"],["mu·sic","open + closed: mu (long u) / sic (short i)"],["be·gin","open + closed: be (long e) / gin (short i)"],["si·lent","open + closed: si (long i) / lent (short e)"]]]]},
+  {n:2,label:"Bossy r",fams:[["Bossy r",[["R-controlled syllable","A vowel with r right after it: the r changes the vowel's sound — ar, or, er, ir, ur: car, for, her."]]],
+    ["Bossy r words",[["gar·den","r-controlled + closed: gar / den"],["mar·ket","r-controlled + closed: mar / ket"],["sis·ter","closed + r-controlled: sis / ter"],["bor·der","r-controlled + r-controlled: bor / der"],["for·get","r-controlled + closed: for / get"]]]]},
+  {n:3,label:"Ending y",fams:[["Ending y",[["Y at the end","At the end of a two-syllable word, y is a vowel and says /ē/: ba·by, hap·py."]]],
+    ["Y words",[["hap·py","closed + open: hap / py (y says /ē/)"],["can·dy","closed + open: can / dy (y says /ē/)"],["ba·by","open + open: ba (long a) / by (y says /ē/)"],["pup·py","closed + open: pup / py (y says /ē/)"]]]]},
+  {n:4,label:"Silent e",fams:[["Silent e",[["Silent-e syllable","Vowel, consonant, then a silent e: the e makes the vowel say its LONG sound: cake, bike, home."]]],
+    ["Silent-e words",[["cup·cake","closed + silent e: cup / cake"],["in·side","closed + silent e: in / side"],["mis·take","closed + silent e: mis / take"],["sun·rise","closed + silent e: sun / rise"]]]]},
+  {n:5,label:"Vowel teams",fams:[["Vowel teams",[["Vowel-team syllable","Two letters work together for one vowel sound — ai, ay, ee, ea, oa, ow, oi, oo: rain, boat, coin."]]],
+    ["Vowel-team words",[["rain·bow","vowel team + vowel team: rain / bow"],["pea·nut","vowel team + closed: pea / nut"],["tea·cup","vowel team + closed: tea / cup"],["mail·box","vowel team + closed: mail / box"]]]]},
+  {n:6,label:"Consonant-le",fams:[["Consonant-le",[["Consonant-le syllable","A consonant + le at the end of a word makes its own syllable, /ul/: ta·ble, ap·ple."]]],
+    ["-le words",[["ta·ble","open + consonant-le: ta (long a) / ble"],["ap·ple","closed + consonant-le: ap / ple"],["pur·ple","r-controlled + consonant-le: pur / ple"],["ea·gle","vowel team + consonant-le: ea / gle"]]]]}];
+function _syDecks(){ const cards=[]; let o=0;
+  SY_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Syllables", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// SYLLABLES_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -59037,6 +59063,11 @@ const STARTER_UNITS={
     title:"Rocks, Gems & Minerals", emoji:"\u{1F48E}",
     desc:"Gemstones, minerals, rocks and kid favorites like geodes, fossils and meteorites — what each one looks like, in Pre-K words, with a real photo on every card. A words deck covers rock, lava, magnet, shiny and more. Hands-on notebook pages: a rock hunt, sorting, a scratch test, a magnet test, salt crystals, a pet rock and a gem dig.",
     decks:_rgDecks(), activities:_rgActs(), visuals:_rgVisuals() }),
+  syllables_path:()=>({ id:"syllables_path", starter:"syllables_path", starterVer:1,   // ✂️ SYLLABLES
+    title:"Syllable Types Path", emoji:"\u2702\uFE0F", nbInsert:false,
+    desc:"The six kinds of syllable — closed, open, bossy r, silent e, vowel team, consonant-le (plus y at the end) — in Beyond the Page’s reading order, so a reader can split a long word and know each part’s vowel sound. Each stage: a card for the kind, then two-syllable words split with a dot; the back names each part.",
+    stages:SY_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_syDecks() }),
   word_roots:()=>({ id:"word_roots", starter:"word_roots", starterVer:1,   // 🏛 WORDROOTS
     title:"Word Roots", emoji:"\u{1F3DB}", nbInsert:false, famSort:true,
     desc:"Greek and Latin roots, prefixes and suffixes, following The Critical Thinking Co.\u2019s Word Roots books: Beginning, then Levels 1\u20134. Each root opens when the kid reaches the book lesson that teaches it. More roots (Howe\u2019s own list) open right away.",
