@@ -494,7 +494,7 @@ function nothingYet(o){
 }
 function shopView(o){
   const L=items(o.id).filter(it=>it.status==="idea"),NY=nothingYet(o);
-  let h=intro("What's left: people with nothing yet, people marked 🛒 still need more, then ideas still to buy by store — the planned $ add up per store.");
+  let h=intro("What's left: people with nothing yet, people marked 🛒 still need more, then ideas still to buy by store — the planned $ add up per store.")+leftDadRow(o);   // DADLEFT
   if(NY.length){const G={};groups().forEach(g=>{G[g.id]=g;});
     h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#b45309">👤 Nothing yet</span><span class="gf-gsum">'+NY.length+' '+(NY.length===1?'person':'people')+'</span></div><div class="gf-bd">'+
       NY.map(p=>{const g=G[p.group||"other"];return '<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
@@ -741,7 +741,7 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
     h+='<label class="gf-f wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto"'+(f.closed?" checked":"")+' onchange="gfSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>';}
   return h+'</div>';
 }
-const SHEETS={spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet]};
+const SHEETS={rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet]};
 function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh">'+sheetInner()+'</div></div>':"";}
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
@@ -816,6 +816,7 @@ function gfSave(){
     if(!rec.from&&(!id||((prev.status||"idea")==="idea"&&rec.status!=="idea")||String(prev.occ||"")!==String(f.occ)))moreTouched(rec.occ,rec.pids);   // BUYMORE: added (or bought) for someone still marked 🛒 → ask
     log((id?"Edited: ":"Added: ")+name+" → "+names(f.pids)+(rec.paid!=null?" "+money(rec.paid):"")+(from?" · 🎁 "+giverName(from)+" is buying it":wasFrom?" · 🏠 back to us":""));
   }else if(kind==="rcpt"){if(!rcptSave())return;   // GIFTS_RCPT
+  }else if(kind==="rfix"){if(!rfixSave(f))return;   // RCPTFIX
   }else if(kind==="spot"){if(!spotSave(f))return;   // JOURNEY
   }else if(kind==="gsecs"){grpSecsSave(f);   // GIFTS_GROUPS
   }else if(kind==="remtimes"){if(!prTimesSave(f))return;   // PEOPLEREMIND: ⏰ Reminder times — only the numbers she changed
@@ -1181,6 +1182,59 @@ function rcptSave(){   // photos (own node) → the receipt (ONE set) → one se
   log("🧾 Receipt: "+(store||"a store")+(total!=null?" "+money(total):"")+(made?" · "+made+" new present"+(made===1?"":"s"):"")+(bought?" · "+bought+" idea"+(bought===1?"":"s")+" bought":""));
   gfView="receipts";gfRcOpen=rid;return true;
 }
+// RCPTFIX_START (her ask + "Yes, build it" 2026-12-13: "the receipt I uploaded shows everything I got, but it didn't show the price …
+// is there a way that we could … edit the amount of price where it will still then calculate? … 11 mixed tiles, so it evenly should
+// have distributed … if not, I'm going to have to erase them all"): ✏️ Fix prices on a saved receipt.
+//   · ⚖️ Split evenly (default when no present on it has a price): what she paid in all for the receipt's presents → each present the
+//     same, leftover cents to the first ones so it adds up exactly. Lines that aren't a gift keep their own price (counted in the total).
+//   · ✏️ Price per line: each line's price + tax + discount, shared out exactly like a new receipt (rcDiscShares / rcTaxShares).
+// Save = ONE update on gifts/receipts/<rid> {lines,total,tax,discount} + ONE update per present on it {paid,tax,disc}. Nothing else.
+function rfixRows(r){const I=gfData.items||{};return (r.lines||[]).map((l,i)=>l?{i,t:l.t||"",item:l.item&&I[l.item]?l.item:null,p:l.p!=null?String(l.p):"",taxed:l.taxed}:null).filter(Boolean);}
+function gfRcptFix(rid){const r=(gfData.receipts||{})[rid];if(!r)return;const rows=rfixRows(r);
+  if(!rows.some(x=>x.item)){toast("No presents on this receipt to price");return;}
+  const priced=rows.some(x=>x.item&&x.p!=="");
+  gfEdit={kind:"rfix",id:rid,form:{rid,mode:priced?"line":"even",total:r.total!=null&&!priced?String(r.total):"",rows,tax:r.tax!=null?String(r.tax):"",discount:r.discount!=null?String(r.discount):""}};gfDraw();}
+function rfixCalc(f){   // → {ok,msg,lines:[{i,item?,p,disc?,tax?,paid?}],total}
+  const G=f.rows.filter(x=>x.item),N=f.rows.filter(x=>!x.item);
+  if(f.mode==="even"){const T=num(f.total);if(T==null||T<0)return {ok:false,msg:"Type what you paid for "+(G.length===1?"the present":"the "+G.length+" presents")};
+    const c=Math.round(T*100),each=Math.floor(c/G.length),extra=c-each*G.length,out=[];
+    G.forEach((x,k)=>{const v=(each+(k<extra?1:0))/100;out.push({i:x.i,item:x.item,p:v,paid:v});});
+    let other=0;N.forEach(x=>{const v=num(x.p);if(v!=null){out.push({i:x.i,p:v});other+=v;}});
+    return {ok:true,lines:out,total:Math.round((T+other)*100)/100};}
+  const bad=f.rows.find(x=>String(x.p).trim()&&num(x.p)==null);if(bad)return {ok:false,msg:"“"+bad.t+"” needs a number"};
+  if(G.some(x=>!String(x.p).trim()))return {ok:false,msg:"Every present needs a price (or use ⚖️ Split evenly)"};
+  const rows=f.rows.map(x=>({p:x.p,taxed:x.taxed})),D=rcDiscShares(rows,f.discount),X=rcTaxShares(rows,f.tax,f.discount);
+  const out=f.rows.map((x,k)=>{const p=num(x.p);if(p==null)return null;const o={i:x.i,p};if(x.item)o.item=x.item;if(D[k])o.disc=D[k];if(X[k])o.tax=X[k];if(x.item)o.paid=Math.round((p-(D[k]||0)+(X[k]||0))*100)/100;return o;}).filter(Boolean);
+  const sum=out.reduce((a,o)=>a+o.p,0)-(num(f.discount)>0?num(f.discount):0)+(num(f.tax)||0);
+  return {ok:true,lines:out,total:Math.round(sum*100)/100};}
+function rfixPrev(f){const C=rfixCalc(f);if(!C.ok)return '<div class="gf-sub" style="color:#b45309">'+esc(C.msg)+'</div>';
+  const I=gfData.items||{};
+  return '<div class="gf-sub" style="margin-bottom:4px">What each present will say it cost:</div>'+C.lines.filter(o=>o.item).map(o=>{const it=I[o.item]||{},was=num(it.paid);
+    return '<div class="gf-rfx"><span><b>'+esc(it.name||"")+'</b> <span class="gf-pc">'+esc(pidsOf(it).length?names(pidsOf(it)):"🗄 no one yet")+'</span></span><span class="gf-amt">'+money(o.paid)+(was!=null&&Math.abs(was-o.paid)>0.004?'<small> (was '+money(was)+')</small>':'')+'</span></div>';}).join("")+
+    '<div class="gf-rfx" style="border-top:1.5px solid #e2e8f0;font-weight:800"><span>Receipt total</span><span class="gf-amt">'+money(C.total)+'</span></div>';}
+function gfRfixIn(k,i,v){if(!gfEdit||gfEdit.kind!=="rfix")return;const f=gfEdit.form;if(i==null)f[k]=v;else{const x=f.rows.find(r=>r.i===i);if(x)x.p=v;}
+  const el=typeof document!=="undefined"&&document.getElementById&&document.getElementById("gf-rfix-prev");if(el)el.innerHTML=rfixPrev(f);}
+function rfixSheet(){const f=gfEdit.form,G=f.rows.filter(x=>x.item),r=(gfData.receipts||{})[f.rid]||{};
+  let h='<div class="gf-sub" style="margin-bottom:8px">🧾 '+esc(r.store||"Receipt")+(r.iso?' · '+esc(shortDate(r.iso)):'')+' · '+G.length+' present'+(G.length===1?'':'s')+'</div>';
+  h+='<div class="gf-acts" style="margin-bottom:8px"><button class="gf-tool'+(f.mode==="even"?' gf-save':'')+'" onclick="gfSetDraw(\'mode\',\'even\')">⚖️ Split evenly</button><button class="gf-tool'+(f.mode==="line"?' gf-save':'')+'" onclick="gfSetDraw(\'mode\',\'line\')">✏️ Price per line</button></div>';
+  h+='<div class="gf-form">';
+  if(f.mode==="even")h+='<label class="gf-f"><span>What you paid for '+(G.length===1?'the present':'these '+G.length+' presents')+' (with shipping &amp; tax)</span><input inputmode="decimal" value="'+esc(f.total)+'" placeholder="e.g. 187.00" oninput="gfRfixIn(\'total\',null,this.value)"></label>';
+  else{f.rows.forEach(x=>{h+='<label class="gf-f"><span>'+esc(x.t||"(no name)")+(x.item?'':' <i style="color:#94a3b8">· not a gift</i>')+'</span><input inputmode="decimal" value="'+esc(x.p)+'" placeholder="price" oninput="gfRfixIn(\'p\','+x.i+',this.value)"></label>';});
+    h+='<label class="gf-f"><span>Discount (optional)</span><input inputmode="decimal" value="'+esc(f.discount)+'" oninput="gfRfixIn(\'discount\',null,this.value)"></label>'+
+       '<label class="gf-f"><span>Tax (optional)</span><input inputmode="decimal" value="'+esc(f.tax)+'" oninput="gfRfixIn(\'tax\',null,this.value)"></label>';}
+  return h+'</div><div id="gf-rfix-prev" style="margin-top:10px">'+rfixPrev(f)+'</div>';}
+function rfixSave(f){const C=rfixCalc(f);if(!C.ok){toast(C.msg);return false;}
+  const r=(gfData.receipts||{})[f.rid];if(!r)return false;const I=gfData.items||{};
+  const lines=(r.lines||[]).map(l=>l?Object.assign({},l):l),by={};C.lines.forEach(o=>{by[o.i]=o;});
+  lines.forEach((l,i)=>{if(!l)return;delete l.disc;delete l.tax;const o=by[i];if(o){l.p=o.p;if(o.disc)l.disc=o.disc;if(o.tax)l.tax=o.tax;}else if(f.mode==="line")delete l.p;});
+  const even=f.mode==="even",tax=even?null:(num(f.tax)||null),disc=even?null:(num(f.discount)>0?num(f.discount):null);
+  const up={lines,total:C.total,tax,discount:disc};
+  Object.keys(up).forEach(k=>{if(up[k]==null)delete r[k];else r[k]=up[k];});write("gifts/receipts/"+f.rid,up,"update");
+  let n=0;C.lines.forEach(o=>{if(!o.item||!I[o.item])return;const iu={paid:o.paid,tax:o.tax||null,disc:o.disc||null};const it=I[o.item];
+    Object.keys(iu).forEach(k=>{if(iu[k]==null)delete it[k];else it[k]=iu[k];});write("gifts/items/"+o.item,iu,"update");n++;});
+  log("🧾 Fixed prices: "+(r.store||"a receipt")+" "+money(C.total)+" · "+n+" present"+(n===1?"":"s")+(even?" (split evenly)":""));
+  return true;}
+// RCPTFIX_END
 function rcpts(oid){
   const R=gfData.receipts||{},I=gfData.items||{},t=today(),open=r=>r.returnBy&&r.returnBy>=t;
   return Object.keys(R).map(id=>Object.assign({id},R[id])).filter(r=>r.occ===oid||(r.lines||[]).some(l=>l&&l.item&&I[l.item]&&I[l.item].occ===oid))
@@ -1213,7 +1267,7 @@ function rcptView(o){
     h+='<div class="gf-card"><button class="gf-prow" style="border:none;padding:10px 14px" onclick="gfRcptToggle(\''+esc(r.id)+'\')"><span style="font-size:20px">🧾</span><span class="gf-pn">'+esc(r.store||"Receipt")+
       '<span class="gf-pc">'+esc(shortDate(r.iso))+(r.orderNo?' · #'+esc(r.orderNo):'')+' · '+(its.length?its.map(it=>esc(it.name)).join(", "):'no presents')+'</span><span class="gf-im" style="margin-top:2px">'+retChip(r.returnBy)+'</span></span>'+
       '<span class="gf-amt">'+(r.total!=null?money(r.total):'—')+'</span></button>';
-    if(on){h+='<div class="gf-bd">'+rcptPhotos(r)+(r.lines||[]).map(l=>{const it=l&&l.item&&I[l.item];if(!l)return "";
+    if(on){h+='<div class="gf-bd"><div class="gf-acts" style="margin:0 0 6px"><button class="gf-tool" onclick="gfRcptFix(\''+esc(r.id)+'\')">✏️ Fix prices</button></div>'+rcptPhotos(r)+(r.lines||[]).map(l=>{const it=l&&l.item&&I[l.item];if(!l)return "";
         const where=it?(pidsOf(it).length?names(pidsOf(it)):"🗄 no one yet")+(((o.secs||{})[it.sec]||{}).name?" · "+((o.secs||{})[it.sec].emoji||"")+" "+o.secs[it.sec].name:""):(l.item?"present deleted":"✕ not a gift");
         return '<div class="gf-rcline">'+(it?'<button class="gf-ib" onclick="gfEditItem(\''+esc(l.item)+'\')"><b>'+esc(l.t)+'</b>':'<span style="flex:1;color:#94a3b8">'+esc(l.t))+'<span class="gf-pc">'+esc(where)+'</span>'+(it?'</button>':'</span>')+'<span class="gf-amt">'+(l.p!=null&&(l.disc||l.tax)?money(Math.round((l.p-(l.disc||0)+(l.tax||0))*100)/100)+'<small> ('+money(l.p)+(l.disc?' − '+money(l.disc)+' off':'')+(l.tax?' + '+money(l.tax)+' tax':'')+')</small>':(l.p!=null?money(l.p):''))+'</span></div>';}).join("")+'</div>';}
     h+='</div>';});
@@ -1231,6 +1285,7 @@ const RC_CSS=`
 .gf-rcrow .gf-in{min-width:0}
 .gf-rcrow .gf-tick{border-top:none;padding:2px 0}
 .gf-rcrow .gf-tick.on span:last-child{color:#0f172a;text-decoration:none}
+.gf-rfx{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f1f5f9;font-size:13px}
 .gf-rcbig{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
 .gf-rcbig img{width:100%;border-radius:8px;border:1px solid #e2e8f0}
 .gf-kind{flex:1;text-align:center;border:1.5px dashed var(--border);border-radius:10px;padding:6px 2px;font-size:11px;font-weight:700;color:#94a3b8}
@@ -1373,13 +1428,43 @@ const OCC_TEST={nextBday,nudges,pastGifts,occStar,bdayName,pastLabel,othersOpen:
 //   · every change he makes is logged "Dad: …" in gifts/log.
 // Honest limit: the database has one lock per family, so once unlocked Dad's device downloads the whole gifts/ node — the app just
 // never shows him the rest. And the gift view is only as secret as Dad's code.
+// DADLEFT_START (her ask 2026-12-13: "i want it for everyone where he can see the everyone whats left list"): Mom's 🛍 Shop has
+// "👨 Dad sees this list" Off · 👀 On, per holiday (her 11/20 rule: Dad sees gifts only with Mom's permission). On = gifts/shareLeft/<oid>
+// = true (ONE set / remove) and that holiday shows on Dad's side even with no one shared; giftShare/<oid> follows (flagSync).
+// Dad's 🛍 What's left = the same list Mom sees for EVERYONE — 👤 nothing yet · 🛒 still need more · 💭 ideas by store — but never
+// anything for HIM (no row for Dad, no idea with Dad in it) and never an idea for no one. Look only: no buttons, no writes. A name
+// opens their page only when that person is also shared with him.
+function shareLeft(oid){return !!(oid&&(gfData.shareLeft||{})[oid]===true);}
+let gdLeft=false;
+function gfShareLeft(on){const oid=curOcc(),o=occ(oid);if(!o)return;on=!!on;if(shareLeft(oid)===on)return gfDraw();
+  const was=shareAny(oid),S=node("shareLeft");if(on)S[oid]=true;else delete S[oid];
+  write("gifts/shareLeft/"+oid,on?true:null,on?"set":"remove");flagSync(oid,was);log("👨 Dad "+(on?"sees":"no longer sees")+" 🛍 What's left for "+o.name);gfDraw();}
+function leftDadRow(o){const on=shareLeft(o.id);
+  return '<div class="gf-card"><div class="gf-dadg" style="padding:10px 14px"><span>👨 Dad sees this list (everyone, never his own)</span>'+
+    '<button class="gf-pick'+(on?'':' on')+'" onclick="gfShareLeft(false)">Off</button><button class="gf-pick'+(on?' on':'')+'" onclick="gfShareLeft(true)">👀 On</button></div></div>';}
+function dadLeftView(o){
+  const D=dadIds(),nd=p=>!D[p.id],I=it=>{const P=pidsOf(it);return P.length&&!P.some(x=>D[x]);};
+  const NY=nothingYet(o).filter(nd),M=moreList(o).filter(p=>nd(p)&&!NY.some(n=>n.id===p.id)),L=items(o.id).filter(it=>it.status==="idea"&&I(it));
+  const name=p=>shareMode(o.id,p.id)?'<button class="gf-prow" onclick="gdOpen(\''+esc(p.id)+'\')">':'<div class="gf-prow gd-ro">',end=p=>shareMode(o.id,p.id)?'</button>':'</div>';
+  let h='<button class="gf-tool" style="margin-bottom:8px" onclick="gdBack()">← Back</button>'+intro("🛍 What's left for "+esc(o.name)+" — everyone Mom is buying for. Look only.");
+  if(NY.length)h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#b45309">👤 Nothing yet</span><span class="gf-gsum">'+NY.length+'</span></div><div class="gf-bd">'+
+    NY.map(p=>{const m=moreOf(o.id,p.id);return name(p)+'<span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span><span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">nothing added yet'+(moreLeftTxt(m)?' · 🛒 '+moreLeftTxt(m):'')+'</span></span>'+end(p);}).join("")+'</div></div>';
+  if(M.length)h+='<div class="gf-card"><div class="gf-ghd"><span style="color:#0f766e">🛒 Still need more</span><span class="gf-gsum">'+M.length+'</span></div><div class="gf-bd">'+
+    M.map(p=>{const m=moreOf(o.id,p.id),T=personTot(o.id,p.id);return name(p)+'<span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span><span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">'+T.count+' present'+(T.count===1?'':'s')+' so far</span></span><span class="gf-amt">'+(moreLeftTxt(m)||'🛒')+'</span>'+end(p);}).join("")+'</div></div>';
+  if(!L.length)return h+'<div class="gf-card"><div class="gf-empty">'+(NY.length||M.length?'No ideas waiting to be bought.':'Nothing left to buy. 🎉')+'</div></div>';
+  groupBy(L,it=>it.store,"🏬 No store yet").forEach(g=>{const sum=g.items.reduce((a,it)=>a+(num(it.plan)||0),0);
+    h+='<div class="gf-card"><div class="gf-ghd"><span>'+(g.key?"🏬 ":"")+esc(g.label)+'</span><span class="gf-gsum">'+(sum?"plan "+money(sum):"")+'</span></div><div class="gf-bd">'+
+      g.items.map(it=>'<div class="gf-item"><div class="gf-ib gd-ro"><div class="gf-it"><b>'+esc(it.name)+'</b></div><div class="gf-im">'+chip((pidsOf(it).length>1?"🤝 ":"👤 ")+names(pidsOf(it)),pidsOf(it).length>1?"#0e7490":"#334155")+'</div></div><div class="gf-ia"><div class="gf-amt">'+(num(it.plan)!=null?'<span style="color:#64748b">plan '+money(num(it.plan))+'</span>':'—')+'</div></div></div>').join("")+'</div></div>';});
+  return h;}
+function gdLeftGo(){gdLeft=true;gdPid=null;gdEdit=null;gdDraw();try{window.scrollTo(0,0);}catch(e){}}
+// DADLEFT_END
 const GD_MODES=[["","Off"],["look","👀 Look"],["edit","✏️ Edit"]];
 let gdRoot=null, gdAh="", gdOcc=null, gdPid=null, gdEdit=null;
 function dadIds(){const S=gfData.people||{},o={};Object.keys(S).forEach(id=>{if(S[id]&&S[id].isDad&&!S[id].gone&&!/^k_/.test(id))o[id]=1;});return o;}
 function shareRaw(oid,pid){const v=((gfData.share||{})[oid]||{})[pid];return v==="look"||v==="edit"?v:"";}
 function shareMode(oid,pid){if(!oid||!pid||dadIds()[pid])return "";return people().some(p=>p.id===pid)?shareRaw(oid,pid):"";}   // what Dad really gets: never Dad himself, never someone taken off the list
 function sharedPeople(oid){return people().filter(p=>shareMode(oid,p.id));}
-function shareAny(oid){return sharedPeople(oid).length>0;}
+function shareAny(oid){return sharedPeople(oid).length>0||shareLeft(oid);}   // DADLEFT: the What's left list counts as shared
 function modeWord(m){return m==="edit"?"edit":m==="look"?"look":"off";}
 function flagSync(oid,was){const now=shareAny(oid);if(now!==was)write("giftShare/"+oid,now?true:null,now?"set":"remove");}   // the no-names flag Dad's Day reads
 function setShare(oid,pid,mode){   // ONE targeted write for this person — false when nothing changed
@@ -1472,8 +1557,8 @@ function dadOccBar(){const O=dadOccs(),cur=dadCurOcc();if(O.length<2)return "";
   return '<div class="gf-occs">'+O.map(o=>'<button class="gf-occ'+(o.id===cur?" on":"")+'" onclick="gdPickOcc(\''+esc(o.id)+'\')">'+esc(o.name)+'</button>').join("")+'</div>';}
 function dadListView(o){
   const P=sharedPeople(o.id);
-  let h='<div class="gf-card"><div class="gf-hd"><span>'+esc(o.name)+'</span>'+(o.date&&!o.closed?'<span class="gf-days">'+daysTo(o.date)+'</span>':'')+'</div><div class="gf-bd"><div class="gf-line" style="color:#475569">Mom shared '+P.length+' '+(P.length===1?'person':'people')+' with you'+(o.closed?' — this one is over, so it\'s look only':'')+'. Everything else stays a surprise.</div></div></div>';
-  h+='<div class="gf-card"><div class="gf-bd">'+P.map(p=>{const T=dadTot(o.id,p.id),m=o.closed?"look":shareMode(o.id,p.id),FN=dadOthers(o.id,p.id).length,N=T.count+FN;   // GIFTTUNE: counts as a gift, never money
+  let h='<div class="gf-card"><div class="gf-hd"><span>'+esc(o.name)+'</span>'+(o.date&&!o.closed?'<span class="gf-days">'+daysTo(o.date)+'</span>':'')+'</div><div class="gf-bd"><div class="gf-line" style="color:#475569">'+(P.length||!shareLeft(o.id)?'Mom shared '+P.length+' '+(P.length===1?'person':'people')+' with you':'Mom shared the 🛍 What\'s left list with you')+(o.closed?' — this one is over, so it\'s look only':'')+'. Everything else stays a surprise.</div>'+(shareLeft(o.id)?'<div style="margin-top:8px"><button class="gf-tool gf-save" onclick="gdLeftGo()">🛍 What\'s left — everyone</button></div>':'')+'</div></div>';   // DADLEFT
+  if(P.length)h+='<div class="gf-card"><div class="gf-bd">'+P.map(p=>{const T=dadTot(o.id,p.id),m=o.closed?"look":shareMode(o.id,p.id),FN=dadOthers(o.id,p.id).length,N=T.count+FN;   // GIFTTUNE: counts as a gift, never money
     return '<button class="gf-prow" onclick="gdOpen(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
       '<span class="gf-pn">'+esc(p.name)+' '+dadModeChip(m)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(T.count?' · '+counts(T):'')+(FN?' · 🎁 '+FN+' from others':''):'nothing yet')+'</span>'+bar(T)+'</span>'+
       '<span class="gf-amt">'+money(T.paid)+(T.budget!=null?'<small> / '+money(T.budget)+'</small>':'')+'</span></button>';}).join("")+'</div></div>';
@@ -1527,14 +1612,15 @@ function gdDraw(){
   let body;
   if(!gfLoaded)body='<div class="gf-empty" style="padding:40px">Loading…</div>';
   else{const oid=dadCurOcc(),o=oid&&occ(oid);
-    body=o?dadOccBar()+(gdPid?dadPersonView(o,gdPid):dadListView(o)):'<div class="gf-card"><div class="gf-empty" style="padding:24px">Nothing is shared with you right now.</div></div>';
+    if(gdLeft&&!(o&&shareLeft(o.id)))gdLeft=false;   // DADLEFT: Mom turned it off while he was looking
+    body=o?dadOccBar()+(gdLeft?dadLeftView(o):gdPid?dadPersonView(o,gdPid):dadListView(o)):'<div class="gf-card"><div class="gf-empty" style="padding:24px">Nothing is shared with you right now.</div></div>';
     if(!o)gdEdit=null;}
   gdRoot.innerHTML=gdAh+'<div id="gd-page"><div class="gf-wrap"><div class="gf-title">🎁 Gifts <span class="gd-tag">shared with Dad</span></div>'+body+'</div></div>'+gdSheet();
 }
 function dadOnData(){if(gdRoot&&!gdEdit)gdDraw();}   // gifts/ changed (Mom shared or bought something) while he's looking
-function gdPickOcc(id){gdOcc=id;gdPid=null;gdEdit=null;gdDraw();}
-function gdOpen(pid){gdPid=pid;gdEdit=null;gdDraw();try{window.scrollTo(0,0);}catch(e){}}
-function gdBack(){gdPid=null;gdEdit=null;gdDraw();}
+function gdPickOcc(id){gdOcc=id;gdLeft=false;gdPid=null;gdEdit=null;gdDraw();}
+function gdOpen(pid){gdLeft=false;gdPid=pid;gdEdit=null;gdDraw();try{window.scrollTo(0,0);}catch(e){}}
+function gdBack(){gdLeft=false;gdPid=null;gdEdit=null;gdDraw();}
 function gdCancel(){gdEdit=null;gdDraw();}
 function gdSet(k,v){if(gdEdit)gdEdit.form[k]=v;}
 function gdSetDraw(k,v){if(!gdEdit)return;gdEdit.form[k]=v;let sh=null;try{sh=gdRoot&&gdRoot.querySelector&&gdRoot.querySelector("#gd-sheet .gf-sh");}catch(e){}
@@ -1571,7 +1657,7 @@ function gdSave(){
   gdEdit=null;gdDraw();
 }
 function gfDadLock(){   // index.html: he left the page, the screen slept, or 5 quiet minutes — forget it all on this device
-  gdRoot=null;gdEdit=null;gdPid=null;gdOcc=null;
+  gdRoot=null;gdEdit=null;gdPid=null;gdOcc=null;gdLeft=false;
   let mom=false;try{mom=typeof momHere==="function"&&momHere();}catch(e){}
   if(mom||!gfOn)return;   // Mom's own Gifts on this device keeps its listener
   try{if(typeof db!=="undefined"&&db){const r=db.ref("gifts");if(r&&typeof r.off==="function")r.off();}}catch(e){}
@@ -1594,8 +1680,8 @@ const DAD_CSS=`
 .gd-ro{cursor:default}
 .gd-pen{font-size:12px;opacity:.6}
 `;
-Object.assign(window,{gdFromTick,gfShareDad,gfShareGroup,gfDadIs,gfDadLock,gdPickOcc,gdOpen,gdBack,gdCancel,gdSet,gdSetDraw,gdEditItem,gdNew,gdSave});
-window._gfDadTest={shareMode,shareRaw,shareAny,sharedPeople,dadIds,dadOccs,dadItems,dadSees,dadCanEdit,dadTot,dadSeesLine,dadGroupRow,dadShareCard,edit:()=>gdEdit,pid:()=>gdPid,root:()=>gdRoot,on:()=>gfOn,loaded:()=>gfLoaded,draw:gdDraw};
+Object.assign(window,{gfShareLeft,gdLeftGo,gdFromTick,gfShareDad,gfShareGroup,gfDadIs,gfDadLock,gdPickOcc,gdOpen,gdBack,gdCancel,gdSet,gdSetDraw,gdEditItem,gdNew,gdSave});
+window._gfDadTest={shareLeft,dadLeftView,left:()=>gdLeft,shareMode,shareRaw,shareAny,sharedPeople,dadIds,dadOccs,dadItems,dadSees,dadCanEdit,dadTot,dadSeesLine,dadGroupRow,dadShareCard,edit:()=>gdEdit,pid:()=>gdPid,root:()=>gdRoot,on:()=>gfOn,loaded:()=>gfLoaded,draw:gdDraw};
 // GIFTS_DAD_END
 
 // GIFTS_REMIND_START — ⏰ Reminders, slice 5 (plan §3.6 "Reminders (inside Mom's Day only)" + §4 slice 5: "⏰ return windows (and
@@ -2377,7 +2463,7 @@ window.renderGifts=function(el,ah){
   grpOpen(el);   // GIFTS_GROUPS: a fresh visit opens on 👧 Kids
   gfRoot=el;gfAh=ah||"";gfListen();gfDraw();
 };
-Object.assign(window,{gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
+Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
   setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();

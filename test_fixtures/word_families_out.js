@@ -12,16 +12,16 @@ const INDEX = [
 "// SHAPES_PATH_END\n"
 ],
 [
-"  \"Letter Sounds\":{main:\"He says the letter's SOUND, not its name, then flip to check the sound and picture word. Short vowels: /a/ apple, /e/ egg, /i/ insect, /o/ octopus, /u/ umbrella.\",kid:\"What sound does it make?\"},\n  \"Word Families\":{main:\"Read the ending together (\\u201c-at says at\\u201d). Then they read each word: the first sound, then the ending \\u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.\",kid:\"Read the family, then read every word!\"},   // WORDFAMILIES\n",
-"  \"Letter Sounds\":{main:\"He says the letter's SOUND, not its name, then flip to check the sound and picture word. Short vowels: /a/ apple, /e/ egg, /i/ insect, /o/ octopus, /u/ umbrella.\",kid:\"What sound does it make?\"},\n"
+"  \"Letter Teams\":{main:\"These letters make a sound together. Show the team; they say its sound \\u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\\u2026), not the letter names \\u2014 then flip to check. Teams with the same sound (ai, ay) come together.\",kid:\"These letters make a sound together. What sound?\"},   // LETTERTEAMS\n  \"Word Families\":{main:\"Read the ending together (\\u201c-at says at\\u201d). Then they read each word: the first sound, then the ending \\u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.\",kid:\"Read the family, then read every word!\"},   // WORDFAMILIES\n",
+"  \"Letter Teams\":{main:\"These letters make a sound together. Show the team; they say its sound \\u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\\u2026), not the letter names \\u2014 then flip to check. Teams with the same sound (ai, ay) come together.\",kid:\"These letters make a sound together. What sound?\"},   // LETTERTEAMS\n"
 ],
 [
 "    decks:_spDecks() }),\n  word_families_path:()=>({ id:\"word_families_path\", starter:\"word_families_path\", starterVer:1,   // 🏠 WORDFAMILIES\n    title:\"Word Families Path\", emoji:\"\\u{1F3E0}\", nbInsert:false,\n    desc:\"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.\",\n    stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),\n    decks:_wfDecks() }),\n",
 "    decks:_spDecks() }),\n"
 ],
 [
-"    if(!bigVis&&(cat===\"Lowercase\"||cat===\"Letter Sounds\")&&typeof mastLetterVis===\"function\") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g\n    if(!bigVis&&cat===\"Word Families\"&&typeof wfVis===\"function\") bigVis=wfVis(it.prompt);   // 🏠 WORDFAMILIES: the ending and its words\n",
-"    if(!bigVis&&(cat===\"Lowercase\"||cat===\"Letter Sounds\")&&typeof mastLetterVis===\"function\") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g\n"
+"    if(!bigVis&&(cat===\"Lowercase\"||cat===\"Letter Sounds\"||cat===\"Letter Teams\")&&typeof mastLetterVis===\"function\") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS\n    if(!bigVis&&cat===\"Word Families\"&&typeof wfVis===\"function\") bigVis=wfVis(it.prompt);   // 🏠 WORDFAMILIES: the ending and its words\n",
+"    if(!bigVis&&(cat===\"Lowercase\"||cat===\"Letter Sounds\"||cat===\"Letter Teams\")&&typeof mastLetterVis===\"function\") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS\n"
 ]
 ];
 function out(s) {
