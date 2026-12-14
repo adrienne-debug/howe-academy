@@ -2047,3 +2047,16 @@ look on Beyond the Page, I like their word families and do it in the order that 
 - `wfVis` draws the drill card: the ending big, then each word with the ending in colour, in the handwriting font. One hook line in
   the drill's big card. No backs: the kid reads every word.
 - Not done here: the notebook doesn't print word families yet (a later slice).
+
+## BLENDS
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13, after letter teams and word families: "And then from there, what would be next?
+I guess deep dive on, let's build this up a little bit more as well." Test `test_blends.js`; fixture `test_fixtures/blends_out.js`
+(innermost in test_drill_pause.js).
+
+- **blends_path** — its own starter path (🧱 Blends Path, starterVer 1): runs with the Letters and Word Families Paths or alone.
+  One deck, **Blends** (flash, two at a time). A start blend is "st blend", an ending blend "-st ending" (st is both).
+- **BL_STAGES** (after LETTERS_PATH_END) follows Beyond the Page Age 5–7 Reading: 1 Blends with s (Lesson 8), 2 with l (9),
+  3 with r (10), 4 Ending blends (11), 5 Three-letter blends (14: scr spl spr str squ thr shr), 6 More ending blends (15). Three
+  short-vowel words each, ours.
+- `blVis` draws the drill card: the blend big ("st-" / "-mp"), then each word with the blend coloured where it sits. One hook line.
