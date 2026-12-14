@@ -2029,3 +2029,21 @@ would also need to do, if you could look on Logic of English and do their combo 
 - **starterVer 1 → 2** and a longer `desc`: a family's copy is offered ＋ Add the new stages (STARTERUP) — the deck and stages
   4–6, on Mom's tap only. A kid on stage 3 is untouched until Mom moves them up.
 - Not done here: the notebook doesn't print letter teams yet (a later slice).
+
+## WORDFAMILIES
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "a separate one that could run at the same time or separately. If you could
+look on Beyond the Page, I like their word families and do it in the order that their lessons do word families." Test
+`test_word_families.js`; fixture `test_fixtures/word_families_out.js` (innermost in test_drill_pause.js).
+
+- **word_families_path** — its own starter path (🏠 Word Families Path, starterVer 1), so a kid can be on it and the Letters Path
+  at once, or on it alone. One deck, **Word Families** (flash, two at a time), one card per family named "at family".
+- **WF_STAGES** (after SHAPES_PATH_END) follows Beyond the Page Age 5–7 Reading: stage 1 = Lessons 1–2 (-at -ap; -it -in -ig -ip,
+  from their free samples); stage 2 = short o, e, u (-ot -op -og, -et -en -ed, -ug -un -ut) — **our fill**: Lessons 3–4 aren't
+  public, swap in her manual's order if it differs; stage 3 = Lesson 5 (-am -an -ag; -ack -eck -ick -ock -uck); stage 4 = Lessons
+  12–13 (-ell -ill -all -uff; -ang -ing -ong -ung; -ank -ink -unk); stage 5 = semester 2 silent e (-ake … -ute); stage 6 = semester 2
+  vowel teams (-ain -ay, -eep -eat, -ight -oat, -ow -ew, -oil -oy, -out -own, -aw -ook). Each family lists its first sounds; the
+  words are ours.
+- `wfVis` draws the drill card: the ending big, then each word with the ending in colour, in the handwriting font. One hook line in
+  the drill's big card. No backs: the kid reads every word.
+- Not done here: the notebook doesn't print word families yet (a later slice).
