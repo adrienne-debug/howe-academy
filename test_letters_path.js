@@ -31,7 +31,7 @@ const w = world(), u = w.u, md = w.G.masteryData;
 const deck = k => u.decks.find(d => d.key === k);
 
 // ── the unit ──
-ok("3 stages: Big letters · Little letters (ready at 20) · Letter sounds", u.stages.map(s => s.label).join("|") === "Big letters|Little letters|Letter sounds" && u.stages[1].readyAt === 20);
+ok("stages: Big letters · Little letters (ready at 20) · Letter sounds, then the three letter-team stages (LETTERTEAMS)", u.stages.map(s => s.label).join("|") === "Big letters|Little letters|Letter sounds|Letter teams|More letter teams|Tricky letter teams" && u.stages[1].readyAt === 20);
 ok("decks: Letters (flash) 26 · Lowercase (flash) 26 · Letter Sounds (flip) 26", deck("Letters").cards.length === 26 && deck("Lowercase").cards.length === 26 && deck("Letter Sounds").cards.length === 26 && deck("Letters").mode === "flash" && deck("Lowercase").mode === "flash" && deck("Letter Sounds").mode === "flip");
 ok("little letters in handwriting order (Mrs. DeWalt's pick 10/3)", deck("Lowercase").cards.map(c => c.name).join("") === "cosvwtadguielkyjprnmhbfqxz");
 ok("b and d sit weeks apart (d is 8th, b is 22nd)", deck("Lowercase").cards.findIndex(c => c.name === "d") === 7 && deck("Lowercase").cards.findIndex(c => c.name === "b") === 21);
@@ -80,7 +80,7 @@ ok("writes are targeted paths only", w.G.writes.every(x => /^(mastery\/caleb(_cu
 const v1 = w.mastLetterVis("a", "Lowercase"), v2 = w.mastLetterVis("g sound", "Letter Sounds");
 ok("drill: little letter drawn in the HWT font", /NoTears/.test(v1) && />a<\/span>/.test(v1));
 ok("drill: sound card shows just the letter + 'What sound does it make?' (no answer on the front)", />g<\/span>/.test(v2) && /What sound does it make\?/.test(v2) && !/goat/.test(v2));
-ok("drill big-card hook for Lowercase / Letter Sounds is in place", /if\(!bigVis&&\(cat==="Lowercase"\|\|cat==="Letter Sounds"\)&&typeof mastLetterVis==="function"\) bigVis=mastLetterVis\(it\.prompt,cat\);/.test(src));
+ok("drill big-card hook for Lowercase / Letter Sounds is in place", /if\(!bigVis&&\(cat==="Lowercase"\|\|cat==="Letter Sounds"\|\|cat==="Letter Teams"\)&&typeof mastLetterVis==="function"\) bigVis=mastLetterVis\(it\.prompt,cat\);/.test(src));
 ok("Math Fluency Path still needs every card for 'ready' (no readyAt there)", w.STARTER_UNITS.math_fluency_path().stages.every(s => s.readyAt == null));
 
 // ── the notebook follows the decks ──

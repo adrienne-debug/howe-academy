@@ -1277,3 +1277,20 @@ Mon spelling, Tue usage, Wed spelling, Thu capitals, Fri usage). `tools/gen_skil
 Two more new rungs, same shape: `ladders/src/g3_*` (125 words; language each week Mon spelling, Tue capitals, Wed spelling, Thu
 usage, Fri capitals) and `ladders/src/g7_*` (125 words; language Mon/Wed/Fri spelling, Tue/Thu usage — who/whom, affect/effect,
 fewer/less, lie/lay …). `SK_LEVEL` now starts every grade on its own rung; 7th and 8th share g7. The ladder runs g3 → g7 and stops.
+
+## NB_READPLAY
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13 — the letters path past letter sounds (Logic of English letter teams) and a
+Word Families path (Beyond the Page order); the notebook picks them up. Test `test_nb_readplay.js`.
+
+- A weekly **Reading Play** page in the Pre-K / K engine (generatePreK: every Pre-K look and the Kindergarten level), last in the
+  book after Math play, for a kid with cards in the **Letter Teams** deck (index.html LETTERTEAMS) or the **Word Families** deck
+  (index.html WORDFAMILIES). No such cards → `rpWeek` is null, nothing runs, every page byte for byte.
+- Letter-team half: up to two teams — the ones being learned (status introduction, drill order), else the newest known. Each: the
+  team big, its sounds and key words (the kid's own card back from ctx.letterSounds wins, else the app's LT_STAGES), a dotted trace
+  row, "circle the team" in its key words, a line to write it. Other known teams as "Say these too" chips.
+- Word-family half: up to two houses — the ending on the roof, each first sound from the app's WF_STAGES in a window with a line.
+  The child writes the ending to make the word; the page never prints the words.
+- LT_STAGES / WF_STAGES are read by name (top-level consts of the page's classic script, like SP_STAGES in SHAPESONE). Without
+  them (a test, a print file) a team with the kid's own back still prints; houses are skipped.
+- No switch yet (it shows whenever the cards exist); no Grown-Up Guide page.
