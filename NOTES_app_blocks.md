@@ -2010,3 +2010,22 @@ Test `test_shapes_up.js`; fixture `test_fixtures/shapes_up_out.js` (innermost in
   Until then nothing changes for any kid; a kid at stage 3 runs ahead only through stage 3.
 - Not done: no tap-each-side drill for the triangle kinds (`MAST_SHAPE_SIDES` unchanged); "Diamond" stays the stage-2 name
   (no separate Rhombus card, same picture).
+
+## LETTERTEAMS
+
+(New block, 2026-12-13.) Andrew's ask 2026-12-13: "after the capital letters and the lowercase letters and the letter sounds, we
+would also need to do, if you could look on Logic of English and do their combo letters that make sounds." Test
+`test_letter_teams.js`; fixture `test_fixtures/letter_teams_out.js` (innermost in test_drill_pause.js).
+
+- **LT_STAGES** (inside LETTERS_PATH, after `LP_SOUNDS`): Logic of English's 50 multi-letter phonograms in the order their
+  Foundations scope & sequence first teaches them (lessons 12–120), as three stages after Letter sounds: 4 **Letter teams**
+  (qu … ng, lessons 12–60, 14), 5 **More letter teams** (ar … oo, 64–90, 14), 6 **Tricky letter teams** (kn … ci, 94–120, 22).
+  Families of 2–4 teams in that order; teams with the same sound (oi/oy, ai/ay, ir/ur) share a family. Each card's back lists
+  every sound LOE's phonogram chart gives the team, with OUR key words (only the order and the sound lists come from LOE).
+- Cards are named "sh sound" (deck **Letter Teams**, flip, two at a time) — never "sh", which is an All About Spelling
+  Phonograms card name; answers are kept by card name across decks.
+- `mastLetterVis` draws the team alone in the handwriting font (220 / 190 / 150 px for 2 / 3 / 4 letters) with "What sound does
+  it make?"; the drill hook passes Letter Teams. STARTER_HOWTO has its How-to.
+- **starterVer 1 → 2** and a longer `desc`: a family's copy is offered ＋ Add the new stages (STARTERUP) — the deck and stages
+  4–6, on Mom's tap only. A kid on stage 3 is untouched until Mom moves them up.
+- Not done here: the notebook doesn't print letter teams yet (a later slice).
