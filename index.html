@@ -75390,6 +75390,67 @@ function mastSpeakItem(prompt){
   mastSpeak(mastItemSpeakText(it,prompt));
 }
 // TTS_END
+// FACTMOM_START — 🐍 Fact time with Mom: a Pre-K kid's fact card in Mom's Daily Drill (the ask 2026-12-14: the youngest's snake
+//   facts "are written and they need to be read … maybe needs some modifications for mom. How to teach a direct fact?").
+//   A pre-reader can't read the fact on the back, and "what's the fact?" is free recall, which preschoolers don't learn from.
+//   What the research says works for 3–5-year-olds: hear it (adult reads, picture showing), say it together (my turn → our
+//   turn → your turn), then a CUED question with the answer right after: a fill-in-the-blank "completion" prompt (dialogic
+//   reading's C in CROWD), checked straight away by flipping to the fact. So on the FRONT of such a card, under the picture and
+//   name, Mom gets three buttons: 👂 Hear it (says the fact) · 🗣 Say it together (says it again, slower) · ❓ Ask (says the
+//   fact with its last key word left off, and shows that question for Mom to read). The blanked word is never on the front —
+//   the flip shows the whole fact (the answer), as it does today, and Mom marks ✓ / ~ / ✗ as always.
+//   · WHICH CARD: the kid is Pre-K (isPreK) and the card is a plain flip card (not spelling / rule / reversed / "guess the
+//     name") whose back is a sentence longer than a tile (more than 24 letters, two words or more). Every other card and every
+//     school-age kid's drill draw exactly as before.
+//   · Display only: no database writes, no saved state. Every spoken word goes through mastSpeak. No kid's name in this block.
+const FT_MIN_BACK=24;
+const FT_STOP={the:1,a:1,an:1,and:1,or:1,but:1,of:1,to:1,in:1,on:1,at:1,by:1,for:1,from:1,with:1,it:1,its:1,"it's":1,is:1,are:1,was:1,were:1,be:1,
+  has:1,have:1,had:1,can:1,will:1,very:1,too:1,also:1,so:1,than:1,that:1,this:1,they:1,them:1,their:1,he:1,she:1,his:1,her:1,you:1,your:1,
+  up:1,out:1,into:1,over:1,under:1,all:1,any:1,some:1,more:1,most:1,much:1,many:1,not:1,no:1,yes:1,do:1,does:1,did:1,just:1,even:1,like:1};
+// PURE: the fact as plain text (tags and spacing cleaned)
+function ftPlain(s){ return String(s==null?"":s).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim(); }
+// PURE: does this card get Fact time? o = {preK, mode, rule, spell, rev, faceName, back}
+function ftIsFactCard(o){
+  if(!o||!o.preK||o.mode!=="flip"||o.rule||o.spell||o.rev||o.faceName) return false;
+  const b=ftPlain(o.back);
+  return b.length>FT_MIN_BACK&&b.indexOf(" ")>0&&b.charAt(0)!=="/";
+}
+// PURE: the fill-in-the-blank question — the fact up to its LAST key word, that word left off. {ask, word} or null.
+// "Its wide, flat head is shaped like a hammer." → {ask:"Its wide, flat head is shaped like a …", word:"hammer"}
+function ftBlank(fact){
+  const words=ftPlain(fact).split(" ");
+  for(let i=words.length-1;i>=1;i--){
+    const core=words[i].replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,"");
+    if(core.length<3||FT_STOP[core.toLowerCase()]) continue;
+    const lead=words[i].slice(0,words[i].indexOf(core));
+    const before=words.slice(0,i).join(" ")+(lead?" "+lead:"");
+    if(before.replace(/[^A-Za-z]/g,"").length<6) return null;   // too little left to be a question
+    return {ask:before+" …",word:core};
+  }
+  return null;
+}
+function _ftAttr(s){ return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+// what each button says: 1 the fact, 2 the fact slower, 3 the question (without the blanked word)
+function ftSay(el,step){
+  try{
+    const f=el&&el.getAttribute&&el.getAttribute("data-ft-fact"), q=el&&el.getAttribute&&el.getAttribute("data-ft-ask");
+    if(step===3){ if(q) mastSpeak(q.replace(/\s*…$/,"…")); return; }
+    if(f) mastSpeak(f,step===2?{rate:0.7}:undefined);
+  }catch(e){}
+}
+// the front's strip for Mom (empty string when the card isn't a fact card)
+function ftStripHtml(o){
+  if(!ftIsFactCard(o)) return "";
+  const fact=ftPlain(o.back), bl=ftBlank(fact), a=' data-ft-fact="'+_ftAttr(fact)+'"'+(bl?' data-ft-ask="'+_ftAttr(bl.ask)+'"':'');
+  const btn=(n,ico,txt)=>'<button'+a+' onclick="event.stopPropagation();ftSay(this,'+n+')" style="flex:1;min-width:92px;padding:10px 8px;border-radius:14px;border:2px solid #0d9488;background:#f0fdfa;color:#0f766e;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">'+ico+' '+txt+'</button>';
+  let h='<div class="ft-strip" onclick="event.stopPropagation()" style="margin:8px auto 4px;max-width:440px;padding:10px 10px 8px;border:1.5px dashed #5eead4;border-radius:16px;background:#fff;position:relative;z-index:3;cursor:default">';
+  h+='<div style="font-size:11px;font-weight:800;color:#0f766e;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px">\u{1F469}‍\u{1F467} Fact time with Mom</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+btn(1,"\u{1F442}","1 · Hear it")+btn(2,"\u{1F5E3}","2 · Say it together")+(bl?btn(3,"❓","3 · Ask"):"")+'</div>';
+  if(bl) h+='<div style="margin-top:8px;font-size:13px;color:#334155;text-align:left"><b>Ask:</b> &ldquo;'+_ftAttr(bl.ask)+'&rdquo; Your child says the missing end, then flip to check.</div>';
+  else h+='<div style="margin-top:8px;font-size:13px;color:#334155;text-align:left">Say it together once more, then flip to check.</div>';
+  return h+'</div>';
+}
+// FACTMOM_END
 
 // TTS_VOICE_CARD_START — 🔊 Settings ▸ Spelling voice (her ask 2026-10-07, after "grasp" sounded like "grass"):
 // Mom picks or previews the voice THIS device uses for every spoken word. Saved in this device's own storage
@@ -91128,6 +91189,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-slide-img">'+bigVis+'</div>';
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
+        if(typeof ftStripHtml==="function") c+=ftStripHtml({preK:typeof isPreK==="function"&&isPreK(masteryKid),mode:_catMode,rule:_ruleStyle,spell:_isSpell,rev:_faceRev,faceName:_faceName,back:_backText});   // 🐍 FACTMOM: a Pre-K kid's fact card — Hear it · Say it together · Ask
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
       }
       c+=_tallyH;
