@@ -59475,6 +59475,66 @@ function geoAdoptSpec(u,kid){
     noCards:"This family’s Geography Path was added before Stage "+stage+" was part of it, so these cards can’t hook up yet. Nothing was changed."};
 }
 // GEOADOPT_END
+// GEOBOTH_START — ＋ the shapes deck beside the capitals (Andrew's ask 2026-12-14: "I would like it to be able to be doing two
+//   different things where they're learning the capitals and they're learning what they look like. So is it possible to have
+//   both turned on for both kids?"). Ellis joined the Geography Path at Stage 5 (State Capitals) and Lincoln at Stage 7 (World
+//   Geography) through the hook-up, so the shape stages before theirs (4 State Shapes, 6 Countries) were never started — ➡ only
+//   goes forward. On the path's kid row Mom now sees "＋ State Shapes too" / "＋ Countries too" for a kid PAST that stage who has
+//   none of that deck's cards (none learning, none on the ladder, none in the list). One tap starts that ONE deck the way the
+//   stage would (_ustApply on a copy of the unit holding only that deck): every card into the kid's list, the first few
+//   learning (the kid's own "new at a time" kept, else the deck's 3), its flash style and its How-to if it has none. The
+//   stage's Geography words are not added, the kid's stage marker and every other deck are untouched, and it is never
+//   offered again once the deck has a card. Writes (Mom only, db && !_dryRun()): mastery/<kid>/<i> for the new learning
+//   cards, mastery/<kid>_custom_items/<i> for the new list entries, and the one deck's cat_modes / cat_intro_max /
+//   cat_instructions(_kid) leaves — each a targeted update, never a whole node.
+const GEOBOTH_DECKS=[{deck:"State Shapes",stage:4},{deck:"Countries",stage:6}];
+// PURE: the shape decks this kid could start beside a later stage → [{deck,stage,n}] (n = that deck's cards at that stage)
+function geoBothOffer(u,kid){
+  if(!u||!kid||typeof geoPicsInCode!=="function"||!geoPicsInCode(u)) return [];
+  const ks=((u.kidStage||{})[kid])||null; if(!ks||!(Number(ks.stage)>0)) return [];
+  const md=(typeof masteryData!=="undefined"&&masteryData)||{};
+  let items=md[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  let bank=md[kid+"_custom_items"]||[]; if(!Array.isArray(bank)) bank=Object.values(bank);
+  const out=[];
+  GEOBOTH_DECKS.forEach(g=>{
+    if(Number(ks.stage)<=g.stage) return;
+    const d=(u.decks||[]).find(x=>x&&x.key===g.deck); if(!d) return;
+    const n=(Array.isArray(d.cards)?d.cards:Object.values(d.cards||{})).filter(c=>c&&c.stage===g.stage).length; if(!n) return;
+    if(items.some(i=>i&&i.subject===g.deck)||bank.some(b=>b&&b.cat===g.deck)) return;
+    out.push({deck:g.deck,stage:g.stage,n}); });
+  return out;
+}
+function geoBothOnly(u,deck){ return Object.assign({},u,{decks:(u.decks||[]).filter(d=>d&&d.key===deck)}); }
+function geoBothWrite(kid,w){   // the same targeted updates as _ustWrite, less the stage marker
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return;
+  if(Object.keys(w.iu).length) db.ref("mastery/"+kid).update(w.iu);
+  if(Object.keys(w.bu).length) db.ref("mastery/"+kid+"_custom_items").update(w.bu);
+  if(Object.keys(w.modes).length) db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(w.modes):w.modes));
+  if(Object.keys(w.intro).length) db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(w.intro):w.intro));
+  if(Object.keys(w.defs).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(w.defs):w.defs));
+  if(w.howto&&Object.keys(w.howto.main).length){ db.ref("mastery/"+kid+"_settings/cat_instructions").update((typeof haKeys==="function"?haKeys(w.howto.main):w.howto.main)); db.ref("mastery/"+kid+"_settings/cat_instructions_kid").update((typeof haKeys==="function"?haKeys(w.howto.kid):w.howto.kid)); }
+}
+function geoBothStart(unitId,kid,deck){
+  if(typeof momHere!=="function"||!momHere()) return false;
+  const u=(typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[unitId]:null;
+  const off=geoBothOffer(u,kid).find(o=>o.deck===deck); if(!off) return false;
+  const nm=(typeof cap==="function")?cap(kid):kid;
+  if(typeof confirm==="function"&&!confirm("Start "+deck+" for "+nm+" too? A few cards at a time, beside what "+nm+" is learning now. Nothing else changes.")) return false;
+  const w=_ustApply(geoBothOnly(u,deck),kid,off.stage,"","",""); if(!w) return false;
+  geoBothWrite(kid,w);
+  try{HA_LS.setItem("ha_mastery",JSON.stringify(masteryData));}catch(e){}
+  try{ const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }catch(e){}
+  return true;
+}
+// The row under a kid on the Geography Path: "" when nothing is offered or Mom isn't here.
+function geoBothRowHtml(u,kid,esc,btn){
+  if(typeof momHere!=="function"||!momHere()) return "";
+  const offs=geoBothOffer(u,kid); if(!offs.length) return "";
+  const J=v=>esc(String(v)).replace(/'/g,"\\'");
+  return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="font-size:10.5px;color:var(--muted);font-weight:700">Learn the shapes too:</span>'+
+    offs.map(o=>'<button onclick="geoBothStart(\''+J(u.id)+'\',\''+J(kid)+'\',\''+J(o.deck)+'\')" style="'+btn("#fff","#2d6a4f","#86efac")+'">＋ '+esc(o.deck)+' too · '+o.n+' cards</button>').join("")+'</div>';
+}
+// GEOBOTH_END
 // USPATH_START — 🇺🇸 UNITED STATES PATH, slice 2 (PLAN_us_unit_2026-11-16.md §3, §5, §9 row 2; her words 2026-11-16: "id also like
 // to make a us unit so, presidents, american battles admendments governments etc"; her approval 2026-11-17: "great on the us").
 // The cards live in us.js (lazy); ＋ Add waits for it, then writes the record ONCE, create-only. Before us.js loads,
@@ -60677,6 +60737,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof routeBuildRowHtml==="function") h+=routeBuildRowHtml(u,k,esc,btn);   // ✎ ROUTEBUILD: a custom path's lines (Mom, Dad's link) + Mom's builder ("" for a kid, every other unit)
       h+=_umbHtml(u,k,ks,st.next,sel,btn,esc,subjName);   // UNITMOVEBOOK: "Which book?"
       h+=unitNextBookHtml(u,k,btn,esc,subjName);   // UNITNEXTBOOK: finished the book → the next level's book, one tap
+      if(typeof geoBothRowHtml==="function") h+=geoBothRowHtml(u,k,esc,btn);   // GEOBOTH: ＋ the shapes deck beside the capitals
       if(typeof mastCountEmoji==="function"&&(u.decks||[]).some(d=>d&&d.key==="Counting")){ const ce=mastCountEmoji(k);
         h+='<div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-top:5px"><span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-right:4px">Counts</span>';
         MAST_COUNT_PICS.forEach(p=>{ const on=p[0]===ce; h+='<button title="'+p[1]+'" onclick="mastSetCountEmoji(\''+esc(k)+'\',\''+p[0]+'\')" style="width:28px;height:28px;padding:0;border-radius:8px;border:1.5px solid '+(on?'#2d6a4f':'transparent')+';background:'+(on?'#f2faf5':'transparent')+';font-size:16px;cursor:pointer;line-height:1">'+p[0]+'</button>'; });
@@ -61881,7 +61942,7 @@ function renderUnitDetail(u){
     h+='<div style="font-size:13px;font-weight:800;color:#1f2937">'+esc(d.key)+' <span style="font-size:11px;color:var(--muted);font-weight:600">· '+((d.cards||[]).length)+' cards · '+(d.mode||"flip")+' · '+(d.introCap||5)+' at a time</span></div>';
     const _ff=d.flipFace||"desc";
     const _ffBtn=(mode,label)=>'<button onclick="unitSetFlipFace(\''+u.id+'\',\''+esc(d.key)+'\',\''+mode+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid '+(_ff===mode?"#2d6a4f":"var(--border)")+';background:'+(_ff===mode?"#f2faf5":"#fff")+';color:'+(_ff===mode?"#2d6a4f":"var(--muted)")+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>';
-    if(isMom) h+='<div style="display:flex;gap:6px;align-items:center;margin:7px 0 4px;flex-wrap:wrap"><span style="font-size:10px;color:var(--muted);font-weight:700">Flip drill:</span>'+_ffBtn("desc","📖 Name → facts")+_ffBtn("name","🖼️ Photo → name")+'<button onclick="unitBatchAdd(\''+u.id+'\',\''+esc(d.key).replace(/\'/g,"\\'")+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px dashed #2d6a4f;background:#f2faf5;color:#2d6a4f;font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\uFF0B Add cards</button></div>';
+    if(isMom) h+='<div style="display:flex;gap:6px;align-items:center;margin:7px 0 4px;flex-wrap:wrap"><span style="font-size:10px;color:var(--muted);font-weight:700">Flip drill:</span>'+(typeof geoCapFaceLocked==="function"&&geoCapFaceLocked(d.key)?'<span style="font-size:10px;color:var(--muted);font-weight:600">📖 State or country → capital (shapes are learned in their own deck)</span>':_ffBtn("desc","📖 Name → facts")+_ffBtn("name","🖼️ Photo → name"))+'<button onclick="unitBatchAdd(\''+u.id+'\',\''+esc(d.key).replace(/\'/g,"\\'")+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px dashed #2d6a4f;background:#f2faf5;color:#2d6a4f;font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\uFF0B Add cards</button></div>';
     h+='<div style="font-size:10.5px;color:var(--muted);margin:3px 0 9px">'+(isMom?'Tap a card to add a photo, edit its facts or bio — changes apply to every kid using this unit.':'Tap a card to read its story.')+'</div>';
     // Sections: a deck with groupBy (house / family / group / chapter) shows one titled block per
     // group, in card order; cards with no group value collect in "Other" at the end. No groupBy →
@@ -79378,12 +79439,24 @@ function mastLiveVisual(it,kid){
 function mastItemStampVisual(it){ return it?_mastVisNorm(it.imageUrl?{imageUrl:it.imageUrl}:it.emoji,"item"):null; }
 function mastLiveImg(it,kid){ const lv=mastLiveVisual(it,kid); return (lv&&lv.img)||""; }
 // UNITPIC_END
+// GEOCAPFACE_START — 🏛 A capitals deck always asks for the capital (Andrew's report 2026-12-14, Ellis's drill: "it says state
+//   capitals at the top, but all it has is the picture of the state, and then it has the name of the state on the back. So it
+//   actually doesn't have anything to do with the state capitals"). GEOADOPT gave every State Capitals card its state outline;
+//   with the deck's flip style on "🖼️ Photo → name" (the Units switch or the kid's own) the front became the outline alone and
+//   the back the state's name — the capital was never shown. Shape → name is State Shapes' job (Stage 4, "shape before name,
+//   name before capital"); the capitals decks (State Capitals, World Geography) read "Photo → name" as "Name → facts": the
+//   outline and the name on the front, the capital on the back. The outline is drawn with no capital dot, so it never gives
+//   the answer away. "Reversed" (capital → state, Admin → Restart reversed) still works. Writes: none.
+const GEOCAPFACE_DECKS={"State Capitals":1,"World Geography":1};
+function geoCapFaceLocked(subject){ return !!GEOCAPFACE_DECKS[String(subject||"")]; }
+function geoCapFace(subject,face){ return (face==="name"&&geoCapFaceLocked(subject))?"desc":face; }
+// GEOCAPFACE_END
 // Flip "face" mode for a deck: "desc" (name+pic front → description back, default)
 // or "name" (pic front → name back). Shared via the unit registry (deck.flipFace).
 function mastCatFace(subject){
   const s=masteryData[(masteryKid||"julian")+"_settings"]||{};
-  if(s.cat_face&&s.cat_face[subject]) return s.cat_face[subject];
-  if(typeof unitStudies!=="undefined"&&unitStudies){ for(const uid in unitStudies){ const ds=(unitStudies[uid]&&unitStudies[uid].decks)||[]; for(const d of ds){ if(d&&d.key===subject&&d.flipFace) return d.flipFace; } } }
+  if(s.cat_face&&s.cat_face[subject]) return geoCapFace(subject,s.cat_face[subject]);   // GEOCAPFACE
+  if(typeof unitStudies!=="undefined"&&unitStudies){ for(const uid in unitStudies){ const ds=(unitStudies[uid]&&unitStudies[uid].decks)||[]; for(const d of ds){ if(d&&d.key===subject&&d.flipFace) return geoCapFace(subject,d.flipFace); } } }   // GEOCAPFACE
   return "desc";
 }
 // Restart a flip deck, optionally REVERSED (definition on the front, word on the back —
@@ -88616,7 +88689,7 @@ function _mhqDeckSettings(kid,deck){
       h+='<button onclick="mastAdminCatMode(\''+esc+'\',\''+m[0]+'\')" style="height:34px;padding:0 12px;border-radius:999px;border:1.5px solid '+(mode===m[0]?"var(--header)":"var(--border)")+';background:'+(mode===m[0]?"var(--header)":"var(--card)")+';color:'+(mode===m[0]?"#fff":"var(--text)")+';font-size:12px;font-weight:700;cursor:pointer">'+m[1]+'</button>';
     });
     h+='</div></div>';
-    if(mode==="flip"&&typeof mastToggleCatFace==="function"){
+    if(mode==="flip"&&typeof mastToggleCatFace==="function"&&!(typeof geoCapFaceLocked==="function"&&geoCapFaceLocked(deck))){   // GEOCAPFACE
       const face=(typeof mastCatFace==="function")?mastCatFace(deck):"desc";
       h+='<div style="display:flex;align-items:center;gap:8px;padding:0 0 9px;flex-wrap:wrap">';
       h+='<div style="flex:1;min-width:130px"><div style="font-size:13px;font-weight:700">Which side first</div></div>';
@@ -90022,7 +90095,7 @@ function mastAdminBankCatHtml(cat,allNames,status,opts){
     h+='<option value="quiz"'+(_catCurMode==="quiz"?" selected":"")+'>\u{1F4DD} Quiz</option>';
     h+='<option value="spell"'+(_catCurMode==="spell"?" selected":"")+'>\u{1F50A} Spell</option>';
     h+='</select>';
-    if(_catCurMode==="flip"){
+    if(_catCurMode==="flip"&&!(typeof geoCapFaceLocked==="function"&&geoCapFaceLocked(cat))){   // GEOCAPFACE: a capitals deck has one flip style
       const _face=mastCatFace(cat);
       h+='<button onclick="mastToggleCatFace(\''+cat.replace(/'/g,"\\'")+'\')" title="'+cap(masteryKid)+'’s flip style — tap to switch" style="margin-left:4px;border:1.5px solid var(--border);background:#fff;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;color:#7c3aed;white-space:nowrap">'+(_face==="name"?"\u{1F5BC}\u{FE0F} Photo→name":"\u{1F4D6} Name→facts")+'</button>';
     }
