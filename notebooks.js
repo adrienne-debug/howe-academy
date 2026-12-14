@@ -2285,6 +2285,7 @@
     var lnum = lntWeek(ctx, days);   // NBLADNUM: this week's Number thinking questions from the number ladder (one per school day in days), or null → nothing new prints
     if (lnum) css += LNT_CSS_PK;   // NBLADNUM
     var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
+    var rplay = rpWeek(ctx); if (rplay) css += RP_CSS;   // NB_READPLAY: the weekly Reading play page (a kid with Letter Teams or Word Families cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -2300,6 +2301,7 @@
     spellNbPages(ctx, uT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
+    if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -4673,6 +4675,115 @@
       } });
   })();
   // NB_MP_UP_END
+  // NB_READPLAY_START — 📖 the weekly "Reading play" page (Pre-K / K): this week's letter teams and word families, from the kid's own
+  // drill cards. Andrew's ask 2026-12-13 (the letters path past letter sounds: "combo letters that make sounds" in Logic of English's
+  // order, and word families in Beyond the Page's order, "a separate one that could run at the same time or separately"). A kid with
+  // cards in the Letter Teams deck (index.html LETTERTEAMS, Letters Path stages 4–6) gets a letter-team half: each team traced, its
+  // sounds and key words (the kid's own card back, else the path's), and "circle the team" in its key words. A kid with Word Families
+  // cards (index.html WORDFAMILIES) gets a word-family house: the ending on the roof, a first sound in each window and a line to write
+  // the ending — the child makes each word; the page never writes it for them. The cards being learned come first, else the newest
+  // known. No such cards = nothing here runs, every page byte for byte. The family's words come from the app's ONE list, WF_STAGES
+  // (a top-level const of the page's classic script, read by name like SP_STAGES). More: NOTES_notebook_hub_blocks.md § NB_READPLAY.
+  var RP_ESC = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  // the path's own list, by name: [[team, back], …] and [[ending, "s m f"], …]; [] when this page has no app (a test, a print file)
+  function rpTeamList() {
+    try { if (typeof LT_STAGES === "undefined" || !Array.isArray(LT_STAGES)) return []; } catch (e) { return []; }
+    var out = []; LT_STAGES.forEach(function (st) { ((st && st.fams) || []).forEach(function (f) { ((f && f[1]) || []).forEach(function (t) { out.push(t); }); }); });
+    return out;
+  }
+  function rpFamilyList() {
+    try { if (typeof WF_STAGES === "undefined" || !Array.isArray(WF_STAGES)) return []; } catch (e) { return []; }
+    var out = []; WF_STAGES.forEach(function (st) { ((st && st.fams) || []).forEach(function (f) { ((f && f[1]) || []).forEach(function (r) { out.push(r); }); }); });
+    return out;
+  }
+  // up to n of a deck's cards: the ones being learned (drill order), else the newest known (the end of the list)
+  function rpPick(items, subject, n) {
+    var cards = (Array.isArray(items) ? items : []).filter(function (it) { return it && String(it.subject || "").trim() === subject && String(it.prompt || "").trim(); });
+    var learn = cards.filter(function (it) { return it.status === "introduction"; });
+    var pick = learn.length ? learn.slice(0, n) : cards.slice(-n);
+    return { pick: pick, known: cards.filter(function (it) { return pick.indexOf(it) < 0; }) };
+  }
+  // "/ē/ — leaf 🍃 · /ĕ/ — head" → [{snd:"/ē/", word:"leaf", pic:"🍃"}, …]
+  function rpSounds(back) {
+    return String(back || "").split(" · ").map(function (p) {
+      var m = /^\s*(\/[^\/]+\/)\s*—\s*(.*)$/.exec(p); if (!m) return null;
+      var rest = m[2].trim(), w = /^([A-Za-z]+)/.exec(rest);
+      return { snd: m[1], word: w ? w[1] : "", pic: w ? rest.slice(w[1].length).replace(/\([^)]*\)/g, "").trim() : "" };
+    }).filter(function (x) { return x && x.word; });
+  }
+  function rpWeek(ctx) {
+    var items = ctx && ctx.masteryItems; if (!Array.isArray(items) || !items.length) return null;
+    var ls = (ctx && ctx.letterSounds) || {}, code = {}, fams = {};
+    rpTeamList().forEach(function (t) { code[t[0]] = t[1]; });
+    rpFamilyList().forEach(function (r) { fams[r[0]] = String(r[1] || "").split(" ").filter(Boolean); });
+    var T = rpPick(items, "Letter Teams", 2), F = rpPick(items, "Word Families", 2);
+    var teams = T.pick.map(function (it) {
+      var nm = String(it.prompt).trim(), t = nm.replace(/ sound$/, "");
+      var s = rpSounds(ls[nm] != null ? ls[nm] : code[t]);
+      return (t && s.length) ? { t: t, sounds: s, learning: it.status === "introduction" } : null;
+    }).filter(Boolean);
+    var families = F.pick.map(function (it) {
+      var r = String(it.prompt).trim().replace(/ family$/, ""), on = fams[r];
+      return (on && on.length) ? { r: r, onsets: on.slice(0, 5), learning: it.status === "introduction" } : null;
+    }).filter(Boolean);
+    if (!teams.length && !families.length) return null;
+    var review = T.known.map(function (it) { return String(it.prompt).trim().replace(/ sound$/, ""); }).filter(function (t) { return !teams.some(function (x) { return x.t === t; }); }).slice(-6);
+    return { teams: teams, families: families, review: review };
+  }
+  function rpTeamHtml(x) {
+    var said = x.sounds.map(function (s) { return '<span class="rp-snd">' + RP_ESC(s.snd) + '</span> ' + RP_ESC(s.word) + (s.pic ? " " + RP_ESC(s.pic) : ""); }).join('<span class="rp-dot"> · </span>');
+    var words = x.sounds.map(function (s) { return '<span class="rp-word">' + RP_ESC(s.word) + '</span>'; }).join("");
+    return '    <div class="rp-team">\n' +
+      '      <div class="rp-team-top"><span class="rp-big nt-disp">' + RP_ESC(x.t) + '</span><div class="rp-says"><div class="rp-lab">' + (x.learning ? "New team · it says" : "It says") + '</div><div class="rp-said">' + said + '</div></div></div>\n' +
+      '      <div class="rp-lab">✏️ Trace it, say its sound</div>' + juTrace([x.t, x.t, x.t].join("   "), 54, null, "2px") + '\n' +
+      '      <div class="rp-lab">🔍 Circle <strong>' + RP_ESC(x.t) + '</strong> in each word, then read it</div><div class="rp-words">' + words + '</div>\n' +
+      '      <div class="rp-lab">✍️ Write it on your own</div><div class="rp-write"></div>\n' +
+      '    </div>';
+  }
+  function rpHouseHtml(x) {
+    var roof = '<svg class="rp-roof" viewBox="0 0 220 70" preserveAspectRatio="none" aria-hidden="true"><polygon points="110,4 216,66 4,66" style="fill:var(--ju-pale);stroke:var(--ju-dark);stroke-width:3;stroke-linejoin:round"/></svg>';
+    var rows = x.onsets.map(function (o) { return '<div class="rp-row"><span class="rp-on nt-disp">' + RP_ESC(o) + '</span><span class="rp-line"></span><span class="rp-chk">☐</span></div>'; }).join("");
+    return '    <div class="rp-house">\n      <div class="rp-roofbox">' + roof + '<span class="rp-rime nt-disp">-' + RP_ESC(x.r) + '</span></div>\n' +
+      '      <div class="rp-walls">' + rows + '</div>\n    </div>';
+  }
+  function rpPage(weekNum, weekDates, w, P) {
+    var h = '<div class="page-label">Reading Play — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Reading Play", "trace · say · circle · write · read", "Week " + weekNum, weekDates, "📖 Read it!") + '\n<div class="body rp-body">\n';
+    if (w.teams.length) {
+      h += '  <div class="rp-sec rp-sec-t"><div class="rp-h">🔤 Letter teams — letters that make a sound together</div>\n  <div class="rp-teams">\n' + w.teams.map(rpTeamHtml).join("\n") + '\n  </div>' +
+        (w.review.length ? '<div class="rp-review"><span class="rp-lab">Say these too:</span>' + w.review.map(function (t) { return '<span class="rp-chip">' + RP_ESC(t) + '</span>'; }).join("") + '</div>' : '') + '</div>\n';
+    }
+    if (w.families.length) {
+      h += '  <div class="rp-sec rp-sec-f"><div class="rp-h">🏠 Word family houses — write the ending after each sound, then read your word</div>\n  <div class="rp-houses">\n' + w.families.map(rpHouseHtml).join("\n") + '\n  </div></div>\n';
+    }
+    return h + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var RP_CSS = "\n  /* NB_READPLAY — Reading play */\n" +
+    "  .rp-body { gap:10px; padding-top:9px; }\n" +
+    "  .rp-sec { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:6px; background:#fff; border:2px solid var(--ju-light); border-radius:12px; padding:8px 14px 10px; }\n" +
+    "  .rp-h { flex-shrink:0; font-size:15px; font-weight:800; color:var(--ju-dark); }\n" +
+    "  .rp-lab { font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-top:2px; }\n" +
+    "  .rp-teams, .rp-houses { flex:1 1 auto; display:flex; gap:12px; min-height:0; }\n" +
+    "  .rp-team { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:6px 10px; overflow:hidden; }\n" +
+    "  .rp-team-top { display:flex; align-items:center; gap:12px; }\n" +
+    "  .rp-big { font-size:64px; color:var(--ju-deep); }\n" +
+    "  .rp-said { font-size:13px; font-weight:700; color:var(--ink); line-height:1.4; }\n" +
+    "  .rp-snd { font-weight:800; color:var(--ju-deep); }\n" +
+    "  .rp-dot { color:var(--muted); }\n" +
+    "  .rp-words { display:flex; flex-wrap:wrap; gap:6px 16px; font-family:'NoTears','Nunito',sans-serif; font-size:30px; font-weight:700; color:var(--ink); }\n" +
+    "  .rp-write { flex:1 1 auto; min-height:38px; max-height:70px; border-bottom:2.5px solid var(--ju-dark); }\n" +
+    "  .rp-review { flex-shrink:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }\n" +
+    "  .rp-chip { font-family:'NoTears','Nunito',sans-serif; font-size:20px; font-weight:700; color:var(--ju-dark); background:var(--ju-pale); border:1.5px solid var(--ju-light); border-radius:8px; padding:0 8px; }\n" +
+    "  .rp-house { flex:1 1 0; min-width:0; display:flex; flex-direction:column; }\n" +
+    "  .rp-roofbox { position:relative; height:70px; flex-shrink:0; }\n" +
+    "  .rp-roof { position:absolute; inset:0; width:100%; height:100%; }\n" +
+    "  .rp-rime { position:absolute; left:0; right:0; bottom:6px; text-align:center; font-size:38px; color:var(--ju-deep); }\n" +
+    "  .rp-walls { flex:1 1 auto; display:flex; flex-direction:column; justify-content:space-around; border:3px solid var(--ju-dark); border-top:none; border-radius:0 0 10px 10px; padding:4px 14px; margin:0 8px; }\n" +
+    "  .rp-row { display:flex; align-items:flex-end; gap:8px; }\n" +
+    "  .rp-on { font-size:40px; color:var(--ink); min-width:44px; text-align:right; }\n" +
+    "  .rp-line { flex:1 1 auto; border-bottom:2.5px solid var(--ju-dark); height:34px; }\n" +
+    "  .rp-chk { font-size:20px; color:var(--muted); }\n";
+  // NB_READPLAY_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
