@@ -229,6 +229,15 @@ body.hh-home #admin-btn{display:none!important}
 .ev-det{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;padding-top:6px;border-top:1px dashed #f9a8d4;font-weight:600;color:#831843}
 .ev-det b{font-weight:800;color:#9d174d}
 .ev-det span{grid-column:1/-1}
+.ev-go{background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.ev-go.ev-go-ok{background:#f0fdf4;border-color:#86efac}
+.ev-go-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:800;font-size:14px;color:#9a3412;margin-bottom:6px}
+.ev-go-ok .ev-go-hd{color:#15803d}
+.ev-go-for{font-size:12px;font-weight:600;color:var(--muted);flex:1}
+.ev-go-it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:#fff;border:1.5px solid #fed7aa;border-radius:9px;padding:8px 10px;margin:4px 0 0;font-size:14px;font-weight:600;color:#1f2937;cursor:pointer;font-family:'DM Sans',sans-serif}
+.ev-go-it.on{border-color:#bbf7d0;color:#6b7280}.ev-go-it.on span{text-decoration:line-through}
+.ev-go-sum{margin-top:5px;font-size:11.5px;font-weight:700;color:#9a3412}
+.ev-go-kids{margin:0 0 8px;font-size:12px}.ev-go-kids summary{cursor:pointer;font-weight:700;color:var(--muted);margin-bottom:6px}
 .ev-sm{padding:3px 6px;font-size:10.5px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .peek-ev{display:flex;gap:5px;flex-wrap:wrap;margin-left:6px}
 .ev-up{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px}
@@ -6467,7 +6476,7 @@ function renderSkylight(){
     // INDIVIDUAL VIEW
     gridEl.style.display="none"; indEl.style.display="block";
     const col=SL_KCOL[kid]||"#666";
-    let h2='<div class="sl-ind-title" style="color:'+col+'">'+SL_KLBL[kid]+"'s Day</div>"+(typeof schedTipHtml==="function"?schedTipHtml(kid):"")+calEventBanner(day,kid)+calUpcomingHTML(kid)+techBanner(kid);   // 💡 FIRST_TIPS
+    let h2='<div class="sl-ind-title" style="color:'+col+'">'+SL_KLBL[kid]+"'s Day</div>"+(typeof schedTipHtml==="function"?schedTipHtml(kid):"")+calEventBanner(day,kid)+((typeof evGoHTML==="function")?evGoHTML(calDateForWeekDay(day,currWeekNum()),kid):"")+calUpcomingHTML(kid)+techBanner(kid);   // 💡 FIRST_TIPS · 🚪 EVGO
     if(day===_todayDay&&typeof ckHPreHTML==="function"){ try{ h2+=ckHPreHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
     if(day===_todayDay&&typeof ckHShows==="function"&&ckHShows(kid)){ try{ h2+=ckHPanelHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR: their hour's list
     else if(day===_todayDay&&typeof hhCleanOn==="function"&&hhCleanOn(_todayStr())){ try{ h2+=hhCleanPanelHTML(kid,_todayStr(),day); }catch(e){} }   // 🧽 CLEANINGDAY
@@ -12083,7 +12092,7 @@ function evMin(s){ const m=/^\s*(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?\s*$/i.exec
 function evLbl(e,nm){ return esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+(e.time?' · '+esc(e.time)+(typeof evEndTxt==="function"?evEndTxt(e):''):'')+(nm&&e.who&&e.who!=="family"?' · '+esc(cap(e.who)):''); }
 function evQ(iso,who){ const q=[]; try{ calEventsOn(iso,who).forEach(e=>{ const m=evMin(e.time); if(m!=null) q.push({m:m,e:e}); }); }catch(x){} return q.sort((a,b)=>a.m-b.m); }
 // the rows due up to minute `to` (none given = every one left), taken off the queue. span "all" / "mom" = an agenda grid row; none = a time-row
-function evRows(q,to,span){ let h=''; while(q.length&&(to==null||q[0].m<=to)){ const x=q.shift(), t=fromMin(x.m).split(' '), b='<div class="ev-blk"'+(span?' style="grid-column:'+(span==="all"?'2/-1':'2/4')+'"':'')+'>'+evLbl(x.e,span)+(typeof evDet==="function"?evDet(x.e):'')+'</div>';   // 📋 EVDET
+function evRows(q,to,span){ let h=''; while(q.length&&(to==null||q[0].m<=to)){ const x=q.shift(), t=fromMin(x.m).split(' '), b='<div class="ev-blk"'+(span?' style="grid-column:'+(span==="all"?'2/-1':'2/4')+'"':'')+'>'+evLbl(x.e,span)+(typeof evDet==="function"?evDet(x.e):'')+(span&&typeof evGoSum==="function"?evGoSum(x.e):'')+'</div>';   // 🚪 EVGO   // 📋 EVDET
   h+=span?'<div class="'+span+'-agenda-row"><div class="time-pill">'+t[0]+'<span class="ampm">'+t[1]+'</span></div>'+b+'</div>':'<div class="time-row"><div class="time-pill">'+t.join(' ')+'</div><div class="slot-tasks">'+b+'</div></div>'; } return h; }
 function evDayRows(iso,who,span){ const q=evQ(iso,who); return to=>evRows(q,to,span); }   // one day's rows, handed out in time order
 function evWk(iso,who){ let h=''; try{ calEventsOn(iso,who).forEach(e=>{ h+='<div class="ev-blk ev-sm">'+evLbl(e,who==="all"||who==="mom")+'</div>'; }); }catch(x){} return h; }
@@ -12113,6 +12122,60 @@ function evDetFormRow(ex){ if(!momHere()) return '';
 function evDetEntry(entry,was){ const el=document.getElementById("cal-ev-details"), v=(el&&momHere())?evDetLines(el.value).join("\n"):((was&&was.details)||""); if(v) entry.details=v;
   const tl=document.getElementById("cal-ev-travel"), n=evTravel((tl&&momHere())?tl.value:(was&&was.travel)); if(n) entry.travel=n; }
 // EVDET_END
+// EVGO_START — 🚪 a GET-OUT-THE-DOOR list on an event (his ask 2026-12-15: "a get out of the house individual checklist for kids
+// when there's an event and … we're going somewhere. We could set a little checklist of things that have to be done for that
+// particular thing"). Any event, not one show. calendar/events/<id> gains, optional:
+//   go:{ all:"<lines>", who:"k1,k2" (missing = every kid the event is for), extra:{<kid>:"<lines>"} }  — set in the event form
+//   goDone:{ <kid>:{ <key of the line>:true } }  — a tick, ONE targeted set / remove at calendar/events/<id>/goDone/<kid>/<key>
+// A kid's list = the shared lines + their own extras (at most 12, 60 characters each); the key is the line's own text, so a line
+// edited later starts unticked and the others keep their ticks. Shown on the kid's own day (Schedule's one-kid view and Kids'
+// Corner) as a card with boxes to tap — the kid, Mom or Dad can tap; the All / Mom agendas and Dad's schedule show each kid's
+// count on the event's row ("Name 2/4", ✅ when ready). DISPLAY + ticks only — no points, no card, nothing a lay or count reads.
+// No list → nothing drawn, so every existing event looks as it did. The form box is Mom's lens or Dad's link.
+function evGoLines(t){ return String(t==null?"":t).split(/\r?\n|,/).map(l=>l.trim().slice(0,60)).filter(Boolean).slice(0,12); }
+function evGoKey(s){ let h=5381; s=String(s||"").toLowerCase(); for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return "g"+h.toString(36); }
+function evGoKids(e){ const g=e&&e.go; if(!g) return []; let ks=(e.who&&e.who!=="family")?[e.who]:ROSTER.slice();
+  if(typeof g.who==="string") { const w=g.who.split(","); ks=ks.filter(k=>w.indexOf(k)>=0); } return ks.filter(k=>ROSTER.indexOf(k)>=0); }
+function evGoList(e,kid){ if(evGoKids(e).indexOf(kid)<0) return []; const seen={}, out=[];
+  evGoLines(e.go.all).concat(evGoLines((e.go.extra||{})[kid])).forEach(l=>{ const k=evGoKey(l); if(!seen[k]){ seen[k]=1; out.push(l); } }); return out.slice(0,12); }
+function evGoIsDone(e,kid,line){ const d=e&&e.goDone&&e.goDone[kid]; return !!(d&&d[evGoKey(line)]); }
+function evGoCount(e,kid){ const ls=evGoList(e,kid); return {n:ls.length,d:ls.filter(l=>evGoIsDone(e,kid,l)).length}; }
+function _evGoId(s){ return /^[\w-]{1,80}$/.test(String(s||"")); }
+// the kid's card(s) for that date — one per event that has a list for them
+function evGoHTML(iso,kid){ let h=''; if(!iso||ROSTER.indexOf(kid)<0) return h;
+  try{ calEventsOn(iso,kid).forEach(e=>{ const ls=evGoList(e,kid); if(!ls.length||!_evGoId(e.id)) return;
+    const c=evGoCount(e,kid), all=c.d===c.n, lv=(typeof evLeave==="function")?evLeave(e):null, t=evMin(e.time);
+    h+='<div class="ev-go'+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(all?'✅ Ready to go!':'🚪 Before we leave')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
+      (lv!=null?' · leave by '+fromMin(lv):(t!=null?' · '+fromMin(t):''))+'</span><b>'+c.d+'/'+c.n+'</b></div>'+
+      ls.map(l=>{ const d=evGoIsDone(e,kid,l); return '<button class="ev-go-it'+(d?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+kid+'\',\''+evGoKey(l)+'\')">'+(d?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }); }catch(x){}
+  return h; }
+// the grown-ups' line on the event's row: each kid going, how far along
+function evGoSum(e){ const ks=evGoKids(e).filter(k=>evGoList(e,k).length); if(!ks.length) return '';
+  return '<div class="ev-go-sum">🚪 '+ks.map(k=>{ const c=evGoCount(e,k); return esc(cap(k))+' '+(c.d===c.n?'✅':c.d+'/'+c.n); }).join(' · ')+'</div>'; }
+// a tap: one targeted write; this device's mirror first, the listener confirms
+function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||ROSTER.indexOf(kid)<0) return;
+  const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line) return;
+  const now=!evGoIsDone(e,kid,line), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
+  e.goDone=e.goDone||{}; e.goDone[kid]=e.goDone[kid]||{}; if(now) e.goDone[kid][key]=true; else delete e.goDone[kid][key];
+  if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); }
+  renderAll(); }
+// the form: one shared box, then who's going and a kid's own extras folded away
+function evGoFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const g=(ex&&ex.go)||{}, w=(typeof g.who==="string")?g.who.split(","):null, xt=g.extra||{};
+  const open=!!(w||Object.keys(xt).length);
+  return '<div class="gcal-form-row" style="align-items:flex-start"><label>🚪 Before leaving</label><textarea id="cal-ev-go" rows="3" maxlength="800" placeholder="What each kid does before you go, one a line:&#10;Shoes on&#10;Water bottle&#10;Bathroom" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+esc(evGoLines(g.all).join("\n"))+'</textarea></div>'+
+    '<details class="ev-go-kids"'+(open?' open':'')+'><summary>Who’s going · extras for one kid</summary>'+
+    ROSTER.map(k=>'<div class="gcal-form-row"><label style="width:auto;min-width:90px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-go-in-'+k+'"'+(!w||w.indexOf(k)>=0?' checked':'')+'> '+esc(cap(k))+'</label>'+
+      '<input type="text" id="cal-ev-go-x-'+k+'" maxlength="300" placeholder="just for '+esc(cap(k))+', commas between" value="'+esc(evGoLines(xt[k]).join(", "))+'"></div>').join('')+
+    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap.</div></details>'; }
+// the form onto the record about to be saved; no box here (another lens) → what the event had stays. Ticks always stay.
+function evGoEntry(entry,was){ const box=document.getElementById("cal-ev-go");
+  if(box&&(momHere()||_kioskD())){ const go={}, all=evGoLines(box.value).join("\n"); if(all) go.all=all;
+    const going=ROSTER.filter(k=>{ const c=document.getElementById("cal-ev-go-in-"+k); return !c||c.checked; }); if(going.length<ROSTER.length) go.who=going.join(",");
+    ROSTER.forEach(k=>{ const x=document.getElementById("cal-ev-go-x-"+k), v=x?evGoLines(x.value).join("\n"):""; if(v){ go.extra=go.extra||{}; go.extra[k]=v; } });
+    if(go.all||go.extra) entry.go=go; }
+  else if(was&&was.go) entry.go=JSON.parse(JSON.stringify(was.go));
+  if(was&&was.goDone) entry.goDone=JSON.parse(JSON.stringify(was.goDone)); }
+// EVGO_END
 // EVHOLD_START — ⏰ a calendar event can HOLD its time (her choices 2026-11-22: "Holds the time" · "Before and after" · "Only that
 // kid" · "Re-plan right away"). calendar/events/<id> gains  mins:<minutes it lasts>  and  hold:true  (only ever written true;
 // missing = off, so no existing event holds and nothing below runs for it). A held block is a WINDOW — the path a fixed-time
@@ -30502,7 +30565,7 @@ function dadSchedItems(dn){
 // 🗓 My schedule today — on Dad's Day, under his helper card.
 function dadSchedHTML(dn){
   const items=dadSchedItems(dn);
-  try{ calEventsOn(_todayStr(),"all").forEach(e=>items.push({m:evMin(e.time),o:-1,html:'<div class="ev-blk">'+evLbl(e,1)+(typeof evDet==="function"?evDet(e):'')+'</div>'})); items.sort((a,b)=>((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o)); }catch(x){}   // 🎉 EVDAY
+  try{ calEventsOn(_todayStr(),"all").forEach(e=>items.push({m:evMin(e.time),o:-1,html:'<div class="ev-blk">'+evLbl(e,1)+(typeof evDet==="function"?evDet(e):'')+(typeof evGoSum==="function"?evGoSum(e):'')+'</div>'})); items.sort((a,b)=>((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o)); }catch(x){}   // 🎉 EVDAY
   let h='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
     +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2C5F8A;color:#fff;font-weight:800;font-size:13px"><span>\u{1F5D3}</span> My schedule today</div><div style="padding:6px 12px 10px">';
   if(!items.length) h+='<div style="font-size:12px;color:var(--muted);padding:8px 2px">Nothing on the clock yet &mdash; your checklist, the loads you start and your school cards land here.</div>';
@@ -49984,6 +50047,7 @@ function kcPointsHTML(k){
 function kcTodayHTML(k){
   const iso=calToday();
   let h=(typeof tgKidHTML==="function")?tgKidHTML(k):"";   // 🤝 Together — invites, live session, rating
+  { const _go=(typeof evGoHTML==="function")?evGoHTML(iso,k):""; if(_go) h+='<div style="padding:12px 12px 0">'+_go+'</div>'; }   // 🚪 EVGO: today's get-out-the-door list(s)
   h+=kcPointsHTML(k);
   h+=kcSchoolHTML(k);
   if(typeof actHTML==="function") h+=actHTML("kc",k);   // ACTTIME: 🎯 Activity time, after the school cards / the break part
@@ -50390,6 +50454,7 @@ function calRenderEventForm(){
       ROSTER.map(function(k){ return '<option value="'+k+'"'+(who===k?" selected":"")+'>'+esc(cap(k))+'</option>'; }).join("")+
     '</select></div>'+
     ((typeof evDetFormRow==="function")?evDetFormRow(ex):'')+   // 📋 EVDET
+    ((typeof evGoFormRow==="function")?evGoFormRow(ex):'')+   // 🚪 EVGO
     '<div class="gcal-form-btns">'+
     '<button class="gcal-save" onclick="calSaveEvent()">'+(isEdit?"Update":"Add")+'</button>'+
     '<button class="gcal-cancel" onclick="calCancelAdd()">Cancel</button>'+
@@ -50409,6 +50474,7 @@ function calSaveEvent(){
   const entry={title:title,date:date,time:g("cal-ev-time"),who:g("cal-ev-who")||"family",emoji:g("cal-ev-emoji")||"🎉"};
   const _evWas=calEditId?JSON.parse(JSON.stringify(calEvents()[calEditId]||null)):null; if(typeof evHoldEntry==="function"&&!evHoldEntry(entry,_evWas)) return;   // ⏰ EVHOLD
   if(typeof evDetEntry==="function") evDetEntry(entry,_evWas);   // 📋 EVDET
+  if(typeof evGoEntry==="function") evGoEntry(entry,_evWas);   // 🚪 EVGO
   const id=calEditId||("ev_"+date.replace(/-/g,"")+"_"+Math.random().toString(36).slice(2,7));
   if(!calendarData.events) calendarData.events={};
   calendarData.events[id]=entry;
