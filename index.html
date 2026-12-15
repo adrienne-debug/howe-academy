@@ -226,6 +226,9 @@ body.hh-home #admin-btn{display:none!important}
 .ev-chip b{font-weight:800}
 .ev-chip i{font-style:normal;opacity:.75;font-weight:600}
 .ev-blk{background:#fdf2f8;border:1.5px dashed #f9a8d4;color:#9d174d;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700}
+.ev-det{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;padding-top:6px;border-top:1px dashed #f9a8d4;font-weight:600;color:#831843}
+.ev-det b{font-weight:800;color:#9d174d}
+.ev-det span{grid-column:1/-1}
 .ev-sm{padding:3px 6px;font-size:10.5px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .peek-ev{display:flex;gap:5px;flex-wrap:wrap;margin-left:6px}
 .ev-up{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px}
@@ -12007,11 +12010,36 @@ function evMin(s){ const m=/^\s*(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?\s*$/i.exec
 function evLbl(e,nm){ return esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+(e.time?' · '+esc(e.time)+(typeof evEndTxt==="function"?evEndTxt(e):''):'')+(nm&&e.who&&e.who!=="family"?' · '+esc(cap(e.who)):''); }
 function evQ(iso,who){ const q=[]; try{ calEventsOn(iso,who).forEach(e=>{ const m=evMin(e.time); if(m!=null) q.push({m:m,e:e}); }); }catch(x){} return q.sort((a,b)=>a.m-b.m); }
 // the rows due up to minute `to` (none given = every one left), taken off the queue. span "all" / "mom" = an agenda grid row; none = a time-row
-function evRows(q,to,span){ let h=''; while(q.length&&(to==null||q[0].m<=to)){ const x=q.shift(), t=fromMin(x.m).split(' '), b='<div class="ev-blk"'+(span?' style="grid-column:'+(span==="all"?'2/-1':'2/4')+'"':'')+'>'+evLbl(x.e,span)+'</div>';
+function evRows(q,to,span){ let h=''; while(q.length&&(to==null||q[0].m<=to)){ const x=q.shift(), t=fromMin(x.m).split(' '), b='<div class="ev-blk"'+(span?' style="grid-column:'+(span==="all"?'2/-1':'2/4')+'"':'')+'>'+evLbl(x.e,span)+(typeof evDet==="function"?evDet(x.e):'')+'</div>';   // 📋 EVDET
   h+=span?'<div class="'+span+'-agenda-row"><div class="time-pill">'+t[0]+'<span class="ampm">'+t[1]+'</span></div>'+b+'</div>':'<div class="time-row"><div class="time-pill">'+t.join(' ')+'</div><div class="slot-tasks">'+b+'</div></div>'; } return h; }
 function evDayRows(iso,who,span){ const q=evQ(iso,who); return to=>evRows(q,to,span); }   // one day's rows, handed out in time order
 function evWk(iso,who){ let h=''; try{ calEventsOn(iso,who).forEach(e=>{ h+='<div class="ev-blk ev-sm">'+evLbl(e,who==="all"||who==="mom")+'</div>'; }); }catch(x){} return h; }
 // EVDAY_END
+// EVDET_START — 📋 an event can carry DETAILS (his ask 2026-12-15, Polar Express: "there is a lot of info, is there a way to make
+// it look clean and not crammed … a special type event for things that need to show more info"). calendar/events/<id> gains
+// details:"<lines>" — one fact a line, "Label: value" (Train: A / Rides: 3 / With: … / Conductor: … / Leave home: …). The title
+// stays short; where an event is a ROW in the day (a kid's list, the All / Mom agendas, Kids' Corner, Dad's schedule) the lines
+// sit under it as a neat two-column list: the label bold, the value beside it; a line with no "Label:" runs full width. Chips and
+// Mom's ▸ Week stay the short title. DISPLAY ONLY — a row is still not a card, no lay or count reads it. No details → nothing
+// drawn, so every existing event looks as it did. Written only by calSaveEvent's one targeted set (Mom's lens types it; saved
+// from any other lens, what the event had stays). At most 12 lines of 80 characters are kept.
+// TRAVEL TIME (his ask the same day: "maybe it shows call time and has a travel time option"): travel:<minutes, 1–600>, optional.
+// The event's Time is when to BE THERE; with a travel time the list opens with "Be there 3:45 PM" and "Leave by 3:00 PM"
+// (the time less the travel). Only when the time reads as a clock time (evMin) and the leave time is still that day; else no
+// such lines. Display only — it holds no time and moves no card (the ⏰ hold is its own switch).
+function evTravel(v){ const n=Math.round(+v); return (n>=1&&n<=600)?n:0; }
+function evLeave(e){ const t=e?evMin(e.time):null, n=e?evTravel(e.travel):0; return (t!=null&&n&&t-n>=0)?t-n:null; }   // → minutes, or null
+function evDetLines(t){ return String(t==null?"":t).split(/\r?\n/).map(l=>l.trim().slice(0,80)).filter(Boolean).slice(0,12); }
+function evDet(e){ const ls=evDetLines(e&&e.details), lv=evLeave(e); if(!ls.length&&lv==null) return '';
+  const row=(a,b)=>'<b>'+esc(a)+'</b><i style="font-style:normal">'+esc(b)+'</i>';
+  return '<div class="ev-det">'+(lv==null?'':row("Be there",fromMin(evMin(e.time)))+row("Leave by",fromMin(lv)+" ("+evTravel(e.travel)+" min to get there)"))+ls.map(l=>{ const m=/^([^:]{1,24}):\s*(\S.*)$/.exec(l); return m?'<b>'+esc(m[1].trim())+'</b><i style="font-style:normal">'+esc(m[2])+'</i>':'<span>'+esc(l)+'</span>'; }).join('')+'</div>'; }
+function evDetFormRow(ex){ if(!momHere()) return '';
+  return '<div class="gcal-form-row"><label>Travel</label><input type="number" id="cal-ev-travel" min="0" max="600" step="5" placeholder="minutes to get there" value="'+(evTravel(ex&&ex.travel)||"")+'"><span style="font-size:11px;color:var(--muted)">min — shows a “Leave by” time</span></div>'+
+    '<div class="gcal-form-row" style="align-items:flex-start"><label>Details</label><textarea id="cal-ev-details" rows="5" maxlength="1100" placeholder="One a line, like:&#10;Train: A&#10;Rides: 3&#10;Leave home: 3:00 PM" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+esc(evDetLines(ex&&ex.details).join("\n"))+'</textarea></div>'; }
+// the form's lines onto the record about to be saved; not Mom's lens (no box) → what the event had stays
+function evDetEntry(entry,was){ const el=document.getElementById("cal-ev-details"), v=(el&&momHere())?evDetLines(el.value).join("\n"):((was&&was.details)||""); if(v) entry.details=v;
+  const tl=document.getElementById("cal-ev-travel"), n=evTravel((tl&&momHere())?tl.value:(was&&was.travel)); if(n) entry.travel=n; }
+// EVDET_END
 // EVHOLD_START — ⏰ a calendar event can HOLD its time (her choices 2026-11-22: "Holds the time" · "Before and after" · "Only that
 // kid" · "Re-plan right away"). calendar/events/<id> gains  mins:<minutes it lasts>  and  hold:true  (only ever written true;
 // missing = off, so no existing event holds and nothing below runs for it). A held block is a WINDOW — the path a fixed-time
@@ -30400,7 +30428,7 @@ function dadSchedItems(dn){
 // 🗓 My schedule today — on Dad's Day, under his helper card.
 function dadSchedHTML(dn){
   const items=dadSchedItems(dn);
-  try{ calEventsOn(_todayStr(),"all").forEach(e=>items.push({m:evMin(e.time),o:-1,html:'<div class="ev-blk">'+evLbl(e,1)+'</div>'})); items.sort((a,b)=>((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o)); }catch(x){}   // 🎉 EVDAY
+  try{ calEventsOn(_todayStr(),"all").forEach(e=>items.push({m:evMin(e.time),o:-1,html:'<div class="ev-blk">'+evLbl(e,1)+(typeof evDet==="function"?evDet(e):'')+'</div>'})); items.sort((a,b)=>((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o)); }catch(x){}   // 🎉 EVDAY
   let h='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
     +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2C5F8A;color:#fff;font-weight:800;font-size:13px"><span>\u{1F5D3}</span> My schedule today</div><div style="padding:6px 12px 10px">';
   if(!items.length) h+='<div style="font-size:12px;color:var(--muted);padding:8px 2px">Nothing on the clock yet &mdash; your checklist, the loads you start and your school cards land here.</div>';
@@ -50283,6 +50311,7 @@ function calRenderEventForm(){
       '<option value="family"'+(who==="family"?" selected":"")+'>Whole family</option>'+
       ROSTER.map(function(k){ return '<option value="'+k+'"'+(who===k?" selected":"")+'>'+esc(cap(k))+'</option>'; }).join("")+
     '</select></div>'+
+    ((typeof evDetFormRow==="function")?evDetFormRow(ex):'')+   // 📋 EVDET
     '<div class="gcal-form-btns">'+
     '<button class="gcal-save" onclick="calSaveEvent()">'+(isEdit?"Update":"Add")+'</button>'+
     '<button class="gcal-cancel" onclick="calCancelAdd()">Cancel</button>'+
@@ -50301,6 +50330,7 @@ function calSaveEvent(){
   if(!title||!date){ alert("Give the event a name and a date."); return; }
   const entry={title:title,date:date,time:g("cal-ev-time"),who:g("cal-ev-who")||"family",emoji:g("cal-ev-emoji")||"🎉"};
   const _evWas=calEditId?JSON.parse(JSON.stringify(calEvents()[calEditId]||null)):null; if(typeof evHoldEntry==="function"&&!evHoldEntry(entry,_evWas)) return;   // ⏰ EVHOLD
+  if(typeof evDetEntry==="function") evDetEntry(entry,_evWas);   // 📋 EVDET
   const id=calEditId||("ev_"+date.replace(/-/g,"")+"_"+Math.random().toString(36).slice(2,7));
   if(!calendarData.events) calendarData.events={};
   calendarData.events[id]=entry;
