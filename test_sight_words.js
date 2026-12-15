@@ -61,7 +61,7 @@ ok(md.kidb_settings.cat_intro_max["Sight Words"] === 5 && md.kidb_settings.cat_i
 
 console.log("\n3. The fixture");
 ok(!/SIGHTWORDS|SW_STAGES|sight_words_path/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/sight_words_out.js takes every SIGHTWORDS change out");
-ok(/sight_words_out\.js"\)\)\.out\((src|require)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out");
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("sight_words_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js, CONTROLCHAIN 2026-12-15)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

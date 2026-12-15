@@ -62,7 +62,7 @@ ok(w.G.writes.every(x => /^(mastery\/kida(_custom_items|_settings\/(cat_modes|ca
 
 console.log("\n3. The fixture");
 ok(!/SYLLABLES|SY_STAGES|syllables_path/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/syllables_out.js takes every SYLLABLES change out");
-ok(/syllables_out\.js"\)\)\.out\((src|require)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out");
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("syllables_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js, CONTROLCHAIN 2026-12-15)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -105,7 +105,7 @@ ok(!/SHAPESUP|juGeoShape|JU_GEO/.test(OLDSRC) && once(SRC, HOOK), "notebooks.js 
 // test_drill_pause.js rebuilds "the app before" through a chain of fixtures. SHAPESUP must be taken out by one of them: its own
 // shapes_up_out.js, or a later fixture that took it in (nb_combo_out.js, the combined notebook merge of 2026-12-13). Where in the
 // chain does not matter (2026-12-13: NBTDATE's nb_datenow_out.js went innermost, which broke the old "innermost" check).
-const DP_FIX = [...fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8").matchAll(/"test_fixtures", "(\w+_out\.js)"/g)].map((m) => m[1]);
+const DP_FIX = require(path.join(__dirname, "test_fixtures", "control_chain.js")).files();   // CONTROLCHAIN (2026-12-15): the chain lives there now
 ok(DP_FIX.some((f) => fs.existsSync(path.join(__dirname, "test_fixtures", f)) && /SHAPESUP/.test(fs.readFileSync(path.join(__dirname, "test_fixtures", f), "utf8"))),
   "test_drill_pause.js takes SHAPESUP out through one of its fixtures", DP_FIX.slice(-4));
 
