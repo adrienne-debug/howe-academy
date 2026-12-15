@@ -42,6 +42,13 @@ UNDO.forEach((u, k) => { ok("tagged line " + (k + 1) + " is there " + u[2] + "×
 ok("the control never names savCover / savIsCover / SAV_COVER_NOTE", !/savCover|savIsCover|SAV_COVER_NOTE/.test(control));
 ok("this tree calls savCover in 9 places (3 of them the app's own 'not done' lines + 1 household job)", count(src, "savCover(") - count(src.slice(i0, i1), "savCover(") === 9, count(src, "savCover(") - count(src.slice(i0, i1), "savCover("));
 ok("no 🔀 added", src.slice(i0, i1).indexOf("\u{1F500}") < 0);
+{ // the shared fixture (test_fixtures/savings_cover_out.js) takes the same change out, for the byte-for-byte control tests
+  const fx = require("./test_fixtures/savings_cover_out.js"), base = fx.out(src);
+  ok("the fixture leaves no trace of the change, and a tree without it comes back as it is", !/savCover|SAVCOVER/.test(base) && fx.out(base) === base);
+  ok("the fixture is in the control chain", require("./test_fixtures/control_chain.js").files().indexOf("savings_cover_out.js") >= 0);
+  ok("the fixture's tree runs the same as this test's control", codeOfLater(base) === codeOfLater(control).replace(/The store can't spend it\. Stars taken away come out of\n\/\/ spending first and savings covers only what spending can't \(SAVCOVER below, 2026-12-15; before that a dock\n\/\/ never touched savings and spending went below zero\)\./, "Docks never touch savings; the store can't spend it."));
+}
+function codeOfLater(s) { const i = s.indexOf("// SAVINGS_START"), j = s.indexOf("// SAVINGS_END", i); return s.slice(i, j); }
 
 function sliceFn(s, name) { const i = s.indexOf("function " + name + "("); if (i < 0) throw new Error("missing " + name);
   let d = 0; for (let k = s.indexOf("{", i); k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}") { d--; if (!d) return s.slice(i, k + 1); } } }
