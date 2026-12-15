@@ -13,7 +13,7 @@
 // If Lucy's notebook is changed ON PURPOSE later, refresh BEFORE with: node test_lucy_words.js --hashes
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const html = require("./test_fixtures/nb_weeks_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
+const html = require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
 global.window = {};
 eval(src);
 const NB = window.HoweNotebooks, I = NB._internal;

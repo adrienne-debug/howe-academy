@@ -13,7 +13,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
-const nbSrc = SKO.nb(rd("notebooks.js")), src = SKO.ix(require("./test_fixtures/nb_weeks_out.js").out(rd("index.html")));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
+const nbSrc = SKO.nb(rd("notebooks.js")), src = SKO.ix(require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(rd("index.html"))));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
 const NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
