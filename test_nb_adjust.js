@@ -6,6 +6,9 @@
 //      Mom picks ahead, picks back, a number; follow-the-drills steps over a passed-off letter; a pick past the drills is that day
 //      only; finished days never change; the full build saves the place and next week carries on from it
 //  (d) the wiring: the card above the week's plan, the quiet tablet re-send
+//  (e) slice 2 (NBADJUST2): sight words + Daily Grams · (f) slice 3 (NBADJUST3): the four banks (word, CogAT verbal, number
+//      reasoning, conventions) — no pins = byte for byte; a pick mid-week keeps the done days, wraps round the list, and the
+//      app's own view / set steps write only the bank's cursor and this week's pins
 // Run: node test_nb_adjust.js
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -26,7 +29,7 @@ ok("no kid or family names", !/\b(lincoln|ellis|lucy|julian|caleb|howe|adrienne|
 ok("no 🔀 in index.html", src.indexOf("\u{1F500}") < 0);
 ok("one db write in the block, inside nbAdjSave, one targeted path under notebookSettings/<kid>", (code.match(/db\.ref\(/g) || []).length === 1 && /db\.ref\("notebookSettings\/"\+kid\+"\/"\+path\)\.set\(/.test(code) && !/\.update\(|\.remove\(|transaction/.test(code));
 const saves = code.replace("function nbAdjSave(kid,path", "").match(/nbAdjSave\(kid,[^,]+/g) || [];
-ok("nbAdjSave is called only for the strand's place and this week's pins (Daily Grams: its cursor and its pins)", saves.length === 4 && saves.every((s) => /S\.cur$|picksNode\+"\/"\+wk$|"dailyGrams\/cursor"$|"dailyGrams\/pins\/"\+wk$/.test(s)), saves);
+ok("nbAdjSave is called only for the strand's place and this week's pins (Daily Grams and the banks: their cursor and their pins)", saves.length === 6 && saves.every((s) => /S\.cur$|picksNode\+"\/"\+wk$|"dailyGrams\/cursor"$|"dailyGrams\/pins\/"\+wk$|S\.node\+"\/cursor"$|S\.node\+"\/pins\/"\+wk$/.test(s)), saves);
 ok("the pins go only to juPicks or wordPicks", /const picksNode=words\?"wordPicks":"juPicks";/.test(code));
 const setFn = code.slice(code.indexOf("function nbAdjSet("), code.indexOf("function nbAdjStep("));
 ok("nbAdjSet: Mom only, and the dry-run / offline check comes before any write", /^function nbAdjSet\(kid,sub,prompt\)\{\n  if\(!momHere\(\)\) return;/.test(setFn) && setFn.indexOf("if(!db||_dryRun())") < setFn.indexOf("nbAdjSave("));
@@ -36,6 +39,7 @@ ok("never a dialog", !/alert\(|confirm\(|prompt\(\s*["']/.test(code));
 // ════════════ (b) the pure steps ════════════
 console.log("(b) the pure steps");
 const S = new Function(BLK + "\nreturn {nbAdjCursorFor,nbAdjPins,nbAdjFind,nbAdjDgPlan,nbAdjWordsView};")();
+const S2 = new Function(BLK + "\nreturn {nbAdjBankPlan};")();
 ok("the place, same week: keeps adv and the look-back book", J(S.nbAdjCursorFor({ week: 16, idx: 3, adv: 4, fd: { was: ["A"], owe: [], done: ["B"], lb: "A" } }, 16, "idx", 9)) === J({ week: 16, adv: 4, idx: 9, fd: { was: ["A"], owe: [], done: ["B"], lb: "A" } }));
 ok("the place, a later week: adv 5, and last week's owed / done become this week's start", J(S.nbAdjCursorFor({ week: 15, idx: 3, adv: 4, fd: { was: [], owe: ["C"], done: ["B"] } }, 16, "idx", 9)) === J({ week: 16, adv: 5, idx: 9, fd: { was: ["C"], owe: ["C"], done: ["B"] } }));
 ok("the place, numbers: from", J(S.nbAdjCursorFor(null, 16, "from", 12)) === J({ week: 16, adv: 5, from: 12 }));
@@ -126,7 +130,7 @@ ok("the notebook day is the 📍 bookmark on a tablet, today otherwise", /nbtBm\
 // ════════════ (e) slice 2 (NBADJUST2): sight words + Daily Grams ════════════
 console.log("(e) slice 2: sight words and Daily Grams");
 {
-  const NBS = rd("notebooks.js");
+  const NBS = rd("notebooks.js").replace(/ && nbPinsWk\([^)]*\)/g, "");   // slice 3's week check on the pins (tested in (f))
   const marks = NBS.split("\n").filter((l) => /NBADJUST2/.test(l));
   ok("notebooks.js: four marked lines (Daily Grams pin, sight-word pins, the list, wordsPlan)", marks.length === 4, marks.length);
   // without pins every notebook is byte for byte the builder without the NBADJUST2 lines
@@ -170,7 +174,99 @@ console.log("(e) slice 2: sight words and Daily Grams");
   }
   // the app wiring for slice 2
   ok("haNbContext passes this week's word pins", /wordCursor:luWordsCursorOf\(kid\), wordPicks:\(\(\(\(\(\(notebookSettings\|\|\{\}\)\[kid\]\)\|\|\{\}\)\.wordPicks\)\|\|\{\}\)\[tgtWk\]\)\|\|null,/.test(src));
-  ok("nbDgCtx passes this week's Daily Grams pins, and the prefetch loads a pinned day's page", /pins:nbDgPinsOf\(kid\), ansMeta/.test(src) && /const pin=\(nbDgPinsOf\(kid\)\|\|\{\}\)\[i\], d=/.test(src));
+  ok("nbDgCtx passes this week's Daily Grams pins, and the prefetch loads a pinned day's page", /pins:nbDgPinsOf\(kid\),( pinsWk:nbTargetWkNum\(\),)? ansMeta/.test(src) && /const pin=\(nbDgPinsOf\(kid\)\|\|\{\}\)\[i\], d=/.test(src));
+}
+
+// ════════════ (f) slice 3 (NBADJUST3): the banks ════════════
+console.log("(f) slice 3: the banks");
+{
+  const NBS = rd("notebooks.js");
+  ok("notebooks.js: the bank pins are one helper (lnBankAt), used by all four bank plans, and exported", (NBS.match(/list\[lnBankAt\((wb|cb|qb), start, i, n, wk\)\]/g) || []).length === 4 && /bankAt: lnBankAt,/.test(NBS));
+  // the baseline: the bank plans without NBADJUST3
+  const a = NBS.indexOf("  // 🎛 NBADJUST3"), b = NBS.indexOf("  function lnWordBankPlan(");
+  const base = (NBS.slice(0, a) + NBS.slice(b)).replace(/ && nbPinsWk\([^)]*\)/g, "").replace(/list\[lnBankAt\((wb|cb|qb), start, i, n, wk\)\]/g, "list[(((start - 1 + i) % n) + n) % n]").split("\n").filter((l) => !/NBADJUST3/.test(l)).join("\n");
+  ok("the baseline has no trace of slice 3", !/NBADJUST3|lnBankAt|nbPinsWk/.test(base));
+  const w0 = {}; (new Function("window", "document", base))(w0, undefined); const OLD = w0.HoweNotebooks;
+  const D = { monday: "December 14", tuesday: "December 15", wednesday: "December 16", thursday: "December 17", friday: "December 18" };
+  const WORDS = Array.from({ length: 30 }, (_, i) => ({ word: "word" + (i + 1), pos: "noun", def: "meaning " + (i + 1), syn: "syn" + (i + 1), ex1: "A word" + (i + 1) + " here.", ex2: "" }));
+  const CQ = Array.from({ length: 30 }, (_, i) => ({ type: "A", text: "cq item " + (i + 1), c: ["a", "b", "c", "d"], ans: "A" }));
+  const QB = Array.from({ length: 30 }, (_, i) => ({ type: "NS", text: "qb item " + (i + 1), c: ["1", "2", "3", "4", "5"], ans: "B", rule: "+" + (i + 1) }));
+  const CV = Array.from({ length: 30 }, (_, i) => ({ type: "SP", text: "cv item " + (i + 1), c: ["w", "x", "y", "z", "No mistake"], ans: "E" }));
+  const cur = (d) => ({ week: 16, day: d, adv: 5, from: 10 });
+  const banks = (pins) => ({ wordBank: { label: "Words", cursor: cur(7), words: WORDS, pins: pins || null }, cogatBank: { cursor: cur(3), items: CQ, pins: pins || null },
+    quantBank: { cursor: cur(12), items: QB, pins: pins || null }, convBank: { cursor: cur(28), items: CV, pins: pins || null } });
+  const sample = (pins) => Object.assign({ weekNum: "week16", weekData: { dates: D, tasks: [] }, extraPages: {} }, banks(pins));
+  const kids = Object.keys(NB.GENERATORS);
+  const diff = kids.filter((k) => { let x, y; try { x = NB.generate(k, sample()); } catch (e) { x = { err: String(e) }; } try { y = OLD.generate(k, sample()); } catch (e) { y = { err: String(e) }; } return J(x) !== J(y); });
+  ok("no pins: every notebook (" + kids.length + ") builds byte for byte as before, banks and saved places included", !diff.length, diff);
+  // the pure step
+  ok("a bank: #20 on Wednesday (week 7–11) → start 18, Monday and Tuesday keep #7 and #8", J(S2.nbAdjBankPlan([7, 8, 9, 10, 11], null, 2, 20, 30)) === J({ start: 18, pins: { 0: 7, 1: 8 } }));
+  ok("a bank wraps: #1 on Thursday → start 28 (the list's end), the days before kept", J(S2.nbAdjBankPlan([5, 6, 7, 8, 9], { 4: 3 }, 3, 1, 30)) === J({ start: 28, pins: { 0: 5, 1: 6, 2: 7, 4: 3 } }));
+  ok("a bank: Monday → nothing pinned", J(S2.nbAdjBankPlan([5, 6, 7, 8, 9], null, 0, 15, 30)) === J({ start: 15, pins: {} }));
+  // the builder, all four plans
+  const plans = [["word bank", "wordBankPlan", "wordBank", (p) => p.words.map((x) => +x.word.replace("word", ""))],
+    ["CogAT verbal", "cogatBankPlan", "cogatBank", (p) => p.items.map((x) => +x.text.replace("cq item ", ""))],
+    ["number reasoning", "quantBankPlan", "quantBank", (p) => p.items.map((x) => +x.text.replace("qb item ", ""))],
+    ["conventions", "convBankPlan", "convBank", (p) => p.items.map((x) => +x.text.replace("cv item ", ""))]];
+  const days = Object.keys(D);
+  plans.forEach(([nm, fn, node, nums]) => {
+    const b0 = banks()[node], st = b0.cursor.day, shown = [0, 1, 2, 3, 4].map((i) => ((st - 1 + i) % 30) + 1);
+    const r = S2.nbAdjBankPlan(shown, null, 2, 29, 30);
+    const pl = NB[fn](Object.assign({}, b0, { cursor: Object.assign({}, b0.cursor, { day: r.start }), pins: r.pins }), 16, days);
+    ok(nm + ": #29 on Wednesday → " + shown.slice(0, 2).join(", ") + ", 29, 30, 1 (wraps); saved start " + r.start, J(nums(pl)) === J(shown.slice(0, 2).concat([29, 30, 1])) && pl.cursor.day === r.start && pl.cursor.adv === 5 && pl.cursor.from === 10, [nums(pl), pl.cursor]);
+    const nx = NB[fn](Object.assign({}, b0, { cursor: pl.cursor, pins: null }), 17, days);
+    ok(nm + ": next week carries on one a day: 2 … 6", J(nums(nx)) === J([2, 3, 4, 5, 6]), nums(nx));
+    const bad = NB[fn](Object.assign({}, b0, { pins: { 0: 99, 1: 0 } }), 16, days);
+    ok(nm + ": a pin past the list's end (the list got shorter) is ignored", J(nums(bad)) === J(shown), nums(bad));
+  });
+  // a real notebook with Mom's word bank prints the pinned week
+  const lk = kids.filter((k) => NB.GENERATORS[k].build === NB._internal.generateLincoln)[0] || "lincoln";
+  if (NB.GENERATORS[lk]) {
+    const r = S2.nbAdjBankPlan([7, 8, 9, 10, 11], null, 2, 20, 30);
+    const c = sample(); c.wordBank = Object.assign({}, c.wordBank, { cursor: cur(r.start), pins: r.pins });
+    const out = NB.generate(lk, c), html = out.student + out.parent;
+    ok("the 5th-grade notebook prints word7, word8, word20, word21, word22 and saves start 18", ["word7", "word8", "word20", "word21", "word22"].every((x) => html.indexOf(">" + x + "<") >= 0 || html.indexOf(x) >= 0) && html.indexOf("word9") < 0 && html.indexOf("word10") < 0 && out.wordBankCursor && out.wordBankCursor.day === 18, out.wordBankCursor);
+  }
+  // the app steps, on a stand-in app (the block's own nbAdjView / nbAdjSet)
+  const writes = [];
+  const app = new Function("NB", "writes", BLK + `
+    var window={HoweNotebooks:NB}, notebookSettings={lk:{wordBank:{cursor:{week:16,day:7,adv:5,from:10}}}}, HA_LS={setItem(){}}, db={ref:(p)=>({set:(v)=>writes.push([p,v])})};
+    var WORDS=${JSON.stringify(WORDS)};
+    function momHere(){ return true; } function _dryRun(){ return false; } function nbTargetWk(){ return "week16"; } function nbTargetWkNum(){ return 16; } function nbDgWeekLen(){ return 5; }
+    function nbAdjDays(){ return ["monday","tuesday","wednesday","thursday","friday"]; }
+    function nbAdjWhere(){ return {wk:"week16",day:"wednesday",di:2,days:nbAdjDays(),live:false,bmWk:"week16"}; }
+    function nbAdjRepaint(){} var DAY_LBL={wednesday:"Wednesday"}; function cap(x){ return x; }
+    function nbBankCursorFor(old,pos){ const wk=nbTargetWkNum(), c={week:wk,day:pos,adv:nbDgWeekLen()}, f=old&&parseInt(old.from,10); if(f>0) c.from=Math.min(f,wk); else if(old&&old.week&&wk<parseInt(old.week,10)) c.from=wk; return c; }
+    function nbWbCtx(kid){ const c=notebookSettings[kid].wordBank; return {label:"",cursor:c.cursor||null,words:WORDS,pins:nbBankPinsOf(kid,"wordBank")}; }
+    function nbCqCtx(){ return null; } function nbQbCtx(){ return null; } function nbCvCtx(){ return null; }
+    return {nbAdjView, nbAdjSet, nbAdjLab, NB_ADJ_SUBS, settings:()=>notebookSettings};`)(NB, writes);
+  const WB = app.NB_ADJ_SUBS.filter((x) => x.k === "wb")[0];
+  ok("four bank strands, each with its own node: wordBank, cogatBank, quantBank, convBank", J(app.NB_ADJ_SUBS.filter((x) => x.kind === "bank").map((x) => x.node)) === J(["wordBank", "cogatBank", "quantBank", "convBank"]));
+  const v0 = app.nbAdjView("lk", WB);
+  ok("the view: this week's positions, the word bank labelled by its words", v0 && v0.slots.map((x) => x.prompt).join() === "7,8,9,10,11" && v0.items.length === 30 && app.nbAdjLab(v0, WB, "9") === "word9", v0 && v0.slots);
+  ok("a bank Mom hasn't filled has no row", app.nbAdjView("lk", app.NB_ADJ_SUBS.filter((x) => x.k === "cq")[0]) === null);
+  app.nbAdjSet("lk", "wb", "20");
+  ok("nbAdjSet writes only wordBank/cursor (start 18, start week kept) and wordBank/pins/week16 ({0:7,1:8})", J(writes) === J([["notebookSettings/lk/wordBank/cursor", { week: 16, day: 18, adv: 5, from: 10 }], ["notebookSettings/lk/wordBank/pins/week16", { 0: 7, 1: 8 }]]), writes);
+  const v1 = app.nbAdjView("lk", WB);
+  ok("the view after: 7, 8, 20, 21, 22 (the first two pinned)", v1 && v1.slots.map((x) => x.prompt).join() === "7,8,20,21,22" && v1.slots[0].picked && v1.slots[1].picked && !v1.slots[2].picked, v1 && v1.slots);
+  ok("a CogAT item reads as #n on the card", app.nbAdjLab({ lab: {} }, app.NB_ADJ_SUBS.filter((x) => x.k === "cq")[0], "4") === "#4");
+  // the wiring
+  ok("the four bank contexts pass this week's pins", ["wordBank", "cogatBank", "quantBank", "convBank"].every((n) => src.indexOf('pins:(typeof nbBankPinsOf==="function"?nbBankPinsOf(kid,"' + n + '"):null), pinsWk:nbTargetWkNum() }; }   // 🎛 NBADJUST3') > 0));
+  ok("every pin map goes out with its week: the banks, Daily Grams (pinsWk) and the sight words (wordPicksWk)", (src.match(/pinsWk:nbTargetWkNum\(\) \}; \}   \/\/ 🎛 NBADJUST3/g) || []).length === 4 && /pins:nbDgPinsOf\(kid\), pinsWk:nbTargetWkNum\(\),/.test(src) && /\)\[tgtWk\]\)\|\|null, wordPicksWk:tgtN,/.test(src));
+  // Print weeks… carries this week's context on: a later week must not repeat this week's pins
+  {
+    const wb = { label: "", cursor: cur(7), words: WORDS, pins: { 0: 25, 1: 26 }, pinsWk: 16 }, d5 = Object.keys(D);
+    const nums = (p) => p.words.map((x) => +x.word.replace("word", ""));
+    ok("the pins count in their own week (16: 25, 26, 9, 10, 11) …", J(nums(NB.wordBankPlan(wb, 16, d5))) === J([25, 26, 9, 10, 11]), nums(NB.wordBankPlan(wb, 16, d5)));
+    ok("… and not in week 17 (12 … 16)", J(nums(NB.wordBankPlan(wb, 17, d5))) === J([12, 13, 14, 15, 16]), nums(NB.wordBankPlan(wb, 17, d5)));
+    const dg = { book: "b", total: 180, cursor: { week: 16, day: 48, adv: 5, from: 10 }, pins: { 0: 40, 1: 41 }, pinsWk: 16 };
+    ok("Daily Grams: week 17 doesn't repeat week 16's pinned Days", NB._internal.dgWeekPlan(dg, 17, d5, D).days.map((d) => d.n).join() === "53,54,55,56,57" && NB._internal.dgWeekPlan(dg, 16, d5, D).days.map((d) => d.n).join() === "40,41,50,51,52");
+    const SWl = ["the", "and", "a", "to", "said", "in", "he", "I", "of", "it", "was", "you", "they", "on", "she", "is", "for", "at", "his", "but"];
+    const sw = SWl.map((x, i) => ({ id: "s" + i, subject: "Sight Words", prompt: x, status: "active", tier: "daily" }));
+    const wc = (wk, over) => Object.assign({ weekNum: "week" + wk, weekData: { dates: D, tasks: [] }, extraPages: {}, masteryItems: sw, wordCursor: { week: 16, idx: 4, adv: 5 }, wordPicks: { 0: "but", 1: "his" }, wordPicksWk: 16 }, over || {});
+    const w16 = NB.wordsPlan(wc(16), 5).days.map((d) => d.word), w17 = NB.wordsPlan(wc(17), 5).days.map((d) => d.word);
+    ok("sight words: the pins show in week 16, not in week 17", w16[0] === "but" && w16[1] === "his" && w17[0] !== "but" && w17[1] !== "his", [w16, w17]);
+  }
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

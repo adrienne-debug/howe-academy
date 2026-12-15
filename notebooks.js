@@ -425,7 +425,7 @@
     var dayAns = dg.dayAns || {}, ansMeta = dg.ansMeta || {};
     var days = [], byDay = {}, ansSet = {}, warnings = [];
     orderedDays.forEach(function (day, i) {
-      var n = start + i; if (dg.pins && dg.pins[i] != null && parseInt(dg.pins[i], 10) > 0) n = parseInt(dg.pins[i], 10);   // 🎛 NBADJUST2: Mom's Advanced adjust pins a day (the days already done keep their Day); the run (start, adv) is unchanged
+      var n = start + i; if (dg.pins && nbPinsWk(dg, wk) && dg.pins[i] != null && parseInt(dg.pins[i], 10) > 0) n = parseInt(dg.pins[i], 10);   // 🎛 NBADJUST2: Mom's Advanced adjust pins a day (the days already done keep their Day); the run (start, adv) is unchanged
       if (n > total) return;
       var rec = { day: day, date: (datesMap || {})[day] || "", n: n, url: dayImgs[n] || dayImgs[String(n)] || "" };
       days.push(rec); byDay[day] = rec;
@@ -5161,6 +5161,17 @@
     var s = (wk === cw) ? d : (wk > cw ? d + adv + 5 * (wk - cw - 1) : d - 5 * (cw - wk));
     return { start: (((s - 1) % n) + n) % n + 1, from: from };
   }
+  // 🎛 NBADJUST3 (Mom's Advanced adjust, Andrew's pick 2026-12-15 "Same as letters"): b.pins = this week's { dayIndex: position
+  // (1-based) } — the days already done keep the item they showed when Mom moved the bank mid-week. No pins → the run, as always.
+  // Pins go out with their week (pinsWk) and count in that week only: Print weeks… carries this week's context into the next.
+  function nbPinsWk(x, wk) {
+    var a = x && x.pinsWk; if (a == null) return true;
+    return parseInt(String(a).replace(/\D/g, ""), 10) === (parseInt(String(wk).replace(/\D/g, ""), 10) || 1);
+  }
+  function lnBankAt(b, start, i, n, wk) {
+    var pn = b && b.pins && b.pins[i] != null && nbPinsWk(b, wk) ? parseInt(b.pins[i], 10) : NaN;
+    return (pn > 0 && pn <= n) ? pn - 1 : (((start - 1 + i) % n) + n) % n;
+  }
   function lnWordBankPlan(wb, wk, orderedDays) {
     var list = (wb && wb.words) || [];
     if (!list.length) return null;
@@ -5168,7 +5179,7 @@
     if (st.before) return { before: true, from: st.from, total: n, words: [] };
     var start = st.start;
     orderedDays.forEach(function (d, i) {
-      var e = list[(((start - 1 + i) % n) + n) % n] || {};
+      var e = list[lnBankAt(wb, start, i, n, wk)] || {};
       words.push({ bank: true, label: wb.label || "", word: lnEsc(e.word), pos: lnEsc(e.pos), def: lnEsc(e.def), syn: lnEsc(e.syn),
         ex1: e.ex1 ? lnBoldWord(e.ex1, e.word) : "", ex2: e.ex2 ? lnBoldWord(e.ex2, e.word) : "",
         root: lnEsc(e.root || ""), family: (Array.isArray(e.family) ? e.family : []).map(lnEsc) });   // root + family: Ellis's parent page prints them (ELLISBANKS 2026-10-05); Lincoln's cards ignore them
@@ -5186,7 +5197,7 @@
     if (st.before) return { before: true, from: st.from, total: n, items: [] };
     var start = st.start;
     orderedDays.forEach(function (d, i) {
-      var e = list[(((start - 1 + i) % n) + n) % n] || {}, type = LN_CQ_TAG[e.type] ? e.type : "A";
+      var e = list[lnBankAt(cb, start, i, n, wk)] || {}, type = LN_CQ_TAG[e.type] ? e.type : "A";
       var ch = (Array.isArray(e.c) ? e.c : Object.keys(e.c || {}).sort().map(function (k) { return e.c[k]; })).filter(function (x) { return x != null && x !== ""; }).slice(0, 5);
       items.push({ bank: true, type: type, tag: LN_CQ_TAG[type],
         text: type === "C" ? ('<span style="font-weight:500;">Which word belongs with these?</span><br>' + lnEsc(e.text)) : lnEsc(e.text),
@@ -5213,7 +5224,7 @@
     if (st.before) return { before: true, from: st.from, total: n, items: [] };
     var start = st.start;
     orderedDays.forEach(function (d, i) {
-      var e = list[(((start - 1 + i) % n) + n) % n] || {}, type = LN_QB[e.type] ? e.type : "NS";
+      var e = list[lnBankAt(qb, start, i, n, wk)] || {}, type = LN_QB[e.type] ? e.type : "NS";
       var ch = (Array.isArray(e.c) ? e.c : Object.keys(e.c || {}).sort().map(function (k) { return e.c[k]; })).filter(function (x) { return x != null && x !== ""; }).slice(0, 5);
       items.push({ bank: true, qtype: type, tag: LN_QB[type].tag, check: LN_QB[type].check, text: lnEsc(e.text), rule: lnEsc(e.rule || ""),
         choices: type === "BK" ? [] : ch.map(function (t, k) { return { l: "ABCDE".charAt(k), t: lnEsc(t) }; }), ans: type === "BK" ? "" : String(e.ans || "").toUpperCase().charAt(0) });
@@ -5232,7 +5243,7 @@
     if (st.before) return { before: true, from: st.from, total: n, items: [] };
     var start = st.start;
     orderedDays.forEach(function (d, i) {
-      var e = list[(((start - 1 + i) % n) + n) % n] || {}, type = LN_CV[e.type] ? e.type : "SP";
+      var e = list[lnBankAt(cb, start, i, n, wk)] || {}, type = LN_CV[e.type] ? e.type : "SP";
       var ch = (Array.isArray(e.c) ? e.c : Object.keys(e.c || {}).sort().map(function (k) { return e.c[k]; })).filter(function (x) { return x != null && x !== ""; }).slice(0, 5);
       items.push({ bank: true, ctype: type, tag: LN_CV[type].tag, check: LN_CV[type].check, text: lnEsc(e.text), rule: lnEsc(e.rule || ""), hint: lnEsc(e.hint || ""),
         choices: ch.map(function (t, k) { return { l: "ABCDE".charAt(k), t: lnEsc(t) }; }), ans: String(e.ans || "").toUpperCase().charAt(0) });
@@ -9875,7 +9886,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var start = luWordStart(ctx.wordCursor, wk, m.list.length, m.front);
     // NB_FOLLOWDRILL: the sight words follow the drills too (a deck with drill history and the switch on); null = as before
     var fdp = (src === "deck") ? fdPlanCursor({ list: m.list, cards: fdCards(ctx.masteryItems, "sight words"), sum: fdDeck(ctx, "sight words"), cursor: ctx.wordCursor, wk: wk, dayCount: dayCount, legacyStart: start }) : null;
-    var picks = juWeekPicks(wk, { letters: m.list, flag: { letters: m.flag }, flagScore: { letters: m.flagScore } }, dayCount, cap, ctx.wordPicks ? { letters: ctx.wordPicks } : null, start, fdp ? { letters: fdp } : undefined);   // 🎛 NBADJUST2: ctx.wordPicks = Mom's Advanced adjust pins for the week ({day index: word}), slot by slot like the Pre-K planner's picks
+    var picks = juWeekPicks(wk, { letters: m.list, flag: { letters: m.flag }, flagScore: { letters: m.flagScore } }, dayCount, cap, ctx.wordPicks && nbPinsWk({ pinsWk: ctx.wordPicksWk }, wk) ? { letters: ctx.wordPicks } : null, start, fdp ? { letters: fdp } : undefined);   // 🎛 NBADJUST2: ctx.wordPicks = Mom's Advanced adjust pins for the week ({day index: word}), slot by slot like the Pre-K planner's picks
     var days = (picks.letters || []).map(function (p) {
       var w = m.list[p.idx], st = m.status[w];
       var d = { word: w, review: !!p.review, isNew: !p.review && (src === "dolch" || st === "introduction" || st === "parked") };
@@ -12308,6 +12319,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     convBankPlan: lnConvBankPlan,       // Lincoln's conventions bank: same, for the Q3 slot
     quantBankPlan: lnQuantBankPlan,     // Lincoln's number-reasoning bank: same, for the Q2 math slot
     cogatBankPlan: lnCogatBankPlan,     // Lincoln's CogAT verbal bank: same, for the Q1 slot
+    bankAt: lnBankAt,                   // 🎛 NBADJUST3: which item (0-based) a bank prints on day i, pins included
     wordBankPlan: lnWordBankPlan,       // Lincoln's word bank: which words a week prints + the cursor to store (Notebook tab card)
     dgStart: dgStart,                   // Daily Grams: first Day of a week from the stored cursor (Notebook tab card + prefetch)
     unitCoverPage: ucCoverPage, unitPageTheme: ucThemeOf, unitPrintDoc: ucPrintDoc,   // UNITCOVER
