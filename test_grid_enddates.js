@@ -1,7 +1,8 @@
 /*
  * 📅 Each subject's end date at the top of the Grid (her ask 2026-09-27): a small "ends Feb 4" line under
- * the column name from pacing.builtThrough, colored by planPace (behind → amber "· 3 behind", ahead → green
- * "· 2 ahead", on track → muted); "paused" for a paused subject; nothing without a plan date. Mom-only
+ * the column name: the Grid's own last lesson date (GRIDENDLIVE 2026-12-15), and when that differs from the date saved at
+ * the last lay-out, what moved — "ends Jun 2 · was May 18" (GRIDENDWAS 2026-12-15: amber later, green earlier; no lesson
+ * count). "paused" for a paused subject; nothing without a plan date. Mom-only
  * "Sort by end date" toggle orders columns earliest-ending first, remembered per device only.
  * Runs the real GRIDEND block with planPace stubbed; wiring checks on index.html.
  *
@@ -69,49 +70,43 @@ function mkEnv(o) {
   const html = e.gvEndLine("lucy", "math");
   ok("the line is one small block span under the name", /^<span class="gv-end" style="color:var\(--muted\)">ends Feb 4<\/span>$/.test(html), html);
 }
-// ── behind / ahead from planPace (numbers straight through, no new math) ────────────────────
+// ── GRIDENDWAS (2026-12-15): the line says what MOVED ("· was May 18"), never a lesson count ────────────────────
+const mkLive = (der, o) => { const e = mkEnv(Object.assign({ today: "2026-12-15" }, o || {})); e.derCalls = 0; e.gvDerivedColumn = (k, sk) => { e.derCalls++; return typeof der === "function" ? der(k, sk) : der; }; return e; };
 {
-  const e = mkEnv({ pace: { "lucy|math": { behind: 3, ahead: 0, score: -3 }, "lucy|latin": { behind: 0, ahead: 2, score: 2 }, "lucy|hist": { behind: 1, ahead: 1, score: 0 } } });
-  ok("behind → amber text with '· 3 behind'", e.gvEndInfo("lucy", "math").text === "ends Feb 4 · 3 behind" && e.gvEndInfo("lucy", "math").color === "#b45309", e.gvEndInfo("lucy", "math"));
-  ok("ahead → green text with '· 2 ahead'", e.gvEndInfo("lucy", "latin").text === "ends Nov 20 · 2 ahead" && e.gvEndInfo("lucy", "latin").color === "#15803d", e.gvEndInfo("lucy", "latin"));
-  ok("behind wins when planPace reports both", /· 1 behind$/.test(e.gvEndInfo("lucy", "hist").text));
-  ok("the html escapes nothing it shouldn't and carries the color", e.gvEndLine("lucy", "math") === '<span class="gv-end" style="color:#b45309">ends Feb 4 · 3 behind</span>');
-  ok("planPace is never asked about a paused subject or one with no plan date", (e.gvEndInfo("lucy", "sci"), e.gvEndInfo("lucy", "art"), e.planPaceCalls) === 3);
-}
-// ── GRIDENDLIVE (2026-12-15): the date is the Grid's own last lesson, not the stamp from the last lay-out ──────
-{
-  const mk = der => { const e = mkEnv({ today: "2026-12-15", pace: { "lucy|math": { behind: 3, ahead: 0, score: -3 } } }); e.derCalls = 0; e.gvDerivedColumn = (k, sk) => { e.derCalls++; return typeof der === "function" ? der(k, sk) : der; }; return e; };
   // Andrew's phonics, live: stamped May 18 on Nov 12, the Grid's cells ran to June 2
-  let e = mk({ byDate: { "2026-12-14": { text: "Lesson 76", src: "card" }, "2027-06-01": { text: "Lesson 169" }, "2027-06-02": { text: "Lesson 170" } } });
+  let e = mkLive({ byDate: { "2026-12-14": { text: "Lesson 76", src: "card" }, "2027-06-01": { text: "Lesson 169" }, "2027-06-02": { text: "Lesson 170" } } }, { pace: { "lucy|math": { behind: 3, ahead: 0, score: -3 } } });
   e.currData.subjects.lucy.math.pacing.builtThrough = "2027-05-18";
-  ok("the line shows the Grid's last lesson date, not the saved one", e.gvEndInfo("lucy", "math").text === "ends Jun 2 · 3 behind" && e.gvEndInfo("lucy", "math").iso === "2027-06-02", e.gvEndInfo("lucy", "math"));
+  let r = e.gvEndInfo("lucy", "math");
+  ok("a later live end reads 'ends Jun 2 · was May 18', amber", r.text === "ends Jun 2 · was May 18" && r.color === "#b45309" && r.iso === "2027-06-02" && r.was === "2027-05-18", r);
+  ok("the html carries it", e.gvEndLine("lucy", "math") === '<span class="gv-end" style="color:#b45309">ends Jun 2 · was May 18</span>', e.gvEndLine("lucy", "math"));
+  ok("no lesson count on the line, and planPace is not asked (the header's own chip carries the count)", !/behind|ahead/.test(r.text) && e.planPaceCalls === 0, [r.text, e.planPaceCalls]);
   ok("one projection per subject per render key (cached with the line)", (e.gvEndInfo("lucy", "math"), e.gvEndLine("lucy", "math"), e.derCalls) === 1, e.derCalls);
-  e = mk({ byDate: { "2027-01-20": { text: "Lesson 9" }, "2027-01-21": { text: "\u2014" }, "2027-01-22": { text: "" } } });
-  ok("an earlier live end shows too (a kid who is ahead), and empty cells do not count", e.gvEndInfo("lucy", "math").iso === "2027-01-20", e.gvEndInfo("lucy", "math"));
-  e = mk({ byDate: { "2027-03-01": { text: "", extra: "Lesson 12" } } });
+  e.currData.lastEdit = 2; e.gvEndInfo("lucy", "math");
+  ok("an edit to the curriculum invalidates the cache", e.derCalls === 2, e.derCalls);
+  e.checked.x = 1; e.gvEndInfo("lucy", "math");
+  ok("a new check-off invalidates the cache", e.derCalls === 3, e.derCalls);
+
+  e = mkLive({ byDate: { "2027-01-20": { text: "Lesson 9" }, "2027-01-21": { text: "—" }, "2027-01-22": { text: "" } } });
+  r = e.gvEndInfo("lucy", "math");
+  ok("an earlier live end reads '· was Feb 4', green; empty cells do not count", r.text === "ends Jan 20 · was Feb 4" && r.color === "#15803d" && r.iso === "2027-01-20", r);
+  e = mkLive({ byDate: { "2027-02-04": { text: "Lesson 30" } } });
+  r = e.gvEndInfo("lucy", "math");
+  ok("a live end on the saved date reads plain 'ends Feb 4', muted, no 'was'", r.text === "ends Feb 4" && r.color === "var(--muted)" && r.was === "", r);
+  e = mkLive({ byDate: { "2027-03-01": { text: "", extra: "Lesson 12" } } });
   ok("a day that holds only a second lesson counts", e.gvEndInfo("lucy", "math").iso === "2027-03-01");
   for (const [nm, der] of [["no projection", null], ["a projection error", { err: "x", byDate: {} }], ["an empty column", { byDate: {} }], ["a thrown error", () => { throw new Error("x"); }]]) {
-    e = mk(der);
-    ok(nm + " → the saved date, as before", e.gvEndInfo("lucy", "math").text === "ends Feb 4 · 3 behind", e.gvEndInfo("lucy", "math"));
+    e = mkLive(der); r = e.gvEndInfo("lucy", "math");
+    ok(nm + " → the saved date alone, muted", r.text === "ends Feb 4" && r.color === "var(--muted)" && r.was === "", r);
   }
-  e = mk({ byDate: { "2026-12-10": { text: "Lesson 40", src: "card" } } });
-  ok("a column with nothing from today on (only old cards) keeps the saved date", e.gvEndInfo("lucy", "math").iso === "2027-02-04");
-  e = mk({ byDate: { "2027-06-02": { text: "Lesson 170" } } });
+  e = mkLive({ byDate: { "2026-12-10": { text: "Lesson 40", src: "card" } } });
+  ok("a column with nothing from today on (only old cards) keeps the saved date, no 'was'", e.gvEndInfo("lucy", "math").text === "ends Feb 4");
+  e = mkLive({ byDate: { "2027-06-02": { text: "Lesson 170" } } });
   ok("no saved plan date → still no line, and no projection run", e.gvEndInfo("lucy", "art").text === "" && e.derCalls === 0);
   ok("a paused subject still reads 'paused', no projection run", e.gvEndInfo("lucy", "sci").text === "paused" && e.derCalls === 0);
-  e = mk((k, sk) => ({ byDate: sk === "book1" ? { "2027-04-01": { text: "L9" } } : { "2027-03-10": { text: "L5" } } }));
+  e = mkLive((k, sk) => ({ byDate: sk === "book1" ? { "2027-04-01": { text: "L9" } } : { "2027-03-10": { text: "L5" } } }));
   ok("a lane's line and the sort follow the live dates", e.gvLaneEndSk("lucy", ["book1", "book2"], "book2") === "book1" && eq(e.gvEndSortCols("lucy", ["book1", "book2"], {}), ["book2", "book1"]));
   ok("the block still never writes", !/\bdb\b|\.set\(|\.update\(|\.remove\(|ref\(/.test(code));
-}
-// ── cache: once per subject per render key ───────────────────────────────────────────────────
-{
-  const e = mkEnv({ pace: { "lucy|math": { behind: 2, ahead: 0, score: -2 } } });
-  e.gvEndInfo("lucy", "math"); e.gvEndInfo("lucy", "math"); e.gvEndLine("lucy", "math"); e.gvEndSortCols("lucy", ["math", "latin"], {});
-  ok("repeat lookups within a render hit the cache (planPace called once for math)", e.planPaceCalls === 2, e.planPaceCalls); // math + latin
-  e.currData.lastEdit = 2; e.gvEndInfo("lucy", "math");
-  ok("an edit to the curriculum invalidates the cache", e.planPaceCalls === 3, e.planPaceCalls);
-  e.checked.x = 1; e.gvEndInfo("lucy", "math");
-  ok("a new check-off invalidates the cache", e.planPaceCalls === 4, e.planPaceCalls);
+  ok("the block no longer reads planPace at all", !/planPace\(/.test(code.replace(/^\/\/.*$/gm, "")));
 }
 // ── sort by end date ─────────────────────────────────────────────────────────────────────────
 {

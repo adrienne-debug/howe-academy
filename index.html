@@ -70208,6 +70208,11 @@ function gvTogglePast(){ gvShowPast=!gvShowPast; gvEdit=null; renderAll(); }
 // Andrew's phonics read "ends May 18 · 3 behind" — the stamp from Nov 12 — while the Grid's cells put Lesson 170 on
 // June 2 (missed days and days off since had moved every cell; the stamp only moves on a lay-out). The saved date is
 // still the gate (no plan date → no line) and the fallback when the column cannot be projected.
+// GRIDENDWAS (her "yes lets do that fix" 2026-12-15): the line says what MOVED, not a lesson count — "ends Jun 2 · was May 18"
+// (amber when later than the saved lay-out date, green when earlier, plain "ends Jun 2" when it has not moved). The count is
+// gone from this line because it could not explain the date: Andrew's phonics read "3 behind" counted from Nov 12 and even
+// counted from the first day, while the date had moved two weeks, mostly from days off. The header's own "behind by N" chip
+// (planOwed) is untouched and still carries the count; planPace is no longer asked here.
 let gvEndSort=false; try{ gvEndSort=HA_LS.getItem("ha_gv_endsort")==="1"; }catch(e){}
 function gvEndSortOn(){ return !!gvEndSort&&momHere(); }
 function gvEndSortToggle(){ if(!momHere()) return; gvEndSort=!gvEndSort; try{ HA_LS.setItem("ha_gv_endsort",gvEndSort?"1":"0"); }catch(e){} gvEdit=null; renderAll(); }
@@ -70240,12 +70245,11 @@ function gvEndInfo(kid,sk){
     if(s&&s.paused) r={iso:"",text:"paused",color:"#6b7280",behind:0,ahead:0};
     else if(s&&s.pacing&&s.pacing.builtThrough){
       const _lv=gvEndLiveISO(kid,sk);                                    // GRIDENDLIVE: a live column that still holds a lesson from today on wins
-      const iso=(_lv&&_lv>=cbTodayISO())?_lv:String(s.pacing.builtThrough);
-      const p=(typeof planPace==="function"&&planPace(kid,sk))||{}; const behind=parseInt(p.behind,10)||0, ahead=parseInt(p.ahead,10)||0;
-      let text="ends "+gvEndFmt(iso), color="var(--muted)";
-      if(behind>0){ text+=" · "+behind+" behind"; color="#b45309"; }
-      else if(ahead>0){ text+=" · "+ahead+" ahead"; color="#15803d"; }
-      r={iso:iso,text:text,color:color,behind:behind,ahead:ahead};
+      const _bt=String(s.pacing.builtThrough);
+      const iso=(_lv&&_lv>=cbTodayISO())?_lv:_bt;
+      let text="ends "+gvEndFmt(iso), color="var(--muted)", was="";
+      if(iso!==_bt){ was=_bt; text+=" · was "+gvEndFmt(_bt); color=iso>_bt?"#b45309":"#15803d"; }   // GRIDENDWAS
+      r={iso:iso,text:text,color:color,behind:0,ahead:0,was:was};
     }
     _geCache.map[mk]=r; return r;
   }catch(e){ return z; }

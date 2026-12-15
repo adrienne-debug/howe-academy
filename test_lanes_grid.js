@@ -358,7 +358,7 @@ console.log("\n── 📅 lane header end date ──");
   c4.currData.subjects.kid.sci.pacing.builtThrough = "2027-03-05";
   c4.planPace = (k, sk) => sk === "sci" ? { behind: 3 } : { ahead: 2 };
   const th4 = laneTh(render(c4), "geo");
-  ok("…and its behind/ahead note is the LATER member's (Sci · 3 behind)", /ends Mar 5 · 3 behind</.test(th4) && !/ahead/.test(th4), th4);
+  ok("…and the line carries no lesson count (GRIDENDWAS 2026-12-15: the count left this line)", /ends Mar 5</.test(th4) && !/behind|ahead/.test(th4.replace(/title="[^"]*"/g, "")), th4);
   // a stack lane: the queued book's later end is the lane's end
   const c5 = world();
   c5.currData.subjects.kid.s3b.pacing.builtThrough = "2026-09-16";
