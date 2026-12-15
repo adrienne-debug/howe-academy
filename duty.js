@@ -56,7 +56,7 @@ function dutyRec(iso,id,who){ const a=dutyData&&dutyData[iso], b=a&&a[id]; retur
 function dutyToday(){ return (typeof _todayStr==="function")?_todayStr():""; }
 // Listen to the last two weeks, once the database is there (asked for at every draw; attaches once).
 function dutyAttach(){ try{ if(typeof db==="undefined"||!db||_dutyDb===db||!dutyOn()) return; _dutyDb=db; const t=dutyToday(), cut=dutyIsIso(t)?new Date((dutyNum(t)-14)*864e5).toISOString().slice(0,10):"";
-    db.ref("duty").orderByKey().startAt(cut).on("value",function(s){ dutyData=s.val()||{}; if(typeof renderAllSoon==="function") renderAllSoon(); },function(){}); }catch(e){} }
+    db.ref("duty").orderByKey().startAt(cut).on("value",function(s){ dutyData=s.val()||{}; /*DUTYMISS*/_dutyHeard=true;/*DUTYMISS_*/ if(typeof renderAllSoon==="function") renderAllSoon(); },function(){}); }catch(e){} }
 // ✓ / un-✓ — today only, the person's own row (lead or buddy). Kids are paid at once; a parent's turn has no stars.
 function dutyToggle(who,iso,id){
   if(!dutyOn()||iso!==dutyToday()) return false; const row=dutyRows(who,iso).filter(function(r){ return r.id===id; })[0]; if(!row) return false;
@@ -86,8 +86,41 @@ function dutyKidHTML(kid,iso){ if(!dutyOn()) return ''; dutyAttach(); iso=iso||d
 function dutyKtHTML(kid,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); const all=dutyRows(kid,iso), one=function(r){ return '<b>'+r.short+'</b>'+(r.role==="buddy"?' 🤝 '+dutyEsc(dutyName(r.mate)):'')+(dutyRec(iso,r.id,kid)?' <span style="color:#16a34a;font-weight:800">✓</span>':''); };
   const rows=all.filter(function(r){ return r.id!=="table"; }), tb=all.filter(function(r){ return r.id==="table"; });
   const t=rows.length?rows.map(one).join(' · '):'<b>none</b>';
-  return '<span>🗑️ '+t+'</span>'+/*DUTYTABLE*/(tb.length?'<span>🧽 '+one(tb[0])+'</span>':'')/*DUTYTABLE_*/; }
+  return '<span>🗑️ '+t+'</span>'+/*DUTYTABLE*/(tb.length?'<span>🧽 '+one(tb[0])+'</span>':'')/*DUTYTABLE_*/+/*DUTYMISS*/dutyMissKtHTML(kid,iso)/*DUTYMISS_*/; }
+// DUTYMISS_START — ⚠️ a missed trash day tells Mom. Andrew's words 2026-12-15: "there should always also be someone who's doing the
+//   downstairs trash and the upstairs trash. And I think that rotation has to keep going, even if the person doesn't do it the day
+//   before. And there just needs to be an alert for mom, even if it's mom or dad who didn't do it."
+//   THE TURNS already keep going: they are counted from the date (dutyDay), never from a tick, so a missed day changes nobody's
+//   next turn and both floors have a person every day (test_duty_miss.js walks a year of days).
+//   THE ALERT: a trash turn (downstairs / upstairs, the person whose turn it was: a kid, Mom or Dad; not the buddy, not the table)
+//   with no tick by the end of its day is "missed". Yesterday's missed turns show today, all day:
+//     · Mom's 🏡 My day ▸ 🧹 Ongoing: one red card, "🗑️ Trash not checked off yesterday (Monday) — Downstairs: Lincoln · Upstairs: Lucy"
+//       with "✓ Got it" (hides it on this device until the next missed day; kept on the device, nothing is saved to the database);
+//     · Mom's Day ▸ 🧒 Kids today: "🗑️ missed yesterday" in red on that kid's line.
+//   Nothing is written, nothing is carried: today's person has today's trash. Days before DUTY_MISS_FROM are never reported, and a
+//   day is only judged once the database has answered (no alert from an empty first paint).
+const DUTY_MISS_FROM="2026-12-15";
+let _dutyHeard=false;
+function dutyIsoAdd(iso,n){ return new Date((dutyNum(iso)+n)*864e5).toISOString().slice(0,10); }
+// That day's trash turns nobody ticked: [{id, label, short, who}].
+function dutyMissed(iso){ if(!dutyOn()||!dutyIsIso(iso)||iso<DUTY_MISS_FROM) return [];
+  return dutyDay(iso).filter(function(d){ return /^trash_/.test(d.id)&&!dutyRec(iso,d.id,d.who); }).map(function(d){ return {id:d.id,label:d.label,short:d.short,who:d.who}; }); }
+function dutyMissSeenKey(){ return "ha_dutymiss_seen"; }
+function dutyMissSeen(iso){ try{ return (typeof HA_LS!=="undefined"&&HA_LS&&HA_LS.getItem(dutyMissSeenKey())===iso); }catch(e){ return false; } }
+function dutyMissGotIt(iso){ try{ if(dutyIsIso(iso)&&typeof HA_LS!=="undefined"&&HA_LS) HA_LS.setItem(dutyMissSeenKey(),iso); }catch(e){} if(typeof renderAll==="function") renderAll(); }
+// Mom's 🏡 My day ▸ 🧹 Ongoing, today only: yesterday's missed trash turns.
+function dutyMissHTML(who,iso){ try{ if(who!=="mom"||!_dutyHeard||iso!==dutyToday()) return ''; const y=dutyIsoAdd(iso,-1), M=dutyMissed(y); if(!M.length||dutyMissSeen(y)) return '';
+    const dn=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date(y+"T12:00:00Z").getUTCDay()];
+    return '<div class="duty-miss" style="display:flex;align-items:flex-start;gap:8px;margin:4px 0 8px;padding:8px 10px;border:1.5px solid #fca5a5;background:#fef2f2;border-radius:10px">'
+      +'<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800;color:#b91c1c">🗑️ Trash not checked off yesterday ('+dn+')</div>'
+      +'<div style="font-size:12.5px;color:#7f1d1d;margin-top:2px">'+M.map(function(m){ return dutyEsc(m.label.replace(/ trash$/i,""))+': <b>'+dutyEsc(dutyName(m.who))+'</b>'; }).join(' · ')+'</div></div>'
+      +'<button onclick="dutyMissGotIt(\''+y+'\')" style="flex:0 0 auto;border:1.5px solid #fca5a5;background:#fff;color:#b91c1c;border-radius:9px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer">✓ Got it</button></div>';
+  }catch(e){ return ''; } }
+// Mom's Day ▸ 🧒 Kids today, today's line only: the kid whose trash turn yesterday was not ticked.
+function dutyMissKtHTML(kid,iso){ try{ if(!_dutyHeard||iso!==dutyToday()) return ''; const M=dutyMissed(dutyIsoAdd(iso,-1)).filter(function(m){ return m.who===kid; });
+    return M.length?'<span class="duty-miss-kt" style="color:#b91c1c;font-weight:800">🗑️ missed yesterday</span>':''; }catch(e){ return ''; } }
+// DUTYMISS_END
 // Mom's / Dad's 🏡 My day ▸ 🧹 Ongoing: their day-5 turn.
-function dutyParentHTML(who,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); return dutyRows(who,iso).map(function(r){ return dutyRowHTML(who,iso,r); }).join(''); }
+function dutyParentHTML(who,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); return /*DUTYMISS*/dutyMissHTML(who,iso)+/*DUTYMISS_*/dutyRows(who,iso).map(function(r){ return dutyRowHTML(who,iso,r); }).join(''); }
 // DUTY_END
 if(typeof window!=="undefined") window._haLazy_duty=true;
