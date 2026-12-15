@@ -9,7 +9,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const IX = rd("index.html"), SRC = rd("notebooks.js");
+const IX = require("./test_fixtures/nb_ampath_out.js").out(rd("index.html")), SRC = rd("notebooks.js");   // 🙋 NBAMPATH (2026-12-15, test_nb_ampath.js) also opens the form for a child on the About Me path — taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 

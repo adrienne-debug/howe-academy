@@ -987,7 +987,7 @@ Test `test_nb_mp_up.js`.
 (New block, 2026-12-15.) Andrew 2026-12-15, "go with all of it" — the math lane's follow-up "Math play in library notebooks".
 Test `test_nblib_mp.js`; fixture `test_fixtures/nblib_mp_out.js` (nb_skill_out.js runs it first for the older library tests).
 
-- **notebooks.js** (`// NBLIB_MP_START`, right after `NBLIB_END`): a `mathPlay` entry in `LB_PAGES` (the four school bands,
+- **notebooks.js** (`// NBLIB_MP_START`, right after `NBLOOKS_END`): a `mathPlay` entry in `LB_PAGES` (the four school bands,
   switchable, suggested on, built), so every 📚 library type's Extra pages list ends with 🎲 Math play (nothing saved = on).
 - Five marked lines in `generateLibrary`: the week's asks (`lbMpWeek` → the engine's own `mpWeek`, unchanged), the daily strip
   leaves Math play out when the page does not print, the page right before End of week (`nbTagXp`, its own day ticks), its

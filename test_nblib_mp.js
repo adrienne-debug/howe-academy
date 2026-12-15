@@ -1,7 +1,7 @@
 // 🎲 NBLIB_MP — the weekly Math play page in the 📚 library notebooks (Andrew 2026-12-15, "go with all of it": the math lane's
 // follow-up "Math play in library notebooks"). Made-up kids only.
 // Run: node test_nblib_mp.js   (CHROME_BIN=<chrome> to also measure that the pages fit; else Google Chrome on a Mac, else skipped)
-//   1. the block: one, right after NBLIB_END, dated header, no Firebase / DOM / names; five marked hook lines in generateLibrary
+//   1. the block: one, right after NBLOOKS_END, dated header, no Firebase / DOM / names; five marked hook lines in generateLibrary
 //   2. the library: a mathPlay entry (school bands, switchable, built), on every library type's Extra pages list
 //   3. byte for byte (this tree vs the tree with the block taken out): every library band off the path, switched off, or with the
 //      old Pre-K switch off; every built-in notebook and Pre-K look on the path
@@ -23,7 +23,7 @@ const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").
 console.log("\n1. The block");
 const A = "  // NBLIB_MP_START", B = "  // NBLIB_MP_END\n";
 const a0 = SRC.indexOf(A), b0 = SRC.indexOf(B);
-ok(a0 > 0 && a0 === SRC.indexOf("  // NBLIB_END\n") + "  // NBLIB_END\n".length && b0 > a0 && SRC.indexOf(A, a0 + 5) < 0, "one NBLIB_MP block, right after NBLIB_END");
+ok(a0 > 0 && a0 === SRC.indexOf("  // NBLOOKS_END\n") + "  // NBLOOKS_END\n".length && b0 > a0 && SRC.indexOf(A, a0 + 5) < 0, "one NBLIB_MP block, right after NBLOOKS_END (the library looks)");
 const BLK = SRC.slice(a0, b0 + B.length);
 const head = BLK.split("\n").filter((l, i, L) => L.slice(0, i + 1).every((x) => /^\s*\/\//.test(x)));
 ok(head.length <= 6 && /2026-12-15/.test(head.join("\n")) && /NOTES_notebook_hub_blocks\.md § NBLIB_MP/.test(head.join("\n")), "its header: 6 lines or fewer, the dated ask, the notes pointer");

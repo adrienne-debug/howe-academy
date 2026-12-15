@@ -11320,6 +11320,111 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // NBSUBLV_END
   // NBLIB_END
+  // NBLOOKS_START — 🎨 looks for the 📚 library notebooks (phase 6 of the notebook master plan, 2026-12-11, "Looks for older
+  // children": "Age-appropriate look sets per band, with the kid picker the Pre-K notebooks already have"; Andrew's "go with all of
+  // it" 2026-12-15). The library notebooks (1st–2nd up to 7th–8th) printed one plain slate-and-teal look. Now each band offers a
+  // shelf of colour looks — the younger bands' named for kids (🌊 Ocean, 🚀 Space, ⚽ Sports …), the 5th–8th ones grown-up (🌊 Navy,
+  // 🌌 Midnight, ✏️ Graphite …). Mom picks one on the Customize card's look pills (notebookSettings/<kid>/notebookTheme, the same
+  // field every look uses — index.html unchanged), or ticks two or more and the child picks in Kids' Corner (NB_LOOKPICK: lookCard
+  // below gives each look its picture card). The Units tab's unit pages follow the look (lookUnitTheme).
+  //  • How it paints: the library notebook is built exactly as before (the plain look), then its starter colours — header and ink,
+  //    the main colour, the accent, the deep colour, the washes, the rules — are swapped for the look's, in one pass, on the
+  //    student pages and the parent guide. The greys for muted words stay, and so does every colour a shared page brings with it
+  //    (season colours, the emergency red, the Thinking puzzles pages added after the build).
+  //  • The 1st–4th looks also put their three pictures (🐳 🐠 🐙 …) small in each library page's header, beside the week.
+  //  • 📚 Plain (lb-plain, and nothing saved) is the notebook byte for byte as it printed before.
+  //  • Every look keeps the plain look's contrast: ink and header 14:1 or more on white, the main colour 4.5:1 or more (it is
+  //    small label text), the accent 3:1 or more on white and on the header (test_nb_looks.js measures it).
+  // Nothing here writes anything.
+  var NLK_FROM = { dark: "#1e293b", main: "#0f766e", accent: "#0d9488", deep: "#115e59", wash: "#f0fdfa", tint: "#99f6e4", line: "#cbd5e1", pale: "#f8fafc" };
+  var NLK_PAL = {
+    ocean: { dark: "#0c2a4a", main: "#0369a1", accent: "#0891b2", deep: "#075985", wash: "#f0f9ff", tint: "#bae6fd", line: "#c7d7e6", pale: "#f7fafd" },
+    forest: { dark: "#14301f", main: "#15803d", accent: "#16a34a", deep: "#166534", wash: "#f0fdf4", tint: "#bbf7d0", line: "#cddbd0", pale: "#f8faf8" },
+    space: { dark: "#1e1b4b", main: "#4338ca", accent: "#7c74f0", deep: "#3730a3", wash: "#eef2ff", tint: "#c7d2fe", line: "#d0d3e6", pale: "#f8f8fd" },
+    sunset: { dark: "#431407", main: "#c2410c", accent: "#ea580c", deep: "#9a3412", wash: "#fff7ed", tint: "#fed7aa", line: "#e2d3c8", pale: "#fdf9f6" },
+    berry: { dark: "#4a044e", main: "#a21caf", accent: "#c026d3", deep: "#86198f", wash: "#fdf4ff", tint: "#f5d0fe", line: "#e0cfe3", pale: "#fcf8fc" },
+    sports: { dark: "#172554", main: "#b91c1c", accent: "#e0453a", deep: "#991b1b", wash: "#fef2f2", tint: "#fecaca", line: "#d3d8e3", pale: "#f8f9fb" },
+    garden: { dark: "#4c0519", main: "#be123c", accent: "#e11d48", deep: "#9f1239", wash: "#fff1f2", tint: "#fecdd3", line: "#e6d0d5", pale: "#fdf8f9" },
+    graphite: { dark: "#18181b", main: "#3f3f46", accent: "#c27c0e", deep: "#27272a", wash: "#fafaf9", tint: "#e7e5e4", line: "#d4d4d8", pale: "#fafafa" }
+  };
+  // Each look: its key (saved in notebookTheme), its name and pictures, the bands that offer it, its colours, and its twin — the
+  // same colours under the other age group's name, so a child who moves up from 3rd–4th to 5th–6th keeps their colours.
+  var NLK_YOUNG = ["1-2", "3-4"], NLK_OLD = ["5-6", "7-8"], NLK_ALL = NLK_YOUNG.concat(NLK_OLD);
+  var NLK_LOOKS = [
+    { key: "lb-plain", label: "📚 Plain", row: ["📚", "✏️", "📏"], bands: NLK_ALL, pal: null },
+    { key: "lb-ocean", label: "🌊 Ocean", row: ["🐳", "🐠", "🐙"], bands: NLK_YOUNG, pal: NLK_PAL.ocean, twin: "lb-navy" },
+    { key: "lb-forest", label: "🌲 Forest", row: ["🦊", "🍄", "🦉"], bands: NLK_YOUNG, pal: NLK_PAL.forest, twin: "lb-evergreen" },
+    { key: "lb-space", label: "🚀 Space", row: ["🚀", "🪐", "👽"], bands: NLK_YOUNG, pal: NLK_PAL.space, twin: "lb-midnight" },
+    { key: "lb-sunset", label: "🌅 Sunset", row: ["🦁", "🌵", "🌅"], bands: NLK_YOUNG, pal: NLK_PAL.sunset, twin: "lb-ember" },
+    { key: "lb-berry", label: "🫐 Berry", row: ["🫐", "🦋", "🍓"], bands: NLK_YOUNG, pal: NLK_PAL.berry, twin: "lb-plum" },
+    { key: "lb-sports", label: "⚽ Sports", row: ["⚽", "🏀", "🏆"], bands: NLK_YOUNG, pal: NLK_PAL.sports, twin: "lb-team" },
+    { key: "lb-garden", label: "🌸 Garden", row: ["🌸", "🐝", "🌷"], bands: NLK_YOUNG, pal: NLK_PAL.garden },
+    { key: "lb-navy", label: "⚓ Navy", row: ["⚓", "🧭", "🌊"], bands: NLK_OLD, pal: NLK_PAL.ocean, twin: "lb-ocean" },
+    { key: "lb-evergreen", label: "🌲 Evergreen", row: ["🌲", "⛰️", "🏕️"], bands: NLK_OLD, pal: NLK_PAL.forest, twin: "lb-forest" },
+    { key: "lb-midnight", label: "🌌 Midnight", row: ["🌌", "🔭", "🪐"], bands: NLK_OLD, pal: NLK_PAL.space, twin: "lb-space" },
+    { key: "lb-ember", label: "🔥 Ember", row: ["🔥", "🌋", "☄️"], bands: NLK_OLD, pal: NLK_PAL.sunset, twin: "lb-sunset" },
+    { key: "lb-plum", label: "🍇 Plum", row: ["🍇", "🎨", "🎵"], bands: NLK_OLD, pal: NLK_PAL.berry, twin: "lb-berry" },
+    { key: "lb-team", label: "🏀 Team", row: ["🏀", "⚾", "🏆"], bands: NLK_OLD, pal: NLK_PAL.sports, twin: "lb-sports" },
+    { key: "lb-graphite", label: "✏️ Graphite", row: ["✏️", "📓", "🎧"], bands: NLK_OLD, pal: NLK_PAL.graphite }
+  ];
+  function nlkFind(key) { for (var i = 0; i < NLK_LOOKS.length; i++) if (NLK_LOOKS[i].key === key) return NLK_LOOKS[i]; return null; }
+  // the looks a band offers, Plain first: [{ key, label }]
+  function nlkLooksFor(band) {
+    return NLK_LOOKS.filter(function (l) { return l.bands.indexOf(band) >= 0; }).map(function (l) { return { key: l.key, label: l.label }; });
+  }
+  // the look on for this band: the saved key when the band offers it, its twin when the band offers that, else Plain
+  function nlkKeyOf(band, opt) {
+    var l = nlkFind(String((opt && (opt.theme || opt.notebookTheme)) || "").trim().toLowerCase());
+    if (l && l.bands.indexOf(band) >= 0) return l.key;
+    var tw = l && l.twin ? nlkFind(l.twin) : null;
+    return (tw && tw.bands.indexOf(band) >= 0) ? tw.key : "lb-plain";
+  }
+  var NLK_RE = new RegExp("#(" + Object.keys(NLK_FROM).map(function (r) { return NLK_FROM[r].slice(1); }).join("|") + ")(?![0-9a-fA-F])", "gi");
+  // a string with the plain look's colours swapped for the look's (one pass, so a swapped colour is never swapped again)
+  function nlkPaint(s, pal) {
+    if (!pal || typeof s !== "string") return s;
+    var by = {}; Object.keys(NLK_FROM).forEach(function (r) { by[NLK_FROM[r].slice(1)] = pal[r]; });
+    return s.replace(NLK_RE, function (m, h) { return by[h.toLowerCase()] || m; });
+  }
+  // the younger bands' pages also carry the look's pictures, small, beside the week in each page header (the library's own header,
+  // slHead — a shared page with its own header is left as it is); the grown-up looks are colours only
+  var NLK_HEAD = '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + NLK_FROM.accent + ';line-height:1.3;white-space:nowrap">';
+  function nlkPics(s, l, band) {
+    if (!l || !l.pal || NLK_YOUNG.indexOf(band) < 0 || typeof s !== "string") return s;
+    return s.split(NLK_HEAD).join(NLK_HEAD + '<span style="font-size:17px;letter-spacing:3px;margin-right:10px;vertical-align:-2px;">' + l.row.join("") + '</span>');
+  }
+  function nlkPaintObj(o, pal) {
+    if (!pal) return o;
+    var out = {}; Object.keys(o).forEach(function (k) { out[k] = nlkPaint(o[k], pal); }); return out;
+  }
+  // The library notebook, now with its looks: the same build, painted after.
+  // (each hook-up is typeof-guarded, so an older test that cuts the page library or the look picker out still loads this file)
+  var nlkGen0 = (typeof nbLibGen === "function") ? nbLibGen : null;
+  if (nlkGen0) nbLibGen = function (t) {
+    var g = nlkGen0(t); if (!g) return g;
+    var band = g.lib, build0 = g.build;
+    var palOf = function (opt) { var l = nlkFind(nlkKeyOf(band, opt)); return l ? l.pal : null; };
+    return Object.assign({}, g, {
+      looks: nlkLooksFor(band),
+      lookOf: function (opt) { return nlkKeyOf(band, opt); },
+      build: function (c) {
+        var out = build0(c), l = nlkFind(nlkKeyOf(band, c)), pal = l ? l.pal : null;
+        if (!pal || !out) return out;
+        return Object.assign({}, out, { student: nlkPaint(nlkPics(out.student, l, band), pal), parent: nlkPaint(out.parent, pal) });
+      },
+      lookUnitTheme: function (opt) { return nlkPaintObj(UNIT_INSERT_THEMES.generic, palOf(opt)); }
+    });
+  };
+  // 🎨 the Kids' Corner picture card for a library look (NB_LOOKPICK's lookCard knows only the Pre-K looks): its picture row, three
+  // colour swatches (main, accent, wash) and its name.
+  var nlkCard0 = (typeof lookCard === "function") ? lookCard : null;
+  if (nlkCard0) lookCard = function (key) {
+    var l = nlkFind(String(key == null ? "" : key));
+    if (!l) return nlkCard0(key);
+    var p = l.pal || { main: NLK_FROM.main, accent: NLK_FROM.dark, wash: NLK_FROM.wash };
+    return { key: l.key, emoji: l.row[0], row: l.row.slice(), colors: [p.main, p.accent, p.wash], label: l.label };
+  };
+  // NBLOOKS_END
   // NBLIB_MP_START — 🎲 the weekly Math play page in the 📚 library notebooks (Andrew 2026-12-15, "go with all of it", the math lane's
   // follow-up: "Math play in library notebooks = later slice"). A child in a library notebook who is on the 🧮 Math Fluency Path
   // gets the Pre-K engine's page (NB_MATHPLAY mpWeek: one ask a day, stages 1–8) in the library look, and its answers in the parent
@@ -11662,6 +11767,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     var out = g.build(ctx);
     out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
+    out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
@@ -11672,6 +11778,139 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   }
 
+  // NBAMPATH_START — 🙋 the About Me path, the first notebook-only pathway (phase 5 of the notebook master plan, 2026-12-11:
+  // "Notebook-only pathways — skills that live only in the notebook, each a ladder of steps: first name, full name, phone number,
+  // address, then writing them from memory"; Andrew's north star 12/11 "notebook-only pathways with levels (name, address
+  // memorization)"; his "go with all of it" 2026-12-15). Any child, any notebook: Mom switches it on and sees the step on the
+  // Notebook tab (index.html NBAMPATH_WIRE, notebookSettings/<kid>/aboutMePath = { on, step }); she moves it on with ➡ Next step
+  // when the child knows it. While it is on, one page a week prints after the notebook's own pages:
+  //  • this step, big: shown (from the Notebook tab's 🔒 personal info, the same as the All About Me page), traced (Pre-K to 2nd
+  //    and a child with no grade), then written; a blank to fill in with a grown-up when nothing is saved;
+  //  • a box for each school day: "I covered it and said it out loud";
+  //  • 🔁 Keep it fresh: every earlier step, written from memory — no model, just the line;
+  //  • the last step (⭐ All of it, from memory) shows nothing, only the lines, and the grown-up checks it.
+  // The parent guide gets one page: the step, the answers to check against, and when to move on. Off, nothing saved, or no step →
+  // every notebook exactly as built (test_nb_ampath.js). Nothing here writes anything.
+  var AM_STEPS = [
+    { key: "first", emoji: "🙋", label: "My first name", ask: "your first name" },
+    { key: "full", emoji: "🪪", label: "My whole name", ask: "your whole name — first and last" },
+    { key: "phone", emoji: "📱", label: "A grown-up’s phone number", ask: "a grown-up’s phone number" },
+    { key: "street", emoji: "🏠", label: "My house number and street", ask: "your house number and street" },
+    { key: "town", emoji: "🏙️", label: "My town, state and ZIP code", ask: "your town, state and ZIP code" },
+    { key: "all", emoji: "⭐", label: "All of it, from memory", ask: "" }
+  ];
+  function amEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // the saved info → the answer for each step ("" where nothing is saved). An address is lines (a list, or text split on new lines);
+  // one line with commas is "street, town…".
+  function amAnswers(p) {
+    p = p || {};
+    var s = function (v) { return String(v == null ? "" : v).trim(); };
+    var lines = (Array.isArray(p.address) ? p.address : s(p.address).split(/\s*\n\s*/)).map(s).filter(Boolean);
+    if (lines.length === 1 && lines[0].indexOf(",") > 0) { var i = lines[0].indexOf(","); lines = [lines[0].slice(0, i).trim(), lines[0].slice(i + 1).trim()]; }
+    var name = s(p.name);
+    return { first: name.split(/\s+/)[0] || "", full: name, phone: s(p.mom_phone) || s(p.dad_phone), street: lines[0] || "", town: lines.slice(1).join(", ") };
+  }
+  // the path's state: ctx.aboutMePath, else the app's window.haAmPathOf(kid) → { on, step 1–6 } or null
+  function amState(kid, ctx) {
+    var st = ctx && ctx.aboutMePath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haAmPathOf === "function") st = window.haAmPathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var n = parseInt(st.step, 10);
+    return { on: true, step: n >= 1 && n <= AM_STEPS.length ? n : 1 };
+  }
+  function amYoung(ctx) {   // Pre-K, K, 1st, 2nd — or no grade at all
+    var g = String((ctx && (ctx.grade || ctx.nbGrade)) || "").trim(), m = /^(\d{1,2})(?!\d)/.exec(g);
+    return !m || parseInt(m[1], 10) <= 2;
+  }
+  var AM_CSS = "\n  /* NBAMPATH — About Me path */\n" +
+    "  .am-p { padding:12px 40px 10px; flex:1; display:flex; flex-direction:column; gap:10px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
+    "  .am-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:9px 14px; background:#fff; flex-shrink:0; }\n" +
+    "  .am-lab { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:#0f766e; margin-bottom:5px; }\n" +
+    "  .am-model { font-family:'Fraunces',Georgia,serif; font-size:30px; font-weight:700; color:#1e293b; line-height:1.2; }\n" +
+    "  .am-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.3; white-space:nowrap; overflow:hidden; color:#64748b; }\n" +
+    "  .am-line { border-bottom:1.5px solid #cbd5e1; height:34px; }\n" +
+    "  .am-small { font-size:11px; font-weight:700; color:#0f766e; margin-top:6px; }\n";
+  function amLines(n, h) { var s = ""; for (var i = 0; i < n; i++) s += '<div class="am-line" style="height:' + h + 'px;"></div>'; return s; }
+  function amHead(title, right, sub) {
+    return '<div style="background:#1e293b;padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:#cbd5e1;margin-bottom:3px">🙋 About Me path · notebook only</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:#5eead4;line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#cbd5e1">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:#0f766e;flex-shrink:0"></div>';
+  }
+  function amFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid #cbd5e1;padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:#475569"><span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  // the student page for this week
+  function amPage(o) {
+    var st = AM_STEPS[o.step - 1], A = o.ans, young = o.young, h = young ? 36 : 28;
+    var stepWord = "Step " + o.step + " of " + AM_STEPS.length;
+    var body = "";
+    if (st.key !== "all") {
+      var v = A[st.key];
+      var model = v ? '<div class="am-model">' + amEsc(v) + '</div>' : '<div style="font-size:12px;color:#475569;">Ask a grown-up for ' + amEsc(st.ask) + ', then write it here:</div>' + amLines(1, h);
+      var trace = (young && v && FONTS_OK) ? '<div class="am-small">✏️ Trace it:</div><div class="am-trace" style="font-size:' + (v.length <= 14 ? 40 : v.length <= 24 ? 30 : 22) + 'px;">' + amEsc(dotted(v)) + '</div>' : '';
+      body += '<div class="am-card"><div class="am-lab">' + st.emoji + ' Learn it — ' + amEsc(st.label) + '</div>' + model + trace +
+        '<div class="am-small">✏️ Now write it' + (v ? ' — look, then cover it and write it again' : '') + ':</div>' + amLines(young ? 3 : 2, h) + '</div>\n';
+    } else {
+      body += '<div class="am-card" style="background:#f0fdfa;border-color:#99f6e4;"><div style="font-size:14px;font-weight:700;">⭐ No peeking! Write each one from memory. Then a grown-up checks it.</div></div>\n';
+      body += AM_STEPS.slice(1, AM_STEPS.length - 1).map(function (s) {
+        return '<div class="am-card"><div class="am-lab">' + s.emoji + ' ' + amEsc(s.label) + '</div>' + amLines(1, h) + '</div>';
+      }).join("\n") + '\n';
+    }
+    var boxes = o.days.map(function (d) {
+      return '<div style="flex:1;text-align:center;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px 2px;"><div style="font-size:11px;font-weight:700;color:#0f766e;">' + cap(d).slice(0, 3) + '</div><div style="width:22px;height:22px;margin:4px auto 0;border:2px solid #0f766e;border-radius:5px;"></div></div>';
+    }).join("");
+    if (boxes) body += '<div class="am-card"><div class="am-lab">🙈 Every day: cover it and say it out loud to a grown-up — tick the box</div><div style="display:flex;gap:8px;">' + boxes + '</div></div>\n';
+    var past = st.key === "all" ? [] : AM_STEPS.slice(0, o.step - 1);
+    if (past.length) body += '<div class="am-card"><div class="am-lab">🔁 Keep it fresh — write these from memory</div>' +
+      past.map(function (s) { return '<div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;width:200px;font-size:12px;font-weight:700;padding-bottom:4px;">' + s.emoji + ' ' + amEsc(s.label) + '</div><div style="flex:1;">' + amLines(1, young ? 32 : 26) + '</div></div>'; }).join("") + '</div>\n';
+    var draw = { first: "yourself", full: "yourself", phone: "the grown-up you would call", street: "your home", town: "your town — something you see near home", all: "" }[st.key];
+    body += (young && draw ? '<div class="am-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="am-lab">🎨 Draw ' + draw + '</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n' : '<div style="flex:1;min-height:0;"></div>\n') +
+      '<div style="flex-shrink:0;background:#fef2f2;border:1.5px solid #fecaca;border-radius:10px;padding:8px 15px;font-size:11.5px;color:#1e293b;">🚨 In an emergency, call <b style="color:#b91c1c;">911</b>. Only share these with grown-ups who keep you safe — a parent, a teacher, a police officer or a firefighter.</div>\n';
+    return '<div class="page-label">About Me path — Week ' + o.wn + '</div>\n<div class="page" data-am="1" style="display:flex;flex-direction:column;">\n' +
+      amHead(st.emoji + " " + amEsc(st.label), stepWord, "Week " + o.wn + (o.dates ? " · " + amEsc(o.dates) : "")) + '\n<div class="am-p">\n' + body + '</div>\n' +
+      amFoot(amEsc(o.name) + " · Keep this private 🔒", "About Me path · " + stepWord) + '\n</div>';
+  }
+  // the parent page: the step, the answers to check against, when to move on
+  function amKeyPage(o) {
+    var st = AM_STEPS[o.step - 1], A = o.ans;
+    var rows = AM_STEPS.slice(0, AM_STEPS.length - 1).map(function (s, i) {
+      var tag = i + 1 === o.step ? "this week" : i + 1 < o.step ? "from memory" : "later";
+      return '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:12px;"><span style="width:210px;flex-shrink:0;font-weight:700;">' + s.emoji + ' ' + amEsc(s.label) + '</span><span style="flex:1;">' + (A[s.key] ? amEsc(A[s.key]) : '<span style="color:#b91c1c;">not saved — the page asks you</span>') + '</span><span style="flex-shrink:0;font-family:\'DM Mono\',monospace;font-size:9px;color:#475569;">' + tag + '</span></div>';
+    }).join("");
+    var body = '<div class="am-card"><div style="font-size:12.5px;line-height:1.55;">This week ' + amEsc(o.name) + ' is on <b>step ' + o.step + ' of ' + AM_STEPS.length + ': ' + st.emoji + ' ' + amEsc(st.label) + '</b>.' +
+      (st.key === "all" ? ' Nothing is shown on the page — check each line against the answers below.' : ' The page shows it, ' + (o.young ? 'they trace it, ' : '') + 'then write it; earlier steps are written from memory.') + '</div></div>\n' +
+      '<div class="am-card"><div class="am-lab">The answers — check against these</div>' + rows + '</div>\n' +
+      '<div class="am-card"><div class="am-lab">When to move on</div><div style="font-size:12px;line-height:1.55;">When ' + amEsc(o.name) + ' can say it and write it without looking, on two days in a row, tap <b>➡ Next step</b> on the Notebook tab (Customize ▸ 📏 Level ▸ 🙋 About Me path). Stay on a step as long as it takes. A missing answer comes from the 🔒 Personal info box on the Notebook tab.</div></div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return '<div class="page-label">Parent guide — About Me path</div>\n<div class="page" data-am="1" style="display:flex;flex-direction:column;">\n' +
+      amHead("About Me path — for the grown-up", "Step " + o.step + " of " + AM_STEPS.length, "Week " + o.wn) + '\n<div class="am-p">\n' + body + '</div>\n' +
+      amFoot("Parent guide · Not for the child · Keep this private 🔒", "Week " + o.wn) + '\n</div>';
+  }
+  function amInsert(html, page) {
+    if (typeof html !== "string" || !html) return html;
+    var css = AM_CSS + (html.indexOf("font-family:'NoTears'") < 0 ? fontFacesCss() + "\n" : "");
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + css + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
+  }
+  // generate() hands every notebook's built pages here (after the Thinking puzzles page).
+  function amAppend(kid, ctx, out) {
+    var st = amState(kid, ctx);
+    if (!st || !out || typeof out.student !== "string") return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var o = { step: st.step, ans: amAnswers(ctx.personal), young: amYoung(ctx), name: String(ctx.kidName || ctx.nbKidName || cap(kid) || ""),
+      wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "",
+      days: nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })) };
+    var res = Object.assign({}, out, { student: amInsert(out.student, nbTag(ctx, amPage(o), "week", "🙋 About Me path")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = amInsert(out.parent, amKeyPage(o));
+    return res;
+  }
+  var AM_PATH = { steps: AM_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label }; }), answers: amAnswers };
+  // NBAMPATH_END
   // ── PDF export (2026-08-16): "make PDFs that print in any browser". Chrome's print
   // preview was failing on some notebooks and Safari ignores @page, so the notebook is
   // rendered here page-by-page into a real letter-size PDF the user downloads and prints
@@ -12058,6 +12297,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     followDrillsDecks: followDrillsDecks, followDrillsDefault: NB_FOLLOW_DRILLS_DEFAULT, followsDrills: nbFollowsDrills, followNotes: nbFollowNotes,   // NB_FOLLOWDRILL
     countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid's number card counts (Notebook tab look card)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
+    aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
     ladders: NB_LADDERS,                // 📚 NBLADDER: the two notebook ladders — engine + placement (the 1st-grade notebook prints reading)
     ladderPages: nbLadReadPages,        // 📖 NBLADREAD: does this kid's notebook print a ladder? (the Ladders card's note)
