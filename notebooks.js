@@ -3132,14 +3132,34 @@
     var w = ladInt(cur.week), f = ladInt(cur.from), a = ladInt(cur.adv);
     if (!(w > 0) || f == null || f < 0 || !track.levels[cur.lv]) return null;
     var o = (typeof cur.opt === "boolean") ? cur.opt : f >= ladList(track, cur.lv, false).length;   // no opt saved: inside the optional stage = it was on
-    return { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };
+    var r = { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };
+    var ld = ladLead(track, cur.lead); if (ld) r.lead = ld;   // 🎛 NBADJUST4
+    return r;
+  }
+  // 🎛 NBADJUST4 (Mom's Advanced adjust, the 2026-12-15 pick "Same as letters": mid-week, with the days already done kept):
+  // cur.lead = the items the week's done days showed, [{ lv, i }] in order, saved with the place Mom picked (cur.lv / cur.from).
+  // In cur.week only, the week prints the lead items first and then walks on from Mom's place; adv still counts every item the
+  // week printed, so the week after starts at from + (adv − the lead). No lead → exactly as before.
+  function ladLead(track, lead) {
+    if (!Array.isArray(lead) || !lead.length || lead.length > 10) return null;
+    var out = [];
+    for (var k = 0; k < lead.length; k++) {
+      var e = lead[k], i = e && ladInt(e.i);
+      if (!e || !track.levels[e.lv] || i == null || i < 0) return null;
+      out.push({ lv: String(e.lv), i: i });
+    }
+    return out;
+  }
+  function ladAfter(track, c, opt) {   // the place after cursor c's week (its lead items aren't steps of the walk)
+    var k = c.lead ? Math.max(0, c.adv - c.lead.length) : c.adv;
+    return ladSettle(track, c.lv, c.from + k, opt, c.opt);
   }
   // The next unprinted place (for the card's "up next"): just after the saved week's items, or the start of the level.
   function ladderWhere(track, state) {
     state = state || {};
     if (!track) return null;
     var c = ladCur(track, state.cur), p;
-    if (c) p = ladSettle(track, c.lv, c.from + c.adv, !!state.opt, c.opt);
+    if (c) p = ladAfter(track, c, !!state.opt);   // 🎛 NBADJUST4: the lead (if any) isn't part of the walk
     else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, 0, !!state.opt);
     else return null;
     return ladPlace(track, p, !!state.opt, !!c);
@@ -3164,11 +3184,15 @@
     var opt = !!state.opt, c = ladCur(track, state.cur), p;
     if (c) {
       if (wk === c.week) p = ladSettle(track, c.lv, c.from, opt, c.opt);
-      else if (wk > c.week) p = ladSettle(track, c.lv, c.from + c.adv, opt, c.opt);
+      else if (wk > c.week) p = ladAfter(track, c, opt);   // 🎛 NBADJUST4
       else p = ladSettle(track, c.lv, Math.max(0, c.from - n * (c.week - wk)), opt, c.opt);
     } else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, 0, opt);
     else return out;
-    var start = p;
+    var start = p, lead = (c && c.lead && wk === c.week) ? c.lead : null;   // 🎛 NBADJUST4: the done days' items first
+    if (lead) lead.forEach(function (e) {
+      var q = ladSettle(track, e.lv, e.i, opt), list = (q.stop || q.end) ? null : ladList(track, q.lv, opt);
+      if (list && out.items.length < n) out.items.push({ lv: q.lv, label: track.levels[q.lv].label, i: q.i, num: q.i + 1, of: list.length, id: list[q.i].id, item: list[q.i] });
+    });
     while (out.items.length < n && !p.stop && !p.end) {
       var list = ladList(track, p.lv, opt), L = track.levels[p.lv];
       out.items.push({ lv: p.lv, label: L.label, i: p.i, num: p.i + 1, of: list.length, id: list[p.i].id, item: list[p.i] });
@@ -3178,6 +3202,7 @@
     if (out.items.length < n && p.end) out.end = true;
     out.cursor = start.stop ? { week: wk, lv: start.stop, from: 0, adv: 0, opt: opt }
       : { week: wk, lv: start.lv, from: start.i, adv: out.items.length, opt: opt };
+    if (lead && !start.stop) out.cursor.lead = lead;   // 🎛 NBADJUST4: kept, so the same week built again is the same
     return out;
   }
   // ── Placement: a printed check, two levels, written on paper; it writes nothing and never moves the kid's level or place. ──
@@ -3438,6 +3463,8 @@
   var NB_LADDERS = { kinds: LADDER_KINDS, perWeek: LADDER_PER_WEEK, defaultLevel: ladderDefaultLevel, word: ladWord, track: ladTrack,
     levels: ladderLevels, where: ladderWhere, next: ladderNext, placementPair: ladderPlacementPair, placementPages: ladderPlacementPages,
     placementDoc: ladderPlacementDoc };
+  NB_LADDERS.list = function (track, lv, opt) { return track && track.levels[lv] ? ladList(track, lv, !!opt) : []; };   // 🎛 NBADJUST4: a level's items (Mom's Advanced adjust)
+  NB_LADDERS.readDays = function (days, saved) { return lrDays(days, saved); };   // 🎛 NBADJUST4: which school days get a reading page
   // NBLADPIC_START — 🎨 the number ladder's pictures, drawn (notebooks study; her words 2026-11-24 "Build it"). Every Pre-K and K
   // question in ladders/number_thinking.json is a picture RECIPE (item.pic), and a few 1st/2nd-grade ones carry one too; this
   // block draws them as the app's own SVG (no DOM, no emoji, no brand) and puts them on the placement printout. No weekly

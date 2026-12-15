@@ -55097,16 +55097,24 @@ function nbPlanCardHtml(kid){
 // before it (round the list), the done days pinned at <node>/pins/<week> (positions, 1-based). The builder reads the pins
 // (notebooks.js lnBankAt). Every pin map goes out with its week (pinsWk, wordPicksWk) and the builder uses it in that week
 // only, so 🖨 Print weeks… (which carries this week's context on) never repeats this week's pins in the weeks after it.
+// NBADJUST4 (slice 4, same pick): the ladders that are on and print in the kid's notebook — 📖 Reading passages, 🔢 Number
+// thinking, 🧠 Thinking puzzles, 📖 Word of the day, ✏️ Language. Mom picks the item (in its level) for the notebook day's next
+// one; ladders/<kind>/cur becomes her place, with cur.lead = the items the done days already showed (notebooks.js NBADJUST4), so
+// they keep them. One a school day (number, words, language): the days before the notebook day are done. Reading: the reading
+// days before it. Thinking puzzles: one page for the week, so the whole page moves. A new level is still the Ladders card's.
 // "Right away": on a tablet, when the notebook day is in this week's copy, the copy is sent again at once (quietly, like
 // NBTAUTO; NBTKEEPPAGE keeps the writing with its page). Closing the panel = advanced mode off; nothing else changes.
 // Writes (Mom only, never under ?dryrun=1, targeted, all through nbAdjSave → notebookSettings/<kid>/<path>): letterCursor,
 // numberCursor, juPicks/<week>, wordCursor, wordPicks/<week>, dailyGrams/cursor, dailyGrams/pins/<week>, and for each bank
 // (wordBank, cogatBank, quantBank, convBank) <bank>/cursor and <bank>/pins/<week> — each the same field the prints or the plan
-// card already write, or this week's pins.
+// card already write, or this week's pins; and ladders/<kind>/cur (the field the ladder prints already write).
 const NB_ADJ_SUBS=[{k:"letters",ico:"\u{1F524}",lbl:"Letters",kind:"plan",cur:"letterCursor",at:"idx"},{k:"numbers",ico:"\u{1F522}",lbl:"Numbers",kind:"plan",cur:"numberCursor",at:"from"},
   {k:"words",ico:"\u{1F440}",lbl:"Sight words",kind:"words",cur:"wordCursor",at:"idx"},{k:"dg",ico:"\u{1F4DD}",lbl:"Daily Grams",kind:"dg"},
   {k:"wb",ico:"\u{1F4D6}",lbl:"Word bank",kind:"bank",node:"wordBank",plan:"wordBankPlan",word:true},{k:"cq",ico:"\u{1F40D}",lbl:"CogAT verbal",low:"CogAT verbal",kind:"bank",node:"cogatBank",plan:"cogatBankPlan"},
-  {k:"qb",ico:"\u{1F522}",lbl:"Number reasoning",kind:"bank",node:"quantBank",plan:"quantBankPlan"},{k:"cv",ico:"\u270F\uFE0F",lbl:"Conventions",kind:"bank",node:"convBank",plan:"convBankPlan"}];   // NBADJUST3: the banks
+  {k:"qb",ico:"\u{1F522}",lbl:"Number reasoning",kind:"bank",node:"quantBank",plan:"quantBankPlan"},{k:"cv",ico:"\u270F\uFE0F",lbl:"Conventions",kind:"bank",node:"convBank",plan:"convBankPlan"},   // NBADJUST3: the banks
+  {k:"lr",ico:"\u{1F4D6}",lbl:"Reading passages",kind:"ladder",lad:"reading",per:"read"},{k:"ln",ico:"\u{1F522}",lbl:"Number thinking",kind:"ladder",lad:"number",per:"day"},
+  {k:"lz",ico:"\u{1F9E0}",lbl:"Thinking puzzles",kind:"ladder",lad:"reasoning",per:"week"},{k:"lw",ico:"\u{1F4D6}",lbl:"Word of the day",kind:"ladder",lad:"words",per:"day"},
+  {k:"ll",ico:"\u270F\uFE0F",lbl:"Language",kind:"ladder",lad:"language",per:"day"}];   // NBADJUST4: the ladders
 let nbAdjOpen={}, nbAdjMsg={};   // per kid: the panel is open (advanced mode on) · the last line said
 // ── pure steps (a test runs these) ──
 // the place to save for week wn at position s, from the saved one (a later week's look-backs carry over as this week's start)
@@ -55146,6 +55154,21 @@ function nbAdjBankPlan(shown,pins,di,p,N){
   (shown||[]).forEach((v,d)=>{ if(d<di&&q[d]==null&&v>0) q[d]=v; });
   return {start:(((p-1-di)%N)+N)%N+1,pins:q};
 }
+// 🎛 NBADJUST4: how many of the week's ladder items the done days showed. per: "day" = one a school day, "read" = on the
+// reading days (readDays), "week" = one page for the week (nothing is done until the week is)
+function nbAdjLadDone(per,di,days,readOn){
+  if(di<=0) return 0;
+  if(per==="day") return di;
+  if(per==="read") return (readOn||[]).filter(d=>days.indexOf(d)>=0&&days.indexOf(d)<di).length;
+  return 0;
+}
+// the ladder's new place: Mom's item, with the done days' items as the lead (only while there are some)
+function nbAdjLadCur(old,wn,items,done,lv,i,opt){
+  const c={week:wn,lv:String(lv),from:i,adv:(items||[]).length,opt:!!opt};
+  const lead=(items||[]).slice(0,done).map(x=>({lv:String(x.lv),i:x.i}));
+  if(lead.length) c.lead=lead;
+  return c;
+}
 // a plan-shaped view ({subjects:{words:{slots,items}}}) of the sight words, so nbAdjFind reads it like the Pre-K plan
 function nbAdjWordsView(w,picks){
   if(!w||!Array.isArray(w.days)) return null;
@@ -55180,6 +55203,20 @@ function nbAdjView(kid,S){
       for(let i=0;i<n;i++){ const pn=(pins[i]!=null&&parseInt(pins[i],10)>0)?parseInt(pins[i],10):start+i; if(pn<=tot) slots.push({prompt:String(pn),picked:pins[i]!=null}); }
       const items=[]; for(let v=1;v<=tot;v++) items.push({prompt:String(v)});
       return slots.length?{slots:slots,items:items}:null;
+    }
+    if(S.kind==="ladder"){   // 🎛 NBADJUST4: this week's items as the builder walks them; chips = the next item's level, around it
+      const st=nbLadderState(kid,S.lad); if(!st.on||!st.lv) return null;
+      const P=nbLadderLib(), t=nbLadderTrack(S.lad,kid); if(!P||!t||typeof P.list!=="function"){ nbLadderWant(S.lad); return null; }
+      const pr=window.HoweNotebooks&&window.HoweNotebooks.ladderPages?window.HoweNotebooks.ladderPages(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}):null;
+      if(S.lad!=="reasoning"&&!(pr&&pr[S.lad])) return null;   // 🧠 the puzzles print in every notebook; the others only where ladderPages says
+      const days=nbAdjDays(), W=nbAdjWhere(kid); if(W.di<0) return null;
+      const nx=P.next(t,st,nbTargetWkNum(),P.perWeek[S.lad]), its=(nx&&nx.items)||[];
+      const done=nbAdjLadDone(S.per,W.di,days,S.per==="read"?P.readDays(days,st.days):null);
+      if(done>=its.length) return null;   // the week's items are all done
+      const at=its[done], list=P.list(t,at.lv,st.opt), lab={}, key=x=>x.lv+"|"+x.i;
+      its.forEach(x=>{ lab[key(x)]=(x.lv===at.lv?"":x.label+" ")+"#"+x.num; });
+      const items=[]; for(let i=Math.max(0,at.i-10);i<Math.min(list.length,at.i+21);i++){ const k=at.lv+"|"+i; items.push({prompt:k}); if(!lab[k]) lab[k]="#"+(i+1); }
+      return {slots:its.map((x,k)=>({prompt:key(x),picked:k<done})),items:items,lab:lab,at:done,its:its,st:st,lv:at.lv};
     }
     if(S.kind==="bank"){   // 🎛 NBADJUST3: what the builder prints this week (pins included), by position in Mom's list
       const lib=window.HoweNotebooks, ctx=nbAdjBankCtx(kid,S.node); if(!lib||!ctx||typeof lib[S.plan]!=="function"||typeof lib.bankAt!=="function") return null;
@@ -55233,6 +55270,11 @@ function nbAdjSet(kid,sub,prompt){
       nbAdjSave(kid,"dailyGrams/cursor",c); s=r.start; }
     nbAdjSave(kid,"dailyGrams/pins/"+wk,Object.keys(r.pins).length?r.pins:null);
     label="Day "+n;
+  } else if(S.kind==="ladder"){   // 🎛 NBADJUST4: Mom's item becomes the place; the done days' items go in front of it
+    const m=String(prompt).split("|"), lv=m[0], i=parseInt(m[1],10), P=nbLadderLib(), t=nbLadderTrack(S.lad,kid);
+    if(!P||!t||!t.levels[lv]||!(i>=0)||i>=P.list(t,lv,d0.st.opt).length) return;
+    nbAdjSave(kid,"ladders/"+S.lad+"/cur",nbAdjLadCur(d0.st.cur,wn,d0.its,d0.at,lv,i,d0.st.opt));
+    s=i; label=nbAdjLab(d0,S,prompt);
   } else if(S.kind==="bank"){   // 🎛 NBADJUST3: a bank wraps, so the pick always fits the run
     const p=parseInt(prompt,10), N=(d0.items||[]).length; if(!(p>0&&p<=N)) return;
     const r=nbAdjBankPlan(d0.slots.map(x=>parseInt(x.prompt,10)),nbBankPinsOf(kid,S.node),W.di,p,N);
@@ -55260,17 +55302,18 @@ function nbAdjSet(kid,sub,prompt){
     if(s!=null) nbAdjSave(kid,S.cur,nbAdjCursorFor(old,wn,S.at,s));
     nbAdjSave(kid,picksNode+"/"+wk,save);
   }
-  nbAdjMsg[kid]=(s!=null?("✓ "+dayLbl+" shows "+label+", and it moves on one a day from there."):("✓ "+dayLbl+" shows "+label+" that day only — the run can’t reach it from there, so the days after stay on the run."))+
+  nbAdjMsg[kid]=S.kind==="ladder"?("✓ The next "+S.lbl.toLowerCase().replace(/s$/,"")+" is "+label+", and they go on in order from there. Done days keep theirs."+(W.live?" Sending it to the tablet now…":"")):(s!=null?("✓ "+dayLbl+" shows "+label+", and it moves on one a day from there."):("✓ "+dayLbl+" shows "+label+" that day only — the run can’t reach it from there, so the days after stay on the run."))+
     (W.live?" Sending it to the tablet now…":"");
   nbAdjRepaint();
   if(W.live) nbAdjResend(kid);
 }
 // what a place reads as on the card: "Day 12" (Daily Grams), the word (word bank), "#7" (the other banks), else itself
-function nbAdjLab(d,S,p){ p=String(p); if(S.kind==="dg") return "Day "+p; if(d&&d.lab&&d.lab[p]) return d.lab[p]; return S.kind==="bank"?"#"+p:p; }
+function nbAdjLab(d,S,p){ p=String(p); if(S.kind==="dg") return "Day "+p; if(S.kind==="ladder") return (d&&d.lab&&d.lab[p])||p; if(d&&d.lab&&d.lab[p]) return d.lab[p]; return S.kind==="bank"?"#"+p:p; }
 function nbAdjStep(kid,sub,dir){
   const S=NB_ADJ_SUBS.filter(x=>x.k===sub)[0], W=nbAdjWhere(kid), d=S&&nbAdjView(kid,S); if(!d||W.di<0) return;
-  const its=(d.items||[]).map(i=>String(i.prompt)), cur=String(((d.slots||[])[W.di]||{}).prompt||""), i=its.indexOf(cur);
+  const its=(d.items||[]).map(i=>String(i.prompt)), cur=String(((d.slots||[])[d.at!=null?d.at:W.di]||{}).prompt||""), i=its.indexOf(cur);   // NBADJUST4: a ladder's own item
   if(!its.length) return;
+  if(S.kind==="ladder"&&(i<0||i+dir<0||i+dir>=its.length)) return;   // NBADJUST4: a ladder doesn't wrap (a new level is the Ladders card's)
   const nx=its[(((i<0?0:i+dir)%its.length)+its.length)%its.length];
   nbAdjSet(kid,sub,nx);
 }
@@ -55294,16 +55337,17 @@ function nbAdjCardHtml(kid){
   if(open){
     if(W.di<0) body='<div style="margin-top:8px;font-size:11.5px;color:#92400e">The notebook day is already past this week — open next week to adjust it.</div>';
     else body=subs.map(({s,d})=>{
-      const sl=(d.slots||[])[W.di]||{}, cur=String(sl.prompt==null?"":sl.prompt), dg=s.kind==="dg"||s.kind==="bank";   // NBADJUST3: a bank shows like Daily Grams
-      const wkLine=(d.slots||[]).map((x,i)=>'<span style="display:inline-block;min-width:22px;text-align:center;padding:1px 5px;border-radius:6px;'+(i===W.di?'background:#4f46e5;color:#fff;':(i<W.di?'color:#9ca3af;':'color:#1f2937;'))+'font-weight:800">'+esc(nbAdjLab(d,s,x.prompt))+'</span>').join(" ");
+      const A=d.at!=null?d.at:W.di;   // NBADJUST4: a ladder's slots are its items, not the days
+      const sl=(d.slots||[])[A]||{}, cur=String(sl.prompt==null?"":sl.prompt), dg=s.kind==="dg"||s.kind==="bank";   // NBADJUST3: a bank shows like Daily Grams
+      const wkLine=(d.slots||[]).map((x,i)=>'<span style="display:inline-block;min-width:22px;text-align:center;padding:1px 5px;border-radius:6px;'+(i===A?'background:#4f46e5;color:#fff;':(i<A?'color:#9ca3af;':'color:#1f2937;'))+'font-weight:800">'+esc(nbAdjLab(d,s,x.prompt))+'</span>').join(" ");
       let its=d.items||[];
       if(dg){ const c=parseInt(cur,10)||1; its=its.filter(it=>{ const v=parseInt(it.prompt,10); return v>=c-10&&v<=c+20; }); }   // Daily Grams: the Days around it
       const chips=its.slice(0,s.k==="numbers"?40:60).map(it=>{ const p=String(it.prompt), on=p===cur;
-        return '<button onclick="nbAdjSet('+kq+',\''+s.k+'\',\''+J(p)+'\')" style="padding:4px 8px;border-radius:7px;border:1.5px solid '+(on?'#4f46e5':'var(--border)')+';background:'+(on?'#eef2ff':'#fff')+';font-size:12px;font-weight:800;color:#1f2937;cursor:pointer;'+F+'">'+esc(s.kind==="bank"?nbAdjLab(d,s,p):p)+'</button>'; }).join("");
+        return '<button onclick="nbAdjSet('+kq+',\''+s.k+'\',\''+J(p)+'\')" style="padding:4px 8px;border-radius:7px;border:1.5px solid '+(on?'#4f46e5':'var(--border)')+';background:'+(on?'#eef2ff':'#fff')+';font-size:12px;font-weight:800;color:#1f2937;cursor:pointer;'+F+'">'+esc((s.kind==="bank"||s.kind==="ladder")?nbAdjLab(d,s,p):p)+'</button>'; }).join("");
       return '<div style="padding:9px 0;border-top:1px solid #e0e7ff">'+
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
           '<span style="font-size:12px;font-weight:800;color:#1f2937">'+s.ico+' '+s.lbl+'</span>'+
-          '<span style="font-size:11px;color:var(--muted)">'+esc(DAY_LBL[W.day]||cap(W.day))+'’s page:</span>'+
+          '<span style="font-size:11px;color:var(--muted)">'+(s.kind==="ladder"?'Next one:':esc(DAY_LBL[W.day]||cap(W.day))+'’s page:')+'</span>'+
           '<span style="font-size:18px;font-weight:900;color:#4338ca;min-width:24px;text-align:center">'+esc(nbAdjLab(d,s,cur))+'</span>'+
           btn("nbAdjStep("+kq+",'"+s.k+"',-1)","◀ Back one")+btn("nbAdjStep("+kq+",'"+s.k+"',1)","Ahead one ▶")+
         '</div>'+
