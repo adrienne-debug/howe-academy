@@ -68856,13 +68856,14 @@ function kyLrpOnCard(){ return !!(typeof lrPanel!=="undefined"&&lrPanel&&typeof 
 //   dropped (lmMovePick=null), a re-render — no re-lay, no toast, no history, no week write (✕ make-up does none of those).
 //   Mom-only; the write goes through db only when db && !_dryRun(); a dry run changes nothing and says so.
 let lmcAsk=null;   // the kid whose Clear list is open (the in-page confirm), or null
-// Every added[subject]===true entry for this kid, by date: [{date, sks:[subject…]}], oldest first.
+// Every added[subject]===true entry for this kid, by date: [{date, sks:[subject…]}], oldest first — except a day 🎯 Stay on
+// track added (stayIsDay, STAYDAYS 2026-12-15): that one is hers on purpose, and it comes off by its own Undo or ✕ make-up.
 function lmcList(kid){
   const out=[];
   Object.keys(scheduleOverrides||{}).sort().forEach(function(d){
     const a=(((scheduleOverrides||{})[d]||{})[kid]||{}).added;
     if(!a||typeof a!=="object") return;
-    const sks=Object.keys(a).filter(function(sk){ return a[sk]===true; }).sort();
+    const sks=Object.keys(a).filter(function(sk){ return a[sk]===true&&!(typeof stayIsDay==="function"&&stayIsDay(kid,sk,d)); }).sort();   // 🎯 STAYDAYS: a day Stay on track added is not an old make-up
     if(sks.length) out.push({date:d,sks:sks});
   });
   return out;
@@ -70454,6 +70455,19 @@ function stayChoose(kid,sk,id){ if(!(typeof momHere==="function"&&momHere())) re
 function stayNoGoalToggle(){ stayNoGoalOpen=!stayNoGoalOpen; if(typeof renderAll==="function") renderAll(); }
 // do extra days of the week on the board need a re-lay? (a later week reads them when it is built)
 function _stayThisWeek(dates){ const sun=_stayAdd(_stayMon(cbTodayISO()),6); return (dates||[]).some(function(d){ return d<=sun; }); }
+// STAYDAYS (Andrew's ask 2026-12-15: "walk the site … make sure that it is connected"): an extra day this card adds is the same
+// scheduleOverrides `true` as Mom's ➕ make-up, so 🧹 Clear old make-ups (LMCLEAR) listed it as an "old make-up" and its Clear
+// would have wiped it. Each day this card adds is marked — curriculum/subjects/<kid>/<sk>/stayDays/<date> = true (one targeted
+// multi-path update; null on Undo) — and stayIsDay lets LMCLEAR leave a marked day alone. Nothing in the scheduler reads it.
+function stayIsDay(kid,sk,iso){ try{ const s=_staySubj(kid,sk); return !!(s&&s.stayDays&&s.stayDays[iso]===true); }catch(e){ return false; } }
+function _stayMark(kid,sk,dates,on){
+  const s=_staySubj(kid,sk); if(!s||!(dates||[]).length) return;
+  const u={};
+  dates.forEach(function(d){ if(!_stayIso(d)) return;
+    if(on){ if(!s.stayDays) s.stayDays={}; s.stayDays[d]=true; } else if(s.stayDays){ delete s.stayDays[d]; if(!Object.keys(s.stayDays).length) delete s.stayDays; }
+    u["subjects/"+kid+"/"+sk+"/stayDays/"+d]=on?true:null; });
+  if(Object.keys(u).length&&typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("curriculum").update(u);
+}
 // her "Yes": put the chosen way into the calendar → true when something was written
 function stayApply(kid,sk,id){
   if(!(typeof momHere==="function"&&momHere())) return false;
@@ -70469,6 +70483,7 @@ function stayApply(kid,sk,id){
   }else{
     const undo=[];
     o.dates.forEach(function(d){ undo.push({p:"scheduleOverrides/"+d+"/"+kid+"/added/"+sk,gone:true}); setSchedOverride(d,kid,function(v){ if(!v.added) v.added={}; v.added[sk]=true; }); });
+    _stayMark(kid,sk,o.dates,true);   // STAYDAYS
     _staySaid[k]={at:Date.now(),text:st.name+": extra day"+(o.dates.length===1?"":"s")+" added — "+o.dates.map(function(d){ return stayFmt(d,true); }).join(", ")+".",dates:o.dates.slice()};
     if(_stayThisWeek(o.dates)&&typeof _rlwCurrDoor==="function") _rlwCurrDoor("\u{1F3AF} "+st.name+": extra day "+stayFmt(o.dates[0],true),[{kid:kid,sk:sk}],undo,{toast:false});
   }
@@ -70483,6 +70498,7 @@ function stayUndo(kid,sk){
   delete _staySaid[k];
   if(r.dates&&r.dates.length){
     r.dates.forEach(function(d){ setSchedOverride(d,kid,function(v){ if(v.added) delete v.added[sk]; }); });
+    _stayMark(kid,sk,r.dates,false);   // STAYDAYS
     if(_stayThisWeek(r.dates)&&typeof _rlwCurrDoor==="function"){ const s=_staySubj(kid,sk)||{}; _rlwCurrDoor("\u{1F3AF} "+(s.display||sk)+": extra day taken back",[{kid:kid,sk:sk}],[],{toast:false}); }
   }else if(r.goalWas!==undefined) staySetGoal(kid,sk,r.goalWas);
   _stayBump++; if(typeof renderAll==="function") renderAll();
