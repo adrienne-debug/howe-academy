@@ -11096,9 +11096,82 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var body = lbMorning(L) + '\n' + (o.strip ? '<div style="flex-shrink:0;">' + o.strip + '</div>\n' : '') + lbCard(lbTaskList(L, o.tasks)) + '\n' + (o.word ? lbSightWord(L, o.word) + '\n' : '') + lbLearned(L) + '\n' + lbClose(L) + '\n';
     return lbPage(wd + " — Daily page", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), wd, lbEsc(o.date || ""), "Week " + o.wn, body, [lbEsc(o.name) + " · " + wd, "Week " + o.wn]);
   }
-  // ── the week overview: each school day's own cards, and a goal for the week ──
+  // NBLIBWK_START — 🗓️ 🏁 the library notebook's week page and end-of-week page filled out (Andrew 2026-12-15, after walking the
+  // builder as a new kid: "yes" to the fix order — step 4, "Fill out the week and end-of-week pages"; the walk found "week page has
+  // no last-week stats/pace; end page has no skill check", which the grade notebooks have had all along). Three parts, each from what
+  // the app already hands every notebook — nothing is made up, and a part with nothing to show is left off or says so:
+  //   · last week's stats (ctx.prevSummary — the archive's check-offs): days done, jobs done, how much was finished, what carried over
+  //   · the pace check (ctx.pace — each subject's real progress and ahead / on track / behind)
+  //   · the end-of-week skill check: this week's own subjects from the board, one row each, the child circles how it went
+  // Only lbWeekPage and lbEndPage draw them; the colours are the library's own, so a picked look recolours them with the rest of the page.
+  var LB_WK_META = { "Morning Notebook": 1, "Closing Notebook": 1, "Drills": 1, "Mastery": 1 };   // not subjects (the app's own list, haPrevWeekSummary)
+  function lbWkNum(v) { return (typeof v === "number" && isFinite(v)) ? String(Math.max(0, Math.round(v))) : "–"; }
+  function lbWkList(v) { return (Array.isArray(v) ? v : []).map(function (x) { return String(x == null ? "" : x).trim(); }).filter(Boolean); }
+  // last week's stats: four numbers and the subjects finished / still going. Week 1 has no last week; no check-offs yet → one line saying so.
+  function lbWkStats(L, prev, wn) {
+    if (!(wn > 1)) return "";
+    var T = lbT(), head = lbLabel("Last week — Week " + (wn - 1));
+    if (!prev || typeof prev !== "object" || prev.tasks_total == null) {
+      return lbCard(head + '<div style="font-size:' + L.small + 'px;color:' + LB_MUTED + ';line-height:1.4;">Last week’s numbers show here once the week’s cards are ticked off in the app.</div>');
+    }
+    var box = function (num, lbl) { return '<div style="flex:1;min-width:0;background:' + T.GP + ';border:1.5px solid ' + T.GL + ';border-radius:8px;padding:4px 6px;text-align:center;"><div style="font-family:\'Fraunces\',serif;font-size:' + (L.young ? 21 : 19) + 'px;font-weight:700;color:' + T.GD + ';line-height:1.05;">' + num + '</div><div style="font-family:\'DM Mono\',monospace;font-size:8px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:' + T.GM + ';margin-top:1px;">' + lbl + '</div></div>'; };
+    var boxes = '<div style="display:flex;gap:7px;">' + box(lbWkNum(prev.days_done), L.young ? "Days all done" : "Days done") + box(lbWkNum(prev.tasks_done) + '<span style="font-size:12px;color:' + LB_MUTED + ';"> of ' + lbWkNum(prev.tasks_total) + '</span>', L.young ? "Jobs done" : "Tasks done") +
+      box(lbWkNum(prev.pct) + "%", L.young ? "Finished" : "Completion") + box(lbWkNum(prev.carried_over), L.young ? "Left over" : "Carried over") + '</div>';
+    var chip = function (txt, done) { return '<span style="display:inline-block;font-size:' + (L.young ? 10.5 : 9.5) + 'px;font-weight:600;line-height:1.2;color:' + (done ? T.GOLDD : LB_MUTED) + ';background:' + (done ? "#f0fdfa" : "#fff") + ';border:1px ' + (done ? "solid " + T.GM : "dashed " + T.GL) + ';border-radius:20px;padding:1px 8px;margin:3px 4px 0 0;">' + (done ? "✓ " : "… ") + lbEsc(txt) + '</span>'; };
+    var done = lbWkList(prev.subjects_done), going = lbWkList(prev.subjects_behind), most = 10;
+    var shown = done.slice(0, most).map(function (x) { return chip(x, true); }).concat(going.slice(0, Math.max(0, most - done.length)).map(function (x) { return chip(x, false); }));
+    var more = done.length + going.length - shown.length;
+    var chips = shown.length ? '<div style="margin-top:2px;">' + shown.join("") + (more > 0 ? '<span style="font-size:9px;color:' + LB_MUTED + ';">+ ' + more + ' more</span>' : '') + '</div>' +
+      (going.length ? '<div style="font-size:8.5px;color:' + LB_MUTED + ';margin-top:3px;">✓ all done &nbsp;·&nbsp; … still going</div>' : '') : '';
+    return lbCard(head + boxes + chips);
+  }
+  // the pace check: a bar and a word for each subject the app tracks (six at most, as in the grade notebooks); none tracked → no card
+  function lbWkPace(L, pace) {
+    var T = lbT();
+    var rows = (Array.isArray(pace) ? pace : []).filter(function (p) { return p && String(p.subject == null ? "" : p.subject).trim(); }).slice(0, 6);
+    if (!rows.length) return "";
+    var html = rows.map(function (p) {
+      var pct = Math.max(0, Math.min(100, Math.round(Number(p.pct) || 0))), st = p.status === "ahead" ? "ahead" : p.status === "behind" ? "behind" : "on";
+      var word = st === "ahead" ? "Ahead" : st === "behind" ? (L.young ? "Keep going" : "Behind") : "On track";
+      var badge = st === "ahead" ? 'background:' + T.GOLD + ';color:#fff;border:1px solid ' + T.GOLD + ';' : st === "behind" ? 'background:#fff;color:' + LB_INK + ';border:1px dashed ' + LB_MUTED + ';' : 'background:' + T.GP + ';color:' + T.GOLDD + ';border:1px solid ' + T.GL + ';';
+      return '<div style="display:flex;align-items:center;gap:8px;padding:2.5px 0;break-inside:avoid;">' +
+        '<div style="flex-shrink:0;width:' + (rows.length > 3 ? 104 : 150) + 'px;font-size:' + (L.small - 0.5) + 'px;font-weight:700;color:' + LB_INK + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + lbEsc(String(p.subject).trim()) + '</div>' +
+        '<div style="flex:1;min-width:0;height:8px;border-radius:5px;background:' + T.GP + ';border:1px solid ' + T.GL + ';overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (st === "behind" ? LB_MUTED : st === "ahead" ? T.GOLD : T.GM) + ';"></div></div>' +
+        '<div style="flex-shrink:0;width:27px;text-align:right;font-family:\'DM Mono\',monospace;font-size:8.5px;color:' + LB_MUTED + ';">' + pct + '%</div>' +
+        '<div style="flex-shrink:0;width:' + (L.young ? 62 : 52) + 'px;text-align:center;font-family:\'DM Mono\',monospace;font-size:7.5px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;border-radius:20px;padding:1px 0;' + badge + '">' + word + '</div></div>';
+    }).join("");
+    return lbCard(lbLabel(L.young ? "How I’m doing — my pace" : "Pace check — where I stand this week") + '<div style="' + (rows.length > 3 ? 'column-count:2;column-gap:22px;' : '') + '">' + html + '</div>');
+  }
+  // the week's own subjects for the skill check: the board's cards by name, the ones met most first (then in the order they come), not the notebook cards
+  function lbWkSkills(days, byDay, most) {
+    var n = {}, order = [];
+    (days || []).forEach(function (d) { ((byDay || {})[d] || []).forEach(function (t) {
+      var b = lbTaskBits(t && t.title), k = b[1];
+      if (!k || LB_WK_META[k]) return;
+      if (!n[k]) { n[k] = { name: k, emoji: b[0], c: 0, at: order.length }; order.push(n[k]); }
+      n[k].c++;
+    }); });
+    return order.sort(function (a, b) { return (b.c - a.c) || (a.at - b.at); }).slice(0, most);
+  }
+  // the skill check: one row a subject, three circles. No cards on the board → rows to write the subjects in.
+  function lbSkillCheck(L, list) {
+    var T = lbT(), cols = L.young ? ["😀 Got it", "🙂 Still learning", "😟 Need help"] : ["Got it", "Working on it", "Need help"];
+    var h = L.young ? 25 : 21, dot = '<span style="display:inline-block;width:' + (L.young ? 17 : 14) + 'px;height:' + (L.young ? 17 : 14) + 'px;border:1.6px solid ' + T.GM + ';border-radius:50%;background:#fff;vertical-align:middle;"></span>';
+    var cell = 'flex-shrink:0;width:' + (L.young ? 104 : 92) + 'px;text-align:center;';
+    var head = '<div style="display:flex;align-items:center;border-bottom:1.5px solid ' + T.GL + ';padding-bottom:2px;"><div style="flex:1;"></div>' +
+      cols.map(function (c) { return '<div style="' + cell + 'font-family:\'DM Mono\',monospace;font-size:' + (L.young ? 9 : 8) + 'px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:' + T.GM + ';">' + c + '</div>'; }).join("") + '</div>';
+    var row = function (name) { return '<div style="display:flex;align-items:center;height:' + h + 'px;border-bottom:1px solid ' + T.GP + ';">' +
+      '<div style="flex:1;min-width:0;font-size:' + L.taskText + 'px;font-weight:600;color:' + LB_INK + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + name + '</div>' +
+      cols.map(function () { return '<div style="' + cell + '">' + dot + '</div>'; }).join("") + '</div>'; };
+    var blank = '<span style="display:inline-block;width:70%;border-bottom:1.5px solid ' + T.GL + ';height:' + (h - 8) + 'px;"></span>';
+    var rows = list.length ? list.map(function (x) { return row((x.emoji ? lbEsc(x.emoji) + " " : "") + lbEsc(x.name)); }).join("") : [0, 1, 2, 3].map(function () { return row(blank); }).join("");
+    return lbCard(lbLabel(L.young ? "How did each one go? Circle one in each row" : "Skill self-check — circle one per row") +
+      (list.length ? '' : '<div style="font-size:10px;color:' + LB_MUTED + ';margin-bottom:2px;">Write this week’s subjects, then circle one in each row.</div>') + head + rows);
+  }
+  // ── the week overview: last week's stats, each school day's own cards, the pace check, and a goal for the week ──
   function lbWeekPage(o) {
     var L = lbLv(o.band), T = lbT();
+    var stats = lbWkStats(L, o.prev, o.wn), pace = lbWkPace(L, o.pace);
     var cols = o.days.map(function (day) {
       var list = o.byDay[day] || [], most = L.young ? 9 : 12, shown = list.slice(0, most);
       var rows = shown.map(function (t) { var b = lbTaskBits(t.title); return '<div style="font-size:' + (L.young ? 11.5 : 10) + 'px;color:' + LB_INK + ';line-height:1.3;padding:2.5px 0;border-bottom:1px solid ' + T.GP + ';">' + (b[0] ? lbEsc(b[0]) + " " : "") + lbEsc(b[1]) + '</div>'; }).join("") +
@@ -11112,20 +11185,22 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       : '<div style="flex:1;min-height:0;font-size:12px;color:' + LB_MUTED + ';">No school days on the calendar this week.</div>';
     var goal = lbCard('<div style="font-size:' + L.text + 'px;font-weight:700;color:' + LB_INK + ';">' + (L.young ? "This week I want to…" : "My goals for this week") + '</div>' + lbLines(L.young ? 2 : 3, L.line));
     return lbPage("My week — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), L.young ? "My week" : "The week ahead", "Week " + o.wn, lbEsc(o.weekDates || ""),
-      lbLabel(L.young ? "My jobs this week" : "What’s on the board") + '\n' + grid + '\n' + goal + '\n', [lbEsc(o.name) + " · My week", "Week " + o.wn]);
+      (stats ? stats + '\n' : '') + lbLabel(L.young ? "My jobs this week" : "What’s on the board") + '\n' + grid + '\n' + (pace ? pace + '\n' : '') + goal + '\n', [lbEsc(o.name) + " · My week", "Week " + o.wn]);
   }
-  // ── the end of the week: looking back ──
+  // ── the end of the week: the skill check, then looking back ──
   function lbEndPage(o) {
     var L = lbLv(o.band), T = lbT();
     var q = function (txt, n) { return lbCard('<div style="font-size:' + L.text + 'px;font-weight:700;color:' + LB_INK + ';">' + txt + '</div>' + lbLines(n, L.line)); };
+    var skill = lbSkillCheck(L, lbWkSkills(o.days, o.byDay, L.young ? 6 : 8));
     var body = L.young
-      ? q("The best part of my week was…", 2) + '\n' + q("Something that was hard:", 1) + '\n' +
+      ? skill + '\n' + q("The best part of my week was…", 2) + '\n' + q("Something that was hard:", 1) + '\n' +
         lbCard('<div style="font-size:' + L.text + 'px;font-weight:700;color:' + LB_INK + ';">Draw your favorite part of the week</div><div style="flex:1;min-height:0;"></div>', true) + '\n' + q("Next week I want to…", 1) + '\n'
-      : q("The best part of my week", 2) + '\n' + q("Something that was hard — and what I did about it", 3) + '\n' + q("Something I’m proud of", 2) + '\n' +
+      : skill + '\n' + q("The best part of my week", 2) + '\n' + q("Something that was hard — and what I did about it", 3) + '\n' + q("Something I’m proud of", 2) + '\n' +
         q("One thing I want to get better at next week", 2) + '\n' + '<div style="flex:1;min-height:0;"></div>\n';
     return lbPage("End of week — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), L.young ? "My week — looking back" : "Looking back", "Week " + o.wn, lbEsc(o.weekDates || ""),
       body, [lbEsc(o.name) + " · End of week", "Week " + o.wn]);
   }
+  // NBLIBWK_END
   // ── the parent guide's first page: what printed this week, and where each page's settings live ──
   function lbGuidePage(o) {
     var rows = o.lines.map(function (l) { return '<div style="display:flex;gap:8px;font-size:11.5px;line-height:1.45;color:' + LB_INK + ';padding:3px 0;border-bottom:1px solid ' + lbT().GP + ';"><span style="flex-shrink:0;width:22px;">' + l[0] + '</span><span>' + l[1] + '</span></div>'; }).join("");
@@ -11244,7 +11319,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var built = function (key) { return LB_PAGES.some(function (p) { return p.key === key && lbHas(p.lib, band) && p.fits.indexOf(band) >= 0; }); };
     var xp = function (key) { return built(key) && cat.some(function (p) { return p.key === key; }) && xpOn(ctx, key); };
     var parts = [], guide = [], day0 = days[0] || "monday";
-    parts.push(nbTag(ctx, lbWeekPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, dates: dates, byDay: byDay }), day0, "My week"));
+    parts.push(nbTag(ctx, lbWeekPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, dates: dates, byDay: byDay, prev: ctx.prevSummary, pace: ctx.pace }), day0, "My week"));   // NBLIBWK
     guide.push(["🗓️", "My week — the week’s cards from the board, and a goal."]);
     var xpDone = [], en0 = function (h) { return String(h).split("Howe Academy · ").join(""); };   // the shared pages' school word: the library notebook is any family's
     var L = lbLv(band), young = !!L.young, month = days.length ? monthFromDate(dates[days[0]] || "") : "";
@@ -11282,7 +11357,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
-    parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates }), "last", "End of week"));
+    parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
     var parent = [lbGuidePage({ band: band, name: name, wn: wn, weekDates: weekDates, lines: guide })];
