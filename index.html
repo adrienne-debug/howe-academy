@@ -659,6 +659,8 @@ body.kioskr .kkl .mr-step .kkd-at{order:2;flex:0 0 auto;font-size:clamp(14px,min
 body.kioskr .kkevt-btn{display:inline-block;max-width:min(36vw,440px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top;margin-top:3px;padding:4px 14px;border:0;border-radius:99px;background:#a5b4fc;color:var(--header);font-family:inherit;font-size:inherit;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 body.kioskr .kkevt-btn:active{opacity:.65}
 body.kioskr.kklk .kkevt-btn{background:var(--lk-logo);color:var(--lk-bar)}
+body.kioskr .kkevt-n{display:inline-block;min-width:1.5em;margin-left:7px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:var(--header);color:#fff;text-align:center}
+body.kioskr.kklk .kkevt-n{background:var(--lk-bar);color:var(--lk-logo)}
 #kkevt-sheet{display:none}
 body.kioskr #kkevt-sheet.on{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;align-items:center;justify-content:center;padding:14px;background:rgba(17,24,39,.55)}
 body.kioskr #kkevt-sheet .kkevt-box{width:100%;max-width:640px;max-height:100%;overflow-y:auto;box-sizing:border-box;background:#fff;color:#1a1a1a;border-radius:20px;padding:16px 20px;font-family:'DM Sans',sans-serif}
@@ -7312,8 +7314,11 @@ function kkDoneTimes(k,html){
 // we have events or have plans like that … they show up like a little button on the top of the console that maybe even says like
 // what the event is, but then they can click it and it's a little pop-up that gives all the details so the kids can quickly see
 // for the day what is going to be happening"). On the General Console only (_kioskR), the bar's middle — the empty line under the
-// app's name — holds one button on a day that has a calendar event: its picture, its name and its time; with more than one, the
-// first by time and "+2 more". No event today → no button and the bar is drawn exactly as before. A tap opens one box over the
+// app's name — holds one button on a day that has a calendar event. It reads "Today's events" with a small round number beside
+// it, how many there are (his follow-up the same afternoon, seeing it live: "I do like where the events are added on the console,
+// but I think I would just like it to say today's events and maybe like a little number beside it that says how many things there
+// are … there was an activity and there was Polar. So, there would be like a little two"). The names are in the box, not on the
+// button. No event today → no button and the bar is drawn exactly as before. A tap opens one box over the
 // screen with every event of today: name, time (and end), whose it is when it is not the family's, and the event's own details —
 // EVDET's list, with its "Be there" / "Leave by" lines. Any event the calendar holds for today, not one kind: calEventsOn's own
 // rules decide (one waiting for Mom's yes is not shown; a ✨ surprise shows only its hint, as on the calendar). READS ONLY —
@@ -7330,9 +7335,7 @@ function kkEvtWhen(e){
 function kkEvtBtnHTML(){
   try{
     const evs=kkEvtToday(); if(!evs.length) return "";
-    const e=evs[0];
-    return '<div class="kkp-sub"><button class="kkevt-btn" onclick="kkEvtOpen()">'+esc(e.emoji||"\u{1F389}")+' '+esc(e.title||"Event")+
-      (evs.length>1?' +'+(evs.length-1)+' more':(e.time?' \u00B7 '+esc(e.time):''))+'</button></div>';
+    return '<div class="kkp-sub"><button class="kkevt-btn" onclick="kkEvtOpen()">Today\u2019s events<span class="kkevt-n">'+evs.length+'</span></button></div>';
   }catch(x){ return ""; }
 }
 function kkEvtSheetHTML(){
