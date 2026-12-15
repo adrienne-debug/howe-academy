@@ -65,7 +65,7 @@ const J = x => JSON.stringify(x), clone = x => x == null ? x : JSON.parse(J(x));
 // HHTABS (one Household row with ⋯ More, 2026-12-08) rebuilt the chip row after this; this test checks KITCHENROOM as built, so its
 // worlds run on the tree minus HHTABS (test_house_tabs_more.js checks the new row and that 🗺 Rooms ▸ Kitchen is still the way in).
 const HHT = require(path.join(__dirname, "test_fixtures", "house_tabs_out.js"));
-const NFR = require(path.join(__dirname, "test_fixtures", "newfam_ramp_out.js"));   // NFRAMP (🌱 Start light, one bundle with HHTABS 2026-12-08): taken out too
+const NFR = require(path.join(__dirname, "test_fixtures", "newfam_ramp_out.js"));   // REVIEWCAP (🧮 reviews a day, 2026-12-14): review_cap_out takes it out on the stripped-tree check   // NFRAMP (🌱 Start light, one bundle with HHTABS 2026-12-08): taken out too
 const CLEAN_IDX = NFR.out(HHT.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))), CLEAN_HJS = NFR.outHouse(HHT.outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));
 let IDX_SRC = process.env.KR_INDEX ? fs.readFileSync(process.env.KR_INDEX, "utf8") : CLEAN_IDX, HJS = process.env.KR_HOUSE ? fs.readFileSync(process.env.KR_HOUSE, "utf8") : CLEAN_HJS;
 if (process.env.KR_FAULT) { const f = FAULTS[+process.env.KR_FAULT - 1]; const s = f[1] === "i" ? IDX_SRC : HJS;
@@ -135,7 +135,7 @@ console.log("── E0 · the app before: this tree with KITCHENROOM taken out �
 { let mb = ""; try { mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch (e) {}
   const show = f => { try { return cp.execSync("git show " + mb + ":" + f, { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { return null; } };
   const BI = mb ? show("index.html") : null, BH = mb ? show("house.js") : null;
-  if (BI && BH) ok("stripped index.html and house.js == the tree the branch grew from (" + mb.slice(0, 8) + "), byte for byte", HWAVE.out(MEDSO(WPO(HPO(CGX(require(path.join(__dirname, "test_fixtures", "shower_late_out.js")).out(B_IDX_SRC)))))) === HWAVE.out(MEDSO(WPO(HPO(CGX(KR.out(BI)))))) && HWAVE.outHouse(CGX(PTO(B_HJS))) === HWAVE.outHouse(CGX(KR.out(BH))), [CGX(B_IDX_SRC).length, CGX(KR.out(BI)).length, CGX(B_HJS).length, CGX(KR.out(BH)).length]);
+  if (BI && BH) ok("stripped index.html and house.js == the tree the branch grew from (" + mb.slice(0, 8) + "), byte for byte", HWAVE.out(MEDSO(WPO(HPO(CGX(require(path.join(__dirname, "test_fixtures", "shower_late_out.js")).out(require(path.join(__dirname, "test_fixtures", "review_cap_out.js")).out(B_IDX_SRC))))))) === HWAVE.out(MEDSO(WPO(HPO(CGX(KR.out(BI)))))) && HWAVE.outHouse(CGX(PTO(B_HJS))) === HWAVE.outHouse(CGX(KR.out(BH))), [CGX(B_IDX_SRC).length, CGX(KR.out(BI)).length, CGX(B_HJS).length, CGX(KR.out(BH)).length]);
   else console.log("  (merge base not readable here, compare skipped)");
   ok("stripped: no KITCHENROOM left; the old chip's page (hhKitchenHTML) is back in index.html", !/KITCHENROOM|krRoomHTML|krLand/.test(B_IDX_SRC + B_HJS) && /function hhKitchenHTML\(\)\{/.test(B_IDX_SRC)); }
 
