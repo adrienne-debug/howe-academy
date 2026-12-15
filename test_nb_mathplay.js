@@ -13,7 +13,8 @@
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
 // The engine and its own four kinds only: later ask kinds (each in its own `// NB_MP_<NAME>_START … _END` block after the engine,
 // e.g. NB_MP_BONDS) are taken out here and checked by their own tests (test_nb_mp_bonds.js …), so these checks stay the engine’s.
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
+// NBLIB_MP (2026-12-15, test_nblib_mp.js) puts the page in the 📚 library notebooks with the engine's own functions: taken out first.
+const SRC = require("./test_fixtures/nblib_mp_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")).replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

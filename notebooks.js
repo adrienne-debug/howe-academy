@@ -11227,8 +11227,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var read = lr3Week(ctx, days, { k: "gn", wn: wn, dates: dates }), num = lntWeek(ctx, days);   // the two ladders on the same school days as the daily pages, in the starter's look
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, days, dates), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
     var sk = skLibWeek(ctx, band, days);   // 📖 ✏️ NBSKILL: the Daily skills page (3rd–4th and up), or null
+    var mpl = (typeof lbMpWeek === "function") ? lbMpWeek(ctx, days, kid, wn, xp("mathPlay")) : null;   // 🎲 NBLIB_MP: the week's Math play asks, or null
     days.forEach(function (day) {
-      var strip = xpStrip(pagesForDay(ctx, kid, day, cat), T.GM, T.GP, LB_INK);
+      var strip = xpStrip(pagesForDay(ctx, kid, day, (typeof lbMpCat === "function") ? lbMpCat(cat, mpl) : cat), T.GM, T.GP, LB_INK);   // NBLIB_MP: no strip line for a Math play page that does not print
       parts.push(nbTag(ctx, lbDailyPage({ band: wb, name: name, grade: grade, wn: wn, day: day, date: dates[day], tasks: byDay[day], strip: strip, word: words && words.days[days.indexOf(day)] }), day, "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[day];
       if (dgd) parts.push(nbTag(ctx, dgStudentPage("lib", dgd, wn, dgTitle), day, dgTitle));
@@ -11242,6 +11243,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (num) { parts.push(nbTag(ctx, nbSayTag(ctx, slNumPage(wn, weekDates, num), num), "week", "Number thinking")); guide.push(["🔢", "Number thinking — " + num.items.length + " question" + (num.items.length === 1 ? "" : "s") + " (" + ladEsc(num.items[0].label) + "), answers at the back (the Ladders card)."]); }
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
+    if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates }), "last", "End of week"));
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -11249,7 +11251,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var dgAns = dgAnswerPagesHtml("lib", dgPlan, wn, dgTitle); if (dgAns) parent.push(dgAns);
     if (num) parent.push(slNumKey(wn, weekDates, num));
     if (sk) parent.push(skKeyPage({ wn: wn, weekDates: weekDates, days: days, byDay: sk.byDay }));   // NBSKILL
-    var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "");
+    if (mpl) parent.push(lbMpAnswers({ wn: wn, weekDates: weekDates }, mpl));   // 🎲 NBLIB_MP: what a right one looks like
+    var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
       parent: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Parent Guide — Week " + wn, parent.join("\n\n\n")), css) };
     if (read) lr3Finish(out, read, weekDates);   // its CSS, the answer page, the place to save
@@ -11424,6 +11427,41 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return { key: l.key, emoji: l.row[0], row: l.row.slice(), colors: [p.main, p.accent, p.wash], label: l.label };
   };
   // NBLOOKS_END
+  // NBLIB_MP_START — 🎲 the weekly Math play page in the 📚 library notebooks (Andrew 2026-12-15, "go with all of it", the math lane's
+  // follow-up: "Math play in library notebooks = later slice"). A child in a library notebook who is on the 🧮 Math Fluency Path
+  // gets the Pre-K engine's page (NB_MATHPLAY mpWeek: one ask a day, stages 1–8) in the library look, and its answers in the parent
+  // guide. A switch on the Notebook tab's Extra pages (key mathPlay). Off the path / switched off = every page byte for byte.
+  // Writes nothing. More: NOTES_notebook_hub_blocks.md § NBLIB_MP.
+  if (typeof LB_PAGES === "object" && typeof LB_TYPES === "object") {   // (a test that cuts NBLIB out keeps this block inert)
+    LB_PAGES.push({ key: "mathPlay", label: "Math play", emoji: "🎲", fits: LB_SCHOOL, on: LB_SCHOOL, xp: true, lib: LB_SCHOOL, how: "week", from: "the 🧮 Math Fluency Path" });
+    Object.keys(LB_TYPES).forEach(function (t) { EXTRA_PAGE_CATALOG[t] = lbXpCatalog(LB_TYPES[t].band); });
+  }
+  // this week's asks (mpWeek's answer), or null: the page is switched on (xpOk) and the child is on the path
+  // (the asks' column on the library page is 905 px, measured 2026-12-15 in headless Chrome: the engine's 883 px room rule holds)
+  function lbMpWeek(ctx, days, kid, wn, xpOk) { return xpOk ? mpWeek(ctx, days, kid, wn) : null; }
+  // the strip on the daily pages never names the page when it does not print
+  function lbMpCat(cat, w) { return w ? cat : cat.filter(function (p) { return p.key !== "mathPlay"; }); }
+  var LB_MP_VARS = function () { var T = lbT(); return "--ju-dark:" + T.GD + ";--ju-deep:" + T.GM + ";--ju-mid:" + T.GM + ";--ju-light:" + T.GL + ";--ju-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; };
+  function lbMpPage(o, w, ctx) {
+    var body = '<div class="mp-body" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:0;' + LB_MP_VARS() + '">\n' +
+      '  <div class="mp-how">🎲 One a day. A grown-up or the 🔊 reads it. Do it right in the box.</div>\n' +
+      '  <div class="mp-asks">\n' + w.asks.map(function (a, i) { return mpAskHtml(a, i + 1, ctx); }).join("\n") + '\n  </div>\n</div>\n';
+    return lbPage("Math Play — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Math Play", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Math Play", "Week " + o.wn]);
+  }
+  function lbMpAnswers(o, w) {
+    var rows = w.asks.map(function (a) {
+      return '<div class="mp-key"><span class="mp-key-d">' + a.dayName.slice(0, 3) + '</span><div><span class="mp-key-a">' + MP_ESC(a.b.say) + '</span> <span class="mp-key-r">— ' + MP_ESC(a.b.guide) + '</span></div>' +
+        '<span class="mp-key-w">' + (a.current ? "this stage" : "look back · stage " + a.cardStage) + '</span></div>';
+    }).join("\n");
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + LB_MP_VARS() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';"><b>One a day.</b> Read the day’s ask aloud (or your child taps its 🔊 on the tablet), then let them do it on their own. Nothing on the page is filled in, and there is more than one right way to show it: look for the amount or the number, not neatness. If it is off, count it together and let your child fix it, rather than doing it for them.</div>') + '\n' +
+      lbCard(lbLabel("What a right one looks like · " + mpWhere(w)) + rows) + '\n' +
+      '<div style="flex-shrink:0;font-size:10.5px;color:' + LB_MUTED + ';line-height:1.45;">The numbers come from ' + MP_ESC(w.title || "the Math Fluency Path") + ' (change the stage on the unit). Turn the page off on the Notebook tab: 📄 Extra pages ▸ 🎲 Math play.</div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Math Play", "Parent guide · for the grown-up", "Math Play — what a right one looks like", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  function lbMpGuide(w) { return ["🎲", "Math play — one ask a day from " + MP_ESC(w.title || "the 🧮 Math Fluency Path") + " (stage " + w.stage + (w.label ? ", " + MP_ESC(w.label) : "") + "), what a right one looks like at the back (Notebook tab ▸ Extra pages)."]; }
+  // NBLIB_MP_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {

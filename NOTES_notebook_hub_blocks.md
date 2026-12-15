@@ -979,8 +979,24 @@ Test `test_nb_mp_up.js`.
 - `shows`: the numbers the art prints, so a kid on a custom route without those numerals loses the ask (the engine's rule).
   The fraction kinds print no whole numbers but 0 and 1, so `shows: []`.
 - Stages 1–5 and every school-age notebook print byte for byte (no facts or fractions card below stage 6).
-- Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). Opening Math play to the 📚 library notebooks
-  is a later slice.
+- Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). The 📚 library notebooks got it in NBLIB_MP
+  (2026-12-15).
+
+## NBLIB_MP
+
+(New block, 2026-12-15.) Andrew 2026-12-15, "go with all of it" — the math lane's follow-up "Math play in library notebooks".
+Test `test_nblib_mp.js`; fixture `test_fixtures/nblib_mp_out.js` (nb_skill_out.js runs it first for the older library tests).
+
+- **notebooks.js** (`// NBLIB_MP_START`, right after `NBLOOKS_END`): a `mathPlay` entry in `LB_PAGES` (the four school bands,
+  switchable, suggested on, built), so every 📚 library type's Extra pages list ends with 🎲 Math play (nothing saved = on).
+- Five marked lines in `generateLibrary`: the week's asks (`lbMpWeek` → the engine's own `mpWeek`, unchanged), the daily strip
+  leaves Math play out when the page does not print, the page right before End of week (`nbTagXp`, its own day ticks), its
+  answers page in the parent guide and a guide line, and the engine's `MP_CSS`.
+- The page prints only for a child on the 🧮 Math Fluency Path (ctx.mathPlay, the app's `nbMathPlayCtx`, already handed to every
+  notebook) with both switches on: the Extra pages switch, and the Pre-K card's `notebookSettings/<kid>/mathPlay` (left as it was).
+- Library look: `lbPage` header and footer, the engine's asks with the `--ju-*` colours mapped to the starter's slate / teal.
+  The asks' column measures 905 px, so the engine's 883 px room rule holds (no new room rule).
+- Off the path, or switched off: every page byte for byte. Built-in notebooks and Pre-K looks: byte for byte. index.html unchanged.
 
 ## ROUTESEE
 
