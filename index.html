@@ -70203,6 +70203,11 @@ function gvTogglePast(){ gvShowPast=!gvShowPast; gvEdit=null; renderAll(); }
 // subject reads "paused"; a subject with no plan date shows nothing. A Mom-only toolbar toggle,
 // "Sort by end date", orders the columns earliest-ending first — in memory only, remembered per device
 // (HA_LS "ha_gv_endsort"), never written to Firebase. Read-only feature: it writes nothing anywhere.
+// GRIDENDLIVE (her "Yes, fix it" 2026-12-15; Sara's report): the date is the LAST LESSON ON THE GRID's own live column
+// (gvDerivedColumn — the same cells drawn below the header), not the date saved at the last lay-out. Live 2026-12-15:
+// Andrew's phonics read "ends May 18 · 3 behind" — the stamp from Nov 12 — while the Grid's cells put Lesson 170 on
+// June 2 (missed days and days off since had moved every cell; the stamp only moves on a lay-out). The saved date is
+// still the gate (no plan date → no line) and the fallback when the column cannot be projected.
 let gvEndSort=false; try{ gvEndSort=HA_LS.getItem("ha_gv_endsort")==="1"; }catch(e){}
 function gvEndSortOn(){ return !!gvEndSort&&momHere(); }
 function gvEndSortToggle(){ if(!momHere()) return; gvEndSort=!gvEndSort; try{ HA_LS.setItem("ha_gv_endsort",gvEndSort?"1":"0"); }catch(e){} gvEdit=null; renderAll(); }
@@ -70216,6 +70221,15 @@ function gvEndFmt(iso){
 // with planPace's own key (today + last edit + check-offs), so the header line, the lane header
 // and the sort comparator all share one lookup.
 let _geCache={key:"",at:0,map:{}};
+function gvEndLiveISO(kid,sk){
+  try{
+    if(typeof gvDerivedColumn!=="function") return "";
+    const d=gvDerivedColumn(kid,sk); if(!d||d.err||!d.byDate) return "";
+    const f=(typeof gvFilled==="function")?gvFilled:function(v){ return !!(v&&v!=="\u2014"&&String(v).trim()); };
+    let k=""; Object.keys(d.byDate).forEach(function(ds){ const e=d.byDate[ds]; if(e&&(f(e.text)||e.extra)&&ds>k) k=ds; });
+    return k;
+  }catch(e){ return ""; }
+}
 function gvEndInfo(kid,sk){
   const z={iso:"",text:"",color:"",behind:0,ahead:0};
   try{
@@ -70225,7 +70239,8 @@ function gvEndInfo(kid,sk){
     const s=(((currData||{}).subjects||{})[kid]||{})[sk]; let r=z;
     if(s&&s.paused) r={iso:"",text:"paused",color:"#6b7280",behind:0,ahead:0};
     else if(s&&s.pacing&&s.pacing.builtThrough){
-      const iso=String(s.pacing.builtThrough);
+      const _lv=gvEndLiveISO(kid,sk);                                    // GRIDENDLIVE: a live column that still holds a lesson from today on wins
+      const iso=(_lv&&_lv>=cbTodayISO())?_lv:String(s.pacing.builtThrough);
       const p=(typeof planPace==="function"&&planPace(kid,sk))||{}; const behind=parseInt(p.behind,10)||0, ahead=parseInt(p.ahead,10)||0;
       let text="ends "+gvEndFmt(iso), color="var(--muted)";
       if(behind>0){ text+=" · "+behind+" behind"; color="#b45309"; }

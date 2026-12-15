@@ -92,6 +92,7 @@ function world(o) {
   ].join("\n");
   vm.createContext(ctx);
   new vm.Script(CURRWORDS + "\n" + CODE).runInContext(ctx);
+  vm.runInContext('if(typeof gvEndLiveISO==="function") gvEndLiveISO=function(){ return ""; };', ctx); // GRIDENDLIVE (2026-12-15): this file pins end dates by hand (pacing.builtThrough); the live-column date has its own cases in test_grid_enddates.js
   ctx._lessons = lessons; ctx._dns = dns;
   return ctx;
 }
