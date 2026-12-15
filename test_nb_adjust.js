@@ -26,15 +26,16 @@ ok("no kid or family names", !/\b(lincoln|ellis|lucy|julian|caleb|howe|adrienne|
 ok("no 🔀 in index.html", src.indexOf("\u{1F500}") < 0);
 ok("one db write in the block, inside nbAdjSave, one targeted path under notebookSettings/<kid>", (code.match(/db\.ref\(/g) || []).length === 1 && /db\.ref\("notebookSettings\/"\+kid\+"\/"\+path\)\.set\(/.test(code) && !/\.update\(|\.remove\(|transaction/.test(code));
 const saves = code.replace("function nbAdjSave(kid,path", "").match(/nbAdjSave\(kid,[^,]+/g) || [];
-ok("nbAdjSave is called only for the strand's place and the week's picks", saves.length === 2 && saves.every((s) => /S\.cur$|"juPicks\/"\+wk$/.test(s)), saves);
+ok("nbAdjSave is called only for the strand's place and this week's pins (Daily Grams: its cursor and its pins)", saves.length === 4 && saves.every((s) => /S\.cur$|picksNode\+"\/"\+wk$|"dailyGrams\/cursor"$|"dailyGrams\/pins\/"\+wk$/.test(s)), saves);
+ok("the pins go only to juPicks or wordPicks", /const picksNode=words\?"wordPicks":"juPicks";/.test(code));
 const setFn = code.slice(code.indexOf("function nbAdjSet("), code.indexOf("function nbAdjStep("));
 ok("nbAdjSet: Mom only, and the dry-run / offline check comes before any write", /^function nbAdjSet\(kid,sub,prompt\)\{\n  if\(!momHere\(\)\) return;/.test(setFn) && setFn.indexOf("if(!db||_dryRun())") < setFn.indexOf("nbAdjSave("));
-ok("the toggle and the card are Mom only", /function nbAdjToggle\(kid\)\{ if\(!momHere\(\)\) return;/.test(code) && /if\(!momHere\(\)\|\|typeof nbPlanKid/.test(code));
+ok("the toggle and the card are Mom only", /function nbAdjToggle\(kid\)\{ if\(!momHere\(\)\) return;/.test(code) && /function nbAdjCardHtml\(kid\)\{\n  if\(!momHere\(\)\) return "";/.test(code));
 ok("never a dialog", !/alert\(|confirm\(|prompt\(\s*["']/.test(code));
 
 // ════════════ (b) the pure steps ════════════
 console.log("(b) the pure steps");
-const S = new Function(BLK + "\nreturn {nbAdjCursorFor,nbAdjPins,nbAdjFind};")();
+const S = new Function(BLK + "\nreturn {nbAdjCursorFor,nbAdjPins,nbAdjFind,nbAdjDgPlan,nbAdjWordsView};")();
 ok("the place, same week: keeps adv and the look-back book", J(S.nbAdjCursorFor({ week: 16, idx: 3, adv: 4, fd: { was: ["A"], owe: [], done: ["B"], lb: "A" } }, 16, "idx", 9)) === J({ week: 16, adv: 4, idx: 9, fd: { was: ["A"], owe: [], done: ["B"], lb: "A" } }));
 ok("the place, a later week: adv 5, and last week's owed / done become this week's start", J(S.nbAdjCursorFor({ week: 15, idx: 3, adv: 4, fd: { was: [], owe: ["C"], done: ["B"] } }, 16, "idx", 9)) === J({ week: 16, adv: 5, idx: 9, fd: { was: ["C"], owe: ["C"], done: ["B"] } }));
 ok("the place, numbers: from", J(S.nbAdjCursorFor(null, 16, "from", 12)) === J({ week: 16, adv: 5, from: 12 }));
@@ -117,10 +118,60 @@ looks.forEach(([name, kid, extra]) => {
 
 // ════════════ (d) the wiring ════════════
 console.log("(d) the wiring");
-ok("the card goes above the week's plan on the Notebook tab, once", src.split("nbAdjCardHtml(sel)").length === 2 && /juPlanHtml=nbPlanCardHtml\(sel\);[^\n]*\n  try\{ if\(typeof nbAdjCardHtml==="function"\) juPlanHtml=nbAdjCardHtml\(sel\)\+juPlanHtml; \}catch\(e\)\{\}   \/\/ 🎛 NBADJUST/.test(src));
+ok("the card goes above the week's plan on the Notebook tab, once, after the follow notes (a notebook with no planner card gets none)", src.split("nbAdjCardHtml(sel)").length === 2 && /NB_FOLLOWDRILL_WIRE: a planner card[^\n]*\n  try\{ if\(typeof nbAdjCardHtml==="function"\) juPlanHtml=nbAdjCardHtml\(sel\)\+juPlanHtml; \}catch\(e\)\{\}   \/\/ 🎛 NBADJUST/.test(src));
 ok("right away: on a tablet, this week's copy is sent again, quietly (as NBTAUTO), one send at a time", /if\(W\.live\) nbAdjResend\(kid\);/.test(code) && /_nbtSendQuiet=true; let run; try\{ run=nbtSend\(kid\); \}finally\{ _nbtSendQuiet=false; \}/.test(code) && /if\(_nbtSendBusy\)\{ nbAdjResend\(kid\); return; \}/.test(code));
 ok("live only when the kid's notebook day is in the week being adjusted and that week is on the tablet", /live:tablet&&String\(pos\.wk\)===String\(wk\)&&typeof nbtBuilt==="function"&&!!nbtBuilt\(kid,wk\)/.test(code));
 ok("the notebook day is the 📍 bookmark on a tablet, today otherwise", /nbtBm\(kid\)/.test(code) && /let pos=\{wk:wk,day:nbtTodayDay\(\)\};/.test(code));
+
+// ════════════ (e) slice 2 (NBADJUST2): sight words + Daily Grams ════════════
+console.log("(e) slice 2: sight words and Daily Grams");
+{
+  const NBS = rd("notebooks.js");
+  const marks = NBS.split("\n").filter((l) => /NBADJUST2/.test(l));
+  ok("notebooks.js: four marked lines (Daily Grams pin, sight-word pins, the list, wordsPlan)", marks.length === 4, marks.length);
+  // without pins every notebook is byte for byte the builder without the NBADJUST2 lines
+  const base = NBS.replace("      var n = start + i; if (dg.pins && dg.pins[i] != null && parseInt(dg.pins[i], 10) > 0) n = parseInt(dg.pins[i], 10);   // 🎛 NBADJUST2: Mom's Advanced adjust pins a day (the days already done keep their Day); the run (start, adv) is unchanged\n      if (n > total) return;\n", "      var n = start + i; if (n > total) return;\n")
+    .replace(", ctx.wordPicks ? { letters: ctx.wordPicks } : null, start,", ", null, start,").split("\n").filter((l) => !/NBADJUST2/.test(l) || /juWeekPicks/.test(l)).join("\n").replace(/   \/\/ 🎛 NBADJUST2: ctx\.wordPicks[^\n]*/, "");
+  ok("the baseline has no trace of slice 2", !/NBADJUST2|wordPicks|dg\.pins|wordsPlan/.test(base));
+  const w0 = {}; (new Function("window", "document", base))(w0, undefined); const OLD = w0.HoweNotebooks;
+  const D = { monday: "December 14", tuesday: "December 15", wednesday: "December 16", thursday: "December 17", friday: "December 18" };
+  const SW = ["the", "and", "a", "to", "said", "in", "he", "I", "of", "it", "was", "you", "they", "on", "she", "is", "for", "at", "his", "but"];
+  const swItems = SW.map((x, i) => ({ id: "s" + i, subject: "Sight Words", prompt: x, status: "active", tier: "daily" }));
+  const kids = Object.keys(NB.GENERATORS);
+  const sample = (k) => ({ weekNum: "week16", weekData: { dates: D, tasks: [] }, extraPages: {}, masteryItems: swItems, wordCursor: { week: 16, idx: 4, adv: 5 },
+    dailyGrams: { book: "b", title: "Daily Grams", total: 180, cursor: { week: 16, day: 40, adv: 5, from: 10 }, ansMeta: {}, dayAns: {}, pages: { day: {}, ans: {} } } });
+  const same = kids.every((k) => { const a = NB.generate(k, sample(k)), b = OLD.generate(k, sample(k)); return a.student === b.student && a.parent === b.parent; });
+  ok("no pins: every notebook (" + kids.length + ") prints byte for byte as before", same);
+  // Daily Grams
+  ok("Daily Grams: Day 50 on Wednesday (start 40) → start 48, Monday and Tuesday keep Days 40 and 41", J(S.nbAdjDgPlan([40, 41, 42, 43, 44], null, 2, 50)) === J({ start: 48, pins: { 0: 40, 1: 41 }, only: false }));
+  ok("Daily Grams: a Day before the book can fill the week (Day 2 on Thursday) → that day only", J(S.nbAdjDgPlan([1, 2, 3, 4, 5], null, 3, 2)) === J({ start: null, pins: { 0: 1, 1: 2, 2: 3, 3: 2 }, only: true }));
+  const I = NB._internal, days = Object.keys(D);
+  const pl = I.dgWeekPlan({ book: "b", total: 180, cursor: { week: 16, day: 48, adv: 5, from: 10 }, pins: { 0: 40, 1: 41 } }, 16, days, D);
+  ok("the builder: Mon 40, Tue 41, Wed 50, Thu 51, Fri 52; the saved place is start 48", pl.days.map((d) => d.n).join() === "40,41,50,51,52" && pl.cursor.day === 48 && pl.cursor.adv === 5, [pl.days.map((d) => d.n), pl.cursor]);
+  const nx = I.dgWeekPlan({ book: "b", total: 180, cursor: pl.cursor }, 17, days, D);
+  ok("next week carries on one a day: 53 … 57", nx.days.map((d) => d.n).join() === "53,54,55,56,57", nx.days.map((d) => d.n));
+  // sight words, through the builder's own wordsPlan
+  const wctx = (over) => Object.assign({ weekNum: "week16", weekData: { dates: D, tasks: [] }, extraPages: {}, masteryItems: swItems, wordCursor: { week: 16, idx: 4, adv: 5 } }, over || {});
+  const view = (over) => S.nbAdjWordsView(NB.wordsPlan(wctx(over), 5), (over || {}).wordPicks);
+  const row = (v) => v.subjects.words.slots.map((x) => x.prompt).join(" ");
+  ok("sight words before: said in he I of", row(view()) === "said in he I of", row(view()));
+  const v0 = view(), pins = S.nbAdjPins(v0.subjects.words.slots, null, 2), cands = []; for (let i = 0; i < SW.length + 5; i++) cands.push(i);
+  const sFound = S.nbAdjFind((v) => view({ wordPicks: pins, wordCursor: S.nbAdjCursorFor({ week: 16, idx: 4, adv: 5 }, 16, "idx", v) }), cands, "words", 2, "they");
+  const after = view({ wordPicks: pins, wordCursor: S.nbAdjCursorFor({ week: 16, idx: 4, adv: 5 }, 16, "idx", sFound) });
+  ok("Mom picks “they” for Wednesday → said in they on she (Monday and Tuesday kept)", sFound != null && row(after) === "said in they on she", [sFound, row(after)]);
+  const full = NB.wordsPlan(wctx({ wordPicks: pins, wordCursor: S.nbAdjCursorFor({ week: 16, idx: 4, adv: 5 }, 16, "idx", sFound) }), 5);
+  const nxt = NB.wordsPlan(wctx({ weekNum: "week17", wordCursor: full.cursor }), 5);
+  ok("next week carries on: is for at his but", nxt.days.map((d) => d.word).join(" ") === "is for at his but", nxt.days.map((d) => d.word));
+  // the real 1st-grade notebook prints the pinned week
+  const k1 = kids.filter((k) => NB.GENERATORS[k].build === I.generateLucy)[0];
+  if (k1) {
+    const html = NB.generate(k1, wctx({ wordPicks: pins, wordCursor: S.nbAdjCursorFor({ week: 16, idx: 4, adv: 5 }, 16, "idx", sFound) })).student;
+    ok("the 1st-grade notebook prints those words", ["said", "in", "they", "on", "she"].every((x) => html.indexOf(">" + x + "<") >= 0 || html.indexOf("#" + x.split("").join("#")) >= 0));
+  }
+  // the app wiring for slice 2
+  ok("haNbContext passes this week's word pins", /wordCursor:luWordsCursorOf\(kid\), wordPicks:\(\(\(\(\(\(notebookSettings\|\|\{\}\)\[kid\]\)\|\|\{\}\)\.wordPicks\)\|\|\{\}\)\[tgtWk\]\)\|\|null,/.test(src));
+  ok("nbDgCtx passes this week's Daily Grams pins, and the prefetch loads a pinned day's page", /pins:nbDgPinsOf\(kid\), ansMeta/.test(src) && /const pin=\(nbDgPinsOf\(kid\)\|\|\{\}\)\[i\], d=/.test(src));
+}
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

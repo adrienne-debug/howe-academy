@@ -41316,7 +41316,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -54239,7 +54239,7 @@ async function nbDgPrefetch(kid){
   if(start<1) return;   // this week is before Daily Grams started — nothing to fetch
   const want=[];
   for(let i=0;i<n;i++){
-    const d=start+i; if(d>tot) break;
+    const pin=(nbDgPinsOf(kid)||{})[i], d=(pin!=null&&parseInt(pin,10)>0)?parseInt(pin,10):start+i; if(d>tot) break;   // 🎛 NBADJUST2: a pinned day's page too
     want.push(["day",d]);
     let ps=(meta.dayAns||{})[d]||[]; if(!Array.isArray(ps)) ps=Object.values(ps);
     ps.forEach(p=>{ if(p!=null) want.push(["ans",p]); });
@@ -54253,7 +54253,7 @@ async function nbDgPrefetch(kid){
 function nbDgCtx(kid){
   const c=nbDgCfg(kid); if(!c.on||!c.book) return null;
   const meta=notebookBooks[c.book]||{}; const cache=nbBookPageCache[c.book]||{day:{},ans:{}};
-  return { book:c.book, title:meta.title||"Daily Grams", total:parseInt(meta.days,10)||180, cursor:c.cursor, ansMeta:meta.ansPages||{}, dayAns:meta.dayAns||{}, pages:cache };
+  return { book:c.book, title:meta.title||"Daily Grams", total:parseInt(meta.days,10)||180, cursor:c.cursor, pins:nbDgPinsOf(kid), ansMeta:meta.ansPages||{}, dayAns:meta.dayAns||{}, pages:cache };   // 🎛 NBADJUST2: + Mom's pinned days
 }
 // ── 📖 Word-of-the-day bank — Mom's own word list for a kid's daily "Word of the day" box ─────
 // notebookSettings/<kid>/wordBank = { label, cursor:{week,day,adv}, words:{ <id>:{o,word,pos,def,syn,ex1,ex2,theme} } }.
@@ -55038,11 +55038,17 @@ function nbPlanCardHtml(kid){
 // all respected — and from there the run carries on one a day as always. The days before the notebook day keep what they had
 // (pinned as Mom's picks for this week only), so a finished page never changes under the child's writing. A pick the run can't
 // reach (past where the drills allow) shows on that day only, and the panel says so.
+// NBADJUST2 (slice 2, his pick 2026-12-15 "Same as letters (bigger build)": mid-week, with the days already done kept): 👀 sight
+// words (1st grade and the 1st–2nd library notebook: wordCursor.idx found through HoweNotebooks.wordsPlan, the done days pinned
+// at notebookSettings/<kid>/wordPicks/<week>) and 📝 Daily Grams (dailyGrams/cursor.day = the pick minus the days before it,
+// the done days pinned at dailyGrams/pins/<week>). The builder reads both pin maps (notebooks.js NBADJUST2).
 // "Right away": on a tablet, when the notebook day is in this week's copy, the copy is sent again at once (quietly, like
 // NBTAUTO; NBTKEEPPAGE keeps the writing with its page). Closing the panel = advanced mode off; nothing else changes.
-// Writes (Mom only, never under ?dryrun=1, targeted): notebookSettings/<kid>/letterCursor or /numberCursor (the same field every
-// print already writes) and notebookSettings/<kid>/juPicks/<week> (the week node, as the plan card's own picks do).
-const NB_ADJ_SUBS=[{k:"letters",ico:"\u{1F524}",lbl:"Letters",cur:"letterCursor",at:"idx"},{k:"numbers",ico:"\u{1F522}",lbl:"Numbers",cur:"numberCursor",at:"from"}];
+// Writes (Mom only, never under ?dryrun=1, targeted, all through nbAdjSave → notebookSettings/<kid>/<path>): letterCursor,
+// numberCursor, juPicks/<week>, wordCursor, wordPicks/<week>, dailyGrams/cursor, dailyGrams/pins/<week> — each the same field the
+// prints or the plan card already write, or this week's pins.
+const NB_ADJ_SUBS=[{k:"letters",ico:"\u{1F524}",lbl:"Letters",kind:"plan",cur:"letterCursor",at:"idx"},{k:"numbers",ico:"\u{1F522}",lbl:"Numbers",kind:"plan",cur:"numberCursor",at:"from"},
+  {k:"words",ico:"\u{1F440}",lbl:"Sight words",kind:"words",cur:"wordCursor",at:"idx"},{k:"dg",ico:"\u{1F4DD}",lbl:"Daily Grams",kind:"dg"}];
 let nbAdjOpen={}, nbAdjMsg={};   // per kid: the panel is open (advanced mode on) · the last line said
 // ── pure steps (a test runs these) ──
 // the place to save for week wn at position s, from the saved one (a later week's look-backs carry over as this week's start)
@@ -55068,12 +55074,48 @@ function nbAdjFind(planAt,cands,sub,di,prompt){
   }
   return null;
 }
+// Daily Grams: Day `n` on day `di` → the week's start and the pins for the days before it (they keep the Day they show)
+function nbAdjDgPlan(shown,pins,di,n){
+  const p={}; Object.keys(pins||{}).forEach(k=>{ if(+k!==di) p[k]=pins[k]; });
+  (shown||[]).forEach((v,d)=>{ if(d<di&&p[d]==null&&v!=null) p[d]=v; });
+  const start=n-di;
+  if(start>=1) return {start:start,pins:p,only:false};
+  p[di]=n; return {start:null,pins:p,only:true};   // the book has no Days before it to fill the week: that day only
+}
+// a plan-shaped view ({subjects:{words:{slots,items}}}) of the sight words, so nbAdjFind reads it like the Pre-K plan
+function nbAdjWordsView(w,picks){
+  if(!w||!Array.isArray(w.days)) return null;
+  const pk=picks||{};
+  return {subjects:{words:{slots:w.days.map((d,i)=>({prompt:d.word,picked:pk[i]!=null&&pk[i]!==""&&String(pk[i])===String(d.word)})),items:(w.list||[]).map(x=>({prompt:x}))}}};
+}
 // ── the app side ──
 function nbAdjPlan(kid,over){
   const lib=window.HoweNotebooks; if(!lib) return null;
   const ctx=Object.assign(haNbContext(kid),over||{}), g=(lib.GENERATORS||{})[kid];
   if(g&&g.prek&&g.prek.ownPlanner&&typeof lib.juPlanPreview==="function") return lib.juPlanPreview(ctx);
   return (typeof lib.planFor==="function")?lib.planFor(kid,ctx):null;
+}
+function nbAdjWords(kid,over){
+  const lib=window.HoweNotebooks; if(!lib||typeof lib.wordsPlan!=="function") return null;
+  const ctx=Object.assign(haNbContext(kid),over||{});
+  return nbAdjWordsView(lib.wordsPlan(ctx,nbAdjDays().length),ctx.wordPicks);
+}
+function nbDgPinsOf(kid){ try{ return ((((((notebookSettings||{})[kid])||{}).dailyGrams)||{}).pins||{})[nbTargetWk()]||null; }catch(e){ return null; } }
+// the strand's week as {slots:[{prompt,picked}], items:[{prompt}]}, or null when the kid's notebook doesn't have it
+function nbAdjView(kid,S){
+  try{
+    if(S.kind==="plan"){ const pl=nbAdjPlan(kid), d=pl&&pl.subjects&&pl.subjects[S.k]; return (d&&(d.slots||[]).length)?d:null; }
+    if(S.kind==="words"){ const v=nbAdjWords(kid), d=v&&v.subjects.words; return (d&&d.slots.length)?d:null; }
+    if(S.kind==="dg"){
+      const c=nbDgCfg(kid); if(!c.on||!c.book) return null;
+      const start=nbDgStartFor(kid); if(start<1) return null;
+      const tot=nbDgTotal(kid), pins=nbDgPinsOf(kid)||{}, n=nbAdjDays().length, slots=[];
+      for(let i=0;i<n;i++){ const pn=(pins[i]!=null&&parseInt(pins[i],10)>0)?parseInt(pins[i],10):start+i; if(pn<=tot) slots.push({prompt:String(pn),picked:pins[i]!=null}); }
+      const items=[]; for(let v=1;v<=tot;v++) items.push({prompt:String(v)});
+      return slots.length?{slots:slots,items:items}:null;
+    }
+  }catch(e){}
+  return null;
 }
 function nbAdjDays(){ const dts=nbWeekOverride?(nbWeekOverride.dates||{}):DAY_DT; return DAYS.filter(d=>dts&&dts[d]); }
 // the notebook day the adjustment lands on: {wk, day, di, live} — live = this week's tablet copy is sent again at once
@@ -55103,24 +55145,45 @@ function nbAdjSet(kid,sub,prompt){
   if(!momHere()) return;
   const S=NB_ADJ_SUBS.filter(x=>x.k===sub)[0], W=nbAdjWhere(kid); if(!S||W.di<0) return;
   if(!db||_dryRun()){ nbAdjMsg[kid]="🧪 Not saved — dry run or not connected."; nbAdjRepaint(); return; }
-  const wk=W.wk, wn=nbTargetWkNum(), ns=(notebookSettings||{})[kid]||{}, old=ns[S.cur]||null;
-  const picksWk=Object.assign({},(((ns.juPicks)||{})[wk])||{});
-  const now=nbAdjPlan(kid); const d0=now&&now.subjects&&now.subjects[sub]; if(!d0) return;
-  const pins=nbAdjPins(d0.slots,picksWk[sub],W.di), picks2=Object.assign({},picksWk); picks2[sub]=pins;
-  const cands=[]; if(S.at==="from"){ for(let v=1;v<=100;v++) cands.push(v); } else { for(let i=0;i<Math.max(1,(d0.items||[]).length)+5;i++) cands.push(i); }
-  const s=nbAdjFind(v=>{ const o={juPicks:picks2}; o[S.cur]=nbAdjCursorFor(old,wn,S.at,v); return nbAdjPlan(kid,o); },cands,sub,W.di,prompt);
+  const wk=W.wk, wn=nbTargetWkNum(), ns=(notebookSettings||{})[kid]||{}, d0=nbAdjView(kid,S); if(!d0) return;
   const dayLbl=(DAY_LBL[W.day]||cap(W.day));
-  if(s!=null) nbAdjSave(kid,S.cur,nbAdjCursorFor(old,wn,S.at,s));
-  else pins[W.di]=String(prompt);   // out of the run's reach: that day only
-  if(!Object.keys(pins).length) delete picks2[sub];
-  nbAdjSave(kid,"juPicks/"+wk,Object.keys(picks2).length?picks2:null);
-  nbAdjMsg[kid]=(s!=null?("✓ "+dayLbl+" shows "+prompt+", and it moves on one a day from there."):("✓ "+dayLbl+" shows "+prompt+" that day only — it’s past where the drills are, so the days after stay on the run."))+
+  let s=null, label=String(prompt);
+  if(S.kind==="dg"){   // 📝 NBADJUST2: plain counting — the week starts at the pick minus the days before it
+    const n=parseInt(prompt,10); if(!(n>0)) return;
+    const r=nbAdjDgPlan(d0.slots.map(x=>parseInt(x.prompt,10)),nbDgPinsOf(kid),W.di,n);
+    if(!r.only){ const old=nbDgCfg(kid).cursor, c={week:wn,day:r.start,adv:nbDgWeekLen()}, f=old&&parseInt(old.from,10);   // the start week kept, as nbDgSetStart
+      if(f>0) c.from=Math.min(f,wn); else if(old&&old.week&&wn<parseInt(old.week,10)) c.from=wn;
+      nbAdjSave(kid,"dailyGrams/cursor",c); s=r.start; }
+    nbAdjSave(kid,"dailyGrams/pins/"+wk,Object.keys(r.pins).length?r.pins:null);
+    label="Day "+n;
+  } else {
+    const old=ns[S.cur]||null, words=S.kind==="words";
+    const picksNode=words?"wordPicks":"juPicks";
+    const picksWk=Object.assign({},(((ns[picksNode])||{})[wk])||{});
+    const pins=nbAdjPins(d0.slots,words?picksWk:picksWk[sub],W.di);
+    let save=null;
+    const cands=[]; if(S.at==="from"){ for(let v=1;v<=100;v++) cands.push(v); } else { for(let i=0;i<Math.max(1,(d0.items||[]).length)+5;i++) cands.push(i); }
+    if(words){
+      s=nbAdjFind(v=>{ const o={wordPicks:pins}; o[S.cur]=nbAdjCursorFor(old,wn,S.at,v); return nbAdjWords(kid,o); },cands,"words",W.di,prompt);
+      if(s==null) pins[W.di]=String(prompt);
+      save=Object.keys(pins).length?pins:null;
+    } else {
+      const picks2=Object.assign({},picksWk); picks2[sub]=pins;
+      s=nbAdjFind(v=>{ const o={juPicks:picks2}; o[S.cur]=nbAdjCursorFor(old,wn,S.at,v); return nbAdjPlan(kid,o); },cands,sub,W.di,prompt);
+      if(s==null) pins[W.di]=String(prompt);   // out of the run's reach: that day only
+      if(!Object.keys(pins).length) delete picks2[sub];
+      save=Object.keys(picks2).length?picks2:null;
+    }
+    if(s!=null) nbAdjSave(kid,S.cur,nbAdjCursorFor(old,wn,S.at,s));
+    nbAdjSave(kid,picksNode+"/"+wk,save);
+  }
+  nbAdjMsg[kid]=(s!=null?("✓ "+dayLbl+" shows "+label+", and it moves on one a day from there."):("✓ "+dayLbl+" shows "+label+" that day only — the run can’t reach it from there, so the days after stay on the run."))+
     (W.live?" Sending it to the tablet now…":"");
   nbAdjRepaint();
   if(W.live) nbAdjResend(kid);
 }
 function nbAdjStep(kid,sub,dir){
-  const W=nbAdjWhere(kid), pl=nbAdjPlan(kid), d=pl&&pl.subjects&&pl.subjects[sub]; if(!d||W.di<0) return;
+  const S=NB_ADJ_SUBS.filter(x=>x.k===sub)[0], W=nbAdjWhere(kid), d=S&&nbAdjView(kid,S); if(!d||W.di<0) return;
   const its=(d.items||[]).map(i=>String(i.prompt)), cur=String(((d.slots||[])[W.di]||{}).prompt||""), i=its.indexOf(cur);
   if(!its.length) return;
   const nx=its[(((i<0?0:i+dir)%its.length)+its.length)%its.length];
@@ -55136,10 +55199,8 @@ function nbAdjResend(kid){   // the week's copy, built again with the new place 
   },1200);
 }
 function nbAdjCardHtml(kid){
-  const g=((window.HoweNotebooks||{}).GENERATORS||{})[kid], own=!!(g&&g.prek&&g.prek.ownPlanner);   // the dinosaur look keeps its planner in the app
-  if(!momHere()||typeof nbPlanKid!=="function"||!(own||nbPlanKid(kid))) return "";
-  let pl=null; try{ pl=nbAdjPlan(kid); }catch(e){ pl=null; }
-  const subs=NB_ADJ_SUBS.filter(s=>pl&&pl.subjects&&pl.subjects[s.k]&&(pl.subjects[s.k].slots||[]).length);
+  if(!momHere()) return "";
+  const subs=NB_ADJ_SUBS.map(s=>({s:s,d:nbAdjView(kid,s)})).filter(x=>x.d);
   if(!subs.length) return "";
   const open=!!nbAdjOpen[kid], W=nbAdjWhere(kid), J=v=>String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'"), kq="'"+J(kid)+"'";
   const F="font-family:'DM Sans',sans-serif";
@@ -55147,16 +55208,18 @@ function nbAdjCardHtml(kid){
   let body="";
   if(open){
     if(W.di<0) body='<div style="margin-top:8px;font-size:11.5px;color:#92400e">The notebook day is already past this week — open next week to adjust it.</div>';
-    else body=subs.map(s=>{
-      const d=pl.subjects[s.k], sl=(d.slots||[])[W.di]||{}, cur=String(sl.prompt==null?"":sl.prompt);
-      const wkLine=(d.slots||[]).map((x,i)=>'<span style="display:inline-block;min-width:22px;text-align:center;padding:1px 5px;border-radius:6px;'+(i===W.di?'background:#4f46e5;color:#fff;':(i<W.di?'color:#9ca3af;':'color:#1f2937;'))+'font-weight:800">'+esc(String(x.prompt))+'</span>').join(" ");
-      const chips=(d.items||[]).slice(0,s.k==="numbers"?40:60).map(it=>{ const p=String(it.prompt), on=p===cur;
+    else body=subs.map(({s,d})=>{
+      const sl=(d.slots||[])[W.di]||{}, cur=String(sl.prompt==null?"":sl.prompt), dg=s.kind==="dg";
+      const wkLine=(d.slots||[]).map((x,i)=>'<span style="display:inline-block;min-width:22px;text-align:center;padding:1px 5px;border-radius:6px;'+(i===W.di?'background:#4f46e5;color:#fff;':(i<W.di?'color:#9ca3af;':'color:#1f2937;'))+'font-weight:800">'+esc((dg?"Day ":"")+String(x.prompt))+'</span>').join(" ");
+      let its=d.items||[];
+      if(dg){ const c=parseInt(cur,10)||1; its=its.filter(it=>{ const v=parseInt(it.prompt,10); return v>=c-10&&v<=c+20; }); }   // Daily Grams: the Days around it
+      const chips=its.slice(0,s.k==="numbers"?40:60).map(it=>{ const p=String(it.prompt), on=p===cur;
         return '<button onclick="nbAdjSet('+kq+',\''+s.k+'\',\''+J(p)+'\')" style="padding:4px 8px;border-radius:7px;border:1.5px solid '+(on?'#4f46e5':'var(--border)')+';background:'+(on?'#eef2ff':'#fff')+';font-size:12px;font-weight:800;color:#1f2937;cursor:pointer;'+F+'">'+esc(p)+'</button>'; }).join("");
       return '<div style="padding:9px 0;border-top:1px solid #e0e7ff">'+
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
           '<span style="font-size:12px;font-weight:800;color:#1f2937">'+s.ico+' '+s.lbl+'</span>'+
           '<span style="font-size:11px;color:var(--muted)">'+esc(DAY_LBL[W.day]||cap(W.day))+'’s page:</span>'+
-          '<span style="font-size:18px;font-weight:900;color:#4338ca;min-width:24px;text-align:center">'+esc(cur)+'</span>'+
+          '<span style="font-size:18px;font-weight:900;color:#4338ca;min-width:24px;text-align:center">'+esc((dg?"Day ":"")+cur)+'</span>'+
           btn("nbAdjStep("+kq+",'"+s.k+"',-1)","◀ Back one")+btn("nbAdjStep("+kq+",'"+s.k+"',1)","Ahead one ▶")+
         '</div>'+
         '<div style="margin-top:5px;font-size:11px;color:var(--muted)">This week: '+wkLine+'</div>'+
@@ -55164,6 +55227,7 @@ function nbAdjCardHtml(kid){
       '</div>';
     }).join("");
   }
+  const what=subs.map(x=>x.s.lbl.toLowerCase()).join(", ").replace(/, ([^,]*)$/," and $1");
   const msg=nbAdjMsg[kid]?'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#166534">'+esc(nbAdjMsg[kid])+'</div>':'';
   return '<div style="margin-top:14px;background:#f5f7ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<div style="display:flex;align-items:center;gap:8px">'+
@@ -55173,7 +55237,7 @@ function nbAdjCardHtml(kid){
     '</div>'+
     '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px">'+(open?
       ('Pick what '+esc(DAY_LBL[W.day]||cap(W.day||""))+'’s notebook page shows. From there each one moves on by one a day. Days already done keep their pages. '+(W.live?'Changes go to the tablet right away.':'Changes are used the next time this week’s notebook is printed or sent.')):
-      'Set where the letters and numbers are, if a day went wonky. Then each one moves on by one a day by itself.')+'</div>'+
+      ('Set where the '+esc(what)+' are, if a day went wonky. Then each one moves on by one a day by itself.'))+'</div>'+
     body+msg+'</div>';
 }
 // NBADJUST_END
@@ -64641,6 +64705,50 @@ function nbSubLvCardHtml(kid){
     '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Each subject can sit at its own level. The grade is only the starting guess.</div></div>';
 }
 // NBSUBLV_WIRE_END
+// NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
+// full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
+// Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
+// is on, one page a week prints after the notebook's own pages (notebooks.js NBAMPATH, read through window.haAmPathOf), and the
+// 🔒 Personal info box shows for this child so the page can show what to learn. Writes (Mom only, db && !_dryRun()): ONE field
+// at a time of notebookSettings/<kid>/aboutMePath — on (true, or removed) and step (1–6). Nothing else, never the whole node.
+const NBAMPATH_STEPS=6;
+function nbAmPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).aboutMePath; return (s&&typeof s==="object")?s:{}; }
+function nbAmPathStep(kid){ const n=parseInt(nbAmPathSaved(kid).step,10); return n>=1&&n<=NBAMPATH_STEPS?n:1; }
+function nbAmPathOn(kid){ return nbAmPathSaved(kid).on===true; }
+window.haAmPathOf=function(kid){ return nbAmPathOn(kid)?{on:true,step:nbAmPathStep(kid)}:null; };   // notebooks.js amState reads it at build time
+function nbAmPathWrite(kid,field,val){
+  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=NBAMPATH_STEPS)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.aboutMePath||typeof ns.aboutMePath!=="object") ns.aboutMePath={};
+  const del=(field==="on"&&val!==true);
+  if(del) delete ns.aboutMePath.on; else ns.aboutMePath[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/aboutMePath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+function nbAmPathRepaint(){ try{ renderAll(); }catch(e){} }
+function nbAmPathSetOn(kid,on){ if(nbAmPathWrite(kid,"on",on===true)) nbAmPathRepaint(); }
+function nbAmPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbAmPathStep(kid)&&nbAmPathSaved(kid).step!==undefined) return; if(nbAmPathWrite(kid,"step",n)) nbAmPathRepaint(); }
+function nbAmPathNext(kid){ const n=nbAmPathStep(kid); if(n<NBAMPATH_STEPS) nbAmPathSetStep(kid,n+1); }
+function nbAmPathCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const N=window.HoweNotebooks, P=N&&N.aboutMePath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbAmPathOn(kid), n=nbAmPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbAmPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbampath-card" style="margin-top:14px;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#115e59">🙋 About Me path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+NBAMPATH_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Name, phone number and address, one step at a time, until '+nm+' can say and write them from memory. One page a week prints at the end of the notebook; the answers go in the parent guide.</div>';
+  if(on){
+    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
+        return '<button onclick="nbAmPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#0f766e':'var(--border)')+';background:'+(cur?'#ccfbf1':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+(cur?' <span style="color:#0f766e">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
+      (n<NBAMPATH_STEPS?'<button onclick="nbAmPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' knows it</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#115e59">⭐ The last step — once '+nm+' writes it all from memory, switch the path off.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when '+nm+' says it and writes it without looking two days in a row. What to learn comes from the 🔒 Personal info box on this tab.</div>';
+  }
+  return h+'</div>';
+}
+// NBAMPATH_END
 // NB_CUSTOM_START — 🎛 one "Customize this notebook" card per kid (PLAN_notebook_looks_2026-11-23 §14, step 4; her answer
 // 2026-11-24, question 12: "Yes, one card"). It MOVES controls only — each keeps its render function, handler, path and block.
 // Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM.
@@ -64692,7 +64800,7 @@ function nbCustomCardHtml(kid,p){
   const changed=DIALS.filter(x=>dots[x[0]]).map(x=>x[1]);
   const lab=t=>'<span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937;padding-top:6px">'+t+'</span>';
   const body=!open?{}:{   // drawn only when open
-    level:(L?L.levels:"")+(p.xp||"")+((typeof nbLadderCardHtml==="function")?nbLadderCardHtml(kid):""),   // 📚 NBLADDER: the Ladders card sits under Level (her word 2026-11-24)
+    level:(L?L.levels:"")+(p.xp||"")+((typeof nbLadderCardHtml==="function")?nbLadderCardHtml(kid):"")+((typeof nbAmPathCardHtml==="function")?nbAmPathCardHtml(kid):""),   // 📚 NBLADDER: the Ladders card sits under Level (her word 2026-11-24) · 🙋 NBAMPATH: the About Me path under it
     struggles:((typeof nbNeedsCardHtml==="function")?nbNeedsCardHtml(kid):"")+(p.review||""),
     units:nbCustomUnitsHtml(kid)+(p.dg||""),
     look:L?(L.name+L.countPic+L.ticks):""
@@ -64813,7 +64921,7 @@ function renderNotebook(el){
   // and 📚 1st–2nd once its All About Me page lands) whose pages list All About Me, so their page prints filled in instead of
   // blank. Same form and the same Save info as theirs (notebookPersonal); a 📓 Starter or Pre-K notebook has no All About Me page,
   // so those kids keep the "no personal info needed" line.
-  const nbAamOn=!!(meta.aam||(meta.generic&&typeof nbTypeOf==="function"&&nbTypeOf(sel)&&typeof nbLookOpts==="function"&&((nbLookOpts(sel)||{}).extraPages||[]).some(p=>p&&p.key==="allAboutMe")));
+  const nbAamOn=!!(meta.aam||(meta.generic&&typeof nbTypeOf==="function"&&nbTypeOf(sel)&&typeof nbLookOpts==="function"&&((nbLookOpts(sel)||{}).extraPages||[]).some(p=>p&&p.key==="allAboutMe"))||(typeof nbAmPathOn==="function"&&nbAmPathOn(sel)));   // 🙋 NBAMPATH: + any child on the About Me path
   // NBAAMALL_END
   if(nbAamOn){
     const p=(notebookPersonal&&notebookPersonal[sel])||{};
@@ -64988,8 +65096,8 @@ function renderNotebook(el){
     }catch(e){ juPlanHtml='<div style="margin-top:14px;font-size:11px;color:var(--muted)">Week plan unavailable ('+String(e.message||e)+').</div>'; }
   }
   if(!juPlanHtml&&sel!=="julian"&&momHere()&&typeof nbPlanCardHtml==="function") juPlanHtml=nbPlanCardHtml(sel);   // 🚜 CBPLAN: the construction notebook's own planner (none → "")
-  try{ if(typeof nbAdjCardHtml==="function") juPlanHtml=nbAdjCardHtml(sel)+juPlanHtml; }catch(e){}   // 🎛 NBADJUST: Mom's advanced adjust, above the week's plan
   try{ if(juPlanHtml&&!/nb-fdnote/.test(juPlanHtml)&&typeof nbFollowNotesHtml==="function"&&nbFollowOn(sel)) juPlanHtml+=nbFollowNotesHtml(window.HoweNotebooks.followNotes(sel,haNbContext(sel))); }catch(e){}   // NB_FOLLOWDRILL_WIRE: a planner card that doesn't carry the lines itself gets them right under it
+  try{ if(typeof nbAdjCardHtml==="function") juPlanHtml=nbAdjCardHtml(sel)+juPlanHtml; }catch(e){}   // 🎛 NBADJUST: Mom's advanced adjust, above the week's plan (after the follow notes: a notebook with no planner card gets none)
   // 📝 Daily Grams — Mom-gated per-kid card (only when a book exists for this kid): on/off + which
   // Day the target week starts on. It advances one Day per school day on its own after that.
   let dgHtml="";
