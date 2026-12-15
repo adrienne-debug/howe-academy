@@ -28,7 +28,7 @@ function hpgRender(el,top){
   let body='';
   try{ body=(typeof hhTakeoverOn==="function"&&hhTakeoverOn())?(hpgWho==="today"?hpgTodayHTML():hpgPersonHTML(hpgWho)):hpgCard('','#2B7A78','<div style="font-size:13px;color:var(--muted);padding:8px 0">Health items show here once your chores are set up in 🧹 Household.</div>'); }
   catch(e){ body=hpgCard('','#b91c1c','<div style="font-size:13px;color:var(--muted);padding:8px 0">This page could not be drawn. Tap ❤️ Health to try again.</div>'); try{ console.error("[HA] Health page",e); }catch(_e){} }
-  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'/*HADJ*/+((typeof hadjCardHTML==="function")?hadjCardHTML():'')/*HADJ_*/;
+  el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'/*HADJ*/+((typeof hadjCardHTML==="function")?hadjCardHTML():'')+((typeof hadjFullHTML==="function")?hadjFullHTML():'')/*HADJ_*/;
   /*HADJ*/if(typeof hadjKeep==="function") hadjKeep(el);/*HADJ_*/
 }
 // One person's health items: [{id, job, slot, due, done}] in time-of-day order, then the item's own order. due/done are today's.
@@ -255,7 +255,7 @@ function hadjHouse(){ if(typeof hcCtl==="function") return true;   // house.js: 
 function hadjRedraw(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); }
 function hadjOpen(id){ if(!hadjOk()) return; const j=hhJobs()[id]; if(!j||j.area!=="health") return; hadjId=id; hadjScr=0; hadjCad=""; if(typeof hhGive!=="undefined") hhGive=""; hadjHouse(); hadjRedraw(); }
 function hadjClose(){ hadjId=""; hadjCad=""; if(typeof hhGive!=="undefined") hhGive=""; hadjRedraw(); }
-function hadjKeep(el){ if(hadjId&&el&&el.querySelector){ const b=el.querySelector(".hadj-box"); if(b) b.scrollTop=hadjScr; } }
+function hadjKeep(el){ if(hadjId&&el&&el.querySelector){ const b=el.querySelector(".hadj-box"); if(b) b.scrollTop=hadjScr; } if(hadjFull&&typeof hcKeep==="function") hcKeep(el); }   // HEALTHFULL: the full card keeps its scroll place too
 // The Add draft for one person: a daily health item, ☀️ morning for a kid, any time for Mom or Dad.
 function hadjDraft(who,o){ o=o||{}; hhAdd.who=who; hhAdd.label=o.label||""; hhAdd.emoji=o.emoji||""; hhAdd.pts=o.pts?String(o.pts):""; hhAdd.slot=o.slot!==undefined?o.slot:(hhIsKid(who)?"morning":"");
   hhAdd.cad=o.cad||"daily"; hhAdd.area="health"; hhAdd.kind="chore"; hhAdd.level=0; hhAdd.can={}; hhAdd.room="any"; delete hhAdd.trav; }
@@ -304,7 +304,7 @@ function hadjCardHTML(){
     h=head('＋ Add health item')+'<div style="font-size:12px;color:var(--muted);margin-top:4px">For <b>'+esc(hhWhoName(j.who))+'</b>. It goes on their list in its time of day.</div>';
     h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl("","emoji")+hcCtl("","label")+hcCtl("","pts")+'</div>'+hcCtl("","emojis");
     h+=sec(2,'When')+lbl('Time of day',hcCtl("","slot"))+lbl('How often',(hadjCad?_hcChip(true,esc(cadLabel(hadjCad)),""):'')+HC_ADDWHEN.map(function(m){ return _hcChip(!hadjCad&&md===m[0],m[1],"hadjCad='';hhAddCadMode('"+m[0]+"')"); }).join(''))+(hadjCad?'':lbl('Days',hcCtl("","days")));
-    h+=sec(3,'Save')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><span style="flex:1;font-size:11px;color:var(--muted)">One new health item. On the list right away.</span>'+_hhBtn("hadjClose()",'Cancel',false,'#94a3b8')+_hhBtn("hadjSave()",'Save',true,'#2B7A78')+'</div>';
+    h+=sec(3,'Save')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><span style="flex:1;font-size:11px;color:var(--muted)">One new health item. On the list right away.</span>'+(hadjCad?'':_hhBtn("hadjAllOpts()",'⚙ All chore options',false,'#475569'))+_hhBtn("hadjClose()",'Cancel',false,'#94a3b8')+_hhBtn("hadjSave()",'Save',true,'#2B7A78')+'</div>';   // HEALTHFULL: the full chore card
     return wrap(h);
   }
   const q="'"+id+"'", paused=typeof chpIs==="function"&&chpIs(j), til=hadjTil(j), retired=j.status==="retired";
@@ -326,6 +326,24 @@ function hadjCardHTML(){
     +'<span style="flex:1"></span>'+_hhBtn("hadjId='';hcGo("+q+")",'🧹 Full chore card',false,'#475569')+'</div>';
   return wrap(h);
 }
+// HEALTHFULL_START — ⚙ All chore options on ＋ Add health item (his ask 2026-12-15: "I want to be able to add a health or pet chore that
+// has all of the options as other chores"). A pet chore already has them: 🐾 Animals ▸ ＋ Chore opens Household's own ＋ Add a chore card
+// (house.js anChoreAdd, 2026-12-08). ＋ Add health item keeps its short form (name, time of day, how often); this button on it swaps
+// to that SAME Household card (hcCardHTML) over the Health page, with what was typed, the person, and Area 🧼 Health already set, so
+// every option Household's ＋ Add a chore has is there: room, level, one time, 🧰 project, who (anyone, Up for Grabs), who else can
+// do it. (Start and end dates, clock time and every N days are set on the saved item's card, as for any chore.) Nothing is saved by the swap. The card's own Save is Household's (hcAddSave → hhAddSave): ONE set of the new row
+// household/jobs/<id>, the write ＋ Add a chore makes. When the card closes the draft forgets 🧼 Health, so Household's next ＋ Add
+// starts plain (as 🐾 anChoreDone). Not offered on a copied "every N days" draft (hadjCad): that copy keeps its N through Save here.
+// Mom only, Take over on (hadjOk).
+var hadjFull=false;   // the full card is open from the Health page
+function hadjAllOpts(){ if(!hadjOk()||hadjId!=="__add"||hadjCad||typeof hcAdd!=="function"||typeof hcCardHTML!=="function"||typeof hhAdd==="undefined") return;
+  const g=function(id,k){ const e=(typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; if(e&&e.value!==undefined) hhAdd[k]=String(e.value||""); };
+  g("hh-add-label","label"); g("hh-add-emoji","emoji"); g("hh-add-pts","pts");   // what is typed and not yet left
+  const d=Object.assign({},hhAdd); hadjId=""; hadjFull=true; hcAdd(); if(typeof hcId==="undefined"||hcId!=="__add"){ hadjFull=false; hadjRedraw(); return; }
+  Object.assign(hhAdd,d); hadjRedraw(); }
+function hadjFullDone(){ hadjFull=false; if(typeof hhAdd!=="undefined"&&hhAdd.area==="health") hhAdd.area=""; }
+function hadjFullHTML(){ if(!hadjFull) return ''; if(hadjOk()&&typeof hcId!=="undefined"&&hcId==="__add"&&typeof hcCardHTML==="function"){ try{ return hcCardHTML(); }catch(e){ return ''; } } hadjFullDone(); return ''; }
+// HEALTHFULL_END
 // HEALTHADJ_END
 // HPCARDS_START — ❤️ Health slice 5: Mom's and Dad's own cards on their Health pages (index.html HEALTHPARENTS holds the rest and her
 // words, 2026-11-17 plan §4 and her answers 2026-11-18). Slice 1's slot healthPersonCardsHTML(who) calls this; '' for a kid.
