@@ -11,11 +11,12 @@ let pass=0, fail=0; const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n)
 const slice=(s,e)=>{ const a=src.indexOf(s), b=src.indexOf(e); if(a<0||b<0) throw new Error("missing "+s); return src.slice(a,b+e.length); };
 const RE=slice("// REVIEWENGINE_START","// REVIEWENGINE_END"), EVO=slice("// EVENOUT2_START","// EVENOUT2_END"), RC=slice("// REVIEWCAP_START","// REVIEWCAP_END"), RS=slice("// RUNGSHARE_START","// RUNGSHARE_END");
 const TIER_LINE=src.match(/const MAST_TIER_INT=\{[^\n]*\};/)[0];
-function mk(md,withRS){
+function mk(md,withRS,extra){
   const ctx={console:{log:()=>{},warn:()=>{}},Object,Array,String,Number,Math,JSON,Date,Map,Set,Infinity,Promise,isFinite,
     masteryData:md, masteryKid:"k", ROSTER:["k"], mastIsParked:i=>!!(i&&i.status==="parked"), mastIsNeverDrill:i=>!!(i&&i.never),
     mastGetPrintNum:()=>100, mastSchoolDayNum:()=>100, calToday:()=>"2026-12-15", db:null, _dryRun:()=>true,
-    mldGrade:()=>null, HA_LS:{setItem:()=>{},getItem:()=>null}, cap:s=>s};
+    mldGrade:()=>null, HA_LS:{setItem:()=>{},getItem:()=>null}, cap:s=>s, esc:s=>String(s), _mastRe:()=>{}};
+  Object.assign(ctx,extra||{});
   vm.createContext(ctx); vm.runInContext(TIER_LINE+"\n"+EVO+RE+RC+(withRS?RS:""),ctx); ctx.get=e=>vm.runInContext(e,ctx); return ctx; }
 const card=(id,subject,tier)=>({id,subject,tier,status:"active",next_due:0,prompt:id});
 // A Lincoln-sized ladder (his numbers in the REVIEWENGINE notes, 2026-10-24: 149 every-other-day + 107 weekly + 26 bi-weekly + 35
@@ -75,7 +76,36 @@ console.log("4. A level with fewer rested cards than its slice gives its seats t
 console.log("5. One rule for every kid; writes nothing");
 { ok("rsPick is the only place the capped day is chosen (rcPlan calls it)", /\(typeof rsPick==="function"\)\?rsPick\(capped,room,G\):capped\.slice\(0,room\)/.test(RC));
   ok("no kid's name in the rule", !/lincoln|ellis|lucy|julian/i.test(RS.replace(/^\/\/.*$/mg,"")));
-  ok("RUNGSHARE writes nothing", RS.indexOf("db.ref(")<0&&RS.indexOf("db&&")<0);
+  ok("the plan itself writes nothing (only the settings tap does)", (RS.match(/db\.ref\(/g)||[]).length===1);
   ok("the shares come from MAST_TIER_INT (every other day 2, weekly 5, bi-weekly 10, monthly 20)", /every_other_day:2,every_third_day:3,weekly:5,bi_weekly:10,monthly:20/.test(TIER_LINE));
+}
+console.log("6. Two numbers per kid: Mom's drill and study sessions (his pick 2026-12-15)");
+{ const own=md=>new Set(md.k.filter(i=>i.tier==="every_other_day").map(i=>i.id));   // study sessions own every-other-day
+  const md=lincoln(), sp=own(md);
+  const c=mk(md,true,{mstOwnedIds:()=>sp, mstSessions:()=>[{sid:"s1",kind:"deck"}], momHere:()=>true});
+  const base=JSON.stringify(c.get("rePlan('k',masteryData.k,100,100,45)").plan.map(x=>[x.it.id,x.day]));
+  ok("neither number set → exactly the one-number plan", base===JSON.stringify(mk(lincoln(),true).get("rePlan('k',masteryData.k,100,100,45)").plan.map(x=>[x.it.id,x.day])));
+  md.k_settings={reviews_day:{drill:20,study:30}};
+  const P=c.get("rePlan('k',masteryData.k,100,100,45)"), d=P.plan.filter(x=>x.day===100);
+  const st=d.filter(x=>sp.has(x.it.id)).length, dr=d.length-st;
+  ok("study side gets its own 30, Mom's drill its own 20", st===30&&dr===20, [st,dr]);
+  ok("…every card still gets a day, none before it rested", P.plan.length===317&&P.plan.every(x=>x.day>=100));
+  ok("…Mom's drill side keeps its level split (weekly most of it)", (()=>{ const w=d.filter(x=>!sp.has(x.it.id)&&x.it.tier==="weekly").length; return w>=15&&w<=17; })());
+  md.k_settings={reviews_day:{drill:20}};
+  const P2=c.get("rePlan('k',masteryData.k,100,100,45)"), d2=P2.plan.filter(x=>x.day===100), st2=d2.filter(x=>sp.has(x.it.id)).length;
+  ok("only one set → the other side is Auto (the kid's one number, 45)", st2===45&&d2.length-st2===20, [st2,d2.length-st2]);
+  ok("numbers are kept 5–150", c.get("(masteryData.k_settings={reviews_day:{drill:2,study:999}}, JSON.stringify(rsDayNums('k')))")==='{"drill":5,"study":150}');
+  const W=[]; const c2=mk({k:[]},true,{db:{ref:p=>({set:v=>W.push([p,v])})},_dryRun:()=>false,momHere:()=>true,mstSessions:()=>[]});
+  c2.get("rsSetDay('k','drill',1)");
+  ok("a tap from Auto steps from the kid's number (no grade 35 → 40) and writes that one path", W.length===1&&W[0][0]==="mastery/k_settings/reviews_day/drill"&&W[0][1]===40, W);
+  c2.get("rsSetDay('k','drill',0)");
+  ok("↺ back to Auto removes it (set null)", W[1]&&W[1][1]===null&&c2.get("rsDayNums('k').drill")===0, W);
+  const c3=mk({k:[]},true,{db:{ref:p=>({set:v=>W.push([p,v])})},_dryRun:()=>false,momHere:()=>false});
+  const n=W.length; c3.get("rsSetDay('k','drill',1)");
+  ok("not Mom → nothing written", W.length===n);
+  const h=c2.get("rsSettingsHtml('k')");
+  ok("settings: two rows; Study grayed out for a kid with no study sessions", /Mom’s drill: reviews a day/.test(h)&&/Study sessions: reviews a day/.test(h)&&/opacity:\.45/.test(h)&&/no study sessions/.test(h));
+  ok("…shown in Drill Rules (Mom HQ ▸ ⚙ Rules draws the same)", /if\(typeof rsSettingsHtml==="function"\) h\+=rsSettingsHtml\(masteryKid\);/.test(src));
+  ok("…the dry run writes nothing", /db&&!\(typeof _dryRun==="function"&&_dryRun\(\)\)\) db\.ref\("mastery\/"\+kid\+"_settings\/reviews_day\/"\+which\)\.set\(v\)/.test(RS));
 }
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);
