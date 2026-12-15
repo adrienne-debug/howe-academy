@@ -76774,7 +76774,7 @@ function mpItems(kid){ const v=_mpMD()[kid]; return Array.isArray(v)?v:Object.va
 // the card's key in mastery/<kid> (an array index; the keys of an object-shaped list when Firebase handed one back)
 function mpKey(kid,it){ const v=_mpMD()[kid]; if(Array.isArray(v)){ const ix=v.indexOf(it); return ix<0?null:String(ix); } if(v&&typeof v==="object"){ const k=Object.keys(v).find(x=>v[x]===it); return k==null?null:k; } return null; }
 // on the list and held out of Mom's drill — only while the switch is on
-function mpHeld(kid,it){ return !!(it&&it.gp&&it.gp.on===true&&mpOn(kid)); }
+function mpHeld(kid,it){ return !!(it&&it.gp&&it.gp.on===true&&mpOn(kid))&&!(typeof mpMomFact==="function"&&mpMomFact(kid,it)); }   // 🐍 MPMOMFACT: a pre-reader's fact card is never held — it's Mom's
 function mpDayNum(kid){ try{ if(typeof mastSchoolDayNum==="function") return mastSchoolDayNum(kid); }catch(e){} return Math.floor(Date.now()/86400000); }   // right days = the kid's school days
 function mpDayKey(){ try{ if(typeof gameLogDay==="function") return gameLogDay(); }catch(e){} return new Date().toISOString().slice(0,10).replace(/-/g,""); }
 function _mpPool(kid,items){ try{ const w=whichPool(items,WHICH_MIX,kid), p=(typeof spellPlayable==="function")?w.concat((items||[]).filter(i=>spellPlayable(i)&&w.indexOf(i)<0&&(typeof gameDeckOn!=="function"||gameDeckOn(kid,"spell",i.subject)))):w; return (typeof mpMeanPool==="function")?p.concat(mpMeanPool(kid,items,p)):p; }catch(e){ return []; } }   // 📖 MISSPLAY_MEANING: a long-answer card plays its meaning turn   // 🎮 GAMEGRID: a spelling deck Mom turned off for Build it stays out of the round   // 🔤 SPELLBUILD: spelling cards play Build it
@@ -76841,6 +76841,27 @@ function mpAfterStudy(kid,items,state,touched){
     if(touched.indexOf(it)<0) touched.push(it);
   });
 }
+// MPMOMFACT_START — 🐍 a pre-reader's fact cards stay with Mom (the ask 2026-12-14, the youngest's snake facts in his practice: "Those
+//   particular facts are written and they need to be read, and they honestly don't make much sense for him to practice. I guess that's
+//   with Mom." — his pick on the question the same day: "Facts stay with Mom"). The practice round's meaning turn (MISSPLAY_MEANING)
+//   shows a written fact and three WRITTEN fronts to tap — for a Pre-K kid that is guessing, not recall. Now, for a Pre-K kid (isPreK):
+//   · no meaning turns: mpMeanCard says no, so a missed fact card can't join the practice list — it stays in Mom's drill, where
+//     🐍 FACTMOM teaches it (hear it · say it together · a fill-in-the-blank question);
+//   · a fact card ALREADY on the list is no longer held (mpHeld): it's back in Mom's drill from today, and the round and the Day
+//     line skip it (it's out of the round's pool). Its saved list state is left as it is — no write here.
+//   · a card his deck plays as a PICTURE or a SYMBOL (hear the name, tap the picture) is not a fact card: it plays and is held as before.
+//   · school-age kids: nothing changes. No database writes. No kid's name in this block.
+function mpPreReader(kid){ try{ return typeof isPreK==="function"&&isPreK(kid); }catch(e){ return false; } }
+// PURE-ish: a pre-reader's card whose back is a sentence the round would only show as text
+function mpMomFact(kid,it){
+  if(!it||!mpPreReader(kid)) return false;
+  const b=_mpMeanBack(kid,it);
+  if(!(b.length>WHICH_BACK_MAX&&b.charAt(0)!=="/"&&_whichNorm(b)!==_whichNorm(it.prompt))) return false;
+  let m=null; try{ m=_mpModes(kid,mpItems(kid))[it.subject||"Other"]; }catch(e){}
+  try{ if((m==="symbol"&&_smTileVis(it))||(m==="picture"&&_smTileVis(it,true))) return false; }catch(e){}
+  return true;
+}
+// MPMOMFACT_END
 // MISSPLAY_MEANING_START — 📖 the practice round's "meaning" turn (her yes 2026-11-11, after her report the same day on a drill: "he only had
 // one game card at the end, even though he had eight missed"). Why: Which one?'s rule (2026-10-23) lets a card play only when its
 // back fits a tile (WHICH_BACK_MAX letters) — "a definition paragraph is a drill card, not a pick-3" — so 7 of his 8 misses
@@ -76873,6 +76894,7 @@ function _mpMeanBase(kid,i){
 }
 // PURE: a card that plays the meaning turn (its back is too long for a Which one? tile)
 function mpMeanCard(kid,i){
+  if(typeof mpPreReader==="function"&&mpPreReader(kid)) return false;   // 🐍 MPMOMFACT: no read-the-words meaning turn for a pre-reader
   if(!_mpMeanBase(kid,i)) return false;
   const b=_mpMeanBack(kid,i);
   return b.length>WHICH_BACK_MAX&&b.charAt(0)!=="/"&&_whichNorm(b)!==_whichNorm(i.prompt);
