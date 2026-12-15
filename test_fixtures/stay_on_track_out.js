@@ -1,7 +1,7 @@
 /*
  * test_fixtures/stay_on_track_out.js — STAYONTRACK (a goal date on a subject, the 🎯 Stay on track card on Mom's Day and its
  * ways back; Andrew's ask 2026-12-15) taken out of index.html, for the control tests that compare this tree with the tree it
- * grew from byte for byte. Six pieces: the block, the Mom's Day line, the subject card line, the Add steps' two lines, the
+ * grew from byte for byte. Seven pieces: the block, sucSet's three STAYSUN lines (round 2), the Mom's Day line, the subject card line, the Add steps' two lines, the
  * line in afSaved, and the goalDate key in afPace. A tree without the feature is returned as it is.
  */
 "use strict";
@@ -15,7 +15,11 @@ function out(s) {
   s = s.replace(/^        h\+=L\("\\u\{1F3AF\} Goal date [^\n]*\n        h\+=H\('It never changes the schedule\. [^\n]*\n/m, "");
   s = s.replace(/^  try\{ if\(\(afPace\|\|\{\}\)\.goalDate&&typeof staySetGoal==="function"\) staySetGoal\(kid,key,afPace\.goalDate\); \}catch\(e\)\{\}[^\n]*\n/m, "");
   s = s.replace('afPace={pages:false,targetDate:"",goalDate:"",startDate:"",', 'afPace={pages:false,targetDate:"",startDate:"",');
-  if (/STAYONTRACK|stayHomeHTML|stayCardHTML|staySetGoal|goalDate/.test(s)) throw new Error("stay_on_track_out: the change was not found whole");
+  // STAYSUN (round 2, Sunday school): sucSet's three tagged lines go back to the two lines they grew from
+  s = s.replace(/^  const _sm=\(typeof staySunMarks==="function"[^\n]*\/\/ 🎯 STAYSUN[^\n]*\n/m, "");
+  s = s.replace(/\+"\|"\+JSON\.stringify\(_sm\);   \/\/ 🎯 STAYSUN[^\n]*\n/, ";\n");
+  s = s.replace(/^  const _bh=coming\?(sucBehind\([^\n]*\)):null;\n  if\(_bh\) [^\n]*\/\/ 🎯 STAYSUN[^\n]*\n  const set=sucPick\(tasks,sucOn,coming,_bh\);\n/m, "  const set=sucPick(tasks,sucOn,coming,coming?$1:null);\n");
+  if (/STAYONTRACK|STAYSUN|staySunMarks|stayHomeHTML|stayCardHTML|staySetGoal|goalDate/.test(s)) throw new Error("stay_on_track_out: the change was not found whole");
   return s;
 }
 module.exports = { out, controlChain: "2026-12-15b" };   // "b": taken out before the same day's GRIDENDLIVE (this block sits right under it)
