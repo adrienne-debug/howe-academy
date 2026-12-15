@@ -3276,7 +3276,7 @@ function rtWaitDays(st){
 // is" — and who sees it: "Kids too, as now". A chore on 3 or more days of the week (not daily) keeps the old late rule: it waits until
 // its next day, with the red "N days late" tag on every list (the kid's, Mom's pop-up, the 🧽 house panel). Told apart by its days:
 // "wk:" with 3 or more weekdays (a 4-week cycle too). Its "— not done" follows the one rule: filed the day it drops (its next day).
-function rtWaitAsBefore(st){ if(st&&st.house) return !!st.hdTag; const cad=(st&&st.cad)||""; return cad.indexOf("wk:")===0&&cad.slice(3).split(",").filter(function(x){ return x!==""; }).length>=3; }
+function rtWaitAsBefore(st){ if(st&&st.house) return !!st.hdTag; const cad=(st&&st.cad)||""; return (cad.indexOf("wk:")===0&&cad.slice(3).split(",").filter(function(x){ return x!==""; }).length>=3)||(typeof ndCarry==="function"&&ndCarry(st)); }   // NDLATE: an Every N days list row waits like a shower
 // n days since its missed day → n while it waits, 0 once dropped: past its wait, or its next day has come (today is one of its
 // days). The plan's own rows (st.house) keep the plan's count.
 function rtWaitCut(st,n){ if(!n||(st&&st.house)) return n; return (n<=rtWaitDays(st)&&!cadDueOn((st&&st.cad)||"daily",_todayDay))?n:0; }
@@ -3455,13 +3455,63 @@ function agFall(st,g,n,kid){ return st.house?rtFallPay(Object.assign({},st,{hdFa
 function agPill(kid,g,slot,i,st,n,cls){ return rtDailyPill(st.pts||0,agPay(kid,g,rtDailyRow(st)&&day===_todayDay?rtDailyPay(slot,kid,i,st):agFall(st,g,n,kid)),cls); }
 function agTag(g){ return g?' <span class="cadtag" style="color:#b91c1c;border-color:#fecaca">↩ Do this again'+(g.t?' · '+(g.by==="dad"?"Dad":"Mom")+': “'+esc(g.t)+'”':'')+'</span>':''; }
 // AGAIN_END
+// NDLATE_START — Andrew's ask 2026-12-15: "Let "Every N days" chores carry over when they're missed, the way showers do now." A list
+// chore set to Every N days (cad "3d") never carried: rtLateDays only knew weekday chores ("wk:"), so a missed one was just gone until
+// its next turn. Now it carries exactly as a shower does (CHOREWAIT, 3+ a week): it stays on the kid's list until its next day, 6 days
+// at most, with the red "N days late" tag on every list; Kids today, the Board and the 🚿 line count it (they ask rtLateDays); its stars
+// fall and its drop is filed by the same rules (CHOREFALL, CHOREDROP). A chore whose card has its own Waits keeps that wait instead
+// (a plain waiting row, CARDWAIT). Not changed: the plan's own rows (st.house: the plan carries its every-N chores itself), daily,
+// "Every 1 days", every 2 weeks, after-meal jobs. Which day was missed is asked the way the list itself asks what is due (cadDueOn on
+// this week's dates; last week = 7 days earlier, as LISTSTREAK's _lsDue), looking back through this week and last week only. Stay
+// quiet rather than guess: a day with no date is passed over, last week not read yet → not late. Only turns due on or after
+// ND_LATE_FROM count, so nothing missed before this shipped shows up late or takes a star. Reads only; the one write is the drop's
+// "— not done" line, filed by _rtLogLateMiss's own writer (targeted, db && !_dryRun()).
+const ND_LATE_FROM="2026-12-15";
+function ndN(st){ const c=(st&&st.cad)||"", n=/^\d+d$/.test(c)?parseInt(c,10):0; return n>=2?n:0; }
+// A real list row (it has a label) on Every N days with no Waits of its own: it waits like a shower. The plan's and the chore card's
+// questions about a cadence alone ({cad}) are answered as before.
+function ndCarry(st){ return !!st&&!st.house&&!st.meal&&typeof st.label==="string"&&ndN(st)>0&&!(typeof rtWaitOwn==="function"&&rtWaitOwn(st)!==null); }
+// The last day before today it came due: {n: days ago, dn: its tab, prev: it was last week}, or null.
+function ndLastDue(st){
+  const N=ndN(st), ti=DAYS_ALL.indexOf(_todayDay); if(!N||ti<0) return null;
+  const tp=_rtPos(ti);
+  for(let k=1;k<=tp+8;k++){ const p=tp-k, prev=p<-1, dn=DAYS_ALL[_rtIdx(prev?p+7:p)], num=cadDateNum(dn);
+    if(!prev&&!_rtDayPassed(dn)) return null;
+    if(num==null) continue;
+    if(prev&&num-_ndJan1()<7) continue;   // its last-week day was in the old year, where the day count starts over: not guessed
+    if(prev?(((num-7)%N+N)%N===0):cadDueOn(st.cad,dn)) return {n:k,dn:dn,prev:prev}; }
+  return null;
+}
+function _ndJan1(){ return Math.floor(new Date("January 1").getTime()/86400000); }   // cadDateNum's own count for January 1
+function _ndIso(n){ const t=new Date(), d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-n,12); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function ndLateDays(slot,kid,i,st,raw){
+  if(!ndN(st)||st.house||st.meal) return 0;
+  const L=ndLastDue(st); if(!L||_ndIso(L.n)<ND_LATE_FROM) return 0;
+  const wk=activeWk(), tp=_rtPos(DAYS_ALL.indexOf(_todayDay)); let pw=null;
+  if(tp-L.n< -1){ _loadPrevSl(); pw=_prevWkKey(); if(!pw||!prevSlState) return 0; }   // can't verify it was missed → say nothing
+  if(typeof _rtOffCycle==="function"&&_rtOffCycle(st,L.dn,L.prev)) return 0;
+  if(typeof _rtBeforeFrom==="function"&&_rtBeforeFrom(st,L.dn,L.prev)) return 0;
+  if(typeof rtWaved==="function"&&rtWaved(slot,kid,L.dn,i,L.prev?pw:wk)) return 0;   // WAVE: Mom waved it that day
+  if(typeof amCovers==="function"&&amCovers(kid,slot,i,amIso(L.dn,L.prev))) return 0;   // SENDAM: it is on the morning list
+  for(let p=tp-L.n;p<=tp;p++){ if(p< -1?rtDoneOnWk(pw,slot,kid,DAYS_ALL[_rtIdx(p+7)],i):rtDoneOnWk(wk,slot,kid,DAYS_ALL[_rtIdx(p)],i)) return 0; }   // done on its day or since
+  if(typeof tripLate==="function"&&tripLate(L.n)) return 0;   // TRIPMODE
+  return (raw||typeof rtWaitCut!=="function")?L.n:rtWaitCut(st,L.n);   // CHOREWAIT: its next day, or 6 days, ends the wait
+}
+// The day it drops: its "— not done" under the day it was missed (and what the drop costs, CHOREDROP), as a weekday chore's.
+function ndLogMiss(slot,kid,i,label,pts){
+  const st=(typeof rtStepsFor==="function")?(rtStepsFor(slot,kid)||[])[i]:null, L=st?ndLastDue(st):null; if(!L||_ndIso(L.n)<ND_LATE_FROM) return;
+  const pw=L.prev?_prevWkKey():undefined; if(L.prev&&!pw) return;
+  if((typeof _rtBeforeFrom==="function"&&_rtBeforeFrom(st,L.dn,L.prev))||(typeof rtWaved==="function"&&rtWaved(slot,kid,L.dn,i,L.prev?pw:activeWk()))) return;
+  if(typeof _rtDropFileC3==="function") _rtDropFileC3(kid,slot,i,L.dn,label,pts,pw,L.n); else _rtLogMiss(kid,slot,i,L.dn,label,pts,pw);
+}
+// NDLATE_END
 function rtLateDays(slot,kid,i,raw){   // raw (CHOREWAIT): the days since it was missed, wait or not — rtSlotHTML's drop check
   const steps=rtStepsFor(slot,kid), st=steps[i]; if(!st) return 0;
   if(st.house) return st.hdLate||0;                 // 🚪 HOUSEDAY: the plan's own late (carried chores, overdue every-N)
   const cad=st.cad||"daily";
   if(cad==="daily") return 0;                       // a fresh one each day — "late" means nothing
   if(st.meal) return 0;                             // 🍽 after-meal jobs belong to that meal only — never late, never carried (her rule 2026-10-02)
-  const m=/^wk:(.+)$/.exec(cad); if(!m) return 0;
+  const m=/^wk:(.+)$/.exec(cad); if(!m) return (typeof ndLateDays==="function")?ndLateDays(slot,kid,i,st,raw):0;   // NDLATE: Every N days
   const days=m[1].split(",").map(Number).filter(n=>!isNaN(n));
   if(!days.length) return 0;
   // LATE_TODAY (her ask 2026-10-04): late is measured from TODAY, never from the tab on screen. It used the
@@ -3524,7 +3574,7 @@ function _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn){
 // so a chore skipped Fri + Sat never reached the Click-off Log. It is filed under last week's key and day.
 function _rtLogLateMiss(slot,kid,i,cad,label,pts){
   const _m=/^wk:(.+)$/.exec(cad||""), ds=_m?_m[1].split(",").map(Number).filter(n=>!isNaN(n)):[];
-  if(!ds.length) return;
+  if(!ds.length){ if(typeof ndLogMiss==="function") ndLogMiss(slot,kid,i,label,pts);   /* NDLATE */ return; }
   const _st=(typeof rtStepsFor==="function")?(rtStepsFor(slot,kid)||[])[i]:null;   // LATE_FROM: never file a miss for a day before the step began
   const _bf=function(dn,prev){ return (typeof _rtBeforeFrom==="function"&&_rtBeforeFrom(_st,dn,prev))||(typeof rtWaved==="function"&&rtWaved(slot,kid,dn,i,prev?_prevWkKey():activeWk())); };   // WAVE: a waved day is handled
   const due=_rtLastDueIdx(ds,DAYS_ALL.indexOf(_todayDay)), tp=_rtPos(DAYS_ALL.indexOf(_todayDay)), _rtDropFile=(typeof _rtDropFileC3==="function")?_rtDropFileC3:function(k,s,j,d,l,p,w){ return _rtLogMiss(k,s,j,d,l,p,w); };   // CHOREDROP (a slice without it files as before)
@@ -3552,7 +3602,7 @@ function rtDropAway(kid,slot,st,iso,n){
   const C=(typeof calendarData!=="undefined"&&calendarData)||{}, o=(C.kidOverrides||{})[kid]||{}, W=rtWaitDays(st), cad=(st&&st.cad)||"daily";
   for(let k=0;k<n;k++){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+k);
     const q=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    if(k>0&&(k>W||cadDueOn(cad,DAYS_ALL[(d.getDay()+6)%7])||(st.cycW&&!stepCycleOk(st,q)))) break;   // it dropped that day
+    if(k>0&&(k>W||((typeof ndN==="function"&&ndN(st))?k%ndN(st)===0:cadDueOn(cad,DAYS_ALL[(d.getDay()+6)%7]))||(st.cycW&&!stepCycleOk(st,q)))) break;   // it dropped that day (NDLATE: an Every N days chore, N days on)
     if((o[q]&&o[q].school===false)||(typeof tripDay==="function"&&tripDay(q))) return true;   // TRIPMODE
     let p=""; [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const a=calNormDate(v&&(v.start||v.date)), b=calNormDate(v&&(v.end||v.start||v.date)); if(!p&&a&&q>=a&&q<=b) p=v.pause||"school"; }); });
     if(p==="all"||(p==="chores"&&slot!=="evening")) return true; }
