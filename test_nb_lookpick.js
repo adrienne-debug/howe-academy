@@ -39,7 +39,10 @@ ok(count(html, "looksAllowed") === count(block, "looksAllowed") + count(copyBlk,
 const nS = "  // NB_LOOKPICK_START", nE = "  // NB_LOOKPICK_END\n", nA = nbSrc.indexOf(nS), nB = nbSrc.indexOf(nE);
 const EXPORT = "    lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)\n";
 ok(nA > 0 && nB > nA && count(nbSrc, "// NB_LOOKPICK_START") === 1 && count(nbSrc, EXPORT) === 1, "notebooks.js: one NB_LOOKPICK block + one export line");
-const nbBaseSrc = (nbSrc.slice(0, nA) + nbSrc.slice(nB + nE.length)).replace(EXPORT, "");
+// NBLOOKS (2026-12-15, test_nb_looks.js): the library notebooks' looks add their own cards to lookCard — a newer block, cut out with it
+const lkA = nbSrc.indexOf("  // NBLOOKS_START"), lkE = "  // NBLOOKS_END\n", lkB = nbSrc.indexOf(lkE);
+const nbNoLooks = lkA >= 0 ? nbSrc.slice(0, lkA) + nbSrc.slice(lkB + lkE.length) : nbSrc;
+const nbBaseSrc = (nbNoLooks.slice(0, nbNoLooks.indexOf(nS)) + nbNoLooks.slice(nbNoLooks.indexOf(nE) + nE.length)).replace(EXPORT, "");
 ok(!/NB_LOOKPICK|lookCard/.test(nbBaseSrc), "…cut out, notebooks.js has no trace of it");
 ok(html.indexOf("\u{1F500}") < 0, "no 🔀 in index.html");
 const kc = html.slice(html.indexOf("function renderKidsCorner(el){"), html.indexOf("// WISHES_START"));

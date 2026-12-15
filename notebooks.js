@@ -11317,6 +11317,111 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // NBSUBLV_END
   // NBLIB_END
+  // NBLOOKS_START — 🎨 looks for the 📚 library notebooks (phase 6 of the notebook master plan, 2026-12-11, "Looks for older
+  // children": "Age-appropriate look sets per band, with the kid picker the Pre-K notebooks already have"; Andrew's "go with all of
+  // it" 2026-12-15). The library notebooks (1st–2nd up to 7th–8th) printed one plain slate-and-teal look. Now each band offers a
+  // shelf of colour looks — the younger bands' named for kids (🌊 Ocean, 🚀 Space, ⚽ Sports …), the 5th–8th ones grown-up (🌊 Navy,
+  // 🌌 Midnight, ✏️ Graphite …). Mom picks one on the Customize card's look pills (notebookSettings/<kid>/notebookTheme, the same
+  // field every look uses — index.html unchanged), or ticks two or more and the child picks in Kids' Corner (NB_LOOKPICK: lookCard
+  // below gives each look its picture card). The Units tab's unit pages follow the look (lookUnitTheme).
+  //  • How it paints: the library notebook is built exactly as before (the plain look), then its starter colours — header and ink,
+  //    the main colour, the accent, the deep colour, the washes, the rules — are swapped for the look's, in one pass, on the
+  //    student pages and the parent guide. The greys for muted words stay, and so does every colour a shared page brings with it
+  //    (season colours, the emergency red, the Thinking puzzles pages added after the build).
+  //  • The 1st–4th looks also put their three pictures (🐳 🐠 🐙 …) small in each library page's header, beside the week.
+  //  • 📚 Plain (lb-plain, and nothing saved) is the notebook byte for byte as it printed before.
+  //  • Every look keeps the plain look's contrast: ink and header 14:1 or more on white, the main colour 4.5:1 or more (it is
+  //    small label text), the accent 3:1 or more on white and on the header (test_nb_looks.js measures it).
+  // Nothing here writes anything.
+  var NLK_FROM = { dark: "#1e293b", main: "#0f766e", accent: "#0d9488", deep: "#115e59", wash: "#f0fdfa", tint: "#99f6e4", line: "#cbd5e1", pale: "#f8fafc" };
+  var NLK_PAL = {
+    ocean: { dark: "#0c2a4a", main: "#0369a1", accent: "#0891b2", deep: "#075985", wash: "#f0f9ff", tint: "#bae6fd", line: "#c7d7e6", pale: "#f7fafd" },
+    forest: { dark: "#14301f", main: "#15803d", accent: "#16a34a", deep: "#166534", wash: "#f0fdf4", tint: "#bbf7d0", line: "#cddbd0", pale: "#f8faf8" },
+    space: { dark: "#1e1b4b", main: "#4338ca", accent: "#7c74f0", deep: "#3730a3", wash: "#eef2ff", tint: "#c7d2fe", line: "#d0d3e6", pale: "#f8f8fd" },
+    sunset: { dark: "#431407", main: "#c2410c", accent: "#ea580c", deep: "#9a3412", wash: "#fff7ed", tint: "#fed7aa", line: "#e2d3c8", pale: "#fdf9f6" },
+    berry: { dark: "#4a044e", main: "#a21caf", accent: "#c026d3", deep: "#86198f", wash: "#fdf4ff", tint: "#f5d0fe", line: "#e0cfe3", pale: "#fcf8fc" },
+    sports: { dark: "#172554", main: "#b91c1c", accent: "#e0453a", deep: "#991b1b", wash: "#fef2f2", tint: "#fecaca", line: "#d3d8e3", pale: "#f8f9fb" },
+    garden: { dark: "#4c0519", main: "#be123c", accent: "#e11d48", deep: "#9f1239", wash: "#fff1f2", tint: "#fecdd3", line: "#e6d0d5", pale: "#fdf8f9" },
+    graphite: { dark: "#18181b", main: "#3f3f46", accent: "#c27c0e", deep: "#27272a", wash: "#fafaf9", tint: "#e7e5e4", line: "#d4d4d8", pale: "#fafafa" }
+  };
+  // Each look: its key (saved in notebookTheme), its name and pictures, the bands that offer it, its colours, and its twin — the
+  // same colours under the other age group's name, so a child who moves up from 3rd–4th to 5th–6th keeps their colours.
+  var NLK_YOUNG = ["1-2", "3-4"], NLK_OLD = ["5-6", "7-8"], NLK_ALL = NLK_YOUNG.concat(NLK_OLD);
+  var NLK_LOOKS = [
+    { key: "lb-plain", label: "📚 Plain", row: ["📚", "✏️", "📏"], bands: NLK_ALL, pal: null },
+    { key: "lb-ocean", label: "🌊 Ocean", row: ["🐳", "🐠", "🐙"], bands: NLK_YOUNG, pal: NLK_PAL.ocean, twin: "lb-navy" },
+    { key: "lb-forest", label: "🌲 Forest", row: ["🦊", "🍄", "🦉"], bands: NLK_YOUNG, pal: NLK_PAL.forest, twin: "lb-evergreen" },
+    { key: "lb-space", label: "🚀 Space", row: ["🚀", "🪐", "👽"], bands: NLK_YOUNG, pal: NLK_PAL.space, twin: "lb-midnight" },
+    { key: "lb-sunset", label: "🌅 Sunset", row: ["🦁", "🌵", "🌅"], bands: NLK_YOUNG, pal: NLK_PAL.sunset, twin: "lb-ember" },
+    { key: "lb-berry", label: "🫐 Berry", row: ["🫐", "🦋", "🍓"], bands: NLK_YOUNG, pal: NLK_PAL.berry, twin: "lb-plum" },
+    { key: "lb-sports", label: "⚽ Sports", row: ["⚽", "🏀", "🏆"], bands: NLK_YOUNG, pal: NLK_PAL.sports, twin: "lb-team" },
+    { key: "lb-garden", label: "🌸 Garden", row: ["🌸", "🐝", "🌷"], bands: NLK_YOUNG, pal: NLK_PAL.garden },
+    { key: "lb-navy", label: "⚓ Navy", row: ["⚓", "🧭", "🌊"], bands: NLK_OLD, pal: NLK_PAL.ocean, twin: "lb-ocean" },
+    { key: "lb-evergreen", label: "🌲 Evergreen", row: ["🌲", "⛰️", "🏕️"], bands: NLK_OLD, pal: NLK_PAL.forest, twin: "lb-forest" },
+    { key: "lb-midnight", label: "🌌 Midnight", row: ["🌌", "🔭", "🪐"], bands: NLK_OLD, pal: NLK_PAL.space, twin: "lb-space" },
+    { key: "lb-ember", label: "🔥 Ember", row: ["🔥", "🌋", "☄️"], bands: NLK_OLD, pal: NLK_PAL.sunset, twin: "lb-sunset" },
+    { key: "lb-plum", label: "🍇 Plum", row: ["🍇", "🎨", "🎵"], bands: NLK_OLD, pal: NLK_PAL.berry, twin: "lb-berry" },
+    { key: "lb-team", label: "🏀 Team", row: ["🏀", "⚾", "🏆"], bands: NLK_OLD, pal: NLK_PAL.sports, twin: "lb-sports" },
+    { key: "lb-graphite", label: "✏️ Graphite", row: ["✏️", "📓", "🎧"], bands: NLK_OLD, pal: NLK_PAL.graphite }
+  ];
+  function nlkFind(key) { for (var i = 0; i < NLK_LOOKS.length; i++) if (NLK_LOOKS[i].key === key) return NLK_LOOKS[i]; return null; }
+  // the looks a band offers, Plain first: [{ key, label }]
+  function nlkLooksFor(band) {
+    return NLK_LOOKS.filter(function (l) { return l.bands.indexOf(band) >= 0; }).map(function (l) { return { key: l.key, label: l.label }; });
+  }
+  // the look on for this band: the saved key when the band offers it, its twin when the band offers that, else Plain
+  function nlkKeyOf(band, opt) {
+    var l = nlkFind(String((opt && (opt.theme || opt.notebookTheme)) || "").trim().toLowerCase());
+    if (l && l.bands.indexOf(band) >= 0) return l.key;
+    var tw = l && l.twin ? nlkFind(l.twin) : null;
+    return (tw && tw.bands.indexOf(band) >= 0) ? tw.key : "lb-plain";
+  }
+  var NLK_RE = new RegExp("#(" + Object.keys(NLK_FROM).map(function (r) { return NLK_FROM[r].slice(1); }).join("|") + ")(?![0-9a-fA-F])", "gi");
+  // a string with the plain look's colours swapped for the look's (one pass, so a swapped colour is never swapped again)
+  function nlkPaint(s, pal) {
+    if (!pal || typeof s !== "string") return s;
+    var by = {}; Object.keys(NLK_FROM).forEach(function (r) { by[NLK_FROM[r].slice(1)] = pal[r]; });
+    return s.replace(NLK_RE, function (m, h) { return by[h.toLowerCase()] || m; });
+  }
+  // the younger bands' pages also carry the look's pictures, small, beside the week in each page header (the library's own header,
+  // slHead — a shared page with its own header is left as it is); the grown-up looks are colours only
+  var NLK_HEAD = '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:' + NLK_FROM.accent + ';line-height:1.3;white-space:nowrap">';
+  function nlkPics(s, l, band) {
+    if (!l || !l.pal || NLK_YOUNG.indexOf(band) < 0 || typeof s !== "string") return s;
+    return s.split(NLK_HEAD).join(NLK_HEAD + '<span style="font-size:17px;letter-spacing:3px;margin-right:10px;vertical-align:-2px;">' + l.row.join("") + '</span>');
+  }
+  function nlkPaintObj(o, pal) {
+    if (!pal) return o;
+    var out = {}; Object.keys(o).forEach(function (k) { out[k] = nlkPaint(o[k], pal); }); return out;
+  }
+  // The library notebook, now with its looks: the same build, painted after.
+  // (each hook-up is typeof-guarded, so an older test that cuts the page library or the look picker out still loads this file)
+  var nlkGen0 = (typeof nbLibGen === "function") ? nbLibGen : null;
+  if (nlkGen0) nbLibGen = function (t) {
+    var g = nlkGen0(t); if (!g) return g;
+    var band = g.lib, build0 = g.build;
+    var palOf = function (opt) { var l = nlkFind(nlkKeyOf(band, opt)); return l ? l.pal : null; };
+    return Object.assign({}, g, {
+      looks: nlkLooksFor(band),
+      lookOf: function (opt) { return nlkKeyOf(band, opt); },
+      build: function (c) {
+        var out = build0(c), l = nlkFind(nlkKeyOf(band, c)), pal = l ? l.pal : null;
+        if (!pal || !out) return out;
+        return Object.assign({}, out, { student: nlkPaint(nlkPics(out.student, l, band), pal), parent: nlkPaint(out.parent, pal) });
+      },
+      lookUnitTheme: function (opt) { return nlkPaintObj(UNIT_INSERT_THEMES.generic, palOf(opt)); }
+    });
+  };
+  // 🎨 the Kids' Corner picture card for a library look (NB_LOOKPICK's lookCard knows only the Pre-K looks): its picture row, three
+  // colour swatches (main, accent, wash) and its name.
+  var nlkCard0 = (typeof lookCard === "function") ? lookCard : null;
+  if (nlkCard0) lookCard = function (key) {
+    var l = nlkFind(String(key == null ? "" : key));
+    if (!l) return nlkCard0(key);
+    var p = l.pal || { main: NLK_FROM.main, accent: NLK_FROM.dark, wash: NLK_FROM.wash };
+    return { key: l.key, emoji: l.row[0], row: l.row.slice(), colors: [p.main, p.accent, p.wash], label: l.label };
+  };
+  // NBLOOKS_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
