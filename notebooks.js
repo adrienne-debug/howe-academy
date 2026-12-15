@@ -425,7 +425,8 @@
     var dayAns = dg.dayAns || {}, ansMeta = dg.ansMeta || {};
     var days = [], byDay = {}, ansSet = {}, warnings = [];
     orderedDays.forEach(function (day, i) {
-      var n = start + i; if (n > total) return;
+      var n = start + i; if (dg.pins && dg.pins[i] != null && parseInt(dg.pins[i], 10) > 0) n = parseInt(dg.pins[i], 10);   // 🎛 NBADJUST2: Mom's Advanced adjust pins a day (the days already done keep their Day); the run (start, adv) is unchanged
+      if (n > total) return;
       var rec = { day: day, date: (datesMap || {})[day] || "", n: n, url: dayImgs[n] || dayImgs[String(n)] || "" };
       days.push(rec); byDay[day] = rec;
       var ps = dayAns[n] || dayAns[String(n)] || [];
@@ -9874,7 +9875,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var start = luWordStart(ctx.wordCursor, wk, m.list.length, m.front);
     // NB_FOLLOWDRILL: the sight words follow the drills too (a deck with drill history and the switch on); null = as before
     var fdp = (src === "deck") ? fdPlanCursor({ list: m.list, cards: fdCards(ctx.masteryItems, "sight words"), sum: fdDeck(ctx, "sight words"), cursor: ctx.wordCursor, wk: wk, dayCount: dayCount, legacyStart: start }) : null;
-    var picks = juWeekPicks(wk, { letters: m.list, flag: { letters: m.flag }, flagScore: { letters: m.flagScore } }, dayCount, cap, null, start, fdp ? { letters: fdp } : undefined);
+    var picks = juWeekPicks(wk, { letters: m.list, flag: { letters: m.flag }, flagScore: { letters: m.flagScore } }, dayCount, cap, ctx.wordPicks ? { letters: ctx.wordPicks } : null, start, fdp ? { letters: fdp } : undefined);   // 🎛 NBADJUST2: ctx.wordPicks = Mom's Advanced adjust pins for the week ({day index: word}), slot by slot like the Pre-K planner's picks
     var days = (picks.letters || []).map(function (p) {
       var w = m.list[p.idx], st = m.status[w];
       var d = { word: w, review: !!p.review, isNew: !p.review && (src === "dolch" || st === "introduction" || st === "parked") };
@@ -9891,6 +9892,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       learn.concat(missed).forEach(function (w) { var k = w.toLowerCase(); if (!seen[k] && practice.length < 9) { seen[k] = 1; practice.push(w); } });
     }
     var res = { src: src, days: days, practice: practice, cursor: { week: wk, idx: picks._letters.start, adv: picks._letters.adv } };
+    res.list = m.list;   // 🎛 NBADJUST2: the whole word list, for Mom's Advanced adjust (wordsPlan); nothing prints it
     if (fdp) {   // NB_FOLLOWDRILL: its own place to save, and the plain line
       var fin = fdFinishCursor(fdp, (picks._fd || {}).letters, m.list, wk);
       res.cursor = fin.cursor;
@@ -12256,6 +12258,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // 🚜 CBPLAN: any Pre-K notebook's planner (opt/ctx = the kid's notebookTheme / nbLevel, so a themed kid has one too)
     hasPlan: pkHasPlan,
     planFor: pkPlanFor,
+    wordsPlan: function (ctx, n) { return luWordsWeek(ctx, n); },   // 🎛 NBADJUST2: the week's sight words (days, list, cursor) for Mom's Advanced adjust
     followDrillsDecks: followDrillsDecks, followDrillsDefault: NB_FOLLOW_DRILLS_DEFAULT, followsDrills: nbFollowsDrills, followNotes: nbFollowNotes,   // NB_FOLLOWDRILL
     countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid's number card counts (Notebook tab look card)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
