@@ -655,6 +655,27 @@ body.kioskr .kkl-card.kkd-on button{display:none}
 body.kioskr .kkl-list.kkd-shut>.sl-check-row,body.kioskr .kkl-list.kkd-shut .mr-step.done{display:none}
 body.kioskr .kkl .mr-step .kkd-at{order:2;flex:0 0 auto;font-size:clamp(14px,min(1.6vw,2.6vh),18px);font-weight:600;color:#a8a29e;white-space:nowrap}
 /* KKDONE_END */
+/* KKEVT_START — today's events as a button in the General Console's top bar (Andrew's ask 2026-12-15, the Polar Express day: "when we have events or have plans like that … they show up like a little button on the top of the console that maybe even says like what the event is, but then they can click it and it's a little pop-up that gives all the details so the kids can quickly see for the day what is going to be happening"). The button sits in the bar's middle, under the app's name, in the bar's own small lettering; the pop-up is one box over the screen. Console only, on every look: a look's own colours, lettering and corners come from its --lk-* values. No animation, no shadow. */
+body.kioskr .kkevt-btn{display:inline-block;max-width:min(36vw,440px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top;margin-top:3px;padding:4px 14px;border:0;border-radius:99px;background:#a5b4fc;color:var(--header);font-family:inherit;font-size:inherit;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.kioskr .kkevt-btn:active{opacity:.65}
+body.kioskr.kklk .kkevt-btn{background:var(--lk-logo);color:var(--lk-bar)}
+#kkevt-sheet{display:none}
+body.kioskr #kkevt-sheet.on{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;align-items:center;justify-content:center;padding:14px;background:rgba(17,24,39,.55)}
+body.kioskr #kkevt-sheet .kkevt-box{width:100%;max-width:640px;max-height:100%;overflow-y:auto;box-sizing:border-box;background:#fff;color:#1a1a1a;border-radius:20px;padding:16px 20px;font-family:'DM Sans',sans-serif}
+body.kioskr #kkevt-sheet .kkevt-ttl{font-family:'Fraunces',serif;font-size:24px;font-weight:700;line-height:1.2}
+body.kioskr #kkevt-sheet .kkevt-sub{font-size:15px;color:#6b6560;margin-bottom:10px}
+body.kioskr #kkevt-sheet .kkevt-ev{border-top:1px solid #e8e4de;padding:10px 0}
+body.kioskr #kkevt-sheet .kkevt-nm{font-family:'Fraunces',serif;font-size:21px;font-weight:700;line-height:1.25}
+body.kioskr #kkevt-sheet .kkevt-when{font-size:16px;font-weight:600;color:#6b6560}
+body.kioskr #kkevt-sheet .ev-det{margin-top:8px;padding-top:0;border-top:0;gap:5px 16px;font-size:17px;font-weight:500;color:inherit}
+body.kioskr #kkevt-sheet .ev-det b{font-weight:700;color:inherit}
+body.kioskr #kkevt-sheet .kkevt-x{display:block;margin:6px auto 0;padding:12px 26px;border-radius:14px;border:0;background:#efede8;color:#57534e;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+body.kioskr.kklk #kkevt-sheet .kkevt-box{background:var(--lk-tab);color:var(--lk-ink);border:1px solid var(--lk-line);border-radius:var(--lk-r);font-family:var(--lk-body)}
+body.kioskr.kklk #kkevt-sheet .kkevt-ttl,body.kioskr.kklk #kkevt-sheet .kkevt-nm{font-family:var(--lk-head)}
+body.kioskr.kklk #kkevt-sheet .kkevt-sub,body.kioskr.kklk #kkevt-sheet .kkevt-when{color:var(--lk-mute)}
+body.kioskr.kklk #kkevt-sheet .kkevt-ev{border-top-color:var(--lk-line)}
+body.kioskr.kklk #kkevt-sheet .kkevt-x{background:var(--lk-corner);color:var(--lk-cornerink);border-radius:var(--lk-r)}
+/* KKEVT_END */
 .kk-btn{flex:1 1 0;min-width:0;padding:12px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:800;font-family:'DM Sans',sans-serif;cursor:pointer;min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* uniform widths — her ask 2026-09-05 */
 .day-banner{padding:16px;border-bottom:1px solid var(--border)}
 .day-banner-inner{display:flex;justify-content:space-between;align-items:flex-start}
@@ -6373,7 +6394,7 @@ function kkPolishTopHTML(d,now){
   d=d||new Date(); const br=kkPolishBrand();
   if(!kkPolishTimer&&typeof setInterval==="function"){ try{ kkPolishTimer=setInterval(kkPolishTick,15000); }catch(e){} }
   return '<div class="kkp-top"><div><div class="kkp-big" id="kkp-hello">'+kkPolishGreet(d)+'</div><div class="kkp-sub" id="kkp-date">'+kkPolishDate(d)+'</div></div>'+
-    '<div class="kkp-brand"><div class="kkp-big">'+br[0]+'</div><div class="kkp-sub">'+br[1]+'</div></div>'+
+    '<div class="kkp-brand"><div class="kkp-big">'+br[0]+'</div>'+((typeof kkEvtBtnHTML==="function"&&kkEvtBtnHTML())||'<div class="kkp-sub">'+br[1]+'</div>')+'</div>'+   // KKEVT: today's event button under the name
     '<div class="kkp-time"><div class="kkp-big" id="kkp-clock">'+kkPolishClock(d)+'</div><div class="kkp-sub" id="kkp-nowlbl">'+kkPolishNowLbl(now)+'</div></div></div>';
 }
 function kkPolishNameHTML(k2){
@@ -7287,6 +7308,58 @@ function kkDoneTimes(k,html){
     return row+kkDoneAtHTML(slot?kkDoneKidAt(k,slot,+ri):kkDoneKidAt(k,"morning",+mi)); });
 }
 // KKDONE_END
+// KKEVT_START — today's events as a button in the General Console's top bar (Andrew's ask 2026-12-15, the Polar Express day: "when
+// we have events or have plans like that … they show up like a little button on the top of the console that maybe even says like
+// what the event is, but then they can click it and it's a little pop-up that gives all the details so the kids can quickly see
+// for the day what is going to be happening"). On the General Console only (_kioskR), the bar's middle — the empty line under the
+// app's name — holds one button on a day that has a calendar event: its picture, its name and its time; with more than one, the
+// first by time and "+2 more". No event today → no button and the bar is drawn exactly as before. A tap opens one box over the
+// screen with every event of today: name, time (and end), whose it is when it is not the family's, and the event's own details —
+// EVDET's list, with its "Be there" / "Leave by" lines. Any event the calendar holds for today, not one kind: calEventsOn's own
+// rules decide (one waiting for Mom's yes is not shown; a ✨ surprise shows only its hint, as on the calendar). READS ONLY —
+// nothing is saved, nothing is ticked, no school card is read or moved. The box shuts on Close, on a tap outside it, and by
+// itself after two minutes. The bar is the same one on a person's list page, so the button is there too.
+let kkEvtT=null;
+// by the clock (calEventsOn's own order is by the letters of the time, so "3:45 PM" would come before "9:15 AM"); one with no clock time is first
+function kkEvtToday(){ try{ if(!_kioskR()) return []; const m=function(e){ const n=evMin(e.time); return n==null?-1:n; }; return calEventsOn(_todayStr(),"all").map(function(e,i){ return [m(e),i,e]; }).sort(function(x,y){ return (x[0]-y[0])||(x[1]-y[1]); }).map(function(x){ return x[2]; }); }catch(e){ return []; } }
+function kkEvtWhen(e){
+  let t=""; try{ t=e.time?esc(e.time)+(typeof evEndTxt==="function"?esc(evEndTxt(e).replace(" \u23F0","")):""):""; }catch(x){}
+  const w=(e.who&&e.who!=="family")?esc(cap(e.who)):"";
+  return t+(t&&w?" \u00B7 ":"")+w;
+}
+function kkEvtBtnHTML(){
+  try{
+    const evs=kkEvtToday(); if(!evs.length) return "";
+    const e=evs[0];
+    return '<div class="kkp-sub"><button class="kkevt-btn" onclick="kkEvtOpen()">'+esc(e.emoji||"\u{1F389}")+' '+esc(e.title||"Event")+
+      (evs.length>1?' +'+(evs.length-1)+' more':(e.time?' \u00B7 '+esc(e.time):''))+'</button></div>';
+  }catch(x){ return ""; }
+}
+function kkEvtSheetHTML(){
+  const evs=kkEvtToday();
+  return '<div class="kkevt-box"><div class="kkevt-ttl">Today</div><div class="kkevt-sub">'+esc(kkPolishDate())+'</div>'+
+    (evs.length?evs.map(function(e){ const w=kkEvtWhen(e);
+      return '<div class="kkevt-ev"><div class="kkevt-nm">'+esc(e.emoji||"\u{1F389}")+' '+esc(e.title||"Event")+'</div>'+(w?'<div class="kkevt-when">'+w+'</div>':'')+
+        (typeof evDet==="function"?evDet(e):'')+'</div>'; }).join(""):'<div class="kkevt-ev"><div class="kkevt-when">Nothing is planned for today.</div></div>')+
+    '<button class="kkevt-x" onclick="kkEvtClose()">Close</button></div>';
+}
+function kkEvtOpen(){
+  try{
+    let el=document.getElementById("kkevt-sheet");
+    if(!el){ el=document.createElement("div"); el.id="kkevt-sheet"; el.onclick=function(ev){ if(ev&&ev.target===el) kkEvtClose(); }; document.body.appendChild(el); }
+    if(typeof kkTouch==="function") kkTouch();
+    el.innerHTML=kkEvtSheetHTML(); el.className="on";
+    if(kkEvtT) clearTimeout(kkEvtT);
+    kkEvtT=setTimeout(kkEvtClose,120000);
+  }catch(e){}
+}
+function kkEvtClose(){
+  try{
+    if(kkEvtT){ clearTimeout(kkEvtT); kkEvtT=null; }
+    const el=document.getElementById("kkevt-sheet"); if(el&&el.className){ el.className=""; el.innerHTML=""; }
+  }catch(e){}
+}
+// KKEVT_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
