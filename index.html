@@ -81951,6 +81951,7 @@ function rePlan(kid,items,pn,start,cap){
   const sched=reScheduled(items), last=evo2LastTested(kid), lt=new Map(), groups={};
   sched.forEach(it=>{ const iv=MAST_TIER_INT[it.tier]; lt.set(it,last[it.id]!=null?last[it.id]:(typeof it.next_due==="number"?it.next_due-iv:0));
     const k=(it.subject||"")+"\u0001"+it.tier; (groups[k]=groups[k]||[]).push(it); });
+  if(typeof rsSplitPlan==="function"){ const S=rsSplitPlan(kid,items,sched,lt,start,cap); if(S) return S; }   // ⚖️ RUNGSHARE: Mom's drill and study sessions, each its own number
   if(cap>0&&typeof rcPlan==="function") return rcPlan(kid,items,sched,lt,groups,start,cap);   // 🧮 REVIEWCAP
   const out=[], shares=[];
   Object.keys(groups).sort().forEach(k=>{
@@ -82085,7 +82086,7 @@ function rcPlan(kid,items,sched,lt,groups,start,cap){
     }
     const free=cand.filter(c=>c.x.free), capped=cand.filter(c=>!c.x.free)
       .sort((a,b)=>(a.ready-b.ready)||(a.rank-b.rank)||(a.x.k<b.x.k?-1:a.x.k>b.x.k?1:0));
-    free.concat(capped.slice(0,room)).forEach(c=>{ out.push({it:c.it,day:t}); day.set(c.it,t); c.x.i++; left--; });
+    free.concat((typeof rsPick==="function")?rsPick(capped,room,G):capped.slice(0,room)).forEach(c=>{ out.push({it:c.it,day:t}); day.set(c.it,t); c.x.i++; left--; });   // ⚖️ RUNGSHARE: each level its even slice of the day
     t++;
   }
   // catch-up: school days until every card already rested at `start` has a day (0 = today covers them)
@@ -82101,6 +82102,96 @@ function reCatchUp(kid,pn){
   try{ const P=rePlan(kid,items,pn,reReviewedOn(kid,pn)?pn+1:pn,cap); return P.catchUp||0; }catch(e){ return 0; }
 }
 // REVIEWCAP_END
+// RUNGSHARE_START — ⚖️ every level gets its even slice of the day, the same way for every kid (Andrew's report 2026-12-15: "today Lincoln
+// only has 2 and he had a lot yesterday … if there's every other day, then those are split up into the same formulas … It should be
+// uniform across all the kids"). REVIEWCAP (the day before) filled each school day up to the kid's Reviews-a-day number taking the
+// longest-waiting card first across EVERY deck and level, so one day could fill with old weekly/monthly cards (often ones another
+// sitting shows, such as Mom's drill) while the every-other-day cards a study session shows were pushed to later days — a kid's
+// day looked big or tiny depending on which cards happened to be oldest, not on the ladder's own spacing.
+// Now, on a day where the rested cards add up to more than the kid's number (rsPick; under the number nothing changes):
+//   • each level (rung) has an even daily share = its scheduled cards ÷ its interval — every other day ½, every third day ⅓,
+//     weekly ⅕, bi-weekly 1/10, monthly 1/20 (MAST_TIER_INT) — counted over ALL the kid's decks on that level;
+//   • the day's seats are divided among the levels that have rested cards in proportion to those shares (largest remainder;
+//     ties to the shorter interval), and a level never takes more than it has rested today;
+//   • inside a level, the longest-waiting card first, ties one deck at a time (REVIEWCAP's order), each deck still under its own
+//     share (REVIEWENGINE's q);
+//   • seats a level can't use (it has fewer rested cards than its slice) go to the longest-waiting cards of any level.
+// Kept as it was: the kid's number (REVIEWCAP — dial or grade), the rest gate (never before last tested + the level's days),
+// Daily-level cards' seats first, 🌿 Envirothon decks outside the cap, roll-forward of what doesn't fit. Every kid's sittings
+// (Mom's drill, study sessions, the Daily Mix) read the same next_due, so this one rule sets every kid's day.
+// Writes: none of its own — it only changes which day the engine's existing next_due update gives a card. No level, dots or
+// history is touched.
+function rsPick(capped,room,G){
+  if(!(room>0)) return [];
+  if(capped.length<=room) return capped;
+  const IV=c=>c.x.iv, T=c=>c.x.g[0].tier;
+  const N={}; (G||[]).forEach(x=>{ if(!x.free){ const t=x.g[0].tier; N[t]=(N[t]||0)+x.g.length; } });
+  const R={}; capped.forEach(c=>{ const t=T(c); (R[t]=R[t]||{t:t,iv:IV(c),list:[]}).list.push(c); });   // capped is already oldest-first
+  const L=Object.keys(R).map(t=>R[t]).sort((a,b)=>a.iv-b.iv||(a.t<b.t?-1:a.t>b.t?1:0));
+  L.forEach(r=>{ r.w=(N[r.t]||r.list.length)/r.iv; });
+  const W=L.reduce((a,r)=>a+r.w,0);
+  L.forEach(r=>{ const e=room*r.w/W; r.q=Math.floor(e); r.f=e-r.q; });
+  let rest=room-L.reduce((a,r)=>a+r.q,0);
+  L.slice().sort((a,b)=>(b.f-a.f)||(a.iv-b.iv)).forEach(r=>{ if(rest>0){ r.q++; rest--; } });
+  const pick=new Set();
+  L.forEach(r=>{ r.list.slice(0,Math.min(r.q,r.list.length)).forEach(c=>pick.add(c)); });
+  let spare=room-pick.size;
+  for(let i=0;i<capped.length&&spare>0;i++){ if(!pick.has(capped[i])){ pick.add(capped[i]); spare--; } }
+  return capped.filter(c=>pick.has(c));   // oldest-first order, so each deck's picks stay its oldest (the engine counts them in order)
+}
+// ── Two numbers per kid (Andrew's pick 2026-12-15, "A pair per kid": "there should be a setting for mom drills and study sessions.
+// And if a kid doesn't have study sessions, then it would just be grayed out … he should still have the same amount with me").
+// Before: ONE number per kid covered every sitting, so a kid whose study sessions own most of his cards could get almost nothing
+// in Mom's drill. Now each kid can have:
+//   mastery/<kid>_settings/reviews_day/drill = review cards a school day in Mom's drill (5–150)
+//   mastery/<kid>_settings/reviews_day/study = review cards a school day across the kid's study sessions + Daily Mix (5–150)
+// Absent = Auto: that side uses the kid's one number from before (REVIEWCAP — the Minutes-a-day dial, else the grade). Neither set →
+// the plan is exactly REVIEWCAP's. Which side a card is on is the app's own rule (mstOwnedIds: a session or the Daily Mix owns it →
+// study; anything else → Mom's drill). Each side is planned by itself with rcPlan + the level split above, its own Daily-level
+// cards taking their seats first. Settings ▸ Drill Rules, under Even out; Mom only; the Study row is grayed out for a kid with no
+// study sessions. Writes: one targeted set per tap (db && !_dryRun()); the new number is used from the next school morning or
+// at once with ⚖️ Even out.
+const RS_MIN=5, RS_MAX=150, RS_STEP=5;
+function rsDayNums(kid){
+  const s=((typeof masteryData!=="undefined"&&masteryData)||{})[kid+"_settings"]||{}, r=(s.reviews_day&&typeof s.reviews_day==="object")?s.reviews_day:{};
+  const n=v=>{ v=Math.floor(Number(v)||0); return v>0?Math.max(RS_MIN,Math.min(RS_MAX,v)):0; };
+  return {drill:n(r.drill),study:n(r.study)};
+}
+function rsHasStudy(kid){ try{ return typeof mstSessions==="function"&&(mstSessions(kid)||[]).some(x=>x&&x.kind!=="checkup"); }catch(e){ return false; } }
+function rsSplitPlan(kid,items,sched,lt,start,cap){
+  const N=rsDayNums(kid); if(!(N.drill||N.study)||typeof rcPlan!=="function") return null;
+  let owned=null; try{ owned=(typeof mstOwnedIds==="function")?mstOwnedIds(kid):null; }catch(e){ owned=null; }
+  const isS=i=>!!(owned&&owned.has(i.id)), auto=cap>0?cap:((typeof reCapFor==="function")?reCapFor(kid):0);
+  const side=(st,n)=>{ const its=(items||[]).filter(i=>i&&isS(i)===st), sc=sched.filter(i=>isS(i)===st), g={};
+    sc.forEach(it=>{ const k=(it.subject||"")+"\u0001"+it.tier; (g[k]=g[k]||[]).push(it); });
+    return rcPlan(kid,its,sc,lt,g,start,n||auto); };
+  const D=side(false,N.drill), S=side(true,N.study);
+  return {start:start,plan:D.plan.concat(S.plan),cards:sched.length,shares:D.shares.concat(S.shares),cap:auto,room:D.room+S.room,catchUp:Math.max(D.catchUp,S.catchUp),
+    split:{drill:{cap:N.drill||auto,room:D.room,cards:D.cards},study:{cap:N.study||auto,room:S.room,cards:S.cards}}};
+}
+function rsSetDay(kid,which,dir){
+  if(!kid||(which!=="drill"&&which!=="study")) return;
+  if(typeof momHere==="function"&&!momHere()) return;
+  const s=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}), r=(s.reviews_day&&typeof s.reviews_day==="object")?s.reviews_day:(s.reviews_day={});
+  let v;
+  if(dir===0) v=null;   // ↺ Auto
+  else { const cur=rsDayNums(kid)[which]||((typeof reCapFor==="function")?reCapFor(kid):25); v=Math.max(RS_MIN,Math.min(RS_MAX,Math.round((cur+dir*RS_STEP)/RS_STEP)*RS_STEP||RS_MIN)); }
+  if(v==null) delete r[which]; else r[which]=v;
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("mastery/"+kid+"_settings/reviews_day/"+which).set(v);   // this one number only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  if(typeof _mastRe==="function") _mastRe();
+}
+function rsSettingsHtml(kid){
+  if(!kid) return "";
+  const N=rsDayNums(kid), auto=(typeof reCapFor==="function")?reCapFor(kid):0, hasS=rsHasStudy(kid), nm=(typeof cap==="function")?cap(kid):kid;
+  const row=(which,label,desc,off)=>{ const v=N[which], shown=v||auto;
+    const b=(d,t,dis)=>'<button onclick="rsSetDay(\''+kid+'\',\''+which+'\','+d+')"'+(dis?' disabled':'')+'>'+t+'</button>';
+    return '<div class="mast-admin-row"'+(off?' style="opacity:.45"':'')+'><div><div class="mast-admin-label">'+label+'</div><div class="mast-admin-desc">'+desc+(off?' — '+esc(nm)+' has no study sessions.':(v?'':' Auto: '+auto+' (the Minutes-a-day number).'))+'</div></div>'
+      +'<div class="mast-admin-stepper">'+b(-1,'−',off||shown<=RS_MIN)+'<span class="val">'+(v?v:'Auto')+'</span>'+b(1,'+',off||shown>=RS_MAX)+(v&&!off?b(0,'↺',false):'')+'</div></div>'; };
+  return row("drill","\u{1F469}\u200D\u{1F3EB} Mom’s drill: reviews a day","The most review cards one school day puts in Mom’s drill. Each level gets its even share; the rest wait for the next day.",false)
+    +row("study","\u{1F4DA} Study sessions: reviews a day","The most review cards one school day puts across the study sessions and Daily Mix.",!hasS);
+}
+// RUNGSHARE_END
 // NEWBUDGET_START — 🎯 New-card budget (her yes 2026-10-23, Lincoln: 195 reviews due after two weeks of adding ~15 new cards
 // a day with almost no reviews; she can't pause subjects, German stays at 5, Science and Social Studies follow his books, and
 // "couldn't Daily Study get how much is available after considering the other categories").
@@ -90591,6 +90682,7 @@ function mastAdminRulesHtml(){
   h+='<button onclick="mastRebalanceNow()" style="padding:6px 14px;border-radius:12px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">Even out</button>';
   h+='</div>';
   if(typeof rcLineHtml==="function") h+=rcLineHtml(masteryKid);   // 🧮 REVIEWCAP: the day's review ceiling, read-only (set by the Minutes-a-day dial)
+  if(typeof rsSettingsHtml==="function") h+=rsSettingsHtml(masteryKid);   // ⚖️ RUNGSHARE: Mom's drill / Study sessions reviews a day
 
   // Per-category overrides — one consolidated control for all three knobs (daily cap,
   // intro dots, max-new). Each category row carries its three overrides inline and reuses
