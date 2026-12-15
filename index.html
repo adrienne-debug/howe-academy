@@ -3438,7 +3438,7 @@ function rtZeroFile(slot,kid,i,st,heard){
   const no=starTakeAt(kid,_amToday()), bid="czero_"+wk+"_"+dn+"_"+kid+"_"+jk, z=no?{n:0,why:no,run:n,job:jk}:{n:1,run:n,bid:bid,job:jk};
   const rec={label:(st.label||"Chore")+" — not done "+n+" days",slot:slot,act:"zero",ts:nowTs(),at:Date.now(),pts:0,zero:z};
   const ln=z.n?{amount:-1,note:(st.emoji?st.emoji+" ":"")+(st.label||"Chore")+" · not done "+n+" days",ts:rec.ts,iso:new Date().toISOString(),src:"zero",wk:wk,day:dn}:null;
-  const put=function(){ if(!ln) return; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=ln; };
+  const put=function(){ if(!ln) return; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=ln; if(typeof savCover==="function") savCover(kid,-ln.amount); };
   const L=(routineLog[kid]=routineLog[kid]||{}), W=(L[wk]=L[wk]||{}); (W[dn]=W[dn]||{})[key]=rec;
   if(!live){ put(); return; }
   try{ db.ref("routineLog/"+kid+"/"+wk+"/"+dn+"/"+key).transaction(function(cur){ return cur?undefined:rec; },function(err,ok){
@@ -3649,7 +3649,7 @@ function _rtDropFileC3(kid,slot,i,dueDay,label,pts,wkIn,n){
   tk.due=iso; tk.job=st._hh||("rt_"+slot+"_"+kid+"_"+hhSlug(st.label)); if(tk.n>0) tk.bid=bid;
   const rec={label:(label||"Chore")+" — not done",slot:slot,act:"miss",ts:nowTs(),at:Date.now(),pts:pts||0,missed:true,drop:tk};
   const ln=tk.n>0?{amount:-tk.n,note:(st.emoji?st.emoji+" ":"")+(label||"Chore")+" · not done",ts:rec.ts,iso:new Date().toISOString(),src:"drop",wk:wk,day:dueDay}:null;
-  const put=function(){ if(!ln) return; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=ln; };
+  const put=function(){ if(!ln) return; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=ln; if(typeof savCover==="function") savCover(kid,-ln.amount); };
   D[key]=rec;
   if(!db||_dryRun()){ put(); return; }
   try{ db.ref("routineLog/"+kid+"/"+wk+"/"+dueDay+"/"+key).transaction(function(cur){ return cur?undefined:rec; },function(err,ok){
@@ -3688,7 +3688,7 @@ function amCostSee(kid,it){
   const bid="camz_"+wk+"_"+dn+"_"+kid+"_"+it.id; tk.id=it.id; tk.day=iso; if(tk.n>0) tk.bid=bid;
   const rec={label:(it.label||"Chore")+" — not done",slot:it.slot,act:"amz",ts:nowTs(),at:Date.now(),pts:0,amz:tk};
   const ln=tk.n>0?{amount:-tk.n,note:(it.emoji?it.emoji+" ":"")+(it.label||"Chore")+" · not done",ts:rec.ts,iso:new Date().toISOString(),src:"drop",wk:wk,day:dn}:null;
-  const put=function(){ if(!ln) return; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=ln; };
+  const put=function(){ if(!ln) return; bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{}; bank[kid].adjustments[bid]=ln; if(typeof savCover==="function") savCover(kid,-ln.amount); };
   D[key]=rec; if(!db||_dryRun()){ put(); return; }
   try{ db.ref("routineLog/"+kid+"/"+wk+"/"+dn+"/"+key).transaction(function(cur){ return cur?undefined:rec; },function(err,ok){ if(err||!ok||!ln) return; put(); db.ref("bank/"+kid+"/adjustments/"+bid).set(ln); },false); }catch(e){}
 }
@@ -8084,6 +8084,7 @@ function bankDirect(kid,pts,note,hold){
   bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{};
   bank[kid].adjustments[id]=rec;
   obSet("bank/"+kid+"/adjustments/"+id,rec,null);
+  if(pts<0&&typeof savCover==="function") savCover(kid,-pts);   // 🐷 SAVCOVER
   return id;
 }
 function bankDirectRemove(kid,id){
@@ -8091,6 +8092,7 @@ function bankDirectRemove(kid,id){
   const _bw=(bank[kid]&&bank[kid].adjustments&&bank[kid].adjustments[id])||null;
   if(_bw) delete bank[kid].adjustments[id];
   obRemove("bank/"+kid+"/adjustments/"+id,_bw);
+  if(_bw&&!_bw.held&&_bw.amount>0&&typeof savCover==="function") savCover(kid,_bw.amount);   // 🐷 SAVCOVER: pay taken back
 }
 // Combined "how did this kid do" numbers: spin-pool winnings PLUS the wages that
 // banked directly (src:"earn" entries stamped with wk/day). Used by the Board, the
@@ -18230,7 +18232,7 @@ function hdDropFile(m,j,w,key,rec){ const L=(routineLog[m.who]=routineLog[m.who]
   const t=m.drop, ln=t.n>0?{amount:-t.n,note:(j.emoji?j.emoji+" ":"")+(j.label||"Chore")+" · not done",ts:rec.ts,iso:new Date().toISOString(),src:"drop",wk:w.wk,day:w.dn}:null;
   if(!_hdWrite()) return;
   try{ db.ref("routineLog/"+m.who+"/"+w.wk+"/"+w.dn+"/"+key).transaction(function(cur){ return cur?undefined:rec; },function(err,ok){ if(err||!ok||!ln) return;
-    bank[m.who]=bank[m.who]||{}; bank[m.who].adjustments=bank[m.who].adjustments||{}; bank[m.who].adjustments[t.bid]=ln; db.ref("bank/"+m.who+"/adjustments/"+t.bid).set(ln); },false); }catch(e){} }
+    bank[m.who]=bank[m.who]||{}; bank[m.who].adjustments=bank[m.who].adjustments||{}; bank[m.who].adjustments[t.bid]=ln; db.ref("bank/"+m.who+"/adjustments/"+t.bid).set(ln); if(typeof savCover==="function") savCover(m.who,-ln.amount); },false); }catch(e){} }
 // MISSEDDAY_END
 // HDDONEEND_START — her "Yes, fix it" 2026-11-25 to "Fix E so a chore you marked done never drops or takes stars?": with the plan ON
 // (slice E), Mom's ✓ Done today on a chore during its turn's wait moves only its lastDone, and the next build dropped the turn anyway (a
@@ -22835,7 +22837,7 @@ function flagSpotMark(kid,p){ let b=null; if(p.kind==="task") b=(histState||{})[
   return b&&b.flagged?flagWhoName(b.flagBy):""; }
 function flagLbl(){ const P=spPenalty(); return P.on?"−"+P.pts:"🚩 Mark"; }
 function flagLine(kid,id,n,note){ const A=(bank[kid]=bank[kid]||{}).adjustments=bank[kid].adjustments||{}; if(A[id]) return;
-  A[id]={amount:-n,note:note,ts:nowTs(),iso:new Date().toISOString(),src:"earn",wk:activeWk(),day:day}; if(db&&!_dryRun()) db.ref("bank/"+kid+"/adjustments/"+id).set(A[id]); }   // not the 📮 outbox: a replay after its Undo would bring it back (as C3's drop line)
+  A[id]={amount:-n,note:note,ts:nowTs(),iso:new Date().toISOString(),src:"earn",wk:activeWk(),day:day}; if(db&&!_dryRun()) db.ref("bank/"+kid+"/adjustments/"+id).set(A[id]); if(typeof savCover==="function") savCover(kid,n); }   // not the 📮 outbox: a replay after its Undo would bring it back (as C3's drop line)
 function flagSet(kid,rec,path,id,note,who,x,n){ if(n==null) n=flagN(kid); const p={flagged:true,penalty:n?-n:0,flagTs:nowTs(),flagBy:who};
   if(n){ p.flagBid=id; flagLine(kid,id,n,note); } Object.assign(p,x||{}); Object.assign(rec,p); if(db&&!_dryRun()) db.ref(path).update(p); return p; }
 function flagRec(kind,kid,ref){ if(kind==="task") return (histState||{})[ref]||null; const p=String(ref).split("/"); return (((routineLog[kid]||{})[p[0]]||{})[p[1]]||{})[p[2]]||null; }
@@ -36230,7 +36232,9 @@ function bankBalance(kid){ const l=bankLedger(kid); return l.length?l[0].bal:0; 
 // Interest is CALCULATED, never written: every Sunday at 12:00 AM pays floor(balance × rate%) on the balance at the
 // end of Saturday, and it compounds. Two tablets can't pay the same week twice, and nothing has to run on Sunday.
 // Rate history: config/savingsCfg/rates/{YYYY-MM-DD} = percent, starting that day. A change only reaches Sundays
-// after it, so interest already earned never changes. Docks never touch savings; the store can't spend it.
+// after it, so interest already earned never changes. The store can't spend it. Stars taken away come out of
+// spending first and savings covers only what spending can't (SAVCOVER below, 2026-12-15; before that a dock
+// never touched savings and spending went below zero).
 const SAV_DEFAULT_RATE=1, SAV_DEFAULT_UNLOCK=5000;
 let savingsCfg={};   // config/savingsCfg: {rates:{ymd:pct}, unlock:{kid:n}, off:{kid:true}}
 function _savYmd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -36252,7 +36256,7 @@ function savSpendLines(kid){
   const out=[];
   savRecs(kid).forEach(r=>{ const a=parseInt(r.amount,10)||0;
     if(r.dir==="in") out.push({kind:"sav",id:r.id,amount:a,signed:-a,note:"To savings",dt:_savDt(r)});
-    else if(r.status==="done") out.push({kind:"sav",id:r.id,amount:a,signed:a,note:"From savings",dt:_savDt(r,"done")});
+    else if(r.status==="done") out.push({kind:"sav",id:r.id,amount:a,signed:a,note:r.cover?SAV_COVER_NOTE:"From savings",dt:_savDt(r,"done")});
   });
   return out;
 }
@@ -36349,6 +36353,34 @@ function savMoveOutCommit(kid,amt){
   _savToast("↩ Took "+amt.toLocaleString()+" ⭐ out of savings");
 }
 // SAVOUT_NOW_END
+// SAVCOVER_START — her words 2026-12-15: "As a mom, if I take points or if dad takes points, it should pull from
+// his savings account if there's not enough", and to "Mom and Dad only, or the automatic ones too?": "Automatic
+// ones too". Before this a deduction never touched savings: spending went below zero and savings stayed whole.
+// The rule: stars taken away come out of spending first. If that leaves spending below zero, savings pays the
+// shortfall in the same tap — never more than this one deduction, never more than savings holds (anything still
+// short stays below zero in spending, as before). An older shortfall from before this change is left alone.
+// One record, the shape of a take-out that is already "done", plus cover:true:
+//   bank/{kid}/savings/{id} = {amount, dir:"out", status:"done", ts, iso, doneIso, doneTs, cover:true}
+// so the spending statement gets a "From savings" line that brings spending back up, the passbook gets a
+// "Covered stars taken away" line, and those stars stop earning. One targeted write through _savPut (the 📮
+// outbox; ?dryrun=1 writes nothing). Called by the device that makes the deduction, right after its bank line:
+// bankDirect (any minus), bankDirectRemove + Mom's 🗑 on a give (pay taken back), the ➖ dock (Mom, or Dad with
+// his code), the false check-off / spot-check line, and the "not done" lines the app writes itself. It works for
+// a kid whose savings is switched off but still holds stars. Undo: Mom's 🗑 on the passbook line puts the stars
+// back in savings; undoing the deduction itself gives the stars back to spending.
+const SAV_COVER_NOTE="From savings · covered stars taken away";
+function savIsCover(kid,id){ const r=bank[kid]&&bank[kid].savings&&bank[kid].savings[id]; return !!(r&&r.cover); }
+function savCover(kid,took){
+  try{
+    took=Math.abs(parseInt(took,10)||0); if(!kid||!took) return 0;
+    const bal=bankBalance(kid); if(!(bal<0)) return 0;
+    const amt=Math.min(-bal,took,Math.max(0,savBalance(kid))); if(!(amt>0)) return 0;
+    const iso=new Date(Date.now()+1).toISOString(), ts=nowTs();   // +1 ms: on the statement it sits right after the deduction it covers
+    _savPut(kid,_savNewId(),{amount:amt,dir:"out",ts:ts,iso:iso,status:"done",doneIso:iso,doneTs:ts,cover:true});
+    return amt;
+  }catch(e){ return 0; }
+}
+// SAVCOVER_END
 function savApprove(kid,id){
   if(!momHere()) return;
   const r=bank[kid]&&bank[kid].savings&&bank[kid].savings[id]; if(!r||r.status!=="pending") return;
@@ -36435,7 +36467,7 @@ function _savSectionHTML(kid,momView){
     h+='<div class="bank-stmt sav-stmt"><div class="bs-hd"><span>\u{1F437} Savings passbook</span><span>balance</span></div>';
     show.forEach(e=>{
       const isOut=e.kind==="out";
-      const ds=e.kind==="int"?'\u{1F4B0} Interest ('+e.pct+'%)':(e.kind==="in"?'\u{1F437} Deposit':'↩ To spending'+(e.status==="pending"?' ⏳':''));
+      const ds=e.kind==="int"?'\u{1F4B0} Interest ('+e.pct+'%)':(e.kind==="in"?'\u{1F437} Deposit':(savIsCover(kid,e.id)?'➖ Covered stars taken away':'↩ To spending'+(e.status==="pending"?' ⏳':'')));
       const del=(momView&&e.kind!=="int")?'<button class="bs-del" onclick="savDelete(\''+kid+'\',\''+esc(e.id)+'\')">\u{1F5D1}</button>':'';
       h+='<div class="bs-row"><span class="dt">'+dfmt(e.dt)+'</span><span class="ds">'+ds+'</span>'+del+
         '<span class="amt '+(isOut?"out":"in")+'">'+(isOut?"−":"+")+e.amount.toLocaleString()+' ⭐</span><span class="bal">'+e.bal.toLocaleString()+' ⭐</span></div>';
@@ -36484,13 +36516,16 @@ function bankGiveDock(kid,sign,amtIn,noteIn){
   if(db){ const r=db.ref("bank/"+kid+"/adjustments").push(); key=r.key; r.set(rec); }
   if(!bank[kid]) bank[kid]={}; if(!bank[kid].adjustments) bank[kid].adjustments={};
   bank[kid].adjustments[key]=rec;
+  const _cv=(sign<0&&typeof savCover==="function")?savCover(kid,amt):0;   // 🐷 SAVCOVER
   renderAll();
-  if(typeof gwShowToast==="function") gwShowToast((sign>0?"+":"−")+amt+" ⭐ "+(sign>0?"given to ":"docked from ")+cap(kid));
+  if(typeof gwShowToast==="function") gwShowToast((sign>0?"+":"−")+amt+" ⭐ "+(sign>0?"given to ":"docked from ")+cap(kid)+(_cv?" · "+_cv.toLocaleString()+" ⭐ came from savings":""));
 }
 function bankDeleteAdjustment(kid,id){
   if(!momHere()) return;
+  const _was=(bank[kid]&&bank[kid].adjustments&&bank[kid].adjustments[id])||null;   // 🐷 SAVCOVER
   if(bank[kid]&&bank[kid].adjustments) delete bank[kid].adjustments[id];
   if(db) db.ref("bank/"+kid+"/adjustments/"+id).remove();
+  if(_was&&!_was.held&&_was.amount>0&&typeof savCover==="function") savCover(kid,_was.amount);
   renderAll(); if(typeof gwShowToast==="function") gwShowToast("Adjustment removed");
 }
 function _bankCardHTML(kid,momView){
