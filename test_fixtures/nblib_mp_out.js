@@ -20,6 +20,7 @@ const CHANGED = [
 ];
 function once(s, now) { const at = s.indexOf(now); if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("nblib_mp_out: not found once: " + now.slice(0, 80)); return at; }
 function nb(s) {
+  s = require("./nb_bb_out.js").nb(s);   // NBLIB_BB + NBTYPE_WORDS (2026-12-15) are newer: taken out first
   const a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a); if (b < 0) throw new Error("nblib_mp_out: no NBLIB_MP_END");
   s = s.slice(0, a) + s.slice(b + B.length);
