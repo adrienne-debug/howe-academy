@@ -104,7 +104,7 @@ ok(once(HTML, '(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&
 // ── 5. the fixture ──
 console.log("\n5. The fixture");
 ok(!/LETTERTEAMS|LT_STAGES|_ltCards|Letter Teams|Letter teams/.test(OLDHTML) && /starter:"letters_path", starterVer:1,\n/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/letter_teams_out.js takes every LETTERTEAMS change out (no trace left)");
-ok(/letter_teams_out\.js"\)\)\.out\((src|require)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out (innermost, or just outside a later block's fixture)");
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("letter_teams_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js, CONTROLCHAIN 2026-12-15)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

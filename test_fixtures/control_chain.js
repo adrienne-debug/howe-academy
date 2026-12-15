@@ -59,4 +59,7 @@ function stripFrozen(s) {
 
 function stripAll(s) { return stripFrozen(stripNew(s)); }
 
-module.exports = { stripAll, stripNew, stripFrozen, optedIn, FROZEN };
+// every fixture in the chain, in the order stripAll takes them out (for a feature's test: "is mine in the chain?")
+function files() { return optedIn().map(x => x.f).concat(FROZEN); }
+
+module.exports = { stripAll, stripNew, stripFrozen, optedIn, files, FROZEN };

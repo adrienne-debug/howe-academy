@@ -66,7 +66,7 @@ ok(w.blVis("cat") === null && once(HTML, 'if(!bigVis&&cat==="Blends"&&typeof blV
 
 console.log("\n4. The fixture");
 ok(!/BLENDS|BL_STAGES|blVis|blends_path/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/blends_out.js takes every BLENDS change out");
-ok(/blends_out\.js"\)\)\.out\((src|require)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out");
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("blends_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js, CONTROLCHAIN 2026-12-15)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

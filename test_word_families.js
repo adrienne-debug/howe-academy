@@ -82,7 +82,7 @@ ok(once(HTML, 'if(!bigVis&&cat==="Word Families"&&typeof wfVis==="function") big
 // ── 4. the fixture ──
 console.log("\n4. The fixture");
 ok(!/WORDFAMILIES|WF_STAGES|wfVis|word_families_path|key:"Word Families"/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/word_families_out.js takes every WORDFAMILIES change out (no trace left)");
-ok(/word_families_out\.js"\)\)\.out\((src|require)/.test(fs.readFileSync(path.join(__dirname, "test_drill_pause.js"), "utf8")), "test_drill_pause.js takes it out");
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("word_families_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js, CONTROLCHAIN 2026-12-15)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
