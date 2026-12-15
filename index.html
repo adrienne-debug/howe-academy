@@ -56712,6 +56712,158 @@ async function nbPdPrint(){
   finally{ _nbPdBusy=false; }
 }
 // NBPRINTDAYS_END
+// NBWEEKS_START — 🖨 Print weeks… (phase 7 of the notebook master plan, 2026-12-11: "Print one week or the whole year"; Andrew's
+// "go with all of it" 2026-12-15). On the Notebook tab, under 🖨 Print days…: a sheet to build the next 2, 4, 8, 12 or 36 weeks of
+// a kid's notebook in ONE document, starting with the week on screen (this week, or the parked next week), so a family can print
+// ahead. Each week is the notebook's own build with:
+//  • its dates moved on 7 days a week (Mon–Fri, Saturday only when the first week has one), a day off on the calendar left out
+//    (holidays, vacations, sick days, full-day co-op: smapIsKidOff, as Print days);
+//  • the places carried on from the week before — the ladders (Read and answer, Number thinking, Thinking puzzles, Daily skills),
+//    Daily Grams, the sight words, the word banks, the Pre-K letters and numbers — exactly as each week would move them, without
+//    saving any of them: printing ahead never moves a bookmark, so the next ordinary 🖨 Print still prints this week;
+//  • no cards from the board after the first week (the daily pages show their write-in lines), and no "last week" numbers.
+// Pages that follow the drills, units and spelling show where things stand today in every week. The first week is exactly what
+// 🖨 Print builds. The parent guides come as a second document. Opened in a new tab to print (not a PDF: a year of pages is
+// too big for the in-browser PDF maker). Writes: nothing. Reads: the Daily Grams page images for the weeks ahead.
+const NBWK_COUNTS=[2,4,8,12,36];
+let nbWkSel=null;   // {kid, wk, n}
+// "Dec 14" (any label nbPdIso reads) + 7×i days → the same short label ("Dec 21"); "" when it isn't a date
+function nbWkLabel(label,i,now){
+  const iso=nbPdIso(label,now); if(!iso) return "";
+  const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+7*i);
+  return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+}
+function nbWkIso(label,i,now){
+  const iso=nbPdIso(label,now); if(!iso) return "";
+  const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+7*i);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+// week i's dates: the first week's days moved on, minus Sunday and the kid's days off (isOff(iso) → true)
+function nbWkDates(dates,i,isOff,now){
+  const out={};
+  ["monday","tuesday","wednesday","thursday","friday","saturday"].forEach(d=>{
+    if(!dates||!dates[d]) return;
+    const lb=i?nbWkLabel(dates[d],i,now):dates[d]; if(!lb) return;
+    if(i&&typeof isOff==="function"){ try{ if(isOff(nbWkIso(dates[d],i,now))) return; }catch(e){} }
+    out[d]=lb;
+  });
+  return out;
+}
+// the places a week's build hands back → the next week's context (a copy; nothing saved anywhere)
+// ladders: { kind: state } from nbLadderCtx; again(kind, state, wk) → the ladder's week wk from that state (the app's L.next)
+function nbWkCarry(ctx,out,again,wk){
+  if(!out) return ctx;
+  const c=Object.assign({},ctx);
+  const bank=(k,f)=>{ if(out[f]&&c[k]&&typeof c[k]==="object") c[k]=Object.assign({},c[k],{cursor:out[f]}); };
+  bank("dailyGrams","dailyGramsCursor"); bank("wordBank","wordBankCursor"); bank("cogatBank","cogatBankCursor"); bank("quantBank","quantBankCursor"); bank("convBank","convBankCursor");
+  ["wordCursor","letterCursor","numberCursor"].forEach(f=>{ if(out[f]) c[f]=out[f]; });
+  if(c.ladders&&typeof c.ladders==="object"){
+    const L={}, from={reading:out.readingCursor,number:out.numberLadderCursor,reasoning:out.reasoningLadderCursor};
+    Object.keys(c.ladders).forEach(k=>{
+      const st=c.ladders[k], cur=from[k]||(out.skillCursors&&out.skillCursors[k])||null;
+      if(!st||!st.on||!st.ready||!cur||typeof again!=="function"){ L[k]=st; return; }
+      const s2=Object.assign({},st,{cur:cur}); let nx=null; try{ nx=again(k,s2,wk); }catch(e){ nx=null; }
+      L[k]=nx?Object.assign(s2,{next:nx}):st;
+    });
+    c.ladders=L;
+  }
+  return c;
+}
+// week i's context: the first week's, moved on (i ≥ 1)
+function nbWkCtx(base,carried,i,n0,dates){
+  const c=Object.assign({},carried||base);
+  c.weekNum="week"+(n0+i);
+  c.weekData={dates:dates,tasks:[]};
+  c.weekDates=(window.HoweNotebooks&&window.HoweNotebooks.weekDatesRange)?window.HoweNotebooks.weekDatesRange(dates):"";
+  c.prevSummary=null; c.prevStats=null; c.pace=null; c.juPicks=null;
+  return c;
+}
+// several built documents → one: the first one's head plus any style the others add, every body in order, the prong margin's
+// front / back sides counted again across the whole run
+function nbWkMerge(docs){
+  docs=(docs||[]).filter(h=>typeof h==="string"&&h);
+  if(!docs.length) return "";
+  const headOf=h=>{ const a=h.indexOf("<head>"), b=h.indexOf("</head>"); return (a>=0&&b>a)?h.slice(a+6,b):""; };
+  const bodyOf=h=>{ const a=h.search(/<body[^>]*>/), b=h.lastIndexOf("</body>"); if(a<0||b<a) return h; return h.slice(h.indexOf(">",a)+1,b); };
+  const first=docs[0], h0=first.indexOf("</head>");
+  if(h0<0) return docs.join("\n");
+  let head=headOf(first);
+  docs.slice(1).forEach(d=>{ (headOf(d).match(/<style[^>]*>[\s\S]*?<\/style>/g)||[]).forEach(s=>{ if(head.indexOf(s)<0) head+="\n"+s; }); });
+  let body=docs.map(bodyOf).join("\n\n\n");
+  let k=0; body=body.replace(/class="page (pg-front|pg-back)"/g,()=>'class="page '+((k++)%2?"pg-back":"pg-front")+'"');
+  const b0=first.search(/<body[^>]*>/), bodyTag=b0>=0?first.slice(b0,first.indexOf(">",b0)+1):"<body>";
+  return first.slice(0,first.indexOf("<head>")+6)+head+"</head>\n"+bodyTag+"\n"+body+"\n</body>\n</html>";
+}
+// the Daily Grams page images a week will print (the app's cache, as nbDgPrefetch does for this week)
+async function nbWkDgFetch(kid,ctx){
+  try{
+    const c=nbDgCfg(kid), dg=ctx&&ctx.dailyGrams, N=window.HoweNotebooks; if(!c.on||!c.book||!dg||!N||typeof N.dgStart!=="function") return;
+    const meta=notebookBooks[c.book]; if(!meta||typeof db==="undefined"||!db) return;
+    const tot=parseInt(meta.days,10)||180, start=N.dgStart(dg.cursor,ctx.weekNum,tot); if(start<1) return;
+    const cache=nbBookPageCache[c.book]=nbBookPageCache[c.book]||{day:{},ans:{}}, want=[];
+    for(let i=0;i<6;i++){ const d=start+i; if(d>tot) break; want.push(["day",d]); let ps=(meta.dayAns||{})[d]||[]; if(!Array.isArray(ps)) ps=Object.values(ps); ps.forEach(p=>{ if(p!=null) want.push(["ans",p]); }); }
+    await Promise.all(want.map(async([kind,k])=>{ if(cache[kind][k]) return; try{ const s=await db.ref("notebookBookPages/"+c.book+"/"+kind+"/"+k).once("value"); const v=s.val(); if(typeof v==="string"&&v) cache[kind][k]=v; }catch(e){} }));
+  }catch(e){}
+}
+function nbWkOpen(kid){ nbWkSel={kid:kid,wk:nbTargetWk(),n:4}; nbWkDraw(); }
+function nbWkPick(n){ if(!nbWkSel||NBWK_COUNTS.indexOf(n)<0) return; nbWkSel.n=n; nbWkDraw(); }
+function nbWkClose(){ nbWkSel=null; const o=document.getElementById("nbwk-ov"); if(o) o.remove(); }
+function nbWkDraw(){
+  const S=nbWkSel; if(!S) return;
+  let ov=document.getElementById("nbwk-ov");
+  if(!ov){ ov=document.createElement("div"); ov.id="nbwk-ov"; ov.style.cssText="position:fixed;inset:0;z-index:10040;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"; ov.onclick=e=>{ if(e.target===ov) nbWkClose(); }; document.body.appendChild(ov); }
+  const F="font-family:'DM Sans',sans-serif", n0=parseInt(String(S.wk).replace(/\D/g,""),10)||1;
+  const pill=n=>'<button onclick="nbWkPick('+n+')" aria-pressed="'+(S.n===n)+'" style="flex:1;min-height:44px;padding:8px 4px;border-radius:10px;border:1.5px solid '+(S.n===n?'#ea580c':'var(--border)')+';background:'+(S.n===n?'#fff7ed':'#fff')+';color:'+(S.n===n?'#9a3412':'#1f2937')+';font-size:13px;font-weight:800;cursor:pointer;'+F+'">'+n+(n===36?'<div style="font-size:9.5px;font-weight:700">a school year</div>':'')+'</button>';
+  keepScroll("#nbwk-box",()=>{ ov.innerHTML='<div id="nbwk-box" style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:16px 16px 14px;'+F+'">'+
+    '<div style="font-size:16px;font-weight:800;color:#1f2937">\u{1F5A8} Print weeks — '+esc(cap(S.kid))+'</div>'+
+    '<div style="font-size:11.5px;color:var(--muted);margin:3px 0 10px">Weeks '+n0+'–'+(n0+S.n-1)+' in one document, to print ahead.</div>'+
+    '<div style="display:flex;gap:6px;margin-bottom:10px">'+NBWK_COUNTS.map(pill).join("")+'</div>'+
+    '<div style="font-size:11.5px;color:#374151;line-height:1.5;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px">'+
+      '• The ladders, Daily Grams, sight words and word banks move on week by week; days off on the calendar are left out.<br>'+
+      '• After the first week there are no cards from the board yet — the daily pages have lines to write the day’s work.<br>'+
+      '• Pages that follow the drills, units and spelling show where things stand today.<br>'+
+      '• Nothing is saved: the next 🖨 Print still starts from this week.</div>'+
+    '<div style="display:flex;gap:8px">'+
+      '<button onclick="nbWkClose()" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;'+F+'">Cancel</button>'+
+      '<button onclick="nbWkPrint(\'student\')" style="flex:2;padding:10px;border-radius:10px;border:none;background:#ea580c;color:#fff;font-size:13px;font-weight:800;cursor:pointer;'+F+'">\u{1F5A8} Open '+S.n+' weeks</button>'+
+    '</div>'+
+    '<button onclick="nbWkPrint(\'parent\')" style="width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1.5px dashed #fdba74;background:#fff;color:#9a3412;font-size:12.5px;font-weight:700;cursor:pointer;'+F+'">📖 Open the '+S.n+' parent guides</button>'+
+    '</div>'; });   // a tap never jumps the sheet back to the top (KEEPSCROLL)
+}
+let _nbWkBusy=false;
+async function nbWkPrint(which){
+  const S=nbWkSel; if(!S||_nbWkBusy) return;
+  const say=m=>{ if(typeof gwShowToast==="function") gwShowToast(m); };
+  const kid=S.kid, n=S.n;
+  if(S.wk!==nbTargetWk()){ say("The week changed — open Print weeks again."); nbWkClose(); return; }
+  let lib; try{ lib=await haLoadNotebooksLib(); }catch(e){ alert("Couldn't load the notebook builder ("+e.message+")."); return; }
+  _nbWkBusy=true; nbWkClose();
+  try{
+    try{ await nbDgPrefetch(kid); }catch(e){}
+    const lrMsg=(typeof nbLadReadReady==="function")?await nbLadReadReady(kid):"";
+    const base=haNbContext(kid), n0=parseInt(String(S.wk).replace(/\D/g,""),10)||1, dates0=(base.weekData&&base.weekData.dates)||{};
+    const isOff=iso=>(typeof smapIsKidOff==="function")&&smapIsKidOff(kid,iso);
+    const L=nbLadderLib(), again=(k,st,wk)=>{ const t=nbLadderTrack(k,kid); return (L&&t)?L.next(t,st,wk,L.perWeek[k]):null; };
+    const docs=[], warn=[]; let ctx=base, out=null;
+    for(let i=0;i<n;i++){
+      if(i){
+        const dates=nbWkDates(dates0,i,isOff);
+        ctx=nbWkCtx(base,nbWkCarry(ctx,out,again,n0+i),i,n0,dates);
+        await nbWkDgFetch(kid,ctx);
+        if(i%4===0) say("📄 "+cap(kid)+": week "+(i+1)+" of "+n+"…");
+      }
+      out=lib.generate(kid,ctx);
+      if(!i&&typeof nbLadReadNote==="function") nbLadReadNote(out,lrMsg);
+      if(out&&out.warnings) out.warnings.forEach(w=>{ if(warn.indexOf(w)<0) warn.push(w); });
+      docs.push((which==="parent")?(out.parent||out.student):out.student);
+    }
+    if(warn.length) alert("⚠ "+cap(kid)+"'s notebook:\n\n"+warn.join("\n\n"));
+    lib.openHtml(nbWkMerge(docs),kid+"_week"+n0+"-"+(n0+n-1)+"_"+(which==="parent"?"parent":"notebook")+".html");
+    say("✓ "+cap(kid)+": "+n+" weeks opened in a new tab — print from there.");
+  }catch(e){ alert("Print weeks failed: "+(e&&e.message||e)); console.error(e); }
+  finally{ _nbWkBusy=false; }
+}
+// NBWEEKS_END
 // NBTFOCUS_START — 🔍 Close up: the notebook page one section at a time, big, on the tablet (Andrew's ask 2026-12-11, relayed from
 // Melanie: "on 3D's tablet, especially his writing on his notebook is too small … I like how it looks. But maybe if it's on tablet
 // mode, it's able to get each section to be like zoomed in … and then it moves on to the next one in order"; he picked "Bigger
@@ -65072,6 +65224,7 @@ function renderNotebook(el){
           '<button onclick="haNbPdf(\''+sel+'\',\'parent\')" title="The parent guide as a letter-size PDF" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid #ea580c;background:#fff7ed;color:#9a3412;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">🖨 Print parent guide</button>'+
         '</div>'+
         ((typeof nbPdOpen==="function")?'<button onclick="nbPdOpen(\''+sel+'\')" title="Pick school days from the calendar and print only those days’ pages" style="width:100%;margin-top:7px;padding:8px;border-radius:10px;border:1.5px dashed #fdba74;background:#fff;color:#9a3412;font-size:12.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">🖨 Print days… <span style="font-weight:600;opacity:.8">pick school days</span></button>':'')+   // 🖨 NBPRINTDAYS
+        ((typeof nbWkOpen==="function")?'<button onclick="nbWkOpen(\''+sel+'\')" title="Build the next weeks of this notebook in one document, to print ahead" style="width:100%;margin-top:7px;padding:8px;border-radius:10px;border:1.5px dashed #fdba74;background:#fff;color:#9a3412;font-size:12.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">🖨 Print weeks… <span style="font-weight:600;opacity:.8">print ahead, up to a school year</span></button>':'')+   // 🖨 NBWEEKS
         '<div style="margin-top:7px;font-size:11.5px;color:var(--muted)">👁 Look first: '+
           '<button onclick="haNbOpen(\''+sel+'\',\'student\')" style="border:none;background:none;padding:0 2px;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">notebook</button> · '+
           '<button onclick="haNbOpen(\''+sel+'\',\'parent\')" style="border:none;background:none;padding:0 2px;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">parent guide</button>'+
