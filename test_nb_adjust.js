@@ -8,7 +8,8 @@
 //  (d) the wiring: the card above the week's plan, the quiet tablet re-send
 //  (e) slice 2 (NBADJUST2): sight words + Daily Grams · (f) slice 3 (NBADJUST3): the four banks (word, CogAT verbal, number
 //      reasoning, conventions) — no pins = byte for byte; a pick mid-week keeps the done days, wraps round the list, and the
-//      app's own view / set steps write only the bank's cursor and this week's pins
+//      app's own view / set steps write only the bank's cursor and this week's pins · (g) slice 4 (NBADJUST4): the ladders — no
+//      lead = byte for byte; the done days' items lead the week, the walk goes on from Mom's item, next week after it
 // Run: node test_nb_adjust.js
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -29,7 +30,7 @@ ok("no kid or family names", !/\b(lincoln|ellis|lucy|julian|caleb|howe|adrienne|
 ok("no 🔀 in index.html", src.indexOf("\u{1F500}") < 0);
 ok("one db write in the block, inside nbAdjSave, one targeted path under notebookSettings/<kid>", (code.match(/db\.ref\(/g) || []).length === 1 && /db\.ref\("notebookSettings\/"\+kid\+"\/"\+path\)\.set\(/.test(code) && !/\.update\(|\.remove\(|transaction/.test(code));
 const saves = code.replace("function nbAdjSave(kid,path", "").match(/nbAdjSave\(kid,[^,]+/g) || [];
-ok("nbAdjSave is called only for the strand's place and this week's pins (Daily Grams and the banks: their cursor and their pins)", saves.length === 6 && saves.every((s) => /S\.cur$|picksNode\+"\/"\+wk$|"dailyGrams\/cursor"$|"dailyGrams\/pins\/"\+wk$|S\.node\+"\/cursor"$|S\.node\+"\/pins\/"\+wk$/.test(s)), saves);
+ok("nbAdjSave is called only for the strand's place and this week's pins (Daily Grams and the banks: their cursor and their pins)", saves.length === 7 && saves.every((s) => /S\.cur$|picksNode\+"\/"\+wk$|"dailyGrams\/cursor"$|"dailyGrams\/pins\/"\+wk$|S\.node\+"\/cursor"$|S\.node\+"\/pins\/"\+wk$|"ladders\/"\+S\.lad\+"\/cur"$/.test(s)), saves);
 ok("the pins go only to juPicks or wordPicks", /const picksNode=words\?"wordPicks":"juPicks";/.test(code));
 const setFn = code.slice(code.indexOf("function nbAdjSet("), code.indexOf("function nbAdjStep("));
 ok("nbAdjSet: Mom only, and the dry-run / offline check comes before any write", /^function nbAdjSet\(kid,sub,prompt\)\{\n  if\(!momHere\(\)\) return;/.test(setFn) && setFn.indexOf("if(!db||_dryRun())") < setFn.indexOf("nbAdjSave("));
@@ -40,6 +41,7 @@ ok("never a dialog", !/alert\(|confirm\(|prompt\(\s*["']/.test(code));
 console.log("(b) the pure steps");
 const S = new Function(BLK + "\nreturn {nbAdjCursorFor,nbAdjPins,nbAdjFind,nbAdjDgPlan,nbAdjWordsView};")();
 const S2 = new Function(BLK + "\nreturn {nbAdjBankPlan};")();
+const S3 = new Function(BLK + "\nreturn {nbAdjLadDone,nbAdjLadCur};")();
 ok("the place, same week: keeps adv and the look-back book", J(S.nbAdjCursorFor({ week: 16, idx: 3, adv: 4, fd: { was: ["A"], owe: [], done: ["B"], lb: "A" } }, 16, "idx", 9)) === J({ week: 16, adv: 4, idx: 9, fd: { was: ["A"], owe: [], done: ["B"], lb: "A" } }));
 ok("the place, a later week: adv 5, and last week's owed / done become this week's start", J(S.nbAdjCursorFor({ week: 15, idx: 3, adv: 4, fd: { was: [], owe: ["C"], done: ["B"] } }, 16, "idx", 9)) === J({ week: 16, adv: 5, idx: 9, fd: { was: ["C"], owe: ["C"], done: ["B"] } }));
 ok("the place, numbers: from", J(S.nbAdjCursorFor(null, 16, "from", 12)) === J({ week: 16, adv: 5, from: 12 }));
@@ -267,6 +269,102 @@ console.log("(f) slice 3: the banks");
     const w16 = NB.wordsPlan(wc(16), 5).days.map((d) => d.word), w17 = NB.wordsPlan(wc(17), 5).days.map((d) => d.word);
     ok("sight words: the pins show in week 16, not in week 17", w16[0] === "but" && w16[1] === "his" && w17[0] !== "but" && w17[1] !== "his", [w16, w17]);
   }
+}
+
+// ════════════ (g) slice 4 (NBADJUST4): the ladders ════════════
+console.log("(g) slice 4: the ladders");
+{
+  const NBS = rd("notebooks.js");
+  // the baseline: the engine without NBADJUST4
+  const cutA = NBS.indexOf("  // 🎛 NBADJUST4 (Mom's Advanced adjust"), cutB = NBS.indexOf("  // The next unprinted place (for the card's \"up next\")");
+  let base = NBS.slice(0, cutA) + NBS.slice(cutB);
+  const back = [
+    ["    var r = { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };\n    var ld = ladLead(track, cur.lead); if (ld) r.lead = ld;   // 🎛 NBADJUST4\n    return r;\n  }\n", "    return { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };\n  }\n"],
+    ["    if (c) p = ladAfter(track, c, !!state.opt);   // 🎛 NBADJUST4: the lead (if any) isn't part of the walk", "    if (c) p = ladSettle(track, c.lv, c.from + c.adv, !!state.opt, c.opt);"],
+    ["      else if (wk > c.week) p = ladAfter(track, c, opt);   // 🎛 NBADJUST4", "      else if (wk > c.week) p = ladSettle(track, c.lv, c.from + c.adv, opt, c.opt);"]];
+  back.forEach(([a, b]) => { ok("baseline: found once — " + b.trim().slice(0, 50), base.split(a).length === 2); base = base.replace(a, b); });
+  const leadAt = base.indexOf("    var start = p, lead = "), leadEnd = base.indexOf("    while (out.items.length < n && !p.stop && !p.end) {", leadAt);
+  ok("baseline: the lead loop found", leadAt > 0 && leadEnd > leadAt);
+  base = base.slice(0, leadAt) + "    var start = p;\n" + base.slice(leadEnd);
+  base = base.split("\n").filter((l) => !/NBADJUST4/.test(l)).join("\n");
+  { const tr = base.match(/[^\n]*(NBADJUST4|ladLead|ladAfter|lead\.forEach|c\.lead)[^\n]*/); ok("the baseline has no trace of slice 4", !tr, tr && tr[0].slice(0, 200)); }
+  const w0 = {}; (new Function("window", "document", base))(w0, undefined); const OLD = w0.HoweNotebooks.ladders, LD = NB.ladders;
+  const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
+  const T = {}, T0 = {}; Object.keys(FILES).forEach((k) => { const j = JSON.parse(rd("ladders/" + FILES[k] + ".json")); T[k] = LD.track(k, j); T0[k] = OLD.track(k, j); });
+  // no lead: every kind, many places, every week around them → the same as before
+  let same = true, n = 0;
+  Object.keys(T).forEach((k) => {
+    const t = T[k], lvs = t.order.filter((x) => LD.list(t, x, false).length);
+    lvs.forEach((lv) => [0, 3, 57, 58, 59].forEach((from) => [0, 2, 5, 6].forEach((adv) => [14, 16, 17, 20].forEach((wk) => {
+      const st = { on: true, lv: lv, opt: false, cur: { week: 16, lv: lv, from: from, adv: adv, opt: false } };
+      n++; if (J(LD.next(t, st, wk, LD.perWeek[k])) !== J(OLD.next(T0[k], st, wk, OLD.perWeek[k])) || J(LD.where(t, st)) !== J(OLD.where(T0[k], st))) same = false;
+    }))));
+  });
+  ok("no lead: next and where are the same as before for every ladder (" + n + " places)", same);
+  // the pure steps
+  ok("done items: one a school day → the days before", S3.nbAdjLadDone("day", 2, ["monday", "tuesday", "wednesday", "thursday", "friday"]) === 2);
+  ok("done items: reading → the reading days before (Tue, Thu: on Wednesday, 1; on Friday, 2)", S3.nbAdjLadDone("read", 2, ["monday", "tuesday", "wednesday", "thursday", "friday"], ["tuesday", "thursday"]) === 1 && S3.nbAdjLadDone("read", 4, ["monday", "tuesday", "wednesday", "thursday", "friday"], ["tuesday", "thursday"]) === 2);
+  ok("done items: the week's puzzle page → none until the week is done", S3.nbAdjLadDone("week", 3, []) === 0);
+  // a replay: number thinking, g1 at #5, Mom on Wednesday picks #20
+  const t = T.number, st0 = { on: true, lv: "g1", opt: false, cur: { week: 16, lv: "g1", from: 4, adv: 5, opt: false } };
+  const nums = (r) => r.items.map((x) => x.lv + "#" + x.num).join(" ");
+  const w16 = LD.next(t, st0, 16, 5);
+  ok("before: g1 #5 … #9", nums(w16) === "g1#5 g1#6 g1#7 g1#8 g1#9", nums(w16));
+  const cur = S3.nbAdjLadCur(st0.cur, 16, w16.items, 2, "g1", 19, false);
+  ok("Mom's place: g1 from 19, adv 5, the lead = Monday's and Tuesday's items", J(cur) === J({ week: 16, lv: "g1", from: 19, adv: 5, opt: false, lead: [{ lv: "g1", i: 4 }, { lv: "g1", i: 5 }] }), cur);
+  const st1 = Object.assign({}, st0, { cur: cur }), a16 = LD.next(t, st1, 16, 5);
+  ok("the week: #5, #6 kept, then #20, #21, #22", nums(a16) === "g1#5 g1#6 g1#20 g1#21 g1#22", nums(a16));
+  ok("the place the week saves keeps the lead, so the same week built again is the same", J(a16.cursor) === J(cur) && nums(LD.next(t, Object.assign({}, st0, { cur: a16.cursor }), 16, 5)) === nums(a16));
+  ok("next week carries on one a day: #23 … #27", nums(LD.next(t, st1, 17, 5)) === "g1#23 g1#24 g1#25 g1#26 g1#27", nums(LD.next(t, st1, 17, 5)));
+  ok("the card's up next: #23", LD.where(t, st1).num === 23 && LD.where(t, st1).lv === "g1");
+  ok("a week before: no lead, the walk as before", nums(LD.next(t, st1, 15, 5)) === nums(OLD.next(T0.number, st1, 15, 5)));
+  // a 4-day week (the number page cuts to the school days): #5 #6 #20 #21, next week from #22
+  const lnt = NB._internal && NB._internal.lntDays;
+  const c4 = Object.assign({}, cur, { adv: 4 });
+  ok("a week that printed 4 (adv 4): next week starts at #22", nums(LD.next(t, Object.assign({}, st0, { cur: c4 }), 17, 5)).indexOf("g1#22 ") === 0);
+  // past the level's end: the walk goes on into the next level as always
+  const cEnd = S3.nbAdjLadCur(st0.cur, 16, w16.items, 2, "g1", 59, false);
+  ok("Mom picks the level's last item: #5, #6, #60, then the next level's #1, #2", nums(LD.next(t, Object.assign({}, st0, { cur: cEnd }), 16, 5)) === "g1#5 g1#6 g1#60 g2#1 g2#2", nums(LD.next(t, Object.assign({}, st0, { cur: cEnd }), 16, 5)));
+  ok("a lead naming a level that isn't there → no lead (the walk as the place says)", nums(LD.next(t, Object.assign({}, st0, { cur: Object.assign({}, cur, { lead: [{ lv: "zz", i: 1 }] }) }), 16, 5)) === "g1#20 g1#21 g1#22 g1#23 g1#24");
+  // the real notebooks: a lead prints its items, and no lead prints as before
+  const kids = Object.keys(NB.GENERATORS), D = { monday: "December 14", tuesday: "December 15", wednesday: "December 16", thursday: "December 17", friday: "December 18" };
+  const lctx = (c) => ({ weekNum: "week16", weekData: { dates: D, tasks: [] }, extraPages: {}, ladders: { reasoning: { on: true, ready: true, lv: "g2", cur: c, next: LD.next(T.reasoning, { on: true, lv: "g2", cur: c }, 16, 6) } } });
+  const rc0 = { week: 16, lv: "g2", from: 10, adv: 6, opt: false };
+  const w2 = {}; (new Function("window", "document", base))(w2, undefined);
+  const same2 = kids.every((k) => { const a = NB.generate(k, lctx(rc0)), b = w2.HoweNotebooks.generate(k, lctx(rc0)); return a.student === b.student && a.parent === b.parent && J(a.reasoningLadderCursor) === J(b.reasoningLadderCursor); });
+  ok("no lead: every notebook (" + kids.length + ") prints its puzzle page byte for byte as before", same2);
+  const rc1 = S3.nbAdjLadCur(rc0, 16, LD.next(T.reasoning, { on: true, lv: "g2", cur: rc0 }, 16, 6).items, 0, "g2", 40, false);
+  const o1 = NB.generate(kids[0], lctx(rc1));
+  ok("the puzzle page (one for the week): Mom's #41 leads it, and the saved place is hers", o1.reasoningLadderCursor && o1.reasoningLadderCursor.from === 40 && !o1.reasoningLadderCursor.lead && o1.student !== NB.generate(kids[0], lctx(rc0)).student, o1.reasoningLadderCursor);
+  // the app steps, on a stand-in app
+  const writes = [];
+  const NUMJ = rd("ladders/number_thinking.json");
+  const app = new Function("NB", "writes", BLK + `
+    var window={HoweNotebooks:NB}, notebookSettings={kk:{ladders:{number:{on:true,lv:"g1",cur:{week:16,lv:"g1",from:4,adv:5,opt:false}}}}}, HA_LS={setItem(){}}, db={ref:(p)=>({set:(v)=>writes.push([p,v])})};
+    var TR=NB.ladders.track("number",JSON.parse(${JSON.stringify(NUMJ)}));
+    function momHere(){ return true; } function _dryRun(){ return false; } function nbTargetWk(){ return "week16"; } function nbTargetWkNum(){ return 16; } function nbDgWeekLen(){ return 5; }
+    function nbAdjDays(){ return ["monday","tuesday","wednesday","thursday","friday"]; }
+    function nbAdjWhere(){ return {wk:"week16",day:"wednesday",di:2,days:nbAdjDays(),live:false,bmWk:"week16"}; }
+    function nbAdjRepaint(){} var DAY_LBL={wednesday:"Wednesday"}; function cap(x){ return x; }
+    function nbLadderLib(){ return NB.ladders; } function nbLadderTrack(k){ return k==="number"?TR:null; } function nbLadderWant(){}
+    function nbLadderState(kid,k){ const s=((notebookSettings[kid].ladders||{})[k])||{}; return {on:s.on===true,lv:s.lv||null,opt:false,cur:s.cur||null,days:null}; }
+    function nbThemeOf(){ return ""; } function nbLevelOf(){ return ""; }
+    NB.ladderPages=function(){ return {number:true,reading:false}; };
+    function nbAdjSave(kid,path,val){ writes.push(["notebookSettings/"+kid+"/"+path,val]); const ps=path.split("/"); let o=notebookSettings[kid]; for(let i=0;i<ps.length-1;i++){ o=o[ps[i]]=o[ps[i]]||{}; } o[ps[ps.length-1]]=val; }
+    return {nbAdjView, nbAdjSet, nbAdjStep, nbAdjLab, NB_ADJ_SUBS};`)(Object.assign({}, NB), writes);
+  const LN = app.NB_ADJ_SUBS.filter((x) => x.k === "ln")[0];
+  ok("five ladder strands: reading, number, reasoning, words, language", J(app.NB_ADJ_SUBS.filter((x) => x.kind === "ladder").map((x) => x.lad)) === J(["reading", "number", "reasoning", "words", "language"]));
+  const v0 = app.nbAdjView("kk", LN);
+  ok("the view: the week's items, Wednesday's is the next one (#7), chips around it in its level", v0 && v0.slots.map((x) => app.nbAdjLab(v0, LN, x.prompt)).join(" ") === "#5 #6 #7 #8 #9" && v0.at === 2 && v0.items[0].prompt === "g1|0" && v0.items.length === 27, v0 && [v0.slots, v0.at, v0.items.length]);
+  ok("a ladder that's off or not loaded has no row", app.nbAdjView("kk", app.NB_ADJ_SUBS.filter((x) => x.k === "lz")[0]) === null);
+  app.nbAdjSet("kk", "ln", "g1|19");
+  ok("nbAdjSet writes only ladders/number/cur: Mom's place + the done days' lead", J(writes) === J([["notebookSettings/kk/ladders/number/cur", { week: 16, lv: "g1", from: 19, adv: 5, opt: false, lead: [{ lv: "g1", i: 4 }, { lv: "g1", i: 5 }] }]]), writes);
+  const v1 = app.nbAdjView("kk", LN);
+  ok("the view after: #5 #6 #20 #21 #22", v1 && v1.slots.map((x) => app.nbAdjLab(v1, LN, x.prompt)).join(" ") === "#5 #6 #20 #21 #22", v1 && v1.slots);
+  writes.length = 0; app.nbAdjStep("kk", "ln", 1);
+  ok("Ahead one: #21 next, the lead still the done days", writes.length === 1 && writes[0][1].from === 20 && J(writes[0][1].lead) === J([{ lv: "g1", i: 4 }, { lv: "g1", i: 5 }]), writes);
+  writes.length = 0; app.nbAdjSet("kk", "ln", "g1|0"); app.nbAdjStep("kk", "ln", -1);
+  ok("Back one at the level's first item: nothing (a ladder doesn't wrap)", writes.length === 1, writes.length);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
