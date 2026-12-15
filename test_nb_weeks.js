@@ -8,7 +8,8 @@
 //      printing week i and saving its cursors
 //  (d) one document: the first head, the styles the others add once, every page in order, the prong margin's sides counted again
 //  (e) the whole run in a sandbox: N weeks, the first one = 🖨 Print's own build, nothing saved anywhere, the parent guides too
-//  (f) the control chain takes it out of index.html (test_fixtures/nb_weeks_out.js)
+//  (f) the control chain takes it out of index.html (test_fixtures/nb_schoolyear_out.js, then test_fixtures/nb_weeks_out.js)
+//  (g) the school year (Andrew 2026-12-15): the kid's terms end it, a gap of up to 4 weeks is a break, a week with no school is skipped
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -142,13 +143,55 @@ console.log("(e) the whole run in a sandbox");
   ok("the parent guides: their own document", opened.length === 2 && opened[1][0] === "sam_week16-17_parent.html" && /Not for the child/.test(opened[1][1]) && count(opened[1][1], "</head>") === 1);
   E.nbWkSel = { kid: "sam", wk: "week15", n: 2 }; await E.nbWkPrint("student");
   ok("the week changed under the sheet → nothing built, a note", opened.length === 2 && toasts.some((t) => /The week changed/.test(t)));
-  E.nbWkOpen("sam"); E.nbWkPick(36); const s36 = E.nbWkSel.n; E.nbWkPick(5);
-  ok("the sheet offers 2, 4, 8, 12 and 36 weeks, nothing else", s36 === 36 && E.nbWkSel.n === 36 && J(E.NBWK_COUNTS) === J([2, 4, 8, 12, 36]));
+  E.nbWkOpen("sam"); E.nbWkPick(12); E.nbWkPick(5); E.nbWkPick(36);
+  ok("the sheet offers 2, 4, 8, 12 and the rest of the year, nothing else (no fixed 36)", E.nbWkSel.n === 12 && J(E.NBWK_COUNTS) === J([2, 4, 8, 12, "year"]));
+
+  // ── (g) the family's own school year (Andrew 2026-12-15: "36 wouldnt make sense for a whole year family that is taking the summer off")
+  console.log("(g) the school year: the kid's terms end it, a break week is skipped");
+  const PL = { fall: { start: "2026-08-17", end: "2026-12-18", kids: ["sam"] }, spring: { start: "2027-01-04", end: "2027-05-21", kids: ["sam"] },
+    summer: { start: "2027-07-06", end: "2027-08-13", kids: ["sam"] }, other: { start: "2026-01-01", end: "2027-12-31", kids: ["ben"] }, bad: { start: "soon", end: "", kids: ["sam"] } };
+  const Y = E.nbWkYear("sam", ["2026-12-14"], PL);
+  ok("fall + spring (a 17-day gap) are one year; summer (6 weeks after May 21) is not", Y && Y.start === "2026-08-17" && Y.end === "2027-05-21" && Y.terms.length === 2);
+  ok("only the kid's own terms; none holding the week → no year", E.nbWkYear("sam", ["2027-06-01"], PL) === null && E.nbWkYear("zed", ["2026-12-14"], PL) === null);
+  ok("the gap between terms is a break, a term day is school", !E.nbWkInYear(Y, "2026-12-23") && E.nbWkInYear(Y, "2027-01-04") && E.nbWkInYear(null, "2027-07-04"));
+  const isOffY = (iso) => iso > Y.end || !E.nbWkInYear(Y, iso);
+  const ws = E.nbWkPlan(D0, "year", isOffY, Y, NOW);
+  ok("rest of the year: Dec 14 week, then Jan 4 on — the two break weeks skipped, not counted", ws[0] === 0 && ws[1] === 3 && ws.indexOf(1) < 0 && ws.indexOf(2) < 0);
+  ok("…and it stops at May 21 (the week of May 17 is the last)", E.nbWkIso("Dec 14", ws[ws.length - 1], NOW) === "2027-05-17" && ws.length === 21);
+  ok("a fixed count stops at the year's end too", E.nbWkPlan(D0, 12, isOffY, Y, NOW).length === 12 && J(E.nbWkPlan(D0, 12, isOffY, Y, NOW)) === J(ws.slice(0, 12)) && E.nbWkPlan(D0, 4, isOffY, Y, Object.assign({}, NOW)).length === 4);
+  const late = { monday: "May 10", tuesday: "May 11", wednesday: "May 12", thursday: "May 13", friday: "May 14" };
+  ok("near the end: asking for 8 weeks gets the 2 left", E.nbWkPlan(late, 8, isOffY, Y, new Date("2027-05-10T12:00:00")).length === 2);
+  ok("the last week loses the days past the end", J(Object.keys(E.nbWkDates({ monday: "May 17", tuesday: "May 18", wednesday: "May 19", thursday: "May 20", friday: "May 21", saturday: "May 22" }, 0, null, NOW)).length) === "6" && Object.keys(E.nbWkDates(late, 1, (iso) => iso > "2027-05-19", new Date("2027-05-10T12:00:00"))).length === 3);
+  ok("no year known: rest of the year prints only this week; fixed counts as before, a whole week off still skipped", E.nbWkPlan(D0, "year", null, null, NOW).length === 1 && J(E.nbWkPlan(D0, 4, (iso) => iso >= "2026-12-21" && iso <= "2026-12-25", null, NOW)) === J([0, 2, 3, 4]));
+  // the whole run with terms: 4 weeks from Dec 14 → Dec 14, Jan 4, Jan 11, Jan 18; numbered 16–19 (school weeks)
+  const opened2 = [];
+  const E2 = mkBox({ nbTargetWk: () => "week16", haLoadNotebooksLib: async () => Object.assign({}, NB, { openHtml: (h, f) => { opened2.push([f, h]); } }),
+    nbDgPrefetch: async () => {}, nbLadReadReady: async () => "", nbLadReadNote: () => {}, gwShowToast: (s) => toasts.push(s), alert: (s) => toasts.push("ALERT " + s),
+    haNbContext: (k) => baseCtx(k, "7th Grade"), smapIsKidOff: () => null, nbLadderLib: () => LAD, nbLadderTrack: (k) => TRK[k], paceData: { plans: PL },
+    document: { getElementById: () => null, createElement: () => ({ style: {} }), body: { appendChild: () => {} } } });
+  E2.nbWkSel = { kid: "sam", wk: "week16", n: 4 }; await E2.nbWkPrint("student");
+  const doc2 = opened2[0] && opened2[0][1];
+  ok("a run over Christmas break: named weeks 16–19, no page dated in the break, January weeks there", opened2.length === 1 && opened2[0][0] === "sam_week16-19_notebook.html" && !/Dec (2[1-9]|3[01])\b/.test(doc2) && /Jan 4/.test(doc2) && /Jan 18/.test(doc2) && !/Jan 25/.test(doc2));
+  // the sheet: counts and the term note
+  const html = []; const ov = { style: {}, set innerHTML(h) { html.push(h); }, remove() {} };
+  const E3 = mkBox({ nbTargetWk: () => "week16", paceData: { plans: PL }, smapIsKidOff: () => null, DAY_DT: D0, nbWeekOverride: null,
+    document: { getElementById: (id) => (id === "nbwk-ov" ? ov : null), createElement: () => ov, body: { appendChild: () => {} } } });
+  E3.nbWkOpen("sam"); E3.nbWkPick("year");
+  ok("with a term, rest of the year can be picked", E3.nbWkSel.n === "year");
+  ok("the sheet: rest of the year = 21 weeks, ends May 21, 2027, weeks 16–36", /Rest of the year/.test(html[1]) && /21 weeks/.test(html[1]) && /ends May 21, 2027/.test(html[1]) && /Weeks 16–36/.test(html[1]) && /Open 21 weeks/.test(html[1]));
+  const E4 = mkBox({ nbTargetWk: () => "week16", paceData: { plans: {} }, smapIsKidOff: () => null, DAY_DT: D0, nbWeekOverride: null,
+    document: { getElementById: (id) => (id === "nbwk-ov" ? ov : null), createElement: () => ov, body: { appendChild: () => {} } } });
+  html.length = 0; E4.nbWkOpen("sam");
+  ok("no term for this week: rest of the year is off, the sheet says where to set the dates", /disabled/.test(html[0]) && /set term dates/.test(html[0]) && /School terms/.test(html[0]) && /Open 4 weeks/.test(html[0]));
+  E4.nbWkPick("year");
+  ok("…and picking it does nothing", E4.nbWkSel.n === 4);
 
   // ── (f) the control chain ───────────────────────────────────────────────────────────────────────────────
   console.log("(f) the control chain");
   const FX = require("./test_fixtures/nb_weeks_out.js"), CH = require("./test_fixtures/control_chain.js");
-  const outIx = FX.out(IX);
+  const SY = require("./test_fixtures/nb_schoolyear_out.js"), syIx = SY.out(IX);
+  ok("the school-year fixture gives back the block as it was (2/4/8/12/36), and is in the chain after it", /NBWK_COUNTS=\[2,4,8,12,36\]/.test(syIx) && !/nbWkYear/.test(syIx) && SY.out(syIx) === syIx && CH.files().indexOf("nb_schoolyear_out.js") >= 0 && CH.files().indexOf("nb_schoolyear_out.js") < CH.files().indexOf("nb_weeks_out.js"));
+  const outIx = FX.out(syIx);
   ok("the fixture takes the block and the button out of index.html", !/NBWEEKS|nbWk/.test(outIx) && FX.out(outIx) === outIx);
   ok("it is in the control chain (opted in by its own file)", CH.files().indexOf("nb_weeks_out.js") >= 0 && typeof FX.controlChain === "string");
   console.log("\n" + pass + " passed, " + fail + " failed");
