@@ -5486,7 +5486,7 @@ function homeSiteOn(){ try{ return !!(window.HA_FAMILY&&window.HA_FAMILY.edition
 function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; try{ return firebase.app().database(f.dbUrl); }catch(e){ return null; } }
 function homeSiteRec(fid,F){
   if(!F||typeof F!=="object") return null;
-  const r={familyId:String(fid||""),name:String(F.name||""),dbUrl:String(F.dbUrl||""),roster:(typeof haRosterOk==="function"&&Array.isArray(F.roster)&&haRosterOk(F.roster))?F.roster:[]};
+  const r={familyId:String(fid||""),name:String(F.name||""),dbUrl:String(F.dbUrl||""),roster:(Array.isArray(F.roster)&&F.roster.every(k=>k&&k.id&&k.name&&k.color))?F.roster:[]};
   return haHomeRecOk(r)?r:null;
 }
 function homeSiteSave(r,why){

@@ -18,7 +18,6 @@ const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; c
 const count=(s,t)=>s.split(t).length-1;
 function slice(s,a,b){ const i=s.indexOf(a), j=s.indexOf(b,i); if(i<0||j<0) throw new Error("slice missing "+a); return s.slice(i,j+b.length); }
 const BOOT=slice(src,"// HOMEBOOT_START","// HOMEBOOT_END"), SITE=slice(src,"// HOMESITE_START","// HOMESITE_END");
-const ROSTEROK=src.slice(src.indexOf("function haRosterOk(v){"),src.indexOf("\n",src.indexOf("function haRosterOk(v){")));
 const F0=src.indexOf("function initFb() {"), F1=src.indexOf("\n}\n",F0), INITFB=src.slice(F0,F1);
 const HOOKS=src.split("\n").filter(l=>/🏠 HOMESITE/.test(l));
 const INIT_HOOKS=INITFB.split("\n").filter(l=>/🏠 HOMESITE/.test(l));
@@ -116,7 +115,7 @@ function world(o){
     haAuthShow(m){ G.authShown++; }, haAuthHide(){ G.hidden++; }, _haAuthUser:o.user||null, _haAuthOk:true, _db:null };
   vm.createContext(ctx);
   vm.runInContext(BOOT,ctx);
-  vm.runInContext(ROSTEROK+"\n"+SITE.replace("const HOME_KEY","var HOME_KEY").replace("let _home=","var _home=").replace("const HOME_MSG","var HOME_MSG")+"\n"+SIGNOUT+
+  vm.runInContext(SITE.replace("const HOME_KEY","var HOME_KEY").replace("let _home=","var _home=").replace("const HOME_MSG","var HOME_MSG")+"\n"+SIGNOUT+
     "\nvar db=null; function _dryRun(){ return false; }\nfunction initFb() {\n  if(window.HA_NO_FAMILY) return;\n"+INIT_HOOKS[0]+"\n    if(!(firebase.apps&&firebase.apps.length)) firebase.initializeApp(FB_CFG);\n"+INIT_HOOKS[1]+"\n"+INIT_HOOKS[2]+"\n  G_connected=true;\n}\nvar G_connected=false;",ctx);
   return {G,ctx,ls,fam:ctx.window.HA_FAMILY,run:c=>vm.runInContext(c,ctx),flush:async()=>{ for(let i=0;i<40;i++) await Promise.resolve(); }};
 }
