@@ -64879,6 +64879,71 @@ function nbSubLvCardHtml(kid){
     '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Each subject can sit at its own level. The grade is only the starting guess.</div></div>';
 }
 // NBSUBLV_WIRE_END
+// NBSETUP_START — ✨ one tap sets up a new child's notebook (Andrew 2026-12-15, after trying the builder for a 7th grader in another
+// family: the daily page "wasn't building", "it feels like we're not quite there yet"; his "yes love that idea" to the fix order,
+// step 2: "pick the grade and get the right notebook with the ladders on at that grade's level, plus a plain note whenever
+// something is on but can't print"). A child with no notebook of their own starts on the 📓 Starter with every ladder off, and the
+// full notebook took a hunt: the Notebook row, then five switches on the Ladders card, two of them hidden until the notebook was
+// picked. Now the 🎛 Customize card, right under Grade, offers ONE button for such a child — Mom only:
+//  • the 📚 library notebook for the child's grade (notebooks.js pageLibrary: 1st–2nd … 7th–8th) — through nbSetType, the one writer
+//    of notebookSettings/<kid>/notebookType;
+//  • each ladder that has a level for that grade switched on (Reading passages, Number thinking, Thinking puzzles; from 3rd grade
+//    also Word of the day and Language) — through nbLadderWrite, ONE targeted field each (that ladder's own "on"). No level is saved:
+//    each follows the notebook grade, as "Follow the notebook level" on the Ladders card does. A ladder already on, its level and
+//    its place are never touched.
+// The button shows only while the child is on the Starter, or on their grade's library notebook with none of those ladders on;
+// a child with a notebook of their own, a Pre-K look or another notebook Mom picked never sees it. With no grade set it asks for
+// the grade instead (nothing can be picked without one); for Pre-K / K it says where those notebooks are. The same row carries the
+// plain note for a ladder that is on but has no level, so its page can't print. Nothing happens until Mom taps; every write is
+// db && !_dryRun() inside the two writers. More: NOTES_notebook_hub_blocks.md § NBSETUP.
+const NBSETUP_SKILL_BANDS=["3-4","5-6","7-8"];   // the bands whose notebook prints the Daily skills page (notebooks.js SK_BANDS)
+// What one tap would do for this kid, or why it can't: null (not for this kid) | {need:"grade"} | {need:"young"} |
+// {type, label, band, grade, kinds:[every ladder the notebook gets], add:[the ones still off], todo}
+function nbSetupPlan(kid){
+  try{
+    const N=window.HoweNotebooks, PL=N&&N.pageLibrary; if(!N||!PL||typeof PL.bandOf!=="function"||!PL.types||typeof N.notebookTypes!=="function") return null;
+    const types=N.notebookTypes(kid); if(!Array.isArray(types)||types.length<2) return null;   // a notebook of their own
+    const cur=nbTypeOf(kid), curBand=nbLibBandOf(kid);
+    if(cur?!curBand:!(typeof nbLadStarter==="function"&&nbLadStarter(kid))) return null;   // another notebook Mom picked (🤖 4th grade), or a Pre-K look
+    const g=nbLevelGrade(kid); if(!g||g.from==="before") return {need:"grade"};
+    const band=PL.bandOf(g.label), type=Object.keys(PL.types).find(t=>PL.types[t]&&PL.types[t].band===band&&types.some(c=>c.key===t));
+    if(!type) return {need:"young",grade:g.label};
+    if(cur&&cur!==type) return null;   // Mom picked another band's notebook: hers stands
+    const kinds=NBLADDER_KINDS.filter(k=>(NBSKILL_KINDS.indexOf(k)<0||NBSETUP_SKILL_BANDS.indexOf(band)>=0)&&!!nbLadderLevelOf(kid,k).lv);
+    const add=kinds.filter(k=>nbLadderSaved(kid,k).on!==true);
+    const todo=!cur?true:(kinds.length>0&&add.length===kinds.length);   // on the Starter, or the right notebook with none of its ladders on
+    return {type:type,label:String(PL.types[type].label||type),band:band,grade:g.label,kinds:kinds,add:add,todo:todo};
+  }catch(e){ return null; }
+}
+// The ladders that are on for this kid but have no level, so nothing of theirs prints.
+function nbSetupStuck(kid){ try{ return NBLADDER_KINDS.filter(k=>nbLadderSaved(kid,k).on===true&&!nbLadderLevelOf(kid,k).lv); }catch(e){ return []; } }
+function nbSetupNames(kinds){ return kinds.map(k=>String(NBLADDER_NAMES[k]||k).split(" — ")[0]).join(", "); }
+// The tap: Mom only; the notebook first (when it isn't on yet), then each ladder still off — one targeted field each.
+function nbSetupGo(kid){
+  if(!momHere()) return false;
+  const p=nbSetupPlan(kid); if(!p||!p.type||!p.todo) return false;
+  p.add.forEach(k=>{ if(nbLadderWrite(kid,k,"on",true)) nbLadderWant(k); });
+  if(nbTypeOf(kid)!==p.type) nbSetType(kid,p.type);   // repaints the Notebook tab
+  else nbLadderRepaint();
+  return true;
+}
+// The row on the Customize card, under Grade — "" when there is nothing to offer and nothing stuck.
+function nbSetupRowHtml(kid){
+  if(!momHere()) return "";
+  const p=nbSetupPlan(kid), stuck=nbSetupStuck(kid), F="font-family:'DM Sans',sans-serif";
+  const warn=stuck.length?'<div id="nbsetup-stuck" style="margin-top:8px;padding:7px 10px;border-radius:9px;background:#fef3c7;border:1.5px solid #fcd34d;font-size:11.5px;line-height:1.45;color:#78350f"><b>'+esc(nbSetupNames(stuck))+'</b> '+(stuck.length===1?'is':'are')+' on, but '+(stuck.length===1?'it has':'they have')+' no level yet, so '+(stuck.length===1?'its page':'their pages')+' won’t print. Set the Grade above, or pick a level on the 📚 Ladders card.</div>':'';
+  let body="";
+  if(p&&p.need==="grade") body='<div style="font-size:11.5px;line-height:1.45;color:#1f2937"><b>✨ New notebook?</b> Set the Grade above first. Then one tap here sets up the full notebook for that grade, with daily pages and daily work.</div>';
+  else if(p&&p.need==="young") body='<div style="font-size:11.5px;line-height:1.45;color:#1f2937"><b>✨ '+esc(p.grade)+':</b> there is no 📚 library notebook for Pre-K or Kindergarten yet. Those children use the picture-look notebooks: a child marked Pre-K on Settings ▸ Family gets them on the Look row below.</div>';
+  else if(p&&p.todo){
+    const what=p.kinds.length?' and switches on '+esc(nbSetupNames(p.kinds))+' at '+esc(p.grade)+' level':'';
+    body='<button onclick="nbSetupGo(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#ea580c;color:#fff;font-size:13px;font-weight:800;cursor:pointer;'+F+'">✨ Set up the '+esc(p.label)+' notebook</button>'+
+      '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">One tap gives '+esc(cap(kid))+' the full notebook with a daily page for every school day'+what+'. Nothing already printed changes, and you can change any of it below or on the 📚 Ladders card.</div>';
+  }
+  if(!body&&!warn) return "";
+  return '<div id="nbsetup-row" style="margin-top:10px'+(body?';padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74':'')+'">'+body+'</div>'+warn;
+}
+// NBSETUP_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -64982,6 +65047,7 @@ function nbCustomCardHtml(kid,p){
   let h='<div id="nbcustom-card" style="margin-top:14px;background:#fff;border:2px solid #fed7aa;border-radius:14px;padding:12px 14px">'+
     '<div style="font-size:13px;font-weight:800;color:#9a3412;margin-bottom:8px">🎛 Customize this notebook <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
     nbLevelCardHtml(kid)+   // 📏 NBLEVEL: Grade
+    ((typeof nbSetupRowHtml==="function")?nbSetupRowHtml(kid):"")+   // ✨ NBSETUP: one tap sets up a new child's notebook
     ((typeof nbTypeRowHtml==="function")?nbTypeRowHtml(kid):"")+   // 📓 NBTYPE_WIRE: Notebook (a child with none of their own)
     ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
