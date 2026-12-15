@@ -33,6 +33,7 @@ ok("one HEALTHFULL block, with his words and the date", count(HJS, "// HEALTHFUL
 ok("the block writes nothing (no db, no _hhWrite, no set / update)", BLK.length > 500 && !/\bdb\b|_hhWrite|\.set\(|\.update\(|\.remove\(/.test(code(BLK)));
 ok("hadjAllOpts is Mom only, Take over on (hadjOk)", /function hadjAllOpts\(\)\{ if\(!hadjOk\(\)/.test(BLK));
 ok("it sits inside HEALTHADJ, so health_adjust_out.js takes it out with the rest", HJS.indexOf("// HEALTHADJ_START") < HJS.indexOf("// HEALTHFULL_START") && HJS.indexOf("// HEALTHFULL_END") < HJS.indexOf("// HEALTHADJ_END") && !/hadjFull|HEALTHFULL|hadjAllOpts/.test(HAO.outHealth(HJS)));
+ok("the full card keeps its scroll place on a redraw (hadjKeep → hcKeep, CLAUDE.md: a tap never jumps a list back to the top)", /function hadjKeep\(el\)\{[^\n]*if\(hadjFull&&typeof hcKeep==="function"\) hcKeep\(el\);/.test(HJS));
 ok("no 🔀", HJS.indexOf("\u{1F500}") < 0);
 
 const SETV = 'haMomOn(); tab="moms-plan"; momDayIn=true; schedShowAdmin=false; momSchedView=false; ';

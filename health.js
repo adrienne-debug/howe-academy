@@ -29,7 +29,7 @@ function hpgRender(el,top){
   try{ body=(typeof hhTakeoverOn==="function"&&hhTakeoverOn())?(hpgWho==="today"?hpgTodayHTML():hpgPersonHTML(hpgWho)):hpgCard('','#2B7A78','<div style="font-size:13px;color:var(--muted);padding:8px 0">Health items show here once your chores are set up in 🧹 Household.</div>'); }
   catch(e){ body=hpgCard('','#b91c1c','<div style="font-size:13px;color:var(--muted);padding:8px 0">This page could not be drawn. Tap ❤️ Health to try again.</div>'); try{ console.error("[HA] Health page",e); }catch(_e){} }
   el.innerHTML=top+'<div style="font-family:\'DM Sans\',sans-serif;padding:10px 12px 24px;max-width:640px;margin:0 auto">'+body+'</div>'/*HADJ*/+((typeof hadjCardHTML==="function")?hadjCardHTML():'')+((typeof hadjFullHTML==="function")?hadjFullHTML():'')/*HADJ_*/;
-  /*HADJ*/if(typeof hadjKeep==="function") hadjKeep(el); if(typeof hadjFull!=="undefined"&&hadjFull&&typeof hcKeep==="function") hcKeep(el);/*HADJ_*/
+  /*HADJ*/if(typeof hadjKeep==="function") hadjKeep(el);/*HADJ_*/
 }
 // One person's health items: [{id, job, slot, due, done}] in time-of-day order, then the item's own order. due/done are today's.
 function hpgItems(who){
@@ -255,7 +255,7 @@ function hadjHouse(){ if(typeof hcCtl==="function") return true;   // house.js: 
 function hadjRedraw(){ if(typeof healthPageRedraw==="function") healthPageRedraw(); }
 function hadjOpen(id){ if(!hadjOk()) return; const j=hhJobs()[id]; if(!j||j.area!=="health") return; hadjId=id; hadjScr=0; hadjCad=""; if(typeof hhGive!=="undefined") hhGive=""; hadjHouse(); hadjRedraw(); }
 function hadjClose(){ hadjId=""; hadjCad=""; if(typeof hhGive!=="undefined") hhGive=""; hadjRedraw(); }
-function hadjKeep(el){ if(hadjId&&el&&el.querySelector){ const b=el.querySelector(".hadj-box"); if(b) b.scrollTop=hadjScr; } }
+function hadjKeep(el){ if(hadjId&&el&&el.querySelector){ const b=el.querySelector(".hadj-box"); if(b) b.scrollTop=hadjScr; } if(hadjFull&&typeof hcKeep==="function") hcKeep(el); }   // HEALTHFULL: the full card keeps its scroll place too
 // The Add draft for one person: a daily health item, ☀️ morning for a kid, any time for Mom or Dad.
 function hadjDraft(who,o){ o=o||{}; hhAdd.who=who; hhAdd.label=o.label||""; hhAdd.emoji=o.emoji||""; hhAdd.pts=o.pts?String(o.pts):""; hhAdd.slot=o.slot!==undefined?o.slot:(hhIsKid(who)?"morning":"");
   hhAdd.cad=o.cad||"daily"; hhAdd.area="health"; hhAdd.kind="chore"; hhAdd.level=0; hhAdd.can={}; hhAdd.room="any"; delete hhAdd.trav; }
