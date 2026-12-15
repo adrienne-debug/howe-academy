@@ -11729,6 +11729,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     var out = g.build(ctx);
     out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
+    out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
@@ -11739,6 +11740,139 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   }
 
+  // NBAMPATH_START — 🙋 the About Me path, the first notebook-only pathway (phase 5 of the notebook master plan, 2026-12-11:
+  // "Notebook-only pathways — skills that live only in the notebook, each a ladder of steps: first name, full name, phone number,
+  // address, then writing them from memory"; Andrew's north star 12/11 "notebook-only pathways with levels (name, address
+  // memorization)"; his "go with all of it" 2026-12-15). Any child, any notebook: Mom switches it on and sees the step on the
+  // Notebook tab (index.html NBAMPATH_WIRE, notebookSettings/<kid>/aboutMePath = { on, step }); she moves it on with ➡ Next step
+  // when the child knows it. While it is on, one page a week prints after the notebook's own pages:
+  //  • this step, big: shown (from the Notebook tab's 🔒 personal info, the same as the All About Me page), traced (Pre-K to 2nd
+  //    and a child with no grade), then written; a blank to fill in with a grown-up when nothing is saved;
+  //  • a box for each school day: "I covered it and said it out loud";
+  //  • 🔁 Keep it fresh: every earlier step, written from memory — no model, just the line;
+  //  • the last step (⭐ All of it, from memory) shows nothing, only the lines, and the grown-up checks it.
+  // The parent guide gets one page: the step, the answers to check against, and when to move on. Off, nothing saved, or no step →
+  // every notebook exactly as built (test_nb_ampath.js). Nothing here writes anything.
+  var AM_STEPS = [
+    { key: "first", emoji: "🙋", label: "My first name", ask: "your first name" },
+    { key: "full", emoji: "🪪", label: "My whole name", ask: "your whole name — first and last" },
+    { key: "phone", emoji: "📱", label: "A grown-up’s phone number", ask: "a grown-up’s phone number" },
+    { key: "street", emoji: "🏠", label: "My house number and street", ask: "your house number and street" },
+    { key: "town", emoji: "🏙️", label: "My town, state and ZIP code", ask: "your town, state and ZIP code" },
+    { key: "all", emoji: "⭐", label: "All of it, from memory", ask: "" }
+  ];
+  function amEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // the saved info → the answer for each step ("" where nothing is saved). An address is lines (a list, or text split on new lines);
+  // one line with commas is "street, town…".
+  function amAnswers(p) {
+    p = p || {};
+    var s = function (v) { return String(v == null ? "" : v).trim(); };
+    var lines = (Array.isArray(p.address) ? p.address : s(p.address).split(/\s*\n\s*/)).map(s).filter(Boolean);
+    if (lines.length === 1 && lines[0].indexOf(",") > 0) { var i = lines[0].indexOf(","); lines = [lines[0].slice(0, i).trim(), lines[0].slice(i + 1).trim()]; }
+    var name = s(p.name);
+    return { first: name.split(/\s+/)[0] || "", full: name, phone: s(p.mom_phone) || s(p.dad_phone), street: lines[0] || "", town: lines.slice(1).join(", ") };
+  }
+  // the path's state: ctx.aboutMePath, else the app's window.haAmPathOf(kid) → { on, step 1–6 } or null
+  function amState(kid, ctx) {
+    var st = ctx && ctx.aboutMePath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haAmPathOf === "function") st = window.haAmPathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var n = parseInt(st.step, 10);
+    return { on: true, step: n >= 1 && n <= AM_STEPS.length ? n : 1 };
+  }
+  function amYoung(ctx) {   // Pre-K, K, 1st, 2nd — or no grade at all
+    var g = String((ctx && (ctx.grade || ctx.nbGrade)) || "").trim(), m = /^(\d{1,2})(?!\d)/.exec(g);
+    return !m || parseInt(m[1], 10) <= 2;
+  }
+  var AM_CSS = "\n  /* NBAMPATH — About Me path */\n" +
+    "  .am-p { padding:12px 40px 10px; flex:1; display:flex; flex-direction:column; gap:10px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
+    "  .am-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:9px 14px; background:#fff; flex-shrink:0; }\n" +
+    "  .am-lab { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:#0f766e; margin-bottom:5px; }\n" +
+    "  .am-model { font-family:'Fraunces',Georgia,serif; font-size:30px; font-weight:700; color:#1e293b; line-height:1.2; }\n" +
+    "  .am-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.3; white-space:nowrap; overflow:hidden; color:#64748b; }\n" +
+    "  .am-line { border-bottom:1.5px solid #cbd5e1; height:34px; }\n" +
+    "  .am-small { font-size:11px; font-weight:700; color:#0f766e; margin-top:6px; }\n";
+  function amLines(n, h) { var s = ""; for (var i = 0; i < n; i++) s += '<div class="am-line" style="height:' + h + 'px;"></div>'; return s; }
+  function amHead(title, right, sub) {
+    return '<div style="background:#1e293b;padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:#cbd5e1;margin-bottom:3px">🙋 About Me path · notebook only</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:#5eead4;line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#cbd5e1">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:#0f766e;flex-shrink:0"></div>';
+  }
+  function amFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid #cbd5e1;padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:#475569"><span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  // the student page for this week
+  function amPage(o) {
+    var st = AM_STEPS[o.step - 1], A = o.ans, young = o.young, h = young ? 36 : 28;
+    var stepWord = "Step " + o.step + " of " + AM_STEPS.length;
+    var body = "";
+    if (st.key !== "all") {
+      var v = A[st.key];
+      var model = v ? '<div class="am-model">' + amEsc(v) + '</div>' : '<div style="font-size:12px;color:#475569;">Ask a grown-up for ' + amEsc(st.ask) + ', then write it here:</div>' + amLines(1, h);
+      var trace = (young && v && FONTS_OK) ? '<div class="am-small">✏️ Trace it:</div><div class="am-trace" style="font-size:' + (v.length <= 14 ? 40 : v.length <= 24 ? 30 : 22) + 'px;">' + amEsc(dotted(v)) + '</div>' : '';
+      body += '<div class="am-card"><div class="am-lab">' + st.emoji + ' Learn it — ' + amEsc(st.label) + '</div>' + model + trace +
+        '<div class="am-small">✏️ Now write it' + (v ? ' — look, then cover it and write it again' : '') + ':</div>' + amLines(young ? 3 : 2, h) + '</div>\n';
+    } else {
+      body += '<div class="am-card" style="background:#f0fdfa;border-color:#99f6e4;"><div style="font-size:14px;font-weight:700;">⭐ No peeking! Write each one from memory. Then a grown-up checks it.</div></div>\n';
+      body += AM_STEPS.slice(1, AM_STEPS.length - 1).map(function (s) {
+        return '<div class="am-card"><div class="am-lab">' + s.emoji + ' ' + amEsc(s.label) + '</div>' + amLines(1, h) + '</div>';
+      }).join("\n") + '\n';
+    }
+    var boxes = o.days.map(function (d) {
+      return '<div style="flex:1;text-align:center;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px 2px;"><div style="font-size:11px;font-weight:700;color:#0f766e;">' + cap(d).slice(0, 3) + '</div><div style="width:22px;height:22px;margin:4px auto 0;border:2px solid #0f766e;border-radius:5px;"></div></div>';
+    }).join("");
+    if (boxes) body += '<div class="am-card"><div class="am-lab">🙈 Every day: cover it and say it out loud to a grown-up — tick the box</div><div style="display:flex;gap:8px;">' + boxes + '</div></div>\n';
+    var past = st.key === "all" ? [] : AM_STEPS.slice(0, o.step - 1);
+    if (past.length) body += '<div class="am-card"><div class="am-lab">🔁 Keep it fresh — write these from memory</div>' +
+      past.map(function (s) { return '<div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;width:200px;font-size:12px;font-weight:700;padding-bottom:4px;">' + s.emoji + ' ' + amEsc(s.label) + '</div><div style="flex:1;">' + amLines(1, young ? 32 : 26) + '</div></div>'; }).join("") + '</div>\n';
+    var draw = { first: "yourself", full: "yourself", phone: "the grown-up you would call", street: "your home", town: "your town — something you see near home", all: "" }[st.key];
+    body += (young && draw ? '<div class="am-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="am-lab">🎨 Draw ' + draw + '</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n' : '<div style="flex:1;min-height:0;"></div>\n') +
+      '<div style="flex-shrink:0;background:#fef2f2;border:1.5px solid #fecaca;border-radius:10px;padding:8px 15px;font-size:11.5px;color:#1e293b;">🚨 In an emergency, call <b style="color:#b91c1c;">911</b>. Only share these with grown-ups who keep you safe — a parent, a teacher, a police officer or a firefighter.</div>\n';
+    return '<div class="page-label">About Me path — Week ' + o.wn + '</div>\n<div class="page" data-am="1" style="display:flex;flex-direction:column;">\n' +
+      amHead(st.emoji + " " + amEsc(st.label), stepWord, "Week " + o.wn + (o.dates ? " · " + amEsc(o.dates) : "")) + '\n<div class="am-p">\n' + body + '</div>\n' +
+      amFoot(amEsc(o.name) + " · Keep this private 🔒", "About Me path · " + stepWord) + '\n</div>';
+  }
+  // the parent page: the step, the answers to check against, when to move on
+  function amKeyPage(o) {
+    var st = AM_STEPS[o.step - 1], A = o.ans;
+    var rows = AM_STEPS.slice(0, AM_STEPS.length - 1).map(function (s, i) {
+      var tag = i + 1 === o.step ? "this week" : i + 1 < o.step ? "from memory" : "later";
+      return '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:12px;"><span style="width:210px;flex-shrink:0;font-weight:700;">' + s.emoji + ' ' + amEsc(s.label) + '</span><span style="flex:1;">' + (A[s.key] ? amEsc(A[s.key]) : '<span style="color:#b91c1c;">not saved — the page asks you</span>') + '</span><span style="flex-shrink:0;font-family:\'DM Mono\',monospace;font-size:9px;color:#475569;">' + tag + '</span></div>';
+    }).join("");
+    var body = '<div class="am-card"><div style="font-size:12.5px;line-height:1.55;">This week ' + amEsc(o.name) + ' is on <b>step ' + o.step + ' of ' + AM_STEPS.length + ': ' + st.emoji + ' ' + amEsc(st.label) + '</b>.' +
+      (st.key === "all" ? ' Nothing is shown on the page — check each line against the answers below.' : ' The page shows it, ' + (o.young ? 'they trace it, ' : '') + 'then write it; earlier steps are written from memory.') + '</div></div>\n' +
+      '<div class="am-card"><div class="am-lab">The answers — check against these</div>' + rows + '</div>\n' +
+      '<div class="am-card"><div class="am-lab">When to move on</div><div style="font-size:12px;line-height:1.55;">When ' + amEsc(o.name) + ' can say it and write it without looking, on two days in a row, tap <b>➡ Next step</b> on the Notebook tab (Customize ▸ 📏 Level ▸ 🙋 About Me path). Stay on a step as long as it takes. A missing answer comes from the 🔒 Personal info box on the Notebook tab.</div></div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return '<div class="page-label">Parent guide — About Me path</div>\n<div class="page" data-am="1" style="display:flex;flex-direction:column;">\n' +
+      amHead("About Me path — for the grown-up", "Step " + o.step + " of " + AM_STEPS.length, "Week " + o.wn) + '\n<div class="am-p">\n' + body + '</div>\n' +
+      amFoot("Parent guide · Not for the child · Keep this private 🔒", "Week " + o.wn) + '\n</div>';
+  }
+  function amInsert(html, page) {
+    if (typeof html !== "string" || !html) return html;
+    var css = AM_CSS + (html.indexOf("font-family:'NoTears'") < 0 ? fontFacesCss() + "\n" : "");
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + css + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
+  }
+  // generate() hands every notebook's built pages here (after the Thinking puzzles page).
+  function amAppend(kid, ctx, out) {
+    var st = amState(kid, ctx);
+    if (!st || !out || typeof out.student !== "string") return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var o = { step: st.step, ans: amAnswers(ctx.personal), young: amYoung(ctx), name: String(ctx.kidName || ctx.nbKidName || cap(kid) || ""),
+      wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "",
+      days: nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })) };
+    var res = Object.assign({}, out, { student: amInsert(out.student, nbTag(ctx, amPage(o), "week", "🙋 About Me path")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = amInsert(out.parent, amKeyPage(o));
+    return res;
+  }
+  var AM_PATH = { steps: AM_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label }; }), answers: amAnswers };
+  // NBAMPATH_END
   // ── PDF export (2026-08-16): "make PDFs that print in any browser". Chrome's print
   // preview was failing on some notebooks and Safari ignores @page, so the notebook is
   // rendered here page-by-page into a real letter-size PDF the user downloads and prints
@@ -12125,6 +12259,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     followDrillsDecks: followDrillsDecks, followDrillsDefault: NB_FOLLOW_DRILLS_DEFAULT, followsDrills: nbFollowsDrills, followNotes: nbFollowNotes,   // NB_FOLLOWDRILL
     countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid's number card counts (Notebook tab look card)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
+    aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
     ladders: NB_LADDERS,                // 📚 NBLADDER: the two notebook ladders — engine + placement (the 1st-grade notebook prints reading)
     ladderPages: nbLadReadPages,        // 📖 NBLADREAD: does this kid's notebook print a ladder? (the Ladders card's note)
