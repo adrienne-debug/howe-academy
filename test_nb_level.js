@@ -125,6 +125,8 @@ ok("nbGradeOf (the US Path page's grade — it changes that page's content) is u
   if (c0 >= 0 && c1 > c0) out = out.slice(0, c0) + out.slice(c1);   // NB_CUSTOM (2026-11-24): the Customize card draws the picker and reads the grade word (test_nb_customize.js)
   const v0 = out.indexOf("// NBSUBLV_WIRE_START"), v1 = out.indexOf("// NBSUBLV_WIRE_END");
   if (v0 >= 0 && v1 > v0) out = out.slice(0, v0) + out.slice(v1);   // NBSUBLV_WIRE (2026-12-13): Levels by subject passes the grade word (nbLevelCtx) to the ladders' default level (test_nb_sublv.js)
+  const u0 = out.indexOf("// NBSETUP_START"), u1 = out.indexOf("// NBSETUP_END");
+  if (u0 >= 0 && u1 > u0) out = out.slice(0, u0) + out.slice(u1);   // NBSETUP (2026-12-15): one-tap setup reads the grade to pick the notebook (test_nb_setup.js)
   const stray = out.split("\n").filter((l) => /nbLevelCtx|nbLevelGrade|nbKidLabel|nbLevelCardHtml|nbSetGradeOverride|nbLvKey|nbLvBand|NB_LEVEL_CHOICES/.test(l))
     .filter((l) => !/const nbLv=nbLevelCtx\(kid\)|\$\{nbKidLabel\(k,g\.label\)\}|nbKidLabel\(x\.k,x\.label\)|nbKidLabel\(meta\.k,meta\.label\)|nbLevelCardHtml\(sel\)\+/.test(l));
   ok("no other line outside the block uses it", stray.length === 0, stray.map((l) => l.trim().slice(0, 80)));

@@ -1329,6 +1329,17 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
   helpers (rpPick, RP_ESC) and its CSS (added once, even with no Reading play page), so it sits after NB_READPLAY; test_nb_readplay
   cuts this block first.
 
+## NBSETUP — ✨ one tap sets up a new child's notebook (2026-12-15)
+- Why: Andrew tried the builder for a 7th grader in another family and the daily page "wasn't building". Nothing was broken: a
+  child with no notebook of their own starts on the 📓 Starter with every ladder off, and the full notebook took a hunt.
+- Where: index.html NBSETUP (after NBSUBLV_WIRE); its row is on the 🎛 Customize card between Grade and Notebook. Mom only.
+- nbSetupPlan(kid): the grade's 📚 library notebook (pageLibrary.bandOf + types) and the ladders that have a level for the grade
+  (Daily skills only from 3rd–4th). null for a child with their own notebook, a Pre-K look, or another notebook Mom picked.
+- nbSetupGo(kid): nbSetType for the notebook, nbLadderWrite(kid, kind, "on", true) for each ladder still off. It has no Firebase
+  call of its own. No level is saved, so each ladder follows the notebook grade. A ladder already on is left alone.
+- The same row shows a plain note for any kid with a ladder on but no level (its page can't print).
+- Tests: test_nb_setup.js; fixture test_fixtures/nb_setup_out.js (control chain "2026-12-15e"); test_nbtype takes it out first.
+
 ## NBLIB_BB
 
 🧠 🎨 Brain Breaks and the Creative page in the 📚 library notebooks (Andrew 2026-12-15, "yes" to the new-kid fix order, step 5).
