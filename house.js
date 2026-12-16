@@ -2097,7 +2097,7 @@ function htFreeSeat(V){ const n=htPeople(V).length, used={}; Object.keys(V.chore
 // Takes turns ON: a wheel of the kids ticked on the card (who-can order = the order it goes round); tomorrow it is the owner's turn.
 function htOn(id){ const j=hhJobs()[id]; if(!htMom()||!htTk()||!htCan(j)||htOf(id)) return null;
   const L=htLast("t_"+id); if(L&&L.V.chores&&Object.keys(L.V.chores).length&&!(htAll()["t_"+id]||{}).conv) return htJoin(id,"t_"+id);   // its own wheel still turns other chores: back into it
-  const P=hhCanOf(j).filter(hhIsKid); if(P.length<2){ htToast("Tick at least two kids under “Who else can do it” first"); return null; }
+  let P=hhCanOf(j).filter(hhIsKid); /*TURNGU*/if(P.length<2) P=htAnyone(j);/*TURNGU_*/ if(P.length<2){ htToast("Tick at least two people under “Who else can do it” first"); return null; }
   const t=htTmr(), step=htEveryN(j.cad)?(+j.doneN||0):HouseEng.hop("daily",_hhDayNum(t)), at=Math.max(0,P.indexOf(j.who)), ch={}; ch[id]=(((at-step)%P.length)+P.length)%P.length;
   return htPut("t_"+id,{people:P,period:"daily",chores:ch},"Turns start tomorrow"); }
 function htOff(id){ const w=htOf(id); if(!htMom()||!htTk()||!w||w.conv) return null; const V=htCopy(w.V); delete V.chores[id]; if(!Object.keys(V.chores).length) delete V.chores; return htPut(w.key,V,"Turns stop tomorrow"); }
@@ -2112,7 +2112,19 @@ function htOut(key,who){ const L=htLast(key); if(!L) return null; const V=htCopy
 // "Who else can do it" on one of its chores.
 function htInOk(key,V){ const c=(htAll()[key]||{}).conv, P=htPeople(V), J=hhJobs(), out=[];
   if(c){ (typeof SL_KIDS!=="undefined"?SL_KIDS:ROSTER).forEach(function(k){ if(P.indexOf(k)<0&&(((typeof routineCfg2!=="undefined"&&routineCfg2[c.slot])||{})[k]||[]).some(function(st){ return st&&st.rot===c.rot; })) out.push(k); }); return out; }
-  Object.keys(V.chores||{}).forEach(function(id){ if(J[id]) hhCanOf(J[id]).forEach(function(w){ if(hhIsKid(w)&&P.indexOf(w)<0&&out.indexOf(w)<0) out.push(w); }); }); return out; }
+  Object.keys(V.chores||{}).forEach(function(id){ if(J[id]) hhCanOf(J[id]).forEach(function(w){ if((hhIsKid(w)/*TURNGU*/||htGrown(w)/*TURNGU_*/)&&P.indexOf(w)<0&&out.indexOf(w)<0) out.push(w); }); }); return out; }
+// TURNGU_START — 👪 Mom and Dad can be in a chore's turn. Andrew's words 2026-12-16: "“Takes turns” on regular chores only works for
+//   kids. add mom and dad". The wheel and the day's plan already carry any person (HouseEng cardOn gives the chore to whoever's turn
+//   the date says, a grown-up included — index.html is not touched); only this card kept grown-ups out. Now, on the chore card:
+//     · "In the turn, in order" offers ＋ Mom / ＋ Dad when they are ticked under "Who else can do it" (as it offers a ticked kid);
+//       ◀ ▶ ✕ work on them as on a kid. Each tap is the card's own ONE write (household/rotations/<key>/v/<tomorrow>).
+//     · Takes turns ON still starts with the ticked kids when there are two or more (so nobody's existing set-up changes, and a
+//       grown-up ticked only to cover is not pulled in unasked); with fewer than two kids it starts with everyone ticked, so a
+//       chore shared by one kid and a parent, or by Mom and Dad, can take turns too.
+//   A grown-up's turn has no stars and does not count as a kid check-off. Switched-over old rotations (kids' own rows) are unchanged.
+function htGrown(w){ return w==="mom"||w==="dad"; }
+function htAnyone(j){ return hhCanOf(j).filter(function(w){ return hhIsKid(w)||htGrown(w); }); }
+// TURNGU_END
 function htIn(key,who){ const L=htLast(key); if(!L||htInOk(key,L.V).indexOf(who)<0) return null; const V=htCopy(L.V); V.people.push(who); return htPut(key,V,hhWhoName(who)+" joins the turn from tomorrow"); }
 function htCycle(key,p){ const L=htLast(key); if(!L||!HH_ROT_PERIODS.some(function(x){ return x[0]===p; })) return null; const V=htCopy(L.V); if(V.period===p) return null; V.period=p; return htPut(key,V,"New cycle from tomorrow"); }
 // The grown-up turn: after N kid check-offs, the next time goes to Mom or Dad (whoever is ticked; both → they alternate). One path.
@@ -2201,7 +2213,7 @@ function htWhoHTML(id){
   else if(htCan(j)){ h+=lbl('Takes turns',htCtl(id,"turns"));
     const R=htAll(), o=Object.keys(R).sort().filter(function(k){ const L=htLast(k); return !R[k].conv&&L&&L.V.chores&&Object.keys(L.V.chores).length&&htFreeSeat(htCopy(L.V))>=0; });
     if(o.length&&mom) h+=lbl('…or together with',o.map(function(k){ const L=htLast(k); return _hcChip(false,'＋ '+Object.keys(L.V.chores).filter(function(x){ return J[x]; }).map(function(x){ return esc(J[x].label); }).join(' · '),"htJoin('"+id+"','"+k+"')"); }).join(''));
-    if(!hhCanOf(j).filter(hhIsKid).length) h+=note('Tick the kids under “Who else can do it” first.'); }
+    if(/*TURNGU*/htAnyone(j).length<2/*TURNGU_*/) h+=note('Tick who takes turns under “Who else can do it” first (kids, Mom or Dad).'); }
   if(hhIsHouse(j)){ h+=lbl('Grown-up turn',htCtl(id,"deep")); const N=parseInt(j.deepEvery,10)||0;
     if(N){ const G=hhCanOf(j).filter(function(w2){ return !hhIsKid(w2); })/*GUC*/.concat((typeof hpGuG==="function"?hpGuG(j):[]).filter(function(w2){ return hhCanOf(j).indexOf(w2)<0; }))/*GUC_*/;
       h+=note('After '+N+' kid check-off'+(N===1?'':'s')+' the next time goes to '+(G.length>1?G.map(hhWhoName).join(' and ')+' (in turn)':G.length?hhWhoName(G[0]):'a grown-up')+'. So far: '+(+j.kidRun||0)+' of '+N+'.'+(hhEngineMode()==="on"?'':' It moves the chore only when the plan is on; until then the 🔭 preview shows where it would fall.'));
