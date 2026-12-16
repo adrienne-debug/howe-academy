@@ -535,9 +535,21 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
 let hcId="", hcScr=0, hcRm={};   // open card ("__add" = the Add draft) · its scroll · "<room>|rules" / "<room>|checks" unfolded
 function hcMom(){ return typeof momHere!=="function"||momHere(); }
 function hcOpen(id){ if(!hcMom()||!hhJobs()[id]) return; hcId=id; hcScr=0; hhGive=""; hhPick=""; hhRender(); }
-function hcAdd(room){ if(!hcMom()) return; /*ANIM*/delete hhAdd.animal; /*ANIM_*/if(room&&hhRoomList().some(function(r){ return r[0]===room; })) hhAdd.room=room; hcId="__add"; hcScr=0; hhGive=""; hhRender(); }
-function hcClose(){ hcId=""; hhGive=""; hhRender(); }
-function hcAddSave(){ const id=(hhAdd.who==="grab"&&typeof hgAddSave==="function")?hgAddSave():hhAddSave(); if(id){ hcId=""; hhRender(); } return id; }
+function hcAdd(room){ if(!hcMom()) return; /*ANIM*/delete hhAdd.animal; /*ANIM_*/if(room&&hhRoomList().some(function(r){ return r[0]===room; })) hhAdd.room=room; hcId="__add"; hcScr=0; hhGive=""; /*ADDND*/hcAddN=0;/*ADDND_*/ hhRender(); }
+function hcClose(){ hcId=""; hhGive=""; /*ADDND*/hcAddN=0;/*ADDND_*/ hhRender(); }
+function hcAddSave(){ /*ADDND*/const _n=hcAddNOn()?hcAddN:0;/*ADDND_*/ const id=(hhAdd.who==="grab"&&typeof hgAddSave==="function")?hgAddSave():hhAddSave(); if(id){ /*ADDND*/if(_n) hhEditSet(id,"cad",_n+"d"); hcAddN=0;/*ADDND_*/ hcId=""; hhRender(); } return id; }
+// ADDND_START — "Every N days" on ＋ Add a chore. Andrew's words 2026-12-16: "＋ Add a chore has no "Every N days" choice. add" (his pick
+//   from the list of things that could not be set; until now: save it Daily, open it again, change it). The card's "How often" row
+//   gets an "Every N days" chip; picked, a number box shows under it (starts at 3; 1–99, as on ✎ Edit). Save is the card's own Save
+//   (ONE set of the new row, as always) followed by the card's own setter for how often (hhEditSet → ONE update, cad = "<N>d") — the
+//   very write ✎ Edit ▸ Every N days makes, so the saved chore is exactly what the old two-step way made. The chip is on every door
+//   to this card: Household, 🐾 Animals ▸ ＋ Chore, ❤️ Health ▸ ⚙ All chore options. Not for Up for Grabs (its list has no N), a
+//   one-time job or a project. hcAddN is only the open card's pick: opening or closing the card clears it. Mom only (the card's).
+let hcAddN=0;   // the open ＋ Add card's "every N days" (0 = not picked)
+function hcAddNOn(){ return hcAddN>0&&typeof hhAdd!=="undefined"&&hhAdd.kind==="chore"&&hhAdd.who!=="grab"; }
+function hcAddNSet(n){ if(!hcMom()||typeof hhAdd==="undefined"||hhAdd.who==="grab") return; hcAddN=Math.max(1,Math.min(99,parseInt(n,10)||3)); hhAdd.kind="chore"; hhAdd.cad="daily"; hhRender(); }
+function hcAddNChip(){ return _hcChip(hcAddNOn(),"Every N days","hcAddNSet("+(hcAddN||3)+")"); }
+// ADDND_END
 function hcKeep(el){ if(hcId&&el&&el.querySelector){ const b=el.querySelector(".hc-box"); if(b) b.scrollTop=hcScr; } }
 function hcFold(k){ hcRm[k]=!hcRm[k]; hhRender(); }
 function hcRulesOn(rid){ hcRm[rid+"|rules"]=true; hhRender(); }
@@ -578,15 +590,15 @@ function hcCtl(id,f,t){
     case "level": { if(add) return chips([[0,"Now (Level "+hhLevelCurFor(j.who)+")"],[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]],j.level,"level"); const o=[[1,"Level 1"],[2,"Level 2"],[3,"Level 3"]]; return t?sel(o,hhLevelOf(j),"level"):chips(o,hhLevelOf(j),"level"); }
     case "slot": { const o=hcSlots(j); if(!o.length) return ""; const cur=j.slot||""; return t?sel(o,cur,"slot"):chips(o,cur,"slot"); }
     case "when": { const gb=j.who==="grab"&&(typeof hgOn==="function"&&hgOn()), gbOk=function(x){ return !gb||["daily","days","wk","2w"].indexOf(x[0])>=0; };   // HOUSEGRABS_UI: only what the kids' Up for Grabs understands
-      if(add){ const md=hhAdd.kind!=="chore"?hhAdd.kind:(/^wk:/.test(j.cad||"")?"days":(HC_ADDWHEN.some(function(x){ return x[0]===j.cad; })?j.cad:"daily"));
+      if(add){ const md=/*ADDND*/hcAddNOn()?"nd":/*ADDND_*/hhAdd.kind!=="chore"?hhAdd.kind:(/^wk:/.test(j.cad||"")?"days":(HC_ADDWHEN.some(function(x){ return x[0]===j.cad; })?j.cad:"daily")), _n0=/*ADDND*/hcAddN>0?"hcAddN=0;":/*ADDND_*/"";
         if(gb) return HC_ADDWHEN.filter(gbOk).map(function(x){ return _hcChip(md===x[0],x[1],"hhAddCadMode('"+x[0]+"')"); }).join('');
-        return HC_ADDWHEN.map(function(x){ return _hcChip(md===x[0],x[1],(hhAdd.kind!=="chore"?"hhAddSet('kind','chore');":"")+"hhAddCadMode('"+x[0]+"')"); }).join('')+_hcChip(md==="once","One time","hhAddSet('kind','once')")+_hcChip(md==="project","🧰 Project","hhAddSet('kind','project')")/*DUTYOWN*/+((typeof dutyEdOpen==="function"&&typeof dutyOn==="function"&&dutyOn())?_hcChip(false,"🔁 Rotating duty","hcClose();dutyEdOpen('__new')"):'')/*DUTYOWN_*/; }   // DUTYOWN (duty.js): an all-day job that takes turns by the date
+        return HC_ADDWHEN.map(function(x){ return _hcChip(md===x[0],x[1],_n0+(hhAdd.kind!=="chore"?"hhAddSet('kind','chore');":"")+"hhAddCadMode('"+x[0]+"')"); }).join('')/*ADDND*/+hcAddNChip()/*ADDND_*/+_hcChip(md==="once","One time",_n0+"hhAddSet('kind','once')")+_hcChip(md==="project","🧰 Project",_n0+"hhAddSet('kind','project')")/*DUTYOWN*/+((typeof dutyEdOpen==="function"&&typeof dutyOn==="function"&&dutyOn())?_hcChip(false,"🔁 Rotating duty","hcClose();dutyEdOpen('__new')"):'')/*DUTYOWN_*/; }   // DUTYOWN (duty.js): an all-day job that takes turns by the date
       const md=hhEditCadMode(j.cad), o=HC_MODES.filter(function(x){ return gbOk(x)||x[0]===md; }).map(function(x){ return [x[0],x[0]==="nd"&&md==="nd"?"Every "+parseInt(j.cad,10)+" days":x[1]]; });
       if(j.cad==="none") o.unshift(["none","Not scheduled"]);
       return t?_hcSel("hhEditCadMode_set("+q+",this.value)",o,j.cad==="none"?"none":md):o.map(function(x){ return x[0]==="none"?_hcChip(true,x[1],"",t):_hcChip(md===x[0],x[1],"hhEditCadMode_set("+q+",'"+x[0]+"')",t); }).join(''); }
     case "days": { if(add){ if(hhAdd.kind!=="chore"||!/^wk:/.test(j.cad||"")) return ""; const d=cadChipDays(j.cad); return CAD_DAYL.map(function(n,i){ return _hcChip(d.indexOf(i)>=0,n,"hhAddDay("+i+")"); }).join(''); }
       if(hhEditCadMode(j.cad)!=="wk") return ""; const d=hhEditDays(j.cad); return CAD_DAYL.map(function(n,i){ return _hcChip(d.indexOf(i)>=0,t?n.charAt(0):n,"hhEditDay("+q+","+i+")",t); }).join(''); }
-    case "every": return (add||hhEditCadMode(j.cad)!=="nd")?"":'Every '+_hcIn("hhEditSet("+q+",'cad',this.value+'d')",parseInt(j.cad,10)||3,"number","60px",' min="1" max="99"')+' days';
+    case "every": /*ADDND*/if(add) return hcAddNOn()?'Every '+_hcIn("hcAddNSet(this.value)",hcAddN,"number","60px",' min="1" max="99"')+' days':"";/*ADDND_*/ return (add||hhEditCadMode(j.cad)!=="nd")?"":'Every '+_hcIn("hhEditSet("+q+",'cad',this.value+'d')",parseInt(j.cad,10)||3,"number","60px",' min="1" max="99"')+' days';
     case "from": return (add||(j.who==="grab"&&(typeof hgOn==="function"&&hgOn())))?"":_hcIn("hhEditField("+q+",'from',this)",j.from,"date");
     case "to": case "time": case "cycle": case "meal": case "laundry": {
       if(add||!kid) return ""; const L=hcAt(id), ro=function(v){ return v?'<span style="font-size:12px;font-weight:700">'+esc(v)+'</span> ':''; };
