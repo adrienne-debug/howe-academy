@@ -53645,7 +53645,7 @@ function nbLookPickKcHtml(k){
         (on?'<span style="position:absolute;top:6px;right:8px;width:28px;height:28px;border-radius:50%;background:'+col+';color:#fff;font-size:17px;font-weight:900;line-height:28px">✓</span>':'')+
         '<div style="font-size:44px;line-height:1.1">'+esc(c.emoji)+'</div>'+
         '<div style="font-size:19px;line-height:1.3;margin-top:4px;letter-spacing:1px">'+esc((c.row||[]).join(" "))+'</div>'+
-        '<div style="display:flex;border-radius:7px;overflow:hidden;margin:8px 6px 6px;border:1px solid rgba(0,0,0,.08)">'+sw+'</div>'+
+        (((typeof nbLookShowMini==="function")&&nbLookShowMini(c,110)&&('<div style="margin:8px 6px 6px">'+nbLookShowMini(c,110)+'</div>'))||'<div style="display:flex;border-radius:7px;overflow:hidden;margin:8px 6px 6px;border:1px solid rgba(0,0,0,.08)">'+sw+'</div>')+   // 🖼️ NBLOOKSHOW: the look's page top, else the colour bars
         '<div style="font-size:14px;font-weight:800;color:#374151">'+esc(c.label)+'</div></button>';
     }).join("");
     return '<div id="kc-nblook" style="padding:14px 12px 0"><div style="max-width:640px;margin:0 auto;padding:14px;border-radius:18px;background:#f8f7f4;border:2px dashed #e2ddd6;box-sizing:border-box">'+
@@ -53656,6 +53656,91 @@ function nbLookPickKcHtml(k){
   }catch(e){ return ""; }
 }
 // NB_LOOKPICK_END
+// NBLOOKSHOW_START — 🖼️ the look picker shows pictures, and a sample page before Mom changes a look (Andrew 2026-12-15, after walking
+// the builder as a new kid: "the look changers to customize the look of the notebooks isnt where it needs to be either"; his "yes"
+// the same day to "a picture picker with a sample-page preview for Mom and kid"). The 📚 library notebooks' looks were a row of
+// text pills ("🌊 Ocean", "⚓ Navy" …) — nothing showed what a look looks like until a notebook was printed. Now, for a notebook
+// whose looks carry a banner (the library looks, notebooks.js NBLOOKCARD):
+//  • the Customize card's top line shows each look as a small picture card — the top of a page in that look (its header colour,
+//    its picture, its banner) with its name; the look that is on has a ✓;
+//  • tapping a card opens a sample: this child's own next Monday page built in that look (nothing is saved by looking), with
+//    "Use this look" and "Close". "Use this look" is the same save the pill made (nbSetLook → notebookSettings/<kid>/notebookTheme);
+//  • the Kids' Corner cards ("🎨 My notebook look") show the same page top instead of three colour bars.
+// Every other notebook (the kids' own, the Pre-K looks, the starter) keeps its pills and its Kids' Corner cards as they were.
+// Mom only (momHere) for the sample and the save; the kid's own tap in Kids' Corner is NB_LOOKPICK's, unchanged.
+// Nothing new is written anywhere. More: NOTES_notebook_hub_blocks.md § NBLOOKSHOW.
+function _nlsBand(c){ const b=String((c&&c.band)||""); return /^#[0-9a-fA-F]{6} url\('data:image\/svg\+xml,[A-Za-z0-9%._~!*()-]+'\) left center \/ auto 100% repeat-x$/.test(b)?b:""; }
+function _nlsHex(v){ return /^#[0-9a-fA-F]{6}$/.test(String(v||""))?String(v):""; }
+// The top of a page in this look, small: the header with the look's picture, the banner under it, three writing lines. "" for a
+// look with no banner (a Pre-K look, a kid's own notebook) — the caller keeps what it drew before.
+function nbLookShowMini(c,w){
+  const band=_nlsBand(c), dark=_nlsHex(c&&c.dark); if(!band||!dark) return "";
+  w=Math.max(60,Math.min(220,+w||96));
+  return '<span class="nls-mini" aria-hidden="true" style="display:block;width:'+w+'px;max-width:100%;margin:0 auto;border-radius:7px;overflow:hidden;border:1px solid rgba(0,0,0,.14);background:#fff;text-align:left">'+
+    '<span style="display:block;background:'+dark+';padding:5px 7px 4px;font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden">'+esc(c.emoji||"")+'<span style="display:inline-block;width:38%;height:5px;border-radius:3px;background:rgba(255,255,255,.85);margin-left:6px;vertical-align:middle"></span></span>'+
+    '<span style="display:block;height:9px;background:'+band+'"></span>'+
+    '<span style="display:block;padding:6px 7px 7px">'+[0,1,2].map(i=>'<span style="display:block;height:2px;border-radius:2px;background:#d6d3d1;margin-top:'+(i?5:0)+'px;width:'+(i===2?60:100)+'%"></span>').join("")+'</span></span>';
+}
+// The Customize card's top line as picture cards — null when this notebook's looks have no banner (then the pills stay).
+function nbLookShowPills(sel,o){
+  if(!o||!Array.isArray(o.looks)||o.looks.length<2||typeof nbLookPickOffer!=="function") return null;
+  const offer=nbLookPickOffer(sel,o);
+  if(offer.length!==o.looks.length||!offer.some(x=>nbLookShowMini(x.card))) return null;
+  const cards=offer.map(x=>{ const on=x.key===o.current, mini=nbLookShowMini(x.card,96);
+    return '<button onclick="nbLookShowOpen(\''+sel+'\',\''+x.key+'\')" aria-pressed="'+(on?'true':'false')+'" title="'+(on?'This look is on — tap to see a sample page':'Tap to see a sample page in this look')+'" style="position:relative;flex:0 0 auto;width:118px;min-height:44px;padding:8px 8px 7px;border-radius:14px;border:'+(on?'2.5px solid #ea580c':'1.5px solid var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;text-align:center">'+
+      (on?'<span style="position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#ea580c;color:#fff;font-size:13px;font-weight:900;line-height:22px">✓</span>':'')+
+      (mini||'<span style="display:block;font-size:30px;line-height:1.5">'+esc(x.card.emoji||"")+'</span>')+
+      '<span style="display:block;font-size:12px;font-weight:700;color:'+(on?'#9a3412':'#1f2937')+';margin-top:5px;line-height:1.25">'+esc(x.label)+'</span></button>'; }).join("");
+  return '<div id="nblookshow-cards" style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px">'+cards+'</div>';
+}
+// One sample page in a look: this child's next notebook built with that look and nothing else changed, cut down to its first daily
+// page (else its first page). Builds only — the builder's places to save are thrown away. null if it can't be built.
+function nbLookShowSample(kid,key){
+  try{
+    const lib=window.HoweNotebooks; if(!lib||typeof lib.generate!=="function"||typeof haNbContext!=="function") return null;
+    if(typeof _nlpOkKey==="function"&&!_nlpOkKey(key)) return null;
+    const out=lib.generate(kid,Object.assign({},haNbContext(kid),{notebookTheme:key}));
+    const s=String((out&&out.student)||""), b=s.indexOf("<body"); if(b<0) return null;
+    const head=s.slice(0,s.indexOf(">",b)+1), pages=s.slice(head.length).split('<div class="page-label"').slice(1);
+    if(!pages.length) return null;
+    let pg=pages.find(p=>/^[^>]*>[^<]*Daily page/i.test(p))||pages[0];
+    pg=pg.replace(/<\/body>[\s\S]*$/i,"");
+    const fit='<style>html,body{margin:0!important;padding:0!important;background:#fff!important;}.page{margin:0!important;box-shadow:none!important;}.page-label{display:none!important;}</style>';
+    return head.replace(/<script[\s\S]*?<\/script>/gi,"")+fit+'<div class="page-label"'+pg.replace(/<script[\s\S]*?<\/script>/gi,"")+"</body></html>";
+  }catch(e){ return null; }
+}
+let nbLookShowAt=null;   // {kid,key} while the sample is open
+function nbLookShowClose(){ nbLookShowAt=null; const o=document.getElementById("nblookshow-ov"); if(o) o.remove(); }
+function nbLookShowUse(){
+  const at=nbLookShowAt; if(!at||!momHere()) return false;
+  nbLookShowClose(); nbSetLook(at.kid,at.key); return true;
+}
+function nbLookShowOpen(kid,key){
+  if(!momHere()) return false;
+  const o=nbLookOpts(kid), l=o&&(o.looks||[]).find(x=>x&&x.key===key); if(!l) return false;
+  nbLookShowClose();
+  const doc=nbLookShowSample(kid,key), on=o.current===key, kidPicks=(typeof nbLookKidPicks==="function")&&nbLookKidPicks(kid,o), name=esc(cap(kid));
+  nbLookShowAt={kid:kid,key:key};
+  const W=816,H=1056, sc=Math.max(0.3,Math.min(0.8,(Math.min(window.innerWidth||900,760)-48)/W,((window.innerHeight||900)-230)/H));
+  const ov=document.createElement("div"); ov.id="nblookshow-ov";
+  ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+  ov.onclick=function(e){ if(e.target===ov) nbLookShowClose(); };
+  const btn='min-height:44px;padding:9px 18px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+  ov.innerHTML='<div role="dialog" aria-label="Sample page" style="background:#fff;border-radius:18px;padding:14px 16px 16px;max-width:100%;box-sizing:border-box;font-family:\'DM Sans\',sans-serif">'+
+    '<div style="font-size:16px;font-weight:800;color:#1f2937">'+esc(l.label)+' <span style="font-weight:600;font-size:12.5px;color:var(--muted)">— a sample page for '+name+'</span></div>'+
+    (doc?'<div style="position:relative;width:'+Math.round(W*sc)+'px;height:'+Math.round(H*sc)+'px;margin:10px auto 0;box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:4px;overflow:hidden;background:#fff">'+
+        '<iframe id="nblookshow-doc" title="sample page" sandbox="allow-same-origin" style="position:absolute;left:0;top:0;width:'+W+'px;height:'+H+'px;border:0;transform-origin:0 0;transform:scale('+sc.toFixed(4)+');pointer-events:none;background:#fff"></iframe></div>'
+      :'<div id="nblookshow-none" style="margin:14px 0 4px;font-size:13px;color:#57534e;line-height:1.5;max-width:420px">A sample page can’t be shown right now. You can still use this look — it changes the next notebook you print.</div>')+
+    '<div style="font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:10px;max-width:'+Math.max(300,Math.round(W*sc))+'px">'+(kidPicks?name+' picks the look in Kids’ Corner (2 or more are ticked), so this is only to look at.':(on?'This look is on now.':'Nothing changes until you tap “Use this look”. It changes the next notebook you print — nothing already printed changes.'))+'</div>'+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px">'+
+      '<button onclick="nbLookShowClose()" style="'+btn+'border:1.5px solid var(--border);background:#fff;color:#1f2937">Close</button>'+
+      ((kidPicks||on)?'':'<button id="nblookshow-use" onclick="nbLookShowUse()" style="'+btn+'border:none;background:#ea580c;color:#fff">Use this look</button>')+
+    '</div></div>';
+  document.body.appendChild(ov);
+  if(doc){ const fr=document.getElementById("nblookshow-doc"); if(fr) fr.srcdoc=doc; }
+  return true;
+}
+// NBLOOKSHOW_END
 // PREKLEVEL_WIRE_START — the notebook's look + level switches (her ask 2026-11-08: "a setting where they could change between
 // which theme, construction, dinosaurs, or sharks" → "for every kid, there will be a quick theme changer"). Mom's picker saves
 // to notebookSettings/<kid>/notebookTheme and notebookSettings/<kid>/nbLevel/<switch> (targeted writes, synced like reviewCap);
@@ -65612,7 +65697,7 @@ function renderNotebook(el){
         '<button onclick="nbSetLevel(\''+sel+'\',\''+d.key+'\')" title="'+(d.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(d.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(d.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
         '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>'+d.emoji+' '+esc(d.label)+'</b> <span style="color:var(--muted);font-size:11px">— '+esc(d.hint)+'</span></span>'+
       '</div>'+((d.key==="nbShapesAhead"&&typeof nbShapeStageRowHtml==="function")?nbShapeStageRowHtml(sel,lookOpts,d.on):'')).join("");   // NB_SHAPESTAGE_WIRE: 🔷 the stage, read-only, under ⭐ Shapes Path
-    const pills='<div style="display:flex;gap:6px;flex-wrap:wrap">'+looks+'</div>';
+    const pills=((typeof nbLookShowPills==="function")&&nbLookShowPills(sel,lookOpts))||'<div style="display:flex;gap:6px;flex-wrap:wrap">'+looks+'</div>';   // 🖼️ NBLOOKSHOW: picture cards for looks with a banner, else the pills
     lookParts={
       pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
       hint:(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),

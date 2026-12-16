@@ -12080,6 +12080,17 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // NBTHEME_END
+  // NBLOOKCARD_START — 🖼️ a library look's picture card also carries its header colour and its banner (Andrew 2026-12-15: "the look
+  // changers to customize the look of the notebooks isnt where it needs to be either"; his "yes" to "a picture picker with a
+  // preview"). The app's look picker (index.html NBLOOKSHOW) draws a small page top from them: the dark header with the look's
+  // picture, and the banner NBTHEME prints under it. Only a library look with colours gets them; every other card is as it was.
+  var nlcCard0 = (typeof lookCard === "function") ? lookCard : null;
+  if (nlcCard0 && typeof nlkFind === "function" && typeof nthBand === "function") lookCard = function (key) {
+    var c = nlcCard0(key), l = nlkFind(String(key == null ? "" : key));
+    if (!c || !l || !l.pal) return c;
+    return Object.assign({}, c, { dark: l.pal.dark, band: nthBand(l.pal) });
+  };
+  // NBLOOKCARD_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
