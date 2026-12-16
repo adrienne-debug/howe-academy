@@ -12296,6 +12296,146 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   NB_LADDERS.placementDoc = function (kind, data, opts) { return kind === "reasoning" ? rsPlacementDoc(data, opts) : _rsPlaceBase(kind, data, opts); };
   NB_LADDERS.reasoning = { fig: rsFig, card: rsCard, page: rsPage, keyPage: rsKeyPage, append: rsAppend, css: RS_CSS };
   // NBREASON_END
+  // NBDAYWORK_START — ☀️ the day's practice ON the daily page of the 📚 library notebooks (Andrew 2026-12-15, after building one for a
+  // 7th grader in another family: "their pages didn't exactly look like my kids … the daily page wasn't building … it feels like
+  // we're not quite there yet"; his yes to the fix order, step 3: "Rebuild the daily page so the day's word, language question, a
+  // puzzle and a math question sit on it like your kids' pages, with the puzzles in the notebook's look"). Until now a library
+  // child's daily page was a goal line, the task list and a page of blank lines; the work was scattered — a half-empty Daily skills
+  // page after each day, Number thinking once a week, Thinking puzzles once a week as the last page in its own white look.
+  // Now, for each ladder that is on, the day's item sits on that day's page:
+  //  • 🧠 a Thinking puzzle and 🔢 a Number thinking question side by side ("Today's practice"),
+  //  • ✏️ the Language question, and 📖 the Word of the day beside the task list (3rd–4th and up),
+  //  and the big blank "Something I learned" box shrinks to the room that is left. The morning line, the tasks and the closing
+  //  box stay. The separate Daily skills pages, the weekly Number thinking page and the weekly Thinking puzzles page no longer
+  //  print in a library notebook: their items are on the daily pages, one a school day (the puzzles too: five a week here, not
+  //  six). The answers stay in the parent copy, on the same answer pages as before, and each ladder's place is saved as before
+  //  (the same cursors: numberLadderCursor, skillCursors, reasoningLadderCursor).
+  // How: this block wraps the library's own builder — it builds the week with those ladders held back, draws each daily page
+  // with the day's items, and adds the answer pages and the places back. No ladder on = the notebook byte for byte as before.
+  // Every other notebook (a child's own, the starter, the Pre-K looks, 🤖 4th grade) is untouched. Nothing here writes anything.
+  // More: NOTES_notebook_hub_blocks.md § NBDAYWORK.
+  var DY_CUR = null;   // the week being built: { byDay: { monday: { rs, num, word, lang } … } } — set only while generateLibrary runs
+  // a ladder's week cut to the school days (lntDays' rule, for a ladder whose week holds more than five): one item a day; a
+  // reprint of the same week keeps the count it had
+  function dyCut(r, days) {
+    var nx = r.next, c = r.cur, nc = nx.cursor, k = Array.isArray(days) ? days.length : 0;
+    if (!k) return null;
+    if (c && typeof c === "object" && nc && ladInt(c.week) === nc.week && c.lv === nc.lv && ladInt(c.from) === nc.from && ladInt(c.adv) >= 0) k = ladInt(c.adv);
+    k = Math.max(0, Math.min(nx.items.length, k));
+    if (!k) return null;
+    var items = nx.items.slice(0, k);
+    return { items: items, cursor: nc ? Object.assign({}, nc, { adv: items.length }) : null };
+  }
+  function dyReason(ctx, days) {
+    var r = ctx && ctx.ladders && ctx.ladders.reasoning;
+    if (!r || r.on !== true || !r.next || !Array.isArray(r.next.items) || !r.next.items.length) return null;
+    return dyCut(r, days);
+  }
+  // the ladders held back from the library's own build (each is drawn on the daily pages here instead)
+  function dyHold(ctx, kinds) {
+    var lad = Object.assign({}, ctx.ladders);
+    kinds.forEach(function (k) { if (lad[k]) lad[k] = Object.assign({}, lad[k], { on: false }); });
+    return Object.assign({}, ctx, { ladders: lad });
+  }
+  function dyLabel(txt) { return lbLabel(txt); }
+  // 📖 the word of the day, small: the word, its meaning and example, and lines for the child's own sentence
+  function dyWord(L, x, lines, tight) {
+    var it = x.item, T = lbT(), row = function (k, v) { return v ? '<div style="font-size:' + L.small + 'px;line-height:1.4;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">' + k + '</b> ' + v + '</div>' : ''; };
+    return lbCard(dyLabel("📖 Word of the day · " + lbEsc(x.label) + " · " + x.num + " of " + x.of) +
+      '<div style="display:flex;align-items:baseline;gap:9px;margin-bottom:3px;"><div style="font-family:\'Fraunces\',serif;font-size:25px;font-weight:700;color:' + T.GD + ';line-height:1;">' + lbEsc(it.text) + '</div>' +
+        (it.pos ? '<div style="font-family:\'DM Mono\',monospace;font-size:9.5px;font-weight:600;color:' + T.GM + ';">' + lbEsc(it.pos) + '</div>' : '') + '</div>' +
+      row("Meaning:", lbEsc(it.def)) + (tight ? "" : row("Synonyms:", lbEsc(it.syn || ""))) + row("Example:", it.ex ? '<i>' + skBold(it.ex, it.text) + '</i>' : "") +
+      '<div style="font-size:' + L.small + 'px;font-weight:700;color:' + T.GM + ';margin-top:' + (tight ? 2 : 5) + 'px;">✏️ Now write your own sentence:</div>' + lbLines(lines, tight ? L.line - 4 : L.line));
+  }
+  // 🧠 + 🔢 today's practice: the puzzle and the number question, side by side (one alone takes the row)
+  function dyPractice(w) {
+    var cells = [];
+    if (w.rs) cells.push('<div class="dy-cell">' + rsCard(w.rs, cells.length + 1) + '</div>');
+    if (w.num) cells.push('<div class="dy-cell">' + lntQ(w.num, cells.length + 1) + '</div>');
+    if (!cells.length) return "";
+    var grown = (w.rs && RS_GROWN[w.rs.lv]) || (w.num && lntGrown(w.num));
+    var side = cells.length === 2 && !(w.num && lntPic(w.num));   // a number question with a picture needs the full width: the two stack
+    return '<div style="flex-shrink:0;">' + dyLabel("Today’s practice — " + (cells.length === 2 ? "two questions" : "one question") + " · circle the letter" + (grown ? " · with a grown-up" : "")) +
+      '<div class="dy-row" style="display:grid;grid-template-columns:' + (side ? "1fr 1fr" : "1fr") + ';gap:' + (side ? 10 : 7) + 'px;align-items:stretch;">' + cells.join("") + '</div></div>';
+  }
+  // the closing box on a tight page: one line for each of two thoughts, side by side
+  function dyCloseShort(L) {
+    var f = function (lbl) { return '<div style="flex:1;display:flex;align-items:flex-end;gap:8px;"><span style="flex-shrink:0;font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';padding-bottom:3px;">' + lbl + '</span><span style="flex:1;border-bottom:1.5px solid ' + lbT().GL + ';height:' + L.line + 'px;"></span></div>'; };
+    return lbCard('<div style="display:flex;gap:18px;">' + f(L.young ? "Today was" : "What went well") + f(L.young ? "Tomorrow I will" : "Still to finish") + '</div>');
+  }
+  var DY_SIDE_MOST = 8;   // the most task rows that sit beside the word, with the "Something I learned" box in the room left; a longer list makes the page tight: the tasks full width in three columns, the word under them, a one-line closing box
+  function dyBody(o, L, w) {
+    var parts = [lbMorning(L)];
+    if (o.strip) parts.push('<div style="flex-shrink:0;">' + o.strip + '</div>');
+    var pr = dyPractice(w); if (pr) parts.push(pr);
+    if (w.lang) parts.push(skLangBox(L, w.lang));
+    var n = (o.tasks || []).length, tight = n > DY_SIDE_MOST, list = lbTaskList(L, o.tasks);
+    if (tight) list = list.split("column-count:2;column-gap:18px;").join("column-count:3;column-gap:14px;");
+    var tasks = lbCard(list);
+    if (w.word && n <= DY_SIDE_MOST) parts.push('<div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;">' + tasks + dyWord(L, w.word, 2) + '</div>');
+    else { parts.push(tasks); if (w.word) parts.push(dyWord(L, w.word, 1, tight)); }
+    if (o.word) parts.push(lbSightWord(L, o.word));
+    parts.push(!tight ? lbLearned(L) : '<div style="flex:1;min-height:0;"></div>');   // the room that is left: something learned (a long task list leaves none)
+    parts.push(tight ? dyCloseShort(L) : lbClose(L));
+    return parts.join("\n") + "\n";
+  }
+  var DY_CSS = "  /* NBDAYWORK */\n  .dy-cell { display:flex; min-width:0; }\n  .dy-cell > .rs-card, .dy-cell > .lnt-q { flex:1; min-width:0; }\n" +
+    "  .dy-cell > .rs-card { border-color:" + UNIT_INSERT_THEMES.generic.GL + "; background:#fff; }\n  .dy-cell .rs-n { background:" + UNIT_INSERT_THEMES.generic.GD + "; }\n" +
+    "  .dy-cell .rs-row { zoom:0.86; }\n" +
+    "  .dy-cell .lnt-line { font-size:15px; }\n  .dy-cell .lnt-c { font-size:14px; }\n  .dy-cell .lnt-cs { gap:4px 18px; }\n";
+  function dyAddCss(html, css) { var h = typeof html === "string" ? html.indexOf("</head>") : -1; return h >= 0 ? html.slice(0, h) + "<style>" + css + "</style>\n" + html.slice(h) : html; }
+  function dyAddPages(html, pages) { if (typeof html !== "string" || !pages.length) return html; var b = html.lastIndexOf("</body>"), add = "\n\n" + pages.join("\n\n\n") + "\n\n"; return b >= 0 ? html.slice(0, b) + add + html.slice(b) : html + add; }
+  // the daily page: with the day's items when the week has them, else the page as it always was
+  var dyPage0 = lbDailyPage;
+  lbDailyPage = function (o) {
+    var w = DY_CUR && DY_CUR.byDay[o.day];
+    if (!w || !(w.rs || w.num || w.word || w.lang)) return dyPage0(o);
+    var L = lbLv(o.band), wd = cap(o.day);
+    return lbPage(wd + " — Daily page", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), wd, lbEsc(o.date || ""), "Week " + o.wn, dyBody(o, L, w), [lbEsc(o.name) + " · " + wd, "Week " + o.wn]);
+  };
+  // the parent guide's list names where the practice went
+  var dyGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    if (!DY_CUR || !DY_CUR.line) return dyGuide0(o);
+    return dyGuide0(Object.assign({}, o, { lines: o.lines.concat([["🧠", DY_CUR.line]]) }));
+  };
+  // the library notebook, with the day's practice on its daily pages
+  var dyGen0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    ctx = ctx || {};
+    var G = ctx.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+    var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+    var rs = dyReason(ctx, days), num = lntWeek(ctx, days), sk = skLibWeek(ctx, band, days);
+    if (!days.length || !(rs || num || sk)) return dyGen0(ctx, band);
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, weekDates = ctx.weekDates || "";
+    var byDay = {}, names = [];
+    days.forEach(function (d, i) { byDay[d] = { rs: (rs && rs.items[i]) || null, num: (num && num.items[i]) || null, word: (sk && sk.byDay[d].word) || null, lang: (sk && sk.byDay[d].lang) || null }; });
+    if (rs) names.push("a 🧠 Thinking puzzle (" + rsEsc(rs.items[0].label) + ")");
+    if (num) names.push("a 🔢 Number thinking question (" + ladEsc(num.items[0].label) + ")");
+    if (sk && days.some(function (d) { return sk.byDay[d].lang; })) names.push("a ✏️ Language question");
+    if (sk && days.some(function (d) { return sk.byDay[d].word; })) names.push("the 📖 Word of the day");
+    var out;
+    DY_CUR = { byDay: byDay, line: "On each daily page: " + names.join(", ") + " — one a school day, answers at the back (the Ladders card)." };
+    try { out = dyGen0(dyHold(ctx, ["reasoning", "number", "words", "language"]), band); } finally { DY_CUR = null; }
+    if (!out || typeof out.student !== "string") return out;
+    var keys = [];
+    if (num) keys.push(slNumKey(wn, weekDates, num));
+    if (sk) keys.push(skKeyPage({ wn: wn, weekDates: weekDates, days: days, byDay: sk.byDay }));
+    if (rs) keys.push(rsKeyPage({ kidName: (ctx.kidName || ctx.nbKidName || ""), wn: wn, dates: weekDates }, rs));
+    out = Object.assign({}, out, { student: dyAddCss(out.student, (num ? SL_LNT_CSS : "") + (rs ? RS_CSS : "") + DY_CSS),
+      parent: dyAddCss(dyAddPages(out.parent, keys), (num ? SL_LNT_CSS : "") + (rs ? RS_CSS : "")) });
+    if (num && num.cursor) out.numberLadderCursor = num.cursor;
+    if (sk && Object.keys(sk.cursors).length) out.skillCursors = sk.cursors;
+    if (rs && rs.cursor) { out.reasoningLadderCursor = rs.cursor; out.dyReasonDone = true; }
+    return out;
+  };
+  // generate() adds the weekly Thinking puzzles page after every build: not after this one (its puzzles are on the daily pages)
+  var dyRs0 = rsAppend;
+  rsAppend = function (ctx, out) {
+    if (!out || !out.dyReasonDone) return dyRs0(ctx, out);
+    var o = Object.assign({}, out); delete o.dyReasonDone; return o;
+  };
+  // NBDAYWORK_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
