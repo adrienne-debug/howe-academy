@@ -1,6 +1,7 @@
 // 📱 NBTAUTO (Andrew's ask 2026-12-11: the notebook "would not need to be, I guess, brought in each week"; plan doc
 // "Notebooks: print by days, tablet day-by-day" step 3): on Mom's device the week's tablet copy builds itself the first time a
 // tablet kid's card or Notebook tab is drawn in a week with no copy — the same nbtSend as 📱 Send, quietly, once a week per kid.
+// NBTAUTOANY 2026-12-16: on any family device, not only Mom's (test_nbt_auto_any.js replays the live miss).
 // Run: node test_nb_autobuild.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
@@ -21,7 +22,9 @@ console.log("when it builds");
   ok(c.sends.length === 1 && c.sends[0][1] === true && vm.runInContext("_nbtSendQuiet", c) === false, "Mom's device, tablet kid, no copy this week → one quiet send");
   await c.nbtAutoBuild("kid_a");
   ok(c.sends.length === 1, "once a week per kid on a device");
-  c = mk({ tree: T0, mom: false }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never on a kid's device");
+  c = mk({ tree: T0, mom: false }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 1 && c.sends[0][1] === true, "a kid's device builds it too, quietly (NBTAUTOANY, Andrew 2026-12-16: \"active when the week is active\" — it was \"never on a kid's device\")");
+  c = mk({ tree: T0, mom: true }); c.window.HA_GUEST = "g"; await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never on the guest screen");
+  c = mk({ tree: T0, mom: true }); c.lgLite = () => true; await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never on the LG (it doesn't load the whole notebook)");
   c = mk({ tree: T0, mom: true, dry: true }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never under ?dryrun=1");
   c = mk({ tree: { notebookSettings: { kid_a: {} } }, mom: true }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never for a printed kid");
   c = mk({ tree: T0, mom: true, tasks: [] }); await c.nbtAutoBuild("kid_a");

@@ -55937,7 +55937,7 @@ let _nbtSendBusy=false;
 let _nbtSendQuiet=false;   // NBTAUTO: set only around the automatic build (nbtAutoBuild) — toasts instead of alerts
 async function nbtSend(kid){
   const say=m=>{ if(typeof gwShowToast==="function") gwShowToast(m); }, quiet=_nbtSendQuiet;   // NBTAUTO: read before the first await
-  if(!momHere()&&!(quiet&&typeof nbtAutoMom==="function"&&nbtAutoMom())) return;   // NBTAUTOLENS: the automatic build also runs while the kids' Schedule has Mom mode set aside; a tapped Send is as before
+  if(!momHere()&&!(quiet&&typeof nbtAutoHere==="function"&&nbtAutoHere())) return;   // NBTAUTOANY: the automatic build runs on any family device, Mom mode or not; a tapped Send is Mom's, as before
   if(_nbtSendBusy){ say("A notebook is already being sent — one moment."); return; }
   if(!db||_dryRun()){ say("Not connected — the tablet copy can't be saved right now."); return; }
   _nbtSendBusy=true;   // NBTAUTO: taken before the first await, so two builds can never run at once
@@ -56740,7 +56740,7 @@ function nbtCardRows(t){
     const chip=(fn,txt,title,col,bg,bd)=>'<div style="margin-top:5px"><span onclick="event.stopPropagation();'+fn+'" title="'+title+'" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:'+col+';cursor:pointer;background:'+bg+';border:1px solid '+bd+';border-radius:8px;padding:2px 9px;font-family:\'DM Sans\',sans-serif">'+txt+'</span></div>';
     const day=String(t.day||"").toLowerCase().replace(/[^a-z]/g,"");   // the card's day → the notebook opens on that day's page (NBT_MOMVIEW)
     if(typeof nbtBmCardRows==="function"&&nbtBmIsToday(t)) return nbtBmCardRows(t,day,chip);   // 📍 NBTBOOK: today's card opens the kid's next unfinished notebook day
-    if(!nbtBuilt(t.who,WK)){ if(typeof nbtAutoMom==="function"&&nbtAutoMom()) nbtAutoSoon(t.who); return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} This week’s notebook isn’t on the tablet yet — Notebook tab → Send to tablet</div>':""; }   // NBTAUTO: any card can start this week's build
+    if(!nbtBuilt(t.who,WK)){ if(typeof nbtAutoHere==="function"&&nbtAutoHere()) nbtAutoSoon(t.who); return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} This week’s notebook isn’t on the tablet yet — Notebook tab → Send to tablet</div>':""; }   // NBTAUTO: any card can start this week's build
     return chip("nbtOpen('"+t.who+"',WK,{day:'"+day+"'})","\u{1F4D3} Open notebook →",(momHereCards()?"This week’s notebook on this day’s page — on your device the answer key sits beside it, with ✅ Grade":"This week’s notebook on this day’s page — write on it with the pencil"),"#1d4ed8","#eff6ff","#bfdbfe");   // one door for everyone; Mom's device adds the key pane inside nbtOpen
   }catch(e){ return ""; }
 }
@@ -56779,12 +56779,16 @@ function nbtSegHtml(kid){
 // dates and this kid's cards) — a build from a half-loaded week would freeze an empty notebook. Before building it reads the
 // marker fresh from the database, so a cached copy of notebookSettings can never make it build over a copy that exists (and a
 // kid's writing on it). Once a week per kid per device; Mom's 📱 Send still rebuilds on purpose.
-// NBTAUTOLENS (Andrew's report 2026-12-16: "3D's notebook didn't send to her. I thought we fixed it where it would automatically
-// upload for her, and so it would be in her schedule"): the main Schedule sets Mom mode aside while it is showing (KIDSLENS),
-// so momHere() is false there and the cards on it never started the build — it only ran from the Notebook tab or Mom's Day ▸
-// Schedule. "Mom's device" here is the device's remembered Mom switch (momHereReal), as the other background jobs read it
-// (rvHeal). A device whose Mom switch is off still never builds.
-function nbtAutoMom(){ try{ return (typeof momHereReal==="function")?!!momHereReal():!!momHere(); }catch(e){ return false; } }
+// NBTAUTOANY (Andrew's report 2026-12-16: "3D's notebook didn't send to her. I thought we fixed it where it would automatically
+// upload for her, and so it would be in her schedule" · his rule the same morning: "I'm not sure that she ever does use mom
+// mode. So what we would really want is it to be active when the week is active"): the build no longer waits for Mom mode. Any
+// family device that draws a tablet kid's notebook card in a week with no copy builds it — the kid's own tablet too, and the
+// main Schedule, where Mom mode is set aside (KIDSLENS) and the cards never started it. Everything else above stands: never
+// under ?dryrun=1, only once the week is really here, the marker read fresh first, once a week per kid per device. Not on the
+// guest screen, and not on the LG (LGLITE doesn't load the kid's personal page or stories, so its pages would come out short).
+// Two devices that start in the same few seconds both build the same pages from the same week; the second lands on the first
+// as a re-send does (NBTKEEPPAGE). Mom's 📱 Send button is still Mom's.
+function nbtAutoHere(){ try{ if(typeof window!=="undefined"&&window.HA_GUEST) return false; if(typeof lgLite==="function"&&lgLite()) return false; return true; }catch(e){ return false; } }
 const _nbtAutoTried={};
 function nbtAutoReady(kid){
   try{
@@ -56794,7 +56798,7 @@ function nbtAutoReady(kid){
   }catch(e){ return false; }
 }
 async function nbtAutoBuild(kid){
-  if(!nbtAutoMom()||!db||_dryRun()) return;
+  if(!nbtAutoHere()||!db||_dryRun()) return;
   if(nbtMode(kid)!=="tablet"||nbWeekOverride) return;
   const wk=WK, key=kid+"|"+wk;
   if(_nbtAutoTried[key]||nbtBuilt(kid,wk)||_nbtSendBusy) return;
@@ -56805,6 +56809,7 @@ async function nbtAutoBuild(kid){
   _nbtSendQuiet=true; let run;
   try{ run=nbtSend(kid); }finally{ _nbtSendQuiet=false; }   // nbtSend reads the flag before its first await; a Send tapped meanwhile is never quiet
   await run;
+  try{ if(tab!=="notebook"&&typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}   // NBTAUTOANY: the card gets its Open notebook chip on this device too (Kids' Corner isn't redrawn by the settings listener); the page keeps its place (_preserveUI)
 }
 const _nbtAutoBuildT={};
 function nbtAutoSoon(kid){ if(_nbtAutoBuildT[kid]) return; _nbtAutoBuildT[kid]=setTimeout(()=>{ _nbtAutoBuildT[kid]=0; nbtAutoBuild(kid); },300); }
@@ -56904,9 +56909,9 @@ function nbtBmLabel(w){ return cap(w.day)+(w.wk!==WK?" · "+String(w.wk).replace
 function nbtBmCardRows(t,cardDay,chip){
   const kid=t.who, w=nbtBmWhere(kid,cardDay);
   nbtBmSoon(kid);   // a check-off redraws the card → the bookmark gets its chance to move
-  if(nbtAutoMom()&&!nbtBuilt(kid,WK)) nbtAutoSoon(kid);   // NBTAUTO: this week's copy, whatever week the bookmark is on (NBTAUTOLENS: on the kids' Schedule too)
+  if(nbtAutoHere()&&!nbtBuilt(kid,WK)) nbtAutoSoon(kid);   // NBTAUTO: this week's copy, whatever week the bookmark is on (NBTAUTOANY: on any family device)
   if(!nbtBuilt(kid,w.wk)){
-    if(w.wk===WK){ return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} Getting this week’s notebook ready… (if it doesn’t come: Notebook tab → Send to tablet)</div>':""; }
+    if(w.wk===WK){ return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} Getting this week’s notebook ready… (if it doesn’t come: Notebook tab → Send to tablet)</div>':((nbtAutoHere()&&db&&!_dryRun())?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4F1} Getting this week’s notebook ready…</div>':""); }   // NBTAUTOANY: a kid's device builds it too, so the kid sees it is coming
     if(nbtWkN(w.wk)>nbtWkN(WK)) return '<div style="margin-top:5px;font-size:11px;color:#166534;font-weight:700">\u{1F4D3} All caught up — the next notebook week starts with the next school week</div>';
     return momHereCards()?'<div style="margin-top:5px;font-size:11px;color:#b45309;font-weight:700">\u{1F4D3} '+String(w.wk).replace("week","Week ")+'’s notebook isn’t on the tablet — Notebook tab → move the notebook day</div>':"";
   }

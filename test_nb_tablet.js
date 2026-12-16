@@ -23,7 +23,7 @@ ok(blk.indexOf('db.ref("notebookSettings/"+kid+"/nbMode").set(mode)') > 0, "nbtS
 ok(blk.indexOf('db.ref("notebookSettings").set(') < 0 && blk.indexOf('db.ref("notebookDocs").set(') < 0, "no whole-node sets");
 
 // sending
-ok(/async function nbtSend\(kid\)\{\s*const say=[^\n]*quiet=_nbtSendQuiet;[^\n]*\n\s*if\(!momHere\(\)&&!\(quiet&&typeof nbtAutoMom==="function"&&nbtAutoMom\(\)\)\) return;/.test(blk), "nbtSend: Mom only (NBTAUTOLENS 2026-12-16: the quiet automatic build reads the device's Mom switch, so it also runs on the kids' Schedule)");
+ok(/async function nbtSend\(kid\)\{\s*const say=[^\n]*quiet=_nbtSendQuiet;[^\n]*\n\s*if\(!momHere\(\)&&!\(quiet&&typeof nbtAutoHere==="function"&&nbtAutoHere\(\)\)\) return;/.test(blk), "nbtSend: Mom only (NBTAUTOANY 2026-12-16: the quiet automatic build is the one thing that runs without Mom mode)");
 ok(/if\(!db\|\|_dryRun\(\)\)\{[^}]*return; \}/.test(blk.slice(blk.indexOf("async function nbtSend"))), "nbtSend: inert without db / under ?dryrun=1");
 ok(blk.indexOf("ctx.bindingMargin=false") > 0, "nbtSend: no prong margin on the tablet copy");
 ok(blk.indexOf('upd["notebookDocs/"+kid+"/"+wk]={student:student,parent:parent,ts:ts,pages:pages}') > 0, "nbtSend: the week's copy at notebookDocs/<kid>/<week>");
@@ -68,7 +68,7 @@ ok(src.indexOf('else if(tab==="schedule"&&typeof renderAllSoon==="function") ren
 const cr = blk.slice(blk.indexOf("function nbtCardRows("), blk.indexOf("function nbtTabHtml("));
 ok(/Morning Notebook\|Closing Notebook/.test(cr), "cards: Morning and Closing Notebook only");
 ok(/if\(nbtMode\(t\.who\)!=="tablet"\) return "";/.test(cr), "cards: nothing for a Printed kid");
-ok(/if\(!nbtBuilt\(t\.who,WK\)\)\{ if\(typeof nbtAutoMom==="function"&&nbtAutoMom\(\)\) nbtAutoSoon\(t\.who\); return momHereCards\(\)\?/.test(cr), "cards: nothing for the kid until this week's copy is sent (Mom sees a hint; NBTAUTO 2026-12-11: her device starts the build)");
+ok(/if\(!nbtBuilt\(t\.who,WK\)\)\{ if\(typeof nbtAutoHere==="function"&&nbtAutoHere\(\)\) nbtAutoSoon\(t\.who\); return momHereCards\(\)\?/.test(cr), "cards: nothing for the kid until this week's copy is sent (Mom sees a hint; NBTAUTO 2026-12-11: her device starts the build)");
 ok(cr.indexOf("nbtOpen('\"+t.who+\"',WK,{day:'\"+day+\"'})") > 0 && /const day=String\(t\.day\|\|""\)\.toLowerCase\(\)\.replace\(\/\[\^a-z\]\/g,""\);/.test(cr), "cards: one chip, opens the notebook on the card's day");
 ok(cr.indexOf("'parent'") < 0 && cr.indexOf("Answer pages") < 0, "cards: no separate answer-pages chip (the key pane is inside the one door)");
 ok(/MINMINUTES\n    nbtRows\+/.test(src), "card renderer: the rows end the card’s row chain");
