@@ -1339,3 +1339,35 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
   call of its own. No level is saved, so each ladder follows the notebook grade. A ladder already on is left alone.
 - The same row shows a plain note for any kid with a ladder on but no level (its page can't print).
 - Tests: test_nb_setup.js; fixture test_fixtures/nb_setup_out.js (control chain "2026-12-15e"); test_nbtype takes it out first.
+
+## NBLIB_BB
+
+🧠 🎨 Brain Breaks and the Creative page in the 📚 library notebooks (Andrew 2026-12-15, "yes" to the new-kid fix order, step 5).
+
+- **notebooks.js** (`// NBLIB_BB_START`, right after `NBLIB_MP_END`): marks the `brainBreaks` and `creative` entries of `LB_PAGES`
+  built (`lib`) and suggested on in the four school bands, and makes `creative` a switch (`xp`). Two marked one-line hook-ups in
+  `generateLibrary` (`// 🧠 NBLIB_BB`): `lbBbDay` after a school day's own pages (a Brain Break, or the Creative page on the last
+  day, plus the guide lines) and `lbBbAnswers` (the parent copy's answers page).
+- **What prints**: 1st–2nd = connect the dots · make a creature · mirror + what comes next · maze, and a draw-anything Creative
+  page. 3rd–4th = word search · unscramble · riddles · would you rather · design it · move break, and a story Creative page.
+  5th–8th = maze · sudoku · secret code · logic puzzles (with number rows, riddles, would you rather), and Draw & Imagine.
+  Everything is made from the week number (`lnMakeMaze`, `lnMakeSudoku6`, `lnSequencesHtml`, `lnRng`), so a week reprints the same.
+- **Answers** are only on the parent copy's "Brain Breaks — answers" page. The lists (`BB_*`) are plain: no child, family or
+  mascot. `BB_LOGIC[i].k` is the machine form of the clues; the test solves each puzzle from it.
+- **Switches**: Notebook tab ▸ Extra pages ▸ 🧠 Brain Breaks (`extraPages/brainBreaks`) and 🎨 Creative page (`extraPages/creative`).
+  Nothing saved = on. Both off = the notebook byte for byte as before.
+- The lines use the notebook's band, not Mom's writing level (NBSUBLV changes the daily, week and end pages only).
+- index.html is not touched. Older tests take it out with `test_fixtures/nb_bb_out.js` (run first by `nblib_mp_out.js`).
+- Test: `test_nblib_bb.js` (page fit runs when Playwright is installed).
+
+## NBTYPE_WORDS
+
+🤖 The 4th-grade notebook's words when it is built for another family's child (Andrew 2026-12-15, same step 5).
+
+- **notebooks.js** (`// NBTYPE_WORDS_START`, right before `generateEllis`) and one marked line at the end of `generateEllis`
+  (`// NBTYPE_WORDS:`): when `_elKid` is set, the finished student and parent pages get one pass of exact swaps.
+- "Howe Academy" → `window.HA_FAMILY.familyName` from family-config.js (or `ctx.familyName`); none known → left off.
+- The page furniture and the Brain Break / Creative pages lose the cartoon's names (word search, scrambles, riddles, would you
+  rather, design prompts, code-name letters from the child's own name).
+- **Not changed**: the daily Language / Math / Word boxes. Their built-in 25 weeks are written around the cartoon.
+- The notebook's own child never goes through the pass. Test: `test_nbtype_words.js`.

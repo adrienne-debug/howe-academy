@@ -47,7 +47,8 @@ function baseline(s) {
   s = swap(s, "GENERATORS[kid] || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked", "GENERATORS[kid] || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one");
   return s;
 }
-let BASE = null; try { BASE = baseline(SRC); } catch (e) { console.log("  baseline: " + e.message); }
+let BASE = null; try { BASE = baseline(require("./test_fixtures/nb_bb_out.js").nb(SRC)); }   // NBTYPE_WORDS (2026-12-15, test_nbtype_words.js) is newer: taken out first
+ catch (e) { console.log("  baseline: " + e.message); }
 ok("the baseline is cut back cleanly: no NBTYPE word, no nbGen / elWho / elKidId / _elKid left", !!BASE && !/NBTYPE|nbGen|elWho|elKidId|_elKid|notebookTypes/.test(BASE));
 const NB = load(SRC), OLD = BASE ? load(BASE) : null;
 
@@ -95,13 +96,13 @@ const z = build(NB, NEW, c4), z4own = build(NB, G4, ctxFor(G4)), starter = build
 const both = z.s + z.p;
 ok("it is the 4th-grade notebook, not the starter (its own daily-page words, many pages)", /MISSION/.test(z.s) && /BRIEFING/.test(z.s) && z.s.length > 5 * starter.s.length);
 ok("the title is the child's", /<title>Zara’s Notebook<\/title>/.test(z.s));
-ok("the week page names the child", /Howe Academy · 4th Grade · Zara/.test(z.s));
+ok("the week page names the child (NBTYPE_WORDS: another family's child, no family name known here → no school word)", /class="header-academy">4th Grade · Zara</.test(z.s));
 ok("only the child's own tasks print", (z.s.match(/ReadZARA/g) || []).length > 0 && own.concat([PK, ST]).every((k) => z.s.indexOf("Read" + k.toUpperCase()) < 0));
 ok("the 4th-grade notebook's own child keeps their tasks", (z4own.s.match(new RegExp("Read" + G4.toUpperCase(), "g")) || []).length === (z.s.match(/ReadZARA/g) || []).length);
 const cap = (k) => k.charAt(0).toUpperCase() + k.slice(1);
 const ownWords = [cap(G4), cap(G4) + " Howe", "Samuel"];
 ok("no word of the built-in child's name anywhere (title, header, All About Me, last-week line, parent guide)", ownWords.every((w) => both.indexOf(w) < 0), ownWords.filter((w) => both.indexOf(w) >= 0));
-ok("the All About Me page names the child", /Howe Academy · Zara · Keep this private/.test(z.s));
+ok("the All About Me page names the child", />Zara · Keep this private/.test(z.s));
 ok("an empty last week says the child's name", /once Zara completes tasks in the app/.test(z.s));
 ok("no pace bars from the built-in child's subjects when the app sends none", !/Singapore Math 3B/.test(z.s) && /Singapore Math 3B/.test(z4own.s));
 ok("the name is escaped", build(NB, NEW, ctxFor(NEW, { notebookType: "g4", kidName: "A<b>&" })).s.indexOf("A&lt;b&gt;&amp;’s Notebook") > 0);

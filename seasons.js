@@ -503,6 +503,7 @@ function headHTML(s){
   h+=outHead(s);if(isOut(s))return h+'</div></div>';   // OUTING: an outing draws its own kids line (outHead)
   if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 ("Yes, fix them" 2026-11-30): no kids to open it to */)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Open to the kids.</b> They see it in Kids’ Corner ▸ ✨ Our plans, add ideas, ✋ and ⭐. Surprises never show there.":"🧒 Only you see this list.")+'</span>'
     +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Close it to the kids":"Open it to the kids")+'</button></div>';
+  h+=cpHead(s);   // SNCOPY: 🔁 Copy to next year
   return h+'</div></div>';
 }
 function addHTML(){
@@ -672,6 +673,7 @@ function lineSheet(){
 }
 function sheetHTML(){
   if(!snEdit)return "";
+  if(snEdit.type==="copy")return '<div id="sn-sheet" onclick="if(event.target.id===\'sn-sheet\')snCancel()"><div class="sn-sh"><button class="sn-x" onclick="snCancel()">✕</button>'+copySheet()+'</div></div>';   // SNCOPY
   const inner=outSheetOf(snEdit.type)?outSheet()/* OUTING */:snEdit.type==="season"?seasonSheet():gsSheetOf(snEdit.type)?gsSheet()/* GUESTSTAY */:crowdSheetOf(snEdit.type)?crowdSheet()/* CROWD */:snEdit.type==="menu"?menuSheet():snEdit.type==="sntime"?tmSheet()/* SEASONTIME */:(snEdit.type==="sched"?schedSheet():(snEdit.type==="line"?lineSheet():ideaSheet()));
   return '<div id="sn-sheet" onclick="if(event.target.id===\'sn-sheet\')snCancel()"><div class="sn-sh"><button class="sn-x" onclick="snCancel()">✕</button>'+inner+'</div></div>';
 }
@@ -2427,6 +2429,110 @@ const CR_CSS=`
 Object.assign(window,{snCrowdView,snCrowdOld,snCrowdOpen,snCrowdMid,snCrowdAhead,snCrowdWho,snCrowdGuest,snCrowdSave,snCrowdClear,snCrowdN,snCrowdServes,snCrowdSnack,snCrowdKit,snCrowdShop,snCrowdTick,snCrowdShopGo});
 window._snCrowdTest={crDays,crHeads,crYield,crUnit,crServes,crNeed,crDiff,crAhead,crBring,crRound,crKeyId,crowdViewHTML,crTab,OK:CR_OK,view:()=>crView};
 // CROWD_END
+// SNCOPY_START — 🔁 Copy a plan to next year (his ask 2026-12-15, getting ready for the family's yearly volunteer season: "get a
+// checklist started of things that will be good for next year. That way, when it comes around, I'll know to purchase things and have
+// it ready… set reminders of when to buy things, when to do things"; his pick on the plan the same day: "Every year copy" first).
+// General purpose: any season or event except an outing (an outing is a one-off inside a bigger plan).
+// One tap opens a PREVIEW; nothing is written until "Make next year's plan". Then ONE multi-path update through apply(), and every
+// path is a NEW season's — this year's plan is never changed (cpPlan refuses anything outside seasons/list|ideas|extra/<new>):
+//   seasons/list/<new>             {name, emoji, kind, start?, end?, stars?, from:<this year's sid>, ts}
+//   seasons/extra/<new>/sup/<id>   {name, qty?}                        every supply back to "need": no ✓ have, no Shopping List link
+//   seasons/extra/<new>/todo/<id>  {t, who, due?, ahead?, stars?}      not done; a dated to-do keeps its distance from the start
+//   seasons/ideas/<new>/<id>       {t, emoji?, by, size?, note?, bookBy?, sup?, todo?, food?:{name, mid?, ts}, ts}
+//                                  not scheduled, no ✋ or ⭐ (next year's wishes are next year's), not done, not 🌙
+// Every id is NEW: Mom's list, Dad's list and a kid's jobs key a to-do by its id, so a copy must never share one with this year's.
+// A copied to-do with a who and a day goes to Dad's list or a kid's jobs on its day exactly like one typed in by hand (dadSync /
+// outSync) — those are the reminders he asked for. The copy is not opened to the kids (no `kids`) until she opens it.
+// COPIED BY A WHITELIST, field by field, so no bookkeeping crosses: have, gr, done, list, dadOn, jobFor, bid, via, ev, on, did,
+// skip, star, want, booked, menu. A visit's generated reset to-dos (gsItem/gsJob) and anything a special kind of plan keeps for itself
+// (an outing's cost, a visit's guests, a menu for a big group) stay behind. 🤫 SURPRISES STAY BEHIND: a surprise lives only in seasonSecret/; this never reads its words or writes there — the
+// preview says how many stayed, so she can add them again by hand.
+// Dates: with a start on both plans, every date moves by the days between the two starts (she can change next year's start in the
+// preview); otherwise every date moves exactly one year (Feb 29 → Feb 28). "N days before" keeps its number: it counts from the
+// idea's day, as it always did.
+const CP_OK=/^seasons\/(list|ideas|extra)\/[^\/]+(\/|$)/;
+function cpYear(iso){if(!isIso(iso))return "";let md=iso.slice(5);if(md==="02-29")md="02-28";return (+iso.slice(0,4)+1)+"-"+md;}
+function cpName(name,start){
+  const n=String(name||"").trim();if(/\b20\d\d\b/.test(n))return n.replace(/\b20\d\d\b/g,y=>String(+y+1)).slice(0,60);
+  return (n+" "+(isIso(start)?start.slice(0,4):String(+today().slice(0,4)+1))).trim().slice(0,60);
+}
+function cpMover(s,start){const a=isIso(s&&s.start)?s.start:"",b=isIso(start)?start:"";if(a&&b){const n=daysTo(a,b);return d=>isIso(d)?addDays(d,n):"";}return cpYear;}
+function cpSup(r){const o={name:String(r.name||"").trim().slice(0,80)};if(!o.name)return null;const q=Math.floor(+r.qty);if(q>0)o.qty=q;return o;}
+function cpTodo(r,mv,onIdea){
+  if(r.gsItem||r.gsJob)return null;const t=String(r.t||"").trim().slice(0,120);if(!t)return null;
+  const o={t,who:(typeof r.who==="string"&&r.who)?r.who:"mom"},bn=Math.floor(+r.before);
+  if(onIdea&&r.before!=null&&r.before!==""&&bn>=0&&bn<=365)o.before=bn;else if(isIso(r.due))o.due=mv(r.due);
+  const ah=ahead(r);if(ah)o.ahead=ah;const st=jobStars(r);if(st)o.stars=st;return o;
+}
+function cpFood(r){const o={name:String(r.name||"").trim().slice(0,80),ts:Date.now()};if(!o.name)return null;if(typeof r.mid==="string"&&r.mid)o.mid=r.mid;return o;}
+function cpMap(src,fn,pre){const o={};let i=0;Object.keys(src||{}).forEach(k=>{const v=src[k];if(!v||typeof v!=="object")return;const x=fn(v);if(x)o[rid(pre)+(i++)]=x;});return o;}
+function cpIdea(it,mv,f,n){
+  const t=String(it.t||"").trim().slice(0,80);if(!t)return null;
+  const o={t,by:(typeof it.by==="string"&&it.by)?it.by:"mom",ts:Date.now()};
+  const em=String(it.emoji||"").trim().slice(0,8),note=String(it.note||"").trim().slice(0,400);if(em)o.emoji=em;if(note)o.note=note;
+  if(SN_SIZES.some(z=>z[0]===it.size))o.size=it.size;if(isIso(it.bookBy))o.bookBy=mv(it.bookBy);
+  const sup=f.sup?cpMap(it.sup,cpSup,"u"):{},todo=f.todo?cpMap(it.todo,r=>cpTodo(r,mv,true),"t"):{},food=cpMap(it.food,cpFood,"f");
+  if(Object.keys(sup).length){o.sup=sup;n.sup+=Object.keys(sup).length;}
+  if(Object.keys(todo).length){o.todo=todo;n.todo+=Object.keys(todo).length;}
+  if(Object.keys(food).length)o.food=food;
+  return o;
+}
+// The whole copy, worked out (new ids are made here; nothing is written): {nid, up, n:{ideas, sup, todo, secret}} or {msg}
+function cpPlan(sid,f){
+  const s=season(sid);if(!s||cpOut(s))return {msg:"This plan can't be copied."};
+  const name=String(f.name||"").trim().slice(0,60);if(!name)return {msg:"Give it a name first."};
+  const start=isIso(f.start)?f.start:"",end=isIso(f.end)?f.end:"";
+  if(start&&end&&end<start)return {msg:"It ends before it starts — check the two dates."};
+  const mv=cpMover(s,start),X=(snData.extra||{})[sid]||{},up={},n={ideas:0,sup:0,todo:0,secret:0},L=snData.list||{};
+  let nid=slug(name),k=2;while(L[nid]||snSecret[nid]||(snData.ideas||{})[nid]||(snData.extra||{})[nid])nid=slug(name)+"-"+(k++);
+  const rec={name,emoji:String(s.emoji||"").trim().slice(0,8)||"🎉",kind:s.kind||"season",from:sid,ts:Date.now()};
+  if(start)rec.start=start;if(end)rec.end=end;const sm=Math.floor(+s.stars);if(sm>0)rec.stars=sm;
+  up["seasons/list/"+nid]=rec;
+  if(f.sup){const S=cpMap(X.sup,cpSup,"u");Object.keys(S).forEach(id=>{up["seasons/extra/"+nid+"/sup/"+id]=S[id];n.sup++;});}
+  if(f.todo){const T=cpMap(X.todo,r=>cpTodo(r,mv,false),"t");Object.keys(T).forEach(id=>{up["seasons/extra/"+nid+"/todo/"+id]=T[id];n.todo++;});}
+  ideasOf(sid).forEach(it=>{
+    if(hideOf(it)){n.secret++;return;}if(!f.ideas)return;
+    const o=cpIdea(it,mv,f,n);if(o){up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
+  });
+  if(Object.keys(up).some(p=>!CP_OK.test(p)||p.split("/")[2]!==nid))return {msg:"Something went wrong — nothing was saved."};
+  return {nid,up,n};
+}
+function cpOut(s){return typeof isOut==="function"&&isOut(s);}   // an outing is never copied (isOut lives in its own block, which a page may not have)
+function cpHead(s){
+  if(!s||cpOut(s))return "";
+  const C=seasons().filter(x=>x.from===s.id);
+  return '<div class="sn-copy sn-kids"><span>🔁 '+(C.length?'Copied to '+C.map(x=>'<button class="sn-occ" onclick="snPick(\''+esc(x.id)+'\')">'+esc(x.emoji||"🎉")+" "+esc(x.name)+'</button>').join(" "):"Doing this again next year?")+'</span>'
+    +'<button class="sn-tool" onclick="snCopyOpen()">Copy to next year</button></div>';
+}
+function copySheet(){
+  const e=snEdit,f=e.form,s=season(e.sid);if(!s)return '<div class="sn-empty">That plan is gone.</div>';
+  const A=cpPlan(e.sid,{name:"-",start:f.start,ideas:true,sup:true,todo:true}),n=A.n||{ideas:0,sup:0,todo:0,secret:0};
+  const box=(k,lbl,why)=>'<label class="sn-check"><input type="checkbox"'+(f[k]?" checked":"")+' onchange="snCopyTog(\''+k+'\')"> '+lbl+'<span style="font-weight:400;color:#64748b">'+why+'</span></label>';
+  let h='<div class="sn-h2">🔁 Copy '+esc(s.emoji||"🎉")+" "+esc(s.name||"")+' to next year</div>'
+    +'<div class="sn-sub">This makes a new plan. This year’s plan stays just as it is. Nothing in the copy is ticked, scheduled or bought yet.</div>'
+    +'<div class="sn-form">'+field("name","Name","","","wide")+field("start","Starts","","date")+field("end","Ends","","date")+'</div>'
+    +box("sup","🧺 Supplies ("+n.sup+")"," — all back to “need”")
+    +box("todo","✅ To-dos ("+n.todo+")"," — none done; dated ones move with the start")
+    +box("ideas","💡 Ideas ("+n.ideas+")"," — not scheduled yet, no ⭐");
+  if(n.secret)h+='<div class="sn-sub">🤫 '+n.secret+' surprise'+(n.secret===1?" stays":"s stay")+' on this year’s plan. Add '+(n.secret===1?"it":"them")+' again by hand if you want '+(n.secret===1?"it":"them")+'.</div>';
+  h+='<div class="sn-acts"><button class="sn-tool sn-save" onclick="snCopySave()">Make next year’s plan</button><button class="sn-tool" onclick="snCancel()">Cancel</button></div>';
+  return h+(e.msg?'<div class="sn-msg">'+esc(e.msg)+'</div>':"");
+}
+function snCopyOpen(){
+  const s=season(curSid());if(!s||cpOut(s))return;const start=cpYear(s.start);
+  snEdit={type:"copy",sid:s.id,form:{name:cpName(s.name,start),start,end:cpYear(s.end),sup:true,todo:true,ideas:true}};draw();
+}
+function snCopyTog(k){if(!snEdit||snEdit.type!=="copy"||["sup","todo","ideas"].indexOf(k)<0)return;snEdit.form[k]=!snEdit.form[k];draw();}
+function snCopySave(){
+  const e=snEdit;if(!e||e.type!=="copy")return;
+  const P=cpPlan(e.sid,e.form);if(P.msg){e.msg=P.msg;draw();return;}
+  if(!apply(P.up))return;
+  const r=P.up["seasons/list/"+P.nid];snSid=P.nid;try{HA_LS.setItem("ha_sn_sid",P.nid);}catch(x){}
+  snEdit=null;snView="ideas";snFilter="all";toast("Made "+r.emoji+" "+r.name+" — nothing in it is ticked or bought yet");draw();
+}
+Object.assign(window,{snCopyOpen,snCopyTog,snCopySave});
+window._snCopyTest={cpPlan,cpName,cpYear,cpMover,cpHead,copySheet,OK:CP_OK};
+// SNCOPY_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
   if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */document.head.appendChild(s);}

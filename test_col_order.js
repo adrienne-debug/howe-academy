@@ -113,6 +113,7 @@ function world(S, over) {
   vm.createContext(ctx);
   new vm.Script(_optBlock(S, "// CURRWORDS_START", "// CURRWORDS_END") + "\n" + _optBlock(S, "// CURRTOOLS_START", "// CURRTOOLS_END") + "\n" + CODE).runInContext(ctx);
   ctx.run = e => vm.runInContext(e, ctx);
+  vm.runInContext('if(typeof gvEndLiveISO==="function") gvEndLiveISO=function(){ return ""; };', ctx); // GRIDENDLIVE (2026-12-15): this file pins end dates by hand (pacing.builtThrough); the live-column date has its own cases in test_grid_enddates.js
   ctx.grid = pre => { if (pre) ctx.run(pre); const el = { innerHTML: "" }; ctx.renderCurrGrid(el); return el.innerHTML; };
   ctx.panel = () => { ctx.run('kyTab="all"'); return ctx.run('kyPanelHTML("kid","#123456")'); };
   return ctx;

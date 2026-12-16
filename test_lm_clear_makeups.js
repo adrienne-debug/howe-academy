@@ -166,6 +166,22 @@ ok("(3) Cancel closes it, still nothing written", !/lmcClear/.test(W.lmcRowHTML(
   ok("(6) no database (first load): local only, no throw", !nodb.lmcRowHTML("kid", "#1"));
 }
 
+// ── (8) 🎯 STAYDAYS (2026-12-15): a day Stay on track added is not an "old make-up" ──────────────────────────────────
+{
+  const mark = { "kid|math|2027-10-08": 1, "kid|read|2027-10-08": 1, "kid|math|2027-09-21": 1 };
+  const w = world(); w.stayIsDay = (k, sk, d) => !!mark[k + "|" + sk + "|" + d];
+  const L = w.lmcList("kid");
+  ok("(8) marked days are left off the list (2 of 5 left, on one date)", JSON.stringify(L) === JSON.stringify([{ date: "2027-09-20", sks: ["math", "read"] }]), L);
+  ok("(8) the row counts only the rest", /<b>2<\/b> old make-ups on <b>1<\/b> day/.test(w.lmcRowHTML("kid", "#123")));
+  w.lmcOpen("kid"); w.lmcClear("kid");
+  const up = (writes(w)[0] || [])[2] || {};
+  ok("(8) Clear removes only the unmarked ones", writes(w).length === 1 && JSON.stringify(Object.keys(up).sort()) === JSON.stringify(["2027-09-20/kid/added/math", "2027-09-20/kid/added/read"]), up);
+  ok("(8) the marked days are still on the calendar", w.scheduleOverrides["2027-10-08"].kid.added.math === true && w.scheduleOverrides["2027-10-08"].kid.added.read === true && w.scheduleOverrides["2027-09-21"].kid.added.math === true);
+  const all = world(); all.stayIsDay = () => true;
+  ok("(8) every make-up marked: no row at all", all.lmcRowHTML("kid", "#123") === "");
+  ok("(8) wiring: lmcList asks stayIsDay by typeof, and the real one reads the subject's stayDays", /a\[sk\]===true&&!\(typeof stayIsDay==="function"&&stayIsDay\(kid,sk,d\)\)/.test(LMC) && /function stayIsDay\(kid,sk,iso\)\{[^\n]*s\.stayDays\[iso\]===true/.test(src));
+}
+
 // ── static: the write is targeted, gated, and never a whole-node set ───────────────────────────────────────────────
 ok("static: the block's only database write is db.ref(\"scheduleOverrides\").update(up), behind db&&!_dryRun()",
   (LMC.match(/db\.ref\(/g) || []).length === 1 && /if\(db&&!_dryRun\(\)\) db\.ref\("scheduleOverrides"\)\.update\(up\);/.test(LMC) && !/\.set\(|\.remove\(/.test(LMC));
