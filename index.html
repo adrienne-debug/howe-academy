@@ -5777,6 +5777,7 @@ function initFb() {
       if(currData) buildCurrPaceCum();
       if(tab==="moms-plan"&&mpSubView==="cal"){const el=document.getElementById("content");if(el)renderAllSoon();}   // ONECAL: the calendar page redraws on live changes (was the Admin page)
       try{ if(typeof reLoaded==="function") reLoaded("calendar"); }catch(e){}   // 🧠 REVIEWENGINE: school days need the calendar
+      try{ if(typeof tocCheck==="function") tocCheck(true); }catch(e){}   // 🗓 TIMEOFFCOST: the live calendar is the one to compare with
     });
     db.ref("session_done").on("value",s=>{ sessionDone=s.val()||{}; });
     db.ref("trophies").on("value",s=>{ trophies=s.val()||{}; trophiesLoaded=true; });   // 🏴‍☠️ TCHEST: trophiesLoaded
@@ -23522,6 +23523,7 @@ function renderMomsDay(el){
   if(mcManage){ try{ h+=mcPopHTML(iso,today); }catch(e){} }
   // 📅 curriculum roadmap — overdue + due this week (Stage B)
   h+=_ss('roadmap','📅 Heads-up');   // STICKYSTACK (RMX step 3: label only — same section id, her saved order is untouched)
+  try{ if(typeof tocNoteHTML==="function") h+=tocNoteHTML(); }catch(e){}   // 🗓 TIMEOFFCOST: what a calendar change just moved
   try{ h+=rmWeekHTML(iso); }catch(e){}
   try{ if(typeof stayHomeHTML==="function") h+=stayHomeHTML(); }catch(e){}   // 🎯 STAYONTRACK: subjects past their goal date + the ways back
 
@@ -30188,6 +30190,7 @@ function mpSchBody(){
   if(mode==="month"){
     const kidWho=(ROSTER.indexOf(who)>=0)?who:null;
     h+='<div style="padding:12px 12px 0">';
+    try{ if(!kidWho&&typeof tocNoteHTML==="function") h+=tocNoteHTML(); }catch(e){}   // 🗓 TIMEOFFCOST: what a calendar change just moved
     if(typeof onecalTopFormHTML==="function") h+=onecalTopFormHTML();   // ONECAL: whichever form is open (event / holiday / vacation / kid off / co-op), started from the day sheet
     h+=calRenderMonthPreview(kidWho?{who:kidWho}:undefined);
     if(typeof onecalListsHTML==="function") h+=onecalListsHTML(kidWho);   // ONECAL: the six lists, folded shut (Mom lens)
@@ -70811,6 +70814,205 @@ function gvColOrderHTML(kid,col){
   return h+'</div>';
 }
 // COLORDER_END
+// TIMEOFFCOST_START — 🗓 WHAT TIME OFF MOVES (Andrew's ask 2026-12-15: "the assistant would have to come on and let them know
+// if like a new event is added that costs school time, or if a new holiday is added or a vacation … That way, mom knows to plan
+// now … school doesn't control you … you are able to control when you do school … and also take days off if you need to, but
+// also be able to plan and know the cost ahead of time instead of being surprised and bombarded at the end.")
+//   · WHAT IT WATCHES — the parts of the calendar that take or give school days: calendar/holidays, /vacations, /kidOverrides
+//     (a kid's day off or on), /coops, /coopMomDays. Read only — every one of them is still written by its own page, as before.
+//   · HOW IT KNOWS THE COST — no second scheduler. Each subject's last lesson is already projected from the calendar (the
+//     Grid's own column, gvDerivedColumn — the date 🎯 Stay on track reads). When the watched parts differ from the calendar
+//     she last said "okay" to, that SAME projection is run twice in memory: once with the calendar as it was (the global is
+//     swapped for the length of the call and put back in a finally), once as it is now. The difference is what this change
+//     moved — not what a sick week last month moved. A change that is taken back leaves no difference, so the note goes away.
+//   · WHAT SHE SEES — a calm note at the top of Mom's Day ▸ 📅 Heads-up (🎯 Stay on track is just below) and on the Month page where she added it:
+//     what went on / came off the calendar, each subject that now lands past its goal date (and each one back on track),
+//     and one line each for the subjects that end later but keep their goal / have no goal date (tap to list them).
+//     "See ways to make it up" goes to the 🎯 Stay on track card — the ways back live there, in one place.
+//     "That's okay" makes today's calendar the one to compare with from now on.
+//   · WHO / WHAT IT WRITES — Mom only (momHere()); a kid's or Dad's device computes nothing. It writes NOTHING: no Firebase
+//     path, no local storage. The note is this device's memory; a reload starts from the calendar as it is then.
+//   · NOT HERE — a ⏰ time-holding event squeezes one day, and the end-date projection does not read it, so it shows no cost
+//     here (the day's own "didn't fit today" says so that day). Nothing in the scheduler is changed.
+// Test: test_time_off_cost.js.
+const TOC_KEYS=["holidays","vacations","kidOverrides","coops","coopMomDays"];
+let _tocBase=null;                 // the watched calendar (tocPart's text) she last said "okay" to — or the first live calendar
+let _tocLive=false;                // the live calendar has arrived (a stale saved copy is never the "before")
+let _tocMemo={key:"",note:null};   // the note for this exact calendar + lesson state
+let tocOpen={};                    // {ok:true, nogoal:true, sooner:true} — that group's subjects are listed
+// PURE: one text for the watched parts, keys in order, so the same calendar always reads the same
+function _tocStable(v){
+  if(v===null||v===undefined) return "null";
+  if(Array.isArray(v)) return "["+v.map(_tocStable).join(",")+"]";
+  if(typeof v==="object") return "{"+Object.keys(v).sort().filter(function(k){ return v[k]!==undefined; }).map(function(k){ return JSON.stringify(k)+":"+_tocStable(v[k]); }).join(",")+"}";
+  return JSON.stringify(v);
+}
+function tocPart(cal){ const o={}; TOC_KEYS.forEach(function(k){ o[k]=(cal&&cal[k])||{}; }); return _tocStable(o); }
+function _tocD(v){ const m=String(v||"").trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m?m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2):""; }
+function _tocFmt(iso){ const d=_tocD(iso); if(!d) return String(iso||""); return new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}); }
+function _tocSpan(s,e){ return (!e||e===s)?_tocFmt(s):_tocFmt(s)+" – "+_tocFmt(e); }
+function _tocCap(s){ s=String(s||""); return s.charAt(0).toUpperCase()+s.slice(1); }
+// PURE: what went on / came off / changed between two watched calendars, from today on → [{icon, name, span, kind}]
+function tocWhat(was,now,today){
+  was=was||{}; now=now||{}; today=String(today||""); const out=[];
+  [["holidays","\u{1F5D3}","Holiday"],["vacations","\u{1F3D6}","Vacation"]].forEach(function(t){
+    const A=was[t[0]]||{}, B=now[t[0]]||{}; const ids={}; Object.keys(A).forEach(function(i){ ids[i]=1; }); Object.keys(B).forEach(function(i){ ids[i]=1; });
+    Object.keys(ids).sort().forEach(function(id){
+      const a=A[id]||null, b=B[id]||null;
+      const sp=function(v){ if(!v) return null; const s=_tocD(v.start||v.date), e=_tocD(v.end||v.start||v.date)||s; return s?{s:s,e:(e<s?s:e)}:null; };
+      const sa=sp(a), sb=sp(b);
+      if((!sa||sa.e<today)&&(!sb||sb.e<today)) return;                       // all in the past: nothing ahead moves
+      if(sb&&!sa) out.push({icon:t[1],name:String(b.name||t[2]),span:_tocSpan(sb.s,sb.e),kind:"added"});
+      else if(sa&&!sb) out.push({icon:t[1],name:String(a.name||t[2]),span:_tocSpan(sa.s,sa.e),kind:"removed"});
+      else if(sa&&sb&&(sa.s!==sb.s||sa.e!==sb.e)) out.push({icon:t[1],name:String(b.name||t[2]),span:_tocSpan(sb.s,sb.e),kind:"changed"});
+    });
+  });
+  const KA=was.kidOverrides||{}, KB=now.kidOverrides||{}; const kids={}; Object.keys(KA).forEach(function(k){ kids[k]=1; }); Object.keys(KB).forEach(function(k){ kids[k]=1; });
+  Object.keys(kids).sort().forEach(function(kid){
+    const a=KA[kid]||{}, b=KB[kid]||{}; const ds={}; Object.keys(a).forEach(function(d){ ds[d]=1; }); Object.keys(b).forEach(function(d){ ds[d]=1; });
+    Object.keys(ds).sort().forEach(function(d){
+      if(d<today) return;
+      const st=function(o){ return (o&&o.school===false)?"off":((o&&o.school===true)?"on":""); }; const x=st(a[d]), y=st(b[d]);
+      if(x===y) return;
+      if(y==="off") out.push({icon:"\u{1F637}",name:_tocCap(kid)+" off",span:_tocFmt(d),kind:"added"});
+      else if(y==="on") out.push({icon:"✅",name:_tocCap(kid)+" has school",span:_tocFmt(d),kind:"added"});
+      else out.push({icon:x==="off"?"\u{1F637}":"✅",name:_tocCap(kid)+(x==="off"?" off":" has school"),span:_tocFmt(d),kind:"removed"});
+    });
+  });
+  const CA=was.coops||{}, CB=now.coops||{}; const cs={}; Object.keys(CA).forEach(function(i){ cs[i]=1; }); Object.keys(CB).forEach(function(i){ cs[i]=1; });
+  Object.keys(cs).sort().forEach(function(id){
+    const a=CA[id]||null, b=CB[id]||null;
+    const ahead=function(c){ return c?(c.dates||[]).filter(function(d){ return String(d)>=today; }):[]; };
+    const sig=function(c){ return c?_tocStable({d:ahead(c),k:(c.kids||[]).slice().sort(),m:c.mode||"",n:c.noMomBase!==false}):""; };
+    if(sig(a)===sig(b)||(!ahead(a).length&&!ahead(b).length)) return;
+    out.push({icon:"\u{1F3EB}",name:String((b||a).name||"Co-op"),span:"",kind:b?(a?"changed":"added"):"removed"});
+  });
+  return out;
+}
+// PURE: the note's first line
+function tocHead(what){
+  what=what||[]; if(!what.length) return "The calendar changed.";
+  const one=function(w){ return w.icon+" "+w.name+(w.span?" ("+w.span+")":""); };
+  if(what.length===1){ const w=what[0]; return one(w)+(w.kind==="added"?" is on the calendar.":(w.kind==="removed"?" is off the calendar.":" changed on the calendar.")); }
+  const kinds={}; what.forEach(function(w){ kinds[w.kind]=1; });
+  const tail=Object.keys(kinds).length===1?(kinds.added?" are on the calendar.":(kinds.removed?" are off the calendar.":" changed on the calendar.")):" changed on the calendar.";
+  return what.slice(0,3).map(one).join(", ")+(what.length>3?" and "+(what.length-3)+" more":"")+tail;
+}
+// PURE: before / after = {"kid|sk":{kid, sk, name, end, goal, over}} → the subjects this change moved, what matters most first.
+// kind: "past" (ends later, lessons after its goal) · "back" (ends sooner, on track again) · "ok" (later, goal kept) ·
+//       "nogoal" (later, no goal date) · "sooner" (ends sooner, anything else)
+function tocDiff(before,after){
+  before=before||{}; after=after||{}; const rows=[];
+  Object.keys(after).forEach(function(k){
+    const a=before[k], b=after[k]; if(!a||!b||!a.end||!b.end||a.end===b.end) return;
+    const later=b.end>a.end, goal=String(b.goal||""), ow=+a.over||0, on=+b.over||0;
+    const kind=later?(goal?(on>0?"past":"ok"):"nogoal"):((goal&&ow>0&&on===0)?"back":"sooner");
+    rows.push({kid:b.kid,sk:b.sk,name:b.name,goal:goal,was:a.end,now:b.end,overWas:ow,overNow:on,kind:kind});
+  });
+  const rank={past:0,back:1,ok:2,nogoal:3,sooner:4};
+  rows.sort(function(x,y){ return (rank[x.kind]-rank[y.kind])||(y.overNow-x.overNow)||(x.kid<y.kid?-1:(x.kid>y.kid?1:0))||(x.name<y.name?-1:(x.name>y.name?1:0)); });
+  return rows;
+}
+// PURE: one subject's sentence (after "Kid · Subject")
+function tocLine(r){
+  const n=function(x){ return x+" lesson"+(x===1?"":"s"); };
+  let t="now ends "+_tocFmt(r.now)+" (was "+_tocFmt(r.was)+").";
+  if(r.kind==="past") t+=r.overWas>0?" It was already past its "+_tocFmt(r.goal)+" goal — "+n(r.overNow)+" after it now.":" The goal is "+_tocFmt(r.goal)+", so "+n(r.overNow)+(r.overNow===1?" lands":" land")+" after it.";
+  else if(r.kind==="back") t+=" Back on track for its "+_tocFmt(r.goal)+" goal.";
+  else if(r.kind==="ok") t+=r.now===r.goal?" Right on its "+_tocFmt(r.goal)+" goal.":" Still ahead of its "+_tocFmt(r.goal)+" goal.";
+  else if(r.kind==="nogoal") t+=" No goal date set.";
+  else if(r.goal&&r.overNow>0) t+=" "+_tocFmt(r.goal)+" goal — "+n(r.overNow)+" still after it.";
+  return t;
+}
+// ── the app's own data ──
+// every running subject's live end against its goal — the same reading 🎯 Stay on track takes
+function tocEnds(){
+  const out={};
+  try{
+    const subs=((typeof currData!=="undefined"&&currData)||{}).subjects||{};
+    const kids=(typeof ROSTER!=="undefined"&&ROSTER)?[...ROSTER]:Object.keys(subs); const today=cbTodayISO();
+    kids.forEach(function(kid){ Object.keys(subs[kid]||{}).forEach(function(sk){
+      try{
+        if(!stayCan(kid,sk)) return;
+        if(typeof lnOf==="function"){ const l=lnOf(kid,sk); if(l&&!lnIsUp(kid,l.id,l.unitIdx)) return; }   // a lane book waiting its turn
+        const d=gvDerivedColumn(kid,sk); if(!d||d.err||d.blank||d.queued||!d.byDate) return;
+        const slots=staySlots(d.byDate,today); if(!slots.length) return;
+        const goal=stayGoal(kid,sk)||"";
+        out[kid+"|"+sk]={kid:kid,sk:sk,name:String(subs[kid][sk].display||sk),end:slots[slots.length-1],goal:goal,over:goal?stayOver(slots,goal):0};
+      }catch(e){}
+    }); });
+  }catch(e){}
+  return out;
+}
+// run fn with the watched parts as they WERE (in memory only; the live calendar object is put back whatever happens)
+function _tocWith(part,fn){
+  const keep=calendarData;
+  try{ calendarData=Object.assign({},keep,part); return fn(); }
+  finally{ calendarData=keep; }
+}
+function _tocState(){
+  let nt=0; try{ nt=((typeof weekData!=="undefined"&&weekData&&weekData.tasks)||[]).length; }catch(e){}
+  let so=0; try{ so=Object.keys((typeof scheduleOverrides!=="undefined"&&scheduleOverrides)||{}).length; }catch(e){}
+  return cbTodayISO()+"|"+String(((typeof currData!=="undefined"&&currData)||{}).lastEdit||"")+"|"+Object.keys((typeof checked!=="undefined"&&checked)||{}).length+"|"+nt+"|"+so;
+}
+// the note for the calendar as it stands, or null. live=true only from the calendar's own feed.
+function tocCheck(live){
+  try{
+    const cur=tocPart((typeof calendarData!=="undefined"&&calendarData)||{});
+    if(!_tocLive){ if(live){ _tocLive=true; _tocBase=cur; } return null; }
+    if(!(typeof momHere==="function"&&momHere())||!((typeof currData!=="undefined")&&currData)||(typeof areaOn==="function"&&!areaOn("school"))){ _tocBase=cur; _tocMemo={key:"",note:null}; return null; }
+    if(cur===_tocBase){ _tocMemo={key:"",note:null}; return null; }
+    const key=cur+"|"+_tocState(); if(_tocMemo.key===key) return _tocMemo.note;
+    const was=JSON.parse(_tocBase), now=JSON.parse(cur);
+    const what=tocWhat(was,now,cbTodayISO());
+    const before=_tocWith(was,tocEnds), after=tocEnds();
+    const rows=tocDiff(before,after);
+    if(!what.length&&!rows.length){ _tocBase=cur; _tocMemo={key:"",note:null}; return null; }   // nothing ahead changed: this is the calendar to compare with
+    const note={what:what,rows:rows}; _tocMemo={key:key,note:note}; return note;
+  }catch(e){ return null; }
+}
+// ── her taps (Mom only; nothing is written anywhere) ──
+function tocOkay(){ if(!(typeof momHere==="function"&&momHere())) return; _tocBase=tocPart(calendarData); _tocMemo={key:"",note:null}; tocOpen={}; if(typeof renderAll==="function") renderAll(); }
+function tocMore(g){ tocOpen[g]=!tocOpen[g]; if(typeof renderAll==="function") renderAll(); }
+function tocGo(){
+  try{ if(!(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="plan"&&!(typeof momSchedView!=="undefined"&&momSchedView))&&typeof mpGoto==="function") mpGoto("plan"); }catch(e){}
+  try{ setTimeout(function(){ try{ const el=document.getElementById("stay-card"); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} },120); }catch(e){}
+}
+// ── the note ("" when there is nothing to say) ──
+function tocNoteHTML(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  const note=tocCheck(false); if(!note) return "";
+  const col=function(kid){ return (typeof KID_COLOR!=="undefined"&&KID_COLOR&&KID_COLOR[kid])||"#333"; };
+  const btn="padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;";
+  const row=function(r){ return '<div style="padding:5px 0;font-size:12.5px;color:#134e4a"><span style="font-weight:800;color:'+col(r.kid)+'">'+esc(cap(r.kid))+'</span> · <b>'+esc(r.name)+'</b> '+esc(tocLine(r))+'</div>'; };
+  const by={past:[],back:[],ok:[],nogoal:[],sooner:[]}; note.rows.forEach(function(r){ (by[r.kind]||by.sooner).push(r); });
+  const n=function(x){ return x+" subject"+(x===1?"":"s"); };
+  let h='<div id="toc-note" style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:11px 14px;margin-bottom:12px">';
+  h+='<div style="font-size:13px;font-weight:800;color:#134e4a">'+esc(tocHead(note.what))+'</div>';
+  if(!note.rows.length) h+='<div style="font-size:12.5px;color:#134e4a;margin-top:4px">No subject’s end date moves. Every goal date stands.</div>';
+  else{
+    h+='<div style="font-size:12px;color:#0f766e;margin-top:2px">Here is what it moves, so you can plan now.</div>';
+    by.past.forEach(function(r){ h+=row(r); });
+    by.back.forEach(function(r){ h+=row(r); });
+    [["ok",function(x){ return n(x)+" end"+(x===1?"s":"")+" later and still meet"+(x===1?"s its":" their")+" goal date"+(x===1?"":"s"); }],
+     ["nogoal",function(x){ return n(x)+" with no goal date end"+(x===1?"s":"")+" later"; }],
+     ["sooner",function(x){ return n(x)+" end"+(x===1?"s":"")+" sooner"; }]].forEach(function(g){
+      const L=by[g[0]]; if(!L.length) return;
+      h+='<div style="padding:5px 0"><a href="#" onclick="tocMore(\''+g[0]+'\');return false" style="font-size:12.5px;font-weight:700;color:#0f766e">'+esc(g[1](L.length))+' '+(tocOpen[g[0]]?'▴':'▾')+'</a></div>';
+      if(tocOpen[g[0]]) L.forEach(function(r){ h+=row(r); });
+    });
+    if(!by.past.length&&(by.ok.length||by.nogoal.length)) h+='<div style="font-size:12px;color:#0f766e;margin-top:2px">Nothing lands past a goal date.</div>';
+  }
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">';
+  if(by.past.length){
+    h+='<span style="flex:1;min-width:170px;font-size:12.5px;color:#134e4a">Is that okay, or would you like to make it up now?</span>';
+    h+='<button onclick="tocGo()" style="'+btn+'border:none;background:#0f766e;color:#fff">See ways to make it up</button>';
+    h+='<button onclick="tocOkay()" style="'+btn+'border:1.5px solid #99f6e4;background:#fff;color:#134e4a">That’s okay</button>';
+  }else h+='<button onclick="tocOkay()" style="'+btn+'border:1.5px solid #99f6e4;background:#fff;color:#134e4a">Got it</button>';
+  h+='</div></div>';
+  return h;
+}
+// TIMEOFFCOST_END
 function gvGrabScroll(){ const w=document.querySelector(".gv-wrap"); if(w){ gvScrollTop=w.scrollTop; gvScrollLeft=w.scrollLeft; } }
 function gvOpenCell(dn,sk){
   // ➡ Move mode armed from THIS grid: the tap picks the destination day instead.
