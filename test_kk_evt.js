@@ -8,7 +8,8 @@
  *   1. The blocks are marked; the script block writes nothing; the style block is console-only, covers the looks, nothing slow.
  *   2. A day with no event: no button, and the bar is the bar the app drew before (the fixture takes the feature out of the tree).
  *   3. An event on another day, or one still waiting for Mom's yes, is not a button.
- *   4. One event today: a button with its picture, name and time. Several: the first by time and "+N more".
+ *   4. An event today: one button, "Today's events" with a small number beside it — how many there are (his follow-up the same
+ *      afternoon: "I would just like it to say today's events and maybe like a little number beside it"). No name on the button.
  *   5. The pop-up: every event of today in time order — name, time and end, whose it is, the details list, "Leave by".
  *   6. What was typed is escaped. Opening and closing writes nothing; the box shuts by itself after two minutes.
  *   7. The bar on a person's list page carries the button too.
@@ -104,7 +105,7 @@ const EVENTS={ev_big:BIG,ev_own:OWN,ev_later:{title:"Next week thing",date:"2026
   const T1=await open("tablet",{events:{ev_big:BIG,ev_later:EVENTS.ev_later}});
   await T1.run('kkTouch(); kkSel("all")');
   { const t=top(T1.html("sl-grid")), b=btn(t);
-    ok("the button: its picture, its name, its time",b==='<button class="kkevt-btn" onclick="kkEvtOpen()">\u{1F682} Snow Train · 3:45 PM</button>',b);
+    ok("the button: Today's events and a little 1, no name on it",b==='<button class="kkevt-btn" onclick="kkEvtOpen()">Today\u2019s events<span class="kkevt-n">1</span></button>'&&t.indexOf("Snow Train")<0,b);
     ok("it sits in the bar's middle, under the app's name, in the bar's small lettering",/<div class="kkp-brand"><div class="kkp-big">.*?<\/div><div class="kkp-sub"><button class="kkevt-btn"/.test(t)&&count(t,"kkevt-btn")===1,t);
     ok("the rest of the bar is as before",t.replace(/<div class="kkp-sub"><button class="kkevt-btn".*?<\/button><\/div>/,'<div class="kkp-sub"></div>')===top(O.html("sl-grid"))); }
 
@@ -112,7 +113,8 @@ const EVENTS={ev_big:BIG,ev_own:OWN,ev_later:{title:"Next week thing",date:"2026
   const T=await open("tablet",{events:EVENTS});
   await T.run('kkTouch(); kkSel("all")');
   { const b=btn(top(T.html("sl-grid")));
-    ok("the first by time, and how many more (the waiting one is not counted)",b==='<button class="kkevt-btn" onclick="kkEvtOpen()">\u{1F9B7} Dentist &lt;b&gt; +1 more</button>',b); }
+    ok("the same words with a little 2 (the waiting one and another day's are not counted)",b==='<button class="kkevt-btn" onclick="kkEvtOpen()">Today\u2019s events<span class="kkevt-n">2</span></button>',b);
+    ok("the number wears the bar's colours on every look",SRC.indexOf("body.kioskr.kklk .kkevt-n{background:var(--lk-bar);color:var(--lk-logo)}")>0); }
 
   console.log("the pop-up");
   { const h=T.D.run('kkEvtSheetHTML()'), tx=text(h);
@@ -135,7 +137,7 @@ const EVENTS={ev_big:BIG,ev_own:OWN,ev_later:{title:"Next week thing",date:"2026
 
   console.log("a person's list page");
   await T.run('kkTouch(); kkSel("'+KID+'")');
-  ok("the bar on a kid's page carries the same button",btn(T.html("kkl-top"))===btn(T.D.run('kkEvtBtnHTML()'))&&btn(T.html("kkl-top")).indexOf("Dentist")>0,T.html("kkl-top"));
+  ok("the bar on a kid's page carries the same button",btn(T.html("kkl-top"))===btn(T.D.run('kkEvtBtnHTML()'))&&btn(T.html("kkl-top")).indexOf('<span class="kkevt-n">2</span>')>0,T.html("kkl-top"));
 
   console.log("not the console");
   const F=await open("full",{events:EVENTS}), K=await open("corner",{events:EVENTS});
