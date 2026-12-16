@@ -367,7 +367,7 @@ function world2(o) {
 {
   const e = world2();
   const st = e.stayState("lincoln", "phonics");
-  ok("on the board week: double up (Wed, its next lesson day), Saturday and Sunday join the ways", eq(st.options.map(o => o.id + ":" + o.dates.join("+")), ["this:2026-12-17", "dbl:2026-12-16", "sat:2026-12-19", "sun:2026-12-20+2026-12-24", "next:2026-12-24", "weekly:2026-12-17+2026-12-24", "move:"]), st.options.map(o => o.id + ":" + o.dates.join("+")));
+  ok("on the board week: double up (Wed, its next lesson day), Saturday and Sunday join the ways", eq(st.options.map(o => o.id + ":" + o.dates.join("+")), ["this:2026-12-17", "dbl:2026-12-16", "sat:2026-12-19", "satwk:2026-12-19", "sun:2026-12-20+2026-12-24", "next:2026-12-24", "weekly:2026-12-17+2026-12-24", "move:"]), st.options.map(o => o.id + ":" + o.dates.join("+")));
   e.stayToggle("lincoln", "phonics"); let h = e.stayHomeHTML();
   ok("open row: the cost line, the kind line, three ways, More ways, and move", /As things stand, Phonics finishes Jan 6, 1 week after the goal\./.test(h) && /nothing has to be fixed today/.test(h) && (h.match(/stayChoose\(/g) || []).length === 4 && /More ways/.test(h) && /move the goal date to Jan 6/.test(h) && !/Sunday school/.test(h), (h.match(/stayChoose\(/g) || []).length);
   ok("the starred way is in the short list", /⭐ One extra a week for 2 weeks/.test(h));
@@ -438,13 +438,59 @@ function world2(o) {
   ok("the Sunday block carries exactly three tagged STAYSUN lines", (sun.match(/\/\/ 🎯 STAYSUN/g) || []).length === 3);
 }
 
+// ── F. Saturday school every week (STAYSATWK) ─────────────────────────────────────────────
+console.log("F. Saturday school every week (STAYSATWK)");
+{
+  const e = mkEnv();
+  const s1 = ["2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23", "2026-12-28", "2026-12-30"];
+  const p = e.stayPlan({ slots: s1, goal: "2026-12-21", today: "2026-12-15", free: [], sat: "2026-12-19" });
+  const w = p.options.find(o => o.id === "satwk");
+  ok("3 over with a Saturday: every-week is offered right after Saturday, never starred, never claims a date", eq(p.options.map(o => o.id), ["sat", "satwk", "move"]) && w.weeks === 3 && !w.star && !w.fixes && eq(w.dates, ["2026-12-19"]));
+  ok("words: every week", e.stayWords(w) === "Saturday school every week — one lesson each Saturday, about 3 weeks to catch up", e.stayWords(w));
+  ok("1 over: one Saturday is enough, every-week is not offered", !e.stayPlan({ slots: s1, goal: "2026-12-28", today: "2026-12-15", free: [], sat: "2026-12-19" }).options.some(o => o.id === "satwk"));
+  ok("already on: not offered again", !e.stayPlan({ slots: s1, goal: "2026-12-21", today: "2026-12-15", free: [], sat: "2026-12-19", satwk: true }).options.some(o => o.id === "satwk"));
+  ok("no Saturday to use: not offered", !e.stayPlan({ slots: s1, goal: "2026-12-21", today: "2026-12-15", free: [] }).options.some(o => o.id === "satwk"));
+}
+{
+  const e = world2();
+  e.stayToggle("lincoln", "phonics"); e.stayChoose("lincoln", "phonics", "satwk");
+  let h = e.stayHomeHTML();
+  ok("every week asks first: this Saturday, each week until back on track, asks each week, can stop", /Add one Phonics lesson on <b>Sat, Dec 19<\/b>, and keep Saturday school going each week until Phonics is back on track\?/.test(h) && /Each new week this card asks before adding/.test(h) && !e.placed.length && !e.writes.length);
+  ok("Yes: this week's Saturday lesson and ONE leaf, targeted", e.stayApply("lincoln", "phonics", "satwk") === true && eq(e.placed, [{ kid: "lincoln", dn: "saturday", sk: "phonics" }]) && e.satOn && e.currData.subjects.lincoln.phonics.staySat === true &&
+    e.writes.length === 1 && e.writes[0].p === "curriculum" && e.writes[0].op === "update" && eq(Object.keys(e.writes[0].u).sort(), ["lastEdit", "subjects/lincoln/phonics/staySat"]) && e.writes[0].u["subjects/lincoln/phonics/staySat"] === true, e.writes);
+  h = e.stayHomeHTML();
+  ok("it says so, with Undo; the weekly line shows the lesson is on Saturday and offers Stop", /Saturday school is on every week, and this week’s lesson is added — Sat, Dec 19/.test(h) && /has its Saturday lesson this week\./.test(h) && /staySatWkStop\('lincoln','phonics'\)/.test(h) && !/staySatWkAdd\(/.test(h));
+  ok("the every-week way is not offered while it is on", !e.stayState("lincoln", "phonics").options.some(o => o.id === "satwk"));
+  ok("Undo: the leaf goes (null), the card comes off, Saturday back off", e.stayUndo("lincoln", "phonics") && e.currData.subjects.lincoln.phonics.staySat === undefined && e.writes.some(w => w.u && w.u["subjects/lincoln/phonics/staySat"] === null) && e.writes.some(w => w.op === "remove" && w.p === "weeks/week16/tasks/ph3") && !e.satOn);
+}
+{
+  // a later week: the choice is on, the board's Saturday has no Phonics yet
+  const e = world2(); e.currData.subjects.lincoln.phonics.staySat = true;
+  let h = e.stayHomeHTML();
+  ok("a new week: one line asks to add this week's Saturday lesson, with Add it and Stop Saturdays; nothing is placed by looking", /Saturday school: add this week’s lesson \(Sat, Dec 19\)\? It is fine to skip a week\./.test(h) && /staySatWkAdd\('lincoln','phonics'\)/.test(h) && /Stop Saturdays/.test(h) && !e.placed.length && !e.writes.length && !e.satToggles);
+  ok("Add it: Saturday on for this week and the next lesson's card there, with Undo", e.staySatWkAdd("lincoln", "phonics") === true && e.satOn && eq(e.placed, [{ kid: "lincoln", dn: "saturday", sk: "phonics" }]) && /stayUndo\('lincoln','phonics'\)/.test(e.stayHomeHTML()));
+  ok("a second tap adds nothing more", e.staySatWkAdd("lincoln", "phonics") === false && e.placed.length === 1);
+  ok("Undo of the week's lesson keeps the standing choice", e.stayUndo("lincoln", "phonics") && e.currData.subjects.lincoln.phonics.staySat === true && !e.weekData.tasks.some(t => t.id === "ph3"));
+  ok("Stop Saturdays: the leaf goes, the line goes", e.staySatWkStop("lincoln", "phonics") && e.currData.subjects.lincoln.phonics.staySat === undefined && !/Saturday school/.test(e.stayHomeHTML().replace(/Saturday school this week|Saturday school every week/g, "")));
+}
+{
+  const e = world2(); e.currData.subjects.lucy.read.staySat = true;   // Reading is on track
+  const h = e.stayHomeHTML();
+  ok("back on track: the line says so and only offers to stop", /<b>Reading<\/b> is back on track\. Saturday school can stop whenever you like\./.test(h) && /staySatWkStop\('lucy','read'\)/.test(h) && !/staySatWkAdd\('lucy'/.test(h));
+  const k = world2({ mom: false }); k.currData.subjects.lincoln.phonics.staySat = true;
+  ok("not Mom: the line shows with no buttons, and neither tap does anything", /Saturday school: add this week/.test(k.stayHomeHTML()) && !/staySatWk(Add|Stop)\(/.test(k.stayHomeHTML()) && !k.staySatWkAdd("lincoln", "phonics") && !k.staySatWkStop("lincoln", "phonics") && k.currData.subjects.lincoln.phonics.staySat === true && !k.placed.length);
+  const d = world2({ dry: true }); d.stayApply("lincoln", "phonics", "satwk"); d.staySatWkStop("lincoln", "phonics");
+  ok("dry run: the leaf is never sent", d.writes.length === 0);
+  ok("the scheduler never reads the leaf", (src.match(/staySat\b/g) || []).length === (code.match(/staySat\b/g) || []).length);
+}
+
 // ── D. wiring ────────────────────────────────────────────────────────────────────────────
 console.log("D. wiring");
 {
   ok("Mom's Day ▸ Heads-up draws the card right after the curriculum heads-up", /try\{ h\+=rmWeekHTML\(iso\); \}catch\(e\)\{\}\n\s*try\{ if\(typeof stayHomeHTML==="function"\) h\+=stayHomeHTML\(\); \}catch\(e\)\{\}/.test(src));
   ok("the subject card's Pace section draws the goal box", src.indexOf('if(typeof stayCardHTML==="function") h+=stayCardHTML(K,SK);') >= 0);
   ok("the Add steps ask for a goal date and save it with the subject", src.indexOf("afSet(\\'goalDate\\',this.value)") >= 0 && src.indexOf("staySetGoal(kid,key,afPace.goalDate)") >= 0 && /afPace=\{pages:false,targetDate:"",goalDate:""/.test(src));
-  ok("the block writes only through setSchedOverride, stWrite (the Sunday switch), targeted curriculum updates (the goal leaf, the stayDays marks) and one card remove (Undo of a Saturday or doubled lesson)", (code.match(/db\.ref\(/g) || []).length === 3 && (code.match(/db\.ref\("curriculum"\)\.update\(u\)/g) || []).length === 2 && code.indexOf('db.ref(WK+"/tasks/"+r.card).remove()') >= 0 && !/\.set\(/.test(code.replace(/setSchedOverride\(/g, "")) && (code.match(/\.remove\(/g) || []).length === 1);
+  ok("the block writes only through setSchedOverride, stWrite (the Sunday switch), targeted curriculum updates (the goal leaf, the stayDays marks, the staySat leaf) and one card remove (Undo of a Saturday or doubled lesson)", (code.match(/db\.ref\(/g) || []).length === 4 && (code.match(/db\.ref\("curriculum"\)\.update\(u\)/g) || []).length === 3 && code.indexOf('db.ref(WK+"/tasks/"+r.card).remove()') >= 0 && !/\.set\(/.test(code.replace(/setSchedOverride\(/g, "")) && (code.match(/\.remove\(/g) || []).length === 1);
   ok("every write is behind momHere and the dry-run check", /function staySetGoal\(kid,sk,val\)\{\n\s*if\(!\(typeof momHere==="function"&&momHere\(\)\)\) return false;/.test(code) && /db&&!\(typeof _dryRun==="function"&&_dryRun\(\)\)/.test(code) && /function stayApply\(kid,sk,id\)\{\n\s*if\(!\(typeof momHere==="function"&&momHere\(\)\)\) return false;/.test(code));
   ok("the scheduler's own blocks do not mention the goal date", ["// PROJ_START|// PROJ_END", "// RPPAT_START|// RPPAT_END", "// RELAY_START|// RELAY4_START"].every(m => { const [a, b] = m.split("|"); return cut(a, b).indexOf("goalDate") < 0; }) && fnSrc("planMaterialize").indexOf("goalDate") < 0 && fnSrc("generateWeek").indexOf("goalDate") < 0);
 }
