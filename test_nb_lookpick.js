@@ -7,8 +7,9 @@
 //   • the kid's tap: own kid only, ticked look only, 2+ ticked only, one field, dry-run inert; Mom's ticks: Mom only, one field
 //   • the card's pictures come from notebooks.js (lookCard) for every look — a made-up look shows up with no app change
 const fs = require("fs"), path = require("path");
-const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// 🖼️ NBLOOKSHOW (the picture picker, 2026-12-15) draws on top of this picker; it is taken out first so this test sees NB_LOOKPICK as it was
+const html = require("./test_fixtures/nb_lookshow_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const nbSrc = require("./test_fixtures/nb_lookshow_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d ? "  → " + d : "")); } }
 const count = (s, sub) => s.split(sub).length - 1;

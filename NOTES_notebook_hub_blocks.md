@@ -1414,3 +1414,23 @@ set for 5th–8th)". Test `test_nb_theme.js`; take-out fixture `test_fixtures/nb
 - The hook-ups wait on NBLOOKS (`typeof NLK_FROM`) and on each function they wrap, so a test that cuts those blocks still loads.
 - test_nb_looks and test_nblib take NBTHEME out first (they check the look as the colour swap / the library's own lines).
 - Not here: the picture picker with a preview on Customize and in Kids' Corner (next PR, index.html).
+
+## NBLOOKSHOW
+
+(New block, 2026-12-15.) Andrew 2026-12-15: "the look changers to customize the look of the notebooks isnt where it needs to be
+either"; yes to "a picture picker with a sample-page preview for Mom and kid". Test `test_nb_lookshow.js`; take-out fixture
+`test_fixtures/nb_lookshow_out.js` (`.out` for index.html on the control chain "2026-12-16e", `.nb` for notebooks.js).
+
+- index.html NBLOOKSHOW (right after NB_LOOKPICK) + two hook lines: the Customize card's `pills` and the Kids' Corner card's
+  colour bars. notebooks.js NBLOOKCARD (right after NBTHEME): `lookCard` of a library look with colours also returns `dark` and
+  `band` (NBTHEME's banner). No notebook prints differently.
+- `nbLookShowPills(sel, o)`: picture cards (a small page top per look: header colour, picture, banner) instead of the text pills,
+  only when the notebook's looks have a banner (library notebooks). Null otherwise, so Pre-K and the kids' own notebooks keep pills.
+- Tapping a card opens `nbLookShowOpen` (Mom only): the child's own next notebook is built with that look
+  (`haNbContext(kid)` copied + `notebookTheme`), cut to the first daily page, shown in a sandboxed frame scaled to the screen.
+  Nothing is saved by looking; the build's cursors are thrown away. "Use this look" calls `nbSetLook` (the pill's old save). No Use
+  button for the look that is on, or when the kid picks (2+ ticked). If the page can't be built the sheet says so and still offers Use.
+- A card's banner and colour are checked against the exact shape notebooks.js makes before they go into a style (`_nlsBand`, `_nlsHex`).
+- The sheet has no scrolling box (the page is scaled to fit), so there is nothing for test_scroll_keep.
+- Change from before: a tap on a look no longer saves at once; it shows the sample first (one more tap to save).
+- test_nb_lookpick, test_nb_looks and test_nb_theme take this out first.
