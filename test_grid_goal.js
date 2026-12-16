@@ -11,7 +11,7 @@ const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b); if (i < 0 || j < 0) { console.error("markers not found: " + a); process.exit(1); } return src.slice(i, j); };
 const fnSrc = name => { const i = src.indexOf("\nfunction " + name + "("); if (i < 0) { console.error("function not found: " + name); process.exit(1); } const j = src.indexOf("\n}\n", i), k = src.indexOf("\n", i + 1); const oneLine = src.slice(i, k); return /\}\s*(\/\/.*)?$/.test(oneLine) && (j < 0 || k < j) ? oneLine + "\n" : src.slice(i, j + 3); };
 const end = cut("// GRIDEND_START", "// GRIDEND_END"), goal = cut("// GRIDGOAL_START", "// GRIDGOAL_END");
-const stay = ["_stayIso", "stayFmt", "staySlots", "stayOver", "_staySubj", "stayGoal"].map(fnSrc).join("\n");
+const stay = ["_stayIso", "stayFmt", "staySlots", "stayOver", "_staySubj", "stayFinishBy", "stayGoal"].map(fnSrc).join("\n");
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {

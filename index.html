@@ -40716,7 +40716,7 @@ function afSave(){ afGrab(); ceAddSave(); }   // today's save, unchanged: famWho
 function afSaved(kid,key,subj){
   if(!afStep) return false;
   if(subj.tracking==="daily"){ afStep=0; try{ gwShowToast("✓ "+(subj.display||key)+" is on the schedule. Tap its name on the grid any time to change it."); }catch(e){} return false; }
-  try{ if((afPace||{}).goalDate&&typeof staySetGoal==="function") staySetGoal(kid,key,afPace.goalDate); }catch(e){}   // 🎯 STAYONTRACK: the Add steps' goal date — its one leaf
+  try{ if((afPace||{}).goalDate&&!(afPace||{}).targetDate&&typeof staySetGoal==="function") staySetGoal(kid,key,afPace.goalDate); }catch(e){}   // 🎯 STAYONTRACK: the Add steps' goal date — its one leaf
   ceBuildOpen=kid+"|"+key; cbKid=kid; cbSubjKey=key; cbForm=cbDefaultForm(kid,key); cbPreviewRes=null;   // today's arming, line for line
   const p=afPace||{};
   if(p.targetDate){ cbForm.mode="targetDate"; cbForm.targetDate=p.targetDate; }   // the card's Finish by a date, chosen before the first lay-out
@@ -40805,8 +40805,10 @@ function afSheetHTML(kid,f,col){
       if(f.tracking!=="daily"){
         h+=L("Finish by <span style=\"font-weight:400;color:var(--muted)\">(optional)</span>")+'<input type="date" class="ce-sheet-input" value="'+esc(p.targetDate||"")+'" onchange="afSet(\'targetDate\',this.value)">';
         h+=H(p.targetDate?'The app works out how many times a week it needs to finish by then.':'Blank = '+f.timesPerWeek+' a week on the days above, until it’s done.');
+        if(!p.targetDate){   // 🎯 FINISHGOAL: with a Finish by, that date is the goal — one date
         h+=L("\u{1F3AF} Goal date <span style=\"font-weight:400;color:var(--muted)\">(optional — the day you want it finished by)</span>")+'<input type="date" class="ce-sheet-input" value="'+esc(p.goalDate||"")+'" onchange="afSet(\'goalDate\',this.value)">';   // 🎯 STAYONTRACK
         h+=H('It never changes the schedule. \u{1F3AF} Stay on track on Mom’s Day says when the subject slips past it.');
+        }else h+=H('\u{1F3AF} Stay on track on Mom’s Day uses this date as the goal.');
       }
       if(!(typeof csmSimple==="function"&&csmSimple())){   // CURRSIMPLE: More options (step 3) is under Show everything
       h+='<div style="margin-top:12px"><button onclick="afMore=!afMore;ceRenderAddSheet()" style="border:none;background:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:0">More options '+(afMore?"▴":"▾")+'</button></div>';
@@ -70607,12 +70609,23 @@ function stayWords(o){
 }
 // ── the app's own data ──
 function _staySubj(kid,sk){ return ((((typeof currData!=="undefined"&&currData)||{}).subjects||{})[kid]||{})[sk]||null; }
-// the goal: her own date; else a "Finish by" subject's own date; "" = none
+// the goal: a "Finish by" subject's own date; else her goal date; "" = none
+// FINISHGOAL (Andrew's choice 2026-12-15, "Finish by is the goal"): a subject paced by "Finish by" (pacing.targetDate — the
+// "Finish by a date" pace, or a page book that re-averages toward its date) has ONE date. Its Finish-by date IS its goal: the
+// subject card and the Add steps show no second 🎯 date for it, a goalDate saved on it earlier is not read (and not deleted),
+// and "move the goal date" moves Finish by through the card's own door (rlSet "pacing/targetDate" — exactly what her typing a
+// new Finish by on the card does), so the app eases the pace to match instead of still cramming toward the old date. Before:
+// two 🎯 dates sat back to back, moving the goal left Finish by where it was, and a page book with a Finish-by date was listed
+// as "no goal date yet". Nothing in the scheduler's own code changes.
+function stayFinishBy(kid,sk){
+  const s=_staySubj(kid,sk); if(!s) return ""; const p=s.pacing||{};
+  return ((p.mode==="targetDate"||p.mode==="pages")&&_stayIso(p.targetDate))?String(p.targetDate):"";
+}
 function stayGoal(kid,sk){
   const s=_staySubj(kid,sk); if(!s) return "";
+  const fb=stayFinishBy(kid,sk); if(fb) return fb;   // FINISHGOAL: one date
   if(_stayIso(s.goalDate)) return String(s.goalDate);
-  if(s.goalDate==="none") return "";
-  const p=s.pacing||{}; return (p.mode==="targetDate"&&_stayIso(p.targetDate))?String(p.targetDate):"";
+  return "";
 }
 // a subject a goal date means something for: running, sequenced, laid out by the Builder
 function stayCan(kid,sk){
@@ -70741,6 +70754,7 @@ function stayScan(){
 function staySetGoal(kid,sk,val){
   if(!(typeof momHere==="function"&&momHere())) return false;
   const s=_staySubj(kid,sk); if(!s) return false;
+  if(stayFinishBy(kid,sk)) return false;   // FINISHGOAL: its Finish-by date is the goal — no second date is saved
   const v=_stayIso(val)?String(val):(val==="none"?"none":null);
   if(v) s.goalDate=v; else delete s.goalDate;
   currData.lastEdit=new Date().toISOString();
@@ -70774,7 +70788,12 @@ function stayApply(kid,sk,id){
   stayPick=null;
   if(!o){ if(typeof gwShowToast==="function") gwShowToast("The schedule just changed — look at the choices again."); if(typeof renderAll==="function") renderAll(); return false; }
   const k=kid+"|"+sk;
-  if(o.id==="move"){
+  if(o.id==="move"&&stayFinishBy(kid,sk)){   // FINISHGOAL: the card's own Finish-by door — the pace eases and this week follows
+    const fbWas=stayFinishBy(kid,sk);
+    if(typeof rlSet!=="function"||typeof db==="undefined"||!db) return false;
+    rlSet(kid,sk,"pacing/targetDate",o.end,true);
+    _staySaid[k]={at:Date.now(),text:st.name+": Finish by is now "+stayFmt(o.end)+" \u2014 the pace eases to match.",dates:[],fbWas:fbWas};
+  }else if(o.id==="move"){
     const was=_staySubj(kid,sk).goalDate;
     if(!staySetGoal(kid,sk,o.end)) return false;
     _staySaid[k]={at:Date.now(),text:st.name+": the goal date is now "+stayFmt(o.end)+".",dates:[],goalWas:(was===undefined?null:was)};
@@ -70808,7 +70827,8 @@ function stayUndo(kid,sk){
     if(r.sunOn&&typeof stWrite==="function"&&typeof sucOn==="function"&&sucOn(kid)){ const u={}; u["config/rules/sundayCatchup/"+kid]=null; stWrite(u); }   // STAYSUN: the switch this button turned on goes back off
     try{ if(typeof _sucMemo!=="undefined") _sucMemo={key:null,tasks:null,set:null}; }catch(e){}
     if(_stayThisWeek(r.dates.filter(function(d){ return new Date(d+"T12:00:00Z").getUTCDay()!==0; }))&&typeof _rlwCurrDoor==="function"){ const s=_staySubj(kid,sk)||{}; _rlwCurrDoor("\u{1F3AF} "+(s.display||sk)+": extra day taken back",[{kid:kid,sk:sk}],[],{toast:false}); }
-  }else if(r.goalWas!==undefined) staySetGoal(kid,sk,r.goalWas);
+  }else if(r.fbWas){ if(typeof rlSet==="function"&&stayFinishBy(kid,sk)) rlSet(kid,sk,"pacing/targetDate",r.fbWas,true); }   // FINISHGOAL: Finish by goes back
+  else if(r.goalWas!==undefined) staySetGoal(kid,sk,r.goalWas);
   _stayBump++; if(typeof renderAll==="function") renderAll();
   return true;
 }
@@ -70855,6 +70875,7 @@ function stayHomeHTML(){
           const what=o.id==="sun"?'Show the next '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>, and add one extra '+esc(st.name)+' day on <b>'+esc(stayFmt(o.dates[1],true))+'</b> so the week still gains a lesson? What is not done Sunday stays on its own day.'+((typeof sucOn==="function"&&sucOn(st.kid))?'':' This switches on Sunday catch-up for '+esc(cap(st.kid))+' (Settings \u25B8 School Day Times), so a Sunday also shows anything of '+esc(cap(st.kid))+'\u2019s carried from the week before. You can switch it off there any time.')
             :o.id==="dbl"?'Add a second '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>?'
             :o.id==="sat"?'Add one '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>?'+(staySatOn()?'':' Saturday is switched on for this week'+(brings.length?', which also puts these on Saturday: '+esc(brings.join(', '))+'.':'.'))
+            :(o.id==="move"&&stayFinishBy(st.kid,st.sk))?'Move Finish by to <b>'+esc(stayFmt(o.end))+'</b>? The app eases the pace to match, so lessons from today on may move.'   // FINISHGOAL
             :o.id==="move"?'Move the goal date to <b>'+esc(stayFmt(o.end))+'</b>? Nothing on the calendar changes.'
             :'Add '+(o.dates.length===1?'one extra '+esc(st.name)+' day':o.dates.length+' extra '+esc(st.name)+' days')+' to the calendar: <b>'+o.dates.map(function(d){ return esc(stayFmt(d,true)); }).join(', ')+'</b>?';
           h+='<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#134e4a">'+what+'<div style="display:flex;gap:8px;margin-top:8px"><button onclick="stayApply('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:none;background:#0f766e;color:#fff">Yes, do it</button><button onclick="stayChoose('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Not now</button></div></div>';
@@ -70887,12 +70908,17 @@ function stayCardHTML(kid,sk){
     const J=(typeof stJ==="function")?stJ:function(x){ return String(x).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); };
     const A="'"+esc(J(kid))+"','"+esc(J(sk))+"'";
     const own=_stayIso(s.goalDate)?String(s.goalDate):"", goal=stayGoal(kid,sk), st=stayCan(kid,sk)?stayState(kid,sk):null;
+    if(stayFinishBy(kid,sk)){   // FINISHGOAL: one date — no second box
+      let l2='Its Finish-by date ('+esc(stayFmt(goal))+') is the goal \u2014 change it above. ';
+      if(st&&st.over>0) l2+='<b style="color:#b45309">Now ends '+esc(stayFmt(st.end))+' \u2014 '+st.over+' lesson'+(st.over===1?'':'s')+' past it.</b> The ways to catch up are on Mom\u2019s Day \u25B8 \u{1F3AF} Stay on track.';
+      else if(st&&st.end) l2+='<span style="color:#15803d;font-weight:700">On track</span> \u2014 it ends '+esc(stayFmt(st.end))+'.';
+      return '<div class="ce-sheet-lbl">\u{1F3AF} Goal date</div><div style="font-size:10px;color:var(--muted);margin-top:4px">'+l2+'</div>';
+    }
     let h='<div class="ce-sheet-lbl">\u{1F3AF} Goal date <span style="font-weight:400;color:var(--muted)">(optional — the day you want this finished by)</span></div>';
     h+='<input type="date" class="ce-sheet-input" value="'+esc(own)+'" onchange="staySetGoal('+A+',this.value);ceRenderEditSheet()">';
     let line="";
     if(!goal) line='It never changes the schedule. With a goal, \u{1F3AF} Stay on track on Mom’s Day says when this slips past it and offers ways to catch up.'+((st&&st.end)?' It ends '+esc(stayFmt(st.end))+' now. <a href="#" onclick="staySetGoal('+A+',\''+st.end+'\');ceRenderEditSheet();return false">Use that date</a>':'');
     else{
-      if(!own) line='Using its Finish-by date ('+esc(stayFmt(goal))+') as the goal. ';
       if(st&&st.over>0) line+='<b style="color:#b45309">Now ends '+esc(stayFmt(st.end))+' — '+st.over+' lesson'+(st.over===1?'':'s')+' past the goal.</b> The ways to catch up are on Mom’s Day ▸ \u{1F3AF} Stay on track.';
       else if(st&&st.end) line+='<span style="color:#15803d;font-weight:700">On track</span> — it ends '+esc(stayFmt(st.end))+'.';
     }
