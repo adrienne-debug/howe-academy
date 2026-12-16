@@ -298,7 +298,7 @@ function world(o) {
   ok("subject card: the goal box holds her date and says how far past", /value="2026-12-30"/.test(h) && /Now ends Jan 6 — 2 lessons past the goal/.test(h) && /staySetGoal\('lincoln','phonics',this\.value\)/.test(h));
   h = e.stayCardHTML("lincoln", "math");
   ok("subject card, no goal: empty box, what it is for, 'Use that date'", /value=""/.test(h) && /never changes the schedule/.test(h) && /staySetGoal\('lincoln','math','2027-01-05'\)/.test(h));
-  ok("subject card: a Finish-by subject says which date is the goal", /Using its Finish-by date \(Jan 8\) as the goal/.test(e.stayCardHTML("lincoln", "latin")));
+  ok("subject card: a Finish-by subject says its Finish-by date is the goal, with no second date box (FINISHGOAL)", /Its Finish-by date \(Jan 8\) is the goal/.test(e.stayCardHTML("lincoln", "latin")) && !/<input/.test(e.stayCardHTML("lincoln", "latin")) && /1 lesson past it/.test(e.stayCardHTML("lincoln", "latin")));
   ok("subject card: on track", /On track/.test(world().stayCardHTML("lucy", "read")));
   ok("subject card: a daily has no goal box", e.stayCardHTML("lincoln", "typing") === "");
 }
@@ -436,6 +436,33 @@ function world2(o) {
   ok("Sunday: no marks → exactly what Sunday catch-up picked before", eq(mk({}, { lincoln: true }), []) && mk({}, {}) === null);
   ok("Sunday: no kid switched on → nothing, marks or not (her 'Catch-up only' switch still rules)", mk(marks, {}) === null);
   ok("the Sunday block carries exactly three tagged STAYSUN lines", (sun.match(/\/\/ 🎯 STAYSUN/g) || []).length === 3);
+}
+
+// ── H. FINISHGOAL (Andrew's choice 2026-12-15): Finish by is the goal ─────────────────────────────────────────────
+console.log("H. Finish by is the goal");
+{
+  const e = world(); e.rl = []; e.rlSet = (kid, sk, field, val, relay) => { e.rl.push({ kid, sk, field, val, relay }); const s = e.currData.subjects[kid][sk]; s.pacing[field.split("/")[1]] = val; e.currData.lastEdit = "e" + e.rl.length + "x"; };
+  const L = e.currData.subjects.lincoln.latin;
+  ok("one date: Finish by wins over a goal date saved on the subject earlier, which is left as it is", (L.goalDate = "2027-02-01", e.stayGoal("lincoln", "latin") === "2027-01-08" && L.goalDate === "2027-02-01"));
+  delete L.goalDate;
+  ok("a goal date is not saved on a Finish-by subject (no write)", e.staySetGoal("lincoln", "latin", "2027-02-02") === false && L.goalDate === undefined && e.writes.length === 0);
+  ok("the card's question says Finish by moves and the pace eases", (e.stayToggle("lincoln", "latin"), e.stayChoose("lincoln", "latin", "move"), /Move Finish by to <b>Jan 11<\/b>\? The app eases the pace to match/.test(e.stayHomeHTML())));
+  ok("Yes on 'move' goes through the card's own Finish-by door, once", e.stayApply("lincoln", "latin", "move") === true && eq(e.rl, [{ kid: "lincoln", sk: "latin", field: "pacing/targetDate", val: "2027-01-11", relay: true }]));
+  ok("…and writes nothing else: no goalDate leaf, no ➕ day", e.writes.length === 0 && e.overrideCalls.length === 0 && L.goalDate === undefined);
+  ok("the goal follows: Finish by is now Jan 11 and the subject is back on track", e.stayGoal("lincoln", "latin") === "2027-01-11" && e.stayState("lincoln", "latin").over === 0);
+  ok("the card says so and offers Undo", /Latin: Finish by is now Jan 11/.test(e.stayHomeHTML()) && /stayUndo\('lincoln','latin'\)/.test(e.stayHomeHTML()));
+  ok("Undo puts Finish by back through the same door", e.stayUndo("lincoln", "latin") === true && eq(e.rl[1], { kid: "lincoln", sk: "latin", field: "pacing/targetDate", val: "2027-01-08", relay: true }) && e.stayGoal("lincoln", "latin") === "2027-01-08");
+}
+{
+  const e = world(); const S = e.currData.subjects.lincoln;
+  S.pagebook = { display: "Page book", planId: "p9", pacing: { mode: "pages", tpw: 3, targetDate: "2027-02-05", pages: { totalPages: 120 } } };
+  ok("a page book with a Finish-by date uses it as the goal, and is not listed as 'no goal date yet'", e.stayGoal("lincoln", "pagebook") === "2027-02-05" && !e.stayScan().noGoal.some(g => g.sk === "pagebook"));
+  ok("a page book with no Finish-by date is as before (her own goal date, or none)", (delete S.pagebook.pacing.targetDate, e.stayGoal("lincoln", "pagebook") === "" && (S.pagebook.goalDate = "2027-03-03", e.stayGoal("lincoln", "pagebook") === "2027-03-03")));
+  ok("an 'until a date' or times-a-week subject never reads a stray targetDate", (S.math.pacing.targetDate = "2027-01-01", e.stayGoal("lincoln", "math") === ""));
+  ok("not Mom: 'move' on a Finish-by subject does nothing", (() => { const n = world({ mom: false }); n.rl = []; n.rlSet = () => n.rl.push(1); return n.stayApply("lincoln", "latin", "move") === false && n.rl.length === 0; })());
+  ok("no database yet: 'move' on a Finish-by subject does nothing and says nothing was done", (() => { const n = world(); n.rl = []; n.rlSet = () => n.rl.push(1); n.db = null; return n.stayApply("lincoln", "latin", "move") === false && n.rl.length === 0 && !/Finish by is now/.test(n.stayHomeHTML()); })());
+  ok("Add steps: with a Finish by typed, no second Goal date box, and no goalDate is saved", /if\(!p\.targetDate\)\{[^\n]*\n\s*h\+=L\("\\u\{1F3AF\} Goal date/.test(src) && src.indexOf("if((afPace||{}).goalDate&&!(afPace||{}).targetDate&&typeof staySetGoal===\"function\") staySetGoal(kid,key,afPace.goalDate);") >= 0);
+  ok("the scheduler's own blocks are untouched by this: no stayFinishBy in them", ["// PROJ_START|// PROJ_END", "// PGAUTO_START|// PGAUTO_END", "// REPROJ_START|// REPROJ_END"].every(p => { const [x, y] = p.split("|"); const i = src.indexOf(x), j = src.indexOf(y); return i >= 0 && j > i && !/stayFinishBy|goalDate/.test(src.slice(i, j)); }));
 }
 
 // ── F. Saturday school every week (STAYSATWK) ─────────────────────────────────────────────
