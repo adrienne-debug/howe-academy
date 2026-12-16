@@ -1425,7 +1425,7 @@ function anTagRow(id,mom,ids){ const j=hhJobs()[id], cur=anTagsOf(j), g=cur.leng
 // ── one animal's page: 🔴 Now · 📝 To do · 📅 Schedule ──
 function anAnimalHTML(aid){ const T=anToday(), n=anNow(aid,T), a=anList()[aid];
   let h=anCard('🔴 Now · '+esc(anName(aid))+anDoneChip(n,T),n.length?n.map(function(id){ return anNowRow(id,T[id]); }).join(''):anMuted('Nothing for '+esc(a.name)+' today.'+(anOf(aid).length?'':' Tag its chores on 🐾 All animals.')));
-  return h+anTodoHTML(aid)+anSchedHTML(aid); }
+  return h+anTodoHTML(aid)/*DUTYANIM*/+((typeof dutyAnimalHTML==="function")?dutyAnimalHTML(aid):'')/*DUTYANIM_*/+anSchedHTML(aid); }   // DUTYANIM (duty.js): this animal's rotating duties
 function anTdIds(aid){ const J=hhJobs(), t=_hhIsoLocal(Date.now()), grp=function(j){ return (j.hold||j.status==="retired")?0:1; };
   return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&j.area==="animals"&&anHas(j,aid)&&(j.status!=="retired"||rtdTicked(j,t)); })
     .sort(function(a,b){ const A=J[a], B=J[b]; return (grp(A)-grp(B))||String(A.from||"").localeCompare(String(B.from||""))||((A.ts||0)-(B.ts||0))||(a<b?-1:1); }); }
