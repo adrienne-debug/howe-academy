@@ -12140,42 +12140,51 @@ function evGoLines(t){ return String(t==null?"":t).split(/\r?\n|,/).map(l=>l.tri
 function evGoKey(s){ let h=5381; s=String(s||"").toLowerCase(); for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return "g"+h.toString(36); }
 function evGoKids(e){ const g=e&&e.go; if(!g) return []; let ks=(e.who&&e.who!=="family")?[e.who]:ROSTER.slice();
   if(typeof g.who==="string") { const w=g.who.split(","); ks=ks.filter(k=>w.indexOf(k)>=0); } return ks.filter(k=>ROSTER.indexOf(k)>=0); }
-function evGoList(e,kid){ if(evGoKids(e).indexOf(kid)<0) return []; const seen={}, out=[];
+// GROWN-UPS (his ask 2026-12-16: "does the checklist also apply to mom and dad if needed" → "go"): go.adults:"mom,dad" — off
+// unless ticked on the event, whoever the event is for. They get the shared lines + their own extras (go.extra.mom / .dad), ticks
+// at goDone/mom|dad/<key>; each sees theirs as the same card at the top of their own 🏡 My day (Mom's Day, Dad's Day).
+const EVGO_ADULTS=["mom","dad"];
+function evGoAdults(e){ const g=e&&e.go; if(!g||typeof g.adults!=="string") return []; const w=g.adults.split(","); return EVGO_ADULTS.filter(a=>w.indexOf(a)>=0); }
+function evGoWho(e){ return evGoKids(e).concat(evGoAdults(e)); }   // everyone with a list: the kids going, then the grown-ups ticked
+function _evGoPerson(k){ return ROSTER.indexOf(k)>=0||EVGO_ADULTS.indexOf(k)>=0; }
+function evGoList(e,kid){ if(evGoWho(e).indexOf(kid)<0) return []; const seen={}, out=[];
   evGoLines(e.go.all).concat(evGoLines((e.go.extra||{})[kid])).forEach(l=>{ const k=evGoKey(l); if(!seen[k]){ seen[k]=1; out.push(l); } }); return out.slice(0,12); }
 function evGoIsDone(e,kid,line){ const d=e&&e.goDone&&e.goDone[kid]; return !!(d&&d[evGoKey(line)]); }
 function evGoCount(e,kid){ const ls=evGoList(e,kid); return {n:ls.length,d:ls.filter(l=>evGoIsDone(e,kid,l)).length}; }
 function _evGoId(s){ return /^[\w-]{1,80}$/.test(String(s||"")); }
 // the kid's card(s) for that date — one per event that has a list for them
-function evGoHTML(iso,kid){ let h=''; if(!iso||ROSTER.indexOf(kid)<0) return h;
-  try{ calEventsOn(iso,kid).forEach(e=>{ const ls=evGoList(e,kid); if(!ls.length||!_evGoId(e.id)) return;
+function evGoHTML(iso,kid){ let h=''; if(!iso||!_evGoPerson(kid)) return h;
+  try{ calEventsOn(iso,ROSTER.indexOf(kid)>=0?kid:"all").forEach(e=>{ const ls=evGoList(e,kid); if(!ls.length||!_evGoId(e.id)) return;
     const c=evGoCount(e,kid), all=c.d===c.n, lv=(typeof evLeave==="function")?evLeave(e):null, t=evMin(e.time);
     h+='<div class="ev-go'+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(all?'✅ Ready to go!':'🚪 Before we leave')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (lv!=null?' · leave by '+fromMin(lv):(t!=null?' · '+fromMin(t):''))+'</span><b>'+c.d+'/'+c.n+'</b></div>'+
       ls.map(l=>{ const d=evGoIsDone(e,kid,l); return '<button class="ev-go-it'+(d?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+kid+'\',\''+evGoKey(l)+'\')">'+(d?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }); }catch(x){}
   return h; }
 // the grown-ups' line on the event's row: each kid going, how far along
-function evGoSum(e){ const ks=evGoKids(e).filter(k=>evGoList(e,k).length); if(!ks.length) return '';
+function evGoSum(e){ const ks=evGoWho(e).filter(k=>evGoList(e,k).length); if(!ks.length) return '';
   return '<div class="ev-go-sum">🚪 '+ks.map(k=>{ const c=evGoCount(e,k); return esc(cap(k))+' '+(c.d===c.n?'✅':c.d+'/'+c.n); }).join(' · ')+'</div>'; }
 // a tap: one targeted write; this device's mirror first, the listener confirms
-function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||ROSTER.indexOf(kid)<0) return;
+function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||!_evGoPerson(kid)) return;
   const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line) return;
   const now=!evGoIsDone(e,kid,line), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
   e.goDone=e.goDone||{}; e.goDone[kid]=e.goDone[kid]||{}; if(now) e.goDone[kid][key]=true; else delete e.goDone[kid][key];
   if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); }
   renderAll(); }
 // the form: one shared box, then who's going and a kid's own extras folded away
-function evGoFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const g=(ex&&ex.go)||{}, w=(typeof g.who==="string")?g.who.split(","):null, xt=g.extra||{};
-  const open=!!(w||Object.keys(xt).length);
+function evGoFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const g=(ex&&ex.go)||{}, w=(typeof g.who==="string")?g.who.split(","):null, xt=g.extra||{}, ad=evGoAdults(ex);
+  const open=!!(w||Object.keys(xt).length||ad.length);
+  const row=(k,on,last)=>'<div class="gcal-form-row"'+(last?' style="border-top:1px dashed var(--border);padding-top:6px"':'')+'><label style="width:auto;min-width:90px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-go-in-'+k+'"'+(on?' checked':'')+'> '+esc(cap(k))+'</label>'+
+      '<input type="text" id="cal-ev-go-x-'+k+'" maxlength="300" placeholder="just for '+esc(cap(k))+', commas between" value="'+esc(evGoLines(xt[k]).join(", "))+'"></div>';
   return '<div class="gcal-form-row" style="align-items:flex-start"><label>🚪 Before leaving</label><textarea id="cal-ev-go" rows="3" maxlength="800" placeholder="What each kid does before you go, one a line:&#10;Shoes on&#10;Water bottle&#10;Bathroom" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+esc(evGoLines(g.all).join("\n"))+'</textarea></div>'+
-    '<details class="ev-go-kids"'+(open?' open':'')+'><summary>Who’s going · extras for one kid</summary>'+
-    ROSTER.map(k=>'<div class="gcal-form-row"><label style="width:auto;min-width:90px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-go-in-'+k+'"'+(!w||w.indexOf(k)>=0?' checked':'')+'> '+esc(cap(k))+'</label>'+
-      '<input type="text" id="cal-ev-go-x-'+k+'" maxlength="300" placeholder="just for '+esc(cap(k))+', commas between" value="'+esc(evGoLines(xt[k]).join(", "))+'"></div>').join('')+
-    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap.</div></details>'; }
+    '<details class="ev-go-kids"'+(open?' open':'')+'><summary>Who’s going · extras for one person</summary>'+
+    ROSTER.map(k=>row(k,!w||w.indexOf(k)>=0)).join('')+EVGO_ADULTS.map((a,i)=>row(a,ad.indexOf(a)>=0,i===0)).join('')+
+    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap. Mom and Dad only when ticked, at the top of their 🏡 My day.</div></details>'; }
 // the form onto the record about to be saved; no box here (another lens) → what the event had stays. Ticks always stay.
 function evGoEntry(entry,was){ const box=document.getElementById("cal-ev-go");
   if(box&&(momHere()||_kioskD())){ const go={}, all=evGoLines(box.value).join("\n"); if(all) go.all=all;
     const going=ROSTER.filter(k=>{ const c=document.getElementById("cal-ev-go-in-"+k); return !c||c.checked; }); if(going.length<ROSTER.length) go.who=going.join(",");
-    ROSTER.forEach(k=>{ const x=document.getElementById("cal-ev-go-x-"+k), v=x?evGoLines(x.value).join("\n"):""; if(v){ go.extra=go.extra||{}; go.extra[k]=v; } });
+    const ad=EVGO_ADULTS.filter(a=>{ const c=document.getElementById("cal-ev-go-in-"+a); return !!(c&&c.checked); }); if(ad.length) go.adults=ad.join(",");   // grown-ups: only when ticked
+    ROSTER.concat(EVGO_ADULTS).forEach(k=>{ const x=document.getElementById("cal-ev-go-x-"+k), v=x?evGoLines(x.value).join("\n"):""; if(v){ go.extra=go.extra||{}; go.extra[k]=v; } });
     if(go.all||go.extra) entry.go=go; }
   else if(was&&was.go) entry.go=JSON.parse(JSON.stringify(was.go));
   if(was&&was.goDone) entry.goDone=JSON.parse(JSON.stringify(was.goDone)); }
@@ -15291,6 +15300,7 @@ function renderDadsDay(el){
   // ── 👨 DADMYDAY: 🏡 My day — Mom's card, fed by HIS checklist (dadChores + dadday stamps), his to-do, the
   // Start-a-load box and his grocery add. ✎ Edit opens his full list (time of day · days · ✕) as a pop-up.
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"dad"):""; if(_go) h+='<div style="margin:10px 12px 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: his Before leaving list, when he's ticked on an event today
   try{ h+='<div style="margin:10px 12px">'+momDayStripHTML(iso,dn,"dad")+'</div>'; }catch(e){}
   if(ddManage){ try{ h+=ddPopHTML(iso,dn); }catch(e){} }
 
@@ -23578,6 +23588,7 @@ function renderMomsDay(el){
   try{ if(typeof ckHPreHTML==="function") h+=ckHPreHTML("mom"); }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
   try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour's list
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"mom"):""; if(_go) h+='<div style="margin:10px 0 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: her Before leaving list, when she's ticked on an event today
   try{ h+=momDayStripHTML(iso,today); }catch(e){}
   try{ h+=wsTaskHTML(); }catch(e){}   // 📋 From Adrienne — tap to answer, ✓ once sent
   try{ if(typeof stPendingHTML==="function") h+=stPendingHTML(); }catch(e){}   // 📝 spelling tests waiting to be graded
