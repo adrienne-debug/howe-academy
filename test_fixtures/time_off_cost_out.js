@@ -13,7 +13,8 @@ function out(s) {
   s = s.replace(/^      try\{ if\(typeof tocCheck==="function"\) tocCheck\(true\); \}catch\(e\)\{\}[^\n]*\n/m, "");
   s = s.replace(/^  try\{ if\(typeof tocNoteHTML==="function"\) h\+=tocNoteHTML\(\); \}catch\(e\)\{\}[^\n]*\n/m, "");
   s = s.replace(/^    try\{ if\(!kidWho&&typeof tocNoteHTML==="function"\) h\+=tocNoteHTML\(\); \}catch\(e\)\{\}[^\n]*\n/m, "");
-  if (/TIMEOFFCOST|tocCheck|tocNoteHTML/.test(s)) throw new Error("time_off_cost_out: the change was not found whole");
+  s = s.replace(/^    try\{ if\(!kidWho&&typeof tocPvSoon==="function"\) tocPvSoon\(\); \}catch\(e\)\{\}[^\n]*\n/m, "");   // the add form's preview (2026-12-16)
+  if (/TIMEOFFCOST|tocCheck|tocNoteHTML|tocPvSoon/.test(s)) throw new Error("time_off_cost_out: the change was not found whole");
   return s;
 }
 module.exports = { out, controlChain: "2026-12-15g" };   // "g": the newest of the day — taken out before STAYONTRACK (its Mom's Day line sits right above that one)
