@@ -88,6 +88,7 @@ let CYCLE = { key:"follicular", day:5 };
 global.mwCycleInfo = () => CYCLE;
 global.mwTodayIso = () => TODAY;
 global.mpSubnav = v => '<div id="subnav" data-active="'+v+'"></div>';
+(0, eval)(src.slice(src.indexOf("// MOVEDTO_START"), src.indexOf("// MOVEDTO_END")));   // MOVEDTO: the real Kids today chip (no end dates in this world → "to catch up")
 (0, eval)(src.slice(src.indexOf("// MDBANNER_START"), src.indexOf("// MDBANNER_END")));   // MDBANNER: the real shared banner (Home Base draws it too, 2026-10-24)
 let prepCalls = 0, weighCalls = 0;
 global.renderMPPrep = () => { prepCalls++; };
@@ -152,7 +153,7 @@ const M = new Function(block + `; return {stpAskGo:(typeof stpAskGo==="function"
   ok("cascade mirror excluded", !h.includes("Cascade mirror"), null);
   ok("non-mom task excluded", !h.includes("Solo math"), null);
   ok("morning waiting lists Lincoln, Lucy", h.includes("Morning routine not done") && h.includes("Lincoln, Lucy"), null);
-  ok("behind chip: 2 behind + subjects", h.includes("2 behind: Math, LA"), null);
+  ok("catch-up chip names the subjects, never says 'behind', never red (MOVEDTO)", h.includes("Math to catch up \u00b7 LA to catch up") && !/\d behind/.test(h) && !h.includes("#ef4444\">2"), null);
   ok("ahead chip", h.includes("On track · 1 ahead"), null);
   ok("plain on-track chip", h.includes(">On track<"), null);
   ok("pace throw → no chip, kid still renders", h.includes("Julian"), null);
