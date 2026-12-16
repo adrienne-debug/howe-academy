@@ -70399,7 +70399,7 @@ function gvEndInfo(kid,sk){
 }
 // The one small line under a column name ('' when there is nothing to say). Its own tap does nothing
 // extra — the whole header still opens the subject card as before.
-function gvEndLine(kid,sk){ const r=gvEndInfo(kid,sk); return r.text?'<span class="gv-end" style="color:'+r.color+'">'+esc(r.text)+'</span>':''; }
+function gvEndLine(kid,sk){ const r=gvEndInfo(kid,sk); return r.text?'<span class="gv-end" style="color:'+r.color+'">'+esc(r.text)+'</span>'+((typeof gvGoalLine==="function")?gvGoalLine(kid,sk):''):''; }   // 🎯 GRIDGOAL: the goal, on its own small line under "ends"
 // Earliest-ending column first; columns with no plan date keep their current order at the end.
 // A 🛤 lane column ends when its LAST book ends, so its key is the latest end among its members.
 // The lane HEADER's line follows the same rule (live 2026-10-15: Lincoln's Grammar lane read "ends
@@ -70418,6 +70418,35 @@ function gvEndSortCols(kid,cols,lanes){
     .map(function(x){ return x.ck; });
 }
 // GRIDEND_END
+// GRIDGOAL_START — 🎯 the subject's goal date under the Grid's "ends" line (Andrew's ask 2026-12-15: "walk the site and make sure
+// that it is connected and intertwined where it needs to be"). The Grid said "ends Jun 2 · 3 behind" and never named the goal,
+// while 🎯 Stay on track on Mom's Day said "Goal May 18 · 9 lessons over" — two numbers that read as if they disagreed ("behind" =
+// lessons missed against the plan so far, planPace; "over" = lessons that land after the goal). Now the goal sits right under the
+// end date, from the same reads the card uses (stayGoal, staySlots, stayOver on the Grid's own column): "goal May 18" in grey when the subject ends on or before it
+// or is 1–2 lessons over (the card's own quiet tone), amber "goal May 18 · 5 over" at 3 or more. Never red. No goal → no line;
+// a paused subject or one with no "ends" line → no line. Read-only: it writes nothing and the scheduler never reads it.
+// Test: test_grid_goal.js.
+let _ggCache={key:"",at:0,map:{}};
+function gvGoalInfo(kid,sk){
+  const z={goal:"",over:0,text:"",color:""};
+  try{
+    if(typeof stayGoal!=="function"||typeof staySlots!=="function"||typeof stayOver!=="function") return z;
+    const goal=stayGoal(kid,sk); if(!goal) return z;
+    // once per subject per render key — the Grid repaints often, and the card's own stayState also weighs every free day
+    const ck=cbTodayISO()+"|"+String(((currData||{}).lastEdit)||"")+"|"+Object.keys((typeof checked!=="undefined"&&checked)||{}).length;
+    if(_ggCache.key!==ck||Date.now()-_ggCache.at>20000) _ggCache={key:ck,at:Date.now(),map:{}};
+    const mk=kid+"|"+sk+"|"+goal; if(_ggCache.map[mk]) return _ggCache.map[mk];
+    let over=0;
+    if((typeof stayCan!=="function"||stayCan(kid,sk))&&typeof gvDerivedColumn==="function"){
+      const d=gvDerivedColumn(kid,sk); if(d&&!d.err&&!d.blank&&!d.queued&&d.byDate) over=stayOver(staySlots(d.byDate,cbTodayISO()),goal)||0;   // the card's own count (_stayState)
+    }
+    const fmt=(typeof stayFmt==="function")?stayFmt:gvEndFmt;
+    const r={goal:goal,over:over,text:"goal "+fmt(goal)+(over>0?" \u00b7 "+over+" over":""),color:over>=3?"#b45309":"var(--muted)"};
+    _ggCache.map[mk]=r; return r;
+  }catch(e){ return z; }
+}
+function gvGoalLine(kid,sk){ const g=gvGoalInfo(kid,sk); return g.text?'<span class="gv-end gv-goal" style="color:'+g.color+'">'+esc(g.text)+'</span>':''; }
+// GRIDGOAL_END
 // STAYONTRACK_START — 🎯 STAY ON TRACK (Andrew's ask 2026-12-15, after the phonics "ends May 18" report the same day: "if things
 // move, because of a sickness, because we move vacations, or because we add things and we have an initial goal date, set in the
 // subject … a little pop-up … that would say, stay on track … okay, this one got behind. A simple fix would be let's add one extra
