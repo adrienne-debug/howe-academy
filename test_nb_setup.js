@@ -149,7 +149,8 @@ console.log("(e) the notebook after the tap");
   const out = N.generate("tay", { nbKidName: "Tay", kidName: "Tay", grade: "7th Grade", weekNum: "week16", weekDates: "Dec 14–18, 2026", weekData: { dates: DATES, tasks: [] }, extraPages: {}, ladders: ladders });
   const labels = (out.student.match(/<div class="page-label">[^<]*/g) || []).map((s) => s.replace('<div class="page-label">', ""));
   ok("a daily page for each of the five school days", labels.filter((l) => / — Daily page$/.test(l)).length === 5, labels);
-  ok("a Daily skills page for each day, the reading pages, Number thinking and Thinking puzzles", labels.filter((l) => / — Daily skills$/.test(l)).length === 5 && labels.filter((l) => /^Read and Answer/.test(l)).length === 2 && labels.some((l) => /^Number Thinking/.test(l)) && labels.some((l) => /^Thinking puzzles/.test(l)), labels);
+  // ☀️ NBDAYWORK (2026-12-15): the day's practice sits ON the daily page now — no separate Daily skills, Number Thinking or Thinking puzzles page.
+  ok("each daily page carries the day's practice (two questions); the reading pages stay; no separate skills, number or puzzles page", (out.student.match(/Today’s practice — two questions/g) || []).length === 5 && labels.filter((l) => /^Read and Answer/.test(l)).length === 2 && !labels.some((l) => / — Daily skills$/.test(l) || /^Number Thinking/.test(l) || /^Thinking puzzles/.test(l)), labels);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
