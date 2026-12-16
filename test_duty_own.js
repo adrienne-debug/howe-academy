@@ -152,8 +152,8 @@ console.log("\n── E · nothing else moved ──");
   ok("another family: no rows, no screen, no door, no write", o.run("dutyKidHTML('lincoln')") === "" && o.run("dutyEdOpen('__new')") === false && o.run("dutyEdHTML()") === "" && o.run("dutyParentHTML('mom','2026-12-17')") === "" && o.writes.length === 0);
   ok("house.js: one marked chip on ＋ Add a chore ▸ How often, behind typeof", (HJS.match(/\/\*DUTYOWN\*\//g) || []).length === 1 && /typeof dutyEdOpen==="function"&&typeof dutyOn==="function"&&dutyOn\(\)\)\?_hcChip\(false,"🔁 Rotating duty","hcClose\(\);dutyEdOpen\('__new'\)"\)/.test(HJS));
   const blk = DJS.slice(DJS.indexOf("// DUTYOWN_START"), DJS.indexOf("// DUTYOWN_END"));
-  ok("the block is marked, and every database write in it is one duty's own path", blk.length > 1000 && (blk.match(/db\.ref\(/g) || []).length === 4 && (blk.match(/db\.ref\("household\/duties\/"\+id/g) || []).length === 4);
-  ok("every write waits for a real database and no dry run", (blk.match(/if\(dutyEdLive\(\)\) db\.ref\(/g) || []).length === 4 && /function dutyEdLive\(\)\{ return typeof db!=="undefined"&&db&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(blk));
+  ok("the block is marked, and every database write in it is one duty's own path", blk.length > 1000 && (blk.match(/db\.ref\(/g) || []).length >= 4 && (blk.match(/db\.ref\("household\/duties\/"\+id/g) || []).length === (blk.match(/db\.ref\(/g) || []).length);   // DUTYBASE (2026-12-16) added its own, to the same kind of path
+  ok("every write waits for a real database and no dry run", (blk.match(/if\(dutyEdLive\(\)\) db\.ref\(/g) || []).length === (blk.match(/db\.ref\(/g) || []).length && /function dutyEdLive\(\)\{ return typeof db!=="undefined"&&db&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(blk));
   ok("the box keeps its scroll place across a tap", /top=b\?\(b\.scrollTop\|\|0\):0; host\.innerHTML=dutyEdHTML\(\);[^\n]*n\.scrollTop=top/.test(blk));
   ok("no shuffle emoji; no confirm/alert pop-ups", DJS.indexOf("\u{1F500}") < 0 && !/\b(confirm|alert|prompt)\(/.test(blk)); }
 
