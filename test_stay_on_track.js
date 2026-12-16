@@ -484,6 +484,69 @@ console.log("F. Saturday school every week (STAYSATWK)");
   ok("the scheduler never reads the leaf", (src.match(/staySat\b/g) || []).length === (code.match(/staySat\b/g) || []).length);
 }
 
+// ── G. a longer school day (STAYLONG) ─────────────────────────────────────────────────────
+console.log("G. a longer school day (STAYLONG)");
+{
+  const e = mkEnv();
+  const s1 = ["2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23", "2026-12-28"];
+  const p = e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", free: [], full: ["2026-12-14", "2026-12-17", "2026-12-22", "2026-12-24", "2026-12-29", "2026-12-18"], longMin: 20 });
+  const L = p.options.find(o => o.id === "longer");
+  ok("full days before the last-but-one sitting count; past days, its own days and later days do not", !!L && L.opens === 2 && L.min === 20 && !L.star && !L.fixes && eq(p.options.map(o => o.id), ["longer", "move"]), L);
+  ok("words: a longer day", e.stayWords(L) === "A longer school day — 20 more minutes makes room on 2 more days" && /on 1 more day$/.test(e.stayWords(Object.assign({}, L, { opens: 1 }))), e.stayWords(L));
+  ok("no full day in the way, or no minutes given: not offered", !e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", free: [], full: [], longMin: 20 }).options.some(o => o.id === "longer") && !e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", free: [], full: ["2026-12-17"] }).options.some(o => o.id === "longer"));
+  ok("a class is never offered a longer day", !e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", canAdd: false, full: ["2026-12-17"], longMin: 20 }).options.some(o => o.id === "longer"));
+}
+function world3(o) {
+  o = o || {};
+  const e = world(Object.assign({ dayCap: o.cap === undefined ? 100 : o.cap }, o));
+  e.rulesData = { schoolDay: o.schoolDay || {} }; e.stWrites = []; if (o.own) e.currData.dayCap = { lincoln: o.own };
+  e.toMin = t => { const m = /^(\d+):(\d+) (AM|PM)$/.exec(String(t)); return m ? (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2] : null; };
+  e.fromMin = m => { let h = Math.floor(m / 60); const mn = m % 60, ap = h >= 12 ? "PM" : "AM"; if (h === 0) h = 12; else if (h > 12) h -= 12; return h + ":" + String(mn).padStart(2, "0") + " " + ap; };
+  e.cbDayCapDefault = () => (e.toMin(e.rulesData.schoolDay.defaultEnd || "4:15 PM") - 600) - 60;   // 10:00 start, an hour's lunch
+  e.cbDayCap = () => (e.currData.dayCap || {}).lincoln || e.cbDayCapDefault();
+  e.stWrite = u => { if (!e.mom) return false; e.stWrites.push(JSON.parse(JSON.stringify(u))); if (e.dry) return true;
+    Object.keys(u).forEach(p => { if (p === "curriculum/dayCap/lincoln") { if (u[p] == null) { delete (e.currData.dayCap || {}).lincoln; } else { (e.currData.dayCap = e.currData.dayCap || {}).lincoln = u[p]; } }
+      if (p === "config/rules/schoolDay/defaultEnd") { if (u[p] == null) delete e.rulesData.schoolDay.defaultEnd; else e.rulesData.schoolDay.defaultEnd = u[p]; } }); return true; };
+  e._rlwKidPairs = k => [{ kid: k, sk: "phonics" }, { kid: k, sk: "math" }]; e._rlwWas = p => ({ p, was: (e.currData.dayCap || {}).lincoln });
+  return e;
+}
+{
+  // Lincoln has her own limit of 65 minutes a day; Phonics is 20 → Thu Dec 17 (50 used) is full, Dec 24 (45) fits
+  const e = world3({ own: 65 });
+  const st = e.stayState("lincoln", "phonics"); const L = st.options.find(o => o.id === "longer");
+  ok("her own limit makes days full: a longer day is offered and counts them", !!L && L.opens >= 1 && L.min === 20, st.options.map(o => o.id + ":" + (o.opens || "")));
+  ok("her own limit, and the longer day still fits inside school hours: only her limit would change", eq(e.stayLongInfo("lincoln", "phonics"), { min: 20, capWas: 65, capNew: 85, endWas: "", endNew: "" }), e.stayLongInfo("lincoln", "phonics"));
+  e.stayToggle("lincoln", "phonics"); e.stayChoose("lincoln", "phonics", "longer");
+  let h = e.stayHomeHTML();
+  ok("it asks first and says nothing changes for anyone else", /Let Lincoln’s school day hold <b>20 more minutes<\/b> of lessons\? School still ends at the same time, and nothing changes for anyone else\./.test(h) && /It adds no lesson by itself/.test(h) && !e.stWrites.length);
+  ok("Yes: ONE targeted write of her limit (+ lastEdit), the kid's week re-laid with Undo, no lesson added", e.stayApply("lincoln", "phonics", "longer") === true && e.stWrites.length === 1 && e.stWrites[0]["curriculum/dayCap/lincoln"] === 85 && eq(Object.keys(e.stWrites[0]).sort(), ["curriculum/dayCap/lincoln", "curriculum/lastEdit"]) && e.doors.length === 1 && e.doors[0].pairs.length === 2 && e.doors[0].undo.length === 1 && !e.overrideCalls.length && !e.writes.length);
+  h = e.stayHomeHTML();
+  ok("the row stays open, it says what changed, with Undo", /Lincoln’s day holds 20 more minutes\. Any day that opened up is in Phonics’s options now\./.test(h) && /stayUndo\('lincoln','phonics'\)/.test(h) && /stayChoose\('lincoln','phonics'/.test(h));
+  ok("Undo: her limit is back to 65", e.stayUndo("lincoln", "phonics") && e.stWrites[1]["curriculum/dayCap/lincoln"] === 65 && e.currData.dayCap.lincoln === 65 && e.doors.length === 2);
+}
+{
+  // no limit of her own: the day is the school day (10:00–4:15 less lunch = 315). Make the days full with a low school end instead.
+  const e = world3({ schoolDay: { defaultEnd: "12:05 PM" } });   // 65 minutes a day
+  ok("no limit of her own: the school day's end would move, by the lesson's minutes", eq(e.stayLongInfo("lincoln", "phonics"), { min: 20, capWas: 0, capNew: 0, endWas: "12:05 PM", endNew: "12:25 PM", endFrom: "12:05 PM" }), e.stayLongInfo("lincoln", "phonics"));
+  e.stayToggle("lincoln", "phonics"); e.stayChoose("lincoln", "phonics", "longer");
+  ok("it asks first and says it is every school day for the whole family", /Move the end of the school day from <b>12:05 PM<\/b> to <b>12:25 PM<\/b>\? That is every school day, for the whole family/.test(e.stayHomeHTML()));
+  ok("Yes: ONE targeted write of Settings' School ends; her limit untouched", e.stayApply("lincoln", "phonics", "longer") && eq(e.stWrites, [{ "config/rules/schoolDay/defaultEnd": "12:25 PM" }]) && /School now ends at 12:25 PM\./.test(e.stayHomeHTML()));
+  ok("Undo: School ends is back", e.stayUndo("lincoln", "phonics") && eq(e.stWrites[1], { "config/rules/schoolDay/defaultEnd": "12:05 PM" }));
+  const f = world3({});   // Settings never set: the default 4:15 PM
+  f.rulesData.schoolDay = {};
+  ok("a default never set in Settings: 4:15 → 4:35, and Undo clears the leaf again", f.stayLongInfo("lincoln", "phonics").endNew === "4:35 PM" && f.stayLongInfo("lincoln", "phonics").endWas === "");
+  const g = world3({ own: 400 });   // her own limit is already the whole day and more
+  ok("her own limit at or past the school day: both rise together", eq([g.stayLongInfo("lincoln", "phonics").capNew, g.stayLongInfo("lincoln", "phonics").endNew], [420, "4:35 PM"]));
+  const late = world3({ schoolDay: { defaultEnd: "5:50 PM" } });
+  ok("never past 6:00 PM: not offered", late.stayLongInfo("lincoln", "phonics") === null && !late.stayState("lincoln", "phonics").options.some(o => o.id === "longer"));
+}
+{
+  const k = world3({ own: 65, mom: false });
+  ok("not Mom: nothing is written", !k.stayApply("lincoln", "phonics", "longer") && !k.stWrites.length);
+  ok("STAYLONG writes only through stWrite (no database call of its own)", !/db\.ref/.test(code.slice(code.indexOf("function stayLongInfo("), code.indexOf("// STAYSATWK: the standing choice"))));
+  ok("the scheduler's own code is not touched: no STAYLONG name outside the block", (src.match(/stayLong|STAYLONG/g) || []).length === (code.match(/stayLong|STAYLONG/g) || []).length);
+}
+
 // ── D. wiring ────────────────────────────────────────────────────────────────────────────
 console.log("D. wiring");
 {

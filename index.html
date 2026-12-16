@@ -70515,6 +70515,16 @@ function gvGoalLine(kid,sk){ const g=gvGoalInfo(kid,sk); return g.text?'<span cl
 //     in ONE leaf, curriculum/subjects/<kid>/<sk>/staySat = true. Nothing in the scheduler reads it and nothing is placed
 //     without her tap: each new week the card shows one line — "add this week's Saturday lesson?" — with Add it / Stop
 //     Saturdays; once the subject is back on track the line says so and offers to stop.
+//   · STAYLONG (his "yes start both" 2026-12-16, to "extend the school day"; his words 2026-12-15: "there could be options of
+//     like extend the school day if it becomes an issue"): a day is FULL when the kid's lesson minutes that day plus this
+//     lesson pass the kid's minutes-a-day limit (cbDayCap — her own number in curriculum/dayCap/<kid>, else the school day
+//     in Settings less lunch); the projection skips a full day. When full days are what stand in the way, the way "A longer
+//     school day" lifts that limit by this lesson's minutes, through the two settings she already has:
+//       · the kid has her own lower limit and the longer day still fits inside school hours → only curriculum/dayCap/<kid>
+//       · otherwise → Settings' "School ends" (config/rules/schoolDay/defaultEnd) moves later by those minutes, for every
+//         school day and the whole family (never past 6:00 PM), and the kid's own limit, if any, rises with it.
+//     The confirm says which. It adds no lesson: the days it opens show up as ordinary ways on the row. A weekday with its
+//     own finish time (overrides) keeps it. Undo puts both settings back.
 //       SIMPLE — a row opens to at most three ways (the starred one first) and "move the goal"; the rest are behind
 //       "More ways". TONE — never red, never a pop-up, no blame words: 1–2 lessons over is a quiet grey line with an outline
 //       button; 3–5 amber; 6+ adds "worth a plan when you're ready". The header only counts ("3 to look at").
@@ -70586,7 +70596,9 @@ function stayPlan(inp){
   if(d1) O.next=mk("next",[d1]);
   if(out.over>=2){ const ds=every(1); if(ds.length>=2) O.weekly=mk("weekly",ds); }
   if(out.over>=4){ const ds=every(2); if(ds.length>=3&&(!O.weekly||ds.length>O.weekly.dates.length||ds[ds.length-1]<O.weekly.dates[O.weekly.dates.length-1])) O.weekly2=mk("weekly2",ds); }
-  ["this","dbl","sat","satwk","sun","next","weekly","weekly2"].forEach(function(id){ if(O[id]) out.options.push(O[id]); });
+  { const fn=(inp.canAdd!==false&&(+inp.longMin>0))?(inp.full||[]).filter(function(d){ return _stayIso(d)&&d>=today&&d<prev&&!has[d]; }).length:0;   // STAYLONG: full days a longer day would open
+    if(fn){ O.longer={id:"longer",dates:[],end:end,left:out.over,fixes:false,star:false,opens:fn,min:+inp.longMin}; } }
+  ["this","dbl","sat","satwk","sun","next","weekly","weekly2","longer"].forEach(function(id){ if(O[id]) out.options.push(O[id]); });
   out.options.push({id:"move",dates:[],end:end,left:0,fixes:true,star:false});
   const pick=["this","weekly","next","weekly2","sat","dbl","sun"].map(function(id){ return O[id]&&O[id].fixes?O[id]:null; }).filter(Boolean)[0]||O.weekly2||O.weekly||null;
   if(pick) pick.star=true;
@@ -70621,6 +70633,7 @@ function stayWords(o){
   if(o.id==="satwk") return "Saturday school every week \u2014 one lesson each Saturday, about "+o.weeks+" weeks to catch up";
   if(o.id==="sat") return "Saturday school this week ("+stayFmt(o.dates[0],true)+")"+tail;
   if(o.id==="sun") return "Sunday school this week ("+stayFmt(o.dates[0],true)+")"+tail;
+  if(o.id==="longer") return "A longer school day \u2014 "+o.min+" more minutes makes room on "+o.opens+" more day"+(o.opens===1?"":"s");
   if(o.id==="weekly2") return "Two extra a week \u2014 "+o.dates.length+" extra days"+tail;
   return "One extra a week for "+o.dates.length+" weeks"+tail;
 }
@@ -70660,18 +70673,18 @@ function _stayState(kid,sk){
   const z={kid:kid,sk:sk,name:name,goal:goal,end:slots[slots.length-1],over:0,level:0,options:[]};
   if(!goal) return z;
   const canAdd=!(typeof fxIsClass==="function"&&fxIsClass(s));
-  const free=[];
+  const free=[], full=[]; const L=canAdd?stayLongInfo(kid,sk):null;
   if(canAdd&&typeof cbFutureRows==="function"){
     const cap=(typeof cbDayCap==="function")?(cbDayCap(kid)||0):0, min=+s.minutes||20;
     cbFutureRows(kid,sk).forEach(function(r){
       if(!r||r.off) return;
       const a=(((((typeof scheduleOverrides!=="undefined"&&scheduleOverrides)||{})[r.date]||{})[kid]||{}).added)||{};
       if(a[sk]) return;                                   // already a hand-added day
-      if(cap&&(+r.usedMin||0)+min>cap) return;            // the kid's day is full: the projection would skip it
+      if(cap&&(+r.usedMin||0)+min>cap){ if((+r.usedMin||0)<=cap) full.push(r.date); return; }   // the kid's day is full: the projection would skip it (STAYLONG counts it, unless the day is already over the limit without this lesson)
       free.push({date:r.date,usedMin:+r.usedMin||0});
     });
   }
-  const p=stayPlan({slots:slots,goal:goal,today:today,canAdd:canAdd,free:free,sat:canAdd?staySatIso(kid,sk):"",satwk:staySatWk(kid,sk),dbl:canAdd?(stayDblDay(kid,sk)||{}).iso:"",sun:(canAdd&&typeof sucSet==="function"&&typeof stWrite==="function")?_stayAdd(_stayMon(today),6):""});
+  const p=stayPlan({slots:slots,goal:goal,today:today,canAdd:canAdd,free:free,sat:canAdd?staySatIso(kid,sk):"",satwk:staySatWk(kid,sk),full:L?full:[],longMin:L?L.min:0,dbl:canAdd?(stayDblDay(kid,sk)||{}).iso:"",sun:(canAdd&&typeof sucSet==="function"&&typeof stWrite==="function")?_stayAdd(_stayMon(today),6):""});
   z.over=p.over; z.level=p.level; z.options=p.options; return z;
 }
 // STAYSAT: the board's Saturday (ISO) when this subject's next lesson may go there, else ""
@@ -70737,6 +70750,28 @@ function _staySatUndo(kid,sk,r){
   if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref(WK+"/tasks/"+r.card).remove();
   if(r.satOn&&staySatOn()){ const n=twsNext; twsNext=false; try{ twsToggleSaturday(); }finally{ twsNext=n; } }
   else if(typeof _rlwCurrDoor==="function"){ const s=_staySubj(kid,sk)||{}; _rlwCurrDoor("\u{1F3AF} "+(s.display||sk)+": Saturday lesson taken back",[{kid:kid,sk:sk}],[],{toast:false}); }
+  return true;
+}
+// STAYLONG: what a longer day would change for this kid and lesson → {min, capWas, capNew, endWas, endNew} or null.
+// capNew 0 = her own limit is not touched; endNew "" = school still ends when it does.
+function stayLongInfo(kid,sk){
+  try{
+    if(typeof cbDayCapDefault!=="function"||typeof stWrite!=="function"||typeof toMin!=="function"||typeof fromMin!=="function") return null;
+    const s=_staySubj(kid,sk); if(!s) return null; const min=+s.minutes||20;
+    const own=parseInt((((typeof currData!=="undefined"&&currData)||{}).dayCap||{})[kid])||0, def=cbDayCapDefault()||0;
+    if(own&&own+min<=def) return {min:min,capWas:own,capNew:own+min,endWas:"",endNew:""};
+    const raw=((((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay)||{}).defaultEnd; const e0=toMin(raw||"4:15 PM");
+    if(e0==null||isNaN(e0)||e0+min>18*60) return null;                    // never past 6:00 PM
+    return {min:min,capWas:own,capNew:own?own+min:0,endWas:raw||"",endNew:fromMin(e0+min),endFrom:fromMin(e0)};
+  }catch(e){ return null; }
+}
+// STAYLONG: write the two settings (targeted, through stWrite: Mom only, inert in a dry run) and re-lay the kid's week
+function _stayLongSet(kid,cap,end,label){
+  const u={}, undo=[];
+  if(cap!==undefined){ if(typeof _rlwWas==="function") undo.push(_rlwWas("curriculum/dayCap/"+kid)); u["curriculum/dayCap/"+kid]=cap; u["curriculum/lastEdit"]=new Date().toISOString(); }
+  if(end!==undefined) u["config/rules/schoolDay/defaultEnd"]=end;
+  if(!Object.keys(u).length||!stWrite(u)) return false;
+  try{ if(typeof _rlwCurrDoor==="function"&&typeof _rlwKidPairs==="function") _rlwCurrDoor(label,_rlwKidPairs(kid),undo,{toast:false}); }catch(e){}
   return true;
 }
 // STAYSATWK: the standing choice (one leaf) · is a lesson of the subject already on the board's Saturday? · set / clear the leaf
@@ -70818,7 +70853,12 @@ function stayApply(kid,sk,id){
   stayPick=null;
   if(!o){ if(typeof gwShowToast==="function") gwShowToast("The schedule just changed — look at the choices again."); if(typeof renderAll==="function") renderAll(); return false; }
   const k=kid+"|"+sk;
-  if(o.id==="move"){
+  if(o.id==="longer"){
+    const L=stayLongInfo(kid,sk); if(!L||L.min!==o.min) return false;
+    if(!_stayLongSet(kid,L.capNew?L.capNew:undefined,L.endNew?L.endNew:undefined,"\u{1F3AF} "+cap(kid)+": a longer school day")) return false;
+    _staySaid[k]={at:Date.now(),text:(L.endNew?"School now ends at "+L.endNew:cap(kid)+"\u2019s day holds "+L.min+" more minutes")+". Any day that opened up is in "+st.name+"\u2019s options now.",dates:[],long:{cap:L.capNew?(L.capWas||null):undefined,end:L.endNew?(L.endWas||null):undefined}};
+    _stayBump++; if(typeof renderAll==="function") renderAll(); return true;   // the row stays open: the new days are the next choice
+  }else if(o.id==="move"){
     const was=_staySubj(kid,sk).goalDate;
     if(!staySetGoal(kid,sk,o.end)) return false;
     _staySaid[k]={at:Date.now(),text:st.name+": the goal date is now "+stayFmt(o.end)+".",dates:[],goalWas:(was===undefined?null:was)};
@@ -70854,7 +70894,8 @@ function stayUndo(kid,sk){
     if(r.sunOn&&typeof stWrite==="function"&&typeof sucOn==="function"&&sucOn(kid)){ const u={}; u["config/rules/sundayCatchup/"+kid]=null; stWrite(u); }   // STAYSUN: the switch this button turned on goes back off
     try{ if(typeof _sucMemo!=="undefined") _sucMemo={key:null,tasks:null,set:null}; }catch(e){}
     if(_stayThisWeek(r.dates.filter(function(d){ return new Date(d+"T12:00:00Z").getUTCDay()!==0; }))&&typeof _rlwCurrDoor==="function"){ const s=_staySubj(kid,sk)||{}; _rlwCurrDoor("\u{1F3AF} "+(s.display||sk)+": extra day taken back",[{kid:kid,sk:sk}],[],{toast:false}); }
-  }else if(r.goalWas!==undefined) staySetGoal(kid,sk,r.goalWas);
+  }else if(r.long) _stayLongSet(kid,r.long.cap,r.long.end,"\u{1F3AF} "+cap(kid)+": school day back as it was");   // STAYLONG
+  else if(r.goalWas!==undefined) staySetGoal(kid,sk,r.goalWas);
   _stayBump++; if(typeof renderAll==="function") renderAll();
   return true;
 }
@@ -70911,6 +70952,10 @@ function stayHomeHTML(){
             :o.id==="satwk"?'Add one '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>, and keep Saturday school going each week until '+esc(st.name)+' is back on track?'+(staySatOn()?'':' Saturday is switched on for this week'+(brings.length?', which also puts these on Saturday: '+esc(brings.join(', '))+'.':'.'))+' Each new week this card asks before adding that week\u2019s lesson, and you can stop any time.'
             :o.id==="dbl"?'Add a second '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>?'
             :o.id==="sat"?'Add one '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>?'+(staySatOn()?'':' Saturday is switched on for this week'+(brings.length?', which also puts these on Saturday: '+esc(brings.join(', '))+'.':'.'))
+            :o.id==="longer"?(function(){ const L=stayLongInfo(st.kid,st.sk); if(!L) return 'The school day cannot be made longer from here.';
+                return (L.endNew?'Move the end of the school day from <b>'+esc(L.endFrom)+'</b> to <b>'+esc(L.endNew)+'</b>? That is every school day, for the whole family (Settings \u25B8 School Day Times).'
+                  :'Let '+esc(cap(st.kid))+'\u2019s school day hold <b>'+L.min+' more minutes</b> of lessons? School still ends at the same time, and nothing changes for anyone else.')
+                  +' It adds no lesson by itself: the days it opens show up here as choices. You can undo it.'; })()
             :o.id==="move"?'Move the goal date to <b>'+esc(stayFmt(o.end))+'</b>? Nothing on the calendar changes.'
             :'Add '+(o.dates.length===1?'one extra '+esc(st.name)+' day':o.dates.length+' extra '+esc(st.name)+' days')+' to the calendar: <b>'+o.dates.map(function(d){ return esc(stayFmt(d,true)); }).join(', ')+'</b>?';
           h+='<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#134e4a">'+what+'<div style="display:flex;gap:8px;margin-top:8px"><button onclick="stayApply('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:none;background:#0f766e;color:#fff">Yes, do it</button><button onclick="stayChoose('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Not now</button></div></div>';
