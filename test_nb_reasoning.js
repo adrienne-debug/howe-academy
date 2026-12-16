@@ -16,7 +16,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html"), DATA = JSON.parse(rd("ladders/reasoning.json"));
+const SRC = require("./test_fixtures/nb_day_out.js").nb(rd("notebooks.js")), IX = rd("index.html"), DATA = JSON.parse(rd("ladders/reasoning.json"));   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i;

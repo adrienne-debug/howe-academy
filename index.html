@@ -12140,42 +12140,51 @@ function evGoLines(t){ return String(t==null?"":t).split(/\r?\n|,/).map(l=>l.tri
 function evGoKey(s){ let h=5381; s=String(s||"").toLowerCase(); for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return "g"+h.toString(36); }
 function evGoKids(e){ const g=e&&e.go; if(!g) return []; let ks=(e.who&&e.who!=="family")?[e.who]:ROSTER.slice();
   if(typeof g.who==="string") { const w=g.who.split(","); ks=ks.filter(k=>w.indexOf(k)>=0); } return ks.filter(k=>ROSTER.indexOf(k)>=0); }
-function evGoList(e,kid){ if(evGoKids(e).indexOf(kid)<0) return []; const seen={}, out=[];
+// GROWN-UPS (his ask 2026-12-16: "does the checklist also apply to mom and dad if needed" → "go"): go.adults:"mom,dad" — off
+// unless ticked on the event, whoever the event is for. They get the shared lines + their own extras (go.extra.mom / .dad), ticks
+// at goDone/mom|dad/<key>; each sees theirs as the same card at the top of their own 🏡 My day (Mom's Day, Dad's Day).
+const EVGO_ADULTS=["mom","dad"];
+function evGoAdults(e){ const g=e&&e.go; if(!g||typeof g.adults!=="string") return []; const w=g.adults.split(","); return EVGO_ADULTS.filter(a=>w.indexOf(a)>=0); }
+function evGoWho(e){ return evGoKids(e).concat(evGoAdults(e)); }   // everyone with a list: the kids going, then the grown-ups ticked
+function _evGoPerson(k){ return ROSTER.indexOf(k)>=0||EVGO_ADULTS.indexOf(k)>=0; }
+function evGoList(e,kid){ if(evGoWho(e).indexOf(kid)<0) return []; const seen={}, out=[];
   evGoLines(e.go.all).concat(evGoLines((e.go.extra||{})[kid])).forEach(l=>{ const k=evGoKey(l); if(!seen[k]){ seen[k]=1; out.push(l); } }); return out.slice(0,12); }
 function evGoIsDone(e,kid,line){ const d=e&&e.goDone&&e.goDone[kid]; return !!(d&&d[evGoKey(line)]); }
 function evGoCount(e,kid){ const ls=evGoList(e,kid); return {n:ls.length,d:ls.filter(l=>evGoIsDone(e,kid,l)).length}; }
 function _evGoId(s){ return /^[\w-]{1,80}$/.test(String(s||"")); }
 // the kid's card(s) for that date — one per event that has a list for them
-function evGoHTML(iso,kid){ let h=''; if(!iso||ROSTER.indexOf(kid)<0) return h;
-  try{ calEventsOn(iso,kid).forEach(e=>{ const ls=evGoList(e,kid); if(!ls.length||!_evGoId(e.id)) return;
+function evGoHTML(iso,kid){ let h=''; if(!iso||!_evGoPerson(kid)) return h;
+  try{ calEventsOn(iso,ROSTER.indexOf(kid)>=0?kid:"all").forEach(e=>{ const ls=evGoList(e,kid); if(!ls.length||!_evGoId(e.id)) return;
     const c=evGoCount(e,kid), all=c.d===c.n, lv=(typeof evLeave==="function")?evLeave(e):null, t=evMin(e.time);
     h+='<div class="ev-go'+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(all?'✅ Ready to go!':'🚪 Before we leave')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (lv!=null?' · leave by '+fromMin(lv):(t!=null?' · '+fromMin(t):''))+'</span><b>'+c.d+'/'+c.n+'</b></div>'+
       ls.map(l=>{ const d=evGoIsDone(e,kid,l); return '<button class="ev-go-it'+(d?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+kid+'\',\''+evGoKey(l)+'\')">'+(d?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }); }catch(x){}
   return h; }
 // the grown-ups' line on the event's row: each kid going, how far along
-function evGoSum(e){ const ks=evGoKids(e).filter(k=>evGoList(e,k).length); if(!ks.length) return '';
+function evGoSum(e){ const ks=evGoWho(e).filter(k=>evGoList(e,k).length); if(!ks.length) return '';
   return '<div class="ev-go-sum">🚪 '+ks.map(k=>{ const c=evGoCount(e,k); return esc(cap(k))+' '+(c.d===c.n?'✅':c.d+'/'+c.n); }).join(' · ')+'</div>'; }
 // a tap: one targeted write; this device's mirror first, the listener confirms
-function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||ROSTER.indexOf(kid)<0) return;
+function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||!_evGoPerson(kid)) return;
   const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line) return;
   const now=!evGoIsDone(e,kid,line), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
   e.goDone=e.goDone||{}; e.goDone[kid]=e.goDone[kid]||{}; if(now) e.goDone[kid][key]=true; else delete e.goDone[kid][key];
   if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); }
   renderAll(); }
 // the form: one shared box, then who's going and a kid's own extras folded away
-function evGoFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const g=(ex&&ex.go)||{}, w=(typeof g.who==="string")?g.who.split(","):null, xt=g.extra||{};
-  const open=!!(w||Object.keys(xt).length);
+function evGoFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const g=(ex&&ex.go)||{}, w=(typeof g.who==="string")?g.who.split(","):null, xt=g.extra||{}, ad=evGoAdults(ex);
+  const open=!!(w||Object.keys(xt).length||ad.length);
+  const row=(k,on,last)=>'<div class="gcal-form-row"'+(last?' style="border-top:1px dashed var(--border);padding-top:6px"':'')+'><label style="width:auto;min-width:90px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-go-in-'+k+'"'+(on?' checked':'')+'> '+esc(cap(k))+'</label>'+
+      '<input type="text" id="cal-ev-go-x-'+k+'" maxlength="300" placeholder="just for '+esc(cap(k))+', commas between" value="'+esc(evGoLines(xt[k]).join(", "))+'"></div>';
   return '<div class="gcal-form-row" style="align-items:flex-start"><label>🚪 Before leaving</label><textarea id="cal-ev-go" rows="3" maxlength="800" placeholder="What each kid does before you go, one a line:&#10;Shoes on&#10;Water bottle&#10;Bathroom" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+esc(evGoLines(g.all).join("\n"))+'</textarea></div>'+
-    '<details class="ev-go-kids"'+(open?' open':'')+'><summary>Who’s going · extras for one kid</summary>'+
-    ROSTER.map(k=>'<div class="gcal-form-row"><label style="width:auto;min-width:90px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-go-in-'+k+'"'+(!w||w.indexOf(k)>=0?' checked':'')+'> '+esc(cap(k))+'</label>'+
-      '<input type="text" id="cal-ev-go-x-'+k+'" maxlength="300" placeholder="just for '+esc(cap(k))+', commas between" value="'+esc(evGoLines(xt[k]).join(", "))+'"></div>').join('')+
-    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap.</div></details>'; }
+    '<details class="ev-go-kids"'+(open?' open':'')+'><summary>Who’s going · extras for one person</summary>'+
+    ROSTER.map(k=>row(k,!w||w.indexOf(k)>=0)).join('')+EVGO_ADULTS.map((a,i)=>row(a,ad.indexOf(a)>=0,i===0)).join('')+
+    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap. Mom and Dad only when ticked, at the top of their 🏡 My day.</div></details>'; }
 // the form onto the record about to be saved; no box here (another lens) → what the event had stays. Ticks always stay.
 function evGoEntry(entry,was){ const box=document.getElementById("cal-ev-go");
   if(box&&(momHere()||_kioskD())){ const go={}, all=evGoLines(box.value).join("\n"); if(all) go.all=all;
     const going=ROSTER.filter(k=>{ const c=document.getElementById("cal-ev-go-in-"+k); return !c||c.checked; }); if(going.length<ROSTER.length) go.who=going.join(",");
-    ROSTER.forEach(k=>{ const x=document.getElementById("cal-ev-go-x-"+k), v=x?evGoLines(x.value).join("\n"):""; if(v){ go.extra=go.extra||{}; go.extra[k]=v; } });
+    const ad=EVGO_ADULTS.filter(a=>{ const c=document.getElementById("cal-ev-go-in-"+a); return !!(c&&c.checked); }); if(ad.length) go.adults=ad.join(",");   // grown-ups: only when ticked
+    ROSTER.concat(EVGO_ADULTS).forEach(k=>{ const x=document.getElementById("cal-ev-go-x-"+k), v=x?evGoLines(x.value).join("\n"):""; if(v){ go.extra=go.extra||{}; go.extra[k]=v; } });
     if(go.all||go.extra) entry.go=go; }
   else if(was&&was.go) entry.go=JSON.parse(JSON.stringify(was.go));
   if(was&&was.goDone) entry.goDone=JSON.parse(JSON.stringify(was.goDone)); }
@@ -15291,6 +15300,7 @@ function renderDadsDay(el){
   // ── 👨 DADMYDAY: 🏡 My day — Mom's card, fed by HIS checklist (dadChores + dadday stamps), his to-do, the
   // Start-a-load box and his grocery add. ✎ Edit opens his full list (time of day · days · ✕) as a pop-up.
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"dad"):""; if(_go) h+='<div style="margin:10px 12px 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: his Before leaving list, when he's ticked on an event today
   try{ h+='<div style="margin:10px 12px">'+momDayStripHTML(iso,dn,"dad")+'</div>'; }catch(e){}
   if(ddManage){ try{ h+=ddPopHTML(iso,dn); }catch(e){} }
 
@@ -23578,6 +23588,7 @@ function renderMomsDay(el){
   try{ if(typeof ckHPreHTML==="function") h+=ckHPreHTML("mom"); }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
   try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour's list
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"mom"):""; if(_go) h+='<div style="margin:10px 0 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: her Before leaving list, when she's ticked on an event today
   try{ h+=momDayStripHTML(iso,today); }catch(e){}
   try{ h+=wsTaskHTML(); }catch(e){}   // 📋 From Adrienne — tap to answer, ✓ once sent
   try{ if(typeof stPendingHTML==="function") h+=stPendingHTML(); }catch(e){}   // 📝 spelling tests waiting to be graded
@@ -70500,6 +70511,22 @@ function gvGoalLine(kid,sk){ const g=gvGoalInfo(kid,sk); return g.text?'<span cl
 //       twsToggleSunday writes; the confirm says so; Undo switches it back off).
 //       COST — the opened row first says what waiting costs, as a choice (stayCost): "finishes Jun 12, 3 weeks after the
 //       goal, which runs into summer. That is fine if it suits you."
+//   · STAYSATWK (his "yes start both" 2026-12-16, to "Saturday school every week"; his words 2026-12-15: "maybe traditionally
+//     they don't do Saturday school, but it will allow for one Saturday, or it will allow for every Saturday"): the way
+//     "Saturday school every week" (2+ over) adds this week's Saturday lesson exactly as STAYSAT does and remembers the choice
+//     in ONE leaf, curriculum/subjects/<kid>/<sk>/staySat = true. Nothing in the scheduler reads it and nothing is placed
+//     without her tap: each new week the card shows one line — "add this week's Saturday lesson?" — with Add it / Stop
+//     Saturdays; once the subject is back on track the line says so and offers to stop.
+//   · STAYLONG (his "yes start both" 2026-12-16, to "extend the school day"; his words 2026-12-15: "there could be options of
+//     like extend the school day if it becomes an issue"): a day is FULL when the kid's lesson minutes that day plus this
+//     lesson pass the kid's minutes-a-day limit (cbDayCap — her own number in curriculum/dayCap/<kid>, else the school day
+//     in Settings less lunch); the projection skips a full day. When full days are what stand in the way, the way "A longer
+//     school day" lifts that limit by this lesson's minutes, through the two settings she already has:
+//       · the kid has her own lower limit and the longer day still fits inside school hours → only curriculum/dayCap/<kid>
+//       · otherwise → Settings' "School ends" (config/rules/schoolDay/defaultEnd) moves later by those minutes, for every
+//         school day and the whole family (never past 6:00 PM), and the kid's own limit, if any, rises with it.
+//     The confirm says which. It adds no lesson: the days it opens show up as ordinary ways on the row. A weekday with its
+//     own finish time (overrides) keeps it. Undo puts both settings back.
 //       SIMPLE — a row opens to at most three ways (the starred one first) and "move the goal"; the rest are behind
 //       "More ways". TONE — never red, never a pop-up, no blame words: 1–2 lessons over is a quiet grey line with an outline
 //       button; 3–5 amber; 6+ adds "worth a plan when you're ready". The header only counts ("3 to look at").
@@ -70537,7 +70564,7 @@ function stayEndAfter(slots,k){ const i=(slots||[]).length-1-Math.max(0,k|0); re
 // extra may take; sat = the board's Saturday when a lesson may go there; sun = the coming Sunday when Sunday school may be
 // offered; dbl = the subject's next lesson day this week (STAYMORE: two lessons that day).
 // → {goal, end, over, level, options:[{id, dates:[iso], end, left, fixes, star}]}  ids, in the order drawn:
-//   this · dbl · sat · sun · next · weekly (2+ over) · weekly2 (4+ over: two a week) · move
+//   this · dbl · sat · satwk (2+ over, not while it is already on: inp.satwk) · sun · next · weekly (2+ over) · weekly2 (4+ over: two a week) · move
 function stayPlan(inp){
   inp=inp||{}; const slots=(inp.slots||[]).slice().sort(); const goal=String(inp.goal||""), today=String(inp.today||"");
   const end=slots.length?slots[slots.length-1]:""; const out={goal:goal,end:end,over:0,level:0,options:[]};
@@ -70566,11 +70593,14 @@ function stayPlan(inp){
   if(d0) O.this=mk("this",[d0]);
   if(inp.canAdd!==false&&_stayIso(dbl)&&dbl>=today&&has[dbl]&&dbl<=prev&&dbl<end) O.dbl=mk("dbl",[dbl]);
   if(inp.canAdd!==false&&_stayIso(sat)&&sat>=today&&sat<prev&&!has[sat]) O.sat=mk("sat",[sat]);
+  if(O.sat&&out.over>=2&&!inp.satwk){ O.satwk=mk("satwk",[sat]); O.satwk.weeks=out.over; O.satwk.fixes=false; }   // STAYSATWK: never starred — it promises a rhythm, not a date
   if(inp.canAdd!==false&&_stayIso(sun)&&sun>=today&&sun<w1&&d1) O.sun=mk("sun",[sun,d1],1);   // Sunday shows the week's first lesson early; the extra weekday is what gains the lesson
   if(d1) O.next=mk("next",[d1]);
   if(out.over>=2){ const ds=every(1); if(ds.length>=2) O.weekly=mk("weekly",ds); }
   if(out.over>=4){ const ds=every(2); if(ds.length>=3&&(!O.weekly||ds.length>O.weekly.dates.length||ds[ds.length-1]<O.weekly.dates[O.weekly.dates.length-1])) O.weekly2=mk("weekly2",ds); }
-  ["this","dbl","sat","sun","next","weekly","weekly2"].forEach(function(id){ if(O[id]) out.options.push(O[id]); });
+  { const fn=(inp.canAdd!==false&&(+inp.longMin>0))?(inp.full||[]).filter(function(d){ return _stayIso(d)&&d>=today&&d<prev&&!has[d]; }).length:0;   // STAYLONG: full days a longer day would open
+    if(fn){ O.longer={id:"longer",dates:[],end:end,left:out.over,fixes:false,star:false,opens:fn,min:+inp.longMin}; } }
+  ["this","dbl","sat","satwk","sun","next","weekly","weekly2","longer"].forEach(function(id){ if(O[id]) out.options.push(O[id]); });
   out.options.push({id:"move",dates:[],end:end,left:0,fixes:true,star:false});
   const pick=["this","weekly","next","weekly2","sat","dbl","sun"].map(function(id){ return O[id]&&O[id].fixes?O[id]:null; }).filter(Boolean)[0]||O.weekly2||O.weekly||null;
   if(pick) pick.star=true;
@@ -70602,8 +70632,10 @@ function stayWords(o){
   if(o.id==="this") return "One extra this week ("+stayFmt(o.dates[0],true)+")"+tail;
   if(o.id==="next") return "One extra next week ("+stayFmt(o.dates[0],true)+")"+tail;
   if(o.id==="dbl") return "Double up: two lessons on "+stayFmt(o.dates[0],true)+tail;
+  if(o.id==="satwk") return "Saturday school every week \u2014 one lesson each Saturday, about "+o.weeks+" weeks to catch up";
   if(o.id==="sat") return "Saturday school this week ("+stayFmt(o.dates[0],true)+")"+tail;
   if(o.id==="sun") return "Sunday school this week ("+stayFmt(o.dates[0],true)+")"+tail;
+  if(o.id==="longer") return "A longer school day \u2014 "+o.min+" more minutes makes room on "+o.opens+" more day"+(o.opens===1?"":"s");
   if(o.id==="weekly2") return "Two extra a week \u2014 "+o.dates.length+" extra days"+tail;
   return "One extra a week for "+o.dates.length+" weeks"+tail;
 }
@@ -70654,18 +70686,18 @@ function _stayState(kid,sk){
   const z={kid:kid,sk:sk,name:name,goal:goal,end:slots[slots.length-1],over:0,level:0,options:[]};
   if(!goal) return z;
   const canAdd=!(typeof fxIsClass==="function"&&fxIsClass(s));
-  const free=[];
+  const free=[], full=[]; const L=canAdd?stayLongInfo(kid,sk):null;
   if(canAdd&&typeof cbFutureRows==="function"){
     const cap=(typeof cbDayCap==="function")?(cbDayCap(kid)||0):0, min=+s.minutes||20;
     cbFutureRows(kid,sk).forEach(function(r){
       if(!r||r.off) return;
       const a=(((((typeof scheduleOverrides!=="undefined"&&scheduleOverrides)||{})[r.date]||{})[kid]||{}).added)||{};
       if(a[sk]) return;                                   // already a hand-added day
-      if(cap&&(+r.usedMin||0)+min>cap) return;            // the kid's day is full: the projection would skip it
+      if(cap&&(+r.usedMin||0)+min>cap){ if((+r.usedMin||0)<=cap) full.push(r.date); return; }   // the kid's day is full: the projection would skip it (STAYLONG counts it, unless the day is already over the limit without this lesson)
       free.push({date:r.date,usedMin:+r.usedMin||0});
     });
   }
-  const p=stayPlan({slots:slots,goal:goal,today:today,canAdd:canAdd,free:free,sat:canAdd?staySatIso(kid,sk):"",dbl:canAdd?(stayDblDay(kid,sk)||{}).iso:"",sun:(canAdd&&typeof sucSet==="function"&&typeof stWrite==="function")?_stayAdd(_stayMon(today),6):""});
+  const p=stayPlan({slots:slots,goal:goal,today:today,canAdd:canAdd,free:free,sat:canAdd?staySatIso(kid,sk):"",satwk:staySatWk(kid,sk),full:L?full:[],longMin:L?L.min:0,dbl:canAdd?(stayDblDay(kid,sk)||{}).iso:"",sun:(canAdd&&typeof sucSet==="function"&&typeof stWrite==="function")?_stayAdd(_stayMon(today),6):""});
   z.over=p.over; z.level=p.level; z.options=p.options; return z;
 }
 // STAYSAT: the board's Saturday (ISO) when this subject's next lesson may go there, else ""
@@ -70733,21 +70765,68 @@ function _staySatUndo(kid,sk,r){
   else if(typeof _rlwCurrDoor==="function"){ const s=_staySubj(kid,sk)||{}; _rlwCurrDoor("\u{1F3AF} "+(s.display||sk)+": Saturday lesson taken back",[{kid:kid,sk:sk}],[],{toast:false}); }
   return true;
 }
+// STAYLONG: what a longer day would change for this kid and lesson → {min, capWas, capNew, endWas, endNew} or null.
+// capNew 0 = her own limit is not touched; endNew "" = school still ends when it does.
+function stayLongInfo(kid,sk){
+  try{
+    if(typeof cbDayCapDefault!=="function"||typeof stWrite!=="function"||typeof toMin!=="function"||typeof fromMin!=="function") return null;
+    const s=_staySubj(kid,sk); if(!s) return null; const min=+s.minutes||20;
+    const own=parseInt((((typeof currData!=="undefined"&&currData)||{}).dayCap||{})[kid])||0, def=cbDayCapDefault()||0;
+    if(own&&own+min<=def) return {min:min,capWas:own,capNew:own+min,endWas:"",endNew:""};
+    const raw=((((typeof rulesData!=="undefined"&&rulesData)||{}).schoolDay)||{}).defaultEnd; const e0=toMin(raw||"4:15 PM");
+    if(e0==null||isNaN(e0)||e0+min>18*60) return null;                    // never past 6:00 PM
+    return {min:min,capWas:own,capNew:own?own+min:0,endWas:raw||"",endNew:fromMin(e0+min),endFrom:fromMin(e0)};
+  }catch(e){ return null; }
+}
+// STAYLONG: write the two settings (targeted, through stWrite: Mom only, inert in a dry run) and re-lay the kid's week
+function _stayLongSet(kid,cap,end,label){
+  const u={}, undo=[];
+  if(cap!==undefined){ if(typeof _rlwWas==="function") undo.push(_rlwWas("curriculum/dayCap/"+kid)); u["curriculum/dayCap/"+kid]=cap; u["curriculum/lastEdit"]=new Date().toISOString(); }
+  if(end!==undefined) u["config/rules/schoolDay/defaultEnd"]=end;
+  if(!Object.keys(u).length||!stWrite(u)) return false;
+  try{ if(typeof _rlwCurrDoor==="function"&&typeof _rlwKidPairs==="function") _rlwCurrDoor(label,_rlwKidPairs(kid),undo,{toast:false}); }catch(e){}
+  return true;
+}
+// STAYSATWK: the standing choice (one leaf) · is a lesson of the subject already on the board's Saturday? · set / clear the leaf
+function staySatWk(kid,sk){ const s=_staySubj(kid,sk); return !!(s&&s.staySat===true); }
+function _staySatHas(kid,sk){
+  try{ return ((typeof weekData!=="undefined"&&weekData&&weekData.tasks)||[]).some(function(t){ return t&&t.who===kid&&t.subjectKey===sk&&t.lid&&!String(t.id||"").endsWith("_c")&&((typeof effectiveDay==="function")?effectiveDay(t):t.day)==="saturday"; }); }catch(e){ return false; }
+}
+function _staySatWkSet(kid,sk,on){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  const s=_staySubj(kid,sk); if(!s) return false;
+  if(on) s.staySat=true; else delete s.staySat;
+  currData.lastEdit=new Date().toISOString();
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())){ const u={}; u["subjects/"+kid+"/"+sk+"/staySat"]=on?true:null; u["lastEdit"]=currData.lastEdit; db.ref("curriculum").update(u); }
+  _stayBump++; return true;
+}
+// the weekly line's two taps (Mom only): this week's Saturday lesson (Undo as any Saturday lesson) · stop the standing choice
+function staySatWkAdd(kid,sk){
+  if(!(typeof momHere==="function"&&momHere())||!staySatWk(kid,sk)) return false;
+  const iso=staySatIso(kid,sk); if(!iso||_staySatHas(kid,sk)) return false;
+  const r=_staySatDo(kid,sk); const s=_staySubj(kid,sk)||{};
+  if(!r){ if(typeof gwShowToast==="function") gwShowToast("Saturday could not take that lesson \u2014 nothing was added."); if(typeof renderAll==="function") renderAll(); return false; }
+  _staySaid[kid+"|"+sk]={at:Date.now(),text:String(s.display||sk)+": Saturday school added \u2014 "+stayFmt(iso,true)+(r.title?" ("+r.title+")":"")+".",dates:[],card:r.id,satOn:r.satOn};
+  _stayBump++; if(typeof renderAll==="function") renderAll(); return true;
+}
+function staySatWkStop(kid,sk){ if(!_staySatWkSet(kid,sk,false)) return false; if(typeof renderAll==="function") renderAll(); return true; }
 // every kid: {off:[state…] most lessons over first, noGoal:[{kid, sk, name}]}
 function stayScan(){
-  const off=[], noGoal=[];
+  const off=[], noGoal=[], sat=[];
   try{
     const subs=((typeof currData!=="undefined"&&currData)||{}).subjects||{};
     const kids=(typeof ROSTER!=="undefined"&&ROSTER)?[...ROSTER]:Object.keys(subs);
     kids.forEach(function(kid){ Object.keys(subs[kid]||{}).forEach(function(sk){
       if(!stayCan(kid,sk)) return; const s=subs[kid][sk];
+      if(s.staySat===true){ const z=stayGoal(kid,sk)?stayState(kid,sk):null; const iso=staySatIso(kid,sk);   // STAYSATWK: this week's line
+        sat.push({kid:kid,sk:sk,name:String(s.display||sk),over:z?z.over:0,iso:iso,has:_staySatHas(kid,sk)}); }
       if(typeof lnOf==="function"){ try{ const l=lnOf(kid,sk); if(l&&!lnIsUp(kid,l.id,l.unitIdx)) return; }catch(e){} }   // a lane book waiting its turn
       if(!stayGoal(kid,sk)){ if(s.goalDate!=="none") noGoal.push({kid:kid,sk:sk,name:String(s.display||sk)}); return; }
       const st=stayState(kid,sk); if(st&&st.over>0) off.push(st);
     }); });
   }catch(e){}
   off.sort(function(a,b){ return (b.over-a.over)||(a.end<b.end?-1:1); });
-  return {off:off,noGoal:noGoal};
+  return {off:off,noGoal:noGoal,sat:sat};
 }
 // ── her taps (Mom only) ──
 // the one goalDate leaf: an ISO date, "none" (no goal for this one), or "" / null = cleared
@@ -70788,7 +70867,12 @@ function stayApply(kid,sk,id){
   stayPick=null;
   if(!o){ if(typeof gwShowToast==="function") gwShowToast("The schedule just changed — look at the choices again."); if(typeof renderAll==="function") renderAll(); return false; }
   const k=kid+"|"+sk;
-  if(o.id==="move"&&stayFinishBy(kid,sk)){   // FINISHGOAL: the card's own Finish-by door — the pace eases and this week follows
+  if(o.id==="longer"){
+    const L=stayLongInfo(kid,sk); if(!L||L.min!==o.min) return false;
+    if(!_stayLongSet(kid,L.capNew?L.capNew:undefined,L.endNew?L.endNew:undefined,"\u{1F3AF} "+cap(kid)+": a longer school day")) return false;
+    _staySaid[k]={at:Date.now(),text:(L.endNew?"School now ends at "+L.endNew:cap(kid)+"\u2019s day holds "+L.min+" more minutes")+". Any day that opened up is in "+st.name+"\u2019s options now.",dates:[],long:{cap:L.capNew?(L.capWas||null):undefined,end:L.endNew?(L.endWas||null):undefined}};
+    _stayBump++; if(typeof renderAll==="function") renderAll(); return true;   // the row stays open: the new days are the next choice
+  }else if(o.id==="move"&&stayFinishBy(kid,sk)){   // FINISHGOAL: the card's own Finish-by door — the pace eases and this week follows
     const fbWas=stayFinishBy(kid,sk);
     if(typeof rlSet!=="function"||typeof db==="undefined"||!db) return false;
     rlSet(kid,sk,"pacing/targetDate",o.end,true);
@@ -70797,11 +70881,12 @@ function stayApply(kid,sk,id){
     const was=_staySubj(kid,sk).goalDate;
     if(!staySetGoal(kid,sk,o.end)) return false;
     _staySaid[k]={at:Date.now(),text:st.name+": the goal date is now "+stayFmt(o.end)+".",dates:[],goalWas:(was===undefined?null:was)};
-  }else if(o.id==="sat"||o.id==="dbl"){
+  }else if(o.id==="sat"||o.id==="satwk"||o.id==="dbl"){
     const dd=o.id==="dbl"?stayDblDay(kid,sk):null;
     const r=(o.id==="dbl"&&(!dd||dd.iso!==o.dates[0]))?null:_staySatDo(kid,sk,dd?dd.dn:"");
     if(!r){ if(typeof gwShowToast==="function") gwShowToast("That day could not take the lesson \u2014 nothing was added."); if(typeof renderAll==="function") renderAll(); return false; }
-    _staySaid[k]={at:Date.now(),text:st.name+": "+(o.id==="sat"?"Saturday school added":"a second lesson added")+" \u2014 "+stayFmt(o.dates[0],true)+(r.title?" ("+r.title+")":"")+".",dates:[],card:r.id,satOn:r.satOn};
+    _staySaid[k]={at:Date.now(),text:st.name+": "+(o.id==="satwk"?"Saturday school is on every week, and this week\u2019s lesson is added":o.id==="sat"?"Saturday school added":"a second lesson added")+" \u2014 "+stayFmt(o.dates[0],true)+(r.title?" ("+r.title+")":"")+".",dates:[],card:r.id,satOn:r.satOn,satWk:o.id==="satwk"};
+    if(o.id==="satwk") _staySatWkSet(kid,sk,true);   // STAYSATWK
   }else{
     const undo=[]; let sunOn=false;
     if(o.id==="sun"&&!(typeof sucOn==="function"&&sucOn(kid))){ const u={}; u["config/rules/sundayCatchup/"+kid]=true; if(typeof stWrite!=="function"||!stWrite(u)) return false; sunOn=true; }   // STAYSUN: her Sunday switch, on for this kid
@@ -70820,6 +70905,7 @@ function stayUndo(kid,sk){
   if(!(typeof momHere==="function"&&momHere())) return false;
   const k=kid+"|"+sk, r=_staySaid[k]; if(!r||Date.now()-r.at>STAY_UNDO_MS) return false;
   delete _staySaid[k];
+  if(r.satWk) _staySatWkSet(kid,sk,false);   // STAYSATWK: the standing choice goes back off with it
   if(r.card){ if(!_staySatUndo(kid,sk,r)&&typeof gwShowToast==="function") gwShowToast("That Saturday lesson is already checked off \u2014 it stays."); }
   else if(r.dates&&r.dates.length){
     r.dates.forEach(function(d){ setSchedOverride(d,kid,function(v){ if(v.added) delete v.added[sk]; }); });
@@ -70828,6 +70914,7 @@ function stayUndo(kid,sk){
     try{ if(typeof _sucMemo!=="undefined") _sucMemo={key:null,tasks:null,set:null}; }catch(e){}
     if(_stayThisWeek(r.dates.filter(function(d){ return new Date(d+"T12:00:00Z").getUTCDay()!==0; }))&&typeof _rlwCurrDoor==="function"){ const s=_staySubj(kid,sk)||{}; _rlwCurrDoor("\u{1F3AF} "+(s.display||sk)+": extra day taken back",[{kid:kid,sk:sk}],[],{toast:false}); }
   }else if(r.fbWas){ if(typeof rlSet==="function"&&stayFinishBy(kid,sk)) rlSet(kid,sk,"pacing/targetDate",r.fbWas,true); }   // FINISHGOAL: Finish by goes back
+  else if(r.long) _stayLongSet(kid,r.long.cap,r.long.end,"\u{1F3AF} "+cap(kid)+": school day back as it was");   // STAYLONG
   else if(r.goalWas!==undefined) staySetGoal(kid,sk,r.goalWas);
   _stayBump++; if(typeof renderAll==="function") renderAll();
   return true;
@@ -70843,7 +70930,7 @@ function stayHomeHTML(){
   const mom=(typeof momHere==="function")&&!!momHere();
   const sc=stayScan(); const now=Date.now();
   const said=Object.keys(_staySaid).filter(function(k){ return now-_staySaid[k].at<=STAY_UNDO_MS; });
-  if(!sc.off.length&&!said.length&&!(mom&&sc.noGoal.length)) return "";
+  if(!sc.off.length&&!said.length&&!sc.sat.length&&!(mom&&sc.noGoal.length)) return "";
   const J=(typeof stJ==="function")?stJ:function(x){ return String(x).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); };
   const A=function(kid,sk){ return "'"+esc(J(kid))+"','"+esc(J(sk))+"'"; };
   const col=function(kid){ return (typeof KID_COLOR!=="undefined"&&KID_COLOR&&KID_COLOR[kid])||"#333"; };
@@ -70853,6 +70940,15 @@ function stayHomeHTML(){
   h+='<div style="padding:6px 14px 10px">';
   said.forEach(function(k){ const r=_staySaid[k], i=k.indexOf("|"), kid=k.slice(0,i), sk=k.slice(i+1);
     h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;color:#166534;font-weight:700"><span style="flex:1;min-width:0">✓ '+esc(r.text)+((r.dates&&r.dates.length)?' <span style="font-weight:500;color:var(--muted)">It shows on the Grid and the Lesson Map as a ➕ day.</span>':'')+'</span>'+(mom?'<button onclick="stayUndo('+A(kid,sk)+')" style="'+btn+'flex:none;border:1.5px solid #cbd5e1;background:#fff;color:#334155">Undo</button>':'')+'</div>'; });
+  sc.sat.forEach(function(w){   // STAYSATWK: the standing Saturday's line for this week
+    const add=mom&&w.over>0&&w.iso&&!w.has&&!_staySaid[w.kid+"|"+w.sk];
+    const words=w.over<=0?'is back on track. Saturday school can stop whenever you like.'
+      :w.has?'has its Saturday lesson this week.'
+      :w.iso?'Saturday school: add this week\u2019s lesson ('+esc(stayFmt(w.iso,true))+')? It is fine to skip a week.'
+      :'Saturday school is on every week.';
+    h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;color:#334155"><span style="flex:1;min-width:150px">\u{1F4C5} <span style="font-weight:800;color:'+col(w.kid)+'">'+esc(cap(w.kid))+'</span> \u00b7 <b>'+esc(w.name)+'</b> '+words+'</span>'
+      +(add?'<button onclick="staySatWkAdd('+A(w.kid,w.sk)+')" style="'+btn+'flex:none;border:none;background:#0f766e;color:#fff">Add it</button>':'')
+      +(mom?'<button onclick="staySatWkStop('+A(w.kid,w.sk)+')" style="'+btn+'flex:none;border:1.5px solid #cbd5e1;background:#fff;color:#334155">Stop Saturdays</button>':'')+'</div>'; });
   sc.off.forEach(function(st){
     const k=st.kid+"|"+st.sk, open=!!stayOpen[k];
     h+='<div style="padding:8px 0;border-bottom:1px solid #f1f5f9">';
@@ -70871,11 +70967,16 @@ function stayHomeHTML(){
         const on=!!(stayPick&&stayPick.kid===st.kid&&stayPick.sk===st.sk&&stayPick.id===o.id);
         h+='<button onclick="stayChoose('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:1.5px solid '+(o.star?'#0f766e':'#cbd5e1')+';background:'+(on?'#ccfbf1':(o.star?'#f0fdfa':'#fff'))+';color:#134e4a">'+(o.star?'⭐ ':'')+esc(stayWords(o))+'</button>';
         if(on){
-          const brings=o.id==="sat"?staySatBrings(o.dates[0]):[];
+          const brings=(o.id==="sat"||o.id==="satwk")?staySatBrings(o.dates[0]):[];
           const what=o.id==="sun"?'Show the next '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>, and add one extra '+esc(st.name)+' day on <b>'+esc(stayFmt(o.dates[1],true))+'</b> so the week still gains a lesson? What is not done Sunday stays on its own day.'+((typeof sucOn==="function"&&sucOn(st.kid))?'':' This switches on Sunday catch-up for '+esc(cap(st.kid))+' (Settings \u25B8 School Day Times), so a Sunday also shows anything of '+esc(cap(st.kid))+'\u2019s carried from the week before. You can switch it off there any time.')
+            :o.id==="satwk"?'Add one '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>, and keep Saturday school going each week until '+esc(st.name)+' is back on track?'+(staySatOn()?'':' Saturday is switched on for this week'+(brings.length?', which also puts these on Saturday: '+esc(brings.join(', '))+'.':'.'))+' Each new week this card asks before adding that week\u2019s lesson, and you can stop any time.'
             :o.id==="dbl"?'Add a second '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>?'
             :o.id==="sat"?'Add one '+esc(st.name)+' lesson on <b>'+esc(stayFmt(o.dates[0],true))+'</b>?'+(staySatOn()?'':' Saturday is switched on for this week'+(brings.length?', which also puts these on Saturday: '+esc(brings.join(', '))+'.':'.'))
             :(o.id==="move"&&stayFinishBy(st.kid,st.sk))?'Move Finish by to <b>'+esc(stayFmt(o.end))+'</b>? The app eases the pace to match, so lessons from today on may move.'   // FINISHGOAL
+            :o.id==="longer"?(function(){ const L=stayLongInfo(st.kid,st.sk); if(!L) return 'The school day cannot be made longer from here.';
+                return (L.endNew?'Move the end of the school day from <b>'+esc(L.endFrom)+'</b> to <b>'+esc(L.endNew)+'</b>? That is every school day, for the whole family (Settings \u25B8 School Day Times).'
+                  :'Let '+esc(cap(st.kid))+'\u2019s school day hold <b>'+L.min+' more minutes</b> of lessons? School still ends at the same time, and nothing changes for anyone else.')
+                  +' It adds no lesson by itself: the days it opens show up here as choices. You can undo it.'; })()
             :o.id==="move"?'Move the goal date to <b>'+esc(stayFmt(o.end))+'</b>? Nothing on the calendar changes.'
             :'Add '+(o.dates.length===1?'one extra '+esc(st.name)+' day':o.dates.length+' extra '+esc(st.name)+' days')+' to the calendar: <b>'+o.dates.map(function(d){ return esc(stayFmt(d,true)); }).join(', ')+'</b>?';
           h+='<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#134e4a">'+what+'<div style="display:flex;gap:8px;margin-top:8px"><button onclick="stayApply('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:none;background:#0f766e;color:#fff">Yes, do it</button><button onclick="stayChoose('+A(st.kid,st.sk)+',\''+o.id+'\')" style="'+btn+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Not now</button></div></div>';

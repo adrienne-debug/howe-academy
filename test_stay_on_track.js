@@ -367,7 +367,7 @@ function world2(o) {
 {
   const e = world2();
   const st = e.stayState("lincoln", "phonics");
-  ok("on the board week: double up (Wed, its next lesson day), Saturday and Sunday join the ways", eq(st.options.map(o => o.id + ":" + o.dates.join("+")), ["this:2026-12-17", "dbl:2026-12-16", "sat:2026-12-19", "sun:2026-12-20+2026-12-24", "next:2026-12-24", "weekly:2026-12-17+2026-12-24", "move:"]), st.options.map(o => o.id + ":" + o.dates.join("+")));
+  ok("on the board week: double up (Wed, its next lesson day), Saturday and Sunday join the ways", eq(st.options.map(o => o.id + ":" + o.dates.join("+")), ["this:2026-12-17", "dbl:2026-12-16", "sat:2026-12-19", "satwk:2026-12-19", "sun:2026-12-20+2026-12-24", "next:2026-12-24", "weekly:2026-12-17+2026-12-24", "move:"]), st.options.map(o => o.id + ":" + o.dates.join("+")));
   e.stayToggle("lincoln", "phonics"); let h = e.stayHomeHTML();
   ok("open row: the cost line, the kind line, three ways, More ways, and move", /As things stand, Phonics finishes Jan 6, 1 week after the goal\./.test(h) && /nothing has to be fixed today/.test(h) && (h.match(/stayChoose\(/g) || []).length === 4 && /More ways/.test(h) && /move the goal date to Jan 6/.test(h) && !/Sunday school/.test(h), (h.match(/stayChoose\(/g) || []).length);
   ok("the starred way is in the short list", /⭐ One extra a week for 2 weeks/.test(h));
@@ -438,8 +438,8 @@ function world2(o) {
   ok("the Sunday block carries exactly three tagged STAYSUN lines", (sun.match(/\/\/ 🎯 STAYSUN/g) || []).length === 3);
 }
 
-// ── F. FINISHGOAL (Andrew's choice 2026-12-15): Finish by is the goal ─────────────────────────────────────────────
-console.log("F. Finish by is the goal");
+// ── H. FINISHGOAL (Andrew's choice 2026-12-15): Finish by is the goal ─────────────────────────────────────────────
+console.log("H. Finish by is the goal");
 {
   const e = world(); e.rl = []; e.rlSet = (kid, sk, field, val, relay) => { e.rl.push({ kid, sk, field, val, relay }); const s = e.currData.subjects[kid][sk]; s.pacing[field.split("/")[1]] = val; e.currData.lastEdit = "e" + e.rl.length + "x"; };
   const L = e.currData.subjects.lincoln.latin;
@@ -465,13 +465,122 @@ console.log("F. Finish by is the goal");
   ok("the scheduler's own blocks are untouched by this: no stayFinishBy in them", ["// PROJ_START|// PROJ_END", "// PGAUTO_START|// PGAUTO_END", "// REPROJ_START|// REPROJ_END"].every(p => { const [x, y] = p.split("|"); const i = src.indexOf(x), j = src.indexOf(y); return i >= 0 && j > i && !/stayFinishBy|goalDate/.test(src.slice(i, j)); }));
 }
 
+// ── F. Saturday school every week (STAYSATWK) ─────────────────────────────────────────────
+console.log("F. Saturday school every week (STAYSATWK)");
+{
+  const e = mkEnv();
+  const s1 = ["2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23", "2026-12-28", "2026-12-30"];
+  const p = e.stayPlan({ slots: s1, goal: "2026-12-21", today: "2026-12-15", free: [], sat: "2026-12-19" });
+  const w = p.options.find(o => o.id === "satwk");
+  ok("3 over with a Saturday: every-week is offered right after Saturday, never starred, never claims a date", eq(p.options.map(o => o.id), ["sat", "satwk", "move"]) && w.weeks === 3 && !w.star && !w.fixes && eq(w.dates, ["2026-12-19"]));
+  ok("words: every week", e.stayWords(w) === "Saturday school every week — one lesson each Saturday, about 3 weeks to catch up", e.stayWords(w));
+  ok("1 over: one Saturday is enough, every-week is not offered", !e.stayPlan({ slots: s1, goal: "2026-12-28", today: "2026-12-15", free: [], sat: "2026-12-19" }).options.some(o => o.id === "satwk"));
+  ok("already on: not offered again", !e.stayPlan({ slots: s1, goal: "2026-12-21", today: "2026-12-15", free: [], sat: "2026-12-19", satwk: true }).options.some(o => o.id === "satwk"));
+  ok("no Saturday to use: not offered", !e.stayPlan({ slots: s1, goal: "2026-12-21", today: "2026-12-15", free: [] }).options.some(o => o.id === "satwk"));
+}
+{
+  const e = world2();
+  e.stayToggle("lincoln", "phonics"); e.stayChoose("lincoln", "phonics", "satwk");
+  let h = e.stayHomeHTML();
+  ok("every week asks first: this Saturday, each week until back on track, asks each week, can stop", /Add one Phonics lesson on <b>Sat, Dec 19<\/b>, and keep Saturday school going each week until Phonics is back on track\?/.test(h) && /Each new week this card asks before adding/.test(h) && !e.placed.length && !e.writes.length);
+  ok("Yes: this week's Saturday lesson and ONE leaf, targeted", e.stayApply("lincoln", "phonics", "satwk") === true && eq(e.placed, [{ kid: "lincoln", dn: "saturday", sk: "phonics" }]) && e.satOn && e.currData.subjects.lincoln.phonics.staySat === true &&
+    e.writes.length === 1 && e.writes[0].p === "curriculum" && e.writes[0].op === "update" && eq(Object.keys(e.writes[0].u).sort(), ["lastEdit", "subjects/lincoln/phonics/staySat"]) && e.writes[0].u["subjects/lincoln/phonics/staySat"] === true, e.writes);
+  h = e.stayHomeHTML();
+  ok("it says so, with Undo; the weekly line shows the lesson is on Saturday and offers Stop", /Saturday school is on every week, and this week’s lesson is added — Sat, Dec 19/.test(h) && /has its Saturday lesson this week\./.test(h) && /staySatWkStop\('lincoln','phonics'\)/.test(h) && !/staySatWkAdd\(/.test(h));
+  ok("the every-week way is not offered while it is on", !e.stayState("lincoln", "phonics").options.some(o => o.id === "satwk"));
+  ok("Undo: the leaf goes (null), the card comes off, Saturday back off", e.stayUndo("lincoln", "phonics") && e.currData.subjects.lincoln.phonics.staySat === undefined && e.writes.some(w => w.u && w.u["subjects/lincoln/phonics/staySat"] === null) && e.writes.some(w => w.op === "remove" && w.p === "weeks/week16/tasks/ph3") && !e.satOn);
+}
+{
+  // a later week: the choice is on, the board's Saturday has no Phonics yet
+  const e = world2(); e.currData.subjects.lincoln.phonics.staySat = true;
+  let h = e.stayHomeHTML();
+  ok("a new week: one line asks to add this week's Saturday lesson, with Add it and Stop Saturdays; nothing is placed by looking", /Saturday school: add this week’s lesson \(Sat, Dec 19\)\? It is fine to skip a week\./.test(h) && /staySatWkAdd\('lincoln','phonics'\)/.test(h) && /Stop Saturdays/.test(h) && !e.placed.length && !e.writes.length && !e.satToggles);
+  ok("Add it: Saturday on for this week and the next lesson's card there, with Undo", e.staySatWkAdd("lincoln", "phonics") === true && e.satOn && eq(e.placed, [{ kid: "lincoln", dn: "saturday", sk: "phonics" }]) && /stayUndo\('lincoln','phonics'\)/.test(e.stayHomeHTML()));
+  ok("a second tap adds nothing more", e.staySatWkAdd("lincoln", "phonics") === false && e.placed.length === 1);
+  ok("Undo of the week's lesson keeps the standing choice", e.stayUndo("lincoln", "phonics") && e.currData.subjects.lincoln.phonics.staySat === true && !e.weekData.tasks.some(t => t.id === "ph3"));
+  ok("Stop Saturdays: the leaf goes, the line goes", e.staySatWkStop("lincoln", "phonics") && e.currData.subjects.lincoln.phonics.staySat === undefined && !/Saturday school/.test(e.stayHomeHTML().replace(/Saturday school this week|Saturday school every week/g, "")));
+}
+{
+  const e = world2(); e.currData.subjects.lucy.read.staySat = true;   // Reading is on track
+  const h = e.stayHomeHTML();
+  ok("back on track: the line says so and only offers to stop", /<b>Reading<\/b> is back on track\. Saturday school can stop whenever you like\./.test(h) && /staySatWkStop\('lucy','read'\)/.test(h) && !/staySatWkAdd\('lucy'/.test(h));
+  const k = world2({ mom: false }); k.currData.subjects.lincoln.phonics.staySat = true;
+  ok("not Mom: the line shows with no buttons, and neither tap does anything", /Saturday school: add this week/.test(k.stayHomeHTML()) && !/staySatWk(Add|Stop)\(/.test(k.stayHomeHTML()) && !k.staySatWkAdd("lincoln", "phonics") && !k.staySatWkStop("lincoln", "phonics") && k.currData.subjects.lincoln.phonics.staySat === true && !k.placed.length);
+  const d = world2({ dry: true }); d.stayApply("lincoln", "phonics", "satwk"); d.staySatWkStop("lincoln", "phonics");
+  ok("dry run: the leaf is never sent", d.writes.length === 0);
+  ok("the scheduler never reads the leaf", (src.match(/staySat\b/g) || []).length === (code.match(/staySat\b/g) || []).length);
+}
+
+// ── G. a longer school day (STAYLONG) ─────────────────────────────────────────────────────
+console.log("G. a longer school day (STAYLONG)");
+{
+  const e = mkEnv();
+  const s1 = ["2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23", "2026-12-28"];
+  const p = e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", free: [], full: ["2026-12-14", "2026-12-17", "2026-12-22", "2026-12-24", "2026-12-29", "2026-12-18"], longMin: 20 });
+  const L = p.options.find(o => o.id === "longer");
+  ok("full days before the last-but-one sitting count; past days, its own days and later days do not", !!L && L.opens === 2 && L.min === 20 && !L.star && !L.fixes && eq(p.options.map(o => o.id), ["longer", "move"]), L);
+  ok("words: a longer day", e.stayWords(L) === "A longer school day — 20 more minutes makes room on 2 more days" && /on 1 more day$/.test(e.stayWords(Object.assign({}, L, { opens: 1 }))), e.stayWords(L));
+  ok("no full day in the way, or no minutes given: not offered", !e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", free: [], full: [], longMin: 20 }).options.some(o => o.id === "longer") && !e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", free: [], full: ["2026-12-17"] }).options.some(o => o.id === "longer"));
+  ok("a class is never offered a longer day", !e.stayPlan({ slots: s1, goal: "2026-12-23", today: "2026-12-15", canAdd: false, full: ["2026-12-17"], longMin: 20 }).options.some(o => o.id === "longer"));
+}
+function world3(o) {
+  o = o || {};
+  const e = world(Object.assign({ dayCap: o.cap === undefined ? 100 : o.cap }, o));
+  e.rulesData = { schoolDay: o.schoolDay || {} }; e.stWrites = []; if (o.own) e.currData.dayCap = { lincoln: o.own };
+  e.toMin = t => { const m = /^(\d+):(\d+) (AM|PM)$/.exec(String(t)); return m ? (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2] : null; };
+  e.fromMin = m => { let h = Math.floor(m / 60); const mn = m % 60, ap = h >= 12 ? "PM" : "AM"; if (h === 0) h = 12; else if (h > 12) h -= 12; return h + ":" + String(mn).padStart(2, "0") + " " + ap; };
+  e.cbDayCapDefault = () => (e.toMin(e.rulesData.schoolDay.defaultEnd || "4:15 PM") - 600) - 60;   // 10:00 start, an hour's lunch
+  e.cbDayCap = () => (e.currData.dayCap || {}).lincoln || e.cbDayCapDefault();
+  e.stWrite = u => { if (!e.mom) return false; e.stWrites.push(JSON.parse(JSON.stringify(u))); if (e.dry) return true;
+    Object.keys(u).forEach(p => { if (p === "curriculum/dayCap/lincoln") { if (u[p] == null) { delete (e.currData.dayCap || {}).lincoln; } else { (e.currData.dayCap = e.currData.dayCap || {}).lincoln = u[p]; } }
+      if (p === "config/rules/schoolDay/defaultEnd") { if (u[p] == null) delete e.rulesData.schoolDay.defaultEnd; else e.rulesData.schoolDay.defaultEnd = u[p]; } }); return true; };
+  e._rlwKidPairs = k => [{ kid: k, sk: "phonics" }, { kid: k, sk: "math" }]; e._rlwWas = p => ({ p, was: (e.currData.dayCap || {}).lincoln });
+  return e;
+}
+{
+  // Lincoln has her own limit of 65 minutes a day; Phonics is 20 → Thu Dec 17 (50 used) is full, Dec 24 (45) fits
+  const e = world3({ own: 65 });
+  const st = e.stayState("lincoln", "phonics"); const L = st.options.find(o => o.id === "longer");
+  ok("her own limit makes days full: a longer day is offered and counts them", !!L && L.opens >= 1 && L.min === 20, st.options.map(o => o.id + ":" + (o.opens || "")));
+  ok("her own limit, and the longer day still fits inside school hours: only her limit would change", eq(e.stayLongInfo("lincoln", "phonics"), { min: 20, capWas: 65, capNew: 85, endWas: "", endNew: "" }), e.stayLongInfo("lincoln", "phonics"));
+  e.stayToggle("lincoln", "phonics"); e.stayChoose("lincoln", "phonics", "longer");
+  let h = e.stayHomeHTML();
+  ok("it asks first and says nothing changes for anyone else", /Let Lincoln’s school day hold <b>20 more minutes<\/b> of lessons\? School still ends at the same time, and nothing changes for anyone else\./.test(h) && /It adds no lesson by itself/.test(h) && !e.stWrites.length);
+  ok("Yes: ONE targeted write of her limit (+ lastEdit), the kid's week re-laid with Undo, no lesson added", e.stayApply("lincoln", "phonics", "longer") === true && e.stWrites.length === 1 && e.stWrites[0]["curriculum/dayCap/lincoln"] === 85 && eq(Object.keys(e.stWrites[0]).sort(), ["curriculum/dayCap/lincoln", "curriculum/lastEdit"]) && e.doors.length === 1 && e.doors[0].pairs.length === 2 && e.doors[0].undo.length === 1 && !e.overrideCalls.length && !e.writes.length);
+  h = e.stayHomeHTML();
+  ok("the row stays open, it says what changed, with Undo", /Lincoln’s day holds 20 more minutes\. Any day that opened up is in Phonics’s options now\./.test(h) && /stayUndo\('lincoln','phonics'\)/.test(h) && /stayChoose\('lincoln','phonics'/.test(h));
+  ok("Undo: her limit is back to 65", e.stayUndo("lincoln", "phonics") && e.stWrites[1]["curriculum/dayCap/lincoln"] === 65 && e.currData.dayCap.lincoln === 65 && e.doors.length === 2);
+}
+{
+  // no limit of her own: the day is the school day (10:00–4:15 less lunch = 315). Make the days full with a low school end instead.
+  const e = world3({ schoolDay: { defaultEnd: "12:05 PM" } });   // 65 minutes a day
+  ok("no limit of her own: the school day's end would move, by the lesson's minutes", eq(e.stayLongInfo("lincoln", "phonics"), { min: 20, capWas: 0, capNew: 0, endWas: "12:05 PM", endNew: "12:25 PM", endFrom: "12:05 PM" }), e.stayLongInfo("lincoln", "phonics"));
+  e.stayToggle("lincoln", "phonics"); e.stayChoose("lincoln", "phonics", "longer");
+  ok("it asks first and says it is every school day for the whole family", /Move the end of the school day from <b>12:05 PM<\/b> to <b>12:25 PM<\/b>\? That is every school day, for the whole family/.test(e.stayHomeHTML()));
+  ok("Yes: ONE targeted write of Settings' School ends; her limit untouched", e.stayApply("lincoln", "phonics", "longer") && eq(e.stWrites, [{ "config/rules/schoolDay/defaultEnd": "12:25 PM" }]) && /School now ends at 12:25 PM\./.test(e.stayHomeHTML()));
+  ok("Undo: School ends is back", e.stayUndo("lincoln", "phonics") && eq(e.stWrites[1], { "config/rules/schoolDay/defaultEnd": "12:05 PM" }));
+  const f = world3({});   // Settings never set: the default 4:15 PM
+  f.rulesData.schoolDay = {};
+  ok("a default never set in Settings: 4:15 → 4:35, and Undo clears the leaf again", f.stayLongInfo("lincoln", "phonics").endNew === "4:35 PM" && f.stayLongInfo("lincoln", "phonics").endWas === "");
+  const g = world3({ own: 400 });   // her own limit is already the whole day and more
+  ok("her own limit at or past the school day: both rise together", eq([g.stayLongInfo("lincoln", "phonics").capNew, g.stayLongInfo("lincoln", "phonics").endNew], [420, "4:35 PM"]));
+  const late = world3({ schoolDay: { defaultEnd: "5:50 PM" } });
+  ok("never past 6:00 PM: not offered", late.stayLongInfo("lincoln", "phonics") === null && !late.stayState("lincoln", "phonics").options.some(o => o.id === "longer"));
+}
+{
+  const k = world3({ own: 65, mom: false });
+  ok("not Mom: nothing is written", !k.stayApply("lincoln", "phonics", "longer") && !k.stWrites.length);
+  ok("STAYLONG writes only through stWrite (no database call of its own)", !/db\.ref/.test(code.slice(code.indexOf("function stayLongInfo("), code.indexOf("// STAYSATWK: the standing choice"))));
+  ok("the scheduler's own code is not touched: no STAYLONG name outside the block", (src.match(/stayLong|STAYLONG/g) || []).length === (code.match(/stayLong|STAYLONG/g) || []).length);
+}
+
 // ── D. wiring ────────────────────────────────────────────────────────────────────────────
 console.log("D. wiring");
 {
   ok("Mom's Day ▸ Heads-up draws the card right after the curriculum heads-up", /try\{ h\+=rmWeekHTML\(iso\); \}catch\(e\)\{\}\n\s*try\{ if\(typeof stayHomeHTML==="function"\) h\+=stayHomeHTML\(\); \}catch\(e\)\{\}/.test(src));
   ok("the subject card's Pace section draws the goal box", src.indexOf('if(typeof stayCardHTML==="function") h+=stayCardHTML(K,SK);') >= 0);
   ok("the Add steps ask for a goal date and save it with the subject", src.indexOf("afSet(\\'goalDate\\',this.value)") >= 0 && src.indexOf("staySetGoal(kid,key,afPace.goalDate)") >= 0 && /afPace=\{pages:false,targetDate:"",goalDate:""/.test(src));
-  ok("the block writes only through setSchedOverride, stWrite (the Sunday switch), targeted curriculum updates (the goal leaf, the stayDays marks) and one card remove (Undo of a Saturday or doubled lesson)", (code.match(/db\.ref\(/g) || []).length === 3 && (code.match(/db\.ref\("curriculum"\)\.update\(u\)/g) || []).length === 2 && code.indexOf('db.ref(WK+"/tasks/"+r.card).remove()') >= 0 && !/\.set\(/.test(code.replace(/setSchedOverride\(/g, "")) && (code.match(/\.remove\(/g) || []).length === 1);
+  ok("the block writes only through setSchedOverride, stWrite (the Sunday switch), targeted curriculum updates (the goal leaf, the stayDays marks, the staySat leaf) and one card remove (Undo of a Saturday or doubled lesson)", (code.match(/db\.ref\(/g) || []).length === 4 && (code.match(/db\.ref\("curriculum"\)\.update\(u\)/g) || []).length === 3 && code.indexOf('db.ref(WK+"/tasks/"+r.card).remove()') >= 0 && !/\.set\(/.test(code.replace(/setSchedOverride\(/g, "")) && (code.match(/\.remove\(/g) || []).length === 1);
   ok("every write is behind momHere and the dry-run check", /function staySetGoal\(kid,sk,val\)\{\n\s*if\(!\(typeof momHere==="function"&&momHere\(\)\)\) return false;/.test(code) && /db&&!\(typeof _dryRun==="function"&&_dryRun\(\)\)/.test(code) && /function stayApply\(kid,sk,id\)\{\n\s*if\(!\(typeof momHere==="function"&&momHere\(\)\)\) return false;/.test(code));
   ok("the scheduler's own blocks do not mention the goal date", ["// PROJ_START|// PROJ_END", "// RPPAT_START|// RPPAT_END", "// RELAY_START|// RELAY4_START"].every(m => { const [a, b] = m.split("|"); return cut(a, b).indexOf("goalDate") < 0; }) && fnSrc("planMaterialize").indexOf("goalDate") < 0 && fnSrc("generateWeek").indexOf("goalDate") < 0);
 }

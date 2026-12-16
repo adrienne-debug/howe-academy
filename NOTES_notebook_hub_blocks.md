@@ -1371,3 +1371,24 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
   rather, design prompts, code-name letters from the child's own name).
 - **Not changed**: the daily Language / Math / Word boxes. Their built-in 25 weeks are written around the cartoon.
 - The notebook's own child never goes through the pass. Test: `test_nbtype_words.js`.
+
+## NBDAYWORK
+
+(New block, 2026-12-15.) Andrew 2026-12-15, after building a notebook for a new 7th grader: "the daily page wasn't building … their
+pages didn't exactly look like my kids"; he said yes to "rebuild the daily page so the day's word, language question, a puzzle and a
+math question sit on it like your kids' pages, with the puzzles in the notebook's look". Test `test_nb_day.js`; take-out fixture
+`test_fixtures/nb_day_out.js` (`.nb` only, index.html is untouched).
+
+- notebooks.js only, one block right before `generate()`. It re-points `generateLibrary`, `lbDailyPage`, `lbGuidePage` and `rsAppend`,
+  so cutting the block gives the old notebook byte for byte. Kids' own notebooks, the Starter and the 🤖 4th grade type are not touched.
+- A 📚 library notebook with any of the Thinking puzzles, Number thinking, Word of the day or Language ladders ON prints that
+  ladder's item for the day ON the daily page: a "Today's practice" row (one puzzle beside one number question; they stack when the
+  number question has a picture), the language box, and the word of the day beside the task list. The separate Daily skills,
+  Number thinking and Thinking puzzles pages are not printed for these notebooks; the parent answer pages still are.
+- No ladder on → the old daily page, unchanged. A ladder that is on but has nothing to give leaves its spot out.
+- Puzzles: one a school day (5 a week, was 6 on the weekly page), so the puzzle place moves on by the days printed. The other
+  places move exactly as before. A reprint of the same week prints the same items (the ladders' own same-week rule).
+- More than 8 tasks in a day (`DY_SIDE_MOST`): the "tight" layout — tasks in three columns across the page, the word under them,
+  no "learned today" box, a short closing line. Page fit is swept in the test (1st–8th, 6 to 16 tasks, 400 daily pages).
+- The practice sits inside the notebook's own page, so a look (NBLOOKS) paints it with the rest.
+- Reading ladder (Read & answer) keeps its own page: a passage does not fit on the daily page.
