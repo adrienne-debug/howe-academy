@@ -10,6 +10,8 @@
  *      leaves nothing to say
  *   B2. ⏰ an event that holds its time (Andrew 2026-12-16: "also do the new events"): the one school day it takes room from,
  *      whether that day's lessons still fit, and silence for an event that costs no school time
+ *   E. before she saves (Andrew 2026-12-16): the open form's "what this would move" line — the same answer the note gives after
+ *      the save, drawn into the form's box, nothing written
  *   C. the app side: the first live calendar is the baseline, Mom only, "That's okay", the note's words, nothing written
  *   D. wiring in index.html
  *
@@ -72,7 +74,8 @@ function mkEnv(o) {
   env.schedOvKidOff = () => false;
   const evMinSrc = (src.match(/\nfunction evMin\(s\)\{[^\n]*\n/) || [""])[0], evHeldSrc = (src.match(/\nfunction evHeld\(e\)\{[^\n]*\n/) || [""])[0];
   if (!evMinSrc || !evHeldSrc) { console.error("evMin / evHeld not found"); process.exit(1); }
-  new vm.Script(evMinSrc + evHeldSrc + fnSrc("_cbSpread") + proj + fnSrc("calNormDate") + fnSrc("smapIsOff") + fnSrc("smapIsKidOff") + stay + code).runInContext(env);
+  const evHmSrc = (src.match(/\nfunction evHoldMins\(time,end\)\{[^\n]*\n/) || [""])[0]; if (!evHmSrc) { console.error("evHoldMins not found"); process.exit(1); }
+  new vm.Script(evHmSrc + evMinSrc + evHeldSrc + fnSrc("_cbSpread") + proj + fnSrc("calNormDate") + fnSrc("smapIsOff") + fnSrc("smapIsKidOff") + stay + code).runInContext(env);
   env.get = name => vm.runInContext(name, env);
   env.setCal = c => vm.runInContext("calendarData=(" + JSON.stringify(c) + ")", env);
   env.cal = () => vm.runInContext("calendarData", env);
@@ -312,6 +315,70 @@ console.log("C. who sees it");
   ok("a column that cannot be projected: the note still names the change and never throws", /Florida/.test(x.tocNoteHTML()) && x.cal() === keep);
 }
 
+// ── E. before she saves: the form's preview ─────────────────────────────────────────────
+console.log("E. the preview in the add form");
+{
+  const e = world(); e.tocCheck(true);
+  const part = JSON.parse(e.tocPart(e.cal()));
+  const hv = e.tocHypo(part, { mode: "vacation", id: "__new__", start: "2027-01-11", end: "2027-01-22", name: "Florida" });
+  ok("pure: a vacation form laid over the calendar; the calendar's own object is not touched", eq(hv.vacations, { __new__: { name: "Florida", start: "2027-01-11", end: "2027-01-22" } }) && eq(part.vacations, {}) && eq(hv.holidays, part.holidays));
+  ok("pure: no start date yet → nothing to compare", e.tocHypo(part, { mode: "holiday", id: "__new__", start: "", end: "" }) === null);
+  ok("pure: an end before the start reads as one day", e.tocHypo(part, { mode: "holiday", id: "h9", start: "2027-02-05", end: "2027-02-01", name: "" }).holidays.h9.end === "2027-02-05");
+  ok("pure: editing a holiday replaces that one entry", eq(Object.keys(e.tocHypo(part, { mode: "holiday", id: "h1", start: "2026-12-23", end: "2026-12-25", name: "Christmas" }).holidays), ["h1"]));
+  ok("pure: a kid's day off / school on", eq(e.tocHypo(part, { mode: "override", kid: "lucy", date: "2026-12-16", type: "off" }).kidOverrides, { lucy: { "2026-12-16": { school: false } } }) && e.tocHypo(part, { mode: "override", kid: "lucy", date: "2026-12-24", type: "on" }).kidOverrides.lucy["2026-12-24"].school === true);
+  ok("pure: an event holds only with the switch on and a start and an end", eq(e.tocHypo(part, { mode: "event", id: "__new__", date: "2027-01-12", time: "10:30 AM", end: "12:00 PM", hold: true, who: "lincoln", title: "Dentist" }).holds, { __new__: { t: "Dentist", d: "2027-01-12", w: "lincoln", s: 630, e: 720 } })
+    && eq(e.tocHypo(part, { mode: "event", id: "__new__", date: "2027-01-12", time: "10:30 AM", end: "12:00 PM", hold: false, who: "lincoln" }).holds, {})
+    && eq(e.tocHypo(part, { mode: "event", id: "__new__", date: "2027-01-12", time: "10:30 AM", end: "", hold: true, who: "lincoln" }).holds, {}));
+
+  // the same answer the note gives once it is saved
+  const form = { mode: "vacation", id: "__new__", start: "2027-01-11", end: "2027-01-22", name: "Florida" };
+  const calObj = e.cal(), calTxt = JSON.stringify(e.cal());
+  const pv = e.tocPreview(form);
+  ok("the preview leaves the calendar exactly as it was, and no note appears from it", e.cal() === calObj && JSON.stringify(e.cal()) === calTxt && e.tocCheck(false) === null);
+  e.cal().vacations.v1 = { name: "Florida", start: "2027-01-11", end: "2027-01-22" };
+  const note = e.tocCheck(false);
+  ok("what the preview promised is what the note says after the save", !!pv && eq(pv.rows, note.rows) && pv.rows.length === 4, [pv && pv.rows.length, note && note.rows.length]);
+  delete e.cal().vacations.v1;
+  const h = e.tocPreviewHTML(pv);
+  ok("the preview's words", /Before you save — what this would move/.test(h) && /<b>Math<\/b> would end [A-Z][a-z]+ \d+ \(now [A-Z][a-z]+ \d+\)\. The goal is Mar 12, so \d+ lessons would land after it\./.test(h) && /1 subject would end later and still meet its goal date\./.test(h) && /1 subject with no goal date would end later\./.test(h) && /Nothing is saved until you tap Add\./.test(h), h);
+  ok("no buttons and nothing to tap in the preview (a redraw would lose what she typed)", !/onclick|<button|<a /.test(h));
+  const r0 = e.columnRuns; e.tocPreview(form);
+  ok("the same form again does not project again", e.columnRuns === r0);
+  ok("a form that changes nothing says nothing", e.tocPreview({ mode: "holiday", id: "h1", start: "2026-12-24", end: "2026-12-25", name: "Christmas" }) === null && e.tocPreviewHTML(null) === "");
+  ok("a weekend holiday: 'no end date would move'", /No subject’s end date would move\./.test(e.tocPreviewHTML(e.tocPreview({ mode: "holiday", id: "__new__", start: "2027-01-09", end: "2027-01-10", name: "Fair" }))));
+  const pe = e.tocPreview({ mode: "event", id: "__new__", date: "2027-01-12", time: "10:30 AM", end: "12:00 PM", hold: true, who: "lincoln", title: "Dentist" });
+  ok("a held event: the day it takes room from", !!pe && pe.rows.length === 0 && pe.days.length === 1 && /Lincoln<\/span> · It takes 1 h 30 min of the school day on Tue, Jan 12\. That day’s lessons still fit around it\./.test(e.tocPreviewHTML(pe)) && !/end date would move/.test(e.tocPreviewHTML(pe)), pe);
+  ok("an event without the hold switch, or in the evening: nothing", e.tocPreview({ mode: "event", id: "__new__", date: "2027-01-12", time: "10:30 AM", end: "12:00 PM", hold: false, who: "lincoln" }) === null && e.tocPreview({ mode: "event", id: "__new__", date: "2027-01-12", time: "6:00 PM", end: "7:00 PM", hold: true, who: "family" }) === null);
+  const po = e.tocPreview({ mode: "override", kid: "lucy", date: "2026-12-16", type: "off" });
+  ok("a kid's day off: only that kid's subjects", !!po && po.rows.length === 1 && po.rows[0].kid === "lucy");
+  e.mom = false; ok("not Mom: no preview", e.tocPreview({ mode: "vacation", id: "x", start: "2027-02-01", end: "2027-02-05" }) === null); e.mom = true;
+  ok("still nothing written", e.writes.length === 0);
+
+  // the DOM side: read the open form, draw into its box above the buttons, take it away when there is nothing to say
+  const mkEl = () => ({ id: "", style: {}, innerHTML: "", parentNode: null });
+  const btns = { cls: "btns" }; const kids = [btns];
+  const box = { querySelector: s => s === ".gcal-form-btns" ? btns : null, insertBefore: (el, ref) => { el.parentNode = box; kids.splice(kids.indexOf(ref), 0, el); }, appendChild: el => { el.parentNode = box; kids.push(el); }, removeChild: el => { kids.splice(kids.indexOf(el), 1); el.parentNode = null; } };
+  const fields = { "cal-add-start": { value: "2027-01-11", closest: s => s === ".gcal-form" ? box : null }, "cal-add-end": { value: "2027-01-22" }, "cal-add-name": { value: "Florida" } };
+  let listeners = [];
+  e.document = { getElementById: id => id === "toc-preview" ? (kids.find(k => k.id === "toc-preview") || null) : (fields[id] || null), createElement: mkEl, addEventListener: (t, fn) => listeners.push([t, fn]) };
+  let timers = []; e.setTimeout = fn => { timers.push(fn); return timers.length; }; e.clearTimeout = () => { timers = []; };
+  e.calAddMode = "vacation"; e.calEditId = null; e.calOverrideKid = null;
+  ok("the form's fields are read as they stand", eq(e.tocFormRead(), { mode: "vacation", id: "__new__", start: "2027-01-11", end: "2027-01-22", name: "Florida", box: "cal-add-start" }));
+  e.tocPvSoon(); e.tocPvSoon();
+  ok("a draw is asked for once, a moment later; one 'change' listener is added, once", timers.length === 1 && listeners.length === 1 && listeners[0][0] === "change");
+  timers.pop()();
+  ok("the preview is put in the form's box, just above its buttons", kids.length === 2 && kids[0].id === "toc-preview" && kids[1] === btns && /<b>Math<\/b> would end/.test(kids[0].innerHTML));
+  fields["cal-add-end"].value = "2027-01-15"; const before = kids[0].innerHTML;
+  listeners[0][1]({ target: { id: "cal-add-end" } }); timers.pop()();
+  ok("a changed date redraws the same box with the new answer", kids.length === 2 && kids[0].innerHTML !== before && /would end/.test(kids[0].innerHTML));
+  const t0 = timers.length; listeners[0][1]({ target: { id: "some-other-field" } });
+  ok("a change somewhere else on the page asks for nothing", timers.length === t0);
+  fields["cal-add-start"].value = ""; e.tocPvDraw();
+  ok("the start date cleared: the preview is taken away", kids.length === 1 && kids[0] === btns);
+  e.calAddMode = null; const t1 = timers.length; e.tocPvSoon();
+  ok("no form open: nothing is asked for", timers.length === t1 && e.tocFormRead() === null);
+}
+
 // ── D. wiring ────────────────────────────────────────────────────────────────────────────
 console.log("D. wiring");
 {
@@ -321,6 +388,8 @@ console.log("D. wiring");
   const i = src.indexOf("h+=tocNoteHTML(); }catch(e){}   // \u{1F5D3} TIMEOFFCOST"), j = src.indexOf("h+=stayHomeHTML()");
   ok("Mom's Day ▸ Heads-up draws the note at its top, with Stay on track just below", i > 0 && j > i && j - i < 400);
   ok("the Month page draws it for Mom's own view (not a kid's month)", /if\(!kidWho&&typeof tocNoteHTML==="function"\) h\+=tocNoteHTML\(\)/.test(src));
+  ok("the Month page asks for the form's preview (Mom's own view)", /if\(!kidWho&&typeof tocPvSoon==="function"\) tocPvSoon\(\)/.test(src));
+  ok("the forms themselves carry nothing new", !/toc/.test(fnSrc("calRenderAddForm") + fnSrc("calRenderOverrideForm") + fnSrc("calRenderEventForm")));
   ok("the Stay on track card it points to is there", src.indexOf('id="stay-card"') > 0);
   ok("every button is Mom only", /function tocOkay\(\)\{ if\(!\(typeof momHere==="function"&&momHere\(\)\)\) return;/.test(code) && /function tocNoteHTML\(\)\{\n  if\(!\(typeof momHere==="function"&&momHere\(\)\)\) return "";/.test(code));
 }

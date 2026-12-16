@@ -30268,6 +30268,7 @@ function mpSchBody(){
     const kidWho=(ROSTER.indexOf(who)>=0)?who:null;
     h+='<div style="padding:12px 12px 0">';
     try{ if(!kidWho&&typeof tocNoteHTML==="function") h+=tocNoteHTML(); }catch(e){}   // 🗓 TIMEOFFCOST: what a calendar change just moved
+    try{ if(!kidWho&&typeof tocPvSoon==="function") tocPvSoon(); }catch(e){}   // 🗓 TIMEOFFCOST: the open form's "what this would move" line
     if(typeof onecalTopFormHTML==="function") h+=onecalTopFormHTML();   // ONECAL: whichever form is open (event / holiday / vacation / kid off / co-op), started from the day sheet
     h+=calRenderMonthPreview(kidWho?{who:kidWho}:undefined);
     if(typeof onecalListsHTML==="function") h+=onecalListsHTML(kidWho);   // ONECAL: the six lists, folded shut (Mom lens)
@@ -71146,6 +71147,13 @@ function gvColOrderHTML(kid,col){
 //     time − every held block, against the Grid's lessons for that date × each subject's minutes). An estimate, said as
 //     "about"; the scheduler's own re-lay still decides what really moves. An event that does not hold its time, or sits
 //     outside school hours / on a day off, costs no school time and is not noted.
+//   · BEFORE SHE SAVES (Andrew 2026-12-16: "A preview in the add form. Mom would see the cost of a vacation or event before
+//     she saves it, not just after.") — while the holiday / vacation / kid day off / event form is open on the Month page, a
+//     line above its buttons says what the entry WOULD move, in the note's own words. The form's fields are read as they
+//     stand (tocFormRead), laid over the watched calendar in memory (tocHypo — pure) and compared with the calendar as it is,
+//     by the same two functions the note uses. It redraws when a field changes (one delegated "change" listener, added the
+//     first time a form shows). The forms themselves are not edited: the line is put into the open form's box. Nothing is
+//     written — her Add / Update is still the only save. The co-op form has no preview.
 //   · NOT HERE — nothing in the scheduler is changed.
 // Test: test_time_off_cost.js.
 const TOC_KEYS=["holidays","vacations","kidOverrides","coops","coopMomDays"];
@@ -71244,10 +71252,11 @@ function tocDiff(before,after){
   return rows;
 }
 // PURE: one subject's sentence (after "Kid · Subject")
-function tocLine(r){
+function tocLine(r,pv){   // pv: the form's preview — "would end … (now …)"
   const n=function(x){ return x+" lesson"+(x===1?"":"s"); };
-  let t="now ends "+_tocFmt(r.now)+" (was "+_tocFmt(r.was)+").";
-  if(r.kind==="past") t+=r.overWas>0?" It was already past its "+_tocFmt(r.goal)+" goal — "+n(r.overNow)+" after it now.":" The goal is "+_tocFmt(r.goal)+", so "+n(r.overNow)+(r.overNow===1?" lands":" land")+" after it.";
+  let t=pv?"would end "+_tocFmt(r.now)+" (now "+_tocFmt(r.was)+").":"now ends "+_tocFmt(r.now)+" (was "+_tocFmt(r.was)+").";
+  if(pv&&r.kind==="past") t+=r.overWas>0?" It is already past its "+_tocFmt(r.goal)+" goal \u2014 that would be "+n(r.overNow)+" after it.":" The goal is "+_tocFmt(r.goal)+", so "+n(r.overNow)+" would land after it.";
+  else if(r.kind==="past") t+=r.overWas>0?" It was already past its "+_tocFmt(r.goal)+" goal — "+n(r.overNow)+" after it now.":" The goal is "+_tocFmt(r.goal)+", so "+n(r.overNow)+(r.overNow===1?" lands":" land")+" after it.";
   else if(r.kind==="back") t+=" Back on track for its "+_tocFmt(r.goal)+" goal.";
   else if(r.kind==="ok") t+=r.now===r.goal?" Right on its "+_tocFmt(r.goal)+" goal.":" Still ahead of its "+_tocFmt(r.goal)+" goal.";
   else if(r.kind==="nogoal") t+=" No goal date set.";
@@ -71401,6 +71410,97 @@ function tocNoteHTML(){
   }else h+='<button onclick="tocOkay()" style="'+btn+'border:1.5px solid #99f6e4;background:#fff;color:#134e4a">Got it</button>';
   h+='</div></div>';
   return h;
+}
+// ── before she saves: the open form's preview ──
+// PURE: the watched calendar (tocPart's object) with the form's entry laid over it → a new object, or null when the form
+// has nothing to compare yet. form: {mode:"holiday"|"vacation", id, start, end, name} · {mode:"override", kid, date, type:"off"|"on"}
+// · {mode:"event", id, date, time, end, hold, who, title}
+function tocHypo(part,form){
+  if(!part||!form) return null; const now=JSON.parse(_tocStable(part));
+  if(form.mode==="holiday"||form.mode==="vacation"){
+    const s=_tocD(form.start), e=_tocD(form.end)||s; if(!s) return null;
+    const k=form.mode==="holiday"?"holidays":"vacations"; now[k]=now[k]||{};
+    now[k][form.id||"__new__"]={name:String(form.name||(form.mode==="holiday"?"This holiday":"This vacation")),start:s,end:(e<s?s:e)};
+  }else if(form.mode==="override"){
+    const d=_tocD(form.date); if(!d||!form.kid) return null;
+    now.kidOverrides=now.kidOverrides||{}; (now.kidOverrides[form.kid]=now.kidOverrides[form.kid]||{})[d]={school:form.type==="on"};
+  }else if(form.mode==="event"){
+    const d=_tocD(form.date), id=form.id||"__new__"; now.holds=now.holds||{};
+    const w=(typeof evHeld==="function"&&typeof evHoldMins==="function"&&form.hold)?evHeld({hold:true,time:form.time,mins:evHoldMins(form.time,form.end)}):null;
+    if(d&&w) now.holds[id]={t:String(form.title||"This event"),d:d,w:String(form.who||"family"),s:w[0],e:w[1]}; else delete now.holds[id];
+  }else return null;
+  return now;
+}
+// the open form's fields as they stand → a form for tocHypo, or null (no form on the page)
+function tocFormRead(){
+  try{
+    const g=function(id){ const el=document.getElementById(id); return el?String(el.value||"").trim():null; };
+    const mode=(typeof calAddMode!=="undefined")?calAddMode:null, eid=(typeof calEditId!=="undefined"&&calEditId)||"";
+    if(mode==="holiday"||mode==="vacation"){ const s=g("cal-add-start"); return s===null?null:{mode:mode,id:eid||"__new__",start:s,end:g("cal-add-end")||s,name:g("cal-add-name")||"",box:"cal-add-start"}; }
+    if(mode==="override"&&typeof calOverrideKid!=="undefined"&&calOverrideKid){ const d=g("cal-ov-date"); return d===null?null:{mode:"override",kid:calOverrideKid,date:d,type:g("cal-ov-type")||"off",box:"cal-ov-date"}; }
+    if(mode==="event"){ const d=g("cal-ev-date"), hEl=document.getElementById("cal-ev-hold"); if(d===null||!hEl) return null;
+      return {mode:"event",id:eid||"__new__",date:d,time:g("cal-ev-time")||"",end:g("cal-ev-end")||"",hold:!!hEl.checked,who:g("cal-ev-who")||"family",title:g("cal-ev-title")||"",box:"cal-ev-date"}; }
+  }catch(e){}
+  return null;
+}
+let _tocPvMemo={key:"",note:null}, _tocPvT=null, _tocPvOn=false;
+// what the form's entry would move → {what, rows, days} or null (nothing to say)
+function tocPreview(form){
+  try{
+    if(!form||!(typeof momHere==="function"&&momHere())||!((typeof currData!=="undefined")&&currData)||(typeof areaOn==="function"&&!areaOn("school"))) return null;
+    const cur=tocPart((typeof calendarData!=="undefined"&&calendarData)||{}); const was=JSON.parse(cur), now=tocHypo(was,form); if(!now) return null;
+    const nxt=_tocStable(now); if(nxt===cur) return null;
+    const key=cur+"|"+nxt+"|"+_tocState(); if(_tocPvMemo.key===key) return _tocPvMemo.note;
+    const today=cbTodayISO();
+    let what=tocWhat(was,now,today).filter(function(w){ if(!w.hid) return true; try{ return _tocHoldCosts((now.holds||{})[w.hid])||_tocHoldCosts((was.holds||{})[w.hid]); }catch(e){ return false; } });
+    const days0=function(o){ const c=Object.assign({},o); delete c.holds; return _tocStable(c); };
+    let rows=[]; if(days0(was)!==days0(now)){ const before=tocEnds(), after=_tocWith(now,tocEnds); rows=tocDiff(before,after); }
+    let days=[]; try{ days=tocSqueeze(was,now,today); }catch(e){ days=[]; }
+    const note=(what.length||rows.length)?{what:what,rows:rows,days:days}:null;
+    _tocPvMemo={key:key,note:note}; return note;
+  }catch(e){ return null; }
+}
+// PURE (given a note): the preview's inside
+function tocPreviewHTML(note){
+  if(!note) return "";
+  const col=function(kid){ return (typeof KID_COLOR!=="undefined"&&KID_COLOR&&KID_COLOR[kid])||"#333"; };
+  const kidB=function(k){ return '<span style="font-weight:800;color:'+col(k)+'">'+esc(cap(k))+'</span>'; };
+  const by={past:[],back:[],ok:[],nogoal:[],sooner:[]}; note.rows.forEach(function(r){ (by[r.kind]||by.sooner).push(r); });
+  const n=function(x){ return x+" subject"+(x===1?"":"s"); }; const L='<div style="padding:3px 0;font-size:12px;color:#134e4a">';
+  let h='<div style="font-size:12px;font-weight:800;color:#0f766e">Before you save \u2014 what this would move</div>';
+  (note.days||[]).forEach(function(q){ h+=L+q.kids.map(kidB).join(', ')+' · '+esc(tocSqueezeLine(q,false))+'</div>'; });
+  by.past.concat(by.back).forEach(function(r){ h+=L+kidB(r.kid)+' · <b>'+esc(r.name)+'</b> '+esc(tocLine(r,true))+'</div>'; });
+  if(by.ok.length) h+=L+esc(n(by.ok.length)+" would end later and still meet "+(by.ok.length===1?"its goal date":"their goal dates")+".")+'</div>';
+  if(by.nogoal.length) h+=L+esc(n(by.nogoal.length)+" with no goal date would end later.")+'</div>';
+  if(by.sooner.length) h+=L+esc(n(by.sooner.length)+" would end sooner.")+'</div>';
+  if(!note.rows.length&&!(note.days||[]).length) h+=L+'No subject\u2019s end date would move.</div>';
+  else if(note.rows.length&&!by.past.length&&(by.ok.length||by.nogoal.length)) h+=L+'Nothing would land past a goal date.</div>';
+  h+='<div style="font-size:11px;color:var(--muted);margin-top:2px">Nothing is saved until you tap '+((typeof calEditId!=="undefined"&&calEditId)?'Update':'Add')+'.</div>';
+  return h;
+}
+// put the preview into the open form's box, above its buttons (or take it away when there is nothing to say)
+function tocPvDraw(){
+  try{
+    const form=tocFormRead(); const old=document.getElementById("toc-preview");
+    const html=form?tocPreviewHTML(tocPreview(form)):"";
+    const anchor=form?document.getElementById(form.box):null, box=(anchor&&anchor.closest)?anchor.closest(".gcal-form"):null;
+    if(!html||!box){ if(old&&old.parentNode) old.parentNode.removeChild(old); return; }
+    let el=(old&&old.parentNode===box)?old:null; if(old&&!el&&old.parentNode) old.parentNode.removeChild(old);
+    if(!el){ el=document.createElement("div"); el.id="toc-preview"; el.style.cssText="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 10px;margin:6px 0 8px";
+      const btns=box.querySelector?box.querySelector(".gcal-form-btns"):null; if(btns) box.insertBefore(el,btns); else box.appendChild(el); }
+    if(el.innerHTML!==html) el.innerHTML=html;
+  }catch(e){}
+}
+// called when the Month page is drawn (Mom's view) and when a form field changes: draw a moment later, once
+function tocPvSoon(){
+  try{
+    if(typeof document==="undefined"||!(typeof momHere==="function"&&momHere())) return;
+    if(!_tocPvOn&&document.addEventListener){ _tocPvOn=true;
+      document.addEventListener("change",function(ev){ try{ const id=(ev&&ev.target&&ev.target.id)||""; if(/^cal-(add|ov|ev)-/.test(id)) tocPvSoon(); }catch(e){} }); }
+    if(!((typeof calAddMode!=="undefined")&&calAddMode)) return;   // no form open: nothing to draw
+    if(_tocPvT) clearTimeout(_tocPvT);
+    _tocPvT=setTimeout(function(){ _tocPvT=null; tocPvDraw(); },60);
+  }catch(e){}
 }
 // TIMEOFFCOST_END
 function gvGrabScroll(){ const w=document.querySelector(".gv-wrap"); if(w){ gvScrollTop=w.scrollTop; gvScrollLeft=w.scrollLeft; } }
