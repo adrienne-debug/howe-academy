@@ -7,6 +7,7 @@
 "use strict";
 function out(s) {
   if (s.indexOf("// STAYONTRACK_START") < 0) return s;
+  s = require("./finish_goal_out.js").out(s);   // FINISHGOAL (2026-12-16) changed lines this fixture looks for: it comes out first (a no-op once it is out)
   const a = s.indexOf("// STAYONTRACK_START"), e = "// STAYONTRACK_END\n", b = s.indexOf(e);
   if (b < a) throw new Error("stay_on_track_out: the block was not found whole");
   s = s.slice(0, a) + s.slice(b + e.length);
