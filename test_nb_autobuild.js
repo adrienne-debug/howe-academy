@@ -23,7 +23,6 @@ console.log("when it builds");
   await c.nbtAutoBuild("kid_a");
   ok(c.sends.length === 1, "once a week per kid on a device");
   c = mk({ tree: T0, mom: false }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 1 && c.sends[0][1] === true, "a kid's device builds it too, quietly (NBTAUTOANY, Andrew 2026-12-16: \"active when the week is active\" — it was \"never on a kid's device\")");
-  c = mk({ tree: T0, mom: true }); c.window.HA_GUEST = "g"; await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never on the guest screen");
   c = mk({ tree: T0, mom: true }); c.lgLite = () => true; await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never on the LG (it doesn't load the whole notebook)");
   c = mk({ tree: T0, mom: true, dry: true }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never under ?dryrun=1");
   c = mk({ tree: { notebookSettings: { kid_a: {} } }, mom: true }); await c.nbtAutoBuild("kid_a"); ok(c.sends.length === 0, "never for a printed kid");

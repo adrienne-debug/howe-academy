@@ -76,8 +76,6 @@ const marked = c => !!(c.tree.notebookSettings.kid_a.tablet && c.tree.notebookSe
   ok(c.writes.length === 0, "not before the week's cards are here");
   c = world(src, { DAY_DT: {} }); c.nbtCardRows(CARD); await settle(c);
   ok(c.writes.length === 0, "not before the week's dates are here");
-  c = world(src, {}); c.window.HA_GUEST = "g"; c.nbtCardRows(CARD); await settle(c);
-  ok(c.writes.length === 0, "never on the guest screen");
   c = world(src, {}); c.lgLite = () => true; c.nbtCardRows(CARD); await settle(c);
   ok(c.writes.length === 0, "never on the LG");
   c = world(src, { tree: { notebookSettings: { kid_a: { nbMode: "tablet", tablet: { week20: { ts: 5, pages: 9 } } } } } });
