@@ -17825,6 +17825,14 @@ const HouseEng=(function(){
   // who skipped it — uses no minutes and never overflows, as health and animal rows already do. A kid off that day (limit 0) is as before.
   const roomPick=function(j){ return !!j&&j.area==="pickup"&&(j.slot==="afternoon"||j.slot==="evening")&&/pick ?up/i.test(j.label||""); };
   // PICKFREE_END
+  // PICKKID_START — 🧺 a room pickup stays with the kid whose turn it is (Andrew's report 2026-12-15: "I see that Ellis has living room,
+  // Lucy has kitchen. Why does Lincoln not have schoolroom? … all of them should have a room besides Julian. And that's how we keep
+  // everything picked up."). Live, read 2026-12-15: 👪 "grown-ups take a turn" is on, every 5 (GROWNUPCYCLE). "Pickup school room" had been
+  // done by kids 5 times by 12-10, so from 12-11 the plan gave it to Mom as her turn every day (why "deep"), and it stays hers until a
+  // grown-up does it; whichever kid's turn the school room was had no room (12-15: Lincoln). "Pickup living room" reached 5 on 12-15 and
+  // was next. Now the family-wide grown-up turn passes a room pickup by (the PICKFREE kind: area Pickup, Afternoon or Evening list,
+  // "Pickup …"), so it is always the rotation's kid's. A grown-up turn set on that one chore's own card (deepEvery) is still obeyed.
+  // PICKKID_END
   const minsOf=function(j,def){ const m=parseInt(j&&j.minutes,10); return (m>0)?m:((def&&def[j&&j.area])||10); };   // hhMinutesOf
   const limitOf=function(people,who,s){ const p=people[who]; if(!p) return 0; const v=dowOf(s)>=5?p.weekend:p.school; return (typeof v==="number"&&v>=0)?v:0; };
   // hhCanOf: the owner first, then who else can, each a real person, once.
@@ -17860,6 +17868,7 @@ const HouseEng=(function(){
         const who=cardTurn(V,id,everyN(j.cad||"")?countOf(jobs,id,ov).doneN:hopP(V.period,n)); out.push({id:id,turn:people[who]?who:j.who,cad:j.cad}); }); });
     return out; }
   function deepOf(jobs,id,turn,people,ov){ const j=jobs[id], N=parseInt(j&&j.deepEvery,10)/*GUC*/||guEvery(ov)/*GUC_*/, kids=ov.kids||[]; if(!(N>0)||!isHouse(j)||kids.indexOf(turn)<0) return "";
+    /*PICKKID*/if(roomPick(j)&&!(parseInt(j.deepEvery,10)>0)) return "";/*PICKKID_*/   // 🧺 a room pickup never takes the family's grown-up turn: see PICKKID below
     const c=countOf(jobs,id,ov); if(c.kidRun<N) return ""; const G=canOf(j,people).filter(function(w){ return kids.indexOf(w)<0; })/*GUC*/.concat(guAdults(j,people,ov).filter(function(w){ return canOf(j,people).indexOf(w)<0; }))/*GUC_*/; if(!G.length) return "";
     return G.find(function(w){ return w!==c.deepBy; })||G[0]; }/*GUC*/
   // GROWNUPCYCLE (her ask 2026-12-03: chores "need to cycle through mom or dad every little bit … not one thing is always going to mom and
