@@ -12000,6 +12000,86 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       lbCard(lbLabel("These are for fun. If one is off, give a hint and let your child try again.") + blocks) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
   }
   // NBLIB_BB_END
+  // NBTHEME_START — 🎨 real themed looks for the 📚 library notebooks (Andrew 2026-12-15, after walking the builder as a new kid: "the
+  // look changers to customize the look of the notebooks isnt where it needs to be either"; his "yes" the same day to "real themed
+  // looks (mascot, banner, themed headings, footer; a grown-up set for 5th–8th)"). A library look (NBLOOKS) was a colour swap and
+  // nothing else, while his own kids' Snakes / Unicorns / Robots notebooks carry their theme on every page. Now a picked look also:
+  //  • draws a banner under each page header in the look's own pattern (waves for Ocean and Navy, treetops for Forest and
+  //    Evergreen, stars for Space and Midnight, a rising sun for Sunset and Ember, berries for Berry and Plum, stripes for Sports
+  //    and Team, petals for Garden, ruled lines for Graphite) — also the bar on the All About Me family of pages;
+  //  • puts the look's picture beside the page title (🐳 for Ocean … an emblem, ⚓, for the grown-up looks);
+  //  • starts each section heading with the look's pictures in turn (1st–4th) or a small ◆ in the look's accent (5th–8th);
+  //  • puts the look's pictures (1st–4th) or its emblem (5th–8th) in the footer.
+  // The page is the same height as before: the header gives up the 7px the banner takes, and every picture sits in a line of its own
+  // height, so nothing that fitted can stop fitting (test_nb_theme.js measures it).
+  // 📚 Plain, and a kid with no look saved, print byte for byte as before; so does every notebook that is not a library notebook.
+  // How: the pieces of a library page (slHead, slFoot, lbLabel, lbEnTheme) are asked for the themed version only while a library
+  // notebook with a look is being built (NTH_CUR). They draw in the plain colours and NBLOOKS paints them with the rest; the
+  // banner's picture carries the look's colours itself. Nothing here writes anything. More: NOTES_notebook_hub_blocks.md § NBTHEME.
+  var NTH_CUR = null;   // the look being built: { look, young, pat, n }
+  var NTH_BANDS = {   // a 24×12 tile per colour family; {t} tint, {a} accent, {d} deep, {w} white
+    ocean: '<path d="M0 5 Q6 0 12 5 T24 5" fill="none" stroke="{t}" stroke-width="1.6"/><path d="M0 10 Q6 5 12 10 T24 10" fill="none" stroke="{w}" stroke-width="1.2" opacity="0.7"/>',
+    forest: '<path d="M0 12 L6 2 L12 12 Z" fill="{d}"/><path d="M12 12 L18 5 L24 12 Z" fill="{t}"/>',
+    space: '<circle cx="4" cy="4" r="1.2" fill="{w}"/><circle cx="14" cy="8" r="1.6" fill="{t}"/><circle cx="21" cy="3" r="0.9" fill="{w}"/><circle cx="9" cy="10" r="0.7" fill="{t}"/>',
+    sunset: '<path d="M0 12 A6 6 0 0 1 12 12 Z" fill="{t}"/><path d="M12 12 A6 6 0 0 1 24 12 Z" fill="{w}" opacity="0.75"/>',
+    berry: '<circle cx="6" cy="6" r="2.6" fill="{t}"/><circle cx="18" cy="6" r="1.8" fill="{w}" opacity="0.8"/>',
+    sports: '<path d="M0 12 L6 0 H12 L6 12 Z" fill="{w}" opacity="0.9"/><path d="M12 12 L18 0 H21 L15 12 Z" fill="{t}"/>',
+    garden: '<path d="M0 0 A6 6 0 0 0 12 0 Z" fill="{t}"/><path d="M12 12 A6 6 0 0 1 24 12 Z" fill="{w}" opacity="0.8"/>',
+    graphite: '<rect x="0" y="3" width="24" height="1" fill="{t}"/><rect x="0" y="8" width="24" height="1" fill="{t}"/><rect x="2" y="0" width="1.5" height="12" fill="{a}"/>'
+  };
+  function nthFamily(pal) { var f = ""; Object.keys(NLK_PAL).forEach(function (k) { if (NLK_PAL[k] === pal) f = k; }); return f; }
+  // the banner as a CSS background: the look's main colour with its pattern repeated across (a picture address safe inside style="…")
+  function nthBand(pal) {
+    var tile = NTH_BANDS[nthFamily(pal)]; if (!tile) return pal.main;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12">' +
+      tile.replace(/\{t\}/g, pal.tint).replace(/\{a\}/g, pal.accent).replace(/\{d\}/g, pal.deep).replace(/\{w\}/g, "#ffffff") + '</svg>';
+    return pal.main + " url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, "%27") + "') left center / auto 100% repeat-x";
+  }
+  function nthPic(px, gap) { return '<span style="font-size:' + px + 'px;line-height:1;margin-right:' + gap + 'px;">'; }
+  // (the whole hook-up waits on NBLOOKS, so a test that cuts the looks out still loads this file)
+  if (typeof NLK_FROM === "object" && typeof nlkFind === "function") {
+    var NTH_PAD0 = "padding:12px 40px 11px;", NTH_PAD1 = "padding:9px 40px 7px;";
+    var NTH_BAR0 = '<div style="height:5px;background:' + NLK_FROM.main + ';flex-shrink:0"></div>';
+    // (each hook-up is typeof-guarded, so an older test that cuts the page library or the starter pages out still loads this file)
+    var nthHead0 = (typeof slHead === "function") ? slHead : null, nthFoot0 = (typeof slFoot === "function") ? slFoot : null;
+    var nthLabel0 = (typeof lbLabel === "function") ? lbLabel : null, nthEn0 = (typeof lbEnTheme === "function") ? lbEnTheme : null;
+    if (nthHead0) slHead = function (eyebrow, title, right, sub) {
+      var c = NTH_CUR; if (!c) return nthHead0(eyebrow, title, right, sub);
+      var h = nthHead0(eyebrow, nthPic(19, 8) + c.look.row[0] + '</span>' + title, right, sub);
+      if (h.indexOf(NTH_PAD0) < 0 || h.indexOf(NTH_BAR0) < 0) return nthHead0(eyebrow, title, right, sub);   // a header this block does not know: leave it
+      return h.replace(NTH_PAD0, NTH_PAD1).replace(NTH_BAR0, '<div class="nth-band" style="height:12px;background:' + c.band + ';flex-shrink:0"></div>');
+    };
+    if (nthFoot0) slFoot = function (l, r) {
+      var c = NTH_CUR, f = nthFoot0(l, r); if (!c) return f;
+      var mid = '<span>' + l + '</span><span>', at = f.indexOf(mid); if (at < 0) return f;
+      return f.slice(0, at) + '<span>' + l + '</span><span class="nth-foot" style="font-size:9px;line-height:1;letter-spacing:4px;">' + (c.young ? c.look.row.join("") : c.look.row[0]) + '</span><span>' + f.slice(at + mid.length);
+    };
+    if (nthLabel0) lbLabel = function (txt) {
+      var c = NTH_CUR, s = nthLabel0(txt); if (!c) return s;
+      var at = s.indexOf(">") + 1;
+      var mark = c.young ? nthPic(9, 5) + c.look.row[(c.n++) % c.look.row.length] + '</span>'
+        : '<span style="line-height:1;margin-right:5px;color:' + NLK_FROM.accent + ';">◆</span>';
+      return s.slice(0, at) + mark + s.slice(at);
+    };
+    if (nthEn0) lbEnTheme = function (name, grade) {
+      var c = NTH_CUR, t = nthEn0(name, grade); if (!c) return t;
+      return Object.assign({}, t, { accent_bar: c.band, footer_emoji: c.look.row[0] });
+    };
+    var nthGen0 = (typeof nbLibGen === "function") ? nbLibGen : null;
+    if (nthGen0) nbLibGen = function (t) {
+      var g = nthGen0(t); if (!g || typeof g.lookOf !== "function") return g;
+      var build0 = g.build;
+      return Object.assign({}, g, {
+        build: function (c) {
+          var l = nlkFind(g.lookOf(c));
+          if (!l || !l.pal) return build0(c);
+          NTH_CUR = { look: l, young: NLK_YOUNG.indexOf(g.lib) >= 0, band: nthBand(l.pal), n: 0 };
+          try { return build0(c); } finally { NTH_CUR = null; }
+        }
+      });
+    };
+  }
+  // NBTHEME_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {

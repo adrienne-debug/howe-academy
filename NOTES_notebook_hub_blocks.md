@@ -1392,3 +1392,25 @@ math question sit on it like your kids' pages, with the puzzles in the notebook'
   no "learned today" box, a short closing line. Page fit is swept in the test (1st–8th, 6 to 16 tasks, 400 daily pages).
 - The practice sits inside the notebook's own page, so a look (NBLOOKS) paints it with the rest.
 - Reading ladder (Read & answer) keeps its own page: a passage does not fit on the daily page.
+
+## NBTHEME
+
+(New block, 2026-12-15.) Andrew 2026-12-15, after walking the builder as a new kid: "the look changers to customize the look of the
+notebooks isnt where it needs to be either"; he said yes to "real themed looks (mascot, banner, themed headings, footer; a grown-up
+set for 5th–8th)". Test `test_nb_theme.js`; take-out fixture `test_fixtures/nb_theme_out.js` (`.nb` only, index.html is untouched).
+
+- notebooks.js only, one block right after NBLIB_BB. It re-points `slHead`, `slFoot`, `lbLabel`, `lbEnTheme` and wraps `nbLibGen`'s
+  build (outside NBLOOKS's wrap). The themed pieces are drawn only while a library notebook with a look is being built (`NTH_CUR`,
+  always put back in a `finally`). 📚 Plain, no look saved, and every other notebook: byte for byte.
+- What a picked look adds: a 12px banner under each library header in the colour family's pattern (`NTH_BANDS`: ocean waves, forest
+  treetops, space stars, sunset suns, berry dots, sports stripes, garden petals, graphite ruled lines; twins share it); the look's
+  first picture beside the page title; a mark on each section heading (1st–4th: the look's three pictures in turn; 5th–8th: a ◆ in
+  the accent); the look's pictures (1st–4th) or its emblem (5th–8th) in the footer; on the All About Me family of pages the bar is
+  the banner and the footer 📚 is the look's picture.
+- No page changes height: the header's padding gives up the 7px the banner adds, and each picture span has `line-height:1`. The
+  test measures every page of every look against the tree without the block (writing area equal, nothing new clipped).
+- The banner is a CSS background with an inline SVG picture (URL-encoded, the look's colours inside it); the rest is drawn in the
+  plain colours and painted by NBLOOKS.
+- The hook-ups wait on NBLOOKS (`typeof NLK_FROM`) and on each function they wrap, so a test that cuts those blocks still loads.
+- test_nb_looks and test_nblib take NBTHEME out first (they check the look as the colour swap / the library's own lines).
+- Not here: the picture picker with a preview on Customize and in Kids' Corner (next PR, index.html).
