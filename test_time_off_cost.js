@@ -8,6 +8,8 @@
  *   B. REPLAY: the app's real off-day readers (smapIsOff, smapIsKidOff) and the real projection (projectPlans) under a
  *      Grid-column stub — a vacation added to the calendar moves the ends, the note says by how much, and taking it back
  *      leaves nothing to say
+ *   B2. ⏰ an event that holds its time (Andrew 2026-12-16: "also do the new events"): the one school day it takes room from,
+ *      whether that day's lessons still fit, and silence for an event that costs no school time
  *   C. the app side: the first live calendar is the baseline, Mom only, "That's okay", the note's words, nothing written
  *   D. wiring in index.html
  *
@@ -65,7 +67,12 @@ function mkEnv(o) {
   env.mpGoto = v => { env.gotos.push(v); env.mpSubView = v; };
   env.window = env;
   vm.createContext(env);
-  new vm.Script(fnSrc("_cbSpread") + proj + fnSrc("calNormDate") + fnSrc("smapIsOff") + fnSrc("smapIsKidOff") + stay + code).runInContext(env);
+  env.gwRules = () => ({ schoolStart: 600, schoolEnd: 975, lunchStart: 780, lunchEnd: 840 });   // 10:00–4:15, lunch 1–2: 5 h 15 of room
+  env.famMinOn = () => env.famMin || 0;
+  env.schedOvKidOff = () => false;
+  const evMinSrc = (src.match(/\nfunction evMin\(s\)\{[^\n]*\n/) || [""])[0], evHeldSrc = (src.match(/\nfunction evHeld\(e\)\{[^\n]*\n/) || [""])[0];
+  if (!evMinSrc || !evHeldSrc) { console.error("evMin / evHeld not found"); process.exit(1); }
+  new vm.Script(evMinSrc + evHeldSrc + fnSrc("_cbSpread") + proj + fnSrc("calNormDate") + fnSrc("smapIsOff") + fnSrc("smapIsKidOff") + stay + code).runInContext(env);
   env.get = name => vm.runInContext(name, env);
   env.setCal = c => vm.runInContext("calendarData=(" + JSON.stringify(c) + ")", env);
   env.cal = () => vm.runInContext("calendarData", env);
@@ -213,6 +220,65 @@ const world = () => mkEnv({
   const e4 = world(); e4.tocCheck(true);
   e4.cal().vacations.old = { name: "Fall trip", start: "2026-10-05", end: "2026-10-09" };
   ok("a break added in the past: no note, and it becomes the calendar to compare with", e4.tocCheck(false) === null && e4.get("_tocBase") === e4.tocPart(e4.cal()));
+}
+
+// ── B2. ⏰ an event that holds its time ──────────────────────────────────────────────────
+console.log("B2. an event that holds its time");
+{
+  const e = world();
+  ok("pure: durations", e.tocDur(90) === "1 h 30 min" && e.tocDur(45) === "45 min" && e.tocDur(120) === "2 h");
+  ok("pure: the overlap with the school day, lunch aside", e.tocLoss([[750, 870]], 600, 975, 780, 840) === 60 && e.tocLoss([[1080, 1200]], 600, 975, 780, 840) === 0 && e.tocLoss([[540, 660]], 600, 975, 780, 840) === 60);
+  ok("held blocks are read through evHeld: hold + a start + a length; pending or not held is left out",
+    eq(e.tocHolds({ a: { title: "Dentist", date: "2027-01-12", time: "10:30 AM", mins: 90, hold: true, who: "lincoln" }, b: { title: "Party", date: "2027-01-12", time: "2:00 PM", mins: 60 }, c: { title: "Ask", date: "2027-01-12", time: "2:00 PM", mins: 60, hold: true, pending: true } }),
+      { a: { t: "Dentist", d: "2027-01-12", w: "lincoln", s: 630, e: 720 } }));
+  e.tocCheck(true);
+  // Tue Jan 12 2027: Lincoln has Math (5/wk) + Latin (Tue/Thu) = 40 min planned
+  const runs = e.columnRuns;
+  e.cal().events.ev1 = { title: "Dentist", date: "2027-01-12", time: "10:30 AM", mins: 90, hold: true, who: "lincoln", emoji: "x" };
+  const n = e.tocCheck(false);
+  ok("a held event in school hours is noted: what it is and when", !!n && eq(n.what.map(w => [w.icon, w.name, w.span, w.kind]), [["\u23F0", "Dentist", "Jan 12, 10:30 AM – 12:00 PM", "added"]]), n && n.what);
+  ok("it takes 1 h 30 of Lincoln's day, the lessons still fit, and no end date is said to move", n.rows.length === 0 && eq(n.days, [{ id: "ev1", title: "Dentist", date: "2027-01-12", kids: ["lincoln"], lost: 90, short: 0 }]), n.days);
+  const h = e.tocNoteHTML();
+  ok("the words", /Dentist \(Jan 12, 10:30 AM – 12:00 PM\) is on the calendar\./.test(h) && /Lincoln<\/span> · It takes 1 h 30 min of the school day on Tue, Jan 12\. That day’s lessons still fit around it\./.test(h) && /No subject’s end date moves/.test(h) && /Got it/.test(h) && !/See ways to make it up/.test(h), h);
+
+  // a full day: 4 h of family time leaves 315 − 240 − 90 = −15 of room against 40 planned → 55 short
+  e.famMin = 240; e.currData.lastEdit = "e2";
+  const n2 = e.tocCheck(false);
+  ok("a day already full: about 55 min of lessons won't fit", n2.days[0].short === 55 && /About 55 min of that day’s lessons won’t fit, so they will move to the next open days\./.test(e.tocNoteHTML()), n2.days);
+  e.famMin = 0;
+
+  // the whole family, all afternoon: kids with the same answer share a line
+  e.tocOkay();
+  e.cal().events.ev2 = { title: "Museum", date: "2027-01-13", time: "2:00 PM", mins: 135, hold: true, who: "family" };
+  const n3 = e.tocCheck(false);
+  ok("a family event: both kids on one line", n3.days.length === 1 && eq(n3.days[0].kids, ["lincoln", "lucy"]) && n3.days[0].lost === 135 && /Lincoln<\/span>, <span[^>]*>Lucy<\/span> · It takes 2 h 15 min/.test(e.tocNoteHTML()), n3.days);
+  ok("only a held block changed: the end dates are not projected again", (() => { const r = e.columnRuns; e.currData.lastEdit = "e3"; e.tocCheck(false); const used = e.columnRuns - r; return used > 0 && used <= 4; })());
+  // changed to a new time
+  e.tocOkay();
+  e.cal().events.ev2 = { title: "Museum", date: "2027-01-13", time: "3:00 PM", mins: 75, hold: true, who: "family" };
+  const n4 = e.tocCheck(false);
+  ok("its time changed: 'changed', with the new cost", n4.what[0].kind === "changed" && n4.days[0].lost === 75);
+  // taken off
+  e.tocOkay(); delete e.cal().events.ev2;
+  const n5 = e.tocCheck(false);
+  ok("taken off: said as off the calendar, no day line", !!n5 && n5.what[0].kind === "removed" && n5.days.length === 0 && /Museum .* is off the calendar\./.test(e.tocNoteHTML()));
+}
+{
+  const quiet = (name, ev, pre) => { const e = world(); if (pre) pre(e); e.tocCheck(true); e.cal().events.x = ev; const r = e.columnRuns; ok(name + ": no note", e.tocCheck(false) === null && e.tocNoteHTML() === ""); };
+  quiet("an evening event that holds its time", { title: "Recital", date: "2027-01-12", time: "6:00 PM", mins: 90, hold: true, who: "family" });
+  quiet("a held event on a Saturday", { title: "Game", date: "2027-01-16", time: "11:00 AM", mins: 90, hold: true, who: "family" });
+  quiet("a held event on a holiday", { title: "Lunch out", date: "2026-12-24", time: "11:00 AM", mins: 90, hold: true, who: "family" });
+  quiet("a held event wholly inside lunch", { title: "Call", date: "2027-01-12", time: "1:00 PM", mins: 60, hold: true, who: "family" });
+  quiet("an event that does not hold its time", { title: "Party", date: "2027-01-12", time: "11:00 AM", mins: 90, who: "family" });
+  quiet("a held event in the past", { title: "Old", date: "2026-12-01", time: "11:00 AM", mins: 90, hold: true, who: "family" });
+  quiet("a held event for someone not on the roster", { title: "Dad", date: "2027-01-12", time: "11:00 AM", mins: 90, hold: true, who: "dad" });
+  // a vacation and a held event together: both are said
+  const e = world(); e.tocCheck(true);
+  e.cal().vacations.v1 = { name: "Florida", start: "2027-01-18", end: "2027-01-22" };
+  e.cal().events.ev1 = { title: "Dentist", date: "2027-01-12", time: "10:30 AM", mins: 90, hold: true, who: "lucy" };
+  const n = e.tocCheck(false);
+  ok("a vacation and a held event together: both named, end dates and the day both said", n.what.length === 2 && n.rows.length > 0 && n.days.length === 1 && /Florida/.test(e.tocNoteHTML()) && /It takes 1 h 30 min of the school day on Tue, Jan 12/.test(e.tocNoteHTML()));
+  ok("still nothing written", e.writes.length === 0);
 }
 
 // ── C. the app side ──────────────────────────────────────────────────────────────────────

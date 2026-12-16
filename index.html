@@ -70848,8 +70848,14 @@ function gvColOrderHTML(kid,col){
 //     "That's okay" makes today's calendar the one to compare with from now on.
 //   · WHO / WHAT IT WRITES — Mom only (momHere()); a kid's or Dad's device computes nothing. It writes NOTHING: no Firebase
 //     path, no local storage. The note is this device's memory; a reload starts from the calendar as it is then.
-//   · NOT HERE — a ⏰ time-holding event squeezes one day, and the end-date projection does not read it, so it shows no cost
-//     here (the day's own "didn't fit today" says so that day). Nothing in the scheduler is changed.
+//   · ⏰ EVENTS THAT HOLD THEIR TIME (Andrew 2026-12-16: "also do the new events") — a held block (EVHOLD: calendar/events/<id>
+//     with hold:true, read through evHeld) takes room out of ONE school day and moves no end date, so the note says that day:
+//     how much of each kid's school day it takes (the same overlap evHoldLoss gives the balancer: inside the day's hours,
+//     lunch aside) and whether the lessons planned that date still fit in what is left (the day's hours − lunch − family
+//     time − every held block, against the Grid's lessons for that date × each subject's minutes). An estimate, said as
+//     "about"; the scheduler's own re-lay still decides what really moves. An event that does not hold its time, or sits
+//     outside school hours / on a day off, costs no school time and is not noted.
+//   · NOT HERE — nothing in the scheduler is changed.
 // Test: test_time_off_cost.js.
 const TOC_KEYS=["holidays","vacations","kidOverrides","coops","coopMomDays"];
 let _tocBase=null;                 // the watched calendar (tocPart's text) she last said "okay" to — or the first live calendar
@@ -70863,7 +70869,19 @@ function _tocStable(v){
   if(typeof v==="object") return "{"+Object.keys(v).sort().filter(function(k){ return v[k]!==undefined; }).map(function(k){ return JSON.stringify(k)+":"+_tocStable(v[k]); }).join(",")+"}";
   return JSON.stringify(v);
 }
-function tocPart(cal){ const o={}; TOC_KEYS.forEach(function(k){ o[k]=(cal&&cal[k])||{}; }); return _tocStable(o); }
+function tocPart(cal){ const o={}; TOC_KEYS.forEach(function(k){ o[k]=(cal&&cal[k])||{}; }); o.holds=tocHolds(cal&&cal.events); return _tocStable(o); }
+// the held blocks among a calendar's events → {id:{t:title, d:date, w:who, s:startMin, e:endMin}} (evHeld is EVHOLD's own reading of "held")
+function tocHolds(events){
+  const out={}; if(typeof evHeld!=="function") return out;
+  Object.keys(events||{}).forEach(function(id){ try{ const ev=events[id], w=ev?evHeld(ev):null, d=ev?_tocD(ev.date):""; if(w&&d) out[id]={t:String(ev.title||"Event"),d:d,w:String(ev.who||"family"),s:w[0],e:w[1]}; }catch(e){} });
+  return out;
+}
+function _tocClock(m){ const h=Math.floor(m/60), n=m%60; return ((h%12)||12)+":"+("0"+n).slice(-2)+" "+(h>=12?"PM":"AM"); }
+// PURE: 95 → "1 h 35 min"
+function tocDur(m){ m=Math.max(0,Math.round(+m||0)); const h=Math.floor(m/60), n=m%60; return h?(h+" h"+(n?" "+n+" min":"")):(n+" min"); }
+// PURE: minutes of the school window st–en (lunch ls–le aside) the blocks [[s,e]…] cover — evHoldLoss's own sum
+function tocLoss(blocks,st,en,ls,le){ let n=0; (blocks||[]).forEach(function(w){ const a=Math.max(st,w[0]), b=Math.min(en,w[1]); if(b>a) n+=(b-a)-Math.max(0,Math.min(b,le)-Math.max(a,ls)); }); return n; }
+function _tocHoldSame(a,b){ return !!a&&!!b&&a.d===b.d&&a.w===b.w&&a.s===b.s&&a.e===b.e; }
 function _tocD(v){ const m=String(v||"").trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m?m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2):""; }
 function _tocFmt(iso){ const d=_tocD(iso); if(!d) return String(iso||""); return new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}); }
 function _tocSpan(s,e){ return (!e||e===s)?_tocFmt(s):_tocFmt(s)+" – "+_tocFmt(e); }
@@ -70902,6 +70920,11 @@ function tocWhat(was,now,today){
     const sig=function(c){ return c?_tocStable({d:ahead(c),k:(c.kids||[]).slice().sort(),m:c.mode||"",n:c.noMomBase!==false}):""; };
     if(sig(a)===sig(b)||(!ahead(a).length&&!ahead(b).length)) return;
     out.push({icon:"\u{1F3EB}",name:String((b||a).name||"Co-op"),span:"",kind:b?(a?"changed":"added"):"removed"});
+  });
+  const HA=was.holds||{}, HB=now.holds||{}; const hs={}; Object.keys(HA).forEach(function(i){ hs[i]=1; }); Object.keys(HB).forEach(function(i){ hs[i]=1; });
+  Object.keys(hs).sort().forEach(function(id){
+    const a=HA[id]||null, b=HB[id]||null; if((!a||a.d<today)&&(!b||b.d<today)) return; if(_tocHoldSame(a,b)) return;
+    const r=b||a; out.push({icon:"\u23F0",name:r.t,span:_tocFmt(r.d)+", "+_tocClock(r.s)+" – "+_tocClock(r.e),kind:b?(a?"changed":"added"):"removed",hid:id});
   });
   return out;
 }
@@ -70960,6 +70983,60 @@ function tocEnds(){
   }catch(e){}
   return out;
 }
+// one kid's school day on a date, as the app's own readers give it → {school, st, en, ls, le, fam, planned} (minutes)
+function tocDay(kid,iso,hoursOnly){
+  const z={school:false,st:0,en:0,ls:0,le:0,fam:0,planned:0};
+  try{
+    const dow=new Date(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))).getUTCDay(); if(dow===0||dow===6) return z;
+    if((typeof smapIsKidOff==="function"&&smapIsKidOff(kid,iso))||(typeof schedOvKidOff==="function"&&schedOvKidOff(kid,iso))) return z;
+    const r=gwRules(), dn=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][dow];
+    let st=(typeof dtSM==="function")?dtSM(dn,r.schoolStart,iso):r.schoolStart; const en=(typeof dtEM==="function")?dtEM(dn,r.schoolEnd,iso):r.schoolEnd;
+    try{ if(typeof coopTimedEndMin==="function") st=Math.max(st,coopTimedEndMin(kid,iso)||0); }catch(e){}
+    if(!(en>st)) return z;
+    if(hoursOnly) return {school:true,st:st,en:en,ls:r.lunchStart||0,le:r.lunchEnd||0,fam:0,planned:0};
+    let fam=0; try{ if(typeof famMinOn==="function") fam=+famMinOn(kid,dn,iso)||0; }catch(e){}
+    // the lessons on that date: a plan-backed subject's live Grid column, any other subject's stored cell
+    let planned=0; const subs=(((typeof currData!=="undefined"&&currData)||{}).subjects||{})[kid]||{}; const filled=function(v){ return !!(v&&v!=="\u2014"&&v!=="nan"&&String(v).trim()); };
+    let cell=null; const L=(((typeof currData!=="undefined"&&currData)||{}).lessons||{})[kid]||{}; Object.keys(L).some(function(dn2){ if(L[dn2]&&L[dn2].date===iso){ cell=L[dn2]; return true; } return false; });
+    Object.keys(subs).forEach(function(sk){
+      try{ const s=subs[sk]; if(!s||s.paused) return; let n=0;
+        if(typeof planBacked==="function"&&planBacked(kid,sk)){ const d=gvDerivedColumn(kid,sk), e=d&&!d.err&&d.byDate?d.byDate[iso]:null; if(e){ if(filled(e.text)) n++; if(e.extra) n+=String(e.extra).split(" · ").length; } }
+        else if(cell&&filled(cell[sk])) n=1;
+        planned+=n*(+s.minutes||20);
+      }catch(e){}
+    });
+    return {school:true,st:st,en:en,ls:r.lunchStart||0,le:r.lunchEnd||0,fam:fam,planned:planned};
+  }catch(e){ return z; }
+}
+// the held blocks that are new or changed → [{id, title, date, kids:[…], lost, short}] — one row per group of kids with the same
+// answer; short = minutes of that day's lessons that no longer fit (0 = they still fit), rounded up to 5
+function tocSqueeze(was,now,today){
+  const out=[]; const HA=(was&&was.holds)||{}, HB=(now&&now.holds)||{};
+  Object.keys(HB).sort(function(x,y){ return (HB[x].d<HB[y].d?-1:(HB[x].d>HB[y].d?1:0))||(HB[x].s-HB[y].s); }).forEach(function(id){
+    const b=HB[id]; if(b.d<today||_tocHoldSame(HA[id],b)) return;
+    const roster=(typeof ROSTER!=="undefined"&&ROSTER)?[...ROSTER]:[]; const kids=(b.w==="family")?roster:(roster.indexOf(b.w)>=0?[b.w]:[]); const groups={};
+    kids.forEach(function(kid){
+      const d=tocDay(kid,b.d); if(!d.school) return;
+      const lost=tocLoss([[b.s,b.e]],d.st,d.en,d.ls,d.le); if(lost<=0) return;
+      const all=[]; Object.keys(HB).forEach(function(i){ const h=HB[i]; if(h.d===b.d&&(h.w==="family"||h.w===kid)) all.push([h.s,h.e]); });
+      const room=(d.en-d.st)-Math.max(0,Math.min(d.en,d.le)-Math.max(d.st,d.ls))-d.fam-tocLoss(all,d.st,d.en,d.ls,d.le);
+      const short=Math.ceil(Math.max(0,d.planned-room)/5)*5; const k=lost+"|"+short;
+      (groups[k]=groups[k]||{id:id,title:b.t,date:b.d,kids:[],lost:lost,short:short}).kids.push(kid);
+    });
+    Object.keys(groups).forEach(function(k){ out.push(groups[k]); });
+  });
+  return out;
+}
+// does a held block {d, w, s, e} take any school time from anyone?
+function _tocHoldCosts(h){
+  if(!h) return false; const roster=(typeof ROSTER!=="undefined"&&ROSTER)?[...ROSTER]:[];
+  return ((h.w==="family")?roster:(roster.indexOf(h.w)>=0?[h.w]:[])).some(function(kid){ const d=tocDay(kid,h.d,true); return d.school&&tocLoss([[h.s,h.e]],d.st,d.en,d.ls,d.le)>0; });
+}
+// PURE: one held block's sentence (after the kids' names)
+function tocSqueezeLine(q,many){
+  const day=new Date(Date.UTC(+q.date.slice(0,4),+q.date.slice(5,7)-1,+q.date.slice(8,10))).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+  return (many?q.title+" takes ":"It takes ")+tocDur(q.lost)+" of the school day on "+day+". "+(q.short>0?"About "+tocDur(q.short)+" of that day\u2019s lessons won\u2019t fit, so they will move to the next open days.":"That day\u2019s lessons still fit around it.");
+}
 // run fn with the watched parts as they WERE (in memory only; the live calendar object is put back whatever happens)
 function _tocWith(part,fn){
   const keep=calendarData;
@@ -70980,11 +71057,15 @@ function tocCheck(live){
     if(cur===_tocBase){ _tocMemo={key:"",note:null}; return null; }
     const key=cur+"|"+_tocState(); if(_tocMemo.key===key) return _tocMemo.note;
     const was=JSON.parse(_tocBase), now=JSON.parse(cur);
-    const what=tocWhat(was,now,cbTodayISO());
-    const before=_tocWith(was,tocEnds), after=tocEnds();
-    const rows=tocDiff(before,after);
+    let what=tocWhat(was,now,cbTodayISO());
+    // ⏰ a held event that takes no school time (an evening, a weekend, a day off) is not this note's business
+    what=what.filter(function(w){ if(!w.hid) return true; try{ return _tocHoldCosts((now.holds||{})[w.hid])||_tocHoldCosts((was.holds||{})[w.hid]); }catch(e){ return false; } });
+    const days0=function(o){ const c=Object.assign({},o); delete c.holds; return _tocStable(c); };
+    let rows=[];
+    if(days0(was)!==days0(now)){ const before=_tocWith(was,tocEnds), after=tocEnds(); rows=tocDiff(before,after); }   // only a held block changed: no school day came or went, no end date to project
     if(!what.length&&!rows.length){ _tocBase=cur; _tocMemo={key:"",note:null}; return null; }   // nothing ahead changed: this is the calendar to compare with
-    const note={what:what,rows:rows}; _tocMemo={key:key,note:note}; return note;
+    let days=[]; try{ days=tocSqueeze(was,now,cbTodayISO()); }catch(e){ days=[]; }   // ⏰ held events: the one day each takes room from
+    const note={what:what,rows:rows,days:days}; _tocMemo={key:key,note:note}; return note;
   }catch(e){ return null; }
 }
 // ── her taps (Mom only; nothing is written anywhere) ──
@@ -71005,6 +71086,8 @@ function tocNoteHTML(){
   const n=function(x){ return x+" subject"+(x===1?"":"s"); };
   let h='<div id="toc-note" style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:11px 14px;margin-bottom:12px">';
   h+='<div style="font-size:13px;font-weight:800;color:#134e4a">'+esc(tocHead(note.what))+'</div>';
+  const days=note.days||[]; const many=(function(){ const m={}; days.forEach(function(q){ m[q.id]=1; }); return Object.keys(m).length>1; })();
+  days.forEach(function(q){ h+='<div style="padding:5px 0;font-size:12.5px;color:#134e4a">'+q.kids.map(function(k){ return '<span style="font-weight:800;color:'+col(k)+'">'+esc(cap(k))+'</span>'; }).join(', ')+' · '+esc(tocSqueezeLine(q,many))+'</div>'; });
   if(!note.rows.length) h+='<div style="font-size:12.5px;color:#134e4a;margin-top:4px">No subject’s end date moves. Every goal date stands.</div>';
   else{
     h+='<div style="font-size:12px;color:#0f766e;margin-top:2px">Here is what it moves, so you can plan now.</div>';
