@@ -43303,7 +43303,7 @@ function famSheetRender(){
 // (famOwedList). A checked copy is never out or missed. A NEW track defaults missed to "next day" except for Howe (keeps "skip").
 // Derived from this week's `blockouts` on demand (famBoState); `_famOut` is display-only, never stored.
 // More: NOTES_app_blocks.md § FAMBLOCKOUT.
-function famBoAll(){ const B=(typeof blockouts!=="undefined"&&blockouts)||{}; return Object.keys(B).map(function(k){ return B[k]; }).filter(function(bo){ return bo&&bo.day; }); }
+function famBoAll(){ const B=(typeof blockouts!=="undefined"&&blockouts)||{}; return Object.keys(B).map(function(k){ return B[k]; }).filter(function(bo){ return bo&&bo.day; }).concat(typeof evFamBos==="function"?evFamBos():[]); }   // ⏰ EVFAM: …and this week's held events
 function famBoName(bo){
   if(!bo) return "";
   const own=bo.name||bo.label||bo.title||bo.reason; if(own) return String(own);
@@ -43357,7 +43357,7 @@ function famBoMissedAt(id,key,ds){
   const st=famBoState(c,tasks); return (st&&st.missed)||"";
 }
 // What the lesson map's memo depends on here: the blockouts and the marks.
-function famBoSig(){ try{ return JSON.stringify((typeof blockouts!=="undefined"&&blockouts)||{})+JSON.stringify(_famBoMarks); }catch(e){ return ""; } }
+function famBoSig(){ try{ return JSON.stringify((typeof blockouts!=="undefined"&&blockouts)||{})+JSON.stringify(_famBoMarks)+(typeof evFamBos==="function"?JSON.stringify(evFamBos()):""); }catch(e){ return ""; } }   // ⏰ EVFAM: the held events too
 // runDisplacement's family skip (Phase 0, blockout × card, on its own copy of the week): stamp the copy, display-only
 // like `_offDay`. The card never joins displacedIds — nothing moves.
 function famBoMark(t,bo){ try{ if(!t._famOut&&!(typeof checked!=="undefined"&&checked&&checked[t.id])&&famBoKidOut(t,bo)) t._famOut=famBoName(bo); }catch(e){} }
@@ -43382,6 +43382,21 @@ function famBoTrackDefault(tr){
 // The editor's plain words for the setting.
 function famBoMissedWords(tr){ const m=(typeof famMissedMode==="function")?famMissedMode(tr):"skip"; return "If a day is missed: "+(m==="next"?"next day":(m==="same"?"same weekday":"skip")); }
 // FAMBLOCKOUT_END
+// EVFAM_START — ⏰ A HELD EVENT DURING FAMILY TIME (Andrew's report 2026-12-17, another family's mom: "she put an event in today, but she still
+// has family subjects listed on the schedule, even though they're during that time frame"; his pick on the card that day: "Mark them
+// Missed, like a blockout"). EVHOLD plans each kid's own work around a held event and never moves family time, and FAMBLOCKOUT read
+// only `blockouts`, so family time inside the event stayed on the day as if it would happen. Here a held event (evHeld: ⏰ Hold on, a
+// start and a length, not waiting for Mom) on a day of this week is handed to FAMBLOCKOUT as one more blockout, named by the event:
+// the family's event covers every kid → the block is MISSED and owed to the make-up by that subject's own "If a day is missed"
+// setting; one kid's event → that kid's copy is OUT. Nothing moves, a checked copy is never out or missed, and an event that does
+// not hold its time changes nothing. Derived on demand from calendar/events, like the blockouts — no writes.
+function evFamBos(){ const out=[];
+  try{ if(typeof calEvents!=="function"||typeof evHeld!=="function") return out; const all=calEvents();
+    for(const id in all){ const e=all[id], w=e?evHeld(e):null; if(!w||!e.date) continue; const dn=famBoDayOf(e.date); if(!dn) continue;
+      const fam=!e.who||e.who==="family"; if(!fam&&ROSTER.indexOf(e.who)<0) continue;
+      out.push({day:dn,type:"event",name:String(e.title||"Event"),start:fromMin(w[0]),end:fromMin(w[1]),kids:fam?ROSTER.slice():[e.who]}); } }catch(e){}
+  return out; }
+// EVFAM_END
 // FAMLESSONS_START ── 📚 LESSONS FOR FAMILY SUBJECTS (step 2, her yes 10/4 — DeWalt BiblioPlan + Space Science) ─────────
 // An item may carry track: {mode:"week", …} = BY THE CALENDAR (her pick for BiblioPlan), or {mode:"seq", list} = IN ORDER with
 // one shared place at famProgress/<block>/<item>/done — Mom's ✓ moves it +1 ONCE per group, Unmark −1, so a missed day never skips.
