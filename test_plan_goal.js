@@ -171,6 +171,31 @@ console.log("4. EVERY KID, AND THE FAMILY VIEW");
   ok("one kid alone in the family: no 'every kid' button", (() => { const f = mkEnv(); delete f.currData.subjects.ellis; return !/Send to every kid/.test(f.pgHTML("lincoln")); })());
 }
 
+console.log("4b. PLANSENT — a Send that would change nothing is a grey '✓ Sent'");
+{
+  const e = mkEnv();
+  ok("before any Send the buttons are live", !e.pgSent("lincoln", "2027-05-14") && !/\u2713 Sent/.test(e.pgHTML("lincoln")));
+  e.pgType("lincoln", "2027-05-14"); e.pgAskSend("lincoln", "__all"); e.pgSend(); e.run("_pgSaid=null");
+  const h = e.pgHTML("lincoln");
+  ok("after Send to every kid: both buttons are grey and say Sent", e.pgSent("__all", "2027-05-14") && e.pgSent("lincoln", "2027-05-14") && /<button disabled[^>]*>\u2713 Sent to Lincoln\u2019s subjects</.test(h) && /<button disabled[^>]*>\u2713 Sent to every kid</.test(h) && !/pgAskSend/.test(h), h);
+  ok("a tap on a sent button asks nothing", (e.pgAskSend("lincoln", "__all"), e.get("pgAsk") === null));
+  e.pgLonger("lincoln", "phonics", 1); e.run("_pgSaid=null");
+  ok("a week longer on one subject afterwards: still Sent (a Send would keep it)", e.pgSent("__all", "2027-05-14") && S(e, "lincoln", "phonics").goalDate === "2027-05-21");
+  e.pgLonger("lincoln", "phonics", "end"); e.run("_pgSaid=null");
+  ok("'until it ends' afterwards: still Sent", e.pgSent("__all", "2027-05-14") && e.pgSent("lincoln", "2027-05-14"));
+  S(e, "lincoln", "math").goalDate = "none";
+  ok("'No goal' on one afterwards: still Sent", e.pgSent("lincoln", "2027-05-14"));
+  e.pgType("lincoln", "2027-05-28");
+  ok("a different date in the box: the buttons are live again", !e.pgSent("lincoln", "2027-05-28") && /pgAskSend\('lincoln','lincoln'\)/.test(e.pgHTML("lincoln")) && !/\u2713 Sent/.test(e.pgHTML("lincoln")));
+  e.pgType("lincoln", "2027-05-14");
+  e.currData.subjects.lincoln.hist = { display: "History", planId: "h", pacing: { mode: "timesPerWeek", tpw: 2 } };
+  ok("a new subject with no goal yet: Send is live again for that kid and for every kid", !e.pgSent("lincoln", "2027-05-14") && !e.pgSent("__all", "2027-05-14"));
+  const f = mkEnv(); f.pgType("lincoln", "2027-05-14"); f.pgAskSend("lincoln", "lincoln"); f.pgSend(); f.run("_pgSaid=null");
+  const hf = f.pgHTML("lincoln");
+  ok("sent to one kid only: that button is grey, 'Send to every kid' is still live", /\u2713 Sent to Lincoln\u2019s subjects/.test(hf) && />Send to every kid</.test(hf) && /pgAskSend\('lincoln','__all'\)/.test(hf));
+  ok("no date → not sent", !f.pgSent("lincoln", "") && !f.pgSent("nobody", "2027-05-14"));
+}
+
 console.log("5. WHO, AND A DRY RUN");
 {
   const e = mkEnv({ mom: false });
