@@ -190,7 +190,7 @@ console.log("6. THE CODE");
   ok("no pop-up asks: confirm / alert / prompt are not used", !/confirm\(|alert\(|prompt\(/.test(code));
   ok("the block does not touch the scheduler's doors", !/_rlwCurrDoor|relayWeek|setSchedOverride|rlSet|stWrite|nlhPlace/.test(code));
   ok("every tap that writes checks momHere()", ["_pgWrite", "pgAskSend", "pgSend", "pgLonger", "pgUndo"].every(f => new RegExp("function " + f + "\\([^)]*\\)\\{\\s*(if\\(!\\(typeof momHere===\"function\"&&momHere\\(\\)\\))").test(code)));
-  ok("the Curriculum page draws the strip above the Grid", /pgHTML\(\(typeof gvKid!=="undefined"&&gvKid\)\|\|currViewKid\); \}catch\(e\)\{ console\.error\("\[HA\] plan goal",e\); \}[^\n]*\n  renderCurrGrid\(el\);/.test(src));
+  ok("the Curriculum page draws the strip above the Grid", /pgHTML\(\(typeof gvKid!=="undefined"&&gvKid\)\|\|currViewKid\); \}catch\(e\)\{ console\.error\("\[HA\] plan goal",e\); \}[^\n]*\n(?:  try\{[^\n]*\n)?  renderCurrGrid\(el\);/.test(src));
   ok("an Excel re-upload carries the plan's date forward", /\n      if\(currData&&currData\.planGoal!==undefined&&curriculum\.planGoal===undefined\) curriculum\.planGoal=currData\.planGoal;/.test(src));
   ok("no 🔀 in index.html", src.indexOf("\u{1F500}") < 0);
   const CHAIN = require(path.join(__dirname, "test_fixtures", "control_chain.js"));
