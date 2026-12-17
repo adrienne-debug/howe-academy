@@ -23094,7 +23094,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     try{
       const ps=(typeof paceKidStatusCached==="function")?paceKidStatusCached(kid,_ktSig):paceKidStatus(kid);   // KIDSTODAYCACHE: same answer, counted again only when the data changes
       if(ps.subjects){
-        if(ps.behindN>0) chip='<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#ef444418;color:#ef4444">'+ps.behindN+' behind'+(ps.behindSubs.length?': '+esc(ps.behindSubs.slice(0,2).join(", ")):'')+'</span>';
+        if(ps.behindN>0) chip=(typeof mvKidChip==="function")?mvKidChip(kid,ps):'';   // 📅 MOVEDTO: "Phonics now ends Jun 2" in amber — was a red "2 behind: …"
         else if(ps.aheadN>0) chip='<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#16a34a18;color:#16a34a">On track · '+ps.aheadN+' ahead</span>';
         else chip='<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#3b82f618;color:#3b82f6">On track</span>';
       }
@@ -70464,6 +70464,33 @@ function gvPurgeOrphans(){
 }
 function gvSetKid(k){ gvKid=k; gvEdit=null; gvSelMode=false; gvSel=new Set(); gvSelAnchor=null; gvSelUndo=null; gvScrollTop=0; gvScrollLeft=0; renderAll(); }
 function gvTogglePast(){ gvShowPast=!gvShowPast; gvEdit=null; renderAll(); }
+// MOVEDTO_START — 📅 WHERE IT MOVED TO, NOT "BEHIND" (Andrew 2026-12-16, after 🎯 Stay on track went live: "I thought it was gonna
+// stop saying behind. I thought we decided that it would say, like, where it moved to."). Two places told Mom a subject was
+// "behind" as a status, and one of them in red:
+//   · the Grid, under a column name — "ends Jun 2 · 3 behind" now reads "ends Jun 2 · was May 18": the date it ends now (the
+//     Grid's own live column, GRIDENDLIVE) and the date the plan was laid out to end (pacing.builtThrough). When the end date
+//     has not moved it reads "ends Feb 4 · 3 to make up". Still amber, for exactly the subjects that were amber before
+//     (planPace's count is untouched). The small chip beside the name ("behind by 3", her word list, CURRWORDS) is not changed here.
+//   · Mom's Day ▸ Kids today — the red "2 behind: Math, LA" chip is an amber "Math now ends Jun 2 · LA now ends May 30" (the
+//     first two subjects, "+1 more" after that; a subject whose end date cannot be read says "Math to catch up").
+// Words only: nothing is written, the scheduler and every count are as they were (paceKidStatus, planPace, planOwed). The
+// kids' own catch-up screen, the Mom loop's list and the subject card's settings keep their words (not asked for here).
+// Test: test_moved_to.js.
+function mvKidChip(kid,ps){
+  const n=(ps&&ps.behindN)||0; if(!(n>0)) return "";
+  const labs=((typeof paceData!=="undefined"&&paceData&&paceData.subjects)||{})[kid]||{};
+  const today=(typeof cbTodayISO==="function")?cbTodayISO():"";
+  const parts=((ps&&ps.behindSubs)||[]).slice(0,2).map(function(lab){
+    let iso="";
+    try{ const sk=Object.keys(labs).find(function(k){ return ((labs[k]||{}).label||k)===lab; });
+      if(sk&&typeof gvEndInfo==="function") iso=gvEndInfo(kid,sk).iso||""; }catch(e){ iso=""; }
+    return (iso&&today&&iso>=today)?lab+" now ends "+gvEndFmt(iso):lab+" to catch up";
+  });
+  let text=parts.length?parts.join(" \u00b7 "):n+" to catch up";
+  if(parts.length&&n>parts.length) text+=" \u00b7 +"+(n-parts.length)+" more";
+  return '<span style="font-size:10px;font-weight:800;padding:1px 8px;border-radius:10px;background:#fef3c7;color:#b45309">'+esc(text)+'</span>';
+}
+// MOVEDTO_END
 // GRIDEND_START — 📅 each subject's end date under its Grid column name (her ask 2026-09-27): a small
 // "ends Feb 4" line from pacing.builtThrough (the plan's last date, set when the plan is built), colored
 // by planPace — behind → amber "· 3 behind", ahead → green "· 2 ahead", on track → muted. A paused
@@ -70510,7 +70537,7 @@ function gvEndInfo(kid,sk){
       const iso=(_lv&&_lv>=cbTodayISO())?_lv:String(s.pacing.builtThrough);
       const p=(typeof planPace==="function"&&planPace(kid,sk))||{}; const behind=parseInt(p.behind,10)||0, ahead=parseInt(p.ahead,10)||0;
       let text="ends "+gvEndFmt(iso), color="var(--muted)";
-      if(behind>0){ text+=" · "+behind+" behind"; color="#b45309"; }
+      if(behind>0){ const _was=String(s.pacing.builtThrough); text+=(iso>_was)?" · was "+gvEndFmt(_was):" · "+behind+" to make up"; color="#b45309"; }   // 📅 MOVEDTO: where it moved to, not "behind"
       else if(ahead>0){ text+=" · "+ahead+" ahead"; color="#15803d"; }
       r={iso:iso,text:text,color:color,behind:behind,ahead:ahead};
     }
