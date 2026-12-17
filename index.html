@@ -237,6 +237,7 @@ body.hh-home #admin-btn{display:none!important}
 .ev-go-it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:#fff;border:1.5px solid #fed7aa;border-radius:9px;padding:8px 10px;margin:4px 0 0;font-size:14px;font-weight:600;color:#1f2937;cursor:pointer;font-family:'DM Sans',sans-serif}
 .ev-go-it.on{border-color:#bbf7d0;color:#6b7280}.ev-go-it.on span{text-decoration:line-through}
 .ev-go-sum{margin-top:5px;font-size:11.5px;font-weight:700;color:#9a3412}
+.ev-bag-hd{display:flex;gap:8px;align-items:baseline;margin:10px 0 0;font-weight:800;font-size:13px;color:#9a3412}.ev-bag-hd span{flex:1}.ev-go-ok .ev-bag-hd{color:#15803d}   /* 🎒 EVBAG */
 .ev-go-kids{margin:0 0 8px;font-size:12px}.ev-go-kids summary{cursor:pointer;font-weight:700;color:var(--muted);margin-bottom:6px}
 .ev-sm{padding:3px 6px;font-size:10.5px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .peek-ev{display:flex;gap:5px;flex-wrap:wrap;margin-left:6px}
@@ -11659,7 +11660,7 @@ function schedRegenerateNow(){
           const cv=cs.val()||{};
           // coops rides along too: without it a Mom regenerate ignored every co-op — the 2:00 PM
           // start, full-day co-ops and the no-Mom-lessons option (Thursday came back at 10:00 AM, 2026-09-06).
-          calendarData={holidays:cv.holidays||{},vacations:cv.vacations||{},kidOverrides:cv.kidOverrides||{},events:cv.events||{},coops:cv.coops||{},coopMomDays:cv.coopMomDays||{}};
+          calendarData={holidays:cv.holidays||{},vacations:cv.vacations||{},kidOverrides:cv.kidOverrides||{},events:cv.events||{},coops:cv.coops||{},coopMomDays:cv.coopMomDays||{},bags:cv.bags||{}};   // 🎒 EVBAG: the saved bags ride along
           try{ HA_LS.setItem("ha_calendar",JSON.stringify(calendarData)); }catch(e2){}
           dbg("regen: calendar refreshed — kidOverride kids="+Object.keys(calendarData.kidOverrides).join(",")+" coops="+Object.keys(calendarData.coops).length); 
         }catch(e){ dbg("regen: calendar refresh FAILED: "+e); }
@@ -12150,23 +12151,23 @@ function _evGoPerson(k){ return ROSTER.indexOf(k)>=0||EVGO_ADULTS.indexOf(k)>=0;
 function evGoList(e,kid){ if(evGoWho(e).indexOf(kid)<0) return []; const seen={}, out=[];
   evGoLines(e.go.all).concat(evGoLines((e.go.extra||{})[kid])).forEach(l=>{ const k=evGoKey(l); if(!seen[k]){ seen[k]=1; out.push(l); } }); return out.slice(0,12); }
 function evGoIsDone(e,kid,line){ const d=e&&e.goDone&&e.goDone[kid]; return !!(d&&d[evGoKey(line)]); }
-function evGoCount(e,kid){ const ls=evGoList(e,kid); return {n:ls.length,d:ls.filter(l=>evGoIsDone(e,kid,l)).length}; }
+function evGoCount(e,kid){ const ls=evGoList(e,kid), b=(typeof evBagCount==="function")?evBagCount(e,kid):{n:0,d:0}; return {n:ls.length+b.n,d:ls.filter(l=>evGoIsDone(e,kid,l)).length+b.d}; }   // 🎒 EVBAG: + the bags' boxes
 function _evGoId(s){ return /^[\w-]{1,80}$/.test(String(s||"")); }
 // the kid's card(s) for that date — one per event that has a list for them
 function evGoHTML(iso,kid){ let h=''; if(!iso||!_evGoPerson(kid)) return h;
-  try{ calEventsOn(iso,ROSTER.indexOf(kid)>=0?kid:"all").forEach(e=>{ const ls=evGoList(e,kid); if(!ls.length||!_evGoId(e.id)) return;
+  try{ calEventsOn(iso,ROSTER.indexOf(kid)>=0?kid:"all").forEach(e=>{ const ls=evGoList(e,kid), bg=(typeof evBagHTML==="function")?evBagHTML(e,kid):''; if(!(ls.length||bg)||!_evGoId(e.id)) return;   // 🎒 EVBAG: a bag alone draws the card
     const c=evGoCount(e,kid), all=c.d===c.n, lv=(typeof evLeave==="function")?evLeave(e):null, t=evMin(e.time);
     h+='<div class="ev-go'+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(all?'✅ Ready to go!':'🚪 Before we leave')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (lv!=null?' · leave by '+fromMin(lv):(t!=null?' · '+fromMin(t):''))+'</span><b>'+c.d+'/'+c.n+'</b></div>'+
-      ls.map(l=>{ const d=evGoIsDone(e,kid,l); return '<button class="ev-go-it'+(d?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+kid+'\',\''+evGoKey(l)+'\')">'+(d?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }); }catch(x){}
+      ls.map(l=>{ const d=evGoIsDone(e,kid,l); return '<button class="ev-go-it'+(d?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+kid+'\',\''+evGoKey(l)+'\')">'+(d?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+bg+'</div>'; }); }catch(x){}
   return h; }
 // the grown-ups' line on the event's row: each kid going, how far along
-function evGoSum(e){ const ks=evGoWho(e).filter(k=>evGoList(e,k).length); if(!ks.length) return '';
+function evGoSum(e){ const _o=ROSTER.concat(EVGO_ADULTS), ks=evGoWho(e).concat((typeof evBagWho==="function")?evBagWho(e):[]).filter((k,i,a)=>a.indexOf(k)===i&&evGoCount(e,k).n).sort((a,b)=>_o.indexOf(a)-_o.indexOf(b)); if(!ks.length) return '';   // 🎒 EVBAG: + bag owners
   return '<div class="ev-go-sum">🚪 '+ks.map(k=>{ const c=evGoCount(e,k); return esc(cap(k))+' '+(c.d===c.n?'✅':c.d+'/'+c.n); }).join(' · ')+'</div>'; }
 // a tap: one targeted write; this device's mirror first, the listener confirms
 function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||!_evGoPerson(kid)) return;
-  const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line) return;
-  const now=!evGoIsDone(e,kid,line), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
+  const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line&&!(typeof evBagHas==="function"&&evBagHas(e,kid,key))) return;   // 🎒 EVBAG: a bag's box too
+  const now=!(line?evGoIsDone(e,kid,line):evBagIsDone(e,kid,key)), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
   e.goDone=e.goDone||{}; e.goDone[kid]=e.goDone[kid]||{}; if(now) e.goDone[kid][key]=true; else delete e.goDone[kid][key];
   if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); }
   renderAll(); }
@@ -12178,7 +12179,7 @@ function evGoFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const g=(ex&&ex
   return '<div class="gcal-form-row" style="align-items:flex-start"><label>🚪 Before leaving</label><textarea id="cal-ev-go" rows="3" maxlength="800" placeholder="What each kid does before you go, one a line:&#10;Shoes on&#10;Water bottle&#10;Bathroom" style="flex:1;min-width:0;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+esc(evGoLines(g.all).join("\n"))+'</textarea></div>'+
     '<details class="ev-go-kids"'+(open?' open':'')+'><summary>Who’s going · extras for one person</summary>'+
     ROSTER.map(k=>row(k,!w||w.indexOf(k)>=0)).join('')+EVGO_ADULTS.map((a,i)=>row(a,ad.indexOf(a)>=0,i===0)).join('')+
-    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap. Mom and Dad only when ticked, at the top of their 🏡 My day.</div></details>'; }
+    '<div style="font-size:11px;color:var(--muted);margin:0 0 6px">Each kid going sees the list on their own day, with boxes to tap. Mom and Dad only when ticked, at the top of their 🏡 My day.</div></details>'+((typeof evBagFormRow==="function")?evBagFormRow(ex):''); }   // 🎒 EVBAG
 // the form onto the record about to be saved; no box here (another lens) → what the event had stays. Ticks always stay.
 function evGoEntry(entry,was){ const box=document.getElementById("cal-ev-go");
   if(box&&(momHere()||_kioskD())){ const go={}, all=evGoLines(box.value).join("\n"); if(all) go.all=all;
@@ -12189,6 +12190,81 @@ function evGoEntry(entry,was){ const box=document.getElementById("cal-ev-go");
   else if(was&&was.go) entry.go=JSON.parse(JSON.stringify(was.go));
   if(was&&was.goDone) entry.goDone=JSON.parse(JSON.stringify(was.goDone)); }
 // EVGO_END
+// EVBAG_START — 🎒 BAGS to stock before an outing (his ask 2026-12-17, getting ready for the family's daily volunteer season: "I have a
+// pocketbook that I use on the train that should have certain stuff stocked in it. I also take a certain bag … And then the kids each
+// have bags … that can all tag into checklist"). A bag is saved ONCE and comes back on every matching day — no retyping per event:
+//   calendar/bags/<id> = { name, who:"<kid>"|"mom"|"dad", for:"<word(s), commas between>", items:"<lines>" }  — ONE targeted set/remove
+// A bag joins an event when the event's name has one of its words in it ("Polar" → every Polar day). Its owner's 🚪 Before leaving
+// card for that event gets a 🎒 section with a box per item; ticks live with that event's other ticks (goDone/<who>/<key>, the key
+// made from bag id + item), so each day starts with fresh boxes and "✅ Ready to go" waits for the bag too. A kid's bag only when that
+// kid is going (the event is theirs or the family's, and the Before leaving "who's going" list, if any, names them); Mom's and Dad's
+// whenever the event matches. Added and changed from any event's form (Mom's lens or Dad's link) in a 🎒 Bags sheet. DISPLAY +
+// ticks only — no points, no card, nothing a lay or count reads. No bags saved → nothing drawn, every event looks as it did.
+function evBags(){ return (typeof calendarData!=="undefined"&&calendarData&&calendarData.bags)||{}; }
+function evBagItems(t){ return String(t==null?"":t).split(/\r?\n|,/).map(l=>l.trim().slice(0,60)).filter(Boolean).slice(0,30); }
+function evBagWords(b){ return String((b&&b.for)||"").split(",").map(w=>w.trim().toLowerCase()).filter(w=>w.length>=2).slice(0,6); }
+function evBagMatch(b,e){ const t=String((e&&e.title)||"").toLowerCase(); return !!t&&evBagWords(b).some(w=>t.indexOf(w)>=0); }
+function evBagOwner(k){ return ROSTER.indexOf(k)>=0||EVGO_ADULTS.indexOf(k)>=0; }
+function evBagGoing(e,k){ if(EVGO_ADULTS.indexOf(k)>=0) return true; if(ROSTER.indexOf(k)<0) return false;
+  if(e.who&&e.who!=="family"&&e.who!==k) return false; const g=e.go; return !(g&&typeof g.who==="string"&&g.who.split(",").indexOf(k)<0); }
+// the bags for that person on that event, by name: [{id, name, items:[{t, key}]}]
+function evBagLists(e,k){ if(!e||!evBagOwner(k)||!evBagGoing(e,k)) return []; const B=evBags();
+  return Object.keys(B).filter(id=>_evGoId(id)&&B[id]&&B[id].who===k&&evBagMatch(B[id],e)).map(id=>({id:id,name:String(B[id].name||"Bag").slice(0,40),
+    items:evBagItems(B[id].items).filter((t,i,a)=>a.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i).map(t=>({t:t,key:evGoKey("bag|"+id+"|"+t)}))}))
+    .filter(x=>x.items.length).sort((a,b)=>a.name.localeCompare(b.name)); }
+function evBagIsDone(e,k,key){ const d=e&&e.goDone&&e.goDone[k]; return !!(d&&d[key]); }
+function evBagCount(e,k){ let n=0, d=0; evBagLists(e,k).forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,k,it.key)) d++; })); return {n:n,d:d}; }
+function evBagHas(e,k,key){ return evBagLists(e,k).some(b=>b.items.some(it=>it.key===key)); }
+function evBagWho(e){ return ROSTER.concat(EVGO_ADULTS).filter(k=>evBagLists(e,k).length); }
+// the 🎒 section inside the owner's Before leaving card
+function evBagHTML(e,k){ return evBagLists(e,k).map(b=>{ const d=b.items.filter(it=>evBagIsDone(e,k,it.key)).length;
+  return '<div class="ev-bag-hd">🎒 <span>'+esc(b.name)+'</span><b>'+(d===b.items.length?'✅ stocked':d+'/'+b.items.length)+'</b></div>'+
+    b.items.map(it=>{ const on=evBagIsDone(e,k,it.key); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+k+'\',\''+it.key+'\')">'+(on?'✅':'⬜')+' <span>'+esc(it.t)+'</span></button>'; }).join(''); }).join(''); }
+// the event form's line: which saved bags this event brings in, and the way into the sheet
+function evBagFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const B=evBags(), on=ex?Object.keys(B).filter(id=>B[id]&&evBagMatch(B[id],ex)):[];
+  return '<div class="gcal-form-row" id="cal-ev-bags"><label>🎒 Bags</label><span style="flex:1;font-size:12px;color:var(--muted)">'+
+    (on.length?esc(on.map(id=>String(B[id].name||"Bag")).join(", ")):(Object.keys(B).length?'None match this event’s name':'Saved bag lists that come back every time'))+
+    '</span><button type="button" class="gcal-cancel" style="flex:0 0 auto" onclick="evBagOpen()">Edit bags</button></div>'; }
+// ── the 🎒 Bags sheet: the list, or one bag being edited. Its own box on <body>, so the event form being typed stays as it is.
+let _evBagEd=null;   // null = the list · {id|null} = editing that bag (null id = a new one)
+function evBagOpen(){ if(!(momHere()||_kioskD())) return; _evBagEd=null; evBagDraw(); }
+function evBagClose(){ const o=document.getElementById("evbag-sheet"); if(o) o.remove(); _evBagEd=null; }
+function _evBagWhoLbl(k){ return k==="mom"?"Mom":k==="dad"?"Dad":cap(k); }
+function evBagSheetHTML(){ const B=evBags(), ids=Object.keys(B).filter(id=>_evGoId(id)&&B[id]).sort((a,b)=>String(B[a].name||"").localeCompare(String(B[b].name||"")));
+  let h='<div class="dlg-title">🎒 Bags</div>';
+  if(!_evBagEd){
+    h+='<div class="dlg-detail">A bag’s list shows on its owner’s 🚪 Before leaving card on every event whose name has its word in it, with fresh boxes each day.</div>'+
+      (ids.length?ids.map(id=>{ const b=B[id], w=evBagWords(b); return '<button class="ev-go-it" onclick="evBagEdit(\''+id+'\')">🎒 <span style="flex:1"><b>'+esc(b.name||"Bag")+'</b> · '+esc(_evBagWhoLbl(b.who))+
+        '<br><span style="font-size:12px;color:var(--muted);font-weight:500">'+evBagItems(b.items).length+' things · '+(w.length?'before “'+esc(w.join("”, “"))+'”':'no event word yet')+'</span></span>✎</button>'; }).join('')
+        :'<div class="dlg-detail">No bags yet.</div>')+
+      '<div class="dlg-actions" style="margin-top:14px"><button class="dlg-ok" onclick="evBagEdit(\'\')">+ New bag</button><button class="dlg-cancel" onclick="evBagClose()">Done</button></div>';
+    return h; }
+  const b=(_evBagEd.id&&B[_evBagEd.id])||{}, who=b.who||(_kioskD()?"dad":"mom"), inp='width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:\'DM Sans\',sans-serif;margin:3px 0 10px';
+  h+='<label style="font-size:12px;font-weight:700">Name</label><input type="text" id="evbag-name" maxlength="40" placeholder="Train pocketbook" value="'+esc(b.name||"")+'" style="'+inp+'">'+
+    '<label style="font-size:12px;font-weight:700">Whose</label><select id="evbag-who" style="'+inp+'">'+ROSTER.concat(EVGO_ADULTS).map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+esc(_evBagWhoLbl(k))+'</option>').join('')+'</select>'+
+    '<label style="font-size:12px;font-weight:700">Check it before events named</label><input type="text" id="evbag-for" maxlength="80" placeholder="Polar" value="'+esc(evBagWords(b).join(", "))+'" style="'+inp+'">'+
+    '<label style="font-size:12px;font-weight:700">What goes in it, one a line</label><textarea id="evbag-items" rows="8" maxlength="1500" placeholder="Band-Aids&#10;Hair ties&#10;Mints" style="'+inp+'">'+esc(evBagItems(b.items).join("\n"))+'</textarea>'+
+    '<div class="dlg-actions"><button class="dlg-ok" onclick="evBagSave()">Save bag</button><button class="dlg-cancel" onclick="evBagEdit(null)">Back</button></div>'+
+    (_evBagEd.id?'<button class="dlg-cancel" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:10px;color:#b91c1c;font-weight:700;cursor:pointer" onclick="evBagDelete(\''+_evBagEd.id+'\')">Delete this bag</button>':'');
+  return h; }
+function evBagDraw(){ let o=document.getElementById("evbag-sheet");
+  if(!o){ o=document.createElement("div"); o.id="evbag-sheet"; o.className="dlg-overlay"; o.style.display="flex"; o.style.zIndex="9999";
+    o.onclick=ev=>{ if(ev.target===o) evBagClose(); }; o.innerHTML='<div class="dlg-box" style="max-width:520px;margin:0 auto"></div>'; document.body.appendChild(o); }
+  keepScroll("#evbag-sheet .dlg-box",()=>{ o.querySelector(".dlg-box").innerHTML=evBagSheetHTML(); }); }
+// a different bag (or back to the list) is another view: start at the top
+function evBagEdit(id){ _evBagEd=(id===null)?null:{id:(id&&_evGoId(id))?id:null}; evBagDraw(); const bx=document.querySelector("#evbag-sheet .dlg-box"); if(bx) bx.scrollTop=0; }
+function evBagSave(){ if(!(momHere()||_kioskD())||!_evBagEd) return; const v=i=>((document.getElementById(i)||{}).value||"");
+  const name=v("evbag-name").trim().slice(0,40), who=v("evbag-who"), items=evBagItems(v("evbag-items")).join("\n"), fw=evBagWords({for:v("evbag-for")}).join(", ");
+  if(!name){ alert("Give the bag a name."); return; } if(!evBagOwner(who)) return;
+  const id=_evBagEd.id||("bag_"+Math.random().toString(36).slice(2,9)), entry={name:name,who:who,items:items}; if(fw) entry.for=fw;
+  calendarData.bags=calendarData.bags||{}; calendarData.bags[id]=entry;
+  if(db&&!_dryRun()) db.ref("calendar/bags/"+id).set(entry);
+  _evBagEd=null; evBagDraw(); renderAll(); }
+function evBagDelete(id){ if(!(momHere()||_kioskD())||!_evGoId(id)) return; const b=evBags()[id]; if(!b) return;
+  if(!confirm('Delete "'+(b.name||"this bag")+'"? Its boxes come off every event.')) return;
+  delete calendarData.bags[id]; if(db&&!_dryRun()) db.ref("calendar/bags/"+id).remove();
+  _evBagEd=null; evBagDraw(); renderAll(); }
+// EVBAG_END
 // EVHOLD_START — ⏰ a calendar event can HOLD its time (her choices 2026-11-22: "Holds the time" · "Before and after" · "Only that
 // kid" · "Re-plan right away"). calendar/events/<id> gains  mins:<minutes it lasts>  and  hold:true  (only ever written true;
 // missing = off, so no existing event holds and nothing below runs for it). A held block is a WINDOW — the path a fixed-time
