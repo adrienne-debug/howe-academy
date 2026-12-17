@@ -35288,6 +35288,7 @@ function renderCurriculumView(el,headerHtml){
   el.innerHTML=h;
   // 🗂 Roadmap · Scores · Notes live above the Grid (Stage B/D — the Grid IS the curriculum page)
   try{ if(!(typeof gvKid!=="undefined"&&gvKid==="__fam")) el.innerHTML+=planBarHTML((typeof gvKid!=="undefined"&&gvKid)||currViewKid); }catch(e){ console.error("[HA] plan bar",e); }   // 🏡 the Family view has no kid plan bar
+  try{ if(typeof pgHTML==="function") el.innerHTML+=pgHTML((typeof gvKid!=="undefined"&&gvKid)||currViewKid); }catch(e){ console.error("[HA] plan goal",e); }   // 🎯 PLANGOAL: one goal date for the whole plan, and the subjects that will run past it
   renderCurrGrid(el);
 }
 
@@ -41265,6 +41266,7 @@ function uploadCurriculum(){
       // Top-level nodes the sheet can't express ride forward too — a whole-node set()
       // would otherwise wipe them (done = lesson-identity completions, Stage 1.3).
       if(currData){ ["done","skiplog","rebaseline","dayCap","groups","plans","lanes"].forEach(k=>{ if(currData[k]!==undefined&&curriculum[k]===undefined) curriculum[k]=currData[k]; }); }
+      if(currData&&currData.planGoal!==undefined&&curriculum.planGoal===undefined) curriculum.planGoal=currData.planGoal;   // 🎯 PLANGOAL: the plan's goal date rides forward too
 
       const stats=Object.entries(sheetKids).map(([_,kid])=>{
         const ns=Object.keys(curriculum.subjects[kid]||{}).length;
@@ -71238,6 +71240,194 @@ function stayCardHTML(kid,sk){
   }catch(e){ return ""; }
 }
 // STAYONTRACK_END
+// PLANGOAL_START — 🎯 ONE GOAL DATE FOR THE WHOLE PLAN, on the Curriculum page (Andrew's ask 2026-12-17: "in the top of the
+// curriculum area, to have like a stay on track kind of area, and there could be a spot where there is a goal date that could be
+// sent to all the subjects to help with the plan. And then it could show like, the subject is kind of lacking and isn't going to
+// hit the goal. But you could say, okay, for that subject, I don't mind doing it a week longer or 2 weeks longer"). Until now a
+// goal date was typed one subject at a time (the subject card, or the "no goal date yet" list on Mom's Day).
+//   · THE STRIP — above the Grid, for the kid the Grid shows (the Family view: every kid). A date box and "Send to <Kid>'s
+//     subjects" / "Send to every kid". The tap first says what it will do; her "Yes" writes it.
+//   · WHAT "SEND" WRITES — one targeted multi-path update under curriculum: planGoal/<kid> (the plan's date, one leaf per kid —
+//     new) and subjects/<kid>/<sk>/goalDate for each subject that takes its own goal (the leaf 🎯 Stay on track already reads).
+//     Left alone: a subject paced by "Finish by" (FINISHGOAL: that date is its goal, and moving it would re-pace it), a subject
+//     she marked "No goal", a daily subject, one with no lesson plan. A subject she gave a week or two longer keeps that extra.
+//     A subject with a date of its OWN (typed on its card: not the plan's date, not a week or two past it — a spelling book
+//     meant to run into next year) keeps it; the question names those and offers "Replace those too".
+//   · NOT GOING TO MAKE IT — under the box, each subject whose live last lesson is after its goal (stayState — the card's own
+//     count), said as where it ends, never "behind" (his rule 2026-12-16): "Phonics now ends Jun 2, about 2 weeks after its goal
+//     (May 18)". Its buttons move only that subject's goal: "A week longer is fine" (the plan's date + 7 days), "2 weeks longer
+//     is fine" (+ 14), and "Until it ends" when two weeks is not enough. With no plan date, the weeks count from the subject's
+//     own goal. A subject on a longer date shows a quiet line with "Back to <the plan's date>".
+//   · A goal never changes the schedule (STAYONTRACK): nothing here re-lays, re-paces or adds a day. The ways to catch up stay
+//     on Mom's Day ▸ 🎯 Stay on track. Mom only (momHere()); ?dryrun=1 writes nothing; Undo for 15 minutes.
+// Test: test_plan_goal.js.
+let pgDraft={};      // {view: "YYYY-MM-DD"} — the date typed in the box, not sent yet (this device, memory only)
+let pgAsk=null;      // {view, scope, date} — a Send waiting for her "Yes"
+let _pgSaid=null;    // {at, text, list:[{t:"plan"|"goal", kid, sk, was}]} — what was just done, with its Undo
+function _pgDays(a,b){ return Math.round((Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10))-Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10)))/864e5); }
+// PURE: the extra weeks a subject's goal sits past the plan's date — 1, 2, or 0 (the same date, or a date of her own)
+function pgWeeks(goal,plan){ if(!_stayIso(goal)||!_stayIso(plan)) return 0; const d=_pgDays(plan,goal); return d===7?1:(d===14?2:0); }
+// PURE: "3 days" · "about 2 weeks"
+function pgHowLong(days){ days=Math.max(1,days|0); if(days<7) return days+" day"+(days===1?"":"s"); const w=Math.round(days/7); return "about "+w+" week"+(w===1?"":"s"); }
+function pgPlan(kid){ const v=((((typeof currData!=="undefined"&&currData)||{}).planGoal)||{})[kid]; return _stayIso(v)?String(v):""; }
+// the kids a view covers: the Family view → every kid with subjects; else that kid
+function pgKids(view){
+  const subs=((typeof currData!=="undefined"&&currData)||{}).subjects||{};
+  const all=((typeof ROSTER!=="undefined"&&ROSTER)?[...ROSTER]:Object.keys(subs)).filter(function(k){ return subs[k]&&Object.keys(subs[k]).length; });
+  if(view==="__fam"||view==="__all") return all;
+  return all.indexOf(view)>=0?[view]:[];
+}
+// a subject that carries a goal of its own (the subject card's own gate)
+function pgTakes(kid,sk){ try{ const s=_staySubj(kid,sk); return !!(s&&s.tracking!=="daily"&&typeof planBacked==="function"&&planBacked(kid,sk)); }catch(e){ return false; } }
+// what a Send would do → {set:[{kid, sk, name, val, was, weeks}], kept:[names with extra weeks], own:[names keeping a date of
+// their own — sent to as well when all is true], finishBy:n, noGoal:n}
+function pgSendPlan(kids,date,all){
+  const out={set:[],kept:[],own:[],finishBy:0,noGoal:0}; if(!_stayIso(date)) return out;
+  const subs=((typeof currData!=="undefined"&&currData)||{}).subjects||{};
+  (kids||[]).forEach(function(kid){ const plan=pgPlan(kid);
+    Object.keys(subs[kid]||{}).forEach(function(sk){
+      if(!pgTakes(kid,sk)) return; const s=subs[kid][sk];
+      if(stayFinishBy(kid,sk)){ out.finishBy++; return; }
+      if(s.goalDate==="none"){ out.noGoal++; return; }
+      const w=pgWeeks(s.goalDate,plan), val=w?_stayAdd(date,7*w):date, name=String(s.display||sk);
+      if(!w&&_stayIso(s.goalDate)&&s.goalDate!==plan&&s.goalDate!==date){ out.own.push(name); if(!all) return; }   // a date of its own stays unless she says so
+      if(w) out.kept.push(name);
+      out.set.push({kid:kid,sk:sk,name:name,val:val,was:(s.goalDate===undefined?null:s.goalDate),weeks:w});
+    }); });
+  return out;
+}
+// one targeted multi-path update under curriculum (and the same leaves in memory); list = [{t, kid, sk, val}]
+function _pgWrite(list){
+  if(!(typeof momHere==="function"&&momHere())||!(list||[]).length) return false;
+  const u={}; const subs=currData.subjects||{};
+  list.forEach(function(x){
+    const v=_stayIso(x.val)?String(x.val):(x.val==="none"&&x.t==="goal"?"none":null);
+    if(x.t==="plan"){ if(v){ if(!currData.planGoal) currData.planGoal={}; currData.planGoal[x.kid]=v; } else if(currData.planGoal){ delete currData.planGoal[x.kid]; } u["planGoal/"+x.kid]=v; }
+    else{ const s=(subs[x.kid]||{})[x.sk]; if(!s) return; if(v) s.goalDate=v; else delete s.goalDate; u["subjects/"+x.kid+"/"+x.sk+"/goalDate"]=v; }
+  });
+  if(!Object.keys(u).length) return false;
+  currData.lastEdit=new Date().toISOString(); u["lastEdit"]=currData.lastEdit;
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("curriculum").update(u);
+  _stayBump++; return true;
+}
+// ── her taps (Mom only) ──
+function pgType(view,val){ pgDraft[view]=_stayIso(val)?String(val):""; pgAsk=null; if(typeof renderAll==="function") renderAll(); }
+function pgAskSend(view,scope){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const d=pgDraft[view]!==undefined?pgDraft[view]:_pgShown(view); if(!_stayIso(d)) return;
+  pgAsk=(pgAsk&&pgAsk.view===view&&pgAsk.scope===scope)?null:{view:view,scope:scope,date:d,all:false};
+  if(typeof renderAll==="function") renderAll();
+}
+function pgAskAll(){ if(pgAsk) pgAsk.all=!pgAsk.all; if(typeof renderAll==="function") renderAll(); }
+function pgAskOff(){ pgAsk=null; if(typeof renderAll==="function") renderAll(); }
+function pgSend(){
+  if(!(typeof momHere==="function"&&momHere())||!pgAsk) return false;
+  const a=pgAsk; pgAsk=null; const kids=pgKids(a.scope); const p=pgSendPlan(kids,a.date,!!a.all);
+  const list=[], was=[];
+  kids.forEach(function(k){ was.push({t:"plan",kid:k,val:pgPlan(k)||null}); list.push({t:"plan",kid:k,val:a.date}); });
+  p.set.forEach(function(x){ was.push({t:"goal",kid:x.kid,sk:x.sk,val:x.was}); list.push({t:"goal",kid:x.kid,sk:x.sk,val:x.val}); });
+  if(!_pgWrite(list)) return false;
+  delete pgDraft[a.view];
+  _pgSaid={at:Date.now(),text:"Goal "+stayFmt(a.date)+" sent to "+p.set.length+" subject"+(p.set.length===1?"":"s")+(kids.length===1?" of "+cap(kids[0])+"\u2019s":" for "+kids.length+" kids")+".",list:was};
+  if(typeof renderAll==="function") renderAll(); return true;
+}
+// "a week longer is fine": how = 1 | 2 (weeks past the plan's date, or past its own goal when the plan has none) · "end" (the
+// day it ends now) · 0 (back to the plan's date)
+function pgLonger(kid,sk,how){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  const s=_staySubj(kid,sk); if(!s||!pgTakes(kid,sk)||stayFinishBy(kid,sk)) return false;
+  const base=pgPlan(kid)||(_stayIso(s.goalDate)?String(s.goalDate):""); let val="";
+  if(how==="end"){ _stayBump++; const st=stayState(kid,sk); val=st?st.end:""; }
+  else if(how===0) val=pgPlan(kid);
+  else if((how===1||how===2)&&base) val=_stayAdd(base,7*how);
+  if(!_stayIso(val)) return false;
+  const was=(s.goalDate===undefined?null:s.goalDate);
+  if(!_pgWrite([{t:"goal",kid:kid,sk:sk,val:val}])) return false;
+  _pgSaid={at:Date.now(),text:String(s.display||sk)+": the goal date is now "+stayFmt(val)+".",list:[{t:"goal",kid:kid,sk:sk,val:was}]};
+  if(typeof renderAll==="function") renderAll(); return true;
+}
+function pgUndo(){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  const r=_pgSaid; if(!r||Date.now()-r.at>STAY_UNDO_MS) return false;
+  _pgSaid=null; _pgWrite(r.list);
+  if(typeof renderAll==="function") renderAll(); return true;
+}
+// the date the box shows before she types: the kid's plan date; the Family view → the one date every kid shares, else empty
+function _pgShown(view){
+  const kids=pgKids(view); if(!kids.length) return ""; const d=pgPlan(kids[0]);
+  return kids.every(function(k){ return pgPlan(k)===d; })?d:"";
+}
+// the rows under the box → {over:[…], longer:[…], onTrack:n, noGoal:n}
+function pgRows(view){
+  const out={over:[],longer:[],onTrack:0,noGoal:0};
+  const subs=((typeof currData!=="undefined"&&currData)||{}).subjects||{};
+  pgKids(view).forEach(function(kid){ const plan=pgPlan(kid);
+    Object.keys(subs[kid]||{}).forEach(function(sk){
+      if(!pgTakes(kid,sk)||!(typeof stayCan==="function"&&stayCan(kid,sk))) return; const s=subs[kid][sk];
+      const goal=stayGoal(kid,sk); if(!goal){ if(s.goalDate!=="none") out.noGoal++; return; }
+      const fb=!!stayFinishBy(kid,sk), st=stayState(kid,sk), w=fb?0:pgWeeks(goal,plan), name=String(s.display||sk);
+      if(st&&st.over>0) out.over.push({kid:kid,sk:sk,name:name,goal:goal,end:st.end,over:st.over,level:st.level,fb:fb,plan:plan,weeks:w,days:_pgDays(goal,st.end)});
+      else{ out.onTrack++; if(w) out.longer.push({kid:kid,sk:sk,name:name,goal:goal,plan:plan,weeks:w}); }
+    }); });
+  out.over.sort(function(a,b){ return (b.days-a.days)||(a.name<b.name?-1:1); });
+  return out;
+}
+// ── the Curriculum page: the strip above the Grid ("" for anyone but Mom, or with no subjects) ──
+function pgHTML(view){
+  try{
+    if(!(typeof momHere==="function"&&momHere())) return "";
+    if(typeof areaOn==="function"&&!areaOn("school")) return "";
+    const kids=pgKids(view); if(!kids.length) return "";
+    const fam=view==="__fam", all=pgKids("__all");
+    const J=(typeof stJ==="function")?stJ:function(x){ return String(x).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); };
+    const Q=function(x){ return "'"+esc(J(x))+"'"; };
+    const col=function(kid){ return (typeof KID_COLOR!=="undefined"&&KID_COLOR&&KID_COLOR[kid])||"#333"; };
+    const btn="padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;";
+    const shown=_pgShown(view), draft=pgDraft[view]!==undefined?pgDraft[view]:shown, ok=_stayIso(draft);
+    const who=fam?"every kid":cap(kids[0]);
+    let h='<div style="padding:0 4px"><div id="pg-strip" style="background:#fff;border:1.5px solid #99f6e4;border-radius:12px;padding:8px 12px;margin:8px 0 2px;font-size:12.5px">';
+    h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:800;color:#0f766e">\u{1F3AF} Stay on track</span>';
+    h+='<label style="display:flex;align-items:center;gap:6px;color:#334155">Goal date for '+(fam?'the plan':esc(who)+'\u2019s plan')+' <input type="date" aria-label="Goal date for the plan" value="'+esc(draft)+'" onchange="pgType('+Q(view)+',this.value)" style="padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif"></label>';
+    const dis=ok?'':' disabled', op=ok?'':'opacity:.45;cursor:default;';
+    if(!fam) h+='<button'+dis+' onclick="pgAskSend('+Q(view)+','+Q(view)+')" style="'+btn+op+'border:none;background:#0f766e;color:#fff">Send to '+esc(who)+'\u2019s subjects</button>';
+    if(fam||all.length>1) h+='<button'+dis+' onclick="pgAskSend('+Q(view)+',\'__all\')" style="'+btn+op+'border:1.5px solid #0f766e;background:'+(fam?'#0f766e':'#fff')+';color:'+(fam?'#fff':'#0f766e')+'">Send to every kid</button>';
+    h+='</div>';
+    if(pgAsk&&pgAsk.view===view&&_stayIso(pgAsk.date)){
+      const ks=pgKids(pgAsk.scope), p=pgSendPlan(ks,pgAsk.date,!!pgAsk.all);
+      let what='Set the goal date to <b>'+esc(stayFmt(pgAsk.date))+'</b> on '+p.set.length+' subject'+(p.set.length===1?'':'s')+' ('+(ks.length===1?esc(cap(ks[0])):ks.length+' kids')+')? Nothing on the calendar changes.';
+      if(p.kept.length) what+=' '+esc(p.kept.join(', '))+' keep'+(p.kept.length===1?'s its':' their')+' extra time past it.';
+      if(p.own.length) what+=' '+esc(p.own.join(', '))+' '+(p.own.length===1?'has a date of its own':'have dates of their own')+(pgAsk.all?', and will get this one too.':' and keep'+(p.own.length===1?'s it.':' them.'))+' <a href="#" onclick="pgAskAll();return false" style="font-weight:700;color:#0f766e">'+(pgAsk.all?'Leave '+(p.own.length===1?'it':'them')+' alone':'Replace '+(p.own.length===1?'that one':'those')+' too')+'</a>';
+      if(p.finishBy) what+=' '+p.finishBy+' paced by Finish by keep'+(p.finishBy===1?'s its':' their')+' own date.';
+      if(p.noGoal) what+=' '+p.noGoal+' marked \u201CNo goal\u201D '+(p.noGoal===1?'is':'are')+' left alone.';
+      h+='<div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 10px;margin-top:8px;color:#134e4a">'+what+'<div style="display:flex;gap:8px;margin-top:8px"><button onclick="pgSend()" style="'+btn+'border:none;background:#0f766e;color:#fff">Yes, send it</button><button onclick="pgAskOff()" style="'+btn+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Not now</button></div></div>';
+    }
+    if(_pgSaid&&Date.now()-_pgSaid.at<=STAY_UNDO_MS) h+='<div style="display:flex;align-items:center;gap:8px;margin-top:8px;color:#166534;font-weight:700"><span style="flex:1;min-width:0">\u2713 '+esc(_pgSaid.text)+'</span><button onclick="pgUndo()" style="'+btn+'flex:none;border:1.5px solid #cbd5e1;background:#fff;color:#334155">Undo</button></div>';
+    const R=pgRows(view);
+    const bits=[];
+    if(R.onTrack) bits.push(R.onTrack+' on track');
+    if(R.over.length) bits.push(R.over.length+' will run past '+(R.over.length===1?'its':'their')+' goal');
+    if(R.noGoal) bits.push(R.noGoal+' with no goal date yet');
+    if(bits.length) h+='<div style="margin-top:6px;color:var(--muted);font-size:11.5px">'+bits.join(' \u00b7 ')+(R.over.length?'. Give one more time here, or see the ways to catch up on Mom\u2019s Day \u25B8 \u{1F3AF} Stay on track.':'')+'</div>';
+    R.over.forEach(function(r){
+      const A=Q(r.kid)+','+Q(r.sk);
+      h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 0 2px;border-top:1px solid #f1f5f9;margin-top:6px"><span style="flex:1;min-width:170px">'+(fam?'<span style="font-weight:800;color:'+col(r.kid)+'">'+esc(cap(r.kid))+'</span> \u00b7 ':'')+'<b>'+esc(r.name)+'</b> <span style="color:'+(r.level>=2?'#b45309':'#475569')+';font-weight:600">now ends '+esc(stayFmt(r.end))+', '+pgHowLong(r.days)+' after its goal ('+esc(stayFmt(r.goal))+')</span></span>';
+      if(r.fb) h+='<span style="color:var(--muted);font-size:11.5px">Its Finish-by date is the goal.</span>';
+      else{
+        const base=r.plan||r.goal, need=_pgDays(base,r.end), ob='border:1.5px solid #0f766e;background:#f0fdfa;color:#134e4a';
+        if(!(r.plan&&r.weeks===1)) h+='<button onclick="pgLonger('+A+',1)" style="'+btn+ob+'">A week longer is fine</button>';
+        if(need>7&&!(r.plan&&r.weeks===2)) h+='<button onclick="pgLonger('+A+',2)" style="'+btn+ob+'">2 weeks longer is fine</button>';
+        if(need>14) h+='<button onclick="pgLonger('+A+',\'end\')" style="'+btn+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Until it ends ('+esc(stayFmt(r.end))+')</button>';
+      }
+      h+='</div>';
+    });
+    R.longer.forEach(function(r){
+      h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0 2px;border-top:1px solid #f1f5f9;margin-top:6px;color:#475569"><span style="flex:1;min-width:170px">'+(fam?'<span style="font-weight:800;color:'+col(r.kid)+'">'+esc(cap(r.kid))+'</span> \u00b7 ':'')+'<b>'+esc(r.name)+'</b> has '+(r.weeks===1?'a week':'2 weeks')+' longer: goal '+esc(stayFmt(r.goal))+'</span><button onclick="pgLonger('+Q(r.kid)+','+Q(r.sk)+',0)" style="'+btn+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Back to '+esc(stayFmt(r.plan))+'</button></div>';
+    });
+    h+='</div></div>';
+    return h;
+  }catch(e){ try{ console.error("[HA] plan goal",e); }catch(_e){} return ""; }
+}
+// PLANGOAL_END
 // COLORDER_START — ↕ her own column order for the Curriculum grid (Curriculum streamline slice 7,
 //   PLAN_curriculum_streamline_2026-11-10.md §3.3 · §4 row 7 · §5 question 6). Her answer 2026-11-10: "i think alphabetical
 //   order but draggable to be in a customizable order as well" — then "or arrows to change if that's better"; the plan's pick

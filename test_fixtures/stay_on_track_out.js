@@ -7,6 +7,7 @@
 "use strict";
 function out(s) {
   if (s.indexOf("// STAYONTRACK_START") < 0) return s;
+  s = require("./plan_goal_out.js").out(s);     // PLANGOAL (2026-12-17) reads this block's goal leaf from its own block under it: it comes out first (a no-op once it is out)
   s = require("./finish_goal_out.js").out(s);   // FINISHGOAL (2026-12-16) changed lines this fixture looks for: it comes out first (a no-op once it is out)
   const a = s.indexOf("// STAYONTRACK_START"), e = "// STAYONTRACK_END\n", b = s.indexOf(e);
   if (b < a) throw new Error("stay_on_track_out: the block was not found whole");
