@@ -46,7 +46,7 @@ function dutyIsIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
 function dutyName(w){ return w==="mom"?"Mom":w==="dad"?"Dad":(String(w||"").charAt(0).toUpperCase()+String(w||"").slice(1)); }
 // The day's duties: [{id, emoji, label, short, sub, who, pts, buddy, bpts}] — who is a kid, "mom" or "dad".
 function dutyDay(iso){ if(!dutyIsIso(iso)) return []; const n=dutyNum(iso)-dutyNum(DUTY_ANCHOR), L=DUTY_CYCLE.length, i=((n%L)+L)%L, round=Math.floor(n/L), c=DUTY_CYCLE[i];
-  return DUTY_DEFS.map(function(d){ let who=c[d.seat]; if(who==="@parent") who=(((round%2)+2)%2===0)?"mom":"dad"; /*DUTYTABLE*/if(d.seat==="@kitchen") who=dutyTableWho(iso);/*DUTYTABLE_*/ return {id:d.id,emoji:d.emoji,label:d.label,short:d.short,sub:d.sub,who:who,pts:d.pts,buddy:(d.buddy&&d.buddy!==who)?d.buddy:"",bpts:d.bpts||0}; }).filter(function(d){ return !!d.who; })/*DUTYOWN*/.concat(dutyOwnDay(iso))/*DUTYOWN_*/; }
+  return DUTY_DEFS.map(function(d){ let who=c[d.seat]; if(who==="@parent") who=(((round%2)+2)%2===0)?"mom":"dad"; /*DUTYTABLE*/if(d.seat==="@kitchen") who=dutyTableWho(iso);/*DUTYTABLE_*/ /*DUTYBASE*/const _w=dutyBaseWho(d,iso); if(_w!==null) who=_w; d=dutyBaseMerged(d);/*DUTYBASE_*/ return {id:d.id,emoji:d.emoji,label:d.label,short:d.short,sub:d.sub,who:who,pts:d.pts,buddy:(d.buddy&&d.buddy!==who)?d.buddy:"",bpts:d.bpts||0/*DUTYBASE*/,alert:d.alert/*DUTYBASE_*/}; }).filter(function(d){ return !!d.who; })/*DUTYOWN*/.concat(dutyOwnDay(iso))/*DUTYOWN_*/; }
 // One person's rows that day: the duty they lead, and the one they are the buddy on.
 function dutyRows(who,iso){ if(!dutyOn()) return []; const out=[]; dutyDay(iso).forEach(function(d){
     if(d.who===who) out.push({id:d.id,emoji:d.emoji,label:d.label,short:d.short,sub:d.sub,role:"lead",mate:d.buddy,pts:(who==="mom"||who==="dad")?0:d.pts});
@@ -104,7 +104,7 @@ let _dutyHeard=false;
 function dutyIsoAdd(iso,n){ return new Date((dutyNum(iso)+n)*864e5).toISOString().slice(0,10); }
 // That day's trash turns nobody ticked: [{id, label, short, who}].
 function dutyMissed(iso){ if(!dutyOn()||!dutyIsIso(iso)||iso<DUTY_MISS_FROM) return [];
-  return dutyDay(iso).filter(function(d){ return (/^trash_/.test(d.id)/*DUTYOWN*/||(d.own&&d.alert)/*DUTYOWN_*/)&&!dutyRec(iso,d.id,d.who); }).map(function(d){ return {id:d.id,label:d.label,short:d.short,who:d.who/*DUTYOWN*/,own:!!d.own,emoji:d.emoji/*DUTYOWN_*/}; }); }
+  return dutyDay(iso).filter(function(d){ return /*DUTYBASE*/d.alert/*DUTYBASE_*/&&!dutyRec(iso,d.id,d.who); }).map(function(d){ return {id:d.id,label:d.label,short:d.short,who:d.who/*DUTYOWN*/,own:!/^trash_/.test(d.id),emoji:d.emoji/*DUTYOWN_*/}; }); }
 function dutyMissSeenKey(){ return "ha_dutymiss_seen"; }
 function dutyMissSeen(iso){ try{ return (typeof HA_LS!=="undefined"&&HA_LS&&HA_LS.getItem(dutyMissSeenKey())===iso); }catch(e){ return false; } }
 function dutyMissGotIt(iso){ try{ if(dutyIsIso(iso)&&typeof HA_LS!=="undefined"&&HA_LS) HA_LS.setItem(dutyMissSeenKey(),iso); }catch(e){} if(typeof renderAll==="function") renderAll(); }
@@ -139,7 +139,8 @@ function dutyMissKtHTML(kid,iso){ try{ if(!_dutyHeard||iso!==dutyToday()) return
 //   trash's own: duty/<iso>/<id>/<who> + bankDirect. Nothing under ?dryrun=1 (the screen still works, on the device only).
 const DUTY_OWN_EMOJI=["🔁","🐶","🐱","🐔","🍽️","🧹","🧺","🪴","📬","💡","🧽","🚗"];
 const DUTY_OWN_STEPS=[[1,"Every day"],[2,"Every 2 days"],[7,"Every week"]];
-function dutyOwnAll(){ try{ const D=(typeof householdData!=="undefined"&&householdData&&householdData.duties); return (D&&typeof D==="object")?D:{}; }catch(e){ return {}; } }
+function dutyRaw(){ try{ const D=(typeof householdData!=="undefined"&&householdData&&householdData.duties); return (D&&typeof D==="object")?D:{}; }catch(e){ return {}; } }
+function dutyOwnAll(){ const D=dutyRaw(), o={}; Object.keys(D).forEach(function(k){ if(!dutyBaseDef(k)) o[k]=D[k]; }); return o; }   // DUTYBASE: a built-in duty's changes are not a duty of her own
 function dutyOwnOkWho(w){ return w==="mom"||w==="dad"||(((typeof ROSTER!=="undefined"&&ROSTER)||[]).indexOf(w)>=0); }
 function dutyOwnPeople(V){ const p=V&&V.people, a=Array.isArray(p)?p:(p&&typeof p==="object")?Object.keys(p).sort(function(x,y){ return x-y; }).map(function(k){ return p[k]; }):[]; return a.filter(dutyOwnOkWho); }
 // The order in force on a day: the newest v/<date> on or before it.
@@ -162,11 +163,12 @@ function dutyEdToast(m){ if(typeof mwToast==="function") try{ mwToast(m); }catch
 function dutyEdWho(){ return ((typeof ROSTER!=="undefined"&&ROSTER)||[]).concat(["mom","dad"]); }
 function dutyEdTicked(id,iso){ const a=dutyData&&dutyData[iso], b=a&&a[id]; return !!(b&&Object.keys(b).length); }
 // The day a change to the order starts: today for a new duty, or one made today that nobody has ticked; else tomorrow.
-function dutyEdEff(id){ const t=dutyToday(), d=dutyOwnAll()[id]; if(!d) return t; const ks=Object.keys(d.v||{});
+function dutyEdEff(id){ const t=dutyToday(), d=dutyOwnAll()[id]; /*DUTYBASE*/if(dutyBaseDef(id)) return dutyIsoAdd(t,1);/*DUTYBASE_*/ if(!d) return t; const ks=Object.keys(d.v||{});
   return (d.from===t&&ks.every(function(k){ return k===t; })&&!dutyEdTicked(id,t))?t:dutyIsoAdd(t,1); }
-function dutyEdOpen(id){ if(!dutyOn()||!dutyEdMom()||!dutyIsIso(dutyToday())) return false; const d=id&&id!=="__new"?dutyOwnAll()[id]:null;
-  if(id==="__new") dutyEd={id:"__new",d:{label:"",emoji:"🔁",pts:10,sub:"",buddy:"",bpts:5,alert:true,step:1,people:[]}};
-  else if(d){ const L=dutyOwnVer(d,"9999-12-31")||{people:[],step:1}; dutyEd={id:id,d:{label:String(d.label||""),emoji:String(d.emoji||"🔁"),pts:dutyOwnInt(d.pts),sub:String(d.sub||""),buddy:d.buddy||"",bpts:dutyOwnInt(d.bpts),alert:d.alert!==false,step:L.step,people:L.people.slice()}}; }
+function dutyEdOpen(id,aid){ if(!dutyOn()||!dutyEdMom()||!dutyIsIso(dutyToday())) return false; const d=id&&id!=="__new"?dutyOwnAll()[id]:null;
+  if(id==="__new"){ dutyEd={id:"__new",d:{label:"",emoji:"🔁",pts:10,sub:"",buddy:"",bpts:5,alert:true,step:1,people:[]}}; /*DUTYANIM*/dutyEd.d.animals={}; if(aid&&dutyAnOk(aid)){ dutyEd.d.animals[aid]=true; dutyEd.d.emoji=dutyAnEmoji(aid); }/*DUTYANIM_*/ }
+  /*DUTYBASE*/else if(dutyBaseDef(id)) dutyEd=dutyBaseDraft(id);/*DUTYBASE_*/
+  else if(d){ const L=dutyOwnVer(d,"9999-12-31")||{people:[],step:1}; dutyEd={id:id,d:{label:String(d.label||""),emoji:String(d.emoji||"🔁"),pts:dutyOwnInt(d.pts),sub:String(d.sub||""),buddy:d.buddy||"",bpts:dutyOwnInt(d.bpts),alert:d.alert!==false,step:L.step,people:L.people.slice()/*DUTYANIM*/,animals:dutyAnMap(d)/*DUTYANIM_*/}}; }
   else dutyEd={id:""};
   dutyEdDraw(); return true; }
 function dutyEdClose(){ dutyEd=null; dutyEdDraw(); }
@@ -176,28 +178,31 @@ function dutyEdAddP(w){ if(!dutyEd||!dutyEd.d||!dutyOwnOkWho(w)||dutyEd.d.people
 function dutyEdOutP(i){ if(!dutyEd||!dutyEd.d) return; dutyEd.d.people.splice(i,1); dutyEdDraw(); }
 function dutyEdMoveP(i,dir){ if(!dutyEd||!dutyEd.d) return; const P=dutyEd.d.people, k=i+dir; if(i<0||k<0||i>=P.length||k>=P.length) return; const x=P[i]; P[i]=P[k]; P[k]=x; dutyEdDraw(); }
 // The next 7 days as the draft would have them.
-function dutyEdNext(){ if(!dutyEd||!dutyEd.d||!dutyEd.d.people.length) return []; const t=dutyToday(), old=dutyEd.id!=="__new"?dutyOwnAll()[dutyEd.id]:null, eff=old?dutyEdEff(dutyEd.id):t;
+function dutyEdNext(){ /*DUTYBASE*/if(dutyEd&&dutyEd.base) return dutyBaseNext();/*DUTYBASE_*/ if(!dutyEd||!dutyEd.d||!dutyEd.d.people.length) return []; const t=dutyToday(), old=dutyEd.id!=="__new"?dutyOwnAll()[dutyEd.id]:null, eff=old?dutyEdEff(dutyEd.id):t;
   const tmp={from:old?old.from:t,v:Object.assign({},old&&old.v)}; if(!old||dutyEdTurnNew(old)){ tmp.v[eff]={people:dutyEd.d.people.slice(),step:dutyEd.d.step}; }
   const out=[]; for(let i=0;i<7;i++){ const iso=dutyIsoAdd(t,i); out.push({iso:iso,who:dutyOwnWho(tmp,iso)}); } return out; }
-function dutyEdTurnNew(old){ const L=dutyOwnVer(old,"9999-12-31"); return !L||JSON.stringify(L.people)!==JSON.stringify(dutyEd.d.people)||L.step!==Math.max(1,parseInt(dutyEd.d.step,10)||1); }
+function dutyEdTurnNew(old){ /*DUTYBASE*/if(dutyEd.base) return dutyBaseKey(dutyEd.d)!==dutyEd.t0;/*DUTYBASE_*/ const L=dutyOwnVer(old,"9999-12-31"); return !L||JSON.stringify(L.people)!==JSON.stringify(dutyEd.d.people)||L.step!==Math.max(1,parseInt(dutyEd.d.step,10)||1); }
 function dutyEdPut(id,rec){ if(typeof householdData==="undefined"||!householdData) return; householdData.duties=Object.assign({},householdData.duties); if(rec) householdData.duties[id]=rec; else delete householdData.duties[id];
   if(typeof householdOnValue==="function") try{ householdOnValue(householdData); }catch(e){} }
 // 💾 Save: a new duty = one set of its own record; an edit = one update of that record.
 function dutyEdSave(){ if(!dutyEd||!dutyEd.d||!dutyOn()||!dutyEdMom()) return null; const x=dutyEd.d, t=dutyToday(), label=String(x.label||"").trim();
   if(!label){ dutyEdToast("Give the duty a name first"); return null; }
-  if(x.people.length<2){ dutyEdToast("Put at least two turns in the order"); return null; }
+  if(x.people.length<2/*DUTYBASE*/&&!(dutyEd.base&&x.follow)/*DUTYBASE_*/){ dutyEdToast("Put at least two turns in the order"); return null; }
   const step=Math.max(1,parseInt(x.step,10)||1), base={label:label,emoji:String(x.emoji||"🔁"),pts:dutyOwnInt(x.pts),sub:String(x.sub||""),buddy:dutyOwnOkWho(x.buddy)?x.buddy:"",bpts:dutyOwnInt(x.bpts),alert:x.alert!==false};
+  /*DUTYANIM*/const _an=dutyAnMap(x), _anHas=Object.keys(_an).length>0;/*DUTYANIM_*/
   let id=dutyEd.id;
-  if(id==="__new"){ id="own_"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); const rec=Object.assign({},base,{from:t,v:{}}); rec.v[t]={people:x.people.slice(),step:step};
+  if(id==="__new"){ id="own_"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); const rec=Object.assign({},base,{from:t,v:{}}); /*DUTYANIM*/if(_anHas) rec.animals=_an;/*DUTYANIM_*/ rec.v[t]={people:x.people.slice(),step:step};
     dutyEdPut(id,rec); if(dutyEdLive()) db.ref("household/duties/"+id).set(rec); dutyEdToast("🔁 "+label+" starts today with "+dutyName(x.people[0])); }
-  else { const old=dutyOwnAll()[id]; if(!old) return null; const upd=Object.assign({},base), rec=Object.assign({},old,base);
-    if(dutyEdTurnNew(old)){ const eff=dutyEdEff(id), V={people:x.people.slice(),step:step}; upd["v/"+eff]=V; rec.v=Object.assign({},old.v); rec.v[eff]=V; dutyEdToast(eff===t?"Saved":"Saved. The new order starts tomorrow"); } else dutyEdToast("Saved");
+  else { const old=/*DUTYBASE*/dutyEd.base?(dutyRaw()[id]||{}):/*DUTYBASE_*/dutyOwnAll()[id]; if(!old) return null; const upd=Object.assign({},base), rec=Object.assign({},old,base);
+    /*DUTYBASE*/if(dutyEd.base&&dutyBaseDef(id).seat==="@kitchen"){ upd.follow=!!x.follow; rec.follow=!!x.follow; }/*DUTYBASE_*/
+    /*DUTYANIM*/if(JSON.stringify(_an)!==JSON.stringify(dutyAnMap(old))){ upd.animals=_anHas?_an:null; if(_anHas) rec.animals=_an; else delete rec.animals; }/*DUTYANIM_*/
+    if(dutyEdTurnNew(old)/*DUTYBASE*/&&!(dutyEd.base&&x.follow)/*DUTYBASE_*/){ const eff=dutyEdEff(id), V={people:x.people.slice(),step:step}; upd["v/"+eff]=V; rec.v=Object.assign({},old.v); rec.v[eff]=V; dutyEdToast(eff===t?"Saved":"Saved. The new order starts tomorrow"); } else dutyEdToast("Saved");
     dutyEdPut(id,rec); if(dutyEdLive()) db.ref("household/duties/"+id).update(upd); }
   dutyEd={id:""}; dutyEdDraw(); if(typeof renderAll==="function") renderAll(); return id; }
 // ⏹ Stop (asks once on the screen) and ↩ Start again. Its old ticks and stars stay.
-function dutyEdStop(id){ const d=dutyOwnAll()[id]; if(!d||!dutyEdMom()||!dutyOn()) return false; if(!dutyEd||!dutyEd.sure){ if(dutyEd){ dutyEd.sure=true; dutyEdDraw(); } return false; }
-  const t=dutyToday(); dutyEdPut(id,Object.assign({},d,{off:t})); if(dutyEdLive()) db.ref("household/duties/"+id+"/off").set(t); dutyEdToast("Stopped"); dutyEd={id:""}; dutyEdDraw(); if(typeof renderAll==="function") renderAll(); return true; }
-function dutyEdStart(id){ const d=dutyOwnAll()[id]; if(!d||!d.off||!dutyEdMom()||!dutyOn()) return false; const t=dutyToday(), rec=Object.assign({},d,{from:t}); delete rec.off;
+function dutyEdStop(id){ const _b=/*DUTYBASE*/!!dutyBaseDef(id)/*DUTYBASE_*/, d=_b?(dutyRaw()[id]||{}):dutyOwnAll()[id]; if(!d||!dutyEdMom()||!dutyOn()) return false; if(!dutyEd||!dutyEd.sure){ if(dutyEd){ dutyEd.sure=true; dutyEdDraw(); } return false; }
+  const t=dutyToday(); /*DUTYBASE*/if(_b){ const r=Object.assign({},d,{off:t}); delete r.on; dutyEdPut(id,r); if(dutyEdLive()) db.ref("household/duties/"+id).update({off:t,on:null}); } else/*DUTYBASE_*/{ dutyEdPut(id,Object.assign({},d,{off:t})); if(dutyEdLive()) db.ref("household/duties/"+id+"/off").set(t); } dutyEdToast("Stopped"); dutyEd={id:""}; dutyEdDraw(); if(typeof renderAll==="function") renderAll(); return true; }
+function dutyEdStart(id){ /*DUTYBASE*/if(dutyBaseDef(id)) return dutyBaseStart(id);/*DUTYBASE_*/ const d=dutyOwnAll()[id]; if(!d||!d.off||!dutyEdMom()||!dutyOn()) return false; const t=dutyToday(), rec=Object.assign({},d,{from:t}); delete rec.off;
   dutyEdPut(id,rec); if(dutyEdLive()) db.ref("household/duties/"+id).update({off:null,from:t}); dutyEdToast("On again from today"); dutyEdDraw(); if(typeof renderAll==="function") renderAll(); return true; }
 function dutyEdHTML(){ if(!dutyEd||!dutyOn()||!dutyEdMom()) return ''; const t=dutyToday(), D=dutyOwnAll(), E=dutyEsc;
   const chip=function(on,txt,click){ return '<button class="ce-chip'+(on?' sel':'')+'"'+(click?' onclick="'+click+'"':'')+' style="padding:4px 10px;font-size:11.5px'+(click?'':';cursor:default')+'">'+txt+'</button>'; };
@@ -213,12 +218,13 @@ function dutyEdHTML(){ if(!dutyEd||!dutyOn()||!dutyEdMom()) return ''; const t=d
     const row=function(id){ const d=D[id], L=dutyOwnVer(d,"9999-12-31")||{people:[],step:1}, who=dutyOwnWho(d,t), st=(DUTY_OWN_STEPS.filter(function(s){ return s[0]===L.step; })[0]||[0,"Every "+L.step+" days"])[1];
       return '<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;margin-top:8px;border:1.5px solid var(--border);border-radius:11px;background:#fff'+(d.off?';opacity:.7':'')+'">'
         +'<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">'+E(String(d.emoji||"🔁"))+' '+E(String(d.label||"Duty"))+(dutyOwnInt(d.pts)?' <span style="color:#b45309">+'+dutyOwnInt(d.pts)+' ⭐</span>':'')+'</div>'
-        +'<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+L.people.map(function(p){ return E(dutyName(p)); }).join(' → ')+' · '+E(st.toLowerCase())+(d.off?' · stopped':who?' · today: <b>'+E(dutyName(who))+'</b>':'')+'</div></div>'
+        +'<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+L.people.map(function(p){ return E(dutyName(p)); }).join(' → ')+' · '+E(st.toLowerCase())+(d.off?' · stopped':who?' · today: <b>'+E(dutyName(who))+'</b>':'')+/*DUTYANIM*/dutyAnLine(d)/*DUTYANIM_*/+'</div></div>'
         +(d.off?btn("dutyEdStart('"+id+"')",'↩ Start again'):btn("dutyEdOpen('"+id+"')",'✎ Change'))+'</div>'; };
     h+=on.map(row).join('')+(on.length?'':'<div style="font-size:12.5px;color:var(--muted);padding:12px 2px 2px">None of your own yet.</div>');
     h+='<div style="margin-top:12px">'+btn("dutyEdOpen('__new')",'＋ New rotating duty',true)+'</div>';
-    h+='<div class="ce-sheet-lbl" style="margin:16px 0 0">Built in</div>'+note('🗑️ Downstairs trash · 🗑️ Upstairs trash · 🧽 Kitchen table (goes with the kitchen pickup). These are set in the app and are not changed here.');
-    if(off.length) h+='<div class="ce-sheet-lbl" style="margin:16px 0 0">Stopped</div>'+off.map(row).join('');
+    /*DUTYBASE*/h+='<div class="ce-sheet-lbl" style="margin:16px 0 0">Built in</div>'+note('These came with the app. ✎ Change sets their stars, order, buddy and missed-turn note the same way.')+DUTY_DEFS.filter(function(b){ return !dutyBaseOff(b.id,t); }).map(function(b){ return dutyBaseRowHTML(b,t,btn); }).join('');
+    const boff=DUTY_DEFS.filter(function(b){ return dutyBaseOff(b.id,t); });/*DUTYBASE_*/
+    if(off.length||boff.length) h+='<div class="ce-sheet-lbl" style="margin:16px 0 0">Stopped</div>'+off.map(row).join('')+boff.map(function(b){ return dutyBaseRowHTML(b,t,btn); }).join('');
     return h+'</div></div>'; }
   const x=dutyEd.d, isNew=dutyEd.id==="__new", old=isNew?null:D[dutyEd.id];
   h+=head(isNew?'＋ New rotating duty':'✎ '+E(x.emoji+' '+(x.label||'Duty')),true);
@@ -228,13 +234,17 @@ function dutyEdHTML(){ if(!dutyEd||!dutyOn()||!dutyEdMom()) return ''; const t=d
   h+='<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">'+DUTY_OWN_EMOJI.map(function(e){ return '<button onclick="dutyEdSet(\'emoji\',\''+e+'\')" style="width:30px;height:28px;border-radius:7px;border:1.5px solid '+(e===x.emoji?'#2B7A78':'#e5e7eb')+';background:'+(e===x.emoji?'#e6f4f3':'#fff')+';font-size:16px;padding:0;cursor:pointer">'+e+'</button>'; }).join('')+'</div>';
   h+=note('The number is the stars a kid earns for a checked-off turn. Mom and Dad earn none.');
   h+=lbl('What to do (shows under the name)','<input class="ce-sheet-input" value="'+E(x.sub)+'" placeholder="All day: it is your turn today" onchange="dutyEdField(\'sub\',this)">');
+  /*DUTYANIM*/h+=dutyAnFormHTML(x,chip,lbl,note);/*DUTYANIM_*/
+  /*DUTYBASE*/if(dutyEd.base&&dutyBaseDef(dutyEd.id).seat==="@kitchen") h+=lbl('Whose turn',chip(!!x.follow,'Whoever has “Pickup kitchen” that day',"dutyEdSet('follow',true)")+chip(!x.follow,'Its own order',"dutyEdSet('follow',false)"));
+  if(!(dutyEd.base&&x.follow)){/*DUTYBASE_*/
   h+=lbl('The order of turns',x.people.length?x.people.map(function(p,i){ return '<span style="display:inline-flex;gap:2px;align-items:center;border:1.5px solid #2B7A78;border-radius:9px;padding:3px 6px;font-size:12px;font-weight:800;color:#1f2937">'+(i+1)+'. '+E(dutyName(p))
       +(i?'<button onclick="dutyEdMoveP('+i+',-1)" title="Earlier" style="border:none;background:none;cursor:pointer;font-size:12px;padding:0 3px;color:#475569">◀</button>':'')+(i<x.people.length-1?'<button onclick="dutyEdMoveP('+i+',1)" title="Later" style="border:none;background:none;cursor:pointer;font-size:12px;padding:0 3px;color:#475569">▶</button>':'')
       +'<button onclick="dutyEdOutP('+i+')" title="Take out" style="border:none;background:none;cursor:pointer;font-size:12px;padding:0 3px;color:#b91c1c">✕</button></span>'; }).join(' '):'<span style="font-size:12px;color:var(--muted)">Nobody yet. Tap names below in the order you want.</span>');
   h+=lbl('Add a turn',dutyEdWho().map(function(w){ return chip(false,'＋ '+E(dutyName(w)),"dutyEdAddP('"+w+"')"); }).join(''))+note('Tap a name once for each turn. A name can be in the order more than once.');
   h+=lbl('The turn moves',DUTY_OWN_STEPS.map(function(s){ return chip(+x.step===s[0],s[1],"dutyEdSet('step',"+s[0]+")"); }).join(''))+note('By the date, done or not. A missed turn is not handed to the next person and does not wait.');
-  const nx=dutyEdNext(); if(nx.length) h+=lbl('Whose turn',nx.map(function(n,i){ return '<span style="font-size:11.5px;font-weight:800">'+(i?dayNm(n.iso):'Today')+' '+E(n.who?dutyName(n.who):'—')+'</span>'; }).join(' · '));
-  if(old&&dutyEdTurnNew(old)&&dutyEdEff(dutyEd.id)!==t) h+=note('The new order starts tomorrow. Today’s turn stays as it is.');
+  /*DUTYBASE*/}/*DUTYBASE_*/
+  const nx=dutyEdNext(); if(nx.length) h+=lbl(/*DUTYBASE*/(dutyEd.base&&x.follow)?'The next 7 days':/*DUTYBASE_*/'Whose turn',nx.map(function(n,i){ return '<span style="font-size:11.5px;font-weight:800">'+(i?dayNm(n.iso):'Today')+' '+E(n.who?dutyName(n.who):'—')+/*DUTYBASE*/(n.clash?' ⚠️':'')/*DUTYBASE_*/+'</span>'; }).join(' · '))/*DUTYBASE*/+(nx.some(function(n){ return n.clash; })?note('⚠️ That person also has the other trash floor that day.'):'')/*DUTYBASE_*/;
+  if((old/*DUTYBASE*/||dutyEd.base/*DUTYBASE_*/)&&dutyEdTurnNew(old)&&dutyEdEff(dutyEd.id)!==t) h+=note('The new order starts tomorrow. Today’s turn stays as it is.');
   const kids=((typeof ROSTER!=="undefined"&&ROSTER)||[]);
   h+=lbl('🤝 Buddy (helps every day, optional)',chip(!x.buddy,'No buddy',"dutyEdSet('buddy','')")+kids.map(function(k){ return chip(x.buddy===k,E(dutyName(k)),"dutyEdSet('buddy','"+k+"')"); }).join('')
     +(x.buddy?' <span style="font-size:11.5px">stars</span> <input type="number" class="ce-sheet-input" value="'+x.bpts+'" min="0" max="500" onchange="dutyEdField(\'bpts\',this)" style="flex:none;width:60px;padding:5px 8px">':''));
@@ -252,6 +262,81 @@ function dutyEdDraw(){ try{ if(typeof document==="undefined"||!document.body) re
 // The door on Mom's 🏡 My day ▸ 🧹 Ongoing.
 function dutyEdDoorHTML(who){ if(who!=="mom"||typeof momHere!=="function"||!momHere()) return ''; const n=Object.keys(dutyOwnAll()).filter(function(id){ return !dutyOwnAll()[id].off; }).length;
   return '<div style="margin:6px 0 2px"><button onclick="dutyEdOpen()" style="border:1.5px dashed #2B7A78;background:#fff;color:#2B7A78;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer">🔁 Rotating duties'+(n?' ('+n+')':'')+'</button></div>'; }
+// DUTYBASE_START — 🗑️ 🧽 the trash and the kitchen table can be changed on the same screen. Andrew's words 2026-12-16: "do this Trash
+//   and kitchen table duties could move onto the new screen so you can edit them." The three built-in duties keep their built-in
+//   rule (the 5-day trash cycle from the date; the table with whoever has "Pickup kitchen") until she changes something: with nothing
+//   saved, every day reads exactly as before. 🔁 Rotating duties lists them under "Built in" with ✎ Change, which opens the SAME
+//   form: name, picture, stars, the "what to do" line, buddy and buddy stars, "If a turn is missed" (the trash starts on "Tell Mom",
+//   the table on "Say nothing"), ⏹ Stop / ↩ Start again, an animal.
+//   THE ORDER: the form opens on the order as it runs today (Downstairs: Lincoln, Ellis, Lincoln, Ellis, Mom, then the same with
+//   Dad; Upstairs: its five days), starting with tomorrow's person, so Save with the order untouched changes nobody's day. A changed
+//   order starts TOMORROW and from then on that floor follows her order by the date (a person can be in it more than once). The app
+//   no longer keeps the two floors apart once she sets an order: the 7-day preview marks ⚠️ a day one person would have both.
+//   The table: "Whoever has Pickup kitchen that day" (as built) or "Its own order".
+//   WHAT IT WRITES: household/duties/<trash_down | trash_up | table> — ONE update of the fields of that record (label, emoji, pts,
+//   sub, buddy, bpts, alert, follow for the table, v/<tomorrow> = {people, step} for a new order); ⏹ Stop = one update (off = today),
+//   ↩ Start again = one update (on = today; the days between are not missed turns). Nothing in ?dryrun=1; nothing on a draw. Ticks
+//   and stars are as before (duty/<iso>/<id>/<who>): a tick already made keeps the stars it was made with.
+function dutyBaseDef(id){ for(let i=0;i<DUTY_DEFS.length;i++) if(DUTY_DEFS[i].id===id) return DUTY_DEFS[i]; return null; }
+function dutyBaseRec(id){ const o=dutyRaw()[id]; return (o&&typeof o==="object")?o:null; }
+function dutyBaseOff(id,iso){ const o=dutyBaseRec(id); return !!(o&&o.off&&iso>=o.off&&!(o.on&&o.on>=o.off&&iso>=o.on)); }
+function dutyBaseMerged(d){ const o=dutyBaseRec(d.id); if(!o) return Object.assign({},d,{alert:/^trash_/.test(d.id)});
+  return Object.assign({},d,{emoji:String(o.emoji||d.emoji),label:String(o.label||d.label),sub:String(o.sub||d.sub),pts:("pts" in o)?dutyOwnInt(o.pts):d.pts,buddy:("buddy" in o)?(dutyOwnOkWho(o.buddy)?o.buddy:""):(d.buddy||""),bpts:("bpts" in o)?dutyOwnInt(o.bpts):(d.bpts||0),alert:("alert" in o)?o.alert!==false:/^trash_/.test(d.id)}); }
+// Whose turn her changes give that day: "" = stopped · a person = her own order · null = the built-in rule.
+function dutyBaseWho(d,iso){ const o=dutyBaseRec(d.id); if(!o) return null; if(dutyBaseOff(d.id,iso)) return ""; if(d.seat==="@kitchen"&&o.follow!==false) return null;
+  const V=dutyOwnVer(o,iso); return V?V.people[Math.floor((dutyNum(iso)-dutyNum(V.iso))/V.step)%V.people.length]:null; }
+function dutyBaseWhoOn(id,iso){ const x=dutyDay(iso).filter(function(d){ return d.id===id; })[0]; return x?x.who:""; }
+// The order as it runs from a day on: the shortest run of people that repeats (20 days looked at).
+function dutyBaseSeq(id,from){ const S=[]; for(let i=0;i<20;i++){ const w=dutyBaseWhoOn(id,dutyIsoAdd(from,i)); if(!w) return []; S.push(w); }
+  for(let p=1;p<=10;p++){ if(S.every(function(w,i){ return w===S[i%p]; })) return S.slice(0,p); } return S.slice(0,10); }
+function dutyBaseKey(x){ return JSON.stringify(x.follow?[[],1,true]:[x.people,Math.max(1,parseInt(x.step,10)||1),false]); }
+function dutyBaseDraft(id){ const b=dutyBaseDef(id), m=dutyBaseMerged(b), o=dutyBaseRec(id)||{}, t=dutyToday(), follow=b.seat==="@kitchen"&&o.follow!==false, L=dutyOwnVer(o,"9999-12-31");
+  const x={label:m.label,emoji:m.emoji,pts:m.pts,sub:m.sub,buddy:m.buddy||"",bpts:m.bpts||0,alert:m.alert,step:L?L.step:1,people:L?L.people.slice():(follow?[]:dutyBaseSeq(id,dutyIsoAdd(t,1))),animals:dutyAnMap(o),follow:follow};
+  return {id:id,base:true,d:x,t0:dutyBaseKey(x)}; }
+function dutyBaseNext(){ const id=dutyEd.id, x=dutyEd.d, t=dutyToday(), eff=dutyIsoAdd(t,1), chg=dutyEdTurnNew(), st=Math.max(1,parseInt(x.step,10)||1), other=id==="trash_down"?"trash_up":id==="trash_up"?"trash_down":"", out=[];
+  for(let i=0;i<7;i++){ const iso=dutyIsoAdd(t,i); let who=dutyBaseWhoOn(id,iso);
+    if(chg&&iso>=eff){ who=x.follow?dutyTableWho(iso):(x.people.length?x.people[Math.floor((dutyNum(iso)-dutyNum(eff))/st)%x.people.length]:""); }
+    out.push({iso:iso,who:who,clash:!!(other&&who&&dutyBaseWhoOn(other,iso)===who)}); }
+  return out; }
+function dutyBaseStart(id){ const d=dutyBaseRec(id); if(!d||!d.off||!dutyEdMom()||!dutyOn()) return false; const t=dutyToday();
+  dutyEdPut(id,Object.assign({},d,{on:t})); if(dutyEdLive()) db.ref("household/duties/"+id).update({on:t}); dutyEdToast("On again from today"); dutyEdDraw(); if(typeof renderAll==="function") renderAll(); return true; }
+function dutyBaseRowHTML(b,t,btn){ const m=dutyBaseMerged(b), o=dutyBaseRec(b.id)||{}, off=dutyBaseOff(b.id,t), who=off?"":dutyBaseWhoOn(b.id,t), follow=b.seat==="@kitchen"&&o.follow!==false, S=follow?[]:dutyBaseSeq(b.id,t);
+  return '<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;margin-top:8px;border:1.5px solid var(--border);border-radius:11px;background:#fff'+(off?';opacity:.7':'')+'">'
+    +'<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800">'+dutyEsc(m.emoji)+' '+dutyEsc(m.label)+(m.pts?' <span style="color:#b45309">+'+m.pts+' ⭐</span>':'')+'</div>'
+    +'<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+(follow?'goes with the kitchen pickup':S.map(function(p){ return dutyEsc(dutyName(p)); }).join(' → '))+(off?' · stopped':who?' · today: <b>'+dutyEsc(dutyName(who))+'</b>':' · today: nobody')+dutyAnLine(o)+'</div></div>'
+    +(off?btn("dutyEdStart('"+b.id+"')",'↩ Start again'):btn("dutyEdOpen('"+b.id+"')",'✎ Change'))+'</div>'; }
+// DUTYBASE_END
+// DUTYANIM_START — 🐾 a rotating duty can belong to an animal. Andrew's words 2026-12-16: "Animal chores can't be rotating duties yet.
+//   fix this". The 🔁 Rotating duty form gets "🐾 For which animal" (her animals, household/animals; one or several, as an animal
+//   chore can have several); the duty's record keeps them as animals/<animal id> = true, written in the SAME one set / one update as
+//   the rest of the duty (taken off = that field removed in that update). An animal's page (❤️ Health ▸ 🐾 Animals ▸ the animal) gets
+//   a "🔁 Rotating duties" card: each duty of that animal, whose turn today and whether it is checked off, ✎ Change, and
+//   "＋ Rotating duty" (Mom only), which opens the form with that animal picked and its picture. Everything else about the duty is
+//   DUTYOWN's: the same turns by the date, the same Ongoing lists, ticks, stars and missed-turn card. A removed animal's tag is
+//   simply not shown. Reading only on a draw.
+function dutyAnIds(){ try{ return (typeof anIds==="function")?anIds():[]; }catch(e){ return []; } }
+function dutyAnOk(aid){ return !!aid&&dutyAnIds().indexOf(String(aid))>=0; }
+function dutyAnOne(aid){ try{ return ((typeof anList==="function")?anList():{})[aid]||null; }catch(e){ return null; } }
+function dutyAnEmoji(aid){ const a=dutyAnOne(aid); return (a&&a.emoji)||"🐾"; }
+function dutyAnMap(d){ const o={}, M=d&&d.animals; if(M&&typeof M==="object") Object.keys(M).sort().forEach(function(k){ if(M[k]&&dutyAnOk(k)) o[k]=true; }); return o; }
+function dutyAnNames(d){ return Object.keys(dutyAnMap(d)).map(function(k){ const a=dutyAnOne(k); return dutyAnEmoji(k)+" "+String((a&&a.name)||""); }); }
+function dutyAnLine(d){ const n=dutyAnNames(d); return n.length?' · for '+n.map(dutyEsc).join(', '):''; }
+function dutyEdAnimal(aid){ if(!dutyEd||!dutyEd.d||!dutyAnOk(aid)) return; const M=dutyEd.d.animals=Object.assign({},dutyEd.d.animals); if(M[aid]) delete M[aid]; else M[aid]=true; dutyEdDraw(); }
+function dutyAnFormHTML(x,chip,lbl,note){ const ids=dutyAnIds(); if(!ids.length) return ''; const M=x.animals||{};
+  return lbl('🐾 For which animal (optional)',ids.map(function(k){ const a=dutyAnOne(k); return chip(!!M[k],dutyEsc(dutyAnEmoji(k)+" "+String((a&&a.name)||"")),"dutyEdAnimal('"+k+"')"); }).join(''))+note('It then also shows on that animal’s page.'); }
+// ❤️ Health ▸ 🐾 Animals ▸ an animal's page.
+function dutyAnimalHTML(aid){ try{ if(!dutyOn()||!dutyAnOk(aid)) return ''; dutyAttach(); const t=dutyToday(), D=dutyOwnAll(), mom=typeof momHere==="function"&&momHere();
+    const ids=Object.keys(D).sort().filter(function(id){ return !D[id].off&&dutyAnMap(D[id])[aid]; }); if(!ids.length&&!mom) return '';
+    const b='border:1.5px solid #A0622D;background:#fff;color:#A0622D;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap';
+    let h='<div class="duty-animal" style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;margin-bottom:4px"><span style="flex:1">🔁 Rotating duties</span>'
+      +(mom?'<button onclick="dutyEdOpen(\'__new\',\''+aid+'\')" style="'+b+'">＋ Rotating duty</button>':'')+'</div>';
+    h+=ids.length?ids.map(function(id){ const d=D[id], who=dutyOwnWho(d,t), done=who&&dutyRec(t,id,who);
+        return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f1f5f9"><div style="flex:1;min-width:0;font-size:13px"><b>'+dutyEsc(String(d.emoji||"🔁")+" "+String(d.label||"Duty"))+'</b>'
+          +'<div style="font-size:11.5px;color:var(--muted)">'+(who?'Today: <b>'+dutyEsc(dutyName(who))+'</b>'+(done?' <span style="color:#16a34a;font-weight:800">✓ done</span>':' · not checked off yet'):'Starts later')+'</div></div>'
+          +(mom?'<button onclick="dutyEdOpen(\''+id+'\')" style="'+b+'">✎ Change</button>':'')+'</div>'; }).join('')
+      :'<div style="font-size:12px;color:var(--muted);padding:4px 0">None yet. A rotating duty is an all-day job that takes turns by the date.</div>';
+    return h+'</div>'; }catch(e){ return ''; } }
+// DUTYANIM_END
 // DUTYOWN_END
 // Mom's / Dad's 🏡 My day ▸ 🧹 Ongoing: their day-5 turn.
 function dutyParentHTML(who,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); return /*DUTYMISS*/dutyMissHTML(who,iso)+/*DUTYMISS_*/dutyRows(who,iso).map(function(r){ return dutyRowHTML(who,iso,r); }).join('')/*DUTYOWN*/+dutyEdDoorHTML(who)/*DUTYOWN_*/; }
