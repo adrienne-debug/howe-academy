@@ -45,7 +45,7 @@ console.log("\n# 👧 Kids is the default — every visit");
 {
   reset(D()); W.renderGifts(root, "<nav/>"); let h = root.innerHTML;
   ok("group bar: 👧 Kids (on) · 👥 Our house · ＋ Group", /class="gf-grp on" onclick="gfGroup\('kids'\)">👧 Kids</.test(h) && /gfGroup\('house'\)">👥 Our house</.test(h) && /gf-grp add[^>]*>＋ Group</.test(h));
-  ok("a group with no people gets no button (Neighbors, Mom's side)", !/gfGroup\('empty'\)/.test(h) && !/gfGroup\('mom'\)/.test(h));
+  ok("an empty STARTER group gets no button (Mom's side); an empty group she made does (Neighbors — GIFTS_GROUPEDIT 2026-12-17)", /gfGroup\('empty'\)/.test(h) && !/gfGroup\('mom'\)/.test(h));
   ok("Kids view: the kids are there, Pat isn't", /Ava/.test(h) && /Ben/.test(h) && !/>Pat</.test(h) && !/Watch/.test(h));
   ok("＋ Group is on the bar (not twice)", (h.match(/＋ Group/g) || []).length === 1);
   W.gfGroup("house"); h = root.innerHTML;
