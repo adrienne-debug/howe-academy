@@ -41189,7 +41189,8 @@ function uploadCurriculum(){
 
       // Top-level nodes the sheet can't express ride forward too — a whole-node set()
       // would otherwise wipe them (done = lesson-identity completions, Stage 1.3).
-      if(currData){ ["done","skiplog","rebaseline","dayCap","groups","plans","lanes","planGoal"].forEach(k=>{ if(currData[k]!==undefined&&curriculum[k]===undefined) curriculum[k]=currData[k]; }); }   // 🎯 PLANGOAL: the plan's goal date rides forward too
+      if(currData){ ["done","skiplog","rebaseline","dayCap","groups","plans","lanes"].forEach(k=>{ if(currData[k]!==undefined&&curriculum[k]===undefined) curriculum[k]=currData[k]; }); }
+      if(currData&&currData.planGoal!==undefined&&curriculum.planGoal===undefined) curriculum.planGoal=currData.planGoal;   // 🎯 PLANGOAL: the plan's goal date rides forward too
 
       const stats=Object.entries(sheetKids).map(([_,kid])=>{
         const ns=Object.keys(curriculum.subjects[kid]||{}).length;

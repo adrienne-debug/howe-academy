@@ -191,7 +191,7 @@ console.log("6. THE CODE");
   ok("the block does not touch the scheduler's doors", !/_rlwCurrDoor|relayWeek|setSchedOverride|rlSet|stWrite|nlhPlace/.test(code));
   ok("every tap that writes checks momHere()", ["_pgWrite", "pgAskSend", "pgSend", "pgLonger", "pgUndo"].every(f => new RegExp("function " + f + "\\([^)]*\\)\\{\\s*(if\\(!\\(typeof momHere===\"function\"&&momHere\\(\\)\\))").test(code)));
   ok("the Curriculum page draws the strip above the Grid", /pgHTML\(\(typeof gvKid!=="undefined"&&gvKid\)\|\|currViewKid\); \}catch\(e\)\{ console\.error\("\[HA\] plan goal",e\); \}[^\n]*\n  renderCurrGrid\(el\);/.test(src));
-  ok("an Excel re-upload carries the plan's date forward", /"lanes","planGoal"\]\.forEach/.test(src));
+  ok("an Excel re-upload carries the plan's date forward", /\n      if\(currData&&currData\.planGoal!==undefined&&curriculum\.planGoal===undefined\) curriculum\.planGoal=currData\.planGoal;/.test(src));
   ok("no 🔀 in index.html", src.indexOf("\u{1F500}") < 0);
   const CHAIN = require(path.join(__dirname, "test_fixtures", "control_chain.js"));
   ok("its fixture is in the control chain and takes the feature out whole", CHAIN.files().indexOf("plan_goal_out.js") >= 0 && !/PLANGOAL|pgHTML|planGoal/.test(require("./test_fixtures/plan_goal_out.js").out(src)));
