@@ -238,6 +238,7 @@ body.hh-home #admin-btn{display:none!important}
 .ev-go-it.on{border-color:#bbf7d0;color:#6b7280}.ev-go-it.on span{text-decoration:line-through}
 .ev-go-sum{margin-top:5px;font-size:11.5px;font-weight:700;color:#9a3412}
 .ev-bag-hd{display:flex;gap:8px;align-items:baseline;margin:10px 0 0;font-weight:800;font-size:13px;color:#9a3412}.ev-bag-hd span{flex:1}.ev-go-ok .ev-bag-hd{color:#15803d}   /* 🎒 EVBAG */
+.ev-go.ev-night:not(.ev-go-ok){background:#eef2ff;border-color:#a5b4fc}.ev-night:not(.ev-go-ok) .ev-go-hd,.ev-night:not(.ev-go-ok) .ev-bag-hd{color:#3730a3}   /* 🌙 EVNIGHT */
 .ev-go-kids{margin:0 0 8px;font-size:12px}.ev-go-kids summary{cursor:pointer;font-weight:700;color:var(--muted);margin-bottom:6px}
 .ev-sm{padding:3px 6px;font-size:10.5px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .peek-ev{display:flex;gap:5px;flex-wrap:wrap;margin-left:6px}
@@ -12160,7 +12161,7 @@ function evGoHTML(iso,kid){ let h=''; if(!iso||!_evGoPerson(kid)) return h;
     h+='<div class="ev-go'+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(all?'✅ Ready to go!':'🚪 Before we leave')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (lv!=null?' · leave by '+fromMin(lv):(t!=null?' · '+fromMin(t):''))+'</span><b>'+c.d+'/'+c.n+'</b></div>'+
       ls.map(l=>{ const d=evGoIsDone(e,kid,l); return '<button class="ev-go-it'+(d?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+kid+'\',\''+evGoKey(l)+'\')">'+(d?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+bg+'</div>'; }); }catch(x){}
-  return h; }
+  return h+((typeof evNightHTML==="function")?evNightHTML(iso,kid):''); }   // 🌙 EVNIGHT: tonight's list(s) for tomorrow
 // the grown-ups' line on the event's row: each kid going, how far along
 function evGoSum(e){ const _o=ROSTER.concat(EVGO_ADULTS), ks=evGoWho(e).concat((typeof evBagWho==="function")?evBagWho(e):[]).filter((k,i,a)=>a.indexOf(k)===i&&evGoCount(e,k).n).sort((a,b)=>_o.indexOf(a)-_o.indexOf(b)); if(!ks.length) return '';   // 🎒 EVBAG: + bag owners
   return '<div class="ev-go-sum">🚪 '+ks.map(k=>{ const c=evGoCount(e,k); return esc(cap(k))+' '+(c.d===c.n?'✅':c.d+'/'+c.n); }).join(' · ')+'</div>'; }
@@ -12208,22 +12209,22 @@ function evBagOwner(k){ return ROSTER.indexOf(k)>=0||EVGO_ADULTS.indexOf(k)>=0; 
 function evBagGoing(e,k){ if(EVGO_ADULTS.indexOf(k)>=0) return true; if(ROSTER.indexOf(k)<0) return false;
   if(e.who&&e.who!=="family"&&e.who!==k) return false; const g=e.go; return !(g&&typeof g.who==="string"&&g.who.split(",").indexOf(k)<0); }
 // the bags for that person on that event, by name: [{id, name, items:[{t, key}]}]
-function evBagLists(e,k){ if(!e||!evBagOwner(k)||!evBagGoing(e,k)) return []; const B=evBags();
-  return Object.keys(B).filter(id=>_evGoId(id)&&B[id]&&B[id].who===k&&evBagMatch(B[id],e)).map(id=>({id:id,name:String(B[id].name||"Bag").slice(0,40),
+function evBagLists(e,k,night){ if(!e||!evBagOwner(k)||!evBagGoing(e,k)) return []; const B=evBags();   // 🌙 EVNIGHT: night = the night-before lists, else the bags
+  return Object.keys(B).filter(id=>_evGoId(id)&&B[id]&&B[id].who===k&&!!B[id].night===!!night&&evBagMatch(B[id],e)).map(id=>({id:id,name:String(B[id].name||"Bag").slice(0,40),
     items:evBagItems(B[id].items).filter((t,i,a)=>a.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i).map(t=>({t:t,key:evGoKey("bag|"+id+"|"+t)}))}))
     .filter(x=>x.items.length).sort((a,b)=>a.name.localeCompare(b.name)); }
 function evBagIsDone(e,k,key){ const d=e&&e.goDone&&e.goDone[k]; return !!(d&&d[key]); }
 function evBagCount(e,k){ let n=0, d=0; evBagLists(e,k).forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,k,it.key)) d++; })); return {n:n,d:d}; }
-function evBagHas(e,k,key){ return evBagLists(e,k).some(b=>b.items.some(it=>it.key===key)); }
+function evBagHas(e,k,key){ return [false,true].some(n=>evBagLists(e,k,n).some(b=>b.items.some(it=>it.key===key))); }   // 🌙 EVNIGHT: either kind
 function evBagWho(e){ return ROSTER.concat(EVGO_ADULTS).filter(k=>evBagLists(e,k).length); }
 // the 🎒 section inside the owner's Before leaving card
-function evBagHTML(e,k){ return evBagLists(e,k).map(b=>{ const d=b.items.filter(it=>evBagIsDone(e,k,it.key)).length;
-  return '<div class="ev-bag-hd">🎒 <span>'+esc(b.name)+'</span><b>'+(d===b.items.length?'✅ stocked':d+'/'+b.items.length)+'</b></div>'+
+function evBagHTML(e,k,night){ return evBagLists(e,k,night).map(b=>{ const d=b.items.filter(it=>evBagIsDone(e,k,it.key)).length;
+  return '<div class="ev-bag-hd">'+(night?'🌙':'🎒')+' <span>'+esc(b.name)+'</span><b>'+(d===b.items.length?'✅ stocked':d+'/'+b.items.length)+'</b></div>'+
     b.items.map(it=>{ const on=evBagIsDone(e,k,it.key); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+k+'\',\''+it.key+'\')">'+(on?'✅':'⬜')+' <span>'+esc(it.t)+'</span></button>'; }).join(''); }).join(''); }
 // the event form's line: which saved bags this event brings in, and the way into the sheet
 function evBagFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const B=evBags(), on=ex?Object.keys(B).filter(id=>B[id]&&evBagMatch(B[id],ex)):[];
   return '<div class="gcal-form-row" id="cal-ev-bags"><label>🎒 Bags</label><span style="flex:1;font-size:12px;color:var(--muted)">'+
-    (on.length?esc(on.map(id=>String(B[id].name||"Bag")).join(", ")):(Object.keys(B).length?'None match this event’s name':'Saved bag lists that come back every time'))+
+    (on.length?esc(on.map(id=>(B[id].night?'🌙 ':'')+String(B[id].name||"Bag")).join(", ")):(Object.keys(B).length?'None match this event’s name':'Saved bag lists that come back every time'))+
     '</span><button type="button" class="gcal-cancel" style="flex:0 0 auto" onclick="evBagOpen()">Edit bags</button></div>'; }
 // ── the 🎒 Bags sheet: the list, or one bag being edited. Its own box on <body>, so the event form being typed stays as it is.
 let _evBagEd=null;   // null = the list · {id|null} = editing that bag (null id = a new one)
@@ -12233,15 +12234,16 @@ function _evBagWhoLbl(k){ return k==="mom"?"Mom":k==="dad"?"Dad":cap(k); }
 function evBagSheetHTML(){ const B=evBags(), ids=Object.keys(B).filter(id=>_evGoId(id)&&B[id]).sort((a,b)=>String(B[a].name||"").localeCompare(String(B[b].name||"")));
   let h='<div class="dlg-title">🎒 Bags</div>';
   if(!_evBagEd){
-    h+='<div class="dlg-detail">A bag’s list shows on its owner’s 🚪 Before leaving card on every event whose name has its word in it, with fresh boxes each day.</div>'+
-      (ids.length?ids.map(id=>{ const b=B[id], w=evBagWords(b); return '<button class="ev-go-it" onclick="evBagEdit(\''+id+'\')">🎒 <span style="flex:1"><b>'+esc(b.name||"Bag")+'</b> · '+esc(_evBagWhoLbl(b.who))+
-        '<br><span style="font-size:12px;color:var(--muted);font-weight:500">'+evBagItems(b.items).length+' things · '+(w.length?'before “'+esc(w.join("”, “"))+'”':'no event word yet')+'</span></span>✎</button>'; }).join('')
+    h+='<div class="dlg-detail">A bag’s list shows on its owner’s 🚪 Before leaving card on every event whose name has its word in it, with fresh boxes each day. A 🌙 night-before list shows on their day the evening before.</div>'+   // 🌙 EVNIGHT
+      (ids.length?ids.map(id=>{ const b=B[id], w=evBagWords(b); return '<button class="ev-go-it" onclick="evBagEdit(\''+id+'\')">'+(b.night?'🌙':'🎒')+' <span style="flex:1"><b>'+esc(b.name||"Bag")+'</b> · '+esc(_evBagWhoLbl(b.who))+
+        '<br><span style="font-size:12px;color:var(--muted);font-weight:500">'+evBagItems(b.items).length+' things · '+(w.length?(b.night?'the night before “':'before “')+esc(w.join("”, “"))+'”':'no event word yet')+'</span></span>✎</button>'; }).join('')
         :'<div class="dlg-detail">No bags yet.</div>')+
-      '<div class="dlg-actions" style="margin-top:14px"><button class="dlg-ok" onclick="evBagEdit(\'\')">+ New bag</button><button class="dlg-cancel" onclick="evBagClose()">Done</button></div>';
+      '<div class="dlg-actions" style="margin-top:14px"><button class="dlg-ok" onclick="evBagEdit(\'\')">+ New bag or list</button><button class="dlg-cancel" onclick="evBagClose()">Done</button></div>';
     return h; }
   const b=(_evBagEd.id&&B[_evBagEd.id])||{}, who=b.who||(_kioskD()?"dad":"mom"), inp='width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:\'DM Sans\',sans-serif;margin:3px 0 10px';
   h+='<label style="font-size:12px;font-weight:700">Name</label><input type="text" id="evbag-name" maxlength="40" placeholder="Train pocketbook" value="'+esc(b.name||"")+'" style="'+inp+'">'+
     '<label style="font-size:12px;font-weight:700">Whose</label><select id="evbag-who" style="'+inp+'">'+ROSTER.concat(EVGO_ADULTS).map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+esc(_evBagWhoLbl(k))+'</option>').join('')+'</select>'+
+    '<label style="font-size:12px;font-weight:700">When to check it</label><select id="evbag-night" style="'+inp+'"><option value="">🚪 Before leaving</option><option value="1"'+(b.night?' selected':'')+'>🌙 The night before</option></select>'+   // 🌙 EVNIGHT
     '<label style="font-size:12px;font-weight:700">Check it before events named</label><input type="text" id="evbag-for" maxlength="80" placeholder="Polar" value="'+esc(evBagWords(b).join(", "))+'" style="'+inp+'">'+
     '<label style="font-size:12px;font-weight:700">What goes in it, one a line</label><textarea id="evbag-items" rows="8" maxlength="1500" placeholder="Band-Aids&#10;Hair ties&#10;Mints" style="'+inp+'">'+esc(evBagItems(b.items).join("\n"))+'</textarea>'+
     '<div class="dlg-actions"><button class="dlg-ok" onclick="evBagSave()">Save bag</button><button class="dlg-cancel" onclick="evBagEdit(null)">Back</button></div>'+
@@ -12256,7 +12258,7 @@ function evBagEdit(id){ _evBagEd=(id===null)?null:{id:(id&&_evGoId(id))?id:null}
 function evBagSave(){ if(!(momHere()||_kioskD())||!_evBagEd) return; const v=i=>((document.getElementById(i)||{}).value||"");
   const name=v("evbag-name").trim().slice(0,40), who=v("evbag-who"), items=evBagItems(v("evbag-items")).join("\n"), fw=evBagWords({for:v("evbag-for")}).join(", ");
   if(!name){ alert("Give the bag a name."); return; } if(!evBagOwner(who)) return;
-  const id=_evBagEd.id||("bag_"+Math.random().toString(36).slice(2,9)), entry={name:name,who:who,items:items}; if(fw) entry.for=fw;
+  const id=_evBagEd.id||("bag_"+Math.random().toString(36).slice(2,9)), entry={name:name,who:who,items:items}; if(fw) entry.for=fw; if(v("evbag-night")==="1") entry.night=true;   // 🌙 EVNIGHT
   calendarData.bags=calendarData.bags||{}; calendarData.bags[id]=entry;
   if(db&&!_dryRun()) db.ref("calendar/bags/"+id).set(entry);
   _evBagEd=null; evBagDraw(); renderAll(); }
@@ -12265,6 +12267,21 @@ function evBagDelete(id){ if(!(momHere()||_kioskD())||!_evGoId(id)) return; cons
   delete calendarData.bags[id]; if(db&&!_dryRun()) db.ref("calendar/bags/"+id).remove();
   _evBagEd=null; evBagDraw(); renderAll(); }
 // EVBAG_END
+// EVNIGHT_START — 🌙 a NIGHT-BEFORE list (his ask 2026-12-17, the family's long runs of daily volunteer shifts: "a nightly, when you
+// get home, prep for the next day … kind of checklist"). Saved once in the same 🎒 sheet as the bags, with "🌙 The night before"
+// picked: calendar/bags/<id> gains night:true. The DAY BEFORE each event whose name has its word, its owner's day shows a
+// "🌙 Tonight, for tomorrow" card (the same places as the Before leaving card: Schedule one-kid view, Kids' Corner, Mom's and Dad's
+// 🏡 My day), with a box per line. Ticks sit with TOMORROW's event (goDone/<who>/<key>), so each night starts fresh and a run of
+// show days each gets its own night. A night list never counts toward the morning's "Ready to go". DISPLAY + ticks only.
+function evNightNext(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); if(!m) return null;
+  const d=new Date(+m[1],+m[2]-1,+m[3]+1, 12); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBagOwner(k)) return h;
+  try{ calEventsOn(nx,ROSTER.indexOf(k)>=0?k:"all").forEach(e=>{ if(!_evGoId(e.id)) return; const L=evBagLists(e,k,true); if(!L.length) return;
+    let n=0, d=0; L.forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,k,it.key)) d++; })); const t=evMin(e.time);
+    h+='<div class="ev-go ev-night'+(d===n?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(d===n?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
+      (t!=null?' · '+fromMin(t):'')+'</span><b>'+d+'/'+n+'</b></div>'+evBagHTML(e,k,true)+'</div>'; }); }catch(x){}
+  return h; }
+// EVNIGHT_END
 // EVHOLD_START — ⏰ a calendar event can HOLD its time (her choices 2026-11-22: "Holds the time" · "Before and after" · "Only that
 // kid" · "Re-plan right away"). calendar/events/<id> gains  mins:<minutes it lasts>  and  hold:true  (only ever written true;
 // missing = off, so no existing event holds and nothing below runs for it). A held block is a WINDOW — the path a fixed-time

@@ -109,7 +109,7 @@ ok("no named show, family or kid in the block's code", !/polar|lincoln|ellis|\bl
 // 7 — the control chain can take it out (test_fixtures/event_go_out.js)
 const OUT=require("./test_fixtures/event_go_out.js");
 ok("in the control chain", require("./test_fixtures/control_chain.js").files().indexOf("event_go_out.js")>=0&&typeof OUT.controlChain==="string");
-const S0=OUT.out(require("./test_fixtures/event_go_adults_out.js").out(require("./test_fixtures/event_bags_out.js").out(SRC)));   // the newer 🎒 bags and grown-ups changes come out first
+const S0=OUT.out(require("./test_fixtures/event_go_adults_out.js").out(require("./test_fixtures/event_bags_out.js").out(require("./test_fixtures/event_night_out.js").out(SRC))));   // the newer 🎒 bags and grown-ups changes come out first
 ok("taken out: no trace left", S0.indexOf("EVGO")<0&&S0.indexOf("evGo")<0&&S0.indexOf(".ev-go")<0);
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
