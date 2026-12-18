@@ -59187,6 +59187,7 @@ const STARTER_HOWTO={
   "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
   "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
   "Color Mixing":{main:"Point to each color and name it together, then ask what the two make. They say it, then flip to check. Try it for real first with paint, crayons or colored water \u2014 seeing it happen is the lesson.",kid:"What do these two colors make?"},   // COLORSPATH
+  "Calendar":{main:"Read the question out loud; they answer out loud, then flip to check. Sing the days or the months together first \u2014 the song is how the order sticks. Point to a real calendar when you can.",kid:"Listen, say the answer, then flip!"},   // CALENDARPATH
   "Shapes":{main:"He names the shape. Straight sides? Tap each side together to count them. Solid shapes: can you hold one like a ball or a box?",kid:"Name the shape! Count its sides."},
   // 🌍 GEOPATH (PLAN_geography_path §5.2 Stage 1 How-to; the other three in the same voice)
   "Continents":{main:"Show the shape; they say the continent. Point to the little globe: \u201cthat\u2019s where it is.\u201d Two at a time, no backs.",kid:"What continent is this?"},
@@ -60026,6 +60027,40 @@ function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
 function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
   return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
 // COLORSPATH_END
+// CALENDARPATH_START — 📅 Calendar Path: days, months, seasons and date skills as a unit with a drill (Andrew's rule 2026-12-18:
+// "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+// intertwined"; his "calendar path you can kind of look at too the difference between Lucy's and Julian's, and then those should
+// be linked up as well to Lucy's notebook"). Until now the notebooks' calendar pages (Julian's Days & Seasons and This Month,
+// Lucy's Months of the Year and This Month) came from no unit and had no drill. Seven stages, youngest first: 1 Days of the week,
+// 2 The four seasons, 3 Months of the year, 4 What comes before, 5 Months & seasons, 6 Days in a month & month numbers,
+// 7 Short names. One "Calendar" flip deck — the question on the front, the answer on the back, so the app never shows the answer
+// before the child says it. The notebooks read the deck's learning cards (notebooks.js NB_CALPATH) and print the questions only.
+// More: NOTES_app_blocks.md § CALENDARPATH.
+const CALP_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const CALP_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const CALP_SEASONS=[["Winter",[11,0,1]],["Spring",[2,3,4]],["Summer",[5,6,7]],["Fall",[8,9,10]]];   // the notebooks' seasons (notebooks.js SEASONS)
+const CALP_MDAYS=["31","28 (29 in a leap year)","31","30","31","30","31","31","30","31","30","31"];
+const CALP_STAGES=(()=>{ const D=CALP_DAYS, M=CALP_MONTHS, S=CALP_SEASONS.map(s=>s[0]);
+  const next=(L,w)=>L.map((x,i)=>["What "+w+" comes after "+x+"?",L[(i+1)%L.length]]), prev=(L,w)=>L.map((x,i)=>["What "+w+" comes before "+x+"?",L[(i+L.length-1)%L.length]]);
+  const seasonOf=i=>CALP_SEASONS.find(s=>s[1].indexOf(i)>=0)[0];
+  return [
+  {n:1,label:"Days of the week",fams:[["The seven days",[["Say the days of the week",D.join(", ")],["How many days are in a week?","7"]]],["What day comes next",next(D,"day")]]},
+  {n:2,label:"The four seasons",fams:[["The four seasons",[["Say the four seasons",S.join(", ")],["How many seasons are in a year?","4"]]],["What season comes next",next(S,"season")],
+    ["Season clues",[["Which season is the coldest?","Winter"],["Which season is the hottest?","Summer"],["In which season do the leaves change color and drop?","Fall"],["In which season do new flowers start to grow?","Spring"]]]]},
+  {n:3,label:"Months of the year",fams:[["The twelve months",[["Say the months of the year",M.join(", ")],["How many months are in a year?","12"],["What is the first month of the year?","January"],["What is the last month of the year?","December"]]],
+    ["What month comes next",next(M,"month")]]},
+  {n:4,label:"What comes before",fams:[["The day before",prev(D,"day")],["The month before",prev(M,"month")]]},
+  {n:5,label:"Months & seasons",fams:[["Which season is it",M.map((m,i)=>["Which season is "+m+" in?",seasonOf(i)])],
+    ["Months of each season",CALP_SEASONS.map(s=>["Name the three "+s[0].toLowerCase()+" months",s[1].map(i=>M[i]).join(", ")])],
+    ["Counting time",[["How many days are in a year?","365 (366 in a leap year)"],["How many weeks are in a year?","52"],["Which two days are the weekend?","Saturday and Sunday"]]]]},
+  {n:6,label:"Days in a month & month numbers",fams:[["How many days",M.map((m,i)=>["How many days are in "+m+"?",CALP_MDAYS[i]])],
+    ["Month numbers",M.map((m,i)=>["Which month is month number "+(i+1)+"?",m])]]},
+  {n:7,label:"Short names",fams:[["Short names for days",D.map(d=>["Which day is "+d.slice(0,3)+" short for?",d])],
+    ["Short names for months",M.filter(m=>m.length>3).map(m=>["Which month is "+m.slice(0,3)+" short for?",m])]]}]; })();
+function _calpDecks(){ const cards=[]; let o=0;
+  CALP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Calendar", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// CALENDARPATH_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60055,6 +60090,11 @@ const STARTER_UNITS={
     desc:"The color names first, then light and dark (light blue, dark blue), then mixing \u2014 red and yellow make orange, white makes a color lighter, black makes it darker. Two new cards at a time. A mixing card shows two colors; the child says what they make, then flips to check. Best with real paint, crayons or colored water alongside.",
     stages:COLP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_colpDecks() }),
+  calendar_path:()=>({ id:"calendar_path", starter:"calendar_path", starterVer:1,   // 📅 CALENDARPATH
+    title:"Calendar Path", emoji:"\u{1F4C5}", nbInsert:false,   // drills; the notebooks' calendar pages print this deck's learning questions
+    desc:"The days of the week first, then the four seasons, the months of the year, what comes before, which months are in each season, how many days each month has and its number (March is month 3), then the short names (Mon, Jan). Two new cards at a time: read the question, the child answers out loud, then flip to check. Little ones start at the days; a child who knows the days and months can join further along. The notebook\u2019s calendar page prints the questions being learned.",
+    stages:CALP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_calpDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
   us_path:fam=>usUnitRecord(fam),   // 🇺🇸 USPATH: with the paths; the cards come from us.js (a shell for the Add card until it loads; null for STARTERUP until then)
   blends_path:()=>({ id:"blends_path", starter:"blends_path", starterVer:1,   // 🧱 BLENDS
@@ -94047,7 +94087,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=isIntro&&_catMode==="quiz"&&!!_vocabDef;
+    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||(cat==="Calendar"&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer"
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
