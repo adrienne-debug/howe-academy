@@ -59183,6 +59183,7 @@ const STARTER_HOWTO={
   "Letter Sounds":{main:"He says the letter's SOUND, not its name, then flip to check the sound and picture word. Short vowels: /a/ apple, /e/ egg, /i/ insect, /o/ octopus, /u/ umbrella.",kid:"What sound does it make?"},
   "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
   "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
+  "Color Mixing":{main:"Point to each color and name it together, then ask what the two make. They say it, then flip to check. Try it for real first with paint, crayons or colored water \u2014 seeing it happen is the lesson.",kid:"What do these two colors make?"},   // COLORSPATH
   "Shapes":{main:"He names the shape. Straight sides? Tap each side together to count them. Solid shapes: can you hold one like a ball or a box?",kid:"Name the shape! Count its sides."},
   // 🌍 GEOPATH (PLAN_geography_path §5.2 Stage 1 How-to; the other three in the same voice)
   "Continents":{main:"Show the shape; they say the continent. Point to the little globe: \u201cthat\u2019s where it is.\u201d Two at a time, no backs.",kid:"What continent is this?"},
@@ -59852,7 +59853,8 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
-  letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} } };
+  letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
+  colors_path:{ julian:{stage:2,fill:true} } };   // COLORSPATH (Andrew 2026-12-18: he knows the color names → Light & dark)
 function uaSpec(u,kid){ if(!u) return null; const t=(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)&&(UA_ATTACH[u.id]||UA_ATTACH[u.starter]); return (t&&t[kid])||(typeof geoAdoptSpec==="function"?geoAdoptSpec(u,kid):null)||(typeof usAdoptSpec==="function"?usAdoptSpec(u,kid):null); }   // 🏛🌐 GEOADOPT · 📜 USHIST: data-driven rows, no kid named · UAHOWE: UA_ATTACH = the Howe kids' rows, read only in the Howe family (her "Yes, fix it" 2026-12-03)
 function uaHooked(u,kid){ return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); }
 function uaLocked(u,kid){ return !!(uaSpec(u,kid)&&!uaHooked(u,kid)); }
@@ -59986,6 +59988,41 @@ function _syDecks(){ const cards=[]; let o=0;
   SY_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
   return [{ key:"Syllables", mode:"flip", introCap:2, groupBy:"family", cards }]; }
 // SYLLABLES_END
+// COLORSPATH_START — 🎨 Colors Path: what comes after a child knows the color names (Andrew's ask 2026-12-18: "I feel like Julian
+// pretty much knows all his colors now … maybe that is what colors make each color. I guess a little bit of color theory type
+// stuff"; his "Yes, please start making the colors a path"). Until now Colors was one flat list of 11 names with nowhere to go.
+// Three stages: 1 Color names (the same 11 names the Colors deck always had), 2 Light & dark (light blue / dark blue …), 3 Mixing
+// (red + yellow makes orange; white makes a color lighter, black makes it darker). Stages 1 and 2 are the "Colors" deck (flash:
+// the child names the swatch); stage 3 is its own "Color Mixing" flip deck — two swatches on the front, what they make on the
+// back — so the app never shows the answer before the child says it. COLP_HEX is each light / dark swatch (the 11 names keep
+// MAST_COLOR_MAP's). More: NOTES_app_blocks.md § COLORSPATH.
+const COLP_HEX={"Light blue":"#93c5fd","Dark blue":"#1e3a8a","Light green":"#86efac","Dark green":"#166534","Light purple":"#c4b5fd","Dark purple":"#4c1d95","Light gray":"#d1d5db","Dark gray":"#4b5563"};
+const COLP_STAGES=[
+  {n:1,label:"Color names",deck:"Colors",fams:[["Red, blue, yellow & green",["Red","Blue","Yellow","Green"]],["Orange, purple, pink & brown",["Orange","Purple","Pink","Brown"]],
+    ["Black, white & gray",["Black","White","Gray"]]]},
+  {n:2,label:"Light & dark",deck:"Colors",fams:[["Blue: light & dark",["Light blue","Dark blue"]],["Green: light & dark",["Light green","Dark green"]],
+    ["Purple: light & dark",["Light purple","Dark purple"]],["Gray: light & dark",["Light gray","Dark gray"]]]},
+  {n:3,label:"Mixing",deck:"Color Mixing",fams:[["Two colors make a new one",[["Red + Yellow","Orange"],["Yellow + Blue","Green"],["Red + Blue","Purple"]]],
+    ["White makes it lighter",[["Red + White","Pink"],["Blue + White","Light blue"],["Black + White","Gray"]]],
+    ["Black makes it darker",[["Blue + Black","Dark blue"],["Green + Black","Dark green"]]]]}];
+function _colpDecks(){ const col=[], mix=[]; let o=0;
+  COLP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
+    if(Array.isArray(c)) mix.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); else col.push({name:c,family:fam,stage:st.n,order:++o}); })));
+  return [{ key:"Colors", mode:"flash", introCap:2, groupBy:"family", cards:col },{ key:"Color Mixing", mode:"flip", introCap:2, groupBy:"family", cards:mix }]; }
+// A color name's swatch color: the 11 names from MAST_COLOR_MAP, the light / dark ones from COLP_HEX. "" for any other word.
+function colpHex(name){ const n=String(name||""); return (typeof MAST_COLOR_MAP!=="undefined"&&MAST_COLOR_MAP[n])||COLP_HEX[n]||""; }
+function _colpDot(name,px){ const h=colpHex(name); if(!h) return "";
+  return '<div style="width:'+px+'px;height:'+px+'px;border-radius:50%;flex-shrink:0;background:'+h+';border:3px solid '+(name==="White"?"#9ca3af":"rgba(0,0,0,0.1)")+'"></div>'; }
+// [first color, second color, what they make] for a mixing card's name, or null
+function colpMix(name){ for(const st of COLP_STAGES) for(const f of st.fams) for(const c of f[1]) if(Array.isArray(c)&&c[0]===String(name||"")){ const p=c[0].split(" + "); return [p[0],p[1],c[1]]; }
+  return null; }
+// The drill's big card for a mixing card: the two swatches with a plus between them (never what they make — that is the back).
+function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
+  return '<div style="display:flex;align-items:center;justify-content:center;gap:18px">'+_colpDot(m[0],150)+'<span style="font-size:72px;font-weight:800;color:#475569;line-height:1">+</span>'+_colpDot(m[1],150)+'</div>'; }
+// The back of a mixing card: the color they make, as a swatch with its name. "" for any other card (the caller keeps its own back).
+function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
+  return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
+// COLORSPATH_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60010,6 +60047,11 @@ const STARTER_UNITS={
     desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.",
     stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_wfDecks() }),
+  colors_path:()=>({ id:"colors_path", starter:"colors_path", starterVer:1,   // 🎨 COLORSPATH
+    title:"Colors Path", emoji:"\u{1F3A8}", nbInsert:false,   // drills; the notebook's color of the day reads the Colors deck
+    desc:"The color names first, then light and dark (light blue, dark blue), then mixing \u2014 red and yellow make orange, white makes a color lighter, black makes it darker. Two new cards at a time. A mixing card shows two colors; the child says what they make, then flips to check. Best with real paint, crayons or colored water alongside.",
+    stages:COLP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_colpDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
   us_path:fam=>usUnitRecord(fam),   // 🇺🇸 USPATH: with the paths; the cards come from us.js (a shell for the Add card until it loads; null for STARTERUP until then)
   blends_path:()=>({ id:"blends_path", starter:"blends_path", starterVer:1,   // 🧱 BLENDS
@@ -76996,6 +77038,7 @@ const MAST_TIER_COL={daily:"#dc2626",every_other_day:"#ea580c",every_third_day:"
 const MAST_TIER_INT={daily:1,every_other_day:2,every_third_day:3,weekly:5,bi_weekly:10,monthly:20,learned:60,graduated:null};
 const MAST_ANIMAL_EMOJI={Lion:"\u{1F981}",Giraffe:"\u{1F992}","T-Rex":"\u{1F996}",Brachiosaurus:"\u{1F995}",Dog:"\u{1F436}",Cat:"\u{1F431}",Elephant:"\u{1F418}",Bear:"\u{1F43B}",Penguin:"\u{1F427}",Rabbit:"\u{1F430}",Fox:"\u{1F98A}",Owl:"\u{1F989}",Horse:"\u{1F434}",Turtle:"\u{1F422}",Whale:"\u{1F433}",Tiger:"\u{1F42F}",Zebra:"\u{1F993}",Shark:"\u{1F988}",Deer:"\u{1F98C}"};
 const MAST_COLOR_MAP={Red:"#ef4444",Blue:"#3b82f6",Green:"#22c55e",Yellow:"#eab308",Orange:"#f97316",Purple:"#7c3aed",Pink:"#ec4899",Brown:"#92400e",Black:"#1f2937",White:"#ffffff",Gray:"#9ca3af"};
+if(typeof COLP_HEX!=="undefined") Object.assign(MAST_COLOR_MAP,COLP_HEX);   // COLORSPATH: the Colors Path's Light & dark names draw a swatch wherever the Colors deck does
 // White was #e5e7eb — a light GRAY — behind the same hairline border every other swatch gets,
 // so it read as a gray disc. Julian's deck has Gray as a live card too, which made the two
 // cards nearly identical. White is now true white with a real outline; everything else is unchanged.
@@ -93860,6 +93903,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Colors"&&MAST_COLOR_MAP[it.prompt]) bigVis='<div style="width:240px;height:240px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:3px solid '+mastColorBorder(it.prompt)+'"></div>';
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes
     if(!bigVis&&cat==="Blends"&&typeof blVis==="function") bigVis=blVis(it.prompt);   // 🧱 BLENDS: the blend and its words
+    if(!bigVis&&cat==="Color Mixing"&&typeof colpMixVis==="function") bigVis=colpMixVis(it.prompt)||"";   // 🎨 COLORSPATH: the two colors, a plus between
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
@@ -93947,7 +93991,7 @@ function _renderMasteryInner(el){
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
         if(typeof ftStripHtml==="function") c+=ftStripHtml({preK:typeof isPreK==="function"&&isPreK(masteryKid),mode:_catMode,rule:_ruleStyle,spell:_isSpell,rev:_faceRev,faceName:_faceName,back:_backText});   // 🐍 FACTMOM: a Pre-K kid's fact card — Hear it · Say it together · Ask
-        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
+        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
       }
       c+=_tallyH;
       c+='</div>';
@@ -93963,7 +94007,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       } else {
         { const _bpl=it.prompt.length; const _bfs=_bpl<=6?60:_bpl<=14?42:_bpl<=22?32:24; c+='<div class="mast-slide-img"><span style="font-size:'+_bfs+'px;font-weight:800;color:#7c3aed;word-break:break-word;max-width:100%">'+it.prompt+'</span></div>'; }
-        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?_backText:'&ldquo;'+_backText+'&rdquo;'):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense
+        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((cat==="Color Mixing"&&typeof colpMixBack==="function"&&colpMixBack(it.prompt))||((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?_backText:'&ldquo;'+_backText+'&rdquo;')):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense · 🎨 COLORSPATH: a mixing card's back = the color it makes
         c+=_audBtn;
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       }
