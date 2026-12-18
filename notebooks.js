@@ -515,6 +515,23 @@
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
   };
 
+  // PK_NUMFIT_START — the Number of the Day card stays on the page for the big numbers (Andrew's "go ahead" 2026-12-18, after the
+  // page-fit audit of the Pre-K / K notebooks: "pages are a fixed size, so anything too tall gets cut off without warning"). Past
+  // 20 the count row is the numeral, the tens tiles (five to a row), the ones frame and — beside them — the words with the
+  // number's row of the hundred chart. That was sized for two tens: 21–29 need 341 px, exactly the card's inside width when the
+  // page's two columns are equal, and every ten more adds 38 px. So from the 30s on the page's two columns went lopsided (the
+  // letter card squeezed, its "Circle every …" row losing its last circle), and on a wide-letter day the number card and the
+  // Shape & Color card ran 5–20 px past the right edge (measured 2026-12-18 on every look: 26–29 on the space look, 56, 67–69,
+  // 73–78, 82–84, 95 with short names; the Numbers 21–100 pack sends kids there).
+  // Now, past 20, the words and the hundred-chart row go UNDER the tiles, the full width of the card — same words, same tiles,
+  // same chart row, nothing smaller, and the same row every day from 21 to 100. 1–20 (the ten-frames) are byte for byte as before;
+  // cut this block out and every notebook is the old one. Test: test_prek_num_fit.js.
+  // the words and the chart row as their own block under the count row (the row then ends after the ones frame)
+  function pknfBelow(lab) {
+    return '        </div>\n        <div class="lab pknf-lab" style="font-size:11px;font-weight:800;color:var(--ink);margin-top:3px;">' + lab + '</div>\n';
+  }
+  // PK_NUMFIT_END
+
   // Plain string (NOT a template with ${…}) so CSS braces stay literal.
   // PK_DAILYFIT_START — three Pre-K daily-page fit problems found by measuring (her "Yes, fix them" 2026-11-24: one clean-up that
   // makes each fit, measured across every look and switch setting, without changing a page that fits today). Each change below
@@ -1156,6 +1173,7 @@
     for (var hc = rowStart; hc < rowStart + 10; hc++) strip += '<span class="hc-cell' + (hc === n ? ' on' : '') + '">' + hc + '</span>';
     lab = '<span style="display:block;">' + tens + (tens === 1 ? ' ten' : ' tens') + (ones ? ' and ' + ones + (ones === 1 ? ' one' : ' ones') : '') + ' · count by tens, then trace ➜</span>' +
       '<span class="hc-strip">' + strip + '</span>';
+    if (typeof pknfBelow === "function") return { ani: ani, lab: lab, wide: pknfBelow(lab) };   // PK_NUMFIT: past 20 the words go under the tiles
     return { ani: ani, lab: lab };
   }
   // JU_NUMBERS_AHEAD_END
@@ -2120,7 +2138,8 @@
       '        <div class="count-row" style="align-items:center;gap:12px;margin:2px 0 0;flex-wrap:nowrap;">\n' +
       '          <span class="nt-disp" style="font-size:42px;color:var(--ju-green);' + (String(number).length > 1 ? 'letter-spacing:-0.05em;' : '') + '">' + number + '</span>\n' +
       '          ' + countAni + '\n' +
-      '          <span class="lab" style="font-size:11px;font-weight:800;color:var(--ink);flex:1;min-width:0;">' + countVis.lab + '</span>\n        </div>\n' +
+      (countVis.wide ? countVis.wide :   // PK_NUMFIT: past 20 the words and the chart row go under the tiles
+      '          <span class="lab" style="font-size:11px;font-weight:800;color:var(--ink);flex:1;min-width:0;">' + countVis.lab + '</span>\n        </div>\n') +
       // Multi-digit numbers: repeat(3) ran the digits together ("111111" — Adrienne:
       // "the eleven graphic has the ones very far apart, doesn't work"). Group the
       // copies with a space and tighten the digit spacing so each "11" reads as one
