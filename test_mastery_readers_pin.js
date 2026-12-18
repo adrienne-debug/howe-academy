@@ -39,7 +39,7 @@ const SHARED = ["_genCache", "printLog", "studyReview"];
 // ── 4. the groups ───────────────────────────────────────────────────────────────────────────────────────────────
 // these walk the roster THEMSELVES and read each kid's Mastery (every other "all the kids" answer is a caller looping
 // over a one-kid function — test_mastery_kid_view.js watches those at run time, screen by screen)
-const ROSTER_WALKERS = ["_renderMasteryInner", "digestGatherData", "draw", "haKeyHeal", "haKeyHealHTML", "masteryFromApp", "mlsNowHTML", "srRows", "suPlan"];
+const ROSTER_WALKERS = ["_renderMasteryInner", "digestGatherData", "draw", "haKeyHeal", "haKeyHealHTML", "masteryFromApp", "mlsNowHTML", "paMomDayHtml", "srRows", "suPlan"];
 // these take, hand on, replace or walk the WHOLE node
 const WHOLE = {
   "whole:assign": ["boot", "guestStart", "initFb", "setWalletScope"],
@@ -114,7 +114,7 @@ console.log("\n── 3. the kinds of record ──");
   const bad = [...tops].filter(t => t !== "(multi-path)" && t !== "<v>" && !(/^<v>_/.test(t) && KID_SUFFIXES.indexOf(t.slice(4)) >= 0) && KID_LOGS.indexOf(t) < 0 && SHARED.indexOf(t) < 0);
   ok("every write goes to one of those kinds (or is a multi-path update)", !bad.length, bad);
   const multi = found.filter(e => e.writes.indexOf("update mastery") >= 0).map(e => e.name).sort();
-  ok("the multi-path updates (paths built in the function — read each before a per-kid load ships)", JSON.stringify(multi) === JSON.stringify(["_rbGo", "haKeyHeal", "mfpNum100Add", "mfpQlAdd", "mfpToAdd"]), multi);
+  ok("the multi-path updates (paths built in the function — read each before a per-kid load ships)", JSON.stringify(multi) === JSON.stringify(["_rbGo", "haKeyHeal", "mfpNum100Add", "mfpQlAdd", "mfpToAdd", "paGo"]), multi);
 }
 
 console.log("\n── 4. the groups ──");

@@ -23707,6 +23707,7 @@ function renderMomsDay(el){
   try{ if(typeof saMomDayHtml==="function") h+=saMomDayHtml(); }catch(e){}   // ➡ STAGEAUTO: stages about to start, just started, or waiting for ➡
   try{ h+=rmWeekHTML(iso); }catch(e){}
   try{ if(typeof stayHomeHTML==="function") h+=stayHomeHTML(); }catch(e){}   // 🎯 STAYONTRACK: subjects past their goal date + the ways back
+  try{ if(typeof paMomDayHtml==="function") h+=paMomDayHtml(); }catch(e){}   // 🧮 PACKAUTO: Numbers 21–100 just started by itself
 
 
   // ── 🛒 Order day — the chosen weekday gathers low/out staples plus
@@ -37780,6 +37781,7 @@ function drillsCompletedCats(kid){
 function checkDrillsGraduation(kid,preDone){
   const pre=new Set(preDone||[]);
   try{ if(typeof saAfterDrill==="function") saAfterDrill(kid); }catch(e){}   // ➡ STAGEAUTO: the scores are saved — a ready stage with the switch on starts its next stage (never a custom-path kid)
+  try{ if(typeof paAfterDrill==="function") paAfterDrill(kid); }catch(e){}   // 🧮 PACKAUTO: every first number (1–20) is open — Numbers 21–100 starts by itself, once
   drillsCompletedCats(kid).forEach(cat=>{
     if(pre.has(cat)) return;                   // was already complete before this save
     const tid="drills_"+_bookSlug(cat);
@@ -62702,6 +62704,76 @@ function suHtml(u,esc){
 }
 // STARTERUP_END
 // STARTER_UNITS_END
+// PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
+// the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
+// 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
+// stage, so it still waited for ＋ Add Numbers 21–100, a tap nobody knew was owed.
+//  • When: right after a drill's scores are saved (the second line of checkDrillsGraduation). A kid on the Math
+//    Fluency Path with a Numbers card for every number 1–20 (learning, practising or learned: nothing of the first numbers is
+//    left to open) and names of the pack still missing.
+//  • What: exactly the tap's writes (mfpNum100Plan → one targeted multi-path update under mastery/, this kid only: the 80 names
+//    join the Numbers bank in counting order and the open learning spots fill from 21). No question is asked.
+//  • Once: one transaction on mastery/<kid>_settings/num100_auto (empty → the time) claims it first, so two devices can't both
+//    add the cards, and a pack Mom later takes apart is not put back.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, on a locked row, or where Mom turned the
+//    row's "starts by itself" switch off (autoNext=false: she wants the taps).
+//  • Mom's Day ▸ 📅 Heads-up says "Numbers 21–100 started by itself" for 3 days. Reads only.
+const PA_FIRST=20, PA_NEW_MS=3*24*60*60*1000;
+// The kid's Math Fluency Path, when the pack may start by itself there. null = no.
+function paUnit(kid){
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  const id=Object.keys(us).sort().find(function(k){ const u=us[k]; return !!(u&&typeof mfpNum100On==="function"&&mfpNum100On(u)&&(u.enrolled||{})[kid]&&(u.kidStage||{})[kid]); });
+  if(!id) return null; const u=us[id];
+  if(u.kidStage[kid].autoNext===false) return null;   // Mom turned "starts by itself" off on this row
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;
+  return u;
+}
+// PURE-ish (reads the loaded units and drills): is the pack due for this kid now?
+function paDue(kid){
+  if(!kid||!paUnit(kid)||typeof masteryData==="undefined"||!masteryData) return false;
+  if((masteryData[kid+"_settings"]||{}).num100_auto) return false;   // it started by itself once already
+  const have={}; _mfpRows(masteryData[kid]).forEach(function(i){ if(i&&i.subject==="Numbers") have[String(i.prompt)]=1; });
+  for(let n=1;n<=PA_FIRST;n++) if(!have[String(n)]) return false;   // a first number still to open
+  return mfpNum100Status(kid).missing.length>0;
+}
+// By itself: after a drill's scores are saved. true = the claim was sent (the cards follow it).
+function paAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  if(!paDue(kid)) return false;
+  const now=Date.now();
+  db.ref("mastery/"+kid+"_settings/num100_auto").transaction(function(cur){ return cur?undefined:now; })
+    .then(function(r){ if(r&&r.committed) paGo(kid,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the tap's own plan and the tap's own write (mfpNum100Add without the question).
+function paGo(kid,now){
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.num100_auto=now;
+  if(!mfpNum100Status(kid).missing.length) return;   // a grown-up's tap got there first
+  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=function(key){ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
+  db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+MFP_NUM100_LABEL+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function paMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haMastReady==="undefined"||!_haMastReady||typeof masteryData==="undefined"||!masteryData) return "";
+  const now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    const at=Number((masteryData[kid+"_settings"]||{}).num100_auto)||0;
+    if(at&&now-at>=0&&now-at<PA_NEW_MS) lines.push('<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(MFP_NUM100_LABEL)+' started by itself: the drill counts on from 21.');
+  });
+  if(!lines.length) return "";
+  return '<div id="pa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\uD83E\uDDEE New numbers</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// PACKAUTO_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;

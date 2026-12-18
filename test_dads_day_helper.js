@@ -189,6 +189,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\+\(typeof nowRecipeBtn==="function"\?nowRecipeBtn\([^)]*\):''\)/g, "")   // 📖 NOWRECIPE (2026-11-19): the 📖 Recipe button on Mom's agenda prep rows — that one expression, normalized away on both sides (test_now_recipe.js covers it)
   .replace(/\n[^\n]*\/\/ 🎯 STAYONTRACK[^\n]*/g, "")   // 🎯 STAYONTRACK (2026-12-15): one 📅 Heads-up line (subjects past their goal date), tagged — normalized away on both sides; test_stay_on_track.js covers it
   .replace(/\n[^\n]*\/\/ 🗓 TIMEOFFCOST[^\n]*/g, "")   // 🗓 TIMEOFFCOST (2026-12-15): one 📅 Heads-up line (what a calendar change just moved), tagged — normalized away on both sides; test_time_off_cost.js covers it
+  .replace(/\n[^\n]*\/\/ 🧮 PACKAUTO[^\n]*/g, "")   // 🧮 PACKAUTO (2026-12-18): one 📅 Heads-up line (Numbers 21–100 just started by itself), tagged — normalized away on both sides; test_pack_auto.js covers it
   .replace(/\n[^\n]*\/\/ 🧽 CLEANHOUR[^\n]*/g, "")   // 🧽 CLEANHOUR (2026-11-30, step 8): one Home Base line (Mom's own cleaning-hour list), tagged — normalized away on both sides (test_clean_hour.js covers it)
   .replace(/\n[^\n]*\/\/ KITFLAG[^\n]*/g, "")   // 🍳 KITFLAG (2026-10-23): one 🔴 Now line (a meal the kids rate low → ✓ Got it · Swap…), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ LESSONRES: 🧺[^\n]*/g, "")
