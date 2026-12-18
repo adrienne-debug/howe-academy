@@ -178,9 +178,9 @@ function peopleView(o){
   const P=people().filter(p=>p.id!==star);
   if(!star||gfOthersOpen===o.id)h+=grpBar();   // GIFTS_GROUPS: 👧 Kids · each group · ＋ Group
   if(!star||gfOthersOpen===o.id)groups().filter(g=>g.id===curGrp()).forEach(g=>{   // GIFTS_GROUPS: only the group she picked
-    const ps=P.filter(p=>(p.group||"other")===g.id);if(!ps.length)return;
+    const ps=P.filter(p=>(p.group||"other")===g.id);if(!ps.length){if(g.id!=="kids")h+=grpEmptyCard(g);return;}   // GIFTS_GROUPEDIT: a new group shows, with ＋ Add a person
     const T=groupTot(o.id,g.id);
-    h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(g.emoji||"")+' '+esc(g.name)+'</span><span class="gf-gsum">'+money(T.paid)+(T.budget!=null?' / '+money(T.budget):'')+'</span>'+
+    h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(g.emoji||"")+' '+esc(g.name)+'</span><span class="gf-gsum">'+money(T.paid)+(T.budget!=null?' / '+money(T.budget):'')+'</span>'+(g.id!=="kids"?'<button class="gf-tool" onclick="gfEditGroup(\''+esc(g.id)+'\')">✏️</button>':'')+   // GIFTS_GROUPEDIT: rename / delete this group
       '<button class="gf-tool" onclick="gfGroupBudget(\''+esc(g.id)+'\')">💲</button></div>'+(T.budget!=null?'<div style="padding:0 14px">'+bar(T)+'</div>':'')+grpSecLine(g)+dadGroupRow(o,g)+'<div class="gf-bd">';   // GIFTS_GROUPS · GIFTS_DAD: 👨 share the whole group
     ps.forEach(p=>{const PT=personTot(o.id,p.id),FN=othersFor(o.id,p.id).length,N=PT.count+FN;   // FROMOTHERS: their count of presents someone else is buying · GIFTTUNE: they count as gifts (N), never money
       h+='<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
@@ -729,7 +729,7 @@ function budgetSheet(){
   return h+'</div>';
 }
 function evenSheet(){return '<div class="gf-form"><div class="gf-sub wide">Flag a kid as behind when they are more than…</div>'+field("pct","% behind in dollars","15","money")+field("n","gifts behind","2","money")+'</div>';}
-function groupSheet(){return '<div class="gf-form">'+field("emoji","Emoji","🏡")+field("name","Group name","e.g. Neighbors")+'</div>';}
+function groupSheet(){return '<div class="gf-form">'+field("emoji","Emoji","🏡")+field("name","Group name","e.g. Neighbors")+grpMoveField()+'</div>';}   // GIFTS_GROUPEDIT: + where its people go if it's deleted
 function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sections + Done again — the checks read f.id, which the form never has, so they hid since slice 1
   const f=gfEdit.form;let h='<div class="gf-form">';
   if(!gfEdit.id)h+='<div class="gf-f wide"><span>Kind</span><div class="gf-picks">'+Object.keys(GF_KINDS).map(k=>'<button class="gf-pick'+(f.kind===k?" on":"")+'" onclick="gfSetDraw(\'kind\',\''+k+'\')">'+esc(GF_KINDS[k].label)+'</button>').join("")+'</div></div>';
@@ -746,9 +746,10 @@ function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up un
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh">'+sheetInner()+'</div></div>':"";}
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   if(gfEdit.kind==="more")return moreSheet();   // BUYMORE: its own buttons
+  if(gfEdit.kind==="groups")return groupsSheet();   // GIFTS_GROUPEDIT: ✏️ Groups & people — its own buttons
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
   const title=gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
-  const del=id&&(gfEdit.kind==="item"||(gfEdit.kind==="person"&&!/^k_/.test(id))||gfEdit.kind==="group");
+  const del=id&&(gfEdit.kind==="item"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
     '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button class="gf-tool gf-save" onclick="gfSave()">Save</button><button class="gf-tool" onclick="gfCancel()">Cancel</button>'+
     (gfEdit.kind==="item"&&id?'<button class="gf-tool" onclick="gfMove(\''+esc(id)+'\')">↪ Move to…</button><button class="gf-tool" onclick="gfSendTo(\''+esc(id)+'\')">📤 Send to…</button>':'')+
@@ -794,10 +795,10 @@ function gfEachBudget(sid,v){if(gfEdit&&gfEdit.form.each)gfEdit.form.each[sid]=v
 function gfSecEdit(i,k,v){if(gfEdit&&gfEdit.form.secs[i])gfEdit.form.secs[i][k]=v;}
 function gfSecAdd(){if(!gfEdit)return;gfEdit.form.secs.push({id:null,emoji:"🎁",name:""});gfDraw();}
 function gfCancel(){if(addpLive()){gfEdit=gfUnder;gfUnder=null;gfDraw();return;}   // GIFTADDP: closing the person form goes back, nothing written
-  gfEdit=null;gfDraw();}
+  gfEdit=grpBack(gfEdit);gfDraw();}   // GIFTS_GROUPEDIT: back to ✏️ Groups & people when it was opened from there
 function names(pids){return pids.map(x=>(person(x)||{}).name||"?").join(" + ")||"no one";}
 function gfSave(){
-  if(!gfEdit)return;const {kind,id,form:f}=gfEdit;
+  if(!gfEdit)return;const {kind,id,form:f}=gfEdit;const back=grpBack(gfEdit);   // GIFTS_GROUPEDIT
   if(kind==="item"){
     const name=String(f.name||"").trim();if(!name){toast("What is it?");return;}
     const prev=id?Object.assign({},gfData.items[id]||{}):{};   // fields this sheet doesn't show (later slices) ride along
@@ -850,7 +851,8 @@ function gfSave(){
     log("Budget "+f.label+" → "+(b!=null?money(b):"none"));
   }else if(kind==="group"){
     const name=String(f.name||"").trim();if(!name){toast("Needs a name");return;}
-    const gid=id||newId("groups",slug(name));const up={name,emoji:String(f.emoji||"").trim()||"👥"};if(!id)up.order=50+groups().length;
+    {const twin=groups().find(g=>g.id!==id&&String(g.name||"").trim().toLowerCase()===name.toLowerCase());if(twin){toast("There's already a group called "+twin.name);if(!id){gfEdit=null;gfGrp=twin.id;gfDraw();}return;}}   // GIFTS_GROUPEDIT: no second "Polar"
+    const gid=id||newId("groups",slug(name));if(!id)gfGrp=gid;const up={name,emoji:String(f.emoji||"").trim()||"👥"};if(!id)up.order=50+groups().length;   // GIFTS_GROUPEDIT: a new group opens, ready for ＋ Add a person
     node("groups")[gid]=Object.assign({},node("groups")[gid]||{},up);write("gifts/groups/"+gid,up,"update");log((id?"Renamed group: ":"Added group: ")+name);
   }else if(kind==="occ"){
     const name=String(f.name||"").trim();if(!name){toast("Needs a name");return;}
@@ -864,7 +866,7 @@ function gfSave(){
       const old=secs[sid]||{};if(old.name===rec.name&&old.emoji===rec.emoji&&s.id)return;secs[sid]=Object.assign({},old,rec);write("gifts/occasions/"+id+"/secs/"+sid,rec,"update");});
     log("Edited "+name);
   }
-  gfEdit=null;toast("✓ Saved");if(gfMoreQ.length){moreNext();return;}gfDraw();   // BUYMORE: "Done shopping for …?" next
+  gfEdit=back;toast("✓ Saved");if(gfMoreQ.length){moreNext();return;}gfDraw();   // BUYMORE: "Done shopping for …?" next
 }
 function newId2(o,base){let id=base,n=2;while(o[id])id=base+"-"+(n++);return id;}
 function gfDelete(){
@@ -874,9 +876,8 @@ function gfDelete(){
     const has=allItems().some(it=>pidsOf(it).indexOf(id)>=0||it.from===id);   // FROMOTHERS: a giver stays on the record too
     if(has){node("people")[id]=Object.assign({},gfData.people[id]||{},{gone:true});write("gifts/people/"+id,{gone:true},"update");}else{delete gfData.people[id];write("gifts/people/"+id,null,"remove");}
     log("Removed person: "+(p.name||id));if(gfPid===id)gfView="people";}
-  else if(kind==="group"){const g=groups().find(x=>x.id===id)||{};if(people().some(p=>(p.group||"other")===id)){toast("Move the people in "+g.name+" to another group first");return;}
-    if(!confirm("Delete the group \""+(g.name||id)+"\"?"))return;node("groups")[id]=Object.assign({},gfData.groups[id]||{},{gone:true});write("gifts/groups/"+id,{gone:true},"update");log("Removed group: "+(g.name||id));}
-  gfEdit=null;gfDraw();
+  else if(kind==="group"){if(!grpDelete(id,gfEdit.form.moveTo))return;}   // GIFTS_GROUPEDIT: its people move to the group she picks
+  gfEdit=grpBack(gfEdit);gfDraw();
 }
 function gfNext(id){const it=(gfData.items||{})[id];if(!it||!ours(it))return;const nx=nextOf(it);if(!nx)return;if((it.status||"idea")==="idea")moreTouched(it.occ,pidsOf(it));it.status=nx;write("gifts/items/"+id,{status:nx},"update");log(it.name+" → "+st(nx)[1]);if(gfMoreQ.length){moreNext();return;}gfDraw();}
 function gfGo(v){gfView=v;gfSelOn=false;gfSel={};gfDraw();try{window.scrollTo(0,0);}catch(e){}}
@@ -1823,13 +1824,13 @@ function grpOfPids(pids){const p=(pids||[]).length?person(pids[0]):null;return p
 function secsFor(o,pids){const g=grpOfPids(pids);return g==="kids"?secsOf(o):grpSecs(g);}
 function grpSecFix(f){const S=secsFor(occ(f.occ),f.pids);if(!S.some(s=>s.id===f.sec))f.sec=(S[0]&&S[0].id)||"";}   // a new person → their group's first section
 function rcSecs(o,r){const S=secsFor(o,r.pids);if(!S.some(s=>s.id===r.sec))r.sec=(S[0]&&S[0].id)||"";return S;}   // a receipt line's chips follow its person
-function grpTabs(){const P=people();return groups().filter(g=>g.id!=="kids"&&P.some(p=>(p.group||"other")===g.id));}
+function grpTabs(){const P=people();return groups().filter(g=>g.id!=="kids"&&(P.some(p=>(p.group||"other")===g.id)||grpMine(g.id)||g.id===gfGrp));}   // GIFTS_GROUPEDIT: + a group she made, even before anyone is in it, or the one she just opened
 function curGrp(){return gfGrp!=="kids"&&grpTabs().some(g=>g.id===gfGrp)?gfGrp:((!roster().length&&grpTabs()[0])?grpTabs()[0].id:"kids");}   // 🧹 HHDEADENDS D11: no kids — the first group with people
 function grpOpen(el){let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}if(!here)gfGrp="kids";}
 function grpBar(){
   const cur=curGrp(),K=groups().find(g=>g.id==="kids")||{emoji:"👧",name:"Kids"};
   const b=(id,g)=>'<button class="gf-grp'+(cur===id?" on":"")+'" onclick="gfGroup(\''+esc(id)+'\')">'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</button>';
-  return '<div class="gf-grps">'+(roster().length?b("kids",K):'')/* 🧹 HHDEADENDS D11 */+grpTabs().map(g=>b(g.id,g)).join("")+'<button class="gf-grp add" onclick="gfNewGroup()">＋ Group</button></div>';
+  return '<div class="gf-grps">'+(roster().length?b("kids",K):'')/* 🧹 HHDEADENDS D11 */+grpTabs().map(g=>b(g.id,g)).join("")+'<button class="gf-grp add" onclick="gfNewGroup()">＋ Group</button><button class="gf-grp add" onclick="gfGroupsOpen()">✏️ Groups &amp; people</button></div>';   // GIFTS_GROUPEDIT
 }
 function grpSecLine(g){
   if(g.id==="kids")return "";
@@ -1866,10 +1867,70 @@ const GRP_CSS=`
 .gf-grp.add{border-style:dashed;color:#64748b;font-size:12px}
 .gf-grpsec{display:flex;align-items:center;gap:8px;padding:2px 14px 0;font-size:11.5px;color:#64748b;font-weight:600}
 .gf-grpsec span{flex:1;min-width:0}
+/* GIFTS_GROUPEDIT: ✏️ Groups & people */
+.gf-mg{border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff}
+.gf-mgh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;padding:2px 0;font-family:inherit;font-weight:800;font-size:14px;color:#334155;cursor:pointer;text-align:left}
+.gf-mgh span{flex:1;min-width:0}
+.gf-mgh small{font-size:11.5px;color:#64748b;font-weight:700;white-space:nowrap}
+.gf-mg .gf-picks{margin-top:6px}
 `;
 Object.assign(window,{gfGroup,gfGrpSecs});
 const GRP_TEST={secsFor,grpSecs,grpTabs,cur:()=>curGrp(),set:g=>{gfGrp=g;},open:grpOpen};
 // GIFTS_GROUPS_END
+
+// GIFTS_GROUPEDIT_START — ✏️ Groups & people: see, rename and delete groups and people (Andrew's report 2026-12-17: "I added groups
+// and I didn't see them show up … I had several polar groups added and I only need one, but I don't see a way where you can delete
+// groups. So if we could have an area where I could go in and delete groups and probably delete people as well"). The holes:
+//   · a new group had no button until someone was in it, and saving didn't open it — so it looked like nothing happened and he made
+//     it again. Now a group she MADE always has its button (the starter groups still show only once they have people), a new group
+//     opens straight away with "No one in this group yet · ＋ Add a person", and a second group with the same name isn't made (it
+//     opens the one there).
+//   · the Delete button for a group was only on a sheet nothing opened. Now ✏️ on each group's header opens it, and the bar has
+//     ✏️ Groups & people: every group (count of people) and everyone in it, one tap to rename/delete a group or edit/delete a person
+//     (the person sheet's own Delete — past presents stay on the record, as before). Save / Cancel / Delete come back to the list.
+//   · deleting a group with people in it used to refuse; now its sheet says who's in it and where they go (🎁 Everyone else unless
+//     she picks another group) — one targeted update per person (gifts/people/<pid> {group}), then gifts/groups/<gid> {gone:true}.
+//     👧 Kids and 🎁 Everyone else (the catch-all) can't be deleted.
+function grpMine(gid){return !GF_GROUPS.some(g=>g[0]===gid)&&!!(gfData.groups||{})[gid];}
+function grpDeletable(gid){return !!gid&&gid!=="kids"&&gid!=="other";}
+function grpBack(e){return e&&e.back?{kind:"groups",id:null,form:{}}:null;}
+function grpPeople(gid){return people().filter(p=>(p.group||"other")===gid&&p.group!=="kids");}
+function grpEmptyCard(g){
+  return '<div class="gf-card"><div class="gf-ghd"><span>'+esc(g.emoji||"")+' '+esc(g.name)+'</span><button class="gf-tool" onclick="gfEditGroup(\''+esc(g.id)+'\')">✏️</button></div>'+
+    '<div class="gf-empty">No one in this group yet.<div style="margin-top:8px"><button class="gf-tool" onclick="gfNewPerson()">＋ Add a person</button></div></div></div>';
+}
+function grpMoveField(){
+  const e=gfEdit,id=e&&e.id;if(!id||!grpDeletable(id))return "";const P=grpPeople(id);if(!P.length)return "";
+  const to=e.form.moveTo||"other";
+  return '<div class="gf-sub wide" style="margin:0">In this group: '+esc(P.map(p=>p.name).join(", "))+'</div>'+
+    '<label class="gf-f wide"><span>If you delete it, they move to</span><select onchange="gfSet(\'moveTo\',this.value)">'+
+    groups().filter(g=>g.id!=="kids"&&g.id!==id).map(g=>'<option value="'+esc(g.id)+'"'+(g.id===to?" selected":"")+'>'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</option>').join("")+'</select></label>';
+}
+function grpDelete(gid,moveTo){   // false = she said no
+  const g=groups().find(x=>x.id===gid);if(!g||!grpDeletable(gid))return false;
+  const P=grpPeople(gid),to=groups().find(x=>x.id===(moveTo||"other")&&x.id!==gid&&x.id!=="kids")||groups().find(x=>x.id==="other")||{id:"other",name:"Everyone else"};
+  if(!confirm("Delete the group \""+(g.name||gid)+"\"?"+(P.length?" "+P.length+(P.length===1?" person moves":" people move")+" to "+to.name+".":"")))return false;
+  P.forEach(p=>{const r=node("people")[p.id]=Object.assign({},(gfData.people||{})[p.id]||{});r.group=to.id;write("gifts/people/"+p.id,{group:to.id},"update");});
+  node("groups")[gid]=Object.assign({},(gfData.groups||{})[gid]||{},{gone:true});write("gifts/groups/"+gid,{gone:true},"update");
+  log("Removed group: "+(g.name||gid)+(P.length?" ("+P.length+" moved to "+to.name+")":""));
+  if(gfGrp===gid)gfGrp=P.length&&to.id!=="kids"?to.id:"kids";
+  return true;
+}
+function groupsSheet(){
+  const P=people();
+  let h='<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:4px">✏️ Groups &amp; people</div>'+
+    '<div class="gf-sub" style="margin:0 0 10px">Tap a group to rename or delete it. Tap a person to change or delete them.</div>';
+  groups().filter(g=>g.id!=="kids").forEach(g=>{const ps=P.filter(p=>(p.group||"other")===g.id);
+    h+='<div class="gf-mg"><button class="gf-mgh" onclick="gfEditGroup(\''+esc(g.id)+'\',1)"><span>'+esc((g.emoji?g.emoji+" ":"")+g.name)+'</span><small>'+(ps.length?ps.length+(ps.length===1?" person":" people"):"empty")+' ✏️</small></button>'+
+      (ps.length?'<div class="gf-picks">'+ps.map(p=>'<button class="gf-pick" onclick="gfMgPerson(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")+'</div>':'')+'</div>';});
+  return h+'<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><button class="gf-tool" onclick="gfNewGroup()">＋ Group</button><button class="gf-tool gf-save" style="margin-left:auto" onclick="gfCancel()">Done</button></div>';
+}
+function gfGroupsOpen(){gfEdit={kind:"groups",id:null,form:{}};gfDraw();}
+function gfEditGroup(gid,back){const g=groups().find(x=>x.id===gid);if(!g||gid==="kids")return;gfEdit={kind:"group",id:gid,back:!!back,form:{name:g.name||"",emoji:g.emoji||"👥",moveTo:"other"}};gfDraw();}
+function gfMgPerson(pid){gfEditPerson(pid);if(gfEdit&&gfEdit.id===pid)gfEdit.back=true;}
+Object.assign(window,{gfGroupsOpen,gfEditGroup,gfMgPerson});
+const GRPEDIT_TEST={grpMine,grpDeletable,grpDelete,groupsSheet};
+// GIFTS_GROUPEDIT_END
 
 // GIFTADDP_START — ➕ Add a person from inside a receipt or a present (her ask 2026-11-29: "when you add a receipt, I would like to
 // add a button to add a person that would allow you to do all the things to add a person and pick the group, etc. … instead of no
@@ -2465,5 +2526,5 @@ window.renderGifts=function(el,ah){
 };
 Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();
