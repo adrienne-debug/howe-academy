@@ -72,7 +72,7 @@ ok("Dad's Day: his card just above his 🏡 My day", /evGoHTML\(iso,"dad"\)[^\n]
 ok("Mom's Day: her card just above her 🏡 My day", /evGoHTML\(iso,"mom"\)[^\n]*\n[^\n]*momDayStripHTML\(iso,today\)/.test(SRC));
 const C=require("./test_fixtures/control_chain.js"), OUT=require("./test_fixtures/event_go_adults_out.js");
 ok("in the control chain, ahead of event_go_out", C.files().indexOf("event_go_adults_out.js")>=0&&C.files().indexOf("event_go_adults_out.js")<C.files().indexOf("event_go_out.js"));
-const S0=OUT.out(require("./test_fixtures/event_bags_out.js").out(SRC));   // the newer 🎒 bags change comes out first
+const S0=OUT.out(require("./test_fixtures/event_bags_out.js").out(require("./test_fixtures/event_night_out.js").out(SRC)));   // the newer 🎒 bags change comes out first
 ok("taken out: no trace of the grown-ups left; the kids' list stays", S0.indexOf("EVGO_ADULTS")<0&&S0.indexOf('evGoHTML(iso,"mom")')<0&&S0.indexOf('evGoHTML(iso,"dad")')<0&&S0.indexOf("// EVGO_START")>0);
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

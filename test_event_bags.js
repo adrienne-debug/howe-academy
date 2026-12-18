@@ -109,7 +109,7 @@ ok("a bag sheet redraw keeps its scroll place", /function evBagDraw\(\)[\s\S]*?k
 ok("the regen calendar refresh keeps the bags", /coopMomDays:cv\.coopMomDays\|\|\{\},bags:cv\.bags\|\|\{\}\}/.test(SRC));
 const C=require("./test_fixtures/control_chain.js"), OUT=require("./test_fixtures/event_bags_out.js");
 ok("in the control chain", C.files().indexOf("event_bags_out.js")>=0);
-const S0=OUT.out(SRC);
+const S0=OUT.out(require("./test_fixtures/event_night_out.js").out(SRC));   // the newer 🌙 night lists come out first
 ok("taken out: no trace of the bags left; the Before leaving list stays", S0.indexOf("EVBAG")<0&&S0.indexOf("evBag")<0&&S0.indexOf("// EVGO_START")>0);
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
