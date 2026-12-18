@@ -33,8 +33,9 @@ const n0 = nbSrc.indexOf("  // UNITWEEK_START"), n1 = nbSrc.indexOf("  // UNITWE
 ok("notebooks.js: one UNITWEEK block, between unitInsertPages and USNB", n0 > 0 && n1 > n0 && nbSrc.indexOf("  // UNITWEEK_START", n0 + 1) < 0 &&
   nbSrc.lastIndexOf("function unitInsertPages(", n0) > 0 && nbSrc.indexOf("  // USNB_START") > n1);
 const hooks = nbSrc.split("\n").filter(l => /   \/\/ UNITWEEK$/.test(l));
-ok("notebooks.js: exactly five one-line hooks, all inside unitInsertPages (no-cards page, height, two-page p1 / p2, one-page top)", hooks.length === 5 &&
-  hooks.every(l => fnIn(nbSrc, "unitInsertPages").indexOf(l) >= 0) && /return uwOnlyPage\(/.test(hooks[0]) && /estH \+= uwHeight\(ins\)/.test(hooks[1]) && /page === 1\) p1 = uwInto\(p1,/.test(hooks[2]) && /page === 2\) p2 = uwInto\(p2,/.test(hooks[3]) && /p12 = uwInto\(p12,/.test(hooks[4]), hooks);
+// UNITPACK (2026-12-18) adds a sixth, last, outside unitInsertPages: the list inside a shared page's block
+ok("notebooks.js: exactly five one-line hooks inside unitInsertPages (no-cards page, height, two-page p1 / p2, one-page top) + one in UNITPACK", hooks.length === 6 && /upWeekHTML = uwBlockHTML;/.test(hooks[5]) &&
+  hooks.slice(0, 5).every(l => fnIn(nbSrc, "unitInsertPages").indexOf(l) >= 0) && /return uwOnlyPage\(/.test(hooks[0]) && /estH \+= uwHeight\(ins\)/.test(hooks[1]) && /page === 1\) p1 = uwInto\(p1,/.test(hooks[2]) && /page === 2\) p2 = uwInto\(p2,/.test(hooks[3]) && /p12 = uwInto\(p12,/.test(hooks[4]), hooks);
 const blockTxt = src.slice(i0, i1) + nbSrc.slice(n0, n1);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i;
 ok("no kid or family name in the new code", !NAMES.test(blockTxt.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")), (blockTxt.match(NAMES) || [])[0]);
@@ -232,7 +233,12 @@ console.log("── the notebooks: with the list ──");
   // a deckless / no-card unit with days this week → one page: header, list, My page
   const tb = famCards("kidb", "w").concat(kidCards("w", { monday: "k1", wednesday: "k2" }));
   const ins = ctx.uwAttach("kidb", [], tb, ndates);
-  const hn = NB.generate("kidz", mk("kidz", ins)).student;
+  // UNITPACK (2026-12-18): two no-card units with days this week now share one "Unit Studies" page (each a block: its list, then
+  // My page); a no-card unit by itself keeps its own page, checked below as before
+  const hboth = NB.generate("kidz", mk("kidz", ins)).student;
+  ok("two no-card units with days this week share one page: each one's list, then a My page box", ins.length === 2 && (hboth.match(/<div class="page-label">Unit Studies — /g) || []).length === 1 && hboth.indexOf("Unit Study — Rock Hunt") < 0 &&
+    hboth.indexOf("Rock day 1") > 0 && (hboth.match(/✏️ My page/g) || []).length === 2 && (hboth.match(/data-up="1"/g) || []).length === 2, ins.length);
+  const hn = NB.generate("kidz", mk("kidz", ins.filter(x => x.title === "Rock Hunt"))).student;
   const rockPages = (hn.match(/<div class="page-label">Unit Study — Rock Hunt/g) || []).length;
   ok("a unit with days this week and no card prints one page: the list, then My page", rockPages === 1 && hn.indexOf("Unit Study — Rock Hunt (1/1)") > 0 && hn.indexOf("Rock day 1") > 0 && hn.lastIndexOf("✏️ My page") > hn.indexOf("Rock day 2"), rockPages);
   ok("…its page has no Your Journey, no cards line, no Challenge", (() => { const p = hn.slice(hn.indexOf("Unit Study — Rock Hunt (1/1)")); const e = p.indexOf('<div class="page-label">', 10); const pg = e > 0 ? p.slice(0, e) : p; return pg.indexOf("Your Journey") < 0 && pg.indexOf("Challenge") < 0 && pg.indexOf("learning right now") < 0; })());

@@ -2303,7 +2303,7 @@
         xpStrip(pagesForDay(ctx, null, days[i], PREK_EXTRA_PAGES), T.xpColors[0], T.xpColors[1], T.xpColors[2]), T, lv, countPic), days[i], "Daily page"));
     }
     var uT = UNIT_INSERT_THEMES[T.unitTheme];
-    (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, uT)).forEach(function (p) { parts.push(p); }); });
+    unitPackPages(ctx, weekNum, uT).forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, uT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
@@ -7931,6 +7931,158 @@ ${extraStrip || ""}
   var _unitInsertPagesBase = unitInsertPages;
   unitInsertPages = function (ins, weekNum, theme) { return _unitInsertPagesBase(ins, weekNum, theme).concat(usStagePages(ins, weekNum, theme)); };
   // USNB_END
+  // UNITPACK_START — 📚 several units share one notebook page (Andrew's ask 2026-12-18: "they all have their own separate sheet and
+  // there's a lot of blank paper. Is there a way that the notebook builder can place things like there's a formula of some sort where
+  // a unit only takes up a certain amount of page and multiple units could be on one page? … while I like that it shows what they're
+  // going to learn and what they're learning, it's kind of a preview and takes up a lot of space"; his pick the same day: "Pack units
+  // onto shared pages"). Every unit printed a "This Week" page of its own, however little was on it (a unit with two cards filled
+  // about a third of the sheet). Now each unit is a BLOCK with a height worked out from its content, and blocks are laid onto shared
+  // "Unit Studies" pages, in the units' own order, each on the first page with room for it (upPack):
+  //   · the block: the unit's name; ONE line for the preview ("Learned so far: 12 · Coming up next: Tree frog, Bullfrog"); the "This
+  //     week we will" list when the unit has one (the week list's own block); this week's cards with their stories, two to a row; the
+  //     unit's second deck (lore), every entry one line; and the Challenge prompt with its two blank lines. A unit with days this
+  //     week and no card: the list and a "My page" box.
+  //   · the formula (upBlockH): every part's printed height (a line of story is 13.5px and holds ~46 letters in a half-width card,
+  //     ~100 in a full-width one; measured in headless Chrome, always at or over the real height), 12px between blocks, UP_ROOM to a page.
+  //   · what stays a full page of its own, after the shared pages, in the units' order: a cover, each activity Mom queued, the
+  //     United States Path stage page, the closing pages. They are the very pages unitInsertPages makes.
+  //   · nothing to share with → today's page, byte for byte: one unit only; a block too tall for a page; a block that ends up alone
+  //     on its page (when today's insert is one page). When no two blocks share a page the notebook is exactly what it was.
+  // Nothing is stored and nothing is read but the inserts the app already hands over. The page never prints what the child is meant
+  // to write: stories are the same ones today's page prints, every blank is empty. Tablet tags (NBT_TODAY): a shared page belongs to
+  // every day Mom ticked for a unit on it (none ticked → "week") and is named for its units.
+  var UP_ROOM = 955, UP_GAP = 12, UP_LINE = 13.5, UP_HALF = 46, UP_FULL = 100;
+  function upEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function upLearn(ins) { return (ins.learning || []).slice(0, 5); }
+  function upExtras(ins) { return (ins.extras || []).slice(0, 8); }
+  // a story's length in average letters: a capital, an m or a w is counted as nearly two (they print that wide)
+  function upLen(v) { var s = String(v == null ? "" : v); return s.length + 0.9 * (s.match(/[A-Zmw@%&—]/g) || []).length; }
+  // one card's height: border 3 + padding 12 + the taller of the 40px picture and (name 15 + group line 11 + the story's lines)
+  function upCardH(m, full) {
+    var sub = (m.group || m.sub) ? 11 : 0;
+    return 15 + Math.max(40, 15 + sub + Math.max(1, Math.ceil(upLen(m.bio) / (full ? UP_FULL : UP_HALF))) * UP_LINE);
+  }
+  function upCardsH(L) {   // two to a row; a lone last card (and a single card) takes the full width
+    var h = 0, i;
+    for (i = 0; i < L.length; i += 2) h += (i ? 7 : 0) + (i + 1 < L.length ? Math.max(upCardH(L[i]), upCardH(L[i + 1])) : upCardH(L[i], true));
+    return h;
+  }
+  function upHasCards(ins) { return !!((ins.learning && ins.learning.length) || (ins.learned && ins.learned.length) || (ins.next && ins.next.length)); }
+  // the "This week we will" list inside a block: its height and its markup (nothing without the week list's code)
+  var upWeekH = function () { return 0; }, upWeekHTML = function () { return ""; };
+  upWeekH = function (ins) { return uwRowsOf(ins).length ? uwBlockH(ins) : 0; }; upWeekHTML = uwBlockHTML;   // UNITWEEK
+  function upBlockH(ins) {
+    var L = upLearn(ins), ex = upExtras(ins), cards = upHasCards(ins), parts = [];
+    if (upWeekH(ins)) parts.push(upWeekH(ins));
+    if (cards) {
+      parts.push(L.length ? upCardsH(L) : 14);
+      if (ex.length) parts.push(16 + Math.ceil(ex.length / 2) * 14);
+      parts.push(62);   // Challenge
+    } else parts.push(22 + 120 + 16);   // "My page"
+    return 3 + 32 + ((ins.learned || []).length + (ins.next || []).length ? 16 : 0) + 17 + parts.reduce(function (a, b) { return a + b; }, 0) + 7 * (parts.length - 1);
+  }
+  function upFace(p, emoji, GL, GP) {
+    if (p && p.img) return '<img src="' + upEsc(p.img) + '" style="width:40px;height:40px;flex-shrink:0;object-fit:cover;border-radius:7px;border:1.5px solid ' + GL + ';box-sizing:border-box">';
+    return '<div style="width:40px;height:40px;flex-shrink:0;border-radius:7px;border:1.5px solid ' + GL + ';background:' + GP + ';display:flex;align-items:center;justify-content:center;font-size:20px;box-sizing:border-box">' + ((p && p.emoji) || emoji) + '</div>';
+  }
+  function upBlockHTML(ins, theme) {
+    var esc = upEsc, _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, GOLD = _t.GOLD, CREAM = _t.CREAM, EXTRA = _t.EXTRA, INK = "#1c1c1e", MUT = "#6b7280";
+    var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", mono = "font-family:'DM Mono',monospace;", serif = "font-family:'Fraunces',serif;";
+    var emoji = ins.emoji || "📘", title = ins.title || "Unit Study", L = upLearn(ins), ex = upExtras(ins), cards = upHasCards(ins);
+    var nLd = (ins.learned || []).length, nx = ins.next || [];
+    var h = '<div data-up="1" style="flex-shrink:0;border:1.5px solid ' + GM + ';border-radius:12px;overflow:hidden">' +
+      '<div style="height:32px;box-sizing:border-box;background:' + GP + ';border-bottom:1.5px solid ' + GL + ';padding:0 13px;display:flex;align-items:center;gap:8px">' +
+      '<span style="font-size:16px;line-height:1">' + emoji + '</span><span style="flex:1;min-width:0;' + serif + 'font-size:15.5px;font-weight:700;color:' + GD + ';line-height:20px;' + one + '">' + esc(title) + '</span>' +
+      '<span style="flex-shrink:0;' + mono + 'font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:' + GM + '">Unit study</span></div>';
+    if (nLd + nx.length) {
+      var bits = [];
+      if (nLd) bits.push('<b style="color:' + GM + '">✅ Learned so far:</b> ' + nLd);
+      if (nx.length) bits.push('<b style="color:' + _t.GOLDD + '">⏭️ Coming up next:</b> ' + esc(nx.map(function (m) { return m.name; }).join(", ")));
+      h += '<div style="height:16px;box-sizing:border-box;padding:3px 13px 0;font-size:9.5px;line-height:13px;color:' + MUT + ';' + one + '">' + bits.join(' &nbsp;·&nbsp; ') + '</div>';
+    }
+    h += '<div style="padding:8px 12px 9px;display:flex;flex-direction:column;gap:7px">';
+    h += upWeekHTML(ins, _t);
+    if (cards) {
+      if (L.length) {
+        h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">';
+        L.forEach(function (m, i) {
+          var full = (L.length % 2 === 1 && i === L.length - 1), subline = [(m.group || ""), (m.sub || "")].filter(Boolean).map(esc).join(" · ");
+          h += '<div style="' + (full ? 'grid-column:1 / -1;' : '') + 'min-width:0;display:flex;gap:9px;align-items:flex-start;border:1.5px solid ' + GL + ';border-radius:9px;padding:6px 9px">' + upFace(m.portrait, emoji, GL, GP) +
+            '<div style="flex:1;min-width:0"><div style="' + serif + 'font-size:13px;font-weight:700;color:' + GD + ';line-height:15px;' + one + '">' + esc(m.name) + '</div>' +
+            (subline ? '<div style="' + mono + 'font-size:8px;color:' + MUT + ';line-height:11px;' + one + '">' + subline + '</div>' : '') +
+            '<div style="font-size:10px;line-height:' + UP_LINE + 'px;color:' + INK + ';overflow-wrap:anywhere">' + esc(m.bio || "") + '</div></div></div>';
+        });
+        h += '</div>';
+      } else h += '<div style="font-size:10.5px;line-height:14px;color:' + MUT + '">Nothing in the learning phase this week.</div>';
+      if (ex.length) {
+        h += '<div><div style="' + mono + 'font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:' + EXTRA + ';line-height:12px;margin-bottom:4px;' + one + '">' + esc(ins.extrasTitle || "Lore") + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">';
+        ex.forEach(function (e) { h += '<div style="min-width:0;font-size:9.5px;line-height:14px;color:' + INK + ';' + one + '">' + (e.year ? '<span style="font-weight:800;color:' + GM + '">' + esc(e.year) + '</span> ' : '') + '<span style="font-weight:700">' + esc(e.name) + '</span>' + (e.text ? ' <span style="color:' + MUT + '">— ' + esc(e.text) + '</span>' : '') + '</div>'; });
+        h += '</div></div>';
+      }
+      h += '<div style="height:62px;box-sizing:border-box;border:1.5px dashed ' + GOLD + ';border-radius:9px;padding:5px 12px 0;background:' + CREAM + '"><div style="font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">🎯 Challenge</b> &nbsp;Tell someone one fact about each. Write your favorite:</div>' +
+        '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>';
+    } else {
+      h += '<div style="' + serif + 'font-size:14px;font-weight:700;color:' + GD + ';line-height:22px;' + one + '">✏️ My page</div>' +
+        '<div style="height:120px;box-sizing:border-box;border:2px dashed ' + GM + ';border-radius:10px"></div>' +
+        '<div style="font-size:10px;line-height:16px;color:' + MUT + ';' + one + '">Draw or write about something you did this week.</div>';
+    }
+    return h + '</div></div>';
+  }
+  // the blocks onto pages: each, in order, goes on the first page with room (the 12px gap counted) → [[index, …], …]
+  function upPack(heights, room) {
+    var pages = [], used = [];
+    heights.forEach(function (h, i) {
+      var p; for (p = 0; p < pages.length; p++) if (used[p] + UP_GAP + h <= room) break;
+      if (p === pages.length) { pages.push([i]); used.push(h); } else { pages[p].push(i); used[p] += UP_GAP + h; }
+    });
+    return pages;
+  }
+  function upSharedPage(list, weekNum, theme, n, tot) {
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GOLD = _t.GOLD;
+    return '<div class="page-label">Unit Studies — Week ' + upEsc(weekNum) + ' (' + n + '/' + tot + ')</div>\n<div class="page">\n' +
+      '<div style="background:' + GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + GL + ';opacity:0.85;margin-bottom:3px">' + list.length + ' units on this page</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">📚 Unit Studies</div></div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:600;color:' + GOLD + '">Week ' + upEsc(weekNum) + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:repeating-linear-gradient(90deg,' + GM + ' 0,' + GM + ' 18px,' + GOLD + ' 18px,' + GOLD + ' 22px,' + GM + ' 22px,' + GM + ' 40px)"></div>' +
+      '<div style="padding:14px 40px;flex:1;display:flex;flex-direction:column;gap:' + UP_GAP + 'px;overflow:hidden">' + list.map(function (ins) { return upBlockHTML(ins, _t); }).join("") + '</div>\n</div>';
+  }
+  function upSharedTag(ctx, list, page) {
+    if (!ctx || !ctx.nbPageTags) return page;
+    try {
+      var days = {};
+      list.forEach(function (ins) { var d = nbTagDays(ins.days); if (d !== "week") d.split(" ").forEach(function (k) { days[k] = true; }); });
+      var nm = list.length <= 2 ? list.map(function (ins) { return (ins.emoji || "📘") + " " + (ins.title || "Unit Study"); }).join(" + ") : "📚 Unit studies";
+      return nbTag(ctx, page, nbTagDays(days), nm);
+    } catch (e) { return page; }
+  }
+  // every unit page of the notebook, tagged (the one call each generator makes)
+  function unitPackPages(ctx, weekNum, theme) {
+    var units = ((ctx && ctx.units) || []), today = function () {
+      var out = []; units.forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, theme)).forEach(function (p) { out.push(p); }); }); return out;
+    };
+    try {
+      // each unit: today's pages, split into its cover · its "This Week" page(s) · the rest (activities, US Path, closing pages)
+      var U = units.map(function (ins) {
+        if (!ins || typeof ins !== "object") return { ins: ins, all: [], cover: [], main: [], rest: [], ok: false };
+        var all = unitInsertPages(ins, weekNum, theme);
+        var nMain = unitInsertPages(Object.assign({}, ins, { cover: null, keep: null, us: null, activities: [], activity: null }), weekNum, theme).length;
+        var c = ins.cover ? 1 : 0, h = nMain ? upBlockH(ins) : 0;
+        return { ins: ins, all: all, cover: all.slice(0, c), main: all.slice(c, c + nMain), rest: all.slice(c + nMain), h: h, ok: nMain > 0 && all.length >= c + nMain && h <= UP_ROOM };
+      });
+      var can = U.filter(function (u) { return u.ok; });
+      var pages = upPack(can.map(function (u) { return u.h; }), UP_ROOM).map(function (ix) { return ix.map(function (i) { return can[i]; }); });
+      // a block alone on its page prints today's page instead when that is one page; a two-page insert stays a block (one page)
+      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1) { pg[0].ok = false; return false; } return true; });
+      if (!pages.some(function (pg) { return pg.length > 1; })) return today();
+      var out = [];
+      U.forEach(function (u) { nbTagUnit(ctx, u.ins, u.cover).forEach(function (p) { out.push(p); }); });
+      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, upSharedPage(list, weekNum, theme, i + 1, pages.length)) : nbTagUnit(ctx, list[0], [upSharedPage(list, weekNum, theme, i + 1, pages.length)])[0]); });
+      U.forEach(function (u) { nbTagUnit(ctx, u.ins, (u.ok ? [] : u.main).concat(u.rest)).forEach(function (p) { out.push(p); }); });
+      return out;
+    } catch (e) { return today(); }
+  }
+  // UNITPACK_END
 
   function generateLincoln(ctx) {
     ctx = ctx || {};
@@ -7996,7 +8148,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "moneyLife")) parts.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
     if (xpOn(ctx, "wilderness")) parts.push(nbTagXp(ctx, enPageWilderness(T, wn), "wilderness", "Wilderness Skills"));
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
-    (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, LN_UNIT)).forEach(function (p) { parts.push(p); }); });
+    unitPackPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
@@ -8849,7 +9001,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     if (xpOn(ctx, "moneyLife")) pages.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
     if (xpOn(ctx, "memoryCivics")) pages.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     if (xpOn(ctx, "notes")) pages.push(nbTagXp(ctx, enPageNotes(T), "notes", "Notes"));
-    (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, UNIT_INSERT_THEMES.ellis)).forEach(function (p) { pages.push(p); }); });
+    unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
 
     var dayAssignments = [];
@@ -10682,7 +10834,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth), "months", "Months of the Year"));
     if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
-    (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, UNIT_INSERT_THEMES.lucy)).forEach(function (p) { parts.push(p); }); });
+    unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     days.forEach(function (day, i) {
       var dateStr = dates[day] || "";
@@ -10749,7 +10901,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     ctx = Object.assign({}, ctx, { weekNum: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1 });
     var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
     var name = ctx.nbKidName || "Student", wn = ctx.weekNum, T = UNIT_INSERT_THEMES.generic, parts = [];
-    (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, T)).forEach(function (p) { parts.push(p); }); });   // NBT_TODAY: each page's day + name (tablet only)
+    unitPackPages(ctx, wn, T).forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, T).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     var sl = slWeek(ctx);   // STARTER_LADDERS: this week's ladder pages (Read and answer, Number thinking), or null → nothing new prints
     if (sl) slPush(ctx, parts, sl);   // STARTER_LADDERS: after the unit and Spelling pages
@@ -11402,7 +11554,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (xp("notes")) { parts.push(nbTagXp(ctx, en0(enPageNotes(en)), "notes", "Notes")); xpDone.push("Notes"); }
     if (xpDone.length) guide.push(["📄", "Extra pages: " + lbEsc(xpDone.join(", ")) + " (Notebook tab ▸ Extra pages)."]);
     var nUnit = 0;
-    (ctx.units || []).forEach(function (ins) { var ps = unitInsertPages(ins, wn, T); nUnit += ps.length; nbTagUnit(ctx, ins, ps).forEach(function (p) { parts.push(p); }); });
+    unitPackPages(ctx, wn, T).forEach(function (p) { nUnit++; parts.push(p); });   // UNITPACK
     if (nUnit) guide.push(["📘", "Unit pages: " + nUnit + " (the Units tab)."]);
     var sp = spellNbPages(ctx, T); sp.forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     if (sp.length) guide.push(["📝", "Spelling (Units ▸ All About Spelling)."]);

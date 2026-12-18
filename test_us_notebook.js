@@ -77,8 +77,9 @@ GENS.forEach(([kid, ex]) => {
   ok(kid + ": Stages 1–10 each print exactly one page (5, 8, 9 since part 2)", got.join() === "1,1,1,1,1,1,1,1,1,1", got);
 });
 { const a = NB.generate("lincoln", mk("lincoln", [USINS(usRec(4, "6th Grade")), OTHER])).student, b = NB0.generate("lincoln", mk("lincoln", [USINS(usRec(4, "6th Grade")), OTHER])).student;
-  ok("the stage page rides right after the unit's usual insert, and nothing else in the notebook moves", a.indexOf("Unit Study — United States Path") < a.indexOf("United States Path — Stage 4") &&
-    a.indexOf("United States Path — Stage 4") < a.indexOf("Unit Study — Rocks") && a.replace(/<div class="page-label">United States Path — Stage[\s\S]*?(?=<div class="page-label">)/, "").replace(/I Can Recite These[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "") === b.replace(/I Can Recite These[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "")); }
+  // UNITPACK (2026-12-18): with a second unit the two "this week" blocks share one "Unit Studies" page and the stage page follows it
+  ok("the stage page rides right after the units' shared this-week page, and nothing else in the notebook moves", a.indexOf("Unit Studies — Week") > 0 && a.indexOf("Unit Studies — Week") < a.indexOf("United States Path — Stage 4") &&
+    a.indexOf("Unit Study — ") < 0 && a.replace(/<div class="page-label">United States Path — Stage[\s\S]*?(?=<div class="page-label">)/, "").replace(/I Can Recite These[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "") === b.replace(/I Can Recite These[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "")); }
 
 console.log("── the pages ──");
 const gen = (kid, us, ex) => NB.generate(kid, mk(kid, [USINS(us)], ex)).student;
