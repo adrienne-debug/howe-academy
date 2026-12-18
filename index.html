@@ -62437,17 +62437,19 @@ function rbBackTap(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) re
 // to the next level, or will the next level, when a kid is ready for it, just open up for them?" → "yes i need them to move on but
 // maybe in moms day it lets her know when new ones are about to start too?"). Until now ➡ Start stage N was always Mom's tap
 // (only a kid with a custom path moved on alone), so a kid who had passed a stage sat there until someone looked.
-//  • A switch per kid per unit, on the kid's row in Units (Mom only), OFF until she turns it on:
-//    unitStudies/<unit>/kidStage/<kid>/autoNext = true — one targeted set; off removes it.
+//  • A switch per kid per unit, on the kid's row in Units (Mom only). STAGEAUTODEFAULT (Dad 2026-12-18, the same day: "I think
+//    start it by itself should be the default mode, but a mom could turn it off if they want more control"): it is ON unless
+//    she turned it off. Off = unitStudies/<unit>/kidStage/<kid>/autoNext = false — one targeted set; back on removes it.
+//    (The first cut, live for a few minutes, was off until turned on and saved true; a saved true still reads as on.)
 //  • With it on: right after a drill's scores are saved, a stage that is ready (unitStageStatus — the same "✓ ready to move up"
 //    Mom sees) starts its next stage. The writes are ➡'s own (_ustApply + _ustWrite: cards ADDED, nothing taken away), after one
 //    transaction on kidStage/<kid>/stage claims the step, so two devices can't both start it.
 //  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, for a kid with a custom path (that kid
 //    moves on by the path's own rule), on a locked row (Word Roots held, 🔗 Hook up not done), or where ➡ asks "Which book?" (that stays Mom's tap).
 //  • Mom's Day ▸ 📅 Heads-up tells her: "starts soon" (switch on, 3 or fewer cards to go), "started by itself" (the last 3 days),
-//    and "ready — waiting for ➡" for a kid who is ready with the switch off. Reads only; no line → nothing shown.
+//    and "ready — waiting for ➡" for a kid who is ready with the switch turned off. Reads only; no line → nothing shown.
 const SA_SOON=3, SA_NEW_MS=3*24*60*60*1000;
-function saOn(u,kid){ const ks=u&&kid&&(u.kidStage||{})[kid]; return !!(ks&&ks.autoNext===true); }
+function saOn(u,kid){ const ks=u&&kid&&(u.kidStage||{})[kid]; return !!(ks&&ks.autoNext!==false); }   // STAGEAUTODEFAULT: on unless Mom turned it off
 // May this row move on by itself at all? (the switch is only offered where it can work)
 function saCan(u,kid){
   const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return false;
@@ -62472,8 +62474,8 @@ function saLook(u,kid,now){
 function saToggle(unitId,kid){
   if(!(typeof momHere==="function"&&momHere())) return;
   const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks||!saCan(u,kid)) return;
-  const v=!saOn(u,kid); if(v) ks.autoNext=true; else delete ks.autoNext;
-  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/autoNext").set(v?true:null);
+  const v=!saOn(u,kid); if(v) delete ks.autoNext; else ks.autoNext=false;   // STAGEAUTODEFAULT: on is the default (nothing saved); off is saved
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/autoNext").set(v?null:false);
   renderAll();
 }
 // The switch on the kid's row (Units ▸ a kid). Mom only; nothing where the row can't move on by itself.
@@ -62482,7 +62484,7 @@ function saRowHtml(u,kid,isMom){
   const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st||!st.next) return "";
   const on=saOn(u,kid);
   return '<div class="sa-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;color:#374151">'+(on?'\u27A1 Stage '+Number(st.next.n)+' starts by itself when '+utsEsc(cap(kid))+' is ready':'\u27A1 The next stage waits for your tap')+'</span>'+
-    '<button onclick="saToggle(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#374151')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'By itself: on':'Start it by itself')+'</button></div>';
+    '<button onclick="saToggle(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#374151')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'Wait for my tap instead':'Start it by itself')+'</button></div>';
 }
 // By itself: after a drill's scores are saved. Returns how many starts were claimed (the writes follow each claim).
 function saAfterDrill(kid){

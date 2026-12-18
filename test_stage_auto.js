@@ -1,5 +1,5 @@
 // test_stage_auto.js — STAGEAUTO (index.html): ➡ the next stage starts by itself when the kid is ready, and Mom's Day says so
-// (Dad 2026-12-18). Pins: off until Mom turns it on, one targeted set for the switch, one claimed step, ➡'s own writes, never
+// (Dad 2026-12-18). STAGEAUTODEFAULT, the same day: ON unless Mom turned it off. Pins: one targeted set for the switch, one claimed step, ➡'s own writes, never
 // before the data is in / on a dry run / for a custom-path kid / where ➡ asks "Which book?".
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -12,8 +12,9 @@ const BLOCK = src.slice(a, b), code = BLOCK.replace(/^\s*\/\/.*$/gm, "");
 console.log("1. the block and its three lines");
 ok("STAGEAUTO_START / _END once each, right after ROUTEBUILD", src.split("// STAGEAUTO_START").length === 2 && src.split("// STAGEAUTO_END").length === 2 && src.indexOf("// ROUTEBUILD_END\n// STAGEAUTO_START") > 0);
 ok("cites the ask and the date", /2026-12-18/.test(BLOCK) && /i need them to move on/.test(BLOCK) && /moms day/.test(BLOCK));
+ok("cites the default he picked", /STAGEAUTODEFAULT/.test(BLOCK) && /should be the default mode, but a mom could turn it off/.test(BLOCK.replace(/\n\/\/ +/g, " ")));
 ok("its own database calls: the switch (one set) and the claim (one transaction), nothing else", (code.match(/db\.ref\(/g) || []).length === 2
-  && /db\.ref\("unitStudies\/"\+unitId\+"\/kidStage\/"\+kid\+"\/autoNext"\)\.set\(v\?true:null\)/.test(code) && /db\.ref\("unitStudies\/"\+unitId\+"\/kidStage\/"\+kid\+"\/stage"\)\.transaction\(/.test(code)
+  && /db\.ref\("unitStudies\/"\+unitId\+"\/kidStage\/"\+kid\+"\/autoNext"\)\.set\(v\?null:false\)/.test(code) && /db\.ref\("unitStudies\/"\+unitId\+"\/kidStage\/"\+kid\+"\/stage"\)\.transaction\(/.test(code)
   && !/\.update\(|\.remove\(|\.push\(\{/.test(code));
 ok("the cards go in through ➡'s own writers", /_ustApply\(u,kid,to,"",ks\.subject,ks\.map\)/.test(code) && /_ustWrite\(unitId,kid,w,rec\)/.test(code) && !/_ustDone\(/.test(code));
 ok("after-drill line, once, first in checkDrillsGraduation (the drill's Save and the paper-drill grade call it right after the scores are saved)", src.split("saAfterDrill(kid); }catch(e){}").length === 2 && /function checkDrillsGraduation\(kid,preDone\)\{\n  const pre=new Set\(preDone\|\|\[\]\);\n  try\{ if\(typeof saAfterDrill==="function"\) saAfterDrill\(kid\)/.test(src));
@@ -30,8 +31,8 @@ function world(o) {
   const mk = (stage, extra) => Object.assign({ stage, ts: 5, subject: "", map: "" }, extra || {});
   const unitStudies = o.units || {
     math: { id: "math", title: "Math Path", enrolled: { jul: true, luc: true, eli: true, lin: true }, stages: [{ n: 1, label: "To 10" }, { n: 2, label: "To 20" }, { n: 3, label: "To 30" }],
-      kidStage: { jul: mk(1, { autoNext: true, keepMe: "x" }), luc: mk(1), eli: mk(1, { autoNext: true, route: { tracks: [["s1", "s2"]] } }), lin: mk(3, { autoNext: true }) } },
-    spell: { id: "spell", title: "Spelling", cardLessons: true, enrolled: { jul: true }, stages: [{ n: 1, label: "Book 1" }, { n: 2, label: "Book 2" }], kidStage: { jul: mk(1, { autoNext: true, subject: "aas1" }) } }
+      kidStage: { jul: mk(1, { keepMe: "x" }), luc: mk(1, { autoNext: false }), eli: mk(1, { route: { tracks: [["s1", "s2"]] } }), lin: mk(3), old: mk(1, { autoNext: true }) } },
+    spell: { id: "spell", title: "Spelling", cardLessons: true, enrolled: { jul: true }, stages: [{ n: 1, label: "Book 1" }, { n: 2, label: "Book 2" }], kidStage: { jul: mk(1, { subject: "aas1" }) } }
   };
   const STAT = Object.assign({ "math/jul": { stage: 1, total: 10, on: 10, need: 10, ready: true, next: { n: 2, label: "To 20" } }, "math/luc": { stage: 1, total: 10, on: 10, need: 10, ready: true, next: { n: 2, label: "To 20" } },
     "math/eli": { stage: 1, total: 10, on: 10, need: 10, ready: true, next: { n: 2, label: "To 20" } }, "math/lin": { stage: 3, total: 10, on: 10, need: 10, ready: true, next: null },
@@ -63,25 +64,26 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   console.log("2. where the switch can work");
   {
     const w = world(), U = w.U;
-    ok("on only when Mom turned it on", w.api.saOn(U.math, "jul") && !w.api.saOn(U.math, "luc"));
+    ok("on by default (nothing saved), off only when Mom turned it off, and a saved true from the first cut is on", w.api.saOn(U.math, "jul") && !w.api.saOn(U.math, "luc") && w.api.saOn(U.math, "old") && !w.api.saOn(U.math, "nobody"));
     ok("can: a plain stage row", w.api.saCan(U.math, "jul") && w.api.saCan(U.math, "luc"));
     ok("can't: a custom-path kid, or where ➡ asks Which book?", !w.api.saCan(U.math, "eli") && !w.api.saCan(U.spell, "jul"));
     ok("can't: a locked row, a kid not enrolled", !world({ locked: "jul" }).api.saCan(U.math, "jul") && !w.api.saCan(U.math, "nobody"));
   }
   console.log("3. the switch (Mom's tap)");
   {
-    const w = world(); w.api.saToggle("math", "luc");
-    ok("on: one targeted set of kidStage/<kid>/autoNext = true", JSON.stringify(w.calls.sets) === '[["unitStudies/math/kidStage/luc/autoNext",true]]' && w.U.math.kidStage.luc.autoNext === true);
-    w.api.saToggle("math", "luc");
-    ok("off: the same path set to null", JSON.stringify(w.calls.sets[1]) === '["unitStudies/math/kidStage/luc/autoNext",null]' && !("autoNext" in w.U.math.kidStage.luc));
-    const k = world({ mom: false }); k.api.saToggle("math", "luc");
-    ok("not Mom: nothing", k.calls.sets.length === 0 && !k.U.math.kidStage.luc.autoNext);
-    const d = world({ dry: true }); d.api.saToggle("math", "luc");
-    ok("dry run: shown on, nothing written", d.calls.sets.length === 0 && d.U.math.kidStage.luc.autoNext === true);
+    const w = world(); w.api.saToggle("math", "jul");
+    ok("off: one targeted set of kidStage/<kid>/autoNext = false", JSON.stringify(w.calls.sets) === '[["unitStudies/math/kidStage/jul/autoNext",false]]' && w.U.math.kidStage.jul.autoNext === false);
+    w.api.saToggle("math", "jul");
+    ok("back on: the same path set to null (the default is nothing saved)", JSON.stringify(w.calls.sets[1]) === '["unitStudies/math/kidStage/jul/autoNext",null]' && !("autoNext" in w.U.math.kidStage.jul));
+    const k = world({ mom: false }); k.api.saToggle("math", "jul");
+    ok("not Mom: nothing", k.calls.sets.length === 0 && !("autoNext" in k.U.math.kidStage.jul));
+    const d = world({ dry: true }); d.api.saToggle("math", "jul");
+    ok("dry run: shown off, nothing written", d.calls.sets.length === 0 && d.U.math.kidStage.jul.autoNext === false);
     const e = world(); e.api.saToggle("math", "eli"); e.api.saToggle("spell", "jul");
     ok("a row that can't move on by itself: no switch, no write", e.calls.sets.length === 0);
     ok("the row: Mom sees the switch; a kid's device and a can't row see nothing", /saToggle\('math','luc'\)/.test(w.api.saRowHtml(w.U.math, "luc", true)) && w.api.saRowHtml(w.U.math, "luc", false) === "" && w.api.saRowHtml(w.U.math, "eli", true) === "" && w.api.saRowHtml(w.U.math, "lin", true) === "");
-    ok("the row says which it is", /Stage 2 starts by itself when Jul is ready/.test(w.api.saRowHtml(w.U.math, "jul", true)) && /waits for your tap/.test(world().api.saRowHtml(world().U.math, "luc", true)));
+    ok("the row says which it is, and the button offers the other", /Stage 2 starts by itself when Jul is ready/.test(w.api.saRowHtml(w.U.math, "jul", true)) && /Wait for my tap instead/.test(w.api.saRowHtml(w.U.math, "jul", true))
+      && /waits for your tap/.test(world().api.saRowHtml(world().U.math, "luc", true)) && /Start it by itself/.test(world().api.saRowHtml(world().U.math, "luc", true)));
   }
   console.log("4. after a drill");
   {
@@ -89,9 +91,9 @@ const tick = () => new Promise(r => setTimeout(r, 5));
     ok("ready + on: one claim on kidStage/jul/stage, 1 → 2", n === 1 && JSON.stringify(w.calls.tx) === '[["unitStudies/math/kidStage/jul/stage",1,2]]');
     ok("then ➡'s writers, once: _ustApply(stage 2) and _ustWrite", JSON.stringify(w.calls.apply) === '[["math","jul",2,"","",""]]' && w.calls.write.length === 1);
     const rec = w.calls.write[0][2];
-    ok("the record: stage 2, from 1, ts = autoAt = now, the switch and her other settings ride along", rec.stage === 2 && rec.from === 1 && rec.ts === NOW && rec.autoAt === NOW && rec.autoNext === true && rec.keepMe === "x");
+    ok("the record: stage 2, from 1, ts = autoAt = now, the switch and her other settings ride along", rec.stage === 2 && rec.from === 1 && rec.ts === NOW && rec.autoAt === NOW && !("autoNext" in rec) && rec.keepMe === "x");
     ok("the local copy moves too; the Spelling row (Which book?) did not", w.U.math.kidStage.jul.stage === 2 && w.U.spell.kidStage.jul.stage === 1);
-    ok("the switch off: nothing", world().api.saAfterDrill("luc") === 0);
+    ok("the switch turned off: nothing", world().api.saAfterDrill("luc") === 0);
     ok("a custom-path kid: nothing here (ROUTEBUILD's job)", world().api.saAfterDrill("eli") === 0);
     ok("no next stage: nothing", world().api.saAfterDrill("lin") === 0);
     const nr = world({ stat: { "math/jul": { stage: 1, total: 10, on: 8, need: 10, ready: false, next: { n: 2, label: "To 20" } } } });
@@ -109,7 +111,7 @@ const tick = () => new Promise(r => setTimeout(r, 5));
       "math/eli": null, "math/lin": null, "spell/jul": null };
     const s = world({ stat: soon }), h = s.api.saMomDayHtml();
     ok("switch on, 2 cards to go: starts soon", /<b>Jul<\/b> · Math Path: To 20 starts soon \(2 more cards to pass off\)\./.test(h), h);
-    ok("switch off and not ready: no line for that kid", !/Luc/.test(h));
+    ok("switch turned off and not ready: no line for that kid", !/Luc/.test(h));
     const far = world({ stat: Object.assign({}, soon, { "math/jul": { stage: 1, total: 10, on: 5, need: 10, ready: false, next: { n: 2, label: "To 20" } } }) });
     ok("more than 3 to go: nothing, and no empty box", far.api.saMomDayHtml() === "");
     const w = world({ stat: { "math/eli": null, "math/lin": null, "spell/jul": null } }), h2 = w.api.saMomDayHtml();
