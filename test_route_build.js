@@ -192,10 +192,10 @@ ok("by itself after a drill, for a kid with no route: nothing (0 started, 0 writ
   const order = JSON.parse(q(NEW, "masteryData.ava_bank_order"));
   const drillOf = d => new Set(JSON.parse(q(NEW, "masteryData.ava.filter(i=>i.subject==='" + d + "').map(i=>String(i.prompt))")));
   const inDrill = drillOf("Numbers"), wait1 = order1.Numbers.filter(n => !inDrill.has(n)), waitN = order.Numbers.filter(n => !inDrill.has(n));
-  ok("two pieces, one deck (Numbers): the 11–20 cards not started yet and the 21–100 pack take turns, one each (14, 30, 15, 40, … 20, 90, 100, 21 …)",
-    J(wait1.slice(0, 16)) === J(["14", "30", "15", "40", "16", "50", "17", "60", "18", "70", "19", "80", "20", "90", "100", "21"]), wait1.slice(0, 16));
-  ok("three pieces, one deck (Numbers 1–10 started too): all three take turns (14, 30, 1, 15, 40, 2 …)",
-    J(waitN.slice(0, 12)) === J(["14", "30", "1", "15", "40", "2", "16", "50", "3", "17", "60", "4"]), waitN.slice(0, 12));
+  ok("two pieces, one deck (Numbers): the 11–20 cards not started yet and the 21–100 pack take turns, one each (14, 21, 15, 22, … 20, 27, 28, 29 …; NUM100ORDER 2026-12-18: the pack counts on from 21)",
+    J(wait1.slice(0, 16)) === J(["14", "21", "15", "22", "16", "23", "17", "24", "18", "25", "19", "26", "20", "27", "28", "29"]), wait1.slice(0, 16));
+  ok("three pieces, one deck (Numbers 1–10 started too): all three take turns (14, 21, 1, 15, 22, 2 …)",
+    J(waitN.slice(0, 12)) === J(["14", "21", "1", "15", "22", "2", "16", "23", "3", "17", "24", "4"]), waitN.slice(0, 12));
   ok("…no card already in the drill moved: 11, 12, 13 still first, in their order", J(order.Numbers.slice(0, 3)) === J(["11", "12", "13"]) && J(order.Numbers.filter(n => inDrill.has(n))) === J(["11", "12", "13"]));
   const cOwn = JSON.parse(q(NEW, "(()=>{ const o={}; [1,2,4].forEach(n=>_ustCards(unitStudies.math_fluency_path,n).forEach(c=>{ if(c._dk==='Counting') o[c.name]=n; })); return o; })()"));
   const cDrill = drillOf("Counting"), cWait = (order.Counting || []).filter(n => !cDrill.has(n)).map(n => cOwn[n]);

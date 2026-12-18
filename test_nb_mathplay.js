@@ -262,7 +262,7 @@ const D20 = []; let dScan = 0, dDec = 0;
     dScan++; if (nums.some((n) => n > 20)) dDec++;
     const lim = { dots: 20, color: 15, more: 20, less: 20, line: 20, linepair: 20, bond: 10, bondpart: 10, bondcolor: 10 }[kind];
     if (lim != null && nums.some((n) => n > lim)) D20.push("stage " + st + " " + kind + ": " + nums);
-    if (nums.some((n) => n > 20 && n % 10)) D20.push("stage " + st + " " + kind + " past 20 but not a ten: " + nums);   // e.g. a path across a ten (28, 29 …) needs the pack
+    if (kind !== "prime" && nums.some((n) => n > 20 && n % 10)) D20.push("stage " + st + " " + kind + " past 20 but not a ten: " + nums);   // e.g. a path across a ten (28, 29 …) needs the pack · NB_MP_BEYOND: a stage 8 "Prime? 43" ask prints its own card's number
   }); } }));
 ok(!D20.length && dDec > 0, "stages 4–8 without the pack, " + dScan + " asks: past 20 only whole tens (" + dDec + " asks), only on the tens-and-ones kinds and Fill the path by tens; dots ≤ 20, color ≤ 15, lines ≤ 20, bonds ≤ 10, no path across a ten", D20.slice(0, 5));
 

@@ -116,7 +116,7 @@ function hooked(extra) {
 }
 
 console.log("\n4. The drill card");
-ok(once(HTML, '((_learnFlip||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Color Mixing")?\'the answer\':\'definition\')') && once(HTML, '((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Animal Homes"||cat==="Animal Groups")?_backText:'), "two hook lines in the drill: “tap to see the answer”, and the back plain (Farm, not “Farm”)");
+ok(once(HTML, '((_learnFlip||cat==="Number Sense"||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Tens and Ones"||cat==="Color Mixing")?\'the answer\':\'definition\')') && once(HTML, '((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Animal Homes"||cat==="Animal Groups")?_backText:'), "two hook lines in the drill: “tap to see the answer”, and the back plain (Farm, not “Farm”)");
 ok(HTML.split('"Animal Homes"').length === 6 && HTML.split('"Animal Groups"').length === 6, "…and the two deck names appear nowhere else in the app code (stage list, How-to, the two hook lines)");
 { const i = HTML.indexOf("function mastGetVisual("), f = HTML.slice(i, HTML.indexOf("\n}", i));
   ok(/const key=cat\+"_"\+name;/.test(f) && /unitStudies\[uid\]\.visuals/.test(f), "the drill finds a card's picture in the unit's own pictures by deck + “_” + name — the key the path writes"); }

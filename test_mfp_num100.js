@@ -73,11 +73,11 @@ ok("➡ order 1 → 2 → 3 … 8", J(NEW._ustStagesWithCards(NEW.u).map(s => s.
 // ── 2. the pack's cards ──
 console.log("\n── the pack ──");
 const cards = NEW.mfp.cards(), names = cards.map(c => c.name);
-const want = ["30", "40", "50", "60", "70", "80", "90", "100"];
-for (let d = 20; d <= 90; d += 10) for (let n = d + 1; n <= d + 9; n++) want.push(String(n));
-ok("80 cards: the tens 30–100 first, then 21–29, 31–39 … 91–99", J(names) === J(want) && cards.length === 80, names);
+const want = [];   // NUM100ORDER 2026-12-18: counting order, 21 … 100 (was: the tens 30–100 first)
+for (let n = 21; n <= 100; n++) want.push(String(n));
+ok("80 cards in counting order: 21, 22 … 29, 30, 31 … 100", J(names) === J(want) && cards.length === 80, names);
 ok("families: Tens 30–100 (8), then a decade each (9)", cards.filter(c => c.family === "Tens 30–100").length === 8 && ["21–29", "31–39", "51–59", "91–99"].every(f => cards.filter(c => c.family === f).length === 9));
-ok("29 → 31 back to back with 30 started before (and 39/41 … 89/91)", [2, 3, 4, 5, 6, 7, 8].every(t => names.indexOf(t + "9") + 1 === names.indexOf((t + 1) + "1") && names.indexOf((t + 1) + "0") < names.indexOf(t + "9")));
+ok("each ten sits between its neighbours (29, 30, 31 … 89, 90, 91) and 21 is first", names[0] === "21" && [2, 3, 4, 5, 6, 7, 8].every(t => names.indexOf(t + "9") + 1 === names.indexOf((t + 1) + "0") && names.indexOf((t + 1) + "0") + 1 === names.indexOf((t + 1) + "1")));
 ok("ends at 100; 10 and 20 (and all of 1–20) not repeated; no name twice", names.every(n => +n >= 21 && +n <= 100) && names.indexOf("100") >= 0 && new Set(names).size === 80
   && !names.some(n => deckOf(NEW.u, "Numbers").cards.some(c => c.name === n)));
 ok("no stage number and no back on a pack card; every name a legal database key", cards.every(c => c.stage === undefined && c.def === undefined && !/[.#$\[\]\/]/.test(c.name + c.family)));
@@ -92,7 +92,7 @@ const kidOnPath = (o, ms) => { const w = world(block, Object.assign({ mastery: m
   ok("drawing the row writes nothing", w.G.writes.length === 0); }
 { const w = kidOnPath({ confirm: () => false }); w.mfp.add("math_fluency_path", "kida");
   ok("Cancel on the question writes nothing and changes nothing in memory", w.G.writes.length === 0 && w.G.masteryData.kida.length === 10 && w.G.masteryData.kida_custom_items.length === 20 && w.G.asked.length === 1);
-  ok("the question names the pack, the order and that the stage stays", /Add Numbers 21–100 for Kida\? 80 number cards/.test(w.G.asked[0]) && /tens 30–100 first/.test(w.G.asked[0]) && /Kida stays on Numbers 11–20\./.test(w.G.asked[0]), w.G.asked[0]); }
+  ok("the question names the pack, the order and that the stage stays", /Add Numbers 21–100 for Kida\? 80 number cards/.test(w.G.asked[0]) && /in counting order from 21\./.test(w.G.asked[0]) && !/tens 30–100 first/.test(w.G.asked[0]) && /Kida stays on Numbers 11–20\./.test(w.G.asked[0]), w.G.asked[0]); }
 { const w = kidOnPath({ mom: false, dad: false }); w.mfp.add("math_fluency_path", "kida");
   ok("a kid at the screen: no button, and the tap does nothing", row(w) === "" && !/mfpNum100Add/.test(rowsOf(w)) && w.G.writes.length === 0); }
 { const w = kidOnPath(); delete w.u.kidStage.kida; delete w.u.enrolled.kida; w.mfp.add("math_fluency_path", "kida");
@@ -119,13 +119,13 @@ console.log("\n── the tap ──");
     keys.every(p => /^kida_custom_items\/\d+$/.test(p) || /^kida\/\d+$/.test(p) || /^kida_settings\/(cat_modes|cat_instructions|cat_instructions_kid)\/Numbers$/.test(p)));
   ok("the bank: the 80 pack cards, in pack order, at the next free spots (20 … 99)", J(keys.filter(p => /^kida_custom_items\//.test(p))) === J(want.map((_, i) => "kida_custom_items/" + (20 + i)))
     && J(want.map((_, i) => P["kida_custom_items/" + (20 + i)])) === J(want.map(n => ({ cat: "Numbers", name: n }))));
-  ok("no Numbers card learning → 3 start now (30, 40, 50), daily, no back, at the next free spots", J(keys.filter(p => /^kida\/\d+$/.test(p))) === J(["kida/10", "kida/11", "kida/12"])
-    && J([10, 11, 12].map(i => P["kida/" + i].prompt)) === J(["30", "40", "50"]) && [10, 11, 12].every(i => P["kida/" + i].status === "introduction" && P["kida/" + i].tier === "daily" && P["kida/" + i].answer === undefined && P["kida/" + i].subject === "Numbers"));
+  ok("no Numbers card learning → 3 start now (21, 22, 23), daily, no back, at the next free spots", J(keys.filter(p => /^kida\/\d+$/.test(p))) === J(["kida/10", "kida/11", "kida/12"])
+    && J([10, 11, 12].map(i => P["kida/" + i].prompt)) === J(["21", "22", "23"]) && [10, 11, 12].every(i => P["kida/" + i].status === "introduction" && P["kida/" + i].tier === "daily" && P["kida/" + i].answer === undefined && P["kida/" + i].subject === "Numbers"));
   ok("mode and how-to already set → not written", !keys.some(p => /_settings\//.test(p)));
   ok("kidStage and enrolled untouched (the stage stays 2)", J(w.u.kidStage.kida) === J({ stage: 2, knows: "", subject: "", map: "", ts: 1 }) && w.u.enrolled.kida === true);
   ok("memory matches the write (13 cards / 100 in the bank)", w.G.masteryData.kida.length === 13 && w.G.masteryData.kida_custom_items.length === 100);
   const h = row(w);
-  ok("once added: a plain line — has it, 0 of 80 on the ladder, learning 30, 40, 50; no button", /Kida has Numbers 21–100 · 0 of 80 on the ladder · learning 30, 40, 50/.test(h) && !/＋ Add/.test(h), h);
+  ok("once added: a plain line — has it, 0 of 80 on the ladder, learning 21, 22, 23; no button", /Kida has Numbers 21–100 · 0 of 80 on the ladder · learning 21, 22, 23/.test(h) && !/＋ Add/.test(h), h);
   w.mfp.add("math_fluency_path", "kida");
   ok("a second tap writes nothing (already has all 80)", w.G.writes.length === 1); }
 { const ms = { kida: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => num(n)).concat([13, 14, 15].map(n => num(n, "introduction", "daily"))), kida_custom_items: bank20(), kida_settings: { cat_modes: { Numbers: "flash" } } };
@@ -136,8 +136,8 @@ console.log("\n── the tap ──");
 { const ms = { kida: [num(1)], kida_custom_items: [{ cat: "Numbers", name: "1" }, { cat: "Numbers", name: "30" }, { cat: "Numbers", name: "21" }], kida_settings: { cat_intro_max: { Numbers: 2 } } };
   const w = kidOnPath({}, ms); ok("a kid who already has some (hand-added 21, 30): the button counts only the rest", /＋ Add Numbers 21–100 \(78 of 80 cards\)/.test(row(w)));
   w.mfp.add("math_fluency_path", "kida"); const P = w.G.writes[0][2];
-  ok("…writes only the 78 missing to the bank; the kid's own cap (2) starts 30 and 40; flash mode set (was missing)", Object.keys(P).filter(p => /_custom_items\//.test(p)).length === 78
-    && J(Object.keys(P).filter(p => /^kida\/\d+$/.test(p)).map(p => P[p].prompt)) === J(["30", "40"]) && P["kida_settings/cat_modes/Numbers"] === "flash"); }
+  ok("…writes only the 78 missing to the bank; the kid's own cap (2) starts 21 (already in his bank, not yet a card) and 22; flash mode set (was missing)", Object.keys(P).filter(p => /_custom_items\//.test(p)).length === 78
+    && J(Object.keys(P).filter(p => /^kida\/\d+$/.test(p)).map(p => P[p].prompt)) === J(["21", "22"]) && P["kida_settings/cat_modes/Numbers"] === "flash"); }
 
 // ── 6. pack and stage independent both ways ──
 console.log("\n── pack and stage ──");

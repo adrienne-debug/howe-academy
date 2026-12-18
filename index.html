@@ -23704,6 +23704,7 @@ function renderMomsDay(el){
   // 📅 curriculum roadmap — overdue + due this week (Stage B)
   h+=_ss('roadmap','📅 Heads-up');   // STICKYSTACK (RMX step 3: label only — same section id, her saved order is untouched)
   try{ if(typeof tocNoteHTML==="function") h+=tocNoteHTML(); }catch(e){}   // 🗓 TIMEOFFCOST: what a calendar change just moved
+  try{ if(typeof saMomDayHtml==="function") h+=saMomDayHtml(); }catch(e){}   // ➡ STAGEAUTO: stages about to start, just started, or waiting for ➡
   try{ h+=rmWeekHTML(iso); }catch(e){}
   try{ if(typeof stayHomeHTML==="function") h+=stayHomeHTML(); }catch(e){}   // 🎯 STAYONTRACK: subjects past their goal date + the ways back
 
@@ -37778,6 +37779,7 @@ function drillsCompletedCats(kid){
 }
 function checkDrillsGraduation(kid,preDone){
   const pre=new Set(preDone||[]);
+  try{ if(typeof saAfterDrill==="function") saAfterDrill(kid); }catch(e){}   // ➡ STAGEAUTO: the scores are saved — a ready stage with the switch on starts its next stage (never a custom-path kid)
   drillsCompletedCats(kid).forEach(cat=>{
     if(pre.has(cat)) return;                   // was already complete before this save
     const tid="drills_"+_bookSlug(cat);
@@ -48494,6 +48496,7 @@ function utsKidHTML(kid,isMom){
     const ss=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null;
     if(ss){ inner+='<div style="font-size:11px;color:#374151;margin-top:5px">Stage '+ss.stage+' \u00B7 '+ss.on+' of '+ss.total+' on the ladder'+(ss.learn?' \u00B7 '+ss.learn+' learning':'')+(ss.ready?' \u00B7 <b style="color:#15803d">\u2713 ready to move up</b>':'')+'</div>';
       if(isMom&&ss.ready&&ss.next&&typeof unitStageMoveUp==="function") inner+='<button onclick="unitStageMoveUp(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="margin-top:6px;padding:5px 11px;border-radius:9px;border:1.5px solid #86efac;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u27A1 Start stage '+ss.next.n+'</button>'; }
+    if(ss&&typeof saRowHtml==="function") inner+=saRowHtml(u,kid,isMom);   // ➡ STAGEAUTO: the "by itself" switch (Mom only)
     inner+=utsRungChips(utsRungs(kid,u));
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
     const bits=[]; const ow=utsOwCount(kid,u); const nbDays=utsNbDays(kid,u); const cw=utsClaimsWaiting(kid,u);
@@ -59184,6 +59187,7 @@ const STARTER_HOWTO={
   "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
   "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
   "Color Mixing":{main:"Point to each color and name it together, then ask what the two make. They say it, then flip to check. Try it for real first with paint, crayons or colored water \u2014 seeing it happen is the lesson.",kid:"What do these two colors make?"},   // COLORSPATH
+  "Calendar":{main:"Read the question out loud; they answer out loud, then flip to check. Sing the days or the months together first \u2014 the song is how the order sticks. Point to a real calendar when you can.",kid:"Listen, say the answer, then flip!"},   // CALENDARPATH
   "Animal Homes":{main:"Name the animal together, then ask where it lives. They say it, then flip to check. Talk about why it lives there: what it eats, where it sleeps. Books, the zoo and the back yard all count.",kid:"Where does this animal live?"},   // ANIMALSPATH
   "Animal Groups":{main:"Ask what kind of animal it is, then flip to check. Look for the clue together: fur, feathers, fins, scales, wet skin or six legs. A whale is a mammal: it breathes air and its babies drink milk.",kid:"What kind of animal is this?"},   // ANIMALSPATH
   "Shapes":{main:"He names the shape. Straight sides? Tap each side together to count them. Solid shapes: can you hold one like a ball or a box?",kid:"Name the shape! Count its sides."},
@@ -60026,6 +60030,40 @@ function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
 function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
   return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
 // COLORSPATH_END
+// CALENDARPATH_START — 📅 Calendar Path: days, months, seasons and date skills as a unit with a drill (Andrew's rule 2026-12-18:
+// "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+// intertwined"; his "calendar path you can kind of look at too the difference between Lucy's and Julian's, and then those should
+// be linked up as well to Lucy's notebook"). Until now the notebooks' calendar pages (Julian's Days & Seasons and This Month,
+// Lucy's Months of the Year and This Month) came from no unit and had no drill. Seven stages, youngest first: 1 Days of the week,
+// 2 The four seasons, 3 Months of the year, 4 What comes before, 5 Months & seasons, 6 Days in a month & month numbers,
+// 7 Short names. One "Calendar" flip deck — the question on the front, the answer on the back, so the app never shows the answer
+// before the child says it. The notebooks read the deck's learning cards (notebooks.js NB_CALPATH) and print the questions only.
+// More: NOTES_app_blocks.md § CALENDARPATH.
+const CALP_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const CALP_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const CALP_SEASONS=[["Winter",[11,0,1]],["Spring",[2,3,4]],["Summer",[5,6,7]],["Fall",[8,9,10]]];   // the notebooks' seasons (notebooks.js SEASONS)
+const CALP_MDAYS=["31","28 (29 in a leap year)","31","30","31","30","31","31","30","31","30","31"];
+const CALP_STAGES=(()=>{ const D=CALP_DAYS, M=CALP_MONTHS, S=CALP_SEASONS.map(s=>s[0]);
+  const next=(L,w)=>L.map((x,i)=>["What "+w+" comes after "+x+"?",L[(i+1)%L.length]]), prev=(L,w)=>L.map((x,i)=>["What "+w+" comes before "+x+"?",L[(i+L.length-1)%L.length]]);
+  const seasonOf=i=>CALP_SEASONS.find(s=>s[1].indexOf(i)>=0)[0];
+  return [
+  {n:1,label:"Days of the week",fams:[["The seven days",[["Say the days of the week",D.join(", ")],["How many days are in a week?","7"]]],["What day comes next",next(D,"day")]]},
+  {n:2,label:"The four seasons",fams:[["The four seasons",[["Say the four seasons",S.join(", ")],["How many seasons are in a year?","4"]]],["What season comes next",next(S,"season")],
+    ["Season clues",[["Which season is the coldest?","Winter"],["Which season is the hottest?","Summer"],["In which season do the leaves change color and drop?","Fall"],["In which season do new flowers start to grow?","Spring"]]]]},
+  {n:3,label:"Months of the year",fams:[["The twelve months",[["Say the months of the year",M.join(", ")],["How many months are in a year?","12"],["What is the first month of the year?","January"],["What is the last month of the year?","December"]]],
+    ["What month comes next",next(M,"month")]]},
+  {n:4,label:"What comes before",fams:[["The day before",prev(D,"day")],["The month before",prev(M,"month")]]},
+  {n:5,label:"Months & seasons",fams:[["Which season is it",M.map((m,i)=>["Which season is "+m+" in?",seasonOf(i)])],
+    ["Months of each season",CALP_SEASONS.map(s=>["Name the three "+s[0].toLowerCase()+" months",s[1].map(i=>M[i]).join(", ")])],
+    ["Counting time",[["How many days are in a year?","365 (366 in a leap year)"],["How many weeks are in a year?","52"],["Which two days are the weekend?","Saturday and Sunday"]]]]},
+  {n:6,label:"Days in a month & month numbers",fams:[["How many days",M.map((m,i)=>["How many days are in "+m+"?",CALP_MDAYS[i]])],
+    ["Month numbers",M.map((m,i)=>["Which month is month number "+(i+1)+"?",m])]]},
+  {n:7,label:"Short names",fams:[["Short names for days",D.map(d=>["Which day is "+d.slice(0,3)+" short for?",d])],
+    ["Short names for months",M.filter(m=>m.length>3).map(m=>["Which month is "+m.slice(0,3)+" short for?",m])]]}]; })();
+function _calpDecks(){ const cards=[]; let o=0;
+  CALP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Calendar", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// CALENDARPATH_END
 // ANIMALSPATH_START — 🐾 Animals Path: the Animal of the Day grows into a path (Andrew's ask 2026-12-18: "I do like the animal of
 // the day continuing to grow, and I mean that could continue all the way up until like middle school, where you even go as far as
 // like the different species or the different families or any of that. So that could be a really deep study"). Until now Animals
@@ -60098,6 +60136,11 @@ const STARTER_UNITS={
     desc:"The color names first, then light and dark (light blue, dark blue), then mixing \u2014 red and yellow make orange, white makes a color lighter, black makes it darker. Two new cards at a time. A mixing card shows two colors; the child says what they make, then flips to check. Best with real paint, crayons or colored water alongside.",
     stages:COLP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_colpDecks() }),
+  calendar_path:()=>({ id:"calendar_path", starter:"calendar_path", starterVer:1,   // 📅 CALENDARPATH
+    title:"Calendar Path", emoji:"\u{1F4C5}", nbInsert:false,   // drills; the notebooks' calendar pages print this deck's learning questions
+    desc:"The days of the week first, then the four seasons, the months of the year, what comes before, which months are in each season, how many days each month has and its number (March is month 3), then the short names (Mon, Jan). Two new cards at a time: read the question, the child answers out loud, then flip to check. Little ones start at the days; a child who knows the days and months can join further along. The notebook\u2019s calendar page prints the questions being learned.",
+    stages:CALP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_calpDecks() }),
   animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:1,   // 🐾 ANIMALSPATH
     title:"Animals Path", emoji:"\u{1F43E}", nbInsert:false,   // drills; the notebook's animal of the day reads the Animals deck
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. More stages are coming, up to classification, families and species.",
@@ -61699,7 +61742,7 @@ const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], gam
 const NS_STRAND_FORMS={ count:["say","place","choose","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
   numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
   partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
-  facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","match","speed"], measure:["say","match"] };
+  facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","make","place","explain","match","speed"], measure:["say","make","match"] };   // NB_MP_BEYOND (2026-12-18): the notebook forms, so the stage 8 squares / primes / powers / signs / units cards reach the Math play page
 const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
     // The path's decks and families (code: _mfpEarlyDecks, _mfpCards; the live copy holds the same names, read 2026-11-30).
@@ -61882,8 +61925,12 @@ function nsRowSkillsHtml(u,k,esc){
 const MFP_NUM100_LABEL="Numbers 21–100";
 function _mfpNum100Cards(){
   const out=[], add=(n,fam)=>out.push({name:String(n),family:fam});
-  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
-  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
+  // NUM100ORDER — counting order: 21 … 29, 30, 31 … 100 (Dad's pick 2026-12-18, "Grow the drill to meet the paper": "his drill
+  // should be linked to his numbers. So whatever numbers he has, he should have a unit that also becomes a drill"). Live that
+  // morning a Pre-K paper was on 22–25 and the drill stopped at 20; with the tens first (the 2026-11-30 order) the paper's
+  // numbers would still have waited behind 30, 40 … 100. Now the next drill cards ARE the paper's next numbers. Same 80 names
+  // and the same families, only the order. A kid who already added the pack keeps the order already saved in the Numbers bank.
+  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); add(d+10,"Tens 30–100"); }
   return out;
 }
 function mfpNum100On(u){ return !!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")); }
@@ -61926,7 +61973,7 @@ function mfpNum100Add(unitId,kid){
   if(!mfpNum100On(u)||!((u.kidStage||{})[kid])) return;   // a kid on the path, any stage
   const S=mfpNum100Status(kid); if(!S.missing.length) return;
   const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage);
-  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — the tens 30–100 first, then 21–29 and on. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — in counting order from 21. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
   const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
   const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
   toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
@@ -62437,6 +62484,102 @@ function rbBackTap(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) re
   delete ks.route; if(_rbLive()) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/route").remove();
   rbOpen=null; const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }
 // ROUTEBUILD_END
+// STAGEAUTO_START — ➡ the next stage starts by itself when the kid is ready (Dad 2026-12-18: "do I always have to go in and go
+// to the next level, or will the next level, when a kid is ready for it, just open up for them?" → "yes i need them to move on but
+// maybe in moms day it lets her know when new ones are about to start too?"). Until now ➡ Start stage N was always Mom's tap
+// (only a kid with a custom path moved on alone), so a kid who had passed a stage sat there until someone looked.
+//  • A switch per kid per unit, on the kid's row in Units (Mom only). STAGEAUTODEFAULT (Dad 2026-12-18, the same day: "I think
+//    start it by itself should be the default mode, but a mom could turn it off if they want more control"): it is ON unless
+//    she turned it off. Off = unitStudies/<unit>/kidStage/<kid>/autoNext = false — one targeted set; back on removes it.
+//    (The first cut, live for a few minutes, was off until turned on and saved true; a saved true still reads as on.)
+//  • With it on: right after a drill's scores are saved, a stage that is ready (unitStageStatus — the same "✓ ready to move up"
+//    Mom sees) starts its next stage. The writes are ➡'s own (_ustApply + _ustWrite: cards ADDED, nothing taken away), after one
+//    transaction on kidStage/<kid>/stage claims the step, so two devices can't both start it.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, for a kid with a custom path (that kid
+//    moves on by the path's own rule), on a locked row (Word Roots held, 🔗 Hook up not done), or where ➡ asks "Which book?" (that stays Mom's tap).
+//  • Mom's Day ▸ 📅 Heads-up tells her: "starts soon" (switch on, 3 or fewer cards to go), "started by itself" (the last 3 days),
+//    and "ready — waiting for ➡" for a kid who is ready with the switch turned off. Reads only; no line → nothing shown.
+const SA_SOON=3, SA_NEW_MS=3*24*60*60*1000;
+function saOn(u,kid){ const ks=u&&kid&&(u.kidStage||{})[kid]; return !!(ks&&ks.autoNext!==false); }   // STAGEAUTODEFAULT: on unless Mom turned it off
+// May this row move on by itself at all? (the switch is only offered where it can work)
+function saCan(u,kid){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return false;
+  if(ks.route&&typeof ks.route==="object") return false;   // a kid with a custom path moves on by the path's own rule
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return false;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return false;
+  if(typeof _umbAsks==="function"&&_umbAsks(u,ks)) return false;   // "Which book?" is Mom's answer
+  return true;
+}
+// PURE-ish (reads the loaded units and drills): where one row stands. null = nothing to say.
+function saLook(u,kid,now){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]) return null;
+  const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st) return null;
+  const on=saOn(u,kid)&&saCan(u,kid), left=Math.max(0,(st.need||st.total||0)-(st.on||0));
+  const cur=(((u.stages||[]).find(s=>s&&s.n===Number(ks.stage)))||{}).label||("Stage "+ks.stage);
+  if(ks.autoAt&&ks.autoAt===ks.ts&&(now-Number(ks.autoAt))<SA_NEW_MS&&(now-Number(ks.autoAt))>=0) return {kind:"started",label:cur,stage:Number(ks.stage),from:ks.from};
+  if(!st.next) return null;
+  if(st.ready) return {kind:on?"due":"waiting",label:st.next.label||("Stage "+st.next.n),stage:st.next.n};
+  if(on&&st.total>0&&left<=SA_SOON) return {kind:"soon",label:st.next.label||("Stage "+st.next.n),stage:st.next.n,left:left};
+  return null;
+}
+function saToggle(unitId,kid){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks||!saCan(u,kid)) return;
+  const v=!saOn(u,kid); if(v) delete ks.autoNext; else ks.autoNext=false;   // STAGEAUTODEFAULT: on is the default (nothing saved); off is saved
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/autoNext").set(v?null:false);
+  renderAll();
+}
+// The switch on the kid's row (Units ▸ a kid). Mom only; nothing where the row can't move on by itself.
+function saRowHtml(u,kid,isMom){
+  if(!isMom||!u||!saCan(u,kid)) return "";
+  const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st||!st.next) return "";
+  const on=saOn(u,kid);
+  return '<div class="sa-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;color:#374151">'+(on?'\u27A1 Stage '+Number(st.next.n)+' starts by itself when '+utsEsc(cap(kid))+' is ready':'\u27A1 The next stage waits for your tap')+'</span>'+
+    '<button onclick="saToggle(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#374151')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'Wait for my tap instead':'Start it by itself')+'</button></div>';
+}
+// By itself: after a drill's scores are saved. Returns how many starts were claimed (the writes follow each claim).
+function saAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return 0;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return 0;   // only against the real database
+  let n=0; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  Object.keys(us).forEach(function(unitId){
+    const u=us[unitId]; if(!u||!saOn(u,kid)||!saCan(u,kid)) return;
+    const st=unitStageStatus(u,kid); if(!st||!st.ready||!st.next||!_ustCards(u,st.next.n).length) return;
+    const was=Number(u.kidStage[kid].stage), to=Number(st.next.n); n++;
+    db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/stage").transaction(function(cur){ return Number(cur)===was?to:undefined; })
+      .then(function(r){ if(r&&r.committed) saGo(unitId,kid,was,to); }).catch(function(){});
+  });
+  return n;
+}
+// After the claim: exactly ➡'s writes (unitStageMoveUp), marked autoAt so Mom's Day can say it started by itself.
+function saGo(unitId,kid,was,to){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks) return;
+  const w=_ustApply(u,kid,to,"",ks.subject,ks.map); if(!w) return;
+  const now=Date.now(), rec=Object.assign(_unbKeep(ks),{stage:to,knows:"",subject:ks.subject||"",map:(w.gate?ks.map:"")||"",ts:now,from:was,autoAt:now});
+  _ustWrite(unitId,kid,w,rec);
+  u.kidStage[kid]=rec;
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+(u.title||"the unit")+" stage "+to+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function saMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    Object.keys(us).sort().forEach(function(unitId){
+      const u=us[unitId]; let L=null; try{ L=saLook(u,kid,now); }catch(e){ L=null; } if(!L) return;
+      const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(u.title||unitId)+': ', lab=utsEsc(L.label);
+      if(L.kind==="started") lines.push(who+lab+' started by itself.');
+      else if(L.kind==="due") lines.push(who+lab+' starts after the next drill.');
+      else if(L.kind==="soon") lines.push(who+lab+' starts soon ('+(L.left===1?'1 more card':L.left+' more cards')+' to pass off).');
+      else if(L.kind==="waiting") lines.push(who+'ready for '+lab+'. It waits for \u27A1 on the Units page.');
+    });
+  });
+  if(!lines.length) return "";
+  return '<div id="sa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\u27A1 New stages</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// STAGEAUTO_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
@@ -93997,7 +94140,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=isIntro&&_catMode==="quiz"&&!!_vocabDef;
+    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||(cat==="Calendar"&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer"
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
@@ -94042,7 +94185,7 @@ function _renderMasteryInner(el){
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
         if(typeof ftStripHtml==="function") c+=ftStripHtml({preK:typeof isPreK==="function"&&isPreK(masteryKid),mode:_catMode,rule:_ruleStyle,spell:_isSpell,rev:_faceRev,faceName:_faceName,back:_backText});   // 🐍 FACTMOM: a Pre-K kid's fact card — Hear it · Say it together · Ask
-        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
+        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
       }
       c+=_tallyH;
       c+='</div>';
@@ -98353,7 +98496,7 @@ function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the fami
 //  • Never before the real drill data has arrived (_haMastReady) and never signed out, so an empty copy can't replace a good one.
 //  • What is in the file (cvBuild, pure): per kid, per deck, each card's prompt and where it stands (learning / practising with
 //    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
-//    saved places (numberCursor, letterCursor …). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
+//    saved places (numberCursor, letterCursor …); which units are on for the kid and the stage (CLAUDEVIEWUNITS). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
 //    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
 const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
 let _cvMsg="", _cvBusy=false;
@@ -98394,6 +98537,7 @@ function cvBuild(md,nbs,kids,extra,atIso){
     const ex=(extra&&extra[id])||{};
     out.kids[id]={name:String(k.name||id),decks:decks,deckSettings:deckSet,notebook:nb};
     if(ex.numStage) out.kids[id].numStage=ex.numStage;
+    if(Array.isArray(ex.units)) out.kids[id].units=ex.units;   // CLAUDEVIEWUNITS
   });
   return out;
 }
@@ -98403,9 +98547,29 @@ function cvSig(body){
   for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0;
   return s.length+":"+(h>>>0).toString(36);
 }
+// CLAUDEVIEWUNITS — which units are ON for each kid, and the stage (Andrew 2026-12-18: "Everything that he's learning in his
+// notebook should be tied to a unit, and the unit should be on"; the first copy showed the cards but not the units, so "is the
+// unit on for him?" could only be guessed). PURE; reads unitStudies, writes nothing. us = unitStudies, kids = [{id,name}]
+// → {kidId:{units:[{id,title,on,stage?,stageLabel?}]}} — a unit is listed for a kid who is enrolled or has a stage on it.
+function cvUnits(us,kids){
+  const out={};
+  (kids||[]).forEach(function(k){
+    if(!k||!k.id) return; const list=[];
+    Object.keys(us||{}).sort().forEach(function(uid){
+      const u=us[uid]; if(!u||typeof u!=="object") return;
+      const on=!!((u.enrolled||{})[k.id]), ks=(u.kidStage||{})[k.id];
+      if(!on&&!ks) return;
+      const row={id:String(u.id||uid),title:String(u.title||u.name||uid),on:on};
+      if(ks&&ks.stage!=null){ row.stage=ks.stage; const d=(u.stages||[]).find(function(x){ return x&&x.n===ks.stage; }); if(d&&d.label) row.stageLabel=String(d.label); }
+      list.push(row);
+    });
+    out[k.id]={units:list};
+  });
+  return out;
+}
 function cvNow(){
   const kids=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF.map(function(k){ return {id:k.id,name:k.name}; }):[];
-  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,{},new Date().toISOString());
+  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,cvUnits((typeof unitStudies!=="undefined"&&unitStudies)||{},kids),new Date().toISOString());
 }
 function cvRedraw(){ try{ if(document.getElementById("cv-card")) renderAll(); }catch(e){} }   // only while the card is on screen
 // The one send. force = Mom's tap (skips "nothing changed" and the 10-minute gap). Resolves true when a file went up.

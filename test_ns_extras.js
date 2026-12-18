@@ -87,7 +87,7 @@ function seed(W) {
     enroll("zoe",1); start("zoe",1); pack("zoe",mfpQlPlan("zoe")); place("zoe","Quick Look",[1],"on"); place("zoe","Quick Look",[2,3],"learn");
     enroll("tom",4); start("tom",4); pack("tom",mfpToPlan("tom")); place("tom","Tens and Ones",["1 ten and 3 ones"],"on");
     enroll("kai",5); start("kai",5); pack("kai",mfpNum100Plan("kai")); pack("kai",mfpQlPlan("kai")); pack("kai",mfpToPlan("kai"));
-    place("kai","Numbers",["30","40"],"on"); place("kai","Quick Look",["1","2"],"done");
+    place("kai","Numbers",["21","22"],"on"); place("kai","Quick Look",["1","2"],"done");
     enroll("una",4); start("una",4); pack("una",mfpToPlan("una")); mfp.kidStage.una.stage=3;
     momModeActive=true; adminPinUnlocked=true; _kioskD=function(){ return false; };
   })()`);
@@ -110,8 +110,8 @@ ok("each row's cards ARE its pack's own card function's (80, 20, 22)", q(NEW, "[
 ok("strands numerals / quicklook / placevalue — and the one source's rule tags EVERY card of each pack with that strand",
   J(L.map(x => x.strand)) === J(["numerals", "quicklook", "placevalue"]) && q(NEW, "NS_EXTRAS.every(X=>X.cards().every(c=>(nsCardTags(X.area,X.deck,c)||{}).strand===X.strand))") === "true");
 ok("offered from: 21–100 and Quick Look any stage (null), Tens and ones stage 4; goes with: 4, 1, 4", J(L.map(x => x.from)) === J([null, null, 4]) && J(L.map(x => x.withStage)) === J([4, 1, 4]));
-ok("ready at (§7): 21–100 names the tens 30–100 and 21–29 (17 cards); the others have none (every card)",
-  J(L[0].ready) === J(["30", "40", "50", "60", "70", "80", "90", "100", "21", "22", "23", "24", "25", "26", "27", "28", "29"]) && L[1].ready === null && L[2].ready === null);
+ok("ready at (§7): 21–100 names the tens 30–100 and 21–29 (17 cards, in the pack's counting order); the others have none (every card)",
+  J(L[0].ready) === J(["21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "40", "50", "60", "70", "80", "90", "100"]) && L[1].ready === null && L[2].ready === null);
 ok("nsExtras(area): the three for numbers, none for shapes; nsExtra(id) finds a row", q(NEW, "[nsExtras('number').length,nsExtras('shapes').length,nsExtra('quicklook').deck,nsExtra('nope')]") === J([3, 0, "Quick Look", null]));
 ok("a copy of the code without a pack's block → the list skips it (here() false), so no reader adds it",
   q(NEW, "(()=>{ const f=NS_EXTRAS[1].here; NS_EXTRAS[1].here=()=>false; const r=[nsExtras('number').map(X=>X.id),nsExtrasRowHtml(unitStudies.math_fluency_path,'zoe',x=>x,(a,b,c)=>a).indexOf('Quick Look')]; NS_EXTRAS[1].here=f; return r; })()") === J([["num100", "tensones"], -1]));
@@ -139,7 +139,7 @@ const STATES = {}; ROSTER.forEach(k => { STATES[k] = packOld(k); });
 ok("the states covered: no pack offered (rex: 21–100 only), each pack offered, added, part-learned, all done, all three",
   /＋ Add Numbers 21–100 \(80 cards\)/.test(STATES.sam) && /＋ Add Quick Look \(20 cards\)/.test(STATES.sam) && !/Tens and ones/.test(STATES.sam)
   && /＋ Add Tens and ones \(22 cards\)/.test(STATES.lea) && STATES.ben === "" && /Numbers 21–100/.test(STATES.rex) && !/Quick Look/.test(STATES.rex)
-  && /has Numbers 21–100 · 0 of 80 on the ladder</.test(STATES.max) && /has Numbers 21–100 · 2 of 80 on the ladder · learning 50</.test(STATES.kai) && /has Numbers 21–100 · 80 of 80 on the ladder</.test(STATES.ivy)
+  && /has Numbers 21–100 · 0 of 80 on the ladder</.test(STATES.max) && /has Numbers 21–100 · 2 of 80 on the ladder · learning 23</.test(STATES.kai) && /has Numbers 21–100 · 80 of 80 on the ladder</.test(STATES.ivy)
   && /has Quick Look · 1 of 20 on the ladder · learning: 3 ways to see 2, 4 ways to see 3</.test(STATES.zoe)
   && /has Tens and ones · 1 of 22 on the ladder · learning: /.test(STATES.tom) && STATES.kai.split(" has ").length === 4
   && /has Tens and ones/.test(STATES.una) && !/Add Tens and ones/.test(STATES.una), STATES);

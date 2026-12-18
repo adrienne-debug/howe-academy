@@ -1865,7 +1865,34 @@
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
-  function juPageDaysSeasons(weekNum, weekDates, cur, P) {
+  // NB_CALPATH_START — the calendar pages print the child's own 📅 Calendar Path questions (Andrew's rule 2026-12-18: "Everything
+  // that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined").
+  // The path is index.html CALENDARPATH: one "Calendar" flip deck, a question on the front. calAsk = up to n of the questions the
+  // child is LEARNING now (else the newest cards, as review), as plain text — only ever the question; the child gives the answer.
+  // write:true leaves out the "Say the days of the week" kind (nothing to write on a line). A child with no Calendar cards gets []
+  // and every page prints exactly as before. Three pages take it: Pre-K Days & Seasons (asked out loud), Lucy's Months of the
+  // Year and the library's Months of the Year (written on a line).
+  function calAsk(ctx, n, write) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    var cards = items.filter(function (it) { return it && String(it.subject || "").trim() === "Calendar" && String(it.prompt || "").trim() && !(write && /^(Say|Name) /.test(String(it.prompt).trim())); });
+    var learn = cards.filter(function (it) { return it.status === "introduction"; });
+    return (learn.length ? learn.slice(0, n) : cards.slice(-n)).map(function (it) { return String(it.prompt).trim(); });
+  }
+  function calEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function juCalAskHtml(asks) {
+    if (!asks || !asks.length) return "";
+    return '  <div style="flex-shrink:0;border:2px dashed var(--ju-light);border-radius:12px;padding:6px 14px;background:#fff;">\n' +
+      '    <div class="slabel">📅 From my Calendar drill — ask me, I say the answer</div>\n' +
+      asks.map(function (q) { return '    <div style="font-size:15px;font-weight:700;color:var(--ju-deep);line-height:1.35;">❓ ' + calEsc(q) + '</div>\n'; }).join("") + '  </div>\n';
+  }
+  function luCalAskHtml(asks) {
+    if (!asks || !asks.length) return "";
+    return '\n  <div class="card card-purple" style="flex-shrink:0;">\n    <div class="slabel">📅 From my Calendar drill — write the answer</div>\n' +
+      asks.map(function (q) { return '    <div class="lm-q">' + calEsc(q) + '<span class="blank" style="flex:1 1 90px;"></span></div>\n'; }).join("") + '  </div>';
+  }
+  // NB_CALPATH_END
+
+  function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     var dayCells = "";
@@ -1914,7 +1941,7 @@
       '    <div class="season-row" style="flex:1;">' + seasonCards + '</div>\n  </div>\n' +
       '  <div style="flex:0.85;display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:0;">\n' +
       '    <div class="slabel">☁️ Weather Words — point to today\'s sky</div>\n' +
-      '    <div class="wx-ref">' + wxChips + '</div>\n  </div>\n</div>\n' +
+      '    <div class="wx-ref">' + wxChips + '</div>\n  </div>\n' + juCalAskHtml(calAsks) + '</div>\n' +
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
@@ -2301,7 +2328,7 @@
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
     if (xpOn(ctx, "abc")) parts.push(nbTagXp(ctx, juPageAbc(weekNum, weekDates, coverWk ? { letters: (picks.letters || []).map(function (s) { return curWk.letters[s.idx]; }) } : cur, P), "abc", "ABC"));
-    if (xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageDaysSeasons(weekNum, weekDates, cur, P), "daysSeasons", "Days & Seasons"));
+    if (xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageDaysSeasons(weekNum, weekDates, cur, P, calAsk(ctx, 2)), "daysSeasons", "Days & Seasons"));
     if (xpOn(ctx, "thisMonth")) { var _jym = /\b(\d{4})\b/.exec(weekDates || ""); var _jmp = juPageMonth(weekNum, weekDates, dates, _jym ? _jym[1] : "", P); if (_jmp) parts.push(nbTagXp(ctx, _jmp, "thisMonth", "This Month")); }
     for (var i = 0; i < days.length; i++) {
       parts.push(nbTag(ctx, juPageDaily(weekNum, days[i], dates[days[i]] || "", i, curWk, juDayPick(curWk, picks, i),
@@ -4714,6 +4741,130 @@
       } });
   })();
   // NB_MP_UP_END
+  // NB_MP_BEYOND_START — ⬆️ the Math play page covers ALL of stage 8, the grades 4–8 end of the 🧮 Math Fluency Path. Andrew's ask
+  // 2026-12-18: "I think I also saw that math only went up to 3rd grade. I don't know if that math path can go any further for a
+  // kid's notebook as well." Six ask kinds through mpAddKind, from the kid's own stage 8 cards: percents, squares, primes, powers,
+  // signed numbers, units of measure (before this the page used the fraction cards only). A kid below stage 8 gets none, so
+  // stages 1–7 print byte for byte. Nothing the child must produce is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_BEYOND.
+  if (typeof mpAddKind === "function") (function () {
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    function box(x, y, w, h, C) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/>'; }
+    // a number sentence: numbers and signs printed, null = an empty write-in box (bw wide)
+    function eq(tok, C, bw) {
+      var h = 46, x = 4, s = ""; bw = bw || 52;
+      tok.forEach(function (t) {
+        if (t === null) { s += box(x, 2, bw, h - 4, C); x += bw + 8; return; }
+        var w = String(t).length * 15 + 10; s += txt(x + w / 2, h / 2 + 9, t, 26, C); x += w + 4;
+      });
+      return svg(x, h, s);
+    }
+    // grid paper: cols × rows small squares, light lines inside, a dark edge — empty, for the child to shade or outline on
+    function grid(cols, rows, cell, C) {
+      var p = 2, w = cols * cell, h = rows * cell, s = '<rect x="' + p + '" y="' + p + '" width="' + w + '" height="' + h + '" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2"/>';
+      for (var i = 1; i < cols; i++) s += '<line x1="' + (p + i * cell) + '" y1="' + p + '" x2="' + (p + i * cell) + '" y2="' + (p + h) + '" style="stroke:' + C.mid + ';stroke-width:0.8"/>';
+      for (var j = 1; j < rows; j++) s += '<line x1="' + p + '" y1="' + (p + j * cell) + '" x2="' + (p + w) + '" y2="' + (p + j * cell) + '" style="stroke:' + C.mid + ';stroke-width:0.8"/>';
+      return svg(w + 2 * p, h + 2 * p, s);
+    }
+    var fam = function (c) { return String((c && c.family) || ""); }, nm = function (c) { return String((c && c.name) || "").trim(); };
+    // 1 · Shade the hundred: the card "¾ as percent" → an empty 10 × 10 square to shade, the percent to write
+    var PF = { "½": [1, 2, "one half"], "¼": [1, 4, "one fourth"], "¾": [3, 4, "three fourths"], "⅕": [1, 5, "one fifth"], "⅖": [2, 5, "two fifths"], "⅗": [3, 5, "three fifths"], "⅘": [4, 5, "four fifths"],
+      "⅒": [1, 10, "one tenth"], "³⁄₁₀": [3, 10, "three tenths"], "⁷⁄₁₀": [7, 10, "seven tenths"], "⁹⁄₁₀": [9, 10, "nine tenths"] };
+    mpAddKind({ id: "pgrid", tag: "💯 Shade 100", form: "show", strands: ["fractions"], stages: [8, 99],
+      value: function (c) { var m = /^(.+) as percent$/.exec(nm(c)), f = m && PF[m[1]]; return (f && /^(Halves & fourths|Fifths & tenths)$/.test(fam(c))) ? { f: m[1], n: f[0], d: f[1] } : null; },
+      build: function (v, info, rnd, C) {
+        var pc = 100 * v.n / v.d;
+        return { ask: 'Shade <b class="mp-num">' + v.f + '</b> of the hundred square. What percent is that?',
+          say: "Shade " + PF[v.f][2] + " of the hundred square. What percent is that? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + grid(10, 10, 12, C) + eq([v.f, "=", null, "%"], C, 64) + '</div>',
+          guide: pc + " of the 100 small squares shaded, so " + v.f + " = " + pc + "%. An easy way: cut the square into " + v.d + " equal parts and shade " + v.n + ".",
+          size: "l", shows: [] };
+      } });
+    // 2 · Square it: the card "6²" → grid paper to draw the 6 by 6 square on, the count to write
+    mpAddKind({ id: "sqr", tag: "⬛ Square it", form: "make", strands: ["beyond"], stages: [8, 99],
+      value: function (c) { var m = /^(\d+)²$/.exec(nm(c)), n = m ? +m[1] : 0; return (fam(c) === "Squares to 15²" && n >= 2 && n <= 9) ? n : null; },
+      build: function (n, info, rnd, C) {
+        return { ask: 'Draw a <b class="mp-num">' + n + '</b> by <b class="mp-num">' + n + '</b> square on the grid. How many small squares?',
+          say: "Draw a " + n + " by " + n + " square on the grid. How many small squares are inside it? Write it in the box.",
+          work: '<div class="mp-art mp-pair">' + grid(14, 9, 13, C) + eq([n + "²", "=", null], C, 64) + '</div>',
+          guide: n + " rows of " + n + ": " + (n * n) + " small squares (" + n + "² = " + (n * n) + "). A square number is a square you can really draw.",
+          size: "l", shows: [] };
+      } });
+    // 3 · Rectangle test: the card "Prime? 15" → can that many small squares make a rectangle with more than one row?
+    var NOTP = { 9: [3, 3], 15: [3, 5], 21: [3, 7], 27: [3, 9], 33: [3, 11], 39: [3, 13], 49: [7, 7], 51: [3, 17], 57: [3, 19], 91: [7, 13] };
+    mpAddKind({ id: "prime", tag: "🧱 Rectangle test", form: "explain", strands: ["beyond"], stages: [8, 99],
+      value: function (c) { var m = /^Prime\? (\d+)$/.exec(nm(c)), n = m ? +m[1] : 0; return (fam(c) === "Prime or not?" && (NOTP[n] || (n >= 5 && n <= 47))) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var f = NOTP[n], yn = txt(2, 30, "yes", 22, C, "start") + txt(2, 72, "no", 22, C, "start");
+        return { ask: 'Can <b class="mp-num">' + n + '</b> squares make a rectangle with 2 rows or more?',
+          say: "Try to outline a rectangle made of exactly " + n + " small squares, with more than one row. Can you do it? Circle yes or no.",
+          work: '<div class="mp-art mp-pair">' + grid(20, 7, 13, C) + svg(46, 92, yn) + '</div>',
+          guide: f ? "Yes: " + f[0] + " rows of " + f[1] + " (" + f[0] + " × " + f[1] + " = " + n + "), so " + n + " is not prime."
+            : "No: " + n + " only makes one row of " + n + ", so " + n + " is prime. Trying 2 rows, then 3, and coming up one short or one over is the work.",
+          size: "m", shows: [] };
+      } });
+    // 4 · The long way: the card "2⁵" / "4³" / "10⁴" → one box for each factor, then the answer box
+    var SUPN = { "³": 3, "⁴": 4, "⁵": 5, "⁶": 6 };
+    mpAddKind({ id: "pow", tag: "✖️ The long way", form: "make", strands: ["beyond"], stages: [8, 99],
+      value: function (c) {
+        var m = /^(\d+)([³⁴⁵⁶])$/.exec(nm(c)), b = m ? +m[1] : 0, e = m ? SUPN[m[2]] : 0, F = fam(c);
+        return (m && ((F === "Cubes to 5³" && e === 3 && b >= 2 && b <= 5) || (F === "Powers of 10 & 2" && (b === 10 || b === 2)))) ? { p: m[0], b: b, e: e } : null;
+      },
+      build: function (v, info, rnd, C) {
+        var tok = [], all = [];
+        for (var i = 0; i < v.e; i++) { if (i) tok.push("×"); tok.push(null); all.push(v.b); }
+        var r = Math.pow(v.b, v.e).toLocaleString("en-US");
+        return { ask: 'Write <b class="mp-num">' + v.p + '</b> the long way. Then work it out.',
+          say: "Write " + v.b + " to the power of " + v.e + " the long way, as a times problem. Then work it out.",
+          work: '<div class="mp-art mp-pair">' + eq(tok, C, 44) + eq(["=", null], C, 130) + '</div>',
+          guide: all.join(" × ") + " = " + r + ". The small " + v.e + " says how many " + v.b + "s are multiplied. Watch for " + v.b + " × " + v.e + " (" + (v.b * v.e) + ") instead.",
+          size: "s", shows: [] };
+      } });
+    // 5 · Below zero: the card "−3 + 7" → a −10 to 10 line, every number labelled; the child draws the hops and circles the landing
+    mpAddKind({ id: "ihop", tag: "🐸 Below zero", form: "place", strands: ["beyond"], stages: [8, 99],
+      value: function (c) {
+        var m = /^(−?\d+) ([+−]) (?:\((−\d+)\)|(\d+))$/.exec(nm(c)); if (!m || fam(c) !== "Integer signs") return null;
+        var num = function (s) { return s.charAt(0) === "−" ? -parseInt(s.slice(1), 10) : parseInt(s, 10); };
+        var x = num(m[1]), y = num(m[3] || m[4]), r = m[2] === "+" ? x + y : x - y;
+        return (y !== 0 && Math.abs(x) <= 10 && Math.abs(r) <= 10) ? { t: m[0], x: x, op: m[2], y: y } : null;
+      },
+      build: function (v, info, rnd, C) {
+        var sh = function (n) { return n < 0 ? "−" + (-n) : String(n); }, wd = function (n) { return n < 0 ? "negative " + (-n) : String(n); };
+        var r = v.op === "+" ? v.x + v.y : v.x - v.y, right = r > v.x, k = Math.abs(v.y), L = 560, p = 24, step = L / 20, y0 = 26, s = "";
+        s += '<line x1="' + p + '" y1="' + y0 + '" x2="' + (p + L) + '" y2="' + y0 + '" style="stroke:' + C.dark + ';stroke-width:3;stroke-linecap:round"/>';
+        for (var i = -10; i <= 10; i++) {
+          var x = p + (i + 10) * step;
+          s += '<line x1="' + x + '" y1="' + (y0 - (i ? 8 : 12)) + '" x2="' + x + '" y2="' + (y0 + (i ? 8 : 12)) + '" style="stroke:' + C.dark + ';stroke-width:' + (i ? 2 : 3) + '"/>' + txt(x, y0 + 28, sh(i), 13, C);
+        }
+        return { ask: 'Show <b class="mp-num">' + v.t + '</b> with hops. Circle where you land.',
+          say: "Show " + wd(v.x) + (v.op === "+" ? " plus " : " minus ") + wd(v.y) + " with hops on the line. Start at " + wd(v.x) + ". Circle where you land.",
+          work: '<div class="mp-art">' + svg(L + 2 * p, 60, s) + '</div>',
+          guide: v.t + " = " + sh(r) + ": " + k + " hop" + (k > 1 ? "s" : "") + " to the " + (right ? "right" : "left") + " from " + sh(v.x) + ", landing on " + sh(r) + "." +
+            (v.y < 0 ? (v.op === "+" ? " Adding a negative hops left." : " Taking away a negative hops right.") : ""),
+          size: "s", shows: [] };
+      } });
+    // 6 · Unit table: the card "Inches in a foot" → 1, 2, 3, 4 of the big unit printed, the small unit's row empty
+    var UT = { "Inches in a foot": [12, "feet"], "Feet in a yard": [3, "yards"], "Inches in a yard": [36, "yards"], "Fluid ounces in a cup": [8, "cups"], "Cups in a pint": [2, "pints"],
+      "Pints in a quart": [2, "quarts"], "Cups in a quart": [4, "quarts"], "Quarts in a gallon": [4, "gallons"], "Cups in a gallon": [16, "gallons"], "Ounces in a pound": [16, "pounds"],
+      "Pounds in a ton": [2000, "tons"], "Meters in a kilometer": [1000, "kilometers"], "Centimeters in a meter": [100, "meters"], "Millimeters in a meter": [1000, "meters"],
+      "Milliliters in a liter": [1000, "liters"], "Grams in a kilogram": [1000, "kilograms"] };
+    mpAddKind({ id: "utab", tag: "📐 Unit table", form: "make", strands: ["measure"], stages: [8, 99],
+      value: function (c) { return (UT[nm(c)] && /^(Customary units|Metric)$/.test(fam(c))) ? nm(c) : null; },
+      build: function (name, info, rnd, C) {
+        var U = UT[name], small = name.slice(0, name.indexOf(" in ")).toLowerCase(), lw = 150, bw = 92, h = 38, s = "", all = [];
+        s += txt(lw - 12, 27, U[1], 16, C, "end") + txt(lw - 12, h + 27, small, 16, C, "end");
+        for (var i = 0; i < 4; i++) {
+          s += box(lw + i * bw, 3, bw - 8, h - 6, C) + txt(lw + i * bw + (bw - 8) / 2, 28, i + 1, 20, C) + box(lw + i * bw, h + 3, bw - 8, h - 6, C);
+          all.push((U[0] * (i + 1)).toLocaleString("en-US"));
+        }
+        return { ask: 'How many <b class="mp-word">' + small + '</b>? Fill in the table.',
+          say: "How many " + small + " in 1, 2, 3 and 4 " + U[1] + "? Fill in the table.",
+          work: '<div class="mp-art">' + svg(lw + 4 * bw, 2 * h, s) + '</div>',
+          guide: all.join(", ") + ". " + name + ": " + all[0] + ", so each box is " + all[0] + " more than the one before.",
+          size: "m", shows: [] };
+      } });
+  })();
+  // NB_MP_BEYOND_END
   // NB_READPLAY_START — 📖 the weekly "Reading play" page (Pre-K / K): this week's letter teams and word families, from the kid's own
   // drill cards. Andrew's ask 2026-12-13 (the letters path past letter sounds: "combo letters that make sounds" in Logic of English's
   // order, and word families in Beyond the Page's order, "a separate one that could run at the same time or separately"). A kid with
@@ -9203,7 +9354,7 @@ ${luFooter("Howe Academy · Lucy Howe · " + lvG("1st Grade"), weekDates)}
 </div>`;
   }
 
-  function luPageMonths(weekNum, weekDates, currentMonth) {
+  function luPageMonths(weekNum, weekDates, currentMonth, calAsks) {   // NB_CALPATH: calAsks = her Calendar drill questions (none → the page as before)
     var band = { Winter: ["{{lu:winterBg}}", "{{lu:winterLine}}", "{{lu:winterInk}}"], Spring: ["{{lu:springBg}}", "{{lu:springLine}}", "{{lu:springInk}}"], Summer: ["{{lu:summerBg}}", "{{lu:summerLine}}", "{{lu:summerInk}}"], Fall: ["{{lu:fallBg}}", "{{lu:fallLine}}", "{{lu:fallInk}}"] };
     var cur = String(currentMonth || "").trim().toLowerCase();
     var rows = SEASONS.map(function (s) {
@@ -9222,7 +9373,7 @@ ${luStdHeader("Howe Academy · " + lvG("1st Grade") + " · Calendar", "Months of
     <div class="mood-label">🎵 Sing: "January, February, March, April…" &nbsp;⭐ = this month</div>
     <div style="font-size:11px;font-weight:700;color:var(--lu-mid);">🎂 circle your birthday month!</div>
   </div>
-  ${rows}
+  ${rows}${luCalAskHtml(calAsks)}
 </div>
 ${luFooter("Howe Academy · Lucy Howe · Calendar", weekDates)}
 </div>`;
@@ -10684,7 +10835,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
 
     var parts = [];
     parts.push(nbTag(ctx, luPageWeeklyReview(wn, weekDates, days, dates, tasks, prevStats, pace, focus), days[0] || "monday", "Week overview"));   // NBT_TODAY: each page's day + name (tablet only)
-    if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth), "months", "Months of the Year"));
+    if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
     if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, UNIT_INSERT_THEMES.lucy)).forEach(function (p) { parts.push(p); }); });
@@ -11334,7 +11485,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         '<div style="min-width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><div style="font-size:32px;line-height:1;">' + s[1] + '</div><div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:700;color:' + c[2] + ';">' + s[0] + '</div></div>' +
         '<div style="flex:1;display:flex;gap:8px;">' + cards + '</div></div>';
     }).join("\n");
-    var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + lbLv(o.band).small + 'px;font-weight:700;color:' + LB_INK + ';"><span>🎵 Sing: “January, February, March, April…” &nbsp;⭐ = this month</span><span style="color:' + lbT().GM + ';">🎂 Circle your birthday month!</span></div>') + '\n' + rows + '\n';
+    var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + lbLv(o.band).small + 'px;font-weight:700;color:' + LB_INK + ';"><span>🎵 Sing: “January, February, March, April…” &nbsp;⭐ = this month</span><span style="color:' + lbT().GM + ';">🎂 Circle your birthday month!</span></div>') + '\n' + rows + '\n' +
+      ((o.calAsks && o.calAsks.length) ? lbCard(lbLabel("From my Calendar drill — write the answer") + o.calAsks.map(function (q) {   // NB_CALPATH
+        return '<div style="display:flex;align-items:flex-end;gap:8px;font-size:' + lbLv(o.band).small + 'px;font-weight:600;color:' + LB_INK + ';padding:5px 0;">' + lbEsc(q) + '<span style="flex:1;border-bottom:2px solid ' + lbT().GM + ';height:20px;"></span></div>'; }).join("")) + '\n' : "");
     return lbPage("Months of the Year — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Months of the Year", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Months of the Year", "Week " + o.wn]);
   }
   // 🙋 All About Me for the youngest band: name, address and the two phone numbers — shown (from the Notebook tab's personal info),
@@ -11398,7 +11551,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var xpDone = [], en0 = function (h) { return String(h).split("Howe Academy · ").join(""); };   // the shared pages' school word: the library notebook is any family's
     var L = lbLv(band), young = !!L.young, month = days.length ? monthFromDate(dates[days[0]] || "") : "";
     var words = (young && xp("myWords") && typeof luWordsWeek === "function") ? luWordsWeek(ctx, days.length) : null;   // the week's sight words (the drills' Sight Words cards, 🔁 the ones giving trouble), or null
-    if (xp("months")) { parts.push(nbTagXp(ctx, lbMonthsPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, month: month }), "months", "Months of the Year")); xpDone.push("Months of the Year"); }
+    if (xp("months")) { parts.push(nbTagXp(ctx, lbMonthsPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, month: month, calAsks: calAsk(ctx, 3, true) }), "months", "Months of the Year")); xpDone.push("Months of the Year"); }
     if (xp("thisMonth")) { var tm = lbThisMonthPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, dates: dates }); if (tm) { parts.push(nbTagXp(ctx, tm, "thisMonth", "This Month")); xpDone.push("This Month"); } }
     if (xp("allAboutMe")) { parts.push(nbTagXp(ctx, young ? lbAboutMeYoungPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, personal: ctx.personal }) : en0(enPageAllAboutMe(en, ctx.personal || null, wn)), "allAboutMe", "All About Me")); xpDone.push("All About Me"); }
     if (xp("moneyLife")) { parts.push(nbTagXp(ctx, en0(enPageMoneyLife(en, wn)), "moneyLife", "Money & Life Skills")); xpDone.push("Money & Life Skills"); }
