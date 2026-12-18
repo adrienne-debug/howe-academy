@@ -5,6 +5,7 @@
 "use strict";
 function out(s) {
   if (s.indexOf("// MOVEDTO_START") < 0) return s;
+  s = require("./goal_met_out.js").out(s);   // GOALMET (2026-12-17) changed a line this fixture looks for: it comes out first (a no-op once it is out)
   const a = s.indexOf("// MOVEDTO_START"), e = "// MOVEDTO_END\n", b = s.indexOf(e);
   if (b < a) throw new Error("moved_to_out: the block was not found whole");
   s = s.slice(0, a) + s.slice(b + e.length);
