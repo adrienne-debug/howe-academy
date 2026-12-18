@@ -32,7 +32,6 @@ function world(o) {
     momHere: () => o.mom !== false, _dryRun: () => !!o.dry, _haMastReady: o.ready !== false,
     firebase: { auth: () => ({ currentUser: o.signedOut ? null : { uid: "u" } }), storage: () => ({ ref: p => { calls.path = p; return ref; } }) },
     masteryData: o.md || MD, notebookSettings: o.nbs || NBS, ROSTER_DEF: [{ id: "julian", name: "Julian" }, { id: "lucy", name: "Lucy" }],
-    nsKidArea: (k, a) => (k === "julian" && a === "number" ? { stage: 3, stageLabel: "to 30", title: "Math Fluency Path", held: [] } : null),
     renderAll: () => { calls.renderAll++; },
     esc: s => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"),
     document: { getElementById: () => null }, navigator: {}, setInterval: () => { calls.timers++; return 1; }
@@ -89,7 +88,7 @@ const NBS = { julian: { numberCursor: { week: 16, from: 22, adv: 4 }, huge: "x".
     w.api.cvOn(); await new Promise(r => setTimeout(r, 5));
     const st = w.api.cvState();
     ok("Turn on sends one file to claudeView/progress.json as JSON", w.calls.put.length === 1 && w.calls.path === "claudeView/progress.json" && w.calls.put[0].fmt === "raw" && w.calls.put[0].meta.contentType === "application/json");
-    ok("the file is the build", JSON.parse(w.calls.put[0].s).kids.julian.decks.Numbers.count.learning === 1 && JSON.parse(w.calls.put[0].s).kids.julian.numStage.label === "to 30");
+    ok("the file is the build", JSON.parse(w.calls.put[0].s).kids.julian.decks.Numbers.count.learning === 1 && !("numStage" in JSON.parse(w.calls.put[0].s).kids.julian));
     ok("the link and the fingerprint are kept on this device only", st.on === true && /token=T/.test(st.url) && !!st.sig && Object.keys(w.ls).join() === "ha_claude_view");
     ok("the card shows the link, Copy, Send now and Turn off", /id="cv-link"/.test(w.api.cvCardHtml()) && /cvCopy\(\)/.test(w.api.cvCardHtml()) && /cvSendNow\(\)/.test(w.api.cvCardHtml()) && /cvOff\(\)/.test(w.api.cvCardHtml()));
     ok("nothing changed: the timer's send does nothing", (await w.api.cvSend(false)) === false && w.calls.put.length === 1);

@@ -39,7 +39,7 @@ const SHARED = ["_genCache", "printLog", "studyReview"];
 // ── 4. the groups ───────────────────────────────────────────────────────────────────────────────────────────────
 // these walk the roster THEMSELVES and read each kid's Mastery (every other "all the kids" answer is a caller looping
 // over a one-kid function — test_mastery_kid_view.js watches those at run time, screen by screen)
-const ROSTER_WALKERS = ["_renderMasteryInner", "cvNow", "digestGatherData", "draw", "haKeyHeal", "haKeyHealHTML", "masteryFromApp", "mlsNowHTML", "srRows", "suPlan"];
+const ROSTER_WALKERS = ["_renderMasteryInner", "digestGatherData", "draw", "haKeyHeal", "haKeyHealHTML", "masteryFromApp", "mlsNowHTML", "srRows", "suPlan"];
 // these take, hand on, replace or walk the WHOLE node
 const WHOLE = {
   "whole:assign": ["boot", "guestStart", "initFb", "setWalletScope"],

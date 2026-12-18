@@ -98258,7 +98258,8 @@ function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the fami
 //  • Never before the real drill data has arrived (_haMastReady) and never signed out, so an empty copy can't replace a good one.
 //  • What is in the file (cvBuild, pure): per kid, per deck, each card's prompt and where it stands (learning / practising with
 //    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
-//    saved places (numberCursor, letterCursor …); the Math Fluency Path stage. No PINs, keys, messages, points or photos.
+//    saved places (numberCursor, letterCursor …). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
+//    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
 const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
 let _cvMsg="", _cvBusy=false;
 function cvState(){ try{ const v=JSON.parse(HA_LS.getItem(CV_LS)||"null"); return (v&&typeof v==="object")?v:{}; }catch(e){ return {}; } }
@@ -98309,9 +98310,7 @@ function cvSig(body){
 }
 function cvNow(){
   const kids=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF.map(function(k){ return {id:k.id,name:k.name}; }):[];
-  const extra={};
-  kids.forEach(function(k){ try{ const K=(typeof nsKidArea==="function")?nsKidArea(k.id,"number"):null; if(K) extra[k.id]={numStage:{stage:K.stage,label:K.stageLabel||"",unit:K.title||""}}; }catch(e){} });
-  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,extra,new Date().toISOString());
+  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,{},new Date().toISOString());
 }
 function cvRedraw(){ try{ if(document.getElementById("cv-card")) renderAll(); }catch(e){} }   // only while the card is on screen
 // The one send. force = Mom's tap (skips "nothing changed" and the 10-minute gap). Resolves true when a file went up.
