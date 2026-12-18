@@ -111,7 +111,8 @@ ok(friends(deck(NB, "construction").student) === "🦁 🦫 🐾 🦒" && friend
 ok(friends(deck(NB, "shark").student) === friends(deck(OLD, "shark").student) && friends(NB.generate("kid9", base({ kidName: "Finn", notebookTheme: "shark" })).student) === "🦈 🐟 🐙 🐳" &&
    friends(NB.generate("kid9", base({ kidName: "Finn", notebookTheme: "dino" })).student) === "🦁 🦖 🦕 🦒", "the shark look already had its own sea friends and the dinosaur look's are its own — both unchanged");
 // the counting picture: construction still counts it, not the animal — same count, same planner rows
-const countRow = (h) => (h.match(/<div class="count-row[\s\S]*?<span class="lab"/g) || []).join("|");
+// PK_NUMFIT (2026-12-18, test_prek_num_fit.js): past 20 the words sit under the count row (<div class="lab pknf-lab">), so the row ends at either
+const countRow = (h) => (h.match(/<div class="count-row[\s\S]*?<(?:span class="lab"|div class="lab pknf-lab")/g) || []).join("|");
 const cnCtx = (extra) => base(Object.assign({ kidName: "Finn", notebookTheme: "construction", countEmoji: "🚒" }, extra || {}));
 ok([{}, { masteryItems: items }, { nbLevel: LEVELS[31], masteryItems: items }].every(x => { const [n, o] = both("kid9", cnCtx(x)); return countRow(n.student) === countRow(o.student) && /🚒/.test(countRow(n.student)); }),
   "the construction look still counts its counting picture (🚒 here) — the count is the same as before");
