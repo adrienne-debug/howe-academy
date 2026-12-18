@@ -2130,8 +2130,10 @@ or any of that. So that could be a really deep study." Test `test_animals_path.j
   Left out on purpose: animals with no clear home (dog, cat, rabbit, turtle, snake, penguin until there is an ice-and-snow home).
 - Pictures: `ANP_PIC` = the 16 stage-2 animals. `MAST_ANIMAL_EMOJI` is NOT changed (the built-in Animals list is its keys). Every
   picture rides the unit's own `visuals` ("Animals_Cow", "Animal Homes_Where does a cow live?"), which every card drawer already
-  reads through `mastGetVisual` — no picture hook in the drill. notebooks.js `JU_ANIMAL_EMOJI` got the path's animals it lacked
-  (15), so the animal of the day prints the animal, not the look's fallback (a dinosaur for Penguin, Turtle, Whale, Shark, Deer).
+  reads through `mastGetVisual` — no picture hook in the drill. notebooks.js `JU_ANIMAL_EMOJI` got the ten More-animals names it
+  lacked, so the animal of the day prints the animal, not the look's fallback (a dinosaur). Penguin, Turtle, Whale, Shark and
+  Deer (stage 1) still have no picture there and print the fallback, as before — Julian's pages are pinned byte for byte by
+  `test_prek_notebook_levels.js`; giving them a picture is a separate, asked-for change.
 - Drill: two hook lines in `buildSlideCard` — "tap to see the answer" and the back plain (no quote marks) for the two flip decks.
 - `UA_ATTACH.animals_path = { julian:{stage:2,fill:true} }` — he has all 17 animal-name cards (checked in the read-only view,
   2026-12-18), so (as with Colors) his plain join is closed and 🔗 Hook up puts him on More animals: writes enrolled + kidStage +

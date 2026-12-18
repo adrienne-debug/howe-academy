@@ -125,22 +125,23 @@ console.log("\n5. The notebook");
 { const load = (src) => { const win = {}; new Function("window", src)(win); return win.HoweNotebooks; };
   const a = NBSRC.indexOf("    // ANIMALSPATH (Andrew 2026-12-18"), e = NBSRC.indexOf("  };", a);
   const OLDNB = NBSRC.slice(0, a).replace(/fox: "🦊",\n$/, 'fox: "🦊"\n') + NBSRC.slice(e);
-  ok(a > 0 && !/ANIMALSPATH|parrot: /.test(OLDNB) && OLDNB.length < NBSRC.length && OLDNB.length > NBSRC.length - 900, "notebooks.js: one small ANIMALSPATH addition (fifteen animal pictures)");
+  ok(a > 0 && !/ANIMALSPATH|parrot: /.test(OLDNB) && OLDNB.length < NBSRC.length && OLDNB.length > NBSRC.length - 900, "notebooks.js: one small ANIMALSPATH addition (ten animal pictures)");
   const NB = load(NBSRC), OLD = load(OLDNB);
   const dates = { monday: "1", tuesday: "2", wednesday: "3", thursday: "4", friday: "5" };
   const gen = (L, items) => L.generate("julian", { weekNum: "week26", weekDates: "x", weekData: { dates, tasks: [] }, masteryItems: items });
-  const HAD = ["Lion", "Giraffe", "Dog", "Cat", "Elephant", "Bear", "Rabbit", "Fox", "Owl", "Horse", "Tiger", "Zebra"];
+  const HAD = SEVENTEEN;
   const base = HAD.map(n => ({ subject: "Animals", prompt: n, status: "active", tier: "weekly" }));
   const g1 = gen(NB, base), g0 = gen(OLD, base);
-  ok(g1.student === g0.student && g1.parent === g0.parent, "a kid whose animals all had a picture: the notebook prints exactly as before");
-  const nw = ["Penguin", "Cow", "Butterfly", "Shark"].map(n => ({ subject: "Animals", prompt: n, status: "introduction" }));
+  ok(g1.student === g0.student && g1.parent === g0.parent, "a kid with the 17 animal names: the notebook prints exactly as before");
+  const nw = ["Sheep", "Cow", "Butterfly", "Parrot"].map(n => ({ subject: "Animals", prompt: n, status: "introduction" }));
   const body = (x) => x.student.replace(/<style[\s\S]*?<\/style>/g, "");
   const n1 = body(gen(NB, nw)), n0 = body(gen(OLD, nw));
-  ok(["🐧", "🐮", "🦋", "🦈"].every(p => n1.indexOf(p) >= 0), "a kid on the path: the penguin, cow, butterfly and shark each print their own picture");
-  ok(["🐧", "🦋", "🦈"].every(p => n0.indexOf(p) < 0) && n0.split("🦕").length > n1.split("🦕").length, "…where before the penguin, butterfly and shark printed a dinosaur");
+  ok(["🐑", "🐮", "🦋", "🦜"].every(p => n1.indexOf(p) >= 0), "a kid on More animals: the sheep, cow, butterfly and parrot each print their own picture");
+  ok(["🐑", "🦋", "🦜"].every(p => n0.indexOf(p) < 0) && n0.split("🦕").length > n1.split("🦕").length, "…where before the sheep, butterfly and parrot printed a dinosaur");
   const lc = {}; Object.keys(w.MAST_ANIMAL_EMOJI).forEach(k => { lc[k.toLowerCase()] = w.MAST_ANIMAL_EMOJI[k]; }); Object.keys(w.ANP_PIC).forEach(k => { lc[k.toLowerCase()] = w.ANP_PIC[k]; });
   const m = /var JU_ANIMAL_EMOJI = \{([\s\S]*?)\n  \};/.exec(NBSRC)[1], nbPic = {}; m.replace(/"?([a-z-]+)"?: "([^"]+)"/g, (x, k, v) => { nbPic[k] = v; });
-  ok(SEVENTEEN.concat(MORE).every(n => nbPic[n.toLowerCase()] === lc[n.toLowerCase()]), "every animal in stages 1–2 has the same picture in the notebook as in the app", SEVENTEEN.concat(MORE).filter(n => nbPic[n.toLowerCase()] !== lc[n.toLowerCase()]));
+  const LEFT = ["Penguin", "Turtle", "Whale", "Shark", "Deer"];   // stage-1 animals the notebook never had a picture for: left as they print today (pinned by test_prek_notebook_levels)
+  ok(MORE.every(n => nbPic[n.toLowerCase()] === lc[n.toLowerCase()]) && SEVENTEEN.every(n => LEFT.indexOf(n) >= 0 ? !nbPic[n.toLowerCase()] : nbPic[n.toLowerCase()] === lc[n.toLowerCase()]), "every More-animals animal has the app's picture in the notebook; the 17 are as they were", MORE.filter(n => nbPic[n.toLowerCase()] !== lc[n.toLowerCase()]));
 }
 
 console.log("\n6. The fixture");

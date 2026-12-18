@@ -508,9 +508,9 @@
     tiger: "🐯", bear: "🐻", monkey: "🐵", zebra: "🦓", frog: "🐸",
     dog: "🐶", cat: "🐱", cow: "🐮", pig: "🐷", horse: "🐴",
     rabbit: "🐰", duck: "🦆", fish: "🐟", owl: "🦉", fox: "🦊",
-    // ANIMALSPATH (Andrew 2026-12-18, the Animals Path): every animal in its first two stages has its own picture here, so the
-    // animal of the day never prints a dinosaur for "Penguin". Same pictures as the app's (index.html MAST_ANIMAL_EMOJI / ANP_PIC).
-    penguin: "🐧", turtle: "🐢", whale: "🐳", shark: "🦈", deer: "🦌",
+    // ANIMALSPATH (Andrew 2026-12-18, the Animals Path's More animals stage): its animals that had no picture here get one, so
+    // the animal of the day never prints the look's fallback (a dinosaur) for "Sheep". Same pictures as index.html ANP_PIC.
+    // Names only — no page changes. (Penguin, Turtle, Whale, Shark and Deer still print the fallback, as before: his pick.)
     sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
   };
