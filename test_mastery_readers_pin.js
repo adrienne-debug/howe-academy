@@ -39,11 +39,11 @@ const SHARED = ["_genCache", "printLog", "studyReview"];
 // ── 4. the groups ───────────────────────────────────────────────────────────────────────────────────────────────
 // these walk the roster THEMSELVES and read each kid's Mastery (every other "all the kids" answer is a caller looping
 // over a one-kid function — test_mastery_kid_view.js watches those at run time, screen by screen)
-const ROSTER_WALKERS = ["_renderMasteryInner", "digestGatherData", "draw", "haKeyHeal", "haKeyHealHTML", "masteryFromApp", "mlsNowHTML", "srRows", "suPlan"];
+const ROSTER_WALKERS = ["_renderMasteryInner", "cvNow", "digestGatherData", "draw", "haKeyHeal", "haKeyHealHTML", "masteryFromApp", "mlsNowHTML", "srRows", "suPlan"];
 // these take, hand on, replace or walk the WHOLE node
 const WHOLE = {
   "whole:assign": ["boot", "guestStart", "initFb", "setWalletScope"],
-  "whole:alias": ["_gdMD", "_mldMD", "_mpMD", "cpPaceSumCore", "cpWatchSum", "cpWeekPub", "haKeyHeal", "haKeyHealHTML", "initFb", "mhqMigrationPreview", "picMoveScan"],
+  "whole:alias": ["_gdMD", "_mldMD", "_mpMD", "cpPaceSumCore", "cpWatchSum", "cpWeekPub", "cvNow", "haKeyHeal", "haKeyHealHTML", "initFb", "mhqMigrationPreview", "picMoveScan"],
   "whole:keys": ["digestFreezeIfNeeded", "mastMatchLogResult", "msaysSave", "mstAlertKids", "sprintLogResult", "srRows", "whichLogResult"]
 };
 const ROSTER_RE = /\bROSTER\b|\bKIDS\b|SCHOOL_KIDS|schoolKids\(|rosterKids|kidList|allKids|\bkids\.(forEach|map|filter|some)|Object\.keys\((M|md|masteryData)\.(history|studyLog|sprintLog|matchLog|gameLog|studyBack|retrievalPlan)/;
