@@ -2110,3 +2110,33 @@ on to the next things with that … maybe that is what colors make each color. I
   list; never a card. A Colors card the path doesn't have (a stray) refuses and writes nothing.
 - Not done: the notebook's Shape & Color box still shows one color of the day (a mixing box is the next slice); no reading of
   color words yet; `STARTER_HOWTO` has no "Colors" entry (a kid's own "say the color name" hint is unchanged).
+
+## ANIMALSPATH
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could
+continue all the way up until like middle school, where you even go as far as like the different species or the different families
+or any of that. So that could be a really deep study." Test `test_animals_path.js`; fixture `test_fixtures/animals_path_out.js`
+(opted into `control_chain.js`, "2026-12-18b" — it comes out before `colors_path_out.js`, whose drill lines it added to).
+
+- **animals_path** — a starter path (🐾 Animals Path, starterVer 1). Until now Animals was one flat list of 17 names (a flash deck +
+  the Pre-K notebook's animal of the day) with no unit behind it and nothing after it.
+- **ANP_STAGES** (after COLORSPATH_END, right above `STARTER_UNITS`): 1 **Animal names** (the same 17 as the built-in Animals
+  list), 2 **More animals** (16: farm, water, bugs, jungle) — both the **Animals** deck (flash) — 3 **Where animals live**
+  (**Animal Homes**, flip, 23 cards: farm, forest, grassland, ocean, jungle, pond) and 4 **Animal groups** (**Animal Groups**,
+  flip, 22 cards: what each of the six groups is, then which group an animal is in).
+- A home / group card's NAME is its question ("Where does a cow live?", "What kind of animal is an owl?", "What is a mammal?"),
+  so two decks never share a card name and a saved back (definitions are keyed by the card's name). The back is saved as the card's
+  definition by the stock enroll. Home cards come in mixed families ("Farm or forest?") so two in a row never share an answer.
+  Left out on purpose: animals with no clear home (dog, cat, rabbit, turtle, snake, penguin until there is an ice-and-snow home).
+- Pictures: `ANP_PIC` = the 16 stage-2 animals. `MAST_ANIMAL_EMOJI` is NOT changed (the built-in Animals list is its keys). Every
+  picture rides the unit's own `visuals` ("Animals_Cow", "Animal Homes_Where does a cow live?"), which every card drawer already
+  reads through `mastGetVisual` — no picture hook in the drill. notebooks.js `JU_ANIMAL_EMOJI` got the path's animals it lacked
+  (15), so the animal of the day prints the animal, not the look's fallback (a dinosaur for Penguin, Turtle, Whale, Shark, Deer).
+- Drill: two hook lines in `buildSlideCard` — "tap to see the answer" and the back plain (no quote marks) for the two flip decks.
+- `UA_ATTACH.animals_path = { julian:{stage:2,fill:true} }` — he has all 17 animal-name cards (checked in the read-only view,
+  2026-12-18), so (as with Colors) his plain join is closed and 🔗 Hook up puts him on More animals: writes enrolled + kidStage +
+  the 16 new names on his list; never a card. An Animals card the path doesn't have (a stray) refuses and writes nothing. His
+  Dinosaurs deck is not part of the path and is not looked at.
+- Not done (planned stages 5 and up): what animals eat, babies and life cycles, backbone or not, food chains and adaptations,
+  the classification ladder, orders and families, species and scientific names; a notebook box for homes / groups; an
+  ice-and-snow home.

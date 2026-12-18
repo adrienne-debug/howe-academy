@@ -507,7 +507,12 @@
     brachiosaurus: "🦕", dinosaur: "🦕", giraffe: "🦒", elephant: "🐘",
     tiger: "🐯", bear: "🐻", monkey: "🐵", zebra: "🦓", frog: "🐸",
     dog: "🐶", cat: "🐱", cow: "🐮", pig: "🐷", horse: "🐴",
-    rabbit: "🐰", duck: "🦆", fish: "🐟", owl: "🦉", fox: "🦊"
+    rabbit: "🐰", duck: "🦆", fish: "🐟", owl: "🦉", fox: "🦊",
+    // ANIMALSPATH (Andrew 2026-12-18, the Animals Path): every animal in its first two stages has its own picture here, so the
+    // animal of the day never prints a dinosaur for "Penguin". Same pictures as the app's (index.html MAST_ANIMAL_EMOJI / ANP_PIC).
+    penguin: "🐧", turtle: "🐢", whale: "🐳", shark: "🦈", deer: "🦌",
+    sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
+    butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
   };
 
   // Plain string (NOT a template with ${…}) so CSS braces stay literal.

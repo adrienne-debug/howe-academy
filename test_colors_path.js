@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/colors_path_out.js").out(HTML);
+const OLDHTML = require("./test_fixtures/colors_path_out.js").out(require("./test_fixtures/animals_path_out.js").out(HTML));   // ANIMALSPATH (newer) comes out first: it added to two of the drill lines this fixture looks for
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -67,7 +67,7 @@ ok(new Set(names).size === names.length && !col.cards.some(c => all.indexOf("Col
 const H = w.STARTER_HOWTO["Color Mixing"];
 ok(H && H.main.length <= 240 && H.kid.length <= 240 && !/\b(orange|green|purple|pink)\b/i.test(H.kid), "the mixing How-to fits the box and never says an answer to the kid", H && H.main.length);
 const old = boot(OLDHTML);
-ok(!old.STARTER_UNITS.colors_path && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "colors_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before");
+ok(!old.STARTER_UNITS.colors_path && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "colors_path" && k !== "animals_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before");
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }), "…and each one's record is unchanged");
 
 console.log("\n2. A new kid joins");

@@ -59184,6 +59184,8 @@ const STARTER_HOWTO={
   "Letter Teams":{main:"These letters make a sound together. Show the team; they say its sound \u2014 every sound, in order (ou: /ow/, /ō/, /o͞o/\u2026), not the letter names \u2014 then flip to check. Teams with the same sound (ai, ay) come together.",kid:"These letters make a sound together. What sound?"},   // LETTERTEAMS
   "Word Families":{main:"Read the ending together (\u201c-at says at\u201d). Then they read each word: the first sound, then the ending \u2014 c, at, cat. Point to each word. Stuck? Say the first sound and let them finish.",kid:"Read the family, then read every word!"},   // WORDFAMILIES
   "Color Mixing":{main:"Point to each color and name it together, then ask what the two make. They say it, then flip to check. Try it for real first with paint, crayons or colored water \u2014 seeing it happen is the lesson.",kid:"What do these two colors make?"},   // COLORSPATH
+  "Animal Homes":{main:"Name the animal together, then ask where it lives. They say it, then flip to check. Talk about why it lives there: what it eats, where it sleeps. Books, the zoo and the back yard all count.",kid:"Where does this animal live?"},   // ANIMALSPATH
+  "Animal Groups":{main:"Ask what kind of animal it is, then flip to check. Look for the clue together: fur, feathers, fins, scales, wet skin or six legs. A whale is a mammal: it breathes air and its babies drink milk.",kid:"What kind of animal is this?"},   // ANIMALSPATH
   "Shapes":{main:"He names the shape. Straight sides? Tap each side together to count them. Solid shapes: can you hold one like a ball or a box?",kid:"Name the shape! Count its sides."},
   // 🌍 GEOPATH (PLAN_geography_path §5.2 Stage 1 How-to; the other three in the same voice)
   "Continents":{main:"Show the shape; they say the continent. Point to the little globe: \u201cthat\u2019s where it is.\u201d Two at a time, no backs.",kid:"What continent is this?"},
@@ -59854,7 +59856,8 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
   letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
-  colors_path:{ julian:{stage:2,fill:true} } };   // COLORSPATH (Andrew 2026-12-18: he knows the color names → Light & dark)
+  colors_path:{ julian:{stage:2,fill:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names → Light & dark)
+  animals_path:{ julian:{stage:2,fill:true} } };   // ANIMALSPATH (2026-12-18: he has all 17 animal names as cards → More animals)
 function uaSpec(u,kid){ if(!u) return null; const t=(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)&&(UA_ATTACH[u.id]||UA_ATTACH[u.starter]); return (t&&t[kid])||(typeof geoAdoptSpec==="function"?geoAdoptSpec(u,kid):null)||(typeof usAdoptSpec==="function"?usAdoptSpec(u,kid):null); }   // 🏛🌐 GEOADOPT · 📜 USHIST: data-driven rows, no kid named · UAHOWE: UA_ATTACH = the Howe kids' rows, read only in the Howe family (her "Yes, fix it" 2026-12-03)
 function uaHooked(u,kid){ return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); }
 function uaLocked(u,kid){ return !!(uaSpec(u,kid)&&!uaHooked(u,kid)); }
@@ -60023,6 +60026,49 @@ function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
 function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
   return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
 // COLORSPATH_END
+// ANIMALSPATH_START — 🐾 Animals Path: the Animal of the Day grows into a path (Andrew's ask 2026-12-18: "I do like the animal of
+// the day continuing to grow, and I mean that could continue all the way up until like middle school, where you even go as far as
+// like the different species or the different families or any of that. So that could be a really deep study"). Until now Animals
+// was one flat list of 17 names with nowhere to go, and no unit behind the notebook's animal of the day (his rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). The first four stages:
+// 1 Animal names (the same 17 the Animals list always had), 2 More animals (farm, water, bugs, jungle) — both the "Animals" deck
+// (flash: the child names the picture) — then 3 Where animals live ("Animal Homes") and 4 Animal groups ("Animal Groups"), two
+// flip decks: the animal and a question on the front, the answer on the back, so the app never shows the answer before the child
+// says it. A home or group card only asks about an animal from stages 1–2. ANP_PIC = the stage-2 animals' pictures (the 17 keep
+// MAST_ANIMAL_EMOJI's); every card's picture rides the unit's own visuals. Later stages (what animals eat, life cycles, backbone
+// or not, classification, families, species) are planned, not built. More: NOTES_app_blocks.md § ANIMALSPATH.
+const ANP_PIC={Cow:"\u{1F42E}",Pig:"\u{1F437}",Sheep:"\u{1F411}",Chicken:"\u{1F414}",Duck:"\u{1F986}",Fish:"\u{1F41F}",Frog:"\u{1F438}",Dolphin:"\u{1F42C}",Octopus:"\u{1F419}",Crab:"\u{1F980}",Butterfly:"\u{1F98B}",Bee:"\u{1F41D}",Ant:"\u{1F41C}",Monkey:"\u{1F435}",Snake:"\u{1F40D}",Parrot:"\u{1F99C}"};
+const ANP_STAGES=[
+  {n:1,label:"Animal names",deck:"Animals",fams:[["At home & on the farm",["Dog","Cat","Rabbit","Horse"]],["Big wild animals",["Lion","Tiger","Elephant","Giraffe","Zebra"]],
+    ["Forest animals",["Bear","Fox","Owl","Deer"]],["Water & ice animals",["Penguin","Turtle","Whale","Shark"]]]},
+  {n:2,label:"More animals",deck:"Animals",fams:[["Farm animals",["Cow","Pig","Sheep","Chicken","Duck"]],["Water animals",["Fish","Frog","Dolphin","Octopus","Crab"]],
+    ["Bugs",["Butterfly","Bee","Ant"]],["Jungle animals",["Monkey","Snake","Parrot"]]]},
+  {n:3,label:"Where animals live",deck:"Animal Homes",fams:[
+    ["Farm or forest?",[["Cow","Farm"],["Bear","Forest"],["Pig","Farm"],["Fox","Forest"],["Horse","Farm"],["Owl","Forest"],["Sheep","Farm"],["Deer","Forest"],["Chicken","Farm"]]],
+    ["Grassland or ocean?",[["Whale","Ocean"],["Lion","Grassland"],["Shark","Ocean"],["Zebra","Grassland"],["Dolphin","Ocean"],["Giraffe","Grassland"],["Octopus","Ocean"],["Elephant","Grassland"],["Crab","Ocean"]]],
+    ["Jungle or pond?",[["Monkey","Jungle"],["Frog","Pond"],["Parrot","Jungle"],["Duck","Pond"],["Tiger","Jungle"]]]]},
+  {n:4,label:"Animal groups",deck:"Animal Groups",fams:[
+    ["The six groups",[["Mammal","Has fur or hair. Babies drink milk from their mother."],["Bird","Has feathers, wings and a beak. Lays eggs."],["Fish","Lives in water. Has fins, and gills to breathe."],
+      ["Reptile","Has dry, scaly skin. Most lay eggs on land."],["Amphibian","Starts life in water, then can live on land. Smooth, wet skin."],["Insect","Has six legs and three body parts."]],"what"],
+    ["Mammal or bird?",[["Dog","Mammal"],["Owl","Bird"],["Elephant","Mammal"],["Penguin","Bird"],["Whale","Mammal"],["Duck","Bird"]]],
+    ["Fish, reptile or amphibian?",[["Shark","Fish"],["Turtle","Reptile"],["Frog","Amphibian"],["Snake","Reptile"]]],
+    ["All six groups",[["Butterfly","Insect"],["Cow","Mammal"],["Bee","Insect"],["Parrot","Bird"],["Ant","Insect"],["Dolphin","Mammal"]]]]}];
+// An animal's picture: the 17 from MAST_ANIMAL_EMOJI, the stage-2 ones from ANP_PIC. "" for any other word.
+function anpPic(name){ const n=String(name||""); return ANP_PIC[n]||(typeof MAST_ANIMAL_EMOJI!=="undefined"&&MAST_ANIMAL_EMOJI[n])||""; }
+function _anpA(w){ return (/^[aeiou]/i.test(w)?"an ":"a ")+String(w).toLowerCase(); }
+// A home / group card's name is its question. [deck, name, back, the animal on the front ("" for a "What is a mammal?" card — a
+// family marked "what" asks what each group is; Fish is a group there and an animal in stage 2)]
+function _anpQ(st,c,what){ const an=(!what&&anpPic(c[0]))?c[0]:"";
+  return [st.deck, st.n===3?"Where does "+_anpA(c[0])+" live?":(an?"What kind of animal is "+_anpA(c[0])+"?":"What is "+_anpA(c[0])+"?"), c[1], an]; }
+function _anpDecks(){ const D={}, out=[]; let o=0;
+  ANP_STAGES.forEach(st=>{ if(!D[st.deck]){ D[st.deck]={ key:st.deck, mode:st.deck==="Animals"?"flash":"flip", introCap:2, groupBy:"family", cards:[] }; out.push(D[st.deck]); }
+    st.fams.forEach(([fam,cs,what])=>cs.forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,what); D[st.deck].cards.push({name:q[1],def:q[2],family:fam,stage:st.n,order:++o}); } else D[st.deck].cards.push({name:c,family:fam,stage:st.n,order:++o}); })); });
+  return out; }
+// The unit's own pictures: each stage-2 animal, and the animal a home / group card asks about (never its home or group).
+function _anpVisuals(){ const V={};
+  ANP_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,f[2]); if(q[3]) V[q[0]+"_"+q[1]]=anpPic(q[3]); } else if(ANP_PIC[c]) V[st.deck+"_"+c]=ANP_PIC[c]; })));
+  return V; }
+// ANIMALSPATH_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60052,6 +60098,11 @@ const STARTER_UNITS={
     desc:"The color names first, then light and dark (light blue, dark blue), then mixing \u2014 red and yellow make orange, white makes a color lighter, black makes it darker. Two new cards at a time. A mixing card shows two colors; the child says what they make, then flips to check. Best with real paint, crayons or colored water alongside.",
     stages:COLP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_colpDecks() }),
+  animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:1,   // 🐾 ANIMALSPATH
+    title:"Animals Path", emoji:"\u{1F43E}", nbInsert:false,   // drills; the notebook's animal of the day reads the Animals deck
+    desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. More stages are coming, up to classification, families and species.",
+    stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_anpDecks(), visuals:_anpVisuals() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
   us_path:fam=>usUnitRecord(fam),   // 🇺🇸 USPATH: with the paths; the cards come from us.js (a shell for the Add card until it loads; null for STARTERUP until then)
   blends_path:()=>({ id:"blends_path", starter:"blends_path", starterVer:1,   // 🧱 BLENDS
@@ -93991,7 +94042,7 @@ function _renderMasteryInner(el){
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
         if(typeof ftStripHtml==="function") c+=ftStripHtml({preK:typeof isPreK==="function"&&isPreK(masteryKid),mode:_catMode,rule:_ruleStyle,spell:_isSpell,rev:_faceRev,faceName:_faceName,back:_backText});   // 🐍 FACTMOM: a Pre-K kid's fact card — Hear it · Say it together · Ask
-        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
+        c+='<div class="mast-flip-hint">\u{1F4A1} tap to see '+(_faceName?'who this is':(_ruleStyle?'the rule':((_learnFlip||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Color Mixing")?'the answer':'definition')))+'</div>';   // 🔟 MFP_TENSONES: "the answer", as Number Sense
       }
       c+=_tallyH;
       c+='</div>';
@@ -94007,7 +94058,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       } else {
         { const _bpl=it.prompt.length; const _bfs=_bpl<=6?60:_bpl<=14?42:_bpl<=22?32:24; c+='<div class="mast-slide-img"><span style="font-size:'+_bfs+'px;font-weight:800;color:#7c3aed;word-break:break-word;max-width:100%">'+it.prompt+'</span></div>'; }
-        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((cat==="Color Mixing"&&typeof colpMixBack==="function"&&colpMixBack(it.prompt))||((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones")?_backText:'&ldquo;'+_backText+'&rdquo;')):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense · 🎨 COLORSPATH: a mixing card's back = the color it makes
+        if(!_faceName) c+='<div class="mast-flip-def">'+(_backText?((cat==="Color Mixing"&&typeof colpMixBack==="function"&&colpMixBack(it.prompt))||((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Animal Homes"||cat==="Animal Groups")?_backText:'&ldquo;'+_backText+'&rdquo;')):'<span style="color:#a78bfa;font-size:16px">no '+(_ruleStyle?'rule':'definition')+' yet</span>')+'</div>';   // 🔟 MFP_TENSONES: the back plain, as Number Sense · 🎨 COLORSPATH: a mixing card's back = the color it makes
         c+=_audBtn;
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to flip back</div>';
       }

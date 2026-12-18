@@ -55,7 +55,7 @@ function world(src, fam, kids) {
   Object.keys(w.STARTER_UNITS).forEach(id => { try { G.unitStudies[id] = w.STARTER_UNITS[id](); } catch (e) { /* a starter that needs more of the app is skipped the same way on both sides */ } });
   w.G = G; return w;
 }
-const PATHS = ["math_fluency_path", "letters_path", "shapes_path", "colors_path"];   // COLORSPATH (2026-12-18): Julian's Colors Path row is a Howe row too
+const PATHS = ["math_fluency_path", "letters_path", "shapes_path", "colors_path", "animals_path"];   // COLORSPATH · ANIMALSPATH (2026-12-18): Julian's Colors Path and Animals Path rows are Howe rows too
 const firstStage = (w, u) => { const s = w._ustStagesWithCards(u)[0]; return s ? s.n : null; };
 // Every answer the UNITATTACH gate gives, for every starter unit × kid, unhooked and hooked — as one JSON string.
 function answers(src, fam, kids) {
