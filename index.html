@@ -71332,6 +71332,15 @@ function pgSendPlan(kids,date,all){
     }); });
   return out;
 }
+// PLANSENT: would a Send of this date to this scope change nothing? Every kid's plan date is already this date and every
+// subject a Send writes already holds what it would write. A subject she adjusted afterwards (a week or two longer, a date of
+// its own, "No goal") is one a Send leaves alone, so it never makes the button ask again.
+function pgSent(scope,date){
+  try{ if(!_stayIso(date)) return false; const kids=pgKids(scope); if(!kids.length) return false;
+    if(!kids.every(function(k){ return pgPlan(k)===date; })) return false;
+    return pgSendPlan(kids,date).set.every(function(x){ return x.val===x.was; });
+  }catch(e){ return false; }
+}
 // one targeted multi-path update under curriculum (and the same leaves in memory); list = [{t, kid, sk, val}]
 function _pgWrite(list){
   if(!(typeof momHere==="function"&&momHere())||!(list||[]).length) return false;
@@ -71351,6 +71360,7 @@ function pgType(view,val){ pgDraft[view]=_stayIso(val)?String(val):""; pgAsk=nul
 function pgAskSend(view,scope){
   if(!(typeof momHere==="function"&&momHere())) return;
   const d=pgDraft[view]!==undefined?pgDraft[view]:_pgShown(view); if(!_stayIso(d)) return;
+  if(pgSent(scope,d)) return;   // PLANSENT: nothing to send
   pgAsk=(pgAsk&&pgAsk.view===view&&pgAsk.scope===scope)?null:{view:view,scope:scope,date:d,all:false};
   if(typeof renderAll==="function") renderAll();
 }
@@ -71425,8 +71435,12 @@ function pgHTML(view){
     h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:800;color:#0f766e">\u{1F3AF} Stay on track</span>';
     h+='<label style="display:flex;align-items:center;gap:6px;color:#334155">Goal date for '+(fam?'the plan':esc(who)+'\u2019s plan')+' <input type="date" aria-label="Goal date for the plan" value="'+esc(draft)+'" onchange="pgType('+Q(view)+',this.value)" style="padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif"></label>';
     const dis=ok?'':' disabled', op=ok?'':'opacity:.45;cursor:default;';
-    if(!fam) h+='<button'+dis+' onclick="pgAskSend('+Q(view)+','+Q(view)+')" style="'+btn+op+'border:none;background:#0f766e;color:#fff">Send to '+esc(who)+'\u2019s subjects</button>';
-    if(fam||all.length>1) h+='<button'+dis+' onclick="pgAskSend('+Q(view)+',\'__all\')" style="'+btn+op+'border:1.5px solid #0f766e;background:'+(fam?'#0f766e':'#fff')+';color:'+(fam?'#fff':'#0f766e')+'">Send to every kid</button>';
+    // PLANSENT (Andrew 2026-12-17, the day it shipped: "The send to every kid button, even after it's sent, it still looks like it
+    // needs to be sent again … gray it out if every subject is up to date … if things have been adjusted after that, then it
+    // still shouldn't want to revert that back"): a Send that would change nothing is a grey "✓ Sent …" (pgSent).
+    const sentOne=!fam&&pgSent(view,draft), sentAll=pgSent("__all",draft), grey='border:1.5px solid #e2e8f0;background:#f8fafc;color:#64748b;cursor:default;';
+    if(!fam) h+=sentOne?'<button disabled style="'+btn+grey+'">\u2713 Sent to '+esc(who)+'\u2019s subjects</button>':'<button'+dis+' onclick="pgAskSend('+Q(view)+','+Q(view)+')" style="'+btn+op+'border:none;background:#0f766e;color:#fff">Send to '+esc(who)+'\u2019s subjects</button>';
+    if(fam||all.length>1) h+=sentAll?'<button disabled style="'+btn+grey+'">\u2713 Sent to every kid</button>':'<button'+dis+' onclick="pgAskSend('+Q(view)+',\'__all\')" style="'+btn+op+'border:1.5px solid #0f766e;background:'+(fam?'#0f766e':'#fff')+';color:'+(fam?'#fff':'#0f766e')+'">Send to every kid</button>';
     h+='</div>';
     if(pgAsk&&pgAsk.view===view&&_stayIso(pgAsk.date)){
       const ks=pgKids(pgAsk.scope), p=pgSendPlan(ks,pgAsk.date,!!pgAsk.all);
