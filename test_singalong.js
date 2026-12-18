@@ -33,7 +33,7 @@ function world(o) {
     get innerHTML() { return this._html; }, remove() { delete els[this.id]; if (this.id === "sing-sheet") { delete els["sing-card"]; delete els["sing-box"]; } } });
   const mkBox = (h) => { const box = mkEl("sing-box"); const lines = [], bits = []; const re = /data-sing-line="(\d+)"|data-sing="(\d+)"/g; let m, cur = null;
     while ((m = re.exec(h))) { if (m[1] != null) { cur = { style: {}, offsetTop: 0, offsetHeight: 10, getAttribute: () => m0, _n: m[1] }; const n = m[1]; cur.getAttribute = () => n; lines.push(cur); }
-      else { const n = m[2], par = cur; bits.push({ style: {}, parentNode: par, getAttribute: () => n }); } }
+      else { const n = m[2], par = cur; bits.push({ style: {}, parentNode: par, getAttribute: (a) => a === "data-sing" ? n : null }); } }
     box.offsetTop = 0; box.clientHeight = 1000; box.bits = bits; box.lines = lines;
     box.querySelectorAll = (q) => q === "[data-sing]" ? bits : lines; return box; };
   const document = { getElementById: (id) => els[id] || null, createElement: () => mkEl(""), body: { appendChild: (e) => { els[e.id] = e; } },
@@ -44,9 +44,9 @@ function world(o) {
     createOscillator: () => { const x = { frequency: { value: 0 }, connect() {}, start(t) { x.at = t; }, stop(t) { x.end = t; x.stopped = (x.stopped || 0) + 1; } }; osc.push(x); return x; },
     createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }) };
   const window = o.noAudio ? {} : { AudioContext: function () {} };
-  const f = new Function("document", "window", "setTimeout", "unitStudies", "isPreK", "nbPlanKid", "bbAlarmCtx", "bbAudioUnlock", "keepScroll",
-    BLK + "\nreturn {SING_SONGS,SING_SLOW,singHz,singLines,singTimes,singSongsFor,singSongsForUnit,singBarBtn,singUnitHtml,singOpen,singClose,singPick,singSlow,singPlay,singStop,state:()=>singState};");
-  const S = f(document, window, (fn, ms) => { timers.push({ at: now + ms, fn }); }, o.units || {}, o.isPreK || (() => false), o.nbPlanKid || (() => false), ctx, () => {}, (sel, fn) => { S.kept = (S.kept || 0) + 1; fn(); });
+  const f = new Function("document", "window", "setTimeout", "unitStudies", "isPreK", "nbPlanKid", "bbAlarmCtx", "bbAudioUnlock", "keepScroll", "MAST_COLOR_MAP",
+    BLK + "\nreturn {SING_SONGS,SING_SLOW,singHz,singLines,singTimes,singSongsFor,singSongsForUnit,singBarBtn,singUnitHtml,singOpen,singClose,singPick,singSlow,singPlay,singStop,singHue,singInk,state:()=>singState};");
+  const S = f(document, window, (fn, ms) => { timers.push({ at: now + ms, fn }); }, o.units || {}, o.isPreK || (() => false), o.nbPlanKid || (() => false), ctx, () => {}, (sel, fn) => { S.kept = (S.kept || 0) + 1; fn(); }, o.colors);
   S.els = els; S.osc = osc;
   S.run = (ms) => { now += ms; timers.filter((t) => t.at <= now && !t.done).sort((a, b) => a.at - b.at).forEach((t) => { t.done = true; t.fn(); }); };
   return S;
@@ -70,12 +70,23 @@ ok("ABC: Twinkle Twinkle, note for note", tune("abc").join(" | ") === "C C G G A
 ok("ABC: the same notes as the 🚂 Train's song", (() => { const m = src.slice(src.indexOf("const TRAIN_SONG=["), src.indexOf("// ABCTRAIN_SONG_END")); const tr = []; m.replace(/\{s:"([^"]+)",n:"([A-G]4)",b:([\d.]+),k:"(\w)"\}/g, (_, s, n, b, k) => { if (k === "c") tr[tr.length - 1][1] += Number(b); else tr.push([n, Number(b)]); }); const me = [].concat.apply([], S.singLines(S.SING_SONGS[0])).map((x) => [x.n, x.b]); return JSON.stringify(tr) === JSON.stringify(me); })());
 ok("Days: Sunday to Saturday, twice", words("days").join(" ") === "Sunday Monday Tuesday Wednesday Thursday Friday Saturday Sunday Monday Tuesday Wednesday Thursday Friday Saturday");
 ok("Days: Clementine, note for note", tune("days").join(" | ") === "C C C G, E E E C | C E G G F E D | D E F F E D E C | C E D G, B, D C");
-ok("Months: January to December", words("months").join(" ") === "January February March April May June July August September October November December");
-ok("Months: Mary Had a Little Lamb (a note split where a month needs it)", tune("months").join(" | ") === "E D C D E E E E | D D D D E G G | E D C D E E E E | D D E D D C");
+ok("Months: January to December, then the closing line", words("months").filter((w) => w !== "and").join(" ") === "January February March April May June July August September October November December These are the months of the year!");
+ok("Months: the old counting tune (long month names said on one note, as the tune does), ending on the home note", tune("months").join(" | ") === "C C C C C C C C E G E C | D D D D B, D B, A, G, | C C C C C C E G G E | G F F E D D C" && /counting tune/.test(S.SING_SONGS[4].tune));
+ok("Months and counting: four beats a line (the last line three and a rest)", ["months", "count"].every((id) => S.singLines(S.SING_SONGS.find((s) => s.id === id)).map((ln) => ln.reduce((a, x) => a + x.b, 0)).join() === (id === "months" ? "4,4,4,3" : "4,4,4,4")));
 ok("Counting: one to ten", words("count").filter((w) => !/^(little|fingers|on|my|hands!)$/.test(w)).join(" ") === "One two three Four five six Seven eight nine Ten");
 ok("Counting: the old counting tune", tune("count").slice(0, 2).join(" | ") === "C C C C C C E G G E C | D D D D D D B, D D B, G,");
 ok("Colors: the Colors deck's eleven names, each one sung", (() => { const m = /const MAST_COLOR_MAP=\{([^}]+)\}/.exec(src)[1].split(",").map((p) => p.split(":")[0].toLowerCase()); const w = words("colors").map((x) => x.toLowerCase()); return m.length === 11 && m.every((c) => w.indexOf(c) >= 0); })());
 ok("Colors: Frère Jacques, note for note", tune("colors").join(" | ") === "C D E C C D E C | E F G E F G | G A G F E C G A G F E C | C G, C C G, C");
+
+{ const CM = {}; /const MAST_COLOR_MAP=\{([^}]+)\}/.exec(src)[1].split(",").forEach((p) => { const m = /^(\w+):"(#[0-9a-f]{6})"$/.exec(p); CM[m[1]] = m[2]; });
+  const C = world({ colors: CM, units: { colors_path: { id: "colors_path", enrolled: { a: true } }, letters_path: { id: "letters_path", enrolled: { a: true } } } });
+  const L = C.singLines(C.SING_SONGS[2]);
+  ok("Colors: a word's color is the app's own swatch, whole word (or + ange), any case; “and” has none", C.singHue(L[0], 0) === CM.Red && C.singHue(L[0], 2) === CM.Orange && C.singHue(L[0], 3) === CM.Orange && C.singHue(L[0], 1) === "" && C.singHue(L[3], 1) === "#ffffff");
+  ok("Colors: ink that reads on each swatch (dark on yellow and white, white on the rest)", C.singInk(CM.Yellow) === "#1f2937" && C.singInk(CM.White) === "#1f2937" && C.singInk(CM.Black) === "#ffffff" && C.singInk(CM.Blue) === "#ffffff" && C.singInk(CM.Purple) === "#ffffff");
+  C.singOpen("", "colors"); const h = C.els["sing-card"].innerHTML;
+  ok("Colors: every color word on the sheet wears its color; white has an edge you can see", Object.keys(CM).every((n) => h.indexOf("background:" + CM[n] + ";") > 0) && /background:#ffffff;[^"]*box-shadow:inset/.test(h) && (h.match(/data-sing-hue/g) || []).length === 28);
+  C.singOpen("", "abc"); ok("the other songs are drawn as before (no colors)", !/data-sing-hue/.test(C.els["sing-card"].innerHTML));
+  ok("without the app's color list the Color Song still draws, plain", (() => { const N = world({ units: {} }); N.singOpen("", "colors"); return !/data-sing-hue/.test(N.els["sing-card"].innerHTML) && N.els["sing-box"].bits.length > 20; })()); }
 
 console.log("(c) the link");
 const U = { letters_path: { id: "letters_path", starter: "letters_path", enrolled: { a: true, b: true, old: true }, kidStage: { a: { stage: 1 }, b: { stage: 3 }, old: { stage: 4 } } },

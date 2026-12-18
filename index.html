@@ -57712,13 +57712,15 @@ function nbtDateNow(doc,meta,day,now){
 // unit that is on for them):
 //   · 🔤 The ABC Song — a child on the Letters Path, stages 1–3 (the letters)
 //   · 🔢 Ten Little Fingers (counting 1–10) — a child on the Math Fluency Path, stages 1–2 (the numbers)
-//   · 🎨 The Color Song — a child on the Colors Path
+//   · 🎨 The Color Song — a child on the Colors Path. Each color word is shown in its own color, the app's Colors swatches (his
+//     ask the same day, after listening: "would be really cool if it actually showed those colors")
 //   · 📅 Days of the Week and 🗓 Months of the Year — a child on the Calendar Path (CALENDARPATH, merged 2026-12-18): the days from
 //     stage 1, the months from stage 3 (Months of the year) on — never ahead of the unit. A child who is not on that path yet and
 //     has a Pre-K notebook (its daily page has the day and the month) keeps both, so nothing waits on Mom adding the path
 // Words and tunes: traditional / public domain only. The ABC words are the traditional ones; the others are plain lists (the days,
-// the months, one to ten, the color names) set to an old tune — Twinkle Twinkle Little Star, Oh My Darling Clementine, Mary Had a
-// Little Lamb, the old "one little, two little" counting tune, Frère Jacques. No recording: the tune plays as soft WebAudio tones
+// the months, one to ten, the color names) set to an old tune — Twinkle Twinkle Little Star, Oh My Darling Clementine, the old
+// "one little, two little" counting tune (counting, and the months: his "a little hard … maybe there's a better tune" about the first
+// months tune, Mary Had a Little Lamb), Frère Jacques. No recording: the tune plays as soft WebAudio tones
 // (the same way as the 🚂 Train's finish), one note for each bit of a word, and that bit lights up on its note — the grown-up and
 // the child sing the words. No AudioContext → the words light up on the same clock, without sound.
 // WHERE: the tablet notebook's bar gets "🎵 Songs" when the child has at least one song (singBarBtn); a unit's page shows its
@@ -57741,7 +57743,7 @@ const SING_SONGS=[
     "Four:D4:.5 lit:D4:.25 -tle:D4:.25 five:D4:.5 lit:D4:.25 -tle:D4:.25 six:B3:.5 lit:D4:.25 -tle:D4:.25 fin:B3:.5 -gers:G3:.5",
     "Sev:C4:.25 -en:C4:.25 lit:C4:.25 -tle:C4:.25 eight:C4:.5 lit:C4:.25 -tle:C4:.25 nine:E4:.5 lit:G4:.25 -tle:G4:.25 fin:E4:.5 -gers:C4:.5",
     "Ten:G4:.5 lit:F4:.25 -tle:E4:.25 fin:D4:.5 -gers:D4:.5 on:C4:.5 my:B3:.5 hands!:C4:1"]},
-  {id:"colors",emoji:"\u{1F3A8}",title:"The Color Song",tune:"Fr\u00E8re Jacques (Are You Sleeping?)",unit:"colors_path",maxStage:9,beat:0.55,
+  {id:"colors",emoji:"\u{1F3A8}",title:"The Color Song",tune:"Fr\u00E8re Jacques (Are You Sleeping?)",unit:"colors_path",maxStage:9,beat:0.55,hues:true,
    tip:"Find something of each color while you sing.",lines:[
     "Red:C4:1 and:D4:1 or:E4:1 -ange:C4:1 red:C4:1 and:D4:1 or:E4:1 -ange:C4:1",
     "Yel:E4:1 -low:F4:1 green:G4:2 yel:E4:1 -low:F4:1 green:G4:2",
@@ -57753,18 +57755,22 @@ const SING_SONGS=[
     "Thurs:C4:.75 -day:E4:.25 Fri:G4:1 -day:G4:1 Sat:F4:.75 -ur:E4:.25 -day:D4:2",
     "Sun:D4:.75 -day:E4:.25 Mon:F4:1 -day:F4:1 Tues:E4:.75 -day:D4:.25 Wednes:E4:1 -day:C4:1",
     "Thurs:C4:.75 -day:E4:.25 Fri:D4:1 -day:G3:1 Sat:B3:.75 -ur:D4:.25 -day:C4:3"]},
-  {id:"months",emoji:"\u{1F5D3}\uFE0F",title:"Months of the Year",tune:"Mary Had a Little Lamb",unit:"calendar_path",minStage:3,cal:true,beat:0.5,
+  {id:"months",emoji:"\u{1F5D3}\uFE0F",title:"Months of the Year",tune:"the old \u201cone little, two little\u201d counting tune",unit:"calendar_path",minStage:3,cal:true,beat:0.95,
    tip:"Cheer when you reach this month.",lines:[
-    "Jan:E4:1 -u:D4:1 -ar:C4:1 -y:D4:1 Feb:E4:1 -ru:E4:1 -ar:E4:1 -y:E4:1",
-    "March:D4:1 A:D4:.5 -pril:D4:.5 May:D4:2 June:E4:1 Ju:G4:1 -ly:G4:2",
-    "Au:E4:1 -gust:D4:1 Sep:C4:1 -tem:D4:1 -ber:E4:1 Oc:E4:1 -to:E4:1 -ber:E4:1",
-    "No:D4:1 -vem:D4:1 -ber:E4:1 De:D4:1 -cem:D4:1 -ber:C4:3"]}
+    "Jan:C4:.25 -u:C4:.25 -ar:C4:.25 -y:C4:.25 Feb:C4:.25 -ru:C4:.25 -ar:C4:.25 -y:C4:.25 March:E4:.5 and:G4:.5 A:E4:.5 -pril:C4:.5",
+    "May:D4:.5 June:D4:.5 Ju:D4:.5 -ly:D4:.5 Au:B3:.5 -gust:D4:.5 Sep:B3:.25 -tem:A3:.25 -ber:G3:.5",
+    "Oc:C4:.25 -to:C4:.25 -ber:C4:.5 No:C4:.25 -vem:C4:.25 -ber:C4:.5 and:E4:.5 De:G4:.5 -cem:G4:.5 -ber:E4:.5",
+    "These:G4:.5 are:F4:.25 the:F4:.25 months:E4:.5 of:D4:.25 the:D4:.25 year!:C4:1"]}
 ];
 const SING_SLOW=1.45;   // 🐢 Slower: every beat this much longer
 let singState=null;   // {kid, ids:[song id], id, slow, playing, i, seq} — this device only, never saved
 let _singOsc=[];
 // PURE: a note name ("C4", "G3") → its pitch in Hz (A4 = 440)
 function singHz(n){ const m=/^([A-G])(\d)$/.exec(String(n||"")); if(!m) return 0; const st={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(Number(m[2])-4)*12-9; return Math.round(440*Math.pow(2,st/12)*100)/100; }
+// PURE-ish: the color a word of the Color Song names (the app's own Colors swatches), "" for any other word; and the ink that reads on it
+function singHue(ln,xi){ let a=xi; while(a>0&&ln[a].join) a--; let w=ln[a].s; for(let b=a+1;b<ln.length&&ln[b].join;b++) w+=ln[b].s;
+  try{ const M=(typeof MAST_COLOR_MAP!=="undefined"&&MAST_COLOR_MAP)||{}; return M[w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()]||""; }catch(e){ return ""; } }
+function singInk(hex){ const n=parseInt(String(hex).slice(1),16), l=(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255; return l>0.62?"#1f2937":"#ffffff"; }
 function singSong(id){ return SING_SONGS.find(s=>s.id===id)||null; }
 // PURE: a song's lines as notes — {s: the bit shown, n: the note, b: beats, join: carries on the word before}
 function singLines(song){ return ((song&&song.lines)||[]).map(l=>String(l).split(" ").filter(Boolean).map(tok=>{ const p=tok.split(":"), join=p[0].charAt(0)==="-"; return {s:join?p[0].slice(1):p[0],n:p[1],b:Number(p[2])||1,join:join}; })); }
@@ -57823,7 +57829,8 @@ function singDraw(top){
   const song=singSong(st.id); if(!song) return;
   const B="border-radius:12px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;";
   let i=0;
-  const words=singLines(song).map((ln,li)=>'<div data-sing-line="'+li+'" style="padding:5px 8px;border-radius:10px;margin:3px 0">'+ln.map(x=>{ const k=i++; return (x.join||!k?'':' ')+'<span data-sing="'+k+'" style="border-radius:7px;padding:1px 0">'+x.s+'</span>'; }).join("")+'</div>').join("");
+  const words=singLines(song).map((ln,li)=>'<div data-sing-line="'+li+'" style="padding:5px 8px;border-radius:10px;margin:3px 0">'+ln.map((x,xi)=>{ const k=i++, hue=song.hues?singHue(ln,xi):"", last=!(ln[xi+1]&&ln[xi+1].join);
+    return (x.join||!xi?'':' ')+'<span data-sing="'+k+'"'+(hue?' data-sing-hue="1"':'')+' style="'+(hue?'background:'+hue+';color:'+singInk(hue)+';padding:1px '+(last?'9px':'0')+' 1px '+(x.join?'0':'9px')+';border-radius:'+(x.join?'0':'9px')+' '+(last?'9px 9px':'0 0')+' '+(x.join?'0':'9px')+(hue==="#ffffff"?';box-shadow:inset 0 0 0 1.5px #cbd5e1':''):'border-radius:7px;padding:1px 0')+'">'+x.s+'</span>'; }).join("")+'</div>').join("");
   const html=
     '<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0"><span style="font-size:17px;font-weight:800;color:#0f172a;flex:1">\u{1F3B5} Sing along</span><button onclick="singClose()" style="'+B+'padding:7px 12px;border:1.5px solid #cbd5e1;background:#fff;font-size:14px">\u2715</button></div>'+
     (st.ids.length>1?'<div style="display:flex;gap:7px;flex-wrap:wrap;padding:10px 16px 0">'+st.ids.map(id=>{ const s=singSong(id), on=id===st.id; return '<button onclick="singPick(\''+id+'\')" style="'+B+'padding:8px 12px;font-size:13px;border:1.5px solid '+(on?'#7c3aed':'#cbd5e1')+';background:'+(on?'#ede9fe':'#fff')+';color:'+(on?'#5b21b6':'#1f2937')+'">'+s.emoji+' '+s.title+'</button>'; }).join("")+'</div>':'')+
@@ -57841,7 +57848,10 @@ function singDraw(top){
 function _singPaint(i){
   const box=(typeof document!=="undefined")?document.getElementById("sing-box"):null; if(!box) return;
   let line=-1;
-  Array.prototype.forEach.call(box.querySelectorAll("[data-sing]"),el=>{ const on=Number(el.getAttribute("data-sing"))===i; el.style.background=on?"#fde047":""; el.style.color=on?"#581c87":""; if(on) line=Number(el.parentNode.getAttribute("data-sing-line")); });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-sing]"),el=>{ const on=Number(el.getAttribute("data-sing"))===i;
+    if(el.getAttribute("data-sing-hue")) { el.style.outline=on?"5px solid #0f172a":""; el.style.outlineOffset=on?"3px":""; }   // a color word keeps its color; the note shows as a dark ring a little way off (it reads on yellow and on black)
+    else{ el.style.background=on?"#fde047":""; el.style.color=on?"#581c87":""; }
+    if(on) line=Number(el.parentNode.getAttribute("data-sing-line")); });
   Array.prototype.forEach.call(box.querySelectorAll("[data-sing-line]"),el=>{ const on=Number(el.getAttribute("data-sing-line"))===line; el.style.background=on?"#f5f3ff":"";
     if(on){ const top=el.offsetTop-box.offsetTop; if(top<box.scrollTop||top+el.offsetHeight>box.scrollTop+box.clientHeight) box.scrollTop=Math.max(0,top-8); } });
 }
