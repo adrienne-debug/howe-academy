@@ -8291,7 +8291,7 @@ ${extraStrip || ""}
   // a card's story as a clue: its name (each word of three letters or more) blanked out, one line's worth
   function ugClue(c) {
     var s = c.bio; c.name.split(/[^A-Za-z]+/).filter(function (p) { return p.length >= 3; }).forEach(function (p) { s = s.replace(new RegExp("\\b" + p + "(s|es)?\\b", "gi"), "_____"); });
-    s = s.replace(/\s+/g, " ").replace(/(_____ ?)+/g, "_____ ").trim();
+    s = s.replace(/\s+/g, " ").replace(/(_____ ?)+/g, "_____ ").replace(/_____ (?=[,.;:!?])/g, "_____").trim();
     if (s.length > 96) { s = s.slice(0, 96); s = s.slice(0, Math.max(40, s.lastIndexOf(" "))) + "…"; }
     return s;
   }
