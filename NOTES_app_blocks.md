@@ -2110,3 +2110,31 @@ on to the next things with that … maybe that is what colors make each color. I
   list; never a card. A Colors card the path doesn't have (a stray) refuses and writes nothing.
 - Not done: the notebook's Shape & Color box still shows one color of the day (a mixing box is the next slice); no reading of
   color words yet; `STARTER_HOWTO` has no "Colors" entry (a kid's own "say the color name" hint is unchanged).
+
+## CALENDARPATH
+
+(New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
+unit should be on, and everything should be running, and everything should be intertwined", and "calendar path you can kind of look
+at too the difference between Lucy's and Julian's, and then those should be linked up as well to Lucy's notebook". Test
+`test_calendar_path.js`; fixture `test_fixtures/calendar_path_out.js` (opted into `control_chain.js`, "2026-12-18b").
+
+- **calendar_path** — a starter path (📅 Calendar Path, starterVer 1). Until now the notebooks' calendar pages (Julian's Days &
+  Seasons and This Month, Lucy's Months of the Year and This Month, the daily pages' day / month / season strip) came from no
+  unit and had no drill.
+- **CALP_STAGES** (after COLORSPATH_END, right above `STARTER_UNITS`), built from `CALP_DAYS` / `CALP_MONTHS` / `CALP_SEASONS`:
+  1 **Days of the week** (say them, how many, what comes after), 2 **The four seasons** (say them, what comes after, clues),
+  3 **Months of the year** (say them, how many, first / last, what comes after), 4 **What comes before** (days, months),
+  5 **Months & seasons** (which season a month is in, the three months of a season, days / weeks in a year, the weekend),
+  6 **Days in a month & month numbers**, 7 **Short names** (Mon, Jan; May has none). 115 cards in one **Calendar** flip deck
+  (question = the card's name, answer = its definition, saved by the stock enroll). The seasons are the notebooks' own
+  (December–February = Winter).
+- Drill: one changed line — `_learnFlip` is also true for a Calendar flip card with a back, so the hint says "tap to see the
+  answer" and the back shows plain (not in quote marks). Side effect: the Calendar deck has no "reversed" second pass.
+- No `UA_ATTACH` row: nobody has calendar cards, so every kid joins the plain way and Mom picks the stage (Julian: stage 1;
+  Lucy: wherever she is, the months at stage 3 or the seasons' months at stage 5).
+- Notebook (notebooks.js **NB_CALPATH**): `calAsk(ctx, n, write)` = up to n questions from the child's Calendar cards that are
+  learning now (else the newest, as review); only the question is ever printed. Pre-K **Days & Seasons** prints two ("ask me, I
+  say the answer"); Lucy's **Months of the Year** and the library's **Months of the Year** print three with a line to write on
+  (the "Say …" / "Name the three …" cards are left off the writing lines). No Calendar cards → every page exactly as before.
+- Not done: This Month pages and the daily strip don't change with the stage yet; Kindergarten-band library notebooks have no
+  calendar page; the songs (Andrew's ask, tablet mode) are their own thread.

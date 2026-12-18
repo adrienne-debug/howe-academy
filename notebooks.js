@@ -1860,7 +1860,34 @@
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
-  function juPageDaysSeasons(weekNum, weekDates, cur, P) {
+  // NB_CALPATH_START — the calendar pages print the child's own 📅 Calendar Path questions (Andrew's rule 2026-12-18: "Everything
+  // that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined").
+  // The path is index.html CALENDARPATH: one "Calendar" flip deck, a question on the front. calAsk = up to n of the questions the
+  // child is LEARNING now (else the newest cards, as review), as plain text — only ever the question; the child gives the answer.
+  // write:true leaves out the "Say the days of the week" kind (nothing to write on a line). A child with no Calendar cards gets []
+  // and every page prints exactly as before. Three pages take it: Pre-K Days & Seasons (asked out loud), Lucy's Months of the
+  // Year and the library's Months of the Year (written on a line).
+  function calAsk(ctx, n, write) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    var cards = items.filter(function (it) { return it && String(it.subject || "").trim() === "Calendar" && String(it.prompt || "").trim() && !(write && /^(Say|Name) /.test(String(it.prompt).trim())); });
+    var learn = cards.filter(function (it) { return it.status === "introduction"; });
+    return (learn.length ? learn.slice(0, n) : cards.slice(-n)).map(function (it) { return String(it.prompt).trim(); });
+  }
+  function calEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function juCalAskHtml(asks) {
+    if (!asks || !asks.length) return "";
+    return '  <div style="flex-shrink:0;border:2px dashed var(--ju-light);border-radius:12px;padding:6px 14px;background:#fff;">\n' +
+      '    <div class="slabel">📅 From my Calendar drill — ask me, I say the answer</div>\n' +
+      asks.map(function (q) { return '    <div style="font-size:15px;font-weight:700;color:var(--ju-deep);line-height:1.35;">❓ ' + calEsc(q) + '</div>\n'; }).join("") + '  </div>\n';
+  }
+  function luCalAskHtml(asks) {
+    if (!asks || !asks.length) return "";
+    return '\n  <div class="card card-purple" style="flex-shrink:0;">\n    <div class="slabel">📅 From my Calendar drill — write the answer</div>\n' +
+      asks.map(function (q) { return '    <div class="lm-q">' + calEsc(q) + '<span class="blank" style="flex:1 1 90px;"></span></div>\n'; }).join("") + '  </div>';
+  }
+  // NB_CALPATH_END
+
+  function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     var dayCells = "";
@@ -1909,7 +1936,7 @@
       '    <div class="season-row" style="flex:1;">' + seasonCards + '</div>\n  </div>\n' +
       '  <div style="flex:0.85;display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:0;">\n' +
       '    <div class="slabel">☁️ Weather Words — point to today\'s sky</div>\n' +
-      '    <div class="wx-ref">' + wxChips + '</div>\n  </div>\n</div>\n' +
+      '    <div class="wx-ref">' + wxChips + '</div>\n  </div>\n' + juCalAskHtml(calAsks) + '</div>\n' +
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
@@ -2296,7 +2323,7 @@
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
     if (xpOn(ctx, "abc")) parts.push(nbTagXp(ctx, juPageAbc(weekNum, weekDates, coverWk ? { letters: (picks.letters || []).map(function (s) { return curWk.letters[s.idx]; }) } : cur, P), "abc", "ABC"));
-    if (xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageDaysSeasons(weekNum, weekDates, cur, P), "daysSeasons", "Days & Seasons"));
+    if (xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageDaysSeasons(weekNum, weekDates, cur, P, calAsk(ctx, 2)), "daysSeasons", "Days & Seasons"));
     if (xpOn(ctx, "thisMonth")) { var _jym = /\b(\d{4})\b/.exec(weekDates || ""); var _jmp = juPageMonth(weekNum, weekDates, dates, _jym ? _jym[1] : "", P); if (_jmp) parts.push(nbTagXp(ctx, _jmp, "thisMonth", "This Month")); }
     for (var i = 0; i < days.length; i++) {
       parts.push(nbTag(ctx, juPageDaily(weekNum, days[i], dates[days[i]] || "", i, curWk, juDayPick(curWk, picks, i),
@@ -9198,7 +9225,7 @@ ${luFooter("Howe Academy · Lucy Howe · " + lvG("1st Grade"), weekDates)}
 </div>`;
   }
 
-  function luPageMonths(weekNum, weekDates, currentMonth) {
+  function luPageMonths(weekNum, weekDates, currentMonth, calAsks) {   // NB_CALPATH: calAsks = her Calendar drill questions (none → the page as before)
     var band = { Winter: ["{{lu:winterBg}}", "{{lu:winterLine}}", "{{lu:winterInk}}"], Spring: ["{{lu:springBg}}", "{{lu:springLine}}", "{{lu:springInk}}"], Summer: ["{{lu:summerBg}}", "{{lu:summerLine}}", "{{lu:summerInk}}"], Fall: ["{{lu:fallBg}}", "{{lu:fallLine}}", "{{lu:fallInk}}"] };
     var cur = String(currentMonth || "").trim().toLowerCase();
     var rows = SEASONS.map(function (s) {
@@ -9217,7 +9244,7 @@ ${luStdHeader("Howe Academy · " + lvG("1st Grade") + " · Calendar", "Months of
     <div class="mood-label">🎵 Sing: "January, February, March, April…" &nbsp;⭐ = this month</div>
     <div style="font-size:11px;font-weight:700;color:var(--lu-mid);">🎂 circle your birthday month!</div>
   </div>
-  ${rows}
+  ${rows}${luCalAskHtml(calAsks)}
 </div>
 ${luFooter("Howe Academy · Lucy Howe · Calendar", weekDates)}
 </div>`;
@@ -10679,7 +10706,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
 
     var parts = [];
     parts.push(nbTag(ctx, luPageWeeklyReview(wn, weekDates, days, dates, tasks, prevStats, pace, focus), days[0] || "monday", "Week overview"));   // NBT_TODAY: each page's day + name (tablet only)
-    if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth), "months", "Months of the Year"));
+    if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
     if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
     (ctx.units || []).forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, wn, UNIT_INSERT_THEMES.lucy)).forEach(function (p) { parts.push(p); }); });
@@ -11329,7 +11356,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         '<div style="min-width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><div style="font-size:32px;line-height:1;">' + s[1] + '</div><div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:700;color:' + c[2] + ';">' + s[0] + '</div></div>' +
         '<div style="flex:1;display:flex;gap:8px;">' + cards + '</div></div>';
     }).join("\n");
-    var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + lbLv(o.band).small + 'px;font-weight:700;color:' + LB_INK + ';"><span>🎵 Sing: “January, February, March, April…” &nbsp;⭐ = this month</span><span style="color:' + lbT().GM + ';">🎂 Circle your birthday month!</span></div>') + '\n' + rows + '\n';
+    var body = lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + lbLv(o.band).small + 'px;font-weight:700;color:' + LB_INK + ';"><span>🎵 Sing: “January, February, March, April…” &nbsp;⭐ = this month</span><span style="color:' + lbT().GM + ';">🎂 Circle your birthday month!</span></div>') + '\n' + rows + '\n' +
+      ((o.calAsks && o.calAsks.length) ? lbCard(lbLabel("From my Calendar drill — write the answer") + o.calAsks.map(function (q) {   // NB_CALPATH
+        return '<div style="display:flex;align-items:flex-end;gap:8px;font-size:' + lbLv(o.band).small + 'px;font-weight:600;color:' + LB_INK + ';padding:5px 0;">' + lbEsc(q) + '<span style="flex:1;border-bottom:2px solid ' + lbT().GM + ';height:20px;"></span></div>'; }).join("")) + '\n' : "");
     return lbPage("Months of the Year — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Months of the Year", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Months of the Year", "Week " + o.wn]);
   }
   // 🙋 All About Me for the youngest band: name, address and the two phone numbers — shown (from the Notebook tab's personal info),
@@ -11393,7 +11422,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var xpDone = [], en0 = function (h) { return String(h).split("Howe Academy · ").join(""); };   // the shared pages' school word: the library notebook is any family's
     var L = lbLv(band), young = !!L.young, month = days.length ? monthFromDate(dates[days[0]] || "") : "";
     var words = (young && xp("myWords") && typeof luWordsWeek === "function") ? luWordsWeek(ctx, days.length) : null;   // the week's sight words (the drills' Sight Words cards, 🔁 the ones giving trouble), or null
-    if (xp("months")) { parts.push(nbTagXp(ctx, lbMonthsPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, month: month }), "months", "Months of the Year")); xpDone.push("Months of the Year"); }
+    if (xp("months")) { parts.push(nbTagXp(ctx, lbMonthsPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, month: month, calAsks: calAsk(ctx, 3, true) }), "months", "Months of the Year")); xpDone.push("Months of the Year"); }
     if (xp("thisMonth")) { var tm = lbThisMonthPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, dates: dates }); if (tm) { parts.push(nbTagXp(ctx, tm, "thisMonth", "This Month")); xpDone.push("This Month"); } }
     if (xp("allAboutMe")) { parts.push(nbTagXp(ctx, young ? lbAboutMeYoungPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, personal: ctx.personal }) : en0(enPageAllAboutMe(en, ctx.personal || null, wn)), "allAboutMe", "All About Me")); xpDone.push("All About Me"); }
     if (xp("moneyLife")) { parts.push(nbTagXp(ctx, en0(enPageMoneyLife(en, wn)), "moneyLife", "Money & Life Skills")); xpDone.push("Money & Life Skills"); }
