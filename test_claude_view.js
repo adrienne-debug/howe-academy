@@ -31,13 +31,13 @@ function world(o) {
     HA_LS: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
     momHere: () => o.mom !== false, _dryRun: () => !!o.dry, _haMastReady: o.ready !== false,
     firebase: { auth: () => ({ currentUser: o.signedOut ? null : { uid: "u" } }), storage: () => ({ ref: p => { calls.path = p; return ref; } }) },
-    masteryData: o.md || MD, notebookSettings: o.nbs || NBS, ROSTER_DEF: [{ id: "julian", name: "Julian" }, { id: "lucy", name: "Lucy" }],
+    unitStudies: { frogs: { title: "Frogs", enrolled: { lucy: true } } }, masteryData: o.md || MD, notebookSettings: o.nbs || NBS, ROSTER_DEF: [{ id: "julian", name: "Julian" }, { id: "lucy", name: "Lucy" }],
     renderAll: () => { calls.renderAll++; },
     esc: s => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"),
     document: { getElementById: () => null }, navigator: {}, setInterval: () => { calls.timers++; return 1; }
   };
   const names = Object.keys(W);
-  const api = new Function(...names, code + "\nreturn {cvStand,cvBuild,cvSig,cvNow,cvSend,cvOn,cvOff,cvSendNow,cvCardHtml,cvState,msg:()=>_cvMsg};")(...names.map(n => W[n]));
+  const api = new Function(...names, code + "\nreturn {cvUnits,cvStand,cvBuild,cvSig,cvNow,cvSend,cvOn,cvOff,cvSendNow,cvCardHtml,cvState,msg:()=>_cvMsg};")(...names.map(n => W[n]));
   return { api, calls, ls, W };
 }
 const MD = {
@@ -72,6 +72,18 @@ const NBS = { julian: { numberCursor: { week: 16, from: 22, adv: 4 }, huge: "x".
     ok("the fingerprint ignores the time stamp and sees a card change", api.cvSig(f) === api.cvSig(Object.assign({}, f, { at: "later" })) &&
       api.cvSig(f) !== api.cvSig(api.cvBuild(Object.assign({}, MD, { julian: MD.julian.slice(1) }), NBS, [{ id: "julian", name: "Julian" }], {}, "")));
   }
+  console.log("2b. cvUnits (pure): which units are on, and the stage");
+  {
+    const { api } = world();
+    const US = { math_fluency_path: { id: "math_fluency_path", title: "Math Fluency Path", enrolled: { julian: true }, kidStage: { julian: { stage: 2 } }, stages: [{ n: 1, label: "To 10" }, { n: 2, label: "To 20" }] },
+      colors_path: { title: "Colors Path", kidStage: { julian: { stage: 1 } } }, frogs: { title: "Frogs", enrolled: { lucy: true, julian: false } }, junk: null };
+    const U = api.cvUnits(US, [{ id: "julian" }, { id: "lucy" }]);
+    ok("enrolled with a stage: on, stage and its label", JSON.stringify(U.julian.units.find(u => u.id === "math_fluency_path")) === JSON.stringify({ id: "math_fluency_path", title: "Math Fluency Path", on: true, stage: 2, stageLabel: "To 20" }), U.julian.units);
+    ok("a stage but not enrolled: listed as not on", JSON.stringify(U.julian.units.find(u => u.id === "colors_path")) === JSON.stringify({ id: "colors_path", title: "Colors Path", on: false, stage: 1 }));
+    ok("a unit that is not his is not listed; another kid's is hers", U.julian.units.length === 2 && U.lucy.units.length === 1 && U.lucy.units[0].on === true);
+    ok("the build carries the list", api.cvBuild(MD, NBS, [{ id: "julian", name: "Julian" }], U, "").kids.julian.units.length === 2);
+    ok("no units at all: an empty list, no throw", JSON.stringify(api.cvUnits(null, [{ id: "julian" }])) === '{"julian":{"units":[]}}');
+  }
   console.log("3. off by default; Mom only");
   {
     const w = world();
@@ -88,6 +100,7 @@ const NBS = { julian: { numberCursor: { week: 16, from: 22, adv: 4 }, huge: "x".
     w.api.cvOn(); await new Promise(r => setTimeout(r, 5));
     const st = w.api.cvState();
     ok("Turn on sends one file to claudeView/progress.json as JSON", w.calls.put.length === 1 && w.calls.path === "claudeView/progress.json" && w.calls.put[0].fmt === "raw" && w.calls.put[0].meta.contentType === "application/json");
+    ok("the file carries the units", JSON.parse(w.calls.put[0].s).kids.lucy.units[0].title === "Frogs");
     ok("the file is the build", JSON.parse(w.calls.put[0].s).kids.julian.decks.Numbers.count.learning === 1 && !("numStage" in JSON.parse(w.calls.put[0].s).kids.julian));
     ok("the link and the fingerprint are kept on this device only", st.on === true && /token=T/.test(st.url) && !!st.sig && Object.keys(w.ls).join() === "ha_claude_view");
     ok("the card shows the link, Copy, Send now and Turn off", /id="cv-link"/.test(w.api.cvCardHtml()) && /cvCopy\(\)/.test(w.api.cvCardHtml()) && /cvSendNow\(\)/.test(w.api.cvCardHtml()) && /cvOff\(\)/.test(w.api.cvCardHtml()));
