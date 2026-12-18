@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/colors_path_out.js").out(require("./test_fixtures/animals_path_out.js").out(HTML));   // ANIMALSPATH (newer) comes out first: it added to two of the drill lines this fixture looks for
+const OLDHTML = require("./test_fixtures/colors_path_out.js").out(require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/singalong_out.js").out(HTML)));   // ANIMALSPATH (newer) comes out first: it added to two of the drill lines this fixture looks for · 🎵 SINGALONG (names colors_path) before both
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
