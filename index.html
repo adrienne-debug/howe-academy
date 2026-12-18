@@ -98302,7 +98302,7 @@ function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the fami
 //  • Never before the real drill data has arrived (_haMastReady) and never signed out, so an empty copy can't replace a good one.
 //  • What is in the file (cvBuild, pure): per kid, per deck, each card's prompt and where it stands (learning / practising with
 //    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
-//    saved places (numberCursor, letterCursor …). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
+//    saved places (numberCursor, letterCursor …); which units are on for the kid and the stage (CLAUDEVIEWUNITS). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
 //    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
 const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
 let _cvMsg="", _cvBusy=false;
@@ -98343,6 +98343,7 @@ function cvBuild(md,nbs,kids,extra,atIso){
     const ex=(extra&&extra[id])||{};
     out.kids[id]={name:String(k.name||id),decks:decks,deckSettings:deckSet,notebook:nb};
     if(ex.numStage) out.kids[id].numStage=ex.numStage;
+    if(Array.isArray(ex.units)) out.kids[id].units=ex.units;   // CLAUDEVIEWUNITS
   });
   return out;
 }
@@ -98352,9 +98353,29 @@ function cvSig(body){
   for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0;
   return s.length+":"+(h>>>0).toString(36);
 }
+// CLAUDEVIEWUNITS — which units are ON for each kid, and the stage (Andrew 2026-12-18: "Everything that he's learning in his
+// notebook should be tied to a unit, and the unit should be on"; the first copy showed the cards but not the units, so "is the
+// unit on for him?" could only be guessed). PURE; reads unitStudies, writes nothing. us = unitStudies, kids = [{id,name}]
+// → {kidId:{units:[{id,title,on,stage?,stageLabel?}]}} — a unit is listed for a kid who is enrolled or has a stage on it.
+function cvUnits(us,kids){
+  const out={};
+  (kids||[]).forEach(function(k){
+    if(!k||!k.id) return; const list=[];
+    Object.keys(us||{}).sort().forEach(function(uid){
+      const u=us[uid]; if(!u||typeof u!=="object") return;
+      const on=!!((u.enrolled||{})[k.id]), ks=(u.kidStage||{})[k.id];
+      if(!on&&!ks) return;
+      const row={id:String(u.id||uid),title:String(u.title||u.name||uid),on:on};
+      if(ks&&ks.stage!=null){ row.stage=ks.stage; const d=(u.stages||[]).find(function(x){ return x&&x.n===ks.stage; }); if(d&&d.label) row.stageLabel=String(d.label); }
+      list.push(row);
+    });
+    out[k.id]={units:list};
+  });
+  return out;
+}
 function cvNow(){
   const kids=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF.map(function(k){ return {id:k.id,name:k.name}; }):[];
-  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,{},new Date().toISOString());
+  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,cvUnits((typeof unitStudies!=="undefined"&&unitStudies)||{},kids),new Date().toISOString());
 }
 function cvRedraw(){ try{ if(document.getElementById("cv-card")) renderAll(); }catch(e){} }   // only while the card is on screen
 // The one send. force = Mom's tap (skips "nothing changed" and the 10-minute gap). Resolves true when a file went up.
