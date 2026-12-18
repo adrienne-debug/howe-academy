@@ -57713,7 +57713,9 @@ function nbtDateNow(doc,meta,day,now){
 //   · 🔤 The ABC Song — a child on the Letters Path, stages 1–3 (the letters)
 //   · 🔢 Ten Little Fingers (counting 1–10) — a child on the Math Fluency Path, stages 1–2 (the numbers)
 //   · 🎨 The Color Song — a child on the Colors Path
-//   · 📅 Days of the Week and 🗓 Months of the Year — a child with a Pre-K notebook (its daily page has the day and the month)
+//   · 📅 Days of the Week and 🗓 Months of the Year — a child on the Calendar Path (CALENDARPATH, merged 2026-12-18): the days from
+//     stage 1, the months from stage 3 (Months of the year) on — never ahead of the unit. A child who is not on that path yet and
+//     has a Pre-K notebook (its daily page has the day and the month) keeps both, so nothing waits on Mom adding the path
 // Words and tunes: traditional / public domain only. The ABC words are the traditional ones; the others are plain lists (the days,
 // the months, one to ten, the color names) set to an old tune — Twinkle Twinkle Little Star, Oh My Darling Clementine, Mary Had a
 // Little Lamb, the old "one little, two little" counting tune, Frère Jacques. No recording: the tune plays as soft WebAudio tones
@@ -57722,7 +57724,7 @@ function nbtDateNow(doc,meta,day,now){
 // WHERE: the tablet notebook's bar gets "🎵 Songs" when the child has at least one song (singBarBtn); a unit's page shows its
 // song(s) to everyone (singUnitHtml). One sheet over the page: pick a song, ▶ Play, 🐢 Slower, ■ Stop.
 // WRITES: nothing — no points, no log, no setting; the speed is this sheet's only. No names in this block.
-// A song: id, title, emoji, tune, unit (a starter unit's id) + maxStage, or cal:true (the Pre-K notebook's calendar), beat (seconds),
+// A song: id, title, emoji, tune, unit (a starter unit's id) + minStage / maxStage, cal:true (also the Pre-K notebook's calendar), beat (seconds),
 // tip (for the grown-up), lines. A line is notes "bit:note:beats"; "-bit" carries on the word before it.
 const SING_SONGS=[
   {id:"abc",emoji:"\u{1F524}",title:"The ABC Song",tune:"Twinkle, Twinkle, Little Star",unit:"letters_path",maxStage:3,beat:0.55,
@@ -57745,13 +57747,13 @@ const SING_SONGS=[
     "Yel:E4:1 -low:F4:1 green:G4:2 yel:E4:1 -low:F4:1 green:G4:2",
     "Blue:G4:.5 and:A4:.5 pur:G4:.5 -ple:F4:.5 pink:E4:1 brown:C4:1 blue:G4:.5 and:A4:.5 pur:G4:.5 -ple:F4:.5 pink:E4:1 brown:C4:1",
     "Black:C4:1 white:G3:1 gray:C4:2 black:C4:1 white:G3:1 gray:C4:2"]},
-  {id:"days",emoji:"\u{1F4C5}",title:"Days of the Week",tune:"Oh My Darling, Clementine",cal:true,beat:0.5,
+  {id:"days",emoji:"\u{1F4C5}",title:"Days of the Week",tune:"Oh My Darling, Clementine",unit:"calendar_path",cal:true,beat:0.5,
    tip:"Clap on today\u2019s day.",lines:[
     "Sun:C4:.75 -day:C4:.25 Mon:C4:1 -day:G3:1 Tues:E4:.75 -day:E4:.25 Wednes:E4:1 -day:C4:1",
     "Thurs:C4:.75 -day:E4:.25 Fri:G4:1 -day:G4:1 Sat:F4:.75 -ur:E4:.25 -day:D4:2",
     "Sun:D4:.75 -day:E4:.25 Mon:F4:1 -day:F4:1 Tues:E4:.75 -day:D4:.25 Wednes:E4:1 -day:C4:1",
     "Thurs:C4:.75 -day:E4:.25 Fri:D4:1 -day:G3:1 Sat:B3:.75 -ur:D4:.25 -day:C4:3"]},
-  {id:"months",emoji:"\u{1F5D3}\uFE0F",title:"Months of the Year",tune:"Mary Had a Little Lamb",cal:true,beat:0.5,
+  {id:"months",emoji:"\u{1F5D3}\uFE0F",title:"Months of the Year",tune:"Mary Had a Little Lamb",unit:"calendar_path",minStage:3,cal:true,beat:0.5,
    tip:"Cheer when you reach this month.",lines:[
     "Jan:E4:1 -u:D4:1 -ar:C4:1 -y:D4:1 Feb:E4:1 -ru:E4:1 -ar:E4:1 -y:E4:1",
     "March:D4:1 A:D4:.5 -pril:D4:.5 May:D4:2 June:E4:1 Ju:G4:1 -ly:G4:2",
@@ -57784,7 +57786,8 @@ function singCalKid(kid){ try{ return !!kid&&((typeof isPreK==="function"&&isPre
 // The songs linked to what this child is learning now (unit songs first, in the list's order)
 function singSongsFor(kid){
   if(!kid) return [];
-  return SING_SONGS.filter(s=>{ if(s.cal) return singCalKid(kid); const st=singUnitStage(kid,s.unit); return st>0&&st<=(s.maxStage||99); });
+  return SING_SONGS.filter(s=>{ const st=singUnitStage(kid,s.unit); if(st>0) return st>=(s.minStage||1)&&st<=(s.maxStage||99);   // on the unit: its stage decides
+    return !!s.cal&&singCalKid(kid); });   // not on the Calendar Path yet: the Pre-K notebook's own day and month
 }
 function singSongsForUnit(u){ return u?SING_SONGS.filter(s=>s.unit&&(u.id===s.unit||u.starter===s.unit)):[]; }
 // the tablet notebook's bar: "🎵 Songs" only for a child with a song

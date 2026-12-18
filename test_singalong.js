@@ -61,7 +61,7 @@ const tune = (id) => S.singLines(S.SING_SONGS.find((s) => s.id === id)).map((ln)
 S.SING_SONGS.forEach((s) => {
   const L = S.singLines(s), flat = [].concat.apply([], L);
   ok(s.id + ": every note is a real note with a length, every bit has text, no line starts mid-word", flat.length > 10 && flat.every((x) => S.singHz(x.n) > 150 && S.singHz(x.n) < 500 && x.b >= 0.25 && x.b <= 3 && /^[A-Za-z\u2019?!]+$/.test(x.s)) && L.every((ln) => !ln[0].join));
-  ok(s.id + ": a title, a tune, a tip, and one link (a unit or the calendar)", !!(s.title && s.tune && s.tip && s.emoji) && (!!s.unit !== !!s.cal));
+  ok(s.id + ": a title, a tune, a tip, and a unit it is linked to", !!(s.title && s.tune && s.tip && s.emoji && s.unit) && (!s.cal || s.unit === "calendar_path"));
   const T = S.singTimes(s), last = T[T.length - 1], len = last.t + last.d;
   ok(s.id + ": the clock runs in order, 12–40 s; 🐢 Slower is the same song × " + S.SING_SLOW, T.every((x, i) => x.i === i && (!i || Math.abs(x.t - (T[i - 1].t + T[i - 1].d)) < 0.002)) && len > 12 && len < 40 && Math.abs(S.singTimes(s, true)[T.length - 1].t - last.t * S.SING_SLOW) < 0.01, len);
 });
@@ -89,6 +89,13 @@ ok("an older child past the letters and the numbers: none", ids("old") === "");
 ok("a child with a Pre-K notebook and no units: the calendar songs only", ids("k") === "days,months");
 ok("not enrolled (false), no units, no kid: none", ids("off") === "" && ids("zz") === "" && ids("") === "");
 ok("a unit's page: its own song, by id or by starter; a unit with no song → nothing", W.singSongsForUnit(U.u9).map((s) => s.id).join() === "count" && W.singSongsForUnit(U.letters_path)[0].id === "abc" && W.singUnitHtml(U.other) === "" && /singOpen\(&#39;|singOpen\(''?,?'?|singOpen/.test(W.singUnitHtml(U.colors_path)) && /The Color Song/.test(W.singUnitHtml(U.colors_path)));
+{ const C = (st) => world({ units: { cp: { id: "cp", starter: "calendar_path", enrolled: { a: true }, kidStage: st ? { a: { stage: st } } : {} } }, isPreK: (k) => k === "a" || k === "p" });
+  const g = (st, k) => C(st).singSongsFor(k || "a").map((s) => s.id).join();
+  ok("on the Calendar Path, stage 1 or 2 (days, seasons): the days song only — the months wait for their stage, Pre-K notebook or not", g(1) === "days" && g(2) === "days" && g(0) === "days", [g(1), g(2), g(0)]);
+  ok("stage 3 (Months of the year) and on: both", g(3) === "days,months" && g(7) === "days,months");
+  ok("a Pre-K notebook child not on the path yet keeps both", g(1, "p") === "days,months");
+  ok("the Calendar Path's page shows both songs", C(1).singSongsForUnit({ id: "cp", starter: "calendar_path" }).map((s) => s.id).join() === "days,months");
+  ok("the stage numbers are the unit's own: 1 Days of the week, 3 Months of the year", /\{n:1,label:"Days of the week"/.test(src) && /\{n:3,label:"Months of the year"/.test(src)); }
 const btn = (l, fn) => "[" + l + "|" + fn + "]";
 ok("the tablet bar: 🎵 Songs for a child with a song, nothing otherwise", W.singBarBtn({ kid: "a" }, btn) === "[\u{1F3B5} Songs|singOpen('a')]" && W.singBarBtn({ kid: "old" }, btn) === "" && W.singBarBtn(null, btn) === "");
 
