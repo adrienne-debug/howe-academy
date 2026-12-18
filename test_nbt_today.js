@@ -83,8 +83,11 @@ FIX.forEach(([key, extra]) => {
 const T = k => pageTags(built[k]);
 const has = (k, name, day) => T(k).some(t => t.name === name && (day == null || t.day === day));
 ["lincoln", "ellis", "lucy", "julian", "caleb", "kidp#shark", "kidz"].forEach(k => {
-  ok(has(k, "🐍 Snakes", "friday") && T(k).filter(t => t.name === "🐍 Snakes").every(t => t.day === "friday") && T(k).filter(t => t.name === "🐍 Snakes").length >= 2,
-    k + ": the unit ticked Friday → all its pages (this week + the activity) say friday", T(k).filter(t => t.name === "🐍 Snakes").map(t => t.day).join(","));
+  // UNITPACK (2026-12-18): the three units' "this week" blocks share one page, named for all of them, on every day Mom ticked
+  // for any of them; the unit's own activity page keeps its own name and day
+  const snk = T(k).filter(t => t.name === "🐍 Snakes"), shared = T(k).filter(t => t.name === "📚 Unit studies");
+  ok(has(k, "🐍 Snakes", "friday") && snk.every(t => t.day === "friday") && snk.length >= 1 && shared.length === 1 && shared[0].day === "monday wednesday friday",
+    k + ": the unit ticked Friday → its activity page says friday, and the shared this-week page lists Friday with the other units' days", snk.concat(shared).map(t => t.name + "=" + t.day).join(","));
   ok(has(k, "🇺🇸 United States Path", "monday wednesday") && T(k).filter(t => t.name === "🇺🇸 United States Path").every(t => t.day === "monday wednesday"),
     k + ": the US Path (its stage page too) ticked Mon + Wed lists both days");
   ok(has(k, "🐞 Backyard Bugs", "week"), k + ": a unit with no day ticked → week (its cover page)");
