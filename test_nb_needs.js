@@ -43,10 +43,10 @@ const items = [
 ];
 const day = (res) => ({ items: Object.keys(res).map(id => ({ id, result: res[id] })) });
 const history = { kidx: {
-  "2026-11-02": day({ q: "m", red: "c" }),                       // 7th-newest → outside the 6-day window
-  "2026-11-03": day({ b: "~", n19: "s" }),
-  "2026-11-04": day({ sq: "m", red: "c" }),
-  "2026-11-05": day({ n20: "m" }),
+  "2026-11-02": day({ q: "m", red: "c" }),                       // NBMISSRULE: Q was missed here, then right on 3 separate days → behind it
+  "2026-11-03": day({ b: "~", n19: "s", q: "c" }),
+  "2026-11-04": day({ sq: "m", red: "c", q: "c" }),
+  "2026-11-05": day({ n20: "m", q: "c" }),
   "2026-11-06": day({ b: "~", rex: "m" }),
   "2026-11-09": { items: { 0: { id: "rex", result: "m" }, 1: { id: "red", result: "c" } } },   // items stored as an object
   "2026-11-10": day({ a: "m", n19: "c" })
@@ -77,19 +77,42 @@ function appCtx(opt) {
 }
 
 console.log("(a) recent misses = haNbContext's count");
-const CTXSNIP = slice(html, "  let mItems=(mastery[kid]||[]);", "    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:miss[it.id]||0}));\n  }catch(e){}");
-ok(/recentKeys=Object\.keys\(kh\)\.sort\(\)\.reverse\(\)\.slice\(0,6\)/.test(CTXSNIP) && /it\.result==="m"\|\|it\.result==="~"/.test(CTXSNIP), "haNbContext still counts \"m\"/\"~\" on the 6 newest day keys (the code sliced below)");
+const CTXSNIP = slice(html, "  let mItems=(mastery[kid]||[]);", "    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:nbMissFor(kid,it,miss)}));");
+const CTXEND = "\n  }catch(e){}";
+const MISSRULE = slice(html, "// NBMISSRULE_START", "// NBMISSRULE_END");   // NBMISSRULE 2026-12-18: the one count both sides call
+ok(/const miss=nbMissSince\(kh\);/.test(CTXSNIP) && /it\.result==="m"\|\|it\.result==="~"/.test(MISSRULE) && /NBMISS_RIGHT_DAYS=3, NBMISS_LOOK=30/.test(MISSRULE), "haNbContext counts through nbMissSince: \"m\"/\"~\" until right on 3 separate drill days, at most 30 drill days back");
 function ctxItems(its, hist, kid) {
   const g = { masteryData: { history: clone(hist) }, scHistoryFor: (h, k) => (h && h[k]) || {}, mastery: { [kid]: clone(its) }, kid: kid, out: null };
-  vm.createContext(g); vm.runInContext("(function(){" + CTXSNIP + "\n out=mItems; })()", g);
+  vm.createContext(g); vm.runInContext(MISSRULE + "\n(function(){" + CTXSNIP + CTXEND + "\n out=mItems; })()", g);
   return g.out;
 }
 const fromCtx = ctxItems(items, history, "kidx");
 const A = appCtx(), miss = A.nbNeedsMissMap("kidx");
 ok(fromCtx.every(it => !it || (miss[it.id] || 0) === it.recentMiss), "every card's recentMiss from haNbContext = the helper's count",
   JSON.stringify(fromCtx.filter(Boolean).map(it => [it.id, it.recentMiss, miss[it.id] || 0])));
-ok(miss.a === 1 && miss.b === 2 && miss.rex === 2 && !miss.q && !miss.n19 && !miss.red, "A ×1, B ×2 (almost), T. rex ×2 (object-shaped day too); Q's miss is 7 days back; shown / right don't count", JSON.stringify(miss));
+ok(miss.a === 1 && miss.b === 2 && miss.rex === 2 && !miss.q && !miss.n19 && !miss.red, "A ×1, B ×2 (almost), T. rex ×2 (object-shaped day too); Q's miss has 3 right days after it; shown / right don't count", JSON.stringify(miss));
 ok(Object.keys(A.nbNeedsMissMap("nobody")).length === 0, "a kid with no practice days → no misses");
+// NBMISSRULE (Dad 2026-12-18): the way off is right on 3 separate drill days since the last miss
+{
+  const R = vm.createContext({}); vm.runInContext(MISSRULE + "\n;this.nbMissSince=nbMissSince;this.nbMissFor=nbMissFor;", R);
+  const D = o => ({ items: Object.keys(o).map(id => ({ id, result: o[id] })) });
+  const two = R.nbMissSince({ "01": D({ x: "m" }), "02": D({ x: "c" }), "03": D({ x: "c" }) });
+  ok(two.x === 1, "missed, then right on only 2 days → still 🔁", JSON.stringify(two));
+  const three = R.nbMissSince({ "01": D({ x: "m" }), "02": D({ x: "c" }), "03": D({ x: "c" }), "04": D({ x: "c" }) });
+  ok(!three.x, "missed, then right on 3 separate days → off", JSON.stringify(three));
+  const sameDay = R.nbMissSince({ "01": D({ x: "m" }), "02": { items: [{ id: "x", result: "c" }, { id: "x", result: "c" }, { id: "x", result: "c" }] } });
+  ok(sameDay.x === 1, "three right answers on ONE day are one right day → still 🔁", JSON.stringify(sameDay));
+  const again = R.nbMissSince({ "01": D({ x: "c" }), "02": D({ x: "c" }), "03": D({ x: "c" }), "04": D({ x: "m" }) });
+  ok(again.x === 1, "a new miss after 3 right days → 🔁 again", JSON.stringify(again));
+  const mixed = R.nbMissSince({ "01": D({ x: "m" }), "02": D({ x: "c" }), "03": { items: [{ id: "x", result: "c" }, { id: "x", result: "~" }] }, "04": D({ x: "c" }), "05": D({ x: "c" }) });
+  ok(mixed.x === 1, "a day with a right AND an almost is a miss day (2 right days since → still 🔁); the older miss has 3 right days after it and no longer counts", JSON.stringify(mixed));
+  const old = {}; for (let i = 1; i <= 31; i++) old[String(100 + i)] = D(i === 1 ? { x: "m" } : { y: "s" });
+  ok(!R.nbMissSince(old).x, "a miss more than 30 drill days back on a card not asked since → ages out");
+  ok(R.nbMissFor("k", { id: "x", gp: { on: true } }, {}) === 0, "a card in the games, the kid's games switched off (no mpOn) → not counted");
+  R.mpOn = k => k === "k";
+  ok(R.nbMissFor("k", { id: "x", gp: { on: true } }, {}) === 1 && R.nbMissFor("k", { id: "x", gp: { on: false } }, {}) === 0 && R.nbMissFor("j", { id: "x", gp: { on: true } }, {}) === 0 && R.nbMissFor("k", { id: "x", gp: { on: true } }, { x: 2 }) === 2,
+    "a card on the games' practice list counts as one while the switch is on; a real count wins");
+}
 // a hole (null) in the card list: haNbContext's join throws and the notebook sees no recent misses at all — the helper matches
 const holed = items.slice(0, 3).concat([null], items.slice(3));
 const ctxHoled = ctxItems(holed, history, "kidx"), H = appCtx({ items: holed });
@@ -119,7 +142,7 @@ ok(JSON.stringify(list.filter(c => ["Letters", "Numbers", "Shapes", "Colors", "A
 ok(JSON.stringify(ids) === JSON.stringify(["a", "b", "cat", "gn1", "gn2", "hex", "n20", "n7", "rex", "sq"]),
   "in: missed (A), almost (B), slipped on a fast tier (Hexagon, Cat), recovered-but-missed (Square), parked+slipped (7), introduction+missed (20), German ×2, T. rex", ids.join(","));
 ok(!ids.includes("cir") && !ids.includes("bi") && !ids.includes("bi2") && !ids.includes("q") && !ids.includes("n8") && !ids.includes("n19") && !ids.includes("red") && !ids.includes("blank"),
-  "out: back to weekly / bi_weekly / biweekly, a miss 7 days back, parked never slipped, introduction only shown, answered right, no front");
+  "out: back to weekly / bi_weekly / biweekly, a miss with 3 right days since, parked never slipped, introduction only shown, answered right, no front");
 
 console.log("(c) by card, worst first");
 ok(list.filter(c => c.prompt === "Gute Nacht").length === 2, "a two-direction card with the same text stays two cards");

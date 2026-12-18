@@ -41636,14 +41636,8 @@ function haNbContext(kid){
   let mItems=(mastery[kid]||[]);
   try{
     const kh=(typeof scHistoryFor==="function")?scHistoryFor(masteryData.history,kid):((masteryData.history&&masteryData.history[kid])||{});   // 📚 STUDYCOUNTS: study misses flag too
-    const recentKeys=Object.keys(kh).sort().reverse().slice(0,6); // ~most recent drill sessions
-    const miss={};
-    for(const dk of recentKeys){
-      let its=(kh[dk]&&kh[dk].items)||[];
-      if(!Array.isArray(its)) its=its?Object.values(its):[];
-      for(const it of its){ if(it&&(it.result==="m"||it.result==="~")) miss[it.id]=(miss[it.id]||0)+1; }
-    }
-    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:miss[it.id]||0}));
+    const miss=nbMissSince(kh);   // NBMISSRULE: until right on 3 separate drill days since the last miss (was: the 6 newest drill days)
+    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:nbMissFor(kid,it,miss)}));   // NBMISSRULE: a card still in the games counts too
   }catch(e){}
   // Julian only: Mom's hand-picked slots for THIS week (see nbJuPicks). Absent = pure engine.
   let juPicks=null; try{ if(kid==="julian") juPicks=nbJuPicks(tgtWk); else if(typeof nbPlanKid==="function"&&nbPlanKid(kid)) juPicks=nbJuPicks(tgtWk,kid); }catch(e){}   // 🚜 CBPLAN: a kid whose own notebook has a planner
@@ -65550,19 +65544,46 @@ function envFlashGameHtml(){ const kid=(typeof masteryKid!=="undefined")?mastery
 // uses to bring cards back (notebooks.js juCurriculumFromMastery, fed by haNbContext). More: NOTES_notebook_hub_blocks.md § NBNEEDS.
 const NBNEEDS_SLOW={ weekly:1, bi_weekly:1, biweekly:1, monthly:1, graduated:1 };   // = juCurriculumFromMastery's SLOW_TIER (NBNEEDS_GRAD: graduated = recovered, her yes 2026-11-23)
 const NBNEEDS_SHOW_DECKS=6, NBNEEDS_SHOW_PER=3;                        // what shows before "Show all"
-// Recent misses per card id — haNbContext's own count (6 newest day keys of scHistoryFor, "m" or "~"), kept line for line.
+// NBMISSRULE_START — 🔁 "missed lately" follows the child's answers (Dad 2026-12-18: "once they start drilling and they start
+// getting it right at a certain point, will it come off of the problem list?" → "What does the research suggest?" → "sure" to:
+// the card stays 🔁 until it has been right on 3 separate drill days since the last miss, and stays while it is in the games).
+// Before, a miss counted for the 6 newest drill days whatever came after: a card right five days running still showed 🔁, and a
+// card never asked again dropped off anyway. The research (successive relearning: right again on several later days) says
+// the way off a list is getting it right, on different days. ONE count, used by the notebook (haNbContext) and the Notebook
+// tab's trouble card (nbNeedsMissMap) alike. PURE; reads the history it is handed; writes nothing.
+//  • Newest day first. A day with a ✗ or ~ on the card is a miss day (each one counts). A day with only ✓ is a right day.
+//  • Once a card has NBMISS_RIGHT_DAYS right days, nothing older counts: its misses are behind it.
+//  • Never further back than NBMISS_LOOK drill days, so an old miss on a card that is no longer asked still ages out.
+//  • A card on the games' practice list (gp.on, the kid's Missed-card games switched on) counts as at least one, so the
+//    paper and the games agree while it is being practised.
+const NBMISS_RIGHT_DAYS=3, NBMISS_LOOK=30;
+function nbMissSince(kh){
+  const miss={}, right={}, done={};
+  const keys=Object.keys(kh||{}).sort().reverse().slice(0,NBMISS_LOOK);
+  for(const dk of keys){
+    let its=(kh[dk]&&kh[dk].items)||[];
+    if(!Array.isArray(its)) its=its?Object.values(its):[];
+    const day={};
+    for(const it of its){ if(!it||it.id==null) continue; const d=day[it.id]||(day[it.id]={m:0,c:false}); if(it.result==="m"||it.result==="~") d.m++; else if(it.result==="c") d.c=true; }
+    for(const id of Object.keys(day)){
+      if(done[id]) continue; const d=day[id];
+      if(d.m) miss[id]=(miss[id]||0)+d.m;
+      else if(d.c){ right[id]=(right[id]||0)+1; if(right[id]>=NBMISS_RIGHT_DAYS) done[id]=true; }
+    }
+  }
+  return miss;
+}
+function nbMissFor(kid,it,miss){
+  const n=(miss&&miss[it.id])||0;
+  return (n===0&&it.gp&&it.gp.on===true&&typeof mpOn==="function"&&mpOn(kid))?1:n;
+}
+// NBMISSRULE_END
+// Recent misses per card id — haNbContext's own count (nbMissSince over scHistoryFor), the same call.
 function nbNeedsMissMap(kid){
-  const miss={};
   try{
     const kh=(typeof scHistoryFor==="function")?scHistoryFor(masteryData.history,kid):((masteryData.history&&masteryData.history[kid])||{});
-    const recentKeys=Object.keys(kh).sort().reverse().slice(0,6);
-    for(const dk of recentKeys){
-      let its=(kh[dk]&&kh[dk].items)||[];
-      if(!Array.isArray(its)) its=its?Object.values(its):[];
-      for(const it of its){ if(it&&(it.result==="m"||it.result==="~")) miss[it.id]=(miss[it.id]||0)+1; }
-    }
+    return nbMissSince(kh);
   }catch(e){ return {}; }
-  return miss;
 }
 // The kid's trouble list, worst first: [{ix, id, deck, prompt, recentMiss, drops, score, status, tier}]. Pure read.
 // recentMiss is joined to the cards exactly as haNbContext joins it — including that a hole (null) in the kid's card list
@@ -65570,7 +65591,7 @@ function nbNeedsMissMap(kid){
 function nbNeedsList(kid){
   let items=[]; try{ items=(typeof masteryFromApp==="function"?(masteryFromApp()[kid]||[]):[]); }catch(e){ items=[]; }
   const miss=nbNeedsMissMap(kid), out=[];
-  let rms; try{ rms=items.map(it=>miss[it.id]||0); }catch(e){ rms=items.map(()=>0); }
+  let rms; try{ rms=items.map(it=>nbMissFor(kid,it,miss)); }catch(e){ rms=items.map(()=>0); }   // NBMISSRULE: + a card still in the games
   items.forEach((it,ix)=>{
     if(!it) return;
     const prompt=String(it.prompt||"").trim(); if(!prompt) return;   // the notebook skips a card with no front
@@ -65614,7 +65635,7 @@ function nbNeedsCardHtml(kid){
   const deckHead=(g,extra)=>'<div style="display:flex;align-items:baseline;gap:6px;margin-top:9px"><span style="font-size:12px;font-weight:800;color:#9a3412">'+esc(g.deck)+'</span><span style="font-size:10.5px;color:var(--muted)">'+extra+'</span></div>';
   let body;
   if(!list.length){
-    body='<div style="font-size:12px;color:#15803d;font-weight:700;line-height:1.45;margin-top:4px">🌟 Nothing is giving '+nm+' trouble right now — no misses on the last 6 practice days and no slipped cards.</div>';
+    body='<div style="font-size:12px;color:#15803d;font-weight:700;line-height:1.45;margin-top:4px">🌟 Nothing is giving '+nm+' trouble right now — no recent misses still waiting on 3 right days, and no slipped cards.</div>';
   } else {
     let shown='', rest='', restN=0;
     order.forEach((k,di)=>{
@@ -65634,7 +65655,7 @@ function nbNeedsCardHtml(kid){
     '<button onclick="(function(){var e=document.getElementById(\'nbrev-card\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'center\'});})()" style="margin-left:auto;border:none;background:none;padding:0;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change</button></div>':'';
   return '<div id="nbneeds-card" style="margin-top:14px;background:#fff;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
     '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">🔁 Giving trouble this week <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45">Drill cards missed on any of the last 6 practice days, or that slipped down a rung and aren’t back up to a weekly review or beyond — the same rule the notebook uses to bring cards back. Just a look: nothing here changes the drills.</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">Drill cards missed and not yet right on 3 separate practice days since, cards still in the after-drill games, or cards that slipped down a rung and aren’t back up to a weekly review or beyond — the same rule the notebook uses to bring cards back. Just a look: nothing here changes the drills.</div>'+
     body+capRow+
   '</div>';
 }
