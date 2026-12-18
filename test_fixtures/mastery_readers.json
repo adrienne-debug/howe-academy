@@ -140,6 +140,7 @@
 "cpuEnrollSession":{"file":"classes.js","need":"one","reach":["[kid+\"_sessions\"]"],"writes":["set mastery/<v>_sessions/<v>"]},
 "cpwState":{"file":"classes.js","need":"one","reach":[".history"],"writes":[]},
 "cpwkOwn":{"file":"classes.js","need":"guard","reach":[],"writes":[]},
+"cvNow":{"file":"index.html","need":"whole","reach":["whole:alias"],"writes":[]},
 "daCardCount":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
 "deckInstrGet":{"file":"index.html","need":"one","reach":["[kid+\"_settings\"]"],"writes":[]},
 "deckInstrSet":{"file":"index.html","need":"one","reach":["[kid+\"_settings\"]","whole:mirror"],"writes":["update mastery/<v>_settings/cat_instructions","update mastery/<v>_settings/cat_instructions_kid"]},

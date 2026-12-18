@@ -8880,6 +8880,7 @@ function renderSettings(el,ah){
   pinHtml+=renderAIKeyCard();   // ✨ the family's Claude key (recipes from a paste or a photo, book scans, stories)
   pinHtml+=renderTtsVoiceCard();   // 🔊 this device's spelling voice (2026-10-07)
   if(typeof envMirrorCardHtml==="function") pinHtml+=envMirrorCardHtml();   // 🌿 ENVMIRROR: the Envirothon sign-in card (Mom only; empty without the config block)
+  if(typeof cvCardHtml==="function") pinHtml+=cvCardHtml();   // 🔎 CLAUDEVIEW: Claude's read-only view (Mom only)
   pinHtml+='<div class="rules-wrap">';
   pinHtml+='<div class="rules-hdr">Change PIN</div>';
   pinHtml+='<div class="rules-sub">This PIN is used for Mom mode, Admin, Blockouts, Points, and all locked areas.</div>';
@@ -98244,6 +98245,131 @@ function renderAIKeyCard(){
 }
 function haFamilyKeySave(){ if(!momHere()) return; const el=document.getElementById('ha-famkey'); const k=((el&&el.value)||"").trim(); if(!/^sk-ant-/.test(k)){ alert("That doesn\'t look like a Claude key (they start with sk-ant-)."); return; } mastAIKey=k; if(db&&!_dryRun()) db.ref("config/anthropic_key").set(k); renderAll(); }
 function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the family\'s AI key? Recipe capture, book scans and stories stop until a key is added again.")) return; mastAIKey=""; if(db&&!_dryRun()) db.ref("config/anthropic_key").remove(); renderAll(); }
+// CLAUDEVIEW_START — 🔎 Claude's read-only view of what each kid is learning (Andrew 2026-12-18: "I need you to be able to see
+// what a kid is learning and not learning. So make it happen."). A cloud Claude session cannot read the family's database (it has
+// no sign-in, and the database's address is closed to it), so nobody could answer "which numbers is Julian learning?" unless Mom
+// read her screen aloud. This makes ONE small file, a COPY of the drill cards' status, and puts it in the family's file storage
+// (where the songs and unit PDFs live) behind a private link that only Mom can copy out of Settings.
+//  • The database is never written: there is no db.ref in this block at all. The on/off switch and the link live on THIS device
+//    (HA_LS "ha_claude_view"). The only thing saved anywhere else is the one file claudeView/progress.json in Storage.
+//  • Off until Mom turns it on in Settings (momHere()). Turn off = the file is deleted, so the link stops working.
+//  • While on, this device sends the file again when the cards changed (looked at every 5 min, at most one send per 10 min);
+//    "Send a fresh copy now" sends at once. ?dryrun=1 sends nothing and deletes nothing.
+//  • Never before the real drill data has arrived (_haMastReady) and never signed out, so an empty copy can't replace a good one.
+//  • What is in the file (cvBuild, pure): per kid, per deck, each card's prompt and where it stands (learning / practising with
+//    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
+//    saved places (numberCursor, letterCursor …). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
+//    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
+const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
+let _cvMsg="", _cvBusy=false;
+function cvState(){ try{ const v=JSON.parse(HA_LS.getItem(CV_LS)||"null"); return (v&&typeof v==="object")?v:{}; }catch(e){ return {}; } }
+function cvSave(o){ try{ HA_LS.setItem(CV_LS,JSON.stringify(o||{})); }catch(e){} }
+// PURE: one card's place, in the words Mom sees on the Heat Map (HM_LEARNING: "introduction" = still learning, off the ladder).
+function cvStand(it){
+  if(!it) return "";
+  if(it.status==="introduction") return "learning";
+  if(it.status==="parked") return "parked";
+  if(it.tier==="learned"||it.tier==="graduated") return "learned";
+  return "practising";
+}
+// PURE: the whole file. md = masteryData, nbs = notebookSettings, kids = [{id,name}], extra = {kidId:{numStage}} (may be {}).
+function cvBuild(md,nbs,kids,extra,atIso){
+  const out={v:1,what:"Howe Academy: a read-only copy of each kid's drill status, for Claude. Changing this file changes nothing in the app.",at:String(atIso||""),kids:{}};
+  const rows=x=>Array.isArray(x)?x:Object.values(x||{});
+  (kids||[]).forEach(function(k){
+    if(!k||!k.id) return;
+    const id=String(k.id), decks={}, set=(md&&md[id+"_settings"])||{};
+    rows(md&&md[id]).forEach(function(it){
+      if(!it||typeof it!=="object"||it.prompt==null) return;
+      const deck=String(it.subject||"(no deck)").trim()||"(no deck)", stand=cvStand(it);
+      const d=decks[deck]||(decks[deck]={count:{learning:0,practising:0,learned:0,parked:0},cards:[]});
+      d.count[stand]++;
+      const c={p:String(it.prompt),s:stand};
+      if(stand==="practising"||stand==="learned") c.rung=String(it.tier||"daily");
+      if(it.consecutive_correct) c.inARow=Number(it.consecutive_correct)||0;
+      if(it.drop_count) c.drops=Number(it.drop_count)||0;
+      if(it.tally_dots) c.dots=Number(it.tally_dots)||0;
+      if(it.next_due!=null) c.due=it.next_due;
+      d.cards.push(c);
+    });
+    const deckSet={};
+    ["cat_modes","cat_intro_max","cat_hold"].forEach(function(f){ if(set[f]&&typeof set[f]==="object") deckSet[f]=set[f]; });
+    const nb={}, nbRaw=(nbs&&nbs[id])||{};
+    Object.keys(nbRaw).forEach(function(f){ let s=""; try{ s=JSON.stringify(nbRaw[f]); }catch(e){ s=""; } if(s&&s.length<=CV_NB_MAX) nb[f]=nbRaw[f]; });   // the small saved places; a big blob stays out
+    const ex=(extra&&extra[id])||{};
+    out.kids[id]={name:String(k.name||id),decks:decks,deckSettings:deckSet,notebook:nb};
+    if(ex.numStage) out.kids[id].numStage=ex.numStage;
+  });
+  return out;
+}
+// PURE: a short fingerprint of the file without its time stamp — "did anything change since the last send?"
+function cvSig(body){
+  const s=JSON.stringify(Object.assign({},body,{at:""})); let h=5381;
+  for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0;
+  return s.length+":"+(h>>>0).toString(36);
+}
+function cvNow(){
+  const kids=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF.map(function(k){ return {id:k.id,name:k.name}; }):[];
+  return cvBuild((typeof masteryData!=="undefined"&&masteryData)||{},(typeof notebookSettings!=="undefined"&&notebookSettings)||{},kids,{},new Date().toISOString());
+}
+function cvRedraw(){ try{ if(document.getElementById("cv-card")) renderAll(); }catch(e){} }   // only while the card is on screen
+// The one send. force = Mom's tap (skips "nothing changed" and the 10-minute gap). Resolves true when a file went up.
+function cvSend(force){
+  const st=cvState();
+  if(!st.on||_cvBusy) return Promise.resolve(false);
+  if(typeof _dryRun==="function"&&_dryRun()){ if(force) _cvMsg="Dry run: nothing was sent."; return Promise.resolve(false); }
+  if(typeof _haMastReady==="undefined"||!_haMastReady){ if(force) _cvMsg="The drill cards haven\u2019t loaded on this device yet. Try again in a moment."; return Promise.resolve(false); }
+  let user=null; try{ user=(typeof firebase!=="undefined"&&firebase&&firebase.auth)?firebase.auth().currentUser:null; }catch(e){ user=null; }
+  if(!user||typeof firebase.storage!=="function"){ if(force) _cvMsg="This device isn\u2019t signed in (or storage isn\u2019t ready), so nothing was sent."; return Promise.resolve(false); }
+  const body=cvNow(), sig=cvSig(body), now=Date.now();
+  if(!force&&(sig===st.sig||now-(Number(st.t)||0)<CV_GAP_MS)) return Promise.resolve(false);
+  _cvBusy=true;
+  let ref; try{ ref=firebase.storage().ref(CV_PATH); }catch(e){ _cvBusy=false; _cvMsg="Storage isn\u2019t ready on this device."; return Promise.resolve(false); }
+  return ref.putString(JSON.stringify(body),"raw",{contentType:"application/json",cacheControl:"no-store"})
+    .then(function(){ return ref.getDownloadURL(); })
+    .then(function(url){
+      _cvBusy=false;
+      const cur=cvState(); if(!cur.on) return false;   // turned off while the send was on its way
+      cvSave({on:true,sig:sig,t:now,url:String(url||"")}); _cvMsg="Sent just now."; cvRedraw(); return true;
+    })
+    .catch(function(err){ _cvBusy=false; _cvMsg="The file could not be saved: "+String((err&&err.message)||err||"unknown")+" Nothing in the app is affected."; cvRedraw(); return false; });
+}
+function cvOn(){ if(!momHere()) return; cvSave({on:true}); _cvMsg="Sending the first copy\u2026"; cvSend(true); renderAll(); }
+function cvOff(){
+  if(!momHere()) return;
+  cvSave({}); _cvMsg="Turned off.";
+  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function") firebase.storage().ref(CV_PATH).delete().catch(function(){}); }catch(e){} }   // the link stops working
+  renderAll();
+}
+function cvSendNow(){ if(!momHere()) return; _cvMsg="Sending\u2026"; cvSend(true).then(function(){ cvRedraw(); }); renderAll(); }
+function cvCopy(){
+  const el=document.getElementById("cv-link"); if(!el) return;
+  const done=function(ok){ _cvMsg=ok?"Link copied. Paste it to Claude.":"Couldn\u2019t copy. Press and hold the link to copy it."; cvRedraw(); };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(el.value).then(function(){ done(true); },function(){ done(false); }); return; } }catch(e){}
+  try{ el.select(); done(document.execCommand("copy")); }catch(e){ done(false); }
+}
+function cvCardHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  const st=cvState(), btn="padding:7px 14px;border-radius:9px;border:none;background:#111827;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif";
+  let h='<div class="rules-wrap" id="cv-card"><div class="rules-hdr">\u{1F50E} Claude\u2019s read-only view</div>';
+  h+='<div class="rules-sub">Lets Claude see where each kid stands in the drills (learning, practising, learned), so questions about a kid\u2019s progress can be answered without reading the screen aloud. It saves one small file, a copy. Claude can read it and can change nothing in the app.</div>';
+  h+='<div class="rules-card open"><div class="rules-card-body">';
+  if(!st.on){
+    h+='<div class="rules-row"><div class="rules-label">Off</div><button onclick="cvOn()" style="'+btn+'">Turn on from this device</button></div>';
+  }else{
+    h+='<div class="rules-row"><div class="rules-label">On, from this device</div><div style="font-size:12px;color:var(--muted)">'+(st.t?'Last sent '+esc(new Date(Number(st.t)).toLocaleString()):'Not sent yet')+'</div></div>';
+    if(st.url) h+='<div class="rules-row"><div class="rules-label">Link for Claude</div><input id="cv-link" readonly value="'+esc(st.url)+'" onclick="this.select()" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-family:monospace"></div>';
+    h+='<div class="rules-row"><div class="rules-label"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(st.url?'<button onclick="cvCopy()" style="'+btn+'">Copy the link</button>':'')+
+       '<button onclick="cvSendNow()" style="'+btn+';background:#fff;color:#111827;border:1.5px solid var(--border)">Send a fresh copy now</button>'+
+       '<button onclick="cvOff()" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer">Turn off</button></div></div>';
+    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. Turn off deletes the file and the link stops working.</div>';
+  }
+  if(_cvMsg) h+='<div id="cv-msg" style="font-size:12px;color:#374151;padding:6px 0 0">'+esc(_cvMsg)+'</div>';
+  h+='</div></div></div>';
+  return h;
+}
+try{ if(typeof document!=="undefined"&&typeof setInterval==="function"){ const _cvT=setInterval(function(){ try{ cvSend(false); }catch(e){} },300000); if(_cvT&&typeof _cvT.unref==="function") _cvT.unref(); } }catch(e){}
+// CLAUDEVIEW_END
 function renderFamilyRulesWrap(){
   return '<div class="rules-wrap"><div class="rules-hdr">Family rules</div>'+
     '<div class="rules-sub">The shape of every school day — hours and lunch, sitter, workflow order, devices, overlap, carry-over &amp; Saturday, calendar. Per-subject settings (device, Mom, minutes, days, cap, priority) stay with the subject on the Grid.</div>'+

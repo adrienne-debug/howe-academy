@@ -43,7 +43,7 @@ const ROSTER_WALKERS = ["_renderMasteryInner", "digestGatherData", "draw", "haKe
 // these take, hand on, replace or walk the WHOLE node
 const WHOLE = {
   "whole:assign": ["boot", "guestStart", "initFb", "setWalletScope"],
-  "whole:alias": ["_gdMD", "_mldMD", "_mpMD", "cpPaceSumCore", "cpWatchSum", "cpWeekPub", "haKeyHeal", "haKeyHealHTML", "initFb", "mhqMigrationPreview", "picMoveScan"],
+  "whole:alias": ["_gdMD", "_mldMD", "_mpMD", "cpPaceSumCore", "cpWatchSum", "cpWeekPub", "cvNow", "haKeyHeal", "haKeyHealHTML", "initFb", "mhqMigrationPreview", "picMoveScan"],
   "whole:keys": ["digestFreezeIfNeeded", "mastMatchLogResult", "msaysSave", "mstAlertKids", "sprintLogResult", "srRows", "whichLogResult"]
 };
 const ROSTER_RE = /\bROSTER\b|\bKIDS\b|SCHOOL_KIDS|schoolKids\(|rosterKids|kidList|allKids|\bkids\.(forEach|map|filter|some)|Object\.keys\((M|md|masteryData)\.(history|studyLog|sprintLog|matchLog|gameLog|studyBack|retrievalPlan)/;
