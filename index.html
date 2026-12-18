@@ -61831,8 +61831,12 @@ function nsRowSkillsHtml(u,k,esc){
 const MFP_NUM100_LABEL="Numbers 21–100";
 function _mfpNum100Cards(){
   const out=[], add=(n,fam)=>out.push({name:String(n),family:fam});
-  for(let t=30;t<=100;t+=10) add(t,"Tens 30–100");
-  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); }
+  // NUM100ORDER — counting order: 21 … 29, 30, 31 … 100 (Dad's pick 2026-12-18, "Grow the drill to meet the paper": "his drill
+  // should be linked to his numbers. So whatever numbers he has, he should have a unit that also becomes a drill"). Live that
+  // morning a Pre-K paper was on 22–25 and the drill stopped at 20; with the tens first (the 2026-11-30 order) the paper's
+  // numbers would still have waited behind 30, 40 … 100. Now the next drill cards ARE the paper's next numbers. Same 80 names
+  // and the same families, only the order. A kid who already added the pack keeps the order already saved in the Numbers bank.
+  for(let d=20;d<=90;d+=10){ const fam=(d+1)+"–"+(d+9); for(let n=d+1;n<=d+9;n++) add(n,fam); add(d+10,"Tens 30–100"); }
   return out;
 }
 function mfpNum100On(u){ return !!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")); }
@@ -61875,7 +61879,7 @@ function mfpNum100Add(unitId,kid){
   if(!mfpNum100On(u)||!((u.kidStage||{})[kid])) return;   // a kid on the path, any stage
   const S=mfpNum100Status(kid); if(!S.missing.length) return;
   const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage);
-  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — the tens 30–100 first, then 21–29 and on. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_NUM100_LABEL+" for "+cap(kid)+"? "+S.missing.length+" number cards go in the Numbers deck — in counting order from 21. They start as Numbers learning spots open. "+cap(kid)+" stays on "+sl+".")) return;
   const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
   const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
   toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
