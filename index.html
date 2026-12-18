@@ -23704,6 +23704,7 @@ function renderMomsDay(el){
   // 📅 curriculum roadmap — overdue + due this week (Stage B)
   h+=_ss('roadmap','📅 Heads-up');   // STICKYSTACK (RMX step 3: label only — same section id, her saved order is untouched)
   try{ if(typeof tocNoteHTML==="function") h+=tocNoteHTML(); }catch(e){}   // 🗓 TIMEOFFCOST: what a calendar change just moved
+  try{ if(typeof saMomDayHtml==="function") h+=saMomDayHtml(); }catch(e){}   // ➡ STAGEAUTO: stages about to start, just started, or waiting for ➡
   try{ h+=rmWeekHTML(iso); }catch(e){}
   try{ if(typeof stayHomeHTML==="function") h+=stayHomeHTML(); }catch(e){}   // 🎯 STAYONTRACK: subjects past their goal date + the ways back
 
@@ -37778,6 +37779,7 @@ function drillsCompletedCats(kid){
 }
 function checkDrillsGraduation(kid,preDone){
   const pre=new Set(preDone||[]);
+  try{ if(typeof saAfterDrill==="function") saAfterDrill(kid); }catch(e){}   // ➡ STAGEAUTO: the scores are saved — a ready stage with the switch on starts its next stage (never a custom-path kid)
   drillsCompletedCats(kid).forEach(cat=>{
     if(pre.has(cat)) return;                   // was already complete before this save
     const tid="drills_"+_bookSlug(cat);
@@ -48494,6 +48496,7 @@ function utsKidHTML(kid,isMom){
     const ss=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null;
     if(ss){ inner+='<div style="font-size:11px;color:#374151;margin-top:5px">Stage '+ss.stage+' \u00B7 '+ss.on+' of '+ss.total+' on the ladder'+(ss.learn?' \u00B7 '+ss.learn+' learning':'')+(ss.ready?' \u00B7 <b style="color:#15803d">\u2713 ready to move up</b>':'')+'</div>';
       if(isMom&&ss.ready&&ss.next&&typeof unitStageMoveUp==="function") inner+='<button onclick="unitStageMoveUp(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="margin-top:6px;padding:5px 11px;border-radius:9px;border:1.5px solid #86efac;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u27A1 Start stage '+ss.next.n+'</button>'; }
+    if(ss&&typeof saRowHtml==="function") inner+=saRowHtml(u,kid,isMom);   // ➡ STAGEAUTO: the "by itself" switch (Mom only)
     inner+=utsRungChips(utsRungs(kid,u));
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
     const bits=[]; const ow=utsOwCount(kid,u); const nbDays=utsNbDays(kid,u); const cw=utsClaimsWaiting(kid,u);
@@ -62390,6 +62393,100 @@ function rbBackTap(unitId,kid){ if(!(typeof momHere==="function"&&momHere())) re
   delete ks.route; if(_rbLive()) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/route").remove();
   rbOpen=null; const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }
 // ROUTEBUILD_END
+// STAGEAUTO_START — ➡ the next stage starts by itself when the kid is ready (Dad 2026-12-18: "do I always have to go in and go
+// to the next level, or will the next level, when a kid is ready for it, just open up for them?" → "yes i need them to move on but
+// maybe in moms day it lets her know when new ones are about to start too?"). Until now ➡ Start stage N was always Mom's tap
+// (only a kid with a custom path moved on alone), so a kid who had passed a stage sat there until someone looked.
+//  • A switch per kid per unit, on the kid's row in Units (Mom only), OFF until she turns it on:
+//    unitStudies/<unit>/kidStage/<kid>/autoNext = true — one targeted set; off removes it.
+//  • With it on: right after a drill's scores are saved, a stage that is ready (unitStageStatus — the same "✓ ready to move up"
+//    Mom sees) starts its next stage. The writes are ➡'s own (_ustApply + _ustWrite: cards ADDED, nothing taken away), after one
+//    transaction on kidStage/<kid>/stage claims the step, so two devices can't both start it.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, for a kid with a custom path (that kid
+//    moves on by the path's own rule), on a locked row (Word Roots held, 🔗 Hook up not done), or where ➡ asks "Which book?" (that stays Mom's tap).
+//  • Mom's Day ▸ 📅 Heads-up tells her: "starts soon" (switch on, 3 or fewer cards to go), "started by itself" (the last 3 days),
+//    and "ready — waiting for ➡" for a kid who is ready with the switch off. Reads only; no line → nothing shown.
+const SA_SOON=3, SA_NEW_MS=3*24*60*60*1000;
+function saOn(u,kid){ const ks=u&&kid&&(u.kidStage||{})[kid]; return !!(ks&&ks.autoNext===true); }
+// May this row move on by itself at all? (the switch is only offered where it can work)
+function saCan(u,kid){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return false;
+  if(ks.route&&typeof ks.route==="object") return false;   // a kid with a custom path moves on by the path's own rule
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return false;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return false;
+  if(typeof _umbAsks==="function"&&_umbAsks(u,ks)) return false;   // "Which book?" is Mom's answer
+  return true;
+}
+// PURE-ish (reads the loaded units and drills): where one row stands. null = nothing to say.
+function saLook(u,kid,now){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!(u.enrolled||{})[kid]) return null;
+  const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st) return null;
+  const on=saOn(u,kid)&&saCan(u,kid), left=Math.max(0,(st.need||st.total||0)-(st.on||0));
+  const cur=(((u.stages||[]).find(s=>s&&s.n===Number(ks.stage)))||{}).label||("Stage "+ks.stage);
+  if(ks.autoAt&&ks.autoAt===ks.ts&&(now-Number(ks.autoAt))<SA_NEW_MS&&(now-Number(ks.autoAt))>=0) return {kind:"started",label:cur,stage:Number(ks.stage),from:ks.from};
+  if(!st.next) return null;
+  if(st.ready) return {kind:on?"due":"waiting",label:st.next.label||("Stage "+st.next.n),stage:st.next.n};
+  if(on&&st.total>0&&left<=SA_SOON) return {kind:"soon",label:st.next.label||("Stage "+st.next.n),stage:st.next.n,left:left};
+  return null;
+}
+function saToggle(unitId,kid){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks||!saCan(u,kid)) return;
+  const v=!saOn(u,kid); if(v) ks.autoNext=true; else delete ks.autoNext;
+  if(typeof db!=="undefined"&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/autoNext").set(v?true:null);
+  renderAll();
+}
+// The switch on the kid's row (Units ▸ a kid). Mom only; nothing where the row can't move on by itself.
+function saRowHtml(u,kid,isMom){
+  if(!isMom||!u||!saCan(u,kid)) return "";
+  const st=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null; if(!st||!st.next) return "";
+  const on=saOn(u,kid);
+  return '<div class="sa-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;color:#374151">'+(on?'\u27A1 Stage '+Number(st.next.n)+' starts by itself when '+utsEsc(cap(kid))+' is ready':'\u27A1 The next stage waits for your tap')+'</span>'+
+    '<button onclick="saToggle(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')" style="padding:4px 10px;border-radius:9px;border:1.5px solid '+(on?'#86efac':'var(--border)')+';background:'+(on?'#f0fdf4':'#fff')+';color:'+(on?'#15803d':'#374151')+';font-size:11px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(on?'By itself: on':'Start it by itself')+'</button></div>';
+}
+// By itself: after a drill's scores are saved. Returns how many starts were claimed (the writes follow each claim).
+function saAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return 0;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return 0;   // only against the real database
+  let n=0; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  Object.keys(us).forEach(function(unitId){
+    const u=us[unitId]; if(!u||!saOn(u,kid)||!saCan(u,kid)) return;
+    const st=unitStageStatus(u,kid); if(!st||!st.ready||!st.next||!_ustCards(u,st.next.n).length) return;
+    const was=Number(u.kidStage[kid].stage), to=Number(st.next.n); n++;
+    db.ref("unitStudies/"+unitId+"/kidStage/"+kid+"/stage").transaction(function(cur){ return Number(cur)===was?to:undefined; })
+      .then(function(r){ if(r&&r.committed) saGo(unitId,kid,was,to); }).catch(function(){});
+  });
+  return n;
+}
+// After the claim: exactly ➡'s writes (unitStageMoveUp), marked autoAt so Mom's Day can say it started by itself.
+function saGo(unitId,kid,was,to){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!ks) return;
+  const w=_ustApply(u,kid,to,"",ks.subject,ks.map); if(!w) return;
+  const now=Date.now(), rec=Object.assign(_unbKeep(ks),{stage:to,knows:"",subject:ks.subject||"",map:(w.gate?ks.map:"")||"",ts:now,from:was,autoAt:now});
+  _ustWrite(unitId,kid,w,rec);
+  u.kidStage[kid]=rec;
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+(u.title||"the unit")+" stage "+to+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function saMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    Object.keys(us).sort().forEach(function(unitId){
+      const u=us[unitId]; let L=null; try{ L=saLook(u,kid,now); }catch(e){ L=null; } if(!L) return;
+      const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(u.title||unitId)+': ', lab=utsEsc(L.label);
+      if(L.kind==="started") lines.push(who+lab+' started by itself.');
+      else if(L.kind==="due") lines.push(who+lab+' starts after the next drill.');
+      else if(L.kind==="soon") lines.push(who+lab+' starts soon ('+(L.left===1?'1 more card':L.left+' more cards')+' to pass off).');
+      else if(L.kind==="waiting") lines.push(who+'ready for '+lab+'. It waits for \u27A1 on the Units page.');
+    });
+  });
+  if(!lines.length) return "";
+  return '<div id="sa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\u27A1 New stages</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// STAGEAUTO_END
 // STARTERUP_START — ＋ Add the new stages: a starter unit a family already added catches up with the code (her go-ahead
 // 2026-11-17: "buil the us" — slice 0 of PLAN_us_unit_2026-11-16.md §9, shared with the Geography Path). starterUnitAdd writes
 // the record ONCE, create-only, so a family that tapped ＋ Add before a later slice merged never got it: two live families hold
