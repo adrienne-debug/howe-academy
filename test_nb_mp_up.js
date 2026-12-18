@@ -9,7 +9,7 @@
 //   4. stages 6, 7, 8: a full week of this stage's asks + look-backs, reprint identical, nothing the child makes printed
 //   5. pages fit (headless Chrome, when there is one)
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_BEYOND_START[\s\S]*?  \/\/ NB_MP_BEYOND_END\n/, "");   // the later stage 8 kinds have their own test (test_nb_mp_beyond.js)
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

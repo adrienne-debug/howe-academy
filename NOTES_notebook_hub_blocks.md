@@ -398,6 +398,9 @@ The original header of `// MFP_NUM100_START` (18 lines, verbatim):
 //     order new cards start in: the tens 30–100 first (the landmarks; 10 and 20 are already 1–20 cards and a deck holds one card
 //     per name, so they aren't repeated), then one decade at a time: 21–29, 31–39 … 91–99. 29 ends one decade and 31 starts the
 //     next, with 30 already started as a landmark. Stops at 100. 80 cards. Strand "numerals" comes from NSSOURCE's deck rule.
+//     NUM100ORDER 2026-12-18 (Dad's pick, "Grow the drill to meet the paper"): the order is now plain counting order, 21, 22 … 29,
+//     30, 31 … 100, so the next drill cards are the numbers the notebook's Number of the Day is already on. Same 80 names and
+//     families. A kid who added the pack before keeps the order saved in the bank.
 //   · One home: Units ▸ 🧮 Math Fluency Path ▸ the kid's row, for a kid ON the path (any stage). A grown-up only — Mom mode or
 //     Dad's own link, the same gate as the row's 🖨 number check; a kid never sees it. "＋ Add Numbers 21–100 (80 cards)" →
 //     a plain question → Add. Once the kid has all 80: "Numbers 21–100 · N of 80 on the ladder · learning 30, 40, 50".
@@ -981,6 +984,26 @@ Test `test_nb_mp_up.js`.
 - Stages 1–5 and every school-age notebook print byte for byte (no facts or fractions card below stage 6).
 - Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). The 📚 library notebooks got it in NBLIB_MP
   (2026-12-15).
+
+## NB_MP_BEYOND
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I think I also saw that math only went up to 3rd grade. I don't know if that
+math path can go any further for a kid's notebook as well." The path itself already ends at stage 8 (grades 4–8 facts); what
+stopped early was the notebook: at stage 8 the Math play page used the fraction cards only. Test `test_nb_mp_beyond.js`.
+
+- **notebooks.js** (`// NB_MP_BEYOND_START`, right after `NB_MP_UP_END`): six ask kinds through `mpAddKind` only, all stage 8.
+  The engine, its CSS and room rule are untouched; styles are inline.
+- 💯 Shade 100 (`pgrid`, show, strand fractions: the "X as percent" card of halves, fourths, fifths, tenths; an empty 10 × 10
+  square and an empty percent box) · ⬛ Square it (`sqr`, make: 2² to 9² on grid paper) · 🧱 Rectangle test (`prime`, explain:
+  "Prime? n", can n small squares make a rectangle with more than one row; circle yes / no) · ✖️ The long way (`pow`, make:
+  cubes 2³–5³, 10³–10⁶, 2⁴–2⁶, one box a factor) · 🐸 Below zero (`ihop`, place: the + and − Integer signs cards that stay on a
+  −10 to 10 line) · 📐 Unit table (`utab`, make, strand measure: "X in a Y" cards, 1–4 of the big unit printed).
+- **index.html, one line** (`NS_STRAND_FORMS`, marked `NB_MP_BEYOND`): `beyond` gains make / place / explain and `measure` gains
+  make, because `nsCardsFor(kid,"number","notebook")` only hands the notebook cards that come in a notebook form. No other
+  reader uses those forms for these strands. Fixture `test_fixtures/mp_beyond_out.js` (control chain "2026-12-18b").
+- The cards' answers are not in the notebook's ctx (name / family only), so the block keeps its own small tables (PF, NOTP, UT).
+- `shows: []` on all six (as the fraction kinds): the numbers they print are the card's own, not 1–20 numerals.
+- Stages 1–7 and every school-age notebook print byte for byte. The 📚 library notebooks get the kinds through NBLIB_MP.
 
 ## NBLIB_MP
 
