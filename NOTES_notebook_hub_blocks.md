@@ -982,6 +982,26 @@ Test `test_nb_mp_up.js`.
 - Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). The 📚 library notebooks got it in NBLIB_MP
   (2026-12-15).
 
+## NB_MP_BEYOND
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I think I also saw that math only went up to 3rd grade. I don't know if that
+math path can go any further for a kid's notebook as well." The path itself already ends at stage 8 (grades 4–8 facts); what
+stopped early was the notebook: at stage 8 the Math play page used the fraction cards only. Test `test_nb_mp_beyond.js`.
+
+- **notebooks.js** (`// NB_MP_BEYOND_START`, right after `NB_MP_UP_END`): six ask kinds through `mpAddKind` only, all stage 8.
+  The engine, its CSS and room rule are untouched; styles are inline.
+- 💯 Shade 100 (`pgrid`, show, strand fractions: the "X as percent" card of halves, fourths, fifths, tenths; an empty 10 × 10
+  square and an empty percent box) · ⬛ Square it (`sqr`, make: 2² to 9² on grid paper) · 🧱 Rectangle test (`prime`, explain:
+  "Prime? n", can n small squares make a rectangle with more than one row; circle yes / no) · ✖️ The long way (`pow`, make:
+  cubes 2³–5³, 10³–10⁶, 2⁴–2⁶, one box a factor) · 🐸 Below zero (`ihop`, place: the + and − Integer signs cards that stay on a
+  −10 to 10 line) · 📐 Unit table (`utab`, make, strand measure: "X in a Y" cards, 1–4 of the big unit printed).
+- **index.html, one line** (`NS_STRAND_FORMS`, marked `NB_MP_BEYOND`): `beyond` gains make / place / explain and `measure` gains
+  make, because `nsCardsFor(kid,"number","notebook")` only hands the notebook cards that come in a notebook form. No other
+  reader uses those forms for these strands. Fixture `test_fixtures/mp_beyond_out.js` (control chain "2026-12-18b").
+- The cards' answers are not in the notebook's ctx (name / family only), so the block keeps its own small tables (PF, NOTP, UT).
+- `shows: []` on all six (as the fraction kinds): the numbers they print are the card's own, not 1–20 numerals.
+- Stages 1–7 and every school-age notebook print byte for byte. The 📚 library notebooks get the kinds through NBLIB_MP.
+
 ## NBLIB_MP
 
 (New block, 2026-12-15.) Andrew 2026-12-15, "go with all of it" — the math lane's follow-up "Math play in library notebooks".
