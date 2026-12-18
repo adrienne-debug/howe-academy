@@ -496,7 +496,11 @@
   var JU_COLOR_HEX = {
     red: "#dc2626", blue: "#2563eb", green: "#16a34a", yellow: "#eab308",
     orange: "#ea580c", purple: "#9333ea", pink: "#ec4899", black: "#1f2937",
-    brown: "#92400e", white: "#f3f4f6", gray: "#6b7280", grey: "#6b7280"
+    brown: "#92400e", white: "#f3f4f6", gray: "#6b7280", grey: "#6b7280",
+    // COLORSPATH (Andrew 2026-12-18, the Colors Path's Light & dark stage): its eight names get their own swatch here, so the
+    // color of the day never prints a plain gray dot for "Light blue". Same colors as index.html COLP_HEX. Names only — no page changes.
+    "light blue": "#93c5fd", "dark blue": "#1e3a8a", "light green": "#86efac", "dark green": "#166534",
+    "light purple": "#c4b5fd", "dark purple": "#4c1d95", "light gray": "#d1d5db", "dark gray": "#4b5563"
   };
   var JU_ANIMAL_EMOJI = {
     lion: "🦁", "t-rex": "🦖", trex: "🦖", tyrannosaurus: "🦖",

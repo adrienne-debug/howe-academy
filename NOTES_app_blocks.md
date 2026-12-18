@@ -2085,3 +2085,28 @@ rules are covered?" (All About Spelling's 21 rule cards, Levels 1–4, already c
   grade 41 = 220 — each in its own alphabetical order, five to a family. No backs.
 - Joining never duplicates a word the kid already holds in Sight Words (`_ustApply` matches deck + name), and a kid's own
   cat_intro_max and Mom's How-to note are kept. Lucy's own Sight Words cards are untouched unless Mom puts her on the path.
+
+## COLORSPATH
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I feel like Julian pretty much knows all his colors now. Think we need to move
+on to the next things with that … maybe that is what colors make each color. I guess a little bit of color theory type stuff", then
+"Yes, please start making the colors a path". Test `test_colors_path.js`; fixture `test_fixtures/colors_path_out.js` (opted into
+`control_chain.js`, "2026-12-18").
+
+- **colors_path** — a starter path (🎨 Colors Path, starterVer 1). Until now Colors was one flat list of 11 names (a flash deck +
+  the notebook's color of the day) with nothing after it.
+- **COLP_STAGES** (after SHAPES_PATH_END): 1 **Color names** (the same 11 names as the built-in Colors list), 2 **Light & dark**
+  (light / dark of blue, green, purple, gray), 3 **Mixing** (red + yellow, yellow + blue, red + blue; + white = pink, light blue,
+  gray; + black = dark blue, dark green). Stages 1–2 are the **Colors** deck (flash); stage 3 is its own **Color Mixing** deck
+  (flip: `["Red + Yellow","Orange"]`, the back saved as the card's definition by the stock enroll). A mixing card only uses
+  colors from stages 1–2, and so does its back.
+- `COLP_HEX` = the eight Light & dark swatches. The same eight are copied into `MAST_COLOR_MAP` (one `Object.assign` line under it) (so every place the Colors deck draws
+  a swatch draws these too) and to notebooks.js `JU_COLOR_HEX` (so the color of the day never prints a gray dot for them).
+  `mastPrintCards` keeps its own old map: there a Light & dark card prints its name.
+- Drill: `colpMixVis` = the two swatches with a plus (front; never what they make), `colpMixBack` = the color they make as a swatch
+  with its name (back). Three hook lines in `buildSlideCard`: the picture, the back, and "tap to see the answer".
+- `UA_ATTACH.colors_path = { julian:{stage:2,fill:true} }` — he already has the color-name cards, so (as with Shapes) his plain
+  join is closed and 🔗 Hook up puts him on Light & dark: writes enrolled + kidStage + the Light & dark names missing from his
+  list; never a card. A Colors card the path doesn't have (a stray) refuses and writes nothing.
+- Not done: the notebook's Shape & Color box still shows one color of the day (a mixing box is the next slice); no reading of
+  color words yet; `STARTER_HOWTO` has no "Colors" entry (a kid's own "say the color name" hint is unchanged).
