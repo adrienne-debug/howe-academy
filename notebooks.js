@@ -8276,7 +8276,8 @@ ${extraStrip || ""}
     for (i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
     return function () { h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  function ugLevel(grade) { var n = nbLvNum(grade), i; if (n === null || n < 1) return null; for (i = 0; i < UG_LEVELS.length; i++) if (n >= UG_LEVELS[i].from) return UG_LEVELS[i]; return null; }
+  function ugLevel(grade) {   // "4th Grade" → its level; Pre-K, K, no grade → null
+    var m = /^\s*(\d{1,2})(?!\d)/.exec(String(grade == null ? "" : grade)), n = m ? parseInt(m[1], 10) : 0, i; if (n < 1 || n > 12) return null; for (i = 0; i < UG_LEVELS.length; i++) if (n >= UG_LEVELS[i].from) return UG_LEVELS[i]; return null; }
   // the cards a game may use: learned (latest first), then this week's; each { name, word (capitals, no spaces), bio, img }
   function ugCards(ins, size) {
     var seen = {}, out = [];
