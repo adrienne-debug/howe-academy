@@ -57798,12 +57798,14 @@ function singOpen(kid,id){
   const L=id?[singSong(id)].filter(Boolean):singSongsFor(kid); if(!L.length) return;
   singStop(true);
   singState={kid:kid||"",ids:L.map(s=>s.id),id:L[0].id,slow:false,playing:false,i:-1,seq:0};
-  let ov=document.getElementById("sing-sheet"); if(ov) ov.remove();
-  ov=document.createElement("div"); ov.id="sing-sheet"; ov.className="ha-nosel";
-  ov.style.cssText="position:fixed;inset:0;z-index:10080;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'DM Sans',sans-serif";
-  ov.onclick=function(e){ if(e.target===ov) singClose(); };
-  ov.innerHTML='<div id="sing-card" style="background:#fff;border-radius:18px;max-width:720px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)"></div>';
-  document.body.appendChild(ov);
+  if(!document.getElementById("sing-sheet")){   // one sheet: an open one is used again
+    const ov=document.createElement("div"); ov.id="sing-sheet";
+    ov.style.cssText="position:fixed;inset:0;z-index:10080;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'DM Sans',sans-serif;-webkit-user-select:none;user-select:none";
+    ov.setAttribute("onclick","if(event.target===this) singClose()");   // a tap beside the card closes it
+    const card=document.createElement("div"); card.id="sing-card";
+    card.style.cssText="background:#fff;border-radius:18px;max-width:720px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)";
+    ov.appendChild(card); document.body.appendChild(ov);
+  }
   singDraw(true);
 }
 function singClose(){ singStop(true); singState=null; const ov=document.getElementById("sing-sheet"); if(ov) ov.remove(); }

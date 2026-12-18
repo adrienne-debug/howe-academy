@@ -28,15 +28,15 @@ function world(o) {
   o = o || {};
   const timers = []; let now = 0;
   const els = {};
-  const mkEl = (id) => ({ id, style: {}, _html: "", children: [], scrollTop: 0, textContent: "",
-    set innerHTML(h) { this._html = h; if (id === "sing-sheet") els["sing-card"] = mkEl("sing-card"); if (id === "sing-card") { els["sing-box"] = mkBox(h); els["sing-note"] = mkEl("sing-note"); } },
-    get innerHTML() { return this._html; }, remove() { delete els[id]; if (id === "sing-sheet") { delete els["sing-card"]; delete els["sing-box"]; } } });
+  const mkEl = (id) => ({ id, style: {}, _html: "", scrollTop: 0, textContent: "", setAttribute() {}, appendChild(c) { els[c.id] = c; },
+    set innerHTML(h) { this._html = h; if (this.id === "sing-card") { els["sing-box"] = mkBox(h); els["sing-note"] = mkEl("sing-note"); } },
+    get innerHTML() { return this._html; }, remove() { delete els[this.id]; if (this.id === "sing-sheet") { delete els["sing-card"]; delete els["sing-box"]; } } });
   const mkBox = (h) => { const box = mkEl("sing-box"); const lines = [], bits = []; const re = /data-sing-line="(\d+)"|data-sing="(\d+)"/g; let m, cur = null;
     while ((m = re.exec(h))) { if (m[1] != null) { cur = { style: {}, offsetTop: 0, offsetHeight: 10, getAttribute: () => m0, _n: m[1] }; const n = m[1]; cur.getAttribute = () => n; lines.push(cur); }
       else { const n = m[2], par = cur; bits.push({ style: {}, parentNode: par, getAttribute: () => n }); } }
     box.offsetTop = 0; box.clientHeight = 1000; box.bits = bits; box.lines = lines;
     box.querySelectorAll = (q) => q === "[data-sing]" ? bits : lines; return box; };
-  const document = { getElementById: (id) => els[id] || null, createElement: () => { const e = mkEl("sing-sheet"); return e; }, body: { appendChild: (e) => { els[e.id] = e; } },
+  const document = { getElementById: (id) => els[id] || null, createElement: () => mkEl(""), body: { appendChild: (e) => { els[e.id] = e; } },
     querySelector: (q) => els[q.replace("#", "")] || null };
   const osc = [];
   const ctx = o.noAudio ? null : { state: "running", currentTime: 5, destination: {}, resume: () => Promise.resolve(),
