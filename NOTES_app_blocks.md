@@ -2095,7 +2095,7 @@ on to the next things with that … maybe that is what colors make each color. I
 
 - **colors_path** — a starter path (🎨 Colors Path, starterVer 1). Until now Colors was one flat list of 11 names (a flash deck +
   the notebook's color of the day) with nothing after it.
-- **COLP_STAGES** (after SHAPES_PATH_END): 1 **Color names** (the same 11 names as the built-in Colors list), 2 **Light & dark**
+- **COLP_STAGES** (after SYLLABLES_END, right above `STARTER_UNITS`): 1 **Color names** (the same 11 names as the built-in Colors list), 2 **Light & dark**
   (light / dark of blue, green, purple, gray), 3 **Mixing** (red + yellow, yellow + blue, red + blue; + white = pink, light blue,
   gray; + black = dark blue, dark green). Stages 1–2 are the **Colors** deck (flash); stage 3 is its own **Color Mixing** deck
   (flip: `["Red + Yellow","Orange"]`, the back saved as the card's definition by the stock enroll). A mixing card only uses

@@ -59129,41 +59129,6 @@ function _spDecks(){ const cards=[]; let o=0;
   SP_STAGES.forEach(st=>st.fams.forEach(([fam,names])=>names.forEach(nm=>cards.push({name:nm,family:fam,stage:st.n,order:++o}))));
   return [{ key:"Shapes", mode:"flash", introCap:2, groupBy:"family", cards }]; }
 // SHAPES_PATH_END
-// COLORSPATH_START — 🎨 Colors Path: what comes after a child knows the color names (Andrew's ask 2026-12-18: "I feel like Julian
-// pretty much knows all his colors now … maybe that is what colors make each color. I guess a little bit of color theory type
-// stuff"; his "Yes, please start making the colors a path"). Until now Colors was one flat list of 11 names with nowhere to go.
-// Three stages: 1 Color names (the same 11 names the Colors deck always had), 2 Light & dark (light blue / dark blue …), 3 Mixing
-// (red + yellow makes orange; white makes a color lighter, black makes it darker). Stages 1 and 2 are the "Colors" deck (flash:
-// the child names the swatch); stage 3 is its own "Color Mixing" flip deck — two swatches on the front, what they make on the
-// back — so the app never shows the answer before the child says it. COLP_HEX is each light / dark swatch (the 11 names keep
-// MAST_COLOR_MAP's). More: NOTES_app_blocks.md § COLORSPATH.
-const COLP_HEX={"Light blue":"#93c5fd","Dark blue":"#1e3a8a","Light green":"#86efac","Dark green":"#166534","Light purple":"#c4b5fd","Dark purple":"#4c1d95","Light gray":"#d1d5db","Dark gray":"#4b5563"};
-const COLP_STAGES=[
-  {n:1,label:"Color names",deck:"Colors",fams:[["Red, blue, yellow & green",["Red","Blue","Yellow","Green"]],["Orange, purple, pink & brown",["Orange","Purple","Pink","Brown"]],
-    ["Black, white & gray",["Black","White","Gray"]]]},
-  {n:2,label:"Light & dark",deck:"Colors",fams:[["Blue: light & dark",["Light blue","Dark blue"]],["Green: light & dark",["Light green","Dark green"]],
-    ["Purple: light & dark",["Light purple","Dark purple"]],["Gray: light & dark",["Light gray","Dark gray"]]]},
-  {n:3,label:"Mixing",deck:"Color Mixing",fams:[["Two colors make a new one",[["Red + Yellow","Orange"],["Yellow + Blue","Green"],["Red + Blue","Purple"]]],
-    ["White makes it lighter",[["Red + White","Pink"],["Blue + White","Light blue"],["Black + White","Gray"]]],
-    ["Black makes it darker",[["Blue + Black","Dark blue"],["Green + Black","Dark green"]]]]}];
-function _colpDecks(){ const col=[], mix=[]; let o=0;
-  COLP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
-    if(Array.isArray(c)) mix.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); else col.push({name:c,family:fam,stage:st.n,order:++o}); })));
-  return [{ key:"Colors", mode:"flash", introCap:2, groupBy:"family", cards:col },{ key:"Color Mixing", mode:"flip", introCap:2, groupBy:"family", cards:mix }]; }
-// A color name's swatch color: the 11 names from MAST_COLOR_MAP, the light / dark ones from COLP_HEX. "" for any other word.
-function colpHex(name){ const n=String(name||""); return (typeof MAST_COLOR_MAP!=="undefined"&&MAST_COLOR_MAP[n])||COLP_HEX[n]||""; }
-function _colpDot(name,px){ const h=colpHex(name); if(!h) return "";
-  return '<div style="width:'+px+'px;height:'+px+'px;border-radius:50%;flex-shrink:0;background:'+h+';border:3px solid '+(name==="White"?"#9ca3af":"rgba(0,0,0,0.1)")+'"></div>'; }
-// [first color, second color, what they make] for a mixing card's name, or null
-function colpMix(name){ for(const st of COLP_STAGES) for(const f of st.fams) for(const c of f[1]) if(Array.isArray(c)&&c[0]===String(name||"")){ const p=c[0].split(" + "); return [p[0],p[1],c[1]]; }
-  return null; }
-// The drill's big card for a mixing card: the two swatches with a plus between them (never what they make — that is the back).
-function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
-  return '<div style="display:flex;align-items:center;justify-content:center;gap:18px">'+_colpDot(m[0],150)+'<span style="font-size:72px;font-weight:800;color:#475569;line-height:1">+</span>'+_colpDot(m[1],150)+'</div>'; }
-// The back of a mixing card: the color they make, as a swatch with its name. "" for any other card (the caller keeps its own back).
-function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
-  return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
-// COLORSPATH_END
 // WORDFAMILIES_START — 🏠 Word Families Path: a word family is a vowel + ending that rhymes (-at: cat, hat, sat) — swap the first
 // letter and read a new word. Its own path, so it runs alongside the Letters Path or alone (Andrew's ask 2026-12-13: "a separate one
 // that could run at the same time or separately … Beyond the Page, I like their word families and do it in the order that their
@@ -60022,6 +59987,41 @@ function _syDecks(){ const cards=[]; let o=0;
   SY_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
   return [{ key:"Syllables", mode:"flip", introCap:2, groupBy:"family", cards }]; }
 // SYLLABLES_END
+// COLORSPATH_START — 🎨 Colors Path: what comes after a child knows the color names (Andrew's ask 2026-12-18: "I feel like Julian
+// pretty much knows all his colors now … maybe that is what colors make each color. I guess a little bit of color theory type
+// stuff"; his "Yes, please start making the colors a path"). Until now Colors was one flat list of 11 names with nowhere to go.
+// Three stages: 1 Color names (the same 11 names the Colors deck always had), 2 Light & dark (light blue / dark blue …), 3 Mixing
+// (red + yellow makes orange; white makes a color lighter, black makes it darker). Stages 1 and 2 are the "Colors" deck (flash:
+// the child names the swatch); stage 3 is its own "Color Mixing" flip deck — two swatches on the front, what they make on the
+// back — so the app never shows the answer before the child says it. COLP_HEX is each light / dark swatch (the 11 names keep
+// MAST_COLOR_MAP's). More: NOTES_app_blocks.md § COLORSPATH.
+const COLP_HEX={"Light blue":"#93c5fd","Dark blue":"#1e3a8a","Light green":"#86efac","Dark green":"#166534","Light purple":"#c4b5fd","Dark purple":"#4c1d95","Light gray":"#d1d5db","Dark gray":"#4b5563"};
+const COLP_STAGES=[
+  {n:1,label:"Color names",deck:"Colors",fams:[["Red, blue, yellow & green",["Red","Blue","Yellow","Green"]],["Orange, purple, pink & brown",["Orange","Purple","Pink","Brown"]],
+    ["Black, white & gray",["Black","White","Gray"]]]},
+  {n:2,label:"Light & dark",deck:"Colors",fams:[["Blue: light & dark",["Light blue","Dark blue"]],["Green: light & dark",["Light green","Dark green"]],
+    ["Purple: light & dark",["Light purple","Dark purple"]],["Gray: light & dark",["Light gray","Dark gray"]]]},
+  {n:3,label:"Mixing",deck:"Color Mixing",fams:[["Two colors make a new one",[["Red + Yellow","Orange"],["Yellow + Blue","Green"],["Red + Blue","Purple"]]],
+    ["White makes it lighter",[["Red + White","Pink"],["Blue + White","Light blue"],["Black + White","Gray"]]],
+    ["Black makes it darker",[["Blue + Black","Dark blue"],["Green + Black","Dark green"]]]]}];
+function _colpDecks(){ const col=[], mix=[]; let o=0;
+  COLP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
+    if(Array.isArray(c)) mix.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); else col.push({name:c,family:fam,stage:st.n,order:++o}); })));
+  return [{ key:"Colors", mode:"flash", introCap:2, groupBy:"family", cards:col },{ key:"Color Mixing", mode:"flip", introCap:2, groupBy:"family", cards:mix }]; }
+// A color name's swatch color: the 11 names from MAST_COLOR_MAP, the light / dark ones from COLP_HEX. "" for any other word.
+function colpHex(name){ const n=String(name||""); return (typeof MAST_COLOR_MAP!=="undefined"&&MAST_COLOR_MAP[n])||COLP_HEX[n]||""; }
+function _colpDot(name,px){ const h=colpHex(name); if(!h) return "";
+  return '<div style="width:'+px+'px;height:'+px+'px;border-radius:50%;flex-shrink:0;background:'+h+';border:3px solid '+(name==="White"?"#9ca3af":"rgba(0,0,0,0.1)")+'"></div>'; }
+// [first color, second color, what they make] for a mixing card's name, or null
+function colpMix(name){ for(const st of COLP_STAGES) for(const f of st.fams) for(const c of f[1]) if(Array.isArray(c)&&c[0]===String(name||"")){ const p=c[0].split(" + "); return [p[0],p[1],c[1]]; }
+  return null; }
+// The drill's big card for a mixing card: the two swatches with a plus between them (never what they make — that is the back).
+function colpMixVis(prompt){ const m=colpMix(prompt); if(!m) return null;
+  return '<div style="display:flex;align-items:center;justify-content:center;gap:18px">'+_colpDot(m[0],150)+'<span style="font-size:72px;font-weight:800;color:#475569;line-height:1">+</span>'+_colpDot(m[1],150)+'</div>'; }
+// The back of a mixing card: the color they make, as a swatch with its name. "" for any other card (the caller keeps its own back).
+function colpMixBack(prompt){ const m=colpMix(prompt); if(!m) return "";
+  return '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">'+_colpDot(m[2],120)+'<span>'+m[2]+'</span></div>'; }
+// COLORSPATH_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
