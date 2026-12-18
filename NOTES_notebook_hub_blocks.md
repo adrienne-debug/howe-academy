@@ -398,6 +398,9 @@ The original header of `// MFP_NUM100_START` (18 lines, verbatim):
 //     order new cards start in: the tens 30–100 first (the landmarks; 10 and 20 are already 1–20 cards and a deck holds one card
 //     per name, so they aren't repeated), then one decade at a time: 21–29, 31–39 … 91–99. 29 ends one decade and 31 starts the
 //     next, with 30 already started as a landmark. Stops at 100. 80 cards. Strand "numerals" comes from NSSOURCE's deck rule.
+//     NUM100ORDER 2026-12-18 (Dad's pick, "Grow the drill to meet the paper"): the order is now plain counting order, 21, 22 … 29,
+//     30, 31 … 100, so the next drill cards are the numbers the notebook's Number of the Day is already on. Same 80 names and
+//     families. A kid who added the pack before keeps the order saved in the bank.
 //   · One home: Units ▸ 🧮 Math Fluency Path ▸ the kid's row, for a kid ON the path (any stage). A grown-up only — Mom mode or
 //     Dad's own link, the same gate as the row's 🖨 number check; a kid never sees it. "＋ Add Numbers 21–100 (80 cards)" →
 //     a plain question → Add. Once the kid has all 80: "Numbers 21–100 · N of 80 on the ladder · learning 30, 40, 50".
