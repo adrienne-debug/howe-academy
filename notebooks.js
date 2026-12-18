@@ -8133,6 +8133,7 @@ ${extraStrip || ""}
     if (cards) {
       parts.push(L.length ? upCardsH(L) : 14);
       if (ex.length) parts.push(16 + Math.ceil(ex.length / 2) * 14);
+      if (typeof udBoxH === "function" && udBoxH(ins)) parts.push(udBoxH(ins));   // UNITDO
       parts.push(62);   // Challenge
     } else parts.push(22 + 120 + 16);   // "My page"
     return 3 + 32 + ((ins.learned || []).length + (ins.next || []).length ? 16 : 0) + 17 + parts.reduce(function (a, b) { return a + b; }, 0) + 7 * (parts.length - 1);
@@ -8175,6 +8176,7 @@ ${extraStrip || ""}
         ex.forEach(function (e) { h += '<div style="min-width:0;font-size:9.5px;line-height:14px;color:' + INK + ';' + one + '">' + (e.year ? '<span style="font-weight:800;color:' + GM + '">' + esc(e.year) + '</span> ' : '') + '<span style="font-weight:700">' + esc(e.name) + '</span>' + (e.text ? ' <span style="color:' + MUT + '">— ' + esc(e.text) + '</span>' : '') + '</div>'; });
         h += '</div></div>';
       }
+      if (typeof udBoxHTML === "function") h += udBoxHTML(ins, _t);   // UNITDO
       h += '<div style="height:62px;box-sizing:border-box;border:1.5px dashed ' + GOLD + ';border-radius:9px;padding:5px 12px 0;background:' + CREAM + '"><div style="font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">🎯 Challenge</b> &nbsp;Tell someone one fact about each. Write your favorite:</div>' +
         '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>';
     } else {
@@ -8218,6 +8220,7 @@ ${extraStrip || ""}
       var out = []; units.forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, theme)).forEach(function (p) { out.push(p); }); }); return out;
     };
     try {
+      if (typeof udSet === "function") udSet(ctx, weekNum, units);   // UNITDO
       // each unit: today's pages, split into its cover · its "This Week" page(s) · the rest (activities, US Path, closing pages)
       var U = units.map(function (ins) {
         if (!ins || typeof ins !== "object") return { ins: ins, all: [], cover: [], main: [], rest: [], ok: false };
@@ -8239,6 +8242,83 @@ ${extraStrip || ""}
     } catch (e) { return today(); }
   }
   // UNITPACK_END
+  // UNITDO_START — ✋ a hands-on box in each unit block (Andrew's ask 2026-12-18: "Is there another way we could use or utilize those
+  // units in the notebook that is helpful, that is different than, say, drills, that will also kind of help them learn in a different
+  // way? … you benefit from using a notebook and benefit from using drills, and you benefit more if you use both"; the plan he was
+  // shown the same day: a small box in the unit block — draw and label, sort into groups, compare two, tell it back, teach someone
+  // at home; and "I want them all"). A drill is quick recall on a screen; the box makes the child DO something with the same cards
+  // on paper. One box a block, right above the Challenge, on the shared "Unit Studies" pages only (a unit that prints its old page
+  // is untouched):
+  //   · draw    ✏️ Draw and label — one card to draw in an empty box
+  //   · sort    🗂️ Sort into groups — the card names, two empty groups the child makes up and names (4 cards or more)
+  //   · compare 🔍 Compare two — two cards, one way alike, one way different (2 cards or more)
+  //   · tell    🧠 Tell it back — one thing remembered about a card, from memory (an already-learned card when there is one, so
+  //             its story is not printed on the same page)
+  //   · teach   🏠 Teach someone — teach a card to someone at home; they sign
+  // Which one: the builder picks — the kinds that fit this unit's cards, taken in turn by week, and one step on for each unit so
+  // the blocks of one page differ. Mom can adjust: ins.doBox (index.html UNITDO, notebookSettings/<kid>/unitDo/<unitId>) is a
+  // kind's name (used when it fits the cards, else the builder's pick) or "off" (no box). (Rule, Andrew 2026-12-18: "everything a
+  // kid learns in the notebook must come from a unit that is on for them and feeds their drill".) The cards are ONLY ins.learning
+  // and ins.learned — what the child is learning or has learned in the drill; never ins.next. Nothing the child must produce is
+  // printed: a card's NAME and empty space, never a story, a group or an answer; nothing goes on the parent page. A Pre-K or
+  // Kindergarten child (ctx.grade / ctx.nbGrade) gets the same boxes worded to say it to a grown-up; no sorting (it is all reading).
+  // Every box has a fixed height (UD_H), so the block formula stays exact. udSet is called once by unitPackPages; with no call (or
+  // this block taken out) a block is exactly what it was.
+  var UD_KINDS = ["draw", "sort", "compare", "tell", "teach"], UD_H = { draw: 124, sort: 122, compare: 66, tell: 66, teach: 66 };
+  var udSeen = (typeof WeakMap === "function") ? new WeakMap() : null;
+  function udSet(ctx, weekNum, units) {
+    if (!udSeen) return;
+    var wk = parseInt(String(weekNum == null ? "" : weekNum).replace(/\D+/g, ""), 10) || 0;
+    var little = /^\s*(pre-?\s?k|k\b|kinder)/i.test(String((ctx && (ctx.grade || ctx.nbGrade)) || ""));
+    (units || []).forEach(function (ins, i) { if (ins && typeof ins === "object") udSeen.set(ins, { wk: wk, i: i, little: little }); });
+  }
+  function udNamed(list) { return (list || []).filter(function (m) { return m && String(m.name == null ? "" : m.name).trim(); }); }
+  // the box for this block: { kind, a, b, names, little } or null
+  function udPlan(ins) {
+    var st = (udSeen && ins && typeof ins === "object") ? udSeen.get(ins) : null;
+    if (!st || ins.doBox === "off") return null;
+    var now = udNamed(ins.learning).slice(0, 5), old = udNamed(ins.learned), pool = now.concat(old), n = pool.length;
+    if (!n) return null;
+    var at = function (list, k) { return list[((k % list.length) + list.length) % list.length]; };
+    // sorting: as many names as its two lines hold (at most 8), starting a different place each week
+    var names = [], room = 150, k, m, len;
+    for (k = 0; k < n && names.length < 8; k++) { m = at(pool, st.wk + k); len = upLen(m.name) + 4; if (len > room) break; room -= len; names.push(m.name); }
+    var fits = UD_KINDS.filter(function (kd) { return kd === "sort" ? (names.length >= 4 && !st.little) : kd === "compare" ? n >= 2 : true; });
+    var kind = fits.indexOf(ins.doBox) >= 0 ? ins.doBox : fits[(st.wk + st.i) % fits.length];
+    var p = { kind: kind, little: st.little, a: at(pool, st.wk), b: null, names: names };
+    if (kind === "tell" && old.length) p.a = at(old, st.wk);
+    if (kind === "compare") {
+      if (now.length && old.length) { p.a = at(now, st.wk); p.b = at(old, st.wk); }
+      else p.b = at(pool, st.wk + 1);
+    }
+    return p;
+  }
+  function udBoxH(ins) { var p = udPlan(ins); return p ? UD_H[p.kind] : 0; }
+  function udBoxHTML(ins, theme) {
+    var p = udPlan(ins); if (!p) return "";
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, INK = "#1c1c1e", MUT = "#6b7280";
+    var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", serif = "font-family:'Fraunces',serif;";
+    var nm = function (m) { return '<b style="color:' + GD + '">' + upEsc(String(m.name).trim()) + '</b>'; };
+    var head = function (label, ask) { return '<div style="height:14px;font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">' + label + '</b> &nbsp;' + ask + '</div>'; };
+    var row = function (label, h) { return '<div style="height:' + h + 'px;display:flex;align-items:flex-end;gap:6px"><span style="flex-shrink:0;font-size:9.5px;line-height:12px;color:' + MUT + '">' + label + '</span><span style="flex:1;border-bottom:1.5px solid #c7cfd6;height:1px"></span></div>'; };
+    var box = function (inner) { return '<div data-ud="' + p.kind + '" style="height:' + UD_H[p.kind] + 'px;box-sizing:border-box;border:1.5px solid ' + GL + ';border-radius:9px;padding:5px 12px 0;background:#fff;overflow:hidden">' + inner + '</div>'; };
+    if (p.kind === "draw")
+      return box(head("✏️ Draw and label", p.little ? "Draw " + nm(p.a) + ". Tell a grown-up about your picture." : "Draw " + nm(p.a) + ". Label the parts you know.") +
+        '<div style="height:92px;margin-top:5px;box-sizing:border-box;border:1.5px dashed ' + GM + ';border-radius:8px"></div>');
+    if (p.kind === "sort") {
+      var grp = '<div style="flex:1;min-width:0;height:66px;box-sizing:border-box;border:1.5px dashed ' + GM + ';border-radius:8px;padding:0 9px">' + row("Group name:", 19) + '</div>';
+      return box(head("🗂️ Sort into groups", "Make two groups. Name each group, then write every name in one.") +
+        '<div style="height:28px;margin-top:2px;overflow:hidden;font-size:10px;line-height:14px;font-weight:700;color:' + GD + '">' + p.names.map(function (s) { return upEsc(String(s).trim()); }).join(' <span style="color:' + GM + ';font-weight:400">·</span> ') + '</div>' +
+        '<div style="display:flex;gap:9px;margin-top:3px">' + grp + grp + '</div>');
+    }
+    if (p.kind === "compare")
+      return box(head("🔍 Compare two", nm(p.a) + " and " + nm(p.b) + (p.little ? " — tell a grown-up. They write what you say." : "")) + row("One way they are alike:", 21) + row("One way they are different:", 21));
+    if (p.kind === "tell")
+      return box(head("🧠 Tell it back", p.little ? "No peeking! Tell a grown-up one thing you remember about " + nm(p.a) + ". They write it:" : "No peeking! Write one thing you remember about " + nm(p.a) + ":") + row("", 21) + row("", 21));
+    return box(head("🏠 Teach someone", "Teach someone at home what you know about " + nm(p.a) + ".") +
+      '<div style="display:flex;gap:14px"><div style="flex:1;min-width:0">' + row("I taught:", 21) + '</div><div style="flex:1;min-width:0">' + row("They sign here:", 21) + '</div></div>' + row("One thing they learned:", 21));
+  }
+  // UNITDO_END
 
   function generateLincoln(ctx) {
     ctx = ctx || {};

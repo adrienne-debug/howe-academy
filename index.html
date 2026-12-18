@@ -41630,6 +41630,7 @@ function haNbContext(kid){
   try{ if(typeof uwAttach==="function") units=uwAttach(kid,units,tasks,dates); }catch(e){}   // 🧾 UNITWEEK: "This week we will…" on each unit page (ins.week)
   try{ if(typeof ucAttach==="function") units=ucAttach(kid,units,tasks,dates); }catch(e){}   // 📕 UNITCOVER: the unit's cover in the week of its first day (ins.cover)
   try{ if(typeof ukAttach==="function") units=ukAttach(kid,units,tasks,dates); }catch(e){}   // 📗 UNITKEEP: the closing pages in the week of the unit's last day (ins.keep)
+  try{ if(typeof udAttach==="function") udAttach(kid,units); }catch(e){}   // ✋ UNITDO
   // Recent drill misses per item ("m"/"~" results over the last few sessions) so the notebook's
   // review flag can resurface letters/numbers Julian struggled with this week. Kept separate from
   // the item's lifetime drop_count — this ages out as he recovers.
@@ -58426,6 +58427,35 @@ function haBuildUnitInsight(kid,u){
     activities.push(uapSpec(u,a,kid,cd)); });   // UNITACTPG: the same spec the Units tab's 🖨 Print hands notebooks.js
   return { unitId:u.id,title:u.title,emoji:u.emoji||"📘",days:nbUnitDays(kid,u.id),learning,learned,next:next.slice(0,6),extras,extrasTitle,activity:activities[0]||null,activities };
 }
+// UNITDO_START — ✋ the hands-on box in a unit's notebook block: Mom's adjust (Andrew's ask 2026-12-18: the notebook should use a
+// unit in a way "that is different than, say, drills"; and "the builder picks … but mom can go in and adjust"). notebooks.js UNITDO
+// prints one small box in each unit block on the shared "Unit Studies" page — draw and label, sort into groups, compare two, tell it
+// back, teach someone — and picks which one itself, a different one each week. Here Mom can pin one kind for a unit, or turn the box
+// off for it: notebookSettings/<kid>/unitDo/<unitId> = a kind's name or "off"; nothing stored = the builder picks. One targeted
+// write, Mom only, never in ?dryrun=1. The notebook reads it as ins.doBox (udAttach, one line in haNbContext). Nothing else changes.
+const UD_PICKS=[["","Builder picks (changes each week)"],["draw","✏️ Draw and label"],["sort","🗂️ Sort into groups"],["compare","🔍 Compare two"],["tell","🧠 Tell it back"],["teach","🏠 Teach someone"],["off","No box"]];
+function nbUnitDo(kid,unitId){ const v=((((notebookSettings||{})[kid]||{}).unitDo||{})[unitId])||""; return UD_PICKS.some(p=>p[0]===v)?v:""; }
+function nbUnitDoSet(kid,unitId,val){
+  if(!momHere()) return;
+  val=UD_PICKS.some(p=>p[0]===val)?val:"";
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].unitDo) notebookSettings[kid].unitDo={};
+  const all=notebookSettings[kid].unitDo;
+  if(val) all[unitId]=val; else delete all[unitId];
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitDo/"+unitId); if(val) r.set(val); else r.remove(); } }catch(e){}
+}
+function udAttach(kid,units){ (units||[]).forEach(ins=>{ if(!ins||!ins.unitId) return; const v=nbUnitDo(kid,ins.unitId); if(v) ins.doBox=v; }); return units; }
+// the row on the unit's card in the Notebook tab (Mom only). The pick shows in the menu itself, so nothing is redrawn on a change.
+function udPickRowHTML(kid,u){
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+  const cur=nbUnitDo(kid,u.id);
+  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 11px;margin-bottom:8px">'+
+    '<span style="flex:1;min-width:150px;font-size:11px;font-weight:700;color:#115e59">✋ Hands-on box <span style="font-weight:600;color:var(--muted)">— one small thing to do with this unit\'s cards, when units share a page</span></span>'+
+    '<select onchange="nbUnitDoSet(\''+esc(kid)+'\',\''+esc(u.id)+'\',this.value)" style="padding:5px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11px;font-weight:700;font-family:\'DM Sans\',sans-serif">'+
+    UD_PICKS.map(p=>'<option value="'+p[0]+'"'+(p[0]===cur?' selected':'')+'>'+p[1]+'</option>').join("")+'</select></div>';
+}
+// UNITDO_END
 // UNITWEEK_START — 🧾 "This week we will…" on the kids' weekly unit notebook page (PLAN_unit_sheet_2026-11-19.md §4.1, §5 row 1;
 // her "Yes, build it" 2026-11-19 after seeing the picture). A beta mom's ask: the sheet that goes with a unit should gather
 // the things — the books, video clips, activities — "for in their notebooks". The insert read only one deck of cards; this block
@@ -58924,6 +58954,7 @@ function _renderUnitCard(kid,u){
       '<span style="flex:1;min-width:150px;font-size:11px;font-weight:700;color:#9a3412">📌 Do these pages on <span style="font-weight:600;color:var(--muted)">'+(nOn?'— that day gets a reminder':'— no day set, they just print')+'</span></span>'+
       '<span style="display:inline-flex;gap:4px">'+chips+'</span>'+
     '</div>';
+    if(typeof udPickRowHTML==="function") h+=udPickRowHTML(kid,u);   // ✋ UNITDO
   }
   try{ const _nd=unitPlanNudges(u,kid); if(_nd.length){ h+='<div style="margin:4px 0 8px">'+_unitNudgeChipsFor(kid,_nd,true)+'</div>'; } }catch(e){}  // U6 nudges (this unit only)
   // U7: the assigned project, what it's worth, and the kid's one-tap claim. Also surfaces a

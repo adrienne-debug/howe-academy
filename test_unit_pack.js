@@ -13,7 +13,7 @@
 // Heights were measured in headless Chrome (1,500 random blocks: the formula was never under the real height) — this file checks
 // the arithmetic and the content.   run: node test_unit_pack.js
 const fs = require("fs"), path = require("path");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const nbSrc = require("./test_fixtures/unit_do_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✋ UNITDO (the hands-on box, newer) is taken out first: test_unit_do.js checks the block with it
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;
