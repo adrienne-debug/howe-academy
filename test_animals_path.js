@@ -129,14 +129,15 @@ console.log("\n5. The notebook");
 { const load = (src) => { const win = {}; new Function("window", src)(win); return win.HoweNotebooks; };
   const a = NBSRC.indexOf("    // ANIMALSPATH (Andrew 2026-12-18"), e = NBSRC.indexOf("  };", a);
   const OLDNB = NBSRC.slice(0, a).replace(/fox: "🦊",\n$/, 'fox: "🦊"\n') + NBSRC.slice(e);
-  ok(a > 0 && !/ANIMALSPATH|parrot: /.test(OLDNB) && OLDNB.length < NBSRC.length && OLDNB.length > NBSRC.length - 900, "notebooks.js: one small ANIMALSPATH addition (ten animal pictures)");
+  ok(a > 0 && !/ANIMALSPATH|parrot: /.test(OLDNB) && OLDNB.length < NBSRC.length && OLDNB.length > NBSRC.length - 1600 && !/ANIMALPICS/.test(OLDNB), "notebooks.js: one small ANIMALSPATH addition (ten animal pictures), and ANIMALPICS' five after it");
   const NB = load(NBSRC), OLD = load(OLDNB);
   const dates = { monday: "1", tuesday: "2", wednesday: "3", thursday: "4", friday: "5" };
   const gen = (L, items) => L.generate("julian", { weekNum: "week26", weekDates: "x", weekData: { dates, tasks: [] }, masteryItems: items });
-  const HAD = SEVENTEEN;
+  const LEFT = ["Penguin", "Turtle", "Whale", "Shark", "Deer"];   // ANIMALPICS (Andrew 2026-12-18) gave these five their picture after this path shipped: test_animal_pics.js
+  const HAD = SEVENTEEN.filter(n => LEFT.indexOf(n) < 0);
   const base = HAD.map(n => ({ subject: "Animals", prompt: n, status: "active", tier: "weekly" }));
   const g1 = gen(NB, base), g0 = gen(OLD, base);
-  ok(g1.student === g0.student && g1.parent === g0.parent, "a kid with the 17 animal names: the notebook prints exactly as before");
+  ok(g1.student === g0.student && g1.parent === g0.parent, "a kid with the animal names that already had a picture: the notebook prints exactly as before");
   const nw = ["Sheep", "Cow", "Butterfly", "Parrot"].map(n => ({ subject: "Animals", prompt: n, status: "introduction" }));
   const body = (x) => x.student.replace(/<style[\s\S]*?<\/style>/g, "");
   const n1 = body(gen(NB, nw)), n0 = body(gen(OLD, nw));
@@ -144,8 +145,7 @@ console.log("\n5. The notebook");
   ok(["🐑", "🦋", "🦜"].every(p => n0.indexOf(p) < 0) && n0.split("🦕").length > n1.split("🦕").length, "…where before the sheep, butterfly and parrot printed a dinosaur");
   const lc = {}; Object.keys(w.MAST_ANIMAL_EMOJI).forEach(k => { lc[k.toLowerCase()] = w.MAST_ANIMAL_EMOJI[k]; }); Object.keys(w.ANP_PIC).forEach(k => { lc[k.toLowerCase()] = w.ANP_PIC[k]; });
   const m = /var JU_ANIMAL_EMOJI = \{([\s\S]*?)\n  \};/.exec(NBSRC)[1], nbPic = {}; m.replace(/"?([a-z-]+)"?: "([^"]+)"/g, (x, k, v) => { nbPic[k] = v; });
-  const LEFT = ["Penguin", "Turtle", "Whale", "Shark", "Deer"];   // stage-1 animals the notebook never had a picture for: left as they print today (pinned by test_prek_notebook_levels)
-  ok(MORE.every(n => nbPic[n.toLowerCase()] === lc[n.toLowerCase()]) && SEVENTEEN.every(n => LEFT.indexOf(n) >= 0 ? !nbPic[n.toLowerCase()] : nbPic[n.toLowerCase()] === lc[n.toLowerCase()]), "every More-animals animal has the app's picture in the notebook; the 17 are as they were", MORE.filter(n => nbPic[n.toLowerCase()] !== lc[n.toLowerCase()]));
+  ok(MORE.every(n => nbPic[n.toLowerCase()] === lc[n.toLowerCase()]) && SEVENTEEN.every(n => nbPic[n.toLowerCase()] === lc[n.toLowerCase()]), "every More-animals animal has the app's picture in the notebook, and so do the 17", MORE.concat(SEVENTEEN).filter(n => nbPic[n.toLowerCase()] !== lc[n.toLowerCase()]));
 }
 
 console.log("\n6. The fixture");
