@@ -20,7 +20,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = require("./test_fixtures/nb_day_out.js").nb(rd("notebooks.js")), IX = rd("index.html");   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first
+const SRC = require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(rd("notebooks.js"))), IX = rd("index.html");   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
 const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = JSON.parse(rd("ladders/language.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
