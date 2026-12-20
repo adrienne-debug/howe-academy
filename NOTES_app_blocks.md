@@ -2111,6 +2111,33 @@ on to the next things with that … maybe that is what colors make each color. I
 - Not done: the notebook's Shape & Color box still shows one color of the day (a mixing box is the next slice); no reading of
   color words yet; `STARTER_HOWTO` has no "Colors" entry (a kid's own "say the color name" hint is unchanged).
 
+## MONEYPATH
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18, after comparing the notebooks with homeschool morning menus: "if today was like
+the 5th, then they used pennies to make that. And then because it was 5, they used a nickel. So it taught money by using the date …
+you could even do it for how many days are in a year". Test `test_money_path.js`; fixture `test_fixtures/money_path_out.js` (opted
+into `control_chain.js`, "2026-12-18m" — it comes out before the Calendar / Animals / Colors fixtures: it sits right under their
+blocks and added to the `_learnFlip` line; their three tests take it out first).
+
+- **money_path** — a starter path (🪙 Money Path, starterVer 1). Until now there were no coins anywhere for the younger kids.
+- **MON_STAGES** (after ANIMALSPATH_END, right above `STARTER_UNITS`): 1 **Coin names** (the **Coins** deck, flash: Penny, Nickel,
+  Dime, Quarter), then the **Money** flip deck (52 cards): 2 **What each coin is worth**, 3 **Trading up**, 4 **Counting coins
+  together** (no quarters, up to 31¢), 5 **Quarters & the dollar**, 6 **Dollars & cents**. A Money card is
+  `[question, answer, the coins drawn on its front]`; a counting card's question and total are built from its coins (`_monCount`,
+  `monCents`), so a total can't drift from its picture. Card names hold no `$` or `.` (they are keys); answers may.
+- Drawing: `monCoin(name, px)` — color (copper penny), real relative size (px = a quarter's width), ridged edge on the dime and
+  quarter, a simple picture; never a number or a name. `monVis(prompt)` = a card's coins in a row, "" when it has none.
+- Drill: three lines — the picture hook in `buildSlideCard` (Coins and Money), `_learnFlip` also true for a Money flip card with a
+  back ("tap to see the answer", back shown plain; no "reversed" second pass, as Calendar), and a Coins tile in `_smTileVis`.
+- No `UA_ATTACH` row: nobody has coin cards, so every kid joins the plain way and Mom picks the stage.
+- Notebook (notebooks.js **NB_MONEYPATH**): `mnWeek` → the weekly **Date in coins** page in the Pre-K / K engine, Lucy's and the
+  library notebooks, only for a child with Coins / Money cards. Find the coin (the names being learned) · the date in coins (each
+  school day's date as cents, using ONLY the coins whose "How much is a … worth?" card the child has) · the day of the year (once
+  a card with "dollar" is in the deck; a money line once a "How do you write …" card is). Answers (fewest coins, worked out by
+  `mnFewest`) on the grown-up's page only. `mnCoin` is `monCoin`'s drawing, held equal by the test.
+- Not done: no switch on the Notebook tab's Extra pages (the page prints whenever the child has the cards); Ellis's and Lincoln's
+  own notebooks don't take the page; no dollar bills drawn; heads-side portraits are not drawn (real coins alongside).
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the

@@ -1910,6 +1910,165 @@
   }
   // NB_CALPATH_END
 
+  // NB_MONEYPATH_START — 🪙 the weekly "Date in coins" page, from the child's own 🪙 Money Path cards (Andrew's ask 2026-12-18:
+  // "if today was like the 5th, then they used pennies to make that. And then because it was 5, they used a nickel. So it taught
+  // money by using the date … you could even do it for how many days are in a year"; his rule the same day: everything in the
+  // notebook comes from a unit that is on and feeds the drill). The path is index.html MONEYPATH: a "Coins" deck (the four coin
+  // names) and a "Money" flip deck. The page follows the drill and never runs ahead of it:
+  //   · Find the coin — for the coin names being learned (else the newest known): circle every one in a row of drawn coins.
+  //   · The date in coins — once the child has the "How much is a penny worth?" card: each school day's date as cents, a box to
+  //     draw the coins in, and ONLY the coins whose worth card the child has (pennies alone at first, then nickels, dimes, quarters).
+  //   · The day of the year — once a dollar card is in the deck: day 352 is 352¢, how many dollars and cents; with a "How do you
+  //     write …" card, a line to write it as money.
+  // The page prints the asks only; the coins that make each date are on the grown-up's page. A child with no Coins / Money cards
+  // gets null and every notebook prints exactly as before. Three notebooks take it: the Pre-K / K engine, Lucy's and the 📚 library
+  // notebooks. mnCoin is index.html monCoin's drawing, kept the same by test_money_path.js. Writes nothing.
+  var MN_COINS = { Penny: { c: 1, d: 79, fill: "#c98a56", edge: "#8a5a2b", ink: "#7a4a1e" }, Nickel: { c: 5, d: 87, fill: "#cfd4da", edge: "#7b838d", ink: "#5b6470" },
+    Dime: { c: 10, d: 74, fill: "#d9dde2", edge: "#7b838d", ink: "#5b6470", ridged: true }, Quarter: { c: 25, d: 100, fill: "#cfd4da", edge: "#7b838d", ink: "#5b6470", ridged: true } };
+  var MN_ART = { Penny: '<path d="M33 30H67V52Q67 69 50 77Q33 69 33 52Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path d="M33 41H67M44 41V72M56 41V72" fill="none" stroke-width="3"/>',
+    Nickel: '<path d="M38 46A12 10 0 0 1 62 46Z" stroke="none"/><path d="M28 56L50 45L72 56Z" stroke="none"/><path d="M26 71H74M33 58V68M44 58V68M56 58V68M67 58V68" fill="none" stroke-width="4" stroke-linecap="round"/>',
+    Dime: '<path d="M50 20Q59 31 54 39Q50 42 46 39Q41 31 50 20Z" stroke="none"/><path d="M43 43H57L54 49H46Z" stroke="none"/><path d="M50 49V78M36 72Q29 54 38 38M64 72Q71 54 62 38" fill="none" stroke-width="4" stroke-linecap="round"/>',
+    Quarter: '<circle cx="50" cy="33" r="6" stroke="none"/><ellipse cx="50" cy="53" rx="7" ry="14" stroke="none"/><path d="M44 45Q28 28 13 39Q24 43 25 52Q34 49 44 57Z" stroke="none"/><path d="M56 45Q72 28 87 39Q76 43 75 52Q66 49 56 57Z" stroke="none"/><path d="M44 66H56L50 79Z" stroke="none"/>' };
+  var MN_ORDER = ["Penny", "Nickel", "Dime", "Quarter"];
+  function mnCoin(name, px) {
+    var k = MN_COINS[String(name || "")]; if (!k) return ""; var w = Math.round((px || 100) * k.d / 100);
+    return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="' + k.fill + '" stroke="' + k.edge + '" stroke-width="4"' + (k.ridged ? ' stroke-dasharray="2.2 2.2"' : '') + '/>' +
+      (k.ridged ? '<circle cx="50" cy="50" r="44" fill="' + k.fill + '"/>' : '') + '<circle cx="50" cy="50" r="40" fill="none" stroke="' + k.edge + '" stroke-width="1.5" opacity="0.55"/><g fill="' + k.ink + '" stroke="' + k.ink + '">' + MN_ART[name] + '</g></svg>';
+  }
+  function mnEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function mnPlural(c, n) { return n + " " + (n === 1 ? c.toLowerCase() : c === "Penny" ? "pennies" : c.toLowerCase() + "s"); }
+  // the fewest coins that make `cents` from the allowed coins (a penny is always allowed here): { Dime: 1, Penny: 4 }
+  function mnFewest(cents, allowed) {
+    var best = [0], pick = [null], v, i, c;
+    for (v = 1; v <= cents; v++) {
+      best[v] = Infinity; pick[v] = null;
+      for (i = 0; i < allowed.length; i++) { c = MN_COINS[allowed[i]].c; if (c <= v && best[v - c] + 1 < best[v]) { best[v] = best[v - c] + 1; pick[v] = allowed[i]; } }
+    }
+    var out = {}; v = cents;
+    while (v > 0 && pick[v]) { out[pick[v]] = (out[pick[v]] || 0) + 1; v -= MN_COINS[pick[v]].c; }
+    return out;
+  }
+  function mnSay(set) { return MN_ORDER.slice().reverse().filter(function (c) { return set[c]; }).map(function (c) { return mnPlural(c, set[c]); }).join(" + "); }
+  // 1-based day of the year for "December 14" in `year` (null when the words are not a date)
+  function mnDayOfYear(dateStr, year) {
+    var mi = monthIndex(monthFromDate(dateStr || "")), m = /(\d{1,2})\s*$/.exec(String(dateStr || "").trim()), y = parseInt(year, 10);
+    if (!(mi >= 1) || !m || !(y > 1900)) return null;   // monthIndex counts January as 1
+    return Math.round((Date.UTC(y, mi - 1, parseInt(m[1], 10)) - Date.UTC(y, 0, 1)) / 864e5) + 1;
+  }
+  // This week's page: { find:[{ coin, row:[coin…], n }], coins:[allowed coin…], rows:[{ day, date, cents, best }], year:{ day, n, write } | null } or null.
+  function mnWeek(ctx, days, dates, weekDates, kidId, weekNum) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    var on = function (subject) { return items.filter(function (it) { return it && String(it.subject || "").trim() === subject && String(it.prompt || "").trim(); }); };
+    var names = on("Coins").filter(function (it) { return MN_COINS[String(it.prompt).trim()]; }), money = on("Money");
+    if (!names.length && !money.length) return null;
+    var has = function (re) { return money.some(function (it) { return re.test(String(it.prompt).trim()); }); };
+    var coins = MN_ORDER.filter(function (c) { return has(new RegExp("^How much is an? " + c.toLowerCase() + " worth\\?$")); });
+    var learn = names.filter(function (it) { return it.status === "introduction"; });
+    var seed = "money|" + (kidId || "") + "|" + weekNum;
+    var find = (learn.length ? learn.slice(0, 2) : names.slice(-2)).map(function (it, fi) {
+      var coin = String(it.prompt).trim(), others = MN_ORDER.filter(function (c) { return c !== coin; }), n = 2 + cbSeeded(seed + coin, fi) % 3, row = [], i;
+      for (i = 0; i < 8; i++) row.push(i < n ? coin : others[cbSeeded(seed + coin + i, 3) % others.length]);
+      for (i = row.length - 1; i > 0; i--) { var j = cbSeeded(seed + coin + "s" + i, 5) % (i + 1), t = row[i]; row[i] = row[j]; row[j] = t; }
+      return { coin: coin, row: row, n: n };
+    });
+    var rows = [];
+    if (coins.indexOf("Penny") >= 0) (Array.isArray(days) ? days : []).slice(0, 5).forEach(function (day) {
+      var ds = String((dates || {})[day] || "").trim(), m = /(\d{1,2})\s*$/.exec(ds), n = m ? parseInt(m[1], 10) : 0;
+      if (n >= 1 && n <= 31) rows.push({ day: day, date: ds, cents: n, best: mnFewest(n, coins) });
+    });
+    var year = null, ym = /\b(\d{4})\b/.exec(weekDates || "");
+    if (rows.length && ym && has(/dollar/i)) { var doy = mnDayOfYear(rows[0].date, ym[1]); if (doy) year = { day: rows[0].day, date: rows[0].date, n: doy, write: has(/^How do you write /) }; }
+    if (!find.length && !rows.length) return null;
+    return { find: find, coins: coins, rows: rows, year: year };
+  }
+  var MN_LAB = 'font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);';
+  var MN_SEC = 'background:#fff;border:2px solid var(--ju-light);border-radius:12px;padding:7px 14px 9px;display:flex;flex-direction:column;gap:6px;';
+  var MN_BLANK = '<span style="display:inline-block;min-width:54px;border-bottom:2.5px solid var(--ju-dark);height:22px;vertical-align:bottom;"></span>';
+  function mnBody(w, vars) {
+    var h = '<div class="mn-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n';
+    if (w.find.length) {
+      h += '  <div class="mn-find" style="flex-shrink:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">🔎 Find the coin — say its name, then circle every one</div>\n' +
+        w.find.map(function (f) {
+          return '    <div style="display:flex;align-items:center;gap:12px;"><div style="flex:0 0 190px;white-space:nowrap;font-size:17px;font-weight:800;color:var(--ink);">Circle every <span style="color:var(--ju-deep);">' + mnEsc(f.coin.toLowerCase()) + '</span></div>' +
+            '<div style="flex:1;display:flex;align-items:center;justify-content:space-between;">' + f.row.map(function (c) { return mnCoin(c, w.rows.length ? 56 : 70); }).join("") + '</div></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.rows.length) {
+      h += '  <div class="mn-date" style="flex:1 1 auto;min-height:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">🪙 The date in coins — draw the coins that make each day’s date</div>\n' +
+        '    <div style="flex-shrink:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span style="' + MN_LAB + '">Coins I can use</span>' + w.coins.map(function (c) { return mnCoin(c, 40); }).join("") +
+        '<span style="font-size:12.5px;font-weight:700;color:var(--ink);">Draw a circle for each coin and write its first letter inside.' + (w.coins.length > 1 ? ' ⭐ Can you use the fewest coins?' : '') + '</span></div>\n' +
+        w.rows.map(function (r) {
+          return '    <div class="mn-row" style="flex:1 1 0;min-height:62px;display:flex;align-items:stretch;gap:10px;">' +
+            '<div style="flex:0 0 138px;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:15px;font-weight:800;color:var(--ju-dark);">' + mnEsc(cap(r.day)) + '</div><div style="font-size:12px;font-weight:700;color:var(--muted);">' + mnEsc(r.date) + '</div></div>' +
+            '<div style="flex:0 0 78px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--ju-deep);background:var(--ju-pale);border-radius:10px;">' + r.cents + '¢</div>' +
+            '<div class="mn-draw" style="flex:1 1 auto;border:2px dashed var(--ju-light);border-radius:10px;"></div>' +
+            '<div style="flex:0 0 104px;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:var(--ink);">How many coins?' + MN_BLANK + '</div></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.year) {
+      h += '  <div class="mn-year" style="flex-shrink:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">📅 The day of the year — ' + mnEsc(cap(w.year.day)) + ' is day ' + w.year.n + '. A cent for every day makes ' + w.year.n + '¢.</div>\n' +
+        '    <div style="display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;font-size:15px;font-weight:700;color:var(--ink);padding-top:4px;"><span>How many dollars? ' + MN_BLANK + '</span><span>How many cents are left? ' + MN_BLANK + '</span>' +
+        (w.year.write ? '<span>Write it as money: ' + MN_BLANK.replace("min-width:54px", "min-width:110px") + '</span>' : '') + '</div>\n  </div>\n';
+    }
+    if (!w.rows.length) {   // coin names only so far: the rest of the page is for drawing the coins being learned
+      h += '  <div class="mn-drawcoin" style="flex:1 1 auto;min-height:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">✏️ Draw the coin — look at a real one. What color is it? What is on it?</div>\n' +
+        '    <div style="flex:1 1 auto;min-height:0;display:flex;gap:12px;">' + w.find.map(function (f) {
+          return '<div style="flex:1 1 0;display:flex;flex-direction:column;gap:6px;"><div style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;color:var(--ink);">' + mnCoin(f.coin, 60) + 'My ' + mnEsc(f.coin.toLowerCase()) + '</div><div class="mn-draw" style="flex:1 1 auto;border:2px dashed var(--ju-light);border-radius:10px;"></div></div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function mnKey(w) {
+    var out = [];
+    w.find.forEach(function (f) { out.push(["Find the coin", "There " + (f.n === 1 ? "is " : "are ") + mnPlural(f.coin, f.n) + " in the row."]); });
+    w.rows.forEach(function (r) { out.push([cap(r.day) + " · " + r.cents + "¢", (w.coins.length > 1 ? "Fewest coins: " : "") + mnSay(r.best) + "."]); });
+    if (w.year) out.push(["Day " + w.year.n, Math.floor(w.year.n / 100) + " dollar" + (Math.floor(w.year.n / 100) === 1 ? "" : "s") + " and " + (w.year.n % 100) + " cent" + (w.year.n % 100 === 1 ? "" : "s") + (w.year.write ? " — $" + Math.floor(w.year.n / 100) + "." + ("0" + w.year.n % 100).slice(-2) : "") + "."]);
+    return out;
+  }
+  var MN_HOW = "The page uses only the coins your child’s Money Path drill has reached, so it grows as the drill does. Put real coins on the table when you can. Any coins that add up to the date are right; the line below is one way" + " with the fewest coins. If a count is off, count it together starting with the biggest coin, and let your child fix it.";
+  function mnKeyRows(w) { return mnKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + mnEsc(k[0]) + '</span><span>' + mnEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Pre-K / K engine
+  function mnPkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Date in Coins — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "The Date in Coins", "find · count · draw the coins", "Week " + weekNum, weekDates, "🪙 Coins!") + '\n<div class="body" style="gap:8px;padding-top:9px;">\n' + mnBody(w) + '</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function mnPkAnswers(weekNum, weekDates, w, T) {
+    return '<div class="page-label">Grown-Up Guide — Date in Coins</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "The Date in Coins — answers", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + MN_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">One right way for each</div>\n    <div class="p-sec-b">\n' + mnKeyRows(w) + '\n    </div>\n  </div>\n' +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // Lucy's notebook
+  var MN_LU_VARS = "--ju-dark:var(--lu-dark);--ju-deep:var(--lu-mid);--ju-mid:var(--lu-mid);--ju-light:var(--lu-light);--ju-pale:var(--lu-pale);";
+  function mnLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Date in Coins — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · " + lvG("1st Grade") + " · Money", "The Date in Coins", "find · count · draw the coins", "Week " + wn, weekDates, "🪙 Coins!") +
+      '\n<div class="body" style="gap:8px;">\n' + mnBody(w, MN_LU_VARS) + '</div>\n' + luFooter("The Date in Coins", "Week " + wn) + '\n</div>';
+  }
+  function mnLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Date in Coins · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Money</div>\n' +
+      '    <div class="header-name">The Date in Coins <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">one right way for each day</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + MN_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">The Date in Coins</div>\n    <div class="key-body">' + mnKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks
+  function mnLbPage(o, w) {
+    return lbPage("Date in Coins — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "The Date in Coins", "Week " + o.wn, lbEsc(o.weekDates || ""), mnBody(w, LB_MP_VARS()), [lbEsc(o.name) + " · The Date in Coins", "Week " + o.wn]);
+  }
+  function mnLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + LB_MP_VARS() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + MN_HOW + '</div>') + '\n' + lbCard(lbLabel("One right way for each") + mnKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Date in Coins", "Parent guide · for the grown-up", "The Date in Coins — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_MONEYPATH_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -2343,6 +2502,7 @@
     var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
     var rplay = rpWeek(ctx); if (rplay) css += RP_CSS;   // NB_READPLAY: the weekly Reading play page (a kid with Letter Teams or Word Families cards), else null → nothing new
     var wwork = wwWeek(ctx); if (wwork) css += (rplay ? "" : RP_CSS) + WW_CSS;   // NB_WORDWORK: the weekly Word work page (Blends / Syllables / Sight Words cards), else null → nothing new
+    var mcoin = mnWeek(ctx, days, dates, weekDates, kidId, weekNum);   // NB_MONEYPATH: the weekly Date in coins page (a kid with Coins / Money cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -2360,6 +2520,7 @@
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
+    if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -2369,6 +2530,7 @@
       guide(weekNum, weekDates, curSum, ctx.teachNotes || "", pkCountPicGuide(T, countPic), picks, lv) + "\n</body>\n</html>";   // NB_COUNTPIC
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
     if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
+    if (mcoin) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mnPkAnswers(weekNum, weekDates, mcoin, T) + "\n</body>\n</html>";   // NB_MONEYPATH: one right way for each day, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
@@ -11183,6 +11345,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // NBLADREAD3: a write-first day's page (pg.wf — only NBLADREAD3 sets it) goes through lr3Push: its choices on the back, a Notes pad first if needed
     if (lread) lread.pages.forEach(function (pg) { if (pg.wf) lr3Push(ctx, parts, { pages: [pg], look: lread.look }, pg.day); else parts.push(nbTag(ctx, lrPage(wn, pg.day, dates[pg.day] || "", pg.x), pg.day, "Read and answer")); });   // NBLADREAD: after End of Week + My Words, so every pair stays put
     if (lnum) parts.push(nbTag(ctx, nbSayTag(ctx, lntLuPage(wn, weekDates, lnum), lnum), "week", "Number thinking"));   // NBLADNUM: after Read and answer, before the paper dolls · 🔊 NBLADTAB_SAY: the tablet copy's spoken words
+    var mcoin = mnWeek(ctx, days, dates, weekDates, "lucy", wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
+    if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -11201,6 +11365,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var companion = luPageTeachingCompanion(wn, weekDates, days, tasks, blends, subtraction, ctx.teachNotes || "", words, math);   // LU_MATH
     if (lread) companion += "\n" + lrCompanion(wn, weekDates, lread);   // NBLADREAD: the answers + why lines, on a Companion page of their own
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
+    if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };
@@ -11910,6 +12075,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
+    var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
+    if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -11918,6 +12085,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (num) parent.push(slNumKey(wn, weekDates, num));
     if (sk) parent.push(skKeyPage({ wn: wn, weekDates: weekDates, days: days, byDay: sk.byDay }));   // NBSKILL
     if (mpl) parent.push(lbMpAnswers({ wn: wn, weekDates: weekDates }, mpl));   // 🎲 NBLIB_MP: what a right one looks like
+    if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
