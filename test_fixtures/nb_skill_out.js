@@ -19,6 +19,6 @@ function put(s, list, mark, who) {
   }
   return s;
 }
-function nb(s) { return put(s, NB, "// NBSKILL_START", "notebooks.js"); }
+function nb(s) { return put(require("./nblib_mp_out.js").nb(s), NB, "// NBSKILL_START", "notebooks.js"); }   // NBLIB_MP (2026-12-15) is newer: taken out first
 function ix(s) { return put(s, IX, "// NBSKILL_WIRE_START", "index.html"); }
 module.exports = { nb, ix, out: ix };

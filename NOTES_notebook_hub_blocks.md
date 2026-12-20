@@ -398,6 +398,9 @@ The original header of `// MFP_NUM100_START` (18 lines, verbatim):
 //     order new cards start in: the tens 30–100 first (the landmarks; 10 and 20 are already 1–20 cards and a deck holds one card
 //     per name, so they aren't repeated), then one decade at a time: 21–29, 31–39 … 91–99. 29 ends one decade and 31 starts the
 //     next, with 30 already started as a landmark. Stops at 100. 80 cards. Strand "numerals" comes from NSSOURCE's deck rule.
+//     NUM100ORDER 2026-12-18 (Dad's pick, "Grow the drill to meet the paper"): the order is now plain counting order, 21, 22 … 29,
+//     30, 31 … 100, so the next drill cards are the numbers the notebook's Number of the Day is already on. Same 80 names and
+//     families. A kid who added the pack before keeps the order saved in the bank.
 //   · One home: Units ▸ 🧮 Math Fluency Path ▸ the kid's row, for a kid ON the path (any stage). A grown-up only — Mom mode or
 //     Dad's own link, the same gate as the row's 🖨 number check; a kid never sees it. "＋ Add Numbers 21–100 (80 cards)" →
 //     a plain question → Add. Once the kid has all 80: "Numbers 21–100 · N of 80 on the ladder · learning 30, 40, 50".
@@ -979,8 +982,44 @@ Test `test_nb_mp_up.js`.
 - `shows`: the numbers the art prints, so a kid on a custom route without those numerals loses the ask (the engine's rule).
   The fraction kinds print no whole numbers but 0 and 1, so `shows: []`.
 - Stages 1–5 and every school-age notebook print byte for byte (no facts or fractions card below stage 6).
-- Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). Opening Math play to the 📚 library notebooks
-  is a later slice.
+- Still Pre-K / K notebook only (the page's switch is on the Pre-K level card). The 📚 library notebooks got it in NBLIB_MP
+  (2026-12-15).
+
+## NB_MP_BEYOND
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I think I also saw that math only went up to 3rd grade. I don't know if that
+math path can go any further for a kid's notebook as well." The path itself already ends at stage 8 (grades 4–8 facts); what
+stopped early was the notebook: at stage 8 the Math play page used the fraction cards only. Test `test_nb_mp_beyond.js`.
+
+- **notebooks.js** (`// NB_MP_BEYOND_START`, right after `NB_MP_UP_END`): six ask kinds through `mpAddKind` only, all stage 8.
+  The engine, its CSS and room rule are untouched; styles are inline.
+- 💯 Shade 100 (`pgrid`, show, strand fractions: the "X as percent" card of halves, fourths, fifths, tenths; an empty 10 × 10
+  square and an empty percent box) · ⬛ Square it (`sqr`, make: 2² to 9² on grid paper) · 🧱 Rectangle test (`prime`, explain:
+  "Prime? n", can n small squares make a rectangle with more than one row; circle yes / no) · ✖️ The long way (`pow`, make:
+  cubes 2³–5³, 10³–10⁶, 2⁴–2⁶, one box a factor) · 🐸 Below zero (`ihop`, place: the + and − Integer signs cards that stay on a
+  −10 to 10 line) · 📐 Unit table (`utab`, make, strand measure: "X in a Y" cards, 1–4 of the big unit printed).
+- **index.html, one line** (`NS_STRAND_FORMS`, marked `NB_MP_BEYOND`): `beyond` gains make / place / explain and `measure` gains
+  make, because `nsCardsFor(kid,"number","notebook")` only hands the notebook cards that come in a notebook form. No other
+  reader uses those forms for these strands. Fixture `test_fixtures/mp_beyond_out.js` (control chain "2026-12-18b").
+- The cards' answers are not in the notebook's ctx (name / family only), so the block keeps its own small tables (PF, NOTP, UT).
+- `shows: []` on all six (as the fraction kinds): the numbers they print are the card's own, not 1–20 numerals.
+- Stages 1–7 and every school-age notebook print byte for byte. The 📚 library notebooks get the kinds through NBLIB_MP.
+
+## NBLIB_MP
+
+(New block, 2026-12-15.) Andrew 2026-12-15, "go with all of it" — the math lane's follow-up "Math play in library notebooks".
+Test `test_nblib_mp.js`; fixture `test_fixtures/nblib_mp_out.js` (nb_skill_out.js runs it first for the older library tests).
+
+- **notebooks.js** (`// NBLIB_MP_START`, right after `NBLOOKS_END`): a `mathPlay` entry in `LB_PAGES` (the four school bands,
+  switchable, suggested on, built), so every 📚 library type's Extra pages list ends with 🎲 Math play (nothing saved = on).
+- Five marked lines in `generateLibrary`: the week's asks (`lbMpWeek` → the engine's own `mpWeek`, unchanged), the daily strip
+  leaves Math play out when the page does not print, the page right before End of week (`nbTagXp`, its own day ticks), its
+  answers page in the parent guide and a guide line, and the engine's `MP_CSS`.
+- The page prints only for a child on the 🧮 Math Fluency Path (ctx.mathPlay, the app's `nbMathPlayCtx`, already handed to every
+  notebook) with both switches on: the Extra pages switch, and the Pre-K card's `notebookSettings/<kid>/mathPlay` (left as it was).
+- Library look: `lbPage` header and footer, the engine's asks with the `--ju-*` colours mapped to the starter's slate / teal.
+  The asks' column measures 905 px, so the engine's 883 px room rule holds (no new room rule).
+- Off the path, or switched off: every page byte for byte. Built-in notebooks and Pre-K looks: byte for byte. index.html unchanged.
 
 ## ROUTESEE
 
@@ -1312,3 +1351,169 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
 - BL_STAGES / SY_STAGES / SW_STAGES are read by name with typeof (no eval). Without them the part is skipped. It reuses Reading play's
   helpers (rpPick, RP_ESC) and its CSS (added once, even with no Reading play page), so it sits after NB_READPLAY; test_nb_readplay
   cuts this block first.
+
+## NBSETUP — ✨ one tap sets up a new child's notebook (2026-12-15)
+- Why: Andrew tried the builder for a 7th grader in another family and the daily page "wasn't building". Nothing was broken: a
+  child with no notebook of their own starts on the 📓 Starter with every ladder off, and the full notebook took a hunt.
+- Where: index.html NBSETUP (after NBSUBLV_WIRE); its row is on the 🎛 Customize card between Grade and Notebook. Mom only.
+- nbSetupPlan(kid): the grade's 📚 library notebook (pageLibrary.bandOf + types) and the ladders that have a level for the grade
+  (Daily skills only from 3rd–4th). null for a child with their own notebook, a Pre-K look, or another notebook Mom picked.
+- nbSetupGo(kid): nbSetType for the notebook, nbLadderWrite(kid, kind, "on", true) for each ladder still off. It has no Firebase
+  call of its own. No level is saved, so each ladder follows the notebook grade. A ladder already on is left alone.
+- The same row shows a plain note for any kid with a ladder on but no level (its page can't print).
+- Tests: test_nb_setup.js; fixture test_fixtures/nb_setup_out.js (control chain "2026-12-15e"); test_nbtype takes it out first.
+
+## NBLIB_BB
+
+🧠 🎨 Brain Breaks and the Creative page in the 📚 library notebooks (Andrew 2026-12-15, "yes" to the new-kid fix order, step 5).
+
+- **notebooks.js** (`// NBLIB_BB_START`, right after `NBLIB_MP_END`): marks the `brainBreaks` and `creative` entries of `LB_PAGES`
+  built (`lib`) and suggested on in the four school bands, and makes `creative` a switch (`xp`). Two marked one-line hook-ups in
+  `generateLibrary` (`// 🧠 NBLIB_BB`): `lbBbDay` after a school day's own pages (a Brain Break, or the Creative page on the last
+  day, plus the guide lines) and `lbBbAnswers` (the parent copy's answers page).
+- **What prints**: 1st–2nd = connect the dots · make a creature · mirror + what comes next · maze, and a draw-anything Creative
+  page. 3rd–4th = word search · unscramble · riddles · would you rather · design it · move break, and a story Creative page.
+  5th–8th = maze · sudoku · secret code · logic puzzles (with number rows, riddles, would you rather), and Draw & Imagine.
+  Everything is made from the week number (`lnMakeMaze`, `lnMakeSudoku6`, `lnSequencesHtml`, `lnRng`), so a week reprints the same.
+- **Answers** are only on the parent copy's "Brain Breaks — answers" page. The lists (`BB_*`) are plain: no child, family or
+  mascot. `BB_LOGIC[i].k` is the machine form of the clues; the test solves each puzzle from it.
+- **Switches**: Notebook tab ▸ Extra pages ▸ 🧠 Brain Breaks (`extraPages/brainBreaks`) and 🎨 Creative page (`extraPages/creative`).
+  Nothing saved = on. Both off = the notebook byte for byte as before.
+- The lines use the notebook's band, not Mom's writing level (NBSUBLV changes the daily, week and end pages only).
+- index.html is not touched. Older tests take it out with `test_fixtures/nb_bb_out.js` (run first by `nblib_mp_out.js`).
+- Test: `test_nblib_bb.js` (page fit runs when Playwright is installed).
+
+## NBTYPE_WORDS
+
+🤖 The 4th-grade notebook's words when it is built for another family's child (Andrew 2026-12-15, same step 5).
+
+- **notebooks.js** (`// NBTYPE_WORDS_START`, right before `generateEllis`) and one marked line at the end of `generateEllis`
+  (`// NBTYPE_WORDS:`): when `_elKid` is set, the finished student and parent pages get one pass of exact swaps.
+- "Howe Academy" → `window.HA_FAMILY.familyName` from family-config.js (or `ctx.familyName`); none known → left off.
+- The page furniture and the Brain Break / Creative pages lose the cartoon's names (word search, scrambles, riddles, would you
+  rather, design prompts, code-name letters from the child's own name).
+- **Not changed**: the daily Language / Math / Word boxes. Their built-in 25 weeks are written around the cartoon.
+- The notebook's own child never goes through the pass. Test: `test_nbtype_words.js`.
+
+## NBDAYWORK
+
+(New block, 2026-12-15.) Andrew 2026-12-15, after building a notebook for a new 7th grader: "the daily page wasn't building … their
+pages didn't exactly look like my kids"; he said yes to "rebuild the daily page so the day's word, language question, a puzzle and a
+math question sit on it like your kids' pages, with the puzzles in the notebook's look". Test `test_nb_day.js`; take-out fixture
+`test_fixtures/nb_day_out.js` (`.nb` only, index.html is untouched).
+
+- notebooks.js only, one block right before `generate()`. It re-points `generateLibrary`, `lbDailyPage`, `lbGuidePage` and `rsAppend`,
+  so cutting the block gives the old notebook byte for byte. Kids' own notebooks, the Starter and the 🤖 4th grade type are not touched.
+- A 📚 library notebook with any of the Thinking puzzles, Number thinking, Word of the day or Language ladders ON prints that
+  ladder's item for the day ON the daily page: a "Today's practice" row (one puzzle beside one number question; they stack when the
+  number question has a picture), the language box, and the word of the day beside the task list. The separate Daily skills,
+  Number thinking and Thinking puzzles pages are not printed for these notebooks; the parent answer pages still are.
+- No ladder on → the old daily page, unchanged. A ladder that is on but has nothing to give leaves its spot out.
+- Puzzles: one a school day (5 a week, was 6 on the weekly page), so the puzzle place moves on by the days printed. The other
+  places move exactly as before. A reprint of the same week prints the same items (the ladders' own same-week rule).
+- More than 8 tasks in a day (`DY_SIDE_MOST`): the "tight" layout — tasks in three columns across the page, the word under them,
+  no "learned today" box, a short closing line. Page fit is swept in the test (1st–8th, 6 to 16 tasks, 400 daily pages).
+- The practice sits inside the notebook's own page, so a look (NBLOOKS) paints it with the rest.
+- Reading ladder (Read & answer) keeps its own page: a passage does not fit on the daily page.
+
+## NBTHEME
+
+(New block, 2026-12-15.) Andrew 2026-12-15, after walking the builder as a new kid: "the look changers to customize the look of the
+notebooks isnt where it needs to be either"; he said yes to "real themed looks (mascot, banner, themed headings, footer; a grown-up
+set for 5th–8th)". Test `test_nb_theme.js`; take-out fixture `test_fixtures/nb_theme_out.js` (`.nb` only, index.html is untouched).
+
+- notebooks.js only, one block right after NBLIB_BB. It re-points `slHead`, `slFoot`, `lbLabel`, `lbEnTheme` and wraps `nbLibGen`'s
+  build (outside NBLOOKS's wrap). The themed pieces are drawn only while a library notebook with a look is being built (`NTH_CUR`,
+  always put back in a `finally`). 📚 Plain, no look saved, and every other notebook: byte for byte.
+- What a picked look adds: a 12px banner under each library header in the colour family's pattern (`NTH_BANDS`: ocean waves, forest
+  treetops, space stars, sunset suns, berry dots, sports stripes, garden petals, graphite ruled lines; twins share it); the look's
+  first picture beside the page title; a mark on each section heading (1st–4th: the look's three pictures in turn; 5th–8th: a ◆ in
+  the accent); the look's pictures (1st–4th) or its emblem (5th–8th) in the footer; on the All About Me family of pages the bar is
+  the banner and the footer 📚 is the look's picture.
+- No page changes height: the header's padding gives up the 7px the banner adds, and each picture span has `line-height:1`. The
+  test measures every page of every look against the tree without the block (writing area equal, nothing new clipped).
+- The banner is a CSS background with an inline SVG picture (URL-encoded, the look's colours inside it); the rest is drawn in the
+  plain colours and painted by NBLOOKS.
+- The hook-ups wait on NBLOOKS (`typeof NLK_FROM`) and on each function they wrap, so a test that cuts those blocks still loads.
+- test_nb_looks and test_nblib take NBTHEME out first (they check the look as the colour swap / the library's own lines).
+- Not here: the picture picker with a preview on Customize and in Kids' Corner (next PR, index.html).
+
+## NBLOOKSHOW
+
+(New block, 2026-12-15.) Andrew 2026-12-15: "the look changers to customize the look of the notebooks isnt where it needs to be
+either"; yes to "a picture picker with a sample-page preview for Mom and kid". Test `test_nb_lookshow.js`; take-out fixture
+`test_fixtures/nb_lookshow_out.js` (`.out` for index.html on the control chain "2026-12-16e", `.nb` for notebooks.js).
+
+- index.html NBLOOKSHOW (right after NB_LOOKPICK) + two hook lines: the Customize card's `pills` and the Kids' Corner card's
+  colour bars. notebooks.js NBLOOKCARD (right after NBTHEME): `lookCard` of a library look with colours also returns `dark` and
+  `band` (NBTHEME's banner). No notebook prints differently.
+- `nbLookShowPills(sel, o)`: picture cards (a small page top per look: header colour, picture, banner) instead of the text pills,
+  only when the notebook's looks have a banner (library notebooks). Null otherwise, so Pre-K and the kids' own notebooks keep pills.
+- Tapping a card opens `nbLookShowOpen` (Mom only): the child's own next notebook is built with that look
+  (`haNbContext(kid)` copied + `notebookTheme`), cut to the first daily page, shown in a sandboxed frame scaled to the screen.
+  Nothing is saved by looking; the build's cursors are thrown away. "Use this look" calls `nbSetLook` (the pill's old save). No Use
+  button for the look that is on, or when the kid picks (2+ ticked). If the page can't be built the sheet says so and still offers Use.
+- A card's banner and colour are checked against the exact shape notebooks.js makes before they go into a style (`_nlsBand`, `_nlsHex`).
+- The sheet has no scrolling box (the page is scaled to fit), so there is nothing for test_scroll_keep.
+- Change from before: a tap on a look no longer saves at once; it shows the sample first (one more tap to save).
+- test_nb_lookpick, test_nb_looks and test_nb_theme take this out first.
+
+## NB_ANIMALSTUDY
+
+(New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and
+the unit should be on … everything should be intertwined." The Animals Path's stages 3 (Where animals live) and 4 (Animal groups)
+were drill only. Test `test_nb_animalstudy.js`. notebooks.js only — index.html is not touched, so there is no fixture.
+
+- A weekly **Animal Study** page in the Pre-K / K engine (`generatePreK`), last in the book (after Word work), only for a kid with
+  cards in the **Animal Homes** or **Animal Groups** deck. No such cards → nothing runs, every page byte for byte.
+- `asWeek(ctx)` picks with `rpPick` (NB_READPLAY's): up to three cards per deck, the ones being learned first, else the newest
+  known. `asCard` reads the card's name, which is its question (index.html ANIMALSPATH `_anpQ`).
+- A home card: the animal's picture and name, the question, a box to draw its home. A group card: the picture, the question, six
+  clues to circle from (`AS_CLUES`, the same six on every card, so they give nothing away) and a line. A "What is a mammal?"
+  card: tell a grown-up, draw one. The answer (a home, a group name) is never printed.
+- `AS_PIC` gives this page its own picture for penguin, turtle, whale, shark and deer. `JU_ANIMAL_EMOJI` is not changed (the
+  daily pages are pinned byte for byte and print the look's fallback for those five).
+- Uses Reading play's CSS (`RP_CSS`, added when neither Reading play nor Word work is in the book) plus `AS_CSS`.
+- Not done: the grade notebooks (1st and up) and the library notebooks have no animal page; the parent guide has no line for it.
+
+## NB_CALSTAGE
+The calendar pages follow the child's 📅 Calendar Path stage (Andrew 2026-12-18: "Everything that he's learning in his notebook
+should be tied to a unit, and the unit should be on … everything should be intertwined"; built 2026-12-20). Test: test_cal_stage.js.
+- Wire (index.html **NB_CALSTAGE_WIRE**, after NB_MP_LINE_WIRE_END; `calendarPath:` sits just before `masteryItems:` on the
+  haNbContext line, because other tests pin the end of that line): `nbCalStageCtx(kid)` reads unitStudies for the unit whose id / starter is
+  `calendar_path`; a kid joined on it gets `ctx.calendarPath = {stage,label}`, anyone else null. Read only.
+- notebooks.js **NB_CALSTAGE** (right after NB_CALPATH): `calStage(ctx)` → null (not on the path: every page byte for byte as
+  before) or `{stage 1–7, label, askTomorrow (1+), askSeason (2+), askYesterday (4+), hideSeason (2 and 5)}`.
+- This Month (Pre-K look `juPageMonth`, Lucy's `luPageMonth`, the library's `lbThisMonthPage`): one more box, "My Calendar Path
+  — stage N · label", with `calStageAsks(S, month)` — two questions from the stage about the month on the page (stage 3: "Which
+  month comes after December?"). The question only. Pre-K: asked out loud; Lucy / library: a line to write on. Lucy's page prints
+  the season's name, so it leaves it off at stages 2 and 5, the two that ask for it. The questions avoid anything the page
+  already prints (the days in this month, the day the 1st falls on).
+- `CALSTAGE_NOW` = the stage of the notebook being built; generatePreK and generateLucy set it first thing (on or off the
+  path), and the daily pages read it. That keeps juPageDaily / luPageDaily's own signature and call lines unchanged, which
+  test_lucy_math and test_nb_countpic pin.
+- Daily strip: Pre-K look `juCalStrip` — tomorrow becomes ❓ from stage 1, the season "which season?" from stage 2, yesterday ❓
+  from stage 4, with "(say it)". Lucy's — a line for the season from stage 2; from stage 4 "Yesterday was ___" takes the place of
+  "Week ___ of the month" (same width; the week of the month is on her This Month page). The library's daily page has no date
+  strip, so nothing changes there.
+- Months of the Year for the Pre-K / K look (`juPageMonths`): prints at stage 3 and up, after Days & Seasons, on the 🍂 Days &
+  Seasons switch (no new switch). Kindergarten kids use this look (there is no 📚 kindergarten library notebook yet), which had
+  no months page.
+- Fit: measured 2026-12-20 in headless Chrome (December week, stages 1, 2 and 5): nothing runs past the page on any changed page.
+- Fixture: test_fixtures/nb_calstage_out.js (controlChain "2026-12-20") takes the wire out of index.html.
+
+## NB_PATTERN
+🔁 What comes next? (Andrew 2026-12-18 "1 go yes" to patterns next, after the research answer; his pick 2026-12-20: "Daily box,
+some days"). notebooks.js only, block right above `juPageDaily`.
+- Who: a Pre-K / K look kid whose drill holds a "Color Mixing" card (the Colors Path, stage 3). That is the sign color names are
+  behind them. Any other kid prints exactly as before.
+- When: Tuesday and Thursday. On those two days the Shape & Color box is a pattern row instead: six pieces, then two dashed
+  boxes to draw and color. The other days keep Shape & Color. The to-do chip reads "Finish pattern" on those days.
+- What: Tuesday is always AB. Thursday turns through ABB, AAB, ABC by week. What changes turns too: the color, the shape, or
+  both. Piece A is that day's own shape in that day's own color, so nothing new is introduced by the box.
+- `patForDay(ctx, day, weekNum, pick, cur)` is pure and exported for tests; `patRowHtml` draws it; `juPageDaily` takes the
+  result as its last argument. Writes no data, reads no new setting.
+- Fit: measured 2026-12-20 in headless Chrome, default look, weeks 26–29: the pattern card is 88 px tall where Shape & Color is
+  118 px; nothing runs past the row, column or page. Other looks not measured (the full fit sweep can't finish in the cloud).
+- Fixture: test_fixtures/nb_pattern_out.js takes it out of notebooks.js (test_nb_countpic.js takes it out first, because its
+  call-site text ends at `countPic)`).

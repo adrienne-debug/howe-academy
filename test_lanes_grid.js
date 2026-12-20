@@ -92,6 +92,7 @@ function world(o) {
   ].join("\n");
   vm.createContext(ctx);
   new vm.Script(CURRWORDS + "\n" + CODE).runInContext(ctx);
+  vm.runInContext('if(typeof gvEndLiveISO==="function") gvEndLiveISO=function(){ return ""; };', ctx); // GRIDENDLIVE (2026-12-15): this file pins end dates by hand (pacing.builtThrough); the live-column date has its own cases in test_grid_enddates.js
   ctx._lessons = lessons; ctx._dns = dns;
   return ctx;
 }
@@ -357,7 +358,7 @@ console.log("\n── 📅 lane header end date ──");
   c4.currData.subjects.kid.sci.pacing.builtThrough = "2027-03-05";
   c4.planPace = (k, sk) => sk === "sci" ? { behind: 3 } : { ahead: 2 };
   const th4 = laneTh(render(c4), "geo");
-  ok("…and its behind/ahead note is the LATER member's (Sci · 3 behind)", /ends Mar 5 · 3 behind</.test(th4) && !/ahead/.test(th4), th4);
+  ok("…and its behind/ahead note is the LATER member's (Sci · 3 to make up — MOVEDTO)", /ends Mar 5 · 3 to make up</.test(th4) && !/ahead/.test(th4), th4);
   // a stack lane: the queued book's later end is the lane's end
   const c5 = world();
   c5.currData.subjects.kid.s3b.pacing.builtThrough = "2026-09-16";

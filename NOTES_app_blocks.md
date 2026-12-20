@@ -2085,3 +2085,147 @@ rules are covered?" (All About Spelling's 21 rule cards, Levels 1–4, already c
   grade 41 = 220 — each in its own alphabetical order, five to a family. No backs.
 - Joining never duplicates a word the kid already holds in Sight Words (`_ustApply` matches deck + name), and a kid's own
   cat_intro_max and Mom's How-to note are kept. Lucy's own Sight Words cards are untouched unless Mom puts her on the path.
+
+## COLORSPATH
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I feel like Julian pretty much knows all his colors now. Think we need to move
+on to the next things with that … maybe that is what colors make each color. I guess a little bit of color theory type stuff", then
+"Yes, please start making the colors a path". Test `test_colors_path.js`; fixture `test_fixtures/colors_path_out.js` (opted into
+`control_chain.js`, "2026-12-18").
+
+- **colors_path** — a starter path (🎨 Colors Path, starterVer 1). Until now Colors was one flat list of 11 names (a flash deck +
+  the notebook's color of the day) with nothing after it.
+- **COLP_STAGES** (after SYLLABLES_END, right above `STARTER_UNITS`): 1 **Color names** (the same 11 names as the built-in Colors list), 2 **Light & dark**
+  (light / dark of blue, green, purple, gray), 3 **Mixing** (red + yellow, yellow + blue, red + blue; + white = pink, light blue,
+  gray; + black = dark blue, dark green). Stages 1–2 are the **Colors** deck (flash); stage 3 is its own **Color Mixing** deck
+  (flip: `["Red + Yellow","Orange"]`, the back saved as the card's definition by the stock enroll). A mixing card only uses
+  colors from stages 1–2, and so does its back.
+- `COLP_HEX` = the eight Light & dark swatches. The same eight are copied into `MAST_COLOR_MAP` (one `Object.assign` line under it) (so every place the Colors deck draws
+  a swatch draws these too) and to notebooks.js `JU_COLOR_HEX` (so the color of the day never prints a gray dot for them).
+  `mastPrintCards` keeps its own old map: there a Light & dark card prints its name.
+- Drill: `colpMixVis` = the two swatches with a plus (front; never what they make), `colpMixBack` = the color they make as a swatch
+  with its name (back). Three hook lines in `buildSlideCard`: the picture, the back, and "tap to see the answer".
+- `UA_ATTACH.colors_path = { julian:{stage:3,fill:true,backs:true,newDeckStyle:true} }` — he already has the color-name
+  cards, so his plain join is closed and 🔗 Hook up places him. **COLORSMIXFIRST** (Andrew's yes 2026-12-18, after asking what
+  the research says: patterns / counting / comparing predict later math, color does not; mixing is best hands-on, and white and
+  black bring light and dark along): he starts at **Mixing**, not Light & dark. Writes enrolled + kidStage (3) + the 8 mixing
+  names on his list + their 8 backs + the new deck's style (flip, 2 at a time, its How-to). Never a card, never his Colors
+  deck. A Color Mixing card the path doesn't have refuses and writes nothing. (The first version, PR #796, placed him at stage 2.)
+- Not done: the notebook's Shape & Color box still shows one color of the day (a mixing box is the next slice); no reading of
+  color words yet; `STARTER_HOWTO` has no "Colors" entry (a kid's own "say the color name" hint is unchanged).
+
+## MONEYPATH
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18, after comparing the notebooks with homeschool morning menus: "if today was like
+the 5th, then they used pennies to make that. And then because it was 5, they used a nickel. So it taught money by using the date …
+you could even do it for how many days are in a year". Test `test_money_path.js`; fixture `test_fixtures/money_path_out.js` (opted
+into `control_chain.js`, "2026-12-18m" — it comes out before the Calendar / Animals / Colors fixtures: it sits right under their
+blocks and added to the `_learnFlip` line; their three tests take it out first).
+
+- **money_path** — a starter path (🪙 Money Path, starterVer 1). Until now there were no coins anywhere for the younger kids.
+- **MON_STAGES** (after ANIMALSPATH_END, right above `STARTER_UNITS`): 1 **Coin names** (the **Coins** deck, flash: Penny, Nickel,
+  Dime, Quarter), then the **Money** flip deck (52 cards): 2 **What each coin is worth**, 3 **Trading up**, 4 **Counting coins
+  together** (no quarters, up to 31¢), 5 **Quarters & the dollar**, 6 **Dollars & cents**. A Money card is
+  `[question, answer, the coins drawn on its front]`; a counting card's question and total are built from its coins (`_monCount`,
+  `monCents`), so a total can't drift from its picture. Card names hold no `$` or `.` (they are keys); answers may.
+- Drawing: `monCoin(name, px)` — color (copper penny), real relative size (px = a quarter's width), ridged edge on the dime and
+  quarter, a simple picture; never a number or a name. `monVis(prompt)` = a card's coins in a row, "" when it has none.
+- Drill: three lines — the picture hook in `buildSlideCard` (Coins and Money), `_learnFlip` also true for a Money flip card with a
+  back ("tap to see the answer", back shown plain; no "reversed" second pass, as Calendar), and a Coins tile in `_smTileVis`.
+- No `UA_ATTACH` row: nobody has coin cards, so every kid joins the plain way and Mom picks the stage.
+- Notebook (notebooks.js **NB_MONEYPATH**): `mnWeek` → the weekly **Date in coins** page in the Pre-K / K engine, Lucy's and the
+  library notebooks, only for a child with Coins / Money cards. Find the coin (the names being learned) · the date in coins (each
+  school day's date as cents, using ONLY the coins whose "How much is a … worth?" card the child has) · the day of the year (once
+  a card with "dollar" is in the deck; a money line once a "How do you write …" card is). Answers (fewest coins, worked out by
+  `mnFewest`) on the grown-up's page only. `mnCoin` is `monCoin`'s drawing, held equal by the test.
+- Not done: no switch on the Notebook tab's Extra pages (the page prints whenever the child has the cards); Ellis's and Lincoln's
+  own notebooks don't take the page; no dollar bills drawn; heads-side portraits are not drawn (real coins alongside).
+
+## CALENDARPATH
+
+(New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
+unit should be on, and everything should be running, and everything should be intertwined", and "calendar path you can kind of look
+at too the difference between Lucy's and Julian's, and then those should be linked up as well to Lucy's notebook". Test
+`test_calendar_path.js`; fixture `test_fixtures/calendar_path_out.js` (opted into `control_chain.js`, "2026-12-18b").
+
+- **calendar_path** — a starter path (📅 Calendar Path, starterVer 1). Until now the notebooks' calendar pages (Julian's Days &
+  Seasons and This Month, Lucy's Months of the Year and This Month, the daily pages' day / month / season strip) came from no
+  unit and had no drill.
+- **CALP_STAGES** (after COLORSPATH_END, right above `STARTER_UNITS`), built from `CALP_DAYS` / `CALP_MONTHS` / `CALP_SEASONS`:
+  1 **Days of the week** (say them, how many, what comes after), 2 **The four seasons** (say them, what comes after, clues),
+  3 **Months of the year** (say them, how many, first / last, what comes after), 4 **What comes before** (days, months),
+  5 **Months & seasons** (which season a month is in, the three months of a season, days / weeks in a year, the weekend),
+  6 **Days in a month & month numbers**, 7 **Short names** (Mon, Jan; May has none). 115 cards in one **Calendar** flip deck
+  (question = the card's name, answer = its definition, saved by the stock enroll). The seasons are the notebooks' own
+  (December–February = Winter).
+- Drill: one changed line — `_learnFlip` is also true for a Calendar flip card with a back, so the hint says "tap to see the
+  answer" and the back shows plain (not in quote marks). Side effect: the Calendar deck has no "reversed" second pass.
+- No `UA_ATTACH` row: nobody has calendar cards, so every kid joins the plain way and Mom picks the stage (Julian: stage 1;
+  Lucy: wherever she is, the months at stage 3 or the seasons' months at stage 5).
+- Notebook (notebooks.js **NB_CALPATH**): `calAsk(ctx, n, write)` = up to n questions from the child's Calendar cards that are
+  learning now (else the newest, as review); only the question is ever printed. Pre-K **Days & Seasons** prints two ("ask me, I
+  say the answer"); Lucy's **Months of the Year** and the library's **Months of the Year** print three with a line to write on
+  (the "Say …" / "Name the three …" cards are left off the writing lines). No Calendar cards → every page exactly as before.
+- The This Month pages, the daily strip and a months page for the Pre-K / K look follow the stage since 2026-12-20:
+  NOTES_notebook_hub_blocks.md § NB_CALSTAGE. The songs (Andrew's ask, tablet mode) are their own thread.
+## ANIMALSPATH
+
+(New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could
+continue all the way up until like middle school, where you even go as far as like the different species or the different families
+or any of that. So that could be a really deep study." Test `test_animals_path.js`; fixture `test_fixtures/animals_path_out.js`
+(opted into `control_chain.js`, "2026-12-18d" — it comes out before `colors_path_out.js`, whose drill lines it added to, and before `calendar_path_out.js`, whose block it sits right under).
+
+- **animals_path** — a starter path (🐾 Animals Path, starterVer 1). Until now Animals was one flat list of 17 names (a flash deck +
+  the Pre-K notebook's animal of the day) with no unit behind it and nothing after it.
+- **ANP_STAGES** (after COLORSPATH_END, right above `STARTER_UNITS`): 1 **Animal names** (the same 17 as the built-in Animals
+  list), 2 **More animals** (16: farm, water, bugs, jungle) — both the **Animals** deck (flash) — 3 **Where animals live**
+  (**Animal Homes**, flip, 23 cards: farm, forest, grassland, ocean, jungle, pond) and 4 **Animal groups** (**Animal Groups**,
+  flip, 22 cards: what each of the six groups is, then which group an animal is in).
+- A home / group card's NAME is its question ("Where does a cow live?", "What kind of animal is an owl?", "What is a mammal?"),
+  so two decks never share a card name and a saved back (definitions are keyed by the card's name). The back is saved as the card's
+  definition by the stock enroll. Home cards come in mixed families ("Farm or forest?") so two in a row never share an answer.
+  Left out on purpose: animals with no clear home (dog, cat, rabbit, turtle, snake, penguin until there is an ice-and-snow home).
+- Pictures: `ANP_PIC` = the 16 stage-2 animals. `MAST_ANIMAL_EMOJI` is NOT changed (the built-in Animals list is its keys). Every
+  picture rides the unit's own `visuals` ("Animals_Cow", "Animal Homes_Where does a cow live?"), which every card drawer already
+  reads through `mastGetVisual` — no picture hook in the drill. notebooks.js `JU_ANIMAL_EMOJI` got the ten More-animals names it
+  lacked, so the animal of the day prints the animal, not the look's fallback (a dinosaur). Penguin, Turtle, Whale, Shark and
+  Deer (stage 1) still have no picture there and print the fallback, as before — Julian's pages are pinned byte for byte by
+  `test_prek_notebook_levels.js`; giving them a picture is a separate, asked-for change.
+- Drill: two hook lines in `buildSlideCard` — "tap to see the answer" and the back plain (no quote marks) for the two flip decks.
+- `UA_ATTACH.animals_path = { julian:{stage:2,fill:true} }` — he has all 17 animal-name cards (checked in the read-only view,
+  2026-12-18), so (as with Colors) his plain join is closed and 🔗 Hook up puts him on More animals: writes enrolled + kidStage +
+  the 16 new names on his list; never a card. An Animals card the path doesn't have (a stray) refuses and writes nothing. His
+  Dinosaurs deck is not part of the path and is not looked at.
+- Not done (planned stages 5 and up): what animals eat, babies and life cycles, backbone or not, food chains and adaptations,
+  the classification ladder, orders and families, species and scientific names; a notebook box for homes / groups; an
+  ice-and-snow home.
+- **Desert home (2026-12-20, starterVer 3; Andrew 2026-12-18: "I'm going to let you decide … You go with what you think is right").**
+  `ANP_LATER` (right under `ANP_STAGES`) = cards added to a stage after it shipped: stage 2 gets Camel, Lizard, Scorpion, Gorilla
+  ("Desert & jungle animals"), stage 3 gets a "Desert or jungle?" round (5 cards; Snake counts as jungle, as in stage 2).
+  `_anpDecks` / `_anpVisuals` walk `ANP_STAGES.concat(ANP_LATER)`, so every card already out keeps its `order` and the new ones
+  come after, inside their own stage. A family that has the path taps ＋ Add the new stages. notebooks.js `JU_ANIMAL_EMOJI` got the
+  four names. Ice and snow is NOT built: polar bear / seal have no picture an older tablet can draw; it waits for real photos.
+  Fixture `test_fixtures/animals_desert_out.js` ("2026-12-20"; `test_colors_path` / `test_animals_path` take it out first).
+
+## STAGEDONE
+
+(New block, 2026-12-18.) Andrew, on Julian's own Dinosaurs deck joining the Animals Path: "Yeah, I think dinosaurs can join the
+deck and then they can be merged into Julian's. And that would be one of those things where a path could be started in when a
+mom makes a custom thing. So when it would get to where that would start, it would show that it's already done and bypass it."
+Test `test_stage_done.js`; fixture `test_fixtures/stage_done_out.js` (control chain "2026-12-18e"; it also takes out the Animals
+Path's stage 5, so `animals_path_out.js` still finds the block as #804 wrote it).
+
+- **Animals Path stage 5, Dinosaurs** (starterVer 2; a family's existing copy gets it through ＋ Add the new stages): the
+  "Dinosaurs" deck (flash), nine names — T-Rex and Brachiosaurus (the built-in list, untouched) and the seven Julian's deck grew.
+  Only those two have a built-in picture; the others show the name until a picture is added on the unit card (a kid's own
+  pictures stay). Real photos are planned (Andrew 12/18: stages 9–11 "should definitely use real photos").
+- **sdoneIs / sdoneNext** (right above `unitStageStatus`): a later stage is *done* when every card of it (held bank-only decks
+  aside) is the kid's own card and on the ladder — not "introduction", not parked. Names match without regard to capitals or
+  outer spaces (Julian's "triceratops", "stegosaurus"). `unitStageStatus().next` is the first later stage that is not done;
+  the ones passed over are `status.skipped` (the key is absent when none) and `sdoneRowHtml` names them on the kid's row.
+  Every later stage done → `next` is null (no ➡, nothing starts by itself).
+- Everything that reads `next` follows: ➡ Start stage, STAGEAUTO's by-itself start and its Mom's Day heads-up, "Which book?".
+  The hook runs after the custom-path and GEOEXTRA lines and only acts when ➡ would go to the very next stage: a kid with a
+  custom path (kidStage.route) and a side stage's way back keep their own rule.
+- Reads only. A skipped stage is never started, so `_ustApply` writes nothing for it (no card, list entry, deck style, back).
+- Not done: a skipped stage's deck keeps whatever style the kid already had; the kidStage marker never names a skipped stage.

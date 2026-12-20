@@ -13,7 +13,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
-const nbSrc = SKO.nb(rd("notebooks.js")), src = SKO.ix(rd("index.html"));
+const nbSrc = SKO.nb(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(rd("notebooks.js")))), src = SKO.ix(require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(rd("index.html"))));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
 const NUM = JSON.parse(rd("ladders/number_thinking.json")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
@@ -43,7 +43,7 @@ ok("exported once: HoweNotebooks.ladders", nbSrc.split("ladders: NB_LADDERS,").l
     outside.split("lrWeek(").length === 2 && gLucy.indexOf("lrWeek(ctx, days)") > 0);
 }
 ok("haNbContext passes ctx.ladders, guarded", src.split('ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER').length === 2);
-ok("the card sits in the Customize card's 📏 Level dial (NB_CUSTOM)", src.indexOf('level:(L?L.levels:"")+(p.xp||"")+((typeof nbLadderCardHtml==="function")?nbLadderCardHtml(kid):""),') > 0);
+ok("the card sits in the Customize card's 📏 Level dial (NB_CUSTOM)", src.indexOf('level:(L?L.levels:"")+(p.xp||"")+((typeof nbLadderCardHtml==="function")?nbLadderCardHtml(kid):"")') > 0);
 ok("one home: the card is drawn in one place", src.split("nbLadderCardHtml(").length === 3);   // its definition + the one call
 ok("the write path is registered in test_currcard.js", rd("test_currcard.js").indexOf('"\\"notebookSettings/\\"+kid+\\"/ladders/\\"+kind+\\"/\\"+field"') > 0);
 ok("only one db.ref in the index.html block, the targeted field", (ixBlk.match(/db\.ref\(/g) || []).length === 1 && ixBlk.indexOf('db.ref("notebookSettings/"+kid+"/ladders/"+kind+"/"+field)') > 0);

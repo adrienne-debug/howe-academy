@@ -43,9 +43,12 @@ const FIXTURES = (items) => ({
 // sheet so the cover's cards can't run off the page; with that block cut out of notebooks.js the old hashes come back exactly.
 // …and again ON PURPOSE 2026-11-25 (PK_DAILYFIT, test_prek_daily_fit.js): the daily page's fit rules join the shared Pre-K sheet and the
 // daily pages (the closing card's gaps, two row classes, one name size rule); with that block cut out the hashes above it come back exactly.
+// julian/mastery · cursors · extras · picks refreshed ON PURPOSE 2026-12-18 (ANIMALPICS, test_animal_pics.js): Penguin, Turtle, Whale, Shark and Deer
+// print their own picture as the animal of the day, not the look's dinosaur; with those lines cut out of notebooks.js the old hashes
+// (5cfec9cfa05965ee, 57ac860cbb14a7f4, d5b173f656d20e2f, b116f2a172a32127) come back.
 const BEFORE = {
-  "julian/empty": "401ad528008c582e", "julian/mastery": "5cfec9cfa05965ee", "julian/cursors": "57ac860cbb14a7f4", "julian/extras": "d5b173f656d20e2f",
-  "julian/spelling": "4ce058cb551b9406", "julian/fourDay": "d356dc463315f992", "julian/picks": "b116f2a172a32127",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
+  "julian/empty": "401ad528008c582e", "julian/mastery": "d6daa5dc368ea10c", "julian/cursors": "51724125224979f5", "julian/extras": "03f09b6316c51ba8",
+  "julian/spelling": "4ce058cb551b9406", "julian/fourDay": "d356dc463315f992", "julian/picks": "c708b3e4f6939957",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
   "caleb/empty": "a39cc77da9202673", "caleb/mastery": "1bc809037dc890bf", "caleb/cursors": "48342c205d9fc7a2", "caleb/extras": "c8049c4f54882e14",
   "caleb/spelling": "ee6ff3701d7a7a9b", "caleb/fourDay": "1a81d6d263ec9234", "caleb/picks": "c81c259b5970fd3a"   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
 };

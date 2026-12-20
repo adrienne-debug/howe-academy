@@ -22,7 +22,7 @@ const W = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 700) + ")" : "")); } };
 const J = x => JSON.stringify(x), clone = x => JSON.parse(J(x));
 const IDX = process.env.CARD_INDEX || path.join(__dirname, "index.html"), HJS = fs.readFileSync(process.env.CARD_HJS || path.join(__dirname, "house.js"), "utf8");
-const BASE = (() => { let src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const BASE = (() => { let src = require(require("path").join(__dirname, "test_fixtures", "nd_late_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // NDLATE (Every N days carries, 2026-12-15) came later and sits on these lines: taken out first (its own test checks it)
   const blk = /^\/\/ CARDWAIT_START[^\n]*\n[\s\S]*?^\/\/ CARDWAIT_END\n/gm, call = /^  const _own=\(typeof rtWaitOwn==="function"\)\?rtWaitOwn\(st\):null; if\(_own!==null\) return _own;[^\n]*\n/gm;
   const nb = (src.match(blk) || []).length, nc = (src.match(call) || []).length;
   if (nb !== 1 || nc !== 1) throw new Error("test_chore_card_rules: the app before cannot be built — CARDWAIT block " + nb + "×, its call " + nc + "× (each must be exactly once)");

@@ -34,7 +34,7 @@ const IDX = process.env.CDROP_INDEX || path.join(__dirname, "index.html"), HJS =
 const once = (src, what, from, to, label) => { const n = typeof from === "string" ? src.split(from).length - 1 : (src.match(from) || []).length;
   if (n !== 1) throw new Error("test_chore_drop: the app before cannot be built — " + label + " found " + n + "× in " + what + " (must be exactly once)"); return src.replace(from, () => to); };
 const C6 = require(path.join(__dirname, "test_fixtures", "carve_c6.js"));   // C6 (test_chore_zero_daily.js) is built on C3: its app before goes too
-const BASE_IDX = (() => { let s = C6.idx(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")); const R = (a, b, l) => { s = once(s, "index.html", a, b, l); };
+const BASE_IDX = (() => { let s = C6.idx(require(require("path").join(__dirname, "test_fixtures", "nd_late_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   /* NDLATE (2026-12-15) came later: taken out first */ const R = (a, b, l) => { s = once(s, "index.html", a, b, l); };
   R(/^\/\/ CHOREDROP_START[^\n]*\n[\s\S]*?^\/\/ CHOREDROP_END\n/m, "", "the CHOREDROP block");
   R(/^\/\/ CHOREAMWHY_START[^\n]*\n[\s\S]*?^\/\/ CHOREAMWHY_END\n/m, "", "C4's block (it reads starTakeAt; its hooks are typeof-guarded)");
   R(/^const RT_TAKE_FROM=[^\n]*\n/m, "", "RT_TAKE_FROM");

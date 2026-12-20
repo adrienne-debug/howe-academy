@@ -72,11 +72,36 @@ function mkEnv(o) {
 // ── behind / ahead from planPace (numbers straight through, no new math) ────────────────────
 {
   const e = mkEnv({ pace: { "lucy|math": { behind: 3, ahead: 0, score: -3 }, "lucy|latin": { behind: 0, ahead: 2, score: 2 }, "lucy|hist": { behind: 1, ahead: 1, score: 0 } } });
-  ok("behind → amber text with '· 3 behind'", e.gvEndInfo("lucy", "math").text === "ends Feb 4 · 3 behind" && e.gvEndInfo("lucy", "math").color === "#b45309", e.gvEndInfo("lucy", "math"));
+  ok("lessons to make up, end date not moved → amber '· 3 to make up' (MOVEDTO: never 'behind')", e.gvEndInfo("lucy", "math").text === "ends Feb 4 · 3 to make up" && e.gvEndInfo("lucy", "math").color === "#b45309", e.gvEndInfo("lucy", "math"));
   ok("ahead → green text with '· 2 ahead'", e.gvEndInfo("lucy", "latin").text === "ends Nov 20 · 2 ahead" && e.gvEndInfo("lucy", "latin").color === "#15803d", e.gvEndInfo("lucy", "latin"));
-  ok("behind wins when planPace reports both", /· 1 behind$/.test(e.gvEndInfo("lucy", "hist").text));
-  ok("the html escapes nothing it shouldn't and carries the color", e.gvEndLine("lucy", "math") === '<span class="gv-end" style="color:#b45309">ends Feb 4 · 3 behind</span>');
+  ok("to-make-up wins when planPace reports both", /· 1 to make up$/.test(e.gvEndInfo("lucy", "hist").text));
+  ok("the html escapes nothing it shouldn't and carries the color", e.gvEndLine("lucy", "math") === '<span class="gv-end" style="color:#b45309">ends Feb 4 · 3 to make up</span>');
   ok("planPace is never asked about a paused subject or one with no plan date", (e.gvEndInfo("lucy", "sci"), e.gvEndInfo("lucy", "art"), e.planPaceCalls) === 3);
+}
+// ── GRIDENDLIVE (2026-12-15): the date is the Grid's own last lesson, not the stamp from the last lay-out ──────
+{
+  const mk = der => { const e = mkEnv({ today: "2026-12-15", pace: { "lucy|math": { behind: 3, ahead: 0, score: -3 } } }); e.derCalls = 0; e.gvDerivedColumn = (k, sk) => { e.derCalls++; return typeof der === "function" ? der(k, sk) : der; }; return e; };
+  // Andrew's phonics, live: stamped May 18 on Nov 12, the Grid's cells ran to June 2
+  let e = mk({ byDate: { "2026-12-14": { text: "Lesson 76", src: "card" }, "2027-06-01": { text: "Lesson 169" }, "2027-06-02": { text: "Lesson 170" } } });
+  e.currData.subjects.lucy.math.pacing.builtThrough = "2027-05-18";
+  ok("the line shows the Grid's last lesson date, not the saved one", e.gvEndInfo("lucy", "math").text === "ends Jun 2 · was May 18" && e.gvEndInfo("lucy", "math").iso === "2027-06-02", e.gvEndInfo("lucy", "math"));
+  ok("one projection per subject per render key (cached with the line)", (e.gvEndInfo("lucy", "math"), e.gvEndLine("lucy", "math"), e.derCalls) === 1, e.derCalls);
+  e = mk({ byDate: { "2027-01-20": { text: "Lesson 9" }, "2027-01-21": { text: "\u2014" }, "2027-01-22": { text: "" } } });
+  ok("an earlier live end shows too (a kid who is ahead), and empty cells do not count", e.gvEndInfo("lucy", "math").iso === "2027-01-20", e.gvEndInfo("lucy", "math"));
+  e = mk({ byDate: { "2027-03-01": { text: "", extra: "Lesson 12" } } });
+  ok("a day that holds only a second lesson counts", e.gvEndInfo("lucy", "math").iso === "2027-03-01");
+  for (const [nm, der] of [["no projection", null], ["a projection error", { err: "x", byDate: {} }], ["an empty column", { byDate: {} }], ["a thrown error", () => { throw new Error("x"); }]]) {
+    e = mk(der);
+    ok(nm + " → the saved date, as before", e.gvEndInfo("lucy", "math").text === "ends Feb 4 · 3 to make up", e.gvEndInfo("lucy", "math"));
+  }
+  e = mk({ byDate: { "2026-12-10": { text: "Lesson 40", src: "card" } } });
+  ok("a column with nothing from today on (only old cards) keeps the saved date", e.gvEndInfo("lucy", "math").iso === "2027-02-04");
+  e = mk({ byDate: { "2027-06-02": { text: "Lesson 170" } } });
+  ok("no saved plan date → still no line, and no projection run", e.gvEndInfo("lucy", "art").text === "" && e.derCalls === 0);
+  ok("a paused subject still reads 'paused', no projection run", e.gvEndInfo("lucy", "sci").text === "paused" && e.derCalls === 0);
+  e = mk((k, sk) => ({ byDate: sk === "book1" ? { "2027-04-01": { text: "L9" } } : { "2027-03-10": { text: "L5" } } }));
+  ok("a lane's line and the sort follow the live dates", e.gvLaneEndSk("lucy", ["book1", "book2"], "book2") === "book1" && eq(e.gvEndSortCols("lucy", ["book1", "book2"], {}), ["book2", "book1"]));
+  ok("the block still never writes", !/\bdb\b|\.set\(|\.update\(|\.remove\(|ref\(/.test(code));
 }
 // ── cache: once per subject per render key ───────────────────────────────────────────────────
 {

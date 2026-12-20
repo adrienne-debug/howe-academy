@@ -13,7 +13,7 @@
 // If Lucy's notebook is changed ON PURPOSE later, refresh BEFORE with: node test_lucy_words.js --hashes
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const html = require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
 global.window = {};
 eval(src);
 const NB = window.HoweNotebooks, I = NB._internal;
@@ -142,14 +142,15 @@ Object.keys(BEFORE).filter(k => k.indexOf("lucy/") !== 0).forEach(k => ok(snap[k
 console.log("(g) index.html wire");
 const wireS = html.indexOf("// LU_WORDS_WIRE_START"), wireE = html.indexOf("// LU_WORDS_WIRE_END"), wire = html.slice(wireS, wireE);
 ok(wireS > 0 && wireE > wireS, "LU_WORDS_WIRE block present");
-ok(/function luWordsCursorOf\(kid\)\{[^\n]*notebookSettings[^\n]*\.wordCursor/.test(wire) && /juPicks:juPicks, wordCursor:luWordsCursorOf\(kid\), numberCursor:/.test(html), "haNbContext passes wordCursor from notebookSettings/<kid>/wordCursor");
+ok(/function luWordsCursorOf\(kid\)\{[^\n]*notebookSettings[^\n]*\.wordCursor/.test(wire) && /juPicks:juPicks, wordCursor:luWordsCursorOf\(kid\),( wordPicks:[^\n]*?\/\* 🎛 NBADJUST2[^\n]*?\*\/)? numberCursor:/.test(html), "haNbContext passes wordCursor from notebookSettings/<kid>/wordCursor");
 ok(/if\(!out\|\|!out\.wordCursor\|\|!db\|\|_dryRun\(\)\) return;/.test(wire), "save is gated: needs a cursor, db, and not ?dryrun=1");
 ok(/oc\.week===nc\.week&&oc\.idx===nc\.idx&&oc\.adv===nc\.adv\) return;/.test(wire), "only when it changed (same-week reprints write nothing)");
 ok((wire.match(/db\.ref\(/g) || []).length === 1 && /db\.ref\("notebookSettings\/"\+kid\+"\/wordCursor"\)\.set\(nc\)/.test(wire), "exactly one write: the targeted notebookSettings/<kid>/wordCursor path");
 ok((html.match(/luWordsPersistCursor\(kid,out\);/g) || []).length === 3, "saved at print, PDF and tablet send (Lucy's notebook is in tablet mode)");
 const nbtFn = html.slice(html.indexOf("function nbtPersistCursors(kid,out){"), html.indexOf("function nbtPersistCursors(kid,out){") + 1200);
 ok(/luWordsPersistCursor\(kid,out\)/.test(nbtFn), "…including nbtPersistCursors (tablet send)");
-ok((html.match(/wordCursor/g) || []).length === wire.match(/wordCursor/g).length + 1, "wordCursor is touched nowhere else in index.html");
+const adjB = (html.indexOf("// NBADJUST_START") > 0) ? html.slice(html.indexOf("// NBADJUST_START"), html.indexOf("// NBADJUST_END")) : "";   // 🎛 NBADJUST2 (2026-12-15): Mom's Advanced adjust sets the place too, through its own nbAdjSave (test_nb_adjust.js)
+ok((html.match(/wordCursor/g) || []).length === wire.match(/wordCursor/g).length + 1 + (adjB.match(/wordCursor/g) || []).length, "wordCursor is touched nowhere else in index.html (but Advanced adjust)");
 
 (async () => {
   console.log("(h) page fit");

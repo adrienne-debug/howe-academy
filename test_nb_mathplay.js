@@ -13,7 +13,8 @@
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), vm = require("vm");
 // The engine and its own four kinds only: later ask kinds (each in its own `// NB_MP_<NAME>_START … _END` block after the engine,
 // e.g. NB_MP_BONDS) are taken out here and checked by their own tests (test_nb_mp_bonds.js …), so these checks stay the engine’s.
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8").replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
+// NBLIB_MP (2026-12-15, test_nblib_mp.js) puts the page in the 📚 library notebooks with the engine's own functions: taken out first.
+const SRC = require("./test_fixtures/nblib_mp_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")).replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, "");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
@@ -261,7 +262,7 @@ const D20 = []; let dScan = 0, dDec = 0;
     dScan++; if (nums.some((n) => n > 20)) dDec++;
     const lim = { dots: 20, color: 15, more: 20, less: 20, line: 20, linepair: 20, bond: 10, bondpart: 10, bondcolor: 10 }[kind];
     if (lim != null && nums.some((n) => n > lim)) D20.push("stage " + st + " " + kind + ": " + nums);
-    if (nums.some((n) => n > 20 && n % 10)) D20.push("stage " + st + " " + kind + " past 20 but not a ten: " + nums);   // e.g. a path across a ten (28, 29 …) needs the pack
+    if (kind !== "prime" && nums.some((n) => n > 20 && n % 10)) D20.push("stage " + st + " " + kind + " past 20 but not a ten: " + nums);   // e.g. a path across a ten (28, 29 …) needs the pack · NB_MP_BEYOND: a stage 8 "Prime? 43" ask prints its own card's number
   }); } }));
 ok(!D20.length && dDec > 0, "stages 4–8 without the pack, " + dScan + " asks: past 20 only whole tens (" + dDec + " asks), only on the tens-and-ones kinds and Fill the path by tens; dots ≤ 20, color ≤ 15, lines ≤ 20, bonds ≤ 10, no path across a ten", D20.slice(0, 5));
 
