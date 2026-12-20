@@ -13014,6 +13014,100 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var o = Object.assign({}, out); delete o.dyReasonDone; return o;
   };
   // NBDAYWORK_END
+  // NBSHORT_START — ⏱ "Short practice": a 📚 library notebook cut down to the day's practice, for a child who is in school all day
+  // and does a little extra at home (Andrew 2026-12-18: "would these notebooks be ideal for a family who has a kid in public school
+  // or private school and just wants to do a little extra help at home"; his "ok go" the same day to the plan's first piece, "a short
+  // extra help size … with only skill pages"). The plan: "Extra help plan for school families", 2026-12-18. Why short: homework has
+  // a weak link to achievement in the elementary grades and too much hurts at every level (Cooper 2006), so this is one page, about
+  // 10 to 15 minutes; a child working alone with a parent backing them up does better than a parent stepping in (Barger and
+  // Pomerantz 2019), so the page says "try it on your own first" and the parent guide says the same.
+  // On when ctx.nbShort === true, else when the app's window.haNbShortOf(kid) says so (index.html NBSHORT_WIRE,
+  // notebookSettings/<kid>/nbShort). Then a library notebook prints:
+  //  • one ⏱ practice page a school day: the day's 🧠 puzzle and 🔢 number question, the ✏️ Language question, the 📖 Word of the
+  //    day (the same items NBDAYWORK puts on the daily page, one a day, the same places saved) and, for 1st–2nd, the sight word;
+  //    no morning line, no task list, no "Something I learned" box, no closing box. A day with nothing to practise prints no page;
+  //  • the pages that come from what is ON for the child, as before: 📖 Read and answer, unit pages, Spelling, Daily Grams, My
+  //    Words, Math play;
+  //  • NOT the My week page, the End of week page, or the extra pages that are not practice (SH_OFF);
+  //  • a parent guide that opens with how to help, then the list and the answers as before.
+  // Off (nothing saved) = every notebook byte for byte as before; a notebook that is not a library one never reads it
+  // (test_nb_short.js). It wraps the library's builders after NBDAYWORK. Nothing here writes anything.
+  var SH_CUR = null;   // set only while a Short practice week is being built: { pages: practice pages printed }
+  var SH_OFF = ["months", "thisMonth", "allAboutMe", "moneyLife", "wilderness", "memoryCivics", "notes", "brainBreaks", "creative"];
+  function shOn(ctx) {
+    if (!ctx) return false;
+    if (ctx.nbShort === true) return true;
+    if (ctx.nbShort === false) return false;
+    try { return typeof window !== "undefined" && typeof window.haNbShortOf === "function" && typeof ctx.nbKid === "string" && window.haNbShortOf(ctx.nbKid) === true; } catch (e) { return false; }
+  }
+  // the week’s context with the pages that are not practice switched off
+  function shCtx(ctx) {
+    var xp = Object.assign({}, ctx.extraPages);
+    SH_OFF.forEach(function (k) { xp[k] = Object.assign({}, xp[k], { on: false }); });
+    return Object.assign({}, ctx, { extraPages: xp, nbShort: true });
+  }
+  // the line that opens a practice page, and the one that closes it
+  function shStart(L, grown) {   // grown: a question on this page is read aloud by a grown-up (the youngest levels)
+    return lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + L.text + 'px;color:' + LB_INK + ';"><div><b>About 10 to 15 minutes.</b> ' + (grown ? 'A grown-up reads the questions. You pick the answers.' : 'Try each one on your own first.') + '</div>' +
+      '<div style="flex-shrink:0;font-size:' + L.small + 'px;font-weight:700;color:' + LB_MUTED + ';">I started at ____ : ____</div></div>');
+  }
+  // the room that is left: a box to work in
+  function shWork(L) {
+    return lbCard('<div style="font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';">' + (L.young ? "Draw or write how you worked it out" : "Show your thinking — work it out here") + '</div>', true);
+  }
+  function shDone(L, grown) {
+    var box = '<span style="display:inline-block;width:' + (L.young ? 18 : 14) + 'px;height:' + (L.young ? 18 : 14) + 'px;border:1.5px solid ' + lbT().GM + ';border-radius:4px;vertical-align:middle;margin-right:6px;"></span>';
+    return lbCard('<div style="display:flex;align-items:flex-end;gap:18px;font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';"><div style="flex-shrink:0;padding-bottom:3px;">' + box + (grown ? 'I picked my own answers' : 'I did it on my own') + '</div>' +
+      '<div style="flex:1;display:flex;align-items:flex-end;gap:8px;"><span style="flex-shrink:0;padding-bottom:3px;">I want help with</span><span style="flex:1;border-bottom:1.5px solid ' + lbT().GL + ';height:' + L.line + 'px;"></span></div></div>');
+  }
+  var shDaily0 = lbDailyPage;
+  lbDailyPage = function (o) {
+    if (!SH_CUR) return shDaily0(o);
+    var w = (DY_CUR && DY_CUR.byDay[o.day]) || {}, L = lbLv(o.band), wd = cap(o.day), parts = [];
+    var pr = dyPractice(w); if (pr) parts.push(pr);
+    if (w.lang) parts.push(skLangBox(L, w.lang));
+    if (w.word) parts.push(dyWord(L, w.word, 2));
+    if (o.word) parts.push(lbSightWord(L, o.word));
+    if (!parts.length) return "";   // nothing to practise this day: no page
+    SH_CUR.pages++;
+    if (o.strip) parts.unshift('<div style="flex-shrink:0;">' + o.strip + '</div>');
+    var grown = !!((w.rs && RS_GROWN[w.rs.lv]) || (w.num && lntGrown(w.num)));
+    parts.unshift(shStart(L, grown));
+    parts.push(shWork(L));
+    parts.push(shDone(L, grown));
+    return lbPage(wd + " — Practice page", lbEsc(o.name) + "’s practice · " + lbEsc(o.grade), wd, lbEsc(o.date || ""), "Week " + o.wn, parts.join("\n") + "\n", [lbEsc(o.name) + " · " + wd, "Week " + o.wn]);
+  };
+  var shWeek0 = lbWeekPage, shEnd0 = lbEndPage;
+  lbWeekPage = function (o) { return SH_CUR ? "" : shWeek0(o); };
+  lbEndPage = function (o) { return SH_CUR ? "" : shEnd0(o); };
+  // the parent guide: how to help first, then what prints
+  var SH_HELP = [
+    ["⏱", "<b>Keep it short.</b> One page is about 10 to 15 minutes. Stop there, even on a good day."],
+    ["🧍", "<b>Let your child start alone.</b> Stay close, but let them read each question and try it first."],
+    ["🙋", "<b>Help when you are asked.</b> Give a hint or ask “what is the question asking?” before you show how."],
+    ["✅", "<b>Check it together afterward.</b> The answers are at the back. Have your child fix a miss, then move on."]
+  ];
+  var shGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    if (!SH_CUR) return shGuide0(o);
+    var row = function (l) { return '<div style="display:flex;gap:8px;font-size:11.5px;line-height:1.45;color:' + LB_INK + ';padding:3px 0;border-bottom:1px solid ' + lbT().GP + ';"><span style="flex-shrink:0;width:22px;">' + l[0] + '</span><span>' + l[1] + '</span></div>'; };
+    var lines = o.lines.filter(function (l) { return l[0] !== "🗓️" && l[0] !== "🏁" && l[0] !== "☀️"; });
+    var n = SH_CUR.pages;
+    lines.unshift(["⏱", n ? "Practice pages: " + n + " (one a school day)." + (DY_CUR && DY_CUR.line ? " " + DY_CUR.line.replace("On each daily page:", "On each one:") : "")
+      : "No practice pages this week: nothing is switched on to practise. Switch a ladder on (Notebook tab ▸ Customize ▸ Ladders)."]);
+    return lbPage("Parent guide — Week " + o.wn, "Parent guide · for the grown-up", lbEsc(o.name) + " — this week’s practice", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">This is the ⏱ Short practice size of the 📚 ' + lbEsc(LB_BAND_WORD[o.band] || o.band) + ' notebook: a little extra practice at ' + lbEsc(o.name) + '’s own level, for a child who has already had a full school day.</div>\n' +
+      lbCard(lbLabel("How to help") + SH_HELP.map(row).join("")) + '\n' + lbCard(lbLabel("This week") + lines.map(row).join("")) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
+  };
+  var shGen0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    if (!shOn(ctx)) return shGen0(ctx, band);
+    var out;
+    SH_CUR = { pages: 0 };
+    try { out = shGen0(shCtx(ctx), band); } finally { SH_CUR = null; }
+    return out;
+  };
+  // NBSHORT_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.

@@ -65915,6 +65915,36 @@ function nbSetupRowHtml(kid){
   return '<div id="nbsetup-row" style="margin-top:10px'+(body?';padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74':'')+'">'+body+'</div>'+warn;
 }
 // NBSETUP_END
+// NBSHORT_WIRE_START — ⏱ "Short practice" for a 📚 library notebook (Andrew 2026-12-18: "would these notebooks be ideal for a family
+// who has a kid in public school or private school and just wants to do a little extra help at home"; his "ok go" the same day to
+// the plan's first piece: a short extra-help size with only the practice on it). Mom only, on the 🎛 Customize card under "This
+// notebook is:", for a child on a 📚 library notebook: Size — 📓 Full day (as it always was) or ⏱ Short practice (one practice page
+// a school day, no My week / End of week / task list; notebooks.js NBSHORT reads it at build time through window.haNbShortOf).
+// Saved as ONE targeted field, notebookSettings/<kid>/nbShort = true (removed for Full day), db && !_dryRun() only. Nothing saved =
+// the notebook prints exactly as before. It changes the next notebook built — nothing already printed or sent changes.
+function nbShortOf(kid){
+  try{ return ((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).nbShort===true&&typeof nbLibBandOf==="function"&&!!nbLibBandOf(kid); }catch(e){ return false; }
+}
+window.haNbShortOf=function(kid){ return nbShortOf(kid); };   // notebooks.js shOn reads it at build time
+function nbSetShort(kid,on){ if(!momHere()) return;
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return;
+  on=on===true;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbShort=true; else delete notebookSettings[kid].nbShort;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/nbShort"); if(on) r.set(true); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Size:" row — "" unless Mom is here and the child is on a 📚 library notebook.
+function nbShortRowHtml(kid){
+  if(!momHere()) return "";
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return "";
+  const on=nbShortOf(kid);
+  const pill=(v,label)=>'<button onclick="nbSetShort(\''+kid+'\','+v+')" aria-pressed="'+(on===v)+'" style="min-height:44px;padding:6px 14px;border-radius:20px;border:1.5px solid '+(on===v?'#9a3412':'#fed7aa')+';background:'+(on===v?'#9a3412':'#fff')+';color:'+(on===v?'#fff':'#9a3412')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>';
+  return '<div id="nbshort-row" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937">Size:</span>'+pill(false,"📓 Full day")+pill(true,"⏱ Short practice")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(on?'One practice page a school day, about 10 to 15 minutes: the day’s puzzle, number, language and word questions. No My week page, End of week page or task list. Good for a child who goes to school and does a little extra at home.':'Short practice prints one practice page a school day and leaves out the planner pages. Good for a child who goes to school and does a little extra at home.')+' It changes the next notebook you build.</div></div>';
+}
+// NBSHORT_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -66023,6 +66053,7 @@ function nbCustomCardHtml(kid,p){
     ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
+    ((typeof nbShortRowHtml==="function")?nbShortRowHtml(kid):"")+   // ⏱ NBSHORT_WIRE: Size (a 📚 library notebook)
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
       '<span style="flex:1;min-width:180px">'+(changed.length?'Changed from the usual'+forG+': <b style="color:#9a3412">'+changed.join(' · ')+'</b>':'Everything else is the usual'+forG+'.')+'</span>'+
       '<button onclick="nbCustomToggle(\''+kid+'\')" aria-expanded="'+open+'" style="min-height:36px;padding:6px 12px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(open?'▾':'▸')+' Customize</button>'+
