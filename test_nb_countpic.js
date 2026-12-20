@@ -32,7 +32,9 @@ const UNDO = [
   ['pkPlanSubs(T, opt).map(', 'pkPlanSubs(T).map('],
   ['    countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid\'s number card counts (Notebook tab look card)\n', '']
 ];
-let base = src.slice(0, src.indexOf(S)) + src.slice(src.indexOf(E) + E.length);
+// NB_PATTERN (2026-12-20) added an argument after countPic on the daily-page call; take it out first so the call sites below read as they did
+const srcNoPat = require("./test_fixtures/nb_pattern_out.js").out(src);
+let base = srcNoPat.slice(0, srcNoPat.indexOf(S)) + srcNoPat.slice(srcNoPat.indexOf(E) + E.length);
 ok(src.split(S).length === 2 && src.split(E).length === 2, "notebooks.js has one NB_COUNTPIC block");
 UNDO.forEach(([n, o], i) => { const c = base.split(n).length - 1; ok(c === 1, "call site " + (i + 1) + " found once", c + "×"); base = base.split(n).join(o); });
 base = base.replace(/   \/\/ NB_COUNTPIC\n/g, "\n");

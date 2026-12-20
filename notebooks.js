@@ -2090,7 +2090,56 @@
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
-  function juPageDaily(weekNum, day, dateStr, idx, cur, pick, extraStrip, T, lv, countEmoji) {
+  // NB_PATTERN_START — 🔁 What comes next? On Tuesday and Thursday the Pre-K daily page's Shape & Color box is a pattern to
+  // finish, made of that day's own shape and color. Andrew's ask 2026-12-18, after the research answer (patterning, comparing
+  // and counting predict later math; color names do not): "1 go yes" to building patterns next, and his pick 2026-12-20 on the
+  // card: "Daily box, some days". Only for a child who has Color Mixing cards (on the 🎨 Colors Path's Mixing stage, so the
+  // color names are known) — anyone else: nothing here runs and every page is byte for byte as before. Tuesday is the first
+  // kind of pattern (A B A B); Thursday takes turns week by week through A B B, A A B and A B C. Week by week the pattern
+  // changes by color only, by shape only, or by both. Six pieces are shown and two empty boxes follow: the child draws and
+  // colors what comes next — the page never shows those two. Nothing is saved; the same week always prints the same patterns.
+  var PAT_DAYS = { tuesday: 0, thursday: 1 };
+  var PAT_UNITS = [[0, 1], [0, 1, 1], [0, 0, 1], [0, 1, 2]];   // AB, then ABB / AAB / ABC
+  var PAT_SHAPES = ["Circle", "Square", "Triangle", "Star", "Heart", "Diamond", "Rectangle", "Oval", "Hexagon"];   // drawn clearly small and filled
+  var PAT_COLORS = [["Red", "#dc2626"], ["Blue", "#2563eb"], ["Yellow", "#eab308"], ["Green", "#16a34a"], ["Orange", "#ea580c"], ["Purple", "#9333ea"]];
+  function patOn(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    return items.some(function (it) { return it && String(it.subject || "").trim().toLowerCase() === "color mixing"; });
+  }
+  // The day's pattern: { unit, tokens: [{ shape, name, hex } × 6], next: [the two that follow] }, or null (not a pattern day).
+  function patForDay(ctx, day, weekNum, pick, cur) {
+    if (!patOn(ctx) || !PAT_DAYS.hasOwnProperty(day) || !pick || !pick.colorPair) return null;
+    var wk = parseInt(String(weekNum || "").replace(/\D+/g, ""), 10) || 0, low = function (x) { return String(x || "").trim().toLowerCase(); };
+    var unit = PAT_DAYS[day] === 0 ? PAT_UNITS[0] : PAT_UNITS[1 + wk % 3];
+    var mode = (wk + PAT_DAYS[day]) % 3;   // 0 color changes · 1 shape changes · 2 both change
+    var okShape = function (n) { return PAT_SHAPES.some(function (x) { return low(x) === low(n); }); };
+    var sA = okShape(pick.shape) ? pick.shape : "Circle";
+    var cA = (low(pick.colorPair[0]) === "white" || !pick.colorPair[1]) ? PAT_COLORS[1] : pick.colorPair;
+    var shapes = ((cur && cur.shapes) || []).filter(okShape).concat(PAT_SHAPES).filter(function (n, i, a) { return low(n) !== low(sA) && a.map(low).indexOf(low(n)) === i; });
+    var colors = ((cur && cur.colors) || []).concat(PAT_COLORS).filter(function (c, i, a) {
+      return c && c[1] && /^(red|blue|yellow|green|orange|purple|pink)$/.test(low(c[0])) && low(c[0]) !== low(cA[0]) && c[1] !== cA[1] &&   // bright crayon colors only
+        a.map(function (x) { return low(x && x[0]); }).indexOf(low(c[0])) === i; });
+    var kinds = [0, 1, 2].map(function (k) {
+      if (k === 0) return { shape: sA, name: cA[0], hex: cA[1] };
+      var sh = mode === 0 ? sA : shapes[(wk + k - 1) % shapes.length], co = mode === 1 ? cA : colors[(wk + k - 1) % colors.length];
+      return { shape: sh, name: co[0], hex: co[1] };
+    });
+    var at = function (i) { return kinds[unit[i % unit.length]]; }, tokens = [], next = [], i;
+    for (i = 0; i < 6; i++) tokens.push(at(i));
+    for (i = 6; i < 8; i++) next.push(at(i));
+    return { unit: unit, mode: mode, tokens: tokens, next: next };
+  }
+  // The box's row: the six pieces, then two empty dashed boxes (no shape, no color — the child's to draw).
+  function patRowHtml(p, T) {
+    var cell = function (inner) { return '<div class="shape-cell" style="flex:0 1 auto;">' + inner + '</div>'; }, sz = 38;
+    var blank = '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="68" height="68" rx="10" fill="none" stroke="#9a6a44" stroke-width="3" stroke-dasharray="7 6"/></svg>';
+    return '        <div class="shape-row" style="gap:4px;justify-content:center;">\n' +
+      p.tokens.map(function (t) { return '          ' + cell(juSvgShape(t.shape, { fill: t.hex, stroke: (T && T.shapeStroke) || "#6b5544", dashed: false, size: sz })) + '\n'; }).join("") +
+      '          ' + cell(blank) + '\n          ' + cell(blank) + '\n        </div>\n' +
+      '        <div class="shape-cap" style="text-align:center;margin-top:5px;">Say the pattern out loud · then draw and color the next two</div>\n';
+  }
+  // NB_PATTERN_END
+  function juPageDaily(weekNum, day, dateStr, idx, cur, pick, extraStrip, T, lv, countEmoji, pat) {   // NB_PATTERN: pat = the day's pattern, or null
     T = T || JU_THEME;   // PREKTHEME
     lv = lv || PK_LEVEL_OFF;   // PREKLEVEL: little letters / find it / teens change the letter and number cards
     pick = pick || juDayPick(cur, {}, idx);  // fallback keeps standalone calls working
@@ -2162,6 +2211,7 @@
         '    <div class="todo-chip"><div class="todo-box"></div><span class="todo-ico">🔢</span><span class="todo-txt">Count<br>number</span></div>\n' +
         '    <div class="todo-chip"><div class="todo-box"></div><span class="todo-ico">⭐</span><span class="todo-txt">Trace<br>shape</span></div>\n' +
         '    <div class="todo-chip"><div class="todo-box"></div><span class="todo-ico">🎨</span><span class="todo-txt">Color<br>it in</span></div>\n';
+    if (pat) todo = todo.replace('<span class="todo-txt">Shape &amp;<br>color</span>', '<span class="todo-txt">Finish<br>pattern</span>').replace('<span class="todo-txt">Trace<br>shape</span>', '<span class="todo-txt">Finish<br>pattern</span>');   // NB_PATTERN
     var strokeTxt = lv.nbLowercase ? ('🖍 ' + l + ' — ' + (CB_LOWER_STROKES[l] || "start at the top, trace slowly")) : ('🖍 ' + L + ' — start at the top: ' + (JU_LETTER_STROKES[L] || "trace slowly"));
     var letterCard = fit
       ? '        <div style="display:flex;align-items:center;gap:9px;margin-top:2px;">\n' +
@@ -2259,12 +2309,16 @@
       '        <div class="hwt-line" style="flex-shrink:0;"></div>\n      </div>\n' +
       '      <div class="card card-blue" style="flex-shrink:0;">\n' +
       '        <div style="display:flex;align-items:center;justify-content:space-between;">\n' +
-      '          <div class="slabel" style="margin:0;">' + shapeColorLab + '</div>\n' +
+      (pat   // NB_PATTERN: Tuesday / Thursday for a child on Mixing — a pattern to finish in the same box
+        ? '          <div class="slabel" style="margin:0;">Pattern</div>\n' +
+          '          <div style="font-size:10px;font-weight:800;color:var(--ju-dark);">What comes next?</div>\n        </div>\n' +
+          patRowHtml(pat, T) + '      </div>\n    </div>\n  </div>\n\n'
+        : '          <div class="slabel" style="margin:0;">' + shapeColorLab + '</div>\n' +
       '          <div style="font-size:10px;font-weight:800;color:var(--ju-dark);">' + shape + ' · color it <span style="color:' + chex + ';">' + cname + '</span></div>\n        </div>\n' +
       '        <div class="shape-row">\n' +
       '          <div class="shape-cell">' + juSvgShape(shape, { dashed: true }) + '<div class="shape-cap">Trace</div></div>\n' +
       '          <div class="shape-cell">' + juSvgShape(shape, { fill: "none", stroke: T.shapeStroke || "#6b5544", dashed: false }) + '<div class="shape-cap">Color it ' + cname + '</div></div>\n' +
-      '          <div class="shape-cell"><div class="swatch" style="background:' + chex + ';"></div><div class="shape-cap">' + cname + '</div></div>\n        </div>\n      </div>\n    </div>\n  </div>\n\n' +
+      '          <div class="shape-cell"><div class="swatch" style="background:' + chex + ';"></div><div class="shape-cap">' + cname + '</div></div>\n        </div>\n      </div>\n    </div>\n  </div>\n\n') +
       '  <div class="path-wrap">\n' + T.pathHtml(idx, aemoji) + '  </div>\n\n' +
       '  <div class="divider"></div>\n\n' +
       '  <div class="bookend bookend-close">\n' +
@@ -2462,7 +2516,8 @@
     if (xpOn(ctx, "thisMonth")) { var _jym = /\b(\d{4})\b/.exec(weekDates || ""); var _jmp = juPageMonth(weekNum, weekDates, dates, _jym ? _jym[1] : "", P, calS); if (_jmp) parts.push(nbTagXp(ctx, _jmp, "thisMonth", "This Month")); }
     for (var i = 0; i < days.length; i++) {
       parts.push(nbTag(ctx, juPageDaily(weekNum, days[i], dates[days[i]] || "", i, curWk, juDayPick(curWk, picks, i),
-        xpStrip(pagesForDay(ctx, null, days[i], PREK_EXTRA_PAGES), T.xpColors[0], T.xpColors[1], T.xpColors[2]), T, lv, countPic), days[i], "Daily page"));
+        xpStrip(pagesForDay(ctx, null, days[i], PREK_EXTRA_PAGES), T.xpColors[0], T.xpColors[1], T.xpColors[2]), T, lv, countPic,
+        patForDay(ctx, days[i], weekNum, juDayPick(curWk, picks, i), curWk)), days[i], "Daily page"));   // NB_PATTERN
     }
     var uT = UNIT_INSERT_THEMES[T.unitTheme];
     unitPackPages(ctx, weekNum, uT).forEach(function (p) { parts.push(p); });   // UNITPACK
@@ -13920,6 +13975,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     openHtml: openHtml,
     toPdf: toPdf,
     juSvgShape: juSvgShape,
+    patForDay: patForDay,   // NB_PATTERN (tests)
     weekDatesRange: weekDatesRange,
     nbYearNear: nbYearNear,
     letterStrokes: JU_LETTER_STROKES,   // HWT-style capital formation scripts — the drill Trace overlay shows them

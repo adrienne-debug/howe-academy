@@ -1501,3 +1501,19 @@ should be tied to a unit, and the unit should be on … everything should be int
   no months page.
 - Fit: measured 2026-12-20 in headless Chrome (December week, stages 1, 2 and 5): nothing runs past the page on any changed page.
 - Fixture: test_fixtures/nb_calstage_out.js (controlChain "2026-12-20") takes the wire out of index.html.
+
+## NB_PATTERN
+🔁 What comes next? (Andrew 2026-12-18 "1 go yes" to patterns next, after the research answer; his pick 2026-12-20: "Daily box,
+some days"). notebooks.js only, block right above `juPageDaily`.
+- Who: a Pre-K / K look kid whose drill holds a "Color Mixing" card (the Colors Path, stage 3). That is the sign color names are
+  behind them. Any other kid prints exactly as before.
+- When: Tuesday and Thursday. On those two days the Shape & Color box is a pattern row instead: six pieces, then two dashed
+  boxes to draw and color. The other days keep Shape & Color. The to-do chip reads "Finish pattern" on those days.
+- What: Tuesday is always AB. Thursday turns through ABB, AAB, ABC by week. What changes turns too: the color, the shape, or
+  both. Piece A is that day's own shape in that day's own color, so nothing new is introduced by the box.
+- `patForDay(ctx, day, weekNum, pick, cur)` is pure and exported for tests; `patRowHtml` draws it; `juPageDaily` takes the
+  result as its last argument. Writes no data, reads no new setting.
+- Fit: measured 2026-12-20 in headless Chrome, default look, weeks 26–29: the pattern card is 88 px tall where Shape & Color is
+  118 px; nothing runs past the row, column or page. Other looks not measured (the full fit sweep can't finish in the cloud).
+- Fixture: test_fixtures/nb_pattern_out.js takes it out of notebooks.js (test_nb_countpic.js takes it out first, because its
+  call-site text ends at `countPic)`).
