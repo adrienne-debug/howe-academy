@@ -161,16 +161,19 @@ const books = [["Pre-K notebook", I.generatePreK(ctx([insFull]))], ["starter not
   .map(([l, o]) => [l, (o && (o.student || o.html)) || String(o)]);
 books.forEach(([l, html]) => {
   const n = (html.match(/Unit Study — Rocks, Gems &amp; Minerals \(/g) || []).length;
-  ok(l + ": the unit's pages print (" + n + ")", l === "Pre-K, first week" ? n === 2 : n === 8, n);
+  // UGYOUNG 2026-12-18: a Pre-K kid's block with a picture game keeps the block page ("Unit Studies — Week N"), so the game is
+  // there; the project pages follow as before. The starter notebook (no grade → no game) and the first week (two cards) are as they were.
+  const blockPg = (html.match(/Unit Studies — Week 31 \(/g) || []).length, game = (html.match(/data-ug="/g) || []).length;
+  ok(l + ": the unit's pages print (" + (n + blockPg) + ")", l === "Pre-K, first week" ? n === 2 && !blockPg : l === "Pre-K notebook" ? n === 7 && blockPg === 1 && game === 1 : n === 8 && !blockPg && !game, [n, blockPg, game]);
 });
 ok("every project page prints its title and steps", acts.every(x => books[0][1].indexOf(x.title.replace(/&/g, "&amp;")) >= 0 && (x.steps || []).every(s => books[0][1].indexOf(s) >= 0)));
 ok("the printed pages show the cards' photos", books[0][1].indexOf(insFull.learning[0].portrait.img) >= 0);
 
 function measureScript() { return `<script>window.addEventListener("load",()=>setTimeout(()=>{const b=[];document.querySelectorAll(".page").forEach((pg,i)=>{
-  const lbl=(pg.previousElementSibling&&pg.previousElementSibling.textContent)||("page "+i); if(!/Rocks, Gems/.test(lbl)) return;
+  const lbl=(pg.previousElementSibling&&pg.previousElementSibling.textContent)||("page "+i); if(!/Rocks, Gems|Unit Studies — Week/.test(lbl)) return;
   if(pg.scrollHeight>pg.clientHeight+1||pg.scrollWidth>pg.clientWidth+1) b.push(lbl+": page "+pg.scrollHeight+">"+pg.clientHeight);
   pg.querySelectorAll("div").forEach(el=>{ const cs=getComputedStyle(el); if(cs.overflow==="hidden"&&el.scrollHeight>el.clientHeight+2) b.push(lbl+": box "+el.scrollHeight+">"+el.clientHeight); }); });
-  const n=[...document.querySelectorAll(".page")].filter(pg=>/Rocks, Gems/.test((pg.previousElementSibling||{}).textContent||"")).length;
+  const n=[...document.querySelectorAll(".page")].filter(pg=>/Rocks, Gems|Unit Studies — Week/.test((pg.previousElementSibling||{}).textContent||"")).length;
   const o=document.createElement("pre"); o.id="rgout"; o.textContent=JSON.stringify({n,b}); document.body.appendChild(o);},300));</script>`; }
 const prep = html => html.replace(/<link[^>]*fonts\.googleapis[^>]*>/g, "").replace(/<img [^>]*src="https:[^"]*"[^>]*>/g, m => m.replace(/src="https:[^"]*"/, 'src="data:image/gif;base64,R0lGODlhAQABAAAAACw="')).replace("</body>", measureScript() + "</body>");
 (async () => {
