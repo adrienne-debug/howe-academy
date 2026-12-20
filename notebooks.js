@@ -8237,6 +8237,7 @@ ${extraStrip || ""}
     // what a block's extras need to know: the kid's grade (the Notebook tab's or the family's, else this notebook's own), the week, a seed
     var opts = { grade: (ctx && (ctx.grade || ctx.nbGrade)) || grade || "", weekNum: parseInt(String(weekNum == null ? "" : weekNum).replace(/\D/g, ""), 10) || 0,
       seed: (ctx && (ctx.nbKid || ctx.kidName || ctx.nbKidName)) || "", off: !!(ctx && ctx.unitGames && ctx.unitGames.off) };
+    if (typeof ugMomSet === "function") ugMomSet(opts, ctx);   // UNITGAME
     var units = ((ctx && ctx.units) || []), today = function () {
       var out = []; units.forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, theme)).forEach(function (p) { out.push(p); }); }); return out;
     };
@@ -8282,7 +8283,7 @@ ${extraStrip || ""}
   //   · the block's Challenge moves beside the grid, under the list, so the game costs the block little height.
   //   · the fill letters are checked so no rude word is spelled by accident (UG_BAD), and the answers (each word circled on a small
   //     grid) print on one page at the end of the PARENT guide — never in the kid's notebook.
-  // ctx.unitGames = { off: true } switches every game off (the hook Mom's adjust screen will write to; nothing sets it yet).
+  // ctx.unitGames = { off: true } switches every game off; Mom's adjust (UNITGAMEPICK below) adds one unit off and kinds off.
   // Nothing is stored and nothing is read but the inserts the app already hands over. No game → the block is UNITPACK's, byte for byte.
   var UG_LEVELS = [   // from: the first grade it serves (1 = 1st)
     { from: 6, size: 12, n: 8, cell: 17, dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]], say: "Words go across, down and diagonally, forwards or backwards." },
@@ -8316,11 +8317,12 @@ ${extraStrip || ""}
     return s;
   }
   var UG_KINDS = ["list", "pics", "clues"];
-  function ugKind(cards, lvl, turn) {   // the kinds this set of cards can carry, turned week by week
+  function ugKind(cards, lvl, turn, opts) {   // the kinds this set of cards can carry, turned week by week
     var can = ["list"];
     if (cards.every(function (c) { return c.img; })) can.push("pics");
     var clues = cards.map(ugClue);   // every clue must say something, and no two may read the same
     if (lvl.from >= 3 && cards.every(function (c, i) { return c.bio.length >= 20 && clues[i].replace(/_/g, "").length >= 15 && clues.indexOf(clues[i]) === i; })) can.push("clues");
+    can = ugMomKinds(can, opts);   // UNITGAMEPICK: the kinds Mom left on (none left → no game)
     return can[((turn % can.length) + can.length) % can.length];
   }
   function ugLines(g) {   // every row, column and diagonal as text, to look for a word
@@ -8358,14 +8360,36 @@ ${extraStrip || ""}
     }
     return null;
   }
+  // UNITGAMEPICK_START — 🎲 Mom's adjust for the unit games (Andrew 2026-12-18: "the builder picks games, but mom can go in and
+  // adjust"). The app's 🎲 Unit games card (index.html UNITGAMEPICK) saves, per kid, and hands over on each unit (ins.games; ctx.unitGames works too):
+  //   { off: true }                 every game off for this kid
+  //   { units: { <unitId>: "off" } }  no game in that unit's block
+  //   { kinds: { <kind>: "off" } }    the builder never picks that kind of game (the names in UG_KINDS, and every later game's)
+  // Nothing saved = the builder picks, as before. Read only here. A NEW GAME joins by passing the list of kinds it could make
+  // through ugMomKinds(list, opts) before it picks one, and by adding its line to UGP_KINDS in index.html so Mom sees its switch.
+  function ugMomSet(opts, ctx) {   // unitPackPages: the setting rides on opts (the app hangs it on each unit as ins.games)
+    var g = ctx && ctx.unitGames, us = (ctx && ctx.units) || [], i;
+    for (i = 0; !g && i < us.length; i++) g = us[i] && us[i].games;
+    if (opts) opts.games = (g && typeof g === "object") ? g : null;
+  }
+  function ugMomOff(ins, opts) {
+    var g = opts && opts.games; if (!g || typeof g !== "object") return false;
+    if (g.off) return true;
+    return !!(g.units && typeof g.units === "object" && ins && ins.unitId != null && g.units[ins.unitId] === "off");
+  }
+  function ugMomKinds(can, opts) {
+    var k = opts && opts.games && opts.games.kinds; if (!k || typeof k !== "object") return can;
+    return can.filter(function (x) { return k[x] !== "off"; });
+  }
+  // UNITGAMEPICK_END
   // the unit's game for this kid and week, or null: { kind, lvl, cards, grid, at, title }
   function ugGame(ins, opts) {
     try {
-      if (!ins || !opts || opts.off) return null;
+      if (!ins || !opts || opts.off || ugMomOff(ins, opts)) return null;   // UNITGAMEPICK: Mom switched this unit's game off
       var lvl = ugLevel(opts.grade); if (!lvl) return null;
       var cards = ugCards(ins, lvl.size).slice(0, lvl.n); if (cards.length < 3) return null;
       var key = [opts.seed || "", ins.unitId || ins.title || "", opts.weekNum || ""].join("|"), turn = (parseInt(opts.weekNum, 10) || 0) + (ugRand(String(ins.unitId || ins.title || ""))() < 0.5 ? 0 : 1);
-      var kind = ugKind(cards, lvl, turn), made = null, t;
+      var kind = ugKind(cards, lvl, turn, opts), made = null, t; if (!kind) return null;
       for (t = 0; t < 8 && !made; t++) made = ugGrid(cards.map(function (c) { return c.word; }), lvl, ugRand(key + "|" + t));
       if (!made) return null;
       return { kind: kind, lvl: lvl, cards: cards, grid: made.grid, at: made.at, title: (ins.emoji || "📘") + " " + (ins.title || "Unit Study") };

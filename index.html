@@ -41632,6 +41632,7 @@ function haNbContext(kid){
   try{ if(typeof uwAttach==="function") units=uwAttach(kid,units,tasks,dates); }catch(e){}   // 🧾 UNITWEEK: "This week we will…" on each unit page (ins.week)
   try{ if(typeof ucAttach==="function") units=ucAttach(kid,units,tasks,dates); }catch(e){}   // 📕 UNITCOVER: the unit's cover in the week of its first day (ins.cover)
   try{ if(typeof ukAttach==="function") units=ukAttach(kid,units,tasks,dates); }catch(e){}   // 📗 UNITKEEP: the closing pages in the week of the unit's last day (ins.keep)
+  try{ if(typeof ugpAttach==="function") ugpAttach(kid,units); }catch(e){}   // 🎲 UNITGAMEPICK: Mom's adjust for the unit games rides on each unit (ins.games)
   // Recent drill misses per item ("m"/"~" results over the last few sessions) so the notebook's
   // review flag can resurface letters/numbers Julian struggled with this week. Kept separate from
   // the item's lifetime drop_count — this ages out as he recovers.
@@ -58500,6 +58501,74 @@ function uwAttach(kid,units,tasks,dates){
   return out;
 }
 // UNITWEEK_END
+// UNITGAMEPICK_START — 🎲 Mom's adjust for the paper games in the notebook's unit blocks (Andrew 2026-12-18: "the builder picks
+// games, but mom can go in and adjust"). notebooks.js UNITGAME puts one small game (the word search first) in each unit's block and
+// picks it itself, a different kind week by week. Here, on the Notebook tab above the kid's unit cards, Mom can: switch every game
+// off for this kid · switch one unit's game off · untick a kind of game so the builder never picks it for this kid. Only what she
+// switched OFF is stored — nothing stored = the builder picks, as before:
+//   notebookSettings/<kid>/unitGames/off            = true
+//   notebookSettings/<kid>/unitGames/units/<unitId> = "off"
+//   notebookSettings/<kid>/unitGames/kinds/<kind>   = "off"
+// ONE targeted set/remove per tap, Mom only, never in ?dryrun=1. The notebook reads it from each unit it is handed (ins.games, set by
+// ugpAttach: one line in haNbContext; the context's own return line is pinned by older tests' fixtures, so it is left alone).
+// It changes the next notebook built; nothing printed changes. A NEW GAME adds its line to UGP_KINDS (the name its kind has in
+// notebooks.js) and Mom gets its switch.
+const UGP_KINDS=[["list","🔎 Word search with a word list","find the words printed beside the grid"],
+  ["pics","🔎 Word search with pictures","name each picture first, then find the word"],
+  ["clues","🔎 Word search with clues","3rd grade and up: work out each clue, then find the word"]];
+function _ugpId(v){ return typeof v==="string"&&!!v&&!/[.#$\[\]\/]/.test(v); }   // safe as one database key
+function nbUnitGames(kid){ const g=((notebookSettings||{})[kid]||{}).unitGames; return (g&&typeof g==="object")?g:{}; }
+function ugpAllOn(kid){ return nbUnitGames(kid).off!==true; }
+function ugpUnitOn(kid,unitId){ const u=nbUnitGames(kid).units; return !(u&&typeof u==="object"&&u[unitId]==="off"); }
+function ugpKindOn(kid,kind){ const k=nbUnitGames(kid).kinds; return !(k&&typeof k==="object"&&k[kind]==="off"); }
+// what the notebook builder is handed: a plain copy, or null when nothing is switched off
+function nbUnitGamesCtx(kid){ const g=nbUnitGames(kid), out={}; if(g.off===true) out.off=true;
+  ["units","kinds"].forEach(f=>{ const m=g[f]; if(!m||typeof m!=="object") return; const o={}; Object.keys(m).forEach(k=>{ if(m[k]==="off") o[k]="off"; }); if(Object.keys(o).length) out[f]=o; });
+  return Object.keys(out).length?out:null; }
+function ugpAttach(kid,units){ const g=nbUnitGamesCtx(kid); if(g) (units||[]).forEach(ins=>{ if(ins&&typeof ins==="object") ins.games=g; }); return units; }
+// the one writer. what: "all" · "unit" · "kind"; a tap flips that one switch.
+function ugpToggle(kid,what,key){
+  if(!momHere()||!_ugpId(kid)) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.unitGames||typeof ns.unitGames!=="object") ns.unitGames={};
+  const g=ns.unitGames; let sub, off;
+  if(what==="all"){ off=ugpAllOn(kid); if(off) g.off=true; else delete g.off; sub="off"; }
+  else if(what==="unit"||what==="kind"){
+    if(!_ugpId(key)) return; if(what==="kind"&&!UGP_KINDS.some(k=>k[0]===key)) return;
+    const f=what==="unit"?"units":"kinds"; off=what==="unit"?ugpUnitOn(kid,key):ugpKindOn(kid,key);
+    if(!g[f]||typeof g[f]!=="object") g[f]={};
+    if(off) g[f][key]="off"; else delete g[f][key];
+    sub=f+"/"+key; }
+  else return;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitGames/"+sub); if(off) r.set(what==="all"?true:"off"); else r.remove(); } }catch(e){}
+  // the same view redrawn: the page keeps its place
+  if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#ugp-card",()=>renderNotebook(el)); }
+}
+// the card on the Notebook tab, above the kid's unit cards (Mom only; a kid with no notebook units → nothing)
+function ugpCardHtml(kid){
+  if(!momHere()||!_ugpId(kid)) return "";
+  const units=((typeof haKidUnits==="function")?haKidUnits(kid):[]).filter(u=>u&&_ugpId(u.id)&&u.nbInsert!==false&&(typeof _unitCharDeck!=="function"||_unitCharDeck(u)));
+  if(!units.length) return "";
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const all=ugpAllOn(kid);
+  const sw=(on,click,dim)=>'<button '+(dim?'disabled ':'')+'onclick="'+click+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:'+(dim?'default':'pointer')+';flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>';
+  const row=(on,click,label,hint)=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);'+(all?'':'opacity:.5')+'">'+sw(on,click,!all)+
+    '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>'+label+'</b>'+(hint?' <span style="color:var(--muted);font-size:11px">— '+hint+'</span>':'')+'</span></div>';
+  const hd=t=>'<div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#3730a3;margin:10px 0 3px">'+t+'</div>';
+  const uRows=units.map(u=>row(ugpUnitOn(kid,u.id),"ugpToggle('"+esc(kid)+"','unit','"+esc(u.id)+"')",(u.emoji||"📘")+" "+esc(u.title||"Unit"),"")).join("");
+  const kRows=UGP_KINDS.map(k=>row(ugpKindOn(kid,k[0]),"ugpToggle('"+esc(kid)+"','kind','"+k[0]+"')",k[1],k[2])).join("");
+  const noKind=all&&!UGP_KINDS.some(k=>ugpKindOn(kid,k[0]));
+  return '<div id="ugp-card" style="margin-top:16px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:14px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:2px">'+sw(all,"ugpToggle('"+esc(kid)+"','all')",false)+
+      '<div style="font-size:12px;font-weight:800;color:#3730a3">🎲 Unit games <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#3730a3;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">'+(all?'The notebook puts one small paper game in each unit’s part of the Unit Studies page, made from cards already learned in the drills and this week’s cards. It picks the game and changes it week by week. Switch off what you don’t want. A change shows in the next notebook you print.':'Games are off for this notebook. Turn the switch on and the builder picks them again.')+'</div>'+
+    hd("Which units get a game")+uRows+
+    hd("Which games the builder may pick")+kRows+
+    (noKind?'<div style="font-size:10.5px;color:#b91c1c;margin-top:6px">Every kind is off, so no game prints.</div>':'')+
+  '</div>';
+}
+// UNITGAMEPICK_END
 // UNITWEEKSW_START — 📅 a per-unit switch for the "This week we will…" list (PLAN_unit_sheet_2026-11-19.md §8.2 slice 1b, pick 7). A
 // beta mom's answer 2026-11-20: the week list "Only for some units"; her go 2026-11-22: "build as many in as many sessions you need to
 // get done. go with her answers and build". On the unit page, under 📓 Include in notebooks (Mom only, a unit with days):
@@ -66454,6 +66523,7 @@ function renderNotebook(el){
         storyHtml+
         coloringHtml+
       '</div>'+
+      ((typeof ugpCardHtml==="function")?ugpCardHtml(sel):"")+   // 🎲 UNITGAMEPICK: Mom's adjust for the unit games, above the unit cards
       renderUnitPages(sel)+
     '</div>';
 }
