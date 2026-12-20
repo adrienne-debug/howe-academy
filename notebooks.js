@@ -515,6 +515,32 @@
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
   };
 
+  // PK_NAMEFIT_START — a long name no longer pushes the daily page's cards off the paper (Andrew's "go ahead" 2026-12-18, the second
+  // fix from the page-fit audit of the Pre-K / K notebooks). "Trace My Name" is one line that never wraps. A name prints full
+  // size up to 5 letters, then smaller, but never under 24 px (pkKidName) — so from about 14 letters ("Mary Elizabeth", a first and
+  // middle name; the Notebook tab's name box takes 24) the line was wider than its card. The card grew, its column grew, and the
+  // Number of the Day and Shape & Color cards slid past the right edge of the page (measured 2026-12-18 on every look: 14–15
+  // letters on an 11–20 day, 16+ on most days, up to 2½ inches with 24 letters).
+  // Now, only when the line would be wider than its card (PKNM_ROOM), the card stops growing with the name and the name gives
+  // way to the width the card has — it is traced smaller, all of it on the page. A name that fits (every name up to 11 letters)
+  // prints byte for byte as before; cut this block out and every notebook is the old one. Test: test_prek_name_fit.js.
+  var PKNM_ROOM = 300;   // the least the name card's inside ever is once the two columns share the page (341 px when equal; an 11–20 day's ten-frames take a little more)
+  function pknmDaily(html) {
+    return String(html).replace(/(<div class="card card-gold)(" style="flex-shrink:0;)(">\n        <div class="slabel">Trace My Name<\/div>\n        <div class="nt-trace" style="font-size:)(\d+)px(;color:[^;]*;letter-spacing:([^;]*);">)([^<]+)</,
+      function (m, a, b, c, size, d, ls, dots) {
+        var name = dots.replace(/#/g, ""), n = name.length, em = 0;
+        if (!/^(0|\d*\.?\d+em)$/.test(ls)) return m;
+        for (var i = 0; i < n; i++) em += name[i] === " " ? 0.5 : (name[i] === name[i].toLowerCase() ? 0.9 : 1.05);   // the dotted font's letters, a little generous: capitals about 1 em (W 1.21), small letters about 0.8 (m 1.19); a space ½ em
+        em = em + n * 2 * (parseFloat(ls) || 0);   // letter-spacing counts twice a letter (the dot mark + the letter)
+        if (+size > (n <= 5 ? 52 : Math.max(24, Math.floor(52 * 5 / n)))) return m;   // a name printed above the size rule (a family look's own name) is PK_DAILYFIT's, not this block's
+        if (em * +size <= PKNM_ROOM) return m;   // it fits: untouched
+        return a + ' pknm-name' + b + 'container-type:inline-size;' + c + 'min(calc(100cqi / ' + em.toFixed(4) + '),' + size + 'px)' + d + dots + '<';   // the card's width first, the old size second (PK_DAILYFIT writes its own rule the other way round)
+      });
+  }
+  var pknmBase = juPageDaily;   // the daily page as built (and fitted by PK_DAILYFIT), then its name line
+  juPageDaily = function () { return pknmDaily(pknmBase.apply(this, arguments)); };
+  // PK_NAMEFIT_END
+
   // PK_NUMFIT_START — the Number of the Day card stays on the page for the big numbers (Andrew's "go ahead" 2026-12-18, after the
   // page-fit audit of the Pre-K / K notebooks: "pages are a fixed size, so anything too tall gets cut off without warning"). Past
   // 20 the count row is the numeral, the tens tiles (five to a row), the ones frame and — beside them — the words with the
@@ -1909,6 +1935,87 @@
       asks.map(function (q) { return '    <div class="lm-q">' + calEsc(q) + '<span class="blank" style="flex:1 1 90px;"></span></div>\n'; }).join("") + '  </div>';
   }
   // NB_CALPATH_END
+  // NB_CALSTAGE_START — the This Month pages and the daily day / month / season strip follow the child's 📅 Calendar Path STAGE
+  // (Andrew 2026-12-18, "With those fixes, could you get all of them started and fixed, please?" — the three NB_CALPATH left open:
+  // "This Month pages and the daily day/month/season strip don't follow the stage; K-band … has no calendar page"; his rule the same
+  // day: "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … intertwined").
+  // ctx.calendarPath (index.html NB_CALSTAGE_WIRE, read only) = { stage 1–7, label } for a child who is ON the path; anything else
+  // = not on it, and every page prints byte for byte as before (test_cal_stage.js).
+  //   · This Month (Pre-K look, Lucy's, the 📚 library's): two questions from the stage, asked about THIS month — the question
+  //     only, the child gives the answer. Lucy's page stops naming the season at the two stages that ask for it (2 and 5).
+  //   · the daily strip (Pre-K look, Lucy's): it stops printing what the path has reached and asks for it — tomorrow's day from
+  //     stage 1, the season from stage 2, yesterday's day from stage 4. What the path has not reached is shown, as before.
+  //   · a Pre-K / K look child at stage 3 (Months of the year) or past it gets a Months of the Year page (it rides the 🍂 Days &
+  //     Seasons switch): the kindergarten notebook had no months page at all.
+  // Writes nothing. More: NOTES_notebook_hub_blocks.md § NB_CALSTAGE.
+  // CALSTAGE_NOW: the stage of the notebook being built — each generator with a daily strip (generatePreK, generateLucy) sets it
+  // first thing, on or off the path, so the daily pages read it without a change to their own lines (other tests pin those).
+  var CALSTAGE_NOW = null;
+  var CALSTAGE_LABELS = ["Days of the week", "The four seasons", "Months of the year", "What comes before", "Months & seasons", "Days in a month & month numbers", "Short names"];
+  function calStage(ctx) {
+    var C = ctx && ctx.calendarPath, n = (C && typeof C === "object") ? parseInt(C.stage, 10) : NaN;
+    if (!(n >= 1)) return null;
+    n = Math.min(n, CALSTAGE_LABELS.length);
+    return { stage: n, label: String(C.label || "").trim() || CALSTAGE_LABELS[n - 1], askTomorrow: n >= 1, askSeason: n >= 2, askYesterday: n >= 4, hideSeason: n === 2 || n === 5 };
+  }
+  // the stage's two questions about this month (plain text; never an answer)
+  function calStageAsks(S, month) {
+    var mi = MONTHS.indexOf(String(month || "")); if (!S || mi < 0) return [];
+    var M = MONTHS[mi], nx = MONTHS[(mi + 1) % 12], longM = M.length > 3 ? M : nx;
+    switch (S.stage) {
+      case 1: return ["Which day of the week is the last day of " + M + "?", "Which day comes after it?"];
+      case 2: return ["Which season is it this month?", "Which season comes next?"];
+      case 3: return ["Which month comes after " + M + "?", "How many months are in a year?"];
+      case 4: return ["Which month comes before " + M + "?", "Which day comes before the 1st day of " + M + "?"];
+      case 5: return ["Which season is " + M + " in?", "Name one more month in that season."];
+      case 6: return ["Which month number is " + M + "? (January is 1)", "How many days are in the month after " + M + "?"];
+      default: return ["What is the short name for " + longM + "?", "Which day is " + DOW_ABBR[mi % 7] + " short for?"];
+    }
+  }
+  function calStageTitle(S) { return "📅 My Calendar Path — stage " + S.stage + " · " + calEsc(S.label); }
+  function juCalStageHtml(S, month) {   // Pre-K look: asked out loud
+    var asks = calStageAsks(S, month); if (!asks.length) return "";
+    return '  <div style="flex-shrink:0;border:2px dashed var(--ju-light);border-radius:12px;padding:6px 14px;background:#fff;">\n' +
+      '    <div class="slabel">' + calStageTitle(S) + ' — ask me, I say the answer</div>\n' +
+      asks.map(function (q) { return '    <div style="font-size:15px;font-weight:700;color:var(--ju-deep);line-height:1.35;">❓ ' + calEsc(q) + '</div>\n'; }).join("") + '  </div>\n';
+  }
+  function luCalStageHtml(S, month) {   // Lucy's: written on a line
+    var asks = calStageAsks(S, month); if (!asks.length) return "";
+    return '\n  <div class="card card-purple" style="flex-shrink:0;">\n    <div class="slabel">' + calStageTitle(S) + ' — write the answer</div>\n' +
+      asks.map(function (q) { return '    <div class="lm-q">' + calEsc(q) + '<span class="blank" style="flex:1 1 90px;"></span></div>\n'; }).join("") + '  </div>';
+  }
+  // the Pre-K look's daily strip: [the yesterday / today / tomorrow line, the season's words]
+  function juCalStrip(S, yest, tod, tom, sname) {
+    var ask = '<b>❓</b>';
+    return ['Yesterday ' + (S && S.askYesterday ? ask : '<b>' + yest + '</b>') + ' · Today <b>' + tod + '</b> · Tomorrow ' + (S && S.askTomorrow ? ask : '<b>' + tom + '</b>') + (S ? ' <span style="font-weight:600;">(say it)</span>' : ''),
+      (S && S.askSeason) ? "which season?" : sname];
+  }
+  // 📅 Months of the Year in the Pre-K look: four seasons, three months each, this month starred (said and sung, nothing to write)
+  function juPageMonths(weekNum, weekDates, month, P, S) {
+    P = P || JU_P;
+    var cur = String(month || "").trim().toLowerCase();
+    var scs = [["var(--ju-bpale)", "#cde7f7", "var(--ju-blue)"], ["#f7fee7", "#d6ebb0", "var(--ju-green)"], ["var(--ju-gpale2)", "#f0dca8", "var(--ju-gold)"], ["var(--ju-pale)", "var(--ju-light)", "var(--ju-deep)"]];
+    var rows = SEASONS.map(function (s, i) {
+      var c = scs[i % scs.length];
+      var cards = s[2].map(function (m) {
+        var now = m.toLowerCase() === cur;
+        return '<div style="flex:1;position:relative;background:#fff;border:2.5px solid ' + c[1] + ';border-radius:12px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;justify-content:center;' + (now ? 'box-shadow:inset 0 0 0 3px ' + c[2] + ';' : '') + '">' +
+          (now ? '<span style="position:absolute;top:2px;right:6px;font-size:14px;">⭐</span>' : '') +
+          '<div style="font-family:\'Fredoka One\',cursive;font-size:21px;color:var(--ju-dark);line-height:1.05;">' + m + '</div><div style="font-size:10px;font-weight:800;color:var(--muted);">month ' + (MONTHS.indexOf(m) + 1) + '</div></div>';
+      }).join("");
+      return '  <div style="flex:1;min-height:0;display:flex;gap:10px;background:' + c[0] + ';border:2px solid ' + c[1] + ';border-radius:14px;padding:8px 12px;">' +
+        '<div style="min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><div style="font-size:36px;line-height:1;">' + s[1] + '</div><div style="font-family:\'Fredoka One\',cursive;font-size:16px;color:' + c[2] + ';">' + s[0] + '</div></div>' +
+        '<div style="flex:1;display:flex;gap:9px;">' + cards + '</div></div>\n';
+    }).join("");
+    return '<div class="page-label">Months of the Year — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Months of the Year", "12 months · 4 seasons · sing them!", "Week " + weekNum, weekDates, "📅 Calendar") +
+      '\n<div class="body" style="gap:9px;">\n  <div class="abc-intro">\n' +
+      '    <div class="abc-intro-title">🎵 Months of the Year!</div>\n' +
+      '    <div class="abc-intro-sub">point &amp; sing — "January, February, March…" · ⭐ = this month</div>\n  </div>\n' + rows +
+      '  <div style="flex-shrink:0;border:2px dashed var(--ju-light);border-radius:12px;padding:6px 14px;background:#fff;font-size:13px;font-weight:700;color:var(--ju-deep);">' + calStageTitle(S) + ' · 🎂 Point to your birthday month!</div>\n</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  // NB_CALSTAGE_END
 
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
@@ -1965,7 +2072,7 @@
 
   // "This Month" — a real month grid used as a NUMBER HUNT (find today, count up to it, X it).
   // Pre-K-sized: no "how many days / what week" questions — those are Lucy's page.
-  function juPageMonth(weekNum, weekDates, dates, year, P) {
+  function juPageMonth(weekNum, weekDates, dates, year, P, calS) {   // NB_CALSTAGE: calS = the child's Calendar Path stage (none → the page as before)
     P = P || JU_P;
     var info = monthGridInfo(dates, year); if (!info) return "";
     var seas = seasonOfMonth(info.month), semoji = seas[1] || "";
@@ -1979,7 +2086,7 @@
       '  <div class="jm-how">\n' +
       '    <div class="jm-step"><span class="n">1</span>Point to today\'s number</div>\n' +
       '    <div class="jm-step"><span class="n">2</span>Count up to it from 1 — touch each box</div>\n' +
-      '    <div class="jm-step"><span class="n">3</span>Put an X on today ✏️</div>\n  </div>\n</div>\n' +
+      '    <div class="jm-step"><span class="n">3</span>Put an X on today ✏️</div>\n  </div>\n' + juCalStageHtml(calS, info.month) + '</div>\n' +
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
@@ -2033,7 +2140,8 @@
     var dnum = (String(dateStr).match(/\d+/) || [""])[0];
     var mAbbr = month ? (MONTHS_ABBR[monthIndex(month) - 1] || month.slice(0, 3)) : "";
     var dateTile = (month && dnum) ? '<span class="date-tile"><span class="dt-m">' + mAbbr + '</span><span class="dt-d">' + dnum + '</span></span>' : "";
-    var msHtml = (month ? dateTile + month : "") + (sname ? " · " + semoji + " " + sname : "");
+    var calStrip = juCalStrip(CALSTAGE_NOW, yest, tod, tom, sname);   // NB_CALSTAGE: no stage → the words as before
+    var msHtml = (month ? dateTile + month : "") + (sname ? " · " + semoji + " " + calStrip[1] : "");
     var weatherDaily = ["☀️", "⛅", "☁️", "🌧️", "❄️", "🌬️"];
     var weatherHtml = weatherDaily.map(function (e) { return '<span class="wx">' + e + '</span>'; }).join("");
 
@@ -2107,7 +2215,7 @@
       (extraStrip || "") +
       '  <div class="cal-card">\n    <div class="dow-strip">' + dowChips + '</div>\n' +
       '    <div class="cal-sub">\n' +
-      '      <div class="ytt">Yesterday <b>' + yest + '</b> · Today <b>' + tod + '</b> · Tomorrow <b>' + tom + '</b></div>\n' +
+      '      <div class="ytt">' + calStrip[0] + '</div>\n' +
       '      <div class="cal-ms">' + msHtml + '</div>\n    </div>\n  </div>\n\n' +
       '  <div class="wf-row">\n    <div class="wf-group">\n' +
       '      <span class="wf-label">☁️ Weather?</span>\n      ' + weatherHtml + '\n    </div>\n' +
@@ -2343,12 +2451,15 @@
     var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
     var rplay = rpWeek(ctx); if (rplay) css += RP_CSS;   // NB_READPLAY: the weekly Reading play page (a kid with Letter Teams or Word Families cards), else null → nothing new
     var wwork = wwWeek(ctx); if (wwork) css += (rplay ? "" : RP_CSS) + WW_CSS;   // NB_WORDWORK: the weekly Word work page (Blends / Syllables / Sight Words cards), else null → nothing new
+    var astudy = asWeek(ctx); if (astudy) css += ((rplay || wwork) ? "" : RP_CSS) + AS_CSS;   // NB_ANIMALSTUDY: the weekly Animal study page (Animal Homes / Animal Groups cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
     if (xpOn(ctx, "abc")) parts.push(nbTagXp(ctx, juPageAbc(weekNum, weekDates, coverWk ? { letters: (picks.letters || []).map(function (s) { return curWk.letters[s.idx]; }) } : cur, P), "abc", "ABC"));
+    var calS = CALSTAGE_NOW = calStage(ctx);   // NB_CALSTAGE: on the 📅 Calendar Path → its stage, else null (every page as before)
     if (xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageDaysSeasons(weekNum, weekDates, cur, P, calAsk(ctx, 2)), "daysSeasons", "Days & Seasons"));
-    if (xpOn(ctx, "thisMonth")) { var _jym = /\b(\d{4})\b/.exec(weekDates || ""); var _jmp = juPageMonth(weekNum, weekDates, dates, _jym ? _jym[1] : "", P); if (_jmp) parts.push(nbTagXp(ctx, _jmp, "thisMonth", "This Month")); }
+    if (calS && calS.stage >= 3 && xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageMonths(weekNum, weekDates, days.length ? monthFromDate(dates[days[0]] || "") : "", P, calS), "daysSeasons", "Months of the Year"));   // NB_CALSTAGE
+    if (xpOn(ctx, "thisMonth")) { var _jym = /\b(\d{4})\b/.exec(weekDates || ""); var _jmp = juPageMonth(weekNum, weekDates, dates, _jym ? _jym[1] : "", P, calS); if (_jmp) parts.push(nbTagXp(ctx, _jmp, "thisMonth", "This Month")); }
     for (var i = 0; i < days.length; i++) {
       parts.push(nbTag(ctx, juPageDaily(weekNum, days[i], dates[days[i]] || "", i, curWk, juDayPick(curWk, picks, i),
         xpStrip(pagesForDay(ctx, null, days[i], PREK_EXTRA_PAGES), T.xpColors[0], T.xpColors[1], T.xpColors[2]), T, lv, countPic), days[i], "Daily page"));
@@ -2360,6 +2471,7 @@
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
+    if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -5267,6 +5379,59 @@
     "  .ww-line { min-height:30px; border-bottom:2.5px solid var(--ju-dark); }\n" +
     "  .ww-hide { font-family:'NoTears','Nunito',sans-serif; font-size:24px; font-weight:700; letter-spacing:.14em; color:var(--ink); text-align:center; }\n";
   // NB_WORDWORK_END
+  // NB_ANIMALSTUDY_START — 🐾 the weekly "Animal Study" page (Pre-K / K engine): this week's Where-animals-live and Animal-groups
+  // questions, from the kid's own drill cards. Andrew 2026-12-18 (his rule: "Everything that he's learning in his notebook should
+  // be tied to a unit … everything should be intertwined"; the Animals Path's stages 3 and 4 were drill only). Same rules as
+  // NB_READPLAY: the cards being learned first, else the newest known; a deck with no cards = its part is left out; no such
+  // cards at all = nothing here runs, every page byte for byte. The page never gives the answer: a home card is the animal, its
+  // question and a box to draw where it lives; a group card is the animal, its question, the six clues to circle from (fur,
+  // feathers, fins, scales, wet skin, six legs) and a line to write on; a "What is a mammal?" card asks the child to tell it and
+  // draw one. The card's name IS its question (the Animals Path block in index.html). More: NOTES_notebook_hub_blocks.md § NB_ANIMALSTUDY.
+  var AS_PIC = { penguin: "🐧", turtle: "🐢", whale: "🐳", shark: "🦈", deer: "🦌" };   // this page's own: JU_ANIMAL_EMOJI never had these five
+  var AS_CLUES = ["fur or hair", "feathers", "fins", "dry scales", "smooth wet skin", "six legs"];
+  // "Where does a cow live?" / "What kind of animal is an owl?" → {q, animal:"Cow", pic}; "What is a mammal?" → {q, what:"mammal"}; else null
+  function asCard(it) {
+    var q = String((it && it.prompt) || "").trim(), m = /^(?:Where does|What kind of animal is) an? ([a-z][a-z -]*?)(?: live)?\?$/.exec(q), w;
+    if (m) { var pic = JU_ANIMAL_EMOJI[m[1]] || AS_PIC[m[1]] || ""; return pic ? { q: q, animal: m[1].charAt(0).toUpperCase() + m[1].slice(1), pic: pic, learning: it.status === "introduction" } : null; }
+    w = /^What is an? ([a-z]+)\?$/.exec(q);
+    return w ? { q: q, what: w[1], learning: it.status === "introduction" } : null;
+  }
+  function asWeek(ctx) {
+    var items = ctx && ctx.masteryItems; if (!Array.isArray(items) || !items.length) return null;
+    var homes = rpPick(items, "Animal Homes", 3).pick.map(asCard).filter(function (x) { return x && x.animal; });
+    var groups = rpPick(items, "Animal Groups", 3).pick.map(asCard).filter(Boolean);
+    if (!homes.length && !groups.length) return null;
+    return { homes: homes, groups: groups };
+  }
+  function asHomeHtml(x) {
+    return '    <div class="as-card">\n      <div class="as-top"><span class="as-pic">' + x.pic + '</span><div><div class="as-name nt-disp">' + RP_ESC(x.animal) + '</div><div class="rp-lab">' + (x.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="as-q">' + RP_ESC(x.q) + '</div>\n      <div class="rp-lab">🖍️ Say it, then draw its home</div><div class="as-draw"></div>\n    </div>';
+  }
+  function asGroupHtml(x) {
+    if (x.what) return '    <div class="as-card">\n      <div class="as-top"><span class="as-pic">❓</span><div><div class="as-name nt-disp">' + RP_ESC(x.what.charAt(0).toUpperCase() + x.what.slice(1)) + '</div><div class="rp-lab">' + (x.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="as-q">' + RP_ESC(x.q) + '</div>\n      <div class="rp-lab">🗣️ Tell a grown-up, then draw one you know</div><div class="as-draw"></div>\n    </div>';
+    return '    <div class="as-card">\n      <div class="as-top"><span class="as-pic">' + x.pic + '</span><div><div class="as-name nt-disp">' + RP_ESC(x.animal) + '</div><div class="rp-lab">' + (x.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="as-q">' + RP_ESC(x.q) + '</div>\n      <div class="rp-lab">🔍 Circle what it has</div><div class="as-clues">' + AS_CLUES.map(function (c) { return '<span class="as-clue">' + c + '</span>'; }).join("") + '</div>\n' +
+      '      <div class="rp-lab">✍️ It is a…</div><div class="as-line"></div>\n    </div>';
+  }
+  function asPage(weekNum, weekDates, w, P) {
+    var h = '<div class="page-label">Animal Study — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Animal Study", "look · say · draw · sort", "Week " + weekNum, weekDates, "🐾 Find out!") + '\n<div class="body rp-body">\n';
+    if (w.homes.length) h += '  <div class="rp-sec"><div class="rp-h">🏡 Where do they live?</div>\n  <div class="rp-teams">\n' + w.homes.map(asHomeHtml).join("\n") + '\n  </div></div>\n';
+    if (w.groups.length) h += '  <div class="rp-sec"><div class="rp-h">🔎 What kind of animal is it?</div>\n  <div class="rp-teams">\n' + w.groups.map(asGroupHtml).join("\n") + '\n  </div></div>\n';
+    return h + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var AS_CSS = "\n  /* NB_ANIMALSTUDY — Animal study */\n" +
+    "  .as-card { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:4px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:6px 10px; overflow:hidden; }\n" +
+    "  .as-top { display:flex; align-items:center; gap:10px; }\n" +
+    "  .as-pic { font-size:54px; line-height:1; }\n" +
+    "  .as-name { font-size:34px; color:var(--ju-deep); line-height:1.05; }\n" +
+    "  .as-q { font-size:15px; font-weight:800; color:var(--ink); line-height:1.3; }\n" +
+    "  .as-draw { flex:1 1 auto; min-height:70px; border:2.5px solid var(--ju-dark); border-radius:10px; background:#fff; }\n" +
+    "  .as-clues { display:flex; flex-wrap:wrap; gap:5px 6px; }\n" +
+    "  .as-clue { font-size:13px; font-weight:700; color:var(--ju-dark); border:1.5px solid var(--ju-light); border-radius:999px; padding:2px 9px; background:var(--ju-pale); }\n" +
+    "  .as-line { flex:1 1 auto; min-height:34px; max-height:60px; border-bottom:2.5px solid var(--ju-dark); }\n";
+  // NB_ANIMALSTUDY_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -8324,6 +8489,7 @@ ${extraStrip || ""}
     if (cards) {
       parts.push(L.length ? upCardsH(L) : 14);
       if (ex.length) parts.push(16 + Math.ceil(ex.length / 2) * 14);
+      if (typeof udBoxH === "function" && udBoxH(ins, opts)) parts.push(udBoxH(ins, opts));   // UNITDO
       parts.push((typeof ugH === "function" && ugH(ins, opts)) || 62);   // UNITGAME: the game holds the Challenge beside its grid · else the Challenge alone
     } else parts.push(22 + 120 + 16);   // "My page"
     return 3 + 32 + ((ins.learned || []).length + (ins.next || []).length ? 16 : 0) + 17 + parts.reduce(function (a, b) { return a + b; }, 0) + 7 * (parts.length - 1);
@@ -8366,6 +8532,7 @@ ${extraStrip || ""}
         ex.forEach(function (e) { h += '<div style="min-width:0;font-size:9.5px;line-height:14px;color:' + INK + ';' + one + '">' + (e.year ? '<span style="font-weight:800;color:' + GM + '">' + esc(e.year) + '</span> ' : '') + '<span style="font-weight:700">' + esc(e.name) + '</span>' + (e.text ? ' <span style="color:' + MUT + '">— ' + esc(e.text) + '</span>' : '') + '</div>'; });
         h += '</div></div>';
       }
+      if (typeof udBoxHTML === "function") h += udBoxHTML(ins, _t, opts);   // UNITDO
       var ch = '<div style="height:62px;box-sizing:border-box;border:1.5px dashed ' + GOLD + ';border-radius:9px;padding:5px 12px 0;background:' + CREAM + '"><div style="font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">🎯 Challenge</b> &nbsp;Tell someone one fact about each. Write your favorite:</div>' +
         '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>';
       h += ((typeof ugHTML === "function") && ugHTML(ins, _t, opts, ch)) || ch;   // UNITGAME: the game holds the Challenge beside its grid
@@ -8409,10 +8576,12 @@ ${extraStrip || ""}
     // what a block's extras need to know: the kid's grade (the Notebook tab's or the family's, else this notebook's own), the week, a seed
     var opts = { grade: (ctx && (ctx.grade || ctx.nbGrade)) || grade || "", weekNum: parseInt(String(weekNum == null ? "" : weekNum).replace(/\D/g, ""), 10) || 0,
       seed: (ctx && (ctx.nbKid || ctx.kidName || ctx.nbKidName)) || "", off: !!(ctx && ctx.unitGames && ctx.unitGames.off) };
+    if (typeof ugMomSet === "function") ugMomSet(opts, ctx);   // UNITGAME
     var units = ((ctx && ctx.units) || []), today = function () {
       var out = []; units.forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, theme)).forEach(function (p) { out.push(p); }); }); return out;
     };
     try {
+      if (typeof udSet === "function") udSet(ctx, weekNum, units);   // UNITDO
       // each unit: today's pages, split into its cover · its "This Week" page(s) · the rest (activities, US Path, closing pages)
       var U = units.map(function (ins) {
         if (!ins || typeof ins !== "object") return { ins: ins, all: [], cover: [], main: [], rest: [], ok: false };
@@ -8454,7 +8623,7 @@ ${extraStrip || ""}
   //   · the block's Challenge moves beside the grid, under the list, so the game costs the block little height.
   //   · the fill letters are checked so no rude word is spelled by accident (UG_BAD), and the answers (each word circled on a small
   //     grid) print on one page at the end of the PARENT guide — never in the kid's notebook.
-  // ctx.unitGames = { off: true } switches every game off (the hook Mom's adjust screen will write to; nothing sets it yet).
+  // ctx.unitGames = { off: true } switches every game off; Mom's adjust (UNITGAMEPICK below) adds one unit off and kinds off.
   // Nothing is stored and nothing is read but the inserts the app already hands over. No game → the block is UNITPACK's, byte for byte.
   var UG_LEVELS = [   // from: the first grade it serves (1 = 1st)
     { from: 6, size: 12, n: 8, cell: 17, dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]], say: "Words go across, down and diagonally, forwards or backwards." },
@@ -8488,11 +8657,12 @@ ${extraStrip || ""}
     return s;
   }
   var UG_KINDS = ["list", "pics", "clues"];
-  function ugKind(cards, lvl, turn) {   // the kinds this set of cards can carry, turned week by week
+  function ugKind(cards, lvl, turn, opts) {   // the kinds this set of cards can carry, turned week by week
     var can = ["list"];
     if (cards.every(function (c) { return c.img; })) can.push("pics");
     var clues = cards.map(ugClue);   // every clue must say something, and no two may read the same
     if (lvl.from >= 3 && cards.every(function (c, i) { return c.bio.length >= 20 && clues[i].replace(/_/g, "").length >= 15 && clues.indexOf(clues[i]) === i; })) can.push("clues");
+    can = ugMomKinds(can, opts);   // UNITGAMEPICK: the kinds Mom left on (none left → no game)
     return can[((turn % can.length) + can.length) % can.length];
   }
   function ugLines(g) {   // every row, column and diagonal as text, to look for a word
@@ -8530,14 +8700,36 @@ ${extraStrip || ""}
     }
     return null;
   }
+  // UNITGAMEPICK_START — 🎲 Mom's adjust for the unit games (Andrew 2026-12-18: "the builder picks games, but mom can go in and
+  // adjust"). The app's 🎲 Unit games card (index.html UNITGAMEPICK) saves, per kid, and hands over on each unit (ins.games; ctx.unitGames works too):
+  //   { off: true }                 every game off for this kid
+  //   { units: { <unitId>: "off" } }  no game in that unit's block
+  //   { kinds: { <kind>: "off" } }    the builder never picks that kind of game (the names in UG_KINDS, and every later game's)
+  // Nothing saved = the builder picks, as before. Read only here. A NEW GAME joins by passing the list of kinds it could make
+  // through ugMomKinds(list, opts) before it picks one, and by adding its line to UGP_KINDS in index.html so Mom sees its switch.
+  function ugMomSet(opts, ctx) {   // unitPackPages: the setting rides on opts (the app hangs it on each unit as ins.games)
+    var g = ctx && ctx.unitGames, us = (ctx && ctx.units) || [], i;
+    for (i = 0; !g && i < us.length; i++) g = us[i] && us[i].games;
+    if (opts) opts.games = (g && typeof g === "object") ? g : null;
+  }
+  function ugMomOff(ins, opts) {
+    var g = opts && opts.games; if (!g || typeof g !== "object") return false;
+    if (g.off) return true;
+    return !!(g.units && typeof g.units === "object" && ins && ins.unitId != null && g.units[ins.unitId] === "off");
+  }
+  function ugMomKinds(can, opts) {
+    var k = opts && opts.games && opts.games.kinds; if (!k || typeof k !== "object") return can;
+    return can.filter(function (x) { return k[x] !== "off"; });
+  }
+  // UNITGAMEPICK_END
   // the unit's game for this kid and week, or null: { kind, lvl, cards, grid, at, title }
   function ugGame(ins, opts) {
     try {
-      if (!ins || !opts || opts.off) return null;
+      if (!ins || !opts || opts.off || ugMomOff(ins, opts)) return null;   // UNITGAMEPICK: Mom switched this unit's game off
       var lvl = ugLevel(opts.grade); if (!lvl) return null;
       var cards = ugCards(ins, lvl.size).slice(0, lvl.n); if (cards.length < 3) return null;
       var key = [opts.seed || "", ins.unitId || ins.title || "", opts.weekNum || ""].join("|"), turn = (parseInt(opts.weekNum, 10) || 0) + (ugRand(String(ins.unitId || ins.title || ""))() < 0.5 ? 0 : 1);
-      var kind = ugKind(cards, lvl, turn), made = null, t;
+      var kind = ugKind(cards, lvl, turn, opts), made = null, t; if (!kind) return null;
       for (t = 0; t < 8 && !made; t++) made = ugGrid(cards.map(function (c) { return c.word; }), lvl, ugRand(key + "|" + t));
       if (!made) return null;
       return { kind: kind, lvl: lvl, cards: cards, grid: made.grid, at: made.at, title: (ins.emoji || "📘") + " " + (ins.title || "Unit Study") };
@@ -8584,6 +8776,89 @@ ${extraStrip || ""}
     return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
   }
   // UNITGAME_END
+  // UNITDO_START — ✋ a hands-on box in each unit block (Andrew's ask 2026-12-18: "Is there another way we could use or utilize those
+  // units in the notebook that is helpful, that is different than, say, drills, that will also kind of help them learn in a different
+  // way? … you benefit from using a notebook and benefit from using drills, and you benefit more if you use both"; the plan he was
+  // shown the same day: a small box in the unit block — draw and label, sort into groups, compare two, tell it back, teach someone
+  // at home; and "I want them all"). A drill is quick recall on a screen; the box makes the child DO something with the same cards
+  // on paper. One box a block, right above the Challenge, on the shared "Unit Studies" pages only (a unit that prints its old page
+  // is untouched):
+  //   · draw    ✏️ Draw and label — one card to draw in an empty box
+  //   · sort    🗂️ Sort into groups — the card names, two empty groups the child makes up and names (4 cards or more)
+  //   · compare 🔍 Compare two — two cards, one way alike, one way different (2 cards or more)
+  //   · tell    🧠 Tell it back — one thing remembered about a card, from memory (an already-learned card when there is one, so
+  //             its story is not printed on the same page)
+  //   · teach   🏠 Teach someone — teach a card to someone at home; they sign
+  // Which one: the builder picks — the kinds that fit this unit's cards, taken in turn by week, and one step on for each unit so
+  // the blocks of one page differ. Mom can adjust: ins.doBox (index.html UNITDO, notebookSettings/<kid>/unitDo/<unitId>) is a
+  // kind's name (used when it fits the cards, else the builder's pick) or "off" (no box). (Rule, Andrew 2026-12-18: "everything a
+  // kid learns in the notebook must come from a unit that is on for them and feeds their drill".) The cards are ONLY ins.learning
+  // and ins.learned — what the child is learning or has learned in the drill; never ins.next. Nothing the child must produce is
+  // printed: a card's NAME and empty space, never a story, a group or an answer; nothing goes on the parent page. A Pre-K or
+  // Kindergarten child (ctx.grade / ctx.nbGrade) gets the same boxes worded to say it to a grown-up; no sorting (it is all reading).
+  // Beside a paper game (UNITGAME, the same block): the box and the game both print; when the game's word list is hidden that week
+  // (pictures or clues — the child must remember the names) the box uses the unit's other cards, or is left out when there are none.
+  // Every box has a fixed height (UD_H), so the block formula stays exact. udSet is called once by unitPackPages; with no call (or
+  // this block taken out) a block is exactly what it was.
+  var UD_KINDS = ["draw", "sort", "compare", "tell", "teach"], UD_H = { draw: 124, sort: 122, compare: 66, tell: 66, teach: 66 };
+  var udSeen = (typeof WeakMap === "function") ? new WeakMap() : null;
+  function udSet(ctx, weekNum, units) {
+    if (!udSeen) return;
+    var wk = parseInt(String(weekNum == null ? "" : weekNum).replace(/\D+/g, ""), 10) || 0;
+    var little = /^\s*(pre-?\s?k|k\b|kinder)/i.test(String((ctx && (ctx.grade || ctx.nbGrade)) || ""));
+    (units || []).forEach(function (ins, i) { if (ins && typeof ins === "object") udSeen.set(ins, { wk: wk, i: i, little: little }); });
+  }
+  function udNamed(list) { return (list || []).filter(function (m) { return m && String(m.name == null ? "" : m.name).trim(); }); }
+  // the box for this block: { kind, a, b, names, little } or null
+  function udPlan(ins, opts) {
+    var st = (udSeen && ins && typeof ins === "object") ? udSeen.get(ins) : null;
+    if (!st || ins.doBox === "off") return null;
+    // UNITGAME: on a week the block's word search hides its words (a picture list, a clue list) the box never names one of them
+    var G = (typeof ugGame === "function") ? ugGame(ins, opts) : null, hid = {};
+    if (G && G.kind !== "list") G.cards.forEach(function (c) { hid[String(c.name).trim().toLowerCase()] = 1; });
+    var free = function (m) { return !hid[String(m.name).trim().toLowerCase()]; };
+    var now = udNamed(ins.learning).slice(0, 5).filter(free), old = udNamed(ins.learned).filter(free), pool = now.concat(old), n = pool.length;
+    if (!n) return null;
+    var at = function (list, k) { return list[((k % list.length) + list.length) % list.length]; };
+    // sorting: as many names as its two lines hold (at most 8), starting a different place each week
+    var names = [], room = 150, k, m, len;
+    for (k = 0; k < n && names.length < 8; k++) { m = at(pool, st.wk + k); len = upLen(m.name) + 4; if (len > room) break; room -= len; names.push(m.name); }
+    var fits = UD_KINDS.filter(function (kd) { return kd === "sort" ? (names.length >= 4 && !st.little) : kd === "compare" ? n >= 2 : true; });
+    var kind = fits.indexOf(ins.doBox) >= 0 ? ins.doBox : fits[(st.wk + st.i) % fits.length];
+    var p = { kind: kind, little: st.little, a: at(pool, st.wk), b: null, names: names };
+    if (kind === "tell" && old.length) p.a = at(old, st.wk);
+    if (kind === "compare") {
+      if (now.length && old.length) { p.a = at(now, st.wk); p.b = at(old, st.wk); }
+      else p.b = at(pool, st.wk + 1);
+    }
+    return p;
+  }
+  function udBoxH(ins, opts) { var p = udPlan(ins, opts); return p ? UD_H[p.kind] : 0; }
+  function udBoxHTML(ins, theme, opts) {
+    var p = udPlan(ins, opts); if (!p) return "";
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, INK = "#1c1c1e", MUT = "#6b7280";
+    var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", serif = "font-family:'Fraunces',serif;";
+    var nm = function (m) { return '<b style="color:' + GD + '">' + upEsc(String(m.name).trim()) + '</b>'; };
+    var head = function (label, ask) { return '<div style="height:14px;font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">' + label + '</b> &nbsp;' + ask + '</div>'; };
+    var row = function (label, h) { return '<div style="height:' + h + 'px;display:flex;align-items:flex-end;gap:6px"><span style="flex-shrink:0;font-size:9.5px;line-height:12px;color:' + MUT + '">' + label + '</span><span style="flex:1;border-bottom:1.5px solid #c7cfd6;height:1px"></span></div>'; };
+    var box = function (inner) { return '<div data-ud="' + p.kind + '" style="height:' + UD_H[p.kind] + 'px;box-sizing:border-box;border:1.5px solid ' + GL + ';border-radius:9px;padding:5px 12px 0;background:#fff;overflow:hidden">' + inner + '</div>'; };
+    if (p.kind === "draw")
+      return box(head("✏️ Draw and label", p.little ? "Draw " + nm(p.a) + ". Tell a grown-up about your picture." : "Draw " + nm(p.a) + ". Label the parts you know.") +
+        '<div style="height:92px;margin-top:5px;box-sizing:border-box;border:1.5px dashed ' + GM + ';border-radius:8px"></div>');
+    if (p.kind === "sort") {
+      var grp = '<div style="flex:1;min-width:0;height:66px;box-sizing:border-box;border:1.5px dashed ' + GM + ';border-radius:8px;padding:0 9px">' + row("Group name:", 19) + '</div>';
+      return box(head("🗂️ Sort into groups", "Make two groups. Name each group, then write every name in one.") +
+        '<div style="height:28px;margin-top:2px;overflow:hidden;font-size:10px;line-height:14px;font-weight:700;color:' + GD + '">' + p.names.map(function (s) { return upEsc(String(s).trim()); }).join(' <span style="color:' + GM + ';font-weight:400">·</span> ') + '</div>' +
+        '<div style="display:flex;gap:9px;margin-top:3px">' + grp + grp + '</div>');
+    }
+    if (p.kind === "compare")
+      return box(head("🔍 Compare two", nm(p.a) + " and " + nm(p.b) + (p.little ? " — tell a grown-up. They write what you say." : "")) + row("One way they are alike:", 21) + row("One way they are different:", 21));
+    if (p.kind === "tell")
+      return box(head("🧠 Tell it back", p.little ? "No peeking! Tell a grown-up one thing you remember about " + nm(p.a) + ". They write it:" : "No peeking! Write one thing you remember about " + nm(p.a) + ":") + row("", 21) + row("", 21));
+    return box(head("🏠 Teach someone", "Teach someone at home what you know about " + nm(p.a) + ".") +
+      '<div style="display:flex;gap:14px"><div style="flex:1;min-width:0">' + row("I taught:", 21) + '</div><div style="flex:1;min-width:0">' + row("They sign here:", 21) + '</div></div>' + row("One thing they learned:", 21));
+  }
+  // UNITDO_END
 
   function generateLincoln(ctx) {
     ctx = ctx || {};
@@ -9821,7 +10096,7 @@ ${luFooter("Howe Academy · Lucy Howe · Weekly Review", "Week " + weekNum + " �
   // "This Month" — 1st-grade calendar math: days in the month, week-of-month rows, ordinal
   // days ("the 3rd Tuesday"), what day the 1st falls on. She fills in the blanks — the page
   // never supplies the answers.
-  function luPageMonth(weekNum, weekDates, dates, year, days) {
+  function luPageMonth(weekNum, weekDates, dates, year, days, calS) {   // NB_CALSTAGE: calS = her Calendar Path stage (none → the page as before)
     var info = monthGridInfo(dates, year); if (!info) return "";
     var seas = seasonOfMonth(info.month), sname = seas[0] || "", semoji = seas[1] || "";
     var grid = monthGridHtml(info, "lm", { rowLabel: function (r) { return "Week " + (r + 1); } });
@@ -9831,7 +10106,7 @@ ${luStdHeader("Howe Academy · " + lvG("1st Grade") + " · Calendar", "This Mont
 <div class="body" style="gap:8px;">
   <div class="mood-row" style="padding:6px 16px;">
     <div style="font-family:'Fredoka One',cursive;font-size:24px;color:var(--lu-dark);line-height:1;">${semoji} ${info.month} ${info.year}</div>
-    <div style="font-size:11px;font-weight:700;color:var(--lu-mid);">${sname ? sname + " · " : ""}this week is the {{lu:rowWord}} row · X off each day as it comes</div>
+    <div style="font-size:11px;font-weight:700;color:var(--lu-mid);">${(sname && !(calS && calS.hideSeason)) ? sname + " · " : ""}this week is the {{lu:rowWord}} row · X off each day as it comes</div>
   </div>
   <div class="lm-facts">
     <div class="lm-fact"><div class="lm-fact-n">${info.daysIn}</div><div class="lm-fact-l">days in ${info.month}</div></div>
@@ -9845,7 +10120,7 @@ ${luStdHeader("Howe Academy · " + lvG("1st Grade") + " · Calendar", "This Mont
     <div class="lm-q">Today is the<span class="blank sm"></span><span class="blank"></span>of ${info.month} <span style="color:var(--muted);font-weight:600;">(like: the 3rd Tuesday)</span></div>
     <div class="lm-q">How many Saturdays are in ${info.month}?<span class="blank sm"></span> Sundays?<span class="blank sm"></span></div>
     <div class="lm-q">How many school days are left in ${info.month} after today?<span class="blank sm"></span></div>
-  </div>
+  </div>${luCalStageHtml(calS, info.month)}
 </div>
 ${luFooter("Howe Academy · Lucy Howe · " + lvG("1st Grade"), weekDates)}
 </div>`;
@@ -9950,7 +10225,10 @@ ${luFooter("Howe Academy · Lucy Howe · Keep this private 🔒", weekDates)}
     var luDnum = (String(dateStr).match(/\d+/) || [""])[0];
     var luMAbbr = cmonth ? (MONTHS_ABBR[monthIndex(cmonth) - 1] || cmonth.slice(0, 3)) : "";
     var luTile = (cmonth && luDnum) ? '<span class="lu-tile"><span class="lu-tile-m">' + luMAbbr + '</span><span class="lu-tile-d">' + luDnum + '</span></span>' : "";
-    var msHtml = (cmonth ? luTile + cmonth : "") + (sname ? " · " + semoji + " " + sname : "");
+    // NB_CALSTAGE: on the Calendar Path she writes the season (stage 2 on) and yesterday's day (stage 4 on); no stage → as before
+    var calS = CALSTAGE_NOW;
+    var msHtml = (cmonth ? luTile + cmonth : "") + (sname ? " · " + semoji + " " + ((calS && calS.askSeason) ? '<span style="display:inline-block;width:64px;border-bottom:2px solid var(--lu-mid);height:14px;"></span>' : sname) : "");
+    var luDayMid = (calS && calS.askYesterday) ? 'Yesterday was <span class="bl" style="width:80px;"></span>' : 'Week <span class="bl"></span> of the month';
     var luWeather = ["☀️", "⛅", "☁️", "🌧️", "❄️", "🌬️"].map(function (e) { return '<span class="lu-wx">' + e + '</span>'; }).join("");
     var traceDate = (dateStr && year) ? (dateStr + ", " + year) : dateStr;
     var dateBlock = (FONTS_OK && traceDate) ? '<div class="nt-trace" style="font-size:25px;">' + dotted(traceDate) + '</div>' : '<div class="lu-dateline"></div>';
@@ -9972,7 +10250,7 @@ ${extraStrip || ""}
       <div class="lu-ms">${msHtml}</div>
     </div>
     ${dateBlock}
-    <div class="lu-dayline">Today is day <span class="bl"></span> of ${cmonth || "the month"} · Week <span class="bl"></span> of the month · Tomorrow is <span class="bl" style="width:80px;"></span></div>
+    <div class="lu-dayline">Today is day <span class="bl"></span> of ${cmonth || "the month"} · ${luDayMid} · Tomorrow is <span class="bl" style="width:80px;"></span></div>
   </div>
 
   <div class="lu-wf">
@@ -11307,6 +11585,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function generateLucy(ctx) {
     ctx = ctx || {};
     _nbLvCtx = ctx;   // NBLEVEL: the grade word the page builders print (lvG)
+    CALSTAGE_NOW = calStage(ctx);   // NB_CALSTAGE: her Calendar Path stage, or null
     var weekData = ctx.weekData || {};
     if (Array.isArray(weekData)) weekData = weekData[0] || {};
     var weekNum = ctx.weekNum;
@@ -11333,7 +11612,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var parts = [];
     parts.push(nbTag(ctx, luPageWeeklyReview(wn, weekDates, days, dates, tasks, prevStats, pace, focus), days[0] || "monday", "Week overview"));   // NBT_TODAY: each page's day + name (tablet only)
     if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
-    if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
+    if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days, CALSTAGE_NOW); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy, "1st Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
@@ -11964,7 +12243,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         q("The 1st of " + info.month + " is a" + lbBlank(110)) +
         q("Today is the" + lbBlank(50) + lbBlank(90) + "of " + info.month + ' <span style="color:' + LB_MUTED + ';font-weight:500;">(like: the 3rd Tuesday)</span>') +
         q("How many Saturdays are in " + info.month + "?" + lbBlank(46) + " Sundays?" + lbBlank(46)) +
-        q("How many school days are left in " + info.month + " after today?" + lbBlank(46))) + '\n';
+        q("How many school days are left in " + info.month + " after today?" + lbBlank(46))) + '\n' +
+      ((o.calS && calStageAsks(o.calS, info.month).length) ? lbCard(lbLabel(calStageTitle(o.calS) + " — write the answer") + calStageAsks(o.calS, info.month).map(function (x) {   // NB_CALSTAGE
+        return '<div style="display:flex;align-items:flex-end;gap:8px;font-size:' + L.small + 'px;font-weight:600;color:' + LB_INK + ';padding:5px 0;">' + lbEsc(x) + '<span style="flex:1;border-bottom:2px solid ' + T.GM + ';height:20px;"></span></div>'; }).join("")) + '\n' : "");
     return lbPage("This Month — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "This Month", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · This Month", "Week " + o.wn]);
   }
   // 📅 Months of the Year: four seasons, three months each, this month starred
@@ -12049,7 +12330,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var L = lbLv(band), young = !!L.young, month = days.length ? monthFromDate(dates[days[0]] || "") : "";
     var words = (young && xp("myWords") && typeof luWordsWeek === "function") ? luWordsWeek(ctx, days.length) : null;   // the week's sight words (the drills' Sight Words cards, 🔁 the ones giving trouble), or null
     if (xp("months")) { parts.push(nbTagXp(ctx, lbMonthsPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, month: month, calAsks: calAsk(ctx, 3, true) }), "months", "Months of the Year")); xpDone.push("Months of the Year"); }
-    if (xp("thisMonth")) { var tm = lbThisMonthPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, dates: dates }); if (tm) { parts.push(nbTagXp(ctx, tm, "thisMonth", "This Month")); xpDone.push("This Month"); } }
+    if (xp("thisMonth")) { var tm = lbThisMonthPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, dates: dates, calS: calStage(ctx) }); if (tm) { parts.push(nbTagXp(ctx, tm, "thisMonth", "This Month")); xpDone.push("This Month"); } }
     if (xp("allAboutMe")) { parts.push(nbTagXp(ctx, young ? lbAboutMeYoungPage({ band: band, name: name, grade: grade, wn: wn, weekDates: weekDates, personal: ctx.personal }) : en0(enPageAllAboutMe(en, ctx.personal || null, wn)), "allAboutMe", "All About Me")); xpDone.push("All About Me"); }
     if (xp("moneyLife")) { parts.push(nbTagXp(ctx, en0(enPageMoneyLife(en, wn)), "moneyLife", "Money & Life Skills")); xpDone.push("Money & Life Skills"); }
     if (xp("wilderness")) { parts.push(nbTagXp(ctx, en0(enPageWilderness(en, wn)), "wilderness", "Wilderness Skills")); xpDone.push("Wilderness Skills"); }
@@ -13186,6 +13467,100 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var o = Object.assign({}, out); delete o.dyReasonDone; return o;
   };
   // NBDAYWORK_END
+  // NBSHORT_START — ⏱ "Short practice": a 📚 library notebook cut down to the day's practice, for a child who is in school all day
+  // and does a little extra at home (Andrew 2026-12-18: "would these notebooks be ideal for a family who has a kid in public school
+  // or private school and just wants to do a little extra help at home"; his "ok go" the same day to the plan's first piece, "a short
+  // extra help size … with only skill pages"). The plan: "Extra help plan for school families", 2026-12-18. Why short: homework has
+  // a weak link to achievement in the elementary grades and too much hurts at every level (Cooper 2006), so this is one page, about
+  // 10 to 15 minutes; a child working alone with a parent backing them up does better than a parent stepping in (Barger and
+  // Pomerantz 2019), so the page says "try it on your own first" and the parent guide says the same.
+  // On when ctx.nbShort === true, else when the app's window.haNbShortOf(kid) says so (index.html NBSHORT_WIRE,
+  // notebookSettings/<kid>/nbShort). Then a library notebook prints:
+  //  • one ⏱ practice page a school day: the day's 🧠 puzzle and 🔢 number question, the ✏️ Language question, the 📖 Word of the
+  //    day (the same items NBDAYWORK puts on the daily page, one a day, the same places saved) and, for 1st–2nd, the sight word;
+  //    no morning line, no task list, no "Something I learned" box, no closing box. A day with nothing to practise prints no page;
+  //  • the pages that come from what is ON for the child, as before: 📖 Read and answer, unit pages, Spelling, Daily Grams, My
+  //    Words, Math play;
+  //  • NOT the My week page, the End of week page, or the extra pages that are not practice (SH_OFF);
+  //  • a parent guide that opens with how to help, then the list and the answers as before.
+  // Off (nothing saved) = every notebook byte for byte as before; a notebook that is not a library one never reads it
+  // (test_nb_short.js). It wraps the library's builders after NBDAYWORK. Nothing here writes anything.
+  var SH_CUR = null;   // set only while a Short practice week is being built: { pages: practice pages printed }
+  var SH_OFF = ["months", "thisMonth", "allAboutMe", "moneyLife", "wilderness", "memoryCivics", "notes", "brainBreaks", "creative"];
+  function shOn(ctx) {
+    if (!ctx) return false;
+    if (ctx.nbShort === true) return true;
+    if (ctx.nbShort === false) return false;
+    try { return typeof window !== "undefined" && typeof window.haNbShortOf === "function" && typeof ctx.nbKid === "string" && window.haNbShortOf(ctx.nbKid) === true; } catch (e) { return false; }
+  }
+  // the week’s context with the pages that are not practice switched off
+  function shCtx(ctx) {
+    var xp = Object.assign({}, ctx.extraPages);
+    SH_OFF.forEach(function (k) { xp[k] = Object.assign({}, xp[k], { on: false }); });
+    return Object.assign({}, ctx, { extraPages: xp, nbShort: true });
+  }
+  // the line that opens a practice page, and the one that closes it
+  function shStart(L, grown) {   // grown: a question on this page is read aloud by a grown-up (the youngest levels)
+    return lbCard('<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:' + L.text + 'px;color:' + LB_INK + ';"><div><b>About 10 to 15 minutes.</b> ' + (grown ? 'A grown-up reads the questions. You pick the answers.' : 'Try each one on your own first.') + '</div>' +
+      '<div style="flex-shrink:0;font-size:' + L.small + 'px;font-weight:700;color:' + LB_MUTED + ';">I started at ____ : ____</div></div>');
+  }
+  // the room that is left: a box to work in
+  function shWork(L) {
+    return lbCard('<div style="font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';">' + (L.young ? "Draw or write how you worked it out" : "Show your thinking — work it out here") + '</div>', true);
+  }
+  function shDone(L, grown) {
+    var box = '<span style="display:inline-block;width:' + (L.young ? 18 : 14) + 'px;height:' + (L.young ? 18 : 14) + 'px;border:1.5px solid ' + lbT().GM + ';border-radius:4px;vertical-align:middle;margin-right:6px;"></span>';
+    return lbCard('<div style="display:flex;align-items:flex-end;gap:18px;font-size:' + L.small + 'px;font-weight:700;color:' + LB_INK + ';"><div style="flex-shrink:0;padding-bottom:3px;">' + box + (grown ? 'I picked my own answers' : 'I did it on my own') + '</div>' +
+      '<div style="flex:1;display:flex;align-items:flex-end;gap:8px;"><span style="flex-shrink:0;padding-bottom:3px;">I want help with</span><span style="flex:1;border-bottom:1.5px solid ' + lbT().GL + ';height:' + L.line + 'px;"></span></div></div>');
+  }
+  var shDaily0 = lbDailyPage;
+  lbDailyPage = function (o) {
+    if (!SH_CUR) return shDaily0(o);
+    var w = (DY_CUR && DY_CUR.byDay[o.day]) || {}, L = lbLv(o.band), wd = cap(o.day), parts = [];
+    var pr = dyPractice(w); if (pr) parts.push(pr);
+    if (w.lang) parts.push(skLangBox(L, w.lang));
+    if (w.word) parts.push(dyWord(L, w.word, 2));
+    if (o.word) parts.push(lbSightWord(L, o.word));
+    if (!parts.length) return "";   // nothing to practise this day: no page
+    SH_CUR.pages++;
+    if (o.strip) parts.unshift('<div style="flex-shrink:0;">' + o.strip + '</div>');
+    var grown = !!((w.rs && RS_GROWN[w.rs.lv]) || (w.num && lntGrown(w.num)));
+    parts.unshift(shStart(L, grown));
+    parts.push(shWork(L));
+    parts.push(shDone(L, grown));
+    return lbPage(wd + " — Practice page", lbEsc(o.name) + "’s practice · " + lbEsc(o.grade), wd, lbEsc(o.date || ""), "Week " + o.wn, parts.join("\n") + "\n", [lbEsc(o.name) + " · " + wd, "Week " + o.wn]);
+  };
+  var shWeek0 = lbWeekPage, shEnd0 = lbEndPage;
+  lbWeekPage = function (o) { return SH_CUR ? "" : shWeek0(o); };
+  lbEndPage = function (o) { return SH_CUR ? "" : shEnd0(o); };
+  // the parent guide: how to help first, then what prints
+  var SH_HELP = [
+    ["⏱", "<b>Keep it short.</b> One page is about 10 to 15 minutes. Stop there, even on a good day."],
+    ["🧍", "<b>Let your child start alone.</b> Stay close, but let them read each question and try it first."],
+    ["🙋", "<b>Help when you are asked.</b> Give a hint or ask “what is the question asking?” before you show how."],
+    ["✅", "<b>Check it together afterward.</b> The answers are at the back. Have your child fix a miss, then move on."]
+  ];
+  var shGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    if (!SH_CUR) return shGuide0(o);
+    var row = function (l) { return '<div style="display:flex;gap:8px;font-size:11.5px;line-height:1.45;color:' + LB_INK + ';padding:3px 0;border-bottom:1px solid ' + lbT().GP + ';"><span style="flex-shrink:0;width:22px;">' + l[0] + '</span><span>' + l[1] + '</span></div>'; };
+    var lines = o.lines.filter(function (l) { return l[0] !== "🗓️" && l[0] !== "🏁" && l[0] !== "☀️"; });
+    var n = SH_CUR.pages;
+    lines.unshift(["⏱", n ? "Practice pages: " + n + " (one a school day)." + (DY_CUR && DY_CUR.line ? " " + DY_CUR.line.replace("On each daily page:", "On each one:") : "")
+      : "No practice pages this week: nothing is switched on to practise. Switch a ladder on (Notebook tab ▸ Customize ▸ Ladders)."]);
+    return lbPage("Parent guide — Week " + o.wn, "Parent guide · for the grown-up", lbEsc(o.name) + " — this week’s practice", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">This is the ⏱ Short practice size of the 📚 ' + lbEsc(LB_BAND_WORD[o.band] || o.band) + ' notebook: a little extra practice at ' + lbEsc(o.name) + '’s own level, for a child who has already had a full school day.</div>\n' +
+      lbCard(lbLabel("How to help") + SH_HELP.map(row).join("")) + '\n' + lbCard(lbLabel("This week") + lines.map(row).join("")) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
+  };
+  var shGen0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    if (!shOn(ctx)) return shGen0(ctx, band);
+    var out;
+    SH_CUR = { pages: 0 };
+    try { out = shGen0(shCtx(ctx), band); } finally { SH_CUR = null; }
+    return out;
+  };
+  // NBSHORT_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.

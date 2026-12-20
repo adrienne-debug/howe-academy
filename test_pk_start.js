@@ -29,7 +29,7 @@ ok("outside the block: the pkSpec line, two lines in generate(), the export", nb
 ok("the block cites his words and the date, names no child or family in its code, has no 🔀", /2026-12-18/.test(NBLK) && /get all of them started and fixed/.test(NBLK) && !NAMES.test(code(NBLK)) && NBLK.indexOf("\u{1F500}") < 0);
 ok("the block writes nothing", !/db\.ref|\.set\(|\.update\(|localStorage|HA_LS/.test(code(NBLK)));
 const wS = "// PKSTART_WIRE_START", wE = "// PKSTART_WIRE_END\n", wA = IX.indexOf(wS), wB = IX.indexOf(wE);
-ok("index.html: one PKSTART_WIRE block, right after NBSETUP", wA > 0 && wB > wA && count(IX, "PKSTART_WIRE_START") === 1 && IX.indexOf("// NBSETUP_END\n" + wS) > 0);
+ok("index.html: one PKSTART_WIRE block, after NBSETUP (it wraps that row)", wA > 0 && wB > wA && count(IX, "PKSTART_WIRE_START") === 1 && wA > IX.indexOf("// NBSETUP_END\n") && IX.indexOf("// NBSETUP_END\n") > 0 && IX.charAt(wA - 1) === "\n");
 const WBLK = IX.slice(wA, wB + wE.length);
 ok("the wire block writes nothing and shows no dialog", !/db\.ref|\.set\(|\.update\(|setItem|alert\(|confirm\(|prompt\(/.test(code(WBLK)));
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
