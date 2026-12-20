@@ -99059,20 +99059,32 @@ function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the fami
 //    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
 //    saved places (numberCursor, letterCursor …); which units are on for the kid and the stage (CLAUDEVIEWUNITS). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
 //    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
-// CLAUDEVIEWLINK (2026-12-18): the link Dad pasted stopped working ("Permission denied") the next time a fresh copy went up. File
-// storage hands out a NEW private link every time a file is written again, and an app cannot ask for the old one back. So a second,
-// tiny file, claudeView/link.json, is written ONCE and never again (its link therefore never changes); each send only updates a
-// label on it (customMetadata.copy) that says where the fresh copy is. Mom copies the link of that little file, one time. Reading
-// it without "alt=media" gives the label; the label is the fresh copy's own link. Turn off deletes both files.
-const CV_PTR="claudeView/link.json";
-function cvKeep(url){
-  let p; try{ p=firebase.storage().ref(CV_PTR); }catch(e){ return Promise.resolve(""); }
-  const meta={contentType:"application/json",cacheControl:"no-store",customMetadata:{copy:String(url||"")}};
-  return p.updateMetadata(meta)
-    .catch(function(err){ if(String((err&&err.code)||"")!=="storage/object-not-found") throw err; return p.putString("{}","raw",meta); })   // the first time only
-    .then(function(){ return p.getDownloadURL(); })
-    .then(function(u){ return String(u||"").replace(/([?&])alt=media(&|$)/,"$1").replace(/[?&]$/,""); })
-    .catch(function(){ return ""; });   // no steady link this time: the card falls back to the copy's own link
+// CLAUDEVIEWOPEN (Dad's tap 2026-12-20: "One-time storage setting"): the link Dad pasted stopped working at the next fresh copy.
+// File storage hands out a NEW private link every time a file is written again, and an app cannot keep the old one. (The 12/18
+// try, a second file whose label pointed at the copy, could not be read from outside: a private link opens the file, never its
+// label. It is gone.) Now the copy ALSO goes into a folder with a long random name made on this device when Mom turns the view
+// on: claudeView/open/<32 random letters>/progress.json. A one-time rule in the family's storage settings lets a file in such a
+// folder be read by its exact address, and nothing be listed. That address has no changing part, so it is pasted once.
+// After each send the app tries the address the way Claude would (no sign-in). Works: the card shows it. Does not (the rule is
+// not there yet): the card keeps showing the old kind of link and says so. Turn off deletes the files; turning on again makes a
+// new random name, so an old address stops working.
+const CV_OLD="claudeView/link.json";   // the 12/18 try's file, cleared at Turn off
+const CV_OPEN="claudeView/open/", CV_API="https://firebasestorage.googleapis.com/v0/b/";
+function cvKey(){
+  try{ const a=new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a,function(x){ return (x<16?"0":"")+x.toString(16); }).join(""); }catch(e){ return ""; }
+}
+function cvKeyOk(k){ return /^[0-9a-f]{32}$/.test(String(k||"")); }
+function cvOpenPath(key){ return CV_OPEN+key+"/progress.json"; }
+function cvOpenLink(bucket,key){ return CV_API+encodeURIComponent(bucket)+"/o/"+encodeURIComponent(cvOpenPath(key))+"?alt=media"; }
+function cvBucket(){ try{ return String(firebase.app().options.storageBucket||""); }catch(e){ return ""; } }
+function cvKeep(text,key){
+  const bucket=cvBucket(); if(!bucket||!cvKeyOk(key)) return Promise.resolve({link:"",open:false});
+  const link=cvOpenLink(bucket,key);
+  let p; try{ p=firebase.storage().ref(cvOpenPath(key)); }catch(e){ return Promise.resolve({link:"",open:false}); }
+  return p.putString(text,"raw",{contentType:"application/json",cacheControl:"no-store"})
+    .then(function(){ if(typeof fetch!=="function") return false; return fetch(link,{cache:"no-store",credentials:"omit"}).then(function(r){ return !!(r&&r.ok); }).catch(function(){ return false; }); })
+    .then(function(ok){ return {link:link,open:!!ok}; })
+    .catch(function(){ return {link:"",open:false}; });   // the copy with the old kind of link went up all the same
 }
 const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
 let _cvMsg="", _cvBusy=false;
@@ -99160,21 +99172,26 @@ function cvSend(force){
   if(!force&&(sig===st.sig||now-(Number(st.t)||0)<CV_GAP_MS)) return Promise.resolve(false);
   _cvBusy=true;
   let ref; try{ ref=firebase.storage().ref(CV_PATH); }catch(e){ _cvBusy=false; _cvMsg="Storage isn\u2019t ready on this device."; return Promise.resolve(false); }
-  return ref.putString(JSON.stringify(body),"raw",{contentType:"application/json",cacheControl:"no-store"})
+  const text=JSON.stringify(body), key=cvKeyOk(st.key)?st.key:cvKey();
+  return ref.putString(text,"raw",{contentType:"application/json",cacheControl:"no-store"})
     .then(function(){ return ref.getDownloadURL(); })
-    .then(function(url){ return cvKeep(url).then(function(link){ return {url:String(url||""),link:String(link||"")}; }); })
+    .then(function(url){ return cvKeep(text,key).then(function(k){ return {url:String(url||""),link:k.link,open:k.open}; }); })
     .then(function(r){
       _cvBusy=false;
       const cur=cvState(); if(!cur.on) return false;   // turned off while the send was on its way
-      cvSave({on:true,sig:sig,t:now,url:r.url,link:r.link}); _cvMsg="Sent just now."; cvRedraw(); return true;
+      cvSave({on:true,sig:sig,t:now,url:r.url,key:key,link:r.link,open:r.open}); _cvMsg="Sent just now."; cvRedraw(); return true;
     })
     .catch(function(err){ _cvBusy=false; _cvMsg="The file could not be saved: "+String((err&&err.message)||err||"unknown")+" Nothing in the app is affected."; cvRedraw(); return false; });
 }
-function cvOn(){ if(!momHere()) return; cvSave({on:true}); _cvMsg="Sending the first copy\u2026"; cvSend(true); renderAll(); }
+function cvOn(){ if(!momHere()) return; cvSave({on:true,key:cvKey()}); _cvMsg="Sending the first copy\u2026"; cvSend(true); renderAll(); }
 function cvOff(){
   if(!momHere()) return;
+  const key=cvState().key;
   cvSave({}); _cvMsg="Turned off.";
-  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function") firebase.storage().ref(CV_PATH).delete().catch(function(){}); firebase.storage().ref(CV_PTR).delete().catch(function(){}); }catch(e){} }   // the link stops working
+  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function"){
+    const S=firebase.storage(); S.ref(CV_PATH).delete().catch(function(){}); S.ref(CV_OLD).delete().catch(function(){});
+    if(cvKeyOk(key)) S.ref(cvOpenPath(key)).delete().catch(function(){});
+  } }catch(e){} }   // the links stop working
   renderAll();
 }
 function cvSendNow(){ if(!momHere()) return; _cvMsg="Sending\u2026"; cvSend(true).then(function(){ cvRedraw(); }); renderAll(); }
@@ -99194,12 +99211,12 @@ function cvCardHtml(){
     h+='<div class="rules-row"><div class="rules-label">Off</div><button onclick="cvOn()" style="'+btn+'">Turn on from this device</button></div>';
   }else{
     h+='<div class="rules-row"><div class="rules-label">On, from this device</div><div style="font-size:12px;color:var(--muted)">'+(st.t?'Last sent '+esc(new Date(Number(st.t)).toLocaleString()):'Not sent yet')+'</div></div>';
-    const lk=st.link||st.url;
+    const steady=!!(st.open&&st.link), lk=steady?st.link:st.url;
     if(lk) h+='<div class="rules-row"><div class="rules-label">Link for Claude</div><input id="cv-link" readonly value="'+esc(lk)+'" onclick="this.select()" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-family:monospace"></div>';
     h+='<div class="rules-row"><div class="rules-label"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(lk?'<button onclick="cvCopy()" style="'+btn+'">Copy the link</button>':'')+
        '<button onclick="cvSendNow()" style="'+btn+';background:#fff;color:#111827;border:1.5px solid var(--border)">Send a fresh copy now</button>'+
        '<button onclick="cvOff()" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer">Turn off</button></div></div>';
-    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. '+(st.link?'The link stays the same each time a fresh copy is sent. ':'')+'Turn off deletes the file and the link stops working.</div>';
+    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. '+(steady?'This link stays the same each time a fresh copy is sent. ':'This link changes each time a fresh copy is sent. A link that stays the same needs a one-time storage setting; ask Claude for it. ')+'Turn off deletes the file and the link stops working.</div>';
   }
   if(_cvMsg) h+='<div id="cv-msg" style="font-size:12px;color:#374151;padding:6px 0 0">'+esc(_cvMsg)+'</div>';
   h+='</div></div></div>';

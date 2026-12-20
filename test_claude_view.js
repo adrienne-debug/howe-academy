@@ -12,7 +12,8 @@ console.log("1. the block");
 ok("CLAUDEVIEW_START / _END once each", a > 0 && b > a && src.split("// CLAUDEVIEW_START").length === 2 && src.split("// CLAUDEVIEW_END").length === 2);
 ok("cites the ask and the date", /2026-12-18/.test(BLOCK) && /see\s+\/\/ what a kid is learning and not learning|what a kid is learning and not learning/.test(BLOCK.replace(/\n\/\/ /g, " ")));
 ok("never touches the database: no db.ref, no .set( / .update( / .remove( / .push(", !/\bdb\b|\.ref\("(?!")|\.set\(|\.update\(|\.remove\(|\.push\(\s*\{/.test(code.replace(/d\.cards\.push\(c\)/, "")));
-ok("the only Storage paths are claudeView/progress.json and claudeView/link.json", (code.match(/storage\(\)\.ref\(([^)]*)\)/g) || []).every(m => /ref\(CV_P(ATH|TR)\)/.test(m)) && /CV_PATH="claudeView\/progress\.json"/.test(code) && /CV_PTR="claudeView\/link\.json"/.test(code));
+ok("the only Storage paths are under claudeView/", (code.match(/(storage\(\)|\bS)\.ref\(([^)]*)\)/g) || []).length >= 5 && (code.match(/(storage\(\)|\bS)\.ref\(([^)]*)\)/g) || []).every(m => /ref\((CV_PATH|CV_OLD|cvOpenPath\(key)\)/.test(m)) && /CV_PATH="claudeView\/progress\.json"/.test(code) && /CV_OLD="claudeView\/link\.json"/.test(code) && /CV_OPEN="claudeView\/open\/"/.test(code));
+ok("the 12/18 label file is no longer written (only cleared)", !/updateMetadata|customMetadata/.test(code));
 ok("the Settings line is there once, Mom's card only", src.split('pinHtml+=cvCardHtml();').length === 2);
 ok("no dialogs", !/confirm\(|alert\(|prompt\(/.test(code));
 ok("in the control chain", require("./test_fixtures/control_chain.js").files().indexOf("claude_view_out.js") >= 0);
@@ -21,32 +22,31 @@ ok("the fixture takes it out whole", !/CLAUDEVIEW|cvCardHtml/.test(require("./te
 // a little world to run the block in
 function world(o) {
   o = o || {};
-  const ls = Object.assign({}, o.ls || {}), calls = { put: [], del: 0, url: 0, redraw: 0, renderAll: 0, timers: 0, ptrPut: [], ptrMeta: [], ptrDel: 0, n: 0 };
+  const ls = Object.assign({}, o.ls || {}), calls = { put: [], del: 0, url: 0, redraw: 0, renderAll: 0, timers: 0, openPut: [], openDel: [], oldDel: 0, fetch: [], keys: 0, n: 0 };
   // the copy: like real Storage, every write gives it a NEW link
   const ref = {
     putString: (s, fmt, meta) => { calls.put.push({ s, fmt, meta }); if (o.putFail) return Promise.reject(new Error("storage/unauthorized")); calls.n++; return Promise.resolve(); },
     getDownloadURL: () => { calls.url++; return Promise.resolve("https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Fprogress.json?alt=media&token=T" + calls.n); },
     delete: () => { calls.del++; return Promise.resolve(); }
   };
-  // CLAUDEVIEWLINK: the little file that is written once; a label change never changes its link
-  let ptrThere = !!o.ptrThere, ptrTok = 0;
-  const ptr = {
-    updateMetadata: m => { if (o.ptrFail) return Promise.reject(Object.assign(new Error("no"), { code: "storage/unauthorized" })); if (!ptrThere) return Promise.reject(Object.assign(new Error("none"), { code: "storage/object-not-found" })); calls.ptrMeta.push(m); return Promise.resolve(); },
-    putString: (s, fmt, meta) => { calls.ptrPut.push({ s, fmt, meta }); ptrThere = true; ptrTok++; return Promise.resolve(); },
-    getDownloadURL: () => Promise.resolve("https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Flink.json?alt=media&token=P" + ptrTok),
-    delete: () => { calls.ptrDel++; return Promise.resolve(); }
-  };
+  // CLAUDEVIEWOPEN: the copy in the private-named folder, the old little file, and the outside world's read (fetch)
+  const openRef = path => ({
+    putString: (s2, fmt, meta) => { calls.openPut.push({ path, s: s2, fmt, meta }); return o.openFail ? Promise.reject(new Error("storage/unauthorized")) : Promise.resolve(); },
+    delete: () => { calls.openDel.push(path); return Promise.resolve(); }
+  });
+  const oldRef = { delete: () => { calls.oldDel++; return Promise.resolve(); } };
+  const fetchFn = (u, opt) => { calls.fetch.push({ u, opt }); return o.fetchThrows ? Promise.reject(new Error("net")) : Promise.resolve({ ok: !!o.rule }); };
   const W = {
     HA_LS: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
     momHere: () => o.mom !== false, _dryRun: () => !!o.dry, _haMastReady: o.ready !== false,
-    firebase: { auth: () => ({ currentUser: o.signedOut ? null : { uid: "u" } }), storage: () => ({ ref: p => { if (p === "claudeView/link.json") return ptr; calls.path = p; return ref; } }) },
+    firebase: { auth: () => ({ currentUser: o.signedOut ? null : { uid: "u" } }), app: () => ({ options: { storageBucket: "fam.firebasestorage.app" } }), storage: () => ({ ref: p => { if (p === "claudeView/link.json") return oldRef; if (p.indexOf("claudeView/open/") === 0) return openRef(p); calls.path = p; return ref; } }) },
     unitStudies: { frogs: { title: "Frogs", enrolled: { lucy: true } } }, masteryData: o.md || MD, notebookSettings: o.nbs || NBS, ROSTER_DEF: [{ id: "julian", name: "Julian" }, { id: "lucy", name: "Lucy" }],
     renderAll: () => { calls.renderAll++; },
     esc: s => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"),
-    document: { getElementById: () => null }, navigator: {}, setInterval: () => { calls.timers++; return 1; }
+    document: { getElementById: () => null }, navigator: {}, fetch: fetchFn, crypto: { getRandomValues: a => { for (let i = 0; i < a.length; i++) a[i] = (i * 37 + 5 + calls.keys * 11) & 255; calls.keys++; return a; } }, setInterval: () => { calls.timers++; return 1; }
   };
   const names = Object.keys(W);
-  const api = new Function(...names, code + "\nreturn {cvUnits,cvStand,cvBuild,cvSig,cvNow,cvSend,cvOn,cvOff,cvSendNow,cvCardHtml,cvState,msg:()=>_cvMsg};")(...names.map(n => W[n]));
+  const api = new Function(...names, code + "\nreturn {cvKeyOk,cvOpenLink,cvUnits,cvStand,cvBuild,cvSig,cvNow,cvSend,cvOn,cvOff,cvSendNow,cvCardHtml,cvState,msg:()=>_cvMsg};")(...names.map(n => W[n]));
   return { api, calls, ls, W };
 }
 const MD = {
@@ -120,21 +120,31 @@ const NBS = { julian: { numberCursor: { week: 16, from: 22, adv: 4 }, huge: "x".
     ok("changed and past the gap: one more send", (await w.api.cvSend(false)) === true && w.calls.put.length === 2);
     w.W.masteryData.julian[0].status = "introduction";
     ok("Mom's Send now always sends", (await w.api.cvSend(true)) === true && w.calls.put.length === 3);
-    console.log("4b. CLAUDEVIEWLINK: one link that stays the same");
-    const LINK = "https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Flink.json?token=P1";
-    ok("the copy's own link changed with every send (what broke the pasted link)", /token=T3$/.test(w.api.cvState().url) && w.calls.n === 3);
-    ok("the little file was written once, in three sends", w.calls.ptrPut.length === 1 && w.calls.ptrPut[0].s === "{}");
-    ok("its first write already says where the copy is", /token=T1$/.test(w.calls.ptrPut[0].meta.customMetadata.copy));
-    ok("later sends only change its label, to the newest copy", w.calls.ptrMeta.length === 2 && /token=T2$/.test(w.calls.ptrMeta[0].customMetadata.copy) && /token=T3$/.test(w.calls.ptrMeta[1].customMetadata.copy));
-    ok("the steady link is the one kept, without alt=media", st.link === LINK && w.api.cvState().link === LINK);
-    ok("the card shows the steady link and says it stays the same", w.api.cvCardHtml().indexOf('value="' + LINK.replace(/&/g, "&amp;") + '"') > 0 && /stays the same each time/.test(w.api.cvCardHtml()) && !/token=T/.test(w.api.cvCardHtml()));
+    console.log("4b. CLAUDEVIEWOPEN: before the storage rule is there");
+    const key = st.key, OPENP = "claudeView/open/" + key + "/progress.json";
+    ok("Turn on makes a 32-letter random folder name, kept on this device", w.api.cvKeyOk(key) && w.calls.keys === 1);
+    ok("each send also puts the same copy in that folder", w.calls.openPut.length === 3 && w.calls.openPut.every(x => x.path === OPENP) && w.calls.openPut[0].s === w.calls.put[0].s && w.calls.openPut[0].meta.contentType === "application/json");
+    ok("then tries the address with no sign-in", w.calls.fetch.length === 3 && w.calls.fetch[0].opt.credentials === "omit" && w.calls.fetch[0].u === "https://firebasestorage.googleapis.com/v0/b/fam.firebasestorage.app/o/" + encodeURIComponent(OPENP) + "?alt=media");
+    ok("the address has no token in it", !/token/.test(w.calls.fetch[0].u));
+    ok("rule not there: the card keeps the old kind of link and says what is needed", w.api.cvState().open === false && /token=T3/.test(w.api.cvCardHtml()) && /changes each time/.test(w.api.cvCardHtml()) && /one-time storage setting/.test(w.api.cvCardHtml()) && !/claudeView%2Fopen/.test(w.api.cvCardHtml()));
     w.api.cvOff();
     ok("Turn off deletes the file and forgets the link", w.calls.del === 1 && !w.api.cvState().on && !w.api.cvState().url);
-    ok("Turn off deletes the little file too and forgets its link", w.calls.ptrDel === 1 && !w.api.cvState().link);
-    const pf = world({ ls: { ha_claude_view: JSON.stringify({ on: true }) }, ptrFail: true });
-    ok("the little file refused: the copy still goes, the card falls back to the copy's own link, nothing is overwritten", (await pf.api.cvSend(true)) === true && pf.calls.ptrPut.length === 0 && !pf.api.cvState().link && /token=T1/.test(pf.api.cvCardHtml()) && !/stays the same/.test(pf.api.cvCardHtml()));
-    const pe = world({ ls: { ha_claude_view: JSON.stringify({ on: true }) }, ptrThere: true });
-    ok("the little file is already there (turned on before): it is not written again", (await pe.api.cvSend(true)) === true && pe.calls.ptrPut.length === 0 && pe.calls.ptrMeta.length === 1);
+    ok("Turn off deletes the folder copy and the 12/18 file too, and forgets the name", w.calls.openDel.join() === OPENP && w.calls.oldDel === 1 && !w.api.cvState().key && !w.api.cvState().link);
+    w.api.cvOn(); await new Promise(r => setTimeout(r, 5));
+    ok("turning on again makes a NEW name (an old address stops working)", w.api.cvKeyOk(w.api.cvState().key) && w.api.cvState().key !== key);
+    console.log("4c. CLAUDEVIEWOPEN: with the storage rule");
+    const r = world({ rule: true }); r.api.cvOn(); await new Promise(z => setTimeout(z, 5));
+    const L1 = r.api.cvState().link;
+    ok("the address answers: the card shows it and says it stays the same", r.api.cvState().open === true && r.api.cvCardHtml().indexOf('value="' + L1.replace(/&/g, "&amp;") + '"') > 0 && /stays the same each time/.test(r.api.cvCardHtml()) && !/token=T/.test(r.api.cvCardHtml()));
+    await r.api.cvSend(true); await r.api.cvSend(true);
+    ok("three sends, one address", r.api.cvState().link === L1 && r.calls.keys === 1 && /token=T3$/.test(r.api.cvState().url));
+    const old = world({ ls: { ha_claude_view: JSON.stringify({ on: true, url: "u" }) }, rule: true });
+    ok("a device that was already on gets a name at its next send", (await old.api.cvSend(true)) === true && old.api.cvKeyOk(old.api.cvState().key) && old.api.cvState().open === true);
+    const of = world({ ls: { ha_claude_view: JSON.stringify({ on: true }) }, openFail: true });
+    ok("the folder copy refused: the old copy still goes and its link is shown", (await of.api.cvSend(true)) === true && of.api.cvState().open === false && /token=T1/.test(of.api.cvCardHtml()));
+    const ft = world({ ls: { ha_claude_view: JSON.stringify({ on: true }) }, fetchThrows: true });
+    ok("the try could not reach the internet: treated as not open, nothing breaks", (await ft.api.cvSend(true)) === true && ft.api.cvState().open === false);
+    ok("a bad name is never used in a path", !r.api.cvKeyOk("../x") && !r.api.cvKeyOk("") && !r.api.cvKeyOk("ABCDEF0123456789ABCDEF0123456789"));
     ok("no database call in the block still", !/\bdb\s*\.\s*ref|\.ref\(\s*["'`](?!claudeView)/.test(code.replace(/firebase\.storage\(\)\.ref\([^)]*\)/g, "")));
   }
   console.log("5. the guards");
