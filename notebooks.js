@@ -2343,6 +2343,7 @@
     var mplay = mpWeek(ctx, days, kidId, weekNum); if (mplay) css += MP_CSS;   // NB_MATHPLAY: the weekly Math play page (a kid on the 🧮 path, its switch on), else null → nothing new
     var rplay = rpWeek(ctx); if (rplay) css += RP_CSS;   // NB_READPLAY: the weekly Reading play page (a kid with Letter Teams or Word Families cards), else null → nothing new
     var wwork = wwWeek(ctx); if (wwork) css += (rplay ? "" : RP_CSS) + WW_CSS;   // NB_WORDWORK: the weekly Word work page (Blends / Syllables / Sight Words cards), else null → nothing new
+    var astudy = asWeek(ctx); if (astudy) css += ((rplay || wwork) ? "" : RP_CSS) + AS_CSS;   // NB_ANIMALSTUDY: the weekly Animal study page (Animal Homes / Animal Groups cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -2360,6 +2361,7 @@
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
+    if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
 
@@ -5095,6 +5097,59 @@
     "  .ww-line { min-height:30px; border-bottom:2.5px solid var(--ju-dark); }\n" +
     "  .ww-hide { font-family:'NoTears','Nunito',sans-serif; font-size:24px; font-weight:700; letter-spacing:.14em; color:var(--ink); text-align:center; }\n";
   // NB_WORDWORK_END
+  // NB_ANIMALSTUDY_START — 🐾 the weekly "Animal Study" page (Pre-K / K engine): this week's Where-animals-live and Animal-groups
+  // questions, from the kid's own drill cards. Andrew 2026-12-18 (his rule: "Everything that he's learning in his notebook should
+  // be tied to a unit … everything should be intertwined"; the Animals Path's stages 3 and 4 were drill only). Same rules as
+  // NB_READPLAY: the cards being learned first, else the newest known; a deck with no cards = its part is left out; no such
+  // cards at all = nothing here runs, every page byte for byte. The page never gives the answer: a home card is the animal, its
+  // question and a box to draw where it lives; a group card is the animal, its question, the six clues to circle from (fur,
+  // feathers, fins, scales, wet skin, six legs) and a line to write on; a "What is a mammal?" card asks the child to tell it and
+  // draw one. The card's name IS its question (the Animals Path block in index.html). More: NOTES_notebook_hub_blocks.md § NB_ANIMALSTUDY.
+  var AS_PIC = { penguin: "🐧", turtle: "🐢", whale: "🐳", shark: "🦈", deer: "🦌" };   // this page's own: JU_ANIMAL_EMOJI never had these five
+  var AS_CLUES = ["fur or hair", "feathers", "fins", "dry scales", "smooth wet skin", "six legs"];
+  // "Where does a cow live?" / "What kind of animal is an owl?" → {q, animal:"Cow", pic}; "What is a mammal?" → {q, what:"mammal"}; else null
+  function asCard(it) {
+    var q = String((it && it.prompt) || "").trim(), m = /^(?:Where does|What kind of animal is) an? ([a-z][a-z -]*?)(?: live)?\?$/.exec(q), w;
+    if (m) { var pic = JU_ANIMAL_EMOJI[m[1]] || AS_PIC[m[1]] || ""; return pic ? { q: q, animal: m[1].charAt(0).toUpperCase() + m[1].slice(1), pic: pic, learning: it.status === "introduction" } : null; }
+    w = /^What is an? ([a-z]+)\?$/.exec(q);
+    return w ? { q: q, what: w[1], learning: it.status === "introduction" } : null;
+  }
+  function asWeek(ctx) {
+    var items = ctx && ctx.masteryItems; if (!Array.isArray(items) || !items.length) return null;
+    var homes = rpPick(items, "Animal Homes", 3).pick.map(asCard).filter(function (x) { return x && x.animal; });
+    var groups = rpPick(items, "Animal Groups", 3).pick.map(asCard).filter(Boolean);
+    if (!homes.length && !groups.length) return null;
+    return { homes: homes, groups: groups };
+  }
+  function asHomeHtml(x) {
+    return '    <div class="as-card">\n      <div class="as-top"><span class="as-pic">' + x.pic + '</span><div><div class="as-name nt-disp">' + RP_ESC(x.animal) + '</div><div class="rp-lab">' + (x.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="as-q">' + RP_ESC(x.q) + '</div>\n      <div class="rp-lab">🖍️ Say it, then draw its home</div><div class="as-draw"></div>\n    </div>';
+  }
+  function asGroupHtml(x) {
+    if (x.what) return '    <div class="as-card">\n      <div class="as-top"><span class="as-pic">❓</span><div><div class="as-name nt-disp">' + RP_ESC(x.what.charAt(0).toUpperCase() + x.what.slice(1)) + '</div><div class="rp-lab">' + (x.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="as-q">' + RP_ESC(x.q) + '</div>\n      <div class="rp-lab">🗣️ Tell a grown-up, then draw one you know</div><div class="as-draw"></div>\n    </div>';
+    return '    <div class="as-card">\n      <div class="as-top"><span class="as-pic">' + x.pic + '</span><div><div class="as-name nt-disp">' + RP_ESC(x.animal) + '</div><div class="rp-lab">' + (x.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="as-q">' + RP_ESC(x.q) + '</div>\n      <div class="rp-lab">🔍 Circle what it has</div><div class="as-clues">' + AS_CLUES.map(function (c) { return '<span class="as-clue">' + c + '</span>'; }).join("") + '</div>\n' +
+      '      <div class="rp-lab">✍️ It is a…</div><div class="as-line"></div>\n    </div>';
+  }
+  function asPage(weekNum, weekDates, w, P) {
+    var h = '<div class="page-label">Animal Study — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Animal Study", "look · say · draw · sort", "Week " + weekNum, weekDates, "🐾 Find out!") + '\n<div class="body rp-body">\n';
+    if (w.homes.length) h += '  <div class="rp-sec"><div class="rp-h">🏡 Where do they live?</div>\n  <div class="rp-teams">\n' + w.homes.map(asHomeHtml).join("\n") + '\n  </div></div>\n';
+    if (w.groups.length) h += '  <div class="rp-sec"><div class="rp-h">🔎 What kind of animal is it?</div>\n  <div class="rp-teams">\n' + w.groups.map(asGroupHtml).join("\n") + '\n  </div></div>\n';
+    return h + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var AS_CSS = "\n  /* NB_ANIMALSTUDY — Animal study */\n" +
+    "  .as-card { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:4px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:6px 10px; overflow:hidden; }\n" +
+    "  .as-top { display:flex; align-items:center; gap:10px; }\n" +
+    "  .as-pic { font-size:54px; line-height:1; }\n" +
+    "  .as-name { font-size:34px; color:var(--ju-deep); line-height:1.05; }\n" +
+    "  .as-q { font-size:15px; font-weight:800; color:var(--ink); line-height:1.3; }\n" +
+    "  .as-draw { flex:1 1 auto; min-height:70px; border:2.5px solid var(--ju-dark); border-radius:10px; background:#fff; }\n" +
+    "  .as-clues { display:flex; flex-wrap:wrap; gap:5px 6px; }\n" +
+    "  .as-clue { font-size:13px; font-weight:700; color:var(--ju-dark); border:1.5px solid var(--ju-light); border-radius:999px; padding:2px 9px; background:var(--ju-pale); }\n" +
+    "  .as-line { flex:1 1 auto; min-height:34px; max-height:60px; border-bottom:2.5px solid var(--ju-dark); }\n";
+  // NB_ANIMALSTUDY_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
