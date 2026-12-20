@@ -7,8 +7,12 @@
 //  · only what is switched OFF is stored and handed to the notebook (ctx.unitGames).
 //   run: node test_unit_game_pick.js
 const fs = require("fs"), path = require("path");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// The crossword and the riddle cards (UGMORE, test_unit_more.js checks their two switches) are taken out first: this file tests
+// Mom's adjust with the word search's three kinds.
+const noMore = s => { const a = s.indexOf("  // UGMORE_START"), b = s.indexOf("  // UGMORE_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // UGMORE_END\n".length);
+  return s.split("\n").filter(l => !/   \/\/ UGMORE$/.test(l)).join("\n"); };
+const nbSrc = noMore(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
+const src = noMore(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;
@@ -106,7 +110,7 @@ const mkApp = o => { o = o || {}; const writes = [], draws = [];
   ok("no database yet: no error, this device still remembers", JSON.stringify(nd.ctx("kidz")) === '{"units":{"rocks":"off"}}');
   const j = mkApp({ settings: { kidz: { unitGames: { off: "yes", units: { a: true, b: "off" }, kinds: "x" } } } });
   ok("odd saved values are read strictly (only true / \"off\")", JSON.stringify(j.ctx("kidz")) === '{"units":{"b":"off"}}');
-  const k = mkApp({ settings: { kidz: { unitGames: { kinds: { list: "off", pics: "off", clues: "off", twin: "off", match: "off", odd: "off" } } } } });   // every kind on her card (the picture games joined 2026-12-20, UGYOUNG)
+  const k = mkApp({ settings: { kidz: { unitGames: { kinds: { list: "off", pics: "off", clues: "off" } } } } });
   ok("every kind off: the card says so", k.card("kidz").indexOf("Every kind is off, so no game prints.") > 0);
 }
 { // the app's hand-off drives the real builder

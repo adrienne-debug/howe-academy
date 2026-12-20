@@ -18,12 +18,12 @@ const cnt = (h, k) => h.split(k).length - 1;
 
 console.log("── wiring ──");
 const y0 = nbSrc.indexOf("  // UGYOUNG_START"), y1 = nbSrc.indexOf("  // UGYOUNG_END\n"), prevEnd = nbSrc.slice(0, y0).trimEnd().split("\n").pop();
-ok("notebooks.js: one UGYOUNG block, after UNITGAME (right after it, or after UNITDO, the block's other extra)", y0 > 0 && y1 > y0 && cnt(nbSrc, "// UGYOUNG_START") === 1 && nbSrc.indexOf("  // UNITGAME_END\n") < y0 && /^  \/\/ (UNITGAME|UNITDO)_END$/.test(prevEnd), prevEnd);
+ok("notebooks.js: one UGYOUNG block, after UNITGAME (right after it, or after UNITDO, the block's other extra)", y0 > 0 && y1 > y0 && cnt(nbSrc, "// UGYOUNG_START") === 1 && nbSrc.indexOf("  // UNITGAME_END\n") < y0 && /^  \/\/ (UNITGAME|UNITDO|UGMORE)_END$/.test(prevEnd), prevEnd);
 const blk = nbSrc.slice(y0, y1), code = blk.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
 ok("no kid or family name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i.test(code.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")));
 ok("no database call (read-only), no 🔀", !/\bdb\b|\.ref\(|\.set\(|\.update\(|\.remove\(|firebase/i.test(blk) && blk.indexOf("\u{1F500}") < 0);
 const hooks = nbSrc.split("\n").filter(l => /   \/\/ UGYOUNG(:.*)?$/.test(l));
-ok("four one-line hooks outside the block", hooks.length === 4, hooks.length);
+ok("five one-line hooks outside the block", hooks.length === 5, hooks.length);
 const strip = s => (s.slice(0, y0) + s.slice(y1 + "  // UGYOUNG_END\n".length)).split("\n").filter(l => !/   \/\/ UGYOUNG(:.*)?$/.test(l)).join("\n").replace("unitPackPages(ctx, weekNum, uT, T.grade)", "unitPackPages(ctx, weekNum, uT)");
 ok("the stripped file has no trace of the picture games", !/ugYoung|ugPic|ugOdd|ugMatch|   \/\/ UGYOUNG/.test(strip(nbSrc)), (strip(nbSrc).match(/.{40}(ugYoung|ugPic|ugOdd|ugMatch|UGYOUNG).{40}/) || [])[0]);
 const load = s => { const w = { haNbTypeOf: () => "" }; (new Function("window", "document", s))(w, undefined); return w; };
@@ -96,8 +96,9 @@ console.log("── on the page, and the answers ──");
   const G0 = k => ({ grade: "1st Grade", weekNum: 0, seed: "kid", off: false, units: [AN, SH], games: k }), over = (g, k) => [...new Set(WKS.map(wk => { const G = UG.game(AN, Object.assign(G0(k), { grade: g, weekNum: wk })); return G ? (G.grid ? "search" : G.kind) : "none"; }))].sort().join();
   ok("Mom's switches (UNITGAMEPICK): a kind she unticked is never picked; all of a kid's kinds off → no game; her unit switch → no game", over("Pre-K", { kinds: { odd: "off" } }) === "twin" && over("Pre-K", { kinds: { twin: "off", odd: "off" } }) === "none" &&
     over("1st Grade", { kinds: { match: "off" } }) === "odd,search" && over("1st Grade", { kinds: { list: "off", pics: "off" } }) === "match,odd" && over("1st Grade", { units: { an: "off" } }) === "none" && over("Pre-K", { off: true }) === "none", [over("Pre-K", { kinds: { odd: "off" } }), over("1st Grade", { kinds: { match: "off" } }), over("1st Grade", { kinds: { list: "off", pics: "off" } })]);
-  const idx = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), kl = idx.slice(idx.indexOf("const UGP_KINDS="), idx.indexOf("function _ugpId"));
-  ok("index.html: Mom's 🎲 Unit games card lists the three picture games", ["twin", "match", "odd"].every(x => kl.indexOf('["' + x + '","') > 0));
+  const idx = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), kl = (idx.split("\n").filter(l => /^UGP_KINDS\.push\(.*   \/\/ UGYOUNG$/.test(l))[0] || ""), fxo = require("./test_fixtures/unit_young_out.js");
+  ok("index.html: Mom's 🎲 Unit games card lists the three picture games", ["twin", "match", "odd"].every(x => kl.indexOf('["' + x + '","') > 0) && idx.indexOf(kl) > idx.indexOf("const UGP_KINDS=["));
+  ok("the fixture takes those lines out again, and is in the control chain", fxo.out(idx).indexOf("UGYOUNG") < 0 && fxo.out(idx).length < idx.length && fxo.out(fxo.out(idx)) === fxo.out(idx) && typeof fxo.controlChain === "string");
   ok("games switched off (ctx.unitGames.off): no picture game either", gen(NB, "julian", [AN, SH], 16, { unitGames: { off: true } }).student === j0.student);
   const X = unit("xx", 'Es<c>', "🐾", [["A<b>", "🦁"], ['B"q"', '<i>'], ["C&d", "🦆"], ["Dd", "🐄"], ["Ee", "🐖"], ["Ff", "🦉"]]); X.learned[2].portrait = { img: 'x"onerror="y' };
   const hx = [16, 17, 18].map(wk => gen(NB, "lucy", [X, SH], wk)).map(o => o.student + o.parent).join("");
