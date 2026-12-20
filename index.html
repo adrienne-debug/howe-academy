@@ -59008,6 +59008,8 @@ function renderUnitPages(kid){ const units=haKidUnits(kid).filter(u=>u&&u.nbInse
 UGP_KINDS.push(["cross","🧩 Mini crossword","3rd grade and up: clues from the card stories, no word bank"],["riddle","❓ Riddle cards","3rd grade and up: \"Which card am I?\" with a line to write the name"]);   // UGMORE
 // UGYOUNG: Mom's adjust (UNITGAMEPICK, above) gets a switch for each picture game of the youngest — notebooks.js UGYOUNG, kinds "twin", "match" and "odd" (2026-12-20)
 UGP_KINDS.push(["twin","🖍 Match the twins","Pre-K and K: draw a line from each picture to its twin"],["match","🖍 Match picture to name","1st and 2nd grade: draw a line from each picture to its name"],["odd","❌ Which one does not belong","Pre-K to 2nd grade: cross out the picture that does not fit"]);   // UGYOUNG
+// UGCODE: Mom's adjust (UNITGAMEPICK, above) gets a switch for the secret code — notebooks.js UGCODE, kind "code" (2026-12-20)
+UGP_KINDS.push(["code","🔐 Secret code","3rd grade and up: a number key, and card names to decode letter by letter"]);   // UGCODE
 function _renderUnitCard(kid,u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const cd=_unitCharDeck(u); if(!cd||!cd.cards) return "";

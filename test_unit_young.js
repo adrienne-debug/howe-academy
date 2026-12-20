@@ -11,7 +11,7 @@
 //  · answers print in the PARENT guide only; the same kid/unit/week = the same game; names and pictures are escaped.
 //   run: node test_unit_young.js
 const fs = require("fs"), path = require("path");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const nbSrc = require("./test_fixtures/unit_code_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🔐 UGCODE (3rd grade up, newer) is taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;

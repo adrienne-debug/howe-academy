@@ -9042,6 +9042,7 @@ ${extraStrip || ""}
     if (!games.length || !out || typeof out.parent !== "string" || !out.parent) return out;
     var page = ugKeyPage(games, parseInt(String((ctx && ctx.weekNum) == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1), b = out.parent.lastIndexOf("</body>");
     if (typeof uxKeyName === "function") page = uxKeyName(page, games);   // UGMORE
+    if (typeof ucKeyName === "function") page = ucKeyName(page, games);   // UGCODE
     if (typeof ugYoungKeyName === "function") { page = ugYoungKeyName(page, games); if (!page) return out; }   // UGYOUNG
     return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
   }
@@ -9398,6 +9399,51 @@ ${extraStrip || ""}
     return games.some(function (G) { return G.grid; }) ? page : page.replace("Each word is shaded where it hides. ", "");
   }
   // UGYOUNG_END
+  // UGCODE_START — 🔐 the secret code: one more paper game in the unit block's game slot, 3rd grade and up (Andrew's asks
+  // 2026-12-18: "it definitely needs to have some harder things too, but it shouldn't be too hard"; "I want them all"; the
+  // research doc's code breaker). It joins the turn the crossword and the riddle cards take with the word search (UGMORE's list):
+  //   · a key gives every letter a number (mixed up, a new key each week); three card names (four from 6th grade) are printed as
+  //     rows of empty boxes with a number under each. The kid looks each number up and writes the letter — the name is never printed.
+  //   · 3rd–5th: the key is in number order (look the number up, read the letter). 6th up: the key is in ABC order, so the number
+  //     has to be hunted for — harder, not too hard.
+  //   · the names are the ones the word search may use (ugCards: learned cards, latest first, then this week's — never one still to
+  //     come); learned cards go first because this week's names are printed on the same block.
+  //   · exactly as tall as the word search it takes turns with, the Challenge inside its box. Seeded: the same kid, unit and week →
+  //     the same page. The answers go on the PARENT guide's answers page. Mom's adjust has its switch (kind "code"). Nothing is stored.
+  function ucCode(ins, lvl, cards, key) {
+    var now = {}, n = lvl.from >= 6 ? 4 : 3, rnd = ugRand(key + "|code"), sh = function (list) { var a = list.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    (ins.learning || []).forEach(function (m) { now[String((m && m.name) || "").trim()] = 1; });
+    var old = cards.filter(function (c) { return !now[c.name]; }), pool = old.length >= 3 ? old : cards; if (pool.length < 3) return null;
+    var pick = sh(pool).slice(0, n), nums = sh("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(function (_, i) { return i + 1; })), of = {};
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function (ch, i) { of[ch] = nums[i]; });
+    var abc = lvl.from >= 6, order = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""); if (!abc) order.sort(function (a, b) { return of[a] - of[b]; });
+    var title = (ins.emoji || "📘") + " " + (ins.title || "Unit Study"), bodyH = lvl.size * lvl.cell + 3, rowH = Math.floor((bodyH - 57) / pick.length);
+    return { kind: "code", lvl: lvl, cards: pick, code: of, title: title,
+      html: function (theme, challenge) {
+        var _t = theme || UNIT_INSERT_THEMES.lincoln, INK = "#1c1c1e", MUT = "#6b7280", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", mono = "font-family:'DM Mono',monospace";
+        var cell = function (ch) { return '<div style="width:22px;height:26px;box-sizing:border-box;border-right:1px solid ' + _t.GL + ';border-bottom:1px solid ' + _t.GL + ';text-align:center"><div style="font-size:11px;font-weight:800;line-height:14px;color:' + INK + '">' + (abc ? ch : of[ch]) + '</div><div style="' + mono + ';font-size:9px;line-height:11px;color:' + _t.GM + '">' + (abc ? of[ch] : ch) + '</div></div>'; };
+        var keyBox = '<div data-uc="key" style="width:287px;height:53px;box-sizing:border-box;display:grid;grid-template-columns:repeat(13,22px);border-top:1px solid ' + _t.GL + ';border-left:1px solid ' + _t.GL + ';background:' + _t.GP + '">' + order.map(cell).join("") + '</div>';
+        var rows = pick.map(function (c, i) {
+          return '<div style="height:' + rowH + 'px;display:flex;align-items:flex-start;gap:3px;padding-top:' + (rowH - 33) + 'px;box-sizing:border-box"><b style="width:14px;flex-shrink:0;font-size:10px;line-height:20px;color:' + _t.GM + '">' + (i + 1) + '.</b>' + c.word.split("").map(function (ch) {
+            return '<div style="width:20px;flex-shrink:0"><div style="height:20px;box-sizing:border-box;border:1.5px solid #4b5563;border-radius:3px;background:#fff"></div><div style="' + mono + ';font-size:8.5px;line-height:12px;text-align:center;color:' + INK + '">' + of[ch] + '</div></div>'; }).join("") + '</div>'; }).join("");
+        var squash = pick.some(function (c) { return /[^A-Za-z]/.test(c.name); }) ? " A name with two words is written with no space." : "";
+        return '<div data-ug="code" style="height:' + (20 + bodyH) + 'px;box-sizing:border-box;overflow:hidden">' +
+          '<div style="height:20px;font-size:10.5px;line-height:16px;color:' + INK + ';' + one + '"><b style="font-family:\'Fraunces\',serif;color:' + _t.GD + '">🔐 Secret code</b> &nbsp;Each number stands for a letter. Use the key to write the letter in each box. <span style="color:' + MUT + '">' + squash.trim() + '</span></div>' +
+          '<div style="display:flex;gap:14px;align-items:flex-start"><div style="flex-shrink:0;width:300px;height:' + bodyH + 'px;overflow:hidden">' + keyBox + '<div style="height:4px"></div>' + rows + '</div>' +
+          '<div style="flex:1;min-width:0;height:' + bodyH + 'px;display:flex;flex-direction:column;justify-content:space-between"><div style="font-size:9.5px;line-height:14px;color:' + MUT + '">' + (abc ? "The key is in ABC order: find the number, then read the letter above it." : "The key is in number order: find the number, then read the letter under it.") + ' Every answer is a card you have met.</div>' + (challenge || '') + '</div></div></div>';
+      },
+      key: function () {
+        return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(title) + '</div>' +
+          '<div style="font-size:9px;line-height:13px;color:#6b7280;margin-bottom:3px">🔐 Secret code</div>' +
+          '<div style="font-size:10.5px;line-height:15px;color:#1c1c1e">' + pick.map(function (c, i) { return '<b>' + (i + 1) + '.</b> ' + upEsc(c.name); }).join("<br>") + '</div></div>';
+      } };
+  }
+  if (typeof UX_GAMES !== "undefined" && UX_GAMES.indexOf(ucCode) < 0) UX_GAMES.push(ucCode);   // it takes its turn with the crossword and the riddle cards
+  function ucKeyName(page, games) {   // the parent's answers page says so when a secret code is on it
+    if (!games.some(function (G) { return G.kind === "code"; })) return page;
+    return page.split("Unit word searches — answers").join("Unit games — answers").replace("The words come from", "A secret code lists its answers. The words come from");
+  }
+  // UGCODE_END
 
   function generateLincoln(ctx) {
     ctx = ctx || {};
