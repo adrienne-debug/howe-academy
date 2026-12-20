@@ -2938,6 +2938,7 @@
     var g = nbGen(kid, ctx), thk = nbThemeKey(ctx);
     if (g && g.prek) { var key = thk || g.prek.native; return { key: key, T: key === g.prek.native ? g.prek.theme : null, L: pkLevel(ctx, g.prek.level) }; }
     if (!g && thk) return { key: thk, T: null, L: pkLevel(ctx, PK_LEVEL_DEFAULT) };
+    if (!g && typeof pkStartSpec === "function") return pkStartSpec(kid, ctx);   // PKSTART: a new Pre-K / K child with a unit on
     return null;
   }
   // For the Notebook tab: the looks this kid's notebook offers, which one is on, and the level switches (Pre-K only).
@@ -2956,6 +2957,177 @@
     };
   }
   // PREKLEVEL_END
+  // PKSTART_START — 🌱 a new Pre-K / Kindergarten child gets real daily pages, built from the units that are on (Andrew
+  // 2026-12-18: "could you get all of them started and fixed, please?", after the new-kid walk found "K/Pre-K new kid on Starter
+  // gets only Number thinking"; his rule the same day: "everything a kid learns in the notebook must come from a unit that is on
+  // for them and feeds their drill"). Until now such a child printed the 📓 Starter until Mom found the Look row, and a
+  // Kindergarten child was never offered a look at all.
+  // WHO: a child with no notebook of their own, no notebook picked on the Notebook row, no look picked, whose grade is Pre-K or
+  // Kindergarten, with at least one of Letters, Numbers, Shapes or Colors on (the child has cards in that deck, not parked).
+  // A look Mom picked, or 📓 Starter picked on purpose (the saved look is ""),
+  // always stands, and every other child's notebook is byte for byte what it was.
+  // WHAT: the Pre-K daily notebook (generatePreK) in the PKS_LOOK look; Lowercase cards → little letters + find it; Kindergarten
+  // → teen wording. Mom's own level switches still win (pkLevel). On this notebook a box prints only when its unit is on:
+  // pksTrim takes the Letter, Number, Shape and Color boxes of an off unit out of the daily page (with their to-do pictures and
+  // "what I learned" chips), its card off the cover (My Animal Friends needs Animals), its rows out of the guide, and the guide
+  // says in plain words which units are waiting. All five on = the same pages as the picked look. The ABC page needs Letters.
+  // A place (letter / number cursor) is never reported for a unit that is off, so nothing is saved for it.
+  // The app tells this block the child's grade and cards where a caller has no ctx for them: window.haNbStartOf(kid) →
+  // { grade, items } (index.html PKSTART_WIRE). No grade known = nothing here runs. Nothing here writes anything.
+  var PKS_LOOK = "dino";
+  var PKS_UNITS = [
+    { key: "letters", name: "Letters", decks: ["letters", "lowercase"], box: "Letter of the Day" },
+    { key: "numbers", name: "Numbers", decks: ["numbers"], box: "Number of the Day" },
+    { key: "shapes", name: "Shapes", decks: ["shapes"], box: "Shape of the Day" },
+    { key: "colors", name: "Colors", decks: ["colors"], box: "Color of the Day" },
+    { key: "animals", name: "Animals", decks: ["animals"], box: "My Animal Friends" }
+  ];
+  function pksYoung(g) { var m = /^\s*(pre[\s-]?k|pk|tk|kindergarten|k)\b/i.exec(String(g == null ? "" : g)); return m ? (/^(k|kinder)/i.test(m[1]) ? "K" : "PK") : ""; }
+  function pksFacts(kid, ctx) {
+    ctx = ctx || {};
+    var f = { grade: ctx.grade || ctx.nbGrade || "", items: Array.isArray(ctx.masteryItems) ? ctx.masteryItems : null };
+    if (!f.grade || !f.items) {
+      var h = null; try { if (typeof window !== "undefined" && typeof window.haNbStartOf === "function") h = window.haNbStartOf(kid); } catch (e) { h = null; }
+      if (h && typeof h === "object") { if (!f.grade) f.grade = h.grade || ""; if (!f.items && Array.isArray(h.items)) f.items = h.items; }
+    }
+    f.items = f.items || [];
+    return f;
+  }
+  function pksUnitsOn(f) {
+    var has = {}, out = {};
+    f.items.forEach(function (it) { if (it && it.status !== "parked" && String(it.prompt || "").trim()) has[String(it.subject || "").trim().toLowerCase()] = true; });
+    PKS_UNITS.forEach(function (u) { out[u.key] = u.decks.some(function (d) { return !!has[d]; }); });
+    out._lower = !!has.lowercase;
+    return out;
+  }
+  // The child this block is for, whatever is on: null (not this block's child) | { young: "PK" | "K", units, on }
+  function pksState(kid, ctx) {
+    ctx = ctx || {};
+    if (nbGen(kid, ctx) || nbThemeKey(ctx)) return null;
+    if (ctx.notebookTheme === "" || ctx.theme === "") return null;   // 📓 Starter picked on purpose
+    var f = pksFacts(kid, ctx), y = pksYoung(f.grade); if (!y) return null;
+    var u = pksUnitsOn(f);
+    return { young: y, units: u, on: !!(u.letters || u.numbers || u.shapes || u.colors) };
+  }
+  function pkStartSpec(kid, ctx) {
+    var st = pksState(kid, ctx); if (!st || !st.on) return null;
+    var L = pkLevel(ctx, Object.assign({}, PK_LEVEL_DEFAULT, { nbLowercase: st.units._lower, nbFindIt: st.units._lower, nbTeens: st.young === "K" }));
+    return { key: PKS_LOOK, T: null, L: L, units: st.units, auto: true };
+  }
+  // For the Notebook tab: null, or { on, look, units: [{ key, name, box, on }] } — opt = the app's view of the kid.
+  function pkStartInfo(kid, opt) {
+    var st = pksState(kid, opt); if (!st) return null;
+    return { on: st.on, look: PKS_LOOK, grade: st.young === "K" ? "Kindergarten" : "Pre-K", units: PKS_UNITS.map(function (u) { return { key: u.key, name: u.name, box: u.box, on: !!st.units[u.key] }; }) };
+  }
+  function pksCtx(ctx, units) {
+    if (units.letters) return ctx;
+    return Object.assign({}, ctx, { extraPages: Object.assign({}, (ctx && ctx.extraPages) || {}, { abc: Object.assign({}, ((ctx && ctx.extraPages) || {}).abc || {}, { on: false }) }) });
+  }
+  // the end of the <div …> that opens at i (after its closing tag), or -1
+  function pksDivEnd(h, i) {
+    var re = /<div\b|<\/div>/g, d = 0, m; re.lastIndex = i;
+    while ((m = re.exec(h))) { if (m[0] === "</div>") { d--; if (!d) return m.index + 6; } else d++; }
+    return -1;
+  }
+  // take out the whole lines of the first <div …> that starts with `open`
+  function pksCut(h, open) {
+    var i = h.indexOf(open); if (i < 0) return h;
+    var e = pksDivEnd(h, i); if (e < 0) return h;
+    var a = h.lastIndexOf("\n", i) + 1; if (h.slice(a, i).trim()) a = i;
+    if (h.charAt(e) === "\n") e++;
+    return h.slice(0, a) + h.slice(e);
+  }
+  function pksDropLines(h, tests) {
+    return h.split("\n").filter(function (ln) { return !tests.some(function (t) { return typeof t === "string" ? ln.indexOf(t) >= 0 : t.test(ln); }); }).join("\n");
+  }
+  function pksDaily(pg, u) {
+    var drop = [];
+    if (!u.letters) {
+      pg = pksCut(pg, '<div class="card card-peach" style="flex:1;');
+      drop.push("Trace<br>letter", "Find<br>it", '<span class="recap-chip">🔤 ');
+      // the name card has the column to itself: it takes the room, with a line to write the name alone
+      var nOpen = '<div class="card card-gold" style="flex-shrink:0;">', ni = pg.indexOf(nOpen), ne = ni < 0 ? -1 : pksDivEnd(pg, ni);
+      if (ne > 0) pg = pg.slice(0, ni) + '<div class="card card-gold" style="flex:1;display:flex;flex-direction:column;">' + pg.slice(ni + nOpen.length, ne - 6) +
+        '  <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:6px;">Now you try! ✏️</div>\n        <div class="hwt-line" style="flex-shrink:0;"></div>\n      </div>' + pg.slice(ne);
+    }
+    if (!u.numbers) { pg = pksCut(pg, '<div class="card card-green" style="flex:1;'); drop.push("Count<br>number", '<span class="recap-chip">🔢 '); }
+    if (!u.shapes && !u.colors) {
+      pg = pksCut(pg, '<div class="card card-blue" style="flex-shrink:0;">');
+      drop.push("Trace<br>shape", "Color<br>it in", "Shape &amp;<br>color", '<span class="recap-chip">⭐ ', '<span class="recap-chip">🎨 ');
+    } else if (!u.colors) {
+      pg = pg.replace(/( · color it <span style="color:[^"]*;">[^<]*<\/span>)(<\/div>)/, "$2").replace(/(<div class="shape-cap">Color it)[^<]*(<\/div>)/, "$1 in$2")
+        .replace(/(<div class="slabel" style="margin:0;">)Shape &amp; Color/, "$1Shape of the Day").replace("Shape &amp;<br>color", "Trace<br>shape");
+      drop.push('<div class="shape-cell"><div class="swatch"', '<span class="recap-chip">🎨 ');
+    } else if (!u.shapes) {
+      var cm = /color it <span style="color:([^";]*);">([^<]*)<\/span>/.exec(pg), hex = cm ? cm[1] : "#6b7280", cn = cm ? cm[2] : "";
+      pg = pg.replace(/(<div style="font-size:10px;font-weight:800;color:var\(--ju-dark\);">)[^<]* · color it /, "$1color it ")
+        .replace(/(<div class="slabel" style="margin:0;">)Shape &amp; Color/, "$1Color of the Day").replace('<span class="todo-ico">⭐</span><span class="todo-txt">Shape &amp;<br>color', '<span class="todo-ico">🎨</span><span class="todo-txt">Color<br>it in')
+        .replace(/\n( *)(<div class="shape-cell"><div class="swatch")/, function (m0, sp, rest) {
+          return "\n" + sp + '<div class="shape-cell"><div style="width:120px;height:62px;border-radius:12px;border:3px dashed ' + hex + ';background:#fff;"></div><div class="shape-cap">Color it ' + cn + '</div></div>\n' + sp + rest; });
+      drop.push('<div class="shape-cap">Trace</div>', /<div class="shape-cell"><svg /, "Trace<br>shape", '<span class="recap-chip">⭐ ');
+    }
+    pg = pksDropLines(pg, drop);
+    if (/<div class="col">\s*<\/div>/.test(pg)) pg = pg.replace(/\n? *<div class="col">\s*<\/div>\n?/, "\n").replace(/<div class="grid2" style="flex:(1\.75|1\.9);">/, '<div class="grid2" style="flex:$1;grid-template-columns:1fr;">');
+    // no Letter and no Number box: the top cards keep their own height and the closing cards take the room
+    if (!u.letters && !u.numbers) pg = pg.replace(/<div class="grid2" style="flex:(?:1\.75|1\.9);/, '<div class="grid2" style="flex:0 0 auto;').replace(/(<div class="grid2[^"]*" style=")flex:0\.82;/, "$1flex:1 1 0;max-height:none;");
+    return pg;
+  }
+  function pksCover(pg, u) {
+    var drop = [];
+    if (!u.letters) drop.push('<div class="learn-lab">Letters</div>', '<div class="learn-lab">Little letters</div>', '<div class="learn-lab">I know my BIG letters!</div>');
+    if (!u.numbers) drop.push('<div class="learn-lab">Numbers</div>');
+    if (!u.shapes) drop.push('<div class="learn-lab">Shapes</div>');
+    if (!u.colors) drop.push('<div class="learn-lab">Colors</div>');
+    if (!u.animals) drop.push('<div class="learn-lab">My Animal Friends</div>');
+    return pksDropLines(pg, drop);
+  }
+  function pksGuide(h, u, name) {
+    var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
+    var drop = [];
+    if (!u.letters) drop.push('<div class="p-tlab">🔤 ', '<span class="p-name">Letter of the Day</span>');
+    if (!u.numbers) drop.push('<div class="p-tlab">🔢 ', '<span class="p-name">Number of the Day</span>');
+    if (!u.shapes) drop.push('<div class="p-tlab">⭐ ');
+    if (!u.colors) drop.push('<div class="p-tlab">🎨 ');
+    if (!u.shapes && !u.colors) drop.push('<span class="p-name">Shape &amp; Color</span>');
+    if (!u.animals) drop.push(/<div class="p-tlab">[^<]* Animals<\/div>/);
+    var a = h.indexOf('<div class="page-label">Parent Guide'), b = h.indexOf('<div class="page-label">', a + 10); if (a < 0) return h; if (b < 0) b = h.length;
+    var pg = pksDropLines(h.slice(a, b), drop);
+    var on = PKS_UNITS.filter(function (x) { return u[x.key]; }), off = PKS_UNITS.filter(function (x) { return !u[x.key]; });
+    var note = '  <div class="p-banner pks-note" style="background:#fff4e6;border-color:#f6cfa0;color:#7a3d0c;"><strong>🌱 These pages come from ' + esc(name) + '’s units.</strong> On now: ' +
+      on.map(function (x) { return x.name; }).join(", ") + '.' + (off.length ? ' Waiting: ' + off.map(function (x) { return x.name + " (" + x.box + ")"; }).join(", ") +
+      '. A waiting box joins the page by itself the next time the notebook is built after its unit is started for ' + esc(name) + ' on the Units tab.' : ' Every box is on the page.') + '</div>\n';
+    var k = pg.indexOf('  <div>\n    <div class="slabel">This week'); if (k < 0) k = pg.indexOf('  <div class="p-sec">');
+    if (k >= 0) pg = pg.slice(0, k) + note + pg.slice(k);
+    return h.slice(0, a) + pg + h.slice(b);
+  }
+  function pksPages(h, label, fn) {
+    var parts = h.split('<div class="page-label">' + label);
+    for (var i = 1; i < parts.length; i++) {
+      var e = parts[i].indexOf('<div class="page-label">'), body = e < 0 ? parts[i] : parts[i].slice(0, e);
+      parts[i] = fn(body) + (e < 0 ? "" : parts[i].slice(e));
+    }
+    return parts.join('<div class="page-label">' + label);
+  }
+  function pksTrim(kid, ctx, out, sp) {
+    if (!out || typeof out.student !== "string") return out;
+    if (!sp || !sp.units) {
+      // still on the Starter with nothing on: the "Nothing to print" page says how the daily pages start
+      var st = sp ? null : pksState(kid, ctx);
+      if (st && !st.on && out.student.indexOf("Nothing to print yet this week.<br><br>") >= 0) return Object.assign({}, out, { student: out.student.replace("Nothing to print yet this week.<br><br>",
+        "Nothing to print yet this week.<br><br><b>🌱 Daily pages start by themselves</b> once a unit is on: start Letters, Numbers, Shapes or Colors on the Units tab, and each one adds its own box to a daily page.<br><br>") });
+      return out;
+    }
+    var u = sp.units;
+    if (u.letters && u.numbers && u.shapes && u.colors && u.animals) return out;
+    var name = String((ctx && (ctx.kidName || ctx.nbKidName)) || "").trim() || "your child";
+    var s = pksPages(out.student, "Daily Page — ", function (pg) { return pksDaily(pg, u); });
+    s = pksPages(s, "Cover — ", function (pg) { return pksCover(pg, u); });
+    var o = Object.assign({}, out, { student: s, parent: typeof out.parent === "string" ? pksGuide(out.parent, u, name) : out.parent });
+    if (!u.letters) delete o.letterCursor;
+    if (!u.numbers) delete o.numberCursor;
+    return o;
+  }
+  // PKSTART_END
 
   // NBNAME_START — the name a kid's OWN look prints can be changed (her ask 2026-11-10: "can we also have the option on
   // notebooks for caleb 3d and julian to edit the name, so 3d will be David in his notebook"). The data-driven looks already
@@ -13024,7 +13196,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var juLike = !!sp;
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
+    if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
     var out = g.build(ctx);
+    if (typeof pksTrim === "function") out = pksTrim(kid, ctx, out, sp);   // PKSTART: only the boxes whose unit is on
     if (typeof ugAppend === "function") out = ugAppend(ctx, out);   // UNITGAME
     out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
     out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
@@ -13538,6 +13712,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     themes: NB_THEMES,                  // PREKTHEME: notebook looks any kid can be given (Family record notebookTheme)
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
+    startUnits: pkStartInfo,            // 🌱 PKSTART: a new Pre-K / K child's daily notebook and which of its units are on
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
     prekLevels: PK_LEVELS,
     generate: generate,
