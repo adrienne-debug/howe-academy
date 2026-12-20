@@ -510,9 +510,14 @@
     rabbit: "🐰", duck: "🦆", fish: "🐟", owl: "🦉", fox: "🦊",
     // ANIMALSPATH (Andrew 2026-12-18, the Animals Path's More animals stage): its animals that had no picture here get one, so
     // the animal of the day never prints the look's fallback (a dinosaur) for "Sheep". Same pictures as index.html ANP_PIC.
-    // Names only — no page changes. (Penguin, Turtle, Whale, Shark and Deer still print the fallback, as before: his pick.)
+    // Names only — no page changes.
     sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
-    butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
+    butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜",
+    // ANIMALPICS (Andrew 2026-12-18, "could you get all of them started and fixed, please?"): the last five of the first 17 animal
+    // names had no picture here, so on their day the animal of the day printed the look's fallback — a dinosaur beside the word
+    // "Penguin". Now every animal in the Animals Path's two name stages has its own picture, the same one the drill shows
+    // (index.html MAST_ANIMAL_EMOJI). A look's own picture for a name still wins. Test: test_animal_pics.js.
+    penguin: "🐧", turtle: "🐢", whale: "🐳", shark: "🦈", deer: "🦌"
   };
 
   // PK_NUMFIT_START — the Number of the Day card stays on the page for the big numbers (Andrew's "go ahead" 2026-12-18, after the
