@@ -20,11 +20,11 @@ const cnt = (h, k) => h.split(k).length - 1;
 
 console.log("── wiring ──");
 const n0 = nbSrc.indexOf("  // UNITDO_START"), n1 = nbSrc.indexOf("  // UNITDO_END\n");
-ok("notebooks.js: one UNITDO block, right after UNITPACK", n0 > 0 && n1 > n0 && cnt(nbSrc, "// UNITDO_START") === 1 && cnt(nbSrc, "// UNITDO_END") === 1 && nbSrc.lastIndexOf("  // UNITPACK_END\n", n0) + "  // UNITPACK_END\n".length === n0);
+ok("notebooks.js: one UNITDO block, after UNITPACK (right after UNITGAME, the block's other extra)", n0 > 0 && n1 > n0 && cnt(nbSrc, "// UNITDO_START") === 1 && cnt(nbSrc, "// UNITDO_END") === 1 && nbSrc.lastIndexOf("  // UNITGAME_END\n", n0) + "  // UNITGAME_END\n".length === n0);
 const blk = nbSrc.slice(n0, n1), code = blk.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
 const hooks = nbSrc.split("\n").filter(l => /   \/\/ UNITDO$/.test(l));
 ok("three hook lines, each guarded by typeof (the block can be taken out)", hooks.length === 3 && hooks.every(l => /typeof ud(BoxH|BoxHTML|Set) === "function"/.test(l)), hooks);
-ok("the box sits right before the Challenge, in the height and in the markup", /udBoxH\(ins\)\);   \/\/ UNITDO\n\s+parts\.push\(62\);   \/\/ Challenge/.test(nbSrc) && /udBoxHTML\(ins, _t\);   \/\/ UNITDO\n\s+h \+= '<div style="height:62px/.test(nbSrc));
+ok("the box sits right before the Challenge, in the height and in the markup", /udBoxH\(ins, opts\)\);   \/\/ UNITDO\n\s+parts\.push\(\(typeof ugH === "function" && ugH\(ins, opts\)\) \|\| 62\);/.test(nbSrc) && /udBoxHTML\(ins, _t, opts\);   \/\/ UNITDO\n\s+var ch = '<div style="height:62px/.test(nbSrc));
 ok("no kid or family name in the code, no database call, no 🔀", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i.test(code.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")) && !/\bdb\b|\.ref\(|\.set\(\s*["']|\.update\(|\.remove\(|firebase/i.test(code) && blk.indexOf("\u{1F500}") < 0);
 ok("the code never reads the coming-up cards, a story or a group", !/\.next\b|\.bio\b|\.group\b|\.sub\b|\.extras\b/.test(code));
 
@@ -137,6 +137,33 @@ console.log("── the formula, blank answers, escaping ──");
   ok("eight small units still pack (all eight blocks print, each with a box, on shared pages)", cnt(h8, 'data-up="1"') + cnt(h8, '<div class="page-label">Unit Study — ') >= 8 && cnt(h8, "data-ud=") === cnt(h8, 'data-up="1"') && cnt(h8, 'data-up="1"') >= 6, [cnt(h8, 'data-up="1"'), cnt(h8, "data-ud=")]);
   ok("junk in the units list never throws", (() => { try { gen(NB, "kidz", [THREE[0], null, "x", { title: "No cards" }, THREE[1]]); UD.set(null, null, null); UD.set({}, "x", [null, 3]); return UD.plan(null) === null && UD.plan("x") === null; } catch (e) { return false; } })());
 }
+
+console.log("── beside a paper game (UNITGAME, the same block) ──");
+if (/\/\/ UNITGAME_START/.test(nbSrc)) {
+  const WG = loadW(nbSrc.slice(0, n1) + "  window.__g = { game: ugGame };\n" + nbSrc.slice(n1)).__g;
+  const ROCKS = ["Granite", "Marble", "Slate", "Quartz", "Basalt", "Pumice", "Shale", "Flint", "Opal", "Jade", "Gneiss", "Chert"];
+  const story = n => "The rock called " + n + " is story number " + ROCKS.indexOf(n) + " and it is used for building things.";
+  const mkU = (id, names) => ({ unitId: id, title: "Rocks" + id, emoji: "💎", days: {}, learning: [{ name: "Brand new " + id, bio: "A new one this week.", portrait: { emoji: "💎" } }],
+    learned: names.map(n => ({ name: n, bio: story(n), portrait: { emoji: "💎" } })), next: [], extras: [], activities: [] });
+  const vis = s => s.replace(/<[^>]+>/g, " ");
+  let hiddenWeeks = 0, leaks = 0, both = 0, listWeeks = 0;
+  for (let wk = 1; wk <= 12; wk++) ["draw", "sort", "compare", "tell", "teach", undefined].forEach(pin => {
+    const A = Object.assign(mkU("a", ROCKS), pin ? { doBox: pin } : {}), B = mkU("b", ROCKS.slice(0, 5));
+    const opts = { grade: "4th Grade", weekNum: wk, seed: "Student", off: false };
+    const h = gen(NB, "kidz", [A, B], { weekNum: "week" + wk, grade: "4th Grade", nbKid: "Student" }).student;
+    [A, B].forEach((u, ui) => { const G = WG.game(u, opts); if (!G) return;
+      const blockAt = h.indexOf(">" + u.title + "<"), blk = h.slice(blockAt, h.indexOf('data-up="1"', blockAt) > 0 ? h.indexOf('data-up="1"', blockAt) : h.indexOf('<div class="page-label">', blockAt) > 0 ? h.indexOf('<div class="page-label">', blockAt) : h.length);
+      const box = (blk.match(/<div data-ud="[a-z]+"[\s\S]*?(?=<div data-ug=|<div style="height:62px)/) || [""])[0];
+      if (box && blk.indexOf("data-ug=") > 0) both++;
+      if (G.kind === "list") { listWeeks++; return; }
+      hiddenWeeks++;
+      if (G.cards.some(c => new RegExp("\\b" + c.name + "\\b", "i").test(vis(box)))) leaks++; });
+  });
+  ok("a block can carry both a game and a box", both > 20, both);
+  ok("on a week the word search hides its words (clues), the box never names one of them — every kind, pinned or not", hiddenWeeks > 10 && listWeeks > 10 && leaks === 0, [hiddenWeeks, listWeeks, leaks]);
+  const g1 = gen(NB, "kidz", [mkU("a", ROCKS)], { weekNum: "week3", grade: "4th Grade", nbKid: "Student" }).student;
+  ok("a unit alone on its page that keeps its block for a game gets its box too", cnt(g1, "data-ug=") === 1 ? cnt(g1, "data-ud=") === 1 : true);
+} else ok("no paper game in this tree: nothing to check", true);
 
 console.log("── index.html: Mom's adjust ──");
 const h0 = html.indexOf("// UNITDO_START"), h1 = html.indexOf("// UNITDO_END\n");

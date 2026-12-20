@@ -515,6 +515,23 @@
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
   };
 
+  // PK_NUMFIT_START — the Number of the Day card stays on the page for the big numbers (Andrew's "go ahead" 2026-12-18, after the
+  // page-fit audit of the Pre-K / K notebooks: "pages are a fixed size, so anything too tall gets cut off without warning"). Past
+  // 20 the count row is the numeral, the tens tiles (five to a row), the ones frame and — beside them — the words with the
+  // number's row of the hundred chart. That was sized for two tens: 21–29 need 341 px, exactly the card's inside width when the
+  // page's two columns are equal, and every ten more adds 38 px. So from the 30s on the page's two columns went lopsided (the
+  // letter card squeezed, its "Circle every …" row losing its last circle), and on a wide-letter day the number card and the
+  // Shape & Color card ran 5–20 px past the right edge (measured 2026-12-18 on every look: 26–29 on the space look, 56, 67–69,
+  // 73–78, 82–84, 95 with short names; the Numbers 21–100 pack sends kids there).
+  // Now, past 20, the words and the hundred-chart row go UNDER the tiles, the full width of the card — same words, same tiles,
+  // same chart row, nothing smaller, and the same row every day from 21 to 100. 1–20 (the ten-frames) are byte for byte as before;
+  // cut this block out and every notebook is the old one. Test: test_prek_num_fit.js.
+  // the words and the chart row as their own block under the count row (the row then ends after the ones frame)
+  function pknfBelow(lab) {
+    return '        </div>\n        <div class="lab pknf-lab" style="font-size:11px;font-weight:800;color:var(--ink);margin-top:3px;">' + lab + '</div>\n';
+  }
+  // PK_NUMFIT_END
+
   // Plain string (NOT a template with ${…}) so CSS braces stay literal.
   // PK_DAILYFIT_START — three Pre-K daily-page fit problems found by measuring (her "Yes, fix them" 2026-11-24: one clean-up that
   // makes each fit, measured across every look and switch setting, without changing a page that fits today). Each change below
@@ -1156,6 +1173,7 @@
     for (var hc = rowStart; hc < rowStart + 10; hc++) strip += '<span class="hc-cell' + (hc === n ? ' on' : '') + '">' + hc + '</span>';
     lab = '<span style="display:block;">' + tens + (tens === 1 ? ' ten' : ' tens') + (ones ? ' and ' + ones + (ones === 1 ? ' one' : ' ones') : '') + ' · count by tens, then trace ➜</span>' +
       '<span class="hc-strip">' + strip + '</span>';
+    if (typeof pknfBelow === "function") return { ani: ani, lab: lab, wide: pknfBelow(lab) };   // PK_NUMFIT: past 20 the words go under the tiles
     return { ani: ani, lab: lab };
   }
   // JU_NUMBERS_AHEAD_END
@@ -2120,7 +2138,8 @@
       '        <div class="count-row" style="align-items:center;gap:12px;margin:2px 0 0;flex-wrap:nowrap;">\n' +
       '          <span class="nt-disp" style="font-size:42px;color:var(--ju-green);' + (String(number).length > 1 ? 'letter-spacing:-0.05em;' : '') + '">' + number + '</span>\n' +
       '          ' + countAni + '\n' +
-      '          <span class="lab" style="font-size:11px;font-weight:800;color:var(--ink);flex:1;min-width:0;">' + countVis.lab + '</span>\n        </div>\n' +
+      (countVis.wide ? countVis.wide :   // PK_NUMFIT: past 20 the words and the chart row go under the tiles
+      '          <span class="lab" style="font-size:11px;font-weight:800;color:var(--ink);flex:1;min-width:0;">' + countVis.lab + '</span>\n        </div>\n') +
       // Multi-digit numbers: repeat(3) ran the digits together ("111111" — Adrienne:
       // "the eleven graphic has the ones very far apart, doesn't work"). Group the
       // copies with a space and tighten the digit spacing so each "11" reads as one
@@ -8127,14 +8146,14 @@ ${extraStrip || ""}
   // the "This week we will" list inside a block: its height and its markup (nothing without the week list's code)
   var upWeekH = function () { return 0; }, upWeekHTML = function () { return ""; };
   upWeekH = function (ins) { return uwRowsOf(ins).length ? uwBlockH(ins) : 0; }; upWeekHTML = uwBlockHTML;   // UNITWEEK
-  function upBlockH(ins) {
+  function upBlockH(ins, opts) {
     var L = upLearn(ins), ex = upExtras(ins), cards = upHasCards(ins), parts = [];
     if (upWeekH(ins)) parts.push(upWeekH(ins));
     if (cards) {
       parts.push(L.length ? upCardsH(L) : 14);
       if (ex.length) parts.push(16 + Math.ceil(ex.length / 2) * 14);
-      if (typeof udBoxH === "function" && udBoxH(ins)) parts.push(udBoxH(ins));   // UNITDO
-      parts.push(62);   // Challenge
+      if (typeof udBoxH === "function" && udBoxH(ins, opts)) parts.push(udBoxH(ins, opts));   // UNITDO
+      parts.push((typeof ugH === "function" && ugH(ins, opts)) || 62);   // UNITGAME: the game holds the Challenge beside its grid · else the Challenge alone
     } else parts.push(22 + 120 + 16);   // "My page"
     return 3 + 32 + ((ins.learned || []).length + (ins.next || []).length ? 16 : 0) + 17 + parts.reduce(function (a, b) { return a + b; }, 0) + 7 * (parts.length - 1);
   }
@@ -8142,7 +8161,7 @@ ${extraStrip || ""}
     if (p && p.img) return '<img src="' + upEsc(p.img) + '" style="width:40px;height:40px;flex-shrink:0;object-fit:cover;border-radius:7px;border:1.5px solid ' + GL + ';box-sizing:border-box">';
     return '<div style="width:40px;height:40px;flex-shrink:0;border-radius:7px;border:1.5px solid ' + GL + ';background:' + GP + ';display:flex;align-items:center;justify-content:center;font-size:20px;box-sizing:border-box">' + ((p && p.emoji) || emoji) + '</div>';
   }
-  function upBlockHTML(ins, theme) {
+  function upBlockHTML(ins, theme, opts) {
     var esc = upEsc, _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, GOLD = _t.GOLD, CREAM = _t.CREAM, EXTRA = _t.EXTRA, INK = "#1c1c1e", MUT = "#6b7280";
     var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", mono = "font-family:'DM Mono',monospace;", serif = "font-family:'Fraunces',serif;";
     var emoji = ins.emoji || "📘", title = ins.title || "Unit Study", L = upLearn(ins), ex = upExtras(ins), cards = upHasCards(ins);
@@ -8176,9 +8195,10 @@ ${extraStrip || ""}
         ex.forEach(function (e) { h += '<div style="min-width:0;font-size:9.5px;line-height:14px;color:' + INK + ';' + one + '">' + (e.year ? '<span style="font-weight:800;color:' + GM + '">' + esc(e.year) + '</span> ' : '') + '<span style="font-weight:700">' + esc(e.name) + '</span>' + (e.text ? ' <span style="color:' + MUT + '">— ' + esc(e.text) + '</span>' : '') + '</div>'; });
         h += '</div></div>';
       }
-      if (typeof udBoxHTML === "function") h += udBoxHTML(ins, _t);   // UNITDO
-      h += '<div style="height:62px;box-sizing:border-box;border:1.5px dashed ' + GOLD + ';border-radius:9px;padding:5px 12px 0;background:' + CREAM + '"><div style="font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">🎯 Challenge</b> &nbsp;Tell someone one fact about each. Write your favorite:</div>' +
+      if (typeof udBoxHTML === "function") h += udBoxHTML(ins, _t, opts);   // UNITDO
+      var ch = '<div style="height:62px;box-sizing:border-box;border:1.5px dashed ' + GOLD + ';border-radius:9px;padding:5px 12px 0;background:' + CREAM + '"><div style="font-size:10.5px;line-height:14px;color:' + INK + ';' + one + '"><b style="' + serif + 'color:' + GD + '">🎯 Challenge</b> &nbsp;Tell someone one fact about each. Write your favorite:</div>' +
         '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>';
+      h += ((typeof ugHTML === "function") && ugHTML(ins, _t, opts, ch)) || ch;   // UNITGAME: the game holds the Challenge beside its grid
     } else {
       h += '<div style="' + serif + 'font-size:14px;font-weight:700;color:' + GD + ';line-height:22px;' + one + '">✏️ My page</div>' +
         '<div style="height:120px;box-sizing:border-box;border:2px dashed ' + GM + ';border-radius:10px"></div>' +
@@ -8195,15 +8215,15 @@ ${extraStrip || ""}
     });
     return pages;
   }
-  function upSharedPage(list, weekNum, theme, n, tot) {
+  function upSharedPage(list, weekNum, theme, n, tot, opts) {
     var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GOLD = _t.GOLD;
     return '<div class="page-label">Unit Studies — Week ' + upEsc(weekNum) + ' (' + n + '/' + tot + ')</div>\n<div class="page">\n' +
       '<div style="background:' + GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
-      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + GL + ';opacity:0.85;margin-bottom:3px">' + list.length + ' units on this page</div>' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + GL + ';opacity:0.85;margin-bottom:3px">' + (list.length === 1 ? 'This week' : list.length + ' units on this page') + '</div>' +
       '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">📚 Unit Studies</div></div>' +
       '<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:600;color:' + GOLD + '">Week ' + upEsc(weekNum) + '</div></div>' +
       '<div style="height:5px;flex-shrink:0;background:repeating-linear-gradient(90deg,' + GM + ' 0,' + GM + ' 18px,' + GOLD + ' 18px,' + GOLD + ' 22px,' + GM + ' 22px,' + GM + ' 40px)"></div>' +
-      '<div style="padding:14px 40px;flex:1;display:flex;flex-direction:column;gap:' + UP_GAP + 'px;overflow:hidden">' + list.map(function (ins) { return upBlockHTML(ins, _t); }).join("") + '</div>\n</div>';
+      '<div style="padding:14px 40px;flex:1;display:flex;flex-direction:column;gap:' + UP_GAP + 'px;overflow:hidden">' + list.map(function (ins) { return upBlockHTML(ins, _t, opts); }).join("") + '</div>\n</div>';
   }
   function upSharedTag(ctx, list, page) {
     if (!ctx || !ctx.nbPageTags) return page;
@@ -8215,7 +8235,10 @@ ${extraStrip || ""}
     } catch (e) { return page; }
   }
   // every unit page of the notebook, tagged (the one call each generator makes)
-  function unitPackPages(ctx, weekNum, theme) {
+  function unitPackPages(ctx, weekNum, theme, grade) {
+    // what a block's extras need to know: the kid's grade (the Notebook tab's or the family's, else this notebook's own), the week, a seed
+    var opts = { grade: (ctx && (ctx.grade || ctx.nbGrade)) || grade || "", weekNum: parseInt(String(weekNum == null ? "" : weekNum).replace(/\D/g, ""), 10) || 0,
+      seed: (ctx && (ctx.nbKid || ctx.kidName || ctx.nbKidName)) || "", off: !!(ctx && ctx.unitGames && ctx.unitGames.off) };
     var units = ((ctx && ctx.units) || []), today = function () {
       var out = []; units.forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, theme)).forEach(function (p) { out.push(p); }); }); return out;
     };
@@ -8226,22 +8249,172 @@ ${extraStrip || ""}
         if (!ins || typeof ins !== "object") return { ins: ins, all: [], cover: [], main: [], rest: [], ok: false };
         var all = unitInsertPages(ins, weekNum, theme);
         var nMain = unitInsertPages(Object.assign({}, ins, { cover: null, keep: null, us: null, activities: [], activity: null }), weekNum, theme).length;
-        var c = ins.cover ? 1 : 0, h = nMain ? upBlockH(ins) : 0;
+        var c = ins.cover ? 1 : 0, h = nMain ? upBlockH(ins, opts) : 0;
         return { ins: ins, all: all, cover: all.slice(0, c), main: all.slice(c, c + nMain), rest: all.slice(c + nMain), h: h, ok: nMain > 0 && all.length >= c + nMain && h <= UP_ROOM };
       });
       var can = U.filter(function (u) { return u.ok; });
       var pages = upPack(can.map(function (u) { return u.h; }), UP_ROOM).map(function (ix) { return ix.map(function (i) { return can[i]; }); });
       // a block alone on its page prints today's page instead when that is one page; a two-page insert stays a block (one page)
-      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1) { pg[0].ok = false; return false; } return true; });
-      if (!pages.some(function (pg) { return pg.length > 1; })) return today();
+      var game = function () { return false; };   // a block that carries a game is worth its page even alone
+      if (typeof ugH === "function") game = function (u) { return ugH(u.ins, opts) > 0; };   // UNITGAME
+      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1 && !game(pg[0])) { pg[0].ok = false; return false; } return true; });
+      if (!pages.some(function (pg) { return pg.length > 1 || game(pg[0]); })) return today();
       var out = [];
       U.forEach(function (u) { nbTagUnit(ctx, u.ins, u.cover).forEach(function (p) { out.push(p); }); });
-      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, upSharedPage(list, weekNum, theme, i + 1, pages.length)) : nbTagUnit(ctx, list[0], [upSharedPage(list, weekNum, theme, i + 1, pages.length)])[0]); });
+      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, upSharedPage(list, weekNum, theme, i + 1, pages.length, opts)) : nbTagUnit(ctx, list[0], [upSharedPage(list, weekNum, theme, i + 1, pages.length, opts)])[0]); });
       U.forEach(function (u) { nbTagUnit(ctx, u.ins, (u.ok ? [] : u.main).concat(u.rest)).forEach(function (p) { out.push(p); }); });
       return out;
     } catch (e) { return today(); }
   }
   // UNITPACK_END
+  // UNITGAME_START — 🔎 a small paper game inside each unit's block, first game: the word search (Andrew's ask 2026-12-18: "take
+  // maybe a few of the ones that they've recently learned in units and turn it into, say, something like a word search, which would
+  // be age appropriate for whichever age … Little games like that could be in notebooks … it's different practice than what's in,
+  // say, the games on the app and the drills"; "my older kids still like word searches … it definitely needs to have some harder
+  // things too, but it shouldn't be too hard"; "the builder picks games, but mom can go in and adjust"; "I want them all").
+  // This is the game slot every later game shares (ugGame picks one; UG_KINDS is where the next ones join) and the word search:
+  //   · the words: the unit's cards the kid has LEARNED in the drill, the latest first, then this week's cards whose stories are on
+  //     the same block — never a card still to come (his rule 2026-12-18: the notebook does not run ahead of the drill). A name
+  //     that is not plain letters, or does not fit the grid, is left out; under three words → no game, the block is as it was.
+  //   · by grade (UG_LEVELS): 1st–2nd an 8×8 grid, 5 words, across and down · 3rd–5th 10×10, 6 words, diagonals too · 6th and
+  //     up 12×12, 8 words, backwards too. Pre-K and K, or no grade known → no word search (their games come next).
+  //   · three kinds, harder each step, and the builder turns them week by week (ugKind): the word list · a picture list (only
+  //     when every word's card has its own picture) — the kid must remember the name first · a clue list (3rd grade and up, only
+  //     when every word's card has a story and no two clues read the same): the card's story with its name blanked out.
+  //   · the same kid, unit and week always make the same puzzle (seeded), so a reprint and the tablet copy match the paper.
+  //   · the block's Challenge moves beside the grid, under the list, so the game costs the block little height.
+  //   · the fill letters are checked so no rude word is spelled by accident (UG_BAD), and the answers (each word circled on a small
+  //     grid) print on one page at the end of the PARENT guide — never in the kid's notebook.
+  // ctx.unitGames = { off: true } switches every game off (the hook Mom's adjust screen will write to; nothing sets it yet).
+  // Nothing is stored and nothing is read but the inserts the app already hands over. No game → the block is UNITPACK's, byte for byte.
+  var UG_LEVELS = [   // from: the first grade it serves (1 = 1st)
+    { from: 6, size: 12, n: 8, cell: 17, dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]], say: "Words go across, down and diagonally, forwards or backwards." },
+    { from: 3, size: 10, n: 6, cell: 18, dirs: [[0, 1], [1, 0], [1, 1], [-1, 1]], say: "Words go across, down and diagonally." },
+    { from: 1, size: 8, n: 5, cell: 20, dirs: [[0, 1], [1, 0]], say: "Words go across and down." }];
+  var UG_BAD = ["ASS", "SEX", "FUCK", "SHIT", "DAMN", "HELL", "CRAP", "PISS", "DICK", "COCK", "CUNT", "TIT", "FAG", "NIG", "SLUT", "BUTT", "POOP", "PEE", "KKK", "GOD", "DIE", "KILL", "DEAD", "HATE", "DUMB", "FAT", "UGLY", "STUPID", "BOOB", "ANUS", "PORN", "RAPE", "DRUG", "BEER", "GUN"];
+  var _ugPrinted = [];   // the games this build put on a page (for the parent guide's answers)
+  function ugRand(seed) {   // a small seeded generator (the same seed → the same puzzle)
+    var h = 2166136261, i; seed = String(seed);
+    for (i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () { h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function ugLevel(grade) {   // "4th Grade" → its level; Pre-K, K, no grade → null
+    var m = /^\s*(\d{1,2})(?!\d)/.exec(String(grade == null ? "" : grade)), n = m ? parseInt(m[1], 10) : 0, i; if (n < 1 || n > 12) return null; for (i = 0; i < UG_LEVELS.length; i++) if (n >= UG_LEVELS[i].from) return UG_LEVELS[i]; return null; }
+  // the cards a game may use: learned (latest first), then this week's; each { name, word (capitals, no spaces), bio, img }
+  function ugCards(ins, size) {
+    var seen = {}, out = [];
+    (ins.learned || []).slice().reverse().concat(ins.learning || []).forEach(function (m) {
+      var name = String((m && m.name) || "").trim(); if (!/^[A-Za-z][A-Za-z' .-]*$/.test(name)) return;
+      var w = name.toUpperCase().replace(/[^A-Z]/g, ""); if (w.length < 3 || w.length > size || seen[w]) return;
+      if (Object.keys(seen).some(function (k) { return k.indexOf(w) >= 0 || w.indexOf(k) >= 0; })) return;   // one word inside another would be found twice
+      seen[w] = 1; out.push({ name: name, word: w, bio: String((m && m.bio) || "").trim(), img: (m && m.portrait && m.portrait.img) || "" });
+    });
+    return out;
+  }
+  // a card's story as a clue: its name (each word of three letters or more) blanked out, one line's worth
+  function ugClue(c) {
+    var s = c.bio; c.name.split(/[^A-Za-z]+/).filter(function (p) { return p.length >= 3; }).forEach(function (p) { s = s.replace(new RegExp("\\b" + p + "(s|es)?\\b", "gi"), "_____"); });
+    s = s.replace(/\s+/g, " ").replace(/(_____ ?)+/g, "_____ ").replace(/_____ (?=[,.;:!?])/g, "_____").trim();
+    if (s.length > 96) { s = s.slice(0, 96); s = s.slice(0, Math.max(40, s.lastIndexOf(" "))) + "…"; }
+    return s;
+  }
+  var UG_KINDS = ["list", "pics", "clues"];
+  function ugKind(cards, lvl, turn) {   // the kinds this set of cards can carry, turned week by week
+    var can = ["list"];
+    if (cards.every(function (c) { return c.img; })) can.push("pics");
+    var clues = cards.map(ugClue);   // every clue must say something, and no two may read the same
+    if (lvl.from >= 3 && cards.every(function (c, i) { return c.bio.length >= 20 && clues[i].replace(/_/g, "").length >= 15 && clues.indexOf(clues[i]) === i; })) can.push("clues");
+    return can[((turn % can.length) + can.length) % can.length];
+  }
+  function ugLines(g) {   // every row, column and diagonal as text, to look for a word
+    var n = g.length, out = [], r, c, s, d;
+    for (r = 0; r < n; r++) out.push(g[r].join(""));
+    for (c = 0; c < n; c++) { s = ""; for (r = 0; r < n; r++) s += g[r][c]; out.push(s); }
+    for (d = -(n - 1); d < n; d++) { s = ""; var t = ""; for (r = 0; r < n; r++) { if (r + d >= 0 && r + d < n) { s += g[r][r + d]; t += g[r][n - 1 - (r + d)]; } } out.push(s); out.push(t); }
+    return out.concat(out.map(function (x) { return x.split("").reverse().join(""); }));
+  }
+  // place the words (longest first), then fill; null when a word cannot be placed
+  function ugGrid(words, lvl, rnd) {
+    var n = lvl.size, g = [], r, c, at = [], i, ok;
+    for (r = 0; r < n; r++) { g.push([]); for (c = 0; c < n; c++) g[r].push(""); }
+    var order = words.slice().sort(function (a, b) { return b.length - a.length || (a < b ? -1 : 1); });
+    for (i = 0; i < order.length; i++) {
+      var w = order[i], placed = false, tries;
+      for (tries = 0; tries < 300 && !placed; tries++) {
+        var d = lvl.dirs[Math.floor(rnd() * lvl.dirs.length)], r0 = Math.floor(rnd() * n), c0 = Math.floor(rnd() * n), r1 = r0 + d[0] * (w.length - 1), c1 = c0 + d[1] * (w.length - 1), k;
+        if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+        ok = true; for (k = 0; k < w.length && ok; k++) { var ch = g[r0 + d[0] * k][c0 + d[1] * k]; if (ch && ch !== w[k]) ok = false; }
+        if (!ok) continue;
+        for (k = 0; k < w.length; k++) g[r0 + d[0] * k][c0 + d[1] * k] = w[k];
+        at.push({ word: w, r: r0, c: c0, d: d }); placed = true;
+      }
+      if (!placed) return null;
+    }
+    var pool = "AAABCDEEEFGHIILMNOOPRRSSTTUWY", fills, tryFill, bad;
+    for (tryFill = 0; tryFill < 40; tryFill++) {
+      fills = g.map(function (row) { return row.map(function (ch) { return ch || pool[Math.floor(rnd() * pool.length)]; }); });
+      var lines = ugLines(fills);
+      bad = UG_BAD.some(function (b) { return words.every(function (w) { return w.indexOf(b) < 0; }) && lines.some(function (l) { return l.indexOf(b) >= 0; }); });
+      // each word must be findable in one place only
+      if (!bad) bad = words.some(function (w) { var hits = 0; lines.forEach(function (l) { var p = l.indexOf(w); while (p >= 0) { hits++; p = l.indexOf(w, p + 1); } }); return hits !== (w === w.split("").reverse().join("") ? 2 : 1); });
+      if (!bad) return { grid: fills, at: at };
+    }
+    return null;
+  }
+  // the unit's game for this kid and week, or null: { kind, lvl, cards, grid, at, title }
+  function ugGame(ins, opts) {
+    try {
+      if (!ins || !opts || opts.off) return null;
+      var lvl = ugLevel(opts.grade); if (!lvl) return null;
+      var cards = ugCards(ins, lvl.size).slice(0, lvl.n); if (cards.length < 3) return null;
+      var key = [opts.seed || "", ins.unitId || ins.title || "", opts.weekNum || ""].join("|"), turn = (parseInt(opts.weekNum, 10) || 0) + (ugRand(String(ins.unitId || ins.title || ""))() < 0.5 ? 0 : 1);
+      var kind = ugKind(cards, lvl, turn), made = null, t;
+      for (t = 0; t < 8 && !made; t++) made = ugGrid(cards.map(function (c) { return c.word; }), lvl, ugRand(key + "|" + t));
+      if (!made) return null;
+      return { kind: kind, lvl: lvl, cards: cards, grid: made.grid, at: made.at, title: (ins.emoji || "📘") + " " + (ins.title || "Unit Study") };
+    } catch (e) { return null; }
+  }
+  function ugH(ins, opts) { var G = ugGame(ins, opts); return G ? 20 + G.lvl.size * G.lvl.cell + 3 : 0; }
+  function ugGridHTML(G, cell, INK, line, mark) {
+    var on = {}; if (mark) G.at.forEach(function (a) { for (var k = 0; k < a.word.length; k++) on[(a.r + a.d[0] * k) + "," + (a.c + a.d[1] * k)] = 1; });
+    return '<div style="flex-shrink:0;display:grid;grid-template-columns:repeat(' + G.lvl.size + ',' + cell + 'px);grid-auto-rows:' + cell + 'px;border:1.5px solid ' + line + ';border-radius:6px;overflow:hidden;font-family:\'DM Mono\',monospace;font-size:' + Math.round(cell * 0.62) + 'px;font-weight:500;color:' + INK + ';text-align:center;line-height:' + cell + 'px">' +
+      G.grid.map(function (row, r) { return row.map(function (ch, c) { return '<span' + (mark ? (on[r + "," + c] ? ' style="background:' + mark + ';font-weight:800"' : ' style="color:#9ca3af"') : '') + '>' + ch + '</span>'; }).join(""); }).join("") + '</div>';
+  }
+  function ugHTML(ins, theme, opts, challenge) {
+    var G = ugGame(ins, opts); if (!G) return "";
+    _ugPrinted.push(G);
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, INK = "#1c1c1e", MUT = "#6b7280", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", n = G.cards.length;
+    var ask = G.kind === "pics" ? "Name each picture, then find its word." : G.kind === "clues" ? "Work out each clue, then find the word." : "Find these " + n + " words.";
+    var squash = G.cards.some(function (c) { return /[^A-Za-z]/.test(c.name); }) ? " A name with two words is written as one." : "";
+    var box = '<span style="display:inline-block;width:10px;height:10px;border:1.5px solid ' + GM + ';border-radius:2.5px;flex-shrink:0;box-sizing:border-box"></span>', list;
+    if (G.kind === "pics") list = '<div style="display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start">' + G.cards.map(function (c) {
+      return '<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><img src="' + upEsc(c.img) + '" style="width:44px;height:44px;object-fit:cover;border-radius:7px;border:1.5px solid ' + GL + ';box-sizing:border-box">' + box + '</div>'; }).join("") + '</div>';
+    else if (G.kind === "clues") list = '<div style="display:flex;flex-direction:column">' + G.cards.map(function (c, i) {
+      return '<div style="display:flex;align-items:center;gap:6px;height:15px;font-size:9.5px;line-height:15px;color:' + INK + '">' + box + '<span style="flex:1;min-width:0;' + one + '"><b style="color:' + GM + '">' + (i + 1) + '.</b> ' + upEsc(ugClue(c)) + '</span></div>'; }).join("") + '</div>';
+    else list = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-content:start">' + G.cards.map(function (c) {
+      return '<div style="display:flex;align-items:center;gap:6px;height:17px;min-width:0;font-size:10.5px;font-weight:700;line-height:17px;color:' + INK + '">' + box + '<span style="flex:1;min-width:0;' + one + '">' + upEsc(c.name) + '</span></div>'; }).join("") + '</div>';
+    return '<div data-ug="' + G.kind + '" style="height:' + (20 + G.lvl.size * G.lvl.cell + 3) + 'px;box-sizing:border-box;overflow:hidden">' +
+      '<div style="height:20px;font-size:10.5px;line-height:16px;color:' + INK + ';' + one + '"><b style="font-family:\'Fraunces\',serif;color:' + GD + '">🔎 Word search</b> &nbsp;' + ask + ' <span style="color:' + MUT + '">' + G.lvl.say + squash + '</span></div>' +
+      '<div style="display:flex;gap:14px;align-items:flex-start">' + ugGridHTML(G, G.lvl.cell, INK, GM, "") + '<div style="flex:1;min-width:0;height:' + (G.lvl.size * G.lvl.cell + 3) + 'px;display:flex;flex-direction:column;justify-content:space-between">' + list + (challenge || '') + '</div></div></div>';
+  }
+  // the answers, one page at the end of the parent guide (generate() hands every notebook's built pages here)
+  function ugKeyPage(games, wn) {
+    var T = UNIT_INSERT_THEMES.generic || UNIT_INSERT_THEMES.julian, cells = games.slice(0, 12).map(function (G) {
+      return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(G.title) + '</div>' +
+        ugGridHTML(G, Math.floor(204 / G.lvl.size), "#1c1c1e", "#9ca3af", "#fde68a") +
+        '<div style="font-size:9px;line-height:12.5px;color:#374151;margin-top:4px">' + G.cards.map(function (c, i) { return (G.kind === "clues" ? (i + 1) + ". " : "") + upEsc(c.name); }).join(" · ") + '</div></div>'; }).join("");
+    return '<div class="page-label">Unit word searches — answers</div>\n<div class="page">\n<div style="background:' + T.GD + ';padding:14px 40px;flex-shrink:0;color:#fff"><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;opacity:0.85;margin-bottom:3px">For the grown-up · Week ' + upEsc(wn) + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;line-height:1">🔎 Unit word searches — answers</div></div>' +
+      '<div style="padding:16px 40px;flex:1;overflow:hidden"><div style="font-size:10.5px;color:#6b7280;margin-bottom:12px">Each word is shaded where it hides. The words come from cards your child has learned in the drills, and from this week\'s cards.</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:16px 22px;align-content:flex-start">' + cells + '</div></div>\n</div>';
+  }
+  function ugAppend(ctx, out) {
+    var games = _ugPrinted; _ugPrinted = [];
+    if (!games.length || !out || typeof out.parent !== "string" || !out.parent) return out;
+    var page = ugKeyPage(games, parseInt(String((ctx && ctx.weekNum) == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1), b = out.parent.lastIndexOf("</body>");
+    return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
+  }
+  // UNITGAME_END
   // UNITDO_START — ✋ a hands-on box in each unit block (Andrew's ask 2026-12-18: "Is there another way we could use or utilize those
   // units in the notebook that is helpful, that is different than, say, drills, that will also kind of help them learn in a different
   // way? … you benefit from using a notebook and benefit from using drills, and you benefit more if you use both"; the plan he was
@@ -8262,6 +8435,8 @@ ${extraStrip || ""}
   // and ins.learned — what the child is learning or has learned in the drill; never ins.next. Nothing the child must produce is
   // printed: a card's NAME and empty space, never a story, a group or an answer; nothing goes on the parent page. A Pre-K or
   // Kindergarten child (ctx.grade / ctx.nbGrade) gets the same boxes worded to say it to a grown-up; no sorting (it is all reading).
+  // Beside a paper game (UNITGAME, the same block): the box and the game both print; when the game's word list is hidden that week
+  // (pictures or clues — the child must remember the names) the box uses the unit's other cards, or is left out when there are none.
   // Every box has a fixed height (UD_H), so the block formula stays exact. udSet is called once by unitPackPages; with no call (or
   // this block taken out) a block is exactly what it was.
   var UD_KINDS = ["draw", "sort", "compare", "tell", "teach"], UD_H = { draw: 124, sort: 122, compare: 66, tell: 66, teach: 66 };
@@ -8274,10 +8449,14 @@ ${extraStrip || ""}
   }
   function udNamed(list) { return (list || []).filter(function (m) { return m && String(m.name == null ? "" : m.name).trim(); }); }
   // the box for this block: { kind, a, b, names, little } or null
-  function udPlan(ins) {
+  function udPlan(ins, opts) {
     var st = (udSeen && ins && typeof ins === "object") ? udSeen.get(ins) : null;
     if (!st || ins.doBox === "off") return null;
-    var now = udNamed(ins.learning).slice(0, 5), old = udNamed(ins.learned), pool = now.concat(old), n = pool.length;
+    // UNITGAME: on a week the block's word search hides its words (a picture list, a clue list) the box never names one of them
+    var G = (typeof ugGame === "function") ? ugGame(ins, opts) : null, hid = {};
+    if (G && G.kind !== "list") G.cards.forEach(function (c) { hid[String(c.name).trim().toLowerCase()] = 1; });
+    var free = function (m) { return !hid[String(m.name).trim().toLowerCase()]; };
+    var now = udNamed(ins.learning).slice(0, 5).filter(free), old = udNamed(ins.learned).filter(free), pool = now.concat(old), n = pool.length;
     if (!n) return null;
     var at = function (list, k) { return list[((k % list.length) + list.length) % list.length]; };
     // sorting: as many names as its two lines hold (at most 8), starting a different place each week
@@ -8293,9 +8472,9 @@ ${extraStrip || ""}
     }
     return p;
   }
-  function udBoxH(ins) { var p = udPlan(ins); return p ? UD_H[p.kind] : 0; }
-  function udBoxHTML(ins, theme) {
-    var p = udPlan(ins); if (!p) return "";
+  function udBoxH(ins, opts) { var p = udPlan(ins, opts); return p ? UD_H[p.kind] : 0; }
+  function udBoxHTML(ins, theme, opts) {
+    var p = udPlan(ins, opts); if (!p) return "";
     var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, INK = "#1c1c1e", MUT = "#6b7280";
     var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", serif = "font-family:'Fraunces',serif;";
     var nm = function (m) { return '<b style="color:' + GD + '">' + upEsc(String(m.name).trim()) + '</b>'; };
@@ -8384,7 +8563,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "moneyLife")) parts.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
     if (xpOn(ctx, "wilderness")) parts.push(nbTagXp(ctx, enPageWilderness(T, wn), "wilderness", "Wilderness Skills"));
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
-    unitPackPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // UNITPACK
+    unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
@@ -9237,7 +9416,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     if (xpOn(ctx, "moneyLife")) pages.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
     if (xpOn(ctx, "memoryCivics")) pages.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     if (xpOn(ctx, "notes")) pages.push(nbTagXp(ctx, enPageNotes(T), "notes", "Notes"));
-    unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(p); });   // UNITPACK
+    unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis, "4th Grade").forEach(function (p) { pages.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
 
     var dayAssignments = [];
@@ -11070,7 +11249,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
     if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
-    unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(p); });   // UNITPACK
+    unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy, "1st Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     days.forEach(function (day, i) {
       var dateStr = dates[day] || "";
@@ -12930,7 +13109,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (!sp && g.typeOf) ctx = Object.assign({}, ctx, { nbKid: kid });   // NBTYPE: a shared notebook is told whose it is
     var juLike = !!sp;
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
+    if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     var out = g.build(ctx);
+    if (typeof ugAppend === "function") out = ugAppend(ctx, out);   // UNITGAME
     out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
     out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page

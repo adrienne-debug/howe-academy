@@ -23707,6 +23707,7 @@ function renderMomsDay(el){
   try{ if(typeof saMomDayHtml==="function") h+=saMomDayHtml(); }catch(e){}   // ➡ STAGEAUTO: stages about to start, just started, or waiting for ➡
   try{ h+=rmWeekHTML(iso); }catch(e){}
   try{ if(typeof stayHomeHTML==="function") h+=stayHomeHTML(); }catch(e){}   // 🎯 STAYONTRACK: subjects past their goal date + the ways back
+  try{ if(typeof paMomDayHtml==="function") h+=paMomDayHtml(); }catch(e){}   // 🧮 PACKAUTO: Numbers 21–100 just started by itself
 
 
   // ── 🛒 Order day — the chosen weekday gathers low/out staples plus
@@ -37780,6 +37781,7 @@ function drillsCompletedCats(kid){
 function checkDrillsGraduation(kid,preDone){
   const pre=new Set(preDone||[]);
   try{ if(typeof saAfterDrill==="function") saAfterDrill(kid); }catch(e){}   // ➡ STAGEAUTO: the scores are saved — a ready stage with the switch on starts its next stage (never a custom-path kid)
+  try{ if(typeof paAfterDrill==="function") paAfterDrill(kid); }catch(e){}   // 🧮 PACKAUTO: every first number (1–20) is open — Numbers 21–100 starts by itself, once
   drillsCompletedCats(kid).forEach(cat=>{
     if(pre.has(cat)) return;                   // was already complete before this save
     const tid="drills_"+_bookSlug(cat);
@@ -41637,14 +41639,8 @@ function haNbContext(kid){
   let mItems=(mastery[kid]||[]);
   try{
     const kh=(typeof scHistoryFor==="function")?scHistoryFor(masteryData.history,kid):((masteryData.history&&masteryData.history[kid])||{});   // 📚 STUDYCOUNTS: study misses flag too
-    const recentKeys=Object.keys(kh).sort().reverse().slice(0,6); // ~most recent drill sessions
-    const miss={};
-    for(const dk of recentKeys){
-      let its=(kh[dk]&&kh[dk].items)||[];
-      if(!Array.isArray(its)) its=its?Object.values(its):[];
-      for(const it of its){ if(it&&(it.result==="m"||it.result==="~")) miss[it.id]=(miss[it.id]||0)+1; }
-    }
-    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:miss[it.id]||0}));
+    const miss=nbMissSince(kh);   // NBMISSRULE: until right on 3 separate drill days since the last miss (was: the 6 newest drill days)
+    mItems=mItems.map(it=>Object.assign({},it,{recentMiss:nbMissFor(kid,it,miss)}));   // NBMISSRULE: a card still in the games counts too
   }catch(e){}
   // Julian only: Mom's hand-picked slots for THIS week (see nbJuPicks). Absent = pure engine.
   let juPicks=null; try{ if(kid==="julian") juPicks=nbJuPicks(tgtWk); else if(typeof nbPlanKid==="function"&&nbPlanKid(kid)) juPicks=nbJuPicks(tgtWk,kid); }catch(e){}   // 🚜 CBPLAN: a kid whose own notebook has a planner
@@ -60314,7 +60310,13 @@ const ANP_STAGES=[
       ["Reptile","Has dry, scaly skin. Most lay eggs on land."],["Amphibian","Starts life in water, then can live on land. Smooth, wet skin."],["Insect","Has six legs and three body parts."]],"what"],
     ["Mammal or bird?",[["Dog","Mammal"],["Owl","Bird"],["Elephant","Mammal"],["Penguin","Bird"],["Whale","Mammal"],["Duck","Bird"]]],
     ["Fish, reptile or amphibian?",[["Shark","Fish"],["Turtle","Reptile"],["Frog","Amphibian"],["Snake","Reptile"]]],
-    ["All six groups",[["Butterfly","Insect"],["Cow","Mammal"],["Bee","Insect"],["Parrot","Bird"],["Ant","Insect"],["Dolphin","Mammal"]]]]}];
+    ["All six groups",[["Butterfly","Insect"],["Cow","Mammal"],["Bee","Insect"],["Parrot","Bird"],["Ant","Insect"],["Dolphin","Mammal"]]]]},
+  // ANIMALSPATH stage 5 (Andrew 2026-12-18, on "should dinosaurs join the path?": "Yeah, I think dinosaurs can join the deck and
+  // then they can be merged into Julian's"): the "Dinosaurs" deck (flash) — the two built-in names and the seven Julian's deck grew.
+  // A kid who already has them all on the ladder never starts this stage (STAGEDONE skips it). Only T-Rex and Brachiosaurus
+  // have a built-in picture; the others show the name until a picture is added on the unit card (a kid's own pictures stay).
+  {n:5,label:"Dinosaurs",deck:"Dinosaurs",fams:[["Meat eaters",["T-Rex","Velociraptor","Spinosaurus"]],["Plant eaters",["Brachiosaurus","Triceratops","Stegosaurus","Ankylosaurus","Parasaurolophus"]],
+    ["A flying reptile",["Pteranodon"]]]}];
 // An animal's picture: the 17 from MAST_ANIMAL_EMOJI, the stage-2 ones from ANP_PIC. "" for any other word.
 function anpPic(name){ const n=String(name||""); return ANP_PIC[n]||(typeof MAST_ANIMAL_EMOJI!=="undefined"&&MAST_ANIMAL_EMOJI[n])||""; }
 function _anpA(w){ return (/^[aeiou]/i.test(w)?"an ":"a ")+String(w).toLowerCase(); }
@@ -60323,7 +60325,7 @@ function _anpA(w){ return (/^[aeiou]/i.test(w)?"an ":"a ")+String(w).toLowerCase
 function _anpQ(st,c,what){ const an=(!what&&anpPic(c[0]))?c[0]:"";
   return [st.deck, st.n===3?"Where does "+_anpA(c[0])+" live?":(an?"What kind of animal is "+_anpA(c[0])+"?":"What is "+_anpA(c[0])+"?"), c[1], an]; }
 function _anpDecks(){ const D={}, out=[]; let o=0;
-  ANP_STAGES.forEach(st=>{ if(!D[st.deck]){ D[st.deck]={ key:st.deck, mode:st.deck==="Animals"?"flash":"flip", introCap:2, groupBy:"family", cards:[] }; out.push(D[st.deck]); }
+  ANP_STAGES.forEach(st=>{ if(!D[st.deck]){ D[st.deck]={ key:st.deck, mode:(st.deck==="Animals"||st.deck==="Dinosaurs")?"flash":"flip", introCap:2, groupBy:"family", cards:[] }; out.push(D[st.deck]); }
     st.fams.forEach(([fam,cs,what])=>cs.forEach(c=>{ if(Array.isArray(c)){ const q=_anpQ(st,c,what); D[st.deck].cards.push({name:q[1],def:q[2],family:fam,stage:st.n,order:++o}); } else D[st.deck].cards.push({name:c,family:fam,stage:st.n,order:++o}); })); });
   return out; }
 // The unit's own pictures: each stage-2 animal, and the animal a home / group card asks about (never its home or group).
@@ -60365,9 +60367,9 @@ const STARTER_UNITS={
     desc:"The days of the week first, then the four seasons, the months of the year, what comes before, which months are in each season, how many days each month has and its number (March is month 3), then the short names (Mon, Jan). Two new cards at a time: read the question, the child answers out loud, then flip to check. Little ones start at the days; a child who knows the days and months can join further along. The notebook\u2019s calendar page prints the questions being learned.",
     stages:CALP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_calpDecks() }),
-  animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:1,   // 🐾 ANIMALSPATH
+  animals_path:()=>({ id:"animals_path", starter:"animals_path", starterVer:2,   // 🐾 ANIMALSPATH · 2 = stage 5, Dinosaurs (＋ Add the new stages)
     title:"Animals Path", emoji:"\u{1F43E}", nbInsert:false,   // drills; the notebook's animal of the day reads the Animals deck
-    desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. More stages are coming, up to classification, families and species.",
+    desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -61774,6 +61776,29 @@ function unitStageEnroll(){
   _ustDone(f.unitId,f.kid,rec);
 }
 // Where a kid stands in their current stage: total / on the ladder / learning, and the family they're on.
+// STAGEDONE_START — ✓ a stage the kid has already done is skipped (Andrew 2026-12-18, on Julian's own Dinosaurs deck joining the
+// Animals Path: "that would be one of those things where a path could be started in when a mom makes a custom thing. So when it
+// would get to where that would start, it would show that it's already done and bypass it"). Until now ➡ always went to the very
+// next stage, so a kid who already had every card of it (a deck Mom made first, a stage begun early) started a stage with
+// nothing to learn and sat there until the next ➡. Now "next" is the first later stage that is NOT already done; the stages
+// passed over are named on the kid's row ("✓ already done — skipped"). Done = every card of the stage is the kid's own card and
+// on the ladder (not still learning, not parked) — the same bar as "✓ ready to move up", on all of its cards. A card's name is
+// matched without regard to capitals (Julian's "triceratops"). Every later stage done → no ➡ at all. Reads only: nothing here
+// writes, and a skipped stage is never started, so no card, setting or list entry is written for it. A kid on a custom path
+// (kidStage.route) keeps the path's own rule, and so does a side stage begun early. More: NOTES_app_blocks.md § STAGEDONE.
+function sdoneIs(u,kid,n,items){
+  const cards=_ustCards(u,n).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly); if(!cards.length) return false;
+  const k=(d,p)=>d+"\u0001"+String(p==null?"":p).trim().toLowerCase(), by={};
+  (items||[]).forEach(i=>{ if(!i) return; const key=k(i.subject,i.prompt), on=i.status!=="introduction"&&i.status!=="parked"; if(by[key]!==true) by[key]=on; });
+  return cards.every(c=>by[k(c._dk,c.name)]===true); }
+// {next, skipped}: the first stage after `from` that is not already done, and the done stages passed over on the way ([] = none).
+function sdoneNext(u,kid,from,items){
+  const later=_ustStagesWithCards(u).filter(s=>s.n>from), skipped=[];
+  for(const s of later){ if(sdoneIs(u,kid,s.n,items)) skipped.push(s); else return {next:s,skipped}; }
+  return {next:null,skipped}; }
+function sdoneRowHtml(st,esc){ const L=(st&&st.skipped)||[]; if(!L.length) return "";
+  return '<div style="font-size:11px;color:#15803d;font-weight:700;margin-top:4px">\u2713 Already done, so '+(L.length>1?'these are':'it is')+' skipped: '+L.map(s=>'Stage '+Number(s.n)+' \u00b7 '+esc(s.label||"")).join(", ")+'</div>'; }
+// STAGEDONE_END
 function unitStageStatus(u,kid){
   const ks=((u.kidStage||{})[kid])||null; if(!ks) return null;
   const items=Array.isArray(masteryData[kid])?masteryData[kid]:Object.values(masteryData[kid]||{});
@@ -61783,9 +61808,12 @@ function unitStageStatus(u,kid){
   let next=_ustStagesWithCards(u).find(s=>s.n>ks.stage)||null;
   if(typeof rbNextOnTrack==="function") next=rbNextOnTrack(u,ks,next,kid);   // ✎ ROUTEBUILD: a kid with a custom path — ➡ goes to the next piece on the first track (no route → unchanged)
   if(typeof geoxNext==="function") next=geoxNext(u,ks,next,kid);   // 🗽 GEOEXTRA: after an early side stage, ➡ goes back to the path
+  let _sdk=null; if(typeof sdoneNext==="function"&&next&&!(ks.route&&typeof ks.route==="object")){ const _sd=sdoneNext(u,kid,ks.stage,items); if(_sd.skipped.length&&next.n===_sd.skipped[0].n){ next=_sd.next; _sdk=_sd.skipped; } }   // ✓ STAGEDONE: when ➡ would go to the very next stage and the kid has already done it, it is passed over (a kid with a custom path keeps the path's own rule)
   const side=(typeof geoxSide==="function")?geoxSide(u,ks,next,kid):null;   // 🗽 GEOEXTRA: a stage Mom may start early (stage.openFrom)
   const sd=_ustStageDef(u,ks.stage)||{}, need=(sd.readyAt>0&&sd.readyAt<cards.length)?sd.readyAt:cards.length;   // LETTERS_PATH: readyAt (20 of 26 little letters)
-  return {stage:ks.stage,total:cards.length,on,learn,fam,need,ready:cards.length>0&&on>=need,next,side};
+  const _ret={stage:ks.stage,total:cards.length,on,learn,fam,need,ready:cards.length>0&&on>=need,next,side};
+  if(_sdk) _ret.skipped=_sdk;   // ✓ STAGEDONE: only when a stage was passed over
+  return _ret;
 }
 function unitStageMoveUp(unitId,kid,book,toN){
   if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return; const st=unitStageStatus(u,kid); if(!st) return;
@@ -61902,6 +61930,7 @@ function _unitStageRowsHtml(u,roster){
       if(typeof routeBuildRowHtml==="function") h+=routeBuildRowHtml(u,k,esc,btn);   // ✎ ROUTEBUILD: a custom path's lines (Mom, Dad's link) + Mom's builder ("" for a kid, every other unit)
       h+=_umbHtml(u,k,ks,st.next,sel,btn,esc,subjName);   // UNITMOVEBOOK: "Which book?"
       h+=unitNextBookHtml(u,k,btn,esc,subjName);   // UNITNEXTBOOK: finished the book → the next level's book, one tap
+      if(typeof sdoneRowHtml==="function") h+=sdoneRowHtml(st,esc);   // ✓ STAGEDONE: the stages passed over because the kid has already done them
       if(typeof geoBothRowHtml==="function") h+=geoBothRowHtml(u,k,esc,btn);   // GEOBOTH: ＋ the shapes deck beside the capitals
       if(typeof mastCountEmoji==="function"&&(u.decks||[]).some(d=>d&&d.key==="Counting")){ const ce=mastCountEmoji(k);
         h+='<div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-top:5px"><span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-right:4px">Counts</span>';
@@ -62977,6 +63006,76 @@ function suHtml(u,esc){
 }
 // STARTERUP_END
 // STARTER_UNITS_END
+// PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
+// the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
+// 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
+// stage, so it still waited for ＋ Add Numbers 21–100, a tap nobody knew was owed.
+//  • When: right after a drill's scores are saved (the second line of checkDrillsGraduation). A kid on the Math
+//    Fluency Path with a Numbers card for every number 1–20 (learning, practising or learned: nothing of the first numbers is
+//    left to open) and names of the pack still missing.
+//  • What: exactly the tap's writes (mfpNum100Plan → one targeted multi-path update under mastery/, this kid only: the 80 names
+//    join the Numbers bank in counting order and the open learning spots fill from 21). No question is asked.
+//  • Once: one transaction on mastery/<kid>_settings/num100_auto (empty → the time) claims it first, so two devices can't both
+//    add the cards, and a pack Mom later takes apart is not put back.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, on a locked row, or where Mom turned the
+//    row's "starts by itself" switch off (autoNext=false: she wants the taps).
+//  • Mom's Day ▸ 📅 Heads-up says "Numbers 21–100 started by itself" for 3 days. Reads only.
+const PA_FIRST=20, PA_NEW_MS=3*24*60*60*1000;
+// The kid's Math Fluency Path, when the pack may start by itself there. null = no.
+function paUnit(kid){
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  const id=Object.keys(us).sort().find(function(k){ const u=us[k]; return !!(u&&typeof mfpNum100On==="function"&&mfpNum100On(u)&&(u.enrolled||{})[kid]&&(u.kidStage||{})[kid]); });
+  if(!id) return null; const u=us[id];
+  if(u.kidStage[kid].autoNext===false) return null;   // Mom turned "starts by itself" off on this row
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;
+  return u;
+}
+// PURE-ish (reads the loaded units and drills): is the pack due for this kid now?
+function paDue(kid){
+  if(!kid||!paUnit(kid)||typeof masteryData==="undefined"||!masteryData) return false;
+  if((masteryData[kid+"_settings"]||{}).num100_auto) return false;   // it started by itself once already
+  const have={}; _mfpRows(masteryData[kid]).forEach(function(i){ if(i&&i.subject==="Numbers") have[String(i.prompt)]=1; });
+  for(let n=1;n<=PA_FIRST;n++) if(!have[String(n)]) return false;   // a first number still to open
+  return mfpNum100Status(kid).missing.length>0;
+}
+// By itself: after a drill's scores are saved. true = the claim was sent (the cards follow it).
+function paAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  if(!paDue(kid)) return false;
+  const now=Date.now();
+  db.ref("mastery/"+kid+"_settings/num100_auto").transaction(function(cur){ return cur?undefined:now; })
+    .then(function(r){ if(r&&r.committed) paGo(kid,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the tap's own plan and the tap's own write (mfpNum100Add without the question).
+function paGo(kid,now){
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.num100_auto=now;
+  if(!mfpNum100Status(kid).missing.length) return;   // a grown-up's tap got there first
+  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=function(key){ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
+  db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+MFP_NUM100_LABEL+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function paMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haMastReady==="undefined"||!_haMastReady||typeof masteryData==="undefined"||!masteryData) return "";
+  const now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    const at=Number((masteryData[kid+"_settings"]||{}).num100_auto)||0;
+    if(at&&now-at>=0&&now-at<PA_NEW_MS) lines.push('<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(MFP_NUM100_LABEL)+' started by itself: the drill counts on from 21.');
+  });
+  if(!lines.length) return "";
+  return '<div id="pa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\uD83E\uDDEE New numbers</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// PACKAUTO_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
@@ -65581,19 +65680,46 @@ function envFlashGameHtml(){ const kid=(typeof masteryKid!=="undefined")?mastery
 // uses to bring cards back (notebooks.js juCurriculumFromMastery, fed by haNbContext). More: NOTES_notebook_hub_blocks.md § NBNEEDS.
 const NBNEEDS_SLOW={ weekly:1, bi_weekly:1, biweekly:1, monthly:1, graduated:1 };   // = juCurriculumFromMastery's SLOW_TIER (NBNEEDS_GRAD: graduated = recovered, her yes 2026-11-23)
 const NBNEEDS_SHOW_DECKS=6, NBNEEDS_SHOW_PER=3;                        // what shows before "Show all"
-// Recent misses per card id — haNbContext's own count (6 newest day keys of scHistoryFor, "m" or "~"), kept line for line.
+// NBMISSRULE_START — 🔁 "missed lately" follows the child's answers (Dad 2026-12-18: "once they start drilling and they start
+// getting it right at a certain point, will it come off of the problem list?" → "What does the research suggest?" → "sure" to:
+// the card stays 🔁 until it has been right on 3 separate drill days since the last miss, and stays while it is in the games).
+// Before, a miss counted for the 6 newest drill days whatever came after: a card right five days running still showed 🔁, and a
+// card never asked again dropped off anyway. The research (successive relearning: right again on several later days) says
+// the way off a list is getting it right, on different days. ONE count, used by the notebook (haNbContext) and the Notebook
+// tab's trouble card (nbNeedsMissMap) alike. PURE; reads the history it is handed; writes nothing.
+//  • Newest day first. A day with a ✗ or ~ on the card is a miss day (each one counts). A day with only ✓ is a right day.
+//  • Once a card has NBMISS_RIGHT_DAYS right days, nothing older counts: its misses are behind it.
+//  • Never further back than NBMISS_LOOK drill days, so an old miss on a card that is no longer asked still ages out.
+//  • A card on the games' practice list (gp.on, the kid's Missed-card games switched on) counts as at least one, so the
+//    paper and the games agree while it is being practised.
+const NBMISS_RIGHT_DAYS=3, NBMISS_LOOK=30;
+function nbMissSince(kh){
+  const miss={}, right={}, done={};
+  const keys=Object.keys(kh||{}).sort().reverse().slice(0,NBMISS_LOOK);
+  for(const dk of keys){
+    let its=(kh[dk]&&kh[dk].items)||[];
+    if(!Array.isArray(its)) its=its?Object.values(its):[];
+    const day={};
+    for(const it of its){ if(!it||it.id==null) continue; const d=day[it.id]||(day[it.id]={m:0,c:false}); if(it.result==="m"||it.result==="~") d.m++; else if(it.result==="c") d.c=true; }
+    for(const id of Object.keys(day)){
+      if(done[id]) continue; const d=day[id];
+      if(d.m) miss[id]=(miss[id]||0)+d.m;
+      else if(d.c){ right[id]=(right[id]||0)+1; if(right[id]>=NBMISS_RIGHT_DAYS) done[id]=true; }
+    }
+  }
+  return miss;
+}
+function nbMissFor(kid,it,miss){
+  const n=(miss&&miss[it.id])||0;
+  return (n===0&&it.gp&&it.gp.on===true&&typeof mpOn==="function"&&mpOn(kid))?1:n;
+}
+// NBMISSRULE_END
+// Recent misses per card id — haNbContext's own count (nbMissSince over scHistoryFor), the same call.
 function nbNeedsMissMap(kid){
-  const miss={};
   try{
     const kh=(typeof scHistoryFor==="function")?scHistoryFor(masteryData.history,kid):((masteryData.history&&masteryData.history[kid])||{});
-    const recentKeys=Object.keys(kh).sort().reverse().slice(0,6);
-    for(const dk of recentKeys){
-      let its=(kh[dk]&&kh[dk].items)||[];
-      if(!Array.isArray(its)) its=its?Object.values(its):[];
-      for(const it of its){ if(it&&(it.result==="m"||it.result==="~")) miss[it.id]=(miss[it.id]||0)+1; }
-    }
+    return nbMissSince(kh);
   }catch(e){ return {}; }
-  return miss;
 }
 // The kid's trouble list, worst first: [{ix, id, deck, prompt, recentMiss, drops, score, status, tier}]. Pure read.
 // recentMiss is joined to the cards exactly as haNbContext joins it — including that a hole (null) in the kid's card list
@@ -65601,7 +65727,7 @@ function nbNeedsMissMap(kid){
 function nbNeedsList(kid){
   let items=[]; try{ items=(typeof masteryFromApp==="function"?(masteryFromApp()[kid]||[]):[]); }catch(e){ items=[]; }
   const miss=nbNeedsMissMap(kid), out=[];
-  let rms; try{ rms=items.map(it=>miss[it.id]||0); }catch(e){ rms=items.map(()=>0); }
+  let rms; try{ rms=items.map(it=>nbMissFor(kid,it,miss)); }catch(e){ rms=items.map(()=>0); }   // NBMISSRULE: + a card still in the games
   items.forEach((it,ix)=>{
     if(!it) return;
     const prompt=String(it.prompt||"").trim(); if(!prompt) return;   // the notebook skips a card with no front
@@ -65645,7 +65771,7 @@ function nbNeedsCardHtml(kid){
   const deckHead=(g,extra)=>'<div style="display:flex;align-items:baseline;gap:6px;margin-top:9px"><span style="font-size:12px;font-weight:800;color:#9a3412">'+esc(g.deck)+'</span><span style="font-size:10.5px;color:var(--muted)">'+extra+'</span></div>';
   let body;
   if(!list.length){
-    body='<div style="font-size:12px;color:#15803d;font-weight:700;line-height:1.45;margin-top:4px">🌟 Nothing is giving '+nm+' trouble right now — no misses on the last 6 practice days and no slipped cards.</div>';
+    body='<div style="font-size:12px;color:#15803d;font-weight:700;line-height:1.45;margin-top:4px">🌟 Nothing is giving '+nm+' trouble right now — no recent misses still waiting on 3 right days, and no slipped cards.</div>';
   } else {
     let shown='', rest='', restN=0;
     order.forEach((k,di)=>{
@@ -65665,7 +65791,7 @@ function nbNeedsCardHtml(kid){
     '<button onclick="(function(){var e=document.getElementById(\'nbrev-card\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'center\'});})()" style="margin-left:auto;border:none;background:none;padding:0;color:#9a3412;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change</button></div>':'';
   return '<div id="nbneeds-card" style="margin-top:14px;background:#fff;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
     '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">🔁 Giving trouble this week <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45">Drill cards missed on any of the last 6 practice days, or that slipped down a rung and aren’t back up to a weekly review or beyond — the same rule the notebook uses to bring cards back. Just a look: nothing here changes the drills.</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">Drill cards missed and not yet right on 3 separate practice days since, cards still in the after-drill games, or cards that slipped down a rung and aren’t back up to a weekly review or beyond — the same rule the notebook uses to bring cards back. Just a look: nothing here changes the drills.</div>'+
     body+capRow+
   '</div>';
 }

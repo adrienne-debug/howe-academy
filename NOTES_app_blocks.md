@@ -2169,3 +2169,26 @@ or any of that. So that could be a really deep study." Test `test_animals_path.j
 - Not done (planned stages 5 and up): what animals eat, babies and life cycles, backbone or not, food chains and adaptations,
   the classification ladder, orders and families, species and scientific names; a notebook box for homes / groups; an
   ice-and-snow home.
+
+## STAGEDONE
+
+(New block, 2026-12-18.) Andrew, on Julian's own Dinosaurs deck joining the Animals Path: "Yeah, I think dinosaurs can join the
+deck and then they can be merged into Julian's. And that would be one of those things where a path could be started in when a
+mom makes a custom thing. So when it would get to where that would start, it would show that it's already done and bypass it."
+Test `test_stage_done.js`; fixture `test_fixtures/stage_done_out.js` (control chain "2026-12-18e"; it also takes out the Animals
+Path's stage 5, so `animals_path_out.js` still finds the block as #804 wrote it).
+
+- **Animals Path stage 5, Dinosaurs** (starterVer 2; a family's existing copy gets it through ＋ Add the new stages): the
+  "Dinosaurs" deck (flash), nine names — T-Rex and Brachiosaurus (the built-in list, untouched) and the seven Julian's deck grew.
+  Only those two have a built-in picture; the others show the name until a picture is added on the unit card (a kid's own
+  pictures stay). Real photos are planned (Andrew 12/18: stages 9–11 "should definitely use real photos").
+- **sdoneIs / sdoneNext** (right above `unitStageStatus`): a later stage is *done* when every card of it (held bank-only decks
+  aside) is the kid's own card and on the ladder — not "introduction", not parked. Names match without regard to capitals or
+  outer spaces (Julian's "triceratops", "stegosaurus"). `unitStageStatus().next` is the first later stage that is not done;
+  the ones passed over are `status.skipped` (the key is absent when none) and `sdoneRowHtml` names them on the kid's row.
+  Every later stage done → `next` is null (no ➡, nothing starts by itself).
+- Everything that reads `next` follows: ➡ Start stage, STAGEAUTO's by-itself start and its Mom's Day heads-up, "Which book?".
+  The hook runs after the custom-path and GEOEXTRA lines and only acts when ➡ would go to the very next stage: a kid with a
+  custom path (kidStage.route) and a side stage's way back keep their own rule.
+- Reads only. A skipped stage is never started, so `_ustApply` writes nothing for it (no card, list entry, deck style, back).
+- Not done: a skipped stage's deck keeps whatever style the kid already had; the kidStage marker never names a skipped stage.

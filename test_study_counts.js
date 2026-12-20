@@ -69,9 +69,11 @@ console.log("── notebook 🔁 review flags count study misses (real haNbCont
 {
   const hn = slice("haNbContext"), a = hn.indexOf("  let mItems=(mastery[kid]||[]);"), b = hn.indexOf("  }catch(e){}", a) + "  }catch(e){}".length;
   const BODY = hn.slice(a, b);
+  const SRC0 = require("fs").readFileSync(require("path").join(__dirname, "index.html"), "utf8"), m0 = SRC0.indexOf("// NBMISSRULE_START");
+  const MISSRULE = SRC0.slice(m0, SRC0.indexOf("// NBMISSRULE_END", m0));   // NBMISSRULE 2026-12-18: haNbContext counts through nbMissSince
   ok("the notebook block reads through scHistoryFor", /scHistoryFor\(masteryData\.history,kid\)/.test(BODY));
   const run = md => { const c = world({ masteryData: md, mastery: { lincoln: [{ id: "a" }, { id: "c" }, { id: "d" }, { id: "s" }] }, kid: "lincoln" },
-    "var __out=(function(){ " + BODY + " return mItems; })();"); const o = {}; c.__out.forEach(i => o[i.id] = i.recentMiss); return o; };
+    MISSRULE + "\nvar __out=(function(){ " + BODY + " return mItems; })();"); const o = {}; c.__out.forEach(i => o[i.id] = i.recentMiss); return o; };
   const after = run({ history: HIST(), studyLog: STUDY() });
   ok("a miss in a study sitting flags the card (✗ and ~)", after.a === 1 && after.d === 1, after);
   ok("right / shown in study never flags", after.c === 0 && after.s === 0, after);

@@ -467,6 +467,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"mastery/\"+kid+\"_settings/cat_modes\"",
   "\"mastery/\"+kid+\"_settings/definitions\"",
   "\"mastery/\"+kid+\"_settings/envReadAloud\"",
+  "\"mastery/\"+kid+\"_settings/num100_auto\"",   // 🧮 PACKAUTO 2026-12-18: the claim before Numbers 21–100 starts by itself — ONE transaction (empty → the time), once per kid; never on ?dryrun=1
   "\"mastery/\"+kid+\"_tests/\"+station+\"/postOpen\"",
   "\"mastery/studyLog/\"+kid+\"/\"+ENVFLASH_SID+\"/\"+todayKey",
   "\"notebookActivities\"",
@@ -519,6 +520,8 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"unitStudies/\"+id+\"/track/days/\"+k+\"/\"+part",
   "\"unitStudies/\"+u.id",
   "\"unitStudies/\"+u.id+\"/planDismiss/\"+kid",
+  "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/autoNext\"",   // ➡ STAGEAUTO 2026-12-18 (PR #800/#803, listed here with PACKAUTO: the list was not updated then): the row's switch — ONE set false / null; Mom only
+  "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/stage\"",   // ➡ STAGEAUTO 2026-12-18: the claim before a stage starts by itself — ONE transaction
   "\"unitStudies/\"+uid+\"/breakAt\"",   // 🏖 UNITBREAK2 2026-12-04: under 🏖 Keep going on breaks, On break days: No set time / At a time — ONE set (minutes) / null; Mom only, ?dryrun=1 inert
   "\"unitStudies/\"+uid+\"/breakDone\"",   // 🏖 UNITBREAK 2026-12-03 (a unit keeps going on breaks): Mom's ✓ Done for today — ONE set {d, from} (once a day), set to null by ↩ Undo; Mom only, ?dryrun=1 inert; outside the curriculum
   "\"unitStudies/\"+uid+\"/breakRun\"",   // 🏖 UNITBREAK 2026-12-03: the unit page's 🏖 Keep going on breaks switch — ONE set true / null; Mom only, ?dryrun=1 inert

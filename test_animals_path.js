@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/animals_path_out.js").out(HTML);
+const OLDHTML = require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/stage_done_out.js").out(HTML));   // stage 5, Dinosaurs (newer, in stage_done_out) comes out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -48,10 +48,10 @@ ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_
 ok(/2026-12-18/.test(blk) && /NOTES_app_blocks\.md § ANIMALSPATH/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8").indexOf("\n## ANIMALSPATH\n") > 0, "NOTES_app_blocks.md has its section");
 const w = boot(HTML), u = w.STARTER_UNITS.animals_path && w.STARTER_UNITS.animals_path();
-ok(u && u.starterVer === 1 && u.nbInsert === false && u.title === "Animals Path", "a new starter path: animals_path, starterVer 1");
-ok(J(u.stages.map(s => s.label)) === J(["Animal names", "More animals", "Where animals live", "Animal groups"]), "4 stages: Animal names → More animals → Where animals live → Animal groups");
+ok(u && u.starterVer === 2 && u.nbInsert === false && u.title === "Animals Path", "a starter path: animals_path, starterVer 2 (2 = stage 5, Dinosaurs)");
+ok(J(u.stages.map(s => s.label)) === J(["Animal names", "More animals", "Where animals live", "Animal groups", "Dinosaurs"]), "5 stages: Animal names → More animals → Where animals live → Animal groups → Dinosaurs");
 const an = u.decks[0], hm = u.decks[1], gr = u.decks[2];
-ok(u.decks.length === 3 && an.key === "Animals" && an.mode === "flash" && hm.key === "Animal Homes" && hm.mode === "flip" && gr.key === "Animal Groups" && gr.mode === "flip" && u.decks.every(d => d.introCap === 2 && d.groupBy === "family"), "three decks: Animals (flash), Animal Homes and Animal Groups (flip), two at a time");
+ok(u.decks.length === 4 && u.decks[3].key === "Dinosaurs" && u.decks[3].mode === "flash" && an.key === "Animals" && an.mode === "flash" && hm.key === "Animal Homes" && hm.mode === "flip" && gr.key === "Animal Groups" && gr.mode === "flip" && u.decks.every(d => d.introCap === 2 && d.groupBy === "family"), "four decks: Animals (flash), Animal Homes and Animal Groups (flip), Dinosaurs (flash), two at a time");
 const s = (d, n) => d.cards.filter(c => c.stage === n).map(c => c.name);
 ok(J(s(an, 1).slice().sort()) === J(SEVENTEEN.slice().sort()), "stage 1 = the same 17 animals the Animals list always had", s(an, 1));
 { const built = Object.keys(w.MAST_ANIMAL_EMOJI).filter(a => a !== "T-Rex" && a !== "Brachiosaurus");
@@ -78,6 +78,10 @@ ok(H["Animal Homes"] && H["Animal Groups"] && ["Animal Homes", "Animal Groups"].
 const old = boot(OLDHTML);
 ok(!old.STARTER_UNITS.animals_path && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "animals_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before");
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }), "…and each one's record is unchanged");
+
+{ const di = u.decks[3], DINOS = ["T-Rex", "Velociraptor", "Spinosaurus", "Brachiosaurus", "Triceratops", "Stegosaurus", "Ankylosaurus", "Parasaurolophus", "Pteranodon"];
+  ok(J(di.cards.map(c => c.name)) === J(DINOS) && di.cards.every(c => c.stage === 5 && c.def == null), "stage 5 = nine dinosaurs: the two built-in names and the seven Julian's own deck grew", di.cards.map(c => c.name));
+  ok(/\n  Dinosaurs:\["T-Rex","Brachiosaurus"\]\n/.test(HTML) && w.MAST_ANIMAL_EMOJI["T-Rex"] && w.MAST_ANIMAL_EMOJI.Brachiosaurus && !Object.keys(V).some(k => /^Dinosaurs_/.test(k)), "the built-in Dinosaurs list is untouched; T-Rex and Brachiosaurus keep the app's picture, and the path invents no picture for the rest"); }
 
 console.log("\n2. A new kid joins");
 const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max|definitions|cat_instructions|cat_instructions_kid))?|unitStudies\/animals_path\/(kidStage|enrolled)\/kid[ab])$/;
