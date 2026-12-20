@@ -1,0 +1,19 @@
+/*
+ * test_fixtures/pk_start_out.js — PKSTART (a new Pre-K / K child's daily notebook starts by itself, 2026-12-20) taken out of this
+ * tree, for a test that rebuilds "the app before" from the tree itself. Each change is [the text now, the text before], put back
+ * from the bottom up. A tree without PKSTART_WIRE_START is returned as it is; a change that is no longer found throws (rebuild
+ * this file from the diff of the PKSTART lines).
+ *   require("./test_fixtures/pk_start_out.js").out(indexSrc)
+ */
+"use strict";
+const INDEX = [["// PKSTART_WIRE_START — 🌱 a new Pre-K / Kindergarten child's daily notebook starts by itself (Andrew 2026-12-18: \"could you get all\n// of them started and fixed, please?\"; the new-kid walk: \"K/Pre-K new kid on Starter gets only Number thinking\"; his rule the same\n// day: everything in the notebook comes from a unit that is on for the child and feeds the drill). The builder (notebooks.js\n// PKSTART) gives a Pre-K / K child with no notebook, no picked notebook and no picked look the picture daily notebook as soon as\n// Letters, Numbers, Shapes or Colors is on, one box for each unit that is on. It asks here for the two facts a caller may not\n// hand it: the child's grade and their cards (window.haNbStartOf — read only). nbPkStartNote is the plain line on the 🎛 Customize\n// card, Mom only: which units are on, which are waiting, and how to go back. It takes the place of the one-tap setup row's own\n// note for such a child (nbSetupRowHtml is wrapped here, its \"no level yet\" warning kept). Nothing here writes anything.\nwindow.haNbStartOf=function(kid){\n  try{ const lv=nbLevelGrade(kid), all=(typeof masteryFromApp===\"function\")?masteryFromApp():{}; return { grade:(lv&&lv.label)||nbGradeOf(kid)||\"\", items:(all&&Array.isArray(all[kid]))?all[kid]:[] }; }catch(e){ return null; }\n};\nfunction nbPkStartInfo(kid){ try{ const N=window.HoweNotebooks; return (N&&typeof N.startUnits===\"function\")?N.startUnits(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}):null; }catch(e){ return null; } }\nfunction nbPkStartNote(kid){\n  const i=nbPkStartInfo(kid); if(!i) return \"\";\n  const on=i.units.filter(u=>u.on).map(u=>esc(u.name)), off=i.units.filter(u=>!u.on).map(u=>esc(u.name)), S='<div id=\"nbpkstart-note\" style=\"font-size:11.5px;line-height:1.45;color:#1f2937\">';\n  if(!i.on) return S+'<b>🌱 '+esc(i.grade)+':</b> '+esc(cap(kid))+'’s daily notebook starts by itself. Start Letters, Numbers, Shapes or Colors for '+esc(cap(kid))+' on the Units tab, and each unit that is on adds its own box to a daily page.</div>';\n  return S+'<b>🌱 '+esc(i.grade)+' daily notebook is on.</b> Each box on '+esc(cap(kid))+'’s daily page comes from a unit that is on: '+on.join(\", \")+'.'+\n    (off.length?' Waiting: '+off.join(\", \")+'. Start one on the Units tab and its box joins the page.':'')+' Change the pictures on the Look row below, or pick 📓 Starter there to go back to the plain pages.</div>';\n}\nconst nbPkStartRow0=nbSetupRowHtml;\nnbSetupRowHtml=function(kid){\n  const base=nbPkStartRow0(kid); if(!momHere()) return base;\n  const note=nbPkStartNote(kid); if(!note) return base;\n  const w=base.indexOf('<div id=\"nbsetup-stuck\"');\n  return '<div id=\"nbpkstart-row\" style=\"margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74\">'+note+'</div>'+(w>=0?base.slice(w):\"\");\n};\n// PKSTART_WIRE_END\n", ""]];
+function out(s) {
+  if (s.indexOf("// PKSTART_WIRE_START") < 0) return s;
+  for (let i = INDEX.length - 1; i >= 0; i--) {
+    const now = INDEX[i][0], before = INDEX[i][1], at = s.indexOf(now);
+    if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("pk_start_out: change " + i + " not found once: " + now.slice(0, 80));
+    s = s.slice(0, at) + before + s.slice(at + now.length);
+  }
+  return s;
+}
+module.exports = { out, controlChain: "2026-12-20" };

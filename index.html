@@ -66062,6 +66062,33 @@ function nbShortRowHtml(kid){
     '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(on?'One practice page a school day, about 10 to 15 minutes: the day’s puzzle, number, language and word questions. No My week page, End of week page or task list. Good for a child who goes to school and does a little extra at home.':'Short practice prints one practice page a school day and leaves out the planner pages. Good for a child who goes to school and does a little extra at home.')+' It changes the next notebook you build.</div></div>';
 }
 // NBSHORT_WIRE_END
+// PKSTART_WIRE_START — 🌱 a new Pre-K / Kindergarten child's daily notebook starts by itself (Andrew 2026-12-18: "could you get all
+// of them started and fixed, please?"; the new-kid walk: "K/Pre-K new kid on Starter gets only Number thinking"; his rule the same
+// day: everything in the notebook comes from a unit that is on for the child and feeds the drill). The builder (notebooks.js
+// PKSTART) gives a Pre-K / K child with no notebook, no picked notebook and no picked look the picture daily notebook as soon as
+// Letters, Numbers, Shapes or Colors is on, one box for each unit that is on. It asks here for the two facts a caller may not
+// hand it: the child's grade and their cards (window.haNbStartOf — read only). nbPkStartNote is the plain line on the 🎛 Customize
+// card, Mom only: which units are on, which are waiting, and how to go back. It takes the place of the one-tap setup row's own
+// note for such a child (nbSetupRowHtml is wrapped here, its "no level yet" warning kept). Nothing here writes anything.
+window.haNbStartOf=function(kid){
+  try{ const lv=nbLevelGrade(kid), all=(typeof masteryFromApp==="function")?masteryFromApp():{}; return { grade:(lv&&lv.label)||nbGradeOf(kid)||"", items:(all&&Array.isArray(all[kid]))?all[kid]:[] }; }catch(e){ return null; }
+};
+function nbPkStartInfo(kid){ try{ const N=window.HoweNotebooks; return (N&&typeof N.startUnits==="function")?N.startUnits(kid,{notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid)}):null; }catch(e){ return null; } }
+function nbPkStartNote(kid){
+  const i=nbPkStartInfo(kid); if(!i) return "";
+  const on=i.units.filter(u=>u.on).map(u=>esc(u.name)), off=i.units.filter(u=>!u.on).map(u=>esc(u.name)), S='<div id="nbpkstart-note" style="font-size:11.5px;line-height:1.45;color:#1f2937">';
+  if(!i.on) return S+'<b>🌱 '+esc(i.grade)+':</b> '+esc(cap(kid))+'’s daily notebook starts by itself. Start Letters, Numbers, Shapes or Colors for '+esc(cap(kid))+' on the Units tab, and each unit that is on adds its own box to a daily page.</div>';
+  return S+'<b>🌱 '+esc(i.grade)+' daily notebook is on.</b> Each box on '+esc(cap(kid))+'’s daily page comes from a unit that is on: '+on.join(", ")+'.'+
+    (off.length?' Waiting: '+off.join(", ")+'. Start one on the Units tab and its box joins the page.':'')+' Change the pictures on the Look row below, or pick 📓 Starter there to go back to the plain pages.</div>';
+}
+const nbPkStartRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){
+  const base=nbPkStartRow0(kid); if(!momHere()) return base;
+  const note=nbPkStartNote(kid); if(!note) return base;
+  const w=base.indexOf('<div id="nbsetup-stuck"');
+  return '<div id="nbpkstart-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74">'+note+'</div>'+(w>=0?base.slice(w):"");
+};
+// PKSTART_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it

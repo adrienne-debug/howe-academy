@@ -127,6 +127,8 @@ ok("nbGradeOf (the US Path page's grade — it changes that page's content) is u
   if (v0 >= 0 && v1 > v0) out = out.slice(0, v0) + out.slice(v1);   // NBSUBLV_WIRE (2026-12-13): Levels by subject passes the grade word (nbLevelCtx) to the ladders' default level (test_nb_sublv.js)
   const u0 = out.indexOf("// NBSETUP_START"), u1 = out.indexOf("// NBSETUP_END");
   if (u0 >= 0 && u1 > u0) out = out.slice(0, u0) + out.slice(u1);   // NBSETUP (2026-12-15): one-tap setup reads the grade to pick the notebook (test_nb_setup.js)
+  const k0 = out.indexOf("// PKSTART_WIRE_START"), k1 = out.indexOf("// PKSTART_WIRE_END");
+  if (k0 >= 0 && k1 > k0) out = out.slice(0, k0) + out.slice(k1);   // PKSTART_WIRE (2026-12-20): a new Pre-K / K child's daily notebook reads the grade (test_pk_start.js)
   const stray = out.split("\n").filter((l) => /nbLevelCtx|nbLevelGrade|nbKidLabel|nbLevelCardHtml|nbSetGradeOverride|nbLvKey|nbLvBand|NB_LEVEL_CHOICES/.test(l))
     .filter((l) => !/const nbLv=nbLevelCtx\(kid\)|\$\{nbKidLabel\(k,g\.label\)\}|nbKidLabel\(x\.k,x\.label\)|nbKidLabel\(meta\.k,meta\.label\)|nbLevelCardHtml\(sel\)\+/.test(l));
   ok("no other line outside the block uses it", stray.length === 0, stray.map((l) => l.trim().slice(0, 80)));
@@ -179,7 +181,7 @@ const dates = { monday: "November 16", tuesday: "November 17", wednesday: "Novem
 const tasks = (kid) => Object.keys(dates).map((d, i) => ({ id: kid + i, who: kid, day: d, title: "📖 Reading " + i, time: "10:00 AM", mom: "none" }));
 const XP = { allAboutMe: { on: true }, moneyLife: { on: true }, wilderness: { on: true }, memoryCivics: { on: true }, notes: { on: true } };
 const mk = (kid, extra) => Object.assign({ weekData: { dates, tasks: tasks(kid) }, weekNum: 12, weekDates: "Nov 16–20, 2026", extraPages: XP, prevSummary: {}, pace: [], units: [], nbKidName: "Student" }, extra || {});
-const GENS = [["lincoln"], ["ellis"], ["lucy"], ["julian"], ["caleb"], ["kidp", { notebookTheme: "shark", nbGrade: "Pre-K" }], ["kidd", { notebookTheme: "dino", kidName: "Sam" }], ["kidz"]];
+const GENS = [["lincoln"], ["ellis"], ["lucy"], ["julian"], ["caleb"], ["kidp", { notebookTheme: "shark", nbGrade: "Pre-K" }], ["kidd", { notebookTheme: "dino", kidName: "Sam" }], ["kidz", { notebookTheme: "" }]];   // PKSTART (2026-12-20): kidz is on the 📓 Starter on purpose — with no pick, a Pre-K / K child with a unit on gets the daily notebook (test_pk_start.js)
 const all = (o) => (o.student || "") + "\n<<PARENT>>\n" + (o.parent || "");
 for (const [kid, extra] of GENS) {
   for (const gb of [undefined, "Pre-K", "5th–6th"]) {   // a band alone (today's behaviour) never changes a page
