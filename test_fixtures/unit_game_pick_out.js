@@ -23,7 +23,11 @@ const INDEX = [
 function out(s) {
   if (s.indexOf("// UNITGAMEPICK_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
-    const now = INDEX[i][0], before = INDEX[i][1], at = s.indexOf(now);
+    let now = INDEX[i][0]; const before = INDEX[i][1];
+    // the block's own text grew after it shipped (UGYOUNG 2026-12-20 added three UGP_KINDS rows), and a test may hand over the tree
+    // from before that (git merge-base): there the block is taken out by its markers instead.
+    if (i === 1 && s.indexOf(now) < 0) { const a0 = s.indexOf("// UNITGAMEPICK_START"), a1 = s.indexOf("// UNITGAMEPICK_END\n" + before, a0); if (a0 >= 0 && a1 > a0) now = s.slice(a0, a1 + "// UNITGAMEPICK_END\n".length + before.length); }
+    const at = s.indexOf(now);
     if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("unit_game_pick_out: change " + i + " not found once: " + now.slice(0, 80));
     s = s.slice(0, at) + before + s.slice(at + now.length);
   }
