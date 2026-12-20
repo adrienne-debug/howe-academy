@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/calendar_path_out.js").out(require("./test_fixtures/singalong_out.js").out(HTML));   // 🎵 SINGALONG (a later feature that names calendar_path) comes out first
+const OLDHTML = require("./test_fixtures/calendar_path_out.js").out(require("./test_fixtures/singalong_out.js").out(require("./test_fixtures/clock_path_out.js").out(HTML)));   // 🎵 SINGALONG (a later feature that names calendar_path) comes out first · 🕐 CLOCKPATH (later still: it added Clock to the _learnFlip line) before both
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -71,7 +71,7 @@ const H = w.STARTER_HOWTO["Calendar"];
 ok(H && H.main.length <= 240 && H.kid.length <= 240 && !DAYS.concat(MONTHS).some(x => H.kid.indexOf(x) >= 0), "the How-to fits the box and says no answer to the kid", H && H.main.length);
 ok(!w.UA_ATTACH.calendar_path && !w.uaLocked(u, "julian") && !w.uaLocked(u, "lucy"), "no hook-up row: nobody has calendar cards yet, so Julian and Lucy join like any kid (Mom picks the stage)");
 const old = boot(OLDHTML);
-ok(!old.STARTER_UNITS.calendar_path && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "calendar_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before");
+ok(!old.STARTER_UNITS.calendar_path && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "calendar_path" && k !== "clock_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before");   // 🕐 CLOCKPATH comes out of the "before" tree with it
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }) && J(old.UA_ATTACH) === J(w.UA_ATTACH), "…each one's record is unchanged, and so are the hook-up rows");
 
 console.log("\n2. A new kid joins");
@@ -89,7 +89,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
 }
 
 console.log("\n3. The drill card");
-ok(once(HTML, 'const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||(cat==="Calendar"&&_catMode==="flip"&&!!_vocabDef);') && once(OLDHTML, 'const _learnFlip=isIntro&&_catMode==="quiz"&&!!_vocabDef;'), "one changed line: a Calendar flip card with a back counts as an answer card");
+ok(once(HTML, 'const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);') && once(OLDHTML, 'const _learnFlip=isIntro&&_catMode==="quiz"&&!!_vocabDef;'), "one changed line: a Calendar flip card with a back counts as an answer card");
 ok(/\(\(_learnFlip\|\|cat==="Number Sense"[^)]*\)\?'the answer':'definition'\)/.test(HTML) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"[^)]*\)\?_backText:/.test(HTML), "…so its hint says “tap to see the answer” and its back shows plain (the lines Number Sense uses, untouched)");
 
 console.log("\n4. The notebooks");

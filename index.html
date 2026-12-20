@@ -60348,6 +60348,11 @@ const STARTER_UNITS={
     desc:"Blends — two or three consonants that keep their own sounds (st, bl, str, -mp) — in Beyond the Page’s reading order: blends with s, with l, with r, ending blends, three-letter blends, more ending blends. Its own path: it runs with the Letters and Word Families Paths or on its own. Each card shows the blend and its words; the kid reads every word.",
     stages:BL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_blDecks() }),
+  clock_path:()=>({ id:"clock_path", starter:"clock_path", starterVer:1,   // 🕐 CLOCKPATH
+    title:"Clock Path", emoji:"\u{1F550}", nbInsert:false,   // drills; the notebooks' Telling time page prints this deck's clocks
+    desc:"Telling time on a clock with hands. The parts of the clock first (the short hand tells the hour, the long hand the minutes), then o\u2019clock, half past, quarter past and quarter to, five minutes at a time, any minute, and last what time it is an hour earlier or later. Two new cards at a time: the card shows a clock, the child says the time, then flips to check. The notebook\u2019s Telling time page prints clocks to read and blank clocks to draw hands on, only from the cards the child has. Best with a real clock with hands in the room.",
+    stages:CLKP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_clkpDecks() }),
   all_about_spelling:()=>({ id:"all_about_spelling", starter:"all_about_spelling", starterVer:1,   // 📘 AAS
     title:"All About Spelling", emoji:"\u{1F4D8}", nbInsert:false, cardLessons:true, famSort:true,
     desc:"All About Spelling, Levels 1–7 (Color Edition card boxes). Phonograms, spelling rules and sound-spelling cards open a few at a time as each lesson is reached. Word cards wait for the spelling test, a check-up or a problem word to put them on the ladder. Pick the kid’s AAS subject so every card opens at its lesson.",
@@ -60383,6 +60388,63 @@ const STARTER_UNITS={
     stages:WR_STAGES.map(s=>Object.assign({},s)),
     decks:_wrDecks() })
 };
+// CLOCKPATH_START — 🕐 Clock Path: telling time as a unit with a drill (Andrew 2026-12-18, on a clock for the notebooks: "with the
+// clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning in his notebook should
+// be tied to a unit, and the unit should be on … everything should be intertwined"). Until now there was no clock anywhere in the
+// app or the notebooks. Seven stages: 1 Parts of the clock, 2 O'clock, 3 Half past, 4 Quarter hours, 5 Five minutes, 6 To the
+// minute, 7 An hour earlier & later. One "Clock" flip deck: a drawn clock face on the front with "What time is it?", the time on
+// the back — a time card's NAME is its time ("3:30"), so the drill never prints the name on the front (clkAsk) and the app never
+// shows the answer before the child says it. The notebooks read the deck's time cards (notebooks.js NB_CLOCKPATH): clocks to read
+// and blank clocks to draw hands on. The registry row is in STARTER_UNITS (with the other paths); the How-to is set here.
+// More: NOTES_app_blocks.md § CLOCKPATH.
+const CLKP_PARTS=[["How many numbers are on a clock face?","12"],["Which number is at the top of a clock?","12"],["Which hand is the hour hand?","The short hand"],
+  ["Which hand is the minute hand?","The long hand"],["What does the short hand tell us?","The hour"],["What does the long hand tell us?","The minutes"],
+  ["Which way do the hands go around?","Clockwise: 1, 2, 3"],["How many minutes are in one hour?","60"],["How many minutes are in half an hour?","30"],
+  ["How many hours are in one day?","24"]];
+const CLKP_SHIFT=[["later","3:00"],["later","7:00"],["earlier","6:00"],["earlier","10:00"],["later","12:00"],["earlier","1:00"],["later","9:30"],["earlier","4:30"],
+  ["later","11:30"],["earlier","12:30"],["later","5:15"],["earlier","8:45"]];
+// "3:30" → {h:3,m:30}; null for anything that is not a clock time
+function clkTime(s){ const m=/^(\d{1,2}):(\d\d)$/.exec(String(s==null?"":s).trim()); if(!m) return null; const h=+m[1], mi=+m[2]; return (h>=1&&h<=12&&mi<=59)?{h,m:mi}:null; }
+function _clkT(h,m){ return h+":"+(m<10?"0":"")+m; }
+// How a time is said (the back of its card): 3 o'clock · half past 3 · quarter past 3 · quarter to 4 · 20 minutes past 3 · 10 minutes to 4
+function clkSay(h,m,plain){ const nx=h%12+1;
+  if(m===0) return h+" o'clock"; if(plain) return m+(m===1?" minute":" minutes")+" past "+h;
+  if(m===30) return "half past "+h; if(m===15) return "quarter past "+h; if(m===45) return "quarter to "+nx;
+  return m<30?m+" minutes past "+h:(60-m)+" minutes to "+nx; }
+const CLKP_STAGES=(()=>{ const T=(hs,m,plain)=>hs.map(h=>[_clkT(h,m),clkSay(h,m,plain)]), M=(ts,plain)=>ts.map(t=>{ const c=clkTime(t); return [t,clkSay(c.h,c.m,plain)]; });
+  const shift=(w,t)=>{ const c=clkTime(t), h=w==="later"?c.h%12+1:(c.h+10)%12+1; return ["What time is one hour "+w+" than "+t+"?",_clkT(h,c.m)]; };
+  return [
+  {n:1,label:"Parts of the clock",fams:[["The clock face & its hands",CLKP_PARTS.slice(0,7)],["Minutes & hours",CLKP_PARTS.slice(7)]]},
+  {n:2,label:"O'clock",fams:[["1 to 6 o'clock",T([1,2,3,4,5,6],0)],["7 to 12 o'clock",T([7,8,9,10,11,12],0)]]},
+  {n:3,label:"Half past",fams:[["Half past 1 to 6",T([1,2,3,4,5,6],30)],["Half past 7 to 12",T([7,8,9,10,11,12],30)]]},
+  {n:4,label:"Quarter hours",fams:[["Quarter past",T([1,4,6,8,10,12],15)],["Quarter to",T([2,3,5,7,9,11],45)]]},
+  {n:5,label:"Five minutes",fams:[["Minutes past the hour",M(["1:05","7:05","2:10","8:10","4:20","10:20","5:25","11:25"])],
+    ["Minutes to the hour",M(["6:35","12:35","3:40","9:40","2:50","7:50","4:55","10:55"])]]},
+  {n:6,label:"To the minute",fams:[["The first half of the hour",M(["11:02","3:07","12:09","9:12","4:14","1:18","6:23","8:27"],true)],
+    ["The second half of the hour",M(["2:33","5:38","7:41","6:44","1:46","3:51","10:52","9:58"],true)]]},
+  {n:7,label:"An hour earlier & later",fams:[["One hour later",CLKP_SHIFT.filter(s=>s[0]==="later").map(s=>shift(s[0],s[1]))],
+    ["One hour earlier",CLKP_SHIFT.filter(s=>s[0]==="earlier").map(s=>shift(s[0],s[1]))]]}]; })();
+function _clkpDecks(){ const cards=[]; let o=0;
+  CLKP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Clock", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// A clock face as a picture: every minute mark, the numbers 1–12, a short dark hour hand (it moves on between the numbers as the
+// minutes pass) and a long orange minute hand. Only ever the face — never the time in words or digits.
+function clkFaceSvg(h,m,px){ const P=(deg,r)=>{ const a=(deg-90)*Math.PI/180; return (100+r*Math.cos(a)).toFixed(1)+","+(100+r*Math.sin(a)).toFixed(1); };
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="'+px+'" height="'+px+'" role="img" aria-label="a clock"><circle cx="100" cy="100" r="95" fill="#fff" stroke="#1e293b" stroke-width="5"/>';
+  for(let i=0;i<60;i++){ const a=P(i*6,i%5?89:86).split(","), b=P(i*6,92).split(","); s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#1e293b" stroke-width="'+(i%5?1:2.5)+'"/>'; }
+  for(let n=1;n<=12;n++){ const p=P(n*30,71).split(","); s+='<text x="'+p[0]+'" y="'+p[1]+'" text-anchor="middle" dominant-baseline="central" font-family="\'DM Sans\',sans-serif" font-size="21" font-weight="800" fill="#1e293b">'+n+'</text>'; }
+  const hp=P((h%12)*30+m*0.5,38).split(","), mp=P(m*6,57).split(",");   // both hands stop short of the numbers
+  s+='<line x1="100" y1="100" x2="'+hp[0]+'" y2="'+hp[1]+'" stroke="#1e3a8a" stroke-width="8" stroke-linecap="round"/><line x1="100" y1="100" x2="'+mp[0]+'" y2="'+mp[1]+'" stroke="#ea580c" stroke-width="4.5" stroke-linecap="round"/>';
+  return s+'<circle cx="100" cy="100" r="6" fill="#1e293b"/></svg>'; }
+// The drill's big card for a Clock card: a time card shows its time on the face; an "hour later / earlier" card shows the time it
+// starts from; a clock-parts card shows a clock at 3 o'clock to point at.
+function clkVis(prompt){ const p=String(prompt==null?"":prompt), m=/(\d{1,2}:\d\d)/.exec(p), t=clkTime(p)||(m&&clkTime(m[1]))||{h:3,m:0};
+  return clkFaceSvg(t.h,t.m,240); }
+// What the front of a time card says under the clock — its name is the answer, so the name is never printed there. "" for a
+// card whose name is a question (the caller prints the name).
+function clkAsk(prompt){ return clkTime(prompt)?"What time is it?":""; }
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Clock={main:"Show the clock; they say the time, then flip to check. The short hand first (the hour), then the long hand (the minutes). Move the hands on a real or toy clock too, and ask the time through the day.",kid:"Look at the clock. Say the time, then flip!"};
+// CLOCKPATH_END
 // GEOPATH_START — 🌍 GEOGRAPHY PATH, slice 1 (PLAN_geography_path_2026-11-10.md §9 row 1; her words 2026-11-10: "kind of like
 // the math fluency path, shapes path … I would like to make a geography one …"; 2026-11-11: "lets get that geography unit
 // started"). Stages 1–3 of ten; deck keys fixed HERE (GEO_DECK_KEYS) so nothing is ever renamed. Pictures are code-held (geo.js,
@@ -94419,6 +94481,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Blends"&&typeof blVis==="function") bigVis=blVis(it.prompt);   // 🧱 BLENDS: the blend and its words
     if(!bigVis&&cat==="Color Mixing"&&typeof colpMixVis==="function") bigVis=colpMixVis(it.prompt)||"";   // 🎨 COLORSPATH: the two colors, a plus between
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
+    if(!bigVis&&cat==="Clock"&&typeof clkVis==="function") bigVis=clkVis(it.prompt)||"";   // 🕐 CLOCKPATH: the clock face (never the time)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
     if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS
@@ -94460,7 +94523,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||(cat==="Calendar"&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer"
+    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🕐 CLOCKPATH: a Clock card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
@@ -94502,6 +94565,7 @@ function _renderMasteryInner(el){
         c+='<div class="mast-flip-hint">\u{1F4A1} tap to see the word</div>';
       } else {
         c+='<div class="mast-slide-img">'+bigVis+'</div>';
+        if(cat==="Clock"&&typeof clkAsk==="function"&&clkAsk(it.prompt)) c+='<div class="mast-slide-name">'+clkAsk(it.prompt)+'</div>'; else   // 🕐 CLOCKPATH: a time card's name is its answer — the front asks "What time is it?" in its place
         if(_ruleQ) c+='<div style="font-size:14px;color:#7c3aed;font-weight:700;margin-bottom:2px">'+_ruleQ+'</div>';
         else if(!_ruleStyle&&!_faceName) c+='<div class="mast-slide-name">'+it.prompt+'</div>';  // rule/name-mode cards don't repeat the prompt on the front
         if(typeof ftStripHtml==="function") c+=ftStripHtml({preK:typeof isPreK==="function"&&isPreK(masteryKid),mode:_catMode,rule:_ruleStyle,spell:_isSpell,rev:_faceRev,faceName:_faceName,back:_backText});   // 🐍 FACTMOM: a Pre-K kid's fact card — Hear it · Say it together · Ask
