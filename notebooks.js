@@ -512,7 +512,8 @@
     // the animal of the day never prints the look's fallback (a dinosaur) for "Sheep". Same pictures as index.html ANP_PIC.
     // Names only — no page changes. (Penguin, Turtle, Whale, Shark and Deer still print the fallback, as before: his pick.)
     sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
-    butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
+    butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜",
+    camel: "🐫", lizard: "🦎", scorpion: "🦂", gorilla: "🦍"
   };
 
   // PK_NUMFIT_START — the Number of the Day card stays on the page for the big numbers (Andrew's "go ahead" 2026-12-18, after the
