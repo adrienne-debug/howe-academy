@@ -8478,10 +8478,10 @@ ${extraStrip || ""}
     return out;
   }
   // a card's story as a clue: its name (each word of three letters or more) blanked out, one line's worth
-  function ugClue(c) {
+  function ugClue(c, max) {   // max: the longest clue wanted, over 20 (a word search clue is one line: 96; a map's index is not a length)
     var s = c.bio; c.name.split(/[^A-Za-z]+/).filter(function (p) { return p.length >= 3; }).forEach(function (p) { s = s.replace(new RegExp("\\b" + p + "(s|es)?\\b", "gi"), "_____"); });
     s = s.replace(/\s+/g, " ").replace(/(_____ ?)+/g, "_____ ").replace(/_____ (?=[,.;:!?])/g, "_____").trim();
-    if (s.length > 96) { s = s.slice(0, 96); s = s.slice(0, Math.max(40, s.lastIndexOf(" "))) + "…"; }
+    max = max > 20 ? max : 96; if (s.length > max) { s = s.slice(0, max); s = s.slice(0, Math.max(Math.min(40, max - 12), s.lastIndexOf(" "))) + "…"; }
     return s;
   }
   var UG_KINDS = ["list", "pics", "clues"];
@@ -8557,6 +8557,7 @@ ${extraStrip || ""}
       var lvl = ugLevel(opts.grade); if (!lvl) return null;
       var cards = ugCards(ins, lvl.size).slice(0, lvl.n); if (cards.length < 3) return null;
       var key = [opts.seed || "", ins.unitId || ins.title || "", opts.weekNum || ""].join("|"), turn = (parseInt(opts.weekNum, 10) || 0) + (ugRand(String(ins.unitId || ins.title || ""))() < 0.5 ? 0 : 1);
+      var more = (typeof uxPick === "function") ? uxPick(ins, lvl, cards, turn, key, opts) : null; if (more && more.game) return more.game; if (more) turn = more.turn;   // UGMORE
       var kind = ugKind(cards, lvl, turn, opts), made = null, t; if (!kind) return null;
       for (t = 0; t < 8 && !made; t++) made = ugGrid(cards.map(function (c) { return c.word; }), lvl, ugRand(key + "|" + t));
       if (!made) return null;
@@ -8572,6 +8573,7 @@ ${extraStrip || ""}
   function ugHTML(ins, theme, opts, challenge) {
     var G = ugGame(ins, opts); if (!G) return "";
     _ugPrinted.push(G);
+    if (G.html) return G.html(theme, challenge);   // UGMORE
     var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, INK = "#1c1c1e", MUT = "#6b7280", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", n = G.cards.length;
     var ask = G.kind === "pics" ? "Name each picture, then find its word." : G.kind === "clues" ? "Work out each clue, then find the word." : "Find these " + n + " words.";
     var squash = G.cards.some(function (c) { return /[^A-Za-z]/.test(c.name); }) ? " A name with two words is written as one." : "";
@@ -8589,6 +8591,7 @@ ${extraStrip || ""}
   // the answers, one page at the end of the parent guide (generate() hands every notebook's built pages here)
   function ugKeyPage(games, wn) {
     var T = UNIT_INSERT_THEMES.generic || UNIT_INSERT_THEMES.julian, cells = games.slice(0, 12).map(function (G) {
+      if (G.key) return G.key();   // UGMORE
       return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(G.title) + '</div>' +
         ugGridHTML(G, Math.floor(204 / G.lvl.size), "#1c1c1e", "#9ca3af", "#fde68a") +
         '<div style="font-size:9px;line-height:12.5px;color:#374151;margin-top:4px">' + G.cards.map(function (c, i) { return (G.kind === "clues" ? (i + 1) + ". " : "") + upEsc(c.name); }).join(" · ") + '</div></div>'; }).join("");
@@ -8601,6 +8604,7 @@ ${extraStrip || ""}
     var games = _ugPrinted; _ugPrinted = [];
     if (!games.length || !out || typeof out.parent !== "string" || !out.parent) return out;
     var page = ugKeyPage(games, parseInt(String((ctx && ctx.weekNum) == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1), b = out.parent.lastIndexOf("</body>");
+    if (typeof uxKeyName === "function") page = uxKeyName(page, games);   // UGMORE
     return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
   }
   // UNITGAME_END
@@ -8687,6 +8691,170 @@ ${extraStrip || ""}
       '<div style="display:flex;gap:14px"><div style="flex:1;min-width:0">' + row("I taught:", 21) + '</div><div style="flex:1;min-width:0">' + row("They sign here:", 21) + '</div></div>' + row("One thing they learned:", 21));
   }
   // UNITDO_END
+  // UGMORE_START — 🧩 two more paper games in the unit block's game slot, for 3rd grade and up: the mini crossword and the riddle
+  // cards (Andrew's asks 2026-12-18: "I think having a variety of more than one thing per grade age is good too. Like my older
+  // kids still like word searches … but it definitely needs to have some harder things too, but it shouldn't be too hard";
+  // "I want them all"). They take turns with the word search, week by week (uxPick, the one line they add to ugGame):
+  //   · the mini crossword: 3 to 5 words (6 from 6th grade), each crossing another, laid on a small grid (9 or 10 rows, 13 across).
+  //     The clues are the cards' own stories with the name blanked out. There is NO word bank: the kid must recall each name and
+  //     spell it (the app never supplies what a child must produce). Only the boxes that hold a letter are drawn.
+  //   · the riddle cards: 3 cards (4 from 6th grade), each a card's story with its name blanked — "Which card am I?" — and a
+  //     line to write the name on. The cards change from week to week; a card whose story is printed on the same block (this
+  //     week's) is used only when there are not three learned ones.
+  //   · the words are the same ones the word search may use (ugCards: cards LEARNED in the drill, the latest first, then this
+  //     week's — never a card still to come), and only cards with a real story that no other card's clue reads like.
+  //   · a game the cards cannot carry (too few stories, words that do not cross) is left out of the turn; none → the word search
+  //     as it was. Below 3rd grade nothing changes. Mom's adjust (UNITGAMEPICK) has a switch for each: a kind she switched off
+  //     is left out of the turn (kinds "cross" and "riddle"; with every word search kind off, only these two take turns).
+  //   · both are exactly as tall as the word search they take turns with, so the block's height formula (ugH) is unchanged, and
+  //     the block's Challenge stays inside the game's box.
+  //   · the same kid, unit and week always make the same game (seeded). The answers print on the PARENT guide's answers page
+  //     (ugAppend) — never in the kid's notebook. Nothing is stored and nothing is read but the inserts the app already hands over.
+  var UX_CELL = 20, UX_COLS = 13;
+  // the cards whose story makes a fair clue: long enough, something left once the name is blanked, and no two reading the same
+  function uxClueable(cards) {
+    var clues = cards.map(function (c) { return ugClue(c, 400); });
+    return cards.filter(function (c, i) { return c.bio.length >= 20 && clues[i].replace(/_/g, "").length >= 15 && clues.indexOf(clues[i]) === i; });
+  }
+  function uxShuffle(list, rnd) { var a = list.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // lay the words so each crosses another: no two words side by side, none running into another → { at: [{ word, r, c, dn }], rows, cols }
+  function uxLay(words, rows, cols, max, rnd) {
+    var cells = {}, dirs = {}, at = [], box = null;
+    var get = function (r, c) { return cells[r + "," + c] || ""; };
+    var boxWith = function (w, r, c, dn) { var r1 = r + (dn ? w.length - 1 : 0), c1 = c + (dn ? 0 : w.length - 1); return box ? [Math.min(box[0], r), Math.min(box[1], c), Math.max(box[2], r1), Math.max(box[3], c1)] : [r, c, r1, c1]; };
+    var fits = function (w, r, c, dn) {
+      var dr = dn ? 1 : 0, dc = dn ? 0 : 1, k, cross = 0, b = boxWith(w, r, c, dn);
+      if (b[2] - b[0] + 1 > rows || b[3] - b[1] + 1 > cols) return false;
+      if (get(r - dr, c - dc) || get(r + dr * w.length, c + dc * w.length)) return false;
+      for (k = 0; k < w.length; k++) {
+        var rr = r + dr * k, cc = c + dc * k, ch = get(rr, cc);
+        if (ch) { if (ch !== w[k] || dirs[rr + "," + cc] !== (dn ? "a" : "d")) return false; cross++; }
+        else if (get(rr + dc, cc + dr) || get(rr - dc, cc - dr)) return false;
+      }
+      return !at.length || cross > 0;
+    };
+    var put = function (w, r, c, dn) {
+      box = boxWith(w, r, c, dn);
+      for (var k = 0; k < w.length; k++) { var key = (r + (dn ? k : 0)) + "," + (c + (dn ? 0 : k)); dirs[key] = cells[key] ? "ad" : (dn ? "d" : "a"); cells[key] = w[k]; }
+      at.push({ word: w, r: r, c: c, dn: dn });
+    };
+    var left = words.slice(), moved = true, first = left.shift();
+    if (!first) return null;
+    var down = first.length <= rows && (first.length > cols || rnd() < 0.3);
+    if (!down && first.length > cols) return null;
+    put(first, 0, 0, down);
+    while (moved && left.length && at.length < max) {
+      moved = false;
+      for (var i = 0; i < left.length && at.length < max; i++) {
+        var w = left[i], spots = [];
+        at.forEach(function (p) { for (var k = 0; k < p.word.length; k++) for (var j = 0; j < w.length; j++) if (w[j] === p.word[k]) {
+          var r = p.dn ? p.r + k : p.r - j, c = p.dn ? p.c - j : p.c + k;
+          if (fits(w, r, c, !p.dn)) spots.push([r, c, !p.dn]);
+        } });
+        if (!spots.length) continue;
+        var s = spots[Math.floor(rnd() * spots.length)]; put(w, s[0], s[1], s[2]); left.splice(i, 1); i--; moved = true;
+      }
+    }
+    return { at: at.map(function (p) { return { word: p.word, r: p.r - box[0], c: p.c - box[1], dn: p.dn }; }), rows: box[2] - box[0] + 1, cols: box[3] - box[1] + 1 };
+  }
+  // the crossword's boxes: only the ones that hold a letter; a number where a word starts; the letters only on the parent's copy
+  function uxCrossGrid(X, cell, line, fill, big) {
+    var seen = {}, h = "";
+    X.at.forEach(function (p) { for (var k = 0; k < p.word.length; k++) {
+      var r = p.r + (p.dn ? k : 0), c = p.c + (p.dn ? 0 : k), key = r + "," + c; if (seen[key]) continue; seen[key] = 1;
+      var num = X.num[key];
+      h += '<div style="position:absolute;left:' + (c * cell) + 'px;top:' + (r * cell) + 'px;width:' + (cell + 1) + 'px;height:' + (cell + 1) + 'px;box-sizing:border-box;border:1px solid ' + line + ';background:#fff">' +
+        (num ? '<span style="position:absolute;left:1.5px;top:0;font-family:\'DM Mono\',monospace;font-size:' + (big ? 7 : 5) + 'px;line-height:' + (big ? 8 : 6) + 'px;color:#374151">' + num + '</span>' : '') +
+        (fill ? '<span style="position:absolute;left:4px;right:0;bottom:0;text-align:center;font-family:\'DM Mono\',monospace;font-size:' + Math.round(cell * 0.5) + 'px;font-weight:700;line-height:' + (cell - 5) + 'px;color:#1c1c1e">' + p.word[k] + '</span>' : '') + '</div>';
+    } });
+    return '<div style="position:relative;flex-shrink:0;width:' + (X.cols * cell + 1) + 'px;height:' + (X.rows * cell + 1) + 'px">' + h + '</div>';
+  }
+  // 🧩 the mini crossword for these cards, or null
+  function uxCross(ins, lvl, cards, key) {
+    var pool = uxClueable(cards), older = lvl.from >= 6, rows = older ? 10 : 9, max = older ? 6 : 5, best = null, t;
+    if (pool.length < 3) return null;
+    for (t = 0; t < 10 && !(best && best.at.length >= Math.min(max, pool.length)); t++) {
+      var rnd = ugRand(key + "|cross|" + t), order = uxShuffle(pool, rnd).map(function (c) { return c.word; }).sort(function (a, b) { return b.length - a.length; });
+      var lay = uxLay(order, rows, UX_COLS, max, rnd);
+      if (lay && (!best || lay.at.length > best.at.length)) best = lay;
+    }
+    if (!best || best.at.length < 3) return null;
+    var X = best, n = 0, byWord = {}; X.num = {};
+    pool.forEach(function (c) { byWord[c.word] = c; });
+    X.at.slice().sort(function (a, b) { return a.r - b.r || a.c - b.c; }).forEach(function (p) { var k = p.r + "," + p.c; if (!X.num[k]) X.num[k] = ++n; p.n = X.num[k]; p.card = byWord[p.word]; });
+    var list = function (dn) { return X.at.filter(function (p) { return p.dn === dn; }).sort(function (a, b) { return a.n - b.n; }); };
+    var title = (ins.emoji || "📘") + " " + (ins.title || "Unit Study"), bodyH = lvl.size * lvl.cell + 3;
+    return { kind: "cross", lvl: lvl, cards: X.at.map(function (p) { return p.card; }), cross: X, title: title,
+      html: function (theme, challenge) {
+        var _t = theme || UNIT_INSERT_THEMES.lincoln, INK = "#1c1c1e", MUT = "#6b7280", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+        var room = Math.max(40, Math.floor((676 - X.cols * UX_CELL) / 5.3));   // a clue keeps to one line beside the grid
+        var squash = X.at.some(function (p) { return /[^A-Za-z]/.test(p.card.name); }) ? " A name with two words is written with no space." : "";
+        var part = function (label, L) { return L.length ? '<div style="height:12px;font-family:\'DM Mono\',monospace;font-size:7.5px;letter-spacing:0.16em;text-transform:uppercase;line-height:12px;color:' + _t.GM + '">' + label + '</div>' +
+          L.map(function (p) { return '<div style="height:15px;font-size:9.5px;line-height:15px;color:' + INK + ';' + one + '"><b style="color:' + _t.GM + '">' + p.n + '.</b> ' + upEsc(ugClue(p.card, room)) + '</div>'; }).join("") : ""; };
+        return '<div data-ug="cross" style="height:' + (20 + bodyH) + 'px;box-sizing:border-box;overflow:hidden">' +
+          '<div style="height:20px;font-size:10.5px;line-height:16px;color:' + INK + ';' + one + '"><b style="font-family:\'Fraunces\',serif;color:' + _t.GD + '">🧩 Mini crossword</b> &nbsp;Work out each clue. Write the word in its boxes, one letter in each. <span style="color:' + MUT + '">' + squash.trim() + '</span></div>' +
+          '<div style="display:flex;gap:14px;align-items:flex-start">' + uxCrossGrid(X, UX_CELL, "#4b5563", false, true) +
+          '<div style="flex:1;min-width:0;height:' + bodyH + 'px;display:flex;flex-direction:column;justify-content:space-between"><div>' + part("Across", list(false)) + part("Down", list(true)) + '</div>' + (challenge || '') + '</div></div></div>';
+      },
+      key: function () {
+        var say = function (label, L) { return L.length ? '<b>' + label + ':</b> ' + L.map(function (p) { return p.n + ". " + upEsc(p.card.name); }).join(" · ") : ""; };
+        return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(title) + '</div>' +
+          '<div style="font-size:9px;line-height:13px;color:#6b7280;margin-bottom:3px">🧩 Mini crossword</div>' + uxCrossGrid(X, 16, "#9ca3af", true, false) +
+          '<div style="font-size:9px;line-height:12.5px;color:#374151;margin-top:4px">' + [say("Across", list(false)), say("Down", list(true))].filter(Boolean).join("<br>") + '</div></div>';
+      } };
+  }
+  // a card's story for a riddle card: whole sentences while they fit, the name blanked
+  function uxStory(c, room) {
+    var full = ugClue(c, 400), parts = full.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [full], s = "", i;
+    for (i = 0; i < parts.length; i++) { if ((s + parts[i]).trim().length > room) break; s += parts[i]; }
+    return s.trim() || ugClue(c, room);
+  }
+  // ❓ the riddle cards for these cards, or null
+  function uxRiddle(ins, lvl, cards, key) {
+    var pool = uxClueable(cards), n = lvl.from >= 6 ? 4 : 3;
+    if (pool.length < 3) return null;
+    // this week's cards have their stories printed on the same block: a riddle about one is no riddle, so learned cards go first
+    var now = {}; (ins.learning || []).forEach(function (m) { now[String((m && m.name) || "").trim()] = 1; });
+    var old = pool.filter(function (c) { return !now[c.name]; }); if (old.length >= 3) pool = old;
+    var pick = uxShuffle(pool, ugRand(key + "|riddle")).slice(0, n), title = (ins.emoji || "📘") + " " + (ins.title || "Unit Study"), bodyH = lvl.size * lvl.cell + 3, cardH = bodyH - 62 - 7;
+    return { kind: "riddle", lvl: lvl, cards: pick, title: title,
+      html: function (theme, challenge) {
+        var _t = theme || UNIT_INSERT_THEMES.lincoln, INK = "#1c1c1e", MUT = "#6b7280", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+        var lines = Math.floor((cardH - 13 - 12 - 22) / 13), room = Math.floor(lines * (pick.length > 3 ? 27 : 37) * 0.82);
+        return '<div data-ug="riddle" style="height:' + (20 + bodyH) + 'px;box-sizing:border-box;overflow:hidden">' +
+          '<div style="height:20px;font-size:10.5px;line-height:16px;color:' + INK + ';' + one + '"><b style="font-family:\'Fraunces\',serif;color:' + _t.GD + '">❓ Riddle cards</b> &nbsp;Read each card. Which one is it? Write its name on the line. <span style="color:' + MUT + '">Every answer is a card you have met.</span></div>' +
+          '<div style="height:' + cardH + 'px;display:grid;grid-template-columns:repeat(' + pick.length + ',1fr);gap:7px;margin-bottom:7px">' + pick.map(function (c, i) {
+            return '<div style="min-width:0;height:' + cardH + 'px;box-sizing:border-box;border:1.5px solid ' + _t.GL + ';border-radius:9px;padding:5px 9px 0;overflow:hidden">' +
+              '<div style="height:12px;font-family:\'DM Mono\',monospace;font-size:7.5px;letter-spacing:0.14em;text-transform:uppercase;line-height:12px;color:' + _t.GM + ';' + one + '">' + (i + 1) + ' · Which card am I?</div>' +
+              '<div style="height:' + (lines * 13) + 'px;overflow:hidden;font-size:10px;line-height:13px;color:' + INK + ';overflow-wrap:anywhere">' + upEsc(uxStory(c, room)) + '</div>' +
+              '<div style="height:19px;box-sizing:border-box;border-bottom:1.5px solid #cbd5d1;font-size:8.5px;line-height:26px;color:' + MUT + '">I am</div></div>'; }).join("") + '</div>' + (challenge || '') + '</div>';
+      },
+      key: function () {
+        return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(title) + '</div>' +
+          '<div style="font-size:9px;line-height:13px;color:#6b7280;margin-bottom:3px">❓ Riddle cards</div>' +
+          '<div style="font-size:10.5px;line-height:15px;color:#1c1c1e">' + pick.map(function (c, i) { return '<b>' + (i + 1) + '.</b> ' + upEsc(c.name); }).join("<br>") + '</div></div>';
+      } };
+  }
+  // whose turn it is this week: the word search, the crossword, the riddle cards — only the ones these cards can carry.
+  // → { game } when it is a new game's week, else { turn } = the word search's own turn (so its three kinds still take turns)
+  var UX_GAMES = [uxCross, uxRiddle];
+  function uxPick(ins, lvl, cards, turn, key, opts) {
+    try {
+      if (!lvl || lvl.from < 3) return null;
+      var mom = function (kinds) { return typeof ugMomKinds === "function" ? ugMomKinds(kinds, opts) : kinds; };   // UNITGAMEPICK: the kinds Mom left on
+      var made = UX_GAMES.map(function (f) { try { return f(ins, lvl, cards, key); } catch (e) { return null; } }).filter(function (G) { return G && mom([G.kind]).length; });
+      // every word search kind switched off by Mom → only the new games take turns (none of those either → no game, as before)
+      if (!ugKind(cards, lvl, 0, opts)) return made.length ? { game: made[((turn % made.length) + made.length) % made.length] } : null;
+      var n = made.length + 1, slot = ((turn % n) + n) % n;
+      return slot ? { game: made[slot - 1] } : { turn: Math.floor(turn / n) };
+    } catch (e) { return null; }
+  }
+  // the parent's answers page is named for all the games once one of them is not a word search
+  function uxKeyName(page, games) {
+    if (!games.some(function (G) { return G.kind === "cross" || G.kind === "riddle"; })) return page;
+    return page.split("Unit word searches — answers").join("Unit games — answers").replace("Each word is shaded where it hides. The words", "A word search has each word shaded where it hides, a crossword is filled in, and riddle cards list their answers. The words");
+  }
+  // UGMORE_END
 
   function generateLincoln(ctx) {
     ctx = ctx || {};

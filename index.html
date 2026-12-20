@@ -59004,6 +59004,8 @@ function ugpCardHtml(kid){
 }
 // UNITGAMEPICK_END
 function renderUnitPages(kid){ const units=haKidUnits(kid).filter(u=>u&&u.nbInsert!==false); let out=""; units.forEach(u=>{ out+=_renderUnitCard(kid,u); }); return out; }
+// UGMORE: Mom's adjust (UNITGAMEPICK, above) gets a switch for each of the two new games — notebooks.js UGMORE, kinds "cross" and "riddle" (2026-12-20)
+UGP_KINDS.push(["cross","🧩 Mini crossword","3rd grade and up: clues from the card stories, no word bank"],["riddle","❓ Riddle cards","3rd grade and up: \"Which card am I?\" with a line to write the name"]);   // UGMORE
 function _renderUnitCard(kid,u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const cd=_unitCharDeck(u); if(!cd||!cd.cards) return "";
