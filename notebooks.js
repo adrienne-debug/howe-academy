@@ -515,6 +515,44 @@
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜"
   };
 
+  // PK_RECAPFIT_START — the closing card's "Look what I learned today!" chips stay on one line (Andrew's "could you get all of
+  // them started and fixed, please" 2026-12-18, bug 2 of the page-fit audit of that day). The four chips (letter, number, shape,
+  // color) wrapped onto a second line when the shape and color words were long (Parallelogram + Purple). PK_DAILYFIT lets that
+  // taller card borrow room from the top cards, but the construction family look with a "pages to do today" strip has no room
+  // to give, so the card ran about 20 px below its row and "Did I do my best? Give me a high five!" was cut off the page. Now a
+  // row that would wrap keeps one line: the chips sit closer together, and only when that is still too wide do the words get a
+  // little smaller (never bigger than they print today). A row that fits on one line prints byte for byte as before; cut this
+  // block out and every notebook is the old one. Test: test_prek_recap_fit.js.
+  var PKRF_ROOM = 341;   // the chip row's width on the daily page, in px (measured in Chrome, every look)
+  function pkrfEm(s, emoji) {   // a chip's words in em: bold Nunito, rounded up a little; a picture counts as `emoji`
+    var em = 0, ch = Array.from(String(s));
+    for (var i = 0; i < ch.length; i++) { var c = ch[i];
+      if (c === " ") em += 0.28;
+      else if (/[\uFE0F\u200D]/.test(c)) em += 0;
+      else if (c.charCodeAt(0) > 0x2000) em += emoji;
+      else if (/[mwMW]/.test(c)) em += c === "W" ? 1.12 : 0.9;
+      else if (/[ijlIfrtJ]/.test(c)) em += 0.41;
+      else if (/[A-Z&]/.test(c)) em += 0.8;
+      else em += 0.62; }
+    return em;
+  }
+  function pkrfDaily(html) {
+    return String(html).replace(/<div class="recap-chips">((?:\n\s*<span class="recap-chip">[^<]*<\/span>){4})(\n\s*<\/div>)/, function (m, chips, end) {
+      var words = [], rx = /<span class="recap-chip">([^<]*)<\/span>/g, w, now = 0, safe = 0;
+      while ((w = rx.exec(chips))) words.push(w[1]);
+      for (var i = 0; i < words.length; i++) { now += pkrfEm(words[i], 1); safe += pkrfEm(words[i], 1.35); }
+      if (now * 13 + 4 * 27 + 3 * 6 <= PKRF_ROOM) return m;   // one line today (4 chips: 24 px padding + 3 px border each, 6 px gaps): untouched
+      // the rule rides inside the row as its own small style, so the row's opening tag and the four chips stay byte for byte the
+      // same (many tests, and anything else that finds a chip by its tag, keep working); a browser too old for it wraps as before
+      var em = (safe + 4 * 1.1).toFixed(4), row = '.recap-chips:has(> style[data-pkrf="' + em + '"])';
+      return '<div class="recap-chips">' + chips + '<style data-pkrf="' + em + '">@supports (width:1cqi){' + row + '{container-type:inline-size;flex-wrap:nowrap;gap:5px}' +
+        row + ' > .recap-chip{font-size:min(13px,calc((100cqi - 27px) / ' + em + '));padding:4px .55em;white-space:nowrap}}</style>' + end;
+    });
+  }
+  var pkrfBase = juPageDaily;
+  juPageDaily = function () { return pkrfDaily(pkrfBase.apply(this, arguments)); };
+  // PK_RECAPFIT_END
+
   // PK_NAMEFIT_START — a long name no longer pushes the daily page's cards off the paper (Andrew's "go ahead" 2026-12-18, the second
   // fix from the page-fit audit of the Pre-K / K notebooks). "Trace My Name" is one line that never wraps. A name prints full
   // size up to 5 letters, then smaller, but never under 24 px (pkKidName) — so from about 14 letters ("Mary Elizabeth", a first and
