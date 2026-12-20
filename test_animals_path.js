@@ -9,16 +9,16 @@
 //   5. the notebook (the Pre-K engine): the path's animals get their own picture; animals that had one print exactly as before
 //   6. the fixture: test_fixtures/animals_path_out.js takes ANIMALSPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/money_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first
+const HTML = require("./test_fixtures/money_path_out.js").out(require("./test_fixtures/clock_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first · 🕐 CLOCKPATH (later still: it added Clock to the answer-card line) before it
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/colors_mix_first_out.js").out(HTML)));   // stage 5, Dinosaurs (newer, in stage_done_out) comes out first · COLORSMIXFIRST (the Colors hook-up row) comes out first of all
+const OLDHTML = require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/colors_mix_first_out.js").out(require("./test_fixtures/animals_desert_out.js").out(HTML))));   // stage 5, Dinosaurs (newer, in stage_done_out) comes out first · COLORSMIXFIRST (the Colors hook-up row) comes out first of all, after the Desert home (animals_desert_out, newest)
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
 const FB = /db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|localStorage|HA_LS/i;
 const SEVENTEEN = ["Lion", "Giraffe", "Dog", "Cat", "Elephant", "Bear", "Penguin", "Rabbit", "Fox", "Owl", "Horse", "Turtle", "Whale", "Tiger", "Zebra", "Shark", "Deer"];
-const MORE = ["Cow", "Pig", "Sheep", "Chicken", "Duck", "Fish", "Frog", "Dolphin", "Octopus", "Crab", "Butterfly", "Bee", "Ant", "Monkey", "Snake", "Parrot"];
-const HOMES = ["Farm", "Forest", "Grassland", "Ocean", "Jungle", "Pond"], GROUPS = ["Mammal", "Bird", "Fish", "Reptile", "Amphibian", "Insect"];
+const MORE = ["Cow", "Pig", "Sheep", "Chicken", "Duck", "Fish", "Frog", "Dolphin", "Octopus", "Crab", "Butterfly", "Bee", "Ant", "Monkey", "Snake", "Parrot", "Camel", "Lizard", "Scorpion", "Gorilla"];   // the last four: the Desert home (starterVer 3)
+const HOMES = ["Farm", "Forest", "Grassland", "Ocean", "Jungle", "Pond", "Desert"], GROUPS = ["Mammal", "Bird", "Fish", "Reptile", "Amphibian", "Insect"];
 function boot(src, o) {
   o = o || {};
   const block = src.slice(src.indexOf("// STARTER_UNITS_START"), src.indexOf("// STARTER_UNITS_END"));
@@ -48,7 +48,7 @@ ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_
 ok(/2026-12-18/.test(blk) && /NOTES_app_blocks\.md § ANIMALSPATH/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8").indexOf("\n## ANIMALSPATH\n") > 0, "NOTES_app_blocks.md has its section");
 const w = boot(HTML), u = w.STARTER_UNITS.animals_path && w.STARTER_UNITS.animals_path();
-ok(u && u.starterVer === 2 && u.nbInsert === false && u.title === "Animals Path", "a starter path: animals_path, starterVer 2 (2 = stage 5, Dinosaurs)");
+ok(u && u.starterVer === 3 && u.nbInsert === false && u.title === "Animals Path", "a starter path: animals_path, starterVer 3 (2 = stage 5, Dinosaurs; 3 = the Desert home)");
 ok(J(u.stages.map(s => s.label)) === J(["Animal names", "More animals", "Where animals live", "Animal groups", "Dinosaurs"]), "5 stages: Animal names → More animals → Where animals live → Animal groups → Dinosaurs");
 const an = u.decks[0], hm = u.decks[1], gr = u.decks[2];
 ok(u.decks.length === 4 && u.decks[3].key === "Dinosaurs" && u.decks[3].mode === "flash" && an.key === "Animals" && an.mode === "flash" && hm.key === "Animal Homes" && hm.mode === "flip" && gr.key === "Animal Groups" && gr.mode === "flip" && u.decks.every(d => d.introCap === 2 && d.groupBy === "family"), "four decks: Animals (flash), Animal Homes and Animal Groups (flip), Dinosaurs (flash), two at a time");
@@ -56,8 +56,8 @@ const s = (d, n) => d.cards.filter(c => c.stage === n).map(c => c.name);
 ok(J(s(an, 1).slice().sort()) === J(SEVENTEEN.slice().sort()), "stage 1 = the same 17 animals the Animals list always had", s(an, 1));
 { const built = Object.keys(w.MAST_ANIMAL_EMOJI).filter(a => a !== "T-Rex" && a !== "Brachiosaurus");
   ok(/\n  Animals:Object\.keys\(MAST_ANIMAL_EMOJI\)\.filter\(a=>a!=="T-Rex"&&a!=="Brachiosaurus"\),/.test(HTML) && J(built.slice().sort()) === J(SEVENTEEN.slice().sort()), "…which is the app's own built-in Animals list (untouched: no animal was added to MAST_ANIMAL_EMOJI)"); }
-ok(J(s(an, 2)) === J(MORE) && s(an, 3).length === 0 && s(an, 4).length === 0 && an.cards.length === 33, "stage 2 = 16 more animals (farm, water, bugs, jungle); the Animals deck ends there", s(an, 2));
-ok(hm.cards.length === 23 && hm.cards.every(c => c.stage === 3 && HOMES.indexOf(c.def) >= 0) && J(HOMES.filter(h => hm.cards.some(c => c.def === h))) === J(HOMES), "stage 3 = 23 home cards; every back is one of six homes, and all six are used");
+ok(J(s(an, 2)) === J(MORE) && s(an, 3).length === 0 && s(an, 4).length === 0 && an.cards.length === 37, "stage 2 = 20 more animals (farm, water, bugs, jungle, desert); the Animals deck ends there", s(an, 2));
+ok(hm.cards.length === 28 && hm.cards.every(c => c.stage === 3 && HOMES.indexOf(c.def) >= 0) && J(HOMES.filter(h => hm.cards.some(c => c.def === h))) === J(HOMES), "stage 3 = 28 home cards; every back is one of seven homes, and all seven are used");
 ok(gr.cards.length === 22 && gr.cards.every(c => c.stage === 4 && c.def) && gr.cards.slice(0, 6).every((c, i) => c.name === "What is a" + (/^[AI]/.test(GROUPS[i]) ? "n " : " ") + GROUPS[i].toLowerCase() + "?") && gr.cards.slice(6).every(c => GROUPS.indexOf(c.def) >= 0), "stage 4 = the six groups first (what each one is), then 16 “what kind of animal” cards whose back is one of the six", gr.cards.slice(0, 6).map(c => c.name));
 const known = new Set(an.cards.map(c => c.name)), animalOf = c => { const m = /^(?:Where does|What kind of animal is) an? ([a-z]+)(?: live)?\?$/.exec(c.name); return m ? m[1][0].toUpperCase() + m[1].slice(1) : ""; };
 const asks = hm.cards.concat(gr.cards.slice(6));
@@ -66,8 +66,8 @@ ok(asks.every(c => /^[aeiou]/i.test(animalOf(c)) === / an [a-z]+( live)?\?$/.tes
 ok(hm.cards.concat(gr.cards).every(c => c.name.toLowerCase().indexOf(c.def.toLowerCase()) < 0), "no card's front says its own answer");
 ok(hm.cards.every((c, i) => i === 0 || hm.cards[i - 1].family !== c.family || hm.cards[i - 1].def !== c.def), "home cards are mixed: two in a row never have the same answer");
 const V = u.visuals || {};
-ok(an.cards.every(c => w.anpPic(c.name)) && MORE.every(n => V["Animals_" + n] === w.ANP_PIC[n]) && SEVENTEEN.every(n => !V["Animals_" + n] && w.MAST_ANIMAL_EMOJI[n]) && J(Object.keys(w.ANP_PIC)) === J(MORE), "every animal has a picture: the 17 keep the app's, the 16 new ones ride the unit's own pictures");
-ok(asks.every(c => V[(c.stage === 3 ? "Animal Homes_" : "Animal Groups_") + c.name] === w.anpPic(animalOf(c))) && gr.cards.slice(0, 6).every(c => !V["Animal Groups_" + c.name]) && Object.keys(V).length === 16 + asks.length, "a home / group card shows the animal it asks about; a “What is a mammal?” card shows no picture");
+ok(an.cards.every(c => w.anpPic(c.name)) && MORE.every(n => V["Animals_" + n] === w.ANP_PIC[n]) && SEVENTEEN.every(n => !V["Animals_" + n] && w.MAST_ANIMAL_EMOJI[n]) && J(Object.keys(w.ANP_PIC)) === J(MORE), "every animal has a picture: the 17 keep the app's, the 20 newer ones ride the unit's own pictures");
+ok(asks.every(c => V[(c.stage === 3 ? "Animal Homes_" : "Animal Groups_") + c.name] === w.anpPic(animalOf(c))) && gr.cards.slice(0, 6).every(c => !V["Animal Groups_" + c.name]) && Object.keys(V).length === 20 + asks.length, "a home / group card shows the animal it asks about; a “What is a mammal?” card shows no picture");
 ok(Object.keys(V).every(k => !/[.$#\[\]\/]/.test(k)), "picture keys are legal");
 const names = u.decks.reduce((a, d) => a.concat(d.cards.map(c => c.name)), []);
 const all = [].concat(...Object.keys(w.STARTER_UNITS).filter(k => k !== "animals_path").map(k => { try { const x = w.STARTER_UNITS[k](); return [].concat(...((x && x.decks) || []).map(d => (d.cards || []).map(c => c.name))); } catch (e) { return []; } }));
@@ -82,6 +82,12 @@ ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[
 { const di = u.decks[3], DINOS = ["T-Rex", "Velociraptor", "Spinosaurus", "Brachiosaurus", "Triceratops", "Stegosaurus", "Ankylosaurus", "Parasaurolophus", "Pteranodon"];
   ok(J(di.cards.map(c => c.name)) === J(DINOS) && di.cards.every(c => c.stage === 5 && c.def == null), "stage 5 = nine dinosaurs: the two built-in names and the seven Julian's own deck grew", di.cards.map(c => c.name));
   ok(/\n  Dinosaurs:\["T-Rex","Brachiosaurus"\]\n/.test(HTML) && w.MAST_ANIMAL_EMOJI["T-Rex"] && w.MAST_ANIMAL_EMOJI.Brachiosaurus && !Object.keys(V).some(k => /^Dinosaurs_/.test(k)), "the built-in Dinosaurs list is untouched; T-Rex and Brachiosaurus keep the app's picture, and the path invents no picture for the rest"); }
+
+{ const M2 = boot(require("./test_fixtures/animals_desert_out.js").out(HTML)).STARTER_UNITS.animals_path(), was = {}; M2.decks.forEach(d => d.cards.forEach(c => { was[d.key + "|" + c.name] = J(c); }));
+  const now = {}; u.decks.forEach(d => d.cards.forEach(c => { now[d.key + "|" + c.name] = J(c); }));
+  const added = Object.keys(now).filter(k => !(k in was));
+  ok(Object.keys(was).every(k => now[k] === was[k]) && J(added) === J(["Animals|Camel", "Animals|Lizard", "Animals|Scorpion", "Animals|Gorilla", "Animal Homes|Where does a camel live?", "Animal Homes|Where does a gorilla live?", "Animal Homes|Where does a lizard live?", "Animal Homes|Where does a snake live?", "Animal Homes|Where does a scorpion live?"]), "the Desert home: 4 name cards and 5 home cards added; every card that was already out is unchanged, order too", added);
+  ok(u.decks.every(d => d.cards.filter(c => added.indexOf(d.key + "|" + c.name) >= 0).every(c => d.cards.filter(x => x.stage === c.stage && added.indexOf(d.key + "|" + x.name) < 0).every(x => x.order < c.order))), "…and the new cards come after the older ones inside their stage"); }
 
 console.log("\n2. A new kid joins");
 const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max|definitions|cat_instructions|cat_instructions_kid))?|unitStudies\/animals_path\/(kidStage|enrolled)\/kid[ab])$/;
@@ -110,18 +116,18 @@ function hooked(extra) {
   ok(h.uaLocked(h.G.unitStudies.animals_path, "julian") && !h.uaLocked(h.G.unitStudies.animals_path, "kida"), "his plain join is closed (he hooks up instead); any other kid's is open");
   const P = h.uaPlanAttach("animals_path", "julian", 1);
   const paths = P.writes.map(x => x.path);
-  ok(P.ok && P.sum.earlier === 17 && P.sum.stray.length === 0 && J(P.sum.added) === J(MORE), "the plan: his 17 animal cards kept as they are (earlier stage), the 16 new animals added to his list; his dinosaurs are not looked at", [P.ok, P.why, P.sum]);
-  ok(paths.length === 18 && paths[0] === "unitStudies/animals_path/enrolled/julian" && paths[1] === "unitStudies/animals_path/kidStage/julian" && P.writes[1].value.stage === 2 && paths.slice(2).every(p => /^mastery\/julian_custom_items\/\d+$/.test(p)) && P.writes.slice(2).every(x => x.value.cat === "Animals" && J(Object.keys(x.value)) === J(["cat", "name"])), "writes: enrolled + the stage marker + 16 list entries — never a card, a setting or a back", paths);
+  ok(P.ok && P.sum.earlier === 17 && P.sum.stray.length === 0 && J(P.sum.added.slice().sort()) === J(MORE.slice().sort()), "the plan: his 17 animal cards kept as they are (earlier stage), the 20 newer animals added to his list; his dinosaurs are not looked at", [P.ok, P.why, P.sum]);
+  ok(paths.length === 22 && paths[0] === "unitStudies/animals_path/enrolled/julian" && paths[1] === "unitStudies/animals_path/kidStage/julian" && P.writes[1].value.stage === 2 && paths.slice(2).every(p => /^mastery\/julian_custom_items\/\d+$/.test(p)) && P.writes.slice(2).every(x => x.value.cat === "Animals" && J(Object.keys(x.value)) === J(["cat", "name"])), "writes: enrolled + the stage marker + 20 list entries — never a card, a setting or a back", paths);
   ok(J(h.items) === h.before && h.G.writes.length === 0, "planning writes nothing and changes no card");
   const t = hooked([card("Hippo", 99)]), PT = t.uaPlanAttach("animals_path", "julian", 1);
   ok(!PT.ok && PT.writes.length === 0 && /Hippo/.test(PT.why) && /Nothing was changed/.test(PT.why), "an animal card the path doesn't have (Hippo): refused, named, nothing written", PT.why);
   const l = hooked([Object.assign(card("Cow", 98), { status: "introduction" })]), PL = l.uaPlanAttach("animals_path", "julian", 1);
-  ok(PL.ok && PL.sum.liveKept === 1 && PL.sum.added.length === 15 && PL.sum.added.indexOf("Cow") < 0, "a stage-2 animal he already has is kept, not added twice", [PL.why, PL.sum]);
+  ok(PL.ok && PL.sum.liveKept === 1 && PL.sum.added.length === 19 && PL.sum.added.indexOf("Cow") < 0, "a stage-2 animal he already has is kept, not added twice", [PL.why, PL.sum]);
 }
 
 console.log("\n4. The drill card");
 ok(once(HTML, '((_learnFlip||cat==="Number Sense"||cat==="Animal Homes"||cat==="Animal Groups"||cat==="Tens and Ones"||cat==="Color Mixing")?\'the answer\':\'definition\')') && once(HTML, '((_ruleStyle||_learnFlip||cat==="Number Sense"||cat==="Tens and Ones"||cat==="Animal Homes"||cat==="Animal Groups")?_backText:'), "two hook lines in the drill: “tap to see the answer”, and the back plain (Farm, not “Farm”)");
-ok(HTML.split('"Animal Homes"').length === 6 && HTML.split('"Animal Groups"').length === 6, "…and the two deck names appear nowhere else in the app code (stage list, How-to, the two hook lines)");
+ok(HTML.split('"Animal Homes"').length === 7 && HTML.split('"Animal Groups"').length === 6, "…and the two deck names appear nowhere else in the app code (stage list, the later homes list, How-to, the two hook lines)");
 { const i = HTML.indexOf("function mastGetVisual("), f = HTML.slice(i, HTML.indexOf("\n}", i));
   ok(/const key=cat\+"_"\+name;/.test(f) && /unitStudies\[uid\]\.visuals/.test(f), "the drill finds a card's picture in the unit's own pictures by deck + “_” + name — the key the path writes"); }
 

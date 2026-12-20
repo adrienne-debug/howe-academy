@@ -513,6 +513,7 @@
     // Names only — no page changes.
     sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜",
+    camel: "🐫", lizard: "🦎", scorpion: "🦂", gorilla: "🦍",
     // ANIMALPICS (Andrew 2026-12-18, "could you get all of them started and fixed, please?"): the last five of the first 17 animal
     // names had no picture here, so on their day the animal of the day printed the look's fallback — a dinosaur beside the word
     // "Penguin". Now every animal in the Animals Path's two name stages has its own picture, the same one the drill shows
@@ -2220,6 +2221,79 @@
   }
   // NB_MONEYPATH_END
 
+  // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
+  // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
+  // in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined"). The path is
+  // index.html CLOCKPATH: one "Clock" flip deck whose time cards are NAMED by their time ("3:30"). clkWeek = this week's clocks,
+  // only from cards the child is learning or has learned: clocks to READ (the ones being learned first — the face only, a line to
+  // write the time on) and blank clocks to DRAW hands on (the time printed under each). No time is ever on both, so the page never
+  // answers itself; the learned cards take turns week by week. A child with no Clock time cards gets null and no page — every
+  // notebook prints exactly as before. One page a week, last in the book (before End of week in the library notebooks), in three
+  // notebooks: Pre-K / K, Lucy's, and the 📚 library notebooks.
+  function clkNbTime(s) { var m = /^(\d{1,2}):(\d\d)$/.exec(String(s == null ? "" : s).trim()); if (!m) return null; var h = +m[1], mi = +m[2]; return (h >= 1 && h <= 12 && mi <= 59) ? { h: h, m: mi, t: h + ":" + m[2] } : null; }
+  function clkWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== "Clock") return;
+      var c = clkNbTime(it.prompt); if (!c || seen[c.t]) return; seen[c.t] = 1;
+      (it.status === "introduction" ? learn : known).push(c);
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var turn = known.slice(k).concat(known.slice(0, k));   // the learned cards, starting somewhere new each week
+    var read = learn.slice(0, 3), draw = [];
+    turn.forEach(function (c, i) { if (i % 2 === 0 && draw.length < 6) draw.push(c); else if (read.length < 6) read.push(c); else if (draw.length < 6) draw.push(c); });
+    if (!draw.length && read.length > 1) draw.push(read.pop());   // just starting: one to read, one to draw
+    return { read: read, draw: draw };
+  }
+  // a clock face: every minute mark and the numbers 1–12; hands only when asked (a blank clock is for the child's own hands)
+  function clkNbFace(c, px, hands) {
+    var P = function (deg, r) { var a = (deg - 90) * Math.PI / 180; return [(100 + r * Math.cos(a)).toFixed(1), (100 + r * Math.sin(a)).toFixed(1)]; };
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="' + px + '" height="' + px + '"><circle cx="100" cy="100" r="95" fill="#fff" stroke="#1e293b" stroke-width="4"/>';
+    for (var i = 0; i < 60; i++) { var a = P(i * 6, i % 5 ? 89 : 86), b = P(i * 6, 92); s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#1e293b" stroke-width="' + (i % 5 ? 1 : 2.5) + '"/>'; }
+    for (var n = 1; n <= 12; n++) { var p = P(n * 30, 71); s += '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle" dominant-baseline="central" font-family="\'DM Sans\',sans-serif" font-size="21" font-weight="800" fill="#1e293b">' + n + '</text>'; }
+    if (hands) { var hp = P((c.h % 12) * 30 + c.m * 0.5, 38), mp = P(c.m * 6, 57);   // both hands stop short of the numbers
+      s += '<line x1="100" y1="100" x2="' + hp[0] + '" y2="' + hp[1] + '" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/><line x1="100" y1="100" x2="' + mp[0] + '" y2="' + mp[1] + '" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>'; }
+    return s + '<circle cx="100" cy="100" r="5" fill="#1e293b"/></svg>';
+  }
+  // the page's two boxes; col = [label color, box line color]
+  function clkNbBody(w, col) {
+    var rows = Math.ceil(w.read.length / 3) + Math.ceil(w.draw.length / 3), px = rows <= 2 ? 190 : (rows === 3 ? 165 : 142);
+    var blank = '<span style="display:inline-block;width:' + Math.round(px * 0.27) + 'px;height:26px;border-bottom:2.5px solid #1e293b;"></span>';
+    var box = function (label, cells) {
+      return '  <div class="clk-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;row-gap:10px;">\n' + cells.join("\n") + '\n    </div>\n  </div>\n';
+    };
+    var cell = function (inner) { return '      <div class="clk-cell" style="width:33%;display:flex;flex-direction:column;align-items:center;gap:5px;">' + inner + '</div>'; };
+    var h = "";
+    if (w.read.length) h += box("🕐 From my Clock drill — what time is it? Write the time under each clock.", w.read.map(function (c) {
+      return cell(clkNbFace(c, px, true) + '<div style="display:flex;align-items:flex-end;gap:5px;font-size:24px;font-weight:800;color:#1e293b;line-height:1;">' + blank + '<span>:</span>' + blank + '</div>'); }));
+    if (w.draw.length) h += box("✏️ Draw the hands. A short hand for the hour, a long hand for the minutes.", w.draw.map(function (c) {
+      return cell(clkNbFace(c, px, false) + '<div class="clk-time" style="font-size:26px;font-weight:800;color:#1e293b;line-height:1;">' + c.t + '</div>'); }));
+    return h;
+  }
+  var CLK_BODY = '<div class="body" style="gap:12px;justify-content:space-evenly;">\n';
+  function clkJuPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Telling Time — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Telling Time", "look at the hands · say the time · draw the hands", "Week " + weekNum, weekDates, "🕐 What time is it?") + '\n' + CLK_BODY +
+      clkNbBody(w, ["var(--ju-deep)", "var(--ju-light)"]) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function clkLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Telling Time — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · Telling Time", "Telling Time", "look at the hands · write the time · draw the hands", "Week " + wn, weekDates, "🕐 What time is it?") + '\n' + CLK_BODY +
+      clkNbBody(w, ["var(--lu-mid)", "var(--lu-mid)"]) + '</div>\n' + luFooter("Howe Academy · Lucy Howe · Telling Time", weekDates) + '\n</div>';
+  }
+  function clkLbPage(o, w) {
+    return lbPage("Telling Time — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Telling Time", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + clkNbBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Telling Time", "Week " + o.wn]);
+  }
+  function clkLbGuide(w) {
+    return ["🕐", "Telling time — clocks from the Clock drill cards (Units ▸ Clock Path)." + (w.read.length ? " To read, left to right: " + w.read.map(function (c) { return c.t; }).join(", ") + "." : "") +
+      (w.draw.length ? " To draw: the short hand points at the hour (a little past it as the minutes go by), the long hand at the minutes." : "")];
+  }
+  // NB_CLOCKPATH_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -2730,6 +2804,7 @@
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
     if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
+    var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
@@ -5538,6 +5613,40 @@
     "  .rp-line { flex:1 1 auto; border-bottom:2.5px solid var(--ju-dark); height:34px; }\n" +
     "  .rp-chk { font-size:20px; color:var(--muted); }\n";
   // NB_READPLAY_END
+  // RP_TRACEFIT_START — the Reading play page's "Trace it, say its sound" row stays inside its box (Andrew's "could you get all of
+  // them started and fixed, please" 2026-12-18, bug 4 of the page-fit audit of that day). The row always printed the team three
+  // times at 54 px. With two teams side by side each box has 330 px, so a three-letter team (igh, tch, dge, ear, wor, cei) lost its
+  // third copy off the edge of the box, a four-letter one (ough, augh, eigh) lost its second as well, and a wide two-letter team
+  // (qu, wh, ng, ph …) had the edge of its last letter clipped. Now, only on a page with two teams and only for a row that does
+  // not fit: a team that is just a little too wide keeps its three copies a touch smaller (never under 50 px), and a longer team
+  // is printed twice instead of three times, as big as its box allows (54 px for three letters, about 41 px for four). A row
+  // that fits, and a page with one team, prints byte for byte as before; cut this block out and every notebook is the old one.
+  // Test: test_rp_trace_fit.js.
+  var RPTF_ROOM = 330;   // a team's box, inside its padding, when two teams share the page (measured in Chrome, every look)
+  // the dotted tracing font: the width of a letter with its dot mark, in em (measured in Chrome at 100 px); a space is 0.3 em
+  var RPTF_EM = { a: .84, b: .855, c: .8031, d: .855, e: .8211, f: .7141, g: .8481, h: .895, i: .6261, j: .6111, k: .7361, l: .60, m: 1.19, n: .895,
+    o: .8441, p: .855, q: .8531, r: .7281, s: .725, t: .65, u: .895, v: .7011, w: .8411, x: .685, y: .7041, z: .7181 };
+  function rptfRow(m, color, dots) {
+    var t = dots.replace(/#/g, "").split(/\s+/)[0], n = t.length, one = 0;
+    for (var i = 0; i < n; i++) one += RPTF_EM[t[i]] || 1.2;
+    // `copies` of the team: em of letters and single spaces (the row never wraps, so the three spaces print as one), and the
+    // fixed px of the 2px letter-spacing (twice a letter: the dot mark and the letter; once a space)
+    var em = function (c) { return c * one + (c - 1) * 0.3; }, px = function (c) { return c * n * 4 + (c - 1) * 2; };
+    if (!n || em(3) * 54 + px(3) <= RPTF_ROOM - 3) return m;   // it fits: untouched
+    var c = (em(3) * 54 + px(3) <= RPTF_ROOM * 1.08) ? 3 : 2, row = [];
+    for (var k = 0; k < c; k++) row.push(t);
+    return '<div class="rptf-row" style="container-type:inline-size;"><div class="nt-trace" style="font-size:min(54px,calc((100cqi - ' + (px(c) + 1) + 'px) / ' + (em(c) * 1.005).toFixed(4) + '));' +
+      color + dotted(row.join("   ")) + '</div></div>';
+  }
+  if (typeof rpPage === "function") {
+    var rptfBase = rpPage;
+    rpPage = function (weekNum, weekDates, w, P) {
+      var h = rptfBase.apply(this, arguments);
+      if (!w || !w.teams || w.teams.length < 2) return h;   // one team has the whole width: untouched
+      return h.replace(/<div class="nt-trace" style="font-size:54px;(color:[^;]*;letter-spacing:2px;">)((?:#[a-z])+   (?:#[a-z])+   (?:#[a-z])+)<\/div>/g, rptfRow);
+    };
+  }
+  // RP_TRACEFIT_END
   // NB_WORDWORK_START — 🧩 the weekly "Word work" page (Pre-K / K engine): this week's blends, syllable words and sight words, from the
   // kid's own drill cards. Andrew 2026-12-13 ("can u show me what the syllables page would look like in notebook" → yes: Syllables,
   // Blends and Sight Words in the notebook too). Same rules as NB_READPLAY: the cards being learned first, else the newest known; a
@@ -12219,6 +12328,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // NBLADREAD3: a write-first day's page (pg.wf — only NBLADREAD3 sets it) goes through lr3Push: its choices on the back, a Notes pad first if needed
     if (lread) lread.pages.forEach(function (pg) { if (pg.wf) lr3Push(ctx, parts, { pages: [pg], look: lread.look }, pg.day); else parts.push(nbTag(ctx, lrPage(wn, pg.day, dates[pg.day] || "", pg.x), pg.day, "Read and answer")); });   // NBLADREAD: after End of Week + My Words, so every pair stays put
     if (lnum) parts.push(nbTag(ctx, nbSayTag(ctx, lntLuPage(wn, weekDates, lnum), lnum), "week", "Number thinking"));   // NBLADNUM: after Read and answer, before the paper dolls · 🔊 NBLADTAB_SAY: the tablet copy's spoken words
+    var clkw = clkWeek(ctx, wn); if (clkw) parts.push(nbTag(ctx, clkLuPage(wn, weekDates, clkw), "week", "Telling time"));   // NB_CLOCKPATH: after Number thinking, before the paper dolls (Clock time cards, else nothing)
     var mcoin = mnWeek(ctx, days, dates, weekDates, "lucy", wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
 
@@ -12951,6 +13061,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mw = lbMyWordsPages(ctx, words, wn); mw.forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
+    var clkw = clkWeek(ctx, wn); if (clkw) { parts.push(nbTag(ctx, clkLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, clkw), "week", "Telling time")); guide.push(clkLbGuide(clkw)); }   // NB_CLOCKPATH: before End of week (Clock time cards, else nothing)
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
