@@ -8,12 +8,12 @@
 "use strict";
 const INDEX = [
 [
-"// NB_SHAPESTAGE_WIRE_END\n// NB_CALSTAGE_WIRE_START — 📅 the notebooks' calendar pages follow the kid's real stage on the Calendar Path (Andrew 2026-12-18:\n// \"Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be\n// intertwined\"; \"With those fixes, could you get all of them started and fixed, please?\"). Hands notebooks.js NB_CALSTAGE\n// ctx.calendarPath = {stage,label} for a kid who is on the path (joined on the unit), else null — and then every page prints as\n// before. Read only: writes nothing, ever; nothing runs on load. More: NOTES_notebook_hub_blocks.md § NB_CALSTAGE.\nfunction nbCalStageCtx(kid){\n  try{\n    const us=(typeof unitStudies!==\"undefined\"&&unitStudies)||{};\n    for(const id in us){ const u=us[id]; if(!u||!(u.id===\"calendar_path\"||u.starter===\"calendar_path\")||!(u.enrolled&&u.enrolled[kid])) continue;\n      const n=Number(((u.kidStage||{})[kid]||{}).stage)||1, sd=(Array.isArray(u.stages)?u.stages:[]).find(s=>s&&Number(s.n)===n)||{};\n      return {stage:n,label:String(sd.label||\"\")}; }\n  }catch(e){}\n  return null;\n}\n// NB_CALSTAGE_WIRE_END\n",
-"// NB_SHAPESTAGE_WIRE_END\n"
+"// NB_MP_LINE_WIRE_END\n// NB_CALSTAGE_WIRE_START — 📅 the notebooks' calendar pages follow the kid's real stage on the Calendar Path (Andrew 2026-12-18:\n// \"Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be\n// intertwined\"; \"With those fixes, could you get all of them started and fixed, please?\"). Hands notebooks.js NB_CALSTAGE\n// ctx.calendarPath = {stage,label} for a kid who is on the path (joined on the unit), else null — and then every page prints as\n// before. Read only: writes nothing, ever; nothing runs on load. More: NOTES_notebook_hub_blocks.md § NB_CALSTAGE.\nfunction nbCalStageCtx(kid){\n  try{\n    const us=(typeof unitStudies!==\"undefined\"&&unitStudies)||{};\n    for(const id in us){ const u=us[id]; if(!u||!(u.id===\"calendar_path\"||u.starter===\"calendar_path\")||!(u.enrolled&&u.enrolled[kid])) continue;\n      const n=Number(((u.kidStage||{})[kid]||{}).stage)||1, sd=(Array.isArray(u.stages)?u.stages:[]).find(s=>s&&Number(s.n)===n)||{};\n      return {stage:n,label:String(sd.label||\"\")}; }\n  }catch(e){}\n  return null;\n}\n// NB_CALSTAGE_WIRE_END\n",
+"// NB_MP_LINE_WIRE_END\n"
 ],
 [
-"mathPlay:((typeof nbMathPlayCtx===\"function\")?nbMathPlayCtx(kid):null), calendarPath:((typeof nbCalStageCtx===\"function\")?nbCalStageCtx(kid):null)",
-"mathPlay:((typeof nbMathPlayCtx===\"function\")?nbMathPlayCtx(kid):null)"
+" calendarPath:((typeof nbCalStageCtx===\"function\")?nbCalStageCtx(kid):null), masteryItems:mItems,",
+" masteryItems:mItems,"
 ]
 ];
 function out(s) {

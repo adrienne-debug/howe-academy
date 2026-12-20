@@ -1922,6 +1922,9 @@
   //   · a Pre-K / K look child at stage 3 (Months of the year) or past it gets a Months of the Year page (it rides the 🍂 Days &
   //     Seasons switch): the kindergarten notebook had no months page at all.
   // Writes nothing. More: NOTES_notebook_hub_blocks.md § NB_CALSTAGE.
+  // CALSTAGE_NOW: the stage of the notebook being built — each generator with a daily strip (generatePreK, generateLucy) sets it
+  // first thing, on or off the path, so the daily pages read it without a change to their own lines (other tests pin those).
+  var CALSTAGE_NOW = null;
   var CALSTAGE_LABELS = ["Days of the week", "The four seasons", "Months of the year", "What comes before", "Months & seasons", "Days in a month & month numbers", "Short names"];
   function calStage(ctx) {
     var C = ctx && ctx.calendarPath, n = (C && typeof C === "object") ? parseInt(C.stage, 10) : NaN;
@@ -2061,7 +2064,7 @@
       juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
   }
 
-  function juPageDaily(weekNum, day, dateStr, idx, cur, pick, extraStrip, T, lv, countEmoji, calS) {   // NB_CALSTAGE: calS
+  function juPageDaily(weekNum, day, dateStr, idx, cur, pick, extraStrip, T, lv, countEmoji) {
     T = T || JU_THEME;   // PREKTHEME
     lv = lv || PK_LEVEL_OFF;   // PREKLEVEL: little letters / find it / teens change the letter and number cards
     pick = pick || juDayPick(cur, {}, idx);  // fallback keeps standalone calls working
@@ -2111,7 +2114,7 @@
     var dnum = (String(dateStr).match(/\d+/) || [""])[0];
     var mAbbr = month ? (MONTHS_ABBR[monthIndex(month) - 1] || month.slice(0, 3)) : "";
     var dateTile = (month && dnum) ? '<span class="date-tile"><span class="dt-m">' + mAbbr + '</span><span class="dt-d">' + dnum + '</span></span>' : "";
-    var calStrip = juCalStrip(calS, yest, tod, tom, sname);   // NB_CALSTAGE: no stage → the words as before
+    var calStrip = juCalStrip(CALSTAGE_NOW, yest, tod, tom, sname);   // NB_CALSTAGE: no stage → the words as before
     var msHtml = (month ? dateTile + month : "") + (sname ? " · " + semoji + " " + calStrip[1] : "");
     var weatherDaily = ["☀️", "⛅", "☁️", "🌧️", "❄️", "🌬️"];
     var weatherHtml = weatherDaily.map(function (e) { return '<span class="wx">' + e + '</span>'; }).join("");
@@ -2426,13 +2429,13 @@
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
     if (xpOn(ctx, "abc")) parts.push(nbTagXp(ctx, juPageAbc(weekNum, weekDates, coverWk ? { letters: (picks.letters || []).map(function (s) { return curWk.letters[s.idx]; }) } : cur, P), "abc", "ABC"));
-    var calS = calStage(ctx);   // NB_CALSTAGE: on the 📅 Calendar Path → its stage, else null (every page as before)
+    var calS = CALSTAGE_NOW = calStage(ctx);   // NB_CALSTAGE: on the 📅 Calendar Path → its stage, else null (every page as before)
     if (xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageDaysSeasons(weekNum, weekDates, cur, P, calAsk(ctx, 2)), "daysSeasons", "Days & Seasons"));
     if (calS && calS.stage >= 3 && xpOn(ctx, "daysSeasons")) parts.push(nbTagXp(ctx, juPageMonths(weekNum, weekDates, days.length ? monthFromDate(dates[days[0]] || "") : "", P, calS), "daysSeasons", "Months of the Year"));   // NB_CALSTAGE
     if (xpOn(ctx, "thisMonth")) { var _jym = /\b(\d{4})\b/.exec(weekDates || ""); var _jmp = juPageMonth(weekNum, weekDates, dates, _jym ? _jym[1] : "", P, calS); if (_jmp) parts.push(nbTagXp(ctx, _jmp, "thisMonth", "This Month")); }
     for (var i = 0; i < days.length; i++) {
       parts.push(nbTag(ctx, juPageDaily(weekNum, days[i], dates[days[i]] || "", i, curWk, juDayPick(curWk, picks, i),
-        xpStrip(pagesForDay(ctx, null, days[i], PREK_EXTRA_PAGES), T.xpColors[0], T.xpColors[1], T.xpColors[2]), T, lv, countPic, calS), days[i], "Daily page"));
+        xpStrip(pagesForDay(ctx, null, days[i], PREK_EXTRA_PAGES), T.xpColors[0], T.xpColors[1], T.xpColors[2]), T, lv, countPic), days[i], "Daily page"));
     }
     var uT = UNIT_INSERT_THEMES[T.unitTheme];
     unitPackPages(ctx, weekNum, uT).forEach(function (p) { parts.push(p); });   // UNITPACK
@@ -9832,7 +9835,7 @@ ${luFooter("Howe Academy · Lucy Howe · Keep this private 🔒", weekDates)}
 </div>`;
   }
 
-  function luPageDaily(weekNum, day, dateStr, tasks, blend, subProblems, badge, year, extraStrip, word, mathDay, calS) {   // LU_MATH: mathDay · NB_CALSTAGE: calS   // LU_MATH: mathDay
+  function luPageDaily(weekNum, day, dateStr, tasks, blend, subProblems, badge, year, extraStrip, word, mathDay) {   // LU_MATH: mathDay
     var dayTasks = luTasksForDay(tasks, day);
     var luWordApps = word ? luWordAppsCard(dayTasks, word) : null;   // LU_WORDS: no word → the apps card exactly as before
     var pills = dayTasks.map(function (t) { return '<span class="pill ' + luPillType(t.title) + '">' + String(t.title || "").split(" — ")[0] + '</span>\n'; }).join("");
@@ -9860,6 +9863,7 @@ ${luFooter("Howe Academy · Lucy Howe · Keep this private 🔒", weekDates)}
     var luMAbbr = cmonth ? (MONTHS_ABBR[monthIndex(cmonth) - 1] || cmonth.slice(0, 3)) : "";
     var luTile = (cmonth && luDnum) ? '<span class="lu-tile"><span class="lu-tile-m">' + luMAbbr + '</span><span class="lu-tile-d">' + luDnum + '</span></span>' : "";
     // NB_CALSTAGE: on the Calendar Path she writes the season (stage 2 on) and yesterday's day (stage 4 on); no stage → as before
+    var calS = CALSTAGE_NOW;
     var msHtml = (cmonth ? luTile + cmonth : "") + (sname ? " · " + semoji + " " + ((calS && calS.askSeason) ? '<span style="display:inline-block;width:64px;border-bottom:2px solid var(--lu-mid);height:14px;"></span>' : sname) : "");
     var luDayMid = (calS && calS.askYesterday) ? 'Yesterday was <span class="bl" style="width:80px;"></span>' : 'Week <span class="bl"></span> of the month';
     var luWeather = ["☀️", "⛅", "☁️", "🌧️", "❄️", "🌬️"].map(function (e) { return '<span class="lu-wx">' + e + '</span>'; }).join("");
@@ -11218,6 +11222,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function generateLucy(ctx) {
     ctx = ctx || {};
     _nbLvCtx = ctx;   // NBLEVEL: the grade word the page builders print (lvG)
+    CALSTAGE_NOW = calStage(ctx);   // NB_CALSTAGE: her Calendar Path stage, or null
     var weekData = ctx.weekData || {};
     if (Array.isArray(weekData)) weekData = weekData[0] || {};
     var weekNum = ctx.weekNum;
@@ -11244,7 +11249,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var parts = [];
     parts.push(nbTag(ctx, luPageWeeklyReview(wn, weekDates, days, dates, tasks, prevStats, pace, focus), days[0] || "monday", "Week overview"));   // NBT_TODAY: each page's day + name (tablet only)
     if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
-    if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days, calStage(ctx)); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
+    if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days, CALSTAGE_NOW); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy, "1st Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
@@ -11254,7 +11259,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var subPrbs = subtraction[i] || [];
       var badge = LUCY_DATA.day_badges[day] || "🦄 Great Work!";
       parts.push(nbTag(ctx, luPageDaily(wn, day, dateStr, tasks, blend, subPrbs, badge, year,
-        xpStrip(pagesForDay(ctx, "lucy", day), "{{lu:bbPink}}", "{{lu:ppale}}", "{{lu:pink}}"), words ? words.days[i] : null, math ? math.days[i] : null, calStage(ctx)), day, "Daily page"));   // LU_MATH
+        xpStrip(pagesForDay(ctx, "lucy", day), "{{lu:bbPink}}", "{{lu:ppale}}", "{{lu:pink}}"), words ? words.days[i] : null, math ? math.days[i] : null), day, "Daily page"));   // LU_MATH
       if (day === "monday") parts.push(nbTag(ctx, luPageBb1(wn, ctx.dotdot || null), day, "Brain break"));
       else if (day === "tuesday") parts.push(nbTag(ctx, luPageBb2Coloring(wn, ctx.coloring || null, category), day, "Brain break"));
       else if (day === "wednesday") parts.push(nbTag(ctx, luPageBb3(wn, ctx.symmetry || null, ctx.pattern || null), day, "Brain break"));

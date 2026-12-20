@@ -114,7 +114,7 @@ console.log("\n6. Not on the path");
 console.log("\n7. The fixture");
 { const F = require("./test_fixtures/nb_calstage_out.js"), o = F.out(HTML);
   ok(typeof F.controlChain === "string" && o.indexOf("NB_CALSTAGE") < 0 && o.indexOf("nbCalStageCtx") < 0 && o.indexOf("calendarPath:") < 0 && F.out(o) === o, "nb_calstage_out.js takes every trace out of index.html; a tree without it is returned as it is");
-  ok(o.length === HTML.length - WIRE.length - 1 - ', calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null)'.length, "…and nothing else");
+  ok(o.length === HTML.length - WIRE.length - 1 - ' calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null),'.length, "…and nothing else");
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

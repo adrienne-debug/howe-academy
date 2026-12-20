@@ -1461,7 +1461,8 @@ either"; yes to "a picture picker with a sample-page preview for Mom and kid". T
 ## NB_CALSTAGE
 The calendar pages follow the child's 📅 Calendar Path stage (Andrew 2026-12-18: "Everything that he's learning in his notebook
 should be tied to a unit, and the unit should be on … everything should be intertwined"; built 2026-12-20). Test: test_cal_stage.js.
-- Wire (index.html **NB_CALSTAGE_WIRE**): `nbCalStageCtx(kid)` reads unitStudies for the unit whose id / starter is
+- Wire (index.html **NB_CALSTAGE_WIRE**, after NB_MP_LINE_WIRE_END; `calendarPath:` sits just before `masteryItems:` on the
+  haNbContext line, because other tests pin the end of that line): `nbCalStageCtx(kid)` reads unitStudies for the unit whose id / starter is
   `calendar_path`; a kid joined on it gets `ctx.calendarPath = {stage,label}`, anyone else null. Read only.
 - notebooks.js **NB_CALSTAGE** (right after NB_CALPATH): `calStage(ctx)` → null (not on the path: every page byte for byte as
   before) or `{stage 1–7, label, askTomorrow (1+), askSeason (2+), askYesterday (4+), hideSeason (2 and 5)}`.
@@ -1470,6 +1471,9 @@ should be tied to a unit, and the unit should be on … everything should be int
   month comes after December?"). The question only. Pre-K: asked out loud; Lucy / library: a line to write on. Lucy's page prints
   the season's name, so it leaves it off at stages 2 and 5, the two that ask for it. The questions avoid anything the page
   already prints (the days in this month, the day the 1st falls on).
+- `CALSTAGE_NOW` = the stage of the notebook being built; generatePreK and generateLucy set it first thing (on or off the
+  path), and the daily pages read it. That keeps juPageDaily / luPageDaily's own signature and call lines unchanged, which
+  test_lucy_math and test_nb_countpic pin.
 - Daily strip: Pre-K look `juCalStrip` — tomorrow becomes ❓ from stage 1, the season "which season?" from stage 2, yesterday ❓
   from stage 4, with "(say it)". Lucy's — a line for the season from stage 2; from stage 4 "Yesterday was ___" takes the place of
   "Week ___ of the month" (same width; the week of the month is on her This Month page). The library's daily page has no date
