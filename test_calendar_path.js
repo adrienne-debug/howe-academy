@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path");
 const HTML = require("./test_fixtures/money_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/calendar_path_out.js").out(require("./test_fixtures/singalong_out.js").out(HTML));   // 🎵 SINGALONG (a later feature that names calendar_path) comes out first
+const OLDHTML = require("./test_fixtures/calendar_path_out.js").out(require("./test_fixtures/singalong_out.js").out(require("./test_fixtures/nb_calstage_out.js").out(HTML)));   // 🎵 SINGALONG and 📅 NB_CALSTAGE_WIRE (later features that name calendar_path) come out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;

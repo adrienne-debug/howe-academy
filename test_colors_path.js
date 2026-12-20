@@ -4,14 +4,14 @@
 //   1. index.html: one COLORSPATH block, dated; 3 stages (Color names → Light & dark → Mixing); every color has a swatch;
 //      a mixing card only uses colors the child already met
 //   2. a new kid joins at stage 1, and at stage 3 (Mixing: a flip deck with its backs); targeted writes only
-//   3. 🔗 Hook up: a kid who already has the 11 color cards lands on Light & dark — no card is written, a stray card refuses
+//   3. 🔗 Hook up: a kid who already has the 11 color cards lands on Mixing (COLORSMIXFIRST) — no card is written, a stray mixing card refuses
 //   4. the drill card: two swatches on the front (never the answer), the color they make on the back; three hook lines
 //   5. the notebook (the Pre-K engine): Light & dark names get their own swatch; a kid with only the 11 names prints exactly as before
 //   6. the fixture: test_fixtures/colors_path_out.js takes COLORSPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = require("./test_fixtures/money_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/colors_path_out.js").out(require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/singalong_out.js").out(require("./test_fixtures/stage_done_out.js").out(HTML))));   // ANIMALSPATH (newer) comes out first: it added to two of the drill lines this fixture looks for · 🎵 SINGALONG (names colors_path) before both
+const OLDHTML = require("./test_fixtures/colors_path_out.js").out(require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/singalong_out.js").out(require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/colors_mix_first_out.js").out(HTML)))));   // ANIMALSPATH (newer) comes out first: it added to two of the drill lines this fixture looks for · 🎵 SINGALONG (names colors_path) before both · COLORSMIXFIRST (the Colors hook-up row) comes out first of all
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -92,18 +92,26 @@ function hooked(extra) {
   const h = boot(HTML, { mastery: { julian: items, julian_custom_items: [{ cat: "Shapes", name: "Circle" }], julian_settings: { cat_modes: { Colors: "flash" }, cat_intro_max: { Colors: 3 } }, kida: [] } });
   h.G.unitStudies.colors_path = h.STARTER_UNITS.colors_path(); h.before = J(items); h.items = items; return h;
 }
-{ const h = hooked(), sp = h.UA_ATTACH.colors_path;
-  ok(sp && J(Object.keys(sp)) === J(["julian"]) && sp.julian.stage === 2 && sp.julian.fill === true && !sp.julian.strayOk && h.UA_ATTACH.shapes_path.julian.stage === 2 && h.UA_ATTACH.letters_path.julian.stage === 1, "one new hook-up row: stage 2 (Light & dark), fill; the Shapes and Letters rows as they were");
+{ const h = hooked(), sp = h.UA_ATTACH.colors_path, MIX = h.G.unitStudies.colors_path.decks[1].cards.map(c => c.name);
+  // COLORSMIXFIRST (Andrew's yes 2026-12-18, after the research answer): he starts at Mixing, not Light & dark.
+  ok(sp && J(Object.keys(sp)) === J(["julian"]) && sp.julian.stage === 3 && sp.julian.fill === true && sp.julian.backs === true && sp.julian.newDeckStyle === true && !sp.julian.strayOk && h.UA_ATTACH.shapes_path.julian.stage === 2 && h.UA_ATTACH.letters_path.julian.stage === 1, "the hook-up row: stage 3 (Mixing), fill, with backs and the new deck's style; the Shapes and Letters rows as they were");
   ok(h.uaLocked(h.G.unitStudies.colors_path, "julian") && !h.uaLocked(h.G.unitStudies.colors_path, "kida"), "his plain join is closed (he hooks up instead); any other kid's is open");
   const P = h.uaPlanAttach("colors_path", "julian", 1);
-  const paths = P.writes.map(x => x.path);
-  ok(P.ok && P.sum.earlier === 11 && P.sum.stray.length === 0 && J(P.sum.added) === J(LD), "the plan: his 11 color cards kept as they are (earlier stage), the 8 Light & dark names added to his list", [P.ok, P.why, P.sum]);
-  ok(paths.length === 10 && paths[0] === "unitStudies/colors_path/enrolled/julian" && paths[1] === "unitStudies/colors_path/kidStage/julian" && P.writes[1].value.stage === 2 && paths.slice(2).every(p => /^mastery\/julian_custom_items\/\d+$/.test(p)) && P.writes.slice(2).every(x => x.value.cat === "Colors" && J(Object.keys(x.value)) === J(["cat", "name"])), "writes: enrolled + the stage marker + 8 list entries — never a card, a setting, or a mixing card", paths);
+  const paths = P.writes.map(x => x.path), at = (re) => P.writes.filter(x => re.test(x.path));
+  ok(P.ok && P.sum.label === "Mixing" && J(P.sum.decks) === J(["Color Mixing"]) && P.sum.stray.length === 0 && J(P.sum.added) === J(MIX) && MIX.length === 8, "the plan: Stage 3 · Mixing; the 8 mixing cards added to his list", [P.ok, P.why, P.sum]);
+  ok(paths[0] === "unitStudies/colors_path/enrolled/julian" && paths[1] === "unitStudies/colors_path/kidStage/julian" && P.writes[1].value.stage === 3, "writes: enrolled + the stage marker (3)", paths.slice(0, 2));
+  const li = at(/^mastery\/julian_custom_items\/\d+$/), de = at(/^mastery\/julian_settings\/definitions\//);
+  ok(li.length === 8 && li.every(x => x.value.cat === "Color Mixing" && J(Object.keys(x.value)) === J(["cat", "name"])) && de.length === 8 && J(de.map(x => x.value)) === J(["Orange", "Green", "Purple", "Pink", "Light blue", "Gray", "Dark blue", "Dark green"]), "…8 list entries and their 8 backs (Orange, Green, Purple …)", [li.length, de.map(x => x.value)]);
+  const cmode = at(/^mastery\/julian_settings\/cat_modes\//), cmax = at(/^mastery\/julian_settings\/cat_intro_max\//), how = at(/^mastery\/julian_settings\/cat_instructions(_kid)?\//);
+  ok(cmode.length === 1 && /Color Mixing$/.test(cmode[0].path) && cmode[0].value === "flip" && cmax.length === 1 && cmax[0].value === 2 && how.length === 2 && how.every(x => /Color Mixing$/.test(x.path)), "…and his new Color Mixing deck's style: flip cards, 2 new at a time, its How-to", [cmode, cmax, how.map(x => x.path)]);
+  ok(paths.length === 2 + 8 + 8 + 1 + 1 + 2 && paths.every(p => /^(unitStudies\/colors_path\/(enrolled|kidStage)\/julian|mastery\/julian_custom_items\/\d+|mastery\/julian_settings\/(definitions|cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/[^/]+)$/.test(p)) && !paths.some(p => /Colors$/.test(p)), "nothing else: never a card, never his Colors deck's settings", paths);
   ok(J(h.items) === h.before && h.G.writes.length === 0, "planning writes nothing and changes no card");
   const t = hooked([card("Teal", 99)]), PT = t.uaPlanAttach("colors_path", "julian", 1);
-  ok(!PT.ok && PT.writes.length === 0 && /Teal/.test(PT.why) && /Nothing was changed/.test(PT.why), "a color card the path doesn't have (Teal): refused, named, nothing written", PT.why);
-  const l = hooked([Object.assign(card("Light blue", 98), { status: "introduction" })]), PL = l.uaPlanAttach("colors_path", "julian", 1);
-  ok(PL.ok && PL.sum.liveKept === 1 && PL.sum.added.length === 7 && PL.sum.added.indexOf("Light blue") < 0, "a Light & dark card he already has is kept, not added twice", [PL.why, PL.sum]);
+  ok(PT.ok && J(PT.writes) === J(P.writes), "a color card the path doesn't have (Teal) no longer matters: Mixing is its own deck, same plan", PT.why);
+  const l = hooked([{ id: "m1", subject: "Color Mixing", prompt: "Red + Yellow", status: "introduction", answer: "Orange" }]), PL = l.uaPlanAttach("colors_path", "julian", 1);
+  ok(PL.ok && PL.sum.liveKept === 1 && PL.sum.added.length === 7 && PL.sum.added.indexOf("Red + Yellow") < 0, "a mixing card he already has is kept, not added twice", [PL.why, PL.sum]);
+  const z = hooked([{ id: "m2", subject: "Color Mixing", prompt: "Red + Green", status: "active" }]), PZ = z.uaPlanAttach("colors_path", "julian", 1);
+  ok(!PZ.ok && PZ.writes.length === 0 && /Red \+ Green/.test(PZ.why) && /Nothing was changed/.test(PZ.why), "a mixing card the path doesn't have: refused, named, nothing written", PZ.why);
 }
 
 console.log("\n4. The drill card");
@@ -139,6 +147,11 @@ console.log("\n5. The notebook");
 console.log("\n6. The fixture");
 ok(!/COLORSPATH|COLP_STAGES|COLP_HEX|colpMix|colors_path|Color Mixing|Light blue/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/colors_path_out.js takes every COLORSPATH change out");
 ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("colors_path_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js)");
+
+{ const MF = require("./test_fixtures/colors_mix_first_out.js"), B4 = MF.out(HTML), ob = boot(B4);
+  ok(!/COLORSMIXFIRST/.test(B4) && ob.UA_ATTACH.colors_path.julian.stage === 2 && ((x, y) => x.length === y.length && x.filter((l, i) => l !== y[i]).length === 1)(HTML.split("\n"), B4.split("\n")), "COLORSMIXFIRST is one line: taken out, the row is stage 2 (Light & dark) again and nothing else differs");
+  ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("colors_mix_first_out.js") < require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("animals_path_out.js"), "control_chain.js takes it out before the Animals Path and Colors Path fixtures");
+}
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
