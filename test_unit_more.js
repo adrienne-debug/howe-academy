@@ -13,14 +13,16 @@
 //  · the answers print on the PARENT guide's answers page only; the same kid/unit/week = the same game; nothing is written.
 //   run: node test_unit_more.js
 const fs = require("fs"), path = require("path");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// ✋ UNITDO (the hands-on box, which names a card on the kid's page) is taken out first, as test_unit_game.js does; test_unit_do.js
+// checks the box and the game slot together.
+const rawSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), nbSrc = require("./test_fixtures/unit_do_out.js").nb(rawSrc);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;
 
 console.log("── wiring ──");
 const n0 = nbSrc.indexOf("  // UGMORE_START"), n1 = nbSrc.indexOf("  // UGMORE_END\n");
-ok("notebooks.js: one UGMORE block, right after UNITGAME", n0 > 0 && n1 > n0 && cnt(nbSrc, "// UGMORE_START") === 1 && nbSrc.lastIndexOf("  // UNITGAME_END\n", n0) + "  // UNITGAME_END\n".length === n0);
+ok("notebooks.js: one UGMORE block, after UNITGAME (right after it once the hands-on box is taken out)", n0 > 0 && n1 > n0 && cnt(rawSrc, "// UGMORE_START") === 1 && rawSrc.indexOf("  // UGMORE_START") > rawSrc.indexOf("  // UNITGAME_END\n") && nbSrc.lastIndexOf("  // UNITGAME_END\n", n0) + "  // UNITGAME_END\n".length === n0);
 const blk = nbSrc.slice(n0, n1), code = blk.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
 ok("no kid or family name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i.test(code.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")));
 ok("no database call (read-only), no 🔀", !/\bdb\b|\.ref\(|\.set\(|\.update\(|\.remove\(|firebase/i.test(blk) && blk.indexOf("\u{1F500}") < 0);

@@ -13,10 +13,12 @@
 //  · the answers print once, at the end of the PARENT guide, never in the kid's notebook; nothing is written anywhere.
 //   run: node test_unit_game.js
 const fs = require("fs"), path = require("path");
+// ✋ UNITDO (the hands-on box, the block's other extra) is taken out first: test_unit_do.js checks the two together.
 // The crossword and the riddle cards (UGMORE, test_unit_more.js) take turns with the word search from 3rd grade up; this file
-// tests the word search by itself, so that block and its "// UGMORE" lines are taken out first.
-const nbSrc = (s => { const a = s.indexOf("  // UGMORE_START"), b = s.indexOf("  // UGMORE_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // UGMORE_END\n".length);
-  return s.split("\n").filter(l => !/   \/\/ UGMORE$/.test(l)).join("\n"); })(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
+// tests the word search by itself, so that block and its "// UGMORE" lines are taken out too.
+const noMore = s => { const a = s.indexOf("  // UGMORE_START"), b = s.indexOf("  // UGMORE_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // UGMORE_END\n".length);
+  return s.split("\n").filter(l => !/   \/\/ UGMORE$/.test(l)).join("\n"); };
+const nbSrc = noMore(require("./test_fixtures/unit_do_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;
