@@ -20,8 +20,8 @@ const INDEX = [
 "    if(!bigVis&&cat===\"Counting\") bigVis=mastCountVisBig(it);\n"
 ],
 [
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Clock\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🕐 CLOCKPATH: a Clock card's too\n",
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||(cat===\"Calendar\"&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\"\n"
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too\n",
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too\n"
 ],
 [
 "        c+='<div class=\"mast-slide-img\">'+bigVis+'</div>';\n        if(cat===\"Clock\"&&typeof clkAsk===\"function\"&&clkAsk(it.prompt)) c+='<div class=\"mast-slide-name\">'+clkAsk(it.prompt)+'</div>'; else   // 🕐 CLOCKPATH: a time card's name is its answer — the front asks \"What time is it?\" in its place\n",
@@ -37,4 +37,4 @@ function out(s) {
   }
   return s;
 }
-module.exports = { out, controlChain: "2026-12-18g" };
+module.exports = { out, controlChain: "2026-12-20c" };

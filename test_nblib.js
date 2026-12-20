@@ -17,7 +17,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), cp = requi
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders (and 📚 3rd–4th / 5th–6th) taken out first
 const LKO = require("./test_fixtures/nb_looks_out.js");   // NBLOOKS (2026-12-15, test_nb_looks.js): the library notebooks' looks, taken out before the Daily skills
-const SRC = SKO.nb(LKO.nb(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_theme_out.js").nb(rd("notebooks.js"))))), IX = SKO.ix(rd("index.html")), READ = JSON.parse(rd("ladders/read_and_answer.json")), NUM = JSON.parse(rd("ladders/number_thinking.json"));   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first
+const SRC = SKO.nb(LKO.nb(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_theme_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(rd("notebooks.js")))))), IX = SKO.ix(rd("index.html")), READ = JSON.parse(rd("ladders/read_and_answer.json")), NUM = JSON.parse(rd("ladders/number_thinking.json"));   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = (x) => JSON.stringify(x);
