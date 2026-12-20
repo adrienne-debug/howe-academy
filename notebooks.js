@@ -13762,6 +13762,101 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   NB_LADDERS.placementDoc = function (kind, data, opts) { return kind === "reasoning" ? rsPlacementDoc(data, opts) : _rsPlaceBase(kind, data, opts); };
   NB_LADDERS.reasoning = { fig: rsFig, card: rsCard, page: rsPage, keyPage: rsKeyPage, append: rsAppend, css: RS_CSS };
   // NBREASON_END
+  // NBSKPLACE_START — 📏 a placement check for the 📖 Word of the day and ✏️ Language ladders (Andrew 2026-12-18, asking whether the
+  // notebooks suit a family whose child is in school and wants "a little extra help at home"; his "go" 2026-12-20 to the plan's
+  // second piece, "Placement for the other ladders": a parent who does not know the child's level prints one check per subject and
+  // picks from the result). Reading, Number thinking and Thinking puzzles already had one; these two said "no placement check yet"
+  // (SK_NOPLACE) and the Ladders card hid the button. Now 🖨 Print placement works for them too, the same shape as the others
+  // (NBLADPLACE3: the level below, the picked level, the level above — two parts at the first and last level):
+  //  • ✏️ Language: six of that level's own questions per part, spread across the level and across its kinds (spelling, capital
+  //    letters, usage), circled on paper;
+  //  • 📖 Words: six of that level's own words per part, spread across the level; the child writes the letter of the meaning that
+  //    fits each word (the meanings are the ladder's own, in a mixed order that is always the same);
+  //  • one page for the grown-up: the answers and how to choose (the engine's own rule lines).
+  // It writes nothing and never moves a level or a place: Mom picks the level on the Ladders card afterwards. Every notebook prints
+  // exactly what it printed before (test_nb_skplace.js). index.html: the card stops hiding the button (NBSKPLACE).
+  var SKP_MIX = [3, 0, 5, 1, 4, 2];   // where each word's meaning lands in the lettered list — the same every time
+  function skpSpread(list, n) {   // n items spread evenly across a list, in order
+    var out = [], m = Math.min(n, list.length);
+    for (var i = 0; i < m; i++) out.push(list[Math.min(list.length - 1, Math.floor((i + 0.5) * list.length / m))]);
+    return out.filter(function (x, i) { return out.indexOf(x) === i; });
+  }
+  function skpLangPick(items) {   // six questions: the level's kinds in turn, each kind's own spread
+    var good = items.filter(function (it) { return it && it.text && Array.isArray(it.c) && it.c.length >= 2 && it.c.length <= 5 && "ABCDE".slice(0, it.c.length).indexOf(String(it.ans || "")) >= 0; });
+    var kinds = ["SP", "CP", "US"].filter(function (t) { return good.some(function (it) { return it.type === t; }); });
+    if (!kinds.length) return skpSpread(good, 6);
+    var per = Math.ceil(6 / kinds.length), by = kinds.map(function (t) { return skpSpread(good.filter(function (it) { return it.type === t; }), per); }), out = [];
+    for (var i = 0; i < per; i++) by.forEach(function (l) { if (l[i] && out.length < 6) out.push(l[i]); });
+    return out;
+  }
+  function skpWordPick(items) { return skpSpread(items.filter(function (it) { return it && it.text && it.def; }), 6); }
+  var SKP_CSS = "\n  /* NBSKPLACE */\n" +
+    "  .skp-list { flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; }\n" +
+    "  .skp-q { flex:1; border:1.6px solid #d1d5db; border-radius:11px; padding:7px 12px; display:flex; flex-direction:column; justify-content:center; gap:4px; break-inside:avoid; }\n" +
+    "  .skp-ask { font-size:13px; font-weight:700; line-height:1.3; }\n" +
+    "  .skp-cs { display:flex; flex-wrap:wrap; gap:3px 22px; font-size:14px; line-height:1.35; }\n" +
+    "  .skp-cs.col { flex-direction:column; gap:2px; }\n" +
+    "  .skp-l { display:inline-block; width:19px; height:19px; line-height:17px; border:1.5px solid #374151; border-radius:50%; text-align:center; font-size:10.5px; font-weight:800; margin-right:6px; }\n" +
+    "  .skp-cols { flex:1; display:grid; grid-template-columns:5fr 7fr; gap:16px; min-height:0; }\n" +
+    "  .skp-col { display:flex; flex-direction:column; gap:8px; }\n" +
+    "  .skp-w { flex:1; border:1.6px solid #d1d5db; border-radius:11px; padding:6px 12px; display:flex; align-items:center; gap:10px; }\n" +
+    "  .skp-word { font-family:'Fraunces',Georgia,serif; font-size:21px; font-weight:700; flex:1; }\n" +
+    "  .skp-blank { flex-shrink:0; width:38px; height:30px; border-bottom:2px solid #374151; }\n" +
+    "  .skp-m { flex:1; border:1.6px dashed #9ca3af; border-radius:11px; padding:6px 12px; display:flex; align-items:center; gap:4px; font-size:13.5px; line-height:1.35; }\n";
+  function skpHead(title, kid, pi) {
+    return '<div class="rs-head"><div class="rs-title">' + title + ' — Part ' + (pi + 1) + '</div><div class="rs-sub">' + rsEsc(kid) + '<br>Name ________ Date ______</div></div>';
+  }
+  function skpFoot(name, pi, label) { return '<div class="rs-foot"><span>' + name + ' · PART ' + (pi + 1) + '</span><span>' + rsEsc(label) + '</span></div>'; }
+  function skpLangPage(p, pi, kid) {
+    var qs = p.qs.map(function (it, i) {
+      var col = it.type !== "SP";
+      return '<div class="skp-q"><div class="rs-top"><span class="rs-n">' + (pi * 6 + i + 1) + '</span><span class="skp-ask">' + rsEsc(it.text) + '</span></div>' +
+        '<div class="skp-cs' + (col ? ' col' : '') + '">' + it.c.map(function (c, k) { return '<span><span class="skp-l">' + "ABCDE".charAt(k) + '</span>' + rsEsc(c) + '</span>'; }).join("") + '</div></div>';
+    }).join("");
+    return '<div class="page" data-rs="1">' + skpHead("✏️ Language check", kid, pi) +
+      '<div class="rs-how">Read each one and circle the letter. Take your time. If it gets too hard, stop there — that tells you something too.</div>' +
+      '<div class="skp-list">' + qs + '</div>' + skpFoot("LANGUAGE CHECK", pi, p.label) + '</div>';
+  }
+  function skpWordPage(p, pi, kid) {
+    var n = p.qs.length, mix = SKP_MIX.filter(function (k) { return k < n; });   // meaning letter j holds word mix[j]'s meaning
+    var words = p.qs.map(function (it, i) { return '<div class="skp-w"><span class="rs-n">' + (pi * 6 + i + 1) + '</span><span class="skp-word">' + rsEsc(it.text) + '</span><span class="skp-blank"></span></div>'; }).join("");
+    var means = mix.map(function (k, j) { return '<div class="skp-m"><span class="skp-l">' + "ABCDEF".charAt(j) + '</span><span>' + rsEsc(p.qs[k].def) + '</span></div>'; }).join("");
+    return '<div class="page" data-rs="1">' + skpHead("📖 Word check", kid, pi) +
+      '<div class="rs-how">Read each word. Find the meaning that fits it and write that meaning’s letter on the line. Each meaning is used once. If it gets too hard, stop there — that tells you something too.</div>' +
+      '<div class="skp-cols"><div class="skp-col">' + words + '</div><div class="skp-col">' + means + '</div></div>' + skpFoot("WORD CHECK", pi, p.label) + '</div>';
+  }
+  function skpPlacementDoc(kind, data, opts) {
+    opts = opts || {};
+    var track = ladTrack(kind, data), pr = track ? ladderPlacementPair(track, opts.lv) : null;
+    if (!pr) return "";
+    var lvs = (pr.levels || [pr.lo, pr.hi]).filter(Boolean), kid = opts.kidName || "", words = kind === "words";
+    var parts = lvs.map(function (k) { return { lv: k, label: track.levels[k].label, qs: words ? skpWordPick(track.levels[k].items) : skpLangPick(track.levels[k].items) }; });
+    if (parts.some(function (p) { return p.qs.length < 3; })) return "";   // a level too thin to check: no page, the app says it couldn't
+    var name = words ? "Word check" : "Language check";
+    var pages = parts.map(function (p, pi) { return words ? skpWordPage(p, pi, kid) : skpLangPage(p, pi, kid); });
+    var rules = ladRuleLines(track, pr, "Part");
+    var keyRows = parts.map(function (p, pi) {
+      var n = p.qs.length, mix = SKP_MIX.filter(function (k) { return k < n; });
+      var rows = p.qs.map(function (it, i) {
+        var a = words ? "ABCDEF".charAt(mix.indexOf(i)) + " — " + rsEsc(it.def) : rsEsc(String(it.ans)) + (it.rule ? " — " + rsEsc(it.rule) : "");
+        return '<p class="rs-key"><b>' + (pi * 6 + i + 1) + '.</b> ' + (words ? '<b>' + rsEsc(it.text) + '</b> → ' : '') + a + '</p>';
+      }).join("");
+      return '<div class="rs-part">Part ' + (pi + 1) + ' — ' + rsEsc(p.label) + '</div>' + rows;
+    }).join("");
+    var key = '<div class="page" data-rs="1"><div class="rs-head"><div class="rs-title">' + name + ' — for the grown-up</div><div class="rs-sub">' + rsEsc(kid) + '</div></div>' +
+      '<div class="rs-banner">For the grown-up — not for the child. Answers are on this page only.</div>' +
+      '<div class="rs-part">How to choose</div><p class="rs-key">“Mostly right” is five or six of a part’s six. Let your child work alone; read a question aloud only if the reading itself is the trouble.</p>' +
+      rules.map(function (s) { return '<p class="rs-key">' + rsEsc(s) + '</p>'; }).join("") + keyRows +
+      '<p class="rs-key" style="margin-top:10px;color:#4b5563">This check doesn’t change anything in the app. Afterwards, pick the level on the Notebook tab, in the Ladders card.</p></div>';
+    var doc = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>' + rsEsc(name + (kid ? " — " + kid : "")) + '</title>\n' +
+      '<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@400;500;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">\n' +
+      '<style>\n' + LADDER_CSS + RS_CSS + SKP_CSS + '</style>\n</head>\n<body>\n' + pages.concat([key]).join("\n") + '\n</body>\n</html>';
+    return emojiToImages(applySafariPrintFit(doc));
+  }
+  var _skpPlaceBase = NB_LADDERS.placementDoc;
+  NB_LADDERS.placementDoc = function (kind, data, opts) { return (kind === "words" || kind === "language") ? skpPlacementDoc(kind, data, opts) : _skpPlaceBase(kind, data, opts); };
+  NB_LADDERS.skillPlacement = true;
+  // NBSKPLACE_END
   // NBDAYWORK_START — ☀️ the day's practice ON the daily page of the 📚 library notebooks (Andrew 2026-12-15, after building one for a
   // 7th grader in another family: "their pages didn't exactly look like my kids … the daily page wasn't building … it feels like
   // we're not quite there yet"; his yes to the fix order, step 3: "Rebuild the daily page so the day's word, language question, a
