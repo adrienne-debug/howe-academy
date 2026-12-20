@@ -2136,8 +2136,8 @@ at too the difference between Lucy's and Julian's, and then those should be link
   learning now (else the newest, as review); only the question is ever printed. Pre-K **Days & Seasons** prints two ("ask me, I
   say the answer"); Lucy's **Months of the Year** and the library's **Months of the Year** print three with a line to write on
   (the "Say …" / "Name the three …" cards are left off the writing lines). No Calendar cards → every page exactly as before.
-- Not done: This Month pages and the daily strip don't change with the stage yet; Kindergarten-band library notebooks have no
-  calendar page; the songs (Andrew's ask, tablet mode) are their own thread.
+- The This Month pages, the daily strip and a months page for the Pre-K / K look follow the stage since 2026-12-20:
+  NOTES_notebook_hub_blocks.md § NB_CALSTAGE. The songs (Andrew's ask, tablet mode) are their own thread.
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could
