@@ -10,6 +10,7 @@
 //  · the riddle cards: 3 (4 from 6th), learned cards first, the name blanked; the kid's page never prints an answer;
 //  · only learned and this-week cards — never a card still to come;
 //  · both are as tall as the word search (the block's height formula is unchanged) and keep the block's one Challenge;
+//  · Mom's adjust (UNITGAMEPICK) has a switch for each of the two games; a kind switched off is left out of the turn;
 //  · the answers print on the PARENT guide's answers page only; the same kid/unit/week = the same game; nothing is written.
 //   run: node test_unit_more.js
 const fs = require("fs"), path = require("path");
@@ -146,6 +147,21 @@ console.log("── the riddle cards ──");
   ok("the kid's page: four cards, each asking which card it is, with a line to write on — and no answer printed", i > 0 && cnt(h, "Which card am I?") === 4 && cnt(h.slice(i), ">I am<") === 4 && G.cards.every(c => !new RegExp("\\b" + c.name + "\\b", "i").test(page)));
   const key = out.parent.slice(out.parent.indexOf("Unit games — answers"));
   ok("the answers are on the parent's page, numbered like the cards", out.parent.indexOf("Unit games — answers") > 0 && G.cards.every((c, k) => key.indexOf("<b>" + (k + 1) + ".</b> " + c.name) > 0) && out.student.indexOf("games — answers") < 0);
+}
+
+console.log("── Mom's adjust (UNITGAMEPICK): a switch for each of the two games ──");
+{ const OM = (wk, kinds) => Object.assign(O("4th Grade", wk), { games: { kinds } }), K = kinds => WEEKS.map(wk => { const G = UX.game(A, OM(wk, kinds)); return G ? G.kind : "none"; });
+  const noCross = K({ cross: "off" }), noRiddle = K({ riddle: "off" });
+  ok("the crossword switched off: never a crossword; riddle cards and the word search still take turns", noCross.indexOf("cross") < 0 && noCross.indexOf("riddle") >= 0 && noCross.some(k => k === "list" || k === "clues") && noCross.every((k, i) => !i || (k === "riddle") !== (noCross[i - 1] === "riddle")), noCross.slice(0, 8));
+  ok("the riddle cards switched off: never riddle cards; the crossword still comes", noRiddle.indexOf("riddle") < 0 && noRiddle.indexOf("cross") >= 0);
+  ok("both switched off: the word search exactly as it is without the block", WEEKS.every(wk => { const o = OM(wk, { cross: "off", riddle: "off" }), a = UX.game(A, o), b = UG0.game(A, o); return a.kind === b.kind && JSON.stringify(a.grid) === JSON.stringify(b.grid); }));
+  const only = K({ list: "off", pics: "off", clues: "off" });
+  ok("every word search switched off: the crossword and the riddle cards take turns", only.every(k => k === "cross" || k === "riddle") && only.every((k, i) => !i || k !== only[i - 1]), only.slice(0, 6));
+  ok("only the crossword left on: a crossword every week; everything off: no game", K({ list: "off", pics: "off", clues: "off", riddle: "off" }).every(k => k === "cross") && K({ list: "off", pics: "off", clues: "off", riddle: "off", cross: "off" }).every(k => k === "none"));
+  const idx = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), line = idx.split("\n").filter(l => /^UGP_KINDS\.push\(/.test(l));
+  ok("index.html: one line adds the two switches to Mom's list, under the names the notebook uses, after the list is made", line.length === 1 && /\["cross","🧩 Mini crossword",/.test(line[0]) && /\["riddle","❓ Riddle cards",/.test(line[0]) && /   \/\/ UGMORE$/.test(line[0]) && idx.indexOf("UGP_KINDS.push(") > idx.indexOf("const UGP_KINDS=["));
+  const U = {}; (new Function("U", idx.slice(idx.indexOf("const UGP_KINDS=["), idx.indexOf("]];", idx.indexOf("const UGP_KINDS=[")) + 3) + "\n" + line[0] + "\nU.k = UGP_KINDS;"))(U);
+  ok("Mom's list: the three word searches, then the crossword and the riddle cards", U.k.map(k => k[0]).join() === "list,pics,clues,cross,riddle" && U.k.every(k => k.length === 3 && k.every(x => typeof x === "string" && x)));
 }
 
 console.log("── only what the kid has met; in the block ──");
