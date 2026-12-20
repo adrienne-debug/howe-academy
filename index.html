@@ -56262,6 +56262,7 @@ function nbtShow(kid,wk,html,ansHtml,opts){
     try{ nbtPrepDoc(fr.contentDocument); v.n=nbtPages(fr.contentDocument).length; v.days=nbtPageDays(fr.contentDocument); }catch(e){ v.n=0; v.days=[]; }
     v.meta=nbtTodayMeta(fr.contentDocument,v.days);   // NBT_TODAY: each page's day(s) + name (a week sent before NBT_TODAY: the label guess above)
     if(opts.dateNow&&typeof nbtDateNow==="function") nbtDateNow(fr.contentDocument,v.meta,v.day);   // 📅 NBTDATE: opened from today's card → the day's pages show today's date
+    if(opts.dateNow&&typeof nbtMonthNow==="function") nbtMonthNow(fr.contentDocument,v.meta);   // 🗒️ NBTCAL: …and the This Month page shows today's month and week
     v.page=Math.max(1,Math.min(v.n||1,v.page));
     // the card's day first: keep the remembered page when it is one of that day's pages, else the day's first page
     const first=v.days.indexOf(v.day)+1;
@@ -57909,6 +57910,94 @@ function singStop(quiet){
   if(!quiet&&was) singDraw();
 }
 // SINGALONG_END
+
+// NBTCAL_START — 🗒️ the This Month page shows the month and week it really is for a child who is behind (Andrew's "yes"
+// 2026-12-20, after the readiness check: "is it working where a new day doesn't start until the last day is done, but the
+// current date, the current calendar, the current schedule shows up"). NBTBOOK keeps a child on the notebook day they have not
+// finished and NBTDATE re-dates that day's daily page, but the weekly This Month page stayed as built: a December page opened
+// on January 4 still showed December with the old week marked, so "find today's number" could not be done. Now, when the
+// notebook is opened from today's card, every This Month page in the copy is brought to today, on the screen only:
+//   • same month, another week: the marked row moves to today's week (Mon–Fri of today's Sun–Sat row) and "Week N · this week"
+//     follows it;
+//   • another month: the grid is numbered again for today's month (its first weekday, its days, its rows), and the month's
+//     name, its season, its year, "has N days", "N days in …" and "N weeks on the calendar" follow. The questions are asked
+//     about THIS month, so the month's name in them follows too; no answer is ever printed.
+// The grid is notebooks.js monthGridHtml's own (classes <x>-grid / -hd / -rowlab / -cell, blank / wk / thisweek / now), so all
+// three This Month pages (the Pre-K look, the 1st-grade notebook, the 📚 library) go through the same steps. Nothing is written
+// anywhere: the saved copy, the bookmark and the child's writing are untouched. Opening from Mom's Notebook tab shows the page
+// as built. A page already on today's month and week is left exactly as it is.
+const NBTM_SEAS=["Winter","Winter","Spring","Spring","Spring","Summer","Summer","Summer","Fall","Fall","Fall","Winter"];
+const NBTM_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+// ── pure steps (a test runs these) ──
+function nbtMnInfo(y,m){ const daysIn=new Date(y,m+1,0).getDate(), firstDow=new Date(y,m,1).getDay(); return {y:y,m:m,daysIn:daysIn,firstDow:firstDow,rows:Math.ceil((firstDow+daysIn)/7)}; }
+function nbtMnRow(info,n){ return Math.floor((info.firstDow+n-1)/7); }
+// today's school-week numbers in this month: Mon–Fri of the Sun–Sat row today is in
+function nbtMnWeek(info,d){ const r=nbtMnRow(info,d), out=[]; for(let c=1;c<=5;c++){ const n=r*7+c-info.firstDow+1; if(n>=1&&n<=info.daysIn) out.push(n); } return out; }
+// the year a built month belongs to: the one nearest today (as NBTDATE)
+function nbtMnYear(m,now){ const ty=now.getFullYear(); let by=ty, best=Infinity; [ty-1,ty,ty+1].forEach(y=>{ const g=Math.abs(new Date(y,m,15)-now); if(g<best){ best=g; by=y; } }); return by; }
+// one piece of the page's text, brought from the built month (F) to today's (T)
+function nbtMnText(s,F,T){
+  if(typeof s!=="string"||!s.trim()) return s;
+  const fm=NBTM_MON[F.m], tm=NBTM_MON[T.m];
+  let r=s.replace(new RegExp("\\b"+fm+" "+F.y+"\\b","g"),tm+" "+T.y).replace(new RegExp("\\b"+fm+"\\b","g"),tm);
+  if(r!==s||new RegExp("\\b"+tm+"\\b").test(r)) r=r.replace(/(\bhas )(\d{2})( days\b)/,(a,b,c,d)=>b+T.daysIn+d);
+  const fe=NBTD_SEASON[F.m].split(" ")[0], te=NBTD_SEASON[T.m].split(" ")[0];
+  if(fe!==te&&r.trim().indexOf(fe)===0&&r.indexOf(tm)>=0) r=r.replace(fe,te);   // "❄️ December" → "🌸 March"
+  if(NBTM_SEAS[F.m]!==NBTM_SEAS[T.m]&&r.trim().indexOf(NBTM_SEAS[F.m]+" · ")===0) r=r.replace(NBTM_SEAS[F.m],NBTM_SEAS[T.m]);   // "Winter · this week is the … row"
+  return r;
+}
+// ── the page side ──
+function nbtMnGrid(p){ return Array.prototype.slice.call(p.querySelectorAll("div")).filter(g=>/(^|\s)[a-z]+-grid(\s|$)/.test(g.className||"")&&g.querySelector('[class*="-cell"]'))[0]||null; }
+function nbtMnBuilt(p,grid,now){
+  let m=-1; const texts=nbtDnTexts(p);
+  for(const t of texts){ const x=/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/.exec(String(t.nodeValue||"")); if(x&&grid.compareDocumentPosition(t)&2){ m=NBTM_MON.indexOf(x[1]); } }   // the last month named above the grid = the page's title
+  if(m<0) return null;
+  const info=nbtMnInfo(nbtMnYear(m,now),m), cells=Array.prototype.slice.call(grid.querySelectorAll('[class*="-cell"]')).filter(c=>!/\bblank\b/.test(c.className));
+  if(cells.length!==info.daysIn) return null;   // not the grid this step knows: leave the page as built
+  info.lit=cells.filter(c=>/\bthisweek\b/.test(c.className)).map(c=>parseInt(c.textContent,10)).filter(n=>n>0);
+  return info;
+}
+function nbtMnPair(p,first,second,to){   // a fact tile: its number sits right above its label
+  Array.prototype.slice.call(p.querySelectorAll("*")).forEach(el=>{ const nx=el.nextElementSibling; if(el.children.length||!nx||nx.children.length) return;
+    if(String(el.textContent).trim()===first&&second.test(String(nx.textContent).trim())) el.textContent=to; });
+}
+function nbtMonthNow(doc,meta,now){
+  let n=0;
+  try{
+    now=now||new Date();
+    nbtPages(doc).forEach((p,i)=>{
+      if(((meta&&meta[i])||{}).name!=="This Month") return;
+      const grid=nbtMnGrid(p); if(!grid) return;
+      const F=nbtMnBuilt(p,grid,now); if(!F) return;
+      const T=nbtMnInfo(now.getFullYear(),now.getMonth()), d=now.getDate(), week=nbtMnWeek(T,d), tRow=nbtMnRow(T,d);
+      const sameMonth=(F.m===T.m&&F.y===T.y), fRow=F.lit.length?nbtMnRow(F,F.lit[0]):-1;
+      if(sameMonth&&fRow===tRow) return;   // today's month and week already: exactly as built
+      const cls=(/(^|\s)([a-z]+)-grid(\s|$)/.exec(grid.className)||[])[2]||"";
+      const hasRows=/\bwith-rows\b/.test(grid.className);
+      if(!sameMonth){
+        Array.prototype.slice.call(grid.children).forEach(c=>{ if(!/-hd(\s|$)/.test(c.className)&&!(hasRows&&c===grid.firstElementChild)) grid.removeChild(c); });   // keep the Sun–Sat heads (and the corner)
+        let k=1;
+        for(let r=0;r<T.rows;r++){
+          if(hasRows){ const l=doc.createElement("div"); l.className=cls+"-rowlab"; l.textContent="Week "+(r+1); grid.appendChild(l); }
+          for(let c=0;c<7;c++){ const e=doc.createElement("div"), idx=r*7+c;
+            if(idx<T.firstDow||k>T.daysIn){ e.className=cls+"-cell blank"; }
+            else { e.className=cls+"-cell"+((c===0||c===6)?" wk":""); e.textContent=String(k); k++; }
+            grid.appendChild(e); }
+        }
+        grid.style.gridTemplateRows="auto repeat("+T.rows+",minmax(0,1fr))";
+        nbtDnTexts(p).forEach(t=>{ if(grid.contains(t)) return; const v=nbtMnText(t.nodeValue,F,T); if(v!==t.nodeValue) t.nodeValue=v; });
+        const mon=new RegExp("^days in "+NBTM_MON[T.m]+"$","i");
+        nbtMnPair(p,String(F.daysIn),mon,String(T.daysIn)); nbtMnPair(p,String(F.rows),/^weeks on the calendar$/i,String(T.rows));
+      }
+      Array.prototype.slice.call(grid.querySelectorAll('[class*="-cell"]')).forEach(c=>{ const v=parseInt(c.textContent,10), on=!/\bblank\b/.test(c.className)&&week.indexOf(v)>=0; c.classList.toggle("thisweek",on); });
+      Array.prototype.slice.call(grid.querySelectorAll('[class*="-rowlab"]')).forEach(l=>{ const m=/^Week (\d+)$/.exec(String(l.textContent).trim()); if(m) l.classList.toggle("now",+m[1]===tRow+1); });
+      if(fRow>=0) nbtMnPair(p,"Week "+(fRow+1),/^this week$/i,"Week "+(tRow+1));
+      n++;
+    });
+  }catch(e){}
+  return n;
+}
+// NBTCAL_END
 
 // ── Add a book: rasterize every page locally, upload the JPEGs, write metadata ──
 async function wbAddBook(input){
