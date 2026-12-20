@@ -23,7 +23,7 @@ const n0 = nbSrc.indexOf("  // UNITPACK_START"), n1 = nbSrc.indexOf("  // UNITPA
 ok("notebooks.js: one UNITPACK block, right after USNB", n0 > 0 && n1 > n0 && cnt(nbSrc, "// UNITPACK_START") === 1 && cnt(nbSrc, "// UNITPACK_END") === 1 && nbSrc.lastIndexOf("  // USNB_END\n", n0) + "  // USNB_END\n".length === n0);
 const blk = nbSrc.slice(n0, n1);
 const hooks = nbSrc.split("\n").filter(l => /   \/\/ UNITPACK$/.test(l));
-ok("six generators, one call each (Pre-K, the three grade notebooks, the starter, the library notebook)", hooks.length === 6 && hooks.every(l => /^\s+unitPackPages\(ctx, \w+, [\w.\[\]]+(, "\d\w\w Grade")?\)\.forEach\(function \(p\) \{ /.test(l)), hooks.length);
+ok("six generators, one call each (Pre-K, the three grade notebooks, the starter, the library notebook)", hooks.length === 6 && hooks.every(l => /^\s+unitPackPages\(ctx, \w+, [\w.\[\]]+(, ("\d\w\w Grade"|T\.grade))?\)\.forEach\(function \(p\) \{ /.test(l)), hooks.length);
 ok("no generator still loops the units itself", !/\(ctx\.units \|\| \[\]\)\.forEach\(function \(ins\) \{[^\n]*unitInsertPages/.test(nbSrc.slice(0, n0) + nbSrc.slice(n1)));
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i;
 ok("no kid or family name in the block's code", !NAMES.test(blk.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n").replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")));

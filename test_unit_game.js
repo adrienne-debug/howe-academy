@@ -29,7 +29,10 @@ ok("notebooks.js: one UNITGAME block, right after UNITPACK", n0 > 0 && n1 > n0 &
 const blk = nbSrc.slice(n0, n1), code = blk.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
 ok("no kid or family name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i.test(code.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")));
 ok("no database call (read-only), no 🔀", !/\bdb\b|\.ref\(|\.set\(|\.update\(|\.remove\(|firebase/i.test(blk) && blk.indexOf("\u{1F500}") < 0);
-const strip = s => { s = s.slice(0, n0) + s.slice(n1 + "  // UNITGAME_END\n".length);
+// UGYOUNG (the picture games, 2026-12-18) sits right after this block and lives only through it: it goes too
+const strip = s => { const y0 = s.indexOf("  // UGYOUNG_START"), y1 = s.indexOf("  // UGYOUNG_END\n"); if (y0 > 0 && y1 > y0) s = s.slice(0, y0) + s.slice(y1 + "  // UGYOUNG_END\n".length);
+  s = s.slice(0, n0) + s.slice(n1 + "  // UNITGAME_END\n".length);
+  s = s.split("\n").filter(l => !/   \/\/ UGYOUNG(:.*)?$/.test(l)).join("\n").replace("unitPackPages(ctx, weekNum, uT, T.grade)", "unitPackPages(ctx, weekNum, uT)");
   return s.split("\n").filter(l => !/   \/\/ UNITGAME$/.test(l)).join("\n")
     .replace('      parts.push((typeof ugH === "function" && ugH(ins, opts)) || 62);   // UNITGAME: the game holds the Challenge beside its grid · else the Challenge alone', "      parts.push(62);")
     .replace('      h += ((typeof ugHTML === "function") && ugHTML(ins, _t, opts, ch)) || ch;   // UNITGAME: the game holds the Challenge beside its grid', "      h += ch;"); };
@@ -100,7 +103,7 @@ console.log("── three kinds, turned week by week ──");
 { const kinds = (u, g) => [16, 17, 18, 19, 20, 21].map(wk => UG.game(u, O(g, wk)).kind);
   ok("no pictures of their own: 4th grade turns word list ↔ clue list, 1st grade is always the word list (no clues before 3rd)", new Set(kinds(A, "4th Grade")).size === 2 && kinds(A, "4th Grade").every((k, i, a) => !i || k !== a[i - 1]) && kinds(A, "4th Grade").every(k => k === "list" || k === "clues") && kinds(A, "1st Grade").every(k => k === "list"), [kinds(A, "4th Grade"), kinds(A, "1st Grade")]);
   const PIC = unit("pc", "Pics", NAMES_B); PIC.learned.forEach((m, i) => { m.portrait = { img: "data:image/png;base64,PIC" + i }; }); PIC.learning[0].portrait = { img: "data:image/png;base64,PICNEW" };
-  ok("every card pictured: 1st grade turns word list ↔ picture list; 4th grade turns all three", new Set(kinds(PIC, "1st Grade")).size === 2 && new Set(kinds(PIC, "4th Grade")).size === 3, [kinds(PIC, "1st Grade"), kinds(PIC, "4th Grade")]);
+  ok("every card pictured: 1st grade turns word list, picture list and the picture-to-name match (UGYOUNG); 4th grade turns the three word searches", [...new Set(kinds(PIC, "1st Grade"))].sort().join() === "list,match,pics" && [...new Set(kinds(PIC, "4th Grade"))].sort().join() === "clues,list,pics", [kinds(PIC, "1st Grade"), kinds(PIC, "4th Grade")]);
   const SAME = unit("sm", "Same", NAMES_B); SAME.learned.forEach(m => { m.bio = "It is found in the ground and people build with it."; });
   const THIN = unit("th", "Thin", NAMES_B); THIN.learned.forEach(m => { m.bio = "A rock."; });
   ok("clues that would read the same, or cards with no real story → no clue list", kinds(SAME, "4th Grade").every(k => k === "list") && kinds(THIN, "4th Grade").every(k => k === "list"));

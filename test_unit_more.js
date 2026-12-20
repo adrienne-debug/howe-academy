@@ -158,7 +158,7 @@ console.log("── Mom's adjust (UNITGAMEPICK): a switch for each of the two ga
   const only = K({ list: "off", pics: "off", clues: "off" });
   ok("every word search switched off: the crossword and the riddle cards take turns", only.every(k => k === "cross" || k === "riddle") && only.every((k, i) => !i || k !== only[i - 1]), only.slice(0, 6));
   ok("only the crossword left on: a crossword every week; everything off: no game", K({ list: "off", pics: "off", clues: "off", riddle: "off" }).every(k => k === "cross") && K({ list: "off", pics: "off", clues: "off", riddle: "off", cross: "off" }).every(k => k === "none"));
-  const idx = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), line = idx.split("\n").filter(l => /^UGP_KINDS\.push\(/.test(l));
+  const idx = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), line = idx.split("\n").filter(l => /^UGP_KINDS\.push\(.*   \/\/ UGMORE$/.test(l));   // this feature's own line (the picture games add theirs after it, UGYOUNG)
   ok("index.html: one line adds the two switches to Mom's list, under the names the notebook uses, after the list is made", line.length === 1 && /\["cross","🧩 Mini crossword",/.test(line[0]) && /\["riddle","❓ Riddle cards",/.test(line[0]) && /   \/\/ UGMORE$/.test(line[0]) && idx.indexOf("UGP_KINDS.push(") > idx.indexOf("const UGP_KINDS=["));
   const U = {}; (new Function("U", idx.slice(idx.indexOf("const UGP_KINDS=["), idx.indexOf("]];", idx.indexOf("const UGP_KINDS=[")) + 3) + "\n" + line[0] + "\nU.k = UGP_KINDS;"))(U);
   ok("Mom's list: the three word searches, then the crossword and the riddle cards", U.k.map(k => k[0]).join() === "list,pics,clues,cross,riddle" && U.k.every(k => k.length === 3 && k.every(x => typeof x === "string" && x)));

@@ -2168,6 +2168,37 @@ at too the difference between Lucy's and Julian's, and then those should be link
   (the "Say …" / "Name the three …" cards are left off the writing lines). No Calendar cards → every page exactly as before.
 - The This Month pages, the daily strip and a months page for the Pre-K / K look follow the stage since 2026-12-20:
   NOTES_notebook_hub_blocks.md § NB_CALSTAGE. The songs (Andrew's ask, tablet mode) are their own thread.
+## CLOCKPATH
+
+(New block, 2026-12-18.) Andrew 2026-12-18, on a clock for the notebooks: "with the clock, yes, I think all of those are a great
+idea"; his rule the same day: "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on
+… everything should be intertwined". Until now there was no clock anywhere in the app or the notebooks. Test
+`test_clock_path.js`; fixture `test_fixtures/clock_path_out.js` (opted into `control_chain.js`, "2026-12-20c", newer than the Money Path's: the two share the answer-card line).
+
+- **clock_path** — a starter path (🕐 Clock Path, starterVer 1). Its registry row is in `STARTER_UNITS` after `blends_path`;
+  the block itself sits right after the registry (above GEOPATH_START) and sets `STARTER_HOWTO.Clock` there, so it shares no
+  line with the other paths' fixtures.
+- **CLKP_STAGES**: 1 **Parts of the clock** (10 question cards: the hands, the numbers, minutes in an hour), 2 **O'clock**
+  (1:00–12:00), 3 **Half past** (1:30–12:30), 4 **Quarter hours** (six quarter past, six quarter to), 5 **Five minutes** (16:
+  every five-minute mark that is not a quarter), 6 **To the minute** (16), 7 **An hour earlier & later** (12 question cards).
+  90 cards in one **Clock** flip deck. A time card's NAME is its time ("3:30"); its back is how it is said (`clkSay`:
+  "half past 3", "quarter to 4", "25 minutes to 1"; stage 6 always "M minutes past N"). Every back is under 24 letters, so the
+  Pre-K fact strip (FACTMOM) never reads one out.
+- Drill, three lines: the big picture is `clkVis(prompt)` (`clkFaceSvg`: numbers 1–12, 60 minute marks, a short dark hour hand
+  that moves on with the minutes, a long orange minute hand; a question card shows the time it starts from, a clock-parts card
+  a clock at 3 o'clock); the name line prints `clkAsk(prompt)` ("What time is it?") in place of a time card's name, because the
+  name is the answer; `_learnFlip` is also true for a Clock flip card, so the hint says "tap to see the answer" and the back
+  shows plain. The back shows the time in digits (the name) and how it is said.
+- Known limit: anywhere else that lists a card by its name (Mom's lists, the Units page, the after-drill games, print sheets)
+  shows a time card as "3:30" with no clock face.
+- No `UA_ATTACH` row: nobody has clock cards, so every kid joins the plain way and Mom picks the stage.
+- Notebook (notebooks.js **NB_CLOCKPATH**): `clkWeek(ctx, wn)` = this week's clocks from the child's Clock time cards — up to
+  six to READ (the ones being learned first; the face and a line to write on) and up to six blank clocks to DRAW hands on (the
+  time printed under each). No time is on both; the learned cards take turns by week number. One **Telling time** page a week:
+  last in the Pre-K / K notebook, after Number thinking in Lucy's, before End of week in the 📚 library notebooks (whose parent
+  guide lists the times to read). No Clock time cards (or only clock-parts cards) → no page, every notebook exactly as before.
+- Not done: Ellis's and Lincoln's own notebooks have no Telling time page; no answers page for Pre-K / Lucy; clock-parts and
+  hour earlier / later cards are drill-only; no digital-clock or elapsed-time stages.
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could
@@ -2199,6 +2230,13 @@ or any of that. So that could be a really deep study." Test `test_animals_path.j
 - Not done (planned stages 5 and up): what animals eat, babies and life cycles, backbone or not, food chains and adaptations,
   the classification ladder, orders and families, species and scientific names; a notebook box for homes / groups; an
   ice-and-snow home.
+- **Desert home (2026-12-20, starterVer 3; Andrew 2026-12-18: "I'm going to let you decide … You go with what you think is right").**
+  `ANP_LATER` (right under `ANP_STAGES`) = cards added to a stage after it shipped: stage 2 gets Camel, Lizard, Scorpion, Gorilla
+  ("Desert & jungle animals"), stage 3 gets a "Desert or jungle?" round (5 cards; Snake counts as jungle, as in stage 2).
+  `_anpDecks` / `_anpVisuals` walk `ANP_STAGES.concat(ANP_LATER)`, so every card already out keeps its `order` and the new ones
+  come after, inside their own stage. A family that has the path taps ＋ Add the new stages. notebooks.js `JU_ANIMAL_EMOJI` got the
+  four names. Ice and snow is NOT built: polar bear / seal have no picture an older tablet can draw; it waits for real photos.
+  Fixture `test_fixtures/animals_desert_out.js` ("2026-12-20"; `test_colors_path` / `test_animals_path` take it out first).
 
 ## STAGEDONE
 
