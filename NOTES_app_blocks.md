@@ -2105,9 +2105,12 @@ on to the next things with that … maybe that is what colors make each color. I
   `mastPrintCards` keeps its own old map: there a Light & dark card prints its name.
 - Drill: `colpMixVis` = the two swatches with a plus (front; never what they make), `colpMixBack` = the color they make as a swatch
   with its name (back). Three hook lines in `buildSlideCard`: the picture, the back, and "tap to see the answer".
-- `UA_ATTACH.colors_path = { julian:{stage:2,fill:true} }` — he already has the color-name cards, so (as with Shapes) his plain
-  join is closed and 🔗 Hook up puts him on Light & dark: writes enrolled + kidStage + the Light & dark names missing from his
-  list; never a card. A Colors card the path doesn't have (a stray) refuses and writes nothing.
+- `UA_ATTACH.colors_path = { julian:{stage:3,fill:true,backs:true,newDeckStyle:true} }` — he already has the color-name
+  cards, so his plain join is closed and 🔗 Hook up places him. **COLORSMIXFIRST** (Andrew's yes 2026-12-18, after asking what
+  the research says: patterns / counting / comparing predict later math, color does not; mixing is best hands-on, and white and
+  black bring light and dark along): he starts at **Mixing**, not Light & dark. Writes enrolled + kidStage (3) + the 8 mixing
+  names on his list + their 8 backs + the new deck's style (flip, 2 at a time, its How-to). Never a card, never his Colors
+  deck. A Color Mixing card the path doesn't have refuses and writes nothing. (The first version, PR #796, placed him at stage 2.)
 - Not done: the notebook's Shape & Color box still shows one color of the day (a mixing box is the next slice); no reading of
   color words yet; `STARTER_HOWTO` has no "Colors" entry (a kid's own "say the color name" hint is unchanged).
 
@@ -2136,8 +2139,8 @@ at too the difference between Lucy's and Julian's, and then those should be link
   learning now (else the newest, as review); only the question is ever printed. Pre-K **Days & Seasons** prints two ("ask me, I
   say the answer"); Lucy's **Months of the Year** and the library's **Months of the Year** print three with a line to write on
   (the "Say …" / "Name the three …" cards are left off the writing lines). No Calendar cards → every page exactly as before.
-- Not done: This Month pages and the daily strip don't change with the stage yet; Kindergarten-band library notebooks have no
-  calendar page; the songs (Andrew's ask, tablet mode) are their own thread.
+- The This Month pages, the daily strip and a months page for the Pre-K / K look follow the stage since 2026-12-20:
+  NOTES_notebook_hub_blocks.md § NB_CALSTAGE. The songs (Andrew's ask, tablet mode) are their own thread.
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could

@@ -41633,6 +41633,7 @@ function haNbContext(kid){
   try{ if(typeof ucAttach==="function") units=ucAttach(kid,units,tasks,dates); }catch(e){}   // 📕 UNITCOVER: the unit's cover in the week of its first day (ins.cover)
   try{ if(typeof ukAttach==="function") units=ukAttach(kid,units,tasks,dates); }catch(e){}   // 📗 UNITKEEP: the closing pages in the week of the unit's last day (ins.keep)
   try{ if(typeof udAttach==="function") udAttach(kid,units); }catch(e){}   // ✋ UNITDO
+  try{ if(typeof ugpAttach==="function") ugpAttach(kid,units); }catch(e){}   // 🎲 UNITGAMEPICK: Mom's adjust for the unit games rides on each unit (ins.games)
   // Recent drill misses per item ("m"/"~" results over the last few sessions) so the notebook's
   // review flag can resurface letters/numbers Julian struggled with this week. Kept separate from
   // the item's lifetime drop_count — this ages out as he recovers.
@@ -41660,7 +41661,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -54627,6 +54628,21 @@ function nbMpLinePack(kid,stage,cards){
   }catch(e){ return []; }
 }
 // NB_MP_LINE_WIRE_END
+// NB_CALSTAGE_WIRE_START — 📅 the notebooks' calendar pages follow the kid's real stage on the Calendar Path (Andrew 2026-12-18:
+// "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+// intertwined"; "With those fixes, could you get all of them started and fixed, please?"). Hands notebooks.js NB_CALSTAGE
+// ctx.calendarPath = {stage,label} for a kid who is on the path (joined on the unit), else null — and then every page prints as
+// before. Read only: writes nothing, ever; nothing runs on load. More: NOTES_notebook_hub_blocks.md § NB_CALSTAGE.
+function nbCalStageCtx(kid){
+  try{
+    const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+    for(const id in us){ const u=us[id]; if(!u||!(u.id==="calendar_path"||u.starter==="calendar_path")||!(u.enrolled&&u.enrolled[kid])) continue;
+      const n=Number(((u.kidStage||{})[kid]||{}).stage)||1, sd=(Array.isArray(u.stages)?u.stages:[]).find(s=>s&&Number(s.n)===n)||{};
+      return {stage:n,label:String(sd.label||"")}; }
+  }catch(e){}
+  return null;
+}
+// NB_CALSTAGE_WIRE_END
 // Extra-pages config (Notebook tab) — per-page {on, days:{monday:true,…}}, synced like reviewCap.
 // Missing config = page ON with no day assigned, so defaults match the old always-print behavior.
 function nbXpCfg(kid,key){ const c=(((notebookSettings||{})[kid]||{}).extraPages||{})[key]||{}; return { on:c.on!==false, days:c.days||{} }; }
@@ -58919,7 +58935,77 @@ function upPrint(uid){
 // Notebook tab shows a status card per enrolled unit — but only for units set to go to the
 // notebook (nbInsert !== false). A unit shelved from notebooks (Units tab toggle off) drops
 // off the Notebook tab too, matching haNbContext's insert filter.
+// UNITGAMEPICK_START — 🎲 Mom's adjust for the paper games in the notebook's unit blocks (Andrew 2026-12-18: "the builder picks
+// games, but mom can go in and adjust"). notebooks.js UNITGAME puts one small game (the word search first) in each unit's block and
+// picks it itself, a different kind week by week. Here, on the Notebook tab above the kid's unit cards, Mom can: switch every game
+// off for this kid · switch one unit's game off · untick a kind of game so the builder never picks it for this kid. Only what she
+// switched OFF is stored — nothing stored = the builder picks, as before:
+//   notebookSettings/<kid>/unitGames/off            = true
+//   notebookSettings/<kid>/unitGames/units/<unitId> = "off"
+//   notebookSettings/<kid>/unitGames/kinds/<kind>   = "off"
+// ONE targeted set/remove per tap, Mom only, never in ?dryrun=1. The notebook reads it from each unit it is handed (ins.games, set by
+// ugpAttach: one line in haNbContext; the context's own return line is pinned by older tests' fixtures, so it is left alone).
+// It changes the next notebook built; nothing printed changes. A NEW GAME adds its line to UGP_KINDS (the name its kind has in
+// notebooks.js) and Mom gets its switch.
+const UGP_KINDS=[["list","🔎 Word search with a word list","find the words printed beside the grid"],
+  ["pics","🔎 Word search with pictures","name each picture first, then find the word"],
+  ["clues","🔎 Word search with clues","3rd grade and up: work out each clue, then find the word"]];
+function _ugpId(v){ return typeof v==="string"&&!!v&&!/[.#$\[\]\/]/.test(v); }   // safe as one database key
+function nbUnitGames(kid){ const g=((notebookSettings||{})[kid]||{}).unitGames; return (g&&typeof g==="object")?g:{}; }
+function ugpAllOn(kid){ return nbUnitGames(kid).off!==true; }
+function ugpUnitOn(kid,unitId){ const u=nbUnitGames(kid).units; return !(u&&typeof u==="object"&&u[unitId]==="off"); }
+function ugpKindOn(kid,kind){ const k=nbUnitGames(kid).kinds; return !(k&&typeof k==="object"&&k[kind]==="off"); }
+// what the notebook builder is handed: a plain copy, or null when nothing is switched off
+function nbUnitGamesCtx(kid){ const g=nbUnitGames(kid), out={}; if(g.off===true) out.off=true;
+  ["units","kinds"].forEach(f=>{ const m=g[f]; if(!m||typeof m!=="object") return; const o={}; Object.keys(m).forEach(k=>{ if(m[k]==="off") o[k]="off"; }); if(Object.keys(o).length) out[f]=o; });
+  return Object.keys(out).length?out:null; }
+function ugpAttach(kid,units){ const g=nbUnitGamesCtx(kid); if(g) (units||[]).forEach(ins=>{ if(ins&&typeof ins==="object") ins.games=g; }); return units; }
+// the one writer. what: "all" · "unit" · "kind"; a tap flips that one switch.
+function ugpToggle(kid,what,key){
+  if(!momHere()||!_ugpId(kid)) return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.unitGames||typeof ns.unitGames!=="object") ns.unitGames={};
+  const g=ns.unitGames; let sub, off;
+  if(what==="all"){ off=ugpAllOn(kid); if(off) g.off=true; else delete g.off; sub="off"; }
+  else if(what==="unit"||what==="kind"){
+    if(!_ugpId(key)) return; if(what==="kind"&&!UGP_KINDS.some(k=>k[0]===key)) return;
+    const f=what==="unit"?"units":"kinds"; off=what==="unit"?ugpUnitOn(kid,key):ugpKindOn(kid,key);
+    if(!g[f]||typeof g[f]!=="object") g[f]={};
+    if(off) g[f][key]="off"; else delete g[f][key];
+    sub=f+"/"+key; }
+  else return;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitGames/"+sub); if(off) r.set(what==="all"?true:"off"); else r.remove(); } }catch(e){}
+  // the same view redrawn: the page keeps its place
+  if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#ugp-card",()=>renderNotebook(el)); }
+}
+// the card on the Notebook tab, above the kid's unit cards (Mom only; a kid with no notebook units → nothing)
+function ugpCardHtml(kid){
+  if(!momHere()||!_ugpId(kid)) return "";
+  const units=((typeof haKidUnits==="function")?haKidUnits(kid):[]).filter(u=>u&&_ugpId(u.id)&&u.nbInsert!==false&&(typeof _unitCharDeck!=="function"||_unitCharDeck(u)));
+  if(!units.length) return "";
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const all=ugpAllOn(kid);
+  const sw=(on,click,dim)=>'<button '+(dim?'disabled ':'')+'onclick="'+click+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:'+(dim?'default':'pointer')+';flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>';
+  const row=(on,click,label,hint)=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);'+(all?'':'opacity:.5')+'">'+sw(on,click,!all)+
+    '<span style="flex:1;font-size:12px;line-height:1.35;color:#1f2937"><b>'+label+'</b>'+(hint?' <span style="color:var(--muted);font-size:11px">— '+hint+'</span>':'')+'</span></div>';
+  const hd=t=>'<div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#3730a3;margin:10px 0 3px">'+t+'</div>';
+  const uRows=units.map(u=>row(ugpUnitOn(kid,u.id),"ugpToggle('"+esc(kid)+"','unit','"+esc(u.id)+"')",(u.emoji||"📘")+" "+esc(u.title||"Unit"),"")).join("");
+  const kRows=UGP_KINDS.map(k=>row(ugpKindOn(kid,k[0]),"ugpToggle('"+esc(kid)+"','kind','"+k[0]+"')",k[1],k[2])).join("");
+  const noKind=all&&!UGP_KINDS.some(k=>ugpKindOn(kid,k[0]));
+  return '<div id="ugp-card" style="margin-top:16px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:14px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:2px">'+sw(all,"ugpToggle('"+esc(kid)+"','all')",false)+
+      '<div style="font-size:12px;font-weight:800;color:#3730a3">🎲 Unit games <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#3730a3;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">'+(all?'The notebook puts one small paper game in each unit’s part of the Unit Studies page, made from cards already learned in the drills and this week’s cards. It picks the game and changes it week by week. Switch off what you don’t want. A change shows in the next notebook you print.':'Games are off for this notebook. Turn the switch on and the builder picks them again.')+'</div>'+
+    hd("Which units get a game")+uRows+
+    hd("Which games the builder may pick")+kRows+
+    (noKind?'<div style="font-size:10.5px;color:#b91c1c;margin-top:6px">Every kind is off, so no game prints.</div>':'')+
+  '</div>';
+}
+// UNITGAMEPICK_END
 function renderUnitPages(kid){ const units=haKidUnits(kid).filter(u=>u&&u.nbInsert!==false); let out=""; units.forEach(u=>{ out+=_renderUnitCard(kid,u); }); return out; }
+// UGMORE: Mom's adjust (UNITGAMEPICK, above) gets a switch for each of the two new games — notebooks.js UGMORE, kinds "cross" and "riddle" (2026-12-20)
+UGP_KINDS.push(["cross","🧩 Mini crossword","3rd grade and up: clues from the card stories, no word bank"],["riddle","❓ Riddle cards","3rd grade and up: \"Which card am I?\" with a line to write the name"]);   // UGMORE
 function _renderUnitCard(kid,u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const cd=_unitCharDeck(u); if(!cd||!cd.cards) return "";
@@ -60080,7 +60166,7 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
   letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
-  colors_path:{ julian:{stage:2,fill:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names → Light & dark)
+  colors_path:{ julian:{stage:3,fill:true,backs:true,newDeckStyle:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names) · COLORSMIXFIRST (his yes 2026-12-18, after the research answer: he starts at Mixing, not Light & dark — white and black bring light and dark along; backs + newDeckStyle so his new Color Mixing deck flips to its answers)
   animals_path:{ julian:{stage:2,fill:true} } };   // ANIMALSPATH (2026-12-18: he has all 17 animal names as cards → More animals)
 function uaSpec(u,kid){ if(!u) return null; const t=(typeof HA_IS_HOWE==="undefined"||HA_IS_HOWE)&&(UA_ATTACH[u.id]||UA_ATTACH[u.starter]); return (t&&t[kid])||(typeof geoAdoptSpec==="function"?geoAdoptSpec(u,kid):null)||(typeof usAdoptSpec==="function"?usAdoptSpec(u,kid):null); }   // 🏛🌐 GEOADOPT · 📜 USHIST: data-driven rows, no kid named · UAHOWE: UA_ATTACH = the Howe kids' rows, read only in the Howe family (her "Yes, fix it" 2026-12-03)
 function uaHooked(u,kid){ return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); }
@@ -65953,6 +66039,36 @@ function nbSetupRowHtml(kid){
   return '<div id="nbsetup-row" style="margin-top:10px'+(body?';padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74':'')+'">'+body+'</div>'+warn;
 }
 // NBSETUP_END
+// NBSHORT_WIRE_START — ⏱ "Short practice" for a 📚 library notebook (Andrew 2026-12-18: "would these notebooks be ideal for a family
+// who has a kid in public school or private school and just wants to do a little extra help at home"; his "ok go" the same day to
+// the plan's first piece: a short extra-help size with only the practice on it). Mom only, on the 🎛 Customize card under "This
+// notebook is:", for a child on a 📚 library notebook: Size — 📓 Full day (as it always was) or ⏱ Short practice (one practice page
+// a school day, no My week / End of week / task list; notebooks.js NBSHORT reads it at build time through window.haNbShortOf).
+// Saved as ONE targeted field, notebookSettings/<kid>/nbShort = true (removed for Full day), db && !_dryRun() only. Nothing saved =
+// the notebook prints exactly as before. It changes the next notebook built — nothing already printed or sent changes.
+function nbShortOf(kid){
+  try{ return ((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).nbShort===true&&typeof nbLibBandOf==="function"&&!!nbLibBandOf(kid); }catch(e){ return false; }
+}
+window.haNbShortOf=function(kid){ return nbShortOf(kid); };   // notebooks.js shOn reads it at build time
+function nbSetShort(kid,on){ if(!momHere()) return;
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return;
+  on=on===true;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbShort=true; else delete notebookSettings[kid].nbShort;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/nbShort"); if(on) r.set(true); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Size:" row — "" unless Mom is here and the child is on a 📚 library notebook.
+function nbShortRowHtml(kid){
+  if(!momHere()) return "";
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return "";
+  const on=nbShortOf(kid);
+  const pill=(v,label)=>'<button onclick="nbSetShort(\''+kid+'\','+v+')" aria-pressed="'+(on===v)+'" style="min-height:44px;padding:6px 14px;border-radius:20px;border:1.5px solid '+(on===v?'#9a3412':'#fed7aa')+';background:'+(on===v?'#9a3412':'#fff')+';color:'+(on===v?'#fff':'#9a3412')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>';
+  return '<div id="nbshort-row" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937">Size:</span>'+pill(false,"📓 Full day")+pill(true,"⏱ Short practice")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(on?'One practice page a school day, about 10 to 15 minutes: the day’s puzzle, number, language and word questions. No My week page, End of week page or task list. Good for a child who goes to school and does a little extra at home.':'Short practice prints one practice page a school day and leaves out the planner pages. Good for a child who goes to school and does a little extra at home.')+' It changes the next notebook you build.</div></div>';
+}
+// NBSHORT_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -66061,6 +66177,7 @@ function nbCustomCardHtml(kid,p){
     ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
+    ((typeof nbShortRowHtml==="function")?nbShortRowHtml(kid):"")+   // ⏱ NBSHORT_WIRE: Size (a 📚 library notebook)
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
       '<span style="flex:1;min-width:180px">'+(changed.length?'Changed from the usual'+forG+': <b style="color:#9a3412">'+changed.join(' · ')+'</b>':'Everything else is the usual'+forG+'.')+'</span>'+
       '<button onclick="nbCustomToggle(\''+kid+'\')" aria-expanded="'+open+'" style="min-height:36px;padding:6px 12px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(open?'▾':'▸')+' Customize</button>'+
@@ -66492,6 +66609,7 @@ function renderNotebook(el){
         storyHtml+
         coloringHtml+
       '</div>'+
+      ((typeof ugpCardHtml==="function")?ugpCardHtml(sel):"")+   // 🎲 UNITGAMEPICK: Mom's adjust for the unit games, above the unit cards
       renderUnitPages(sel)+
     '</div>';
 }
@@ -98856,6 +98974,21 @@ function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the fami
 //    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
 //    saved places (numberCursor, letterCursor …); which units are on for the kid and the stage (CLAUDEVIEWUNITS). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
 //    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
+// CLAUDEVIEWLINK (2026-12-18): the link Dad pasted stopped working ("Permission denied") the next time a fresh copy went up. File
+// storage hands out a NEW private link every time a file is written again, and an app cannot ask for the old one back. So a second,
+// tiny file, claudeView/link.json, is written ONCE and never again (its link therefore never changes); each send only updates a
+// label on it (customMetadata.copy) that says where the fresh copy is. Mom copies the link of that little file, one time. Reading
+// it without "alt=media" gives the label; the label is the fresh copy's own link. Turn off deletes both files.
+const CV_PTR="claudeView/link.json";
+function cvKeep(url){
+  let p; try{ p=firebase.storage().ref(CV_PTR); }catch(e){ return Promise.resolve(""); }
+  const meta={contentType:"application/json",cacheControl:"no-store",customMetadata:{copy:String(url||"")}};
+  return p.updateMetadata(meta)
+    .catch(function(err){ if(String((err&&err.code)||"")!=="storage/object-not-found") throw err; return p.putString("{}","raw",meta); })   // the first time only
+    .then(function(){ return p.getDownloadURL(); })
+    .then(function(u){ return String(u||"").replace(/([?&])alt=media(&|$)/,"$1").replace(/[?&]$/,""); })
+    .catch(function(){ return ""; });   // no steady link this time: the card falls back to the copy's own link
+}
 const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
 let _cvMsg="", _cvBusy=false;
 function cvState(){ try{ const v=JSON.parse(HA_LS.getItem(CV_LS)||"null"); return (v&&typeof v==="object")?v:{}; }catch(e){ return {}; } }
@@ -98944,10 +99077,11 @@ function cvSend(force){
   let ref; try{ ref=firebase.storage().ref(CV_PATH); }catch(e){ _cvBusy=false; _cvMsg="Storage isn\u2019t ready on this device."; return Promise.resolve(false); }
   return ref.putString(JSON.stringify(body),"raw",{contentType:"application/json",cacheControl:"no-store"})
     .then(function(){ return ref.getDownloadURL(); })
-    .then(function(url){
+    .then(function(url){ return cvKeep(url).then(function(link){ return {url:String(url||""),link:String(link||"")}; }); })
+    .then(function(r){
       _cvBusy=false;
       const cur=cvState(); if(!cur.on) return false;   // turned off while the send was on its way
-      cvSave({on:true,sig:sig,t:now,url:String(url||"")}); _cvMsg="Sent just now."; cvRedraw(); return true;
+      cvSave({on:true,sig:sig,t:now,url:r.url,link:r.link}); _cvMsg="Sent just now."; cvRedraw(); return true;
     })
     .catch(function(err){ _cvBusy=false; _cvMsg="The file could not be saved: "+String((err&&err.message)||err||"unknown")+" Nothing in the app is affected."; cvRedraw(); return false; });
 }
@@ -98955,7 +99089,7 @@ function cvOn(){ if(!momHere()) return; cvSave({on:true}); _cvMsg="Sending the f
 function cvOff(){
   if(!momHere()) return;
   cvSave({}); _cvMsg="Turned off.";
-  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function") firebase.storage().ref(CV_PATH).delete().catch(function(){}); }catch(e){} }   // the link stops working
+  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function") firebase.storage().ref(CV_PATH).delete().catch(function(){}); firebase.storage().ref(CV_PTR).delete().catch(function(){}); }catch(e){} }   // the link stops working
   renderAll();
 }
 function cvSendNow(){ if(!momHere()) return; _cvMsg="Sending\u2026"; cvSend(true).then(function(){ cvRedraw(); }); renderAll(); }
@@ -98975,11 +99109,12 @@ function cvCardHtml(){
     h+='<div class="rules-row"><div class="rules-label">Off</div><button onclick="cvOn()" style="'+btn+'">Turn on from this device</button></div>';
   }else{
     h+='<div class="rules-row"><div class="rules-label">On, from this device</div><div style="font-size:12px;color:var(--muted)">'+(st.t?'Last sent '+esc(new Date(Number(st.t)).toLocaleString()):'Not sent yet')+'</div></div>';
-    if(st.url) h+='<div class="rules-row"><div class="rules-label">Link for Claude</div><input id="cv-link" readonly value="'+esc(st.url)+'" onclick="this.select()" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-family:monospace"></div>';
-    h+='<div class="rules-row"><div class="rules-label"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(st.url?'<button onclick="cvCopy()" style="'+btn+'">Copy the link</button>':'')+
+    const lk=st.link||st.url;
+    if(lk) h+='<div class="rules-row"><div class="rules-label">Link for Claude</div><input id="cv-link" readonly value="'+esc(lk)+'" onclick="this.select()" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-family:monospace"></div>';
+    h+='<div class="rules-row"><div class="rules-label"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(lk?'<button onclick="cvCopy()" style="'+btn+'">Copy the link</button>':'')+
        '<button onclick="cvSendNow()" style="'+btn+';background:#fff;color:#111827;border:1.5px solid var(--border)">Send a fresh copy now</button>'+
        '<button onclick="cvOff()" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer">Turn off</button></div></div>';
-    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. Turn off deletes the file and the link stops working.</div>';
+    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. '+(st.link?'The link stays the same each time a fresh copy is sent. ':'')+'Turn off deletes the file and the link stops working.</div>';
   }
   if(_cvMsg) h+='<div id="cv-msg" style="font-size:12px;color:#374151;padding:6px 0 0">'+esc(_cvMsg)+'</div>';
   h+='</div></div></div>';

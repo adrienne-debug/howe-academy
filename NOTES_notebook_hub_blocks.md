@@ -1475,3 +1475,29 @@ were drill only. Test `test_nb_animalstudy.js`. notebooks.js only — index.html
   daily pages are pinned byte for byte and print the look's fallback for those five).
 - Uses Reading play's CSS (`RP_CSS`, added when neither Reading play nor Word work is in the book) plus `AS_CSS`.
 - Not done: the grade notebooks (1st and up) and the library notebooks have no animal page; the parent guide has no line for it.
+
+## NB_CALSTAGE
+The calendar pages follow the child's 📅 Calendar Path stage (Andrew 2026-12-18: "Everything that he's learning in his notebook
+should be tied to a unit, and the unit should be on … everything should be intertwined"; built 2026-12-20). Test: test_cal_stage.js.
+- Wire (index.html **NB_CALSTAGE_WIRE**, after NB_MP_LINE_WIRE_END; `calendarPath:` sits just before `masteryItems:` on the
+  haNbContext line, because other tests pin the end of that line): `nbCalStageCtx(kid)` reads unitStudies for the unit whose id / starter is
+  `calendar_path`; a kid joined on it gets `ctx.calendarPath = {stage,label}`, anyone else null. Read only.
+- notebooks.js **NB_CALSTAGE** (right after NB_CALPATH): `calStage(ctx)` → null (not on the path: every page byte for byte as
+  before) or `{stage 1–7, label, askTomorrow (1+), askSeason (2+), askYesterday (4+), hideSeason (2 and 5)}`.
+- This Month (Pre-K look `juPageMonth`, Lucy's `luPageMonth`, the library's `lbThisMonthPage`): one more box, "My Calendar Path
+  — stage N · label", with `calStageAsks(S, month)` — two questions from the stage about the month on the page (stage 3: "Which
+  month comes after December?"). The question only. Pre-K: asked out loud; Lucy / library: a line to write on. Lucy's page prints
+  the season's name, so it leaves it off at stages 2 and 5, the two that ask for it. The questions avoid anything the page
+  already prints (the days in this month, the day the 1st falls on).
+- `CALSTAGE_NOW` = the stage of the notebook being built; generatePreK and generateLucy set it first thing (on or off the
+  path), and the daily pages read it. That keeps juPageDaily / luPageDaily's own signature and call lines unchanged, which
+  test_lucy_math and test_nb_countpic pin.
+- Daily strip: Pre-K look `juCalStrip` — tomorrow becomes ❓ from stage 1, the season "which season?" from stage 2, yesterday ❓
+  from stage 4, with "(say it)". Lucy's — a line for the season from stage 2; from stage 4 "Yesterday was ___" takes the place of
+  "Week ___ of the month" (same width; the week of the month is on her This Month page). The library's daily page has no date
+  strip, so nothing changes there.
+- Months of the Year for the Pre-K / K look (`juPageMonths`): prints at stage 3 and up, after Days & Seasons, on the 🍂 Days &
+  Seasons switch (no new switch). Kindergarten kids use this look (there is no 📚 kindergarten library notebook yet), which had
+  no months page.
+- Fit: measured 2026-12-20 in headless Chrome (December week, stages 1, 2 and 5): nothing runs past the page on any changed page.
+- Fixture: test_fixtures/nb_calstage_out.js (controlChain "2026-12-20") takes the wire out of index.html.

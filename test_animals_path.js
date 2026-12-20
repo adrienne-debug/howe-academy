@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const OLDHTML = require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/animals_desert_out.js").out(HTML)));   // stage 5, Dinosaurs (newer, in stage_done_out) comes out first
+const OLDHTML = require("./test_fixtures/animals_path_out.js").out(require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/colors_mix_first_out.js").out(require("./test_fixtures/animals_desert_out.js").out(HTML))));   // stage 5, Dinosaurs (newer, in stage_done_out) comes out first · COLORSMIXFIRST (the Colors hook-up row) comes out first of all, after the Desert home (animals_desert_out, newest)
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -112,7 +112,7 @@ function hooked(extra) {
   h.G.unitStudies.animals_path = h.STARTER_UNITS.animals_path(); h.before = J(items); h.items = items; return h;
 }
 { const h = hooked(), sp = h.UA_ATTACH.animals_path;
-  ok(sp && J(Object.keys(sp)) === J(["julian"]) && sp.julian.stage === 2 && sp.julian.fill === true && !sp.julian.strayOk && h.UA_ATTACH.colors_path.julian.stage === 2 && h.UA_ATTACH.shapes_path.julian.stage === 2 && h.UA_ATTACH.letters_path.julian.stage === 1, "one new hook-up row: stage 2 (More animals), fill; the Colors, Shapes and Letters rows as they were");
+  ok(sp && J(Object.keys(sp)) === J(["julian"]) && sp.julian.stage === 2 && sp.julian.fill === true && !sp.julian.strayOk && h.UA_ATTACH.colors_path.julian.stage === 3 && h.UA_ATTACH.shapes_path.julian.stage === 2 && h.UA_ATTACH.letters_path.julian.stage === 1, "one new hook-up row: stage 2 (More animals), fill; the Colors, Shapes and Letters rows as they were");
   ok(h.uaLocked(h.G.unitStudies.animals_path, "julian") && !h.uaLocked(h.G.unitStudies.animals_path, "kida"), "his plain join is closed (he hooks up instead); any other kid's is open");
   const P = h.uaPlanAttach("animals_path", "julian", 1);
   const paths = P.writes.map(x => x.path);
