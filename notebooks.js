@@ -513,12 +513,51 @@
     // Names only — no page changes.
     sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜",
+    camel: "🐫", lizard: "🦎", scorpion: "🦂", gorilla: "🦍",
     // ANIMALPICS (Andrew 2026-12-18, "could you get all of them started and fixed, please?"): the last five of the first 17 animal
     // names had no picture here, so on their day the animal of the day printed the look's fallback — a dinosaur beside the word
     // "Penguin". Now every animal in the Animals Path's two name stages has its own picture, the same one the drill shows
     // (index.html MAST_ANIMAL_EMOJI). A look's own picture for a name still wins. Test: test_animal_pics.js.
     penguin: "🐧", turtle: "🐢", whale: "🐳", shark: "🦈", deer: "🦌"
   };
+
+  // PK_RECAPFIT_START — the closing card's "Look what I learned today!" chips stay on one line (Andrew's "could you get all of
+  // them started and fixed, please" 2026-12-18, bug 2 of the page-fit audit of that day). The four chips (letter, number, shape,
+  // color) wrapped onto a second line when the shape and color words were long (Parallelogram + Purple). PK_DAILYFIT lets that
+  // taller card borrow room from the top cards, but the construction family look with a "pages to do today" strip has no room
+  // to give, so the card ran about 20 px below its row and "Did I do my best? Give me a high five!" was cut off the page. Now a
+  // row that would wrap keeps one line: the chips sit closer together, and only when that is still too wide do the words get a
+  // little smaller (never bigger than they print today). A row that fits on one line prints byte for byte as before; cut this
+  // block out and every notebook is the old one. Test: test_prek_recap_fit.js.
+  var PKRF_ROOM = 341;   // the chip row's width on the daily page, in px (measured in Chrome, every look)
+  function pkrfEm(s, emoji) {   // a chip's words in em: bold Nunito, rounded up a little; a picture counts as `emoji`
+    var em = 0, ch = Array.from(String(s));
+    for (var i = 0; i < ch.length; i++) { var c = ch[i];
+      if (c === " ") em += 0.28;
+      else if (/[\uFE0F\u200D]/.test(c)) em += 0;
+      else if (c.charCodeAt(0) > 0x2000) em += emoji;
+      else if (/[mwMW]/.test(c)) em += c === "W" ? 1.12 : 0.9;
+      else if (/[ijlIfrtJ]/.test(c)) em += 0.41;
+      else if (/[A-Z&]/.test(c)) em += 0.8;
+      else em += 0.62; }
+    return em;
+  }
+  function pkrfDaily(html) {
+    return String(html).replace(/<div class="recap-chips">((?:\n\s*<span class="recap-chip">[^<]*<\/span>){4})(\n\s*<\/div>)/, function (m, chips, end) {
+      var words = [], rx = /<span class="recap-chip">([^<]*)<\/span>/g, w, now = 0, safe = 0;
+      while ((w = rx.exec(chips))) words.push(w[1]);
+      for (var i = 0; i < words.length; i++) { now += pkrfEm(words[i], 1); safe += pkrfEm(words[i], 1.35); }
+      if (now * 13 + 4 * 27 + 3 * 6 <= PKRF_ROOM) return m;   // one line today (4 chips: 24 px padding + 3 px border each, 6 px gaps): untouched
+      // the rule rides inside the row as its own small style, so the row's opening tag and the four chips stay byte for byte the
+      // same (many tests, and anything else that finds a chip by its tag, keep working); a browser too old for it wraps as before
+      var em = (safe + 4 * 1.1).toFixed(4), row = '.recap-chips:has(> style[data-pkrf="' + em + '"])';
+      return '<div class="recap-chips">' + chips + '<style data-pkrf="' + em + '">@supports (width:1cqi){' + row + '{container-type:inline-size;flex-wrap:nowrap;gap:5px}' +
+        row + ' > .recap-chip{font-size:min(13px,calc((100cqi - 27px) / ' + em + '));padding:4px .55em;white-space:nowrap}}</style>' + end;
+    });
+  }
+  var pkrfBase = juPageDaily;
+  juPageDaily = function () { return pkrfDaily(pkrfBase.apply(this, arguments)); };
+  // PK_RECAPFIT_END
 
   // PK_NAMEFIT_START — a long name no longer pushes the daily page's cards off the paper (Andrew's "go ahead" 2026-12-18, the second
   // fix from the page-fit audit of the Pre-K / K notebooks). "Trace My Name" is one line that never wraps. A name prints full
@@ -2759,7 +2798,7 @@
         patForDay(ctx, days[i], weekNum, juDayPick(curWk, picks, i), curWk)), days[i], "Daily page"));   // NB_PATTERN
     }
     var uT = UNIT_INSERT_THEMES[T.unitTheme];
-    unitPackPages(ctx, weekNum, uT).forEach(function (p) { parts.push(p); });   // UNITPACK
+    unitPackPages(ctx, weekNum, uT, T.grade).forEach(function (p) { parts.push(p); });   // UNITPACK
     spellNbPages(ctx, uT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
@@ -5574,6 +5613,40 @@
     "  .rp-line { flex:1 1 auto; border-bottom:2.5px solid var(--ju-dark); height:34px; }\n" +
     "  .rp-chk { font-size:20px; color:var(--muted); }\n";
   // NB_READPLAY_END
+  // RP_TRACEFIT_START — the Reading play page's "Trace it, say its sound" row stays inside its box (Andrew's "could you get all of
+  // them started and fixed, please" 2026-12-18, bug 4 of the page-fit audit of that day). The row always printed the team three
+  // times at 54 px. With two teams side by side each box has 330 px, so a three-letter team (igh, tch, dge, ear, wor, cei) lost its
+  // third copy off the edge of the box, a four-letter one (ough, augh, eigh) lost its second as well, and a wide two-letter team
+  // (qu, wh, ng, ph …) had the edge of its last letter clipped. Now, only on a page with two teams and only for a row that does
+  // not fit: a team that is just a little too wide keeps its three copies a touch smaller (never under 50 px), and a longer team
+  // is printed twice instead of three times, as big as its box allows (54 px for three letters, about 41 px for four). A row
+  // that fits, and a page with one team, prints byte for byte as before; cut this block out and every notebook is the old one.
+  // Test: test_rp_trace_fit.js.
+  var RPTF_ROOM = 330;   // a team's box, inside its padding, when two teams share the page (measured in Chrome, every look)
+  // the dotted tracing font: the width of a letter with its dot mark, in em (measured in Chrome at 100 px); a space is 0.3 em
+  var RPTF_EM = { a: .84, b: .855, c: .8031, d: .855, e: .8211, f: .7141, g: .8481, h: .895, i: .6261, j: .6111, k: .7361, l: .60, m: 1.19, n: .895,
+    o: .8441, p: .855, q: .8531, r: .7281, s: .725, t: .65, u: .895, v: .7011, w: .8411, x: .685, y: .7041, z: .7181 };
+  function rptfRow(m, color, dots) {
+    var t = dots.replace(/#/g, "").split(/\s+/)[0], n = t.length, one = 0;
+    for (var i = 0; i < n; i++) one += RPTF_EM[t[i]] || 1.2;
+    // `copies` of the team: em of letters and single spaces (the row never wraps, so the three spaces print as one), and the
+    // fixed px of the 2px letter-spacing (twice a letter: the dot mark and the letter; once a space)
+    var em = function (c) { return c * one + (c - 1) * 0.3; }, px = function (c) { return c * n * 4 + (c - 1) * 2; };
+    if (!n || em(3) * 54 + px(3) <= RPTF_ROOM - 3) return m;   // it fits: untouched
+    var c = (em(3) * 54 + px(3) <= RPTF_ROOM * 1.08) ? 3 : 2, row = [];
+    for (var k = 0; k < c; k++) row.push(t);
+    return '<div class="rptf-row" style="container-type:inline-size;"><div class="nt-trace" style="font-size:min(54px,calc((100cqi - ' + (px(c) + 1) + 'px) / ' + (em(c) * 1.005).toFixed(4) + '));' +
+      color + dotted(row.join("   ")) + '</div></div>';
+  }
+  if (typeof rpPage === "function") {
+    var rptfBase = rpPage;
+    rpPage = function (weekNum, weekDates, w, P) {
+      var h = rptfBase.apply(this, arguments);
+      if (!w || !w.teams || w.teams.length < 2) return h;   // one team has the whole width: untouched
+      return h.replace(/<div class="nt-trace" style="font-size:54px;(color:[^;]*;letter-spacing:2px;">)((?:#[a-z])+   (?:#[a-z])+   (?:#[a-z])+)<\/div>/g, rptfRow);
+    };
+  }
+  // RP_TRACEFIT_END
   // NB_WORDWORK_START — 🧩 the weekly "Word work" page (Pre-K / K engine): this week's blends, syllable words and sight words, from the
   // kid's own drill cards. Andrew 2026-12-13 ("can u show me what the syllables page would look like in notebook" → yes: Syllables,
   // Blends and Sight Words in the notebook too). Same rules as NB_READPLAY: the cards being learned first, else the newest known; a
@@ -8877,6 +8950,7 @@ ${extraStrip || ""}
     var units = ((ctx && ctx.units) || []), today = function () {
       var out = []; units.forEach(function (ins) { nbTagUnit(ctx, ins, unitInsertPages(ins, weekNum, theme)).forEach(function (p) { out.push(p); }); }); return out;
     };
+    opts.units = units;   // UGYOUNG: "which one does not belong" borrows a picture from another of the kid's units
     try {
       if (typeof udSet === "function") udSet(ctx, weekNum, units);   // UNITDO
       // each unit: today's pages, split into its cover · its "This Week" page(s) · the rest (activities, US Path, closing pages)
@@ -9023,6 +9097,7 @@ ${extraStrip || ""}
   function ugGame(ins, opts) {
     try {
       if (!ins || !opts || opts.off || ugMomOff(ins, opts)) return null;   // UNITGAMEPICK: Mom switched this unit's game off
+      if (typeof ugYoungGame === "function" && ugYoung(opts.grade)) return ugYoungGame(ins, opts);   // UGYOUNG
       var lvl = ugLevel(opts.grade); if (!lvl) return null;
       var cards = ugCards(ins, lvl.size).slice(0, lvl.n); if (cards.length < 3) return null;
       var key = [opts.seed || "", ins.unitId || ins.title || "", opts.weekNum || ""].join("|"), turn = (parseInt(opts.weekNum, 10) || 0) + (ugRand(String(ins.unitId || ins.title || ""))() < 0.5 ? 0 : 1);
@@ -9042,6 +9117,7 @@ ${extraStrip || ""}
   function ugHTML(ins, theme, opts, challenge) {
     var G = ugGame(ins, opts); if (!G) return "";
     _ugPrinted.push(G);
+    if (G.young) return ugYoungHTML(G, theme, challenge);   // UGYOUNG
     if (G.html) return G.html(theme, challenge);   // UGMORE
     var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, INK = "#1c1c1e", MUT = "#6b7280", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", n = G.cards.length;
     var ask = G.kind === "pics" ? "Name each picture, then find its word." : G.kind === "clues" ? "Work out each clue, then find the word." : "Find these " + n + " words.";
@@ -9060,6 +9136,7 @@ ${extraStrip || ""}
   // the answers, one page at the end of the parent guide (generate() hands every notebook's built pages here)
   function ugKeyPage(games, wn) {
     var T = UNIT_INSERT_THEMES.generic || UNIT_INSERT_THEMES.julian, cells = games.slice(0, 12).map(function (G) {
+      if (G.young) return ugYoungKey(G);   // UGYOUNG
       if (G.key) return G.key();   // UGMORE
       return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(G.title) + '</div>' +
         ugGridHTML(G, Math.floor(204 / G.lvl.size), "#1c1c1e", "#9ca3af", "#fde68a") +
@@ -9074,6 +9151,7 @@ ${extraStrip || ""}
     if (!games.length || !out || typeof out.parent !== "string" || !out.parent) return out;
     var page = ugKeyPage(games, parseInt(String((ctx && ctx.weekNum) == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1), b = out.parent.lastIndexOf("</body>");
     if (typeof uxKeyName === "function") page = uxKeyName(page, games);   // UGMORE
+    if (typeof ugYoungKeyName === "function") { page = ugYoungKeyName(page, games); if (!page) return out; }   // UGYOUNG
     return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
   }
   // UNITGAME_END
@@ -9324,6 +9402,111 @@ ${extraStrip || ""}
     return page.split("Unit word searches — answers").join("Unit games — answers").replace("Each word is shaded where it hides. The words", "A word search has each word shaded where it hides, a crossword is filled in, and riddle cards list their answers. The words");
   }
   // UGMORE_END
+  // UGYOUNG_START — ✏️ picture games for the youngest: match and "which one does not belong" (his words 2026-12-18: "maybe it's
+  // like a picture on one side and the words on the other, and they have to draw to connect those for a different age"; "I think
+  // having a variety of more than one thing per grade age is good too"; the research doc's Pre-K–2nd list). They join the game slot:
+  //   · Pre-K and Kindergarten (no word search there): 🖍 match each picture to its twin · ❌ which one does not belong.
+  //   · 1st–2nd: 🖍 match each picture to its NAME · ❌ which one does not belong — taking turns with the word search, week by week.
+  //   · the pictures are the cards' own (a photo, a drawing or an emoji Mom or the unit gave that card), learned cards first, then
+  //     this week's; a card with no picture of its own, or the same picture as another, is left out. Under three → no picture game.
+  //   · "does not belong" needs a stranger: a pictured card from another of the kid's units, else a card from another group of the
+  //     same unit (three from one group + one from another). No stranger → that game is not offered.
+  //   · answers: the parent guide's page names each match and each stranger; twins need no answer.
+  // Seeded like the word search (same kid, unit and week → the same page). Nothing is stored; no picture game → the block is as it was.
+  function ugYoung(grade) {   // "pk" Pre-K and Kindergarten · "12" 1st–2nd · "" anything else
+    var g = String(grade == null ? "" : grade).trim(), m = /^(\d{1,2})(?!\d)/.exec(g);
+    if (/^pre-?\s*k/i.test(g) || /^k$|^kinder/i.test(g)) return "pk";
+    return (m && (m[1] === "1" || m[1] === "2")) ? "12" : "";
+  }
+  function ugPicCards(ins) {   // the unit's pictured cards: learned (latest first), then this week's; each picture used once
+    var seen = {}, out = [];
+    ((ins && ins.learned) || []).slice().reverse().concat((ins && ins.learning) || []).forEach(function (m) {
+      var p = m && m.portrait, key = p && (p.img || p.emoji), name = String((m && m.name) || "").trim();
+      if (!key || !name || seen[key] || seen["n:" + name]) return;
+      seen[key] = seen["n:" + name] = 1; out.push({ name: name, img: p.img || "", emoji: p.img ? "" : p.emoji, key: key, group: String(m.group || "") });
+    });
+    return out;
+  }
+  function ugShuffle(list, rnd) { var a = list.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function ugPic(c, sz, GL, GP) {
+    if (c.img) return '<img src="' + upEsc(c.img) + '" style="width:' + sz + 'px;height:' + sz + 'px;flex-shrink:0;object-fit:cover;border-radius:8px;border:1.5px solid ' + GL + ';box-sizing:border-box">';
+    return '<span style="width:' + sz + 'px;height:' + sz + 'px;flex-shrink:0;border-radius:8px;border:1.5px solid ' + GL + ';background:' + GP + ';display:flex;align-items:center;justify-content:center;font-size:' + Math.round(sz * 0.6) + 'px;line-height:1;box-sizing:border-box">' + upEsc(c.emoji) + '</span>';
+  }
+  function ugMatchGame(ins, young, key) {   // twin (Pre-K, K) or picture → name (1st–2nd)
+    var cards = ugPicCards(ins).slice(0, young === "pk" ? 4 : 5), n = cards.length; if (n < 3) return null;
+    var rnd = ugRand(key + "|match"), order = cards.map(function (_, i) { return i; }), tries = 0, row = young === "pk" ? 48 : 40;
+    do { order = ugShuffle(order, rnd); tries++; } while (tries < 20 && order.some(function (v, i) { return v === i; }));   // no picture straight across from its answer
+    return { kind: young === "pk" ? "twin" : "match", cards: cards, order: order, row: row, h: 20 + n * row + 3 };
+  }
+  function ugOddGame(ins, opts, key) {
+    var own = ugPicCards(ins), rnd = ugRand(key + "|odd"), mine = {}, strangers = [], from = {};
+    own.forEach(function (c) { mine[c.key] = mine["n:" + c.name] = 1; });
+    ((opts && opts.units) || []).forEach(function (u) { if (!u || u === ins || (u.unitId && u.unitId === ins.unitId)) return;
+      ugPicCards(u).forEach(function (c) { if (mine[c.key] || mine["n:" + c.name] || from[c.key]) return; from[c.key] = (u.emoji || "📘") + " " + (u.title || "Unit Study"); strangers.push(c); }); });
+    var rows = [];
+    if (strangers.length && own.length >= 3) {
+      var pool = ugShuffle(own, rnd), odd = ugShuffle(strangers, rnd), r, nRows = Math.min(2, Math.floor(pool.length / 3), odd.length);
+      for (r = 0; r < nRows; r++) rows.push({ three: pool.slice(r * 3, r * 3 + 3), odd: odd[r], why: "from " + from[odd[r].key] });
+    } else {   // one unit only: three of one group + one of another
+      var by = {}; own.forEach(function (c) { if (c.group) (by[c.group] = by[c.group] || []).push(c); });
+      var big = Object.keys(by).filter(function (g) { return by[g].length >= 3; })[0], rest = own.filter(function (c) { return c.group && c.group !== big; });
+      if (big && rest.length) { var o = ugShuffle(rest, rnd)[0]; rows.push({ three: ugShuffle(by[big], rnd).slice(0, 3), odd: o, why: "the others are " + big + ", this one is " + o.group }); }
+    }
+    if (!rows.length) return null;
+    rows.forEach(function (R) { R.at = Math.floor(rnd() * 4); R.four = R.three.slice(0, R.at).concat([R.odd], R.three.slice(R.at)); });
+    return { kind: "odd", cards: own, rows: rows, h: 20 + rows.length * 60 + 3 };
+  }
+  // the young kid's game for this week: the picture games (and, 1st–2nd, the word search) take turns
+  function ugYoungGame(ins, opts) {
+    var young = ugYoung(opts.grade), key = [opts.seed || "", ins.unitId || ins.title || "", opts.weekNum || ""].join("|"), turn = (parseInt(opts.weekNum, 10) || 0) + (ugRand(String(ins.unitId || ins.title || ""))() < 0.5 ? 0 : 1);
+    var search = ugYoungSearch(ins, opts, key, Math.floor(turn / 3)), pool = [], m = ugMatchGame(ins, young, key), o = ugOddGame(ins, opts, key);
+    if (search) pool.push(search); if (m) pool.push(m); if (o) pool.push(o);
+    if (typeof ugMomKinds === "function") { var on = ugMomKinds(pool.map(function (G) { return G.kind; }), opts); pool = pool.filter(function (G) { return on.indexOf(G.kind) >= 0; }); }   // the kinds Mom left on (UNITGAMEPICK)
+    if (!pool.length) return null;
+    var G = pool[((turn % pool.length) + pool.length) % pool.length]; if (!G.grid) { G.young = true; G.lvl = { size: 1, cell: G.h - 23 }; }   // lvl: the block's height formula (ugH) reads the game's height from it
+    G.title = (ins.emoji || "📘") + " " + (ins.title || "Unit Study");
+    return G;
+  }
+  function ugYoungHTML(G, theme, challenge) {
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, INK = "#1c1c1e", one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    var dot = '<span style="width:9px;height:9px;flex-shrink:0;border-radius:50%;border:2px solid ' + GM + ';box-sizing:border-box"></span>', head, body;
+    if (G.kind === "odd") {
+      head = '<b style="font-family:\'Fraunces\',serif;color:' + GD + '">❌ Which one does not belong?</b> &nbsp;Cross it out' + (G.rows.length > 1 ? " in each row." : ".");
+      body = '<div style="flex-shrink:0">' + G.rows.map(function (R) {
+        return '<div style="display:flex;gap:10px;align-items:center;height:60px">' + R.four.map(function (c) { return ugPic(c, 50, GL, GP); }).join("") + '</div>'; }).join("") + '</div>';
+    } else {
+      var sz = G.row - 8, right = G.order.map(function (i) { return G.cards[i]; });
+      head = '<b style="font-family:\'Fraunces\',serif;color:' + GD + '">🖍 Match</b> &nbsp;Draw a line from each picture to its ' + (G.kind === "twin" ? "twin." : "name.");
+      body = '<div style="flex-shrink:0;width:' + (G.kind === "twin" ? 250 : 330) + 'px;display:flex;justify-content:space-between">' +
+        '<div>' + G.cards.map(function (c) { return '<div style="display:flex;align-items:center;gap:8px;height:' + G.row + 'px">' + ugPic(c, sz, GL, GP) + dot + '</div>'; }).join("") + '</div>' +
+        '<div style="' + (G.kind === "twin" ? '' : 'width:170px') + '">' + right.map(function (c) { return '<div style="display:flex;align-items:center;gap:8px;height:' + G.row + 'px">' + dot +
+          (G.kind === "twin" ? ugPic(c, sz, GL, GP) : '<span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:' + INK + ';' + one + '">' + upEsc(c.name) + '</span>') + '</div>'; }).join("") + '</div></div>';
+    }
+    return '<div data-ug="' + G.kind + '" style="height:' + G.h + 'px;box-sizing:border-box;overflow:hidden"><div style="height:20px;font-size:10.5px;line-height:16px;color:' + INK + ';' + one + '">' + head + '</div>' +
+      '<div style="display:flex;gap:18px;align-items:flex-start">' + body + '<div style="flex:1;min-width:0;height:' + (G.h - 20) + 'px;display:flex;flex-direction:column;justify-content:flex-end">' + (challenge || '') + '</div></div></div>';
+  }
+  function ugYoungKey(G) {   // the parent guide's cell for a picture game ("" = nothing to answer)
+    var T = UNIT_INSERT_THEMES.generic || UNIT_INSERT_THEMES.julian, line = 'display:flex;align-items:center;gap:7px;font-size:10.5px;line-height:14px;color:#1c1c1e;margin-top:5px';
+    if (G.kind === "twin") return "";
+    var rows = G.kind === "match" ? G.cards.map(function (c) { return '<div style="' + line + '">' + ugPic(c, 26, T.GL, T.GP) + '<b>' + upEsc(c.name) + '</b></div>'; })
+      : G.rows.map(function (R, i) { return '<div style="' + line + '">' + ugPic(R.odd, 26, T.GL, T.GP) + '<span>' + (G.rows.length > 1 ? 'Row ' + (i + 1) + ': ' : '') + 'picture ' + (R.at + 1) + ' — <b>' + upEsc(R.odd.name) + '</b> (' + upEsc(R.why) + ')</span></div>'; });
+    return '<div style="width:218px"><div style="font-family:\'Fraunces\',serif;font-size:12.5px;font-weight:700;color:#1c1c1e;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + upEsc(G.title) + '</div>' +
+      '<div style="font-size:9px;color:#6b7280;line-height:12px">' + (G.kind === "match" ? "Match: each picture and its name" : "Which one does not belong") + '</div>' + rows.join("") + '</div>';
+  }
+  function ugYoungSearch(ins, opts, key, turn) {   // 1st–2nd: the word search in its turn (the same grid ugGame makes), or null
+    var lvl = ugLevel(opts.grade); if (!lvl) return null;
+    var cards = ugCards(ins, lvl.size).slice(0, lvl.n); if (cards.length < 3) return null;
+    var kind = ugKind(cards, lvl, turn, opts), made = null, t; if (!kind) return null;
+    for (t = 0; t < 8 && !made; t++) made = ugGrid(cards.map(function (c) { return c.word; }), lvl, ugRand(key + "|" + t));
+    return made ? { kind: kind, lvl: lvl, cards: cards, grid: made.grid, at: made.at, h: 20 + lvl.size * lvl.cell + 3 } : null;
+  }
+  function ugYoungKeyName(page, games) {   // the answers page when a picture game is on it ("" = twins only, nothing to answer)
+    if (!games.some(function (G) { return G.young; })) return page;
+    if (games.every(function (G) { return G.young && G.kind === "twin"; })) return "";
+    page = page.split("Unit word searches — answers").join("Unit games — answers").replace("The words come from", "The words and pictures come from");
+    return games.some(function (G) { return G.grid; }) ? page : page.replace("Each word is shaded where it hides. ", "");
+  }
+  // UGYOUNG_END
 
   function generateLincoln(ctx) {
     ctx = ctx || {};
