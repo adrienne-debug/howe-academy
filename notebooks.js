@@ -5538,6 +5538,40 @@
     "  .rp-line { flex:1 1 auto; border-bottom:2.5px solid var(--ju-dark); height:34px; }\n" +
     "  .rp-chk { font-size:20px; color:var(--muted); }\n";
   // NB_READPLAY_END
+  // RP_TRACEFIT_START — the Reading play page's "Trace it, say its sound" row stays inside its box (Andrew's "could you get all of
+  // them started and fixed, please" 2026-12-18, bug 4 of the page-fit audit of that day). The row always printed the team three
+  // times at 54 px. With two teams side by side each box has 330 px, so a three-letter team (igh, tch, dge, ear, wor, cei) lost its
+  // third copy off the edge of the box, a four-letter one (ough, augh, eigh) lost its second as well, and a wide two-letter team
+  // (qu, wh, ng, ph …) had the edge of its last letter clipped. Now, only on a page with two teams and only for a row that does
+  // not fit: a team that is just a little too wide keeps its three copies a touch smaller (never under 50 px), and a longer team
+  // is printed twice instead of three times, as big as its box allows (54 px for three letters, about 41 px for four). A row
+  // that fits, and a page with one team, prints byte for byte as before; cut this block out and every notebook is the old one.
+  // Test: test_rp_trace_fit.js.
+  var RPTF_ROOM = 330;   // a team's box, inside its padding, when two teams share the page (measured in Chrome, every look)
+  // the dotted tracing font: the width of a letter with its dot mark, in em (measured in Chrome at 100 px); a space is 0.3 em
+  var RPTF_EM = { a: .84, b: .855, c: .8031, d: .855, e: .8211, f: .7141, g: .8481, h: .895, i: .6261, j: .6111, k: .7361, l: .60, m: 1.19, n: .895,
+    o: .8441, p: .855, q: .8531, r: .7281, s: .725, t: .65, u: .895, v: .7011, w: .8411, x: .685, y: .7041, z: .7181 };
+  function rptfRow(m, color, dots) {
+    var t = dots.replace(/#/g, "").split(/\s+/)[0], n = t.length, one = 0;
+    for (var i = 0; i < n; i++) one += RPTF_EM[t[i]] || 1.2;
+    // `copies` of the team: em of letters and single spaces (the row never wraps, so the three spaces print as one), and the
+    // fixed px of the 2px letter-spacing (twice a letter: the dot mark and the letter; once a space)
+    var em = function (c) { return c * one + (c - 1) * 0.3; }, px = function (c) { return c * n * 4 + (c - 1) * 2; };
+    if (!n || em(3) * 54 + px(3) <= RPTF_ROOM - 3) return m;   // it fits: untouched
+    var c = (em(3) * 54 + px(3) <= RPTF_ROOM * 1.08) ? 3 : 2, row = [];
+    for (var k = 0; k < c; k++) row.push(t);
+    return '<div class="rptf-row" style="container-type:inline-size;"><div class="nt-trace" style="font-size:min(54px,calc((100cqi - ' + (px(c) + 1) + 'px) / ' + (em(c) * 1.005).toFixed(4) + '));' +
+      color + dotted(row.join("   ")) + '</div></div>';
+  }
+  if (typeof rpPage === "function") {
+    var rptfBase = rpPage;
+    rpPage = function (weekNum, weekDates, w, P) {
+      var h = rptfBase.apply(this, arguments);
+      if (!w || !w.teams || w.teams.length < 2) return h;   // one team has the whole width: untouched
+      return h.replace(/<div class="nt-trace" style="font-size:54px;(color:[^;]*;letter-spacing:2px;">)((?:#[a-z])+   (?:#[a-z])+   (?:#[a-z])+)<\/div>/g, rptfRow);
+    };
+  }
+  // RP_TRACEFIT_END
   // NB_WORDWORK_START — 🧩 the weekly "Word work" page (Pre-K / K engine): this week's blends, syllable words and sight words, from the
   // kid's own drill cards. Andrew 2026-12-13 ("can u show me what the syllables page would look like in notebook" → yes: Syllables,
   // Blends and Sight Words in the notebook too). Same rules as NB_READPLAY: the cards being learned first, else the newest known; a
