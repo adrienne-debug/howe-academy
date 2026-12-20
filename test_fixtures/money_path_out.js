@@ -41,4 +41,17 @@ function out(s) {
   }
   return s;
 }
-module.exports = { out, controlChain: "2026-12-18m" };
+// notebooks.js: the NB_MONEYPATH block and its nine hook-up lines (each a whole line that names mcoin), for the older notebook
+// tests that rebuild "the notebook before". A file without the block is returned as it is.
+function nb(s) {
+  const A = "  // NB_MONEYPATH_START", B = "  // NB_MONEYPATH_END\n\n", a = s.indexOf(A); if (a < 0) return s;
+  const b = s.indexOf(B, a);
+  if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("money_path_out: NB_MONEYPATH is not one marked block");
+  s = s.slice(0, a) + s.slice(b + B.length);
+  const hook = /^    (?:var mcoin = mnWeek\(|if \(mcoin\) )[^\n]*\n/gm, n = (s.match(hook) || []).length;
+  if (n !== 9) throw new Error("money_path_out: " + n + " hook-up lines, not 9");
+  s = s.replace(hook, "");
+  if (/mcoin|mnWeek|mnCoin|MN_COINS|NB_MONEYPATH/.test(s)) throw new Error("money_path_out: something of NB_MONEYPATH is left");
+  return s;
+}
+module.exports = { out, nb, controlChain: "2026-12-18m" };

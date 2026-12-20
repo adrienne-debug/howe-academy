@@ -2045,7 +2045,7 @@
   var MN_LU_VARS = "--ju-dark:var(--lu-dark);--ju-deep:var(--lu-mid);--ju-mid:var(--lu-mid);--ju-light:var(--lu-light);--ju-pale:var(--lu-pale);";
   function mnLuPage(wn, weekDates, w) {
     return '<div class="page-label">Date in Coins — Week ' + wn + '</div>\n<div class="page">\n' +
-      luStdHeader("Howe Academy · " + lvG("1st Grade") + " · Money", "The Date in Coins", "find · count · draw the coins", "Week " + wn, weekDates, "🪙 Coins!") +
+      luStdHeader("Money · from the Money Path drill", "The Date in Coins", "find · count · draw the coins", "Week " + wn, weekDates, "🪙 Coins!") +
       '\n<div class="body" style="gap:8px;">\n' + mnBody(w, MN_LU_VARS) + '</div>\n' + luFooter("The Date in Coins", "Week " + wn) + '\n</div>';
   }
   function mnLuCompanion(wn, weekDates, w) {
@@ -2058,12 +2058,13 @@
       '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">The Date in Coins</div>\n    <div class="key-body">' + mnKeyRows(w) + '</div>\n  </div>\n' +
       '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
   }
-  // the 📚 library notebooks
+  // the 📚 library notebooks (the page body reads the Pre-K engine's color names, so they are set from the library look)
+  function mnLbVars() { var T = lbT(); return "--ju-dark:" + T.GD + ";--ju-deep:" + T.GM + ";--ju-mid:" + T.GM + ";--ju-light:" + T.GL + ";--ju-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; }
   function mnLbPage(o, w) {
-    return lbPage("Date in Coins — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "The Date in Coins", "Week " + o.wn, lbEsc(o.weekDates || ""), mnBody(w, LB_MP_VARS()), [lbEsc(o.name) + " · The Date in Coins", "Week " + o.wn]);
+    return lbPage("Date in Coins — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "The Date in Coins", "Week " + o.wn, lbEsc(o.weekDates || ""), mnBody(w, mnLbVars()), [lbEsc(o.name) + " · The Date in Coins", "Week " + o.wn]);
   }
   function mnLbAnswers(o, w) {
-    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + LB_MP_VARS() + '">\n' +
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + mnLbVars() + '">\n' +
       lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + MN_HOW + '</div>') + '\n' + lbCard(lbLabel("One right way for each") + mnKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
     return lbPage("Parent guide — Date in Coins", "Parent guide · for the grown-up", "The Date in Coins — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
   }
@@ -12085,8 +12086,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (num) parent.push(slNumKey(wn, weekDates, num));
     if (sk) parent.push(skKeyPage({ wn: wn, weekDates: weekDates, days: days, byDay: sk.byDay }));   // NBSKILL
     if (mpl) parent.push(lbMpAnswers({ wn: wn, weekDates: weekDates }, mpl));   // 🎲 NBLIB_MP: what a right one looks like
-    if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
+    if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
       parent: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Parent Guide — Week " + wn, parent.join("\n\n\n")), css) };

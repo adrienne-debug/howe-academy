@@ -191,6 +191,8 @@ console.log("\n4. The notebooks");
 
 console.log("\n5. The fixture");
 ok(!/MONEYPATH|MON_STAGES|MON_COINS|_monDecks|money_path|monVis|monCoin|cat==="Money"/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/money_path_out.js takes every MONEYPATH change out");
+{ const nbOld = require("./test_fixtures/money_path_out.js").nb(NBSRC); let loads = false; try { const win = {}; new Function("window", nbOld)(win); loads = !!win.HoweNotebooks; } catch (e) { loads = false; }
+  ok(loads && !/mcoin|mnWeek|mnCoin|MN_COINS|NB_MONEYPATH/.test(nbOld) && require("./test_fixtures/money_path_out.js").nb(nbOld) === nbOld && /money_path_out\.js"\)\.nb\(s\)/.test(fs.readFileSync(path.join(__dirname, "test_fixtures", "nb_bb_out.js"), "utf8")), "…and its nb() takes NB_MONEYPATH out of notebooks.js (the block and its nine hook-up lines); the older notebook fixtures take it out first"); }
 ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("money_path_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
