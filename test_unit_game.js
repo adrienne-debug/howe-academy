@@ -13,7 +13,7 @@
 //  · the answers print once, at the end of the PARENT guide, never in the kid's notebook; nothing is written anywhere.
 //   run: node test_unit_game.js
 const fs = require("fs"), path = require("path");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const nbSrc = require("./test_fixtures/unit_do_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✋ UNITDO (the hands-on box, the block's other extra) is taken out first: test_unit_do.js checks the two together
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;
@@ -25,7 +25,8 @@ const blk = nbSrc.slice(n0, n1), code = blk.split("\n").filter(l => !/^\s*\/\//.
 ok("no kid or family name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i.test(code.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")));
 ok("no database call (read-only), no 🔀", !/\bdb\b|\.ref\(|\.set\(|\.update\(|\.remove\(|firebase/i.test(blk) && blk.indexOf("\u{1F500}") < 0);
 // UGYOUNG (the picture games, 2026-12-18) sits right after this block and lives only through it: it goes too
-const strip = s => { const y1 = s.indexOf("  // UGYOUNG_END\n"); s = s.slice(0, n0) + s.slice((y1 > 0 ? y1 + "  // UGYOUNG_END\n".length : n1 + "  // UNITGAME_END\n".length));
+const strip = s => { const y0 = s.indexOf("  // UGYOUNG_START"), y1 = s.indexOf("  // UGYOUNG_END\n"); if (y0 > 0 && y1 > y0) s = s.slice(0, y0) + s.slice(y1 + "  // UGYOUNG_END\n".length);
+  s = s.slice(0, n0) + s.slice(n1 + "  // UNITGAME_END\n".length);
   s = s.split("\n").filter(l => !/   \/\/ UGYOUNG(:.*)?$/.test(l)).join("\n").replace("unitPackPages(ctx, weekNum, uT, T.grade)", "unitPackPages(ctx, weekNum, uT)");
   return s.split("\n").filter(l => !/   \/\/ UNITGAME$/.test(l)).join("\n")
     .replace('      parts.push((typeof ugH === "function" && ugH(ins, opts)) || 62);   // UNITGAME: the game holds the Challenge beside its grid · else the Challenge alone', "      parts.push(62);")

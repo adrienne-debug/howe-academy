@@ -17,8 +17,8 @@ const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else {
 const cnt = (h, k) => h.split(k).length - 1;
 
 console.log("── wiring ──");
-const y0 = nbSrc.indexOf("  // UGYOUNG_START"), y1 = nbSrc.indexOf("  // UGYOUNG_END\n"), END = "  // UNITGAME_END\n";
-ok("notebooks.js: one UGYOUNG block, right after UNITGAME", y0 > 0 && y1 > y0 && cnt(nbSrc, "// UGYOUNG_START") === 1 && nbSrc.lastIndexOf(END, y0) + END.length === y0);
+const y0 = nbSrc.indexOf("  // UGYOUNG_START"), y1 = nbSrc.indexOf("  // UGYOUNG_END\n"), prevEnd = nbSrc.slice(0, y0).trimEnd().split("\n").pop();
+ok("notebooks.js: one UGYOUNG block, after UNITGAME (right after it, or after UNITDO, the block's other extra)", y0 > 0 && y1 > y0 && cnt(nbSrc, "// UGYOUNG_START") === 1 && nbSrc.indexOf("  // UNITGAME_END\n") < y0 && /^  \/\/ (UNITGAME|UNITDO)_END$/.test(prevEnd), prevEnd);
 const blk = nbSrc.slice(y0, y1), code = blk.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
 ok("no kid or family name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|sarah|caleb|taylor|makenzie|kenzie|dewalt|burris|melanie|howe)\b/i.test(code.replace(/UNIT_INSERT_THEMES\.[a-z]+/g, "")));
 ok("no database call (read-only), no 🔀", !/\bdb\b|\.ref\(|\.set\(|\.update\(|\.remove\(|firebase/i.test(blk) && blk.indexOf("\u{1F500}") < 0);
