@@ -513,6 +513,7 @@
     // Names only — no page changes.
     sheep: "🐑", chicken: "🐔", dolphin: "🐬", octopus: "🐙", crab: "🦀",
     butterfly: "🦋", bee: "🐝", ant: "🐜", snake: "🐍", parrot: "🦜",
+    camel: "🐫", lizard: "🦎", scorpion: "🦂", gorilla: "🦍",
     // ANIMALPICS (Andrew 2026-12-18, "could you get all of them started and fixed, please?"): the last five of the first 17 animal
     // names had no picture here, so on their day the animal of the day printed the look's fallback — a dinosaur beside the word
     // "Penguin". Now every animal in the Animals Path's two name stages has its own picture, the same one the drill shows

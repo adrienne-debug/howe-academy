@@ -2199,6 +2199,13 @@ or any of that. So that could be a really deep study." Test `test_animals_path.j
 - Not done (planned stages 5 and up): what animals eat, babies and life cycles, backbone or not, food chains and adaptations,
   the classification ladder, orders and families, species and scientific names; a notebook box for homes / groups; an
   ice-and-snow home.
+- **Desert home (2026-12-20, starterVer 3; Andrew 2026-12-18: "I'm going to let you decide … You go with what you think is right").**
+  `ANP_LATER` (right under `ANP_STAGES`) = cards added to a stage after it shipped: stage 2 gets Camel, Lizard, Scorpion, Gorilla
+  ("Desert & jungle animals"), stage 3 gets a "Desert or jungle?" round (5 cards; Snake counts as jungle, as in stage 2).
+  `_anpDecks` / `_anpVisuals` walk `ANP_STAGES.concat(ANP_LATER)`, so every card already out keeps its `order` and the new ones
+  come after, inside their own stage. A family that has the path taps ＋ Add the new stages. notebooks.js `JU_ANIMAL_EMOJI` got the
+  four names. Ice and snow is NOT built: polar bear / seal have no picture an older tablet can draw; it waits for real photos.
+  Fixture `test_fixtures/animals_desert_out.js` ("2026-12-20"; `test_colors_path` / `test_animals_path` take it out first).
 
 ## STAGEDONE
 

@@ -67,7 +67,7 @@ console.log("\n4. Parts and pictures");
   const asCard = c.window.__as && c.window.__as.asCard;
   const qs = decks.filter(d => d.key === "Animal Homes" || d.key === "Animal Groups").reduce((l, d) => l.concat(d.cards.map(x => x.name)), []);
   const bad = asCard ? qs.filter(q => { const x = asCard({ prompt: q, status: "active" }); return !x || (!x.what && !x.pic); }) : ["no asCard"];
-  ok(qs.length === 45 && !bad.length, "all 45 home and group cards of the Animals Path are understood here, each animal with its picture (penguin, turtle, whale, shark, deer too)", bad);
+  ok(qs.length === 50 && !bad.length, "all 50 home and group cards of the Animals Path are understood here, each animal with its picture (penguin, turtle, whale, shark, deer too)", bad);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

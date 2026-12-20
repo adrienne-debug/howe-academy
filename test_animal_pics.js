@@ -15,17 +15,18 @@ const FIVE = { Penguin: "🐧", Turtle: "🐢", Whale: "🐳", Shark: "🦈", De
 
 console.log("1. notebooks.js");
 const a = NBSRC.indexOf("    // ANIMALPICS (Andrew 2026-12-18"), e = NBSRC.indexOf("\n  };", a);
-const OLDSRC = NBSRC.slice(0, a).replace(/parrot: "🦜",\n$/, 'parrot: "🦜"') + NBSRC.slice(e);
+const DESERT = '    camel: "🐫", lizard: "🦎", scorpion: "🦂", gorilla: "🦍",\n';   // the Desert home's four (2026-12-20) sit between the parrot and this block; they come out too
+const OLDSRC = NBSRC.slice(0, a).replace(DESERT, "").replace(/parrot: "🦜",\n$/, 'parrot: "🦜"') + NBSRC.slice(e);
 ok(a > 0 && NBSRC.split("ANIMALPICS").length === 2, "one ANIMALPICS addition, dated, inside the animal picture list");
 ok(!/ANIMALPICS/.test(OLDSRC) && OLDSRC.length < NBSRC.length && OLDSRC.length > NBSRC.length - 700 && /parrot: "🦜"\n  \};/.test(OLDSRC), "cut out, the list ends at the parrot as it did");
 ok(!/db\.ref|firebase|localStorage/i.test(NBSRC.slice(a, e)), "pictures only: nothing is saved anywhere");
 
 console.log("\n2. Every Animals Path animal has the drill's picture");
 const grab = (name) => { const i = HTML.indexOf("const " + name + "="); return new Function("return " + HTML.slice(HTML.indexOf("=", i) + 1, HTML.indexOf(";\n", i)))(); };
-const APP = Object.assign({}, grab("MAST_ANIMAL_EMOJI"), grab("ANP_PIC")), STAGES = grab("ANP_STAGES");
+const APP = Object.assign({}, grab("MAST_ANIMAL_EMOJI"), grab("ANP_PIC")), STAGES = grab("ANP_STAGES").concat(grab("ANP_LATER"));
 const NAMES = []; STAGES.filter(s => s.deck === "Animals").forEach(s => s.fams.forEach(f => f[1].forEach(n => NAMES.push(n))));
 const m = /var JU_ANIMAL_EMOJI = \{([\s\S]*?)\n  \};/.exec(NBSRC)[1], nbPic = {}; m.replace(/"?([a-z-]+)"?: "([^"]+)"/g, (x, k, v) => { nbPic[k] = v; });
-ok(NAMES.length === 33 && Object.keys(FIVE).every(n => NAMES.indexOf(n) >= 0), "the path's Animals deck is 33 names (17 + 16), the five among them", NAMES.length);
+ok(NAMES.length === 37 && Object.keys(FIVE).every(n => NAMES.indexOf(n) >= 0), "the path's Animals deck is 37 names (17 + 16 + the Desert home's 4), the five among them", NAMES.length);
 ok(NAMES.every(n => nbPic[n.toLowerCase()] && nbPic[n.toLowerCase()] === APP[n]), "each one has a picture in the notebook, the same one the drill card shows", NAMES.filter(n => nbPic[n.toLowerCase()] !== APP[n]));
 ok(Object.keys(FIVE).every(n => nbPic[n.toLowerCase()] === FIVE[n]), "penguin, turtle, whale, shark and deer are themselves");
 ok(new Set(NAMES.map(n => nbPic[n.toLowerCase()])).size === NAMES.length, "no two animals share a picture");
@@ -42,7 +43,7 @@ ok(Object.keys(FIVE).every(n => n1.indexOf(FIVE[n]) >= 0), "a week of Penguin, T
 ok(Object.keys(FIVE).every(n => n0.indexOf(FIVE[n]) < 0) && count(n0, "🦕") > count(n1, "🦕"), "…where before each printed the dinosaur", [count(n0, "🦕"), count(n1, "🦕")]);
 { const strip = (s) => { Object.keys(FIVE).forEach(n => { s = s.split(FIVE[n]).join("🦕"); }); return s; };
   ok(strip(n1) === n0, "put the dinosaur back in their place and the old week returns, character for character"); }
-const REST = NAMES.filter(n => !FIVE[n]);
+const REST = NAMES.filter(n => !FIVE[n] && DESERT.indexOf(n.toLowerCase() + ":") < 0);   // not the Desert four either: OLD has them cut out
 { const g1 = gen(NB, "julian", REST), g0 = gen(OLD, "julian", REST);
   ok(g1.student === g0.student && g1.parent === g0.parent, "a kid with the other 28 animals: the notebook prints exactly as before"); }
 { const g1 = gen(NB, "julian", []), g0 = gen(OLD, "julian", []);
