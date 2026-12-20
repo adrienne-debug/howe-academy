@@ -12,7 +12,7 @@ console.log("1. the block");
 ok("CLAUDEVIEW_START / _END once each", a > 0 && b > a && src.split("// CLAUDEVIEW_START").length === 2 && src.split("// CLAUDEVIEW_END").length === 2);
 ok("cites the ask and the date", /2026-12-18/.test(BLOCK) && /see\s+\/\/ what a kid is learning and not learning|what a kid is learning and not learning/.test(BLOCK.replace(/\n\/\/ /g, " ")));
 ok("never touches the database: no db.ref, no .set( / .update( / .remove( / .push(", !/\bdb\b|\.ref\("(?!")|\.set\(|\.update\(|\.remove\(|\.push\(\s*\{/.test(code.replace(/d\.cards\.push\(c\)/, "")));
-ok("the only Storage path is claudeView/progress.json", (code.match(/storage\(\)\.ref\(([^)]*)\)/g) || []).every(m => /ref\(CV_PATH\)/.test(m)) && /CV_PATH="claudeView\/progress\.json"/.test(code));
+ok("the only Storage paths are claudeView/progress.json and claudeView/link.json", (code.match(/storage\(\)\.ref\(([^)]*)\)/g) || []).every(m => /ref\(CV_P(ATH|TR)\)/.test(m)) && /CV_PATH="claudeView\/progress\.json"/.test(code) && /CV_PTR="claudeView\/link\.json"/.test(code));
 ok("the Settings line is there once, Mom's card only", src.split('pinHtml+=cvCardHtml();').length === 2);
 ok("no dialogs", !/confirm\(|alert\(|prompt\(/.test(code));
 ok("in the control chain", require("./test_fixtures/control_chain.js").files().indexOf("claude_view_out.js") >= 0);
@@ -21,16 +21,25 @@ ok("the fixture takes it out whole", !/CLAUDEVIEW|cvCardHtml/.test(require("./te
 // a little world to run the block in
 function world(o) {
   o = o || {};
-  const ls = Object.assign({}, o.ls || {}), calls = { put: [], del: 0, url: 0, redraw: 0, renderAll: 0, timers: 0 };
+  const ls = Object.assign({}, o.ls || {}), calls = { put: [], del: 0, url: 0, redraw: 0, renderAll: 0, timers: 0, ptrPut: [], ptrMeta: [], ptrDel: 0, n: 0 };
+  // the copy: like real Storage, every write gives it a NEW link
   const ref = {
-    putString: (s, fmt, meta) => { calls.put.push({ s, fmt, meta }); return o.putFail ? Promise.reject(new Error("storage/unauthorized")) : Promise.resolve(); },
-    getDownloadURL: () => { calls.url++; return Promise.resolve("https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Fprogress.json?alt=media&token=T"); },
+    putString: (s, fmt, meta) => { calls.put.push({ s, fmt, meta }); if (o.putFail) return Promise.reject(new Error("storage/unauthorized")); calls.n++; return Promise.resolve(); },
+    getDownloadURL: () => { calls.url++; return Promise.resolve("https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Fprogress.json?alt=media&token=T" + calls.n); },
     delete: () => { calls.del++; return Promise.resolve(); }
+  };
+  // CLAUDEVIEWLINK: the little file that is written once; a label change never changes its link
+  let ptrThere = !!o.ptrThere, ptrTok = 0;
+  const ptr = {
+    updateMetadata: m => { if (o.ptrFail) return Promise.reject(Object.assign(new Error("no"), { code: "storage/unauthorized" })); if (!ptrThere) return Promise.reject(Object.assign(new Error("none"), { code: "storage/object-not-found" })); calls.ptrMeta.push(m); return Promise.resolve(); },
+    putString: (s, fmt, meta) => { calls.ptrPut.push({ s, fmt, meta }); ptrThere = true; ptrTok++; return Promise.resolve(); },
+    getDownloadURL: () => Promise.resolve("https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Flink.json?alt=media&token=P" + ptrTok),
+    delete: () => { calls.ptrDel++; return Promise.resolve(); }
   };
   const W = {
     HA_LS: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
     momHere: () => o.mom !== false, _dryRun: () => !!o.dry, _haMastReady: o.ready !== false,
-    firebase: { auth: () => ({ currentUser: o.signedOut ? null : { uid: "u" } }), storage: () => ({ ref: p => { calls.path = p; return ref; } }) },
+    firebase: { auth: () => ({ currentUser: o.signedOut ? null : { uid: "u" } }), storage: () => ({ ref: p => { if (p === "claudeView/link.json") return ptr; calls.path = p; return ref; } }) },
     unitStudies: { frogs: { title: "Frogs", enrolled: { lucy: true } } }, masteryData: o.md || MD, notebookSettings: o.nbs || NBS, ROSTER_DEF: [{ id: "julian", name: "Julian" }, { id: "lucy", name: "Lucy" }],
     renderAll: () => { calls.renderAll++; },
     esc: s => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"),
@@ -102,7 +111,7 @@ const NBS = { julian: { numberCursor: { week: 16, from: 22, adv: 4 }, huge: "x".
     ok("Turn on sends one file to claudeView/progress.json as JSON", w.calls.put.length === 1 && w.calls.path === "claudeView/progress.json" && w.calls.put[0].fmt === "raw" && w.calls.put[0].meta.contentType === "application/json");
     ok("the file carries the units", JSON.parse(w.calls.put[0].s).kids.lucy.units[0].title === "Frogs");
     ok("the file is the build", JSON.parse(w.calls.put[0].s).kids.julian.decks.Numbers.count.learning === 1 && !("numStage" in JSON.parse(w.calls.put[0].s).kids.julian));
-    ok("the link and the fingerprint are kept on this device only", st.on === true && /token=T/.test(st.url) && !!st.sig && Object.keys(w.ls).join() === "ha_claude_view");
+    ok("the link and the fingerprint are kept on this device only", st.on === true && /token=T1/.test(st.url) && !!st.sig && Object.keys(w.ls).join() === "ha_claude_view");
     ok("the card shows the link, Copy, Send now and Turn off", /id="cv-link"/.test(w.api.cvCardHtml()) && /cvCopy\(\)/.test(w.api.cvCardHtml()) && /cvSendNow\(\)/.test(w.api.cvCardHtml()) && /cvOff\(\)/.test(w.api.cvCardHtml()));
     ok("nothing changed: the timer's send does nothing", (await w.api.cvSend(false)) === false && w.calls.put.length === 1);
     w.W.masteryData.julian[0].status = "active";
@@ -111,8 +120,22 @@ const NBS = { julian: { numberCursor: { week: 16, from: 22, adv: 4 }, huge: "x".
     ok("changed and past the gap: one more send", (await w.api.cvSend(false)) === true && w.calls.put.length === 2);
     w.W.masteryData.julian[0].status = "introduction";
     ok("Mom's Send now always sends", (await w.api.cvSend(true)) === true && w.calls.put.length === 3);
+    console.log("4b. CLAUDEVIEWLINK: one link that stays the same");
+    const LINK = "https://firebasestorage.googleapis.com/v0/b/x/o/claudeView%2Flink.json?token=P1";
+    ok("the copy's own link changed with every send (what broke the pasted link)", /token=T3$/.test(w.api.cvState().url) && w.calls.n === 3);
+    ok("the little file was written once, in three sends", w.calls.ptrPut.length === 1 && w.calls.ptrPut[0].s === "{}");
+    ok("its first write already says where the copy is", /token=T1$/.test(w.calls.ptrPut[0].meta.customMetadata.copy));
+    ok("later sends only change its label, to the newest copy", w.calls.ptrMeta.length === 2 && /token=T2$/.test(w.calls.ptrMeta[0].customMetadata.copy) && /token=T3$/.test(w.calls.ptrMeta[1].customMetadata.copy));
+    ok("the steady link is the one kept, without alt=media", st.link === LINK && w.api.cvState().link === LINK);
+    ok("the card shows the steady link and says it stays the same", w.api.cvCardHtml().indexOf('value="' + LINK.replace(/&/g, "&amp;") + '"') > 0 && /stays the same each time/.test(w.api.cvCardHtml()) && !/token=T/.test(w.api.cvCardHtml()));
     w.api.cvOff();
     ok("Turn off deletes the file and forgets the link", w.calls.del === 1 && !w.api.cvState().on && !w.api.cvState().url);
+    ok("Turn off deletes the little file too and forgets its link", w.calls.ptrDel === 1 && !w.api.cvState().link);
+    const pf = world({ ls: { ha_claude_view: JSON.stringify({ on: true }) }, ptrFail: true });
+    ok("the little file refused: the copy still goes, the card falls back to the copy's own link, nothing is overwritten", (await pf.api.cvSend(true)) === true && pf.calls.ptrPut.length === 0 && !pf.api.cvState().link && /token=T1/.test(pf.api.cvCardHtml()) && !/stays the same/.test(pf.api.cvCardHtml()));
+    const pe = world({ ls: { ha_claude_view: JSON.stringify({ on: true }) }, ptrThere: true });
+    ok("the little file is already there (turned on before): it is not written again", (await pe.api.cvSend(true)) === true && pe.calls.ptrPut.length === 0 && pe.calls.ptrMeta.length === 1);
+    ok("no database call in the block still", !/\bdb\s*\.\s*ref|\.ref\(\s*["'`](?!claudeView)/.test(code.replace(/firebase\.storage\(\)\.ref\([^)]*\)/g, "")));
   }
   console.log("5. the guards");
   {
