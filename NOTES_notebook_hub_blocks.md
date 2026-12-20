@@ -1458,6 +1458,24 @@ either"; yes to "a picture picker with a sample-page preview for Mom and kid". T
 - Change from before: a tap on a look no longer saves at once; it shows the sample first (one more tap to save).
 - test_nb_lookpick, test_nb_looks and test_nb_theme take this out first.
 
+## NB_ANIMALSTUDY
+
+(New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and
+the unit should be on … everything should be intertwined." The Animals Path's stages 3 (Where animals live) and 4 (Animal groups)
+were drill only. Test `test_nb_animalstudy.js`. notebooks.js only — index.html is not touched, so there is no fixture.
+
+- A weekly **Animal Study** page in the Pre-K / K engine (`generatePreK`), last in the book (after Word work), only for a kid with
+  cards in the **Animal Homes** or **Animal Groups** deck. No such cards → nothing runs, every page byte for byte.
+- `asWeek(ctx)` picks with `rpPick` (NB_READPLAY's): up to three cards per deck, the ones being learned first, else the newest
+  known. `asCard` reads the card's name, which is its question (index.html ANIMALSPATH `_anpQ`).
+- A home card: the animal's picture and name, the question, a box to draw its home. A group card: the picture, the question, six
+  clues to circle from (`AS_CLUES`, the same six on every card, so they give nothing away) and a line. A "What is a mammal?"
+  card: tell a grown-up, draw one. The answer (a home, a group name) is never printed.
+- `AS_PIC` gives this page its own picture for penguin, turtle, whale, shark and deer. `JU_ANIMAL_EMOJI` is not changed (the
+  daily pages are pinned byte for byte and print the look's fallback for those five).
+- Uses Reading play's CSS (`RP_CSS`, added when neither Reading play nor Word work is in the book) plus `AS_CSS`.
+- Not done: the grade notebooks (1st and up) and the library notebooks have no animal page; the parent guide has no line for it.
+
 ## NB_CALSTAGE
 The calendar pages follow the child's 📅 Calendar Path stage (Andrew 2026-12-18: "Everything that he's learning in his notebook
 should be tied to a unit, and the unit should be on … everything should be intertwined"; built 2026-12-20). Test: test_cal_stage.js.

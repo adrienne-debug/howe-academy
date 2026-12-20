@@ -41632,6 +41632,7 @@ function haNbContext(kid){
   try{ if(typeof uwAttach==="function") units=uwAttach(kid,units,tasks,dates); }catch(e){}   // 🧾 UNITWEEK: "This week we will…" on each unit page (ins.week)
   try{ if(typeof ucAttach==="function") units=ucAttach(kid,units,tasks,dates); }catch(e){}   // 📕 UNITCOVER: the unit's cover in the week of its first day (ins.cover)
   try{ if(typeof ukAttach==="function") units=ukAttach(kid,units,tasks,dates); }catch(e){}   // 📗 UNITKEEP: the closing pages in the week of the unit's last day (ins.keep)
+  try{ if(typeof udAttach==="function") udAttach(kid,units); }catch(e){}   // ✋ UNITDO
   // Recent drill misses per item ("m"/"~" results over the last few sessions) so the notebook's
   // review flag can resurface letters/numbers Julian struggled with this week. Kept separate from
   // the item's lifetime drop_count — this ages out as he recovers.
@@ -58437,6 +58438,35 @@ function haBuildUnitInsight(kid,u){
     activities.push(uapSpec(u,a,kid,cd)); });   // UNITACTPG: the same spec the Units tab's 🖨 Print hands notebooks.js
   return { unitId:u.id,title:u.title,emoji:u.emoji||"📘",days:nbUnitDays(kid,u.id),learning,learned,next:next.slice(0,6),extras,extrasTitle,activity:activities[0]||null,activities };
 }
+// UNITDO_START — ✋ the hands-on box in a unit's notebook block: Mom's adjust (Andrew's ask 2026-12-18: the notebook should use a
+// unit in a way "that is different than, say, drills"; and "the builder picks … but mom can go in and adjust"). notebooks.js UNITDO
+// prints one small box in each unit block on the shared "Unit Studies" page — draw and label, sort into groups, compare two, tell it
+// back, teach someone — and picks which one itself, a different one each week. Here Mom can pin one kind for a unit, or turn the box
+// off for it: notebookSettings/<kid>/unitDo/<unitId> = a kind's name or "off"; nothing stored = the builder picks. One targeted
+// write, Mom only, never in ?dryrun=1. The notebook reads it as ins.doBox (udAttach, one line in haNbContext). Nothing else changes.
+const UD_PICKS=[["","Builder picks (changes each week)"],["draw","✏️ Draw and label"],["sort","🗂️ Sort into groups"],["compare","🔍 Compare two"],["tell","🧠 Tell it back"],["teach","🏠 Teach someone"],["off","No box"]];
+function nbUnitDo(kid,unitId){ const v=((((notebookSettings||{})[kid]||{}).unitDo||{})[unitId])||""; return UD_PICKS.some(p=>p[0]===v)?v:""; }
+function nbUnitDoSet(kid,unitId,val){
+  if(!momHere()) return;
+  val=UD_PICKS.some(p=>p[0]===val)?val:"";
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].unitDo) notebookSettings[kid].unitDo={};
+  const all=notebookSettings[kid].unitDo;
+  if(val) all[unitId]=val; else delete all[unitId];
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitDo/"+unitId); if(val) r.set(val); else r.remove(); } }catch(e){}
+}
+function udAttach(kid,units){ (units||[]).forEach(ins=>{ if(!ins||!ins.unitId) return; const v=nbUnitDo(kid,ins.unitId); if(v) ins.doBox=v; }); return units; }
+// the row on the unit's card in the Notebook tab (Mom only). The pick shows in the menu itself, so nothing is redrawn on a change.
+function udPickRowHTML(kid,u){
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+  const cur=nbUnitDo(kid,u.id);
+  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;padding:8px 11px;margin-bottom:8px">'+
+    '<span style="flex:1;min-width:150px;font-size:11px;font-weight:700;color:#115e59">✋ Hands-on box <span style="font-weight:600;color:var(--muted)">— one small thing to do with this unit\'s cards, when units share a page</span></span>'+
+    '<select onchange="nbUnitDoSet(\''+esc(kid)+'\',\''+esc(u.id)+'\',this.value)" style="padding:5px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11px;font-weight:700;font-family:\'DM Sans\',sans-serif">'+
+    UD_PICKS.map(p=>'<option value="'+p[0]+'"'+(p[0]===cur?' selected':'')+'>'+p[1]+'</option>').join("")+'</select></div>';
+}
+// UNITDO_END
 // UNITWEEK_START — 🧾 "This week we will…" on the kids' weekly unit notebook page (PLAN_unit_sheet_2026-11-19.md §4.1, §5 row 1;
 // her "Yes, build it" 2026-11-19 after seeing the picture). A beta mom's ask: the sheet that goes with a unit should gather
 // the things — the books, video clips, activities — "for in their notebooks". The insert read only one deck of cards; this block
@@ -58935,6 +58965,7 @@ function _renderUnitCard(kid,u){
       '<span style="flex:1;min-width:150px;font-size:11px;font-weight:700;color:#9a3412">📌 Do these pages on <span style="font-weight:600;color:var(--muted)">'+(nOn?'— that day gets a reminder':'— no day set, they just print')+'</span></span>'+
       '<span style="display:inline-flex;gap:4px">'+chips+'</span>'+
     '</div>';
+    if(typeof udPickRowHTML==="function") h+=udPickRowHTML(kid,u);   // ✋ UNITDO
   }
   try{ const _nd=unitPlanNudges(u,kid); if(_nd.length){ h+='<div style="margin:4px 0 8px">'+_unitNudgeChipsFor(kid,_nd,true)+'</div>'; } }catch(e){}  // U6 nudges (this unit only)
   // U7: the assigned project, what it's worth, and the kid's one-tap claim. Also surfaces a
@@ -65930,6 +65961,36 @@ function nbSetupRowHtml(kid){
   return '<div id="nbsetup-row" style="margin-top:10px'+(body?';padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74':'')+'">'+body+'</div>'+warn;
 }
 // NBSETUP_END
+// NBSHORT_WIRE_START — ⏱ "Short practice" for a 📚 library notebook (Andrew 2026-12-18: "would these notebooks be ideal for a family
+// who has a kid in public school or private school and just wants to do a little extra help at home"; his "ok go" the same day to
+// the plan's first piece: a short extra-help size with only the practice on it). Mom only, on the 🎛 Customize card under "This
+// notebook is:", for a child on a 📚 library notebook: Size — 📓 Full day (as it always was) or ⏱ Short practice (one practice page
+// a school day, no My week / End of week / task list; notebooks.js NBSHORT reads it at build time through window.haNbShortOf).
+// Saved as ONE targeted field, notebookSettings/<kid>/nbShort = true (removed for Full day), db && !_dryRun() only. Nothing saved =
+// the notebook prints exactly as before. It changes the next notebook built — nothing already printed or sent changes.
+function nbShortOf(kid){
+  try{ return ((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).nbShort===true&&typeof nbLibBandOf==="function"&&!!nbLibBandOf(kid); }catch(e){ return false; }
+}
+window.haNbShortOf=function(kid){ return nbShortOf(kid); };   // notebooks.js shOn reads it at build time
+function nbSetShort(kid,on){ if(!momHere()) return;
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return;
+  on=on===true;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(on) notebookSettings[kid].nbShort=true; else delete notebookSettings[kid].nbShort;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/nbShort"); if(on) r.set(true); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The "Size:" row — "" unless Mom is here and the child is on a 📚 library notebook.
+function nbShortRowHtml(kid){
+  if(!momHere()) return "";
+  if(typeof nbLibBandOf!=="function"||!nbLibBandOf(kid)) return "";
+  const on=nbShortOf(kid);
+  const pill=(v,label)=>'<button onclick="nbSetShort(\''+kid+'\','+v+')" aria-pressed="'+(on===v)+'" style="min-height:44px;padding:6px 14px;border-radius:20px;border:1.5px solid '+(on===v?'#9a3412':'#fed7aa')+';background:'+(on===v?'#9a3412':'#fff')+';color:'+(on===v?'#fff':'#9a3412')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>';
+  return '<div id="nbshort-row" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937">Size:</span>'+pill(false,"📓 Full day")+pill(true,"⏱ Short practice")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+(on?'One practice page a school day, about 10 to 15 minutes: the day’s puzzle, number, language and word questions. No My week page, End of week page or task list. Good for a child who goes to school and does a little extra at home.':'Short practice prints one practice page a school day and leaves out the planner pages. Good for a child who goes to school and does a little extra at home.')+' It changes the next notebook you build.</div></div>';
+}
+// NBSHORT_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -66038,6 +66099,7 @@ function nbCustomCardHtml(kid,p){
     ((typeof nbSubLvCardHtml==="function")?nbSubLvCardHtml(kid):"")+   // 📏 NBSUBLV_WIRE: Levels by subject (a 📚 library notebook)
     (L?'<div style="display:flex;gap:8px;margin-top:10px">'+lab("Look:")+'<div style="flex:1;min-width:0">'+L.pick+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+L.hint+'</div></div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
+    ((typeof nbShortRowHtml==="function")?nbShortRowHtml(kid):"")+   // ⏱ NBSHORT_WIRE: Size (a 📚 library notebook)
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
       '<span style="flex:1;min-width:180px">'+(changed.length?'Changed from the usual'+forG+': <b style="color:#9a3412">'+changed.join(' · ')+'</b>':'Everything else is the usual'+forG+'.')+'</span>'+
       '<button onclick="nbCustomToggle(\''+kid+'\')" aria-expanded="'+open+'" style="min-height:36px;padding:6px 12px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(open?'▾':'▸')+' Customize</button>'+
@@ -98833,6 +98895,21 @@ function haFamilyKeyClear(){ if(!momHere()) return; if(!confirm("Remove the fami
 //    its rung / learned / parked); the deck settings that shape the drill (mode, how many new at once, hold); the notebook's
 //    saved places (numberCursor, letterCursor …); which units are on for the kid and the stage (CLAUDEVIEWUNITS). No PINs, keys, messages, points or photos. (The Math Fluency Path stage is
 //    not in it yet: the one-source lookups have a fixed list of readers, test_ns_one_source.js. cvBuild takes it as `extra`.)
+// CLAUDEVIEWLINK (2026-12-18): the link Dad pasted stopped working ("Permission denied") the next time a fresh copy went up. File
+// storage hands out a NEW private link every time a file is written again, and an app cannot ask for the old one back. So a second,
+// tiny file, claudeView/link.json, is written ONCE and never again (its link therefore never changes); each send only updates a
+// label on it (customMetadata.copy) that says where the fresh copy is. Mom copies the link of that little file, one time. Reading
+// it without "alt=media" gives the label; the label is the fresh copy's own link. Turn off deletes both files.
+const CV_PTR="claudeView/link.json";
+function cvKeep(url){
+  let p; try{ p=firebase.storage().ref(CV_PTR); }catch(e){ return Promise.resolve(""); }
+  const meta={contentType:"application/json",cacheControl:"no-store",customMetadata:{copy:String(url||"")}};
+  return p.updateMetadata(meta)
+    .catch(function(err){ if(String((err&&err.code)||"")!=="storage/object-not-found") throw err; return p.putString("{}","raw",meta); })   // the first time only
+    .then(function(){ return p.getDownloadURL(); })
+    .then(function(u){ return String(u||"").replace(/([?&])alt=media(&|$)/,"$1").replace(/[?&]$/,""); })
+    .catch(function(){ return ""; });   // no steady link this time: the card falls back to the copy's own link
+}
 const CV_PATH="claudeView/progress.json", CV_LS="ha_claude_view", CV_GAP_MS=10*60*1000, CV_NB_MAX=4000;
 let _cvMsg="", _cvBusy=false;
 function cvState(){ try{ const v=JSON.parse(HA_LS.getItem(CV_LS)||"null"); return (v&&typeof v==="object")?v:{}; }catch(e){ return {}; } }
@@ -98921,10 +98998,11 @@ function cvSend(force){
   let ref; try{ ref=firebase.storage().ref(CV_PATH); }catch(e){ _cvBusy=false; _cvMsg="Storage isn\u2019t ready on this device."; return Promise.resolve(false); }
   return ref.putString(JSON.stringify(body),"raw",{contentType:"application/json",cacheControl:"no-store"})
     .then(function(){ return ref.getDownloadURL(); })
-    .then(function(url){
+    .then(function(url){ return cvKeep(url).then(function(link){ return {url:String(url||""),link:String(link||"")}; }); })
+    .then(function(r){
       _cvBusy=false;
       const cur=cvState(); if(!cur.on) return false;   // turned off while the send was on its way
-      cvSave({on:true,sig:sig,t:now,url:String(url||"")}); _cvMsg="Sent just now."; cvRedraw(); return true;
+      cvSave({on:true,sig:sig,t:now,url:r.url,link:r.link}); _cvMsg="Sent just now."; cvRedraw(); return true;
     })
     .catch(function(err){ _cvBusy=false; _cvMsg="The file could not be saved: "+String((err&&err.message)||err||"unknown")+" Nothing in the app is affected."; cvRedraw(); return false; });
 }
@@ -98932,7 +99010,7 @@ function cvOn(){ if(!momHere()) return; cvSave({on:true}); _cvMsg="Sending the f
 function cvOff(){
   if(!momHere()) return;
   cvSave({}); _cvMsg="Turned off.";
-  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function") firebase.storage().ref(CV_PATH).delete().catch(function(){}); }catch(e){} }   // the link stops working
+  if(!(typeof _dryRun==="function"&&_dryRun())){ try{ if(typeof firebase!=="undefined"&&firebase&&typeof firebase.storage==="function") firebase.storage().ref(CV_PATH).delete().catch(function(){}); firebase.storage().ref(CV_PTR).delete().catch(function(){}); }catch(e){} }   // the link stops working
   renderAll();
 }
 function cvSendNow(){ if(!momHere()) return; _cvMsg="Sending\u2026"; cvSend(true).then(function(){ cvRedraw(); }); renderAll(); }
@@ -98952,11 +99030,12 @@ function cvCardHtml(){
     h+='<div class="rules-row"><div class="rules-label">Off</div><button onclick="cvOn()" style="'+btn+'">Turn on from this device</button></div>';
   }else{
     h+='<div class="rules-row"><div class="rules-label">On, from this device</div><div style="font-size:12px;color:var(--muted)">'+(st.t?'Last sent '+esc(new Date(Number(st.t)).toLocaleString()):'Not sent yet')+'</div></div>';
-    if(st.url) h+='<div class="rules-row"><div class="rules-label">Link for Claude</div><input id="cv-link" readonly value="'+esc(st.url)+'" onclick="this.select()" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-family:monospace"></div>';
-    h+='<div class="rules-row"><div class="rules-label"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(st.url?'<button onclick="cvCopy()" style="'+btn+'">Copy the link</button>':'')+
+    const lk=st.link||st.url;
+    if(lk) h+='<div class="rules-row"><div class="rules-label">Link for Claude</div><input id="cv-link" readonly value="'+esc(lk)+'" onclick="this.select()" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-family:monospace"></div>';
+    h+='<div class="rules-row"><div class="rules-label"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(lk?'<button onclick="cvCopy()" style="'+btn+'">Copy the link</button>':'')+
        '<button onclick="cvSendNow()" style="'+btn+';background:#fff;color:#111827;border:1.5px solid var(--border)">Send a fresh copy now</button>'+
        '<button onclick="cvOff()" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer">Turn off</button></div></div>';
-    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. Turn off deletes the file and the link stops working.</div>';
+    h+='<div style="font-size:11px;color:var(--muted);padding:6px 0 0;line-height:1.45">While this device has the app open, the copy is kept fresh (a few minutes behind). Anyone holding the link can read the file and nothing else, so share it only with Claude. '+(st.link?'The link stays the same each time a fresh copy is sent. ':'')+'Turn off deletes the file and the link stops working.</div>';
   }
   if(_cvMsg) h+='<div id="cv-msg" style="font-size:12px;color:#374151;padding:6px 0 0">'+esc(_cvMsg)+'</div>';
   h+='</div></div></div>';
