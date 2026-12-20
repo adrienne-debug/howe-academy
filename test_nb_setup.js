@@ -31,9 +31,10 @@ ok("its row sits on the Customize card right under Grade, above Notebook:", IX.i
 ok("not in Same as another kid's copy", !/nbSetup/.test(IX.slice(IX.indexOf("// NB_CUSTOM_COPY_START"), IX.indexOf("// NB_CUSTOM_COPY_END"))));
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const FX = require("./test_fixtures/nb_setup_out.js");
-const OUT = FX.out(IX);
+const IXP = require("./test_fixtures/pk_start_out.js").out(IX);   // PKSTART_WIRE (2026-12-20, test_pk_start.js) is newer and wraps the row: taken out first
+const OUT = FX.out(IXP);
 ok("the fixture takes it out: no NBSETUP left, exactly the block and its line shorter, and a tree without it is returned as it is",
-  !/NBSETUP|nbSetup/.test(OUT) && OUT.length === IX.length - (BLK.length + END.length) - IX.split("\n").filter((l) => /✨ NBSETUP: one tap/.test(l))[0].length - 1 && FX.out(OUT) === OUT && typeof FX.controlChain === "string");
+  !/NBSETUP|nbSetup/.test(OUT) && OUT.length === IXP.length - (BLK.length + END.length) - IX.split("\n").filter((l) => /✨ NBSETUP: one tap/.test(l))[0].length - 1 && FX.out(OUT) === OUT && typeof FX.controlChain === "string");
 
 // ── the sandbox: the block, run, over the real notebooks.js ─────────────────────────────────────
 const LEVELS = { reading: 8, number: 8, reasoning: 8, words: [3, 8], language: [3, 8] };   // the grades each ladder has a level for (1st–8th; Daily skills from 3rd)
