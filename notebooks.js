@@ -13663,6 +13663,106 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // unevenly or spills onto a second sheet ("won't print properly unless in Chrome"). On Safari
   // only, each page is zoomed down just enough to sit inside those margins on ONE sheet, colours
   // kept, and the page-break rules restated. Other browsers see no change.
+  // NB_AUTOFIT_START — 📐 a Pre-K / K page that runs off the paper shrinks itself to fit (Andrew 2026-12-20: "if a page runs off
+  // shouldnt the builder be smart and adjust things to make it work?"; the page-fit audit of 2026-12-18: "pages are a fixed size,
+  // so anything too tall gets cut off without warning"). A page is a fixed letter sheet that hides whatever runs past its edge.
+  // The four cases found by measuring have their own fixes above (the number card, a long name, the closing chips, the Reading
+  // play trace row — each test_*_fit.js); this is the
+  // net under them for the cases nobody tried. It can only work where the page is really drawn (the builder writes text; only a
+  // browser knows how wide a word came out), so:
+  //  • nbafRun(doc) is the one rule, run on a drawn notebook: every page is measured — a line of words or a box that the page
+  //    (or a card on it) cuts at the bottom or the right edge counts. A page with a cut has everything between its header and
+  //    its footer made a little smaller, 2% at a time, until nothing is cut, and never under 90%. A page that fits is not
+  //    touched. Nothing is measured when the notebook's own fonts did not load (another font's widths would mislead).
+  //  • the notebook carries the rule as a small script (nbafDoc, added in a browser only), so a notebook opened with 👁 Look /
+  //    🖨 Print fits itself as it opens, before it is printed.
+  //  • nbafHtml(html) draws a notebook in a hidden frame, runs the rule and writes each shrunk page's size into the notebook's
+  //    own text, for the places a script cannot run: the 📄 PDF builder and the tablet copy (index.html NBFITWARN). It answers
+  //    { html, fitted: [page names], tight: [names of pages still cut at 90%] }, or null when it could not be sure.
+  // A notebook whose pages all fit is byte for byte the same apart from the script; cut this block out and every notebook is the
+  // old one. Test: test_nb_autofit.js.
+  function nbafRun(doc) {   // self-contained on purpose: this function's own text is the script the notebook carries
+    var view = doc.defaultView, res = { ok: false, set: [], fitted: [], tight: [] };
+    try {   // the notebook's two fonts are really drawn (a missing one falls back to another width)
+      var s = doc.createElement("span"); s.textContent = "mmmmllliii Wg 0123"; s.style.cssText = "position:absolute;left:-9999px;top:0;font-size:60px;white-space:nowrap;visibility:hidden"; doc.body.appendChild(s);
+      var wd = function (f) { s.style.fontFamily = f; return s.getBoundingClientRect().width; }, mono = wd("monospace");
+      var have = wd("'NoTears',monospace") !== mono && wd("'Nunito',monospace") !== mono; s.parentNode.removeChild(s);
+      if (!have) return res;
+    } catch (e) { return res; }
+    res.ok = true;
+    var cutOn = function (pg) {
+      var pr = pg.getBoundingClientRect(), cut = false;
+      var clipOf = function (el) { var c = { r: pr.right, b: pr.bottom }, a = el;   // the tightest edge any hiding box puts around el, up to the page
+        while (a && a !== pg.parentElement) { var cs = view.getComputedStyle(a); if (cs.overflow !== "visible" || cs.overflowY !== "visible") { var r = a.getBoundingClientRect(); if (r.bottom < c.b) c.b = r.bottom; if (r.right < c.r) c.r = r.right; } a = a.parentElement; }
+        return c; };
+      var tw = doc.createTreeWalker(pg, 4), t;
+      while (!cut && (t = tw.nextNode())) { if (!t.nodeValue.trim()) continue; var pe = t.parentElement; if (!pe || /^(STYLE|SCRIPT)$/.test(pe.nodeName)) continue;
+        var ps = view.getComputedStyle(pe); if (ps.visibility === "hidden" || ps.display === "none" || parseFloat(ps.opacity) === 0) continue;
+        var c = clipOf(pe), rg = doc.createRange(); rg.selectNodeContents(t);
+        Array.prototype.forEach.call(rg.getClientRects(), function (r) { if (r.width < 1 || r.height < 1) return;
+          if (r.bottom - c.b > Math.max(2, r.height * 0.25) || r.right - c.r > 2) cut = true; }); }   // a quarter of a line under the edge, or 2 px past the right
+      if (!cut) Array.prototype.some.call(pg.querySelectorAll("svg, img, [class*=card], [class*=box], table"), function (el) {
+        var r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || view.getComputedStyle(el).position === "absolute") return false;
+        var c = clipOf(el.parentElement || el); if (r.bottom - c.b > 3 || r.right - c.r > 3) cut = true; return cut; });
+      return cut;
+    };
+    var bodies = Array.prototype.slice.call(doc.querySelectorAll(".body"));
+    Array.prototype.forEach.call(doc.querySelectorAll(".page"), function (pg) {
+      if (!cutOn(pg)) return;
+      var lab = pg.previousElementSibling, name = (lab && lab.classList && lab.classList.contains("page-label")) ? lab.textContent.trim() : (pg.getAttribute("data-nb-name") || "a page");
+      var body = null; for (var i = 0; i < pg.children.length; i++) if (pg.children[i].classList.contains("body")) body = pg.children[i];
+      if (!body || body.getAttribute("data-nb-fit")) { res.tight.push(name); return; }   // no plain middle to shrink, or already shrunk as far as it goes
+      var w = body.offsetWidth, h = body.offsetHeight, keep = body.getAttribute("style") || "", k = 98, fits = false, px = function (v) { return (Math.round(v * 100) / 100) + "px"; };
+      for (; k >= 90; k -= 2) { var f = k / 100;
+        // the middle is laid out 1/f bigger and drawn f smaller, from its top left corner; the margins give the extra room back
+        body.setAttribute("style", (keep ? keep.replace(/;?\s*$/, ";") : "") + "flex:0 0 auto;width:" + px(w / f) + ";height:" + px(h / f) + ";transform:scale(" + f + ");transform-origin:0 0;margin:0 " + px(w - w / f) + " " + px(h - h / f) + " 0;");
+        if (!cutOn(pg)) { fits = true; break; } }
+      if (!fits) k = 90;
+      body.setAttribute("data-nb-fit", String(k));
+      res.set.push({ at: bodies.indexOf(body), style: body.getAttribute("style"), fit: k });
+      (fits ? res.fitted : res.tight).push(name);
+    });
+    return res;
+  }
+  var NBAF_SCRIPT = '<script id="nb-autofit">(function(){var run=' + String(nbafRun).replace(/<\//g, "<\\/") + ';var n=0;function go(){var r=null;try{r=run(document);}catch(e){}' +
+    'if((!r||!r.ok)&&++n<12)setTimeout(go,400);}function start(){var f=document.fonts;if(f&&f.ready&&f.ready.then)f.ready.then(go,go);else go();}' +
+    'if(document.readyState==="complete")start();else window.addEventListener("load",start);})();</script>';
+  var NBAF_SCRIPT_RX = /<script id="nb-autofit">[\s\S]*?<\/script>/;
+  var NBAF_BODY_RX = /<div class="body(?: [^"]*)?"(?: style="[^"]*")?(?: data-nb-fit="\d+")?/g;
+  function nbafDoc(html) {   // the notebook carries the rule (a browser only: off a browser nothing can be measured, and the builder's text stays as it was)
+    if (typeof document === "undefined" || !html || typeof html !== "string" || html.indexOf('id="nb-autofit"') >= 0) return html;
+    var i = html.indexOf("</head>");
+    return i >= 0 ? html.slice(0, i) + NBAF_SCRIPT + html.slice(i) : html;
+  }
+  function nbafWrite(html, set) {   // each shrunk page's size, written into the notebook's own text (the nth body is the nth match)
+    var n = -1, by = {}; set.forEach(function (x) { by[x.at] = x; });
+    return html.replace(NBAF_BODY_RX, function (m) { n++; var x = by[n]; if (!x || / data-nb-fit="/.test(m)) return m;
+      return m.replace(/ style="[^"]*"/, "") + ' style="' + String(x.style).replace(/"/g, "&quot;") + '" data-nb-fit="' + x.fit + '"'; });
+  }
+  function nbafHtml(html) {
+    return new Promise(function (resolve) {
+      if (typeof document === "undefined" || !document.body || !html) { resolve(null); return; }
+      var f = document.createElement("iframe"), done = false, t = null;
+      var end = function (v) { if (done) return; done = true; clearTimeout(t); try { f.parentNode.removeChild(f); } catch (e) {} resolve(v); };
+      f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+      f.style.cssText = "position:fixed;left:-12000px;top:0;width:1000px;height:1300px;border:0;visibility:hidden;pointer-events:none";
+      t = setTimeout(function () { end(null); }, 9000);   // never holds a build up for long: no answer = the notebook as it was built
+      f.onload = function () {
+        try {
+          var d = f.contentDocument; if (!d || !d.body) { end(null); return; }
+          var go = function () { setTimeout(function () { try {
+            var r = nbafRun(d); if (!r.ok) { end(null); return; }
+            if ((html.match(NBAF_BODY_RX) || []).length !== d.querySelectorAll(".body").length) { end({ html: html, fitted: [], tight: r.fitted.concat(r.tight) }); return; }   // can't tell which is which: nothing written, the pages named
+            end({ html: r.set.length ? nbafWrite(html, r.set) : html, fitted: r.fitted, tight: r.tight });
+          } catch (e) { end(null); } }, 60); };
+          if (d.fonts && d.fonts.ready && d.fonts.ready.then) d.fonts.ready.then(go, go); else go();
+        } catch (e) { end(null); }
+      };
+      try { f.srcdoc = String(html).replace(NBAF_SCRIPT_RX, ""); document.body.appendChild(f); } catch (e) { end(null); }   // set before it is added (an empty frame loads first otherwise); the frame runs the rule itself, once
+    });
+  }
+  // NB_AUTOFIT_END
+
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
     'html.ha-safari,html.ha-safari body{margin:0!important;padding:0!important;background:#fff!important;width:auto!important;height:auto!important;display:block!important}' +
@@ -14163,6 +14263,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
+    if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens
     if (out && juLike) { var unk = juUnknownShapes(); if (unk.length) out.warnings = (out.warnings || []).concat(["No drawing for shape" + (unk.length > 1 ? "s" : "") + ": " + unk.join(", ") + " — it prints as a dashed “NO DRAWING” box. Add the drawing in notebooks.js (juSvgShape) or rename the shape."]); juResetUnknownShapes(); }
     return out;
   }
@@ -14673,6 +14774,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     generate: generate,
     combinedParent: combinedParent,
     openHtml: openHtml,
+    autoFitHtml: (typeof nbafHtml === "function" ? nbafHtml : null),   // NB_AUTOFIT: a notebook with its too-big pages shrunk to fit (index.html NBFITWARN)
     toPdf: toPdf,
     juSvgShape: juSvgShape,
     patForDay: patForDay,   // NB_PATTERN (tests)
