@@ -8,8 +8,10 @@
 //   4. only one kind of card → only that half; a notebook with no app lists (no LT_STAGES / WF_STAGES) skips what it can't build
 const fs = require("fs"), path = require("path"), vm = require("vm");
 // NB_WORDWORK (2026-12-13) builds on this block (rpPick, RP_ESC, RP_CSS): it is cut first, with its two hook lines, so this test sees the tree it was written for
+// NB_ANIMALSTUDY (2026-12-18) builds on it too (rpPick, RP_ESC, RP_CSS): cut the same way, before NB_WORDWORK
 const SRC = (function (s) { const a = s.indexOf("  // NB_WORDWORK_START"), b = s.indexOf("  // NB_WORDWORK_END\n"); if (a < 0) return s;
-  return (s.slice(0, a) + s.slice(b + "  // NB_WORDWORK_END\n".length)).split("\n").filter((l) => !/\/\/ NB_WORDWORK: /.test(l)).join("\n"); })(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")), HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  return (s.slice(0, a) + s.slice(b + "  // NB_WORDWORK_END\n".length)).split("\n").filter((l) => !/\/\/ NB_WORDWORK: /.test(l)).join("\n"); })((function (s) { const a = s.indexOf("  // NB_ANIMALSTUDY_START"), e = "  // NB_ANIMALSTUDY_END\n", b = s.indexOf(e); if (a < 0) return s;
+  return (s.slice(0, a) + s.slice(b + e.length)).split("\n").filter((l) => !/\/\/ NB_ANIMALSTUDY: /.test(l)).join("\n"); })(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"))), HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
