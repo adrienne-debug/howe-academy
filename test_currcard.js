@@ -492,6 +492,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"notebookSettings/\"+kid+\"/notebookType\"",   // NBTYPE_WIRE (2026-12-11): 📓 which notebook a child with none of their own gets — Mom only, one targeted set / remove
   "\"notebookSettings/\"+kid+\"/subjectLevels/writing\"",   // NBSUBLV_WIRE (2026-12-13): 📏 Levels by subject — the writing band Mom picks for a 📚 library notebook; Mom only, one targeted set / remove, ?dryrun=1 inert
   "\"notebookSettings/\"+kid+\"/nbShort\"",   // NBSHORT_WIRE (2026-12-18): ⏱ Short practice — the Size switch for a 📚 library notebook; Mom only, one targeted set(true) / remove, ?dryrun=1 inert
+  "\"notebookSettings/\"+kid+\"/nbShortDays/\"+day",   // NBSHORTDAYS_WIRE (2026-12-20): 📅 Practice days for a ⏱ Short practice notebook — Mom only, one targeted set(true) / remove per tick, ?dryrun=1 inert
   "\"notebookSettings/\"+kid+\"/nbLevel/\"+key",
   "\"notebookSettings/\"+kid+\"/nbMode\"",
   "\"notebookSettings/\"+kid+\"/notebookName\"",

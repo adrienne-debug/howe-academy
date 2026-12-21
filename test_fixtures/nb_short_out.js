@@ -14,6 +14,7 @@ function cut(s, S, E, who) {
   return s.slice(0, a) + s.slice(b + E.length);
 }
 function out(s) {
+  s = require("./nb_shortdays_out.js").out(s);   // 📅 NBSHORTDAYS (2026-12-20) is newer and sits right after this block: taken out first
   if (s.indexOf("// NBSHORT_WIRE_START") < 0) return s;
   s = cut(s, "// NBSHORT_WIRE_START", "// NBSHORT_WIRE_END\n", "NBSHORT_WIRE");
   const at = s.indexOf(ROW);
@@ -21,6 +22,7 @@ function out(s) {
   return s.slice(0, at) + s.slice(at + ROW.length);
 }
 function nb(s) {
+  s = require("./nb_shortdays_out.js").nb(s);   // 📅 NBSHORTDAYS: it wraps this block's builder — taken out first
   if (s.indexOf("  // NBSHORT_START") < 0) return s;
   return cut(s, "  // NBSHORT_START", "  // NBSHORT_END\n", "NBSHORT");
 }

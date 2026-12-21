@@ -14458,6 +14458,47 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   };
   // NBSHORT_END
+  // NBSHORTDAYS_START — 📅 "Practice days" for a ⏱ Short practice notebook (Andrew's "go" 2026-12-20 to the third piece of "Extra help
+  // plan for school families", 2026-12-18: a family doing "a little extra help at home" picks which weekdays are practice days — two
+  // or three a week, not every school day; more homework is not better for a young child, Cooper 2006). Mom ticks days on the
+  // Customize card (index.html NBSHORTDAYS_WIRE, notebookSettings/<kid>/nbShortDays/<day> = true); the builder reads
+  // ctx.nbShortDays (a list of day names), else the app's window.haNbShortDaysOf(kid). Only while Short practice is on:
+  //  • the week is built from the ticked days that this week really has (its own dates), so a practice page, the day's ladder
+  //    items, Read and answer, Daily Grams and the unit reminders land on those days only; each ladder moves on one item per
+  //    practice day — nothing is skipped, the place just moves slower;
+  //  • a week that has none of the ticked days (a holiday week) prints every school day it has, so a week is never empty;
+  //  • the parent guide names the practice days.
+  // No day ticked, or all of the week's days ticked = the Short practice notebook byte for byte as before; a Full day notebook and
+  // every notebook that is not a library one never read it (test_nb_shortdays.js). Monday to Friday only: the notebooks know no
+  // weekend day. Nothing here writes anything.
+  var SHD_CUR = null;   // set only while a picked-days week is being built: { days: [day names in the week] }
+  function shdPick(ctx) {
+    var d = ctx ? ctx.nbShortDays : null;
+    if (d === undefined || d === null) { try { d = (typeof window !== "undefined" && typeof window.haNbShortDaysOf === "function" && typeof ctx.nbKid === "string") ? window.haNbShortDaysOf(ctx.nbKid) : null; } catch (e) { d = null; } }
+    if (!Array.isArray(d)) return null;
+    var out = DAY_ORDER.filter(function (k) { return d.indexOf(k) >= 0; });
+    return out.length ? out : null;
+  }
+  var shdGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    if (!SHD_CUR) return shdGuide0(o);
+    return shdGuide0(Object.assign({}, o, { lines: o.lines.concat([["📅", "Practice days this week: " + SHD_CUR.days.map(cap).join(", ") + " (Notebook tab ▸ Customize ▸ Practice days)."]]) }));
+  };
+  var shdGen0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    if (!shOn(ctx)) return shdGen0(ctx, band);
+    var pick = shdPick(ctx); if (!pick) return shdGen0(ctx, band);
+    var one = !Array.isArray(ctx.weekData), G = (one ? ctx.weekData : ctx.weekData[0]) || {}, dates = G.dates || {};
+    var all = Object.keys(dates), keep = {};
+    all.forEach(function (k) { if (pick.indexOf(k) >= 0) keep[k] = dates[k]; });
+    var n = Object.keys(keep).length;
+    if (!n || n === all.length) return shdGen0(ctx, band);   // none of them this week (a holiday week), or all of them: the week as it is
+    var G2 = Object.assign({}, G, { dates: keep }), out;
+    SHD_CUR = { days: nbCalendarDays(keep, DAY_ORDER.filter(function (k) { return Object.prototype.hasOwnProperty.call(keep, k); })) };
+    try { out = shdGen0(Object.assign({}, ctx, { weekData: one ? G2 : [G2].concat(ctx.weekData.slice(1)) }), band); } finally { SHD_CUR = null; }
+    return out;
+  };
+  // NBSHORTDAYS_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
