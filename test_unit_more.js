@@ -16,7 +16,7 @@
 const fs = require("fs"), path = require("path");
 // ✋ UNITDO (the hands-on box, which names a card on the kid's page) is taken out first, as test_unit_game.js does; test_unit_do.js
 // checks the box and the game slot together.
-const rawSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), nbSrc = require("./test_fixtures/unit_do_out.js").nb(rawSrc);
+const rawSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), nbSrc = require("./test_fixtures/unit_code_out.js").nb(require("./test_fixtures/unit_do_out.js").nb(rawSrc));   // 🔐 UGCODE (the secret code, newer) joins the turn: taken out first, test_unit_code.js checks the turn with it
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const cnt = (h, k) => h.split(k).length - 1;
