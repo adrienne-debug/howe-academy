@@ -41678,6 +41678,37 @@ function luWordsPersistCursor(kid,out){
   }catch(e){}
 }
 // LU_WORDS_WIRE_END
+// NBFITWARN_START — 📐 a Pre-K / K notebook page that runs off the paper is shrunk to fit, and Mom is told only when that was
+// not enough (Andrew 2026-12-18: "pages are a fixed size, so anything too tall gets cut off without warning"; 2026-12-20: "if a
+// page runs off shouldnt the builder be smart and adjust things to make it work?"). The rule lives in notebooks.js (NB_AUTOFIT):
+// a page with something cut at its bottom or right edge has everything between its header and footer made a little smaller, 2%
+// at a time, never under 90%; a page that fits is not touched. A notebook opened with 👁 Look / 🖨 Print carries the rule and
+// fits itself as it opens. This block is the app's side, for the places a notebook's own script cannot run:
+//  • 📄 PDF, Print days and 📱 Send (a tapped one and the automatic weekly build) hand the finished notebook to the builder's
+//    autoFitHtml first, which draws it once in a hidden frame on this device and writes each shrunk page's size into the
+//    notebook's own text. No answer (the fonts did not load, the frame was slow) = the notebook exactly as it was built.
+//  • a page still cut at 90% is named to Mom in one note, the way the builder's other notes show (a 24-letter name can do it).
+//    The automatic build never pops a note. After 👁 Look / 🖨 Print the same check runs beside the opened notebook, only for
+//    that note: it never holds the notebook up.
+// Only a notebook that carries the rule is looked at (Pre-K / K: the ones measured page by page). It writes nothing of its own:
+// no Firebase path, no setting; the tablet copy is saved by Send exactly as before, with the fitted pages in it.
+// Test: test_nb_fit_warn.js (and test_nb_autofit.js for the rule).
+function nbFitText(kid,bad){
+  const n=bad.length, show=bad.slice(0,6).map(x=>"• "+x).join("\n");
+  return "⚠ "+cap(kid)+"'s notebook:\n\nThe builder made "+(n===1?"this page":"these "+n+" pages")+" smaller to fit, and something is still cut off at the edge:\n"+show+(n>6?"\n• and "+(n-6)+" more":"")+
+    "\n\nLook at "+(n===1?"it":"them")+" before you print. A very long name or word is the usual cause.";
+}
+async function nbFitBake(kid,html,quiet){   // → the notebook with its too-big pages shrunk to fit (or the same notebook)
+  try{
+    const lib=window.HoweNotebooks;
+    if(!lib||typeof lib.autoFitHtml!=="function"||typeof html!=="string"||html.indexOf('id="nb-autofit"')<0) return html;
+    const r=await lib.autoFitHtml(html); if(!r||typeof r.html!=="string") return html;
+    if(!quiet&&r.tight&&r.tight.length) alert(nbFitText(kid,r.tight));
+    return r.html;
+  }catch(e){ return html; }
+}
+function nbFitTell(kid,out){ try{ if(out&&out.student) nbFitBake(kid,out.student,false).catch(()=>{}); }catch(e){} }   // beside an opened notebook: only the note
+// NBFITWARN_END
 async function haNbOpen(kid,which){
   const lib=window.HoweNotebooks; if(!lib){ alert("Notebook builder not loaded yet."); return; }
   try{ await nbDgPrefetch(kid); }catch(e){}   // Daily Grams pages for this week (usually already warm from the tab render)
@@ -41702,6 +41733,7 @@ async function haNbOpen(kid,which){
     const html=(which==="parent")?(out.parent||out.student):out.student;
     const fname=kid+"_"+nbTargetWk()+"_"+(which==="parent"?"parent":"notebook")+".html";
     lib.openHtml(html, fname);
+    if(which!=="parent"&&typeof nbFitTell==="function") nbFitTell(kid,out);   // NBFITWARN: after it has opened, beside it
   }catch(e){ alert("Notebook generation failed: "+e.message); console.error(e); }
 }
 // 📄 PDF: build the same document and hand it over as a real letter-size PDF (any browser /
@@ -41731,6 +41763,7 @@ async function haNbPdf(kid,which){
     nbCvPersistCursor(kid,out);
     luWordsPersistCursor(kid,out);   // LU_WORDS_WIRE
     if(typeof nbLadReadPersist==="function") nbLadReadPersist(kid,out);   // 📖 NBLADREAD
+    if(which!=="parent"&&typeof nbFitBake==="function") out.student=await nbFitBake(kid,out.student);   // NBFITWARN: the PDF is made from the fitted pages
     const html=(which==="parent")?(out.parent||out.student):out.student;
     const fname=kid+"_"+nbTargetWk()+"_"+(which==="parent"?"parent":"notebook")+".pdf";
     say("📄 Building "+cap(kid)+"'s PDF…");
@@ -56166,6 +56199,7 @@ async function nbtSend(kid){
     if(typeof nbLadReadNote==="function") nbLadReadNote(out,lrMsg);   // 📖 NBLADREAD
     if(out&&out.warnings&&out.warnings.length){ if(quiet) say("⚠ "+cap(kid)+"'s notebook has a note — open the Notebook tab and send it again to see it."); else alert("⚠ "+cap(kid)+"'s notebook:\n\n"+out.warnings.join("\n\n")); }   // NBTAUTO: the quiet build never pops an alert
     nbtPersistCursors(kid,out);
+    if(typeof nbFitBake==="function"&&out&&out.student) out.student=await nbFitBake(kid,out.student,quiet);   // NBFITWARN: the tablet copy is saved with its pages fitted; the automatic build never pops the note
     const student=(out&&out.student)||""; if(!student) throw new Error("the builder made no pages");
     const parent=(out&&out.parent)||student;
     const pages=nbtPageCount(student), ts=Date.now();
@@ -57266,6 +57300,7 @@ async function nbPdPrint(){
     const f=nbPdFilterHtml((out&&out.student)||"",days,week);
     if(!f.pages){ say("No notebook pages for those days."); return; }
     const fname=kid+"_"+S.wk+"_"+(days.length?days.map(d=>NBT_DAY3[d]).join("-"):"week")+".pdf";
+    if(typeof nbFitBake==="function") f.html=await nbFitBake(kid,f.html);   // NBFITWARN: the chosen days' pages, fitted
     say("📄 Building "+cap(kid)+"'s pages…");
     const r=await lib.toPdf(f.html,fname,{onProgress:(d,t)=>{ if(d===1||d%4===0||d===t) say("📄 "+cap(kid)+": page "+d+" of "+t); }});
     say("✓ "+cap(kid)+"'s PDF ready ("+r.pages+" pages) — check your Downloads.");
