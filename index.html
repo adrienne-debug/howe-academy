@@ -54377,7 +54377,7 @@ NBLADDER_FILES.words="ladders/word_of_day.json"; NBLADDER_FILES.language="ladder
 NBLADDER_NAMES.words="📖 Word of the day"; NBLADDER_NAMES.language="✏️ Language — spelling, capitals, usage";
 NBLADDER_SHORT.words="Words"; NBLADDER_SHORT.language="Language";
 NBLADDER_UNIT.words="word"; NBLADDER_UNIT.language="question";
-NBSKILL_KINDS.forEach(k=>{ if(NBLADDER_KINDS.indexOf(k)<0) NBLADDER_KINDS.push(k); NBLADDER_NOPLACE[k]=true; });
+NBSKILL_KINDS.forEach(k=>{ if(NBLADDER_KINDS.indexOf(k)<0) NBLADDER_KINDS.push(k); });   // 📏 NBSKPLACE (Andrew's "go" 2026-12-20): these two have a placement check now (notebooks.js NBSKPLACE), so the card shows 🖨 Print placement for them too
 const NBSKILL_LOAD_FAIL="The Daily skills words or questions couldn’t load (check the internet), so the Daily skills pages aren’t in this build — everything else is as usual. Build it again once you’re online.";
 // Does this kid's notebook print this ladder? (notebooks.js decides: a 📚 library notebook from 3rd–4th up.)
 function nbSkillPrints(kid,kind){
