@@ -11,7 +11,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html");
+const SRC = rd("notebooks.js"), IX = require("./test_fixtures/pk_units_out.js").out(rd("index.html"));   // PKUNITS (2026-12-20, test_pk_units.js) is newer and wraps the note: taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const count = (s, x) => s.split(x).length - 1;

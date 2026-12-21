@@ -66223,6 +66223,85 @@ nbSetupRowHtml=function(kid){
   return '<div id="nbpkstart-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1.5px dashed #fdba74">'+note+'</div>'+(w>=0?base.slice(w):"");
 };
 // PKSTART_WIRE_END
+// PKUNITS_START — 🌱 one tap starts a new Pre-K / Kindergarten child's first units (Andrew 2026-12-20: "yes start that", to "units do
+// not start by themselves … one tap that starts the Pre-K or K units would close it" — the biggest thing keeping a brand-new
+// family's Pre-K / K notebook from working without help). The daily notebook (PKSTART) prints one box per unit that is on, but a
+// new child has no unit on until Mom starts each one on the Units tab: add the starter unit, open the child's row, pick a stage.
+// Now the 🌱 note on the 🎛 Customize card carries ONE button, Mom only: it starts whichever of Letters, Numbers, Shapes, Colors
+// and Animals the child does not have yet, each at its first stage with nothing marked as known (PKU_UNITS). A starter unit the
+// family has not added is added first, the way ＋ Add to our family does (created only when it is not there). Each start goes
+// through the Units tab's own steps (_ustApply + _ustWrite: targeted updates, db && !_dryRun()), and writes what Start there writes:
+// the child's first cards, the deck settings and unitStudies/<unit>/kidStage + enrolled for that child. Left alone: a unit the
+// child is already in, a deck the child has any card in (parked too), a unit with its own hook-up step, and every other child.
+// Nothing happens until Mom taps; no dialog.
+const PKU_UNITS={ letters:{deck:"Letters",stage:1,what:"big letters"}, numbers:{deck:"Numbers",stage:1,what:"numbers 1 to 10"},
+  shapes:{deck:"Shapes",stage:1,what:"basic shapes"}, colors:{deck:"Colors",stage:1,what:"color names"}, animals:{deck:"Animals",stage:1,what:"animal names"} };
+let pkuMsg={};   // kid → the line under the button after a tap
+// The starter unit whose FIRST stage fills this deck (the Letters deck → the Letters Path …) — found in STARTER_UNITS, once; no unit is named here.
+let _pkuIds=null;
+function pkuUnitId(deck){
+  if(!_pkuIds){ _pkuIds={}; Object.keys(STARTER_UNITS).forEach(id=>{ try{ const u=STARTER_UNITS[id](); if(!u||u._shell||!u.stages) return;
+    _ustCards(u,1).forEach(c=>{ if(_pkuIds[c._dk]==null) _pkuIds[c._dk]=id; }); }catch(e){} }); }
+  return _pkuIds[deck]||null;
+}
+// What one tap would start for this child: [{key,name,id,stage,what,add}] — [] when there is nothing to start.
+function pkuPlan(kid){
+  try{
+    const i=nbPkStartInfo(kid); if(!i) return [];
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    return i.units.filter(x=>x&&!x.on&&PKU_UNITS[x.key]).map(x=>{
+      const d=PKU_UNITS[x.key], id=pkuUnitId(d.deck); if(!id) return null;
+      const u=(unitStudies||{})[id]||null, mk=STARTER_UNITS[id]; if(!u&&!mk) return null;
+      const src=u||mk(); if(!src||src._shell) return null;
+      const cards=_ustCards(src,d.stage); if(!cards.length) return null;
+      if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+      const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+      return {key:x.key,name:x.name,id:id,stage:d.stage,what:d.what,add:!u};
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+function pkuRepaint(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
+// Start ONE unit for the child at its first stage — the Units tab's own Start, with nothing known and no book.
+function pkuEnroll(id,kid,stage){
+  const u=(unitStudies||{})[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return false;
+  const w=_ustApply(u,kid,stage,"","",""); if(!w) return false;
+  const rec={stage:stage,knows:"",subject:"",map:"",ts:Date.now()};
+  _ustWrite(id,kid,w,rec);
+  if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+  if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+  return true;
+}
+// The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
+function pkuGo(kid){
+  if(!momHere()) return false;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ pkuMsg[kid]="Still loading the cards. Try again in a moment."; pkuRepaint(); return false; }
+  const plan=pkuPlan(kid); if(!plan.length) return false;
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0;
+  const say=()=>{ pkuMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills, and the daily page picks them up the next time the notebook is built."):"Nothing could be started. Try again in a moment."; pkuRepaint(); };
+  plan.forEach(p=>{
+    const id=p.id;
+    if(!p.add){ if(pkuEnroll(id,kid,p.stage)) done.push(p.name); return; }
+    const mk=STARTER_UNITS[id], u=mk&&mk(); if(!u||u._shell) return; u.addedTs=Date.now();
+    const after=()=>{ unitStudies[id]=u; if(pkuEnroll(id,kid,p.stage)) done.push(p.name); };
+    if(live){ pending++;
+      // Only ever creates the unit — if the family already has it (another device), theirs stands and this unit waits for the next tap.
+      db.ref("unitStudies/"+id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ pending--; if(r&&r.committed) after(); if(!pending) say(); }).catch(()=>{ pending--; if(!pending) say(); });
+    } else after();
+  });
+  if(pending){ pkuMsg[kid]="Starting…"; pkuRepaint(); } else say();
+  return true;
+}
+function pkuRowHtml(kid){
+  if(!momHere()) return "";
+  const plan=pkuPlan(kid), msg=pkuMsg[kid]?'<div id="pkunits-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(pkuMsg[kid])+'</div>':'';
+  if(!plan.length) return msg;
+  return '<div id="pkunits-row" style="margin-top:8px"><button onclick="pkuGo(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🌱 Start '+esc(cap(kid))+'’s first units</button>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">One tap starts '+plan.map(p=>esc(p.name)+' ('+esc(p.what)+')').join(", ")+' for '+esc(cap(kid))+', a few new cards at a time. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.</div></div>'+msg;
+}
+const nbPkStartNote0=nbPkStartNote;
+nbPkStartNote=function(kid){ const base=nbPkStartNote0(kid); return base?base+pkuRowHtml(kid):base; };
+// PKUNITS_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
