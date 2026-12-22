@@ -50,6 +50,7 @@
 //   A from-others present never counts in Mom's money or lists (items() leaves it out; tally() too). Its status is kept, unused.
 //   GIFTTUNE: it DOES count as a gift for that kid — "N presents · 🎁 M from others" on the People row, their page, Dad's rows, and
 //   ⚖️ Even's gift count / "gifts behind" (never its dollars).
+// GIFTFIND (Andrew's ask 2026-12-22) — 🔎 find a present by its name, to see who it's for; see GIFTFIND_START. Display only.
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -2398,16 +2399,68 @@ Object.assign(window,{giftNowLines:pd3Now,gfPd3Set,gfPd3Pick,gfPd3Add,gfPd3Done,
 window._pd3Test={next:pd3Next,nth:pd3Nth,str:pd3Str,row:pd3Row,batch:pd3Batch,card:pd3Card,marks:pd3Marks,calMarks:gfPdCalMarks,dateRow:pd3DateRow,css:PD3_CSS,PICKS:PD3_PICKS};
 // PEOPLEDATES3_END
 
-function gfDraw(){
+// GIFTFIND_START — 🔎 Find a present by its name (Andrew's ask 2026-12-22: "it would be really good if I could search presents by the
+// name of it to figure out who it belongs to"): one box at the top of Gifts, on every view but 🎂 People & dates.
+//   · Every word typed has to be somewhere in the present's name (capitals, accents and punctuation don't matter).
+//   · It looks through everything: this holiday first, then the 🗄 Stash, then the other holidays, newest first — and presents someone
+//     else is buying. Each answer leads with who it's FOR; under that is the present's usual row (status, 📍 spot, 🎀 paper; tap = open it).
+//   · While something is typed the answers stand in for the view underneath; ✕ (or an empty box) brings that view back as it was.
+//   · Typing redraws only what's under the box, so the cursor stays. A redraw from elsewhere puts the cursor back (gfFindFocus).
+// Display only: nothing here is saved, and a fresh visit to Gifts starts with an empty box.
+let gfQ="";
+const FIND_MAX=60;
+function findNorm(t){return String(t==null?"":t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();}
+function findOn(){return !!findNorm(gfQ);}
+function findHits(q){
+  const W=findNorm(q).split(" ").filter(Boolean);if(!W.length)return [];
+  const cur=curOcc(),rank=it=>it.occ===cur?0:it.occ===GF_HOLD?1:2,day=it=>String((occ(it.occ)||{}).date||"");
+  return allItems().filter(it=>{const n=findNorm(it.name);return W.every(w=>n.indexOf(w)>=0);})
+    .sort((a,b)=>rank(a)-rank(b)||day(b).localeCompare(day(a))||String(a.occ).localeCompare(String(b.occ))||String(a.name).localeCompare(String(b.name)));
+}
+function findBar(){return '<div class="gf-find"><input id="gf-find" type="text" autocomplete="off" aria-label="Find a present by name" placeholder="🔎 Find a present by name" value="'+esc(gfQ)+'" oninput="gfFindSet(this.value)"><button id="gf-find-x" class="gf-tool" style="'+(gfQ?'':'display:none')+'" aria-label="Clear" onclick="gfFindClear()">✕</button></div>';}
+function findView(){
+  const L=findHits(gfQ);if(!L.length)return '<div class="gf-card"><div class="gf-empty">No present with “'+esc(gfQ.trim())+'” in its name.</div></div>';
+  const G=[];L.slice(0,FIND_MAX).forEach(it=>{let g=G[G.length-1];if(!g||g.occ!==it.occ)G.push(g={occ:it.occ,items:[]});g.items.push(it);});
+  return G.map(g=>'<div class="gf-card"><div class="gf-ghd"><span>'+(g.occ===GF_HOLD?"🗄 Stash":esc((occ(g.occ)||{}).name||"Another holiday"))+'</span></div><div class="gf-bd">'+
+    g.items.map(it=>{const P=pidsOf(it);return '<div class="gf-ffor">'+(P.length?"For "+esc(P.map(x=>(person(x)||{}).name||"?").join(" + ")):"Not for anyone yet")+'</div>'+(ours(it)?itemRow(it,null):fromRow(it,null));}).join("")+'</div></div>').join("")+
+    (L.length>FIND_MAX?'<div class="gf-sub">Showing the first '+FIND_MAX+' of '+L.length+'. Type a little more to narrow it down.</div>':'');
+}
+function gfFindSet(v){
+  const was=findOn();gfQ=String(v==null?"":v);if(findOn()&&gfSelOn){gfSelOn=false;gfSel={};return gfDraw();}   // ☑ Select belongs to the view underneath
+  let b=null,x=null;try{b=document.getElementById("gf-find-body");x=document.getElementById("gf-find-x");}catch(e){}
+  if(x&&x.style)x.style.display=gfQ?"":"none";
+  if(b&&(was||findOn()))b.innerHTML=gfBody();
+}
+function gfFindClear(){gfQ="";gfDraw();try{const i=document.getElementById("gf-find");if(i&&i.focus)i.focus();}catch(e){}}
+function gfFindFocus(draw){   // the box keeps its cursor when the page redraws while she types
+  let at=null;try{const a=document.activeElement;if(a&&a.id==="gf-find")at=[a.selectionStart,a.selectionEnd];}catch(e){}
+  draw();if(!at)return;
+  try{const i=document.getElementById("gf-find");if(i&&i!==document.activeElement){i.focus({preventScroll:true});i.setSelectionRange(at[0],at[1]);}}catch(e){}
+}
+const FIND_CSS=`
+.gf-find{display:flex;gap:6px;margin:0 0 10px}
+.gf-find input{flex:1;min-width:0;padding:10px 14px;border:1.5px solid var(--border);border-radius:99px;font-size:16px;font-family:inherit;background:#fff;color:#0f172a;box-sizing:border-box}
+.gf-ffor{font-weight:800;font-size:15px;color:#0f172a;margin:8px 0 4px}
+`;
+Object.assign(window,{gfFindSet,gfFindClear});
+const FIND_TEST={hits:findHits,q:()=>gfQ,norm:findNorm};
+// GIFTFIND_END
+
+function gfBody(){   // what's under the 🔎 box: the answers while something is typed, else the view she's on
+  if(findOn())return findView();   // GIFTFIND
+  const oid=curOcc(),o=oid&&occ(oid);
+  const V={even:evenView,wrap:wrapView,where:whereView,coming:comingView,shop:shopView,closet:closetView,going:goingView,eve:eveView,receipts:rcptView,others:othersView};   // FROMOTHERS: 🎁 From others
+  return (!o||gfView==="people"?bdayNudges():"")+   // GIFTS_OCC: 🎂 at the top of Gifts
+    remCard()+   // GIFTS_REMIND: ⏰ reminders above the occasions + views
+    (o?occBar()+viewNav()+(gfView==="person"&&gfPid?personView(o,gfPid):V[gfView]?V[gfView](o):peopleView(o)):emptyView());
+}
+function gfDraw(){gfFindFocus(gfPaint);}   // GIFTFIND: keep the cursor in the 🔎 box
+function gfPaint(){
   if(!gfRoot)return;
   let body;
   if(!gfLoaded)body='<div class="gf-empty" style="padding:40px">Loading presents…</div>';
   else if(gfView==="dates")body=datesView();   // PEOPLEDATES: names, dates and ticks only — no nudges, reminders, occasions or money
-  else{const oid=curOcc(),o=oid&&occ(oid);
-    const V={even:evenView,wrap:wrapView,where:whereView,coming:comingView,shop:shopView,closet:closetView,going:goingView,eve:eveView,receipts:rcptView,others:othersView};   // FROMOTHERS: 🎁 From others
-    body=(!o||gfView==="people"?bdayNudges():"")+   // GIFTS_OCC: 🎂 at the top of Gifts
-      remCard()+   // GIFTS_REMIND: ⏰ reminders above the occasions + views
-      (o?occBar()+viewNav()+(gfView==="person"&&gfPid?personView(o,gfPid):V[gfView]?V[gfView](o):peopleView(o)):emptyView());}
+  else body=(allItems().length?findBar():"")+'<div id="gf-find-body">'+gfBody()+'</div>';   // GIFTFIND: the box, once there's a present to find
   // SHEETSCROLL (her report 2026-11-20, adding a receipt: "every time I click something, it jumps it back up to the top"): every tap
   // redraws the page AND the open pop-up, and a fresh pop-up starts scrolled to the top. Keep the pop-up's place when the SAME pop-up
   // is still open after the redraw (a different one — ↪ Move from a present, say — still starts at the top).
@@ -2517,14 +2570,14 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=FIND_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
-    if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";}
+    if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";if(!here)gfQ="";}
   try{if(!(el&&el.querySelector&&el.querySelector("#gf-page")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit
   grpOpen(el);   // GIFTS_GROUPS: a fresh visit opens on 👧 Kids
   gfRoot=el;gfAh=ah||"";gfListen();gfDraw();
 };
 Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";},rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";},find:FIND_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();
