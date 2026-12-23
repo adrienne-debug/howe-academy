@@ -2405,6 +2405,219 @@
   }
   // NB_ADDSUB_END
 
+  // NB_MEASUREPATH_START — 📏 the weekly "Measure and graphs" page, from the child's own Measure and Graphs Path cards (Andrew
+  // 2026-12-22, on the units a new 1st–2nd grade family is missing: "go on all"; his rule 2026-12-18: everything in the notebook
+  // comes from a unit that is on and feeds the drill, and the notebook should not run ahead of the drill). The path is index.html
+  // MEASUREPATH: a "Measuring" and a "Graphs" flip deck whose cards are questions about a drawn picture. The page does on paper
+  // what the drill cannot: the child writes a length off a ruler, DRAWS a line to a length, MAKES tally marks, and BUILDS a graph
+  // from a tally table. It prints only the kinds of question the child has a card for (meaNbKind reads the kind off the card),
+  // with its own numbers each week, so it never repeats the drill's cards and never runs ahead of them. Up to three boxes: the
+  // kinds being learned first, then the learned kinds in turn. No such card → null and no page: every notebook prints exactly as
+  // before. One page a week in three notebooks: Pre-K / K, Lucy's, and the 📚 library notebooks (whose parent guide lists the
+  // answers). The drawings are index.html MEASUREPATH's, kept the same by test_measure_path.js. Writes nothing.
+  // MEADRAW_START — the pictures (the same text in index.html MEASUREPATH and notebooks.js NB_MEASUREPATH; test_measure_path.js holds the two together)
+  function meaSvg(w, vw, vh, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + w + '" height="' + Math.round(w * vh / vw) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + inner + '</svg>'; }
+  function meaTxt(x, y, s, size, anchor, weight) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" font-family="\'DM Sans\',sans-serif" font-size="' + size + '" font-weight="' + (weight || 800) + '" fill="#1e293b">' + s + '</text>'; }
+  // bars to compare, each with its letter: rows = [[letter, how long (1–10), color]]; tall = standing up from one ground line
+  function meaBars(rows, w, tall) {
+    var s = "", i, r;
+    if (tall) {
+      for (i = 0; i < rows.length; i++) { r = rows[i]; s += '<rect x="' + (28 + i * 70) + '" y="' + (250 - r[1] * 24) + '" width="34" height="' + (r[1] * 24) + '" rx="5" fill="' + r[2] + '" stroke="#1e293b" stroke-width="2"/>' + meaTxt(45 + i * 70, 276, r[0], 20); }
+      return meaSvg(w, rows.length * 70 + 20, 284, s + '<line x1="6" y1="251" x2="' + (rows.length * 70 + 14) + '" y2="251" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>');
+    }
+    for (i = 0; i < rows.length; i++) { r = rows[i]; s += meaTxt(13, i * 40 + 27, r[0], 20) + '<rect x="32" y="' + (i * 40 + 10) + '" width="' + (r[1] * 27) + '" height="20" rx="10" fill="' + r[2] + '" stroke="#1e293b" stroke-width="2"/>'; }
+    return meaSvg(w, 310, rows.length * 40 + 8, s);
+  }
+  // a thing lying on a row of ten blocks (n = 0: the blocks alone, for the child's own line)
+  function meaBlocks(n, color, w) {
+    var s = n ? '<rect x="10" y="8" width="' + (n * 30) + '" height="22" rx="6" fill="' + color + '" stroke="#1e293b" stroke-width="2"/>' : "", i;
+    for (i = 0; i < 10; i++) s += '<rect x="' + (10 + i * 30) + '" y="44" width="30" height="30" fill="#fde68a" stroke="#1e293b" stroke-width="2"/>';
+    return meaSvg(w, 320, 84, s);
+  }
+  // a ruler from 0 to max ("in" has half marks, "cm" does not) with the things lying on it, each starting at the 0:
+  // rows = [[letter or "", how long, color]]; no rows = the ruler alone, with room above it to draw a line
+  function meaRuler(unit, max, rows, w) {
+    var U = unit === "cm" ? 24 : 36, vw = max * U + 36, top = rows.length ? rows.length * 30 + 8 : 40, s = "", i, x;
+    for (i = 0; i < rows.length; i++) s += '<rect x="18" y="' + (i * 30 + 6) + '" width="' + (rows[i][1] * U) + '" height="20" rx="3" fill="' + rows[i][2] + '" stroke="#1e293b" stroke-width="2"/>' + (rows[i][0] ? meaTxt(30, i * 30 + 22, rows[i][0], 15) : "");
+    s += '<rect x="2" y="' + top + '" width="' + (vw - 4) + '" height="48" rx="4" fill="#fef3c7" stroke="#1e293b" stroke-width="2"/>';
+    for (i = 0; i <= max; i++) { x = 18 + i * U; s += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + 14) + '" stroke="#1e293b" stroke-width="2"/>' + meaTxt(x, top + 29, i, 13);
+      if (unit !== "cm" && i < max) s += '<line x1="' + (x + U / 2) + '" y1="' + top + '" x2="' + (x + U / 2) + '" y2="' + (top + 8) + '" stroke="#1e293b" stroke-width="1"/>'; }
+    return meaSvg(w, vw, top + 50, s + meaTxt(vw / 2, top + 43, unit === "cm" ? "centimeters" : "inches", 10, "middle", 600));
+  }
+  // tally marks: bundles of five (four standing, the fifth across), five bundles to a row; rowPx = how tall one row prints
+  function meaTally(n, rowPx) {
+    var g = Math.ceil(n / 5), cols = Math.min(g, 5) || 1, rws = Math.ceil(g / 5) || 1, s = "", i, j, gx, gy, k;
+    for (i = 0; i < g; i++) { gx = 6 + (i % 5) * 52; gy = Math.floor(i / 5) * 50; k = Math.min(5, n - i * 5);
+      for (j = 0; j < Math.min(k, 4); j++) s += '<line x1="' + (gx + 6 + j * 10) + '" y1="' + (gy + 7) + '" x2="' + (gx + 6 + j * 10) + '" y2="' + (gy + 43) + '" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>';
+      if (k === 5) s += '<line x1="' + gx + '" y1="' + (gy + 38) + '" x2="' + (gx + 42) + '" y2="' + (gy + 12) + '" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>'; }
+    return meaSvg(Math.round((cols * 52 + 6) * rowPx / 50), cols * 52 + 6, rws * 50, s);
+  }
+  // a graph: kind "pic" (rows = [[name, how many (1–8), its picture]], one picture each) or "bar" (rows = [[name, how many (0–8),
+  // color]]); blank = the empty graph for the child to fill in. Never a total anywhere on it.
+  function meaGraph(kind, title, rows, w, blank) {
+    var s = meaTxt(160, 18, title, 15), i, j, n = rows.length, slot, bh;
+    if (kind === "pic") {
+      for (i = 0; i < n; i++) { s += meaTxt(84, 53 + i * 34, rows[i][0], 13, "end", 700);
+        for (j = 0; j < 8; j++) s += '<rect x="' + (90 + j * 28) + '" y="' + (32 + i * 34) + '" width="28" height="30" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>' + ((!blank && j < rows[i][1]) ? '<text x="' + (104 + j * 28) + '" y="' + (54 + i * 34) + '" text-anchor="middle" font-size="19">' + rows[i][2] + '</text>' : ""); }
+      return meaSvg(w, 320, 54 + n * 34, s + meaTxt(160, 47 + n * 34, blank ? "Draw 1 circle for each one." : "Each picture means 1.", 11, "middle", 600));
+    }
+    slot = 270 / n;
+    for (j = 0; j <= 8; j++) s += '<line x1="40" y1="' + (206 - j * 22) + '" x2="312" y2="' + (206 - j * 22) + '" stroke="' + (j ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (j ? 1.5 : 2.5) + '"/>' + meaTxt(32, 210 - j * 22, j, 12, "end", 700);
+    for (i = 0; i < n; i++) { bh = rows[i][1] * 22;
+      s += (blank ? '<rect x="' + (42 + i * slot + slot * 0.2).toFixed(1) + '" y="30" width="' + (slot * 0.6).toFixed(1) + '" height="176" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>' : (bh ? '<rect x="' + (42 + i * slot + slot * 0.2).toFixed(1) + '" y="' + (206 - bh) + '" width="' + (slot * 0.6).toFixed(1) + '" height="' + bh + '" fill="' + rows[i][2] + '" stroke="#1e293b" stroke-width="2"/>' : "")) + meaTxt((42 + i * slot + slot / 2).toFixed(1), 224, rows[i][0], 12, "middle", 700); }
+    return meaSvg(w, 320, 232, s + '<line x1="40" y1="30" x2="40" y2="206" stroke="#1e293b" stroke-width="2.5"/>');
+  }
+  // MEADRAW_END
+  // what a drill card practices, read from its deck and its question: cmp (longer / shorter) · blk (blocks) · in · cm ·
+  // dif (how much longer) · tal (tally marks) · pic (picture graph) · bar (bar graph); "" for any other card
+  var MEA_KINDS = ["cmp", "blk", "in", "cm", "dif", "tal", "pic", "bar"];
+  var MEA_NB_COL = ["#93c5fd", "#fca5a5", "#86efac", "#fcd34d", "#c4b5fd", "#fdba74"];
+  function meaNbKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Measuring") {
+      if (/blocks long/.test(p)) return "blk";
+      if (/^How many inches long is /.test(p)) return "in";
+      if (/^How many centimeters long is /.test(p)) return "cm";
+      if (/^How many (inches|centimeters) (longer|shorter) is/.test(p)) return "dif";
+      if (/^Which .+ is (the )?(longer|shorter|taller|longest|shortest)\b/.test(p)) return "cmp";
+    } else if (s === "Graphs") {
+      if (/picture graph:/.test(p)) return "pic";
+      if (/bar graph:/.test(p)) return "bar";
+      if (/tally/i.test(p)) return "tal";
+    }
+    return "";
+  }
+  // the week's numbers: the same week always prints the same page
+  function meaRnd(seed) { var x = (seed * 1103515245 + 12345) % 2147483648; x = (x * 1103515245 + 12345) % 2147483648; return (x % 100003) / 100003; }
+  function meaMix(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(meaRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function meaSeq(lo, hi) { var a = []; for (var i = lo; i <= hi; i++) a.push(i); return a; }
+  var MEA_PIC_THEMES = [["Favorite fruit", [["Apples", "🍎"], ["Bananas", "🍌"], ["Grapes", "🍇"]]], ["Our pets", [["Dogs", "🐶"], ["Cats", "🐱"], ["Fish", "🐟"]]], ["Toys in the box", [["Balls", "⚽"], ["Cars", "🚗"], ["Bears", "🧸"]]]];
+  var MEA_BAR_THEMES = [["Weather this month (days)", ["Sunny", "Cloudy", "Rainy", "Snowy"], "days"], ["Favorite color (votes)", ["Red", "Blue", "Green", "Yellow"], "votes"], ["Favorite lunch (votes)", ["Pizza", "Soup", "Tacos", "Salad"], "votes"]];
+  var MEA_BLANK = function (w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid #1e293b;vertical-align:bottom;"></span>'; };
+  function meaNbCell(inner, w) { return '      <div class="mea-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; }
+  // one box of the page: kind + which of its pages ("a" reads a picture, "b" has the child draw or make one, "c" is the same
+  // kind with real things at home — only when there is room left)
+  // → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function meaNbBox(kind, v, seed, has) {
+    var col = MEA_NB_COL[seed % MEA_NB_COL.length], col2 = MEA_NB_COL[(seed + 2) % MEA_NB_COL.length], cells = [], ans = [], label = "", i, ns, a, b, unit, max, word, th, rows, by, noun, qs, tbl;
+    var from = (kind === "tal" || kind === "pic" || kind === "bar") ? "📊 From my Graphs drill — " : "📏 From my Measuring drill — ";
+    var dash = function (h, cap) { return '<div style="align-self:stretch;height:' + h + 'px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:600;color:#64748b;padding-bottom:3px;">' + cap + '</div>'; };
+    if (v === "c") {   // with real things: the child measures, a grown-up looks
+      word = (kind === "cm" || (kind === "dif" && seed % 2)) ? "centimeters" : "inches";
+      if (kind === "cmp") { label = "find two real things. Draw the LONGER one in the first box and the SHORTER one in the next.";
+        cells.push(meaNbCell(dash(96, "the longer one"), "47%"), meaNbCell(dash(96, "the shorter one"), "47%")); }
+      else if (kind === "blk") { label = "measure a real thing with blocks, paper clips or pennies laid end to end.";
+        cells.push(meaNbCell(dash(96, "draw your thing here"), "47%"), meaNbCell('<div>I measured my ' + MEA_BLANK(150) + '</div><div style="margin-top:14px;">It is ' + MEA_BLANK(46) + ' ' + MEA_BLANK(110) + ' long.</div>', "47%")); }
+      else if (kind === "tal") { label = "count real things at home. Make a tally mark for each one.";
+        ns = meaMix(seed, ["Shoes by the door", "Spoons in a drawer", "Windows", "Chairs", "Pillows", "Doors"]).slice(0, 3);
+        cells.push('      <div class="mea-cell" style="width:92%;"><table style="width:100%;border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;">' + ns.map(function (t) {
+          return '<tr><td style="border:1.5px solid #94a3b8;padding:9px 10px;width:32%;">' + t + '</td><td style="border:1.5px solid #94a3b8;"></td><td style="border:1.5px solid #94a3b8;padding:9px 10px;width:24%;">How many? ' + MEA_BLANK(40) + '</td></tr>'; }).join("") + '</table></div>'); }
+      else { label = kind === "dif" ? "measure two real things with a ruler. How much longer is the longer one?" : "measure two real things with a ruler. Start at the 0.";
+        for (i = 0; i < 2; i++) cells.push(meaNbCell('<div style="margin:8px 0;">My ' + MEA_BLANK(130) + ' is ' + MEA_BLANK(46) + ' ' + word + ' long.</div>', "47%"));
+        if (kind === "dif") cells.push(meaNbCell('<div style="margin:8px 0;">The longer one is ' + MEA_BLANK(46) + ' ' + word + ' longer.</div>', "92%")); }
+      return { kind: kind, v: v, label: from + label, cells: cells, ans: "the child's own measuring — look at it together" };
+    }
+    if (kind === "cmp" && v === "a") {
+      word = seed % 2 ? "longer" : "shorter"; label = "circle the " + word.toUpperCase() + " one in each pair.";
+      for (i = 0; i < 3; i++) { ns = meaMix(seed + i * 101, meaSeq(2, 9)); a = ns[0]; b = ns[1];
+        cells.push(meaNbCell(meaBars([["A", a, col], ["B", b, col]], 190), "31%")); ans.push(((a > b) === (word === "longer")) ? "A" : "B"); }
+    } else if (kind === "cmp") {
+      word = seed % 2 ? "longest" : "shortest"; label = "circle the " + word.toUpperCase() + " one in each group. Then draw a line that is longer than the last one.";
+      for (i = 0; i < 2; i++) { ns = meaMix(seed + i * 101, meaSeq(2, 9)).slice(0, 3); a = word === "longest" ? Math.max.apply(null, ns) : Math.min.apply(null, ns);
+        cells.push(meaNbCell(meaBars([["A", ns[0], col], ["B", ns[1], col], ["C", ns[2], col]], 190), "31%")); ans.push("ABC".charAt(ns.indexOf(a))); }
+      cells.push(meaNbCell(meaBars([["", 3, col2]], 190) + '<div style="align-self:stretch;height:44px;border:2px dashed #94a3b8;border-radius:8px;"></div>', "31%")); ans.push("any line longer than the short one");
+    } else if (kind === "blk" && v === "a") {
+      label = "how many blocks long is each one?"; ns = meaMix(seed, meaSeq(2, 9));
+      for (i = 0; i < 2; i++) { cells.push(meaNbCell(meaBlocks(ns[i], i ? col2 : col, 280) + '<div>' + MEA_BLANK(54) + ' blocks</div>', "47%")); ans.push(ns[i] + " blocks"); }
+    } else if (kind === "blk") {
+      label = "draw a line as long as it says. Start at the first block."; ns = meaMix(seed, meaSeq(2, 9));
+      for (i = 0; i < 2; i++) { cells.push(meaNbCell('<div>Draw a line <b style="font-size:19px;">' + ns[i] + ' blocks</b> long.</div>' + meaBlocks(0, "", 280), "47%")); ans.push("a line " + ns[i] + " blocks long"); }
+    } else if (kind === "in" || kind === "cm") {
+      unit = kind; max = kind === "cm" ? 12 : 8; word = kind === "cm" ? "centimeters" : "inches"; ns = meaMix(seed, meaSeq(kind === "cm" ? 2 : 1, max));
+      label = v === "a" ? "how long is each one? Read the ruler." : "draw a line as long as it says. Start at the 0.";
+      for (i = 0; i < 2; i++) {
+        if (v === "a") { cells.push(meaNbCell(meaRuler(unit, max, [["", ns[i], i ? col2 : col]], 290) + '<div>' + MEA_BLANK(54) + ' ' + word + '</div>', "47%")); ans.push(ns[i] + " " + (ns[i] === 1 ? word.slice(0, kind === "cm" ? -1 : -2) : word)); }
+        else { cells.push(meaNbCell('<div>Draw a line <b style="font-size:19px;">' + ns[i] + ' ' + (ns[i] === 1 ? word.slice(0, kind === "cm" ? -1 : -2) : word) + '</b> long.</div>' + meaRuler(unit, max, [], 290), "47%")); ans.push("a line to the " + ns[i]); }
+      }
+    } else if (kind === "dif") {
+      unit = v === "a" ? "in" : "cm"; max = unit === "cm" ? 12 : 8; word = unit === "cm" ? "centimeters" : "inches"; label = "how much longer is the longer one? Read both, then find the difference.";
+      for (i = 0; i < 2; i++) { ns = meaMix(seed + i * 101, meaSeq(unit === "cm" ? 2 : 1, max)); a = ns[0]; b = ns[1];
+        cells.push(meaNbCell(meaRuler(unit, max, [["A", a, col], ["B", b, col2]], 290) + '<div>' + MEA_BLANK(46) + ' ' + word + ' longer</div>', "47%")); ans.push(Math.abs(a - b) + " (" + (a > b ? "A" : "B") + " is longer)"); }
+    } else if (kind === "tal" && v === "a") {
+      label = "count the tally marks. Write the number."; ns = meaMix(seed, meaSeq(3, 20));
+      for (i = 0; i < 4; i++) { cells.push(meaNbCell('<div style="height:44px;display:flex;align-items:center;">' + meaTally(ns[i], 40) + '</div><div>' + MEA_BLANK(54) + '</div>', "24%")); ans.push(ns[i]); }
+    } else if (kind === "tal") {
+      label = "make tally marks for each number."; ns = meaMix(seed, meaSeq(3, 15));
+      for (i = 0; i < 3; i++) { cells.push(meaNbCell('<div style="font-size:30px;font-weight:800;line-height:1;">' + ns[i] + '</div><div style="align-self:stretch;height:50px;border:2px dashed #94a3b8;border-radius:8px;"></div>', "31%")); ans.push(ns[i] + " = " + Math.floor(ns[i] / 5) + " bundle" + (Math.floor(ns[i] / 5) === 1 ? "" : "s") + " of 5 and " + (ns[i] % 5) + " more"); }
+    } else {   // pic · bar
+      if (kind === "pic") { th = MEA_PIC_THEMES[seed % MEA_PIC_THEMES.length]; ns = meaMix(seed, meaSeq(1, 8)); rows = th[1].map(function (r, j) { return [r[0], ns[j], r[1]]; }); noun = ""; }
+      else { th = MEA_BAR_THEMES[seed % MEA_BAR_THEMES.length]; ns = meaMix(seed, meaSeq(1, 8)); rows = th[1].map(function (r, j) { return [r, ns[j], MEA_NB_COL[(seed + j) % MEA_NB_COL.length]]; }); noun = " " + th[2]; }
+      by = rows.slice().sort(function (x, y) { return x[1] - y[1]; }); a = by[by.length - 1]; b = by[0];
+      var nm = function (r) { return (kind === "pic" ? r[0].toLowerCase() : r[0]) + noun; };
+      var q = function (t, w) { return '<div style="margin:9px 0;">' + t + ' ' + MEA_BLANK(w) + '</div>'; };
+      if (v === "a") {
+        label = "read the " + (kind === "pic" ? "picture" : "bar") + " graph. Write each answer.";
+        qs = q("How many " + nm(rows[1]) + "?", 44) + q("Which has the most?", 90) + q("Which has the fewest?", 90) + q("How many more " + nm(a) + " than " + nm(b) + "?", 44);
+        cells.push(meaNbCell(meaGraph(kind, th[0], rows, kind === "pic" ? 300 : 260), "46%"));
+        cells.push('      <div class="mea-cell" style="width:50%;font-size:15px;font-weight:700;color:#1e293b;">' + qs + '</div>');
+        ans.push(rows[1][1], a[0], b[0], a[1] - b[1]);
+      } else {
+        label = (kind === "pic" ? "make the picture graph: draw 1 circle for each one counted." : "make the bar graph: color each bar up to its number.") + " Then answer.";
+        tbl = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;">' + rows.map(function (r) {
+          return '<tr><td style="border:1.5px solid #94a3b8;padding:4px 10px;">' + r[0] + '</td><td style="border:1.5px solid #94a3b8;padding:4px 10px;min-width:96px;">' + (has && has.tal ? meaTally(r[1], 24) : r[1]) + '</td></tr>'; }).join("") + '</table>';
+        cells.push('      <div class="mea-cell" style="width:44%;display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:700;color:#1e293b;">' + tbl + q(kind === "pic" ? "Which has the most?" : "Which has the fewest?", 80) + '</div>');
+        cells.push(meaNbCell(meaGraph(kind, th[0], rows, kind === "pic" ? 300 : 260, true), "50%"));
+        ans.push(rows.map(function (r) { return r[0] + " " + r[1]; }).join(", "), kind === "pic" ? a[0] : b[0]);
+      }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone
+  // gets both of its pages), then the learned kinds in turn by week. No Measuring / Graphs card with a picture → null, no page.
+  function meaWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it) return; var k = meaNbKind(it.subject, it.prompt); if (!k) return; if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known"; });
+    var learn = MEA_KINDS.filter(function (k) { return st[k] === "learn"; }), known = MEA_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {};
+    var add = function (k, v) { if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, "a"); });
+    if (learn.length === 1) add(learn[0], "b");
+    turn.forEach(function (k, i) { add(k, (n + i) % 2 ? "a" : "b"); });
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    learn.concat(turn).forEach(function (k) { if (k !== "pic" && k !== "bar") add(k, "c"); });   // room left: the same kind with real things
+    return { learn: learn, known: known, boxes: picks.map(function (p, i) { return meaNbBox(p[0], p[1], n * 97 + i * 13 + MEA_KINDS.indexOf(p[0]), st); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function meaNbBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="mea-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  var MEA_BODY = '<div class="body" style="gap:12px;justify-content:space-evenly;">\n';
+  function meaJuPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Measure and Graphs — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Measure and Graphs", "look · measure · count · draw", "Week " + weekNum, weekDates, "📏 How long? How many?") + '\n' + MEA_BODY +
+      meaNbBody(w, ["var(--ju-deep)", "var(--ju-light)"]) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function meaLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Measure and Graphs — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · Measure and Graphs", "Measure and Graphs", "look · measure · count · draw", "Week " + wn, weekDates, "📏 How long? How many?") + '\n' + MEA_BODY +
+      meaNbBody(w, ["var(--lu-mid)", "var(--lu-mid)"]) + '</div>\n' + luFooter("Howe Academy · Lucy Howe · Measure and Graphs", weekDates) + '\n</div>';
+  }
+  function meaLbPage(o, w) {
+    return lbPage("Measure and Graphs — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Measure and Graphs", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + meaNbBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Measure and Graphs", "Week " + o.wn]);
+  }
+  function meaLbGuide(w) {
+    return ["📏", "Measure and graphs — only the kinds of question on the Measuring and Graphs drill cards (Units ▸ Measure and Graphs Path), with new numbers each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
+  }
+  // NB_MEASUREPATH_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -2917,6 +3130,7 @@
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
+    var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
@@ -12506,6 +12720,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mcoin = mnWeek(ctx, days, dates, weekDates, "lucy", wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
+    var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -13243,6 +13458,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
+    var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV

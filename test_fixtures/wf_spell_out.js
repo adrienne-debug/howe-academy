@@ -53,4 +53,4 @@ function out(s) {
   }
   return s;
 }
-module.exports = { out, controlChain: "2026-12-23w" };
+module.exports = { out, controlChain: "2026-12-23k" };
