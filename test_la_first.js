@@ -108,7 +108,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
   ok(J(md.kidz) === z0 && J(w.G.unitStudies.language_arts) === la0 && !w.G.writes.some(x => /kidz|language_arts/.test(x[1])), "an older kid on Language Arts: their cards, their unit and their place are not written"); }
 
 console.log("\n4. The drill card");
-ok(once(HTML, '||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Sentences and Words")&&_catMode==="flip"&&!!_vocabDef);') && once(OLDHTML, '||((cat==="Calendar"||cat==="Money"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);'), "the answer-card line: a Sentences and Words flip card with a back counts as an answer card, as a Clock card does");
+ok(once(HTML, '||cat==="Sentences and Words")&&_catMode==="flip"&&!!_vocabDef);') && /\|\|\(\(cat==="Calendar"\|\|[^\n;]*\|\|cat==="Sentences and Words"\)&&_catMode==="flip"/.test(HTML) && /\|\|\(\(cat==="Calendar"\|\|[^\n;]*\)&&_catMode==="flip"&&!!_vocabDef\);/.test(OLDHTML) && OLDHTML.indexOf("Sentences and Words") < 0, "the answer-card line: a Sentences and Words flip card with a back counts as an answer card, as a Clock card does");
 ok(/\(\(_learnFlip\|\|cat==="Number Sense"[^)]*\)\?'the answer':'definition'\)/.test(HTML) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"[^)]*\)\?_backText:/.test(HTML), "…so its hint says “tap to see the answer” and its back shows plain (those lines untouched)");
 ok(!/const _ruleStyle=[^\n]*Sentences and Words/.test(HTML), "it is not a rule card (no “Why is this capitalized?” line over it)");
 
