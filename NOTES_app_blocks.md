@@ -2392,6 +2392,26 @@ How-to and the two hook-up rows are assigned from inside it.
 - Not done: Lucy's Science and Spelling decks (their own PRs); no notebook change (her notebook already reads the Sight Words
   deck; nothing prints from Vocabulary); Burris / DeWalt not synced; the Dolch path is not offered to her automatically after.
 
+## SCISTART
+
+🌱 Science Starters (index.html, right after CLOCKPATH_END; Andrew's "go on all" 2026-12-23 on the 1st–2nd readiness list).
+One starter unit, `science_starters`, six stages, one **Science** flip deck (81 cards):
+1 Plants · 2 Weather & seasons · 3 My body · 4 Earth & sky · 5 Animal groups · 6 Push, pull & matter.
+
+- The block sets everything itself and shares no line with another feature: `STARTER_UNITS[SCI_UNIT_ID]=sciUnitRecord`,
+  `STARTER_HOWTO.Science` (only when none is set) and `UA_ATTACH[SCI_UNIT_ID]` (Lucy's hook-up row, read only in the Howe family).
+- **Lucy's 44 loose science words are the seed list.** `SCI_SEED` = her built-in list (`MAST_LUCY_BANK.Science`) with the backs
+  her cards show (`MAST_VOCAB_DEFS`), letter for letter; the deck key is hers. So her cards are never moved or written. Stages
+  4–6 hold only her words for now. She joins through the hook-up (UNITATTACH: enrolled, the stage marker, the eight new Plants
+  cards on her list, their backs — never a card). A stage she already has on the ladder is passed over (§ STAGEDONE).
+- A card is a bare seed word or `[name, back]`. Every card is one small word, never a question: the notebook's unit block
+  prints card names in its boxes and games (sort, compare, word search), and a question reads badly there (tried 2026-12-23).
+  `SCI_PIC` = older emoji only, so an older tablet can draw them.
+- Notebook: `nbInsert` is left on, so the unit's block prints on the Unit Studies page (UNITPACK, UNITDO, UNITGAME). Three
+  activity sheets (`_sciActs`): grow a seed, weather watch, my body.
+- Don't rename the deck, a seed word or a seed back: `test_science_starters.js` holds them equal to her list.
+- Take-out fixture: `test_fixtures/science_starters_out.js` (cuts the block).
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
