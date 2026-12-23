@@ -13,7 +13,8 @@
 //   6. the fixture: test_fixtures/story_words_out.js takes STORYWORDS out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
+const NBSRC = require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/story_words_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
