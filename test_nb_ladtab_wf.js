@@ -10,7 +10,8 @@
 //  (e) Google Chrome headless: the writing areas measure on the real page, even while that page is hidden
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const IX = rd("index.html"), NBS = rd("notebooks.js"), READ = JSON.parse(rd("ladders/read_and_answer.json"));
+// 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
+const IX = rd("index.html"), NBS = require("./test_fixtures/read_wait_out.js").nb(rd("notebooks.js")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) { pass++; console.log("  ✓ " + n); } else { fail++; console.log("  ✗ " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const KIDNAMES = /\b(lincoln|ellis|lucy|julian|caleb|taylor|makenzie|andrew|adrienne|howe|dewalt|burris)\b/i;

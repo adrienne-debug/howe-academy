@@ -10,7 +10,8 @@
 //  (f) page fit in Google Chrome headless: every page of the guide 11in and unclipped, none that fit before overflows now
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), READ = JSON.parse(rd("ladders/read_and_answer.json"));
+// 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
+const SRC = require("./test_fixtures/read_wait_out.js").nb(rd("notebooks.js")), READ = JSON.parse(rd("ladders/read_and_answer.json"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const clone = (o) => JSON.parse(JSON.stringify(o));
