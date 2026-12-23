@@ -12439,9 +12439,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   var LTP_CSS = "\n  /* LU_TEAMPLAY — Letter Team Play */\n" +
     "  .ltp-body { gap:8px; }\n" +
     "  .ltp-mine { flex-shrink:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:800; color:var(--lu-dark); }\n" +
-    "  .ltp-chip { font-size:15px; font-weight:800; color:var(--lu-dark); background:{{lu:whiteName}}; border:1.5px solid var(--lu-light); border-radius:8px; padding:0 8px; }\n" +
+    "  .ltp-chip { font-size:15px; font-weight:800; color:var(--lu-dark); background:var(--white); border:1.5px solid var(--lu-light); border-radius:8px; padding:0 8px; }\n" +
     "  .ltp-chip.new { background:var(--lu-pale); border-color:var(--lu-mid); }\n" +
-    "  .ltp-box { flex-shrink:0; background:{{lu:whiteName}}; border:2px solid var(--lu-light); border-radius:12px; padding:7px 14px 9px; }\n" +
+    "  .ltp-box { flex-shrink:0; background:var(--white); border:2px solid var(--lu-light); border-radius:12px; padding:7px 14px 9px; }\n" +
     "  .ltp-box.own { flex:1 1 auto; min-height:96px; display:flex; flex-direction:column; }\n" +
     "  .ltp-h { font-size:13.5px; font-weight:800; color:var(--lu-dark); margin-bottom:5px; }\n" +
     "  .ltp-h span { font-weight:600; color:var(--ink); }\n" +
@@ -13314,9 +13314,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
-    var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
+    var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -13338,8 +13338,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
-    if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
+    if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };

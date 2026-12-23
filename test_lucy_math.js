@@ -273,7 +273,7 @@ ok(/\.lm-top \{/.test(lo.student) && !/\.lm-top \{/.test(gen(NODATA.plain).stude
       for (const part of ["student", "parent"]) {
         const res = await run(out[part].replace(/<link[^>]*fonts\.googleapis[^>]*>/g, ""));
         if (!res) { ok(false, label + " (" + part + "): measured", "no result"); continue; }
-        const bad = res.filter(p => p.bad.length), want = res.filter(p => /Daily Page|End of Week|Weekly Overview|Teaching Companion/.test(p.lab));
+        const bad = res.filter(p => p.bad.length), want = res.filter(p => /Daily Page|End of Week|Weekly Overview|Teaching Companion/.test(p.lab) && !/Letter Team Play/.test(p.lab));   // LU_TEAMPLAY (2026-12-23): the weekly Letter Team Play page and its answers page are measured by test_lu_teamplay.js (and by "nothing clips" here), not counted here
         ok(!bad.length && want.length === (part === "student" ? 7 : 1), label + " (" + part + "): nothing clips — " +
           want.map(p => p.lab.replace(/ — .*/, "").replace("Daily Page", p.lab.split("— ")[1] ? p.lab.split("— ")[1].slice(0, 3) : "") + (p.info.card ? " card " + p.info.card + "px" : "") + (p.info.col0 ? " cols " + p.info.col0 + " " + p.info.col1 : "")).join(" · "),
           bad.map(p => p.lab + ": " + p.bad.join(", ")).join("; "));
