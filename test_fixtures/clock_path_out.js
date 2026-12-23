@@ -29,6 +29,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./story_words_out.js").out(s);   // 📖 STORYWORDS (2026-12-23) is newer: taken out first (it added to the answer-card line and sits right above this block)
   if (s.indexOf("// CLOCKPATH_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
     const now = INDEX[i][0], before = INDEX[i][1], at = s.indexOf(now);
