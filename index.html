@@ -5825,6 +5825,7 @@ function initFb() {
       try{HA_LS.setItem("ha_nb_personal",JSON.stringify(notebookPersonal));}catch(e){}
       if(tab==="notebook"){const el=document.getElementById("content");if(el&&!document.activeElement?.id?.startsWith("nbp-"))renderNotebook(el);}
     });
+    if(typeof rfListen==="function") rfListen();   // 📖 READFLOW: the family's reading flow (settings/readFlow) arrives with the rest
     db.ref("notebookSettings").on("value",s=>{
       notebookSettings=s.val()||{};
       try{HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings));}catch(e){}
@@ -67585,6 +67586,312 @@ saAfterDrill=function(kid){ const n=ufAfter0(kid); try{ ufAfterDrill(kid); }catc
 const ufMomDay0=saMomDayHtml;
 saMomDayHtml=function(){ return ufMomDay0()+ufMomDayHtml(); };
 // UNITFEED_END
+// READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
+// 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
+// "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
+// Families, Sight Words, Blends, Syllables) was its own unit: inside one, the next stage starts by itself (STAGEAUTO), but nothing
+// started the NEXT PATH — a child who finished letter sounds sat there until Mom added Word Families on the Units tab.
+//  • The suggested flow (RF_STEPS; each step = start one path at a stage once another path has got far enough):
+//      Word Families when Letter sounds is mostly passed off → Sight Words when the first families are half passed off →
+//      the letter-team stage (the Letters Path's own next stage, sh th ch) HELD until the short o, e, u families are passed off →
+//      Blends when the short families are all passed off → Syllables when Blends with r is passed off.
+//  • When: right after a drill's scores are saved (in front of STAGEAUTO's own step). A due step is claimed with ONE transaction on
+//    notebookSettings/<kid>/readFlow/lastAt (empty or another day → now), so two devices can't both start it and only one new path
+//    starts for a child in a day. Then the start is the Units tab's own (_ustApply + _ustWrite: the child's first cards of that
+//    stage, the deck settings, kidStage + enrolled); a starter unit the family has not added is added first, create-only, the
+//    way ＋ Add to our family does. The kidStage record carries autoAt, so Mom's Day says "started by itself" for 3 days.
+//  • Not too much at once: no new path starts while RF_CAP (8) or more reading cards are still being learned.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, a path the child is already in, a deck the
+//    child has any card in, a unit with its own hook-up step. A child placed PAST a step's waiting point (a 2nd grader started at
+//    silent e) is not given the earlier paths. A child with a book hook-up on a reading path (🔗) follows the book: the flow is
+//    off for that child until Mom turns it on.
+//  • The editor: 📖 Reading path card on the Notebook tab, Mom only. "For the whole family" edits ONE flow every child follows
+//    (settings/readFlow); "Just for <child>" puts that child's own changes on top (notebookSettings/<kid>/readFlow). Per step:
+//    on/off, the stage the path starts at, what it waits for (path, stage, how far), and its place in the order; plus the
+//    card limit, the main switch, and a way back. Only what differs from the layer underneath is stored; every tap is one
+//    targeted set / remove / multi-path update of those fields, through db only when db && !_dryRun().
+//  • Mom's Day ▸ 📅 Heads-up: what is ready to start, what starts soon, and what the flow is holding. Reads only.
+const RF_STEPS=[
+  {key:"wf",deck:"Word Families",stage:1,after:{deck:"Letters",stage:3,level:"most"}},
+  {key:"sw",deck:"Sight Words",stage:1,after:{deck:"Word Families",stage:1,level:"half"}},
+  {key:"lt",deck:"Letters",stage:4,gate:true,after:{deck:"Word Families",stage:2,level:"done"}},   // a hold on the Letters Path's own next stage
+  {key:"bl",deck:"Blends",stage:1,after:{deck:"Word Families",stage:3,level:"done"}},
+  {key:"sy",deck:"Syllables",stage:1,after:{deck:"Blends",stage:3,level:"done"}}
+];
+const RF_LEVELS=[["start","has started",0],["half","is half passed off",0.5],["most","is mostly passed off",0.75],["done","is all passed off",1]];
+const RF_CAP=8, RF_CAPS=[4,6,8,12,0], RF_SOON=3, RF_FIELDS=["off","stage","aDeck","aStage","aLevel","ord"];
+let rfFam={}, rfFamReady=false, _rfListening=false, rfScope="fam";
+try{ const _rf=HA_LS.getItem("ha_readflow"); if(_rf) rfFam=JSON.parse(_rf)||{}; }catch(e){}
+function _rfId(v){ return typeof v==="string"&&!!v&&!/[.#$\[\]\/]/.test(v); }   // safe as one database key
+// The family's flow arrives with the app's other settings (one hook line where the listeners start); a drill save asks again in case.
+function rfListen(){
+  if(_rfListening||typeof db==="undefined"||!db) return; _rfListening=true;
+  try{ db.ref("settings/readFlow").on("value",function(s){ const v=s.val(); rfFam=(v&&typeof v==="object")?v:{}; rfFamReady=true;
+      try{ HA_LS.setItem("ha_readflow",JSON.stringify(rfFam)); }catch(e){}
+      try{ if(typeof tab!=="undefined"&&tab==="notebook"&&typeof momHere==="function"&&momHere()){ const el=document.getElementById("content"); if(el&&!(document.activeElement&&document.activeElement.tagName==="SELECT")) keepScroll("#rf-card",function(){ renderNotebook(el); }); } }catch(e){}
+    },function(){ rfFamReady=true; }); }catch(e){ rfFamReady=true; }
+}
+// One reading path, found by the deck its FIRST stage fills (no unit is named here): the family's copy, else the code's record.
+let _rfCode={}, _rfIds=null;
+function rfUnit(deck){
+  if(!_rfIds){ _rfIds={}; Object.keys(STARTER_UNITS).forEach(function(k){ try{ const c=STARTER_UNITS[k](); if(!c||c._shell||!c.stages) return; _rfCode[k]=c;
+      _ustCards(c,1).forEach(function(x){ if(_rfIds[x._dk]==null) _rfIds[x._dk]=k; }); }catch(e){} }); }
+  const id=_rfIds[deck]||null; if(!id) return null;
+  const code=_rfCode[id]||null, fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=fam||code; if(!src) return null;
+  return {id:id,code:code,fam:fam,src:src,name:String(src.title||id).replace(/ Path$/,""),emoji:src.emoji||"\u{1F4D8}"};
+}
+function rfDecks(){ const out=[]; RF_STEPS.forEach(function(s){ [s.after.deck,s.deck].forEach(function(d){ if(out.indexOf(d)<0) out.push(d); }); }); return out; }
+function rfStages(un){ return un?_ustStagesWithCards(un.src):[]; }
+function rfStageLabel(un,n){ const sd=un&&_ustStageDef(un.src,n); return (sd&&sd.label)||("Stage "+n); }
+function rfSaved(kid){ const s=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid]||{}).readFlow; return (s&&typeof s==="object")?s:{}; }
+function rfItems(kid){ const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, a=all&&all[kid]; return Array.isArray(a)?a:(a&&typeof a==="object"?Object.values(a):[]); }
+// PURE: the steps, with each layer's saved changes put on top in turn (the family's, then the child's). A bad value is passed over.
+function rfBuild(layers){
+  const decks=rfDecks();
+  const out=RF_STEPS.map(function(d,i){
+    const st={key:d.key,deck:d.deck,gate:!!d.gate,off:false,stage:d.stage,after:{deck:d.after.deck,stage:d.after.stage,level:d.after.level},ord:i,i:i};
+    (layers||[]).forEach(function(L){ const e=L&&typeof L==="object"&&L[d.key]; if(!e||typeof e!=="object") return;
+      if(e.off===true||e.off===false) st.off=e.off;
+      if(!d.gate&&Number.isInteger(e.stage)&&_ustCards((rfUnit(d.deck)||{src:{}}).src,e.stage).length) st.stage=e.stage;
+      if(typeof e.aDeck==="string"&&e.aDeck!==d.deck&&decks.indexOf(e.aDeck)>=0&&e.aDeck!==st.after.deck){ const s1=rfStages(rfUnit(e.aDeck))[0]; if(s1){ st.after.deck=e.aDeck; st.after.stage=s1.n; } }
+      if(Number.isInteger(e.aStage)&&_ustCards((rfUnit(st.after.deck)||{src:{}}).src,e.aStage).length) st.after.stage=e.aStage;
+      if(RF_LEVELS.some(function(l){ return l[0]===e.aLevel; })) st.after.level=e.aLevel;
+      if(typeof e.ord==="number"&&isFinite(e.ord)) st.ord=e.ord;
+    });
+    return st;
+  });
+  return out.sort(function(a,b){ return (a.ord-b.ord)||(a.i-b.i); });
+}
+function rfLayers(kid,scope){ const f=rfFam&&rfFam.steps, k=rfSaved(kid).steps; return scope==="none"?[]:scope==="fam"?[f]:[f,k]; }
+function rfSteps(kid,scope){ return rfBuild(rfLayers(kid,scope||"kid")); }
+function rfCapOf(kid,scope){ const ok=function(v){ return typeof v==="number"&&RF_CAPS.indexOf(v)>=0; }; const k=rfSaved(kid).cap, f=rfFam&&rfFam.cap;
+  if(scope!=="fam"&&scope!=="none"&&ok(k)) return k; if(scope!=="none"&&ok(f)) return f; return RF_CAP; }
+// A child with a book hook-up (🔗) on one of the reading paths follows the book.
+function rfOwnBook(kid){ return rfDecks().some(function(d){ const un=rfUnit(d); try{ return !!(un&&typeof uaSpec==="function"&&uaSpec(un.src,kid)); }catch(e){ return false; } }); }
+function rfFamOn(){ return !(rfFam&&rfFam.off===true); }
+function rfOn(kid){ const s=rfSaved(kid); if(s.on===true) return true; if(s.on===false) return false; return rfFamOn()&&!rfOwnBook(kid); }
+// Has the path a step waits for got far enough? {state: "met" | "wait" | "past" (the child was placed beyond it) | "out" (not in that path)}
+function rfTrig(kid,a){
+  const un=rfUnit(a.deck), u=un&&un.fam, ks=u&&(u.kidStage||{})[kid];
+  if(!u||!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return {state:"out"};
+  const at=Number(ks.stage), lv=RF_LEVELS.find(function(l){ return l[0]===a.level; })||RF_LEVELS[3];
+  if(at<a.stage) return {state:"wait",before:true};
+  if(at>a.stage){
+    const want={}; _ustCards(u,a.stage).forEach(function(c){ if(!(((u.decks||[]).find(function(d){ return d&&d.key===c._dk; }))||{}).side) want[c._dk+"\u0001"+c.name]=1; });
+    const has=rfItems(kid).some(function(i){ return i&&want[i.subject+"\u0001"+i.prompt]&&i.status!=="introduction"&&i.status!=="parked"; });
+    return {state:has?"met":"past"};
+  }
+  const st=unitStageStatus(u,kid); if(!st) return {state:"out"};
+  const full=st.need||st.total||0, need=lv[2]>=1?full:Math.ceil(lv[2]*full), ok=lv[2]>=1?!!st.ready:(st.on>=need);
+  return {state:ok?"met":"wait",on:st.on||0,need:need};
+}
+// Will a step that is switched on still bring this child into that path?
+function rfBrings(kid,deck,steps){ return steps.some(function(s){ if(s.gate||s.off||s.deck!==deck) return false; const k=rfLook(kid,s,steps).kind; return k==="due"||k==="wait"||k==="out"; }); }
+// PURE-ish (reads the loaded units and drills): where one step stands for one child.
+function rfLook(kid,s,steps){
+  const un=rfUnit(s.deck); if(!un) return {kind:"none"};
+  const u=un.fam, ks=u&&(u.kidStage||{})[kid], inIt=!!(u&&((u.enrolled||{})[kid]||ks));
+  if(s.gate){
+    if(!inIt) return {kind:"notin"};
+    if(Number(ks&&ks.stage)>=s.stage) return {kind:"in",stage:Number(ks.stage)};
+    if(s.off) return {kind:"off"};
+    const t=rfTrig(kid,s.after);
+    if(t.state==="wait"||(t.state==="out"&&rfBrings(kid,s.after.deck,steps||[]))) return {kind:"held",t:t};
+    return {kind:"open",t:t};
+  }
+  if(inIt) return {kind:"in",stage:Number(ks&&ks.stage)||0};
+  if(s.off) return {kind:"off"};
+  try{ if((typeof uaSpec==="function"&&uaSpec(un.src,kid))||(u&&typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))) return {kind:"own"}; }catch(e){ return {kind:"own"}; }
+  const cards=_ustCards(un.src,s.stage); if(!cards.length) return {kind:"none"};
+  const decks=cards.map(function(c){ return c._dk; }); if(rfItems(kid).some(function(i){ return i&&decks.indexOf(i.subject)>=0; })) return {kind:"has"};
+  const t=rfTrig(kid,s.after);
+  return {kind:t.state==="met"?"due":t.state,t:t};
+}
+function rfLearning(kid){ const dk={}; rfDecks().forEach(function(d){ const un=rfUnit(d); ((un&&un.src.decks)||[]).forEach(function(x){ if(x&&x.key) dk[x.key]=1; }); });
+  return rfItems(kid).filter(function(i){ return i&&i.status==="introduction"&&dk[i.subject]; }).length; }
+function rfOtherAt(kid){ const o=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid]||{}).unitFeed; return (o&&typeof o==="object"&&Number(o.lastAt))||0; }   // another starter's unit today (the weekly unit feed) counts too
+function rfSameDay(a,b){ return !!a&&new Date(Number(a)).toDateString()===new Date(Number(b)).toDateString(); }
+// The step that is due for this child, and what (if anything) makes it wait: {step, hold: "" | "cap" | "day", learning, cap}. null = none.
+function rfNext(kid,now){
+  if(!kid||!rfOn(kid)) return null;
+  const steps=rfSteps(kid), s=steps.find(function(x){ return !x.gate&&rfLook(kid,x,steps).kind==="due"; }); if(!s) return null;
+  const cap=rfCapOf(kid), n=rfLearning(kid);
+  return {step:s,hold:(cap>0&&n>=cap)?"cap":(rfSameDay(rfSaved(kid).lastAt,now)||rfSameDay(rfOtherAt(kid),now))?"day":"",learning:n,cap:cap};
+}
+// Is the flow holding this row's next stage (the letter-team stage)? → the step, else null.
+function rfHolds(u,kid){
+  if(!u||!kid||!rfOn(kid)) return null;
+  const steps=rfSteps(kid), s=steps.find(function(x){ const un=x.gate&&rfUnit(x.deck); return !!(un&&un.id===u.id); }); if(!s) return null;
+  if(rfLook(kid,s,steps).kind!=="held") return null;
+  const st=unitStageStatus(u,kid); return (st&&st.next&&Number(st.next.n)===s.stage)?s:null;
+}
+// By itself: after a drill's scores are saved. true = a claim was sent (the start follows it).
+function rfAfterDrill(kid){
+  rfListen();
+  if(!kid||!_rfId(kid)||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true||!rfFamReady) return false;   // the units, the drills AND the family's flow have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  const now=Date.now(), n=rfNext(kid,now); if(!n||n.hold) return false;
+  const key=n.step.key;
+  try{ if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.readFlow||typeof ns.readFlow!=="object") ns.readFlow={}; ns.readFlow.lastAt=now; }catch(e){}   // at once, so nothing else starts a unit for this child in the same drill save
+  db.ref("notebookSettings/"+kid+"/readFlow/lastAt").transaction(function(cur){ return rfSameDay(cur,now)?undefined:now; })
+    .then(function(r){ if(r&&r.committed) rfGo(kid,key,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the Units tab's own Start for that path at that stage, with nothing marked as known.
+function rfGo(kid,key,now){
+  const steps=rfSteps(kid), s=steps.find(function(x){ return x.key===key; }); if(!s||s.gate||rfLook(kid,s,steps).kind!=="due") return;
+  const un=rfUnit(s.deck), id=un.id;
+  const enroll=function(){
+    const u=unitStudies[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return;
+    const w=_ustApply(u,kid,s.stage,"","",""); if(!w) return;
+    const rec={stage:s.stage,knows:"",subject:"",map:"",ts:now,autoAt:now,flow:true};
+    _ustWrite(id,kid,w,rec);
+    if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+    if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+    try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+un.name+" started"); }catch(e){}
+  };
+  if(un.fam){ enroll(); return; }
+  const mk=STARTER_UNITS[id], nu=mk&&mk(); if(!nu||nu._shell) return; nu.addedTs=now;
+  // Only ever creates the unit — if the family already has it (another device), theirs stands.
+  db.ref("unitStudies/"+id).transaction(function(cur){ return cur?undefined:(typeof haUnitOut==="function"?haUnitOut(nu):nu); })
+    .then(function(r){ if(r&&r.committed&&!unitStudies[id]) unitStudies[id]=nu; enroll(); }).catch(function(){});
+}
+function rfWaitWords(s){ const un=rfUnit(s.after.deck), lv=RF_LEVELS.find(function(l){ return l[0]===s.after.level; })||RF_LEVELS[3]; return (un?un.name:s.after.deck)+" \u00B7 "+rfStageLabel(un,s.after.stage)+" "+lv[1]; }
+function rfStepName(s){ const un=rfUnit(s.deck); return un?(s.gate?rfStageLabel(un,s.stage):un.name):s.deck; }
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function rfMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    if(!rfOn(kid)) return; const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 ', steps=rfSteps(kid), n=rfNext(kid,now);
+    if(n){ const nm=utsEsc(rfStepName(n.step));
+      lines.push(who+nm+(n.hold==="cap"?' is ready to start. It waits while '+n.learning+' reading cards are still being learned (the limit is '+n.cap+').':n.hold==="day"?' starts tomorrow. Only one new path starts in a day.':' starts after the next drill.')); }
+    else { const s=steps.find(function(x){ if(x.gate) return false; const L=rfLook(kid,x,steps); return L.kind==="wait"&&!L.t.before&&(L.t.need-L.t.on)<=RF_SOON; });
+      if(s){ const L=rfLook(kid,s,steps), left=L.t.need-L.t.on; lines.push(who+utsEsc(rfStepName(s))+' starts soon ('+(left===1?'1 more card':left+' more cards')+' of '+utsEsc(rfStageLabel(rfUnit(s.after.deck),s.after.stage))+' to pass off).'); } }
+    steps.forEach(function(x){ if(!x.gate) return; const un=rfUnit(x.deck), u=un&&un.fam; if(!u||!rfHolds(u,kid)) return;
+      const st=unitStageStatus(u,kid); if(st&&st.ready) lines.push(who+utsEsc(rfStepName(x))+' waits until '+utsEsc(rfWaitWords(x))+'.'); });
+  });
+  if(!lines.length) return "";
+  return '<div id="rf-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:4px">\u{1F4D6} Reading path</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">Change the order, or turn it off, on the Notebook tab under \u{1F4D6} Reading path.</div></div>';
+}
+// ── the editor ──
+function rfRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#rf-card",function(){ renderNotebook(el); }); } }catch(e){} }
+function rfScopeSet(v){ rfScope=(v==="kid")?"kid":"fam"; rfRepaint(); }
+// The one writer. paths = {"<field path under the layer's readFlow>": value | null}; ONE targeted update of just those fields.
+function rfSave(scope,kid,paths){
+  const root=scope==="fam"?"settings/readFlow":"notebookSettings/"+kid+"/readFlow";
+  let o; if(scope==="fam") o=rfFam=(rfFam&&typeof rfFam==="object")?rfFam:{};
+  else { if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.readFlow||typeof ns.readFlow!=="object") ns.readFlow={}; o=ns.readFlow; }
+  Object.keys(paths).forEach(function(p){ const parts=p.split("/"); let t=o; for(let i=0;i<parts.length-1;i++){ if(!t[parts[i]]||typeof t[parts[i]]!=="object") t[parts[i]]={}; t=t[parts[i]]; }
+    if(paths[p]===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=paths[p]; });
+  try{ if(scope==="fam") HA_LS.setItem("ha_readflow",JSON.stringify(rfFam)); else HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref(root).update(paths); }catch(e){}
+  rfRepaint();
+}
+// A tap or a pick in the editor. what: on · cap · off · stage · aDeck · aStage · aLevel · up · down · reset
+function rfEdit(kid,what,key,val){
+  if(!momHere()||!_rfId(kid)) return;
+  const scope=rfScope==="kid"?"kid":"fam", under=scope==="fam"?"none":"fam";
+  if(what==="on"){
+    if(scope==="fam"){ rfSave("fam",kid,{off:rfFamOn()?true:null}); return; }
+    const want=!rfOn(kid), base=rfFamOn()&&!rfOwnBook(kid); rfSave("kid",kid,{on:want===base?null:want}); return; }
+  if(what==="cap"){ const v=Number(val); if(RF_CAPS.indexOf(v)<0) return; rfSave(scope,kid,{cap:v===rfCapOf(kid,under)?null:v}); return; }
+  if(what==="reset"){ rfSave(scope,kid,{steps:null,cap:null}); return; }
+  const here=rfSteps(kid,scope), low=rfSteps(kid,under), s=here.find(function(x){ return x.key===key; }), b=low.find(function(x){ return x.key===key; }); if(!s||!b) return;
+  const P="steps/"+key+"/", set=function(f,v,bv){ const o={}; o[P+f]=(v===bv)?null:v; rfSave(scope,kid,o); };
+  if(what==="off"){ set("off",!s.off,b.off); return; }
+  if(what==="stage"){ const v=Number(val); if(s.gate||!_ustCards((rfUnit(s.deck)||{src:{}}).src,v).length) return; set("stage",v,b.stage); return; }
+  if(what==="aDeck"){ const v=String(val), s1=rfStages(rfUnit(v))[0]; if(v===s.deck||rfDecks().indexOf(v)<0||!s1) return;
+    const o={}, same=(v===b.after.deck&&s1.n===b.after.stage); o[P+"aDeck"]=same?null:v; o[P+"aStage"]=same?null:s1.n; rfSave(scope,kid,o); return; }
+  if(what==="aStage"){ const v=Number(val); if(!_ustCards((rfUnit(s.after.deck)||{src:{}}).src,v).length) return;
+    const o={}; if(s.after.deck===b.after.deck) o[P+"aStage"]=(v===b.after.stage)?null:v; else { o[P+"aDeck"]=s.after.deck; o[P+"aStage"]=v; } rfSave(scope,kid,o); return; }
+  if(what==="aLevel"){ const v=String(val); if(!RF_LEVELS.some(function(l){ return l[0]===v; })) return; set("aLevel",v,b.after.level); return; }
+  if(what==="up"||what==="down"){
+    const keys=here.map(function(x){ return x.key; }), i=keys.indexOf(key), j=what==="up"?i-1:i+1; if(j<0||j>=keys.length) return;
+    keys[i]=keys[j]; keys[j]=key;
+    // the order underneath this layer, were this layer's own order taken away
+    const lowKeys=low.map(function(x){ return x.key; }), same=keys.join()===lowKeys.join(), o={};
+    keys.forEach(function(k,n){ o["steps/"+k+"/ord"]=same?null:n; }); rfSave(scope,kid,o); return; }
+}
+function rfLookWords(kid,s,L){
+  const un=rfUnit(s.deck), nm=cap(kid);
+  switch(L.kind){
+    case "in": return ["#15803d",s.gate?"\u2713 Started":"\u2713 "+nm+" is on it"+(L.stage?" (Stage "+L.stage+" \u00B7 "+rfStageLabel(un,L.stage)+")":"")];
+    case "notin": return ["#6b7280",nm+" is not on the "+(un?un.name:"")+" Path yet"];
+    case "off": return ["#6b7280","Off"];
+    case "own": return ["#6b7280",nm+" has a hook-up for this on the Units tab, so it is left alone"];
+    case "has": return ["#6b7280",nm+" already has cards in this deck, so it is left alone"];
+    case "due": return ["#1d4ed8","Ready. It starts after the next drill"];
+    case "wait": return ["#92400e",L.t.before?"Waiting. "+nm+" is not at "+rfStageLabel(rfUnit(s.after.deck),s.after.stage)+" yet":"Waiting. "+L.t.on+" of "+L.t.need+" passed off"];
+    case "past": return ["#92400e",nm+" was placed past this point, so it does not start by itself. Pick another point, or start it on the Units tab"];
+    case "out": return ["#92400e","Waiting for "+((rfUnit(s.after.deck)||{}).name||s.after.deck)+" to start"];
+    case "held": return ["#92400e","Holding it until then"];
+    case "open": return ["#15803d","Not holding. It starts when "+nm+" is ready"];
+    default: return ["#6b7280","Not in this app yet"];
+  }
+}
+// The card on the Notebook tab (Mom only): shown for a child who is on a reading path, or who has a saved flow of their own.
+function rfCardHtml(kid){
+  if(!momHere()||!_rfId(kid)) return "";
+  const inAny=rfDecks().some(function(d){ const un=rfUnit(d), u=un&&un.fam; return !!(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])); });
+  if(!inAny&&!Object.keys(rfSaved(kid)).some(function(k){ return k!=="lastAt"; })) return "";
+  const e=utsEsc, nm=e(cap(kid)), fam=rfScope!=="kid", scope=fam?"fam":"kid", steps=rfSteps(kid,scope), live=rfSteps(kid), on=fam?rfFamOn():rfOn(kid), own=rfOwnBook(kid);
+  const kidEdits=rfSaved(kid).steps&&typeof rfSaved(kid).steps==="object"?rfSaved(kid).steps:{}, hasKid=Object.keys(kidEdits).length>0||rfSaved(kid).cap!=null;
+  const hasFam=!!(rfFam&&((rfFam.steps&&Object.keys(rfFam.steps).length)||rfFam.cap!=null));
+  const sw=function(isOn,click){ return '<button onclick="'+click+'" title="'+(isOn?'On. Tap to turn off':'Off. Tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(isOn?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(isOn?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>'; };
+  const SEL="padding:4px 6px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:11.5px;font-family:'DM Sans',sans-serif;max-width:100%";
+  const sel=function(what,key,opts,cur){ return '<select style="'+SEL+'" onchange="rfEdit(\''+e(kid)+'\',\''+what+'\',\''+key+'\',this.value)">'+opts.map(function(o){ return '<option value="'+e(o[0])+'"'+(String(o[0])===String(cur)?' selected':'')+'>'+e(o[1])+'</option>'; }).join("")+'</select>'; };
+  const tabBtn=function(v,label){ const a=(v==="fam")===fam; return '<button onclick="rfScopeSet(\''+v+'\')" style="padding:5px 11px;border-radius:9px;border:1.5px solid '+(a?'#1d4ed8':'var(--border)')+';background:'+(a?'#1d4ed8':'#fff')+';color:'+(a?'#fff':'#374151')+';font-size:11.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>'; };
+  const mini=function(click,label,dis){ return '<button '+(dis?'disabled ':'')+'onclick="'+click+'" style="width:26px;height:24px;border-radius:7px;border:1.5px solid var(--border);background:#fff;color:#374151;font-size:11px;cursor:'+(dis?'default':'pointer')+';opacity:'+(dis?'.35':'1')+';padding:0">'+label+'</button>'; };
+  const rows=steps.map(function(s,i){
+    const un=rfUnit(s.deck); if(!un) return "";
+    const lv=live.find(function(x){ return x.key===s.key; })||s, L=rfLook(kid,lv,live), W=rfLookWords(kid,lv,L);
+    const others=rfDecks().filter(function(d){ return d!==s.deck&&rfUnit(d); }).map(function(d){ return [d,rfUnit(d).name]; });
+    const aUn=rfUnit(s.after.deck), stg=function(u2){ return rfStages(u2).map(function(x){ return [x.n,x.label||("Stage "+x.n)]; }); };
+    const mine=!fam&&kidEdits[s.key]&&typeof kidEdits[s.key]==="object"&&Object.keys(kidEdits[s.key]).length>0;
+    return '<div style="padding:9px 0;border-top:1px solid var(--border);'+(s.off?'opacity:.6':'')+'">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+sw(!s.off,"rfEdit('"+e(kid)+"','off','"+s.key+"')")+
+        '<span style="flex:1;font-size:12.5px;font-weight:800;color:#1f2937">'+(i+1)+'. '+un.emoji+' '+e(s.gate?un.name+": "+rfStageLabel(un,s.stage):un.name)+(mine?' <span style="font-weight:700;font-size:9.5px;background:#dbeafe;color:#1e40af;padding:1px 7px;border-radius:20px;vertical-align:middle">'+nm+'’s own</span>':'')+'</span>'+
+        mini("rfEdit('"+e(kid)+"','up','"+s.key+"')","\u25B2",i===0)+mini("rfEdit('"+e(kid)+"','down','"+s.key+"')","\u25BC",i===steps.length-1)+'</div>'+
+      '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 0 42px;font-size:11.5px;color:#374151">'+
+        (s.gate?'<span>Waits until</span>':'<span>Starts at</span>'+sel("stage",s.key,stg(un),s.stage)+'<span>when</span>')+
+        sel("aDeck",s.key,others,s.after.deck)+sel("aStage",s.key,stg(aUn),s.after.stage)+sel("aLevel",s.key,RF_LEVELS.map(function(l){ return [l[0],l[1]]; }),s.after.level)+'</div>'+
+      '<div style="margin:4px 0 0 42px;font-size:11px;font-weight:700;color:'+W[0]+'">'+e(W[1])+'</div></div>';
+  }).join("");
+  const cap0=rfCapOf(kid,scope);
+  return '<div id="rf-card" style="margin-top:16px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:14px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">'+sw(on,"rfEdit('"+e(kid)+"','on')")+
+      '<div style="font-size:12px;font-weight:800;color:#1e40af">\u{1F4D6} Reading path <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#bfdbfe;color:#1e40af;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45">The reading paths start one after another by themselves, right after a drill is saved, when a child is ready for the next one. Mom’s Day tells you what is coming. A child already on a path keeps their place. Change anything here; it only changes what starts from now on.</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 2px">'+tabBtn("fam","For the whole family")+tabBtn("kid","Just for "+nm)+'</div>'+
+    '<div style="font-size:11px;color:#374151;line-height:1.45;margin-top:4px">'+(fam?'Every child follows this path.'+(hasKid?' '+nm+' has changes of their own on top of it.':''):'Changes here are for '+nm+' only and sit on top of the family’s path.')+
+      (fam?(on?'':' <b>The path is off for the whole family.</b>'):(on?'':' <b>The path is off for '+nm+'.</b>'+(own&&rfSaved(kid).on!==false?' '+nm+' has a book hook-up on a reading path and follows the book. Turn the switch on if you want this path too.':'')))+'</div>'+
+    rows+
+    '<div style="padding-top:9px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#374151"><span>Hold a new path while</span>'+
+      sel("cap","",RF_CAPS.map(function(c){ return [c,c?c+" or more":"any number of"]; }),cap0)+'<span>reading cards are still being learned. Only one new path starts in a day.</span></div>'+
+    ((fam?hasFam:hasKid)?'<div style="margin-top:8px"><button onclick="rfEdit(\''+e(kid)+'\',\'reset\')" style="padding:5px 11px;border-radius:9px;border:1.5px dashed var(--border);background:#fff;color:#374151;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u21BA '+(fam?'Back to the suggested path':'Back to the family’s path')+'</button></div>':'')+
+    ((typeof _dryRun==="function"&&_dryRun())?'<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run. Nothing is saved.</div>':'')+
+  '</div>';
+}
+// The hooks: each wraps a function that is already there, so no other block's lines change.
+let _rfHoldKid=null;
+const rfSaAfter0=saAfterDrill;
+saAfterDrill=function(kid){ try{ rfAfterDrill(kid); }catch(e){} _rfHoldKid=kid; try{ return rfSaAfter0(kid); } finally{ _rfHoldKid=null; } };
+const rfSaCan0=saCan;
+saCan=function(u,kid){ if(_rfHoldKid&&_rfHoldKid===kid){ let h=null; try{ h=rfHolds(u,kid); }catch(e){} if(h) return false; } return rfSaCan0(u,kid); };   // only while a drill save is moving stages on: the switch on the row stays
+const rfSaLook0=saLook;
+saLook=function(u,kid,now){ const L=rfSaLook0(u,kid,now); if(L&&(L.kind==="due"||L.kind==="soon")){ try{ if(rfHolds(u,kid)) return null; }catch(e){} } return L; };   // the 📖 box says it waits
+const rfSaMom0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=rfMomDayHtml(); }catch(e){} return rfSaMom0()+a; };
+const rfSaRow0=saRowHtml;
+saRowHtml=function(u,kid,isMom){ const base=rfSaRow0(u,kid,isMom); if(!base) return base; let s=null; try{ s=rfHolds(u,kid); }catch(e){}
+  return s?base+'<div style="font-size:11px;color:#1e40af;font-weight:700;margin-top:4px">\u{1F4D6} The reading path holds '+utsEsc(rfStepName(s))+' until '+utsEsc(rfWaitWords(s))+'. Change that on the Notebook tab.</div>':base; };
+const rfUgpCard0=ugpCardHtml;
+ugpCardHtml=function(kid){ let a=""; try{ a=rfCardHtml(kid); }catch(e){} return a+rfUgpCard0(kid); };
+// READFLOW_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
