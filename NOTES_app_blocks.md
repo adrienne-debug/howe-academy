@@ -2272,7 +2272,7 @@ One starter unit, `science_starters`, six stages, one **Science** flip deck (81 
 - **Lucy's 44 loose science words are the seed list.** `SCI_SEED` = her built-in list (`MAST_LUCY_BANK.Science`) with the backs
   her cards show (`MAST_VOCAB_DEFS`), letter for letter; the deck key is hers. So her cards are never moved or written. Stages
   4–6 hold only her words for now. She joins through the hook-up (UNITATTACH: enrolled, the stage marker, the eight new Plants
-  cards on her list, their backs — never a card). STAGEDONE passes over a stage she already has on the ladder.
+  cards on her list, their backs — never a card). A stage she already has on the ladder is passed over (§ STAGEDONE).
 - A card is a bare seed word or `[name, back]`. Every card is one small word, never a question: the notebook's unit block
   prints card names in its boxes and games (sort, compare, word search), and a question reads badly there (tried 2026-12-23).
   `SCI_PIC` = older emoji only, so an older tablet can draw them.

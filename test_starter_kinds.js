@@ -131,7 +131,7 @@ const mk = (SUx, id) => { try { return SUx[id](); } catch (e) { return null; } }
 
 console.log("\n── the data ──");
 {
-  const withActs = Object.keys(SU).filter(id => { const u = mk(SU, id); return u && u.activities; });
+  const withActs = Object.keys(SU).filter(id => { const u = mk(SU, id); return u && u.activities && id !== "science_starters"; });   // SCISTART (2026-12-23): Science Starters ships three sheets of its own (test_science_starters.js)
   ok("only the three interest units ship activities (every other starter builds with none)", J(withActs.sort()) === J(IDS.slice().sort()), withActs);
   ok("BEFORE's starter activities are origin/main's records exactly (the frozen PRE)", IDS.every(id => J(mk(SB, id).activities) === J(PRE[id])), IDS.map(id => J(mk(SB, id).activities).slice(0, 120)));
   ok("NOW minus type / mom / supplies = PRE, field for field and in order — no title, line, step, points, kind or key changed", IDS.every(id => J(mk(SU, id).activities.map(strip)) === J(PRE[id])));
