@@ -1542,3 +1542,21 @@ notebooks.js only — index.html is not touched, so there is no fixture.
   the child's page.
 - No such cards, another band, or the engine blocks cut out → null, every notebook byte for byte. Writes no data, reads no
   new setting. 3rd grade and up are not covered yet. Burris / DeWalt need a notebooks.js sync.
+
+## SPELLIT
+
+(New block, 2026-12-23.) The paper side of the Word Families Path's spell-it side (index.html WFSPELL; Andrew's go 2026-12-23,
+"go on all"). Test `test_spell_it.js`.
+
+- **Where**: notebooks.js right after LIBREAD_END; two marked lines in `generateLibrary`, after the reading pages and before
+  End of week. The 📚 1st–2nd band only.
+- **When it prints**: the child has Spelling drill cards that are being learned (status introduction), or ones giving trouble,
+  AND the My Words page is not already printing them (`mw.length` and `words.practice`). My Words needs sight words; a child with
+  Word Families alone had no paper for spelling before this.
+- **The page** ("Spell It", tablet name "Spell it"): up to six numbered rows of two blank lines (write it; cover it, then again)
+  and a sentence box with room to draw (it takes the page's free room). It never prints the words: the app never supplies what a child must spell. The words are on the parent
+  guide line (📝 "say these words one at a time").
+- `spItWeek(ctx, band, myWords)` → `{words, again}` or null; `spItPage(o, sw)`; `spItGuide(sw)`. Reads `luWordsFromMastery(items,
+  "spelling")`, the same reader as My Words. Writes nothing; nothing new is handed back to save.
+- Not done: Pre-K/K engine notebooks and the built-in kids' notebooks (Lucy's prints the words through My Words).
+
