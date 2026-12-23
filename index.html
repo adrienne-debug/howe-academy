@@ -66499,6 +66499,122 @@ function pkuRowHtml(kid){
 const nbPkStartNote0=nbPkStartNote;
 nbPkStartNote=function(kid){ const base=nbPkStartNote0(kid); return base?base+pkuRowHtml(kid):base; };
 // PKUNITS_END
+// GRADEUNITS_START — 🌱 one tap starts the right units for a new 1st or 2nd grader (Andrew 2026-12-23: "go on all", to the fix list
+// from the 12/21 readiness check — "Add a one-tap button that starts the right units for a 1st or 2nd grader"; the check's finding:
+// "Units do not start by themselves … a 1st/2nd grader has no one-tap unit start; the Starter units card lists ~20 units with no
+// grade hint and no suggested stage"). The Pre-K / K button (the block above) starts five units at their first stage. A 1st or 2nd
+// grader needs other units, and not from the start: a 2nd grader begins at the adding facts, not at counting to 10. Now the
+// 🎛 Customize card, under the ✨ notebook row, carries ONE button for a child in 1st or 2nd grade with no notebook of their own —
+// Mom only. It starts each unit on GRU_LIST the child does not have yet, at the stage that fits the grade, with nothing marked as
+// known. A starter unit the family has not added is added first, the way ＋ Add to our family does (created only when it is not
+// there). Each start goes through the Units tab's own steps (_ustApply + _ustWrite: targeted updates, db && !_dryRun()) and writes
+// what Start there writes: the child's first cards of that stage, the deck settings and unitStudies/<unit>/kidStage + enrolled for
+// that child. Left alone: a unit the child is already in, a deck the child has any card in (parked too), a unit with its own
+// hook-up step, a family's older copy of a unit that does not have the stage yet, and every other child. Nothing happens until Mom
+// taps; no dialog. The stages are a starting guess for the grade: Mom moves any of them on the Units tab.
+// HOW A NEW UNIT JOINS THE BUTTON (either way; no other line here changes):
+//  • the unit says so on its own STARTER_UNITS record: gradeStart:{ "1":{stage:1,what:"plants and weather"}, "2":{stage:2,what:"…"} }
+//    (leave a grade out and that grade does not get it) — this works whichever of the two is merged first; or
+//  • one row in GRU_LIST: the deck the unit's FIRST stage fills, the stage for each grade, and the plain words for the button.
+const GRU_GRADES={ "1":"1st grade", "2":"2nd grade" };
+const GRU_LIST=[
+  {deck:"Sight Words",   at:{"1":{stage:3,what:"first grade words"},                 "2":{stage:4,what:"second grade words"}}},
+  {deck:"Letters",       at:{"1":{stage:4,what:"letter teams like sh and th"},       "2":{stage:5,what:"more letter teams like ar and ow"}}},
+  {deck:"Word Families", at:{"1":{stage:1,what:"short a and i families"},            "2":{stage:5,what:"silent e families"}}},
+  {deck:"Blends",        at:{"1":{stage:1,what:"blends with s"}}},
+  {deck:"Syllables",     at:{"2":{stage:1,what:"closed and open syllables"}}},
+  {deck:"Numbers",       at:{"1":{stage:5,what:"number partners that make 5 and 10"},"2":{stage:6,what:"adding and subtracting facts"}}},
+  {deck:"Shapes",        at:{"1":{stage:4,what:"sides, corners and equal parts"},    "2":{stage:4,what:"sides, corners and equal parts"}}},
+  {deck:"Calendar",      at:{"1":{stage:3,what:"months of the year"},                "2":{stage:5,what:"months and seasons"}}},
+  {deck:"Clock",         at:{"1":{stage:2,what:"o’clock times"},                     "2":{stage:4,what:"quarter hours"}}},
+  {deck:"Coins",         at:{"1":{stage:1,what:"coin names"},                        "2":{stage:2,what:"what each coin is worth"}}}
+];
+let gruMsg={};   // kid → the line under the button after a tap
+// Every unit on the button: [{id,name,at}] in GRU_LIST order, then the units that carry their own gradeStart. A unit is found in
+// STARTER_UNITS by the deck its first stage fills (no unit is named here). Each record is built once and only read after that (the
+// tap builds its own fresh one to add); one that is still loading (a shell) is asked again the next time.
+let _gruSeen={};
+function gruRows(){
+  const out=[], own=[], byDeck={};
+  Object.keys(STARTER_UNITS).forEach(id=>{
+    let r=_gruSeen[id];
+    if(r===undefined){ try{ const u=STARTER_UNITS[id](); if(!u||u._shell) return;
+        const gs=(u.gradeStart&&typeof u.gradeStart==="object")?u.gradeStart:null;
+        r=_gruSeen[id]=u.stages?{id:id,u:u,name:String(u.title||id).replace(/ Path$/,""),own:gs,decks:Array.from(new Set(_ustCards(u,1).map(c=>c._dk)))}:null;
+      }catch(e){ return; } }
+    if(!r) return;
+    if(r.own) own.push({id:r.id,u:r.u,name:r.name,at:r.own});
+    else r.decks.forEach(d=>{ if(byDeck[d]==null) byDeck[d]=r; });
+  });
+  GRU_LIST.forEach(row=>{ const r=byDeck[row.deck]; if(r&&!out.some(x=>x.id===r.id)) out.push({id:r.id,u:r.u,name:r.name,at:row.at}); });
+  return out.concat(own);
+}
+// "1" | "2" for a child this button is for, else "": a grade Mom set (never a guess), and no notebook of their own.
+function gruGrade(kid){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.notebookTypes!=="function") return "";
+    const types=N.notebookTypes(kid); if(!Array.isArray(types)||types.length<2) return "";
+    const g=nbLevelGrade(kid); return (g&&g.from!=="before"&&GRU_GRADES[g.key])?g.key:""; }catch(e){ return ""; }
+}
+// What one tap would start for this child: [{id,name,stage,what,add}] — [] when there is nothing to start.
+function gruPlan(kid){
+  try{
+    const g=gruGrade(kid); if(!g) return [];
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    return gruRows().map(r=>{
+      const a=r.at&&r.at[g], stage=a&&Number(a.stage); if(!stage) return null;
+      const u=(unitStudies||{})[r.id]||null;
+      if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+      const src=u||r.u;   // the family's copy, else the code's record (read once, never changed here)
+      const cards=_ustCards(src,stage); if(!cards.length) return null;   // a family's older copy without this stage: left for ＋ Add the new stages
+      const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+      const sd=_ustStageDef(src,stage);
+      return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u};
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+function gruRepaint(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
+// Start ONE unit for the child at that stage — the Units tab's own Start, with nothing known and no book.
+function gruEnroll(id,kid,stage){
+  const u=(unitStudies||{})[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return false;
+  const w=_ustApply(u,kid,stage,"","",""); if(!w) return false;
+  const rec={stage:stage,knows:"",subject:"",map:"",ts:Date.now()};
+  _ustWrite(id,kid,w,rec);
+  if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+  if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+  return true;
+}
+// The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
+function gruGo(kid){
+  if(!momHere()) return false;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ gruMsg[kid]="Still loading the cards. Try again in a moment."; gruRepaint(); return false; }
+  const plan=gruPlan(kid); if(!plan.length) return false;
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0;
+  const say=()=>{ gruMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills. If a unit starts too easy or too hard, change its stage on the Units tab."):"Nothing could be started. Try again in a moment."; gruRepaint(); };
+  plan.forEach(p=>{
+    const id=p.id;
+    if(!p.add){ if(gruEnroll(id,kid,p.stage)) done.push(p.name); return; }
+    const mk=STARTER_UNITS[id], u=mk&&mk(); if(!u||u._shell) return; u.addedTs=Date.now();
+    const after=()=>{ unitStudies[id]=u; if(gruEnroll(id,kid,p.stage)) done.push(p.name); };
+    if(live){ pending++;
+      // Only ever creates the unit — if the family already has it (another device), theirs stands and this unit waits for the next tap.
+      db.ref("unitStudies/"+id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ pending--; if(r&&r.committed) after(); if(!pending) say(); }).catch(()=>{ pending--; if(!pending) say(); });
+    } else after();
+  });
+  if(pending){ gruMsg[kid]="Starting…"; gruRepaint(); } else say();
+  return true;
+}
+function gruRowHtml(kid){
+  if(!momHere()) return "";
+  const plan=gruPlan(kid), msg=gruMsg[kid]?'<div id="gradeunits-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(gruMsg[kid])+'</div>':'';
+  if(!plan.length) return msg?'<div id="gradeunits-row" style="margin-top:10px">'+msg+'</div>':"";
+  const g=GRU_GRADES[gruGrade(kid)]||"";
+  return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac"><button onclick="gruGo(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🌱 Start '+esc(cap(kid))+'’s '+esc(g)+' units</button>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">One tap starts '+plan.map(p=>esc(p.name)+' ('+esc(p.what)+')').join(", ")+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.</div>'+msg+'</div>';
+}
+const gruSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
+// GRADEUNITS_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
