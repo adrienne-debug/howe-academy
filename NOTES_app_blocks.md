@@ -2174,6 +2174,25 @@ blocks and added to the `_learnFlip` line; their three tests take it out first).
 - Not done: no switch on the Notebook tab's Extra pages (the page prints whenever the child has the cards); Ellis's and Lincoln's
   own notebooks don't take the page; no dollar bills drawn; heads-side portraits are not drawn (real coins alongside).
 
+
+## MONEYCHANGE
+
+💵 Money Path stage 7, **Making change** (Andrew 2026-12-23: "lets add that level to the path", after hearing the path stopped
+before making change, "like paying $1 for a 65¢ snack").
+
+- index.html **MONEYCHANGE** (right under MONEYPATH_END): `MON_STAGES.push` of stage 7, 17 more **Money** flip cards in four
+  families: Change from a dime (3), from a quarter (4), from a dollar (6), The change in coins (4, fewest coins). `_monChg` builds
+  each question and works its back out from the price and what was paid; `monFewest(cents)` gives the fewest coins. The front
+  draws the coin you pay with (nothing for a dollar or a "which coins" card). Names hold no `$` or `.`.
+- `money_path` is **starterVer 2**: a family that already added the path gets the stage through ＋ Add the new stages (STARTERUP,
+  Mom's tap: 17 card writes + the stage). A child moves from stage 6 to 7 the usual way (by itself, or ➡).
+- Notebook (notebooks.js **NB_MONEYCHANGE**, right under NB_MONEYPATH): wraps `mnWeek` / `mnBody` / `mnKey`. A child with a
+  "What is your change when you pay a …" card gets a **Making change** box at the foot of the Date in coins page: two of the
+  week's dates (Tuesday and Thursday first) are prices, paid with the smallest of dime / quarter / dollar the drill has reached
+  that is more than the price; a day none covers is left out, and no day → no box. The change is on the grown-up's page only.
+- Tests: `test_money_change.js`; fixture `test_fixtures/money_change_out.js` (`out` and `nb`), which `money_path_out.js` calls
+  first. Fit measured in the three notebooks (default looks) with every section on; not seen on real paper or a tablet.
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
