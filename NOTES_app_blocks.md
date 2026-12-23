@@ -2048,6 +2048,39 @@ look on Beyond the Page, I like their word families and do it in the order that 
   the drill's big card. No backs: the kid reads every word.
 - Not done here: the notebook doesn't print word families yet (a later slice).
 
+## WFSPELL
+
+(New block, 2026-12-23.) Andrew's go 2026-12-23 ("go on all") on the 1st–2nd readiness list: "Extend … Word Families
+(spelling)" and "Move Lucy's loose drills into units: … spelling". The gap it fills (12/21 check): "spelling without owning All
+About Spelling". Test `test_wf_spell.js`; fixture `test_fixtures/wf_spell_out.js` (controlChain "2026-12-23k";
+`test_word_families.js` takes it out first).
+
+- **The Spelling deck** — word_families_path's second deck (starterVer 2), key **Spelling**, mode **spell** (the word is said, never
+  shown; `WW_DECKS` already treats this deck name as a spelling deck), three new at a time, one card per word. Each word carries the
+  same `family` label and `stage` as the ending it is read with ("-at -ap", stage 1), so the Units page groups them together.
+- **WF_SPELL** (ending → words) and **WF_SPELL_MORE** (family group → words with the same sound whose ending has no family card:
+  cup pup, time, home, huge, mail, tree free feet green sea read, road, blue). `wfSpellWords("at")` reads it. Words are mostly the
+  reading card's own; a few sound-alikes were left out on purpose (sun, sell, meat, beat, right, sight, main, tow) because the word
+  is only said out loud. `WF_STAGES` / `wfWords` / the Word Families deck are byte for byte as they were.
+- **A side deck** (`side:true`, `ustSide(u,deckKey)`): reading sets the pace. Two engine lines read it: `unitStageStatus` leaves a
+  side deck's cards out of "✓ ready to move up" (so spelling never holds reading back), and `_ustApply` never places a side
+  deck's card as known from "knows through" (a child reads a family before spelling it). Each ➡ adds the new stage's words to the
+  kid's list after what is there; the usual "new cards at a time" brings them in order. `sdoneIs` (a stage already done is
+  skipped) still counts every card, so a stage whose words are not all spelled is never passed over.
+- **The hook-up row** — `UA_ATTACH.word_families_path.lucy = {stage:1, fill, strayOk, keepLater, newDeckStyle, needDeck:"Spelling"}`.
+  All 79 words of the built-in Spelling list are path words, so her cards are the path's cards (same deck + same word). Mom taps
+  🔗 Hook up; the plan shows; only Yes writes: enrolled, kidStage, the stage-1 words her list lacks (after what is there), the six
+  stage-1 families to read, and the style of the Word Families deck (new to her). Never a card, never the Spelling deck's style or
+  start count. `needDeck` (new, one line in `uaPlanAttach`): a copy added before the deck existed answers "tap ＋ Add the new cards
+  first" and plans nothing.
+- **Known limits**: when a later stage starts, the stock ➡ sets the deck's style to the path's (spell) like every staged deck;
+  a kid whose Spelling deck was on another style changes then. A kid already on the path when the family taps ＋ Add the new cards
+  gets the Spelling words from the next ➡ on, not for the stage they are in. Stage 1 for the hook-up means the six short-a / short-i
+  families arrive as reading cards even for a kid who reads well; they clear in a few drills and the stages move on by themselves.
+- **Paper**: nothing new in notebooks.js here. The My Words page (LU_WORDS, Lucy's and the 1st–2nd library notebook) already prints
+  the Spelling deck's learning and missed words in its practice box. A "Spell it" box on the 1st–2nd Word Families page is the next
+  slice, after NBLIB_READ lands (the child's page gets numbered blank lines; the words go in the parent guide line).
+
 ## BLENDS
 
 (New block, 2026-12-13.) Andrew's ask 2026-12-13, after letter teams and word families: "And then from there, what would be next?
