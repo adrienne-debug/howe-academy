@@ -11,7 +11,8 @@
 //   7. the fixture takes the wire out of index.html
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
+const NBSRC = require("./test_fixtures/lib_unit_rule_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const once = (s, a) => s.split(a).length === 2;

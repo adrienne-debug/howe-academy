@@ -14776,6 +14776,79 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // LIBPAGEFIT_END
+  // LIBUNITRULE_START — 🌱 the 📚 1st–2nd grade notebook's calendar pages, All About Me and the daily Number thinking question
+  // follow the units that are on (Andrew 2026-12-23: "go on all", to the 1st–2nd readiness list's "Make the calendar, All About Me
+  // and daily practice pages follow the units that are on"; his rule 2026-12-18: "Everything that he's learning in his notebook
+  // should be tied to a unit, and the unit should be on … everything should be intertwined"). The readiness check (2026-12-21)
+  // found that with NO unit on, the one-tap notebook still printed Months of the Year, This Month, All About Me and a Number
+  // thinking question a day at the grade's level. Now, for the 1st–2nd band only:
+  //  • 🗒️ This Month prints for a child on the 📅 Calendar Path (ctx.calendarPath, any stage);
+  //  • 📅 Months of the Year prints from the path's stage 3, "Months of the year" (the same line the Pre-K / K looks use);
+  //  • 🙋 All About Me prints while the 🙋 About Me path is on, and shows only what the path has reached: the first name at step 1,
+  //    the whole name from step 2, the phone numbers from step 3, the street from step 4, the whole address from step 5;
+  //  • 🔢 the daily Number thinking question prints for a child on the 🧮 Math Fluency Path (the app already sets its level from
+  //    the path's stage: lvFrom "stage"), or at a level Mom picked by hand on the Ladders card (lvFrom "saved"). A level that is
+  //    only the grade's guess (lvFrom "grade", what the one tap sets) waits for the path.
+  // Mom's own switch wins: a page she has set herself under Extra pages (on saved as true: any tap on its switch or its days)
+  // prints whole, as before. The parent guide names each page that is waiting and what starts it. Left alone on purpose: the
+  // Thinking puzzles and Read and answer (no unit teaches them yet), Brain Breaks, the Creative page, a ⏱ Short practice notebook
+  // (its one page a day IS the ladders), and every other notebook and band (they print byte for byte as before,
+  // test_lib_unit_rule.js). Nothing here writes anything.
+  var LUR_CUR = null, lurBuild = null;   // the week being built: { am: the About Me step to trim to | 0, lines: [the guide's lines] }
+  if (typeof lbGuidePage === "function" && typeof lbAboutMeYoungPage === "function") {   // (a test that cuts the page library out keeps this block inert)
+    var LUR_BAND = "1-2", LUR_MONTHS_STAGE = 3;
+    var lurPicked = function (ctx, key) { var c = ((ctx && ctx.extraPages) || {})[key]; return !!(c && c.on === true); };
+    // the context for the build, and what waits: null = nothing changes for this child this week
+    var lurPlan = function (kid, ctx) {
+      if (typeof shOn === "function" && shOn(ctx)) return null;   // ⏱ Short practice: a school child's one page a day is the ladders themselves, left as it is
+      var S = (typeof calStage === "function") ? calStage(ctx) : null, cal = S ? S.stage : 0;
+      var A = (typeof amState === "function") ? amState(kid, ctx) : null, am = A ? A.step : 0;
+      var xp = Object.assign({}, ctx.extraPages), wait = [], held = false;
+      var hold = function (key, words) { if (!xpOn(ctx, key) || lurPicked(ctx, key)) return; xp[key] = Object.assign({}, xp[key], { on: false }); wait.push(words); held = true; };
+      if (!cal) hold("thisMonth", "🗒️ This Month (starts with the 📅 Calendar Path)");
+      if (cal < LUR_MONTHS_STAGE) hold("months", "📅 Months of the Year (starts at stage " + LUR_MONTHS_STAGE + " of the 📅 Calendar Path)");
+      if (!am) hold("allAboutMe", "🙋 All About Me (starts with the 🙋 About Me path, on the Notebook tab)");
+      var c2 = held ? Object.assign({}, ctx, { extraPages: xp }) : ctx;
+      var num = ctx.ladders && ctx.ladders.number;
+      if (num && num.on === true && num.lvFrom === "grade") {
+        c2 = Object.assign({}, c2, { ladders: Object.assign({}, ctx.ladders, { number: Object.assign({}, num, { on: false }) }) });
+        wait.push("🔢 the daily Number thinking question (starts with the 🧮 Math Fluency Path, or pick its level yourself on the Ladders card)");
+      }
+      var trim = (am && am < 5 && xpOn(ctx, "allAboutMe") && !lurPicked(ctx, "allAboutMe")) ? am : 0, lines = [];
+      if (wait.length) lines.push(["🌱", "Waiting for a unit: " + wait.join("; ") + ". Start the unit on the Units tab and the page prints by itself. A page you set yourself under Extra pages always prints."]);
+      if (trim) lines.push(["🙋", "All About Me shows what the 🙋 About Me path has reached (step " + trim + " of " + (typeof AM_STEPS === "object" ? AM_STEPS.length : 6) + "); the rest joins as the path moves on."]);
+      return lines.length ? { ctx: c2, am: trim, lines: lines } : null;
+    };
+    lurBuild = function (kid, g) {
+      if (!g || g.lib !== LUR_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var P = lurPlan(kid, ctx || {});
+        if (!P) return g.build(ctx);
+        LUR_CUR = P;
+        try { return g.build(P.ctx); } finally { LUR_CUR = null; }
+      } });
+    };
+    // 🙋 All About Me at the path's step: the boxes the path has not reached are left out (each box is one line of the page)
+    var lurAbout0 = lbAboutMeYoungPage;
+    lbAboutMeYoungPage = function (o) {
+      var n = LUR_CUR && LUR_CUR.am;
+      if (!n || typeof amAnswers !== "function") return lurAbout0(o);
+      var A = amAnswers(o.personal), p = Object.assign({}, o.personal);
+      if (n < 2) p.name = A.first;
+      if (n === 4) p.address = A.street ? [A.street] : [];
+      var rows = lurAbout0(Object.assign({}, o, { personal: p })).split("\n"), nameL = "🙋 My full name", addrL = "🏠 Where I live — my address", phoneL = "📱 Mom’s phone number";
+      var has = function (t) { return rows.filter(function (r) { return r.indexOf(t) >= 0; }).length === 1; };
+      if (!has(nameL) || !has(addrL) || !has(phoneL)) return lurAbout0(o);   // not the page this block knows: leave it whole
+      return rows.filter(function (r) { return !(n < 4 && r.indexOf(addrL) >= 0) && !(n < 3 && r.indexOf(phoneL) >= 0); }).map(function (r) {
+        if (n < 2 && r.indexOf(nameL) >= 0) return r.replace(nameL, "🙋 My first name");
+        if (n === 4 && r.indexOf(addrL) >= 0) return r.replace(addrL, "🏠 Where I live — my house number and street");
+        return r;
+      }).join("\n");
+    };
+    var lurGuide0 = lbGuidePage;
+    lbGuidePage = function (o) { return (LUR_CUR && LUR_CUR.lines.length) ? lurGuide0(Object.assign({}, o, { lines: o.lines.concat(LUR_CUR.lines) })) : lurGuide0(o); };
+  }
+  // LIBUNITRULE_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -15402,6 +15475,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
+    if (typeof lurBuild === "function") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on
     var out = g.build(ctx);
     if (typeof pksTrim === "function") out = pksTrim(kid, ctx, out, sp);   // PKSTART: only the boxes whose unit is on
     if (typeof ugAppend === "function") out = ugAppend(ctx, out);   // UNITGAME
