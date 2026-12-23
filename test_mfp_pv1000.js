@@ -46,6 +46,8 @@ ok("seven changes outside the block, each found once: its row in the list of ext
   SWAPS.every(s => s[0].length > 10 && IDX.split(s[0]).length === 2) && /mfpPvAdd/.test(ROW) && /_mfpPvCards\(\)/.test(ROW) && /mathPlayDrill:true/.test(ROW), SWAPS.filter(s => IDX.split(s[0]).length !== 2).map(s => s[0].slice(0, 80)));
 let BI = IDX.replace(BLOCK, ""); SWAPS.forEach(s => { BI = BI.replace(s[0], () => s[1]); });
 ok("baseline = this tree minus the feature: nothing of it left", !/mpv[A-Z(]|_mpv|MFP_PV|_mfpPv|mfpPv|Place Value|bignum|mathPlayDrill|pv1000/.test(BI) && BI.length < IDX.length, (BI.match(/.{30}(mpv[A-Z(]|_mpv|MFP_PV|mfpPv|Place Value|bignum|mathPlayDrill|pv1000).{30}/) || [])[0]);
+ok("test_fixtures/pv1000_out.js takes the feature out the same way (the fixture other tests and the control chain use), and leaves a tree without it alone",
+  require(path.join(__dirname, "test_fixtures", "pv1000_out.js")).out(IDX) === BI && require(path.join(__dirname, "test_fixtures", "pv1000_out.js")).out(BI) === BI);
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|howe|melanie|david)\b/i;
 const ALL = BLOCK + SWAPS.map(s => s[0]).join("\n");
 ok("no kid or family name in the block or the hooks", !NAMES.test(ALL), (ALL.match(NAMES) || [])[0]);

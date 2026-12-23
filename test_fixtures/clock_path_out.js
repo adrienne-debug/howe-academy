@@ -20,7 +20,7 @@ const INDEX = [
 "    if(!bigVis&&cat===\"Counting\") bigVis=mastCountVisBig(it);\n"
 ],
 [
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(cat===\"Place Value\"&&_catMode===\"flip\"&&!!_vocabDef)||(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too\n",
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too\n",
 "    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too\n"
 ],
 [
@@ -30,6 +30,7 @@ const INDEX = [
 ];
 function out(s) {
   if (s.indexOf("// CLOCKPATH_START") < 0) return s;
+  s = require("./pv1000_out.js").out(s);   // 🔢 MFP_PV1000 (2026-12-22) changed the _learnFlip line change 3 looks for: the newer feature comes out first
   for (let i = INDEX.length - 1; i >= 0; i--) {
     const now = INDEX[i][0], before = INDEX[i][1], at = s.indexOf(now);
     if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("clock_path_out: change " + i + " not found once: " + now.slice(0, 80));
