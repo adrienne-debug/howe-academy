@@ -2490,4 +2490,5 @@ NB_STORYWORDS_END; index.html is not touched. Test: `test_vocab_page.js`.
   drawing only.
 - Lucy's notebook (page before the paper dolls, a Companion page with the answers) and the 📚 library notebook's 1st–2nd band
   only (`band === "1-2"`; page before End of week, an answers page in the parent guide). Four hook-up lines, each names `vcw`.
+- Fixture `test_fixtures/vocab_page_out.js` (.nb only); story_words_out.nb runs it first, so every older notebook test drops it.
 - A new word list for another grade joins by adding rows to VC_WORDS (keep sentences short for that age) and widening the band.

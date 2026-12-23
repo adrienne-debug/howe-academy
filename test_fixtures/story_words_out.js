@@ -38,6 +38,7 @@ function out(s) {
 // notebooks.js: the NB_STORYWORDS block and its four hook-up lines (each a whole line that names swk), for a test that
 // rebuilds "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./vocab_page_out.js").nb(s);   // 📚 NB_VOCABPAGE (2026-12-23) is newer: taken out first
   const A = "  // NB_STORYWORDS_START", B = "  // NB_STORYWORDS_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("story_words_out: NB_STORYWORDS is not one marked block");

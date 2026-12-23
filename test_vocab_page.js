@@ -3,7 +3,7 @@
 // drills that help incorporate into the unit like we did on pre-K kindergarten?" … "make sure they are age skill appropriate
 // … and research where needed"; his rule 2026-12-18 (everything in the notebook comes from a unit that is on and feeds the
 // drill; the notebook does not run ahead of the drill). Made-up cards only. Run: node test_vocab_page.js
-//   1. notebooks.js: one NB_VOCABPAGE block, dated, writes nothing; no index.html change
+//   1. notebooks.js: one NB_VOCABPAGE block, dated, writes nothing; no index.html change; the fixture takes it out
 //   2. the word table: the unit's 30 words, the drill's own meanings, every word has an example, a non-example and a starter;
 //      wording short enough for a new reader
 //   3. the page (Lucy's and the 1st–2nd grade library notebook): only words on the child's cards, the ones being learned
@@ -25,9 +25,10 @@ const A = "  // NB_VOCABPAGE_START", B = "  // NB_VOCABPAGE_END\n\n", a = NBSRC.
 const mine = NBSRC.slice(a, e);
 ok(a > 0 && e > a && once(NBSRC, "// NB_VOCABPAGE_START") && /2026-12-23/.test(mine) && !FB.test(mine), "notebooks.js: one NB_VOCABPAGE block, dated, writes nothing");
 // the notebook before: the block and its four hook-up lines (each a whole line that names vcw) taken out
-const HOOK = /^    (?:var vcw = |if \(vcw\) )[^\n]*\n/gm;
-const OLDNB = (NBSRC.slice(0, a) + NBSRC.slice(e + B.length)).replace(HOOK, "");
+const HOOK = /^    (?:var vcw = |if \(vcw\) )[^\n]*\n/gm, FIX = require("./test_fixtures/vocab_page_out.js");
+const OLDNB = FIX.nb(NBSRC);
 ok((NBSRC.match(HOOK) || []).length === 4 && !/var vcw|\(vcw\)|vcWeek|VC_WORDS|vcBody|NB_VOCABPAGE/.test(OLDNB), "four hook-up lines (Lucy's page and Companion, the library's page and answers); nothing else names it");
+ok(OLDNB.length < NBSRC.length && FIX.nb(OLDNB) === OLDNB && require("./test_fixtures/story_words_out.js").nb(NBSRC).indexOf("NB_VOCABPAGE") < 0, "test_fixtures/vocab_page_out.js takes it out; the older pages' fixtures take it out first (through story_words_out.js)");
 ok(HTML.indexOf("VOCABPAGE") < 0 && HTML.indexOf("vcWeek") < 0, "index.html is not changed (the page reads the drill cards the notebook is already given)");
 ok(mine.indexOf("\u{1F500}") < 0, "no 🔀");
 
