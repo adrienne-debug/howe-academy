@@ -11,7 +11,7 @@
 //      kinds being learned first; a kid with no such cards prints exactly as before; the drawings are the same text in both files
 //   6. the fixture: test_fixtures/measure_path_out.js takes MEASUREPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/la_first_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📝 LAFIRST (a later path: it added Sentences and Words to the answer-card line) comes out first
+const HTML = require("./test_fixtures/la_first_out.js").out(require("./test_fixtures/story_words_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 📝 LAFIRST (a later path: it added Sentences and Words to the answer-card line) comes out first · 📖 STORYWORDS (later still, the same line) before it
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const OLDHTML = require("./test_fixtures/measure_path_out.js").out(HTML);
 let pass = 0, fail = 0;

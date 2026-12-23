@@ -26,6 +26,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./story_words_out.js").out(s);   // 📖 STORYWORDS (2026-12-24) is newer: taken out first (it added to the answer-card line)
   if (s.indexOf("// MEASUREPATH_START") < 0) return s;
   s = require("./pv1000_out.js").out(s);   // 🔢 MFP_PV1000 (2026-12-22) put a clause first on the _learnFlip line this fixture looks for: it comes out first
   for (let i = INDEX.length - 1; i >= 0; i--) {

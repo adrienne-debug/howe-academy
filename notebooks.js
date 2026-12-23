@@ -2727,6 +2727,164 @@
   }
   // NB_MEASUREPATH_END
 
+  // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
+  // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
+  // the notebook comes from a unit that is on and feeds the drill). The path is index.html STORYWORDS: one "Story Words" flip
+  // deck, four stages — characters, setting, real or made up, main idea. The page follows the drill and never runs ahead of it:
+  //   · it asks only about the story words the drill has reached (a child on Setting is asked who, where and when; real or
+  //     made up and the main idea come when their cards do; a child who joined further along is asked the earlier ones too);
+  //   · a little story — one of the unit's own ten texts the child has a card for (one being learned first; the learned ones
+  //     take turns by week), with a line to write each answer on. Two texts in a week with no Read and answer pages;
+  //   · this week's reading — when the 📖 Read and answer pages print this week: the same asks about each of those passages, by
+  //     its kind (a made-up story: who, real or made up, mostly about · true facts / steps: real or made up, mostly about ·
+  //     a poem or a letter: mostly about). So Read and answer has a unit to stand on;
+  //   · a box to draw a character in a setting.
+  // The page prints the asks only; the answers are on the grown-up's page. A child with no Story Words cards gets null and
+  // every notebook prints exactly as before. Two notebooks take it: Lucy's and the 📚 library notebooks (where 1st–2nd grade
+  // lives). SW_TEXTS is index.html STW_TEXTS, kept the same by test_story_words.js. Writes nothing.
+  var SW_TEXTS = [
+    { t: "Pip Digs", e: "\uD83D\uDC36", made: true, x: "Pip the puppy can talk. After lunch he digs in the yard. He tells his mom that he found his ball.", who: "Pip the puppy", where: "In the yard", when: "After lunch", main: "A puppy finds his ball" },
+    { t: "The Flying Boat", e: "\u26F5", made: true, x: "Mia has a boat that can fly. At night she flies it high in the sky. She waves to the stars.", who: "Mia", where: "In the sky", when: "At night", main: "A girl flies her boat" },
+    { t: "Bear Bakes", e: "\uD83D\uDC3B", made: true, x: "Bear is in his kitchen. In the morning he bakes a big cake. He shares it with his friends.", who: "Bear", where: "In his kitchen", when: "In the morning", main: "A bear bakes a cake to share" },
+    { t: "Sam the Snowman", e: "\u26C4", made: true, x: "It is winter. Sam the snowman stands in the park. He wants a hat, so he asks a bird to find one.", who: "Sam the snowman", where: "In the park", when: "In winter", main: "A snowman wants a hat" },
+    { t: "The Shy Dragon", e: "\uD83D\uDC09", made: true, x: "Dot is a small dragon. She hides in her cave when others come by. Then a bird says hello, and Dot makes a friend.", who: "Dot the dragon", where: "In a cave", main: "A shy dragon makes a friend" },
+    { t: "Fox Reads", e: "\uD83E\uDD8A", made: true, x: "Fox goes to a school in the woods. He reads a book to the class. The class claps for Fox.", who: "Fox", where: "At school", main: "Fox reads to his class" },
+    { t: "Bees at Work", e: "\uD83D\uDC1D", made: false, x: "Bees fly from flower to flower. They take sweet nectar back to the hive. There they make it into honey.", main: "How bees make honey" },
+    { t: "Leaves in Fall", e: "\uD83C\uDF42", made: false, x: "In fall, the leaves on many trees turn red and yellow. Then the leaves drop to the ground. New leaves grow in spring.", main: "How leaves change in fall" },
+    { t: "Our Sun", e: "\u2600\uFE0F", made: false, x: "The sun is a star. It gives us light and heat. Plants need the sun to grow.", main: "What the sun gives us" },
+    { t: "Fire Trucks", e: "\uD83D\uDE92", made: false, x: "A fire truck carries water and long hoses. It has a tall ladder too. Firefighters use them to put out fires.", main: "What a fire truck carries" }];
+  var SW_KINDS = ["who", "where", "real", "main"];   // the four stages, in the drill's order ("when" rides with "where": the setting)
+  var SW_WORD = { who: "Character", where: "Setting", real: "Real or made up", main: "Main idea" };
+  var SW_RE = { who: /character/i, where: /setting|^Where does |^When does /i, real: /made[- ]up|real writing|writing that is true/i, main: /main idea|mostly about/i };
+  function swEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // what a text can be asked, out of the kinds the drill has reached: a made-up story has a character and a setting, true facts do not
+  function swAsks(s, got) {
+    var out = [];
+    if (s.made && got.who) out.push("who");
+    if (s.made && got.where) { out.push("where"); if (s.when) out.push("when"); }
+    if (got.real) out.push("real");
+    if (got.main) out.push("main");
+    return out;
+  }
+  // a Read and answer passage's asks, by its kind (where and when are not asked: a short passage often does not say)
+  function swReadAsks(kind, got) {
+    var out = [];
+    if (kind === "story" && got.who) out.push("who");
+    if ((kind === "story" || kind === "facts" || kind === "howto") && got.real) out.push("real");
+    if (got.main) out.push("main");
+    return out;
+  }
+  // This week's page: { got:{who,where,real,main}, texts:[{ s, asks }], reads:[{ day, title, kind, asks }] } or null.
+  // read = the week's Read and answer pages ({ pages:[{ day, x:{ item } }] }) or null.
+  function swWeek(ctx, wn, read) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words" || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    if (!mine.length) return null;
+    var top = -1; mine.forEach(function (c) { SW_KINDS.forEach(function (k, i) { if (i > top && SW_RE[k].test(c.p)) top = i; }); });
+    if (top < 0) return null;   // cards of some other kind in a deck with this name: not this unit's
+    var got = {}; SW_KINDS.forEach(function (k, i) { got[k] = i <= top; });
+    var learn = [], known = [];
+    SW_TEXTS.forEach(function (s) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0; });
+      if (!cs.length || !swAsks(s, got).length) return;
+      (cs.some(function (c) { return c.learn; }) ? learn : known).push(s);
+    });
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = learn.concat(known.slice(k)).concat(known.slice(0, k));   // being learned first; the learned ones start somewhere new each week
+    if (!turn.length) turn = [SW_TEXTS[0]];   // only word cards so far: the first story the drill will open
+    if (turn.length > 2 && turn[0].made === turn[1].made) {   // two texts on the page: one made-up story and one with true facts when the child has both
+      var alt = -1; turn.forEach(function (s, i) { if (alt < 0 && i > 1 && s.made !== turn[0].made) alt = i; });
+      if (alt > 0) turn.splice(1, 0, turn.splice(alt, 1)[0]);
+    }
+    var reads = [];
+    ((read && Array.isArray(read.pages)) ? read.pages : []).forEach(function (pg) {
+      var p = pg && pg.x && pg.x.item, title = p ? String(p.title || "").trim() : "";
+      if (!title || reads.length >= 2 || reads.some(function (r) { return r.title === title; })) return;
+      var asks = swReadAsks(String(p.kind || ""), got);
+      if (asks.length) reads.push({ day: pg.day, title: title, kind: String(p.kind || ""), asks: asks });
+    });
+    return { got: got, texts: turn.slice(0, reads.length ? 1 : 2).map(function (s) { return { s: s, asks: swAsks(s, got) }; }), reads: reads };
+  }
+  var SW_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:9px 14px 12px;display:flex;flex-direction:column;gap:10px;';
+  var SW_Q = 'font-size:16.5px;font-weight:800;color:var(--ink);white-space:nowrap;';
+  function swLine(grow) { return '<span class="sw-line" style="flex:' + (grow || 1) + ' 1 0;min-width:60px;height:32px;border-bottom:2px solid var(--sw-dark);"></span>'; }
+  var SW_ASK = { who: "Who is the main character?", where: "Where does it happen?", when: "When does it happen?", real: "Is it real or made up? Circle one.", main: "What is it mostly about?" };
+  // the ask rows for one text or passage (the same markup whatever the answer is — nothing on the page tells it)
+  function swAskRows(asks) {
+    var has = function (k) { return asks.indexOf(k) >= 0; }, row = function (inner) { return '    <div class="sw-ask" style="display:flex;align-items:flex-end;gap:10px;">' + inner + '</div>\n'; }, h = "";
+    if (has("who")) h += row('<span style="' + SW_Q + '">' + SW_ASK.who + '</span>' + swLine());
+    if (has("where")) h += row('<span style="' + SW_Q + '">' + SW_ASK.where + '</span>' + swLine() + (has("when") ? '<span style="' + SW_Q + '">' + SW_ASK.when + '</span>' + swLine() : ''));
+    if (has("real")) h += row('<span style="' + SW_Q + '">' + SW_ASK.real + '</span>' + ["real", "made up"].map(function (w) {
+      return '<span class="sw-pick" style="font-size:16.5px;font-weight:700;color:var(--ink);border:2px solid var(--sw-light);border-radius:999px;padding:2px 18px;">' + w + '</span>'; }).join(""));
+    if (has("main")) h += row('<span style="' + SW_Q + '">' + SW_ASK.main + '</span>' + swLine()) + row(swLine());
+    return h;
+  }
+  function swBody(w, vars) {
+    var words = SW_KINDS.filter(function (k) { return w.got[k]; }).map(function (k) { return SW_WORD[k]; });
+    var h = '<div class="sw-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="sw-words" style="flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">My story words</span>' +
+      words.map(function (x) { return '<span style="font-size:13px;font-weight:800;color:var(--sw-dark);background:var(--sw-pale);border-radius:999px;padding:2px 12px;">' + x + '</span>'; }).join("") + '</div>\n';
+    w.texts.forEach(function (tx) {
+      h += '  <div class="sw-text" style="' + SW_SEC + '">\n' +
+        '    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:var(--sw-dark);"><span style="font-size:26px;line-height:1;">' + tx.s.e + '</span>' + swEsc(tx.s.t) + '</div>\n' +
+        '    <div class="sw-x" style="font-size:19px;line-height:1.5;font-weight:600;color:var(--ink);background:var(--sw-pale);border-radius:9px;padding:7px 12px;">' + swEsc(tx.s.x) + '</div>\n' + swAskRows(tx.asks) + '  </div>\n';
+    });
+    if (w.reads.length) {
+      h += '  <div class="sw-reads" style="' + SW_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">📖 This week’s reading — think back to your Read and answer pages</div>\n' +
+        w.reads.map(function (r) {
+          return '    <div class="sw-read" style="display:flex;flex-direction:column;gap:10px;"><div style="font-size:16px;font-weight:800;color:var(--sw-mid);">' + swEsc(cap(r.day)) + ' — “' + swEsc(r.title) + '”</div>\n' + swAskRows(r.asks) + '    </div>\n';
+        }).join("") + '  </div>\n';
+    }
+    h += '  <div class="sw-draw" style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">✏️ ' + (w.got.where ? 'Draw a character in a setting. Then tell someone who it is and where.' : 'Draw a character from a story you like. Then tell someone who it is.') + '</div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--sw-light);border-radius:10px;"></div>\n  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  var SW_KEYWORD = { who: "Main character", where: "Where", when: "When", real: "Real or made up", main: "Mostly about" };
+  function swKey(w) {
+    var out = [];
+    w.texts.forEach(function (tx) { tx.asks.forEach(function (k) { out.push(["“" + tx.s.t + "” · " + SW_KEYWORD[k], k === "real" ? (tx.s.made ? "Made up." : "Real — it gives true facts.") : tx.s[k] + (k === "main" ? " (any words that mean the same)." : ".")]); }); });
+    w.reads.forEach(function (r) { r.asks.forEach(function (k) {
+      out.push([cap(r.day) + " · “" + r.title + "” · " + SW_KEYWORD[k], k === "real" ? (r.kind === "story" ? "Made up — the writer invented it, even if it could happen." : "Real — it gives true facts.") : "Look back at the passage together. Any answer its words support is right."]); }); });
+    return out;
+  }
+  var SW_HOW = "The page asks only about the story words your child’s Story Words drill has reached, so it grows as the drill does. Your child reads the little story (help with a word if asked) and writes a few words for each answer; spelling does not count here. " +
+    "If an answer is off, read the story again together and let your child find it, rather than giving it. Ask the same things about any book you read together.";
+  function swKeyRows(w) { return swKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 250px;font-weight:800;">' + swEsc(k[0]) + '</span><span>' + swEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  var SW_LU_VARS = "--sw-dark:var(--lu-dark);--sw-mid:var(--lu-mid);--sw-light:var(--lu-light);--sw-pale:var(--lu-pale);";
+  function swLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Story Words — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Reading · from the Story Words drill", "Story Words", "read · think · write a few words", "Week " + wn, weekDates, "📖 Story words!") +
+      '\n<div class="body" style="gap:8px;">\n' + swBody(w, SW_LU_VARS) + '</div>\n' + luFooter("Story Words", "Week " + wn) + '\n</div>';
+  }
+  function swLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Story Words · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Reading</div>\n' +
+      '    <div class="header-name">Story Words <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">one good answer for each</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + SW_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Story Words</div>\n    <div class="key-body">' + swKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks (the page's color names are set from the library look)
+  function swLbVars() { var T = lbT(); return "--sw-dark:" + T.GD + ";--sw-mid:" + T.GM + ";--sw-light:" + T.GL + ";--sw-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; }
+  function swLbPage(o, w) {
+    return lbPage("Story Words — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Story Words", "Week " + o.wn, lbEsc(o.weekDates || ""), swBody(w, swLbVars()), [lbEsc(o.name) + " · Story Words", "Week " + o.wn]);
+  }
+  function swLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + swLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + SW_HOW + '</div>') + '\n' + lbCard(lbLabel("One good answer for each") + swKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Story Words", "Parent guide · for the grown-up", "Story Words — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_STORYWORDS_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -12973,6 +13131,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
+    var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -12993,6 +13152,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
+    if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };
@@ -13712,6 +13872,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
+    var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -13722,6 +13883,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mpl) parent.push(lbMpAnswers({ wn: wn, weekDates: weekDates }, mpl));   // 🎲 NBLIB_MP: what a right one looks like
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
     if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
+    if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),

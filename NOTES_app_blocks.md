@@ -2232,6 +2232,37 @@ idea"; his rule the same day: "Everything that he's learning in his notebook sho
   guide lists the times to read). No Clock time cards (or only clock-parts cards) → no page, every notebook exactly as before.
 - Not done: Ellis's and Lincoln's own notebooks have no Telling time page; no answers page for Pre-K / Lucy; clock-parts and
   hour earlier / later cards are drill-only; no digital-clock or elapsed-time stages.
+## STORYWORDS
+
+(New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade build list ("Build four new units: Bigger Adding
+and Subtracting, Measure and Graphs, Science starters, and Story Words"); his rule 2026-12-18: everything a kid learns in the
+notebook comes from a unit that is on and feeds the drill. Until now the notebooks' 📖 Read and answer pages had no unit behind
+them. Test `test_story_words.js`; fixture `test_fixtures/story_words_out.js` (`out` for index.html, `nb` for notebooks.js; opted
+into `control_chain.js`, "2026-12-24"; `la_first_out.js`, `measure_path_out.js`, `addsub_path_out.js` and `money_path_out.js` (nb) run it first).
+
+- **story_words_path** — a starter path (📖 Story Words Path, starterVer 1), for 1st–2nd grade. Its registry row is in
+  `STARTER_UNITS` after `sight_words_path`; the block sits right after the registry (above CLOCKPATH_START) and sets
+  `STARTER_HOWTO["Story Words"]` there.
+- **STW_STAGES**: 1 **Characters**, 2 **Setting** (where, then when), 3 **Real or made up** (with the big words fiction and
+  nonfiction), 4 **Main idea**. One "Story Words" flip deck, 47 cards: in each stage a few word cards ("What is a character?")
+  first, then story cards.
+- **STW_TEXTS**: ten three-sentence texts written for this unit — six made-up stories (each with something that could not
+  really happen, so "made up" is clear from the words) and four with true facts. A story card's name is its question with the
+  text's title in “ ” ("Who is the main character in “Pip Digs”?"); `stwText(name)` finds the text by that title and
+  `stwVis(name)` draws it on the card's front (picture, title, words — never an answer). A word card shows an open book.
+- Drill: two lines outside the block — the big picture (`stwVis`) and the answer-card line (`_learnFlip`, shared with Calendar,
+  Money and Clock), so the hint says "tap to see the answer" and the back shows plain.
+- Notebook (notebooks.js **NB_STORYWORDS**): `swWeek(ctx, wn, read)` = this week's **Story words** page from the child's Story
+  Words cards. It asks only about the story words the drill has reached (a later stage brings the earlier ones along): one of
+  the unit's texts the child has a card for (one being learned first, the learned ones in turn by week; two texts in a week
+  with no Read and answer), then the same asks about that week's Read and answer passages by their kind (story: who, real or
+  made up, mostly about · facts / howto: real or made up, mostly about · poem / letter: mostly about), then a draw box. Answers
+  on the grown-up's page (a passage's real-or-made-up from its kind; the rest "look back together"). In Lucy's notebook (after
+  Date in coins, before the paper dolls) and the 📚 library notebooks (before End of week). `SW_TEXTS` is `STW_TEXTS` again; the
+  test holds them equal. No Story Words cards → null, every notebook exactly as before.
+- Not done: the Pre-K / K notebook, Ellis's, Lincoln's and the starter (generic) notebook have no Story words page; Read and
+  answer itself still prints from the Ladders card whether or not this unit is on; no beginning / middle / end or problem /
+  solution stage; Burris and DeWalt not synced.
 ## ADDSUBPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, the first of four new

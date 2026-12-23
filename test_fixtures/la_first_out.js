@@ -39,6 +39,7 @@ function put(s, list, mark, who) {
   }
   return s;
 }
-function out(s) { return put(s, INDEX, "// LAFIRST_START", ""); }
-function nb(s) { return put(s, NB, "// NB_LAFIRST_START", ".nb"); }
+// 📖 STORYWORDS (controlChain 2026-12-24) is newer: taken out first (it added to the answer-card line, and its notebook lines sit right under these)
+function out(s) { return put(require("./story_words_out.js").out(s), INDEX, "// LAFIRST_START", ""); }
+function nb(s) { return put(require("./story_words_out.js").nb(s), NB, "// NB_LAFIRST_START", ".nb"); }
 module.exports = { out, nb, controlChain: "2026-12-23z" };
