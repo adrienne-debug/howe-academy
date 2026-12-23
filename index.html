@@ -55421,6 +55421,40 @@ function nbUnitDayToggle(kid,unitId,day){
   try{ if(typeof db!=="undefined"&&db) db.ref("notebookSettings/"+kid+"/unitDays/"+unitId).set(all[unitId]||null); }catch(e){}
   if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
 }
+// UNITXPDAYS_START — the days for unit pages sit in the 📄 Extra pages menu, next to the extra pages' own days (his ask
+// 2026-12-23: "the unit pages if i could assign a day like the extra pages and it all in that same menu"). One row for each
+// unit that prints pages for this child (nbInsert on), with the same M T W Th F chips. Nothing new is saved: a tap calls
+// nbUnitDayToggle, the one write that the chips on each unit's card have always made (notebookSettings/<kid>/unitDays/<unit>),
+// so the two places can never disagree. Whether a unit prints pages at all stays in Units.
+function nbUxpUnits(kid){ let us=[]; try{ us=((typeof haKidUnits==="function")?haKidUnits(kid):[]).filter(u=>u&&u.nbInsert!==false); }catch(e){} return us; }
+function nbUxpRowsHtml(kid){
+  if(!momHere()) return "";
+  const us=nbUxpUnits(kid); if(!us.length) return "";
+  const dayDefs=[["monday","M"],["tuesday","T"],["wednesday","W"],["thursday","Th"],["friday","F"]];
+  const rows=us.map(u=>{
+    const ud=nbUnitDays(kid,u.id);
+    const chips=dayDefs.map(d=>{
+      const on=!!ud[d[0]];
+      return '<button onclick="nbUnitDayToggle(\''+utsJ(kid)+'\',\''+utsJ(u.id)+'\',\''+d[0]+'\')" title="'+(on?'Assigned — tap to clear':'Tap to assign this day')+'" style="width:26px;height:26px;border-radius:7px;border:1.5px solid '+(on?'#ea580c':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#9a3412':'#9ca3af')+';font-size:10px;font-weight:800;cursor:pointer;padding:0;font-family:\'DM Sans\',sans-serif">'+d[1]+'</button>';
+    }).join('');
+    return '<div class="nbuxp-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">'+
+      '<span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#1f2937">'+esc((u.emoji||"\u{1F4D8}")+" "+(u.title||"Unit"))+'</span>'+
+      '<span style="display:inline-flex;gap:4px">'+chips+'</span>'+
+    '</div>';
+  }).join('');
+  return '<div id="nbuxp-rows" style="margin-top:8px;border-top:1.5px solid #fed7aa;padding-top:8px">'+
+    '<div style="font-size:11.5px;font-weight:800;color:#9a3412">\u{1F9E9} Unit pages</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:4px">Tap a day to say when a unit’s pages get done. These pages print either way; turn a unit’s pages on or off in Units.</div>'+
+    rows+'</div>';
+}
+// A child with units but no extra pages of their own still gets the menu, holding the unit rows alone.
+function nbUxpCardHtml(kid){
+  const rows=nbUxpRowsHtml(kid); if(!rows) return "";
+  return '<div id="nbxp-card" style="margin-top:14px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
+    '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">\u{1F4C4} Extra pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
+    rows.replace('margin-top:8px;border-top:1.5px solid #fed7aa;padding-top:8px','margin-top:2px')+'</div>';
+}
+// UNITXPDAYS_END
 // ── Julian's week planner overrides ────────────────────────────────────────────
 // Mom's hand-picked slots, stored PER WEEK: notebookSettings.julian.juPicks["week17"]
 // = { letters:{0:"M"}, numbers:{...} } — day index → item prompt. Only the slots she touches
@@ -67352,7 +67386,7 @@ function nbCustomUnitsHtml(kid){
   try{ const en=(typeof stEnroll==="function")?stEnroll(kid):null; if(en){ const w=en.ks.nbWords;
     const on=[w==="all"?"This Week’s Words":w==="missed"?"This Week’s Words (missed only)":"",en.ks.nbPractice?"Practice Words":""].filter(Boolean).join(" · ");
     h+=line('📝 <b>Spelling page</b>'+mu(on||'off'),en.unitId); } }catch(e){}
-  return h+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Pages on/off and the spelling page are set in Units; the 📌 days are on each unit’s card at the bottom of this page.</div>';
+  return h+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Pages on/off and the spelling page are set in Units; the 📌 days are in 📄 Extra pages (under 📏 Level) and on each unit’s card at the bottom of this page.</div>';
 }
 function nbCustomCardHtml(kid,p){
   if(!momHere()) return "";
@@ -67728,8 +67762,9 @@ function renderNotebook(el){
     xpHtml='<div id="nbxp-card" style="margin-top:14px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
       '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">📄 Extra pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:4px">Toggle which extra pages print in the notebook. Tap a day to assign the page — that day’s page adds a “\u{1F4CC} Extra pages today” reminder. No day = it just prints, no reminder.</div>'+
-      xpRows+'</div>';
+      xpRows+((typeof nbUxpRowsHtml==="function")?nbUxpRowsHtml(sel):"")+'</div>';   // 🧩 UNITXPDAYS: the unit pages' days, same menu
   }
+  if(!xpHtml && typeof nbUxpCardHtml==="function") xpHtml=nbUxpCardHtml(sel);   // 🧩 UNITXPDAYS: a child with units but no extra pages
   // 🎨 Look + level (PREKLEVEL_WIRE) — Mom-gated. Every kid gets the look row; the level switches are for a Pre-K notebook.
   // 🎛 NB_CUSTOM: its pieces are placed by the Customize card — the look on the top line, the switches in 📏 Level, the rest in 🎨 Look.
   let lookParts=null;
