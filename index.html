@@ -60672,6 +60672,11 @@ const STARTER_UNITS={
     desc:"Telling time on a clock with hands. The parts of the clock first (the short hand tells the hour, the long hand the minutes), then o\u2019clock, half past, quarter past and quarter to, five minutes at a time, any minute, and last what time it is an hour earlier or later. Two new cards at a time: the card shows a clock, the child says the time, then flips to check. The notebook\u2019s Telling time page prints clocks to read and blank clocks to draw hands on, only from the cards the child has. Best with a real clock with hands in the room.",
     stages:CLKP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_clkpDecks() }),
+  addsub_path:()=>({ id:"addsub_path", starter:"addsub_path", starterVer:1,   // ➕ ADDSUBPATH
+    title:"Bigger Adding & Subtracting Path", emoji:"\u2795", nbInsert:false,   // drills; the notebooks' Adding & Subtracting page prints these cards and new problems of the same kinds
+    desc:"Adding and taking away with two-digit numbers, for 1st and 2nd grade, once the + and \u2212 facts are going well. Tens first (30 + 40), then tens and ones (23 + 5, 34 + 20), two-digit numbers with no trading (34 + 25), adding with a new ten (37 + 46), taking away with a trade (52 \u2212 27), then word problems with one step and with two. Two new cards at a time: the child works it out and says the answer, then flips to check. The notebook\u2019s Adding & Subtracting page prints the child\u2019s own cards to work on paper, new problems of the same kinds, and the word problems. Best with tens and ones blocks (or dimes and pennies) on the table.",
+    stages:ASP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_aspDecks() }),
   all_about_spelling:()=>({ id:"all_about_spelling", starter:"all_about_spelling", starterVer:1,   // 📘 AAS
     title:"All About Spelling", emoji:"\u{1F4D8}", nbInsert:false, cardLessons:true, famSort:true,
     desc:"All About Spelling, Levels 1–7 (Color Edition card boxes). Phonograms, spelling rules and sound-spelling cards open a few at a time as each lesson is reached. Word cards wait for the spelling test, a check-up or a problem word to put them on the ladder. Pick the kid’s AAS subject so every card opens at its lesson.",
@@ -60764,6 +60769,68 @@ function clkVis(prompt){ const p=String(prompt==null?"":prompt), m=/(\d{1,2}:\d\
 function clkAsk(prompt){ return clkTime(prompt)?"What time is it?":""; }
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Clock={main:"Show the clock; they say the time, then flip to check. The short hand first (the hour), then the long hand (the minutes). Move the hands on a real or toy clock too, and ask the time through the day.",kid:"Look at the clock. Say the time, then flip!"};
 // CLOCKPATH_END
+// ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
+// 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
+// his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the
+// math stopped at the + − facts to 18 and then went to × ÷, so a 1st or 2nd grader had no two-digit work anywhere. Seven stages:
+// 1 Tens (30 + 40), 2 Tens and ones (23 + 5, 34 + 20), 3 Two-digit numbers with no trading (34 + 25), 4 Adding with a new ten
+// (28 + 5, 37 + 46), 5 Taking away with a trade (42 − 7, 52 − 27), 6 Word problems, 7 Two-step word problems. Two flip decks:
+// "Add and Subtract" (the card's name is the problem, its back the answer) and "Word Problems" (a short story with its question
+// on the front; the answer and what it counts on the back). Every answer is worked out by the code from the card's own numbers
+// (aspAns) — none is typed in. No card name has a period, so every name is a legal key. The notebooks read the cards
+// (notebooks.js NB_ADDSUB): the Adding & Subtracting page prints the child's own cards to work on paper, new problems of the same
+// kinds, and the child's word problems. The registry row is in STARTER_UNITS (with the other paths); the How-tos are set here.
+// More: NOTES_app_blocks.md § ADDSUBPATH.
+const ASP_DECK="Add and Subtract", ASP_WORDS="Word Problems";
+// "34+25" → 59 · "68-23" → 45 · "20-8+15" → 27 (left to right; whole numbers only). null for anything else.
+function aspAns(x){ const s=String(x==null?"":x).replace(/\u2212/g,"-").replace(/\s+/g,""); if(!/^\d{1,3}([+-]\d{1,3})+$/.test(s)) return null;
+  return s.match(/[+-]?\d+/g).reduce((t,p)=>t+parseInt(p,10),0); }
+// a card's name: "34+25" → "34 + 25", "68-23" → "68 − 23" (a real minus sign)
+function aspName(x){ return String(x).replace(/\s+/g,"").replace(/\+/g," + ").replace(/-/g," \u2212 "); }
+// A stage's families: [family, cards]. A sum card is "34+25"; a word problem is [the story and its question, the sum, what it counts].
+const ASP_STAGES=[
+  {n:1,label:"Adding & taking away tens",deck:ASP_DECK,fams:[["Adding tens",["20+10","30+20","40+30","50+40","20+60","10+70","60+30","50+50"]],
+    ["Taking away tens",["30-10","50-20","70-30","90-40","60-50","80-20","100-30","40-30"]]]},
+  {n:2,label:"Tens and ones",deck:ASP_DECK,fams:[["Adding ones",["23+5","41+7","52+6","34+4","63+3","71+8"]],["Taking away ones",["47-3","58-6","29-4","66-5","39-7","85-2"]],
+    ["Adding tens to a number",["34+20","15+30","42+40","27+50","56+10","63+30"]],["Taking tens from a number",["56-30","78-20","45-10","93-50","67-40","84-60"]]]},
+  {n:3,label:"Two-digit numbers, no trading",deck:ASP_DECK,fams:[["Adding two-digit numbers",["34+25","42+13","51+36","23+44","62+27","15+62","45+54","31+48"]],
+    ["Taking away two-digit numbers",["68-23","57-14","89-45","76-32","95-61","48-27","79-56","86-33"]]]},
+  {n:4,label:"Adding with a new ten",deck:ASP_DECK,fams:[["Adding ones, making a new ten",["28+5","37+6","49+3","56+8","18+7","65+9","77+4","46+6"]],
+    ["Adding two-digit numbers, making a new ten",["37+46","28+15","49+24","56+38","17+65","39+39","48+27","26+57","68+19","45+45"]]]},
+  {n:5,label:"Taking away with a trade",deck:ASP_DECK,fams:[["Taking away ones, trading a ten",["42-7","53-5","31-4","60-8","75-9","24-6","86-8","93-7"]],
+    ["Taking away two-digit numbers, trading a ten",["52-27","61-34","80-45","73-18","45-29","96-58","64-36","31-15","50-23","82-47"]]]},
+  {n:6,label:"Word problems",deck:ASP_WORDS,fams:[
+    ["How many in all",[["Mia has 24 stickers and gets 15 more: how many stickers does she have now?","24+15","stickers"],
+      ["There are 32 red apples and 46 green apples: how many apples are there in all?","32+46","apples"],
+      ["Sam read 27 pages on Monday and 35 pages on Tuesday: how many pages did he read?","27+35","pages"],
+      ["A farmer has 48 hens and buys 16 more: how many hens does she have now?","48+16","hens"]]],
+    ["How many are left",[["Ben has 57 marbles and gives 23 away: how many marbles are left?","57-23","marbles"],
+      ["There are 68 birds in a tree and 35 fly away: how many birds are still in the tree?","68-35","birds"],
+      ["A baker made 50 rolls and sold 28: how many rolls are left?","50-28","rolls"],
+      ["Zoe had 43 cents and spent 17 cents: how many cents does she have left?","43-17","cents"]]],
+    ["How many more",[["Leo has 45 cards and Ana has 21 cards: how many more cards does Leo have?","45-21","cards"],
+      ["A red rope is 78 feet long and a blue rope is 52 feet long: how many feet longer is the red rope?","78-52","feet"],
+      ["Max is 62 inches tall and Ivy is 48 inches tall: how many inches taller is Max?","62-48","inches"],
+      ["The Lions scored 71 points and the Bears scored 56: how many fewer points did the Bears score?","71-56","points"]]],
+    ["Find the missing part",[["Ana had some shells and found 12 more, and now she has 38: how many shells did she have at first?","38-12","shells"],
+      ["Ben has 25 toy cars: how many more does he need to have 60?","60-25","cars"],
+      ["There are 54 children and 30 of them are girls: how many are boys?","54-30","boys"],
+      ["Mia had 80 beads and used some, and now she has 46: how many beads did she use?","80-46","beads"]]]]},
+  {n:7,label:"Two-step word problems",deck:ASP_WORDS,fams:[
+    ["Two steps",[["Sam had 20 grapes, ate 8, and then got 15 more: how many grapes does he have now?","20-8+15","grapes"],
+      ["Zoe has 14 red, 23 blue and 12 green crayons: how many crayons does she have?","14+23+12","crayons"],
+      ["A bus had 45 riders, then 18 got off and 9 got on: how many riders are on the bus now?","45-18+9","riders"],
+      ["Leo has 35 cents and Max has 10 cents more than Leo: how many cents do they have together?","35+35+10","cents"],
+      ["Ivy picked 26 apples and 31 pears and gave 20 away: how many pieces of fruit are left?","26+31-20","pieces"],
+      ["There were 64 books, then 25 were taken out and 13 came back: how many books are there now?","64-25+13","books"]]]]}];
+function _aspDecks(){ const D={}; D[ASP_DECK]={ key:ASP_DECK, mode:"flip", introCap:2, groupBy:"family", cards:[] }; D[ASP_WORDS]={ key:ASP_WORDS, mode:"flip", introCap:2, groupBy:"family", cards:[] }; let o=0;
+  ASP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ if(Array.isArray(c)) D[ASP_WORDS].cards.push({name:c[0],def:aspAns(c[1])+" "+c[2],family:fam,stage:st.n,order:++o}); else D[ASP_DECK].cards.push({name:aspName(c),def:String(aspAns(c)),family:fam,stage:st.n,order:++o}); })));
+  return [D[ASP_DECK],D[ASP_WORDS]]; }
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[ASP_DECK]={main:"Read the problem out loud. They work it out (in their head, with tens and ones blocks, or on paper) and say the answer, then flip to check. If it is off, work it together and let them fix it.",kid:"Work it out. Say the answer, then flip!"};
+  STARTER_HOWTO[ASP_WORDS]={main:"Read the story out loud, twice if it helps. Ask: are we putting together or taking away? They say the number sentence and the answer, then flip to check. Drawing it or using blocks is fine.",kid:"Listen to the story. Say the answer, then flip!"};
+}
+// ADDSUBPATH_END
 // GEOPATH_START — 🌍 GEOGRAPHY PATH, slice 1 (PLAN_geography_path_2026-11-10.md §9 row 1; her words 2026-11-10: "kind of like
 // the math fluency path, shapes path … I would like to make a geography one …"; 2026-11-11: "lets get that geography unit
 // started"). Stages 1–3 of ten; deck keys fixed HERE (GEO_DECK_KEYS) so nothing is ever renamed. Pictures are code-held (geo.js,
@@ -66578,6 +66645,122 @@ function pkuRowHtml(kid){
 const nbPkStartNote0=nbPkStartNote;
 nbPkStartNote=function(kid){ const base=nbPkStartNote0(kid); return base?base+pkuRowHtml(kid):base; };
 // PKUNITS_END
+// GRADEUNITS_START — 🌱 one tap starts the right units for a new 1st or 2nd grader (Andrew 2026-12-23: "go on all", to the fix list
+// from the 12/21 readiness check — "Add a one-tap button that starts the right units for a 1st or 2nd grader"; the check's finding:
+// "Units do not start by themselves … a 1st/2nd grader has no one-tap unit start; the Starter units card lists ~20 units with no
+// grade hint and no suggested stage"). The Pre-K / K button (the block above) starts five units at their first stage. A 1st or 2nd
+// grader needs other units, and not from the start: a 2nd grader begins at the adding facts, not at counting to 10. Now the
+// 🎛 Customize card, under the ✨ notebook row, carries ONE button for a child in 1st or 2nd grade with no notebook of their own —
+// Mom only. It starts each unit on GRU_LIST the child does not have yet, at the stage that fits the grade, with nothing marked as
+// known. A starter unit the family has not added is added first, the way ＋ Add to our family does (created only when it is not
+// there). Each start goes through the Units tab's own steps (_ustApply + _ustWrite: targeted updates, db && !_dryRun()) and writes
+// what Start there writes: the child's first cards of that stage, the deck settings and unitStudies/<unit>/kidStage + enrolled for
+// that child. Left alone: a unit the child is already in, a deck the child has any card in (parked too), a unit with its own
+// hook-up step, a family's older copy of a unit that does not have the stage yet, and every other child. Nothing happens until Mom
+// taps; no dialog. The stages are a starting guess for the grade: Mom moves any of them on the Units tab.
+// HOW A NEW UNIT JOINS THE BUTTON (either way; no other line here changes):
+//  • the unit says so on its own STARTER_UNITS record: gradeStart:{ "1":{stage:1,what:"plants and weather"}, "2":{stage:2,what:"…"} }
+//    (leave a grade out and that grade does not get it) — this works whichever of the two is merged first; or
+//  • one row in GRU_LIST: the deck the unit's FIRST stage fills, the stage for each grade, and the plain words for the button.
+const GRU_GRADES={ "1":"1st grade", "2":"2nd grade" };
+const GRU_LIST=[
+  {deck:"Sight Words",   at:{"1":{stage:3,what:"first grade words"},                 "2":{stage:4,what:"second grade words"}}},
+  {deck:"Letters",       at:{"1":{stage:4,what:"letter teams like sh and th"},       "2":{stage:5,what:"more letter teams like ar and ow"}}},
+  {deck:"Word Families", at:{"1":{stage:1,what:"short a and i families"},            "2":{stage:5,what:"silent e families"}}},
+  {deck:"Blends",        at:{"1":{stage:1,what:"blends with s"}}},
+  {deck:"Syllables",     at:{"2":{stage:1,what:"closed and open syllables"}}},
+  {deck:"Numbers",       at:{"1":{stage:5,what:"number partners that make 5 and 10"},"2":{stage:6,what:"adding and subtracting facts"}}},
+  {deck:"Shapes",        at:{"1":{stage:4,what:"sides, corners and equal parts"},    "2":{stage:4,what:"sides, corners and equal parts"}}},
+  {deck:"Calendar",      at:{"1":{stage:3,what:"months of the year"},                "2":{stage:5,what:"months and seasons"}}},
+  {deck:"Clock",         at:{"1":{stage:2,what:"o’clock times"},                     "2":{stage:4,what:"quarter hours"}}},
+  {deck:"Coins",         at:{"1":{stage:1,what:"coin names"},                        "2":{stage:2,what:"what each coin is worth"}}}
+];
+let gruMsg={};   // kid → the line under the button after a tap
+// Every unit on the button: [{id,name,at}] in GRU_LIST order, then the units that carry their own gradeStart. A unit is found in
+// STARTER_UNITS by the deck its first stage fills (no unit is named here). Each record is built once and only read after that (the
+// tap builds its own fresh one to add); one that is still loading (a shell) is asked again the next time.
+let _gruSeen={};
+function gruRows(){
+  const out=[], own=[], byDeck={};
+  Object.keys(STARTER_UNITS).forEach(id=>{
+    let r=_gruSeen[id];
+    if(r===undefined){ try{ const u=STARTER_UNITS[id](); if(!u||u._shell) return;
+        const gs=(u.gradeStart&&typeof u.gradeStart==="object")?u.gradeStart:null;
+        r=_gruSeen[id]=u.stages?{id:id,u:u,name:String(u.title||id).replace(/ Path$/,""),own:gs,decks:Array.from(new Set(_ustCards(u,1).map(c=>c._dk)))}:null;
+      }catch(e){ return; } }
+    if(!r) return;
+    if(r.own) own.push({id:r.id,u:r.u,name:r.name,at:r.own});
+    else r.decks.forEach(d=>{ if(byDeck[d]==null) byDeck[d]=r; });
+  });
+  GRU_LIST.forEach(row=>{ const r=byDeck[row.deck]; if(r&&!out.some(x=>x.id===r.id)) out.push({id:r.id,u:r.u,name:r.name,at:row.at}); });
+  return out.concat(own);
+}
+// "1" | "2" for a child this button is for, else "": a grade Mom set (never a guess), and no notebook of their own.
+function gruGrade(kid){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.notebookTypes!=="function") return "";
+    const types=N.notebookTypes(kid); if(!Array.isArray(types)||types.length<2) return "";
+    const g=nbLevelGrade(kid); return (g&&g.from!=="before"&&GRU_GRADES[g.key])?g.key:""; }catch(e){ return ""; }
+}
+// What one tap would start for this child: [{id,name,stage,what,add}] — [] when there is nothing to start.
+function gruPlan(kid){
+  try{
+    const g=gruGrade(kid); if(!g) return [];
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    return gruRows().map(r=>{
+      const a=r.at&&r.at[g], stage=a&&Number(a.stage); if(!stage) return null;
+      const u=(unitStudies||{})[r.id]||null;
+      if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+      const src=u||r.u;   // the family's copy, else the code's record (read once, never changed here)
+      const cards=_ustCards(src,stage); if(!cards.length) return null;   // a family's older copy without this stage: left for ＋ Add the new stages
+      const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+      const sd=_ustStageDef(src,stage);
+      return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u};
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+function gruRepaint(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
+// Start ONE unit for the child at that stage — the Units tab's own Start, with nothing known and no book.
+function gruEnroll(id,kid,stage){
+  const u=(unitStudies||{})[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return false;
+  const w=_ustApply(u,kid,stage,"","",""); if(!w) return false;
+  const rec={stage:stage,knows:"",subject:"",map:"",ts:Date.now()};
+  _ustWrite(id,kid,w,rec);
+  if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+  if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+  return true;
+}
+// The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
+function gruGo(kid){
+  if(!momHere()) return false;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ gruMsg[kid]="Still loading the cards. Try again in a moment."; gruRepaint(); return false; }
+  const plan=gruPlan(kid); if(!plan.length) return false;
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0;
+  const say=()=>{ gruMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills. If a unit starts too easy or too hard, change its stage on the Units tab."):"Nothing could be started. Try again in a moment."; gruRepaint(); };
+  plan.forEach(p=>{
+    const id=p.id;
+    if(!p.add){ if(gruEnroll(id,kid,p.stage)) done.push(p.name); return; }
+    const mk=STARTER_UNITS[id], u=mk&&mk(); if(!u||u._shell) return; u.addedTs=Date.now();
+    const after=()=>{ unitStudies[id]=u; if(gruEnroll(id,kid,p.stage)) done.push(p.name); };
+    if(live){ pending++;
+      // Only ever creates the unit — if the family already has it (another device), theirs stands and this unit waits for the next tap.
+      db.ref("unitStudies/"+id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ pending--; if(r&&r.committed) after(); if(!pending) say(); }).catch(()=>{ pending--; if(!pending) say(); });
+    } else after();
+  });
+  if(pending){ gruMsg[kid]="Starting…"; gruRepaint(); } else say();
+  return true;
+}
+function gruRowHtml(kid){
+  if(!momHere()) return "";
+  const plan=gruPlan(kid), msg=gruMsg[kid]?'<div id="gradeunits-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(gruMsg[kid])+'</div>':'';
+  if(!plan.length) return msg?'<div id="gradeunits-row" style="margin-top:10px">'+msg+'</div>':"";
+  const g=GRU_GRADES[gruGrade(kid)]||"";
+  return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac"><button onclick="gruGo(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🌱 Start '+esc(cap(kid))+'’s '+esc(g)+' units</button>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">One tap starts '+plan.map(p=>esc(p.name)+' ('+esc(p.what)+')').join(", ")+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.</div>'+msg+'</div>';
+}
+const gruSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
+// GRADEUNITS_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -95130,7 +95313,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too
+    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

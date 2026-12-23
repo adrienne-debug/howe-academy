@@ -2,7 +2,7 @@
  * test_fixtures/pv1000_out.js — index.html with 🔢 MFP_PV1000 (the Numbers to 1,000 pack) taken out: the block cut, and each of
  * its changes outside the block put back as it was. A tree without the feature is returned as it is; a change no longer found
  * throws. Used by test_mfp_pv1000.js (its baseline), by clock_path_out.js (the pack changed the _learnFlip line that fixture
- * looks for, so it takes the pack out first) and by control_chain.js (controlChain).
+ * looks for, so it takes the pack out first; addsub_path_out.js does the same) and by control_chain.js (controlChain).
  *   require("./test_fixtures/pv1000_out.js").out(indexSrc)
  */
 "use strict";
@@ -47,4 +47,4 @@ function out(s) {
     s = s.slice(0, at) + w[1] + s.slice(at + w[0].length); });
   return s;
 }
-module.exports = { out, SWAPS, controlChain: "2026-12-22" };
+module.exports = { out, SWAPS, controlChain: "2026-12-22b" };
