@@ -2280,7 +2280,8 @@ How-to and the two hook-up rows are assigned from inside it.
 - **looseFrontier(u,kid)** — the first stage whose words the kid holds (on the list or a card) are not all on the ladder; the
   last stage when all are. **looseSpec(unitId,kid)** = `{stage:looseFrontier, fill:true, strayOk:true, keepLater:true}`.
   `UA_ATTACH.first_words` / `.first_vocabulary` each have one getter row (`lucy`) that calls it, so the stage is read from her
-  cards at the moment of the hook-up, never written in the code. Howe family only (UAHOWE gate in `uaSpec`).
+  cards at the moment of the hook-up, never written in the code. Howe family only (the gate in `uaSpec`). `test_ua_attach_howe`
+  lets these two row lines by; they add to the table, they do not read it.
 - Hook-up writes (UNITATTACH's own, on Mom's Yes): enrolled + kidStage; for First 100 Words also the words of HER stage that
   her list lacks, appended after her 85. Never a card, deck style, start count, back, notebookSettings.
 - After the hook-up the stock ➡ / STAGEAUTO runs: each later stage adds that stage's missing words to her list (so "them",
