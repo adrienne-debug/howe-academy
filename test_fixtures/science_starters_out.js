@@ -13,4 +13,4 @@ function out(s) {
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("science_starters_out: the SCISTART block is not found once");
   return s.slice(0, a) + s.slice(b + B.length);
 }
-module.exports = { out, controlChain: "2026-12-23s" };
+module.exports = { out, controlChain: "2026-12-22" };

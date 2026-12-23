@@ -2230,6 +2230,45 @@ Animals, Money and Clock tests take this one out first).
   problem's answer is read from the kid's card backs, `ctx.letterSounds`). No such cards → no page, every notebook as before.
 - Not done: the Pre-K / K notebook and Ellis's and Lincoln's own notebooks have no page; no three-digit numbers; no blocks or
   number-line picture on the drill card; the Burris / DeWalt copies.
+## MEASUREPATH
+
+(New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
+Bigger Adding and Subtracting, Measure and Graphs, Science starters, and Story Words"): "go on all"; his rule 2026-12-18:
+everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Until now the app had no length
+measuring and no graphs for the younger kids (time, money and the calendar have their own paths). Test `test_measure_path.js`;
+fixture `test_fixtures/measure_path_out.js` (opted into `control_chain.js`, "2026-12-22", newer than the Clock Path's: they
+share the answer-card line, so the Calendar / Animals / Colors / Money / Clock tests take this one out of the raw tree first).
+
+- **measure_path** — a starter path (📏 Measure and Graphs Path, starterVer 1). Its registry row is in `STARTER_UNITS` after
+  `clock_path`; the block sits right after CLOCKPATH_END and sets `STARTER_HOWTO.Measuring` / `.Graphs` there.
+- **MEA_STAGES**, 78 cards in two flip decks. **Measuring**: 1 Longer & shorter (10: bars with letters, lying down or standing
+  up, two or three), 2 Measuring with blocks (8), 3 Inches (2 ruler questions + 8 things on a 0–8 inch ruler), 4 Centimeters
+  (2 + 8 on a 0–12 cm ruler), 5 How much longer (8: two things on one ruler). **Graphs**: 6 Tally marks (10 to count, to 20, +
+  2 about bundles of five), 7 Picture graphs (2 graphs x 5 questions), 8 Bar graphs (2 x 5). Every card's NAME is its question
+  and its back is worked out by the code from its own picture (`cmp`, `blk`, `len`, `dif`, `tal`, `gq` builders). No name has a
+  "." (a database key). Every back is under 24 letters.
+- Pictures: **MEADRAW** (`meaBars`, `meaBlocks`, `meaRuler`, `meaTally`, `meaGraph`) — the same text in index.html and
+  notebooks.js (the test holds them together). A picture never carries its answer: bars have only letters, a thing lies on a
+  row of TEN blocks, a ruler has only its numbers, a graph has no counts beside its rows and no total.
+- Drill, two lines: the big picture is `meaVis(prompt)`; `_learnFlip` is also true for a Measuring / Graphs flip card ("tap to
+  see the answer", the back shown plain). The question is printed by the ordinary name line.
+- No `UA_ATTACH` row: every kid joins the plain way and Mom picks the stage (1 for a 1st grader; a 2nd grader who measures
+  already can join at 3 or 6).
+- Notebook (notebooks.js **NB_MEASUREPATH**): `meaWeek(ctx, wn)` reads which KINDS of card the child has (`meaNbKind`: cmp,
+  blk, in, cm, dif, tal, pic, bar — from the deck and the question's words) and prints up to three boxes: the kinds being
+  learned first (one kind alone gets all of its boxes), then the learned kinds in turn by week. Each kind has box "a" (read a
+  picture and write), "b" (the child draws a line to a length, makes tally marks, or builds a graph from a table) and, when there
+  is room, "c" (measure real things). The numbers are the page's own, new each week (seeded by the week), so the page never
+  repeats the drill's cards and never uses a kind the drill has not reached; a graph-to-build's table is tally marks only for a
+  kid with tally cards. One **Measure and graphs** page a week: after Date in coins in the Pre-K / K notebook and Lucy's,
+  before End of week in the 📚 library notebooks (whose parent guide line lists the answers). No such cards → no page, every
+  notebook exactly as before.
+- Drawn rulers are not true to size (pages can be shrunk to fit), so the page never asks a child to measure a printed line
+  with a real ruler; the "real things" box is for that.
+- Not done: Ellis's and Lincoln's own notebooks; no answers page for Pre-K / Lucy; lists and after-drill games show a card by
+  its question with no picture; no weight, capacity or temperature; no graphs where a picture stands for 2 or more; Burris /
+  DeWalt not synced.
+
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could
