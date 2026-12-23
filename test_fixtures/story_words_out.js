@@ -2,8 +2,8 @@
  * test_fixtures/story_words_out.js — STORYWORDS (the Story Words Path, 2026-12-23) taken out of this tree, for a test that
  * rebuilds "the app before" from the tree itself. Each change is [the text now, the text before] with a line of context, put
  * back from the bottom up. A tree without STORYWORDS_START is returned as it is; a change that is no longer found throws
- * (rebuild this file from the diff of the STORYWORDS lines). addsub_path_out.js runs it first (the two share the answer-card
- * line); the block sits right above CLOCKPATH_START.
+ * (rebuild this file from the diff of the STORYWORDS lines). measure_path_out.js and addsub_path_out.js run it first (they share
+ * the answer-card line); the block sits right above CLOCKPATH_START.
  *   require("./test_fixtures/story_words_out.js").out(indexSrc)
  *   require("./test_fixtures/story_words_out.js").nb(notebooksSrc)
  */
@@ -18,12 +18,12 @@ const INDEX = [
 "};\n// CLOCKPATH_START"
 ],
 [
-"    if(!bigVis&&cat===\"Clock\"&&typeof clkVis===\"function\") bigVis=clkVis(it.prompt)||\"\";   // 🕐 CLOCKPATH: the clock face (never the time)\n    if(!bigVis&&cat===\"Story Words\"&&typeof stwVis===\"function\") bigVis=stwVis(it.prompt)||\"\";   // 📖 STORYWORDS: the little story to read (never an answer)\n",
-"    if(!bigVis&&cat===\"Clock\"&&typeof clkVis===\"function\") bigVis=clkVis(it.prompt)||\"\";   // 🕐 CLOCKPATH: the clock face (never the time)\n"
+"    if(!bigVis&&(cat===\"Measuring\"||cat===\"Graphs\")&&typeof meaVis===\"function\") bigVis=meaVis(it.prompt)||\"\";   // 📏 MEASUREPATH: the card's picture (never its answer)\n    if(!bigVis&&cat===\"Story Words\"&&typeof stwVis===\"function\") bigVis=stwVis(it.prompt)||\"\";   // 📖 STORYWORDS: the little story to read (never an answer)\n",
+"    if(!bigVis&&(cat===\"Measuring\"||cat===\"Graphs\")&&typeof meaVis===\"function\") bigVis=meaVis(it.prompt)||\"\";   // 📏 MEASUREPATH: the card's picture (never its answer)\n"
 ],
 [
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\"||cat===\"Story Words\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📖 STORYWORDS: a Story Words card's too\n",
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too\n"
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\"||cat===\"Measuring\"||cat===\"Graphs\"||cat===\"Story Words\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📖 STORYWORDS: a Story Words card's too\n",
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\"||cat===\"Measuring\"||cat===\"Graphs\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too\n"
 ]
 ];
 function out(s) {
