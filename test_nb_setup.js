@@ -31,7 +31,7 @@ ok("its row sits on the Customize card right under Grade, above Notebook:", IX.i
 ok("not in Same as another kid's copy", !/nbSetup/.test(IX.slice(IX.indexOf("// NB_CUSTOM_COPY_START"), IX.indexOf("// NB_CUSTOM_COPY_END"))));
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const FX = require("./test_fixtures/nb_setup_out.js");
-const IXP = require("./test_fixtures/pk_start_out.js").out(IX);   // PKSTART_WIRE (2026-12-20, test_pk_start.js) is newer and wraps the row: taken out first
+const IXP = require("./test_fixtures/pk_start_out.js").out(require("./test_fixtures/grade_units_out.js").out(IX));   // PKSTART_WIRE (2026-12-20, test_pk_start.js) and GRADEUNITS (2026-12-23, test_grade_units.js) are newer and wrap the row: taken out first
 const OUT = FX.out(IXP);
 ok("the fixture takes it out: no NBSETUP left, exactly the block and its line shorter, and a tree without it is returned as it is",
   !/NBSETUP|nbSetup/.test(OUT) && OUT.length === IXP.length - (BLK.length + END.length) - IX.split("\n").filter((l) => /✨ NBSETUP: one tap/.test(l))[0].length - 1 && FX.out(OUT) === OUT && typeof FX.controlChain === "string");
