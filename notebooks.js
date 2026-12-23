@@ -2221,6 +2221,47 @@
   }
   // NB_MONEYPATH_END
 
+  // NB_MONEYCHANGE_START — 💵 a "Making change" box on the weekly Date in coins page (Andrew's ask 2026-12-23: "lets add that
+  // level to the path" — making change, like paying a dollar for a 65¢ snack; his rule 2026-12-18: the notebook comes from a unit
+  // that is on and never runs ahead of the drill). The path's stage 7 is index.html MONEYCHANGE. Once the child has a "What is
+  // your change when you pay a …" card, two of the week's dates become prices: a sticker costs 15¢, you pay with a quarter, what
+  // is your change? Only what the drill has reached is paid with (a dime, then a quarter, then a dollar), and a day whose date
+  // none of them covers is left out. The page prints the asks only; the change is on the grown-up's page. It rides on the three
+  // NB_MONEYPATH functions (week, body, answers), so a child without those cards prints exactly as before. Writes nothing.
+  var MC_PAY = [["dime", 10, "Dime"], ["quarter", 25, "Quarter"], ["dollar", 100, ""]];
+  function mcAsks(ctx, w) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    var pays = MC_PAY.filter(function (p) {
+      var re = new RegExp("^What is your change when you pay a " + p[0] + " for ");
+      return items.some(function (it) { return it && String(it.subject || "").trim() === "Money" && re.test(String(it.prompt || "").trim()); });
+    });
+    if (!pays.length || !w || !w.rows.length) return null;
+    var out = [];
+    [1, 3, 0, 2, 4].forEach(function (i) {   // Tuesday and Thursday first, so the two asks sit apart in the week
+      var r = w.rows[i], p = r && pays.filter(function (x) { return x[1] > r.cents; })[0];
+      if (p && out.length < 2) out.push({ at: i, day: r.day, cents: r.cents, pay: p[0], payCents: p[1], coin: p[2], change: p[1] - r.cents });
+    });
+    out.sort(function (a, b) { return a.at - b.at; });
+    return out.length ? out : null;
+  }
+  var mcWeek0 = mnWeek, mcBody0 = mnBody, mcKey0 = mnKey;
+  mnWeek = function (ctx) { var w = mcWeek0.apply(this, arguments), c = w ? mcAsks(ctx, w) : null; if (c) w.change = c; return w; };
+  mnBody = function (w, vars) {
+    var h = mcBody0(w, vars), end = h.lastIndexOf('</div>\n');
+    if (!w.change || end < 0) return h;
+    return h.slice(0, end) + '  <div class="mn-change" style="flex-shrink:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">💵 Making change — the date is the price. Count up from the price to what you pay.</div>\n' +
+      w.change.map(function (c) {
+        return '    <div class="mn-chg" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14.5px;font-weight:700;color:var(--ink);min-height:38px;"><span style="flex:0 0 96px;font-weight:800;color:var(--ju-dark);">' + mnEsc(cap(c.day)) + '</span>' +
+          '<span>A sticker costs <b style="color:var(--ju-deep);">' + c.cents + '¢</b>. You pay with</span>' + (c.coin ? mnCoin(c.coin, 36) : '') + '<span>a ' + c.pay + '.</span><span style="margin-left:auto;white-space:nowrap;">My change: ' + MN_BLANK + ' ¢</span></div>\n';
+      }).join("") + '  </div>\n' + h.slice(end);
+  };
+  mnKey = function (w) {
+    var out = mcKey0(w);
+    (w.change || []).forEach(function (c) { out.push([cap(c.day) + " · change", "A " + c.pay + " is " + c.payCents + "¢. " + c.payCents + "¢ − " + c.cents + "¢ = " + c.change + "¢. Count up from " + c.cents + "¢ to " + c.payCents + "¢ with real coins."]); });
+    return out;
+  };
+  // NB_MONEYCHANGE_END
+
   // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
   // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
   // in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined"). The path is

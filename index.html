@@ -60657,6 +60657,21 @@ function monPic(name){ const n=String(name||""); if(MON_COINS[n]) return [n];
 function monVis(prompt,px){ const cs=monPic(prompt); if(!cs||!cs.length) return ""; const q=px||(cs.length===1?200:cs.length<=3?120:cs.length<=6?92:70);
   return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:'+(cs.length===1?0:10)+'px;max-width:100%">'+cs.map(c=>monCoin(c,q)).join("")+'</div>'; }
 // MONEYPATH_END
+// MONEYCHANGE_START — 💵 Money Path stage 7, Making change (Andrew's ask 2026-12-23: "lets add that level to the path", on
+// hearing the path stopped before making change, "like paying $1 for a 65¢ snack"). Seventeen more Money flip cards, after
+// Dollars & cents: change from a dime, from a quarter, from a dollar, then which coins the change comes back in. The front asks
+// (and draws the coin you pay with — never the change); the back is worked out here from the price and what was paid, so an
+// answer can't drift from its question. Card names hold no "$" or "." (they are keys). A family that already has the Money Path
+// gets the stage through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 2). The notebooks' Date in coins page follows
+// with a Making change box (notebooks.js NB_MONEYCHANGE). Nothing here writes. More: NOTES_app_blocks.md § MONEYCHANGE.
+function monFewest(cents){ const out=[]; let c=cents; ["Quarter","Dime","Nickel","Penny"].forEach(k=>{ while(c>=MON_COINS[k].c){ out.push(k); c-=MON_COINS[k].c; } }); return out; }   // 35 → Quarter, Dime
+const _monChg=(pay,cents,coins,things)=>things.map(([n,what])=>["What is your change when you pay a "+pay+" for "+(/^8|^11$|^18$/.test(String(n))?"an ":"a ")+n+" cent "+what+"?",monAmt(cents-n),coins]);
+MON_STAGES.push({n:7,label:"Making change",deck:"Money",fams:[
+  ["Change from a dime",_monChg("dime",10,["Dime"],[[7,"sticker"],[4,"button"],[8,"bead"]])],
+  ["Change from a quarter",_monChg("quarter",25,["Quarter"],[[20,"pencil"],[15,"eraser"],[18,"balloon"],[12,"marble"]])],
+  ["Change from a dollar",_monChg("dollar",100,[],[[75,"juice box"],[60,"apple"],[90,"notebook"],[65,"snack"],[45,"banana"],[82,"toy car"]])],
+  ["The change in coins",[15,30,35,40].map(c=>["Which coins make "+c+" cents of change with the fewest coins?",monSay(monFewest(c)),[]])]]});
+// MONEYCHANGE_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60696,9 +60711,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:1,   // 🪙 MONEYPATH
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:2,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
