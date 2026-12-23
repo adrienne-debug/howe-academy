@@ -1,6 +1,6 @@
-// 📖 🧩 NBLIB_READ — letter teams, word families, blends and syllables reach paper in the 📚 1st–2nd grade notebook (Andrew
+// 📖 🧩 LIBREAD — letter teams, word families, blends and syllables reach paper in the 📚 1st–2nd grade notebook (Andrew
 // 2026-12-22, "go on all" to the 12/21 readiness list, item 3). Made-up kids only.
-// Run: node test_nblib_read.js   (CHROME_BIN=<chrome> to also measure that the pages fit; else Playwright's Chromium or Google
+// Run: node test_libread.js   (CHROME_BIN=<chrome> to also measure that the pages fit; else Playwright's Chromium or Google
 // Chrome on a Mac when there is one, else that part is skipped)
 //   1. the block: one, right after NB_ANIMALSTUDY_END, dated, no Firebase / DOM / names; three marked lines in generateLibrary
 //   2. byte for byte (this tree vs the tree with the block and its lines taken out): a 1st–2nd kid with none of the four decks,
@@ -20,19 +20,19 @@ const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|caleb|sara|sarah|tay
 const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\s\/\/ .*$/gm, "");
 
 console.log("\n1. The block");
-const A = "  // NBLIB_READ_START", B = "  // NBLIB_READ_END\n", PREV = "  // NB_ANIMALSTUDY_END\n";
+const A = "  // LIBREAD_START", B = "  // LIBREAD_END\n", PREV = "  // NB_ANIMALSTUDY_END\n";
 const a0 = SRC.indexOf(A), b0 = SRC.indexOf(B);
-ok(a0 > 0 && a0 === SRC.indexOf(PREV) + PREV.length && b0 > a0 && SRC.indexOf(A, a0 + 5) < 0, "one NBLIB_READ block, right after NB_ANIMALSTUDY_END");
+ok(a0 > 0 && a0 === SRC.indexOf(PREV) + PREV.length && b0 > a0 && SRC.indexOf(A, a0 + 5) < 0, "one LIBREAD block, right after NB_ANIMALSTUDY_END");
 const BLK = SRC.slice(a0, b0 + B.length);
-ok(/2026-12-22/.test(BLK) && /NOTES_notebook_hub_blocks\.md § NBLIB_READ/.test(BLK) && /test_nblib_read\.js/.test(BLK), "its header: the dated ask, the test, the notes pointer");
+ok(/2026-12-22/.test(BLK) && /NOTES_notebook_hub_blocks\.md § LIBREAD/.test(BLK) && /test_libread\.js/.test(BLK), "its header: the dated ask, the test, the notes pointer");
 ok(!/db\.ref|firebase|\.set\(|\.update\(|\.remove\(|localStorage|HA_LS|document\.|window\.|\beval\s*\(/i.test(code(BLK)), "no Firebase, storage, DOM or eval in the block");
 ok(!NAMES.test(code(BLK)), "no kid or family name in the block's code", (code(BLK).match(NAMES) || [])[0]);
 ok(!/\u{1F500}/u.test(BLK), "no shuffle emoji");
 const gl0 = SRC.indexOf("  function generateLibrary("), gl1 = SRC.indexOf("\n  }\n", gl0);
-const hooks = SRC.slice(gl0, gl1).split("\n").filter((l) => /NBLIB_READ/.test(l));
+const hooks = SRC.slice(gl0, gl1).split("\n").filter((l) => /LIBREAD/.test(l));
 ok(hooks.length === 3 && /typeof lbReadWeek === "function"/.test(hooks[0]) && hooks.slice(1).every((l) => /^\s*if \(lbrd\) /.test(l)), "three marked lines in generateLibrary: one guarded (typeof), two reading its answer", hooks.length);
-ok(SRC.replace(BLK, "").split("\n").filter((l) => /NBLIB_READ|lbRead|lbrd/.test(l)).length === 3, "named nowhere else in notebooks.js");
-ok(fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8").indexOf("\n## NBLIB_READ\n") > 0, "its section in NOTES_notebook_hub_blocks.md");
+ok(SRC.replace(BLK, "").split("\n").filter((l) => /LIBREAD|lbRead|lbrd/.test(l)).length === 3, "named nowhere else in notebooks.js");
+ok(fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8").indexOf("\n## LIBREAD\n") > 0, "its section in NOTES_notebook_hub_blocks.md");
 
 // ── loading: the app's own lists, this tree and the tree without the block ──
 const OLDSRC = hooks.reduce((s, l) => s.replace(l + "\n", ""), SRC.replace(BLK, ""));
@@ -127,7 +127,7 @@ console.log("\n5. The pages fit");
     mk([card("Word Families", fams[i % fams.length], "introduction"), card("Syllables", sy[i % sy.length], "introduction")]);
     mk([card("Letter Teams", teams[i % teams.length], "introduction")]); mk([card("Blends", bl[i % bl.length])]);
   }
-  const file = path.join(os.tmpdir(), "nblib_read_fit_" + process.pid + ".html"); fs.writeFileSync(file, head + pp.join("\n") + "</body></html>");
+  const file = path.join(os.tmpdir(), "libread_fit_" + process.pid + ".html"); fs.writeFileSync(file, head + pp.join("\n") + "</body></html>");
   try {
     const pg = await br.newPage({ viewport: { width: 1000, height: 1200 } });
     await pg.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());

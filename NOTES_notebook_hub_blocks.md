@@ -1518,11 +1518,11 @@ some days"). notebooks.js only, block right above `juPageDaily`.
 - Fixture: test_fixtures/nb_pattern_out.js takes it out of notebooks.js (test_nb_countpic.js takes it out first, because its
   call-site text ends at `countPic)`).
 
-## NBLIB_READ
+## LIBREAD
 
 (New block, 2026-12-22.) Andrew's "go on all" to the 12/21 readiness list for a new 1st–2nd grade family, item 3: "Give letter
 teams, word families, blends and syllables their own notebook pages." Those units could be on and drilling and print nothing in
-the 📚 1st–2nd notebook (the Reading play and Word work pages were Pre-K / K engine only). Test `test_nblib_read.js`.
+the 📚 1st–2nd notebook (the Reading play and Word work pages were Pre-K / K engine only). Test `test_libread.js`.
 notebooks.js only — index.html is not touched, so there is no fixture.
 
 - Where: the block sits right after NB_ANIMALSTUDY_END; three marked lines in `generateLibrary` (the week's parts, the pages
