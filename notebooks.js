@@ -3393,6 +3393,148 @@
   }
   // NB_VOCABPAGE_END
 
+  // NB_PICVOCAB_START — 🖼️ the weekly "Word Pictures" page for a Pre-K / K child on the 📚 First Vocabulary unit's Pre-K–K stages
+  // (Andrew 2026-12-23, of the new units: "should any of these have a prek and kindergarden level" … "and coordinating notebook
+  // pages go"; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on for them and never runs
+  // ahead of the drill). The cards are index.html PKVOCAB's "Picture Vocabulary" deck: opposites, where words, feelings words and
+  // doing words, read out loud by a grown-up. The drill shows a picture and asks what the word means; the page uses the same words
+  // another way, with no reading and no writing: circle the picture, draw it, show it with your body. picvWeek picks up to 6 of the
+  // child's own cards — up to 3 being learned first, the learned ones taking turns week by week; a parked card is skipped. A child
+  // with no Picture Vocabulary cards gets null and no page, so every notebook prints exactly as before. One page a week in the
+  // Pre-K / K notebooks, and one more in the grown-up guide that says which picture is the right one.
+  var PICV_CAT = "Picture Vocabulary";
+  // word → [kind, picture ("" = the ball-and-box drawing), the other picture in "circle it", the line for "show it", its own "draw it" line or ""]
+  var PICV_WORDS = {
+    "big": ["opp", "🐘", "little", "Stretch out and make yourself big.", ""], "little": ["opp", "🐭", "big", "Curl up and make yourself little.", ""],
+    "hot": ["opp", "🔥", "cold", "Show me what you do when you are hot.", ""], "cold": ["opp", "❄️", "hot", "Show me what you do when you are cold.", ""],
+    "up": ["opp", "⬆️", "down", "Reach your hands up.", "Draw something that goes up."], "down": ["opp", "⬇️", "up", "Put your hands down low.", "Draw something that goes down."],
+    "fast": ["opp", "🐇", "slow", "Run in place fast.", ""], "slow": ["opp", "🐢", "fast", "Take three slow steps.", ""],
+    "wet": ["opp", "💧", "dry", "Tell me something that is wet.", ""], "dry": ["opp", "🏜️", "wet", "Touch something dry.", ""],
+    "loud": ["opp", "📢", "quiet", "Make a loud clap.", ""], "quiet": ["opp", "🤫", "loud", "Make a quiet clap.", ""],
+    "day": ["opp", "☀️", "night", "Tell me one thing you do in the day.", "Draw the sky in the day."], "night": ["opp", "🌙", "day", "Tell me one thing you do at night.", "Draw the sky at night."],
+    "open": ["opp", "📖", "closed", "Open your hands.", "Draw an open door."], "closed": ["opp", "📕", "open", "Keep your hands closed.", "Draw a closed door."],
+    "in": ["where", "", "on", "Put a toy in a cup.", "Draw a ball in the box."], "out": ["where", "", "in", "Take a toy out of a cup.", "Draw a ball out of the box."],
+    "on": ["where", "", "under", "Put a toy on a chair.", "Draw a ball on the box."], "under": ["where", "", "on", "Put a toy under a chair.", "Draw a ball under the table."],
+    "over": ["where", "", "under", "Hold your hand over your head.", "Draw a ball over the box."], "next to": ["where", "", "on", "Stand next to a chair.", "Draw a ball next to the box."],
+    "in front of": ["where", "", "behind", "Stand in front of a chair.", "Draw a ball in front of the box."], "behind": ["where", "", "in front of", "Stand behind a chair.", "Draw a ball behind the box."],
+    "top": ["where", "", "bottom", "Touch the top of your head.", "Color the block at the top."], "middle": ["where", "", "top", "Stand in the middle of the room.", "Color the block in the middle."],
+    "bottom": ["where", "", "top", "Touch the bottom of your foot.", "Color the block at the bottom."], "around": ["where", "", "in", "Walk around a chair.", "Draw balls around the box."],
+    "happy": ["feel", "😀", "sad", "Make a happy face.", ""], "sad": ["feel", "😢", "happy", "Make a sad face.", ""],
+    "mad": ["feel", "😠", "happy", "Make a mad face.", ""], "scared": ["feel", "😨", "sleepy", "Make a scared face.", ""],
+    "surprised": ["feel", "😮", "sleepy", "Make a surprised face.", ""], "sleepy": ["feel", "😴", "surprised", "Show me sleepy.", ""],
+    "silly": ["feel", "🤪", "sad", "Make a silly face.", ""], "excited": ["feel", "🤩", "sleepy", "Show me excited with your whole body.", ""],
+    "jump": ["do", "🦘", "", "Jump three times.", ""], "hop": ["do", "🐸", "", "Hop on one foot.", ""],
+    "march": ["do", "🥁", "", "March like a parade.", ""], "tiptoe": ["do", "👣", "", "Tiptoe to the door.", ""],
+    "clap": ["do", "👏", "", "Clap four times.", ""], "stomp": ["do", "👢", "", "Stomp your feet.", ""],
+    "wave": ["do", "👋", "", "Wave to someone.", ""], "spin": ["do", "🌀", "", "Spin around one time.", ""]
+  };
+  function picvEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function picvHas(w) { return Object.prototype.hasOwnProperty.call(PICV_WORDS, w); }
+  // the drawing for a where word: a red ball and a yellow box (three blocks for top / middle / bottom) — the same drawing the drill
+  // card shows (index.html picvWhereSvg; a test holds the two equal). blank = the box or blocks alone, for the child's own ball.
+  function picvWhereSvg(w, blank) {
+    var box = function (x, y, wd, ht, f) { return '<rect x="' + x + '" y="' + y + '" width="' + wd + '" height="' + ht + '" rx="3" fill="' + (f || "#fde68a") + '" stroke="#92400e" stroke-width="3"/>'; };
+    var ball = function (x, y, r) { return blank ? "" : '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 12) + '" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>'; };
+    var ground = '<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+    var stack = function (hi) { return [0, 1, 2].map(function (i) { return box(40, 14 + i * 28, 40, 28, blank ? "#fff" : (i === hi ? "#ef4444" : "#fde68a")); }).join(""); };
+    var D = {
+      "in": '<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>' + ball(60, 50) + box(34, 58, 52, 40),
+      "out": '<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>' + box(18, 58, 52, 40) + (blank ? "" : '<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>') + ball(94, 84),
+      "on": box(34, 52, 52, 46) + ball(60, 38),
+      "under": '<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>' + ball(60, 84),
+      "over": box(34, 58, 52, 40) + ball(60, 22) + (blank ? "" : '<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>'),
+      "next to": box(16, 52, 52, 46) + ball(88, 84),
+      "in front of": box(34, 36, 52, 50) + ball(60, 84),
+      "behind": ball(88, 56) + box(34, 48, 52, 50),
+      "top": stack(0), "middle": stack(1), "bottom": stack(2),
+      "around": box(42, 42, 36, 36) + [[60, 18], [96, 36], [102, 74], [60, 102], [18, 74], [24, 36]].map(function (p) { return ball(p[0], p[1], 8); }).join("")
+    };
+    if (!Object.prototype.hasOwnProperty.call(D, w)) return "";
+    var flat = /^(top|middle|bottom|around)$/.test(w);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' + (flat ? "" : ground) + D[w] + '</svg>';
+  }
+  // this week's words from the child's own cards → { words:[{w, learning}], circle:[{w, other, right:"left"|"right"}], draw:[w], show:[w] } or null
+  function picvWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== PICV_CAT || it.status === "parked") return;
+      var w = String(it.prompt == null ? "" : it.prompt).trim(); if (!w || w.length > 16 || seen[w]) return; seen[w] = 1;
+      (it.status === "introduction" ? learn : known).push(w);
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var words = learn.slice(0, 3).map(function (w) { return { w: w, learning: true }; });
+    known.slice(k).concat(known.slice(0, k)).forEach(function (w) { if (words.length < 6) words.push({ w: w, learning: false }); });   // the learned cards, starting somewhere new each week
+    var names = words.map(function (x) { return x.w; });
+    var canCircle = names.filter(function (w) { return picvHas(w) && PICV_WORDS[w][0] !== "do"; });
+    var first = [], rest = [];   // a word whose partner is already being circled waits its turn, so two boxes never show the same two pictures
+    canCircle.forEach(function (w) { (first.some(function (f) { return PICV_WORDS[f][2] === w || PICV_WORDS[w][2] === f; }) ? rest : first).push(w); });
+    var circle = first.concat(rest).slice(0, 3).map(function (w, i) { return { w: w, other: PICV_WORDS[w][2], right: (n + i) % 2 ? "left" : "right" }; });
+    var used = {}; circle.forEach(function (c) { used[c.w] = 1; });
+    var fresh = names.filter(function (w) { return !used[w]; }), draw = fresh.concat(names.filter(function (w) { return used[w]; })).slice(0, 2);   // words not circled come first
+    return { words: words, circle: circle, draw: draw, show: names.slice(0, 4) };
+  }
+  function picvPic(w, px, blank) {   // a word's picture in a tile
+    var r = picvHas(w) ? PICV_WORDS[w] : null, inner = !r ? "" : (r[0] === "where" ? picvWhereSvg(w, blank).replace("<svg ", '<svg width="' + Math.round(px * 0.9) + '" height="' + Math.round(px * 0.9) + '" ') : '<span style="font-size:' + Math.round(px * 0.6) + 'px;line-height:1;">' + r[1] + '</span>');
+    return '<div class="picv-pic" style="width:' + px + 'px;height:' + px + 'px;flex-shrink:0;border:2.5px solid var(--ju-light);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;">' + inner + '</div>';
+  }
+  function picvBold(line, w) { return picvEsc(line).replace(new RegExp("\\b" + w + "\\b", "i"), function (m) { return "<b>" + m + "</b>"; }); }   // the week's word in bold, as it is written in the line
+  function picvDrawLine(w) {
+    var r = picvHas(w) ? PICV_WORDS[w] : null; if (!r) return "Draw it: <b>" + picvEsc(w) + "</b>";
+    if (r[4]) return picvBold(r[4], w);
+    if (r[0] === "feel") return "Draw a <b>" + w + "</b> face.";
+    if (r[0] === "do") return "Draw someone who can <b>" + w + "</b>.";
+    return "Draw something <b>" + w + "</b>.";
+  }
+  function picvShowLine(w) { var r = picvHas(w) ? PICV_WORDS[w] : null; return r ? picvBold(r[3], w) : "Show me or tell me: <b>" + picvEsc(w) + "</b>"; }
+  // what the grown-up reads over the two pictures
+  function picvCircleLine(w) {
+    var r = PICV_WORDS[w];
+    if (r[0] === "feel") return "Circle the <b>" + w + "</b> face.";
+    if (r[0] !== "where") return "Circle the picture for <b>" + w + "</b>.";
+    return picvBold(r[4].replace(/^Draw a ball /, "Circle the ball that is ").replace(/^Draw balls /, "Circle the balls that are ").replace(/^Color the block /, "Circle the stack with the red block "), w);
+  }
+  function picvBody(w) {
+    var box = function (label, inner) {
+      return '  <div class="picv-box" style="flex-shrink:0;border:2px solid var(--ju-light);border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:15px;font-weight:800;color:var(--ju-deep);margin-bottom:9px;">' + label + '</div>\n' + inner + '\n  </div>\n';
+    };
+    var say = function (t) { return '<div class="picv-say" style="font-size:18px;font-weight:700;color:#1e293b;line-height:1.25;text-align:center;">' + t + '</div>'; };
+    var h = "";
+    if (w.circle.length) h += box("👉 A grown-up reads it. Circle the right picture.", '    <div style="display:flex;justify-content:space-evenly;gap:10px;">\n' + w.circle.map(function (c) {
+      var a = picvPic(c.w, 112), b = picvPic(c.other, 112);
+      return '      <div class="picv-cell" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;">' + say(picvCircleLine(c.w)) +
+        '<div style="display:flex;gap:10px;">' + (c.right === "left" ? a + b : b + a) + '</div></div>';
+    }).join("\n") + '\n    </div>');
+    if (w.draw.length) h += box("✏️ Draw it.", '    <div style="display:flex;justify-content:space-evenly;gap:12px;">\n' + w.draw.map(function (x) {
+      var r = picvHas(x) ? PICV_WORDS[x] : null, aid = "";
+      if (r && r[0] === "where") aid = picvWhereSvg(x, true).replace("<svg ", '<svg width="230" height="230" ');
+      else if (r && r[0] === "feel") aid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="230" height="230"><circle cx="60" cy="60" r="52" fill="#fff" stroke="#1e293b" stroke-width="3"/></svg>';
+      return '      <div class="picv-cell" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;">' + say(picvDrawLine(x)) +
+        '<div class="picv-draw" style="width:100%;height:270px;border:2.5px dashed var(--ju-light);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;">' + aid + '</div></div>';
+    }).join("\n") + '\n    </div>');
+    if (w.show.length) h += box("🤸 Show it! Color the star when you do it.", '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;">\n' + w.show.map(function (x) {
+      return '      <div class="picv-show" style="display:flex;align-items:center;gap:9px;"><span style="font-size:34px;line-height:1;color:#fff;-webkit-text-stroke:2px #1e293b;">★</span><span style="font-size:18px;font-weight:700;color:#1e293b;line-height:1.25;">' + picvShowLine(x) + '</span></div>';
+    }).join("\n") + '\n    </div>');
+    return h;
+  }
+  function picvPkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Word Pictures — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Word Pictures", "listen · circle it · draw it · show it", "Week " + weekNum, weekDates, "🖼️ What does it mean?") + '\n<div class="body" style="gap:10px;justify-content:space-evenly;">\n' +
+      picvBody(w) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var PICV_HOW = "These are your child’s own Picture Vocabulary drill words (Units ▸ First Vocabulary), used a new way. Read each line out loud and point as you read; your child does not need to read or write. A drawing only has to show the idea. For Show it, do it together the first time. Use the words again at lunch, in the car, at bedtime: hearing a word many times in real life is what makes it stick.";
+  function picvPkAnswers(weekNum, weekDates, w, T) {
+    var rows = w.circle.map(function (c) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + picvEsc(c.w) + '</span><span>the picture on the ' + c.right + '</span></div>'; }).join("\n");
+    return '<div class="page-label">Grown-Up Guide — Word Pictures</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Word Pictures — for the grown-up", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + PICV_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">This week’s words</div>\n    <div class="p-sec-b">\n<div style="font-size:12px;line-height:1.5;color:var(--ink);">' + w.words.map(function (x) { return picvEsc(x.w) + (x.learning ? " (new)" : ""); }).join(" · ") + '</div>\n    </div>\n  </div>\n' +
+      (rows ? '  <div class="p-sec">\n    <div class="p-sec-h">Circle it: the right picture</div>\n    <div class="p-sec-b">\n' + rows + '\n    </div>\n  </div>\n' : "") +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // NB_PICVOCAB_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -3908,6 +4050,7 @@
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
     var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
+    var picvw = picvWeek(ctx, weekNum); if (picvw) parts.push(nbTag(ctx, picvPkPage(weekNum, weekDates, picvw, P), "week", "Word pictures"));   // NB_PICVOCAB: the weekly Word Pictures page (Picture Vocabulary cards, else nothing; the Animal study page stays last)
     if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
@@ -3921,6 +4064,7 @@
     if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (mcoin) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mnPkAnswers(weekNum, weekDates, mcoin, T) + "\n</body>\n</html>";   // NB_MONEYPATH: one right way for each day, last in the guide
     if (stkw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + stkAnswers(weekNum, weekDates, stkw, T) + "\n</body>\n</html>";   // NB_STORYTIME: the answers, last in the guide
+    if (picvw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + picvPkAnswers(weekNum, weekDates, picvw, T) + "\n</body>\n</html>";   // NB_PICVOCAB: which picture is right, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
