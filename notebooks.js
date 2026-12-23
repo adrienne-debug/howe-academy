@@ -12551,6 +12551,190 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function luPhonoTip(pg) { var e = LU_PHONO[pg]; return e ? e.tip : ""; }
   // LU_PHONO_END
 
+  // LU_TEAMPLAY_START — 🔤 the weekly "Letter Team Play" page: paper work that is NOT the drill, for the phonograms the book
+  // has taught (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit
+  // like we did on pre-K kindergarten?" … "make sure they are age skill appropriate … research where needed"). Her phonograms
+  // stay tied to Logic of English Foundations B in the book's order (index.html LOELINK): this page reads the same ctx.loe the
+  // phonogram of the day reads, so it never runs ahead of the book or the Phonogram Ladder. The daily card is say · trace ·
+  // read; this page asks her to USE the teams, with the paper jobs reading research names for this age (UFLI's decoding
+  // and encoding activities: word sort, word building, reading in sentences; Logic of English marks a multi-letter phonogram
+  // by underlining it):
+  //   • Team hunt — three short sentences (the newest team's + two review teams', taking turns week by week); she underlines
+  //     every letter team and writes how many. A team's sentence uses only that team and the ones the book taught before it.
+  //   • Sort the words — the newest team against its twin (oi · oy, ai · ay, ch · tch …) or the teams just before it: each
+  //     word is written under its team.
+  //   • Finish the word — a clue and a word with a gap; she picks the team from her own list at the top and writes it in.
+  //   • Yes or no? — three silly questions to read for meaning (a third set of teams, so the page reaches further back).
+  //   • My own sentence — she writes a sentence with a word of the newest team and draws it.
+  // The page never prints an answer: the found teams, the sort and the finished words are only on the grown-up's page.
+  // No LOE link (ctx.loe missing or empty) = no page, every notebook byte for byte as before.
+  var LTP_SENT = {
+    sh: "A fish can dash and splash in a pond.", th: "This moth sat on a thin shelf.", ck: "The duck sat on a thick rock with a sock.",
+    igh: "At night the bright light lit the ship.", ch: "Chad got fish and chips at lunch.", ee: "Three green frogs sleep in the deep shed.",
+    er: "Her sister fed the green fern.", wh: "Which path did the sheep pick when it left?", oi: "Join us and point to the coin in the soil.",
+    oy: "The boy got a toy ship with joy.", ai: "Rain fell on the snail and the wet trail.", ay: "I can stay and play in the hay.",
+    ng: "The king sang a long song to the boy.", ar: "A dark barn sits on the farm at night.", or: "The horn fell in the corn in the storm.",
+    tch: "Fetch the patch and catch the witch.", ou: "A loud shout rang out in the south.", ough: "I thought the dough felt tough.",
+    ea: "I eat bread and meat at the beach.", oa: "The goat sat in a boat on the road."
+  };
+  // [word, clue] — the gap is the team; the clue is what tells fork from fort. A clue word is in no sentence or question of the page
+  var LTP_CLUE = {
+    sh: [["shell", "A snail has one on its back."], ["brush", "You use it on your hair."]], th: [["math", "You add and subtract in it."], ["cloth", "You wipe up a spill with it."]],
+    ck: [["neck", "It holds up your head."], ["clock", "It tells the time."]], igh: [["high", "Not low."], ["right", "Not left."]],
+    ch: [["bench", "You sit on it at a park."], ["chick", "A baby hen."]], ee: [["bee", "It buzzes and makes honey."], ["feet", "You stand on them."]],
+    er: [["herd", "A big group of cows."], ["letter", "You mail it."]], wh: [["whisk", "A cook mixes eggs with it."], ["whisper", "To talk very softly."]],
+    oi: [["boil", "Very hot water does this."], ["foil", "Shiny wrap for food."]], oy: [["enjoy", "To like something a lot."], ["annoy", "To bug someone."]],
+    ai: [["tail", "A dog wags it."], ["paint", "You brush it on a wall."]], ay: [["day", "It comes after night."], ["clay", "You can shape it with your hands."]],
+    ng: [["ring", "It goes on a finger."], ["wing", "A bird has two."]], ar: [["star", "It shines at night."], ["arm", "Your hand is at the end of it."]],
+    or: [["fork", "You eat with it."], ["fort", "Kids make one from pillows."]], tch: [["itch", "It makes you want to scratch."], ["hatch", "A chick does this to get out of its egg."]],
+    ou: [["cloud", "It floats in the sky."], ["mouth", "You eat with it."]], ough: [["rough", "Not smooth."], ["bought", "Paid for at a store."]],
+    ea: [["leaf", "It grows on a tree."], ["team", "A group that plays a game together."]], oa: [["soap", "You wash with it."], ["toad", "It looks like a frog."]]
+  };
+  // [question, answer] — a team's question uses only that team and the ones the book taught before it
+  var LTP_YN = {
+    sh: ["Can a ship fit in a dish?", "no"], th: ["Is a bath wet?", "yes"], ck: ["Can a sock quack?", "no"], igh: ["Is the sun bright?", "yes"],
+    ch: ["Can a chin chop a log?", "no"], ee: ["Can a sheep sleep in a tree?", "no"], er: ["Can a fern run fast?", "no"], wh: ["Can a wheel spin?", "yes"],
+    oi: ["Can a coin spin?", "yes"], oy: ["Is a boy a toy?", "no"], ai: ["Can a snail mail a box?", "no"], ay: ["Can a tray play tag?", "no"],
+    ng: ["Can a king sing a song?", "yes"], ar: ["Can a car bark?", "no"], or: ["Can corn honk a horn?", "no"], tch: ["Can a patch fetch a stick?", "no"],
+    ou: ["Is a shout loud?", "yes"], ough: ["Can dough cough?", "no"], ea: ["Can a seal eat a fish?", "yes"], oa: ["Can a coat croak?", "no"]
+  };
+  var LTP_TWIN = { oy: "oi", oi: "oy", ay: "ai", ai: "ay", tch: "ch", ch: "sh", ck: "th", ee: "igh", ea: "ee", oa: "ou", or: "ar", ar: "er", ough: "ou" };
+  var LTP_KEYS = Object.keys(LTP_SENT).sort(function (a, b) { return b.length - a.length; });   // longest first: tch before ch, ough before ou
+  // the letter teams in a text, left to right: [{i, pg}] (i = where it starts)
+  function ltpTeams(text) {
+    var s = String(text || "").toLowerCase(), out = [];
+    for (var i = 0; i < s.length;) {
+      var hit = null;
+      for (var k = 0; k < LTP_KEYS.length; k++) if (s.substr(i, LTP_KEYS[k].length) === LTP_KEYS[k]) { hit = LTP_KEYS[k]; break; }
+      if (hit) { out.push({ i: i, pg: hit }); i += hit.length; } else i++;
+    }
+    return out;
+  }
+  // "At n[igh]t …" — the grown-up's copy of a sentence, each team in brackets
+  function ltpMarked(text) {
+    var t = String(text), out = "", at = 0;
+    ltpTeams(t).forEach(function (m) { out += t.slice(at, m.i) + "[" + t.substr(m.i, m.pg.length) + "]"; at = m.i + m.pg.length; });
+    return out + t.slice(at);
+  }
+  // Pure. loe = what the book has taught ([{pg, sounds, lesson}], any order); wn = the week number. null = nothing to plan from.
+  function ltpWeek(loe, wn) {
+    var taught = (Array.isArray(loe) ? loe : []).filter(function (p) { return p && LU_PHONO[p.pg] && LTP_SENT[p.pg]; })
+      .sort(function (a, b) { return ((a.lesson || 0) - (b.lesson || 0)) || (a.pg < b.pg ? -1 : a.pg > b.pg ? 1 : 0); }).map(function (p) { return p.pg; });   // one lesson, two teams (oi · oy): ABC order, as the book lists them
+    taught = taught.filter(function (pg, i) { return taught.indexOf(pg) === i; });
+    var n = taught.length; if (!n) return null;
+    var w = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, newest = taught[n - 1], older = taught.slice(0, n - 1), m = older.length;
+    // two review teams a week, taking turns: one of the four just before the newest (the freshest need the most practice), one from the whole list
+    var near = older.slice(-4), rev = [];
+    if (m) rev.push(near[w % near.length]);
+    for (var k = 0; k < m && rev.length < 2; k++) { var t = older[(w + k) % m]; if (rev.indexOf(t) < 0) rev.push(t); }
+    var hunt = [newest].concat(rev).map(function (pg) { return { pg: pg, text: LTP_SENT[pg], count: ltpTeams(LTP_SENT[pg]).length }; });
+    // finish the word: both of the newest team's, one from each review team
+    var r2 = lnRng(((w * 7919) >>> 0) + n * 31), fill = [];
+    var add = function (pg, j) { var c = LTP_CLUE[pg][j], i = c[0].indexOf(pg); fill.push({ pg: pg, word: c[0], clue: c[1], pre: c[0].slice(0, i), post: c[0].slice(i + pg.length) }); };
+    add(newest, 0); add(newest, 1); rev.forEach(function (pg) { add(pg, w % 2); });
+    lnRngShuffle(r2, fill); fill.forEach(function (f, i) { f.n = i + 1; });
+    // the sort: the newest, its twin when the book has taught it (else the team just before), and one review team more
+    var sortTeams = [newest];
+    if (m) { var tw = LTP_TWIN[newest]; sortTeams.push(older.indexOf(tw) >= 0 ? tw : older[m - 1]); }
+    for (var q = 0; q < rev.length && sortTeams.length < 3; q++) if (sortTeams.indexOf(rev[q]) < 0) sortTeams.push(rev[q]);
+    var sort = null;
+    if (sortTeams.length > 1) {
+      var r = lnRng(((w * 104729) >>> 0) + n), bank = [];
+      var cols = sortTeams.map(function (pg) {
+        var own = [LU_PHONO[pg].word].concat(LU_PHONO[pg].words).filter(function (x) {   // a word with only ONE of the sort's teams in it
+          return !fill.some(function (f) { return f.word === x; }) && ltpTeams(x).filter(function (t) { return sortTeams.indexOf(t.pg) >= 0; }).length === 1 && ltpTeams(x).some(function (t) { return t.pg === pg; });
+        });
+        own = lnRngShuffle(r, own.slice()).slice(0, 3);
+        own.forEach(function (x) { bank.push(x); });
+        return { pg: pg, words: own };
+      }).filter(function (c) { return c.words.length; });
+      if (cols.length > 1) sort = { cols: cols, bank: lnRngShuffle(r, bank) };
+    }
+    // yes or no: the newest team's question, then two teams the hunt did not use this week (when there are that many)
+    var ynT = [newest], rest = older.filter(function (pg) { return rev.indexOf(pg) < 0; });
+    for (var y = 0; y < rest.length && ynT.length < 3; y++) ynT.push(rest[(w * 3 + y) % rest.length]);
+    for (var z = 0; z < rev.length && ynT.length < 3; z++) ynT.push(rev[z]);
+    var yn = ynT.filter(function (pg, i) { return ynT.indexOf(pg) === i; }).map(function (pg) { return { pg: pg, q: LTP_YN[pg][0], ans: LTP_YN[pg][1] }; });
+    return { newest: newest, taught: taught, hunt: hunt, sort: sort, fill: fill, yn: yn };
+  }
+  var LTP_CSS = "\n  /* LU_TEAMPLAY — Letter Team Play */\n" +
+    "  .ltp-body { gap:8px; }\n" +
+    "  .ltp-mine { flex-shrink:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:800; color:var(--lu-dark); }\n" +
+    "  .ltp-chip { font-size:15px; font-weight:800; color:var(--lu-dark); background:var(--white); border:1.5px solid var(--lu-light); border-radius:8px; padding:0 8px; }\n" +
+    "  .ltp-chip.new { background:var(--lu-pale); border-color:var(--lu-mid); }\n" +
+    "  .ltp-box { flex-shrink:0; background:var(--white); border:2px solid var(--lu-light); border-radius:12px; padding:7px 14px 9px; }\n" +
+    "  .ltp-box.own { flex:1 1 auto; min-height:96px; display:flex; flex-direction:column; }\n" +
+    "  .ltp-h { font-size:13.5px; font-weight:800; color:var(--lu-dark); margin-bottom:5px; }\n" +
+    "  .ltp-h span { font-weight:600; color:var(--ink); }\n" +
+    "  .ltp-sent { display:flex; align-items:flex-end; gap:10px; margin-top:7px; }\n" +
+    "  .ltp-text { flex:1 1 auto; font-family:'Nunito',sans-serif; font-size:21px; font-weight:700; color:var(--ink); letter-spacing:.03em; line-height:1.35; }\n" +
+    "  .ltp-count { flex-shrink:0; font-size:11px; font-weight:700; color:var(--muted); white-space:nowrap; }\n" +
+    "  .ltp-blank { display:inline-block; width:34px; height:22px; border-bottom:2px solid var(--ink); vertical-align:bottom; }\n" +
+    "  .ltp-bank { display:flex; flex-wrap:wrap; gap:5px 9px; margin-bottom:7px; }\n" +
+    "  .ltp-bw { font-family:'Nunito',sans-serif; font-size:17px; font-weight:700; color:var(--ink); border:1.5px dashed var(--lu-light); border-radius:999px; padding:0 11px; }\n" +
+    "  .ltp-cols { display:flex; gap:14px; }\n" +
+    "  .ltp-col { flex:1 1 0; min-width:0; }\n" +
+    "  .ltp-colh { text-align:center; font-size:20px; font-weight:800; color:var(--lu-dark); background:var(--lu-pale); border-radius:8px; }\n" +
+    "  .ltp-line { height:27px; border-bottom:2px solid var(--ink); }\n" +
+    "  .ltp-fills { display:flex; flex-wrap:wrap; justify-content:space-between; row-gap:8px; }\n" +
+    "  .ltp-fill { width:48.5%; display:flex; align-items:flex-end; gap:7px; }\n" +
+    "  .ltp-num { font-size:12px; font-weight:800; color:var(--lu-mid); min-width:16px; }\n" +
+    "  .ltp-clue { flex:1 1 auto; font-size:12.5px; font-weight:600; color:var(--ink); line-height:1.25; }\n" +
+    "  .ltp-gapw { flex-shrink:0; font-family:'Nunito',sans-serif; font-size:22px; font-weight:800; color:var(--ink); letter-spacing:.05em; white-space:nowrap; }\n" +
+    "  .ltp-gap { display:inline-block; height:24px; border-bottom:2.5px solid var(--lu-mid); vertical-align:bottom; margin:0 2px; }\n" +
+    "  .ltp-yn { display:flex; align-items:center; gap:10px; margin-top:6px; }\n" +
+    "  .ltp-pick { flex-shrink:0; font-size:14px; font-weight:700; color:var(--ink); border:1.5px dashed var(--lu-light); border-radius:999px; padding:1px 13px; }\n" +
+    "  .ltp-ownrow { flex:1 1 auto; min-height:0; display:flex; gap:12px; }\n" +
+    "  .ltp-lines { flex:1 1 auto; display:flex; flex-direction:column; justify-content:space-around; }\n" +
+    "  .ltp-lines div { border-bottom:2px solid var(--ink); height:30px; }\n" +
+    "  .ltp-draw { flex:0 0 34%; border:2px dashed var(--lu-light); border-radius:10px; }\n";
+  function ltpLuPage(wn, weekDates, w) {
+    var chips = w.taught.map(function (pg) { return '<span class="ltp-chip' + (pg === w.newest ? ' new' : '') + '">' + pg + '</span>'; }).join("");
+    var h = '<div class="page-label">Letter Team Play — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Reading · from my Logic of English phonograms", "Letter Team Play", "hunt · sort · build · write", "Week " + wn, weekDates, "🔤 Teams!") +
+      '\n<div class="body ltp-body">\n' +
+      '  <div class="ltp-mine">My letter teams:' + chips + '</div>\n' +
+      '  <div class="ltp-box ltp-hunt"><div class="ltp-h">🔍 Team hunt <span>— Read each sentence. Underline every letter team. Write how many you found.</span></div>\n' +
+      w.hunt.map(function (s) { return '    <div class="ltp-sent"><span class="ltp-text">' + s.text + '</span><span class="ltp-count">I found <span class="ltp-blank"></span></span></div>'; }).join("\n") + '\n  </div>\n';
+    if (w.sort) {
+      h += '  <div class="ltp-box ltp-sort"><div class="ltp-h">🗂️ Sort the words <span>— Read each word. Write it under its letter team.</span></div>\n' +
+        '    <div class="ltp-bank">' + w.sort.bank.map(function (x) { return '<span class="ltp-bw">' + x + '</span>'; }).join("") + '</div>\n' +
+        '    <div class="ltp-cols">' + w.sort.cols.map(function (c) {
+          return '<div class="ltp-col"><div class="ltp-colh">' + c.pg + '</div>' + c.words.map(function () { return '<div class="ltp-line"></div>'; }).join("") + '</div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    h += '  <div class="ltp-box ltp-build"><div class="ltp-h">🧩 Finish the word <span>— Read the clue. Write the letter team that finishes the word.</span></div>\n    <div class="ltp-fills">\n' +
+      w.fill.map(function (f) {
+        return '      <div class="ltp-fill"><span class="ltp-num">' + f.n + '.</span><span class="ltp-clue">' + f.clue + '</span><span class="ltp-gapw">' + f.pre +
+          '<span class="ltp-gap" style="width:' + (22 + f.pg.length * 12) + 'px;"></span>' + f.post + '</span></div>';
+      }).join("\n") + '\n    </div>\n  </div>\n' +
+      '  <div class="ltp-box ltp-yesno"><div class="ltp-h">🤔 Yes or no? <span>— Read the question. Circle yes or no.</span></div>\n' +
+      w.yn.map(function (q) { return '    <div class="ltp-yn"><span class="ltp-text">' + q.q + '</span><span class="ltp-pick">yes</span><span class="ltp-pick">no</span></div>'; }).join("\n") + '\n  </div>\n' +
+      '  <div class="ltp-box own"><div class="ltp-h">✍️ My own sentence <span>— Think of a word with <strong>' + w.newest + '</strong>. Write a sentence with it, then draw it.</span></div>\n' +
+      '    <div class="ltp-ownrow"><div class="ltp-lines"><div></div><div></div><div></div></div><div class="ltp-draw"></div></div>\n  </div>\n';
+    return h + '</div>\n' + luFooter("Letter Team Play", "Week " + wn) + '\n</div>';
+  }
+  var LTP_HOW = "This page uses only the letter teams (phonograms) the Logic of English book has taught so far, so it grows as the book does. It is practice in using the teams, not a test: " +
+    "your child reads each sentence aloud and underlines the teams, sorts the words by team, reads each clue (read it aloud if asked) to finish the word, and reads each silly question to circle yes or no. " +
+    "If one is off, say the team’s sound together and let your child find it again, rather than giving the answer. Off the page: write a few teams on paper spots on the floor and have your child hop to each one and say its sounds.";
+  function ltpLuCompanion(wn, weekDates, w) {
+    var row = function (a, b) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.55;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + a + '</span><span>' + b + '</span></div>'; };
+    var rows = w.hunt.map(function (s, i) { return row("Team hunt " + (i + 1) + " · " + s.count + " teams", ltpMarked(s.text)); });
+    if (w.sort) w.sort.cols.forEach(function (c) { rows.push(row("Sort · " + c.pg, c.words.join(" · "))); });
+    w.fill.forEach(function (f) { rows.push(row("Finish the word " + f.n, f.word + " (" + f.pg + ")")); });
+    w.yn.forEach(function (q, i) { rows.push(row("Yes or no " + (i + 1), q.q + " " + q.ans)); });
+    rows.push(row("My own sentence", "Any sentence with a word that has " + w.newest + " in it. Spelling of the other words does not count here."));
+    return '<div class="page-label">Teaching Companion — Letter Team Play · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Reading</div>\n' +
+      '    <div class="header-name">Letter Team Play <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">newest team: ' + w.newest + '</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + LTP_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Letter Team Play</div>\n    <div class="key-body">' + rows.join("\n") + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // LU_TEAMPLAY_END
+
   // LU_WORDS_START — 🔤 Sight Word of the Day + a "My Words" page, from Lucy's own decks (her ask 2026-11-10: "keep her
   // activity pages but really feel her notebook is lacking a bit"; her go-ahead to build 2026-11-21 — slice 1 of
   // PLAN_notebook_lucy_2026-11-10.md, every §6 default). Her Sight Words deck is drilled in the app and never reached paper.
@@ -13354,6 +13538,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
+    var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -13365,6 +13550,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
 
     var luCss = (phono ? LU_PHONO_CSS : "") + (words ? LU_WORDS_CSS : "") + (math ? LU_MATH_CSS : "");   // LU_WORDS · LU_MATH
+    if (ltpw) luCss += LTP_CSS;   // LU_TEAMPLAY
     if (lread) luCss += LR_CSS;   // NBLADREAD
     if (lr3AnyWf(lread)) luCss += lr3Css("lu");   // NBLADREAD3: the writing lines + the back page
     if (lnum) luCss += LNT_CSS_LU;   // NBLADNUM
@@ -13376,6 +13562,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
+    if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };
@@ -16224,6 +16411,6 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // exposed for testing
     _internal: { fd: { decks: followDrillsDecks, schoolDays: fdSchoolDaysBetween, planCursor: fdPlanCursor, planNumbers: fdPlanNumbers, planShapes: fdPlanShapes, STALL_DAYS: FD_STALL_DAYS, IDLE_SCHOOL_DAYS: FD_IDLE_SCHOOL_DAYS, AHEAD: FD_AHEAD },   // NB_FOLLOWDRILL
       trip: { stops: tpStops, ends: tpEnds, bingo: tpBingoCells, legMiles: tpLegMiles },   // TRIPPAGES
-      generateGeneric: generateGeneric, spellNbPages: spellNbPages, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
+      generateGeneric: generateGeneric, spellNbPages: spellNbPages, ltpWeek: ltpWeek, ltpTeams: ltpTeams, ltpMarked: ltpMarked, LTP_SENT: LTP_SENT, LTP_CLUE: LTP_CLUE, LTP_YN: LTP_YN, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
   };
 })();
