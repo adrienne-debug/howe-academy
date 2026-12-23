@@ -67283,12 +67283,14 @@ nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
 //    the 🌱 button's own steps (gruEnroll → _ustApply + _ustWrite: cards ADDED, nothing taken away; a starter unit the family has
 //    not added is created only when it is not there).
 //  • IT WAITS: while UF_CAP (8) or more of the child's cards are still being learned (status "introduction"), and on a day the
-//    reading path already started a unit (notebookSettings/<kid>/readFlow/lastAt). It tries again after the next drill.
+//    reading path already started a unit (notebookSettings/<kid>/readFlow/lastAt). It tries again after the next drill. The
+//    card count is over ALL the child's decks, and a child with many decks can sit at 8 or more for good — so that wait ends
+//    after UF_HOLD (7) more days: a unit is never held back more than one extra week, and the card says why it is waiting.
 //  • MOM'S SAY, on the same card: turn it off, ▲ move a unit up, Skip one (and put it back), or Start the next one today.
 //  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy (by itself), or for a child whose switch is off.
 // Writes (db && !_dryRun(), one field at a time, this child only): notebookSettings/<kid>/unitFeed/on · lastAt · lastId ·
 // order · skip/<unitId>, plus what starting a unit writes. Mom's Day ▸ 📅 Heads-up says what starts next and what just started.
-const UF_DAYS=7, UF_CAP=8, UF_SOON=2, UF_NEW_MS=3*24*60*60*1000;
+const UF_DAYS=7, UF_CAP=8, UF_HOLD=7, UF_SOON=2, UF_NEW_MS=3*24*60*60*1000;
 const UF_READ=["Sight Words","Letters","Word Families","Blends","Syllables"];   // the reading path's own units
 const UF_FIRST=["Add and Subtract","Sentences and Words","Measuring","Calendar","Clock","Coins"];   // the order he was given 2026-12-23; the rest follow in the button’s order
 let ufMsg={};   // kid → the line on the card after a tap
@@ -67329,7 +67331,7 @@ function ufLook(kid,now){
   if(!ufOn(kid)) return null; const next=ufPlan(kid).list[0]; if(!next) return null;
   const s=ufSaved(kid), left=UF_DAYS-ufDaysSince(s.lastAt||0,now);
   if(left>0) return {next:next,kind:"wait",days:left};
-  const n=ufLearning(kid); if(n>=UF_CAP) return {next:next,kind:"cards",learning:n};
+  const n=ufLearning(kid); if(n>=UF_CAP&&left>-UF_HOLD) return {next:next,kind:"cards",learning:n,days:UF_HOLD+left};   // held one extra week at most
   const rf=((((notebookSettings||{})[kid])||{}).readFlow||{}).lastAt; if(rf&&ufMid(rf)===ufMid(now)) return {next:next,kind:"reading"};
   return {next:next,kind:"due"};
 }
@@ -67390,7 +67392,7 @@ function ufNow(kid){
 function ufWhen(L,kid){
   const nm=esc(cap(kid));
   if(L.kind==="wait") return 'starts in '+(L.days===1?'1 day':L.days+' days')+', after a drill is saved';
-  if(L.kind==="cards") return 'is waiting: '+nm+' has '+L.learning+' cards still being learned. It starts once that is under '+UF_CAP;
+  if(L.kind==="cards") return 'is waiting: '+nm+' has '+L.learning+' cards still being learned. It starts once that is under '+UF_CAP+', or in '+(L.days===1?'1 day':L.days+' days')+' at the latest';
   if(L.kind==="reading") return 'starts tomorrow, because a reading unit started today';
   return 'starts after '+nm+'’s next drill';
 }
