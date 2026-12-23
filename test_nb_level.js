@@ -131,6 +131,8 @@ ok("nbGradeOf (the US Path page's grade — it changes that page's content) is u
   if (k0 >= 0 && k1 > k0) out = out.slice(0, k0) + out.slice(k1);   // PKSTART_WIRE (2026-12-20): a new Pre-K / K child's daily notebook reads the grade (test_pk_start.js)
   const g0 = out.indexOf("// GRADEUNITS_START"), g1 = out.indexOf("// GRADEUNITS_END");
   if (g0 >= 0 && g1 > g0) out = out.slice(0, g0) + out.slice(g1);   // GRADEUNITS (2026-12-23): the 1st / 2nd grade unit start reads the grade (test_grade_units.js)
+  const f0 = out.indexOf("// UNITFEED_START"), f1 = out.indexOf("// UNITFEED_END");
+  if (f0 >= 0 && f1 > f0) out = out.slice(0, f0) + out.slice(f1);   // UNITFEED (2026-12-23): one new unit a week reads the grade (test_unit_feed.js)
   const stray = out.split("\n").filter((l) => /nbLevelCtx|nbLevelGrade|nbKidLabel|nbLevelCardHtml|nbSetGradeOverride|nbLvKey|nbLvBand|NB_LEVEL_CHOICES/.test(l))
     .filter((l) => !/const nbLv=nbLevelCtx\(kid\)|\$\{nbKidLabel\(k,g\.label\)\}|nbKidLabel\(x\.k,x\.label\)|nbKidLabel\(meta\.k,meta\.label\)|nbLevelCardHtml\(sel\)\+/.test(l));
   ok("no other line outside the block uses it", stray.length === 0, stray.map((l) => l.trim().slice(0, 80)));
