@@ -2263,6 +2263,33 @@ into `control_chain.js`, "2026-12-24"; `la_first_out.js`, `measure_path_out.js`,
 - Not done: the Pre-K / K notebook, Ellis's, Lincoln's and the starter (generic) notebook have no Story words page; Read and
   answer itself still prints from the Ladders card whether or not this unit is on; no beginning / middle / end or problem /
   solution stage; Burris and DeWalt not synced.
+
+## STORYTIME
+
+(New block, 2026-12-23.) Andrew 2026-12-23, on the new units: "should any of these have a prek and kindergarden level", then, to
+the plan of easier first stages of the same units with their own notebook pages: "and coordinating notebook pages go". The Pre-K/K
+level of the Story Words Path. Test `test_story_time.js`; fixture `test_fixtures/story_time_out.js` (`out` for index.html, `nb`
+for notebooks.js; opted into `control_chain.js`, "2026-12-24t"; `story_words_out.js` runs it first, and `test_story_words.js`
+checks the tree with it taken out).
+
+- **Where**: index.html `STORYTIME`, right after `STORYWORDS_END` (above CLOCKPATH_START). It edits no other line: it wraps the
+  `story_words_path` registry row and `stwText`.
+- **Stages below 1**: −4 **Who is in the story**, −3 **Where it happens**, −2 **First, next, last**, −1 **Could it really
+  happen? (K)**. Never 0 (a few readers take 0 for "no stage"). Every move in Units goes by stage number, so ➡ (and "by itself")
+  walks −4 → −1 → Stage 1 · Characters with no code of its own, and a kid on Stage 1–4 keeps the stage and every card. Science
+  Starters and First Vocabulary number their Pre-K/K stages the same way.
+- **STK_TEXTS**: six own read-aloud stories of three sentences (three that could happen, three pretend). 36 cards in the same
+  "Story Words" flip deck, ordered after the 47 that were there: per story one who, one where, three what-happens (a family for
+  each story), one could-it-really-happen. A card's name holds the title in “ ”, so `stwVis` draws the story on the front.
+  No card name matches notebooks.js `SW_RE`, so the 1st–2nd Story words page never counts them.
+- **A family's copy** gets them by ＋ Add the new stages (starterVer 1 → 2): 41 record writes, no kid write.
+- **Notebook**: notebooks.js `NB_STORYTIME` (right after `NB_STORYWORDS_END`), the Pre-K / K engine's weekly **Story time** page
+  (`stkWeek` / `stkPage`, answers `stkAnswers` last in the guide); two hook-up lines that name `stkw`. Only from the child's
+  cards of these stages; only the asks the drill has reached.
+- **Left alone on purpose**: the lines that print "Stage N" (they show "Stage -4"), and the Start form's default (the lowest
+  stage, so now a Pre-K/K one for every new kid). One shared follow-up with the other two units is planned for both.
+- Writes: none.
+
 ## ADDSUBPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, the first of four new

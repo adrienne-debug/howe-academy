@@ -60848,6 +60848,61 @@ function stwVis(prompt){ const s=stwText(prompt); if(!s) return '<span class="ma
     '<div style="font-size:22px;line-height:1.45;font-weight:600;color:#1e293b">'+s.x+'</div></div>'; }
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO["Story Words"]={main:"Read the little story out loud (or they read it), then the question. They answer in their own words and flip to check; any words that mean the same are right. Ask the same things about bedtime books.",kid:"Read the story. Say your answer, then flip!"};
 // STORYWORDS_END
+// STORYTIME_START — 📖 Story Words for Pre-K and K: four read-aloud stages in FRONT of the Story Words Path (Andrew 2026-12-23,
+// on the new units: "should any of these have a prek and kindergarden level", then, to the plan of easier first stages of the
+// same units with their own notebook pages: "and coordinating notebook pages go"; his rule 2026-12-18: everything a kid learns
+// in the notebook comes from a unit that is on and feeds the drill). These children cannot read yet, so a grown-up reads a card's
+// very short story out loud and the child answers by talking. The stages are numbered below 1 (−4 … −1, never 0: a few readers
+// take 0 for "no stage"), because every move in Units goes by stage number: ➡ from −1 goes on to Stage 1 · Characters by itself,
+// and a child already on Stage 1–4 keeps their stage and every card (nothing of theirs is renumbered or re-ordered):
+//   −4 Who is in the story · −3 Where it happens · −2 First, next, last · −1 Could it really happen? (K)
+// Six own stories of three short sentences (three that could happen, three pretend), each with one who, one where, three
+// what-happens and one could-it-happen card in the same "Story Words" deck (36 cards, ordered after the 47 that were there).
+// A card is named by its question with the story's title in “ ”, as the path's own cards are, so the same big card draws the
+// story on the front (the wrapper on stwText below) and the answer stays on the back. No card name here matches the words the
+// 1st–2nd Story words page looks for (character, setting, made up, mostly about), so that page never counts these.
+// A family's copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages (starterVer 1 → 2; no kid's list is
+// written, because no kid was given these stages). notebooks.js keeps the same six stories (NB_STORYTIME STK_TEXTS;
+// test_story_time.js holds the two together) for the Pre-K/K notebook's weekly Story time page.
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § STORYTIME.
+// A story: t title · e picture · x the words · real (it could really happen) or not (pretend) · who · where · ev = what happens
+// first, next and last.
+const STK_TEXTS=[
+  {t:"Duck Takes a Bath",e:"\u{1F986}",real:true,x:"Duck hops into the pond. Duck splashes in the water. Then Duck shakes dry in the sun.",who:"Duck",where:"At the pond",ev:["Duck hops into the pond","Duck splashes in the water","Duck shakes dry in the sun"]},
+  {t:"Nell Plants a Seed",e:"\u{1F331}",real:true,x:"Nell digs a hole in the garden. She drops a seed into the hole. Then she gives the seed some water.",who:"Nell",where:"In the garden",ev:["Nell digs a hole","Nell drops a seed in","Nell waters the seed"]},
+  {t:"Max Makes a Snack",e:"\u{1F96A}",real:true,x:"Max gets some bread in the kitchen. He spreads jam on the bread. Then Max eats his snack.",who:"Max",where:"In the kitchen",ev:["Max gets some bread","Max spreads jam on it","Max eats his snack"]},
+  {t:"Bunny Goes to Bed",e:"\u{1F430}",real:false,x:"Bunny puts on her pajamas in her bedroom. She reads a book to her doll. Then Bunny turns off the lamp.",who:"Bunny",where:"In her bedroom",ev:["Bunny puts on pajamas","Bunny reads to her doll","Bunny turns off the lamp"]},
+  {t:"Cat on the Moon",e:"\u{1F680}",real:false,x:"Cat lands her rocket on the moon. She hops in the moon dust. Then Cat waves to the Earth.",who:"Cat",where:"On the moon",ev:["Cat lands her rocket","Cat hops in the dust","Cat waves to the Earth"]},
+  {t:"Pig Has a Picnic",e:"\u{1F437}",real:false,x:"Pig spreads a blanket at the park. He pours a cup of tea. Then Pig eats a big cake.",who:"Pig",where:"At the park",ev:["Pig spreads a blanket","Pig pours a cup of tea","Pig eats a big cake"]}];
+// A card's name (its question), by kind. The title sits in “ ” so the story can be found again from the name alone.
+const STK_ASK={who:t=>"Who is \u201C"+t+"\u201D about?",where:t=>"Where are we in \u201C"+t+"\u201D?",first:t=>"What happens first in \u201C"+t+"\u201D?",
+  next:t=>"What happens next in \u201C"+t+"\u201D?",last:t=>"What happens last in \u201C"+t+"\u201D?",real:t=>"Could \u201C"+t+"\u201D really happen?"};
+const STK_BACK={who:s=>s.who,where:s=>s.where,first:s=>s.ev[0],next:s=>s.ev[1],last:s=>s.ev[2],real:s=>s.real?"Yes, it could":"No, it is pretend"};
+// The stages, lowest first. fam: one family for the stage, or (null) a family for each story, so its three cards come together.
+const STK_STAGES=[
+  {n:-4,label:"Who is in the story (Pre-K\u2013K)",kinds:["who"],fam:"Who is in it"},
+  {n:-3,label:"Where it happens (Pre-K\u2013K)",kinds:["where"],fam:"Where we are"},
+  {n:-2,label:"First, next, last (Pre-K\u2013K)",kinds:["first","next","last"],fam:null},
+  {n:-1,label:"Could it really happen? (K)",kinds:["real"],fam:"Could it really happen"}];
+// The 36 cards, in path order, numbered after `from` (the cards the deck already had).
+function _stkCards(from){ const out=[]; let o=from||0;
+  STK_STAGES.forEach(st=>STK_TEXTS.forEach(s=>st.kinds.forEach(k=>out.push({name:STK_ASK[k](s.t),def:STK_BACK[k](s),family:st.fam||s.t,stage:st.n,order:++o}))));
+  return out; }
+// The registry row, with the four stages in front and the 36 cards after the deck's own. Everything that was on the record
+// (every card, its order, the four stages) is the same object it was.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.story_words_path){ const _stkWas=STARTER_UNITS.story_words_path;
+  STARTER_UNITS.story_words_path=()=>{ const u=_stkWas(), d=(u.decks||[])[0]; if(!d||d.key!=="Story Words") return u;
+    u.starterVer=2;   // 2 = the Pre-K/K stages (＋ Add the new stages)
+    u.desc+=" For Pre-K and K there are four easier stages in front, read out loud by a grown-up: who is in the story, where it happens, what happens first, next and last, and could it really happen. The Pre-K/K notebook\u2019s Story time page goes with them.";
+    u.stages=STK_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})).concat(u.stages);
+    d.cards=d.cards.concat(_stkCards(d.cards.reduce((m,c)=>Math.max(m,c.order||0),0)));
+    return u; }; }
+// The drill's big card finds a Pre-K/K story by its title too (stwVis asks stwText), so the story is drawn on the front the
+// same way. A name of the path's own is answered as before.
+if(typeof stwText==="function"){ const _stkWas=stwText;
+  stwText=function(prompt){ const s=_stkWas(prompt); if(s) return s;
+    const m=/\u201C([^\u201D]+)\u201D/.exec(String(prompt==null?"":prompt)); return (m&&STK_TEXTS.find(x=>x.t===m[1]))||null; }; }
+// STORYTIME_END
 // CLOCKPATH_START — 🕐 Clock Path: telling time as a unit with a drill (Andrew 2026-12-18, on a clock for the notebooks: "with the
 // clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning in his notebook should
 // be tied to a unit, and the unit should be on … everything should be intertwined"). Until now there was no clock anywhere in the
