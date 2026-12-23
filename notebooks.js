@@ -2275,6 +2275,47 @@
   }
   // NB_MONEYPATH_END
 
+  // NB_MONEYCHANGE_START — 💵 a "Making change" box on the weekly Date in coins page (Andrew's ask 2026-12-23: "lets add that
+  // level to the path" — making change, like paying a dollar for a 65¢ snack; his rule 2026-12-18: the notebook comes from a unit
+  // that is on and never runs ahead of the drill). The path's stage 7 is index.html MONEYCHANGE. Once the child has a "What is
+  // your change when you pay a …" card, two of the week's dates become prices: a sticker costs 15¢, you pay with a quarter, what
+  // is your change? Only what the drill has reached is paid with (a dime, then a quarter, then a dollar), and a day whose date
+  // none of them covers is left out. The page prints the asks only; the change is on the grown-up's page. It rides on the three
+  // NB_MONEYPATH functions (week, body, answers), so a child without those cards prints exactly as before. Writes nothing.
+  var MC_PAY = [["dime", 10, "Dime"], ["quarter", 25, "Quarter"], ["dollar", 100, ""]];
+  function mcAsks(ctx, w) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [];
+    var pays = MC_PAY.filter(function (p) {
+      var re = new RegExp("^What is your change when you pay a " + p[0] + " for ");
+      return items.some(function (it) { return it && String(it.subject || "").trim() === "Money" && re.test(String(it.prompt || "").trim()); });
+    });
+    if (!pays.length || !w || !w.rows.length) return null;
+    var out = [];
+    [1, 3, 0, 2, 4].forEach(function (i) {   // Tuesday and Thursday first, so the two asks sit apart in the week
+      var r = w.rows[i], p = r && pays.filter(function (x) { return x[1] > r.cents; })[0];
+      if (p && out.length < 2) out.push({ at: i, day: r.day, cents: r.cents, pay: p[0], payCents: p[1], coin: p[2], change: p[1] - r.cents });
+    });
+    out.sort(function (a, b) { return a.at - b.at; });
+    return out.length ? out : null;
+  }
+  var mcWeek0 = mnWeek, mcBody0 = mnBody, mcKey0 = mnKey;
+  mnWeek = function (ctx) { var w = mcWeek0.apply(this, arguments), c = w ? mcAsks(ctx, w) : null; if (c) w.change = c; return w; };
+  mnBody = function (w, vars) {
+    var h = mcBody0(w, vars), end = h.lastIndexOf('</div>\n');
+    if (!w.change || end < 0) return h;
+    return h.slice(0, end) + '  <div class="mn-change" style="flex-shrink:0;' + MN_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--ju-dark);">💵 Making change — the date is the price. Count up from the price to what you pay.</div>\n' +
+      w.change.map(function (c) {
+        return '    <div class="mn-chg" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14.5px;font-weight:700;color:var(--ink);min-height:38px;"><span style="flex:0 0 96px;font-weight:800;color:var(--ju-dark);">' + mnEsc(cap(c.day)) + '</span>' +
+          '<span>A sticker costs <b style="color:var(--ju-deep);">' + c.cents + '¢</b>. You pay with</span>' + (c.coin ? mnCoin(c.coin, 36) : '') + '<span>a ' + c.pay + '.</span><span style="margin-left:auto;white-space:nowrap;">My change: ' + MN_BLANK + ' ¢</span></div>\n';
+      }).join("") + '  </div>\n' + h.slice(end);
+  };
+  mnKey = function (w) {
+    var out = mcKey0(w);
+    (w.change || []).forEach(function (c) { out.push([cap(c.day) + " · change", "A " + c.pay + " is " + c.payCents + "¢. " + c.payCents + "¢ − " + c.cents + "¢ = " + c.change + "¢. Count up from " + c.cents + "¢ to " + c.payCents + "¢ with real coins."]); });
+    return out;
+  };
+  // NB_MONEYCHANGE_END
+
   // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
   // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
   // in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined"). The path is
@@ -2939,6 +2980,108 @@
   }
   // NB_STORYWORDS_END
 
+  // NB_STORYTIME_START — 📖 the weekly "Story time" page of the Pre-K / K notebook, from the child's own Story Words cards of the
+  // Pre-K/K stages (Andrew 2026-12-23, on the new units: "should any of these have a prek and kindergarden level", then, to the
+  // plan of easier first stages with their own notebook pages: "and coordinating notebook pages go"; his rule 2026-12-18:
+  // everything in the notebook comes from a unit that is on and feeds the drill). The stages are index.html STORYTIME: who is in
+  // the story, where it happens, first-next-last, could it really happen. These children do not read yet, so a grown-up reads
+  // the story out loud and the child answers with a pencil, no writing of words:
+  //   · one of the six stories the child has a card for (one being learned first; the learned ones take turns by week);
+  //   · only the asks the drill has reached, each the same shape whatever the answer is: circle who it is about (three
+  //     pictures), circle where it happens (three pictures), number three pictures 1, 2, 3 (never printed in story order),
+  //     circle could it really happen or is it pretend;
+  //   · a box to draw a favorite part and tell it back.
+  // The answers are on a grown-up's page at the end of the guide. A child with no such card gets null and the notebook prints
+  // exactly as before. STK_TEXTS is index.html STK_TEXTS, kept the same by test_story_time.js. Writes nothing.
+  var STK_TEXTS = [
+    { t: "Duck Takes a Bath", e: "\uD83E\uDD86", real: true, x: "Duck hops into the pond. Duck splashes in the water. Then Duck shakes dry in the sun.", who: "Duck", where: "At the pond", ev: ["Duck hops into the pond", "Duck splashes in the water", "Duck shakes dry in the sun"] },
+    { t: "Nell Plants a Seed", e: "\uD83C\uDF31", real: true, x: "Nell digs a hole in the garden. She drops a seed into the hole. Then she gives the seed some water.", who: "Nell", where: "In the garden", ev: ["Nell digs a hole", "Nell drops a seed in", "Nell waters the seed"] },
+    { t: "Max Makes a Snack", e: "\uD83E\uDD6A", real: true, x: "Max gets some bread in the kitchen. He spreads jam on the bread. Then Max eats his snack.", who: "Max", where: "In the kitchen", ev: ["Max gets some bread", "Max spreads jam on it", "Max eats his snack"] },
+    { t: "Bunny Goes to Bed", e: "\uD83D\uDC30", real: false, x: "Bunny puts on her pajamas in her bedroom. She reads a book to her doll. Then Bunny turns off the lamp.", who: "Bunny", where: "In her bedroom", ev: ["Bunny puts on pajamas", "Bunny reads to her doll", "Bunny turns off the lamp"] },
+    { t: "Cat on the Moon", e: "\uD83D\uDE80", real: false, x: "Cat lands her rocket on the moon. She hops in the moon dust. Then Cat waves to the Earth.", who: "Cat", where: "On the moon", ev: ["Cat lands her rocket", "Cat hops in the dust", "Cat waves to the Earth"] },
+    { t: "Pig Has a Picnic", e: "\uD83D\uDC37", real: false, x: "Pig spreads a blanket at the park. He pours a cup of tea. Then Pig eats a big cake.", who: "Pig", where: "At the park", ev: ["Pig spreads a blanket", "Pig pours a cup of tea", "Pig eats a big cake"] }];
+  // the pictures of the page, by story (same order as STK_TEXTS): w who · p the place and its plain name · ev the three things
+  // that happen · why a pretend story is pretend (the grown-up's page only)
+  var STK_PICS = [
+    { w: "\uD83E\uDD86", p: "\uD83C\uDFDE\uFE0F", pn: "a pond", ev: ["\uD83E\uDD86", "\uD83D\uDCA6", "\u2600\uFE0F"] },
+    { w: "\uD83D\uDC67", p: "\uD83C\uDF3B", pn: "a garden", ev: ["\u26CF\uFE0F", "\uD83C\uDF30", "\uD83D\uDCA7"] },
+    { w: "\uD83D\uDC66", p: "\uD83C\uDF73", pn: "a kitchen", ev: ["\uD83C\uDF5E", "\uD83C\uDF53", "\uD83D\uDE0B"] },
+    { w: "\uD83D\uDC30", p: "\uD83D\uDECF\uFE0F", pn: "a bedroom", ev: ["\uD83D\uDC5A", "\uD83D\uDCD6", "\uD83D\uDCA1"], why: "a bunny does not wear pajamas or read a book" },
+    { w: "\uD83D\uDC31", p: "\uD83C\uDF19", pn: "the moon", ev: ["\uD83D\uDE80", "\uD83D\uDC3E", "\uD83C\uDF0D"], why: "a cat cannot fly a rocket to the moon" },
+    { w: "\uD83D\uDC37", p: "\uD83C\uDF33", pn: "a park", ev: ["\uD83E\uDDFA", "\u2615", "\uD83C\uDF70"], why: "a pig cannot pour tea" }];
+  var STK_KINDS = ["who", "where", "seq", "real"];   // the four stages, in the drill's order
+  var STK_RE = { who: /^Who is \u201C[^\u201D]+\u201D about\?$/, where: /^Where are we in \u201C/, seq: /^What happens (first|next|last) in \u201C/, real: /^Could \u201C[^\u201D]+\u201D really happen\?$/ };
+  var STK_ORDERS = [[1, 2, 0], [2, 0, 1], [1, 0, 2], [0, 2, 1], [2, 1, 0]];   // how the three pictures are laid out: never first, next, last
+  // This week's page: { got:{who,where,seq,real}, i (the story's place in STK_TEXTS), s, whoAt:[story indexes], whereAt:[…],
+  // order:[event indexes, left to right] } or null. A child who joined further along is asked the earlier things too.
+  function stkWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words" || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    var top = -1, learn = [], known = [];
+    STK_TEXTS.forEach(function (s, i) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0 && STK_KINDS.some(function (k, ki) { if (!STK_RE[k].test(c.p)) return false; if (ki > top) top = ki; return true; }); });
+      if (cs.length) (cs.some(function (c) { return c.learn; }) ? learn : known).push(i);
+    });
+    if (top < 0) return null;   // no card of these stages (the 1st–2nd cards alone, or other cards in a deck with this name)
+    var got = {}; STK_KINDS.forEach(function (k, i) { got[k] = i <= top; });
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var i = learn.concat(known.slice(k)).concat(known.slice(0, k))[0], N = STK_TEXTS.length;
+    var three = function (d) { var a = [i, (i + 1 + (n + d) % (N - 1)) % N, (i + 1 + (n + d + 2) % (N - 1)) % N], r = (n + i + d) % 3; return a.slice(r).concat(a.slice(0, r)); };   // the right one and two others, its place moving week by week
+    return { got: got, i: i, s: STK_TEXTS[i], whoAt: three(0), whereAt: three(1), order: STK_ORDERS[(n + i) % STK_ORDERS.length] };
+  }
+  var STK_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--ju-light);border-radius:14px;padding:7px 14px 9px;';
+  var STK_Q = 'font-size:15px;font-weight:800;color:var(--ju-deep);margin-bottom:6px;';
+  function stkPick(pic, word) { return '<div class="stk-pick" style="flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px dashed var(--ju-light);border-radius:14px;padding:5px 4px 6px;"><span style="font-size:40px;line-height:1.1;">' + pic + '</span><span style="font-size:14px;font-weight:700;color:var(--ink);">' + word + '</span></div>'; }
+  function stkBody(w) {
+    var s = w.s, P = STK_PICS[w.i], row = function (cells) { return '    <div style="display:flex;gap:12px;">' + cells.join("") + '</div>\n'; };
+    var h = '  <div class="stk-story" style="' + STK_SEC + 'background:var(--ju-pale);">\n' +
+      '    <div style="display:flex;align-items:center;gap:10px;"><span style="font-size:38px;line-height:1;">' + s.e + '</span><div><div style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ju-deep);">👂 A grown-up reads the story out loud</div>' +
+      '<div style="font-size:21px;font-weight:800;color:var(--ju-dark);line-height:1.15;">' + s.t + '</div></div></div>\n' +
+      '    <div class="stk-x" style="font-size:19px;line-height:1.45;font-weight:600;color:var(--ink);margin-top:5px;">' + s.x + '</div>\n  </div>\n';
+    if (w.got.who) h += '  <div class="stk-ask stk-who" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">⭕ Who is the story about? Circle.</div>\n' +
+      row(w.whoAt.map(function (j) { return stkPick(STK_PICS[j].w, STK_TEXTS[j].who); })) + '  </div>\n';
+    if (w.got.where) h += '  <div class="stk-ask stk-where" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">⭕ Where does it happen? Circle.</div>\n' +
+      row(w.whereAt.map(function (j) { return stkPick(STK_PICS[j].p, STK_PICS[j].pn); })) + '  </div>\n';
+    if (w.got.seq) h += '  <div class="stk-ask stk-seq" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">🔢 What happens first, next and last? Write 1, 2, 3 in the boxes.</div>\n' +
+      row(w.order.map(function (e) { return '<div class="stk-ev" style="flex:1 1 0;display:flex;align-items:center;gap:8px;border:2px dashed var(--ju-light);border-radius:14px;padding:5px 8px;">' +
+        '<span class="stk-num" style="flex:0 0 34px;height:34px;border:2.5px solid var(--ink);border-radius:8px;background:#fff;"></span><span style="font-size:32px;line-height:1.1;">' + P.ev[e] + '</span><span style="font-size:13px;font-weight:700;line-height:1.2;color:var(--ink);">' + s.ev[e] + '</span></div>'; })) + '  </div>\n';
+    if (w.got.real) h += '  <div class="stk-ask stk-real" style="' + STK_SEC + '">\n    <div style="' + STK_Q + '">⭕ Could this really happen? Circle.</div>\n' +
+      row([stkPick("👍", "It could really happen"), stkPick("✨", "It is pretend")]) + '  </div>\n';
+    return h + '  <div class="stk-draw" style="flex:1 1 auto;min-height:70px;background:#fff;border:2px solid var(--ju-light);border-radius:14px;padding:7px 14px 9px;display:flex;flex-direction:column;gap:5px;">\n' +
+      '    <div style="' + STK_Q + 'margin-bottom:0;">✏️ Draw your favorite part of the story. Then tell a grown-up what happens in it.</div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--ju-light);border-radius:10px;"></div>\n  </div>\n';
+  }
+  function stkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Story Time — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Story Time", "listen · point · circle · tell it back", "Week " + weekNum, weekDates, "📖 Story time!") + '\n<div class="body" style="gap:7px;padding-top:9px;">\n' + stkBody(w) + '</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function stkKey(w) {
+    var s = w.s, P = STK_PICS[w.i], out = [], at = function (a) { return ["the first picture", "the middle picture", "the last picture"][a.indexOf(w.i)]; };
+    if (w.got.who) out.push(["Who it is about", s.who + " (" + at(w.whoAt) + ")."]);
+    if (w.got.where) out.push(["Where it happens", s.where + " (" + at(w.whereAt) + ")."]);
+    if (w.got.seq) out.push(["First, next, last", "The boxes, left to right: " + w.order.map(function (e) { return e + 1; }).join(", ") + ". First: " + s.ev[0] + ". Next: " + s.ev[1] + ". Last: " + s.ev[2] + "."]);
+    if (w.got.real) out.push(["Could it really happen", s.real ? "Yes, it could really happen." : "No, it is pretend: " + P.why + "."]);
+    return out;
+  }
+  var STK_HOW = "This page goes with your child’s Story Words drill, and it asks only what the drill has reached. Read the story out loud once or twice, pointing at the picture, then read each question. " +
+    "Your child answers with a pencil: a circle, or a 1, 2, 3. If an answer is off, read the story again and let your child find it, rather than giving it. " +
+    "The drawing box is for telling the story back: ask what happens first, next and last. Ask the same things about any picture book you read together.";
+  function stkAnswers(weekNum, weekDates, w, T) {
+    return '<div class="page-label">Grown-Up Guide — Story Time</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Story Time — answers", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + STK_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">“' + w.s.t + '”</div>\n    <div class="p-sec-b">\n' +
+      stkKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + k[0] + '</span><span>' + k[1] + '</span></div>'; }).join("\n") +
+      '\n    </div>\n  </div>\n</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // NB_STORYTIME_END
+
   // WORDPLAY_START — 🔤 "Word Play": a page that USES the week's sight words and spelling words instead of copying them again
   // (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
   // kindergarten?" … his go on the list item "Sight word and spelling activities, like word hunts, building sentences and sorting by
@@ -3303,6 +3446,148 @@
     return lbPage("Parent guide — Word Meanings", "Parent guide · for the grown-up", "Word Meanings — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
   }
   // NB_VOCABPAGE_END
+
+  // NB_PICVOCAB_START — 🖼️ the weekly "Word Pictures" page for a Pre-K / K child on the 📚 First Vocabulary unit's Pre-K–K stages
+  // (Andrew 2026-12-23, of the new units: "should any of these have a prek and kindergarden level" … "and coordinating notebook
+  // pages go"; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on for them and never runs
+  // ahead of the drill). The cards are index.html PKVOCAB's "Picture Vocabulary" deck: opposites, where words, feelings words and
+  // doing words, read out loud by a grown-up. The drill shows a picture and asks what the word means; the page uses the same words
+  // another way, with no reading and no writing: circle the picture, draw it, show it with your body. picvWeek picks up to 6 of the
+  // child's own cards — up to 3 being learned first, the learned ones taking turns week by week; a parked card is skipped. A child
+  // with no Picture Vocabulary cards gets null and no page, so every notebook prints exactly as before. One page a week in the
+  // Pre-K / K notebooks, and one more in the grown-up guide that says which picture is the right one.
+  var PICV_CAT = "Picture Vocabulary";
+  // word → [kind, picture ("" = the ball-and-box drawing), the other picture in "circle it", the line for "show it", its own "draw it" line or ""]
+  var PICV_WORDS = {
+    "big": ["opp", "🐘", "little", "Stretch out and make yourself big.", ""], "little": ["opp", "🐭", "big", "Curl up and make yourself little.", ""],
+    "hot": ["opp", "🔥", "cold", "Show me what you do when you are hot.", ""], "cold": ["opp", "❄️", "hot", "Show me what you do when you are cold.", ""],
+    "up": ["opp", "⬆️", "down", "Reach your hands up.", "Draw something that goes up."], "down": ["opp", "⬇️", "up", "Put your hands down low.", "Draw something that goes down."],
+    "fast": ["opp", "🐇", "slow", "Run in place fast.", ""], "slow": ["opp", "🐢", "fast", "Take three slow steps.", ""],
+    "wet": ["opp", "💧", "dry", "Tell me something that is wet.", ""], "dry": ["opp", "🏜️", "wet", "Touch something dry.", ""],
+    "loud": ["opp", "📢", "quiet", "Make a loud clap.", ""], "quiet": ["opp", "🤫", "loud", "Make a quiet clap.", ""],
+    "day": ["opp", "☀️", "night", "Tell me one thing you do in the day.", "Draw the sky in the day."], "night": ["opp", "🌙", "day", "Tell me one thing you do at night.", "Draw the sky at night."],
+    "open": ["opp", "📖", "closed", "Open your hands.", "Draw an open door."], "closed": ["opp", "📕", "open", "Keep your hands closed.", "Draw a closed door."],
+    "in": ["where", "", "on", "Put a toy in a cup.", "Draw a ball in the box."], "out": ["where", "", "in", "Take a toy out of a cup.", "Draw a ball out of the box."],
+    "on": ["where", "", "under", "Put a toy on a chair.", "Draw a ball on the box."], "under": ["where", "", "on", "Put a toy under a chair.", "Draw a ball under the table."],
+    "over": ["where", "", "under", "Hold your hand over your head.", "Draw a ball over the box."], "next to": ["where", "", "on", "Stand next to a chair.", "Draw a ball next to the box."],
+    "in front of": ["where", "", "behind", "Stand in front of a chair.", "Draw a ball in front of the box."], "behind": ["where", "", "in front of", "Stand behind a chair.", "Draw a ball behind the box."],
+    "top": ["where", "", "bottom", "Touch the top of your head.", "Color the block at the top."], "middle": ["where", "", "top", "Stand in the middle of the room.", "Color the block in the middle."],
+    "bottom": ["where", "", "top", "Touch the bottom of your foot.", "Color the block at the bottom."], "around": ["where", "", "in", "Walk around a chair.", "Draw balls around the box."],
+    "happy": ["feel", "😀", "sad", "Make a happy face.", ""], "sad": ["feel", "😢", "happy", "Make a sad face.", ""],
+    "mad": ["feel", "😠", "happy", "Make a mad face.", ""], "scared": ["feel", "😨", "sleepy", "Make a scared face.", ""],
+    "surprised": ["feel", "😮", "sleepy", "Make a surprised face.", ""], "sleepy": ["feel", "😴", "surprised", "Show me sleepy.", ""],
+    "silly": ["feel", "🤪", "sad", "Make a silly face.", ""], "excited": ["feel", "🤩", "sleepy", "Show me excited with your whole body.", ""],
+    "jump": ["do", "🦘", "", "Jump three times.", ""], "hop": ["do", "🐸", "", "Hop on one foot.", ""],
+    "march": ["do", "🥁", "", "March like a parade.", ""], "tiptoe": ["do", "👣", "", "Tiptoe to the door.", ""],
+    "clap": ["do", "👏", "", "Clap four times.", ""], "stomp": ["do", "👢", "", "Stomp your feet.", ""],
+    "wave": ["do", "👋", "", "Wave to someone.", ""], "spin": ["do", "🌀", "", "Spin around one time.", ""]
+  };
+  function picvEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function picvHas(w) { return Object.prototype.hasOwnProperty.call(PICV_WORDS, w); }
+  // the drawing for a where word: a red ball and a yellow box (three blocks for top / middle / bottom) — the same drawing the drill
+  // card shows (index.html picvWhereSvg; a test holds the two equal). blank = the box or blocks alone, for the child's own ball.
+  function picvWhereSvg(w, blank) {
+    var box = function (x, y, wd, ht, f) { return '<rect x="' + x + '" y="' + y + '" width="' + wd + '" height="' + ht + '" rx="3" fill="' + (f || "#fde68a") + '" stroke="#92400e" stroke-width="3"/>'; };
+    var ball = function (x, y, r) { return blank ? "" : '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 12) + '" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>'; };
+    var ground = '<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+    var stack = function (hi) { return [0, 1, 2].map(function (i) { return box(40, 14 + i * 28, 40, 28, blank ? "#fff" : (i === hi ? "#ef4444" : "#fde68a")); }).join(""); };
+    var D = {
+      "in": '<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>' + ball(60, 50) + box(34, 58, 52, 40),
+      "out": '<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>' + box(18, 58, 52, 40) + (blank ? "" : '<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>') + ball(94, 84),
+      "on": box(34, 52, 52, 46) + ball(60, 38),
+      "under": '<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>' + ball(60, 84),
+      "over": box(34, 58, 52, 40) + ball(60, 22) + (blank ? "" : '<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>'),
+      "next to": box(16, 52, 52, 46) + ball(88, 84),
+      "in front of": box(34, 36, 52, 50) + ball(60, 84),
+      "behind": ball(88, 56) + box(34, 48, 52, 50),
+      "top": stack(0), "middle": stack(1), "bottom": stack(2),
+      "around": box(42, 42, 36, 36) + [[60, 18], [96, 36], [102, 74], [60, 102], [18, 74], [24, 36]].map(function (p) { return ball(p[0], p[1], 8); }).join("")
+    };
+    if (!Object.prototype.hasOwnProperty.call(D, w)) return "";
+    var flat = /^(top|middle|bottom|around)$/.test(w);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' + (flat ? "" : ground) + D[w] + '</svg>';
+  }
+  // this week's words from the child's own cards → { words:[{w, learning}], circle:[{w, other, right:"left"|"right"}], draw:[w], show:[w] } or null
+  function picvWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== PICV_CAT || it.status === "parked") return;
+      var w = String(it.prompt == null ? "" : it.prompt).trim(); if (!w || w.length > 16 || seen[w]) return; seen[w] = 1;
+      (it.status === "introduction" ? learn : known).push(w);
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var words = learn.slice(0, 3).map(function (w) { return { w: w, learning: true }; });
+    known.slice(k).concat(known.slice(0, k)).forEach(function (w) { if (words.length < 6) words.push({ w: w, learning: false }); });   // the learned cards, starting somewhere new each week
+    var names = words.map(function (x) { return x.w; });
+    var canCircle = names.filter(function (w) { return picvHas(w) && PICV_WORDS[w][0] !== "do"; });
+    var first = [], rest = [];   // a word whose partner is already being circled waits its turn, so two boxes never show the same two pictures
+    canCircle.forEach(function (w) { (first.some(function (f) { return PICV_WORDS[f][2] === w || PICV_WORDS[w][2] === f; }) ? rest : first).push(w); });
+    var circle = first.concat(rest).slice(0, 3).map(function (w, i) { return { w: w, other: PICV_WORDS[w][2], right: (n + i) % 2 ? "left" : "right" }; });
+    var used = {}; circle.forEach(function (c) { used[c.w] = 1; });
+    var fresh = names.filter(function (w) { return !used[w]; }), draw = fresh.concat(names.filter(function (w) { return used[w]; })).slice(0, 2);   // words not circled come first
+    return { words: words, circle: circle, draw: draw, show: names.slice(0, 4) };
+  }
+  function picvPic(w, px, blank) {   // a word's picture in a tile
+    var r = picvHas(w) ? PICV_WORDS[w] : null, inner = !r ? "" : (r[0] === "where" ? picvWhereSvg(w, blank).replace("<svg ", '<svg width="' + Math.round(px * 0.9) + '" height="' + Math.round(px * 0.9) + '" ') : '<span style="font-size:' + Math.round(px * 0.6) + 'px;line-height:1;">' + r[1] + '</span>');
+    return '<div class="picv-pic" style="width:' + px + 'px;height:' + px + 'px;flex-shrink:0;border:2.5px solid var(--ju-light);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;">' + inner + '</div>';
+  }
+  function picvBold(line, w) { return picvEsc(line).replace(new RegExp("\\b" + w + "\\b", "i"), function (m) { return "<b>" + m + "</b>"; }); }   // the week's word in bold, as it is written in the line
+  function picvDrawLine(w) {
+    var r = picvHas(w) ? PICV_WORDS[w] : null; if (!r) return "Draw it: <b>" + picvEsc(w) + "</b>";
+    if (r[4]) return picvBold(r[4], w);
+    if (r[0] === "feel") return "Draw a <b>" + w + "</b> face.";
+    if (r[0] === "do") return "Draw someone who can <b>" + w + "</b>.";
+    return "Draw something <b>" + w + "</b>.";
+  }
+  function picvShowLine(w) { var r = picvHas(w) ? PICV_WORDS[w] : null; return r ? picvBold(r[3], w) : "Show me or tell me: <b>" + picvEsc(w) + "</b>"; }
+  // what the grown-up reads over the two pictures
+  function picvCircleLine(w) {
+    var r = PICV_WORDS[w];
+    if (r[0] === "feel") return "Circle the <b>" + w + "</b> face.";
+    if (r[0] !== "where") return "Circle the picture for <b>" + w + "</b>.";
+    return picvBold(r[4].replace(/^Draw a ball /, "Circle the ball that is ").replace(/^Draw balls /, "Circle the balls that are ").replace(/^Color the block /, "Circle the stack with the red block "), w);
+  }
+  function picvBody(w) {
+    var box = function (label, inner) {
+      return '  <div class="picv-box" style="flex-shrink:0;border:2px solid var(--ju-light);border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:15px;font-weight:800;color:var(--ju-deep);margin-bottom:9px;">' + label + '</div>\n' + inner + '\n  </div>\n';
+    };
+    var say = function (t) { return '<div class="picv-say" style="font-size:18px;font-weight:700;color:#1e293b;line-height:1.25;text-align:center;">' + t + '</div>'; };
+    var h = "";
+    if (w.circle.length) h += box("👉 A grown-up reads it. Circle the right picture.", '    <div style="display:flex;justify-content:space-evenly;gap:10px;">\n' + w.circle.map(function (c) {
+      var a = picvPic(c.w, 112), b = picvPic(c.other, 112);
+      return '      <div class="picv-cell" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;">' + say(picvCircleLine(c.w)) +
+        '<div style="display:flex;gap:10px;">' + (c.right === "left" ? a + b : b + a) + '</div></div>';
+    }).join("\n") + '\n    </div>');
+    if (w.draw.length) h += box("✏️ Draw it.", '    <div style="display:flex;justify-content:space-evenly;gap:12px;">\n' + w.draw.map(function (x) {
+      var r = picvHas(x) ? PICV_WORDS[x] : null, aid = "";
+      if (r && r[0] === "where") aid = picvWhereSvg(x, true).replace("<svg ", '<svg width="230" height="230" ');
+      else if (r && r[0] === "feel") aid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="230" height="230"><circle cx="60" cy="60" r="52" fill="#fff" stroke="#1e293b" stroke-width="3"/></svg>';
+      return '      <div class="picv-cell" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;">' + say(picvDrawLine(x)) +
+        '<div class="picv-draw" style="width:100%;height:270px;border:2.5px dashed var(--ju-light);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;">' + aid + '</div></div>';
+    }).join("\n") + '\n    </div>');
+    if (w.show.length) h += box("🤸 Show it! Color the star when you do it.", '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;">\n' + w.show.map(function (x) {
+      return '      <div class="picv-show" style="display:flex;align-items:center;gap:9px;"><span style="font-size:34px;line-height:1;color:#fff;-webkit-text-stroke:2px #1e293b;">★</span><span style="font-size:18px;font-weight:700;color:#1e293b;line-height:1.25;">' + picvShowLine(x) + '</span></div>';
+    }).join("\n") + '\n    </div>');
+    return h;
+  }
+  function picvPkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Word Pictures — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Word Pictures", "listen · circle it · draw it · show it", "Week " + weekNum, weekDates, "🖼️ What does it mean?") + '\n<div class="body" style="gap:10px;justify-content:space-evenly;">\n' +
+      picvBody(w) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var PICV_HOW = "These are your child’s own Picture Vocabulary drill words (Units ▸ First Vocabulary), used a new way. Read each line out loud and point as you read; your child does not need to read or write. A drawing only has to show the idea. For Show it, do it together the first time. Use the words again at lunch, in the car, at bedtime: hearing a word many times in real life is what makes it stick.";
+  function picvPkAnswers(weekNum, weekDates, w, T) {
+    var rows = w.circle.map(function (c) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + picvEsc(c.w) + '</span><span>the picture on the ' + c.right + '</span></div>'; }).join("\n");
+    return '<div class="page-label">Grown-Up Guide — Word Pictures</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Word Pictures — for the grown-up", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + PICV_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">This week’s words</div>\n    <div class="p-sec-b">\n<div style="font-size:12px;line-height:1.5;color:var(--ink);">' + w.words.map(function (x) { return picvEsc(x.w) + (x.learning ? " (new)" : ""); }).join(" · ") + '</div>\n    </div>\n  </div>\n' +
+      (rows ? '  <div class="p-sec">\n    <div class="p-sec-h">Circle it: the right picture</div>\n    <div class="p-sec-b">\n' + rows + '\n    </div>\n  </div>\n' : "") +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // NB_PICVOCAB_END
 
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
@@ -3818,6 +4103,8 @@
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
+    var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
+    var picvw = picvWeek(ctx, weekNum); if (picvw) parts.push(nbTag(ctx, picvPkPage(weekNum, weekDates, picvw, P), "week", "Word pictures"));   // NB_PICVOCAB: the weekly Word Pictures page (Picture Vocabulary cards, else nothing; the Animal study page stays last)
     if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
@@ -3830,6 +4117,8 @@
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
     if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (mcoin) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mnPkAnswers(weekNum, weekDates, mcoin, T) + "\n</body>\n</html>";   // NB_MONEYPATH: one right way for each day, last in the guide
+    if (stkw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + stkAnswers(weekNum, weekDates, stkw, T) + "\n</body>\n</html>";   // NB_STORYTIME: the answers, last in the guide
+    if (picvw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + picvPkAnswers(weekNum, weekDates, picvw, T) + "\n</body>\n</html>";   // NB_PICVOCAB: which picture is right, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
