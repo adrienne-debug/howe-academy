@@ -60871,6 +60871,91 @@ function clkVis(prompt){ const p=String(prompt==null?"":prompt), m=/(\d{1,2}:\d\
 function clkAsk(prompt){ return clkTime(prompt)?"What time is it?":""; }
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Clock={main:"Show the clock; they say the time, then flip to check. The short hand first (the hour), then the long hand (the minutes). Move the hands on a real or toy clock too, and ask the time through the day.",kid:"Look at the clock. Say the time, then flip!"};
 // CLOCKPATH_END
+// SCISTART_START — 🌱 Science Starters: Plants, Weather and My Body as a unit for 1st–2nd grade (Andrew's "go on all" 2026-12-23,
+// on the 1st–2nd readiness list: "Build four new units: … Science starters …" and "Move Lucy's loose drills into units: sight
+// words, spelling, science and vocabulary"; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is
+// on and feeds the drill). Until now a 1st or 2nd grader had no science unit at all, and Lucy's 44 science words were a loose
+// list with no unit behind them. Six stages, one "Science" flip deck (the word on the front, what it means on the back, so the
+// app never shows the answer before the child says it): 1 Plants, 2 Weather & seasons, 3 My body — then the rest of Lucy's
+// list, each word once: 4 Earth & sky, 5 Animal groups, 6 Push, pull & matter (her words only, for now). Every card is one
+// word, never a question: the notebook's unit block prints card names in its boxes and games (sort, compare, word search).
+//   · LUCY'S WORDS ARE THE SEED LIST. The deck key is the one her cards already have ("Science") and all 44 of her words are
+//     here by their exact names with their exact backs (SCI_SEED; test_science_starters.js holds them equal to her built-in list
+//     and to MAST_VOCAB_DEFS), so not one of her cards is moved, renamed or written: same progress, same due days. She joins
+//     through the hook-up (UNITATTACH row, set below): it writes enrolled, the stage marker, the new Plants words on her list and
+//     their backs — never a card. A stage whose cards she already has on the ladder is passed over, as for any kid.
+//   · NOTEBOOK: nbInsert stays on, so the unit prints its block on the notebook's Unit Studies page like any unit with pages —
+//     this week's words, the hands-on box, the paper games — and three activity sheets Mom can queue (grow a seed, weather watch,
+//     my body).
+// The registry row, the How-to and the hook-up row are all set here; nothing in this block writes anything.
+// More: NOTES_app_blocks.md § SCISTART.
+const SCI_UNIT_ID="science_starters", SCI_DECK="Science";
+// Lucy's 44 words and their backs, exactly as her cards have them (MAST_LUCY_BANK.Science · MAST_VOCAB_DEFS).
+const SCI_SEED={sun:"the big, bright star that gives us light and heat",moon:"the round object we see in the night sky",star:"a tiny light in the sky that shines at night",
+  cloud:"a white or gray puff in the sky made of water drops",rain:"drops of water that fall from clouds",snow:"soft, white ice crystals that fall from the sky",wind:"moving air you can feel but can't see",
+  hot:"very warm, high temperature",cold:"very cool, low temperature",warm:"a little bit hot, comfortable heat",plant:"a living thing that grows in soil and needs sunlight",
+  seed:"a tiny part of a plant that can grow into a new plant",root:"the part of a plant that grows underground and drinks water",leaf:"the flat, green part of a plant that catches sunlight",
+  flower:"the colorful part of a plant that makes seeds",tree:"a very tall plant with a trunk and branches",water:"the clear liquid we drink and that fills oceans and lakes",
+  air:"the invisible gas all around us that we breathe",soil:"the dirt on the ground where plants grow",rock:"a hard, solid piece of the earth",animal:"a living thing that can move and eat food",
+  insect:"a tiny animal with six legs, like an ant or butterfly",bird:"an animal with feathers and wings that can usually fly",fish:"an animal that lives in water and breathes through gills",
+  mammal:"an animal that has fur and feeds milk to its babies",reptile:"a scaly animal like a lizard, snake, or turtle",spring:"the season after winter when flowers start to bloom",
+  summer:"the hottest season when days are long and sunny",fall:"the season when leaves change color and drop from trees",winter:"the coldest season when it can snow",
+  day:"the time when the sun is up and it is light outside",night:"the time when the sun goes down and it is dark",light:"brightness that lets us see things",dark:"when there is no light and you can't see well",
+  push:"to press something away from you",pull:"to bring something closer to you",magnet:"a special rock or metal that sticks to iron and steel",float:"to stay on top of water without sinking",
+  sink:"to go down to the bottom of water",melt:"when something solid turns into a liquid, like ice to water",freeze:"when a liquid turns into a solid, like water to ice",
+  solid:"something firm you can hold, like a rock or a block",liquid:"something wet that flows, like water or juice",gas:"something invisible that floats in the air, like steam"};
+// A stage's families: [family, cards]. A card is one of Lucy's words (a bare name — its back is SCI_SEED's) or [name, back].
+const SCI_STAGES=[
+  {n:1,label:"Plants",fams:[
+    ["Parts of a plant",["plant","seed","root",["stem","the part of a plant that holds it up and carries water to the leaves"],"leaf","flower",["fruit","the part of a plant that holds its seeds, like an apple or a tomato"],"tree"]],
+    ["What plants need",["water","air","soil",["sunlight","light from the sun. Plants use it to make their food"]]],
+    ["How plants grow",[["sprout","a baby plant just coming out of its seed"],["bud","a small bump on a plant that opens into a leaf or a flower"],["petal","one of the colorful parts of a flower"],
+      ["trunk","the thick, woody stem of a tree"],["branch","an arm of a tree that grows out from the trunk"]]]]},
+  {n:2,label:"Weather & seasons",fams:[
+    ["Kinds of weather",[["weather","what the air outside is like today: sunny, rainy, windy or snowy"],"cloud","rain","snow","wind",["fog","a cloud that is down near the ground"],["hail","balls of ice that fall from a storm cloud"]]],
+    ["Storms",[["storm","strong wind with heavy rain or snow, and sometimes thunder and lightning"],["thunder","the loud boom you hear after lightning"],
+      ["lightning","a bright flash of electricity in the sky during a storm"],["rainbow","an arch of colors in the sky when the sun shines through rain"]]],
+    ["Hot and cold",["hot","cold","warm",["temperature","how hot or cold something is"],["thermometer","a tool that measures how hot or cold it is"]]],
+    ["The four seasons",[["season","one of the four parts of the year: spring, summer, fall and winter"],"spring","summer","fall","winter"]]]},
+  {n:3,label:"My body",fams:[
+    ["My five senses",[["senses","the five ways your body learns about the world: sight, hearing, smell, taste and touch"],["eyes","the parts of your body you see with"],["ears","the parts of your body you hear with"],
+      ["nose","the part of your face you smell and breathe with"],["tongue","the part of your mouth you taste with"],["skin","the cover over your whole body. You feel touch with it"]]],
+    ["Inside my body",[["brain","the boss of your body. It thinks, remembers and tells your body what to do"],["heart","a muscle in your chest that pumps blood around your body"],
+      ["lungs","two soft bags in your chest that fill with air when you breathe"],["stomach","where your food goes to be broken down"],["bones","the hard parts inside you that hold your body up"],
+      ["muscles","the parts that pull on your bones so you can move"],["blood","the red liquid your heart pumps to every part of your body"],["skeleton","all of your bones together"]]],
+    ["Keeping my body healthy",[["healthy","feeling well and strong, not sick"],["germs","tiny living things, too small to see, that can make you sick"],["teeth","the hard, white parts in your mouth that bite and chew food"],
+      ["exercise","moving your body to keep it strong"],["sleep","the rest your body and brain need every night"]]]]},
+  {n:4,label:"Earth & sky",fams:[["The sky",["sun","moon","star"]],["Day and night",["day","night","light","dark"]],["The ground",["rock"]]]},
+  {n:5,label:"Animal groups",fams:[["Animal groups",["animal","insect","bird","fish","mammal","reptile"]]]},
+  {n:6,label:"Push, pull & matter",fams:[["Push and pull",["push","pull","magnet"]],["Float and sink",["float","sink"]],["Solid, liquid and gas",["solid","liquid","gas","melt","freeze"]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI_PIC={sun:"\u2600\uFE0F",moon:"\u{1F319}",star:"\u2B50",cloud:"\u2601\uFE0F",rain:"\u{1F327}\uFE0F",snow:"\u2744\uFE0F",wind:"\u{1F32C}\uFE0F",plant:"\u{1F33F}",leaf:"\u{1F343}",flower:"\u{1F33C}",
+  tree:"\u{1F333}",fruit:"\u{1F34E}",sprout:"\u{1F331}",water:"\u{1F4A7}",insect:"\u{1F41C}",bird:"\u{1F426}",fish:"\u{1F41F}",reptile:"\u{1F98E}",spring:"\u{1F337}",summer:"\u{1F3D6}\uFE0F",fall:"\u{1F342}",
+  winter:"\u26C4",magnet:"\u{1F9F2}",storm:"\u26C8\uFE0F",lightning:"\u26A1",rainbow:"\u{1F308}",thermometer:"\u{1F321}\uFE0F",petal:"\u{1F338}",fog:"\u{1F32B}\uFE0F",weather:"\u{1F326}\uFE0F",teeth:"\u{1F9B7}",sleep:"\u{1F634}",exercise:"\u{1F3C3}",eyes:"\u{1F440}",ears:"\u{1F442}",nose:"\u{1F443}",tongue:"\u{1F445}",brain:"\u{1F9E0}",
+  heart:"\u2764\uFE0F",bones:"\u{1F9B4}",muscles:"\u{1F4AA}",germs:"\u{1F9A0}"};
+function _sciDecks(){ const cards=[]; let o=0;
+  SCI_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  return [{ key:SCI_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
+function _sciVisuals(){ const V={}; Object.keys(SCI_PIC).forEach(n=>{ V[SCI_DECK+"_"+n]=SCI_PIC[n]; }); return V; }
+function _sciActs(){ return [
+  { key:"grow_a_seed", title:"Grow a seed", emoji:"\u{1F331}", kind:"sheet", points:5,
+    desc:"Grow a bean seed in a bag and watch what comes out first. Draw what you see.",
+    type:"hands", supplies:[{name:"a dry bean seed"},{name:"a paper towel"},{name:"a clear bag or jar"}],
+    steps:["Wet the paper towel.","Put the seed on the towel, inside the bag.","Tape the bag to a sunny window.","Look every day. Draw what you see in the box."] },
+  { key:"weather_watch", title:"Weather watch", emoji:"\u{1F326}\uFE0F", kind:"sheet", lines:5, points:5,
+    desc:"Look outside each day this week. Write the day, then draw the weather you see. Is it hot, warm or cold?" },
+  { key:"my_body", title:"My body", emoji:"\u{1F64B}", kind:"sheet", lines:2, points:5,
+    desc:"Draw yourself from head to toe. Point to each part and tell a grown-up its name. Then put a hand on your chest and feel your heart beat." }]; }
+function sciUnitRecord(){ return { id:SCI_UNIT_ID, starter:SCI_UNIT_ID, starterVer:1,
+  title:"Science Starters", emoji:"\u{1F331}",   // notebook pages on: the unit's block prints on the Unit Studies page
+  desc:"First science for 1st and 2nd grade, one topic at a time. Plants: their parts, what they need and how they grow. Weather and the four seasons. My body: the five senses, what is inside and how to keep it healthy. Then earth and sky, the animal groups, and push, pull and matter. Two new cards at a time: a card shows a word; the child says what it means, then flips to check. Best with the real thing alongside: a seed in a cup, a look out the window, a hand on your heart. The notebook prints the words being learned with something to do, and there are three activity pages to add.",
+  stages:SCI_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_sciDecks(), activities:_sciActs(), visuals:_sciVisuals() }; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sciUnitRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[SCI_DECK]) STARTER_HOWTO[SCI_DECK]={main:"Read the word out loud. They say what it means in their own words, then flip to check. Their own words count: the idea matters, not the exact sentence. Show the real thing when you can: a leaf, the sky, a heartbeat.",kid:"Say what it means, then flip!"};
+// Lucy's hook-up (Howe only, read by uaSpec): Plants first; her other science cards stay as they are and count when she gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ lucy:{stage:1,fill:true,backs:true,keepLater:true,strayOk:true} };
+// SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
 // his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the
