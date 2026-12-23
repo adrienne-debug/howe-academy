@@ -59595,7 +59595,7 @@ function wfWords(name){ const r=String(name||"").replace(/ family$/,"");
   return null; }
 function _wfDecks(){ const cards=[]; let o=0;
   WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>rs.forEach(([rime])=>cards.push({name:rime+" family",family:fam,stage:st.n,order:++o}))));
-  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }]; }
+  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }].concat(typeof _wfSpellDecks==="function"?_wfSpellDecks():[]); }   // 📝 WFSPELL: + the Spelling deck
 // The drill's big card: the ending big, then its words to read, the ending in the same colour in each.
 function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0][1];
   if(typeof _lpEnsureFont==="function") _lpEnsureFont();
@@ -59604,6 +59604,42 @@ function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0
     '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:14px">'+
     w.map(([o,x])=>'<span style="'+F+'font-size:52px;line-height:1.1;color:#1f2937">'+o+'<span style="color:#c2410c">'+x+'</span></span>').join("")+'</div></div>'; }
 // WORDFAMILIES_END
+// WFSPELL_START — 📝 the spell-it side of the Word Families Path (Andrew's go 2026-12-23, "go on all", on the 1st–2nd readiness list:
+// "Extend … Word Families (spelling)" and "Move … loose drills into units: … spelling"; the gap named 12/21: "spelling without
+// owning All About Spelling"). The path gets a second deck, the app's own "Spelling" deck (the word is SAID, never shown; the kid
+// writes or spells it), one card per word, each under the same family and stage as the ending it is read with — so the words a kid
+// spells are the words of the families they are reading (his rule 2026-12-18: what a kid learns comes from a unit that is on).
+//   · A SIDE deck (side:true): reading sets the pace. Its cards don't hold a stage back (unitStageStatus) and "knows through"
+//     never marks them known (_ustApply) — a child reads a family before they can spell it. Each new stage adds its words to the
+//     kid's list after what is there, so spelling follows in the path's order, a few new words at a time, never ahead of reading.
+//   · WF_SPELL: ending → the words to spell, mostly the reading card's own words. WF_SPELL_MORE: words with the same sound whose
+//     ending has no family card (cup, home, tree), under the family group they sit with. Every word of the built-in 79-word
+//     Spelling list is here, so a kid who has that deck keeps every card: same deck name + same word = the same card.
+//   · The hook-up row for that kid is in UA_ATTACH (UNITATTACH): no card is written, progress and due days stay.
+// Paper: the notebook's My Words page already prints the Spelling deck's learning and missed words (notebooks.js LU_WORDS).
+// More: NOTES_app_blocks.md § WFSPELL.
+const WF_SPELL={
+  at:"cat hat bat sat mat rat", ap:"cap map tap nap", it:"hit sit bit fit", in:"pin tin fin win", ig:"big dig pig wig", ip:"dip lip rip tip",
+  ot:"hot pot not dot", op:"hop mop top pop", og:"dog log fog jog", et:"pet set wet net", en:"hen pen ten men", ed:"bed red led fed",
+  ug:"bug rug hug mug", un:"bun fun run", ut:"cut nut hut",
+  am:"ham jam ram yam", an:"pan can fan man van ran", ag:"bag rag tag wag", ack:"back pack sack tack", eck:"deck neck peck",
+  ick:"kick lick pick sick", ock:"lock rock sock dock", uck:"duck luck tuck",
+  ell:"bell fell well", ill:"hill fill pill will", all:"ball call fall tall", uff:"cuff puff huff", ang:"bang hang sang rang",
+  ing:"king ring sing wing", ong:"long song gong", ung:"hung lung sung", ank:"bank tank sank", ink:"pink sink wink link", unk:"bunk junk dunk",
+  ake:"cake lake make take bake", ate:"gate late date", ame:"name game came same", ide:"ride hide side wide", ine:"fine line mine pine",
+  ike:"like bike hike", ope:"hope rope", ole:"hole mole pole", one:"bone cone tone", ule:"rule mule", ute:"cute mute",
+  ain:"rain pain gain", ay:"play day say way may pay", eep:"keep sleep beep jeep", eat:"eat heat seat", ight:"light night fight",
+  oat:"boat coat goat", ow:"low row snow", ew:"new few dew", oil:"boil coil foil soil", oy:"boy joy toy", out:"pout shout scout",
+  own:"down gown town", aw:"jaw law paw saw", ook:"book cook hook look" };
+const WF_SPELL_MORE={ "-ug -un -ut":"cup pup", "-ide -ine -ike":"time", "-ope -ole -one":"home", "-ule -ute":"huge", "-ain -ay":"mail",
+  "-eep -eat":"tree free feet green sea read", "-ight -oat":"road", "-ow -ew":"blue" };
+function wfSpellWords(rime){ const w=WF_SPELL[String(rime||"").replace(/^-/,"").replace(/ family$/,"")]; return w?w.split(" "):[]; }
+function _wfSpellDecks(){ const cards=[]; let o=0;
+  WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>{ rs.forEach(([rime])=>wfSpellWords(rime).forEach(w=>cards.push({name:w,family:fam,stage:st.n,order:++o})));
+    (WF_SPELL_MORE[fam]||"").split(" ").filter(Boolean).forEach(w=>cards.push({name:w,family:fam,stage:st.n,order:++o})); }));
+  return [{ key:"Spelling", mode:"spell", introCap:3, groupBy:"family", side:true, cards }]; }
+function ustSide(u,dk){ const d=((u&&u.decks)||[]).find(x=>x&&x.key===dk); return !!(d&&d.side); }   // a side deck follows the stage; it never sets its pace
+// WFSPELL_END
 // 📋 STARTER_HOWTO (her note 2026-10-04: "counting will need the instructions on the drill") — every starter deck
 // comes with its How-to: main = Mom's note, kid = the short line on the kid's card. Filled in when a kid joins the
 // stage that brings the deck, only if the deck has no note yet (Mom's own words are never replaced).
@@ -60295,6 +60331,7 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
+  word_families_path:{ lucy:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true,needDeck:"Spelling"} },   // 📝 WFSPELL (Andrew's go 2026-12-23): her Spelling deck becomes the path's spell-it side. Stage 1, so no family's words are passed over; her cards from later stages stay (keepLater), and words Mom added that aren't path words stay too (strayOk)
   letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
   colors_path:{ julian:{stage:3,fill:true,backs:true,newDeckStyle:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names) · COLORSMIXFIRST (his yes 2026-12-18, after the research answer: he starts at Mixing, not Light & dark — white and black bring light and dark along; backs + newDeckStyle so his new Color Mixing deck flips to its answers)
   animals_path:{ julian:{stage:2,fill:true} } };   // ANIMALSPATH (2026-12-18: he has all 17 animal names as cards → More animals)
@@ -60311,6 +60348,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
   const cards=_ustCards(u,spec.stage); if(!cards.length){ P.why=spec.noCards||("Stage "+spec.stage+" has no cards."); return P; }
   const dks=[]; cards.forEach(c=>{ if(dks.indexOf(c._dk)<0) dks.push(c._dk); });
   const deckOf={}; (u.decks||[]).forEach(d=>{ if(d&&d.key) deckOf[d.key]=d; });
+  if(spec.needDeck&&dks.indexOf(spec.needDeck)<0){ P.why="First tap \uFF0B Add the new cards on this unit \u2014 the "+spec.needDeck+" words come with it. Then hook up "+name+"."; return P; }   // 📝 WFSPELL: a copy added before the Spelling deck existed
   if(dks.some(k=>deckOf[k]&&(deckOf[k].bankOnly||deckOf[k].defsOnBank))){ P.why="This unit keeps its words in the bank with their backs — it hooks up through its own step."; return P; }
   let items=masteryData[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
   const pk=(d,n)=>d+"\u0001"+n;
@@ -60406,6 +60444,7 @@ function uaAttachHtml(u,kid,esc,btn){
   return h;
 }
 // UNITATTACH_END
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Spelling={main:"Tap \u{1F50A} to hear the word; they write it or spell it out loud, then you check it together. The words come by family: once cat is easy, hat and sat use the same ending. Missed? Say the sounds slowly together and try again tomorrow.",kid:"Listen to the word, then spell it!"};   // 📝 WFSPELL: the Spelling deck’s How-to (only for a kid whose deck has no note yet)
 // SYLLABLES_START — ✂️ Syllable Types Path: the six kinds of syllable, so a reader can split a long word and know each part's
 // vowel sound. Andrew's pick 2026-12-13, after letter teams, word families and blends: "i think syllable types is a hole … but
 // spelling rules are covered?" (All About Spelling's rule cards already cover the rules). Beyond the Page Age 6–8 Reading's lesson
@@ -60631,9 +60670,9 @@ const STARTER_UNITS={
     desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill. Then shape parts (sides, corners, equal parts, prisms) and lines & angles (rays, parallel and perpendicular lines, angles, triangle kinds, symmetry) for the grades after.",   // SHAPESUP
     stages:SP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_spDecks() }),
-  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:1,   // 🏠 WORDFAMILIES
+  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:2,   // 🏠 WORDFAMILIES · 📝 WFSPELL: 2 = the Spelling deck (＋ Add the new cards)
     title:"Word Families Path", emoji:"\u{1F3E0}", nbInsert:false,
-    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.",
+    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word. Spelling comes with it: the same families’ words are said out loud for the kid to spell, a few new ones at a time, always behind the reading.",
     stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_wfDecks() }),
   colors_path:()=>({ id:"colors_path", starter:"colors_path", starterVer:1,   // 🎨 COLORSPATH
@@ -62066,7 +62105,7 @@ function _ustApply(u,kid,stageN,knows,subject,mapId){
     const fi=fams.indexOf(c.family);
     const base={id:mkId(c.name),subject:dk,type:dk.toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1};
     if(c.def!=null) base.answer=String(c.def);   // Numbers/Counting: no back — the kid says it
-    if(fi<=kIdx){  // already known → review on the ladder
+    if(fi<=kIdx&&!d.side){  // already known → review on the ladder (📝 WFSPELL: a side deck's cards always start as learning)
       const wk=!u.cardLessons&&(_ustFamNum(c)||0)>=wFrom;   // 📘 AAS: known cards start bi-weekly
       items.push(Object.assign(base,{status:"active",placed:true,tier:wk?"weekly":"bi_weekly",tally_dots:5,next_due:((typeof mastGetPrintNum==="function")?mastGetPrintNum(kid):1)+1+(wk?(nW++%7):(nB++%14))}));
       haveItem.add(pk(dk,c.name));
@@ -62149,7 +62188,7 @@ function unitStageStatus(u,kid){
   const ks=((u.kidStage||{})[kid])||null; if(!ks) return null;
   const items=Array.isArray(masteryData[kid])?masteryData[kid]:Object.values(masteryData[kid]||{});
   const by={}; items.forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
-  const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly); let on=0,learn=0,fam="";   // 📘 held words don't count
+  const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly&&!(typeof ustSide==="function"&&ustSide(u,c._dk))); let on=0,learn=0,fam="";   // 📘 held words don't count · 📝 WFSPELL: nor does a side deck
   cards.forEach(c=>{ const it=by[c._dk+"\u0001"+c.name]; if(!it) return; if(it.status==="introduction"){ learn++; if(!fam) fam=c.family; } else if(it.status!=="parked") on++; });
   let next=_ustStagesWithCards(u).find(s=>s.n>ks.stage)||null;
   if(typeof rbNextOnTrack==="function") next=rbNextOnTrack(u,ks,next,kid);   // ✎ ROUTEBUILD: a kid with a custom path — ➡ goes to the next piece on the first track (no route → unchanged)
