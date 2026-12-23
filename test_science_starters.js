@@ -51,14 +51,15 @@ ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_
 ok(/2026-12-23/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § SCISTART/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(/## SCISTART/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), S = w.sci, LWORDS = w.MAST_LUCY_BANK.Science, u = w.STARTER_UNITS.science_starters && w.STARTER_UNITS.science_starters();
-ok(u && u.id === "science_starters" && u.starter === "science_starters" && u.starterVer === 1 && u.title === "Science Starters", "a new starter unit: science_starters, starterVer 1");
+ok(u && u.id === "science_starters" && u.starter === "science_starters" && u.starterVer === 2 && u.title === "Science Starters", "a starter unit: science_starters (starterVer 2 since the Pre-K–K stages went in front, SCIPREK 2026-12-23)");
 ok(u.nbInsert !== false, "its notebook pages are on (the unit block prints on the notebook's Unit Studies page)");
-ok(J(u.stages.map(s => s.label)) === J(["Plants", "Weather & seasons", "My body", "Earth & sky", "Animal groups", "Push, pull & matter"]) && J(u.stages.map(s => s.n)) === J([1, 2, 3, 4, 5, 6]), "6 stages: Plants, Weather & seasons, My body first", u.stages.map(s => s.label));
-const deck = u.decks[0], cards = deck.cards, back = {}; cards.forEach(c => back[c.name] = c.def);
+{ const s12 = u.stages.filter(s => s.n >= 1);   // SCIPREK (2026-12-23): the Pre-K–K stages sit in front with numbers below 1 — test_science_prek.js; the 1st–2nd stages keep 1–6
+  ok(J(s12.map(s => s.label)) === J(["Plants", "Weather & seasons", "My body", "Earth & sky", "Animal groups", "Push, pull & matter"]) && J(s12.map(s => s.n)) === J([1, 2, 3, 4, 5, 6]), "6 stages for 1st–2nd, numbered 1–6: Plants, Weather & seasons, My body first", u.stages.map(s => s.label)); }
+const deck = u.decks[0], allCards = deck.cards, cards = allCards.filter(c => c.stage >= 1), back = {}; allCards.forEach(c => back[c.name] = c.def);   // SCIPREK: cards = the 1st–2nd cards (the Pre-K–K ones are held by test_science_prek.js)
 const st = n => cards.filter(c => c.stage === n);
 ok(u.decks.length === 1 && deck.key === "Science" && deck.mode === "flip" && deck.introCap === 2 && deck.groupBy === "family", "one deck: Science (flip), two new cards at a time");
 ok(cards.every(c => c.name && typeof c.def === "string" && c.def && c.family && c.stage >= 1 && c.stage <= 6) && cards.every((c, i) => c.order === i + 1 && (!i || c.stage >= cards[i - 1].stage)), "every card has a name, a back, a family and a stage; in stage order");
-ok(new Set(cards.map(c => c.name)).size === cards.length && cards.every(c => !/[.$#\[\]\/]/.test(c.name)), "names unique, legal keys", cards.length);
+ok(new Set(allCards.map(c => c.name)).size === allCards.length && allCards.every(c => !/[.$#\[\]\/]/.test(c.name)) && allCards.slice(0, cards.length).every((c, i) => c === cards[i]), "names unique across the whole deck, legal keys; the 1st–2nd cards are the first 81, as before", allCards.length);
 ok(J([1, 2, 3, 4, 5, 6].map(n => st(n).length)) === J([17, 21, 19, 8, 6, 10]), "cards per stage: 17, 21, 19, 8, 6, 10 (81)", [1, 2, 3, 4, 5, 6].map(n => st(n).length));
 ok([1, 2, 3].every(n => new Set(st(n).map(c => c.family)).size >= 3), "Plants, Weather and My body each have three or more groups");
 ok(cards.every(c => /^[a-z]+$/.test(c.name) && c.name.length <= 11), "every card is one small word (the notebook's boxes and word search print card names), never a question", cards.filter(c => !/^[a-z]+$/.test(c.name)).map(c => c.name));
@@ -68,7 +69,7 @@ ok(back.stem === "the part of a plant that holds it up and carries water to the 
 ok(["stem", "fruit", "sunlight", "sprout", "bud", "petal", "trunk", "branch"].every(n => st(1).some(c => c.name === n)) && ["weather", "fog", "hail", "storm", "thunder", "lightning", "rainbow", "temperature", "thermometer", "season"].every(n => st(2).some(c => c.name === n)) &&
   ["senses", "eyes", "ears", "nose", "tongue", "skin", "brain", "heart", "lungs", "stomach", "bones", "muscles", "blood", "skeleton", "healthy", "germs", "teeth", "exercise", "sleep"].every(n => st(3).some(c => c.name === n)), "the new words for 1st–2nd are in their stages");
 const V = u.visuals || {};
-ok(Object.keys(V).length === Object.keys(S.SCI_PIC).length && Object.keys(V).every(k => /^Science_/.test(k) && back[k.slice(8)]), "pictures ride the unit; every picture belongs to a card", Object.keys(V).filter(k => !back[k.slice(8)]));
+ok(Object.keys(S.SCI_PIC).every(n => V["Science_" + n] === S.SCI_PIC[n]) && Object.keys(V).filter(k => cards.some(c => "Science_" + c.name === k)).length === Object.keys(S.SCI_PIC).length && Object.keys(V).every(k => /^Science_/.test(k) && back[k.slice(8)]), "pictures ride the unit; every picture belongs to a card", Object.keys(V).filter(k => !back[k.slice(8)]));
 ok(Array.isArray(u.activities) && J(u.activities.map(a => a.key)) === J(["grow_a_seed", "weather_watch", "my_body"]) && u.activities.every(a => a.title && a.desc && a.kind === "sheet"), "three activity pages: grow a seed, weather watch, my body");
 const H = w.STARTER_HOWTO["Science"];
 ok(H && H.main.length <= 240 && H.kid.length <= 240, "the How-to fits the box", H && H.main.length);

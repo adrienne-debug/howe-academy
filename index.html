@@ -55421,6 +55421,40 @@ function nbUnitDayToggle(kid,unitId,day){
   try{ if(typeof db!=="undefined"&&db) db.ref("notebookSettings/"+kid+"/unitDays/"+unitId).set(all[unitId]||null); }catch(e){}
   if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
 }
+// UNITXPDAYS_START — the days for unit pages sit in the 📄 Extra pages menu, next to the extra pages' own days (his ask
+// 2026-12-23: "the unit pages if i could assign a day like the extra pages and it all in that same menu"). One row for each
+// unit that prints pages for this child (nbInsert on), with the same M T W Th F chips. Nothing new is saved: a tap calls
+// nbUnitDayToggle, the one write that the chips on each unit's card have always made (notebookSettings/<kid>/unitDays/<unit>),
+// so the two places can never disagree. Whether a unit prints pages at all stays in Units.
+function nbUxpUnits(kid){ let us=[]; try{ us=((typeof haKidUnits==="function")?haKidUnits(kid):[]).filter(u=>u&&u.nbInsert!==false); }catch(e){} return us; }
+function nbUxpRowsHtml(kid){
+  if(!momHere()) return "";
+  const us=nbUxpUnits(kid); if(!us.length) return "";
+  const dayDefs=[["monday","M"],["tuesday","T"],["wednesday","W"],["thursday","Th"],["friday","F"]];
+  const rows=us.map(u=>{
+    const ud=nbUnitDays(kid,u.id);
+    const chips=dayDefs.map(d=>{
+      const on=!!ud[d[0]];
+      return '<button onclick="nbUnitDayToggle(\''+utsJ(kid)+'\',\''+utsJ(u.id)+'\',\''+d[0]+'\')" title="'+(on?'Assigned — tap to clear':'Tap to assign this day')+'" style="width:26px;height:26px;border-radius:7px;border:1.5px solid '+(on?'#ea580c':'var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#9a3412':'#9ca3af')+';font-size:10px;font-weight:800;cursor:pointer;padding:0;font-family:\'DM Sans\',sans-serif">'+d[1]+'</button>';
+    }).join('');
+    return '<div class="nbuxp-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">'+
+      '<span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#1f2937">'+esc((u.emoji||"\u{1F4D8}")+" "+(u.title||"Unit"))+'</span>'+
+      '<span style="display:inline-flex;gap:4px">'+chips+'</span>'+
+    '</div>';
+  }).join('');
+  return '<div id="nbuxp-rows" style="margin-top:8px;border-top:1.5px solid #fed7aa;padding-top:8px">'+
+    '<div style="font-size:11.5px;font-weight:800;color:#9a3412">\u{1F9E9} Unit pages</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:4px">Tap a day to say when a unit’s pages get done. These pages print either way; turn a unit’s pages on or off in Units.</div>'+
+    rows+'</div>';
+}
+// A child with units but no extra pages of their own still gets the menu, holding the unit rows alone.
+function nbUxpCardHtml(kid){
+  const rows=nbUxpRowsHtml(kid); if(!rows) return "";
+  return '<div id="nbxp-card" style="margin-top:14px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
+    '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">\u{1F4C4} Extra pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
+    rows.replace('margin-top:8px;border-top:1.5px solid #fed7aa;padding-top:8px','margin-top:2px')+'</div>';
+}
+// UNITXPDAYS_END
 // ── Julian's week planner overrides ────────────────────────────────────────────
 // Mom's hand-picked slots, stored PER WEEK: notebookSettings.julian.juPicks["week17"]
 // = { letters:{0:"M"}, numbers:{...} } — day index → item prompt. Only the slots she touches
@@ -60955,6 +60989,55 @@ if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sciUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[SCI_DECK]) STARTER_HOWTO[SCI_DECK]={main:"Read the word out loud. They say what it means in their own words, then flip to check. Their own words count: the idea matters, not the exact sentence. Show the real thing when you can: a leaf, the sky, a heartbeat.",kid:"Say what it means, then flip!"};
 // Lucy's hook-up (Howe only, read by uaSpec): Plants first; her other science cards stay as they are and count when she gets there.
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ lucy:{stage:1,fill:true,backs:true,keepLater:true,strayOk:true} };
+// SCIPREK_START — 🌱 Pre-K and Kindergarten stages in front of Science Starters (Andrew 2026-12-23, on the new units: "should any
+// of these have a prek and kindergarden level", and to the plan that came back — easier first stages of the same unit, kids
+// already on it keep their place, a notebook page that prints only when the unit is on — "and coordinating notebook pages go";
+// his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the
+// unit started at Plants, with backs written for a 1st or 2nd grader, so a Pre-K or Kindergarten child had no science unit.
+// Three stages a grown-up reads aloud, in the same "Science" deck, so a child moves straight up into Plants with no switch:
+// My senses & my body · Weather · Living things.
+//   · THE NUMBERS ARE BELOW 1 (−3, −2, −1; never 0). Every move in the app goes by stage number (➡ is "the next number up",
+//     the Start form lists by number) and a kid's place and cards are saved by number, so the 1st–2nd stages keep 1–6: no kid
+//     on the unit moves, no card of theirs is touched, and ➡ from −1 goes to Stage 1 by the rule that was already there. 0 is
+//     left out because a few older readers take 0 for "no stage". The sister units (Story Words, First Vocabulary) number
+//     their Pre-K–K stages the same way.
+//   · THE CARDS ARE NEW NAMES, added after the 81 (order 82 up), so no 1st–2nd card changes stage, order or back and the
+//     hook-up's seed list is as it was. Each is one small word with a picture; its back is one short fact SENTENCE, written
+//     so Fact time (FACTMOM: a Pre-K child's flip card gets Hear it · Say it together · Ask) leaves off the word the child
+//     should say: "You see things with your two …". An older child sees the word, says what they know, then flips.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     1 → 2). Nothing in this block writes anything.
+//   · NOTEBOOK: notebooks.js NB_SCIPK prints the weekly First Science page in the Pre-K / K notebook from these cards (its
+//     pictures are SCIPK_PIC, held equal by test_science_prek.js).
+// Test: test_science_prek.js. More: NOTES_app_blocks.md § SCIPREK.
+const SCIPK_STAGES=[
+  {n:-3,label:"My senses & my body (Pre-K\u2013K)",fams:[
+    ["My five senses",[["see","You see things with your two eyes."],["hear","You hear sounds with your two ears."],["smell","You smell things with your nose."],
+      ["taste","You taste your food with your tongue."],["touch","You touch and feel things with your skin."]]],
+    ["My body",[["face","Your eyes, nose and mouth are on your face."],["hair","Hair grows on the top of your head."],["mouth","You eat and talk with your mouth."],
+      ["arms","You hug and reach with your two arms."],["hands","You hold and clap with your two hands."],["fingers","Each hand has five fingers."],
+      ["legs","You run and jump with your two legs."],["feet","You stand and walk on your two feet."],["toes","Each foot has five little toes."]]]]},
+  {n:-2,label:"Weather (Pre-K\u2013K)",fams:[
+    ["Weather today",[["sunny","On a sunny day you can see the sun."],["rainy","On a rainy day drops of water fall from the sky."],["cloudy","On a cloudy day the sky is full of clouds."],
+      ["windy","On a windy day the air blows the leaves."],["snowy","On a snowy day the ground turns white."],["stormy","On a stormy day you may hear thunder."]]],
+    ["What I wear",[["umbrella","An umbrella keeps you dry in the rain."],["coat","A coat keeps you warm when it is cold."],["boots","Boots keep your feet dry in rain and snow."]]]]},
+  {n:-1,label:"Living things (Pre-K\u2013K)",fams:[
+    ["Alive or not",[["alive","Plants, animals and people are alive."],["nonliving","Nonliving things do not eat or grow."],["grow","Living things grow. They get bigger."]]],
+    ["What living things need",[["food","Animals and people eat food to grow strong."],["drink","All living things need to drink water."],["home","A home is a safe place to live."]]],
+    ["Babies",[["baby","A baby animal grows up to look like its parents."],["egg","A baby bird hatches from an egg."]]]]}];
+// Every Pre-K–K card has a picture (the child cannot read the word yet). The same list is in notebooks.js NB_SCIPK.
+const SCIPK_PIC={see:"\u{1F440}",hear:"\u{1F442}",smell:"\u{1F443}",taste:"\u{1F445}",touch:"\u270B",face:"\u{1F600}",hair:"\u{1F487}",mouth:"\u{1F444}",arms:"\u{1F4AA}",hands:"\u{1F450}",
+  fingers:"\u{1F590}\uFE0F",legs:"\u{1F9B5}",feet:"\u{1F463}",toes:"\u{1F9B6}",sunny:"\u{1F31E}",rainy:"\u2614",cloudy:"\u26C5",windy:"\u{1F4A8}",snowy:"\u{1F328}\uFE0F",stormy:"\u{1F329}\uFE0F",
+  umbrella:"\u2602\uFE0F",coat:"\u{1F9E5}",boots:"\u{1F462}",alive:"\u{1F425}",nonliving:"\u26BD",grow:"\u{1F33B}",food:"\u{1F955}",drink:"\u{1F95B}",home:"\u{1F3E1}",baby:"\u{1F476}",egg:"\u{1F95A}"};
+function scipkRecord(){ const r=sciUnitRecord(), d=r.decks[0]; let o=d.cards.length;
+  SCIPK_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=SCIPK_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})).concat(r.stages);
+  Object.keys(SCIPK_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCIPK_PIC[n]; });
+  r.starterVer=2;   // 2 = the three Pre-K–K stages (＋ Add the new stages)
+  r.desc="For Pre-K and Kindergarten, three first stages a grown-up reads aloud, each card a picture and one short fact: my senses and my body, weather, and living things. Then: "+r.desc;
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=scipkRecord;
+// SCIPREK_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
@@ -67419,7 +67502,7 @@ function nbCustomUnitsHtml(kid){
   try{ const en=(typeof stEnroll==="function")?stEnroll(kid):null; if(en){ const w=en.ks.nbWords;
     const on=[w==="all"?"This Week’s Words":w==="missed"?"This Week’s Words (missed only)":"",en.ks.nbPractice?"Practice Words":""].filter(Boolean).join(" · ");
     h+=line('📝 <b>Spelling page</b>'+mu(on||'off'),en.unitId); } }catch(e){}
-  return h+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Pages on/off and the spelling page are set in Units; the 📌 days are on each unit’s card at the bottom of this page.</div>';
+  return h+'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">Pages on/off and the spelling page are set in Units; the 📌 days are in 📄 Extra pages (under 📏 Level) and on each unit’s card at the bottom of this page.</div>';
 }
 function nbCustomCardHtml(kid,p){
   if(!momHere()) return "";
@@ -67795,8 +67878,9 @@ function renderNotebook(el){
     xpHtml='<div id="nbxp-card" style="margin-top:14px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:12px 14px">'+
       '<div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:2px">📄 Extra pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#fed7aa;color:#7c2d12;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:4px">Toggle which extra pages print in the notebook. Tap a day to assign the page — that day’s page adds a “\u{1F4CC} Extra pages today” reminder. No day = it just prints, no reminder.</div>'+
-      xpRows+'</div>';
+      xpRows+((typeof nbUxpRowsHtml==="function")?nbUxpRowsHtml(sel):"")+'</div>';   // 🧩 UNITXPDAYS: the unit pages' days, same menu
   }
+  if(!xpHtml && typeof nbUxpCardHtml==="function") xpHtml=nbUxpCardHtml(sel);   // 🧩 UNITXPDAYS: a child with units but no extra pages
   // 🎨 Look + level (PREKLEVEL_WIRE) — Mom-gated. Every kid gets the look row; the level switches are for a Pre-K notebook.
   // 🎛 NB_CUSTOM: its pieces are placed by the Customize card — the look on the top line, the switches in 📏 Level, the rest in 🎨 Look.
   let lookParts=null;
