@@ -459,6 +459,35 @@ feature, made-up kids).
   off the kid's page by default (no picture there). Sensible as is. **Notebook number pages:** they read the path's own stage cards
   (`nsCardsFor`), so the pack never reaches them; the 🧮 Number skills chips on the row count the path's cards only (as 21–100).
 
+## MFP_PV1000
+
+(New block, 2026-12-22.) 🔢 **Numbers to 1,000**, a fourth extra pack beside the stage on the 🧮 Math Fluency Path. From the
+12/21 readiness check for a brand-new 1st / 2nd grade family (list item 6, "Extend … Math Fluency (place value to 1,000)";
+Dad's "go on all", 2026-12-22). `index.html`, right after `MFP_TENSONES_END`. Test `test_mfp_pv1000.js` (whole app in the demo
+sandbox, this tree vs. the tree minus the feature, made-up kids). The notebook half is `NB_MP_PV` below.
+
+- **The cards** (34, deck `Place Value`, in the code, never on the unit), six sets in learning order: Count by 2s (4) · Count by
+  5s (4) · 10 more, 10 less (6) · Even or odd (6) · Bigger or smaller (6, two-digit, the swapped-digit traps 47 / 74, 62 / 26,
+  58 / 85, 36 / 63) · Hundreds (8: "10 tens", "3 hundreds, 4 tens and 5 ones", "345: how many hundreds?", 206 with its 0,
+  570, 829, 999, "10 hundreds" → 1,000). Flip cards: say it, flip to check. No two cards share a back except even / odd.
+- **The picture** (`mpvSvg` / `mpvVis`): a hundreds card's front shows hundred-squares (green), ten-sticks (blue) and dots
+  (orange), never the numeral. The other sets are read as written.
+- **Offered from stage 5** (`MFP_PV_FROM`), to Mom or Dad, on the kid's row: "＋ Add Numbers to 1,000 (34 cards)". The tap
+  (`mfpPvAdd`) is the sibling packs' tap: one `db.ref("mastery").update` for that kid (list entries, backs, the first learning
+  cards up to the deck's limit, flip mode, how-to), behind `db && !_dryRun()`. Nothing on load. It does NOT start by itself
+  (PACKAUTO is the 21–100 pack only).
+- **One list of extras**: row `pv1000` in `NS_EXTRAS` (after `tensones`), strand `bignum` ("Skip counting, comparing and
+  hundreds"), forms say · make · place · explain · match · speed, the same as tens and ones. So Match / Memory / Beat my time
+  and the sprints take the cards; the choose games do not. Sort it can only ever make an even pile and an odd pile.
+- **Hooks outside the block** (each marked `MFP_PV1000`, listed as swaps in the test): the row, `strandOf`, the strand's name
+  and forms, the card's picture (`bigVis`), the flip wording (`_learnFlip`: "tap to see the answer", back plain), and
+  `nbMpLinePack` (next point).
+- **The paper follows the drill** (Dad's rule 2026-12-18): the row carries `mathPlayDrill:true`. For such a pack `nbMpLinePack`
+  hands the Math play page only the cards that have a card in the kid's drill (not parked); a card still waiting in the list
+  stays off paper. They go as this-stage work at any stage. Every other pack is handed over as before.
+- Not done here: Burris / DeWalt copies; a one-tap start (the "start 1st / 2nd grade units" button is another thread's);
+  100 more / 100 less, comparing three-digit numbers, number words, expanded form in the drill.
+
 ## NBNEEDS
 
 The original header of `// NBNEEDS_START` (11 lines, verbatim):
@@ -1004,6 +1033,25 @@ stopped early was the notebook: at stage 8 the Math play page used the fraction 
 - The cards' answers are not in the notebook's ctx (name / family only), so the block keeps its own small tables (PF, NOTP, UT).
 - `shows: []` on all six (as the fraction kinds): the numbers they print are the card's own, not 1–20 numerals.
 - Stages 1–7 and every school-age notebook print byte for byte. The 📚 library notebooks get the kinds through NBLIB_MP.
+
+## NB_MP_PV
+
+(New block, 2026-12-22.) The notebook half of `MFP_PV1000`: `notebooks.js`, right after `NB_MP_BEYOND_END`. Eight Math play
+ask kinds through `mpAddKind`, each read from the kid's own `Place Value` card (strand `bignum`), stages 4 and up. Test
+`test_nb_mp_pv.js` (set `CHROME_BIN` to measure the pages; `DUMP=<dir>` writes sample pages).
+
+- 🦘 Count by (`skipn`): the card's three numbers printed, three empty boxes · 💯 10 less · 10 more (`tenboth`): the number in
+  the middle, an empty box each side · 👫 Even or odd (`evod`): up to 20 the dots to ring two by two, past 20 the number and
+  its ones digit; "even" / "odd" to circle · 🐊 Compare (`cmp2`): the two numbers and an empty ring for < or > ·
+  🔢 Build it (`hbuild`), What number? (`hread`), In parts (`hexp`): a hundreds card three ways · 🔢 Count them (`hcount`):
+  "10 tens" / "10 hundreds", ten sticks or squares with a box under each.
+- `shows` is `[]` for all eight: every number printed comes from the card itself, which the kid holds.
+- **The engine's one new rule** (in `mpWeek`, marked `NB_MP_PV`): a kind marked `own:true` gets up to two of the week's
+  this-stage asks before the rest are drawn. Without it the 34 pack cards were lost among a few hundred fact asks (about one
+  pack ask every three weeks). No `own` card held → the line does nothing; pages without the pack are byte for byte as before
+  (the test builds the baseline by cutting the block and putting the old line back).
+- Which cards arrive is decided in `index.html` `nbMpLinePack` (see § MFP_PV1000): only cards the drill has started.
+- Library notebooks (1st–2nd and up) get these asks through their own Math play page (`NBLIB_MP`), which uses the same engine.
 
 ## NBLIB_MP
 

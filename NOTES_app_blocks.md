@@ -2232,6 +2232,37 @@ idea"; his rule the same day: "Everything that he's learning in his notebook sho
   guide lists the times to read). No Clock time cards (or only clock-parts cards) → no page, every notebook exactly as before.
 - Not done: Ellis's and Lincoln's own notebooks have no Telling time page; no answers page for Pre-K / Lucy; clock-parts and
   hour earlier / later cards are drill-only; no digital-clock or elapsed-time stages.
+## STORYWORDS
+
+(New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade build list ("Build four new units: Bigger Adding
+and Subtracting, Measure and Graphs, Science starters, and Story Words"); his rule 2026-12-18: everything a kid learns in the
+notebook comes from a unit that is on and feeds the drill. Until now the notebooks' 📖 Read and answer pages had no unit behind
+them. Test `test_story_words.js`; fixture `test_fixtures/story_words_out.js` (`out` for index.html, `nb` for notebooks.js; opted
+into `control_chain.js`, "2026-12-24"; `la_first_out.js`, `measure_path_out.js`, `addsub_path_out.js` and `money_path_out.js` (nb) run it first).
+
+- **story_words_path** — a starter path (📖 Story Words Path, starterVer 1), for 1st–2nd grade. Its registry row is in
+  `STARTER_UNITS` after `sight_words_path`; the block sits right after the registry (above CLOCKPATH_START) and sets
+  `STARTER_HOWTO["Story Words"]` there.
+- **STW_STAGES**: 1 **Characters**, 2 **Setting** (where, then when), 3 **Real or made up** (with the big words fiction and
+  nonfiction), 4 **Main idea**. One "Story Words" flip deck, 47 cards: in each stage a few word cards ("What is a character?")
+  first, then story cards.
+- **STW_TEXTS**: ten three-sentence texts written for this unit — six made-up stories (each with something that could not
+  really happen, so "made up" is clear from the words) and four with true facts. A story card's name is its question with the
+  text's title in “ ” ("Who is the main character in “Pip Digs”?"); `stwText(name)` finds the text by that title and
+  `stwVis(name)` draws it on the card's front (picture, title, words — never an answer). A word card shows an open book.
+- Drill: two lines outside the block — the big picture (`stwVis`) and the answer-card line (`_learnFlip`, shared with Calendar,
+  Money and Clock), so the hint says "tap to see the answer" and the back shows plain.
+- Notebook (notebooks.js **NB_STORYWORDS**): `swWeek(ctx, wn, read)` = this week's **Story words** page from the child's Story
+  Words cards. It asks only about the story words the drill has reached (a later stage brings the earlier ones along): one of
+  the unit's texts the child has a card for (one being learned first, the learned ones in turn by week; two texts in a week
+  with no Read and answer), then the same asks about that week's Read and answer passages by their kind (story: who, real or
+  made up, mostly about · facts / howto: real or made up, mostly about · poem / letter: mostly about), then a draw box. Answers
+  on the grown-up's page (a passage's real-or-made-up from its kind; the rest "look back together"). In Lucy's notebook (after
+  Date in coins, before the paper dolls) and the 📚 library notebooks (before End of week). `SW_TEXTS` is `STW_TEXTS` again; the
+  test holds them equal. No Story Words cards → null, every notebook exactly as before.
+- Not done: the Pre-K / K notebook, Ellis's, Lincoln's and the starter (generic) notebook have no Story words page; Read and
+  answer itself still prints from the Ladders card whether or not this unit is on; no beginning / middle / end or problem /
+  solution stage; Burris and DeWalt not synced.
 ## ADDSUBPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, the first of four new
@@ -2391,3 +2422,54 @@ How-to and the two hook-up rows are assigned from inside it.
   a Logic of English word, comes back at stage 3) and writes the Sight Words / Vocabulary How-to if she has none.
 - Not done: Lucy's Science and Spelling decks (their own PRs); no notebook change (her notebook already reads the Sight Words
   deck; nothing prints from Vocabulary); Burris / DeWalt not synced; the Dolch path is not offered to her automatically after.
+
+## SCISTART
+
+🌱 Science Starters (index.html, right after CLOCKPATH_END; Andrew's "go on all" 2026-12-23 on the 1st–2nd readiness list).
+One starter unit, `science_starters`, six stages, one **Science** flip deck (81 cards):
+1 Plants · 2 Weather & seasons · 3 My body · 4 Earth & sky · 5 Animal groups · 6 Push, pull & matter.
+
+- The block sets everything itself and shares no line with another feature: `STARTER_UNITS[SCI_UNIT_ID]=sciUnitRecord`,
+  `STARTER_HOWTO.Science` (only when none is set) and `UA_ATTACH[SCI_UNIT_ID]` (Lucy's hook-up row, read only in the Howe family).
+- **Lucy's 44 loose science words are the seed list.** `SCI_SEED` = her built-in list (`MAST_LUCY_BANK.Science`) with the backs
+  her cards show (`MAST_VOCAB_DEFS`), letter for letter; the deck key is hers. So her cards are never moved or written. Stages
+  4–6 hold only her words for now. She joins through the hook-up (UNITATTACH: enrolled, the stage marker, the eight new Plants
+  cards on her list, their backs — never a card). A stage she already has on the ladder is passed over (§ STAGEDONE).
+- A card is a bare seed word or `[name, back]`. Every card is one small word, never a question: the notebook's unit block
+  prints card names in its boxes and games (sort, compare, word search), and a question reads badly there (tried 2026-12-23).
+  `SCI_PIC` = older emoji only, so an older tablet can draw them.
+- Notebook: `nbInsert` is left on, so the unit's block prints on the Unit Studies page (UNITPACK, UNITDO, UNITGAME). Three
+  activity sheets (`_sciActs`): grow a seed, weather watch, my body.
+- Don't rename the deck, a seed word or a seed back: `test_science_starters.js` holds them equal to her list.
+- Take-out fixture: `test_fixtures/science_starters_out.js` (cuts the block).
+
+## LAFIRST
+
+(New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
+found 2026-12-21: the Language Arts unit is older-kid rule recitation with no stages, so a 1st or 2nd grader had no grammar
+unit. His rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill. Test
+`test_la_first.js`; fixture `test_fixtures/la_first_out.js` (`out` for index.html, `nb` for notebooks.js; opted into
+`control_chain.js`, "2026-12-23z", the newest of the paths that share the answer-card line: they share the answer-card line, so the five path tests that
+take the Clock Path off the raw tree take this one off first).
+
+- **la_first_path** — a starter path (📝 Language Arts: First Steps, starterVer 1). It is its OWN unit, the step in front of
+  `language_arts`, not stages inside it: that unit is plain and must stay plain (LAIRR and LAGROW stop at a staged unit, the
+  owner's record has no `starter` field so ＋ Add the new stages never reads it, and a staged unit would ask every older kid on
+  it for a stage). Nothing in `language_arts` or `la_unit.js` changes; older kids keep their cards and their place.
+- The block sits right after LASTARTER_END and registers itself (`STARTER_UNITS[LAF_ID]=lafRecord`), so no registry line is
+  touched; it sets `STARTER_HOWTO["Sentences and Words"]` there too.
+- **LAF_STAGES** (170 cards, one **Sentences and Words** flip deck, two new at a time): 1 Capital and end mark (14) · 2 Naming
+  words (14) · 3 Doing words (12) · 4 Describing words (12) · 5 Kinds of sentences (12) · 6 Contractions (19) · 7 Compound
+  words (21) · 8 More than one and endings (29) · 9 Opposites (21) · 10 ABC order (16; the backs are sorted in code).
+- A card's NAME says its kind ("Fix it: …", "Find the naming word: …", "Contraction for: …", "Put together: a, b", "What two
+  words make: …", "More than one: …", "Add ing: …", "Opposite of: …", "ABC order: a, b, c") — the notebook reads the kind from
+  the name. A period inside a name is "․" (U+2024): legal as a database key, looks like a period.
+- Drill: one changed line — `_learnFlip` is also true for a Sentences and Words flip card with a back ("tap to see the answer",
+  the back plain).
+- Notebook (notebooks.js **NB_LAFIRST**): `lafWeek(ctx, wn)` = this week's written jobs from the child's own cards (learning
+  first, the learned ones step through the list from a new start each week; a size budget keeps it to one page). One
+  **Sentences and Words** page a week in Lucy's and the 📚 library notebooks (before End of week); the library's parent guide
+  lists the answers where the card carries its back. No answer is ever on the child's page. Plain question cards ("What is a
+  naming word?") are drill only. No such cards → no page, every notebook as before.
+- Not done: Pre-K / K, Ellis's and Lincoln's notebooks; the tablet copy has no special handling; no same-meaning words stage;
+  Burris / DeWalt not synced.

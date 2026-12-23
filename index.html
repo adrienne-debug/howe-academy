@@ -54656,8 +54656,12 @@ function nbMpLinePack(kid,stage,cards){
     // Hub join 2026-12-02 (all ask kinds on one page): the pack's numbers are "this stage" material through stage 4 (Tens); from
     // stage 5 on they count as a look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page.
     const ps=Math.min(Number(stage)||1,4), F=NS_SURFACE_FORMS.notebook, have=new Set(cards.map(c=>c&&(c.deck+"\u0001"+c.name)));
+    // 🔢 MFP_PV1000 2026-12-22: a pack marked mathPlayDrill (Numbers to 1,000) sends only the cards the kid's drill has started — the
+    // paper never runs ahead of the drill (Dad's rule 2026-12-18) — and they are "this stage" work at any stage.
+    const inDrill=new Set(_nsRows(((typeof masteryData!=="undefined"&&masteryData)||{})[kid]).filter(i=>i&&i.status!=="parked").map(i=>i.subject+"\u0001"+i.prompt));
     return nsExtraHas(kid,"number").filter(c=>(nsExtra(c.extra)||{}).mathPlay!==false&&c.strand&&c.forms.some(f=>F.indexOf(f)>=0)&&!have.has(c.deck+"\u0001"+c.name))
-      .map(c=>({deck:c.deck,name:c.name,family:c.family,stage:ps,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:ps===Number(stage)?"now":"back"}:{})}));
+      .filter(c=>!(nsExtra(c.extra)||{}).mathPlayDrill||inDrill.has(c.deck+"\u0001"+c.name))
+      .map(c=>{ const cs=(nsExtra(c.extra)||{}).mathPlayDrill?(Number(stage)||ps):ps; return {deck:c.deck,name:c.name,family:c.family,stage:cs,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:cs===Number(stage)?"now":"back"}:{})}; });
   }catch(e){ return []; }
 }
 // NB_MP_LINE_WIRE_END
@@ -60729,6 +60733,11 @@ const STARTER_UNITS={
     desc:"The 220 Dolch sight words — the ones to know on sight, not sound out (the, said, was) — Pre-primer, Primer, then First, Second and Third grade, three new at a time. Uses the app’s Sight Words deck, so the Sight-Word Dash game and the 1st-grade notebook’s Sight Word of the Day follow along.",
     stages:SW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_swDecks() }),
+  story_words_path:()=>({ id:"story_words_path", starter:"story_words_path", starterVer:1,   // 📖 STORYWORDS
+    title:"Story Words Path", emoji:"\u{1F4D6}", nbInsert:false,   // drills; the notebooks' Story words page asks the same things on paper
+    desc:"The words for talking about a story, for 1st and 2nd grade: characters (who it is about), setting (where and when), real or made up, then the main idea (what it is mostly about). Two new cards at a time. A card shows a very short story and asks one thing about it; the child answers out loud, then flips to check. The notebook\u2019s Story words page asks the same things on paper, about the little stories and about that week\u2019s Read and answer passages.",
+    stages:STW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_stwDecks() }),
   construction_machines:()=>({ id:"construction_machines", starter:"construction_machines", starterVer:1,   // 🚜 INTEREST_UNITS (Caleb)
     title:"Construction Machines", emoji:"\u{1F69C}",
     desc:"Diggers, pushers, lifters, haulers and road makers — what each big machine does, in kindergarten words. A words deck names the parts (bucket, boom, tracks). Notebook pages print each week: this week’s machines, a draw-it page, a build-it page.",
@@ -60754,6 +60763,57 @@ const STARTER_UNITS={
     stages:WR_STAGES.map(s=>Object.assign({},s)),
     decks:_wrDecks() })
 };
+// STORYWORDS_START — 📖 Story Words: the words for talking about a story, as a unit with a drill (Andrew 2026-12-23, "go on all",
+// to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything a kid learns in the
+// notebook comes from a unit that is on and feeds the drill). Until now the notebooks' 📖 Read and answer pages had no unit behind
+// them. Four stages, for 1st–2nd grade: 1 Characters (who the story is about), 2 Setting (where and when), 3 Real or made up,
+// 4 Main idea (what it is mostly about). One "Story Words" flip deck. A word card asks what a story word means. A story card
+// shows one of ten very short texts written for this unit (six made-up stories, four with true facts) and asks one thing about
+// it; the answer is on the back, so the app never shows it before the child says it. A card is named by its question, with the
+// text's title in “ ” — stwVis finds the text by that title and draws it on the card's front. notebooks.js keeps the same ten
+// texts (NB_STORYWORDS SW_TEXTS; test_story_words.js holds the two together) for the weekly Story words page, which also asks
+// about that week's Read and answer passages. The registry row is in STARTER_UNITS (with the other paths); the How-to is set
+// here. Nothing in this block writes anything. More: NOTES_app_blocks.md § STORYWORDS.
+// A text: t title · e picture · x the words · made (a made-up story) or not (true facts) · who / where / when / main = the backs
+// of its cards (a text with true facts has no character or setting card).
+const STW_TEXTS=[
+  {t:"Pip Digs",e:"\u{1F436}",made:true,x:"Pip the puppy can talk. After lunch he digs in the yard. He tells his mom that he found his ball.",who:"Pip the puppy",where:"In the yard",when:"After lunch",main:"A puppy finds his ball"},
+  {t:"The Flying Boat",e:"\u26F5",made:true,x:"Mia has a boat that can fly. At night she flies it high in the sky. She waves to the stars.",who:"Mia",where:"In the sky",when:"At night",main:"A girl flies her boat"},
+  {t:"Bear Bakes",e:"\u{1F43B}",made:true,x:"Bear is in his kitchen. In the morning he bakes a big cake. He shares it with his friends.",who:"Bear",where:"In his kitchen",when:"In the morning",main:"A bear bakes a cake to share"},
+  {t:"Sam the Snowman",e:"\u26C4",made:true,x:"It is winter. Sam the snowman stands in the park. He wants a hat, so he asks a bird to find one.",who:"Sam the snowman",where:"In the park",when:"In winter",main:"A snowman wants a hat"},
+  {t:"The Shy Dragon",e:"\u{1F409}",made:true,x:"Dot is a small dragon. She hides in her cave when others come by. Then a bird says hello, and Dot makes a friend.",who:"Dot the dragon",where:"In a cave",main:"A shy dragon makes a friend"},
+  {t:"Fox Reads",e:"\u{1F98A}",made:true,x:"Fox goes to a school in the woods. He reads a book to the class. The class claps for Fox.",who:"Fox",where:"At school",main:"Fox reads to his class"},
+  {t:"Bees at Work",e:"\u{1F41D}",made:false,x:"Bees fly from flower to flower. They take sweet nectar back to the hive. There they make it into honey.",main:"How bees make honey"},
+  {t:"Leaves in Fall",e:"\u{1F342}",made:false,x:"In fall, the leaves on many trees turn red and yellow. Then the leaves drop to the ground. New leaves grow in spring.",main:"How leaves change in fall"},
+  {t:"Our Sun",e:"\u2600\uFE0F",made:false,x:"The sun is a star. It gives us light and heat. Plants need the sun to grow.",main:"What the sun gives us"},
+  {t:"Fire Trucks",e:"\u{1F692}",made:false,x:"A fire truck carries water and long hoses. It has a tall ladder too. Firefighters use them to put out fires.",main:"What a fire truck carries"}];
+// A story card's name (its question), by kind. The title sits in “ ” so the text can be found again from the name alone.
+const STW_ASK={who:t=>"Who is the main character in \u201C"+t+"\u201D?",where:t=>"Where does \u201C"+t+"\u201D happen?",when:t=>"When does \u201C"+t+"\u201D happen?",
+  real:t=>"Is \u201C"+t+"\u201D real or made up?",main:t=>"What is \u201C"+t+"\u201D mostly about?"};
+const _stwCards=k=>STW_TEXTS.filter(s=>k==="real"||s[k]).map(s=>[STW_ASK[k](s.t),k==="real"?(s.made?"Made up":"Real"):s[k]]);
+// A stage's families: [family, [[question, back], …]]. The word cards come first in each stage, then the story cards.
+const STW_STAGES=[
+  {n:1,label:"Characters",fams:[["The word character",[["What is a character?","Who the story is about"],["Which story word means who the story is about?","Character"],["Can an animal be a character?","Yes"]]],
+    ["Who is it about",_stwCards("who")]]},
+  {n:2,label:"Setting",fams:[["The word setting",[["What is the setting of a story?","Where and when it happens"],["Which story word means where and when?","Setting"]]],
+    ["Where it happens",_stwCards("where")],["When it happens",_stwCards("when")]]},
+  {n:3,label:"Real or made up",fams:[["Real and made-up words",[["What is a made-up story?","One the writer invented"],["What does real writing give us?","True facts"],
+      ["What is the big word for a made-up story?","Fiction"],["What is the big word for writing that is true?","Nonfiction"]]],
+    ["Real or made up",_stwCards("real")]]},
+  {n:4,label:"Main idea",fams:[["The words main idea",[["What is the main idea?","What it is mostly about"],["Which story words mean what it is mostly about?","Main idea"]]],
+    ["What it is mostly about",_stwCards("main")]]}];
+function _stwDecks(){ const cards=[]; let o=0;
+  STW_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:"Story Words", mode:"flip", introCap:2, groupBy:"family", cards }]; }
+// The text a story card asks about, found by the title in its name. null for a word card or any other name.
+function stwText(prompt){ const m=/\u201C([^\u201D]+)\u201D/.exec(String(prompt==null?"":prompt)); return (m&&STW_TEXTS.find(s=>s.t===m[1]))||null; }
+// The drill's big card: the text to read (its picture, title and words — never an answer), or an open book for a word card.
+function stwVis(prompt){ const s=stwText(prompt); if(!s) return '<span class="mast-bigmoji">\u{1F4D6}</span>';
+  return '<div style="max-width:520px;width:100%;box-sizing:border-box;background:#fffbeb;border:3px solid #fcd34d;border-radius:18px;padding:14px 18px;text-align:left;font-family:\'DM Sans\',sans-serif">'+
+    '<div style="display:flex;align-items:center;gap:10px;font-size:22px;line-height:1.2;font-weight:800;color:#92400e;margin-bottom:8px"><span style="font-size:40px;line-height:1">'+s.e+'</span>'+s.t+'</div>'+
+    '<div style="font-size:22px;line-height:1.45;font-weight:600;color:#1e293b">'+s.x+'</div></div>'; }
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO["Story Words"]={main:"Read the little story out loud (or they read it), then the question. They answer in their own words and flip to check; any words that mean the same are right. Ask the same things about bedtime books.",kid:"Read the story. Say your answer, then flip!"};
+// STORYWORDS_END
 // CLOCKPATH_START — 🕐 Clock Path: telling time as a unit with a drill (Andrew 2026-12-18, on a clock for the notebooks: "with the
 // clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning in his notebook should
 // be tied to a unit, and the unit should be on … everything should be intertwined"). Until now there was no clock anywhere in the
@@ -60811,6 +60871,91 @@ function clkVis(prompt){ const p=String(prompt==null?"":prompt), m=/(\d{1,2}:\d\
 function clkAsk(prompt){ return clkTime(prompt)?"What time is it?":""; }
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Clock={main:"Show the clock; they say the time, then flip to check. The short hand first (the hour), then the long hand (the minutes). Move the hands on a real or toy clock too, and ask the time through the day.",kid:"Look at the clock. Say the time, then flip!"};
 // CLOCKPATH_END
+// SCISTART_START — 🌱 Science Starters: Plants, Weather and My Body as a unit for 1st–2nd grade (Andrew's "go on all" 2026-12-23,
+// on the 1st–2nd readiness list: "Build four new units: … Science starters …" and "Move Lucy's loose drills into units: sight
+// words, spelling, science and vocabulary"; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is
+// on and feeds the drill). Until now a 1st or 2nd grader had no science unit at all, and Lucy's 44 science words were a loose
+// list with no unit behind them. Six stages, one "Science" flip deck (the word on the front, what it means on the back, so the
+// app never shows the answer before the child says it): 1 Plants, 2 Weather & seasons, 3 My body — then the rest of Lucy's
+// list, each word once: 4 Earth & sky, 5 Animal groups, 6 Push, pull & matter (her words only, for now). Every card is one
+// word, never a question: the notebook's unit block prints card names in its boxes and games (sort, compare, word search).
+//   · LUCY'S WORDS ARE THE SEED LIST. The deck key is the one her cards already have ("Science") and all 44 of her words are
+//     here by their exact names with their exact backs (SCI_SEED; test_science_starters.js holds them equal to her built-in list
+//     and to MAST_VOCAB_DEFS), so not one of her cards is moved, renamed or written: same progress, same due days. She joins
+//     through the hook-up (UNITATTACH row, set below): it writes enrolled, the stage marker, the new Plants words on her list and
+//     their backs — never a card. A stage whose cards she already has on the ladder is passed over, as for any kid.
+//   · NOTEBOOK: nbInsert stays on, so the unit prints its block on the notebook's Unit Studies page like any unit with pages —
+//     this week's words, the hands-on box, the paper games — and three activity sheets Mom can queue (grow a seed, weather watch,
+//     my body).
+// The registry row, the How-to and the hook-up row are all set here; nothing in this block writes anything.
+// More: NOTES_app_blocks.md § SCISTART.
+const SCI_UNIT_ID="science_starters", SCI_DECK="Science";
+// Lucy's 44 words and their backs, exactly as her cards have them (MAST_LUCY_BANK.Science · MAST_VOCAB_DEFS).
+const SCI_SEED={sun:"the big, bright star that gives us light and heat",moon:"the round object we see in the night sky",star:"a tiny light in the sky that shines at night",
+  cloud:"a white or gray puff in the sky made of water drops",rain:"drops of water that fall from clouds",snow:"soft, white ice crystals that fall from the sky",wind:"moving air you can feel but can't see",
+  hot:"very warm, high temperature",cold:"very cool, low temperature",warm:"a little bit hot, comfortable heat",plant:"a living thing that grows in soil and needs sunlight",
+  seed:"a tiny part of a plant that can grow into a new plant",root:"the part of a plant that grows underground and drinks water",leaf:"the flat, green part of a plant that catches sunlight",
+  flower:"the colorful part of a plant that makes seeds",tree:"a very tall plant with a trunk and branches",water:"the clear liquid we drink and that fills oceans and lakes",
+  air:"the invisible gas all around us that we breathe",soil:"the dirt on the ground where plants grow",rock:"a hard, solid piece of the earth",animal:"a living thing that can move and eat food",
+  insect:"a tiny animal with six legs, like an ant or butterfly",bird:"an animal with feathers and wings that can usually fly",fish:"an animal that lives in water and breathes through gills",
+  mammal:"an animal that has fur and feeds milk to its babies",reptile:"a scaly animal like a lizard, snake, or turtle",spring:"the season after winter when flowers start to bloom",
+  summer:"the hottest season when days are long and sunny",fall:"the season when leaves change color and drop from trees",winter:"the coldest season when it can snow",
+  day:"the time when the sun is up and it is light outside",night:"the time when the sun goes down and it is dark",light:"brightness that lets us see things",dark:"when there is no light and you can't see well",
+  push:"to press something away from you",pull:"to bring something closer to you",magnet:"a special rock or metal that sticks to iron and steel",float:"to stay on top of water without sinking",
+  sink:"to go down to the bottom of water",melt:"when something solid turns into a liquid, like ice to water",freeze:"when a liquid turns into a solid, like water to ice",
+  solid:"something firm you can hold, like a rock or a block",liquid:"something wet that flows, like water or juice",gas:"something invisible that floats in the air, like steam"};
+// A stage's families: [family, cards]. A card is one of Lucy's words (a bare name — its back is SCI_SEED's) or [name, back].
+const SCI_STAGES=[
+  {n:1,label:"Plants",fams:[
+    ["Parts of a plant",["plant","seed","root",["stem","the part of a plant that holds it up and carries water to the leaves"],"leaf","flower",["fruit","the part of a plant that holds its seeds, like an apple or a tomato"],"tree"]],
+    ["What plants need",["water","air","soil",["sunlight","light from the sun. Plants use it to make their food"]]],
+    ["How plants grow",[["sprout","a baby plant just coming out of its seed"],["bud","a small bump on a plant that opens into a leaf or a flower"],["petal","one of the colorful parts of a flower"],
+      ["trunk","the thick, woody stem of a tree"],["branch","an arm of a tree that grows out from the trunk"]]]]},
+  {n:2,label:"Weather & seasons",fams:[
+    ["Kinds of weather",[["weather","what the air outside is like today: sunny, rainy, windy or snowy"],"cloud","rain","snow","wind",["fog","a cloud that is down near the ground"],["hail","balls of ice that fall from a storm cloud"]]],
+    ["Storms",[["storm","strong wind with heavy rain or snow, and sometimes thunder and lightning"],["thunder","the loud boom you hear after lightning"],
+      ["lightning","a bright flash of electricity in the sky during a storm"],["rainbow","an arch of colors in the sky when the sun shines through rain"]]],
+    ["Hot and cold",["hot","cold","warm",["temperature","how hot or cold something is"],["thermometer","a tool that measures how hot or cold it is"]]],
+    ["The four seasons",[["season","one of the four parts of the year: spring, summer, fall and winter"],"spring","summer","fall","winter"]]]},
+  {n:3,label:"My body",fams:[
+    ["My five senses",[["senses","the five ways your body learns about the world: sight, hearing, smell, taste and touch"],["eyes","the parts of your body you see with"],["ears","the parts of your body you hear with"],
+      ["nose","the part of your face you smell and breathe with"],["tongue","the part of your mouth you taste with"],["skin","the cover over your whole body. You feel touch with it"]]],
+    ["Inside my body",[["brain","the boss of your body. It thinks, remembers and tells your body what to do"],["heart","a muscle in your chest that pumps blood around your body"],
+      ["lungs","two soft bags in your chest that fill with air when you breathe"],["stomach","where your food goes to be broken down"],["bones","the hard parts inside you that hold your body up"],
+      ["muscles","the parts that pull on your bones so you can move"],["blood","the red liquid your heart pumps to every part of your body"],["skeleton","all of your bones together"]]],
+    ["Keeping my body healthy",[["healthy","feeling well and strong, not sick"],["germs","tiny living things, too small to see, that can make you sick"],["teeth","the hard, white parts in your mouth that bite and chew food"],
+      ["exercise","moving your body to keep it strong"],["sleep","the rest your body and brain need every night"]]]]},
+  {n:4,label:"Earth & sky",fams:[["The sky",["sun","moon","star"]],["Day and night",["day","night","light","dark"]],["The ground",["rock"]]]},
+  {n:5,label:"Animal groups",fams:[["Animal groups",["animal","insect","bird","fish","mammal","reptile"]]]},
+  {n:6,label:"Push, pull & matter",fams:[["Push and pull",["push","pull","magnet"]],["Float and sink",["float","sink"]],["Solid, liquid and gas",["solid","liquid","gas","melt","freeze"]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI_PIC={sun:"\u2600\uFE0F",moon:"\u{1F319}",star:"\u2B50",cloud:"\u2601\uFE0F",rain:"\u{1F327}\uFE0F",snow:"\u2744\uFE0F",wind:"\u{1F32C}\uFE0F",plant:"\u{1F33F}",leaf:"\u{1F343}",flower:"\u{1F33C}",
+  tree:"\u{1F333}",fruit:"\u{1F34E}",sprout:"\u{1F331}",water:"\u{1F4A7}",insect:"\u{1F41C}",bird:"\u{1F426}",fish:"\u{1F41F}",reptile:"\u{1F98E}",spring:"\u{1F337}",summer:"\u{1F3D6}\uFE0F",fall:"\u{1F342}",
+  winter:"\u26C4",magnet:"\u{1F9F2}",storm:"\u26C8\uFE0F",lightning:"\u26A1",rainbow:"\u{1F308}",thermometer:"\u{1F321}\uFE0F",petal:"\u{1F338}",fog:"\u{1F32B}\uFE0F",weather:"\u{1F326}\uFE0F",teeth:"\u{1F9B7}",sleep:"\u{1F634}",exercise:"\u{1F3C3}",eyes:"\u{1F440}",ears:"\u{1F442}",nose:"\u{1F443}",tongue:"\u{1F445}",brain:"\u{1F9E0}",
+  heart:"\u2764\uFE0F",bones:"\u{1F9B4}",muscles:"\u{1F4AA}",germs:"\u{1F9A0}"};
+function _sciDecks(){ const cards=[]; let o=0;
+  SCI_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  return [{ key:SCI_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
+function _sciVisuals(){ const V={}; Object.keys(SCI_PIC).forEach(n=>{ V[SCI_DECK+"_"+n]=SCI_PIC[n]; }); return V; }
+function _sciActs(){ return [
+  { key:"grow_a_seed", title:"Grow a seed", emoji:"\u{1F331}", kind:"sheet", points:5,
+    desc:"Grow a bean seed in a bag and watch what comes out first. Draw what you see.",
+    type:"hands", supplies:[{name:"a dry bean seed"},{name:"a paper towel"},{name:"a clear bag or jar"}],
+    steps:["Wet the paper towel.","Put the seed on the towel, inside the bag.","Tape the bag to a sunny window.","Look every day. Draw what you see in the box."] },
+  { key:"weather_watch", title:"Weather watch", emoji:"\u{1F326}\uFE0F", kind:"sheet", lines:5, points:5,
+    desc:"Look outside each day this week. Write the day, then draw the weather you see. Is it hot, warm or cold?" },
+  { key:"my_body", title:"My body", emoji:"\u{1F64B}", kind:"sheet", lines:2, points:5,
+    desc:"Draw yourself from head to toe. Point to each part and tell a grown-up its name. Then put a hand on your chest and feel your heart beat." }]; }
+function sciUnitRecord(){ return { id:SCI_UNIT_ID, starter:SCI_UNIT_ID, starterVer:1,
+  title:"Science Starters", emoji:"\u{1F331}",   // notebook pages on: the unit's block prints on the Unit Studies page
+  desc:"First science for 1st and 2nd grade, one topic at a time. Plants: their parts, what they need and how they grow. Weather and the four seasons. My body: the five senses, what is inside and how to keep it healthy. Then earth and sky, the animal groups, and push, pull and matter. Two new cards at a time: a card shows a word; the child says what it means, then flips to check. Best with the real thing alongside: a seed in a cup, a look out the window, a hand on your heart. The notebook prints the words being learned with something to do, and there are three activity pages to add.",
+  stages:SCI_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_sciDecks(), activities:_sciActs(), visuals:_sciVisuals() }; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sciUnitRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[SCI_DECK]) STARTER_HOWTO[SCI_DECK]={main:"Read the word out loud. They say what it means in their own words, then flip to check. Their own words count: the idea matters, not the exact sentence. Show the real thing when you can: a leaf, the sky, a heartbeat.",kid:"Say what it means, then flip!"};
+// Lucy's hook-up (Howe only, read by uaSpec): Plants first; her other science cards stay as they are and count when she gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ lucy:{stage:1,fill:true,backs:true,keepLater:true,strayOk:true} };
+// SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
 // his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the
@@ -61820,6 +61965,71 @@ function laStarterRecord(fam){
 STARTER_UNITS[LA_STARTER_ID]=laStarterRecord; STARTER_LAZY[LA_STARTER_ID]="la_unit";
 if(typeof HA_LAZY_FILES!=="undefined") HA_LAZY_FILES.la_unit="la_unit.js";   // registered here, not in HA_LAZY_FILES's line, so the whole feature is this block
 // LASTARTER_END
+// LAFIRST_START — 📝 Language Arts: First Steps — the young grammar that comes BEFORE the Language Arts unit (Andrew 2026-12-23,
+// "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; found 2026-12-21: the Language Arts unit is
+// older-kid rule recitation with no stages, so a 1st or 2nd grader had no grammar unit at all). His rule 2026-12-18: "Everything
+// that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined".
+// WHY ITS OWN PATH and not stages inside unitStudies/language_arts: that unit is plain (no stages) and has to stay plain — LAIRR
+// and LAGROW stop at a staged unit, the owner's record has no `starter` field (＋ Add the new stages never looks at it), and a
+// staged unit would ask every older kid already on it for a stage. So nothing in language_arts is touched: older kids keep their
+// cards, their place and their decks, and this path is the step in front of it for any family (the owner's too).
+// Ten stages, easiest first: 1 Capital and end mark · 2 Naming words · 3 Doing words · 4 Describing words · 5 Kinds of sentences ·
+// 6 Contractions · 7 Compound words · 8 More than one and endings · 9 Opposites · 10 ABC order. One "Sentences and Words" flip
+// deck, two new cards at a time: a question or a word on the front, the child says the answer, then flips to check. A period
+// inside a card NAME is "․" (U+2024, as the Math Fluency decimals: it looks like a period and is legal as a database key).
+// The notebooks print the child's own cards as written work (notebooks.js NB_LAFIRST). Registers itself here (as the built-in Language Arts unit above does),
+// so the registry's own lines are untouched. Writes: none of its own — ＋ Add's and the stage form's.
+// More: NOTES_app_blocks.md § LAFIRST.
+const LAF_ID="la_first_path", LAF_DECK="Sentences and Words";
+const LAF_STAGES=(()=>{ const pre=(p,rows)=>rows.map(r=>[p+r[0],r[1]]), abc=l=>["ABC order: "+l, l.split(", ").slice().sort().join(", ")];
+  return [
+  {n:1,label:"Capital and end mark",fams:[["What a sentence needs",[["What kind of letter starts every sentence?","A capital letter"],["What goes at the end of a telling sentence?","A period"],
+      ["What goes at the end of an asking sentence?","A question mark"],["What goes at the end of a sentence said with strong feeling?","An exclamation mark"],
+      ["Which word is always a capital letter, even alone?","The word I"],["Does a person's name start with a capital letter?","Yes, every name does"]]],
+    ["Fix the sentence",pre("Fix it: ",[["the cat is on the bed","The cat is on the bed."],["my dog can run fast","My dog can run fast."],["where is my red hat","Where is my red hat?"],
+      ["we like to play ball","We like to play ball."],["can you see the moon","Can you see the moon?"],["i have a new bike","I have a new bike."],
+      ["sam and i went to the park","Sam and I went to the park."],["what time is lunch","What time is lunch?"]])]]},
+  {n:2,label:"Naming words",fams:[["What a naming word is",[["What is a naming word?","A word for a person, a place, an animal or a thing"],["What is the grown-up name for a naming word?","A noun"]]
+      .concat(pre("Person, place, animal or thing: ",[["teacher","A person"],["park","A place"],["rabbit","An animal"],["spoon","A thing"],["kitchen","A place"],["baby","A person"]]))],
+    ["Find the naming word",pre("Find the naming word: ",[["The frog jumps.","frog"],["A bird sings.","bird"],["My sister laughed.","sister"],["The bus stopped.","bus"],["That kitten is soft.","kitten"],["Our teacher smiled.","teacher"]])]]},
+  {n:3,label:"Doing words",fams:[["What a doing word is",[["What is a doing word?","A word for something you do, like run or eat"],["What is the grown-up name for a doing word?","A verb"]]
+      .concat(pre("Is it a doing word: ",[["jump","Yes, you can jump"],["table","No, a table is a thing"],["sing","Yes, you can sing"],["happy","No, happy tells how you feel"]]))],
+    ["Find the doing word",pre("Find the doing word: ",[["The frog jumps.","jumps"],["The baby sleeps.","sleeps"],["Birds fly south.","fly"],["Mom reads a book.","reads"],["We ate lunch.","ate"],["The dog barked loudly.","barked"]])]]},
+  {n:4,label:"Describing words",fams:[["What a describing word is",[["What is a describing word?","A word that tells what something is like: its color, its size or how many"],["What is the grown-up name for a describing word?","An adjective"]]
+      .concat(pre("Is it a describing word: ",[["fuzzy","Yes, it tells how something feels"],["run","No, run is a doing word"],["tiny","Yes, it tells the size"],["yellow","Yes, it tells the color"]]))],
+    ["Find the describing word",pre("Find the describing word: ",[["The red ball rolled.","red"],["A tiny bug crawled.","tiny"],["I see three ducks.","three"],["The soup is hot.","hot"],["We saw a tall tree.","tall"],["My soft blanket is here.","soft"]])]]},
+  {n:5,label:"Kinds of sentences",fams:[["The four kinds",[["What does a telling sentence do?","It tells something. It ends with a period."],["What does an asking sentence do?","It asks something. It ends with a question mark."],
+      ["What does an exclaiming sentence do?","It shows strong feeling. It ends with an exclamation mark."],["What does a command do?","It tells someone to do something."]]],
+    ["Which kind is it?",pre("What kind of sentence: ",[["The sky is blue.","Telling"],["Where is my shoe?","Asking"],["I love this game!","Exclaiming"],["Please shut the door.","A command"],
+      ["Do you like apples?","Asking"],["We have two cats.","Telling"],["What a big fish!","Exclaiming"],["Feed the dog.","A command"]])]]},
+  {n:6,label:"Contractions",fams:[["What a contraction is",[["What is a contraction?","Two words made into one shorter word"],["What mark takes the place of the missing letters in a contraction?","An apostrophe"]]],
+    ["Contractions with not",pre("Contraction for: ",[["do not","don't"],["is not","isn't"],["can not","can't"],["did not","didn't"],["are not","aren't"],["was not","wasn't"],["will not","won't"]])],
+    ["More contractions",pre("Contraction for: ",[["I am","I'm"],["it is","it's"],["he is","he's"],["she is","she's"],["we are","we're"],["you are","you're"],["they are","they're"],["I will","I'll"],["that is","that's"],["let us","let's"]])]]},
+  {n:7,label:"Compound words",fams:[["What a compound word is",[["What is a compound word?","Two small words put together to make one new word"]]],
+    ["Put two words together",[["rain","bow"],["cup","cake"],["sun","shine"],["foot","ball"],["bed","room"],["snow","man"],["butter","fly"],["pop","corn"],["tooth","brush"],["back","pack"],["star","fish"],["dog","house"]].map(r=>["Put together: "+r[0]+", "+r[1],r[0]+r[1]])],
+    ["Take a word apart",[["sun","flower"],["bath","tub"],["mail","box"],["cow","boy"],["rain","coat"],["gold","fish"],["pan","cake"],["bed","time"]].map(r=>["What two words make: "+r[0]+r[1],r[0]+" and "+r[1]])]]},
+  {n:8,label:"More than one and endings",fams:[["Add s",pre("More than one: ",[["cat","cats"],["dog","dogs"],["book","books"],["tree","trees"],["bird","birds"],["apple","apples"]])],
+    ["Add es",pre("More than one: ",[["box","boxes"],["fox","foxes"],["dish","dishes"],["bus","buses"],["peach","peaches"],["glass","glasses"]])],
+    ["Change y to i and add es",pre("More than one: ",[["baby","babies"],["puppy","puppies"],["penny","pennies"],["story","stories"]])],
+    ["Words that change",pre("More than one: ",[["foot","feet"],["tooth","teeth"],["man","men"],["child","children"],["mouse","mice"]])],
+    ["Endings ing and ed",[["Add ing: jump","jumping"],["Add ed: jump","jumped"],["Add ing: play","playing"],["Add ed: play","played"],["Add ing: run","running"],["Add ed: hop","hopped"],["Add ing: make","making"],["Add ed: bake","baked"]]]]},
+  {n:9,label:"Opposites",fams:[["What opposites are",[["What are opposites?","Two words that are as different as can be, like hot and cold"]]],
+    ["First opposites",pre("Opposite of: ",[["hot","cold"],["big","little"],["up","down"],["in","out"],["day","night"],["happy","sad"],["fast","slow"],["wet","dry"],["open","shut"],["on","off"]])],
+    ["More opposites",pre("Opposite of: ",[["hard","soft"],["tall","short"],["full","empty"],["first","last"],["early","late"],["loud","quiet"],["clean","dirty"],["near","far"],["heavy","light"],["begin","end"]])]]},
+  {n:10,label:"ABC order",fams:[["What ABC order is",[["What is ABC order?","Words in the order of the alphabet, by their first letter"],["Two words start with the same letter. Which letter do you look at next?","The second letter"]]],
+    ["By the first letter",["dog, cat, bee","pig, ant, hen","sun, moon, star","red, blue, green","zoo, apple, map","kite, jam, lamp","fox, wolf, bear, deer","milk, egg, toast, ham"].map(abc)],
+    ["By the second letter",["cup, cat, cot","sit, sun, sat","bed, bag, bug","top, tap, ten","ship, sand, stop","frog, fish, fan"].map(abc)]]}]; })();
+function _lafDecks(){ const cards=[]; let o=0;
+  LAF_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:String(nm).replace(/\./g,"\u2024"),def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:LAF_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
+function lafRecord(){ return { id:LAF_ID, starter:LAF_ID, starterVer:1,
+  title:"Language Arts: First Steps", emoji:"\u{1F4DD}", nbInsert:false,   // drills; the notebooks' Sentences and Words page prints this deck's cards as written work
+  desc:"Young grammar for 1st and 2nd grade, the step before the Language Arts unit: a capital letter and an end mark, naming words, doing words, describing words, the four kinds of sentences, contractions, compound words, more than one (cats, boxes, babies) and the endings ing and ed, opposites, then ABC order. Two new cards at a time: read the card, the child says the answer, then flips to check. The notebook\u2019s Sentences and Words page prints the same cards as written work, only from the cards the child has. An older child stays on the Language Arts unit as they are.",
+  stages:LAF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_lafDecks() }; }
+STARTER_UNITS[LAF_ID]=lafRecord;
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO[LAF_DECK]={main:"Read the card out loud; they say the answer, then flip to check. For \u201cFix it\u201d they say what is wrong: the capital letter and the end mark. For \u201cFind the\u201d they say the one word. Point out the same things in the book you are reading together.",kid:"Read the card. Say the answer, then flip!"};
+// LAFIRST_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
@@ -62620,14 +62830,14 @@ function _unitStageRowsHtml(u,roster){
 // (STARTERUP never rewrites a card). nsKidArea(kid,area) answers only from the unit's kid row — a kid's level has ONE home.
 // More: NOTES_notebook_hub_blocks.md § NSSOURCE.
 const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick look", numerals:"Numerals", compare:"Compare",
-  partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
+  partwhole:"Parts and wholes", placevalue:"Tens and ones", bignum:"Skip counting, comparing and hundreds", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
   beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
 const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], games:["choose","match","order","sort"], sprint:["speed"] };
 // Her "Yes, keep them" 2026-11-30 (number sense slice 3, step 4): Counting words and Facts are also choose skills — the
 // choosing games (Which one?, Whack-a-mole, Bingo, True / Not true) pick the answer from a few, a form the drill doesn't use.
 const NS_STRAND_FORMS={ count:["say","place","choose","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
   numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
-  partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
+  partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"], bignum:["say","make","place","explain","match","speed"],   // 🔢 MFP_PV1000: the Numbers to 1,000 pack, the same forms as tens and ones
   facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","make","place","explain","match","speed"], measure:["say","make","match"] };   // NB_MP_BEYOND (2026-12-18): the notebook forms, so the stage 8 squares / primes / powers / signs / units cards reach the Math play page
 const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
@@ -62637,6 +62847,7 @@ const NS_AREAS={
       if(dk==="Numbers") return "numerals";
       if(dk==="Counting") return fam==="Count by 10s"?"count":"howmany";
       if(dk==="Tens and Ones") return "placevalue";   // 🔟 MFP_TENSONES 2026-12-01: the Tens and ones pack's deck (its cards live in the code)
+      if(dk==="Place Value") return "bignum";   // 🔢 MFP_PV1000 2026-12-22: the Numbers to 1,000 pack's deck (its cards live in the code)
       if(dk==="Number Sense"){ if(/^One (more|less)\b/.test(fam)||fam==="Count by 10s") return "count"; if(fam==="Bigger") return "compare";
         if(fam==="Teen numbers") return "placevalue"; if(/^(Make \d+|Partners of \d+)$/.test(fam)) return "partwhole"; return null; }
       if(dk==="Math Facts"){ if(/^(\+ −|× ÷) · /.test(fam)) return "facts";
@@ -62683,7 +62894,10 @@ const NS_EXTRAS=[
     here:()=>typeof _mfpQlCards==="function" },
   { id:"tensones", area:"number", emoji:"\u{1F51F}", get label(){ return MFP_TO_LABEL; }, get deck(){ return MFP_TO_DECK; }, cards:()=>_mfpToCards(),
     strand:"placevalue", withStage:4, get from(){ return MFP_TO_FROM; }, readyAt:null, add:"mfpToAdd", roll:true, mathPlay:true,
-    learnWords:a=>"learning: "+a.join(", "), here:()=>typeof _mfpToCards==="function" } ];
+    learnWords:a=>"learning: "+a.join(", "), here:()=>typeof _mfpToCards==="function" },
+  { id:"pv1000", area:"number", emoji:"\u{1F522}", get label(){ return MFP_PV_LABEL; }, get deck(){ return MFP_PV_DECK; }, cards:()=>_mfpPvCards(),
+    strand:"bignum", withStage:6, get from(){ return MFP_PV_FROM; }, readyAt:null, add:"mfpPvAdd", roll:true, mathPlay:true, mathPlayDrill:true,
+    learnWords:a=>"learning: "+a.join(" · "), here:()=>typeof _mfpPvCards==="function" } ];
 // The extras of an area whose block is in this copy of the code (none → [], so every reader adds nothing), and one by id.
 function nsExtras(area){ return NS_EXTRAS.filter(X=>X.area===area&&X.here()); }
 function nsExtra(id){ const X=NS_EXTRAS.find(x=>x.id===id); return X&&X.here()?X:null; }
@@ -63087,6 +63301,116 @@ function mfpToAdd(unitId,kid){
 // The kid row's line, drawn by the one list of extras (NSEXTRAS) — the same line, byte for byte.
 function mfpToRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("tensones",u,k,esc,btn):""; }
 // MFP_TENSONES_END
+// MFP_PV1000_START — 🔢 Numbers to 1,000, an EXTRA PACK beside the stage on the 🧮 Math Fluency Path (ready-check for a new 1st / 2nd
+// grade family, list item 6 "Extend … Math Fluency (place value to 1,000)"; Dad's words 2026-12-22: "go on all"). 34 flip cards in six
+// sets: count by 2s, count by 5s, 10 more / 10 less, even or odd, bigger or smaller (two-digit), hundreds to 1,000. Offered from stage 5.
+// Cards live HERE, never on the unit; the tap writes only that kid's Mastery (one update); nothing on load. Strand bignum (games:
+// Match / Memory / Beat). The notebook half is notebooks.js NB_MP_PV. More: NOTES_notebook_hub_blocks.md § MFP_PV1000.
+const MFP_PV_LABEL="Numbers to 1,000", MFP_PV_DECK="Place Value", MFP_PV_FROM=5, MFP_PV_A="#2563eb", MFP_PV_B="#ea580c", MFP_PV_C="#16a34a";
+// [family, [card name, back]], in learning order.
+const MFP_PV_FAM=[
+  ["Count by 2s",[["2, 4, 6, __","8"],["8, 10, 12, __","14"],["12, 14, 16, __","18"],["22, 24, 26, __","28"]]],
+  ["Count by 5s",[["5, 10, 15, __","20"],["20, 25, 30, __","35"],["35, 40, 45, __","50"],["65, 70, 75, __","80"]]],
+  ["10 more, 10 less",[["10 more than 34","44"],["10 less than 52","42"],["10 more than 67","77"],["10 less than 80","70"],["10 more than 89","99"],["10 less than 100","90"]]],
+  ["Even or odd",[["6: even or odd?","even"],["7: even or odd?","odd"],["11: even or odd?","odd"],["14: even or odd?","even"],["25: even or odd?","odd"],["40: even or odd?","even"]]],
+  ["Bigger or smaller",[["47 or 74: which is bigger?","74"],["39 or 41: which is bigger?","41"],["62 or 26: which is smaller?","26"],["58 or 85: which is bigger?","85"],["90 or 89: which is smaller?","89"],["36 or 63: which is smaller?","36"]]],
+  ["Hundreds",[["10 tens","100"],["3 hundreds, 4 tens and 5 ones","345"],["345: how many hundreds?","3 hundreds"],["2 hundreds, 0 tens and 6 ones","206"],["5 hundreds, 7 tens and 0 ones","570"],["829: how many hundreds?","8 hundreds"],["9 hundreds, 9 tens and 9 ones","999"],["10 hundreds","1,000"]]] ];
+function _mfpPvCards(){ const out=[]; MFP_PV_FAM.forEach(([fam,list])=>list.forEach(([name,def])=>out.push({name,def,family:fam}))); return out; }
+function mpvIs(it){ return !!(it&&it.subject===MFP_PV_DECK); }
+// A card's name → what it asks: {seq:[a,b,c]} · {ml:"more"|"less",n} · {eo:n} · {a,b,want} · {h,t,o} · {n} (how many hundreds) ·
+// {tens:10} · {hund:10} · anything else → null.
+function mpvParse(p){ p=String(p==null?"":p).trim(); let m;
+  if((m=/^(\d+), (\d+), (\d+), __$/.exec(p))) return {seq:[+m[1],+m[2],+m[3]]};
+  if((m=/^10 (more|less) than (\d+)$/.exec(p))) return {ml:m[1],n:+m[2]};
+  if((m=/^(\d+): even or odd\?$/.exec(p))) return {eo:+m[1]};
+  if((m=/^(\d+) or (\d+): which is (bigger|smaller)\?$/.exec(p))) return {a:+m[1],b:+m[2],want:m[3]};
+  if((m=/^(\d) hundreds?, (\d) tens? and (\d) ones?$/.exec(p))) return {h:+m[1],t:+m[2],o:+m[3]};
+  if((m=/^(\d{3}): how many hundreds\?$/.exec(p))) return {n:+m[1]};
+  if(p==="10 tens") return {tens:10}; if(p==="10 hundreds") return {hund:10};
+  return null; }
+// The picture: h hundred-squares (green, ten by ten), t ten-sticks (blue) and o dots (orange) — an inline SVG, never a numeral.
+function mpvSvg(h,t,o,px){
+  h=+h; t=+t; o=+o; if(!(h>=0&&h<=10&&t>=0&&t<=10&&o>=0&&o<=9)||!(h+t+o)) return "";
+  const el=[], F=100, G=10, SW=10, per=h>5?5:Math.max(h,1), rows=h>5?2:1, H=rows*F+(rows-1)*G;
+  for(let i=0;i<h;i++){ const x=2+(i%per)*(F+G), y=2+Math.floor(i/per)*(F+G);
+    el.push('<rect x="'+x+'" y="'+y+'" width="'+F+'" height="'+F+'" rx="4" fill="'+MFP_PV_C+'" stroke="#14532d" stroke-width="2"/>');
+    for(let c=1;c<10;c++) el.push('<path d="M'+(x+c*10)+' '+y+'v'+F+'M'+x+' '+(y+c*10)+'h'+F+'" stroke="#bbf7d0" stroke-width="1" fill="none"/>'); }
+  let x0=h?2+per*(F+G)+6:2;
+  for(let i=0;i<t;i++){ const x=x0+i*(SW+7);
+    el.push('<rect x="'+x+'" y="2" width="'+SW+'" height="'+F+'" rx="2" fill="'+MFP_PV_A+'" stroke="#1e3a8a" stroke-width="1.5"/>');
+    for(let c=1;c<10;c++) el.push('<line x1="'+x+'" y1="'+(2+c*10)+'" x2="'+(x+SW)+'" y2="'+(2+c*10)+'" stroke="#bfdbfe" stroke-width="1"/>'); }
+  if(t) x0+=t*(SW+7)+6;
+  for(let j=0;j<o;j++) el.push('<circle cx="'+(x0+7+Math.floor(j/5)*17)+'" cy="'+(2+F-7-(j%5)*17)+'" r="6" fill="'+MFP_PV_B+'"/>');
+  if(o) x0+=(o>5?31:14)+2;
+  const w=Math.max(x0,4), hh=H+4, s=Math.min((px||240)/w,0.7*(px||240)/hh), W=Math.round(w*s), HH=Math.round(hh*s);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+hh+'" width="'+W+'" height="'+HH+'" style="max-width:100%;height:auto;display:block;margin:0 auto;pointer-events:none" aria-hidden="true">'+el.join("")+'</svg>';
+}
+// The drill card's front picture: the blocks for a hundreds card ("3 hundreds, 4 tens and 5 ones", "10 tens", "10 hundreds"); the
+// other cards are read as they are written (no picture).
+function mpvVis(it,box){ if(!mpvIs(it)) return ""; const P=mpvParse(it.prompt); if(!P) return "";
+  if(P.h!=null) return mpvSvg(P.h,P.t,P.o,box||240);
+  if(P.tens) return mpvSvg(0,10,0,box||240); if(P.hund) return mpvSvg(10,0,0,box||240);
+  return ""; }
+// ── The pack on the kid's row (built like the sibling packs beside it). ──
+const _mpvRows=x=>Array.isArray(x)?x:Object.values(x||{});
+const _mpvNext=x=>Array.isArray(x)?x.length:Object.keys(x||{}).filter(k=>/^\d+$/.test(k)).reduce((m,k)=>Math.max(m,+k+1),0);
+function _mfpPvGrown(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+function _mfpPvStage(u,kid){ if(!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")&&kid&&((u.enrolled||{})[kid]))) return 0;
+  return Number(((u.kidStage||{})[kid]||{}).stage)||0; }   // 0 = not on the path's roll
+const MFP_PV_HOW={main:"Numbers to 1,000: read the card out loud, your child says the answer, then flip to check. “2, 4, 6, __” — say the next number. “10 more than 34” — say it without counting by ones. “7: even or odd?” — odd numbers have one left over when you pair them up. “47 or 74: which is bigger?” — look at the tens first. “3 hundreds, 4 tens and 5 ones” — say the number (three hundred forty-five).",
+  kid:"Say the answer out loud, then flip!"};
+// {total, missing (not in the kid's Place Value list and no card), on (on the ladder), learn (names being learned)}
+function mfpPvStatus(kid){
+  const items=_mpvRows(masteryData[kid]).filter(Boolean), cards=_mfpPvCards();
+  const have=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_PV_DECK]||[]).map(String)), by={};
+  items.forEach(i=>{ if(i.subject===MFP_PV_DECK) by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// What the tap writes: {paths:{<path under mastery/>: value}, items, bank, set} — nothing written here.
+function mfpPvPlan(kid){
+  const rawI=masteryData[kid], rawB=masteryData[kid+"_custom_items"], items=_mpvRows(rawI), st=masteryData[kid+"_settings"]||{};
+  const paths={}, newItems=[], newBank=[], defs={}; let nI=_mpvNext(rawI), nB=_mpvNext(rawB);
+  const full=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_PV_DECK]||[]).map(String));
+  const haveItem=new Set(items.filter(i=>i&&i.subject===MFP_PV_DECK).map(i=>String(i.prompt))), ids=new Set(items.map(i=>i&&i.id));
+  const mkId=n=>{ const b=kid.slice(0,3)+"_pv_"+(n+1); let id=b,k=2; while(ids.has(id)) id=b+"_"+(k++); ids.add(id); return id; };
+  const cap=(typeof mastIntroMaxFor==="function")?mastIntroMaxFor(MFP_PV_DECK,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3;
+  let learning=items.filter(i=>i&&i.subject===MFP_PV_DECK&&i.status==="introduction").length;
+  const key=n=>(typeof haKey==="function")?haKey(n):n;
+  _mfpPvCards().forEach((c,n)=>{
+    if(!full.has(c.name)){ const be={cat:MFP_PV_DECK,name:c.name}; paths[kid+"_custom_items/"+(nB++)]=be; newBank.push(be); full.add(c.name); }
+    if((st.definitions||{})[c.name]==null&&defs[c.name]==null){ paths[kid+"_settings/definitions/"+key(c.name)]=c.def; defs[c.name]=c.def; }   // the back (a back already saved is kept)
+    if(haveItem.has(c.name)||learning>=cap) return;
+    const it={id:mkId(n),subject:MFP_PV_DECK,type:MFP_PV_DECK.toLowerCase(),prompt:c.name,answer:c.def,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,status:"introduction",tier:"daily",tally_dots:0};
+    paths[kid+"/"+(nI++)]=it; newItems.push(it); haveItem.add(c.name); learning++;
+  });
+  const set={};
+  if(!(st.cat_modes||{})[MFP_PV_DECK]){ paths[kid+"_settings/cat_modes/"+MFP_PV_DECK]="flip"; set.mode=true; }
+  if(!(st.cat_instructions||{})[MFP_PV_DECK]&&!(st.cat_instructions_kid||{})[MFP_PV_DECK]){ paths[kid+"_settings/cat_instructions/"+MFP_PV_DECK]=MFP_PV_HOW.main; paths[kid+"_settings/cat_instructions_kid/"+MFP_PV_DECK]=MFP_PV_HOW.kid; set.how=true; }
+  return {paths,items:newItems,bank:newBank,defs,set};
+}
+function mfpPvAdd(unitId,kid){
+  if(!_mfpPvGrown()) return; const u=(typeof unitStudies!=="undefined"&&unitStudies||{})[unitId];
+  if(_mfpPvStage(u,kid)<MFP_PV_FROM) return;   // a kid on the path at stage 5 or later
+  const S=mfpPvStatus(kid); if(!S.missing.length) return;
+  const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage), K=cap(kid);
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_PV_LABEL+" for "+K+"? "+S.missing.length+" flip cards go in a new "+MFP_PV_DECK+" deck: count by 2s and 5s, 10 more and 10 less, even or odd, bigger or smaller, then hundreds up to 1,000. "+K+" says the answer, then flips to check. They start as learning spots open. "+K+" stays on "+sl+".")) return;
+  const P=mfpPvPlan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
+  if(Object.keys(P.defs).length){ st.definitions=st.definitions||{}; Object.assign(st.definitions,P.defs); }
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes[MFP_PV_DECK]="flip"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions[MFP_PV_DECK]=MFP_PV_HOW.main; st.cat_instructions_kid[MFP_PV_DECK]=MFP_PV_HOW.kid; }
+  if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  const el=document.getElementById("content"); if(el) renderUnits(el);
+}
+// The kid row's line, drawn by the one list of extras (NSEXTRAS).
+function mfpPvRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("pv1000",u,k,esc,btn):""; }
+// MFP_PV1000_END
 // RACEBOARDBTN_START — 🎲 Race to 100 — the door to the printed race board game (slice 11 of PLAN_number_sense_2026-11-25.md,
 // print half; her words 2026-12-01: "… number lines and the race board"). One home: each kid's row on the 🧮 Math Fluency Path,
 // every kid on the roster, on the path or not. Grown-ups only (momHere() or Dad's own link — the NUMCHECKBTN rule). Writes
@@ -95437,7 +95761,9 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
     if(!bigVis&&cat==="Clock"&&typeof clkVis==="function") bigVis=clkVis(it.prompt)||"";   // 🕐 CLOCKPATH: the clock face (never the time)
     if(!bigVis&&(cat==="Measuring"||cat==="Graphs")&&typeof meaVis==="function") bigVis=meaVis(it.prompt)||"";   // 📏 MEASUREPATH: the card's picture (never its answer)
+    if(!bigVis&&cat==="Story Words"&&typeof stwVis==="function") bigVis=stwVis(it.prompt)||"";   // 📖 STORYWORDS: the little story to read (never an answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
+    if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
     if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS
     if(!bigVis&&cat==="Word Families"&&typeof wfVis==="function") bigVis=wfVis(it.prompt);   // 🏠 WORDFAMILIES: the ending and its words
@@ -95478,7 +95804,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too
+    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
