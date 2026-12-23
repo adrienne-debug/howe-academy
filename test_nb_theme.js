@@ -16,7 +16,8 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // 🖼️ NBLOOKCARD (the picture picker, 2026-12-15) reads this block's banner; it is taken out first so this test sees NBTHEME alone
-const SRC = require("./test_fixtures/nb_lookshow_out.js").nb(rd("notebooks.js")), FX = require("./test_fixtures/nb_theme_out.js"), BASE = FX.nb(SRC);
+// 🎉 LOOKFUN (2026-12-23) changes two boxes of the 1st–2nd daily page and adds looks; it is taken out first too (its own test: test_look_fun.js)
+const SRC = require("./test_fixtures/nb_lookshow_out.js").nb(require("./test_fixtures/look_fun_out.js").nb(rd("notebooks.js"))), FX = require("./test_fixtures/nb_theme_out.js"), BASE = FX.nb(SRC);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);
