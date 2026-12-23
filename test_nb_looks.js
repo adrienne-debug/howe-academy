@@ -19,7 +19,8 @@ const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // 🎨 NBTHEME (2026-12-15) draws on top of a picked look; this test checks the look as the colour swap, so it takes NBTHEME out first
 // 🖼️ NBLOOKSHOW / NBLOOKCARD (the picture picker, 2026-12-15) build on the looks; both are taken out first, with NBTHEME
 const LSO = require("./test_fixtures/nb_lookshow_out.js");
-const SRC = require("./test_fixtures/nb_theme_out.js").nb(LSO.nb(rd("notebooks.js"))), IX = LSO.out(rd("index.html"));
+// 🎉 LOOKFUN (eight more looks and the themed 1st–2nd daily page, 2026-12-23) adds to the shelf this test counts; it is taken out first (its own test: test_look_fun.js)
+const SRC = require("./test_fixtures/nb_theme_out.js").nb(LSO.nb(require("./test_fixtures/look_fun_out.js").nb(rd("notebooks.js")))), IX = LSO.out(rd("index.html"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const J = (x) => JSON.stringify(x);
