@@ -3070,6 +3070,186 @@
   }
   // WORDPLAY_END
 
+  // NB_VOCABPAGE_START — 📚 the weekly "Word meanings" page: the child's own Vocabulary drill words, used a different way than
+  // the drill uses them (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the
+  // unit like we did on pre-K kindergarten?" … "make sure they are age skill appropriate, go, and research where needed"; his rule
+  // 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill). Until now the Vocabulary deck (the
+  // 📚 First Vocabulary unit, index.html LOOSEDECKS: Lucy's 30 words) reached no paper at all. The drill shows the word and asks
+  // what it means. The page never does that again; it has the child USE the word, the way vocabulary is best taught at this
+  // age (Beck, McKeown & Kucan, "Bringing Words to Life": a meaning in the child's own language, then many meetings with the
+  // word in new settings: examples and non-examples, sentences to finish, acting it out; the 2nd grade standard L.2.5a,
+  // "real-life connections between words and their use"; a drawing of the word, Marzano's step 3):
+  //   · Match: a line from each word to what it means (the meanings mixed up);
+  //   · Which one? an example and a non-example to choose between ("Which one is fragile?  an egg · a rock");
+  //   · Finish the sentence: a starter with the word in it, the child's own ending (no one right answer);
+  //   · Draw it, and Act it out for a grown-up to guess.
+  // It follows the drill and never runs ahead of it: only words the child is learning or has learned (a parked card is not
+  // started, so it is not used). Up to five words a week: the ones being learned first, then learned ones taking turns by
+  // week. Sentences are short and plainly worded for a new reader. The child's page never marks the right choice; the
+  // grown-up's page has them. A word not in VC_WORDS (one Mom added to the deck) still gets a sentence to write and a
+  // picture to draw. A child with no Vocabulary cards gets null and every notebook prints exactly as before. Two notebooks
+  // take it: Lucy's, and the 1st–2nd grade 📚 library notebook. VC_WORDS' meanings are index.html MAST_VOCAB_DEFS' own, kept the
+  // same by test_vocab_page.js. Writes nothing.
+  // word: [meaning, which-one ask, the example, the non-example, sentence starter, what to draw ("" = none), act it out 1/0]
+  var VC_WORDS = {
+    brave: ["not afraid, ready to face danger", "Who is brave?", "a kid who tries a thing that feels scary", "a kid who eats a snack", "I was brave when I", "Draw a time you were brave.", 1],
+    calm: ["quiet and peaceful, not upset", "Which one is calm?", "a still pond", "a big storm", "I feel calm when", "Draw a place where you feel calm.", 1],
+    curious: ["wanting to learn or know more", "Who is curious?", "a kid who asks why the sky is blue", "a kid who is asleep", "I am curious about", "Draw a thing you are curious about.", 1],
+    eager: ["excited and wanting to do something", "Who is eager?", "a pup that can not wait to go out", "a pup that hides under the bed", "I am eager to", "Draw a thing you are eager to do.", 1],
+    fierce: ["very strong or intense", "Which one is fierce?", "a lion that roars", "a lamb that naps", "A fierce storm can", "Draw a fierce animal.", 1],
+    gentle: ["soft and kind, not rough", "Who is gentle?", "a girl who pets a kitten softly", "a girl who slams the door", "I am gentle when I hold", "Draw a time to be gentle.", 1],
+    honest: ["always telling the truth", "Sam broke a cup. What does an honest Sam say?", "I broke it", "The cat did it", "It is good to be honest because", "Draw an honest kid telling the truth.", 0],
+    kind: ["friendly and caring toward others", "Who is kind?", "a girl who shares her snack", "a girl who grabs a toy", "I can be kind by", "Draw one kind thing you can do today.", 0],
+    loyal: ["always faithful and true to someone", "Who is loyal?", "a friend who stays by you when you are sad", "a friend who runs off when you are sad", "A loyal friend will", "Draw you and a loyal friend.", 0],
+    proud: ["feeling good about something you did", "Who feels proud?", "a kid who just learned to ride a bike", "a kid who lost a mitten", "I felt proud when I", "Draw a thing you made that you are proud of.", 1],
+    shy: ["nervous or quiet around other people", "Who is shy?", "a boy who hides behind his mom to say hi", "a boy who sings for the whole room", "Someone may feel shy when", "Draw a shy animal peeking out.", 1],
+    wise: ["knowing a lot and making good choices", "Who is wise?", "a grandpa who knows a lot and gives good help", "a pup that chews a shoe", "A wise person can help you", "Draw a wise old owl.", 0],
+    above: ["higher than something else", "You are outside. Which one is above you?", "the sky", "the grass", "Above my bed there is", "Draw a bird above a tree.", 0],
+    below: ["lower than something else", "Which one is below your knees?", "your feet", "your head", "Below my window I can see", "Draw a fish below a boat.", 0],
+    between: ["in the middle of two things", "Which number is between 4 and 6?", "5", "7", "At the table I sit between", "Draw a cat between two trees.", 0],
+    beside: ["right next to something", "Which one sits beside a fork at dinner?", "a spoon", "the moon", "I like to sit beside", "Draw a dog beside a house.", 0],
+    through: ["going in one side and out the other", "Which one can you walk through?", "a door", "a wall", "The train went through", "Draw a ball going through a hoop.", 0],
+    toward: ["moving closer to something", "You want a hug from Mom. Which way do you go?", "toward Mom", "away from Mom", "The dog ran toward", "Draw a bug walking toward a leaf.", 0],
+    against: ["touching or pushing on something", "Which one can lean against a wall?", "a ladder", "a cloud", "I like to lean against", "Draw a bike leaning against a tree.", 0],
+    beyond: ["farther away, past something", "Which one is far beyond the clouds?", "the moon", "your shoe", "Beyond the hill there is", "Draw a fence. Then draw a tree far beyond the fence.", 0],
+    ancient: ["very, very old", "Which one is ancient?", "a castle from long, long ago", "a new toy", "If I found an ancient coin, I would", "Draw an ancient castle.", 0],
+    brief: ["lasting only a short time", "Which one is brief?", "a quick hug", "a long car trip", "I took a brief rest after", "", 0],
+    enormous: ["really, really big", "Which one is enormous?", "a whale", "an ant", "The most enormous thing I ever saw was", "Draw an enormous thing next to a tiny thing.", 1],
+    fragile: ["easy to break, delicate", "Which one is fragile?", "an egg", "a rock", "Be careful with a fragile glass because", "Draw a thing that is fragile.", 0],
+    hollow: ["empty on the inside", "Which one is hollow?", "a straw", "a rock", "An animal that could live in a hollow log is", "Draw an animal in a hollow tree.", 0],
+    narrow: ["not very wide, thin", "Which one is narrow?", "a thin path", "a wide road", "It is hard to walk on a narrow", "Draw a narrow bridge over a river.", 0],
+    rapid: ["very fast", "Which one is rapid?", "a race car", "a snail", "I can be rapid when I", "Draw a rapid animal.", 1],
+    smooth: ["not bumpy, even and flat", "Which one is smooth?", "a glass window", "the bark of a tree", "A smooth thing I like to touch is", "Draw a thing that is smooth and a thing that is bumpy.", 0],
+    steep: ["going up or down sharply", "Which one is steep?", "a tall slide", "a flat floor", "It is hard to climb a steep", "Draw a steep hill with a sled on top.", 0],
+    vast: ["very, very large or wide", "Which one is vast?", "the sea", "a puddle", "If I looked out at the vast sea, I would see", "Draw a tiny boat on a vast sea.", 0]
+  };
+  var VC_CAT = "Vocabulary", VC_OK = /^[A-Za-z][A-Za-z' -]{0,15}$/;
+  function vcEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function vcSeed(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
+  // This week's page, or null: { words:[{w}], match:[{n, w, at}], defs:[{L, t}], which:[{n, w, q, a, b, right}],
+  //   stems:[{n, w, s}], draw:{w, t}|null, act:w|"" }. Numbers run down the page; nothing here says which choice is right
+  //   except `right` and `at`, which only the grown-up's page reads.
+  function vcWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== VC_CAT || it.status === "parked") return;
+      var w = String(it.prompt == null ? "" : it.prompt).trim(), key = w.toLowerCase();
+      if (!VC_OK.test(w) || seen[key]) return; seen[key] = 1;
+      var row = Object.prototype.hasOwnProperty.call(VC_WORDS, key) ? VC_WORDS[key] : null;
+      (it.status === "introduction" ? learn : known).push({ w: w, row: row });
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = learn.slice(0, 3).concat(known.slice(k)).concat(known.slice(0, k)).slice(0, 5);   // being learned first; the learned ones start somewhere new each week
+    var seed = vcSeed(String((ctx && (ctx.nbKid || ctx.nbKidName)) || "") + "|" + n), num = 0;
+    var from = function (start) { return turn.map(function (x, i) { return turn[(start + i) % turn.length]; }); };
+    // match: up to four words that have a meaning here, the meanings in another order
+    var mw = turn.filter(function (x) { return x.row; }).slice(0, 4), match = [], defs = [];
+    if (mw.length >= 2) {
+      var ord = mw.map(function (x, i) { return i; }), sh = seed;
+      for (var i = ord.length - 1; i > 0; i--) { sh = (sh * 73 + 11) % 100003; var j = sh % (i + 1), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+      if (ord.every(function (v, i) { return v === i; })) ord.push(ord.shift());   // never straight across
+      defs = ord.map(function (wi, i) { return { L: "ABCD".charAt(i), t: mw[wi].row[0] }; });
+      match = mw.map(function (x, wi) { return { n: ++num, w: x.w, at: "ABCD".charAt(ord.indexOf(wi)) }; });
+    }
+    // which one: up to three, starting past the newest words (they get the sentence), so every word of the week has a job
+    var which = from(2 % turn.length).filter(function (x) { return x.row; }).slice(0, 3).map(function (x) {
+      var flip = vcSeed(x.w + "|" + seed) % 2 === 1;
+      return { n: ++num, w: x.w, q: x.row[1], a: flip ? x.row[3] : x.row[2], b: flip ? x.row[2] : x.row[3], right: x.row[2] };
+    });
+    var stems = turn.slice(0, 2).map(function (x) { return { n: ++num, w: x.w, s: x.row ? x.row[4] : "" }; });
+    var dturn = from(n % turn.length), dw = dturn.filter(function (x) { return !x.row || x.row[5]; })[0] || null;
+    var draw = dw ? { w: dw.w, t: dw.row ? dw.row[5] : "Draw a picture that shows the word." } : null;
+    var aw = dturn.filter(function (x) { return x.row && x.row[6] && (!dw || x.w !== dw.w); })[0];
+    return { words: turn.map(function (x) { return { w: x.w }; }), match: match, defs: defs, which: which, stems: stems, draw: draw, act: aw ? aw.w : "" };
+  }
+  var VC_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--vc-light);border-radius:12px;padding:8px 14px 11px;display:flex;flex-direction:column;gap:8px;';
+  var VC_HEAD = 'font-size:14px;font-weight:800;color:var(--vc-dark);';
+  var VC_TXT = 'font-size:17px;font-weight:700;color:var(--vc-ink);';
+  function vcNum(n) { return '<span style="flex:0 0 22px;font-size:12.5px;font-weight:800;color:var(--vc-mid);">' + n + '.</span>'; }
+  function vcWordIn(text, w) {   // the week's word stands out inside a sentence starter
+    var e = vcEsc(text), we = vcEsc(w), at = e.toLowerCase().indexOf(we.toLowerCase());
+    return at < 0 ? e : e.slice(0, at) + '<b style="color:var(--vc-dark);">' + e.slice(at, at + we.length) + '</b>' + e.slice(at + we.length);
+  }
+  function vcBody(w, vars) {
+    var line = '<span class="vc-line" style="flex:1 1 0;min-width:60px;height:30px;border-bottom:2px solid var(--vc-dark);"></span>';
+    var h = '<div class="vc-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="vc-words" style="flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--vc-muted);">My words this week</span>' +
+      w.words.map(function (x) { return '<span class="vc-chip" style="font-size:14px;font-weight:800;color:var(--vc-dark);background:var(--vc-pale);border-radius:999px;padding:2px 13px;">' + vcEsc(x.w) + '</span>'; }).join("") + '</div>\n';
+    if (w.match.length) {
+      h += '  <div class="vc-match" style="' + VC_SEC + '">\n    <div style="' + VC_HEAD + '">✏️ Match. Draw a line from each word to what it means.</div>\n' +
+        w.match.map(function (m, i) {
+          return '    <div class="vc-mrow" style="display:flex;align-items:center;gap:8px;">' + vcNum(m.n) + '<span class="vc-mw" style="flex:0 0 130px;' + VC_TXT + 'font-size:19px;">' + vcEsc(m.w) + '</span>' +
+            '<span style="flex:0 0 9px;height:9px;border-radius:50%;background:var(--vc-dark);"></span><span style="flex:1 1 0;min-width:40px;"></span><span style="flex:0 0 9px;height:9px;border-radius:50%;background:var(--vc-dark);"></span>' +
+            '<span class="vc-def" style="flex:0 0 330px;font-size:15.5px;font-weight:600;color:var(--vc-ink);">' + vcEsc(w.defs[i].t) + '</span></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.which.length) {
+      h += '  <div class="vc-which" style="' + VC_SEC + '">\n    <div style="' + VC_HEAD + '">⭕ Which one? Circle it.</div>\n' +
+        w.which.map(function (q) {
+          return '    <div class="vc-q" style="display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;">' + vcNum(q.n) + '<span style="' + VC_TXT + '">' + vcWordIn(q.q, q.w) + '</span>' +
+            '<span class="vc-picks" style="display:flex;flex-wrap:wrap;gap:5px 10px;' + ((q.q + q.a + q.b).length > 58 ? 'width:100%;margin-left:30px;' : '') + '">' +   // long choices take their own line, side by side
+            [q.a, q.b].map(function (c) { return '<span class="vc-pick" style="font-size:15.5px;font-weight:600;color:var(--vc-ink);border:2px solid var(--vc-light);border-radius:999px;padding:1px 14px;">' + vcEsc(c) + '</span>'; }).join("") + '</span></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.stems.length) {
+      h += '  <div class="vc-stems" style="' + VC_SEC + 'gap:10px;">\n    <div style="' + VC_HEAD + '">📝 ' + (w.stems.every(function (s) { return s.s; }) ? 'Finish the sentence your own way.' : 'Write a sentence with the word.') + '</div>\n' +
+        w.stems.map(function (s) {
+          return '    <div class="vc-stem" style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;align-items:flex-end;gap:8px;">' + vcNum(s.n) +
+            '<span style="' + VC_TXT + 'white-space:nowrap;">' + (s.s ? vcWordIn(s.s, s.w) : '<b style="color:var(--vc-dark);">' + vcEsc(s.w) + '</b>') + '</span>' + line + '</div>' +
+            '<div style="display:flex;margin-left:30px;">' + line + '</div></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.draw) {
+      h += '  <div class="vc-draw" style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--vc-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;">\n' +
+        '    <div style="' + VC_HEAD + '">🖍️ ' + vcWordIn(w.draw.t, w.draw.w) + ' Then tell someone about it. Use the word.</div>\n' +
+        '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--vc-light);border-radius:10px;"></div>\n  </div>\n';
+    }
+    if (w.act) h += '  <div class="vc-act" style="flex-shrink:0;background:var(--vc-pale);border-radius:10px;padding:6px 14px;font-size:14.5px;font-weight:700;color:var(--vc-ink);">🎭 Act it out. Show <b style="color:var(--vc-dark);">' + vcEsc(w.act) + '</b> with your face and body. Can a grown-up guess the word?</div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function vcKey(w) {
+    var out = [];
+    if (w.match.length) out.push(["Match", w.match.map(function (m) { return m.n + " " + m.w + " \u2192 " + w.defs["ABCD".indexOf(m.at)].t; }).join(" \u00b7 ")]);
+    w.which.forEach(function (q) { out.push([q.n + ". " + q.q, q.right + "."]); });
+    if (w.stems.length) out.push(["Sentences (" + w.stems.map(function (s) { return s.n; }).join(", ") + ")", "No one right answer. It is right when the ending shows what the word means."]);
+    if (w.draw) out.push(["Drawing", "Ask your child to tell you about it, and listen for the word (" + w.draw.w + ")."]);
+    if (w.act) out.push(["Act it out", "Guess the word (" + w.act + "), then swap: you act one of the week\u2019s words and your child guesses."]);
+    return out;
+  }
+  var VC_HOW = "These are your child\u2019s own Vocabulary drill words: the ones being learned now, then words already learned taking turns. The drill asks what a word means. This page has your child use the word instead: match it, pick the example, finish a sentence, draw it and act it out. " +
+    "A child keeps a new word after meeting it many times in many ways, so use the week\u2019s words out loud too (\u201CThat hill is steep!\u201D). Spelling does not count on this page. If a choice is off, talk about why rather than giving the answer.";
+  function vcKeyRows(w) { return vcKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--vc-ink);"><span style="flex:0 0 250px;font-weight:800;">' + vcEsc(k[0]) + '</span><span>' + vcEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  var VC_LU_VARS = "--vc-dark:var(--lu-dark);--vc-mid:var(--lu-mid);--vc-light:var(--lu-light);--vc-pale:var(--lu-pale);--vc-ink:var(--ink);--vc-muted:var(--muted);";
+  function vcLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Word Meanings — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Vocabulary · from my drill words", "Word Meanings", "match · choose · write · draw · act", "Week " + wn, weekDates, "📚 Word power!") +
+      '\n<div class="body" style="gap:8px;">\n' + vcBody(w, VC_LU_VARS) + '</div>\n' + luFooter("Word Meanings", "Week " + wn) + '\n</div>';
+  }
+  function vcLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Word Meanings · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Vocabulary</div>\n' +
+      '    <div class="header-name">Word Meanings <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">what a right one looks like</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;' + VC_LU_VARS + '">\n  <div class="teach-banner" style="flex-shrink:0;">' + VC_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Word Meanings</div>\n    <div class="key-body">' + vcKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebook, 1st–2nd grade (the page's color names are set from the library look)
+  function vcLbVars() { var T = lbT(); return "--vc-dark:" + T.GD + ";--vc-mid:" + T.GM + ";--vc-light:" + T.GL + ";--vc-pale:" + T.GP + ";--vc-ink:" + LB_INK + ";--vc-muted:" + LB_MUTED + ";"; }
+  function vcLbPage(o, w) {
+    return lbPage("Word Meanings — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Word Meanings", "Week " + o.wn, lbEsc(o.weekDates || ""), vcBody(w, vcLbVars()), [lbEsc(o.name) + " · Word Meanings", "Week " + o.wn]);
+  }
+  function vcLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + vcLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + VC_HOW + '</div>') + '\n' + lbCard(lbLabel("What a right one looks like") + vcKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Word Meanings", "Parent guide · for the grown-up", "Word Meanings — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_VOCABPAGE_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -12551,6 +12731,190 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function luPhonoTip(pg) { var e = LU_PHONO[pg]; return e ? e.tip : ""; }
   // LU_PHONO_END
 
+  // LU_TEAMPLAY_START — 🔤 the weekly "Letter Team Play" page: paper work that is NOT the drill, for the phonograms the book
+  // has taught (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit
+  // like we did on pre-K kindergarten?" … "make sure they are age skill appropriate … research where needed"). Her phonograms
+  // stay tied to Logic of English Foundations B in the book's order (index.html LOELINK): this page reads the same ctx.loe the
+  // phonogram of the day reads, so it never runs ahead of the book or the Phonogram Ladder. The daily card is say · trace ·
+  // read; this page asks her to USE the teams, with the paper jobs reading research names for this age (UFLI's decoding
+  // and encoding activities: word sort, word building, reading in sentences; Logic of English marks a multi-letter phonogram
+  // by underlining it):
+  //   • Team hunt — three short sentences (the newest team's + two review teams', taking turns week by week); she underlines
+  //     every letter team and writes how many. A team's sentence uses only that team and the ones the book taught before it.
+  //   • Sort the words — the newest team against its twin (oi · oy, ai · ay, ch · tch …) or the teams just before it: each
+  //     word is written under its team.
+  //   • Finish the word — a clue and a word with a gap; she picks the team from her own list at the top and writes it in.
+  //   • Yes or no? — three silly questions to read for meaning (a third set of teams, so the page reaches further back).
+  //   • My own sentence — she writes a sentence with a word of the newest team and draws it.
+  // The page never prints an answer: the found teams, the sort and the finished words are only on the grown-up's page.
+  // No LOE link (ctx.loe missing or empty) = no page, every notebook byte for byte as before.
+  var LTP_SENT = {
+    sh: "A fish can dash and splash in a pond.", th: "This moth sat on a thin shelf.", ck: "The duck sat on a thick rock with a sock.",
+    igh: "At night the bright light lit the ship.", ch: "Chad got fish and chips at lunch.", ee: "Three green frogs sleep in the deep shed.",
+    er: "Her sister fed the green fern.", wh: "Which path did the sheep pick when it left?", oi: "Join us and point to the coin in the soil.",
+    oy: "The boy got a toy ship with joy.", ai: "Rain fell on the snail and the wet trail.", ay: "I can stay and play in the hay.",
+    ng: "The king sang a long song to the boy.", ar: "A dark barn sits on the farm at night.", or: "The horn fell in the corn in the storm.",
+    tch: "Fetch the patch and catch the witch.", ou: "A loud shout rang out in the south.", ough: "I thought the dough felt tough.",
+    ea: "I eat bread and meat at the beach.", oa: "The goat sat in a boat on the road."
+  };
+  // [word, clue] — the gap is the team; the clue is what tells fork from fort. A clue word is in no sentence or question of the page
+  var LTP_CLUE = {
+    sh: [["shell", "A snail has one on its back."], ["brush", "You use it on your hair."]], th: [["math", "You add and subtract in it."], ["cloth", "You wipe up a spill with it."]],
+    ck: [["neck", "It holds up your head."], ["clock", "It tells the time."]], igh: [["high", "Not low."], ["right", "Not left."]],
+    ch: [["bench", "You sit on it at a park."], ["chick", "A baby hen."]], ee: [["bee", "It buzzes and makes honey."], ["feet", "You stand on them."]],
+    er: [["herd", "A big group of cows."], ["letter", "You mail it."]], wh: [["whisk", "A cook mixes eggs with it."], ["whisper", "To talk very softly."]],
+    oi: [["boil", "Very hot water does this."], ["foil", "Shiny wrap for food."]], oy: [["enjoy", "To like something a lot."], ["annoy", "To bug someone."]],
+    ai: [["tail", "A dog wags it."], ["paint", "You brush it on a wall."]], ay: [["day", "It comes after night."], ["clay", "You can shape it with your hands."]],
+    ng: [["ring", "It goes on a finger."], ["wing", "A bird has two."]], ar: [["star", "It shines at night."], ["arm", "Your hand is at the end of it."]],
+    or: [["fork", "You eat with it."], ["fort", "Kids make one from pillows."]], tch: [["itch", "It makes you want to scratch."], ["hatch", "A chick does this to get out of its egg."]],
+    ou: [["cloud", "It floats in the sky."], ["mouth", "You eat with it."]], ough: [["rough", "Not smooth."], ["bought", "Paid for at a store."]],
+    ea: [["leaf", "It grows on a tree."], ["team", "A group that plays a game together."]], oa: [["soap", "You wash with it."], ["toad", "It looks like a frog."]]
+  };
+  // [question, answer] — a team's question uses only that team and the ones the book taught before it
+  var LTP_YN = {
+    sh: ["Can a ship fit in a dish?", "no"], th: ["Is a bath wet?", "yes"], ck: ["Can a sock quack?", "no"], igh: ["Is the sun bright?", "yes"],
+    ch: ["Can a chin chop a log?", "no"], ee: ["Can a sheep sleep in a tree?", "no"], er: ["Can a fern run fast?", "no"], wh: ["Can a wheel spin?", "yes"],
+    oi: ["Can a coin spin?", "yes"], oy: ["Is a boy a toy?", "no"], ai: ["Can a snail mail a box?", "no"], ay: ["Can a tray play tag?", "no"],
+    ng: ["Can a king sing a song?", "yes"], ar: ["Can a car bark?", "no"], or: ["Can corn honk a horn?", "no"], tch: ["Can a patch fetch a stick?", "no"],
+    ou: ["Is a shout loud?", "yes"], ough: ["Can dough cough?", "no"], ea: ["Can a seal eat a fish?", "yes"], oa: ["Can a coat croak?", "no"]
+  };
+  var LTP_TWIN = { oy: "oi", oi: "oy", ay: "ai", ai: "ay", tch: "ch", ch: "sh", ck: "th", ee: "igh", ea: "ee", oa: "ou", or: "ar", ar: "er", ough: "ou" };
+  var LTP_KEYS = Object.keys(LTP_SENT).sort(function (a, b) { return b.length - a.length; });   // longest first: tch before ch, ough before ou
+  // the letter teams in a text, left to right: [{i, pg}] (i = where it starts)
+  function ltpTeams(text) {
+    var s = String(text || "").toLowerCase(), out = [];
+    for (var i = 0; i < s.length;) {
+      var hit = null;
+      for (var k = 0; k < LTP_KEYS.length; k++) if (s.substr(i, LTP_KEYS[k].length) === LTP_KEYS[k]) { hit = LTP_KEYS[k]; break; }
+      if (hit) { out.push({ i: i, pg: hit }); i += hit.length; } else i++;
+    }
+    return out;
+  }
+  // "At n[igh]t …" — the grown-up's copy of a sentence, each team in brackets
+  function ltpMarked(text) {
+    var t = String(text), out = "", at = 0;
+    ltpTeams(t).forEach(function (m) { out += t.slice(at, m.i) + "[" + t.substr(m.i, m.pg.length) + "]"; at = m.i + m.pg.length; });
+    return out + t.slice(at);
+  }
+  // Pure. loe = what the book has taught ([{pg, sounds, lesson}], any order); wn = the week number. null = nothing to plan from.
+  function ltpWeek(loe, wn) {
+    var taught = (Array.isArray(loe) ? loe : []).filter(function (p) { return p && LU_PHONO[p.pg] && LTP_SENT[p.pg]; })
+      .sort(function (a, b) { return ((a.lesson || 0) - (b.lesson || 0)) || (a.pg < b.pg ? -1 : a.pg > b.pg ? 1 : 0); }).map(function (p) { return p.pg; });   // one lesson, two teams (oi · oy): ABC order, as the book lists them
+    taught = taught.filter(function (pg, i) { return taught.indexOf(pg) === i; });
+    var n = taught.length; if (!n) return null;
+    var w = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, newest = taught[n - 1], older = taught.slice(0, n - 1), m = older.length;
+    // two review teams a week, taking turns: one of the four just before the newest (the freshest need the most practice), one from the whole list
+    var near = older.slice(-4), rev = [];
+    if (m) rev.push(near[w % near.length]);
+    for (var k = 0; k < m && rev.length < 2; k++) { var t = older[(w + k) % m]; if (rev.indexOf(t) < 0) rev.push(t); }
+    var hunt = [newest].concat(rev).map(function (pg) { return { pg: pg, text: LTP_SENT[pg], count: ltpTeams(LTP_SENT[pg]).length }; });
+    // finish the word: both of the newest team's, one from each review team
+    var r2 = lnRng(((w * 7919) >>> 0) + n * 31), fill = [];
+    var add = function (pg, j) { var c = LTP_CLUE[pg][j], i = c[0].indexOf(pg); fill.push({ pg: pg, word: c[0], clue: c[1], pre: c[0].slice(0, i), post: c[0].slice(i + pg.length) }); };
+    add(newest, 0); add(newest, 1); rev.forEach(function (pg) { add(pg, w % 2); });
+    lnRngShuffle(r2, fill); fill.forEach(function (f, i) { f.n = i + 1; });
+    // the sort: the newest, its twin when the book has taught it (else the team just before), and one review team more
+    var sortTeams = [newest];
+    if (m) { var tw = LTP_TWIN[newest]; sortTeams.push(older.indexOf(tw) >= 0 ? tw : older[m - 1]); }
+    for (var q = 0; q < rev.length && sortTeams.length < 3; q++) if (sortTeams.indexOf(rev[q]) < 0) sortTeams.push(rev[q]);
+    var sort = null;
+    if (sortTeams.length > 1) {
+      var r = lnRng(((w * 104729) >>> 0) + n), bank = [];
+      var cols = sortTeams.map(function (pg) {
+        var own = [LU_PHONO[pg].word].concat(LU_PHONO[pg].words).filter(function (x) {   // a word with only ONE of the sort's teams in it
+          return !fill.some(function (f) { return f.word === x; }) && ltpTeams(x).filter(function (t) { return sortTeams.indexOf(t.pg) >= 0; }).length === 1 && ltpTeams(x).some(function (t) { return t.pg === pg; });
+        });
+        own = lnRngShuffle(r, own.slice()).slice(0, 3);
+        own.forEach(function (x) { bank.push(x); });
+        return { pg: pg, words: own };
+      }).filter(function (c) { return c.words.length; });
+      if (cols.length > 1) sort = { cols: cols, bank: lnRngShuffle(r, bank) };
+    }
+    // yes or no: the newest team's question, then two teams the hunt did not use this week (when there are that many)
+    var ynT = [newest], rest = older.filter(function (pg) { return rev.indexOf(pg) < 0; });
+    for (var y = 0; y < rest.length && ynT.length < 3; y++) ynT.push(rest[(w * 3 + y) % rest.length]);
+    for (var z = 0; z < rev.length && ynT.length < 3; z++) ynT.push(rev[z]);
+    var yn = ynT.filter(function (pg, i) { return ynT.indexOf(pg) === i; }).map(function (pg) { return { pg: pg, q: LTP_YN[pg][0], ans: LTP_YN[pg][1] }; });
+    return { newest: newest, taught: taught, hunt: hunt, sort: sort, fill: fill, yn: yn };
+  }
+  var LTP_CSS = "\n  /* LU_TEAMPLAY — Letter Team Play */\n" +
+    "  .ltp-body { gap:8px; }\n" +
+    "  .ltp-mine { flex-shrink:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:800; color:var(--lu-dark); }\n" +
+    "  .ltp-chip { font-size:15px; font-weight:800; color:var(--lu-dark); background:var(--white); border:1.5px solid var(--lu-light); border-radius:8px; padding:0 8px; }\n" +
+    "  .ltp-chip.new { background:var(--lu-pale); border-color:var(--lu-mid); }\n" +
+    "  .ltp-box { flex-shrink:0; background:var(--white); border:2px solid var(--lu-light); border-radius:12px; padding:7px 14px 9px; }\n" +
+    "  .ltp-box.own { flex:1 1 auto; min-height:96px; display:flex; flex-direction:column; }\n" +
+    "  .ltp-h { font-size:13.5px; font-weight:800; color:var(--lu-dark); margin-bottom:5px; }\n" +
+    "  .ltp-h span { font-weight:600; color:var(--ink); }\n" +
+    "  .ltp-sent { display:flex; align-items:flex-end; gap:10px; margin-top:7px; }\n" +
+    "  .ltp-text { flex:1 1 auto; font-family:'Nunito',sans-serif; font-size:21px; font-weight:700; color:var(--ink); letter-spacing:.03em; line-height:1.35; }\n" +
+    "  .ltp-count { flex-shrink:0; font-size:11px; font-weight:700; color:var(--muted); white-space:nowrap; }\n" +
+    "  .ltp-blank { display:inline-block; width:34px; height:22px; border-bottom:2px solid var(--ink); vertical-align:bottom; }\n" +
+    "  .ltp-bank { display:flex; flex-wrap:wrap; gap:5px 9px; margin-bottom:7px; }\n" +
+    "  .ltp-bw { font-family:'Nunito',sans-serif; font-size:17px; font-weight:700; color:var(--ink); border:1.5px dashed var(--lu-light); border-radius:999px; padding:0 11px; }\n" +
+    "  .ltp-cols { display:flex; gap:14px; }\n" +
+    "  .ltp-col { flex:1 1 0; min-width:0; }\n" +
+    "  .ltp-colh { text-align:center; font-size:20px; font-weight:800; color:var(--lu-dark); background:var(--lu-pale); border-radius:8px; }\n" +
+    "  .ltp-line { height:27px; border-bottom:2px solid var(--ink); }\n" +
+    "  .ltp-fills { display:flex; flex-wrap:wrap; justify-content:space-between; row-gap:8px; }\n" +
+    "  .ltp-fill { width:48.5%; display:flex; align-items:flex-end; gap:7px; }\n" +
+    "  .ltp-num { font-size:12px; font-weight:800; color:var(--lu-mid); min-width:16px; }\n" +
+    "  .ltp-clue { flex:1 1 auto; font-size:12.5px; font-weight:600; color:var(--ink); line-height:1.25; }\n" +
+    "  .ltp-gapw { flex-shrink:0; font-family:'Nunito',sans-serif; font-size:22px; font-weight:800; color:var(--ink); letter-spacing:.05em; white-space:nowrap; }\n" +
+    "  .ltp-gap { display:inline-block; height:24px; border-bottom:2.5px solid var(--lu-mid); vertical-align:bottom; margin:0 2px; }\n" +
+    "  .ltp-yn { display:flex; align-items:center; gap:10px; margin-top:6px; }\n" +
+    "  .ltp-pick { flex-shrink:0; font-size:14px; font-weight:700; color:var(--ink); border:1.5px dashed var(--lu-light); border-radius:999px; padding:1px 13px; }\n" +
+    "  .ltp-ownrow { flex:1 1 auto; min-height:0; display:flex; gap:12px; }\n" +
+    "  .ltp-lines { flex:1 1 auto; display:flex; flex-direction:column; justify-content:space-around; }\n" +
+    "  .ltp-lines div { border-bottom:2px solid var(--ink); height:30px; }\n" +
+    "  .ltp-draw { flex:0 0 34%; border:2px dashed var(--lu-light); border-radius:10px; }\n";
+  function ltpLuPage(wn, weekDates, w) {
+    var chips = w.taught.map(function (pg) { return '<span class="ltp-chip' + (pg === w.newest ? ' new' : '') + '">' + pg + '</span>'; }).join("");
+    var h = '<div class="page-label">Letter Team Play — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Reading · from my Logic of English phonograms", "Letter Team Play", "hunt · sort · build · write", "Week " + wn, weekDates, "🔤 Teams!") +
+      '\n<div class="body ltp-body">\n' +
+      '  <div class="ltp-mine">My letter teams:' + chips + '</div>\n' +
+      '  <div class="ltp-box ltp-hunt"><div class="ltp-h">🔍 Team hunt <span>— Read each sentence. Underline every letter team. Write how many you found.</span></div>\n' +
+      w.hunt.map(function (s) { return '    <div class="ltp-sent"><span class="ltp-text">' + s.text + '</span><span class="ltp-count">I found <span class="ltp-blank"></span></span></div>'; }).join("\n") + '\n  </div>\n';
+    if (w.sort) {
+      h += '  <div class="ltp-box ltp-sort"><div class="ltp-h">🗂️ Sort the words <span>— Read each word. Write it under its letter team.</span></div>\n' +
+        '    <div class="ltp-bank">' + w.sort.bank.map(function (x) { return '<span class="ltp-bw">' + x + '</span>'; }).join("") + '</div>\n' +
+        '    <div class="ltp-cols">' + w.sort.cols.map(function (c) {
+          return '<div class="ltp-col"><div class="ltp-colh">' + c.pg + '</div>' + c.words.map(function () { return '<div class="ltp-line"></div>'; }).join("") + '</div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    h += '  <div class="ltp-box ltp-build"><div class="ltp-h">🧩 Finish the word <span>— Read the clue. Write the letter team that finishes the word.</span></div>\n    <div class="ltp-fills">\n' +
+      w.fill.map(function (f) {
+        return '      <div class="ltp-fill"><span class="ltp-num">' + f.n + '.</span><span class="ltp-clue">' + f.clue + '</span><span class="ltp-gapw">' + f.pre +
+          '<span class="ltp-gap" style="width:' + (22 + f.pg.length * 12) + 'px;"></span>' + f.post + '</span></div>';
+      }).join("\n") + '\n    </div>\n  </div>\n' +
+      '  <div class="ltp-box ltp-yesno"><div class="ltp-h">🤔 Yes or no? <span>— Read the question. Circle yes or no.</span></div>\n' +
+      w.yn.map(function (q) { return '    <div class="ltp-yn"><span class="ltp-text">' + q.q + '</span><span class="ltp-pick">yes</span><span class="ltp-pick">no</span></div>'; }).join("\n") + '\n  </div>\n' +
+      '  <div class="ltp-box own"><div class="ltp-h">✍️ My own sentence <span>— Think of a word with <strong>' + w.newest + '</strong>. Write a sentence with it, then draw it.</span></div>\n' +
+      '    <div class="ltp-ownrow"><div class="ltp-lines"><div></div><div></div><div></div></div><div class="ltp-draw"></div></div>\n  </div>\n';
+    return h + '</div>\n' + luFooter("Letter Team Play", "Week " + wn) + '\n</div>';
+  }
+  var LTP_HOW = "This page uses only the letter teams (phonograms) the Logic of English book has taught so far, so it grows as the book does. It is practice in using the teams, not a test: " +
+    "your child reads each sentence aloud and underlines the teams, sorts the words by team, reads each clue (read it aloud if asked) to finish the word, and reads each silly question to circle yes or no. " +
+    "If one is off, say the team’s sound together and let your child find it again, rather than giving the answer. Off the page: write a few teams on paper spots on the floor and have your child hop to each one and say its sounds.";
+  function ltpLuCompanion(wn, weekDates, w) {
+    var row = function (a, b) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.55;color:var(--ink);"><span style="flex:0 0 150px;font-weight:800;">' + a + '</span><span>' + b + '</span></div>'; };
+    var rows = w.hunt.map(function (s, i) { return row("Team hunt " + (i + 1) + " · " + s.count + " teams", ltpMarked(s.text)); });
+    if (w.sort) w.sort.cols.forEach(function (c) { rows.push(row("Sort · " + c.pg, c.words.join(" · "))); });
+    w.fill.forEach(function (f) { rows.push(row("Finish the word " + f.n, f.word + " (" + f.pg + ")")); });
+    w.yn.forEach(function (q, i) { rows.push(row("Yes or no " + (i + 1), q.q + " " + q.ans)); });
+    rows.push(row("My own sentence", "Any sentence with a word that has " + w.newest + " in it. Spelling of the other words does not count here."));
+    return '<div class="page-label">Teaching Companion — Letter Team Play · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Reading</div>\n' +
+      '    <div class="header-name">Letter Team Play <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">newest team: ' + w.newest + '</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + LTP_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Letter Team Play</div>\n    <div class="key-body">' + rows.join("\n") + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // LU_TEAMPLAY_END
+
   // LU_WORDS_START — 🔤 Sight Word of the Day + a "My Words" page, from Lucy's own decks (her ask 2026-11-10: "keep her
   // activity pages but really feel her notebook is lacking a bit"; her go-ahead to build 2026-11-21 — slice 1 of
   // PLAN_notebook_lucy_2026-11-10.md, every §6 default). Her Sight Words deck is drilled in the app and never reached paper.
@@ -13354,6 +13718,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
+    var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
+    var vcw = vcWeek(ctx, wn); if (vcw) parts.push(nbTag(ctx, vcLuPage(wn, weekDates, vcw), "week", "Word meanings"));   // NB_VOCABPAGE: the weekly Word meanings page (Vocabulary cards), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -13365,6 +13731,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
 
     var luCss = (phono ? LU_PHONO_CSS : "") + (words ? LU_WORDS_CSS : "") + (math ? LU_MATH_CSS : "");   // LU_WORDS · LU_MATH
+    if (ltpw) luCss += LTP_CSS;   // LU_TEAMPLAY
     if (lread) luCss += LR_CSS;   // NBLADREAD
     if (lr3AnyWf(lread)) luCss += lr3Css("lu");   // NBLADREAD3: the writing lines + the back page
     if (lnum) luCss += LNT_CSS_LU;   // NBLADNUM
@@ -13375,7 +13742,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
+    if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
     if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
+    if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
     var parent = luShell(companion, "Lucy's Parent Companion — Week " + wn, luCss);
     var out = { student: student, parent: parent };
@@ -14099,6 +14468,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
+    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : null; if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (match, choose, write, draw, act): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -14110,6 +14480,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
     if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
     if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
+    if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
@@ -16258,6 +16629,6 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // exposed for testing
     _internal: { fd: { decks: followDrillsDecks, schoolDays: fdSchoolDaysBetween, planCursor: fdPlanCursor, planNumbers: fdPlanNumbers, planShapes: fdPlanShapes, STALL_DAYS: FD_STALL_DAYS, IDLE_SCHOOL_DAYS: FD_IDLE_SCHOOL_DAYS, AHEAD: FD_AHEAD },   // NB_FOLLOWDRILL
       trip: { stops: tpStops, ends: tpEnds, bingo: tpBingoCells, legMiles: tpLegMiles },   // TRIPPAGES
-      generateGeneric: generateGeneric, spellNbPages: spellNbPages, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
+      generateGeneric: generateGeneric, spellNbPages: spellNbPages, ltpWeek: ltpWeek, ltpTeams: ltpTeams, ltpMarked: ltpMarked, LTP_SENT: LTP_SENT, LTP_CLUE: LTP_CLUE, LTP_YN: LTP_YN, juCurriculumFromMastery: juCurriculumFromMastery, generateJulian: generateJulian, generatePreK: generatePreK, nbThemeKey: nbThemeKey, pkLevel: pkLevel, pkSpec: pkSpec, pkCurriculum: pkCurriculum, JU_LEVEL: JU_LEVEL, CB_LEVEL: CB_LEVEL, JU_THEME: JU_THEME, CB_THEME: CB_THEME, PK_LEVEL_DEFAULT: PK_LEVEL_DEFAULT, generateCaleb: generateCaleb, cbCurriculum: cbCurriculum, dgWeekPlan: dgWeekPlan, nbCalendarDays: nbCalendarDays, generateLucy: generateLucy, luPhonoWeek: luPhonoWeek, LU_PHONO: LU_PHONO, luWordsWeek: luWordsWeek, luWordsFromMastery: luWordsFromMastery, LU_DOLCH: LU_DOLCH }
   };
 })();
