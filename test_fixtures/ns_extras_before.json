@@ -93,5 +93,20 @@
   "step": "s6c_mp_when.js",
   "now": ",forms:c.forms.slice(),...(like.when?{when:ps===Number(stage)?\"now\":\"back\"}:{})}));\n",
   "was": ",forms:c.forms.slice(),when:ps===Number(stage)?\"now\":\"back\"}));\n"
+ },
+ {
+  "step": "pv1000_row.js",
+  "now": ",\n  { id:\"pv1000\", area:\"number\", emoji:\"\\u{1F522}\", get label(){ return MFP_PV_LABEL; }, get deck(){ return MFP_PV_DECK; }, cards:()=>_mfpPvCards(),\n    strand:\"bignum\", withStage:6, get from(){ return MFP_PV_FROM; }, readyAt:null, add:\"mfpPvAdd\", roll:true, mathPlay:true, mathPlayDrill:true,\n    learnWords:a=>\"learning: \"+a.join(\" · \"), here:()=>typeof _mfpPvCards===\"function\" }",
+  "was": ""
+ },
+ {
+  "step": "pv1000_rowfn.js",
+  "now": "// The kid row's line, drawn by the one list of extras (NSEXTRAS).\nfunction mfpPvRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml===\"function\")?nsExtraRowHtml(\"pv1000\",u,k,esc,btn):\"\"; }\n",
+  "was": ""
+ },
+ {
+  "step": "pv1000_wire.js",
+  "now": "    // 🔢 MFP_PV1000 2026-12-22: a pack marked mathPlayDrill (Numbers to 1,000) sends only the cards the kid's drill has started — the\n    // paper never runs ahead of the drill (Dad's rule 2026-12-18) — and they are \"this stage\" work at any stage.\n    const inDrill=new Set(_nsRows(((typeof masteryData!==\"undefined\"&&masteryData)||{})[kid]).filter(i=>i&&i.status!==\"parked\").map(i=>i.subject+\"\\u0001\"+i.prompt));\n    return nsExtraHas(kid,\"number\").filter(c=>(nsExtra(c.extra)||{}).mathPlay!==false&&c.strand&&c.forms.some(f=>F.indexOf(f)>=0)&&!have.has(c.deck+\"\\u0001\"+c.name))\n      .filter(c=>!(nsExtra(c.extra)||{}).mathPlayDrill||inDrill.has(c.deck+\"\\u0001\"+c.name))\n      .map(c=>{ const cs=(nsExtra(c.extra)||{}).mathPlayDrill?(Number(stage)||ps):ps; return {deck:c.deck,name:c.name,family:c.family,stage:cs,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:cs===Number(stage)?\"now\":\"back\"}:{})}; });\n",
+  "was": "    return nsExtraHas(kid,\"number\").filter(c=>(nsExtra(c.extra)||{}).mathPlay!==false&&c.strand&&c.forms.some(f=>F.indexOf(f)>=0)&&!have.has(c.deck+\"\\u0001\"+c.name))\n      .map(c=>({deck:c.deck,name:c.name,family:c.family,stage:ps,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:ps===Number(stage)?\"now\":\"back\"}:{})}));\n"
  }
 ]
