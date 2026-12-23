@@ -1,6 +1,6 @@
 // 📖 READFLOW — the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew 2026-12-23:
 // "yes build it but also make an editor where paths can be adjusted by family"). Made-up children only. Run: node test_read_flow.js
-//   1. index.html: one READFLOW block, right after GRADEUNITS; dated, his words; no dialog; no 🔀; the fixture takes it out
+//   1. index.html: one READFLOW block, right after UNITFEED; dated, his words; no dialog; no 🔀; the fixture takes it out
 //   2. the suggested flow: every step is a real starter unit with cards at its stage, waiting on a real stage
 //   3. replay: a child on letter sounds — Word Families starts by itself once most sounds are passed off (unit added create-only,
 //      first stage, nothing known, this child only), one claim, one new path a day, then Sight Words the next day
@@ -30,12 +30,13 @@ function boot(o) {
   const GATE = ["utsJ", "lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys", "haUnitOut", "utsEsc"].map(fnSrc).join("\n");
   const cm = src.indexOf("const MAST_COLOR_MAP={"), CMAP = src.slice(cm, src.indexOf("};", cm) + 2), CADD = (/\nif\(typeof COLP_HEX!=="undefined"\) Object\.assign\(MAST_COLOR_MAP,COLP_HEX\);/.exec(src) || [""])[0];
   const G = { writes: [], tx: [], renders: 0, toasts: [], masteryData: o.mastery || {}, currData: { subjects: {}, done: {} }, unitStudies: o.units || {}, content: { innerHTML: "" },
-    ns: o.ns || {}, fam: o.fam || null, mom: o.mom !== false, dry: !!o.dry, ready: o.ready !== false, taken: o.taken || [], famListens: 0 };
+    ns: o.ns || {}, fam: o.fam || null, mom: o.mom !== false, dry: !!o.dry, ready: o.ready !== false, taken: o.taken || [], famListens: 0, remote: {} };
+  Object.keys(G.ns).forEach((k) => { const v = (G.ns[k].readFlow || {}).lastAt; if (v) G.remote[k] = v; });   // what the database holds (the app marks its own copy at once)
   const db = o.noDb ? null : { ref(p) { return {
     update(v) { G.writes.push(["update", p || "", v]); return Promise.resolve(); }, set(v) { G.writes.push(["set", p, v]); return Promise.resolve(); }, remove() { G.writes.push(["remove", p]); return Promise.resolve(); },
     on(ev, cb) { G.famListens++; G.famPath = p; if (!o.famLate) cb({ val: () => G.fam }); else G.famCb = cb; },
     transaction(fn) { let cur = null;
-      if (/\/readFlow\/lastAt$/.test(p)) { const kid = p.split("/")[1]; cur = (o.remoteLast != null) ? o.remoteLast : (((G.ns[kid] || {}).readFlow || {}).lastAt || null); }
+      if (/\/readFlow\/lastAt$/.test(p)) { const kid = p.split("/")[1]; cur = (o.remoteLast != null) ? o.remoteLast : (G.remote[kid] || null); const v0 = fn(cur); if (v0 !== undefined) G.remote[kid] = v0; G.tx.push([p, v0 === undefined ? "left" : v0]); return Promise.resolve({ committed: v0 !== undefined }); }
       else if (/\/stage$/.test(p)) { const m = p.split("/"); cur = (((G.unitStudies[m[1]] || {}).kidStage || {})[m[3]] || {}).stage; }
       else if (G.taken.some((id) => p === "unitStudies/" + id)) cur = { id: "theirs" };
       const v = fn(cur); G.tx.push([p, v === undefined ? "left" : (/^unitStudies\/[^/]+$/.test(p) ? "created" : v)]); return Promise.resolve({ committed: v !== undefined }); } }; } };
@@ -78,7 +79,7 @@ const wr = (w) => w.G.writes, txs = (w) => w.G.tx;
 
 (async () => {
   console.log("\n1. index.html");
-  ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// GRADEUNITS_END\n" + A) > 0, "one READFLOW block, right after GRADEUNITS");
+  ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// UNITFEED_END\n" + A) > 0, "one READFLOW block, right after UNITFEED (the weekly unit feed chains first, so the reading path runs in front of it)");
   ok(/2026-12-23/.test(BLK) && /yes build it but also make an editor where paths can be adjusted by family/.test(BLK) && HTML.indexOf("\u{1F500}") < 0, "dated, with his words; no 🔀 in index.html");
   const C = code(BLK);
   ok(!/alert\(|confirm\(|prompt\(/.test(C), "no dialog");
@@ -124,7 +125,7 @@ const wr = (w) => w.G.writes, txs = (w) => w.G.tx;
     const n2 = w.rfNext("jo", Date.now());
     ok(n2 && n2.step.key === "sw" && n2.hold === "day", "Sight Words is due once half the first families are passed off, but waits: one new path a day", n2);
     const before = txs(w).length; ok(w.rfAfterDrill("jo") === false && txs(w).length === before, "a second drill the same day starts nothing");
-    w.G.ns.jo.readFlow.lastAt = Date.now() - DAY;
+    w.G.ns.jo.readFlow.lastAt = w.G.remote.jo = Date.now() - DAY;
     ok(w.rfAfterDrill("jo") === true, "the next day the claim is sent");
     await tick(); await tick(); await tick();
     const sw = w.units().sight_words_path;

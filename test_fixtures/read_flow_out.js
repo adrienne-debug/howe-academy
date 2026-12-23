@@ -18,4 +18,4 @@ function out(s) {
   if (h < 0 || s.indexOf(H, h + 1) >= 0) throw new Error("read_flow_out: the hook line is not found once");
   return s.slice(0, h) + s.slice(h + H.length);
 }
-module.exports = { out, H, controlChain: "2026-12-24b" };
+module.exports = { out, H, controlChain: "2026-12-24d" };
