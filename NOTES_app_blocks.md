@@ -2473,3 +2473,22 @@ take the Clock Path off the raw tree take this one off first).
   naming word?") are drill only. No such cards → no page, every notebook as before.
 - Not done: Pre-K / K, Ellis's and Lincoln's notebooks; the tablet copy has no special handling; no same-meaning words stage;
   Burris / DeWalt not synced.
+
+## NB_VOCABPAGE
+Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
+kindergarten?" … "make sure they are age skill appropriate … and research where needed"). notebooks.js only, right after
+NB_STORYWORDS_END; index.html is not touched. Test: `test_vocab_page.js`.
+- The weekly **Word Meanings** page for the Vocabulary deck (📚 First Vocabulary, LOOSEDECKS). The drill shows a word and asks
+  what it means; the page has the child use the word: match word to meaning, Which one? (an example and a non-example),
+  finish a sentence starter, draw it, act it out. Why these: Beck, McKeown & Kucan's robust vocabulary teaching (many meetings
+  with a word in new settings; examples and non-examples; sentence starters; acting out for the young), the 2nd grade standard
+  L.2.5a (real-life connections between words and their use), a drawing of the word.
+- `vcWeek(ctx, wn)` reads `ctx.masteryItems` (subject "Vocabulary"; a parked card is skipped): up to five words, up to three
+  being learned first, then learned ones taking turns by week. null with no cards, so every notebook prints as before.
+- `VC_WORDS`: word → [meaning, ask, example, non-example, starter, what to draw, act 1/0] for the unit's 30 words. The
+  meanings are MAST_VOCAB_DEFS' own (the test keeps them the same). A word not in the table gets a sentence to write and a
+  drawing only.
+- Lucy's notebook (page before the paper dolls, a Companion page with the answers) and the 📚 library notebook's 1st–2nd band
+  only (`band === "1-2"`; page before End of week, an answers page in the parent guide). Four hook-up lines, each names `vcw`.
+- Fixture `test_fixtures/vocab_page_out.js` (.nb only); story_words_out.nb runs it first, so every older notebook test drops it.
+- A new word list for another grade joins by adding rows to VC_WORDS (keep sentences short for that age) and widening the band.
