@@ -29,7 +29,8 @@ ok(A > 0 && B > A && once(src, "// NB_AUTOFIT_START") && once(src, "// NB_AUTOFI
 const block = src.slice(A, B), oldSrc = cutBlock(src, "NB_AUTOFIT");
 const HOOKS = ['    if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens\n',
   '    autoFitHtml: (typeof nbafHtml === "function" ? nbafHtml : null),   // NB_AUTOFIT: a notebook with its too-big pages shrunk to fit (index.html NBFITWARN)\n'];
-ok(HOOKS.every(h => once(src, h)) && !/nbaf|NBAF|NB_AUTOFIT/.test(HOOKS.reduce((s, h) => s.replace(h, ""), oldSrc)), "two hook lines outside it (generate, the export), both guarded, and nothing else");
+// LIBPAGEFIT (2026-12-23, test_nb_libfit.js): the 📚 library notebooks carry this same rule through their own block, the one other place that names it
+ok(HOOKS.every(h => once(src, h)) && !/nbaf|NBAF|NB_AUTOFIT/.test(HOOKS.reduce((s, h) => s.replace(h, ""), cutBlock(oldSrc, "LIBPAGEFIT"))), "two hook lines outside it (generate, the export), both guarded, and nothing else (but the library notebooks' own block)");
 ok(!/🔀/.test(block) && !/https?:\/\//.test(block) && !/julian|caleb|lincoln|ellis|lucy|howe|dewalt|burris/i.test(block) && !/db\.ref|firebase|localStorage/.test(block), "no 🔀, no outside address, no child's or family's name, no storage");
 ok(/for \(; k >= 90; k -= 2\)/.test(block) && /var w = body\.offsetWidth, h = body\.offsetHeight[^\n]*k = 98/.test(block), "the rule: 2% at a time from 98%, never under 90%");
 const load = (code) => { const w = {}; new Function("window", code)(w); return w.HoweNotebooks; };
