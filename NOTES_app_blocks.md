@@ -2470,6 +2470,32 @@ One starter unit, `science_starters`, six stages, one **Science** flip deck (81 
 - Don't rename the deck, a seed word or a seed back: `test_science_starters.js` holds them equal to her list.
 - Take-out fixture: `test_fixtures/science_starters_out.js` (cuts the block).
 
+## SCIPREK
+
+(New block, 2026-12-23, inside SCISTART, the last thing before `// SCISTART_END`.) Andrew 2026-12-23, on the new units:
+"should any of these have a prek and kindergarden level", then "and coordinating notebook pages go". Test
+`test_science_prek.js`; fixture `test_fixtures/science_prek_out.js` (`out` cuts the block, `nb` takes NB_SCIPK out of
+notebooks.js; controlChain "2026-12-23p").
+
+- Three stages in front of Science Starters, in the same **Science** deck: −3 My senses & my body (14 cards), −2 Weather (9),
+  −1 Living things (8). 31 picture cards; the deck is now 112.
+- **The numbers are below 1 on purpose, and never 0.** Every move goes by stage number (➡ = the next number up, the Start
+  form lists by number) and a kid's place is saved by number, so stages 1–6 keep their numbers and no kid moves. ➡ from −1
+  goes to Stage 1 with no new code. 0 is skipped: a few older readers take 0 for "no stage". Story Words and First
+  Vocabulary number their Pre-K–K stages the same way. The screens still print the raw number ("Stage -3", "-3. My senses…");
+  a friendlier label is a shared follow-up, not done here.
+- `scipkRecord` wraps `sciUnitRecord`: the new cards are pushed AFTER the 81 (order 82 up), the new stages go first in
+  `stages`, pictures join `visuals`, starterVer 1 → 2. A family's older copy gets them by ＋ Add the new stages (cards at
+  indexes 81–111, stages at 6–8); STARTERUP gives a new stage's cards to no kid.
+- A card is one small word that is NOT one of the 81 (so "eyes", "rain", "plant" stay where they are), with a picture
+  (`SCIPK_PIC`; notebooks.js `SCK` must show the same one) and a back that is one short fact sentence. The sentence is
+  written so FACTMOM's Ask leaves off the word the child should say (`ftBlank`: "You see things with your two …"); the test
+  pins that word for every card. Change a back and you change the question.
+- Left alone: the unit's generic block on the Unit Studies page still prints for a Pre-K–K child (words with their backs,
+  "next up" reads the deck in card order, so it names Plants words); the Pre-K one-tap unit start (PKUNITS) does not start
+  this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
+  1st–2nd one-tap start, which names Stage 1).
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
