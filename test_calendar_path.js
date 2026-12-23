@@ -9,7 +9,7 @@
 //      being learned — never an answer; a kid with no Calendar cards prints exactly as before
 //   5. the fixture: test_fixtures/calendar_path_out.js takes CALENDARPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/money_path_out.js").out(require("./test_fixtures/clock_path_out.js").out(require("./test_fixtures/measure_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first · 🕐 CLOCKPATH (later still: it added Clock to the answer-card line) before it
+const HTML = require("./test_fixtures/money_path_out.js").out(require("./test_fixtures/clock_path_out.js").out(require("./test_fixtures/addsub_path_out.js").out(require("./test_fixtures/measure_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")))));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first · 🕐 CLOCKPATH (later still: it added Clock to the answer-card line) before it · ➕ ADDSUBPATH (later still: it added to the same answer-card line) comes out before the Clock Path
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const OLDHTML = require("./test_fixtures/calendar_path_out.js").out(require("./test_fixtures/singalong_out.js").out(require("./test_fixtures/nb_calstage_out.js").out(HTML)));   // 🎵 SINGALONG and 📅 NB_CALSTAGE_WIRE (later features that name calendar_path) come out first
 let pass = 0, fail = 0;

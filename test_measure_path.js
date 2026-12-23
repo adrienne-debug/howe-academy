@@ -82,7 +82,7 @@ ok(!w.UA_ATTACH.measure_path && !w.uaLocked(u, "julian") && !w.uaLocked(u, "lucy
 const old = boot(OLDHTML);
 ok(!old.STARTER_UNITS.measure_path && !old.mea && !old.STARTER_HOWTO.Measuring && !old.STARTER_HOWTO.Graphs && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "measure_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before");
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }) && J(old.UA_ATTACH) === J(w.UA_ATTACH) && Object.keys(old.STARTER_HOWTO).every(k => J(old.STARTER_HOWTO[k]) === J(w.STARTER_HOWTO[k])), "…each one's record is unchanged, and so are the hook-ups and the other How-tos");
-{ const ks = Object.keys(w.STARTER_UNITS); ok(ks.indexOf("measure_path") === ks.indexOf("clock_path") + 1 && ks.indexOf("measure_path") < ks.indexOf("all_about_spelling"), "on the Add card it sits with the other paths, after the Clock Path"); }
+{ const ks = Object.keys(w.STARTER_UNITS); ok(ks.indexOf("measure_path") === ks.indexOf("addsub_path") + 1 && ks.indexOf("measure_path") < ks.indexOf("all_about_spelling"), "on the Add card it sits with the other paths, after the Clock and Bigger Adding Paths"); }
 
 console.log("\n2. The front never shows the answer");
 ok(cards.every(c => { const v = K.meaVis(c.name); return v && /<svg /.test(v) && v.indexOf("NaN") < 0 && v.indexOf("undefined") < 0; }) && K.meaVis("Red") === "" && K.meaVis(null) === "" && K.meaPic("3:30") === null, "every card draws a picture; any other card draws nothing");
@@ -110,7 +110,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
 
 console.log("\n4. The drill card");
 ok(once(HTML, `if(!bigVis&&(cat==="Measuring"||cat==="Graphs")&&typeof meaVis==="function") bigVis=meaVis(it.prompt)||"";`) && OLDHTML.indexOf("meaVis") < 0, "the picture: a Measuring or Graphs card's big picture is its drawing");
-ok(once(HTML, '||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Measuring"||cat==="Graphs")&&_catMode==="flip"&&!!_vocabDef);') && once(OLDHTML, '||((cat==="Calendar"||cat==="Money"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);'), "the answer-card line: a Measuring or Graphs flip card with a back counts as an answer card, as a Clock card does");
+ok(once(HTML, '||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs")&&_catMode==="flip"&&!!_vocabDef);') && once(OLDHTML, '||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems")&&_catMode==="flip"&&!!_vocabDef);'), "the answer-card line: a Measuring or Graphs flip card with a back counts as an answer card, as a Clock card does");
 ok(/\(\(_learnFlip\|\|cat==="Number Sense"[^)]*\)\?'the answer':'definition'\)/.test(HTML) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"[^)]*\)\?_backText:/.test(HTML) && /else if\(!_ruleStyle&&!_faceName\) c\+='<div class="mast-slide-name">'\+it\.prompt\+'<\/div>';/.test(HTML), "…so its hint says “tap to see the answer” and its back shows plain; the question is printed by the name line (those lines untouched)");
 
 console.log("\n5. The notebooks");

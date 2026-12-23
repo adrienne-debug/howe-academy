@@ -2199,6 +2199,37 @@ idea"; his rule the same day: "Everything that he's learning in his notebook sho
   guide lists the times to read). No Clock time cards (or only clock-parts cards) → no page, every notebook exactly as before.
 - Not done: Ellis's and Lincoln's own notebooks have no Telling time page; no answers page for Pre-K / Lucy; clock-parts and
   hour earlier / later cards are drill-only; no digital-clock or elapsed-time stages.
+## ADDSUBPATH
+
+(New block, 2026-12-22.) Andrew 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, the first of four new
+units, Bigger Adding and Subtracting (two-digit numbers with and without regrouping, plus word problems); his rule 2026-12-18:
+everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Until now the math went from the + −
+facts to 18 straight to × ÷. Test `test_addsub_path.js`; fixture `test_fixtures/addsub_path_out.js` (opted into
+`control_chain.js`, "2026-12-22a", newer than the Clock Path's: the two share the answer-card line, so the Calendar, Colors,
+Animals, Money and Clock tests take this one out first).
+
+- **addsub_path** — a starter path (➕ Bigger Adding & Subtracting Path, starterVer 1). Its registry row is in `STARTER_UNITS`
+  after `clock_path`; the block sits right after CLOCKPATH_END (above GEOPATH_START) and sets its two How-tos there.
+- **ASP_STAGES**: 1 **Adding & taking away tens** (16), 2 **Tens and ones** (24: a one-digit number or tens to a two-digit
+  number, no trading), 3 **Two-digit numbers, no trading** (16), 4 **Adding with a new ten** (18), 5 **Taking away with a
+  trade** (18) — 92 cards in the **Add and Subtract** flip deck, each NAMED by its problem ("34 + 25", "52 − 27" with a real
+  minus sign), its back the answer — then 6 **Word problems** (16: in all, left, how many more, missing part) and 7 **Two-step
+  word problems** (6) in the **Word Problems** flip deck (the story and its question on the front, "39 stickers" on the back).
+  Sums stay within 100. Every back is worked out by `aspAns` from the card's own numbers. No card name has a period (legal
+  keys), so a story is one sentence with a colon before its question.
+- Drill, one line: `_learnFlip` is also true for an Add and Subtract or Word Problems flip card, so the hint says "tap to see
+  the answer" and the back shows plain. No picture on the card.
+- No `UA_ATTACH` row: every kid joins the plain way and Mom picks the stage (a 2nd grader who adds tens can join at 2 or 3).
+- Notebook (notebooks.js **NB_ADDSUB**, functions `ads…` — `as…` belongs to the Animal Study page): `adsWeek(ctx, wn)` reads
+  the child's cards. Box 1: up to six of the child's own cards written the tall way (learning ones first, learned ones take
+  turns by week). Box 2: new problems of the same KINDS as the cards held (`adsKind`: tens / ones / tens to a number /
+  two-digit, with or without a trade; the four hardest kinds held take turns; six, or twelve when there are no word problems
+  yet), seeded by week and name, never a card the child has. Box 3: up to two of the child's word-problem cards with a number
+  sentence line. No answers on the child's page. One **Adding and Subtracting** page a week: before the paper dolls in Lucy's
+  (answers on a Companion page), before End of week in the 📚 library notebooks (answers in the parent guide's line; a word
+  problem's answer is read from the kid's card backs, `ctx.letterSounds`). No such cards → no page, every notebook as before.
+- Not done: the Pre-K / K notebook and Ellis's and Lincoln's own notebooks have no page; no three-digit numbers; no blocks or
+  number-line picture on the drill card; the Burris / DeWalt copies.
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
