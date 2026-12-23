@@ -14,7 +14,8 @@
 const fs = require("fs"), path = require("path");
 const STK = require("./test_fixtures/story_time_out.js");   // 📖 STORYTIME (the Pre-K/K stages in front, 2026-12-23; test_story_time.js) is taken out: this test is about the 1st–2nd path as it was built
 const HTML = STK.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
-const NBSRC = STK.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
+// 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
+const NBSRC = STK.nb(require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
 const FIX = require("./test_fixtures/story_words_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

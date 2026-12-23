@@ -15513,6 +15513,39 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     lbGuidePage = function (o) { return (LUR_CUR && LUR_CUR.lines.length) ? lurGuide0(Object.assign({}, o, { lines: o.lines.concat(LUR_CUR.lines) })) : lurGuide0(o); };
   }
   // LIBUNITRULE_END
+  // READWAIT_START — 📖 Read and answer waits for the 📖 Story Words Path (Andrew 2026-12-23, asked "Should the Read and answer page
+  // wait until Story Words is on? It prints either way now": "i think when its on"; his rule 2026-12-18: "Everything that he's
+  // learning in his notebook should be tied to a unit, and the unit should be on"). Story Words is the 1st–2nd unit that stands
+  // behind those pages (its weekly page asks its story words about the week's passages), so this is for the two notebooks 1st–2nd
+  // grade lives in: the 1st-grade notebook and the 📚 1st–2nd grade notebook. There, while the child has no Story Words card
+  // (ctx.masteryItems, the same test the Story words page uses to print), the reading ladder is held back for the build: no Read
+  // and answer pages, no answer page, no place saved, so the ladder carries on from the same passage when the unit starts. With a
+  // Story Words card, and in every other notebook and band, nothing changes (test_read_wait.js). Left alone: a ⏱ Short practice
+  // notebook (a school child's page is the ladders themselves). The 📚 notebook's parent guide says what the pages wait for.
+  // Nothing here writes anything.
+  var RDW_CUR = null, rdwBuild = null;   // the 📚 build under way that holds the pages back: true, else null
+  if (typeof GENERATORS === "object" && GENERATORS && GENERATORS.lucy) {
+    var RDW_BAND = "1-2", RDW_DECK = "Story Words";
+    var rdwUnitOn = function (ctx) {
+      return ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) { return it && String(it.subject || "").trim() === RDW_DECK && String(it.prompt || "").trim(); });
+    };
+    rdwBuild = function (kid, g) {
+      if (!g || typeof g.build !== "function" || !(g.lib === RDW_BAND || g.build === GENERATORS.lucy.build)) return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var r = ctx && ctx.ladders && ctx.ladders.reading;
+        if (!r || r.on !== true || rdwUnitOn(ctx) || (typeof shOn === "function" && shOn(ctx))) return g.build(ctx);
+        RDW_CUR = true;
+        try { return g.build(Object.assign({}, ctx, { ladders: Object.assign({}, ctx.ladders, { reading: Object.assign({}, r, { on: false }) }) })); } finally { RDW_CUR = null; }
+      } });
+    };
+    if (typeof lbGuidePage === "function") {
+      var rdwGuide0 = lbGuidePage;
+      lbGuidePage = function (o) {
+        return RDW_CUR ? rdwGuide0(Object.assign({}, o, { lines: o.lines.concat([["🌱", "Waiting for a unit: 📖 Read and answer (starts with the 📖 Story Words Path). Start the unit on the Units tab and the pages print by themselves, from the passage the ladder is on."]]) })) : rdwGuide0(o);
+      };
+    }
+  }
+  // READWAIT_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -16139,6 +16172,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
+    if (typeof rdwBuild === "function") g = rdwBuild(kid, g);   // READWAIT: Read and answer waits for the 📖 Story Words Path (the 1st-grade and 📚 1st–2nd notebooks)
     if (typeof lurBuild === "function") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on
     var out = g.build(ctx);
     if (typeof pksTrim === "function") out = pksTrim(kid, ctx, out, sp);   // PKSTART: only the boxes whose unit is on
