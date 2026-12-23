@@ -67268,6 +67268,183 @@ function gruRowHtml(kid){
 const gruSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
 // GRADEUNITS_END
+// UNITFEED_START — 📆 one new unit a week, started by itself (Andrew 2026-12-23, about the units to add for Lucy one a week: "any way
+// we could set it up to feed it one a each week and i dont have to turn them on?"). Until now every new unit was Mom's tap: the 🌱
+// button above starts a new child's units in two taps, and after that each unit is turned on by hand on the Units tab. Now the
+// 🎛 Customize card, under that button, carries ONE switch per child — Mom only, OFF until she turns it on — for a child in 1st or
+// 2nd grade (a grade Mom set, never a guess; a child with a notebook of their own too).
+//  • THE LINE-UP: the units on the 🌱 button's list (GRU_LIST / a unit's own gradeStart) the child is not in yet, each at the
+//    stage that fits the grade — bigger adding first, then first grammar, measuring, calendar, clock, money, then the rest. The
+//    reading units are NOT on it (UF_READ): the reading path starts those by its own rule. Left out the same way the button leaves
+//    them out: a unit the child is in, a deck the child has any card in, a unit with its own hook-up step.
+//  • BY ITSELF: right after a drill's scores are saved (the same moment a ready stage starts its next stage), on whichever device
+//    the child drills on — once 7 days have gone by since the switch was turned on or the last unit started. One transaction on
+//    notebookSettings/<kid>/unitFeed/lastAt claims the week, so two devices can't both start one. Then the unit starts through
+//    the 🌱 button's own steps (gruEnroll → _ustApply + _ustWrite: cards ADDED, nothing taken away; a starter unit the family has
+//    not added is created only when it is not there).
+//  • IT WAITS: while UF_CAP (8) or more of the child's cards are still being learned (status "introduction"), and on a day the
+//    reading path already started a unit (notebookSettings/<kid>/readFlow/lastAt). It tries again after the next drill.
+//  • MOM'S SAY, on the same card: turn it off, ▲ move a unit up, Skip one (and put it back), or Start the next one today.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy (by itself), or for a child whose switch is off.
+// Writes (db && !_dryRun(), one field at a time, this child only): notebookSettings/<kid>/unitFeed/on · lastAt · lastId ·
+// order · skip/<unitId>, plus what starting a unit writes. Mom's Day ▸ 📅 Heads-up says what starts next and what just started.
+const UF_DAYS=7, UF_CAP=8, UF_SOON=2, UF_NEW_MS=3*24*60*60*1000;
+const UF_READ=["Sight Words","Letters","Word Families","Blends","Syllables"];   // the reading path's own units
+const UF_FIRST=["Add and Subtract","Sentences and Words","Measuring","Calendar","Clock","Coins"];   // the order he was given 2026-12-23; the rest follow in the button’s order
+let ufMsg={};   // kid → the line on the card after a tap
+function ufSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).unitFeed; return (s&&typeof s==="object")?s:{}; }
+function ufOn(kid){ return ufSaved(kid).on===true; }
+function ufMid(t){ const d=new Date(Number(t)||0); d.setHours(0,0,0,0); return d.getTime(); }
+function ufDaysSince(t,now){ return Math.round((ufMid(now)-ufMid(t))/86400000); }   // whole local days
+// "1" | "2" for a child the line-up is for (a grade Mom set), "?" when the grade is only the app's guess, else "".
+function ufGrade(kid){ try{ const g=nbLevelGrade(kid); if(!g||!GRU_GRADES[g.key]) return ""; return g.from!=="before"?g.key:"?"; }catch(e){ return ""; } }
+// Every unit this child could still be fed, in the button's order: [{id,name,stage,what,add,decks}]. Reads only.
+function ufAll(kid){
+  try{
+    const g=ufGrade(kid); if(g!=="1"&&g!=="2") return [];
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    return gruRows().map(r=>{
+      const a=r.at&&r.at[g], stage=a&&Number(a.stage); if(!stage) return null;
+      const first=Array.from(new Set(_ustCards(r.u,1).map(c=>c._dk))); if(first.some(d=>UF_READ.indexOf(d)>=0)) return null;   // a reading unit
+      const u=(unitStudies||{})[r.id]||null;
+      if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+      const src=u||r.u, cards=_ustCards(src,stage); if(!cards.length) return null;
+      const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+      const sd=_ustStageDef(src,stage);
+      return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u,decks:first};
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+// The line-up in order: Mom's order first (ids she moved), then UF_FIRST, then the rest. {list:[…], skipped:[…]}
+function ufPlan(kid){
+  const s=ufSaved(kid), skip=(s.skip&&typeof s.skip==="object")?s.skip:{}, ord=Array.isArray(s.order)?s.order:[], all=ufAll(kid);
+  const rank=p=>{ const i=ord.indexOf(p.id); if(i>=0) return i; let f=-1; p.decks.forEach(d=>{ const k=UF_FIRST.indexOf(d); if(k>=0&&(f<0||k<f)) f=k; }); return 1000+(f>=0?f:UF_FIRST.length+all.indexOf(p)); };
+  const sorted=all.map((p,i)=>({p:p,r:rank(p),i:i})).sort((a,b)=>(a.r-b.r)||(a.i-b.i)).map(x=>x.p);
+  return {list:sorted.filter(p=>skip[p.id]!==true), skipped:sorted.filter(p=>skip[p.id]===true)};
+}
+function ufLearning(kid){ try{ const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, it=(all&&Array.isArray(all[kid]))?all[kid]:[]; return it.filter(i=>i&&i.status==="introduction").length; }catch(e){ return 0; } }
+// Where the child's feed stands now: null (off / nothing left), else {next, kind:"due"|"cards"|"reading"|"wait", days, learning}.
+function ufLook(kid,now){
+  if(!ufOn(kid)) return null; const next=ufPlan(kid).list[0]; if(!next) return null;
+  const s=ufSaved(kid), left=UF_DAYS-ufDaysSince(s.lastAt||0,now);
+  if(left>0) return {next:next,kind:"wait",days:left};
+  const n=ufLearning(kid); if(n>=UF_CAP) return {next:next,kind:"cards",learning:n};
+  const rf=((((notebookSettings||{})[kid])||{}).readFlow||{}).lastAt; if(rf&&ufMid(rf)===ufMid(now)) return {next:next,kind:"reading"};
+  return {next:next,kind:"due"};
+}
+function ufPut(kid,field,val){   // one field of this child's unitFeed; null removes it
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.unitFeed||typeof ns.unitFeed!=="object") ns.unitFeed={};
+  const parts=field.split("/"); let o=ns.unitFeed;
+  if(parts.length===2){ if(!o[parts[0]]||typeof o[parts[0]]!=="object") o[parts[0]]={}; o=o[parts[0]]; }
+  const k=parts[parts.length-1]; if(val==null) delete o[k]; else o[k]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/unitFeed/"+field); if(val==null) r.remove(); else r.set(val); } }catch(e){}
+}
+function ufRepaint(){ try{ renderAll(); }catch(e){} }
+// Start ONE unit of the line-up for the child (the 🌱 button's steps). done(true|false) once it is known.
+function ufStart(kid,p,done){
+  const live=(typeof db!=="undefined"&&db)&&!_dryRun();
+  if(!p.add){ done(gruEnroll(p.id,kid,p.stage)); return; }
+  const mk=STARTER_UNITS[p.id], u=mk&&mk(); if(!u||u._shell){ done(false); return; } u.addedTs=Date.now();
+  const after=()=>{ unitStudies[p.id]=u; done(gruEnroll(p.id,kid,p.stage)); };
+  // Only ever creates the unit — if the family already has it (another device), theirs stands and the unit waits for the next try.
+  if(live) db.ref("unitStudies/"+p.id).transaction(cur=>cur?undefined:(typeof haUnitOut==="function"?haUnitOut(u):u)).then(r=>{ if(r&&r.committed) after(); else done(false); }).catch(()=>done(false));
+  else after();
+}
+// By itself: after a drill's scores are saved. Returns true when a start was claimed (the writes follow the claim).
+function ufAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  const now=Date.now(), L=ufLook(kid,now); if(!L||L.kind!=="due") return false;
+  const was=Number(ufSaved(kid).lastAt)||0, p=L.next;
+  db.ref("notebookSettings/"+kid+"/unitFeed/lastAt").transaction(function(cur){ return (Number(cur)||0)===was?now:undefined; })
+    .then(function(r){ if(!r||!r.committed) return;
+      notebookSettings[kid].unitFeed.lastAt=now;
+      ufStart(kid,p,function(ok){
+        if(ok){ ufPut(kid,"lastId",p.id); try{ if(typeof gwShowToast==="function"&&momHere()) gwShowToast(cap(kid)+": "+p.name+" started"); }catch(e){} }
+        else ufPut(kid,"lastAt",was||null);   // nothing started: the week is given back
+      });
+    }).catch(function(){});
+  return true;
+}
+// Mom's taps.
+function ufSet(kid,on){ if(!momHere()||!kid) return; if(on===true){ ufPut(kid,"lastAt",Date.now()); ufPut(kid,"on",true); } else ufPut(kid,"on",null); delete ufMsg[kid]; ufRepaint(); }
+function ufSkip(kid,id,skip){ if(!momHere()||!kid||!id) return; ufPut(kid,"skip/"+id,skip===true?true:null); ufRepaint(); }
+function ufUp(kid,id){
+  if(!momHere()) return; const ids=ufPlan(kid).list.map(p=>p.id), i=ids.indexOf(id); if(i<1) return;
+  ids.splice(i,1); ids.splice(i-1,0,id); ufPut(kid,"order",ids); ufRepaint();
+}
+function ufNow(kid){
+  if(!momHere()) return false;
+  if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ ufMsg[kid]="Still loading the cards. Try again in a moment."; ufRepaint(); return false; }
+  const p=ufPlan(kid).list[0]; if(!p) return false;
+  ufStart(kid,p,function(ok){
+    if(ok){ ufPut(kid,"lastAt",Date.now()); ufPut(kid,"lastId",p.id); ufMsg[kid]="Started "+p.name+". The first new cards are in "+cap(kid)+"’s drills. The next unit starts in a week."; }
+    else ufMsg[kid]="It could not be started. Try again in a moment.";
+    ufRepaint();
+  });
+  return true;
+}
+function ufWhen(L,kid){
+  const nm=esc(cap(kid));
+  if(L.kind==="wait") return 'starts in '+(L.days===1?'1 day':L.days+' days')+', after a drill is saved';
+  if(L.kind==="cards") return 'is waiting: '+nm+' has '+L.learning+' cards still being learned. It starts once that is under '+UF_CAP;
+  if(L.kind==="reading") return 'starts tomorrow, because a reading unit started today';
+  return 'starts after '+nm+'’s next drill';
+}
+function ufRowHtml(kid){
+  if(!momHere()||!kid) return "";
+  const g=ufGrade(kid); if(!g) return "";
+  const nm=esc(cap(kid)), B='font-family:\'DM Sans\',sans-serif;cursor:pointer', box='<div id="unitfeed-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eff6ff;border:1.5px solid #bfdbfe">';
+  const head=sw=>'<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#1e3a8a">📆 One new unit a week</span></div>';
+  if(g==="?") return box+head("")+'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">Set '+nm+'’s Grade above first. Then this can start one new unit a week by itself.</div></div>';
+  const pl=ufPlan(kid), on=ufOn(kid);
+  if(!on&&!pl.list.length&&!pl.skipped.length) return "";
+  const sw='<button onclick="ufSet(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On. Tap to turn off':'Off. Tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  const names=pl.list.map(p=>esc(p.name)).join(", ");
+  let h=box+head(sw);
+  if(!on) return h+'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">Turn this on and a new unit starts for '+nm+' by itself each week, right after a drill is saved. You do not have to start them. The first one starts a week from the day you turn it on. In line: '+(names||'nothing right now')+'.</div></div>';
+  const L=ufLook(kid,Date.now());
+  h+='<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+(L?'<b style="color:#1f2937">'+esc(L.next.name)+'</b> '+ufWhen(L,kid)+'. After that, one more each week.':'Nothing is left in line for '+nm+'.')+'</div>';
+  if(pl.list.length){
+    const sb='min-height:30px;padding:3px 9px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#374151;font-size:11px;font-weight:800;'+B;
+    h+='<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+pl.list.map((p,i)=>'<div class="uf-item" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:9px;background:#fff;border:1.5px solid '+(i===0?'#60a5fa':'var(--border)')+'"><span style="flex:1;min-width:120px;font-size:12px;font-weight:'+(i===0?'800':'600')+';color:#1f2937">'+(i+1)+'. '+esc(p.name)+' <span style="font-weight:500;color:var(--muted)">('+esc(p.what)+')</span></span>'+
+      (i>0?'<button onclick="ufUp(\''+kid+'\',\''+esc(p.id)+'\')" title="Move up" style="'+sb+'">▲</button>':'')+
+      '<button onclick="ufSkip(\''+kid+'\',\''+esc(p.id)+'\',true)" style="'+sb+'">Skip</button></div>').join("")+'</div>'+
+      '<button onclick="ufNow(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:1.5px solid #1d4ed8;background:#fff;color:#1d4ed8;font-size:12px;font-weight:800;'+B+'">Start '+esc(pl.list[0].name)+' today</button>';
+  }
+  if(pl.skipped.length) h+='<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px">Skipped: '+pl.skipped.map(p=>esc(p.name)+' <button onclick="ufSkip(\''+kid+'\',\''+esc(p.id)+'\',false)" style="padding:2px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:#374151;font-size:10.5px;font-weight:800;'+B+'">Put back</button>').join(" ")+'</div>';
+  if(ufMsg[kid]) h+='<div id="unitfeed-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(ufMsg[kid])+'</div>';
+  return h+'</div>';
+}
+// Mom's Day ▸ 📅 Heads-up: what just started by itself, and what starts in the next two days (or is waiting). "" = nothing to say.
+function ufMomDayHtml(){
+  try{
+    if(!momHere()) return "";
+    if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+    const now=Date.now(), lines=[];
+    (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+      if(!ufOn(kid)) return; const s=ufSaved(kid), who='<b>'+esc(cap(kid))+'</b> \u00B7 ';
+      const lu=s.lastId&&(unitStudies||{})[s.lastId];
+      if(lu&&(now-Number(s.lastAt))<UF_NEW_MS&&(now-Number(s.lastAt))>=0) lines.push(who+esc(String(lu.title||s.lastId).replace(/ Path$/,""))+' started by itself.');
+      const L=ufLook(kid,now); if(!L||(L.kind==="wait"&&L.days>UF_SOON)) return;
+      lines.push(who+esc(L.next.name)+' '+ufWhen(L,kid)+'.');
+    });
+    if(!lines.length) return "";
+    return '<div id="uf-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:4px">📆 One new unit a week</div>'+
+      lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+  }catch(e){ return ""; }
+}
+// The hooks: each one chains to whatever is there (the reading path wraps the same ones), and this runs after it.
+const ufSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return ufSetupRow0(kid)+ufRowHtml(kid); };
+const ufAfter0=saAfterDrill;
+saAfterDrill=function(kid){ const n=ufAfter0(kid); try{ ufAfterDrill(kid); }catch(e){} return n; };
+const ufMomDay0=saMomDayHtml;
+saMomDayHtml=function(){ return ufMomDay0()+ufMomDayHtml(); };
+// UNITFEED_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it

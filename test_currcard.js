@@ -486,6 +486,9 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"notebookSettings/\"+kid+\"/gradeOverride\"",   // NBLEVEL (study step 2, 2026-11-23): 📏 Notebook level override, Mom only, one targeted value
   "\"notebookSettings/\"+kid+\"/ladders/\"+kind+\"/\"+field",   // NBLADDER (ladders slice 1, 2026-11-24): 📚 the Ladders card — on / lv / opt / cur, Mom only, one targeted field per write
   "\"notebookSettings/\"+kid+\"/aboutMePath/\"+field",   // NBAMPATH (2026-12-15): 🙋 the About Me path card — on (true / removed) and step (1–6), Mom only, one targeted field per write, ?dryrun=1 inert
+  "\"notebookSettings/\"+kid+\"/unitFeed/\"+field",   // UNITFEED (2026-12-23): 📆 one new unit a week — on / lastAt / lastId / order / skip/<unit>, one targeted field per write, ?dryrun=1 inert
+  "\"notebookSettings/\"+kid+\"/unitFeed/lastAt\"",   // UNITFEED: the transaction that claims the week
+  "\"unitStudies/\"+p.id",   // UNITFEED: the create-only add of a starter unit (the 🌱 button's own step)
   "\"notebookSettings/\"+kid+\"/letterCursor\"",
   "\"notebookSettings/\"+kid+\"/mathPlay\"",   // NB_MATHPLAY_WIRE (slice 6, 2026-12-01): 🎲 Math play page switch — Mom only, one targeted value
   "\"notebookSettings/\"+kid+\"/nbFocus\"",   // NBTFOCUS (Andrew's ask 2026-12-11): 🔍 Big writing (close up) on the tablet notebook — Mom only, one targeted true / null
