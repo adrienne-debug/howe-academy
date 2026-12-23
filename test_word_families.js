@@ -8,7 +8,7 @@
 //   3. the drill card: the ending big and every word with the ending coloured; nothing else on the card draws differently
 //   4. the fixture: test_fixtures/word_families_out.js takes WORDFAMILIES out of index.html (test_drill_pause uses it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/wf_spell_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📝 WFSPELL (the spell-it side, 2026-12-23) is taken out first: test_wf_spell.js holds it
 const OLDHTML = require("./test_fixtures/word_families_out.js").out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

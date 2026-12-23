@@ -54656,8 +54656,12 @@ function nbMpLinePack(kid,stage,cards){
     // Hub join 2026-12-02 (all ask kinds on one page): the pack's numbers are "this stage" material through stage 4 (Tens); from
     // stage 5 on they count as a look back, so 80 pack numbers don't crowd the stage's own asks (number bonds) off the page.
     const ps=Math.min(Number(stage)||1,4), F=NS_SURFACE_FORMS.notebook, have=new Set(cards.map(c=>c&&(c.deck+"\u0001"+c.name)));
+    // 🔢 MFP_PV1000 2026-12-22: a pack marked mathPlayDrill (Numbers to 1,000) sends only the cards the kid's drill has started — the
+    // paper never runs ahead of the drill (Dad's rule 2026-12-18) — and they are "this stage" work at any stage.
+    const inDrill=new Set(_nsRows(((typeof masteryData!=="undefined"&&masteryData)||{})[kid]).filter(i=>i&&i.status!=="parked").map(i=>i.subject+"\u0001"+i.prompt));
     return nsExtraHas(kid,"number").filter(c=>(nsExtra(c.extra)||{}).mathPlay!==false&&c.strand&&c.forms.some(f=>F.indexOf(f)>=0)&&!have.has(c.deck+"\u0001"+c.name))
-      .map(c=>({deck:c.deck,name:c.name,family:c.family,stage:ps,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:ps===Number(stage)?"now":"back"}:{})}));
+      .filter(c=>!(nsExtra(c.extra)||{}).mathPlayDrill||inDrill.has(c.deck+"\u0001"+c.name))
+      .map(c=>{ const cs=(nsExtra(c.extra)||{}).mathPlayDrill?(Number(stage)||ps):ps; return {deck:c.deck,name:c.name,family:c.family,stage:cs,strand:c.strand,forms:c.forms.slice(),...(like.when?{when:cs===Number(stage)?"now":"back"}:{})}; });
   }catch(e){ return []; }
 }
 // NB_MP_LINE_WIRE_END
@@ -59596,7 +59600,7 @@ function wfWords(name){ const r=String(name||"").replace(/ family$/,"");
   return null; }
 function _wfDecks(){ const cards=[]; let o=0;
   WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>rs.forEach(([rime])=>cards.push({name:rime+" family",family:fam,stage:st.n,order:++o}))));
-  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }]; }
+  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }].concat(typeof _wfSpellDecks==="function"?_wfSpellDecks():[]); }   // 📝 WFSPELL: + the Spelling deck
 // The drill's big card: the ending big, then its words to read, the ending in the same colour in each.
 function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0][1];
   if(typeof _lpEnsureFont==="function") _lpEnsureFont();
@@ -59605,6 +59609,42 @@ function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0
     '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:14px">'+
     w.map(([o,x])=>'<span style="'+F+'font-size:52px;line-height:1.1;color:#1f2937">'+o+'<span style="color:#c2410c">'+x+'</span></span>').join("")+'</div></div>'; }
 // WORDFAMILIES_END
+// WFSPELL_START — 📝 the spell-it side of the Word Families Path (Andrew's go 2026-12-23, "go on all", on the 1st–2nd readiness list:
+// "Extend … Word Families (spelling)" and "Move … loose drills into units: … spelling"; the gap named 12/21: "spelling without
+// owning All About Spelling"). The path gets a second deck, the app's own "Spelling" deck (the word is SAID, never shown; the kid
+// writes or spells it), one card per word, each under the same family and stage as the ending it is read with — so the words a kid
+// spells are the words of the families they are reading (his rule 2026-12-18: what a kid learns comes from a unit that is on).
+//   · A SIDE deck (side:true): reading sets the pace. Its cards don't hold a stage back (unitStageStatus) and "knows through"
+//     never marks them known (_ustApply) — a child reads a family before they can spell it. Each new stage adds its words to the
+//     kid's list after what is there, so spelling follows in the path's order, a few new words at a time, never ahead of reading.
+//   · WF_SPELL: ending → the words to spell, mostly the reading card's own words. WF_SPELL_MORE: words with the same sound whose
+//     ending has no family card (cup, home, tree), under the family group they sit with. Every word of the built-in 79-word
+//     Spelling list is here, so a kid who has that deck keeps every card: same deck name + same word = the same card.
+//   · The hook-up row for that kid is in UA_ATTACH (UNITATTACH): no card is written, progress and due days stay.
+// Paper: the notebook's My Words page already prints the Spelling deck's learning and missed words (notebooks.js LU_WORDS).
+// More: NOTES_app_blocks.md § WFSPELL.
+const WF_SPELL={
+  at:"cat hat bat sat mat rat", ap:"cap map tap nap", it:"hit sit bit fit", in:"pin tin fin win", ig:"big dig pig wig", ip:"dip lip rip tip",
+  ot:"hot pot not dot", op:"hop mop top pop", og:"dog log fog jog", et:"pet set wet net", en:"hen pen ten men", ed:"bed red led fed",
+  ug:"bug rug hug mug", un:"bun fun run", ut:"cut nut hut",
+  am:"ham jam ram yam", an:"pan can fan man van ran", ag:"bag rag tag wag", ack:"back pack sack tack", eck:"deck neck peck",
+  ick:"kick lick pick sick", ock:"lock rock sock dock", uck:"duck luck tuck",
+  ell:"bell fell well", ill:"hill fill pill will", all:"ball call fall tall", uff:"cuff puff huff", ang:"bang hang sang rang",
+  ing:"king ring sing wing", ong:"long song gong", ung:"hung lung sung", ank:"bank tank sank", ink:"pink sink wink link", unk:"bunk junk dunk",
+  ake:"cake lake make take bake", ate:"gate late date", ame:"name game came same", ide:"ride hide side wide", ine:"fine line mine pine",
+  ike:"like bike hike", ope:"hope rope", ole:"hole mole pole", one:"bone cone tone", ule:"rule mule", ute:"cute mute",
+  ain:"rain pain gain", ay:"play day say way may pay", eep:"keep sleep beep jeep", eat:"eat heat seat", ight:"light night fight",
+  oat:"boat coat goat", ow:"low row snow", ew:"new few dew", oil:"boil coil foil soil", oy:"boy joy toy", out:"pout shout scout",
+  own:"down gown town", aw:"jaw law paw saw", ook:"book cook hook look" };
+const WF_SPELL_MORE={ "-ug -un -ut":"cup pup", "-ide -ine -ike":"time", "-ope -ole -one":"home", "-ule -ute":"huge", "-ain -ay":"mail",
+  "-eep -eat":"tree free feet green sea read", "-ight -oat":"road", "-ow -ew":"blue" };
+function wfSpellWords(rime){ const w=WF_SPELL[String(rime||"").replace(/^-/,"").replace(/ family$/,"")]; return w?w.split(" "):[]; }
+function _wfSpellDecks(){ const cards=[]; let o=0;
+  WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>{ rs.forEach(([rime])=>wfSpellWords(rime).forEach(w=>cards.push({name:w,family:fam,stage:st.n,order:++o})));
+    (WF_SPELL_MORE[fam]||"").split(" ").filter(Boolean).forEach(w=>cards.push({name:w,family:fam,stage:st.n,order:++o})); }));
+  return [{ key:"Spelling", mode:"spell", introCap:3, groupBy:"family", side:true, cards }]; }
+function ustSide(u,dk){ const d=((u&&u.decks)||[]).find(x=>x&&x.key===dk); return !!(d&&d.side); }   // a side deck follows the stage; it never sets its pace
+// WFSPELL_END
 // 📋 STARTER_HOWTO (her note 2026-10-04: "counting will need the instructions on the drill") — every starter deck
 // comes with its How-to: main = Mom's note, kid = the short line on the kid's card. Filled in when a kid joins the
 // stage that brings the deck, only if the deck has no note yet (Mom's own words are never replaced).
@@ -60297,6 +60337,7 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
+  word_families_path:{ lucy:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true,needDeck:"Spelling"} },   // 📝 WFSPELL (Andrew's go 2026-12-23): her Spelling deck becomes the path's spell-it side. Stage 1, so no family's words are passed over; her cards from later stages stay (keepLater), and words Mom added that aren't path words stay too (strayOk)
   letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
   colors_path:{ julian:{stage:3,fill:true,backs:true,newDeckStyle:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names) · COLORSMIXFIRST (his yes 2026-12-18, after the research answer: he starts at Mixing, not Light & dark — white and black bring light and dark along; backs + newDeckStyle so his new Color Mixing deck flips to its answers)
   animals_path:{ julian:{stage:2,fill:true} } };   // ANIMALSPATH (2026-12-18: he has all 17 animal names as cards → More animals)
@@ -60313,6 +60354,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
   const cards=_ustCards(u,spec.stage); if(!cards.length){ P.why=spec.noCards||("Stage "+spec.stage+" has no cards."); return P; }
   const dks=[]; cards.forEach(c=>{ if(dks.indexOf(c._dk)<0) dks.push(c._dk); });
   const deckOf={}; (u.decks||[]).forEach(d=>{ if(d&&d.key) deckOf[d.key]=d; });
+  if(spec.needDeck&&dks.indexOf(spec.needDeck)<0){ P.why="First tap \uFF0B Add the new cards on this unit \u2014 the "+spec.needDeck+" words come with it. Then hook up "+name+"."; return P; }   // 📝 WFSPELL: a copy added before the Spelling deck existed
   if(dks.some(k=>deckOf[k]&&(deckOf[k].bankOnly||deckOf[k].defsOnBank))){ P.why="This unit keeps its words in the bank with their backs — it hooks up through its own step."; return P; }
   let items=masteryData[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
   const pk=(d,n)=>d+"\u0001"+n;
@@ -60407,6 +60449,7 @@ function uaAttachHtml(u,kid,esc,btn){
   if(typeof _dryRun==="function"&&_dryRun()) h+='<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run — Yes writes nothing.</div>';
   return h;
 }
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Spelling={main:"Tap \u{1F50A} to hear the word; they write it or spell it out loud, then you check it together. The words come by family: once cat is easy, hat and sat use the same ending. Missed? Say the sounds slowly together and try again tomorrow.",kid:"Listen to the word, then spell it!"};   // 📝 WFSPELL: the Spelling deck’s How-to (only for a kid whose deck has no note yet)
 // UNITATTACH_END
 // SYLLABLES_START — ✂️ Syllable Types Path: the six kinds of syllable, so a reader can split a long word and know each part's
 // vowel sound. Andrew's pick 2026-12-13, after letter teams, word families and blends: "i think syllable types is a hole … but
@@ -60633,9 +60676,9 @@ const STARTER_UNITS={
     desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill. Then shape parts (sides, corners, equal parts, prisms) and lines & angles (rays, parallel and perpendicular lines, angles, triangle kinds, symmetry) for the grades after.",   // SHAPESUP
     stages:SP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_spDecks() }),
-  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:1,   // 🏠 WORDFAMILIES
+  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:2,   // 🏠 WORDFAMILIES · 📝 WFSPELL: 2 = the Spelling deck (＋ Add the new cards)
     title:"Word Families Path", emoji:"\u{1F3E0}", nbInsert:false,
-    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.",
+    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word. Spelling comes with it: the same families’ words are said out loud for the kid to spell, a few new ones at a time, always behind the reading.",
     stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_wfDecks() }),
   colors_path:()=>({ id:"colors_path", starter:"colors_path", starterVer:1,   // 🎨 COLORSPATH
@@ -62379,7 +62422,7 @@ function _ustApply(u,kid,stageN,knows,subject,mapId){
     const fi=fams.indexOf(c.family);
     const base={id:mkId(c.name),subject:dk,type:dk.toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1};
     if(c.def!=null) base.answer=String(c.def);   // Numbers/Counting: no back — the kid says it
-    if(fi<=kIdx){  // already known → review on the ladder
+    if(fi<=kIdx&&!d.side){  // already known → review on the ladder (📝 WFSPELL: a side deck's cards always start as learning)
       const wk=!u.cardLessons&&(_ustFamNum(c)||0)>=wFrom;   // 📘 AAS: known cards start bi-weekly
       items.push(Object.assign(base,{status:"active",placed:true,tier:wk?"weekly":"bi_weekly",tally_dots:5,next_due:((typeof mastGetPrintNum==="function")?mastGetPrintNum(kid):1)+1+(wk?(nW++%7):(nB++%14))}));
       haveItem.add(pk(dk,c.name));
@@ -62462,7 +62505,7 @@ function unitStageStatus(u,kid){
   const ks=((u.kidStage||{})[kid])||null; if(!ks) return null;
   const items=Array.isArray(masteryData[kid])?masteryData[kid]:Object.values(masteryData[kid]||{});
   const by={}; items.forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
-  const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly); let on=0,learn=0,fam="";   // 📘 held words don't count
+  const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly&&!(typeof ustSide==="function"&&ustSide(u,c._dk))); let on=0,learn=0,fam="";   // 📘 held words don't count · 📝 WFSPELL: nor does a side deck
   cards.forEach(c=>{ const it=by[c._dk+"\u0001"+c.name]; if(!it) return; if(it.status==="introduction"){ learn++; if(!fam) fam=c.family; } else if(it.status!=="parked") on++; });
   let next=_ustStagesWithCards(u).find(s=>s.n>ks.stage)||null;
   if(typeof rbNextOnTrack==="function") next=rbNextOnTrack(u,ks,next,kid);   // ✎ ROUTEBUILD: a kid with a custom path — ➡ goes to the next piece on the first track (no route → unchanged)
@@ -62646,14 +62689,14 @@ function _unitStageRowsHtml(u,roster){
 // (STARTERUP never rewrites a card). nsKidArea(kid,area) answers only from the unit's kid row — a kid's level has ONE home.
 // More: NOTES_notebook_hub_blocks.md § NSSOURCE.
 const NS_STRANDS={ count:"Counting words", howmany:"How many", quicklook:"Quick look", numerals:"Numerals", compare:"Compare",
-  partwhole:"Parts and wholes", placevalue:"Tens and ones", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
+  partwhole:"Parts and wholes", placevalue:"Tens and ones", bignum:"Skip counting, comparing and hundreds", facts:"Facts (+ − × ÷)", fractions:"Fractions, decimals and percents",
   beyond:"Squares, powers, primes and signs", measure:"Units of measure" };
 const NS_SURFACE_FORMS={ drill:["say"], notebook:["make","place","explain"], games:["choose","match","order","sort"], sprint:["speed"] };
 // Her "Yes, keep them" 2026-11-30 (number sense slice 3, step 4): Counting words and Facts are also choose skills — the
 // choosing games (Which one?, Whack-a-mole, Bingo, True / Not true) pick the answer from a few, a form the drill doesn't use.
 const NS_STRAND_FORMS={ count:["say","place","choose","order","speed"], howmany:["say","make","match","speed"], quicklook:["say","make","match","sort"],
   numerals:["say","make","place","choose","match","order","speed"], compare:["say","place","choose","sort"],
-  partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"],
+  partwhole:["say","make","explain","match","sort","speed"], placevalue:["say","make","place","explain","match","speed"], bignum:["say","make","place","explain","match","speed"],   // 🔢 MFP_PV1000: the Numbers to 1,000 pack, the same forms as tens and ones
   facts:["say","make","place","choose","match","speed"], fractions:["say","place","match"], beyond:["say","make","place","explain","match","speed"], measure:["say","make","match"] };   // NB_MP_BEYOND (2026-12-18): the notebook forms, so the stage 8 squares / primes / powers / signs / units cards reach the Math play page
 const NS_AREAS={
   number:{ unit:"math_fluency_path", label:"Numbers",
@@ -62663,6 +62706,7 @@ const NS_AREAS={
       if(dk==="Numbers") return "numerals";
       if(dk==="Counting") return fam==="Count by 10s"?"count":"howmany";
       if(dk==="Tens and Ones") return "placevalue";   // 🔟 MFP_TENSONES 2026-12-01: the Tens and ones pack's deck (its cards live in the code)
+      if(dk==="Place Value") return "bignum";   // 🔢 MFP_PV1000 2026-12-22: the Numbers to 1,000 pack's deck (its cards live in the code)
       if(dk==="Number Sense"){ if(/^One (more|less)\b/.test(fam)||fam==="Count by 10s") return "count"; if(fam==="Bigger") return "compare";
         if(fam==="Teen numbers") return "placevalue"; if(/^(Make \d+|Partners of \d+)$/.test(fam)) return "partwhole"; return null; }
       if(dk==="Math Facts"){ if(/^(\+ −|× ÷) · /.test(fam)) return "facts";
@@ -62709,7 +62753,10 @@ const NS_EXTRAS=[
     here:()=>typeof _mfpQlCards==="function" },
   { id:"tensones", area:"number", emoji:"\u{1F51F}", get label(){ return MFP_TO_LABEL; }, get deck(){ return MFP_TO_DECK; }, cards:()=>_mfpToCards(),
     strand:"placevalue", withStage:4, get from(){ return MFP_TO_FROM; }, readyAt:null, add:"mfpToAdd", roll:true, mathPlay:true,
-    learnWords:a=>"learning: "+a.join(", "), here:()=>typeof _mfpToCards==="function" } ];
+    learnWords:a=>"learning: "+a.join(", "), here:()=>typeof _mfpToCards==="function" },
+  { id:"pv1000", area:"number", emoji:"\u{1F522}", get label(){ return MFP_PV_LABEL; }, get deck(){ return MFP_PV_DECK; }, cards:()=>_mfpPvCards(),
+    strand:"bignum", withStage:6, get from(){ return MFP_PV_FROM; }, readyAt:null, add:"mfpPvAdd", roll:true, mathPlay:true, mathPlayDrill:true,
+    learnWords:a=>"learning: "+a.join(" · "), here:()=>typeof _mfpPvCards==="function" } ];
 // The extras of an area whose block is in this copy of the code (none → [], so every reader adds nothing), and one by id.
 function nsExtras(area){ return NS_EXTRAS.filter(X=>X.area===area&&X.here()); }
 function nsExtra(id){ const X=NS_EXTRAS.find(x=>x.id===id); return X&&X.here()?X:null; }
@@ -63113,6 +63160,116 @@ function mfpToAdd(unitId,kid){
 // The kid row's line, drawn by the one list of extras (NSEXTRAS) — the same line, byte for byte.
 function mfpToRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("tensones",u,k,esc,btn):""; }
 // MFP_TENSONES_END
+// MFP_PV1000_START — 🔢 Numbers to 1,000, an EXTRA PACK beside the stage on the 🧮 Math Fluency Path (ready-check for a new 1st / 2nd
+// grade family, list item 6 "Extend … Math Fluency (place value to 1,000)"; Dad's words 2026-12-22: "go on all"). 34 flip cards in six
+// sets: count by 2s, count by 5s, 10 more / 10 less, even or odd, bigger or smaller (two-digit), hundreds to 1,000. Offered from stage 5.
+// Cards live HERE, never on the unit; the tap writes only that kid's Mastery (one update); nothing on load. Strand bignum (games:
+// Match / Memory / Beat). The notebook half is notebooks.js NB_MP_PV. More: NOTES_notebook_hub_blocks.md § MFP_PV1000.
+const MFP_PV_LABEL="Numbers to 1,000", MFP_PV_DECK="Place Value", MFP_PV_FROM=5, MFP_PV_A="#2563eb", MFP_PV_B="#ea580c", MFP_PV_C="#16a34a";
+// [family, [card name, back]], in learning order.
+const MFP_PV_FAM=[
+  ["Count by 2s",[["2, 4, 6, __","8"],["8, 10, 12, __","14"],["12, 14, 16, __","18"],["22, 24, 26, __","28"]]],
+  ["Count by 5s",[["5, 10, 15, __","20"],["20, 25, 30, __","35"],["35, 40, 45, __","50"],["65, 70, 75, __","80"]]],
+  ["10 more, 10 less",[["10 more than 34","44"],["10 less than 52","42"],["10 more than 67","77"],["10 less than 80","70"],["10 more than 89","99"],["10 less than 100","90"]]],
+  ["Even or odd",[["6: even or odd?","even"],["7: even or odd?","odd"],["11: even or odd?","odd"],["14: even or odd?","even"],["25: even or odd?","odd"],["40: even or odd?","even"]]],
+  ["Bigger or smaller",[["47 or 74: which is bigger?","74"],["39 or 41: which is bigger?","41"],["62 or 26: which is smaller?","26"],["58 or 85: which is bigger?","85"],["90 or 89: which is smaller?","89"],["36 or 63: which is smaller?","36"]]],
+  ["Hundreds",[["10 tens","100"],["3 hundreds, 4 tens and 5 ones","345"],["345: how many hundreds?","3 hundreds"],["2 hundreds, 0 tens and 6 ones","206"],["5 hundreds, 7 tens and 0 ones","570"],["829: how many hundreds?","8 hundreds"],["9 hundreds, 9 tens and 9 ones","999"],["10 hundreds","1,000"]]] ];
+function _mfpPvCards(){ const out=[]; MFP_PV_FAM.forEach(([fam,list])=>list.forEach(([name,def])=>out.push({name,def,family:fam}))); return out; }
+function mpvIs(it){ return !!(it&&it.subject===MFP_PV_DECK); }
+// A card's name → what it asks: {seq:[a,b,c]} · {ml:"more"|"less",n} · {eo:n} · {a,b,want} · {h,t,o} · {n} (how many hundreds) ·
+// {tens:10} · {hund:10} · anything else → null.
+function mpvParse(p){ p=String(p==null?"":p).trim(); let m;
+  if((m=/^(\d+), (\d+), (\d+), __$/.exec(p))) return {seq:[+m[1],+m[2],+m[3]]};
+  if((m=/^10 (more|less) than (\d+)$/.exec(p))) return {ml:m[1],n:+m[2]};
+  if((m=/^(\d+): even or odd\?$/.exec(p))) return {eo:+m[1]};
+  if((m=/^(\d+) or (\d+): which is (bigger|smaller)\?$/.exec(p))) return {a:+m[1],b:+m[2],want:m[3]};
+  if((m=/^(\d) hundreds?, (\d) tens? and (\d) ones?$/.exec(p))) return {h:+m[1],t:+m[2],o:+m[3]};
+  if((m=/^(\d{3}): how many hundreds\?$/.exec(p))) return {n:+m[1]};
+  if(p==="10 tens") return {tens:10}; if(p==="10 hundreds") return {hund:10};
+  return null; }
+// The picture: h hundred-squares (green, ten by ten), t ten-sticks (blue) and o dots (orange) — an inline SVG, never a numeral.
+function mpvSvg(h,t,o,px){
+  h=+h; t=+t; o=+o; if(!(h>=0&&h<=10&&t>=0&&t<=10&&o>=0&&o<=9)||!(h+t+o)) return "";
+  const el=[], F=100, G=10, SW=10, per=h>5?5:Math.max(h,1), rows=h>5?2:1, H=rows*F+(rows-1)*G;
+  for(let i=0;i<h;i++){ const x=2+(i%per)*(F+G), y=2+Math.floor(i/per)*(F+G);
+    el.push('<rect x="'+x+'" y="'+y+'" width="'+F+'" height="'+F+'" rx="4" fill="'+MFP_PV_C+'" stroke="#14532d" stroke-width="2"/>');
+    for(let c=1;c<10;c++) el.push('<path d="M'+(x+c*10)+' '+y+'v'+F+'M'+x+' '+(y+c*10)+'h'+F+'" stroke="#bbf7d0" stroke-width="1" fill="none"/>'); }
+  let x0=h?2+per*(F+G)+6:2;
+  for(let i=0;i<t;i++){ const x=x0+i*(SW+7);
+    el.push('<rect x="'+x+'" y="2" width="'+SW+'" height="'+F+'" rx="2" fill="'+MFP_PV_A+'" stroke="#1e3a8a" stroke-width="1.5"/>');
+    for(let c=1;c<10;c++) el.push('<line x1="'+x+'" y1="'+(2+c*10)+'" x2="'+(x+SW)+'" y2="'+(2+c*10)+'" stroke="#bfdbfe" stroke-width="1"/>'); }
+  if(t) x0+=t*(SW+7)+6;
+  for(let j=0;j<o;j++) el.push('<circle cx="'+(x0+7+Math.floor(j/5)*17)+'" cy="'+(2+F-7-(j%5)*17)+'" r="6" fill="'+MFP_PV_B+'"/>');
+  if(o) x0+=(o>5?31:14)+2;
+  const w=Math.max(x0,4), hh=H+4, s=Math.min((px||240)/w,0.7*(px||240)/hh), W=Math.round(w*s), HH=Math.round(hh*s);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+hh+'" width="'+W+'" height="'+HH+'" style="max-width:100%;height:auto;display:block;margin:0 auto;pointer-events:none" aria-hidden="true">'+el.join("")+'</svg>';
+}
+// The drill card's front picture: the blocks for a hundreds card ("3 hundreds, 4 tens and 5 ones", "10 tens", "10 hundreds"); the
+// other cards are read as they are written (no picture).
+function mpvVis(it,box){ if(!mpvIs(it)) return ""; const P=mpvParse(it.prompt); if(!P) return "";
+  if(P.h!=null) return mpvSvg(P.h,P.t,P.o,box||240);
+  if(P.tens) return mpvSvg(0,10,0,box||240); if(P.hund) return mpvSvg(10,0,0,box||240);
+  return ""; }
+// ── The pack on the kid's row (built like the sibling packs beside it). ──
+const _mpvRows=x=>Array.isArray(x)?x:Object.values(x||{});
+const _mpvNext=x=>Array.isArray(x)?x.length:Object.keys(x||{}).filter(k=>/^\d+$/.test(k)).reduce((m,k)=>Math.max(m,+k+1),0);
+function _mfpPvGrown(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+function _mfpPvStage(u,kid){ if(!(u&&(u.id==="math_fluency_path"||u.starter==="math_fluency_path")&&kid&&((u.enrolled||{})[kid]))) return 0;
+  return Number(((u.kidStage||{})[kid]||{}).stage)||0; }   // 0 = not on the path's roll
+const MFP_PV_HOW={main:"Numbers to 1,000: read the card out loud, your child says the answer, then flip to check. “2, 4, 6, __” — say the next number. “10 more than 34” — say it without counting by ones. “7: even or odd?” — odd numbers have one left over when you pair them up. “47 or 74: which is bigger?” — look at the tens first. “3 hundreds, 4 tens and 5 ones” — say the number (three hundred forty-five).",
+  kid:"Say the answer out loud, then flip!"};
+// {total, missing (not in the kid's Place Value list and no card), on (on the ladder), learn (names being learned)}
+function mfpPvStatus(kid){
+  const items=_mpvRows(masteryData[kid]).filter(Boolean), cards=_mfpPvCards();
+  const have=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_PV_DECK]||[]).map(String)), by={};
+  items.forEach(i=>{ if(i.subject===MFP_PV_DECK) by[String(i.prompt)]=i; });
+  const missing=[], learn=[]; let on=0;
+  cards.forEach(c=>{ const it=by[c.name]; if(!have.has(c.name)&&!it) missing.push(c.name);
+    if(it){ if(it.status==="introduction") learn.push(c.name); else if(it.status!=="parked") on++; } });
+  return {total:cards.length,missing,on,learn};
+}
+// What the tap writes: {paths:{<path under mastery/>: value}, items, bank, set} — nothing written here.
+function mfpPvPlan(kid){
+  const rawI=masteryData[kid], rawB=masteryData[kid+"_custom_items"], items=_mpvRows(rawI), st=masteryData[kid+"_settings"]||{};
+  const paths={}, newItems=[], newBank=[], defs={}; let nI=_mpvNext(rawI), nB=_mpvNext(rawB);
+  const full=new Set(((typeof mastFullBank==="function"?(mastFullBank(kid)||{}):{})[MFP_PV_DECK]||[]).map(String));
+  const haveItem=new Set(items.filter(i=>i&&i.subject===MFP_PV_DECK).map(i=>String(i.prompt))), ids=new Set(items.map(i=>i&&i.id));
+  const mkId=n=>{ const b=kid.slice(0,3)+"_pv_"+(n+1); let id=b,k=2; while(ids.has(id)) id=b+"_"+(k++); ids.add(id); return id; };
+  const cap=(typeof mastIntroMaxFor==="function")?mastIntroMaxFor(MFP_PV_DECK,{cat_intro_max:st.cat_intro_max,max_intro_per_cat:(st.max_intro_per_cat!=null?st.max_intro_per_cat:3)}):3;
+  let learning=items.filter(i=>i&&i.subject===MFP_PV_DECK&&i.status==="introduction").length;
+  const key=n=>(typeof haKey==="function")?haKey(n):n;
+  _mfpPvCards().forEach((c,n)=>{
+    if(!full.has(c.name)){ const be={cat:MFP_PV_DECK,name:c.name}; paths[kid+"_custom_items/"+(nB++)]=be; newBank.push(be); full.add(c.name); }
+    if((st.definitions||{})[c.name]==null&&defs[c.name]==null){ paths[kid+"_settings/definitions/"+key(c.name)]=c.def; defs[c.name]=c.def; }   // the back (a back already saved is kept)
+    if(haveItem.has(c.name)||learning>=cap) return;
+    const it={id:mkId(n),subject:MFP_PV_DECK,type:MFP_PV_DECK.toLowerCase(),prompt:c.name,answer:c.def,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1,status:"introduction",tier:"daily",tally_dots:0};
+    paths[kid+"/"+(nI++)]=it; newItems.push(it); haveItem.add(c.name); learning++;
+  });
+  const set={};
+  if(!(st.cat_modes||{})[MFP_PV_DECK]){ paths[kid+"_settings/cat_modes/"+MFP_PV_DECK]="flip"; set.mode=true; }
+  if(!(st.cat_instructions||{})[MFP_PV_DECK]&&!(st.cat_instructions_kid||{})[MFP_PV_DECK]){ paths[kid+"_settings/cat_instructions/"+MFP_PV_DECK]=MFP_PV_HOW.main; paths[kid+"_settings/cat_instructions_kid/"+MFP_PV_DECK]=MFP_PV_HOW.kid; set.how=true; }
+  return {paths,items:newItems,bank:newBank,defs,set};
+}
+function mfpPvAdd(unitId,kid){
+  if(!_mfpPvGrown()) return; const u=(typeof unitStudies!=="undefined"&&unitStudies||{})[unitId];
+  if(_mfpPvStage(u,kid)<MFP_PV_FROM) return;   // a kid on the path at stage 5 or later
+  const S=mfpPvStatus(kid); if(!S.missing.length) return;
+  const ks=u.kidStage[kid], sl=((typeof _ustStageDef==="function"&&_ustStageDef(u,ks.stage))||{}).label||("Stage "+ks.stage), K=cap(kid);
+  if(typeof confirm==="function"&&!confirm("Add "+MFP_PV_LABEL+" for "+K+"? "+S.missing.length+" flip cards go in a new "+MFP_PV_DECK+" deck: count by 2s and 5s, 10 more and 10 less, even or odd, bigger or smaller, then hundreds up to 1,000. "+K+" says the answer, then flips to check. They start as learning spots open. "+K+" stays on "+sl+".")) return;
+  const P=mfpPvPlan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=key=>{ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={});
+  if(Object.keys(P.defs).length){ st.definitions=st.definitions||{}; Object.assign(st.definitions,P.defs); }
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes[MFP_PV_DECK]="flip"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions[MFP_PV_DECK]=MFP_PV_HOW.main; st.cat_instructions_kid[MFP_PV_DECK]=MFP_PV_HOW.kid; }
+  if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  const el=document.getElementById("content"); if(el) renderUnits(el);
+}
+// The kid row's line, drawn by the one list of extras (NSEXTRAS).
+function mfpPvRowHtml(u,k,esc,btn){ return (typeof nsExtraRowHtml==="function")?nsExtraRowHtml("pv1000",u,k,esc,btn):""; }
+// MFP_PV1000_END
 // RACEBOARDBTN_START — 🎲 Race to 100 — the door to the printed race board game (slice 11 of PLAN_number_sense_2026-11-25.md,
 // print half; her words 2026-12-01: "… number lines and the race board"). One home: each kid's row on the 🧮 Math Fluency Path,
 // every kid on the roster, on the path or not. Grown-ups only (momHere() or Dad's own link — the NUMCHECKBTN rule). Writes
@@ -95464,6 +95621,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Clock"&&typeof clkVis==="function") bigVis=clkVis(it.prompt)||"";   // 🕐 CLOCKPATH: the clock face (never the time)
     if(!bigVis&&(cat==="Measuring"||cat==="Graphs")&&typeof meaVis==="function") bigVis=meaVis(it.prompt)||"";   // 📏 MEASUREPATH: the card's picture (never its answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
+    if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
     if(!bigVis&&(cat==="Lowercase"||cat==="Letter Sounds"||cat==="Letter Teams")&&typeof mastLetterVis==="function") bigVis=mastLetterVis(it.prompt,cat);   // LETTERS_PATH: HWT one-story a/g · LETTERTEAMS
     if(!bigVis&&cat==="Word Families"&&typeof wfVis==="function") bigVis=wfVis(it.prompt);   // 🏠 WORDFAMILIES: the ending and its words
@@ -95504,7 +95662,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too
+    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

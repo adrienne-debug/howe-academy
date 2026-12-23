@@ -103,19 +103,23 @@ const B = "(a,b,c)=>'background:'+a+';color:'+b+';border:1px solid '+c";
 // ── 1 · the list ──
 console.log("\n── the list ──");
 const L = JSON.parse(q(NEW, "NS_EXTRAS.map(X=>({id:X.id,area:X.area,emoji:X.emoji,label:X.label,deck:X.deck,n:X.cards().length,strand:X.strand,withStage:X.withStage,from:X.from,ready:X.readyAt?X.readyAt():null,add:X.add,roll:X.roll,addFn:typeof globalThis[X.add]}))"));
-ok("three rows, in the row's order: Numbers 21–100, Quick Look, Tens and ones", J(L.map(x => x.id)) === J(["num100", "quicklook", "tensones"]));
+ok("four rows, in the row's order: Numbers 21–100, Quick Look, Tens and ones, Numbers to 1,000 (🔢 MFP_PV1000 2026-12-22)", J(L.map(x => x.id)) === J(["num100", "quicklook", "tensones", "pv1000"]));
 ok("each row's label, deck and tap are its pack's own (MFP_NUM100_LABEL / \"Numbers\" / mfpNum100Add …)", q(NEW, "[NS_EXTRAS[0].label===MFP_NUM100_LABEL,NS_EXTRAS[1].label===MFP_QL_LABEL,NS_EXTRAS[1].deck===MFP_QL_DECK,NS_EXTRAS[2].label===MFP_TO_LABEL,NS_EXTRAS[2].deck===MFP_TO_DECK,NS_EXTRAS[2].from===MFP_TO_FROM]") === J([true, true, true, true, true, true])
-  && L[0].deck === "Numbers" && L.every(x => x.addFn === "function") && J(L.map(x => x.add)) === J(["mfpNum100Add", "mfpQlAdd", "mfpToAdd"]));
-ok("each row's cards ARE its pack's own card function's (80, 20, 22)", q(NEW, "[J(NS_EXTRAS[0].cards())===J(_mfpNum100Cards()),J(NS_EXTRAS[1].cards())===J(_mfpQlCards()),J(NS_EXTRAS[2].cards())===J(_mfpToCards())]".replace(/J\(/g, "JSON.stringify(")) === J([true, true, true]) && J(L.map(x => x.n)) === J([80, 20, 22]));
-ok("strands numerals / quicklook / placevalue — and the one source's rule tags EVERY card of each pack with that strand",
-  J(L.map(x => x.strand)) === J(["numerals", "quicklook", "placevalue"]) && q(NEW, "NS_EXTRAS.every(X=>X.cards().every(c=>(nsCardTags(X.area,X.deck,c)||{}).strand===X.strand))") === "true");
-ok("offered from: 21–100 and Quick Look any stage (null), Tens and ones stage 4; goes with: 4, 1, 4", J(L.map(x => x.from)) === J([null, null, 4]) && J(L.map(x => x.withStage)) === J([4, 1, 4]));
+  && L[0].deck === "Numbers" && L.every(x => x.addFn === "function") && J(L.map(x => x.add)) === J(["mfpNum100Add", "mfpQlAdd", "mfpToAdd", "mfpPvAdd"]));
+ok("each row's cards ARE its pack's own card function's (80, 20, 22, 34)", q(NEW, "[J(NS_EXTRAS[0].cards())===J(_mfpNum100Cards()),J(NS_EXTRAS[1].cards())===J(_mfpQlCards()),J(NS_EXTRAS[2].cards())===J(_mfpToCards())]".replace(/J\(/g, "JSON.stringify(")) === J([true, true, true]) && q(NEW, "JSON.stringify(NS_EXTRAS[3].cards())===JSON.stringify(_mfpPvCards())") === "true" && J(L.map(x => x.n)) === J([80, 20, 22, 34]));
+ok("strands numerals / quicklook / placevalue / bignum — and the one source's rule tags EVERY card of each pack with that strand",
+  J(L.map(x => x.strand)) === J(["numerals", "quicklook", "placevalue", "bignum"]) && q(NEW, "NS_EXTRAS.every(X=>X.cards().every(c=>(nsCardTags(X.area,X.deck,c)||{}).strand===X.strand))") === "true");
+ok("offered from: 21–100 and Quick Look any stage (null), Tens and ones stage 4, Numbers to 1,000 stage 5; goes with: 4, 1, 4, 6", J(L.map(x => x.from)) === J([null, null, 4, 5]) && J(L.map(x => x.withStage)) === J([4, 1, 4, 6]));
 ok("ready at (§7): 21–100 names the tens 30–100 and 21–29 (17 cards, in the pack's counting order); the others have none (every card)",
   J(L[0].ready) === J(["21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "40", "50", "60", "70", "80", "90", "100"]) && L[1].ready === null && L[2].ready === null);
-ok("nsExtras(area): the three for numbers, none for shapes; nsExtra(id) finds a row", q(NEW, "[nsExtras('number').length,nsExtras('shapes').length,nsExtra('quicklook').deck,nsExtra('nope')]") === J([3, 0, "Quick Look", null]));
+ok("nsExtras(area): the four for numbers, none for shapes; nsExtra(id) finds a row", q(NEW, "[nsExtras('number').length,nsExtras('shapes').length,nsExtra('quicklook').deck,nsExtra('nope')]") === J([4, 0, "Quick Look", null]));
 ok("a copy of the code without a pack's block → the list skips it (here() false), so no reader adds it",
-  q(NEW, "(()=>{ const f=NS_EXTRAS[1].here; NS_EXTRAS[1].here=()=>false; const r=[nsExtras('number').map(X=>X.id),nsExtrasRowHtml(unitStudies.math_fluency_path,'zoe',x=>x,(a,b,c)=>a).indexOf('Quick Look')]; NS_EXTRAS[1].here=f; return r; })()") === J([["num100", "tensones"], -1]));
+  q(NEW, "(()=>{ const f=NS_EXTRAS[1].here; NS_EXTRAS[1].here=()=>false; const r=[nsExtras('number').map(X=>X.id),nsExtrasRowHtml(unitStudies.math_fluency_path,'zoe',x=>x,(a,b,c)=>a).indexOf('Quick Look')]; NS_EXTRAS[1].here=f; return r; })()") === J([["num100", "tensones", "pv1000"], -1]));
 
+// 🔢 MFP_PV1000 2026-12-22: the fourth pack (Numbers to 1,000) joined the list after this change was made. From here on this test
+// checks what the list did to the three packs it was built for, so the fourth is switched off the list's own way (here() false =
+// "its block is not in this copy"); test_mfp_pv1000.js checks that pack on every surface.
+q(NEW, "(NS_EXTRAS[3].here=()=>false, _nsgMap=null, 1)");
 // ── 2 · one status, one "really has" ──
 console.log("\n── one status rule for every pack ──");
 const ST = { num100: "mfpNum100Status", quicklook: "mfpQlStatus", tensones: "mfpToStatus" };
@@ -209,12 +213,12 @@ ok("…before's cards come first, unchanged; what's added is only Tens and Ones 
 
 console.log("\n── each pack, seen by every reader ──");
 const seenBy = JSON.parse(q(NEW, "(()=>{ _nsgMap=null; const m=_nsgForms(nsAreaUnit('number'),'number'), nt=ntrainHeld('kai'), mp=nbMathPlayCtx('kai'), rs=routeSeeRunning(unitStudies.math_fluency_path,'kai');"
-  + " return NS_EXTRAS.map(X=>({id:X.id, games:X.cards().every(c=>!!m[X.deck+'\\u0001'+c.name]), mathplay:mp.cards.filter(c=>c.deck===X.deck&&X.cards().some(p=>p.name===c.name)).length,"
+  + " return NS_EXTRAS.filter(X=>X.here()).map(X=>({id:X.id, games:X.cards().every(c=>!!m[X.deck+'\\u0001'+c.name]), mathplay:mp.cards.filter(c=>c.deck===X.deck&&X.cards().some(p=>p.name===c.name)).length,"
   + " running:rs.pieces.some(p=>p.kind==='pack'&&p.label===X.label), row:nsExtrasRowHtml(unitStudies.math_fluency_path,'kai',x=>x,(a,b,c)=>a).indexOf(' has '+X.label)>=0,"
   + " train:X.cards().filter(c=>nt[c.name]&&X.deck==='Numbers').length })); })()"));
 ok("games' tags: every card of every pack", seenBy.every(x => x.games), seenBy);
 ok("the row: kai (all three) has a line for each", seenBy.every(x => x.row), seenBy);
-ok("Math play: kai's ctx.mathPlay carries 21–100 (80) and Tens and ones (22); Quick Look is held back by the list (mathPlay:false) → 0", J(seenBy.map(x => x.mathplay)) === J([80, 0, 22]) && q(NEW, "NS_EXTRAS.map(X=>X.mathPlay)") === J([true, false, true]), seenBy);
+ok("Math play: kai's ctx.mathPlay carries 21–100 (80) and Tens and ones (22); Quick Look is held back by the list (mathPlay:false) → 0", J(seenBy.map(x => x.mathplay)) === J([80, 0, 22]) && q(NEW, "NS_EXTRAS.filter(X=>X.here()).map(X=>X.mathPlay)") === J([true, false, true]), seenBy);
 ok("what's running: each pack is a piece when it runs (kai: all three have cards learning or waiting)", seenBy.every(x => x.running), seenBy);
 ok("Number Train: every Numbers-deck numeral pack card (21–100's 80; Quick Look and Tens and ones live in their own decks, which the train never reads)", J(seenBy.map(x => x.train)) === J([80, 0, 0]));
 
