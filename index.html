@@ -64076,7 +64076,7 @@ if(!STARTER_HOWTO["Vocabulary"]) STARTER_HOWTO["Vocabulary"]={main:"Read the wor
 // PURE (reads the loaded drills): the first stage whose words this kid holds are not all on the ladder yet — the last stage when
 // every one is. A word counts as held when it is on the kid's list or already a card; a stage the kid holds nothing of is not done.
 function looseFrontier(u,kid){
-  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length) return 1;
+  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=1); if(!sts.length) return 1;   // 🖼️ PKVOCAB: from Stage 1 up — a Pre-K–K stage in front (a number below 1) is never her place
   let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
   const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
   const full=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{};
@@ -64096,6 +64096,73 @@ function looseSpec(unitId,kid){
 UA_ATTACH.first_words={ get lucy(){ return looseSpec("first_words","lucy"); } };
 UA_ATTACH.first_vocabulary={ get lucy(){ return looseSpec("first_vocabulary","lucy"); } };
 // LOOSEDECKS_END
+// PKVOCAB_START — 🖼️ First Vocabulary gets a Pre-K and kindergarten level (Dad 2026-12-23, of the new units: "should any of these
+// have a prek and kindergarden level" … "and coordinating notebook pages go"; his rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). Four easier stages IN FRONT of the unit's three, for a child who cannot read yet: opposites,
+// where words, feelings and doing words — picture cards a grown-up reads out loud; the child shows or tells what the word means.
+//   · In front without moving anyone: the new stages carry numbers BELOW 1 (−4 … −1, never 0, which the app reads as "no stage").
+//     Every move in the app goes by stage number, so ➡ from −1 lands on Stage 1 (People words) with no new machinery, and a kid
+//     already on Stage 1–3 — Lucy too — keeps the same stage, cards and place: nothing of theirs is renumbered or rewritten.
+//   · Their own deck, "Picture Vocabulary" — not "Vocabulary" — so no older child's Vocabulary deck or Word meanings page ever
+//     picks these words up. Every back is 24 letters or fewer, so Fact time (FT_MIN_BACK) never reads one out as a fact.
+//   · Pictures ship on the record's visuals: an emoji, or for the where words a small drawing made here (a ball and a box).
+//   · A family that already added First Vocabulary gets the level only by Mom's "＋ Add the new stages" tap (STARTERUP;
+//     starterVer 1 → 2): it adds the four stages, the deck and its pictures to the unit and gives no kid a card.
+//   · Lucy's hook-up (LOOSEDECKS looseFrontier) looks from Stage 1 up, so it never lands her on a Pre-K–K stage.
+// The matching paper is notebooks.js NB_PICVOCAB (the weekly "Word Pictures" page). Nothing in this block writes anything. More: NOTES_app_blocks.md § PKVOCAB.
+const PICV_DECK="Picture Vocabulary";
+const PICV_STAGES=[
+  {n:-4,label:"Opposites (Pre-K\u2013K)",per:4,cards:[["big","very large, not little","\u{1F418}"],["little","very small, not big","\u{1F42D}"],["hot","very warm, like fire","\u{1F525}"],["cold","not warm, like ice","\u2744\uFE0F"],
+    ["up","toward the sky","\u2B06\uFE0F"],["down","toward the ground","\u2B07\uFE0F"],["fast","quick, not slow","\u{1F407}"],["slow","not fast, takes long","\u{1F422}"],
+    ["wet","has water on it","\u{1F4A7}"],["dry","no water on it","\u{1F3DC}\uFE0F"],["loud","a big noise","\u{1F4E2}"],["quiet","very little noise","\u{1F92B}"],
+    ["day","when the sun is out","\u2600\uFE0F"],["night","when it is dark out","\u{1F319}"],["open","not closed","\u{1F4D6}"],["closed","shut, not open","\u{1F4D5}"]]},
+  {n:-3,label:"Where words (Pre-K\u2013K)",per:4,cards:[["in","inside something"],["out","not inside"],["on","touching the top of it"],["under","below something"],
+    ["over","above, not touching"],["next to","right beside it"],["in front of","at the front of it"],["behind","at the back of it"],
+    ["top","the highest part"],["middle","the part in between"],["bottom","the lowest part"],["around","on every side of it"]]},
+  {n:-2,label:"Feelings words (Pre-K\u2013K)",per:4,cards:[["happy","feeling glad","\u{1F600}"],["sad","feeling unhappy","\u{1F622}"],["mad","feeling angry","\u{1F620}"],["scared","feeling afraid","\u{1F628}"],
+    ["surprised","did not expect it","\u{1F62E}"],["sleepy","ready to go to sleep","\u{1F634}"],["silly","funny and playful","\u{1F92A}"],["excited","can hardly wait","\u{1F929}"]]},
+  {n:-1,label:"Doing words (Pre-K\u2013K)",per:4,cards:[["jump","push off with both feet","\u{1F998}"],["hop","jump on one foot","\u{1F438}"],["march","walk with big steps","\u{1F941}"],["tiptoe","walk softly on your toes","\u{1F463}"],
+    ["clap","hit your hands together","\u{1F44F}"],["stomp","step down hard","\u{1F462}"],["wave","move your hand to say hi","\u{1F44B}"],["spin","turn around and around","\u{1F300}"]]}];
+// PURE: the drawing for a where word — a red ball and a yellow box (three blocks for top / middle / bottom) — as an SVG, "" for
+// any other word.
+function picvWhereSvg(w){
+  const box=(x,y,wd,ht,f)=>'<rect x="'+x+'" y="'+y+'" width="'+wd+'" height="'+ht+'" rx="3" fill="'+(f||"#fde68a")+'" stroke="#92400e" stroke-width="3"/>';
+  const ball=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r||12)+'" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>';
+  const ground='<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+  const stack=hi=>[0,1,2].map(i=>box(40,14+i*28,40,28,i===hi?"#ef4444":"#fde68a")).join("");
+  const D={
+    "in":'<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+ball(60,50)+box(34,58,52,40),
+    "out":'<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+box(18,58,52,40)+'<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+ball(94,84),
+    "on":box(34,52,52,46)+ball(60,38),
+    "under":'<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>'+ball(60,84),
+    "over":box(34,58,52,40)+ball(60,22)+'<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>',
+    "next to":box(16,52,52,46)+ball(88,84),
+    "in front of":box(34,36,52,50)+ball(60,84),
+    "behind":ball(88,56)+box(34,48,52,50),
+    "top":stack(0),"middle":stack(1),"bottom":stack(2),
+    "around":box(42,42,36,36)+[[60,18],[96,36],[102,74],[60,102],[18,74],[24,36]].map(p=>ball(p[0],p[1],8)).join("") };
+  if(!Object.prototype.hasOwnProperty.call(D,w)) return "";
+  const flat=/^(top|middle|bottom|around)$/.test(w);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'+(flat?"":ground)+D[w]+'</svg>';
+}
+// Called on the unit's record: the four stages ahead of the others (by number), their deck after the Vocabulary deck, and each
+// card's picture on the record's visuals. Card `order` keeps counting after the unit's own cards.
+function picvAdd(rec){
+  let o=0; (rec.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&c.order>o) o=c.order; }));
+  const cards=[]; rec.visuals=rec.visuals||{};
+  PICV_STAGES.forEach(st=>{ st.cards.forEach((c,i)=>{ const f=Math.floor(i/st.per);
+      cards.push({name:c[0],def:c[1],family:st.label+" \u00b7 "+st.cards.slice(f*st.per,f*st.per+st.per).map(x=>x[0]).join(", "),stage:st.n,order:++o});
+      const svg=c[2]?"":picvWhereSvg(c[0]); rec.visuals[PICV_DECK+"_"+c[0]]=c[2]||{svg:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),credit:""}; });
+    rec.stages.push({n:st.n,label:st.label,weeklyFrom:0}); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.decks.push({key:PICV_DECK,mode:"flip",introCap:2,groupBy:"family",cards});
+  rec.starterVer=2;
+  rec.desc+=" For Pre-K and kindergarten there are four easier stages in front: opposites (big, little), where words (in, on, under), feelings words and doing words. Those are picture cards a grown-up reads out loud, two new at a time; the child shows or tells what the word means.";
+  return rec;
+}
+{ const _picvBase=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>picvAdd(_picvBase()); }
+if(!STARTER_HOWTO[PICV_DECK]) STARTER_HOWTO[PICV_DECK]={main:"Read the word out loud and look at the picture together. They show you or tell you what it means, then you flip to check. Acting it out counts: big arms for big, a toy under a cup for under, a sad face for sad. Use the word again through the day.",kid:"Show me or tell me what it means!"};
+// PKVOCAB_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;

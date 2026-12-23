@@ -2492,3 +2492,42 @@ NB_STORYWORDS_END; index.html is not touched. Test: `test_vocab_page.js`.
   only (`band === "1-2"`; page before End of week, an answers page in the parent guide). Four hook-up lines, each names `vcw`.
 - Fixture `test_fixtures/vocab_page_out.js` (.nb only); story_words_out.nb runs it first, so every older notebook test drops it.
 - A new word list for another grade joins by adding rows to VC_WORDS (keep sentences short for that age) and widening the band.
+
+## PKVOCAB
+
+(New block, 2026-12-23.) Dad 2026-12-23, of the new units: "should any of these have a prek and kindergarden level" … "and
+coordinating notebook pages go". First Vocabulary gets four easier stages in front of its three, and a weekly notebook page.
+Test `test_pk_vocab.js`; fixture `test_fixtures/pk_vocab_out.js` (.out + .nb, controlChain "2026-12-23p"). index.html block
+right after `// LOOSEDECKS_END`; it wraps `STARTER_UNITS.first_vocabulary` (LOOSEDECKS' record is built, then `picvAdd` adds
+to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
+
+- **Stages −4 … −1** (never 0: the app reads 0 as "no stage"): Opposites (16), Where words (12), Feelings words (8), Doing
+  words (8). Every move in the app goes by stage number (`s.n > current`), so numbers below 1 put them in front with no new
+  machinery: ➡ from −1 lands on Stage 1, and a kid already on Stages 1–3 keeps stage, cards and place. The Story Words and
+  Science Starters Pre-K–K levels use the same way. The lines that print "Stage N" are not changed here ("Stage -4" reads
+  oddly; one shared follow-up after the three merge).
+- **Deck "Picture Vocabulary"** (flip, two new at a time, families of four) — not "Vocabulary", so no older child's deck or
+  Word meanings page picks the words up. Backs are 24 letters or fewer so Fact time (FT_MIN_BACK) never reads one out, and no
+  back uses its own word.
+- **Pictures** on the record's visuals: an emoji, or for the where words `picvWhereSvg(word)` (a red ball and a yellow box;
+  three blocks for top / middle / bottom) as `{svg:"data:image/svg+xml;utf8,…"}`. notebooks.js holds the same drawing function
+  (the notebook loads on its own); the test keeps the two equal.
+- **A family that already added the unit**: starterVer 1 → 2, so the row shows ＋ Add the new stages (STARTERUP). It writes the
+  deck, 44 pictures, 4 stages and the version inside the unit; no kid gets a card.
+- **Known side effect**: the Start form picks the lowest stage first, so a new kid's form opens on "−4. Opposites (Pre-K–K)"
+  until Mom picks another stage.
+- Words were chosen from what Pre-K and K standards ask for (Head Start's early learning goals for vocabulary; kindergarten
+  L.K.5: opposites, acting out verbs; K.G.1: above, below, beside, in front of, behind, next to), from memory, not a web check.
+
+## NB_PICVOCAB
+
+- The weekly **Word Pictures** page (notebooks.js, block right after NB_VOCABPAGE_END) for a child with Picture Vocabulary cards.
+  Pre-K / K notebooks only (Julian's, the picked looks, the starter daily notebook). No reading or writing by the child: a
+  grown-up reads each line. Three boxes: circle the right picture (up to 3 words; the word's picture beside another of the same
+  kind), draw it (2; a box, table or blocks to draw the ball on for where words, an empty face for feelings), show it (up to 4,
+  a star to color).
+- `picvWeek(ctx, wn)`: up to 6 of the child's own cards, up to 3 being learned first, learned ones taking turns by week; a
+  parked card is skipped; null with no cards, so every notebook prints as before. Doing words are never in "circle it".
+- `PICV_WORDS`: word → [kind, picture, the other picture, show-it line, own draw-it line]. Must hold exactly the unit's 44 words
+  (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
+- The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
