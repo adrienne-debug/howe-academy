@@ -5802,6 +5802,69 @@
     "  .as-clue { font-size:13px; font-weight:700; color:var(--ju-dark); border:1.5px solid var(--ju-light); border-radius:999px; padding:2px 9px; background:var(--ju-pale); }\n" +
     "  .as-line { flex:1 1 auto; min-height:34px; max-height:60px; border-bottom:2.5px solid var(--ju-dark); }\n";
   // NB_ANIMALSTUDY_END
+  // NBLIB_READ_START — 📖 🧩 the reading units reach paper in the 📚 1st–2nd grade notebook (Andrew 2026-12-22, "go on all" to the
+  // 12/21 readiness list, item 3: "Give letter teams, word families, blends and syllables their own notebook pages" — those units
+  // could be on and drilling and print nothing; his rule 2026-12-18: the notebook comes from the units that are on and follows
+  // the drill). A child in the 1st–2nd notebook with Letter Teams / Word Families / Blends / Syllables cards gets the Pre-K
+  // engine's own parts (NB_READPLAY rpWeek, NB_WORDWORK wwWeek: the cards being learned first, else the newest known) in the
+  // library look, two parts to a page, before End of week. Sight words are left out here: this notebook already prints them
+  // (word of the day, My Words). No such cards, or another band = null: every notebook byte for byte. Writes nothing.
+  // Test: test_nblib_read.js. More: NOTES_notebook_hub_blocks.md § NBLIB_READ.
+  var LBR_PARTS = { t: ["Letter teams", "Reading Play", "Reading play"], f: ["Word families", "Reading Play", "Reading play"], b: ["Blends", "Word Work", "Word work"], s: ["Syllables", "Word Work", "Word work"] };
+  // the engine page's own parts ('  <div class="rp-sec…' each), cut out of the page it builds (so RP_TRACEFIT has run on them)
+  function lbrSecs(fn, o, w) {
+    var h = fn(o.wn, o.weekDates || "", w, { eyebrow: "", footer: "", emoji: "" }), a = '<div class="body rp-body">\n', i = h.indexOf(a), j = h.lastIndexOf('</div>\n<div class="footer">');
+    if (i < 0 || j < i) return [];
+    return h.slice(i + a.length, j).split(/\n(?=  <div class="rp-sec)/).map(function (s) { return s.replace(/\n$/, ""); }).filter(function (s) { return s.indexOf('  <div class="rp-sec') === 0; });
+  }
+  // this week's parts for a 1st–2nd notebook, or null: { parts:[{k, html}], teams, fams, blends, syl }
+  function lbReadWeek(ctx, band, o) {
+    if (band !== "1-2" || typeof rpWeek !== "function" || typeof wwWeek !== "function") return null;
+    var r = rpWeek(ctx), w = wwWeek(ctx), parts = [];
+    if (w) w = { blends: w.blends, syl: w.syl, sylKind: w.sylKind, sight: [] };
+    if (r) { var rs = lbrSecs(rpPage, o, r), rk = []; if (r.teams.length) rk.push("t"); if (r.families.length) rk.push("f"); if (rs.length === rk.length) rs.forEach(function (s, i) { parts.push({ k: rk[i], html: s }); }); }
+    if (w && (w.blends.length || w.syl.length)) { var ws = lbrSecs(wwPage, o, w), wk = []; if (w.blends.length) wk.push("b"); if (w.syl.length) wk.push("s"); if (ws.length === wk.length) ws.forEach(function (s, i) { parts.push({ k: wk[i], html: s }); }); }
+    if (!parts.length) return null;
+    return { parts: parts, teams: r ? r.teams : [], fams: r ? r.families : [], blends: w ? w.blends : [], syl: w ? w.syl : [] };
+  }
+  // the pages: two parts each, in the order letter teams, word families, blends, syllables → [{ html, name }]
+  function lbReadPages(o, rd) {
+    var T = lbT(), vars = "--ju-dark:" + T.GD + ";--ju-deep:" + T.GM + ";--ju-mid:" + T.GM + ";--ju-light:" + T.GL + ";--ju-pale:" + T.GP + ";--nt-trace:" + LB_MUTED + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";", out = [];
+    for (var i = 0; i < rd.parts.length; i += 2) {
+      var two = rd.parts.slice(i, i + 2), a = LBR_PARTS[two[0].k], b = LBR_PARTS[two[two.length - 1].k];
+      var title = a[1] === b[1] ? a[1] : "Reading and Word Work", name = a[2] === b[2] ? a[2] : "Reading and word work";
+      var body = '<div class="rp-body lbr-body" style="flex:1;min-height:0;display:flex;flex-direction:column;margin:0 -4px;padding-top:0;' + vars + '">\n' + two.map(function (p) { return p.html; }).join("\n") + '\n' + lbrUse(two.length === 1) + '</div>\n';
+      out.push({ name: name, html: lbPage(title + " — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), title, "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · " + title, "Week " + o.wn]) });
+    }
+    return out;
+  }
+  // the parent guide's line: what is on the pages and where it comes from (the family's words are for the grown-up's eyes only)
+  function lbReadGuide(rd) {
+    var bits = [];
+    if (rd.teams.length) bits.push("letter teams " + rd.teams.map(function (x) { return RP_ESC(x.t); }).join(", "));
+    if (rd.fams.length) bits.push("word families " + rd.fams.map(function (x) { return "-" + RP_ESC(x.r) + " (" + x.onsets.map(function (on) { return RP_ESC(on + x.r); }).join(", ") + ")"; }).join(", "));
+    if (rd.blends.length) bits.push("blends " + rd.blends.map(function (x) { return RP_ESC(x.b) + " (" + x.words.map(RP_ESC).join(", ") + ")"; }).join(", "));
+    if (rd.syl.length) bits.push("syllable words " + rd.syl.map(RP_ESC).join(", "));
+    return ["📖", "Reading and word work — " + bits.join("; ") + ". From the drill cards your child is learning now, else the newest ones they know (the Units tab)."];
+  }
+  // the 1st–2nd step past the Pre-K page: the child uses one of the page's words in a sentence of their own (it takes the room left)
+  // (a part alone on its page keeps its own height and the child writes two sentences, with a bigger box to draw in)
+  function lbrUse(solo) {
+    return '  <div class="lbr-use' + (solo ? " lbr-solo" : "") + '"><div class="rp-h">✍️ ' + (solo ? "Pick two words from this page. Write a sentence with each, then draw one." : "Pick a word from this page. Write a sentence with it, then draw it.") +
+      '</div><div class="lbr-use-row"><div class="lbr-lines"></div><div class="lbr-draw"></div></div></div>\n';
+  }
+  var LBR_CSS = "  /* NBLIB_READ */\n  .lbr-body .nt-disp { font-family:'NoTears','DM Sans',sans-serif; font-weight:700; line-height:1; }\n" +
+    "  .lbr-body .nt-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.35; white-space:nowrap; overflow:hidden; flex-shrink:0; font-feature-settings:\"liga\" 1,\"dlig\" 1,\"calt\" 1; margin-top:2px; }\n" +
+    "  .lbr-body .trace-line { border-bottom:2.5px solid var(--ju-light); height:62px; }\n  .lbr-body .ghost-name { font-size:44px; font-weight:800; letter-spacing:0.14em; color:#cbd5e1; }\n" +
+    "  .lbr-use { flex:1 1 150px; min-height:112px; max-height:300px; display:flex; flex-direction:column; gap:6px; background:#fff; border:2px solid var(--ju-light); border-radius:12px; padding:8px 14px 12px; overflow:hidden; }\n" +
+    "  .lbr-use-row { flex:1 1 auto; min-height:0; display:flex; gap:14px; }\n" +
+    "  .lbr-lines { flex:1 1 0; min-width:0; background:repeating-linear-gradient(to bottom, transparent 0, transparent 34px, var(--ju-dark) 34px, var(--ju-dark) 36px); }\n" +
+    "  .lbr-draw { flex:0 0 34%; border:2px dashed var(--ju-light); border-radius:10px; }\n" +
+    "  .lbr-body:has(.lbr-solo) .rp-sec, .lbr-body:has(.lbr-solo) .rp-teams, .lbr-body:has(.lbr-solo) .rp-houses { flex:0 0 auto; }\n" +
+    "  .lbr-body:has(.lbr-solo) .rp-walls { gap:6px; }\n  .lbr-body:has(.lbr-solo) .rp-write { flex:0 0 44px; }\n" +
+    "  .lbr-use.lbr-solo { max-height:none; }\n  .lbr-solo .lbr-use-row { flex-direction:column; }\n  .lbr-solo .lbr-lines { flex:0 0 182px; }\n  .lbr-solo .lbr-draw { flex:1 1 auto; }\n";
+  function lbReadCss() { return RP_CSS + WW_CSS + LBR_CSS; }
+  // NBLIB_READ_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -13062,6 +13125,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
     var clkw = clkWeek(ctx, wn); if (clkw) { parts.push(nbTag(ctx, clkLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, clkw), "week", "Telling time")); guide.push(clkLbGuide(clkw)); }   // NB_CLOCKPATH: before End of week (Clock time cards, else nothing)
+    var lbrd = (typeof lbReadWeek === "function") ? lbReadWeek(ctx, band, { wn: wn, weekDates: weekDates }) : null;   // NBLIB_READ: this week's letter teams / word families / blends / syllables (1st–2nd), else null → nothing new
+    if (lbrd) { lbReadPages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lbrd).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(lbReadGuide(lbrd)); }   // NBLIB_READ: after Telling time, before End of week
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
@@ -13075,6 +13140,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
     if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
+    if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // NBLIB_READ: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
       parent: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Parent Guide — Week " + wn, parent.join("\n\n\n")), css) };
     if (read) lr3Finish(out, read, weekDates);   // its CSS, the answer page, the place to save

@@ -1517,3 +1517,28 @@ some days"). notebooks.js only, block right above `juPageDaily`.
   118 px; nothing runs past the row, column or page. Other looks not measured (the full fit sweep can't finish in the cloud).
 - Fixture: test_fixtures/nb_pattern_out.js takes it out of notebooks.js (test_nb_countpic.js takes it out first, because its
   call-site text ends at `countPic)`).
+
+## NBLIB_READ
+
+(New block, 2026-12-22.) Andrew's "go on all" to the 12/21 readiness list for a new 1st–2nd grade family, item 3: "Give letter
+teams, word families, blends and syllables their own notebook pages." Those units could be on and drilling and print nothing in
+the 📚 1st–2nd notebook (the Reading play and Word work pages were Pre-K / K engine only). Test `test_nblib_read.js`.
+notebooks.js only — index.html is not touched, so there is no fixture.
+
+- Where: the block sits right after NB_ANIMALSTUDY_END; three marked lines in `generateLibrary` (the week's parts, the pages
+  before Date in coins / End of week, the CSS).
+- `lbReadWeek(ctx, band, o)` runs only for band "1-2". It asks the Pre-K engine (`rpWeek`, `wwWeek`) for this week's picks, so
+  the rule is the same: the cards being learned first, else the newest known. It then builds the engine's own page and cuts its
+  parts out (`lbrSecs`), so RP_TRACEFIT has already run. Parts, in order: letter teams, word families, blends, syllables.
+  Sight words are left out on purpose: this notebook prints them already (word of the day, My Words).
+- `lbReadPages` puts two parts on a page (any two fit: swept 2026-12-22 in headless Chrome, all 50 teams, 59 families, 41 blends
+  and 35 syllable cards, 354 pages, nothing cut). Page title and tablet name: Reading Play / Word Work, or "Reading and Word
+  Work" when a page holds one of each. The margin of -4px gives the parts the Pre-K page's width (744 px), which is what
+  RP_TRACEFIT's room rule was measured for.
+- Under the parts, the 1st–2nd step: "Pick a word from this page. Write a sentence with it, then draw it." It takes the room
+  that is left (never under 3 lines in the sweep). A part alone on its page keeps its own height and the box asks for two
+  sentences with a bigger drawing box (`lbr-solo`).
+- The parent guide gets one line naming what is on the pages. The family and blend words are spelled out there only, never on
+  the child's page.
+- No such cards, another band, or the engine blocks cut out → null, every notebook byte for byte. Writes no data, reads no
+  new setting. 3rd grade and up are not covered yet. Burris / DeWalt need a notebooks.js sync.
