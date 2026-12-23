@@ -10163,12 +10163,14 @@ ${extraStrip || ""}
       var pages = upPack(can.map(function (u) { return u.h; }), UP_ROOM).map(function (ix) { return ix.map(function (i) { return can[i]; }); });
       // a block alone on its page prints today's page instead when that is one page; a two-page insert stays a block (one page)
       var game = function () { return false; };   // a block that carries a game is worth its page even alone
+      var gp = (typeof usPlace === "function") ? usPlace(ctx, theme, pages) : null;   // UNITSPELL: the week's words box, on the first unit page with room for it (gp.pg) — or null
       if (typeof ugH === "function") game = function (u) { return ugH(u.ins, opts) > 0; };   // UNITGAME
-      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1 && !game(pg[0])) { pg[0].ok = false; return false; } return true; });
-      if (!pages.some(function (pg) { return pg.length > 1 || game(pg[0]); })) return today();
+      pages = pages.filter(function (pg) { if (pg.length === 1 && pg[0].main.length === 1 && !game(pg[0]) && !(gp && gp.pg === pg)) { pg[0].ok = false; return false; } return true; });
+      if (!pages.some(function (pg) { return pg.length > 1 || game(pg[0]) || !!(gp && gp.pg === pg); })) return today();
       var out = [];
       U.forEach(function (u) { nbTagUnit(ctx, u.ins, u.cover).forEach(function (p) { out.push(p); }); });
-      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, upSharedPage(list, weekNum, theme, i + 1, pages.length, opts)) : nbTagUnit(ctx, list[0], [upSharedPage(list, weekNum, theme, i + 1, pages.length, opts)])[0]); });
+      var shared = function (pg, list, i) { var h = upSharedPage(list, weekNum, theme, i + 1, pages.length, opts); return (gp && gp.pg === pg) ? usAdd(ctx, h, gp) : h; };   // UNITSPELL: gp's page prints the words box under its last block
+      pages.forEach(function (pg, i) { var list = pg.map(function (u) { return u.ins; }); out.push(pg.length > 1 ? upSharedTag(ctx, list, shared(pg, list, i)) : nbTagUnit(ctx, list[0], [shared(pg, list, i)])[0]); });
       U.forEach(function (u) { nbTagUnit(ctx, u.ins, (u.ok ? [] : u.main).concat(u.rest)).forEach(function (p) { out.push(p); }); });
       return out;
     } catch (e) { return today(); }
@@ -10706,6 +10708,100 @@ ${extraStrip || ""}
     return games.some(function (G) { return G.grid; }) ? page : page.replace("Each word is shaded where it hides. ", "");
   }
   // UGYOUNG_END
+  // UNITSPELL_START — 📝 the week's words share the unit page (Andrew's ask 2026-12-23: "science starters on lucys notebook has
+  // alot of wasted space on the bottom can we merge another unit into it?"; his rule 2026-12-18: several units share a page by a
+  // formula instead of each leaving blank paper). Science Starters is the one unit of hers that prints a block on the 📚 Unit
+  // Studies page (her other units have weekly pages of their own), so the block sat alone on top of a mostly empty sheet, while the
+  // 📝 My Words page (her First 100 Words / Sight Words cards; a real Spelling page when a spelling lesson is on) was a second
+  // mostly empty sheet: five words fill a quarter of it. Now, in the 1st-grade notebook only, the week's words are one more BOX on
+  // the Unit Studies page, under the last unit block, whenever they fit (the same formula: usBoxH, 12px gap, UP_ROOM to a page):
+  //   · the box prints what the page printed: the same title, the same words in the same order, three lines to write each on, the
+  //     same instruction, the Practice Words with room to write each twice. Nothing the child must produce is printed.
+  //   · it joins the first Unit Studies page with room for it. A lone block no longer needs a game to keep the block shape: the
+  //     words box is its page-mate.
+  //   · the words page then does not print by itself (one sheet fewer). 🎲 Word Play still prints after End of Week as before.
+  //   · anything else → every page exactly as before: no unit block this week; the box too tall for the room left; a review-day
+  //     or no-new-words Spelling week (those lists wrap, so they keep their own page); a unit on the page that Mom ticked days
+  //     for (the tablet shows that page on those days only, and the words are for the whole week); days Mom ticked for My Words
+  //     itself (Extra pages), for the same reason.
+  // Only generateLucy makes the offer (usOffer), so every other notebook is byte for byte what it was. Writes nothing, reads
+  // nothing but the notebook's own context.
+  var US_OFFER = null, US_SHARED = null;   // the offer for the notebook being built · the context whose words went onto a unit page
+  var US_CARD = 78, US_PRAC = 31;
+  function usEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function usWord(w) { return usEsc(String(w == null ? "" : w).replace(/․/g, ".")); }
+  // the words the notebook would print on a page of their own: the real Spelling page's, else My Words (words = luWordsWeek's)
+  function usSpec(ctx, words) {
+    if (spellNbPages(ctx, null).length) return ctx.spelling;
+    if (!words || nbTagDays(xpConf(ctx, "myWords").days) !== "week") return null;   // My Words with days Mom ticked stays a page of those days
+    var list = [], seen = {};
+    words.days.forEach(function (d) { var k = d.word.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(d.word); } });
+    return { title: "My Words", sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] };
+  }
+  function usOffer(ctx, words) { US_OFFER = null; US_SHARED = null; try { var sp = usSpec(ctx, words); if (sp && usFits(sp)) US_OFFER = { ctx: ctx, sp: sp }; } catch (e) { US_OFFER = null; } }
+  // only lists whose printed height is known: every section has new words to write (no review chips, no note-only lesson)
+  function usSecs(sp) { return (sp.sections || []).map(function (s) { return { label: s.label, lesson: s.lesson, words: (s.words || []).slice(0, 10) }; }); }
+  function usFits(sp) {
+    var secs = sp.sections || [];
+    return secs.every(function (s) { return s && !s.review && (s.words || []).length > 0; }) && (secs.length > 0 || (sp.practice || []).length > 0);
+  }
+  // the box's printed height: frame 3 + name bar 32 + padding 17 + its parts, 7px apart
+  function usBoxH(sp) {
+    var parts = [], pr = (sp.practice || []).slice(0, 12), secs = usSecs(sp);
+    if (secs.length) parts.push(14);
+    secs.forEach(function (s) { var rows = Math.ceil(s.words.length / 3); parts.push(20 + rows * US_CARD + (rows - 1) * 6); });
+    if (pr.length) { var r = Math.ceil(pr.length / 3); parts.push(4 + 12 + 22 + r * US_PRAC + (r - 1) * 4); }
+    return 3 + 32 + 17 + parts.reduce(function (a, b) { return a + b; }, 0) + 7 * (parts.length - 1);
+  }
+  function usBoxHTML(sp, theme) {
+    var _t = theme || UNIT_INSERT_THEMES.lincoln, GD = _t.GD, GM = _t.GM, GL = _t.GL, GP = _t.GP, GOLD = _t.GOLD;
+    var one = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis", serif = "font-family:'Fraunces',serif;", mono = "font-family:'DM Mono',monospace;";
+    var line = '<div style="border-bottom:1.5px solid ' + GL + ';height:17px;box-sizing:border-box"></div>', pr = (sp.practice || []).slice(0, 12), secs = usSecs(sp);
+    var h = '<div data-us="1" style="flex-shrink:0;border:1.5px solid ' + GM + ';border-radius:12px;overflow:hidden">' +
+      '<div style="height:32px;box-sizing:border-box;background:' + GP + ';border-bottom:1.5px solid ' + GL + ';padding:0 13px;display:flex;align-items:center;gap:8px">' +
+      '<span style="font-size:16px;line-height:1">📝</span><span style="flex:1;min-width:0;' + serif + 'font-size:15.5px;font-weight:700;color:' + GD + ';line-height:20px;' + one + '">' + usEsc(sp.title || "Spelling") + '</span>' +
+      '<span style="flex-shrink:0;' + mono + 'font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:' + GM + '">This week\'s words</span></div>' +
+      '<div style="padding:8px 12px 9px;display:flex;flex-direction:column;gap:7px">';
+    if (secs.length) h += '<div style="height:14px;font-size:10.5px;line-height:14px;color:#4b5563;' + one + '">Write each word three times on its lines. Say the sounds as you write.</div>';
+    secs.forEach(function (s) {
+      h += '<div><div style="height:20px;' + serif + 'font-size:13.5px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">' + usEsc(s.label) +
+        (s.lesson != null ? ' <span style="font-size:10.5px;font-weight:600;color:' + GM + '">· Lesson ' + usEsc(s.lesson) + '</span>' : '') + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 14px">' + s.words.map(function (w) {
+          return '<div style="height:' + US_CARD + 'px;box-sizing:border-box;min-width:0;border:1.5px solid ' + GL + ';border-radius:8px;padding:4px 8px 0;background:#fff"><div style="height:18px;font-size:14px;font-weight:700;color:#1c1c1e;line-height:18px;' + one + '">' + usWord(w) + '</div>' + line + line + line + '</div>';
+        }).join("") + '</div></div>';
+    });
+    if (pr.length) h += '<div style="border:2px dashed ' + GOLD + ';border-radius:10px;padding:6px 12px;background:' + GP + '">' +
+      '<div style="height:22px;' + serif + 'font-size:13px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">🩺 Practice Words — write each one twice, then spell it out loud</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 14px">' + pr.map(function (w) {
+        return '<div style="height:' + US_PRAC + 'px;box-sizing:border-box;min-width:0;font-size:13px;font-weight:700;color:#1c1c1e;line-height:18px;border-bottom:1.5px solid ' + GL + ';' + one + '">' + usWord(w) + '</div>';
+      }).join("") + '</div></div>';
+    return h + '</div></div>';
+  }
+  // unitPackPages asks: pages = the laid-out unit pages ([[{ ins, h }, …], …]) → { pg, html } for the first page with room, or null
+  function usPlace(ctx, theme, pages) {
+    var o = US_OFFER; if (!o || o.ctx !== ctx) return null;
+    var h = usBoxH(o.sp), i, pg, used;
+    for (i = 0; i < pages.length; i++) {
+      pg = pages[i]; used = pg.reduce(function (a, u) { return a + u.h; }, 0) + UP_GAP * (pg.length - 1);
+      if (used + UP_GAP + h <= UP_ROOM && pg.every(function (u) { return nbTagDays(u.ins.days) === "week"; })) return { pg: pg, html: usBoxHTML(o.sp, theme), h: h };
+    }
+    return null;
+  }
+  function usAdd(ctx, page, gp) {
+    var k = page.lastIndexOf("</div>\n</div>"); if (k < 0) throw new Error("unit page shape");
+    US_SHARED = ctx; return page.slice(0, k) + gp.html + page.slice(k);
+  }
+  // true when this notebook's words went onto a unit page (and the page really is in the notebook's unit pages)
+  function usShared(ctx) { return !!ctx && US_SHARED === ctx; }
+  var _usPackBase = unitPackPages;
+  unitPackPages = function (ctx, weekNum, theme, grade) {
+    US_SHARED = null;
+    var out = _usPackBase(ctx, weekNum, theme, grade);
+    if (US_SHARED && out.join("").indexOf('data-us="1"') < 0) US_SHARED = null;   // the packing fell back to the old pages
+    US_OFFER = null;
+    return out;
+  };
+  // UNITSPELL_END
   // UGCODE_START — 🔐 the secret code: one more paper game in the unit block's game slot, 3rd grade and up (Andrew's asks
   // 2026-12-18: "it definitely needs to have some harder things too, but it shouldn't be too hard"; "I want them all"; the
   // research doc's code breaker). It joins the turn the crossword and the riddle cards take with the word search (UGMORE's list):
@@ -13690,8 +13786,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (xpOn(ctx, "months")) parts.push(nbTagXp(ctx, luPageMonths(wn, weekDates, curMonth, calAsk(ctx, 3, true)), "months", "Months of the Year"));
     if (xpOn(ctx, "thisMonth")) { var _lmp = luPageMonth(wn, weekDates, dates, year, days, CALSTAGE_NOW); if (_lmp) parts.push(nbTagXp(ctx, _lmp, "thisMonth", "This Month")); }
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
+    usOffer(ctx, words);   // UNITSPELL: the week's words (Spelling, else My Words) may share the unit page
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy, "1st Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
-    spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
+    if (!usShared(ctx)) spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE · UNITSPELL: not when its words are on the unit page
     days.forEach(function (day, i) {
       var dateStr = dates[day] || "";
       var blend = (i < blends.length) ? blends[i] : blends[blends.length - 1];
@@ -13706,7 +13803,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       else if (day === "friday") parts.push(nbTag(ctx, luPageCreative(wn), day, "Creative page"));
     });
     parts.push(nbTag(ctx, luPageEndOfWeek(wn, weekDates, blends, subtraction, days, tasks, math), "last", "End of week"));   // LU_MATH
-    luMyWordsPages(ctx, words, wn).forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });   // LU_WORDS: after End of Week, so the day/back pairs don't move
+    if (!usShared(ctx)) luMyWordsPages(ctx, words, wn).forEach(function (p) { parts.push(nbTagXp(ctx, p, "myWords", "My Words")); });   // LU_WORDS: after End of Week, so the day/back pairs don't move · UNITSPELL: not when its words are on the unit page
     var wpk = luMyWordsPages(ctx, words, wn).length ? wpWeek(words, wn) : null; if (wpk) parts.push(nbTagXp(ctx, wpLuPage(wn, weekDates, wpk), "myWords", "Word play"));   // WORDPLAY: right after My Words, in the weeks My Words prints (else nothing)
     // NBLADREAD3: a write-first day's page (pg.wf — only NBLADREAD3 sets it) goes through lr3Push: its choices on the back, a Notes pad first if needed
     if (lread) lread.pages.forEach(function (pg) { if (pg.wf) lr3Push(ctx, parts, { pages: [pg], look: lread.look }, pg.day); else parts.push(nbTag(ctx, lrPage(wn, pg.day, dates[pg.day] || "", pg.x), pg.day, "Read and answer")); });   // NBLADREAD: after End of Week + My Words, so every pair stays put
