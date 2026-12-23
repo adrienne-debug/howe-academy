@@ -3,7 +3,7 @@
 // Run: node test_nb_wait_note.js
 // What this checks:
 //   (a) the marks: notebooks.js NBWAITNOTE right under READWAIT + its export line + one word on LIBUNITRULE's plan line;
-//       index.html NBWAITNOTE_WIRE right under UNITFEED; the fixture takes exactly those out and is on the control chain;
+//       index.html NBWAITNOTE_WIRE after GRADEUNITS; the fixture takes exactly those out and is on the control chain;
 //       nothing written, no DOM, no name
 //   (b) the list (notebooks.js waitingPages): the same words the printed parent guide uses, for the notebook as it would be
 //       built now; [] for every notebook where nothing waits; it builds nothing and never throws
@@ -28,7 +28,7 @@ ok(once(src, "    waitingPages: nbWaiting,") && !/nbWaiting|NBWAITNOTE|waitingPa
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(code(NBLK)) && !/\b(adrienne|andrew|julian|lincoln|ellis|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(code(NBLK)), "notebooks.js block: no DOM, no Firebase, no window, no family name");
 ok(/2026-12-23/.test(NBLK) && /yes sounds great/.test(NBLK), "it cites the ask and its date");
 const iS = "// NBWAITNOTE_WIRE_START", iE = "// NBWAITNOTE_WIRE_END\n", iA = IX.indexOf(iS), iB = IX.indexOf(iE);
-ok(iA > 0 && iB > iA && once(IX, iS) && iA === IX.indexOf("// UNITFEED_END\n") + "// UNITFEED_END\n".length, "index.html: one NBWAITNOTE_WIRE block, right under UNITFEED (the last block that adds to the set-up row)");
+ok(iA > 0 && iB > iA && once(IX, iS) && iA > IX.indexOf("// GRADEUNITS_END\n") && IX.indexOf("// GRADEUNITS_END\n") > 0 && once(IX, "nbSetupRowHtml=function(kid){ return nbWaitSetupRow0(kid)+nbWaitNoteHtml(kid); };"), "index.html: one NBWAITNOTE_WIRE block, after GRADEUNITS, adding its note to the end of the set-up row");
 const WIRE = IX.slice(iA, iB + iE.length), WC = code(WIRE), oldIX = FX.out(IX);
 ok(oldIX === IX.slice(0, iA) + IX.slice(iB + iE.length) && FX.out(oldIX) === oldIX && !/NBWAITNOTE|nbWaitNoteHtml|nbwait-note/.test(oldIX), "the fixture cuts exactly the wire block out of index.html");
 ok(require("./test_fixtures/control_chain.js").files().indexOf("nb_wait_note_out.js") >= 0, "the control chain takes it out (test_drill_pause.js)");
