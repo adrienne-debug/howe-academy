@@ -11,7 +11,7 @@
 //      child's page; a kid with none of these cards prints exactly as before
 //   6. the fixture: test_fixtures/la_first_out.js takes LAFIRST out of index.html and notebooks.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/story_words_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📖 STORYWORDS (a later path: it added to the answer-card line) is taken out first
+const HTML = require("./test_fixtures/story_words_out.js").out(require("./test_fixtures/grade_units_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 📖 STORYWORDS (a later path: it added to the answer-card line) and 🌱 GRADEUNITS (its list names this deck to find the unit) are taken out first
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/la_first_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);

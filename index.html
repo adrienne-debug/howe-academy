@@ -67147,22 +67147,33 @@ nbPkStartNote=function(kid){ const base=nbPkStartNote0(kid); return base?base+pk
 // that child. Left alone: a unit the child is already in, a deck the child has any card in (parked too), a unit with its own
 // hook-up step, a family's older copy of a unit that does not have the stage yet, and every other child. Nothing happens until Mom
 // taps; no dialog. The stages are a starting guess for the grade: Mom moves any of them on the Units tab.
+// TWO TAPS, so the first day is not too much (2026-12-23, once the new 1st–2nd units were in: Bigger Adding & Subtracting, Measure
+// and Graphs, Story Words, Science Starters, Language Arts: First Steps, Maps & my community): the button starts the first units
+// (reading, the math facts, calendar, clock, first grammar, first science). Once none of those is left to start, the same spot
+// offers "＋ Start more" for the later ones (later:true) — bigger adding, measuring, shapes, money, story words, maps.
 // HOW A NEW UNIT JOINS THE BUTTON (either way; no other line here changes):
 //  • the unit says so on its own STARTER_UNITS record: gradeStart:{ "1":{stage:1,what:"plants and weather"}, "2":{stage:2,what:"…"} }
-//    (leave a grade out and that grade does not get it) — this works whichever of the two is merged first; or
+//    (leave a grade out and that grade does not get it; add later:true to put it on the second tap) — or
 //  • one row in GRU_LIST: the deck the unit's FIRST stage fills, the stage for each grade, and the plain words for the button.
 const GRU_GRADES={ "1":"1st grade", "2":"2nd grade" };
 const GRU_LIST=[
-  {deck:"Sight Words",   at:{"1":{stage:3,what:"first grade words"},                 "2":{stage:4,what:"second grade words"}}},
-  {deck:"Letters",       at:{"1":{stage:4,what:"letter teams like sh and th"},       "2":{stage:5,what:"more letter teams like ar and ow"}}},
-  {deck:"Word Families", at:{"1":{stage:1,what:"short a and i families"},            "2":{stage:5,what:"silent e families"}}},
-  {deck:"Blends",        at:{"1":{stage:1,what:"blends with s"}}},
-  {deck:"Syllables",     at:{"2":{stage:1,what:"closed and open syllables"}}},
-  {deck:"Numbers",       at:{"1":{stage:5,what:"number partners that make 5 and 10"},"2":{stage:6,what:"adding and subtracting facts"}}},
-  {deck:"Shapes",        at:{"1":{stage:4,what:"sides, corners and equal parts"},    "2":{stage:4,what:"sides, corners and equal parts"}}},
-  {deck:"Calendar",      at:{"1":{stage:3,what:"months of the year"},                "2":{stage:5,what:"months and seasons"}}},
-  {deck:"Clock",         at:{"1":{stage:2,what:"o’clock times"},                     "2":{stage:4,what:"quarter hours"}}},
-  {deck:"Coins",         at:{"1":{stage:1,what:"coin names"},                        "2":{stage:2,what:"what each coin is worth"}}}
+  {deck:"Sight Words",        at:{"1":{stage:3,what:"first grade words"},                 "2":{stage:4,what:"second grade words"}}},
+  {deck:"Letters",            at:{"1":{stage:4,what:"letter teams like sh and th"},       "2":{stage:5,what:"more letter teams like ar and ow"}}},
+  {deck:"Word Families",      at:{"1":{stage:1,what:"short a and i families"},            "2":{stage:5,what:"silent e families"}}},
+  {deck:"Blends",             at:{"1":{stage:1,what:"blends with s"}}},
+  {deck:"Syllables",          at:{"2":{stage:1,what:"closed and open syllables"}}},
+  {deck:"Sentences and Words",at:{"1":{stage:1,what:"capital letters and end marks"},     "2":{stage:1,what:"capital letters and end marks"}}},
+  {deck:"Numbers",            at:{"1":{stage:5,what:"number partners that make 5 and 10"},"2":{stage:6,what:"adding and subtracting facts"}}},
+  {deck:"Calendar",           at:{"1":{stage:3,what:"months of the year"},                "2":{stage:5,what:"months and seasons"}}},
+  {deck:"Clock",              at:{"1":{stage:2,what:"o’clock times"},                     "2":{stage:4,what:"quarter hours"}}},
+  {deck:"Science",            at:{"1":{stage:1,what:"plants"},                            "2":{stage:1,what:"plants"}}},
+  // the second tap (later:true) — offered once the first ones are started
+  {deck:"Add and Subtract",   at:{"1":{stage:1,what:"adding and taking away tens",later:true},   "2":{stage:1,what:"adding and taking away tens",later:true}}},
+  {deck:"Measuring",          at:{"1":{stage:1,what:"longer and shorter",later:true},            "2":{stage:3,what:"inches on a ruler",later:true}}},
+  {deck:"Shapes",             at:{"1":{stage:4,what:"sides, corners and equal parts",later:true},"2":{stage:4,what:"sides, corners and equal parts",later:true}}},
+  {deck:"Coins",              at:{"1":{stage:1,what:"coin names",later:true},                    "2":{stage:2,what:"what each coin is worth",later:true}}},
+  {deck:"Story Words",        at:{"1":{stage:1,what:"characters in a story",later:true},         "2":{stage:1,what:"characters in a story",later:true}}},
+  {deck:"Continents",         at:{"1":{stage:11,what:"community helpers and maps",later:true},   "2":{stage:11,what:"community helpers and maps",later:true}}}
 ];
 let gruMsg={};   // kid → the line under the button after a tap
 // Every unit on the button: [{id,name,at}] in GRU_LIST order, then the units that carry their own gradeStart. A unit is found in
@@ -67190,8 +67201,8 @@ function gruGrade(kid){
     const types=N.notebookTypes(kid); if(!Array.isArray(types)||types.length<2) return "";
     const g=nbLevelGrade(kid); return (g&&g.from!=="before"&&GRU_GRADES[g.key])?g.key:""; }catch(e){ return ""; }
 }
-// What one tap would start for this child: [{id,name,stage,what,add}] — [] when there is nothing to start.
-function gruPlan(kid){
+// Every unit on the button this child could still start: [{id,name,stage,what,add,later}] — [] when there is nothing to start.
+function gruPlanAll(kid){
   try{
     const g=gruGrade(kid); if(!g) return [];
     const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
@@ -67204,10 +67215,12 @@ function gruPlan(kid){
       const cards=_ustCards(src,stage); if(!cards.length) return null;   // a family's older copy without this stage: left for ＋ Add the new stages
       const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
       const sd=_ustStageDef(src,stage);
-      return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u};
+      return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u,later:a.later===true};
     }).filter(Boolean);
   }catch(e){ return []; }
 }
+// What ONE tap starts: the first units while any of them is left to start; after that, the later ones.
+function gruPlan(kid){ const all=gruPlanAll(kid), first=all.filter(p=>!p.later); return first.length?first:all; }
 function gruRepaint(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
 // Start ONE unit for the child at that stage — the Units tab's own Start, with nothing known and no book.
 function gruEnroll(id,kid,stage){
@@ -67243,9 +67256,14 @@ function gruRowHtml(kid){
   if(!momHere()) return "";
   const plan=gruPlan(kid), msg=gruMsg[kid]?'<div id="gradeunits-msg" style="font-size:11px;font-weight:700;color:#166534;line-height:1.45;margin-top:6px">'+esc(gruMsg[kid])+'</div>':'';
   if(!plan.length) return msg?'<div id="gradeunits-row" style="margin-top:10px">'+msg+'</div>':"";
-  const g=GRU_GRADES[gruGrade(kid)]||"";
-  return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac"><button onclick="gruGo(\''+kid+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🌱 Start '+esc(cap(kid))+'’s '+esc(g)+' units</button>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">One tap starts '+plan.map(p=>esc(p.name)+' ('+esc(p.what)+')').join(", ")+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.</div>'+msg+'</div>';
+  const g=GRU_GRADES[gruGrade(kid)]||"", more=plan[0].later===true, wait=more?[]:gruPlanAll(kid).filter(p=>p.later).map(p=>esc(p.name));
+  const list=plan.map(p=>esc(p.name)+' ('+esc(p.what)+')').join(", "), F="min-height:40px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif";
+  const btn=more?'<button onclick="gruGo(\''+kid+'\')" style="'+F+';border:1.5px solid #15803d;background:#fff;color:#15803d">＋ Start more '+esc(g)+' units</button>'
+    :'<button onclick="gruGo(\''+kid+'\')" style="'+F+';border:none;background:#15803d;color:#fff">🌱 Start '+esc(cap(kid))+'’s '+esc(g)+' units</button>';
+  const say=more?'When '+esc(cap(kid))+' is ready for more, one tap starts '+list+'. That adds new cards in each one, so it is best once the first units are going well.'
+    :'One tap starts '+list+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.'+(wait.length?' Waiting for a second tap, so the first day is not too much: '+wait.join(", ")+'.':'');
+  return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac">'+btn+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+say+'</div>'+msg+'</div>';
 }
 const gruSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };

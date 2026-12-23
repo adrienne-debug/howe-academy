@@ -4,6 +4,7 @@
 //      of a starter unit; no dialog; no 🔀; the fixture takes it out
 //   2. the list: every row is a real starter unit with cards at the stage each grade starts at
 //   3. the plan: who the button is for, and what is left alone
+//      (two taps: the first units, then "＋ Start more" for the later ones, so the first day is not too much)
 //   4. the tap for a 2nd grader in a family with none of the units: each is added (only when not there), then the child starts at
 //      the grade's stage — targeted writes, this child only, nothing marked as known, no card from an earlier stage
 //   5. the family already has the units; a unit another device added first; dry run; not Mom; cards not loaded yet; a second tap
@@ -52,14 +53,20 @@ function boot(o) {
     ${CADD}
     ${o.extra || ""}
     ${BLK}
-    return { STARTER_UNITS, GRU_LIST, GRU_GRADES, gruRows, gruGrade, gruPlan, gruGo, gruRowHtml, gruMsg, row:(k)=>nbSetupRowHtml(k), units:()=>unitStudies, _ustCards };`)(G, db, window);
+    return { STARTER_UNITS, GRU_LIST, GRU_GRADES, gruRows, gruGrade, gruPlan, gruPlanAll, gruGo, gruRowHtml, gruMsg, row:(k)=>nbSetupRowHtml(k), units:()=>unitStudies, _ustCards };`)(G, db, window);
   w.G = G; return w;
 }
 // The units and stages each grade starts at. A change here is a change to what a new family gets: change it on purpose.
-const WANT = {
-  "1": [["sight_words_path", 3], ["letters_path", 4], ["word_families_path", 1], ["blends_path", 1], ["math_fluency_path", 5], ["shapes_path", 4], ["calendar_path", 3], ["clock_path", 2], ["money_path", 1]],
-  "2": [["sight_words_path", 4], ["letters_path", 5], ["word_families_path", 5], ["syllables_path", 1], ["math_fluency_path", 6], ["shapes_path", 4], ["calendar_path", 5], ["clock_path", 4], ["money_path", 2]]
+const FIRST = {
+  "1": [["sight_words_path", 3], ["letters_path", 4], ["word_families_path", 1], ["blends_path", 1], ["la_first_path", 1], ["math_fluency_path", 5], ["calendar_path", 3], ["clock_path", 2], ["science_starters", 1]],
+  "2": [["sight_words_path", 4], ["letters_path", 5], ["word_families_path", 5], ["syllables_path", 1], ["la_first_path", 1], ["math_fluency_path", 6], ["calendar_path", 5], ["clock_path", 4], ["science_starters", 1]]
 };
+// the second tap
+const LATER = {
+  "1": [["addsub_path", 1], ["measure_path", 1], ["shapes_path", 4], ["money_path", 1], ["story_words_path", 1], ["geography_path", 11]],
+  "2": [["addsub_path", 1], ["measure_path", 3], ["shapes_path", 4], ["money_path", 2], ["story_words_path", 1], ["geography_path", 11]]
+};
+const WANT = FIRST, DAY_ONE_MOST = 25;   // the most new cards the first tap may put in a child's drills
 const IDS2 = WANT["2"].map((x) => x[0]);
 const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject, prompt, status: "active", tier: "weekly" }, x || {});
 
@@ -86,8 +93,9 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     ok(rows.every((r) => typeof w.STARTER_UNITS[r.id] === "function" && Object.keys(r.at).every((g) => w.GRU_GRADES[g] && w._ustCards(w.STARTER_UNITS[r.id](), r.at[g].stage).length > 0 && typeof r.at[g].what === "string" && r.at[g].what)),
       "every stage on the list has cards, and plain words for the button");
     ["1", "2"].forEach((g) => {
-      const got = rows.filter((r) => r.at[g]).map((r) => [r.id, r.at[g].stage]);
-      ok(J(got) === J(WANT[g]), w.GRU_GRADES[g] + ": the units and the stage each starts at", got);
+      const got = rows.filter((r) => r.at[g] && !r.at[g].later).map((r) => [r.id, r.at[g].stage]), late = rows.filter((r) => r.at[g] && r.at[g].later).map((r) => [r.id, r.at[g].stage]);
+      ok(J(got) === J(FIRST[g]), w.GRU_GRADES[g] + ": the first units and the stage each starts at", got);
+      ok(J(late) === J(LATER[g]), w.GRU_GRADES[g] + ": the later units (the second tap) and the stage each starts at", late);
     });
     ok(new Set(rows.map((r) => r.id)).size === rows.length && w.gruRows() !== rows && J(w.gruRows().map((r) => r.id)) === J(rows.map((r) => r.id)), "no unit twice; asked again, the same list");
   }
@@ -98,7 +106,8 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     const p1 = w.gruPlan("robin"), p2 = w.gruPlan("sam");
     ok(J(p1.map((x) => [x.id, x.stage])) === J(WANT["1"]) && p1.every((x) => x.add === true && x.name && x.what), "a new 1st grader, a family with no units: the 1st grade list, each to be added", p1);
     ok(J(p2.map((x) => [x.id, x.stage])) === J(WANT["2"]) && p2.every((x) => x.add === true), "a new 2nd grader: the 2nd grade list", p2);
-    ok(J(["pat", "kit", "own", "guess", "nobody"].map((k) => w.gruPlan(k).length)) === J([0, 0, 0, 0, 0]), "3rd grade, Kindergarten, a child with a notebook of their own, a grade nobody set, an unknown child: nothing");
+    ok(p1.every((x) => !x.later) && J(w.gruPlanAll("robin").map((x) => [x.id, x.stage])) === J(FIRST["1"].concat(LATER["1"])) && J(w.gruPlanAll("sam").filter((x) => x.later).map((x) => [x.id, x.stage])) === J(LATER["2"]), "one tap is the first units only; the later ones wait for a second tap");
+    ok(J(["pat", "kit", "own", "guess", "nobody"].map((k) => w.gruPlanAll(k).length)) === J([0, 0, 0, 0, 0]), "3rd grade, Kindergarten, a child with a notebook of their own, a grade nobody set, an unknown child: nothing");
     ok(J(["robin", "sam", "pat", "kit", "own", "guess"].map((k) => w.gruGrade(k))) === J(["1", "2", "", "", "", ""]), "the button is for 1st and 2nd grade only");
     const w2 = boot({ mastery: { sam: [card("Sight Words", "the"), card("Math Facts", "1+1", { status: "parked" })] } });
     const k2 = w2.gruPlan("sam").map((x) => x.id);
@@ -131,12 +140,22 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     const wrong = items.filter((i) => { const s = stageOf[i.subject + "\u0001" + i.prompt]; return !s || s[1] !== s[2]; });
     ok(wrong.length === 0, "every card comes from the stage the grade starts at: none from an earlier or later stage", wrong.map((i) => i.subject + ":" + i.prompt));
     const decks = Array.from(new Set(items.map((i) => i.subject))).sort();
-    ok(J(decks) === J(["Calendar", "Clock", "Letter Teams", "Math Facts", "Money", "Shapes", "Sight Words", "Spelling", "Syllables", "Word Families"]), "one deck started for each unit, and the Word Families Path's Spelling deck with it (WFSPELL 2026-12-23)", decks);
+    ok(J(decks) === J(["Calendar", "Clock", "Letter Teams", "Math Facts", "Science", "Sentences and Words", "Sight Words", "Spelling", "Syllables", "Word Families"]), "the decks of the first units are started (the Word Families Path's Spelling deck with it, WFSPELL 2026-12-23), and no later unit's", decks);
+    ok(items.length <= DAY_ONE_MOST, "the first day is not too much: " + items.length + " new cards (most " + DAY_ONE_MOST + ")", items.length);
     ok(decks.every((d) => items.filter((i) => i.subject === d).length <= 5), "no more than a few new cards in any deck", decks.map((d) => items.filter((i) => i.subject === d).length));
-    ok(/^Started Sight Words, Letters, Word Families, Syllable Types, Math Fluency, Shapes, Calendar, Clock, Money\./.test(w.gruMsg.sam) && /Units tab/.test(w.gruMsg.sam) && G.renders >= 2 && !G.unitsRendered, "the line under the button says what started; the Notebook tab is redrawn, never the Units page", w.gruMsg.sam);
+    ok(/^Started Sight Words, Letters, Word Families, Syllable Types, Language Arts: First Steps, Math Fluency, Calendar, Clock, Science Starters\./.test(w.gruMsg.sam) && /Units tab/.test(w.gruMsg.sam) && G.renders >= 2 && !G.unitsRendered, "the line under the button says what started; the Notebook tab is redrawn, never the Units page", w.gruMsg.sam);
+    ok(w.gruPlan("robin").length === FIRST["1"].length && w.gruPlan("robin").filter((x) => x.add).length === 1, "the 1st grader's own button still offers the 1st grade list; only the unit the family lacks would be added", w.gruPlan("robin").map((x) => [x.id, x.add]));
+    // the second tap: the later units
+    const p = w.gruPlan("sam"), had = items.length, n0 = G.tx.length;
+    ok(J(p.map((x) => [x.id, x.stage])) === J(LATER["2"]) && p.every((x) => x.later && x.add), "with the first units started, the same spot offers the later ones", p);
+    w.gruGo("sam"); await tick(); await tick();
+    ok(J(G.tx.slice(n0).map((t) => t[0])) === J(LATER["2"].map((x) => "unitStudies/" + x[0])) && LATER["2"].every((x) => { const u = w.units()[x[0]]; return u && u.enrolled.sam === true && u.kidStage.sam.stage === x[1]; }), "the second tap adds and starts each later unit at its 2nd grade stage");
+    const more = G.masteryData.sam.slice(had), d2 = Array.from(new Set(more.map((i) => i.subject))).sort();
+    ok(J(d2) === J(["Add and Subtract", "Maps & Community", "Measuring", "Money", "Shapes", "Story Words"]) && more.every((i) => i.status === "introduction") && more.length <= DAY_ONE_MOST, "its cards: one deck for each later unit, all new, " + more.length + " cards", [d2, more.length]);
+    ok(G.writes.map((x) => x[1]).every((q) => /^mastery\/sam(_|$|\/)/.test(q) || /^unitStudies\/[a-z_]+\/(kidStage|enrolled)\/sam$/.test(q)), "still only this child's own targeted writes");
+    ok(/^Started Bigger Adding & Subtracting, Measure and Graphs, Shapes, Money, Story Words, Geography\./.test(w.gruMsg.sam), "the line names what the second tap started", w.gruMsg.sam);
     const n = G.writes.length, t = G.tx.length;
-    ok(w.gruPlan("sam").length === 0 && w.gruGo("sam") === false && G.writes.length === n && G.tx.length === t, "a second tap has nothing to start and writes nothing");
-    ok(w.gruPlan("robin").length === WANT["1"].length - 0 && w.gruPlan("robin").filter((x) => x.add).length === 1, "the 1st grader's own button still offers the 1st grade list; only the unit the family lacks would be added", w.gruPlan("robin").map((x) => [x.id, x.add]));
+    ok(w.gruPlan("sam").length === 0 && w.gruGo("sam") === false && G.writes.length === n && G.tx.length === t, "a third tap has nothing to start and writes nothing");
   }
 
   console.log("\n5. the other cases");
@@ -144,7 +163,7 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     const S = boot().STARTER_UNITS, units = {}; WANT["1"].forEach((x) => { units[x[0]] = S[x[0]](); });
     const w = boot({ units }), G = w.G;
     w.gruGo("robin");
-    ok(G.tx.length === 0 && WANT["1"].every((x) => units[x[0]].enrolled && units[x[0]].enrolled.robin && units[x[0]].kidStage.robin.stage === x[1]) && /^Started Sight Words, Letters, Word Families, Blends, Math Fluency/.test(w.gruMsg.robin), "the family already has the units: none is added again, the 1st grader starts in each at the 1st grade stage", w.gruMsg.robin);
+    ok(G.tx.length === 0 && WANT["1"].every((x) => units[x[0]].enrolled && units[x[0]].enrolled.robin && units[x[0]].kidStage.robin.stage === x[1]) && /^Started Sight Words, Letters, Word Families, Blends, Language Arts: First Steps, Math Fluency/.test(w.gruMsg.robin), "the family already has the units: none is added again, the 1st grader starts in each at the 1st grade stage", w.gruMsg.robin);
     ok(!G.writes.some((x) => /^unitStudies\/[a-z_]+$/.test(x[1])), "…and no unit record is rewritten");
     const it = G.masteryData.robin, by = (s) => it.filter((i) => i.subject === s).map((i) => i.prompt);
     ok(by("Number Sense").length > 0 && by("Math Facts").length === 0 && by("Sight Words").every((p) => /^(after|again|an|any|as)$/.test(p)) && by("Clock").every((p) => /:00$/.test(p)), "1st grade cards: number partners (not the facts yet), first grade sight words, o'clock times", [by("Number Sense"), by("Sight Words"), by("Clock")]);
@@ -163,6 +182,8 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     ok(w5.gruGo("sam") === false && G5.writes.length === 0 && G5.tx.length === 0 && /Still loading/.test(w5.gruMsg.sam), "cards not loaded yet: nothing is written, and it says to try again");
     const w6 = boot({ noDb: true });
     ok(w6.gruGo("sam") === true && IDS2.every((id) => w6.units()[id] && w6.units()[id].enrolled.sam), "no database (offline demo): it works in memory and throws nothing");
+    const S8 = boot().STARTER_UNITS, u8 = {}; FIRST["1"].forEach((x) => { u8[x[0]] = S8[x[0]](); u8[x[0]].enrolled = { robin: true }; });
+    ok(J(boot({ units: u8 }).gruPlan("robin").map((x) => x.id)) === J(LATER["1"].map((x) => x[0])), "a child already in every first unit (started by hand) is offered the later ones");
     const w7 = boot(), G7 = w7.G;
     ok(w7.gruGo("pat") === false && w7.gruGo("kit") === false && w7.gruGo("own") === false && G7.writes.length === 0 && G7.tx.length === 0, "a child the button is not for: the tap does nothing");
   }
@@ -178,7 +199,7 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
       stages:[{n:1,label:"Tally marks",weeklyFrom:0}], decks:[{ key:"Graphs", mode:"flip", cards:[{name:"Tally of 5",def:"four lines and a cross line",family:"Tally",stage:1,order:1}] }] });`;
     const w = boot({ extra });
     const p1 = w.gruPlan("robin"), p2 = w.gruPlan("sam");
-    ok(J(p1.map((x) => [x.id, x.stage])) === J(WANT["1"].concat([["made_up_unit", 1]])) && p1[p1.length - 1].what === "parts of a plant" && p1[p1.length - 1].name === "Plants", "a unit that carries gradeStart joins after the list, at its own stage for the grade", p1.slice(-2));
+    ok(J(p1.map((x) => [x.id, x.stage])) === J(WANT["1"].concat([["made_up_unit", 1]])) && p1[p1.length - 1].what === "parts of a plant" && p1[p1.length - 1].name === "Plants", "a unit that carries gradeStart joins the first tap after the list, at its own stage for the grade", p1.slice(-2));
     ok(J(p2.slice(-2).map((x) => [x.id, x.stage, x.what])) === J([["made_up_unit", 2, "what plants need"], ["only_second", 1, "Tally marks"]]), "a grade left out does not get the unit; with no words given, the stage's own name is used", p2.slice(-2));
     w.gruGo("sam"); await tick(); await tick();
     const it = w.G.masteryData.sam.filter((i) => i.subject === "Plants" || i.subject === "Graphs").map((i) => i.prompt);
@@ -188,13 +209,15 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     ok(w2.gruPlan("robin").length === WANT["1"].length, "without either, a new unit is not on the button");
     w2.GRU_LIST.push({ deck: "Plants", at: { "1": { stage: 1, what: "parts of a plant" } } });
     ok(J(w2.gruPlan("robin").slice(-1).map((x) => [x.id, x.stage])) === J([["made_up_unit", 1]]) && w2.gruPlan("sam").length === WANT["2"].length, "one row in the list adds it, for the grades the row names");
+    const w3 = boot({ extra: extra.replace('"1":{stage:1,what:"parts of a plant"}', '"1":{stage:1,what:"parts of a plant",later:true}') });
+    ok(w3.gruPlan("robin").length === FIRST["1"].length && J(w3.gruPlanAll("robin").slice(-1).map((x) => [x.id, x.later])) === J([["made_up_unit", true]]) && w3.gruPlan("sam").some((x) => x.id === "made_up_unit"), "later:true puts it on the second tap for that grade");
   }
 
   console.log("\n7. the button");
   {
     const w = boot(), h = w.gruRowHtml("sam"), row = w.row("sam");
     ok(/<button onclick="gruGo\('sam'\)"/.test(h) && /🌱 Start Sam’s 2nd grade units/.test(h) && /min-height:40px/.test(h) && (h.match(/<button/g) || []).length === 1, "one button, a comfortable size");
-    ok(/Sight Words \(second grade words\), Letters \(more letter teams like ar and ow\), Word Families \(silent e families\), Syllable Types \(closed and open syllables\), Math Fluency \(adding and subtracting facts\)/.test(h) && /left alone/.test(h) && /Units tab/.test(h) && /2nd graders/.test(h), "it says in plain words what starts and what is left alone");
+    ok(/Sight Words \(second grade words\), Letters \(more letter teams like ar and ow\), Word Families \(silent e families\), Syllable Types \(closed and open syllables\), Language Arts: First Steps \(capital letters and end marks\), Math Fluency \(adding and subtracting facts\)/.test(h) && /left alone/.test(h) && /Units tab/.test(h) && /2nd graders/.test(h), "it says in plain words what starts and what is left alone");
     ok(/🌱 Start Robin’s 1st grade units/.test(w.gruRowHtml("robin")) && /Blends \(blends with s\)/.test(w.gruRowHtml("robin")) && !/Syllable/.test(w.gruRowHtml("robin")), "a 1st grader's button names the 1st grade list");
     ok(row === '<div id="nbsetup-row">BASE</div>' + h, "it sits right under the ✨ notebook row on the Customize card");
     ok(["pat", "kit", "own", "guess"].every((k) => w.row(k) === '<div id="nbsetup-row">BASE</div>'), "another grade, or a child with a notebook of their own: the card is as it was");
@@ -202,7 +225,11 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     const S = boot().STARTER_UNITS, units = {}; IDS2.forEach((id) => { units[id] = S[id](); });
     const w2 = boot({ units }); w2.gruGo("sam");
     const h2 = w2.gruRowHtml("sam");
-    ok(!/<button/.test(h2) && /Started Sight Words/.test(h2), "after the tap: the button is gone and the line stays");
+    ok(!/🌱 Start/.test(h2) && /Started Sight Words/.test(h2) && (h2.match(/<button/g) || []).length === 1 && /＋ Start more 2nd grade units/.test(h2) && /ready for more/.test(h2) && /Bigger Adding &amp; Subtracting \(adding and taking away tens\), Measure and Graphs \(inches on a ruler\), Shapes \(sides, corners and equal parts\), Money \(what each coin is worth\), Story Words \(characters in a story\), Geography \(community helpers and maps\)/.test(h2),
+      "after the tap: the line stays, and a quieter button offers the later units for when the child is ready", h2.replace(/<[^>]*>/g, " ").slice(0, 600));
+    ok(/Waiting for a second tap, so the first day is not too much: Bigger Adding &amp; Subtracting, Measure and Graphs, Shapes, Money, Story Words, Geography\./.test(h), "the first button names the units that wait");
+    w2.gruGo("sam"); await tick(); await tick(); const h3 = w2.gruRowHtml("sam");
+    ok(!/<button/.test(h3) && /Started Bigger Adding/.test(h3), "after the second tap: no button, the line stays");
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
