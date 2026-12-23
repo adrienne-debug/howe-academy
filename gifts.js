@@ -53,6 +53,7 @@
 // GIFTFIND (Andrew's ask 2026-12-22) — 🔎 find a present by its name, to see who it's for; see GIFTFIND_START. Display only.
 // GIFTPAPER (Andrew's ask 2026-12-22) — 🎨 the holiday's wrapping papers: who each one is for, a small picture, look up by paper; see
 //   GIFTPAPER_START: gifts/papers/<id> {occ, name, auto?, pids?:[…], pic?, ts}. A present still carries its paper's NAME (items/.paper).
+// GIFTSTEPS (Andrew's ask 2026-12-22) — every list of presents is split by status, left to do first, wrapped at the bottom. Display only.
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -192,7 +193,7 @@ function peopleView(o){
     h+='</div></div>';
   });
   const nobody=items(o.id).filter(it=>!pidsOf(it).length);
-  if(nobody.length)h+='<div class="gf-card"><div class="gf-ghd"><span>💭 Not for anyone yet</span></div><div class="gf-bd">'+nobody.map(it=>itemRow(it,null)).join("")+'</div></div>';
+  if(nobody.length)h+='<div class="gf-card"><div class="gf-ghd"><span>💭 Not for anyone yet</span></div><div class="gf-bd">'+stepRows(nobody,null)+'</div></div>';
   h+='<div class="gf-acts"><button class="gf-tool" onclick="gfNewItem(null,null)">＋ Present</button><button class="gf-tool" onclick="gfNewPerson()">＋ Person</button><button class="gf-tool" onclick="gfGo(\'dates\')">🎂 People &amp; dates</button><button class="gf-tool" onclick="gfTagsToggle()">🏷 Want · need · wear · read: '+(tagsOn()?'on':'off')+'</button></div>';   // GIFTS_GROUPS: ＋ Group is on the group bar · WNWR
   return h;
 }
@@ -244,7 +245,7 @@ function personView(o,pid){
     const L=mine.filter(it=>(s.id?it.sec===s.id:known.indexOf(it.sec)<0)&&ownSharedPass(it)),ST=s.id?personTot(o.id,pid,s.id):null;
     h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(s.emoji||"")+' '+esc(s.name)+'</span><span class="gf-gsum">'+(ST?money(ST.paid)+(ST.budget!=null?' / '+money(ST.budget):''):'')+'</span>'+
       (s.id?'<button class="gf-tool" onclick="gfNewItem(\''+esc(pid)+'\',\''+esc(s.id)+'\')">＋</button>':'')+'</div>'+(ST&&ST.budget!=null?'<div style="padding:0 14px">'+bar(ST)+'</div>':'')+
-      '<div class="gf-bd">'+(L.length?L.map(it=>itemRow(it,pid)).join(""):'<div class="gf-empty">'+(gfShF==="all"?'Nothing here yet.':'None of these here.')+'</div>')+'</div></div>';
+      '<div class="gf-bd">'+(L.length?stepRows(L,pid):'<div class="gf-empty">'+(gfShF==="all"?'Nothing here yet.':'None of these here.')+'</div>')+'</div></div>';
   });
   h+=fromPart(o,pid);   // FROMOTHERS: 🎁 what someone else is buying them — after the sections, outside every total
   return h;
@@ -388,8 +389,23 @@ function groupBy(list,keyFn,emptyLabel){
   const G={},label={};list.forEach(it=>{const raw=String(keyFn(it)||"").trim(),k=raw.toLowerCase();(G[k]=G[k]||[]).push(it);if(raw&&!label[k])label[k]=raw;});
   return Object.keys(G).sort((a,b)=>(a===""?1:0)-(b===""?1:0)||a.localeCompare(b)).map(k=>({key:k,label:k===""?emptyLabel:label[k],items:G[k]}));
 }
+// GIFTSTEPS_START — what's left to do first, wrapped at the bottom (Andrew's ask 2026-12-22: "when something is wrapped in a list, it
+// goes to the bottom … and things can be separated into like where they are in that category. So that way it's easy to look what's left
+// to do"): inside every list of presents (a person's sections, 🎨 a paper, 📍 a spot, 🎀 To wrap, 🗄 Stash, not for anyone yet) the presents
+// sit under a small heading per status, in GF_STATUS order: 💭 Idea · 🛒 Ordered · 📦 Here, then 🎀 Wrapped · 🎄 Under the tree ·
+// 🚗 Packed · ✅ Given, then ↩ Returned · ✕ Dropped. Presents keep their order inside a step; a list all on one step has no heading.
+// Display only.
+function stepRows(list,pid){
+  const at=it=>st(it.status)[0],G=GF_STATUS.map(s=>({s,L:list.filter(it=>at(it)===s[0])})).filter(g=>g.L.length);
+  return G.map(g=>(G.length>1?'<div class="gf-step" style="color:'+g.s[2]+'">'+esc(g.s[1])+' · '+g.L.length+'</div>':'')+g.L.map(it=>itemRow(it,pid)).join("")).join("");
+}
+const STEP_CSS=`
+.gf-step{font-weight:800;font-size:12px;margin:10px 0 5px}
+.gf-step:first-child{margin-top:2px}
+`;
+// GIFTSTEPS_END
 function listCard(title,sub,list,extra){
-  return '<div class="gf-card"><div class="gf-ghd"><span>'+title+'</span><span class="gf-gsum">'+(sub||"")+'</span>'+(extra||"")+'</div><div class="gf-bd">'+list.map(it=>itemRow(it,null)).join("")+'</div></div>';
+  return '<div class="gf-card"><div class="gf-ghd"><span>'+title+'</span><span class="gf-gsum">'+(sub||"")+'</span>'+(extra||"")+'</div><div class="gf-bd">'+stepRows(list,null)+'</div></div>';
 }
 function intro(t){return '<div class="gf-sub" style="margin:0 2px 10px">'+t+'</div>';}
 function kids(){return people().filter(p=>p.group==="kids");}
@@ -2690,7 +2706,7 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=FIND_CSS+PAPER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=FIND_CSS+PAPER_CSS+STEP_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
     if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";if(!here)gfQ="";}
   try{if(!(el&&el.querySelector&&el.querySelector("#gf-page")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit
