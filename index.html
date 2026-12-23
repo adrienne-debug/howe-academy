@@ -58541,7 +58541,8 @@ function unitOwnPicKids(u,key){ return Object.keys((u&&u.enrolled)||{}).filter(k
 function _unitPortrait(u,kid,deckKey,name){ const vis=Object.assign({}, u.visuals||{}, masteryData[kid+"_visuals"]||{}); const v=vis[deckKey+"_"+name]; if(v){ if(typeof v==="string") return {emoji:v}; if(v.imageUrl) return {img:v.imageUrl}; if(v.svg) return {img:v.svg}; } return null; }   // 🌍 GEOPATH: .svg = a code-drawn picture (geo.js), in memory only
 // Insight for the notebook insert (learning/learned/next + extras), generic over units.
 function haBuildUnitInsight(kid,u){
-  if(!u||!u.decks) return null; const cd=_unitCharDeck(u); if(!cd) return null;
+  if(!u||!u.decks) return null; const _gc=(typeof geocNbDeck==="function")?geocNbDeck(kid,u):null;   // 🏘️ GEOCOMM: a kid on Maps & my community gets THAT deck on paper
+  const cd=_gc||_unitCharDeck(u); if(!cd) return null;
   const gb=cd.groupBy; let items=masteryData[kid]; if(!Array.isArray(items)) items=Object.values(items||{});
   const byName={}; items.forEach(i=>{ if(i&&i.subject===cd.key) byName[i.prompt]=i; });
   const mTier=(typeof MAST_MASTERY_TIER_DEFAULT!=="undefined")?MAST_MASTERY_TIER_DEFAULT:"monthly";
@@ -58554,7 +58555,7 @@ function haBuildUnitInsight(kid,u){
     else if(it&&it.status!=="parked"&&it.status) learned.push(base);
     else if(next.length<6) next.push({name:c.name,portrait:base.portrait}); });
   let extras=[],extrasTitle="";
-  const ed=(u.decks||[]).find(d=>d&&d!==cd);
+  const ed=_gc?null:(u.decks||[]).find(d=>d&&d!==cd);
   if(ed){ extrasTitle=ed.key; extras=(ed.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>({name:c.name,year:c.year||"",text:c.sig||c.def||c.bio||""})); }
   // U5: the activity queued for this kid's next notebook (Units tab → 📓 Notebook) rides along
   // as a self-contained spec — notebooks.js renders it as a 3rd insert page.
@@ -59595,7 +59596,7 @@ function wfWords(name){ const r=String(name||"").replace(/ family$/,"");
   return null; }
 function _wfDecks(){ const cards=[]; let o=0;
   WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>rs.forEach(([rime])=>cards.push({name:rime+" family",family:fam,stage:st.n,order:++o}))));
-  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }]; }
+  return [{ key:"Word Families", mode:"flash", introCap:2, groupBy:"family", cards }].concat(typeof _wfSpellDecks==="function"?_wfSpellDecks():[]); }   // 📝 WFSPELL: + the Spelling deck
 // The drill's big card: the ending big, then its words to read, the ending in the same colour in each.
 function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0][1];
   if(typeof _lpEnsureFont==="function") _lpEnsureFont();
@@ -59604,6 +59605,42 @@ function wfVis(prompt){ const w=wfWords(prompt); if(!w) return null; const r=w[0
     '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:14px">'+
     w.map(([o,x])=>'<span style="'+F+'font-size:52px;line-height:1.1;color:#1f2937">'+o+'<span style="color:#c2410c">'+x+'</span></span>').join("")+'</div></div>'; }
 // WORDFAMILIES_END
+// WFSPELL_START — 📝 the spell-it side of the Word Families Path (Andrew's go 2026-12-23, "go on all", on the 1st–2nd readiness list:
+// "Extend … Word Families (spelling)" and "Move … loose drills into units: … spelling"; the gap named 12/21: "spelling without
+// owning All About Spelling"). The path gets a second deck, the app's own "Spelling" deck (the word is SAID, never shown; the kid
+// writes or spells it), one card per word, each under the same family and stage as the ending it is read with — so the words a kid
+// spells are the words of the families they are reading (his rule 2026-12-18: what a kid learns comes from a unit that is on).
+//   · A SIDE deck (side:true): reading sets the pace. Its cards don't hold a stage back (unitStageStatus) and "knows through"
+//     never marks them known (_ustApply) — a child reads a family before they can spell it. Each new stage adds its words to the
+//     kid's list after what is there, so spelling follows in the path's order, a few new words at a time, never ahead of reading.
+//   · WF_SPELL: ending → the words to spell, mostly the reading card's own words. WF_SPELL_MORE: words with the same sound whose
+//     ending has no family card (cup, home, tree), under the family group they sit with. Every word of the built-in 79-word
+//     Spelling list is here, so a kid who has that deck keeps every card: same deck name + same word = the same card.
+//   · The hook-up row for that kid is in UA_ATTACH (UNITATTACH): no card is written, progress and due days stay.
+// Paper: the notebook's My Words page already prints the Spelling deck's learning and missed words (notebooks.js LU_WORDS).
+// More: NOTES_app_blocks.md § WFSPELL.
+const WF_SPELL={
+  at:"cat hat bat sat mat rat", ap:"cap map tap nap", it:"hit sit bit fit", in:"pin tin fin win", ig:"big dig pig wig", ip:"dip lip rip tip",
+  ot:"hot pot not dot", op:"hop mop top pop", og:"dog log fog jog", et:"pet set wet net", en:"hen pen ten men", ed:"bed red led fed",
+  ug:"bug rug hug mug", un:"bun fun run", ut:"cut nut hut",
+  am:"ham jam ram yam", an:"pan can fan man van ran", ag:"bag rag tag wag", ack:"back pack sack tack", eck:"deck neck peck",
+  ick:"kick lick pick sick", ock:"lock rock sock dock", uck:"duck luck tuck",
+  ell:"bell fell well", ill:"hill fill pill will", all:"ball call fall tall", uff:"cuff puff huff", ang:"bang hang sang rang",
+  ing:"king ring sing wing", ong:"long song gong", ung:"hung lung sung", ank:"bank tank sank", ink:"pink sink wink link", unk:"bunk junk dunk",
+  ake:"cake lake make take bake", ate:"gate late date", ame:"name game came same", ide:"ride hide side wide", ine:"fine line mine pine",
+  ike:"like bike hike", ope:"hope rope", ole:"hole mole pole", one:"bone cone tone", ule:"rule mule", ute:"cute mute",
+  ain:"rain pain gain", ay:"play day say way may pay", eep:"keep sleep beep jeep", eat:"eat heat seat", ight:"light night fight",
+  oat:"boat coat goat", ow:"low row snow", ew:"new few dew", oil:"boil coil foil soil", oy:"boy joy toy", out:"pout shout scout",
+  own:"down gown town", aw:"jaw law paw saw", ook:"book cook hook look" };
+const WF_SPELL_MORE={ "-ug -un -ut":"cup pup", "-ide -ine -ike":"time", "-ope -ole -one":"home", "-ule -ute":"huge", "-ain -ay":"mail",
+  "-eep -eat":"tree free feet green sea read", "-ight -oat":"road", "-ow -ew":"blue" };
+function wfSpellWords(rime){ const w=WF_SPELL[String(rime||"").replace(/^-/,"").replace(/ family$/,"")]; return w?w.split(" "):[]; }
+function _wfSpellDecks(){ const cards=[]; let o=0;
+  WF_STAGES.forEach(st=>st.fams.forEach(([fam,rs])=>{ rs.forEach(([rime])=>wfSpellWords(rime).forEach(w=>cards.push({name:w,family:fam,stage:st.n,order:++o})));
+    (WF_SPELL_MORE[fam]||"").split(" ").filter(Boolean).forEach(w=>cards.push({name:w,family:fam,stage:st.n,order:++o})); }));
+  return [{ key:"Spelling", mode:"spell", introCap:3, groupBy:"family", side:true, cards }]; }
+function ustSide(u,dk){ const d=((u&&u.decks)||[]).find(x=>x&&x.key===dk); return !!(d&&d.side); }   // a side deck follows the stage; it never sets its pace
+// WFSPELL_END
 // 📋 STARTER_HOWTO (her note 2026-10-04: "counting will need the instructions on the drill") — every starter deck
 // comes with its How-to: main = Mom's note, kid = the short line on the kid's card. Filled in when a kid joins the
 // stage that brings the deck, only if the deck has no note yet (Mom's own words are never replaced).
@@ -59638,6 +59675,7 @@ const STARTER_HOWTO={
   "Flags":{main:"Show the flag; they say the country. Flags that look alike sit in the same continent on purpose \u2014 say what\u2019s different. Three at a time, no backs.",kid:"Whose flag is this?"},
   "Rivers & Mountains":{main:"Show the map; they say the river or the mountains that are lit up. Trace it with a finger and say which continent it is on. Three at a time.",kid:"What is lit up on the map?"},
   "Landmarks":{main:"Read the name (and look at the photo once there is one); they say where in the world it is, then flip to check. Find it on a globe together. Three at a time.",kid:"Where in the world is it? Say it, then flip!"},
+  "Maps & Community":{main:"Read the word; they say what it means or what that helper does, in their own words, then flip to check. Then find it in real life: a helper you saw this week, a symbol on a real map, a need and a want at the store. Two at a time.",kid:"Say what it means, then flip!"},   // 🏘️ GEOCOMM
   // 🇺🇸 USPATH (PLAN_us_unit_2026-11-16 §5 Stages 1–4, the same voice)
   "American Symbols":{main:"Show the picture; they say what it is \u2014 the flag, the eagle, a famous place. For the Pledge and the anthem, they say or sing it through with a hand on the heart. Two at a time, no backs.",kid:"What is this?"},
   "American Holidays":{main:"Show the picture; they name the holiday. Then talk about it: what do we remember that day, and what month is it in? Two at a time, no backs.",kid:"Which holiday is this?"},
@@ -60295,6 +60333,7 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
+  word_families_path:{ lucy:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true,needDeck:"Spelling"} },   // 📝 WFSPELL (Andrew's go 2026-12-23): her Spelling deck becomes the path's spell-it side. Stage 1, so no family's words are passed over; her cards from later stages stay (keepLater), and words Mom added that aren't path words stay too (strayOk)
   letters_path:{ julian:{stage:1,fill:true} }, shapes_path:{ julian:{stage:2,fill:true} },
   colors_path:{ julian:{stage:3,fill:true,backs:true,newDeckStyle:true} },   // COLORSPATH (Andrew 2026-12-18: he knows the color names) · COLORSMIXFIRST (his yes 2026-12-18, after the research answer: he starts at Mixing, not Light & dark — white and black bring light and dark along; backs + newDeckStyle so his new Color Mixing deck flips to its answers)
   animals_path:{ julian:{stage:2,fill:true} } };   // ANIMALSPATH (2026-12-18: he has all 17 animal names as cards → More animals)
@@ -60311,6 +60350,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
   const cards=_ustCards(u,spec.stage); if(!cards.length){ P.why=spec.noCards||("Stage "+spec.stage+" has no cards."); return P; }
   const dks=[]; cards.forEach(c=>{ if(dks.indexOf(c._dk)<0) dks.push(c._dk); });
   const deckOf={}; (u.decks||[]).forEach(d=>{ if(d&&d.key) deckOf[d.key]=d; });
+  if(spec.needDeck&&dks.indexOf(spec.needDeck)<0){ P.why="First tap \uFF0B Add the new cards on this unit \u2014 the "+spec.needDeck+" words come with it. Then hook up "+name+"."; return P; }   // 📝 WFSPELL: a copy added before the Spelling deck existed
   if(dks.some(k=>deckOf[k]&&(deckOf[k].bankOnly||deckOf[k].defsOnBank))){ P.why="This unit keeps its words in the bank with their backs — it hooks up through its own step."; return P; }
   let items=masteryData[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
   const pk=(d,n)=>d+"\u0001"+n;
@@ -60405,6 +60445,7 @@ function uaAttachHtml(u,kid,esc,btn){
   if(typeof _dryRun==="function"&&_dryRun()) h+='<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run — Yes writes nothing.</div>';
   return h;
 }
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO.Spelling={main:"Tap \u{1F50A} to hear the word; they write it or spell it out loud, then you check it together. The words come by family: once cat is easy, hat and sat use the same ending. Missed? Say the sounds slowly together and try again tomorrow.",kid:"Listen to the word, then spell it!"};   // 📝 WFSPELL: the Spelling deck’s How-to (only for a kid whose deck has no note yet)
 // UNITATTACH_END
 // SYLLABLES_START — ✂️ Syllable Types Path: the six kinds of syllable, so a reader can split a long word and know each part's
 // vowel sound. Andrew's pick 2026-12-13, after letter teams, word families and blends: "i think syllable types is a hole … but
@@ -60631,9 +60672,9 @@ const STARTER_UNITS={
     desc:"Basic shapes, then more flat shapes, then solid shapes (cube, sphere, cone, cylinder) — the kindergarten shape list, two new shapes at a time. Straight-sided shapes get the tap-each-side counting drill. Then shape parts (sides, corners, equal parts, prisms) and lines & angles (rays, parallel and perpendicular lines, angles, triangle kinds, symmetry) for the grades after.",   // SHAPESUP
     stages:SP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_spDecks() }),
-  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:1,   // 🏠 WORDFAMILIES
+  word_families_path:()=>({ id:"word_families_path", starter:"word_families_path", starterVer:2,   // 🏠 WORDFAMILIES · 📝 WFSPELL: 2 = the Spelling deck (＋ Add the new cards)
     title:"Word Families Path", emoji:"\u{1F3E0}", nbInsert:false,
-    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word.",
+    desc:"Word families — an ending that rhymes (-at: cat, hat, sat) — in Beyond the Page’s reading order: short a and i, short o, e and u, more short families (-ack, -ick), double letters and -ng / -nk, then silent-e and vowel-team families. Its own path, so it runs alongside the Letters Path or on its own. Each card shows the ending and its words; the kid reads every word. Spelling comes with it: the same families’ words are said out loud for the kid to spell, a few new ones at a time, always behind the reading.",
     stages:WF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_wfDecks() }),
   colors_path:()=>({ id:"colors_path", starter:"colors_path", starterVer:1,   // 🎨 COLORSPATH
@@ -61092,12 +61133,12 @@ function geoUnitRecord(home){
   // My state is the family's own; a home that is already a far-away-states card (Alaska, Hawaii) is named once, in Our country.
   const myc=GEO_MY_COUNTRY.map(f=>[f[0],f[1].map(n=>n==="<home>"?home:n).filter(n=>n&&!(f[0]!=="Our country"&&n===home))]);
   _geoDeck(GEO_DECK_KEYS.country,"flash",myc,3,mine,o); _geoDeck(GEO_DECK_KEYS.words,"flip",GEO_WORDS[3],3,words,o);
-  const rec={ id:GEO_UNIT_ID, starter:GEO_UNIT_ID, starterVer:5, title:"Geography Path", emoji:"\u{1F30D}", picsInCode:"geo", home:home||"",
-    desc:"From the seven continents to the capitals of the world, one stage at a time — shape before name, name before capital. Continents first (Pre-K–1), then the oceans and globe words, then our own country, then the state shapes region by region from home and the countries of the world continent by continent, then the state capitals and the capitals of the world — each with a drawn map on the card — and last the flags of the world, its great rivers and mountains, and famous landmarks.",
+  const rec={ id:GEO_UNIT_ID, starter:GEO_UNIT_ID, starterVer:6, title:"Geography Path", emoji:"\u{1F30D}", picsInCode:"geo", home:home||"",
+    desc:"From the seven continents to the capitals of the world, one stage at a time — shape before name, name before capital. Continents first (Pre-K–1), then the oceans and globe words, then our own country, then the state shapes region by region from home and the countries of the world continent by continent, then the state capitals and the capitals of the world — each with a drawn map on the card — and last the flags of the world, its great rivers and mountains, and famous landmarks. A side stage for 1st–2nd grade, Maps & my community (community helpers, where I live, map skills, needs and wants), can start at any time.",
     stages:GEO_STAGES.map(s=>Object.assign({},s)),
     decks:[ {key:GEO_DECK_KEYS.continents,mode:"flash",introCap:2,groupBy:"family",cards:cont}, {key:GEO_DECK_KEYS.oceans,mode:"flash",introCap:2,groupBy:"family",cards:oce},
       {key:GEO_DECK_KEYS.words,mode:"flip",introCap:2,groupBy:"family",cards:words}, {key:GEO_DECK_KEYS.country,mode:"flash",introCap:2,groupBy:"family",cards:mine} ] };
-  return geoExtraAdd(geoAdoptAdd(geoStatesAdd(rec,home,o),home,o),home,o);   // 🧩🗺 GEOSTATES: Stages 4 and 6 · 🏛🌐 GEOADOPT: Stages 5 and 7 · 🏳️🏔🗽 GEOEXTRA: Stages 8–10
+  return geocAdd(geoExtraAdd(geoAdoptAdd(geoStatesAdd(rec,home,o),home,o),home,o),o);   // 🧩🗺 GEOSTATES: Stages 4 and 6 · 🏛🌐 GEOADOPT: Stages 5 and 7 · 🏳️🏔🗽 GEOEXTRA: Stages 8–10 · 🏘️ GEOCOMM: Stage 11 (a side stage)
 }
 function geoPicsInCode(u){ return !!(u&&u.picsInCode==="geo"&&(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)); }
 // Which HoweGeo picture a card gets: [kind, name, opts] — or null (a card Mom added that the data lacks keeps the unit emoji).
@@ -61773,8 +61814,8 @@ function _geoxGiven(u,kid,n){   // the kid was given that stage: one of its card
 // ➡'s stage. After an early jump (from < stage−1) it goes back to the path where the kid left it; a side stage already given is skipped.
 function geoxNext(u,ks,next,kid){
   const st=_ustStagesWithCards(u); if(!st.some(s=>s.openFrom!=null)) return next;   // no side stage on this unit → ➡ as it always was
-  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{}, from=Number(ks.from);
-  const cand=(sd.openFrom!=null&&ks.from!=null&&from<cur-1)?st.filter(s=>s.n>from&&s.n!==cur):st.filter(s=>s.n>cur);
+  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{}, from=(ks.from==null&&sd.sideOnly)?0:Number(ks.from);   // 🏘️ GEOCOMM: a kid STARTED on a side-only stage goes to the path's first stage next
+  const cand=((sd.openFrom!=null&&(ks.from!=null||sd.sideOnly)&&from<cur-1)?st.filter(s=>s.n>from&&s.n!==cur):st.filter(s=>s.n>cur)).filter(s=>!s.sideOnly);   // 🏘️ GEOCOMM: a side-only stage is never ➡'s stage
   return cand.find(s=>!(s.openFrom!=null&&_geoxGiven(u,kid,s.n)))||null;
 }
 // The early stage offered beside ➡ (null when ➡ already goes there, the kid is below its openFrom, or already has it).
@@ -61783,6 +61824,63 @@ function geoxSide(u,ks,next,kid){
   return _ustStagesWithCards(u).find(s=>s.openFrom!=null&&cur>=Number(s.openFrom)&&s.n>cur&&!(next&&next.n===s.n)&&!_geoxGiven(u,kid,s.n))||null;
 }
 // GEOEXTRA_END
+// GEOCOMM_START — 🏘️ GEOGRAPHY PATH, Stage 11 · Maps & my community, a SIDE stage for 1st–2nd grade (Andrew 2026-12-23, "go on
+// all", on the 1st–2nd readiness list: extend Geography/US with "maps and community" — simple map skills, community helpers,
+// needs and wants; a stage on the unit, not a new unit). One flip deck, "Maps & Community", four families in the order a young
+// child meets them: the helpers they see, where they live (small to big), reading a simple map, needs and wants. Stage 2's map
+// words (map, globe, compass rose, map key, north…) are NOT repeated — a kid's backs live in one map keyed by the card's front.
+//   · Kids on the path KEEP THEIR PLACE: stages 1–10 are untouched and the new stage is number 11, side-only — ➡ never goes to
+//     it. It is offered beside ➡ on any stage (openFrom 1) as its own button, next to Landmarks' early button when both are open
+//     (geocSides, asked by the row and by the tap), until the kid has been given it; ➡ afterwards goes back to where the path was left. The Start
+//     form can start a new kid right on it; ➡ then goes to Stage 1 (sideOnly). A family's existing copy gets it only through
+//     ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 5 → 6).
+//   · Drill and paper together (his rule 2026-12-18): the cards are stock unit cards (the drill), and while the kid is ON this
+//     stage the unit's notebook insert reads THIS deck (geocNbDeck, one hook in haBuildUnitInsight) — the cards he is learning
+//     and has learned, never ahead. Before, the insert always read the first deck (Continents).
+//   · Pictures are plain emoji on the record's visuals (geoHydrate leaves an emoji alone). Nothing in this block writes anything.
+const GEOC_DECK="Maps & Community", GEOC_STAGE=11;
+const GEOC_CARDS=[
+  ["Community helpers",[["firefighter","puts out fires and rescues people","\u{1F692}"],["police officer","keeps people safe and helps when there is trouble","\u{1F693}"],
+    ["doctor","helps sick and hurt people get well","\u{1FA7A}"],["nurse","takes care of people who are sick or hurt","\u{1FA79}"],["dentist","takes care of teeth","\u{1F9B7}"],
+    ["veterinarian","a doctor for animals","\u{1F43E}"],["teacher","helps children learn","\u{1F34E}"],["librarian","helps people find books at the library","\u{1F4DA}"],
+    ["mail carrier","brings letters and packages to homes","\u{1F4EC}"],["farmer","grows the food we eat","\u{1F69C}"],["store clerk","sells food and other things people need","\u{1F6D2}"],
+    ["bus driver","drives people where they need to go","\u{1F68C}"],["trash collector","takes the trash and recycling away","\u{1F69B}"],["builder","builds houses, roads and bridges","\u{1F3D7}\uFE0F"]]],
+  ["Where I live",[["neighborhood","the homes and streets close to where you live","\u{1F3D8}\uFE0F"],["community","a place where people live, work and help each other","\u{1F46A}"],
+    ["city","a big town where many people live and work","\u{1F3D9}\uFE0F"],["state","one of the 50 parts of our country","\u{1F9E9}"],["country","a land with its own people, leaders and flag","\u{1F1FA}\u{1F1F8}"]]],
+  ["Map skills",[["view from above","how a map shows a place: looking straight down, the way a bird sees it","\u{1F426}"],["map title","the name on a map that tells what the map shows","\u{1F5FA}\uFE0F"],
+    ["map symbol","a small picture on a map that stands for a real thing","\u2B50"],["location","the place where something is","\u{1F4CD}"],
+    ["route","the way you go to get from one place to another","\u{1F6E3}\uFE0F"],["address","the house number, street and town that tell where a building is","\u{1F4EB}"]]],
+  ["Needs and wants",[["need","something you must have to live, like food, water, clothes and a home","\u{1F35E}"],["want","something you would like to have but can live without, like a toy","\u{1F9F8}"],
+    ["shelter","a safe place to live, like a house or an apartment","\u{1F3E0}"],["goods","things people make or grow to sell, like bread and shoes","\u{1F45F}"],
+    ["services","jobs people do for others, like cutting hair or fixing cars","\u{1F487}"],["job","the work a person does","\u{1F9F0}"],["earn","to get money for doing work","\u{1F4B5}"],
+    ["spend","to use money to buy something","\u{1F6CD}\uFE0F"],["save","to keep money to use later","\u{1F437}"],["trade","to give one thing and get another thing back","\u{1F91D}"]]]];
+// readyAt 30 of 35 — a few stubborn words never hold a kid back (the path's own rule).
+const GEOC_STAGE_DEF={n:GEOC_STAGE,label:"Maps & my community (1st\u20132nd)",weeklyFrom:0,readyAt:30,openFrom:1,sideOnly:true};
+// Called by geoUnitRecord, last: Stage 11's deck after the others, its emoji on the record's visuals. Card `order` keeps counting.
+function geocAdd(rec,o){
+  const cards=[]; _geoDeck(GEOC_DECK,"flip",GEOC_CARDS.map(f=>[f[0],f[1].map(c=>[c[0],c[1]])]),GEOC_STAGE,cards,o);
+  rec.stages.push(Object.assign({},GEOC_STAGE_DEF)); rec.stages.sort((a,b)=>a.n-b.n);
+  rec.decks.push({key:GEOC_DECK,mode:"flip",introCap:2,groupBy:"family",cards:cards});
+  rec.visuals=rec.visuals||{}; GEOC_CARDS.forEach(f=>f[1].forEach(c=>{ rec.visuals[GEOC_DECK+"_"+c[0]]=c[2]; }));
+  return rec;
+}
+// Every side stage open to this kid now (geoxSide's own rule, all of them instead of the first): the one geoxSide found first,
+// then the others by number. Pure.
+function geocSides(u,ks,next,kid,side){
+  const cur=Number(ks.stage);
+  const all=_ustStagesWithCards(u).filter(s=>s.openFrom!=null&&cur>=Number(s.openFrom)&&s.n!==cur&&(s.n>cur||s.sideOnly)&&!(next&&next.n===s.n)&&!_geoxGiven(u,kid,s.n));
+  return side?[side].concat(all.filter(s=>s.n!==side.n)):all;
+}
+// The deck the notebook insert reads for this kid: the Maps & Community deck while the kid is ON its stage and holds one of its
+// cards — else null (the unit's usual deck). Pure.
+function geocNbDeck(kid,u){
+  if(!u||!kid||!(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)) return null;
+  const ks=(u.kidStage||{})[kid]; if(!ks||Number(ks.stage)!==GEOC_STAGE) return null;
+  const d=(u.decks||[]).find(x=>x&&x.key===GEOC_DECK); if(!d) return null;
+  let it=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(it)) it=Object.values(it);
+  return it.some(i=>i&&i.subject===GEOC_DECK)?d:null;
+}
+// GEOCOMM_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
@@ -62340,7 +62438,7 @@ function _ustApply(u,kid,stageN,knows,subject,mapId){
     const fi=fams.indexOf(c.family);
     const base={id:mkId(c.name),subject:dk,type:dk.toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1};
     if(c.def!=null) base.answer=String(c.def);   // Numbers/Counting: no back — the kid says it
-    if(fi<=kIdx){  // already known → review on the ladder
+    if(fi<=kIdx&&!d.side){  // already known → review on the ladder (📝 WFSPELL: a side deck's cards always start as learning)
       const wk=!u.cardLessons&&(_ustFamNum(c)||0)>=wFrom;   // 📘 AAS: known cards start bi-weekly
       items.push(Object.assign(base,{status:"active",placed:true,tier:wk?"weekly":"bi_weekly",tally_dots:5,next_due:((typeof mastGetPrintNum==="function")?mastGetPrintNum(kid):1)+1+(wk?(nW++%7):(nB++%14))}));
       haveItem.add(pk(dk,c.name));
@@ -62423,7 +62521,7 @@ function unitStageStatus(u,kid){
   const ks=((u.kidStage||{})[kid])||null; if(!ks) return null;
   const items=Array.isArray(masteryData[kid])?masteryData[kid]:Object.values(masteryData[kid]||{});
   const by={}; items.forEach(i=>{ if(i) by[i.subject+"\u0001"+i.prompt]=i; });
-  const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly); let on=0,learn=0,fam="";   // 📘 held words don't count
+  const cards=_ustCards(u,ks.stage).filter(c=>!(((u.decks||[]).find(d=>d&&d.key===c._dk))||{}).bankOnly&&!(typeof ustSide==="function"&&ustSide(u,c._dk))); let on=0,learn=0,fam="";   // 📘 held words don't count · 📝 WFSPELL: nor does a side deck
   cards.forEach(c=>{ const it=by[c._dk+"\u0001"+c.name]; if(!it) return; if(it.status==="introduction"){ learn++; if(!fam) fam=c.family; } else if(it.status!=="parked") on++; });
   let next=_ustStagesWithCards(u).find(s=>s.n>ks.stage)||null;
   if(typeof rbNextOnTrack==="function") next=rbNextOnTrack(u,ks,next,kid);   // ✎ ROUTEBUILD: a kid with a custom path — ➡ goes to the next piece on the first track (no route → unchanged)
@@ -62437,7 +62535,7 @@ function unitStageStatus(u,kid){
 }
 function unitStageMoveUp(unitId,kid,book,toN){
   if(!momHere()) return; const u=unitStudies[unitId]; if(!u) return; const st=unitStageStatus(u,kid); if(!st) return;
-  const tgt=(toN!=null)?((st.side&&st.side.n===Number(toN))?st.side:null):st.next; if(!tgt) return;   // 🗽 GEOEXTRA: toN = the early side stage
+  const tgt=(toN!=null)?(((typeof geocSides==="function")?geocSides(u,(u.kidStage||{})[kid]||{},st.next,kid,st.side):(st.side?[st.side]:[])).find(s=>s.n===Number(toN))||null):st.next; if(!tgt) return;   // 🗽 GEOEXTRA: toN = the early side stage · 🏘️ GEOCOMM: any of the side stages offered
   if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return;   // 🏛 WORDROOTS (WRANYFAM: per kid)
   if(book===undefined&&_umbAsks(u,u.kidStage[kid])){ unitMoveForm={unitId,kid,subject:u.kidStage[kid].subject}; const el=document.getElementById("content"); if(el) renderUnits(el); return; }   // UNITMOVEBOOK: "Which book?" first
   // UNITS_CALM (10/4): an early tap asks first — the white button looked tappable and started letter sounds early
@@ -62544,7 +62642,7 @@ function _unitStageRowsHtml(u,roster){
       h+=st.ready?'<span style="font-size:10.5px;font-weight:800;color:#15803d;background:#f0fdf4;border-radius:8px;padding:2px 8px">✓ ready to move up</span>'
         :'<span style="font-size:10.5px;color:var(--muted);font-weight:700">'+(st.on||0)+' of '+(st.total||0)+' on the ladder'+(st.need&&st.need<st.total?' · ready at '+st.need:'')+(st.fam?' · learning '+esc(st.fam):'')+'</span>';
       if(st.next) h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="margin-left:auto;'+(st.ready?btn("#2d6a4f","#fff","#2d6a4f"):btn("#fff","#2d6a4f","var(--border)"))+'">➡ Start Stage '+st.next.n+': '+esc(st.next.label)+'</button>';
-      if(st.side) h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,'+Number(st.side.n)+')" style="'+(st.next?'':'margin-left:auto;')+btn("#fff","#1f2937","var(--border)")+'">or ➡ Stage '+st.side.n+': '+esc(st.side.label)+' (early)</button>';   // 🗽 GEOEXTRA
+      ((typeof geocSides==="function")?geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side):(st.side?[st.side]:[])).forEach((sd,si)=>{ h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,'+Number(sd.n)+')" style="'+((st.next||si)?'':'margin-left:auto;')+btn("#fff","#1f2937","var(--border)")+'">or ➡ Stage '+sd.n+': '+esc(sd.label)+(sd.sideOnly?'':' (early)')+'</button>'; });   // 🗽 GEOEXTRA · 🏘️ GEOCOMM: every side stage offered, each its own button
       h+='</div>';
       if(typeof routeSeeRowHtml==="function") h+=routeSeeRowHtml(u,k,esc);   // 🧭 ROUTESEE: what runs beside the stage, read-only ("" when nothing does)
       if(typeof routeBuildRowHtml==="function") h+=routeBuildRowHtml(u,k,esc,btn);   // ✎ ROUTEBUILD: a custom path's lines (Mom, Dad's link) + Mom's builder ("" for a kid, every other unit)
@@ -63696,6 +63794,69 @@ function paMomDayHtml(){
     lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
 }
 // PACKAUTO_END
+// LOOSEDECKS_START — 👀📚 Lucy's two loose drill decks become units (Dad's go 2026-12-22, "go on all": item 7 of the 1st–2nd grade
+// list, "Move Lucy's loose drills into units: sight words … and vocabulary"; his rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). Two starter units any family can add, on the decks' own names so her cards ARE the units' cards:
+//  • first_words — 👀 First 100 Words: the 100 most-used words in print in their usual order (Fry's first hundred, public),
+//    25 to a stage, five to a family, on the app's "Sight Words" deck. Her built-in list is this list in this order (85 of the
+//    100), which is why it gets its own unit and she does not join the 220-word Sight Words Path (her order differs there, so
+//    her place on it would mean nothing). She can still join that path later: joining never makes a second card.
+//  • first_vocabulary — 📚 First Vocabulary: her 30 words as three stages (people words, where words, describing words) on
+//    the "Vocabulary" deck; each back is MAST_VOCAB_DEFS's own, byte for byte.
+// Her hook-up is UNITATTACH's (🔗 Hook up Lucy → the plan → Mom's Yes; never in ?dryrun=1): it writes enrolled + kidStage,
+// plus the list words of HER stage she lacks (First 100 Words only) — never a card, a card style, a back or the notebook.
+// The stage is not written down here: looseFrontier reads her cards and finds the first stage not yet all on the ladder, so the
+// marker shows where she really is. Rows are added to UA_ATTACH from here (uaSpec reads that table in the Howe family only).
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § LOOSEDECKS.
+const FW_STAGES=[
+  {n:1,label:"Words 1\u201325",list:"the of and a to in is you that it he was for on are as with his they I at be this have from"},
+  {n:2,label:"Words 26\u201350",list:"or one had by word but not what all were we when your can said there use an each which she do how their if"},
+  {n:3,label:"Words 51\u201375",list:"will up other about out many then them these so some her would make like him into time has look two more write go see"},
+  {n:4,label:"Words 76\u2013100",list:"number no way could people my than first water been call who oil its now find long down day did get come made may part"}];
+function _fwDecks(){ const cards=[]; let o=0;
+  FW_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/5); cards.push({name:w,family:st.label+" \u00b7 "+ws.slice(f*5,f*5+5).join(" "),stage:st.n,order:++o}); }); });
+  return [{ key:"Sight Words", mode:"flash", introCap:3, groupBy:"family", cards }]; }
+const FV_STAGES=[
+  {n:1,label:"People words",per:4,list:"brave calm curious eager fierce gentle honest kind loyal proud shy wise"},
+  {n:2,label:"Where words",per:4,list:"above below between beside through toward against beyond"},
+  {n:3,label:"Describing words",per:5,list:"ancient brief enormous fragile hollow narrow rapid smooth steep vast"}];
+function _fvDecks(){ const cards=[]; let o=0; const D=(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS)||{};
+  FV_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/st.per), c={name:w,family:st.label+" \u00b7 "+ws.slice(f*st.per,f*st.per+st.per).join(" "),stage:st.n,order:++o}; if(D[w]!=null) c.def=D[w]; cards.push(c); }); });
+  return [{ key:"Vocabulary", mode:"flip", introCap:3, groupBy:"family", cards }]; }
+STARTER_UNITS.first_words=()=>({ id:"first_words", starter:"first_words", starterVer:1,
+  title:"First 100 Words", emoji:"\u{1F440}", nbInsert:false,
+  desc:"The 100 words a reader meets most (the, of, and, to, you …), in their usual order, 25 to a stage and three new at a time. Uses the app\u2019s Sight Words deck, so the Sight-Word Dash game and the notebook\u2019s sight word of the day follow along. A shorter start than the 220-word Sight Words Path; a kid can do this one first and join that one after.",
+  stages:FW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fwDecks() });
+STARTER_UNITS.first_vocabulary=()=>({ id:"first_vocabulary", starter:"first_vocabulary", starterVer:1,
+  title:"First Vocabulary", emoji:"\u{1F4DA}", nbInsert:false,
+  desc:"Thirty words for a 1st or 2nd grader to know the meaning of: words about people (brave, honest, shy), where words (between, beyond, toward) and describing words (enormous, fragile, steep). The word is on the front and what it means is on the back, three new at a time.",
+  stages:FV_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fvDecks() });
+if(!STARTER_HOWTO["Vocabulary"]) STARTER_HOWTO["Vocabulary"]={main:"Read the word together, then ask what it means before turning the card. Their own words count when the idea is right. Bonus: use it in a sentence.",kid:"What does this word mean?"};
+// PURE (reads the loaded drills): the first stage whose words this kid holds are not all on the ladder yet — the last stage when
+// every one is. A word counts as held when it is on the kid's list or already a card; a stage the kid holds nothing of is not done.
+function looseFrontier(u,kid){
+  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length) return 1;
+  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
+  const full=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{};
+  for(let x=0;x<sts.length;x++){
+    const held=_ustCards(u,sts[x].n).filter(c=>live[pk(c._dk,c.name)]||(full[c._dk]||[]).indexOf(c.name)>=0);
+    if(!held.length||held.some(c=>{ const i=live[pk(c._dk,c.name)]; return !i||i.status==="introduction"||i.status==="parked"; })) return sts[x].n;
+  }
+  return sts[sts.length-1].n;
+}
+// The hook-up row, made when it is read: her stage is where her cards are. strayOk — a word Mom added to the deck herself stays as
+// it is; keepLater — a card from a later stage stays and counts when she gets there; fill — the words of HER stage that her list
+// lacks join the end of it (the stock ➡ does the same at every later stage). Before the unit is added, the code's record is read.
+function looseSpec(unitId,kid){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]||STARTER_UNITS[unitId]();
+  return {stage:looseFrontier(u,kid),fill:true,strayOk:true,keepLater:true};
+}
+UA_ATTACH.first_words={ get lucy(){ return looseSpec("first_words","lucy"); } };
+UA_ATTACH.first_vocabulary={ get lucy(){ return looseSpec("first_vocabulary","lucy"); } };
+// LOOSEDECKS_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;

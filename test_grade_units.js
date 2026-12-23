@@ -131,7 +131,7 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
     const wrong = items.filter((i) => { const s = stageOf[i.subject + "\u0001" + i.prompt]; return !s || s[1] !== s[2]; });
     ok(wrong.length === 0, "every card comes from the stage the grade starts at: none from an earlier or later stage", wrong.map((i) => i.subject + ":" + i.prompt));
     const decks = Array.from(new Set(items.map((i) => i.subject))).sort();
-    ok(J(decks) === J(["Calendar", "Clock", "Letter Teams", "Math Facts", "Money", "Shapes", "Sight Words", "Syllables", "Word Families"]), "one deck started for each unit", decks);
+    ok(J(decks) === J(["Calendar", "Clock", "Letter Teams", "Math Facts", "Money", "Shapes", "Sight Words", "Spelling", "Syllables", "Word Families"]), "one deck started for each unit, and the Word Families Path's Spelling deck with it (WFSPELL 2026-12-23)", decks);
     ok(decks.every((d) => items.filter((i) => i.subject === d).length <= 5), "no more than a few new cards in any deck", decks.map((d) => items.filter((i) => i.subject === d).length));
     ok(/^Started Sight Words, Letters, Word Families, Syllable Types, Math Fluency, Shapes, Calendar, Clock, Money\./.test(w.gruMsg.sam) && /Units tab/.test(w.gruMsg.sam) && G.renders >= 2 && !G.unitsRendered, "the line under the button says what started; the Notebook tab is redrawn, never the Units page", w.gruMsg.sam);
     const n = G.writes.length, t = G.tx.length;

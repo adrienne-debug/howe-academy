@@ -14204,7 +14204,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     try {   // the notebook's two fonts are really drawn (a missing one falls back to another width)
       var s = doc.createElement("span"); s.textContent = "mmmmllliii Wg 0123"; s.style.cssText = "position:absolute;left:-9999px;top:0;font-size:60px;white-space:nowrap;visibility:hidden"; doc.body.appendChild(s);
       var wd = function (f) { s.style.fontFamily = f; return s.getBoundingClientRect().width; }, mono = wd("monospace");
-      var have = wd("'NoTears',monospace") !== mono && wd("'Nunito',monospace") !== mono; s.parentNode.removeChild(s);
+      var need = String((doc.documentElement && doc.documentElement.getAttribute("data-nb-fonts")) || "NoTears,Nunito").split(",");   // LIBPAGEFIT: a notebook may name its own fonts; none named = the Pre-K / K pair
+      var have = need.every(function (f) { return wd("'" + f + "',monospace") !== mono; }); s.parentNode.removeChild(s);
       if (!have) return res;
     } catch (e) { return res; }
     res.ok = true;
@@ -14280,6 +14281,48 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     });
   }
   // NB_AUTOFIT_END
+  // LIBPAGEFIT_START — 📐 the 📚 library notebooks' pages stay on the paper (Andrew 2026-12-23: "go on all", to the readiness list's
+  // item 2: "Fix the squashed box on the daily page, and add shrink-to-fit like Pre-K/K has"; the 1st–2nd readiness check of
+  // 2026-12-21 measured 8,136 pages: on a day with a picture puzzle and the sight word, the "Something I learned today" box was
+  // squeezed to about 18 px and its lines and "Draw it here" box spilled out behind the closing card — about 4 days a year for
+  // a child on the Sight Words Path). Two parts, both only for a 📚 library notebook:
+  //  • the box keeps itself whole: it never gets smaller than its title and one writing line, nothing of it is drawn outside
+  //    it, and when the room left is too small for a drawing, the "Draw it here" box is left out instead of squashed.
+  //  • the net under it: a library notebook carries the same shrink-to-fit rule as the Pre-K / K ones (the block above — a page
+  //    with something cut has its middle made smaller 2% at a time, never under 90%), measured with the library's own fonts.
+  //    Added in a browser only, so the builder's text off a browser has no script. 👁 Look / 🖨 Print fit as they open; 📄 PDF,
+  //    Print days and 📱 Send go through the app's same step as for Pre-K / K (index.html NBFITWARN, unchanged).
+  // A page with room to spare prints as before, apart from the box's own style. Writes nothing. Test: test_nb_libfit.js.
+  var lbfDoc = null;
+  if (typeof lbLearned === "function" && typeof lbClose === "function") {   // (a test that cuts the page library out keeps this block inert)
+    var LBF_FONTS = "DM Sans,Fraunces";   // the library look's two fonts (lnFullHtml): the rule measures nothing until both are drawn
+    var lbfLearned0 = lbLearned;
+    lbLearned = function (L) {
+      var h = lbfLearned0(L), min = 18 + Math.round(L.text * 1.4) + L.line;   // the card's own padding and border, its title, one line
+      var a = '<div style="flex:1;min-height:0;';
+      if (h.indexOf(a) !== 0) return h;   // not the box this block knows: left as it is
+      h = '<div class="lbf-learn" style="flex:1;min-height:' + min + 'px;overflow:hidden;container:lbf / size;' + h.slice(a.length);
+      if (L.draw) {
+        var d = '<div style="flex:1;min-height:90px;';
+        if (h.indexOf(d) >= 0) h = h.replace(d, '<div class="lbf-draw" style="flex:1;min-height:0;overflow:hidden;') .replace(/<\/div>$/, '<style>@container lbf (max-height:' + (min + L.line + 60) + 'px){.lbf-draw{display:none!important}}</style></div>');
+      } else h = h.replace('<div style="flex:1;min-height:' + (L.learn * L.line) + 'px;', '<div style="flex:1;min-height:0;');
+      return h;
+    };
+    // the day's closing box is the last thing on a daily page, so it is the first thing to run off: it carries a name the rule's
+    // box check knows, and a page whose closing box is cut at its bottom edge is shrunk too (not only one whose words are cut)
+    var lbfMark = function (h) { var a = '<div style="'; return (typeof h === "string" && h.indexOf(a) === 0) ? '<div class="lbf-card" style="' + h.slice(a.length) : h; };
+    var lbfClose0 = lbClose;
+    lbClose = function (L) { return lbfMark(lbfClose0(L)); };
+    if (typeof dyCloseShort === "function") { var lbfShort0 = dyCloseShort; dyCloseShort = function (L) { return lbfMark(lbfShort0(L)); }; }
+    // the finished library notebook, in a browser: it names its fonts and carries the shrink-to-fit rule
+    lbfDoc = function (out) {
+      if (typeof document === "undefined" || !out || typeof out.student !== "string" || typeof nbafDoc !== "function") return out;
+      var h = out.student, i = h.indexOf("<html");
+      if (i < 0 || h.indexOf(' data-nb-fonts="') >= 0) return out;
+      return Object.assign({}, out, { student: nbafDoc(h.slice(0, i + 5) + ' data-nb-fonts="' + LBF_FONTS + '"' + h.slice(i + 5)) });
+    };
+  }
+  // LIBPAGEFIT_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -14918,6 +14961,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
     if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens
+    if (out && g && g.lib && typeof lbfDoc === "function") out = lbfDoc(out);   // LIBPAGEFIT: a 📚 library notebook fits its own pages too
     if (out && juLike) { var unk = juUnknownShapes(); if (unk.length) out.warnings = (out.warnings || []).concat(["No drawing for shape" + (unk.length > 1 ? "s" : "") + ": " + unk.join(", ") + " — it prints as a dashed “NO DRAWING” box. Add the drawing in notebooks.js (juSvgShape) or rename the shape."]); juResetUnknownShapes(); }
     return out;
   }
