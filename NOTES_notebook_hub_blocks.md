@@ -1608,3 +1608,20 @@ notebooks.js only — index.html is not touched, so there is no fixture.
   "spelling")`, the same reader as My Words. Writes nothing; nothing new is handed back to save.
 - Not done: Pre-K/K engine notebooks and the built-in kids' notebooks (Lucy's prints the words through My Words).
 
+## NB_SCIPK
+
+(New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:
+"and coordinating notebook pages go" (a Pre-K and Kindergarten level for the new units). The weekly **First Science** page
+of the Pre-K / K notebook, from the child's own Pre-K–K Science Starters cards (index.html § SCIPREK). Test
+`test_science_prek.js`; fixture `test_fixtures/science_prek_out.js` (`nb`).
+
+- `sckWeek(ctx, days, wn)`: Science cards whose name is in `SCK` and that are not parked. Learning ones first, then learned
+  ones taking turns by week. Four cards, or three when the Weather watch strip prints. None = null = no page, every notebook
+  byte for byte.
+- `SCK[name] = [picture, read-aloud line, thing to do, six pictures to circle?]`. Every card gets a box to draw in; a card
+  with pictures gets the row first, then "Draw one more." The page never prints a card's fact or the word the drill's Ask
+  leaves off (held by the test), so it does not answer the drill.
+- Weather watch strip: two or more "Weather today" cards (sunny, rainy, cloudy, windy, snowy, stormy) → one box per school day
+  of the week with only those kinds of weather to circle.
+- The page sits just before Animal study (test_nb_animalstudy wants that page last). Pre-K / K engine only; no grown-up page
+  (the asks are printed for the grown-up to read). Adding a card to the unit's Pre-K–K stages means adding its `SCK` row.

@@ -3740,6 +3740,7 @@
     var wwork = wwWeek(ctx); if (wwork) css += (rplay ? "" : RP_CSS) + WW_CSS;   // NB_WORDWORK: the weekly Word work page (Blends / Syllables / Sight Words cards), else null → nothing new
     var astudy = asWeek(ctx); if (astudy) css += ((rplay || wwork) ? "" : RP_CSS) + AS_CSS;   // NB_ANIMALSTUDY: the weekly Animal study page (Animal Homes / Animal Groups cards), else null → nothing new
     var mcoin = mnWeek(ctx, days, dates, weekDates, kidId, weekNum);   // NB_MONEYPATH: the weekly Date in coins page (a kid with Coins / Money cards), else null → nothing new
+    var scipk = sckWeek(ctx, days, weekNum); if (scipk) css += ((rplay || wwork || astudy) ? "" : RP_CSS) + SCK_CSS;   // NB_SCIPK: the weekly First Science page (a kid with Pre-K–K Science cards), else null → nothing new
 
     var parts = [juHtmlHead(weekNum, T.book, css, T.fonts)];
     parts.push(nbTag(ctx, juPageCover(weekNum, weekDates, curSum, T, picks, lv), "week", "Cover"));   // NBT_TODAY: each page's day + name (tablet only)
@@ -3763,6 +3764,7 @@
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
+    if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
@@ -7000,6 +7002,103 @@
       ". From the Spelling drill cards they are learning now" + (sw.again.length ? "; giving trouble: " + sw.again.map(lbEsc).join(", ") : "") + " (the Units tab)."];
   }
   // SPELLIT_END
+  // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
+  // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
+  // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
+  // not run ahead of it). The unit is index.html SCISTART; its Pre-K–K stages (SCIPREK: my senses & my body, weather, living
+  // things) are picture cards in the "Science" deck. This page uses them another way than the drill does: the drill says one
+  // fact; here the child points, moves, circles and draws. sckWeek = this week's cards, only ones the child is learning or has
+  // learned (never a parked one, never a 1st–2nd word): the ones being learned first, then learned ones taking turns week by
+  // week. Each card prints its picture, its word, one thing a grown-up reads aloud, a box to draw in and, for some, a row of
+  // pictures to circle first — never the card's fact, so the page does not answer the drill. With two or more "Weather today" cards a Weather
+  // watch strip joins: each school day the child looks outside and circles one of the kinds of weather they have cards for.
+  // No Pre-K–K Science card = null and no page, so every notebook prints exactly as before. Pre-K / K engine only. Writes
+  // nothing. SCK's pictures are index.html SCIPK_PIC (test_science_prek.js holds them equal).
+  // More: NOTES_notebook_hub_blocks.md § NB_SCIPK.
+  // name: [picture, what a grown-up reads aloud, what to do, pictures to circle (then "draw one more"; none = only the box to draw in)]
+  var SCK = {
+    see: ["👀", "What do you see with? Point to them.", "Draw something you see right now."],
+    hear: ["👂", "What do you hear with? Point to them.", "Be very quiet. Draw something you hear."],
+    smell: ["👃", "What do you smell with? Point to it.", "Circle what smells good to you.", ["🌹", "🍪", "🍊", "🐟", "🧀", "👟"]],
+    taste: ["👅", "What do you taste with? Show it!", "Circle the foods you like to taste.", ["🍎", "🍌", "🍕", "🥕", "🍦", "🍋"]],
+    touch: ["✋", "What do you feel things with?", "Circle the ones that feel soft.", ["🐰", "🌵", "🐑", "🔨", "🛏️", "🔑"]],
+    face: ["😀", "Touch your nose. Touch your chin. Where are your eyes?", "Draw your face."],
+    hair: ["💇", "Where does your hair grow? Pat it.", "Draw yourself with your hair."],
+    mouth: ["👄", "Open your mouth wide. What is inside?", "Draw a big smile."],
+    arms: ["💪", "Reach your arms up high. Now out wide.", "Draw yourself with your arms up."],
+    hands: ["👐", "Clap your hands. How many do you have?", "Trace one hand here."],
+    fingers: ["🖐️", "Wiggle your fingers. Count them.", "Draw your hand. Count its fingers."],
+    legs: ["🦵", "Hop on one leg. Now the other.", "Draw yourself running."],
+    feet: ["👣", "Stomp your feet. How many do you have?", "Draw what goes on your feet."],
+    toes: ["🦶", "Wiggle your toes. Count them.", "Draw your foot with its toes."],
+    sunny: ["🌞", "Is it sunny today? Look out the window.", "Draw what you do on a sunny day."],
+    rainy: ["☔", "Is it rainy today? Look out the window.", "Circle what you need on a rainy day.", ["☂️", "👢", "🕶️", "🧥", "👒", "🧤"]],
+    cloudy: ["⛅", "Is it cloudy today? Look up at the sky.", "Draw the sky you see today."],
+    windy: ["💨", "Is it windy today? What is moving outside?", "Circle what the wind can blow away.", ["🍃", "🎈", "🏠", "🧢", "🚗", "📄"]],
+    snowy: ["🌨️", "Is it snowy today? What can you do in snow?", "Draw a snowman."],
+    stormy: ["🌩️", "What do you hear when it is stormy?", "Draw a stormy sky."],
+    umbrella: ["☂️", "When do you need an umbrella?", "Draw yourself under an umbrella."],
+    coat: ["🧥", "When do you put on a coat?", "Draw yourself in your coat."],
+    boots: ["👢", "When do you put on boots?", "Draw a puddle to jump in."],
+    alive: ["🐥", "Are you alive? Is your shoe alive?", "Circle the ones that are alive.", ["🐶", "🌳", "⚽", "🚗", "🐟", "🌷"]],
+    nonliving: ["⚽", "Find something in the room that is not alive.", "Circle the ones that are not alive.", ["🔑", "🐱", "✏️", "🌻", "📕", "🐦"]],
+    grow: ["🌻", "What helps a plant grow? What helps you grow?", "Draw something that grows."],
+    food: ["🥕", "What food do you like to eat?", "Draw a food that helps you grow."],
+    drink: ["🥛", "What do you drink? What does a dog drink?", "Draw an animal having a drink."],
+    home: ["🏡", "Where is a bird's home? Where is a fish's home?", "Draw your home."],
+    baby: ["👶", "What is a baby dog called? A baby cat?", "Draw a baby animal with its mother."],
+    egg: ["🥚", "Which animals hatch from an egg?", "Circle the ones that hatch from an egg.", ["🐔", "🐶", "🐢", "🐱", "🐦", "🐟"]]
+  };
+  var SCK_WX = ["sunny", "rainy", "cloudy", "windy", "snowy", "stormy"];
+  // this week's cards and weather pictures, or null: { cards:[{name, learning}], wx:[name], days:[day] }
+  function sckWeek(ctx, days, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== "Science" || it.status === "parked") return;
+      var nm = String(it.prompt || "").trim(); if (!Object.prototype.hasOwnProperty.call(SCK, nm) || seen[nm]) return; seen[nm] = 1;
+      (it.status === "introduction" ? learn : known).push(nm);
+    });
+    if (!learn.length && !known.length) return null;
+    var wx = SCK_WX.filter(function (nm) { return seen[nm]; }); if (wx.length < 2) wx = [];
+    var cap = wx.length ? 3 : 4, n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = known.slice(k).concat(known.slice(0, k));   // the learned cards, starting somewhere new each week
+    var cards = learn.slice(0, cap).map(function (nm) { return { name: nm, learning: true }; });
+    turn.forEach(function (nm) { if (cards.length < cap) cards.push({ name: nm, learning: false }); });
+    return { cards: cards, wx: wx, days: (days || []).slice() };
+  }
+  function sckCard(c) {
+    var d = SCK[c.name], pics = d[3];
+    return '    <div class="sck-card">\n      <div class="sck-top"><span class="sck-pic">' + d[0] + '</span><div><div class="sck-name nt-disp">' + RP_ESC(c.name) + '</div><div class="rp-lab">' + (c.learning ? "New this week" : "You know this one") + '</div></div></div>\n' +
+      '      <div class="sck-q">🗣️ ' + RP_ESC(d[1]) + '</div>\n      <div class="sck-do">' + (pics ? "⭕ " : "🖍️ ") + RP_ESC(d[2]) + '</div>' +
+      (pics ? '<div class="sck-row">' + pics.map(function (p) { return '<span class="sck-it">' + p + '</span>'; }).join("") + '</div><div class="sck-do">🖍️ Draw one more.</div>' : '') + '<div class="sck-draw"></div>\n    </div>';
+  }
+  function sckPage(weekNum, weekDates, w, P) {
+    var rows = (w.wx.length || w.cards.length <= 2) ? [w.cards] : [w.cards.slice(0, 2), w.cards.slice(2)];
+    var h = '<div class="page-label">First Science — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "First Science", "listen · say · point · draw", "Week " + weekNum, weekDates, "🔬 Find out!") + '\n<div class="body rp-body">\n' +
+      '  <div class="sck-note">👂 A grown-up reads each one out loud. Say it and do it, then draw or circle.</div>\n';
+    rows.forEach(function (r, i) { h += '  <div class="rp-sec"><div class="rp-h">' + (i ? "🖍️ More to find out" : "🌱 From my Science cards") + '</div>\n  <div class="rp-teams">\n' + r.map(sckCard).join("\n") + '\n  </div></div>\n'; });
+    if (w.wx.length) h += '  <div class="rp-sec sck-wx"><div class="rp-h">🌤️ Weather watch — look outside each day. Circle the weather you see.</div>\n  <div class="sck-days">\n' +
+      w.days.map(function (dy) { return '    <div class="sck-day"><div class="sck-dn">' + RP_ESC(String(dy).charAt(0).toUpperCase() + String(dy).slice(1)) + '</div><div class="sck-row">' + w.wx.map(function (nm) { return '<span class="sck-it">' + SCK[nm][0] + '</span>'; }).join("") + '</div></div>'; }).join("\n") + '\n  </div></div>\n';
+    return h + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  var SCK_CSS = "\n  /* NB_SCIPK — First Science */\n" +
+    "  .sck-note { flex-shrink:0; font-size:12.5px; font-weight:700; color:var(--muted); text-align:center; }\n" +
+    "  .sck-card { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:5px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:6px 10px 8px; overflow:hidden; }\n" +
+    "  .sck-top { display:flex; align-items:center; gap:10px; }\n" +
+    "  .sck-pic { font-size:50px; line-height:1; }\n" +
+    "  .sck-name { font-size:36px; color:var(--ju-deep); line-height:1.25; }\n" +
+    "  .sck-q { font-size:15px; font-weight:800; color:var(--ink); line-height:1.3; }\n" +
+    "  .sck-do { font-size:13px; font-weight:800; color:var(--ju-dark); line-height:1.3; }\n" +
+    "  .sck-draw { flex:1 1 auto; min-height:64px; border:2.5px solid var(--ju-dark); border-radius:10px; background:#fff; }\n" +
+    "  .sck-row { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; gap:6px 10px; }\n" +
+    "  .sck-it { font-size:36px; line-height:1.15; }\n" +
+    "  .sck-wx { flex:0 0 auto; }\n" +
+    "  .sck-days { display:flex; gap:8px; }\n" +
+    "  .sck-day { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:3px; border:1.5px dashed var(--ju-light); border-radius:10px; padding:4px 4px 6px; }\n" +
+    "  .sck-dn { font-size:12px; font-weight:800; color:var(--ju-dark); text-align:center; }\n" +
+    "  .sck-day .sck-it { font-size:27px; }\n";
+  // NB_SCIPK_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -15409,6 +15508,39 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     lbGuidePage = function (o) { return (LUR_CUR && LUR_CUR.lines.length) ? lurGuide0(Object.assign({}, o, { lines: o.lines.concat(LUR_CUR.lines) })) : lurGuide0(o); };
   }
   // LIBUNITRULE_END
+  // READWAIT_START — 📖 Read and answer waits for the 📖 Story Words Path (Andrew 2026-12-23, asked "Should the Read and answer page
+  // wait until Story Words is on? It prints either way now": "i think when its on"; his rule 2026-12-18: "Everything that he's
+  // learning in his notebook should be tied to a unit, and the unit should be on"). Story Words is the 1st–2nd unit that stands
+  // behind those pages (its weekly page asks its story words about the week's passages), so this is for the two notebooks 1st–2nd
+  // grade lives in: the 1st-grade notebook and the 📚 1st–2nd grade notebook. There, while the child has no Story Words card
+  // (ctx.masteryItems, the same test the Story words page uses to print), the reading ladder is held back for the build: no Read
+  // and answer pages, no answer page, no place saved, so the ladder carries on from the same passage when the unit starts. With a
+  // Story Words card, and in every other notebook and band, nothing changes (test_read_wait.js). Left alone: a ⏱ Short practice
+  // notebook (a school child's page is the ladders themselves). The 📚 notebook's parent guide says what the pages wait for.
+  // Nothing here writes anything.
+  var RDW_CUR = null, rdwBuild = null;   // the 📚 build under way that holds the pages back: true, else null
+  if (typeof GENERATORS === "object" && GENERATORS && GENERATORS.lucy) {
+    var RDW_BAND = "1-2", RDW_DECK = "Story Words";
+    var rdwUnitOn = function (ctx) {
+      return ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) { return it && String(it.subject || "").trim() === RDW_DECK && String(it.prompt || "").trim(); });
+    };
+    rdwBuild = function (kid, g) {
+      if (!g || typeof g.build !== "function" || !(g.lib === RDW_BAND || g.build === GENERATORS.lucy.build)) return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var r = ctx && ctx.ladders && ctx.ladders.reading;
+        if (!r || r.on !== true || rdwUnitOn(ctx) || (typeof shOn === "function" && shOn(ctx))) return g.build(ctx);
+        RDW_CUR = true;
+        try { return g.build(Object.assign({}, ctx, { ladders: Object.assign({}, ctx.ladders, { reading: Object.assign({}, r, { on: false }) }) })); } finally { RDW_CUR = null; }
+      } });
+    };
+    if (typeof lbGuidePage === "function") {
+      var rdwGuide0 = lbGuidePage;
+      lbGuidePage = function (o) {
+        return RDW_CUR ? rdwGuide0(Object.assign({}, o, { lines: o.lines.concat([["🌱", "Waiting for a unit: 📖 Read and answer (starts with the 📖 Story Words Path). Start the unit on the Units tab and the pages print by themselves, from the passage the ladder is on."]]) })) : rdwGuide0(o);
+      };
+    }
+  }
+  // READWAIT_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -16035,6 +16167,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
+    if (typeof rdwBuild === "function") g = rdwBuild(kid, g);   // READWAIT: Read and answer waits for the 📖 Story Words Path (the 1st-grade and 📚 1st–2nd notebooks)
     if (typeof lurBuild === "function") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on
     var out = g.build(ctx);
     if (typeof pksTrim === "function") out = pksTrim(kid, ctx, out, sp);   // PKSTART: only the boxes whose unit is on
