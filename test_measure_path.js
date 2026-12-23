@@ -11,7 +11,7 @@
 //      kinds being learned first; a kid with no such cards prints exactly as before; the drawings are the same text in both files
 //   6. the fixture: test_fixtures/measure_path_out.js takes MEASUREPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/story_words_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📖 STORYWORDS (a later path: it added to the answer-card line) is taken out first
+const HTML = require("./test_fixtures/la_first_out.js").out(require("./test_fixtures/story_words_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 📝 LAFIRST (a later path: it added Sentences and Words to the answer-card line) comes out first · 📖 STORYWORDS (later still, the same line) before it
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const OLDHTML = require("./test_fixtures/measure_path_out.js").out(HTML);
 let pass = 0, fail = 0;
@@ -172,7 +172,7 @@ console.log("\n5. The notebooks");
 
 console.log("\n6. The fixture");
 ok(!/MEASUREPATH|MEA_STAGES|_meaDecks|measure_path|meaVis|cat==="Measuring"|cat==="Graphs"/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/measure_path_out.js takes every MEASUREPATH change out");
-ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("measure_path_out.js") === 1 && require(path.join(__dirname, "test_fixtures", "control_chain.js")).files()[0] === "story_words_out.js", "test_drill_pause.js takes it out, right after the one later path (📖 STORYWORDS, which added to the same answer-card line) (through test_fixtures/control_chain.js)", require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().slice(0, 3));
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("measure_path_out.js") >= 0 && require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("measure_path_out.js") < require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("addsub_path_out.js"), "test_drill_pause.js takes it out, ahead of the paths it was written after (through test_fixtures/control_chain.js; a later path — LAFIRST — may come out before it)", require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().slice(0, 3));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

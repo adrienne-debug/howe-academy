@@ -2404,6 +2404,115 @@
       (w.words.length ? " Word problems: " + w.words.map(function (x) { return x.ans ? adsEsc(x.ans) : "on the back of its drill card"; }).join("; ") + ". Any number sentence that fits the story is right." : "")];
   }
   // NB_ADDSUB_END
+  // NB_LAFIRST_START — 📝 the Sentences and Words page prints the child's own Language Arts: First Steps cards as written work
+  // (Andrew 2026-12-23, "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; his rule 2026-12-18:
+  // "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
+  // intertwined"). The path is index.html LAFIRST: one "Sentences and Words" flip deck. A card's NAME says what kind it is
+  // ("Fix it: the cat is on the bed", "Opposite of: hot"), and each kind has its paper job: fix and rewrite the sentence, circle
+  // the naming / doing / describing word, circle the kind of sentence, write the contraction, the compound word, the word for
+  // more than one, the new ending, the opposite, the words in ABC order. lafWeek = this week's jobs, only from cards the child
+  // is learning or has learned (the ones being learned first, the learned ones take turns week by week), so the page never runs
+  // ahead of the drill. The page never prints an answer: a card's back is only ever in the grown-up's guide. A card that is a
+  // plain question ("What is a naming word?") stays in the drill. A child with none of these cards gets null and no page — every
+  // notebook prints exactly as before. One page a week in Lucy's and the 📚 library notebooks (before End of week there).
+  var LAF_CAT = "Sentences and Words", LAF_OK = /^[A-Za-z' ,?!.\u2024]+$/;
+  var LAF_KINDS = [
+    { k: "fix", re: /^Fix it: (.+)$/, w: 2.2, label: "Fix the sentence. Write it with a capital letter and an end mark." },
+    { k: "noun", re: /^Find the naming word: (.+)$/, w: 1.1, label: "Circle the naming word." },
+    { k: "verb", re: /^Find the doing word: (.+)$/, w: 1.1, label: "Circle the doing word." },
+    { k: "adj", re: /^Find the describing word: (.+)$/, w: 1.1, label: "Circle the describing word." },
+    { k: "names", re: /^Person, place, animal or thing: (.+)$/, w: 1.1, label: "What does the word name? Circle one.", pick: ["person", "place", "animal", "thing"] },
+    { k: "isverb", re: /^Is it a doing word: (.+)$/, w: 1.1, label: "Is it a doing word? Circle yes or no.", pick: ["yes", "no"] },
+    { k: "isadj", re: /^Is it a describing word: (.+)$/, w: 1.1, label: "Is it a describing word? Circle yes or no.", pick: ["yes", "no"] },
+    { k: "kind", re: /^What kind of sentence: (.+)$/, w: 1.7, label: "What kind of sentence is it? Circle one.", pick: ["telling", "asking", "exclaiming", "command"] },
+    { k: "con", re: /^Contraction for: (.+)$/, w: 0.6, half: 1, label: "Write the two words as one short word." },
+    { k: "join", re: /^Put together: ([A-Za-z]+), ([A-Za-z]+)$/, w: 0.6, half: 1, label: "Put the two words together. Write the new word." },
+    { k: "split", re: /^What two words make: (.+)$/, w: 0.6, half: 1, label: "Take the word apart. Write the two small words." },
+    { k: "plural", re: /^More than one: (.+)$/, w: 0.6, half: 1, label: "Write the word for more than one." },
+    { k: "end", re: /^Add (ing|ed): (.+)$/, w: 0.6, half: 1, label: "Add the ending. Write the new word." },
+    { k: "opp", re: /^Opposite of: (.+)$/, w: 0.6, half: 1, label: "Write the opposite." },
+    { k: "abc", re: /^ABC order: (.+)$/, w: 1.7, label: "Write the words in ABC order." }
+  ];
+  // one card → its paper job {k, a, b, ans, learn}, or null for a card with no paper job (or words that are not plain words)
+  function lafJob(it) {
+    var p = String(it.prompt == null ? "" : it.prompt).trim();
+    for (var i = 0; i < LAF_KINDS.length; i++) {
+      var m = LAF_KINDS[i].re.exec(p); if (!m) continue;
+      var a = m[1], b = m[2] || "";
+      if (!LAF_OK.test(a) || (b && !LAF_OK.test(b))) return null;
+      var ans = (typeof it.answer === "string" && LAF_OK.test(it.answer)) ? it.answer : "";
+      return { k: LAF_KINDS[i].k, ki: i, a: a.replace(/\u2024/g, "."), b: b, ans: ans, learn: it.status === "introduction", key: p };
+    }
+    return null;
+  }
+  function lafWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [];
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== LAF_CAT) return;
+      var j = lafJob(it); if (!j || seen[j.key]) return; seen[j.key] = 1;
+      (j.learn ? learn : known).push(j);
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var step = [7, 5, 3, 11, 13].filter(function (x) { return known.length % x !== 0; })[0] || 1, mix = [];
+    for (var i = 0; i < known.length; i++) mix.push(known[(k + i * step) % known.length]);   // the learned ones: a new start each week, stepping through the whole list so the page mixes old and new kinds
+    var turn = learn.slice(0, 4).concat(mix);   // being learned first
+    var jobs = [], kinds = {}, room = 22;
+    turn.forEach(function (j) {
+      var cost = LAF_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.2);   // a new kind of job brings its own box and directions
+      if (jobs.length >= 16 || cost > room) return;
+      room -= cost; kinds[j.k] = 1; jobs.push(j);
+    });
+    jobs.sort(function (x, y) { return x.ki - y.ki; });   // stable in every engine this runs on: the same kind keeps its order
+    jobs.forEach(function (j, i) { j.n = i + 1; });
+    return { jobs: jobs };
+  }
+  // the page's boxes, one for each kind of job; col = [label color, box line color]
+  function lafBody(w, col) {
+    var INK = "#1e293b";
+    var blank = function (px) { return '<span style="display:inline-block;width:' + px + 'px;height:22px;border-bottom:2px solid ' + INK + ';vertical-align:bottom;"></span>'; };
+    var num = function (j) { return '<span style="font-size:12px;font-weight:800;color:' + col[0] + ';min-width:20px;">' + j.n + '.</span>'; };
+    var word = function (t) { return '<span class="laf-w" style="font-size:19px;font-weight:700;color:' + INK + ';">' + lbEsc(t) + '</span>'; };
+    var picks = function (list) { return list.map(function (c) { return '<span style="font-size:14px;font-weight:600;color:' + INK + ';border:1.5px dashed ' + col[1] + ';border-radius:999px;padding:1px 10px;">' + c + '</span>'; }).join(""); };
+    var row = function (j) {
+      var K = LAF_KINDS[j.ki], open = '<div class="laf-job" data-k="' + j.k + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 9px;' + (K.half ? 'width:48%;' : 'width:100%;') + '">' + num(j);
+      if (j.k === "fix") return open + word(j.a) + '<div style="width:100%;height:30px;border-bottom:2px solid ' + INK + ';margin-left:26px;"></div></div>';
+      if (j.k === "noun" || j.k === "verb" || j.k === "adj") return open + word(j.a) + '</div>';
+      if (j.k === "kind") return open + word(j.a) + '<div style="width:100%;display:flex;gap:8px;margin-left:26px;">' + picks(K.pick) + '</div></div>';
+      if (K.pick) return open + word(j.a) + '<span style="display:flex;gap:8px;margin-left:8px;">' + picks(K.pick) + '</span></div>';
+      if (j.k === "con") return open + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(110) + '</div>';
+      if (j.k === "join") return open + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">+</span>' + word(j.b) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(110) + '</div>';
+      if (j.k === "split") return open + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(70) + '<span style="font-size:17px;color:' + INK + ';">+</span>' + blank(70) + '</div>';
+      if (j.k === "plural") return open + '<span style="font-size:15px;color:' + INK + ';">one</span>' + word(j.a) + '<span style="font-size:15px;color:' + INK + ';">, two</span>' + blank(110) + '</div>';
+      if (j.k === "end") return open + word(j.b) + '<span style="font-size:17px;color:' + INK + ';">+</span>' + word(j.a) + '<span style="font-size:17px;color:' + INK + ';">=</span>' + blank(120) + '</div>';
+      if (j.k === "opp") return open + word(j.a) + '<span style="font-size:15px;color:' + INK + ';">is the opposite of</span>' + blank(110) + '</div>';
+      var ws = j.a.split(", ");   // abc
+      return open + word(ws.join("   ")) + '<div style="width:100%;display:flex;gap:14px;margin-left:26px;">' + ws.map(function (x, i) { return '<span style="font-size:13px;font-weight:700;color:' + col[0] + ';">' + (i + 1) + ' ' + blank(96) + '</span>'; }).join("") + '</div></div>';
+    };
+    var h = "", by = {};
+    w.jobs.forEach(function (j) { (by[j.k] = by[j.k] || []).push(j); });
+    LAF_KINDS.forEach(function (K) {
+      var js = by[K.k]; if (!js) return;
+      h += '  <div class="laf-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 14px 10px;background:#fff;">\n' +
+        '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:7px;">' + K.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;row-gap:' + (K.half ? 14 : 11) + 'px;">\n      ' + js.map(row).join("\n      ") + '\n    </div>\n  </div>\n';
+    });
+    return h;
+  }
+  function lafLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Sentences and Words — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · Sentences and Words", "Sentences and Words", "from my drill cards · read · think · write", "Week " + wn, weekDates, "📝 My words!") + '\n<div class="body" style="gap:9px;justify-content:flex-start;">\n' +
+      lafBody(w, ["var(--lu-mid)", "var(--lu-mid)"]) + '</div>\n' + luFooter("Howe Academy · Lucy Howe · Sentences and Words", weekDates) + '\n</div>';
+  }
+  function lafLbPage(o, w) {
+    return lbPage("Sentences and Words — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Sentences and Words", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;justify-content:flex-start;">\n' + lafBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Sentences and Words", "Week " + o.wn]);
+  }
+  function lafLbGuide(w) {
+    var ans = w.jobs.filter(function (j) { return j.ans; }).map(function (j) { return j.n + " " + lbEsc(j.ans.replace(/\u2024/g, ".")); });
+    return ["📝", "Sentences and Words — written work from the drill cards (Units ▸ Language Arts: First Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") : " The answers are on the backs of the drill cards.")];
+  }
+  // NB_LAFIRST_END
 
   // NB_MEASUREPATH_START — 📏 the weekly "Measure and graphs" page, from the child's own Measure and Graphs Path cards (Andrew
   // 2026-12-22, on the units a new 1st–2nd grade family is missing: "go on all"; his rule 2026-12-18: everything in the notebook
@@ -13021,6 +13130,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
+    var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
@@ -13761,6 +13871,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
+    var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);

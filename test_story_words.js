@@ -183,7 +183,7 @@ console.log("\n5. The notebooks");
 console.log("\n6. The fixture");
 ok(!/STORYWORDS|STW_|_stwDecks|story_words_path|stwVis|cat==="Story Words"/.test(OLDHTML) && OLDHTML.length < HTML.length && FIX.out(OLDHTML) === OLDHTML && FIX.nb(OLDNB) === OLDNB, "test_fixtures/story_words_out.js takes every STORYWORDS change out of both files");
 ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("story_words_out.js") >= 0, "test_drill_pause.js takes it out (through test_fixtures/control_chain.js)");
-ok(require("./test_fixtures/measure_path_out.js").out(HTML).indexOf("STORYWORDS") < 0 && require("./test_fixtures/money_path_out.js").nb(NBSRC).indexOf("NB_STORYWORDS") < 0, "the older paths' fixtures take it out first (measure_path_out and addsub_path_out for index.html, money_path_out for notebooks.js)");
+ok(require("./test_fixtures/la_first_out.js").out(HTML).indexOf("STORYWORDS") < 0 && require("./test_fixtures/money_path_out.js").nb(NBSRC).indexOf("NB_STORYWORDS") < 0, "the older paths' fixtures take it out first (la_first_out, measure_path_out and addsub_path_out for index.html, money_path_out for notebooks.js)");
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
