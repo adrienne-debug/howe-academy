@@ -10,7 +10,8 @@
 //   5. the fixture: test_fixtures/calendar_path_out.js takes CALENDARPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = require("./test_fixtures/money_path_out.js").out(require("./test_fixtures/clock_path_out.js").out(require("./test_fixtures/addsub_path_out.js").out(require("./test_fixtures/measure_path_out.js").out(require("./test_fixtures/la_first_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))))));   // 🪙 MONEYPATH (a later path: it sits right under these blocks and added to the drill lines) comes out first · 🕐 CLOCKPATH (later still: it added Clock to the answer-card line) before it · ➕ ADDSUBPATH (later still: it added to the same answer-card line) comes out before the Clock Path · 📝 LAFIRST (later still: it added Sentences and Words to the answer-card line) comes out first of all
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
+const NBSRC = require("./test_fixtures/lib_unit_rule_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const OLDHTML = require("./test_fixtures/calendar_path_out.js").out(require("./test_fixtures/singalong_out.js").out(require("./test_fixtures/nb_calstage_out.js").out(HTML)));   // 🎵 SINGALONG and 📅 NB_CALSTAGE_WIRE (later features that name calendar_path) come out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

@@ -16,7 +16,8 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = require("./test_fixtures/nb_short_out.js").nb(rd("notebooks.js")), FX = require("./test_fixtures/nb_day_out.js"), BASE = FX.nb(SRC);   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
+// 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
+const SRC = require("./test_fixtures/nb_short_out.js").nb(require("./test_fixtures/lib_unit_rule_out.js").nb(rd("notebooks.js"))), FX = require("./test_fixtures/nb_day_out.js"), BASE = FX.nb(SRC);   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);

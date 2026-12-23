@@ -14,7 +14,8 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const DFX = require("./test_fixtures/nb_shortdays_out.js");   // 📅 NBSHORTDAYS (2026-12-20, test_nb_shortdays.js): Practice days — taken out first
-const SRC = DFX.nb(rd("notebooks.js")), IX = DFX.out(rd("index.html")), FX = require("./test_fixtures/nb_short_out.js"), BASE = FX.nb(SRC);
+// 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
+const SRC = DFX.nb(require("./test_fixtures/lib_unit_rule_out.js").nb(rd("notebooks.js"))), IX = DFX.out(rd("index.html")), FX = require("./test_fixtures/nb_short_out.js"), BASE = FX.nb(SRC);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);

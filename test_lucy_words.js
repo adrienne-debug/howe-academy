@@ -12,7 +12,7 @@
 //   (h) page fit in real Chromium when Playwright is installed (else SKIPPED): Mon–Fri with 5, 7, 9 cards, a 10-letter word
 // If Lucy's notebook is changed ON PURPOSE later, refresh BEFORE with: node test_lucy_words.js --hashes
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const src = require("./test_fixtures/word_play_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🔤 WORDPLAY (2026-12-23, test_word_play.js) adds a Word Play page after My Words — taken out first, so the page counts here stay My Words' own
 const html = require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
 global.window = {};
 eval(src);
