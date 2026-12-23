@@ -4880,7 +4880,10 @@
       return got;
     };
     var r = revL.length ? Math.round(k * 2 / 5) : 0;
-    var cur = take(curL, k - r), rev = take(revL, k - cur.length);
+    // NB_MP_PV (2026-12-22): a kind marked `own` (the Numbers to 1,000 pack's) gets up to two of this stage's asks before the rest
+    // are drawn, so a pack of 34 cards isn't lost among a few hundred fact asks. No such card held → this line does nothing.
+    var ownL = curL.filter(function (e) { return e.K.own === true; }), own = ownL.length ? take(ownL, Math.min(2, k - r)) : [];
+    var cur = own.concat(take(curL, k - r - own.length)), rev = take(revL, k - cur.length);
     if (cur.length + rev.length < k) cur = cur.concat(take(curL, k - cur.length - rev.length));
     if (!cur.length && !rev.length) return null;
     var seq = [], ci = 0, ri = 0;
@@ -5504,6 +5507,145 @@
       } });
   })();
   // NB_MP_BEYOND_END
+  // NB_MP_PV_START — 🔢 the Numbers to 1,000 pack on the weekly Math play page (the notebook half of index.html MFP_PV1000; ready-check
+  // for a new 1st / 2nd grade family, list item 6; Dad's words 2026-12-22: "go on all"). Eight ask kinds through mpAddKind, each read
+  // from the kid's own Place Value card: count by 2s / 5s, 10 less and 10 more, even or odd, bigger or smaller, and hundreds (build
+  // it, what number, in parts, count by tens / hundreds). The kinds are `own`: when the kid holds such a card, up to two of the week's
+  // asks come from them (the engine's one new rule). Nothing the child writes is printed. More: NOTES_notebook_hub_blocks.md § NB_MP_PV.
+  if (typeof mpAddKind === "function") (function () {
+    var ST = ["bignum"], SG = [4, 99];
+    function nm(c) { return String((c && c.name) || "").trim(); }
+    function svg(w, h, body) { return '<svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
+    function txt(x, y, s, size, C, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" style="font:800 ' + size + 'px sans-serif;fill:' + C.dark + '">' + s + '</text>'; }
+    function box(x, y, w, h, C, dash) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2' + (dash ? ';stroke-dasharray:7 5' : '') + '"/>'; }
+    function dot(x, y, r, C) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + C.deep + ';stroke:' + C.dark + ';stroke-width:1.5"/>'; }
+    // a ten-stick (ten boxes in a column) and a hundred-square (ten by ten), the look's pale fill, dark outline
+    function stick(x, y, w, h, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:1.8"/>';
+      for (var i = 1; i < 10; i++) s += '<line x1="' + x + '" y1="' + (y + i * h / 10) + '" x2="' + (x + w) + '" y2="' + (y + i * h / 10) + '" style="stroke:' + C.dark + ';stroke-width:.8"/>';
+      return s;
+    }
+    function flat(x, y, a, C) {
+      var s = '<rect x="' + x + '" y="' + y + '" width="' + a + '" height="' + a + '" rx="2" style="fill:' + C.pale + ';stroke:' + C.dark + ';stroke-width:1.8"/>', d = "";
+      for (var i = 1; i < 10; i++) d += 'M' + (x + i * a / 10) + ' ' + y + 'v' + a + 'M' + x + ' ' + (y + i * a / 10) + 'h' + a;
+      return s + '<path d="' + d + '" style="fill:none;stroke:' + C.dark + ';stroke-width:.6"/>';
+    }
+    function pill(x, y, w, s, C) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="30" rx="15" style="fill:#fff;stroke:' + C.mid + ';stroke-width:1.6"/>' + txt(x + w / 2, y + 21, s, 16, C); }
+    function B(v) { return '<b class="mp-num">' + v + '</b>'; }
+    function W(v) { return '<b class="mp-word">' + v + '</b>'; }
+    // the card's hundreds number (100–999): "3 hundreds, 4 tens and 5 ones" or "345: how many hundreds?"; anything else → null
+    function hnum(c) {
+      var s = nm(c), m = /^(\d) hundreds?, (\d) tens? and (\d) ones?$/.exec(s), n = m ? +m[1] * 100 + +m[2] * 10 + +m[3] : NaN;
+      if (!m) { m = /^(\d{3}): how many hundreds\?$/.exec(s); n = m ? +m[1] : NaN; }
+      return (String(c && c.family) === "Hundreds" && n >= 100 && n <= 999) ? n : null;
+    }
+    function parts(n) { return { h: Math.floor(n / 100), t: Math.floor(n / 10) % 10, o: n % 10 }; }
+    function pw(k, w) { return k + " " + w + (k === 1 ? "" : "s"); }
+    // 1 · Count by 2s / 5s: the card's three numbers printed, the child writes the next three
+    mpAddKind({ id: "skipn", tag: "🦘 Count by", form: "place", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^(\d+), (\d+), (\d+), __$/.exec(nm(c)), f = /^Count by (2|5)s$/.exec(String((c && c.family) || "")), d = m ? +m[2] - +m[1] : 0;
+        return (m && f && d === +f[1] && +m[3] - +m[2] === d) ? { s: +m[1], d: d } : null; },
+      build: function (v, info, rnd, C) {
+        var s = "", all = [];
+        for (var i = 0; i < 6; i++) { all.push(v.s + i * v.d); s += box(3 + i * 92, 3, 80, 48, C) + (i < 3 ? txt(43 + i * 92, 37, v.s + i * v.d, 24, C) : ""); }
+        return { ask: 'Count by ' + B(v.d) + 's. Write the next three numbers.', say: "Count by " + v.d + "s. Write the next three numbers.",
+          work: '<div class="mp-art">' + svg(546, 54, s) + '</div>',
+          guide: all.join(", ") + ": each one is " + v.d + " more. Saying them out loud while writing helps.",
+          size: "s", shows: [] };
+      } });
+    // 2 · 10 less and 10 more: the number in the middle box, an empty box on each side
+    mpAddKind({ id: "tenboth", tag: "💯 10 less · 10 more", form: "place", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^10 (more|less) than (\d+)$/.exec(nm(c)), n = m ? +m[2] : NaN; return (m && String(c.family) === "10 more, 10 less" && n >= 10 && n <= 990) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var s = box(60, 3, 110, 48, C) + box(250, 3, 110, 48, C) + box(440, 3, 110, 48, C) + txt(305, 38, n, 26, C) +
+          txt(210, 24, "←", 20, C) + txt(210, 44, "10 less", 11, C) + txt(400, 24, "→", 20, C) + txt(400, 44, "10 more", 11, C);
+        return { ask: 'Write ' + W("10 less") + ' and ' + W("10 more") + ' than ' + B(n) + '.', say: "Write 10 less and 10 more than " + n + ".",
+          work: '<div class="mp-art">' + svg(610, 54, s) + '</div>',
+          guide: (n - 10) + " and " + (n + 10) + ": the ones stay " + (n % 10) + ", only the tens change. Did they do it without counting by ones?",
+          size: "s", shows: [] };
+      } });
+    // 3 · Even or odd: up to 20, the dots in a row for the child to ring two by two; past 20, the number and its ones digit
+    mpAddKind({ id: "evod", tag: "👫 Even or odd", form: "explain", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^(\d+): even or odd\?$/.exec(nm(c)), n = m ? +m[1] : NaN; return (m && String(c.family) === "Even or odd" && n >= 2 && n <= 999) ? n : null; },
+      build: function (n, info, rnd, C) {
+        var even = n % 2 === 0, s = "", w;
+        if (n <= 20) {
+          for (var i = 0; i < n; i++) s += dot(14 + i * 22, 28, 8, C);
+          w = 14 + n * 22 + 10; s += pill(w, 13, 70, "even", C) + pill(w + 82, 13, 60, "odd", C);
+          return { ask: 'Ring the dots two by two. Is ' + B(n) + ' even or odd? Circle the word.', say: "Ring the dots two by two. Is " + n + " even or odd? Circle the word.",
+            work: '<div class="mp-art">' + svg(w + 146, 56, s) + '</div>',
+            guide: n + " is " + (even ? "even: every dot has a partner" : "odd: one dot is left with no partner") + " (" + Math.floor(n / 2) + " pairs" + (even ? "" : " and 1 left") + ").",
+            size: "s", shows: [] };
+        }
+        s = txt(70, 44, n, 40, C) + pill(170, 13, 70, "even", C) + pill(252, 13, 60, "odd", C);
+        return { ask: 'Underline the ones digit of ' + B(n) + '. Even or odd? Circle the word.', say: "Underline the ones digit of " + n + ". Is " + n + " even or odd? Circle the word.",
+          work: '<div class="mp-art">' + svg(320, 56, s) + '</div>',
+          guide: n + " is " + (even ? "even" : "odd") + ": its ones digit is " + (n % 10) + ", and " + (n % 10) + " is " + (even ? "even" : "odd") + ". Only the ones digit decides.",
+          size: "s", shows: [] };
+      } });
+    // 4 · Bigger or smaller: the card's two numbers with an empty ring between them
+    mpAddKind({ id: "cmp2", tag: "🐊 Compare", form: "explain", strands: ST, stages: SG, own: true,
+      value: function (c) { var m = /^(\d+) or (\d+): which is (bigger|smaller)\?$/.exec(nm(c));
+        return (m && String(c.family) === "Bigger or smaller" && +m[1] !== +m[2] && +m[1] <= 999 && +m[2] <= 999) ? { a: +m[1], b: +m[2] } : null; },
+      build: function (v, info, rnd, C) {
+        var lt = v.a < v.b, big = Math.max(v.a, v.b), s = txt(90, 46, v.a, 40, C) + '<circle cx="190" cy="31" r="24" style="fill:#fff;stroke:' + C.dark + ';stroke-width:2.2"/>' + txt(290, 46, v.b, 40, C);
+        var ta = Math.floor(v.a / 10), tb = Math.floor(v.b / 10);
+        return { ask: 'Circle the bigger number. Then write ' + W("&lt;") + ' or ' + W("&gt;") + ' in the ring.', say: v.a + " and " + v.b + ". Circle the bigger number. Then write the less than sign or the greater than sign in the ring.",
+          work: '<div class="mp-art">' + svg(380, 62, s) + '</div>',
+          guide: big + " is bigger, so " + v.a + (lt ? " < " : " > ") + v.b + " (the open side faces the bigger number). " +
+            (ta !== tb ? "Look at the tens first: " + pw(Math.max(ta, tb), "ten") + " is more than " + pw(Math.min(ta, tb), "ten") + "." : "The tens are the same, so the ones decide."),
+          size: "s", shows: [] };
+      } });
+    // 5 · Build it: the number given; the child draws hundred-squares, ten-sticks and dots in an empty hundreds | tens | ones area
+    mpAddKind({ id: "hbuild", tag: "🔢 Build it", form: "make", strands: ST, stages: SG, own: true, value: hnum,
+      build: function (n, info, rnd, C) {
+        var p = parts(n), key = flat(2, 4, 26, C) + txt(34, 23, "= 100", 13, C, "start") + stick(4, 40, 8, 40, C) + txt(18, 56, "= 10", 13, C, "start") + dot(62, 70, 5, C) + txt(72, 75, "= 1", 13, C, "start");
+        var area = box(110, 2, 500, 84, C, true) + '<line x1="330" y1="8" x2="330" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/><line x1="480" y1="8" x2="480" y2="80" style="stroke:' + C.mid + ';stroke-width:1.6;stroke-dasharray:4 4"/>' +
+          txt(220, 20, "hundreds", 12, C) + txt(405, 20, "tens", 12, C) + txt(545, 20, "ones", 12, C);
+        return { ask: 'Build ' + B(n) + ' with hundred-squares, ten-sticks and dots.', say: "Build " + n + " with hundred-squares, ten-sticks and dots.",
+          work: '<div class="mp-art">' + svg(612, 88, key + area) + '</div>',
+          guide: n + " is " + pw(p.h, "hundred-square") + ", " + pw(p.t, "ten-stick") + " and " + pw(p.o, "dot") + " (a plain square for 100 and a line for 10 are fine). Then ask “show me what the " + p.h + " means”.",
+          size: "m", shows: [] };
+      } });
+    // 6 · What number?: the blocks are drawn; the child writes the number in the empty box
+    mpAddKind({ id: "hread", tag: "🔢 What number?", form: "show", strands: ST, stages: SG, own: true, value: hnum,
+      build: function (n, info, rnd, C) {
+        var p = parts(n), s = "", a = 38, per = Math.min(p.h, 5), x = 4;
+        for (var i = 0; i < p.h; i++) s += flat(4 + (i % 5) * (a + 4), 4 + Math.floor(i / 5) * (a + 4), a, C);
+        x += per * (a + 4) + 6;
+        for (var j = 0; j < p.t; j++) { s += stick(x, 4, 9, 76, C); x += 14; }
+        if (p.t) x += 6;
+        for (var k = 0; k < p.o; k++) s += dot(x + 7 + (k % 2) * 16, 12 + Math.floor(k / 2) * 16, 6, C);
+        if (p.o) x += 36;
+        s += txt(x + 18, 54, "=", 30, C) + box(x + 40, 12, 100, 66, C);
+        return { ask: "What number is this? Write it in the box.", say: "What number is this? Write it in the box.",
+          work: '<div class="mp-art">' + svg(x + 144, 88, s) + '</div>',
+          guide: "It is " + n + ": " + pw(p.h, "hundred") + ", " + pw(p.t, "ten") + " and " + pw(p.o, "one") + ". Did they count the squares by hundreds first, then the sticks by tens?",
+          size: "m", shows: [] };
+      } });
+    // 7 · In parts: 345 = ___ + ___ + ___ (hundreds, tens, ones)
+    mpAddKind({ id: "hexp", tag: "🔢 In parts", form: "explain", strands: ST, stages: SG, own: true, value: hnum,
+      build: function (n, info, rnd, C) {
+        var p = parts(n), s = txt(60, 38, n, 28, C) + txt(120, 38, "=", 26, C) + box(145, 3, 110, 48, C) + txt(275, 38, "+", 26, C) + box(295, 3, 110, 48, C) + txt(425, 38, "+", 26, C) + box(445, 3, 110, 48, C) +
+          txt(200, 68, "hundreds", 11, C) + txt(350, 68, "tens", 11, C) + txt(500, 68, "ones", 11, C);
+        return { ask: 'Write ' + B(n) + ' in parts: hundreds + tens + ones.', say: "Write " + n + " in parts: what its hundreds, its tens and its ones are worth.",
+          work: '<div class="mp-art">' + svg(560, 74, s) + '</div>',
+          guide: n + " = " + (p.h * 100) + " + " + (p.t * 10) + " + " + p.o + ". The " + p.h + " is worth " + (p.h * 100) + ", not " + p.h + (p.t ? "" : "; no tens, so a 0 holds the tens place") + ".",
+          size: "m", shows: [] };
+      } });
+    // 8 · Count by tens / hundreds: ten sticks (or ten squares) in a row, an empty box under each ("10 tens", "10 hundreds")
+    mpAddKind({ id: "hcount", tag: "🔢 Count them", form: "place", strands: ST, stages: SG, own: true,
+      value: function (c) { var s = nm(c); return String(c && c.family) !== "Hundreds" ? null : s === "10 tens" ? 10 : s === "10 hundreds" ? 100 : null; },
+      build: function (u, info, rnd, C) {
+        var s = "", all = [], word = u === 10 ? "tens" : "hundreds", what = u === 10 ? "ten-stick" : "hundred-square";
+        for (var i = 0; i < 10; i++) { all.push(u * (i + 1)); s += (u === 10 ? stick(3 + i * 60 + 22, 3, 10, 46, C) : flat(3 + i * 60 + 4, 3, 46, C)) + box(3 + i * 60, 54, 54, 32, C); }
+        return { ask: 'Count by ' + W(word) + '. Write each number as you go.', say: "Count by " + word + ". Write the number under each " + what + " as you go.",
+          work: '<div class="mp-art">' + svg(606, 90, s) + '</div>',
+          guide: all.map(function (v) { return v === 1000 ? "1,000" : v; }).join(", ") + ". So 10 " + word + " make " + (u === 10 ? "100" : "1,000") + ".",
+          size: "m", shows: [] };
+      } });
+  })();
+  // NB_MP_PV_END
   // NB_READPLAY_START — 📖 the weekly "Reading play" page (Pre-K / K): this week's letter teams and word families, from the kid's own
   // drill cards. Andrew's ask 2026-12-13 (the letters path past letter sounds: "combo letters that make sounds" in Logic of English's
   // order, and word families in Beyond the Page's order, "a separate one that could run at the same time or separately"). A kid with
