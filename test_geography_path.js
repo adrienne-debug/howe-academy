@@ -97,8 +97,8 @@ const MY_COUNTRY = ["United States", "Washington DC", "North Carolina", "Canada"
 console.log("── the unit ──");
 { const w = world(), u = fresh(w);
   ok("id geography_path · title Geography Path · 🌍 · picsInCode 'geo' · nbInsert on · home North Carolina", u.id === "geography_path" && u.starter === "geography_path" && u.title === "Geography Path" && u.emoji === "\u{1F30D}" && u.picsInCode === "geo" && u.nbInsert === undefined && u.home === "North Carolina");
-  ok("10 stages: The seven continents · Oceans & globe words (ready at 16 of 18) · My country (ready at 22 of 24) · State shapes by region (57 of 64) · State capitals (45 of 50) · Countries by continent (193 of 217) · World capitals (175 of 195) · GEOEXTRA: Flags (174 of 193) · Rivers & mountains (22 of 24) · Landmarks (22 of 24, opens from Stage 3)", u.stages.map(s => s.n + ":" + s.label).join("|") === "1:The seven continents|2:Oceans & globe words|3:My country|4:State shapes by region|5:State capitals|6:Countries by continent|7:World capitals|8:Flags|9:Rivers & mountains|10:Landmarks" && u.stages[7].readyAt === 174 && u.stages[8].readyAt === 22 && u.stages[9].readyAt === 22 && u.stages[9].openFrom === 3 && u.stages.filter(s => s.openFrom != null).length === 1 && u.stages[0].readyAt == null && u.stages[1].readyAt === 16 && u.stages[2].readyAt === 22 && u.stages[3].readyAt === 57 && u.stages[4].readyAt === 45 && u.stages[5].readyAt === 193 && u.stages[6].readyAt === 175);
-  ok("11 decks, in this order: Continents flash · Oceans flash · Geography flip · My Country flash (2 at a time) · State Shapes flash · State Capitals flip · Countries flash · World Geography flip · Flags flash · Rivers & Mountains flash · Landmarks flip (3 at a time) — grouped by family", u.decks.map(d => d.key + "/" + d.mode + "/" + d.introCap + "/" + d.groupBy).join("|") === "Continents/flash/2/family|Oceans/flash/2/family|Geography/flip/2/family|My Country/flash/2/family|State Shapes/flash/3/family|State Capitals/flip/3/family|Countries/flash/3/family|World Geography/flip/3/family|Flags/flash/3/family|Rivers & Mountains/flash/3/family|Landmarks/flip/3/family");
+  ok("10 stages: The seven continents · Oceans & globe words (ready at 16 of 18) · My country (ready at 22 of 24) · State shapes by region (57 of 64) · State capitals (45 of 50) · Countries by continent (193 of 217) · World capitals (175 of 195) · GEOEXTRA: Flags (174 of 193) · Rivers & mountains (22 of 24) · Landmarks (22 of 24, opens from Stage 3) · GEOCOMM: 11 Maps & my community, a side stage (test_geo_community.js)", u.stages.map(s => s.n + ":" + s.label).join("|") === "1:The seven continents|2:Oceans & globe words|3:My country|4:State shapes by region|5:State capitals|6:Countries by continent|7:World capitals|8:Flags|9:Rivers & mountains|10:Landmarks|11:Maps & my community (1st–2nd)" && u.stages[7].readyAt === 174 && u.stages[8].readyAt === 22 && u.stages[9].readyAt === 22 && u.stages[9].openFrom === 3 && u.stages.filter(s => s.openFrom != null).length === 2 && u.stages[0].readyAt == null && u.stages[1].readyAt === 16 && u.stages[2].readyAt === 22 && u.stages[3].readyAt === 57 && u.stages[4].readyAt === 45 && u.stages[5].readyAt === 193 && u.stages[6].readyAt === 175);
+  ok("11 decks, in this order: Continents flash · Oceans flash · Geography flip · My Country flash (2 at a time) · State Shapes flash · State Capitals flip · Countries flash · World Geography flip · Flags flash · Rivers & Mountains flash · Landmarks flip (3 at a time) · GEOCOMM: Maps & Community flip — grouped by family", u.decks.map(d => d.key + "/" + d.mode + "/" + d.introCap + "/" + d.groupBy).join("|") === "Continents/flash/2/family|Oceans/flash/2/family|Geography/flip/2/family|My Country/flash/2/family|State Shapes/flash/3/family|State Capitals/flip/3/family|Countries/flash/3/family|World Geography/flip/3/family|Flags/flash/3/family|Rivers & Mountains/flash/3/family|Landmarks/flip/3/family|Maps & Community/flip/2/family");
   ok("Stage 1: 7 continents in §5.2 order — North America · Africa, Antarctica, Australia · South America, Europe, Asia", names(u, "Continents").join(",") === "North America,Africa,Antarctica,Australia,South America,Europe,Asia" && deck(u, "Continents").cards.every(c => c.stage === 1 && c.def == null));
   ok("Stage 1 families: Where we live · Big, easy shapes · The rest", [...new Set(deck(u, "Continents").cards.map(c => c.family))].join("|") === "Where we live|Big, easy shapes|The rest");
   ok("Stage 2: 5 oceans (Q1 default: Southern Ocean in) — the two big ones first", names(u, "Oceans").join(",") === "Pacific Ocean,Atlantic Ocean,Indian Ocean,Arctic Ocean,Southern Ocean" && deck(u, "Oceans").cards.every(c => c.stage === 2));
@@ -109,9 +109,9 @@ console.log("── the unit ──");
   ok("23 words in Stages 2–3, none of them one of Ellis's 24 (those come in Stages 4 and 6)", wd.cards.filter(c => c.stage <= 3).length === 23 && !wd.cards.filter(c => c.stage <= 3).some(c => ["tributaries", "glacier", "peak", "elevation", "contour lines", "cardinal directions", "intermediate directions", "lines of latitude", "lines of longitude", "atmosphere", "tectonic plates", "caldera", "geyser", "precipitation", "evaporation", "biome", "tundra", "taiga"].includes(c.name)));
   ok("Stage 3: My Country 14 = Appendix D with North Carolina as my state, flash, no backs", names(u, "My Country").join(",") === MY_COUNTRY.join(",") && deck(u, "My Country").cards.every(c => c.stage === 3 && c.def == null));
   ok("My Country families: Our country (3) · Our neighbours (2) · Water around us (5) · Land and far-away states (4)", deck(u, "My Country").cards.map(c => c.family).filter((f, i, A) => A.indexOf(f) === i).join("|") === "Our country|Our neighbours|Water around us|Land and far-away states" && deck(u, "My Country").cards.filter(c => c.family === "Our country").map(c => c.name).join(",") === "United States,Washington DC,North Carolina");
-  ok("816 cards (49 + 64 + 50 + 217 + 195 + GEOEXTRA 193 + 24 + 24), every name a legal database key (no . # $ [ ] /), order 1..816 across the unit", u.decks.reduce((s, d) => s + d.cards.length, 0) === 816 && u.decks.every(d => d.cards.every(c => !/[.#$\[\]\/]/.test(c.name))) && [].concat(...u.decks.map(d => d.cards)).map(c => c.order).sort((x, y) => x - y).join() === Array.from({ length: 816 }, (_, i) => i + 1).join());
+  ok("851 cards (49 + 64 + 50 + 217 + 195 + GEOEXTRA 193 + 24 + 24 + GEOCOMM 35), every name a legal database key (no . # $ [ ] /), order 1..851 across the unit", u.decks.reduce((s, d) => s + d.cards.length, 0) === 851 && u.decks.every(d => d.cards.every(c => !/[.#$\[\]\/]/.test(c.name))) && [].concat(...u.decks.map(d => d.cards)).map(c => c.order).sort((x, y) => x - y).join() === Array.from({ length: 851 }, (_, i) => i + 1).join());
   ok("Stages 5 and 7 (GEOADOPT) under the fixed keys: State Shapes · State Capitals · Countries · World Geography (and Geography)", deck(u, "State Capitals").cards.every(c => c.stage === 5) && deck(u, "World Geography").cards.every(c => c.stage === 7) && w.GEO_DECK_KEYS.states === "State Shapes" && w.GEO_DECK_KEYS.capitals === "State Capitals" && w.GEO_DECK_KEYS.countries === "Countries" && w.GEO_DECK_KEYS.world === "World Geography" && w.GEO_DECK_KEYS.words === "Geography");
-  ok("the record carries NO picture: no visuals, no data: URI, no <svg (pictures live in geo.js / geoflags.js); < 64 KB (GEOALL: 195 countries + 195 capitals; GEOEXTRA: + 241 cards)", u.visuals === undefined && !/data:|<svg|imageUrl/.test(JSON.stringify(u)) && JSON.stringify(u).length < 64000);
+  ok("the record carries NO picture: its visuals are only GEOCOMM's 35 emoji, no data: URI, no <svg (pictures live in geo.js / geoflags.js); < 70 KB (GEOALL: 195 countries + 195 capitals; GEOEXTRA: + 241 cards)", Object.keys(u.visuals).length === 35 && Object.values(u.visuals).every(v => typeof v === "string" && v.length < 12) && !/data:|<svg|imageUrl/.test(JSON.stringify(u)) && JSON.stringify(u).length < 70000);
   ok("50 states, each in one of the five regions (Appendix A); North Carolina Southeast, Maryland & Delaware Northeast", w.GEO_STATES.length === 50 && new Set(Object.values(w.GEO_REGION_OF)).size === 5 && w.GEO_REGION_OF["North Carolina"] === "Southeast" && w.GEO_REGION_OF.Maryland === "Northeast" && w.GEO_REGION_OF.Delaware === "Northeast" && w.GEO_STATES.every(s => HoweGeo.names("state").includes(s)));
   ok("STARTER_HOWTO has a Mom note + kid line for Continents, Oceans, Geography and My Country", ["Continents", "Oceans", "Geography", "My Country"].every(k => w.STARTER_HOWTO[k] && w.STARTER_HOWTO[k].main.length > 20 && w.STARTER_HOWTO[k].kid.length > 5));
 }
@@ -127,7 +127,7 @@ console.log("── a different home state ──");
   ok("the Add card asks 'Your state' once: a select of the 50 states, North Carolina pre-selected, only on this unit's card", (() => { const h = w._starterUnitsHtml(); const m = /<span>Your state<\/span><select[^>]*onchange="geoAddHomeSet\(this\.value\)">([\s\S]*?)<\/select>/.exec(h); return !!m && (m[1].match(/<option /g) || []).length === 50 && /<option value="North Carolina" selected>/.test(m[1]) && (h.match(/Your state/g) || []).length === 1; })());
   w.geoAddHomeSet("Ohio"); w.starterUnitAdd("geography_path");
   const t = w.G.writes.filter(x => x[0] === "transaction");
-  ok("＋ Add: ONE create-only write of unitStudies/geography_path carrying home 'Ohio' and the Ohio card — no picture in it; nothing else written", t.length === 1 && t[0][1] === "unitStudies/geography_path" && t[0][2].home === "Ohio" && t[0][2].decks[3].cards.some(c => c.name === "Ohio") && !("visuals" in t[0][2]) && !/data:|<svg/.test(JSON.stringify(t[0][2])) && w.G.writes.length === 1);
+  ok("＋ Add: ONE create-only write of unitStudies/geography_path carrying home 'Ohio' and the Ohio card — no picture in it; nothing else written", t.length === 1 && t[0][1] === "unitStudies/geography_path" && t[0][2].home === "Ohio" && t[0][2].decks[3].cards.some(c => c.name === "Ohio") && Object.values(t[0][2].visuals).every(v => typeof v === "string") && !/data:|<svg/.test(JSON.stringify(t[0][2])) && w.G.writes.length === 1);
 }
 
 console.log("── Julian-shaped Pre-K kid: Stage 1 → 2 → 3 ──");
@@ -324,7 +324,7 @@ console.log("── Stage 4 / 6 pictures ──");
   ok("Australia the continent and Australia the country are two different pictures (two decks)", u.visuals["Continents_Australia"].svg !== u.visuals["Countries_Australia"].svg);
   w.setKid("kid");
   ok("_unitPortrait and mastLiveVisual resolve a state, a country and a Stage-6 word", ["State Shapes:Rhode Island", "Countries:Czechia", "Geography:fjord"].every(x => { const [dk, n] = x.split(":"); const p = w._unitPortrait(u, "kid", dk, n), v = w.mastLiveVisual({ subject: dk, prompt: n }); return p && /^data:image\/svg/.test(p.img) && v && v.from === "live" && /^data:image\/svg/.test(v.img); }));
-  ok("the record still carries no picture and stays small (< 64 KB, 816 cards)", !/data:|<svg|imageUrl/.test(JSON.stringify(w.geoUnitRecord("North Carolina"))) && JSON.stringify(w.geoUnitRecord("North Carolina")).length < 64000);
+  ok("the record still carries no picture and stays small (< 70 KB, 851 cards — 61 KB before GEOCOMM's 35 cards with backs)", !/data:|<svg|imageUrl/.test(JSON.stringify(w.geoUnitRecord("North Carolina"))) && JSON.stringify(w.geoUnitRecord("North Carolina")).length < 70000);
   ok("the GEOSTATES block writes nothing (no db.ref / .set( / .update( / storage) and names no kid", (() => { const b = src.slice(src.indexOf("// GEOSTATES_START"), src.indexOf("// GEOSTATES_END")); return b.length > 1000 && !/db\.ref\(|\.set\(|\.update\(|HA_LS|localStorage/.test(b) && !/\b(Julian|Lincoln|Ellis|Lucy)\b/.test(b.replace(/^\/\/.*$/gm, "")); })());
 }
 
@@ -332,8 +332,8 @@ console.log("── pictures (geo.js → visuals, in memory) ──");
 { const w = world(), u = fresh(w);
   const t0 = Date.now(); const did = w.geoHydrate(u); const ms = Date.now() - t0;
   console.log("  geoHydrate: 599 pictures in " + ms + " ms");
-  ok("geoHydrate ran and put a picture on every one of the 575 cards of Stages 1–7 (places AND words) + the 24 rivers and mountains (GEOEXTRA); flags wait for geoflags.js, landmarks for their photos", did && u.visuals && Object.keys(u.visuals).length === 599 && u.decks.filter(d => !["Flags", "Landmarks"].includes(d.key)).every(d => d.cards.every(c => u.visuals[d.key + "_" + c.name])) && !Object.keys(u.visuals).some(k => /^(Flags|Landmarks)_/.test(k)));
-  ok("every picture is {svg: an SVG data URI, credit} — NEVER imageUrl (the key the bank's mint copies onto a kid's item)", Object.values(u.visuals).every(v => typeof v === "object" && /^data:image\/svg\+xml;utf8,%3Csvg/.test(v.svg) && typeof v.credit === "string" && v.credit && !("imageUrl" in v)));
+  ok("geoHydrate ran and put a picture on every one of the 575 cards of Stages 1–7 (places AND words) + the 24 rivers and mountains (GEOEXTRA) (+ GEOCOMM's 35 emoji, left alone); flags wait for geoflags.js, landmarks for their photos", did && u.visuals && Object.keys(u.visuals).length === 634 && u.decks.filter(d => !["Flags", "Landmarks"].includes(d.key)).every(d => d.cards.every(c => u.visuals[d.key + "_" + c.name])) && !Object.keys(u.visuals).some(k => /^(Flags|Landmarks)_/.test(k)));
+  ok("every picture is {svg: an SVG data URI, credit} — NEVER imageUrl (the key the bank's mint copies onto a kid's item)", Object.values(u.visuals).filter(v => typeof v !== "string").length === 599 && Object.values(u.visuals).filter(v => typeof v !== "string").every(v => typeof v === "object" && /^data:image\/svg\+xml;utf8,%3Csvg/.test(v.svg) && typeof v.credit === "string" && v.credit && !("imageUrl" in v)));
   ok("the mint still stamps only vis.imageUrl / a string — so a geography item never gets a picture written to mastery/<kid>", /else if\(vis\.imageUrl\) item\.imageUrl=vis\.imageUrl;/.test(src) && (() => { const vis = w.mastGetVisual("Continents", "Africa"); const item = {}; if (typeof vis === "string") item.emoji = vis; else if (vis.imageUrl) item.imageUrl = vis.imageUrl; return !("imageUrl" in item) && !("emoji" in item); })());
   const dec = k => decodeURIComponent(u.visuals[k].svg.slice("data:image/svg+xml;utf8,".length));
   ok("the right picture per deck: continent silhouette (Africa in its colour) · ocean (world map) · word drawing · My Country on the US map", /fill="#009E73"/.test(dec("Continents_Africa")) && u.visuals["Oceans_Pacific Ocean"].svg === HoweGeo.svg("ocean", "Pacific Ocean") && u.visuals["Geography_equator"].svg === HoweGeo.svg("word", "equator") && u.visuals["My Country_Great Lakes"].svg === HoweGeo.svg("us", "Great Lakes") && u.visuals["My Country_Alaska"].svg === HoweGeo.svg("us", "Alaska"));
@@ -351,9 +351,9 @@ console.log("── pictures (geo.js → visuals, in memory) ──");
   u.visuals["Continents_Europe"] = { imageUrl: "https://example.org/europe.jpg", credit: "Mom" }; u.visuals["Geography_north"] = "\u{1F9ED}";
   deck(u, "My Country").cards.push({ name: "Outer Banks", family: "Our country", stage: 3, order: 99 });
   w.geoHydrate(u);
-  ok("re-hydrate: Mom's photo and her emoji stay; a card the data lacks gets no picture (unit emoji fallback); the rest redrawn", u.visuals["Continents_Europe"].imageUrl === "https://example.org/europe.jpg" && u.visuals["Geography_north"] === "\u{1F9ED}" && !u.visuals["My Country_Outer Banks"] && P("Continents", "Europe").img === "https://example.org/europe.jpg" && P("Geography", "north").emoji === "\u{1F9ED}" && P("My Country", "Outer Banks") === null && Object.keys(u.visuals).length === 599);
+  ok("re-hydrate: Mom's photo and her emoji stay; a card the data lacks gets no picture (unit emoji fallback); the rest redrawn", u.visuals["Continents_Europe"].imageUrl === "https://example.org/europe.jpg" && u.visuals["Geography_north"] === "\u{1F9ED}" && !u.visuals["My Country_Outer Banks"] && P("Continents", "Europe").img === "https://example.org/europe.jpg" && P("Geography", "north").emoji === "\u{1F9ED}" && P("My Country", "Outer Banks") === null && Object.keys(u.visuals).length === 634);
   ok("the kid's own _visuals override still wins over the drawn picture", (w.G.masteryData.kid_visuals = { "Continents_Asia": { imageUrl: "https://example.org/asia.jpg" } }, P("Continents", "Asia").img === "https://example.org/asia.jpg" && L("Continents", "Asia").img === "https://example.org/asia.jpg"));
-  ok("a record with no geo.js in reach is left alone (no visuals invented); a unit that isn't this one is never touched", (() => { const w0 = world({ window: {} }); const u2 = w0.geoUnitRecord("Ohio"); return w0.geoHydrate(u2) === false && u2.visuals === undefined; })() && w.geoHydrate({ id: "sharks", decks: [] }, HoweGeo) === false);
+  ok("a record with no geo.js in reach is left alone (no visuals invented); a unit that isn't this one is never touched", (() => { const w0 = world({ window: {} }); const u2 = w0.geoUnitRecord("Ohio"); return w0.geoHydrate(u2) === false && Object.values(u2.visuals).every(v => typeof v === "string"); })() && w.geoHydrate({ id: "sharks", decks: [] }, HoweGeo) === false);
 }
 
 console.log("── 🏳️🏔🗽 GEOEXTRA: Stages 8 · Flags, 9 · Rivers & mountains, 10 · Landmarks ──");
@@ -376,7 +376,7 @@ console.log("── 🏳️🏔🗽 GEOEXTRA: Stages 8 · Flags, 9 · Rivers & m
   ok("the photos' credit manifest names exactly these 24 cards, in order; PD / CC0 / CC BY only (no share-alike); one credit each", JSON.stringify(PHOTOS.map(p => p.card)) === JSON.stringify(LM) && PHOTOS.every(p => /^(Public domain|CC0|CC BY \d\.\d)$/.test(p.license) && !/SA/.test(p.license) && /^Photo: .+ · .+ · Wikimedia Commons$/.test(p.credit) && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.source) && /^[0-9a-f]{64}$/.test(p.sha256)));
   ok("a CC BY photo carries its author and the licence link (the licence's terms); US photos lean on the National Park Service", PHOTOS.filter(p => /^CC BY/.test(p.license)).every(p => p.author && /^https:\/\/creativecommons\.org\/licenses\/by\//.test(p.licenseUrl)) && PHOTOS.filter(p => /National Park|NPS/.test(p.author)).length >= 3);
   ok("How-to notes for the three new decks (Mom's and the kid's line)", ["Flags", "Rivers & Mountains", "Landmarks"].every(k => w.STARTER_HOWTO[k] && w.STARTER_HOWTO[k].main && w.STARTER_HOWTO[k].kid));
-  ok("starterVer 5 (the earlier families are offered Stages 8–10 by ＋ Add the new stages — test_starter_update.js)", u.starterVer === 5);
+  ok("starterVer 6 (5 = Stages 8–10; 6 = GEOCOMM's Stage 11 — offered by ＋ Add the new stages, test_starter_update.js)", u.starterVer === 6);
 
   // pictures
   w.geoHydrate(u);
@@ -412,7 +412,7 @@ const startAt = (w, n) => { w.unitStageFormOpen("geography_path", "kid"); w.unit
 const allOn = (w, u, n) => { const all = items(w, "kid"); w.G.unitStudies.geography_path.decks.forEach(d => d.cards.filter(c => c.stage === n).forEach(c => { const it = all.find(i => i.subject === d.key && i.prompt === c.name); if (it) { it.status = "active"; it.tier = "weekly"; } else all.push({ id: "on_" + d.key + c.name, subject: d.key, prompt: c.name, status: "active", tier: "weekly" }); })); };
 { const w = world(), u = fresh(w); startAt(w, 2);
   let s = w.unitStageStatus(u, "kid");
-  ok("a kid on Stage 2: ➡ Stage 3, nothing early (Landmarks opens from Stage 3)", s.next && s.next.n === 3 && s.side === null && !/\(early\)/.test(w._unitStageRowsHtml(u, ["kid"])));
+  ok("a kid on Stage 2: ➡ Stage 3; Landmarks is not offered yet (it opens from Stage 3) — only GEOCOMM's side stage 11", s.next && s.next.n === 3 && s.side && s.side.n === 11 && !/Landmarks \(early\)/.test(w._unitStageRowsHtml(u, ["kid"])));
 }
 { const w = world(), u = fresh(w); startAt(w, 3);
   let s = w.unitStageStatus(u, "kid");
@@ -428,20 +428,20 @@ const allOn = (w, u, n) => { const all = items(w, "kid"); w.G.unitStudies.geogra
   ok("…Stage 3's cards untouched (the old stage keeps reviewing)", items(w, "kid").filter(i => i.subject !== "Landmarks").map(i => i.id + i.status).join() === before);
   ok("…writes only the targeted paths (mastery/kid lists and settings leaves, kidStage, enrolled)", w.G.writes.length > 0 && w.G.writes.every(x => x[0] === "update" ? /^mastery\/kid(_custom_items|_settings\/(cat_modes|cat_intro_max|definitions|cat_instructions|cat_instructions_kid))?$/.test(x[1]) : /^unitStudies\/geography_path\/(kidStage|enrolled)\/kid$/.test(x[1])));
   s = w.unitStageStatus(u, "kid");
-  ok("on Stage 10 (came early): 24 cards, ready at 22; ➡ goes BACK to Stage 4 (where the path was left); nothing early now", s.total === 24 && s.need === 22 && s.next && s.next.n === 4 && s.side === null);
+  ok("on Stage 10 (came early): 24 cards, ready at 22; ➡ goes BACK to Stage 4 (where the path was left); nothing early now but GEOCOMM's side stage 11", s.total === 24 && s.need === 22 && s.next && s.next.n === 4 && (s.side && s.side.n === 11));
   w.unitStageMoveUp("geography_path", "kid");
   s = w.unitStageStatus(u, "kid");
-  ok("➡ Stage 4: from 10; ➡ then Stage 5; Landmarks not offered again (already given)", u.kidStage.kid.stage === 4 && u.kidStage.kid.from === 10 && s.next.n === 5 && s.side === null);
+  ok("➡ Stage 4: from 10; ➡ then Stage 5; Landmarks not offered again (already given)", u.kidStage.kid.stage === 4 && u.kidStage.kid.from === 10 && s.next.n === 5 && (s.side && s.side.n === 11));
   [5, 6, 7, 8].forEach(() => { allOn(w, u, u.kidStage.kid.stage); w.unitStageMoveUp("geography_path", "kid"); });
   s = w.unitStageStatus(u, "kid");
   ok("walking on: 5 → 6 → 7 → 8 → Stage 8 Flags (193 cards, ready at 174), next = 9", u.kidStage.kid.stage === 8 && s.total === 193 && s.need === 174 && s.next.n === 9);
   allOn(w, u, 8); w.unitStageMoveUp("geography_path", "kid"); s = w.unitStageStatus(u, "kid");
-  ok("on Stage 9: 24 cards, ready at 22 — and no ➡ to Landmarks (already given): the path ends here", u.kidStage.kid.stage === 9 && s.total === 24 && s.need === 22 && s.next === null && s.side === null);
+  ok("on Stage 9: 24 cards, ready at 22 — and no ➡ to Landmarks (already given): the path ends here", u.kidStage.kid.stage === 9 && s.total === 24 && s.need === 22 && s.next === null && (s.side && s.side.n === 11));
   ok("no card twice in the kid's bank or list across the whole walk", (() => { const k = bank(w, "kid").map(c => c.cat + "|" + c.name), l = items(w, "kid").map(i => i.subject + "|" + i.prompt); return new Set(k).size === k.length && new Set(l).size === l.length; })());
 }
 { const w = world(), u = fresh(w); startAt(w, 9);
   const s = w.unitStageStatus(u, "kid");
-  ok("a kid started straight at Stage 9: ➡ Stage 10 the ordinary way; nothing early", s.next && s.next.n === 10 && s.side === null);
+  ok("a kid started straight at Stage 9: ➡ Stage 10 the ordinary way; nothing early (but GEOCOMM's side stage 11)", s.next && s.next.n === 10 && (s.side && s.side.n === 11));
   allOn(w, u, 9); w.unitStageMoveUp("geography_path", "kid");
   ok("➡ 9 → 10 (from 9): the end of the path", u.kidStage.kid.stage === 10 && u.kidStage.kid.from === 9 && w.unitStageStatus(u, "kid").next === null);
 }
@@ -463,12 +463,12 @@ console.log("── 🧪 GEOEXTRA mutation check: each rule, broken on purpose i
 { const kidAt3Side = S => { const w = world({ src: S }), u = fresh(w); startAt(w, 3); const s = w.unitStageStatus(u, "kid"); return !!(s.side && s.side.n === 10); };
   const backTo4 = S => { const w = world({ src: S }), u = fresh(w); startAt(w, 3); w.unitStageMoveUp("geography_path", "kid", undefined, 10); const s = w.unitStageStatus(u, "kid"); return !!(s && s.next && s.next.n === 4); };
   const flagsPdOnly = S => { const w = world({ src: S }), u = fresh(w); return !deck(u, "Flags").cards.some(c => c.name === "Oman"); };
-  const ver5 = S => { const w = world({ src: S }); return w.STARTER_UNITS.geography_path().starterVer === 5; };
-  const noSideTwice = S => { const w = world({ src: S }), u = fresh(w); startAt(w, 3); w.unitStageMoveUp("geography_path", "kid", undefined, 10); w.unitStageMoveUp("geography_path", "kid"); return w.unitStageStatus(u, "kid").side === null; };
+  const ver5 = S => { const w = world({ src: S }); return w.STARTER_UNITS.geography_path().starterVer >= 5; };
+  const noSideTwice = S => { const w = world({ src: S }), u = fresh(w); startAt(w, 3); w.unitStageMoveUp("geography_path", "kid", undefined, 10); w.unitStageMoveUp("geography_path", "kid"); const sd = w.unitStageStatus(u, "kid"); return !(sd.side && sd.side.n === 10); };
   const M = [["Stage 10's openFrom:3 removed", s => s.replace(",readyAt:22,openFrom:3}", ",readyAt:22}"), kidAt3Side],
-    ["➡ after an early stage no longer goes back", s => s.replace("const cand=(sd.openFrom!=null&&ks.from!=null&&from<cur-1)?", "const cand=false?"), backTo4],
+    ["➡ after an early stage no longer goes back", s => s.replace("const cand=((sd.openFrom!=null&&(ks.from!=null||sd.sideOnly)&&from<cur-1)?", "const cand=(false?"), backTo4],
     ["Oman's non-PD flag let in", s => s.replace('const GEO_FLAGS_LEFT={"Oman":', 'const GEO_FLAGS_LEFT={"Oman_":'), flagsPdOnly],
-    ["starterVer left at 4", s => s.replace("starterVer:5, title:\"Geography Path\"", "starterVer:4, title:\"Geography Path\""), ver5],
+    ["starterVer left at 4", s => s.replace("starterVer:6, title:\"Geography Path\"", "starterVer:4, title:\"Geography Path\""), ver5],
     ["an early stage offered again after it was given", s => s.replace("&&!_geoxGiven(u,kid,s.n))||null;\n}\n// GEOEXTRA_END", ")||null;\n}\n// GEOEXTRA_END"), noSideTwice]];
   M.forEach(([what, mut, rule]) => { const S2 = mut(src);
     ok("mutant “" + what + "”: the copy differs, the real code passes the rule, the mutant fails it", S2 !== src && rule(src) === true && rule(S2) === false); });
@@ -479,15 +479,15 @@ console.log("── loading: geoHydrateAll from envHydrateAll, geo.js fetched la
   let resolved = false;
   w.G.lazyLoad = name => { if (name !== "geo") return Promise.reject(new Error("wrong file")); w.G.window.HoweGeo = HoweGeo; resolved = true; return Promise.resolve(true); };
   const r = w.envHydrateAll();
-  ok("envHydrateAll calls geoHydrateAll; with no HoweGeo yet it asks haLazyLoad('geo') once and returns (no envirothon unit → false)", r === false && w.G.lazy.join() === "geo" && !u.visuals);
+  ok("envHydrateAll calls geoHydrateAll; with no HoweGeo yet it asks haLazyLoad('geo') once and returns (no envirothon unit → false)", r === false && w.G.lazy.join() === "geo" && Object.values(u.visuals).every(v => typeof v === "string"));
   return_after: {
     setTimeout(() => {
-      ok("after geo.js loads, the record is hydrated in place (599 pictures) — nothing written; no kid on Flags → geoflags.js not asked for", resolved && u.visuals && Object.keys(u.visuals).length === 599 && w.G.writes.length === 0 && w.G.lazy.join() === "geo");
+      ok("after geo.js loads, the record is hydrated in place (599 pictures) — nothing written; no kid on Flags → geoflags.js not asked for", resolved && u.visuals && Object.keys(u.visuals).length === 634 && w.G.writes.length === 0 && w.G.lazy.join() === "geo");
       const w2 = world(); fresh(w2); w2.envHydrateAll();
-      ok("with HoweGeo already in the page, hydration is immediate and no fetch is asked", Object.keys(w2.G.unitStudies.geography_path.visuals).length === 599 && w2.G.lazy.length === 0);
+      ok("with HoweGeo already in the page, hydration is immediate and no fetch is asked", Object.keys(w2.G.unitStudies.geography_path.visuals).length === 634 && w2.G.lazy.length === 0);
       const w3 = world({ window: {} }); w3.G.lazyLoad = () => Promise.reject(new Error("offline"));
       fresh(w3); w3.envHydrateAll();
-      setTimeout(() => { ok("a failed fetch (offline) is swallowed: the unit still works, cards show the unit emoji, no throw", !w3.G.unitStudies.geography_path.visuals && w3.G.writes.length === 0); finish(); }, 0);
+      setTimeout(() => { ok("a failed fetch (offline) is swallowed: the unit still works, cards show the unit emoji, no throw", Object.values(w3.G.unitStudies.geography_path.visuals).every(v => typeof v === "string") && w3.G.writes.length === 0); finish(); }, 0);
     }, 0);
   }
 }
