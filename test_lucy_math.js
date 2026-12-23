@@ -12,7 +12,7 @@
 //   (f) Weekly Review focus card, End of Week row and the Companion describe the deck ("Adding within 8 · 3 new facts")
 //   (g) page fit in real Chromium — Playwright if installed, else the Mac's Google Chrome headless, else SKIPPED
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const SRC = require("./test_fixtures/word_play_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🔤 WORDPLAY (2026-12-23, test_word_play.js) adds a Word Play page + a Companion page of its own in a week with words — taken out first, so the page counts here stay as they were
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + d : "")); } }
 const clone = (o) => JSON.parse(JSON.stringify(o));
