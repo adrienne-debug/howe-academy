@@ -2048,6 +2048,39 @@ look on Beyond the Page, I like their word families and do it in the order that 
   the drill's big card. No backs: the kid reads every word.
 - Not done here: the notebook doesn't print word families yet (a later slice).
 
+## WFSPELL
+
+(New block, 2026-12-23.) Andrew's go 2026-12-23 ("go on all") on the 1st–2nd readiness list: "Extend … Word Families
+(spelling)" and "Move Lucy's loose drills into units: … spelling". The gap it fills (12/21 check): "spelling without owning All
+About Spelling". Test `test_wf_spell.js`; fixture `test_fixtures/wf_spell_out.js` (controlChain "2026-12-23k";
+`test_word_families.js` takes it out first).
+
+- **The Spelling deck** — word_families_path's second deck (starterVer 2), key **Spelling**, mode **spell** (the word is said, never
+  shown; `WW_DECKS` already treats this deck name as a spelling deck), three new at a time, one card per word. Each word carries the
+  same `family` label and `stage` as the ending it is read with ("-at -ap", stage 1), so the Units page groups them together.
+- **WF_SPELL** (ending → words) and **WF_SPELL_MORE** (family group → words with the same sound whose ending has no family card:
+  cup pup, time, home, huge, mail, tree free feet green sea read, road, blue). `wfSpellWords("at")` reads it. Words are mostly the
+  reading card's own; a few sound-alikes were left out on purpose (sun, sell, meat, beat, right, sight, main, tow) because the word
+  is only said out loud. `WF_STAGES` / `wfWords` / the Word Families deck are byte for byte as they were.
+- **A side deck** (`side:true`, `ustSide(u,deckKey)`): reading sets the pace. Two engine lines read it: `unitStageStatus` leaves a
+  side deck's cards out of "✓ ready to move up" (so spelling never holds reading back), and `_ustApply` never places a side
+  deck's card as known from "knows through" (a child reads a family before spelling it). Each ➡ adds the new stage's words to the
+  kid's list after what is there; the usual "new cards at a time" brings them in order. `sdoneIs` (a stage already done is
+  skipped) still counts every card, so a stage whose words are not all spelled is never passed over.
+- **The hook-up row** — `UA_ATTACH.word_families_path.lucy = {stage:1, fill, strayOk, keepLater, newDeckStyle, needDeck:"Spelling"}`.
+  All 79 words of the built-in Spelling list are path words, so her cards are the path's cards (same deck + same word). Mom taps
+  🔗 Hook up; the plan shows; only Yes writes: enrolled, kidStage, the stage-1 words her list lacks (after what is there), the six
+  stage-1 families to read, and the style of the Word Families deck (new to her). Never a card, never the Spelling deck's style or
+  start count. `needDeck` (new, one line in `uaPlanAttach`): a copy added before the deck existed answers "tap ＋ Add the new cards
+  first" and plans nothing.
+- **Known limits**: when a later stage starts, the stock ➡ sets the deck's style to the path's (spell) like every staged deck;
+  a kid whose Spelling deck was on another style changes then. A kid already on the path when the family taps ＋ Add the new cards
+  gets the Spelling words from the next ➡ on, not for the stage they are in. Stage 1 for the hook-up means the six short-a / short-i
+  families arrive as reading cards even for a kid who reads well; they clear in a few drills and the stages move on by themselves.
+- **Paper**: nothing new in notebooks.js here. The My Words page (LU_WORDS, Lucy's and the 1st–2nd library notebook) already prints
+  the Spelling deck's learning and missed words in its practice box. A "Spell it" box on the 1st–2nd Word Families page is the next
+  slice, after NBLIB_READ lands (the child's page gets numbered blank lines; the words go in the parent guide line).
+
 ## BLENDS
 
 (New block, 2026-12-13.) Andrew's ask 2026-12-13, after letter teams and word families: "And then from there, what would be next?
@@ -2361,3 +2394,31 @@ Path's stage 5, so `animals_path_out.js` still finds the block as #804 wrote it)
   custom path (kidStage.route) and a side stage's way back keep their own rule.
 - Reads only. A skipped stage is never started, so `_ustApply` writes nothing for it (no card, list entry, deck style, back).
 - Not done: a skipped stage's deck keeps whatever style the kid already had; the kidStage marker never names a skipped stage.
+
+## LOOSEDECKS
+
+(New block, 2026-12-22.) Dad's go 2026-12-22 ("go on all"), item 7 of the 1st–2nd grade list: "Move Lucy's loose drills into
+units: sight words … and vocabulary", with his rule 2026-12-18 that everything a kid learns comes from a unit that is on for
+them. Test `test_loose_decks.js`; fixture `test_fixtures/loose_decks_out.js` (controlChain "2026-12-22"). The block sits right
+after `// PACKAUTO_END`, outside `STARTER_UNITS_START…END`, and touches no other line: the two registry rows, the Vocabulary
+How-to and the two hook-up rows are assigned from inside it.
+
+- **first_words** — 👀 First 100 Words (starterVer 1): the 100 most-used words in their usual order (Fry's first hundred),
+  `FW_STAGES` = 4 stages of 25, five to a family, on the app's **Sight Words** deck (flash, three at a time, no backs). Lucy's
+  built-in list is this list in this order, 85 of the 100 (and/a/that/this/them/with were taken out 2026-07-14 as Logic of
+  English words; or/word/use/an/up/write/number/people/oil are not on it either). That is why it is its own unit and she is not
+  put on the 220-word Sight Words Path (her order differs there). Both units share the deck; a kid on both never gets a
+  second card. `pkuUnitId("Sight Words")` still answers `sight_words_path` (it is first in the registry).
+- **first_vocabulary** — 📚 First Vocabulary (starterVer 1): her 30 built-in words, `FV_STAGES` = People words (12), Where
+  words (8), Describing words (10), on the **Vocabulary** deck (flip, three at a time). Backs are read from `MAST_VOCAB_DEFS`.
+- **looseFrontier(u,kid)** — the first stage whose words the kid holds (on the list or a card) are not all on the ladder; the
+  last stage when all are. **looseSpec(unitId,kid)** = `{stage:looseFrontier, fill:true, strayOk:true, keepLater:true}`.
+  `UA_ATTACH.first_words` / `.first_vocabulary` each have one getter row (`lucy`) that calls it, so the stage is read from her
+  cards at the moment of the hook-up, never written in the code. Howe family only (the gate in `uaSpec`). `test_ua_attach_howe`
+  lets these two row lines by; they add to the table, they do not read it.
+- Hook-up writes (UNITATTACH's own, on Mom's Yes): enrolled + kidStage; for First 100 Words also the words of HER stage that
+  her list lacks, appended after her 85. Never a card, deck style, start count, back, notebookSettings.
+- After the hook-up the stock ➡ / STAGEAUTO runs: each later stage adds that stage's missing words to her list (so "them",
+  a Logic of English word, comes back at stage 3) and writes the Sight Words / Vocabulary How-to if she has none.
+- Not done: Lucy's Science and Spelling decks (their own PRs); no notebook change (her notebook already reads the Sight Words
+  deck; nothing prints from Vocabulary); Burris / DeWalt not synced; the Dolch path is not offered to her automatically after.

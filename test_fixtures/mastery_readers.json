@@ -206,6 +206,7 @@
 "laGrowApply":{"file":"index.html","need":"one","reach":["[r.kid+\"_custom_items\"]","[r.kid]","whole:mirror"],"writes":[]},
 "laGrowPlan":{"file":"index.html","need":"one","reach":["[kid+\"_custom_items\"]","[kid+\"_settings\"]","[kid]"],"writes":[]},
 "laSprintBest":{"file":"index.html","need":"one","reach":[".sprintLog"],"writes":[]},
+"looseFrontier":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
 "mastAddFormHtml":{"file":"index.html","need":"one","reach":["[masteryKid]"],"writes":[]},
 "mastAddItems":{"file":"index.html","need":"one","reach":["[masteryKid+\"_settings\"]","[masteryKid]","whole:mirror"],"writes":["update mastery/<v>_settings/definitions"]},
 "mastAdminBankCatHtml":{"file":"index.html","need":"one","reach":["[masteryKid+\"_custom_items\"]","[masteryKid]"],"writes":[]},
