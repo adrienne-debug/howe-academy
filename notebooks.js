@@ -343,7 +343,7 @@
       .map(function (u) { return { emoji: u.emoji || "📘", label: u.title || "Unit Study", unit: true }; });
   }
   // Everything assigned to this weekday — extra pages and unit inserts in one strip.
-  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)); }
+  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)).concat(typeof wpdForDay === "function" ? wpdForDay(ctx, day) : []); }   // WEEKPAGEDAYS: + the weekly pages ticked for this day
   // Compact themed "work on these today" strip for a daily page ("" when nothing assigned).
   function xpStrip(pages, accent, bg, ink) {
     if (!pages || !pages.length) return "";
@@ -384,6 +384,60 @@
     return (pages || []).map(function (p) { return nbTag(ctx, p, nbTagDays(ins && ins.days), nm); });
   }
   // NBT_TODAY_END
+
+  // WEEKPAGEDAYS_START — 📌 a weekly page that comes from a path (Telling time, Date in coins, Measure and graphs, Story words,
+  // Adding and subtracting, Sentences and Words, Word meanings, Reading play …) can be given a day, like an extra page or a unit's
+  // pages (his ask 2026-12-23: "the unit pages if i could assign a day like the extra pages and it all in that same menu" — most
+  // of a young child's unit pages print as these weekly pages, which had no day at all). The app passes ctx.weekPageDays =
+  // { <page key>: { monday:true, … } } (notebookSettings/<kid>/weekPageDays, set in the Notebook tab's 📄 Extra pages menu).
+  //  • A page with a day gets the same two things an extra page with a day gets: that day's daily page lists it on the 📌 strip,
+  //    and on the tablet the page is tagged with that day instead of "any time this week". The page itself, and where it sits in
+  //    the notebook, never change.
+  //  • Nothing ticked (every child until Mom taps a day) → nothing here runs and the notebook is byte for byte what it was.
+  //  • WHICH pages: any page a builder tags "week" by a plain name (nbTag(ctx, html, "week", "Telling time")), so a new weekly
+  //    page joins by itself. Covers, blank pages and paper dolls are left out; a unit's pages and the extra pages have their own days.
+  //  • The 📌 strip must only name a page that really prints this week, and a daily page is built before the weekly pages are. So
+  //    when a day is ticked the notebook is first built once quietly to see which weekly pages print (wpdPre), then built for real.
+  var WPD_SKIP = { "Page": 1, "Cover": 1, "Blank page": 1, "My notebook": 1, "Paper doll": 1, "Paper doll outfit": 1 };
+  var WPD_EMOJI = { "Telling time": "🕐", "Date in coins": "🪙", "Adding and subtracting": "➕", "Measure and graphs": "📏", "Sentences and Words": "📝",
+    "Story words": "📖", "Word meanings": "📚", "Letter team play": "🔡", "Reading play": "🔤", "Word work": "✏️", "Reading and Word Work": "🔤",
+    "Spell it": "✏️", "Spelling": "📝", "Animal study": "🐾", "Math play": "🎲", "Number thinking": "🔢" };
+  function wpdOffer(name) { return typeof name === "string" && /^[A-Za-z]/.test(name) && !WPD_SKIP[name]; }   // a unit's pages are named by their picture first ("🐍 Snakes")
+  function wpdKey(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""); }
+  function wpdDays(ctx, name) { return ((ctx && ctx.weekPageDays) || {})[wpdKey(name)] || null; }
+  function wpdAny(ctx) { if (typeof nbTagDays !== "function") return false; var m = (ctx && ctx.weekPageDays) || {}; return Object.keys(m).some(function (k) { return nbTagDays(m[k]) !== "week"; }); }
+  var wpdInner = 0;   // > 0 while an extra page or a unit's pages are being tagged: those keep their own days
+  if (typeof nbTag === "function" && typeof nbTagDays === "function") {   // a tree without the tablet tags: no days either
+    var wpdTag0 = nbTag, wpdXp0 = nbTagXp, wpdUnit0 = nbTagUnit;
+    nbTag = function (ctx, html, day, name) {
+      if (day === "week" && !wpdInner && ctx && html && wpdOffer(name)) {
+        if (ctx._wpdSeen) ctx._wpdSeen[name] = 1;
+        var d = nbTagDays(wpdDays(ctx, name)); if (d !== "week") day = d;
+      }
+      return wpdTag0(ctx, html, day, name);
+    };
+    nbTagXp = function () { wpdInner++; try { return wpdXp0.apply(null, arguments); } finally { wpdInner--; } };
+    nbTagUnit = function () { wpdInner++; try { return wpdUnit0.apply(null, arguments); } finally { wpdInner--; } };
+  }
+  // the weekly pages that print in this build and are ticked for this weekday — joins the 📌 strip
+  function wpdForDay(ctx, day) {
+    var seen = ctx && ctx._wpdPrinted; if (!seen) return [];
+    return Object.keys(seen).filter(function (n) { var d = wpdDays(ctx, n); return !!(d && d[day]); })
+      .map(function (n) { return { emoji: WPD_EMOJI[n] || "📄", label: n, unit: true }; });
+  }
+  // the weekly pages this child's notebook prints this week: [{ key, label, emoji }] — the Notebook tab's menu rows
+  function weekPages(kid, ctx) {
+    var seen = {};
+    try { generate(kid, Object.assign({}, ctx || {}, { weekPageDays: {}, _wpdSeen: seen, _wpdPrinted: null })); } catch (e) {}
+    return Object.keys(seen).map(function (n) { return { key: wpdKey(n), label: n, emoji: WPD_EMOJI[n] || "📄" }; });
+  }
+  function wpdPre(kid, ctx) {
+    if (!ctx || ctx._wpdSeen || ctx._wpdPrinted || !wpdAny(ctx)) return ctx;
+    var seen = {};
+    try { generate(kid, Object.assign({}, ctx, { weekPageDays: {}, _wpdSeen: seen })); } catch (e) { return ctx; }
+    return Object.assign({}, ctx, { _wpdPrinted: seen });
+  }
+  // WEEKPAGEDAYS_END
 
   // ── Daily Grams (Easy Grammar) — one workbook page per school day printed straight into the
   // notebook after that day's page; the answer-key page(s) covering those days print at the end
@@ -16645,6 +16699,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
+    if (typeof wpdPre === "function") ctx = wpdPre(kid, ctx);   // WEEKPAGEDAYS: a weekly page with a day → which weekly pages print, for the 📌 strip
     var sp = pkSpec(kid, ctx);
     var g = sp ? { build: function (c) { return generatePreK(c, sp.T || NB_THEMES[sp.key].theme(c, sp.L), sp.L, kid); } }
       : (nbGen(kid, ctx) || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked
@@ -17173,6 +17228,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
     startUnits: pkStartInfo,            // 🌱 PKSTART: a new Pre-K / K child's daily notebook and which of its units are on
+    weekPages: (typeof weekPages === "function") ? weekPages : function () { return []; },   // 📌 WEEKPAGEDAYS: the weekly pages a child's notebook prints (Notebook tab ▸ Extra pages)
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
     prekLevels: PK_LEVELS,
     generate: generate,
