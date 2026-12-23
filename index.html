@@ -67360,7 +67360,7 @@ function rfTrig(kid,a){
   const at=Number(ks.stage), lv=RF_LEVELS.find(function(l){ return l[0]===a.level; })||RF_LEVELS[3];
   if(at<a.stage) return {state:"wait",before:true};
   if(at>a.stage){
-    const want={}; _ustCards(u,a.stage).forEach(function(c){ if(!(typeof ustSide==="function"&&ustSide(u,c._dk))) want[c._dk+"\u0001"+c.name]=1; });
+    const want={}; _ustCards(u,a.stage).forEach(function(c){ if(!(((u.decks||[]).find(function(d){ return d&&d.key===c._dk; }))||{}).side) want[c._dk+"\u0001"+c.name]=1; });
     const has=rfItems(kid).some(function(i){ return i&&want[i.subject+"\u0001"+i.prompt]&&i.status!=="introduction"&&i.status!=="parked"; });
     return {state:has?"met":"past"};
   }
